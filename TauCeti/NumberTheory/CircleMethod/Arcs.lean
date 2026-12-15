@@ -36,7 +36,10 @@ inside the interval without wrapping around. The parameters are a natural number
   `[a/q - Q/N, a/q + Q/N]`.
 * `TauCeti.pairwiseDisjoint_majorArc`: when `2 Q³ < N`, the major arcs are pairwise disjoint,
   since distinct fractions with denominators at most `Q` differ by at least `Q⁻²`.
-* `TauCeti.exists_abs_sub_div_le_of_mem_minorArcs`: when `1 ≤ Q` and `2 Q² ≤ N`, every `α` on
+* `TauCeti.lt_one_sub_div_of_mem_minorArcs` and `TauCeti.minorArcs_eq_empty_of_le`: when
+  `1 ≤ Q`, every point on the minor arcs satisfies `α < 1 - Q/N`, so the minor arcs are empty
+  whenever `1 ≤ N` and `N ≤ 2 Q`.
+* `TauCeti.exists_abs_sub_div_le_of_mem_minorArcs`: when `0 < Q` and `1 ≤ N`, every `α` on
   the minor arcs has a reduced approximation `|α - a/q| ≤ q⁻²` with `Q < q ≤ N/Q`. This is the
   input to the minor-arc bound for exponential sums over primes.
 
@@ -204,57 +207,78 @@ theorem pairwiseDisjoint_majorArc (hN : 2 * Q ^ 3 < N) :
     nlinarith
   linarith
 
-/-- **Minor arcs.** When `1 ≤ Q` and `2 Q² ≤ N`, every `α` on the minor arcs has a reduced rational
+/-- When `1 ≤ Q`, every point of `minorArcs N Q` satisfies `α < 1 - Q / N`. -/
+theorem lt_one_sub_div_of_mem_minorArcs (hQ : 1 ≤ Q) (hα : α ∈ minorArcs N Q) :
+    α < 1 - Q / N := by
+  by_contra hge
+  rw [not_lt] at hge
+  have hαI := (mem_minorArcs.1 hα).1
+  refine (mem_minorArcs.1 hα).2 (mem_majorArcs.2 ⟨(1, 1),
+    mem_majorArcIndex.2 ⟨le_rfl, by rw [Nat.cast_one]; exact hQ, le_rfl, le_rfl, by decide⟩,
+    mem_majorArc.2 ⟨hαI, ?_⟩⟩)
+  rw [Int.cast_one, Nat.cast_one, div_one, abs_sub_le_iff]
+  exact ⟨by linarith [(mem_arcInterval.1 hαI).2], by linarith⟩
+
+/-- When `1 ≤ Q`, `1 ≤ N`, and `N ≤ 2 Q`, the minor arcs `minorArcs N Q` are empty. -/
+theorem minorArcs_eq_empty_of_le (hQ : 1 ≤ Q) (hN : 1 ≤ N) (hNQ : (N : ℝ) ≤ 2 * Q) :
+    minorArcs N Q = ∅ := by
+  ext α
+  simp only [mem_empty_iff_false, iff_false]
+  intro hα
+  have hN0 : (0 : ℝ) < N := by exact_mod_cast hN
+  have hQN : (1 : ℝ) ≤ 2 * (Q / N) := by
+    rw [mul_div_assoc', one_le_div hN0]
+    exact hNQ
+  linarith [(mem_arcInterval.1 (mem_minorArcs.1 hα).1).1,
+    lt_one_sub_div_of_mem_minorArcs hQ hα]
+
+/-- **Minor arcs.** When `0 < Q` and `1 ≤ N`, every `α` on the minor arcs has a reduced rational
 approximation `|α - a/q| ≤ q⁻²` with `Q < q ≤ N/Q`. -/
-theorem exists_abs_sub_div_le_of_mem_minorArcs (hQ : 1 ≤ Q) (hN : 2 * Q ^ 2 ≤ N)
+theorem exists_abs_sub_div_le_of_mem_minorArcs (hQ : 0 < Q) (hN : 1 ≤ N)
     (hα : α ∈ minorArcs N Q) :
     ∃ (q : ℕ) (a : ℤ), Q < q ∧ (q : ℝ) ≤ N / Q ∧ Int.gcd a q = 1 ∧
       |α - a / q| ≤ 1 / (q : ℝ) ^ 2 := by
+  rcases lt_or_ge (N : ℝ) Q with hNQ | hQN
+  · have hN1 : (1 : ℝ) ≤ N := by exact_mod_cast hN
+    rw [minorArcs_eq_empty_of_le (by linarith) hN (by linarith)] at hα
+    exact hα.elim
   -- Dirichlet's approximation theorem with bound `N/Q` gives a reduced fraction `a/q` with
-  -- `q ≤ N/Q` and `|α - a/q| < 1/(q N/Q)`; a denominator `q ≤ Q` would put `α` on the major
-  -- arc `𝔐(q, a)`.
-  have hQ0 : 0 < Q := by linarith
-  have hN0 : (0 : ℝ) < N := by linarith [pow_pos hQ0 2]
-  obtain ⟨q, a, hq1, hgcd, hlt, hqN⟩ : ∃ (q : ℕ) (a : ℤ), 1 ≤ q ∧ Int.gcd a q = 1 ∧
-      |α - a / q| < 1 / (q * (N / Q)) ∧ (q : ℝ) ≤ N / Q := by
-    obtain ⟨r, hr, hden⟩ := Real.exists_rat_abs_sub_lt_and_den_le α
-      ((one_le_div hQ0).2 (by nlinarith))
-    refine ⟨r.den, r.num, r.den_pos, ?_, by rwa [Rat.cast_def] at hr, hden⟩
+  -- `q ≤ N/Q` and `|α - a/q| < 1/(q N/Q)`; for `1 ≤ Q`, `q ≤ Q` puts `α` on `𝔐(q, a)`.
+  have : (0 : ℝ) < N := by exact_mod_cast hN
+  obtain ⟨r, hr, hden⟩ := Real.exists_rat_abs_sub_lt_and_den_le α ((one_le_div hQ).2 hQN)
+  have hgcd : Int.gcd r.num r.den = 1 := by
     rw [Int.gcd_eq_natAbs_gcd_natAbs, Int.natAbs_natCast]
     exact r.reduced.gcd_eq_one
-  have hq : (1 : ℝ) ≤ q := by exact_mod_cast hq1
-  refine ⟨q, a, ?_, hqN, hgcd, ?_⟩
-  · by_contra hqQ
+  refine ⟨r.den, r.num, ?_, hden, hgcd, ?_⟩
+  · rcases lt_or_ge Q 1 with hQ1 | hQ1
+    · exact hQ1.trans_le (by exact_mod_cast r.den_pos)
+    by_contra hqQ
     rw [not_lt] at hqQ
-    have hclose : |α - a / q| < Q / N := by
-      refine hlt.trans_le ?_
+    have hq1 : (1 : ℝ) ≤ r.den := by exact_mod_cast r.den_pos
+    have hclose : |α - (r.num : ℝ) / r.den| < Q / N := by
+      rw [Rat.cast_def] at hr
+      refine hr.trans_le ?_
       rw [← one_div_div (N : ℝ) Q]
-      exact one_div_le_one_div_of_le (by positivity) (le_mul_of_one_le_left (by positivity) hq)
+      exact one_div_le_one_div_of_le (by positivity) (le_mul_of_one_le_left (by positivity) hq1)
     have hαI := (mem_minorArcs.1 hα).1
-    rw [mem_arcInterval] at hαI
+    have hα_lt := lt_one_sub_div_of_mem_minorArcs hQ1 hα
     obtain ⟨hlo, hhi⟩ := abs_sub_lt_iff.1 hclose
-    have ha1 : 1 ≤ a := by
+    have ha1 : 1 ≤ r.num := by
       by_contra ha
-      have ha0 : (a : ℝ) ≤ 0 := by exact_mod_cast (by omega : a ≤ 0)
-      have : (a : ℝ) / q ≤ 0 := div_nonpos_of_nonpos_of_nonneg ha0 (by positivity)
+      have ha0 : (r.num : ℝ) ≤ 0 := by exact_mod_cast (by omega : r.num ≤ 0)
+      have : (r.num : ℝ) / r.den ≤ 0 := div_nonpos_of_nonpos_of_nonneg ha0 (by positivity)
+      linarith [(mem_arcInterval.1 hαI).1]
+    have haq : r.num ≤ r.den := by
+      by_contra ha
+      have ha' : (r.den : ℝ) ≤ r.num := by exact_mod_cast (by omega : (r.den : ℤ) ≤ r.num)
+      have : (1 : ℝ) ≤ (r.num : ℝ) / r.den := (one_le_div (by positivity)).2 ha'
       linarith
-    have haq : a ≤ q := by
-      by_contra ha
-      have ha' : (q : ℝ) + 1 ≤ a := by exact_mod_cast not_le.1 ha
-      -- `a/q ≥ 1 + 1/Q`, and `1/Q ≥ 2Q/N`.
-      have h1 : 1 + 1 / Q ≤ (a : ℝ) / q := by
-        have hQq : 1 / Q ≤ 1 / q := one_div_le_one_div_of_le (by linarith) hqQ
-        have : 1 + 1 / (q : ℝ) ≤ a / q := by
-          rw [one_add_div (by positivity), div_le_div_iff_of_pos_right (by positivity)]
-          exact ha'
-        linarith
-      linarith [two_mul_div_le_one_div hQ0 hN]
-    exact (mem_minorArcs.1 hα).2 (mem_majorArcs.2
-      ⟨(q, a), mem_majorArcIndex.2 ⟨by exact_mod_cast hq, hqQ, ha1, haq, hgcd⟩,
-        mem_majorArc.2 ⟨(mem_minorArcs.1 hα).1, hclose.le⟩⟩)
-  · refine hlt.le.trans ?_
+    exact (mem_minorArcs.1 hα).2 (mem_majorArcs.2 ⟨(r.den, r.num),
+      mem_majorArcIndex.2 ⟨r.den_pos, hqQ, ha1, haq, hgcd⟩, mem_majorArc.2 ⟨hαI, hclose.le⟩⟩)
+  · rw [Rat.cast_def] at hr
+    refine hr.le.trans ?_
     rw [sq]
-    exact one_div_le_one_div_of_le (by positivity) (mul_le_mul_of_nonneg_left hqN (by positivity))
+    exact one_div_le_one_div_of_le (by positivity) (mul_le_mul_of_nonneg_left hden (by positivity))
 
 end TauCeti
 

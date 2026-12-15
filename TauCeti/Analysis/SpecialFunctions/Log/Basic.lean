@@ -17,6 +17,7 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Basic
   logarithms within `log c`.
 * `Real.log_natCast_floor_le_log`: `log ⌊x⌋₊ ≤ log x` for `x ≥ 1`.
 * `Real.log_natCast_le_log_natCast`: `log` is monotone on the natural numbers, including at `0`.
+* `Real.log_natCast_mul_mul_le_three_mul_log`: `log (a * b * c) ≤ 3 * log N` for `a, b, c ≤ N`.
 * `Real.log_one_add_mul_le` and `Real.log_one_add_mul_add_le`: `log (1 + a b)` and
   `log (1 + a b' + c)` are bounded above by `log (1 + a) + log b` and
   `log (1 + a) + log (b + c)`, for nonnegative `a`, `b'`, `c`, `b ≥ 1` and `b' + 1 ≤ b`.
@@ -59,6 +60,15 @@ theorem log_natCast_le_log_natCast {m n : ℕ} (h : m ≤ n) : log m ≤ log n :
   rcases m.eq_zero_or_pos with rfl | hm
   · simpa using log_natCast_nonneg n
   · exact log_le_log (Nat.cast_pos.2 hm) (Nat.cast_le.2 h)
+
+/-- For natural numbers `a, b, c ≤ N`, `log (a * b * c) ≤ 3 * log N`, including when any factor
+is zero. -/
+theorem log_natCast_mul_mul_le_three_mul_log {a b c N : ℕ} (ha : a ≤ N) (hb : b ≤ N) (hc : c ≤ N) :
+    log ((a : ℝ) * b * c) ≤ 3 * log N := by
+  have h := log_natCast_le_log_natCast (m := a * b * c) (n := N ^ 3)
+    (by rw [pow_succ, pow_two]; exact Nat.mul_le_mul (Nat.mul_le_mul ha hb) hc)
+  push_cast at h
+  rwa [log_pow, Nat.cast_ofNat] at h
 
 /-- `x log (x / y) = x log x - x log y` for `y ≠ 0`, including `x = 0` (where both sides vanish
 by `Real.log_zero`). -/
