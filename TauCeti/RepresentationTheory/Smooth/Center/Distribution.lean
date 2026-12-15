@@ -43,8 +43,9 @@ of the left translation representation. Hence the distribution of `z`
 For a locally profinite group the realization is **faithful**
 (`TauCeti.SmoothCenter.toDistribution_injective`): the permutation representations `A[G ⧸ U]`,
 `U` compact open, detect the smooth centre, and `A[G ⧸ U]` embeds into the test functions, the
-coset `g U` going to its indicator `1_{gU}`. So `Z(G, A)` is identified with an `A`-submodule of
-the conjugation invariant, essentially compact distributions on `G`.
+coset `g U` going to its indicator `1_{gU}` (`TauCeti.cosetIndicator`). So `Z(G, A)` is
+identified with an `A`-submodule of the conjugation invariant, essentially compact distributions
+on `G`.
 
 On a smooth representation `V` with Haar measure `μ`, central convolution is compatible with the
 integrated action of test functions, `(z * f) · v = z_V (f · v)`
@@ -151,14 +152,6 @@ theorem convolution_compactlySupportedRep_op (z : SmoothCenter.{max u v} A G) (g
     ((compactlySupportedRep A Gᵐᵒᵖ G A g).intertwiningMap_of_isIntertwiningMap _ _ fun h f ↦
       compactlySupported.ext fun x ↦ by simp [smul_eq_mul_unop, mul_assoc]) f).symm
 
-/-- Conjugation of a test function, `f ↦ f(g⁻¹ · g)`, is left translation by `g` after right
-translation by `g`. -/
-private theorem compactlySupportedRep_conjAct (g : G) (f : compactlySupported A G A) :
-    compactlySupportedRep A (ConjAct G) G A (ConjAct.toConjAct g) f =
-      compactlySupportedRep A G G A g (compactlySupportedRep A Gᵐᵒᵖ G A (op g⁻¹) f) :=
-  compactlySupported.ext fun x ↦ by
-    simp [ConjAct.smul_def, smul_eq_mul_unop, mul_assoc]
-
 /-- **Central convolution commutes with conjugation**: `z * f(g⁻¹ · g) = (z * f)(g⁻¹ · g)`. -/
 theorem convolution_conj (z : SmoothCenter.{max u v} A G) (g : G)
     (f : compactlySupported A G A) :
@@ -241,6 +234,7 @@ theorem toDistribution_algebraMap (a : A) :
 
 /-- **The Dirac distribution at a point**: for `t ∈ G` with `δ_t` central in `A[G]`, for instance
 `t` central in `G`, the distribution of `δ_t` is the Dirac distribution `f ↦ f(t)`. -/
+@[simp]
 theorem toDistribution_ofCenter_single {t : G}
     (ht : MonoidAlgebra.single t (1 : A) ∈ Subalgebra.center A (MonoidAlgebra A G)) :
     toDistribution (ofCenter ⟨MonoidAlgebra.single t 1, ht⟩ : SmoothCenter.{max u v} A G) =
@@ -272,47 +266,6 @@ theorem integratedAction_convolution_eq_app [T2Space G] (μ : HaarMeasureWithVal
       ((HaarMeasureWithValues.integratedAction μ V.obj.ρ).flip v)
       fun g f ↦ HaarMeasureWithValues.integratedAction_compactlySupportedRep μ V.obj.ρ g f v) f
 
-/-! ### Permutation representations inside the test functions -/
-
-/-- For a compact open subgroup `U`, the indicator `1_U` is invariant under left translation
-by `U`. -/
-private theorem le_stabilizer_convIndicator_one (U : OpenSubgroup G) (hU : IsCompact (U : Set G)) :
-    (U : Subgroup G) ≤ (compactlySupportedRep A G G A).stabilizer (convIndicator A U hU 1) :=
-  fun u hu ↦ mem_stabilizer.2 <| compactlySupported.ext fun x ↦ by
-    classical
-    have hx : u⁻¹ * x ∈ (U : Set G) ↔ x ∈ (U : Set G) :=
-      (U : Subgroup G).mul_mem_cancel_left (inv_mem hu)
-    simp only [compactlySupportedRep_apply_coe, smul_eq_mul, coe_convIndicator_one]
-    rw [Set.indicator_apply, Set.indicator_apply]
-    exact if_congr hx rfl rfl
-
-/-- The embedding `A[G ⧸ U] → C_c^∞(G, A)` of representations, sending the coset `g U` to its
-indicator `1_{gU}`. -/
-private def cosetIndicator (U : OpenSubgroup G) (hU : IsCompact (U : Set G)) :
-    IntertwiningMap (ofMulAction A G (G ⧸ (U : Subgroup G))) (compactlySupportedRep A G G A) :=
-  (compactlySupportedRep A G G A).cosetLift U (convIndicator A U hU 1)
-    (le_stabilizer_convIndicator_one U hU)
-
-/-- The value of the image of `x ∈ A[G ⧸ U]` at `y` is the coefficient of `x` at `y U`. -/
-private theorem cosetIndicator_apply (U : OpenSubgroup G) (hU : IsCompact (U : Set G))
-    (x : MonoidAlgebra A (G ⧸ (U : Subgroup G))) (y : G) :
-    (cosetIndicator U hU x : LocallyConstant G A) y = x.coeff (y : G ⧸ (U : Subgroup G)) := by
-  induction x using MonoidAlgebra.induction_linear with
-  | zero => simp
-  | add x x' hx hx' => simp [hx, hx']
-  | single q c =>
-    obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective q
-    rw [cosetIndicator, cosetLift_single, ← convIndicator_single_mul, mul_one,
-      convIndicator_apply]
-    simp [Finsupp.mapDomain_single]
-
-private theorem cosetIndicator_injective (U : OpenSubgroup G) (hU : IsCompact (U : Set G)) :
-    Function.Injective (cosetIndicator (A := A) U hU) := by
-  intro x x' h
-  ext q
-  obtain ⟨y, rfl⟩ := QuotientGroup.mk_surjective q
-  rw [← cosetIndicator_apply U hU, ← cosetIndicator_apply U hU, h]
-
 end TopologicalGroup
 
 /-! ### Faithfulness -/
@@ -326,11 +279,12 @@ centre is determined by its action on the test functions. -/
 theorem convolution_injective : Function.Injective (convolution (A := A) (G := G)) := by
   intro z z' h
   refine ext_of_ofMulAction_quotient_isCompact fun U hU ↦ ObjectProperty.hom_ext _ <|
-    Rep.hom_ext <| IntertwiningMap.ext <| LinearMap.ext fun x ↦ cosetIndicator_injective U hU ?_
+    Rep.hom_ext <| IntertwiningMap.ext <| LinearMap.ext fun x ↦
+      cosetIndicator_injective (hU := hU) ?_
   have hz (y : SmoothCenter.{max u v} A G) := naturality_apply y
     (V := SmoothRep.of (ofMulAction A G (G ⧸ (U : Subgroup G))))
     (W := SmoothRep.of (compactlySupportedRep A G G A))
-    (ObjectProperty.homMk (Rep.ofHom (cosetIndicator U hU))) x
+    (ObjectProperty.homMk (Rep.ofHom (cosetIndicator A U hU))) x
   simp only [ObjectProperty.homMk_hom, Rep.hom_ofHom] at hz
   simp only [IntertwiningMap.toLinearMap_apply]
   rw [← hz, ← hz, ← convolution_apply, ← convolution_apply, h]
