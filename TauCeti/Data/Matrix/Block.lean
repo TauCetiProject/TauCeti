@@ -76,6 +76,8 @@ them.
 ## Main results
 
 * `Matrix.fromBlocksOne_def`: defining equation of `Matrix.fromBlocksOne` via `Matrix.reindex`.
+* `Matrix.reindex_finSumFinEquiv_symm_eq_fromBlocks_fin_one`: a `2 × 2` matrix, read on
+  `Fin 1 ⊕ Fin 1`, is the block matrix of its four entries.
 * `Matrix.blockDiagonal'AlgHom_apply`: evaluation of `Matrix.blockDiagonal'AlgHom`.
 * `Matrix.blockDiagonal'_pi_single_single`: a matrix unit in one block is a matrix unit of the
   block-diagonal matrix.
@@ -854,6 +856,18 @@ public theorem fromBlocksOne_apply_castAdd (y : Matrix (Fin M) (Fin n) R)
     simp [hne]
 
 end FromBlocksOne
+
+/-- A matrix on `Fin (1 + 1)`, read on `Fin 1 ⊕ Fin 1` through `finSumFinEquiv`, is the block
+matrix of its four entries. -/
+public theorem reindex_finSumFinEquiv_symm_eq_fromBlocks_fin_one {α : Type*} [Semiring α]
+    (M : Matrix (Fin (1 + 1)) (Fin (1 + 1)) α) :
+    reindex finSumFinEquiv.symm finSumFinEquiv.symm M =
+      fromBlocks (scalar (Fin 1) (M 0 0)) (scalar (Fin 1) (M 0 1)) (scalar (Fin 1) (M 1 0))
+        (scalar (Fin 1) (M 1 1)) := by
+  ext (i | i) (j | j) <;>
+    simp only [reindex_apply, Equiv.symm_symm, submatrix_apply, finSumFinEquiv_apply_left,
+      finSumFinEquiv_apply_right] <;>
+    simp [Fin.fin_one_eq_zero i, Fin.fin_one_eq_zero j]
 
 section SchurFactorization
 
