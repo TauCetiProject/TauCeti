@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Normed.Lp.ProdLp.QiuProjection.Norm
 import TauCeti.Analysis.Normed.Lp.ProdLp.Exponent
 import TauCeti.Analysis.Normed.Lp.ProdLp
+import TauCeti.Data.ENNReal.Inv
 
 /-!
 # Upper bounds for Qiu's coordinate projection
@@ -107,15 +108,11 @@ the distortion between the two-coordinate norms. The bound includes both endpoin
 theorem norm_qiuProjection_le_two_rpow_abs :
     ‖qiuProjection p q 𝕜‖ ≤ 2 ^ |1 / p.toReal - 1 / q.toReal| := by
   have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
-  have hinv {a b : ℝ≥0∞} [Fact (1 ≤ a)] (hab : a ≤ b) :
-      1 / b.toReal ≤ 1 / a.toReal := by
-    simpa only [one_div, ENNReal.toReal_inv] using
-      ENNReal.toReal_mono (ENNReal.inv_ne_top.mpr
-        (zero_lt_one.trans_le (Fact.out : 1 ≤ a)).ne') (ENNReal.inv_le_inv.mpr hab)
   rcases le_total q p with hqp | hpq
-  · rw [abs_of_nonpos (sub_nonpos.mpr (hinv hqp)), neg_sub]
+  · have hq0 : q ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ q)).ne'
+    rw [abs_sub_comm, abs_of_nonneg (ENNReal.one_div_toReal_sub_one_div_toReal_nonneg hq0 hqp)]
     exact norm_qiuProjection_le_two_rpow hqp
-  · rw [abs_of_nonneg (sub_nonneg.mpr (hinv hpq))]
+  · rw [abs_of_nonneg (ENNReal.one_div_toReal_sub_one_div_toReal_nonneg hp0 hpq)]
     apply ContinuousLinearMap.opNorm_le_bound _ (Real.rpow_nonneg (by norm_num) _)
     intro x
     let z := toLp q (ofLp x)

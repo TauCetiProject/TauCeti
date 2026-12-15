@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Lp.ProdLp
-import TauCeti.Analysis.MeanInequalities
+import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 import Mathlib.Analysis.MeanInequalitiesPow
 
 /-!
@@ -55,26 +55,19 @@ the indexed-product comparison `PiLp.norm_toLp_ofLp_le_card_rpow_mul_norm`. -/
 theorem prod_norm_toLp_ofLp_le_two_rpow_mul_norm (hp : p ≠ 0) (hpq : p ≤ q)
     (x : WithLp q (E × F)) :
     ‖toLp p (ofLp x)‖ ≤ 2 ^ (1 / p.toReal - 1 / q.toReal) * ‖x‖ := by
-  by_cases hq : q = ∞
-  · subst q
-    by_cases hp' : p = ∞
-    · subst p
-      simp
-    have hp0 : 0 < p.toReal := ENNReal.toReal_pos hp hp'
-    have hn : 0 ≤ ‖x‖ := by
-      rw [prod_norm_eq_sup]
-      exact le_max_of_le_left (norm_nonneg _)
-    have h := Real.Lp_le_mul_Lp_of_nonneg Finset.univ (p := p.toReal)
-      (f := ![‖x.fst‖, ‖x.snd‖]) (g := fun _ : Fin 2 ↦ 1) hp0 hn
-      (by simp [Fin.forall_fin_two])
-      (by simp [Fin.forall_fin_two, prod_norm_eq_sup])
-    rw [Real.Lp_const_of_nonneg _ zero_le_one hp0.ne'] at h
-    simpa [prod_norm_eq_add hp0, Fin.sum_univ_two, mul_comm] using h
-  have hp0 : 0 < p.toReal := ENNReal.toReal_pos hp (ne_top_of_le_ne_top hq hpq)
-  have h := Real.Lp_le_card_rpow_mul_Lq_of_nonneg Finset.univ
-    (f := ![‖x.fst‖, ‖x.snd‖]) (by simp [Fin.forall_fin_two]) hp0
-    (ENNReal.toReal_mono hq hpq)
-  simpa [prod_norm_eq_add hp0,
-    prod_norm_eq_add (hp0.trans_le (ENNReal.toReal_mono hq hpq)), Fin.sum_univ_two] using h
+  have hnorm (r : ℝ≥0∞) (hr : r ≠ 0) :
+      ‖toLp r ![‖x.fst‖, ‖x.snd‖]‖ = ‖toLp r (ofLp x)‖ := by
+    by_cases hr' : r = ∞
+    · subst r
+      rw [PiLp.norm_eq_ciSup, prod_norm_eq_sup]
+      apply eq_of_forall_ge_iff
+      simp [ciSup_le_iff, Fin.forall_fin_two]
+    · simp [PiLp.norm_eq_sum (ENNReal.toReal_pos hr hr'),
+        prod_norm_eq_add (ENNReal.toReal_pos hr hr'), Fin.sum_univ_two]
+  have h := PiLp.norm_toLp_ofLp_le_card_rpow_mul_norm
+    (toLp q ![‖x.fst‖, ‖x.snd‖]) hp hpq (by intro i; exact norm_nonneg _)
+  norm_num only [Fintype.card_fin] at h
+  simpa only [ofLp_toLp, hnorm p hp,
+    hnorm q (ne_of_gt (hp.bot_lt.trans_le hpq)), toLp_ofLp] using h
 
 end WithLp
