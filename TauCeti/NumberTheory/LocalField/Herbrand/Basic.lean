@@ -74,7 +74,9 @@ classical `φ_{L/K}` is instead defined through a Galois closure.
   on `[-1, 0]`.
 * `TauCeti.LocalFieldsRamification.coe_herbrand_pos_iff` and
   `TauCeti.LocalFieldsRamification.coe_inverseHerbrand_pos_iff`: `φ` and `ψ` are positive exactly
-  at positive arguments.
+  at positive arguments, and `TauCeti.LocalFieldsRamification.coe_herbrand_nonneg_iff` and
+  `TauCeti.LocalFieldsRamification.coe_inverseHerbrand_nonneg_iff`: nonnegative exactly at
+  nonnegative arguments.
 * `TauCeti.LocalFieldsRamification.herbrand_inverseHerbrand` and
   `TauCeti.LocalFieldsRamification.inverseHerbrand_herbrand`: `φ ∘ ψ = id` and `ψ ∘ φ = id`.
 * `TauCeti.LocalFieldsRamification.coe_herbrand_sub_coe_herbrand_of_forall_eq`: `φ` is affine
@@ -235,6 +237,13 @@ theorem coe_herbrand_pos_iff {u : RamificationIndexDomain} :
   rw [coe_herbrand_eq_herbrandFun]
   exact TauCeti.IsLocalRing.herbrandFun_pos_iff _ _
 
+/-- The Herbrand function is nonnegative exactly at nonnegative arguments. -/
+@[simp]
+theorem coe_herbrand_nonneg_iff {u : RamificationIndexDomain} :
+    0 ≤ (herbrand K L u : ℝ) ↔ 0 ≤ (u : ℝ) := by
+  rw [coe_herbrand_eq_herbrandFun]
+  exact TauCeti.IsLocalRing.herbrandFun_nonneg_iff _ _
+
 /-- On an interval `[a, b]` over which the lower ramification filtration is constant, that is
 `G_t = G_b` for every `a < t ≤ b`, the Herbrand function is affine of slope `#G_b / #G_0`:
 `φ(b) - φ(a) = (b - a) · #G_b / #G_0`. -/
@@ -273,6 +282,13 @@ theorem coe_inverseHerbrand_pos_iff {v : RamificationIndexDomain} :
     0 < (inverseHerbrand K L v : ℝ) ↔ 0 < (v : ℝ) := by
   rw [coe_inverseHerbrand_eq_inverseHerbrandFun]
   exact TauCeti.IsLocalRing.inverseHerbrandFun_pos_iff _ _
+
+/-- The inverse Herbrand function is nonnegative exactly at nonnegative arguments. -/
+@[simp]
+theorem coe_inverseHerbrand_nonneg_iff {v : RamificationIndexDomain} :
+    0 ≤ (inverseHerbrand K L v : ℝ) ↔ 0 ≤ (v : ℝ) := by
+  rw [coe_inverseHerbrand_eq_inverseHerbrandFun]
+  exact TauCeti.IsLocalRing.inverseHerbrandFun_nonneg_iff _ _
 
 variable {K L} in
 /-- If the inverse Herbrand function sends `u` to `-1`, then `u = -1`. -/
@@ -427,9 +443,9 @@ unshifted ones. -/
 theorem psiNat_le_iff_le_floor_herbrand {n i : ℕ} :
     psiNat K L n ≤ i ↔
       n ≤ ⌊(herbrand K L ⟨i, Nat.cast_mem_ramificationIndexDomain i⟩ : ℝ)⌋₊ := by
-  rw [psiNat_eq_isLocalRingPsiNat, coe_herbrand_eq_herbrandFun,
-    Nat.le_floor_iff ((TauCeti.IsLocalRing.herbrandFun_nonneg_iff (L ≃ₐ[K] L) 𝒪[L]).2
-      (Nat.cast_nonneg i))]
+  rw [psiNat_eq_isLocalRingPsiNat,
+    Nat.le_floor_iff ((coe_herbrand_nonneg_iff K L).2 (Nat.cast_nonneg i)),
+    coe_herbrand_eq_herbrandFun]
   exact TauCeti.IsLocalRing.psiNat_le_iff (L ≃ₐ[K] L) 𝒪[L]
 
 /-- `ψℕ_{L/K}(v) = v` exactly when `G_v = G_0`, that is when the lower filtration is constant
