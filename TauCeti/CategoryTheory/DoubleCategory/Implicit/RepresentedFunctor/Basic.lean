@@ -83,6 +83,39 @@ theorem map_rep {a b : O₁} (p : @Quiver.Path O₁ H₁ a b) :
     | cons p g => simpa [hF.map_mul] using congrArg (fun x ↦ R₂.mul x (F.hGenerator f)) ih
 
 include hF in
+private theorem map_repIso_hom_cons_cons_heq {a b c d : O₁}
+    (p : @Quiver.Path O₁ H₁ a b) (g : @Quiver.Hom O₁ H₁ b c) (f : @Quiver.Hom O₁ H₁ c d)
+    (ih : F.map (R₁.repIso (@Quiver.Path.cons O₁ H₁ _ _ _ p g)).hom.cell ≍
+      (R₂.repIso (@Prefunctor.mapPath O₁ H₁ O₂ H₂ F.hPrefunctor a c
+        (@Quiver.Path.cons O₁ H₁ _ _ _ p g))).hom.cell) :
+    F.map (R₁.repIso
+        (@Quiver.Path.cons O₁ H₁ a c d (@Quiver.Path.cons O₁ H₁ a b c p g) f)).hom.cell ≍
+      (R₂.repIso (@Prefunctor.mapPath O₁ H₁ O₂ H₂ F.hPrefunctor a d
+        (@Quiver.Path.cons O₁ H₁ a c d (@Quiver.Path.cons O₁ H₁ a b c p g) f))).hom.cell := by
+  dsimp only [Prefunctor.mapPath_cons]
+  -- Unfold `repIso_cons_cons` at the `Cell` level so `≫` matches
+  -- `map_horizontalGlobular_comp_cell_heq`.
+  refine (heq_of_eq (congrArg (fun e ↦ F.map e.hom.cell)
+    (R₁.repIso_cons_cons p g f))).trans
+    (.trans ?_ (heq_of_eq (congrArg (fun e ↦ e.hom.cell)
+      (R₂.repIso_cons_cons (@Prefunctor.mapPath O₁ H₁ O₂ H₂ F.hPrefunctor a b p)
+        (F.hGenerator g) (F.hGenerator f)).symm)))
+  -- Whisker the induction hypothesis, then identify the binary comparison's generator.
+  have hw := F.toStrictDoubleFunctor.map_hWhiskerRight_cell_heq
+    (@Quiver.Hom.toPath O₁ H₁ _ _ f) (R₁.repIso (@Quiver.Path.cons O₁ H₁ _ _ _ p g)).hom
+    (R₂.repIso (@Prefunctor.mapPath O₁ H₁ O₂ H₂ F.hPrefunctor a c
+      (@Quiver.Path.cons O₁ H₁ _ _ _ p g))).hom (F.hMap_toPath f)
+    (F.hMap_eq_mapPath _) (by simp only [F.hMap_toPath, hF.map_rep, F.hMap_eq_mapPath]) ih
+  have hm := ((heq_of_eq
+    (hF.map_mulIso_hom (R₁.rep (@Quiver.Path.cons O₁ H₁ _ _ _ p g)) f)).trans
+      (Cell.cast_heq _ _ _ _ _)).trans
+        (congr_arg_heq (fun x ↦ (R₂.mulIso x (F.hGenerator f)).hom.cell)
+          ((hF.map_rep _).trans (congrArg R₂.rep (F.hMap_eq_mapPath _))))
+  refine F.toStrictDoubleFunctor.map_horizontalGlobular_comp_cell_heq _ _ _ _ ?_ ?_ ?_ hw hm
+  all_goals
+    simp [hWhiskerRight_obj, hF.map_rep, hF.map_mul]
+
+include hF in
 /-- A functor preserving the chosen nullary and binary comparisons preserves the recursively
 constructed comparison of every path. -/
 theorem map_repIso_hom {a b : O₁} (p : @Quiver.Path O₁ H₁ a b) :
@@ -90,12 +123,8 @@ theorem map_repIso_hom {a b : O₁} (p : @Quiver.Path O₁ H₁ a b) :
       rfl (by rw [F.hMap_toPath, hF.map_rep]) (F.vMap_id a).symm (F.vMap_id b).symm := by
   rw [eq_comm, Cell.cast_eq_iff_heq, heq_comm]
   suffices h : F.map (R₁.repIso p).hom.cell ≍
-      (R₂.repIso (@Prefunctor.mapPath O₁ H₁ O₂ H₂ F.hPrefunctor a b p)).hom.cell by
-    have hc : ∀ (q r : @Quiver.Path O₂ H₂ (F.obj a) (F.obj b)), q = r →
-        (R₂.repIso q).hom.cell ≍ (R₂.repIso r).hom.cell := by
-      rintro q r rfl
-      rfl
-    exact h.trans (hc _ _ (F.hMap_eq_mapPath p).symm)
+      (R₂.repIso (@Prefunctor.mapPath O₁ H₁ O₂ H₂ F.hPrefunctor a b p)).hom.cell from
+    h.trans (congr_arg_heq (fun q ↦ (R₂.repIso q).hom.cell) (F.hMap_eq_mapPath p).symm)
   induction p with
   | nil =>
     dsimp only [Prefunctor.mapPath_nil]
@@ -108,34 +137,10 @@ theorem map_repIso_hom {a b : O₁} (p : @Quiver.Path O₁ H₁ a b) :
       rw [HorizontalRepresentation.repIso_cons_nil, HorizontalRepresentation.repIso_cons_nil]
       dsimp only [Iso.refl_hom]
       rw [HorizontalGlobular.id_cell, HorizontalGlobular.id_cell]
-      have hc : ∀ (q r : @Quiver.Path O₂ H₂ (F.obj a) (F.obj c)), q = r →
-          D₂.vId q ≍ D₂.vId r := by
-        rintro q r rfl
-        rfl
       exact (heq_of_eq (F.map_vId _)).trans
-        ((Cell.cast_heq _ _ _ _ _).trans (hc _ _ (F.hMap_toPath f)))
+        ((Cell.cast_heq _ _ _ _ _).trans (congr_arg_heq D₂.vId (F.hMap_toPath f)))
     | cons p g =>
-      dsimp only [Prefunctor.mapPath_cons, Prefunctor.mapPath_nil]
-      dsimp only [Prefunctor.mapPath_cons] at ih
-      rw [HorizontalRepresentation.repIso_cons_cons, HorizontalRepresentation.repIso_cons_cons]
-      -- Whisker the induction hypothesis, then identify the binary comparison's generator.
-      have hw := F.toStrictDoubleFunctor.map_hWhiskerRight_cell_heq
-        (@Quiver.Hom.toPath O₁ H₁ _ _ f) (R₁.repIso (@Quiver.Path.cons O₁ H₁ _ _ _ p g)).hom
-        (R₂.repIso (@Prefunctor.mapPath O₁ H₁ O₂ H₂ F.hPrefunctor a b
-          (@Quiver.Path.cons O₁ H₁ _ _ _ p g))).hom (F.hMap_toPath f)
-        (F.hMap_eq_mapPath _) (by simp only [F.hMap_toPath, hF.map_rep, F.hMap_eq_mapPath]) ih
-      dsimp only [Prefunctor.mapPath_cons] at hw
-      have hm := ((heq_of_eq
-        (hF.map_mulIso_hom (R₁.rep (@Quiver.Path.cons O₁ H₁ _ _ _ p g)) f)).trans
-          (Cell.cast_heq _ _ _ _ _)).trans
-            (congr_arg_heq (fun x ↦ (R₂.mulIso x (F.hGenerator f)).hom.cell)
-              ((hF.map_rep _).trans (congrArg R₂.rep (F.hMap_eq_mapPath _))))
-      dsimp only [Prefunctor.mapPath_cons] at hm
-      -- Compose the preserved cells, transporting their vertical identity boundaries in the lemma.
-      erw [Iso.trans_hom, Iso.trans_hom, Functor.mapIso_hom, Functor.mapIso_hom]
-      refine F.toStrictDoubleFunctor.map_horizontalGlobular_comp_cell_heq _ _ _ _ ?_ ?_ ?_ hw hm
-      all_goals
-        simp [hWhiskerRight_obj, hF.map_rep, hF.map_mul]
+      exact hF.map_repIso_hom_cons_cons_heq p g f ih
 
 include hF in
 /-- Preservation of a path comparison as an isomorphism of globular paths. The final
@@ -328,10 +333,9 @@ theorem map_vertical_repIso_hom (F : RepresentedImplicitDoubleFunctor R₁ R₂)
       ((R₂.vertical.repIso (F.vMap p)).hom.cell).cast
         (F.hMap_id a).symm (F.hMap_id b).symm rfl
         (by rw [F.vMap_toPath, F.vGenerator_rep]) := by
-  have h := F.vertical.map_repIso_hom p
-  dsimp only [ImplicitDoubleFunctor.transpose, StrictDoubleFunctor.transpose] at h
-  erw [DoubleCategoryStruct.transpose_cast] at h
-  exact h
+  -- Transposition exchanges the horizontal and vertical boundary equalities of `Cell.cast`.
+  exact (F.vertical.map_repIso_hom p).trans
+    (DoubleCategoryStruct.transpose_cast D₂.toDoubleCategoryStruct _ _ _ _ _)
 
 end RepresentedImplicitDoubleFunctor
 
