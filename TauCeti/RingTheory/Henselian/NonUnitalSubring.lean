@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Algebra.Unitization
 public import Mathlib.RingTheory.Henselian
 public import Mathlib.RingTheory.NonUnitalSubring.Defs
+import Mathlib.Algebra.Algebra.Subalgebra.Unitization
 import Mathlib.Algebra.Polynomial.BigOperators
 import Mathlib.Tactic.LinearCombination
 import TauCeti.RingTheory.Henselian.Ideal
@@ -161,26 +162,6 @@ section Unitization
 
 variable {B' : NonUnitalSubring B}
 
-/-- The ring map `ℤ ⊕ B' → B`, `(n, b) ↦ n + b`. -/
-private def toRing (B' : NonUnitalSubring B) : Unitization ℤ B' →+* B where
-  toFun x := (x.fst : B) + (x.snd : B)
-  map_one' := by simp
-  map_mul' x y := by
-    simp only [Unitization.fst_mul, Unitization.snd_mul, Int.cast_mul]
-    push_cast
-    ring
-  map_zero' := by simp
-  map_add' x y := by
-    simp only [Unitization.fst_add, Unitization.snd_add, Int.cast_add]
-    push_cast
-    ring
-
-private theorem toRing_apply (x : Unitization ℤ B') :
-    toRing B' x = (x.fst : B) + (x.snd : B) := rfl
-
-private theorem toRing_inr (b : B') : toRing B' (b : Unitization ℤ B') = b := by
-  simp [toRing_apply]
-
 /-- The ring map `ℤ ⊕ B' → B` sends an ideal inside the augmentation ideal onto the nonunital
 subring `J` it determines, injectively. -/
 private theorem henselianRing_iff_of_le_ker {J : NonUnitalSubring B} (hJB : J ≤ B')
@@ -189,11 +170,14 @@ private theorem henselianRing_iff_of_le_ker {J : NonUnitalSubring B} (hJB : J �
     HenselianRing (Unitization ℤ B') I ↔ IsHenselianNonunitalSubring J := by
   have hinr : ∀ z ∈ I, z = ((z.snd : B') : Unitization ℤ B') := fun z hz =>
     Unitization.ext (by rw [hI z hz, Unitization.fst_inr]) (by rw [Unitization.snd_inr])
-  refine henselianRing_iff_isHenselianNonunitalSubring_of_injOn (toRing B') (fun z hz => ?_)
-    (fun x hx => ⟨_, (hJ ⟨x, hJB hx⟩).2 hx, toRing_inr _⟩) fun z hz h => ?_
-  · rw [hinr z hz, toRing_inr]
+  have unitization_inr (b : B') :
+      (NonUnitalSubring.unitization B').toRingHom (b : Unitization ℤ B') = b := by simp
+  refine henselianRing_iff_isHenselianNonunitalSubring_of_injOn
+    (NonUnitalSubring.unitization B').toRingHom (fun z hz => ?_)
+    (fun x hx => ⟨_, (hJ ⟨x, hJB hx⟩).2 hx, unitization_inr _⟩) fun z hz h => ?_
+  · rw [hinr z hz, unitization_inr]
     exact (hJ _).1 (hinr z hz ▸ hz)
-  · rw [hinr z hz, toRing_inr, ZeroMemClass.coe_eq_zero] at h
+  · rw [hinr z hz, unitization_inr, ZeroMemClass.coe_eq_zero] at h
     rw [hinr z hz, h, Unitization.inr_zero]
 
 /-- **Henselian nonunital subrings and unitizations.** A nonunital subring `B'` of `B` is
@@ -213,21 +197,19 @@ theorem IsHenselianNonunitalSubring.of_le {J : NonUnitalSubring B}
   have := isHenselianNonunitalSubring_iff_henselianRing_unitization.1 hB'
   -- the elements of the augmentation ideal whose image in `B` lies in `J` form an ideal
   let I : Ideal (Unitization ℤ B') :=
-    { carrier := {z | z.fst = 0 ∧ toRing B' z ∈ J}
+    { carrier := {z | z.fst = 0 ∧ NonUnitalSubring.unitization B' z ∈ J}
       add_mem' := fun {_ _} hz hw => ⟨by simp [hz.1, hw.1], by
         rw [map_add]
         exact J.add_mem hz.2 hw.2⟩
       zero_mem' := ⟨Unitization.fst_zero, by rw [map_zero]; exact J.zero_mem⟩
       smul_mem' := fun c z hz => ⟨by simp [hz.1], by
-        rw [smul_eq_mul, map_mul, toRing_apply c, add_mul, ← zsmul_eq_mul]
+        rw [smul_eq_mul, map_mul, NonUnitalSubring.unitization_apply, add_mul, ← zsmul_eq_mul]
         exact J.add_mem (zsmul_mem hz.2 _) (hmul _ (c.snd).property _ hz.2)⟩ }
   have hle : I ≤ RingHom.ker (Unitization.fstHom ℤ B').toRingHom := fun z hz =>
     RingHom.mem_ker.2 hz.1
   have := Ideal.henselianRing_of_le (R := Unitization ℤ B') (I := RingHom.ker
     (Unitization.fstHom ℤ B').toRingHom) (J := I) hle
-  exact (henselianRing_iff_of_le_ker hJB (I := I) (fun z hz => hz.1) fun b =>
-    ⟨fun hb => toRing_inr b ▸ hb.2,
-      fun hb => ⟨Unitization.fst_inr ℤ b, (toRing_inr b).symm ▸ hb⟩⟩).1 this
+  exact (henselianRing_iff_of_le_ker hJB (I := I) (fun z hz => hz.1) (by simp [I])).1 this
 
 end Unitization
 
