@@ -54,8 +54,8 @@ coordinate updates and slicing, and the binary Kronecker product `⊗ₖ`.
   `Matrix.mul_kroneckerPi_update_one_eq_iff_slice`, `Matrix.exists_kroneckerPi_ne_zero`, and
   `Matrix.exists_eq_smul_kroneckerPi_of_slice`: right/left multiplication and intertwining by
   a single-factor `kroneckerPi` equal to `1` away from `s₀` act entrywise and slicewise along the
-  `s₀`-th coordinate, and a matrix whose coordinate slices are scalar multiples of factors `B s` is
-  a scalar multiple of `kroneckerPi B`.
+  `s₀`-th coordinate, and over a commutative group with zero `[CommGroupWithZero R]` a matrix whose
+  coordinate slices are scalar multiples of factors `B s` is a scalar multiple of `kroneckerPi B`.
 * `Matrix.reindex_kroneckerPi_finTwo`: reindexing a two-factor `kroneckerPi` by `piFinTwoEquiv`
   recovers the binary Kronecker product `A 0 ⊗ₖ A 1`.
 * `Matrix.kroneckerPi_mulVec_comp_funUnique` and
@@ -352,9 +352,9 @@ theorem exists_kroneckerPi_ne_zero {S R : Type*} [Fintype S] [CommMonoidWithZero
     rw [kroneckerPi_apply]
     exact Finset.prod_ne_zero_iff.mpr fun s _ ↦ hBk s⟩
 
-/-- **Slice criterion for scalar multiples of a Kronecker product.** If every `s₀`-slice of
-`T : Matrix (∀ s, a s) (∀ s, b s) R` is a scalar multiple of `B s₀`, then `T = c • kroneckerPi B`
-for some `c : R`. -/
+/-- **Slice criterion for scalar multiples of a Kronecker product.** Over a commutative group with
+zero `[CommGroupWithZero R]`, if every `s₀`-slice of `T : Matrix (∀ s, a s) (∀ s, b s) R` is a
+scalar multiple of `B s₀`, then `T = c • kroneckerPi B` for some `c : R`. -/
 theorem exists_eq_smul_kroneckerPi_of_slice {S R : Type*} [Fintype S] [DecidableEq S]
     [CommGroupWithZero R] {a b : S → Type*}
     (B : ∀ s : S, Matrix (a s) (b s) R) (T : Matrix (∀ s, a s) (∀ s, b s) R)
@@ -365,7 +365,8 @@ theorem exists_eq_smul_kroneckerPi_of_slice {S R : Type*} [Fintype S] [Decidable
   · obtain ⟨r₀, k₀, hprod_ne⟩ := exists_kroneckerPi_ne_zero hB
     rw [kroneckerPi_apply] at hprod_ne
     refine ⟨T r₀ k₀ * (∏ s : S, B s (r₀ s) (k₀ s))⁻¹, Matrix.ext fun i j ↦ ?_⟩
-    have huniv := piecewise_mul_prod_eq_of_slice_eq_smul B T hslice r₀ k₀ i j Finset.univ
+    have huniv := piecewise_mul_prod_eq_of_slice_eq_smul B T Finset.univ
+      (fun s _ ↦ hslice s) r₀ k₀ i j
     simp only [Finset.piecewise_univ] at huniv
     simp only [Matrix.smul_apply, kroneckerPi_apply, smul_eq_mul]
     calc
