@@ -460,13 +460,16 @@ theorem uliftMap_comp_toSpecQuotient
   rw [Ideal.toSpecQuotient_left, Ideal.toSpecQuotient_left]
   simp only [Category.assoc, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
   have key := LocallyRingedSpace.uliftMap_comp_toΓSpec_comp_locallyRingedSpaceMap.{u, 0} g _ _ hΓ
-  rw [← Spec.locallyRingedSpaceMap_comp]
-  -- After `congr 1` the remaining goal is `key` up to unfolding
-  -- `Ideal.polynomialQuotientToLiftedSections` (visible in this file) and `uliftFunctor.map`:
-  -- the universe lift of `φ ≫ ψ` is the lift of `φ` followed by that of `ψ`. The composite is
-  -- typed with the global sections written as `Γ.obj` on one side and as the presheaf on `⊤` on
-  -- the other, so it cannot be rewritten; `congr` closes the goal from the hypothesis `key`
-  -- up to this definitional unfolding.
-  congr 1
+  rw [← Spec.locallyRingedSpaceMap_comp, Ideal.polynomialQuotientToLiftedSections_def,
+    Ideal.polynomialQuotientToLiftedSections_def, cancel_epi]
+  -- `cancel_epi` drops the leading `eqToHom` shared by both sides. What is left is `key`, which
+  -- holds with the spectrum written as `Spec.locallyRingedSpaceObj` rather than as the
+  -- underlying object of `Over.mk`, which agree by definition, so it is applied up to unfolding.
+  refine key.trans ?_
+  -- The remaining ring maps agree: the universe lift of `φ ≫ ψ` is the lift of `φ` followed by
+  -- that of `ψ` (`CommRingCat.uliftFunctor_map_hom`). The composite `φ ≫ ψ` is typed with the
+  -- global sections written as `Γ.obj` on one side and as the presheaf on `⊤` on the other, so it
+  -- cannot be rewritten; `congr` closes the goal by unfolding `uliftFunctor.map` instead.
+  congr 2
 
 end TauCeti.ComplexAnalyticSpace
