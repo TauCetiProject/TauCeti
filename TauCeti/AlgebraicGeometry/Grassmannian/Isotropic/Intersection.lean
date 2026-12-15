@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Grassmannian.Intersection
-public import TauCeti.AlgebraicGeometry.Grassmannian.Isotropic
+public import TauCeti.AlgebraicGeometry.Grassmannian.Isotropic.Basic
 import TauCeti.AlgebraicGeometry.RationalPoint.Image
 import Mathlib.LinearAlgebra.Dimension.Constructions
 
@@ -18,7 +18,15 @@ an isotropic subspace satisfying a dimension bound on its intersection with
 each member of the family. For fixed codimension, the incidence conditions
 cut out a closed subscheme of a relative Grassmannian. Proper projection
 and a finite union give the closed locus of parameters with a nonzero
-witness meeting each subspace in at least half the witness dimension.
+witness meeting each subspace in at least half the witness dimension. This adapts the
+closed incidence argument in the proof of Lawrence and Venkatesh's Lemma 6.4, allowing
+an arbitrary family of subspaces and imposing isotropy on the witness.
+
+## References
+
+* Brian Lawrence and Akshay Venkatesh, *Diophantine problems and p-adic period mappings*,
+  [arXiv:1807.02721v3](https://arxiv.org/abs/1807.02721v3), §6, Lemma 6.4 and its proof,
+  pp. 33–34.
 -/
 
 public section
@@ -103,9 +111,8 @@ theorem exists_isClosed_isotropic_intersection :
     simp [π, I]
 
 include hF in
-/-- **Closedness of the half-dimension incidence locus**, as in §7.10 of
-Mordell–Lawrence–Venkatesh. Over every geometric point where the ambient
-space has dimension `n`, the closed set detects the existence of a nonzero
+/-- **Closedness of the half-dimension incidence locus.** Over every geometric point
+where the ambient space has dimension `n`, the closed set detects the existence of a nonzero
 isotropic subspace meeting each given subspace in at least half its dimension.
 For a vector space over a field, take `n` to be its dimension. The family
 need not consist of Lagrangians and the form need not be alternating. -/
@@ -141,8 +148,7 @@ theorem exists_isClosed_isotropic_half_dimension (n : ℕ) :
       ⟨W, inferInstance, inferInstance, fun q ↦
         congrFun (Module.rankAtStalk_eq_finrank_of_free (R := K) (M := (K ⊗[R] M) ⧸ W)) q⟩
     refine ⟨j, (hZ j x hx P hP).mpr ⟨N, hiso, fun i ↦ ?_⟩⟩
-    change finrank K (K ⊗[R] M) ≤ (n + finrank K ((K ⊗[R] M) ⧸ W)) / 2 +
-      finrank K ↥(W ⊓ (P i).toSubmodule)
+    dsimp only [N, j]
     specialize h i
     omega
 

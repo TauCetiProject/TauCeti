@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Grassmannian.IsotropicIntersection
+public import TauCeti.AlgebraicGeometry.Grassmannian.Isotropic.Intersection
 import TauCeti.LinearAlgebra.BilinearForm.Lagrangian.FourSubspaces
 import TauCeti.LinearAlgebra.BilinearForm.BaseChange
 import TauCeti.LinearAlgebra.BilinearForm.Isotropic
@@ -17,8 +17,17 @@ import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 
 For a symplectic space over an arbitrary field, the tuples of at least four
 Lagrangians admitting a nonzero isotropic witness to simultaneous half-dimension
-bounds form a proper closed subset of the product. This is the incidence locus
-in §7.10 of the Mordell–Lawrence–Venkatesh roadmap.
+bounds form a proper closed subset of the product. Its complement gives the open
+condition excluding such witnesses in a product of period varieties.
+
+This adapts Lawrence and Venkatesh's incidence argument and their four explicit
+Lagrangians. The isotropy of the witness makes these four factors sufficient.
+
+## References
+
+* Brian Lawrence and Akshay Venkatesh, *Diophantine problems and p-adic period mappings*,
+  [arXiv:1807.02721v3](https://arxiv.org/abs/1807.02721v3), §6, Lemma 6.4 and its proof,
+  pp. 33–34.
 -/
 
 public section
@@ -34,8 +43,9 @@ variable {R : Type u} [CommRing R] {M : Type u} [AddCommGroup M] [Module R M]
 
 /-- The product over the base of `r` copies of the isotropic Grassmannian of
 quotient rank `d`. In a symplectic space of dimension `2 * d` the factors are
-Lagrangian Grassmannians. -/
-noncomputable def isotropicProduct : Over (Spec (.of R)) :=
+Lagrangian Grassmannians. Exposed so that results on finite products in the
+over category apply directly to its structure morphism. -/
+@[expose] noncomputable def isotropicProduct : Over (Spec (.of R)) :=
   ∏ᶜ fun _ : Fin r ↦ Over.mk ((schemeIsotropicLocus d ω).subschemeι ≫ toSpec R M d)
 
 /-- Projection onto a factor followed by the inclusion into the Grassmannian. -/
@@ -50,6 +60,57 @@ theorem isotropicProductπ_toSpec (i : Fin r) :
   let Y := fun _ : Fin r ↦ Over.mk ((schemeIsotropicLocus d ω).subschemeι ≫ toSpec R M d)
   exact (Category.assoc (Pi.π Y i).left _ _).trans (Over.w (Pi.π Y i))
 
+section Lift
+
+variable {X : Scheme.{u}} (p : X ⟶ Spec (.of R))
+  (f : Fin r → (X ⟶ (schemeIsotropicLocus d ω).subscheme))
+  (hf : ∀ i, f i ≫ (schemeIsotropicLocus d ω).subschemeι ≫ toSpec R M d = p)
+
+/-- A family of morphisms to the isotropic Grassmannian with common structure map
+`p` induces a morphism to the product over the base, including when `r = 0`. -/
+noncomputable def isotropicProductLift : X ⟶ (isotropicProduct ω d r).left :=
+  (Pi.lift (fun i ↦ Over.homMk (U := Over.mk p)
+    (V := Over.mk ((schemeIsotropicLocus d ω).subschemeι ≫ toSpec R M d)) (f i) (hf i))).left
+
+/-- The product lift lies over the common structure map. -/
+@[reassoc (attr := simp)]
+theorem isotropicProductLift_hom :
+    isotropicProductLift ω d r p f hf ≫ (isotropicProduct ω d r).hom = p := by
+  unfold isotropicProductLift
+  exact Over.w _
+
+/-- Projecting the lift to the ambient Grassmannian recovers the corresponding component. -/
+@[reassoc (attr := simp)]
+theorem isotropicProductLift_π (i : Fin r) :
+    isotropicProductLift ω d r p f hf ≫ isotropicProductπ ω d r i =
+      f i ≫ (schemeIsotropicLocus d ω).subschemeι := by
+  let Y := fun _ : Fin r ↦ Over.mk ((schemeIsotropicLocus d ω).subschemeι ≫ toSpec R M d)
+  let g : ∀ i, Over.mk p ⟶ Y i := fun i ↦ Over.homMk (f i) (hf i)
+  have he : (Pi.lift g).left ≫ (Pi.π Y i).left = f i :=
+    congrArg Over.Hom.left (Pi.lift_comp_π g i)
+  exact (Category.assoc (Pi.lift g).left (Pi.π Y i).left _).symm.trans
+    (congrArg (· ≫ (schemeIsotropicLocus d ω).subschemeι) he)
+
+/-- Morphisms to the product over the same base map are determined by their projections
+to the ambient Grassmannian. For the empty product the base map alone determines them. -/
+theorem isotropicProduct_hom_ext {x y : X ⟶ (isotropicProduct ω d r).left}
+    (h : x ≫ (isotropicProduct ω d r).hom = y ≫ (isotropicProduct ω d r).hom)
+    (hπ : ∀ i, x ≫ isotropicProductπ ω d r i = y ≫ isotropicProductπ ω d r i) : x = y := by
+  let T := Over.mk (x ≫ (isotropicProduct ω d r).hom)
+  let a : T ⟶ isotropicProduct ω d r := Over.homMk x
+  let b : T ⟶ isotropicProduct ω d r := Over.homMk y h.symm
+  have hab : a = b := by
+    apply Pi.hom_ext
+    intro i
+    apply Over.OverMorphism.ext
+    apply (cancel_mono (schemeIsotropicLocus d ω).subschemeι).mp
+    let Y := fun _ : Fin r ↦ Over.mk ((schemeIsotropicLocus d ω).subschemeι ≫ toSpec R M d)
+    exact (Category.assoc x (Pi.π Y i).left _).trans
+      ((hπ i).trans (Category.assoc y (Pi.π Y i).left _).symm)
+  exact congrArg Over.Hom.left hab
+
+end Lift
+
 /-- Every tuple of isotropic subspaces of quotient rank `d` over a test
 algebra gives a point of the product with the prescribed projections. -/
 theorem exists_isotropicProductPoint {A : Type u} [CommRing A] [Algebra R A]
@@ -58,16 +119,12 @@ theorem exists_isotropicProductPoint {A : Type u} [CommRing A] [Algebra R A]
     ∃ x : Spec (.of A) ⟶ (isotropicProduct ω d r).left,
       x ≫ (isotropicProduct ω d r).hom = Spec.map (CommRingCat.ofHom (algebraMap R A)) ∧
       ∀ i, x ≫ isotropicProductπ ω d r i = toSchemeHom (P i) := by
-  let X := Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R A)))
-  let Y := fun _ : Fin r ↦ Over.mk ((schemeIsotropicLocus d ω).subschemeι ≫ toSpec R M d)
   let Q := fun i ↦ schemeIsotropicLocusHomEquiv d ω A ⟨P i, hP i⟩
-  let f : ∀ i, X ⟶ Y i := fun i ↦ Over.homMk (Q i).val (Q i).property
-  refine ⟨(Pi.lift f).left, Over.w _, fun i ↦ ?_⟩
-  have he : (Pi.lift f).left ≫ (Pi.π Y i).left = (Q i).val :=
-    congrArg Over.Hom.left (Pi.lift_comp_π f i)
-  exact (Category.assoc (Pi.lift f).left (Pi.π Y i).left _).symm.trans
-    ((congrArg (· ≫ (schemeIsotropicLocus d ω).subschemeι) he).trans
-      (schemeIsotropicLocusHomEquiv_apply_comp_subschemeι ω ⟨P i, hP i⟩))
+  let p := Spec.map (CommRingCat.ofHom (algebraMap R A))
+  refine ⟨isotropicProductLift ω d r p (fun i ↦ (Q i).val) (fun i ↦ (Q i).property),
+    isotropicProductLift_hom _ _ _ _ _ _, fun i ↦ ?_⟩
+  rw [isotropicProductLift_π]
+  exact schemeIsotropicLocusHomEquiv_apply_comp_subschemeι ω ⟨P i, hP i⟩
 
 section Field
 

@@ -8,6 +8,9 @@ module
 public import Mathlib.Algebra.Module.Pi
 public import Mathlib.LinearAlgebra.Basis.Defs
 public import Mathlib.LinearAlgebra.Pi
+public import Mathlib.LinearAlgebra.StdBasis
+import Mathlib.Basic.Finite.Sum
+import Mathlib.LinearAlgebra.Prod
 
 /-!
 # Coordinates of tuples in a finite basis
@@ -37,6 +40,25 @@ public section
 namespace Module.Basis
 
 variable {ι R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M] [Finite ι]
+
+/-- A basis indexed by a sum of two finite types gives two coordinate maps with
+independent images. Each sends the corresponding standard basis to its part of the basis. -/
+theorem exists_coordinate_maps {κ : Type*} [Finite κ] (b : Basis (ι ⊕ κ) R M) :
+    ∃ (e : (ι → R) →ₗ[R] M) (f : (κ → R) →ₗ[R] M),
+      (∀ x y, e x = f y → x = 0 ∧ y = 0) ∧
+      (∀ i, e (Pi.basisFun R ι i) = b (.inl i)) ∧ (∀ j, f (Pi.basisFun R κ j) = b (.inr j)) := by
+  classical
+  let E := (LinearEquiv.sumArrowLequivProdArrow ι κ R R).symm.trans b.equivFun.symm
+  refine ⟨E.toLinearMap.comp (LinearMap.inl R _ _), E.toLinearMap.comp (LinearMap.inr R _ _),
+    ?_, ?_, ?_⟩
+  · intro x y h
+    have hh : (x, (0 : κ → R)) = (0, y) := E.injective h
+    exact ⟨congrArg Prod.fst hh, (congrArg Prod.snd hh).symm⟩
+  all_goals
+    intro i
+    apply b.equivFun.injective
+    ext j
+    cases j <;> simp [E, Pi.basisFun_apply, Pi.single_apply, eq_comm]
 
 variable (J : Type*) in
 /-- Coordinates in a finite basis `b` identify `J`-indexed tuples of vectors with functions on

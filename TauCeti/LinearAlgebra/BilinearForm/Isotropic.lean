@@ -113,6 +113,21 @@ theorem eq_orthogonal_iff_two_mul_finrank_eq (hnd : B.Nondegenerate) {U : Submod
   rw [← h] at horth
   omega
 
+/-- An injective image of half the ambient dimension is self-orthogonal if the pairing
+vanishes on all pairs of images of basis vectors. -/
+theorem range_eq_orthogonal_of_basis {U ι : Type*} [AddCommGroup U] [Module K U]
+    (hnd : B.Nondegenerate)
+    (p : Basis ι K U) {g : U →ₗ[K] V} (hg : Function.Injective g)
+    (hd : 2 * finrank K U = finrank K V)
+    (h : ∀ i j, B (g (p i)) (g (p j)) = 0) : range g = B.orthogonal (range g) := by
+  have hz : B.comp g g = 0 := BilinForm.ext_basis p h
+  have hle : range g ≤ B.orthogonal (range g) := by
+    rintro _ ⟨x, rfl⟩
+    rw [mem_orthogonal_iff]
+    rintro _ ⟨y, rfl⟩
+    rw [← BilinForm.comp_apply, hz, BilinForm.zero_apply]
+  rw [eq_orthogonal_iff_two_mul_finrank_eq hnd hle, finrank_range_of_inj hg, hd]
+
 /-- **Every line is Lagrangian in dimension two.** For a nondegenerate alternating form on a
 two-dimensional space, the line spanned by a nonzero vector is its own orthogonal complement. -/
 theorem IsAlt.orthogonal_span_singleton_eq (hB : B.IsAlt) (hnd : B.Nondegenerate)

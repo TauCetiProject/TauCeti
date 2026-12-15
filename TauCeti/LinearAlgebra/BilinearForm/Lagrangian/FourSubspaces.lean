@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis
-import TauCeti.LinearAlgebra.Eigenspace.DiagonalBasis
+import TauCeti.LinearAlgebra.Basis.Pi
 import TauCeti.LinearAlgebra.BilinearForm.Isotropic
-import Mathlib.LinearAlgebra.Prod
-import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+import TauCeti.LinearAlgebra.Eigenspace.DiagonalBasis
+import TauCeti.LinearAlgebra.Prod.Graph
 
 /-!
 # Isotropic subspaces meeting four Lagrangians
@@ -19,8 +19,16 @@ If a subspace meets each of these in at least half its dimension, its first coor
 subspace is invariant under the operator. Distinct eigenvalues then force any nonzero
 such subspace to contain a pair of basis vectors with nonzero pairing.
 
-This gives the linear algebra witness for the four Lagrangians in §7.10 of the
-Mordell–Lawrence–Venkatesh roadmap, including in characteristic two.
+This adapts the four coordinate and graph subspaces in the proof of Lawrence and
+Venkatesh's Lemma 6.4. Requiring the witness to be isotropic excludes it already for
+these four Lagrangians. The resulting tuple witnesses properness of the simultaneous
+half-dimension incidence locus, including in characteristic two.
+
+## References
+
+* Brian Lawrence and Akshay Venkatesh, *Diophantine problems and p-adic period mappings*,
+  [arXiv:1807.02721v3](https://arxiv.org/abs/1807.02721v3), §6, Lemma 6.4 and its proof,
+  pp. 33–34.
 -/
 
 public section
@@ -28,45 +36,6 @@ public section
 open Module Submodule Function
 
 namespace LinearMap
-
-section Graph
-
-variable {K U V : Type*} [DivisionRing K] [AddCommGroup U] [Module K U]
-  [AddCommGroup V] [Module K V] {W : Submodule K V} [FiniteDimensional K W]
-
-/-- If the intersections with the second coordinate space and a graph have dimensions
-adding up to at least that of `W`, the graph map sends the first slice of `W` into its
-second slice. The two coordinate maps need not span the ambient space. -/
-theorem mapsTo_comap_of_finrank_inf_range {e f : U →ₗ[K] V} {D : U →ₗ[K] U}
-    (hef : ∀ x y, e x = f y → x = 0)
-    (hd : finrank K W ≤ finrank K ↥(W ⊓ range (e + f.comp D)) + finrank K ↥(W ⊓ range f)) :
-    Set.MapsTo D (W.comap e) (W.comap f) := by
-  let G := e + f.comp D
-  change finrank K W ≤ finrank K ↥(W ⊓ range G) + finrank K ↥(W ⊓ range f) at hd
-  have hdis : Disjoint (W ⊓ range G) (W ⊓ range f) := by
-    rw [Submodule.disjoint_def]
-    rintro _ ⟨_, x, rfl⟩ ⟨_, y, hxy⟩
-    change f y = e x + f (D x) at hxy
-    have hx : x = 0 := hef x (y - D x) (by rw [map_sub, hxy, add_sub_cancel_right])
-    rw [hx, map_zero]
-  have hsum : (W ⊓ range G) ⊔ (W ⊓ range f) = W := by
-    apply Submodule.eq_of_le_of_finrank_le (sup_le inf_le_left inf_le_left)
-    have := finiteDimensional_of_le (inf_le_left : W ⊓ range G ≤ W)
-    have := finiteDimensional_of_le (inf_le_left : W ⊓ range f ≤ W)
-    rw [← finrank_sup_add_finrank_inf_eq, hdis.eq_bot, finrank_bot, add_zero] at hd
-    exact hd
-  intro x hx
-  have hw : e x ∈ (W ⊓ range G) ⊔ (W ⊓ range f) := by rw [hsum]; exact hx
-  obtain ⟨_, ⟨hu, u, rfl⟩, _, ⟨_, v, rfl⟩, heq⟩ := Submodule.mem_sup.mp hw
-  change e u + f (D u) + f v = e x at heq
-  have hux : x = u := by
-    apply sub_eq_zero.mp
-    apply hef _ (D u + v)
-    rw [map_sub, map_add, ← heq, add_assoc, add_sub_cancel_left]
-  subst x
-  exact show f (D u) ∈ W from (W.add_mem_iff_right hx).mp hu
-
-end Graph
 
 namespace BilinForm
 
@@ -109,35 +78,6 @@ theorem eq_bot_of_le_orthogonal_of_four_ranges {W : Submodule K V} [FiniteDimens
   rw [hbot, finrank_bot] at he
   exact Submodule.finrank_eq_zero.mp (by omega)
 
-private theorem exists_coordinate_maps {K V : Type*} [Semiring K] [AddCommMonoid V]
-    [Module K V] [Finite ι] (b : Basis (ι ⊕ ι) K V) :
-    ∃ e f : (ι → K) →ₗ[K] V, (∀ x y, e x = f y → x = 0 ∧ y = 0) ∧
-      (∀ i, e (Pi.basisFun K ι i) = b (.inl i)) ∧ (∀ i, f (Pi.basisFun K ι i) = b (.inr i)) := by
-  classical
-  let E := (LinearEquiv.sumArrowLequivProdArrow ι ι K K).symm.trans b.equivFun.symm
-  refine ⟨E.toLinearMap.comp (inl K _ _), E.toLinearMap.comp (inr K _ _), ?_, ?_, ?_⟩
-  · intro x y h
-    have hh : (x, (0 : ι → K)) = (0, y) := E.injective h
-    exact ⟨congrArg Prod.fst hh, (congrArg Prod.snd hh).symm⟩
-  all_goals
-    intro i
-    apply b.equivFun.injective
-    ext j
-    cases j <;> simp [E, Pi.basisFun_apply, Pi.single_apply, eq_comm]
-
-private theorem range_eq_orthogonal_of_basis [FiniteDimensional K V] (hnd : B.Nondegenerate)
-    (p : Basis ι K U) {g : U →ₗ[K] V} (hg : Injective g) (hd : 2 * finrank K U = finrank K V)
-    (h : ∀ i j, B (g (p i)) (g (p j)) = 0) : range g = B.orthogonal (range g) := by
-  have hz : B.comp g g = 0 := BilinForm.ext_basis p h
-  have hle : range g ≤ B.orthogonal (range g) := by
-    rintro _ ⟨x, rfl⟩
-    rw [mem_orthogonal_iff]
-    rintro _ ⟨y, rfl⟩
-    change B.comp g g y x = 0
-    rw [hz]
-    rfl
-  rw [eq_orthogonal_iff_two_mul_finrank_eq hnd hle, finrank_range_of_inj hg, hd]
-
 private theorem graph_eq_orthogonal [Fintype ι] [DecidableEq ι] {b : Basis (ι ⊕ ι) K V}
     (hb : BilinForm.toMatrix b B = Matrix.J ι K) {e f : (ι → K) →ₗ[K] V}
     (he : ∀ i, e (Pi.basisFun K ι i) = b (.inl i))
@@ -146,7 +86,7 @@ private theorem graph_eq_orthogonal [Fintype ι] [DecidableEq ι] {b : Basis (ι
     (hD : ∀ i, D (Pi.basisFun K ι i) = a i • Pi.basisFun K ι i) :
     range (e + f.comp D) = B.orthogonal (range (e + f.comp D)) := by
   have := b.finiteDimensional_of_finite
-  obtain ⟨e', f', hef, he', hf'⟩ := exists_coordinate_maps b
+  obtain ⟨e', f', hef, he', hf'⟩ := b.exists_coordinate_maps
   have heq : e' = e := (Pi.basisFun K ι).ext fun i ↦ (he' i).trans (he i).symm
   have hfq : f' = f := (Pi.basisFun K ι).ext fun i ↦ (hf' i).trans (hf i).symm
   subst e' f'
@@ -181,7 +121,7 @@ theorem IsAlt.exists_four_lagrangians [FiniteDimensional K V] (hB : B.IsAlt)
           finrank K W ≤ 2 * finrank K ↥(W ⊓ G 1) →
           finrank K W ≤ 2 * finrank K ↥(W ⊓ G a) → W = ⊥ := by
   obtain ⟨d, b, hb⟩ := hB.exists_basis_toMatrix_eq_J hnd
-  obtain ⟨e, f, hef, he, hf⟩ := exists_coordinate_maps b
+  obtain ⟨e, f, hef, he, hf⟩ := b.exists_coordinate_maps
   let p := Pi.basisFun K (Fin d)
   let D := fun a : Fin d → K ↦ p.constr K (fun i ↦ a i • p i)
   have hD (a : Fin d → K) (i : Fin d) : D a (p i) = a i • p i := p.constr_basis _ _ i
