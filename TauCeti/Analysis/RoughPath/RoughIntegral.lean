@@ -28,14 +28,13 @@ controlled by `X`, with Gubinelli derivative `Y`.
 
 ## Main declarations
 
-* `TauCeti.RoughPath.contract2 B A`: the contraction `∑ᵢⱼ A (i, j) • B eᵢ eⱼ` of a bilinear map
-  with a second-level tensor; `TauCeti.RoughPath.contract2_outer`: `contract2 B (x ⊗ y) = B x y`;
-  `TauCeti.RoughPath.norm_contract2_le`: `‖contract2 B A‖ ≤ d ^ 2 ‖B‖ ‖A‖`.
 * `TauCeti.IsControlled α T X Y Y'`: `(Y, Y')` is controlled by `X` on `[0, T]`.
 * `TauCeti.IsControlled.of_remainder_le`: the remainder bound needs checking only for `s ≤ t`.
 * `TauCeti.IsControlled.exists_norm_sub_le`: a path controlled by an `α`-Hölder path is
   `α`-Hölder.
-* `TauCeti.roughIntegral X XX Y Y'`: the rough integral.
+* `TauCeti.roughIncrement X XX Y Y'`: the compensated increments
+  `Y u (X v - X u) + contract2 (Y' u) (XX u v)`.
+* `TauCeti.roughIntegral X XX Y Y'`: the rough integral, the sewing of `roughIncrement X XX Y Y'`.
 * `TauCeti.roughIncrement_defect_eq` and `TauCeti.norm_roughIncrement_defect_le`: the defect of the
   compensated increments, and its bound by `(Kx Kr + d ^ 2 Kxx Kd) (t - s) ^ (3α)`.
 * `TauCeti.roughIntegral_spec`: **Gubinelli's theorem**: additivity, the local bound
@@ -54,93 +53,9 @@ public section
 
 noncomputable section
 
-open Set Finset
+open Set
 
 namespace TauCeti
-
-namespace RoughPath
-
-variable {d : ℕ} {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W]
-
-/-- The contraction `∑ᵢⱼ A (i, j) • B eᵢ eⱼ` of a bilinear map `B` on `ℝ^d` with a second-level
-tensor `A`. It is linear in `B` and in `A`, and `contract2 B (outer x y) = B x y`. -/
-def contract2 (B : Vec d →L[ℝ] Vec d →L[ℝ] W) (A : Ten2 d) : W :=
-  ∑ i, ∑ j, A (i, j) • B (EuclideanSpace.single i 1) (EuclideanSpace.single j 1)
-
-theorem contract2_def (B : Vec d →L[ℝ] Vec d →L[ℝ] W) (A : Ten2 d) :
-    contract2 B A =
-      ∑ i, ∑ j, A (i, j) • B (EuclideanSpace.single i 1) (EuclideanSpace.single j 1) :=
-  (rfl)
-
-@[simp]
-theorem contract2_outer (B : Vec d →L[ℝ] Vec d →L[ℝ] W) (x y : Vec d) :
-    contract2 B (outer x y) = B x y := by
-  conv_rhs => rw [← (EuclideanSpace.basisFun (Fin d) ℝ).sum_repr x,
-    ← (EuclideanSpace.basisFun (Fin d) ℝ).sum_repr y]
-  simp only [contract2_def, outer_apply, mul_smul, EuclideanSpace.basisFun_repr,
-    EuclideanSpace.basisFun_apply, map_sum, map_smul, sum_apply, smul_apply, smul_sum]
-  rw [Finset.sum_comm]
-  exact sum_congr rfl fun i _ ↦ sum_congr rfl fun j _ ↦ smul_comm _ _ _
-
-theorem contract2_add_left (B B' : Vec d →L[ℝ] Vec d →L[ℝ] W) (A : Ten2 d) :
-    contract2 (B + B') A = contract2 B A + contract2 B' A := by
-  simp [contract2_def, Finset.sum_add_distrib]
-
-theorem contract2_add_right (B : Vec d →L[ℝ] Vec d →L[ℝ] W) (A A' : Ten2 d) :
-    contract2 B (A + A') = contract2 B A + contract2 B A' := by
-  simp [contract2_def, add_smul, Finset.sum_add_distrib]
-
-theorem contract2_sub_left (B B' : Vec d →L[ℝ] Vec d →L[ℝ] W) (A : Ten2 d) :
-    contract2 (B - B') A = contract2 B A - contract2 B' A := by
-  simp [contract2_def, smul_sub, Finset.sum_sub_distrib]
-
-theorem contract2_sub_right (B : Vec d →L[ℝ] Vec d →L[ℝ] W) (A A' : Ten2 d) :
-    contract2 B (A - A') = contract2 B A - contract2 B A' := by
-  simp [contract2_def, sub_smul, Finset.sum_sub_distrib]
-
-@[simp]
-theorem contract2_smul_left (c : ℝ) (B : Vec d →L[ℝ] Vec d →L[ℝ] W) (A : Ten2 d) :
-    contract2 (c • B) A = c • contract2 B A := by
-  simp [contract2_def, Finset.smul_sum, smul_comm c]
-
-@[simp]
-theorem contract2_smul_right (c : ℝ) (B : Vec d →L[ℝ] Vec d →L[ℝ] W) (A : Ten2 d) :
-    contract2 B (c • A) = c • contract2 B A := by
-  simp [contract2_def, Finset.smul_sum, mul_smul]
-
-@[simp]
-theorem contract2_neg_left (B : Vec d →L[ℝ] Vec d →L[ℝ] W) (A : Ten2 d) :
-    contract2 (-B) A = -contract2 B A := by
-  simp [contract2_def]
-
-@[simp]
-theorem contract2_neg_right (B : Vec d →L[ℝ] Vec d →L[ℝ] W) (A : Ten2 d) :
-    contract2 B (-A) = -contract2 B A := by
-  simp [contract2_def]
-
-@[simp]
-theorem contract2_zero_left (A : Ten2 d) : contract2 (0 : Vec d →L[ℝ] Vec d →L[ℝ] W) A = 0 := by
-  simp [contract2_def]
-
-@[simp]
-theorem contract2_zero_right (B : Vec d →L[ℝ] Vec d →L[ℝ] W) : contract2 B 0 = 0 := by
-  simp [contract2_def]
-
-/-- The contraction is bounded: `‖contract2 B A‖ ≤ d ^ 2 ‖B‖ ‖A‖`. -/
-theorem norm_contract2_le (B : Vec d →L[ℝ] Vec d →L[ℝ] W) (A : Ten2 d) :
-    ‖contract2 B A‖ ≤ d ^ 2 * ‖B‖ * ‖A‖ := by
-  have hB : ∀ i j, ‖B (EuclideanSpace.single i 1) (EuclideanSpace.single j 1)‖ ≤ ‖B‖ := by
-    intro i j
-    simpa using B.le_opNorm₂ (EuclideanSpace.single i (1 : ℝ)) (EuclideanSpace.single j 1)
-  calc ‖contract2 B A‖ ≤ ∑ _i : Fin d, ∑ _j : Fin d, ‖A‖ * ‖B‖ := by
-        rw [contract2_def]
-        refine (norm_sum_le _ _).trans (sum_le_sum fun i _ ↦ (norm_sum_le _ _).trans
-          (sum_le_sum fun j _ ↦ ?_))
-        rw [norm_smul]
-        exact mul_le_mul (PiLp.norm_apply_le A (i, j)) (hB i j) (norm_nonneg _) (norm_nonneg _)
-    _ = d ^ 2 * ‖B‖ * ‖A‖ := by simp; ring
-
-end RoughPath
 
 open RoughPath
 
@@ -162,32 +77,6 @@ structure IsControlled (α T : ℝ) (X : ℝ → Vec d) (Y : ℝ → W) (Y' : �
 theorem isControlled_self (α T : ℝ) (X : ℝ → Vec d) :
     IsControlled α T X X fun _ ↦ ContinuousLinearMap.id ℝ (Vec d) :=
   ⟨⟨0, fun _ _ _ _ ↦ by simp⟩, ⟨0, fun _ _ _ _ ↦ by simp⟩⟩
-
-/-- A nonnegative quantity bounded by `K |r| ^ γ` with `r ≠ 0` forces `0 ≤ K`. -/
-private theorem nonneg_of_le_mul_rpow {a K r γ : ℝ} (ha : 0 ≤ a) (h : a ≤ K * |r| ^ γ)
-    (hr : r ≠ 0) : 0 ≤ K :=
-  nonneg_of_mul_nonneg_left (ha.trans h) (Real.rpow_pos_of_pos (abs_pos.2 hr) γ)
-
-/-- For `s, t ∈ [0, T]` and `α ≥ 0`, `|t - s| ^ (2α) ≤ T ^ α |t - s| ^ α`. -/
-private theorem abs_sub_rpow_two_mul_le {α T s t : ℝ} (hα : 0 ≤ α) (hs : s ∈ Icc 0 T)
-    (ht : t ∈ Icc 0 T) : |t - s| ^ (2 * α) ≤ T ^ α * |t - s| ^ α := by
-  rw [two_mul, Real.rpow_add_of_nonneg (abs_nonneg _) hα hα]
-  gcongr
-  rw [abs_sub_le_iff]
-  constructor <;> linarith [hs.1, hs.2, ht.1, ht.2]
-
-/-- An `α`-Hölder path on `[0, T]`, `α ≥ 0`, is bounded there by `‖f 0‖ + |C| T ^ α`. -/
-private theorem norm_le_of_holder {E : Type*} [SeminormedAddCommGroup E] {f : ℝ → E}
-    {α T C : ℝ} (hα : 0 ≤ α) (hf : ∀ s ∈ Icc 0 T, ∀ t ∈ Icc 0 T, ‖f t - f s‖ ≤ C * |t - s| ^ α)
-    {t : ℝ} (ht : t ∈ Icc 0 T) : ‖f t‖ ≤ ‖f 0‖ + |C| * T ^ α := by
-  have h0 : (0 : ℝ) ∈ Icc 0 T := ⟨le_rfl, ht.1.trans ht.2⟩
-  have hT : |t - 0| ^ α ≤ T ^ α := by
-    rw [sub_zero, abs_of_nonneg ht.1]
-    exact Real.rpow_le_rpow ht.1 ht.2 hα
-  calc ‖f t‖ ≤ ‖f 0‖ + ‖f t - f 0‖ := norm_le_norm_add_norm_sub' _ _
-    _ ≤ ‖f 0‖ + |C| * T ^ α := by
-      gcongr
-      exact (hf 0 h0 t ht).trans (mul_le_mul (le_abs_self C) hT (by positivity) (abs_nonneg C))
 
 /-- If `X` and `Y'` are `α`-Hölder on `[0, T]`, then `(Y, Y')` is controlled by `X` as soon as
 the remainder bound `‖Y t - Y s - Y' s (X t - X s)‖ ≤ C (t - s) ^ (2α)` holds for ordered times
@@ -239,7 +128,7 @@ theorem IsControlled.exists_norm_sub_le {α T : ℝ} {X : ℝ → Vec d} {Y : �
   obtain ⟨Cr, hCr⟩ := hY.remainder
   set M := ‖Y' 0‖ + |Cd| * T ^ α
   refine ⟨M * |Cx| + |Cr| * T ^ α, fun s hs t ht ↦ ?_⟩
-  have hM : ‖Y' s‖ ≤ M := norm_le_of_holder hα hCd hs
+  have hM : ‖Y' s‖ ≤ M := norm_le_norm_zero_add_mul_rpow_of_holder hα hCd hs
   have hsplit : Y t - Y s = Y' s (X t - X s) + (Y t - Y s - Y' s (X t - X s)) := by abel
   rw [hsplit, add_mul]
   refine (norm_add_le _ _).trans (add_le_add ?_ ?_)
@@ -251,7 +140,10 @@ theorem IsControlled.exists_norm_sub_le {α T : ℝ} {X : ℝ → Vec d} {Y : �
   · calc ‖Y t - Y s - Y' s (X t - X s)‖ ≤ |Cr| * |t - s| ^ (2 * α) :=
           (hCr s hs t ht).trans (by gcongr; exact le_abs_self Cr)
       _ ≤ |Cr| * (T ^ α * |t - s| ^ α) := by
-          gcongr; exact abs_sub_rpow_two_mul_le hα hs ht
+          rw [two_mul, Real.rpow_add_of_nonneg (abs_nonneg _) hα hα]
+          gcongr
+          rw [abs_sub_le_iff]
+          constructor <;> linarith [hs.1, hs.2, ht.1, ht.2]
       _ = |Cr| * T ^ α * |t - s| ^ α := by ring
 
 end Controlled
@@ -261,18 +153,28 @@ section RoughIntegral
 variable {X : ℝ → Vec d} {XX : ℝ → ℝ → Ten2 d} {Y : ℝ → Vec d →L[ℝ] W}
   {Y' : ℝ → Vec d →L[ℝ] Vec d →L[ℝ] W}
 
+/-- The compensated increment `Y u (X v - X u) + contract2 (Y' u) (XX u v)` of the integrand
+`Y : ℝ → ℝ^d →L[ℝ] W` with Gubinelli derivative `Y'` against the rough path `(X, XX)`: the germ
+whose sewing is the rough integral. -/
+def roughIncrement (X : ℝ → Vec d) (XX : ℝ → ℝ → Ten2 d) (Y : ℝ → Vec d →L[ℝ] W)
+    (Y' : ℝ → Vec d →L[ℝ] Vec d →L[ℝ] W) (u v : ℝ) : W :=
+  Y u (X v - X u) + contract2 (Y' u) (XX u v)
+
+theorem roughIncrement_def (X : ℝ → Vec d) (XX : ℝ → ℝ → Ten2 d) (Y : ℝ → Vec d →L[ℝ] W)
+    (Y' : ℝ → Vec d →L[ℝ] Vec d →L[ℝ] W) (u v : ℝ) :
+    roughIncrement X XX Y Y' u v = Y u (X v - X u) + contract2 (Y' u) (XX u v) :=
+  (rfl)
+
 /-- The rough integral `∫_s^t Y dX` of `Y : ℝ → ℝ^d →L[ℝ] W` with Gubinelli derivative `Y'`
 against the rough path `(X, XX)`: the sewing of the compensated increments
-`(u, v) ↦ Y u (X v - X u) + contract2 (Y' u) (XX u v)`. It is a junk value when the dyadic sums
-of the increments diverge. -/
+`roughIncrement X XX Y Y'`. It is a junk value when the dyadic sums of the increments diverge. -/
 def roughIntegral (X : ℝ → Vec d) (XX : ℝ → ℝ → Ten2 d) (Y : ℝ → Vec d →L[ℝ] W)
     (Y' : ℝ → Vec d →L[ℝ] Vec d →L[ℝ] W) (s t : ℝ) : W :=
-  sewing (fun u v ↦ Y u (X v - X u) + contract2 (Y' u) (XX u v)) s t
+  sewing (roughIncrement X XX Y Y') s t
 
 theorem roughIntegral_def (X : ℝ → Vec d) (XX : ℝ → ℝ → Ten2 d) (Y : ℝ → Vec d →L[ℝ] W)
     (Y' : ℝ → Vec d →L[ℝ] Vec d →L[ℝ] W) (s t : ℝ) :
-    roughIntegral X XX Y Y' s t =
-      sewing (fun u v ↦ Y u (X v - X u) + contract2 (Y' u) (XX u v)) s t :=
+    roughIntegral X XX Y Y' s t = sewing (roughIncrement X XX Y Y') s t :=
   (rfl)
 
 /-- The Hölder constants of the rough integral's hypotheses are nonnegative as soon as `[0, T]`
@@ -285,11 +187,15 @@ private theorem holder_constants_nonneg {α T Kx Kxx Kd Kr : ℝ}
       ‖Y t - Y s - Y' s (X t - X s)‖ ≤ Kr * |t - s| ^ (2 * α))
     {s t : ℝ} (hs : s ∈ Icc 0 T) (ht : t ∈ Icc 0 T) (hst : s < t) :
     0 ≤ Kx ∧ 0 ≤ Kxx ∧ 0 ≤ Kd ∧ 0 ≤ Kr := by
-  have hts : t - s ≠ 0 := (sub_pos.2 hst).ne'
-  exact ⟨nonneg_of_le_mul_rpow (norm_nonneg (X t - X s)) (hX s hs t ht) hts,
-    nonneg_of_le_mul_rpow (norm_nonneg (XX s t)) (hXX s hs t ht) hts,
-    nonneg_of_le_mul_rpow (norm_nonneg (Y' t - Y' s)) (hY' s hs t ht) hts,
-    nonneg_of_le_mul_rpow (norm_nonneg (Y t - Y s - Y' s (X t - X s))) (hR s hs t ht) hts⟩
+  have hr : 0 < |t - s| := abs_pos.2 (sub_pos.2 hst).ne'
+  exact ⟨nonneg_of_mul_nonneg_left ((norm_nonneg (X t - X s)).trans (hX s hs t ht))
+      (Real.rpow_pos_of_pos hr _),
+    nonneg_of_mul_nonneg_left ((norm_nonneg (XX s t)).trans (hXX s hs t ht))
+      (Real.rpow_pos_of_pos hr _),
+    nonneg_of_mul_nonneg_left ((norm_nonneg (Y' t - Y' s)).trans (hY' s hs t ht))
+      (Real.rpow_pos_of_pos hr _),
+    nonneg_of_mul_nonneg_left ((norm_nonneg (Y t - Y s - Y' s (X t - X s))).trans (hR s hs t ht))
+      (Real.rpow_pos_of_pos hr _)⟩
 
 /-- The defect of the compensated increments over `s, u, t`: when Chen's relation holds at
 `(s, u, t)`, it is `-(Y u - Y s - Y' s (X u - X s)) (X t - X u) - contract2 (Y' u - Y' s) (XX u t)`,
@@ -297,11 +203,11 @@ a product of the remainder of `Y` with an increment of `X` plus a product of an 
 with the second level. -/
 theorem roughIncrement_defect_eq {s u t : ℝ}
     (hchen : XX s t = XX s u + XX u t + outer (X u - X s) (X t - X u)) :
-    (Y s (X t - X s) + contract2 (Y' s) (XX s t)) -
-        (Y s (X u - X s) + contract2 (Y' s) (XX s u)) -
-        (Y u (X t - X u) + contract2 (Y' u) (XX u t)) =
+    roughIncrement X XX Y Y' s t - roughIncrement X XX Y Y' s u -
+        roughIncrement X XX Y Y' u t =
       -(Y u - Y s - Y' s (X u - X s)) (X t - X u) - contract2 (Y' u - Y' s) (XX u t) := by
-  rw [hchen, contract2_add_right, contract2_add_right, contract2_outer, contract2_sub_left]
+  rw [roughIncrement_def, roughIncrement_def, roughIncrement_def, hchen, contract2_add_right,
+    contract2_add_right, contract2_outer, contract2_sub_left]
   simp only [sub_apply, map_sub]
   abel
 
@@ -316,9 +222,8 @@ theorem norm_roughIncrement_defect_le {α T Kx Kxx Kd Kr : ℝ} (hα : 0 < α)
       ‖Y t - Y s - Y' s (X t - X s)‖ ≤ Kr * |t - s| ^ (2 * α))
     {s u t : ℝ} (hs : 0 ≤ s) (hsu : s ≤ u) (hut : u ≤ t) (ht : t ≤ T)
     (hchen : XX s t = XX s u + XX u t + outer (X u - X s) (X t - X u)) :
-    ‖(Y s (X t - X s) + contract2 (Y' s) (XX s t)) -
-        (Y s (X u - X s) + contract2 (Y' s) (XX s u)) -
-        (Y u (X t - X u) + contract2 (Y' u) (XX u t))‖ ≤
+    ‖roughIncrement X XX Y Y' s t - roughIncrement X XX Y Y' s u -
+        roughIncrement X XX Y Y' u t‖ ≤
       (Kx * Kr + d ^ 2 * Kxx * Kd) * (t - s) ^ (3 * α) := by
   rw [roughIncrement_defect_eq hchen]
   rcases eq_or_lt_of_le (hsu.trans hut) with rfl | hst
@@ -390,7 +295,7 @@ private theorem isControlled_roughIntegral_of_norm_sub_le {α T Kx Kxx Kd Kr K :
       rw [abs_of_nonneg hts]
       gcongr
       exact le_abs_self Kxx
-    have hM : ‖Y' s‖ ≤ M := norm_le_of_holder (f := Y') hα.le hY' hsI
+    have hM : ‖Y' s‖ ≤ M := norm_le_norm_zero_add_mul_rpow_of_holder (f := Y') hα.le hY' hsI
     calc _ ≤ d ^ 2 * ‖Y' s‖ * ‖XX s t‖ := norm_contract2_le _ _
       _ ≤ d ^ 2 * M * (|Kxx| * (t - s) ^ (2 * α)) :=
           mul_le_mul (by gcongr) hXXst (norm_nonneg _)
@@ -421,13 +326,10 @@ theorem roughIntegral_spec [CompleteSpace W] {α : ℝ} (hα : 1 / 3 < α) :
   have hα0 : 0 < α := by linarith
   have hr : 0 < 1 - (2 : ℝ) ^ (1 - 3 * α) :=
     sub_pos.2 (Real.rpow_lt_one_of_one_lt_of_neg one_lt_two (by linarith))
-  refine ⟨max 1 ((d : ℝ) ^ 2) / (1 - 2 ^ (1 - 3 * α)), div_pos (lt_max_of_lt_left one_pos) hr, ?_⟩
+  set C := max 1 ((d : ℝ) ^ 2) / (1 - 2 ^ (1 - 3 * α))
+  refine ⟨C, div_pos (lt_max_of_lt_left one_pos) hr, ?_⟩
   intro T Kx Kxx Kd Kr X XX Y Y' hXX hX hXX₂ hY' hR
-  have hδ : ∀ s u t, 0 ≤ s → s ≤ u → u ≤ t → t ≤ T →
-      ‖(Y s (X t - X s) + contract2 (Y' s) (XX s t)) -
-        (Y s (X u - X s) + contract2 (Y' s) (XX s u)) -
-        (Y u (X t - X u) + contract2 (Y' u) (XX u t))‖ ≤
-      (Kx * Kr + d ^ 2 * Kxx * Kd) * (t - s) ^ (3 * α) := fun s u t hs hsu hut ht ↦
+  have hδ := fun (s u t : ℝ) (hs : 0 ≤ s) (hsu : s ≤ u) (hut : u ≤ t) (ht : t ≤ T) ↦
     norm_roughIncrement_defect_le hα0 hX hXX₂ hY' hR hs hsu hut ht
       (hXX.chen s ⟨hs, (hsu.trans hut).trans ht⟩ u ⟨hs.trans hsu, hut.trans ht⟩ t
         ⟨(hs.trans hsu).trans hut, ht⟩)
@@ -436,10 +338,10 @@ theorem roughIntegral_spec [CompleteSpace W] {α : ℝ} (hα : 1 / 3 < α) :
     fun s u t hs hsu hut ht ↦ (sewing_add_adjacent hγ hδ hs hsu hut ht).symm
   have hbound : ∀ s t, 0 ≤ s → s ≤ t → t ≤ T →
       ‖roughIntegral X XX Y Y' s t - Y s (X t - X s) - contract2 (Y' s) (XX s t)‖ ≤
-        max 1 ((d : ℝ) ^ 2) / (1 - 2 ^ (1 - 3 * α)) * (Kx * Kr + Kxx * Kd) * (t - s) ^ (3 * α) := by
+        C * (Kx * Kr + Kxx * Kd) * (t - s) ^ (3 * α) := by
     intro s t hs hst ht
     have h := norm_sewing_sub_le hγ hδ hs hst ht
-    rw [← sub_sub, ← roughIntegral_def] at h
+    rw [← roughIntegral_def, roughIncrement_def, ← sub_sub] at h
     rcases eq_or_lt_of_le hst with rfl | hst
     · simpa [Real.zero_rpow (mul_pos three_pos hα0).ne'] using h
     have hsI : s ∈ Icc 0 T := ⟨hs, hst.le.trans ht⟩
