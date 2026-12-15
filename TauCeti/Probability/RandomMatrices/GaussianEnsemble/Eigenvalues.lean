@@ -55,6 +55,10 @@ permutations of the coordinates, gives the decreasing chamber mass `1 / n!`.
   `TauCeti.Probability.map_spectralMeasure_gaussianEnsemble`: the same, for `β = 1` and `β = 2`,
   for the matrices `TauCeti.Probability.gaussianEnsemble β n` built from independent standard
   Gaussian coordinates, in particular for their empirical spectral measures.
+* `TauCeti.Probability.measurable_spectralMeasure_gaussianEnsemble`,
+  `TauCeti.Probability.hasLaw_spectralMeasure_gaussianEnsemble`: the empirical spectral measure of
+  `TauCeti.Probability.gaussianEnsemble β n` is a measurable function of the array, and for
+  `β = 1, 2` it has the law of the empirical measure of the Gaussian beta gas.
 * `TauCeti.Probability.map_particleCount_orderedEigenvalues_gueMeasure`,
   `TauCeti.Probability.integral_pow_particleCount_orderedEigenvalues_gueMeasure`,
   `TauCeti.Probability.measureReal_gueMeasure_particleCount_orderedEigenvalues_eq_zero`: the GUE
@@ -317,6 +321,28 @@ theorem map_spectralMeasure_gaussianEnsemble {β : ℕ} (hβ : β = 1 ∨ β = 2
   simp_rw [spectralMeasure_def]
   exact map_comp_eigenvalues_gaussianEnsemble hβ measurable_empiricalMeasureOfFintype
     fun σ x ↦ empiricalMeasureOfFintype_comp_equiv σ x
+
+/-- The empirical spectral measure of `TauCeti.Probability.gaussianEnsemble β n g` is a measurable
+function of the array `g`. -/
+@[fun_prop]
+theorem measurable_spectralMeasure_gaussianEnsemble {β : ℕ} [NeZero n] :
+    Measurable fun g : Fin n × Fin n → ℝ ↦
+      (gaussianEnsemble β n g).spectralMeasure (isHermitian_gaussianEnsemble β n g) :=
+  measurable_spectralMeasure.comp
+    (measurable_gaussianEnsemble.subtype_mk (h := isHermitian_gaussianEnsemble β n))
+
+/-- **Law of the GOE and GUE spectral measures.** For `β = 1` (GOE) and `β = 2` (GUE), if the array
+`G` has independent standard Gaussian coordinates, the empirical spectral measure of
+`TauCeti.Probability.gaussianEnsemble β n G` has the law of the empirical measure of the beta gas of
+`n` particles with potential `x ^ 2 / 2`. -/
+theorem hasLaw_spectralMeasure_gaussianEnsemble {β : ℕ} (hβ : β = 1 ∨ β = 2) [NeZero n]
+    {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {G : Ω → Fin n × Fin n → ℝ}
+    (hG : HasLaw G (Measure.pi fun _ ↦ gaussianReal 0 1) P) :
+    HasLaw (fun ω ↦ (gaussianEnsemble β n (G ω)).spectralMeasure
+        (isHermitian_gaussianEnsemble β n (G ω)))
+      ((betaGasMeasure n β fun x ↦ x ^ 2 / 2).map empiricalMeasureOfFintype) P := by
+  rw [betaGasMeasure_quadratic_eq_hermite, ← map_spectralMeasure_gaussianEnsemble hβ]
+  exact (hasLaw_map measurable_spectralMeasure_gaussianEnsemble.aemeasurable).comp hG
 
 /-! ### Eigenvalue counts of the GUE -/
 
