@@ -91,7 +91,8 @@ theorem eventually_periodicHilbertSymbol_sum_mul_pow_eq_mul {d : ℕ}
   have hr0 : r j ≠ 0 := by grind
   have h := eventually_periodicHilbertSymbol_sum_mul_pow_eq (fun i ↦ k i * r i) j
     (mul_ne_zero hk hr0) (fun i hi ↦ by simp [hupper i hi])
-  simpa only [mul_assoc, Int.periodicHilbertSymbol_mul_of_sign hr] using h
+  have hrs : (r j).sign = r j := by rcases hr with h | h <;> simp [h]
+  simpa only [mul_assoc, Int.periodicHilbertSymbol_mul, hrs] using h
 
 section Transfer
 
