@@ -312,8 +312,8 @@ theorem isometry_quotientShift (n : ℕ) : Isometry (htr.quotientShift n) := by
 
 /-- Shifting a quotient element preserves its norm. -/
 @[simp↓]
-theorem norm_quotientShift (n : ℕ) (x : htr.Quotient n) : ‖htr.quotientShift n x‖ = ‖x‖ := by
-  simpa [dist_zero_right] using (htr.isometry_quotientShift n).dist_eq x 0
+theorem norm_quotientShift (n : ℕ) (x : htr.Quotient n) : ‖htr.quotientShift n x‖ = ‖x‖ :=
+  (htr.isometry_quotientShift n).norm_map_of_map_zero (map_zero _) x
 
 /-- `quotientExpectation` preserves positivity in the C⋆-algebra spectral order. -/
 theorem quotientExpectation_nonneg {n : ℕ} {y : htr.Quotient (n + 1)} (hy : 0 ≤ y) :
