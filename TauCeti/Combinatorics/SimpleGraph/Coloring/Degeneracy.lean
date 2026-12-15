@@ -19,7 +19,9 @@ In particular, a finite graph admits a colouring with one more colour than its m
 The argument is the greedy extension `SimpleGraph.exists_extend_of_forall_exists_card_add_card_lt`
 of a colouring that is already proper on a finite set `t` to a further finite set `s`:
 it succeeds when every nonempty `r ⊆ s` has a vertex whose neighbours in `r`, together with the
-colours on its neighbours in `t`, number fewer than the colours.
+colours on its neighbours in `t`, number fewer than the colours. For a preconnected graph whose
+degrees are at most `k`, it colours with `k` colours every finite set of vertices that misses a
+vertex (`SimpleGraph.Preconnected.exists_coloring_on_of_notMem`).
 
 See Bondy–Murty, *Graph Theory with Applications*, Exercise 8.1.5 and Corollary 8.1.2,
 and Diestel, *Graph Theory*, Proposition 5.2.2.
@@ -113,5 +115,19 @@ theorem colorable_succ_of_forall_exists_card_le
 theorem colorable_maxDegree_add_one [Fintype V] : G.Colorable (G.maxDegree + 1) :=
   colorable_succ_of_forall_exists_card_le fun s ⟨v, hv⟩ ↦
     ⟨v, hv, (card_filter_adj_le_degree v s).trans (G.degree_le_maxDegree v)⟩
+
+variable {G} in
+omit [DecidableRel G.Adj] in
+/-- In a preconnected graph whose degrees are at most `k`, with `k` positive, every finite set of
+vertices that misses some vertex can be coloured properly with `k` colours. -/
+theorem Preconnected.exists_coloring_on_of_notMem [G.LocallyFinite]
+    (hG : G.Preconnected) (hk : ∀ v, G.degree v ≤ k) (hk0 : 0 < k) {s : Finset V} {c : V}
+    (hc : c ∉ s) : ∃ f : V → Fin k, ∀ ⦃v w⦄, v ∈ s → w ∈ s → G.Adj v w → f v ≠ f w := by
+  classical
+  obtain ⟨f, -, hf⟩ := exists_extend_of_forall_exists_card_add_card_lt (t := ∅)
+    (f₀ := fun _ ↦ (⟨0, hk0⟩ : Fin k)) (s := s) (by simp) fun r hrs hr ↦ by
+      obtain ⟨v, hv, hlt⟩ := hG.exists_card_filter_adj_lt_of_notMem hk hr fun h ↦ hc (hrs h)
+      exact ⟨v, hv, by simpa using hlt⟩
+  exact ⟨f, fun v w hv hw ↦ hf (by simpa using hv) (by simpa using hw)⟩
 
 end SimpleGraph

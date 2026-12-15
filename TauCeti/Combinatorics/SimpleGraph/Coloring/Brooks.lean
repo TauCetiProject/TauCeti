@@ -10,7 +10,6 @@ public import Mathlib.Combinatorics.SimpleGraph.Finite
 public import TauCeti.Combinatorics.SimpleGraph.Connectivity.CutVertex
 
 import TauCeti.Combinatorics.SimpleGraph.Coloring.Degeneracy
-import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 import TauCeti.Combinatorics.SimpleGraph.Degree
 
 /-!
@@ -61,15 +60,6 @@ namespace SimpleGraph
 
 variable {V : Type*} {G : SimpleGraph V} {k : ℕ}
 
-/-- In a preconnected graph whose degrees are at most `k`, a nonempty finite set of vertices that
-misses some vertex contains a vertex with fewer than `k` neighbours in the set. -/
-theorem Preconnected.exists_card_filter_adj_lt_of_notMem [DecidableRel G.Adj] [G.LocallyFinite]
-    (hG : G.Preconnected) (hk : ∀ v, G.degree v ≤ k) {r : Finset V} (hr : r.Nonempty) {c : V}
-    (hc : c ∉ r) : ∃ x ∈ r, #{z ∈ r | G.Adj x z} < k := by
-  obtain ⟨a, ha⟩ := hr
-  obtain ⟨v, hv, w, hw, hvw⟩ := hG.exists_adj_of_mem_of_notMem (s := (r : Set V)) ha hc
-  exact ⟨v, hv, (card_filter_adj_lt_degree hvw hw).trans_le (hk v)⟩
-
 /-- A preconnected graph whose degrees are at most `k`, with some vertex of degree less than `k`,
 is `k`-colourable. The vertex set may be infinite. -/
 theorem colorable_of_preconnected_of_degree_lt [G.LocallyFinite] (hG : G.Preconnected)
@@ -83,27 +73,6 @@ theorem colorable_of_preconnected_of_degree_lt [G.LocallyFinite] (hG : G.Preconn
     exact ⟨v, hv, Nat.le_of_lt_succ hlt⟩
   · push Not at hb
     exact ⟨v₀, hb v₀, Nat.le_of_lt_succ <| (card_filter_adj_le_degree v₀ s).trans_lt hv₀⟩
-
-/-- Let deleting a finite set `t` of vertices leave a preconnected graph whose degrees, in `G`, are
-at most `k`. If a nonempty set `r` disjoint from `t` misses a vertex outside `t`, then some vertex
-of `r` has fewer than `k` neighbours in `r` and colours `f₀` on its neighbours in `t` together. -/
-private theorem exists_card_filter_adj_add_card_image_lt [DecidableRel G.Adj]
-    [G.LocallyFinite] {α : Type*} [DecidableEq α] (f₀ : V → α) (hk : ∀ v, G.degree v ≤ k)
-    {t r : Finset V} (hG : (G.induce (t : Set V)ᶜ).Preconnected) (hrt : Disjoint r t) {a b : V}
-    (ha : a ∈ r) (hbt : b ∉ t) (hbr : b ∉ r) :
-    ∃ x ∈ r, #{z ∈ r | G.Adj x z} + #({z ∈ t | G.Adj x z}.image f₀) < k := by
-  classical
-  obtain ⟨x, hx, y, hy, hxy⟩ := hG.exists_adj_of_mem_of_notMem
-    (a := ⟨a, Finset.disjoint_left.1 hrt ha⟩) (b := ⟨b, hbt⟩) (s := {z | z.val ∈ r}) ha hbr
-  have hyt : y.val ∉ r ∪ t := by
-    simpa [not_or] using ⟨hy, y.property⟩
-  refine ⟨x, hx, ?_⟩
-  calc #{z ∈ r | G.Adj x z} + #({z ∈ t | G.Adj x z}.image f₀)
-      ≤ #{z ∈ r ∪ t | G.Adj x z} := by
-        rw [filter_union, card_union_of_disjoint (disjoint_filter_filter hrt)]
-        exact Nat.add_le_add_left card_image_le _
-    _ < G.degree x := card_filter_adj_lt_degree hxy hyt
-    _ ≤ k := hk _
 
 /-- Lovász's lemma. Let the degrees of a finite graph be at most `k`, and let `v` have two
 nonadjacent neighbours `u` and `w` such that deleting `u` and `w` leaves a preconnected graph.
@@ -135,7 +104,7 @@ theorem colorable_of_adj_of_adj_of_not_adj [Fintype V] [DecidableRel G.Adj]
     by_cases hb : ∃ b ∈ tᶜ, b ∉ r
     · obtain ⟨b, hbt, hbr⟩ := hb
       exact exists_card_filter_adj_add_card_image_lt f₀ hk
-        (by rwa [show (t : Set V) = {u, w} by ext; simp [t]])
+        (by rwa [coe_pair])
         (disjoint_of_subset_left hrs disjoint_compl_left) ha (mem_compl.1 hbt) hbr
     · -- `r` is all of `tᶜ`; use `v`, whose neighbours `u` and `w` share a colour.
       push Not at hb
@@ -153,18 +122,6 @@ theorem colorable_of_adj_of_adj_of_not_adj [Fintype V] [DecidableRel G.Adj]
       exacts [(hab.ne rfl).elim, (huw hab).elim, (huw hab.symm).elim, (hab.ne rfl).elim])
     hgreedy
   exact ⟨Coloring.mk f fun {a b} hab ↦ hf (by simp) (by simp) hab⟩
-
-/-- In a preconnected graph whose degrees are at most `k`, with `k` positive, every finite set of
-vertices that misses some vertex can be coloured properly with `k` colours. -/
-private theorem Preconnected.exists_coloring_on_of_notMem [G.LocallyFinite]
-    (hG : G.Preconnected) (hk : ∀ v, G.degree v ≤ k) (hk0 : 0 < k) {s : Finset V} {c : V}
-    (hc : c ∉ s) : ∃ f : V → Fin k, ∀ ⦃v w⦄, v ∈ s → w ∈ s → G.Adj v w → f v ≠ f w := by
-  classical
-  obtain ⟨f, -, hf⟩ := exists_extend_of_forall_exists_card_add_card_lt (t := ∅)
-    (f₀ := fun _ ↦ (⟨0, hk0⟩ : Fin k)) (s := s) (by simp) fun r hrs hr ↦ by
-      obtain ⟨v, hv, hlt⟩ := hG.exists_card_filter_adj_lt_of_notMem hk hr fun h ↦ hc (hrs h)
-      exact ⟨v, hv, by simpa using hlt⟩
-  exact ⟨f, fun v w hv hw ↦ hf (by simpa using hv) (by simpa using hw)⟩
 
 /-- A preconnected finite graph whose degrees are at most `k` and which has a cut vertex is
 `k`-colourable. -/
