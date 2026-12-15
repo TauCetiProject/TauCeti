@@ -31,6 +31,14 @@ integral of `(div F - ‖F‖²) u²` by the energy. The choice
 weights at once. The terms linear in `1/L` cancel, leaving `(b² + 1/(4L²)) / ‖x‖²`.
 For `R = 0` the logarithmic term is `0` by the conventions of division by zero, and the
 inequality is Hardy's, by the ground state identity (`TauCeti.groundState_identity`).
+
+## References
+
+* R. L. Frank, *Sobolev inequalities and uncertainty principles in mathematical physics, part I*,
+  lecture notes, LMU Munich, 2011, Lemma 1.5 and the proof of Theorem 1.4: the ground state
+  substitution `u = ω v` for Hardy's inequality. It gives the case `R = 0` here, and it suggests
+  the field: for `L > 0`, `F = -∇ω / ω` with `ω = ‖x‖ ^ (-b) L ^ (1/2)`. The logarithmic
+  remainder itself is not taken from the notes.
 -/
 
 public section
