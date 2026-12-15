@@ -243,10 +243,8 @@ theorem hasTransverseEdges_of_span_mtangentConeAt_sup_eq_top
   -- The derivative of `Φ l` maps the tangent cone of the preimage into that of the stable set.
   have hpre : (Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (Φ l ⁻¹' hX₁.flow.stableSet b) y)).map D ≤
       Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E') (hX₁.flow.stableSet b) (Φ l y)) := by
-    rw [Submodule.map_span]
-    refine Submodule.span_mono ((hd.hasMFDerivAt.hasMFDerivWithinAt.mapsTo_mtangentConeAt
-      (s := Φ l ⁻¹' hX₁.flow.stableSet b)).image_subset.trans ?_)
-    exact mtangentConeAt_mono (image_preimage_subset _ _) _
+    exact hd.hasMFDerivAt.hasMFDerivWithinAt.map_span_mtangentConeAt_le.trans
+      (Submodule.span_mono (mtangentConeAt_mono (image_preimage_subset _ _) _))
   have hD : (⊤ : Submodule ℝ E).map D = ⊤ := by
     rw [Submodule.map_top]
     exact LinearMap.range_eq_top.2 (hsurj (z := (l, y)) he)
