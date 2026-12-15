@@ -203,7 +203,7 @@ theorem gradedFiniteProjectiveModulesK0Induction_gradedIdempotentProjective {f :
           ((he.mem_grading_iff ℬ 0 _).1 (hφ hf₀))) := by
   rw [gradedFiniteProjectiveModulesK0Induction_of]
   exact LaurentK0.of_congr _ ((gradedFiniteProjectiveModules ℬ).isoMk
-    (he.gradedInductionSpanSingletonIso he₀ φ hφ hf hf₀))
+    (he.gradedInductionSpanSingletonIso he₀ φ hφ hf hf₀ rfl))
 
 end IsIdempotentElem
 

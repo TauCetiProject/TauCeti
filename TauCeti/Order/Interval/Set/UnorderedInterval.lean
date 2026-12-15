@@ -6,11 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.Group.Pointwise.Interval
-public import Mathlib.Order.Interval.Set.UnorderedInterval
 public import Mathlib.Order.Interval.Set.Disjoint
 
 /-!
-# Membership in an open unordered interval
+# Unordered intervals
 
 In a linear order, a point lies in the open unordered interval `Set.uIoo a b` exactly when it
 lies strictly between `a` and `b` in one of the two orders of the endpoints. This is the
@@ -32,6 +31,10 @@ open scoped Interval
 namespace Set
 
 variable {α : Type*} [LinearOrder α] {a b x : α}
+
+/-- Membership in an open unordered interval is decidable by comparing with its endpoints. -/
+instance decidableMemUIoo : Decidable (x ∈ uIoo a b) :=
+  decidable_of_iff (x ∈ Ioo (min a b) (max a b)) (by rw [Ioo_min_max])
 
 /-- A point lies in the open unordered interval `uIoo a b` exactly when it lies strictly between
 `a` and `b`, in either order. -/
