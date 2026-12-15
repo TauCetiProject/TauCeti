@@ -61,7 +61,8 @@ convergence, the failure of Muon's quintic to converge to `1` and a five-step bo
 
 ## Main statements
 
-* `TauCeti.tendsto_cubic_iterate`: the cubic orbit of every `s ∈ (0, √3)` converges to `1`.
+* `TauCeti.tendsto_cubic_iterate`: the cubic orbit of every `s ∈ (0, √3)` converges to `1`;
+  `TauCeti.tendsto_cubic_iterate_of_mem_Ioc` is the case `s ∈ (0, 1]`.
 * `TauCeti.one_sub_cubic_iterate_succ_le`: the quadratic error bound `0 ≤ eₖ₊₁ ≤ (3/2) eₖ²` of
   the cubic for `s ∈ [0, 1]`.
 * `TauCeti.tendsto_quintic_iterate`: the quintic orbit of every `s ∈ (0, 1]` converges to `1`.
@@ -223,22 +224,25 @@ theorem one_sub_cubic_iterate_succ_le {s : ℝ} (hs : s ∈ Icc 0 1) (k : ℕ) :
   rw [Function.iterate_succ_apply']
   exact one_sub_oddScalar_cubicCoeffs_le (mapsTo_oddScalar_cubicCoeffs_Icc.iterate k hs).2
 
+/-- The cubic Newton–Schulz orbit of every `s ∈ (0, 1]` converges to `1`. -/
+theorem tendsto_cubic_iterate_of_mem_Ioc {s : ℝ} (hs : s ∈ Ioc 0 1) :
+    Tendsto (fun k ↦ (oddScalar cubicCoeffs)^[k] s) atTop (𝓝 1) := by
+  refine mapsTo_oddScalar_cubicCoeffs_Icc.tendsto_iterate_of_le_map_of_mem_Ioc
+    (fun _ ↦ le_oddScalar_cubicCoeffs) (continuous_oddScalar _).continuousOn
+    (fun t ht hfix ↦ ?_) hs
+  rw [oddScalar_cubicCoeffs] at hfix
+  nlinarith [mul_pos ht.1 (mul_pos ht.1 ht.1), mul_nonneg ht.1.le (sub_nonneg.2 ht.2)]
+
 /-- **Convergence of the cubic Newton–Schulz iteration.** The orbit of every `s ∈ (0, √3)` under
 `g(t) = (3t - t³)/2` converges to `1`. -/
 theorem tendsto_cubic_iterate {s : ℝ} (hs : s ∈ Ioo 0 √3) :
     Tendsto (fun k ↦ (oddScalar cubicCoeffs)^[k] s) atTop (𝓝 1) := by
-  have key {s : ℝ} (hs : s ∈ Ioc 0 1) :
-      Tendsto (fun k ↦ (oddScalar cubicCoeffs)^[k] s) atTop (𝓝 1) := by
-    refine mapsTo_oddScalar_cubicCoeffs_Icc.tendsto_iterate_of_le_map_of_mem_Ioc
-      (fun _ ↦ le_oddScalar_cubicCoeffs) (continuous_oddScalar _).continuousOn
-      (fun t ht hfix ↦ ?_) hs
-    rw [oddScalar_cubicCoeffs] at hfix
-    nlinarith [mul_pos ht.1 (mul_pos ht.1 ht.1), mul_nonneg ht.1.le (sub_nonneg.2 ht.2)]
   rcases le_or_gt s 1 with h | h
-  · exact key ⟨hs.1, h⟩
+  · exact tendsto_cubic_iterate_of_mem_Ioc ⟨hs.1, h⟩
   · have hmem := mapsTo_oddScalar_cubicCoeffs_Ioo ⟨h, hs.2⟩
     rw [← tendsto_add_atTop_iff_nat 1]
-    simpa only [Function.iterate_succ_apply] using key ⟨hmem.1, hmem.2.le⟩
+    simpa only [Function.iterate_succ_apply] using
+      tendsto_cubic_iterate_of_mem_Ioc ⟨hmem.1, hmem.2.le⟩
 
 /-! ### The quintic Newton–Schulz map -/
 

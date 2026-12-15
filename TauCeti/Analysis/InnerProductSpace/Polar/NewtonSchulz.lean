@@ -359,12 +359,6 @@ theorem tendsto_oddStep_iterate_frobenius_inv_smul {n : ℕ} {c : Fin n → ℝ}
     hc _ ⟨(singularValues_pos_iff_ne_zero _ i).2 hi, singularValues_frobenius_inv_smul_le_one A i⟩
 
 open Filter Topology in
-/-- The cubic Newton–Schulz orbit of every `s ∈ (0, 1]` converges to `1`. -/
-private theorem tendsto_cubic_iterate_of_mem_Ioc {s : ℝ} (hs : s ∈ Set.Ioc 0 1) :
-    Tendsto (fun k ↦ (oddScalar cubicCoeffs)^[k] s) atTop (𝓝 1) :=
-  tendsto_cubic_iterate ⟨hs.1, hs.2.trans_lt (Real.lt_sqrt zero_le_one |>.2 (by norm_num))⟩
-
-open Filter Topology in
 /-- **Convergence of the cubic Newton–Schulz iteration from the Frobenius normalization.**
 Started at `‖A‖_F⁻¹ A`, whose nonzero singular values lie in `(0, 1]`, the cubic Newton–Schulz
 iterates converge to the polar factor of `A`. -/
@@ -579,9 +573,9 @@ theorem mul_nuclear_le_traceInner_muonDirection_five {A : E →ₗ[𝕜] F}
   -- The alignment bound for `X = r⁻¹ A`, which scales by `r⁻¹` on both sides.
   have key := X.mul_nuclear_le_traceInner_polarFactor_comp_cfc ((oddScalar muonCoeffs)^[5])
     fun i hi ↦ (muon_iterate_five_singularValues_frobenius_inv_smul_mem_Icc hA hi).1
-  rw [← oddStep_iterate_eq_polarFactor_comp_cfc, ← muonDirection_def, map_smul_eq_mul,
-    RCLike.norm_ofReal, abs_of_pos (inv_pos.2 hr), traceInner_smul_right, mul_left_comm,
-    traceInner_comm] at key
-  exact le_of_mul_le_mul_left key (inv_pos.2 hr)
+  rw [← oddStep_iterate_eq_polarFactor_comp_cfc, ← muonDirection_def] at key
+  simp only [X, map_smul_eq_mul, RCLike.norm_ofReal, abs_of_pos (inv_pos.2 hr),
+    traceInner_comm (muonDirection 5 A), traceInner_smul_left] at key
+  exact le_of_mul_le_mul_left (by linarith) (inv_pos.2 hr)
 
 end TauCeti
