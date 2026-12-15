@@ -163,9 +163,8 @@ theorem sign_mul_fockRelWeight_nonneg (r : I) (s : ℤˣ) (hgap : card I - card 
     (hr : (card I' : ℤ) - card I < s * shiftedEntry γ (card I') l r) :
     0 ≤ s * fockRelWeight ε ε' γ l r := by
   classical
-  -- The numbers `s L j + n - n'` are odd and distinct; write them as `2 v j + 1`. At most
-  -- `v r + 1` rows have `0 ≤ v j ≤ v r`. Then compare `s` times the row sum and the column sum
-  -- of `two_mul_fockRelWeight` along the matching.
+  -- Write `s L j + n - n' = 2 v j + 1` with `v` injective; at most `v r + 1` rows have
+  -- `n' - n < s L j ≤ s L r`. Compare `s` times the sums of `two_mul_fockRelWeight` along `hm`.
   let v (j : I) : ℤ := (s * shiftedEntry γ (card I') l j + ((card I : ℤ) - card I')) / 2
   have h_odd (j : I) :
       s * shiftedEntry γ (card I') l j + ((card I : ℤ) - card I') = 2 * v j + 1 := by
@@ -182,19 +181,22 @@ theorem sign_mul_fockRelWeight_nonneg (r : I) (s : ℤˣ) (hgap : card I - card 
     have := h_odd r
     omega
   have hr' : -((card I : ℤ) - card I') < s * shiftedEntry γ (card I') l r := by rwa [neg_sub]
+  have h_iff (j : I) : v j ∈ Icc 0 (v r) ↔ -((card I : ℤ) - card I') <
+      s * shiftedEntry γ (card I') l j ∧
+      s * shiftedEntry γ (card I') l j ≤ s * shiftedEntry γ (card I') l r := by
+    rw [mem_Icc]; have := h_odd j; have := h_odd r; omega
   have hL i j := (shiftedEntry_sub_shiftedEntry γ (card I') l i j).symm
   let F (j : I) : ℤ := s * ((ε r : ℤ) * ε j * (l j - l r).sign) +
     (if v j ∈ Icc 0 (v r) then 2 else 0) - 1
   let G (c : I') : ℤ := s * ((ε r : ℤ) * ε' c) - 1
   have h_le : ∑ c, G c ≤ ∑ j, F j := by
     refine hm.sum_le_sum F G (fun d j hjd ↦ ?_) (fun j hj ↦ ?_) (fun d _ ↦ ?_)
-    · simp only [F, G, hL, mem_Icc]
+    · simp only [F, G, hL, h_iff]
       exact sub_le_sub_right (Int.units_mul_le_units_mul_sign_add_ite _ _ _ _ hr'
-        (isMatchedPair_iff.1 hjd).2 (h_odd j) (h_odd r)) 1
+        (isMatchedPair_iff.1 hjd).2) 1
     · -- Rows of different signs are at least `2 (n - n')` apart by the gap.
-      simp only [F, hL, mem_Icc]
-      refine sub_nonneg.2 (Int.one_le_units_mul_sign_add_ite _ _ _ hr' hj (fun h_ne ↦ ?_)
-        (h_odd j) (h_odd r))
+      simp only [F, hL, h_iff]
+      refine sub_nonneg.2 (Int.one_le_units_mul_sign_add_ite _ _ _ hr' hj fun h_ne ↦ ?_)
       rw [shiftedEntry_sub_shiftedEntry, abs_sub_comm]
       exact le_trans (by omega) (hm.right.gap_le r j h_ne)
     · rcases Int.units_eq_one_or s with h | h <;> rcases Int.units_eq_one_or (ε r) with h' | h' <;>
@@ -207,10 +209,9 @@ theorem sign_mul_fockRelWeight_nonneg (r : I) (s : ℤˣ) (hgap : card I - card 
     ring
   have h_G : ∑ c, G c = s * ∑ c, (ε r : ℤ) * ε' c - card I' := by
     simp [G, sum_sub_distrib, ← mul_sum]
-  have h_vr := h_odd r
   have h_s := congrArg ((s : ℤ) * ·) h_two
   simp only [mul_add, mul_sub, mul_left_comm (s : ℤ) 2] at h_s
-  omega
+  have := h_odd r; omega
 
 end DiscreteSeries.IsMatching
 

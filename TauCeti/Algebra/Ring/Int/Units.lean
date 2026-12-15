@@ -21,7 +21,7 @@ This is the form in which an equality of two products of Hilbert symbols is chec
 both sides into one common product of symbols. For the same reason, the image of a sign in any
 ring squares to `1`. Read on the copy `ULift ℤˣ` of `ℤˣ` in any universe, the image of a sign in
 the units of a ring is a character `ULift ℤˣ →* kˣ`, used where a group acting on spaces of an
-arbitrary universe must lie in that universe. The last lemmas compare sums of signs with parity
+arbitrary universe must lie in that universe. The last lemmas compare sums of signs with order
 counts; they are the summand bounds behind the weight counts of matchings in `DiscreteSeries`.
 
 ## Main definitions
@@ -49,7 +49,8 @@ counts; they are the summand bounds behind the weight counts of matchings in `Di
 * `Int.units_mul_sign_add_eq_of_pos`, `Int.units_mul_sign_add_eq_zero_of_abs_lt`: identities
   between products of signs and the sign of a difference `b - a` of integers.
 * `Int.units_mul_le_units_mul_sign_add_ite`, `Int.one_le_units_mul_sign_add_ite`: inequalities
-  between products of signs, the sign of a difference `b - a` and a parity count.
+  between products of signs, the sign of a difference `b - a` and the indicator of
+  `-k < s b ≤ s a`.
 * `TauCeti.uliftIntUnitsSign_apply`: the sign character sends `g` to the image of `g.down` in `k`.
 * `MonoidHom.map_prod_comp_eq_top_of_apply_ne`,
   `MonoidHom.exists_mul_mem_ker_and_comp_of_apply_ne`: if `σ, φ σ ∈ H` with `φ (φ σ) = σ` and
@@ -179,38 +180,37 @@ theorem units_mul_sign_add_eq_zero_of_abs_lt (e₁ e₂ e₃ : ℤˣ) {a b : ℤ
     obtain rfl | rfl := units_eq_one_or e₁ <;> obtain rfl | rfl := units_eq_one_or e₂ <;>
     obtain rfl | rfl := units_eq_one_or e₃ <;> simp at hb ⊢ <;> omega
 
-/-- Let `s e₁ e₂ e₃` be signs and `k a b x y` integers with `-k < s a`, `|k| < e₂ e₃ b`,
-`s b + k = 2 x + 1` and `s a + k = 2 y + 1`. Then
-`s e₁ e₃ ≤ s e₁ e₂ sign (b - a) + (if 0 ≤ x ≤ y then 2 else 0)`. These are the summands of
+/-- Let `s e₁ e₂ e₃` be signs and `k a b` integers with `-k < s a` and `|k| < e₂ e₃ b`. Then
+`s e₁ e₃ ≤ s e₁ e₂ sign (b - a) + (if -k < s b ≤ s a then 2 else 0)`. These are the summands of
 `TauCeti.DiscreteSeries.IsMatching.sign_mul_fockRelWeight_nonneg` at a matched pair `(j, d)`
 with signs `e₂`, `e₃` and common shifted entry `b`, for the row `r` of sign `e₁` and shifted
 entry `a`, where `k = n - n'`. -/
-theorem units_mul_le_units_mul_sign_add_ite (s e₁ e₂ e₃ : ℤˣ) {k a b x y : ℤ} (ha : -k < s * a)
-    (hb : |k| < (e₂ * e₃ : ℤˣ) * b) (hx : s * b + k = 2 * x + 1) (hy : s * a + k = 2 * y + 1) :
-    s * ((e₁ : ℤ) * e₃) ≤ s * ((e₁ : ℤ) * e₂ * (b - a).sign) + if 0 ≤ x ∧ x ≤ y then 2 else 0 := by
+theorem units_mul_le_units_mul_sign_add_ite (s e₁ e₂ e₃ : ℤˣ) {k a b : ℤ} (ha : -k < s * a)
+    (hb : |k| < (e₂ * e₃ : ℤˣ) * b) :
+    s * ((e₁ : ℤ) * e₃) ≤
+      s * ((e₁ : ℤ) * e₂ * (b - a).sign) + if -k < s * b ∧ s * b ≤ s * a then 2 else 0 := by
   rw [abs_lt] at hb
   rcases lt_trichotomy (b - a) 0 with h | h | h <;>
     simp only [Int.sign_eq_neg_one_of_neg, Int.sign_eq_one_of_pos, h, Int.sign_zero] <;>
     obtain rfl | rfl := units_eq_one_or s <;> obtain rfl | rfl := units_eq_one_or e₁ <;>
     obtain rfl | rfl := units_eq_one_or e₂ <;> obtain rfl | rfl := units_eq_one_or e₃ <;>
-    simp at ha hb hx hy ⊢ <;> split_ifs <;> omega
+    simp at ha hb ⊢ <;> split_ifs <;> omega
 
-/-- Let `s e₁ e₂` be signs and `k a b x y` integers with `-k < s a`, `|b| < k`,
-`2 k ≤ |b - a|` if `e₁ ≠ e₂`, `s b + k = 2 x + 1` and `s a + k = 2 y + 1`. Then
-`1 ≤ s e₁ e₂ sign (b - a) + (if 0 ≤ x ≤ y then 2 else 0)`. This is the summand of
+/-- Let `s e₁ e₂` be signs and `k a b` integers with `-k < s a`, `|b| < k` and
+`2 k ≤ |b - a|` if `e₁ ≠ e₂`. Then
+`1 ≤ s e₁ e₂ sign (b - a) + (if -k < s b ≤ s a then 2 else 0)`. This is the summand of
 `TauCeti.DiscreteSeries.IsMatching.sign_mul_fockRelWeight_nonneg` at a central row of sign `e₂`
 and shifted entry `b`, for the row `r` of sign `e₁` and shifted entry `a`, where `k = n - n'`. -/
-theorem one_le_units_mul_sign_add_ite (s e₁ e₂ : ℤˣ) {k a b x y : ℤ} (ha : -k < s * a)
-    (hb : |b| < k) (hgap : e₁ ≠ e₂ → 2 * k ≤ |b - a|) (hx : s * b + k = 2 * x + 1)
-    (hy : s * a + k = 2 * y + 1) :
-    1 ≤ s * ((e₁ : ℤ) * e₂ * (b - a).sign) + if 0 ≤ x ∧ x ≤ y then 2 else 0 := by
+theorem one_le_units_mul_sign_add_ite (s e₁ e₂ : ℤˣ) {k a b : ℤ} (ha : -k < s * a)
+    (hb : |b| < k) (hgap : e₁ ≠ e₂ → 2 * k ≤ |b - a|) :
+    1 ≤ s * ((e₁ : ℤ) * e₂ * (b - a).sign) + if -k < s * b ∧ s * b ≤ s * a then 2 else 0 := by
   rw [abs_lt] at hb
   rw [le_abs'] at hgap
   rcases lt_trichotomy (b - a) 0 with h | h | h <;>
     simp only [Int.sign_eq_neg_one_of_neg, Int.sign_eq_one_of_pos, h, Int.sign_zero] <;>
     obtain rfl | rfl := units_eq_one_or s <;> obtain rfl | rfl := units_eq_one_or e₁ <;>
     obtain rfl | rfl := units_eq_one_or e₂ <;>
-    simp [Units.ext_iff] at ha hx hy hgap ⊢ <;> split_ifs <;> omega
+    simp [Units.ext_iff] at ha hgap ⊢ <;> split_ifs <;> omega
 
 end Int
 
