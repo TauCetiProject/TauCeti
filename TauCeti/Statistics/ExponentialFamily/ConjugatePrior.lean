@@ -11,6 +11,7 @@ public import TauCeti.Statistics.ExponentialFamily.MaximumLikelihood
 import Mathlib.Analysis.Convex.Measure
 import Mathlib.MeasureTheory.Group.LIntegral
 import TauCeti.MeasureTheory.Integral.Exp.Decay
+import TauCeti.MeasureTheory.Measure.Support.ConvexHull
 
 /-!
 # Conjugate priors for natural exponential families
