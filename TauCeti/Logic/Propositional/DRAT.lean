@@ -180,21 +180,6 @@ theorem not_satisfiable_of_isDRATProof (h : IsDRATProof F π) (he : ∅ ∈ appl
     ¬ Satisfiable (F : Set (Clause V)) := fun hF ↦
   not_satisfiable_of_empty_mem (Finset.mem_coe.2 he) (satisfiable_applySteps h hF)
 
-/-- A member `C` of a resolution derivation from `S` has the reverse unit propagation property
-with respect to `S` together with the members that come after `C` in the list. -/
-theorem IsDerivation.isRUP {S : Set (Clause V)} {L₁ L₂ : List (Clause V)}
-    (h : IsDerivation S (L₁ ++ C :: L₂)) : IsRUP (S ∪ {D | D ∈ L₂}) C := by
-  induction L₁ with
-  | nil =>
-    rw [List.nil_append] at h
-    obtain ⟨hC | ⟨A, hA, B, hB, l, -, -, rfl⟩, -⟩ := isDerivation_cons_iff.1 h
-    · exact isRUP_of_subset (.inl hC) subset_rfl
-    · exact (isRUP_of_subset (Set.mem_union_right S hB) subset_rfl).resolve
-        (.of_mem (Set.mem_union_right S hA)) l
-  | cons D L₁ ih =>
-    rw [List.cons_append] at h
-    exact ih h.of_cons
-
 /-- **Completeness of RUP refutations.** An unsatisfiable set `S` of clauses has a list `L` of
 clauses that contains the empty clause, in which each clause has the reverse unit propagation
 property with respect to `S` together with the clauses before it. -/
