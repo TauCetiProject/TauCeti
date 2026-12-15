@@ -38,6 +38,9 @@ the monomials may be replaced by products `∏ᵢ Sₖᵢ(Xᵢ)` of the members 
 ## Main results
 
 * `MvPolynomial.restrictTotalDegree_mono`: the submodules increase with the degree bound.
+* `MvPolynomial.totalDegreeLT`, `MvPolynomial.mem_totalDegreeLT`: the polynomials of total degree
+  `< m` together with `0`, which is `⊥` for `m = 0` and `restrictTotalDegree σ R (m - 1)`
+  otherwise, so finite over a finite set of variables.
 * `MvPolynomial.monomial_mem_restrictTotalDegree`: a monomial of degree at most `m` has total
   degree at most `m`.
 * `MvPolynomial.isHomogeneous_of_mem_restrictTotalDegree`: a polynomial of total degree at most
@@ -101,6 +104,65 @@ variable (σ R) in
 theorem restrictTotalDegree_mono : Monotone (restrictTotalDegree σ R) :=
   fun _ _ h p hp ↦
     (mem_restrictTotalDegree σ _ p).2 (((mem_restrictTotalDegree σ _ p).1 hp).trans h)
+
+section TotalDegreeLT
+
+variable (σ R) in
+/-- The submodule of polynomials of total degree `< m`, together with `0`: it is `⊥` for `m = 0`
+and `restrictTotalDegree σ R n` for `m = n + 1`. -/
+noncomputable def totalDegreeLT : ℕ → Submodule R (MvPolynomial σ R)
+  | 0 => ⊥
+  | n + 1 => restrictTotalDegree σ R n
+
+variable (σ R) in
+/-- No nonzero polynomial has total degree `< 0`, so `totalDegreeLT σ R 0` is `⊥`. -/
+@[simp]
+theorem totalDegreeLT_zero : totalDegreeLT σ R 0 = ⊥ := by
+  rw [totalDegreeLT]
+
+variable (σ R) in
+/-- The polynomials of total degree `< n + 1` are those of total degree at most `n`. -/
+@[simp]
+theorem totalDegreeLT_succ (n : ℕ) : totalDegreeLT σ R (n + 1) = restrictTotalDegree σ R n := by
+  rw [totalDegreeLT]
+
+/-- A polynomial lies in `totalDegreeLT σ R m` exactly when it is `0` or has total degree
+`< m`. -/
+theorem mem_totalDegreeLT {m : ℕ} {p : MvPolynomial σ R} :
+    p ∈ totalDegreeLT σ R m ↔ p = 0 ∨ p.totalDegree < m := by
+  cases m with
+  | zero => simp
+  | succ n =>
+    rw [totalDegreeLT_succ, mem_restrictTotalDegree]
+    refine ⟨fun h ↦ Or.inr (Nat.lt_succ_of_le h), ?_⟩
+    rintro (rfl | h)
+    · simp
+    · exact Nat.le_of_lt_succ h
+
+variable (σ R) in
+/-- The polynomials of total degree `< m` have total degree at most `m - 1`. -/
+theorem totalDegreeLT_le_restrictTotalDegree (m : ℕ) :
+    totalDegreeLT σ R m ≤ restrictTotalDegree σ R (m - 1) := by
+  cases m with
+  | zero => simp
+  | succ n => simp
+
+/-- Among the polynomials of total degree at most `m - 1`, all belong to `totalDegreeLT σ R m`
+when `m ≠ 0`, and only `0` belongs when `m = 0`. -/
+theorem mem_totalDegreeLT_iff_of_mem_restrictTotalDegree {m : ℕ} {p : MvPolynomial σ R}
+    (hp : p ∈ restrictTotalDegree σ R (m - 1)) : p ∈ totalDegreeLT σ R m ↔ (m = 0 → p = 0) := by
+  cases m with
+  | zero => simp
+  | succ n => simpa using hp
+
+/-- Over finitely many variables, the polynomials of total degree `< m` together with `0`
+form a finite module. -/
+instance [Finite σ] (m : ℕ) : Module.Finite R (totalDegreeLT σ R m) := by
+  cases m with
+  | zero => rw [totalDegreeLT_zero]; infer_instance
+  | succ n => rw [totalDegreeLT_succ]; infer_instance
+
+end TotalDegreeLT
 
 /-- A polynomial of total degree at most `d` has zero coefficients at exponents of degree
 above `d`. -/

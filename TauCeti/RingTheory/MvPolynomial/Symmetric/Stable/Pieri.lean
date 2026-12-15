@@ -43,6 +43,8 @@ sum over `ν` to the vertical-strip sum over `νᵗ` and conversely
 * `TauCeti.stableSymmetricMul_stableSchur_stableHsymm`,
   `TauCeti.SymmetricFunction.of_stableHsymm_mul_of_stableSchur`: **the Pieri rule**
   `h_r · s_ν = ∑ s_μ` over horizontal strips.
+* `TauCeti.stableSymmetricMul_stableHsymm_stableSchur`: the Pieri rule with `h_r` as the first
+  factor, as a sum over the partitions of `r + n`.
 * `TauCeti.stableSymmetricMul_stableSchur_stableEsymm`,
   `TauCeti.SymmetricFunction.of_stableEsymm_mul_of_stableSchur`: **the dual Pieri rule**
   `e_r · s_ν = ∑ s_μ` over vertical strips.
@@ -84,6 +86,33 @@ theorem stableSymmetricMul_stableSchur_stableHsymm (ν : n.Partition) (r : ℕ) 
   -- The finite rule is stated with the classical decidable equality on the alphabet, so the two
   -- `hsymm (Fin d)` differ only in that instance.
   convert hsymm_mul_schurPoly (σ := Fin d) (R := R) ν r
+
+open scoped Classical in
+/-- **The Pieri rule for Schur functions** with the complete homogeneous factor first, in degree
+`r + n`: `h_r · s_ν` is the sum of the Schur functions `s_μ` over the partitions `μ` of `r + n`
+whose Young diagram contains that of `ν` with a horizontal strip as complement. -/
+theorem stableSymmetricMul_stableHsymm_stableSchur (r : ℕ) (ν : n.Partition) :
+    stableSymmetricMul R r n (stableHsymm R r) (stableSchur R ν) =
+      ∑ μ : (r + n).Partition with (ofPartition μ).InterlacedBy (ofPartition ν),
+        stableSchur R μ := by
+  refine stableSymmetricSubmodule_ext fun d => Subtype.ext ?_
+  rw [coe_stableSymmetricProj_stableSymmetricMul, coe_stableSymmetricProj_stableSchur,
+    coe_stableSymmetricProj_stableHsymm, map_sum, Submodule.coe_sum]
+  simp only [coe_stableSymmetricProj_stableSchur, schurPoly_eq_rename]
+  -- A Schur polynomial depends only on the Young diagram of its partition, so the finite rule,
+  -- a sum over the partitions of `n + r`, is also the sum over the partitions of `r + n`.
+  have hsum {a b : ℕ} (hab : a = b) (f : YoungDiagram → MvPolynomial (Fin d) R) :
+      ∑ μ : a.Partition with (ofPartition μ).InterlacedBy (ofPartition ν), f (ofPartition μ) =
+        ∑ μ : b.Partition with (ofPartition μ).InterlacedBy (ofPartition ν),
+          f (ofPartition μ) := by
+    subst hab
+    rfl
+  rw [← hsum (add_comm n r) fun D =>
+    rename (Fintype.equivFin (Fin d)).symm (diagramSchurPoly (Fintype.card (Fin d)) R D)]
+  have h := hsymm_mul_schurPoly (σ := Fin d) (R := R) ν r
+  simp only [schurPoly_eq_rename] at h
+  -- As above, the two `hsymm (Fin d)` differ only in the decidable equality instance.
+  convert h
 
 open scoped Classical in
 /-- **The dual Pieri rule for Schur functions** in degree `n + r`: multiplying the Schur function

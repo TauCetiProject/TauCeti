@@ -18,6 +18,9 @@ only to make compression an algebra map; in that case compression is a graded su
 
 This construction lets homogeneous central idempotents split a graded algebra into graded
 blocks, while keeping each block's unit equal to its defining idempotent.
+
+A graded algebra map `f : A → B` read in the corner of `B` at `1` (`GradedAlgHom.toCornerOne`)
+preserves degrees; induction along it is extension of scalars along `f`.
 -/
 
 public section
@@ -149,3 +152,28 @@ theorem surjective_compressGradedAlgHom_on_piece (hc : IsMulCentral e) (i : ι)
   ⟨x.val, hx, he.compressAlgHom_val R hc x⟩
 
 end IsIdempotentElem
+
+namespace GradedAlgHom
+
+variable {R A B ι : Type*} [CommSemiring R] [Semiring A] [Semiring B] [Algebra R A]
+  [Algebra R B] [DecidableEq ι] [AddMonoid ι] {𝒜 : ι → Submodule R A} {ℬ : ι → Submodule R B}
+  [GradedAlgebra 𝒜] [GradedAlgebra ℬ] (f : 𝒜 →ₐᵍ[R] ℬ)
+
+/-- A graded algebra map `f : A → B`, read in the corner of `B` at the idempotent `1`. Induction
+along it, in the sense of maps into corner rings, is extension of scalars along `f`. -/
+def toCornerOne : A →ₐ[R] (IsIdempotentElem.one : IsIdempotentElem (1 : B)).Corner :=
+  (IsIdempotentElem.one.compressAlgHom R (Set.mem_center_iff.mp Set.one_mem_center)).comp
+    f.toAlgHom
+
+@[simp]
+theorem val_toCornerOne_apply (a : A) : (f.toCornerOne a).val = f a := by
+  rw [toCornerOne, AlgHom.comp_apply, IsIdempotentElem.val_compressAlgHom, one_mul,
+    GradedAlgHom.coe_toAlgHom]
+
+/-- `GradedAlgHom.toCornerOne` preserves degrees. -/
+theorem toCornerOne_mem_grading ⦃i : ι⦄ ⦃a : A⦄ (ha : a ∈ 𝒜 i) :
+    f.toCornerOne a ∈ IsIdempotentElem.one.grading ℬ i := by
+  rw [IsIdempotentElem.mem_grading_iff, val_toCornerOne_apply]
+  exact f.map_mem ha
+
+end GradedAlgHom
