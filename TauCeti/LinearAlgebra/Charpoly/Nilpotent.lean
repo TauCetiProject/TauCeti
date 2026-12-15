@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Polynomial.Reverse
 public import Mathlib.Algebra.Polynomial.Taylor
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import Mathlib.RingTheory.Polynomial.Nilpotent
+import Mathlib.RingTheory.Nilpotent.Lemmas
 
 /-!
 # Characteristic polynomials of scalar plus nilpotent endomorphisms
@@ -80,6 +81,22 @@ end Matrix
 namespace LinearMap
 
 open Module
+
+/-- A unipotent endomorphism of a free module over a reduced commutative ring
+has determinant one. For a module that is not finitely generated, this is the
+convention for the determinant. -/
+theorem det_eq_one_of_isNilpotent_sub_one {R M : Type*} [CommRing R] [IsReduced R]
+    [AddCommGroup M] [Module R M] [Module.Free R M] {F : Module.End R M}
+    (hu : IsNilpotent (F - 1)) : LinearMap.det F = 1 := by
+  by_cases h : Module.Finite R M
+  case neg => exact LinearMap.det_eq_one_of_not_module_finite h F
+  nontriviality R
+  let b := Module.finBasis R M
+  have hn : IsNilpotent (1 - F) := by simpa using hu.neg
+  have hm := (LinearMap.isNilpotent_toMatrix_iff b _).mpr hn
+  have he := Matrix.det_smul_one_sub_of_isNilpotent hm (1 : R)
+  rwa [map_sub, LinearMap.toMatrix_one, one_smul, sub_sub_cancel, LinearMap.det_toMatrix,
+    one_pow] at he
 
 section Free
 
