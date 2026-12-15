@@ -93,7 +93,7 @@ variable [DecidableEq G]
 
 /-- The functor of `gaugeEquivalence` is strong monoidal, with the scalar tensorator of `g`. -/
 instance : (gaugeEquivalence g).functor.Monoidal :=
-  ObjectProperty.monoidalLift _ ((objects R G c).ι ⋙ (g.equivalence (ModuleCat.{u} R)).functor) _
+  Equivalence.congrFullSubcategoryFunctorMonoidal _ _
 
 /-- The inverse of `gaugeEquivalence` is strong monoidal, as the inverse of a monoidal
 equivalence. -/
@@ -109,11 +109,9 @@ instance : (gaugeEquivalence g).IsMonoidal :=
 lemma gaugeEquivalence_ε_hom :
     (Functor.LaxMonoidal.ε (gaugeEquivalence g).functor).hom =
       𝟙 (GradedObject.Monoidal.tensorUnit : GradedObject (Additive G) (ModuleCat.{u} R)) := by
-  -- The functor of `gaugeEquivalence` is the lift of `Gauge.functor` through the inclusions.
-  rw [show (Functor.LaxMonoidal.ε (gaugeEquivalence g).functor).hom = _ from
-      ObjectProperty.lift_ε_hom _ ((objects R G c).ι ⋙ (g.equivalence (ModuleCat.{u} R)).functor) _,
-    Functor.LaxMonoidal.comp_ε, ObjectProperty.ι_ε, CategoryTheory.Functor.map_id,
-    Category.comp_id]
+  -- `gaugeEquivalence` is the restriction of `Gauge.equivalence` to the full subcategories.
+  dsimp only [gaugeEquivalence]
+  rw [Equivalence.congrFullSubcategory_ε_hom]
   -- The functor of `Gauge.equivalence` carries the monoidal structure of `Gauge.functor`.
   exact g.functor_ε (ModuleCat.{u} R)
 
@@ -124,12 +122,9 @@ lemma ι_gaugeEquivalence_μ_hom (X Y : VecTwisted R G c) (i j n : Additive G) (
     GradedObject.Monoidal.ιTensorObj X.obj Y.obj i j n h ≫
         (Functor.LaxMonoidal.μ (gaugeEquivalence g).functor X Y).hom n =
       (g.u i j : R) • GradedObject.Monoidal.ιTensorObj X.obj Y.obj i j n h := by
-  -- The functor of `gaugeEquivalence` is the lift of `Gauge.functor` through the inclusions.
-  rw [show (Functor.LaxMonoidal.μ (gaugeEquivalence g).functor X Y).hom = _ from
-      ObjectProperty.lift_μ_hom _
-        ((objects R G c).ι ⋙ (g.equivalence (ModuleCat.{u} R)).functor) _ X Y,
-    Functor.LaxMonoidal.comp_μ, ObjectProperty.ι_μ, CategoryTheory.Functor.map_id,
-    Category.comp_id]
+  -- `gaugeEquivalence` is the restriction of `Gauge.equivalence` to the full subcategories.
+  dsimp only [gaugeEquivalence]
+  rw [Equivalence.congrFullSubcategory_μ_hom]
   -- The functor of `Gauge.equivalence` carries the monoidal structure of `Gauge.functor`.
   exact CategoryTheory.GradedObject.ι_gaugeFunctor_μ X.obj Y.obj g i j n h
 
@@ -190,8 +185,7 @@ variable [DecidableEq G] [DecidableEq G']
 /-- The functor of `comapEquivalence` is strong monoidal: its tensorator identifies the summand
 `X (f i) ⊗ Y (f j)` of both sides. -/
 instance : (comapEquivalence f c).functor.Monoidal :=
-  ObjectProperty.monoidalLift _
-    ((objects R G' c).ι ⋙ (TwistedGradedObject.comapEquivalence c f.toAdditive _).functor) _
+  Equivalence.congrFullSubcategoryFunctorMonoidal _ _
 
 /-- The inverse of `comapEquivalence` is strong monoidal, as the inverse of a monoidal
 equivalence. -/
@@ -208,13 +202,10 @@ in each degree. -/
 lemma comapEquivalence_ε_hom :
     (Functor.LaxMonoidal.ε (comapEquivalence f c).functor).hom =
       (GradedObject.Monoidal.comapTensorUnitIso (C := ModuleCat.{u} R) f.toAdditive).hom := by
-  -- The functor of `comapEquivalence` is the lift of `TwistedGradedObject.comap` through the
-  -- inclusions.
-  rw [show (Functor.LaxMonoidal.ε (comapEquivalence f c).functor).hom = _ from
-      ObjectProperty.lift_ε_hom _ ((objects R G' c).ι ⋙
-        (TwistedGradedObject.comapEquivalence c f.toAdditive (ModuleCat.{u} R)).functor) _,
-    Functor.LaxMonoidal.comp_ε, ObjectProperty.ι_ε, CategoryTheory.Functor.map_id,
-    Category.comp_id]
+  -- `comapEquivalence` is the restriction of `TwistedGradedObject.comapEquivalence` to the full
+  -- subcategories.
+  dsimp only [comapEquivalence]
+  rw [Equivalence.congrFullSubcategory_ε_hom]
   -- The functor of `TwistedGradedObject.comapEquivalence` carries the monoidal structure of
   -- `TwistedGradedObject.comap`.
   exact TwistedGradedObject.comap_ε
@@ -228,13 +219,10 @@ lemma ι_comapEquivalence_μ_hom (X Y : VecTwisted R G' c) (i j n : Additive G) 
         (Functor.LaxMonoidal.μ (comapEquivalence f c).functor X Y).hom n =
       GradedObject.Monoidal.ιTensorObj X.obj Y.obj (f.toAdditive i) (f.toAdditive j)
         (f.toAdditive n) (by rw [← h, map_add]) := by
-  -- The functor of `comapEquivalence` is the lift of `TwistedGradedObject.comap` through the
-  -- inclusions.
-  rw [show (Functor.LaxMonoidal.μ (comapEquivalence f c).functor X Y).hom = _ from
-      ObjectProperty.lift_μ_hom _ ((objects R G' c).ι ⋙
-        (TwistedGradedObject.comapEquivalence c f.toAdditive (ModuleCat.{u} R)).functor) _ X Y,
-    Functor.LaxMonoidal.comp_μ, ObjectProperty.ι_μ, CategoryTheory.Functor.map_id,
-    Category.comp_id]
+  -- `comapEquivalence` is the restriction of `TwistedGradedObject.comapEquivalence` to the full
+  -- subcategories.
+  dsimp only [comapEquivalence]
+  rw [Equivalence.congrFullSubcategory_μ_hom]
   -- The functor of `TwistedGradedObject.comapEquivalence` carries the monoidal structure of
   -- `TwistedGradedObject.comap`.
   exact TwistedGradedObject.ι_comap_μ X.obj Y.obj i j n h

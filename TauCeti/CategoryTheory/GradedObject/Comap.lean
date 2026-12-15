@@ -92,11 +92,9 @@ lemma ιTensorObj₃'_comapTensorObjIso_hom [HasTensor X Y] [HasTensor (tensorOb
         tensorHom (comapTensorObjIso e X Y).hom (𝟙 ((comap C e).obj Z)) n ≫
           (comapTensorObjIso e (tensorObj X Y) Z).hom n =
       ιTensorObj₃' X Y Z (e i) (e j) (e k) (e n) (by rw [← h, map_add, map_add]) := by
-  rw [ιTensorObj₃'_eq X Y Z _ _ _ _ _ (e (i + j)) (map_add e i j).symm, ιTensorObj₃', assoc,
-    ι_tensorHom_assoc, ι_comapTensorObjIso_hom, categoryOfGradedObjects_id, tensorHom_id,
-    ← comp_whiskerRight_assoc, ι_comapTensorObjIso_hom]
-  -- The pulled back object `(comap C e).obj Z` is `Z ∘ e` by definition.
-  rfl
+  -- Fix the intermediate degree `e (i + j)` of the right-hand side.
+  rw [ιTensorObj₃'_eq X Y Z _ _ _ _ _ (e (i + j)) (map_add e i j).symm]
+  simp [ιTensorObj₃', ← comp_whiskerRight_assoc]
 
 /-- On the summand `X (e i) ⊗ Y (e j) ⊗ Z (e k)`, the two comparisons `comapTensorObjIso`
 from the pulled back right-associated triple tensor product are the inclusion of that summand in
@@ -111,12 +109,10 @@ lemma ιTensorObj₃_comapTensorObjIso_hom [HasTensor Y Z] [HasTensor X (tensorO
         tensorHom (𝟙 ((comap C e).obj X)) (comapTensorObjIso e Y Z).hom n ≫
           (comapTensorObjIso e X (tensorObj Y Z)).hom n =
       ιTensorObj₃ X Y Z (e i) (e j) (e k) (e n) (by rw [← h, map_add, map_add]) := by
+  -- Fix the intermediate degrees `e (j + k)` and `j + k` of both sides.
   rw [ιTensorObj₃_eq X Y Z _ _ _ _ _ (e (j + k)) (map_add e j k).symm,
-    ιTensorObj₃_eq _ _ _ _ _ _ _ _ (j + k) rfl, assoc, ι_tensorHom_assoc,
-    ι_comapTensorObjIso_hom, categoryOfGradedObjects_id, id_tensorHom,
-    ← whiskerLeft_comp_assoc, ι_comapTensorObjIso_hom]
-  -- The pulled back object `(comap C e).obj X` is `X ∘ e` by definition.
-  rfl
+    ιTensorObj₃_eq _ _ _ _ _ _ _ _ (j + k) rfl]
+  simp [← whiskerLeft_comp_assoc]
 
 end Triple
 
