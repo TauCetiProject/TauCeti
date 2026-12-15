@@ -86,9 +86,6 @@ theorem as_of (a : α) : (of a).as = a := (rfl)
 @[simp]
 theorem of_as (a : CodiscreteTightDouble α) : of a.as = a := (rfl)
 
-theorem as_injective : Function.Injective (as : CodiscreteTightDouble α → α) :=
-  fun a b h ↦ by rw [← of_as a, ← of_as b, h]
-
 /-- Between two objects there is exactly one tight arrow. -/
 instance uniqueHom (a b : CodiscreteTightDouble α) : Unique (a ⟶ b) :=
   inferInstanceAs (Unique (Codiscrete.mk a.as ⟶ Codiscrete.mk b.as))
@@ -100,7 +97,7 @@ instance isGroupoid : IsGroupoid (CodiscreteTightDouble α) :=
   inferInstanceAs (IsGroupoid (Codiscrete α))
 
 instance [Subsingleton α] : Subsingleton (CodiscreteTightDouble α) :=
-  ⟨fun _ _ ↦ as_injective (Subsingleton.elim _ _)⟩
+  ⟨fun _ _ ↦ codiscreteEquiv.injective (Subsingleton.elim _ _)⟩
 
 /-- The pseudo double category structure: a loose arrow from `a` to `b` is a proof of `a = b`,
 and every cell is unique. -/
