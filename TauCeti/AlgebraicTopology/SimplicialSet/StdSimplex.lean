@@ -320,6 +320,13 @@ lemma const_comp_δ {X : SSet.{u}} {n : ℕ} (k : Fin (n + 2)) (e : Fin (n + 1))
   rw [SSet.const_comp]
   exact congrArg SSet.const (stdSimplex.ext _ _ fun _ ↦ rfl)
 
+/-- The vertex `a` of `Δ[1]` is the face opposite to the other vertex `a.rev`. This combines
+`SSet.stdSimplex.δ_one_eq_const` and `SSet.stdSimplex.δ_zero_eq_const`. -/
+lemma const_const_eq_δ_rev (a : Fin 2) :
+    (SSet.const (stdSimplex.const 1 a _) : (Δ[0] : SSet.{u}) ⟶ Δ[1]) = stdSimplex.δ a.rev := by
+  refine yonedaEquiv.injective (stdSimplex.ext _ _ fun t ↦ ?_)
+  fin_cases a <;> fin_cases t <;> rfl
+
 /-- Maps to `Δ[n + 1]` are equal when their composites with two different degeneracies
 `Δ[n + 1] ⟶ Δ[n]` are: no two vertices are identified by both. -/
 lemma hom_ext_σ {X : SSet.{u}} {n : ℕ} {f g : X ⟶ Δ[n + 1]} {i j : Fin (n + 1)} (hij : i ≠ j)
