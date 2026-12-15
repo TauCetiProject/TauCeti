@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.Perfect
 public import TauCeti.Geometry.Manifold.Morse.Projectivization
+public import TauCeti.Topology.CWComplex.Classical.ComplexProjective
+public import TauCeti.Topology.CWComplex.Classical.RealProjective.Basic
 public import TauCeti.Topology.Homotopy.DeformationRetract
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import TauCeti.Analysis.Normed.Group.Basic
@@ -33,7 +35,12 @@ the critical points are the coordinate points `[eₖ]`, of value `w k`, and for 
 at `[eₘ]` has dimension `2m`. Up to homotopy, the sublevels between consecutive critical values
 are the linear subspaces `ℂℙᵐ`, the skeleta of the standard cell structure of `ℂℙⁿ` with one cell in
 each even dimension; over `ℝ` they are the skeleta `ℝℙᵐ` of the standard cell structure of `ℝℙⁿ`.
-Their Betti numbers grow by one, in degree `2m`, as the critical value `m` is crossed.
+Through the homeomorphisms of the sphere-quotient models `ℂℙⁿ` and `ℝℙⁿ`, which carry these CW
+structures, with the projectivizations, the sublevel `{f ≤ c}` with `m ≤ c < m + 1` deformation
+retracts onto the image of the `2m`-skeleton of `ℂℙⁿ`, respectively the `m`-skeleton of `ℝℙⁿ`, and
+the homeomorphism restricts to a homotopy equivalence from that skeleton onto the sublevel. On
+`ℂℙⁿ` the Betti numbers of the sublevels grow by one, in degree `2m`, as the critical value `m` is
+crossed.
 
 The deformation scales the coordinates of weight greater than `c` to zero: at time `t ∈ [0, 1]` it
 sends `[v]` to `[G_t v]`, where `G_t` multiplies these coordinates by `1 - t` and fixes the
@@ -57,6 +64,14 @@ lies in `V_c`. The lines of `V_c` are fixed throughout
 * `TauCeti.exists_homotopyEquiv_sublevel_projectiveMomentFunction_natCast`: for the standard
   weights and `m ≤ c < m + 1`, the inclusion of the first `m + 1` coordinates is a homotopy
   equivalence from `ℙᵐ` onto `{f ≤ c}`.
+* `TauCeti.exists_sublevel_deformation_projectiveMomentFunction_natCast_complex`,
+  `TauCeti.exists_homotopyEquiv_skeletonLT_sublevel_projectiveMomentFunction_natCast_complex`: for
+  the standard weights and `m ≤ c < m + 1`, the sublevel `{f ≤ c}` on `ℂℙⁿ` deformation retracts
+  onto the image of the `2m`-skeleton of the standard CW structure, which is homotopy equivalent
+  to it.
+* `TauCeti.exists_sublevel_deformation_projectiveMomentFunction_natCast_real`,
+  `TauCeti.exists_homotopyEquiv_skeletonLT_sublevel_projectiveMomentFunction_natCast_real`: the
+  same on `ℝℙⁿ`, with the `m`-skeleton.
 * `TauCeti.bettiNumber_sublevel_projectiveMomentFunction_complex`: on `ℂℙⁿ`, if exactly `m + 1`
   weights are at most `c`, the sublevel `{f ≤ c}` has the Betti numbers of `ℂℙᵐ`;
   `TauCeti.bettiNumber_sublevel_projectiveMomentFunction_natCast_complex` is the case of the
@@ -247,6 +262,23 @@ private theorem sublevelDeformation_of_mem (t : I) (x : {x : ℙ 𝕜 (Fin (n + 
   rw [sublevelDeformation_mk]
   simp only [sublevelScaling_of_mem _ hx]
 
+variable (𝕜 w c) in
+/-- The inclusion of the lines of `V_c` into the sublevel `{f ≤ c}`, a homotopy equivalence
+because `[v] ↦ [G_t v]` deformation retracts the sublevel onto these lines. -/
+private def sublevelHomotopyEquiv :
+    ((Pi.spanSubset 𝕜 {i | w i ≤ c}).projectivization : Set (ℙ 𝕜 (Fin (n + 1) → 𝕜))) ≃ₕ
+      {x : ℙ 𝕜 (Fin (n + 1) → 𝕜) | projectiveMomentFunction 𝕜 w x ≤ c} :=
+  .ofWeakDeformationRetraction (fun _ hx ↦ projectiveMomentFunction_le_of_mem_projectivization hx)
+    sublevelDeformation continuous_sublevelDeformation sublevelDeformation_mem
+    (fun x ↦ sublevelDeformation_zero x) (fun x ↦ sublevelDeformation_one_mem x) fun t x hx ↦ by
+      rw [sublevelDeformation_of_mem t x hx]
+      exact hx
+
+private theorem coe_sublevelHomotopyEquiv_apply
+    (x : ((Pi.spanSubset 𝕜 {i | w i ≤ c}).projectivization : Set (ℙ 𝕜 (Fin (n + 1) → 𝕜)))) :
+    (sublevelHomotopyEquiv 𝕜 w c x : ℙ 𝕜 (Fin (n + 1) → 𝕜)) = x :=
+  ContinuousMap.HomotopyEquiv.coe_ofWeakDeformationRetraction_apply _ _ _ _ _ _ _ x
+
 /-! ### The sublevels up to homotopy -/
 
 variable (𝕜 w c) in
@@ -282,15 +314,6 @@ theorem exists_homotopyEquiv_sublevel_projectiveMomentFunction {m : ℕ}
       ∀ x, (e x : ℙ 𝕜 (Fin (n + 1) → 𝕜)) = map L hL x := by
   set P : Set (ℙ 𝕜 (Fin (n + 1) → 𝕜)) := ((Pi.spanSubset 𝕜 {i | w i ≤ c}).projectivization :
     Set (ℙ 𝕜 (Fin (n + 1) → 𝕜)))
-  have hPsub : P ⊆ {x | projectiveMomentFunction 𝕜 w x ≤ c} :=
-    fun _ hx ↦ projectiveMomentFunction_le_of_mem_projectivization hx
-  -- The lines of `V_c` are a weak deformation retract of the sublevel, by `[v] ↦ [G_t v]`.
-  let eP : P ≃ₕ {x | projectiveMomentFunction 𝕜 w x ≤ c} :=
-    .ofWeakDeformationRetraction hPsub sublevelDeformation continuous_sublevelDeformation
-      sublevelDeformation_mem (fun x ↦ sublevelDeformation_zero x)
-      (fun x ↦ sublevelDeformation_one_mem x) fun t x hx ↦ by
-        rw [sublevelDeformation_of_mem t x hx]
-        exact hx
   -- `V_c` has dimension `m + 1`, so `L` is onto `V_c`, and the map `ℙᵐ → ℙⁿ` induced by `L` is a
   -- closed embedding onto the lines of `V_c`.
   have hrange : range (map L hL) = P := by
@@ -298,19 +321,27 @@ theorem exists_homotopyEquiv_sublevel_projectiveMomentFunction {m : ℕ}
       (by rw [hm, Module.finrank_fin_fun])]
   let eL : ℙ 𝕜 (Fin (m + 1) → 𝕜) ≃ₜ P :=
     (isClosedEmbedding_map L hL).isEmbedding.toHomeomorph.trans (Homeomorph.setCongr hrange)
-  exact ⟨eL.toHomotopyEquiv.trans eP, fun x ↦ by simp [eL, eP, Homeomorph.setCongr]⟩
+  refine ⟨eL.toHomotopyEquiv.trans (sublevelHomotopyEquiv 𝕜 w c), fun x ↦ ?_⟩
+  rw [ContinuousMap.HomotopyEquiv.trans_apply, coe_sublevelHomotopyEquiv_apply,
+    Homeomorph.coe_toHomotopyEquiv]
+  simp [eL, Homeomorph.setCongr]
+
+/-- For the standard weights `w i = i` and `m ≤ c < m + 1`, the coordinates of weight at most `c`
+are those before `m + 1`. -/
+private theorem setOf_natCast_le_eq_setOf_lt {m : ℕ} (hmc : m ≤ c) (hcm : c < m + 1) :
+    {i : Fin (n + 1) | ((i : ℕ) : ℝ) ≤ c} = {i : Fin (n + 1) | (i : ℕ) < m + 1} := by
+  ext i
+  constructor
+  · intro h
+    exact_mod_cast h.trans_lt hcm
+  · intro h
+    exact (Nat.cast_le.2 (Nat.lt_succ_iff.1 h)).trans hmc
 
 /-- For the standard weights `w i = i` and `m ≤ c < m + 1`, the coordinates of weight at most `c`
 are exactly the first `m + 1`. -/
 private theorem setOf_natCast_le_eq_range {m : ℕ} (hmn : m ≤ n) (hmc : m ≤ c) (hcm : c < m + 1) :
     {i : Fin (n + 1) | ((i : ℕ) : ℝ) ≤ c} = range (Fin.castLE (Nat.succ_le_succ hmn)) := by
-  ext i
-  rw [mem_ofPred_eq, Fin.range_castLE, mem_ofPred_eq]
-  constructor
-  · intro h
-    exact_mod_cast (h.trans_lt hcm : ((i : ℕ) : ℝ) < m + 1)
-  · intro h
-    exact (Nat.cast_le.2 (Nat.lt_succ_iff.1 h)).trans hmc
+  rw [setOf_natCast_le_eq_setOf_lt hmc hcm, Fin.range_castLE]
 
 /-- For the standard weights `w i = i` and `m ≤ c < m + 1`, exactly `m + 1` weights are at most
 `c`. -/
@@ -374,5 +405,147 @@ theorem bettiNumber_sublevel_projectiveMomentFunction_natCast_complex (k : Type)
         projectiveMomentFunction ℂ (fun i ↦ ((i : ℕ) : ℝ)) x ≤ c} j =
       if Even j ∧ j ≤ 2 * m then 1 else 0 :=
   bettiNumber_sublevel_projectiveMomentFunction_complex k (ncard_setOf_natCast_le hmn hmc hcm) j
+
+/-! ### The sublevels are the skeleta of the standard CW structures -/
+
+section Skeleton
+
+open Topology Topology.RelCWComplex
+
+/-- A subset `S` of a space `X` that a homeomorphism `h : X ≃ₜ ℙ 𝕜 (Fin (n + 1) → 𝕜)` carries onto
+the lines of `V_c` is homotopy equivalent to the sublevel `{f ≤ c}` through `h`. -/
+private theorem exists_homotopyEquiv_sublevel_of_image_eq {X : Type*} [TopologicalSpace X]
+    (h : X ≃ₜ ℙ 𝕜 (Fin (n + 1) → 𝕜)) {S : Set X}
+    (hS : h '' S = (Pi.spanSubset 𝕜 {i | w i ≤ c}).projectivization) :
+    ∃ e : S ≃ₕ {x : ℙ 𝕜 (Fin (n + 1) → 𝕜) | projectiveMomentFunction 𝕜 w x ≤ c},
+      ∀ x, (e x : ℙ 𝕜 (Fin (n + 1) → 𝕜)) = h x := by
+  refine ⟨((h.image S).trans (Homeomorph.setCongr hS)).toHomotopyEquiv.trans
+    (sublevelHomotopyEquiv 𝕜 w c), fun x ↦ ?_⟩
+  rw [ContinuousMap.HomotopyEquiv.trans_apply, coe_sublevelHomotopyEquiv_apply,
+    Homeomorph.coe_toHomotopyEquiv]
+  simp only [Homeomorph.setCongr, Homeomorph.trans_apply, Homeomorph.homeomorph_mk_coe,
+    Set.equivOfEq_apply, Homeomorph.image_apply_coe]
+
+/-- With the standard weights `w i = i` and `m ≤ c < m + 1`, the homeomorphism
+`ℂℙⁿ ≃ₜ ℙ ℂ (Fin (n + 1) → ℂ)` carries the `2m`-skeleton of the standard CW structure onto the
+lines of `V_c`. -/
+private theorem image_skeletonLT_eq_projectivization_complex {m : ℕ} (hmc : m ≤ c)
+    (hcm : c < m + 1) :
+    letI := ComplexProjectiveSpace.cwComplex n
+    ComplexProjectiveSpace.homeomorphProjectivization n ''
+        (skeletonLT (univ : Set (ComplexProjectiveSpace n)) ((2 * m + 1 : ℕ) : ℕ∞) :
+          Set (ComplexProjectiveSpace n)) =
+      (Pi.spanSubset ℂ {i : Fin (n + 1) | ((i : ℕ) : ℝ) ≤ c}).projectivization := by
+  have h : {j : Fin (n + 1) | 2 * (j : ℕ) < 2 * m + 1} = {j : Fin (n + 1) | (j : ℕ) < m + 1} := by
+    ext j
+    simp only [mem_ofPred_eq]
+    omega
+  rw [ComplexProjectiveSpace.image_homeomorphProjectivization_skeletonLT_cwComplex, h,
+    setOf_natCast_le_eq_setOf_lt hmc hcm]
+
+/-- With the standard weights `w i = i` and `m ≤ c < m + 1`, the homeomorphism
+`ℝℙⁿ ≃ₜ ℙ ℝ (Fin (n + 1) → ℝ)` carries the `m`-skeleton of the standard CW structure onto the
+lines of `V_c`. -/
+private theorem image_skeletonLT_eq_projectivization_real {m : ℕ} (hmc : m ≤ c)
+    (hcm : c < m + 1) :
+    letI := RealProjectiveSpace.cwComplex n
+    RealProjectiveSpace.homeomorphProjectivization n ''
+        (skeletonLT (univ : Set (RealProjectiveSpace n)) ((m + 1 : ℕ) : ℕ∞) :
+          Set (RealProjectiveSpace n)) =
+      (Pi.spanSubset ℝ {i : Fin (n + 1) | ((i : ℕ) : ℝ) ≤ c}).projectivization := by
+  rw [RealProjectiveSpace.image_homeomorphProjectivization_skeletonLT_cwComplex,
+    setOf_natCast_le_eq_setOf_lt hmc hcm]
+
+/-- **The sublevels of the moment function on `ℂℙⁿ` deformation retract onto the skeleta.** With
+the weights `w i = i` and `m ≤ c < m + 1`, the sublevel `{f ≤ c}` strong deformation retracts onto
+the image of the `2m`-skeleton `ℂℙᵐ` of the standard CW structure on `ℂℙⁿ` under the homeomorphism
+`ℂℙⁿ ≃ₜ ℙ ℂ (Fin (n + 1) → ℂ)`: there is a retraction `r` onto this image and a homotopy from the
+identity to `r` fixing it. -/
+theorem exists_sublevel_deformation_projectiveMomentFunction_natCast_complex {m : ℕ}
+    (hmc : m ≤ c) (hcm : c < m + 1) :
+    letI := ComplexProjectiveSpace.cwComplex n
+    ∃ r : C({x : ℙ ℂ (Fin (n + 1) → ℂ) |
+        projectiveMomentFunction ℂ (fun i ↦ ((i : ℕ) : ℝ)) x ≤ c},
+      {x : {x : ℙ ℂ (Fin (n + 1) → ℂ) | projectiveMomentFunction ℂ (fun i ↦ ((i : ℕ) : ℝ)) x ≤ c} |
+        (x : ℙ ℂ (Fin (n + 1) → ℂ)) ∈ ComplexProjectiveSpace.homeomorphProjectivization n ''
+          (skeletonLT (univ : Set (ComplexProjectiveSpace n)) ((2 * m + 1 : ℕ) : ℕ∞) :
+            Set (ComplexProjectiveSpace n))}),
+      (∀ x : {x : {x : ℙ ℂ (Fin (n + 1) → ℂ) |
+          projectiveMomentFunction ℂ (fun i ↦ ((i : ℕ) : ℝ)) x ≤ c} |
+          (x : ℙ ℂ (Fin (n + 1) → ℂ)) ∈ ComplexProjectiveSpace.homeomorphProjectivization n ''
+            (skeletonLT (univ : Set (ComplexProjectiveSpace n)) ((2 * m + 1 : ℕ) : ℕ∞) :
+              Set (ComplexProjectiveSpace n))}, r x = x) ∧
+      Nonempty ((ContinuousMap.id _).HomotopyRel ((ContinuousMap.subtypeVal _).comp r)
+        {x : {x : ℙ ℂ (Fin (n + 1) → ℂ) |
+          projectiveMomentFunction ℂ (fun i ↦ ((i : ℕ) : ℝ)) x ≤ c} |
+          (x : ℙ ℂ (Fin (n + 1) → ℂ)) ∈ ComplexProjectiveSpace.homeomorphProjectivization n ''
+            (skeletonLT (univ : Set (ComplexProjectiveSpace n)) ((2 * m + 1 : ℕ) : ℕ∞) :
+              Set (ComplexProjectiveSpace n))}) := by
+  let := ComplexProjectiveSpace.cwComplex n
+  rw [image_skeletonLT_eq_projectivization_complex hmc hcm]
+  exact exists_sublevel_deformation_projectiveMomentFunction ℂ _ c
+
+/-- **The sublevels of the moment function on `ℂℙⁿ` are the skeleta up to homotopy.** With the
+weights `w i = i` and `m ≤ c < m + 1`, the homeomorphism `ℂℙⁿ ≃ₜ ℙ ℂ (Fin (n + 1) → ℂ)` restricts
+to a homotopy equivalence from the `2m`-skeleton `ℂℙᵐ` of the standard CW structure on `ℂℙⁿ` onto
+the sublevel `{f ≤ c}`. So crossing the critical value `m`, of the critical point `[eₘ]` of index
+`2m`, passes from the `(2m - 2)`-skeleton to the `2m`-skeleton, which has one more cell, of
+dimension `2m`. -/
+theorem exists_homotopyEquiv_skeletonLT_sublevel_projectiveMomentFunction_natCast_complex
+    {m : ℕ} (hmc : m ≤ c) (hcm : c < m + 1) :
+    letI := ComplexProjectiveSpace.cwComplex n
+    ∃ e : (skeletonLT (univ : Set (ComplexProjectiveSpace n)) ((2 * m + 1 : ℕ) : ℕ∞) :
+          Set (ComplexProjectiveSpace n)) ≃ₕ
+        {x : ℙ ℂ (Fin (n + 1) → ℂ) | projectiveMomentFunction ℂ (fun i ↦ ((i : ℕ) : ℝ)) x ≤ c},
+      ∀ x, (e x : ℙ ℂ (Fin (n + 1) → ℂ)) = ComplexProjectiveSpace.homeomorphProjectivization n x :=
+  letI := ComplexProjectiveSpace.cwComplex n
+  exists_homotopyEquiv_sublevel_of_image_eq _ (image_skeletonLT_eq_projectivization_complex hmc hcm)
+
+/-- **The sublevels of the moment function on `ℝℙⁿ` deformation retract onto the skeleta.** With
+the weights `w i = i` and `m ≤ c < m + 1`, the sublevel `{f ≤ c}` strong deformation retracts onto
+the image of the `m`-skeleton `ℝℙᵐ` of the standard CW structure on `ℝℙⁿ` under the homeomorphism
+`ℝℙⁿ ≃ₜ ℙ ℝ (Fin (n + 1) → ℝ)`: there is a retraction `r` onto this image and a homotopy from the
+identity to `r` fixing it. -/
+theorem exists_sublevel_deformation_projectiveMomentFunction_natCast_real {m : ℕ}
+    (hmc : m ≤ c) (hcm : c < m + 1) :
+    letI := RealProjectiveSpace.cwComplex n
+    ∃ r : C({x : ℙ ℝ (Fin (n + 1) → ℝ) |
+        projectiveMomentFunction ℝ (fun i ↦ ((i : ℕ) : ℝ)) x ≤ c},
+      {x : {x : ℙ ℝ (Fin (n + 1) → ℝ) | projectiveMomentFunction ℝ (fun i ↦ ((i : ℕ) : ℝ)) x ≤ c} |
+        (x : ℙ ℝ (Fin (n + 1) → ℝ)) ∈ RealProjectiveSpace.homeomorphProjectivization n ''
+          (skeletonLT (univ : Set (RealProjectiveSpace n)) ((m + 1 : ℕ) : ℕ∞) :
+            Set (RealProjectiveSpace n))}),
+      (∀ x : {x : {x : ℙ ℝ (Fin (n + 1) → ℝ) |
+          projectiveMomentFunction ℝ (fun i ↦ ((i : ℕ) : ℝ)) x ≤ c} |
+          (x : ℙ ℝ (Fin (n + 1) → ℝ)) ∈ RealProjectiveSpace.homeomorphProjectivization n ''
+            (skeletonLT (univ : Set (RealProjectiveSpace n)) ((m + 1 : ℕ) : ℕ∞) :
+              Set (RealProjectiveSpace n))}, r x = x) ∧
+      Nonempty ((ContinuousMap.id _).HomotopyRel ((ContinuousMap.subtypeVal _).comp r)
+        {x : {x : ℙ ℝ (Fin (n + 1) → ℝ) |
+          projectiveMomentFunction ℝ (fun i ↦ ((i : ℕ) : ℝ)) x ≤ c} |
+          (x : ℙ ℝ (Fin (n + 1) → ℝ)) ∈ RealProjectiveSpace.homeomorphProjectivization n ''
+            (skeletonLT (univ : Set (RealProjectiveSpace n)) ((m + 1 : ℕ) : ℕ∞) :
+              Set (RealProjectiveSpace n))}) := by
+  let := RealProjectiveSpace.cwComplex n
+  rw [image_skeletonLT_eq_projectivization_real hmc hcm]
+  exact exists_sublevel_deformation_projectiveMomentFunction ℝ _ c
+
+/-- **The sublevels of the moment function on `ℝℙⁿ` are the skeleta up to homotopy.** With the
+weights `w i = i` and `m ≤ c < m + 1`, the homeomorphism `ℝℙⁿ ≃ₜ ℙ ℝ (Fin (n + 1) → ℝ)` restricts
+to a homotopy equivalence from the `m`-skeleton `ℝℙᵐ` of the standard CW structure on `ℝℙⁿ` onto
+the sublevel `{f ≤ c}`. So crossing the critical value `m`, of the critical point `[eₘ]` of index
+`m`, passes from the `(m - 1)`-skeleton to the `m`-skeleton, which has one more cell, of
+dimension `m`. -/
+theorem exists_homotopyEquiv_skeletonLT_sublevel_projectiveMomentFunction_natCast_real
+    {m : ℕ} (hmc : m ≤ c) (hcm : c < m + 1) :
+    letI := RealProjectiveSpace.cwComplex n
+    ∃ e : (skeletonLT (univ : Set (RealProjectiveSpace n)) ((m + 1 : ℕ) : ℕ∞) :
+          Set (RealProjectiveSpace n)) ≃ₕ
+        {x : ℙ ℝ (Fin (n + 1) → ℝ) | projectiveMomentFunction ℝ (fun i ↦ ((i : ℕ) : ℝ)) x ≤ c},
+      ∀ x, (e x : ℙ ℝ (Fin (n + 1) → ℝ)) = RealProjectiveSpace.homeomorphProjectivization n x :=
+  letI := RealProjectiveSpace.cwComplex n
+  exists_homotopyEquiv_sublevel_of_image_eq _ (image_skeletonLT_eq_projectivization_real hmc hcm)
+
+end Skeleton
 
 end TauCeti

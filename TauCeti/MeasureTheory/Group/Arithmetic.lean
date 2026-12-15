@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Pi.Units
 public import Mathlib.Algebra.Group.Subgroup.Defs
 public import Mathlib.GroupTheory.GroupAction.SubMulAction
 public import Mathlib.MeasureTheory.Group.Arithmetic
@@ -23,7 +24,8 @@ a jointly measurable action to an invariant subset (a `SubMulAction`) is jointly
 the diagonal action on a product of spaces with measurable constant scalar multiplications has
 measurable constant scalar multiplications. An action on configurations `I → S` by reindexing,
 `m • ω = ω ∘ σ m`, such as one induced by an action on the index set,
-`(g • ω) i = ω (g⁻¹ • i)`, is by measurable maps.
+`(g • ω) i = ω (g⁻¹ • i)`, is by measurable maps. The units of a product of monoids are
+measurably the product of their units (`MeasurableEquiv.piUnits`).
 
 ## Main declarations
 
@@ -33,6 +35,10 @@ measurable constant scalar multiplications. An action on configurations `I → S
   addition on `MulMemClass` / `AddMemClass` subobjects.
 * `InvMemClass.measurableInv`, `NegMemClass.measurableNeg`: measurable inversion and negation on
   `InvMemClass` / `NegMemClass` subobjects.
+* `Submonoid.instMeasurableSMul₂`, `AddSubmonoid.instMeasurableVAdd₂`: joint measurability after
+  restricting the acting monoid.
+* `Subgroup.instMeasurableSMul₂`, `AddSubgroup.instMeasurableVAdd₂`: joint measurability after
+  restricting the acting group.
 * `SubMulAction.instMeasurableSMul₂`, `SubAddAction.instMeasurableVAdd₂`: the jointly measurable
   action on a `SubMulAction` / `SubAddAction`.
 * `Prod.instMeasurableConstSMul`, `Prod.instMeasurableConstVAdd`: the diagonal action on a
@@ -51,6 +57,10 @@ measurable constant scalar multiplications. An action on configurations `I → S
 * `TauCeti.measurableConstSMul_of_smul_apply`, `TauCeti.measurableConstVAdd_of_vadd_apply`: an
   action on `I → S` given by `(g • ω) i = ω (g⁻¹ • i)` has measurable constant scalar
   multiplications, and likewise for additive actions.
+* `MeasurableEquiv.piUnits`, with `MeasurableEquiv.coe_piUnits` and
+  `MeasurableEquiv.coe_piUnits_symm`: for any family of monoids with measurable spaces,
+  `MulEquiv.piUnits` as a measurable equivalence `(Π i, M i)ˣ ≃ᵐ Π i, (M i)ˣ`, the units carrying
+  Mathlib's σ-algebra pulled back along `Units.val`.
 -/
 
 public section
@@ -70,6 +80,26 @@ instance MulMemClass.measurableMul₂ {M S : Type*} [Mul M] [MeasurableSpace M] 
 instance InvMemClass.measurableInv {G S : Type*} [Inv G] [MeasurableSpace G] [MeasurableInv G]
     [SetLike S G] [InvMemClass S G] (s : S) : MeasurableInv s where
   measurable_inv := measurable_subtypeVal.inv.subtype_mk
+
+/-- Jointly measurable scalar multiplication remains jointly measurable when the scalars
+are restricted to a submonoid. -/
+@[to_additive AddSubmonoid.instMeasurableVAdd₂
+  /-- Jointly measurable vector addition remains jointly measurable when the vectors
+are restricted to an additive submonoid. -/]
+instance Submonoid.instMeasurableSMul₂ {M X : Type*} [MulOneClass M] [SMul M X]
+    [MeasurableSpace M] [MeasurableSpace X] [MeasurableSMul₂ M X] (s : Submonoid M) :
+    MeasurableSMul₂ s X :=
+  ⟨measurable_fst.subtypeVal.smul measurable_snd⟩
+
+/-- Jointly measurable scalar multiplication remains jointly measurable when the scalars
+are restricted to a subgroup. -/
+@[to_additive AddSubgroup.instMeasurableVAdd₂
+  /-- Jointly measurable vector addition remains jointly measurable when the vectors
+are restricted to an additive subgroup. -/]
+instance Subgroup.instMeasurableSMul₂ {G X : Type*} [Group G] [SMul G X]
+    [MeasurableSpace G] [MeasurableSpace X] [MeasurableSMul₂ G X] (H : Subgroup G) :
+    MeasurableSMul₂ H X :=
+  H.toSubmonoid.instMeasurableSMul₂
 
 /-- The restriction of a jointly measurable action to an invariant subset is jointly
 measurable. -/
@@ -151,3 +181,34 @@ theorem measurableConstSMul_of_smul_apply {Γ I S : Type*} [Group Γ] [MulAction
   measurableConstSMul_of_reindex (σ := fun g i => g⁻¹ • i) fun g ω => funext (hσ g ω)
 
 end TauCeti
+
+namespace MeasurableEquiv
+
+variable {ι : Type*} {M : ι → Type*} [∀ i, Monoid (M i)] [∀ i, MeasurableSpace (M i)]
+
+/-- For any family of monoids with measurable spaces, `MulEquiv.piUnits` as a measurable
+equivalence `(Π i, M i)ˣ ≃ᵐ Π i, (M i)ˣ`. Both directions are measurable because the units carry
+the σ-algebra pulled back along `Units.val`, and the values of either side are coordinates of the
+values of the other. -/
+def piUnits : (Π i, M i)ˣ ≃ᵐ Π i, (M i)ˣ where
+  toEquiv := MulEquiv.piUnits.toEquiv
+  measurable_toFun := by
+    refine Measurable.of_eval fun i ↦ measurable_comap_iff.2 ?_
+    simp only [Function.comp_def, MulEquiv.toEquiv_eq_coe, EquivLike.coe_coe,
+      MulEquiv.val_piUnits_apply]
+    exact (measurable_pi_apply i).comp (comap_measurable Units.val)
+  measurable_invFun := by
+    refine measurable_comap_iff.2 <| Measurable.of_eval fun i ↦ ?_
+    simp only [Function.comp_def, MulEquiv.toEquiv_eq_coe, MulEquiv.coe_toEquiv_symm,
+      MulEquiv.val_piUnits_symm_apply]
+    exact (comap_measurable Units.val).comp (measurable_pi_apply i)
+
+@[simp]
+theorem coe_piUnits : ⇑(piUnits (M := M)) = MulEquiv.piUnits :=
+  (rfl)
+
+@[simp]
+theorem coe_piUnits_symm : ⇑(piUnits (M := M)).symm = MulEquiv.piUnits.symm :=
+  (rfl)
+
+end MeasurableEquiv

@@ -10,6 +10,8 @@ public import Mathlib.Algebra.Homology.DerivedCategory.Ext.ExactSequences
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Linear
 import Mathlib.LinearAlgebra.TensorProduct.Prod
 public import Mathlib.RingTheory.Flat.Basic
+import TauCeti.Algebra.Exact.LongSequence
+public import TauCeti.Logic.Function.BijectiveUpTo
 
 /-!
 # Flat base change of `Ext`-groups along actions on the target
@@ -107,21 +109,40 @@ lemma toExt_precompLinearMap {P P' : C} {m : ℕ} (α : Ext P P' m) {n n' : ℕ}
     (x : ExtWithAction ρ P' n) : toExt ρ (precompLinearMap ρ α h x) = α.comp (toExt ρ x) h :=
   (rfl)
 
+/-- Precomposition with the identity morphism is the identity map. -/
+@[simp]
+lemma precompLinearMap_mk₀_id {P : C} (n : ℕ) :
+    precompLinearMap ρ (mk₀ (𝟙 P)) (zero_add n) = LinearMap.id := by
+  ext x
+  apply (toExt ρ).injective
+  rw [toExt_precompLinearMap, mk₀_id_comp, LinearMap.id_apply]
+
+/-- Precomposition reverses composition: precomposing with `α.comp β` is precomposing with `β`,
+then with `α`. -/
+lemma precompLinearMap_comp {P P' P'' : C} {a b c : ℕ} (α : Ext P P' a) (β : Ext P' P'' b)
+    (h : a + b = c) {n n' n'' : ℕ} (h₁ : b + n = n') (h₂ : a + n' = n'') (h₃ : c + n = n'') :
+    precompLinearMap ρ (α.comp β h) h₃ =
+      (precompLinearMap ρ α h₂).comp (precompLinearMap ρ β h₁) := by
+  ext x
+  apply (toExt ρ).injective
+  rw [LinearMap.comp_apply, toExt_precompLinearMap, toExt_precompLinearMap, toExt_precompLinearMap]
+  exact comp_assoc α β (toExt ρ x) h h₁ (by omega)
+
+/-- Precomposing with `f ≫ g` is precomposing with `g`, then with `f`. -/
+lemma precompLinearMap_mk₀_comp {P P' P'' : C} (f : P ⟶ P') (g : P' ⟶ P'') (n : ℕ) :
+    precompLinearMap ρ (mk₀ (f ≫ g)) (zero_add n) =
+      (precompLinearMap ρ (mk₀ f) (zero_add n)).comp
+        (precompLinearMap ρ (mk₀ g) (zero_add n)) := by
+  rw [← mk₀_comp_mk₀]
+  exact precompLinearMap_comp ρ _ _ _ _ _ _
+
 /-- Precomposition with an isomorphism, as an `A`-linear equivalence. -/
 noncomputable def precompLinearEquiv {P P' : C} (e : P ≅ P') (n : ℕ) :
     ExtWithAction ρ P' n ≃ₗ[A] ExtWithAction ρ P n :=
   LinearEquiv.ofLinearMap (precompLinearMap ρ (mk₀ e.hom) (zero_add n))
     (precompLinearMap ρ (mk₀ e.inv) (zero_add n))
-    (LinearMap.ext fun x ↦ by
-      -- Forget the transported module structure and compute composition in Ext.
-      change (mk₀ e.hom).comp ((mk₀ e.inv).comp (toExt ρ x) (zero_add n)) (zero_add n) =
-        toExt ρ x
-      rw [← comp_assoc_of_second_deg_zero, mk₀_comp_mk₀, e.hom_inv_id, mk₀_id_comp])
-    (LinearMap.ext fun x ↦ by
-      -- Forget the transported module structure and compute composition in Ext.
-      change (mk₀ e.inv).comp ((mk₀ e.hom).comp (toExt ρ x) (zero_add n)) (zero_add n) =
-        toExt ρ x
-      rw [← comp_assoc_of_second_deg_zero, mk₀_comp_mk₀, e.inv_hom_id, mk₀_id_comp])
+    (by rw [← precompLinearMap_mk₀_comp, e.hom_inv_id, precompLinearMap_mk₀_id])
+    (by rw [← precompLinearMap_mk₀_comp, e.inv_hom_id, precompLinearMap_mk₀_id])
 
 @[simp]
 lemma toExt_precompLinearEquiv {P P' : C} (e : P ≅ P') (n : ℕ) (x : ExtWithAction ρ P' n) :
@@ -304,6 +325,52 @@ lemma bijective_X₃_of_shortExact {S : ShortComplex C} (hS : S.ShortExact)
       (hg₂ := exact_precompLinearMap_extClass_mk₀_g σ hS n)
       (hg₃ := exact_precompLinearMap_mk₀_g_f σ hS (n + 1))
       (hi₁ := (h₂ n).surjective) (hi₂ := h₁ n) (hi₄ := h₂ (n + 1)) (hi₅ := (h₁ (n + 1)).injective)
+
+/-- The long exact sequence in `ExtWithAction σ` induced by a short exact sequence `hS`. -/
+private noncomputable def longExactSeq {B' : Type*} [Semiring B'] {G' : C} (σ' : B' →+* End G')
+    {S : ShortComplex C} (hS : S.ShortExact) : TauCeti.LongExactSeq where
+  A n := ExtWithAction σ' S.X₃ n
+  B n := ExtWithAction σ' S.X₂ n
+  C n := ExtWithAction σ' S.X₁ n
+  f n := (precompLinearMap σ' (mk₀ S.g) (zero_add n)).toAddMonoidHom
+  g n := (precompLinearMap σ' (mk₀ S.f) (zero_add n)).toAddMonoidHom
+  δ n := (precompLinearMap σ' hS.extClass (add_comm 1 n)).toAddMonoidHom
+  exact_f_g n := exact_precompLinearMap_mk₀_g_f σ' hS n
+  exact_g_delta n := exact_precompLinearMap_mk₀_f_extClass σ' hS n
+  exact_delta_f n := exact_precompLinearMap_extClass_mk₀_g σ' hS n
+  injective_f := have := hS.epi_g; precomp_mk₀_injective_of_epi G' S.g
+
+/-- The long exact sequence in `M ⊗[A] ExtWithAction ρ` induced by a short exact sequence `hS`
+for a flat `A`-module `M`. -/
+private noncomputable def longExactSeq_lTensor {A' : Type*} [CommRing A'] (M' : Type*)
+    [AddCommGroup M'] [Module A' M'] [Module.Flat A' M'] {F' : C} (ρ' : A' →+* End F')
+    {S : ShortComplex C} (hS : S.ShortExact) : TauCeti.LongExactSeq where
+  A n := M' ⊗[A'] ExtWithAction ρ' S.X₃ n
+  B n := M' ⊗[A'] ExtWithAction ρ' S.X₂ n
+  C n := M' ⊗[A'] ExtWithAction ρ' S.X₁ n
+  f n := ((precompLinearMap ρ' (mk₀ S.g) (zero_add n)).lTensor M').toAddMonoidHom
+  g n := ((precompLinearMap ρ' (mk₀ S.f) (zero_add n)).lTensor M').toAddMonoidHom
+  δ n := ((precompLinearMap ρ' hS.extClass (add_comm 1 n)).lTensor M').toAddMonoidHom
+  exact_f_g n := Module.Flat.lTensor_exact M' (exact_precompLinearMap_mk₀_g_f ρ' hS n)
+  exact_g_delta n := Module.Flat.lTensor_exact M' (exact_precompLinearMap_mk₀_f_extClass ρ' hS n)
+  exact_delta_f n := Module.Flat.lTensor_exact M' (exact_precompLinearMap_extClass_mk₀_g ρ' hS n)
+  injective_f := have := hS.epi_g
+    Module.Flat.lTensor_preserves_injective_linearMap _ (precomp_mk₀_injective_of_epi F' S.g)
+
+/-- **Stepwise four-lemma (right term)** for a family of maps
+`M ⊗[A] ExtWithAction ρ P n →+ ExtWithAction σ P n` commuting with `precompLinearMap`, with `M`
+flat over `A`: `r + 1` conditions of `BijectiveUpTo` on `S.X₂` and `r` on `S.X₁` yield `r + 1`
+conditions on `S.X₃`. -/
+lemma bijectiveUpTo_X₃_of_shortExact {S : ShortComplex C} (hS : S.ShortExact) {r : ℕ}
+    (h₂ : TauCeti.BijectiveUpTo (fun n ↦ (φ S.X₂ n : _ → _)) (r + 1))
+    (h₁ : TauCeti.BijectiveUpTo (fun n ↦ (φ S.X₁ n : _ → _)) r) :
+    TauCeti.BijectiveUpTo (fun n ↦ (φ S.X₃ n : _ → _)) (r + 1) :=
+  TauCeti.LongExactSeq.IsHom.four_lemma
+    (L := longExactSeq_lTensor M ρ hS) (L' := longExactSeq σ hS)
+    { comm_f_apply := fun n x ↦ DFunLike.congr_fun (hφ (mk₀ S.g) (zero_add n)) x
+      comm_g_apply := fun n x ↦ DFunLike.congr_fun (hφ (mk₀ S.f) (zero_add n)) x
+      comm_delta_apply := fun n x ↦ DFunLike.congr_fun (hφ hS.extClass (add_comm 1 n)) x }
+    (r := r + 1) h₂ h₁
 
 /-- **Two out of three (middle term)** for a family of maps
 `M ⊗[A] ExtWithAction ρ P n →+ ExtWithAction σ P n` commuting with `precompLinearMap`, with `M`

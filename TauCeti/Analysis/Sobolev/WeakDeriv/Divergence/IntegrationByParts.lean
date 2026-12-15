@@ -25,6 +25,8 @@ functions `ψ` with weak derivative `Dψ`, where the pairing `⟪u, ∇ψ⟫` re
   `∫_Ω Dψ (u) = -∫ ψ g`.
 * `TauCeti.HasWeakDivergenceOn.integral_apply_eq_neg_integral_mul`: on the whole space the
   support condition is replaced by integrability of `Dψ (u)`, `ψ g` and `ψ u`.
+* `TauCeti.HasWeakDivergenceOn.integral_eq_zero`: in particular, for `ψ = 1`, the integral of an
+  integrable weak divergence of an integrable field vanishes.
 * `TauCeti.IsSolenoidalOn.integral_fderiv_apply_eq_zero`: gradients of `C¹` functions are
   orthogonal to continuous compactly supported solenoidal fields.
 * `TestFunction.integral_inner_gradient_eq_zero_of_mem_solenoidalSubmodule`: in particular, to
@@ -226,6 +228,18 @@ theorem HasWeakDivergenceOn.integral_apply_eq_neg_integral_mul
   exact tendsto_nhds_unique (by simpa using T₁.add T₂) (T₃.neg.congr fun n ↦
     (hu.integral_mul_apply_add_integral_fderiv_apply_mul hψ hst hψt hDψ huK hgK hDψu (hχ n).1
       (hχ n).2.1 (fun x ↦ ((hχ n).2.2 x).1) (fun x ↦ ((hχ n).2.2 x).2) (hdχi n)).symm)
+
+/-- **The divergence theorem on the whole space.** If an integrable field `u` has an integrable
+weak divergence `g` on the whole space, then `∫ g = 0`. -/
+theorem HasWeakDivergenceOn.integral_eq_zero (hu : HasWeakDivergenceOn μ ⊤ u g)
+    (hui : Integrable u μ) (hg : Integrable g μ) : ∫ x, g x ∂μ = 0 := by
+  have h := hu.integral_apply_eq_neg_integral_mul (s := ∞) (s' := 1) (t := ∞) (t' := 1)
+    (ψ := fun _ ↦ (1 : ℝ)) (Dψ := fun _ ↦ 0) (hasWeakFDerivOn_const 1) le_rfl
+    (fun _ _ ↦ memLp_top_const 1) (fun _ _ ↦ memLp_top_const (0 : E →L[ℝ] ℝ))
+    (fun K _ ↦ (memLp_one_iff_integrable.2 hui).restrict K)
+    (fun K _ ↦ (memLp_one_iff_integrable.2 hg).restrict K) (by simp) (by simpa using hg)
+    (by simpa using hui)
+  simpa using h.symm
 
 /-- **Gradients are orthogonal to compactly supported solenoidal fields.** If `u` is a continuous,
 compactly supported field with weak divergence zero on the whole space, then `∫ Dψ (u) = 0` for

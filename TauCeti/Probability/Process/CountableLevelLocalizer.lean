@@ -60,8 +60,8 @@ theorem exists_countable_range_isStoppingTime_between_level_hits
     (hX : StronglyAdapted ℱ X) (hc : ∀ᵐ ω ∂P, Continuous (X · ω))
     {C : ℝ} (hC : 0 < C) :
     ∃ ρ : Ω → WithTop ℝ≥0, IsStoppingTime ℱ ρ ∧ (range ρ).Countable ∧
-      ∀ᵐ ω ∂P, hittingAfter X (Ici (C / 2)) 0 ω ≤ ρ ω ∧
-        ρ ω ≤ hittingAfter X (Ici C) 0 ω := by
+      ∀ᵐ ω ∂P, Function.hittingAfter (X · ω) (Ici (C / 2)) 0 ≤ ρ ω ∧
+        ρ ω ≤ Function.hittingAfter (X · ω) (Ici C) 0 := by
   let θ : ℕ → ℝ := fun j ↦ C * (1 - (1 / 2 : ℝ) ^ (j + 1))
   have hθlt (j : ℕ) : θ j < C := by
     dsimp [θ]
@@ -103,7 +103,7 @@ theorem exists_countable_range_isStoppingTime_between_level_hits
   filter_upwards [hc, heq] with ω hω hρω
   refine ⟨?_, (hρω.2.trans_eq (hσeq ω hω))⟩
   rw [hρω.1]
-  exact le_iInf fun j ↦ (hittingAfter_apply_anti X 0 ω
+  exact le_iInf fun j ↦ (Function.hittingAfter_set_antitone (X · ω) 0
     (Ici_subset_Ici.mpr (hθhalf j))).trans TauCeti.hittingAfter_Ici_le_gridLevelHit
 
 private theorem exists_monotone_level_stopping_times
@@ -111,8 +111,8 @@ private theorem exists_monotone_level_stopping_times
     ∃ ρ : ℕ → Ω → WithTop ℝ≥0,
       (∀ n, IsStoppingTime ℱ (ρ n)) ∧ (∀ n, (range (ρ n)).Countable) ∧
       (∀ ω, Monotone (ρ · ω)) ∧ ∀ᵐ ω ∂P, ∀ n : ℕ,
-        hittingAfter X (Ici (((n : ℝ) + 1) / 2)) 0 ω ≤ ρ n ω ∧
-          ρ n ω ≤ hittingAfter X (Ici ((n : ℝ) + 1)) 0 ω := by
+        Function.hittingAfter (X · ω) (Ici (((n : ℝ) + 1) / 2)) 0 ≤ ρ n ω ∧
+          ρ n ω ≤ Function.hittingAfter (X · ω) (Ici ((n : ℝ) + 1)) 0 := by
   classical
   have hex (n : ℕ) := hX.exists_countable_range_isStoppingTime_between_level_hits hc
     (by positivity : (0 : ℝ) < (n : ℝ) + 1)
@@ -129,7 +129,7 @@ private theorem exists_monotone_level_stopping_times
   intro j hj
   have hjn : (j : ℝ) + 1 ≤ (n : ℝ) + 1 := by
     exact_mod_cast Nat.add_le_add_right (Nat.le_of_lt_succ (Finset.mem_range.mp hj)) 1
-  exact (hω j).2.trans (hittingAfter_apply_anti X 0 ω (Ici_subset_Ici.mpr hjn))
+  exact (hω j).2.trans (Function.hittingAfter_set_antitone (X · ω) 0 (Ici_subset_Ici.mpr hjn))
 
 end MeasureTheory.StronglyAdapted
 
@@ -147,9 +147,9 @@ theorem exists_isLocalizingSequence_countable_range_level (hX : StronglyAdapted 
     ∃ ρ : ℕ → Ω → WithTop ℝ≥0, IsLocalizingSequence ℱ ρ P ∧
       (∀ n, (range (ρ n)).Countable) ∧ (∀ ω, Monotone (ρ · ω)) ∧
       ∀ᵐ ω ∂P, ∀ n : ℕ,
-        (hittingAfter (fun t ω ↦ ‖X t ω - X 0 ω‖) (Ici (((n : ℝ) + 1) / 2)) 0 ω ≤
+        (Function.hittingAfter (fun t ↦ ‖X t ω - X 0 ω‖) (Ici (((n : ℝ) + 1) / 2)) 0 ≤
           ρ n ω ∧ ρ n ω ≤
-            hittingAfter (fun t ω ↦ ‖X t ω - X 0 ω‖) (Ici ((n : ℝ) + 1)) 0 ω) ∧
+            Function.hittingAfter (fun t ↦ ‖X t ω - X 0 ω‖) (Ici ((n : ℝ) + 1)) 0) ∧
         ∀ t, ‖MeasureTheory.stoppedProcess X (ρ n) t ω - X 0 ω‖ ≤ (n : ℝ) + 1 := by
   let Y (t : ℝ≥0) (ω : Ω) := ‖X t ω - X 0 ω‖
   have hY : StronglyAdapted ℱ Y := fun t ↦

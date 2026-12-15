@@ -52,8 +52,8 @@ conjugation near the point, not only the one constructed here.
   `complexifyPi_apply_star`, `norm_complexifyPi_le` and `norm_complexifyPi_le_two_pow`; it is
   `ℝ`-linear (`complexifyPi_zero`, `complexifyPi_add`, `complexifyPi_smul`).
 * `FormalMultilinearSeries.complexifyPi`: the termwise complexification of a power series, with
-  `FormalMultilinearSeries.le_radius_complexifyPi` and
-  `FormalMultilinearSeries.le_radius_complexifyPi_two_mul`.
+  `FormalMultilinearSeries.div_le_radius_complexifyPi` and
+  `FormalMultilinearSeries.div_two_le_radius_complexifyPi`.
 * `AnalyticAt.exists_complexification`: a real analytic function has, on a polydisc around the
   point, a complex analytic extension compatible with conjugation.
 * `AnalyticAt.exists_complexification_pi`: the same for real analytic maps to `κ → ℝ`.
@@ -80,7 +80,7 @@ conjugation near the point, not only the one constructed here.
 public section
 
 open Filter Metric Set
-open scoped NNReal ENNReal Topology
+open scoped ENNReal Topology
 
 namespace ContinuousMultilinearMap
 
@@ -246,19 +246,18 @@ theorem complexifyPi_smul (c : ℝ) : (c • p).complexifyPi = (c : ℂ) • p.c
   ext1 n
   simp
 
-/-- Complexification divides the radius of convergence by at most `card ι`. -/
-theorem le_radius_complexifyPi {r : ℝ≥0} (hr : ((Fintype.card ι * r : ℝ≥0) : ℝ≥0∞) < p.radius) :
-    (r : ℝ≥0∞) ≤ p.complexifyPi.radius :=
-  le_radius_of_norm_le_mul_pow (c := Fintype.card ι)
-    (fun n ↦ by simpa using (p n).norm_complexifyPi_le) hr
+/-- The complexified series has radius of convergence at least `p.radius / Fintype.card ι`. -/
+theorem div_le_radius_complexifyPi :
+    p.radius / Fintype.card ι ≤ p.complexifyPi.radius :=
+  div_le_radius_of_isBigO (c := Fintype.card ι) <| .of_norm_le fun n ↦ by
+    simpa using (p n).norm_complexifyPi_le
 
-/-- Every radius whose double lies below the radius of the real series is a lower bound for the
-radius of the complexified series. -/
-theorem le_radius_complexifyPi_two_mul {r : ℝ≥0}
-    (hr : (((2 : ℝ≥0) * r : ℝ≥0) : ℝ≥0∞) < p.radius) :
-    (r : ℝ≥0∞) ≤ p.complexifyPi.radius :=
-  le_radius_of_norm_le_mul_pow (c := 2)
-    (fun n ↦ by simpa using (p n).norm_complexifyPi_le_two_pow) hr
+/-- The complexified series has at least half the original radius of convergence,
+independently of the number of coordinates. -/
+theorem div_two_le_radius_complexifyPi :
+    p.radius / 2 ≤ p.complexifyPi.radius :=
+  div_le_radius_of_isBigO (c := 2) <| .of_norm_le fun n ↦ by
+    simpa using (p n).norm_complexifyPi_le_two_pow
 
 /-- On real arguments, the sum of the complexified series is the sum of the real series. -/
 @[simp]
@@ -374,26 +373,17 @@ theorem exists_complexification {f : (ι → ℝ) → ℝ} {a : ι → ℝ} (hf 
     ∃ r > (0 : ℝ), ∃ F : (ι → ℂ) → ℂ, AnalyticOnNhd ℂ F (ball (fun i ↦ (a i : ℂ)) r) ∧
       (∀ x ∈ ball a r, F (fun i ↦ (x i : ℂ)) = f x) ∧ ∀ z, F (star z) = star (F z) := by
   obtain ⟨p, R, hR⟩ := hf
-  obtain ⟨s, hs0, hsR⟩ := ENNReal.lt_iff_exists_nnreal_btwn.1 hR.r_pos
-  -- shrink the radius by `card ι + 1` so that it lies inside both disks of convergence
-  set m : ℝ≥0 := (Fintype.card ι : ℝ≥0)
-  set r : ℝ≥0 := s / (m + 1) with hr
-  have hs0' : (0 : ℝ≥0) < s := by exact_mod_cast hs0
-  have hr0 : 0 < r := div_pos hs0' (by positivity)
-  have hmr : m * r < s := by
-    rw [hr, mul_div_assoc', div_lt_iff₀ (by positivity), mul_comm]
-    exact mul_lt_mul_of_pos_left (lt_add_one m) hs0'
-  have hrs : r ≤ s := div_le_self zero_le (le_add_of_nonneg_left zero_le)
+  obtain ⟨r, hr0, hr⟩ := ENNReal.lt_iff_exists_nnreal_btwn.1 (ENNReal.half_pos hR.r_pos.ne')
   have hrP : (r : ℝ≥0∞) ≤ p.complexifyPi.radius :=
-    p.le_radius_complexifyPi ((ENNReal.coe_lt_coe.2 hmr).trans (hsR.trans_le hR.r_le))
-  have hP := (p.complexifyPi.hasFPowerSeriesOnBall ((ENNReal.coe_pos.2 hr0).trans_le hrP)).comp_sub
+    hr.le.trans ((ENNReal.div_le_div_right hR.r_le 2).trans p.div_two_le_radius_complexifyPi)
+  have hP := (p.complexifyPi.hasFPowerSeriesOnBall (hr0.trans_le hrP)).comp_sub
     (fun i ↦ (a i : ℂ))
   rw [zero_add] at hP
-  refine ⟨r, hr0, fun z ↦ p.complexifyPi.sum (z - fun i ↦ (a i : ℂ)), ?_, fun x hx ↦ ?_,
-    fun z ↦ ?_⟩
+  refine ⟨r, ENNReal.coe_pos.1 hr0, fun z ↦ p.complexifyPi.sum (z - fun i ↦ (a i : ℂ)),
+    ?_, fun x hx ↦ ?_, fun z ↦ ?_⟩
   · exact hP.analyticOnNhd.mono (by rw [← Metric.eball_coe]; exact Metric.eball_subset_eball hrP)
   · have hxa : x - a ∈ Metric.eball (0 : ι → ℝ) R := by
-      refine Metric.eball_subset_eball ((ENNReal.coe_le_coe.2 hrs).trans hsR.le) ?_
+      refine Metric.eball_subset_eball (hr.le.trans ENNReal.half_le_self) ?_
       rwa [Metric.eball_coe, mem_ball_zero_iff, ← dist_eq_norm, ← mem_ball]
     have hsub : ((fun i ↦ (x i : ℂ)) - fun i ↦ (a i : ℂ)) = fun i ↦ ((x - a) i : ℂ) := by
       ext i; simp

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Matrix.Block
 public import Mathlib.Algebra.GradedMonoid
 public import Mathlib.Algebra.Module.Torsion.Free
 public import Mathlib.Algebra.Polynomial.AlgebraMap
@@ -15,6 +16,9 @@ public import Mathlib.RingTheory.MvPolynomial.WeightedHomogeneous
 public import TauCeti.Combinatorics.Young.ColumnStrictFilling
 public import TauCeti.Combinatorics.Young.Sum
 public import TauCeti.LinearAlgebra.Matrix.MvPolynomial.MulLeft
+import TauCeti.Algebra.MvPolynomial.AevalConstX
+import TauCeti.Algebra.Polynomial.Map.Basic
+import TauCeti.Data.Matrix.Basis
 import TauCeti.LinearAlgebra.Quotient.Basic
 import TauCeti.RingTheory.MvPolynomial.DeterminantalIdeal
 import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
@@ -66,6 +70,10 @@ lengths of `μ` (`TauCeti.DualWeylModule.bideterminant_mem_dualWeylModule`).
 * `TauCeti.DualWeylModule.aeval_ite_mul_eq_pow_mul_aeval` and
   `TauCeti.DualWeylModule.aeval_add_ite_mul_eq_aeval`: the conditions specialised to any matrix
   over any commutative algebra.
+* `TauCeti.DualWeylModule.mem_dualWeylModule_of_forall_aeval_mul_of_isUpperTriangular`:
+  over a commutative ring `R`, a polynomial satisfying
+  `f(Y * B) = (∏ i, B i i ^ d i) * f(Y)` for every upper triangular `B` over every
+  commutative `R`-algebra in the universe of `R` belongs to the dual Weyl module of degrees `d`.
 * `TauCeti.DualWeylModule.map_mem_dualWeylModule_iff`: saturation, `∇_R(d) = ∇_S(d) ∩ R[x]` for
   an injective change of coefficients `R → S`.
 * `TauCeti.DualWeylModule.isTorsionFree_quotient_dualWeylModule`: over any commutative ring `R`,
@@ -73,8 +81,12 @@ lengths of `μ` (`TauCeti.DualWeylModule.bideterminant_mem_dualWeylModule`).
 * `TauCeti.DualWeylModule.columnOperation_mvPolynomialMulLeft` and
   `TauCeti.DualWeylModule.mvPolynomialMulLeft_mem_dualWeylModule`: the row action of rectangular
   matrices commutes with the column operations and maps dual Weyl modules into dual Weyl modules.
-* `TauCeti.DualWeylModule.mvPolynomialMinor_mem_dualWeylModule`: minors on initial columns are
-  members.
+* `TauCeti.DualWeylModule.mvPolynomialMinor_mem_dualWeylModule`,
+  `TauCeti.DualWeylModule.det_map_mul_submatrix_castLE_mvPolynomialX_mem_dualWeylModule`, and
+  `TauCeti.DualWeylModule.det_map_mul_submatrix_equiv_mvPolynomialX_mem_dualWeylModule`:
+  minors on
+  initial columns and determinants of constant matrices times initial or relabelled variable
+  columns are members.
 * `TauCeti.DualWeylModule.bideterminant_mem_dualWeylModule`: bideterminants are members.
 * `TauCeti.DualWeylModule.bideterminant_mul_bideterminant_mem_dualWeylModule`: the product of
   bideterminants of shapes `μ` and `μ'` is a member for the sum of the two shapes.
@@ -103,6 +115,8 @@ from the proof of `New.GL.hasLeftInv_comulMatrix` in the file
 -/
 
 public section
+
+universe u
 
 namespace TauCeti
 
@@ -171,6 +185,50 @@ theorem mem_dualWeylModule :
   simp [dualWeylModule, mem_restrictSupport_iff, Set.subset_def]
 
 namespace DualWeylModule
+
+open Matrix in
+/-- The upper triangular semi-invariance identity over commutative algebras in the
+coefficient ring's universe detects the elementary column-operation and column-degree conditions,
+for any degree vector. -/
+theorem mem_dualWeylModule_of_forall_aeval_mul_of_isUpperTriangular
+    {R : Type u} [CommRing R]
+    {d : Fin n → ℕ} {f : MvPolynomial (Fin N × Fin n) R}
+    (hf : ∀ (S : Type u) [CommRing S] [Algebra R S]
+      (Y : Matrix (Fin N) (Fin n) S) (B : Matrix (Fin n) (Fin n) S),
+      B.IsUpperTriangular → aeval (fun p => (Y * B) p.1 p.2) f =
+        (∏ i : Fin n, B i i ^ d i) * aeval (fun p => Y p.1 p.2) f) :
+    f ∈ dualWeylModule R N d := by
+  classical
+  let A := Polynomial (MvPolynomial (Fin N × Fin n) R)
+  let Y : Matrix (Fin N) (Fin n) A := fun i j => Polynomial.C (X (i, j))
+  have hC : aeval (fun p : Fin N × Fin n => Y p.1 p.2) f = Polynomial.C f :=
+    aeval_C_X f
+  rw [mem_dualWeylModule]
+  constructor
+  · intro m hm t
+    have h := hf A Y (diagonal fun i => if i = t then Polynomial.X else 1)
+      (blockTriangular_diagonal _)
+    have hscale : aeval (fun p : Fin N × Fin n =>
+        Polynomial.C (X p) * Polynomial.X ^ (if p.2 = t then 1 else 0)) f =
+        Polynomial.X ^ d t * Polynomial.C f := by
+      simp only [mul_diagonal, diagonal_apply_eq, hC] at h
+      simpa only [Y, pow_ite, pow_one, pow_zero, mul_one, ite_pow, one_pow,
+        Finset.prod_ite_eq', Finset.mem_univ, ite_true] using h
+    rw [mul_comm (Polynomial.X ^ d t) (Polynomial.C f)] at hscale
+    have hdeg := isWeightedHomogeneous_of_aeval_C_X_mul_X_pow_eq hscale
+    have hweight := hdeg (mem_support_iff.mp hm)
+    simpa [Finsupp.weight_apply, Finsupp.sum_fintype, Fintype.sum_prod_type] using hweight
+  · intro s t hst
+    have h := hf A Y (transvection s t (Polynomial.X : A))
+      (blockTriangular_transvection hst.le _)
+    have hdiag : Matrix.diag (transvection s t (Polynomial.X : A)) = 1 := by
+      simp [Matrix.transvection, Matrix.diag_add, hst.ne]
+    have hchar : (∏ i : Fin n, transvection s t (Polynomial.X : A) i i ^ d i) = 1 := by
+      simp only [← Matrix.diag_apply, hdiag, Pi.one_apply, one_pow, Finset.prod_const_one]
+    rw [hchar, one_mul, hC] at h
+    simp only [transvection, Matrix.mul_add, Matrix.mul_one, Matrix.add_apply,
+      Matrix.mul_single_apply] at h
+    simpa only [Y, mul_comm, columnOperation_def] using h
 
 /-- The monomials of a member of the dual Weyl module have the column degrees `d`. -/
 theorem sum_apply_eq_of_mem_support (hf : f ∈ dualWeylModule R N d) {m : Fin N × Fin n →₀ ℕ}
@@ -270,10 +328,9 @@ theorem map_mem_dualWeylModule_iff {φ : R →+* S} (hφ : Function.Injective φ
     map φ f ∈ dualWeylModule S N d ↔ f ∈ dualWeylModule R N d := by
   refine ⟨fun hf => ?_, map_mem_dualWeylModule φ⟩
   rw [mem_dualWeylModule] at hf ⊢
-  refine ⟨fun m hm => hf.1 m (by rwa [support_map_of_injective f hφ]), fun s t hst => ?_⟩
-  have h := hf.2 s t hst
-  rw [columnOperation_map, ← Polynomial.map_C] at h
-  exact Polynomial.map_injective _ (map_injective φ hφ) h
+  exact ⟨fun m hm => hf.1 m (by rwa [support_map_of_injective f hφ]), fun s t hst =>
+    (Polynomial.map_eq_C_iff_of_injective (map_injective φ hφ)).1 <|
+      (columnOperation_map φ s t f).symm.trans (hf.2 s t hst)⟩
 
 /-- Over any commutative ring `R`, the dual Weyl module is saturated in
 `MvPolynomial (Fin N × Fin n) R`, so its quotient is torsion-free over `R`. -/
@@ -293,6 +350,25 @@ theorem isTorsionFree_quotient_dualWeylModule (R : Type*) [CommRing R]
       · have hpm := congr_arg (fun q ↦ (q.coeff p).coeff m) h
         simp [Polynomial.coeff_C_of_ne_zero hp, smul_eq_C_mul, coeff_C_mul] at hpm
         simpa [Polynomial.coeff_C_of_ne_zero hp] using hk.left (hpm.trans (mul_zero k).symm)
+
+section BaseChange
+
+/-- **Change of coefficients on the dual Weyl module**: the `R`-linear map from the dual Weyl
+module over `R` to the one over the `R`-algebra `S` that applies `algebraMap R S` to the
+coefficients (`TauCeti.DualWeylModule.map_mem_dualWeylModule`). -/
+noncomputable def baseChangeMap (R S : Type*) [CommSemiring R] [CommSemiring S]
+    [Algebra R S] (N : ℕ) {n : ℕ} (d : Fin n → ℕ) :
+    dualWeylModule R N d →ₗ[R] dualWeylModule S N d :=
+  (MvPolynomial.mapAlgHom (Algebra.ofId R S)).toLinearMap.restrict
+    (q := (dualWeylModule S N d).restrictScalars R) fun _ hf =>
+      map_mem_dualWeylModule _ hf
+
+@[simp]
+theorem coe_baseChangeMap_apply [Algebra R S] (f : dualWeylModule R N d) :
+    (baseChangeMap R S N d f : MvPolynomial (Fin N × Fin n) S) = map (algebraMap R S) f :=
+  (rfl)
+
+end BaseChange
 
 end Map
 
@@ -419,6 +495,29 @@ theorem mvPolynomialMinor_mem_dualWeylModule {k : ℕ} (hk : k ≤ n) (r : Fin k
   mem_dualWeylModule.mpr ⟨fun _ hm s => mvPolynomialMinor_mem_restrictSupport R hk r hm s,
     fun _ _ hst => columnOperation_mvPolynomialMinor R hk r hst⟩
 
+/-- The determinant of a `k × N` matrix `c` times the first `k` columns of the `N × n` matrix of
+variables lies in `dualWeylModule R N (initialColumns n k)`. -/
+theorem det_map_mul_submatrix_castLE_mvPolynomialX_mem_dualWeylModule {R : Type*} [CommRing R]
+    {N n k : ℕ}
+    (hk : k ≤ n) (c : Matrix (Fin k) (Fin N) R) :
+    (c.map C * (Matrix.mvPolynomialX (Fin N) (Fin n) R).submatrix id (Fin.castLE hk)).det ∈
+      dualWeylModule R N (initialColumns n k) := by
+  rw [← Matrix.mvPolynomialMulLeft_mvPolynomialMinor_id_eq_det]
+  exact mvPolynomialMulLeft_mem_dualWeylModule c (mvPolynomialMinor_mem_dualWeylModule R hk id)
+
+/-- For an equivalence `e : p ≃ Fin k`, the determinant of a `p × N` constant matrix `c` times the
+`N × k` variable matrix with columns relabelled by `e` lies in
+`dualWeylModule R N (initialColumns k k)`. -/
+theorem det_map_mul_submatrix_equiv_mvPolynomialX_mem_dualWeylModule {R : Type*} [CommRing R]
+    {N k : ℕ} {p : Type*} [Fintype p] [DecidableEq p]
+    (e : p ≃ Fin k) (c : Matrix p (Fin N) R) :
+    (c.map C * (Matrix.mvPolynomialX (Fin N) (Fin k) R).submatrix id e).det ∈
+      dualWeylModule R N (initialColumns k k) := by
+  rw [← Matrix.det_submatrix_equiv_self e.symm]
+  simpa [Matrix.submatrix_mul _ _ _ id _ Function.bijective_id, Matrix.submatrix_map,
+    Matrix.submatrix_submatrix, Equiv.self_comp_symm, Fin.castLE_rfl] using
+    det_map_mul_submatrix_castLE_mvPolynomialX_mem_dualWeylModule le_rfl (c.submatrix e.symm id)
+
 /-- The weight `w_a` counting the variables of the row `a`: a monomial is weighted homogeneous of
 degree `k` for it when it has degree `k` in the row `a`. -/
 def rowWeight (a : Fin N) (p : Fin N × Fin n) : ℕ := if p.1 = a then 1 else 0
@@ -518,6 +617,13 @@ theorem bideterminant_eq_prod_univ (μ : YoungDiagram) (hμ : μ.colLen 0 ≤ n)
     (T : ∀ i j : ℕ, (i, j) ∈ μ → Fin N) :
     bideterminant R μ hμ T = ∏ j : Fin (μ.rowLen 0), columnMinor R μ hμ T j :=
   (Fin.prod_univ_eq_prod_range _ _).symm
+
+/-- The bideterminant of an empty Young diagram (`μ.colLen 0 = 0`) is `1`. -/
+theorem bideterminant_eq_one_of_colLen_eq_zero (μ : YoungDiagram) (hμ : μ.colLen 0 ≤ n)
+    (T : ∀ i j : ℕ, (i, j) ∈ μ → Fin N) (h0 : μ.colLen 0 = 0) :
+    bideterminant R μ hμ T = 1 := by
+  rw [bideterminant, YoungDiagram.rowLen_eq_zero_iff.mpr h0.le, Finset.range_zero,
+    Finset.prod_empty]
 
 /-- **Bideterminants are dual Weyl vectors.** The bideterminant of a filling of a Young diagram
 `μ` lies in the dual Weyl module whose column degrees are the row lengths of `μ`. -/

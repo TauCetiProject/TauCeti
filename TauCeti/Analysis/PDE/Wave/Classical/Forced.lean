@@ -535,7 +535,9 @@ theorem waveForcedSolution_ae_eq_integral_waveSinPropagator {G : ℝ → 𝓢(E,
       ⇑(waveSinPropagator F (t - s) ((G s).toLp 2)) =ᵐ[volume] X s :=
     ae_of_all _ fun s ↦ by
       have h := (waveSolution_ae_eq_waveCosPropagator_add_waveSinPropagator 0 (G s) (t - s)).symm
-      simpa only [SchwartzMap.toLp_zero, map_zero, zero_add, hX] using h
+      have h0 : (0 : 𝓢(E, F)).toLp 2 volume = 0 := by
+        simp [SchwartzMap.toLp_of_ne_zero _ two_ne_zero]
+      simpa only [h0, map_zero, zero_add, hX] using h
   have hL := (hcont.integrableOn_uIoc (a := 0) (b := t)).coeFn_integral_Lp hXm heq
   rw [intervalIntegral.intervalIntegral_eq_integral_uIoc]
   filter_upwards [Lp.coeFn_smul (if (0 : ℝ) ≤ t then (1 : ℝ) else -1)

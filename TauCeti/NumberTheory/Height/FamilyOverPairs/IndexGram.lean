@@ -44,7 +44,7 @@ theorem IndexLe.heightLe_scaled_det_gram {V I J : Type*} [AddCommMonoid V] [Modu
     {L : (ι : PrimePadicIso) → Submodule ι.integers V} {y : I → V} {δ : ℝ}
     (hy : IndexLe L y δ) (z : J → V) (f : ∀ ι, V →ₗ[ℂ] E ι) (γ : PrimePadicIso → ℂ)
     {L₁ L₂ : PrimePadicIso → Set V}
-    (h₁ : ∀ ι, (L { ι with iso := Complex.conjAe.toRingEquiv.trans ι.iso } : Set V) ⊆ L₁ ι)
+    (h₁ : ∀ ι, (L ι.conj : Set V) ⊆ L₁ ι)
     (h₂ : ∀ ι, (L ι : Set V) ⊆ L₂ ι)
     (hz₁ : ∀ ι j, γ ι • z j ∈ L₁ ι) (hz₂ : ∀ ι j, γ ι • z j ∈ L₂ ι)
     (hpair : ∀ ι ⦃u v⦄, u ∈ L₁ ι → v ∈ L₂ ι → ‖ι.iso ⟪f ι u, f ι v⟫_ℂ‖ ≤ 1) :
@@ -54,18 +54,13 @@ theorem IndexLe.heightLe_scaled_det_gram {V I J : Type*} [AddCommMonoid V] [Modu
   refine PrimePadicIso.heightLe_scaled_det_gram
     (fun ι i ↦ f ι (y i)) (fun ι j ↦ f ι (z j)) γ hbudget ?_
   intro ι
-  let κ : PrimePadicIso := { ι with iso := Complex.conjAe.toRingEquiv.trans ι.iso }
-  obtain ⟨A, hA, hrowsA⟩ := hmat κ
+  obtain ⟨A, hA, hrowsA⟩ := hmat ι.conj
   obtain ⟨B, hB, hrowsB⟩ := hmat ι
   have hdet (η : PrimePadicIso) (D : Matrix I I η.integers) :
       (D.map η.integers.subtype).det = (D.det : ℂ) :=
     (RingHom.map_det η.integers.subtype D).symm
-  refine ⟨A.map κ.integers.subtype, B.map ι.integers.subtype, ?_, ?_, ?_⟩
-  · have hκ (w : ℂ) : ‖κ.iso w‖ = ‖ι.iso (star w)‖ := by
-      simp only [κ, RingEquiv.trans_apply, AlgEquiv.coe_toRingEquiv, Complex.conjAe_coe,
-        Complex.star_def]
-    have hprime : κ.prime = ι.prime := (rfl)
-    simpa only [hdet κ A, hκ, hprime] using hA
+  refine ⟨A.map ι.conj.integers.subtype, B.map ι.integers.subtype, ?_, ?_, ?_⟩
+  · simpa only [hdet ι.conj A, norm_conj_iso, conj_prime] using hA
   · simpa only [hdet ι B] using hB
   have hmem (η : PrimePadicIso) (D : Matrix I I η.integers) (S : Set V)
       (hrows : ∀ i, (∑ k, D i k • y k) ∈ S) (hz : ∀ j, γ ι • z j ∈ S) (i : I ⊕ J) :
@@ -77,9 +72,8 @@ theorem IndexLe.heightLe_scaled_det_gram {V I J : Type*} [AddCommMonoid V] [Modu
       simp only [Subring.smul_def, map_sum, map_smul, Matrix.map_apply, Subring.coe_subtype,
         Sum.elim_inl]
     | inr j => exact ⟨γ ι • z j, hz j, (f ι).map_smul _ _⟩
-  have hsub : (L κ : Set V) ⊆ L₁ ι := h₁ ι
   intro i j
-  obtain ⟨u, hu, hu'⟩ := hmem κ A (L₁ ι) (fun i ↦ hsub (hrowsA i)) (hz₁ ι) i
+  obtain ⟨u, hu, hu'⟩ := hmem ι.conj A (L₁ ι) (fun i ↦ h₁ ι (hrowsA i)) (hz₁ ι) i
   obtain ⟨v, hv, hv'⟩ := hmem ι B (L₂ ι) (fun j ↦ h₂ ι (hrowsB j)) (hz₂ ι) j
   rw [← hu', ← hv']
   exact hpair ι hu hv
