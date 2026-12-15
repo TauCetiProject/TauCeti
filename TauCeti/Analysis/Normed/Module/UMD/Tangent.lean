@@ -79,7 +79,7 @@ private theorem scalarTransform_interleave {h : ℕ → Ω → E}
     rw [ht, scalarTransform_succ, scalarTransform_succ, ih, hodd, heven,
       ← ht, he, he, scalarTransform_succ]
     simp only [Pi.neg_apply, neg_smul]
-    rw [← sub_eq_add_neg, add_sub_assoc, ← smul_sub, hstep, add_assoc]
+    linear_combination (norm := module) v (n + 1) ω • hstep
 
 omit [CompleteSpace E] [MeasurableSpace E] [BorelSpace E] in
 private theorem predictable_exchangeableTransformCoeff {G : Filtration ℕ m}
@@ -101,8 +101,8 @@ private theorem predictable_exchangeableTransformCoeff {G : Filtration ℕ m}
       simpa [exchangeableTransformCoeff, hmod, hdiv] using
         (hv (j + 1) (by omega)).neg.mono (by simpa using hF)
   · have hsub : 2 * j + 1 - 1 = 2 * j := by omega
-    simp only [exchangeableTransformCoeff, Nat.add_mod, Nat.mul_mod_right, Nat.one_mod,
-      zero_add, or_true, ite_true]
+    have hmod : (2 * j + 1) % 2 = 1 := by omega
+    simp only [exchangeableTransformCoeff, hmod, or_true, ite_true]
     have hdiv : (2 * j + 1 + 1) / 2 = j + 1 := by omega
     rw [hdiv]
     exact (hv (j + 1) (by omega)).mono (by simpa [hsub] using (he j).symm.le)
@@ -113,7 +113,7 @@ Both real and complex coefficients are allowed. The initial coefficient may be i
 measurable. Predictability, contraction and exchangeability are required only through the
 terminal time. Only the initial conditioning measure needs to be sigma-finite; the paths
 need not be globally integrable and no terminal Lᵖ assumption is imposed. -/
-theorem CubeBound.eLpNorm_scalarTransform_le_of_exchangeable_martingaleOnCover
+theorem CubeBound.eLpNorm_scalarTransform_predictable_le_of_exchangeable_martingaleOnCover
     [SigmaFinite (μ.trim (F.le 0))] (hC : CubeBound 𝕜 E p C)
     (hf : MartingaleOnCover f F μ) (hg : MartingaleOnCover g F μ)
     (n : ℕ) (hswap : ∀ j < n, CondIdentDistrib (F j)
@@ -180,7 +180,8 @@ theorem CubeBound.eLpNorm_le_of_exchangeable_martingaleOnCover
     (hstart : f 0 =ᵐ[μ] g 0) (hp : 1 ≤ p) (hptop : p ≠ ∞) :
     eLpNorm (g n) p μ ≤ C * eLpNorm (f n) p μ := by
   simpa only [scalarTransform_one] using
-    hC.eLpNorm_scalarTransform_le_of_exchangeable_martingaleOnCover hf hg n hswap hstart hp hptop
+    hC.eLpNorm_scalarTransform_predictable_le_of_exchangeable_martingaleOnCover
+      hf hg n hswap hstart hp hptop
       (fun _ _ ↦ (1 : ℝ)) (fun _ _ ↦ aestronglyMeasurable_const)
       (fun _ _ ↦ by
         simpa only [eLpNorm_exponent_top aestronglyMeasurable_const] using
