@@ -50,8 +50,10 @@ description of the Frobenius-fixed points of the closed subgroup cut out by a Ho
 the Frobenius-fixed points of `P(l)`, `Z(l)` and `U(l)` are their points over the Frobenius-fixed
 subalgebra, and over a domain the points fixed by the `q`-Frobenius are their `K`-rational
 points. For `A` an algebraic closure of `K` this is the decomposition `P^F = U^F ⋊ L^F` of the
-finite group of rational points of a parabolic subgroup `P = U ⋊ L` defined over `K`, for the
-parabolic, Levi and unipotent subgroups attached to a cocharacter defined over `K`.
+group of rational points of a parabolic subgroup `P = U ⋊ L` defined over `K`, for the
+parabolic, Levi and unipotent subgroups attached to a cocharacter defined over `K`. No finiteness
+is assumed or proved here: this group of rational points is finite when `G` is of finite type
+over `K`, which is the setting of the references.
 
 ## Main definitions and results
 
