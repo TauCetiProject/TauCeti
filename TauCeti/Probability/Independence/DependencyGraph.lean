@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Independence.Basic
+import TauCeti.Probability.Distributions.Gaussian.Stein.LocalDependence
 import TauCeti.Probability.Independence.DisjointBlocks
 
 /-!
@@ -135,5 +136,21 @@ theorem _root_.ProbabilityTheory.iIndepFun.isDependencyGraph_singleton (h : iInd
     fun _ _ ↦ Finset.mem_singleton.trans (eq_comm.trans Finset.mem_singleton.symm),
     fun A B hAB ↦ h.indepFun_finset₀ A B
       (Finset.disjoint_left.2 fun a ha hb ↦ hAB a ha a hb (Finset.mem_singleton_self a)) hX⟩
+
+section Stein
+
+open Real
+
+/-- A dependency graph gives the independence hypothesis of
+`wassersteinEDist_map_sum_le_of_dependencyNeighbourhoods`. -/
+example [Fintype ι] [IsProbabilityMeasure P] (h : IsDependencyGraph P X N)
+    (hX : ∀ i, MemLp (X i) 4 P) (hc : ∀ i, P[X i] = 0) {σ : ℝ} (hσ : 0 < σ)
+    (hvar : variance (fun ω ↦ ∑ i, X i ω) P = σ ^ 2) :
+    wassersteinEDist 1 (P.map fun ω ↦ (∑ i, X i ω) / σ) (gaussianReal 0 1) ≤
+      ENNReal.ofReal ((∑ i, ∫ ω, |X i ω| * (∑ j ∈ N i, X j ω) ^ 2 ∂P) / σ ^ 3 +
+        √(2 / π) * √(variance (fun ω ↦ ∑ i, X i ω * ∑ j ∈ N i, X j ω) P) / σ ^ 2) :=
+  wassersteinEDist_map_sum_le_of_dependencyNeighbourhoods hX hc h.indepFun_compl hσ hvar
+
+end Stein
 
 end TauCeti.Probability
