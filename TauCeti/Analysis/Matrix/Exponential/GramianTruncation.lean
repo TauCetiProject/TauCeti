@@ -26,6 +26,10 @@ Suppose a stable system has block diagonal controllability and observability Gra
 
 ## Proof
 
+The stability proof adapts the eigenspace argument of Zhou, Doyle and Glover
+(Theorem 7.1). Their squared balanced Gramians `Σ₁²` and `Σ₂²` become the products
+`P Q` and `R S` here. We use one common eigenvector rather than a basis of the eigenspace.
+
 Dissipation puts the spectrum of `D` in the closed left half-plane. On an eigenspace
 on the imaginary axis the two diagonal Lyapunov equations force zero output and
 invariance under `P Q`. The two off-diagonal equations show that the coupling `F` into
@@ -37,6 +41,8 @@ common eigenvalue. Extending this vector by zero contradicts stability of the fu
 
 * L. Pernebo and L. M. Silverman, *Model reduction via balanced state space representations*,
   IEEE Transactions on Automatic Control 27 (1982), 382–387.
+* K. Zhou, J. C. Doyle and K. Glover, *Robust and Optimal Control*, Prentice Hall (1996),
+  §7.1, proof of Theorem 7.1, equations (7.9)–(7.12).
 * P. Benner, S. Gugercin and K. Willcox, *A survey of projection-based model reduction
   methods for parametric dynamical systems*, SIAM Review 57 (2015), p. 501.
 -/
