@@ -19,8 +19,10 @@ worldlines, independently of the spatial metric. We bundle these data in
 `TauCeti.SpacetimeClock`, allowing arbitrary spatial dimension and an empty initial slice.
 
 A point survives to an absolute time if an integral curve reaches that time.
-The maximal worldline is parametrized by the time function itself. Its interval is
-relatively open in the nonnegative half-line, and may include zero. In particular
+`SpacetimeClock.worldline` chooses the endpoint of such a curve separately at each
+survival time. When the spacetime is Hausdorff (`[T2Space M]`), these values form
+the unique maximal worldline parametrized by absolute time. Its interval is
+relatively open in the nonnegative half-line and may include zero. In particular
 `maximalIntegralCurveInterval`, which uses open intervals in the real line, would
 miss worldlines starting on the initial boundary.
 
@@ -28,8 +30,8 @@ The construction uses `IsMIntegralCurveOn.eqOn_of_isPreconnected` for uniqueness
 to endpoints and `TauCeti.exists_contMDiffOn_localFlow_of_isOutwardPointing_neg`
 for existence at time zero.
 
-A bad worldline misses some positive time before its base time. On a product domain
-the worldlines identify any one slice times the time interval bijectively with the
+A bad worldline misses some positive time before its base time. In a Hausdorff spacetime,
+worldlines identify any one slice of a product domain times its interval bijectively with the
 domain. The common survival interval of a prescribed slice determines the greatest
 such domain in a given time window (`SpacetimeClock.isGreatest_productDomain`).
 
@@ -143,8 +145,9 @@ theorem worldlineInterval_mem_nhdsWithin (x : M) :
 theorem time_mem_worldlineInterval (x : M) : C.time x ∈ C.worldlineInterval x :=
   mem_of_mem_nhdsWithin (C.time_nonneg x) (C.worldlineInterval_mem_nhdsWithin x)
 
-/-- The maximal worldline through `x`, evaluated at absolute time `t`.
-Off the survival interval it returns `x`. -/
+/-- At each survival time `t`, choose the value at `t` of an integral curve through `x`
+on the segment from `C.time x` to `t`. With `[T2Space M]`, these pointwise choices form
+the unique maximal worldline through `x`. Outside the survival interval, return `x`. -/
 def worldline (x : M) (t : ℝ) : M := by
   classical
   exact if h : t ∈ C.worldlineInterval x then (C.mem_worldlineInterval_iff.mp h).choose t else x
@@ -154,11 +157,21 @@ def worldline (x : M) (t : ℝ) : M := by
 theorem worldline_of_notMem (ht : t ∉ C.worldlineInterval x) : C.worldline x t = x := by
   simp [worldline, ht]
 
+/-- At a survival time, the chosen value is reached by an integral curve through `x`
+on the intervening closed segment, even without a Hausdorff assumption. -/
+theorem exists_isMIntegralCurveOn_worldline_eq (ht : t ∈ C.worldlineInterval x) :
+    ∃ γ : ℝ → M, γ (C.time x) = x ∧ IsMIntegralCurveOn γ C.timeVector (uIcc (C.time x) t) ∧
+      C.worldline x t = γ t := by
+  rw [worldline, dite_eq_left ht]
+  obtain ⟨hbase, hγ⟩ := (C.mem_worldlineInterval_iff.mp ht).choose_spec
+  exact ⟨_, hbase, hγ, rfl⟩
+
 /-- At the time of its base point a worldline passes through that point. -/
 @[simp]
 theorem worldline_time (x : M) : C.worldline x (C.time x) = x := by
-  rw [worldline, dite_eq_left (C.time_mem_worldlineInterval x)]
-  exact (C.mem_worldlineInterval_iff.mp (C.time_mem_worldlineInterval x)).choose_spec.1
+  obtain ⟨_, hbase, _, heq⟩ := C.exists_isMIntegralCurveOn_worldline_eq
+    (C.time_mem_worldlineInterval x)
+  exact heq.trans hbase
 
 /-- The survival set is an interval, even if it includes the initial time. -/
 theorem ordConnected_worldlineInterval (x : M) : (C.worldlineInterval x).OrdConnected := by
@@ -170,9 +183,8 @@ theorem ordConnected_worldlineInterval (x : M) : (C.worldlineInterval x).OrdConn
 /-- On the entire survival interval the time function recovers the parameter. -/
 @[simp]
 theorem time_worldline (ht : t ∈ C.worldlineInterval x) : C.time (C.worldline x t) = t := by
-  rw [worldline, dite_eq_left ht]
-  obtain ⟨hbase, hγ⟩ := (C.mem_worldlineInterval_iff.mp ht).choose_spec
-  rw [hγ.apply_eq_add_smul_of_mvfderiv_apply_eq isPreconnected_uIcc
+  obtain ⟨_, hbase, hγ, heq⟩ := C.exists_isMIntegralCurveOn_worldline_eq ht
+  rw [heq, hγ.apply_eq_add_smul_of_mvfderiv_apply_eq isPreconnected_uIcc
     (fun _ _ ↦ C.contMDiff_time.mdifferentiable (by simp) _)
     (fun _ _ ↦ C.mvfderiv_time_timeVector _) left_mem_uIcc right_mem_uIcc, hbase]
   simp
@@ -192,11 +204,11 @@ theorem eqOn_worldline (hJ : J.OrdConnected) (hx : C.time x ∈ J)
     EqOn γ (C.worldline x) J := by
   intro t ht
   have hmem := C.subset_worldlineInterval hJ hx hγ hbase ht
-  have h := C.mem_worldlineInterval_iff.mp hmem
-  rw [worldline, dite_eq_left hmem]
-  exact (hγ.mono (hJ.uIcc_subset hx ht)).eqOn_of_isPreconnected h.choose_spec.2
+  obtain ⟨_, hbase', hγ', heq⟩ := C.exists_isMIntegralCurveOn_worldline_eq hmem
+  rw [heq]
+  exact (hγ.mono (hJ.uIcc_subset hx ht)).eqOn_of_isPreconnected hγ'
     isPreconnected_uIcc left_mem_uIcc
-    (fun _ _ ↦ C.contMDiff_timeVector.of_le (by simp) _) (hbase.trans h.choose_spec.1.symm)
+    (fun _ _ ↦ C.contMDiff_timeVector.of_le (by simp) _) (hbase.trans hbase'.symm)
     right_mem_uIcc
 
 /-- The worldline solves the time field equation between any two survival times. -/
