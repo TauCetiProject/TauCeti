@@ -118,9 +118,9 @@ abbrev MonoidalFunctor.underlying (F : MonoidalFunctor p q) :
   F.fiberMap _
 
 /-- A monoidal functor is lax monoidal. -/
-abbrev MonoidalFunctor.toLax [InnerFibration p] (F : MonoidalFunctor p q) :
+abbrev MonoidalFunctor.toLax [CoCartesianFibration p] (F : MonoidalFunctor p q) :
     LaxMonoidalFunctor p q :=
-  F.toHomOver fun _ _ ↦ Assoc.isCoCartesian_of_inert
+  F.toHomOver
 
 /-- The underlying functor `C_⟨1⟩ ⟶ D_⟨1⟩` of a lax monoidal functor. -/
 abbrev LaxMonoidalFunctor.underlying (F : LaxMonoidalFunctor p q) :
@@ -130,12 +130,14 @@ abbrev LaxMonoidalFunctor.underlying (F : LaxMonoidalFunctor p q) :
 
 /-- **Lax monoidal functors are the maps over `N(Assoc^⊗)` preserving the coCartesian edges over
 inert maps.** -/
-abbrev LaxMonoidalFunctor.equivInert [InnerFibration p] [InnerFibration q] :
+abbrev LaxMonoidalFunctor.equivInert [CoCartesianFibration p] [InnerFibration q] :
     LaxMonoidalFunctor p q ≃ {f : {f : X ⟶ Y // f ≫ q = p} //
       ∀ ⦃x y : X _⦋0⦌⦄ (e : Edge x y), e.IsCoCartesian p →
         FinPointed.inert (e.map (p ≫ nerveMap Assoc.toFinPointed.{u})).edge.hom →
           (e.map f.val).IsCoCartesian q} :=
-  InfinityOperad.HomOver.equivInert fun _ _ ↦ Assoc.isCoCartesian_of_inert
+  InfinityOperad.HomOver.equivInert.trans <| Equiv.subtypeEquivRight fun _ ↦
+    ⟨fun H _ _ e he hi ↦ H e he (Assoc.isCoCartesian_of_inert (e.map p) hi) hi,
+      fun H _ _ e he _ hi ↦ H e he hi⟩
 
 variable {Z : SSet.{u}} {r : Z ⟶ nerve Assoc.{u}}
 
@@ -150,14 +152,15 @@ lemma MonoidalFunctor.underlying_comp (F : MonoidalFunctor p q) (G : MonoidalFun
   CoCartesianFunctor.comp_fiberMap F G _
 
 /-- The identity monoidal functor is the identity lax monoidal functor. -/
-lemma MonoidalFunctor.toLax_id [InnerFibration p] :
+lemma MonoidalFunctor.toLax_id [CoCartesianFibration p] :
     toLax (CoCartesianFunctor.id p) = InfinityOperad.HomOver.id _ p :=
-  CoCartesianFunctor.toHomOver_id _
+  CoCartesianFunctor.toHomOver_id
 
 /-- Forgetting to lax monoidal functors preserves composites. -/
-lemma MonoidalFunctor.toLax_comp [InnerFibration p] [InnerFibration q] (F : MonoidalFunctor p q)
+lemma MonoidalFunctor.toLax_comp [CoCartesianFibration p] [CoCartesianFibration q]
+    (F : MonoidalFunctor p q)
     (G : MonoidalFunctor q r) : toLax (F.comp G) = F.toLax.comp G.toLax :=
-  CoCartesianFunctor.toHomOver_comp _ F G
+  CoCartesianFunctor.toHomOver_comp F G
 
 /-- The identity lax monoidal functor has the identity as underlying functor. -/
 lemma LaxMonoidalFunctor.underlying_id :

@@ -7,6 +7,8 @@ module
 
 public import TauCeti.AlgebraicTopology.Quasicategory.SymmetricMonoidal
 import TauCeti.AlgebraicTopology.Quasicategory.Cartesian.Cancellation
+import TauCeti.AlgebraicTopology.Quasicategory.Cartesian.Composition
+import TauCeti.AlgebraicTopology.Quasicategory.CoCartesian.Uniqueness
 
 /-!
 # CoCartesian fibrations of `∞`-operads
@@ -32,9 +34,8 @@ quasicategory pulls back to an `O`-monoidal one for every `∞`-operad `O`
 
 An `O`-monoidal functor is a map over `O^⊗` preserving coCartesian edges, that is a
 `SSet.CoCartesianFunctor`. A lax `O`-monoidal functor is a map of `∞`-operads over `O^⊗`
-(`SSet.InfinityOperad.HomOver`). When every edge of `O^⊗` over an inert map is coCartesian, as for
-the associative operad, the lax `O`-monoidal functors are the maps over `O^⊗` preserving the
-`p`-coCartesian edges over inert maps (`SSet.InfinityOperad.HomOver.equivInert`), so that
+(`SSet.InfinityOperad.HomOver`). These are the maps over `O^⊗` preserving `p`-coCartesian edges
+whose images are inert in `O^⊗` (`SSet.InfinityOperad.HomOver.equivInert`). In particular,
 `O`-monoidal functors are lax `O`-monoidal (`SSet.CoCartesianFunctor.toHomOver`).
 
 ## Main definitions
@@ -43,8 +44,8 @@ the associative operad, the lax `O`-monoidal functors are the maps over `O^⊗` 
   `∞`-operads over `q : O^⊗ ⟶ N(Fin_*)`.
 * `SSet.InfinityOperad.HomOver q p p'`: maps of `∞`-operads over `O^⊗`, with their identities,
   composites and induced maps of fibres.
-* `SSet.InfinityOperad.HomOver.equivInert`: if every edge of `O^⊗` over an inert map is coCartesian,
-  these are the maps over `O^⊗` preserving the coCartesian edges over inert maps.
+* `SSet.InfinityOperad.HomOver.equivInert`: these are the maps over `O^⊗` preserving the coCartesian
+  edges over inert edges of `O^⊗`.
 * `SSet.CoCartesianFunctor.toHomOver`: the lax `O`-monoidal functor underlying an `O`-monoidal one.
 
 ## Main results
@@ -72,9 +73,9 @@ variable {O O' X X' Y Z : SSet.{u}}
 
 /-- A coCartesian fibration of `∞`-operads `p : C^⊗ ⟶ O^⊗` over `q : O^⊗ ⟶ N(Fin_*)`, exhibiting
 `C^⊗` as an `O`-monoidal quasicategory: a coCartesian fibration satisfying the Segal condition along
-every family of coCartesian lifts `y ⟶ cᵢ` of the inert projections `ρ i : ⟨n⟩ ⟶ ⟨1⟩`. It is meant
-for an `∞`-operad `q`, over which every family of colors is the family of targets of such lifts. -/
-class OperadicCoCartesianFibration (q : O ⟶ nerve FinPointed.{u}) (p : X ⟶ O) : Prop
+every family of coCartesian lifts `y ⟶ cᵢ` of the inert projections `ρ i : ⟨n⟩ ⟶ ⟨1⟩`. -/
+class OperadicCoCartesianFibration (q : O ⟶ nerve FinPointed.{u}) [InfinityOperad q]
+    (p : X ⟶ O) : Prop
     extends CoCartesianFibration p where
   isSegalAlong {n : FinPointed.{u}} {y : O _⦋0⦌} (L : InertProjectionLifts q n y) :
     IsSegalAlong p L.edge
@@ -101,14 +102,15 @@ variable {q : O ⟶ nerve FinPointed.{u}} {q' : O' ⟶ nerve FinPointed.{u}}
 
 /-- An isomorphism `p : C^⊗ ⟶ O^⊗` is a coCartesian fibration of `∞`-operads. For instance the
 identity of `O^⊗` is the terminal `O`-monoidal quasicategory. -/
-instance of_isIso (q : O ⟶ nerve FinPointed.{u}) (p : X ⟶ O) [IsIso p] :
+instance of_isIso (q : O ⟶ nerve FinPointed.{u}) [InfinityOperad q] (p : X ⟶ O) [IsIso p] :
     OperadicCoCartesianFibration q p where
   isSegalAlong _ := isSegalAlong_of_isIso _ _
 
 /-- **CoCartesian fibrations of `∞`-operads are stable under base change along maps of
 `∞`-operads**: for a map of `∞`-operads `F` from `q'` to `q`, an `O`-monoidal quasicategory pulls
 back along `F` to an `O'`-monoidal one. -/
-theorem of_isPullback (F : InfinityOperad.Hom q' q) {t : X' ⟶ X} {p' : X' ⟶ O'} {p : X ⟶ O}
+theorem of_isPullback [InfinityOperad q] [InfinityOperad q']
+    (F : InfinityOperad.Hom q' q) {t : X' ⟶ X} {p' : X' ⟶ O'} {p : X ⟶ O}
     (sq : IsPullback t p' p F.hom) [h : OperadicCoCartesianFibration q p] :
     OperadicCoCartesianFibration q' p' :=
   { CoCartesianFibration.of_isPullback sq with
@@ -124,7 +126,8 @@ end OperadicCoCartesianFibration
 identified with the underlying quasicategory by `SSet.fiber.isoOfIsPullback`. -/
 theorem SymmetricMonoidal.operadicCoCartesianFibration_of_isPullback
     {p : X ⟶ nerve FinPointed.{u}} [SymmetricMonoidal p] {q : O ⟶ nerve FinPointed.{u}}
-    {t : X' ⟶ X} {p' : X' ⟶ O} (sq : IsPullback t p' p q) : OperadicCoCartesianFibration q p' :=
+    [InfinityOperad q] {t : X' ⟶ X} {p' : X' ⟶ O} (sq : IsPullback t p' p q) :
+    OperadicCoCartesianFibration q p' :=
   have := (symmetricMonoidal_iff_operadicCoCartesianFibration p).1 inferInstance
   .of_isPullback (.toBase q) (t := t) (p := p) (by rwa [InfinityOperad.Hom.toBase_hom])
 
@@ -221,71 +224,94 @@ lemma comp_fiberMap (F : HomOver q p p') (G : HomOver q p' p'') (b : O _⦋0⦌)
     (F.comp G).fiberMap b = F.fiberMap b ≫ G.fiberMap b :=
   fiber.map_comp _ _ _ _ _
 
-/-! ### Edges over inert maps -/
+/-! ### Edges over inert edges of the base -/
 
-section
-
-variable
-  (hq : ∀ ⦃x y : O _⦋0⦌⦄ (e : Edge x y), FinPointed.inert (e.map q).edge.hom → e.IsCoCartesian q)
-
-include hq in
-/-- Suppose that every edge of `O^⊗` over an inert map is coCartesian. Then a map of `∞`-operads
-over `O^⊗` sends `p`-coCartesian edges over inert maps to `p'`-coCartesian edges. -/
+/-- A map of `∞`-operads over `O^⊗` sends `p`-coCartesian edges lying over inert edges of `O^⊗`
+to `p'`-coCartesian edges. -/
 lemma isCoCartesian_map_of_inert [InnerFibration p'] (F : HomOver q p p') {x y : X _⦋0⦌}
-    (f : Edge x y) (hf : f.IsCoCartesian p)
-    (hinert : FinPointed.inert (f.map (p ≫ q)).edge.hom) : (f.map F.hom).IsCoCartesian p' := by
-  refine (F.isCoCartesian_map f (hf.comp (hq _ hinert)) hinert).of_comp (hq _ ?_)
-  rwa [← F.hom_comp, Category.assoc] at hinert
+    (f : Edge x y) (hf : f.IsCoCartesian p) (hbase : (f.map p).IsCoCartesian q)
+    (hinert : FinPointed.inert (f.map (p ≫ q)).edge.hom) : (f.map F.hom).IsCoCartesian p' :=
+  (F.isCoCartesian_map f (hf.comp hbase) hinert).of_comp
+    (hbase.of_edge_eq (by rw [← Edge.map_comp, Edge.map_edge, Edge.map_edge, F.hom_comp]))
 
-/-- Suppose that every edge of `O^⊗` over an inert map is coCartesian. Then a map `C^⊗ ⟶ D^⊗` over
-`O^⊗` sending `p`-coCartesian edges over inert maps to `p'`-coCartesian edges is a map of
-`∞`-operads over `O^⊗`. -/
-def ofInert [InnerFibration p] (f : X ⟶ Y) (hf : f ≫ p' = p)
-    (H : ∀ ⦃x y : X _⦋0⦌⦄ (e : Edge x y), e.IsCoCartesian p →
+/-- An edge coCartesian over an inert finite-set map projects to a coCartesian edge of the base
+operad. -/
+private lemma isCoCartesian_map_of_comp_inert [CoCartesianFibration p] [InfinityOperad q]
+    {x y : X _⦋0⦌} (e : Edge x y) (he : e.IsCoCartesian (p ≫ q))
+    (hinert : FinPointed.inert (e.map (p ≫ q)).edge.hom) : (e.map p).IsCoCartesian q := by
+  -- Lift the same edge first along `q` and then along `p`.
+  obtain ⟨s, g, hg, hge⟩ := InfinityOperad.exists_isCoCartesian_lift_of_inert
+    (p := q) ((e.map p).map q) (by rwa [← Edge.map_comp])
+  obtain ⟨z, f, hf, hfg⟩ := CoCartesianFibration.exists_isCoCartesian_lift (p := p) g
+  have hfe : (p ≫ q).app _ f.edge = (p ≫ q).app _ e.edge := by
+    rw [NatTrans.comp_app, ConcreteCategory.comp_apply, ← Edge.map_edge f p, hfg]
+    simpa only [Edge.map_edge, NatTrans.comp_app, ConcreteCategory.comp_apply] using hge
+  let t := (p ≫ q).app _ y
+  have hzt : (p ≫ q).app _ z = t := by
+    simpa only [← δ_naturality_apply, f.tgt_eq, e.tgt_eq, t] using
+      congrArg ((nerve FinPointed.{u}).δ 0) hfe
+  let z' : (fiber (p ≫ q) t : SSet) _⦋0⦌ :=
+    ⟨z, mem_fiber_of_app_eq_map _ _ _ (𝟙 _) hzt⟩
+  let y' : (fiber (p ≫ q) t : SSet) _⦋0⦌ :=
+    ⟨y, mem_fiber_of_app_eq_map _ _ _ (𝟙 _) rfl⟩
+  have hfp : (f.map p).IsCoCartesian q := hg.of_edge_eq hfg.symm
+  -- The comparison edge is an equivalence in the fibre over `t` and projects to an equivalence.
+  obtain ⟨a, ha, c, _⟩ := (hf.comp hfp).exists_isEquivalence (y := z') (y' := y') he hfe.symm
+  have := quasicategory_of_innerFibration q
+  let b := (a.map (fiber (p ≫ q) t).ι).map p
+  let k := stdSimplex.isTerminalObj₀.from (nerve FinPointed.{u})
+  have hb : b.IsEquivalence := (ha.map _).map p
+  have hbk := (Edge.isEquivalence_iff_isCoCartesian b (q ≫ k) stdSimplex.isTerminalObj₀).1 hb
+  have hbq := (Edge.isEquivalence_iff_isCoCartesian (b.map q) k
+    stdSimplex.isTerminalObj₀).1 (hb.map q)
+  exact hfp.of_compStruct (hbk.of_comp hbq) (c.map p)
+
+/-- A map over `O^⊗` sending `p`-coCartesian edges over inert edges of `O^⊗` to `p'`-coCartesian
+edges is a map of `∞`-operads over `O^⊗`. -/
+def ofInert [CoCartesianFibration p] [InfinityOperad q] (f : X ⟶ Y) (hf : f ≫ p' = p)
+    (H : ∀ ⦃x y : X _⦋0⦌⦄ (e : Edge x y), e.IsCoCartesian p → (e.map p).IsCoCartesian q →
       FinPointed.inert (e.map (p ≫ q)).edge.hom → (e.map f).IsCoCartesian p') :
     HomOver q p p' where
   hom := f
   hom_comp := hf
   isCoCartesian_map e he hinert :=
-    (H e (he.of_comp (hq _ hinert)) hinert).comp (hq _ (by
-      rwa [← hf, Category.assoc] at hinert))
+    have hbase := isCoCartesian_map_of_comp_inert e he hinert
+    (H e (he.of_comp hbase) hbase hinert).comp
+      (hbase.of_edge_eq (by rw [← Edge.map_comp, Edge.map_edge, Edge.map_edge, hf]))
 
 @[simp]
-lemma ofInert_hom [InnerFibration p] (f : X ⟶ Y) (hf : f ≫ p' = p)
-    (H : ∀ ⦃x y : X _⦋0⦌⦄ (e : Edge x y), e.IsCoCartesian p →
+lemma ofInert_hom [CoCartesianFibration p] [InfinityOperad q] (f : X ⟶ Y) (hf : f ≫ p' = p)
+    (H : ∀ ⦃x y : X _⦋0⦌⦄ (e : Edge x y), e.IsCoCartesian p → (e.map p).IsCoCartesian q →
       FinPointed.inert (e.map (p ≫ q)).edge.hom → (e.map f).IsCoCartesian p') :
-    (ofInert hq f hf H).hom = f :=
+    (ofInert f hf H).hom = f :=
   (rfl)
 
 /-- **Lax `O`-monoidal functors are the maps over `O^⊗` preserving the coCartesian edges over inert
-maps**, if every edge of `O^⊗` over an inert map is coCartesian. -/
-def equivInert [InnerFibration p] [InnerFibration p'] :
+edges of `O^⊗`.** -/
+def equivInert [CoCartesianFibration p] [InnerFibration p'] [InfinityOperad q] :
     HomOver q p p' ≃ {f : {f : X ⟶ Y // f ≫ p' = p} //
-      ∀ ⦃x y : X _⦋0⦌⦄ (e : Edge x y), e.IsCoCartesian p →
+      ∀ ⦃x y : X _⦋0⦌⦄ (e : Edge x y), e.IsCoCartesian p → (e.map p).IsCoCartesian q →
         FinPointed.inert (e.map (p ≫ q)).edge.hom → (e.map f.val).IsCoCartesian p'} where
-  toFun F := ⟨⟨F.hom, F.hom_comp⟩, fun _ _ e he hinert ↦
-    F.isCoCartesian_map_of_inert hq e he hinert⟩
-  invFun f := ofInert hq f.val.val f.val.property f.property
-  left_inv _ := HomOver.ext (ofInert_hom hq _ _ _)
-  right_inv f := Subtype.ext (Subtype.ext (ofInert_hom hq f.val.val f.val.property f.property))
+  toFun F := ⟨⟨F.hom, F.hom_comp⟩, fun _ _ ↦ F.isCoCartesian_map_of_inert⟩
+  invFun f := ofInert f.val.val f.val.property f.property
+  left_inv _ := HomOver.ext (ofInert_hom _ _ _)
+  right_inv f := Subtype.ext (Subtype.ext (ofInert_hom f.val.val f.val.property f.property))
 
 /-- The preserving map of a map of `∞`-operads over `O^⊗` is its underlying map. -/
 @[simp]
-lemma equivInert_apply_val_val [InnerFibration p] [InnerFibration p'] (F : HomOver q p p') :
-    dsimp% (equivInert hq F).val.val = F.hom :=
+lemma equivInert_apply_val_val [CoCartesianFibration p] [InnerFibration p'] [InfinityOperad q]
+    (F : HomOver q p p') : dsimp% (equivInert F).val.val = F.hom :=
   (rfl)
 
 /-- The map of `∞`-operads over `O^⊗` given by a map preserving the coCartesian edges over inert
 maps has that underlying map. -/
 @[simp]
-lemma equivInert_symm_apply_hom [InnerFibration p] [InnerFibration p']
+lemma equivInert_symm_apply_hom [CoCartesianFibration p] [InnerFibration p'] [InfinityOperad q]
     (f : {f : {f : X ⟶ Y // f ≫ p' = p} //
-      ∀ ⦃x y : X _⦋0⦌⦄ (e : Edge x y), e.IsCoCartesian p →
+      ∀ ⦃x y : X _⦋0⦌⦄ (e : Edge x y), e.IsCoCartesian p → (e.map p).IsCoCartesian q →
         FinPointed.inert (e.map (p ≫ q)).edge.hom → (e.map f.val).IsCoCartesian p'}) :
-    dsimp% ((equivInert hq).symm f).hom = f.val.val :=
-  ofInert_hom hq f.val.val f.val.property f.property
-
-end
+    dsimp% (equivInert.symm f).hom = f.val.val :=
+  ofInert_hom f.val.val f.val.property f.property
 
 end HomOver
 
@@ -294,26 +320,24 @@ end InfinityOperad
 namespace CoCartesianFunctor
 
 variable {q : O ⟶ nerve FinPointed.{u}} {p : X ⟶ O} {p' : Y ⟶ O} {p'' : Z ⟶ O}
-  [InnerFibration p]
-  (hq : ∀ ⦃x y : O _⦋0⦌⦄ (e : Edge x y), FinPointed.inert (e.map q).edge.hom → e.IsCoCartesian q)
+  [CoCartesianFibration p] [InfinityOperad q]
 
-/-- An `O`-monoidal functor is lax `O`-monoidal: if every edge of `O^⊗` over an inert map is
-coCartesian, a map over `O^⊗` preserving coCartesian edges is a map of `∞`-operads over `O^⊗`. -/
+/-- An `O`-monoidal functor is lax `O`-monoidal. -/
 def toHomOver (F : CoCartesianFunctor p p') : InfinityOperad.HomOver q p p' :=
-  .ofInert hq F.hom F.hom_comp fun _ _ e he _ ↦ F.isCoCartesian_map e he
+  .ofInert F.hom F.hom_comp fun _ _ e he _ _ ↦ F.isCoCartesian_map e he
 
 @[simp]
-lemma toHomOver_hom (F : CoCartesianFunctor p p') : (F.toHomOver hq).hom = F.hom :=
+lemma toHomOver_hom (F : CoCartesianFunctor p p') : (F.toHomOver (q := q)).hom = F.hom :=
   (rfl)
 
 @[simp]
-lemma toHomOver_id : (CoCartesianFunctor.id p).toHomOver hq = .id q p :=
+lemma toHomOver_id : (CoCartesianFunctor.id p).toHomOver = .id q p :=
   InfinityOperad.HomOver.ext (by simp)
 
 @[simp]
-lemma toHomOver_comp [InnerFibration p'] (F : CoCartesianFunctor p p')
+lemma toHomOver_comp [CoCartesianFibration p'] (F : CoCartesianFunctor p p')
     (G : CoCartesianFunctor p' p'') :
-    (F.comp G).toHomOver hq = (F.toHomOver hq).comp (G.toHomOver hq) :=
+    (F.comp G).toHomOver (q := q) = F.toHomOver.comp G.toHomOver :=
   InfinityOperad.HomOver.ext (by simp)
 
 end CoCartesianFunctor
