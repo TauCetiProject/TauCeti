@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Algebra.Unitization
 public import Mathlib.RingTheory.Henselian
 public import Mathlib.RingTheory.NonUnitalSubring.Basic
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.Algebra.Unitization
 import TauCeti.Algebra.Polynomial.Lifts
 import TauCeti.RingTheory.Henselian.Ideal
 import TauCeti.RingTheory.Henselian.RootCriterion
@@ -199,12 +200,6 @@ private theorem unitizationLift_inr (x : B') :
     unitizationLift B' (x : Unitization ℤ B') = x := by
   simp [unitizationLift]
 
-private theorem eq_inr_of_mem_ker_fstHom {k : Unitization ℤ B'}
-    (hk : k ∈ augmentationIdeal B') : k = (k.snd : Unitization ℤ B') := by
-  ext
-  · simpa using hk
-  · simp
-
 /-- The image of the augmentation ideal of `Unitization ℤ B'` in `B` is `B'`. -/
 private theorem image_unitizationLift_ker_fstHom :
     unitizationLift B' '' (augmentationIdeal B' : Set (Unitization ℤ B')) =
@@ -212,15 +207,15 @@ private theorem image_unitizationLift_ker_fstHom :
   ext x
   refine ⟨?_, fun hx ↦ ⟨((⟨x, hx⟩ : B') : Unitization ℤ B'), by simp, unitizationLift_inr B' _⟩⟩
   rintro ⟨k, hk, rfl⟩
-  rw [eq_inr_of_mem_ker_fstHom B' hk, unitizationLift_inr]
+  rw [← Unitization.inr_snd_of_fst_eq_zero hk, unitizationLift_inr]
   exact k.snd.property
 
 private theorem disjoint_ker_unitizationLift :
     Disjoint (RingHom.ker (unitizationLift B')) (augmentationIdeal B') := by
   refine Submodule.disjoint_def.mpr fun k hk hk' ↦ ?_
-  rw [eq_inr_of_mem_ker_fstHom B' hk', RingHom.mem_ker, unitizationLift_inr] at hk
+  rw [← Unitization.inr_snd_of_fst_eq_zero hk', RingHom.mem_ker, unitizationLift_inr] at hk
   have hk₀ : k.snd = 0 := Subtype.ext hk
-  rw [eq_inr_of_mem_ker_fstHom B' hk', hk₀, Unitization.inr_zero]
+  rw [← Unitization.inr_snd_of_fst_eq_zero hk', hk₀, Unitization.inr_zero]
 
 /-- **Henselian nonunital subrings via the Dorroh unitalization.** A nonunital subring `B'` is
 henselian exactly when the augmentation ideal of `ℤ ⊕ B'`, the kernel of
@@ -267,7 +262,7 @@ theorem IsHenselianNonunitalSubring.of_le {B' J : NonUnitalSubring B}
   refine ⟨?_, fun hx ↦ ⟨((⟨x, hJB' hx⟩ : B') : Unitization ℤ B'), ⟨by simp, hx⟩,
     unitizationLift_inr B' _⟩⟩
   rintro ⟨k, hk, rfl⟩
-  rw [eq_inr_of_mem_ker_fstHom B' (hKJ hk), unitizationLift_inr]
+  rw [← Unitization.inr_snd_of_fst_eq_zero hk.1, unitizationLift_inr]
   exact hk.2
 
 end Unitization
