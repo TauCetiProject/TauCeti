@@ -117,14 +117,14 @@ theorem matrixMulVecContinuousLinearMap_contDiffOn {d : ℕ}
 /-- Evaluation at an interior point is a linear map on the local system solution space. -/
 def systemInitialValueLinearMapOn {d : ℕ} (B : ℂ → Matrix (Fin d) (Fin d) ℂ)
     (V : Set ℂ) (z₀ : ℂ) : systemSolutionSpaceOn B V →ₗ[ℂ] Fin d → ℂ where
-  toFun X := X.1 z₀
+  toFun X := X.val z₀
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
 
 /-- A local system solution has the vector-valued derivative required by `LinearSystem`. -/
 theorem systemSolution_hasDerivAt {d : ℕ} (B : ℂ → Matrix (Fin d) (Fin d) ℂ)
     (V : Set ℂ) (X : systemSolutionSpaceOn B V) (z : ℂ) (hz : z ∈ V) :
-    HasDerivAt X.1 (matrixMulVecContinuousLinearMap (B z) (X.1 z)) z := by
+    HasDerivAt X.val (matrixMulVecContinuousLinearMap (B z) (X.val z)) z := by
   apply hasDerivAt_pi.mpr
   intro i
   exact (X.property.2.1 z hz i).hasDerivAt.congr_deriv (X.property.2.2 z hz i)
@@ -132,7 +132,7 @@ theorem systemSolution_hasDerivAt {d : ℕ} (B : ℂ → Matrix (Fin d) (Fin d) 
 /-- Local system solutions are differentiable as vector-valued functions. -/
 theorem systemSolution_differentiableOn {d : ℕ}
     (B : ℂ → Matrix (Fin d) (Fin d) ℂ) (V : Set ℂ)
-    (X : systemSolutionSpaceOn B V) : DifferentiableOn ℂ X.1 V :=
+    (X : systemSolutionSpaceOn B V) : DifferentiableOn ℂ X.val V :=
   differentiableOn_pi.2 fun i z hz ↦ (X.property.2.1 z hz i).differentiableWithinAt
 
 /-- On a connected open domain, a system solution is determined by one initial value. -/
@@ -285,13 +285,13 @@ def scalarizationLinearMapOn {d : ℕ}
   map_add' X Y := by
     apply Subtype.ext
     funext z
-    change scalarize ℓ (fun w i ↦ X.1 w i + Y.1 w i) z =
-      scalarize ℓ X.1 z + scalarize ℓ Y.1 z
+    change scalarize ℓ (fun w i ↦ X.val w i + Y.val w i) z =
+      scalarize ℓ X.val z + scalarize ℓ Y.val z
     simp only [scalarize, mul_add, sum_add_distrib]
   map_smul' c X := by
     apply Subtype.ext
     funext z
-    change scalarize ℓ (fun w i ↦ c * X.1 w i) z = c * scalarize ℓ X.1 z
+    change scalarize ℓ (fun w i ↦ c * X.val w i) z = c * scalarize ℓ X.val z
     simp only [scalarize, mul_sum]
     apply sum_congr rfl
     intro i _
@@ -325,11 +325,11 @@ def reconstructionLinearMapOn {d : ℕ}
       systemSolutionSpaceOn B V where
   toFun y := by
     refine ⟨reconstructOn V B ℓ y, ?_⟩
-    rcases y.property with ⟨hy0, hydiff, hyeq⟩
+    rcases y.property with ⟨_, hydiff, hyeq⟩
     have hyjets : ∀ z ∈ V, ∀ j : Fin (d + 1),
-        DifferentiableAt ℂ (iteratedDeriv j y.1) z := by
+        DifferentiableAt ℂ (iteratedDeriv j y.val) z := by
       intro z hz j
-      exact (iteratedDeriv_differentiableOn y.1 V hV hydiff j z hz).differentiableAt
+      exact (iteratedDeriv_differentiableOn y.val V hV hydiff j z hz).differentiableAt
         (hV.mem_nhds hz)
     refine ⟨?_, ?_, ?_⟩
     · intro z hz
@@ -356,32 +356,32 @@ def reconstructionLinearMapOn {d : ℕ}
     funext z i
     rcases y.property with ⟨_, hydiff, _⟩
     rcases u.property with ⟨_, hudiff, _⟩
-    change reconstructOn V B ℓ (fun w ↦ y.1 w + u.1 w) z i =
-      (reconstructOn V B ℓ y.1 z + reconstructOn V B ℓ u.1 z) i
+    change reconstructOn V B ℓ (fun w ↦ y.val w + u.val w) z i =
+      (reconstructOn V B ℓ y.val z + reconstructOn V B ℓ u.val z) i
     by_cases hz : z ∈ V
-    · have hjet : scalarJet (d + 1) (fun w ↦ y.1 w + u.1 w) z =
-          scalarJet (d + 1) y.1 z + scalarJet (d + 1) u.1 z := by
+    · have hjet : scalarJet (d + 1) (fun w ↦ y.val w + u.val w) z =
+          scalarJet (d + 1) y.val z + scalarJet (d + 1) u.val z := by
         funext j
-        exact iteratedDeriv_add_of_differentiableOn y.1 u.1 V hV hydiff hudiff z hz j
+        exact iteratedDeriv_add_of_differentiableOn y.val u.val V hV hydiff hudiff z hz j
       simp only [reconstructOn, hz, ite_eq_left, Pi.add_apply]
       change ((cyclicMatrix B ℓ z)⁻¹.mulVec
-        (scalarJet (d + 1) (fun w ↦ y.1 w + u.1 w) z)) i = _
+        (scalarJet (d + 1) (fun w ↦ y.val w + u.val w) z)) i = _
       rw [hjet, Matrix.mulVec_add]
       rfl
     · simp [reconstructOn, hz]
   map_smul' c y := by
     apply Subtype.ext
     funext z i
-    change reconstructOn V B ℓ (fun w ↦ c * y.1 w) z i =
-      (c • reconstructOn V B ℓ y.1 z) i
+    change reconstructOn V B ℓ (fun w ↦ c * y.val w) z i =
+      (c • reconstructOn V B ℓ y.val z) i
     by_cases hz : z ∈ V
-    · have hjet : scalarJet (d + 1) (fun w ↦ c * y.1 w) z =
-          c • scalarJet (d + 1) y.1 z := by
+    · have hjet : scalarJet (d + 1) (fun w ↦ c * y.val w) z =
+          c • scalarJet (d + 1) y.val z := by
         funext j
-        exact iteratedDeriv_const_mul_field c y.1
+        exact iteratedDeriv_const_mul_field c y.val
       simp only [reconstructOn, hz, ite_eq_left, Pi.smul_apply, smul_eq_mul]
       change ((cyclicMatrix B ℓ z)⁻¹.mulVec
-        (scalarJet (d + 1) (fun w ↦ c * y.1 w) z)) i = _
+        (scalarJet (d + 1) (fun w ↦ c * y.val w) z)) i = _
       rw [hjet, Matrix.mulVec_smul]
       rfl
     · simp [reconstructOn, hz]
@@ -402,24 +402,24 @@ def localSolutionLinearEquiv {d : ℕ}
     funext z i
     rcases X.property with ⟨hX0, hXdiff, hXeq⟩
     by_cases hz : z ∈ V
-    · change reconstructOn V B ℓ (scalarize ℓ X.1) z i = X.1 z i
-      rw [show reconstructOn V B ℓ (scalarize ℓ X.1) z =
-        reconstruct B ℓ (scalarize ℓ X.1) z by simp [reconstructOn, hz]]
-      exact congrFun (reconstruct_scalarize_on B ℓ X.1 V hV hB hℓ hXdiff hXeq z hz
+    · change reconstructOn V B ℓ (scalarize ℓ X.val) z i = X.val z i
+      rw [show reconstructOn V B ℓ (scalarize ℓ X.val) z =
+        reconstruct B ℓ (scalarize ℓ X.val) z by simp [reconstructOn, hz]]
+      exact congrFun (reconstruct_scalarize_on B ℓ X.val V hV hB hℓ hXdiff hXeq z hz
         (hdet z hz)) i
-    · change reconstructOn V B ℓ (scalarize ℓ X.1) z i = X.1 z i
+    · change reconstructOn V B ℓ (scalarize ℓ X.val) z i = X.val z i
       simp [reconstructOn, hz, hX0 z hz]
   right_inv y := by
     apply Subtype.ext
     funext z
-    rcases y.property with ⟨hy0, hydiff, hyeq⟩
+    rcases y.property with ⟨hy0, _, _⟩
     by_cases hz : z ∈ V
-    · change scalarize ℓ (reconstructOn V B ℓ y.1) z = y.1 z
-      change (∑ i, ℓ z i * reconstructOn V B ℓ y.1 z i) = y.1 z
-      rw [show reconstructOn V B ℓ y.1 z = reconstruct B ℓ y.1 z by
+    · change scalarize ℓ (reconstructOn V B ℓ y.val) z = y.val z
+      change (∑ i, ℓ z i * reconstructOn V B ℓ y.val z i) = y.val z
+      rw [show reconstructOn V B ℓ y.val z = reconstruct B ℓ y.val z by
         simp [reconstructOn, hz]]
-      simpa [scalarize] using scalarize_reconstruct B ℓ y.1 z (hdet z hz) (by omega)
-    · change scalarize ℓ (reconstructOn V B ℓ y.1) z = y.1 z
+      simpa [scalarize] using scalarize_reconstruct B ℓ y.val z (hdet z hz) (by omega)
+    · change scalarize ℓ (reconstructOn V B ℓ y.val) z = y.val z
       simp [scalarize, reconstructOn, hz, hy0 z hz]
 
 /-- The scalar equation obtained from a cyclic covector has the same finite dimension as the
@@ -576,11 +576,12 @@ theorem serreBasisCoeff_mdifferentiable (k : ℤ) (n j : ℕ) :
         · simpa [hj] using ih (j - 1)
       exact (hD.sub hprod).add hlast
 
-private theorem normalizedDerivOfComplex_sum {ι : Type} [DecidableEq ι]
+private theorem normalizedDerivOfComplex_sum {ι : Type}
     (s : Finset ι) (f : ι → UpperHalfPlane → ℂ)
     (hf : ∀ i ∈ s, MDiff (f i)) :
     Derivative.normalizedDerivOfComplex (∑ i ∈ s, f i) =
       ∑ i ∈ s, Derivative.normalizedDerivOfComplex (f i) := by
+  classical
   induction s using Finset.induction_on with
   | empty =>
       change Derivative.normalizedDerivOfComplex

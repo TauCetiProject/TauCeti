@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 public import Mathlib.RepresentationTheory.Induced
+public import Mathlib.RepresentationTheory.Stabilizer
 
 /-!
 # General facts about induced representations
@@ -45,6 +46,9 @@ on the groups or on the representations.
   trivially on the representation induced from a nonzero representation lies in the range of `φ`.
 * `Representation.ind_apply_map_mk_one`: on `IndV.mk φ ρ 1 a`, the induced action of `φ g`
   coincides with the original action of `g`.
+* `Representation.map_ker_le_stabilizer_linHom_indV_mk_one`: the image under `φ` of the kernel of
+  `ρ` fixes the generator map `a ↦ ⟦1 ⊗ a⟧`, as a vector of the representation of `H` on linear
+  maps into `IndV φ ρ`.
 * `Representation.IndV.hom_ext_of_comp_mk_one`: two `H`-equivariant maps out of `IndV φ ρ` that
   agree on the generators `⟦1 ⊗ a⟧` are equal.
 * `Representation.IndV.lift_mk` and `Representation.IndV.lift_comp_ind`: evaluation on generators
@@ -210,6 +214,16 @@ original action of `g`. -/
 theorem ind_apply_map_mk_one (ρ : Representation k G A) (g : G) (a : A) :
     ind φ ρ (φ g) (IndV.mk φ ρ 1 a) = IndV.mk φ ρ 1 (ρ g a) := by
   simp [← Coinvariants.mk_inv_tmul, ofMulAction_single]
+
+/-- The generator map `a ↦ ⟦1 ⊗ a⟧` is fixed by the image under `φ` of the kernel of `ρ`, for the
+action of `H` on linear maps from `A` into the induced representation: `φ g` moves `⟦1 ⊗ a⟧` to
+`⟦1 ⊗ ρ g a⟧` (`Representation.ind_apply_map_mk_one`). -/
+theorem map_ker_le_stabilizer_linHom_indV_mk_one (ρ : Representation k G A) :
+    ρ.ker.map φ ≤ (linHom (trivial k H A) (ind φ ρ)).stabilizer (IndV.mk φ ρ 1) := by
+  rintro _ ⟨g, hg, rfl⟩
+  rw [mem_stabilizer]
+  ext a
+  simpa [MonoidHom.mem_ker.mp hg] using ind_apply_map_mk_one φ ρ g a
 
 /-- Two `H`-equivariant linear maps from `IndV φ ρ` to a representation `τ` of `H` that agree on
 the generators `⟦1 ⊗ a⟧` are equal, since the generators `⟦h ⊗ a⟧ = h⁻¹ • ⟦1 ⊗ a⟧` span

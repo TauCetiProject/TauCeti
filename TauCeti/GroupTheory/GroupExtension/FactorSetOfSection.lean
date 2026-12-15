@@ -64,6 +64,9 @@ bookkeeping (`TauCeti.GroupExtension.factorSetFun`, `TauCeti.GroupExtension.norm
   `f` of the factor set of the section.
 * `TauCeti.GroupExtension.section_mul`: `σ g * σ h = inl (α (g, h)) * σ (g * h)`, the defining
   property of the factor set.
+* `GroupExtension.Section.inl_mul_section_mul_inl_mul_section`: the multiplication of an
+  extension with an arbitrary kernel in the coordinates `inl m * σ g` of a section, twisted by
+  conjugation by the section and by its factor set.
 * `TauCeti.GroupExtension.factorSetToGroupExtensionEquiv`: the extension is equivalent to the
   twisted product built from its factor set, and `TauCeti.GroupExtension.exists_factorSet` is the
   resulting existence statement for an arbitrary extension with abelian kernel.
@@ -180,6 +183,16 @@ convention of `TauCeti.FactorSet.canonicalSection_mul`. -/
 theorem section_mul (σ : S.Section) (g h : G) :
     (σ g : E) * σ h = S.inl (factorSetFun σ (g, h)) * σ (g * h) := by
   rw [inl_factorSetFun, inv_mul_cancel_right]
+
+/-- **Multiplication in the coordinates of a section.** Writing the elements of an extension as
+`S.inl m * σ g`, the product of two of them has kernel coordinate twisted by conjugation by the
+section and by its factor set. No abelian-kernel hypothesis is required. -/
+theorem _root_.GroupExtension.Section.inl_mul_section_mul_inl_mul_section (σ : S.Section)
+    (m n : M) (g h : G) :
+    S.inl m * σ g * (S.inl n * σ h) =
+      S.inl (m * S.conjAct (σ g) n * factorSetFun σ (g, h)) * σ (g * h) := by
+  simp only [map_mul, GroupExtension.inl_conjAct_comm, inl_factorSetFun]
+  group
 
 /-- A normalized section has trivial factor whenever its first argument is the identity. -/
 @[simp]
