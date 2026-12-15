@@ -58,10 +58,10 @@ All cohomology here is Mathlib's continuous cohomology of `G_K`, on which the cu
 
 * `TauCeti.kummerCupProduct_update_mul`: the cup product is additive in each entry.
 * `TauCeti.kummerCupProduct_eq_zero_of_add_eq_one`: the Steinberg relation.
-* `TauCeti.nsmul_kummerCupProduct`: in positive degree the cup product is `n`-torsion.
+* `TauCeti.nsmul_kummerCupProduct_eq_zero`: in positive degree the cup product is `n`-torsion.
 * `TauCeti.kummerCupProduct_two`: in degree two it is `(a) ⌣ (b)` along `(x, y) ↦ x ⊗ y`.
 * `TauCeti.galoisSymbol_symbol`: `h_K {a₀, …, a_{h-1}} = (a₀) ⌣ ⋯ ⌣ (a_{h-1})`.
-* `TauCeti.nsmul_galoisSymbol`, `TauCeti.galoisSymbolMod_mk`: the factorization through
+* `TauCeti.nsmul_galoisSymbol_eq_zero`, `TauCeti.galoisSymbolMod_mk`: the factorization through
   `K_hᴹ(K)/n`.
 
 ## References
@@ -151,7 +151,7 @@ theorem kummerCupProduct_eq_zero_of_add_eq_one : ∀ {h : ℕ} (a : Fin h → K�
 
 /-- **In positive degree the cup product of Kummer classes is `n`-torsion**, because `n` kills
 `H¹(G_K, μₙ)`. -/
-theorem nsmul_kummerCupProduct {h : ℕ} (a : Fin (h + 1) → Kˣ) :
+theorem nsmul_kummerCupProduct_eq_zero {h : ℕ} (a : Fin (h + 1) → Kˣ) :
     n • kummerCupProduct K n hn a = 0 := by
   rw [kummerCupProduct_succ, ← map_nsmul, explicitIso_kummerMap, ← map_nsmul,
     nsmul_H1_kummerCoeff_eq_zero, map_zero, map_zero]
@@ -197,13 +197,13 @@ theorem galoisSymbol_symbol {h : ℕ} (a : Fin h → Kˣ) :
   MilnorK.degreeLift_symbol _ _ _ a
 
 /-- **In positive degree the Galois symbol is `n`-torsion**: `n` kills `H¹(G_K, μₙ)`. -/
-theorem nsmul_galoisSymbol {h : ℕ} (hh : h ≠ 0) (x : MilnorK.degree K h) :
+theorem nsmul_galoisSymbol_eq_zero {h : ℕ} (hh : h ≠ 0) (x : MilnorK.degree K h) :
     n • galoisSymbol hn h x = 0 := by
   obtain ⟨h, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hh
   have hzero : n • galoisSymbol hn (h + 1) = 0 :=
     AddMonoidHom.toIntLinearMap_injective <| MilnorK.degree_linearMap_ext fun a ↦ by
       rw [AddMonoidHom.coe_toIntLinearMap, AddMonoidHom.coe_toIntLinearMap,
-        AddMonoidHom.nsmul_apply, galoisSymbol_symbol, nsmul_kummerCupProduct,
+        AddMonoidHom.nsmul_apply, galoisSymbol_symbol, nsmul_kummerCupProduct_eq_zero,
         AddMonoidHom.zero_apply]
   exact DFunLike.congr_fun hzero x
 
@@ -219,7 +219,7 @@ noncomputable def galoisSymbolMod {h : ℕ} (hh : h ≠ 0) :
     intro x hx
     obtain ⟨y, -, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).1 hx
     rw [LinearMap.mem_ker, LinearMap.map_smul, natCast_zsmul]
-    exact nsmul_galoisSymbol hn hh y)).toAddMonoidHom
+    exact nsmul_galoisSymbol_eq_zero hn hh y)).toAddMonoidHom
 
 /-- The Galois symbol on `K_hᴹ(K)/n` evaluated on the reduction of `x` is the Galois symbol of
 `x`. -/
