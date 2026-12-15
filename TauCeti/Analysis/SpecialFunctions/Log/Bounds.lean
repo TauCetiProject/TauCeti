@@ -81,10 +81,6 @@ polynomial rate `x² / 2 - x³ / 3`.
 * `Real.log_div_self_le_half`: `log x / x ≤ 1 / 2` for every nonnegative real `x`.
 * `Real.log_le_mul_sub_log_sub_one`: `log x ≤ η * x - log η - 1` for `x > 0` and `η > 0`.
 * `Real.log_one_add_le_cubic`: `log (1 + x) ≤ x - x² / 2 + x³ / 3` for `x ≥ 0`.
-* `Real.mul_sq_div_two_sub_pow_three_div_three_le_mul_sub_log`: the rate `ε - log (1 + ε)`
-  is at least `ε² / 2 - ε³ / 3`, scaled by `k ≥ 0`.
-* `Real.neg_mul_add_neg_mul_log_one_sub_two_mul_eq`: the Chernoff exponent of a law with
-  cumulant generating function `-(k / 2) log (1 - 2 t)` at the rate `(1 - β⁻¹) / 2`.
 * `TauCeti.lt_log_three_halves`: `0.4054 < log (3 / 2)`.
 * `TauCeti.le_log_log_two` and `TauCeti.log_log_two_le`: `-0.366513 ≤ log (log 2) ≤ -0.366512`.
 * `Real.abs_log_le_two_mul_one_sub`: `|log x| ≤ 2 (1 - x)` for `1 / 2 ≤ x ≤ 1`.
@@ -175,23 +171,6 @@ theorem log_one_add_le_cubic {x : ℝ} (hx : 0 ≤ x) :
   have := hmono Set.self_mem_Ici hx hx
   norm_num at this
   linarith
-
-/-- For `k ≥ 0` and `ε ≥ 0`, `k (ε ^ 2 / 2 - ε ^ 3 / 3) ≤ k ((1 + ε) - 1 - log (1 + ε))`: by
-`Real.log_one_add_le_cubic`, the rate `β - 1 - log β` at `β = 1 + ε` is at least the polynomial
-rate `ε ^ 2 / 2 - ε ^ 3 / 3`. -/
-theorem mul_sq_div_two_sub_pow_three_div_three_le_mul_sub_log {k ε : ℝ} (hk : 0 ≤ k)
-    (hε : 0 ≤ ε) : k * (ε ^ 2 / 2 - ε ^ 3 / 3) ≤ k * ((1 + ε) - 1 - log (1 + ε)) :=
-  mul_le_mul_of_nonneg_left (by linarith [log_one_add_le_cubic hε]) hk
-
-/-- The Chernoff exponent at the rate `t = (1 - β⁻¹) / 2` and the threshold `β k` of a law with
-cumulant generating function `-(k / 2) log (1 - 2 t)` is `-k (β - 1 - log β) / 2`. -/
-theorem neg_mul_add_neg_mul_log_one_sub_two_mul_eq {k β : ℝ} (hβ : 0 < β) :
-    -((1 - β⁻¹) / 2) * (β * k) + -(k / 2) * log (1 - 2 * ((1 - β⁻¹) / 2)) =
-      -(k * (β - 1 - log β) / 2) := by
-  have h1 : 1 - 2 * ((1 - β⁻¹) / 2) = β⁻¹ := by ring
-  rw [h1, log_inv]
-  field_simp
-  ring
 
 /-- Near `1` from below the logarithm is controlled by the distance to `1`: for `1 / 2 ≤ x ≤ 1`,
 `|log x| ≤ 2 (1 - x)`. -/
