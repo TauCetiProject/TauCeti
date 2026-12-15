@@ -9,7 +9,6 @@ public import TauCeti.ModelTheory.Term.Rewriting
 public import TauCeti.Combinatorics.Tree.HomeomorphicEmbedding
 import TauCeti.Combinatorics.Tree.Kruskal
 import TauCeti.Data.List.Forall2
-import TauCeti.ModelTheory.Term.Substitution
 import Mathlib.Basic.Finite.Sum
 
 /-!
@@ -37,8 +36,6 @@ and of the rules occur, and Kruskal's theorem applies to plane trees with these 
   tree of `t`, then `s = t` or `s` lies below `t` in every transitive monotone relation with the
   subterm property.
 * `TauCeti.wellFounded_of_isSimplification`: Dershowitz's theorem.
-* `TauCeti.IsStableTermRel.varFinset_subset_of_rel`: in a stable simplification order, a term
-  below another has no variable outside the other.
 * `TauCeti.wellFounded_rewrites_of_isSimplification`: Dershowitz's termination theorem for finite
   sets of rules.
 
@@ -154,45 +151,6 @@ theorem wellFounded_of_isSimplification [Finite (Σ n, L.Functions n)] [Finite �
   obtain ⟨i, j, hij, he⟩ := hwqo fun k => (t k).toPlaneTree
   exact not_embeds_toPlaneTree_of_rel hmono hsub
     (Nat.rel_of_forall_rel_succ_of_lt (Function.swap r) (f := t) ht hij) he
-
-/-- In a transitive relation with the subterm property, a variable of a term is the term itself or
-lies below it. -/
-theorem HasSubtermProperty.var_eq_or_rel_of_mem_varFinset [DecidableEq α] [IsTrans (L.Term α) r]
-    (hsub : HasSubtermProperty r) {t : L.Term α} {x : α} (hx : x ∈ t.varFinset) :
-    var x = t ∨ r (var x) t := by
-  induction t with
-  | var y =>
-    simp only [varFinset, Finset.mem_singleton] at hx
-    exact .inl (congrArg var hx)
-  | func f ts ih =>
-    simp only [varFinset, Finset.mem_biUnion, Finset.mem_univ, true_and] at hx
-    obtain ⟨i, hi⟩ := hx
-    refine .inr ?_
-    rcases ih i hi with h | h
-    · exact h ▸ hsub.rel_func f ts i
-    · exact _root_.trans h (hsub.rel_func f ts i)
-
-/-- In a stable strict order with the subterm property, a term below another has no variable
-outside the other. -/
-theorem IsStableTermRel.varFinset_subset_of_rel [DecidableEq α] [IsStrictOrder (L.Term α) r]
-    (hstab : IsStableTermRel r) (hsub : HasSubtermProperty r) {s t : L.Term α} (h : r s t) :
-    s.varFinset ⊆ t.varFinset := by
-  intro x hx
-  by_contra hxt
-  -- Substituting `t` for `x` fixes `t` and makes `t` a subterm of the image of `s`.
-  let σ := Function.update (var : α → L.Term α) x t
-  have ht : t.subst σ = t := by
-    rw [subst_congr (g := var) fun a ha => Function.update_of_ne (ne_of_mem_of_not_mem ha hxt) _ _,
-      subst_var]
-  have hst := isStableTermRel_iff.1 hstab s t σ h
-  rw [ht] at hst
-  have hσ : (var x).subst σ = t := by simp [σ]
-  rcases hsub.var_eq_or_rel_of_mem_varFinset hx with hs | hs
-  · rw [← hs, hσ] at hst
-    exact irrefl _ hst
-  · have hts := isStableTermRel_iff.1 hstab _ _ σ hs
-    rw [hσ] at hts
-    exact irrefl _ (_root_.trans hts hst)
 
 /-- **Dershowitz's termination theorem.** A finite set of rules terminates if every rule decreases
 in a stable and monotone strict order with the subterm property. The signature and the type of
