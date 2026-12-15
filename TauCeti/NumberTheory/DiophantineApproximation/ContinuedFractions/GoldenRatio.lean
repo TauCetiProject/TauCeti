@@ -38,6 +38,7 @@ fractions.
 * `TauCeti.den_convergent_goldenRatio`, `TauCeti.num_convergent_goldenRatio`,
   `TauCeti.convergent_goldenRatio`: the convergents of `φ` are `fib (n + 2) / fib (n + 1)`, in
   lowest terms.
+* `Real.goldenRatio_pow_le_mul_convDen`: for every irrational number `φ ^ (n - 1) ≤ qₙ`.
 * `TauCeti.den_convergent_goldenRatio_mul_sub_num`, `TauCeti.goldenRatio_sub_convergent`: the
   exact error of the `n`-th convergent.
 * `TauCeti.den_convergent_goldenRatio_mul_abs`,
@@ -123,6 +124,14 @@ theorem den_convergent_goldenRatio (n : ℕ) : (convergent φ n).den = Nat.fib (
 @[simp]
 theorem _root_.Real.convDen_goldenRatio (k : ℕ) : Real.convDen φ k = Nat.fib (k + 1) := by
   simp [Real.convDen_def]
+
+/-- The convergent denominators of an irrational number grow at least geometrically, with ratio
+the golden ratio: `φ ^ (n - 1) ≤ qₙ`. -/
+theorem _root_.Real.goldenRatio_pow_le_mul_convDen {ξ : ℝ} (hξ : Irrational ξ) (n : ℕ) :
+    φ ^ n ≤ φ * ξ.convDen n := by
+  refine (goldenRatio_pow_le_mul_fib_succ n).trans ?_
+  gcongr
+  simpa only [Real.convDen_def] using Real.fib_succ_le_den_convergent hξ n
 
 /-- The numerator of the `n`-th convergent of the golden ratio is `fib (n + 2)`. -/
 @[simp]

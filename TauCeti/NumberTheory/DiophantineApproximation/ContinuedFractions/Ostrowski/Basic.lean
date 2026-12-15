@@ -66,6 +66,12 @@ theorem IsOstrowskiRep.sum_range_lt (hb : IsOstrowskiRep ξ b) (k : ℕ) :
   | zero => simp
   | succ k => exact hb k
 
+/-- The contribution of each digit is smaller than the next place value. -/
+theorem IsOstrowskiRep.apply_mul_convDen_lt (hb : IsOstrowskiRep ξ b) (k : ℕ) :
+    b k * ξ.convDen k < ξ.convDen (k + 1) :=
+  (single_le_sum (f := fun j ↦ b j * ξ.convDen j) (fun _ _ ↦ Nat.zero_le _)
+    (self_mem_range_succ k)).trans_lt (hb k)
+
 /-- The first digit is strictly smaller than the first partial quotient. -/
 theorem IsOstrowskiRep.apply_zero_lt (hb : IsOstrowskiRep ξ b)
     (hξ : ¬(GenContFract.of ξ).TerminatedAt 0) :
@@ -95,6 +101,18 @@ theorem IsOstrowskiRep.apply_eq_zero_of_succ_eq (hb : IsOstrowskiRep ξ b)
     single_le_sum (f := fun j ↦ b j * ξ.convDen j) (fun _ _ ↦ Nat.zero_le _)
       (mem_range.mpr (Nat.lt_succ_self k))
   nlinarith [ξ.convDen_pos k]
+
+/-- Every digit is at most its partial quotient. No irrationality hypothesis is needed: after
+termination the denominators are constant, so the digits vanish. -/
+theorem IsOstrowskiRep.apply_le_partQuot (hb : IsOstrowskiRep ξ b) (k : ℕ) :
+    b k ≤ ξ.partQuot k := by
+  rcases Nat.eq_zero_or_pos (b k) with h | h
+  · exact h.trans_le (Nat.zero_le _)
+  have hξ : ¬(GenContFract.of ξ).TerminatedAt k := Real.not_terminatedAt_of_convDen_lt
+    ((Nat.le_mul_of_pos_left _ h).trans_lt (hb.apply_mul_convDen_lt k))
+  cases k with
+  | zero => exact (hb.apply_zero_lt hξ).le
+  | succ k => exact hb.apply_succ_le hξ
 
 /-- The three digit conditions imply all the partial-sum bounds. -/
 theorem isOstrowskiRep_of_digits (hξ : Irrational ξ)

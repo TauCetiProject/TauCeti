@@ -42,6 +42,7 @@ and `q` that are not both zero, which holds because the product is the nonzero i
   `φ⁻¹ ^ (n + 2) + φ⁻¹ ^ (n + 1) = φ⁻¹ ^ n` and `φ ^ 2 * φ⁻¹ ^ (n + 2) = φ⁻¹ ^ n`.
 * `TauCeti.inv_goldenRatio_pow_lt_pow_of_lt`: the powers of `φ⁻¹` are strictly decreasing.
 * `TauCeti.goldenEval_apply`: the evaluation at `φ` sends `a + b ω` to `a + b φ`.
+* `TauCeti.goldenRatio_pow_le_mul_fib_succ`: `φ ^ (n - 1) ≤ fib (n + 1)`.
 * `TauCeti.log_goldenRatio_lt_one_half`: `Real.log Real.goldenRatio < 1 / 2`.
 * `TauCeti.one_le_abs_mul_goldenRatio_sub_mul_abs_mul_goldenConj_sub`: for integers `p` and `q`
   that are not both zero, `1 ≤ |q * φ - p| * |q * ψ - p|`.
@@ -124,6 +125,16 @@ theorem aroots_X_sq_sub_X_sub_one :
   rw [hP, aroots_quadratic_eq_pair_iff_of_ne_zero' (by simp), map_neg, map_one, neg_neg, div_one,
     div_one]
   exact ⟨mod_cast Real.goldenRatio_add_goldenConj, mod_cast Real.goldenRatio_mul_goldenConj⟩
+
+/-- The Fibonacci numbers grow at least geometrically with ratio the golden ratio:
+`φ ^ (n - 1) ≤ fib (n + 1)`. -/
+theorem goldenRatio_pow_le_mul_fib_succ (n : ℕ) : φ ^ n ≤ φ * Nat.fib (n + 1) := by
+  cases n with
+  | zero => simpa using Real.one_lt_goldenRatio.le
+  | succ n =>
+    rw [← Real.goldenRatio_mul_fib_succ_add_fib, Nat.fib_add_two]
+    push_cast
+    nlinarith [Real.one_lt_goldenRatio, (Nat.cast_nonneg (Nat.fib n) : (0 : ℝ) ≤ _)]
 
 /-- The natural logarithm of the golden ratio is strictly less than `1 / 2`. -/
 theorem log_goldenRatio_lt_one_half : Real.log Real.goldenRatio < 1 / 2 := by
