@@ -67,7 +67,9 @@ inequality, which gives DLMF 6.2.11 as an improper integral. In the right half-p
 * `TauCeti.tendsto_sinIntegral_ofReal_atTop`, `TauCeti.tendsto_cosIntegral_ofReal_atTop`:
   `Si(x) → π/2` and `Ci(x) → 0` as `x → +∞` (DLMF 6.2.14), with `si(x) → 0`
   (`TauCeti.tendsto_sinIntegralTail_ofReal_atTop`). Along every horizontal ray,
-  `Si(z + t) → π/2` and `Ci(z + t) → 0` (`TauCeti.tendsto_sinIntegral_add_ofReal_atTop`,
+  `Si(z + t) → π/2`, `si(z + t) → 0` and `Ci(z + t) → 0`
+  (`TauCeti.tendsto_sinIntegral_add_ofReal_atTop`,
+  `TauCeti.tendsto_sinIntegralTail_add_ofReal_atTop`,
   `TauCeti.tendsto_cosIntegral_add_ofReal_atTop`).
 * `TauCeti.tendsto_integral_sin_div_add_atTop`: DLMF 6.2.11, `si(z) = −∫_z^∞ sin t / t dt`
   along the horizontal ray from `z`, as an improper integral.
@@ -560,11 +562,6 @@ theorem tendsto_sinIntegral_ofReal_atTop :
   simpa only [sinIntegral_ofReal, Complex.ofReal_div, Complex.ofReal_ofNat, Function.comp_def]
     using (Complex.continuous_ofReal.tendsto _).comp h
 
-/-- `si(x) → 0` as `x → +∞` along the real axis. -/
-theorem tendsto_sinIntegralTail_ofReal_atTop :
-    Tendsto (fun x : ℝ ↦ sinIntegralTail x) atTop (𝓝 0) := by
-  simpa [sinIntegralTail_def] using tendsto_sinIntegral_ofReal_atTop.sub_const (π / 2 : ℂ)
-
 /-- Mean value bound for `Si` on the segment from `t` to `t + z`, for `t > ‖z‖`. -/
 private theorem norm_sinIntegral_add_sub_le (z : ℂ) {t : ℝ} (ht : ‖z‖ < t) :
     ‖sinIntegral (t + z) - sinIntegral t‖ ≤ Real.exp ‖z‖ / (t - ‖z‖) * ‖z‖ := by
@@ -603,6 +600,16 @@ theorem tendsto_sinIntegral_add_ofReal_atTop (z : ℂ) :
     rw [add_comm z]
     exact norm_sinIntegral_add_sub_le z ht
   simpa using hd.add tendsto_sinIntegral_ofReal_atTop
+
+/-- `si(z + t) → 0` as `t → +∞`, along every horizontal ray. -/
+theorem tendsto_sinIntegralTail_add_ofReal_atTop (z : ℂ) :
+    Tendsto (fun t : ℝ ↦ sinIntegralTail (z + t)) atTop (𝓝 0) := by
+  simpa [sinIntegralTail_def] using (tendsto_sinIntegral_add_ofReal_atTop z).sub_const (π / 2 : ℂ)
+
+/-- `si(x) → 0` as `x → +∞` along the real axis. -/
+theorem tendsto_sinIntegralTail_ofReal_atTop :
+    Tendsto (fun x : ℝ ↦ sinIntegralTail x) atTop (𝓝 0) := by
+  simpa using tendsto_sinIntegralTail_add_ofReal_atTop 0
 
 /-- `∫₀^T sin(z + t)/(z + t) dt = Si(z + T) − Si(z)`. -/
 private theorem integral_sin_div_add (z : ℂ) (T : ℝ) :
