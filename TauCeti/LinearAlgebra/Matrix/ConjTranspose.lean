@@ -73,6 +73,8 @@ weights `d` by `d ∘ e`.
   is a left inverse of `J' Lᴴ`.
 * `Matrix.IsHermitian.diagonal_diag`: over a star additive monoid, the diagonal part
   `diagonal A.diag` of a hermitian matrix `A` is hermitian.
+* `Matrix.IsHermitian.conjTranspose_mul_mul_eq_smul_conjTranspose`: if `G₂` is Hermitian,
+  `G₂ * C = Tᴴ * G₁`, and `T * C = c • 1`, then `Cᴴ * G₂ * C = c • G₁ᴴ`.
 -/
 
 public section
@@ -319,5 +321,18 @@ theorem IsHermitian.diagonal_diag {n α : Type*} [DecidableEq n] [AddMonoid α] 
   isHermitian_diagonal_iff.2 fun i ↦ by
     rw [isSelfAdjoint_iff, diag_apply]
     exact hA.apply i i
+
+/-- **Matrix pullback identity for an adjoint with `T * C = c • 1`.**
+If `G₂` is Hermitian over a commutative star semiring, `G₂ * C = Tᴴ * G₁`, and
+`T * C = c • 1`, then `Cᴴ * G₂ * C = c • G₁ᴴ`. -/
+theorem IsHermitian.conjTranspose_mul_mul_eq_smul_conjTranspose
+    {m n R : Type*} [Fintype m] [Fintype n] [CommSemiring R] [StarRing R] [DecidableEq m]
+    {G₁ : Matrix m m R} {G₂ : Matrix n n R} (hG₂ : G₂.IsHermitian)
+    {T : Matrix m n R} {C : Matrix n m R} {c : R}
+    (hGC : G₂ * C = Tᴴ * G₁) (hTC : T * C = c • 1) :
+    Cᴴ * G₂ * C = c • G₁ᴴ := by
+  have hCG : Cᴴ * G₂ = G₁ᴴ * T := by
+    simpa only [conjTranspose_mul, hG₂.eq, conjTranspose_conjTranspose] using congrArg (·ᴴ) hGC
+  rw [hCG, Matrix.mul_assoc, hTC, Matrix.mul_smul, Matrix.mul_one]
 
 end Matrix

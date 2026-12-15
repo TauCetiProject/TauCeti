@@ -11,6 +11,7 @@ public import Mathlib.Combinatorics.SimpleGraph.Maps
 public import Mathlib.Basic.Real.Basic
 public import TauCeti.Order.Partition.Finpartition
 import Mathlib.Algebra.BigOperators.Field
+import Mathlib.Algebra.Order.Chebyshev
 import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 
 /-!
@@ -33,6 +34,9 @@ with itself is even (`SimpleGraph.even_card_interedges_self`). The edge count of
 type with itself is twice the number of edges (`SimpleGraph.card_interedges_univ_univ`), and in
 the complete graph the edge count between `s` and `t` misses from `#s * #t` exactly the diagonal
 pairs, of which there are `#(s ∩ t)` (`SimpleGraph.card_interedges_top_add_card_inter`).
+By Cauchy–Schwarz, the deviation of the edge count from `p |s| |t|` is controlled by the
+deviations of the counts of related points in `t` (`Rel.sq_card_interedges_sub_le` and
+`SimpleGraph.sq_card_interedges_sub_le`).
 
 For graphs, `SimpleGraph.edgeDensityIcc G s t` bundles the real-valued edge density as an element
 of `Set.Icc (0 : ℝ) 1`, and `SimpleGraph.patternDensity G e s t` is the edge density of `(s, t)` if
@@ -123,6 +127,20 @@ related to `a`. -/
 theorem card_interedges_eq_sum (s : Finset α) (t : Finset β) :
     #(Rel.interedges r s t) = ∑ a ∈ s, #{b ∈ t | r a b} := by
   simp only [interedges, card_filter, sum_product]
+
+/-- **Cauchy–Schwarz for related pairs.** The deviation of the pair count between `X` and `Y`
+from `p |X| |Y|` is controlled by the deviations of the counts of related points in `Y`
+over `X`. -/
+theorem sq_card_interedges_sub_le {R : Type*} [Ring R] [LinearOrder R] [IsStrictOrderedRing R]
+    (p : R) (X : Finset α) (Y : Finset β) :
+    ((#(Rel.interedges r X Y) : R) - p * #X * #Y) ^ 2 ≤
+      #X * ∑ x ∈ X, ((#{y ∈ Y | r x y} : R) - p * #Y) ^ 2 := by
+  have he : (#(Rel.interedges r X Y) : R) - p * #X * #Y =
+      ∑ x ∈ X, ((#{y ∈ Y | r x y} : R) - p * #Y) := by
+    rw [sum_sub_distrib, sum_const, nsmul_eq_mul, card_interedges_eq_sum, Nat.cast_sum,
+      ← mul_assoc, Nat.cast_comm #X p]
+  rw [he]
+  exact sq_sum_le_card_mul_sum_sq
 
 /-- Between two singletons, `Rel.interedges` has cardinality `1` if the points are related and `0`
 otherwise. -/
@@ -219,6 +237,14 @@ theorem card_interedges_univ_univ [Fintype V] :
     #(G.interedges univ univ) = 2 * #G.edgeFinset := by
   rw [card_interedges_eq_sum, ← sum_degrees_eq_twice_card_edges]
   simp_rw [← card_neighborFinset_eq_degree, neighborFinset_eq_filter]
+
+/-- **Cauchy–Schwarz for edge counts.** The deviation of the edge count between `X` and `Y`
+from `p |X| |Y|` is controlled by the deviations of the numbers of neighbours in `Y` over `X`. -/
+theorem sq_card_interedges_sub_le {R : Type*} [Ring R] [LinearOrder R] [IsStrictOrderedRing R]
+    (p : R) (X Y : Finset V) :
+    ((#(G.interedges X Y) : R) - p * #X * #Y) ^ 2 ≤
+      #X * ∑ x ∈ X, ((#{y ∈ Y | G.Adj x y} : R) - p * #Y) ^ 2 :=
+  Rel.sq_card_interedges_sub_le G.Adj p X Y
 
 /-- **Edge counts are invariant under relabelling.** Relabelling the vertices along `e`, the graph
 as `G.comap e.symm` and both finsets by mapping along `e`, leaves the number of edges between them

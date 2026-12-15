@@ -40,18 +40,34 @@ theorem toOrdinary_comp (α : UnitGradedNatTrans F G) (β : UnitGradedNatTrans G
     simp only [NatTrans.comp_app, toOrdinary_app, comp_app_homOf]
   simpa only [ForgetEnrichment.of_to] using hX
 
+end TauCeti.UnitGradedNatTrans
+
+namespace CategoryTheory.EnrichedFunctor
+
+variable {V : Type v} [Category.{w} V] [MonoidalCategory V] [BraidedCategory V]
+variable {C' : Type u₁} {D' : Type u₂} [EnrichedCategory V C'] [EnrichedCategory V D']
+
 /-- Forgetting enrichment preserves the identity whole unit-graded transformation. -/
 @[simp]
-theorem toOrdinary_id (F : EnrichedFunctor V C' D') :
-    toOrdinary (id F) = 𝟙 F.forget := by
+theorem unitGradedToOrdinary_id (F : EnrichedFunctor V C' D') :
+    TauCeti.UnitGradedNatTrans.toOrdinary (TauCeti.UnitGradedNatTrans.id F) = 𝟙 F.forget := by
   ext X
-  have hX : (toOrdinary (id F)).app
+  have hX : (TauCeti.UnitGradedNatTrans.toOrdinary (TauCeti.UnitGradedNatTrans.id F)).app
       (ForgetEnrichment.of V (ForgetEnrichment.to V X)) =
       (𝟙 F.forget : F.forget ⟶ F.forget).app
         (ForgetEnrichment.of V (ForgetEnrichment.to V X)) := by
-    simp only [toOrdinary_app, id_app, ForgetEnrichment.homOf_eId, NatTrans.id_app,
-      EnrichedFunctor.forget_obj, ForgetEnrichment.to_of]
+    simp only [TauCeti.UnitGradedNatTrans.toOrdinary_app,
+      TauCeti.UnitGradedNatTrans.id_app, ForgetEnrichment.homOf_eId, NatTrans.id_app,
+      forget_obj, ForgetEnrichment.to_of]
   simpa only [ForgetEnrichment.of_to] using hX
+
+end CategoryTheory.EnrichedFunctor
+
+namespace TauCeti.UnitGradedNatTrans
+
+variable {V : Type v} [Category.{w} V] [MonoidalCategory V] [BraidedCategory V]
+variable {C' : Type u₁} {D' : Type u₂} [EnrichedCategory V C'] [EnrichedCategory V D']
+variable {F G H K : EnrichedFunctor V C' D'}
 
 /-- Ordinary components determine a whole unit-graded natural transformation. -/
 theorem toOrdinary_injective :
@@ -72,6 +88,7 @@ theorem toOrdinary_injective :
   simpa only [ForgetEnrichment.to_of, ForgetEnrichment.homTo_homOf] using hTo
 
 /-- Composition of whole unit-graded transformations is associative. -/
+@[simp]
 theorem comp_assoc (α : UnitGradedNatTrans F G) (β : UnitGradedNatTrans G H)
     (γ : UnitGradedNatTrans H K) : comp (comp α β) γ = comp α (comp β γ) := by
   apply toOrdinary_injective
@@ -81,22 +98,24 @@ theorem comp_assoc (α : UnitGradedNatTrans F G) (β : UnitGradedNatTrans G H)
 @[simp]
 theorem id_comp (α : UnitGradedNatTrans F G) : comp (id F) α = α := by
   apply toOrdinary_injective
-  simp only [toOrdinary_comp, toOrdinary_id, Category.id_comp]
+  simp only [toOrdinary_comp, EnrichedFunctor.unitGradedToOrdinary_id, Category.id_comp]
 
 /-- The identity is a right identity for whole unit-graded composition. -/
 @[simp]
 theorem comp_id (α : UnitGradedNatTrans F G) : comp α (id G) = α := by
   apply toOrdinary_injective
-  simp only [toOrdinary_comp, toOrdinary_id, Category.comp_id]
+  simp only [toOrdinary_comp, EnrichedFunctor.unitGradedToOrdinary_id, Category.comp_id]
 
 /-- A right and a left inverse of the same whole unit-graded transformation agree. -/
 theorem inverse_unique (α : UnitGradedNatTrans F G) (β γ : UnitGradedNatTrans G F)
     (hαβ : comp α β = id F) (hγα : comp γ α = id G) : β = γ := by
   apply toOrdinary_injective
   have hαβ' : toOrdinary α ≫ toOrdinary β = 𝟙 F.forget := by
-    simpa only [toOrdinary_comp, toOrdinary_id] using congrArg toOrdinary hαβ
+    simpa only [toOrdinary_comp, EnrichedFunctor.unitGradedToOrdinary_id] using
+      congrArg toOrdinary hαβ
   have hγα' : toOrdinary γ ≫ toOrdinary α = 𝟙 G.forget := by
-    simpa only [toOrdinary_comp, toOrdinary_id] using congrArg toOrdinary hγα
+    simpa only [toOrdinary_comp, EnrichedFunctor.unitGradedToOrdinary_id] using
+      congrArg toOrdinary hγα
   calc
     toOrdinary β = 𝟙 G.forget ≫ toOrdinary β := (Category.id_comp _).symm
     _ = (toOrdinary γ ≫ toOrdinary α) ≫ toOrdinary β := by rw [hγα']

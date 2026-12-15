@@ -283,6 +283,14 @@ lemma const_smul (h : UniformlyEllipticOn Ω a lam Lam) {c : ℝ} (hc : 0 < c) :
       mul_assoc, mul_assoc]
     exact mul_le_mul_of_nonneg_left (by simpa only [mul_assoc] using h.upper_bound hx η ξ) hc.le
 
+/-- Dividing the coefficient field by its lower ellipticity constant `λ` normalizes the
+ellipticity constants to `1` and `ratio`, for any bound `Λ ≤ ratio · λ`. -/
+lemma inv_smul_of_le_mul (h : UniformlyEllipticOn Ω a lam Lam) {ratio : ℝ}
+    (hratio : Lam ≤ ratio * lam) : UniformlyEllipticOn Ω (lam⁻¹ • a) 1 ratio := by
+  have hell := h.const_smul (inv_pos.2 h.pos)
+  rw [inv_mul_cancel₀ h.pos.ne'] at hell
+  exact hell.mono_constants one_pos le_rfl ((inv_mul_le_iff₀ h.pos).2 (by linarith))
+
 /-- A constructor when the side conditions and pointwise quadratic-form bounds are already
 available separately. -/
 lemma of_bounds (hlam : 0 < lam) (hlamLam : lam ≤ Lam)

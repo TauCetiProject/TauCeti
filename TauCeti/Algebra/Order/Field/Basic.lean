@@ -142,6 +142,7 @@ It also records the quadratic absorption bound `S ≤ ((M + B) / q + 1) * P` fro
   admits `δ ∈ (0, 1)` such that `r - δ` is not an integer.
 * `TauCeti.ne_intCast_of_mem_Ioo_zero_one`, `TauCeti.neg_ne_intCast_of_mem_Ioo_zero_one`: neither
   an element of `(0, 1)` nor its negation is an integer.
+* `TauCeti.ne_intCast_of_mem_Ioo_neg_one_zero`: an element of `(-1, 0)` is never an integer.
 * `TauCeti.ne_mul_intCast_of_mem_Ioo`: for `0 < p`, an element of `(p m, p (m + 1))` is not an
   integer multiple of `p`.
 * `TauCeti.add_mul_div_le_add`: `t + m * M / t ≤ m + M` for `0 < t` and `m ≤ t ≤ M`.
@@ -637,6 +638,13 @@ theorem neg_ne_intCast_of_mem_Ioo_zero_one {R : Type*} [AddCommGroupWithOne R] [
     [AddLeftMono R] [ZeroLEOneClass R] [NeZero (1 : R)] {δ : R} (hδ : δ ∈ Set.Ioo (0 : R) 1)
     (m : ℤ) : -δ ≠ m := fun hm ↦
   ne_intCast_of_mem_Ioo_zero_one hδ (-m) (by rw [Int.cast_neg, ← hm, neg_neg])
+
+/-- An element of `(-1, 0)` is never an integer. -/
+theorem ne_intCast_of_mem_Ioo_neg_one_zero {R : Type*} [AddCommGroupWithOne R] [PartialOrder R]
+    [AddLeftMono R] [ZeroLEOneClass R] [NeZero (1 : R)] {δ : R} (hδ : δ ∈ Set.Ioo (-1) 0)
+    (m : ℤ) : δ ≠ m := by
+  simpa only [neg_neg] using neg_ne_intCast_of_mem_Ioo_zero_one (δ := -δ)
+    ⟨neg_pos.mpr hδ.2, by simpa only [neg_neg] using neg_lt_neg_iff.mpr hδ.1⟩ m
 
 /-- For `0 < p`, an element strictly between the consecutive multiples `p m` and `p (m + 1)` of `p`
 is not an integer multiple of `p`. -/

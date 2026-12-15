@@ -33,6 +33,8 @@ the split basis.
   multiplication by `ι(h)` preserves the `ℓ²` operator norm; that consequence is
   `TauCeti.norm_splitInclusion_mul`, in the module
   `TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.Inclusion`.
+* `TauCeti.splitInclusion_mul_besselInclusionMatrix`: `ι(h)` acts by `h` on the standard
+  inclusion of `X₀`.
 * When `N` is not a zero divisor, the group `H = H_{ϱ+1}` of elements fixing `e_a`, `e*_a` and
   `z` is exactly `ι(U(κ))` (`TauCeti.range_splitInclusion`).
 * `ι(U(κ))` normalises the unipotent Bessel group `U`
@@ -111,6 +113,14 @@ theorem coe_splitInclusion (N : R) (h : unitaryGroup κ R) :
       Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) =
       fromBlocks 1 0 0 (fromBlocks (fromBlocks (h : Matrix κ κ R) 0 0 1) 0 0 1) := by
   simp [splitInclusion]
+
+/-- `ι(h)` acts by `h` on the `x_i`. -/
+@[simp↓]
+theorem splitInclusion_mul_besselInclusionMatrix (N : R) (h : unitaryGroup κ R) :
+    ((splitInclusion ϱ N h : GL (BesselIndex ϱ κ) R) :
+        Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) * besselInclusionMatrix =
+      besselInclusionMatrix * (h : Matrix κ κ R) := by
+  ext (a | (i | ⟨⟩) | a) j <;> simp [Matrix.mul_apply]
 
 /-- `ι(h)` fixes every basis vector of floor at most `ϱ`, so it lies in `H = H_{ϱ+1}`. The high
 `simp` priority takes precedence over the entrywise expansion `TauCeti.mem_floorFixingSubgroup`. -/
