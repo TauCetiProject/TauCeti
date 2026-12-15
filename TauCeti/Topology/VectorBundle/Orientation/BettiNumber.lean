@@ -84,6 +84,15 @@ variable {B : Type uB} [TopologicalSpace B]
   [∀ b, Module ℝ (E b)] [∀ b, TopologicalSpace (E b)] [FiberBundle F E] [VectorBundle ℝ F E]
   {ι : Type uι} [Fintype ι] {R : Type u} [Ring R] (hι : Fintype.card ι = finrank ℝ F)
 
+/-- The orientation local system indexed by `Fin n` is independent of the expression for `n`.
+Both indexing types have cardinality equal to the fibre dimension. -/
+theorem VectorBundleOrientationCover.signLocalSystem_fin_congr {m n : ℕ}
+    (hm : Fintype.card (Fin m) = finrank ℝ F) (hn : Fintype.card (Fin n) = finrank ℝ F) :
+    signLocalSystem F E R hm = signLocalSystem F E R hn := by
+  have : m = n := by simpa using hm.trans hn.symm
+  subst n
+  rfl
+
 /-- An orientation `o` of `E` identifies the homology of `B` with coefficients in the orientation
 local system with the singular homology of `B` with coefficients in `R`, through the
 trivialization of the orientation local system given by `o`
@@ -212,14 +221,8 @@ theorem VectorBundleOrientationCover.finrank_twistedHomology_signLocalSystem_uLi
         ((Fintype.card_fin _).trans (finrank_fin_fun ℝ).symm)) m) := by
   have hι : Fintype.card (Fin r) = finrank ℝ (ULift.{w} (Fin r) → ℝ) := by simp
   -- The orientations are indexed by `Fin |ULift (Fin r)|`, that is by `Fin r`.
-  have hfin : ∀ a : ℕ, a = r → ∀ (ha : Fintype.card (Fin a) = finrank ℝ (ULift.{w} (Fin r) → ℝ)),
-      finrank K (twistedHomology.{u, uB, max uE u}
-        (signLocalSystem (ULift.{w} (Fin r) → ℝ) E K ha) m) =
-        finrank K (twistedHomology.{u, uB, max uE u}
-          (signLocalSystem (ULift.{w} (Fin r) → ℝ) E K hι) m) := by
-    rintro a rfl ha
-    rfl
-  rw [hfin _ (by simp)]
+  rw [signLocalSystem_fin_congr (E := E) (R := K) (m := Fintype.card (ULift.{w} (Fin r)))
+    _ hι]
   -- The identity of the fibres identifies the two orientation local systems.
   exact (asIso (twistedHomologyCoefficientMap (signLocalSystemIsoOfFiberwise K
     ((Fintype.card_fin _).trans (finrank_fin_fun ℝ).symm) hι

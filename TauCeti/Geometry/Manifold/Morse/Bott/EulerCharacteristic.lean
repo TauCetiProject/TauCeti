@@ -114,14 +114,6 @@ CW type, as a compact manifold does, then `rank Hₖ(S j; o(ν⁻ j) ⊗ K) = 0`
 any nontrivial ring `K`. -/
 theorem eventually_twistedBettiNumber_eq_zero (j : ι) [FiniteCWType (S j)] :
     ∀ᶠ k in atTop, h.twistedBettiNumber hn hdim g hV K j k = 0 := by
-  let _ : ∀ j, FiberBundle (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
-    fun j ↦ (i j).normalSpaceFiberBundle hn (hdim j)
-  let _ : ∀ j, VectorBundle ℝ (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
-    fun j ↦ (i j).normalSpaceVectorBundle hn (hdim j)
-  let _ := subbundleTopology (P j) (F' := Fin (r j) → ℝ)
-    ((h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn (g j).toRiemannianMetric)
-  let _ := (hV j).fiberBundle
-  have := (hV j).vectorBundle
   simp only [twistedBettiNumber_def]
   exact (eventually_isZero_twistedHomology_of_finiteCWType (S j) _).mono fun _ ↦
     ModuleCat.finrank_eq_zero_of_isZero
@@ -133,17 +125,8 @@ variable [DivisionRing K] in
 orientable. -/
 theorem finsum_neg_one_pow_mul_twistedBettiNumber (j : ι) [FiniteCWType (S j)] :
     ∑ᶠ k : ℕ, (-1 : ℤ) ^ k * h.twistedBettiNumber hn hdim g hV K j k = eulerChar (S j) := by
-  let _ : ∀ j, FiberBundle (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
-    fun j ↦ (i j).normalSpaceFiberBundle hn (hdim j)
-  let _ : ∀ j, VectorBundle ℝ (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
-    fun j ↦ (i j).normalSpaceVectorBundle hn (hdim j)
-  let _ := subbundleTopology (P j) (F' := Fin (r j) → ℝ)
-    ((h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn (g j).toRiemannianMetric)
-  let _ := (hV j).fiberBundle
-  have := (hV j).vectorBundle
-  simp only [twistedBettiNumber_def]
-  exact finsum_finrank_twistedHomology_signLocalSystem _
-
+  simp only [twistedBettiNumber_def, negativeNormalOrientationSystem,
+    finsum_finrank_twistedHomology_signLocalSystem]
 end Twisted
 
 /-! ### The Euler characteristic of `M` -/
