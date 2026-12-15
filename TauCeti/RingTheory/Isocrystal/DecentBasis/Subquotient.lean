@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Quotient.Basic
 public import TauCeti.RingTheory.Isocrystal.DecentBasis.Fiber
 import TauCeti.InformationTheory.Coding.InformationSet
 import TauCeti.LinearAlgebra.LinearIndependent.Extend
+import TauCeti.LinearAlgebra.LinearMap.Semiconj
 
 /-!
 # Decent bases of stable subspaces and quotients
@@ -119,14 +120,6 @@ section Stable
 variable (hW : ∀ x ∈ W, Φ x ∈ W)
 include hW
 
-/-- The inclusion of a `Φ`-stable subspace intertwines the restriction of `Φ` with `Φ`. -/
-private theorem semiconj_subtype_restrict : Function.Semiconj W.subtype (Φ.restrict hW) Φ :=
-  fun x ↦ coe_restrict_apply hW x
-
-/-- The quotient map by a `Φ`-stable subspace intertwines `Φ` with the induced map. -/
-private theorem semiconj_mkQ_mapQ : Function.Semiconj W.mkQ Φ (W.mapQ W Φ hW) :=
-  fun x ↦ (Submodule.mapQ_apply W W Φ x).symm
-
 /-- The restriction of `Φ` to a `Φ`-stable subspace `W` has a decent basis: one indexed by a
 set `s` of indices of `e`, with the same exponents `a j`, whose coordinate functionals are the
 `e`-coordinates at `s`. -/
@@ -183,7 +176,8 @@ theorem exists_basis_mapQ_iterate_eq (he : ∀ i, Φ^[r] (e i) = π ^ a i • e 
     rw [← Set.image_eq_range (W.mkQ ∘ e) t, hspan, Set.range_comp, ← Submodule.map_span,
       e.span_eq, Submodule.map_top, Submodule.range_mkQ]
   refine ⟨t, Basis.mk hli.linearIndependent htop, fun j ↦ Basis.mk_apply _ _ _, fun j ↦ ?_⟩
-  rw [Basis.mk_apply, Function.comp_apply, ← (semiconj_mkQ_mapQ hW).iterate_right r, he, map_smul]
+  rw [Basis.mk_apply, Function.comp_apply, ← (W.semiconj_mkQ_mapQ Φ hW).iterate_right r, he,
+    map_smul]
 
 /-- **The decent fibre of a quotient.** Let `W` be a `Φ`-stable subspace. If `N` has a finite
 basis `e` with `Φ ^ r (e i) = π ^ (a i) • e i`, `σ` preserves a valuation `v` with `v π ≠ 1` and
@@ -194,7 +188,7 @@ theorem map_mkQ_decentFiber (hv : ∀ x, v (σ x) = v x) (hπ : π ≠ 0) (hvπ 
     (he : ∀ i, Φ^[r] (e i) = π ^ a i • e i) :
     (Φ.decentFiber K π r).map (W.mkQ.restrictScalars K) =
       (W.mapQ W Φ hW).decentFiber K π r := by
-  refine le_antisymm (map_decentFiber_le W.mkQ (semiconj_mkQ_mapQ hW)) ?_
+  refine le_antisymm (map_decentFiber_le W.mkQ (W.semiconj_mkQ_mapQ Φ hW)) ?_
   obtain ⟨t, c, hc, hcr⟩ := exists_basis_mapQ_iterate_eq hW he
   rw [decentFiber_eq_span_range hv hπ hvπ hK hcr, Submodule.span_le]
   rintro _ ⟨j, rfl⟩
