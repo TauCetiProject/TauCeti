@@ -133,8 +133,8 @@ theorem compToNat_apply (F : Filtration ℕ m) (j : ℤ) : F.compToNat j = F j.t
 /-- Reading `F.compToNat` back along the inclusion `ℕ → ℤ` recovers `F`. -/
 @[simp]
 theorem compToNat_comp_natCast (F : Filtration ℕ m) : F.compToNat.comp Nat.mono_cast = F := by
-  ext n
-  rfl
+  refine Filtration.ext <| funext fun n ↦ ?_
+  simp only [comp_apply, compToNat_apply, Int.toNat_natCast]
 
 /-- The tail σ-algebra `⨅ j, F j.toNat` of `F.compToNat` is `F 0`. -/
 theorem iInf_compToNat (F : Filtration ℕ m) : ⨅ j, F.compToNat j = F 0 :=

@@ -35,9 +35,7 @@ measurable for `⨅ i, ℱ i` and σ-integrable at every level, the process
 (`TauCeti.MartingaleOnCover.add_sub_min`) that equals `c` up to time `a` and `c + (f b - f a)`
 from time `b` on. On `ℤ`, a martingale on a cover with `f b ∈ L¹`,
 stopped at time `b` and shifted to start at time `a`, is a martingale for the shifted filtration
-`k ↦ ℱ (a + k)` indexed by `ℕ` (`TauCeti.MartingaleOnCover.martingale_min_add_natCast`); if `f`
-is already almost everywhere constant from time `b` on, no stopping is needed
-(`TauCeti.MartingaleOnCover.martingale_natCast_add`).
+`k ↦ ℱ (a + k)` indexed by `ℕ` (`TauCeti.MartingaleOnCover.martingale_min_add_natCast`).
 
 On a σ-finite filtration, sampling at a stopping time bounded by `j` contracts every `Lᵖ`
 seminorm, `1 ≤ p ≤ ∞`, onto that of `f j` (`TauCeti.MartingaleOnCover.eLpNorm_stoppedValue_le`).
@@ -279,22 +277,6 @@ theorem martingale_min_add_natCast [CompleteSpace E] {ℱ : Filtration ℤ m}
     memLp_one_iff_integrable.1 <| hf.memLp_of_le (i := min (a + k) b)
       (min_le_right _ _) le_rfl (memLp_one_iff_integrable.2 hfb)
   exact (martingaleOnCover_iff hint).1 (hfst.comp _)
-
-/-- A martingale on a cover indexed by `ℤ` that is almost everywhere constant from time `b` on,
-with `f b ∈ L¹`, is read from any time `a` on a martingale for the shifted filtration
-`k ↦ ℱ (a + k)` indexed by `ℕ`. -/
-theorem martingale_natCast_add [CompleteSpace E] {ℱ : Filtration ℤ m}
-    [SigmaFiniteFiltration μ ℱ] {f : ℤ → Ω → E} (hf : MartingaleOnCover f ℱ μ) {b : ℤ}
-    (hb : ∀ j, b ≤ j → f j =ᵐ[μ] f b) (hfb : Integrable (f b) μ) (a : ℤ) :
-    Martingale (fun k : ℕ ↦ f (a + k)) (ℱ.comp (Nat.mono_cast.const_add a)) μ := by
-  have hm := hf.martingale_min_add_natCast hfb a
-  have hfg (k : ℕ) : f (min (a + k) b) =ᵐ[μ] f (a + k) := by
-    rcases le_total (a + k) b with h | h
-    · rw [min_eq_left h]
-    · rw [min_eq_right h]
-      exact (hb _ h).symm
-  exact ⟨hf.stronglyAdapted.comp _, fun i j hij ↦
-    (condExp_congr_ae (hfg j).symm).trans ((hm.condExp_ae_eq hij).trans (hfg i))⟩
 
 end MartingaleOnCover
 
