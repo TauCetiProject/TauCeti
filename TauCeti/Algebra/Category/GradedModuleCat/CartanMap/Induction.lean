@@ -9,7 +9,7 @@ public import TauCeti.LinearAlgebra.LinearMap.Range
 public import TauCeti.Algebra.Category.GradedModuleCat.CartanMap.Ideal
 public import TauCeti.Algebra.Category.GradedModuleCat.Idempotent.Induction
 public import TauCeti.Algebra.Category.GradedModuleCat.CartanMap.HomCoordinate
-import TauCeti.CategoryTheory.Linear.Adjunction
+import TauCeti.CategoryTheory.Adjunction.Linear
 
 /-!
 # Graded induction on `K₀^gr(proj)`
@@ -249,7 +249,7 @@ theorem gradedHomShiftCoordinate_gradedFiniteProjectiveModulesK0Induction
     ((he.gradedInductionAdjunction he₀ φ hφ).homLinearEquiv k P.obj (N.shiftObj j)).trans <|
       Linear.homCongr k (Iso.refl P.obj) <|
         (restrictScalars φ hφ).mapIso ((he.gradedCornerShiftIso he₀ j).app N) ≪≫
-          (restrictScalarsShiftFunctorIso φ hφ j).app ((he.gradedCornerFunctor he₀).obj N)
+          (restrictScalarsShiftIso φ hφ j).app ((he.gradedCornerFunctor he₀).obj N)
 
 end IsIdempotentElem
 
