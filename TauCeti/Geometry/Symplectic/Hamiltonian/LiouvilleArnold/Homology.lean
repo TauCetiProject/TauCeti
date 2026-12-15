@@ -32,9 +32,9 @@ The orbit map descends to a homeomorphism from the orbit space of translation by
 (`TauCeti.SmoothTwoForm.IsSymplectic.orbitRelQuotientHamiltonianFlowStabilizerHomeomorph`); this
 orbit space is the model of `(ι → ℝ) / Λ` on which `AddSubgroup.orbitRelQuotientFirstHomologyEquiv`
 computes first homology, and the isomorphism is that computation transported along the
-homeomorphism by `AddSubgroup.firstHomologyEquivOfHomeomorph`. The same construction gives
+homeomorphism by `AddSubgroup.firstHomologyEquivOfHomeomorph`. This is built the same way as
 `TauCeti.lieExpFirstHomologyEquiv` for the first homology of a connected commutative Lie group,
-with the orbit map of the flow action in place of the exponential.
+with the orbit map `v ↦ v • x` in place of the exponential.
 
 The class of a loop `γ` in `L` goes to `Γ 1 - Γ 0` for any continuous `Γ : [0, 1] → ι → ℝ` with
 `γ t = Γ t • x` (`hamiltonianFlowFirstHomologyEquiv_loopClass`, in the namespace

@@ -31,7 +31,7 @@ loops through `x` (`TauCeti.sphericalPendulumFirstHomologyBasis`):
 * `γ_J`, the period loop `t ↦ (0, 2π t) • x` of `(0, 2π)`: one full turn of the rotation flow about
   the vertical axis.
 
-The class of a loop `t ↦ Γ(t) • x` depends only on the endpoint `Γ(1) - Γ(0)` of the path `Γ` in
+The class of a loop `t ↦ Γ(t) • x` depends only on the displacement `Γ(1) - Γ(0)` of the path `Γ` in
 `ℝ²` (`TauCeti.SmoothTwoForm.IsSymplectic.hamiltonianFlowFirstHomologyEquiv_loopClass`). So `γ₂`
 has the class of the loop that follows the energy flow for the time `T` of one oscillation of the
 height and then the rotation flow backwards through the angle `Θ` swept meanwhile.
