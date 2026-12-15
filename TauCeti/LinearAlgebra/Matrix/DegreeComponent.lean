@@ -18,6 +18,11 @@ are stable under projection onto the individual grades, each degree component of
 carrying one to the other also carries one to the other. The submodules can be over a smaller
 coefficient ring than the matrix entries, as in applications to integral lattices.
 
+`ofGradeBlocks` assembles a matrix from blocks at a fixed grade gap. The file also gives
+formulas for a block of a product with a block triangular matrix when the other factor
+vanishes below a grade gap. In these formulas the triangular factor contributes only a
+diagonal block.
+
 The degree-component preservation argument follows `New.Grading.mulVec_mem_of_homogeneous`
 in `New/UpperBound/Seesaw/Frequency.lean` of [lsernau/grh-lean][short-proof].
 

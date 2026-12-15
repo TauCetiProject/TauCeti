@@ -156,10 +156,8 @@ theorem blockLaurentPolyToGerm_apply (m n : ℤ) (u : Fin (n - m).toNat → Matr
     blockLaurentPolyToGerm m n u = ∑ r : Fin (n - m).toNat,
       coordinate (0 : K) ^ ((r : ℤ) - n) • (u r).map (algebraMap K _) := by
   simp only [blockLaurentPolyToGerm, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    Finsupp.lmapDomain_apply, matrixOfLaurentCoeffs, Finsupp.lsum_apply]
-  rw [Finsupp.sum_mapDomain_index (fun _ ↦ map_zero _) (fun _ _ _ ↦ map_add _ _ _),
-    Finsupp.sum_fintype _ _ (fun _ ↦ map_zero _)]
-  rfl
+    Finsupp.lmapDomain_apply, Finsupp.mapDomain_fintype, map_sum,
+    Finsupp.linearEquivFunOnFinite_symm_apply, matrixOfLaurentCoeffs_single]
 
 /-- The coefficient matrix of an interval polynomial in the degree indexed by `r`. -/
 @[simp↓]
@@ -168,8 +166,8 @@ theorem meromorphicLaurentCoeff_blockLaurentPolyToGerm_fin (m n : ℤ)
     (blockLaurentPolyToGerm m n u).meromorphicLaurentCoeff ((r : ℤ) - n) = u r := by
   simp only [blockLaurentPolyToGerm, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     Finsupp.lmapDomain_apply, meromorphicLaurentCoeff_matrixOfLaurentCoeffs]
-  rw [Finsupp.mapDomain_apply_of_injective (fun a b h ↦ Fin.ext (by omega))]
-  rfl
+  rw [Finsupp.mapDomain_apply_of_injective (fun a b h ↦ Fin.ext (by omega)),
+    Finsupp.linearEquivFunOnFinite_symm_apply]
 
 /-- Coefficient matrices of an interval polynomial vanish outside its interval. -/
 @[simp↓]

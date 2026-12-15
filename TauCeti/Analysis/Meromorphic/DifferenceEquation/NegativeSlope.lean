@@ -247,8 +247,9 @@ private theorem eq_zero_of_rescaleSubMonomial_coeff_zero (q : 𝕜ˣ) (hq : ‖(
       exact congrFun hz m.toNat
   exact h.trans (map_zero _).symm
 
-/-- The normalized difference operator has zero solution whenever its image is supported in
-the polynomial window, for a contracting dilation and invertible constant matrix. -/
+/-- For a contracting dilation, a positive degree bound `d` and an invertible constant matrix
+`C`, any vector germ `x` for which `rescaleSubMonomial q d C.val x` is a vector polynomial of
+degree less than `d` must be zero. -/
 theorem eq_zero_of_rescaleSubMonomial_mem_range (q : 𝕜ˣ) (hq : ‖(q : 𝕜)‖ < 1)
     {d : ℕ} (hd : 0 < d) (C : GL ι 𝕜) {x : ι → K}
     (hx : rescaleSubMonomial q d C.val x ∈ LinearMap.range (polynomialDegreeLTToGerm d)) :
