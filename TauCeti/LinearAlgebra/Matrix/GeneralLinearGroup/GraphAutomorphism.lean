@@ -94,7 +94,7 @@ private theorem coe_typeAGraphSign (i : Fin (r + 1)) :
 /-- The signed reversal matrix `Q` used in the pinned type-`A_r` graph automorphism. It first
 reverses the standard basis and then applies alternating signs. -/
 def typeAGraphConjugator (r : ℕ) (A : Type u) [Ring A] : GL (Fin (r + 1)) A :=
-  diagGL (typeAGraphSign (A := A)) * permutationGL (k := A) Fin.revPerm
+  GeneralLinearGroup.diagonal (typeAGraphSign (A := A)) * permutationGL (k := A) Fin.revPerm
 
 /-- The signed reversal matrix has its alternating signs on the anti-diagonal. -/
 @[simp]
@@ -104,7 +104,7 @@ theorem typeAGraphConjugator_apply (r : ℕ) (i j : Fin (r + 1)) :
   rw [typeAGraphConjugator, coe_mul_permutationGL_apply]
   have h : (i = j.rev) ↔ (j = i.rev) := by
     rw [← Fin.rev_eq_iff, eq_comm]
-  simp only [Fin.revPerm_apply, diagGL_apply, coe_typeAGraphSign, h]
+  simp only [Fin.revPerm_apply, GeneralLinearGroup.coe_diagonal_apply_apply, coe_typeAGraphSign, h]
 
 /-- The signed reversal form in dimension three. -/
 theorem coe_typeAGraphConjugator_two :
@@ -168,11 +168,12 @@ private theorem permutationGL_rev_inv {A : Type u} [Semiring A] (r : ℕ) :
 theorem typeAGraphConjugator_mul_self (r : ℕ) :
     typeAGraphConjugator r A * typeAGraphConjugator r A =
       Matrix.GeneralLinearGroup.scalar (Fin (r + 1)) ((-1 : Aˣ) ^ r) := by
-  let d : GL (Fin (r + 1)) A := diagGL (typeAGraphSign (A := A))
+  let d : GL (Fin (r + 1)) A := GeneralLinearGroup.diagonal (typeAGraphSign (A := A))
   let p : GL (Fin (r + 1)) A := permutationGL (k := A) Fin.revPerm
   have hp : p * p = 1 :=
     inv_eq_iff_mul_eq_one.mp (permutationGL_rev_inv (A := A) r)
-  have hpd : p * d * p⁻¹ = diagGL (fun i => typeAGraphSign (A := A) i.rev) := by
+  have hpd : p * d * p⁻¹ = GeneralLinearGroup.diagonal (fun i => typeAGraphSign (A := A) i.rev) :=
+      by
     simpa only [p, d, Equiv.Perm.inv_def, Fin.revPerm_symm, Fin.revPerm_apply] using
       permutationGL_mul_diagGL_mul_inv (k := A)
         (Fin.revPerm : Equiv.Perm (Fin (r + 1))) (typeAGraphSign (A := A))
@@ -180,12 +181,13 @@ theorem typeAGraphConjugator_mul_self (r : ℕ) :
   change (d * p) * (d * p) = _
   calc
     _ = d * (p * d * p⁻¹) * (p * p) := by group
-    _ = d * diagGL (fun i => typeAGraphSign (A := A) i.rev) * 1 := by rw [hpd, hp]
-    _ = diagGL (fun i =>
+    _ = d * GeneralLinearGroup.diagonal (fun i => typeAGraphSign (A := A) i.rev) * 1 :=
+        by rw [hpd, hp]
+    _ = GeneralLinearGroup.diagonal (fun i =>
         typeAGraphSign (A := A) i * typeAGraphSign (A := A) i.rev) := by
       rw [mul_one, ← map_mul]
       rfl
-    _ = diagGL (fun _ : Fin (r + 1) => (-1 : Aˣ) ^ r) := by
+    _ = GeneralLinearGroup.diagonal (fun _ : Fin (r + 1) => (-1 : Aˣ) ^ r) := by
       congr 1
       funext i
       simp only [typeAGraphSign, ← pow_add]
@@ -209,20 +211,24 @@ theorem typeAGraphConjugator_two_inv :
 /-- Conjugation by the signed reversal matrix reverses the diagonal entries. -/
 @[simp]
 theorem typeAGraphConjugator_mul_diagGL_mul_inv (r : ℕ) (d : Fin (r + 1) → Aˣ) :
-    typeAGraphConjugator r A * diagGL d * (typeAGraphConjugator r A)⁻¹ =
-      diagGL (fun i => d i.rev) := by
+    typeAGraphConjugator r A * GeneralLinearGroup.diagonal d * (typeAGraphConjugator r A)⁻¹ =
+      GeneralLinearGroup.diagonal (fun i => d i.rev) := by
   let s : Fin (r + 1) → Aˣ := typeAGraphSign (A := A)
   let p : GL (Fin (r + 1)) A := permutationGL (k := A) Fin.revPerm
-  have hp : p * diagGL d * p⁻¹ = diagGL (fun i => d i.rev) := by
+  have hp : p * GeneralLinearGroup.diagonal d * p⁻¹ = GeneralLinearGroup.diagonal (fun i =>
+      d i.rev) := by
     simpa only [p, Equiv.Perm.inv_def, Fin.revPerm_symm, Fin.revPerm_apply] using
       permutationGL_mul_diagGL_mul_inv (k := A)
         (Fin.revPerm : Equiv.Perm (Fin (r + 1))) d
   -- Normalize the public conjugator definition to the local signed diagonal and reversal.
-  change (diagGL s * p) * diagGL d * (diagGL s * p)⁻¹ = _
+  change (GeneralLinearGroup.diagonal s * p) * GeneralLinearGroup.diagonal d *
+      (GeneralLinearGroup.diagonal s * p)⁻¹ = _
   calc
-    _ = diagGL s * (p * diagGL d * p⁻¹) * (diagGL s)⁻¹ := by group
-    _ = diagGL s * diagGL (fun i => d i.rev) * (diagGL s)⁻¹ := by rw [hp]
-    _ = diagGL (fun i => d i.rev) := by
+    _ = GeneralLinearGroup.diagonal s * (p * GeneralLinearGroup.diagonal d * p⁻¹) *
+        (GeneralLinearGroup.diagonal s)⁻¹ := by group
+    _ = GeneralLinearGroup.diagonal s * GeneralLinearGroup.diagonal (fun i => d i.rev) *
+        (GeneralLinearGroup.diagonal s)⁻¹ := by rw [hp]
+    _ = GeneralLinearGroup.diagonal (fun i => d i.rev) := by
       rw [← map_inv]
       simp only [← map_mul]
       congr 1
@@ -289,9 +295,11 @@ theorem typeAGraphAutomorphism_apply_apply (r : ℕ) (g : GL (Fin (r + 1)) A)
   rw [permutationGL_rev_inv] at hmiddle
   -- Regroup the signed conjugation so diagonal multiplication acts only on the outside.
   rw [typeAGraphAutomorphism_apply, typeAGraphConjugator, _root_.mul_inv_rev,
-    ← mul_assoc, mul_assoc (diagGL _), mul_assoc (diagGL _),
-    permutationGL_rev_inv, ← map_inv (diagGL (k := A))]
-  rw [Units.val_mul, Units.val_mul, diagGL_coe, diagGL_coe,
+    ← mul_assoc, mul_assoc (GeneralLinearGroup.diagonal _),
+        mul_assoc (GeneralLinearGroup.diagonal _),
+    permutationGL_rev_inv, ← map_inv (GeneralLinearGroup.diagonal (R := A))]
+  rw [Units.val_mul, Units.val_mul, GeneralLinearGroup.coe_diagonal_apply,
+      GeneralLinearGroup.coe_diagonal_apply,
     Matrix.mul_diagonal, Matrix.diagonal_mul, hmiddle]
   simp [Matrix.GeneralLinearGroup.coe_inverseTranspose, typeAGraphSign]
 
@@ -443,7 +451,7 @@ private theorem typeAGraphAutomorphism_transvectionUnit_aux (r : ℕ)
         ((typeAGraphSign (A := A) j.rev : A) * (-c) *
           ((typeAGraphSign (A := A) i.rev)⁻¹ : Aˣ)) := by
   rw [typeAGraphAutomorphism_apply, inverseTranspose_transvectionUnit]
-  let d : GL (Fin (r + 1)) A := diagGL (typeAGraphSign (A := A))
+  let d : GL (Fin (r + 1)) A := GeneralLinearGroup.diagonal (typeAGraphSign (A := A))
   let p : GL (Fin (r + 1)) A := permutationGL (k := A) Fin.revPerm
   -- Unfold the public conjugator into the local diagonal/reversal factors; rewriting cannot
   -- match this factorization beneath both multiplication and inversion at once.
@@ -520,8 +528,8 @@ theorem typeAGraphAutomorphism_transvectionUnit_lower (r : ℕ) (i : Fin r) (c :
 entries. -/
 @[simp]
 theorem typeAGraphAutomorphism_diagGL (r : ℕ) (d : Fin (r + 1) → Aˣ) :
-    typeAGraphAutomorphism r A (diagGL d) =
-      diagGL (fun i => (d i.rev)⁻¹) := by
+    typeAGraphAutomorphism r A (GeneralLinearGroup.diagonal d) =
+      GeneralLinearGroup.diagonal (fun i => (d i.rev)⁻¹) := by
   rw [typeAGraphAutomorphism_apply, inverseTranspose_diagGL,
     typeAGraphConjugator_mul_diagGL_mul_inv]
 

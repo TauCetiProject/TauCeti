@@ -17,6 +17,9 @@ The units `Mˣ` of a topological monoid `M` carry the topology induced by `u ↦
 file records consequences of that definition.
 
 * The units of a `T₁` monoid form a `T₁` space, without a continuity assumption on multiplication.
+* Inversion on `Mˣ` is continuous for any topology on `M`: its coordinates in `M × Mᵐᵒᵖ` are
+  `u ↦ u⁻¹` and `u ↦ u`. Mathlib obtains this only through `Units.instIsTopologicalGroup`, which
+  needs continuous multiplication on `M`.
 * The neighbourhood filter of a unit `u` is the meet of the pullbacks of the neighbourhood filters
   of `u` and of `u⁻¹` along the coercion and the inverse coercion.  Concretely, a set is a
   neighbourhood of `u` in `Mˣ` exactly when it contains every unit `v` with `v` in a prescribed
@@ -31,12 +34,15 @@ file records consequences of that definition.
 * Whenever `Units.val : Mˣ → M` is a topological embedding onto `{m : M | IsUnit m}`, the set of
   units is path-connected if and only if the topological group `Mˣ` is.
 * A homomorphism from a group with continuous inversion into `Mˣ` is continuous exactly when its
-  values in `M` are, since its inverses are its values at inverses.
+  values in `M` are, since its inverses are its values at inverses. With `Units.instContinuousInv`
+  this applies to homomorphisms out of `Mˣ` for any topological monoid `M`, for instance out of
+  `GL n R` for a commutative semiring `R` with an arbitrary topology.
 * The isomorphism `ContinuousMulEquiv.piUnits : (Π i, M i)ˣ ≃ₜ* Π i, (M i)ˣ` acts on values.
 
 ## Main results
 
 * `Units.instT1Space`: the `T₁` separation property for units.
+* `Units.instContinuousInv`: inversion on `Mˣ` is continuous.
 * `Units.nhds_eq_comap_inf`: the neighbourhood filter of a unit.
 * `Units.mem_nhds_iff`: the resulting membership criterion for neighbourhoods of a unit.
 * `Units.instSigmaCompactSpace`: the units of a σ-compact monoid are σ-compact.
@@ -47,7 +53,8 @@ file records consequences of that definition.
   preconnected sets of units.
 * `Topology.IsEmbedding.isPathConnected_isUnit_iff`: when `Units.val : Mˣ → M` is an embedding,
   `{m : M | IsUnit m}` is path-connected if and only if `Mˣ` is.
-* `MonoidHom.continuous_iff_continuous_val`: continuity of a homomorphism into the units.
+* `MonoidHom.continuous_iff_continuous_val`, `MonoidHom.continuous_iff_continuous_val_subgroup`:
+  continuity of a homomorphism into the units, or into a subgroup of them.
 * `ContinuousMulEquiv.val_piUnits_apply`, `ContinuousMulEquiv.val_piUnits_symm_apply`: the
   evaluation lemmas of `ContinuousMulEquiv.piUnits` and its inverse.
 -/
@@ -64,6 +71,13 @@ variable {M : Type*} [Monoid M] [TopologicalSpace M]
 @[to_additive /-- The additive units of a `T₁` additive monoid form a `T₁` space. -/]
 instance instT1Space [T1Space M] : T1Space Mˣ :=
   t1Space_of_injective_of_continuous val_injective continuous_val
+
+/-- **Inversion on the units is continuous**, for any topology on the monoid: the coordinates of
+`u ↦ u⁻¹` in `M × Mᵐᵒᵖ` are `u ↦ u⁻¹` and `u ↦ u`. -/
+@[to_additive /-- **Negation on the additive units is continuous**, for any topology on the
+additive monoid: the coordinates of `u ↦ -u` are `u ↦ -u` and `u ↦ u`. -/]
+instance instContinuousInv : ContinuousInv Mˣ where
+  continuous_inv := Units.continuous_iff.2 ⟨continuous_coe_inv, continuous_val⟩
 
 /-- **The neighbourhood filter of a unit** is the meet of the pullbacks of the neighbourhood
 filters of the unit and of its inverse along the two coercions to `M`. -/
@@ -128,6 +142,12 @@ theorem MonoidHom.continuous_iff_continuous_val {G M : Type*} [Group G] [Topolog
     Continuous ρ ↔ Continuous fun g => (ρ g : M) := by
   refine ⟨fun h => Units.continuous_val.comp h, fun h => Units.continuous_iff.2 ⟨h, ?_⟩⟩
   exact (h.comp continuous_inv).congr fun g => by rw [Function.comp_apply, map_inv]
+
+/-- A homomorphism into a subgroup `H ≤ Mˣ` is continuous exactly when its values in `M` are. -/
+theorem MonoidHom.continuous_iff_continuous_val_subgroup {G M : Type*} [Group G]
+    [TopologicalSpace G] [ContinuousInv G] [Monoid M] [TopologicalSpace M] {H : Subgroup Mˣ}
+    (ρ : G →* H) : Continuous ρ ↔ Continuous fun g => ((ρ g : Mˣ) : M) :=
+  continuous_induced_rng.trans (H.subtype.comp ρ).continuous_iff_continuous_val
 
 /-- **Preconnected sets of nonzero elements pull back to preconnected sets of units.**  In a group
 with zero whose inversion is continuous away from zero, the coercion from the units is a

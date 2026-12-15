@@ -69,6 +69,22 @@ end LowerIndex
 abbrev HomogeneousLowerIndex (A : SymmetrizableDatum I) :=
   {a : FilteredLowerIndex A // a.val.IsHomogeneous}
 
+/-- The filtered lower parameters of weight strictly smaller than the leading weight. -/
+abbrev StrictLowerIndex (A : SymmetrizableDatum I) :=
+  {a : FilteredLowerIndex A // ¬a.val.IsHomogeneous}
+
+/-- A homogeneous lower parameter has the leading weight. -/
+@[simp]
+theorem HomogeneousLowerIndex.isHomogeneous (a : HomogeneousLowerIndex A) :
+    a.val.val.IsHomogeneous :=
+  a.property
+
+/-- A strictly lower-weight parameter does not have the leading weight. -/
+@[simp]
+theorem StrictLowerIndex.not_isHomogeneous (a : StrictLowerIndex A) :
+    ¬a.val.val.IsHomogeneous :=
+  a.property
+
 /-- The integer Laurent polynomial ring in the leading units and homogeneous lower parameters. -/
 abbrev HomogeneousCoefficients (A : SymmetrizableDatum I) :=
   AddMonoidAlgebra (MvPolynomial (HomogeneousLowerIndex A) ℤ) (LeadingIndex A →₀ ℤ)
@@ -87,10 +103,32 @@ def project : FilteredCoefficients A →+* HomogeneousCoefficients A :=
 def embed : HomogeneousCoefficients A →+* FilteredCoefficients A :=
   AddMonoidAlgebra.mapRingHom _ (MvPolynomial.rename Subtype.val).toRingHom
 
+/-- Homogeneous coefficients act on filtered coefficients by including their parameters. -/
+instance : Algebra (HomogeneousCoefficients A) (FilteredCoefficients A) :=
+  (embed A).toAlgebra
+
+/-- The scalar map is the inclusion of homogeneous parameters. -/
+@[simp]
+theorem algebraMap_eq_embed :
+    algebraMap (HomogeneousCoefficients A) (FilteredCoefficients A) = embed A := (rfl)
+
 /-- Including homogeneous coefficients and then projecting recovers them. -/
 @[simp]
 theorem project_embed (x : HomogeneousCoefficients A) : project A (embed A x) = x :=
   AddMonoidAlgebra.mapRingHom_killCompl_mapRingHom_rename _ x
+
+/-- Homogeneous reduction as a homomorphism of algebras over homogeneous coefficients. -/
+def projectAlgHom :
+    FilteredCoefficients A →ₐ[HomogeneousCoefficients A] HomogeneousCoefficients A :=
+  { project A with commutes' := project_embed A }
+
+/-- Forgetting scalar compatibility recovers homogeneous reduction. -/
+@[simp]
+theorem projectAlgHom_toRingHom :
+    (projectAlgHom A : FilteredCoefficients A →+* HomogeneousCoefficients A) = project A := (rfl)
+
+@[simp]
+theorem coe_projectAlgHom : ⇑(projectAlgHom A) = project A := (rfl)
 
 /-- Every homogeneous coefficient has a filtered lift. -/
 theorem project_surjective : Function.Surjective (project A) :=

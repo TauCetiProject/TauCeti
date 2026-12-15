@@ -31,6 +31,7 @@ import TauCeti.Analysis.Complex.Wirtinger.Holomorphic
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.InnerProductSpace.TwoDim
 import TauCeti.Data.Fin.VecNotation
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 
 /-!
 # Moments of the normal slices of a closed two-form
@@ -63,6 +64,17 @@ Suppose that `T` vanishes on `E × (ℂ \ K)` for a compact set `K`. Then:
   set `U` of base points containing `z` (`TauCeti.fderiv_sliceMoment_apply_of_contDiffOn`), as for
   a form on a manifold read in a chart. For `g = wᵏ` this is `dM_k = π_*(k w^(k-1) dw ∧ T)`
   (`TauCeti.fderiv_sliceMoment_pow_apply`).
+
+For continuous `T` the slice `μ_z` is the difference of the measures with densities its positive
+and negative parts (`TauCeti.integral_withDensity_sub_integral_withDensity_eq_sliceMoment`), which
+give no mass to the complement of a disc containing `K`
+(`TauCeti.withDensity_slice_compl_closedBall_eq_zero`). These measures are finite
+(`TauCeti.isFiniteMeasure_withDensity_slice`), their masses differ by the flux of the slice
+(`TauCeti.measureReal_withDensity_sub_measureReal_withDensity_eq_integral`), and they integrate
+weights against the positive and negative parts of the density
+(`TauCeti.integral_withDensity_slice`, `TauCeti.measureReal_withDensity_slice`). This is the form
+in which results on pairs of finite measures, such as the compact moment lemma
+(`TauCeti.exists_forall_norm_integral_sub_sum_roots_le`), apply to slices.
 
 For any two-form `T`, any weight `g` and `a ≠ 0`, pulling `T` back by the fibre dilation
 `Φ_a (z, w) = (z, a w)` rescales the weight: `∫ g dμ_z(Φ_a^* T) = ∫ g(a⁻¹ w) dμ_z(T)`
@@ -452,6 +464,73 @@ theorem integral_abs_slice_le (hK : IsCompact K) (hTc : Continuous T)
     ((integrable_comp_slice hK hTc hT z (continuous_neg.max continuous_const)
       (by simp)).const_mul 2), integral_const_mul, hm]
   linarith
+
+/-- The measure with density `f(T(z, w)(∂_x, ∂_y))`, for a continuous `f`, integrates a weight
+`g` as the fibre integral of `max (f (T(z, w)(∂_x, ∂_y))) 0 • g w`. -/
+theorem integral_withDensity_slice (hTc : Continuous T) (z : E) {f : ℝ → ℝ} (hf : Continuous f)
+    (g : ℂ → F) :
+    ∫ w, g w ∂volume.withDensity (fun w ↦ ENNReal.ofReal (f (T (z, w) ![(0, 1), (0, I)]))) =
+      ∫ w, max (f (T (z, w) ![(0, 1), (0, I)])) 0 • g w :=
+  MeasureTheory.integral_withDensity_ofReal_eq_integral_max_smul
+    (hf.comp (continuous_apply_prodMk_right hTc z _)).aemeasurable g
+
+/-- The measure with density `f(T(z, w)(∂_x, ∂_y))` has total mass
+`∫ max (f (T(z, w)(∂_x, ∂_y))) 0 dw`, for a continuous `f`. -/
+theorem measureReal_withDensity_slice (hTc : Continuous T) (z : E) {f : ℝ → ℝ}
+    (hf : Continuous f) :
+    (volume.withDensity fun w ↦ ENNReal.ofReal (f (T (z, w) ![(0, 1), (0, I)]))).real univ =
+      ∫ w, max (f (T (z, w) ![(0, 1), (0, I)])) 0 := by
+  simpa using integral_withDensity_slice hTc z hf (fun _ ↦ (1 : ℝ))
+
+/-- The measure with density `f(T(z, w)(∂_x, ∂_y))`, for a continuous `f` with `f 0 = 0`, is
+finite when `T` is continuous and vanishes outside `E × K` for a compact `K`. -/
+theorem isFiniteMeasure_withDensity_slice (hK : IsCompact K) (hTc : Continuous T)
+    (hT : ∀ z, ∀ w ∉ K, T (z, w) = 0) (z : E) {f : ℝ → ℝ} (hf : Continuous f) (hf0 : f 0 = 0) :
+    IsFiniteMeasure
+      (volume.withDensity fun w ↦ ENNReal.ofReal (f (T (z, w) ![(0, 1), (0, I)]))) :=
+  isFiniteMeasure_withDensity_ofReal (integrable_comp_slice hK hTc hT z hf hf0).hasFiniteIntegral
+
+/-- **A slice as a difference of measures.** The slice `μ_z = T(z, w)(∂_x, ∂_y) dw` of a
+continuous form `T` vanishing outside `E × K` is the difference of the measures with densities its
+positive and negative parts: the integral of a continuous weight `g` against them is the slice
+moment `∫ g dμ_z`. -/
+theorem integral_withDensity_sub_integral_withDensity_eq_sliceMoment (hK : IsCompact K)
+    (hTc : Continuous T) (hT : ∀ z, ∀ w ∉ K, T (z, w) = 0) (z : E) (hg : Continuous g) :
+    ∫ w, g w ∂volume.withDensity (fun w ↦ ENNReal.ofReal (T (z, w) ![(0, 1), (0, I)])) -
+        ∫ w, g w ∂volume.withDensity
+          (fun w ↦ ENNReal.ofReal (-T (z, w) ![(0, 1), (0, I)])) =
+      sliceMoment T g z := by
+  have hc := continuous_apply_prodMk_right hTc z ![(0, 1), (0, I)]
+  rw [MeasureTheory.integral_withDensity_ofReal_eq_integral_max_smul hc.aemeasurable,
+    MeasureTheory.integral_withDensity_ofReal_eq_integral_max_smul
+      (ρ := fun w ↦ -T (z, w) ![(0, 1), (0, I)]) hc.neg.aemeasurable,
+    ← integral_sub (integrable_comp_slice_smul hK hTc hT z (continuous_id'.max continuous_const)
+        (by simp) hg)
+      (integrable_comp_slice_smul hK hTc hT z (continuous_neg.max continuous_const) (by simp) hg),
+    sliceMoment_def]
+  simp only [← sub_smul, max_zero_sub_eq_self]
+
+/-- **The flux of a slice as a difference of masses.** The masses of the measures with densities
+the positive and negative parts of the slice `μ_z` differ by its flux `∫ T(z, w)(∂_x, ∂_y) dw`. -/
+theorem measureReal_withDensity_sub_measureReal_withDensity_eq_integral (hK : IsCompact K)
+    (hTc : Continuous T) (hT : ∀ z, ∀ w ∉ K, T (z, w) = 0) (z : E) :
+    (volume.withDensity fun w ↦ ENNReal.ofReal (T (z, w) ![(0, 1), (0, I)])).real univ -
+        (volume.withDensity fun w ↦ ENNReal.ofReal (-T (z, w) ![(0, 1), (0, I)])).real univ =
+      ∫ w, T (z, w) ![(0, 1), (0, I)] := by
+  have := integral_withDensity_sub_integral_withDensity_eq_sliceMoment hK hTc hT z
+    (continuous_const (y := (1 : ℝ)))
+  simpa [sliceMoment_def] using this
+
+/-- The measure with density `f(T(z, w)(∂_x, ∂_y))`, for `f 0 = 0`, gives no mass to the
+complement of a closed disc outside which `T` vanishes. -/
+theorem withDensity_slice_compl_closedBall_eq_zero {R : ℝ} (hKR : K ⊆ Metric.closedBall 0 R)
+    (hT : ∀ z, ∀ w ∉ K, T (z, w) = 0) (z : E) {f : ℝ → ℝ} (hf0 : f 0 = 0) :
+    volume.withDensity (fun w ↦ ENNReal.ofReal (f (T (z, w) ![(0, 1), (0, I)])))
+      (Metric.closedBall 0 R)ᶜ = 0 := by
+  rw [withDensity_apply _ Metric.isClosed_closedBall.measurableSet.compl]
+  refine (setLIntegral_congr_fun Metric.isClosed_closedBall.measurableSet.compl fun w hw ↦ ?_).trans
+    (lintegral_zero (μ := volume.restrict (Metric.closedBall 0 R)ᶜ))
+  simp [hT z w fun h ↦ hw (hKR h), hf0]
 
 /-! ### Dilation of the normal fibres -/
 

@@ -12,7 +12,7 @@ public import TauCeti.Geometry.Manifold.Instances.OnePoint.Projectivization
 public import TauCeti.Geometry.Manifold.Projectivization.LineBundle
 import TauCeti.Topology.OpenPartialHomeomorph.Continuity
 import TauCeti.Topology.Separation.Hausdorff
-import TauCeti.Topology.Sheaves.Cech.Functoriality
+import TauCeti.Topology.Sheaves.Cech.ClosedEmbedding
 
 /-!
 # The first cohomology of `𝒪(k)` on the complex projective line
@@ -38,8 +38,7 @@ holomorphic sections of `𝒪(k)` with `𝒪(k [∞])` (`Projectivization.twistC
 isomorphism of presheaves by `Projectivization.isIso_twistCoreDivisorHom`). The coordinate of a
 divisor section in the frame of the chart `0` is defined at `∞` by filling the removable
 singularity of `t⁻ᵏ g(t)` (`TauCeti.RiemannSurface.toDivisorSection`). Čech cohomology is
-carried along the isomorphism by `TopCat.Hom.epi_cechCohomologyPullback`, and `𝒪(k [∞])` has
-degree `k`.
+identified in every degree by pullback along the homeomorphism, and `𝒪(k [∞])` has degree `k`.
 
 The argument uses no Serre duality: it computes `H¹(ℂℙ¹, 𝒪(k))` from the divisor sheaves of the
 Riemann sphere, whose first cohomology vanishes in degree at least `-1`.
@@ -720,6 +719,29 @@ theorem inv_twistCoreDivisorHom_app_apply {U : Opens (OnePoint ℂ)}
   rw [h, LinearEquiv.apply_symm_apply, divisorSectionOf_val_apply]
   simp only [coord, Function.comp_def]
 
+/-- The comparison between the sections of `𝒪(k[∞])` on the Riemann sphere and those of
+`𝒪(k)` on the projective line induces an isomorphism in each cohomological degree. -/
+instance (k : ℤ) (q : ℕ) :
+    IsIso (TopCat.Hom.cechCohomologyPullback projectiveLineToSphere q (twistCoreDivisorHom k)) := by
+  have : IsIso (twistCoreDivisorHom k) := isIso_twistCoreDivisorHom
+  have he : (projectiveLineToSphere : _ → _) = (equivProjectivization ℂ).symm :=
+    funext projectiveLineToSphere_apply
+  apply TopCat.Hom.isIso_cechCohomologyPullback_of_isInducing_of_isClosed_range
+  · rw [he]
+    simpa [Diffeomorph.coe_toHomeomorph] using
+      (diffeomorphProjectivization ℂ ω).symm.toHomeomorph.isInducing
+  · rw [he, (equivProjectivization ℂ).symm.surjective.range_eq]
+    exact isClosed_univ
+
+/-- Finiteness of sphere divisor cohomology transfers to the corresponding line bundle on
+`ℂℙ¹`. In degrees zero and one the divisor groups are finite-dimensional for every `k`. -/
+instance (k : ℤ) (q : ℕ)
+    [FiniteDimensional ℂ (divisorCechCohomology (k • WeilDivisor.ofPoint (∞ : OnePoint ℂ)) q)] :
+    FiniteDimensional ℂ (holomorphicSectionCechCohomology 𝓘(ℂ, Fin 1 → ℂ) ℂ
+      (twistCore (𝕜 := ℂ) (n := 1) k).Fiber q) :=
+  Module.Finite.equiv (asIso (TopCat.Hom.cechCohomologyPullback projectiveLineToSphere q
+    (twistCoreDivisorHom k))).toLinearEquiv
+
 variable (k) in
 /-- **`H¹(ℂℙ¹, 𝒪(k)) = 0` for `k ≥ -1`.** The first Čech cohomology of the sheaf of holomorphic
 sections of the line bundle `𝒪(k)` on the complex projective line vanishes for `k ≥ -1`. -/
@@ -729,14 +751,6 @@ theorem isZero_holomorphicSectionCechCohomology_one_twistCore_of_neg_one_le (hk 
   have hdeg : -1 ≤ WeilDivisor.degree (k • WeilDivisor.ofPoint (∞ : OnePoint ℂ)) := by
     rw [map_zsmul, WeilDivisor.degree_ofPoint, smul_eq_mul, mul_one]
     exact hk
-  have hind : Topology.IsInducing (equivProjectivization ℂ).symm := by
-    simpa [Diffeomorph.coe_toHomeomorph] using
-      (diffeomorphProjectivization ℂ ω).symm.toHomeomorph.isInducing
-  -- a local instance: the global one is indexed at the presheaf category of the comparison
-  -- morphism, which instance search does not match against the lemma's statement
-  have : IsIso (twistCoreDivisorHom k) := isIso_twistCoreDivisorHom
-  have := TopCat.Hom.epi_cechCohomologyPullback projectiveLineToSphere 1 (twistCoreDivisorHom k)
-    hind (equivProjectivization ℂ).symm.surjective
   exact (isZero_divisorCechCohomology_one_sphere_of_neg_one_le_degree hdeg).of_epi
     (TopCat.Hom.cechCohomologyPullback projectiveLineToSphere 1 (twistCoreDivisorHom k))
 

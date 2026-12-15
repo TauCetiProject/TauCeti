@@ -157,6 +157,42 @@ theorem ContinuousLinearMap.norm_iteratedFDeriv_le_of_bilinear_of_forall_le
       (fun i hi ↦ by simpa only [iteratedFDerivWithin_of_isOpen _ ht hxt] using h₁ i hi)
       (fun i hi ↦ by simpa only [iteratedFDerivWithin_of_isOpen _ ht hxt] using h₂ i hi)
 
+/-- The evaluated composition of two bilinear-map families satisfies a Leibniz bound
+in terms of uniform bounds for the derivatives of each family through order `k`. -/
+theorem ContDiffAt.norm_iteratedFDeriv_bilinear_comp_apply_le
+    {W : Type*} [NormedAddCommGroup W] [NormedSpace 𝕜 W]
+    {V : Type*} [NormedAddCommGroup V] [NormedSpace 𝕜 V]
+    {f : E → X →L[𝕜] Y →L[𝕜] Z} {g : E → W →L[𝕜] V →L[𝕜] Y} {x : E} {k : ℕ}
+    (hf : ContDiffAt 𝕜 k f x) (hg : ContDiffAt 𝕜 k g x) {M N : ℝ}
+    (hM : ∀ i ≤ k, ‖iteratedFDeriv 𝕜 i f x‖ ≤ M)
+    (hN : ∀ i ≤ k, ‖iteratedFDeriv 𝕜 i g x‖ ≤ N) (u : X) (v : W) (w : V) :
+    ‖iteratedFDeriv 𝕜 k (fun y ↦ f y u (g y v w)) x‖ ≤
+      (2 ^ k * M * N) * ‖u‖ * ‖v‖ * ‖w‖ := by
+  have hgv := hg.clm_apply (contDiffAt_const (c := v))
+  have hleft (i : ℕ) (hi : i ≤ k) :
+      ‖iteratedFDeriv 𝕜 i (fun y ↦ f y u) x‖ ≤ ‖u‖ * M :=
+    (norm_iteratedFDeriv_clm_apply_const hf (by exact_mod_cast hi)).trans
+      (mul_le_mul_of_nonneg_left (hM i hi) (norm_nonneg u))
+  have hright (i : ℕ) (hi : i ≤ k) :
+      ‖iteratedFDeriv 𝕜 i (fun y ↦ g y v w) x‖ ≤ ‖w‖ * (‖v‖ * N) := by
+    have hi' : (i : WithTop ℕ∞) ≤ k := by exact_mod_cast hi
+    refine (norm_iteratedFDeriv_clm_apply_const hgv hi').trans ?_
+    exact mul_le_mul_of_nonneg_left
+      ((norm_iteratedFDeriv_clm_apply_const hg hi').trans
+        (mul_le_mul_of_nonneg_left (hN i hi) (norm_nonneg v))) (norm_nonneg w)
+  have h := (ContinuousLinearMap.id 𝕜 (Y →L[𝕜] Z)).norm_iteratedFDeriv_le_of_bilinear_of_forall_le
+    (hf.clm_apply (contDiffAt_const (c := u)))
+    (hgv.clm_apply (contDiffAt_const (c := w))) hleft hright
+  simp only [ContinuousLinearMap.id_apply] at h
+  have hM₀ := (norm_nonneg _).trans (hM 0 (Nat.zero_le k))
+  have hN₀ := (norm_nonneg _).trans (hN 0 (Nat.zero_le k))
+  refine h.trans ?_
+  calc
+    _ ≤ 1 * 2 ^ k * (‖u‖ * M) * (‖w‖ * (‖v‖ * N)) := by
+      gcongr
+      exact ContinuousLinearMap.norm_id_le
+    _ = _ := by ring
+
 /-- The difference of the order-`n` Leibniz derivatives within a domain is bounded by
 `‖B‖ 2ⁿ (δ₁ N + M δ₂)` when the two families of derivative differences have bounds `δ₁` and
 `δ₂`, and the derivatives of `g₁` and `f₂` have bounds `N` and `M` through order `n`. -/
