@@ -6,13 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.LocalField.Unramified.Existence
+public import TauCeti.NumberTheory.NumberField.Ideal.Inert.Completion
 public import TauCeti.NumberTheory.NumberField.Ideal.SpecialInert
 public import TauCeti.NumberTheory.Padics.AdicCompletion
-public import TauCeti.RingTheory.DedekindDomain.AdicValuation.RamificationIndex
-public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
-import TauCeti.NumberTheory.NumberField.Ideal.Norm
 import TauCeti.NumberTheory.Padics.HeightOneSpectrum
-import TauCeti.NumberTheory.RamificationInertia.NumberField
 
 /-!
 # Completions at a special inert prime
@@ -37,20 +34,12 @@ For a CM field `F` over its maximal real subfield `K = F⁺`, so `[F : K] = 2`, 
 All completion statements use the canonical algebra structures of the `AdicCompletionExtension`
 scope, and the rational place below `v` is any height-one prime `u` of `ℤ` under `v`.
 
-The facts that only need `v` to stay prime in `F` are stated for such inert `v` first.
+The facts that only need `v` to stay prime in `F` are proved for such inert `v` in
+`TauCeti.RingTheory.DedekindDomain.AdicValuation.RamificationIndex` and
+`TauCeti.NumberTheory.NumberField.Ideal.Inert.Completion`; this file specializes them.
 
 ## Main results
 
-* `IsDedekindDomain.HeightOneSpectrum.asIdeal_eq_map_of_isPrime_map`: if `v` stays prime in a
-  Dedekind extension `S`, every place of `S` above `v` is `v S`.
-* `IsDedekindDomain.HeightOneSpectrum.ramificationIdx_eq_one_of_isPrime_map`: if `v` stays prime
-  in a Dedekind extension `S`, the place of `S` above `v` is unramified over `v`.
-* `IsDedekindDomain.HeightOneSpectrum.natCard_residueField_adicCompletion_of_isPrime_map`: if `v`
-  stays prime in `F`, the residue field of `F_w` has `N(v) ^ [F : K]` elements.
-* `IsDedekindDomain.HeightOneSpectrum.finrank_adicCompletion_of_isPrime_map`: if `v` stays prime
-  in `F`, then `[F_w : K_v] = [F : K]`.
-* `IsDedekindDomain.HeightOneSpectrum.isUnramified_adicCompletion_of_isPrime_map`: if `v` stays
-  prime in a Dedekind extension, the completed extension at the place above `v` is unramified.
 * `Ideal.IsSpecialInert.asIdeal_eq_map`: every place of `F` above a special inert `v` is
   `v 𝓞 F`.
 * `Ideal.IsSpecialInert.finrank_adicCompletion`,
@@ -76,80 +65,6 @@ public section
 
 open IsDedekindDomain NumberField Module
 open scoped AdicCompletionExtension ValuativeRel
-
-/-! ### Inert primes -/
-
-namespace IsDedekindDomain.HeightOneSpectrum
-
-/-- **The place above an inert prime.** If a height-one prime `v` of `R` stays prime in the
-Dedekind extension `S`, every height-one prime `w` of `S` above `v` is `v S`: the extended ideal
-is a nonzero prime, hence maximal, and lies in `w`. -/
-theorem asIdeal_eq_map_of_isPrime_map {R S : Type*} [CommRing R] [CommRing S]
-    [IsDedekindDomain S] [Algebra R S] [FaithfulSMul R S]
-    (v : HeightOneSpectrum R) [(v.asIdeal.map (algebraMap R S)).IsPrime]
-    (w : HeightOneSpectrum S) [w.asIdeal.LiesOver v.asIdeal] :
-    w.asIdeal = v.asIdeal.map (algebraMap R S) := by
-  have hne : v.asIdeal.map (algebraMap R S) ≠ ⊥ :=
-    (Ideal.map_eq_bot_iff_of_injective (FaithfulSMul.algebraMap_injective R S)).not.2 v.ne_bot
-  exact ((Ideal.IsPrime.isMaximal inferInstance hne).eq_of_le w.isPrime.ne_top
-    (Ideal.map_le_iff_le_comap.2 (Ideal.LiesOver.over (P := w.asIdeal)).le)).symm
-
-/-- **An inert prime is unramified.** If a height-one prime `v` of `R` stays prime in the
-Dedekind extension `S`, the place `w` of `S` above `v` has ramification index one over `v`. -/
-theorem ramificationIdx_eq_one_of_isPrime_map {R S : Type*} [CommRing R] [CommRing S]
-    [IsDedekindDomain S] [Algebra R S] [FaithfulSMul R S]
-    (v : HeightOneSpectrum R) [(v.asIdeal.map (algebraMap R S)).IsPrime]
-    (w : HeightOneSpectrum S) [w.asIdeal.LiesOver v.asIdeal] :
-    w.asIdeal.ramificationIdx R = 1 := by
-  rw [Ideal.IsDedekindDomain.ramificationIdx_eq_multiplicity v.asIdeal w.asIdeal
-    (v.asIdeal_eq_map_of_isPrime_map w ▸ w.ne_bot), ← v.asIdeal_eq_map_of_isPrime_map w]
-  exact multiplicity_self (FiniteMultiplicity.of_prime_left
-    (Ideal.prime_of_isPrime w.ne_bot w.isPrime) w.ne_bot)
-
-/-- **The residue field above an inert prime.** For an extension `F / K` of number fields and a
-finite place `v` of `K` that stays prime in `F`, the residue field of `F_w` at the place `w`
-above `v` has `N(v) ^ [F : K]` elements. -/
-theorem natCard_residueField_adicCompletion_of_isPrime_map {K F : Type*} [Field K]
-    [NumberField K] [Field F] [NumberField F] [Algebra K F] (v : HeightOneSpectrum (𝓞 K))
-    [(v.asIdeal.map (algebraMap (𝓞 K) (𝓞 F))).IsPrime]
-    (w : HeightOneSpectrum (𝓞 F)) [w.asIdeal.LiesOver v.asIdeal] :
-    Nat.card 𝓀[w.adicCompletion F] = Ideal.absNorm v.asIdeal ^ finrank K F := by
-  rw [w.natCard_residueField_adicCompletion_eq_absNorm (K := F),
-    v.asIdeal_eq_map_of_isPrime_map w, Ideal.absNorm_algebraMap_ringOfIntegers]
-
-/-- **The local degree above an inert prime.** For an extension `F / K` of number fields and a
-finite place `v` of `K` that stays prime in `F`, with `w` the place above it,
-`[F_w : K_v] = [F : K]`. -/
-theorem finrank_adicCompletion_of_isPrime_map {K F : Type*} [Field K]
-    [NumberField K] [Field F] [NumberField F] [Algebra K F] (v : HeightOneSpectrum (𝓞 K))
-    [(v.asIdeal.map (algebraMap (𝓞 K) (𝓞 F))).IsPrime]
-    (w : HeightOneSpectrum (𝓞 F)) [w.asIdeal.LiesOver v.asIdeal] :
-    finrank (v.adicCompletion K) (w.adicCompletion F) = finrank K F := by
-  have : Finite (𝓞 K ⧸ v.asIdeal) := Ring.HasFiniteQuotients.finiteQuotient v.ne_bot
-  have : Finite (𝓞 F ⧸ w.asIdeal) := Ring.HasFiniteQuotients.finiteQuotient w.ne_bot
-  rw [finrank_adicCompletion v w, v.ramificationIdx_eq_one_of_isPrime_map w, one_mul,
-    v.asIdeal_eq_map_of_isPrime_map w]
-  exact Ideal.inertiaDeg_map_of_isPrime_map v.asIdeal
-
-/-- **An inert prime is locally unramified.** For an extension `B / R` of Dedekind domains with
-fraction fields `L / K` and a height-one prime `v` of `R` that stays prime in `B`, with `w` the
-place above it and finite residue field, the extension of local fields `L_w / K_v` is
-unramified. -/
-theorem isUnramified_adicCompletion_of_isPrime_map {R : Type*} [CommRing R] [IsDedekindDomain R]
-    {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K]
-    {B : Type*} [CommRing B] [IsDedekindDomain B] [Algebra R B]
-    {L : Type*} [Field L] [Algebra K L] [Algebra R L] [IsScalarTower R K L]
-    [Algebra B L] [IsFractionRing B L] [IsScalarTower R B L]
-    (v : HeightOneSpectrum R) [(v.asIdeal.map (algebraMap R B)).IsPrime]
-    (w : HeightOneSpectrum B) [w.asIdeal.LiesOver v.asIdeal] [Finite (B ⧸ w.asIdeal)] :
-    TauCeti.IsUnramified (v.adicCompletion K) (w.adicCompletion L) := by
-  have : FaithfulSMul R B := FaithfulSMul.of_field_isFractionRing R B K L
-  -- the residue field of `v` embeds in the residue field of `w`, so it is finite too
-  have : Finite (R ⧸ v.asIdeal) :=
-    .of_injective _ (FaithfulSMul.algebraMap_injective (R ⧸ v.asIdeal) (B ⧸ w.asIdeal))
-  exact (isUnramified_adicCompletion_iff v w).2 (v.ramificationIdx_eq_one_of_isPrime_map w)
-
-end IsDedekindDomain.HeightOneSpectrum
 
 /-! ### Special inert primes -/
 
