@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Symmetric
 public import TauCeti.Geometry.Variational.PolynomialJet.NoetherFirst
 import TauCeti.Algebra.BigOperators.Finset.OffDiagonal
+import TauCeti.LinearAlgebra.Matrix.Symmetric.SumSwap
 
 /-!
 # The Maxwell Lagrangian on polynomial jets
@@ -193,18 +194,20 @@ theorem raisedFieldStrength_self (g : Matrix ι ι R) (μ : ι) :
   Finset.sum_sum_eq_zero_of_diag _ (fun a _ ↦ by simp) fun a _ b _ _ ↦ by
     rw [fieldStrength_swap b a, smul_neg, mul_comm (g μ b), neg_add_cancel]
 
-/-- The pairs of indices `(μ, ν)` and `(a, b)` may be exchanged in a sum weighted by
-`g^μa g^νb` when `g` is symmetric. -/
-private theorem sum_smul_swap {M : Type*} [AddCommMonoid M] [Module R M] {g : Matrix ι ι R}
-    (hg : g.IsSymm) (Φ : ι → ι → ι → ι → M) :
-    ∑ μ, ∑ ν, ∑ a, ∑ b, (g μ a * g ν b) • Φ a b μ ν =
-      ∑ μ, ∑ ν, ∑ a, ∑ b, (g μ a * g ν b) • Φ μ ν a b := by
-  have h (f : ι → ι → ι → ι → M) :
-      ∑ μ, ∑ ν, ∑ a, ∑ b, f μ ν a b = ∑ p : ι × ι, ∑ q : ι × ι, f p.1 p.2 q.1 q.2 := by
-    simp only [Fintype.sum_prod_type]
-  rw [h, h, Finset.sum_comm]
-  refine Fintype.sum_congr _ _ fun p ↦ Fintype.sum_congr _ _ fun q ↦ ?_
-  rw [hg.apply p.1 q.1, hg.apply p.2 q.2]
+/-- Exchanging the indices of `F^μν` in a sum of total derivatives over one of them changes its
+sign. -/
+private theorem sum_totalDeriv_raisedFieldStrength_swap (g : Matrix ι ι R) (μ : ι) :
+    ∑ ν, totalDeriv ν (raisedFieldStrength g μ ν : PolynomialJet R ι (ι ⊕ β)) =
+      -∑ ν, totalDeriv ν (raisedFieldStrength g ν μ) := by
+  rw [← Finset.sum_neg_distrib]
+  exact Finset.sum_congr rfl fun ν _ ↦ by rw [raisedFieldStrength_swap g ν μ, map_neg]
+
+/-- Exchanging the indices of `F^μν` in a weighted sum over one of them changes its sign. -/
+private theorem sum_raisedFieldStrength_mul_swap (g : Matrix ι ι R)
+    (f : ι → PolynomialJet R ι (ι ⊕ β)) (μ : ι) :
+    ∑ ν, raisedFieldStrength g ν μ * f ν = -∑ ν, raisedFieldStrength g μ ν * f ν := by
+  rw [← Finset.sum_neg_distrib]
+  exact Finset.sum_congr rfl fun ν _ ↦ by rw [raisedFieldStrength_swap g μ ν, neg_mul]
 
 /-! ### The Maxwell Lagrangian -/
 
@@ -216,10 +219,6 @@ theorem maxwellLagrangian_def [Invertible (2 : R)] (g : Matrix ι ι R) :
     (maxwellLagrangian g : PolynomialJet R ι (ι ⊕ β)) =
       -(⅟2 * ⅟2 : R) • ∑ μ, ∑ ν, fieldStrength μ ν * raisedFieldStrength g μ ν :=
   (rfl)
-
-private theorem invOf_two_mul_invOf_two_mul [Invertible (2 : R)] :
-    (⅟2 * ⅟2 * 2 * 2 : R) = 1 := by
-  rw [mul_assoc, mul_mul_mul_comm, invOf_mul_self, one_mul]
 
 /-- **The Maxwell equations**. For symmetric `g`, the Euler expression of the Maxwell Lagrangian
 in the direction of the potential `A_ν` is `E^ν = ∑_μ D_μ F^μν`. -/
@@ -234,7 +233,7 @@ theorem euler_inl_maxwellLagrangian [Invertible (2 : R)] {g : Matrix ι ι R} (h
       (2 : R) • ∑ μ, ∑ κ,
         linearizationTranspose (fieldStrength μ κ) (Sum.inl ν) (raisedFieldStrength g μ κ) := by
     simp only [raisedFieldStrength_def, Finset.mul_sum, mul_smul_comm, map_sum, map_smul,
-      euler_mul, smul_add, Finset.sum_add_distrib, sum_smul_swap hg
+      euler_mul, smul_add, Finset.sum_add_distrib, hg.sum_sum_sum_sum_mul_smul_swap
         fun a b μ κ ↦ linearizationTranspose (fieldStrength a b) (Sum.inl ν) (fieldStrength μ κ)]
     rw [two_smul]
   -- the transposed linearizations of the field strength give `-2 ∑_μ D_μ F^μν`
@@ -243,14 +242,10 @@ theorem euler_inl_maxwellLagrangian [Invertible (2 : R)] {g : Matrix ι ι R} (h
       -((2 : R) • ∑ μ, totalDeriv μ (raisedFieldStrength (β := β) g μ ν)) := by
     simp only [linearizationTranspose_fieldStrength_inl, Finset.sum_sub_distrib,
       Finset.sum_ite_irrel, Finset.sum_const_zero, Finset.sum_ite_eq, Finset.mem_univ, ite_true]
-    have hs : ∑ κ, totalDeriv κ (raisedFieldStrength (β := β) g ν κ) =
-        -∑ μ, totalDeriv μ (raisedFieldStrength g μ ν) := by
-      rw [← Finset.sum_neg_distrib]
-      exact Finset.sum_congr rfl fun κ _ ↦ by rw [raisedFieldStrength_swap g κ ν, map_neg]
-    rw [hs, two_smul]
+    rw [sum_totalDeriv_raisedFieldStrength_swap g ν, two_smul]
     abel
-  rw [maxwellLagrangian_def, map_smul, h2, hl, smul_neg, neg_smul, smul_neg, neg_neg, smul_smul,
-    smul_smul, invOf_two_mul_invOf_two_mul, one_smul]
+  rw [maxwellLagrangian_def, map_smul, h2, hl]
+  simp [smul_smul, ← mul_assoc]
 
 /-- The components of the Euler expression of the Maxwell Lagrangian in the directions of the
 fields labelled by `β` vanish. -/
@@ -268,7 +263,7 @@ private theorem finsum_mul_euler_maxwellLagrangian [Invertible (2 : R)] (g : Mat
   classical
   rw [finsum_eq_sum_of_support_subset (s := Finset.univ.map Function.Embedding.inl),
     Finset.sum_map]
-  · rfl
+  · simp only [Function.Embedding.inl_apply]
   · rintro (ν | b) h
     · simp
     · simp at h
@@ -298,20 +293,18 @@ theorem evolutionaryDeriv_maxwellLagrangian_eq_neg_sum [Invertible (2 : R)] {g :
       (2 : R) • ∑ μ, ∑ ν, raisedFieldStrength g μ ν * evolutionaryDeriv Q (fieldStrength μ ν) := by
     simp only [raisedFieldStrength_def, Finset.mul_sum, Finset.sum_mul, mul_smul_comm,
       smul_mul_assoc, map_sum, Derivation.map_smul, Derivation.leibniz, smul_eq_mul, smul_add,
-      Finset.sum_add_distrib, sum_smul_swap hg
+      Finset.sum_add_distrib, hg.sum_sum_sum_sum_mul_smul_swap
         fun a b μ ν ↦ fieldStrength μ ν * evolutionaryDeriv Q (fieldStrength a b)]
     rw [two_smul]
   -- the two terms of `pr Q (F_μν)` agree after exchanging `μ` and `ν`
   have hs : ∑ μ, ∑ ν, raisedFieldStrength g μ ν * totalDeriv ν (Q (Sum.inl μ)) =
       -∑ μ, ∑ ν, raisedFieldStrength g μ ν * totalDeriv μ (Q (Sum.inl ν)) := by
     rw [Finset.sum_comm, ← Finset.sum_neg_distrib]
-    refine Finset.sum_congr rfl fun μ _ ↦ ?_
-    rw [← Finset.sum_neg_distrib]
-    exact Finset.sum_congr rfl fun ν _ ↦ by rw [raisedFieldStrength_swap g μ ν, neg_mul]
+    exact Finset.sum_congr rfl fun ν _ ↦ sum_raisedFieldStrength_mul_swap g _ ν
   rw [maxwellLagrangian_def, Derivation.map_smul, h2]
   simp only [evolutionaryDeriv_fieldStrength, mul_sub, Finset.sum_sub_distrib]
-  rw [hs, sub_neg_eq_add, ← two_smul R, smul_smul, smul_smul, neg_mul, neg_mul, neg_smul,
-    invOf_two_mul_invOf_two_mul, one_smul]
+  rw [hs, sub_neg_eq_add, ← two_smul R]
+  simp [smul_smul, ← mul_assoc]
 
 /-- **The first variation formula** for the Maxwell Lagrangian: for symmetric `g` and every
 characteristic `Q`, `pr Q (L) = ∑ₐ Qᵃ E_a(L) + ∑_μ D_μ Θ^μ` with the boundary term
@@ -380,8 +373,8 @@ theorem maxwellBoundaryTerm_maxwellGauge [Invertible (2 : R)] {g : Matrix ι ι 
         ε * euler (Sum.inl μ) (maxwellLagrangian (β := β) g) := by
   simp only [maxwellBoundaryTerm_apply, maxwellGauge_inl, superpotentialCurrent_apply,
     euler_inl_maxwellLagrangian hg, Derivation.leibniz, smul_eq_mul, Finset.sum_add_distrib,
-    Finset.mul_sum, add_sub_cancel_left, ← Finset.sum_neg_distrib]
-  exact Finset.sum_congr rfl fun ν _ ↦ by rw [raisedFieldStrength_swap g μ ν, neg_mul]
+    Finset.mul_sum, add_sub_cancel_left]
+  exact (sum_raisedFieldStrength_mul_swap g _ μ).symm
 
 /-- **Conservation of the gauge current**. By Noether's first theorem the boundary term of the
 gauge variation has total divergence `-∑_μ D_μ ε E^μ`, which vanishes on solutions of the Maxwell
