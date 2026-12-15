@@ -139,8 +139,8 @@ theorem sum_sum_eval_mul {ι : Type*} {X : ι → Type*} {R : Type*} [Fintype ι
   exact sum_congr rfl fun a _ ↦ sum_congr rfl fun z hz ↦ by rw [(mem_filter.1 hz).2]
 
 /-- **Regrouping a weighted double sum by the values of two maps.** A double sum of
-`w x y * f (T x y) (S x y)` is the double sum over `(t, s)` of `f t s` times the total weight `w`
-of the pairs `(x, y)` with `T x y = t` and `S x y = s`. -/
+`w x y * f (T x y) (S x y)` is the double sum over `(t, s)` of the total weight `w` of the pairs
+`(x, y)` with `T x y = t` and `S x y = s` times `f t s`. -/
 theorem sum_sum_mul_apply_eq_sum_sum_sum_ite_mul {ι κ α β R : Type*} [Fintype ι] [Fintype κ]
     [Fintype α] [Fintype β] [DecidableEq α] [DecidableEq β] [NonUnitalNonAssocSemiring R]
     (w : ι → κ → R) (T : ι → κ → α) (S : ι → κ → β) (f : α → β → R) :
