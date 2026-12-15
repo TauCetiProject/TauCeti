@@ -31,8 +31,6 @@ identification uses the cotangent bundle `x ↦ T_x M →L[ℝ] ℝ` and works o
 
 ## Main results
 
-* `TauCeti.SmoothForm.tsupport_degreeOneEquiv`: a smooth one-form and its section of the cotangent
-  bundle have the same closed support.
 * `TauCeti.compactlySupportedForms.cotangentTestEquiv_apply`,
   `TauCeti.compactlySupportedForms.degreeOneEquiv_cotangentTestEquiv_symm_apply`: the form and the
   bundle test take the same values.
@@ -49,16 +47,7 @@ namespace TauCeti
 
 variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
-
-/-- The section of the cotangent bundle of a smooth one-form vanishes exactly where the form
-does, so the two have the same closed support. -/
-theorem SmoothForm.tsupport_degreeOneEquiv [IsManifold I ∞ M] (φ : SmoothForm I M ℝ 1) :
-    (SmoothForm.degreeOneEquiv φ).tsupport =
-      _root_.tsupport (α := E [⋀^Fin 1]→L[ℝ] ℝ) φ.val := by
-  rw [ContMDiffSection.tsupport_def]
-  exact congrArg closure (Set.ext fun _ ↦ SmoothForm.degreeOneEquiv_apply_eq_zero_iff.not)
-
-variable [IsManifold I ∞ M]
+  [IsManifold I ∞ M]
 
 namespace compactlySupportedForms
 
