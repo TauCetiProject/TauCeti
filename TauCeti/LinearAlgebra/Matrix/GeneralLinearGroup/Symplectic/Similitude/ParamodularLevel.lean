@@ -201,6 +201,7 @@ def paramodularLevel (t : R) (i : l) : Subgroup (GSp l K) where
 
 /-- **Membership in `K(t)`**: the multiplier is a unit of `R`, and `γ L_t = L_t`, that is,
 `γ v ∈ L_t ↔ v ∈ L_t` for every vector `v`. -/
+@[simp]
 theorem mem_paramodularLevel_iff {t : R} {i : l} {γ : GSp l K} :
     γ ∈ paramodularLevel K t i ↔
       (∃ u : Rˣ, ((γ : GL (l ⊕ l) K) : Matrix (l ⊕ l) (l ⊕ l) K) * J l K *
@@ -271,84 +272,68 @@ private theorem swap_ne_inr_of_ne_inl {i : l} {a : l ⊕ l} (ha : a ≠ Sum.inl 
     Sum.swap a ≠ Sum.inr i := by
   rwa [ne_eq, ← Sum.swap_inj, Sum.swap_swap, Sum.swap_inr]
 
-omit [Fintype l] in
-/-- The two weighted lattice conditions give the entrywise shape of `K(t)`. -/
-private theorem apply_mem_of_forall_mul_mem {t : R} {i : l} {A : Matrix (l ⊕ l) (l ⊕ l) K}
-    (hα : ∀ a b, (Pi.mulSingle (Sum.inr i) (algebraMap R K t) : l ⊕ l → K) b * A a b ∈
-      R ∙ (Pi.mulSingle (Sum.inr i) (algebraMap R K t) : l ⊕ l → K) a)
-    (hβ : ∀ a b, (Pi.mulSingle (Sum.inr i) (algebraMap R K t) : l ⊕ l → K) (Sum.swap a) * A a b ∈
-      R ∙ (Pi.mulSingle (Sum.inr i) (algebraMap R K t) : l ⊕ l → K) (Sum.swap b)) :
-    (∀ a b, a ≠ Sum.inl i ∨ b ≠ Sum.inr i → A a b ∈ (algebraMap R K).range) ∧
-      (∀ b, b ≠ Sum.inr i → A (Sum.inr i) b ∈ R ∙ algebraMap R K t) ∧
-      (∀ a, a ≠ Sum.inl i → A a (Sum.inl i) ∈ R ∙ algebraMap R K t) ∧
-      algebraMap R K t * A (Sum.inl i) (Sum.inr i) ∈ (algebraMap R K).range := by
-  refine ⟨fun a b hab ↦ ?_, fun b hb ↦ ?_, fun a ha ↦ ?_, ?_⟩
-  · by_cases hb : b = Sum.inr i
-    · subst hb
-      have ha : a ≠ Sum.inl i := hab.resolve_right (not_not.2 rfl)
-      simpa [Pi.mulSingle_eq_of_ne (swap_ne_inr_of_ne_inl ha),
-        Submodule.mem_span_singleton_one_iff] using hβ a (Sum.inr i)
-    · by_cases ha : a = Sum.inr i
-      · subst ha
-        exact Submodule.mem_range_of_mem_span_singleton_algebraMap
-          (by simpa [Pi.mulSingle_eq_of_ne hb] using hα (Sum.inr i) b)
-      · simpa [Pi.mulSingle_eq_of_ne hb, Pi.mulSingle_eq_of_ne ha,
-          Submodule.mem_span_singleton_one_iff] using hα a b
-  · simpa [Pi.mulSingle_eq_of_ne hb] using hα (Sum.inr i) b
-  · simpa [Pi.mulSingle_eq_of_ne (swap_ne_inr_of_ne_inl ha)] using hβ a (Sum.inl i)
-  · simpa [Submodule.mem_span_singleton_one_iff] using hα (Sum.inl i) (Sum.inr i)
+omit [Fintype l] [DecidableEq l] in
+/-- `swap` carries the indices other than `inr i` to indices other than `inl i`. -/
+private theorem swap_ne_inl_of_ne_inr {i : l} {b : l ⊕ l} (hb : b ≠ Sum.inr i) :
+    Sum.swap b ≠ Sum.inl i := by
+  rwa [ne_eq, ← Sum.swap_inj, Sum.swap_swap, Sum.swap_inl]
+
+omit [Fintype l] [DecidableEq l] in
+/-- The dual lattice condition on `A`, with weights `d ∘ swap`, is the lattice condition on the
+matrix `(A_{swap b, swap a})_{ab}`, which exchanges the `inr i`-th row and the `inl i`-th
+column of `A`. -/
+private theorem forall_swap_mul_mem_iff {d : l ⊕ l → K} {A : Matrix (l ⊕ l) (l ⊕ l) K} :
+    (∀ a b, d (Sum.swap a) * A a b ∈ R ∙ d (Sum.swap b)) ↔
+      ∀ a b, d b * A (Sum.swap b) (Sum.swap a) ∈ R ∙ d a :=
+  ⟨fun h a b ↦ by simpa using h (Sum.swap b) (Sum.swap a),
+    fun h a b ↦ by simpa using h (Sum.swap b) (Sum.swap a)⟩
 
 omit [Fintype l] in
-/-- The entrywise shape of `K(t)` gives the two weighted lattice conditions. -/
+/-- The lattice condition `d_b A_{ab} ∈ R d_a` gives the entries of `A` outside the `inr i`-th
+column, the `inr i`-th row and the corner entry of the entrywise shape of `K(t)`. -/
+private theorem apply_mem_of_forall_mul_mem {t : R} {i : l} {A : Matrix (l ⊕ l) (l ⊕ l) K}
+    (hα : ∀ a b, (Pi.mulSingle (Sum.inr i) (algebraMap R K t) : l ⊕ l → K) b * A a b ∈
+      R ∙ (Pi.mulSingle (Sum.inr i) (algebraMap R K t) : l ⊕ l → K) a) :
+    (∀ a b, b ≠ Sum.inr i → A a b ∈ (algebraMap R K).range) ∧
+      (∀ b, b ≠ Sum.inr i → A (Sum.inr i) b ∈ R ∙ algebraMap R K t) ∧
+      algebraMap R K t * A (Sum.inl i) (Sum.inr i) ∈ (algebraMap R K).range := by
+  refine ⟨fun a b hb ↦ ?_, fun b hb ↦ by simpa [Pi.mulSingle_eq_of_ne hb] using hα (Sum.inr i) b,
+    by simpa [Submodule.mem_span_singleton_one_iff] using hα (Sum.inl i) (Sum.inr i)⟩
+  by_cases ha : a = Sum.inr i
+  · subst ha
+    exact Submodule.mem_range_of_mem_span_singleton_algebraMap
+      (by simpa [Pi.mulSingle_eq_of_ne hb] using hα (Sum.inr i) b)
+  · simpa [Pi.mulSingle_eq_of_ne hb, Pi.mulSingle_eq_of_ne ha,
+      Submodule.mem_span_singleton_one_iff] using hα a b
+
+omit [Fintype l] in
+/-- The entries of `A` outside the corner, the `inr i`-th row and the corner entry of the
+entrywise shape of `K(t)` give the lattice condition `d_b A_{ab} ∈ R d_a`. -/
 private theorem forall_mul_mem_of_apply_mem {t : R} {i : l} {A : Matrix (l ⊕ l) (l ⊕ l) K}
     (hint : ∀ a b, a ≠ Sum.inl i ∨ b ≠ Sum.inr i → A a b ∈ (algebraMap R K).range)
     (hrow : ∀ b, b ≠ Sum.inr i → A (Sum.inr i) b ∈ R ∙ algebraMap R K t)
-    (hcol : ∀ a, a ≠ Sum.inl i → A a (Sum.inl i) ∈ R ∙ algebraMap R K t)
     (hcorner : algebraMap R K t * A (Sum.inl i) (Sum.inr i) ∈ (algebraMap R K).range) :
-    (∀ a b, (Pi.mulSingle (Sum.inr i) (algebraMap R K t) : l ⊕ l → K) b * A a b ∈
-      R ∙ (Pi.mulSingle (Sum.inr i) (algebraMap R K t) : l ⊕ l → K) a) ∧
-    ∀ a b, (Pi.mulSingle (Sum.inr i) (algebraMap R K t) : l ⊕ l → K) (Sum.swap a) * A a b ∈
-      R ∙ (Pi.mulSingle (Sum.inr i) (algebraMap R K t) : l ⊕ l → K) (Sum.swap b) := by
-  have hrT {x : K} (hx : x ∈ (algebraMap R K).range) :
-      algebraMap R K t * x ∈ (algebraMap R K).range :=
-    Submodule.mem_range_of_mem_span_singleton_algebraMap
-      (Submodule.algebraMap_mul_mem_span_singleton_algebraMap hx)
-  refine ⟨fun a b ↦ ?_, fun a b ↦ ?_⟩
-  · by_cases hb : b = Sum.inr i
-    · subst hb
-      by_cases ha : a = Sum.inr i
-      · subst ha
-        simpa using Submodule.algebraMap_mul_mem_span_singleton_algebraMap
-          (hint _ _ (Or.inl Sum.inr_ne_inl))
-      · rw [Pi.mulSingle_eq_same, Pi.mulSingle_eq_of_ne ha, Submodule.mem_span_singleton_one_iff]
-        by_cases ha' : a = Sum.inl i
-        · subst ha'
-          exact hcorner
-        · exact hrT (hint _ _ (Or.inl ha'))
-    · rw [Pi.mulSingle_eq_of_ne hb, one_mul]
-      by_cases ha : a = Sum.inr i
-      · subst ha
-        simpa using hrow b hb
-      · rw [Pi.mulSingle_eq_of_ne ha, Submodule.mem_span_singleton_one_iff]
-        exact hint _ _ (Or.inr hb)
-  · by_cases ha : a = Sum.inl i
+    ∀ a b, (Pi.mulSingle (Sum.inr i) (algebraMap R K t) : l ⊕ l → K) b * A a b ∈
+      R ∙ (Pi.mulSingle (Sum.inr i) (algebraMap R K t) : l ⊕ l → K) a := by
+  intro a b
+  by_cases hb : b = Sum.inr i
+  · subst hb
+    by_cases ha : a = Sum.inr i
     · subst ha
-      rw [Sum.swap_inl, Pi.mulSingle_eq_same]
-      by_cases hb : b = Sum.inl i
-      · subst hb
-        simpa using Submodule.algebraMap_mul_mem_span_singleton_algebraMap
-          (hint _ _ (Or.inr Sum.inl_ne_inr))
-      · rw [Pi.mulSingle_eq_of_ne (swap_ne_inr_of_ne_inl hb), Submodule.mem_span_singleton_one_iff]
-        by_cases hb' : b = Sum.inr i
-        · subst hb'
-          exact hcorner
-        · exact hrT (hint _ _ (Or.inr hb'))
-    · rw [Pi.mulSingle_eq_of_ne (swap_ne_inr_of_ne_inl ha), one_mul]
-      by_cases hb : b = Sum.inl i
-      · subst hb
-        simpa using hcol a ha
-      · rw [Pi.mulSingle_eq_of_ne (swap_ne_inr_of_ne_inl hb), Submodule.mem_span_singleton_one_iff]
-        exact hint _ _ (Or.inl ha)
+      simpa using Submodule.algebraMap_mul_mem_span_singleton_algebraMap
+        (hint _ _ (Or.inl Sum.inr_ne_inl))
+    · rw [Pi.mulSingle_eq_same, Pi.mulSingle_eq_of_ne ha, Submodule.mem_span_singleton_one_iff]
+      by_cases ha' : a = Sum.inl i
+      · subst ha'
+        exact hcorner
+      · exact Submodule.mem_range_of_mem_span_singleton_algebraMap
+          (Submodule.algebraMap_mul_mem_span_singleton_algebraMap (hint _ _ (Or.inl ha')))
+  · rw [Pi.mulSingle_eq_of_ne hb, one_mul]
+    by_cases ha : a = Sum.inr i
+    · subst ha
+      simpa using hrow b hb
+    · rw [Pi.mulSingle_eq_of_ne ha, Submodule.mem_span_singleton_one_iff]
+      exact hint _ _ (Or.inr hb)
 
 /-- **The entrywise description of `K(t)`**: a similitude `γ` lies in `K(t)` exactly when its
 multiplier is a unit of `R`, every entry other than `γ_{inl i, inr i}` lies in `R`, the
@@ -366,9 +351,23 @@ theorem mem_paramodularLevel_iff_apply_mem {t : R} {i : l} {γ : GSp l K} :
         ((γ : GL (l ⊕ l) K) : Matrix (l ⊕ l) (l ⊕ l) K) a (Sum.inl i) ∈ R ∙ algebraMap R K t) ∧
       algebraMap R K t * ((γ : GL (l ⊕ l) K) : Matrix (l ⊕ l) (l ⊕ l) K) (Sum.inl i) (Sum.inr i) ∈
         (algebraMap R K).range := by
-  rw [mem_paramodularLevel_iff_weights]
-  exact and_congr_right fun _ ↦ ⟨fun ⟨hα, hβ⟩ ↦ apply_mem_of_forall_mul_mem hα hβ,
-    fun ⟨hint, hrow, hcol, hcorner⟩ ↦ forall_mul_mem_of_apply_mem hint hrow hcol hcorner⟩
+  set A := ((γ : GL (l ⊕ l) K) : Matrix (l ⊕ l) (l ⊕ l) K)
+  -- The dual lattice condition is the lattice condition for `A' = (A_{swap b, swap a})_{ab}`,
+  -- whose `inr i`-th row is the `inl i`-th column of `A`.
+  set A' : Matrix (l ⊕ l) (l ⊕ l) K := fun a b ↦ A (Sum.swap b) (Sum.swap a)
+  rw [mem_paramodularLevel_iff_weights, forall_swap_mul_mem_iff]
+  refine and_congr_right fun _ ↦ ⟨fun ⟨hα, hβ⟩ ↦ ?_, fun ⟨hint, hrow, hcol, hcorner⟩ ↦
+    ⟨forall_mul_mem_of_apply_mem hint hrow hcorner, forall_mul_mem_of_apply_mem (A := A')
+      (fun a b hab ↦ hint _ _ (hab.symm.imp swap_ne_inl_of_ne_inr swap_ne_inr_of_ne_inl))
+      (fun b hb ↦ hcol _ (swap_ne_inl_of_ne_inr hb)) hcorner⟩⟩
+  obtain ⟨hint, hrow, hcorner⟩ := apply_mem_of_forall_mul_mem hα
+  obtain ⟨hint', hrow', -⟩ := apply_mem_of_forall_mul_mem (A := A') hβ
+  refine ⟨fun a b hab ↦ ?_, hrow, fun a ha ↦ by simpa [A'] using hrow' _ (swap_ne_inr_of_ne_inl ha),
+    hcorner⟩
+  by_cases hb : b = Sum.inr i
+  · subst hb
+    simpa [A'] using hint' (Sum.inl i) _ (swap_ne_inr_of_ne_inl (hab.resolve_right (not_not.2 rfl)))
+  · exact hint a b hb
 
 /-! ### Comparison with the integral similitudes -/
 
