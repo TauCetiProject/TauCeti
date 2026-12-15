@@ -90,17 +90,21 @@ theorem muirheadSum_zero_left (x : ι → ℝ) : muirheadSum 0 x = (Fintype.card
 @[simp]
 theorem muirheadSum_comp_perm_left (α x : ι → ℝ) (τ : Equiv.Perm ι) :
     muirheadSum (α ∘ τ) x = muirheadSum α x := by
+  -- `Matrix.permanent_permute_rows` permutes the second index of `Matrix.submatrix`: Mathlib
+  -- names the rows and columns of the permanent lemmas the other way round from `submatrix`.
   rw [muirheadSum_eq_permanent, muirheadSum_eq_permanent,
     ← Matrix.permanent_permute_rows τ (Matrix.of fun j i ↦ x j ^ α i)]
-  rfl
+  exact congrArg Matrix.permanent (Matrix.ext fun _ _ ↦ by simp [Matrix.submatrix_apply])
 
 /-- The Muirhead sum is invariant under permutations of the variables. -/
 @[simp]
 theorem muirheadSum_comp_perm_right (α x : ι → ℝ) (τ : Equiv.Perm ι) :
     muirheadSum α (x ∘ τ) = muirheadSum α x := by
+  -- `Matrix.permanent_permute_cols` permutes the first index of `Matrix.submatrix`: Mathlib
+  -- names the rows and columns of the permanent lemmas the other way round from `submatrix`.
   rw [muirheadSum_eq_permanent, muirheadSum_eq_permanent,
     ← Matrix.permanent_permute_cols τ (Matrix.of fun j i ↦ x j ^ α i)]
-  rfl
+  exact congrArg Matrix.permanent (Matrix.ext fun _ _ ↦ by simp [Matrix.submatrix_apply])
 
 /-- The Muirhead sum of a constant positive vector. -/
 theorem muirheadSum_const_right (α : ι → ℝ) {t : ℝ} (ht : 0 < t) :
