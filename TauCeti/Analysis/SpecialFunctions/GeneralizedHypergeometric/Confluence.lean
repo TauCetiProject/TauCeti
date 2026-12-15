@@ -85,9 +85,7 @@ private theorem summable_norm_regularizedHGFunCoeff_mul_div_sin {a b : Multiset 
     (hz : a.card = b.card + 1 → ‖z‖ < 1 ∧ (δ < Real.pi / 2 → ‖z‖ < Real.sin δ)) :
     Summable fun n => ‖regularizedHGFunCoeff a b n *
       ((‖z‖ / Real.sin (min δ (Real.pi / 2)) : ℝ) : ℂ) ^ n‖ := by
-  rcases h.lt_or_eq with h' | h'
-  · exact summable_norm_regularizedHGFun (Nat.lt_succ_iff.mp h') _
-  refine summable_norm_regularizedHGFun_of_card_eq_add_one h' ?_
+  refine summable_norm_regularizedHGFun_of_card_le_add_one h fun h' => ?_
   obtain ⟨hz1, hzδ⟩ := hz h'
   rcases lt_or_ge δ (Real.pi / 2) with hδ2 | hδ2
   · have hs := (norm_nonneg z).trans_lt (hzδ hδ2)
@@ -144,12 +142,10 @@ theorem tendstoLocallyUniformly_regularizedGeneralizedHypergeometric_confluence_
     (f := fun x : ℂ × ℂ => fun n => regularizedHGFunCoeff (x.1 ::ₘ a) b n * (x.2 / x.1) ^ n)
     (bound := fun n => ‖regularizedHGFunCoeff ((R : ℂ) ::ₘ a) b n * ((r : ℂ) / R) ^ n‖)
     ?_ ?_ ?_).congr' ?_
-  · rcases (hcard (R : ℂ)).lt_or_eq with h' | h'
-    · exact summable_norm_regularizedHGFun (Nat.lt_succ_iff.mp h') _
-    · apply summable_norm_regularizedHGFun_of_card_eq_add_one h'
-      rw [norm_div, norm_real, norm_real, Real.norm_of_nonneg hR.le,
-        Real.norm_of_nonneg (show 0 ≤ r by positivity), div_lt_one hR]
-      exact lt_add_one r
+  · refine summable_norm_regularizedHGFun_of_card_le_add_one (hcard (R : ℂ)) fun _ => ?_
+    rw [norm_div, norm_real, norm_real, Real.norm_of_nonneg hR.le,
+      Real.norm_of_nonneg (show 0 ≤ r by positivity), div_lt_one hR]
+    exact lt_add_one r
   · intro n
     have hprod : Tendsto (fun α : ℂ => ∏ j ∈ range n, (1 + (j : ℂ) / α)) (cobounded ℂ)
         (𝓝 1) := by
@@ -175,9 +171,9 @@ theorem tendstoLocallyUniformly_generalizedHypergeometric_confluence_top
     {a b : Multiset ℂ} (h : a.card ≤ b.card) :
     TendstoLocallyUniformly (fun α z : ℂ => generalizedHypergeometric (α ::ₘ a) b (z / α))
       (generalizedHypergeometric a b) (cobounded ℂ) := by
-  rw [funext (generalizedHypergeometric_def a b)]
-  simp only [generalizedHypergeometric_def]
-  exact (uniformContinuous_const_smul (X := ℂ) (b.map Gamma).prod).comp_tendstoLocallyUniformly
+  have hF (x : Multiset ℂ) := funext (generalizedHypergeometric_def x b)
+  simp only [hF]
+  exact (uniformContinuous_mul_left' (b.map Gamma).prod).comp_tendstoLocallyUniformly
     (tendstoLocallyUniformly_regularizedGeneralizedHypergeometric_confluence_top h)
 
 /-- **Confluence of an upper parameter** (DLMF 16.8.10), regularized form. For `p ≤ q` and every

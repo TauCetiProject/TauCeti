@@ -404,6 +404,15 @@ theorem summable_norm_regularizedHGFun {a b : Multiset ℂ} (h : a.card ≤ b.ca
     Summable fun n => ‖regularizedHGFunCoeff a b n * z ^ n‖ :=
   summable_norm_regularizedHGFun_of_mem_eball (by simp [radius_regularizedHGFunSeries_eq_top h])
 
+/-- The regularized hypergeometric series converges absolutely for `p ≤ q + 1`, with
+the restriction `‖z‖ < 1` required only when `p = q + 1`. -/
+theorem summable_norm_regularizedHGFun_of_card_le_add_one {a b : Multiset ℂ}
+    (h : a.card ≤ b.card + 1) {z : ℂ} (hz : a.card = b.card + 1 → ‖z‖ < 1) :
+    Summable fun n => ‖regularizedHGFunCoeff a b n * z ^ n‖ := by
+  rcases h.lt_or_eq with h | h
+  · exact summable_norm_regularizedHGFun (Nat.lt_succ_iff.mp h) z
+  · exact summable_norm_regularizedHGFun_of_card_eq_add_one h (hz h)
+
 /-- When there are at most as many upper as lower parameters, `regularizedHGFun a b` is entire. -/
 @[fun_prop]
 theorem differentiable_regularizedHGFun_of_card_le {a b : Multiset ℂ} (h : a.card ≤ b.card) :
