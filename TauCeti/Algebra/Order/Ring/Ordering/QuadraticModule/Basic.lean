@@ -441,7 +441,9 @@ theorem isArchimedeanCone_of_adjoin_eq_top {Q : Set A} (hQ : IsQuadraticModule Q
   have htop := Algebra.adjoin_le (hS ▸ hsQ : s ⊆ S)
   rw [hs, top_le_iff] at htop
   intro a
-  obtain ⟨c, hc, -⟩ : a ∈ boundedElements Q := hS ▸ htop ▸ Set.mem_univ a
+  obtain ⟨c, hc, -⟩ : a ∈ boundedElements Q := by
+    rw [← hS, SetLike.mem_coe, htop]
+    exact Algebra.mem_top
   exact ⟨c, hc⟩
 
 /-- **The Archimedean property is detected by generators** (Schmüdgen, Corollary 12.8): if the
