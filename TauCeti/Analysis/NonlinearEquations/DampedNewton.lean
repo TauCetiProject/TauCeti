@@ -10,8 +10,7 @@ public import TauCeti.Analysis.Calculus.Newton
 public import TauCeti.Analysis.Normed.Operator.ConditionNumber
 import TauCeti.Analysis.Calculus.FDeriv.Basic
 import TauCeti.Analysis.Calculus.FDeriv.Norm
-import Mathlib.Analysis.Calculus.Deriv.Comp
-import Mathlib.Analysis.Calculus.Deriv.Slope
+import Mathlib.Analysis.Calculus.LineDeriv.Basic
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Topology.Order.MonotoneConvergence
@@ -38,9 +37,9 @@ invertible at a cluster point `z` of such a sequence, one step length is accepta
 set `{x | h x ≤ h x₀}` is compact this gives global convergence in the sense of cluster points.
 
 The function `f : E → F` maps a real normed space to a real inner product space; `E` needs to be
-complete only for the convergence theorems. Inverses
-are `ContinuousLinearMap.inverse`, which is `0` at a noninvertible map, so `newtonDir f x = 0`
-there and every step length is acceptable.
+complete for the uniform neighborhood estimates and the convergence theorems. Inverses are
+`ContinuousLinearMap.inverse`, which is `0` at a noninvertible map, so `newtonDir f x = 0` there
+and every step length is acceptable.
 
 ## Main definitions
 
@@ -221,17 +220,13 @@ theorem eventually_sqResidual_sub_smul_newtonDir_lt {f : E → F} {x : E}
     (hinv : (fderiv ℝ f x).IsInvertible) {c : ℝ} (hc : c < 2 * sqResidual f x) :
     ∀ᶠ t in 𝓝[>] (0 : ℝ), sqResidual f (x - t • newtonDir f x) < sqResidual f x - t * c := by
   -- `φ(t) = h(x - t d)` has derivative `-2 h(x)` at `0`.
-  have hφ : HasDerivAt (fun t : ℝ ↦ sqResidual f (x + t • -newtonDir f x))
-      (-2 * sqResidual f x) 0 := by
-    rw [← fderiv_sqResidual_neg_newtonDir hinv]
-    refine HasFDerivAt.comp_hasDerivAt_of_eq (l := sqResidual f) 0
-      (differentiableAt_sqResidual (differentiableAt_of_isInvertible_fderiv hinv)).hasFDerivAt ?_
-      (by simp)
-    simpa using ((hasDerivAt_id (0 : ℝ)).smul_const (-newtonDir f x)).const_add x
+  have hφ := (differentiableAt_sqResidual
+    (differentiableAt_of_isInvertible_fderiv hinv)).hasFDerivAt.hasLineDerivAt (-newtonDir f x)
+  rw [fderiv_sqResidual_neg_newtonDir hinv] at hφ
   have hslope := hφ.tendsto_slope_zero_right.eventually
     (gt_mem_nhds (by linarith : -2 * sqResidual f x < -c))
   filter_upwards [hslope, self_mem_nhdsWithin] with t ht (htpos : 0 < t)
-  simp only [zero_add, zero_smul, sub_zero, smul_eq_mul, smul_neg, ← sub_eq_add_neg] at ht
+  simp only [smul_eq_mul, smul_neg, ← sub_eq_add_neg] at ht
   rw [inv_mul_lt_iff₀ htpos] at ht
   linarith
 
