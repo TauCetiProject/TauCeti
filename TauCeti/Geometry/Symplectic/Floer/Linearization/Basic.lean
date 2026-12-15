@@ -285,6 +285,30 @@ theorem floerZerothOrder_cylindrical (ω : SymplecticForm V) (J : ℝ → V → 
       -J z.2 y (ω.hamiltonianVectorField (H z.2) y) := by
   simp [floerZerothOrder_def, hamiltonianVectorField_const]
 
+open scoped NNReal in
+/-- The derivatives in the target point of the cylindrical datum `K = H_t dt`, read as
+domain-dependent data, are `J'_t` for `J_t` and `G'_t` for `-J_t X_{H_t}`, so they inherit the
+bounds and Lipschitz constants of `J'` and `G'`. -/
+theorem fderiv_cylindrical_le (ω : SymplecticForm V) {J : ℝ → V → V →L[ℝ] V}
+    {H : ℝ → V → ℝ} {K M L N : ℝ≥0} {J' : ℝ → V → V →L[ℝ] V →L[ℝ] V} {G' : ℝ → V → V →L[ℝ] V}
+    (hJ' : ∀ t y, HasFDerivAt (J t) (J' t y) y) (hJ'K : ∀ t y, ‖J' t y‖ ≤ K)
+    (hJ'L : ∀ t, LipschitzWith M (J' t))
+    (hG' : ∀ t y, HasFDerivAt (fun y ↦ -J t y (ω.hamiltonianVectorField (H t) y)) (G' t y) y)
+    (hG'K : ∀ t y, ‖G' t y‖ ≤ L) (hG'L : ∀ t, LipschitzWith N (G' t)) :
+    (∀ (z : ℝ × ℝ) y, ‖fderiv ℝ (J z.2) y‖ ≤ K) ∧
+      (∀ z : ℝ × ℝ, LipschitzWith M (fderiv ℝ (J z.2))) ∧
+      (∀ z y, ‖fderiv ℝ (ω.floerZerothOrder (fun z ↦ J z.2) (fun _ _ ↦ 0) (fun z ↦ H z.2) z) y‖ ≤
+        L) ∧
+      ∀ z, LipschitzWith N
+        (fderiv ℝ (ω.floerZerothOrder (fun z ↦ J z.2) (fun _ _ ↦ 0) (fun z ↦ H z.2) z)) := by
+  have hfJ (t : ℝ) : fderiv ℝ (J t) = J' t := funext fun y ↦ (hJ' t y).fderiv
+  have hfG (z : ℝ × ℝ) :
+      fderiv ℝ (ω.floerZerothOrder (fun z ↦ J z.2) (fun _ _ ↦ 0) (fun z ↦ H z.2) z) = G' z.2 := by
+    rw [funext (floerZerothOrder_cylindrical ω J H z)]
+    exact funext fun y ↦ (hG' z.2 y).fderiv
+  exact ⟨fun z ↦ by rw [hfJ]; exact hJ'K z.2, fun z ↦ by rw [hfJ]; exact hJ'L z.2,
+    fun z ↦ by rw [hfG]; exact hG'K z.2, fun z ↦ by rw [hfG]; exact hG'L z.2⟩
+
 /-- **The Floer operator is quasilinear.** It is `∂s u + J(u) ∂t u + G(u)` for the zeroth-order
 term `G = -X_{K_s} - J X_{K_t}`. -/
 theorem floerOperator_eq_add_floerZerothOrder (ω : SymplecticForm V)
