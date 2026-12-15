@@ -101,7 +101,7 @@ theorem measureReal_abs_sum_sq_sub_integral_gt_le (hindep : iIndepFun X P)
 /-- For independent `c`-sub-Gaussian `X i`, `t ≥ 0` and `2tc < 1`, the sum `∑ i, X i ^ 2` has an
 integrable exponential moment of order `t`, and its moment generating function at `t` is at most
 `(1 - 2tc) ^ (-(k / 2))`, where `k` is the number of variables. -/
-private theorem mgf_sum_sq_le (hindep : iIndepFun X P) (hX : ∀ i, HasSubgaussianMGF (X i) c P)
+theorem mgf_sum_sq_le_rpow (hindep : iIndepFun X P) (hX : ∀ i, HasSubgaussianMGF (X i) c P)
     {t : ℝ} (ht0 : 0 ≤ t) (ht : 2 * t * c < 1) :
     t ∈ integrableExpSet (fun ω ↦ ∑ i, X i ω ^ 2) P ∧
       mgf (fun ω ↦ ∑ i, X i ω ^ 2) P t ≤ (1 - 2 * t * c) ^ (-((Fintype.card ι : ℝ) / 2)) := by
@@ -131,8 +131,8 @@ theorem measureReal_mul_card_le_sum_sq_le (hindep : iIndepFun X P)
     P.real {ω | β * Fintype.card ι * c ≤ ∑ i, X i ω ^ 2} ≤
       exp (-(Fintype.card ι * (β - 1 - log β) / 2)) :=
   TauCeti.Probability.measureReal_ge_le_exp_of_mgf_le (NNReal.coe_pos.2 (pos_iff_ne_zero.2 hc))
-    (fun _ ht0 ht ↦ (hindep.mgf_sum_sq_le hX ht0 ht).1)
-    (fun _ ht0 ht ↦ (hindep.mgf_sum_sq_le hX ht0 ht).2) hβ
+    (fun _ ht0 ht ↦ (hindep.mgf_sum_sq_le_rpow hX ht0 ht).1)
+    (fun _ ht0 ht ↦ (hindep.mgf_sum_sq_le_rpow hX ht0 ht).2) hβ
 
 /-- **Upper tail with the Johnson-Lindenstrauss exponent.** If the `X i` are independent and
 `c`-sub-Gaussian with `c ≠ 0`, then for `ε ≥ 0`,
@@ -144,8 +144,8 @@ theorem measureReal_one_add_mul_card_le_sum_sq_le (hindep : iIndepFun X P)
       exp (-Fintype.card ι * (ε ^ 2 / 2 - ε ^ 3 / 3) / 2) :=
   TauCeti.Probability.measureReal_one_add_mul_ge_le_exp_of_mgf_le (Nat.cast_nonneg _)
     (NNReal.coe_pos.2 (pos_iff_ne_zero.2 hc))
-    (fun _ ht0 ht ↦ (hindep.mgf_sum_sq_le hX ht0 ht).1)
-    (fun _ ht0 ht ↦ (hindep.mgf_sum_sq_le hX ht0 ht).2) hε
+    (fun _ ht0 ht ↦ (hindep.mgf_sum_sq_le_rpow hX ht0 ht).1)
+    (fun _ ht0 ht ↦ (hindep.mgf_sum_sq_le_rpow hX ht0 ht).2) hε
 
 /-- **Two-sided Johnson-Lindenstrauss bound for sums of squares of sub-Gaussian variables.** If
 the `X i`
