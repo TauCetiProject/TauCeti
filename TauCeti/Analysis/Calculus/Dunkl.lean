@@ -143,17 +143,26 @@ theorem swapDividedDiff_eq_of_eventuallyEq (hij : i ≠ j) (hf : DifferentiableA
     simpa using DFunLike.congr_fun hu 1
   · rw [swapDividedDiff_of_ne hx, he.self_of_nhds, mul_div_cancel_left₀ _ (sub_ne_zero.mpr hx)]
 
+/-- The divided difference of a locally swap-invariant function vanishes, even at a collision. -/
+theorem swapDividedDiff_eq_zero_of_invariant
+    (hs : (fun y ↦ f (y ∘ Equiv.swap i j)) =ᶠ[𝓝 x] f) :
+    swapDividedDiff i j f x = 0 := by
+  rcases eq_or_ne i j with rfl | hij
+  · simp
+  by_cases hf : DifferentiableAt 𝕜 f x
+  · refine swapDividedDiff_eq_of_eventuallyEq (g := fun _ ↦ 0) hij hf continuousAt_const ?_
+    filter_upwards [hs] with y hy
+    simp [hy]
+  by_cases h : x i = x j
+  · simp [swapDividedDiff_of_eq h, fderiv_zero_of_not_differentiableAt hf]
+  · simp [swapDividedDiff_of_ne h, hs.eq_of_nhds]
+
 /-- A factor invariant under the transposition near `x` pulls out of the divided difference. -/
 theorem swapDividedDiff_mul_of_invariant (hf : DifferentiableAt 𝕜 f x)
     (hg : DifferentiableAt 𝕜 g x) (hs : (fun y ↦ f (y ∘ Equiv.swap i j)) =ᶠ[𝓝 x] f) :
     swapDividedDiff i j (f * g) x = f x * swapDividedDiff i j g x := by
   by_cases h : x i = x j
-  · rcases eq_or_ne i j with rfl | hij
-    · simp
-    have hz : swapDividedDiff i j f x = 0 := by
-      refine swapDividedDiff_eq_of_eventuallyEq (g := fun _ ↦ 0) hij hf continuousAt_const ?_
-      filter_upwards [hs] with y hy
-      simp [hy]
+  · have hz := swapDividedDiff_eq_zero_of_invariant hs
     rw [swapDividedDiff_of_eq h] at hz
     simp only [swapDividedDiff_of_eq h, (hf.hasFDerivAt.mul_of_tvs hg.hasFDerivAt).fderiv,
       add_apply, smul_apply, smul_eq_mul, hz, mul_zero, add_zero]
@@ -193,6 +202,9 @@ theorem _root_.ContDiffOn.swapDividedDiff {m : ℕ∞} {U : Set (ι → ℝ)} {F
     (hf : ContDiffOn ℝ (m + 1) F U) (hU : IsOpen U)
     (hs : MapsTo (fun y ↦ y ∘ Equiv.swap i j) U U) :
     ContDiffOn ℝ m (swapDividedDiff i j F) U := by
+  rcases eq_or_ne i j with rfl | hij
+  · rw [swapDividedDiff_self]
+    exact contDiffOn_const
   have hσ : ContDiff ℝ m (fun y : ι → ℝ ↦ y ∘ Equiv.swap i j) :=
     contDiff_pi.mpr fun l ↦ contDiff_apply _ _ (Equiv.swap i j l)
   intro z hz
@@ -206,14 +218,14 @@ theorem _root_.ContDiffOn.swapDividedDiff {m : ℕ∞} {U : Set (ι → ℝ)} {F
       (hσ.prodMk contDiff_id)
     have H' := H.clm_apply (contDiff_const (c := Pi.single i 1 - Pi.single j 1))
     refine (H'.contDiffAt.congr_of_eventuallyEq ?_).contDiffWithinAt
-    filter_upwards [he.eventuallyEq_nhds, ht.eventually he] with y hy hsy
-    by_cases hy' : y i = y j
-    · simp only [swapDividedDiff_of_eq hy', Function.comp_apply, id_eq,
-        comp_swap_eq_self_iff.mpr hy', hadamardFactor_self, hy.fderiv_eq]
-    · have hG₁ : ContDiff ℝ 1 G := hG.of_le (by exact_mod_cast le_add_self)
-      simp only [swapDividedDiff_of_ne hy', ← hy.self_of_nhds, ← hsy, Function.comp_apply, id_eq]
-      rw [ContDiff.sub_eq_hadamardFactor_apply G hG₁, sub_comp_swap, map_smul, smul_eq_mul,
-        mul_div_cancel_left₀ _ (sub_ne_zero.mpr hy')]
+    have hG₁ : ContDiff ℝ 1 G := hG.of_le (by exact_mod_cast le_add_self)
+    filter_upwards [he.eventuallyEq_nhds, eventually_eventually_nhds.mpr (ht.eventually he)]
+      with y hy hsy
+    have hFy := (hG₁.differentiable one_ne_zero y).congr_of_eventuallyEq hy.symm
+    refine swapDividedDiff_eq_of_eventuallyEq hij hFy H'.continuous.continuousAt ?_
+    filter_upwards [hy, hsy] with w hw hsw
+    rw [← hw, ← hsw, ContDiff.sub_eq_hadamardFactor_apply G hG₁, sub_comp_swap]
+    simp
   · have hF : ContDiffOn ℝ m F U := hf.of_le le_self_add
     have hn := (hF.sub (hF.comp hσ.contDiffOn hs)).contDiffAt (hU.mem_nhds hz)
     refine ((hn.div hδ.contDiffAt (sub_ne_zero.mpr h)).congr_of_eventuallyEq ?_).contDiffWithinAt
@@ -234,6 +246,13 @@ theorem dunklFun_apply (k : 𝕜) (i : ι) (f : (ι → 𝕜) → 𝕜) (x : ι 
 theorem dunklFun_zero (i : ι) (f : (ι → 𝕜) → 𝕜) (x : ι → 𝕜) :
     dunklFun 0 i f x = fderiv 𝕜 f x (Pi.single i 1) := by
   simp [dunklFun_apply]
+
+/-- On a function locally invariant under every transposition through `i`, the Dunkl operator
+is the ordinary partial derivative in coordinate `i`. -/
+theorem dunklFun_of_invariant (k : 𝕜) (i : ι)
+    (hs : ∀ j, (fun y ↦ f (y ∘ Equiv.swap i j)) =ᶠ[𝓝 x] f) :
+    dunklFun k i f x = fderiv 𝕜 f x (Pi.single i 1) := by
+  simp [dunklFun_apply, fun j ↦ swapDividedDiff_eq_zero_of_invariant (hs j)]
 
 /-- The Dunkl operator is additive at points of differentiability. -/
 theorem dunklFun_add (k : 𝕜) (i : ι) (hf : DifferentiableAt 𝕜 f x)

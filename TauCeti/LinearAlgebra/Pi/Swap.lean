@@ -32,7 +32,6 @@ theorem comp_swap_eq_self_iff {ι α : Sort*} [DecidableEq ι] {x : ι → α} {
 times `eᵢ - eⱼ`. -/
 theorem sub_comp_swap {ι R : Type*} [DecidableEq ι] [NonAssocRing R] (x : ι → R) (i j : ι) :
     x - x ∘ Equiv.swap i j = (x i - x j) • (Pi.single i 1 - Pi.single j 1) := by
-  -- As in `ConcaveOn.fderiv_apply_single_le_of_lt`, compare the two coordinates separately.
   rcases eq_or_ne i j with rfl | hij
   · ext l
     simp [smul_eq_mul]
