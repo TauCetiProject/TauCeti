@@ -520,6 +520,7 @@ theorem opNorm_muonDirection_le (k : ℕ) (A : E →ₗ[𝕜] F) :
 
 /-- Every Muon direction of `A` has the polar factor of `A`: Muon's quintic keeps `(0, 5/4]`, so
 its iterates stay positive at the nonzero singular values of `‖A‖_F⁻¹ A`. -/
+@[simp]
 theorem polarFactor_muonDirection (k : ℕ) (A : E →ₗ[𝕜] F) :
     (muonDirection k A).polarFactor = A.polarFactor := by
   rw [muonDirection_def, polarFactor_oddStep_iterate _ _ _ fun i hi ↦
