@@ -23,7 +23,8 @@ plus one in characteristic zero.
 This invariant is used in Dittmann and Pop’s first-order characterization of finitely
 generated fields. This file defines `TauCeti.kroneckerDimension`, gives its general formula
 `TauCeti.kroneckerDimension_def` and its characteristic-zero and positive-characteristic
-specializations. The lemmas `TauCeti.lift_kroneckerDimension_add_lift_trdeg` and
+specializations, and `TauCeti.kroneckerDimension_of_isAlgebraic_bot` computes it for a field
+algebraic over its prime field. The lemmas `TauCeti.lift_kroneckerDimension_add_lift_trdeg` and
 `TauCeti.kroneckerDimension_add_trdeg` use the transcendence degree tower formula
 `lift_trdeg_add_eq` to show that the Kronecker dimension grows by the transcendence degree along a
 field extension; `TauCeti.lift_kroneckerDimension_eq_of_isAlgebraic` and
@@ -72,6 +73,13 @@ prime subfield. -/
     (h : ringChar K ≠ 0) :
     kroneckerDimension K = Algebra.trdeg ↥(⊥ : Subfield K) K := by
   simp only [kroneckerDimension_def, ite_eq_right h, add_zero]
+
+/-- A field algebraic over its prime subfield, such as a number field or a field algebraic over a
+finite field, has Kronecker dimension one in characteristic zero and zero otherwise. -/
+theorem kroneckerDimension_of_isAlgebraic_bot (K : Type*) [Field K]
+    [Algebra.IsAlgebraic ↥(⊥ : Subfield K) K] :
+    kroneckerDimension K = if ringChar K = 0 then 1 else 0 := by
+  rw [kroneckerDimension_def, trdeg_eq_zero, zero_add]
 
 /-- The Kronecker dimension of a finitely generated field `K` is strictly less than
 `Cardinal.aleph0`, so it is a natural-number cardinal. -/

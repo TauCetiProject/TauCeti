@@ -17,7 +17,7 @@ scalar tower `R → S → k`.
 
 `RingEquiv.subfieldCongr` identifies two equal subfields. This file also records that it keeps
 the underlying element of the ambient field, the subfield analogue of Mathlib's
-`RingEquiv.coe_subringCongr_apply`.
+`RingEquiv.coe_subringCongr_apply`. Finally, the prime subfield is itself a prime field.
 
 ## Main definitions
 
@@ -33,6 +33,8 @@ the underlying element of the ambient field, the subfield analogue of Mathlib's
   of the ambient field.
 * `RingHom.botSubfieldEquiv_apply_coe`: the induced prime-subfield equivalence acts by the
   original homomorphism on underlying elements.
+* `Subfield.subsingleton_subfield_bot`: the prime subfield is a prime field, its only subfield
+  being itself.
 -/
 
 public section
@@ -91,3 +93,13 @@ theorem RingHom.botSubfieldEquiv_apply_coe {K L : Type*} [DivisionRing K] [Divis
   rw [botSubfieldEquiv]
   simp only [RingEquiv.trans_apply, RingEquiv.coe_subfieldCongr_apply,
     RingHom.rangeRestrictFieldEquiv_apply_coe, RingHom.comp_apply, Subfield.coe_subtype]
+
+/-- The prime subfield of a division ring is a prime field: it has no proper subfield. -/
+instance Subfield.subsingleton_subfield_bot {K : Type*} [DivisionRing K] :
+    Subsingleton (Subfield (⊥ : Subfield K)) :=
+  subsingleton_of_top_le_bot fun x _ ↦ by
+    have hx : (x : K) ∈ (⊥ : Subfield (⊥ : Subfield K)).map (⊥ : Subfield K).subtype := by
+      rw [Subfield.map_bot]
+      exact x.property
+    obtain ⟨y, hy, hyx⟩ := Subfield.mem_map.1 hx
+    exact (Subtype.ext hyx : y = x) ▸ hy

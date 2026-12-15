@@ -7,6 +7,7 @@ module
 
 public import Mathlib.FieldTheory.AlgebraicClosure
 public import Mathlib.RingTheory.Valuation.ValuationSubring
+import Mathlib.RingTheory.EuclideanDomain
 import TauCeti.Algebra.CharP.LocalRing
 import TauCeti.RingTheory.Valuation.ValuationSubring
 
@@ -18,7 +19,12 @@ when `O` contains the prime subfield of `K`. Since a valuation subring containin
 contains every element algebraic over it, this happens exactly when `O` contains the constant
 field `algebraicClosure (⊥ : Subfield K) K` of `K`. For instance the `p`-adic valuation ring
 `ℤ_(p)` of `ℚ` has residue field `𝔽_p`, of characteristic `p ≠ 0`, and indeed it does not contain
-`1 / p`.
+`1 / p`. In positive characteristic, on the other hand, the residue characteristic is always that
+of `K`.
+
+The residue of an element of the prime subfield lies in the prime subfield of the residue field.
+Hence a valuation subring of a prime field, such as `ℚ`, has a residue field algebraic over its
+prime subfield.
 
 ## Main results
 
@@ -28,6 +34,12 @@ field `algebraicClosure (⊥ : Subfield K) K` of `K`. For instance the `p`-adic 
   contains the constant field of `K`.
 * `ValuationSubring.valuation_natCast_eq_one_iff`: a natural number has valuation `1` at `O`
   exactly when the residue characteristic does not divide it.
+* `ValuationSubring.ringChar_residueField_of_ringChar_ne_zero`: in positive characteristic the
+  residue field always has the characteristic of the field.
+* `ValuationSubring.residue_mem_bot`: the residue of an element of the prime subfield lies in the
+  prime subfield of the residue field.
+* `ValuationSubring.isAlgebraic_residueField_of_subsingleton`: the residue field of a valuation
+  subring of a prime field is algebraic over its prime subfield.
 * `ValuationSubring.ringChar_residueField_comap`: pulling a valuation subring back along a field
   isomorphism does not change the characteristic of its residue field.
 
@@ -102,6 +114,72 @@ theorem ringChar_residueField_eq_iff_algebraicClosure_subset :
   refine ⟨fun h x hx ↦ O.mem_of_isAlgebraic (fun c ↦ h c.property) (mem_algebraicClosure_iff.1 hx),
     fun h x hx ↦ h ?_⟩
   exact (algebraicClosure (⊥ : Subfield K) K).algebraMap_mem ⟨x, hx⟩
+
+/-- In positive characteristic the residue field of every valuation subring has the characteristic
+of the field. -/
+theorem ringChar_residueField_of_ringChar_ne_zero (h : ringChar K ≠ 0) :
+    ringChar (ResidueField O) = ringChar K := by
+  have hO : ringChar O = ringChar K :=
+    ringChar.eq_iff.2 (O.subtype.charP Subtype.val_injective (ringChar K))
+  rw [← hO]
+  exact ringChar_residueField_of_prime_ringChar
+    (hO ▸ (CharP.char_is_prime_or_zero K (ringChar K)).resolve_right h)
+
+/-- The residue of an element of the prime subfield lies in the prime subfield of the residue
+field. -/
+theorem residue_mem_bot {x : O} (hx : (x : K) ∈ (⊥ : Subfield K)) :
+    residue O x ∈ (⊥ : Subfield (ResidueField O)) := by
+  -- Write `x = a / b` with coprime integers `a` and `b`. Then `b` is a unit of `O`: otherwise
+  -- `a = x * b` would lie in the maximal ideal as well, and so would `1 = u * a + w * b`.
+  rw [← Subfield.closure_empty, Subfield.mem_closure_iff, Subring.closure_empty] at hx
+  obtain ⟨_, ⟨a, rfl⟩, _, ⟨b, rfl⟩, hab⟩ := hx
+  simp only [eq_intCast] at hab
+  rcases eq_or_ne (b : K) 0 with hb | hb
+  · have : x = 0 := Subtype.ext (by simp [← hab, hb])
+    simp [this]
+  have hb0 : b ≠ 0 := by
+    rintro rfl
+    simp at hb
+  -- Divide `a` and `b` by their greatest common divisor `g`.
+  set g := gcd a b
+  obtain ⟨u, w, huw⟩ := isCoprime_div_gcd_div_gcd (p := a) hb0
+  have ha' : a / g * g = a := Int.ediv_mul_cancel (gcd_dvd_left a b)
+  have hb' : b / g * g = b := Int.ediv_mul_cancel (gcd_dvd_right a b)
+  have haK : (a : K) = ((a / g : ℤ) : K) * (g : K) := by rw [← Int.cast_mul, ha']
+  have hbK : (b : K) = ((b / g : ℤ) : K) * (g : K) := by rw [← Int.cast_mul, hb']
+  have hgK : ((g : ℤ) : K) ≠ 0 := fun h ↦ hb (by rw [hbK, h, mul_zero])
+  have hbgK : ((b / g : ℤ) : K) ≠ 0 := fun h ↦ hb (by rw [hbK, h, zero_mul])
+  have hx : x * ((b / g : ℤ) : O) = ((a / g : ℤ) : O) := by
+    refine Subtype.ext ?_
+    push_cast
+    rw [← hab, haK, hbK]
+    field_simp
+  -- The denominator `b / g` is a unit of `O`.
+  have hunit : IsUnit ((b / g : ℤ) : O) := by
+    by_contra hbm
+    rw [← _root_.mem_nonunits_iff, ← IsLocalRing.mem_maximalIdeal] at hbm
+    have ham : ((a / g : ℤ) : O) ∈ maximalIdeal O := hx ▸ Ideal.mul_mem_left _ x hbm
+    refine (maximalIdeal O).ne_top_iff_one.1 (Ideal.IsMaximal.ne_top inferInstance) ?_
+    have h1 := congrArg (Int.cast : ℤ → O) huw
+    push_cast at h1
+    rw [← h1]
+    exact Ideal.add_mem _ (Ideal.mul_mem_left _ _ ham) (Ideal.mul_mem_left _ _ hbm)
+  have hres : residue O x = ((a / g : ℤ) : ResidueField O) / ((b / g : ℤ) : ResidueField O) := by
+    rw [eq_div_iff (by simpa using (residue_ne_zero_iff_isUnit _).2 hunit),
+      ← map_intCast (residue O), ← map_intCast (residue O), ← map_mul, hx]
+  rw [hres]
+  exact div_mem (intCast_mem _ _) (intCast_mem _ _)
+
+/-- The residue field of a valuation subring of a prime field, such as the residue field `𝔽_p` of
+`ℤ_(p) ⊆ ℚ`, is algebraic over its prime subfield. -/
+theorem isAlgebraic_residueField_of_subsingleton [Subsingleton (Subfield K)] :
+    Algebra.IsAlgebraic (⊥ : Subfield (ResidueField O)) (ResidueField O) := by
+  refine ⟨fun z ↦ ?_⟩
+  obtain ⟨x, rfl⟩ := residue_surjective z
+  have hx : (x : K) ∈ (⊥ : Subfield K) := by
+    rw [Subsingleton.elim (⊥ : Subfield K) ⊤]
+    exact Subfield.mem_top _
+  exact isAlgebraic_algebraMap (⟨_, O.residue_mem_bot hx⟩ : (⊥ : Subfield (ResidueField O)))
 
 /-- The residue fields of `O.comap e` and of `O` have the same characteristic, for a field
 isomorphism `e : K ≃+* L` and a valuation subring `O` of `L`. -/
