@@ -205,13 +205,6 @@ private theorem IsStandard.exists_torusCharacter_coordinateRoot_rootPerm_simpleI
   classical
   choose d m _ hm hrel using fun i =>
     hF.exists_pos_nsmul_characterMap_coordinateRoot (t.simpleIndex ht i)
-  have hroot : LinearIndependent ℤ fun i => D.coordinateRoot (t.simpleIndex ht i) :=
-    LinearIndependent.of_comp D.weightLatticeEmbedding (by
-      simpa only [Function.comp_def, weightLatticeEmbedding_coordinateRoot] using
-        (t.simplyConnectedBase ht).linearIndepOn_root.comp
-          (fun i => ⟨t.simpleIndex ht i, by
-            rw [← support_rationalBase]; exact simpleIndex_mem_support i⟩)
-          (fun i j h => t.simpleIndex_injective ht (congrArg Subtype.val h)))
   have hmul : LinearIndependent ℤ ((fun i => (d i : ℤ)) •
       (hF.characterMap ∘ fun i => D.coordinateRoot (hF.rootPerm (t.simpleIndex ht i)))) := by
     have hscale : (fun i => (d i : ℤ)) •
@@ -219,7 +212,7 @@ private theorem IsStandard.exists_torusCharacter_coordinateRoot_rootPerm_simpleI
           (fun i => (m i : ℤ)) • fun i => D.coordinateRoot (t.simpleIndex ht i) :=
       funext fun i => by simp only [Pi.smul_apply', Function.comp_apply, natCast_zsmul, hrel]
     rw [hscale]
-    exact hroot.smul_of_isRightRegular fun i =>
+    exact D.linearIndependent_coordinateRoot_simpleIndex.smul_of_isRightRegular fun i =>
       (IsRegular.of_ne_zero (Int.natCast_ne_zero.mpr (hm i).ne')).right
   obtain ⟨s, hs⟩ := torusPointMap_surjective_of_injective (R := K)
     (linearIndependent_iff_injective_fintypeLinearCombination.mp
@@ -263,8 +256,8 @@ theorem IsStandard.exists_torusPoints_conj_of_characterMap_eq (hF : D.IsStandard
   · -- At `-α` the torus acts by the inverse character, and both root units are inverted.
     refine hroot _ ?_ u
     rw [hF.rootPerm_reflectionPerm_self, D.coordinateRoot_reflectionPerm_self, torusCharacter_neg,
-      hs, hF.rootUnit_reflectionPerm_self, hF'.rootUnit_reflectionPerm_self, mul_inv_rev, inv_inv,
-      mul_comm]
+      hs]
+    simp [mul_comm]
   · rw [hF.isCharacterMap.map_apply, hF'.isCharacterMap.map_apply, hφ, ← map_inv, ← map_mul,
       ← map_mul, mul_comm s, mul_inv_cancel_right]
 
