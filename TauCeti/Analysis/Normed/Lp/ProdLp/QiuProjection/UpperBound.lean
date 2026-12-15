@@ -76,6 +76,7 @@ theorem norm_qiuProjection_self : ‖qiuProjection p p 𝕜‖ = 1 := by
 two-coordinate row from exponent `p` to exponent `q`. -/
 theorem norm_qiuProjection_le_two_rpow (hqp : q ≤ p) :
     ‖qiuProjection p q 𝕜‖ ≤ 2 ^ (1 / q.toReal - 1 / p.toReal) := by
+  have hq0 : q ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ q)).ne'
   let K : ℝ := 2 ^ (1 / q.toReal - 1 / p.toReal)
   have hK : 0 ≤ K := Real.rpow_nonneg (by norm_num) _
   apply ContinuousLinearMap.opNorm_le_bound _ hK
@@ -84,19 +85,19 @@ theorem norm_qiuProjection_le_two_rpow (hqp : q ≤ p) :
   have hz : ‖z‖ ≤ ‖x‖ := by
     simpa only [one_mul] using
       (prod_mul_norm_le_mul_norm (x := z) (y := x) (c := 1) (d := 1)
-        (by simpa only [z, one_mul, toLp_fst] using prod_norm_toLp_ofLp_le hqp x.fst)
-        (by simpa only [z, one_mul, toLp_snd] using prod_norm_toLp_ofLp_le hqp x.snd))
+        (by simpa only [z, one_mul, toLp_fst] using prod_norm_toLp_ofLp_le hq0 hqp x.fst)
+        (by simpa only [z, one_mul, toLp_snd] using prod_norm_toLp_ofLp_le hq0 hqp x.snd))
   have hT : ‖qiuProjection p q 𝕜 x‖ ≤ K * ‖qiuProjection p p 𝕜 z‖ := by
     simpa only [one_mul] using
       (prod_mul_norm_le_mul_norm (x := qiuProjection p q 𝕜 x)
         (y := qiuProjection p p 𝕜 z) (c := 1) (d := K)
         (by simpa only [one_mul, qiuProjection_apply, z, toLp_fst, toLp_snd,
               ofLp_fst, ofLp_snd] using
-            prod_norm_toLp_ofLp_le_two_rpow_mul_norm hqp
+            prod_norm_toLp_ofLp_le_two_rpow_mul_norm hq0 hqp
               (toLp p ((x.fst.fst + x.snd.fst) / 2, x.fst.snd)))
         (by simpa only [one_mul, qiuProjection_apply, z, toLp_fst, toLp_snd,
               ofLp_fst, ofLp_snd] using
-            prod_norm_toLp_ofLp_le_two_rpow_mul_norm hqp
+            prod_norm_toLp_ofLp_le_two_rpow_mul_norm hq0 hqp
               (toLp p ((x.fst.fst + x.snd.fst) / 2, x.snd.snd))))
   exact hT.trans (mul_le_mul_of_nonneg_left
     ((norm_qiuProjection_apply_self_le z).trans hz) hK)
@@ -105,6 +106,7 @@ theorem norm_qiuProjection_le_two_rpow (hqp : q ≤ p) :
 the distortion between the two-coordinate norms. The bound includes both endpoints. -/
 theorem norm_qiuProjection_le_two_rpow_abs :
     ‖qiuProjection p q 𝕜‖ ≤ 2 ^ |1 / p.toReal - 1 / q.toReal| := by
+  have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
   have hinv {a b : ℝ≥0∞} [Fact (1 ≤ a)] (hab : a ≤ b) :
       1 / b.toReal ≤ 1 / a.toReal := by
     simpa only [one_div, ENNReal.toReal_inv] using
@@ -117,11 +119,11 @@ theorem norm_qiuProjection_le_two_rpow_abs :
     apply ContinuousLinearMap.opNorm_le_bound _ (Real.rpow_nonneg (by norm_num) _)
     intro x
     let z := toLp q (ofLp x)
-    have hz : ‖z‖ ≤ ‖x‖ := prod_norm_toLp_ofLp_le hpq x
+    have hz : ‖z‖ ≤ ‖x‖ := prod_norm_toLp_ofLp_le hp0 hpq x
     have hT : ‖qiuProjection p q 𝕜 x‖ ≤
         2 ^ (1 / p.toReal - 1 / q.toReal) * ‖qiuProjection q q 𝕜 z‖ := by
       simpa only [qiuProjection_apply, z, toLp_fst, toLp_snd, ofLp_fst, ofLp_snd] using
-        prod_norm_toLp_ofLp_le_two_rpow_mul_norm hpq (qiuProjection q q 𝕜 z)
+        prod_norm_toLp_ofLp_le_two_rpow_mul_norm hp0 hpq (qiuProjection q q 𝕜 z)
     exact hT.trans (mul_le_mul_of_nonneg_left
       ((norm_qiuProjection_apply_self_le z).trans hz) (Real.rpow_nonneg (by norm_num) _))
 
