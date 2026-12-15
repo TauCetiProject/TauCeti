@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.ExteriorPower.Basic
+import TauCeti.Analysis.InnerProductSpace.ExteriorPower.Trace
 import TauCeti.Analysis.InnerProductSpace.Nondegenerate
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Sum
 import TauCeti.LinearAlgebra.BilinearMap.Multilinear
@@ -45,6 +46,8 @@ tensors.
 * `TauCeti.twoVectorContraction_bivectorAd_ιMulti`: `A_[X, Y] = ⁅A_X, A_Y⁆`.
 * `TauCeti.inner_bivectorAd_ιMulti`: `⟪[X, Y], u ∧ v⟫ = ⟪A_X u, A_Y v⟫ - ⟪A_Y u, A_X v⟫`.
 * `TauCeti.adjoint_bivectorAd_ιMulti`: `ad* (u ∧ v) = ∑ₚ (u ∧ eₚ) ∧ (v ∧ eₚ)`.
+* `TauCeti.inner_bivectorAd_ιMulti_comm_right`: the inner product is invariant under the bracket,
+  `⟪[X, Y], Z⟫ = -⟪[X, Z], Y⟫`.
 
 ## References
 
@@ -135,5 +138,30 @@ theorem adjoint_bivectorAd_ιMulti {ι : Type*} [Fintype ι] (b : OrthonormalBas
   simp only [inner_ιMulti_two (E := ⋀[ℝ]^2 V)]
   simp only [real_inner_comm X, real_inner_comm Y, ← inner_twoVectorContraction_apply,
     Finset.sum_sub_distrib, b.real_sum_inner_mul_inner]
+
+/-- **Invariance of the inner product under the bracket of `so(V)`**:
+`⟪[X, Y], Z⟫ = -⟪[X, Z], Y⟫`. -/
+theorem inner_bivectorAd_ιMulti_comm_right (X Y Z : ⋀[ℝ]^2 V) :
+    ⟪bivectorAd (ιMulti ℝ 2 ![X, Y]), Z⟫ = -⟪bivectorAd (ιMulti ℝ 2 ![X, Z]), Y⟫ := by
+  have h₁ := trace_twoVectorContraction_mul_twoVectorContraction
+    (bivectorAd (ιMulti ℝ 2 ![X, Y])) Z
+  have h₂ := trace_twoVectorContraction_mul_twoVectorContraction
+    (bivectorAd (ιMulti ℝ 2 ![X, Z])) Y
+  rw [twoVectorContraction_bivectorAd_ιMulti, Ring.lie_def, sub_mul, map_sub] at h₁ h₂
+  have e₁ : LinearMap.trace ℝ V
+      (twoVectorContraction Y * twoVectorContraction X * twoVectorContraction Z) =
+      LinearMap.trace ℝ V
+        (twoVectorContraction X * twoVectorContraction Z * twoVectorContraction Y) := by
+    rw [mul_assoc, LinearMap.trace_mul_comm]
+  have e₂ : LinearMap.trace ℝ V
+      (twoVectorContraction Z * twoVectorContraction X * twoVectorContraction Y) =
+      LinearMap.trace ℝ V
+        (twoVectorContraction X * twoVectorContraction Y * twoVectorContraction Z) := by
+    rw [mul_assoc, LinearMap.trace_mul_comm]
+  linarith
+
+/-- The bracket of a bivector with itself vanishes. -/
+theorem bivectorAd_ιMulti_self (X : ⋀[ℝ]^2 V) : bivectorAd (ιMulti ℝ 2 ![X, X]) = 0 := by
+  rw [ιMulti_two_self, map_zero]
 
 end TauCeti
