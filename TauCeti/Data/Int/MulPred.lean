@@ -39,6 +39,7 @@ the binomial coefficient `n.choose 2`.
 * `Int.two_dvd_sq_sub_self` : `2 ∣ c ^ 2 - c`.
 * `Int.even_sum_sq_iff` : `∑ c i ^ 2` is even exactly when `∑ c i` is.
 * `Int.two_mul_mul_sub_one_ediv_two` : `n * (n - 1) / 2` is an exact quotient.
+* `Int.two_mul_mul_add_one_ediv_two` : `n * (n + 1) / 2` is an exact quotient.
 * `Int.add_mul_add_sub_one_ediv_two` : the addition law for `n * (n - 1) / 2`.
 * `Int.mul_add_one_ediv_two_add_mul_sub_one_ediv_two` : the adjacent halved products sum to `n²`.
 * `Int.mul_add_one_ediv_two_eq` : the adjacent halved products differ by `n`.
@@ -98,6 +99,11 @@ theorem even_sum_sq_iff {ι : Type*} (s : Finset ι) (c : ι → ℤ) :
 theorem two_mul_mul_sub_one_ediv_two (m : ℤ) : 2 * (m * (m - 1) / 2) = m * (m - 1) :=
   two_mul_ediv_two_of_even (even_mul_pred_self m)
 
+/-- The halved product `m (m + 1) / 2` of consecutive integers is an exact quotient. -/
+@[simp]
+theorem two_mul_mul_add_one_ediv_two (m : ℤ) : 2 * (m * (m + 1) / 2) = m * (m + 1) :=
+  two_mul_ediv_two_of_even (even_mul_succ_self m)
+
 /-- The addition law for the halved product of consecutive integers:
 `T(n + k) = T(n) + T(k) + n k` for `T(m) = m (m - 1) / 2`. -/
 theorem add_mul_add_sub_one_ediv_two (n k : ℤ) :
@@ -110,7 +116,7 @@ theorem add_mul_add_sub_one_ediv_two (n k : ℤ) :
 theorem mul_add_one_ediv_two_add_mul_sub_one_ediv_two (n : ℤ) :
     n * (n + 1) / 2 + n * (n - 1) / 2 = n ^ 2 := by
   refine mul_left_cancel₀ two_ne_zero ?_
-  rw [mul_add, two_mul_ediv_two_of_even (even_mul_succ_self n), two_mul_mul_sub_one_ediv_two]
+  rw [mul_add, two_mul_mul_add_one_ediv_two, two_mul_mul_sub_one_ediv_two]
   ring
 
 /-- The halved products `n (n + 1) / 2` and `n (n - 1) / 2` differ by `n`. -/

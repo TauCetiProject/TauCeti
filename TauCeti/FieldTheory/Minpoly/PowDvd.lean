@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.FieldTheory.Perfect
 public import Mathlib.FieldTheory.Separable
 
 /-!
@@ -15,6 +16,12 @@ Let `K` be a field, `L` a commutative `K`-algebra (for instance a field extensio
 as a root of a polynomial `p ∈ K[X]` is the multiplicity of `minpoly K x` as a factor of `p`:
 `minpoly K x ^ m` divides `p` if and only if `(X - x) ^ m` divides `p` in `L[X]`.
 For `m = 1` this reduces to `minpoly.dvd_iff`.
+
+Comparing degrees, the multiplicity of `x` as a root of a nonzero `p` times the degree of
+`minpoly K x` is at most the degree of `p`. Over a perfect field every algebraic element is
+separable, so a root of `p` whose multiplicity exceeds half the degree of `p` has a minimal
+polynomial of degree one, and lies in `K`. This is how a rational matrix with an eigenspace of
+dimension more than half its size is seen to have a rational eigenvalue.
 
 In Thue's method of Diophantine approximation this turns high-order vanishing of a polynomial with
 rational coefficients at an algebraic number `α` into divisibility by a power of the minimal
@@ -28,6 +35,10 @@ not a `p`-th power, a `p`-th root `x` of `a` has `minpoly K x = X ^ p - a = (X -
 
 * `minpoly.pow_dvd_iff`: for `x` separable over `K`, a polynomial `p ∈ K[X]` is divisible by
   `minpoly K x ^ m` if and only if `(X - x) ^ m` divides `p` in `L[X]`.
+* `minpoly.rootMultiplicity_mul_natDegree_le`: for `x` separable over `K` and `p ≠ 0`, the
+  multiplicity of `x` as a root of `p` times the degree of `minpoly K x` is at most `p.natDegree`.
+* `TauCeti.mem_range_algebraMap_of_natDegree_lt_two_mul_rootMultiplicity`: over a perfect field
+  `K`, a root of a nonzero `p ∈ K[X]` of multiplicity more than half the degree of `p` lies in `K`.
 
 ## References
 
@@ -66,4 +77,36 @@ theorem pow_dvd_iff (hx : IsSeparable K x) {p : K[X]} {m : ℕ} :
     rw [pow_succ']
     exact mul_dvd_mul_left _ (ih (hcop.pow_left.dvd_of_dvd_mul_left h'))
 
+/-- For `x` separable over `K` and a nonzero `p ∈ K[X]`, the multiplicity of `x` as a root of `p`
+times the degree of `minpoly K x` is at most the degree of `p`. -/
+theorem rootMultiplicity_mul_natDegree_le (hx : IsSeparable K x) {p : K[X]} (hp : p ≠ 0) :
+    (p.map (algebraMap K L)).rootMultiplicity x * (minpoly K x).natDegree ≤ p.natDegree := by
+  have h : minpoly K x ^ (p.map (algebraMap K L)).rootMultiplicity x ∣ p :=
+    (pow_dvd_iff hx).2 (pow_rootMultiplicity_dvd _ _)
+  simpa [natDegree_pow] using natDegree_le_of_dvd h hp
+
 end minpoly
+
+namespace TauCeti
+
+variable {K L : Type*} [Field K] [CommRing L] [IsDomain L] [Algebra K L] {x : L}
+
+/-- Over a perfect field `K`, a root `x` of a nonzero polynomial `p ∈ K[X]` whose multiplicity is
+more than half the degree of `p` lies in `K`. -/
+theorem mem_range_algebraMap_of_natDegree_lt_two_mul_rootMultiplicity [PerfectField K]
+    {p : K[X]} (hp : p ≠ 0) (h : p.natDegree < 2 * (p.map (algebraMap K L)).rootMultiplicity x) :
+    x ∈ (algebraMap K L).range := by
+  have hroot : 0 < (p.map (algebraMap K L)).rootMultiplicity x := by omega
+  have hint : IsIntegral K x := by
+    refine IsAlgebraic.isIntegral ⟨p, hp, ?_⟩
+    rw [← eval_map_algebraMap]
+    exact (rootMultiplicity_pos (Polynomial.map_ne_zero hp)).1 hroot
+  have hle := minpoly.rootMultiplicity_mul_natDegree_le
+    (PerfectField.separable_of_irreducible (minpoly.irreducible hint)) hp
+  have hlt : (minpoly K x).natDegree < 2 :=
+    Nat.lt_of_mul_lt_mul_left (a := (p.map (algebraMap K L)).rootMultiplicity x) (by omega)
+  rw [← minpoly.natDegree_eq_one_iff]
+  have := minpoly.natDegree_pos hint
+  omega
+
+end TauCeti

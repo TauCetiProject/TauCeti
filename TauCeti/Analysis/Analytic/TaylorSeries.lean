@@ -14,6 +14,8 @@ public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.RingTheory.PowerSeries.Derivative
 public import Mathlib.RingTheory.PowerSeries.Inverse
 public import Mathlib.RingTheory.PowerSeries.Substitution
+import TauCeti.LinearAlgebra.LinearIndependent.BaseChange
+import TauCeti.LinearAlgebra.LinearIndependent.Restrict
 import TauCeti.Analysis.Analytic.ExtractZeros
 public import TauCeti.Analysis.Calculus.DSlope.Basic
 import TauCeti.Analysis.Calculus.FormalMultilinearSeries
@@ -60,7 +62,8 @@ germs of analytic and meromorphic functions are compared with the functions them
   analytic family are analytic in the parameter.
 * `TauCeti.derivative_taylorSeries`: formal differentiation of `taylorSeries f a` gives
   `taylorSeries (deriv f) a`.
-* `TauCeti.taylorSeries_comp`, `TauCeti.taylorSeries_comp_mul_left`: the Taylor series of a
+* `TauCeti.taylorSeries_comp`, `TauCeti.taylorSeries_comp_mul_left`,
+  `TauCeti.taylorSeries_comp_mul_left_zero`: the Taylor series of a
   composition `F ∘ φ` of scalar analytic functions is the formal substitution of the Taylor series
   of `φ - φ a` into that of `F`, specializing to `PowerSeries.rescale` for left multiplication.
 
@@ -355,6 +358,59 @@ theorem AnalyticOnNhd.eq_of_taylorSeries_eq [PreconnectedSpace 𝕜]
     (h : TauCeti.taylorSeries f a = TauCeti.taylorSeries g a) : f = g :=
   hf.eq_of_eventuallyEq hg ((TauCeti.taylorSeries_inj (hf a trivial) (hg a trivial)).mp h)
 
+/-- If the Taylor series of `g` at `b` is the image under a ring homomorphism `σ` of the Taylor
+series of `f` at `a`, then `g b = σ (f a)`. -/
+theorem TauCeti.apply_eq_of_taylorSeries_eq_map {𝕜' B : Type*} [NontriviallyNormedField 𝕜']
+    [NormedRing B] [NormedAlgebra 𝕜' B] {f : 𝕜 → A} {g : 𝕜' → B} {a : 𝕜} {b : 𝕜'} {σ : A →+* B}
+    (h : TauCeti.taylorSeries g b = PowerSeries.map σ (TauCeti.taylorSeries f a)) :
+    g b = σ (f a) := by
+  simpa only [PowerSeries.coeff_map, TauCeti.coeff_taylorSeries, Function.iterate_zero, id_eq] using
+    congrArg (PowerSeries.coeff 0) h
+
+/-- Linear independence transfers along Taylor-series conjugation for globally analytic `f` and
+locally analytic `g`. -/
+theorem TauCeti.linearIndependent_of_taylorSeries_eq_map {𝕜' ι : Type*} [PreconnectedSpace 𝕜]
+    [NontriviallyNormedField 𝕜'] {f : ι → 𝕜 → 𝕜} {g : ι → 𝕜' → 𝕜'} {a : 𝕜} {b : 𝕜'}
+    {σ : 𝕜 →+* 𝕜'} (hf : ∀ i, AnalyticOnNhd 𝕜 (f i) Set.univ) (hg : ∀ i, AnalyticAt 𝕜' (g i) b)
+    (hli : LinearIndependent 𝕜 f)
+    (hser : ∀ i, TauCeti.taylorSeries (g i) b = PowerSeries.map σ (TauCeti.taylorSeries (f i) a)) :
+    LinearIndependent 𝕜' g := by
+  rw [linearIndependent_iff']
+  intro s c hc
+  have hli_coeff : LinearIndependent 𝕜 (fun (i : s) (k : ℕ) ↦
+      PowerSeries.coeff k (TauCeti.taylorSeries (f i) a)) := by
+    refine Fintype.linearIndependent_iff.2 fun d hd i ↦ ?_
+    have hcomb : ∑ j : s, d j • f j = 0 := by
+      refine AnalyticOnNhd.eq_of_taylorSeries_eq (a := a)
+        (fun z _ ↦ Finset.analyticAt_sum Finset.univ fun j _ ↦
+          analyticAt_const.smul (hf j z trivial))
+        (fun _ _ ↦ analyticAt_const) ?_
+      ext k
+      rw [TauCeti.taylorSeries_sum (f := fun j : s ↦ d j • f j) Finset.univ
+          fun j _ ↦ analyticAt_const.smul (hf j a trivial), map_sum, TauCeti.taylorSeries_zero,
+        map_zero]
+      simpa only [TauCeti.taylorSeries_const_smul _ (hf _ a trivial), PowerSeries.coeff_C_mul,
+        smul_eq_mul, Finset.sum_apply, Pi.smul_apply, Pi.zero_apply] using congrFun hd k
+    exact Fintype.linearIndependent_iff.1 (hli.comp Subtype.val Subtype.val_injective) d hcomb i
+  obtain ⟨K, hK⟩ := hli_coeff.exists_finset_linearIndependent_restrict
+  have hK' : LinearIndependent 𝕜' (fun (i : s) (k : K) ↦
+      σ (PowerSeries.coeff k (TauCeti.taylorSeries (f i) a))) := by
+    let : Algebra 𝕜 𝕜' := σ.toAlgebra
+    simpa only [RingHom.algebraMap_toAlgebra, Function.comp_def] using
+      (TauCeti.linearIndependent_algebraMap_comp_iff_of_field (K := 𝕜) (S := 𝕜')).2 hK
+  have hc' : ∑ i : s, c i • (fun k : K ↦
+      σ (PowerSeries.coeff k (TauCeti.taylorSeries (f i) a))) = 0 := by
+    ext k
+    have h0 := congrArg (PowerSeries.coeff (k : ℕ)) <|
+      (TauCeti.taylorSeries_sum (f := fun i ↦ c i • g i) s
+        fun i _ ↦ analyticAt_const.smul (hg i)).symm.trans (by rw [hc, TauCeti.taylorSeries_zero])
+    simp only [map_sum, TauCeti.taylorSeries_const_smul _ (hg _), PowerSeries.coeff_C_mul, hser,
+      PowerSeries.coeff_map, map_zero] at h0
+    rw [Finset.sum_apply, Pi.zero_apply, ← h0]
+    simpa only [Pi.smul_apply, smul_eq_mul] using Finset.sum_coe_sort s
+      (fun x ↦ c x * σ ((PowerSeries.coeff (k : ℕ)) (TauCeti.taylorSeries (f x) a)))
+  exact fun i hi ↦ Fintype.linearIndependent_iff.1 hK' (fun j : s ↦ c j) hc' ⟨i, hi⟩
+
 /-- The `n`-th coefficient of a power series at `a`, multiplied by `n!`, is the `n`-th
 iterated derivative of the function at `a`. -/
 theorem HasFPowerSeriesAt.factorial_smul_coeff
@@ -559,5 +615,11 @@ theorem taylorSeries_comp_mul_left {f : 𝕜 → 𝕜} {c : 𝕜} (hf : Analytic
       taylorSeries_const, taylorSeries_const, taylorSeries_sub_const]
     simp [PowerSeries.smul_eq_C_mul]
   simpa only [Function.comp_def, hsub, PowerSeries.rescale_eq_subst] using h
+
+/-- `TauCeti.taylorSeries_comp_mul_left` at the origin: the Taylor series at `0` of
+`z ↦ f (c * z)` is `PowerSeries.rescale c` of that of `f`. -/
+theorem taylorSeries_comp_mul_left_zero {f : 𝕜 → 𝕜} {c : 𝕜} (hf : AnalyticAt 𝕜 f 0) :
+    taylorSeries (fun z ↦ f (c * z)) 0 = PowerSeries.rescale c (taylorSeries f 0) := by
+  simpa using taylorSeries_comp_mul_left (a := 0) (c := c) (by simpa using hf)
 
 end TauCeti

@@ -346,11 +346,14 @@ theorem mvPolynomialMatrixRep_leadingMinorProd_of_unitriangular {g : GL ι R × 
 /-- **The torus weight of `Δ_λ`.** The diagonal torus acts on `Δ_λ` through the weight
 `(-c, c)`: `(diag t₁, diag t₂) • Δ_λ = ∏ⱼ (t₁ⱼ⁻¹ t₂ⱼ) ^ cⱼ • Δ_λ`. -/
 theorem mvPolynomialMatrixRep_diagGL_leadingMinorProd (t₁ t₂ : ι → Rˣ) (m : ι → ℕ) :
-    mvPolynomialMatrixRep R ι (diagGL t₁, diagGL t₂) (leadingMinorProd R m) =
+    mvPolynomialMatrixRep R ι (GeneralLinearGroup.diagonal t₁,
+        GeneralLinearGroup.diagonal t₂) (leadingMinorProd R m) =
       (∏ j, (((t₁ j)⁻¹ * t₂ j : Rˣ) : R) ^ leadingMinorWeight m j) • leadingMinorProd R m := by
-  rw [mvPolynomialMatrixRep_leadingMinorProd (by rw [diagGL_coe]; exact blockTriangular_diagonal _)
-    (by rw [diagGL_coe]; exact blockTriangular_diagonal _), ← map_inv diagGL t₁]
-  simp only [diagGL_apply, ite_true, Pi.inv_apply, Units.val_mul]
+  rw [mvPolynomialMatrixRep_leadingMinorProd
+      (by rw [GeneralLinearGroup.coe_diagonal_apply]; exact blockTriangular_diagonal _)
+    (by rw [GeneralLinearGroup.coe_diagonal_apply]; exact blockTriangular_diagonal _),
+        ← map_inv GeneralLinearGroup.diagonal t₁]
+  simp only [GeneralLinearGroup.coe_diagonal_apply_apply, ite_true, Pi.inv_apply, Units.val_mul]
 
 /-- **`Δ_λ` is homogeneous of degree `∑ⱼ cⱼ`.** -/
 theorem isHomogeneous_leadingMinorProd (m : ι → ℕ) :

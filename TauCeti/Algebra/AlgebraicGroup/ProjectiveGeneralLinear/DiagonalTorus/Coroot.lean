@@ -130,7 +130,7 @@ whose entries are `u^(δₖᵢ - δₖⱼ - δᵣᵢ + δᵣⱼ)`. -/
 theorem pointsMulEquiv_corootPoints (A : CommAlgCat.{v} R) (i j : Fin (r + 1))
     (p : WithConv (MonoidAlgebra R (Multiplicative ℤ) →ₐ[R] A)) :
     pointsMulEquiv (r + 1) R A (corootPoints A i j p) =
-      Matrix.GeneralLinearGroup.innerAut (diagGL fun k ↦
+      Matrix.GeneralLinearGroup.innerAut (Matrix.GeneralLinearGroup.diagonal fun k ↦
         DiagonalizableGroup.pointsMulEquiv p (Multiplicative.ofAdd 1) ^
           (((if k = i then (1 : ℤ) else 0) -
               (if k = j then (1 : ℤ) else 0)) -

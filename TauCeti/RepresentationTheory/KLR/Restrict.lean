@@ -380,6 +380,16 @@ theorem rangeCornerEquiv_apply (x : (isIdempotentElem_rangeIdempotent P (n := n)
     rangeCornerEquiv f hQ x = restrictColors f hQ x.val := by
   simp [rangeCornerEquiv]
 
+/-- Colour restriction is injective on the corner of the range idempotent. -/
+theorem injOn_restrictColors_corner :
+    Set.InjOn (restrictColors (n := n) f hQ)
+      (Subsemigroup.corner (rangeIdempotent P (n := n) f)) := by
+  apply Set.injOn_iff_injective.mpr
+  intro x y hxy
+  apply (rangeCornerEquiv f hQ).injective
+  exact (rangeCornerEquiv_apply f hQ x).trans
+    (hxy.trans (rangeCornerEquiv_apply f hQ y).symm)
+
 @[simp]
 theorem val_rangeCornerEquiv_symm_e (j : Fin n → J) :
     ((rangeCornerEquiv f hQ).symm (e j)).val = e (f ∘ j) := by

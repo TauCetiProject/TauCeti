@@ -187,6 +187,34 @@ theorem representation_vId {a b : B} (p : a ⟶ b) :
         ((ρ_ p).hom ≫ (λ_ p).inv) = _
       simpa only [Category.id_comp] using mateEquiv_adjunction_id (𝟙 p)
 
+/-- Taking mates preserves represented horizontal pasting of singleton squares. -/
+theorem mates_map_representation_hComp {a b c d e f : B} {p : a ⟶ b} {q : b ⟶ c}
+    {r : d ⟶ e} {t : e ⟶ f} {l : Adj.Hom a d} {m : Adj.Hom b e} {n : Adj.Hom c f}
+    (α : (leftAdjointDoubleCategory B).Square p r l m)
+    (β : (leftAdjointDoubleCategory B).Square q t m n) :
+    (matesDoubleIso B).hom.map ((leftAdjointDoubleCategory.representation B).hComp α β) =
+      (representation B).hComp ((matesDoubleIso B).hom.map α) ((matesDoubleIso B).hom.map β) := by
+  have h := (mates_preservesHorizontalRepresentation B).mapSquare_hComp
+    (S₁ := leftAdjointDoubleCategory.representation B) (S₂ := representation B) α β
+  simp only [ImplicitDoubleFunctor.mapSquare_def, matesFunctor] at h
+  repeat' erw [DoubleCategoryStruct.Cell.cast_rfl] at h
+  exact h
+
+/-- Taking mates preserves represented vertical pasting of singleton squares. -/
+theorem mates_map_representation_vComp {a b c d e f : B} {p : a ⟶ b} {q : c ⟶ d}
+    {r : e ⟶ f} {l : Adj.Hom a c} {m : Adj.Hom b d}
+    {n : Adj.Hom c e} {t : Adj.Hom d f}
+    (α : (leftAdjointDoubleCategory B).Square p q l m)
+    (β : (leftAdjointDoubleCategory B).Square q r n t) :
+    (matesDoubleIso B).hom.map ((leftAdjointDoubleCategory.representation B).vComp α β) =
+      (representation B).vComp ((matesDoubleIso B).hom.map α) ((matesDoubleIso B).hom.map β) := by
+  have h := ImplicitDoubleFunctor.PreservesHorizontalRepresentation.mapSquare_vComp
+    (S₁ := leftAdjointDoubleCategory.representation B) (S₂ := representation B)
+    (mates_preservesVerticalRepresentation B) α β
+  simp only [ImplicitDoubleFunctor.mapSquare_def, matesFunctor] at h
+  repeat' erw [DoubleCategoryStruct.Cell.cast_rfl] at h
+  exact h
+
 /-- Represented horizontal pasting of right-adjoint squares is their usual bicategorical
 pasting, with no residual path comparisons. -/
 @[simp]
@@ -200,13 +228,10 @@ theorem representation_hComp {a b c d e f : B} {p : a ⟶ b} {q : b ⟶ c}
   have hα : (matesDoubleIso B).hom.map α' = α := mates_map_inv_map α
   have hβ : (matesDoubleIso B).hom.map β' = β := mates_map_inv_map β
   rw [← hα, ← hβ]
-  have h := (mates_preservesHorizontalRepresentation B).mapSquare_hComp
-    (S₁ := leftAdjointDoubleCategory.representation B) (S₂ := representation B) α' β'
-  simp only [ImplicitDoubleFunctor.mapSquare_def, matesFunctor] at h
-  repeat' erw [DoubleCategoryStruct.Cell.cast_rfl] at h
   calc
     _ = (matesDoubleIso B).hom.map
-        ((leftAdjointDoubleCategory.representation B).hComp α' β') := h.symm
+        ((leftAdjointDoubleCategory.representation B).hComp α' β') :=
+      (mates_map_representation_hComp α' β').symm
     _ = _ := by
       simp only [mates_map]
       erw [leftAdjointDoubleCategory.cellEquiv_representation_hComp]
@@ -226,14 +251,10 @@ theorem representation_vComp {a b c d e f : B} {p : a ⟶ b} {q : c ⟶ d}
   have hα : (matesDoubleIso B).hom.map α' = α := mates_map_inv_map α
   have hβ : (matesDoubleIso B).hom.map β' = β := mates_map_inv_map β
   rw [← hα, ← hβ]
-  have h := ImplicitDoubleFunctor.PreservesHorizontalRepresentation.mapSquare_vComp
-    (S₁ := leftAdjointDoubleCategory.representation B) (S₂ := representation B)
-    (mates_preservesVerticalRepresentation B) α' β'
-  simp only [ImplicitDoubleFunctor.mapSquare_def, matesFunctor] at h
-  repeat' erw [DoubleCategoryStruct.Cell.cast_rfl] at h
   calc
     _ = (matesDoubleIso B).hom.map
-        ((leftAdjointDoubleCategory.representation B).vComp α' β') := h.symm
+        ((leftAdjointDoubleCategory.representation B).vComp α' β') :=
+      (mates_map_representation_vComp α' β').symm
     _ = _ := by
       simp only [mates_map]
       erw [leftAdjointDoubleCategory.cellEquiv_representation_vComp]

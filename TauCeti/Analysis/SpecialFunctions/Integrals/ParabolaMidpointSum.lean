@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import TauCeti.Order.Interval.Set.Disjoint
 
 /-!
 # Midpoint sums under a parabola
@@ -73,10 +74,8 @@ theorem sum_sub_mul_sq_add_le {ι : Type*} (s : Finset ι) (x : ι → ℝ)
   have hdisj : (s : Set ι).Pairwise
       (Function.onFun Disjoint fun i ↦ Ioc (x i - 1 / 2) (x i + 1 / 2)) := by
     intro i hi j hj hij
-    rw [Function.onFun, Ioc_disjoint_Ioc]
-    rcases le_abs'.1 (hx hi hj hij) with h | h
-    · exact (min_le_left _ _).trans (le_trans (by linarith) (le_max_right _ _))
-    · exact (min_le_right _ _).trans (le_trans (by linarith) (le_max_left _ _))
+    rw [Function.onFun]
+    exact Ioc_disjoint_Ioc_of_add_le_abs_sub (by linarith [hx hi hj hij])
   calc ∑ i ∈ s, (R - a * (x i ^ 2 + 1 / 12))
       ≤ ∑ i ∈ s, ∫ u in Ioc (x i - 1 / 2) (x i + 1 / 2), g u := Finset.sum_le_sum hterm
     _ = ∫ u in ⋃ i ∈ s, Ioc (x i - 1 / 2) (x i + 1 / 2), g u :=

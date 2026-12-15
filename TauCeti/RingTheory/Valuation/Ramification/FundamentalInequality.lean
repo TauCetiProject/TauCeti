@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Dimension.Free
+public import Mathlib.RingTheory.Algebraic.Defs
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import TauCeti.RingTheory.Valuation.Ramification.Idx
 import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
+import TauCeti.RingTheory.Algebraic.LinearIndependent
 import TauCeti.RingTheory.Valuation.LinearIndependent
 
 /-!
@@ -28,6 +30,12 @@ pairwise distinct values and cannot cancel. This gives the **fundamental inequal
 `[Γ_L : Γ_K] · [k_L : k_K] ≤ [L : K]` for a finite extension, where `Γ_K` is the subgroup of values
 of elements of `K` in the value group `Γ_L` of `vL`.
 
+For an algebraic extension `L / K` the residue extension `k_L / k_K` is algebraic by the
+independence statements above: if the residue of `y ∈ L₀` were transcendental over `k_K`, then
+arbitrarily many powers of `y` would be linearly independent over `K`. The companion statement
+that `Γ_L / Γ_K` is torsion, `Valuation.isMulTorsion_quotient_valueGroup`, is in
+`TauCeti.RingTheory.Valuation.Ramification.Idx`.
+
 ## Main results
 
 * `Valuation.HasExtension.rank_residueField_le_rank`: `rank_{k_K} k_L ≤ rank_K L`, and
@@ -38,6 +46,9 @@ of elements of `K` in the value group `Γ_L` of `vL`.
   linearly independent over the residue field of `K` are linearly independent.
 * `Valuation.HasExtension.ramificationIdx_mul_finrank_residueField_le_finrank`: the fundamental
   inequality `[Γ_L : Γ_K] · [k_L : k_K] ≤ [L : K]`.
+* `Valuation.HasExtension.isAlgebraic_residue` and the instance
+  `Valuation.HasExtension.isAlgebraic_residueField`: for `L / K` algebraic, `k_L / k_K` is
+  algebraic.
 
 ## References
 
@@ -45,6 +56,7 @@ of elements of `K` in the value group `Γ_L` of `vL`.
   Analysis and Arithmetic*, Lecture Notes in Mathematics 2111, Springer, 2014, Proposition 3.19.
 * A. J. Engler and A. Prestel, *Valued Fields*, Springer Monographs in Mathematics, 2005,
   Corollary 3.2.3.
+* N. Bourbaki, *Commutative Algebra*, Chapter VI, §8, no. 1.
 -/
 
 public section
@@ -151,5 +163,25 @@ theorem ramificationIdx_mul_finrank_residueField_le_finrank [Module.Finite K L] 
   rw [ramificationIdx_def, Subgroup.relIndex, Subgroup.index_eq_card, Nat.card_eq_fintype_card,
     ← Fintype.card_fin (finrank _ _), ← Fintype.card_prod]
   exact hli.fintype_card_le_finrank
+
+/-- **Residues of algebraic elements are algebraic.** If `y ∈ L₀` is algebraic over `K`, its
+residue is algebraic over the residue field of `K`. -/
+theorem isAlgebraic_residue {y : L₀} (hy : IsAlgebraic K (y : L)) :
+    IsAlgebraic (ResidueField K₀) (residue L₀ y) := by
+  by_contra h
+  -- The powers of the residue are independent, hence so are the powers `y ^ i`, `i ≤ d`.
+  obtain ⟨d, hd⟩ := hy.exists_card_le_of_linearIndependent_pow
+  have hli : LinearIndependent K fun i : Fin (d + 1) ↦ ((y ^ (i : ℕ) : L₀) : L) :=
+    linearIndependent_of_linearIndependent_residue vK vL (by
+      simpa only [map_pow, Function.comp_def] using
+        (Transcendental.linearIndependent_pow h).comp _ Fin.val_injective)
+  simpa using hd (fun i : Fin (d + 1) ↦ (i : ℕ)) (by simpa using hli)
+
+/-- The residue field extension of an algebraic extension of valued fields is algebraic. -/
+instance isAlgebraic_residueField [Algebra.IsAlgebraic K L] :
+    Algebra.IsAlgebraic (ResidueField K₀) (ResidueField L₀) where
+  isAlgebraic a := by
+    obtain ⟨y, rfl⟩ := residue_surjective a
+    exact isAlgebraic_residue vK vL (Algebra.IsAlgebraic.isAlgebraic _)
 
 end Valuation.HasExtension
