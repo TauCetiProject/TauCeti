@@ -118,7 +118,7 @@ theorem gradedRightPathEquivalence_obj_shiftObj (M : GradedModuleCat.{m} (intege
     (gradedRightPathEquivalence k Q).functor.obj (M.shiftObj 1) =
       ((gradedRightPathEquivalence k Q).functor.obj M).shiftObj 1 := by
   simpa only [gradedRightPathEquivalence_functor, Functor.comp_obj,
-    GradedModuleCat.shiftFunctor_obj]
+    GradedModuleCat.shift_functor_obj, GradedModuleCat.shiftFunctor_obj]
     using GradedModuleCat.restrictScalars_shift_obj (pEquiv).symm.toAlgHom
       (GradedModuleCat.symm_map_mem_of_algEquiv
         (fun {j x} => oppositeQuiverAlgEquiv_mem k Q j x)) 1 M
