@@ -8,11 +8,12 @@ module
 public import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Def
 
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Metrizable
-import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 import Mathlib.MeasureTheory.Measure.CharacteristicFunction.TaylorExpansion
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.CharacterLimit
+import TauCeti.MeasureTheory.Measure.CharacteristicFunction.LocallyUniform
 import TauCeti.Probability.Distributions.Gaussian.CharFun
 
 /-!
@@ -137,26 +138,17 @@ theorem hasGaussianLaw_of_ae_tendsto [l.NeBot] [l.IsCountablyGenerated] {F : Typ
   have := (hX n₀).isProbabilityMeasure
   refine ⟨hY, isGaussian_of_map_eq_gaussianReal fun L ↦ ?_⟩
   have hL : Measurable L := L.continuous.measurable
-  -- The characteristic function of the law of `L ∘ Z`, as an integral over `Ω`.
-  have hcf : ∀ {Z : Ω → F}, AEMeasurable Z P → ∀ u : ℝ,
-      charFun ((P.map Z).map L) u = ∫ ω, cexp (u * L (Z ω) * I) ∂P := by
-    intro Z hZ u
-    rw [AEMeasurable.map_map_of_aemeasurable hL.aemeasurable hZ, charFun_apply_real,
-      integral_map (hL.comp_aemeasurable hZ) (by fun_prop), Function.comp_def]
+  -- The laws of `L ∘ X n` converge weakly to the law of `L ∘ Y`.
+  have hconv := (tendstoInDistribution_of_ae_tendsto (fun n ↦ (hX n).aemeasurable) hY
+    hlim).continuous_comp L.continuous
   obtain ⟨m₀, v₀, -, -, h⟩ := exists_tendsto_and_eq_gaussianReal_of_tendsto_charFun
     (l := l) (μ := (P.map Y).map L)
     (m := fun n ↦ (P.map (X n))[L]) (v := fun n ↦ Var[L; P.map (X n)].toNNReal) fun u ↦ by
-      simp_rw [← (hX _).isGaussian_map.map_eq_gaussianReal L, hcf (hX _).aemeasurable,
-        hcf hY]
-      refine tendsto_integral_filter_of_norm_le_const
-        (Eventually.of_forall fun n ↦ ((by fun_prop : Continuous fun x : F ↦
-          cexp (u * L x * I)).measurable.comp_aemeasurable
-            (hX n).aemeasurable).aestronglyMeasurable) ⟨1, Eventually.of_forall fun n ↦
-          Eventually.of_forall fun ω ↦ ?_⟩ ?_
-      · rw [← ofReal_mul, norm_exp_ofReal_mul_I]
-      · filter_upwards [hlim] with ω hω
-        exact ((by fun_prop : Continuous fun x : ℝ ↦ cexp (u * x * I)).tendsto _).comp
-          ((L.continuous.tendsto _).comp hω)
+      simp_rw [← (hX _).isGaussian_map.map_eq_gaussianReal L,
+        AEMeasurable.map_map_of_aemeasurable hL.aemeasurable (hX _).aemeasurable,
+        AEMeasurable.map_map_of_aemeasurable hL.aemeasurable hY]
+      simpa only [Measure.coe_toProbabilityMeasure] using
+        TauCeti.tendsto_charFun_apply_of_tendsto hconv.tendsto (tendsto_const_nhds (x := u))
   exact ⟨m₀, v₀, h⟩
 
 /-- **Almost sure limits of Gaussian processes are Gaussian.** If Gaussian processes `X n` converge
