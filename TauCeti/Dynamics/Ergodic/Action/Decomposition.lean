@@ -121,11 +121,12 @@ private theorem exists_tendsto_average_indicator {A : Set X} (hA : MeasurableSet
   rw [← he]
   exact hx.congr h
 
-/-- A single conull set identifies the value of an invariant test for every
-invariant probability carried by that set on which the test is constant.
-This also applies to probabilities singular with respect to the original one. -/
-theorem _root_.MeasurableSet.exists_conull_indicator_test {A : Set X} (hA : MeasurableSet A)
-    (hμA : μ A ≠ ∞) :
+/-- There are an `aeSMulInvariants G μ`-measurable function `z` and a set `Q` of full
+`μ`-measure with the following property. If an invariant probability `ν` gives full measure
+to `Q` and `z = a` almost everywhere for `ν`, then `ν.real A = a`. This holds even if `ν`
+is singular with respect to `μ`. -/
+theorem _root_.MeasurableSet.exists_measurable_aeSMulInvariants_measureReal_eq
+    {A : Set X} (hA : MeasurableSet A) (hμA : μ A ≠ ∞) :
     ∃ (z : X → ℝ) (Q : Set X), Measurable[aeSMulInvariants G μ] z ∧ (∀ᵐ x ∂μ, x ∈ Q) ∧
       ∀ ν : Measure X, IsProbabilityMeasure ν → SMulInvariantMeasure G X ν →
         (∀ᵐ x ∂ν, x ∈ Q) → ∀ a, (∀ᵐ x ∂ν, z x = a) → ν.real A = a := by
@@ -150,7 +151,8 @@ private theorem ae_component_eq_of_absolutelyContinuous
     ∀ᵐ x ∂μ, SMulInvariantMeasure G X (actionComponentKernel G μ x) →
       ∀ ν : Measure X, IsProbabilityMeasure ν → SMulInvariantMeasure G X ν →
       ν ≪ actionComponentKernel G μ x → ν.real A = (actionComponentKernel G μ x).real A := by
-  obtain ⟨z, Q, hz, hQ, htest⟩ := hA.exists_conull_indicator_test (G := G) (measure_ne_top μ A)
+  obtain ⟨z, Q, hz, hQ, htest⟩ :=
+    hA.exists_measurable_aeSMulInvariants_measureReal_eq (G := G) (measure_ne_top μ A)
   have hle := aeSMulInvariants_le (M := G) (μ := μ)
   filter_upwards [Probability.ae_ae_condExpKernel hle hQ,
     Probability.ae_ae_eq_condExpKernel_of_measurable (μ := μ) hle hz] with x hx he
@@ -162,8 +164,7 @@ private theorem ae_component_eq_of_absolutelyContinuous
   exact (aux ν hν).trans (aux _ .rfl).symm
 
 omit [SMulInvariantMeasure G X μ] in
-/-- If almost every component is invariant under the monoid, almost every component is ergodic.
-The countable generating algebra gives one conull set for all invariant events. -/
+/-- If almost every component is invariant under the monoid, almost every component is ergodic. -/
 theorem ae_ergodicSMul_actionComponentKernel_of_ae_smulInvariantMeasure
     (hinv : ∀ᵐ x ∂μ, SMulInvariantMeasure G X (actionComponentKernel G μ x)) :
     ∀ᵐ x ∂μ, ErgodicSMul G X (actionComponentKernel G μ x) := by

@@ -39,8 +39,9 @@ among probability-valued families with these conditional expectations.
 * `TauCeti.ae_forall_map_smul_actionComponentKernel`,
   `TauCeti.ae_smulInvariantMeasure_actionComponentKernel`: for a countable measurable action
   preserving `μ`, almost every component is invariant.
-* `TauCeti.ae_smulInvariantMeasure_actionComponentKernel_of_le`: invariance extends from
-  a countable dense set of parameters to the whole continuous action.
+* `TauCeti.ae_smulInvariantMeasure_actionComponentKernel_of_le`: suppose that a separable,
+  first-countable space `S` acts continuously and preserves `μ`. If every almost invariant
+  event for `M` is almost invariant for `S`, almost every `M`-component is `S`-invariant.
 * `TauCeti.ae_eq_actionComponentKernel_of_indicator`: almost everywhere uniqueness.
 * `ErgodicSMul.ae_actionComponentKernel_eq`: for an ergodic probability, almost every component
   is `μ`.
@@ -146,7 +147,7 @@ variable {S : Type*} [SMul S X] [SMulInvariantMeasure S X μ]
   [TopologicalSpace X] [BorelSpace X] [HasOuterApproxClosed X] [ContinuousSMul S X]
 
 /-- If every almost invariant event for `M` is almost invariant for `S`, almost every
-component for `M` is invariant under all of `S`. A countable dense set suffices. -/
+component for `M` is invariant under all of `S`. -/
 theorem ae_smulInvariantMeasure_actionComponentKernel_of_le
     (h : aeSMulInvariants M μ ≤ aeSMulInvariants S μ) :
     ∀ᵐ x ∂μ, SMulInvariantMeasure S X (actionComponentKernel M μ x) := by
