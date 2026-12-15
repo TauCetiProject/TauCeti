@@ -13,8 +13,9 @@ import TauCeti.Analysis.MellinTransform.Basic
 # Mellin energy on the critical line
 
 The measure `dt` on the positive half-line corresponds under the Mellin transform to
-`dv / (2π)` on `s = 1/2 + iv`. This is the normalization of Mathlib's `mellin_eq_fourier`
-and `MeasureTheory.Integrable.integral_norm_fourier_sq_eq` in logarithmic coordinates.
+`dv / (2π)` on `s = 1/2 + iv`. In logarithmic coordinates this follows from Mathlib's
+`mellin_eq_fourier` and the `L¹ ∩ L²` Plancherel identity
+`MeasureTheory.Integrable.integral_norm_fourier_sq_eq` in `TauCeti.Analysis.Fourier.LpSpace`.
 -/
 
 public section

@@ -46,15 +46,19 @@ theorem norm_mellin_sq_le_of_support_subset_Icc (hb : 0 < b)
   · exact setIntegral_eq_integral_of_forall_compl_eq_zero fun t ht ↦ by
       simp [Function.notMem_support.mp (mt (@hs t) ht)]
 
+private theorem eq_zero_or_le_of_support_subset_Icc {F : Type*} [Zero F] {f : ℝ → F}
+    (hs : Function.support f ⊆ Icc b c) : f = 0 ∨ b ≤ c :=
+  or_iff_not_imp_left.mpr fun hne ↦
+    nonempty_Icc.mp ((Function.support_nonempty_iff.mpr hne).mono hs)
+
 /-- On the critical line, the Cauchy–Schwarz constant is the logarithmic length
 of the support interval. -/
 theorem norm_mellin_one_half_add_mul_I_sq_le {a : ℝ} (hb : 0 < b)
     (hf : MemLp f 2 (volume.restrict (Icc b (b * Real.exp a))))
     (hs : Function.support f ⊆ Icc b (b * Real.exp a)) (v : ℝ) :
     ‖mellin f (1 / 2 + v * Complex.I)‖ ^ 2 ≤ a * ∫ t, ‖f t‖ ^ 2 := by
-  rcases eq_or_ne f 0 with rfl | hne
+  rcases eq_zero_or_le_of_support_subset_Icc hs with rfl | hbc
   · simp [mellin]
-  have hbc := nonempty_Icc.mp ((Function.support_nonempty_iff.mpr hne).mono hs)
   refine (norm_mellin_sq_le_of_support_subset_Icc hb hf hs _).trans_eq ?_
   have he : 2 * ((1 / 2 + v * Complex.I).re - 1) = -1 := by norm_num
   have hinv : ∫ t in Icc b (b * Real.exp a), t⁻¹ = a := by
@@ -68,13 +72,10 @@ relative length of the support interval, uniformly under dilation. -/
 theorem norm_mellin_zero_mul_norm_mellin_one_le (hb : 0 < b)
     (hf : MemLp f 2 (volume.restrict (Icc b c))) (hs : Function.support f ⊆ Icc b c) :
     ‖mellin f 0‖ * ‖mellin f 1‖ ≤ (c - b) / b * ∫ t, ‖f t‖ ^ 2 := by
-  rcases eq_or_ne f 0 with rfl | hne
+  rcases eq_zero_or_le_of_support_subset_Icc hs with rfl | hbc
   · simp [mellin]
-  have hbc := nonempty_Icc.mp ((Function.support_nonempty_iff.mpr hne).mono hs)
   have hc := hb.trans_le hbc
   have hE : 0 ≤ ∫ t, ‖f t‖ ^ 2 := integral_nonneg fun _ ↦ sq_nonneg _
-  have h₀ := norm_mellin_sq_le_of_support_subset_Icc hb hf hs 0
-  have h₁ := norm_mellin_sq_le_of_support_subset_Icc hb hf hs 1
   have hinv : ∫ t in Icc b c, t ^ (-2 : ℝ) = b⁻¹ - c⁻¹ := by
     rw [intervalIntegral.integral_Icc_eq_intervalIntegral hbc,
       integral_rpow (.inr ⟨by norm_num, notMem_uIcc_of_lt hb hc⟩)]
@@ -82,8 +83,12 @@ theorem norm_mellin_zero_mul_norm_mellin_one_le (hb : 0 < b)
   have hconst : ∫ _t in Icc b c, (1 : ℝ) = c - b := by
     rw [intervalIntegral.integral_Icc_eq_intervalIntegral hbc]
     simp
-  norm_num at hinv
-  norm_num [hinv, hconst] at h₀ h₁
+  have h₀ : ‖mellin f 0‖ ^ 2 ≤ (b⁻¹ - c⁻¹) * ∫ t, ‖f t‖ ^ 2 := by
+    have he : 2 * ((0 : ℂ).re - 1) = -2 := by norm_num
+    simpa only [he, hinv] using norm_mellin_sq_le_of_support_subset_Icc hb hf hs 0
+  have h₁ : ‖mellin f 1‖ ^ 2 ≤ (c - b) * ∫ t, ‖f t‖ ^ 2 := by
+    have he : 2 * ((1 : ℂ).re - 1) = 0 := by norm_num
+    simpa only [he, Real.rpow_zero, hconst] using norm_mellin_sq_le_of_support_subset_Icc hb hf hs 1
   apply le_of_sq_le_sq _ (mul_nonneg (div_nonneg (sub_nonneg.mpr hbc) hb.le) hE)
   rw [mul_pow]
   refine (mul_le_mul h₀ h₁ (sq_nonneg _) ((sq_nonneg _).trans h₀)).trans ?_
