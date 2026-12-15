@@ -137,8 +137,7 @@ theorem extend_mem_extremePoints_partitionPolyhedron {A : Matrix (Fin r) ι ℤ}
     e.extend z 0 ∈
       extremePoints ℝ (A.partitionPolyhedron ((A.submatrix id e).map ((↑) : ℤ → ℝ) *ᵥ z)) := by
   classical
-  have he : Injective e := fun i j hij ↦
-    (linearIndependent_cols_of_det_ne_zero hdet).injective (by ext k; simp [hij])
+  have he : Injective e := (⟨e, hdet⟩ : A.ColumnBasis).injective
   have hxF :
       e.extend z 0 ∈ A.partitionPolyhedron ((A.submatrix id e).map ((↑) : ℤ → ℝ) *ᵥ z) := by
     refine mem_partitionPolyhedron.2 ⟨fun j ↦ ?_, mulVec_extend_zero he _ _⟩
@@ -162,8 +161,7 @@ theorem isUnit_det_submatrix_of_forall_extremePoints_partitionPolyhedron
     {e : Fin r → ι} (hdet : (A.submatrix id e).det ≠ 0) :
     IsUnit (A.submatrix id e).det := by
   classical
-  have he : Injective e := fun i j hij ↦
-    (linearIndependent_cols_of_det_ne_zero hdet).injective (by ext k; simp [hij])
+  have he : Injective e := (⟨e, hdet⟩ : A.ColumnBasis).injective
   -- A nonnegative solution `z` on the columns `e`, extended by zero, is a vertex of a polyhedron.
   refine isUnit_det_of_forall_nonneg_mulVec_eq_intCast hdet fun z hz d hd j ↦ ?_
   have hvert := extend_mem_extremePoints_partitionPolyhedron hdet hz
