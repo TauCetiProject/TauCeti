@@ -25,6 +25,8 @@ products with a vector are read off with `Fin.append`, `Fin.castAdd` and `Fin.na
 * `Matrix.reindex_fromCols_mulVec`: placing the columns of `B₁` before those of `B₂` sends `v` to
   `B₁ v₁ + B₂ v₂`, for the two parts `v₁` and `v₂` of `v`.
 * `Matrix.reindex_fromBlocks_mulVec`: the product of a `2 × 2` block matrix with a vector.
+* `Matrix.reindex_fromBlocks_zero_zero_mulVec_append`: a block diagonal matrix acts blockwise on
+  a concatenated vector.
 
 A `3 × 3` block matrix on `(l ⊕ m) ⊕ n` whose off-diagonal parts are given by `Matrix.fromRows`
 and `Matrix.fromCols` is regrouped as a block matrix on `l ⊕ (m ⊕ n)` along `Equiv.sumAssoc`.
@@ -69,6 +71,16 @@ theorem reindex_fromBlocks_mulVec [NonUnitalNonAssocSemiring R] {m₁ m₂ n₁ 
   rw [reindex_apply, submatrix_mulVec_equiv, Equiv.symm_symm, fromBlocks_mulVec,
     Fin.sumElim_comp_finSumFinEquiv_symm]
   simp only [Function.comp_def, finSumFinEquiv_apply_left, finSumFinEquiv_apply_right]
+
+/-- The block diagonal matrix with blocks `A` and `D`, indexed by `Fin (n₁ + n₂)`, sends the
+concatenation of `x` and `y` to the concatenation of `A x` and `D y`. -/
+theorem reindex_fromBlocks_zero_zero_mulVec_append [NonUnitalNonAssocSemiring R] {n₁ n₂ : ℕ}
+    (A : Matrix (Fin n₁) (Fin n₁) R) (D : Matrix (Fin n₂) (Fin n₂) R) (x : Fin n₁ → R)
+    (y : Fin n₂ → R) :
+    reindex finSumFinEquiv finSumFinEquiv (fromBlocks A 0 0 D) *ᵥ Fin.append x y =
+      Fin.append (A *ᵥ x) (D *ᵥ y) := by
+  rw [reindex_fromBlocks_mulVec, zero_mulVec, zero_mulVec, add_zero, zero_add]
+  simp only [Function.comp_def, Fin.append_left, Fin.append_right]
 
 /-- Reassociating the row index type `(l ⊕ m) ⊕ n` and the column index type `(l' ⊕ m') ⊕ n'`
 of a `3 × 3` block matrix to `l ⊕ (m ⊕ n)` and `l' ⊕ (m' ⊕ n')` regroups its nine blocks. -/
