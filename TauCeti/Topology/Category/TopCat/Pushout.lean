@@ -58,6 +58,8 @@ for this reason.
   subspaces meeting along a prescribed subspace is a pushout square.
 * `CategoryTheory.IsPushout.of_isPushout_forget`: a square whose underlying square of sets is a
   pushout, and whose corner carries the final topology of the two maps into it, is a pushout.
+* `CategoryTheory.IsPushout.of_exists_desc`: a commutative square whose corner is covered by the
+  images of its two sides is a pushout once compatible maps out of the sides glue.
 * `CategoryTheory.IsPushout.of_isOpenEmbedding`: a pushout square restricts to a pushout square
   over an open subspace of its corner.
 * `CategoryTheory.IsPushout.of_isOpenEmbedding_cover`: a square which restricts to pushout squares
@@ -570,10 +572,10 @@ private theorem exists_comp_some {A T : TopCat.{u}}
   ext x
   simp [hψ]
 
-/-- A commutative square in `TopCat` whose corner `Z` is covered by the images of `X` and `Y` is a
-pushout as soon as compatible maps out of `X` and `Y` glue to a map out of `Z`: the covering makes
-the glued map unique. -/
-private theorem of_exists_desc (w : i ≫ f = j ≫ g)
+/-- **A pushout criterion in `TopCat`.** A commutative square in `TopCat` whose corner `Z` is
+covered by the images of `X` and `Y` is a pushout as soon as compatible maps out of `X` and `Y`
+glue to a map out of `Z`: the covering makes the glued map unique. -/
+theorem of_exists_desc (w : i ≫ f = j ≫ g)
     (hsurj : ∀ z, (∃ x, f x = z) ∨ ∃ y, g y = z)
     (hdesc : ∀ (T : TopCat.{u}) (a : X ⟶ T) (b : Y ⟶ T), i ≫ a = j ≫ b →
       ∃ φ : Z ⟶ T, f ≫ φ = a ∧ g ≫ φ = b) :

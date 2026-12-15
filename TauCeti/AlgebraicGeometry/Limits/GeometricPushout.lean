@@ -85,58 +85,21 @@ namespace IsGeometricPushout
 theorem isPushout (h : IsGeometricPushout i j f g) : IsPushout i j f g :=
   h.toCommSq.isPushout_of_isPushout_base h.isPushout_base h.isPullback_app
 
-/-- The maps of underlying spaces of two composites of schemes agree when the composites do. -/
-private theorem base_comp_eq_base_comp {A B C D : Scheme.{u}} {a : A ⟶ B} {b : B ⟶ D}
-    {c : A ⟶ C} {d : C ⟶ D} (e : a ≫ b = c ≫ d) : a.base ≫ b.base = c.base ≫ d.base := by
-  rw [← Scheme.Hom.comp_base, e, Scheme.Hom.comp_base]
-
-/-- A point which a morphism `φ` maps into an open `U` lies in the open subscheme `φ ⁻¹ᵁ U`. -/
-private theorem mem_range_preimage_ι {A B : Scheme.{u}} (φ : A ⟶ B) {U : B.Opens} {a : A}
-    (ha : φ a ∈ Set.range U.ι.base) : a ∈ Set.range (φ ⁻¹ᵁ U).ι.base := by
-  simpa only [Scheme.Opens.range_ι, SetLike.mem_coe, Scheme.Hom.mem_preimage] using ha
-
-/-- The restrictions of a commutative square of schemes over an open `U` of `Z` form a
-commutative square. -/
-private theorem commSq_restrict (h : CommSq i j f g) (U : Z.Opens) :
-    CommSq (i ∣_ f ⁻¹ᵁ U) (j.resLE (g ⁻¹ᵁ U) (i ⁻¹ᵁ f ⁻¹ᵁ U) (h.preimage_preimage_eq U).le)
-      (f ∣_ U) (g ∣_ U) where
-  w := by
-    rw [← cancel_mono U.ι]
-    simp only [Category.assoc, morphismRestrict_ι, morphismRestrict_ι_assoc,
-      Scheme.Hom.resLE_comp_ι_assoc, h.w]
-
-/-- For an open `V` of the open subscheme `U` of `Z`, the section square over `V` of the
-restriction of a commutative square over `U` is a pullback exactly when the section square of the
-original square over the image `U'` of `V` in `Z` is. -/
-private theorem isPullback_app_restrict_iff (h : CommSq i j f g) (U : Z.Opens)
-    {V : U.toScheme.Opens} {U' : Z.Opens} (hV : U.ι ''ᵁ V = U') :
-    IsPullback ((f ∣_ U).app V) ((g ∣_ U).app V) ((i ∣_ f ⁻¹ᵁ U).app ((f ∣_ U) ⁻¹ᵁ V))
-        ((j.resLE (g ⁻¹ᵁ U) (i ⁻¹ᵁ f ⁻¹ᵁ U) (h.preimage_preimage_eq U).le).appLE
-          ((g ∣_ U) ⁻¹ᵁ V) ((i ∣_ f ⁻¹ᵁ U) ⁻¹ᵁ (f ∣_ U) ⁻¹ᵁ V)
-          ((commSq_restrict h U).preimage_preimage_eq V).le) ↔
-      IsPullback (f.app U') (g.app U') (i.app (f ⁻¹ᵁ U'))
-        (j.appLE (g ⁻¹ᵁ U') (i ⁻¹ᵁ f ⁻¹ᵁ U') (h.preimage_preimage_eq U').le) := by
-  simp only [morphismRestrict_app', Scheme.Hom.resLE_appLE]
-  refine h.isPullback_appLE_iff hV ?_ ?_ ?_
-  · rw [image_morphismRestrict_preimage, hV]
-  · rw [image_morphismRestrict_preimage, hV]
-  · rw [image_morphismRestrict_preimage, image_morphismRestrict_preimage, hV]
-
 /-- **Geometric pushouts restrict to opens.** Over an open `U` of `Z`, the restrictions of the
 four morphisms of a geometric pushout to the inverse images of `U` form a geometric pushout. -/
 theorem restrict (h : IsGeometricPushout i j f g) (U : Z.Opens) :
     IsGeometricPushout (i ∣_ f ⁻¹ᵁ U)
       (j.resLE (g ⁻¹ᵁ U) (i ⁻¹ᵁ f ⁻¹ᵁ U) (h.preimage_preimage_eq U).le) (f ∣_ U) (g ∣_ U) where
-  toCommSq := commSq_restrict h.toCommSq U
+  toCommSq := h.toCommSq.restrict U
   isPushout_base := h.isPushout_base.of_isOpenEmbedding
-    (base_comp_eq_base_comp (morphismRestrict_ι _ _))
-    (base_comp_eq_base_comp (Scheme.Hom.resLE_comp_ι _ _))
-    (base_comp_eq_base_comp (morphismRestrict_ι _ _))
-    (base_comp_eq_base_comp (morphismRestrict_ι _ _))
+    (Scheme.Hom.base_comp_base_eq_base_comp_base (morphismRestrict_ι _ _))
+    (Scheme.Hom.base_comp_base_eq_base_comp_base (Scheme.Hom.resLE_comp_ι _ _))
+    (Scheme.Hom.base_comp_base_eq_base_comp_base (morphismRestrict_ι _ _))
+    (Scheme.Hom.base_comp_base_eq_base_comp_base (morphismRestrict_ι _ _))
     (f ⁻¹ᵁ U).ι.isOpenEmbedding (g ⁻¹ᵁ U).ι.isOpenEmbedding U.ι.isOpenEmbedding.injective
-    (fun _ hw ↦ mem_range_preimage_ι i (mem_range_preimage_ι f hw))
-    (fun _ ↦ mem_range_preimage_ι f) fun _ ↦ mem_range_preimage_ι g
-  isPullback_app _ := (isPullback_app_restrict_iff h.toCommSq U rfl).mpr (h.isPullback_app _)
+    (fun _ hw ↦ i.mem_range_preimage_ι.mpr (f.mem_range_preimage_ι.mpr hw))
+    (fun _ ↦ f.mem_range_preimage_ι.mpr) fun _ ↦ g.mem_range_preimage_ι.mpr
+  isPullback_app _ := (h.toCommSq.isPullback_app_restrict_iff U rfl).mpr (h.isPullback_app _)
 
 /-- **Geometric pushouts are local on the target.** A commutative square of schemes is a
 geometric pushout if its restrictions over the members of an open cover of `Z` are. -/
@@ -147,14 +110,14 @@ theorem of_iSup_eq_top (h : CommSq i j f g) {κ : Type*} (U : κ → Z.Opens) (h
     IsGeometricPushout i j f g := by
   have hmem (z : Z) : ∃ k, z ∈ U k := Opens.mem_iSup.mp (by rw [hU]; trivial)
   refine { toCommSq := h, isPushout_base := ?_, isPullback_app := ?_ }
-  · refine IsPushout.of_isOpenEmbedding_cover (base_comp_eq_base_comp h.w)
+  · refine IsPushout.of_isOpenEmbedding_cover (Scheme.Hom.base_comp_base_eq_base_comp_base h.w)
       (fun k ↦ (hk k).isPushout_base)
-      (fun k ↦ base_comp_eq_base_comp (morphismRestrict_ι _ _))
-      (fun k ↦ base_comp_eq_base_comp (Scheme.Hom.resLE_comp_ι _ _))
-      (fun k ↦ base_comp_eq_base_comp (morphismRestrict_ι _ _))
-      (fun k ↦ base_comp_eq_base_comp (morphismRestrict_ι _ _))
-      (fun k ↦ (U k).ι.isOpenEmbedding) (fun _ _ ↦ mem_range_preimage_ι f)
-      (fun _ _ ↦ mem_range_preimage_ι g) fun z ↦ ?_
+      (fun k ↦ Scheme.Hom.base_comp_base_eq_base_comp_base (morphismRestrict_ι _ _))
+      (fun k ↦ Scheme.Hom.base_comp_base_eq_base_comp_base (Scheme.Hom.resLE_comp_ι _ _))
+      (fun k ↦ Scheme.Hom.base_comp_base_eq_base_comp_base (morphismRestrict_ι _ _))
+      (fun k ↦ Scheme.Hom.base_comp_base_eq_base_comp_base (morphismRestrict_ι _ _))
+      (fun k ↦ (U k).ι.isOpenEmbedding) (fun _ _ ↦ f.mem_range_preimage_ι.mpr)
+      (fun _ _ ↦ g.mem_range_preimage_ι.mpr) fun z ↦ ?_
     obtain ⟨k, hk⟩ := hmem z
     exact ⟨k, by rw [Scheme.Opens.range_ι]; exact hk⟩
   · -- The opens contained in a member of the cover form a basis, on which the section squares
@@ -168,7 +131,7 @@ theorem of_iSup_eq_top (h : CommSq i j f g) {κ : Type*} (U : κ → Z.Opens) (h
     have hV : (U k).ι ''ᵁ ((U k).ι ⁻¹ᵁ V) = V := by
       rw [Scheme.Hom.image_preimage_eq_opensRange_inf, Scheme.Opens.opensRange_ι,
         inf_eq_right.mpr hVk]
-    exact (isPullback_app_restrict_iff h (U k) hV).mp ((hk k).isPullback_app _)
+    exact (h.isPullback_app_restrict_iff (U k) hV).mp ((hk k).isPullback_app _)
 
 end IsGeometricPushout
 
