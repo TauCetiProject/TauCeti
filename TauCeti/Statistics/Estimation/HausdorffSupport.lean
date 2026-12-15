@@ -8,6 +8,9 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
+import TauCeti.MeasureTheory.Constructions.Pi
+import TauCeti.MeasureTheory.Constructions.Pi.MissedSet
+import TauCeti.MeasureTheory.Covering.PackingNumber
 
 /-!
 # Estimating the support of a standard law in the Hausdorff distance
@@ -29,8 +32,8 @@ give the bound.
 For `a > 0` and `b > 0`, there is a constant `C > 0` depending only on `a` and `b` such that
 `E d_H({X₁, …, Xₙ}, S) ≤ C (log n / n)^{1/b}` for every `(a, b)`-standard law and every `n ≥ 2`.
 The expectation is the lower Lebesgue integral, so no measurability of the Hausdorff distance is
-needed. Two points of `S` are within `2 a^{-1/b}` of each other, since the balls of radius
-`a^{-1/b}` about them both have mass `1`; split the expectation at `ε_n` with
+needed. Almost surely the distance is at most `2 a^{-1/b}`, since the balls of radius `a^{-1/b}`
+about the points of `S` have mass `1`; split the expectation at `ε_n` with
 `a ε_n^b / 2^b = (1 + 1/b) log n / n` and apply the sampling bound.
 
 Neither compactness nor closedness of `S` is used. For `a > 0`, standardness implies that `S` is
@@ -51,6 +54,7 @@ is at least `1`).
 public section
 
 open MeasureTheory Metric Set
+open scoped NNReal
 
 namespace TauCeti
 
@@ -58,69 +62,24 @@ universe u
 
 variable {E : Type*} [MeasurableSpace E] {μ : Measure E} [IsProbabilityMeasure μ]
 
-/-- A set of mass at least `m ∈ [0, 1]` is missed by `n` independent draws with probability at
-most `exp(-n m)`. -/
-private theorem measure_compl_pow_le {s : Set E} (hs : MeasurableSet s) {m : ℝ} (hm0 : 0 ≤ m)
-    (hm1 : m ≤ 1) (h : ENNReal.ofReal m ≤ μ s) (n : ℕ) :
-    μ sᶜ ^ n ≤ ENNReal.ofReal (Real.exp (-(n * m))) := by
-  have hle : μ sᶜ ≤ ENNReal.ofReal (1 - m) := by
-    rw [prob_compl_eq_one_sub hs, ENNReal.ofReal_sub _ hm0, ENNReal.ofReal_one]
-    exact tsub_le_tsub_left h 1
-  calc μ sᶜ ^ n ≤ ENNReal.ofReal (1 - m) ^ n := pow_le_pow_left hle n
-    _ = ENNReal.ofReal ((1 - m) ^ n) := (ENNReal.ofReal_pow (sub_nonneg.2 hm1) n).symm
-    _ ≤ ENNReal.ofReal (Real.exp (-(n * m))) := by
-      rw [neg_mul_eq_mul_neg, Real.exp_natCast_mul]
-      exact ENNReal.ofReal_le_ofReal
-        (pow_le_pow_left₀ (sub_nonneg.2 hm1) (Real.one_sub_le_exp_neg m) n)
-
 variable [PseudoMetricSpace E] [OpensMeasurableSpace E] {S : Set E} {a b : ℝ}
 
-/-- For an `(a, b)`-standard law on `S` and `r > 0`, any finite subset `T` of `S` whose points
-are more than `2 r` apart satisfies `T.card * min 1 (a * r ^ b) ≤ 1`. -/
-private theorem card_mul_min_le_one
-    (hstd : ∀ x ∈ S, ∀ r > 0, ENNReal.ofReal (min 1 (a * r ^ b)) ≤ μ (closedBall x r))
-    {r : ℝ} (hr : 0 < r) {T : Finset E} (hTS : ↑T ⊆ S)
-    (hT : (T : Set E).Pairwise fun x y ↦ 2 * r < dist x y) :
-    T.card * min 1 (a * r ^ b) ≤ 1 := by
-  refine ENNReal.ofReal_le_one.1 ?_
-  rw [ENNReal.ofReal_mul (Nat.cast_nonneg _), ENNReal.ofReal_natCast, ← nsmul_eq_mul,
-    ← Finset.sum_const]
-  calc ∑ _p ∈ T, ENNReal.ofReal (min 1 (a * r ^ b))
-      ≤ ∑ p ∈ T, μ (closedBall p r) := Finset.sum_le_sum fun p hp ↦ hstd p (hTS hp) r hr
-    _ = μ (⋃ p ∈ T, closedBall p r) := (measure_biUnion_finset
-        (fun p hp q hq hpq ↦ closedBall_disjoint_closedBall (by linarith [hT hp hq hpq]))
-        fun _ _ ↦ measurableSet_closedBall).symm
-    _ ≤ 1 := prob_le_one
-
 /-- For a law that is `(a, b)`-standard on `S` with `a > 0` and every `r > 0`, the set `S` has a
-finite `2 r`-net inside `S` with at most `1 / min(1, a r^b)` points: a maximal `2 r`-separated
-subset. -/
+finite `2 r`-net inside `S` with at most `1 / min(1, a r^b)` points. -/
 private theorem exists_finset_net
     (hstd : ∀ x ∈ S, ∀ r > 0, ENNReal.ofReal (min 1 (a * r ^ b)) ≤ μ (closedBall x r))
     (ha : 0 < a) {r : ℝ} (hr : 0 < r) :
     ∃ T : Finset E, ↑T ⊆ S ∧ T.card * min 1 (a * r ^ b) ≤ 1 ∧
       ∀ x ∈ S, ∃ p ∈ T, dist x p ≤ 2 * r := by
-  classical
   have hc : 0 < min 1 (a * r ^ b) := lt_min one_pos (mul_pos ha (Real.rpow_pos_of_pos hr b))
-  -- The separated subsets of `S` with `n` points.
-  let P (n : ℕ) : Prop := ∃ T : Finset E, ↑T ⊆ S ∧
-    (T : Set E).Pairwise (fun x y ↦ 2 * r < dist x y) ∧ T.card = n
-  have hbound {n : ℕ} (hn : P n) : n ≤ ⌊1 / min 1 (a * r ^ b)⌋₊ := by
-    obtain ⟨T, hTS, hT, rfl⟩ := hn
-    exact Nat.le_floor ((le_div_iff₀ hc).2 (card_mul_min_le_one hstd hr hTS hT))
-  obtain ⟨T, hTS, hT, hcard⟩ : P (Nat.findGreatest P ⌊1 / min 1 (a * r ^ b)⌋₊) :=
-    Nat.findGreatest_spec (Nat.zero_le _) ⟨∅, by simp, by simp, rfl⟩
-  refine ⟨T, hTS, card_mul_min_le_one hstd hr hTS hT, fun x hx ↦ ?_⟩
-  by_contra! hfar
-  -- Adding a far point gives a larger separated subset.
-  have hxT : x ∉ T := fun hxT ↦ (hfar x hxT).not_ge (by simp [hr.le])
-  have hP : P (T.card + 1) := by
-    refine ⟨insert x T, ?_, ?_, Finset.card_insert_of_notMem hxT⟩
-    · rw [Finset.coe_insert]
-      exact insert_subset hx hTS
-    · rw [Finset.coe_insert, Set.pairwise_insert]
-      exact ⟨hT, fun y hy _ ↦ ⟨hfar y hy, dist_comm x y ▸ hfar y hy⟩⟩
-  exact Nat.findGreatest_is_greatest (by omega) (hcard ▸ hbound hP) (hcard ▸ hP)
+  lift r to ℝ≥0 using hr.le
+  obtain ⟨T, hTS, hcov, -, hcard⟩ := exists_finset_isCover_pairwiseDisjoint_closedBall
+    (μ := μ) (A := S) (ε := 2 * r) (m := ENNReal.ofReal (min 1 (a * r ^ b)))
+    (fun x hx ↦ by simpa using hstd x hx r hr) (ENNReal.ofReal_pos.2 hc).ne' (measure_ne_top _ _)
+  refine ⟨T, hTS, ENNReal.ofReal_le_one.1 ?_, fun x hx ↦ ?_⟩
+  · rw [ENNReal.ofReal_mul (Nat.cast_nonneg _), ENNReal.ofReal_natCast]
+    exact hcard.trans prob_le_one
+  · simpa using hcov.subset_iUnion_closedBall hx
 
 /-- The packing count of the sampling bound: `1 / min(1, a (ε/4)^b) = max(1, 4^b / (a ε^b))`. -/
 private theorem one_div_min_one_mul_div_four_rpow (ha : 0 < a) {ε : ℝ} (hε : 0 < ε) :
@@ -184,7 +143,6 @@ theorem measure_hausdorffDist_gt_le (hμS : μ Sᶜ = 0)
   have hm (p) (hp : p ∈ T) : ENNReal.ofReal m ≤ μ (closedBall p (ε / 2)) := by
     simpa only [m, Real.div_rpow hε.le zero_le_two, mul_div_assoc] using
       hstd p (hTS hp) (ε / 2) (by positivity)
-  have hm0 : 0 ≤ m := le_min zero_le_one (by positivity)
   -- The net has at most `max(1, 4^b / (a ε^b))` points.
   have hcard : (T.card : ℝ) ≤ max 1 (4 ^ b / (a * ε ^ b)) := by
     rw [← one_div_min_one_mul_div_four_rpow ha hε, le_div_iff₀ (lt_min one_pos (by positivity))]
@@ -194,11 +152,12 @@ theorem measure_hausdorffDist_gt_le (hμS : μ Sᶜ = 0)
           ∑ p ∈ T, Measure.pi (fun _ : Fin n ↦ μ) (Set.pi univ fun _ ↦ (closedBall p (ε / 2))ᶜ) :=
         (measure_mono hsub).trans ((measure_union_le _ _).trans
           (add_le_add le_rfl (measure_biUnion_finset_le T _)))
-    _ = ∑ p ∈ T, μ (closedBall p (ε / 2))ᶜ ^ n := by
+    _ ≤ ∑ _p ∈ T, ENNReal.ofReal (Real.exp (-(n * m))) := by
         rw [measure_iUnion_null fun i ↦ Measure.pi_eval_preimage_null _ hμS, zero_add]
-        simp only [Measure.pi_pi, Finset.prod_const, Finset.card_univ, Fintype.card_fin]
-    _ ≤ ∑ _p ∈ T, ENNReal.ofReal (Real.exp (-(n * m))) := Finset.sum_le_sum fun p hp ↦
-        measure_compl_pow_le measurableSet_closedBall hm0 (min_le_left _ _) (hm p hp) n
+        exact Finset.sum_le_sum fun p hp ↦ by
+          simpa only [Fintype.card_fin] using
+            measure_pi_univ_pi_compl_le_exp_neg (ι := Fin n)
+              measurableSet_closedBall.nullMeasurableSet (hm p hp)
     _ ≤ ENNReal.ofReal (max 1 (4 ^ b / (a * ε ^ b)) * Real.exp (-(n * m))) := by
         rw [Finset.sum_const, nsmul_eq_mul, ENNReal.ofReal_mul (by positivity)]
         exact mul_le_mul_left (ENNReal.ofReal_natCast _ ▸ ENNReal.ofReal_le_ofReal hcard) _
@@ -259,27 +218,6 @@ private theorem add_mul_sampling_bound_le {c L D : ℝ} (ha : 0 < a) (hb : 0 < b
         exact le_mul_of_one_le_left hy.le hlog
     _ = _ := by rw [htb]; ring
 
-/-- For a probability measure that is `(a, b)`-standard on `S` with `a, b > 0`, two points of `S`
-are at distance at most `2 a^{-1/b}`: the balls of radius `a^{-1/b}` about them both have
-mass `1`. -/
-private theorem dist_le_of_standard
-    (hstd : ∀ x ∈ S, ∀ r > 0, ENNReal.ofReal (min 1 (a * r ^ b)) ≤ μ (closedBall x r))
-    (ha : 0 < a) (hb : 0 < b) {x y : E} (hx : x ∈ S) (hy : y ∈ S) :
-    dist x y ≤ 2 * (a⁻¹) ^ b⁻¹ := by
-  set r := (a⁻¹) ^ b⁻¹
-  have hr : 0 < r := by positivity
-  have hone (z) (hz : z ∈ S) : μ (closedBall z r) = 1 := by
-    refine le_antisymm prob_le_one ?_
-    have h := hstd z hz r hr
-    rwa [Real.rpow_inv_rpow (inv_nonneg.2 ha.le) hb.ne', mul_inv_cancel₀ ha.ne', min_self,
-      ENNReal.ofReal_one] at h
-  by_contra! h
-  have hdisj : Disjoint (closedBall x r) (closedBall y r) :=
-    closedBall_disjoint_closedBall (by linarith)
-  have h2 := measure_union hdisj measurableSet_closedBall (μ := μ)
-  rw [hone x hx, hone y hy, one_add_one_eq_two] at h2
-  exact absurd (h2 ▸ prob_le_one) (by norm_num)
-
 /-- The constant of the rate: `2 (c/a)^{1/b} + D (1 + 2^b / (c log 2)) (log 2)^{-1/b} + D c^{1/b}`
 with `c = 1 + 1/b` and `D = 2 a^{-1/b}`. -/
 private noncomputable def rateConst (a b : ℝ) : ℝ :=
@@ -291,27 +229,40 @@ private theorem rateConst_pos (ha : 0 < a) (hb : 0 < b) : 0 < rateConst a b := b
   rw [rateConst]
   positivity
 
-/-- Almost surely the sample lies in `S`, and then its Hausdorff distance to `S` is at most
-`2 a^{-1/b}`. -/
-private theorem ae_hausdorffDist_le (hμS : μ Sᶜ = 0)
+/-- Almost surely the Hausdorff distance of the sample to `S` is at most `2 a^{-1/b}`: the balls
+of radius `a^{-1/b}` about the points of `S` have mass `1`, so almost surely the sample lies in all
+the balls of this radius about the points of a finite `a^{-1/b}`-net of `S`. -/
+private theorem ae_hausdorffDist_le
     (hstd : ∀ x ∈ S, ∀ r > 0, ENNReal.ofReal (min 1 (a * r ^ b)) ≤ μ (closedBall x r))
-    (ha : 0 < a) (hb : 0 < b) {n : ℕ} (hn : 1 ≤ n) :
+    (ha : 0 < a) (hb : 0 < b) (n : ℕ) :
     ∀ᵐ X ∂Measure.pi (fun _ : Fin n ↦ μ), hausdorffDist (range X) S ≤ 2 * (a⁻¹) ^ b⁻¹ := by
-  have hD0 : 0 ≤ 2 * (a⁻¹) ^ b⁻¹ := by positivity
-  have hae : ∀ᵐ X ∂Measure.pi (fun _ : Fin n ↦ μ), ∀ i, X i ∈ S := by
-    rw [ae_all_iff]
-    exact fun i ↦ measure_mono_null (fun X hX ↦ hX)
-      (Measure.pi_eval_preimage_null (fun _ : Fin n ↦ μ) (i := i) hμS)
-  refine hae.mono fun X hX ↦ hausdorffDist_le_of_mem_dist hD0 ?_ fun s hs ↦ ?_
+  set r := (a⁻¹) ^ b⁻¹
+  have hr : 0 < r := by positivity
+  rcases isEmpty_or_nonempty (Fin n) with hn | ⟨⟨i₀⟩⟩
+  · exact ae_of_all _ fun X ↦ by simp [range_eq_empty, hr.le]
+  obtain ⟨T, hTS, -, hcov⟩ := exists_finset_net hstd ha (half_pos hr)
+  have hone (p) (hp : p ∈ S) : ∀ᵐ x ∂μ, x ∈ closedBall p r := by
+    refine (prob_compl_eq_zero_iff measurableSet_closedBall).2 (le_antisymm prob_le_one ?_)
+    have h := hstd p hp r hr
+    rwa [Real.rpow_inv_rpow (inv_nonneg.2 ha.le) hb.ne', mul_inv_cancel₀ ha.ne', min_self,
+      ENNReal.ofReal_one] at h
+  have hae : ∀ᵐ X ∂Measure.pi (fun _ : Fin n ↦ μ), ∀ i, ∀ p ∈ T, X i ∈ closedBall p r :=
+    Measure.ae_pi_of_ae fun _ ↦ (ae_ball_iff T.countable_toSet).2 fun p hp ↦ hone p (hTS hp)
+  rcases S.eq_empty_or_nonempty with rfl | ⟨s₀, hs₀⟩
+  · exact ae_of_all _ fun X ↦ by simp [hr.le]
+  obtain ⟨p₀, hp₀, -⟩ := hcov s₀ hs₀
+  refine hae.mono fun X hX ↦ hausdorffDist_le_of_mem_dist (by positivity) ?_ fun s hs ↦ ?_
   · rintro _ ⟨i, rfl⟩
-    exact ⟨X i, hX i, by simp [hD0]⟩
-  · exact ⟨X ⟨0, by omega⟩, mem_range_self _, dist_le_of_standard hstd ha hb hs (hX _)⟩
+    exact ⟨p₀, hTS hp₀, (mem_closedBall.1 (hX i p₀ hp₀)).trans (by linarith)⟩
+  · obtain ⟨p, hp, hsp⟩ := hcov s hs
+    refine ⟨X i₀, mem_range_self _, (dist_triangle s p (X i₀)).trans ?_⟩
+    linarith [mem_closedBall'.1 (hX i₀ p hp)]
 
 /-- Splitting the expectation at a level `ε > 0`:
 `E d_H ≤ ε + 2 a^{-1/b} · P(d_H > ε)`, with the sampling bound for the probability. -/
 private theorem lintegral_hausdorffDist_le_add (hμS : μ Sᶜ = 0)
     (hstd : ∀ x ∈ S, ∀ r > 0, ENNReal.ofReal (min 1 (a * r ^ b)) ≤ μ (closedBall x r))
-    (ha : 0 < a) (hb : 0 < b) {n : ℕ} (hn : 1 ≤ n) {ε : ℝ} (hε : 0 < ε) :
+    (ha : 0 < a) (hb : 0 < b) (n : ℕ) {ε : ℝ} (hε : 0 < ε) :
     ∫⁻ X, ENNReal.ofReal (hausdorffDist (range X) S) ∂Measure.pi (fun _ : Fin n ↦ μ) ≤
       ENNReal.ofReal (ε + 2 * (a⁻¹) ^ b⁻¹ * (max 1 (4 ^ b / (a * ε ^ b)) *
         Real.exp (-(n * min 1 (a * ε ^ b / 2 ^ b))))) := by
@@ -320,7 +271,7 @@ private theorem lintegral_hausdorffDist_le_add (hμS : μ Sᶜ = 0)
   calc ∫⁻ X, ENNReal.ofReal (hausdorffDist (range X) S) ∂Measure.pi (fun _ : Fin n ↦ μ)
       ≤ ∫⁻ X, ENNReal.ofReal ε + {X : Fin n → E | ε < hausdorffDist (range X) S}.indicator
           (fun _ ↦ ENNReal.ofReal D) X ∂Measure.pi (fun _ : Fin n ↦ μ) := by
-        refine lintegral_mono_ae ((ae_hausdorffDist_le hμS hstd ha hb hn).mono fun X hX ↦ ?_)
+        refine lintegral_mono_ae ((ae_hausdorffDist_le hstd ha hb n).mono fun X hX ↦ ?_)
         by_cases hXε : ε < hausdorffDist (range X) S
         · rw [indicator_of_mem hXε]
           exact (ENNReal.ofReal_le_ofReal hX).trans le_add_self
@@ -353,14 +304,14 @@ private theorem lintegral_hausdorffDist_le_rateConst (hμS : μ Sᶜ = 0)
   · -- For `c t ≤ 1`, split at the level `ε` with `a ε^b / 2^b = c t`.
     set ε := 2 * (c * t / a) ^ b⁻¹ with hε
     have hε0 : 0 < ε := by positivity
-    refine (lintegral_hausdorffDist_le_add hμS hstd ha hb (by omega) hε0).trans
+    refine (lintegral_hausdorffDist_le_add hμS hstd ha hb n hε0).trans
       (ENNReal.ofReal_le_ofReal ((add_mul_sampling_bound_le ha hb hc hD0 hn rfl hct hε).trans ?_))
     rw [hC, add_mul _ (D * c ^ b⁻¹)]
     exact le_add_of_nonneg_right (by positivity : (0 : ℝ) ≤ D * c ^ b⁻¹ * t ^ b⁻¹)
   · -- For `c t > 1` the bound `D` already suffices.
     calc ∫⁻ X, ENNReal.ofReal (hausdorffDist (range X) S) ∂Measure.pi (fun _ : Fin n ↦ μ)
         ≤ ∫⁻ _, ENNReal.ofReal D ∂Measure.pi (fun _ : Fin n ↦ μ) :=
-          lintegral_mono_ae ((ae_hausdorffDist_le hμS hstd ha hb (by omega)).mono fun _ hX ↦
+          lintegral_mono_ae ((ae_hausdorffDist_le hstd ha hb n).mono fun _ hX ↦
             ENNReal.ofReal_le_ofReal hX)
       _ = ENNReal.ofReal D := by rw [lintegral_const, measure_univ, mul_one]
       _ ≤ ENNReal.ofReal (rateConst a b * t ^ b⁻¹) := by
