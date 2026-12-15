@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Normed.Algebra.GelfandFormula
 public import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.EckartYoung
 public import TauCeti.LinearAlgebra.Charpoly.EigenvalueModuli
+import TauCeti.Analysis.Normed.Algebra.GelfandRadius
 import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.MinMax
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.FiniteDimensional
 
 /-!
 # Yamamoto's theorem
@@ -37,9 +38,6 @@ invariant subspaces and Gelfand's formula.
 
 ## Main results
 
-* `ContinuousLinearMap.mem_spectrum_iff_mem_roots_charpoly`: on a finite-dimensional space, the
-  spectrum of a continuous linear endomorphism is the set of roots of its characteristic
-  polynomial.
 * `LinearMap.tendsto_singularValues_pow_rpow`: **Yamamoto's theorem**.
 
 ## References
@@ -54,40 +52,10 @@ public section
 
 open Module Filter Topology Polynomial
 
-namespace ContinuousLinearMap
-
-variable {𝕜 V : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜] [NormedAddCommGroup V]
-  [NormedSpace 𝕜 V] [FiniteDimensional 𝕜 V]
-
-/-- On a finite-dimensional space, the spectrum of a continuous linear endomorphism is the set of
-roots of the characteristic polynomial of the underlying linear map. -/
-theorem mem_spectrum_iff_mem_roots_charpoly (f : V →L[𝕜] V) {z : 𝕜} :
-    z ∈ spectrum 𝕜 f ↔ z ∈ (f : V →ₗ[𝕜] V).charpoly.roots := by
-  have := FiniteDimensional.completeSpace 𝕜 V
-  rw [spectrum_eq, Module.End.mem_spectrum_iff_isRoot_charpoly,
-    mem_roots (LinearMap.charpoly_monic _).ne_zero]
-
-end ContinuousLinearMap
-
 namespace LinearMap
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E] [FiniteDimensional ℂ E]
   (T : E →ₗ[ℂ] E)
-
-/-- The powers of the restriction of `T` to an invariant subspace, taken as continuous linear
-maps, act as the powers of `T`. -/
-private theorem toContinuousLinearMap_restrict_pow_apply {W : Submodule ℂ E}
-    (hW : ∀ x ∈ W, T x ∈ W) (m : ℕ) (y : W) :
-    ((toContinuousLinearMap (T.restrict hW) ^ m) y : E) = (T ^ m) y := by
-  rw [← ContinuousLinearMap.coe_coe, ContinuousLinearMap.toLinearMap_pow,
-    coe_toContinuousLinearMap, Module.End.pow_restrict, coe_restrict_apply]
-
-/-- Gelfand's formula, used through a strict upper bound on the spectral radius. -/
-private theorem eventually_norm_pow_rpow_lt {A : Type*} [NormedRing A] [NormedAlgebra ℂ A]
-    [CompleteSpace A] (a : A) {r : ℝ} (hr : spectralRadius ℂ a < ENNReal.ofReal r) :
-    ∀ᶠ m : ℕ in atTop, ‖a ^ m‖ ^ (1 / (m : ℝ)) < r :=
-  ((spectrum.pow_norm_pow_one_div_tendsto_nhds_spectralRadius a).eventually
-    (gt_mem_nhds hr)).mono fun _ hm ↦ ((ENNReal.ofReal_lt_ofReal_iff'.1 hm).1)
 
 /-- The upper half of Yamamoto's theorem: for `a > |λ|ᵢ(T)`, eventually `sᵢ(Tᵐ)^(1/m) < a`. -/
 private theorem eventually_singularValues_pow_rpow_lt {i : ℕ} {a : ℝ}
@@ -97,20 +65,16 @@ private theorem eventually_singularValues_pow_rpow_lt {i : ℕ} {a : ℝ}
     T.exists_invariant_finrank_eq_forall_norm_le_eigenvalueModuli i
   set S : W →L[ℂ] W := toContinuousLinearMap (T.restrict hW)
   -- every eigenvalue of `T|_W` has modulus at most `|λ|ᵢ(T) < a`
-  have hρ : spectralRadius ℂ S < ENNReal.ofReal a := by
-    refine lt_of_le_of_lt ?_
-      ((ENNReal.ofReal_lt_ofReal_iff ((T.eigenvalueModuli_nonneg i).trans_lt ha)).2 ha)
-    rw [spectralRadius_eq_of_unital]
-    refine iSup₂_le fun z hz ↦ ?_
+  have hS : ∀ z ∈ spectrum ℂ S, ‖z‖ ≤ T.eigenvalueModuli i := fun z hz ↦ by
     rw [S.mem_spectrum_iff_mem_roots_charpoly, coe_toContinuousLinearMap] at hz
-    rw [← ofReal_norm]
-    exact ENNReal.ofReal_le_ofReal (hroots z hz)
+    exact hroots z hz
   -- the orthogonal complement of `W` has dimension `i`
   have hWc : Module.rank ℂ Wᗮ ≤ i := by
     have := W.finrank_add_finrank_orthogonal
     rw [← finrank_eq_rank]
     exact_mod_cast (by omega : finrank ℂ Wᗮ ≤ i)
-  filter_upwards [eventually_norm_pow_rpow_lt S hρ] with m hm
+  filter_upwards [TauCeti.eventually_norm_pow_one_div_lt_of_forall_norm_le S
+    (T.eigenvalueModuli_nonneg i) hS ha] with m hm
   refine lt_of_le_of_lt (Real.rpow_le_rpow ((T ^ m).singularValues_nonneg i) ?_
     (by positivity)) hm
   -- `sᵢ(Tᵐ)` is at most the norm of `Tᵐ` on `W = Wᗮᗮ`, which is that of `(T|_W)ᵐ`
@@ -142,17 +106,13 @@ private theorem eventually_lt_singularValues_pow_rpow {i : ℕ} (hi : i < finran
     (spectrum.zero_notMem_iff ℂ).1 fun h ↦ by simpa using hμ.trans_le (hmem 0 h)
   set S : V →L[ℂ] V := ↑hR.unit⁻¹
   -- every eigenvalue of `(T|_V)⁻¹` has modulus at most `|λ|ᵢ(T)⁻¹ < a⁻¹`
-  have hρ : spectralRadius ℂ S < ENNReal.ofReal a⁻¹ := by
-    refine lt_of_le_of_lt ?_
-      ((ENNReal.ofReal_lt_ofReal_iff (inv_pos.2 ha₀)).2 ((inv_lt_inv₀ hμ ha₀).2 ha))
-    rw [spectralRadius_eq_of_unital]
-    refine iSup₂_le fun z hz ↦ ?_
+  have hS : ∀ z ∈ spectrum ℂ S, ‖z‖ ≤ (T.eigenvalueModuli i)⁻¹ := fun z hz ↦ by
     rw [← spectrum.map_inv, Set.mem_inv] at hz
     have h := hmem _ hz
     rw [norm_inv] at h
-    rw [← ofReal_norm]
-    exact ENNReal.ofReal_le_ofReal ((le_inv_comm₀ hμ (inv_pos.1 (hμ.trans_le h))).1 h)
-  filter_upwards [eventually_norm_pow_rpow_lt S hρ] with m hm
+    exact (le_inv_comm₀ hμ (inv_pos.1 (hμ.trans_le h))).1 h
+  filter_upwards [TauCeti.eventually_norm_pow_one_div_lt_of_forall_norm_le S
+    (inv_nonneg.2 hμ.le) hS ((inv_lt_inv₀ hμ ha₀).2 ha)] with m hm
   -- `1 ≤ ‖Sᵐ‖ sᵢ(Tᵐ)`, from a unit vector `x ∈ V` with `‖Tᵐ x‖ ≤ sᵢ(Tᵐ)`
   obtain ⟨x, hxV, hx1, hx⟩ :=
     (T ^ m).exists_unit_vector_norm_apply_le_singularValues V hfin.ge

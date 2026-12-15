@@ -221,9 +221,13 @@ theorem exists_invariant_finrank_eq_forall_norm_le_eigenvalueModuli (i : ℕ) :
   -- the moduli of the remaining roots are the eigenvalue moduli from index `i` on
   have hrest : (T.charpoly.roots - s).map (‖·‖) =
       (Multiset.range (finrank ℂ E - i)).map fun j ↦ T.eigenvalueModuli (i + j) := by
+    -- split the indices below the dimension into those below `i` and the rest
+    have hrange : Multiset.range (finrank ℂ E) =
+        Multiset.range i + (Multiset.range (finrank ℂ E - i)).map (i + ·) := by
+      rw [← Multiset.range_add, Nat.add_sub_cancel' hi]
     have h := T.map_norm_roots_charpoly
-    rw [← tsub_add_cancel_of_le hs, Multiset.map_add, hsm, ← Nat.add_sub_cancel' hi,
-      Multiset.range_add, Multiset.map_add, Multiset.map_map, add_comm] at h
+    rw [← add_tsub_cancel_of_le hs, hrange] at h
+    simp only [Multiset.map_add, Multiset.map_map, hsm] at h
     exact add_left_cancel h
   refine ⟨W, hW, ?_, fun z hz ↦ ?_⟩
   · simpa [hfin] using congrArg Multiset.card hrest
