@@ -7,6 +7,7 @@ module
 
 public import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.FieldTheory.Finiteness
+import Mathlib.RingTheory.IntegralDomain
 
 /-!
 # The order of a finite field and the integers invertible in it
@@ -30,6 +31,9 @@ characteristic: multiplication by `q` is injective on such torsion.
   `X² + X + 1` is not `𝔽₂`, and one with a root of `X² + 1` is not `𝔽₃`.
 * `TauCeti.FiniteField.card_sub_one_dvd_card_sub_one`: in a finite extension `F'/F` of finite
   fields, `#F - 1 ∣ #F' - 1`.
+* `TauCeti.FiniteField.dvd_natCard_units_of_natCard_modEq`: if a nontrivial monoid with zero with
+  left cancellation (`IsLeftCancelMulZero`) has `Nat.card ≡ 1 (mod m)`, then `m` divides the order
+  of its unit group.
 * `TauCeti.FiniteField.card_div_two_eq_mul_card_div_two`: in a finite extension `F'/F` of finite
   fields of odd order, `#F' / 2 = ((#F' - 1) / (#F - 1)) * (#F / 2)`.
 -/
@@ -82,7 +86,7 @@ theorem natCard_ne_two_of_sq_add_self_add_one_eq_zero {ω : F} (hω : ω ^ 2 + �
   have := Fintype.ofFinite F
   rw [Nat.card_eq_fintype_card]
   intro h
-  have h2 : (2 : F) = 0 := by exact_mod_cast h ▸ FiniteField.cast_card_eq_zero F
+  have h2 : (2 : F) = 0 := by exact_mod_cast h ▸ Nat.cast_card_eq_zero F
   have hp : ω ^ 2 = ω := by simpa [h] using FiniteField.pow_card ω
   exact one_ne_zero (by linear_combination hω - hp - ω * h2 : (1 : F) = 0)
 
@@ -97,7 +101,7 @@ theorem natCard_ne_three_of_sq_add_one_eq_zero {i : F} (hi : i ^ 2 + 1 = 0) :
   have := Fintype.ofFinite F
   rw [Nat.card_eq_fintype_card]
   intro h
-  have h3 : (3 : F) = 0 := by exact_mod_cast h ▸ FiniteField.cast_card_eq_zero F
+  have h3 : (3 : F) = 0 := by exact_mod_cast h ▸ Nat.cast_card_eq_zero F
   have hp : i ^ 3 = i := by simpa [h] using FiniteField.pow_card i
   exact one_ne_zero (by linear_combination hi - i ^ 2 * h3 + i ^ 2 * hi - i * hp : (1 : F) = 0)
 
@@ -131,5 +135,27 @@ theorem card_div_two_eq_mul_card_div_two (hF : Odd (Nat.card F)) :
     Nat.mul_div_cancel' (card_sub_one_dvd_card_sub_one F F')]
 
 end Extension
+
+section Units
+
+/-- If a nontrivial monoid with zero with left cancellation (`IsLeftCancelMulZero`) has
+`Nat.card ≡ 1 (mod m)`, then `m` divides the order of its unit group. `Nat.card` is `0` on an
+infinite type, where `m = 1`. -/
+theorem dvd_natCard_units_of_natCard_modEq {A : Type*} [MonoidWithZero A] [IsLeftCancelMulZero A]
+    [Nontrivial A] {m : ℕ} (h : Nat.card A ≡ 1 [MOD m]) : m ∣ Nat.card Aˣ := by
+  rcases Nat.eq_zero_or_pos (Nat.card A) with h0 | h0
+  · -- An infinite type forces `m = 1`.
+    rw [h0] at h
+    rw [Nat.dvd_one.1 (Nat.modEq_zero_iff_dvd.1 h.symm)]
+    exact one_dvd _
+  · -- A finite one is a group with zero, with `card - 1` units.
+    have : Finite A := Nat.finite_of_card_ne_zero h0.ne'
+    have := Fintype.ofFinite A
+    classical
+    let _ : GroupWithZero A := Fintype.groupWithZeroOfCancel A
+    rw [Nat.card_units]
+    exact h.symm.dvd'
+
+end Units
 
 end TauCeti.FiniteField

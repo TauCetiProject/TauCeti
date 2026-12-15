@@ -160,7 +160,7 @@ theorem fin_two_basis_generators
   let e := (Matrix.GeneralLinearGroup.toLin' b γ).toLinearEquiv
   let c := b.map e
   have hc (i : Fin 2) : c i = γ 0 i • b 0 + γ 1 i • b 1 := by
-    simp [c, e, Matrix.GeneralLinearGroup.toLin'_apply, Finsupp.single_eq_pi_single,
+    simp [c, e, Matrix.GeneralLinearGroup.toLin'_apply, Finsupp.coe_single,
       Fintype.linearCombination_apply, Fin.sum_univ_two]
   constructor
   · simpa only [hc] using c.ne_zero 0

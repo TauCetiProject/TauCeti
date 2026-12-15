@@ -113,20 +113,21 @@ theorem cubeConvolution_assoc (f g h : (ι → ZMod 2) → ℝ) :
   let n : ℝ := Fintype.card (ι → ZMod 2)
   calc
     _ = ((∑ x, addRingConvolution f g x * walsh S x) / n) / n := by
-      simp only [n, walshCoeff_def, Fintype.expect_eq_sum_div_card, cubeConvolution,
-        Pi.smul_apply, smul_eq_mul, mul_assoc, ← Finset.mul_sum]
+      simp only [n, walshCoeff_eq_expect_mul_walsh, Fintype.expect_eq_sum_div_card,
+        cubeConvolution, Pi.smul_apply, smul_eq_mul, mul_assoc, ← Finset.mul_sum]
       ring
     _ = _ := by
       rw [hsum]
-      simp only [n, walshCoeff_def, Fintype.expect_eq_sum_div_card]
+      simp only [n, walshCoeff_eq_expect_mul_walsh, Fintype.expect_eq_sum_div_card]
       ring
 
 /-- Convolution with a Walsh character selects the corresponding term of the Walsh expansion. -/
 @[simp] theorem cubeConvolution_walsh (f : (ι → ZMod 2) → ℝ) (S : Finset ι) :
     cubeConvolution f (walsh S) = walshCoeff f S • walsh S := by
-  have h := eq_walshCoeff_smul_walsh (f := cubeConvolution f (walsh S)) (T := S)
+  have h := eq_walsh_smul_walshCoeff (f := cubeConvolution f (walsh S)) (T := S)
     (fun T hT ↦ by simp [hT])
-  simpa using h
+  ext x
+  simpa [mul_comm] using congrFun h x
 
 /-- A Walsh character in the first argument selects the corresponding term of the Walsh
 expansion of the second argument. -/

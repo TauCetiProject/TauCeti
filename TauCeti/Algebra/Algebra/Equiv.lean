@@ -34,7 +34,9 @@ element by a fixed factor `c` multiplies it by `cᵏ` under its `k`-th power, so
 cancellable, the order of `c` divides the order of the automorphism
 (`AlgEquiv.orderOf_dvd_orderOf_of_apply_eq_mul`). Finally, compatible
 ring equivalences `e : K ≃+* K'` and `eL : L ≃+* L'` induce a group isomorphism
-`RingEquiv.algAutCongr : (L ≃ₐ[K] L) ≃* (L' ≃ₐ[K'] L')` by conjugation.
+`RingEquiv.algAutCongr : (L ≃ₐ[K] L) ≃* (L' ≃ₐ[K'] L')` by conjugation; `eL` intertwines an
+automorphism with its conjugate (`RingEquiv.semiconj_algAutCongr`), and conjugation by an
+involution is an involution (`RingEquiv.algAutCongr_algAutCongr`).
 -/
 
 public section
@@ -184,6 +186,20 @@ theorem toRingEquiv_algAutCongr (e : K ≃+* K') (eL : L ≃+* L')
     ((algAutCongr e eL heL σ : L' ≃ₐ[K'] L') : L' ≃+* L') =
       eL.symm.trans ((σ : L ≃+* L).trans eL) :=
   (rfl)
+
+/-- `eL` intertwines `σ` with its conjugate: `eL ∘ σ = (eL ∘ σ ∘ eL⁻¹) ∘ eL`. -/
+theorem semiconj_algAutCongr (e : K ≃+* K') (eL : L ≃+* L')
+    (heL : ∀ c : K, eL (algebraMap K L c) = algebraMap K' L' (e c)) (σ : L ≃ₐ[K] L) :
+    Function.Semiconj eL σ (algAutCongr e eL heL σ) :=
+  fun x ↦ by simp
+
+/-- **Conjugation by an involution is an involution**: if `eL ∘ eL = id`, as for a complex
+conjugation, then conjugating twice along `(e, eL)` is the identity. -/
+theorem algAutCongr_algAutCongr (e : K ≃+* K) (eL : L ≃+* L)
+    (heL : ∀ c : K, eL (algebraMap K L c) = algebraMap K L (e c)) (heL₂ : ∀ x, eL (eL x) = x)
+    (σ : L ≃ₐ[K] L) : algAutCongr e eL heL (algAutCongr e eL heL σ) = σ := by
+  have hsymm (x : L) : eL.symm x = eL x := by rw [symm_apply_eq, heL₂]
+  exact AlgEquiv.ext fun x ↦ by simp [hsymm, heL₂]
 
 /-- Conjugation along identity ring equivalences is the identity automorphism of `L ≃ₐ[K] L`. -/
 @[simp]
