@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Relative
-public import TauCeti.AlgebraicGeometry.LineBundle.Semiample
+public import TauCeti.AlgebraicGeometry.LineBundle.Semiample.Basic
 
 /-!
 # Relatively semiample line-bundle classes
