@@ -160,8 +160,9 @@ theorem _root_.Matrix.SpecialLinearGroup.cayleyHom_mulVec_sumElim (M : SL(2, ℝ
   have hden : denom (SpecialLinearGroup.mapGL ℝ M) z = ((M 1 0 : ℝ) : ℂ) * z + (M 1 1 : ℝ) := by
     simp [denom]
   have hd : (z : ℂ) * (M 1 0 : ℝ) + (M 1 1 : ℝ) ≠ 0 := mul_comm (z : ℂ) _ ▸ hden ▸ denom_ne_zero _ z
-  rw [hden, SpecialLinearGroup.coe_cayleyHom_apply, reindex_finSumFinEquiv_symm_eq_fromBlocks,
-    coe_cayleyMatrix_inv, coe_cayleyMatrix, ← mulVec_mulVec, ← mulVec_mulVec,
+  rw [hden, SpecialLinearGroup.coe_cayleyHom_apply,
+    reindex_finSumFinEquiv_symm_eq_fromBlocks_fin_one, coe_cayleyMatrix_inv, coe_cayleyMatrix,
+    ← mulVec_mulVec, ← mulVec_mulVec,
     coe_specialLinearGroup_apply, Algebra.algebraMap_self]
   have key : ((2⁻¹ : ℂ) • fromBlocks (scalar (Fin 1) (-I)) 1 (scalar (Fin 1) (-I)) (-1)) *ᵥ
       ((fromBlocks (scalar (Fin 1) (M 0 0 : ℝ)) (scalar (Fin 1) (M 0 1 : ℝ))

@@ -225,7 +225,7 @@ theorem coe_cayleyHom_eq_I_smul_indefiniteDiagonal {M : SL(2, ℝ)}
     (hM : (M : Matrix (Fin 2) (Fin 2) ℝ) = !![0, -1; 1, 0]) :
     ((cayleyHom M : GL (Fin 1 ⊕ Fin 1) ℂ) : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℂ) =
       I • indefiniteDiagonal (Fin 1) (Fin 1) ℂ := by
-  rw [SpecialLinearGroup.coe_cayleyHom_apply, reindex_finSumFinEquiv_symm_eq_fromBlocks, hM,
+  rw [SpecialLinearGroup.coe_cayleyHom_apply, reindex_finSumFinEquiv_symm_eq_fromBlocks_fin_one, hM,
     coe_cayleyMatrix_inv, coe_cayleyMatrix]
   ext (i | i) (j | j) <;>
     norm_num [Matrix.mul_apply, Fintype.sum_sum_type, indefiniteDiagonal, Fin.fin_one_eq_zero i,
