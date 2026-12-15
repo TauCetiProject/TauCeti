@@ -85,9 +85,11 @@ proved by induction on a divisor.
 
 No formalization is vendored. The alternating-sum bookkeeping reuses
 `LinearMap.length_toNat_eq_length_ker_toNat_add_length_range_toNat` and Mathlib's
-`Function.Exact.linearMap_ker_eq`, and dimensions are turned into lengths by Mathlib's
-`Module.length_eq_rank`; the long exact sequence and the linearity of its maps are
-`TauCeti/AlgebraicGeometry/Cohomology/LongExactSequence.lean`.
+`Function.Exact.linearMap_ker_eq`. Dimensions are turned into lengths by
+`Module.toNat_length_eq_finrank` (`TauCeti/RingTheory/Length/Free.lean`), and the finite length
+of a finite-dimensional cohomology group comes from `TauCeti.isFiniteLength_of_finite`
+(`TauCeti/RingTheory/Artinian/FiniteLength.lean`); the long exact sequence and the linearity of
+its maps are `TauCeti/AlgebraicGeometry/Cohomology/LongExactSequence.lean`.
 -/
 
 public section
