@@ -12,6 +12,7 @@ import Mathlib.Basic.Finite.Sum
 import Mathlib.Data.Nat.Choose.Sum
 import Mathlib.RingTheory.PowerSeries.PiTopology
 import TauCeti.Data.Nat.Factorial.Field
+import TauCeti.Order.Partition.Surjection
 import TauCeti.RingTheory.PowerSeries.Order
 
 /-!
@@ -150,6 +151,13 @@ theorem constantCoeff_egf (R : Type*) [Semiring R] [Algebra ℚ R] :
     constantCoeff (A.egf R) = A.count 0 := by
   rw [egf, TauCeti.constantCoeff_egf]
 
+/-- The exponential generating function over a `ℚ`-algebra is the image of the one over `ℚ`. -/
+@[simp]
+theorem map_egf (R : Type*) [Semiring R] [Algebra ℚ R] :
+    PowerSeries.map (algebraMap ℚ R) (A.egf ℚ) = A.egf R := by
+  ext n
+  simp
+
 variable {A B}
 
 /-- The disjoint union of classes with finite sizes has finite sizes. -/
@@ -192,8 +200,7 @@ theorem egf_prod (R : Type*) [Semiring R] [Algebra ℚ R] (hA : A.FiniteSizes)
     (hB : B.FiniteSizes) : (A.prod B).egf R = A.egf R * B.egf R := by
   simp_rw [egf, count_prod hA hB, egf_mul_egf]
   congr 1
-  funext n
-  exact map_hurwitzMul (Nat.castRingHom R) A.count B.count n
+  exact comp_hurwitzMul (Nat.castRingHom R) A.count B.count
 
 /-- Surjectivity bounds the number of blocks of a sequence by the number of labels. -/
 private noncomputable def seqBoundedEquiv (A : LabelledClass.{u}) (n : ℕ) :
@@ -216,27 +223,20 @@ private theorem card_seq_component (hA : A.FiniteSizes) (h0 : A.count 0 = 0) (n 
     Nat.card (Σ f : {f : Fin n → Fin k // Function.Surjective f},
       (i : Fin k) → A.obj #{j | f.val j = i}) =
       ∑ f : Fin n → Fin k, ∏ i, A.count #{j | f j = i} := by
-  classical
   have : ∀ m, Finite (A.obj m) := hA
   rw [Nat.card_sigma]
   simp only [Nat.card_pi, ← count_def]
-  rw [← sum_subtype (univ.filter Function.Surjective) (by simp)
-    (fun f : Fin n → Fin k ↦ ∏ i, A.count #{j | f j = i}), sum_filter_of_ne]
-  intro f _ hf i
-  by_contra hi
-  refine hf (prod_eq_zero (mem_univ i) ?_)
-  rw [card_eq_zero.2 (filter_eq_empty_iff.2 fun j _ hj ↦ hi ⟨j, hj⟩), h0]
+  exact sum_surjective_prod_fiber (fun B ↦ A.count #B) (by rw [card_empty, h0])
 
 /-- The coefficient of `xⁿ` in `SEQ(A)(x)` is that of `∑_{k ≤ n} A(x)ᵏ`. -/
-private theorem coeff_egf_seq (R : Type*) [CommSemiring R] [Algebra ℚ R] (hA : A.FiniteSizes)
-    (h0 : A.count 0 = 0) (n : ℕ) :
-    coeff n (A.seq.egf R) = ∑ k ∈ range (n + 1), coeff n (A.egf R ^ k) := by
+private theorem coeff_egf_seq (hA : A.FiniteSizes) (h0 : A.count 0 = 0) (n : ℕ) :
+    coeff n (A.seq.egf ℚ) = ∑ k ∈ range (n + 1), coeff n (A.egf ℚ ^ k) := by
   have : ∀ m, Finite (A.obj m) := hA
-  have hc : (A.seq.count n : R) = n ! * ∑ k ∈ range (n + 1), coeff n (A.egf R ^ k) := by
+  have hc : (A.seq.count n : ℚ) = n ! * ∑ k ∈ range (n + 1), coeff n (A.egf ℚ ^ k) := by
     rw [count, ← Nat.card_congr (seqBoundedEquiv A n), Nat.card_sigma,
-      ← Fin.sum_univ_eq_sum_range (fun k ↦ coeff n (A.egf R ^ k)), Nat.cast_sum, mul_sum]
+      ← Fin.sum_univ_eq_sum_range (fun k ↦ coeff n (A.egf ℚ ^ k)), Nat.cast_sum, mul_sum]
     refine sum_congr rfl fun k _ ↦ ?_
-    have hp : A.egf R ^ (k : ℕ) = ∏ _i : Fin k, TauCeti.egf fun n ↦ (A.count n : R) := by
+    have hp : A.egf ℚ ^ (k : ℕ) = ∏ _i : Fin k, TauCeti.egf fun n ↦ (A.count n : ℚ) := by
       rw [prod_const, card_univ, Fintype.card_fin, egf]
     rw [card_seq_component hA h0, hp, factorial_mul_coeff_prod_egf]
     push_cast
@@ -244,21 +244,28 @@ private theorem coeff_egf_seq (R : Type*) [CommSemiring R] [Algebra ℚ R] (hA :
   rw [coeff_egf, hc, ← mul_assoc, Nat.algebraMap_one_div_mul_natCast_factorial, one_mul]
 
 open PowerSeries.WithPiTopology in
+/-- The sequence identity over `ℚ`, from the geometric series of `A(x)`. -/
+private theorem one_sub_egf_mul_egf_seq_rat (hA : A.FiniteSizes) (h0 : A.count 0 = 0) :
+    (1 - A.egf ℚ) * A.seq.egf ℚ = 1 := by
+  -- Only the convergence of coefficients matters, so `ℚ` is given the discrete topology.
+  let : TopologicalSpace ℚ := ⊥
+  let : DiscreteTopology ℚ := ⟨rfl⟩
+  have hE : constantCoeff (A.egf ℚ) = 0 := by rw [constantCoeff_egf, h0, Nat.cast_zero]
+  have hs : HasSum (fun k : ℕ ↦ A.egf ℚ ^ k) (A.seq.egf ℚ) := by
+    refine (hasSum_iff_hasSum_coeff ℚ).2 fun n ↦ ?_
+    rw [coeff_egf_seq hA h0]
+    refine hasSum_sum_of_ne_finset_zero fun k hk ↦ coeff_pow_eq_zero_of_lt hE ?_
+    exact Nat.lt_of_succ_le (not_lt.mp (mt mem_range.mpr hk))
+  exact hs.tsum_eq ▸ one_sub_mul_tsum_pow_of_constantCoeff_eq_zero hE
+
 /-- **The labelled sequence construction** (Flajolet–Sedgewick, Theorem II.1): if `A` has finite
 sizes and no object on the empty label set, then `SEQ(A)` has finite sizes and
 `SEQ(A)(x) · (1 - A(x)) = 1`. -/
-theorem egf_seq (R : Type*) [CommRing R] [Algebra ℚ R] (hA : A.FiniteSizes)
-    (h0 : A.count 0 = 0) :
+theorem egf_seq (R : Type*) [Ring R] [Algebra ℚ R] (hA : A.FiniteSizes) (h0 : A.count 0 = 0) :
     A.seq.FiniteSizes ∧ (1 - A.egf R) * A.seq.egf R = 1 := by
-  let : TopologicalSpace R := ⊥
-  let : DiscreteTopology R := ⟨rfl⟩
-  have hE : constantCoeff (A.egf R) = 0 := by rw [constantCoeff_egf, h0, Nat.cast_zero]
-  have hs : HasSum (fun k : ℕ ↦ A.egf R ^ k) (A.seq.egf R) := by
-    refine (hasSum_iff_hasSum_coeff R).2 fun n ↦ ?_
-    rw [coeff_egf_seq R hA h0]
-    refine hasSum_sum_of_ne_finset_zero fun k hk ↦ coeff_pow_eq_zero_of_lt hE ?_
-    exact Nat.lt_of_succ_le (not_lt.mp (mt mem_range.mpr hk))
-  exact ⟨hA.seq, hs.tsum_eq ▸ one_sub_mul_tsum_pow_of_constantCoeff_eq_zero hE⟩
+  refine ⟨hA.seq, ?_⟩
+  rw [← map_egf A R, ← map_egf A.seq R, ← map_one (PowerSeries.map (algebraMap ℚ R)), ← map_sub,
+    ← map_mul, one_sub_egf_mul_egf_seq_rat hA h0]
 
 end LabelledClass
 
