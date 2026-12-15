@@ -67,7 +67,7 @@ theorem card_surjective_eq_sum_choose (α β : Type*) [Fintype α] [Fintype β] 
     ← fwdDiff_iter_pow_apply_zero, fwdDiff_iter_eq_sum_shift, ← sum_range_reflect]
   refine sum_congr rfl fun j hj ↦ ?_
   have hj : j ≤ Fintype.card β := Nat.lt_succ_iff.1 (mem_range.1 hj)
-  rw [add_tsub_cancel_right, Nat.sub_sub_self hj, Nat.choose_symm hj, zero_add, nsmul_one,
-    Nat.cast_sub hj, smul_eq_mul, mul_assoc]
+  rw [add_tsub_cancel_right, Nat.sub_sub_self hj, Nat.choose_symm hj]
+  simp [Nat.cast_sub hj, mul_assoc]
 
 end TauCeti

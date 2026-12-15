@@ -59,7 +59,7 @@ Combined with Stirling's lower bound for `k!`, the binomial coefficients of
   coefficients at small index ratios.
 * `TauCeti.sum_range_choose_add_le_exp` — every tail `∑_{j ≥ c} n.choose j` of the binomial sum
   is at most `exp n`.
-* `TauCeti.abs_choose_mul_one_sub_div_pow_le` — `|n.choose k * (1 - k/n) ^ m|` is at most
+* `Nat.abs_choose_mul_one_sub_div_pow_le` — `|n.choose k * (1 - k/n) ^ m|` is at most
   `(n exp (-m/n)) ^ k / k!`.
 * `TauCeti.inv_factorial_pow_mul_pow_mul_choose_le` — the bound
   `(k l choose m) a ^ (k l - m) / k! ^ l ≤ (e a / k) ^ (k l)` for `k ≤ a`.
@@ -217,7 +217,7 @@ theorem sum_range_choose_add_le_exp (n c : ℕ) :
 /-- For all natural `n`, `m` and `k`, the binomial term `C(n, k) (1 - k/n)^m` is at most
 `(n e^(-m/n))^k / k!` in absolute value. For `k ≤ n` this follows from `C(n, k) ≤ n^k / k!` and
 `1 - k/n ≤ e^(-k/n)`; for `k > n` the binomial coefficient vanishes. -/
-theorem abs_choose_mul_one_sub_div_pow_le (n m k : ℕ) :
+theorem _root_.Nat.abs_choose_mul_one_sub_div_pow_le (n m k : ℕ) :
     |(n.choose k : ℝ) * (1 - k / n) ^ m| ≤ (n * Real.exp (-(m / n))) ^ k / k.factorial := by
   rcases Nat.eq_zero_or_pos n with rfl | hn
   · rcases k with _ | k <;> simp

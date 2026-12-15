@@ -9,10 +9,11 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Probability.UniformOn
 import Mathlib.Analysis.Normed.Group.Tannery
 import Mathlib.Analysis.SpecialFunctions.Exponential
-import Mathlib.Analysis.SpecificLimits.Normed
+import Mathlib.Probability.Distributions.Poisson.PoissonLimitThm
 import TauCeti.Analysis.SpecialFunctions.Choose
+import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Combinatorics.Enumerative.Stirling.Surjection
-import TauCeti.Probability.Distributions.Uniform.Finite.Basic
+import TauCeti.Probability.UniformSampling
 
 /-!
 # Covering every bin: the coupon collector's limit
@@ -57,18 +58,13 @@ uniformly thrown balls hit every bin is `∑_{k ≤ n} (-1)^k C(n, k) (1 - k/n)^
 theorem uniformOn_real_surjective {N n : ℕ} (hn : n ≠ 0) :
     (uniformOn (Set.univ : Set (Fin N → Fin n))).real {ω | Function.Surjective ω} =
       ∑ k ∈ range (n + 1), (-1) ^ k * n.choose k * (1 - k / n : ℝ) ^ N := by
-  classical
   have hcard := card_surjective_eq_sum_choose (Fin N) (Fin n)
   simp only [Fintype.card_fin] at hcard
-  have hset : {ω : Fin N → Fin n | Function.Surjective ω} =
-      ((univ.filter fun ω : Fin N → Fin n ↦ Function.Surjective ω : Finset _) : Set _) := by
-    ext; simp
-  have hfilter : ((univ.filter fun ω : Fin N → Fin n ↦ Function.Surjective ω).card : ℝ) =
-      ((Nat.card {f : Fin N → Fin n // Function.Surjective f} : ℤ) : ℝ) := by
-    rw [Nat.card_eq_fintype_card, Fintype.card_subtype, Int.cast_natCast]
   have hn' : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hn
-  rw [hset, Finset.uniformOn_univ_real_finset, hfilter, hcard, Fintype.card_fun,
-    Fintype.card_fin, Fintype.card_fin]
+  rw [measureReal_def, uniformOn_toReal, Set.univ_inter, Nat.card_univ, Nat.card_fun, Nat.card_fin,
+    Nat.card_fin]
+  simp only [Set.mem_ofPred_eq]
+  rw [← Int.cast_natCast, hcard]
   push_cast
   rw [Finset.sum_div]
   refine sum_congr rfl fun k _ ↦ ?_
@@ -112,44 +108,21 @@ private theorem tendsto_choose_mul_one_sub_div_pow {x : ℝ} {N : ℕ → ℕ}
     (hN : Tendsto (fun n : ℕ ↦ ((N n : ℝ) - n * log n - x * n) / n) atTop (𝓝 0)) (k : ℕ) :
     Tendsto (fun n : ℕ ↦ (n.choose k : ℝ) * (1 - k / n) ^ N n) atTop
       (𝓝 (exp (-x) ^ k / k !)) := by
-  have ha := tendsto_natCast_mul_exp_neg_div hN
-  have hN2 := tendsto_div_sq hN
-  have hnat : Tendsto (fun n : ℕ ↦ (n : ℝ)) atTop atTop := tendsto_natCast_atTop_atTop
-  have h₁ : Tendsto (fun n : ℕ ↦ (n.choose k : ℝ) / (n : ℝ) ^ k) atTop (𝓝 (1 ^ k / k !)) :=
-    tendsto_choose_div_pow_of_tendsto_div
-      (tendsto_const_nhds.congr' ((eventually_ne_atTop 0).mono fun n hn ↦
-        (div_self (Nat.cast_ne_zero.2 hn)).symm)) (tendsto_inv_atTop_zero.comp hnat) k
-  -- The correction factor `((1 - k/n) e^(k/n))^N` lies between `1 - N (k/n)²` and `1`.
+  have h₁ := ProbabilityTheory.tendsto_choose_mul_pow_atTop k (tendsto_natCast_mul_exp_neg_div hN)
+  -- The correction factor `((1 - k/n) e^(k/n))^N` tends to `1`, since `N (k/n)² → 0`.
   have h₂ : Tendsto (fun n : ℕ ↦ ((1 - k / n) * exp (k / n)) ^ N n) atTop (𝓝 1) := by
-    have hlow : Tendsto (fun n : ℕ ↦ 1 - (k : ℝ) ^ 2 * ((N n : ℝ) / n ^ 2)) atTop (𝓝 1) := by
-      simpa using tendsto_const_nhds.sub (hN2.const_mul ((k : ℝ) ^ 2))
-    refine tendsto_of_tendsto_of_tendsto_of_le_of_le' hlow tendsto_const_nhds ?_ ?_
-    all_goals filter_upwards [eventually_ge_atTop (max k 1)] with n hn
-    all_goals
-      have hn' : (0 : ℝ) < n := Nat.cast_pos.2 (by omega)
-      have ht : (k : ℝ) / n ≤ 1 := (div_le_one hn').2 (Nat.cast_le.2 (by omega))
-      have ht0 : 0 ≤ (k : ℝ) / n := by positivity
-    · have hsq : 1 - ((k : ℝ) / n) ^ 2 ≤ (1 - k / n) * exp (k / n) := by
-        nlinarith [add_one_le_exp ((k : ℝ) / n)]
-      calc 1 - (k : ℝ) ^ 2 * ((N n : ℝ) / n ^ 2) = 1 + (N n : ℝ) * (-((k : ℝ) / n) ^ 2) := by
-            field_simp
-            ring
-        _ ≤ (1 + (-((k : ℝ) / n) ^ 2)) ^ N n := one_add_mul_le_pow (by nlinarith) _
-        _ ≤ ((1 - k / n) * exp (k / n)) ^ N n :=
-          pow_le_pow_left₀ (by nlinarith) (by linarith) _
-    · refine pow_le_one₀ (by have := exp_pos ((k : ℝ) / n); nlinarith) ?_
-      calc (1 - (k : ℝ) / n) * exp (k / n) ≤ exp (-(k / n)) * exp (k / n) :=
-            mul_le_mul_of_nonneg_right (one_sub_le_exp_neg _) (exp_pos _).le
-        _ = 1 := by rw [← exp_add, neg_add_cancel, exp_zero]
-  have hlim := (h₁.mul (ha.pow k)).mul h₂
-  rw [one_pow, mul_one, one_div_mul_eq_div] at hlim
-  refine hlim.congr' ((eventually_ne_atTop 0).mono fun n hn ↦ ?_)
-  have hn' : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hn
-  rw [mul_pow, mul_pow, ← exp_natCast_mul, ← exp_natCast_mul]
-  field_simp
-  have h1 : exp (-(k * N n / n : ℝ)) * exp (k * N n / n) = 1 := by
-    rw [← exp_add, neg_add_cancel, exp_zero]
-  linear_combination ((n.choose k : ℝ) * (((n : ℝ) - k) / n) ^ N n) * h1
+    refine tendsto_one_sub_mul_exp_pow ?_
+    have h := (tendsto_div_sq hN).mul_const ((k : ℝ) ^ 2)
+    rw [zero_mul] at h
+    exact h.congr fun n ↦ by rw [div_pow, div_mul_eq_mul_div, mul_div_assoc]
+  have hlim := h₁.mul h₂
+  rw [mul_one] at hlim
+  refine hlim.congr fun n ↦ ?_
+  have hexp : exp (-(N n / n : ℝ)) ^ k * exp (k / n) ^ N n = 1 := by
+    rw [← exp_natCast_mul, ← exp_natCast_mul, ← exp_add, exp_eq_one_iff]
+    ring
+  rw [mul_pow]
+  linear_combination ((n.choose k : ℝ) * (1 - k / n) ^ N n) * hexp
 
 /-- **The coupon collector's limit** (Erdős–Rényi, formula (2) with `m = 1`). If
 `N(n) = n log n + x n + o(n)`, the probability that `N(n)` balls thrown uniformly into `n` bins
@@ -169,8 +142,10 @@ theorem tendsto_uniformOn_real_surjective (x : ℝ) {N : ℕ → ℕ}
   have hbound : ∀ᶠ n : ℕ in atTop, ∀ k : ℕ,
       ‖(-1 : ℝ) ^ k * n.choose k * (1 - k / n) ^ N n‖ ≤ (exp (-x) + 1) ^ k / k ! := by
     filter_upwards [hev] with n hle k
-    rw [Real.norm_eq_abs, mul_assoc, abs_mul, abs_pow, abs_neg, abs_one, one_pow, one_mul]
-    exact (abs_choose_mul_one_sub_div_pow_le n _ k).trans
+    have hsign : ‖(-1 : ℝ) ^ k * n.choose k * (1 - k / n) ^ N n‖ =
+        |(n.choose k : ℝ) * (1 - k / n) ^ N n| := by simp [abs_mul, mul_assoc]
+    rw [hsign]
+    exact (n.abs_choose_mul_one_sub_div_pow_le _ k).trans
       (div_le_div_of_nonneg_right (pow_le_pow_left₀ (by positivity) hle k) (by positivity))
   have htsum := tendsto_tsum_of_dominated_convergence (Real.summable_pow_div_factorial _)
     hterm hbound
