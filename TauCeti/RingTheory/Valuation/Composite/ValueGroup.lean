@@ -280,16 +280,14 @@ theorem bijOn_valueGroupToComapResidue_Ico
     rw [valueGroupToComapResidue_valuation,
       comapResidueValuation_residue U ((residue_ne_zero_iff_isUnit a).mpr ha)]
   refine ⟨?_, hmono.injective.injOn, ?_⟩
-  · rw [mapsTo_iff_image_subset]
-    simpa only [hval, map_one] using hmono.image_Ico_subset (a := U.valuation (residue A a))
-      (b := 1)
+  · simpa only [hval, map_one] using hmono.mapsTo_Ico (a := U.valuation (residue A a)) (b := 1)
   · intro γ hγ
     -- The coarse value is trapped between the coarse values of a and 1.
     have hker : (A.comapResidue U).mapOfLE A comapResidue_le γ = 1 := by
       have hm := (A.comapResidue U).monotone_mapOfLE A comapResidue_le
-      apply le_antisymm
-      · simpa only [map_one] using hm hγ.2.le
-      · simpa only [mapOfLE_valuation_apply, (A.valuation_eq_one_iff a).mp ha] using hm hγ.1
+      have h₁ := (mapOfLE_valuation_apply (A.comapResidue U) A comapResidue_le a).trans
+        ((A.valuation_eq_one_iff a).mp ha)
+      exact (hm.eq_of_ge_of_le (h₁.trans (map_one _).symm) hγ.1 hγ.2.le).trans h₁
     let u := Units.mk0 γ (ne_zero_of_map (hker.trans_ne one_ne_zero))
     obtain ⟨δ, he⟩ := (mem_convexKerMapOfLE_comapResidue_iff U (γ := u)).mp
       (mem_convexKerMapOfLE.mpr hker)
