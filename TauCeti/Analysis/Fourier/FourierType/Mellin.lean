@@ -33,9 +33,9 @@ This feeds Peetre's embedding of the real interpolation space into the complex o
 `(X₀, X₁)` be a compatible couple of complex Banach spaces and let `u : ℝ → X₀ ∩ X₁` be a mean
 representation of `x ∈ X₀ + X₁`, `x = ∫ u(t) dt / t`
 (`TauCeti.CompatibleCouple.IsMeanRepresentation`), which vanishes outside an interval `[a, b]`
-with `0 < a`, as a truncated representation does. Then `x` is the value at `θ` of a
-bounded-boundary strip function `F` of the couple whose boundary traces are the Mellin transforms
-of `u` on the lines `re s = -θ` and `re s = 1 - θ`
+with `0 < a`, as a truncated representation does, and is integrable for `dt / t` in `X₀ ∩ X₁`.
+Then `x` is the value at `θ` of a bounded-boundary strip function `F` of the couple whose boundary
+traces are the Mellin transforms of `u` on the lines `re s = -θ` and `re s = 1 - θ`
 (`TauCeti.CompatibleCouple.IsMeanRepresentation.exists_isBoundedStripFunction_mellin`). The proof
 takes for `F` the Mellin transform of `u` shifted by `θ`,
 
@@ -45,7 +45,8 @@ which is entire and bounded on the strip `0 ≤ re z ≤ 1`; the statement recor
 the two traces. So if `Xⱼ` has the Fourier bound `Aⱼ` at `(pⱼ, qⱼ)`, the trace on `re z = j` lies
 in `L^{qⱼ}(ℝ; Xⱼ)` with norm at most `(2π) ^ (1 / qⱼ) Aⱼ` times the `j`-th weighted norm of `u`,
 `‖t ^ (j - θ) u‖_{L^{pⱼ}(dt / t; Xⱼ)}`
-(`TauCeti.CompatibleCouple.IsMeanRepresentation.exists_isBoundedStripFunction_eLpNorm_le`). An
+(`TauCeti.CompatibleCouple.IsMeanRepresentation.exists_isBoundedStripFunction_eLpNorm_le`, which
+needs no separate integrability hypothesis: the finite weighted norms supply it). An
 estimate of the complex interpolation norm of `F θ` by the `L^{qⱼ}` norms of the traces of `F`
 then bounds `‖x‖_θ` by the second mean of `x`.
 
@@ -54,7 +55,8 @@ then bounds `‖x‖_θ` by the second mean of `x`.
 * `TauCeti.FourierBound.eLpNorm_mellin_le`: Fourier bounds bound Mellin transforms on vertical
   lines.
 * `TauCeti.CompatibleCouple.IsMeanRepresentation.exists_isBoundedStripFunction_mellin`: the Mellin
-  strip function of a mean representation vanishing outside `[a, b]`, `0 < a`.
+  strip function of a mean representation vanishing outside `[a, b]`, `0 < a`, and integrable
+  for `dt / t`.
 * `TauCeti.CompatibleCouple.IsMeanRepresentation.exists_isBoundedStripFunction_eLpNorm_le`: under
   Fourier bounds for `X₀` and `X₁`, its traces are in `L^{q₀}` and `L^{q₁}` with norms controlled
   by the two weighted norms of the representation.
