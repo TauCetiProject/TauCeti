@@ -166,7 +166,24 @@ theorem sum_neighborFinset_eq_of_mul_diagonal_mul_eq_zero {V : Type*} [Fintype V
     (hN : (θ • (1 : Matrix V V ℝ) - G.adjMatrix ℝ) * diagonal α *
       (θ • (1 : Matrix V V ℝ) - G.adjMatrix ℝ) = 0) (u : V) :
     ∑ v ∈ G.neighborFinset u, α v = -θ ^ 2 * α u := by
-  sorry
+  have h := congrFun (congrFun hN u) u
+  have e : ∀ v, (θ • (1 : Matrix V V ℝ) - G.adjMatrix ℝ) u v * α v *
+      (θ • (1 : Matrix V V ℝ) - G.adjMatrix ℝ) v u =
+        (if u = v then θ ^ 2 * α u else 0) + (if G.Adj u v then α v else 0) := by
+    intro v
+    by_cases huv : u = v
+    · subst huv
+      simp
+      ring
+    · rw [Matrix.sub_apply, Matrix.sub_apply, Matrix.smul_apply, Matrix.smul_apply,
+        one_apply_ne huv, one_apply_ne (Ne.symm huv), adjMatrix_apply, adjMatrix_apply]
+      simp only [huv, ↓reduceIte, G.adj_comm v u]
+      split_ifs <;> simp
+  rw [Matrix.mul_apply] at h
+  simp_rw [mul_diagonal, e, sum_add_distrib, sum_ite_eq, ← sum_filter,
+    ← neighborFinset_eq_filter] at h
+  simp only [Matrix.zero_apply, mem_univ, ↓reduceIte] at h
+  linarith
 
 /-- A kernel vector of `α ↦ M diag(α) M` satisfies the second local equation. -/
 -- bp: deps sum_neighborFinset_eq_of_mul_diagonal_mul_eq_zero
@@ -176,7 +193,26 @@ theorem sum_neighborFinset_sq_eq_of_mul_diagonal_mul_eq_zero {V : Type*} [Fintyp
     (hN : (θ • (1 : Matrix V V ℝ) - G.adjMatrix ℝ) * diagonal α *
       (θ • (1 : Matrix V V ℝ) - G.adjMatrix ℝ) = 0) (u : V) :
     ∑ v ∈ G.neighborFinset u, α v ^ 2 = θ * α u ^ 2 := by
-  sorry
+  have hM : ∀ (x : V → ℝ) w, (x ᵥ* (θ • (1 : Matrix V V ℝ) - G.adjMatrix ℝ)) w =
+      θ * x w - ∑ v ∈ G.neighborFinset w, x v := fun x w => by
+    rw [vecMul_sub, vecMul_smul, vecMul_one, Pi.sub_apply, adjMatrix_vecMul_apply, Pi.smul_apply,
+      smul_eq_mul]
+  have hα : α ᵥ* (θ • (1 : Matrix V V ℝ) - G.adjMatrix ℝ) = (θ + θ ^ 2) • α := funext fun w => by
+    rw [hM, sum_neighborFinset_eq_of_mul_diagonal_mul_eq_zero G hN, Pi.smul_apply, smul_eq_mul]
+    ring
+  have h0 := congrFun (congrArg (α ᵥ* ·) hN) u
+  simp only [vecMul_zero, ← vecMul_vecMul, hα, hM, smul_vecMul, vecMul_diagonal, Pi.smul_apply,
+    smul_eq_mul, Pi.zero_apply] at h0
+  have hθθ : θ + θ ^ 2 ≠ 0 := by
+    have : θ + θ ^ 2 = θ * (θ + 1) := by ring
+    rw [this]
+    exact mul_ne_zero hθ0 fun h => hθ (by linarith)
+  have : (θ + θ ^ 2) * (θ * α u ^ 2 - ∑ v ∈ G.neighborFinset u, α v ^ 2) = 0 := by
+    rw [mul_sub, mul_sum, ← h0]
+    ring_nf
+  rcases mul_eq_zero.1 this with h | h
+  · exact absurd h hθθ
+  · linarith
 
 /-- For `θ ≠ 0` on a nonempty vertex type, `θ I - A` has positive rank. -/
 theorem one_le_rank_smul_one_sub_adjMatrix {V : Type*} [Fintype V] [DecidableEq V]
