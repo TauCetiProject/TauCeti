@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.CodiscreteCategory
 public import Mathlib.CategoryTheory.Bicategory.Adjunction.Basic
+public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.DblCat.Equivalence
 public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.DblCat.Terminal
 public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.Strict
 public import TauCeti.CategoryTheory.DoubleCategory.Equipment.Instances
@@ -21,9 +22,14 @@ Collapsing both objects to the terminal double category is an equivalence in `Db
 Nevertheless the tight isomorphism between the two distinct objects has no companion or
 conjoint, so `TwoObjects` is not an equipment.
 
-This example explains the hypothesis about companions of tight isomorphisms in transport
-of the equipment property along an equivalence: an equivalence need not supply loose arrows
-between distinct, isomorphic objects.
+This example also shows that the forward direction of the hom-category equivalence
+characterization fails without tight-isomorphism companions (`TwoObjects` and the terminal
+double category are equivalent in `DblCat`, yet `LooseHom left right` is empty). A second
+two-object pseudo double category `NonEquipment.TwoObjectsArrow`, with a loose arrow
+`LooseHom arrowLeft arrowRight` and no loose arrow in the opposite direction, admits a pseudo double
+functor from the terminal double category that is an equivalence on tight categories and on
+every `LooseHom` category without extending to an equivalence in `DblCat`, showing that the
+converse also fails without companions for tight isomorphisms.
 
 ## References
 
@@ -212,5 +218,163 @@ theorem exists_equivalence_not_isEquipment :
       Nonempty (Bicategory.Equivalence D E) ∧ ¬ IsEquipment D ∧ IsEquipment E :=
   ⟨DblCat.of TwoObjects, DblCat.terminal, ⟨terminalEquivalence⟩, not_isEquipment,
     isEquipment_discretePUnit⟩
+
+/-- In `terminalEquivalence`, the forward pseudo double functor fails to be an equivalence on
+`LooseHom left right`, showing that an equivalence in `DblCat` need not induce equivalences on
+hom-categories when tight isomorphisms lack companions. -/
+theorem not_isEquivalence_terminalEquivalence_mapHomFunctor :
+    ¬ (terminalEquivalence.hom.toPrelaxDoubleFunctor.mapHomFunctor left right).IsEquivalence := by
+  intro _
+  let x : LooseHom left right :=
+    (terminalEquivalence.hom.toPrelaxDoubleFunctor.mapHomFunctor left right).objPreimage
+      (looseId.{0, 0, 0, 0} (D := Discrete PUnit.{1}) (Discrete.mk PUnit.unit))
+  exact left_ne_right x.down
+
+/-! ### Sharpness of the converse hom-category equivalence criterion -/
+
+/-- Two objects with a unique tight arrow between every pair and a single non-identity loose arrow
+from `false` to `true`, used to show that tight and hom-category equivalences do not force a
+double equivalence without tight-isomorphism companions. -/
+@[expose]
+def TwoObjectsArrow := Codiscrete Bool
+
+instance : Category TwoObjectsArrow := Codiscrete.instCategory Bool
+
+instance (a b : TwoObjectsArrow) : Unique (a ⟶ b) :=
+  Codiscrete.uniqueHom a b
+
+/-- One of the two distinct objects of `TwoObjectsArrow`. -/
+def arrowLeft : TwoObjectsArrow := Codiscrete.mk false
+
+/-- The other object of `TwoObjectsArrow`. -/
+def arrowRight : TwoObjectsArrow := Codiscrete.mk true
+
+theorem arrowLeft_ne_arrowRight : arrowLeft ≠ arrowRight := by
+  intro h
+  have := congrArg Codiscrete.as h
+  cases this
+
+/-- Loose arrows record the order on `Bool`; cells relate equalities of top and bottom
+endpoints. -/
+instance : PseudoDoubleCategoryStruct TwoObjectsArrow where
+  Loose a b := PLift (a.as ≤ b.as)
+  Cell {a b c d} _ _ _ _ := PLift (a = b ↔ c = d)
+  looseId _ := ⟨le_rfl⟩
+  looseComp m n := ⟨m.down.trans n.down⟩
+  cellId _ := ⟨Iff.rfl⟩
+  vcomp α β _ _ := ⟨α.down.trans β.down⟩
+  unitCell _ := ⟨by simp⟩
+  hcomp {a b c a' b' c' m m' n n' _ _ _} α β :=
+    ⟨by
+      have hL : a = c ↔ a = b ∧ b = c :=
+        ⟨fun hac => by
+          cases hac
+          exact ⟨Codiscrete.ext (le_antisymm m.down m'.down),
+            Codiscrete.ext (le_antisymm m'.down m.down)⟩,
+          fun ⟨hab, hbc⟩ => hab.trans hbc⟩
+      have hR : a' = c' ↔ a' = b' ∧ b' = c' :=
+        ⟨fun hac => by
+          cases hac
+          exact ⟨Codiscrete.ext (le_antisymm n.down n'.down),
+            Codiscrete.ext (le_antisymm n'.down n.down)⟩,
+          fun ⟨hab, hbc⟩ => hab.trans hbc⟩
+      exact hL.trans ((and_congr α.down β.down).trans hR.symm)⟩
+  leftUnitor _ := ⟨Iff.rfl⟩
+  leftUnitorInv _ := ⟨Iff.rfl⟩
+  rightUnitor _ := ⟨Iff.rfl⟩
+  rightUnitorInv _ := ⟨Iff.rfl⟩
+  associator _ _ _ := ⟨Iff.rfl⟩
+  associatorInv _ _ _ := ⟨Iff.rfl⟩
+
+instance (a b : TwoObjectsArrow) : Subsingleton (Loose a b) :=
+  inferInstanceAs (Subsingleton (PLift (a.as ≤ b.as)))
+
+instance {a b c d : TwoObjectsArrow} (m : Loose a b) (n : Loose c d)
+    (f : a ⟶ c) (g : b ⟶ d) : Subsingleton (Cell m n f g) :=
+  inferInstanceAs (Subsingleton (PLift (a = b ↔ c = d)))
+
+/-- The pseudo double category on `TwoObjectsArrow`. -/
+instance : PseudoDoubleCategory TwoObjectsArrow where
+  id_vcomp _ := Subsingleton.elim _ _
+  vcomp_id _ := Subsingleton.elim _ _
+  vcomp_assoc _ _ _ _ _ _ _ _ _ _ _ := Subsingleton.elim _ _
+  unitCell_id _ := Subsingleton.elim _ _
+  unitCell_comp _ _ _ := Subsingleton.elim _ _
+  hcomp_cellId _ _ := Subsingleton.elim _ _
+  interchange _ _ _ _ _ _ _ := Subsingleton.elim _ _
+  leftUnitor_vcomp_inv _ := Subsingleton.elim _ _
+  leftUnitorInv_vcomp _ := Subsingleton.elim _ _
+  rightUnitor_vcomp_inv _ := Subsingleton.elim _ _
+  rightUnitorInv_vcomp _ := Subsingleton.elim _ _
+  associator_vcomp_inv _ _ _ := Subsingleton.elim _ _
+  associatorInv_vcomp _ _ _ := Subsingleton.elim _ _
+  leftUnitor_naturality _ := Subsingleton.elim _ _
+  rightUnitor_naturality _ := Subsingleton.elim _ _
+  associator_naturality _ _ _ := Subsingleton.elim _ _
+  pentagon _ _ _ _ := Subsingleton.elim _ _
+  triangle _ _ := Subsingleton.elim _ _
+
+/-- Inclusion of the terminal double category at `arrowLeft`. -/
+def fromTerminalToArrow :
+    PseudoDoubleFunctor.{0, 0, 0, 0, 0, 0, 0, 0} (Discrete PUnit.{1}) TwoObjectsArrow where
+  toFunctor := Functor.fromPUnit arrowLeft
+  mapLoose _ := ⟨le_rfl⟩
+  mapCell _ := ⟨Iff.rfl⟩
+  mapCell_id _ := Subsingleton.elim _ _
+  mapCell_vcomp _ _ _ _ := Subsingleton.elim _ _
+  mapUnit _ := CellIso.refl _
+  mapComp _ _ := CellIso.refl _
+  mapUnit_naturality _ := Subsingleton.elim _ _
+  mapComp_naturality _ _ := Subsingleton.elim _ _
+  mapComp_assoc _ _ _ := Subsingleton.elim _ _
+  mapUnit_left _ := Subsingleton.elim _ _
+  mapUnit_right _ := Subsingleton.elim _ _
+
+/-- `fromTerminalToArrow` is an equivalence on tight categories. -/
+theorem isEquivalence_fromTerminalToArrow_toFunctor :
+    fromTerminalToArrow.toFunctor.IsEquivalence :=
+  (CategoryTheory.Equivalence.mk fromTerminalToArrow.toFunctor (Functor.star TwoObjectsArrow)
+    (NatIso.ofComponents (fun _ => Iso.refl _) fun _ => Subsingleton.elim _ _)
+    (NatIso.ofComponents (fun _ => Codiscrete.iso _ _)
+      fun _ => Subsingleton.elim _ _)).isEquivalence_functor
+
+/-- `fromTerminalToArrow` is an equivalence on every globular hom-category. -/
+theorem isEquivalence_fromTerminalToArrow_mapHomFunctor (a b : Discrete PUnit.{1}) :
+    (fromTerminalToArrow.toPrelaxDoubleFunctor.mapHomFunctor a b).IsEquivalence :=
+  let G : LooseHom (fromTerminalToArrow.obj a) (fromTerminalToArrow.obj b) ⥤ LooseHom a b :=
+    { obj := fun _ => looseId.{0, 0, 0, 0} a
+      map := fun _ => cellId.{0, 0, 0, 0} (looseId.{0, 0, 0, 0} a)
+      map_id := fun _ => rfl
+      map_comp := fun _ _ => rfl }
+  let _inst (m n : LooseHom (fromTerminalToArrow.obj a) (fromTerminalToArrow.obj b)) :
+      Subsingleton (m ⟶ n) :=
+    inferInstanceAs (Subsingleton (PLift (arrowLeft = arrowLeft ↔ arrowLeft = arrowLeft)))
+  (CategoryTheory.Equivalence.mk (fromTerminalToArrow.toPrelaxDoubleFunctor.mapHomFunctor a b) G
+    (NatIso.ofComponents (fun _ => Iso.refl _) fun _ => rfl)
+    (NatIso.ofComponents (fun _ =>
+        { hom := ⟨Iff.rfl⟩
+          inv := ⟨Iff.rfl⟩
+          hom_inv_id := Subsingleton.elim _ _
+          inv_hom_id := Subsingleton.elim _ _ })
+      fun _ => Subsingleton.elim _ _)).isEquivalence_functor
+
+/-- `fromTerminalToArrow` is an equivalence on tight categories and on every hom-category, yet it
+cannot be the forward part of an equivalence in `DblCat`, since `TwoObjectsArrow` contains a
+loose arrow from `arrowLeft` to `arrowRight` with no cell from any identity loose arrow. -/
+theorem not_exists_equivalence_fromTerminalToArrow :
+    ¬ ∃ e : Bicategory.Equivalence DblCat.terminal (DblCat.of TwoObjectsArrow),
+      e.hom = fromTerminalToArrow := by
+  rintro ⟨e, he⟩
+  let Y : LooseArrow TwoObjectsArrow := ⟨arrowLeft, arrowRight, ⟨by decide⟩⟩
+  obtain ⟨X, ⟨φ⟩⟩ := Functor.EssSurj.mem_essImage e.toLooseArrow.functor Y
+  have hsrc : (e.toLooseArrow.functor.obj X).src = arrowLeft :=
+    congrArg (fun (F : DblCat.terminal.{0, 0, 0} ⟶ DblCat.of TwoObjectsArrow) =>
+      F.obj X.src) he
+  have htgt : (e.toLooseArrow.functor.obj X).tgt = arrowLeft :=
+    congrArg (fun (F : DblCat.terminal.{0, 0, 0} ⟶ DblCat.of TwoObjectsArrow) =>
+      F.obj X.tgt) he
+  have h : (e.toLooseArrow.functor.obj X).src = (e.toLooseArrow.functor.obj X).tgt ↔
+      arrowLeft = arrowRight := φ.hom.cell.down
+  exact arrowLeft_ne_arrowRight (h.mp (hsrc.trans htgt.symm))
 
 end TauCeti.NonEquipment
