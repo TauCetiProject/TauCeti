@@ -15,7 +15,7 @@ import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.FieldTheory.Finite.Extension
 import TauCeti.RingTheory.Polynomial.Factors
 import TauCeti.RingTheory.Polynomial.Roots
-import TauCeti.RingTheory.UniqueFactorizationDomain.NormalizedFactors
+import TauCeti.RingTheory.UniqueFactorizationDomain.GCDMonoid
 
 /-!
 # Distinct-degree factorization over a finite field
