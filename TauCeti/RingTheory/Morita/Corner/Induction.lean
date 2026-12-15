@@ -43,6 +43,8 @@ non-unital homomorphisms. For `e = 1` it recovers extension of scalars
 * `IsIdempotentElem.Induction.functor he φ`: induction as a functor `ModuleCat A ⥤ ModuleCat B`.
 * `IsIdempotentElem.Induction.adjunction he φ`: induction is left adjoint to
   `he.cornerFunctor ⋙ ModuleCat.restrictScalars φ`.
+* `IsIdempotentElem.Induction.baseModule`: the `k`-module structure of `Be ⊗_A N` through
+  `algebraMap k B`, for a `k`-algebra `B`.
 * `IsIdempotentElem.Induction.spanSingletonEquiv he φ hf`: the module induced from the left
   ideal `Af` of an idempotent `f` is the left ideal `B φ(f)`.
 
@@ -362,6 +364,51 @@ theorem map_add (g g' : N →ₗ[A] N') : map he φ (g + g') = map he φ g + map
 
 end Map
 
+section MapCorner
+
+variable {f : B} {hf : IsIdempotentElem f} {ψ : A →+* hf.Corner}
+
+variable (he φ hf ψ) in
+/-- The `B`-linear map `Be ⊗_A N → Bf ⊗_A N`, `be ⊗ n ↦ bez ⊗ n`, given by right multiplication
+by an element `z` intertwining `φ` and `ψ`. -/
+def mapCorner (z : B) (hz : ∀ a, (φ a).val * z = z * (ψ a).val) :
+    he.Induction φ N →ₗ[B] hf.Induction ψ N :=
+  lift
+    { toFun n := ⟨tmul hf ψ z n, he.mem_smul_top_iff_smul_eq_self.2 (by
+        -- `ez = zf` by the intertwining identity at `1`, and `f` is absorbed in `Bf`.
+        have h1 : e * z = z * f := by simpa using hz 1
+        rw [smul_tmul, h1, tmul_mul_self])⟩
+      map_add' n n' := Subtype.ext (tmul_add z n n')
+      map_smul' a n := Subtype.ext (by
+        simp only [IsIdempotentElem.Corner.coe_smul, tmul_smul, smul_tmul, hz a]) }
+
+/-- The map attached to an intertwiner `z` sends `be ⊗ n` to `bzf ⊗ n` (equivalently
+`bez ⊗ n`); here `tmul hf ψ (b * z) n` denotes `bzf ⊗ n`. -/
+@[simp]
+theorem mapCorner_tmul (z : B) (hz : ∀ a, (φ a).val * z = z * (ψ a).val) (b : B) (n : N) :
+    mapCorner he φ hf ψ z hz (tmul he φ b n) = tmul hf ψ (b * z) n := by
+  simp [mapCorner, smul_tmul]
+
+variable {N' : Type*} [AddCommGroup N'] [Module A N']
+
+/-- Right multiplication by an intertwiner commutes with the induced map of modules. -/
+@[simp]
+theorem mapCorner_comp_map (z : B) (hz : ∀ a, (φ a).val * z = z * (ψ a).val)
+    (u : N →ₗ[A] N') :
+    mapCorner he φ hf ψ z hz ∘ₗ map he φ u =
+      map hf ψ u ∘ₗ mapCorner he φ hf ψ z hz :=
+  hom_ext fun n ↦ by simp
+
+/-- Right multiplication by an intertwiner commutes with the induced map on each element. -/
+@[simp]
+theorem mapCorner_map (z : B) (hz : ∀ a, (φ a).val * z = z * (ψ a).val)
+    (u : N →ₗ[A] N') (x : he.Induction φ N) :
+    mapCorner he φ hf ψ z hz (map he φ u x) =
+      map hf ψ u (mapCorner he φ hf ψ z hz x) :=
+  LinearMap.congr_fun (mapCorner_comp_map z hz u) x
+
+end MapCorner
+
 /-! ### Induction as a functor, and Frobenius reciprocity -/
 
 variable (he φ)
@@ -454,6 +501,23 @@ theorem adjunction_homEquiv_symm_apply_tmul {N : ModuleCat.{max u₂ v} A}
     ((adjunction.{u₁, u₂, v} he φ).homEquiv N M).symm g (tmul he φ b n) = b • (g n).val := by
   rw [adjunction, Adjunction.mkOfHomEquiv_homEquiv]
   exact adjunctionHomEquiv_symm_apply_tmul he φ g b n
+
+section BaseModule
+
+variable (k : Type*) [CommSemiring k] [Algebra k B]
+
+/-- The `k`-module structure of the induced module `Be ⊗_A N`, through the left action of `B`.
+It is not an instance: for `k = ℤ` it would compete with the additive group structure. -/
+abbrev baseModule (N : Type*) [AddCommGroup N] [Module A N] : Module k (he.Induction φ N) :=
+  Module.compHom _ (algebraMap k B)
+
+attribute [local instance] baseModule in
+/-- `k` acts on `Be ⊗_A N` through `B`. -/
+theorem baseModule_isScalarTower (N : Type*) [AddCommGroup N] [Module A N] :
+    IsScalarTower k B (he.Induction φ N) :=
+  IsScalarTower.of_compHom k B _
+
+end BaseModule
 
 /-! ### Induction of principal idempotent ideals -/
 

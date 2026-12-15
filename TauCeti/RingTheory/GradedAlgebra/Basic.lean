@@ -58,6 +58,8 @@ sees, against an element of degree `l`, only the component of degree `i` with `i
   where `i + l = d`.
 * `TauCeti.GradedAlgebra.isScalarTower_gradeZero`: the scalars act on a graded algebra through its
   degree-zero part.
+* `SetLike.GradeZero.isIdempotentElem_coe`: an element of the degree-zero part is idempotent there
+  exactly when it is idempotent in the ambient ring.
 -/
 
 public section
@@ -310,3 +312,16 @@ instance isScalarTower_gradeZero : IsScalarTower R (𝒜 0) A :=
 end GradeZero
 
 end TauCeti.GradedAlgebra
+
+namespace SetLike.GradeZero
+
+variable {ι R σ : Type*} [Semiring R] [AddMonoid ι] [SetLike σ R] [AddSubmonoidClass σ R]
+  {A : ι → σ} [SetLike.GradedMonoid A]
+
+/-- An element of the degree-zero part is idempotent in the ambient semiring exactly when it is
+idempotent in the degree-zero part. -/
+@[simp, norm_cast]
+theorem isIdempotentElem_coe {x : A 0} : IsIdempotentElem (x : R) ↔ IsIdempotentElem x := by
+  rw [IsIdempotentElem, IsIdempotentElem, Subtype.ext_iff, coe_mul]
+
+end SetLike.GradeZero

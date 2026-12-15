@@ -9,9 +9,9 @@ public import Mathlib.Analysis.Analytic.Basic
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Complex.Basic
 import Mathlib.Analysis.Calculus.Deriv.Pow
-import Mathlib.Analysis.Calculus.SmoothSeries
 import Mathlib.Topology.Algebra.Module.Equiv.Pi
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
+import TauCeti.Analysis.Complex.IteratedDeriv
 
 /-!
 # Double power series in two complex variables
@@ -19,7 +19,7 @@ import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 A double power series `∑_{m,n} c_{m,n} xᵐ yⁿ` whose coefficients satisfy
 `∑ ‖c_{m,n}‖ r₁ᵐ r₂ⁿ < ∞` is analytic on the open polydisc `‖x‖ < r₁`, `‖y‖ < r₂`. The sum is
 continuous there and holomorphic in each variable separately, by the Weierstrass test, so it is
-analytic by Osgood's lemma.
+analytic by Osgood's lemma. In the first variable it may be differentiated term by term.
 
 On an open set `D ⊆ ℂ × ℂ` at every point of which the series converges absolutely, the Euler
 operators `ϑₓ = x ∂ₓ` and `ϑᵧ = y ∂ᵧ` act termwise, multiplying `c_{m,n}` by `m` and by `n`.
@@ -37,6 +37,8 @@ are obtained from their coefficients; the approach follows B. Braams, `lean-DLMF
 * `Complex.analyticOnNhd_tsum_mul_pow_mul_pow_div`: the criterion in quotient form, with
   summability of the norms at real radii `r₁`, `r₂`.
 * `Complex.tsum_mul_pow_mul_pow_div_zero_zero`: evaluation at the origin.
+* `Complex.hasDerivAt_tsum_mul_pow_mul_pow_left`: termwise differentiation in the first variable,
+  `∂ₓ ∑ c_{m,n} xᵐ yⁿ = ∑ (m + 1) c_{m+1,n} xᵐ yⁿ`.
 * `Complex.mul_deriv_fst_eq_tsum`, `Complex.mul_deriv_snd_eq_tsum`: the Euler operators act
   termwise on an open set of absolute convergence.
 * `Complex.eq_tsum_of_eq_affine_mul`: `α + β ϑₓ + γ ϑᵧ` multiplies `c_{m,n}` by `α + β m + γ n`.
@@ -107,6 +109,38 @@ theorem analyticOnNhd_tsum_mul_pow_mul_pow_div {c d : ℕ × ℕ → ℂ} {r₁ 
   rw [he]
   exact hc.mono fun q hq => ⟨hq.1.trans_le (le_abs_self _), hq.2.trans_le (le_abs_self _)⟩
 
+/-- Termwise differentiation of a double power series in its first variable: if
+`∑ ‖c_{m,n} zᵐ yⁿ‖ < ∞` and `‖x‖ < ‖z‖`, then `s ↦ ∑_{m,n} c_{m,n} sᵐ yⁿ` has derivative
+`∑_{m,n} (m + 1) c_{m+1,n} xᵐ yⁿ` at `x`. -/
+theorem hasDerivAt_tsum_mul_pow_mul_pow_left {c : ℕ × ℕ → ℂ} {x y z : ℂ}
+    (h : Summable fun p : ℕ × ℕ => ‖c p * z ^ p.1 * y ^ p.2‖) (hx : ‖x‖ < ‖z‖) :
+    HasDerivAt (fun s => ∑' p : ℕ × ℕ, c p * s ^ p.1 * y ^ p.2)
+      (∑' p : ℕ × ℕ, (p.1 + 1 : ℂ) * c (p.1 + 1, p.2) * x ^ p.1 * y ^ p.2) x := by
+  set F : ℕ × ℕ → ℂ → ℂ := fun p s => c p * s ^ p.1 * y ^ p.2
+  have hF' (p : ℕ × ℕ) (s : ℂ) : HasDerivAt (F p) (c p * (p.1 * s ^ (p.1 - 1)) * y ^ p.2) s :=
+    ((hasDerivAt_pow p.1 s).const_mul (c p)).mul_const (y ^ p.2)
+  have hle (p : ℕ × ℕ) (w : ℂ) (hw : w ∈ Metric.ball 0 ‖z‖) :
+      ‖F p w‖ ≤ ‖c p * z ^ p.1 * y ^ p.2‖ := by
+    rw [mem_ball_zero_iff] at hw
+    simp only [F, norm_mul, norm_pow]
+    gcongr
+  have hd := hasDerivAt_tsum_of_summable_norm h
+    (fun p => fun s _ => (hF' p s).differentiableAt.differentiableWithinAt) Metric.isOpen_ball
+    hle (mem_ball_zero_iff.2 hx)
+  simp_rw [fun p => (hF' p x).deriv] at hd
+  convert hd using 1
+  -- the terms with `m = 0` vanish, and the others are indexed by `(m + 1, n)`
+  have hinj : Function.Injective fun p : ℕ × ℕ => (p.1 + 1, p.2) := fun p q h => by
+    simp only [Prod.mk.injEq, Nat.add_right_cancel_iff] at h
+    exact Prod.ext h.1 h.2
+  rw [← hinj.tsum_eq (f := fun p : ℕ × ℕ => c p * (p.1 * x ^ (p.1 - 1)) * y ^ p.2)]
+  · refine tsum_congr fun p => ?_
+    simp only [Nat.add_sub_cancel, Nat.cast_add, Nat.cast_one]
+    ring
+  · rintro ⟨m, n⟩ hp
+    obtain ⟨k, rfl⟩ : ∃ k, m = k + 1 :=
+      Nat.exists_eq_add_one.2 (Nat.pos_of_ne_zero fun hm => hp (by simp [hm]))
+    exact ⟨(k, n), rfl⟩
 
 /-! ### Euler operators -/
 
@@ -172,6 +206,28 @@ theorem summable_norm_natCast_snd_mul (hD : IsOpen D)
     (hD.preimage continuous_swap) (c := fun p => c p.swap)
     (fun q' hq' => summable_norm_mul_pow_mul_pow_swap.1 (hc q'.swap hq')) q.swap hq
 
+/-- Multiplication by `x` raises the first index of a double power series: if `e₀,ₙ = 0` and
+`e_{m+1,n} = d_{m,n}`, then `∑ e_{m,n} xᵐ yⁿ = x ∑ d_{m,n} xᵐ yⁿ`. -/
+theorem tsum_mul_pow_mul_pow_eq_mul_fst (h0 : ∀ n, e (0, n) = 0)
+    (h : ∀ m n, e (m + 1, n) = d (m, n)) (x y : ℂ) :
+    ∑' p : ℕ × ℕ, e p * x ^ p.1 * y ^ p.2 = x * ∑' p : ℕ × ℕ, d p * x ^ p.1 * y ^ p.2 := by
+  have hg : Function.Injective fun p : ℕ × ℕ => (p.1 + 1, p.2) :=
+    Nat.succ_injective.prodMap Function.injective_id
+  rw [← tsum_mul_left, ← hg.tsum_eq]
+  · exact tsum_congr fun p => by rw [h, pow_succ]; ring
+  · rintro ⟨_ | m, n⟩ hp
+    · simp [h0] at hp
+    · exact ⟨(m, n), rfl⟩
+
+/-- Multiplication by `y` raises the second index of a double power series: if `e_{m,0} = 0`
+and `e_{m,n+1} = d_{m,n}`, then `∑ e_{m,n} xᵐ yⁿ = y ∑ d_{m,n} xᵐ yⁿ`. -/
+theorem tsum_mul_pow_mul_pow_eq_mul_snd (h0 : ∀ m, e (m, 0) = 0)
+    (h : ∀ m n, e (m, n + 1) = d (m, n)) (x y : ℂ) :
+    ∑' p : ℕ × ℕ, e p * x ^ p.1 * y ^ p.2 = y * ∑' p : ℕ × ℕ, d p * x ^ p.1 * y ^ p.2 := by
+  rw [tsum_mul_pow_mul_pow_swap e, tsum_mul_pow_mul_pow_swap d]
+  exact tsum_mul_pow_mul_pow_eq_mul_fst (e := fun p => e p.swap) (d := fun p => d p.swap) h0
+    (fun m n => h n m) y x
+
 /-- Termwise differentiation in the first variable: if `f(x, y) = ∑ c_{m,n} xᵐ yⁿ` on an open
 set `D` at every point of which the series converges absolutely, then
 `x ∂ₓ f(x, y) = ∑ m c_{m,n} xᵐ yⁿ` on `D`. -/
@@ -190,34 +246,13 @@ theorem mul_deriv_fst_eq_tsum (hD : IsOpen D)
       ((hD.preimage (by fun_prop : Continuous fun s : ℂ => (s, y))).mem_nhds hq)
       fun s hs => hf (s, y) hs
   obtain ⟨t, ht, htD⟩ := exists_one_lt_ofReal_mul_mem hD hq
-  have hxρ : ‖x‖ < t * ‖x‖ := lt_mul_left (norm_pos_iff.2 hx) ht
-  have hρ0 : 0 < t * ‖x‖ := (norm_nonneg x).trans_lt hxρ
-  have htx : ‖(t : ℂ) * x‖ = t * ‖x‖ := by
+  have hlt : ‖x‖ < ‖(t : ℂ) * x‖ := by
     rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (zero_le_one.trans ht.le)]
-  have hb : ∀ (p : ℕ × ℕ), ∀ s ∈ Metric.ball (0 : ℂ) (t * ‖x‖),
-      ‖c p * ((p.1 : ℂ) * s ^ (p.1 - 1)) * y ^ p.2‖ ≤
-        ‖(p.1 : ℂ) * c p * ((t : ℂ) * x) ^ p.1 * y ^ p.2‖ / (t * ‖x‖) := by
-    rintro ⟨_ | m, n⟩ s hs
-    · simp
-    rw [mem_ball_zero_iff] at hs
-    rw [le_div_iff₀ hρ0]
-    simp only [norm_mul, norm_pow, norm_natCast, htx, Nat.add_sub_cancel]
-    calc _ = ‖c (m + 1, n)‖ * ((m + 1 : ℕ) : ℝ) * (‖s‖ ^ m * (t * ‖x‖)) * ‖y‖ ^ n := by ring
-      _ ≤ ‖c (m + 1, n)‖ * ((m + 1 : ℕ) : ℝ) * ((t * ‖x‖) ^ m * (t * ‖x‖)) * ‖y‖ ^ n := by
-          gcongr
-      _ = _ := by ring
-  have hd := hasDerivAt_tsum_of_isPreconnected
-    ((summable_norm_natCast_fst_mul hD hc _ htD).div_const (t * ‖x‖)) Metric.isOpen_ball
-    (convex_ball (0 : ℂ) _).isPreconnected
-    (fun p s _ => ((hasDerivAt_pow p.1 s).const_mul (c p)).mul_const (y ^ p.2)) hb
-    (mem_ball_zero_iff.2 hxρ) (hc _ hq).of_norm (mem_ball_zero_iff.2 hxρ)
-  rw [hev.deriv_eq, hd.deriv, ← tsum_mul_left]
-  refine tsum_congr fun p => ?_
-  rcases p with ⟨_ | m, n⟩
-  · simp
-  · simp only [Nat.add_sub_cancel, pow_succ]
-    push_cast
-    ring
+    exact lt_mul_left (norm_pos_iff.2 hx) ht
+  rw [hev.deriv_eq, (hasDerivAt_tsum_mul_pow_mul_pow_left (hc _ htD) hlt).deriv]
+  exact (tsum_mul_pow_mul_pow_eq_mul_fst (e := fun p => (p.1 : ℂ) * c p)
+    (d := fun p => (p.1 + 1 : ℂ) * c (p.1 + 1, p.2))
+    (by simp) (by simp) x y).symm
 
 /-- Termwise differentiation in the second variable: if `f(x, y) = ∑ c_{m,n} xᵐ yⁿ` on an open
 set `D` at every point of which the series converges absolutely, then
@@ -267,28 +302,6 @@ theorem summable_norm_of_eq_affine_mul (hD : IsOpen D)
   rw [he]
   congr 1
   ring
-
-/-- Multiplication by `x` raises the first index of a double power series: if `e₀,ₙ = 0` and
-`e_{m+1,n} = d_{m,n}`, then `∑ e_{m,n} xᵐ yⁿ = x ∑ d_{m,n} xᵐ yⁿ`. -/
-theorem tsum_mul_pow_mul_pow_eq_mul_fst (h0 : ∀ n, e (0, n) = 0)
-    (h : ∀ m n, e (m + 1, n) = d (m, n)) (x y : ℂ) :
-    ∑' p : ℕ × ℕ, e p * x ^ p.1 * y ^ p.2 = x * ∑' p : ℕ × ℕ, d p * x ^ p.1 * y ^ p.2 := by
-  have hg : Function.Injective fun p : ℕ × ℕ => (p.1 + 1, p.2) :=
-    Nat.succ_injective.prodMap Function.injective_id
-  rw [← tsum_mul_left, ← hg.tsum_eq]
-  · exact tsum_congr fun p => by rw [h, pow_succ]; ring
-  · rintro ⟨_ | m, n⟩ hp
-    · simp [h0] at hp
-    · exact ⟨(m, n), rfl⟩
-
-/-- Multiplication by `y` raises the second index of a double power series: if `e_{m,0} = 0`
-and `e_{m,n+1} = d_{m,n}`, then `∑ e_{m,n} xᵐ yⁿ = y ∑ d_{m,n} xᵐ yⁿ`. -/
-theorem tsum_mul_pow_mul_pow_eq_mul_snd (h0 : ∀ m, e (m, 0) = 0)
-    (h : ∀ m n, e (m, n + 1) = d (m, n)) (x y : ℂ) :
-    ∑' p : ℕ × ℕ, e p * x ^ p.1 * y ^ p.2 = y * ∑' p : ℕ × ℕ, d p * x ^ p.1 * y ^ p.2 := by
-  rw [tsum_mul_pow_mul_pow_swap e, tsum_mul_pow_mul_pow_swap d]
-  exact tsum_mul_pow_mul_pow_eq_mul_fst (e := fun p => e p.swap) (d := fun p => d p.swap) h0
-    (fun m n => h n m) y x
 
 /-- A coefficient recurrence in the first index gives an Euler-operator identity. Let
 `f = ∑ c_{m,n} xᵐ yⁿ` and `g = ∑ d_{m,n} xᵐ yⁿ` on an open set `D` at every point of which both
