@@ -14,9 +14,10 @@ import Mathlib.Analysis.SpecificLimits.Basic
 /-!
 # Compactness of polynomial paths from finitely many samples
 
-A common compact set for the samples at times zero through the degree
-bound suffices. The limit remains a polynomial. The evaluation points
-may vary along the convergent subsequence.
+For paths of degree at most `d` with samples at `0,…,d` in a compact set, a subsequence
+converges even at moving times. A bounded sample set gives a common time `1/N` at
+which all paths stay close to their initial values. These estimates control rescaled
+paths in the proof of nondivergence.
 -/
 
 public section
@@ -24,7 +25,7 @@ public section
 open Set Polynomial Filter
 open scoped Topology
 
-namespace TauCeti.Polynomial.IsPolynomialPath
+namespace TauCeti.Polynomial
 
 variable {J : Type*} {d : ℕ} {P : ℝ → J → ℝ}
 
@@ -88,9 +89,9 @@ theorem exists_tendsto_subseq [Countable J] {P : ℕ → ℝ → J → ℝ}
 
 variable [Fintype J]
 
-/-- There is a positive integer `N` such that every path with the given sample
-bounds satisfies the `ε` estimate at time `1/N`. -/
-theorem exists_inv_scale (d : ℕ) (hk : Bornology.IsBounded K) {ε : ℝ} (hε : 0 < ε) :
+/-- For bounded `K`, some `N > 0` gives `dist (P (1/N)) (P 0) < ε` for every path
+of degree at most `d` with `P j ∈ K` for all natural numbers `j ≤ d`. -/
+theorem exists_pos_nat_dist_inv_lt (d : ℕ) (hk : Bornology.IsBounded K) {ε : ℝ} (hε : 0 < ε) :
     ∃ N : ℕ, 0 < N ∧ ∀ P : ℝ → J → ℝ, IsPolynomialPath d P →
       (∀ j : ℕ, j ≤ d → P j ∈ K) → dist (P (N : ℝ)⁻¹) (P 0) < ε := by
   by_contra! h
@@ -105,4 +106,4 @@ theorem exists_inv_scale (d : ℕ) (hk : Bornology.IsBounded K) {ε : ℝ} (hε 
   have := ge_of_tendsto hd (.of_forall fun i ↦ he (φ i))
   exact hε.not_ge (by simpa using this)
 
-end TauCeti.Polynomial.IsPolynomialPath
+end TauCeti.Polynomial

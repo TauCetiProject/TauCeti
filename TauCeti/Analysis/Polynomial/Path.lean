@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Polynomial
-public import Mathlib.Analysis.Normed.Field.Basic
 import TauCeti.Algebra.Polynomial.Degree.Operations
 
 /-!
@@ -38,7 +37,7 @@ theorem IsPolynomialPath.continuous {f : ℝ → ι → ℝ} (h : IsPolynomialPa
   apply continuous_pi
   intro i
   obtain ⟨p, _, he⟩ := isPolynomialPath_iff.mp h i
-  exact (_root_.funext he : (fun t ↦ p.eval t) = fun t ↦ f t i) ▸ p.continuous
+  exact p.continuous.congr he
 
 /-- Rescaling time does not increase the degree. -/
 theorem IsPolynomialPath.rescale (hp : IsPolynomialPath d P) (a : ℝ) :

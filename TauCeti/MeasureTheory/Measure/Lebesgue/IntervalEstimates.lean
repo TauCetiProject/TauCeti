@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
-import Mathlib.MeasureTheory.Measure.Regular
 import Mathlib.Tactic.Linarith
 
 /-!
@@ -21,7 +20,7 @@ public section
 open MeasureTheory Set
 open scoped ENNReal
 
-namespace MeasureTheory
+namespace TauCeti
 
 variable {s : Set ℝ} {d : ℕ} {r a b ε : ℝ}
 
@@ -75,7 +74,8 @@ theorem exists_separated_finset
 
 /-- A bisection argument for a set `K`. For each admissible interval, either
 the estimate holds or both halves are admissible. Sufficiently short
-admissible intervals miss `K`. -/
+admissible intervals miss `K`. Then `P a b` implies
+`volume (K ∩ Icc a b) ≤ ENNReal.ofReal (ε * (b - a))`. -/
 theorem volume_inter_Icc_le_of_bisection (K : Set ℝ) (P : ℝ → ℝ → Prop)
     {η : ℝ} (hη : 0 < η)
     (hshort : ∀ a b, a < b → P a b → b - a < η → K ∩ Icc a b = ∅)
@@ -124,4 +124,4 @@ theorem volume_inter_Icc_le_of_bisection (K : Set ℝ) (P : ℝ → ℝ → Prop
         zero_add]
       exact bot_le
 
-end MeasureTheory
+end TauCeti

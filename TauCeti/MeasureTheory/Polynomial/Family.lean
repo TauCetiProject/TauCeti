@@ -16,6 +16,12 @@ Assume any two paths are proportional if they are small at the same time.
 If no path stays small for an entire interval, the union of their smaller
 sublevel sets occupies at most a prescribed fraction of the interval.
 
+The estimate for a single polynomial uses the interpolation argument of Kleinbock
+and Margulis, *Flows on homogeneous spaces and Diophantine approximation on
+manifolds* (1998), Proposition 3.2. Section 4 gives a related covering argument
+for partially ordered families. Here we give a direct proof for paths that are
+proportional when small.
+
 We bisect the interval until some path is small on a half. Interpolation
 controls that path on both halves. Proportionality then permits the use
 of one path at all the sample points. Compact approximation gives a
@@ -68,8 +74,9 @@ theorem ProportionalWhenSmall.exists_common_witness
   exact ⟨i, fun t ht ↦ (hi t ht).le.trans (not_le.mp hδ).le⟩
 
 /-- For paths of degree at most `d` that are proportional when small, assume
-each path reaches `ρ` on the interval. The sublevel bound is uniform over
-the interval, the family and the finite coordinate type. -/
+each path reaches `ρ` on the interval. For some `δ ∈ (0, ρ)` depending
+only on `d`, `ε` and `ρ`, the times in `[a, b]` when some `Q i` has norm below `δ`
+have volume at most `ε * (b - a)`. -/
 theorem exists_family_sublevel_bound (d : ℕ)
     (hε : 0 < ε) (hρ : 0 < ρ) :
     ∃ δ ∈ Ioo 0 ρ, ∀ {ι : Type*} [Fintype ι] {J : Type*}

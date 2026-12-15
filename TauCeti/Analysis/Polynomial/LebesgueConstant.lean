@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Lagrange
 public import TauCeti.Analysis.Polynomial.BestApproximation
 import Mathlib.Topology.Algebra.Polynomial
+import Mathlib.Topology.MetricSpace.Pseudo.Real
 import Mathlib.Topology.Order.Compact
 import TauCeti.LinearAlgebra.Lagrange
 
@@ -353,3 +354,65 @@ theorem norm_interpolate_le_and_exists_eq (s : Finset ι) (v : ι → Icc a b) :
     abs_of_nonneg lebesgueConstant_nonneg] at hle
 
 end TauCeti
+
+section Separated
+
+variable {d : ℕ} {a b η M : ℝ} {s : Finset ℝ}
+
+/-- A Lagrange basis polynomial is bounded on an interval when its nodes are separated
+by a positive fraction of the length of the interval. -/
+theorem Lagrange.abs_eval_basis_le (hη : 0 < η)
+    (hs : ∀ x ∈ s, x ∈ Icc a b)
+    (hsep : (s : Set ℝ).Pairwise fun x y ↦ η * (b - a) ≤ |x - y|)
+    (hcard : s.card = d + 1) {x t : ℝ} (hx : x ∈ s) (ht : t ∈ Icc a b) :
+    |(Lagrange.basis s id x).eval t| ≤ η⁻¹ ^ d := by
+  classical
+  rw [Lagrange.basis, eval_prod, Finset.abs_prod]
+  have hcard' : (s.erase x).card = d := by rw [Finset.card_erase_of_mem hx, hcard]; simp
+  have hprod : (∏ _ ∈ s.erase x, η⁻¹) = η⁻¹ ^ d := by rw [Finset.prod_const, hcard']
+  rw [← hprod]
+  apply Finset.prod_le_prod₀ (fun _ _ ↦ abs_nonneg _)
+  intro y hy
+  obtain ⟨hyx, hys⟩ := Finset.mem_erase.mp hy
+  have hd := hsep hx hys hyx.symm
+  have hpos : 0 < |x - y| := abs_pos.mpr (sub_ne_zero.mpr hyx.symm)
+  have hy' := hs y hys
+  have hty := Real.dist_le_of_mem_Icc ht hy'
+  rw [Real.dist_eq] at hty
+  simp only [Lagrange.basisDivisor, eval_mul, eval_C, eval_sub, eval_X, id, abs_mul, abs_inv]
+  rw [inv_mul_le_iff₀' hpos, le_inv_mul_iff₀ hη]
+  exact (mul_le_mul_of_nonneg_left hty hη.le).trans hd
+
+/-- The Lebesgue function for `d + 1` separated nodes is bounded on the interval.
+This uses the interpolation estimate in Kleinbock and Margulis (1998), Proposition 3.2. -/
+theorem TauCeti.lebesgueFunction_le_of_separated (hη : 0 < η)
+    (hs : ∀ x ∈ s, x ∈ Icc a b)
+    (hsep : (s : Set ℝ).Pairwise fun x y ↦ η * (b - a) ≤ |x - y|)
+    (hcard : s.card = d + 1) {t : ℝ} (ht : t ∈ Icc a b) :
+    TauCeti.lebesgueFunction s id t ≤ (d + 1 : ℝ) * η⁻¹ ^ d := by
+  rw [TauCeti.lebesgueFunction_def]
+  apply (Finset.sum_le_card_nsmul _ _ _ fun _ hx ↦
+    Lagrange.abs_eval_basis_le hη hs hsep hcard hx ht).trans
+  rw [hcard, nsmul_eq_mul, Nat.cast_add, Nat.cast_one]
+
+/-- A bound for the whole interval from `d + 1` values separated by a fraction
+`η` of its length. -/
+theorem Polynomial.abs_eval_le_of_separated {p : ℝ[X]} (hp : p.natDegree ≤ d)
+    (hη : 0 < η)
+    (hs : ∀ x ∈ s, x ∈ Icc a b)
+    (hsep : (s : Set ℝ).Pairwise fun x y ↦ η * (b - a) ≤ |x - y|)
+    (hcard : s.card = d + 1) (h : ∀ x ∈ s, |p.eval x| ≤ M) {t : ℝ} (ht : t ∈ Icc a b) :
+    |p.eval t| ≤ (d + 1 : ℝ) * (M * η⁻¹ ^ d) := by
+  classical
+  have hsize : p.natDegree < s.card := by omega
+  have hd : p.degree < ↑s.card :=
+    degree_le_natDegree.trans_lt (by exact_mod_cast hsize)
+  rw [Lagrange.eq_interpolate (s := s) (injOn_id _) hd]
+  apply (TauCeti.abs_eval_interpolate_le (v := id) h t).trans
+  obtain ⟨x, hx⟩ := Finset.card_pos.mp (show 0 < s.card by omega)
+  have hM := (abs_nonneg _).trans (h x hx)
+  rw [mul_comm M, ← mul_assoc]
+  exact mul_le_mul_of_nonneg_right
+    (TauCeti.lebesgueFunction_le_of_separated hη hs hsep hcard ht) hM
+
+end Separated

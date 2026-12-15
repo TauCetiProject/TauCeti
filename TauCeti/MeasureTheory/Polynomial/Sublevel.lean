@@ -14,7 +14,9 @@ import Mathlib.Tactic.FieldSimp
 
 A subset of a real interval with sufficiently large measure contains
 enough separated points for interpolation. This applies to outer measure
-and does not require measurability of the subset.
+and does not require measurability of the subset. A path that reaches a fixed size has a
+small sublevel set at a sufficiently low threshold. It also reaches a uniform
+positive threshold on each half of the interval.
 -/
 
 public section
