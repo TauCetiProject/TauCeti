@@ -8,10 +8,9 @@ module
 public import TauCeti.Geometry.Manifold.DifferentialForm.Torus
 public import TauCeti.Geometry.Manifold.Instances.AddCircle.LatticeQuotient
 public import TauCeti.Geometry.Symplectic.Manifold.LiouvilleMeasure
-public import TauCeti.Geometry.Symplectic.Manifold.Quotient
-public import TauCeti.Geometry.Symplectic.StandardCompatible
+public import TauCeti.Geometry.Symplectic.Manifold.Quotient.Lattice
+public import TauCeti.Geometry.Symplectic.Standard.Compatible
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Torus
-import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Translation
 
 /-!
 # Examples: the symplectic torus as the quotient of the plane by `ℤ²`
@@ -26,9 +25,10 @@ The integer lattice `ℤ² ⊆ ℝ²`, the `ℤ`-span of the standard basis of `
 (`TauCeti.Examples.LatticeTorus.lattice`, whose elements are the points `(m, n)` with `m, n ∈ ℤ`
 by `TauCeti.Examples.LatticeTorus.mem_lattice_iff`), acts on the plane by translations. It
 preserves the area form `dx ∧ dy`, the standard symplectic form `TauCeti.stdSymplecticForm` of
-`ℝ × ℝ` (`TauCeti.Examples.LatticeTorus.mpullback_vadd_constSmooth`). So the area form descends to
-a symplectic form `ω` on the orbit space `ℝ² / ℤ²`
-(`TauCeti.Examples.LatticeTorus.areaForm`, `TauCeti.Examples.LatticeTorus.isSymplectic_areaForm`).
+`ℝ × ℝ`, as every translation preserves a constant symplectic form. So the area form descends to
+a symplectic form `ω` on the orbit space `ℝ² / ℤ²` (`TauCeti.Examples.LatticeTorus.areaForm`,
+`TauCeti.Examples.LatticeTorus.isSymplectic_areaForm`), an instance of the descent of constant
+symplectic forms to quotients by discrete subgroups (`Submodule.orbitRelQuotientSymplecticForm`).
 
 * **The quotient is the torus `T² = (ℝ / ℤ)²`.** The map `[x, y] ↦ ([x], [y])` is a diffeomorphism
   from `ℝ² / ℤ²` to `Fin 2 → AddCircle 1` (`TauCeti.Examples.LatticeTorus.torusDiffeomorph`). It
@@ -82,39 +82,22 @@ theorem mem_lattice_iff {x : ℝ × ℝ} : x ∈ lattice ↔ ∃ m n : ℤ, x = 
   simp [Fin.forall_fin_two, Prod.ext_iff, eq_comm]
 
 /-- The orbit space `ℝ² / ℤ²` of the translation action of the integer lattice on the plane. It is
-a smooth manifold modelled on `ℝ × ℝ` (`TauCeti.instIsManifoldAddQuotient`). -/
+a smooth manifold modelled on `ℝ × ℝ` (`AddAction.instIsManifoldQuotient`). -/
 abbrev Torus : Type :=
   AddAction.orbitRel.Quotient lattice (ℝ × ℝ)
 
 /-! ### The descended area form -/
 
-/-- **The integer lattice acts by symplectomorphisms.** Every translation by a lattice point pulls
-the area form `dx ∧ dy` of the plane back to itself, as every translation of a vector space
-preserves a constant symplectic form (`TauCeti.SymplecticForm.mpullback_const_add_constSmooth`). -/
-theorem mpullback_vadd_constSmooth (γ : lattice) :
-    SmoothForm.mpullback (γ +ᵥ ·) (contMDiff_const_vadd γ)
-        (stdSymplecticForm (V := ℝ)).constSmooth =
-      (stdSymplecticForm (V := ℝ)).constSmooth :=
-  (stdSymplecticForm (V := ℝ)).mpullback_const_add_constSmooth (γ : ℝ × ℝ)
-
 /-- The symplectic form `ω` of the torus `ℝ² / ℤ²`: the descent of the area form `dx ∧ dy` of the
 plane, the unique two-form on the quotient whose pullback to the plane is `dx ∧ dy`
-(`TauCeti.SmoothForm.eq_addDescend_iff`). -/
+(`Submodule.eq_orbitRelQuotientSymplecticForm_iff`). -/
 def areaForm : SmoothTwoForm 𝓘(ℝ, ℝ × ℝ) Torus :=
-  SmoothForm.addDescend (stdSymplecticForm (V := ℝ)).constSmooth mpullback_vadd_constSmooth
-
-/-- The form `ω` pulls back to the area form `dx ∧ dy` along the orbit projection. -/
-@[simp]
-theorem mpullback_mk_areaForm :
-    SmoothForm.mpullback (Quotient.mk (AddAction.orbitRel lattice (ℝ × ℝ)))
-        (TauCeti.isLocalDiffeomorph_addQuotientMk (n := ∞)).contMDiff areaForm =
-      (stdSymplecticForm (V := ℝ)).constSmooth :=
-  SmoothForm.mpullback_addQuotientMk_addDescend
+  lattice.orbitRelQuotientSymplecticForm (stdSymplecticForm (V := ℝ))
 
 /-- **The quotient of the plane by `ℤ²` is a symplectic manifold**: the descended area form is
 closed and nondegenerate. -/
 theorem isSymplectic_areaForm : areaForm.IsSymplectic :=
-  SmoothTwoForm.isSymplectic_addDescend_iff.2 (SymplecticForm.isSymplectic_constSmooth _)
+  lattice.isSymplectic_orbitRelQuotientSymplecticForm _
 
 /-! ### The quotient is the torus `(ℝ / ℤ)²` -/
 
@@ -149,7 +132,7 @@ theorem mfderiv_torusDiffeomorph_mk (x v : ℝ × ℝ) :
 theorem mpullback_torusDiffeomorph_torusVolumeForm :
     SmoothForm.mpullback torusDiffeomorph torusDiffeomorph.contMDiff
       (torusVolumeForm fun _ : Fin 2 ↦ (1 : ℝ)) = areaForm := by
-  rw [areaForm, SmoothForm.eq_addDescend_iff]
+  rw [areaForm, eq_orbitRelQuotientSymplecticForm_iff]
   refine SmoothBundleForm.ext_eval₂ fun x v w ↦ ?_
   -- The orbit projection has derivative the identity, so the composite of the projection and the
   -- diffeomorphism has derivative `u ↦ (u.1, u.2)`.

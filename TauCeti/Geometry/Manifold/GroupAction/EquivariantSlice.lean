@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Algebra.ProperAction.Basic
 public import TauCeti.Geometry.Lie.FundamentalVectorField
+import TauCeti.Geometry.Lie.Representation
 import TauCeti.Geometry.Lie.Subgroup.Embedded
 import TauCeti.Geometry.Manifold.GroupAction.CompactLinearization
 import TauCeti.Geometry.Manifold.GroupAction.InvariantCutoff
@@ -55,6 +56,8 @@ proved here.
   point with compact stabilizer has a complement invariant under the stabilizer.
 * `TauCeti.exists_isCompl_orbitTangent_contRepresentation_of_isCompact_stabilizer`: the same
   complement with the restriction to it of the tangent representation, which is continuous.
+* `TauCeti.exists_contMDiffSMul_isCompl_orbitTangent_of_isCompact_stabilizer`: the same
+  complement as a linear slice, with a smooth action of the stabilizer when it is a Lie group.
 * `TauCeti.exists_equivariant_contMDiff_chart_of_isCompact_stabilizer`: a smooth chart at such
   a point in which the stabilizer acts by its tangent representation.
 * `TauCeti.exists_equivariant_slice_of_isCompact_stabilizer`: the equivariant linear slice and
@@ -160,6 +163,35 @@ theorem exists_isCompl_orbitTangent_contRepresentation_of_isCompact_stabilizer [
   rw [ContRepresentation.coe_subrepresentation_apply, hρk]
   -- `TangentSpace I' x` is the model space `E'`, so the two sides agree by definition.
   rfl
+
+variable (I) in
+/-- **Smooth linear slices at points with compact stabilizer.** Let the stabilizer `K = G_x` of
+`x` be compact, with a Lie group structure modelled on `F`. Then the orbit tangent space `𝔤 · x`
+has a complement `V` in `T_x M` with a smooth linear action of `K` for which the inclusion
+`V → T_x M` is `K`-equivariant: it sends `k • v` to `dk_x v`. The action is the restriction of the
+tangent representation, which is smooth since continuous representations of Lie groups are smooth.
+These are the linear slice inputs of the tube theorems at `x`. -/
+theorem exists_contMDiffSMul_isCompl_orbitTangent_of_isCompact_stabilizer [CompleteSpace E]
+    [FiniteDimensional ℝ E'] {x : M} (hx : IsCompact (stabilizer G x : Set G))
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+    [ChartedSpace F (stabilizer G x)] [LieGroup 𝓘(ℝ, F) ∞ (stabilizer G x)] :
+    ∃ (V : Submodule ℝ E') (_ : DistribMulAction (stabilizer G x) V),
+      ContMDiffSMul 𝓘(ℝ, F) 𝓘(ℝ, V) ∞ (stabilizer G x) V ∧
+      IsCompl ((InfinitesimalAction.fundamental I G I' M).orbitTangent x)
+        (LinearMap.range (V.subtypeL : V →L[ℝ] TangentSpace I' x).toLinearMap) ∧
+      ∀ (k : stabilizer G x) (v : V),
+        V.subtypeL (k • v) = mfderiv I' I' (fun y : M ↦ (k : G) • y) x (V.subtypeL v) := by
+  obtain ⟨V, ρV, hρV, hVc, hρVk⟩ :=
+    exists_isCompl_orbitTangent_contRepresentation_of_isCompact_stabilizer (I' := I') I hx
+  -- `K` acts on `V` through `ρV`.
+  let _ : DistribMulAction (stabilizer G x) V := DistribMulAction.compHom V ρV.toMonoidHom
+  -- The action of `k` is `ρV k`, by the definition of `DistribMulAction.compHom`.
+  have hsmul (k : stabilizer G x) (v : V) : k • v = ρV k v := rfl
+  refine ⟨V, inferInstance, ⟨?_⟩, ?_, fun k v ↦ ?_⟩
+  · simpa only [hsmul] using ρV.contMDiff_apply hρV
+  · -- `TangentSpace I' x` is the model space `E'`, so the range of the inclusion is `V`.
+    exact (Submodule.range_subtype V).symm ▸ hVc
+  · simpa only [hsmul, Submodule.subtypeL_apply] using hρVk k v
 
 variable (I) in
 include I in

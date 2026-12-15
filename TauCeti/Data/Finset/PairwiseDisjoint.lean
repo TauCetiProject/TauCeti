@@ -7,11 +7,19 @@ module
 
 public import Mathlib.Data.Finset.Union
 public import Mathlib.Data.Set.Pairwise.Lattice
+public import Mathlib.Order.Interval.Finset.Nat
 import Mathlib.Data.Finset.Powerset
 import Mathlib.Order.Preorder.Finite
 
 /-!
-# Maximal pairwise disjoint subfamilies of a finite family of finite sets
+# Pairwise disjoint families of finite sets
+
+Filtering one member of a pairwise disjoint family by membership in the union of chosen subsets
+recovers its own chosen subset (`Finset.filter_exists_mem_eq_of_pairwise_disjoint`).
+
+If a property of finite subsets of `ℕ` can be satisfied outside every finite excluded set,
+it can be satisfied by blocks in successive intervals with strictly increasing endpoints
+(`Finset.exists_strictMono_blocks_of_forall_exists_disjoint`).
 
 A finite family of finite sets has a subfamily of pairwise disjoint members that is maximal:
 every member of the family that is disjoint from all members of the subfamily belongs to it
@@ -24,6 +32,47 @@ covering and pigeonhole arguments.
 public section
 
 namespace Finset
+
+/-- Filtering a member of a pairwise disjoint family by membership in the union of chosen
+subsets recovers its own chosen subset. -/
+theorem filter_exists_mem_eq_of_pairwise_disjoint {ι α : Type*} {s t : ι → Finset α}
+    (hs : Pairwise (Function.onFun Disjoint s)) (ht : ∀ j, t j ⊆ s j) (k : ι)
+    [DecidablePred fun i ↦ ∃ j, i ∈ t j] :
+    (s k).filter (fun i ↦ ∃ j, i ∈ t j) = t k := by
+  ext i
+  simp only [mem_filter]
+  constructor
+  · rintro ⟨hi, j, hij⟩
+    have hjk : j = k := by
+      by_contra hne
+      exact disjoint_left.1 (hs hne) (ht j hij) hi
+    simpa only [hjk] using hij
+  · intro hi
+    exact ⟨ht k hi, k, hi⟩
+
+/-- A property realized outside every finite excluded set is realized by blocks in successive
+intervals with strictly increasing endpoints. -/
+theorem exists_strictMono_blocks_of_forall_exists_disjoint {P : Finset ℕ → Prop}
+    (hP : ∀ s : Finset ℕ, ∃ t : Finset ℕ, Disjoint t s ∧ P t) :
+    ∃ n : ℕ → ℕ, StrictMono n ∧ ∃ t : ℕ → Finset ℕ,
+      (∀ k, t k ⊆ Ico (n k) (n (k + 1))) ∧ ∀ k, P (t k) := by
+  classical
+  have hb (N : ℕ) : ∃ t : Finset ℕ, (∀ i ∈ t, N ≤ i) ∧ P t := by
+    obtain ⟨t, hdisj, ht⟩ := hP (range N)
+    exact ⟨t, fun i hi ↦ Nat.le_of_not_lt fun h ↦
+      Finset.disjoint_left.1 hdisj hi (mem_range.2 h), ht⟩
+  choose b hbn hbp using hb
+  let step (N : ℕ) := max (N + 1) ((b N).sup id + 1)
+  let n (k : ℕ) := step^[k] 0
+  have hn (k : ℕ) : n (k + 1) = step (n k) := Function.iterate_succ_apply' _ _ _
+  have hmono : StrictMono n := strictMono_nat_of_lt_succ fun k ↦ by
+    rw [hn]
+    exact lt_of_lt_of_le (Nat.lt_succ_self _) (le_max_left _ _)
+  refine ⟨n, hmono, fun k ↦ b (n k), ?_, fun k ↦ hbp (n k)⟩
+  intro k i hi
+  rw [mem_Ico, hn]
+  exact ⟨hbn _ i hi, lt_of_le_of_lt (Finset.le_sup (f := id) hi)
+    (lt_of_lt_of_le (Nat.lt_succ_self _) (le_max_right _ _))⟩
 
 variable {β : Type*} [DecidableEq β]
 

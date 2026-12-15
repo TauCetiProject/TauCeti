@@ -217,9 +217,12 @@ variable [CharZero K] [IsAlgClosed K] {H : LieSubalgebra K L} [H.IsCartanSubalge
 /-- **The kernel of `U(L) → Cl(L, κ)` is the annihilator of `L(ρ)`.** Kostant's module is a direct
 sum of a positive number of copies of `L(ρ)`, so it has the same annihilator as `L(ρ)`. -/
 theorem ker_lift_adjointCliffordHom_eq_ker_representation_irreducibleQuotient :
-    RingHom.ker (_root_.UniversalEnvelopingAlgebra.lift K (adjointCliffordHom K L)) =
+    RingHom.ker (_root_.UniversalEnvelopingAlgebra.lift K (adjointCliffordHom K L) :
+        UniversalEnvelopingAlgebra K L →+* CliffordAlgebra (killingQuadraticForm K L)) =
       RingHom.ker (representation K L
-        (irreducibleQuotient base (weylVector (IsKilling.rootSystem H) base))) := by
+        (irreducibleQuotient base (weylVector (IsKilling.rootSystem H) base)) :
+        UniversalEnvelopingAlgebra K L →+*
+          Module.End K (irreducibleQuotient base (weylVector (IsKilling.rootSystem H) base))) := by
   obtain ⟨e⟩ := nonempty_lieModuleEquiv_directSum_irreducibleQuotient_weylVector_kostant base
   have : Nonempty (Fin (2 ^ ((finrank K L + LieAlgebra.rank K L) / 2))) :=
     ⟨⟨0, Nat.two_pow_pos _⟩⟩

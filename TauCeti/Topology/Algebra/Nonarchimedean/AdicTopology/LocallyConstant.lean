@@ -29,6 +29,10 @@ locally constant.
   topology is local constancy modulo every `I ^ (m + 1)`.
 * `IsAdic.continuous_iff_forall_isLocallyConstant`: the same for a ring whose topology is
   `I`-adic.
+* `Matrix.GeneralLinearGroup.isLocallyConstant_domRestrict_mkQ_of_forall_isLocallyConstant_map`:
+  locally constant reductions of each matrix of a finite family `u_i : X → GL n R` modulo the
+  powers of `p` give locally constant reductions of the family `(u_i(x))_i` modulo every
+  `p ^ k ∏_i M_n(R)`.
 * `Matrix.GeneralLinearGroup.forall_continuous_adicTopology_apply_iff`: the version for families
   of invertible matrices.
 -/
@@ -59,6 +63,43 @@ theorem IsAdic.continuous_iff_forall_isLocallyConstant [TopologicalSpace R] {I :
     Continuous f ↔ ∀ m : ℕ, IsLocallyConstant fun x ↦ Ideal.Quotient.mk (I ^ (m + 1)) (f x) := by
   rw [← Ideal.continuous_adicTopology_iff_forall_isLocallyConstant I]
   exact hI ▸ Iff.rfl
+
+/-- **Locally constant reductions of a family of invertible matrices.** If the reduction of each
+`u_i : X → GL n R` of a finite family to `GL n (R ⧸ p ^ (m + 1))` is locally constant on `D` for
+every `m`, then the reduction of the family `(u_i(x))_i` modulo `p ^ k ∏_i M_n(R)` is locally
+constant on `D` for every `k`. -/
+theorem Matrix.GeneralLinearGroup.isLocallyConstant_domRestrict_mkQ_of_forall_isLocallyConstant_map
+    {ι n : Type*} [Finite ι] [Fintype n] [DecidableEq n] {u : ι → X → GL n R} {p : R}
+    {D : Set X}
+    (hu : ∀ i m, IsLocallyConstant (D.domRestrict fun x ↦
+      GeneralLinearGroup.map (Ideal.Quotient.mk (Ideal.span {p} ^ (m + 1))) (u i x))) (k : ℕ) :
+    IsLocallyConstant (D.domRestrict fun x ↦ (Ideal.span {p} ^ k • ⊤ :
+      Submodule R (ι → Matrix n n R)).mkQ fun i ↦ (u i x : Matrix n n R)) := by
+  rw [IsLocallyConstant.iff_eventually_eq]
+  intro x
+  have hev := Filter.eventually_all.mpr fun i ↦
+    (IsLocallyConstant.iff_eventually_eq _).mp (hu i k) x
+  filter_upwards [hev] with y hy
+  -- The images of `(u_i(y))_i` and `(u_i(x))_i` agree when their difference is in `p ^ k M`.
+  refine (Submodule.Quotient.eq _).mpr ?_
+  -- Every entry of `u_i(y) - u_i(x)` is a multiple of `p ^ (k + 1)`.
+  have hdvd (i : ι) (a b : n) : ∃ e, e * p ^ (k + 1) = u i y a b - u i x a b := by
+    -- the `(a, b)` entries of the two reductions of `u_i` agree
+    have hab : Ideal.Quotient.mk (Ideal.span {p} ^ (k + 1)) (u i y a b) =
+        Ideal.Quotient.mk _ (u i x a b) := (GeneralLinearGroup.ext_iff _ _).mp (hy i) a b
+    rw [Ideal.Quotient.eq, Ideal.span_singleton_pow] at hab
+    exact Ideal.mem_span_singleton'.mp hab
+  choose e he using hdvd
+  have heq : (fun i ↦ (u i y : Matrix n n R)) - (fun i ↦ (u i x : Matrix n n R)) =
+      p ^ k • fun i ↦ p • Matrix.of (e i) := by
+    funext i
+    ext a b
+    simp only [Pi.sub_apply, Matrix.sub_apply, Pi.smul_apply, Matrix.smul_apply, Matrix.of_apply,
+      smul_eq_mul, ← he]
+    ring
+  rw [heq]
+  exact Submodule.smul_mem_smul (Ideal.pow_mem_pow (Ideal.mem_span_singleton_self p) k)
+    Submodule.mem_top
 
 /-- The entries of a family of invertible matrices over `R` are all continuous for the `I`-adic
 topology exactly when each reduction of the family to `GL n (R ⧸ I ^ (m + 1))` is locally

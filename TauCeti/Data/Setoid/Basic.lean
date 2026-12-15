@@ -17,6 +17,7 @@ This file records small generic additions to Mathlib's `Setoid` API.
 
 * `TauCeti.Setoid.map_of_le_mk`: the quotient map induced by a setoid inequality sends a
   representative to the same representative in the larger quotient.
+* `Setoid.iInf_iff`: an infimum of setoids relates two elements exactly when every setoid does.
 * `Setoid.ofPred_rel_eq_iff`: two elements have the same class exactly when they are related.
 * `Setoid.map_of_le_surjective`: the quotient map induced by a setoid inequality is surjective.
 * `Setoid.map_of_le_comp_mk`: composed with the projection onto the finer quotient, that map is
@@ -49,6 +50,11 @@ end Setoid
 end TauCeti
 
 namespace Setoid
+
+/-- Two elements are related by an infimum of setoids exactly when every setoid relates them. -/
+theorem iInf_iff {α : Type*} {ι : Sort*} {F : ι → Setoid α} {x y : α} :
+    (⨅ i, F i) x y ↔ ∀ i, F i x y := by
+  rw [iInf, sInf_iff, Set.forall_mem_range]
 
 /-- Two elements have the same class exactly when they are related. -/
 theorem ofPred_rel_eq_iff {α : Type*} {r : Setoid α} {x y : α} :

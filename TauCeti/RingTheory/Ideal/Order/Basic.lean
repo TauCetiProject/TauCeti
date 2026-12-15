@@ -73,6 +73,25 @@ theorem natCast_le_localOrder_iff (I : Ideal R) (n : ℕ) :
   · intro h
     exact le_iSup_of_le n (le_iSup_of_le h le_rfl)
 
+/-- An ideal has finite order `n` exactly when it lies in `𝔪^n` and not in `𝔪^(n + 1)`. -/
+theorem localOrder_eq_natCast_iff (I : Ideal R) (n : ℕ) :
+    I.localOrder = n ↔ I ≤ maximalIdeal R ^ n ∧ ¬ I ≤ maximalIdeal R ^ (n + 1) := by
+  refine ⟨fun h ↦ ⟨(natCast_le_localOrder_iff I n).mp h.ge, fun h1 ↦ ?_⟩, fun ⟨h1, h2⟩ ↦ ?_⟩
+  · have hle := (natCast_le_localOrder_iff I (n + 1)).mpr h1
+    rw [h, Nat.cast_le] at hle
+    omega
+  · have hlt : I.localOrder < (n : ℕ∞) + 1 := by
+      refine lt_of_not_ge fun hge ↦ h2 ?_
+      rw [← Nat.cast_add_one, natCast_le_localOrder_iff] at hge
+      exact hge
+    exact le_antisymm (Order.le_of_lt_add_one hlt) ((natCast_le_localOrder_iff I n).mpr h1)
+
+/-- A principal ideal has order `1` exactly when its generator lies in `𝔪 \ 𝔪²`. -/
+theorem localOrder_span_singleton_eq_one_iff (x : R) :
+    (span {x}).localOrder = 1 ↔ x ∈ maximalIdeal R ∧ x ∉ maximalIdeal R ^ 2 := by
+  simpa only [Nat.cast_one, pow_one, span_singleton_le_iff_mem] using
+    localOrder_eq_natCast_iff (span {x}) 1
+
 /-- Inclusion of ideals reverses their local orders. -/
 theorem localOrder_anti {I J : Ideal R} (h : I ≤ J) : J.localOrder ≤ I.localOrder := by
   apply ENat.forall_natCast_le_iff_le.mp
@@ -153,11 +172,8 @@ theorem localOrder_span_range {ι : Type*} (f : ι → R) :
 /-- An ideal of finite order `r` contains an element outside the `(r + 1)`-st power of the
 maximal ideal. -/
 theorem exists_mem_notMem_maximalIdeal_pow_succ {I : Ideal R} {r : ℕ}
-    (h : I.localOrder = r) : ∃ x ∈ I, x ∉ maximalIdeal R ^ (r + 1) := by
-  refine Set.not_subset.mp fun hI ↦ ?_
-  have := (natCast_le_localOrder_iff I (r + 1)).mpr hI
-  rw [h, Nat.cast_le] at this
-  omega
+    (h : I.localOrder = r) : ∃ x ∈ I, x ∉ maximalIdeal R ^ (r + 1) :=
+  Set.not_subset.mp ((localOrder_eq_natCast_iff I r).mp h).2
 
 /-- Local order is superadditive on products. Equality holds in a regular local ring, but not
 in general: in `k[ε] ⧸ (ε²)` the maximal ideal has order one and its square has order `∞`. -/
@@ -188,23 +204,21 @@ is the sum of their orders. -/
 @[simp]
 theorem localOrder_mul [NoZeroDivisors (maximalIdeal R).AssociatedGraded] (I J : Ideal R) :
     (I * J).localOrder = I.localOrder + J.localOrder := by
-  refine le_antisymm ?_ (localOrder_add_le_localOrder_mul I J)
+  have hlower := localOrder_add_le_localOrder_mul I J
   cases hI : I.localOrder with
-  | top => simp
+  | top => simpa [hI] using hlower
   | coe r =>
     cases hJ : J.localOrder with
-    | top => simp
+    | top => simpa [hJ] using hlower
     | coe s =>
       obtain ⟨x, hxI, hx⟩ := exists_mem_notMem_maximalIdeal_pow_succ hI
       obtain ⟨y, hyJ, hy⟩ := exists_mem_notMem_maximalIdeal_pow_succ hJ
       have hxy := AssociatedGraded.mul_notMem_pow_succ
         ((natCast_le_localOrder_iff I r).mp hI.ge hxI) hx
         ((natCast_le_localOrder_iff J s).mp hJ.ge hyJ) hy
-      have hlt : (I * J).localOrder < ((r + s : ℕ) : ℕ∞) + 1 := by
-        refine lt_of_not_ge fun h ↦ hxy ?_
-        rw [← Nat.cast_add_one, natCast_le_localOrder_iff] at h
-        exact h (mul_mem_mul hxI hyJ)
-      rwa [ENat.lt_add_one_iff (ENat.natCast_ne_top _), Nat.cast_add] at hlt
+      rw [← Nat.cast_add, localOrder_eq_natCast_iff]
+      refine ⟨(natCast_le_localOrder_iff _ _).mp ?_, fun h ↦ hxy (h (mul_mem_mul hxI hyJ))⟩
+      simpa only [hI, hJ, Nat.cast_add] using hlower
 
 /-- **Ideal order of a power.** If `gr_𝔪 R` has no zero divisors, as for a regular local ring, the
 `n`-th power of an ideal has exactly `n` times its order. This includes `n = 0`, where both sides
@@ -237,11 +251,22 @@ theorem localOrder_eq_top_iff_eq_bot [IsNoetherianRing R] (I : Ideal R) :
 
 end Local
 
+/-- A local homomorphism of local rings does not decrease ideal order. -/
+theorem localOrder_le_localOrder_map {R S : Type*} [CommRing R] [CommRing S]
+    [IsLocalRing R] [IsLocalRing S] (I : Ideal R) (f : R →+* S) [IsLocalHom f] :
+    I.localOrder ≤ (I.map f).localOrder := by
+  refine ENat.forall_natCast_le_iff_le.mp fun n hn ↦ ?_
+  rw [natCast_le_localOrder_iff] at hn ⊢
+  calc
+    I.map f ≤ (maximalIdeal R ^ n).map f := Ideal.map_mono hn
+    _ = (maximalIdeal R).map f ^ n := Ideal.map_pow f _ n
+    _ ≤ maximalIdeal S ^ n := Ideal.pow_right_mono (IsLocalRing.map_maximalIdeal_le f) n
+
 /-- A ring equivalence between local rings preserves ideal order. -/
 @[simp]
 theorem localOrder_map_equiv {R S : Type*} [CommRing R] [CommRing S]
     [IsLocalRing R] [IsLocalRing S] (I : Ideal R) (e : R ≃+* S) :
-    (I.map e).localOrder = I.localOrder := by
+    (I.map (e : R →+* S)).localOrder = I.localOrder := by
   apply ENat.eq_of_forall_natCast_le_iff
   intro n
   rw [natCast_le_localOrder_iff, natCast_le_localOrder_iff,

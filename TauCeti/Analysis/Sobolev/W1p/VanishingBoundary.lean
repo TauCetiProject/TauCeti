@@ -23,6 +23,9 @@ The proof truncates. For `k > 0` the truncation `(u - k)⁺` vanishes outside th
 belongs to `W^{1,p}_0(Ω)`. As `k → 0` it tends to `u⁺` in `W^{1,p}(Ω)`: on a domain of finite
 measure `(u - k)⁺` is the positive part of `u - k`, and taking positive parts is continuous on
 `W^{1,p}(Ω)` (`TauCeti.W1p.continuous_posPart`). The same argument applied to `-u` handles `u⁻`.
+It uses only that each superlevel set `{x ∈ Ω | k ≤ |g x|}`, `k > 0`, lies in a compact subset of
+`Ω`, so it also applies to functions unbounded inside `Ω`, such as `log log (4 / ‖x‖) - log log 4`
+on the unit ball (`TauCeti.W1p.mem_w1p0Submodule_of_forall_exists_isCompact`).
 
 The same truncation shows that a function vanishing on a set `Γ` lies in the space `W^{1,p}_Γ(Ω)`
 of Sobolev functions vanishing on `Γ` (`TauCeti.w1pVanishingOnSubmodule`), when it agrees with a
@@ -37,6 +40,9 @@ truncations at positive levels vanish near `closure Γ`.
 * `TauCeti.W1p.posPart_sub_posPart_neg`: `u = u⁺ - (-u)⁺` in `W^{1,p}(Ω)`.
 * `TauCeti.W1p.posPart_mem_of_forall_posPartAbove_mem`: on a domain of finite measure, `u⁺` lies
   in every closed set containing the truncations `(u - k)⁺`, `k > 0`.
+* `TauCeti.W1p.mem_w1p0Submodule_of_forall_exists_isCompact`: on a domain of finite measure, a
+  Sobolev function whose superlevel sets `{x ∈ Ω | k ≤ |g x|}`, `k > 0`, lie in compact subsets of
+  `Ω` belongs to `W^{1,p}_0(Ω)`.
 * `TauCeti.W1p.mem_w1p0Submodule_of_continuousOn_closure`: a Sobolev function on a bounded
   domain that agrees with a function continuous on the closure and vanishing on the frontier
   lies in `W^{1,p}_0(Ω)`.
@@ -81,20 +87,17 @@ theorem exists_isCompact_inter_preimage_Ici_subset_subset {X : Type*} [MetricSpa
   simp only [mem_preimage, mem_Ici, hx0] at hxk
   linarith
 
-/-- A truncation `(u - k)⁺` at a positive level of a Sobolev function that vanishes continuously
-on the frontier of a bounded domain has compact support in the domain. -/
-private theorem posPartAbove_mem_w1p0Submodule_of_continuousOn_closure (hp : p ≠ ∞)
-    (hb : Bornology.IsBounded (Omega : Set E)) {g : E → ℝ}
-    (hg : ContinuousOn g (closure (Omega : Set E)))
-    (hg0 : ∀ x ∈ frontier (Omega : Set E), g x = 0) {u : W1p mu Omega p}
-    (hu : W1p.value u =ᵐ[mu.restrict Omega] g) {k : ℝ} (hk : 0 < k) :
+/-- A truncation `(u - k)⁺` at a positive level of a Sobolev function whose superlevel set
+`{x ∈ Ω | k ≤ g x}` lies in a compact subset of the domain has compact support in the domain. -/
+private theorem posPartAbove_mem_w1p0Submodule_of_isCompact (hp : p ≠ ∞) {K : Set E}
+    (hK : IsCompact K) (hKO : K ⊆ (Omega : Set E)) {g : E → ℝ} {k : ℝ} (hk : 0 < k)
+    (hg : ∀ x ∈ (Omega : Set E), k ≤ g x → x ∈ K) {u : W1p mu Omega p}
+    (hu : W1p.value u =ᵐ[mu.restrict Omega] g) :
     W1p.posPartAbove hp hk.le u ∈ w1p0Submodule mu Omega p := by
-  obtain ⟨K, hK, hUK, hKO⟩ :=
-    exists_isCompact_inter_preimage_Ici_subset_subset hb hg hg0 hk
   refine W1p.mem_w1p0Submodule_of_isCompact hp hK hKO ?_
   filter_upwards [W1p.value_posPartAbove_ae hp hk.le u, hu,
     ae_restrict_mem Omega.isOpen.measurableSet] with x hx hxg hxO hxK
-  have hlt : g x < k := not_le.1 fun h => hxK (hUK ⟨hxO, h⟩)
+  have hlt : g x < k := not_le.1 fun h => hxK (hg x hxO h)
   rw [hx, hxg, max_eq_right (by linarith)]
 
 /-- **A Sobolev function is the difference of its positive and negative parts**:
@@ -146,6 +149,28 @@ theorem W1p.posPart_mem_of_forall_posPartAbove_mem (hp : p ≠ ∞) (hΩ : mu Om
   rw [hshift hk.le]
   exact h k hk
 
+/-- **A Sobolev function that is small near the boundary lies in `W^{1,p}_0(Ω)`.** Let `Ω` have
+finite measure and `1 ≤ p < ∞`. If `u ∈ W^{1,p}(Ω)` agrees almost everywhere on `Ω` with a
+function `g` such that for every `k > 0` the points of `Ω` where `k ≤ |g|` lie in a compact subset
+of `Ω`, then `u ∈ W^{1,p}_0(Ω)`. The function `g` may be unbounded inside `Ω`. -/
+theorem W1p.mem_w1p0Submodule_of_forall_exists_isCompact (hp : p ≠ ∞) (hΩ : mu Omega ≠ ∞)
+    {g : E → ℝ} (hg : ∀ k : ℝ, 0 < k → ∃ K, IsCompact K ∧ K ⊆ (Omega : Set E) ∧
+      ∀ x ∈ (Omega : Set E), k ≤ |g x| → x ∈ K)
+    {u : W1p mu Omega p} (hu : W1p.value u =ᵐ[mu.restrict Omega] g) :
+    u ∈ w1p0Submodule mu Omega p := by
+  -- `u⁺` and `(-u)⁺` are limits of truncations, which have compact support in `Ω`.
+  have hpos {v : W1p mu Omega p} {f : E → ℝ} (hf : ∀ x, f x ≤ |g x|)
+      (hv : W1p.value v =ᵐ[mu.restrict Omega] f) : W1p.posPart hp v ∈ w1p0Submodule mu Omega p :=
+    W1p.posPart_mem_of_forall_posPartAbove_mem hp hΩ (w1p0Submodule mu Omega p).isClosed
+      fun k hk => by
+        obtain ⟨K, hK, hKO, hgK⟩ := hg k hk
+        exact posPartAbove_mem_w1p0Submodule_of_isCompact hp hK hKO hk
+          (fun x hx hkx => hgK x hx (hkx.trans (hf x))) hv
+  have hneg : W1p.value (-u) =ᵐ[mu.restrict Omega] -g := (W1p.value_neg_ae u).trans hu.neg
+  rw [← W1p.posPart_sub_posPart_neg hp u]
+  exact (w1p0Submodule mu Omega p).toSubmodule.sub_mem (hpos (fun x => le_abs_self _) hu)
+    (hpos (fun x => neg_le_abs _) hneg)
+
 /-- **A Sobolev function vanishing continuously on the boundary lies in `W^{1,p}_0(Ω)`.** Let `Ω`
 be bounded and `1 ≤ p < ∞`. If `u ∈ W^{1,p}(Ω)` agrees almost everywhere on `Ω` with a function
 `g` that is continuous on `closure Ω` and zero on `frontier Ω`, then `u ∈ W^{1,p}_0(Ω)`. No
@@ -155,17 +180,11 @@ theorem W1p.mem_w1p0Submodule_of_continuousOn_closure (hp : p ≠ ∞)
     (hg : ContinuousOn g (closure (Omega : Set E)))
     (hg0 : ∀ x ∈ frontier (Omega : Set E), g x = 0) {u : W1p mu Omega p}
     (hu : W1p.value u =ᵐ[mu.restrict Omega] g) : u ∈ w1p0Submodule mu Omega p := by
-  -- `u⁺` and `(-u)⁺` are limits of truncations, which have compact support in `Ω`.
-  have hpos {v : W1p mu Omega p} {f : E → ℝ} (hf : ContinuousOn f (closure (Omega : Set E)))
-      (hf0 : ∀ x ∈ frontier (Omega : Set E), f x = 0)
-      (hv : W1p.value v =ᵐ[mu.restrict Omega] f) : W1p.posPart hp v ∈ w1p0Submodule mu Omega p :=
-    W1p.posPart_mem_of_forall_posPartAbove_mem hp hb.measure_lt_top.ne
-      (w1p0Submodule mu Omega p).isClosed fun _ hk =>
-        posPartAbove_mem_w1p0Submodule_of_continuousOn_closure hp hb hf hf0 hv hk
-  have hneg : W1p.value (-u) =ᵐ[mu.restrict Omega] -g := (W1p.value_neg_ae u).trans hu.neg
-  rw [← W1p.posPart_sub_posPart_neg hp u]
-  exact (w1p0Submodule mu Omega p).toSubmodule.sub_mem (hpos hg hg0 hu)
-    (hpos hg.neg (fun x hx => by simp [hg0 x hx]) hneg)
+  refine W1p.mem_w1p0Submodule_of_forall_exists_isCompact hp hb.measure_lt_top.ne
+    (fun k hk => ?_) hu
+  obtain ⟨K, hK, hUK, hKO⟩ := exists_isCompact_inter_preimage_Ici_subset_subset hb hg.abs
+    (fun x hx => by simp [hg0 x hx]) hk
+  exact ⟨K, hK, hKO, fun x hx hkx => hUK ⟨hx, hkx⟩⟩
 
 /-- **A `C¹` function vanishing on the boundary gives an element of `W^{1,p}_0(Ω)`.** Let `Ω` be
 bounded and `1 ≤ p < ∞`. A `C¹` function `g` on the whole space that is zero on `frontier Ω` is,

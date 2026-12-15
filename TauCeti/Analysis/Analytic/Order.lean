@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Analytic.Order
+import TauCeti.Analysis.Analytic.Constructions
 public import Mathlib.Analysis.Calculus.Deriv.Mul
 public import TauCeti.Topology.Algebra.Module.LocalFactorization
 
@@ -30,11 +31,17 @@ such a factorization off `z`, even among integer exponents
 compact is `AnalyticOnNhd.finite_setOf_mem_and_eq_zero_of_isCompact`, provided by
 `TauCeti.Analysis.Analytic.IsolatedZeros`, which mentions no order.
 
+Composing with an analytic map or applying an analytic family of continuous linear maps
+cannot decrease the analytic order.
+
 ## Main declarations
 
 * `TauCeti.exists_analyticOrderAt_monomial_sub_eq_min`: outside at most two scalar
   coefficients, subtraction of a scalar monomial has the minimum of the two orders.
 * `TauCeti.analyticOrderNatAt_congr`: eventual equality preserves the natural analytic order.
+* `AnalyticAt.analyticOrderAt_le_comp`: analytic reparametrization cannot decrease the order.
+* `AnalyticAt.analyticOrderAt_le_clm_apply`: an analytic family of continuous linear maps
+  cannot decrease the order of a vector-valued germ.
 * `TauCeti.analyticOrderAt_prod`: the order of `∏ i ∈ s, F i` is `∑ i ∈ s`, of the orders.
 * `TauCeti.analyticOrderAt_prod_sub_pow`: the polynomial `∏ a ∈ s, (z - a) ^ m a` has order `m z`
   at each `z ∈ s` and order `0` elsewhere.
@@ -99,6 +106,38 @@ theorem analyticOrderNatAt_congr {E : Type*} [NormedAddCommGroup E] [NormedSpace
     {f g : 𝕜 → E} (hfg : f =ᶠ[𝓝 z₀] g) :
     analyticOrderNatAt f z₀ = analyticOrderNatAt g z₀ := by
   rw [analyticOrderNatAt, analyticOrderNatAt, analyticOrderAt_congr hfg]
+
+section LinearMaps
+
+variable {𝕜 F G : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+  [NormedAddCommGroup G] [NormedSpace 𝕜 G]
+
+/-- Pullback by an analytic function cannot decrease the vanishing order of a germ. -/
+theorem _root_.AnalyticAt.analyticOrderAt_le_comp {a : 𝕜} {g : 𝕜 → 𝕜}
+    (hg : AnalyticAt 𝕜 g a) (f : 𝕜 → F) :
+    analyticOrderAt f (g a) ≤ analyticOrderAt (f ∘ g) a := by
+  by_cases hf : AnalyticAt 𝕜 f (g a)
+  · rw [hf.analyticOrderAt_comp hg]
+    apply le_mul_of_one_le_right'
+    exact Order.one_le_iff_pos.mpr <| pos_iff_ne_zero.mpr <|
+      (hg.sub analyticAt_const).analyticOrderAt_ne_zero.mpr (sub_self _)
+  · rw [analyticOrderAt_of_not_analyticAt hf]
+    exact zero_le
+
+/-- Applying an analytic family of continuous linear maps cannot decrease the vanishing
+order of a vector-valued germ. -/
+theorem _root_.AnalyticAt.analyticOrderAt_le_clm_apply {a : 𝕜} {B : 𝕜 → F →L[𝕜] G}
+    (hB : AnalyticAt 𝕜 B a) (f : 𝕜 → F) :
+    analyticOrderAt f a ≤ analyticOrderAt (fun z ↦ B z (f z)) a := by
+  by_cases hf : AnalyticAt 𝕜 f a
+  · refine ENat.forall_natCast_le_iff_le.mp fun n hn ↦ ?_
+    obtain ⟨u, hu, he⟩ := (natCast_le_analyticOrderAt hf).mp hn
+    refine (natCast_le_analyticOrderAt (hB.clm_apply hf)).mpr ⟨_, hB.clm_apply hu, ?_⟩
+    filter_upwards [he] with z hz using by rw [hz, map_smul]
+  · rw [analyticOrderAt_of_not_analyticAt hf]
+    exact zero_le
+
+end LinearMaps
 
 /-- The order is additive when taking a finite product of analytic functions. -/
 theorem analyticOrderAt_prod {ι : Type*} {s : Finset ι} {F : ι → 𝕜 → 𝕜}

@@ -194,7 +194,7 @@ structure IsHomotopyKSheaf : Prop where
   quasiIso_mayerVietorisDesc {K₁ K₂ K₃ K₄ : Compacts X} (h : Lattice.BicartSq K₁ K₂ K₃ K₄) :
     QuasiIso (F.mayerVietorisDesc h)
   exists_isColimit_quasiIso_desc (K : Compacts X) :
-    ∃ (c : Cocone ((Set.mono_coe K.compactNhds).functor.op ⋙ F)) (hc : IsColimit c),
+    ∃ (c : Cocone ((Set.subtypeVal_monotone K.compactNhds).functor.op ⋙ F)) (hc : IsColimit c),
       QuasiIso (hc.desc (F.coconeOfCompacts K))
 
 omit [T2Space X] in
@@ -202,9 +202,9 @@ variable {F} in
 /-- If the map to `F(K)` from some colimit of the `F(K')` over the compact neighbourhoods `K'` of
 `K` is a quasi-isomorphism, then so is the map from any such colimit. -/
 theorem quasiIso_desc_of_exists_isColimit {K : Compacts X}
-    (hF : ∃ (c : Cocone ((Set.mono_coe K.compactNhds).functor.op ⋙ F)) (hc : IsColimit c),
-      QuasiIso (hc.desc (F.coconeOfCompacts K)))
-    {c : Cocone ((Set.mono_coe K.compactNhds).functor.op ⋙ F)} (hc : IsColimit c) :
+    (hF : ∃ (c : Cocone ((Set.subtypeVal_monotone K.compactNhds).functor.op ⋙ F))
+      (hc : IsColimit c), QuasiIso (hc.desc (F.coconeOfCompacts K)))
+    {c : Cocone ((Set.subtypeVal_monotone K.compactNhds).functor.op ⋙ F)} (hc : IsColimit c) :
     QuasiIso (hc.desc (F.coconeOfCompacts K)) := by
   obtain ⟨c', hc', _⟩ := hF
   rw [← hc.coconePointUniqueUpToIso_hom_desc hc']
@@ -213,25 +213,32 @@ theorem quasiIso_desc_of_exists_isColimit {K : Compacts X}
 /-- In a homotopy K-sheaf, the map to `F(K)` from any colimit of the `F(K')` over the compact
 neighbourhoods `K'` of `K` is a quasi-isomorphism. -/
 theorem IsHomotopyKSheaf.quasiIso_desc (hF : F.IsHomotopyKSheaf) (K : Compacts X)
-    {c : Cocone ((Set.mono_coe K.compactNhds).functor.op ⋙ F)} (hc : IsColimit c) :
+    {c : Cocone ((Set.subtypeVal_monotone K.compactNhds).functor.op ⋙ F)} (hc : IsColimit c) :
     QuasiIso (hc.desc (F.coconeOfCompacts K)) :=
   quasiIso_desc_of_exists_isColimit (hF.exists_isColimit_quasiIso_desc K) hc
+
+/-- The Mayer–Vietoris map of a bicartesian square of compact sets is a quasi-isomorphism for a
+K-presheaf of cochain complexes as soon as it is one for an isomorphic K-presheaf. -/
+theorem quasiIso_mayerVietorisDesc_of_iso {F G : KPresheaf (CochainComplex C ℤ) X} (e : F ≅ G)
+    {K₁ K₂ K₃ K₄ : Compacts X} (h : Lattice.BicartSq K₁ K₂ K₃ K₄)
+    [QuasiIso (F.mayerVietorisDesc h)] : QuasiIso (G.mayerVietorisDesc h) :=
+  -- `mayerVietorisDesc` is natural (`mappingConeMap_comp_mayerVietorisDesc`)
+  quasiIso_of_arrow_mk_iso (F.mayerVietorisDesc h) (G.mayerVietorisDesc h)
+    (Arrow.isoMk (mappingCone.mapIso (e.app (op K₄))
+        (biprod.mapIso (e.app (op K₂)) (e.app (op K₃))) (by apply biprod.hom_ext <;> simp))
+      (e.app (op K₁)) (mappingConeMap_comp_mayerVietorisDesc e.hom h))
 
 /-- A K-presheaf isomorphic to a homotopy K-sheaf is a homotopy K-sheaf. -/
 theorem IsHomotopyKSheaf.of_iso {F G : KPresheaf (CochainComplex C ℤ) X} (e : F ≅ G)
     (hF : F.IsHomotopyKSheaf) : G.IsHomotopyKSheaf where
   acyclic_bot i := (exactAt_iff_of_quasiIsoAt (e.hom.app (op ⊥)) i).1 (hF.acyclic_bot i)
-  quasiIso_mayerVietorisDesc {K₁ K₂ K₃ K₄} h := by
+  quasiIso_mayerVietorisDesc h :=
     have := hF.quasiIso_mayerVietorisDesc h
-    -- `mayerVietorisDesc` is natural (`mappingConeMap_comp_mayerVietorisDesc`)
-    exact quasiIso_of_arrow_mk_iso (F.mayerVietorisDesc h) (G.mayerVietorisDesc h)
-      (Arrow.isoMk (mappingCone.mapIso (e.app (op K₄))
-          (biprod.mapIso (e.app (op K₂)) (e.app (op K₃))) (by apply biprod.hom_ext <;> simp))
-        (e.app (op K₁)) (mappingConeMap_comp_mayerVietorisDesc e.hom h))
+    quasiIso_mayerVietorisDesc_of_iso e h
   exists_isColimit_quasiIso_desc K := by
     obtain ⟨c, hc, _⟩ := hF.exists_isColimit_quasiIso_desc K
     -- transport the colimit cocone of `F` along `e`
-    let α := Functor.isoWhiskerLeft (Set.mono_coe K.compactNhds).functor.op e
+    let α := Functor.isoWhiskerLeft (Set.subtypeVal_monotone K.compactNhds).functor.op e
     let hc' := (IsColimit.precomposeInvEquiv α c).symm hc
     refine ⟨(Cocone.precompose α.inv).obj c, hc', ?_⟩
     have : hc'.desc (G.coconeOfCompacts K) = hc.desc (F.coconeOfCompacts K) ≫ e.hom.app (op K) :=
@@ -366,7 +373,7 @@ variable [HasFilteredColimitsOfSize.{w, w} C] [AB5OfSize.{w, w} C] [WeaklyLocall
 `K` is a quasi-isomorphism, then the cohomology of `F(K)` in each degree is the colimit of the
 cohomology of the `F(K')`, since cohomology commutes with filtered colimits. -/
 theorem nonempty_isColimit_coconeOfCompacts_homology (K : Compacts X)
-    {c : Cocone ((Set.mono_coe K.compactNhds).functor.op ⋙ F)} (hc : IsColimit c)
+    {c : Cocone ((Set.subtypeVal_monotone K.compactNhds).functor.op ⋙ F)} (hc : IsColimit c)
     [QuasiIso (hc.desc (F.coconeOfCompacts K))] (n : ℤ) :
     Nonempty (IsColimit (coconeOfCompacts (F ⋙ homologyFunctor C (ComplexShape.up ℤ) n) K)) := by
   -- the compact neighbourhoods of `K` form a nonempty cofiltered family

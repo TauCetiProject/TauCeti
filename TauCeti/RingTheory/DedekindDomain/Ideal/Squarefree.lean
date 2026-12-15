@@ -20,6 +20,8 @@ and this product is squarefree.
 * `IsDedekindDomain.HeightOneSpectrum.asIdeal_dvd_asIdeal_iff`: `𝔭_v ∣ 𝔭_w` exactly when `v = w`.
 * `IsDedekindDomain.HeightOneSpectrum.asIdeal_dvd_prod_asIdeal_iff`: `𝔭_v ∣ ∏_{w ∈ s} 𝔭_w`
   exactly when `v ∈ s`.
+* `IsDedekindDomain.HeightOneSpectrum.prod_asIdeal_le_asIdeal_iff`: `∏_{w ∈ s} 𝔭_w ≤ 𝔭_v`
+  exactly when `v ∈ s`.
 * `IsDedekindDomain.HeightOneSpectrum.squarefree_prod_asIdeal`: `∏_{w ∈ s} 𝔭_w` is squarefree.
 -/
 
@@ -40,6 +42,13 @@ it belongs to `s`. -/
 theorem asIdeal_dvd_prod_asIdeal_iff {s : Finset (HeightOneSpectrum R)} :
     v.asIdeal ∣ ∏ w ∈ s, w.asIdeal ↔ v ∈ s := by
   simp [v.prime.dvd_finsetProd_iff]
+
+/-- A product of height-one primes over a finite set `s` is contained in a height-one prime exactly
+when that prime belongs to `s`. -/
+@[simp]
+theorem prod_asIdeal_le_asIdeal_iff {s : Finset (HeightOneSpectrum R)} :
+    ∏ w ∈ s, w.asIdeal ≤ v.asIdeal ↔ v ∈ s :=
+  Ideal.dvd_iff_le.symm.trans asIdeal_dvd_prod_asIdeal_iff
 
 /-- A product of distinct height-one primes is squarefree. -/
 theorem squarefree_prod_asIdeal (s : Finset (HeightOneSpectrum R)) :

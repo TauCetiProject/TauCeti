@@ -72,8 +72,8 @@ theorem derivBilinearTensor_zero :
         MDiffAt (fun _ : M ↦ (0 : ℝ)) x := fun _ _ _ _ ↦ mdifferentiableAt_const
   ext u v w
   rw [cov.derivBilinearTensor_apply_eq_extend hb]
-  simp only [Pi.zero_apply, zero_apply, mvfderiv_apply_eq_mfderiv_apply, mfderiv_const, sub_zero]
-  exact sub_self _
+  simp only [Pi.zero_apply, zero_apply, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+    mfderiv_const, map_zero, sub_zero]
 
 /-- The total covariant derivative of a bilinear field commutes with constant
 real scaling, including fields whose pairings fail to be differentiable. -/

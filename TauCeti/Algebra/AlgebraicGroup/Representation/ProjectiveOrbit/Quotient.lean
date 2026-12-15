@@ -38,6 +38,8 @@ A locally bijective morphism of sheaves is an isomorphism.
 * `Comodule.fppfHomogeneousQuotientToProjectiveOrbitPoints`: the orbit map descended to `G/N`.
 * `Comodule.fppfHomogeneousQuotientIsoProjectiveOrbitPoints`: **`G/N` is represented by the
   projective orbit scheme.**
+* `Comodule.fppfHomogeneousQuotientIsoLineOrbitPoints`: the quotient by the stabilizer of a line
+  `k ∙ m` is represented by the orbit scheme of `[m]`.
 * `HopfIdeal.exists_fppfHomogeneousQuotient_iso_projectiveOrbitPoints`: every closed subgroup
   has a projective orbit representing its homogeneous quotient.
 * `HopfIdeal.exists_fppfHomogeneousQuotient_iso_projectiveOrbitPoints_and_mem_iff`:
@@ -230,6 +232,28 @@ theorem fppfHomogeneousQuotientIsoProjectiveOrbitPoints_hom [_root_.IsReduced H]
   (rfl)
 
 end Descent
+
+/-- **The orbit of a line is the homogeneous space of its stabilizer.** For a reduced affine group
+`G` of finite type over an algebraically closed field and a unimodular vector `m`, the fppf
+homogeneous quotient `G / Stab_G(k ∙ m)` is isomorphic to the sheaf of points of the projective
+orbit scheme of `[m]`. -/
+noncomputable def fppfHomogeneousQuotientIsoLineOrbitPoints [_root_.IsReduced H] (m : M)
+    (hm : Module.IsUnimodular k m) :
+    CommHopfAlgCat.fppfHomogeneousQuotient H ((k ∙ m).stabilizerHopfIdeal H) ≅
+      projectiveOrbitPointsSheaf (H := H) m hm :=
+  fppfHomogeneousQuotientIsoProjectiveOrbitPoints _ m hm
+    (coset_stabilizerHopfIdeal_span_singleton_eq_iff_exists_units_matrixCoefficient m hm)
+
+/-- The representing isomorphism for the stabilizer of a line restricts to the orbit map along
+the projection `G ⟶ G / Stab_G(k ∙ m)`. -/
+@[reassoc (attr := simp)]
+theorem fppfHomogeneousQuotientProjection_comp_fppfHomogeneousQuotientIsoLineOrbitPoints_hom
+    [_root_.IsReduced H] (m : M) (hm : Module.IsUnimodular k m) :
+    CommHopfAlgCat.fppfHomogeneousQuotientProjection H ((k ∙ m).stabilizerHopfIdeal H) ≫
+        (fppfHomogeneousQuotientIsoLineOrbitPoints m hm).hom.hom =
+      toProjectiveOrbitPoints m hm :=
+  fppfHomogeneousQuotientProjection_comp_toProjectiveOrbitPoints _ m hm
+    (coset_stabilizerHopfIdeal_span_singleton_eq_iff_exists_units_matrixCoefficient m hm)
 
 omit [IsAlgClosed k] [Algebra.FiniteType k H] in
 /-- If the matrix coefficients at `m` detect the left cosets of the rational points of the closed

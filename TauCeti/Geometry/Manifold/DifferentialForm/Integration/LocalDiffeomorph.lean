@@ -173,7 +173,7 @@ theorem _root_.IsLocalDiffeomorph.integralTopForm_fun_smul_mpullback [T2Space M]
   have : LocallyCompactSpace M := Manifold.locallyCompact_of_finiteDimensional I
   set L := _root_.tsupport (α := E [⋀^Fin k]→L[ℝ] ℝ) (fun z ↦ g z • mpullback I J f ω z)
   -- Cover `L` by finitely many sheets of `f`, and split `g` by a subordinate partition of unity.
-  choose Φ hΦ _ hfΦ using fun z ↦ (hf z).exists_partialDiffeomorph_eqOn isOpen_univ (mem_univ z)
+  choose Φ hΦ _ hfΦ using fun z ↦ (hf z).exists_partialDiffeomorph_eqOn Filter.univ_mem
   obtain ⟨t, ht⟩ := hc.elim_finite_subcover (fun z ↦ (Φ z).source) (fun z ↦ (Φ z).open_source)
     fun z _ ↦ mem_iUnion.2 ⟨z, hΦ z⟩
   obtain ⟨ρ, hρ, hρc⟩ := PartitionOfUnity.exists_isSubordinate_of_locallyFinite_t2space hc

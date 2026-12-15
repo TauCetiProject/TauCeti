@@ -20,6 +20,7 @@ import Mathlib.MeasureTheory.Measure.Lebesgue.Integral
 import TauCeti.Analysis.Calculus.Deriv.Complex
 import TauCeti.Analysis.Contour.LogDerivFTC
 import TauCeti.Analysis.SpecialFunctions.Integrability.Rpow
+import TauCeti.Analysis.SpecialFunctions.Integrals.FourierCharacter
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Arccos
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Arctan
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.LevelSet
@@ -35,6 +36,8 @@ Interval integrals of elementary functions in closed form or as series, continui
 ## Main declarations
 
 * `TauCeti.integral_div_pow`: `∫ s in 0..c, (s / c)^m = c / (m + 1)` for every real `c`.
+* `TauCeti.integral_Ioo_rpow_smul`: integrate `t ^ a • v` from zero to a nonnegative radius
+  in a complete real normed space, for `-1 < a`.
 * `TauCeti.integral_mul_sub_add`: the affine function `x ↦ K (x - a) + D` integrates to
   `K (b - a)² / 2 + D (b - a)` over `[a, b]`.
 
@@ -82,10 +85,9 @@ Interval integrals of elementary functions in closed form or as series, continui
 * `TauCeti.integral_inv_linear_mul_eq_log_sub`:
   `∫ t in a₀..b₀, (z₀ + t * d)⁻¹ * d = log (u * (z₀ + b₀ * d)) - log (u * (z₀ + a₀ * d))`
   when `u * (z₀ + t * d) ∈ Complex.slitPlane` on `uIcc a₀ b₀`.
-* `TauCeti.integral_cexp_intCast_mul_mul_I`: `∫ θ in -π..π, exp (k θ i)` is `2π` for
-  integer `k = 0` and `0` otherwise, the orthogonality of the Fourier characters on `[-π, π]`.
 * `TauCeti.integral_cexp_intCast_mul_mul_I_arc`: `∫_α^{2π−α} e^{imθ} dθ = −2 sin(mα) / m` for
-  `m ≠ 0`.
+  `m ≠ 0`; the full period `[-π, π]` is `TauCeti.integral_cexp_intCast_mul_mul_I`, in
+  `TauCeti.Analysis.SpecialFunctions.Integrals.FourierCharacter`.
 * `TauCeti.inv_mul_integral_cexp_intCast_mul_mul_I_arc`,
   `TauCeti.inv_mul_integral_cexp_zero_mul_mul_I_arc`:
   the normalised arc integral `(2π)⁻¹ ∫_α^{2π−α} e^{imθ} dθ` is
@@ -130,6 +132,16 @@ public section
 open scoped Nat
 
 namespace TauCeti
+
+open MeasureTheory Set in
+/-- Integrating a real power times a fixed vector from zero to a nonnegative radius gives
+the usual power primitive, including at radius zero. -/
+theorem integral_Ioo_rpow_smul {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [CompleteSpace E] {a s : ℝ} (ha : -1 < a) (hs : 0 ≤ s) (v : E) :
+    (∫ t in Ioo (0 : ℝ) s, t ^ a • v) = (s ^ (a + 1) / (a + 1)) • v := by
+  rw [integral_smul_const, ← integral_Ioc_eq_integral_Ioo,
+    ← intervalIntegral.integral_of_le hs, integral_rpow (Or.inl ha)]
+  simp [Real.zero_rpow (by linarith : a + 1 ≠ 0)]
 
 /-- The normalized integer power integrates to `c / (m + 1)` from zero to `c`,
 including a zero or negative endpoint. -/
@@ -548,6 +560,39 @@ theorem norm_integral_le_of_exp_terminal_bound {E : Type*} [NormedAddCommGroup E
     simpa only [sub_sub_cancel] using hbound (T - t) ⟨sub_nonneg.2 ht.2, sub_le_self _ ht.1⟩
   simpa only [intervalIntegral.integral_comp_sub_left, sub_self, sub_zero] using hb
 
+
+open MeasureTheory Set in
+/-- On an interval of nonnegative length `L`, an almost-everywhere bound by a nonnegative
+multiple of the two endpoint exponentials gives an integral bound of that multiple times
+`2 / scale` at positive `scale`. -/
+theorem integral_le_of_le_mul_add_exp {f : ℝ → ℝ} {L scale K : ℝ}
+    (hL : 0 ≤ L) (hscale : 0 < scale) (hK : 0 ≤ K) (hf : IntervalIntegrable f volume 0 L)
+    (hbound : f ≤ᵐ[volume.restrict (Icc 0 L)]
+      fun t ↦ K * (Real.exp (-scale * t) + Real.exp (-scale * (L - t)))) :
+    (∫ t in (0 : ℝ)..L, f t) ≤ K * (2 / scale) := by
+  have hA : Continuous (fun t : ℝ ↦ Real.exp (-scale * t)) := by fun_prop
+  have hB : Continuous (fun t : ℝ ↦ Real.exp (-scale * (L - t))) := by fun_prop
+  have hreflect : (∫ t : ℝ in 0..L, Real.exp (-scale * (L - t))) =
+      ∫ t : ℝ in 0..L, Real.exp (-scale * t) := by
+    rw [intervalIntegral.integral_comp_sub_left (fun t ↦ Real.exp (-scale * t)) L]
+    simp only [sub_self, sub_zero]
+  calc
+    (∫ t in (0 : ℝ)..L, f t) ≤
+        ∫ t in (0 : ℝ)..L,
+          K * (Real.exp (-scale * t) + Real.exp (-scale * (L - t))) :=
+      intervalIntegral.integral_mono_ae_restrict hL hf
+        (((hA.add hB).const_mul K).intervalIntegrable 0 L) hbound
+    _ = K * (2 * ∫ t : ℝ in 0..L, Real.exp (-scale * t)) := by
+      rw [intervalIntegral.integral_const_mul,
+        intervalIntegral.integral_add (hA.intervalIntegrable 0 L) (hB.intervalIntegrable 0 L),
+        hreflect, ← two_mul]
+    _ ≤ K * (2 / scale) := by
+      have hExp : (∫ t : ℝ in 0..L, Real.exp (-scale * t)) ≤ 1 / scale := by
+        simpa only [neg_mul] using TauCeti.integral_exp_neg_mul_le hscale L
+      have htwo : (0 : ℝ) ≤ 2 := by norm_num
+      exact mul_le_mul_of_nonneg_left
+        (by simpa only [mul_one_div] using mul_le_mul_of_nonneg_left hExp htwo) hK
+
 /-- The integral of `σ ↦ 1 / (σ (1 + C σ))` between limits `s` and `t` such that `σ (1 + C σ)`
 does not vanish on `[[s, t]]`: an antiderivative is `σ ↦ log (σ / (1 + C σ))` (recall that
 `Real.log x = Real.log |x|`). -/
@@ -562,23 +607,6 @@ theorem integral_inv_mul_one_add_mul {s t C : ℝ}
       (div_ne_zero h1 h2)
     exact this.congr_deriv (by simp only [Pi.div_apply]; field_simp; ring)
   · exact ContinuousOn.intervalIntegrable (ContinuousOn.inv₀ (by fun_prop) h)
-
-/-- The integral of the Fourier character `θ ↦ exp (k θ i)` over `[-π, π]`, for an integer `k`: it
-is `2π` when `k = 0`, and vanishes otherwise because `exp (k θ i)` has period `2π`. -/
-theorem integral_cexp_intCast_mul_mul_I (k : ℤ) :
-    ∫ θ in -Real.pi..Real.pi, Complex.exp (k * θ * Complex.I) =
-      if k = 0 then 2 * (Real.pi : ℂ) else 0 := by
-  rcases eq_or_ne k 0 with rfl | hk
-  · simp only [Int.cast_zero, zero_mul, Complex.exp_zero, intervalIntegral.integral_const,
-      sub_neg_eq_add, Complex.real_smul, mul_one, ↓reduceIte]
-    push_cast
-    ring
-  · have hc : (k : ℂ) * Complex.I ≠ 0 := mul_ne_zero (Int.cast_ne_zero.mpr hk) Complex.I_ne_zero
-    have hper : Complex.exp (k * Complex.I * Real.pi) =
-        Complex.exp (k * Complex.I * ((-Real.pi : ℝ) : ℂ)) :=
-      Complex.exp_eq_exp_iff_exists_int.mpr ⟨k, by push_cast; ring⟩
-    simp_rw [mul_right_comm _ _ Complex.I]
-    rw [integral_exp_mul_complex hc, ite_eq_right hk, hper, sub_self, zero_div]
 
 open Complex in
 open scoped Real in
@@ -637,8 +665,7 @@ theorem setIntegral_Ioc_eq_intervalIntegral_arc {E : Type*} [NormedAddCommGroup 
     [NormedSpace ℝ E] {α : ℝ} (hα : α ∈ Icc 0 π) {f g : ℝ → E}
     (hf : ∀ θ, Real.cos θ ≠ Real.cos α → f θ = if Real.cos θ < Real.cos α then g θ else 0) :
     ∫ θ in Ioc 0 (2 * π), f θ = ∫ θ in α..2 * π - α, g θ := by
-  have hae : ∀ᵐ θ : ℝ, Real.cos θ ≠ Real.cos α :=
-    MeasureTheory.measure_eq_zero_iff_ae_notMem.1 (Real.volume_setOf_cos_eq (Real.cos α))
+  have hae : ∀ᵐ θ : ℝ, Real.cos θ ≠ Real.cos α := Real.ae_cos_ne (Real.cos α)
   have hsub : Ioo α (2 * π - α) ⊆ Ioc 0 (2 * π) := fun x hx =>
     ⟨by linarith [hα.1, hx.1], by linarith [hα.1, hx.2]⟩
   rw [MeasureTheory.setIntegral_congr_ae measurableSet_Ioc (g := (Ioo α (2 * π - α)).indicator g)
@@ -655,24 +682,16 @@ theorem setIntegral_Ioc_eq_intervalIntegral_arc {E : Type*} [NormedAddCommGroup 
 open MeasureTheory Set in
 /-- The integral of the Fourier character `(θ, φ) ↦ exp ((d₁ θ + d₂ φ) i)` over the torus
 `(0, 2π]²`, for `d ∈ ℤ²`: it is `4π²` when `d = 0`, and vanishes otherwise. It is the product of
-two integrals `TauCeti.integral_cexp_intCast_mul_mul_I`, each shifted by one period. -/
+two integrals `TauCeti.integral_add_two_pi_cexp_intCast_mul_mul_I` over the period `[0, 2π]`. -/
 theorem setIntegral_cexp_intCast_mul_add_intCast_mul_mul_I (d : ℤ × ℤ) :
     ∫ p in Ioc 0 (2 * Real.pi) ×ˢ Ioc 0 (2 * Real.pi),
         Complex.exp ((d.1 * p.1 + d.2 * p.2 : ℝ) * Complex.I) =
       if d = 0 then ((4 * Real.pi ^ 2 : ℝ) : ℂ) else 0 := by
   have hcircle (k : ℤ) : ∫ θ in Ioc 0 (2 * Real.pi), Complex.exp ((k * θ : ℝ) * Complex.I) =
       if k = 0 then 2 * (Real.pi : ℂ) else 0 := by
-    have hper : Function.Periodic (fun θ : ℝ => Complex.exp (k * θ * Complex.I))
-        (2 * Real.pi) := fun θ => by
-      dsimp only
-      rw [show (k : ℂ) * ((θ + 2 * Real.pi : ℝ) : ℂ) * Complex.I =
-          k * θ * Complex.I + k * (2 * Real.pi * Complex.I) by push_cast; ring,
-        Complex.exp_add, Complex.exp_int_mul_two_pi_mul_I, mul_one]
-    have h := hper.intervalIntegral_add_eq 0 (-Real.pi)
-    rw [zero_add, show -Real.pi + 2 * Real.pi = Real.pi by ring,
-      integral_cexp_intCast_mul_mul_I] at h
     simp only [Complex.ofReal_mul, Complex.ofReal_intCast]
-    rw [← intervalIntegral.integral_of_le (by positivity), ← h]
+    rw [← intervalIntegral.integral_of_le (by positivity)]
+    simpa only [zero_add] using integral_add_two_pi_cexp_intCast_mul_mul_I k 0
   simp_rw [Complex.ofReal_add, add_mul, Complex.exp_add]
   rw [Measure.volume_eq_prod, setIntegral_prod_mul
     (fun x : ℝ => Complex.exp ((d.1 * x : ℝ) * Complex.I))

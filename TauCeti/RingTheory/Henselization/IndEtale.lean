@@ -8,6 +8,8 @@ module
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 public import TauCeti.RingTheory.Etale.IndEtale
 public import TauCeti.RingTheory.Henselization.Algebra
+import Mathlib.RingTheory.Artinian.Module
+import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
 import TauCeti.RingTheory.Flat.Jacobson
 import TauCeti.RingTheory.Henselization.Quotient
 
@@ -18,7 +20,8 @@ The henselization of a ring `R` along an ideal `I` is, by construction, the filt
 the étale neighbourhoods of `(R, I)`, which are étale `R`-algebras. Hence it is an ind-étale
 `R`-algebra, and in particular `R → algebra I` is flat (Stacks, Lemma 15.12.2 (0AGU), flatness).
 When `I` lies in the Jacobson radical of `R`, this map is even faithfully flat, because `R` and
-its henselization have the same closed fibre (`TauCeti.Henselization.quotientPowEquiv`).
+its henselization have the same closed fibre (`TauCeti.Henselization.quotientPowEquiv`), so every
+quotient `R ⧸ J` injects into the corresponding quotient of the henselization.
 
 ## Main results
 
@@ -26,6 +29,10 @@ its henselization have the same closed fibre (`TauCeti.Henselization.quotientPow
   The flatness of `R → algebra I` follows by `TauCeti.Algebra.IndEtale.flat`.
 * `TauCeti.Henselization.faithfullyFlat_of_le_jacobson`: the henselization is faithfully flat
   over `R` when `I` lies in the Jacobson radical of `R`.
+* `TauCeti.Henselization.reducedMap_injective_of_le_jacobson`: for such `I`, the map
+  `R ⧸ J → algebra I ⧸ J · algebra I` is injective for every ideal `J`.
+* `TauCeti.Henselization.natCard_quotient_map`: the henselization of a local ring at its maximal
+  ideal does not change the order of any quotient `R ⧸ J`.
 
 ## References
 
@@ -61,5 +68,31 @@ theorem faithfullyFlat_of_le_jacobson (I : Ideal R) (hI : I ≤ Ring.jacobson R)
     Module.FaithfullyFlat R (algebra I) :=
   .of_le_jacobson_of_algHom ((Ideal.pow_le_self one_ne_zero).trans hI)
     (((quotientPowEquiv I 1).symm : _ →ₐ[R] _).comp (Ideal.Quotient.mkₐ R (extended I ^ 1)))
+
+/-- When `I` lies in the Jacobson radical of `R`, every quotient `R ⧸ J` injects into the
+corresponding quotient of the henselization of `(R, I)`. -/
+theorem reducedMap_injective_of_le_jacobson {I : Ideal R} (hI : I ≤ Ring.jacobson R)
+    (J : Ideal R) :
+    Function.Injective (reducedMap J (algebra I)) := by
+  have := faithfullyFlat_of_le_jacobson I hI
+  refine (injective_iff_map_eq_zero _).mpr fun x hx ↦ ?_
+  obtain ⟨r, rfl⟩ := Ideal.Quotient.mk_surjective x
+  rw [reducedMap_mk, Ideal.Quotient.eq_zero_iff_mem] at hx
+  rw [Ideal.Quotient.eq_zero_iff_mem, ← J.comap_map_eq_self_of_faithfullyFlat (B := algebra I)]
+  exact hx
+
+/-- The henselization of a local ring `R` at its maximal ideal does not change the order of any
+quotient: `R ⧸ J` and `Rʰ ⧸ J Rʰ` have the same cardinality, with the junk value `0` of `Nat.card`
+on both sides when they are infinite. -/
+theorem natCard_quotient_map [IsLocalRing R] (J : Ideal R) :
+    Nat.card (algebra (IsLocalRing.maximalIdeal R) ⧸
+      J.map (algebraMap R (algebra (IsLocalRing.maximalIdeal R)))) = Nat.card (R ⧸ J) := by
+  by_cases hfin : Finite (R ⧸ J)
+  · have : IsArtinianRing (R ⧸ J) := isArtinian_of_finite
+    exact (Nat.card_eq_of_bijective _ (reducedMap_bijective_of_isArtinianRing J)).symm
+  · have := not_finite_iff_infinite.mp hfin
+    have := Infinite.of_injective _ (reducedMap_injective_of_le_jacobson
+      (IsLocalRing.ringJacobson_eq_maximalIdeal R).ge J)
+    rw [Nat.card_eq_zero_of_infinite, Nat.card_eq_zero_of_infinite]
 
 end TauCeti.Henselization

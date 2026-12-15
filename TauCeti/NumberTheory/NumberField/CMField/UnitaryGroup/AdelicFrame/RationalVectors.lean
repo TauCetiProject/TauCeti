@@ -12,10 +12,12 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.BorelSpace
 import TauCeti.Algebra.Group.AddChar.Basic
+import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Basic
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Annihilator
 import TauCeti.NumberTheory.NumberField.Global.Adeles.CompactQuotient
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Discrete
 import TauCeti.Topology.Algebra.GroupAction.Quotient
+import TauCeti.Topology.Instances.Matrix.DenseRange
 
 /-!
 # The rational vectors of a hermitian space with an adelic frame
@@ -48,6 +50,9 @@ is its own annihilator in `𝔸^ι` and that `ψ` is primitive.
   the characters `u ↦ β_s(x⁻¹γ, u)²`.
 * `TauCeti.FramedHermitianSpace.isSelfDualLattice_rationalVectors`: `Λ_V` is a self-dual lattice of
   the adelic Heisenberg datum.
+* `TauCeti.FramedHermitianSpace.denseRange_snd_rationalVectors`,
+  `TauCeti.FramedHermitianSpace.denseRange_fst_rationalVectors`: the finite parts of the rational
+  vectors are dense in `𝔸_fⁿ`, and their infinite parts are dense in `E_∞ⁿ`.
 * `TauCeti.FramedHermitianSpace.isClosed_range_rationalVectors`,
   `TauCeti.FramedHermitianSpace.compactSpace_quotient_range_rationalVectors`: `Λ_V` is closed and
   `𝔸^ι / Λ_V` is compact.
@@ -104,6 +109,13 @@ theorem rationalVectors_apply (γ : ι → E) :
         (↑V.frame.2⁻¹ : Matrix ι ι _) *ᵥ (algebraMap E 𝔸ᶠ[E] ∘ γ)) := by
   simp [rationalVectors_eq_frameCoords_symm, Function.comp_def, AdeleRing.algebraMap_fst_def,
     AdeleRing.algebraMap_snd_def]
+
+/-- The rational vectors of the standard space are the diagonal images
+`(γ, γ) ∈ E_∞^ι × 𝔸_f^ι` of the vectors `γ ∈ E^ι`. -/
+theorem rationalVectors_standard (γ : ι → E) :
+    (FramedHermitianSpace.standard E ι).rationalVectors γ =
+      (algebraMap E (InfiniteAdeleRing E) ∘ γ, algebraMap E 𝔸ᶠ[E] ∘ γ) := by
+  simp [rationalVectors_apply, frame_standard]
 
 /-- In frame coordinates, the rational vector of `γ` is the diagonal image of `γ`. -/
 @[simp]
@@ -246,6 +258,18 @@ instance compactSpace_quotient_range_rationalVectors :
   refine ⟨_, ⟨V.frameCoords u - algebraMap E 𝔸[E] ∘ ξ, fun i _ ↦ hξ i, rfl⟩,
     V.rationalVectors ξ, ⟨ξ, rfl⟩, V.frameCoords.injective ?_⟩
   rw [map_add, ContinuousAddEquiv.apply_symm_apply, frameCoords_rationalVectors, sub_add_cancel]
+
+/-- The finite parts `x_f⁻¹ γ` of the rational vectors of `V` are dense in `𝔸_fⁿ`. -/
+theorem denseRange_snd_rationalVectors :
+    DenseRange fun γ : ι → E ↦ (V.rationalVectors γ).2 := by
+  simpa only [rationalVectors_apply] using
+    (FiniteAdeleRing.denseRange_algebraMap (𝓞 E) E).mulVec_comp V.frame.2⁻¹
+
+/-- The infinite parts `x_∞⁻¹ γ` of the rational vectors of `V` are dense in `E_∞ⁿ`. -/
+theorem denseRange_fst_rationalVectors :
+    DenseRange fun γ : ι → E ↦ (V.rationalVectors γ).1 := by
+  simpa only [rationalVectors_apply] using
+    (InfiniteAdeleRing.denseRange_algebraMap E).mulVec_comp V.frame.1⁻¹
 
 end FramedHermitianSpace
 
