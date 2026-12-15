@@ -54,7 +54,7 @@ origin (`ContDiffBump.convolution_tendsto_right`), because near each `ξ ≠ 0` 
 with `m` for large `n`.
 
 * The mollified pieces are supported in `closedBall 0 (2 ^ j)`, and since derivatives commute
-  with the mollification (`HasCompactSupport.iteratedFDeriv_normed_convolution`), they satisfy
+  with the mollification (`ContDiffBump.iteratedFDeriv_normed_convolution`), they satisfy
   the derivative bounds `‖D^k (ρₙ ⋆ (ψⱼ • m)) ξ‖ ≤ C A / (2 ^ j) ^ k` for `k ≤ N` of the pieces
   themselves (`ContDiffBump.exists_norm_iteratedFDeriv_littlewoodPaley_smul_le`), with `C`
   independent of `j` and `n`. So the kernels `𝓕⁻ σₙ` satisfy Hörmander's condition
@@ -197,10 +197,8 @@ private theorem norm_iteratedFDeriv_mihlinPiece_le {N : ℕ} {m : V → ℂ}
     (hm : ContDiffOn ℝ N m {0}ᶜ) {k : ℕ} (hk : k ≤ N) {j : ℤ} {B : ℝ}
     (hB : ∀ ξ, ‖iteratedFDeriv ℝ k (fun ξ ↦ mihlinBump.littlewoodPaley j ξ • m ξ) ξ‖ ≤ B)
     (n : ℕ) (ξ : V) : ‖iteratedFDeriv ℝ k (mihlinPiece hm n j) ξ‖ ≤ B := by
-  rw [coe_mihlinPiece, HasCompactSupport.iteratedFDeriv_normed_convolution
-    (f := fun ξ ↦ mihlinBump.littlewoodPaley j ξ • m ξ)
-    (mihlinBump.hasCompactSupport_littlewoodPaley j).smul_right
-    (mihlinBump.contDiff_littlewoodPaley_smul (n := N) hm j) _ (mod_cast hk)]
+  rw [coe_mihlinPiece, (mihlinMollifier n).iteratedFDeriv_normed_convolution
+    (mihlinBump.contDiff_littlewoodPaley_smul (n := N) hm j) (mod_cast hk)]
   exact (mihlinMollifier n).norm_normed_convolution_le (.of_forall hB) ξ
 
 /-- The truncation `∑_{-n < j ≤ n} ψⱼ • m` of a symbol of class `C^N` away from the origin,
