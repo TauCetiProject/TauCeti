@@ -51,7 +51,7 @@ For `c > 0` and `ρ² = x² + y²`, the value `A = c² ξ²` is the larger root 
 * N. N. Lebedev, *Special Functions and Their Applications*, (8.6.1), (8.6.2), (8.6.8), (8.6.9).
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -74,32 +74,32 @@ def oblateMap (c : ℝ) (p : ℝ × ℝ × ℝ) : EuclideanSpace ℝ (Fin 3) :=
 /-- The coordinate `x` of `prolateMap c (ξ, η, φ)` is `c √((ξ² − 1)(1 − η²)) cos φ`. -/
 @[simp]
 theorem prolateMap_apply_zero (c : ℝ) (p : ℝ × ℝ × ℝ) :
-    prolateMap c p 0 = c * √((p.1 ^ 2 - 1) * (1 - p.2.1 ^ 2)) * Real.cos p.2.2 := rfl
+    prolateMap c p 0 = c * √((p.1 ^ 2 - 1) * (1 - p.2.1 ^ 2)) * Real.cos p.2.2 := (rfl)
 
 /-- The coordinate `y` of `prolateMap c (ξ, η, φ)` is `c √((ξ² − 1)(1 − η²)) sin φ`. -/
 @[simp]
 theorem prolateMap_apply_one (c : ℝ) (p : ℝ × ℝ × ℝ) :
-    prolateMap c p 1 = c * √((p.1 ^ 2 - 1) * (1 - p.2.1 ^ 2)) * Real.sin p.2.2 := rfl
+    prolateMap c p 1 = c * √((p.1 ^ 2 - 1) * (1 - p.2.1 ^ 2)) * Real.sin p.2.2 := (rfl)
 
 /-- The coordinate `z` of `prolateMap c (ξ, η, φ)` is `c ξ η`. -/
 @[simp]
 theorem prolateMap_apply_two (c : ℝ) (p : ℝ × ℝ × ℝ) :
-    prolateMap c p 2 = c * p.1 * p.2.1 := rfl
+    prolateMap c p 2 = c * p.1 * p.2.1 := (rfl)
 
 /-- The coordinate `x` of `oblateMap c (ξ, η, φ)` is `c √((ξ² + 1)(1 − η²)) cos φ`. -/
 @[simp]
 theorem oblateMap_apply_zero (c : ℝ) (p : ℝ × ℝ × ℝ) :
-    oblateMap c p 0 = c * √((p.1 ^ 2 + 1) * (1 - p.2.1 ^ 2)) * Real.cos p.2.2 := rfl
+    oblateMap c p 0 = c * √((p.1 ^ 2 + 1) * (1 - p.2.1 ^ 2)) * Real.cos p.2.2 := (rfl)
 
 /-- The coordinate `y` of `oblateMap c (ξ, η, φ)` is `c √((ξ² + 1)(1 − η²)) sin φ`. -/
 @[simp]
 theorem oblateMap_apply_one (c : ℝ) (p : ℝ × ℝ × ℝ) :
-    oblateMap c p 1 = c * √((p.1 ^ 2 + 1) * (1 - p.2.1 ^ 2)) * Real.sin p.2.2 := rfl
+    oblateMap c p 1 = c * √((p.1 ^ 2 + 1) * (1 - p.2.1 ^ 2)) * Real.sin p.2.2 := (rfl)
 
 /-- The coordinate `z` of `oblateMap c (ξ, η, φ)` is `c ξ η`. -/
 @[simp]
 theorem oblateMap_apply_two (c : ℝ) (p : ℝ × ℝ × ℝ) :
-    oblateMap c p 2 = c * p.1 * p.2.1 := rfl
+    oblateMap c p 2 = c * p.1 * p.2.1 := (rfl)
 
 /-- `prolateMap (-c)` is the reflection `x ↦ -x` of `prolateMap c`. -/
 theorem prolateMap_neg (c : ℝ) (p : ℝ × ℝ × ℝ) : prolateMap (-c) p = -prolateMap c p := by
