@@ -239,18 +239,8 @@ theorem continuousOn_floorChart (ϱ : ℕ) (k₀ : κ) (l : ℕ) :
     exact ((continuous_splitBoostMatrix ϱ k₀).comp hdiv).congr fun c ↦ by
       simp [floorChart_top k₀ c.property]
   · refine continuous_matrix fun i j ↦ ?_
-    have hfun : (fun c : ({0}ᶜ : Set ℂ) ↦
-          (({0}ᶜ : Set ℂ).domRestrict
-            ((fun u : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (1 : ℂ))) ↦
-              ((u : GL (BesselIndex ϱ κ) ℂ) :
-                Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ)) ∘ floorChart ϱ k₀ l) c) i j) =
-        fun c ↦ if j = .inl ⟨l, hlt⟩ then if i = .inr (.inr ⟨l, hlt⟩) then c.val else 0
-          else if j = .inr (.inr ⟨l, hlt⟩) then if i = .inl ⟨l, hlt⟩ then (star c.val)⁻¹ else 0
-          else (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) i j :=
-      funext fun c ↦ by
-        simpa only [Set.domRestrict_apply, Function.comp_apply] using
-          floorChart_of_lt_entry ϱ k₀ hlt c.property i j
-    rw [hfun]
+    simp_rw [Set.domRestrict_apply, Function.comp_apply,
+      fun c : ({0}ᶜ : Set ℂ) ↦ floorChart_of_lt_entry ϱ k₀ hlt c.property i j]
     split_ifs <;> try exact continuous_const
     · exact continuous_subtypeVal
     · exact (continuous_star.comp continuous_subtypeVal).inv₀ fun c ↦ star_ne_zero.2 c.property

@@ -8,28 +8,30 @@ module
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 public import Mathlib.MeasureTheory.Measure.WithDensity
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.TopFloor.Cartan
+import Mathlib.MeasureTheory.Measure.Lebesgue.Integral
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.Inclusion
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.MeasurePreserving
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
+import TauCeti.MeasureTheory.Constructions.Polish.WithDensity
 import TauCeti.MeasureTheory.Group.LIntegral
 import TauCeti.MeasureTheory.Measure.Prod
-import TauCeti.MeasureTheory.Measure.WithDensity
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.SecondCountable
 
 /-!
 # The hyperboloid measure and top-floor chart law over `ℂ`
 
 For the split unitary group `G₁` of `ϱ` hyperbolic planes plus `V_ϱ = X₀ ⊕ ℂ z` (`X₀ = ℂ^κ`,
-`h(z, z) = -1`), this file defines the polar-coordinate measures on the hyperboloids `h(v, v) = Γ`
+`h(z, z) = -1`), this file defines pushforward measures carried by the hyperboloids `h(v, v) = Γ`
 in `V_ϱ` and relates the top-floor chart law of `TauCeti.floorChart` to the hyperboloid
 `h(v, v) = -1`.
 
 Given `k₀ ∈ κ`, a measure `μ` on `U(κ)`, and `Γ : ℝ`, `TauCeti.hyperboloidPoint ϱ k₀ Γ` sends
 `(c, u)` to `√(Γ + |c|²) (u x_{k₀}) + c z` (zero off `V_ϱ`), and pushing forward
 `1_{0 < Γ + |c|²} (2 π^k (Γ + |c|²)^{k-1} / (k - 1)!) dc × dμ(u)` defines
-`TauCeti.hyperboloidMeasure ϱ k₀ μ Γ` (when `SFinite μ` and
-`OpensMeasurableSpace (unitaryGroup κ ℂ)` hold, this is the polar-coordinate measure on
-`h(v, v) = Γ` with iterated integral `TauCeti.lintegral_hyperboloidMeasure`). For each floor `l`,
+`TauCeti.hyperboloidMeasure ϱ k₀ μ Γ`. When `μ` is the normalized Haar measure on `U(κ)` (and
+`κ` is nonempty), this is the polar-coordinate (geometric) measure on the hyperboloid
+`h(v, v) = Γ`; for any `SFinite μ` with `OpensMeasurableSpace (unitaryGroup κ ℂ)`, it satisfies
+the iterated-integral formula `TauCeti.lintegral_hyperboloidMeasure`. For each floor `l`,
 `TauCeti.floorChartLaw ϱ k₀ l` is the image of `TauCeti.floorChartDensity ϱ κ l c dc` under
 `c ↦ (floorChart ϱ k₀ l c)⁻¹`. On the top floor `l = ϱ`, for any s-finite inversion-invariant
 measure `μ` on `U(κ)`, the orbit map `σ ↦ σ⁻¹ z` carries
@@ -40,8 +42,9 @@ measure `μ` on `U(κ)`, the orbit map `σ ↦ σ⁻¹ z` carries
 
 * `TauCeti.hyperboloidPoint`, `TauCeti.hyperboloidDensity`, `TauCeti.hyperboloidMeasure`,
   `TauCeti.star_hyperboloidPoint_dotProduct_splitGram_mulVec_hyperboloidPoint`,
-  `TauCeti.lintegral_hyperboloidMeasure`: polar-coordinate parametrization, radial density, and
-  measure on the hyperboloid `h(v, v) = Γ`.
+  `TauCeti.lintegral_hyperboloidMeasure`: hyperboloid parametrization, radial density, and
+  pushforward measure carried by `h(v, v) = Γ` (the geometric polar-coordinate measure when `μ`
+  is normalized Haar measure on `U(κ)` and `κ` is nonempty).
 * `TauCeti.floorChartDensity`, `TauCeti.floorChartLaw`, `TauCeti.measurable_floorChart`,
   `TauCeti.lintegral_floorChartLaw`: floor chart densities, measurability, and laws `L_l` on `G₁`.
 * `TauCeti.map_inv_mulVec_single_z_floorChartLaw_top_mconv`: orbit law of
@@ -190,10 +193,26 @@ theorem hyperboloidDensity_eq_zero_of_nonpos (κ : Type*) [Fintype κ] {Γ : ℝ
     (h : Γ + ‖c‖ ^ 2 ≤ 0) : hyperboloidDensity κ Γ c = 0 := by
   simp [hyperboloidDensity, not_lt.2 h]
 
+/-- `hyperboloidDensity` is always finite. -/
+theorem hyperboloidDensity_lt_top (κ : Type*) [Fintype κ] (Γ : ℝ) (c : ℂ) :
+    hyperboloidDensity κ Γ c < ∞ := by
+  unfold hyperboloidDensity
+  split_ifs
+  · exact ENNReal.ofReal_lt_top
+  · exact ENNReal.zero_lt_top
+
+/-- If `hyperboloidDensity κ (-1) c ≠ 0`, then `1 ≤ ‖c‖`. -/
+theorem one_le_norm_of_hyperboloidDensity_neg_one_ne_zero {κ : Type*} [Fintype κ] {c : ℂ}
+    (h : hyperboloidDensity κ (-1) c ≠ 0) : 1 ≤ ‖c‖ := by
+  by_contra hlt
+  exact h (hyperboloidDensity_eq_zero_of_nonpos κ (by nlinarith [not_le.1 hlt, norm_nonneg c]))
+
 /-- The pushforward of `hyperboloidDensity κ Γ c dc × dμ(u)` under `hyperboloidPoint ϱ k₀ Γ` on
-`ℂ^{BesselIndex ϱ κ}`. When `SFinite μ` and `OpensMeasurableSpace (unitaryGroup κ ℂ)` hold, this
-is the polar-coordinate measure on the hyperboloid `h(v, v) = Γ` of `V_ϱ = X₀ ⊕ ℂ z`, extended by
-zero to `ℂ^{BesselIndex ϱ κ}` (see `TauCeti.lintegral_hyperboloidMeasure`). -/
+`ℂ^{BesselIndex ϱ κ}`, carried by the hyperboloid `h(v, v) = Γ` of `V_ϱ = X₀ ⊕ ℂ z` (extended by
+zero off `V_ϱ`). When `μ` is the normalized Haar measure on `U(κ)` (and `κ` is nonempty), this is
+the polar-coordinate (geometric) measure on `h(v, v) = Γ`; under `SFinite μ` and
+`OpensMeasurableSpace (unitaryGroup κ ℂ)`, it satisfies the iterated-integral formula
+`TauCeti.lintegral_hyperboloidMeasure`. -/
 noncomputable def hyperboloidMeasure (ϱ : ℕ) (k₀ : κ) [MeasurableSpace (unitaryGroup κ ℂ)]
     (μ : Measure (unitaryGroup κ ℂ)) (Γ : ℝ) : Measure (BesselIndex ϱ κ → ℂ) :=
   ((volume.prod μ).withDensity fun p : ℂ × unitaryGroup κ ℂ ↦
@@ -251,6 +270,14 @@ theorem floorChartDensity_of_ge (ϱ : ℕ) (κ : Type*) [Fintype κ] {l : ℕ} (
     floorChartDensity ϱ κ l c = hyperboloidDensity κ (-1) c := by
   simp [floorChartDensity, not_lt.2 hl]
 
+/-- `floorChartDensity` is always finite. -/
+theorem floorChartDensity_lt_top (ϱ : ℕ) (κ : Type*) [Fintype κ] (l : ℕ) (c : ℂ) :
+    floorChartDensity ϱ κ l c < ∞ := by
+  unfold floorChartDensity
+  split_ifs
+  · exact ENNReal.pow_lt_top eNorm_lt_top
+  · exact hyperboloidDensity_lt_top κ (-1) c
+
 /-- `floorChartDensity ϱ κ l` is measurable on `ℂ`. -/
 @[fun_prop]
 theorem measurable_floorChartDensity (ϱ : ℕ) (κ : Type*) [Fintype κ] (l : ℕ) :
@@ -294,12 +321,11 @@ theorem lintegral_floorChartLaw (ϱ : ℕ) (k₀ : κ) (l : ℕ)
     (g : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (1 : ℂ))) → ℝ≥0∞) :
     ∫⁻ σ, g σ ∂floorChartLaw ϱ k₀ l =
       ∫⁻ c : ℂ, floorChartDensity ϱ κ l c * g (floorChart ϱ k₀ l c)⁻¹ := by
-  have hfin : ∀ᵐ c : ℂ, floorChartDensity ϱ κ l c < ∞ := ae_of_all _ fun c ↦ by
-    unfold floorChartDensity hyperboloidDensity
-    split_ifs
-    · exact ENNReal.pow_lt_top eNorm_lt_top
-    · exact ENNReal.ofReal_lt_top
-    · exact ENNReal.zero_lt_top
+  have hfin : ∀ᵐ c : ℂ, floorChartDensity ϱ κ l c < ∞ :=
+    ae_of_all _ (floorChartDensity_lt_top ϱ κ l)
+  -- `BorelSpace.countablyGenerated` and `countablySeparated_of_separatesPoints` are not global
+  -- typeclass instances in Mathlib, so we assemble `CountablySeparated` explicitly from
+  -- `SecondCountableTopology` and `T0Space` on `unitaryGroupOf`.
   have : MeasurableSpace.CountablySeparated
       (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (1 : ℂ)))) :=
     @MeasurableSpace.countablySeparated_of_separatesPoints _ _
@@ -313,12 +339,8 @@ theorem lintegral_floorChartLaw (ϱ : ℕ) (k₀ : κ) (l : ℕ)
     have := hs.polishSpace
     exact lintegral_map_withDensity_of_injOn (s := {c : ℂ | 1 ≤ ‖c‖})
       (measurable_floorChartDensity ϱ κ ϱ).aemeasurable hfin
-      (ae_of_all _ fun c hc ↦ by
-        by_contra hlt
-        exact hc (by
-          rw [floorChartDensity_of_ge ϱ κ le_rfl]
-          exact hyperboloidDensity_eq_zero_of_nonpos κ
-            (by nlinarith [not_le.1 (by simpa using hlt : ¬ 1 ≤ ‖c‖), norm_nonneg c])))
+      (ae_of_all _ fun c hc ↦ one_le_norm_of_hyperboloidDensity_neg_one_ne_zero
+        (by rwa [floorChartDensity_of_ge ϱ κ le_rfl] at hc))
       ((measurable_inv.comp (measurable_floorChart ϱ k₀ ϱ)).comp measurable_subtypeVal)
       (inv_injective.injOn.comp (injOn_floorChart_top ϱ k₀) (Set.mapsTo_univ _ _)) g
   · have hemb : MeasurableEmbedding fun c ↦ (floorChart ϱ k₀ l c)⁻¹ :=
@@ -380,10 +402,10 @@ theorem map_inv_mulVec_single_z_floorChartLaw_top_mconv (ϱ : ℕ) (k₀ : κ)
       (f := fun h ↦ f (orbit ((floorChart ϱ k₀ ϱ (-c))⁻¹ * splitInclusion ϱ 1 h)))
       (((hf.comp horbit_meas).comp (measurable_const_mul _)).comp hinc_meas).aemeasurable,
     floorChartDensity_of_ge ϱ κ le_rfl (-c), hyperboloidDensity_neg]
-  by_cases hc : 0 < -1 + ‖c‖ ^ 2
-  · have hc_neg : 1 ≤ ‖-c‖ := by
-      rw [norm_neg]; nlinarith [norm_nonneg c]
+  by_cases hc : hyperboloidDensity κ (-1) c = 0
+  · simp [hc]
+  · have hc_neg : 1 ≤ ‖-c‖ :=
+      one_le_norm_of_hyperboloidDensity_neg_one_ne_zero (κ := κ) (by rwa [hyperboloidDensity_neg])
     simp_rw [orbit, floorChart_top_inv_mul_splitInclusion_inv_mulVec_z ϱ k₀ hc_neg]
-  · simp [hyperboloidDensity_eq_zero_of_nonpos κ (not_lt.1 hc)]
 
 end TauCeti
