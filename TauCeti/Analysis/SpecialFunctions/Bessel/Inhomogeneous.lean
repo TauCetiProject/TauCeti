@@ -54,9 +54,9 @@ theorem IsOpen.inhomogeneous_bessel_iff_homogeneous_sub {U : Set ℂ} (hU : IsOp
     deriv_sub ha.differentiableAt ha₀.differentiableAt, Pi.sub_apply, ← h]
   constructor <;> intro h' <;> linear_combination h'
 
-/-- The Bessel-type operator `w ↦ w′′ + w′/z + (σ − ν²/z²) w` is linear at a point where the
-functions are analytic. -/
-theorem AnalyticAt.iterate_deriv_add_deriv_div_add_mul_linear_combination
+/-- The Bessel-type operator `L w = w′′ + w′/z + (σ − ν²/z²) w` is linear at a point `z` where
+the functions are analytic: `L (A f₁ + B f₂) z = A (L f₁ z) + B (L f₂ z)`. -/
+theorem AnalyticAt.iterate_deriv_add_deriv_div_add_mul_const_mul_add_const_mul
     {σ ν A B : ℂ} {f₁ f₂ : ℂ → ℂ} {z : ℂ} (h₁ : AnalyticAt ℂ f₁ z)
     (h₂ : AnalyticAt ℂ f₂ z) :
     deriv^[2] (fun x ↦ A * f₁ x + B * f₂ x) z + deriv (fun x ↦ A * f₁ x + B * f₂ x) z / z +
@@ -115,7 +115,7 @@ theorem IsOpen.bessel_general_solution_of_span {U : Set ℂ} (hU : IsOpen U)
         ring
     rw [← iteratedDeriv_eq_iterate, hev.iteratedDeriv_eq, iteratedDeriv_eq_iterate,
       hev.deriv_eq, hev.eq_of_nhds,
-      (hf₁.analyticOnNhd hU z hz).iterate_deriv_add_deriv_div_add_mul_linear_combination
+      (hf₁.analyticOnNhd hU z hz).iterate_deriv_add_deriv_div_add_mul_const_mul_add_const_mul
         (hf₂.analyticOnNhd hU z hz), hf₁' z hz, hf₂' z hz]
     ring
 
