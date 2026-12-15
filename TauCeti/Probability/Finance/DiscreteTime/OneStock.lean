@@ -26,8 +26,6 @@ holdings to a self-financing strategy of zero cost with `TauCeti.Finance.selfFin
 
 ## Main results
 
-* `TauCeti.Finance.gains_div_eq_simpleGains`: the gains of the discounted market are the
-  elementary integral of the stock holdings against the discounted stock.
 * `TauCeti.Finance.IsSelfFinancing.isArbitrage_iff_discounted`: arbitrage by a self-financing
   strategy, measured in bonds.
 * `TauCeti.Finance.noArbitrage_div_iff_forall_isSelfFinancing`: no arbitrage of the discounted
@@ -43,22 +41,11 @@ holdings to a self-financing strategy of zero cost with `TauCeti.Finance.selfFin
 
 public section
 
-open MeasureTheory Finset
+open MeasureTheory
 
 namespace TauCeti.Finance
 
-variable {Ω : Type*}
-
-/-- The gains of the one-asset market with the discounted price `S / β`, for holdings `H` whose
-asset coordinate is `a`, are the elementary integral of `a` against `S / β` on the integer grid
-of horizon `t`. -/
-theorem gains_div_eq_simpleGains (S β : ℕ → Ω → ℝ) (H : ℕ → Ω → Fin 1 → ℝ) (t : ℕ) (ω : Ω) :
-    gains (fun t ω (_ : Fin 1) ↦ S t ω / β t ω) H t ω =
-      simpleGains id t (fun s ω ↦ H s ω 0) (S / β) t ω := by
-  rw [gains_one_asset]
-  rfl
-
-variable {mΩ : MeasurableSpace Ω} {P : Measure Ω} {ℱ : Filtration ℕ mΩ}
+variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {ℱ : Filtration ℕ mΩ}
 
 /-- **Arbitrage measured in bonds.** For a self-financing strategy `(a, b)` against a positive
 bond `β`, an arbitrage from the cost to the terminal wealth is the same as an arbitrage from the
@@ -90,7 +77,6 @@ theorem IsSelfFinancing.not_isArbitrage_of_noArbitrage_div {S β a b : ℕ → �
     ¬ IsArbitrage P (fun ω ↦ a 0 ω * S 0 ω + b 0 ω * β 0 ω)
       (fun ω ↦ a n ω * S (n + 1) ω + b n ω * β (n + 1) ω) := by
   intro harb
-  have hτ : MonotoneOn (id : ℕ → ℕ) (Set.Iic (n + 1)) := monotone_id.monotoneOn _
   -- The stock holdings, stopped after `n`, are adapted holdings of the discounted market.
   set H : ℕ → Ω → Fin 1 → ℝ := fun s ω _ ↦ if s < n + 1 then a s ω else 0 with hH
   have hHad : StronglyAdapted ℱ H := fun s ↦ by
@@ -102,10 +88,8 @@ theorem IsSelfFinancing.not_isArbitrage_of_noArbitrage_div {S β a b : ℕ → �
   have hG : gains (fun t ω (_ : Fin 1) ↦ S t ω / β t ω) H (n + 1) =
       simpleGains id (n + 1) a (S / β) (n + 1) := by
     ext ω
-    rw [gains_div_eq_simpleGains]
-    exact (simpleGains_apply_eq_sum (τ := id) hτ le_rfl _ ω).trans
-      ((sum_congr rfl fun s hs ↦ by simp only [hH, mem_range.1 hs, ↓reduceIte]).trans
-        (simpleGains_apply_eq_sum (τ := id) hτ le_rfl _ ω).symm)
+    rw [gains_one_asset]
+    exact simpleGains_congr (fun _ _ ↦ rfl) (fun s hs ↦ by simp only [hH, hs, ↓reduceIte]) _ _
   obtain ⟨hcost, hnonneg, hpos⟩ := isArbitrage_iff.1 ((h.isArbitrage_iff_discounted hβ).1 harb)
   -- The discounted wealth is almost surely the gains.
   have hae : (fun ω ↦ (β 0 ω)⁻¹ * (a 0 ω * S 0 ω + b 0 ω * β 0 ω) +
@@ -143,7 +127,8 @@ theorem noArbitrage_div_of_forall_isSelfFinancing {S β : ℕ → Ω → ℝ} {n
     ((hsf.isArbitrage_iff_discounted hβ).2 ?_)
   convert harb using 1 <;> ext ω
   · rw [hcost, mul_zero, Pi.zero_apply]
-  · rw [hcost, mul_zero, zero_add, gains_div_eq_simpleGains]
+  · rw [hcost, mul_zero, zero_add, gains_one_asset]
+    rfl -- `S / β` is the pointwise quotient
 
 /-- **The one-stock market.** For a stock `S` and a positive bond `β` up to the date `n + 1`, the
 market with the discounted price `S / β` has no arbitrage up to `n + 1` if and only if no
