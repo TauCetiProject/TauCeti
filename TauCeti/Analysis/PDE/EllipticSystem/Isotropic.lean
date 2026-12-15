@@ -15,8 +15,10 @@ For `N = d` unknowns (a displacement field) and Lamé constants `λ`, `μ`, the 
 `A^{αβ}_{ij} = λ δ_{iα} δ_{jβ} + μ (δ_{ij} δ_{αβ} + δ_{iβ} δ_{jα})`, the tensor of the
 quadratic form `A ξ : ξ = λ (tr ξ)² + 2μ |(ξ + ξᵀ)/2|²` of linear isotropic elasticity
 (`TauCeti.PDE.dotProduct_isotropicTensor_mulVec`). This file computes its symbol and decides
-exactly when it satisfies the Legendre and Legendre–Hadamard conditions of
-`TauCeti.Analysis.PDE.EllipticSystem.LegendreHadamard`.
+exactly when it satisfies the Legendre–Hadamard condition of
+`TauCeti.Analysis.PDE.EllipticSystem.LegendreHadamard`. For the Legendre condition it shows that
+for `d ≥ 2` no positive constant is admissible (a necessary condition only), and decides it
+exactly for `d = 1`.
 
 ## Main results
 
