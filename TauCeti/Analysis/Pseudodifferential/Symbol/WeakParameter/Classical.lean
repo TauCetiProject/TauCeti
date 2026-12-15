@@ -306,6 +306,56 @@ private theorem one_weight (U : Set (CoordinateSpace n)) :
   fun _ _ _ ↦ ⟨1, 1, one_pos, fun _ _ ↦ ⟨ContinuousLinearMap.norm_id_le,
     ContinuousLinearMap.one_mul_norm_sq_le_re_inner_one_apply⟩⟩
 
+/-- **The expansion around a model equal to the principal symbol.** If a symbol `p` of order `d`
+equals the principal symbol `σ(a)` of a classical symbol `a` near the compact set `K` at the
+frequencies of norm at least `2`, then with `bₗ` the cut-off homogeneous terms `a_{d - (l + 1)}`,
+for every `k ≥ 1`, `a = p + b₀ + ⋯ + b_{k-2} + e` near `K` for a symbol `e` of order `d - k` with
+compact spatial support. The proof takes `e = χ₁ (a - p - ∑ₗ bₗ)` for a cutoff `χ₁ = 1` near `K`,
+which at large frequencies is `χ₁` times the classical remainder of order `d - k`. -/
+private theorem exists_eq_add_sum_add_of_eventually_eq_principal (a : ClassicalSymbol n V V d)
+    {K : Set (CoordinateSpace n)} (hK : IsCompact K) {p : Symbol n V V d}
+    (hpσ : ∀ᶠ x in 𝓝ˢ K, ∀ ξ, 2 ≤ ‖ξ‖ → p.coefficient (x, ξ) = a.principal.coefficient (x, ξ)) :
+    ∃ b : (l : ℕ) → Symbol n V V (d - ((l + 1 : ℕ) : ℝ)),
+      (∀ l, (b l).IsHomogeneousAbove (d - ((l + 1 : ℕ) : ℝ)) 2) ∧
+      (∀ l x ξ, 2 ≤ ‖ξ‖ → (b l).coefficient (x, ξ) = (a.term (l + 1)).coefficient (x, ξ)) ∧
+      ∀ k : ℕ, k ≠ 0 → ∃ e : Symbol n V V (d - k), e.HasCompactSpatialSupport ∧
+        ∀ᶠ x in 𝓝ˢ K, ∀ ξ, a.toSymbol.coefficient (x, ξ) =
+          p.coefficient (x, ξ) + ∑ l ∈ Finset.range (k - 1), (b l).coefficient (x, ξ) +
+            e.coefficient (x, ξ) := by
+  set χ : FrequencyCutoff (CoordinateSpace n) := default
+  set b : (l : ℕ) → Symbol n V V (d - ((l + 1 : ℕ) : ℝ)) :=
+    fun l ↦ HomogeneousSymbol.cutoffSymbol χ (a.term (l + 1))
+  refine ⟨b, fun l ↦ Symbol.isHomogeneousAbove_cutoffSymbol χ _,
+    fun l x ξ hξ ↦ HomogeneousSymbol.coefficient_cutoffSymbol_of_two_le_norm χ _ hξ, fun k hk ↦ ?_⟩
+  -- A cutoff `χ₁ = 1` near `K`, supported where `p = σ(a)` at large frequencies.
+  obtain ⟨W, hW, hKW, hpW⟩ := eventually_nhdsSet_iff_exists.1 hpσ
+  obtain ⟨χ₁, hχ₁, -, hχ₁1, hχ₁c, hχ₁W⟩ := hK.exists_contDiff_cutoff_eventuallyEq_one hW hKW
+  have hχ₁c' : ContDiff ℝ ∞ (Complex.ofRealCLM ∘ χ₁) := Complex.ofRealCLM.contDiff.comp hχ₁
+  set f : CoordinateSpace n × CoordinateSpace n → V →L[ℂ] V := fun q ↦ (χ₁ q.1 : ℂ) •
+    (a.toSymbol.coefficient q - p.coefficient q - ∑ l ∈ Finset.range (k - 1), (b l).coefficient q)
+    with hf
+  have hfc : ContDiff ℝ ∞ f := (hχ₁c'.comp contDiff_fst).smul
+    ((a.toSymbol.contDiff_coefficient.sub p.contDiff_coefficient).sub
+      (ContDiff.sum fun l _ ↦ (b l).contDiff_coefficient))
+  -- At large frequencies `f = χ₁ (a - ∑_{j < k} a_{d - j})`, `χ₁` times a remainder of order
+  -- `d - k`, since `p = a_d` and `bₗ = a_{d - (l + 1)}` there.
+  have hfr (x ξ : CoordinateSpace n) (hξ : 2 ≤ ‖ξ‖) :
+      f (x, ξ) = (Symbol.smulLeft hχ₁c' (a.remainder χ k)).coefficient (x, ξ) := by
+    rw [Symbol.coefficient_smulLeft, ClassicalSymbol.coefficient_remainder]
+    by_cases hx : χ₁ x = 0
+    · simp [hf, hx]
+    obtain ⟨j, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk
+    simp only [hf, b, Finset.sum_range_succ', hpW x (hχ₁W (subset_tsupport _ hx)) ξ hξ,
+      HomogeneousSymbol.coefficient_cutoffSymbol_of_two_le_norm χ _ hξ, coefficient_principal,
+      χ.apply_eq_one_of_two_le_norm hξ, one_smul, Nat.succ_sub_one, Function.comp_apply,
+      Complex.ofRealCLM_apply]
+    module
+  obtain ⟨e, he⟩ := Symbol.exists_coefficient_eq_of_forall_le_norm hfc _ 2 hfr
+  refine ⟨e, Symbol.hasCompactSpatialSupport_iff.2 ⟨tsupport χ₁, hχ₁c.isCompact,
+    fun x hx ξ ↦ by simp [he, hf, image_eq_zero_of_notMem_tsupport hx]⟩,
+    (eventually_nhdsSet_iff_forall.2 hχ₁1).mono fun x hx ξ ↦ ?_⟩
+  simp [he, hf, hx]
+
 /-- **The positive model of a classical symbol whose principal symbol is positive for a varying
 Hermitian form.** Let `a` be a classical symbol of order `d` with values in the operators on a
 complex Hilbert space, and `K ⊆ U` a compact subset of an open set of positions. Let `G(x)` be
@@ -333,13 +383,8 @@ theorem exists_isHomogeneousAbove_isParameterElliptic_eq_add_of_isSelfAdjoint_mu
       ∃ q : Symbol n V V (d - 1), q.HasCompactSpatialSupport ∧
         ∀ᶠ x in 𝓝ˢ K, ∀ ξ,
           a.toSymbol.coefficient (x, ξ) = p.coefficient (x, ξ) + q.coefficient (x, ξ) := by
-  -- Cutoffs `χ₁ = 1` near `K` and `χ₀ = 1` near the support of `χ₁`, supported in `U`.
+  -- A cutoff `χ₀ = 1` near `K`, supported in `U`.
   obtain ⟨χ₀, hχ₀, hχ₀r, hχ₀1, -, hχ₀U⟩ := hK.exists_contDiff_cutoff_eventuallyEq_one hU hKU
-  have hKO : K ⊆ interior {x | χ₀ x = 1} := fun x hx ↦ mem_interior_iff_mem_nhds.2 (hχ₀1 x hx)
-  obtain ⟨χ₁, hχ₁, -, hχ₁1, hχ₁c, hχ₁O⟩ :=
-    hK.exists_contDiff_cutoff_eventuallyEq_one isOpen_interior hKO
-  have hχ₀₁ : ∀ x, χ₁ x ≠ 0 → χ₀ x = 1 := fun x hx ↦
-    interior_subset (hχ₁O (subset_tsupport _ hx))
   -- Replace `G` by `1` outside the support of `χ₀`, where the blend is a multiple of `1`.
   classical
   set G' := (tsupport χ₀).piecewise G 1
@@ -350,36 +395,25 @@ theorem exists_isHomogeneousAbove_isParameterElliptic_eq_add_of_isSelfAdjoint_mu
     (fun x hx ↦ by simpa [G', hx] using hpos x (hχ₀U hx))
   set χ : FrequencyCutoff (CoordinateSpace n) := default
   obtain ⟨p, hpf, hph, hpsa, hppos⟩ := exists_symbol_model g χ hG' hgsa
+  -- Where `χ₀ = 1` and `χ = 1`, the model is the blend `g`, which is `σ(a)` there.
+  have hpσ : ∀ᶠ x in 𝓝ˢ K, ∀ ξ, 2 ≤ ‖ξ‖ →
+      p.coefficient (x, ξ) = a.principal.coefficient (x, ξ) :=
+    (eventually_nhdsSet_iff_forall.2 hχ₀1).mono fun x hx ξ hξ ↦ by
+      simp [hpf, χ.apply_eq_one_of_two_le_norm hξ, hgh x hx]
   -- On a compact set where `γ ‖v‖² ≤ re ⟪G' v, v⟫`, the model is positive with the constant
   -- `min μ γ * 2 ^ (-|d| / 2)`.
-  refine ⟨p, hph, (eventually_nhdsSet_iff_forall.2 hχ₀1).mono fun x hx ξ hξ ↦ ?_,
-    fun hc hR ↦ Symbol.isParameterElliptic_of_isSelfAdjoint_mul hG' hGK' hpsa
+  refine ⟨p, hph, hpσ, fun hc hR ↦ Symbol.isParameterElliptic_of_isSelfAdjoint_mul hG' hGK' hpsa
       (fun L hL ↦ ?_) hc hR, ?_⟩
-  · -- Where `χ₀ = 1` and `χ = 1`, the model is the blend `g`, which is `σ(a)` there.
-    simp [hpf, χ.apply_eq_one_of_two_le_norm hξ, hgh x hx]
   · obtain ⟨γ, _, hγ, hGL⟩ := hGK' L hL
     refine ⟨min μ γ * (2 ^ (|d| / 2))⁻¹, by have := lt_min hμ hγ; positivity,
       fun x hx ξ v ↦ ?_⟩
     have hGx := (hGL x hx).2
     refine hppos x (lt_min hμ hγ).le (fun v ↦ ?_) (hgpos x γ hGx) ξ v
     exact le_trans (by gcongr; exact min_le_right _ _) (hGx v)
-  -- `q = χ₁ (a - p)`, which near `K` is `a - p`, and equals `χ₁ (a - χ σ(a))` at large frequencies.
-  obtain ⟨r, hr⟩ := a.exists_sub_cutoffSymbol_principal χ
-  have hχ₁c' : ContDiff ℝ ∞ (Complex.ofRealCLM ∘ χ₁) := Complex.ofRealCLM.contDiff.comp hχ₁
-  obtain ⟨q, hq⟩ := Symbol.exists_coefficient_eq_of_forall_le_norm
-    (f := fun y ↦ (χ₁ y.1 : ℂ) • (a.toSymbol.coefficient y - p.coefficient y))
-    (hχ₁c'.comp contDiff_fst |>.smul (a.toSymbol.contDiff_coefficient.sub p.contDiff_coefficient))
-    (Symbol.smulLeft hχ₁c' r) 2 fun x ξ hξ ↦ by
-      rw [Symbol.coefficient_smulLeft, hr]
-      by_cases hx : χ₁ x = 0
-      · simp [hx]
-      simp [hpf, χ.apply_eq_one_of_two_le_norm hξ, hgh x (hχ₀₁ x hx),
-        HomogeneousSymbol.coefficient_cutoffSymbol_of_two_le_norm _ _ hξ]
-  refine ⟨q, Symbol.hasCompactSpatialSupport_iff.2 ⟨tsupport χ₁, hχ₁c.isCompact, fun x hx ξ ↦ ?_⟩,
-    ?_⟩
-  · simp [hq, image_eq_zero_of_notMem_tsupport hx]
-  · refine (eventually_nhdsSet_iff_forall.2 hχ₁1).mono fun x hx ξ ↦ ?_
-    simp [hq, hx]
+  -- `q` is the remainder of the expansion around `p` for `k = 1`, where the sum is empty.
+  obtain ⟨_, -, -, hexp⟩ := a.exists_eq_add_sum_add_of_eventually_eq_principal hK hpσ
+  obtain ⟨e, he, hae⟩ := hexp 1 one_ne_zero
+  exact ⟨Symbol.inclusion (by simp) e, he.inclusion _, hae.mono fun x hx ξ ↦ by simp [hx ξ]⟩
 
 /-- **The positive model of a classical symbol with positive principal symbol.** Let `a` be a
 classical symbol of order `d` with values in the operators on a complex Hilbert space, and
@@ -490,39 +524,7 @@ theorem exists_isHomogeneousAbove_isParameterElliptic_eq_add_sum_add_of_isSelfAd
   obtain ⟨p, hph, hpσ, hpe, -⟩ :=
     a.exists_isHomogeneousAbove_isParameterElliptic_eq_add_of_isSelfAdjoint_mul hK hU hKU hG hGK
       hsa hμ hpos
-  set χ : FrequencyCutoff (CoordinateSpace n) := default
-  set b : (l : ℕ) → Symbol n V V (d - ((l + 1 : ℕ) : ℝ)) :=
-    fun l ↦ HomogeneousSymbol.cutoffSymbol χ (a.term (l + 1))
-  refine ⟨p, hph, hpσ, hpe, b, fun l ↦ Symbol.isHomogeneousAbove_cutoffSymbol χ _,
-    fun l x ξ hξ ↦ HomogeneousSymbol.coefficient_cutoffSymbol_of_two_le_norm χ _ hξ, fun k hk ↦ ?_⟩
-  -- A cutoff `χ₁ = 1` near `K`, supported where `p = σ(a)` at large frequencies.
-  obtain ⟨W, hW, hKW, hpW⟩ := eventually_nhdsSet_iff_exists.1 hpσ
-  obtain ⟨χ₁, hχ₁, -, hχ₁1, hχ₁c, hχ₁W⟩ := hK.exists_contDiff_cutoff_eventuallyEq_one hW hKW
-  have hχ₁c' : ContDiff ℝ ∞ (Complex.ofRealCLM ∘ χ₁) := Complex.ofRealCLM.contDiff.comp hχ₁
-  set f : CoordinateSpace n × CoordinateSpace n → V →L[ℂ] V := fun q ↦ (χ₁ q.1 : ℂ) •
-    (a.toSymbol.coefficient q - p.coefficient q - ∑ l ∈ Finset.range (k - 1), (b l).coefficient q)
-    with hf
-  have hfc : ContDiff ℝ ∞ f := (hχ₁c'.comp contDiff_fst).smul
-    ((a.toSymbol.contDiff_coefficient.sub p.contDiff_coefficient).sub
-      (ContDiff.sum fun l _ ↦ (b l).contDiff_coefficient))
-  -- At large frequencies `f = χ₁ (a - ∑_{j < k} a_{d - j})`, `χ₁` times a remainder of order
-  -- `d - k`, since `p = a_d` and `bₗ = a_{d - (l + 1)}` there.
-  have hfr (x ξ : CoordinateSpace n) (hξ : 2 ≤ ‖ξ‖) :
-      f (x, ξ) = (Symbol.smulLeft hχ₁c' (a.remainder χ k)).coefficient (x, ξ) := by
-    rw [Symbol.coefficient_smulLeft, ClassicalSymbol.coefficient_remainder]
-    by_cases hx : χ₁ x = 0
-    · simp [hf, hx]
-    obtain ⟨j, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk
-    simp only [hf, b, Finset.sum_range_succ', hpW x (hχ₁W (subset_tsupport _ hx)) ξ hξ,
-      HomogeneousSymbol.coefficient_cutoffSymbol_of_two_le_norm χ _ hξ, coefficient_principal,
-      χ.apply_eq_one_of_two_le_norm hξ, one_smul, Nat.succ_sub_one, Function.comp_apply,
-      Complex.ofRealCLM_apply]
-    module
-  obtain ⟨e, he⟩ := Symbol.exists_coefficient_eq_of_forall_le_norm hfc _ 2 hfr
-  refine ⟨e, Symbol.hasCompactSpatialSupport_iff.2 ⟨tsupport χ₁, hχ₁c.isCompact,
-    fun x hx ξ ↦ by simp [he, hf, image_eq_zero_of_notMem_tsupport hx]⟩,
-    (eventually_nhdsSet_iff_forall.2 hχ₁1).mono fun x hx ξ ↦ ?_⟩
-  simp [he, hf, hx]
+  exact ⟨p, hph, hpσ, hpe, a.exists_eq_add_sum_add_of_eventually_eq_principal hK hpσ⟩
 
 /-- **A classical symbol with positive principal symbol as an expansion around a positive model.**
 Under the hypotheses of
