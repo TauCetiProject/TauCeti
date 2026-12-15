@@ -16,11 +16,19 @@ The trace of the square of a Hermitian complex matrix is the sum of its squared 
 trace of the product of a Hermitian and a skew-Hermitian matrix is purely imaginary
 (`Matrix.IsHermitian.re_trace_mul_eq_zero_of_conjTranspose_eq_neg`), and the trace of the product of
 two skew-Hermitian matrices is real (`Matrix.im_trace_mul_eq_zero_of_conjTranspose_eq_neg`).
+Over a commutative star ring, the star of `tr(z B)` for a Hermitian `B` is `tr(zᴴ B)`
+(`Matrix.IsHermitian.star_trace_mul`).
 -/
 
 public section
 
 namespace Matrix
+
+/-- The star of the trace `tr(z B)` of a product with a Hermitian matrix `B` is `tr(zᴴ B)`. -/
+theorem IsHermitian.star_trace_mul {R p : Type*} [NonUnitalNonAssocCommSemiring R] [StarRing R]
+    [Fintype p] {B : Matrix p p R} (hB : B.IsHermitian) (z : Matrix p p R) :
+    star (z * B).trace = (zᴴ * B).trace := by
+  rw [← trace_conjTranspose, conjTranspose_mul, hB.eq, trace_mul_comm]
 
 /-- The trace of the square of a Hermitian complex matrix is its entrywise squared norm sum. -/
 theorem IsHermitian.trace_mul_self_eq_sum_norm_sq {ι : Type*} [Fintype ι]
