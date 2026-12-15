@@ -113,8 +113,8 @@ theorem fibration_mappingFunctor_pullbackObjObjπ
     llp_fibrations_tensorFunctor_pushoutObjObjι_of_anodyne (le_llp_rlp _ i hi) hj Q p
       (mem_fibrations p.hom)
 
-/-- When the projective cofibration is trivial, the mapping space corner lifts against
-every simplicial monomorphism. -/
+/-- For a projective trivial cofibration and a map whose underlying simplicial map is a
+Kan fibration, the mapping space corner lifts against every simplicial monomorphism. -/
 theorem rlp_monomorphisms_mappingFunctor_pullbackObjObjπ_of_llp
     (hj : ((fibrations SSet).inverseImage (Mod.forget G)).llp j)
     [Fibration p.hom] (P : mappingFunctor.PullbackObjObj j p) :

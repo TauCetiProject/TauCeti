@@ -39,6 +39,7 @@ def cotensorAction : G ⊗ ((ihom K).obj Y.X) ⟶ ((ihom K).obj Y.X) :=
     (ihom.ev K).app Y.X) ≫ Y.mod.smul)
 
 /-- Evaluation at a simplex commutes with the pointwise action. -/
+@[simp]
 theorem ev_cotensorAction {n : SimplexCategoryᵒᵖ} (k : K.obj n) (g : G.obj n)
     (f : ((ihom K).obj Y.X).obj n) :
     ((ihom.ev K).app Y.X).app n (k, (cotensorAction K Y).app n (g, f)) =
@@ -205,7 +206,8 @@ private lemma tensorRight_map_hom (f : X ⟶ Y) :
 private lemma tensorLeft_map_hom {K L : SSet.{u}} (i : K ⟶ L) :
     ((Mod.tensorLeft X).map i).hom = X.X ◁ i := (rfl)
 
-private lemma cotensor_map_hom (f : X ⟶ Y) :
+@[simp]
+lemma cotensor_map_hom (f : X ⟶ Y) :
     ((cotensor K).map f).hom = (ihom K).map f.hom := (rfl)
 
 /-- Tensoring by `K` is left adjoint to the pointwise cotensor by `K`. -/
