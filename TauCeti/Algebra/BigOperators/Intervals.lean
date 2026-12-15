@@ -122,6 +122,8 @@ monoid.
   `0 < n ≤ H` and nonnegative `w`.
 * `Finset.sum_Ioc_ite_le_eq_sub`:
   `∑ t ∈ Finset.Ioc a b, (if t ≤ c then (1 : R) else 0) = (c : R) - a` for `a ≤ c ≤ b`.
+* `Finset.prod_Icc_succ_bot`: the product over `Icc a (b + 1)` in `ℕ` is `f a` times the shifted
+  product `∏_{a ≤ k ≤ b} f (k + 1)`; the bottom counterpart of Mathlib's `Finset.prod_Icc_succ_top`.
 * `Finset.prod_Icc_neg_natCast_succ`, `Finset.prod_Icc_one_sub_natCast_succ`: enlarging `N` by one
   multiplies the product over `Icc (-(N : ℤ)) N`, resp. `Icc (1 - (N : ℤ)) N`, by the two new
   factors.
@@ -646,6 +648,15 @@ theorem sum_Ioc_ite_le_eq_sub {R : Type*} [AddCommGroupWithOne R] {a b c : ℤ}
     ∑ t ∈ Finset.Ioc a b, (if t ≤ c then (1 : R) else 0) = (c : R) - a := by
   rw [Finset.sum_boole, Finset.Ioc_filter_le_of_le_right hb, ← Int.cast_natCast,
     Int.card_Ioc, Int.toNat_of_nonneg (sub_nonneg.2 ha), Int.cast_sub]
+
+/-- Splitting off the bottom factor of a product over `Icc a (b + 1)` in `ℕ` and shifting the
+rest: `∏_{a ≤ k ≤ b + 1} f k = f a * ∏_{a ≤ k ≤ b} f (k + 1)`. -/
+@[to_additive /-- Splitting off the bottom term of a sum over `Icc a (b + 1)` in `ℕ` and shifting
+the rest: `∑_{a ≤ k ≤ b + 1} f k = f a + ∑_{a ≤ k ≤ b} f (k + 1)`. -/]
+theorem prod_Icc_succ_bot {M : Type*} [CommMonoid M] {a b : ℕ} (hab : a ≤ b + 1) (f : ℕ → M) :
+    ∏ k ∈ Icc a (b + 1), f k = f a * ∏ k ∈ Icc a b, f (k + 1) := by
+  rw [← Ico_add_one_right_eq_Icc, prod_eq_prod_Ico_succ_bot (by omega),
+    ← Ico_add_one_right_eq_Icc, prod_Ico_add']
 
 /-- The product over `Icc (-(N + 1)) (N + 1)` is the product over `Icc (-N) N` times the two new
 factors. This is `Finset.prod_Icc_succ_eq_mul_endpoints` for a commutative monoid. -/

@@ -12,6 +12,7 @@ public import Mathlib.Logic.Pairwise
 public import Mathlib.Order.Bounds.Basic
 public import Mathlib.Order.Interval.Set.Basic
 public import Mathlib.Order.Monotone.Defs
+import Mathlib.Data.Nat.Find
 
 /-!
 # Monotonicity on sets: point updates, grids and two-sided minima
@@ -30,7 +31,9 @@ above `f a` (`StrictMonoOn.image_Ioi_inter`).
 The consecutive intervals `[f i, f (i + 1)]`, `i < n`, of a grid `f` monotone through its last
 point `f n` follow one another: of two distinct ones, one ends before the other starts
 (`MonotoneOn.pairwise_succ_le_or_succ_le`). For a monotone `ℤ`-indexed sequence, a point strictly
-inside one of these intervals lies in no other (`Monotone.mem_Icc_iff_eq_of_mem_Ioo`).
+inside one of these intervals lies in no other (`Monotone.mem_Icc_iff_eq_of_mem_Ioo`). For a
+monotone `ℕ`-indexed sequence, a point between two of its values that is not itself a value lies
+strictly inside one of these intervals (`Monotone.exists_mem_Ioo_of_mem_Ioo`).
 
 A decreasing surjection of a closed interval `[a, b]` onto itself exchanges its endpoints
 (`Antitone.coe_apply_eq_left_of_surjective`, `Antitone.coe_apply_eq_right_of_surjective`).
@@ -65,6 +68,8 @@ A function on a linearly ordered domain that takes one value on `(-∞, a]` and 
   overlap at most at an endpoint.
 * `Monotone.mem_Icc_iff_eq_of_mem_Ioo`: a point strictly inside the interval `(a k, a (k + 1))`
   of a monotone `ℤ`-indexed sequence lies in `[a q, a (q + 1)]` exactly when `q = k`.
+* `Monotone.exists_mem_Ioo_of_mem_Ioo`: a point of `(f i, f j)` that is not a value of a
+  monotone sequence `f : ℕ → α` lies in a gap `(f l, f (l + 1))` with `i ≤ l < j`.
 * `Antitone.coe_apply_eq_left_of_surjective`, `Antitone.coe_apply_eq_right_of_surjective`: an
   antitone surjection of `[a, b]` onto itself sends `b` to `a` and `a` to `b`.
 * `StrictMono.forall_lt_iff_mem_upperBounds_range`: for `f` strictly monotone on an index order
@@ -154,6 +159,21 @@ theorem Monotone.mem_Icc_iff_eq_of_mem_Ioo {α : Type*} [Preorder α] {a : ℤ �
   rcases lt_or_gt_of_ne hne with hlt | hlt
   · exact (h.2.trans_lt ((ha (by omega)).trans_lt hx.1)).false
   · exact ((hx.2.trans_le (ha (by omega))).trans_le h.1).false
+
+/-- A point of `(f i, f j)` that is not a value of the monotone sequence `f : ℕ → α` lies strictly
+inside one of the intervals `(f l, f (l + 1))` with `i ≤ l < j`. -/
+theorem Monotone.exists_mem_Ioo_of_mem_Ioo {α : Type*} [LinearOrder α] {f : ℕ → α}
+    (hf : Monotone f) {i j : ℕ} {x : α} (hx : x ∈ Ioo (f i) (f j)) (hxf : ∀ m, f m ≠ x) :
+    ∃ l, i ≤ l ∧ l < j ∧ x ∈ Ioo (f l) (f (l + 1)) := by
+  have hex : ∃ m, x < f m := ⟨j, hx.2⟩
+  -- The first index `Nat.find hex` with `x < f m` lies above `i`, since `f i < x`.
+  have him : i < Nat.find hex :=
+    lt_of_not_ge fun h => (hf h).not_gt (hx.1.trans (Nat.find_spec hex))
+  have hm : x < f (Nat.find hex - 1 + 1) := by
+    rw [Nat.sub_add_cancel (by omega)]
+    exact Nat.find_spec hex
+  refine ⟨Nat.find hex - 1, by omega, by have := Nat.find_min' hex hx.2; omega, ?_, hm⟩
+  exact (not_lt.1 (Nat.find_min hex (Nat.sub_one_lt_of_lt him))).lt_of_ne (hxf _)
 
 /-- An antitone surjection of `[a, b]` onto itself sends `b` to `a`. -/
 theorem Antitone.coe_apply_eq_left_of_surjective {α : Type*} [PartialOrder α] {a b : α}

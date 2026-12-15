@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Polynomial.Degree.Defs
 public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Order.Interval.Set.Basic
+public import Mathlib.Topology.MetricSpace.Pseudo.Lemmas
 import Mathlib.Algebra.Polynomial.Degree.Lemmas
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Tactic.Ring
@@ -38,9 +39,12 @@ For a nondecreasing knot sequence `t`:
 
 * `TauCeti.natDegree_bSplinePoly_le`, `TauCeti.bSpline_eq_eval_bSplinePoly`: on each knot interval
   `[t l, t (l + 1))` the B-spline of degree `k` is a polynomial of degree at most `k`.
+* `TauCeti.bSpline_eventuallyEq_eval_bSplinePoly`: near a point of the open knot interval
+  `(t l, t (l + 1))` the B-spline agrees with this polynomial.
 * `TauCeti.bSpline_eq_zero_of_notMem`, `TauCeti.bSpline_nonneg`, `TauCeti.bSpline_pos`: the
   B-spline `bSpline t k i` vanishes outside `[t i, t (i + k + 1))`, is nonnegative, and is positive
-  on `(t i, t (i + k + 1))`.
+  on `(t i, t (i + k + 1))`. In particular it vanishes from its last knot on
+  (`TauCeti.bSpline_eq_zero_of_le`).
 * `TauCeti.sum_mul_bSpline_succ`: the Cox–de Boor recurrence rewrites a combination of B-splines
   of degree `k + 1` on `[t (k + 1), t n)` as a combination of B-splines of degree `k`.
 * `TauCeti.sum_bSpline_eq_one`: the partition of unity `∑_{i < n} N_{i,k}(x) = 1` for
@@ -70,7 +74,7 @@ public section
 
 noncomputable section
 
-open Polynomial Set
+open Polynomial Set Filter Topology
 
 namespace TauCeti
 
@@ -157,6 +161,14 @@ theorem bSpline_eq_eval_bSplinePoly {t : ℕ → ℝ} (ht : Monotone t) (k i l :
     simp only [eval_add, eval_mul, eval_sub, eval_C, eval_X]
     ring
 
+/-- Near a point `ξ` of the open knot interval `(t l, t (l + 1))` of a nondecreasing knot
+sequence, the B-spline `bSpline t k i` agrees with the polynomial `bSplinePoly t k i l`. -/
+theorem bSpline_eventuallyEq_eval_bSplinePoly {t : ℕ → ℝ} (ht : Monotone t) (k i l : ℕ) {ξ : ℝ}
+    (hξ : ξ ∈ Ioo (t l) (t (l + 1))) :
+    bSpline t k i =ᶠ[𝓝 ξ] fun x => (bSplinePoly t k i l).eval x :=
+  eventually_of_mem (isOpen_Ioo.mem_nhds hξ) fun _ hx =>
+    bSpline_eq_eval_bSplinePoly ht k i l (Ioo_subset_Ico_self hx)
+
 /-- Shifting the knot sequence by `s` shifts the index of the B-spline by `s`. -/
 theorem bSpline_comp_add_right (t : ℕ → ℝ) (s k i : ℕ) (x : ℝ) :
     bSpline (fun m => t (m + s)) k i x = bSpline t k (i + s) x := by
@@ -181,6 +193,11 @@ theorem bSpline_eq_zero_of_notMem {t : ℕ → ℝ} (ht : Monotone t) (k i : ℕ
       rw [hindex]
       exact fun hi => hx ⟨(ht (Nat.le_succ _)).trans hi.1, hi.2⟩
     rw [bSpline_succ, ih i h₀, ih (i + 1) h₁, mul_zero, mul_zero, add_zero]
+
+/-- A B-spline with nondecreasing knots vanishes from its last knot `t (i + k + 1)` on. -/
+theorem bSpline_eq_zero_of_le {t : ℕ → ℝ} (ht : Monotone t) (k i : ℕ) {x : ℝ}
+    (hx : t (i + k + 1) ≤ x) : bSpline t k i x = 0 :=
+  bSpline_eq_zero_of_notMem ht k i fun h => not_lt.2 hx h.2
 
 /-- A B-spline with nondecreasing knots is nonnegative. -/
 theorem bSpline_nonneg {t : ℕ → ℝ} (ht : Monotone t) (k i : ℕ) (x : ℝ) : 0 ≤ bSpline t k i x := by
@@ -265,10 +282,9 @@ theorem sum_mul_bSpline_succ {t : ℕ → ℝ} (ht : Monotone t) {k n : ℕ} {x 
   let G := fun i : ℕ =>
     c (i - 1) * ((t (i + k + 1) - x) / (t (i + k + 1) - t i) * bSpline t k i x)
   have hG0 : G 0 = 0 := by
-    have hnot : x ∉ Ico (t 0) (t (0 + k + 1)) := fun h =>
-      not_lt.2 hx.1 (by simpa only [Nat.zero_add] using h.2)
     dsimp only [G]
-    rw [bSpline_eq_zero_of_notMem ht k 0 hnot, mul_zero, mul_zero]
+    rw [bSpline_eq_zero_of_le ht k 0 (by simpa only [Nat.zero_add] using hx.1), mul_zero,
+      mul_zero]
   have hGn : G n = 0 := by
     dsimp only [G]
     rw [bSpline_eq_zero_of_notMem ht k n fun h => not_le.2 hx.2 h.1, mul_zero, mul_zero]

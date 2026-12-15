@@ -17,6 +17,7 @@ import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import Mathlib.LinearAlgebra.Dimension.OrzechProperty
 import TauCeti.Analysis.Calculus.Deriv.Polynomial
 import TauCeti.Analysis.Spline.BSpline.Marsden
+import TauCeti.Order.Monotone.Basic
 import TauCeti.RingTheory.Polynomial.DegreeLT
 
 /-!
@@ -40,6 +41,7 @@ independence of the B-splines and to the coefficients of a spline in the B-splin
 
 * `Filter.EventuallyEq.deBoorFix_eq`, `TauCeti.deBoorFix_sum_mul`: the functional is local, and
   linear on functions that are `C^k` at `ξ`.
+* `TauCeti.deBoorFix_sub_pow`: the functional maps the power `x ↦ (y - x) ^ k` to `ψ_{i,k}(y)`.
 * `TauCeti.deBoorFix_bSpline`: the duality `λᵢ N_{j,k} = δᵢⱼ`.
 * `TauCeti.deBoorFix_sum_mul_bSpline`: `λᵢ` extracts the coefficient of `N_{i,k}` from a
   combination of B-splines.
@@ -159,6 +161,14 @@ private theorem pairing_C_sub_X_pow {k : ℕ} (ξ y : ℝ) {φ : ℝ[X]} (hφ : 
   rw [pairing, Finset.sum_congr rfl hterm, hreflect,
     ← eval_eq_sum_range' (by rw [natDegree_taylor]; omega), taylor_eval, sub_add_cancel]
 
+/-- The de Boor–Fix functional `λᵢ` maps the power `x ↦ (y - x) ^ k` to
+`ψ_{i,k}(y) = (y - t (i + 1)) ⋯ (y - t (i + k))`, for every point `ξ`. -/
+theorem deBoorFix_sub_pow (t : ℕ → ℝ) (k i : ℕ) (ξ y : ℝ) :
+    deBoorFix t k i ξ (fun x => (y - x) ^ k) = ∏ j ∈ Finset.Icc 1 k, (y - t (i + j)) := by
+  rw [deBoorFix_eq_pairing (q := (C y - X) ^ k) (Eventually.of_forall fun x => by simp),
+    pairing_C_sub_X_pow ξ y ((natDegree_prod_le _ _).trans (by simp))]
+  simp [eval_prod]
+
 /-- On a nonempty knot interval `[t l, t (l + 1))` with `k ≤ l`, every polynomial of degree at
 most `k` is a combination of the `ψ_{l - k + a, k}`, with coefficients given by the pairing with
 the polynomial pieces of the B-splines. -/
@@ -192,10 +202,7 @@ private theorem deBoorFix_bSpline_of_le {t : ℕ → ℝ} (ht : Monotone t) {k l
     (hkl : k ≤ l) {ξ : ℝ} (hξ : ξ ∈ Ioo (t l) (t (l + 1))) (hil : i ≤ l) (hli : l ≤ i + k) :
     deBoorFix t k i ξ (bSpline t k j) = if i = j then 1 else 0 := by
   have hl : t l < t (l + 1) := hξ.1.trans hξ.2
-  have hev : bSpline t k j =ᶠ[𝓝 ξ] fun x => (bSplinePoly t k j l).eval x :=
-    eventually_of_mem (isOpen_Ioo.mem_nhds hξ) fun x hx =>
-      bSpline_eq_eval_bSplinePoly ht k j l (Ioo_subset_Ico_self hx)
-  rw [deBoorFix_eq_pairing hev]
+  rw [deBoorFix_eq_pairing (bSpline_eventuallyEq_eval_bSplinePoly ht k j l hξ)]
   set Ψ := fun a : Fin (k + 1) => ∏ m ∈ Finset.Icc 1 k, (X - C (t (l - k + a + m)))
   set a₀ : Fin (k + 1) := ⟨i - (l - k), by omega⟩
   have ha₀ : l - k + (a₀ : ℕ) = i := by simp only [a₀]; omega
@@ -219,27 +226,6 @@ private theorem deBoorFix_bSpline_of_le {t : ℕ → ℝ} (ht : Monotone t) {k l
   · rw [bSplinePoly_eq_zero t (by omega)]
     simp [pairing, show i ≠ j by omega]
 
-/-- A point `ξ ∈ (t i, t (i + k + 1))` that is not a knot lies in a knot interval
-`(t l, t (l + 1))` with `i ≤ l ≤ i + k`. -/
-private theorem exists_mem_Ioo_knots {t : ℕ → ℝ} (ht : Monotone t) {k i : ℕ} {ξ : ℝ}
-    (hξ : ξ ∈ Ioo (t i) (t (i + k + 1))) (hξt : ∀ m, t m ≠ ξ) :
-    ∃ l, i ≤ l ∧ l ≤ i + k ∧ ξ ∈ Ioo (t l) (t (l + 1)) := by
-  have hex : ∃ m, ξ < t (m + 1) := ⟨i + k, hξ.2⟩
-  set l := Nat.find hex
-  have hl1 : ξ < t (l + 1) := Nat.find_spec hex
-  have hil : i ≤ l := by
-    by_contra h
-    exact not_lt.2 ((ht (by omega : l + 1 ≤ i)).trans hξ.1.le) hl1
-  have hli : l ≤ i + k := Nat.find_min' hex hξ.2
-  have hl0 : t l < ξ := by
-    rcases Nat.eq_zero_or_pos l with h | h
-    · rw [h]
-      exact (ht (Nat.zero_le i)).trans_lt hξ.1
-    · have := Nat.find_min hex (show l - 1 < l by omega)
-      rw [show l - 1 + 1 = l by omega] at this
-      exact (not_lt.1 this).lt_of_ne (hξt l)
-  exact ⟨l, hil, hli, hl0, hl1⟩
-
 /-- **de Boor–Fix duality**: at a point `ξ ∈ (t i, t (i + k + 1))` that is not a knot, the
 de Boor–Fix functional `λᵢ` is dual to the B-splines of degree `k`:
 `λᵢ N_{j,k} = δᵢⱼ` for every `j`. -/
@@ -247,7 +233,7 @@ theorem deBoorFix_bSpline {t : ℕ → ℝ} (ht : Monotone t) (k i j : ℕ) {ξ 
     (hξ : ξ ∈ Ioo (t i) (t (i + k + 1))) (hξt : ∀ m, t m ≠ ξ) :
     deBoorFix t k i ξ (bSpline t k j) = if i = j then 1 else 0 := by
   -- `l` is the index of the knot interval `(t l, t (l + 1))` containing `ξ`.
-  obtain ⟨l, hil, hli, hl0, hl1⟩ := exists_mem_Ioo_knots ht hξ hξt
+  obtain ⟨l, hil, hli, hl0, hl1⟩ := ht.exists_mem_Ioo_of_mem_Ioo hξ hξt
   -- Prepending `k` copies of `t 0` to the knots makes the index of the knot interval at
   -- least `k`, so that all B-splines nonzero near `ξ` occur in Marsden's identity.
   set t' : ℕ → ℝ := fun m => t (m - k)
@@ -270,12 +256,10 @@ B-splines: at a point `ξ ∈ (t i, t (i + k + 1))` that is not a knot,
 theorem deBoorFix_sum_mul_bSpline {t : ℕ → ℝ} (ht : Monotone t) (k i : ℕ) {ξ : ℝ}
     (hξ : ξ ∈ Ioo (t i) (t (i + k + 1))) (hξt : ∀ m, t m ≠ ξ) (s : Finset ℕ) (c : ℕ → ℝ) :
     deBoorFix t k i ξ (fun x => ∑ j ∈ s, c j * bSpline t k j x) = if i ∈ s then c i else 0 := by
-  obtain ⟨l, -, -, hl⟩ := exists_mem_Ioo_knots ht hξ hξt
-  have hsmooth (j : ℕ) : ContDiffAt ℝ k (bSpline t k j) ξ :=
-    ((contDiff_aeval (bSplinePoly t k j l) k).contDiffAt (x := ξ)).congr_of_eventuallyEq <|
-      eventually_of_mem (isOpen_Ioo.mem_nhds hl) fun x hx => by
-        simp only [coe_aeval_eq_eval]
-        exact bSpline_eq_eval_bSplinePoly ht k j l (Ioo_subset_Ico_self hx)
+  obtain ⟨l, -, -, hl⟩ := ht.exists_mem_Ioo_of_mem_Ioo hξ hξt
+  have hsmooth (j : ℕ) : ContDiffAt ℝ k (bSpline t k j) ξ := by
+    refine ((contDiff_aeval (bSplinePoly t k j l) k).contDiffAt (x := ξ)).congr_of_eventuallyEq ?_
+    simpa only [coe_aeval_eq_eval] using bSpline_eventuallyEq_eval_bSplinePoly ht k j l hl
   rw [deBoorFix_sum_mul t k i s c fun j _ => hsmooth j]
   simp only [deBoorFix_bSpline ht k i _ hξ hξt, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq]
 
