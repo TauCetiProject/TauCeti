@@ -12,9 +12,10 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Unitary.B
 /-!
 # The implicit Q theorem
 
-A unitary reduction `Qᴴ * A * Q` of a square matrix `A` to upper Hessenberg form is determined,
-up to the phases of its columns, by the first column of `Q`, as soon as the subdiagonal entries of
-`Qᴴ * A * Q` are nonzero; only the last subdiagonal entry may vanish. This is what makes the
+Let `Qᴴ * A * Q` be a reduction of a square matrix `A` to upper Hessenberg form by a unitary `Q`.
+If the subdiagonal entries of `Qᴴ * A * Q` other than the last one are nonzero, then the first
+column of `Q` determines `Q` up to the phases of its columns, and the Hessenberg matrix
+`Qᴴ * A * Q` up to similarity by a diagonal unitary matrix. This is what makes the
 implicitly shifted QR algorithm work: a step may be computed by any unitary `U` whose first column
 is that of the explicit QR factor and which restores Hessenberg form.
 
@@ -37,7 +38,8 @@ needed. A unitary upper triangular matrix is diagonal.
   Hessenberg `H`, any shift `k` and `H - k • 1 = Q * R` with `Q` unitary and `R` upper triangular,
   a unitary `U` whose first column is a multiple of that of `Q` and with `Uᴴ * H * U` upper
   Hessenberg satisfies `U = Q * S` and `Uᴴ * H * U = Sᴴ * (R * Q + k • 1) * S` for a phase matrix
-  `S`. This holds also when `k` is an eigenvalue of `H`, where the step deflates.
+  `S`. This holds also when `k` is an eigenvalue of `H`; for order at least two the step then
+  deflates (`Matrix.IsUnreducedHessenberg.shiftedQRStep_apply_last_of_det_eq_zero`).
 
 ## References
 
@@ -107,9 +109,10 @@ theorem exists_phase_eq_mul_of_isUpperHessenberg {A Q U : Matrix (Fin (n + 1)) (
 /-- **The implicitly shifted QR step.** Let `H` be unreduced Hessenberg of order `n + 1`, `k` any
 shift and `H - k • 1 = Q * R` with `Q` unitary and `R` upper triangular. If `U` is unitary, its
 first column is `σ` times that of `Q` and `Uᴴ * H * U` is upper Hessenberg, then `U = Q * S` and
-`Uᴴ * H * U = Sᴴ * (R * Q + k • 1) * S` for a phase matrix `S = diagonal s`, `‖s i‖ = 1`. When
-`k` is an eigenvalue of `H` the step `R * Q + k • 1` deflates, and only its last subdiagonal entry
-vanishes. -/
+`Uᴴ * H * U = Sᴴ * (R * Q + k • 1) * S` for a phase matrix `S = diagonal s`, `‖s i‖ = 1`. The
+shift `k` may be an eigenvalue of `H`. If moreover `n > 0`, then the last subdiagonal entry of the
+step `R * Q + k • 1`, and no other, vanishes; see
+`Matrix.IsUnreducedHessenberg.shiftedQRStep_apply_last_of_det_eq_zero` for this deflation. -/
 theorem exists_phase_eq_shiftedQRStep {H Q R U : Matrix (Fin (n + 1)) (Fin (n + 1)) 𝕜}
     (hH : H.IsUnreducedHessenberg) (k : 𝕜)
     (hQ : Q ∈ unitary (Matrix (Fin (n + 1)) (Fin (n + 1)) 𝕜)) (hR : R.IsUpperTriangular)
@@ -124,12 +127,6 @@ theorem exists_phase_eq_shiftedQRStep {H Q R U : Matrix (Fin (n + 1)) (Fin (n + 
   · -- the subdiagonal entries but the last are those of the leading block of order `n`
     intro i j hij hin
     have hsub := hH.isUnreducedHessenberg_submatrix_castSucc_shiftedQRStep k hR hQR
-    cases n with
-    | zero => omega
-    | succ n =>
-      obtain ⟨j, rfl⟩ : ∃ j' : Fin n, j = j'.castSucc.castSucc :=
-        ⟨⟨j.val, by omega⟩, Fin.ext (by simp)⟩
-      obtain rfl : i = j.succ.castSucc := Fin.ext (by simpa using hij)
-      simpa using hsub.apply_succ_castSucc_ne_zero j
+    exact (isUnreducedHessenberg_fin_iff.1 hsub).2 ⟨i.val, hin⟩ ⟨j.val, by omega⟩ hij
 
 end TauCeti

@@ -403,12 +403,14 @@ theorem isTridiagonal_fin_iff [Zero R] {n : ℕ} {M : Matrix (Fin n) (Fin n) R} 
   exact and_congr_right fun _ ↦ forall_comm
 
 /-- **Hessenberg intertwiners are upper triangular.** Let `K` and `H` be upper Hessenberg of order
-`n + 1` over a semiring without zero divisors, and `K * W = W * H`. If the first column of `W`
-vanishes below the diagonal and the subdiagonal entries `H i j`, `i = j + 1`, with `i < n` are
-nonzero, then `W` is upper triangular. The last subdiagonal entry `H n (n - 1)` may vanish. -/
-theorem IsUpperHessenberg.isUpperTriangular_of_mul_eq_mul [Semiring R] [NoZeroDivisors R] {n : ℕ}
-    {K W H : Matrix (Fin (n + 1)) (Fin (n + 1)) R} (hK : K.IsUpperHessenberg)
-    (hH : H.IsUpperHessenberg) (hKW : K * W = W * H) (hW : ∀ i, i ≠ 0 → W i 0 = 0)
+`n + 1` over a semiring without zero divisors, which need not be associative or have a unit, and
+let `K * W = W * H`. If the first column of `W` vanishes below the diagonal and the subdiagonal
+entries `H i j`, `i = j + 1`, with `i < n` are nonzero, then `W` is upper triangular. The last
+subdiagonal entry `H n (n - 1)` may vanish. -/
+theorem IsUpperHessenberg.isUpperTriangular_of_mul_eq_mul [NonUnitalNonAssocSemiring R]
+    [NoZeroDivisors R] {n : ℕ} {K W H : Matrix (Fin (n + 1)) (Fin (n + 1)) R}
+    (hK : K.IsUpperHessenberg) (hH : H.IsUpperHessenberg) (hKW : K * W = W * H)
+    (hW : ∀ i, i ≠ 0 → W i 0 = 0)
     (hsub : ∀ i j : Fin (n + 1), i.val = j.val + 1 → i.val < n → H i j ≠ 0) :
     W.IsUpperTriangular := by
   rw [isUpperHessenberg_fin_iff] at hK hH
