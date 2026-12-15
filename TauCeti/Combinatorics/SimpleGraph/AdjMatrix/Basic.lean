@@ -73,6 +73,8 @@ The disjoint-union matrix identities are adapted from B. Braams, `lean-ASGT`
   to `d` (`SimpleGraph.IsRegularOfDegree.sum_adjMatrix_apply`).
 * `Matrix.of_one_mul_of_one`: the product of two all-ones matrices is `n J`, where `n` is the
   inner dimension.
+* `SimpleGraph.adjMatrix_ne_smul_one_add_smul_of_one`: the adjacency matrix of a graph that is
+  neither complete nor edgeless is not a linear combination of the identity and `J`.
 * `SimpleGraph.submatrix_adjMatrix_induce`: a principal submatrix of the adjacency matrix is the
   adjacency matrix of the induced graph.
 * `SimpleGraph.det_submatrix_adjMatrix_fin_two`, `SimpleGraph.det_submatrix_adjMatrix_fin_three`:
@@ -318,6 +320,19 @@ theorem _root_.Matrix.of_one_mul_of_one {l m n : Type*} [Fintype m] [NonAssocSem
       (Fintype.card m : R) • Matrix.of (fun _ _ ↦ (1 : R)) := by
   ext
   simp [Matrix.mul_apply]
+
+/-- The adjacency matrix of a graph that is neither complete nor edgeless is not a linear
+combination `c I + d J` of the identity and the all-ones matrix: such a combination has the same
+entry `d` at an adjacent pair and at a pair of distinct nonadjacent vertices. -/
+theorem adjMatrix_ne_smul_one_add_smul_of_one [DecidableEq V] [NonAssocSemiring R] [Nontrivial R]
+    (htop : G ≠ ⊤) (hbot : G ≠ ⊥) (c d : R) :
+    G.adjMatrix R ≠ c • 1 + d • Matrix.of (fun _ _ ↦ (1 : R)) := by
+  intro hA
+  obtain ⟨v, w, hvw⟩ := ne_bot_iff_exists_adj.1 hbot
+  obtain ⟨x, y, hxy, hnxy⟩ := ne_top_iff_exists_not_adj.1 htop
+  have h1 : 1 = d := by simpa [hvw, hvw.ne] using congr_fun₂ hA v w
+  have h0 : 0 = d := by simpa [hnxy, hxy] using congr_fun₂ hA x y
+  exact zero_ne_one (h0.trans h1.symm)
 
 /-! ### Small minors -/
 
