@@ -11,7 +11,7 @@ public import TauCeti.NumberTheory.NumberField.Global.RayClass.PurelyFinite
 import TauCeti.Algebra.Group.PowMonoidHom
 import TauCeti.Data.Nat.Factorization.Basic
 import TauCeti.FieldTheory.Galois.Restriction
-import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.Tower
+import TauCeti.NumberTheory.NumberField.Embeddings
 
 /-!
 # Primary layers of ray class fields
@@ -23,7 +23,7 @@ Using `primarySubfield`, `le_primaryRayClassField_iff` characterizes the contain
 subfields by their `p`-power degree and `primaryRayClassField_mono` gives inclusions
 for dividing moduli. Using `finrank_rayClassField`, `finrank_primaryRayClassField`
 computes the degree as the `ordProj` of the ray class number.
-Using `finrank_rayClassField_rayClassField`, `finrank_primaryRayClassField_primaryRayClassField`
+`finrank_primaryRayClassField_primaryRayClassField`
 computes the relative degree for dividing moduli from the kernel of `classMap`.
 For the trivial lower modulus, `finrank_primaryRayClassField_one_primaryRayClassField`
 expresses the degree over the primary Hilbert class field using `rayClassToClassGroup`.
@@ -123,35 +123,27 @@ is one. -/
     primaryRayClassField 𝔪 p = ⊥ ↔ ordProj[p] (Nat.card (RayClassGroup 𝔪)) = 1 := by
   rw [← finrank_primaryRayClassField, IntermediateField.finrank_eq_one_iff]
 
-/-- For `h : 𝔪 ∣ 𝔫`, when the primary ray class fields form a tower over `K`,
-the degree of the upper field over the lower field is `ordProj[p]` of the order of the
+/-- For `h : 𝔪 ∣ 𝔫`, the dimension of the upper primary ray class field over the lower one
+is independent of the scalar action. It equals `ordProj[p]` of the order of the
 kernel of `classMap h` (the `p`-part when `p` is prime). -/
 theorem finrank_primaryRayClassField_primaryRayClassField {𝔪 𝔫 : Modulus K}
     (h : 𝔪 ∣ 𝔫) (p : ℕ)
-    [Algebra (primaryRayClassField 𝔪 p) (primaryRayClassField 𝔫 p)]
-    [IsScalarTower K (primaryRayClassField 𝔪 p) (primaryRayClassField 𝔫 p)] :
+    [Module (primaryRayClassField 𝔪 p) (primaryRayClassField 𝔫 p)] :
     Module.finrank (primaryRayClassField 𝔪 p) (primaryRayClassField 𝔫 p) =
       ordProj[p] (Nat.card (classMap h).ker) := by
-  let inst : Algebra (rayClassField 𝔪) (rayClassField 𝔫) :=
-    (inclusion (rayClassField_mono h)).toAlgebra
-  have : IsScalarTower K (rayClassField 𝔪) (rayClassField 𝔫) :=
-    IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
-  have hfull := finrank_rayClassField_mul_card 𝔪 𝔫
-  rw [finrank_rayClassField_rayClassField h, mul_comm] at hfull
-  have : Module.Free (primaryRayClassField 𝔪 p) (primaryRayClassField 𝔫 p) :=
-    .of_divisionRing ..
-  have hprimary := Module.finrank_mul_finrank K
+  have hfull := Subgroup.card_ker_mul_card_of_surjective (classMap_surjective h)
+  rw [mul_comm] at hfull
+  have hprimary := Module.finrank_mul_finrank_of_numberField K
     (primaryRayClassField 𝔪 p) (primaryRayClassField 𝔫 p)
   rw [finrank_primaryRayClassField, finrank_primaryRayClassField, ← hfull,
     Nat.ordProj_mul p Nat.card_pos.ne' Nat.card_pos.ne'] at hprimary
   exact Nat.eq_of_mul_eq_mul_left (Nat.ordProj_pos _ _) hprimary
 
-/-- In a tower over `K`, the degree of the primary ray class field over the primary
+/-- The degree of the primary ray class field over the primary
 Hilbert class field is `ordProj[p]` of the order of the kernel of `rayClassToClassGroup`
 (the `p`-part when `p` is prime). -/
 theorem finrank_primaryRayClassField_one_primaryRayClassField (𝔪 : Modulus K) (p : ℕ)
-    [Algebra (primaryRayClassField (Modulus.one K) p) (primaryRayClassField 𝔪 p)]
-    [IsScalarTower K (primaryRayClassField (Modulus.one K) p) (primaryRayClassField 𝔪 p)] :
+    [Module (primaryRayClassField (Modulus.one K) p) (primaryRayClassField 𝔪 p)] :
     Module.finrank (primaryRayClassField (Modulus.one K) p) (primaryRayClassField 𝔪 p) =
       ordProj[p] (Nat.card (rayClassToClassGroup 𝔪).ker) := by
   rw [ker_rayClassToClassGroup_eq_ker_classMap_one_dvd]
@@ -159,11 +151,10 @@ theorem finrank_primaryRayClassField_one_primaryRayClassField (𝔪 : Modulus K)
 
 /-- The degree above the primary ray field is prime to `p`. -/
 theorem not_dvd_finrank_primaryRayClassField_rayClassField (𝔪 : Modulus K) {p : ℕ} (hp : p.Prime)
-    [Algebra (primaryRayClassField 𝔪 p) (rayClassField 𝔪)]
-    [IsScalarTower K (primaryRayClassField 𝔪 p) (rayClassField 𝔪)] :
+    [Module (primaryRayClassField 𝔪 p) (rayClassField 𝔪)] :
     ¬ p ∣ Module.finrank (primaryRayClassField 𝔪 p) (rayClassField 𝔪) := by
-  have : Module.Free (primaryRayClassField 𝔪 p) (rayClassField 𝔪) := .of_divisionRing ..
-  have hmul := Module.finrank_mul_finrank K (primaryRayClassField 𝔪 p) (rayClassField 𝔪)
+  have hmul := Module.finrank_mul_finrank_of_numberField K
+    (primaryRayClassField 𝔪 p) (rayClassField 𝔪)
   rw [finrank_primaryRayClassField, finrank_rayClassField] at hmul
   have hdeg : Module.finrank (primaryRayClassField 𝔪 p) (rayClassField 𝔪) =
       ordCompl[p] (Nat.card (RayClassGroup 𝔪)) :=

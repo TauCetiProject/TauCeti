@@ -37,7 +37,8 @@ of its blocks on both sides by the corresponding diagonal blocks.
 A scalar multiple of a block triangular matrix is block triangular.
 
 On a single diagonal block `{i | b i = a}` of a ranking `b`, the square block of a product of two
-block triangular matrices is the product of their square blocks, and the block diagonal matrix
+block triangular matrices is the product of their square blocks, the square block of a block
+triangular matrix with unit determinant has unit determinant, and the block diagonal matrix
 with prescribed diagonal blocks on the fibres of `b` is block triangular with those blocks.
 Mathlib's nonsingular inverse `M⁻¹` preserves zero entries from columns in a subset `s` to rows
 outside `s`.
@@ -90,6 +91,8 @@ identity matrices.
   conjugate transposition reverses the ranking of a block triangular matrix.
 * `Matrix.BlockTriangular.toSquareBlock_mul`: on a diagonal block, the product of block
   triangular matrices is the product of their blocks.
+* `Matrix.BlockTriangular.isUnit_det_toSquareBlock`: the diagonal blocks of a block triangular
+  matrix with unit determinant have unit determinant.
 * `Matrix.blockTriangular_reindex_blockDiagonal'` and `Matrix.toSquareBlock_reindex_blockDiagonal'`:
   the block diagonal matrix with the blocks `M a` on the fibres of `b` is block triangular with
   diagonal blocks `M a`.
@@ -347,6 +350,19 @@ public theorem BlockTriangular.toSquareBlock_mul [Fintype m] [LinearOrder α]
   rcases lt_or_gt_of_ne k.property with hk | hk
   · rw [hA (i.property.symm ▸ hk : b k < b i), zero_mul]
   · rw [hB (j.property.symm ▸ hk : b j < b k), mul_zero]
+
+/-- The diagonal blocks of a block triangular matrix with unit determinant have unit
+determinant. -/
+public theorem BlockTriangular.isUnit_det_toSquareBlock [Fintype m] [DecidableEq m] [CommRing R]
+    [LinearOrder α] {b : m → α} {A : Matrix m m R} (hA : A.BlockTriangular b)
+    (h : IsUnit A.det) (a : α) : IsUnit (A.toSquareBlock b a).det := by
+  classical
+  by_cases ha : a ∈ Finset.univ.image b
+  · rw [hA.det] at h
+    exact isUnit_of_dvd_unit (Finset.dvd_prod_of_mem (fun a ↦ (A.toSquareBlock b a).det) ha) h
+  · have : IsEmpty {i // b i = a} :=
+      ⟨fun i ↦ ha (Finset.mem_image.2 ⟨i, Finset.mem_univ _, i.property⟩)⟩
+    simp
 
 /-- The diagonal blocks of the identity matrix are identity matrices. -/
 public theorem toSquareBlock_one [DecidableEq m] [Zero R] [One R] (b : m → α) (a : α) :
