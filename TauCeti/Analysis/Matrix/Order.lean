@@ -34,14 +34,11 @@ convex combination of them, whose spectrum therefore lies in `[a, b]` as well.
 * `Matrix.submatrix_le_submatrix_iff`: `A.submatrix e e ≤ B.submatrix e e ↔ A ≤ B` for an
   equivalence `e`.
 * `Matrix.conjTranspose_mul_mul_le_conjTranspose_mul_mul`: rectangular congruence is monotone.
-<<<<<<< HEAD
 * `Matrix.exists_le_mul_eq_mul_smul`: a positive semidefinite matrix has a majorant preserving
   the range of a given isometry, with prescribed scaling of its compression.
-=======
 * `Matrix.IsHermitian.le_of_re_star_dotProduct_mulVec_le`: a Hermitian matrix `A` is at most `B`
   in the Loewner order when `RCLike.re (star x ⬝ᵥ A *ᵥ x) ≤ RCLike.re (star x ⬝ᵥ B *ᵥ x)` for all
   vectors `x`.
->>>>>>> a2dfc5b3fa (feat(DualWeylModule/Branching): multi-place integral branching matrices with norm bounds and uniqueness)
 * `Matrix.IsHermitian.spectrum_one_sub_smul_add_smul_subset`: the real spectrum of a convex
   combination of Hermitian matrices whose spectra lie in an interval lies in that interval.
 -/
