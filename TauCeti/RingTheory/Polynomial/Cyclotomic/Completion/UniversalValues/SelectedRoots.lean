@@ -27,8 +27,9 @@ elements of `R[q]^S` (`TauCeti.CycloCompletion.pi_evalRoot_injective`). Over `�
 irreducible over `ℚ`, so the values at infinitely many roots of prime order determine an element of
 the Habiro ring.
 
-The irreducibility cannot be dropped: over `ℂ`, where `Φ_4 = (q - i)(q + i)`, evaluation at `i`
-kills the class of `q - i` modulo `Φ_4`, which is not zero.
+The irreducibility cannot be dropped from `TauCeti.CycloCompletion.evalRoot_eq_zero_iff`: over
+`ℂ`, where `Φ_4 = (q - i)(q + i)`, evaluation at `i` kills the class of `q - i` modulo `Φ_4`, which
+is not zero.
 
 ## Main results
 
@@ -59,7 +60,7 @@ variable {R : Type*} [CommRing R] {S T : Set ℕ}
 is irreducible over `F`, a completed element vanishes at `ζ` exactly when its residue modulo `Φ_n`
 vanishes. -/
 theorem evalRoot_eq_zero_iff {F K : Type*} [Field F] [Algebra R F] [FaithfulSMul R F]
-    [CommRing K] [Nontrivial K] [Algebra R K] [Algebra F K] [IsScalarTower R F K] {n : ℕ}
+    [Ring K] [Nontrivial K] [Algebra R K] [Algebra F K] [IsScalarTower R F K] {n : ℕ}
     (hn : n ∈ S) {ζ : K} (hζ : aeval ζ (cyclotomic n R) = 0) (hirr : Irreducible (cyclotomic n F))
     {x : CycloCompletion R S} :
     evalRoot hn ζ hζ x = 0 ↔
@@ -76,7 +77,7 @@ for each `m ∈ T` in a nontrivial algebra `K` over a field `F` containing `R`. 
 `m ∈ T`, is irreducible over `F`, the values at the selected roots determine the elements of
 `R[q]^S`. -/
 theorem pi_evalRoot_injective [Algebra.IsAlgebraic ℤ R] {F K : Type*} [Field F] [Algebra R F]
-    [FaithfulSMul R F] [CommRing K] [Nontrivial K] [Algebra R K] [Algebra F K]
+    [FaithfulSMul R F] [Ring K] [Nontrivial K] [Algebra R K] [Algebra F K]
     [IsScalarTower R F K] (hS : IsCycloAdjConnected R S) (hTS : T ⊆ S) {n : ℕ} (hn : n ∈ S)
     (hadj : {m | m ∈ T ∧ CycloAdjacent R n m}.Infinite) (ζ : T → K)
     (hζ : ∀ m : T, aeval (ζ m) (cyclotomic (m : ℕ) R) = 0)
