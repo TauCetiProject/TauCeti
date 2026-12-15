@@ -21,7 +21,8 @@ conformal band chart `Φ` of `U` (`TauCeti.ConformalBandChart`) whose chart is
 whose conformal scale is that of `φ'_q`. On the part `s ≥ 0` of the end, let the conformal factor
 `r √ρ` of the metric `ρ (ds² + dt²)` read in the chart lie between two positive constants `a` and
 `b`. The input end at `1` of the capped surface `ℂ ∖ {1}` (`c = 0`) and its output end recentred at
-`c ∈ [0, 1]` are such ends.
+`c ∈ [0, 1]` are such ends, and so are the ends of the pair of pants `ℂ ∖ {0, 1}` (`c = 0`) and its
+output end recentred at `c ∈ [0, 1]`, on which the input-exchange family lives.
 
 Let `u` solve on `U` the Floer equation of a Hamiltonian perturbation `K` which, read through the
 translated end, is `H_q(t) dt` far out, for almost complex structures equal to `J_q(t)` there; let
@@ -63,7 +64,8 @@ must be uniform in `R`, and this file proves them.
 These are the estimates at a translated end of any domain of the corresponding statements at a
 fixed end of the pair of pants (in the namespace `TauCeti.SymplecticForm`,
 `exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_preglueEnd_le`, and
-`TauCeti.Floer.exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueEnd_apply_le`). The third
+`TauCeti.Floer.exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueEnd_apply_le`, which is
+derived from the bound here). The third
 input of the iteration, right inverses of the linearized operator bounded uniformly in `R`, comes
 from the linear gluing theorems at the end.
 
@@ -487,16 +489,6 @@ private theorem exists_eventually_continuousOn_and_norm_scaledEndError_le_of_tra
   exact mul_le_mul_of_nonneg_left (hR ζ ⟨by simp only [mem_Ioi]; linarith [hζ.1.1], hζ.2⟩)
     (by positivity)
 
-/-- If the conformal factor `r √ρ` read in a band chart lies between `a > 0` and `b` at `ζ`, then
-the area factor `ρ r²` is at most `b²` there. -/
-private theorem mul_sq_scale_le_sq_of_le_scale_mul_sqrt {U : Set (ℝ × ℝ)} (Φ : ConformalBandChart U)
-    {ρ : ℝ × ℝ → ℝ} {a b : ℝ} (ha : 0 < a) {ζ : ℝ × ℝ} (hρa : a ≤ Φ.scale ζ * √(ρ (Φ.chart ζ)))
-    (hρb : Φ.scale ζ * √(ρ (Φ.chart ζ)) ≤ b) : ρ (Φ.chart ζ) * Φ.scale ζ ^ 2 ≤ b ^ 2 := by
-  have hs : 0 < √(ρ (Φ.chart ζ)) := pos_of_mul_pos_right (ha.trans_le hρa) (Φ.scale_pos ζ).le
-  calc ρ (Φ.chart ζ) * Φ.scale ζ ^ 2 = (Φ.scale ζ * √(ρ (Φ.chart ζ))) ^ 2 := by
-        rw [mul_pow, Real.sq_sqrt (Real.sqrt_pos.1 hs).le, mul_comm]
-    _ ≤ b ^ 2 := pow_le_pow_left₀ (mul_nonneg (Φ.scale_pos ζ).le hs.le) hρb 2
-
 /-- **The pre-gluing error at a translated end in `Lᵖ` of the metric.** Let `Φ` be a conformal band
 chart of an open set `U` with chart `ζ ↦ φ'_q(ζ) + (c, 0)` and the conformal scale of `φ'_q`,
 mapping the part `s > 0` into `U`, and let the conformal factor `r √ρ` of a weight `ρ` read in the
@@ -594,7 +586,7 @@ exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_preglueAffineEnd
   obtain ⟨h₁, h₂⟩ := Φ.memLp_and_eLpNorm_inv_sqrt_smul_le_of_ae_eq_inv_smul_indicator hρ
     (measurableSet_Icc.prod measurableSet_Icc) (by rw [hN2]; exact ENNReal.ofReal_ne_top) ha
     (fun ζ hζ ↦ hρa ζ (hN0 ζ hζ))
-    (fun ζ hζ ↦ mul_sq_scale_le_sq_of_le_scale_mul_sqrt Φ ha (hρa ζ (hN0 ζ hζ)) (hρb ζ (hN0 ζ hζ)))
+    (fun ζ hζ ↦ Φ.mul_sq_scale_le_sq_of_scale_mul_sqrt_le (hρb ζ (hN0 ζ hζ)))
     (hcont.aestronglyMeasurable
       (measurableSet_Icc.prod measurableSet_Icc)) hbd hg p
   have hc0 : 0 ≤ c' * Real.exp (-(κ * R)) :=

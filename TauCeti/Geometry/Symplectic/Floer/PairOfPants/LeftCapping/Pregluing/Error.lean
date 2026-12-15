@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Pregluing.Error
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping.OutputEnd
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Output
 
 /-!
 # The Newton estimates at the ends of the capped input-exchange family
