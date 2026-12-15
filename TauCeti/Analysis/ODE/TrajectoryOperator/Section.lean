@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.ODE.TrajectoryOperator.TimeDependentSection
-import TauCeti.Topology.ContinuousMap.Bounded.Normed
+public import TauCeti.Topology.ContinuousMap.Bounded.Normed
 import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Basic
 
 /-!
@@ -385,10 +385,37 @@ variable [ProperSpace F]
 omit [NormedSpace ℝ F] [CompleteSpace F] in
 /-- On a proper space a locally Lipschitz field, seen as a family constant in time, is Lipschitz on
 every closed ball around `0`, uniformly in time. -/
-private theorem exists_lipschitzOnWith_closedBall_of_locallyLipschitz (hV : LocallyLipschitz V)
+theorem exists_lipschitzOnWith_closedBall_of_locallyLipschitz (hV : LocallyLipschitz V)
     (R : ℝ) : ∃ K, ∀ _ : ℝ, LipschitzOnWith K V (closedBall 0 R) :=
   (hV.locallyLipschitzOn.exists_lipschitzOnWith_of_compact (isCompact_closedBall 0 R)).imp
     fun _ hK _ ↦ hK
+
+omit [CompleteSpace F] [ProperSpace F] in
+/-- At each point `x`, a `C¹` field `W` has derivative `fderiv ℝ W x`, read at any time `t` in
+its derivative bundled as a family of bounded continuous functions constant in time. -/
+theorem hasFDerivAt_constCLM_fderiv {W : F → F} (hW : ContDiff ℝ 1 W) (t : ℝ) (x : F) :
+    HasFDerivAt W (BoundedContinuousFunction.constCLM ℝ ℝ (fderiv ℝ W x) t) x := by
+  simpa using (hW.differentiable one_ne_zero x).hasFDerivAt
+
+omit [CompleteSpace F] in
+/-- On a proper space, the derivative of a `C^{m+1}` field, bundled as a family of bounded
+continuous functions constant in time, is uniformly `Cᵐ` on every closed ball. -/
+theorem uniformContDiffOn_constCLM_fderiv {W : F → F} {m : ℕ} (hW : ContDiff ℝ (m + 1) W)
+    (R : ℝ) :
+    UniformContDiffOn ℝ m
+      (fun x ↦ BoundedContinuousFunction.constCLM ℝ ℝ (fderiv ℝ W x) : F → ℝ →ᵇ (F →L[ℝ] F))
+      (closedBall 0 R) :=
+  ((hW.fderiv_right le_rfl).contDiffOn.uniformContDiffOn univ_mem
+    (isCompact_closedBall 0 R)).continuousLinearMap_comp _
+
+omit [CompleteSpace F] in
+/-- On a proper space, the derivative of a `C¹` field, bundled as a family of bounded continuous
+functions constant in time, is uniformly continuous on every closed ball. -/
+theorem uniformContinuousOn_constCLM_fderiv {W : F → F} (hW : ContDiff ℝ 1 W) (R : ℝ) :
+    UniformContinuousOn
+      (fun x ↦ BoundedContinuousFunction.constCLM ℝ ℝ (fderiv ℝ W x) : F → ℝ →ᵇ (F →L[ℝ] F))
+      (closedBall 0 R) :=
+  (uniformContDiffOn_constCLM_fderiv (m := 0) (by simpa using hW) R).uniformContinuousOn
 
 /-- For a locally Lipschitz field `V` on a proper space and a reference path `γ` with bounded
 range, the difference `s ↦ V (γ s + ξ s) - V (γ s)` along a Sobolev path `ξ`, evaluated through
@@ -569,10 +596,7 @@ theorem contDiff_boundedTrajectorySection (hV : LocallyLipschitz V) (hγ : Conti
   have hVm : ContDiff ℝ (m + 1) V := hVn.of_le (by exact_mod_cast hm)
   rw [boundedTrajectorySection_eq_boundedTimeDependentTrajectorySection]
   exact contDiff_boundedTimeDependentTrajectorySection _ _ hγ hb hp
-    (V' := fun x ↦ BoundedContinuousFunction.constCLM ℝ ℝ (fderiv ℝ V x))
-    (fun _ x ↦ by simpa using (hVm.differentiable (by simp) x).hasFDerivAt)
-    fun R ↦ ((hVm.fderiv_right le_rfl).contDiffOn.uniformContDiffOn univ_mem
-      (isCompact_closedBall 0 R)).continuousLinearMap_comp _
+    (hasFDerivAt_constCLM_fderiv (hVm.of_le (by simp))) (uniformContDiffOn_constCLM_fderiv hVm)
 
 end LocallyLipschitz
 
