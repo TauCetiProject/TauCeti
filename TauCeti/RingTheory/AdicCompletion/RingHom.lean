@@ -34,7 +34,7 @@ public section
 image of `ι` modulo every power of `I`. Two ring homomorphisms from `B` into a `J`-adically
 Hausdorff ring which carry `I` into `J` and agree on the image of `ι` are equal. -/
 theorem IsHausdorff.ringHom_ext_of_forall_exists_sub_mem_pow {R B T : Type*} [Semiring R]
-    [CommRing B] [CommRing T] {I : Ideal B} {J : Ideal T} [IsHausdorff J T] {ι : R →+* B}
+    [Ring B] [CommRing T] {I : Ideal B} {J : Ideal T} [IsHausdorff J T] {ι : R →+* B}
     (hι : ∀ (n : ℕ) (b : B), ∃ r : R, b - ι r ∈ I ^ n) {g h : B →+* T} (hg : I ≤ J.comap g)
     (hh : I ≤ J.comap h) (H : g.comp ι = h.comp ι) : g = h :=
   RingHom.coe_inj <| IsHausdorff.funext' J fun n b ↦ by
