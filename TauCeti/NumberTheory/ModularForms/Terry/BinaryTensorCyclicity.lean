@@ -264,7 +264,7 @@ theorem canonicalSerreCoefficientNumerator_mdifferentiable
       rw [Matrix.det_apply']
       simp only [Finset.sum_apply]]
     apply MDifferentiable.sum
-    intro σ hσ
+    intro σ _
     exact mdifferentiable_const.mul
       (MDifferentiable.prod (t := Finset.univ) (fun i _ ↦ hB (σ i) i))
   have hadj (i k : Fin 4) : MDiff (fun z ↦ (A z).adjugate i k) := by
@@ -559,7 +559,8 @@ theorem canonicalSerreCompanionSystem_analyticAt_of_coefficients (K : ℂ)
     rw [analyticAt_pi_iff]
     intro j
     fin_cases i <;> fin_cases j <;>
-      simp [canonicalSerreCompanionMatrix] <;> fun_prop
+      simp only [canonicalSerreCompanionMatrix, Matrix.of_apply, Fin.zero_eta, Fin.isValue,
+        Matrix.cons_val_zero, Matrix.cons_val_succ'] <;> fun_prop
   have hL := matrixToContinuousLinearMap.comp_analyticOnNhd hM
   have hscaled : AnalyticOnNhd ℂ (fun z ↦
       (2 * Real.pi * Complex.I) • matrixToContinuousLinearMap
@@ -1119,9 +1120,14 @@ theorem tensorSystemMatrix_mulVec_tensorJetFrame_col [CommRing R]
   have hg₀ := congrFun (hG (tensorRightIndex m)) 0
   have hg₁ := congrFun (hG (tensorRightIndex m)) 1
   fin_cases m <;> ext i <;> fin_cases i <;>
-    simp [secondOrderEulerCompanion, Matrix.mulVec, dotProduct, Fin.sum_univ_two,
-      Fin.sum_univ_four, tensorSystemMatrix, tensorJetFrame, tensorLeftIndex, tensorRightIndex,
-      tensorIndicialSpectrum] at hf₀ hf₁ hg₀ hg₁ ⊢
+    dsimp only [secondOrderEulerCompanion, tensorSystemMatrix, tensorJetFrame, tensorLeftIndex,
+      tensorRightIndex, tensorIndicialSpectrum, Matrix.of_apply] at hf₀ hf₁ hg₀ hg₁ ⊢
+  all_goals
+    simp only [Matrix.mulVec, dotProduct, Fin.sum_univ_two, Fin.sum_univ_four, Matrix.of_apply,
+      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.cons_val_three,
+      Matrix.vecHead, Matrix.vecTail, Matrix.cons_val_succ, Matrix.cons_val_succ',
+      Fin.zero_eta, Fin.isValue, Function.comp_apply, Pi.smul_apply, col_apply, smul_eq_mul]
+      at hf₀ hf₁ hg₀ hg₁ ⊢
   all_goals first
     | (linear_combination G 0 0 * hf₀ + F 0 0 * hg₀)
     | (linear_combination G 0 0 * hf₁ + F 1 0 * hg₀)
