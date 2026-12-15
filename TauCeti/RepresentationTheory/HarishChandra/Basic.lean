@@ -32,11 +32,12 @@ two functors are adjoint on both sides:
   composing `Res ⊣ Ind` for finite index with the averaging adjunction between invariants and
   inflation.
 
-Both functors are exact. Harish-Chandra induction preserves all colimits and all finite limits,
-for every subgroup `P` and every coefficient ring: inflation is exact, and induction from a
-subgroup is exact because `k[G]` is free over `k[P]`. Harish-Chandra restriction preserves all
-limits, and it preserves all colimits when `U` is finite of order invertible in `k`, by the
-averaging projection onto `U`-invariants.
+Harish-Chandra induction is always exact; Harish-Chandra restriction is left exact, and it is
+exact when `U` is finite of order invertible in `k`. Harish-Chandra induction preserves all
+colimits and all finite limits, for every subgroup `P` and every coefficient ring: inflation is
+exact, and induction from a subgroup is exact because `k[G]` is free over `k[P]`. Harish-Chandra
+restriction preserves all limits, and it preserves all colimits when `U` is finite of order
+invertible in `k`, by the averaging projection onto `U`-invariants.
 
 For a finite reductive group in characteristic `p`, the unipotent radical `U` is a `p`-group, so
 the second adjunction and the exactness of restriction apply whenever `p` is invertible in `k`.
