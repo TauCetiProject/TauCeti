@@ -5,14 +5,7 @@ Authors: Bastiaan J Braams
 -/
 module
 
-public import Mathlib.Analysis.InnerProductSpace.PiL2
-public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
-public import Mathlib.Analysis.SpecialFunctions.Pow.Real
-public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
-import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform
-import Mathlib.Tactic.LinearCombination
-import Mathlib.Tactic.Module
-import Mathlib.MeasureTheory.Integral.Lebesgue.Add
+public import TauCeti.Analysis.PDE.HeatKernel.Basic
 
 /-!
 # The Thomas and Matérn cluster kernels
@@ -28,9 +21,13 @@ classical kernels on `ℝᵈ` (as `EuclideanSpace ℝ (Fin d)`):
   radius `R`, whose self-convolution at `(x, y)` is the volume of the lens
   `B(x, R) ∩ B(y, R)` divided by `|B(0, R)|²`.
 
-Both identities hold for all parameters. For `σ = 0` the Thomas kernel is `0` for `d ≥ 1` and
-`1` for `d = 0`, by the conventions `0 ^ t = 0` for `t ≠ 0` and `t / 0 = 0`; for `R ≤ 0` the ball
-is empty and both sides of the Matérn identity are `0`.
+Both kernels are measurable, and have total mass `1` when `σ ≠ 0`, respectively `R > 0`. The
+Thomas kernel is the heat kernel at time `σ² / 2`, so its convolution is the semigroup identity
+`TauCeti.heatKernel_convolution_heatKernel`.
+
+Both convolution identities hold for all parameters. For `σ = 0` the Thomas kernel is `0` for
+`d ≥ 1` and `1` for `d = 0`, by the conventions `0 ^ t = 0` for `t ≠ 0` and `t / 0 = 0`; for
+`R ≤ 0` the ball is empty and both sides of the Matérn identity are `0`.
 
 ## Main definitions
 
@@ -39,6 +36,10 @@ is empty and both sides of the Matérn identity are `0`.
 
 ## Main results
 
+* `TauCeti.Probability.lintegral_thomasKernel`, `TauCeti.Probability.lintegral_maternClusterKernel`:
+  the kernels have total mass `1` for `σ ≠ 0`, respectively `R > 0`.
+* `TauCeti.Probability.thomasKernel_eq_heatKernel`: the Thomas kernel is the heat kernel at time
+  `σ² / 2`.
 * `TauCeti.Probability.lintegral_thomasKernel_mul`: the convolution of two Thomas kernels.
 * `TauCeti.Probability.lintegral_maternClusterKernel_mul`: the convolution of two Matérn cluster
   kernels.
@@ -69,6 +70,25 @@ theorem thomasKernel_def (d : ℕ) (σ : ℝ) (x : EuclideanSpace ℝ (Fin d)) :
       ENNReal.ofReal ((2 * π * σ ^ 2) ^ (-(d : ℝ) / 2) * exp (-‖x‖ ^ 2 / (2 * σ ^ 2))) :=
   (rfl)
 
+/-- The Thomas kernel is the heat kernel `(4πt)^(-d/2) exp(-‖x‖²/(4t))` at time `t = σ² / 2`. -/
+theorem thomasKernel_eq_heatKernel (d : ℕ) (σ : ℝ) (x : EuclideanSpace ℝ (Fin d)) :
+    thomasKernel d σ x = ENNReal.ofReal (heatKernel (σ ^ 2 / 2) x) := by
+  rw [thomasKernel_def, heatKernel_apply, finrank_euclideanSpace_fin]
+  ring_nf
+
+/-- The Thomas kernel is measurable. -/
+@[fun_prop]
+theorem measurable_thomasKernel (d : ℕ) (σ : ℝ) : Measurable (thomasKernel d σ) := by
+  simp only [funext (thomasKernel_def d σ)]
+  fun_prop
+
+/-- **The Thomas kernel is a probability density**: its total mass is `1` for `σ ≠ 0`. -/
+theorem lintegral_thomasKernel {d : ℕ} {σ : ℝ} (hσ : σ ≠ 0) : ∫⁻ z, thomasKernel d σ z = 1 := by
+  have ht : 0 < σ ^ 2 / 2 := by positivity
+  simp_rw [thomasKernel_eq_heatKernel]
+  rw [← ofReal_integral_eq_lintegral_ofReal (integrable_heatKernel ht)
+    (ae_of_all _ fun z ↦ (heatKernel_pos ht z).le), integral_heatKernel ht, ENNReal.ofReal_one]
+
 /-- The **Matérn cluster kernel**, the uniform density on the ball of radius `R` in `ℝᵈ`. -/
 noncomputable def maternClusterKernel (d : ℕ) (R : ℝ) (x : EuclideanSpace ℝ (Fin d)) : ℝ≥0∞ :=
   (volume (Metric.ball (0 : EuclideanSpace ℝ (Fin d)) R))⁻¹ *
@@ -80,6 +100,20 @@ theorem maternClusterKernel_def (d : ℕ) (R : ℝ) (x : EuclideanSpace ℝ (Fin
       (Metric.ball (0 : EuclideanSpace ℝ (Fin d)) R).indicator 1 x :=
   (rfl)
 
+/-- The Matérn cluster kernel is measurable. -/
+@[fun_prop]
+theorem measurable_maternClusterKernel (d : ℕ) (R : ℝ) : Measurable (maternClusterKernel d R) := by
+  simp only [funext (maternClusterKernel_def d R)]
+  exact (measurable_one.indicator measurableSet_ball).const_mul _
+
+/-- **The Matérn cluster kernel is a probability density**: its total mass is `1` for `R > 0`. -/
+theorem lintegral_maternClusterKernel {d : ℕ} {R : ℝ} (hR : 0 < R) :
+    ∫⁻ z, maternClusterKernel d R z = 1 := by
+  simp_rw [maternClusterKernel_def]
+  rw [lintegral_const_mul _ (measurable_one.indicator measurableSet_ball),
+    lintegral_indicator_one measurableSet_ball,
+    ENNReal.inv_mul_cancel (Metric.measure_ball_pos volume _ hR).ne' measure_ball_lt_top.ne]
+
 /-- **Convolution of Thomas kernels**: `∫ k(x - z) k(y - z) dz` is the density of
 `N(0, 2σ² I_d)` at `x - y`, `(4πσ²)^(-d/2) exp(-‖x - y‖²/(4σ²))`. For `σ = 0` both sides are
 `0` if `d ≥ 1` and `1` if `d = 0`. -/
@@ -87,55 +121,30 @@ theorem lintegral_thomasKernel_mul {d : ℕ} (σ : ℝ) (x y : EuclideanSpace �
     ∫⁻ z, thomasKernel d σ (x - z) * thomasKernel d σ (y - z) =
       ENNReal.ofReal ((4 * π * σ ^ 2) ^ (-(d : ℝ) / 2) * exp (-‖x - y‖ ^ 2 / (4 * σ ^ 2))) := by
   rcases eq_or_ne σ 0 with rfl | hσ
-  · rcases Nat.eq_zero_or_pos d with rfl | hd
-    · have h := (PiLp.volume_preserving_toLp (ι := Fin 0)).measure_preimage
-        (s := (Set.univ : Set (EuclideanSpace ℝ (Fin 0)))) MeasurableSet.univ.nullMeasurableSet
-      rw [Set.preimage_univ, volume_pi, Measure.pi_of_empty] at h
-      simp [thomasKernel_def, ← h]
-    · have h0 : -(d : ℝ) / 2 ≠ 0 := by
-        have : (0 : ℝ) < d := Nat.cast_pos.mpr hd
-        intro h; linarith [div_eq_zero_iff.mp h]
+  -- For `σ = 0` the kernel is the constant `0 ^ (-d / 2)`.
+  · rcases eq_or_ne d 0 with rfl | hd
+    · simp [thomasKernel_def, volume_euclideanSpace_eq_dirac]
+    · have h0 : -(d : ℝ) / 2 ≠ 0 := by simpa using hd
       simp [thomasKernel_def, zero_rpow h0]
-  set c := (2 * π * σ ^ 2) ^ (-(d : ℝ) / 2)
-  set E := exp (-‖x - y‖ ^ 2 / (4 * σ ^ 2))
-  set m : EuclideanSpace ℝ (Fin d) := (2 : ℝ)⁻¹ • (x + y) with hm
-  clear_value m
-  have hb : 0 < (σ ^ 2)⁻¹ := by positivity
+  have ht : 0 < σ ^ 2 / 2 := by positivity
+  -- The convolution of the heat kernel at time `σ² / 2` with itself is the one at time `σ²`.
+  have hconv : ∫ z, heatKernel (σ ^ 2 / 2) z * heatKernel (σ ^ 2 / 2) (x - y - z) =
+      heatKernel (σ ^ 2) (x - y) := by
+    simpa only [convolution_def, ContinuousLinearMap.lsmul_apply, smul_eq_mul, add_halves] using
+      congrFun (heatKernel_convolution_heatKernel ht ht) (x - y)
+  have hint : Integrable fun z ↦ heatKernel (σ ^ 2 / 2) z * heatKernel (σ ^ 2 / 2) (x - y - z) :=
+    .of_integral_ne_zero (hconv.trans_ne (heatKernel_pos (by positivity) _).ne')
+  -- After the translation `z ↦ y + z` and evenness, the integrand is that of the convolution.
   have hpt (z : EuclideanSpace ℝ (Fin d)) :
-      thomasKernel d σ (x - z) * thomasKernel d σ (y - z) =
-        ENNReal.ofReal (c * c * E * exp (-(σ ^ 2)⁻¹ * ‖z - m‖ ^ 2)) := by
-    rw [thomasKernel_def, thomasKernel_def, ← ENNReal.ofReal_mul (by positivity)]
-    congr 1
-    have hpar : ‖x - z‖ ^ 2 + ‖y - z‖ ^ 2 = ‖x - y‖ ^ 2 / 2 + 2 * ‖z - m‖ ^ 2 := by
-      have h := parallelogram_law_with_norm ℝ (x - z) (y - z)
-      rw [show x - z + (y - z) = (-2 : ℝ) • (z - m) by rw [hm]; module, norm_smul,
-        show x - z - (y - z) = x - y by abel, Real.norm_eq_abs, abs_neg, abs_two] at h
-      linear_combination (-1 / 2 : ℝ) * h
-    have e : -‖x - z‖ ^ 2 / (2 * σ ^ 2) + -‖y - z‖ ^ 2 / (2 * σ ^ 2) =
-        -‖x - y‖ ^ 2 / (4 * σ ^ 2) + -(σ ^ 2)⁻¹ * ‖z - m‖ ^ 2 := by
-      rw [show -‖x - z‖ ^ 2 / (2 * σ ^ 2) + -‖y - z‖ ^ 2 / (2 * σ ^ 2) =
-        -(‖x - z‖ ^ 2 + ‖y - z‖ ^ 2) / (2 * σ ^ 2) by ring, hpar]
-      field_simp
-      ring
-    rw [mul_mul_mul_comm, ← exp_add, e, exp_add]
-    ring
+      thomasKernel d σ (x - (y + z)) * thomasKernel d σ (y - (y + z)) =
+        ENNReal.ofReal (heatKernel (σ ^ 2 / 2) z * heatKernel (σ ^ 2 / 2) (x - y - z)) := by
+    rw [thomasKernel_eq_heatKernel, thomasKernel_eq_heatKernel, sub_add_cancel_left,
+      heatKernel_neg, ← sub_sub, mul_comm, ENNReal.ofReal_mul (heatKernel_pos ht z).le]
+  rw [← lintegral_add_left_eq_self _ y]
   simp_rw [hpt]
-  rw [lintegral_sub_right_eq_self
-    (fun z ↦ ENNReal.ofReal (c * c * E * exp (-(σ ^ 2)⁻¹ * ‖z‖ ^ 2))) m]
-  have hI := GaussianFourier.integral_rexp_neg_mul_sq_norm (V := EuclideanSpace ℝ (Fin d)) hb
-  have hint : Integrable fun z : EuclideanSpace ℝ (Fin d) ↦ exp (-(σ ^ 2)⁻¹ * ‖z‖ ^ 2) :=
-    Integrable.of_integral_ne_zero (by rw [hI]; exact (rpow_pos_of_pos (by positivity) _).ne')
-  rw [← ofReal_integral_eq_lintegral_ofReal (hint.const_mul _)
-    (ae_of_all _ fun z ↦ by positivity), integral_const_mul, hI, finrank_euclideanSpace_fin]
-  congr 1
-  have hP : 0 < π * σ ^ 2 := by positivity
-  have key : (π * σ ^ 2) ^ (-(d : ℝ) / 2) * (π * σ ^ 2) ^ ((d : ℝ) / 2) = 1 := by
-    rw [← rpow_add hP, neg_div, neg_add_cancel, rpow_zero]
-  have hcc : c * c = (4 * π * σ ^ 2) ^ (-(d : ℝ) / 2) * (π * σ ^ 2) ^ (-(d : ℝ) / 2) := by
-    rw [← mul_rpow (by positivity) (by positivity), ← mul_rpow (by positivity) hP.le]
-    ring_nf
-  rw [div_inv_eq_mul, hcc]
-  linear_combination ((4 * π * σ ^ 2) ^ (-(d : ℝ) / 2) * E) * key
+  rw [← ofReal_integral_eq_lintegral_ofReal hint
+    (ae_of_all _ fun z ↦ (mul_pos (heatKernel_pos ht _) (heatKernel_pos ht _)).le), hconv,
+    heatKernel_apply, finrank_euclideanSpace_fin]
 
 /-- **Convolution of Matérn cluster kernels**: `∫ k(x - z) k(y - z) dz` is the volume of the lens
 `B(x, R) ∩ B(y, R)` divided by `|B(0, R)|²`. -/
@@ -143,16 +152,22 @@ theorem lintegral_maternClusterKernel_mul {d : ℕ} (R : ℝ) (x y : EuclideanSp
     ∫⁻ z, maternClusterKernel d R (x - z) * maternClusterKernel d R (y - z) =
       volume (Metric.ball x R ∩ Metric.ball y R) /
         volume (Metric.ball (0 : EuclideanSpace ℝ (Fin d)) R) ^ 2 := by
-  set c := (volume (Metric.ball (0 : EuclideanSpace ℝ (Fin d)) R))⁻¹
-  have h (z : EuclideanSpace ℝ (Fin d)) :
+  have hball (w z : EuclideanSpace ℝ (Fin d)) :
+      (Metric.ball 0 R).indicator (1 : EuclideanSpace ℝ (Fin d) → ℝ≥0∞) (w - z) =
+        (Metric.ball w R).indicator 1 z :=
+    Set.indicator_eq_indicator (by rw [mem_ball_zero_iff, mem_ball_iff_norm']) rfl
+  -- The product of the two indicators is the indicator of the lens.
+  have hpt (z : EuclideanSpace ℝ (Fin d)) :
       maternClusterKernel d R (x - z) * maternClusterKernel d R (y - z) =
-        (Metric.ball x R ∩ Metric.ball y R).indicator (fun _ ↦ c * c) z := by
-    have hmem (w : EuclideanSpace ℝ (Fin d)) : w - z ∈ Metric.ball 0 R ↔ z ∈ Metric.ball w R := by
-      rw [mem_ball_zero_iff, mem_ball_iff_norm']
-    simp only [maternClusterKernel_def, Set.indicator, hmem, Set.mem_inter_iff, Pi.one_apply]
-    split_ifs <;> simp_all [c] <;> linarith
-  simp_rw [h]
-  rw [lintegral_indicator (measurableSet_ball.inter measurableSet_ball), setLIntegral_const,
-    div_eq_mul_inv, ENNReal.inv_pow, mul_comm, sq]
+        (volume (Metric.ball (0 : EuclideanSpace ℝ (Fin d)) R))⁻¹ *
+          (volume (Metric.ball (0 : EuclideanSpace ℝ (Fin d)) R))⁻¹ *
+            (Metric.ball x R ∩ Metric.ball y R).indicator 1 z := by
+    rw [maternClusterKernel_def, maternClusterKernel_def, hball, hball, mul_mul_mul_comm,
+      Set.inter_indicator_one, Pi.mul_apply]
+  simp_rw [hpt]
+  rw [lintegral_const_mul _
+      (measurable_one.indicator (measurableSet_ball.inter measurableSet_ball)),
+    lintegral_indicator_one (measurableSet_ball.inter measurableSet_ball), ← sq,
+    ← ENNReal.inv_pow, mul_comm, div_eq_mul_inv]
 
 end TauCeti.Probability
