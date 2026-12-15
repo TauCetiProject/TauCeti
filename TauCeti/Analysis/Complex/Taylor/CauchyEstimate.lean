@@ -63,13 +63,11 @@ theorem DifferentiableOn.norm_iterate_dslope_le_of_forall_mem_ball_norm_le
     {f : ℂ → E} {c : ℂ} {R M : ℝ} (hf : DifferentiableOn ℂ f (ball c R)) (hR : 0 < R)
     (hM : ∀ z ∈ ball c R, ‖f z‖ ≤ M) (n : ℕ) :
     ‖(Function.swap dslope c)^[n] f c‖ ≤ M / R ^ n := by
-  obtain ⟨p, r, hp⟩ := hf.analyticAt (ball_mem_nhds c hR)
-  have hderiv : (n.factorial : ℂ) • p.coeff n = iteratedDeriv n f c := by
-    rw [Nat.cast_smul_eq_nsmul, iteratedDeriv_eq_iteratedFDeriv, ← hp.factorial_smul,
-      p.apply_eq_pow_smul_coeff, one_pow, one_smul]
+  obtain ⟨p, hp⟩ := hf.analyticAt (ball_mem_nhds c hR)
   have hle := hf.norm_iteratedDeriv_le_of_forall_mem_ball_norm_le hR hM n
-  rw [← hderiv, norm_smul, Complex.norm_natCast, mul_div_assoc] at hle
-  rw [hp.hasFPowerSeriesAt.iterate_dslope_apply_eq_coeff]
+  rw [← hp.factorial_smul_coeff, ← Nat.cast_smul_eq_nsmul ℂ, norm_smul, Complex.norm_natCast,
+    mul_div_assoc] at hle
+  rw [hp.iterate_dslope_apply_eq_coeff]
   exact le_of_mul_le_mul_left hle (by positivity)
 
 /-- For a holomorphic function into a complete normed algebra bounded by `M` on an open disc of

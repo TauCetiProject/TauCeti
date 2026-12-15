@@ -354,14 +354,23 @@ theorem AnalyticOnNhd.eq_of_taylorSeries_eq [PreconnectedSpace 𝕜]
     (h : TauCeti.taylorSeries f a = TauCeti.taylorSeries g a) : f = g :=
   hf.eq_of_eventuallyEq hg ((TauCeti.taylorSeries_inj (hf a trivial) (hg a trivial)).mp h)
 
+/-- The `n`-th coefficient of a power series at `a`, multiplied by `n!`, is the `n`-th
+iterated derivative of the function at `a`. -/
+theorem HasFPowerSeriesAt.factorial_smul_coeff
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] [CompleteSpace E]
+    {f : 𝕜 → E} {p : FormalMultilinearSeries 𝕜 𝕜 E} (hp : HasFPowerSeriesAt f p a) (n : ℕ) :
+    n.factorial • p.coeff n = iteratedDeriv n f a := by
+  obtain ⟨r, hr⟩ := hp
+  simpa only [FormalMultilinearSeries.coeff, Pi.one_def, iteratedDeriv_eq_iteratedFDeriv] using
+    hr.factorial_smul 1 n
+
 /-- The `n`-th Taylor coefficient of a function analytic at `a`, multiplied by `n!`, is its `n`-th
 iterated derivative at `a`. -/
 theorem AnalyticAt.factorial_smul_coeff_taylorSeries [CompleteSpace A] (hf : AnalyticAt 𝕜 f a)
     (n : ℕ) :
     n.factorial • PowerSeries.coeff n (TauCeti.taylorSeries f a) = iteratedDeriv n f a := by
-  obtain ⟨p, r, hp⟩ := hf
-  rw [hp.hasFPowerSeriesAt.coeff_taylorSeries, iteratedDeriv_eq_iteratedFDeriv,
-    ← hp.factorial_smul, p.apply_eq_pow_smul_coeff, one_pow, one_smul]
+  obtain ⟨p, hp⟩ := hf
+  rw [hp.coeff_taylorSeries, hp.factorial_smul_coeff]
 
 /-- In characteristic zero, the `n`-th coefficient of `TauCeti.taylorSeries f a` for an analytic
 function `f : 𝕜 → A` into a complete normed `𝕜`-algebra `A` is
