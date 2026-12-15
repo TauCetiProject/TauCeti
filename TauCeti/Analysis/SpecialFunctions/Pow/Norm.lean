@@ -234,22 +234,22 @@ theorem norm_pow_mul_norm_iteratedFDeriv_normCpow_mul_I_apply_le (s : ℝ) {k : 
         (‖x‖ ^ k * ‖x‖ ^ ((s * I).re - k)) * ∏ j, ‖v j‖ := by ring
     _ = _ := by rw [he, mul_one]
 
-/-- The product of the imaginary-power derivative coefficients has a polynomial bound. -/
-theorem prod_norm_mul_I_sub_two_mul_natCast_le (s : ℝ) (k : ℕ) :
-    (∏ j : Fin k, ‖(s : ℂ) * I - 2 * (j : ℕ)‖) ≤ (|s| + k - 1) ^ k := by
+/-- The product of the complex-power derivative coefficients has a polynomial bound. -/
+theorem prod_norm_sub_two_mul_natCast_le (z : ℂ) (k : ℕ) :
+    (∏ j : Fin k, ‖z - 2 * (j : ℕ)‖) ≤ (‖z‖ + k - 1) ^ k := by
   by_cases hk0 : k = 0
   · simp [hk0]
   have hk : (0 : ℝ) < k := Nat.cast_pos.mpr (Nat.pos_of_ne_zero hk0)
-  have hsum : (∑ j : Fin k, (|s| + 2 * (j : ℕ))) = k * (|s| + k - 1) := by
+  have hsum : (∑ j : Fin k, (‖z‖ + 2 * (j : ℕ))) = k * (‖z‖ + k - 1) := by
     have hgauss := congrArg (fun n : ℕ ↦ (n : ℝ)) (Finset.sum_range_id_mul_two k)
     simp only [Nat.cast_mul, Nat.cast_ofNat, Nat.cast_sum,
       Nat.cast_sub (Nat.one_le_iff_ne_zero.mpr hk0), Nat.cast_one] at hgauss
-    rw [Fin.sum_univ_eq_sum_range (fun j : ℕ ↦ |s| + 2 * (j : ℝ)) k]
+    rw [Fin.sum_univ_eq_sum_range (fun j : ℕ ↦ ‖z‖ + 2 * (j : ℝ)) k]
     simp only [Finset.sum_add_distrib, Finset.sum_const, Finset.card_range, nsmul_eq_mul,
       ← Finset.mul_sum]
     nlinarith
   have hg := Real.geom_mean_le_arith_mean Finset.univ (fun _ : Fin k ↦ (1 : ℝ))
-    (fun j ↦ |s| + 2 * (j : ℕ)) (by simp) (by simpa using hk)
+    (fun j ↦ ‖z‖ + 2 * (j : ℕ)) (by simp) (by simpa using hk)
     (fun j _ ↦ by positivity)
   simp only [Real.rpow_one, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
     nsmul_eq_mul, mul_one, one_mul] at hg
@@ -259,7 +259,7 @@ theorem prod_norm_mul_I_sub_two_mul_natCast_le (s : ℝ) (k : ℕ) :
     Real.rpow_natCast] at hb
   refine le_trans (Finset.prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) fun j _ ↦ ?_) hb
   calc
-    _ ≤ ‖(s : ℂ) * I‖ + ‖(2 : ℂ) * (j : ℕ)‖ := norm_sub_le _ _
+    _ ≤ ‖z‖ + ‖(2 : ℂ) * (j : ℕ)‖ := norm_sub_le _ _
     _ = _ := by simp
 
 /-- A polynomial bound for each orthogonal mixed derivative of a homogeneous imaginary
@@ -269,9 +269,12 @@ theorem norm_pow_mul_norm_iteratedFDeriv_normCpow_mul_I_apply_le_pow (s : ℝ) {
     (v : Fin k → E) (hv : Pairwise fun i j ↦ ⟪v i, v j⟫ = 0)
     {x : E} (hx : x ≠ 0) :
     ‖x‖ ^ k * ‖iteratedFDeriv ℝ k (normCpow (s * I) : E → ℂ) x v‖ ≤
-      (|s| + k - 1) ^ k * ∏ j, ‖v j‖ :=
-  (norm_pow_mul_norm_iteratedFDeriv_normCpow_mul_I_apply_le s v hv hx).trans
-    (mul_le_mul_of_nonneg_right (prod_norm_mul_I_sub_two_mul_natCast_le s k) (by positivity))
+      (|s| + k - 1) ^ k * ∏ j, ‖v j‖ := by
+  have hb : (∏ j : Fin k, ‖(s : ℂ) * I - 2 * (j : ℕ)‖) ≤ (|s| + k - 1) ^ k := by
+    simpa only [norm_mul, norm_real, norm_I, mul_one, Real.norm_eq_abs] using
+      prod_norm_sub_two_mul_natCast_le ((s : ℂ) * I) k
+  exact (norm_pow_mul_norm_iteratedFDeriv_normCpow_mul_I_apply_le s v hv hx).trans
+    (mul_le_mul_of_nonneg_right hb (by positivity))
 
 /-- The homogeneous mixed-derivative bound for any injective enumeration of coordinates
 in a finite orthonormal family. -/
