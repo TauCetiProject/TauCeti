@@ -53,7 +53,7 @@ Hurwitz move at the reversed index `i.rev` on the tuple `s`.
 
 ## References
 
-* Birman, *Braids, links and mapping class groups*.
+* J. S. Birman, *Braids, links, and mapping class groups*, Ann. of Math. Stud. 82, Princeton, 1974.
 -/
 
 public section
