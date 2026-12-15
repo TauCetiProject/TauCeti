@@ -9,7 +9,6 @@ public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 
-import Mathlib.Tactic.Ring
 
 /-!
 # Quadratic forms of real matrices on Euclidean space

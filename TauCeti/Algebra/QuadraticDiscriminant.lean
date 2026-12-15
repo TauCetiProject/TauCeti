@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors, Wentao Li
 module
 
 public import Mathlib.Algebra.QuadraticDiscriminant
-import Mathlib.Algebra.Order.Field.Basic
 import Mathlib.Algebra.Order.Ring.Abs
 import Mathlib.Tactic.Linarith.Frontend
 import Mathlib.Tactic.Positivity.Basic
