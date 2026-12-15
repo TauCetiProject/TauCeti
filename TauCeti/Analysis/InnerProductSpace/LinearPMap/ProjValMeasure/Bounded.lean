@@ -6,6 +6,7 @@ Authors: Jon Crall, Claude Opus 5, OpenAI gpt-6.1-sol
 module
 
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.ProjValMeasure.Basic
+public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Resolvent
 
 /-!
 # Bounded spectral multipliers of a self-adjoint partial operator
