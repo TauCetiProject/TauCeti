@@ -34,8 +34,6 @@ out of `AddCommGrpCat.free.obj X`, mirroring `ModuleCat.freeMk`, `ModuleCat.free
   functors to types, `AddCommGrpCat.whiskerRight_free_app_of` and `AddCommGrpCat.comp_free_map_of`
   give the same on generators `FreeAddCommGroup.of x`, and `AddCommGrpCat.free_comp_apply`
   evaluates a composite out of `AddCommGrpCat.free.obj X` on a generator.
-* `AddCommGrpCat.whiskerRight_whiskerLeft_free`: whiskering by `AddCommGrpCat.free` commutes with
-  whiskering on the left.
 * `AddCommGrpCat.free_map_comp_freeDesc`, `AddCommGrpCat.freeDesc_comp`,
   `AddCommGrpCat.freeDesc_naturality`, `AddCommGrpCat.free_natTrans_ext`: composition, naturality,
   and natural-transformation extensionality laws for `freeDesc`.
@@ -137,18 +135,6 @@ theorem whiskerRight_free_app_of {C : Type v} [Category.{w} C] {X Y : C ⥤ Type
     (Functor.whiskerRight f free).app c (FreeAddCommGroup.of x) =
       FreeAddCommGroup.of (f.app c x) :=
   FreeAddCommGroup.map_of_apply x
-
-/-- Whiskering by `AddCommGrpCat.free` commutes with whiskering on the left: `ℤ[φ.whiskerLeft a]`
-is `φ.whiskerLeft ℤ[a]`. This is Mathlib's `CategoryTheory.Functor.whiskerRight_left` for
-`AddCommGrpCat.free`, with its associators `(φ ⋙ X) ⋙ free ≅ φ ⋙ X ⋙ free` cancelled: their
-components are identities. -/
-theorem whiskerRight_whiskerLeft_free {D : Type*} [Category* D] {C : Type v} [Category.{w} C]
-    (φ : D ⥤ C) {X Y : C ⥤ Type u} (a : X ⟶ Y) :
-    Functor.whiskerRight (φ.whiskerLeft a) free = φ.whiskerLeft (Functor.whiskerRight a free) := by
-  rw [Functor.whiskerRight_left]
-  ext d : 2
-  rw [NatTrans.comp_app, NatTrans.comp_app, Functor.associator_hom_app,
-    Functor.associator_inv_app, Category.id_comp, Category.comp_id]
 
 /-- The composite `X ⋙ AddCommGrpCat.free` acts on generators `FreeAddCommGroup.of x` by `X`. -/
 theorem comp_free_map_of {C : Type v} [Category.{w} C] (X : C ⥤ Type u) {c c' : C} (f : c ⟶ c')

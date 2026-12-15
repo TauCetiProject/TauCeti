@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Exact.Koszul
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Line
 import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Basic
+import TauCeti.CategoryTheory.Functor.Whiskering
 
 /-!
 # A Koszul criterion for lines
@@ -142,8 +143,7 @@ private lemma mk₀_wangSub_comp_wangTheta {E : C'} (hR : R.CorepresentableBy E)
   have hγ : actionOne (Y ⋙ AddCommGrpCat.free) ≫ whiskerRight e.hom AddCommGrpCat.free =
       whiskerRight e.hom AddCommGrpCat.free ≫
         ψ.whiskerLeft (whiskerRight (hR.precompEndo g) AddCommGrpCat.free) := by
-    rw [actionOne_comp, ← whiskerRight_comp, hg, whiskerRight_comp,
-      AddCommGrpCat.whiskerRight_whiskerLeft_free]
+    rw [actionOne_comp, ← whiskerRight_comp, hg, whiskerRight_comp, whiskerRight_left']
   simp only [wangTheta_apply]
   rw [mk₀_comp_extComparison (proj C) _ (wangSub_comp_indProj _), Ext.mk₀_sub, Ext.sub_comp,
     Ext.mk₀_id_comp, _root_.map_sub, mk₀_comp_extComparison ψ _ hγ]
@@ -213,8 +213,7 @@ private lemma mk₀_wangPow_comp_extComparison {A : C} {E : C'}
   rw [mk₀_comp_extComparison (proj C) _ (wangPow_comp (N := Q ⋙ AddCommGrpCat.free)
       (whiskerRight q AddCommGrpCat.free)),
     Ext.mk₀_comp_mk₀, wangTheta_apply, extComparison_mk₀ ψ, Category.comp_id,
-    ← AddCommGrpCat.whiskerRight_whiskerLeft_free,
-    whiskerRight_whiskerLeft_incl_comp hR hQ e i q hq a]
+    ← whiskerRight_left', whiskerRight_whiskerLeft_incl_comp hR hQ e i q hq a]
 
 /-- The pull-back to `ind ℤ[Y₀]` of a class of `ℤ[Y]` in degree `0` is fixed by `F'(g)`, read
 through `wangTheta` and the additive Yoneda lemma: the first map of the Wang sequence kills it. -/
