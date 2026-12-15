@@ -23,7 +23,8 @@ diameters of polytope graphs hold.
 This file defines connected layer families and their links: the link of `L` at an element `e`
 lying in a member of every layer is a connected layer family of rank one less on `V \ {e}`. A
 connected layer family restricts to any ground set containing its members, to any initial segment
-of its layers and to any final segment, reindexed from `0`. Choosing one member in each layer
+of its layers, also as a family on the union of the members of these layers, and to any final
+segment, reindexed from `0`. Choosing one member in each layer
 shows that the length `N` satisfies `N + 1 ≤ C(n, d)`. For `1 ≤ d ≤ n`, the windows
 `{i, …, i + d - 1}` of `Fin n`, one per layer, form a connected layer family of length `n - d`.
 
@@ -31,9 +32,12 @@ shows that the length `N` satisfies `N + 1 ≤ C(n, d)`. For `1 ≤ d ≤ n`, th
 
 * `TauCeti.IsConnectedLayerFamily`: connected layer families;
 * `TauCeti.layerLink`, `TauCeti.IsConnectedLayerFamily.layerLink`: the link at an element;
+* `TauCeti.blockUnion`: the union of the members of the first layers;
 * `TauCeti.IsConnectedLayerFamily.of_subset`, `TauCeti.IsConnectedLayerFamily.of_le`,
   `TauCeti.IsConnectedLayerFamily.shift`: restriction to a smaller ground set, to the first layers
   and to the last layers;
+* `TauCeti.IsConnectedLayerFamily.of_le_blockUnion`: the first `t + 1` layers as a family on the
+  union of their members;
 * `TauCeti.IsConnectedLayerFamily.length_add_one_le_choose`: `N + 1 ≤ C(n, d)`;
 * `TauCeti.exists_isConnectedLayerFamily_length_sub`: families of length `n - d`.
 
@@ -76,6 +80,22 @@ theorem mem_layerLink [DecidableEq α] {e : α} {L : ℕ → Finset (Finset α)}
     B ∈ layerLink e L i ↔ ∃ A ∈ L i, e ∈ A ∧ A.erase e = B := by
   simp [layerLink, and_assoc]
 
+/-- The union of the members of the layers `L 0, …, L t`, that is, the set of the elements used by
+the first `t + 1` layers. -/
+def blockUnion [DecidableEq α] (L : ℕ → Finset (Finset α)) (t : ℕ) : Finset α :=
+  (range (t + 1)).biUnion fun i ↦ (L i).biUnion id
+
+/-- The elements of the union of the first layers are those lying in a member of one of them. -/
+@[simp]
+theorem mem_blockUnion [DecidableEq α] {L : ℕ → Finset (Finset α)} {t : ℕ} {x : α} :
+    x ∈ blockUnion L t ↔ ∃ i ≤ t, ∃ A ∈ L i, x ∈ A := by
+  simp [blockUnion, Nat.lt_succ_iff]
+
+/-- A member of `L i` with `i ≤ t` is contained in the union of the first `t + 1` layers. -/
+theorem subset_blockUnion [DecidableEq α] {L : ℕ → Finset (Finset α)} {i t : ℕ} (hi : i ≤ t)
+    {A : Finset α} (hA : A ∈ L i) : A ⊆ blockUnion L t :=
+  fun _ hx ↦ mem_blockUnion.2 ⟨i, hi, A, hA, hx⟩
+
 namespace IsConnectedLayerFamily
 
 variable {V : Finset α} {d N : ℕ} {L : ℕ → Finset (Finset α)}
@@ -117,6 +137,19 @@ theorem of_le (hL : IsConnectedLayerFamily V d N L) {M : ℕ} (hM : M ≤ N) :
   layer_subset i hi := hL.layer_subset i (hi.trans hM)
   layer_unique A i hi j hj := hL.layer_unique A i (hi.trans hM) j (hj.trans hM)
   star_interval S i j k hij hjk hk := hL.star_interval S i j k hij hjk (hk.trans hM)
+
+/-- The union of the first `t + 1 ≤ N + 1` layers of a connected layer family of length `N` is
+contained in the ground set. -/
+theorem blockUnion_subset [DecidableEq α] (hL : IsConnectedLayerFamily V d N L) {t : ℕ}
+    (ht : t ≤ N) : blockUnion L t ⊆ V := fun _ hx ↦ by
+  obtain ⟨i, hi, A, hA, hxA⟩ := mem_blockUnion.1 hx
+  exact hL.subset_ground (hi.trans ht) hA hxA
+
+/-- The first `t + 1` layers of a connected layer family of length `N ≥ t` form a connected layer
+family of length `t` on the union of their members. -/
+theorem of_le_blockUnion [DecidableEq α] (hL : IsConnectedLayerFamily V d N L) {t : ℕ}
+    (ht : t ≤ N) : IsConnectedLayerFamily (blockUnion L t) d t L :=
+  (hL.of_le ht).of_subset fun _ hi _ hA ↦ subset_blockUnion hi hA
 
 /-- The layers `L s, …, L N` of a connected layer family, reindexed from `0`, form a connected
 layer family of length `N - s`. -/
