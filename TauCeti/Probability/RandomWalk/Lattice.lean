@@ -35,12 +35,12 @@ direction–sign pairs realising it, divided by `(2 d)ⁿ`
 `+eⱼ` as steps `-eⱼ` along each axis `j`, so it has even length; if it takes `mⱼ` steps each way
 along the axis `j`, where `∑ⱼ mⱼ = n`, then there are `(2n)! / ∏ⱼ (mⱼ!)²` such paths of length
 `2n`, which is `centralBinom n * multinomial(m)²`
-(`TauCeti.Probability.card_filter_sum_single_eq_zero_two_mul`). Hence the return probabilities
-are `P(S₂ₙ₊₁ = 0) = 0` and
-`P(S₂ₙ = 0) = (2 d)⁻²ⁿ centralBinom n ∑_{m₁ + ⋯ + m_d = n} multinomial(m)²`
-(`TauCeti.Probability.IsLatticeWalk.measure_partialSum_two_mul_eq_zero`); these are the terms of
-the Green sum `∑ₙ P(Sₙ = 0)`, whose finiteness decides whether the walk is recurrent. For `d = 1`
-the coordinate of the walk is a simple random walk on `ℤ`
+(`TauCeti.Probability.card_filter_sum_single_eq_zero_two_mul_eq_centralBinom_mul_sum`). Hence
+the return probabilities are `P(S₂ₙ₊₁ = 0) = 0` and
+`P(S₂ₙ = 0) = (2 d)⁻²ⁿ centralBinom n ∑_{m₁ + ⋯ + m_d = n} multinomial(m)²`, by
+`TauCeti.Probability.IsLatticeWalk.measure_partialSum_two_mul_eq_zero_eq_centralBinom_mul_sum_div`;
+these are the terms of the Green sum `∑ₙ P(Sₙ = 0)`, whose finiteness decides whether the walk is
+recurrent. For `d = 1` the coordinate of the walk is a simple random walk on `ℤ`
 (`TauCeti.Probability.IsLatticeWalk.isSimpleRandomWalk_eval_zero`).
 
 ## References
@@ -182,7 +182,7 @@ private theorem eq_two_mul_sum_card (w : Fin N → Fin d × ℤˣ)
 sequences of direction–sign pairs, is `centralBinom n * ∑ₘ multinomial(m)²` over the
 `m : Fin d → ℕ` with `∑ⱼ mⱼ = n`. The term of `m` counts the paths taking `mⱼ` steps each way
 along the axis `j`; by `Nat.multinomial_spec` it is `(2 n)! / ∏ⱼ (mⱼ!)²`. -/
-theorem card_filter_sum_single_eq_zero_two_mul (n : ℕ) :
+theorem card_filter_sum_single_eq_zero_two_mul_eq_centralBinom_mul_sum (n : ℕ) :
     #{w : Fin (2 * n) → Fin d × ℤˣ | ∑ i, (Pi.single (w i).1 ((w i).2 : ℤ) : Fin d → ℤ) = 0} =
       n.centralBinom * ∑ m ∈ (univ : Finset (Fin d)).piAntidiag n, Nat.multinomial univ m ^ 2 := by
   simp only [sum_single_eq_zero_iff]
@@ -277,12 +277,14 @@ theorem measure_partialSum_eq_card (h : IsLatticeWalk d P ξ) (n : ℕ) (x : Fin
 /-- **Return probabilities of the lattice walk.** At time `2 n` the walk on `ℤ^d` is at the
 origin with probability `(2 d)⁻²ⁿ centralBinom n ∑ₘ multinomial(m)²`, the sum over the
 `m : Fin d → ℕ` with `∑ⱼ mⱼ = n`: the number of closed paths of length `2 n` counted by
-`TauCeti.Probability.card_filter_sum_single_eq_zero_two_mul`, divided by `(2 d)²ⁿ`. -/
-theorem measure_partialSum_two_mul_eq_zero (h : IsLatticeWalk d P ξ) (n : ℕ) :
+`TauCeti.Probability.card_filter_sum_single_eq_zero_two_mul_eq_centralBinom_mul_sum`, divided by
+`(2 d)²ⁿ`. -/
+theorem measure_partialSum_two_mul_eq_zero_eq_centralBinom_mul_sum_div (h : IsLatticeWalk d P ξ)
+    (n : ℕ) :
     P {ω | partialSum ξ (2 * n) ω = 0} =
       (n.centralBinom * ∑ m ∈ (univ : Finset (Fin d)).piAntidiag n,
         Nat.multinomial univ m ^ 2 : ℕ) / (2 * d : ℝ≥0∞) ^ (2 * n) := by
-  rw [h.measure_partialSum_eq_card, card_filter_sum_single_eq_zero_two_mul]
+  rw [h.measure_partialSum_eq_card, card_filter_sum_single_eq_zero_two_mul_eq_centralBinom_mul_sum]
 
 /-- At odd times a lattice walk is not at the origin. -/
 @[simp] theorem measure_partialSum_two_mul_add_one_eq_zero (h : IsLatticeWalk d P ξ) (n : ℕ) :
