@@ -42,7 +42,7 @@ variable {σ R : Type*} [CommRing R] {m : MonomialOrder σ} {G : Set (MvPolynomi
 
 /-- For coprime leading monomials, the S-polynomial is the difference of the two products
 of each polynomial's tail with the other polynomial. -/
-theorem sPolynomial_eq_tail_mul_sub_tail_mul_of_degree_inf_eq_zero
+theorem sPolynomial_eq_sub_leadingTerm_mul_sub_sub_leadingTerm_mul_of_degree_inf_degree_eq_zero
     (m : MonomialOrder σ) (hgh : m.degree g ⊓ m.degree h = 0) :
     m.sPolynomial g h = (g - m.leadingTerm g) * h - (h - m.leadingTerm h) * g := by
   rw [sPolynomial, (m.degree g).tsub_eq_left_of_inf_eq_zero hgh,
@@ -93,7 +93,8 @@ theorem isRemainder_sPolynomial_zero_of_degree_inf_degree_eq_zero_of_mem_nonZero
   rcases eq_or_ne g h with rfl | hne
   · simp
   have hbound := tail_mul_bound hgh (hg' hg₀) (hh' hh₀)
-  rw [m.sPolynomial_eq_tail_mul_sub_tail_mul_of_degree_inf_eq_zero hgh, isRemainder_iff]
+  rw [m.sPolynomial_eq_sub_leadingTerm_mul_sub_sub_leadingTerm_mul_of_degree_inf_degree_eq_zero hgh,
+    isRemainder_iff]
   refine ⟨⟨Finsupp.single (⟨h, hh⟩ : G) (g - m.leadingTerm g) -
     Finsupp.single (⟨g, hg⟩ : G) (h - m.leadingTerm h), ?_, fun b ↦ ?_⟩, by simp⟩
   · simp [Finsupp.linearCombination_single, sub_mul]
