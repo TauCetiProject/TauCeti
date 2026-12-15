@@ -599,6 +599,13 @@ theorem IsStrictlyUnital.act_eq_zero_of_right (hMm : Mm.IsStrictlyUnital ιB ιA
     Mm.act i j b a = 0 :=
   hMm i j hij b a (Or.inr ⟨l, t, hl⟩)
 
+/-- The vanishing of `IsStrictlyUnital.act_eq_zero_of_right` for the whole family of operations, in
+the form taken by the family lemmas such as `ungradedBimoduleComp_snoc`. -/
+theorem IsStrictlyUnital.act_eq_zero_of_right_family (hMm : Mm.IsStrictlyUnital ιB ιA) :
+    ∀ i j (b : Fin i → B) (a : Fin j → A) (l : Fin j) (t : T), 2 ≤ i + j → a l = ιA t →
+      Mm.act i j b a = 0 :=
+  fun _ _ b _ _ _ hij hl => hMm.act_eq_zero_of_right hij b hl
+
 /-- The underlying right module of a strictly unital bimodule is strictly unital. In particular,
 if the idempotents are cycles, the box tensor differential restricts to
 `TauCeti.TypeDStructure.typeABoxTensor` (`TauCeti.TypeDStructure.typeABoxTensorDifferential`). -/
@@ -618,14 +625,14 @@ theorem IsStrictlyUnital.act_zero_one_act_zero [CharP R 2] (hMm : Mm.IsStrictlyU
   -- This is the relation with left inputs `b₁, …, bᵢ` and the single right input `ιA t`: every
   -- other term has `ιA t` among the inputs of an operation with at least two algebra inputs, and
   -- the differential term in the right input vanishes since `dA (ιA t) = 0`.
-  have hF : ∀ i j (b : Fin i → B) (a : Fin j → A) (l : Fin j) (t : T), 2 ≤ i + j →
-      a l = ιA t → Mm.act i j b a = 0 := fun _ _ b _ _ _ hij hl => hMm.act_eq_zero_of_right hij b hl
+  have hF := hMm.act_eq_zero_of_right_family
   have h := Mm.stasheff i 1 b (fun _ => ιA t) m
-  rwa [ungradedBimoduleComp_one hF hF b a,
+  rw [ungradedBimoduleComp_one hF hF b a,
     ungradedStasheffDiff_leftFamily_eq_zero_of_right hF b (k := 0) rfl,
     ungradedStasheffMul_leftFamily_eq_zero_of_right hF b (k := 0) rfl,
-    ungradedStasheffDiff_one_eq_zero ht, ungradedStasheffMul_succ_apply, Fin.sum_univ_zero,
-    add_zero, add_zero, add_zero, add_zero, add_eq_zero_iff_eq_of_charTwo R] at h
+    ungradedStasheffDiff_one_eq_zero ht, ungradedStasheffMul_succ_apply, Fin.sum_univ_zero] at h
+  simp only [add_zero] at h
+  rwa [add_eq_zero_iff_eq_of_charTwo R] at h
 
 /-- **A right unit acting on the output of an operation.** For a strictly unital bimodule over a
 ring of characteristic two, with `dA (ιA t) = 0`,
@@ -637,15 +644,15 @@ theorem IsStrictlyUnital.act_zero_one_act [CharP R 2] (hMm : Mm.IsStrictlyUnital
   -- This is the relation with left inputs `b` and right inputs `a₁, …, aₙ₊₁, ιA t`: every other
   -- term has `ιA t` among the inputs of an operation with at least two algebra inputs.
   have hcl : (Fin.snoc a (ιA t) : Fin (n + 2) → A) (Fin.last (n + 1)) = ιA t := by simp
-  have hF : ∀ i j (b : Fin i → B) (a : Fin j → A) (l : Fin j) (t : T), 2 ≤ i + j →
-      a l = ιA t → Mm.act i j b a = 0 := fun _ _ b _ _ _ hij hl => hMm.act_eq_zero_of_right hij b hl
+  have hF := hMm.act_eq_zero_of_right_family
   have h := Mm.stasheff i (n + 2) b (Fin.snoc a (ιA t)) m
-  rwa [ungradedBimoduleComp_snoc hF hF,
+  rw [ungradedBimoduleComp_snoc hF hF,
     ungradedStasheffDiff_leftFamily_eq_zero_of_right hF b hcl,
     ungradedStasheffMul_leftFamily_eq_zero_of_right hF b hcl,
     ungradedStasheffDiff_snoc_eq_zero hF ht,
-    ungradedStasheffMul_snoc hF, add_zero, add_zero, add_zero,
-    add_eq_zero_iff_eq_of_charTwo R] at h
+    ungradedStasheffMul_snoc hF] at h
+  simp only [add_zero] at h
+  rwa [add_eq_zero_iff_eq_of_charTwo R] at h
 
 end StrictUnit
 
