@@ -167,8 +167,10 @@ theorem frechetLower_fin_two (u : Fin 2 → ℝ) : frechetLower u = max (u 0 + u
 
 /-! ### The Fréchet-Hoeffding bounds -/
 
-/-- **The upper Fréchet-Hoeffding bound.** The joint distribution function of a law on `ι → ℝ`
-is at most each marginal distribution function. -/
+/-- **The upper Fréchet-Hoeffding bound.** The outer mass `ν.real (Iic x)` of the orthant below
+`x` is at most each marginal distribution function at `x i`. For an arbitrary index type `ι`
+this orthant need not be measurable. For a finite `ι` and a probability law `ν`, the left side
+is the joint distribution function of `ν` at `x`. -/
 theorem measureReal_Iic_le_cdf_map (ν : Measure (ι → ℝ)) [IsZeroOrProbabilityMeasure ν]
     (x : ι → ℝ) (i : ι) : ν.real (Iic x) ≤ cdf (ν.map fun y ↦ y i) (x i) := by
   rcases eq_zero_or_isProbabilityMeasure ν with rfl | _
