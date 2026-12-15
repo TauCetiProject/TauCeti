@@ -82,7 +82,7 @@ private theorem affineHom_apply (z : P.CubicAlgebra) :
       (-(z.imOmega * P.a + z.imTheta * P.b)) (z.re - z.imTheta * P.c)).toPoly := by
   rw [← AdjoinRoot.aeval_eq, affineHom, lift_apply]
   rw [Cubic.of_a_eq_zero']
-  simp [Algebra.smul_def, -AdjoinRoot.aeval_eq]
+  simp only [Algebra.smul_def, map_mul, map_add, map_neg, map_sub, aeval_C, map_pow, aeval_X]
   ring
 
 private theorem infinityHom_apply (z : P.CubicAlgebra) :
@@ -91,7 +91,7 @@ private theorem infinityHom_apply (z : P.CubicAlgebra) :
         (z.re + z.imOmega * P.b)).toPoly := by
   rw [← AdjoinRoot.aeval_eq, infinityHom, lift_apply]
   rw [Cubic.of_a_eq_zero']
-  simp [Algebra.smul_def, -AdjoinRoot.aeval_eq]
+  simp only [Algebra.smul_def, map_mul, map_add, aeval_C, map_pow, aeval_X]
   ring
 
 variable {K : Type*} [Field K] {F : Cubic K}

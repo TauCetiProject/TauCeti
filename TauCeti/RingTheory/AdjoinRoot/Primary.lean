@@ -38,14 +38,14 @@ separable polynomial is a unit. Thus the expansion has a simple factor `X`. -/
 theorem exists_taylor_eq_X_mul_of_separable (hs : p.Separable) :
     ∃ u : (AdjoinRoot p)[X],
       taylor (root p) (p.map (algebraMap R _)) = X * u ∧ IsCoprime X u := by
+  -- Keep algebraMap visible so eval_map_algebraMap and aeval_eq simplify Taylor coefficients.
   have h : X ∣ taylor (root p) (p.map (algebraMap R _)) := by
-    rw [X_dvd_iff, taylor_coeff_zero, eval_map, ← aeval_def, aeval_eq, mk_self]
+    simp [X_dvd_iff, -algebraMap_eq]
   obtain ⟨u, hu⟩ := h
   refine ⟨u, hu, ?_⟩
   have hunit : IsUnit (u.eval 0) := by
-    rw [← coeff_zero_eq_eval_zero, ← coeff_X_mul, ← hu, taylor_coeff_one, derivative_map,
-      eval_map, ← aeval_def, aeval_eq]
-    exact separable_iff_isUnit_mk_derivative.mp hs
+    rw [← coeff_zero_eq_eval_zero, ← coeff_X_mul, ← hu]
+    simpa [-algebraMap_eq] using separable_iff_isUnit_mk_derivative.mp hs
   simpa using (isCoprime_X_sub_C_iff_isUnit_eval u).mpr hunit
 
 /-- Vanishing of the first `n` Taylor coefficients at the tautological root detects
@@ -58,8 +58,8 @@ theorem X_pow_dvd_taylor_root_iff (hs : p.Separable) (n : ℕ) (q : R[X]) :
     | zero => simp
     | succ n ih =>
       intro h
-      have h₀ := (dvd_pow_self X n.succ_ne_zero).trans h
-      rw [X_dvd_iff, taylor_coeff_zero, eval_map, ← aeval_def, aeval_eq, mk_eq_zero] at h₀
+      have h₀ : p ∣ q := by
+        simpa [X_dvd_iff, -algebraMap_eq] using (dvd_pow_self X n.succ_ne_zero).trans h
       obtain ⟨r, rfl⟩ := h₀
       rw [pow_succ']
       refine mul_dvd_mul_left p (ih r (hcop.pow_left.dvd_of_dvd_mul_left ?_))
@@ -83,7 +83,7 @@ theorem exists_X_pow_dvd_sub_taylor_root (hs : p.Separable) (n : ℕ) (r : (Adjo
     obtain ⟨a, b, hab⟩ := hcop.pow_left (m := n)
     obtain ⟨q, hq⟩ := mk_surjective (r.coeff 0)
     have h : X ∣ r - taylor (root p) (q.map (algebraMap R _)) := by
-      rw [X_dvd_iff, coeff_sub, taylor_coeff_zero, eval_map, ← aeval_def, aeval_eq, hq, sub_self]
+      simp [X_dvd_iff, -algebraMap_eq, hq]
     obtain ⟨v, hv⟩ := h
     obtain ⟨w, k, hk⟩ := ih (b * v)
     refine ⟨q + p * w, a * v + u * k, ?_⟩
