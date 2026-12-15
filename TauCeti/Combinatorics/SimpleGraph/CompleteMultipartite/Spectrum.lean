@@ -155,8 +155,9 @@ theorem adjSpectrum_completeBipartiteGraph [DecidableRel (completeBipartiteGraph
   have hw0 : w ⬝ᵥ w ≠ 0 := by rw [hww]; positivity
   have hPu := (isIdempotentElem_rankOneProjector u).eq
   have hPw := (isIdempotentElem_rankOneProjector w).eq
-  have huw' := rankOneProjector_mul_of_dotProduct_eq_zero huw
-  have hwu' := rankOneProjector_mul_of_dotProduct_eq_zero (dotProduct_comm u w ▸ huw)
+  have huw' := rankOneProjector_mul_rankOneProjector_eq_zero_of_dotProduct_eq_zero huw
+  have hwu' := rankOneProjector_mul_rankOneProjector_eq_zero_of_dotProduct_eq_zero
+    (dotProduct_comm u w ▸ huw)
   have hE : CompleteOrthogonalIdempotents
       ![rankOneProjector u, rankOneProjector w, 1 - rankOneProjector u - rankOneProjector w] := by
     refine CompleteOrthogonalIdempotents.iff_ortho_complete.2 ⟨fun i j hij ↦ ?_, ?_⟩
