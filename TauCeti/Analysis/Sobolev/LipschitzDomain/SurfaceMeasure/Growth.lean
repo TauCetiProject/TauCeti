@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Sobolev.LipschitzDomain.SurfaceMeasure
+public import TauCeti.Analysis.Sobolev.Fractional.Boundary
+public import TauCeti.Analysis.Sobolev.LipschitzDomain.SurfaceMeasure.Basic
+import TauCeti.Analysis.Normed.Lp.ProdLp
 
 /-!
 # Growth of the surface measure of a Lipschitz boundary
@@ -27,6 +29,8 @@ a ball of radius `r` of `E`, and the surface measure of the chart patch is at mo
 * `Set.IsLipschitzDomainWith.exists_euclideanHausdorffMeasure_frontier_inter_closedBall_le`:
   the growth bound `μHE[m] (∂Ω ∩ B(x, r)) ≤ (L + 1)^m ω r^m` for small balls centred on the
   boundary.
+* `Set.IsLipschitzDomainWith.exists_boundaryMeasure_closedBall_le` expresses this bound for
+  `TauCeti.boundaryMeasure Ω` with a real exponent.
 -/
 
 public section
@@ -87,5 +91,26 @@ theorem IsLipschitzDomainWith.exists_euclideanHausdorffMeasure_frontier_inter_cl
     _ = _ := by
         rw [_root_.smul_apply, smul_eq_mul, Measure.addHaar_closedBall' _ _ hr.le]
         ring
+
+open TauCeti
+
+/-- **Growth of the surface measure** of a Lipschitz domain with compact frontier: balls of
+radius `r ≤ R` centred on the frontier carry surface measure at most `C r^(d - 1)`, where `d` is
+the dimension of the ambient space. -/
+theorem IsLipschitzDomainWith.exists_boundaryMeasure_closedBall_le
+    (hΩ : Ω.IsLipschitzDomainWith L) (hc : IsCompact (frontier Ω)) :
+    ∃ C : ℝ≥0, ∃ R > 0, ∀ x ∈ frontier Ω, ∀ r, 0 < r → r ≤ R →
+      boundaryMeasure Ω (closedBall x r) ≤ C * ENNReal.ofReal (r ^ (finrank ℝ E : ℝ)) := by
+  obtain ⟨R, hR, h⟩ := hΩ.exists_euclideanHausdorffMeasure_frontier_inter_closedBall_le hc
+  have hvol : volume (closedBall (0 : E) 1) ≠ ∞ := measure_closedBall_lt_top.ne
+  refine ⟨((L + 1 : ℝ≥0) : ℝ≥0∞).toNNReal ^ finrank ℝ E *
+    (volume (closedBall (0 : E) 1)).toNNReal, R, hR, fun x hx r hr hrR ↦ ?_⟩
+  have hdim : finrank ℝ (WithLp 2 (ℝ × E)) - 1 = finrank ℝ E := by
+    simp [Nat.add_comm]
+  rw [boundaryMeasure_def, Measure.restrict_apply measurableSet_closedBall, inter_comm, hdim,
+    Real.rpow_natCast]
+  refine (h x hx r hr hrR).trans_eq ?_
+  rw [ENNReal.coe_mul, ENNReal.coe_pow, ENNReal.coe_toNNReal ENNReal.coe_ne_top,
+    ENNReal.coe_toNNReal hvol]
 
 end Set

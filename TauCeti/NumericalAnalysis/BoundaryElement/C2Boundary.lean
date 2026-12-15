@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Sobolev.Fractional.Boundary
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.C2Domain
 public import TauCeti.NumericalAnalysis.BoundaryElement.LayerPotential
+import TauCeti.Analysis.Normed.Lp.ProdLp
 import TauCeti.Analysis.Sobolev.LipschitzDomain.SurfaceMeasure.Growth
 import TauCeti.MeasureTheory.Measure.Typeclasses.Finite
 
@@ -21,11 +22,11 @@ Let `Ω ⊆ ℝ × E` be a `C²` domain with compact boundary `Γ = ∂Ω`, in t
 off the boundary, and `S φ` is continuous on the whole space (Kress, Definition 6.14 and the
 remark after it, and Theorem 6.15).
 
-These are main's theorems on layer potentials against a measure carried by a compact set, once
-their hypotheses are checked for the surface measure. A `C²` domain is a Lipschitz domain, so
+We apply `TauCeti.harmonicOnNhd_singleLayerPotential`,
+`TauCeti.harmonicOnNhd_doubleLayerPotential` and `TauCeti.continuous_singleLayerPotential` to
+the surface measure carried by the compact boundary. A `C²` domain is a Lipschitz domain, so
 small balls centred on the boundary carry surface measure at most `C r^(d - 1)`, `d = dim ℝ × E`
-(`Set.IsLipschitzDomainWith.exists_boundaryMeasure_closedBall_le`, from the growth bound of
-`TauCeti/Analysis/Sobolev/LipschitzDomain/SurfaceMeasure/Growth.lean`); this exponent exceeds
+(`Set.IsLipschitzDomainWith.exists_boundaryMeasure_closedBall_le`). This exponent exceeds
 `d - 2`, as the continuity of `S φ` requires, and makes `σ` finite. The extended density is
 bounded and continuous on `Γ`, and the outer normal is a continuous unit vector field on `Γ`, so
 `φ` and `φ ν` are bounded and measurable for `σ`.
@@ -36,9 +37,6 @@ bounded and continuous on `Γ`, and the outer normal is a continuous unit vector
 
 ## Main results
 
-* `Set.IsLipschitzDomainWith.exists_boundaryMeasure_closedBall_le`: the surface measure of a
-  Lipschitz domain with compact frontier has the growth bound `C r^(d - 1)` on small balls centred
-  on the boundary.
 * `TauCeti.harmonicOnNhd_layerPotentials`: on a `C²` domain with compact boundary the layer
   potentials are harmonic off the boundary, and the single-layer potential is continuous.
 
@@ -104,32 +102,6 @@ section C2Boundary
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {Ω : Set (WithLp 2 (ℝ × E))}
 
-/-- The surface measure of `Ω` is carried by the frontier. -/
-theorem boundaryMeasure_compl_frontier (Ω : Set (WithLp 2 (ℝ × E))) :
-    boundaryMeasure Ω (frontier Ω)ᶜ = 0 := by
-  rw [boundaryMeasure_def, Measure.restrict_apply' isClosed_frontier.measurableSet,
-    compl_inter_self, measure_empty]
-
-/-- **Growth of the surface measure** of a Lipschitz domain with compact frontier: balls of
-radius `r ≤ R` centred on the frontier carry surface measure at most `C r^(d - 1)`, where `d` is
-the dimension of the ambient space. -/
-theorem _root_.Set.IsLipschitzDomainWith.exists_boundaryMeasure_closedBall_le {L : ℝ≥0}
-    (hΩ : Ω.IsLipschitzDomainWith L) (hc : IsCompact (frontier Ω)) :
-    ∃ C : ℝ≥0, ∃ R > 0, ∀ x ∈ frontier Ω, ∀ r, 0 < r → r ≤ R →
-      boundaryMeasure Ω (closedBall x r) ≤ C * ENNReal.ofReal (r ^ (finrank ℝ E : ℝ)) := by
-  obtain ⟨R, hR, h⟩ := hΩ.exists_euclideanHausdorffMeasure_frontier_inter_closedBall_le hc
-  have hvol : volume (closedBall (0 : E) 1) ≠ ∞ := measure_closedBall_lt_top.ne
-  refine ⟨((L + 1 : ℝ≥0) : ℝ≥0∞).toNNReal ^ finrank ℝ E *
-    (volume (closedBall (0 : E) 1)).toNNReal, R, hR, fun x hx r hr hrR ↦ ?_⟩
-  have hdim : finrank ℝ (WithLp 2 (ℝ × E)) - 1 = finrank ℝ E := by
-    rw [(WithLp.linearEquiv 2 ℝ (ℝ × E)).finrank_eq, finrank_prod, finrank_self]
-    omega
-  rw [boundaryMeasure_def, Measure.restrict_apply measurableSet_closedBall, inter_comm, hdim,
-    Real.rpow_natCast]
-  refine (h x hx r hr hrR).trans_eq ?_
-  rw [ENNReal.coe_mul, ENNReal.coe_pow, ENNReal.coe_toNNReal ENNReal.coe_ne_top,
-    ENNReal.coe_toNNReal hvol]
-
 /-- **Layer potentials on a `C²` boundary** in the plane and in space: for a continuous density
 `φ` on the compact boundary of a `C²` domain `Ω ⊆ ℝ × E`, extended by `0`, the single- and
 double-layer potentials against the surface measure (the latter with the outer unit normal) are
@@ -146,7 +118,7 @@ theorem harmonicOnNhd_layerPotentials (hΩ : Ω.IsC2Domain)
   have hK : IsCompact (frontier Ω) := isCompact_iff_compactSpace.2 ‹_›
   have hσ := boundaryMeasure_compl_frontier Ω
   have hdimF : finrank ℝ (WithLp 2 (ℝ × E)) = finrank ℝ E + 1 := by
-    rw [(WithLp.linearEquiv 2 ℝ (ℝ × E)).finrank_eq, finrank_prod, finrank_self, add_comm]
+    simp [Nat.add_comm]
   have hF : finrank ℝ (WithLp 2 (ℝ × E)) = 2 ∨ finrank ℝ (WithLp 2 (ℝ × E)) = 3 := by
     omega
   obtain ⟨C, R, hR, hball⟩ :=
