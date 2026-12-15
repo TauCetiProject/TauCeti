@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 public import Mathlib.Analysis.CStarAlgebra.Hom
 public import TauCeti.Algebra.TemperleyLieb.Dimension
+public import TauCeti.Algebra.TemperleyLieb.Quotient.Expectation
 public import TauCeti.Algebra.TemperleyLieb.Quotient.Positivity
-public import TauCeti.Algebra.TemperleyLieb.Trace.Expectation
 public import TauCeti.Analysis.CStarAlgebra.ConditionalExpectation.CompletelyPositive
 public import TauCeti.Analysis.StarAlgebra.GNS.FiniteDimensional
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Instances
@@ -20,6 +20,9 @@ unique trace-compatible completely positive conditional expectations (`quotientE
 `cstarConditionalExpectation`, intertwined with `pathAlgebraExpect` by
 `quotientPathAlgebraEquiv_quotientExpectation`, `discreteQuotientEquiv_quotientExpectation`, and
 `genericQuotientEquiv_quotientExpectation`).
+
+The first-strand shift `quotientShift` preserves the normalized quotient trace and
+the GNS norm. It takes each Jones projection to the next one.
 
 ## References
 
@@ -79,6 +82,13 @@ theorem jonesProjection_def (n : ℕ) :
     htr.jonesProjection n =
       (δ : ℂ)⁻¹ • Ideal.Quotient.mk (htr.traceRadical (n + 2)) (e (δ : ℂ) (Fin.last n)) :=
   (rfl)
+omit [Fact (IsSelfAdjoint (δ : ℂ))] in
+/-- The first-strand shift takes the last Jones projection to the next one. -/
+@[simp]
+theorem quotientShift_jonesProjection (n : ℕ) :
+    htr.quotientShift (n + 2) (htr.jonesProjection n) = htr.jonesProjection (n + 1) := by
+  simp [jonesProjection_def, Fin.succ_last]
+
 /-- Every Jones projection is self-adjoint. -/
 theorem isSelfAdjoint_jonesProjection (n : ℕ) :
     IsSelfAdjoint (htr.jonesProjection n) := by
@@ -291,6 +301,20 @@ theorem isometry_quotientStrandIncl (n : ℕ) : Isometry (htr.quotientStrandIncl
 @[simp] theorem norm_quotientStrandIncl (n : ℕ) (x : htr.Quotient n) :
     ‖htr.quotientStrandIncl n x‖ = ‖x‖ := by
   simpa [dist_zero_right] using (htr.isometry_quotientStrandIncl n).dist_eq x 0
+/-- The quotient shift is isometric for the C⋆-norms. -/
+theorem isometry_quotientShift (n : ℕ) : Isometry (htr.quotientShift n) := by
+  have hi : Function.Injective (htr.quotientShiftStarAlgHom n) := by
+    rw [← StarAlgHom.coe_toAlgHom, quotientShiftStarAlgHom_toAlgHom]
+    exact htr.quotientShift_injective n
+      (fun _ ↦ (isUnit_of_mem_jonesLoopParameters hδ.out).mul_right_injective)
+  simpa only [← StarAlgHom.coe_toAlgHom, quotientShiftStarAlgHom_toAlgHom] using
+    NonUnitalStarAlgHom.isometry (htr.quotientShiftStarAlgHom n) hi
+
+/-- Shifting a quotient element preserves its norm. -/
+@[simp↓]
+theorem norm_quotientShift (n : ℕ) (x : htr.Quotient n) : ‖htr.quotientShift n x‖ = ‖x‖ :=
+  (htr.isometry_quotientShift n).norm_map_of_map_zero (map_zero _) x
+
 /-- `quotientExpectation` preserves positivity in the C⋆-algebra spectral order. -/
 theorem quotientExpectation_nonneg {n : ℕ} {y : htr.Quotient (n + 1)} (hy : 0 ≤ y) :
     0 ≤ htr.quotientExpectation n y := by
