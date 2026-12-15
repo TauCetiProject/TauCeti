@@ -7,12 +7,14 @@ module
 
 public import Mathlib.Analysis.Calculus.Deriv.Pow
 public import Mathlib.MeasureTheory.Function.JacobianOneDim
+public import Mathlib.MeasureTheory.Constructions.Polish.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Integral
 public import Mathlib.MeasureTheory.Measure.Support
 public import TauCeti.MeasureTheory.Measure.Real
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.MeasureTheory.Function.AEEqOfLIntegral
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
+import TauCeti.MeasureTheory.Measure.Subtype
 
 /-!
 # Pushing a weighted measure forward
@@ -117,6 +119,9 @@ requiring the reference measure itself to be sigma-finite.
   along a map injective and differentiable on a measurable set.
 * `TauCeti.MeasureTheory.map_sq_withDensity_restrict_Ioi`: its instance for squaring on the
   positive half-line.
+* `MeasureTheory.lintegral_map_withDensity_of_injOn`: pushforward integral of a weighted measure
+  along a measurable map injective on a standard Borel measurable set carrying the density, for
+  any nonnegative integrand without measurability assumptions.
 
 -/
 public section
@@ -689,3 +694,29 @@ theorem map_sq_withDensity_restrict_Ioi (f : ℝ → ℝ≥0∞) :
     (fun t _ ↦ (hderiv t).hasDerivWithinAt) hinj, himage]
 
 end TauCeti.MeasureTheory
+
+namespace MeasureTheory
+
+/-- **Pushforward integral of a weighted measure along a map injective on the support of the
+density**, for an arbitrary nonnegative integrand `g` without measurability assumptions. -/
+theorem lintegral_map_withDensity_of_injOn
+    {α β : Type*} [MeasurableSpace α] [MeasurableSpace β] [MeasurableSpace.CountablySeparated β]
+    {μ : Measure α} {s : Set α} (hs : MeasurableSet s) [StandardBorelSpace s]
+    {d : α → ℝ≥0∞} (hd : Measurable d) (hfin : ∀ᵐ x ∂μ, d x < ∞) (hvan : ∀ x ∉ s, d x = 0)
+    {f : α → β} (hf_meas : Measurable f) (hf_inj : Set.InjOn f s) (g : β → ℝ≥0∞) :
+    ∫⁻ y, g y ∂(μ.withDensity d).map f = ∫⁻ x, d x * g (f x) ∂μ := by
+  have hf_emb : MeasurableEmbedding (s.domRestrict f) :=
+    (hf_meas.comp measurable_subtypeVal).measurableEmbedding hf_inj.injective
+  have hcompl : (μ.withDensity d) sᶜ = 0 := by
+    rw [withDensity_apply _ hs.compl]
+    exact setLIntegral_eq_zero hs.compl fun x hx ↦ hvan x hx
+  have hres : (μ.withDensity d).restrict s = μ.withDensity d :=
+    Measure.restrict_eq_self_of_ae_mem (ae_iff.2 hcompl)
+  rw [← hres, ← Measure.map_domRestrict_comap_subtypeVal _ hs hf_meas.aemeasurable,
+    hf_emb.lintegral_map]
+  simp only [Set.domRestrict_apply]
+  rw [lintegral_subtype_comap hs (fun x ↦ g (f x)), hres,
+    lintegral_withDensity_eq_lintegral_mul_non_measurable _ hd hfin]
+  simp only [Pi.mul_apply]
+
+end MeasureTheory

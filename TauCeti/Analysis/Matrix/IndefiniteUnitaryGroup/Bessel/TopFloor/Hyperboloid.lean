@@ -19,6 +19,7 @@ import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
 import TauCeti.MeasureTheory.Constructions.Polish.Units
 import TauCeti.MeasureTheory.Group.Measure
 import TauCeti.MeasureTheory.Measure.Prod
+import TauCeti.MeasureTheory.Measure.WithDensity
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Basic
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.SecondCountable
 import TauCeti.Topology.MetricSpace.Polish.Matrix
@@ -333,32 +334,6 @@ instance sFinite_floorChartLaw (ϱ : ℕ) (k₀ : κ) (l : ℕ)
   unfold floorChartLaw
   infer_instance
 
-private theorem lintegral_map_withDensity_of_injOn
-    {s : Set ℂ} (hs : IsOpen s) {d : ℂ → ℝ≥0∞} (hd : Measurable d)
-    (hfin : ∀ᵐ c, d c < ∞) (hvan : ∀ c ∉ s, d c = 0)
-    {G : Type*} [MeasurableSpace G] [MeasurableSpace.CountablySeparated G]
-    {f : ℂ → G} (hf_meas : Measurable f) (hf_inj : Set.InjOn f s) (g : G → ℝ≥0∞) :
-    ∫⁻ σ, g σ ∂(volume.withDensity d).map f = ∫⁻ c : ℂ, d c * g (f c) := by
-  have := hs.polishSpace
-  have hval_emb : MeasurableEmbedding (Subtype.val : s → ℂ) :=
-    MeasurableEmbedding.subtypeVal hs.measurableSet
-  have hf_emb : MeasurableEmbedding (fun c : s ↦ f c.val) :=
-    (hf_meas.comp measurable_subtypeVal).measurableEmbedding hf_inj.injective
-  have hcompl : (volume.withDensity d) sᶜ = 0 := by
-    rw [withDensity_apply _ hs.measurableSet.compl]
-    exact setLIntegral_eq_zero hs.measurableSet.compl fun c hc ↦ hvan c hc
-  have hres : (volume.withDensity d).restrict s = volume.withDensity d :=
-    Measure.restrict_eq_self_of_ae_mem (ae_iff.2 hcompl)
-  have hmap : (volume.withDensity d).map f =
-      ((volume.withDensity d).comap Subtype.val).map (fun c : s ↦ f c.val) := by
-    conv_lhs => rw [← hres, ← Subtype.range_coe (s := s), ← hval_emb.map_comap,
-      Measure.map_map hf_meas measurable_subtypeVal]
-    simp only [Function.comp_def]
-  rw [hmap, hf_emb.lintegral_map, ← hval_emb.lintegral_map (f := fun c ↦ g (f c)),
-    hval_emb.map_comap, Subtype.range_coe, hres,
-    lintegral_withDensity_eq_lintegral_mul_non_measurable _ hd hfin]
-  simp only [Pi.mul_apply]
-
 /-- Integral formula for `floorChartLaw` (for any nonnegative function `g`, without measurability
 assumptions). -/
 theorem lintegral_floorChartLaw (ϱ : ℕ) (k₀ : κ) (l : ℕ)
@@ -380,8 +355,9 @@ theorem lintegral_floorChartLaw (ϱ : ℕ) (k₀ : κ) (l : ℕ)
       withDensity_apply _ MeasurableSet.univ, setLIntegral_univ, smul_eq_mul,
       ← lintegral_mul_const _ (measurable_floorChartDensity ϱ κ l)]
     simp_rw [floorChart_of_gt k₀ _ hgt, inv_one]
-  · refine lintegral_map_withDensity_of_injOn
-      (s := {c : ℂ | 1 < ‖c‖}) (isOpen_lt continuous_const continuous_norm)
+  · have hs : IsOpen {c : ℂ | 1 < ‖c‖} := isOpen_lt continuous_const continuous_norm
+    have := hs.polishSpace
+    refine lintegral_map_withDensity_of_injOn hs.measurableSet
       (measurable_floorChartDensity ϱ κ ϱ) hfin
       (fun c hc ↦ by
         rw [floorChartDensity_of_le ϱ κ le_rfl]
@@ -392,8 +368,10 @@ theorem lintegral_floorChartLaw (ϱ : ℕ) (k₀ : κ) (l : ℕ)
     have heq : floorChart ϱ k₀ ϱ c₁ = floorChart ϱ k₀ ϱ c₂ := inv_injective h
     rw [← frameGram_floorChart_top_last_last k₀ (le_of_lt hc₁),
       ← frameGram_floorChart_top_last_last k₀ (le_of_lt hc₂), heq]
-  · refine lintegral_map_withDensity_of_injOn
-      (s := {0}ᶜ) isOpen_compl_singleton (measurable_floorChartDensity ϱ κ l) hfin
+  · have hs : IsOpen ({0}ᶜ : Set ℂ) := isOpen_compl_singleton
+    have := hs.polishSpace
+    refine lintegral_map_withDensity_of_injOn hs.measurableSet
+      (measurable_floorChartDensity ϱ κ l) hfin
       (fun c hc ↦ by
         rw [Set.mem_compl_iff, Set.mem_singleton_iff, not_not] at hc
         subst hc; rw [floorChartDensity_of_lt ϱ κ hlt, eNorm_zero, zero_pow (by omega)])
