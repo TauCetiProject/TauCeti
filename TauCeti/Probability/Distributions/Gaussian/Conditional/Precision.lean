@@ -482,7 +482,7 @@ theorem condIndepFun_gaussianLaw_blocks_iff (μ : ι → ℝ) (hQ : Q.PosDef) {A
   have h := condIndepFun_gaussianLaw_restrict_iff μ hQ Sᶜ
     (fun k : A ↦ ⟨k, mem_compl.2 (disjoint_left.1 hA k.property)⟩)
     (fun t : B ↦ ⟨t, mem_compl.2 (disjoint_left.1 hB t.property)⟩)
-  rw [show univ \ Sᶜ = S by simp] at h
+  rw [← Finset.compl_eq_univ_sdiff Sᶜ, compl_compl] at h
   -- the selections `fun x k ↦ x ⟨k, _⟩` are `A.restrict` and `B.restrict` by definition
   exact h.trans (by simp only [Subtype.forall])
 

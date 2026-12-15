@@ -8,7 +8,6 @@ module
 public import TauCeti.Probability.Distributions.Gaussian.Coordinate
 public import TauCeti.Probability.GraphicalModel.MarkovLaw
 import TauCeti.LinearAlgebra.Matrix.Block
-import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
 import TauCeti.Probability.Distributions.Gaussian.Conditional.Precision
 
 /-!
@@ -22,13 +21,14 @@ whose off-diagonal entries are nonzero exactly on the edges of `G` (`SimpleGraph
 then `N(μ, Q⁻¹)` is globally Markov for `G`, and `G` is the least graph for which it is pairwise
 Markov (`SimpleGraph.IsGMRFPrecision.isGlobalMarkovLaw_and_le`).
 
-The zeros of `Q` and the pairwise property agree by the criterion
-`TauCeti.Probability.condIndepFun_gaussianLaw_blocks_iff` for the blocks `{i}` and `{j}` given
-the other coordinates. For the global property, let `S` separate `A` from `B`. Given `x_S`, the
-coordinates off `S` are Gaussian with precision `Q_{DD}`, `D = Sᶜ`; for `a ∈ A` the vertices of
-`D` reachable from `a` in `G` restricted to `D` form a set `U` that contains no vertex of `B`, and
-`Q_{DD}` has no entry from `U` to `D \ U`. So `Q_{DD}` is block triangular for the indicator of
-`U`, and so is its inverse, the conditional covariance; its entries from `a` to `B` vanish. The
+The zeros of `Q` and the pairwise property agree by
+`TauCeti.Probability.condIndepFun_iff_precision_eq_zero`: the restriction to `{i}` and the
+coordinate `x_i` generate the same σ-algebra. For the global property, let `S` separate `A` from
+`B` and use the criterion `TauCeti.Probability.condIndepFun_gaussianLaw_blocks_iff`. Given `x_S`,
+the coordinates off `S` are Gaussian with precision `Q_{DD}`, `D = Sᶜ`; for `a ∈ A` the vertices
+of `D` reachable from `a` in `G` restricted to `D` form a set `U` that contains no vertex of `B`,
+and `Q_{DD}` has no entry from `U` to `D \ U`. So `Q_{DD}` is block triangular for the indicator
+of `U`, and so is its inverse, the conditional covariance; its entries from `a` to `B` vanish. The
 local and pairwise properties follow from the global one for every law.
 
 ## Main definitions
@@ -101,21 +101,14 @@ non-adjacent pair `i ≠ j`. -/
 theorem isPairwiseMarkovLaw_gaussianLaw_inv_iff (μ : ι → ℝ) (hQ : Q.PosDef) :
     G.IsPairwiseMarkovLaw (gaussianLaw μ Q⁻¹) ↔ ∀ i j, i ≠ j → ¬G.Adj i j → Q i j = 0 := by
   rw [isPairwiseMarkovLaw_def]
-  refine forall₄_congr fun i j hij _ ↦ ?_
-  rw [condIndepFun_gaussianLaw_blocks_iff μ hQ (by simp) (by simp)]
-  -- the block off `{i, j}ᶜ` is `{i, j}`, where the inverse vanishes off the diagonal exactly
-  -- when `Q_{ij}` does
-  have key := (hQ.submatrix Subtype.val_injective).inv_apply_eq_zero_iff_of_eq_or_eq
-    (⟨i, by simp⟩ : ↥({i, j}ᶜᶜ : Finset ι)) ⟨j, by simp⟩ fun c ↦ by
-      have hc := c.property
-      simp only [compl_compl, mem_insert, mem_singleton] at hc
-      exact hc.imp (fun h ↦ Subtype.ext h) fun h ↦ Subtype.ext h
-  rw [Matrix.submatrix_apply] at key
-  refine ⟨fun h ↦ key.1 (h i (mem_singleton_self i) j (mem_singleton_self j)),
-    fun h a ha b hb ↦ ?_⟩
-  obtain rfl := mem_singleton.1 ha
-  obtain rfl := mem_singleton.1 hb
-  exact key.2 h
+  refine forall₄_congr fun i j _ _ ↦ ?_
+  -- the restriction to `{k}` and the evaluation at `k` generate the same σ-algebra
+  have hσ (k : ι) : MeasurableSpace.pi.comap (({k} : Finset ι).restrict (π := fun _ ↦ ℝ)) =
+      Real.measurableSpace.comap fun x ↦ x k := by
+    rw [← TauCeti.MeasureTheory.cylinderEvents_coe_eq_comap_restrict (X := fun _ ↦ ℝ),
+      coe_singleton, cylinderEvents, _root_.iSup_singleton]
+  rw [← condIndepFun_iff_precision_eq_zero μ hQ i j, compl_eq_univ_sdiff,
+    condIndepFun_iff_condIndep, condIndepFun_iff_condIndep, hσ, hσ]
 
 /-- **Zero precision entries give the global Markov property** (Rue-Held, Theorem 2.4). If
 `Q_{ij} = 0` for every non-adjacent pair `i ≠ j`, then `N(μ, Q⁻¹)` is globally Markov for `G`.
@@ -136,14 +129,12 @@ theorem isGlobalMarkovLaw_gaussianLaw_inv (μ : ι → ℝ)
   set M : Matrix ↥Sᶜ ↥Sᶜ ℝ := Q.submatrix ((↑) : ↥Sᶜ → ι) ((↑) : ↥Sᶜ → ι)
   set a' : ↥Sᶜ := ⟨a, mem_compl.2 (Finset.disjoint_left.1 hAS ha)⟩
   set b' : ↥Sᶜ := ⟨b, mem_compl.2 (Finset.disjoint_left.1 hBS hb)⟩
-  -- the graph `G` restricted to the vertices off `S`, and its walks as walks of `G`
+  -- the graph `G` restricted to the vertices off `S`, where `b` is not reachable from `a`
   let H : SimpleGraph ↥Sᶜ := G.comap (↑)
-  let f : H →g G := ⟨(↑), fun h ↦ h⟩
-  have hb' : ¬H.Reachable a' b' := fun ⟨w⟩ ↦ by
-    obtain ⟨v, hv, hvS⟩ := hsep.exists_mem_support ha hb (w.map f)
-    rw [Walk.support_map, List.mem_map] at hv
-    obtain ⟨u, -, rfl⟩ := hv
-    exact (mem_compl.1 u.property) hvS
+  have hb' : ¬H.Reachable a' b' := by
+    have h := isVertexSetSeparator_iff_not_reachable.1 hsep a ha b hb
+    rw [← Finset.coe_compl] at h
+    exact h a'.property b'.property
   -- `M` has no entry from a vertex reachable from `a` to one that is not
   refine M.inv_apply_eq_zero_of_notMem_of_mem (s := {v | ¬H.Reachable a' v}) ?_
     (not_not.2 .rfl) hb'
