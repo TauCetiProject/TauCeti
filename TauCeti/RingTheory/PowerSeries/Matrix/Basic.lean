@@ -6,20 +6,32 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Matrix.Basic
+public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.RingTheory.PowerSeries.Basic
+import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
+import Mathlib.RingTheory.PowerSeries.Inverse
 
 /-!
 # Coefficient matrices of matrices of power series
 
 A matrix `M` over `R⟦X⟧` is determined by its coefficient matrices `M.map (coeff k)`, and those of
 a product are given by the Cauchy product. Matrix equations over `R⟦X⟧` can therefore be solved
-coefficient by coefficient; these two facts are the common setup for such recursions.
+coefficient by coefficient; these two facts are the common setup for such recursions. A square
+matrix over `R⟦X⟧` is invertible exactly when its matrix of constant coefficients is, and
+`PowerSeries.glOfMapConstantCoeff` packages such a matrix as an element of `GL n R⟦X⟧`.
 
 ## Main results
 
 * `PowerSeries.matrix_ext`: two matrices of power series with the same coefficient matrices are
   equal.
 * `PowerSeries.map_coeff_matrix_mul`: the coefficients of a product of matrices of power series.
+* `PowerSeries.isUnit_matrix_iff_isUnit_map_constantCoeff`: a square matrix of power series is
+  invertible exactly when its matrix of constant coefficients is.
+
+## Main definitions
+
+* `PowerSeries.glOfMapConstantCoeff`: a matrix of power series with invertible matrix of constant
+  coefficients, as an element of `GL n R⟦X⟧`.
 -/
 
 public section
@@ -43,5 +55,25 @@ theorem map_coeff_matrix_mul [Fintype m] (M : Matrix l m R⟦X⟧) (N : Matrix m
   ext i j
   simp only [Matrix.map_apply, Matrix.mul_apply, map_sum, coeff_mul, Matrix.sum_apply]
   exact Finset.sum_comm
+
+/-- A square matrix of power series is invertible exactly when its matrix of constant coefficients
+is invertible. -/
+theorem isUnit_matrix_iff_isUnit_map_constantCoeff {R : Type*} [CommRing R] [Fintype n]
+    [DecidableEq n] {M : Matrix n n R⟦X⟧} : IsUnit M ↔ IsUnit (M.map constantCoeff) := by
+  rw [Matrix.isUnit_iff_isUnit_det, isUnit_iff_constantCoeff, RingHom.map_det,
+    RingHom.mapMatrix_apply, ← Matrix.isUnit_iff_isUnit_det]
+
+/-- A square matrix of power series whose matrix of constant coefficients is invertible, as an
+element of `GL n R⟦X⟧`. -/
+noncomputable def glOfMapConstantCoeff {R : Type*} [CommRing R] [Fintype n] [DecidableEq n]
+    (M : Matrix n n R⟦X⟧) (hM : IsUnit (M.map constantCoeff)) : GL n R⟦X⟧ :=
+  (isUnit_matrix_iff_isUnit_map_constantCoeff.2 hM).unit
+
+/-- The underlying matrix of `glOfMapConstantCoeff M hM` is `M`. -/
+@[simp]
+theorem coe_glOfMapConstantCoeff {R : Type*} [CommRing R] [Fintype n] [DecidableEq n]
+    (M : Matrix n n R⟦X⟧) (hM : IsUnit (M.map constantCoeff)) :
+    (glOfMapConstantCoeff M hM : Matrix n n R⟦X⟧) = M :=
+  IsUnit.unit_spec _
 
 end PowerSeries
