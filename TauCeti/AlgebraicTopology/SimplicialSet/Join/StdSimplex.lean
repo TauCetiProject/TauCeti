@@ -29,6 +29,9 @@ projections are right and left fibrations.
 
 ## Main definitions
 
+* `SSet.join.boundaryConeIso` identifies the cone on the boundary with the zeroth horn,
+  compatibly with the inclusions and the initial edge.
+
 * `SSet.join.stdSimplexIso n m`: the isomorphism `Δ[n] ⋆ Δ[m] ≅ Δ[n + m + 1]`.
 * `SSet.join.coneIso n`: the cone `Δ[0] ⋆ Δ[n]` as `Δ[n + 1]`, with the cone point as the
   vertex `0`; `SSet.join.coneIso_hom_eq` identifies it with `stdSimplexIso 0 n`, and

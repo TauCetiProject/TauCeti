@@ -33,6 +33,9 @@ simplicial set on these edges.
 
 ## Main definitions
 
+* `SSet.coslice.ofEdge` and `SSet.coslice.toEdge` identify edges out of a vertex with
+  vertices of its coslice, compatibly with `SSet.coslice.map_ofEdge`.
+
 * `SSet.coslice.functor p`: the maps `K ⋆ X ⟶ C` extending `p`, as a presheaf in `X`.
 * `SSet.coslice p`: the coslice `C_{p/}`, whose simplices are described by `SSet.coslice.objEquiv`.
 * `SSet.coslice.π p`: the projection `C_{p/} ⟶ C`, restricting a simplex `K ⋆ Δ[n] ⟶ C` to
@@ -690,6 +693,7 @@ variable {E B : SSet.{u}} {x y : E _⦋0⦌}
 noncomputable def ofEdge (e : Edge x y) : (coslice (const x : Δ[0] ⟶ E)) _⦋0⦌ :=
   objEquiv.symm ⟨_, ((join.coneEdgeEquiv y x).symm e).property.1⟩
 
+@[simp]
 lemma π_app_ofEdge (e : Edge x y) : (π (const x)).app _ (ofEdge e) = y := by
   rw [π_app, ofEdge, Equiv.apply_symm_apply]
   exact (congrArg yonedaEquiv ((join.coneEdgeEquiv y x).symm e).property.2).trans
