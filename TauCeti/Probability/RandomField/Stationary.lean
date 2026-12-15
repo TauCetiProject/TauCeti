@@ -35,6 +35,8 @@ Let `Z : G → Ω → ℝ` be a real random field on an additive commutative gro
   coincide.
 * `TauCeti.IsIntrinsicallyStationary.variance_sub`: the increments of an intrinsically stationary
   field have variance `Var(Z (s + h) - Z s) = 2 γ(h)`.
+* `TauCeti.IsIntrinsicallyStationary.integral_sub_mul_sub`: the product of two increments with a
+  common end point has mean `E (Z s - Z t) (Z s - Z u) = γ(s - t) + γ(s - u) - γ(u - t)`.
 * `TauCeti.IsSecondOrderStationary.isIntrinsicallyStationary`: a second-order stationary field
   over a finite measure is intrinsically stationary, with `γ(h) = C(0) - C(h)`.
 * `TauCeti.IsSecondOrderStationary.stationaryCov_properties`: `C(0) ≥ 0`, `C(-h) = C(h)`,
@@ -148,6 +150,41 @@ semivariogram: `Var(Z (s + h) - Z s) = 2 γ(h)`. -/
 theorem variance_sub (hZ : IsIntrinsicallyStationary Z P) (s h : G) :
     Var[fun ω ↦ Z (s + h) ω - Z s ω; P] = 2 * semivariogram Z P h := by
   rw [hZ.variance_sub_eq s 0 h, zero_add, semivariogram_def]
+  ring
+
+/-- The product of two increments with a common end point of an intrinsically stationary field is
+integrable. -/
+theorem integrable_sub_mul_sub (hZ : IsIntrinsicallyStationary Z P) (s t u : G) :
+    Integrable (fun ω ↦ (Z s ω - Z t ω) * (Z s ω - Z u ω)) P := by
+  have ht := hZ.memLp_sub t (s - t)
+  have hu := hZ.memLp_sub u (s - u)
+  rw [add_sub_cancel] at ht hu
+  exact ht.integrable_mul hu
+
+/-- The second moment of an increment of an intrinsically stationary field is twice the
+semivariogram: `E (Z s - Z t)² = 2 γ(s - t)`. -/
+theorem integral_sq_sub (hZ : IsIntrinsicallyStationary Z P) (s t : G) :
+    ∫ ω, (Z s ω - Z t ω) ^ 2 ∂P = 2 * semivariogram Z P (s - t) := by
+  rw [← hZ.variance_sub t, variance_of_integral_eq_zero
+    (hZ.memLp_sub t _).aestronglyMeasurable.aemeasurable (hZ.integral_sub_eq_zero t _),
+    add_sub_cancel]
+
+/-- **Polarization**: for an intrinsically stationary field with semivariogram `γ`, the product of
+the increments `Z s - Z t` and `Z s - Z u` has mean `γ(s - t) + γ(s - u) - γ(u - t)`. -/
+theorem integral_sub_mul_sub (hZ : IsIntrinsicallyStationary Z P) (s t u : G) :
+    ∫ ω, (Z s ω - Z t ω) * (Z s ω - Z u ω) ∂P =
+      semivariogram Z P (s - t) + semivariogram Z P (s - u) - semivariogram Z P (u - t) := by
+  have hsq (a b : G) : Integrable (fun ω ↦ (Z a ω - Z b ω) ^ 2) P := by
+    simpa only [← sq] using hZ.integrable_sub_mul_sub a b b
+  have hadd : Integrable (fun ω ↦ (Z s ω - Z t ω) ^ 2 + (Z s ω - Z u ω) ^ 2) P :=
+    (hsq s t).add (hsq s u)
+  -- The product is a combination of three squared increments.
+  have hpol (ω : Ω) : (Z s ω - Z t ω) * (Z s ω - Z u ω) =
+      ((Z s ω - Z t ω) ^ 2 + (Z s ω - Z u ω) ^ 2 - (Z u ω - Z t ω) ^ 2) / 2 := by
+    ring
+  simp only [hpol]
+  rw [integral_div, integral_sub hadd (hsq u t), integral_add (hsq s t) (hsq s u),
+    hZ.integral_sq_sub, hZ.integral_sq_sub, hZ.integral_sq_sub]
   ring
 
 end IsIntrinsicallyStationary
