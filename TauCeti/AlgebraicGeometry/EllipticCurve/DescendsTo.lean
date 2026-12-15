@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.EllipticCurve.VariableChange
 public import TauCeti.AlgebraicGeometry.EllipticCurve.ShortWeierstrass
 
 import TauCeti.AlgebraicGeometry.EllipticCurve.NormalForms
+import TauCeti.AlgebraicGeometry.EllipticCurve.QuadraticTwist.Short
 import TauCeti.AlgebraicGeometry.EllipticCurve.Weierstrass
 
 /-!
@@ -121,8 +122,8 @@ theorem DescendsTo.exists_smul_baseChange_shortCurve_eq (h2 : (2 : K) ≠ 0) (h3
     ∃ α β : F, (shortCurve α β).IsElliptic ∧
       ∃ C : VariableChange K, C • (shortCurve α β).baseChange K = W := by
   obtain ⟨E, hE, C, rfl⟩ := h
-  have h2F : (2 : F) ≠ 0 := fun h ↦ h2 (by rw [← map_ofNat (algebraMap F K) 2, h, map_zero])
-  have h3F : (3 : F) ≠ 0 := fun h ↦ h3 (by rw [← map_ofNat (algebraMap F K) 3, h, map_zero])
+  have h2F : (2 : F) ≠ 0 := (map_ne_zero (algebraMap F K)).mp (by rwa [map_ofNat])
+  have h3F : (3 : F) ≠ 0 := (map_ne_zero (algebraMap F K)).mp (by rwa [map_ofNat])
   let _ : Invertible (2 : F) := invertibleOfNonzero h2F
   let _ : Invertible (3 : F) := invertibleOfNonzero h3F
   set D := E.toShortNF
@@ -152,19 +153,14 @@ theorem descendsTo_shortCurve_iff (h2 : (2 : K) ≠ 0) (h3 : (3 : K) ≠ 0) {a b
       shortCurve_a₄] at ha
     rw [variableChange_a₆_of_isShortNF _ _ (isRegular_iff_ne_zero.mpr h2)
       (isRegular_iff_ne_zero.mpr h3), shortCurve_a₆, shortCurve_a₆] at hb
-    refine ⟨α, β, C.u, C.u.ne_zero, ?_, ?_⟩
-    · rw [← ha, ← mul_assoc, ← mul_pow, Units.mul_inv, one_pow, one_mul]
-    · rw [← hb, ← mul_assoc, ← mul_pow, Units.mul_inv, one_pow, one_mul]
-  · -- The discriminant of `y² = x³ + αx + β` maps to `w¹² Δ ≠ 0`, so that curve is elliptic.
-    have hΔ : algebraMap F K (shortCurve α β).Δ = w ^ 12 * (shortCurve a b).Δ := by
-      rw [← map_Δ, map_shortCurve, Δ_of_isShortNF, Δ_of_isShortNF]
-      simp only [shortCurve_a₄, shortCurve_a₆, hα, hβ]
-      ring
+    refine ⟨α, β, C.u, C.u.ne_zero, ?_, ?_⟩ <;> simp [← ha, ← hb]
+  · -- `y² = x³ + αx + β` maps to the model at `w²`, whose discriminant `w¹² Δ` is a unit.
+    have hΔ : algebraMap F K (shortCurve α β).Δ = (w ^ 2) ^ 6 * (shortCurve a b).Δ := by
+      rw [← map_Δ, map_shortCurve, hα, hβ, ← Δ_shortCurve_pow_mul]
+      congr 2 <;> ring
     have : (shortCurve α β).IsElliptic := by
-      rw [isElliptic_iff, isUnit_iff_ne_zero]
-      intro h0
-      rw [h0, map_zero, eq_comm] at hΔ
-      exact (mul_ne_zero (pow_ne_zero 12 hw) (isUnit_iff_ne_zero.mp (shortCurve a b).isUnit_Δ)) hΔ
+      rw [isElliptic_iff, ← isUnit_map_iff (algebraMap F K), hΔ]
+      exact ((hw.isUnit.pow 2).pow 6).mul (shortCurve a b).isUnit_Δ
     refine ⟨shortCurve α β, this, ⟨Units.mk0 w hw, 0, 0, 0⟩, ?_⟩
     rw [baseChange_shortCurve, hα, hβ, smul_shortCurve]
     congr 1 <;> simp only [Units.val_inv_eq_inv_val, Units.val_mk0] <;> field_simp

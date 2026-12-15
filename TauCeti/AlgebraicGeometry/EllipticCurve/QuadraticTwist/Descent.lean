@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.EllipticCurve.DescendsTo
 public import TauCeti.AlgebraicGeometry.EllipticCurve.QuadraticTwist.Short
 
+import TauCeti.AlgebraicGeometry.EllipticCurve.Weierstrass
 import TauCeti.FieldTheory.IntermediateField.Quadratic
 import TauCeti.LinearAlgebra.Dimension.IsQuadraticExtension
 
@@ -127,32 +128,25 @@ theorem exists_eq_mul_sq_of_descendsTo_quadraticTwistOf (h2 : (2 : K) ≠ 0) (h3
     descendsTo_shortCurve_iff h2 h3] at h₀ h
   obtain ⟨hE₀, α₀, β₀, v, hv, hα₀, hβ₀⟩ := h₀
   obtain ⟨hE₁, α₁, β₁, w, hw, hα₁, hβ₁⟩ := h
-  have hE : (shortCurve a b).IsElliptic := hD ▸ inferInstance
-  -- The short model of the twist by `√t₀` is elliptic, so `t₀ ≠ 0`.
-  have ht₀ : t₀ ≠ 0 := by
-    rintro rfl
-    simpa [Δ_of_isShortNF] using (isElliptic_iff _).mp hE₀
+  -- The short models of the twists by `√t₀` and `√t` are elliptic, so `t₀ ≠ 0` and `t ≠ 0`.
+  have ht₀ : t₀ ≠ 0 := (isUnit_of_isElliptic_shortCurve_pow_mul a b (u := t₀)).ne_zero
+  have ht : t ≠ 0 := (isUnit_of_isElliptic_shortCurve_pow_mul a b (u := t)).ne_zero
   by_cases hb : b = 0
   · -- `j = 1728`: then `((w / v)² (t / t₀))² = α₁ / α₀`.
     right
+    -- `y² = x³ + ax` is elliptic, so `a ≠ 0`.
+    have hE : (shortCurve a b).IsElliptic := hD ▸ inferInstance
     have ha : a ≠ 0 := by
-      intro ha
-      simpa [Δ_of_isShortNF, ha, hb] using (isElliptic_iff _).mp hE
+      rintro rfl
+      simpa [Δ_of_isShortNF, hb] using (shortCurve 0 b).isUnit_Δ
     refine ⟨?_, (w / v) ^ 2 * (t / t₀), ⟨α₁ / α₀, ?_⟩, v / w, by positivity, by field_simp⟩
     · have : (D • A).IsShortNF := hD ▸ inferInstance
-      have h4 : (4 : K) ≠ 0 := by
-        rw [show (4 : K) = 2 * 2 by norm_num]
-        exact mul_ne_zero h2 h2
-      rw [← variableChange_j A D, j_of_isShortNF, hD, shortCurve_a₄, shortCurve_a₆, hb,
-        div_eq_iff (by simp [ha, h4])]
+      rw [← variableChange_j A D, j_eq_1728_iff', c₆_of_isShortNF, hD, shortCurve_a₆, hb]
       ring
     · rw [map_div₀, hα₁, hα₀]
       field_simp
   · -- `b ≠ 0`: then `(w / v)⁶ (t / t₀)³ = β₁ / β₀` is the image of `q = β₁ / β₀`.
     left
-    have ht : t ≠ 0 := by
-      rintro rfl
-      simpa [Δ_of_isShortNF] using (isElliptic_iff _).mp hE₁
     have hq : algebraMap F K (β₁ / β₀) = (w / v) ^ 6 * (t / t₀) ^ 3 := by
       rw [map_div₀, hβ₁, hβ₀]
       field_simp
@@ -189,8 +183,7 @@ theorem exists_eq_mul_sq_of_descendsTo_quadraticTwistOf_of_sq_mem_range
     exact .inl ⟨y, fun hy ↦ hr (by simp [hy]), u, hu, rfl⟩
   -- A square root of an element of `F` lying in `F(θ)` but not in `F` is a multiple of `θ`.
   obtain ⟨d, hd⟩ := hθ2
-  have : NeZero (2 : F) :=
-    ⟨fun h ↦ h2 (by rw [← map_ofNat (algebraMap F K) 2, h, map_zero])⟩
+  have : NeZero (2 : F) := ⟨(map_ne_zero (algebraMap F K)).mp (by rwa [map_ofNat])⟩
   have hr_mem : r ∈ IntermediateField.adjoin F {θ} := by
     obtain ⟨x, y, rfl⟩ :=
       Algebra.IsQuadraticExtension.exists_eq_algebraMap_add_algebraMap_mul F K hθ r
