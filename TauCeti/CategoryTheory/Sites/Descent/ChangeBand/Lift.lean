@@ -262,6 +262,8 @@ def changeBandLiftNatIso {U V : C} (q : V ⟶ U) :
       simp only [StrongTrans.naturalityObjIso_hom, StrongTrans.naturalityObjIso_inv] at h
       refine (congrArg (· ≫ (ψ.naturality q.op.toLoc).hom.toNatTrans.app y.obj) h).trans ?_
       simp only [Category.assoc, Cat.Hom.inv_hom_id_toNatTrans_app]
+      -- The identity is at the value of `ψ_U ⋙ G(q)`, and the right-hand map is that of
+      -- the composite of the lift functor with `G(q)`.
       exact congrArg _ (Category.comp_id _)
 
 @[simp]
@@ -274,38 +276,43 @@ lemma changeBandLiftNatIso_inv_app {U V : C} (q : V ⟶ U) (x : b.ChangeBandFibe
     (b.changeBandLiftNatIso φ bG ψ q).inv.app x =
       (ψ.naturality q.op.toLoc).inv.toNatTrans.app x.obj := (rfl)
 
+private def changeBandLiftComparison (a : LocallyDiscrete Cᵒᵖ) :
+    (b.changeBandEssSurjExtension φ).toObj a.as ⋙ b.changeBandLiftFunctor φ bG ψ a.as.unop ≅
+      (ψ.app a).toFunctor :=
+  NatIso.ofComponents (fun _ ↦ Iso.refl _) fun p ↦ by
+    -- The comparison leaves objects unchanged and the lift restricts to `ψ` on arrows.
+    exact (Category.comp_id _).trans
+      ((b.changeBandLiftHom_map φ bG ψ p).trans (Category.id_comp _).symm)
+
+private lemma changeBandLiftComparison_naturality {a c : LocallyDiscrete Cᵒᵖ}
+    (f : a ⟶ c) (x : F.obj a) :
+    (changeBandLiftComparison b φ bG ψ c).hom.app ((F.map f).toFunctor.obj x) ≫
+        (ψ.naturality f).hom.toNatTrans.app x =
+      (b.changeBandLiftFunctor φ bG ψ c.as.unop).map
+          (((b.changeBandEssSurjExtension φ).toObjIso f.as).hom.app x) ≫
+        (b.changeBandLiftNatIso φ bG ψ f.as.unop).hom.app ⟨x⟩ ≫
+          (G.map f).toFunctor.map ((changeBandLiftComparison b φ bG ψ a).hom.app x) := by
+  rw [changeBandEssSurjExtension_toObjIso_hom_app]
+  -- The comparison components are identities, and the naturality component is that of `ψ`.
+  change 𝟙 _ ≫ (ψ.naturality f).hom.toNatTrans.app x =
+    (b.changeBandLiftFunctor φ bG ψ c.as.unop).map (𝟙 _) ≫
+      (ψ.naturality f).hom.toNatTrans.app x ≫ (G.map f).toFunctor.map (𝟙 _)
+  simp only [Functor.map_id, Category.id_comp]
+  -- The target endpoint is the value of the composite functor `ψ.app a ≫ G.map f`.
+  exact (Category.comp_id _).symm
+
 /-- **The extension of a compatible transformation to the change-of-band prestack.** A strong
 transformation `ψ : F ⟶ G` into a `B`-banded prestack that is compatible with `φ : A ⟶ B` extends
 to `changeBandPrestack φ ⟶ G`: it is `ψ` on objects, with the naturality isomorphisms of `ψ`, and
 it sends an arrow that is locally `a • p` for arrows `p` of `F` to the arrow glued from the
 `a • ψ p`. -/
 -- The body is exposed so that the components are `changeBandLiftFunctor` by definition.
-@[expose] def changeBandLift : b.changeBandPrestack φ ⟶ G where
-  app a := (b.changeBandLiftFunctor φ bG ψ a.as.unop).toCatHom
-  naturality f := Cat.Hom.isoMk (b.changeBandLiftNatIso φ bG ψ f.as.unop)
-  naturality_naturality η :=
-    Pseudofunctor.naturality_naturality_of_locallyDiscrete (b.changeBandPrestack φ) G
-      (fun a ↦ (b.changeBandLiftFunctor φ bG ψ a.as.unop).toCatHom)
-      (fun f ↦ Cat.Hom.isoMk (b.changeBandLiftNatIso φ bG ψ f.as.unop)) η
-  -- The unit and composition isomorphisms of the change-of-band prestack are the images of those
-  -- of `F`, so the two conditions are those of `ψ`.
-  naturality_id a :=
-    Cat.comp_whiskerLeft_eq_whiskerRight_comp_leftUnitor_hom_comp_rightUnitor_inv _ _ _ fun x ↦ by
-      have h := StrongTrans.naturality_id'_hom_app_comp_mapId'_hom_app ψ (𝟙 a) rfl x.obj
-      rw [mapId'_eq_mapId G] at h
-      exact h.trans ((congrArg (b.changeBandLiftHom φ bG ψ)
-        (b.changeBandPrestack_mapId_hom_toNatTrans_app φ a x)).trans
-          (b.changeBandLiftHom_map φ bG ψ _)).symm
-  naturality_comp {a c d} f g :=
-    Cat.comp_whiskerLeft_eq_whiskerRight_comp_associators _ _ _ _ _ fun x ↦ by
-      have h := congrArg
-        (· ≫ (G.mapComp f g).hom.toNatTrans.app ((ψ.app a).toFunctor.obj x.obj))
-          (StrongTrans.naturality_comp_hom_app ψ f g x.obj)
-      simp only [Category.assoc, Cat.Hom.inv_hom_id_toNatTrans_app] at h
-      have e := b.changeBandPrestack_mapComp'_hom_toNatTrans_app φ f g (f ≫ g) rfl x
-      simp only [mapComp'_eq_mapComp] at e
-      exact h.trans <| congr (congrArg _ ((congrArg (b.changeBandLiftHom φ bG ψ) e).trans
-        (b.changeBandLiftHom_map φ bG ψ _)).symm) (congrArg _ (Category.comp_id _))
+@[expose] def changeBandLift : b.changeBandPrestack φ ⟶ G :=
+  (b.changeBandEssSurjExtension φ).lift
+    (fun a ↦ b.changeBandLiftFunctor φ bG ψ a.as.unop)
+    (fun {_ _} f ↦ b.changeBandLiftNatIso φ bG ψ f.as.unop)
+    (by exact ⟨ψ, changeBandLiftComparison b φ bG ψ,
+      fun {_ _} f x ↦ changeBandLiftComparison_naturality b φ bG ψ f x⟩)
 
 /-- The components of `changeBandLift ψ` are the functors `changeBandLiftFunctor`. -/
 @[simp]
@@ -331,48 +338,36 @@ lemma changeBandLift_naturality_inv_toNatTrans_app {a c : LocallyDiscrete Cᵒ�
 identities on objects. -/
 def toChangeBandPrestackCompChangeBandLiftIso :
     b.toChangeBandPrestack φ ≫ b.changeBandLift φ bG ψ ≅ ψ :=
-  StrongTrans.isoMk
-    (fun a ↦ Cat.Hom.isoMk (NatIso.ofComponents (fun _ ↦ Iso.refl _) fun p ↦
-      (Category.comp_id _).trans ((b.changeBandLiftHom_map φ bG ψ p).trans
-        (Category.id_comp _).symm)))
-    fun {a c} f ↦ Cat.whiskerLeft_comp_eq_comp_whiskerRight _ _ _ _ fun x ↦ by
-      -- The naturality isomorphisms of `toChangeBandPrestack` are identities, so those of the
-      -- composite are the naturality isomorphisms of `ψ`.
-      have h := StrongTrans.comp_naturality_hom_app (b.toChangeBandPrestack φ)
-        (b.changeBandLift φ bG ψ) f x
-      rw [toChangeBandPrestack_naturality_hom_toNatTrans_app] at h
-      have e : _ = (ψ.naturality f).hom.toNatTrans.app x :=
-        h.trans ((congr (congrArg _ ((b.changeBandLiftFunctor φ bG ψ c.as.unop).map_id _))
-          (b.changeBandLift_naturality_hom_toNatTrans_app φ bG ψ f ⟨x⟩)).trans
-            (Category.id_comp _))
-      exact (Category.id_comp _).trans (e.symm.trans
-        ((congrArg _ ((G.map f).toFunctor.map_id _)).trans (Category.comp_id _)).symm)
+  (b.changeBandEssSurjExtension φ).strongTransCompLiftIso ψ
+    (fun a ↦ b.changeBandLiftFunctor φ bG ψ a.as.unop)
+    (fun {_ _} f ↦ b.changeBandLiftNatIso φ bG ψ f.as.unop)
+    (by exact changeBandLiftComparison b φ bG ψ)
+    (by exact fun {_ _} f x ↦ changeBandLiftComparison_naturality b φ bG ψ f x)
 
 @[simp]
 lemma toChangeBandPrestackCompChangeBandLiftIso_hom_as_app_toNatTrans_app
     (a : LocallyDiscrete Cᵒᵖ) (x : F.obj a) :
-    ((b.toChangeBandPrestackCompChangeBandLiftIso φ bG ψ).hom.as.app a).toNatTrans.app x =
-      𝟙 _ := (rfl)
+    ((b.toChangeBandPrestackCompChangeBandLiftIso φ bG ψ).hom.as.app a).toNatTrans.app x = 𝟙 _ :=
+  EssSurjExtension.strongTransCompLiftIso_hom_app ..
 
 @[simp]
 lemma toChangeBandPrestackCompChangeBandLiftIso_inv_as_app_toNatTrans_app
     (a : LocallyDiscrete Cᵒᵖ) (x : F.obj a) :
-    ((b.toChangeBandPrestackCompChangeBandLiftIso φ bG ψ).inv.as.app a).toNatTrans.app x =
-      𝟙 _ := (rfl)
+    ((b.toChangeBandPrestackCompChangeBandLiftIso φ bG ψ).inv.as.app a).toNatTrans.app x = 𝟙 _ :=
+  EssSurjExtension.strongTransCompLiftIso_inv_app ..
 
 /-- The extension `changeBandLift ψ` carries the induced banding of the change-of-band prestack
 to the banding of `G`. -/
 instance bandPreserving_changeBandLift :
     BandPreserving (b.changeBandPrestackBanding φ) bG (b.changeBandLift φ bG ψ) :=
-  (bandCompatible_id_iff _).1 <| (bandCompatible_iff_map_mulEquiv_hom _ _ _).2 fun U x a ↦ by
+  (bandPreserving_iff_map_mulEquiv_hom _).2 fun U x a ↦ by
     refine (congrArg ((b.changeBandLift φ bG ψ).app (.mk (op U))).toFunctor.map
       (b.changeBandPrestackBanding_mulEquiv_asIso_hom φ x a)).trans ?_
     refine (b.changeBandLiftHom_smul φ bG ψ a (𝟙 x)).trans ?_
     refine (congrArg (bG.homAct · a) (b.changeBandLiftHom_id φ bG ψ x)).trans ?_
-    have ha : Multiplicative.ofAdd ((𝟙 B : B ⟶ B).hom.app (op U) a.toAdd) = a := by simp
     rw [homAct_def, Category.id_comp]
-    exact congrArg (fun c ↦ (bG.mulEquiv U ((ψ.app (.mk (op U))).toFunctor.obj x.obj) c).asIso.hom)
-      ha.symm
+    -- On objects the component of the lift applies `ψ` to the underlying object.
+    rfl
 
 /-- `changeBandLiftHom` is natural in modifications `Γ : ψ ⟶ ψ'` into a prestack with groupoid
 fibres. -/
@@ -418,15 +413,12 @@ lemma changeBandLiftHom_toChangeBandPrestack_comp (θ : b.changeBandPrestack φ 
     erw [Category.id_comp, Category.comp_id]
     -- The component functor is `toChangeBandFiber` definitionally, including its object map.
     rfl
-  have h := (BandCompatible.mapPullHom_homAct (bF := b.changeBandPrestackBanding φ) bG (𝟙 B) θ
-    ((b.toChangeBandFiber φ).map (hne f hf).some) c).symm
-  have hcoef : (Multiplicative.ofAdd ((𝟙 B : B ⟶ B).hom.app (op V) c.toAdd)) = c := by simp
-  rw [hcoef] at h
   rw [StrongTrans.comp_mapPullHom, e]
   refine (StrongTrans.mapPullHom_map θ z f).symm.trans ?_
   refine (congrArg (fun t ↦ θ.mapPullHom t) hc.symm).trans ?_
   exact (congrArg (fun t ↦ θ.mapPullHom t)
-    (b.changeBandPrestackBanding_homAct φ _ c).symm).trans h.symm
+    (b.changeBandPrestackBanding_homAct φ _ c).symm).trans
+      (BandPreserving.mapPullHom_homAct bG θ _ c)
 
 section Modification
 

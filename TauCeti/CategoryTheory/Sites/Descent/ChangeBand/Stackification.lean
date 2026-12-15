@@ -216,6 +216,8 @@ instance full_changeBandPrecomp : (b.changeBandPrecomp φ bG).Full where
       n = m.hom
     rw [comp_whiskerLeft, h₂]
     simp only [Γ, Category.assoc, Iso.hom_inv_id_assoc]
+    -- The final associators are indexed by the inclusion's value at `θ'` and by `θ'.obj`.
+    -- These agree by unfolding the full subcategory inclusion.
     exact (Category.assoc _ _ _).trans
       ((congrArg (m.hom ≫ ·) (Iso.hom_inv_id _)).trans (Category.comp_id _))
 
