@@ -33,8 +33,8 @@ that avoids `0` keeps the sign of its first step, so with the negated walk this 
   the ballot theorem.
 * `TauCeti.Probability.IsSimpleRandomWalk.two_mul_measure_forall_pos_eq`,
   `TauCeti.Probability.IsSimpleRandomWalk.two_mul_measure_forall_neg_eq`: for `n ≥ 1`, the walk
-  is positive at times `1, ..., 2 * n`, or negative at all of them, with half the probability that
-  `S (2 * n) = 0`.
+  is positive at all times `1, ..., 2 * n` with half the probability that `S (2 * n) = 0`, and
+  likewise negative at all of them.
 * `TauCeti.Probability.IsSimpleRandomWalk.setOf_forall_ne_zero_ae_eq_union`,
   `TauCeti.Probability.IsSimpleRandomWalk.measure_inter_forall_ne_zero`: almost surely, a walk
   that avoids `0` at times `1, ..., m` stays positive or stays negative.

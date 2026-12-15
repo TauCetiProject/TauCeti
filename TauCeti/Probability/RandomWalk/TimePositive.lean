@@ -185,7 +185,7 @@ end Measurability
 
 section OneSided
 
-variable {Ω β : Type*} [AddCommMonoid β] [PartialOrder β] [IsOrderedCancelAddMonoid β]
+variable {Ω β : Type*} [AddCommMonoid β] [PartialOrder β] [IsOrderedAddMonoid β]
   [DecidableLT β] {ξ : ℕ → Ω → β} {n : ℕ} {ω : Ω}
 
 /-- A walk that is positive at times `1, ..., n` spends all of its time positive up to time
@@ -196,7 +196,7 @@ theorem timePositive_eq_self_of_forall_pos (h : ∀ j ∈ Icc 1 n, 0 < partialSu
   obtain ⟨hk1, hkn⟩ := mem_Icc.1 hk
   rcases eq_or_lt_of_le hk1 with rfl | hk1
   · simpa using h 1 hk
-  · exact add_pos (h (k - 1) (mem_Icc.2 ⟨by omega, by omega⟩)) (h k hk)
+  · exact Left.add_pos' (h (k - 1) (mem_Icc.2 ⟨by omega, by omega⟩)) (h k hk)
 
 /-- A walk that is negative at times `1, ..., n` spends no time positive up to time `n`. -/
 theorem timePositive_eq_zero_of_forall_neg (h : ∀ j ∈ Icc 1 n, partialSum ξ j ω < 0) :
@@ -205,7 +205,7 @@ theorem timePositive_eq_zero_of_forall_neg (h : ∀ j ∈ Icc 1 n, partialSum ξ
   obtain ⟨hk1, hkn⟩ := mem_Icc.1 hk
   rcases eq_or_lt_of_le hk1 with rfl | hk1
   · simpa using h 1 hk
-  · exact add_neg (h (k - 1) (mem_Icc.2 ⟨by omega, by omega⟩)) (h k hk)
+  · exact Left.add_neg' (h (k - 1) (mem_Icc.2 ⟨by omega, by omega⟩)) (h k hk)
 
 end OneSided
 
