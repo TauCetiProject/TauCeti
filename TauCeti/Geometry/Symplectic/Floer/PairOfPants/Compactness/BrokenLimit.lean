@@ -297,8 +297,7 @@ private theorem tendstoUniformly_and_tendsto_positiveEndChart_of_forall_eq
     filter_upwards [eventually_gt_atTop a] with s hs
     exact (he.tendsto _).comp (hpt _ (hUZ (hU (s, 0) hs)))
   subst hγ₀
-  exact ⟨by simpa only [positiveEndChart_mk, Function.comp_def] using
-    hyu.comp fun t ↦ q.endSign * t, hvp⟩
+  exact ⟨tendstoUniformly_comp_positiveEndChart (u := fun z ↦ e (v z)) hyu, hvp⟩
 
 /-- **Floer pairs of pants converge to a broken configuration.** Let `ω` be a nondegenerate
 two-form on a closed manifold `M` with an analytic atlas (`IsManifold I ⊤ M` for `⊤ : ℕ∞ω`), and
