@@ -68,6 +68,8 @@ the images of the generators of the Lazard ring in a polynomial ring.
   leading coefficient, then `X^a * b` minus `lc b` times the product of `b₀` of the same degree
   normalized to leading coefficient one is a monomial multiple of the S-polynomial
   `m.sPolynomial b b₀`.
+* `MonomialOrder.C_leadingCoeff_mul_sPolynomial`: if `deg p ≤ deg g₁ ⊔ deg g₂`, then
+  `lc p * S(g₁, g₂)` is a sum of monomial multiples of `S(g₁, p)` and `S(p, g₂)`.
 * `MonomialOrder.degree_map_of_injective`, `MonomialOrder.leadingCoeff_map_of_injective`,
   `MonomialOrder.leadingTerm_map_of_injective`, `MonomialOrder.sPolynomial_map_of_injective`: an
   injective coefficient map `φ` preserves leading monomials and commutes with leading
@@ -274,6 +276,24 @@ theorem monomial_one_mul_sub_smul_eq_monomial_mul_sPolynomial [CommRing R] {a : 
   have hc : ((u₀⁻¹ : Rˣ) : R) * m.leadingCoeff b₀ = 1 := by rw [← hu₀, Units.inv_mul]
   simp only [sPolynomial_def, mul_sub, ← mul_assoc, monomial_mul_monomial, smul_eq_C_mul,
     C_mul_monomial, e₁, e₂, hc, mul_comm (m.leadingCoeff b)]
+
+/-- **The chain identity of S-polynomials.** If `deg p ≤ L = deg g₁ ⊔ deg g₂`, then
+`lc p * S(g₁, g₂) = lc g₂ X^(L - deg g₁ ⊔ deg p) * S(g₁, p) + lc g₁ X^(L - deg p ⊔ deg g₂) *
+S(p, g₂)`. -/
+theorem C_leadingCoeff_mul_sPolynomial [CommRing R] {g₁ g₂ p : MvPolynomial σ R}
+    (hle : m.degree p ≤ m.degree g₁ ⊔ m.degree g₂) :
+    C (m.leadingCoeff p) * m.sPolynomial g₁ g₂ =
+      monomial (m.degree g₁ ⊔ m.degree g₂ - m.degree g₁ ⊔ m.degree p) (m.leadingCoeff g₂) *
+          m.sPolynomial g₁ p +
+        monomial (m.degree g₁ ⊔ m.degree g₂ - m.degree p ⊔ m.degree g₂) (m.leadingCoeff g₁) *
+          m.sPolynomial p g₂ := by
+  have h₁ : m.degree g₁ ⊔ m.degree p ≤ m.degree g₁ ⊔ m.degree g₂ := sup_le le_sup_left hle
+  have h₂ : m.degree p ⊔ m.degree g₂ ≤ m.degree g₁ ⊔ m.degree g₂ := sup_le hle le_sup_right
+  simp only [sPolynomial_def, mul_sub, ← mul_assoc, monomial_mul_monomial, C_mul_monomial,
+    tsub_add_tsub_cancel h₁ le_sup_left, tsub_add_tsub_cancel h₁ le_sup_right,
+    tsub_add_tsub_cancel h₂ le_sup_left, tsub_add_tsub_cancel h₂ le_sup_right,
+    mul_comm (m.leadingCoeff g₂), mul_comm (m.leadingCoeff g₁) (m.leadingCoeff p)]
+  ring
 
 section XPow
 
