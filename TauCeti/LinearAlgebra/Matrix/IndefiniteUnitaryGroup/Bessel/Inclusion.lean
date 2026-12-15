@@ -381,17 +381,6 @@ private theorem mul_inv_add_star_add_star_single_z_dotProduct_eq_zero {τ : R}
   simp only [dotProduct, mulVec, Fintype.sum_sum_type]
   simp [hn, ← add_mul, hτ]
 
-omit [StarRing R] in
-/-- Restricting an upper unitriangular `(ϱ + 1) × (ϱ + 1)` matrix to its leading `ϱ × ϱ` block
-preserves upper unitriangularity. -/
-private theorem blockUnitriangular_castSucc {M : Matrix (Fin (ϱ + 1)) (Fin (ϱ + 1)) R}
-    (hM : M.BlockUnitriangular id) :
-    (M.submatrix Fin.castSucc Fin.castSucc).BlockUnitriangular fun a ↦ (a : ℕ) := by
-  have h := hM.submatrix (Fin.castSucc_injective ϱ)
-  exact blockUnitriangular_iff.2
-    ⟨fun i j hij ↦ h.blockTriangular (Fin.castSucc_lt_castSucc_iff.2 hij),
-      fun i j hij ↦ h.apply_of_eq (congrArg _ (Fin.ext hij))⟩
-
 /-- Lift an upper unitriangular `ϱ × ϱ` matrix `A` to the Levi element `diag(A, 1, (A⁻¹)ᴴ)` in
 `besselU ϱ J₀`, for any middle Gram matrix `J₀`. -/
 private noncomputable def leviBesselU (J₀ : Matrix (κ ⊕ Unit) (κ ⊕ Unit) R)
@@ -419,7 +408,7 @@ theorem exists_mem_besselU_submatrix_besselFrame_eq {τ : R} (hτ : τ + star τ
   -- transformation moving `z` by `Σ y_a e_a`, where `A y = c`.
   set A : Matrix (Fin ϱ) (Fin ϱ) R := M.submatrix Fin.castSucc Fin.castSucc
   set c : Fin ϱ → R := fun a ↦ M a.castSucc (Fin.last ϱ)
-  have hA : A.BlockUnitriangular fun a ↦ (a : ℕ) := blockUnitriangular_castSucc hM
+  have hA : A.BlockUnitriangular fun a ↦ (a : ℕ) := hM.submatrix_castSucc
   set y : Fin ϱ → R := A⁻¹ *ᵥ c
   have hAy : A *ᵥ y = c := by
     rw [mulVec_mulVec, mul_nonsing_inv A hA.isUnit_det, one_mulVec]
@@ -463,7 +452,7 @@ theorem exists_mem_besselU_submatrix_besselFrame_eq_of_castSucc_last_eq_zero
     ∃ u ∈ besselU ϱ J₀,
       ((u : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R).submatrix
         besselFrame besselFrame = M := by
-  let L := leviBesselU J₀ (blockUnitriangular_castSucc hM)
+  let L := leviBesselU J₀ hM.submatrix_castSucc
   refine ⟨L.val, L.property, ?_⟩
   ext i j
   induction i using Fin.lastCases <;> induction j using Fin.lastCases

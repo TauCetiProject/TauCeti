@@ -821,13 +821,13 @@ theorem unitaryGroupOf_gradedGram_apply_col_mid_eq_zero {ϱ : ℕ}
     · rcases m with x | b
       · simp [J, z]
       · have hne : b ≠ ⟨ϱ, by omega⟩ := fun h ↦ hm (by rw [h])
-        simp [J, z, gradedGram_inr_inr, (Fin.rev_eq_mid_iff b).not.mpr hne]
+        simp [J, z, gradedGram_inr_inr, Fin.rev_ne_iff.mpr (by rwa [Fin.rev_mid])]
   rcases k with x | b
   · simpa [J, gradedGram_mul_apply_inl] using hpair (.inl x) (by simp [z])
   · have hne : b ≠ ⟨ϱ, by omega⟩ := fun h ↦ hk (by rw [h])
     have hne' : b.rev ≠ b := mt (Fin.rev_eq_self_iff_eq_mid b).mp hne
     simpa [J, gradedGram_mul_apply_inr, Fin.rev_rev, hne'] using
-      hpair (.inr b.rev) (by simp [z, (Fin.rev_eq_mid_iff b).not.mpr hne])
+      hpair (.inr b.rev) (by simp [z, Fin.rev_ne_iff.mpr (by rwa [Fin.rev_mid])])
 
 end SplitUnitary
 
