@@ -16,7 +16,7 @@ import TauCeti.Analysis.Matrix.Order
 
 A function `f` that is operator monotone on `[0, ∞)` is operator concave there, and a
 function bounded below on `[0, ∞)` that is operator concave there is operator monotone there. So
-for continuous nonnegative functions on `[0, ∞)` the two notions agree.
+for functions bounded below on `[0, ∞)`, in particular for nonnegative ones, the two notions agree.
 
 ## Main results
 
@@ -27,7 +27,8 @@ for continuous nonnegative functions on `[0, ∞)` the two notions agree.
   on `[0, ∞)`.
 * `TauCeti.IsOperatorConcaveOn.isOperatorMonotoneOn`: operator concave implies operator monotone
   on `[0, ∞)`, for `f` bounded below there.
-* `TauCeti.isOperatorMonotoneOn_Ici_iff_isOperatorConcaveOn`: the equivalence.
+* `TauCeti.isOperatorMonotoneOn_Ici_iff_isOperatorConcaveOn`: the equivalence, for `f`
+  bounded below on `[0, ∞)`.
 
 ## The argument
 
@@ -75,13 +76,14 @@ theorem IsOperatorMonotoneOn.isOperatorConcaveOn (hf : IsOperatorMonotoneOn f (I
   have hCI : spectrum ℝ (Vᴴ * A * V) ⊆ Ici 0 := fun _ ht ↦ spectrum_nonneg_of_nonneg hC0 ht
   have hlim : Tendsto (fun s : ℝ ↦ cfc f ((1 + s ^ 2) • (Vᴴ * A * V))) (𝓝[≠] 0)
       (𝓝 (cfc f (Vᴴ * A * V))) := by
-    have hc : ContinuousOn f (Ioi 0) := fun x hx ↦
-      ((hf.isMatrixMonotoneOn 2).continuousAt le_rfl (Ici_mem_nhds hx)).continuousWithinAt
-    refine (hc.tendsto_matrix_cfc_smul_nhds_one hCI).comp (tendsto_nhdsWithin_of_tendsto_nhds ?_)
+    have hc (t : ℝ) (ht : t ∈ spectrum ℝ (Vᴴ * A * V)) (ht0 : t ≠ 0) : ContinuousAt f t :=
+      (hf.isMatrixMonotoneOn 2).continuousAt le_rfl
+        (Ici_mem_nhds (lt_of_le_of_ne (mem_Ici.1 (hCI ht)) ht0.symm))
+    refine (tendsto_matrix_cfc_smul_nhds_one hc).comp (tendsto_nhdsWithin_of_tendsto_nhds ?_)
     simpa using ((tendsto_id (x := 𝓝 (0 : ℝ))).pow 2).const_add 1
   refine ge_of_tendsto hlim (eventually_nhdsWithin_of_forall fun s hs ↦ ?_)
   -- Compare with `B ≥ A`, which maps the range of `V` into itself.
-  obtain ⟨B, hAB, hBV⟩ := exists_le_mul_eq_mul_smul hA0 hV hs
+  obtain ⟨B, hAB, hBV⟩ := V.exists_le_mul_eq_mul_smul hA0 hV hs
   have hB0 : 0 ≤ B := hA0.trans hAB
   have hBI : spectrum ℝ B ⊆ Ici 0 := fun _ ht ↦ spectrum_nonneg_of_nonneg hB0 ht
   have hcfc := hB0.isSelfAdjoint.isHermitian.cfc_mul_eq_mul_cfc (hC.smul (.all _)) hBV f
@@ -96,8 +98,8 @@ theorem IsOperatorMonotoneOn.conjTranspose_mul_cfc_mul_le_cfc
     (hf : IsOperatorMonotoneOn f (Ici 0)) (hf0 : 0 ≤ f 0)
     {m : Type*} [Fintype m] [DecidableEq m] {A : Matrix m m ℂ} (hA : A.IsHermitian)
     (hAI : spectrum ℝ A ⊆ Ici 0) {K : Matrix m n ℂ} (hK : Kᴴ * K ≤ 1) :
-    Kᴴ * cfc f A * K ≤ cfc f (Kᴴ * A * K) := by
-  exact hf.isOperatorConcaveOn.conjTranspose_mul_cfc_mul_le_cfc_of_conjTranspose_mul_self_le_one
+    Kᴴ * cfc f A * K ≤ cfc f (Kᴴ * A * K) :=
+  hf.isOperatorConcaveOn.conjTranspose_mul_cfc_mul_le_cfc_of_conjTranspose_mul_self_le_one
     self_mem_Ici hf0 hA hAI hK
 
 /-- **Operator concave implies operator monotone on the half-line.** A function that is
@@ -138,13 +140,11 @@ theorem IsOperatorConcaveOn.isOperatorMonotoneOn (hf : IsOperatorConcaveOn f (Ic
   exact le_of_tendsto hlimA
     (Filter.mem_of_superset (Ioo_mem_nhdsLT one_pos) key)
 
-/-- **Operator monotone equals operator concave on the half-line** for continuous nonnegative
-functions: such an `f` is operator monotone on `[0, ∞)` if and only if it is operator concave on
+/-- **Operator monotone equals operator concave on the half-line** for functions bounded below:
+such an `f` is operator monotone on `[0, ∞)` if and only if it is operator concave on
 `[0, ∞)`. -/
-theorem isOperatorMonotoneOn_Ici_iff_isOperatorConcaveOn (_hc : ContinuousOn f (Ici 0))
-    (hpos : ∀ t, 0 ≤ t → 0 ≤ f t) :
+theorem isOperatorMonotoneOn_Ici_iff_isOperatorConcaveOn (hbdd : BddBelow (f '' Ici 0)) :
     IsOperatorMonotoneOn f (Ici 0) ↔ IsOperatorConcaveOn f (Ici 0) :=
-  ⟨fun hf ↦ hf.isOperatorConcaveOn, fun hf ↦ hf.isOperatorMonotoneOn
-    ⟨0, by rintro _ ⟨t, ht, rfl⟩; exact hpos t ht⟩⟩
+  ⟨fun hf ↦ hf.isOperatorConcaveOn, fun hf ↦ hf.isOperatorMonotoneOn hbdd⟩
 
 end TauCeti

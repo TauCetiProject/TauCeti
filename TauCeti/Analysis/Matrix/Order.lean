@@ -57,8 +57,8 @@ theorem conjTranspose_mul_mul_le_conjTranspose_mul_mul {m n 𝕜 : Type*} [RCLik
 matrix `B ≥ A` with `B V = V ((1 + s²) Vᴴ A V)`, namely `B = A + Rᴴ A R` with
 `R = s V Vᴴ - s⁻¹ (1 - V Vᴴ)`. -/
 theorem exists_le_mul_eq_mul_smul {m n 𝕜 : Type*} [RCLike 𝕜] [Fintype m] [Fintype n]
-    [DecidableEq n]
-    {A : Matrix m m 𝕜} (hA0 : 0 ≤ A) {V : Matrix m n 𝕜} (hV : Vᴴ * V = 1) {s : ℝ} (hs : s ≠ 0) :
+    [DecidableEq n] (V : Matrix m n 𝕜) {A : Matrix m m 𝕜} (hA0 : 0 ≤ A) (hV : Vᴴ * V = 1)
+    {s : ℝ} (hs : s ≠ 0) :
     ∃ B, A ≤ B ∧ B * V = V * ((1 + s ^ 2) • (Vᴴ * A * V)) := by
   classical
   set P : Matrix m m 𝕜 := V * Vᴴ with hP

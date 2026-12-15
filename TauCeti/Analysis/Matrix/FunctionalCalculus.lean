@@ -106,8 +106,8 @@ with a measurable random matrix `ω ↦ A ω` gives measurability of `ω ↦ cfc
   Hermitian matrices;
 * `TauCeti.tendsto_matrix_cfc_fun` — pointwise convergence of functions gives convergence of
   their functional calculi at every matrix;
-* `ContinuousOn.tendsto_matrix_cfc_smul_nhds_one` — for `f` continuous on `(0, ∞)` and a matrix
-  with spectrum in `[0, ∞)`, `cfc f (c • A) → cfc f A` as `c → 1`;
+* `TauCeti.tendsto_matrix_cfc_smul_nhds_one` — for `f` continuous at the nonzero eigenvalues of
+  `A`, `cfc f (c • A) → cfc f A` as `c → 1`;
 * `TauCeti.measurable_matrix_cfc` — for continuous `f`, `A ↦ cfc f A` is measurable;
 * `TauCeti.measurable_matrix_cfc_of_tendsto` — the same for pointwise limits of continuous `f`;
 * `TauCeti.measurable_matrix_cfc_indicator` — for closed `Ω`, the spectral projector
@@ -502,29 +502,28 @@ theorem tendsto_matrix_cfc_fun {ι : Type*} {l : Filter ι} {F : ι → ℝ → 
     Tendsto (fun k ↦ cfc (F k) A) l (𝓝 (cfc f A)) :=
   tendsto_cfc_fun_of_finite_spectrum Matrix.finite_real_spectrum fun t _ ↦ hFf t
 
-/-- For a function `f` continuous on `(0, ∞)` and a square matrix `A` with real spectrum in
-`[0, ∞)`, `cfc f (c • A) → cfc f A` as `c → 1`. No continuity at `0` is needed, since scaling
-fixes the eigenvalue `0`. (For a non-Hermitian `A` both sides are the junk value `0` near
-`c = 1`.) -/
-theorem _root_.ContinuousOn.tendsto_matrix_cfc_smul_nhds_one {f : ℝ → ℝ}
-    (hc : ContinuousOn f (Set.Ioi 0))
-    {A : Matrix n n 𝕜} (hAI : spectrum ℝ A ⊆ Set.Ici 0) :
+/-- If `f` is continuous at every nonzero real eigenvalue of a square matrix `A`, then
+`cfc f (c • A) → cfc f A` as `c → 1`. No continuity at `0` is needed, since scaling fixes the
+eigenvalue `0`. (For a non-Hermitian `A` both sides are the junk value `0` near `c = 1`.) -/
+theorem tendsto_matrix_cfc_smul_nhds_one {f : ℝ → ℝ} {A : Matrix n n 𝕜}
+    (hf : ∀ t ∈ spectrum ℝ A, t ≠ 0 → ContinuousAt f t) :
     Tendsto (fun c : ℝ ↦ cfc f (c • A)) (𝓝 1) (𝓝 (cfc f A)) := by
   by_cases hA : IsSelfAdjoint A
   swap
   · -- Near `c = 1`, `c • A` is not self-adjoint either.
     refine tendsto_const_nhds.congr' ?_
     filter_upwards [eventually_ne_nhds one_ne_zero] with c hc0
-    have hcA : ¬IsSelfAdjoint (c • A) := fun h ↦ hA <| by
-      simpa [smul_smul, inv_mul_cancel₀ hc0] using (IsSelfAdjoint.all c⁻¹).smul h
+    let := invertibleOfNonzero hc0
+    have hcA : ¬IsSelfAdjoint (c • A) := fun h ↦
+      hA ((Matrix.isHermitian_smul_iff (.all c)).1 h.isHermitian).isSelfAdjoint
     rw [cfc_apply_of_not_predicate A hA, cfc_apply_of_not_predicate _ hcA]
   have heq (c : ℝ) : cfc f (c • A) = cfc (fun t ↦ f (c * t)) A :=
     (cfc_comp_const_mul c f A ((A.finite_real_spectrum.image _).continuousOn _) hA).symm
   simp_rw [heq]
   refine tendsto_cfc_fun_of_finite_spectrum A.finite_real_spectrum fun t ht ↦ ?_
-  rcases (Set.mem_Ici.mp (hAI ht)).eq_or_lt with rfl | ht0
+  rcases eq_or_ne t 0 with rfl | ht0
   · simp
-  · exact (hc.continuousAt (Ioi_mem_nhds ht0)).tendsto.comp
+  · exact (hf t ht ht0).tendsto.comp
       (by simpa using (tendsto_id (x := 𝓝 (1 : ℝ))).mul_const t)
 
 /-- **Measurability of the Hermitian functional calculus.** For a continuous `f : ℝ → ℝ`, the
