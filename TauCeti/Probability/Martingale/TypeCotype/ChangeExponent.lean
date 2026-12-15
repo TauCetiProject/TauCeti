@@ -8,9 +8,8 @@ module
 public import TauCeti.Probability.Martingale.TypeCotype
 import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Analysis.Normed.Lp.Basic
-import TauCeti.MeasureTheory.Function.Lorentz
 import TauCeti.Probability.Martingale.Basic
-import TauCeti.Probability.Martingale.MaximalInequality.Weighted
+import TauCeti.Probability.Martingale.Difference.Series
 import TauCeti.Probability.Martingale.OnCover.Stopping
 import TauCeti.Probability.Martingale.Transform.Maximal.Extrapolation
 import TauCeti.Probability.Martingale.TypeCotype.Duality
@@ -37,10 +36,12 @@ on the space.
 Both proofs realize the inequality as a martingale transform with deterministic coefficients
 into, or out of, the sequence space `ℓˢ(ℤ; X)`, and apply the extrapolation theorem
 for maximal martingale transforms,
-`TauCeti.MartingaleOnCover.eLpNorm_iSup_eNorm_martingaleTransform_le_of_le`: a single weak-type
-bound from `H^r` to `L^{r, ∞}` controls the maximal transform from `Hᵖ` to `Lᵖ` with constant
-`113 p (1 + p / r)`. Doob's inequality then compares the Hardy norm with the `Lᵖ` norm of the
-terminal value, at the cost of `p'` (`TauCeti.MartingaleOnCover.eLpNorm_martingaleTransform_le`).
+`TauCeti.MartingaleOnCover.eLpNorm_iSup_eNorm_martingaleTransform_le_of_le`: for `r ≥ 1`, a
+single weak-type bound with constant `K` from `H^r` to `L^{r, ∞}` for coefficients of norm at most
+`L ≤ 2 ^ (1 / r) K` controls the maximal transform from `Hᵖ` to `Lᵖ` with constant
+`113 p (1 + p / r) K`. Here the coefficients have norm at most `1` and `K ≥ 1`. Doob's inequality
+then compares the Hardy norm with the `Lᵖ` norm of the terminal value, at the cost of `p'`
+(`TauCeti.MartingaleOnCover.eLpNorm_martingaleTransform_le`).
 
 * *Cotype.* The coordinate insertions `x ↦ eⱼ ⊗ x` send a martingale `f` to the transform
   `(f₀, f₁ - f₀, …, f_N - f_{N - 1})` in `ℓˢ(ℤ; X)`, whose norm is the jump norm
@@ -90,12 +91,8 @@ private theorem lp.enorm_sum_single_of_injOn_ofReal [DecidableEq ι] {κ : Type*
 
 end Auxiliary
 
-/-- `Finset.sum_Ioc_add_eq_sum_range` started at `0`. -/
-private theorem sum_Ioc_zero_eq_sum_range {M : Type*} [AddCommMonoid M] (F : ℤ → M) (n : ℕ) :
-    ∑ j ∈ Ioc 0 (n : ℤ), F j = ∑ k ∈ range n, F (k + 1) := by
-  simpa only [zero_add] using sum_Ioc_add_eq_sum_range F 0 n
-
-/-- `2 (x / y) ^ (1 / y) ≤ 2 x` in `ℝ≥0∞` for `1 ≤ y ≤ x`. -/
+/-- The factor `2 (x / y) ^ (1 / y)` of the conditional difference projection is at most `2 x`
+for `1 ≤ y ≤ x`, by `Real.rpow_le_self_of_one_le`. -/
 private theorem two_mul_ofReal_div_rpow_le {x y : ℝ} (hy : 1 ≤ y) (hyx : y ≤ x) :
     2 * (ENNReal.ofReal x / ENNReal.ofReal y) ^ (1 / y) ≤ ENNReal.ofReal (2 * x) := by
   have hy₀ : 0 < y := zero_lt_one.trans_le hy
@@ -103,10 +100,16 @@ private theorem two_mul_ofReal_div_rpow_le {x y : ℝ} (hy : 1 ≤ y) (hyx : y �
     (div_nonneg (hy₀.le.trans hyx) hy₀.le) (by positivity), ENNReal.ofReal_mul zero_le_two,
     ENNReal.ofReal_ofNat]
   gcongr
-  calc (x / y) ^ (1 / y) ≤ (x / y) ^ (1 : ℝ) :=
-        Real.rpow_le_rpow_of_exponent_le ((one_le_div hy₀).2 hyx) ((div_le_one hy₀).2 hy)
-    _ = x / y := Real.rpow_one _
-    _ ≤ x := div_le_self (hy₀.le.trans hyx) hy
+  exact (Real.rpow_le_self_of_one_le ((one_le_div hy₀).2 hyx)
+    ((div_le_one hy₀).2 hy)).trans (div_le_self (hy₀.le.trans hyx) hy)
+
+/-- The coefficient normalization `1 ≤ 2 ^ (1 / r) K` for coefficients of norm at most `1` and
+`K ≥ 1`. -/
+private theorem one_le_two_rpow_inv_mul {r : ℝ} (hr : 0 ≤ r) {K : ℝ≥0} (hK : 1 ≤ K) :
+    ((1 : ℝ≥0) : ℝ) ≤ 2 ^ r⁻¹ * K := by
+  rw [NNReal.coe_one]
+  exact one_le_mul_of_one_le_of_one_le (Real.one_le_rpow one_le_two (inv_nonneg.2 hr))
+    (by exact_mod_cast hK)
 
 section Bridge
 
@@ -126,7 +129,8 @@ private theorem MartingaleCotypeBound.eLorentzNorm_sum_single_le [Fact (1 ≤ EN
       (.ofReal r) ∞ ν ≤ C * eLpNorm (runningMax u b) (.ofReal r) ν := by
   have hs₀ : 0 < s := zero_lt_one.trans_le hs
   obtain ⟨N, rfl⟩ : ∃ N : ℕ, b = a + N := ⟨(b - a).toNat, by omega⟩
-  have hg := hu.martingale_natCast_add hb (hub.integrable (ENNReal.one_le_ofReal.2 hr)) a
+  have hg := hu.martingale_natCast_add (fun j hj ↦ .of_eq (hb j hj))
+    (hub.integrable (ENNReal.one_le_ofReal.2 hr)) a
   have hum (j : ℤ) : StronglyMeasurable (u j) := (hu.stronglyAdapted j).mono (ℱ.le j)
   have hF : AEStronglyMeasurable (fun ω ↦ ∑ j ∈ Ioc a (a + N),
       lp.singleContinuousLinearMap ℝ (fun _ : ℤ ↦ X) (.ofReal s) j (u j ω - u (j - 1) ω)) ν :=
@@ -149,7 +153,7 @@ private theorem MartingaleCotypeBound.eLorentzNorm_sum_single_le [Fact (1 ≤ EN
   calc _ ≤ eLpNorm (fun ω ↦ ∑ j ∈ Ioc a (a + N),
           lp.singleContinuousLinearMap ℝ (fun _ : ℤ ↦ X) (.ofReal s) j (u j ω - u (j - 1) ω))
           (.ofReal r) ν :=
-        eLorentzNorm_top_le_eLpNorm (ENNReal.ofReal_pos.2 (by linarith)).ne'
+        eLorentzNorm_top_le_eLpNorm
     _ ≤ eLpNorm (jumpNorm (fun k : ℕ ↦ u (a + k)) N s) (.ofReal r) ν :=
         eLpNorm_mono_eNorm hF fun ω ↦ (hnorm ω).trans_eq (eNorm_eq_self _).symm
     _ ≤ C * eLpNorm (u (a + N)) (.ofReal r) ν := h.eLpNorm_jumpNorm_le hg N
@@ -201,35 +205,6 @@ private theorem tsum_enorm_rpow_rpow_le [Fact (1 ≤ ENNReal.ofReal s)] (hs : 0 
   exact tsum_comp_le_tsum_of_injective (f := fun k : ℕ ↦ a + ((k + 1 : ℕ) : ℤ))
     (fun k k' hkk' ↦ by simpa using hkk') fun j ↦ ‖x j‖ₑ ^ s
 
-omit [Finite S] [IsProbabilityMeasure ν] in
-/-- For a martingale `g` with values in `ℓˢ(ℤ; X)` and `a : ℤ`, the sum of the diagonal
-differences `(g_{k + 1} - g_k)(a + k + 1)`, `k < N`, is almost everywhere the synthesis of the
-conditional differences of the coordinates `v_{k + 1} = g_N(a + k + 1)` of the terminal value. -/
-private theorem sum_sub_apply_ae_eq_synthesis [Fact (1 ≤ ENNReal.ofReal s)] {G : Filtration ℕ mS}
-    {g : ℕ → S → lp (fun _ : ℤ ↦ X) (.ofReal s)} (hg : Martingale g G ν) (a : ℤ) (N : ℕ)
-    {v : ℕ → S → X} (hv0 : v 0 = 0) (hv : ∀ k, v (k + 1) = fun ω ↦ g N ω (a + (k + 1 : ℕ))) :
-    (fun ω ↦ ∑ k ∈ range N, (g (k + 1) ω - g k ω) (a + (k + 1 : ℕ))) =ᵐ[ν]
-      fun ω ↦ ν[v 0 | G 0] ω +
-        ∑ k ∈ range N, (ν[v (k + 1) | G (k + 1)] ω - ν[v (k + 1) | G k] ω) := by
-  have hcond (k : ℕ) (hk : k ≤ N) (i : ℕ) :
-      ν[v (i + 1) | G k] =ᵐ[ν] fun ω ↦ g k ω (a + (i + 1 : ℕ)) := by
-    rw [show v (i + 1) = lp.evalCLM ℝ (fun _ : ℤ ↦ X) _ (a + (i + 1 : ℕ)) ∘ g N from hv i]
-    filter_upwards [(ContinuousLinearMap.comp_condExp_comm (hg.integrable N)
-      (lp.evalCLM ℝ (fun _ : ℤ ↦ X) (.ofReal s) (a + (i + 1 : ℕ)))).symm,
-      hg.condExp_ae_eq hk] with ω h₁ h₂
-    rw [h₁, Function.comp_apply, h₂, lp.evalCLM_apply]
-  have hall : ∀ᵐ ω ∂ν, ∀ i, i < N →
-      ν[v (i + 1) | G (i + 1)] ω = g (i + 1) ω (a + (i + 1 : ℕ)) ∧
-        ν[v (i + 1) | G i] ω = g i ω (a + (i + 1 : ℕ)) := by
-    refine ae_all_iff.2 fun i ↦ ?_
-    by_cases hi : i < N
-    · filter_upwards [hcond (i + 1) hi i, hcond i hi.le i] with ω h₁ h₂ _ using ⟨h₁, h₂⟩
-    · exact .of_forall fun _ h ↦ absurd h hi
-  filter_upwards [hall] with ω hω
-  rw [hv0, condExp_zero, Pi.zero_apply, zero_add]
-  exact sum_congr rfl fun k hk ↦ by
-    rw [(hω k (mem_range.1 hk)).1, (hω k (mem_range.1 hk)).2, lp.coeFn_sub, Pi.sub_apply]
-
 /-- **Type as a transform bound.** If `X` has martingale type `s` with outer exponent `r > 1` and
 constant `C`, then on every finite probability space the transform of an `ℓˢ(ℤ; X)`-valued test
 martingale `u` on a window `[a, b]` by the coordinate evaluations satisfies the weak-type bound
@@ -244,9 +219,11 @@ private theorem MartingaleTypeBound.eLorentzNorm_sum_evalCLM_le [Fact (1 ≤ ENN
       C * ENNReal.ofReal (2 * max r (r / (r - 1))) * eLpNorm (runningMax u b) (.ofReal r) ν := by
   have hs₀ : 0 < s := zero_lt_one.trans_le hs
   obtain ⟨N, rfl⟩ : ∃ N : ℕ, b = a + N := ⟨(b - a).toNat, by omega⟩
-  have hg := hu.martingale_natCast_add hb (hub.integrable (ENNReal.one_le_ofReal.2 hr.le)) a
+  have hg := hu.martingale_natCast_add (fun j hj ↦ .of_eq (hb j hj))
+    (hub.integrable (ENNReal.one_le_ofReal.2 hr.le)) a
   -- The coordinates `a + k`, `0 < k`, of the terminal value, preceded by `0`.
-  set v : ℕ → S → X := fun k ω ↦ if k = 0 then 0 else u (a + N) ω (a + k) with hv_def
+  set v : ℕ → S → X := fun k ↦ if k = 0 then 0 else
+    lp.evalCLM ℝ (fun _ : ℤ ↦ X) (.ofReal s) (a + k) ∘ u (a + N) with hv_def
   have hv (k : ℕ) : StronglyMeasurable (v k) := by
     by_cases hk : k = 0
     · simp only [hv_def, hk, ↓reduceIte]
@@ -254,22 +231,30 @@ private theorem MartingaleTypeBound.eLorentzNorm_sum_evalCLM_le [Fact (1 ≤ ENN
     · simp only [hv_def, hk, ↓reduceIte]
       exact (lp.evalCLM ℝ (fun _ : ℤ ↦ X) _ (a + k)).continuous.comp_stronglyMeasurable
         ((hu.stronglyAdapted _).mono (ℱ.le _))
-  have hsyn := sum_sub_apply_ae_eq_synthesis hg a N (v := v) (funext fun ω ↦ by simp [hv_def])
-    fun k ↦ funext fun ω ↦ by simp [hv_def]
+  -- The transform is the sum of the diagonal differences of `u` read from time `a`.
   have hsum (ω : S) : ∑ j ∈ Ioc a (a + N),
       lp.evalCLM ℝ (fun _ : ℤ ↦ X) (.ofReal s) j (u j ω - u (j - 1) ω) =
-        ∑ k ∈ range N, (u (a + (k + 1 : ℕ)) ω - u (a + k) ω) (a + (k + 1 : ℕ)) := by
+        ∑ k ∈ range N, lp.evalCLM ℝ (fun _ : ℤ ↦ X) (.ofReal s) (a + (k + 1 : ℕ))
+          (u (a + (k + 1 : ℕ)) ω - u (a + k) ω) := by
     rw [sum_Ioc_add_eq_sum_range]
     refine sum_congr rfl fun k _ ↦ ?_
-    rw [lp.evalCLM_apply, add_sub_cancel_right, Nat.cast_add, Nat.cast_one, ← add_assoc]
+    rw [add_sub_cancel_right, Nat.cast_add, Nat.cast_one, ← add_assoc]
+  -- It is the synthesis of the conditional differences of the `v k`.
+  have hsyn := hg.sum_map_sub_ae_eq_sum_condExp_sub
+    (fun k ↦ lp.evalCLM ℝ (fun _ : ℤ ↦ X) (.ofReal s) (a + k)) N
+  have hv₀ : v 0 = 0 := by simp [hv_def]
+  have hv₁ (k : ℕ) : v (k + 1) = lp.evalCLM ℝ (fun _ : ℤ ↦ X) (.ofReal s) (a + (k + 1 : ℕ)) ∘
+      u (a + N) := by
+    simp only [hv_def, Nat.add_one_ne_zero, ↓reduceIte]
   calc _ ≤ eLpNorm (fun ω ↦ ∑ j ∈ Ioc a (a + N),
           lp.evalCLM ℝ (fun _ : ℤ ↦ X) (.ofReal s) j (u j ω - u (j - 1) ω)) (.ofReal r) ν :=
-        eLorentzNorm_top_le_eLpNorm (ENNReal.ofReal_pos.2 (by linarith)).ne'
+        eLorentzNorm_top_le_eLpNorm
     _ = eLpNorm (fun ω ↦ ν[v 0 | ℱ.comp (Nat.mono_cast.const_add a) 0] ω +
           ∑ k ∈ range N, (ν[v (k + 1) | ℱ.comp (Nat.mono_cast.const_add a) (k + 1)] ω -
             ν[v (k + 1) | ℱ.comp (Nat.mono_cast.const_add a) k] ω)) (.ofReal r) ν := by
-        simp_rw [hsum]
-        exact eLpNorm_congr_ae hsyn
+        refine eLpNorm_congr_ae ((Filter.EventuallyEq.of_eq (funext hsum)).trans
+          (hsyn.trans (.of_eq (funext fun ω ↦ ?_))))
+        simp only [hv₀, hv₁, condExp_zero, Pi.zero_apply, zero_add]
     _ ≤ C * ENNReal.ofReal (2 * max r (r / (r - 1))) *
           eLpNorm (fun ω ↦ (∑' j, ‖v j ω‖ₑ ^ s) ^ (1 / s)) (.ofReal r) ν :=
         h.eLpNorm_condExp_add_sum_condExp_sub_le_max hs hr
@@ -280,8 +265,9 @@ private theorem MartingaleTypeBound.eLorentzNorm_sum_evalCLM_le [Fact (1 ≤ ENN
         refine eLpNorm_mono_eNorm ((Measurable.tsum fun k ↦
           (hv k).eNorm.pow_const s).pow_const _).aestronglyMeasurable fun ω ↦ ?_
         simp only [eNorm_eq_self]
-        exact (tsum_enorm_rpow_rpow_le hs₀ (u (a + N) ω) a (by simp [hv_def])
-          fun k ↦ by simp [hv_def]).trans (eNorm_le_runningMax le_rfl)
+        exact (tsum_enorm_rpow_rpow_le hs₀ (u (a + N) ω) a (by simp [hv₀])
+          fun k ↦ by rw [hv₁, Function.comp_apply, lp.evalCLM_apply]).trans
+          (eNorm_le_runningMax le_rfl)
 
 end Bridge
 
@@ -308,18 +294,16 @@ end Window
 
 /-- The `ℓˢ(ℤ; X)`-valued process whose coordinate `0` is `f₀` from the start and whose coordinate
 `k + 1` is `f_{k + 1} - f_k` from time `k + 1` on, for `k < n`. -/
-private noncomputable def diffProcess {S : Type} (f : ℕ → S → X) (s : ℝ)
-    [Fact (1 ≤ ENNReal.ofReal s)] (n : ℕ) (i : ℤ) (ω : S) : lp (fun _ : ℤ ↦ X) (.ofReal s) :=
-  lp.single _ 0 (f 0 ω) + ∑ k ∈ range n, (if (k : ℤ) + 1 ≤ i then
-    lp.singleContinuousLinearMap ℝ (fun _ : ℤ ↦ X) (.ofReal s) ((k : ℤ) + 1) ∘ (f (k + 1) - f k)
-    else 0) ω
+private noncomputable def diffProcess {S : Type} (f : ℕ → S → X) (s : ℝ) (n : ℕ) (i : ℤ)
+    (ω : S) : lp (fun _ : ℤ ↦ X) (.ofReal s) :=
+  lp.single _ 0 (f 0 ω) + ∑ k ∈ range n,
+    if (k : ℤ) + 1 ≤ i then lp.single _ ((k : ℤ) + 1) (f (k + 1) ω - f k ω) else 0
 
 section Construction
 
-variable {S : Type} [Finite S] {mS : MeasurableSpace S} {ν : Measure S} [IsProbabilityMeasure ν]
-  {F : Filtration ℕ mS} {f : ℕ → S → X} {s : ℝ} [Fact (1 ≤ ENNReal.ofReal s)]
+variable {S : Type} {mS : MeasurableSpace S} {ν : Measure S} {F : Filtration ℕ mS}
+  {f : ℕ → S → X} {s : ℝ} [Fact (1 ≤ ENNReal.ofReal s)]
 
-omit [Finite S] [IsProbabilityMeasure ν] in
 /-- The transform of the stopped martingale by the coordinate insertions into `ℓˢ(ℤ; X)` has at
 time `n` the jump norm of `f` as its norm. -/
 private theorem enorm_martingaleTransform_single (hs : 0 < s) (n : ℕ) (ω : S) :
@@ -328,64 +312,69 @@ private theorem enorm_martingaleTransform_single (hs : 0 < s) (n : ℕ) (ω : S)
       (fun j ↦ f (min j.toNat n)) n ω‖ₑ = jumpNorm f n s ω := by
   rw [jumpNorm_eq_enorm_single_add_sum hs, martingaleTransform_apply, sum_Ioc_zero_eq_sum_range]
   refine congrArg (‖·‖ₑ) (congrArg₂ (· + ·) (by simp) (sum_congr rfl fun k hk ↦ ?_))
-  have hk' := mem_range.1 hk
-  rw [show min ((k : ℤ) + 1).toNat n = k + 1 by omega,
-    show min ((k : ℤ) + 1 - 1).toNat n = k by omega]
+  -- Before time `n` the stopped martingale is not yet stopped.
+  have hk₁ : min ((k : ℤ) + 1).toNat n = k + 1 := by
+    rw [Int.toNat_natCast_add_one, min_eq_left (mem_range.1 hk)]
+  have hk₀ : min ((k : ℤ) + 1 - 1).toNat n = k := by
+    rw [add_sub_cancel_right, Int.toNat_natCast, min_eq_left (mem_range.1 hk).le]
+  rw [hk₁, hk₀]
   simp
 
-omit [Finite S] in
+omit [NormedSpace ℝ X] [Fact (1 ≤ ENNReal.ofReal s)] in
 private theorem diffProcess_of_le {n : ℕ} {i : ℤ} (hi : i ≤ 0) (ω : S) :
     diffProcess f s n i ω = lp.single _ 0 (f 0 ω) := by
-  rw [diffProcess, sum_eq_zero fun k _ ↦ by rw [ite_eq_right (by omega), Pi.zero_apply], add_zero]
+  rw [diffProcess, sum_eq_zero fun k _ ↦ ite_eq_right (by omega), add_zero]
 
-omit [Finite S] in
+omit [NormedSpace ℝ X] [Fact (1 ≤ ENNReal.ofReal s)] in
 private theorem diffProcess_of_ge {n : ℕ} {i : ℤ} (hi : n ≤ i) (ω : S) :
     diffProcess f s n i ω = lp.single _ 0 (f 0 ω) +
-      ∑ k ∈ range n, lp.single (E := fun _ : ℤ ↦ X) _ ((k : ℤ) + 1) (f (k + 1) ω - f k ω) := by
-  refine congrArg _ (sum_congr rfl fun k hk ↦ ?_)
-  rw [ite_eq_left (by have := mem_range.1 hk; omega), Function.comp_apply, Pi.sub_apply,
-    lp.singleContinuousLinearMap_apply]
+      ∑ k ∈ range n, lp.single (E := fun _ : ℤ ↦ X) _ ((k : ℤ) + 1) (f (k + 1) ω - f k ω) :=
+  congrArg _ (sum_congr rfl fun k hk ↦ ite_eq_left (by have := mem_range.1 hk; omega))
 
-omit [Finite S] in
+omit [NormedSpace ℝ X] [Fact (1 ≤ ENNReal.ofReal s)] in
 private theorem diffProcess_add_one_sub {n m : ℕ} (hm : m < n) (ω : S) :
     diffProcess f s n ((m : ℤ) + 1) ω - diffProcess f s n m ω =
       lp.single _ ((m : ℤ) + 1) (f (m + 1) ω - f m ω) := by
   simp only [diffProcess, add_sub_add_left_eq_sub, ← sum_sub_distrib]
   rw [sum_eq_single m (fun k _ hkm ↦ ?_) (fun hm' ↦ absurd (mem_range.2 hm) hm'),
-    ite_eq_left le_rfl, ite_eq_right (by omega), Pi.zero_apply, sub_zero, Function.comp_apply,
-    Pi.sub_apply, lp.singleContinuousLinearMap_apply]
-  · rcases lt_or_gt_of_ne hkm with hk | hk
-    · rw [ite_eq_left (by omega), ite_eq_left (by omega), sub_self]
-    · rw [ite_eq_right (by omega), ite_eq_right (by omega), sub_self]
+    ite_eq_left le_rfl, ite_eq_right (by omega), sub_zero]
+  rcases lt_or_gt_of_ne hkm with hk | hk
+  · rw [ite_eq_left (by omega), ite_eq_left (by omega), sub_self]
+  · rw [ite_eq_right (by omega), ite_eq_right (by omega), sub_self]
 
 /-- The process `TauCeti.diffProcess` of a martingale is a martingale on a cover for the
 filtration `j ↦ F j.toNat`. -/
-private theorem martingaleOnCover_diffProcess [CompleteSpace X] (hf : Martingale f F ν) (n : ℕ) :
+private theorem martingaleOnCover_diffProcess [CompleteSpace X] [SigmaFiniteFiltration ν F]
+    (hf : Martingale f F ν) (n : ℕ) :
     MartingaleOnCover (diffProcess f s n) F.compToNat ν := by
-  set ι := lp.singleContinuousLinearMap ℝ (fun _ : ℤ ↦ X) (.ofReal s)
+  set ι := lp.singleContinuousLinearMap ℝ (fun _ : ℤ ↦ X) (.ofReal s) with hι
   have hc : MartingaleOnCover (fun _ : ℤ ↦ ι 0 ∘ f 0) F.compToNat ν := by
     have hm : StronglyMeasurable[⨅ j, F.compToNat j] (ι 0 ∘ f 0) :=
-      (ι 0).continuous.comp_stronglyMeasurable ((hf.stronglyMeasurable 0).mono
-        (le_iInf fun j ↦ by simpa using F.mono (Nat.zero_le _)))
-    exact .const hm fun _ ↦ Integrable.sigmaIntegrable
-      ⟨((hm.mono (iInf_le _ 0)).mono (F.compToNat.le 0)).aestronglyMeasurable, .of_finite⟩
+      (ι 0).continuous.comp_stronglyMeasurable
+        ((hf.stronglyMeasurable 0).mono (Filtration.iInf_compToNat F).ge)
+    exact .const hm fun _ ↦ ((ι 0).integrable_comp (hf.integrable 0)).sigmaIntegrable
   have hP (k : ℕ) : MartingaleOnCover (fun i ↦ if (k : ℤ) + 1 ≤ i then
       ι ((k : ℤ) + 1) ∘ (f (k + 1) - f k) else 0) F.compToNat ν := by
     have hm : StronglyMeasurable[F (k + 1)] (ι ((k : ℤ) + 1) ∘ (f (k + 1) - f k)) :=
       (ι _).continuous.comp_stronglyMeasurable ((hf.stronglyMeasurable (k + 1)).sub
         ((hf.stronglyMeasurable k).mono (F.mono k.le_succ)))
-    refine martingaleOnCover_ite ?_ ⟨(hm.mono (F.le _)).aestronglyMeasurable, .of_finite⟩ ?_
-    · rw [Filtration.compToNat_apply, show ((k : ℤ) + 1).toNat = k + 1 by omega]
-      exact hm
-    · rw [show F.compToNat ((k : ℤ) + 1 - 1) = F k by simp]
+    refine martingaleOnCover_ite ?_
+      ((ι _).integrable_comp ((hf.integrable (k + 1)).sub (hf.integrable k))) ?_
+    · rwa [Filtration.compToNat_apply, Int.toNat_natCast_add_one]
+    · rw [add_sub_cancel_right, Filtration.compToNat_apply, Int.toNat_natCast]
       filter_upwards [(ContinuousLinearMap.comp_condExp_comm
           ((hf.integrable (k + 1)).sub (hf.integrable k)) (ι ((k : ℤ) + 1))).symm,
         hf.condExp_sub_ae_eq le_rfl k.le_succ] with ω h₁ h₂
-      rw [h₁, Function.comp_apply, h₂]
-      simp
+      rw [h₁, Function.comp_apply, h₂, Pi.sub_apply, sub_self, map_zero, Pi.zero_apply]
+  -- `TauCeti.diffProcess` is the sum of these martingales.
+  have hsum : diffProcess f s n = (fun _ ↦ ι 0 ∘ f 0) + fun i ω ↦ ∑ k ∈ range n,
+      (if (k : ℤ) + 1 ≤ i then ι ((k : ℤ) + 1) ∘ (f (k + 1) - f k) else 0) ω := by
+    funext i ω
+    simp only [diffProcess, Pi.add_apply, Function.comp_apply, ite_apply, Pi.sub_apply,
+      Pi.zero_apply, hι, lp.singleContinuousLinearMap_apply]
+  rw [hsum]
   exact hc.add (MartingaleOnCover.finset_sum _ fun k _ ↦ hP k)
 
-omit [Finite S] in
 /-- The transform of `TauCeti.diffProcess` by the coordinate evaluations recovers `f n` at
 time `n`. -/
 private theorem martingaleTransform_evalCLM_diffProcess (n : ℕ) (ω : S) :
@@ -419,12 +408,12 @@ theorem MartingaleCotypeBound.change_outer_exponent [CompleteSpace X] {s r : ℝ
     simp [h0]
   have : Fact (1 ≤ ENNReal.ofReal s) := ⟨ENNReal.one_le_ofReal.2 hs⟩
   have h' := (hf.martingaleOnCover_min_toNat n).eLpNorm_martingaleTransform_le
-    (T := lp.singleContinuousLinearMap ℝ (fun _ : ℤ ↦ X) (.ofReal s))
-    (fun j x ↦ by simp [lp.norm_single (ENNReal.ofReal_pos.2 hs₀)]) hr
-    (h.one_le hs₀ (by linarith))
+    (T := lp.singleContinuousLinearMap ℝ (fun _ : ℤ ↦ X) (.ofReal s)) (L := 1) (a := 0) (b := n)
+    (fun j _ x ↦ by simp [lp.norm_single (ENNReal.ofReal_pos.2 hs₀)]) hr
+    (one_le_two_rpow_inv_mul (by linarith) (h.one_le hs₀ (by linarith)))
     (fun a b hab u hu _ hb hub ↦ h.eLorentzNorm_sum_single_le hs hr hab hu hb hub)
-    (fun j hj ↦ congrArg f (by simp [Int.toNat_eq_zero.2 hj]))
-    (fun j hj ↦ congrArg f (by rw [Int.toNat_natCast, min_self]; omega)) hp
+    (Int.natCast_nonneg n) (fun j hj ↦ .of_eq (congrArg f (by simp [Int.toNat_eq_zero.2 hj])))
+    (fun j hj ↦ .of_eq (congrArg f (by rw [Int.toNat_natCast, min_self]; omega))) hp
   calc eLpNorm (jumpNorm f n s) (.ofReal p) ν
       ≤ eLpNorm (martingaleTransform (fun _ ↦ lp.singleContinuousLinearMap ℝ (fun _ : ℤ ↦ X)
           (.ofReal s) 0) (fun j _ ↦ lp.singleContinuousLinearMap ℝ (fun _ : ℤ ↦ X) (.ofReal s) j) 0
@@ -454,18 +443,25 @@ theorem MartingaleTypeBound.change_outer_exponent [CompleteSpace X] {s r : ℝ} 
   have : Fact (1 ≤ ENNReal.ofReal s) := ⟨ENNReal.one_le_ofReal.2 hs⟩
   have hK : 1 ≤ 2 * max r (r / (r - 1)) := by linarith [le_max_left r (r / (r - 1))]
   have h' := (martingaleOnCover_diffProcess (s := s) hf n).eLpNorm_martingaleTransform_le
-    (T := lp.evalCLM ℝ (fun _ : ℤ ↦ X) (.ofReal s))
-    (fun j x ↦ lp.norm_apply_le_norm (ENNReal.ofReal_pos.2 hs₀).ne' x j) hr.le
+    (T := lp.evalCLM ℝ (fun _ : ℤ ↦ X) (.ofReal s)) (L := 1) (a := 0) (b := n)
+    (fun j _ x ↦ by
+      simpa only [lp.evalCLM_apply, NNReal.coe_one, one_mul] using
+        lp.norm_apply_le_norm (ENNReal.ofReal_pos.2 hs₀).ne' x j) hr.le
     (K := C * (2 * max r (r / (r - 1))).toNNReal)
-    (one_le_mul_of_one_le_of_one_le (h.one_le hs₀ (by linarith)) (by simpa using hK))
+    (one_le_two_rpow_inv_mul (by linarith)
+      (one_le_mul_of_one_le_of_one_le (h.one_le hs₀ (by linarith)) (by simpa using hK)))
     (fun a b hab u hu _ hb hub ↦ (h.eLorentzNorm_sum_evalCLM_le hs hr hab hu hb hub).trans_eq
       (by rw [ENNReal.coe_mul, ENNReal.ofNNReal_toNNReal]))
-    (fun j hj ↦ funext fun ω ↦ by rw [diffProcess_of_le hj, diffProcess_of_le le_rfl])
-    (fun j hj ↦ funext fun ω ↦ by rw [diffProcess_of_ge hj, diffProcess_of_ge le_rfl]) hp
+    (Int.natCast_nonneg n)
+    (fun j hj ↦ .of_eq (funext fun ω ↦ by rw [diffProcess_of_le hj, diffProcess_of_le le_rfl]))
+    (fun j hj ↦ .of_eq (funext fun ω ↦ by rw [diffProcess_of_ge hj, diffProcess_of_ge le_rfl])) hp
   have hU : eLpNorm (diffProcess f s n n) (.ofReal p) ν ≤ eLpNorm (jumpNorm f n s) (.ofReal p) ν :=
     eLpNorm_mono_eNorm ((((martingaleOnCover_diffProcess hf n).stronglyAdapted n).mono
       (F.compToNat.le n)).aestronglyMeasurable) fun ω ↦ by
         rw [eNorm_eq_self, jumpNorm_eq_enorm_single_add_sum hs₀, diffProcess_of_ge le_rfl]
+  -- Split the constant into the extrapolation factor and the factor of the type bridge.
+  have hconst : 226 * p * (1 + p / r) * (p / (p - 1)) * max r (r / (r - 1)) =
+      113 * p * (1 + p / r) * (p / (p - 1)) * (2 * max r (r / (r - 1))) := by ring
   calc eLpNorm (f n) (.ofReal p) ν
       = eLpNorm (martingaleTransform (fun _ ↦ lp.evalCLM ℝ (fun _ : ℤ ↦ X) (.ofReal s) 0)
           (fun j _ ↦ lp.evalCLM ℝ (fun _ : ℤ ↦ X) (.ofReal s) j) 0 (diffProcess f s n) n)
@@ -476,9 +472,8 @@ theorem MartingaleTypeBound.change_outer_exponent [CompleteSpace X] {s r : ℝ} 
           ↑(C * (2 * max r (r / (r - 1))).toNNReal) * eLpNorm (jumpNorm f n s) (.ofReal p) ν := by
         gcongr
     _ = _ := by
-        rw [show 226 * p * (1 + p / r) * (p / (p - 1)) * max r (r / (r - 1)) =
-          113 * p * (1 + p / r) * (p / (p - 1)) * (2 * max r (r / (r - 1))) by ring,
-          ENNReal.coe_mul, ENNReal.coe_mul, ENNReal.ofNNReal_toNNReal, ENNReal.ofNNReal_toNNReal,
+        rw [hconst, ENNReal.coe_mul, ENNReal.coe_mul, ENNReal.ofNNReal_toNNReal,
+          ENNReal.ofNNReal_toNNReal,
           ENNReal.ofReal_mul (p := 113 * p * (1 + p / r) * (p / (p - 1))) (by positivity)]
         ring
 

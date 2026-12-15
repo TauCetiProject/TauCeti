@@ -36,9 +36,10 @@ weak-type bound `‖T u‖_{q, ∞} ≤ K ‖u★‖_q` from `H^q` to `L^{q, ∞
   (`TauCeti.exists_normalized_coefficients`) gives from a weak-type bound, then
   `‖T★f‖_p ≤ 113 p (1 + p / q) K ‖f★‖_p`.
 
-Here `f★ = max_{a ≤ j ≤ b} ‖f j‖`. Combined with Doob's inequality, for operators `T j` of norm at
-most `1` and a martingale constant up to time `0` and from time `n` on, the terminal transform
-satisfies `‖T_n g‖_p ≤ 113 p (1 + p / q) p' K ‖g_n‖_p` for `1 < p < ∞`
+Here `f★ = max_{a ≤ j ≤ b} ‖f j‖`. Combined with Doob's inequality, under the hypotheses of the
+normalized bound, `1 ≤ q < ∞` and `L ≤ 2 ^ (1 / q) K`, for deterministic operators `T j` with
+`‖T j x‖ ≤ L ‖x‖` on the window the terminal transform satisfies
+`‖T_b f‖_p ≤ 113 p (1 + p / q) p' K ‖f_b‖_p` for `1 < p < ∞`, where `p' = p / (p - 1)`
 (`TauCeti.MartingaleOnCover.eLpNorm_martingaleTransform_le`).
 
 ## Implementation notes
@@ -262,53 +263,52 @@ theorem MartingaleOnCover.eLpNorm_iSup_eNorm_martingaleTransform_le_of_le [Compl
     (by simpa using ENNReal.toReal_mono hq hq₁) K.coe_nonneg L.coe_nonneg hLK
 
 /-- **Extrapolation of the terminal transform.** Let `g` be a martingale on a cover of a σ-finite
-filtration indexed by `ℤ` that is constant up to time `0` and from time `n` on, and let `T j` be
-deterministic operators of norm at most `1`. If the transforms by `T` of test martingales satisfy
-the weak-type bound from `H^r` to `L^{r, ∞}` with a constant `K ≥ 1`, `r ≥ 1`, then for
-`1 < p < ∞` the transform at time `n` satisfies `‖T_n g‖_p ≤ 113 p (1 + p / r) p' K ‖g_n‖_p`, where
-`p' = p / (p - 1)`. This combines
+filtration indexed by `ℤ` that is almost everywhere constant up to time `a` and from time `b ≥ a`
+on, and let `T j` be deterministic operators with `‖T j x‖ ≤ L ‖x‖` for `a ≤ j ≤ b`. If the
+transforms by `T` of test martingales satisfy the weak-type bound from `H^r` to `L^{r, ∞}` with a
+constant `K`, where `1 ≤ r < ∞` and `L ≤ 2 ^ (1 / r) K`, then for `1 < p < ∞` the transform
+`T_b g = T a (g a) + ∑_{a < j ≤ b} T j (g j - g (j - 1))` satisfies
+`‖T_b g‖_p ≤ 113 p (1 + p / r) p' K ‖g_b‖_p`, where `p' = p / (p - 1)`. This combines
 `TauCeti.MartingaleOnCover.eLpNorm_iSup_eNorm_martingaleTransform_le_of_le` with Doob's
 inequality `TauCeti.MartingaleOnCover.eLpNorm_biSup_eNorm_le`. -/
 theorem MartingaleOnCover.eLpNorm_martingaleTransform_le [CompleteSpace E]
     [SigmaFiniteFiltration μ ℱ] {g : ℤ → Ω → E} (hg : MartingaleOnCover g ℱ μ)
-    {T : ℤ → E →L[𝕜] Y} (hT : ∀ j x, ‖T j x‖ ≤ ‖x‖) {r : ℝ} (hr : 1 ≤ r) {K : ℝ≥0} (hK₁ : 1 ≤ K)
+    {T : ℤ → E →L[𝕜] Y} {L : ℝ≥0} (hT : ∀ j ∈ Icc a b, ∀ x, ‖T j x‖ ≤ L * ‖x‖) {r : ℝ}
+    (hr : 1 ≤ r) {K : ℝ≥0} (hLK : (L : ℝ) ≤ 2 ^ r⁻¹ * K)
     (hK : ∀ ⦃a b : ℤ⦄, a ≤ b → ∀ ⦃u : ℤ → Ω → E⦄, MartingaleOnCover u ℱ μ →
       (∀ j ≤ a, u j = 0) → (∀ j, b ≤ j → u j = u b) → MemLp (u b) (.ofReal r) μ →
       eLorentzNorm (fun ω ↦ ∑ j ∈ Ioc a b, T j (u j ω - u (j - 1) ω)) (.ofReal r) ∞ μ ≤
         K * eLpNorm (runningMax u b) (.ofReal r) μ)
-    {n : ℕ} (ha : ∀ j ≤ 0, g j = g 0) (hb : ∀ j, (n : ℤ) ≤ j → g j = g n) {p : ℝ} (hp : 1 < p) :
-    eLpNorm (martingaleTransform (fun _ ↦ T 0) (fun j _ ↦ T j) 0 g n) (.ofReal p) μ ≤
-      ENNReal.ofReal (113 * p * (1 + p / r) * (p / (p - 1))) * K * eLpNorm (g n) (.ofReal p) μ := by
-  have hTL (j : ℤ) (x : E) : ‖T j x‖ ≤ ((1 : ℝ≥0) : ℝ) * ‖x‖ := by simpa using hT j x
-  have hext := hg.eLpNorm_iSup_eNorm_martingaleTransform_le_of_le (z := fun _ ↦ T 0)
-    (v := fun j _ ↦ T j) (L := 1) (q := .ofReal r) (p := .ofReal p) (a := 0) (b := n)
+    (hab : a ≤ b) (ha : ∀ j ≤ a, g j =ᵐ[μ] g a) (hb : ∀ j, b ≤ j → g j =ᵐ[μ] g b) {p : ℝ}
+    (hp : 1 < p) :
+    eLpNorm (martingaleTransform (fun _ ↦ T a) (fun j _ ↦ T j) a g b) (.ofReal p) μ ≤
+      ENNReal.ofReal (113 * p * (1 + p / r) * (p / (p - 1))) * K * eLpNorm (g b) (.ofReal p) μ := by
+  have hext := hg.eLpNorm_iSup_eNorm_martingaleTransform_le_of_le (z := fun _ ↦ T a)
+    (v := fun j _ ↦ T j) (L := L) (q := .ofReal r) (p := .ofReal p)
     (ENNReal.one_le_ofReal.2 hr) ENNReal.ofReal_ne_top (ENNReal.one_le_ofReal.2 hp.le)
     ENNReal.ofReal_ne_top hK
-    (by
-      rw [NNReal.coe_one]
-      exact one_le_mul_of_one_le_of_one_le (Real.one_le_rpow one_le_two (by positivity))
-        (by exact_mod_cast hK₁))
-    (fun _ ↦ aestronglyMeasurable_const) (fun x ↦ .of_forall fun _ ↦ hTL 0 x)
-    (fun _ _ _ ↦ stronglyMeasurable_const) (fun j _ x ↦ .of_forall fun _ ↦ hTL j x)
-    (Int.natCast_nonneg n) (fun j hj ↦ .of_eq (ha j hj)) (fun j hj ↦ .of_eq (hb j hj))
+    (by rwa [ENNReal.toReal_ofReal (by linarith)])
+    (fun _ ↦ aestronglyMeasurable_const)
+    (fun x ↦ .of_forall fun _ ↦ hT a (left_mem_Icc.2 hab) x)
+    (fun _ _ _ ↦ stronglyMeasurable_const)
+    (fun j hj x ↦ .of_forall fun _ ↦ hT j (Ioc_subset_Icc_self hj) x) hab ha hb
   rw [ENNReal.toReal_ofReal (by linarith), ENNReal.toReal_ofReal (by linarith)] at hext
-  have hm : AEStronglyMeasurable (martingaleTransform (fun _ ↦ T 0) (fun j _ ↦ T j) 0 g n) μ :=
-    ((stronglyMeasurable_martingaleTransform (z := fun _ ↦ T 0) (v := fun j _ ↦ T j)
-      (fun j _ ↦ hg.stronglyAdapted j)
-      (Int.natCast_nonneg n) (fun _ ↦ stronglyMeasurable_const)
-      fun _ _ _ ↦ stronglyMeasurable_const).mono (ℱ.le n)).aestronglyMeasurable
-  calc _ ≤ eLpNorm (fun ω ↦ ⨆ m ∈ Icc (0 : ℤ) n,
-          ‖martingaleTransform (fun _ ↦ T 0) (fun j _ ↦ T j) 0 g m ω‖ₑ) (.ofReal p) μ :=
+  have hm : AEStronglyMeasurable (martingaleTransform (fun _ ↦ T a) (fun j _ ↦ T j) a g b) μ :=
+    ((stronglyMeasurable_martingaleTransform (z := fun _ ↦ T a) (v := fun j _ ↦ T j)
+      (fun j _ ↦ hg.stronglyAdapted j) hab (fun _ ↦ stronglyMeasurable_const)
+      fun _ _ _ ↦ stronglyMeasurable_const).mono (ℱ.le b)).aestronglyMeasurable
+  calc _ ≤ eLpNorm (fun ω ↦ ⨆ m ∈ Icc a b,
+          ‖martingaleTransform (fun _ ↦ T a) (fun j _ ↦ T j) a g m ω‖ₑ) (.ofReal p) μ :=
         eLpNorm_mono_eNorm hm fun ω ↦ by
           rw [eNorm_eq_self]
-          exact le_iSup₂_of_le (n : ℤ) (by simp) le_rfl
+          exact le_iSup₂_of_le b (right_mem_Icc.2 hab) le_rfl
     _ ≤ ENNReal.ofReal (113 * p * (1 + p / r)) * K *
-          eLpNorm (fun ω ↦ ⨆ j ∈ Icc (0 : ℤ) n, ‖g j ω‖ₑ) (.ofReal p) μ := hext
+          eLpNorm (fun ω ↦ ⨆ j ∈ Icc a b, ‖g j ω‖ₑ) (.ofReal p) μ := hext
     _ ≤ ENNReal.ofReal (113 * p * (1 + p / r)) * K *
-          (ENNReal.ofReal (p / (p - 1)) * eLpNorm (g n) (.ofReal p) μ) := by
+          (ENNReal.ofReal (p / (p - 1)) * eLpNorm (g b) (.ofReal p) μ) := by
         gcongr
         refine le_trans (eLpNorm_mono_eNorm ?_ fun ω ↦ ?_) (hg.eLpNorm_biSup_eNorm_le hp)
-        · exact (Measurable.biSup _ (Icc (0 : ℤ) n).countable_toSet fun j _ ↦
+        · exact (Measurable.biSup _ (Icc a b).countable_toSet fun j _ ↦
             ((hg.stronglyAdapted j).mono (ℱ.le j)).eNorm).aestronglyMeasurable
         · simp only [eNorm_eq_self]
           exact biSup_mono fun j hj ↦ (mem_Icc.1 hj).2

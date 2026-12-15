@@ -34,6 +34,9 @@ theorem shows that the series `∑ Y s` converges almost everywhere.
 * `TauCeti.MeasureTheory.martingale_condExp_add_sum_condExp_sub`: the synthesis
   `E₀ v₀ + ∑_{s < k} (E_{s + 1} - E_s) v_{s + 1}` of the conditional differences of any sequence
   `v` is a martingale.
+* `MeasureTheory.Martingale.sum_map_sub_ae_eq_sum_condExp_sub`: conversely, the transform
+  `∑_{k < N} φ_{k + 1} (g_{k + 1} - g_k)` of a martingale `g` by continuous linear maps is almost
+  everywhere the synthesis of the conditional differences of `v_{k + 1} = φ_{k + 1} ∘ g_N`.
 * `TauCeti.MeasureTheory.integral_sq_sum_range_of_condExp_eq_zero`: the second moment of a
   partial sum of square-integrable martingale differences is the sum of their second moments.
 * `TauCeti.MeasureTheory.exists_ae_tendsto_sum_range_of_summable_integral_sq`: if the second
@@ -177,5 +180,31 @@ theorem Martingale.sum_indicator_sub [SigmaFiniteFiltration μ ℱ]
     (fun k ↦ hf.stronglyAdapted.stronglyMeasurable_indicator_sub k.le_succ (hA k))
     (fun k ↦ ((hf.integrable _).sub (hf.integrable _)).indicator (ℱ.le k _ (hA k)))
     fun k ↦ (hf.condExp_indicator_sub k.le_succ (hA k) k).trans (.of_eq (by simp))
+
+/-- **Transforms by deterministic operators are syntheses.** For a martingale `g` and continuous
+linear maps `φ k`, the transform `∑_{k < N} φ_{k + 1} (g_{k + 1} - g_k)` is almost everywhere the
+synthesis `∑_{k < N} (E_{k + 1} - E_k) v_{k + 1}` of the conditional differences of the functions
+`v_{k + 1} = φ_{k + 1} ∘ g_N` read from the terminal value. -/
+theorem Martingale.sum_map_sub_ae_eq_sum_condExp_sub {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] [CompleteSpace F] {g : ℕ → Ω → E} (hg : Martingale g ℱ μ)
+    (φ : ℕ → E →L[ℝ] F) (N : ℕ) :
+    (fun ω ↦ ∑ k ∈ range N, φ (k + 1) (g (k + 1) ω - g k ω)) =ᵐ[μ]
+      fun ω ↦ ∑ k ∈ range N, (μ[φ (k + 1) ∘ g N | ℱ (k + 1)] ω - μ[φ (k + 1) ∘ g N | ℱ k] ω) := by
+  -- Before the terminal time, conditioning `φ i ∘ g N` reads `φ i` off the martingale.
+  have hcond (k : ℕ) (hk : k ≤ N) (i : ℕ) :
+      μ[φ i ∘ g N | ℱ k] =ᵐ[μ] fun ω ↦ φ i (g k ω) := by
+    filter_upwards [(ContinuousLinearMap.comp_condExp_comm (hg.integrable N) (φ i)).symm,
+      hg.condExp_ae_eq hk] with ω h₁ h₂
+    rw [h₁, Function.comp_apply, h₂]
+  have hall : ∀ᵐ ω ∂μ, ∀ k < N, μ[φ (k + 1) ∘ g N | ℱ (k + 1)] ω = φ (k + 1) (g (k + 1) ω) ∧
+      μ[φ (k + 1) ∘ g N | ℱ k] ω = φ (k + 1) (g k ω) := by
+    refine ae_all_iff.2 fun k ↦ ?_
+    by_cases hk : k < N
+    · filter_upwards [hcond (k + 1) hk (k + 1), hcond k hk.le (k + 1)] with ω h₁ h₂ _
+        using ⟨h₁, h₂⟩
+    · exact .of_forall fun _ h ↦ absurd h hk
+  filter_upwards [hall] with ω hω
+  exact sum_congr rfl fun k hk ↦ by
+    rw [(hω k (mem_range.1 hk)).1, (hω k (mem_range.1 hk)).2, map_sub]
 
 end MeasureTheory
