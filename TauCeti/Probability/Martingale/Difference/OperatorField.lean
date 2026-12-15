@@ -53,12 +53,7 @@ theorem LpDifferences.clm_apply_of_forall (hd : LpDifferences μ F p d)
   obtain ⟨K, hKi⟩ := hK i
   have hAm (x : E) : AEStronglyMeasurable (fun ω ↦ A i ω x) μ :=
     ((hA i x).mono (F.le i.val)).aestronglyMeasurable
-  have hsig : SigmaIntegrable (F i.val) (d i) μ :=
-    sigmaIntegrable_def.mpr ⟨spanningSets (μ.trim (F.le i.val)),
-      measurableSet_spanningSets _, iUnion_spanningSets _,
-      fun k ↦ ((hd' i).2.2 _ (measurableSet_spanningSets _ k)
-        (measure_spanningSets_trim_lt_top (F.le i.val) μ k)).1⟩
-  have hc := (hd.isRelativeCondExp i).clm_apply_of_forall hsig (hA i)
+  have hc := (hd.isRelativeCondExp i).clm_apply_of_forall (hd.sigmaIntegrable i) (hA i)
   have had : AEStronglyMeasurable[F (i.val + 1)] (fun ω ↦ A i ω (d i ω)) μ := by
     obtain ⟨v, hv, hdv⟩ := (hd' i).1
     exact ⟨fun ω ↦ A i ω (v ω), hv.clm_apply_of_forall

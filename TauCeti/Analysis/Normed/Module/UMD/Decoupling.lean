@@ -60,9 +60,9 @@ theorem CubeBound.eLpNorm_sum_clm_apply_le_of_exchangeable
     eLpNorm (fun ω ↦ ∑ i, A i ω (e i ω)) p μ ≤
       C * eLpNorm (fun ω ↦ ∑ i, A i ω (d i ω)) p μ := by
   let : SigmaFiniteFiltration μ F := hd.sigmaFiniteFiltration
-  obtain ⟨f, hf, hf0, -, -, hdf⟩ :=
+  obtain ⟨f, hf, hf0, -, -, hdf, hfsum⟩ :=
     (hd.clm_apply_of_forall hA hK).exists_martingaleOnCover hp
-  obtain ⟨g, hg, hg0, -, -, heg⟩ :=
+  obtain ⟨g, hg, hg0, -, -, heg, hgsum⟩ :=
     (he.clm_apply_of_forall hA hK).exists_martingaleOnCover hp
   have hsw (j : ℕ) (hj : j < n) : CondIdentDistrib (F j)
       (fun ω ↦ (f (j + 1) ω - f j ω, g (j + 1) ω - g j ω))
@@ -72,16 +72,9 @@ theorem CubeBound.eLpNorm_sum_clm_apply_le_of_exchangeable
       (lpDifferences_iff.mp hd i).2.1.aestronglyMeasurable
       (hA i)
     exact h.congr ((hdf i).prodMk (heg i)).symm ((heg i).prodMk (hdf i)).symm
-  have hsum {u : ℕ → Ω → Y} {a : Fin n → Ω → Y} (hu : u 0 = 0)
-      (ha : ∀ i : Fin n, u (i + 1) - u i =ᵐ[μ] a i) :
-      u n =ᵐ[μ] fun ω ↦ ∑ i, a i ω := by
-    have h := eventuallyEq_sum (s := Finset.univ) fun i _ ↦ ha i
-    rw [Fin.sum_univ_eq_sum_range (fun j ↦ u (j + 1) - u j),
-      Finset.sum_range_sub, hu, sub_zero] at h
-    simpa only [Finset.sum_fn] using h
   have h := hC.eLpNorm_le_of_exchangeable_martingaleOnCover hf hg n hsw
     (by rw [hf0, hg0]) hp hptop
-  simpa only [eLpNorm_congr_ae (hsum hf0 hdf), eLpNorm_congr_ae (hsum hg0 heg)] using h
+  simpa only [eLpNorm_congr_ae hfsum, eLpNorm_congr_ae hgsum] using h
 
 /-- Decoupling of conditionally independent, conditionally identically distributed
 martingale differences with predictable operator coefficients. Only the output space
