@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.UniversalProperty
 public import TauCeti.AlgebraicGeometry.LineBundle.Theta.Structure
 public import TauCeti.AlgebraicGeometry.LineBundle.TranslationLift
-import TauCeti.LinearAlgebra.LinearMap.TransferProduct
 
 /-!
 # Exponent bounds for translations lifting to a theta structure
@@ -18,39 +17,42 @@ theta structure indexed by a finite abelian group `H`, with `R`-points `z s` of 
 `Lg` of `H`. Suppose that every global function on `G` comes from `R` and that the coordinates
 `X s` span `Γ(L.obj, ⊤)`.
 
-If `y` and `w` are commuting `R`-points of `G` with `w ^ k = 1`, and `Ψ`, `Φ` are `R`-linear lifts
-of the translations `t_y` and `t_w` to `L`, then `Ψ` and `Φ` commute up to a scalar `a : R`, while
-`Φ ^ k` lifts the identity and therefore acts by a unit of `Γ(G, ⊤)` lifted from `R`; this forces
-`a ^ k` to act trivially on the image of `Ψ`, whence `Ψ ^ k` commutes with `Φ`
-(`TauCeti.AlgebraicGeometry.commute_pow_of_isSectionLift_leftTranslation`).
-
-Applying this to `w = z s` for every `s ∈ H` shows that for any `k : ℕ` annihilating `H` (in
-particular `AddMonoid.exponent H` or `Nat.card H`), the lift `Ψ ^ k` of `t_{y ^ k}` intertwines
-the theta shifts `U s`, so by rigidity (`IsThetaStructure.exists_pullback_iso_of_intertwines`) the
-translation `t_{y ^ k}` preserves the theta coordinates up to a unit
-(`IsThetaStructure.exists_pullback_iso_leftTranslation_pow`). Consequently `t_{y ^ k}` leaves the
-projective map `L.projectiveMap X` invariant
+Applying `TauCeti.AlgebraicGeometry.commute_pow_of_isSectionLift_leftTranslation` to `w = z s` for
+every `s ∈ H` shows that for any `k : ℕ` annihilating `H` (in particular `AddMonoid.exponent H` or
+`Nat.card H`), the `k`-th power `Ψ ^ k` of an `R`-linear lift `Ψ` of `t_y` intertwines the theta
+shifts `U s` whenever `y` commutes with every `z s`. By rigidity
+(`IsThetaStructure.exists_pullback_iso_of_intertwines`), the translation `t_{y ^ k}` preserves the
+theta coordinates up to a unit (`IsThetaStructure.exists_pullback_iso_leftTranslation_pow`).
+Consequently `t_{y ^ k}` leaves the projective map `L.projectiveMap X` invariant
 (`IsThetaStructure.leftTranslation_pow_comp_projectiveMap`), and whenever `L.projectiveMap X` is a
 monomorphism (for example, an immersion), `y ^ k = 1`
 (`IsThetaStructure.pow_eq_one_of_isSectionLift_leftTranslation`,
-`IsThetaStructure.card_pow_eq_one_of_isSectionLift_leftTranslation`). Over a local ring, this bounds
-the exponent of the pairing kernel `K([L])` by `AddMonoid.exponent H` and `Nat.card H`.
+`IsThetaStructure.pow_exponent_eq_one_of_isSectionLift_leftTranslation`,
+`IsThetaStructure.pow_card_eq_one_of_isSectionLift_leftTranslation`). Over a local ring, this kills
+every `R`-point in the pairing kernel `K([L])` commuting with `z` by any `k` annihilating `H`, and
+in particular by `AddMonoid.exponent H` and `Nat.card H`.
 
 ## Main results
 
-* `TauCeti.AlgebraicGeometry.commute_pow_of_isSectionLift_leftTranslation`: for commuting points
-  `y` and `w` with `w ^ k = 1`, the `k`-th power of a lift of `t_y` commutes with any lift of
-  `t_w`.
 * `TauCeti.AlgebraicGeometry.IsThetaStructure.exists_pullback_iso_leftTranslation_pow`: if `k`
-  annihilates `H` and `t_y` lifts to `L`, then `t_{y ^ k}` matches the theta coordinates up to a
-  unit.
+  annihilates `H`, every global function on `G` comes from `R`, the coordinates `X s` span
+  `Γ(L.obj, ⊤)`, and `t_y` lifts to `L` for a point `y` commuting with `z`, then `t_{y ^ k}`
+  matches the theta coordinates up to a unit.
 * `TauCeti.AlgebraicGeometry.IsThetaStructure.leftTranslation_pow_comp_projectiveMap`: under the
   same hypotheses, `t_{y ^ k}` leaves the projective map of `X` invariant.
 * `TauCeti.AlgebraicGeometry.IsThetaStructure.pow_eq_one_of_isSectionLift_leftTranslation`,
-  `TauCeti.AlgebraicGeometry.IsThetaStructure.exponent_pow_eq_one_of_isSectionLift_leftTranslation`,
-  `TauCeti.AlgebraicGeometry.IsThetaStructure.card_pow_eq_one_of_isSectionLift_leftTranslation`:
-  when the projective map of `X` is a monomorphism, every point whose translation lifts to `L` is
-  killed by any `k` annihilating `H`, and in particular by `AddMonoid.exponent H` and `Nat.card H`.
+  `TauCeti.AlgebraicGeometry.IsThetaStructure.pow_exponent_eq_one_of_isSectionLift_leftTranslation`,
+  `TauCeti.AlgebraicGeometry.IsThetaStructure.pow_card_eq_one_of_isSectionLift_leftTranslation`:
+  when every global function on `G` comes from `R`, the coordinates `X s` span `Γ(L.obj, ⊤)`, and
+  the projective map of `X` is a monomorphism, every point commuting with `z` whose translation
+  lifts to `L` is killed by any `k` annihilating `H`, and in particular by `AddMonoid.exponent H`
+  and `Nat.card H`.
+* `TauCeti.AlgebraicGeometry.IsThetaStructure.pow_eq_one_of_mem_pairingKernel`,
+  `TauCeti.AlgebraicGeometry.IsThetaStructure.pow_exponent_eq_one_of_mem_pairingKernel`,
+  `TauCeti.AlgebraicGeometry.IsThetaStructure.pow_card_eq_one_of_mem_pairingKernel`: over a local
+  ring `R`, under the same global-function, spanning, and monomorphism hypotheses, every `R`-point
+  in the pairing kernel `K([L])` commuting with `z` is killed by any `k` annihilating `H`, and in
+  particular by `AddMonoid.exponent H` and `Nat.card H`.
 
 ## References
 
@@ -58,8 +60,7 @@ the exponent of the pairing kernel `K([L])` by `AddMonoid.exponent H` and `Nat.c
   287–354, §§1–2.
 * Adapted from grh-lean (https://github.com/lsernau/grh-lean at commit
   `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC), file
-  `grh/src/Lib/Shimura/ThetaGroup.lean`, declarations
-  `New.Variety.IsTranslationLift.commute_pow_of_nsmul_eq_zero` and
+  `grh/src/Lib/Shimura/ThetaGroup.lean`, declaration
   `New.Variety.IsThetaStructure.card_nsmul_eq_zero_of_isTranslationLift`, generalized to arbitrary
   annihilating exponents `k` (including `AddMonoid.exponent H`), to noncommutative group schemes
   for points commuting with `z`, and to Tau Ceti's `InvertibleSheaf.projectiveMap`.
@@ -76,59 +77,6 @@ universe u
 namespace TauCeti.AlgebraicGeometry
 
 open _root_.AlgebraicGeometry
-
-section Commutation
-
-variable {R : Type u} [CommRing R] {G : Over (Spec (.of R))} [GrpObj G]
-  {L : InvertibleSheaf G.left}
-
-/-- **Commutation of powers of translation lifts.** Let `y` and `w` be commuting `R`-points of a
-group scheme `G` over `Spec R` with `w ^ k = 1`, and assume every global function on `G` comes from
-`R`. If `Ψ` and `Φ` are `R`-linear lifts of the left translations by `y` and `w` to a line bundle
-`L` on `G`, then `Ψ ^ k` commutes with `Φ`. -/
-theorem commute_pow_of_isSectionLift_leftTranslation
-    (hR : Function.Surjective (Scheme.Modules.baseRingToGlobalSections R G.left))
-    {y w : 𝟙_ (Over (Spec (.of R))) ⟶ G} (hcomm : y * w = w * y) {k : ℕ} (hk : w ^ k = 1)
-    {Ψ Φ : Module.End R Γ(L.obj, ⊤)}
-    (hΨ : (leftTranslation y).hom.left.IsSectionLift L.obj L.obj Ψ)
-    (hΦ : (leftTranslation w).hom.left.IsSectionLift L.obj L.obj Φ) :
-    Commute (Ψ ^ k) Φ := by
-  -- `Ψ ∘ Φ` and `Φ ∘ Ψ` lift the same translation `t_{w * y} = t_{y * w}`, so they differ by `a`.
-  have h1 : (leftTranslation (w * y)).hom.left.IsSectionLift L.obj L.obj (Ψ ∘ Φ) :=
-    hΦ.leftTranslation_mul hΨ
-  have h2 : (leftTranslation (w * y)).hom.left.IsSectionLift L.obj L.obj (Φ ∘ Ψ) := by
-    rw [← hcomm]
-    exact hΨ.leftTranslation_mul hΦ
-  obtain ⟨a, ha⟩ := h2.exists_eq_base_smul hR h1
-  have hΨΦ : Ψ.comp Φ = a • Φ.comp Ψ := LinearMap.ext ha
-  have hs : SemiconjBy Ψ Φ (a • Φ) := LinearMap.ext ha
-  -- `Φ ^ k` lifts `t_{w ^ k} = id`, so it acts by a unit global function `u`, lifted to `b : R`.
-  have hΦk : (leftTranslation (1 : 𝟙_ (Over (Spec (.of R))) ⟶ G)).hom.left.IsSectionLift
-      L.obj L.obj ⇑(Φ ^ k) := by
-    have h := hΦ.leftTranslation_iterate k
-    rw [hk] at h
-    simpa only [FunLike.coe_pow_eq_iterate] using h
-  obtain ⟨u, hu⟩ := Scheme.Hom.IsSectionLift.leftTranslation_one.exists_units_eq_smul hΦk
-  obtain ⟨b, hb⟩ := hR (u : Γ(G.left, ⊤))
-  have hΦkb (v : Γ(L.obj, ⊤)) : (Φ ^ k) v = b • v := by
-    rw [hu v, ← hb, Scheme.Modules.base_smul_globalSections]; rfl
-  -- Commuting `Ψ` past `Φ ^ k = b • id` shows that `a ^ k` acts trivially on the image of `Ψ`.
-  have h_fix (v : Γ(L.obj, ⊤)) : a ^ k • Ψ v = Ψ v := by
-    have h := LinearMap.congr_fun (hs.pow_right k).eq v
-    simp only [mul_apply_eq_comp, smul_pow, LinearMap.smul_apply, hΦkb, map_smul] at h
-    rw [smul_comm (a ^ k) b, Scheme.Modules.base_smul_globalSections,
-      Scheme.Modules.base_smul_globalSections, hb] at h
-    exact u.isUnit.smul_left_cancel.mp h.symm
-  cases k with
-  | zero => simp [Commute, SemiconjBy]
-  | succ m =>
-    ext v
-    have hpow := LinearMap.congr_fun (Φ.pow_comp_eq_smul_comp_pow hΨΦ (m + 1)) v
-    simp only [LinearMap.comp_apply, LinearMap.smul_apply] at hpow
-    simp only [mul_apply_eq_comp]
-    rw [hpow, ← map_smul, pow_succ' Ψ m, mul_apply_eq_comp, h_fix]
-
-end Commutation
 
 namespace IsThetaStructure
 
@@ -217,9 +165,10 @@ theorem leftTranslation_pow_comp_projectiveMap (h : IsThetaStructure Lg z L X c)
     h.iSup_nonvanishingLocus_eq_top f, hfR]
   exact InvertibleSheaf.projectiveMap_eq_of_iso _ _ _ _ _ e' he'
 
-/-- **Exponent bound for lifting translations.** If the projective map of a theta structure `X`
-is a monomorphism (for instance, an immersion), every `R`-point `y` commuting with `z` whose
-translation lifts to `L` satisfies `y ^ k = 1` for every `k : ℕ` annihilating `H`. -/
+/-- **Exponent bound for lifting translations.** If every global function on `G` comes from `R`,
+the coordinates `X s` span `Γ(L.obj, ⊤)`, and the projective map of `X` is a monomorphism (for
+instance, an immersion), then every `R`-point `y` commuting with `z` whose translation lifts to `L`
+satisfies `y ^ k = 1` for every `k : ℕ` annihilating `H`. -/
 theorem pow_eq_one_of_isSectionLift_leftTranslation (h : IsThetaStructure Lg z L X c)
     (h_span : span R (Set.range X) = ⊤)
     (hR : Function.Surjective (Scheme.Modules.baseRingToGlobalSections R G.left))
@@ -235,11 +184,14 @@ theorem pow_eq_one_of_isSectionLift_leftTranslation (h : IsThetaStructure Lg z L
     Over.OverMorphism.ext
       ((cancel_mono _).1 (by simpa only [Over.id_left, Category.id_comp] using hmap))
   have h1 := congrArg ((1 : 𝟙_ (Over (Spec (.of R))) ⟶ G) ≫ ·) htr
-  simpa [leftTranslation_hom, MonObj.comp_mulLeft, Category.comp_id] using h1
+  rw [comp_leftTranslation_hom, mul_one, CartesianMonoidalCategory.toUnit_unit, Category.id_comp,
+    Category.comp_id] at h1
+  exact h1
 
-/-- The exponent of `H` kills every `R`-point `y` commuting with `z` whose translation lifts to
-a theta structure whose projective map is a monomorphism. -/
-theorem exponent_pow_eq_one_of_isSectionLift_leftTranslation (h : IsThetaStructure Lg z L X c)
+/-- If every global function on `G` comes from `R`, then `AddMonoid.exponent H` kills every
+`R`-point `y` commuting with `z` whose translation lifts to `L`, where `L` carries a theta
+structure `X` whose coordinates span `Γ(L.obj, ⊤)` and whose projective map is a monomorphism. -/
+theorem pow_exponent_eq_one_of_isSectionLift_leftTranslation (h : IsThetaStructure Lg z L X c)
     (h_span : span R (Set.range X) = ⊤)
     (hR : Function.Surjective (Scheme.Modules.baseRingToGlobalSections R G.left))
     [Mono (L.projectiveMap X (Scheme.Modules.baseRingToGlobalSections R G.left)
@@ -251,9 +203,10 @@ theorem exponent_pow_eq_one_of_isSectionLift_leftTranslation (h : IsThetaStructu
   h.pow_eq_one_of_isSectionLift_leftTranslation h_span hR hyz hΨ fun s ↦
     AddMonoid.exponent_nsmul_eq_zero s
 
-/-- The order of `H` kills every `R`-point `y` commuting with `z` whose translation lifts to a
-theta structure whose projective map is a monomorphism. -/
-theorem card_pow_eq_one_of_isSectionLift_leftTranslation (h : IsThetaStructure Lg z L X c)
+/-- If every global function on `G` comes from `R`, then `Nat.card H` kills every `R`-point `y`
+commuting with `z` whose translation lifts to `L`, where `L` carries a theta structure `X` whose
+coordinates span `Γ(L.obj, ⊤)` and whose projective map is a monomorphism. -/
+theorem pow_card_eq_one_of_isSectionLift_leftTranslation (h : IsThetaStructure Lg z L X c)
     (h_span : span R (Set.range X) = ⊤)
     (hR : Function.Surjective (Scheme.Modules.baseRingToGlobalSections R G.left))
     [Mono (L.projectiveMap X (Scheme.Modules.baseRingToGlobalSections R G.left)
@@ -264,33 +217,47 @@ theorem card_pow_eq_one_of_isSectionLift_leftTranslation (h : IsThetaStructure L
     y ^ Nat.card H = 1 :=
   h.pow_eq_one_of_isSectionLift_leftTranslation h_span hR hyz hΨ fun _ ↦ card_nsmul_eq_zero'
 
-/-- Over a local ring `R`, for a commutative group scheme `G` and a theta structure `X` whose
-projective map is a monomorphism, every `R`-point in the pairing kernel `K([L])` is killed by
-`AddMonoid.exponent H`. -/
-theorem exponent_pow_eq_one_of_mem_pairingKernel [IsLocalRing R] [IsCommMonObj G]
+/-- **Exponent bound for the pairing kernel over a local ring.** Over a local ring `R`, if every
+global function on `G` comes from `R`, the coordinates `X s` span `Γ(L.obj, ⊤)`, and the projective
+map of `X` is a monomorphism, then every `R`-point `y` in the pairing kernel `K([L])` commuting
+with `z` satisfies `y ^ k = 1` for every `k : ℕ` annihilating `H`. -/
+theorem pow_eq_one_of_mem_pairingKernel [IsLocalRing R]
     (h : IsThetaStructure Lg z L X c) (h_span : span R (Set.range X) = ⊤)
     (hR : Function.Surjective (Scheme.Modules.baseRingToGlobalSections R G.left))
     [Mono (L.projectiveMap X (Scheme.Modules.baseRingToGlobalSections R G.left)
       h.iSup_nonvanishingLocus_eq_top)]
-    {y : 𝟙_ (Over (Spec (.of R))) ⟶ G}
-    (hy : y ∈ LineBundleClass.pairingKernel (LineBundleClass.mk L) (𝟙_ (Over (Spec (.of R))))) :
-    y ^ AddMonoid.exponent H = 1 := by
+    {y : 𝟙_ (Over (Spec (.of R))) ⟶ G} (hyz : ∀ s : H, y * z (.ofAdd s) = z (.ofAdd s) * y)
+    (hy : y ∈ LineBundleClass.pairingKernel (LineBundleClass.mk L) (𝟙_ (Over (Spec (.of R)))))
+    {k : ℕ} (hk : ∀ s : H, k • s = 0) :
+    y ^ k = 1 := by
   obtain ⟨Ψ, hΨ⟩ := exists_linearMap_isSectionLift_leftTranslation_iff_of_isLocalRing.mpr hy
-  exact h.exponent_pow_eq_one_of_isSectionLift_leftTranslation h_span hR (fun _ ↦ mul_comm _ _) hΨ
+  exact h.pow_eq_one_of_isSectionLift_leftTranslation h_span hR hyz hΨ hk
 
-/-- Over a local ring `R`, for a commutative group scheme `G` and a theta structure `X` whose
-projective map is a monomorphism, every `R`-point in the pairing kernel `K([L])` is killed by
-`Nat.card H`. -/
-theorem card_pow_eq_one_of_mem_pairingKernel [IsLocalRing R] [IsCommMonObj G]
+/-- Over a local ring `R`, if every global function on `G` comes from `R`, the coordinates `X s`
+span `Γ(L.obj, ⊤)`, and the projective map of `X` is a monomorphism, then every `R`-point `y` in
+the pairing kernel `K([L])` commuting with `z` is killed by `AddMonoid.exponent H`. -/
+theorem pow_exponent_eq_one_of_mem_pairingKernel [IsLocalRing R]
     (h : IsThetaStructure Lg z L X c) (h_span : span R (Set.range X) = ⊤)
     (hR : Function.Surjective (Scheme.Modules.baseRingToGlobalSections R G.left))
     [Mono (L.projectiveMap X (Scheme.Modules.baseRingToGlobalSections R G.left)
       h.iSup_nonvanishingLocus_eq_top)]
-    {y : 𝟙_ (Over (Spec (.of R))) ⟶ G}
+    {y : 𝟙_ (Over (Spec (.of R))) ⟶ G} (hyz : ∀ s : H, y * z (.ofAdd s) = z (.ofAdd s) * y)
     (hy : y ∈ LineBundleClass.pairingKernel (LineBundleClass.mk L) (𝟙_ (Over (Spec (.of R))))) :
-    y ^ Nat.card H = 1 := by
-  obtain ⟨Ψ, hΨ⟩ := exists_linearMap_isSectionLift_leftTranslation_iff_of_isLocalRing.mpr hy
-  exact h.card_pow_eq_one_of_isSectionLift_leftTranslation h_span hR (fun _ ↦ mul_comm _ _) hΨ
+    y ^ AddMonoid.exponent H = 1 :=
+  h.pow_eq_one_of_mem_pairingKernel h_span hR hyz hy AddMonoid.exponent_nsmul_eq_zero
+
+/-- Over a local ring `R`, if every global function on `G` comes from `R`, the coordinates `X s`
+span `Γ(L.obj, ⊤)`, and the projective map of `X` is a monomorphism, then every `R`-point `y` in
+the pairing kernel `K([L])` commuting with `z` is killed by `Nat.card H`. -/
+theorem pow_card_eq_one_of_mem_pairingKernel [IsLocalRing R]
+    (h : IsThetaStructure Lg z L X c) (h_span : span R (Set.range X) = ⊤)
+    (hR : Function.Surjective (Scheme.Modules.baseRingToGlobalSections R G.left))
+    [Mono (L.projectiveMap X (Scheme.Modules.baseRingToGlobalSections R G.left)
+      h.iSup_nonvanishingLocus_eq_top)]
+    {y : 𝟙_ (Over (Spec (.of R))) ⟶ G} (hyz : ∀ s : H, y * z (.ofAdd s) = z (.ofAdd s) * y)
+    (hy : y ∈ LineBundleClass.pairingKernel (LineBundleClass.mk L) (𝟙_ (Over (Spec (.of R))))) :
+    y ^ Nat.card H = 1 :=
+  h.pow_eq_one_of_mem_pairingKernel h_span hR hyz hy fun _ ↦ card_nsmul_eq_zero'
 
 end ProjectiveMap
 
