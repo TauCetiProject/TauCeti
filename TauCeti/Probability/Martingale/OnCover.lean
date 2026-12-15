@@ -27,7 +27,8 @@ at every time, and under sampling along a monotone time map. They pull back alon
 measure-preserving maps to any filtration whose levels are the pulled-back levels. In particular a
 martingale on a cover stays one after adjoining an independent probability factor to the
 underlying space. On a σ-finite filtration the definition agrees with Mathlib's martingales for
-integrable levels.
+integrable levels, and it suffices that every level lie below an integrable one
+(`TauCeti.MartingaleOnCover.martingale_of_forall_exists_le_integrable`).
 Restricted by the indicator of an event measurable at every time on which the levels are
 integrable, a martingale on a cover becomes one of Mathlib's martingales.
 On discrete time orders, among strongly adapted processes whose later levels are σ-integrable at
@@ -256,6 +257,16 @@ theorem martingaleOnCover_iff [SigmaFiniteFiltration μ ℱ] (hf : ∀ i, Integr
     MartingaleOnCover f ℱ μ ↔ Martingale f ℱ μ :=
   ⟨fun h ↦ ⟨h.stronglyAdapted, fun _ j hij ↦ ((h.isRelativeCondExp hij).ae_eq_condExp (hf j)).symm⟩,
     Martingale.martingaleOnCover⟩
+
+/-- On a σ-finite filtration, a martingale on a cover all of whose levels lie below an integrable
+level is a martingale: the earlier levels are integrable as conditional expectations of the
+later ones. -/
+theorem MartingaleOnCover.martingale_of_forall_exists_le_integrable [SigmaFiniteFiltration μ ℱ]
+    (hf : MartingaleOnCover f ℱ μ) (hint : ∀ i, ∃ j, i ≤ j ∧ Integrable (f j) μ) :
+    Martingale f ℱ μ :=
+  (martingaleOnCover_iff fun i ↦
+    let ⟨_, hij, hj⟩ := hint i
+    memLp_one_iff_integrable.1 <| hf.memLp_of_le hij le_rfl (memLp_one_iff_integrable.2 hj)).1 hf
 
 /-- On an event measurable at every time on which every level is integrable, a martingale on a
 cover is an ordinary martingale: on a σ-finite filtration, its restriction by the indicator of the
