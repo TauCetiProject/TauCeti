@@ -353,6 +353,15 @@ theorem AnalyticOnNhd.eq_of_taylorSeries_eq [PreconnectedSpace 𝕜]
     (h : TauCeti.taylorSeries f a = TauCeti.taylorSeries g a) : f = g :=
   hf.eq_of_eventuallyEq hg ((TauCeti.taylorSeries_inj (hf a trivial) (hg a trivial)).mp h)
 
+/-- If the Taylor series of `g` at `b` is the image under a ring homomorphism `σ` of the Taylor
+series of `f` at `a`, then `g b = σ (f a)`. -/
+theorem TauCeti.apply_eq_of_taylorSeries_eq_map {𝕜' B : Type*} [NontriviallyNormedField 𝕜']
+    [NormedRing B] [NormedAlgebra 𝕜' B] {f : 𝕜 → A} {g : 𝕜' → B} {a : 𝕜} {b : 𝕜'} {σ : A →+* B}
+    (h : TauCeti.taylorSeries g b = PowerSeries.map σ (TauCeti.taylorSeries f a)) :
+    g b = σ (f a) := by
+  simpa only [PowerSeries.coeff_map, TauCeti.coeff_taylorSeries, Function.iterate_zero, id_eq] using
+    congrArg (PowerSeries.coeff 0) h
+
 /-- Linear independence transfers along Taylor-series conjugation for globally analytic `f` and
 locally analytic `g`. -/
 theorem TauCeti.linearIndependent_of_taylorSeries_eq_map {𝕜' ι : Type*} [PreconnectedSpace 𝕜]

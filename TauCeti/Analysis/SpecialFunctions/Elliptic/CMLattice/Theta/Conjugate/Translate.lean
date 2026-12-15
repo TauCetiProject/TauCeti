@@ -92,13 +92,13 @@ suppose that every theta function `f` of degree `m` of `L` has a theta function 
 `σ a = a` and `a Λ ⊆ Λ`, there is `N` such that every entire `g` whose Taylor series at `0` is
 `σ` applied to that of such an `f` satisfies `g(a z) = μ ^ (m N) σ(f(a u))`. -/
 theorem exists_forall_apply_mul_eq_pow_mul (hC : L.IsCMPoint d t) (hd : d % 8 = 7)
-    {σ : ℂ ≃+* ℂ} {z u μ a : ℂ}
-    (transport : IsSectionTransport L L' t t' (σ : ℂ →+* ℂ) z u μ)
+    {σ : ℂ →+* ℂ} {z u μ a : ℂ}
+    (transport : IsSectionTransport L L' t t' σ z u μ)
     (hσa : σ a = a) (ha : ∀ l ∈ L.lattice, a * l ∈ L.lattice) :
     ∃ N : ℕ, ∀ {m : ℕ} {f g : ℂ → ℂ}, f ∈ (m • (ZLattice.sigmaSignData L.lattice +
         AppellHumbertData.ofAddChar
           ((ZLattice.sigmaSignData L.lattice).riemannChar t))).thetaSpace →
-      Differentiable ℂ g → taylorSeries g 0 = PowerSeries.map (σ : ℂ →+* ℂ) (taylorSeries f 0) →
+      Differentiable ℂ g → taylorSeries g 0 = PowerSeries.map σ (taylorSeries f 0) →
         g (a * z) = μ ^ (m * N) * σ (f (a * u)) := by
   obtain ⟨N, hN⟩ := ZLattice.exists_isIsogeny L.lattice (a := a) fun x hx ↦ by
     obtain ⟨l, hl, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).1 hx
@@ -134,7 +134,8 @@ theorem eq_one_of_taylorSeries_twistedTranslate_eq_map (hC : L.IsCMLattice d t a
     c = 1 := by
   have h2t := hC.isNormalizedPointed.two_mul_mem
   obtain ⟨N, hN⟩ := hC.isCMPoint.exists_forall_apply_mul_eq_pow_mul hd transport
-    (a := -(n * s)) (by rw [map_neg, hσs]) fun l hl ↦ by simpa using neg_mem (hs l hl)
+    (a := -(n * s)) (by simp [hσs])
+    fun l hl ↦ by simpa using neg_mem (hs l hl)
   -- The translates by `2 p`, `p = n² s u`, at `-p`, and `θ(n x)`, transported.
   have h_shift := hN (L.twistedTranslate_translatedTheta_comp_intCast_mul_mem_thetaSpace h2t
     (by simpa [mul_assoc, mul_left_comm] using hs _ hu))
@@ -149,8 +150,8 @@ theorem eq_one_of_taylorSeries_twistedTranslate_eq_map (hC : L.IsCMLattice d t a
       taylorSeries_comp_mul_left_zero ((L.differentiable_translatedTheta t).analyticAt 0),
       hC.taylorSeries_translatedTheta_eq_map hd σ hσ hC',
       ← PowerSeries.rescale_map, map_intCast])
-  have h_origin := congrArg PowerSeries.constantCoeff hser
-  simp only [PowerSeries.constantCoeff_map, constantCoeff_taylorSeries, mul_zero] at h_origin
+  have h_origin := apply_eq_of_taylorSeries_eq_map hser
+  simp only [mul_zero] at h_origin
   have h_double (v : ℂ) : s * (2 * n ^ 2 * v) = n * (n * s * v) + n * (n * s * v) := by ring
   have h_neg (v : ℂ) : n * (-(n * s) * v) = -(n * (n * s * v)) := by ring
   simp only [h_double, h_neg, Function.comp_apply,

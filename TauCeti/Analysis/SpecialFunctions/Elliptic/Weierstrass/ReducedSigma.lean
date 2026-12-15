@@ -106,6 +106,13 @@ theorem hasDerivAt_reducedSigma_zero : HasDerivAt L.reducedSigma 1 0 := by
 theorem deriv_reducedSigma_zero : deriv L.reducedSigma 0 = 1 :=
   L.hasDerivAt_reducedSigma_zero.deriv
 
+/-- Reduced sigma is not identically zero. -/
+theorem reducedSigma_ne_zero : L.reducedSigma ≠ 0 := by
+  intro h
+  have h1 := L.deriv_reducedSigma_zero
+  rw [h, Pi.zero_def, deriv_const] at h1
+  exact zero_ne_one h1
+
 /-- The constant Taylor coefficient of `L.reducedSigma` at `0` is `0`. -/
 theorem constantCoeff_taylorSeries_reducedSigma :
     PowerSeries.constantCoeff (TauCeti.taylorSeries L.reducedSigma 0) = 0 := by
