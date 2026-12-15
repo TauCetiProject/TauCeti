@@ -243,7 +243,8 @@ theorem exists_inverseLaplace_isBigO_of_one_lt {R : ℂ → ℂ} {c a : ℝ} (ha
     have hre : c ≤ ((σ : ℂ) + y * I).re := by simpa using hcS.trans hσ
     have h := hK (hKS.trans (hσ.trans hn)) hre
     rwa [Real.norm_of_nonneg (Real.rpow_nonneg (norm_nonneg _) _)] at h
-  have hR0 := tendsto_zero_of_isBigO_norm_rpow_neg inf_le_left (by linarith) hRa
+  have hR0 := hRa.trans_tendsto
+    ((tendsto_norm_rpow_cobounded (by linarith)).mono_left inf_le_left)
   let q : ℝ → ℂ := fun t => (2 * π : ℂ)⁻¹ * ∫ y : ℝ, cexp (t * (S + y * I)) * R (S + y * I)
   have hspec (t : ℝ) (σ : ℝ) (hσ : c ≤ σ) : Tendsto (fun η : ℝ => (2 * π * I)⁻¹ *
       ∫ y in -η..η, cexp (t * (σ + y * I)) * R (σ + y * I) * I) atTop (𝓝 (q t)) := by
@@ -340,7 +341,8 @@ theorem exists_inverseLaplace_isBigO_of_deriv {R : ℂ → ℂ} {c a : ℝ} (ha 
       q =O[𝓝[>] 0] fun t => t ^ (a - 1) := by
   obtain ⟨qD, hqD, hbD⟩ := exists_inverseLaplace_isBigO_of_one_lt (by linarith : 1 < a + 1)
     hR.deriv.differentiableOn hRd
-  have hR0 := tendsto_zero_of_isBigO_norm_rpow_neg inf_le_left ha hRa
+  have hR0 := hRa.trans_tendsto
+    ((tendsto_norm_rpow_cobounded (neg_neg_of_pos ha)).mono_left inf_le_left)
   refine ⟨fun t => -qD t / t, fun t ht σ hσ => ?_, ?_⟩
   · exact tendsto_inverseLaplace_of_deriv ht.ne' (fun y => hR _ (by simpa using hσ))
       (hR0.comp (tendsto_ofReal_add_mul_I_cocompact hσ)) (hqD t ht σ hσ)
@@ -418,10 +420,12 @@ private theorem exists_inverseLaplace_sub_sum {Q : ℂ → ℂ} {c : ℝ} {α a 
       (analyticAt_id.cpow analyticAt_const (hslit hz)).mul analyticAt_const
   have h1 : (fun w => Q w - ∑ s ∈ Finset.range N, w ^ (-α s) * (Gamma (α s) * a s))
       =O[Bornology.cobounded ℂ ⊓ 𝓟 {z | c ≤ z.re}] fun z => ‖z‖ ^ (-(α N).re) :=
-    hexp.norm_rpow_neg_re
+    hexp.trans_cpow_rpow (by simp)
   have h2 : deriv (fun w => Q w - ∑ s ∈ Finset.range N, w ^ (-α s) * (Gamma (α s) * a s))
       =O[Bornology.cobounded ℂ ⊓ 𝓟 {z | c ≤ z.re}] fun z => ‖z‖ ^ (-((α N).re + 1)) := by
-    refine (hexp'.norm_rpow_neg_re_add_one).congr' ?_ EventuallyEq.rfl
+    refine (hexp'.trans_cpow_rpow (a := -((α N).re + 1))
+      (by simp [sub_eq_add_neg, add_comm])).congr'
+        ?_ EventuallyEq.rfl
     filter_upwards [mem_inf_of_right (mem_principal_self _)] with z hz
     exact (hRd hz).symm
   obtain ⟨qN, h3, h4⟩ := exists_inverseLaplace_isBigO_of_deriv hαN hRa h1 h2
@@ -459,11 +463,11 @@ theorem exists_inverseLaplace_hasExpansion_of_re_pos {Q : ℂ → ℂ} {c : ℝ}
     fun z hz => hQU.analyticOnNhd hU z (hcU (hc'.trans hz))
   have h10 : Q =O[Bornology.cobounded ℂ ⊓ 𝓟 {z | c ≤ z.re}] fun z => ‖z‖ ^ (-(α 0).re) := by
     simpa only [Finset.range_zero, Finset.sum_empty, sub_zero] using
-      (hexp 0).norm_rpow_neg_re
+      (hexp 0).trans_cpow_rpow (a := -(α 0).re) (by simp)
   have h20 : deriv Q =O[Bornology.cobounded ℂ ⊓ 𝓟 {z | c ≤ z.re}]
       fun z => ‖z‖ ^ (-((α 0).re + 1)) := by
     simpa only [Finset.range_zero, Finset.sum_empty, sub_zero] using
-      (hexp' 0).norm_rpow_neg_re_add_one
+      (hexp' 0).trans_cpow_rpow (a := -((α 0).re + 1)) (by simp [sub_eq_add_neg, add_comm])
   obtain ⟨q, hq, -⟩ := exists_inverseLaplace_isBigO_of_deriv (hα 0) (hQa c le_rfl) h10 h20
   refine ⟨q, hq, fun N => ?_⟩
   -- the remainder after `N` terms is treated on the half-plane `c' ≤ Re z`, with `c' = max c 1`
