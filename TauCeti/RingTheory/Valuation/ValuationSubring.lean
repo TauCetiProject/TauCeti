@@ -79,6 +79,8 @@ Membership in the subring of an additive valuation is equivalent to nonnegativit
   the action of `g⁻¹`.
 * `ValuationSubring.comap_algebraMap_pointwise_smul`: translates of `A` by automorphisms fixing
   `K` have the same restriction to `K`.
+* `ValuationSubring.valuationSubringValuationEquiv`: the valuation subring of `A.valuation` is
+  `A`, as a ring isomorphism.
 * `ValuationSubring.exists_comap_eq`: any valuation subring extends along a field embedding.
 * `ValuationSubring.integralClosure_toSubring_le_iff`: containment of the integral closure is
   equivalent to containment of the base valuation subring upon restriction.
@@ -391,6 +393,24 @@ end RingEquiv
 namespace ValuationSubring
 
 variable {K L : Type*} [Field K] [Field L]
+
+/-- The valuation subring of `A.valuation` is `A` (Mathlib's
+`ValuationSubring.valuationSubring_valuation`), as a ring isomorphism. -/
+noncomputable def valuationSubringValuationEquiv (A : ValuationSubring K) :
+    A.valuation.valuationSubring ≃+* A :=
+  RingEquiv.subringCongr (congrArg ValuationSubring.toSubring A.valuationSubring_valuation)
+
+@[simp]
+theorem coe_valuationSubringValuationEquiv_apply (A : ValuationSubring K)
+    (x : A.valuation.valuationSubring) : (A.valuationSubringValuationEquiv x : K) = x := by
+  rw [valuationSubringValuationEquiv]
+  exact RingEquiv.coe_subringCongr_apply _ x
+
+@[simp]
+theorem coe_valuationSubringValuationEquiv_symm_apply (A : ValuationSubring K) (x : A) :
+    (A.valuationSubringValuationEquiv.symm x : K) = x := by
+  rw [valuationSubringValuationEquiv, RingEquiv.subringCongr_symm]
+  exact RingEquiv.coe_subringCongr_apply _ x
 
 /-- A valuation subring of `K` extends along any embedding into a field `L`. -/
 theorem exists_comap_eq (A : ValuationSubring K) (f : K →+* L) :
