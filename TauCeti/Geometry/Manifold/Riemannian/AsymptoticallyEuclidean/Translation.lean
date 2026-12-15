@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Riemannian.AsymptoticallyEuclidean.Mass
-import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
+import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
+import TauCeti.Analysis.Normed.Group.NearbyNorm
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 import TauCeti.Geometry.Manifold.MFDeriv.Translation
 import TauCeti.Geometry.Manifold.Riemannian.AsymptoticallyEuclidean.Decay
@@ -29,8 +30,8 @@ translated coefficients `g (· + c)` (`TauCeti.pullbackMetricCoeff_comp_add_righ
 `t > (n - 2) / 2` and the scalar curvature is integrable on the image of `φ`, the two ends
 therefore have the same mass
 (`TauCeti.IsAsymptoticallyEuclideanEnd.tendsto_normalizedCoordinateFlux_comp_add_right_iff`). A
-change of asymptotically Euclidean coordinates is a rigid motion `x ↦ A x + c` up to an error
-decaying at infinity (`TauCeti.exists_isSymbolAtInfinity_sub_of_pullback`); this is the
+change of asymptotically Euclidean coordinates is a rigid motion `x ↦ A x + c` up to an error of
+order `|x| ^ (1 - t + ε)` (`TauCeti.exists_isSymbolAtInfinity_sub_of_pullback`); this is the
 invariance of the mass under its translation part.
 
 ## The argument
@@ -77,28 +78,6 @@ namespace TauCeti
 
 variable {n : ℕ}
 
-/-- Metric coefficients `C²` on the exterior of a ball agree, outside a larger ball, with
-coefficients `C²` on all of `ℝⁿ`: multiply them by a smooth cutoff vanishing near the ball and
-equal to `1` far out. -/
-private lemma exists_contDiff_eventuallyEq_of_contDiffOn
-    {g : EuclideanSpace ℝ (Fin n) → Fin n → Fin n → ℝ} {R : ℝ}
-    (hg : ∀ i j, ContDiffOn ℝ 2 (fun y ↦ g y i j) (closedBall 0 R)ᶜ) :
-    ∃ g' : EuclideanSpace ℝ (Fin n) → Fin n → Fin n → ℝ, (∀ i j, ContDiff ℝ 2 fun y ↦ g' y i j) ∧
-      ∀ x : EuclideanSpace ℝ (Fin n), R + 1 ≤ ‖x‖ → g' =ᶠ[𝓝 x] g := by
-  have hK : IsCompact {x : EuclideanSpace ℝ (Fin n) | ‖x‖ ≤ R} := by
-    have h : {x : EuclideanSpace ℝ (Fin n) | ‖x‖ ≤ R} = closedBall 0 R := by ext; simp
-    exact h ▸ isCompact_closedBall 0 R
-  obtain ⟨β, hβ, -, hβ0, hβ1, -⟩ :=
-    hK.exists_contDiff_cutoff_superlevel continuous_norm (lt_add_one R)
-  -- The cutoff vanishes near the ball, so its support lies in the exterior.
-  have hsupp : tsupport β ⊆ (closedBall 0 R)ᶜ := fun x hx hxR ↦
-    (notMem_tsupport_iff_eventuallyEq.2 (hβ0 x (mem_closedBall_zero_iff.1 hxR))) hx
-  refine ⟨fun y i j ↦ β y * g y i j, fun i j ↦ ?_, fun x hx ↦ ?_⟩
-  · simpa only [smul_eq_mul] using (hg i j).contDiff_smul_of_tsupport_subset
-      isClosed_closedBall.isOpen_compl (hβ.of_le (by simp)).contDiffOn hsupp
-  · filter_upwards [hβ1 x hx] with y hy
-    simp [hy]
-
 /-- **The flux under a translation of the coordinates.** If the metric coefficients `g` are `C²`
 on the exterior `‖x‖ > R` and their linearized scalar curvature is integrable there, then for
 every `c` the normalized ADM fluxes of the translated coefficients `y ↦ g (y + c)` and of `g` at
@@ -110,18 +89,30 @@ theorem tendsto_normalizedCoordinateFlux_comp_add_right_sub
     (c : EuclideanSpace ℝ (Fin n)) :
     Tendsto (fun r ↦ normalizedCoordinateFlux (fun y ↦ g (y + c)) r -
       normalizedCoordinateFlux g r) atTop (𝓝 0) := by
-  obtain ⟨g', hg', hgg'⟩ := exists_contDiff_eventuallyEq_of_contDiffOn hg
+  -- Cut `g` off near the ball: `g'` is `C²` everywhere and agrees with `g` outside a larger ball.
+  obtain ⟨g', hg', hgg'⟩ := exists_contDiff_eventually_eventuallyEq (n := 2) (f := g) <| by
+    filter_upwards [(isCompact_closedBall (0 : EuclideanSpace ℝ (Fin n)) R).compl_mem_cocompact]
+      with x hx
+    exact contDiffAt_pi.2 fun i ↦ contDiffAt_pi.2 fun j ↦
+      (hg i j).contDiffAt (isClosed_closedBall.isOpen_compl.mem_nhds hx)
+  obtain ⟨R', -, hR'⟩ :=
+    (hasBasis_cobounded_compl_closedBall (0 : EuclideanSpace ℝ (Fin n))).mem_iff.1
+      (cobounded_eq_cocompact (α := EuclideanSpace ℝ (Fin n)) ▸ hgg')
+  have hfar (x : EuclideanSpace ℝ (Fin n)) (hx : max R R' < ‖x‖) : g' =ᶠ[𝓝 x] g :=
+    hR' (by simpa using (le_max_right R R').trans_lt hx)
+  replace hg' (i j : Fin n) : ContDiff ℝ 2 fun y ↦ g' y i j := contDiff_pi.1 (contDiff_pi.1 hg' i) j
   -- The linearized scalar curvature of `g'` is continuous, and equal to that of `g` far out.
   have hLg' : Integrable (linearizedScalarCurvature g') := by
     have hcont : Continuous (linearizedScalarCurvature g') := continuous_iff_continuousAt.2
       fun x ↦ continuousAt_linearizedScalarCurvature fun i j ↦ (hg' i j).contDiffAt
-    rw [← integrableOn_univ, ← union_compl_self (closedBall (0 : EuclideanSpace ℝ (Fin n)) (R + 1))]
+    rw [← integrableOn_univ,
+      ← union_compl_self (closedBall (0 : EuclideanSpace ℝ (Fin n)) (max R R'))]
     refine (hcont.continuousOn.integrableOn_compact (isCompact_closedBall 0 _)).union ?_
-    have hsub : (closedBall (0 : EuclideanSpace ℝ (Fin n)) (R + 1))ᶜ ⊆ (closedBall 0 R)ᶜ :=
-      compl_subset_compl.2 (closedBall_subset_closedBall (by linarith))
+    have hsub : (closedBall (0 : EuclideanSpace ℝ (Fin n)) (max R R'))ᶜ ⊆ (closedBall 0 R)ᶜ :=
+      compl_subset_compl.2 (closedBall_subset_closedBall (le_max_left R R'))
     refine (hL.mono_set hsub).congr_fun (fun x hx ↦ ?_) measurableSet_closedBall.compl
     simp only [mem_compl_iff, mem_closedBall_zero_iff, not_le] at hx
-    exact (linearizedScalarCurvature_congr_of_eventuallyEq (hgg' x hx.le)).symm
+    exact (linearizedScalarCurvature_congr_of_eventuallyEq (hfar x hx)).symm
   -- The translate of `g'` is `C²` everywhere, with the translated linearized scalar curvature.
   have hLc : linearizedScalarCurvature (fun y ↦ g' (y + c)) =
       fun x ↦ linearizedScalarCurvature g' (x + c) :=
@@ -133,13 +124,13 @@ theorem tendsto_normalizedCoordinateFlux_comp_add_right_sub
   rw [hLc, integral_add_right_eq_self (linearizedScalarCurvature g')] at h₂
   -- Far out, the fluxes of `g'` and of its translate are those of `g` and of its translate.
   refine (sub_self (_ : ℝ) ▸ h₂.sub h₁).congr' ?_
-  filter_upwards [eventually_gt_atTop (R + 1 + ‖c‖)] with r hr
-  have hfar (x : EuclideanSpace ℝ (Fin n)) (hx : R + 1 + ‖c‖ < ‖x‖) : R + 1 ≤ ‖x + c‖ := by
+  filter_upwards [eventually_gt_atTop (max R R' + ‖c‖)] with r hr
+  have hfarc (x : EuclideanSpace ℝ (Fin n)) (hx : max R R' + ‖c‖ < ‖x‖) : max R R' < ‖x + c‖ := by
     linarith [norm_le_add_norm_add x c]
-  rw [normalizedCoordinateFlux_congr_of_eqOn (R := R + 1 + ‖c‖)
-      (fun x hx ↦ (hgg' (x + c) (hfar x hx)).eq_of_nhds) hr,
-    normalizedCoordinateFlux_congr_of_eqOn (R := R + 1)
-      (fun x hx ↦ (hgg' x (le_of_lt hx)).eq_of_nhds) (by linarith [norm_nonneg c])]
+  rw [normalizedCoordinateFlux_congr_of_eqOn (R := max R R' + ‖c‖)
+      (fun x hx ↦ (hfar (x + c) (hfarc x hx)).eq_of_nhds) hr,
+    normalizedCoordinateFlux_congr_of_eqOn (R := max R R')
+      (fun x hx ↦ (hfar x hx).eq_of_nhds) (by linarith [norm_nonneg c])]
 
 /-- **The mass under a translation of the coordinates.** If the metric coefficients `g` are `C²`
 on the exterior `‖x‖ > R` and their linearized scalar curvature is integrable there, then for
@@ -156,36 +147,6 @@ theorem tendsto_normalizedCoordinateFlux_comp_add_right_iff
   refine ⟨fun hc ↦ ?_, fun h₀ ↦ ?_⟩
   · simpa using hc.sub h
   · simpa using h₀.add h
-
-/-- On the exterior `‖x‖ > R + ‖c‖` of a ball of radius `R + ‖c‖`, `R > 0`, the translate `x + c`
-lies outside the ball of radius `R`, and the powers `‖x + c‖ ^ (-t - k)`, `k ≤ 2`, are bounded by
-a constant multiple of `‖x‖ ^ (-t - k)`, the constant depending only on `R`, `‖c‖` and `t`. -/
-private lemma lt_norm_add_and_rpow_norm_add_le {E : Type*} [SeminormedAddCommGroup E] {R t : ℝ}
-    (hR : 0 < R) {c x : E} (hx : R + ‖c‖ < ‖x‖) {k : ℕ} (hk : k ≤ 2) :
-    R < ‖x + c‖ ∧
-      ‖x + c‖ ^ (-t - k) ≤ (2 * ((R + ‖c‖) / R)) ^ (|t| + 2) * ‖x‖ ^ (-t - k) := by
-  have h₁ := norm_le_add_norm_add x c
-  have h₂ := norm_add_le x c
-  have hxc : R < ‖x + c‖ := by linarith
-  have hx0 : 0 < ‖x‖ := by linarith [norm_nonneg c]
-  have hK : 1 ≤ (R + ‖c‖) / R := by rw [le_div_iff₀ hR]; linarith [norm_nonneg c]
-  -- `‖x‖ ≤ K ‖x + c‖` with `K = (R + ‖c‖) / R`, since `‖c‖ ≤ (‖c‖ / R) ‖x + c‖`.
-  have hle : ‖x‖ ≤ (R + ‖c‖) / R * ‖x + c‖ := by
-    have : ‖c‖ ≤ ‖c‖ / R * ‖x + c‖ := by
-      rw [div_mul_eq_mul_div, le_div_iff₀ hR]
-      exact mul_le_mul_of_nonneg_left hxc.le (norm_nonneg c)
-    rw [add_div, div_self hR.ne', add_mul, one_mul]
-    linarith
-  have habs : |-t - k| ≤ |t| + 2 := by
-    have hk' : (k : ℝ) ≤ 2 := by exact_mod_cast hk
-    rw [abs_le]
-    constructor <;> cases abs_cases t <;> linarith [(Nat.cast_nonneg k : (0 : ℝ) ≤ k)]
-  refine ⟨hxc, (Real.rpow_le_rpow_abs_mul_rpow (hR.trans hxc) hx0 ?_ ?_ _).trans
-    (mul_le_mul_of_nonneg_right (Real.rpow_le_rpow_of_exponent_le (by linarith) habs)
-      (Real.rpow_nonneg hx0.le _))⟩
-  · calc ‖x + c‖ ≤ 2 * ‖x‖ := by linarith
-      _ ≤ 2 * ((R + ‖c‖) / R) * ‖x‖ := by gcongr; linarith
-  · exact hle.trans (by gcongr; linarith)
 
 namespace IsAsymptoticallyEuclideanEnd
 
@@ -206,7 +167,7 @@ theorem comp_add_right (h : IsAsymptoticallyEuclideanEnd I t R φ) (c : Euclidea
       R + ‖c‖ < ‖x‖ := by simpa using hx
   have hmaps : MapsTo (· + c) (closedBall (0 : EuclideanSpace ℝ (Fin n)) (R + ‖c‖))ᶜ
       (closedBall 0 R)ᶜ := fun x hx ↦ by
-    simpa using (lt_norm_add_and_rpow_norm_add_le (t := t) hR (hmem hx) (zero_le_two)).1
+    simpa using (show R < ‖x + c‖ by linarith [hmem hx, norm_le_add_norm_add x c])
   obtain ⟨C, hC⟩ := h.exists_norm_iteratedFDeriv_le
   refine
     { radius_pos := add_pos_of_pos_of_nonneg hR (norm_nonneg c)
@@ -228,7 +189,21 @@ theorem comp_add_right (h : IsAsymptoticallyEuclideanEnd I t R φ) (c : Euclidea
   have hcoeff : (fun y ↦ (pullbackMetricCoeff I (fun z ↦ φ (z + c)) y - 1) i j) =
       fun y ↦ (pullbackMetricCoeff I φ (y + c) - 1) i j :=
     funext fun y ↦ by rw [pullbackMetricCoeff_comp_add_right]
-  obtain ⟨hxc, hpow⟩ := lt_norm_add_and_rpow_norm_add_le (t := t) hR (hmem hx) hk
+  -- With `K = (R + ‖c‖) / R`, `‖x + c‖ ≤ 2 K ‖x‖` and `‖x‖ ≤ 2 K ‖x + c‖`.
+  have hxc : R < ‖x + c‖ := by simpa using hmaps hx
+  have hx0 : 0 < ‖x‖ := by linarith [hmem hx, norm_nonneg c]
+  have hK : 1 ≤ (R + ‖c‖) / R := by rw [le_div_iff₀ hR]; linarith [norm_nonneg c]
+  have hle : ‖x‖ ≤ (R + ‖c‖) / R * ‖x + c‖ := by
+    simpa using norm_le_add_norm_sub_div_mul_norm (w' := x) hR hxc.le
+  have habs : |-t - k| ≤ |t| + 2 := (abs_sub _ _).trans (by
+    rw [abs_neg, Nat.abs_cast]; gcongr; exact_mod_cast hk)
+  have hpow : ‖x + c‖ ^ (-t - k) ≤ (2 * ((R + ‖c‖) / R)) ^ (|t| + 2) * ‖x‖ ^ (-t - k) := by
+    refine (Real.rpow_le_rpow_abs_mul_rpow (hR.trans hxc) hx0 ?_ ?_ _).trans
+      (mul_le_mul_of_nonneg_right (Real.rpow_le_rpow_of_exponent_le (by linarith) habs)
+        (Real.rpow_nonneg hx0.le _))
+    · calc ‖x + c‖ ≤ 2 * ‖x‖ := by linarith [norm_add_le x c, hmem hx]
+        _ ≤ 2 * ((R + ‖c‖) / R) * ‖x‖ := by gcongr; linarith
+    · exact hle.trans (by gcongr; linarith)
   rw [hcoeff,
     iteratedFDeriv_comp_add_right (f := fun w ↦ (pullbackMetricCoeff I φ w - 1) i j)]
   calc _ ≤ C * ‖x + c‖ ^ (-t - k) := hC k hk i j (x + c) (hmaps hx)
@@ -265,16 +240,10 @@ theorem tendsto_normalizedCoordinateFlux_comp_add_right_iff
   have ht : 0 < t := by
     have : (2 : ℝ) ≤ n := by exact_mod_cast hn
     linarith
-  -- The linearized scalar curvature is the coordinate scalar curvature minus the quadratic
-  -- remainder, and both are integrable at infinity.
-  obtain ⟨s, hs, hL⟩ : IntegrableAtFilter
-      (linearizedScalarCurvature (pullbackMetricCoeff I φ)) (cobounded _) := by
-    have hS := (h.integrableAtFilter_coordinateScalarCurvature ht hint).sub
-      (integrableAtFilter_coordinateScalarCurvature_sub_linearizedScalarCurvature ht htn
-        h.isSymbolAtInfinity_pullbackMetricCoeff_sub_one)
-    rwa [show coordinateScalarCurvature (pullbackMetricCoeff I φ) - _ =
-      linearizedScalarCurvature (pullbackMetricCoeff I φ) from funext fun x ↦ sub_sub_cancel _ _]
-      at hS
+  -- The linearized scalar curvature is integrable at infinity.
+  obtain ⟨s, hs, hL⟩ := integrableAtFilter_linearizedScalarCurvature ht htn
+    h.isSymbolAtInfinity_pullbackMetricCoeff_sub_one
+    (h.integrableAtFilter_coordinateScalarCurvature ht hint)
   obtain ⟨R', -, hR'⟩ :=
     (hasBasis_cobounded_compl_closedBall (0 : EuclideanSpace ℝ (Fin n))).mem_iff.1 hs
   have hRR' : (closedBall (0 : EuclideanSpace ℝ (Fin n)) (max R R'))ᶜ ⊆ (closedBall 0 R)ᶜ :=
