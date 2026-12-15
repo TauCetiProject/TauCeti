@@ -72,7 +72,12 @@ lemma restrict_smul (Q : Torsor G) {U : Cᵒᵖ}
     g • p = (show G.obj.obj (u.op.obj U) from g) • (show Q.sheaf.obj.obj (u.op.obj U) from p) :=
   (rfl)
 
-/-- The restriction of a morphism of `G`-torsors. -/
+/-- The restriction of a morphism of `G`-torsors.
+
+The body is exposed because the underlying morphism of sheaves is, by definition, the pushforward
+of that of `f` (`restrictMap_hom`): squares of restricted torsors then commute by the naturality of
+morphisms between pushforward functors. -/
+@[expose]
 def restrictMap {Q R : Torsor G} (f : Q ⟶ R) : Q.restrict J u ⟶ R.restrict J u where
   hom := (u.sheafPushforwardContinuous (Type w) J K).map f.hom
   map_smul U g p := f.map_smul (u.op.obj U) g p

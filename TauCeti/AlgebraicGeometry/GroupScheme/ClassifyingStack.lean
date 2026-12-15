@@ -126,6 +126,23 @@ lemma uliftYonedaGrpObjEquiv_uliftYonedaGrpOverIso_hom (W : (Over T.left)ᵒᵖ)
       (Over.mapPullbackAdj T.hom).homEquiv _ _ (uliftYonedaGrpObjEquiv G _ g) :=
   uliftYonedaGrpObjEquiv_uliftYonedaGrpOverMulEquiv G T W g
 
+/-- The inverse of `uliftYonedaGrpOverIso` sends a point `W ⟶ G_T` over `T` to its transpose
+`W ⟶ G` over `S`. -/
+@[simp]
+lemma uliftYonedaGrpObjEquiv_uliftYonedaGrpOverIso_inv (W : (Over T.left)ᵒᵖ)
+    (h : ((Scheme.fppfTopology.over T.left).uliftYonedaGrp.{w}.obj
+      ((Over.pullback T.hom).mapGrp.obj G)).obj.obj W) :
+    uliftYonedaGrpObjEquiv G (op ((Over.map T.hom).obj W.unop))
+        ((uliftYonedaGrpOverIso G T).inv.hom.app W h) =
+      ((Over.mapPullbackAdj T.hom).homEquiv _ _).symm (uliftYonedaGrpObjEquiv _ W h) := by
+  -- The hom of `uliftYonedaGrpOverIso` cancels its inverse.
+  have hx : (uliftYonedaGrpOverIso G T).hom.hom.app W
+      ((uliftYonedaGrpOverIso G T).inv.hom.app W h) = h :=
+    congrArg (fun φ ↦ (φ.hom.app W).hom h) (uliftYonedaGrpOverIso G T).inv_hom_id
+  refine (Equiv.eq_symm_apply _).2 ?_
+  exact (uliftYonedaGrpObjEquiv_uliftYonedaGrpOverIso_hom G T W _).symm.trans
+    (congrArg (uliftYonedaGrpObjEquiv _ W) hx)
+
 /-- **The fibres of the stack of torsors, as torsors of points.** The torsors under the restriction
 of the sheaf of points of `G` to the slice of the big fppf site of `S` over `T`, which form the
 fibre over `T` of the stack of torsors `CategoryTheory.Sheaf.torsorPseudofunctor`, are equivalent
@@ -192,7 +209,7 @@ noncomputable def uliftYonedaGrpOverMapIso :
 /-- The inverse of `uliftYonedaGrpOverMapIso`, followed by the inverse of `uliftYonedaGrpOverIso`
 for `T`, is the inverse of `uliftYonedaGrpOverIso` for `T'` followed by the restriction along the
 identification of `W` over `T'` with `W` over `T`. -/
-private lemma uliftYonedaGrpOverIso_inv_uliftYonedaGrpOverMapIso_inv (W : (Over T'.left)ᵒᵖ)
+lemma uliftYonedaGrpOverIso_inv_uliftYonedaGrpOverMapIso_inv (W : (Over T'.left)ᵒᵖ)
     (h : ((Scheme.fppfTopology.over T'.left).uliftYonedaGrp.{w}.obj
       ((Over.pullback T'.hom).mapGrp.obj G)).obj.obj W) :
     (uliftYonedaGrpOverIso G T).inv.hom.app (op ((Over.map g.left).obj W.unop))
@@ -246,12 +263,36 @@ noncomputable def torsorOverPointsEquivalenceFunctorIso :
       -- after it.
       (P.map_smul ((Over.iteratedSliceBackwardNaturalityIso g).inv.app W.unop).op _ p).trans
         (congrArg (· • _) (uliftYonedaGrpOverIso_inv_uliftYonedaGrpOverMapIso_inv G g W h).symm))
-    (fun φ ↦ Sheaf.Torsor.isoMk_hom_naturality _ _ _ _ (by
-      rw [Functor.comp_map, Functor.comp_map, Functor.comp_map,
-        torsorOverPointsEquivalence_functor_map_hom.{w}, Sheaf.Torsor.ofIsoFunctor_map_hom,
-        Sheaf.Torsor.restrictFunctor_map, Sheaf.Torsor.restrictMap_hom,
-        torsorOverPointsEquivalence_functor_map_hom.{w}, Sheaf.Torsor.overMapPullback_map_hom]
-      exact e.hom.naturality φ.hom))
+    -- All functors involved restrict the underlying morphisms of sheaves, by definition.
+    (fun φ ↦ Sheaf.Torsor.isoMk_hom_naturality _ _ _ _ (e.hom.naturality φ.hom))
+
+/-- Over `W`, the isomorphism `torsorOverPointsEquivalenceFunctorIso G g` restricts sections of `P`
+along the inverse of `Over.iteratedSliceBackwardNaturalityIso g`. -/
+@[simp]
+lemma torsorOverPointsEquivalenceFunctorIso_hom_app_hom_hom_app
+    (P : Sheaf.Torsor (((Scheme.fppfTopology.over S).uliftYonedaGrp.{w}.obj G).over T))
+    (W : (Over T'.left)ᵒᵖ) :
+    ((torsorOverPointsEquivalenceFunctorIso G g).hom.app P).hom.hom.app W =
+      P.sheaf.obj.map ((Over.iteratedSliceBackwardNaturalityIso g).inv.app W.unop).op := by
+  rw [torsorOverPointsEquivalenceFunctorIso]
+  -- The components are built by `Sheaf.Torsor.isoMk`, whose body is not exposed; its source and
+  -- target agree with those of the goal only up to unfolding the functors, hence `erw`.
+  erw [Sheaf.Torsor.isoMk_hom_hom]
+  rfl
+
+/-- Over `W`, the inverse of `torsorOverPointsEquivalenceFunctorIso G g` restricts sections of `P`
+along `Over.iteratedSliceBackwardNaturalityIso g`. -/
+@[simp]
+lemma torsorOverPointsEquivalenceFunctorIso_inv_app_hom_hom_app
+    (P : Sheaf.Torsor (((Scheme.fppfTopology.over S).uliftYonedaGrp.{w}.obj G).over T))
+    (W : (Over T'.left)ᵒᵖ) :
+    ((torsorOverPointsEquivalenceFunctorIso G g).inv.app P).hom.hom.app W =
+      P.sheaf.obj.map ((Over.iteratedSliceBackwardNaturalityIso g).hom.app W.unop).op := by
+  rw [torsorOverPointsEquivalenceFunctorIso]
+  -- The components are built by `Sheaf.Torsor.isoMk`, whose body is not exposed; its source and
+  -- target agree with those of the goal only up to unfolding the functors, hence `erw`.
+  erw [Sheaf.Torsor.isoMk_inv_hom]
+  rfl
 
 end Naturality
 
@@ -305,5 +346,33 @@ noncomputable def torsorOverEquivalenceFunctorIso {T' : Over S} (g : T' ⟶ T) :
     torsorOverPointsEquivalenceFunctorIso G g ≪≫
     Functor.isoWhiskerRight (torsorOverEquivalenceFunctorCompIso G T).symm _ ≪≫
     Functor.associator _ _ _
+
+/-- The components of `torsorOverEquivalenceFunctorIso G T g` are those of
+`torsorOverPointsEquivalenceFunctorIso G g`, conjugated by the comparisons
+`torsorOverEquivalenceFunctorCompIso` for `T'` and `T`. -/
+lemma torsorOverEquivalenceFunctorIso_hom_app {T' : Over S} (g : T' ⟶ T)
+    (P : Sheaf.Torsor (((Scheme.fppfTopology.over S).uliftYonedaGrp.{w}.obj G).over T)) :
+    (torsorOverEquivalenceFunctorIso G T g).hom.app P =
+      (torsorOverEquivalenceFunctorCompIso G T').hom.app
+          ((Sheaf.Torsor.overMapPullback g).obj P) ≫
+        (torsorOverPointsEquivalenceFunctorIso G g).hom.app P ≫
+        (Sheaf.Torsor.restrictFunctor (Scheme.fppfTopology.over T'.left) (Over.map g.left) _ ⋙
+          Sheaf.Torsor.ofIsoFunctor (uliftYonedaGrpOverMapIso G g)).map
+            ((torsorOverEquivalenceFunctorCompIso G T).inv.app P) := by
+  simp [torsorOverEquivalenceFunctorIso]
+
+/-- The components of the inverse of `torsorOverEquivalenceFunctorIso G T g` are those of the
+inverse of `torsorOverPointsEquivalenceFunctorIso G g`, conjugated by the comparisons
+`torsorOverEquivalenceFunctorCompIso` for `T` and `T'`. -/
+lemma torsorOverEquivalenceFunctorIso_inv_app {T' : Over S} (g : T' ⟶ T)
+    (P : Sheaf.Torsor (((Scheme.fppfTopology.over S).uliftYonedaGrp.{w}.obj G).over T)) :
+    (torsorOverEquivalenceFunctorIso G T g).inv.app P =
+      (Sheaf.Torsor.restrictFunctor (Scheme.fppfTopology.over T'.left) (Over.map g.left) _ ⋙
+          Sheaf.Torsor.ofIsoFunctor (uliftYonedaGrpOverMapIso G g)).map
+            ((torsorOverEquivalenceFunctorCompIso G T).hom.app P) ≫
+        (torsorOverPointsEquivalenceFunctorIso G g).inv.app P ≫
+        (torsorOverEquivalenceFunctorCompIso G T').inv.app
+          ((Sheaf.Torsor.overMapPullback g).obj P) := by
+  simp [torsorOverEquivalenceFunctorIso]
 
 end TauCeti.GroupScheme

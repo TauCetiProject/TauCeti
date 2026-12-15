@@ -30,13 +30,27 @@ variable {T : Type*} [Category* T] {X : T} {f g : Over X}
 /-- **Naturality of `Over.iteratedSliceBackward`.** For `p : f ⟶ g` in `Over X`, the two functors
 from `Over f.left` to `Over g`, regarding an object as an object over `f` and mapping it along `p`,
 or mapping it along `p.left` and regarding it as an object over `g`, are isomorphic by identities
-of the underlying objects of `T`. -/
-@[simps! hom_app_left_left inv_app_left_left]
+of the underlying objects of `T`.
+
+It is Mathlib's `Over.iteratedSliceEquivOverMapIso p`, precomposed with `iteratedSliceBackward f`
+and cancelled against the counit of `Over.iteratedSliceEquiv f`. -/
 def iteratedSliceBackwardNaturalityIso (p : f ⟶ g) :
     iteratedSliceBackward f ⋙ Over.map p ≅ Over.map p.left ⋙ iteratedSliceBackward g :=
-  NatIso.ofComponents
-    (fun W ↦ Over.isoMk (Over.isoMk (Iso.refl _) (by simp [iteratedSliceBackward, Over.w p]))
-      (by ext; simp [iteratedSliceBackward]))
-    (fun _ ↦ by ext; simp [iteratedSliceBackward])
+  (Functor.isoWhiskerLeft f.iteratedSliceBackward (iteratedSliceEquivOverMapIso p)).symm ≪≫
+    (Functor.associator _ _ _).symm ≪≫
+    Functor.isoWhiskerRight f.iteratedSliceEquiv.counitIso _ ≪≫ Functor.leftUnitor _
+
+/-- The components of `iteratedSliceBackwardNaturalityIso p` are identities in `T`. -/
+@[simp]
+lemma iteratedSliceBackwardNaturalityIso_hom_app_left_left (p : f ⟶ g) (W : Over f.left) :
+    ((iteratedSliceBackwardNaturalityIso p).hom.app W).left.left = 𝟙 W.left := by
+  simp [iteratedSliceBackwardNaturalityIso, iteratedSliceEquiv, iteratedSliceBackward]
+
+/-- The components of the inverse of `iteratedSliceBackwardNaturalityIso p` are identities in
+`T`. -/
+@[simp]
+lemma iteratedSliceBackwardNaturalityIso_inv_app_left_left (p : f ⟶ g) (W : Over f.left) :
+    ((iteratedSliceBackwardNaturalityIso p).inv.app W).left.left = 𝟙 W.left := by
+  simp [iteratedSliceBackwardNaturalityIso, iteratedSliceEquiv, iteratedSliceBackward]
 
 end CategoryTheory.Over

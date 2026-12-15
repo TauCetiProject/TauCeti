@@ -20,15 +20,16 @@ This file gives two equivalences between categories of torsors under sheaves of 
   the structure group `Torsor.map`, which is defined by a contracted product and a
   sheafification, it keeps the underlying sheaf unchanged, so that its sections and its action
   are computed definitionally.
-* For an equivalence `e : C ≌ D` of sites, both of whose functors are continuous and cocontinuous,
-  restriction along `e.functor` (`CategoryTheory.Sheaf.Torsor.restrictFunctor`) is an
-  equivalence from torsors under a sheaf of groups `H` on `D` to torsors under its restriction to
-  `C` (the instance `Torsor.isEquivalence_restrictFunctor`, and
-  `Torsor.isEquivalence_restrictFunctor_inverse` for `e.inverse`). It is fully faithful because
-  restriction of sheaves along `e.functor` is an equivalence and equivariance can be checked over
-  the objects `e.functor.obj X`, which exhaust `D` up to isomorphism. A torsor `P'` on `C` is the
-  restriction of the torsor `Torsor.restrictInverse P'`: its restriction along `e.inverse`, on
-  which `H` acts through the counit of `e`.
+* For an equivalence `e : C ≌ D` of sites along whose inverse `D` is a dense subsite of `C` (so
+  both functors are continuous and cocontinuous), restriction along `e.functor`
+  (`CategoryTheory.Sheaf.Torsor.restrictFunctor`) is an equivalence from torsors under a sheaf of
+  groups `H` on `D` to torsors under its restriction to `C` (the instance
+  `Torsor.isEquivalence_restrictFunctor`, and `Torsor.isEquivalence_restrictFunctor_inverse` for
+  `e.inverse`). It is fully faithful because restriction of sheaves along `e.functor` is an
+  equivalence and equivariance can be checked over the objects `e.functor.obj X`, which exhaust `D`
+  up to isomorphism. A torsor `P'` on `C` is the restriction of the torsor
+  `Torsor.restrictInverse P'`: its restriction along `e.inverse`, on which `H` acts through the
+  counit of `e`.
 
 These equivalences compare the fibres of the stack of torsors
 `CategoryTheory.Sheaf.torsorPseudofunctor`, which are torsors on iterated slice sites, with
@@ -115,6 +116,13 @@ lemma ofIsoSymmOfIsoIso_inv_hom (α : G ≅ G') (P : Torsor G) :
     (ofIsoSymmOfIsoIso α P).inv.hom = 𝟙 P.sheaf :=
   isoMk_inv_hom _ _
 
+/-- `ofIsoSymmOfIsoIso α P` is natural in `P`, because its underlying morphisms of sheaves are
+identities and the functors `ofIsoFunctor` keep the underlying morphisms. -/
+lemma ofIsoSymmOfIsoIso_hom_naturality (α : G ≅ G') {P Q : Torsor G} (f : P ⟶ Q) :
+    (ofIsoFunctor α.symm).map ((ofIsoFunctor α).map f) ≫ (ofIsoSymmOfIsoIso α Q).hom =
+      (ofIsoSymmOfIsoIso α P).hom ≫ f :=
+  isoMk_hom_naturality _ _ _ _ ((Category.comp_id _).trans (Category.id_comp _).symm)
+
 /-- **Change of group along an isomorphism.** An isomorphism `α : G ≅ G'` of sheaves of groups
 induces an equivalence between `G`-torsors and `G'`-torsors, which keeps the underlying sheaves
 and lets `G'` act through `α⁻¹`.
@@ -125,17 +133,8 @@ comparisons of fibres of the stack of torsors, are compared object by object thr
 @[expose]
 def congr (α : G ≅ G') : Torsor G ≌ Torsor G' :=
   Equivalence.mk (ofIsoFunctor α) (ofIsoFunctor α.symm)
-    (NatIso.ofComponents (fun P ↦ (ofIsoSymmOfIsoIso α P).symm) fun f ↦ hom_ext (by
-      -- The functors keep the underlying morphisms of sheaves; state this to rewrite the isos.
-      change f.hom ≫ (ofIsoSymmOfIsoIso α _).inv.hom = (ofIsoSymmOfIsoIso α _).inv.hom ≫ f.hom
-      rw [ofIsoSymmOfIsoIso_inv_hom, ofIsoSymmOfIsoIso_inv_hom]
-      exact (Category.comp_id _).trans (Category.id_comp _).symm))
-    (NatIso.ofComponents (fun P ↦ ofIsoSymmOfIsoIso α.symm P) fun f ↦ hom_ext (by
-      -- The functors keep the underlying morphisms of sheaves; state this to rewrite the isos.
-      change f.hom ≫ (ofIsoSymmOfIsoIso α.symm _).hom.hom =
-        (ofIsoSymmOfIsoIso α.symm _).hom.hom ≫ f.hom
-      rw [ofIsoSymmOfIsoIso_hom_hom, ofIsoSymmOfIsoIso_hom_hom]
-      exact (Category.comp_id _).trans (Category.id_comp _).symm))
+    (NatIso.ofComponents (ofIsoSymmOfIsoIso α) (ofIsoSymmOfIsoIso_hom_naturality α)).symm
+    (NatIso.ofComponents (ofIsoSymmOfIsoIso α.symm) (ofIsoSymmOfIsoIso_hom_naturality α.symm))
 
 @[simp]
 lemma congr_functor (α : G ≅ G') : (congr α).functor = ofIsoFunctor α :=
@@ -163,9 +162,11 @@ section Restrict
 
 variable {C : Type u₁} [Category.{v₁} C] (J : GrothendieckTopology C)
   {D : Type u₂} [Category.{v₂} D] {K : GrothendieckTopology D}
+  (e : C ≌ D) (H : Sheaf K GrpCat.{w})
 
-variable (e : C ≌ D) [e.functor.IsContinuous J K] [e.inverse.IsContinuous K J]
-  (H : Sheaf K GrpCat.{w})
+section Continuous
+
+variable [e.functor.IsContinuous J K] [e.inverse.IsContinuous K J]
 
 /-- The isomorphism of sheaves of groups on `D` between the restriction of `H` along `e.functor`
 and then `e.inverse`, and `H`. It is induced by the counit of `e`. -/
@@ -184,13 +185,81 @@ lemma restrictRestrictIso_inv_hom_app (Y : Dᵒᵖ) :
     (restrictRestrictIso J e H).inv.hom.app Y = H.obj.map (e.counit.app Y.unop).op :=
   (rfl)
 
-variable [e.functor.IsCocontinuous J K] [e.inverse.IsCocontinuous K J] {J e H}
+end Continuous
+
+section Functor
+
+variable [e.functor.IsContinuous J K] [e.functor.IsCocontinuous J K] {J e H}
+
+/-- The functor of an equivalence of sites that is continuous and cocontinuous gives a dense
+subsite: its inverse is cocontinuous, being left adjoint to a continuous functor. -/
+private lemma isDenseSubsite_functor : e.functor.IsDenseSubsite J K :=
+  have : e.inverse.IsCocontinuous K J :=
+    (e.symm.toAdjunction.isCocontinuous_iff_coverPreserving K J).2 (.of_isContinuous e.functor J K)
+  e.isDenseSubsite_functor_of_isCocontinuous J K
+
+/-- Restriction of torsors along the functor of an equivalence of sites is faithful. -/
+instance faithful_restrictFunctor : (restrictFunctor J e.functor H).Faithful where
+  map_injective {P Q} f g h := by
+    have := isDenseSubsite_functor (J := J) (K := K) (e := e)
+    have h' := congrArg Hom.hom h
+    simp only [restrictFunctor_map, restrictMap_hom] at h'
+    exact hom_ext ((e.functor.sheafPushforwardContinuous (Type w) J K).map_injective h')
+
+/-- A morphism of sheaves between `H`-torsors on `D` is equivariant if it is so over the objects
+`e.functor.obj X`, which exhaust `D` up to isomorphism. -/
+private lemma map_smul_of_restrict {P Q : Torsor H} (f : P.sheaf ⟶ Q.sheaf)
+    (hf : ∀ (X : Cᵒᵖ) (g : H.obj.obj (e.functor.op.obj X))
+      (p : P.sheaf.obj.obj (e.functor.op.obj X)), f.hom.app _ (g • p) = g • f.hom.app _ p)
+    (Y : Dᵒᵖ) (g : H.obj.obj Y) (p : P.sheaf.obj.obj Y) :
+    f.hom.app Y (g • p) = g • f.hom.app Y p := by
+  -- Restriction along the isomorphism `e.functor.obj (e.inverse.obj Y) ≅ Y` is injective.
+  let c : Y ⟶ e.functor.op.obj (e.inverse.op.obj Y) := (e.counit.app Y.unop).op
+  have hc : Function.Injective (Q.sheaf.obj.map c) :=
+    ((isIso_iff_bijective _).1 (inferInstance : IsIso (Q.sheaf.obj.map c))).1
+  apply hc
+  rw [Q.map_smul, ← NatTrans.naturality_apply, ← NatTrans.naturality_apply, P.map_smul, hf]
+
+/-- Restriction of torsors along the functor of an equivalence of sites is full. -/
+instance full_restrictFunctor : (restrictFunctor J e.functor H).Full where
+  map_surjective {P Q} ψ := by
+    have := isDenseSubsite_functor (J := J) (K := K) (e := e)
+    obtain ⟨f, hf⟩ := (e.functor.sheafPushforwardContinuous (Type w) J K).map_surjective ψ.hom
+    refine ⟨⟨f, map_smul_of_restrict (e := e) f fun X g p ↦ ?_⟩,
+      hom_ext ((restrictMap_hom J e.functor _).trans hf)⟩
+    have h := ψ.map_smul X g p
+    rw [← hf] at h
+    exact h
+
+end Functor
+
+variable [e.inverse.IsDenseSubsite K J] {J e H}
 
 /-- The torsor on `D` whose restriction along `e.functor` is a given torsor `P'` on `C`: the
-restriction of `P'` along `e.inverse`, on which `H` acts through the counit of `e`. -/
+restriction of `P'` along `e.inverse`, on which `H` acts through the counit of `e`.
+
+The body is exposed because the sheaf of `restrictInverse P'` is, by definition, the restriction of
+the sheaf of `P'` along `e.inverse`: the statements of `restrictInverse_smul` and of the components
+of `restrictRestrictInverseIso` rely on it. -/
+@[expose]
 def restrictInverse (P' : Torsor ((e.functor.sheafPushforwardContinuous GrpCat.{w} J K).obj H)) :
     Torsor H :=
   ofIso (restrictRestrictIso J e H) (P'.restrict K e.inverse)
+
+@[simp]
+lemma restrictInverse_sheaf
+    (P' : Torsor ((e.functor.sheafPushforwardContinuous GrpCat.{w} J K).obj H)) :
+    (restrictInverse P').sheaf = (e.inverse.sheafPushforwardContinuous (Type w) K J).obj P'.sheaf :=
+  (rfl)
+
+/-- A section `g` of `H` acts on `restrictInverse P'` through its image under the counit of `e`,
+on the restriction of `P'` along `e.inverse`. -/
+lemma restrictInverse_smul
+    (P' : Torsor ((e.functor.sheafPushforwardContinuous GrpCat.{w} J K).obj H)) {Y : Dᵒᵖ}
+    (g : H.obj.obj Y) (p : (restrictInverse P').sheaf.obj.obj Y) :
+    g • p = (restrictRestrictIso J e H).inv.hom.app Y g •
+      (show (P'.restrict K e.inverse).sheaf.obj.obj Y from p) :=
+  (rfl)
 
 /-- A torsor `P'` on `C` is the restriction along `e.functor` of `restrictInverse P'`: the
 isomorphism is induced by the unit of `e`. -/
@@ -215,38 +284,25 @@ def restrictRestrictInverseIso
         (congrArg (fun φ : e.functor.obj (e.inverse.obj (e.functor.obj U.unop)) ⟶
           e.functor.obj U.unop ↦ H.obj.map φ.op g) (e.counit_app_functor U.unop).symm)
 
-/-- Restriction of torsors along the functor of an equivalence of sites is faithful. -/
-instance faithful_restrictFunctor : (restrictFunctor J e.functor H).Faithful where
-  map_injective {P Q} f g h := by
-    have := e.isDenseSubsite_functor_of_isCocontinuous J K
-    have h' := congrArg Hom.hom h
-    simp only [restrictFunctor_map, restrictMap_hom] at h'
-    exact hom_ext ((e.functor.sheafPushforwardContinuous (Type w) J K).map_injective h')
+/-- Over `U`, the isomorphism `restrictRestrictInverseIso P'` restricts sections of `P'` along the
+inverse of the unit of `e`. -/
+@[simp]
+lemma restrictRestrictInverseIso_hom_hom_app
+    (P' : Torsor ((e.functor.sheafPushforwardContinuous GrpCat.{w} J K).obj H)) (U : Cᵒᵖ) :
+    (restrictRestrictInverseIso P').hom.hom.hom.app U =
+      P'.sheaf.obj.map (e.unitInv.app U.unop).op :=
+  -- `isoMk` is not exposed: go through its underlying isomorphism of sheaves.
+  (congrArg (fun φ : P'.sheaf ⟶ ((restrictInverse P').restrict J e.functor).sheaf ↦ φ.hom.app U)
+    (isoMk_hom_hom _ _)).trans (rfl)
 
-/-- A morphism of sheaves between `H`-torsors on `D` is equivariant if it is so over the objects
-`e.functor.obj X`, which exhaust `D` up to isomorphism. -/
-private lemma map_smul_of_restrict {P Q : Torsor H} (f : P.sheaf ⟶ Q.sheaf)
-    (hf : ∀ (X : Cᵒᵖ) (g : H.obj.obj (e.functor.op.obj X))
-      (p : P.sheaf.obj.obj (e.functor.op.obj X)), f.hom.app _ (g • p) = g • f.hom.app _ p)
-    (Y : Dᵒᵖ) (g : H.obj.obj Y) (p : P.sheaf.obj.obj Y) :
-    f.hom.app Y (g • p) = g • f.hom.app Y p := by
-  -- Restriction along the isomorphism `e.functor.obj (e.inverse.obj Y) ≅ Y` is injective.
-  let c : Y ⟶ e.functor.op.obj (e.inverse.op.obj Y) := (e.counit.app Y.unop).op
-  have hc : Function.Injective (Q.sheaf.obj.map c) :=
-    ((isIso_iff_bijective _).1 (inferInstance : IsIso (Q.sheaf.obj.map c))).1
-  apply hc
-  rw [Q.map_smul, ← NatTrans.naturality_apply, ← NatTrans.naturality_apply, P.map_smul, hf]
-
-/-- Restriction of torsors along the functor of an equivalence of sites is full. -/
-instance full_restrictFunctor : (restrictFunctor J e.functor H).Full where
-  map_surjective {P Q} ψ := by
-    have := e.isDenseSubsite_functor_of_isCocontinuous J K
-    obtain ⟨f, hf⟩ := (e.functor.sheafPushforwardContinuous (Type w) J K).map_surjective ψ.hom
-    refine ⟨⟨f, map_smul_of_restrict (e := e) f fun X g p ↦ ?_⟩,
-      hom_ext ((restrictMap_hom J e.functor _).trans hf)⟩
-    have h := ψ.map_smul X g p
-    rw [← hf] at h
-    exact h
+/-- Over `U`, the inverse of `restrictRestrictInverseIso P'` restricts sections of `P'` along the
+unit of `e`. -/
+@[simp]
+lemma restrictRestrictInverseIso_inv_hom_app
+    (P' : Torsor ((e.functor.sheafPushforwardContinuous GrpCat.{w} J K).obj H)) (U : Cᵒᵖ) :
+    (restrictRestrictInverseIso P').inv.hom.hom.app U = P'.sheaf.obj.map (e.unit.app U.unop).op :=
+  (congrArg (fun φ : ((restrictInverse P').restrict J e.functor).sheaf ⟶ P'.sheaf ↦ φ.hom.app U)
+    (isoMk_inv_hom _ _)).trans (rfl)
 
 /-- Restriction of torsors along the functor of an equivalence of sites is essentially
 surjective: a torsor `P'` on `C` is the restriction of `restrictInverse P'`. -/
@@ -257,13 +313,11 @@ instance essSurj_restrictFunctor : (restrictFunctor J e.functor H).EssSurj where
 instance isEquivalence_restrictFunctor : (restrictFunctor J e.functor H).IsEquivalence where
 
 /-- Restriction of torsors along the inverse of an equivalence of sites is an equivalence of
-categories: this is `isEquivalence_restrictFunctor` for the inverse equivalence `e.symm`. -/
+categories: this is `isEquivalence_restrictFunctor` for the inverse equivalence `e.symm`, whose
+inverse `e.functor` gives a dense subsite. -/
 instance isEquivalence_restrictFunctor_inverse (H' : Sheaf J GrpCat.{w}) :
     (restrictFunctor K e.inverse H').IsEquivalence :=
-  letI : e.symm.functor.IsContinuous K J := ‹e.inverse.IsContinuous K J›
-  letI : e.symm.functor.IsCocontinuous K J := ‹e.inverse.IsCocontinuous K J›
-  letI : e.symm.inverse.IsContinuous J K := ‹e.functor.IsContinuous J K›
-  letI : e.symm.inverse.IsCocontinuous J K := ‹e.functor.IsCocontinuous J K›
+  letI : e.symm.inverse.IsDenseSubsite J K := inferInstanceAs (e.functor.IsDenseSubsite J K)
   isEquivalence_restrictFunctor (J := K) (K := J) (e := e.symm) (H := H')
 
 end Restrict
