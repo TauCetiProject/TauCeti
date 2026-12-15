@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Constructions.BorelSpace.ContinuousLinearMap
 public import TauCeti.Analysis.Fourier.Archimedean.PontryaginDual
 import Mathlib.Analysis.InnerProductSpace.Dual
 import TauCeti.Analysis.InnerProductSpace.Nondegenerate
+import TauCeti.LinearAlgebra.Complex.ImaginaryAxis
 import TauCeti.Topology.Algebra.ContinuousMulEquiv
 
 /-!
@@ -53,20 +54,10 @@ variable [CompleteSpace E]
 
 /-- The `2π`-normalized Riesz coordinate on the imaginary dual. -/
 def ofInner : E ≃L[ℝ] ImaginaryDual E :=
-  let axis : ℝ ≃ₗ[ℝ] ↥Complex.reLm.ker :=
-    { toFun := fun t ↦ ⟨t • Complex.I, by simp [Complex.real_smul]⟩
-      map_add' := fun t u ↦ Subtype.ext (add_smul t u Complex.I)
-      map_smul' := fun t u ↦ Subtype.ext (smul_smul t u Complex.I).symm
-      invFun := fun z ↦ z.val.im
-      left_inv := by intro t; simp [Complex.real_smul]
-      right_inv := by
-        intro z
-        have hz : z.val.re = 0 := z.property
-        apply Subtype.ext
-        simpa [hz, Complex.real_smul] using Complex.re_add_im z.val }
   let scale := ContinuousLinearEquiv.unitsEquivAut ℝ (Units.mk0 (2 * π) (by positivity))
   (InnerProductSpace.toDual ℝ E).toContinuousLinearEquiv.trans
-    ((ContinuousLinearEquiv.refl ℝ E).arrowCongr (scale.trans axis.toContinuousLinearEquiv))
+    ((ContinuousLinearEquiv.refl ℝ E).arrowCongr
+      (scale.trans imaginaryAxisLinearEquiv.toContinuousLinearEquiv))
 
 variable {E}
 
@@ -74,9 +65,7 @@ variable {E}
 @[simp]
 theorem ofInner_apply_apply (η x : E) :
     (ofInner E η x : ℂ) = ↑(2 * π * ⟪η, x⟫) * Complex.I := by
-  calc
-    _ = (⟪η, x⟫ * (2 * π)) • Complex.I := (rfl)
-    _ = _ := by rw [mul_comm ⟪η, x⟫, Complex.real_smul]
+  simp [ofInner, Complex.real_smul, mul_comm ⟪η, x⟫]
 
 /-- Extract the real frequency pairing from an imaginary covector. -/
 theorem inner_ofInner_symm (ξ : ImaginaryDual E) (x : E) :
