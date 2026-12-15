@@ -87,8 +87,8 @@ theorem dominates_of_youngBlock_colIndex_injective {lam : YoungDiagram} (t : You
 in a common column of the `lam`-tableau `t` fixes the `μ`-tabloid `q`, then the shape of `t`
 dominates `μ`.
 
-This is the form the Specht-module argument uses: such a transposition is an odd element of the
-column group of `t` fixing `q`, so the column antisymmetrizer of `t` annihilates `q`. -/
+If a column transposition fixes `q`, cancellation gives `b_t · q = 0`.  Thus `b_t · q ≠ 0`
+rules out every such transposition, and this criterion gives dominance for the tabloid. -/
 theorem dominates_of_forall_swap_smul_ne {lam : YoungDiagram} (t : YoungTableau lam)
     (μ : lam.card.Partition) (q : Equiv.Perm (Fin lam.card) ⧸ youngSubgroup μ)
     (h : ∀ x y : Fin lam.card, x ≠ y → colIndex t x = colIndex t y → Equiv.swap x y • q ≠ q) :
@@ -134,9 +134,9 @@ theorem asAlgebraHom_columnAntisymmetrizer_single_eq_zero {lam : YoungDiagram}
 /-- **James's dominance lemma.**  If the column antisymmetrizer of a `lam`-tableau `t` does not
 annihilate the `μ`-tabloid `q`, then the shape of `t` dominates `μ`.
 
-This is the statement the classification of the Specht modules consumes: a homomorphism
-`M^{lam} → M^μ` that does not kill the polytabloid `b_t · {t}` carries it to a combination of the
-vectors `b_t · q`, so one of those is nonzero and the shape of `t` dominates `μ`. -/
+This is the basis case of dominance for an arbitrary vector of `M^μ`: if dominance fails,
+`b_t` kills every tabloid and hence the whole module.  See the module overview for the
+application to Specht modules. -/
 theorem dominates_of_asAlgebraHom_columnAntisymmetrizer_ne_zero {lam : YoungDiagram}
     (t : YoungTableau lam) (μ : lam.card.Partition)
     (q : Equiv.Perm (Fin lam.card) ⧸ youngSubgroup μ)
