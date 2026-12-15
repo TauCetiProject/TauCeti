@@ -24,36 +24,37 @@ normed space.
 
 public section
 
-open scoped ContDiff
+open scoped ContDiff Topology
 
 universe u v w
 
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [CharZero 𝕜]
   {E : Type u} [NormedAddCommGroup E] [NormedSpace 𝕜 E] {v : E} {m : ℕ}
 
-/-- Let `ℓ` be a nonzero linear form and `g` a `C^m` map. If `x ↦ ℓ x ^ m • g x` has a
-`C^m` lift through `J`, then every value of `g` lies in the range of `J`, even on the
-kernel of `ℓ`. -/
+/-- Let `ℓ` be a nonzero linear form and `g` be `C^m` at `x`. If `y ↦ ℓ y ^ m • g y` agrees
+near `x` with `J ∘ f` for some `f` that is `C^m` at `x`, then `g x` lies in the range of `J`,
+even when `ℓ x = 0`. -/
 theorem ContinuousLinearMap.exists_lift_of_pow_smul {F G : Type*}
     [NormedAddCommGroup F] [NormedSpace 𝕜 F] [NormedAddCommGroup G] [NormedSpace 𝕜 G]
     (J : F →L[𝕜] G) {ℓ : E →L[𝕜] 𝕜} (hv : ℓ v = 1) {f : E → F} {g : E → G}
-    (hf : ContDiff 𝕜 m f) (hg : ContDiff 𝕜 m g)
-    (he : J ∘ f = fun x ↦ ℓ x ^ m • g x) (x : E) : ∃ y, J y = g x := by
+    (x : E) (hf : ContDiffAt 𝕜 m f x) (hg : ContDiffAt 𝕜 m g x)
+    (he : J ∘ f =ᶠ[𝓝 x] fun y ↦ ℓ y ^ m • g y) : ∃ y, J y = g x := by
   by_cases hx : ℓ x = 0
   · let line := fun t : 𝕜 ↦ x + t • v
-    have hl : ContDiff 𝕜 m line := by unfold line; fun_prop
-    have he' : J ∘ (f ∘ line) = fun t ↦ (t - 0) ^ m • (g ∘ line) t := by
-      rw [← Function.comp_assoc, he]
-      simp [Function.comp_def, line, hx, hv]
-    have h := congrArg (fun q : 𝕜 → G ↦ iteratedDeriv m q 0) he'
-    rw [J.iteratedDeriv_comp_left (hf.comp hl).contDiffAt le_rfl,
-      TauCeti.iteratedDeriv_pow_sub_smul_self (hg.comp hl).contDiffAt] at h
+    have hl : ContDiffAt 𝕜 m line 0 := by unfold line; fun_prop
+    have h0 : line 0 = x := by simp [line]
+    rw [← h0] at hf hg he
+    have he' : J ∘ (f ∘ line) =ᶠ[𝓝 0] fun t ↦ (t - 0) ^ m • (g ∘ line) t := by
+      simpa [Function.comp_def, line, hx, hv] using he.comp_tendsto hl.continuousAt.tendsto
+    have h := he'.iteratedDeriv_eq m
+    rw [J.iteratedDeriv_comp_left (hf.comp 0 hl) le_rfl,
+      TauCeti.iteratedDeriv_pow_sub_smul_self (hg.comp 0 hl)] at h
     refine ⟨(m.factorial : 𝕜)⁻¹ • iteratedDeriv m (f ∘ line) 0, ?_⟩
     rw [map_smul, h, ← Nat.cast_smul_eq_nsmul 𝕜,
       inv_smul_smul₀ (Nat.cast_ne_zero.mpr m.factorial_ne_zero)]
-    simp [line]
+    simp [h0]
   · refine ⟨(ℓ x ^ m)⁻¹ • f x, ?_⟩
-    rw [map_smul, ← Function.comp_apply (f := J), he]
+    rw [map_smul, ← Function.comp_apply (f := J), he.self_of_nhds]
     exact inv_smul_smul₀ (pow_ne_zero _ hx) _
 
 -- Induct on the order with target universes closed under taking derivative spaces.
@@ -92,8 +93,8 @@ private theorem LinearIsometry.contDiff_lift_of_pow_smul_nat
         simpa only [Function.comp_apply, LinearIsometry.coe_toContinuousLinearMap, p] using
           congrFun he x
       simp [J', r, LinearIsometry.postcomp_apply, hy, hx, smul_add, smul_smul, mul_comm, p]
-    choose D hD using J'.toContinuousLinearMap.exists_lift_of_pow_smul hv
-      (contDiff_infty.mp hr _) (contDiff_infty.mp hdg _) he'
+    choose D hD using fun x ↦ J'.toContinuousLinearMap.exists_lift_of_pow_smul hv x
+      (contDiff_infty.mp hr _).contDiffAt (contDiff_infty.mp hdg _).contDiffAt (.of_eq he')
     rw [Nat.cast_succ, contDiff_succ_iff_hasFDerivAt]
     refine ⟨D, ih J' hr hdg he' (funext hD), fun x ↦ ?_⟩
     apply (J.toContinuousLinearMap.hasFDerivAt_comp_left_iff_of_isEmbedding

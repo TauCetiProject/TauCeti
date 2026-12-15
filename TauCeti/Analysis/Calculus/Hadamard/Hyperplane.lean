@@ -58,15 +58,15 @@ theorem ContDiff.exists_contDiff_eq_smul_of_eq_zero_on_ker (hf : ContDiff ℝ �
     rw [hπ, sub_zero, sub_sub_cancel, map_smul] at h
     rw [pow_one]
     exact h
-  choose q hq using J.toContinuousLinearMap.exists_lift_of_pow_smul hv
-    (contDiff_infty.mp hf _) (contDiff_infty.mp hg _) he
+  choose q hq using fun x ↦ J.toContinuousLinearMap.exists_lift_of_pow_smul hv x
+    (contDiff_infty.mp hf _).contDiffAt (contDiff_infty.mp hg _).contDiffAt (.of_eq he)
   refine ⟨q, J.contDiff_lift_of_pow_smul hv hf hg he (funext hq), fun x ↦ ?_⟩
   apply J.injective
   have hqx : J (q x) = g x := by simpa only [LinearIsometry.coe_toContinuousLinearMap] using hq x
   simpa [hqx] using congrFun he x
 
 /-- A smooth function vanishing on each of finitely many distinct hyperplanes, away from
-the others, factors smoothly through the product of their defining linear forms.
+the others, is smoothly divisible by the product of their defining linear forms.
 The separation condition asks for a point of each kernel outside each other kernel. -/
 theorem ContDiff.exists_contDiff_eq_prod_smul_of_eq_zero_on_ker (hf : ContDiff ℝ ∞ f)
     {ι : Type*} {s : Finset ι} {ℓ : ι → E →L[ℝ] ℝ}
