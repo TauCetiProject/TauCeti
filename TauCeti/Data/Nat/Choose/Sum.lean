@@ -136,7 +136,9 @@ theorem sum_antidiagonal_choose_mul_pow {R : Type*} [Semiring R] (k n e : ℕ) (
     ← sum_range_reflect]
   refine sum_congr rfl fun t ht ↦ ?_
   have ht : t ≤ k := Nat.lt_succ_iff.1 (mem_range.1 ht)
-  rw [show k + 1 - 1 - t = k - t by omega, show k + n - (k - t) = t + n by omega,
+  -- the index of `e.choose` after reflection, a truncated subtraction that needs `t ≤ k`
+  have hidx : k + n - (k - t) = t + n := by omega
+  rw [Nat.add_sub_cancel, hidx,
     Nat.choose_symm ht, Nat.cast_mul, mul_assoc, mul_assoc, Nat.cast_comm (e.choose (t + n))]
 
 end Finset

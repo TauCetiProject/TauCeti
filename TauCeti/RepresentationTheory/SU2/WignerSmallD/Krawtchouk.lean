@@ -52,6 +52,28 @@ open scoped Nat Real
 
 namespace TauCeti.SU2
 
+/-- The prefactor of Edmonds's sum for `d^j_{m'm}(β)` in terms of `√(C(d, i) C(d, k))`, for
+`d = k + e` and `i = k + n`. -/
+private theorem sqrt_choose_div_choose (k n e : ℕ) :
+    √(((k + n).choose n : ℝ) / e.choose n) =
+      √(((k + e).choose (k + n) : ℝ) * (k + e).choose k) * ((k + e).choose (k + n) : ℝ)⁻¹ := by
+  rcases lt_or_ge e n with hen | hen
+  · simp [Nat.choose_eq_zero_of_lt hen, Nat.choose_eq_zero_of_lt (Nat.add_lt_add_left hen k)]
+  have hC : ((k + e).choose (k + n) : ℝ) ≠ 0 :=
+    Nat.cast_ne_zero.2 (Nat.choose_pos (by omega)).ne'
+  -- `C(k + n, n) / C(e, n) = C(k + e, k) / C(k + e, k + n)`.
+  have hratio : ((k + n).choose n : ℝ) / e.choose n =
+      (k + e).choose (k + n) * (k + e).choose k / ((k + e).choose (k + n)) ^ 2 := by
+    have he : (e.choose n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (Nat.choose_pos (by omega)).ne'
+    have hmul : ((k + e).choose (k + n) * (k + n).choose n : ℝ) =
+        (k + e).choose k * e.choose n := by
+      have h := Nat.choose_mul (n := k + e) (k := k + n) (s := k) (by omega)
+      rw [Nat.choose_symm_add, Nat.add_sub_cancel_left, Nat.add_sub_cancel_left] at h
+      exact_mod_cast h
+    rw [div_eq_div_iff he (pow_ne_zero 2 hC)]
+    linear_combination ((k + e).choose (k + n) : ℝ) * hmul
+  rw [hratio, Real.sqrt_div' _ (sq_nonneg _), Real.sqrt_sq (Nat.cast_nonneg _), div_eq_mul_inv]
+
 /-- The case `k ≤ i` of `TauCeti.SU2.wignerSmallD_mul_cos_pow_eq_krawtchoukPolynomial`. -/
 private theorem wignerSmallD_mul_cos_pow_eq_krawtchoukPolynomial_of_le {d i k : ℕ} (hki : k ≤ i)
     (hi : i ≤ d) {β : ℝ} (hs : Real.sin (β / 2) ≠ 0) :
@@ -73,21 +95,7 @@ private theorem wignerSmallD_mul_cos_pow_eq_krawtchoukPolynomial_of_le {d i k : 
     rw [krawtchoukPolynomial_comm, eq_inv_mul_iff_mul_eq₀ hC,
       choose_mul_krawtchoukPolynomial _ _ _ (by omega),
       Nat.add_sub_cancel_left, sum_antidiagonal_choose_mul_pow]
-  -- `C(k + n, n) / C(e, n) = C(k + e, k) / C(k + e, k + n)`.
-  have hratio : ((k + n).choose n : ℝ) / e.choose n =
-      (k + e).choose (k + n) * (k + e).choose k / ((k + e).choose (k + n)) ^ 2 := by
-    have he : (e.choose n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (Nat.choose_pos (by omega)).ne'
-    have hmul : ((k + e).choose (k + n) * (k + n).choose n : ℝ) =
-        (k + e).choose k * e.choose n := by
-      have h := Nat.choose_mul (n := k + e) (k := k + n) (s := k) (by omega)
-      rw [Nat.choose_symm_add, Nat.add_sub_cancel_left, Nat.add_sub_cancel_left] at h
-      exact_mod_cast h
-    rw [div_eq_div_iff he (pow_ne_zero 2 hC)]
-    linear_combination ((k + e).choose (k + n) : ℝ) * hmul
-  have hpre : √(((k + n).choose n : ℝ) / e.choose n) =
-      √(((k + e).choose (k + n) : ℝ) * (k + e).choose k) * ((k + e).choose (k + n) : ℝ)⁻¹ := by
-    rw [hratio, Real.sqrt_div' _ (sq_nonneg _), Real.sqrt_sq (Nat.cast_nonneg _), div_eq_mul_inv]
-  rw [hK, hpre,
+  rw [hK, sqrt_choose_div_choose,
     ← sum_subset (range_subset_range.2 (by omega : e - n + 1 ≤ k + e + 1)) fun t _ ht ↦ by
       rw [mem_range, not_lt] at ht
       rw [Nat.choose_eq_zero_of_lt (n := e) (by omega)]
@@ -99,8 +107,11 @@ private theorem wignerSmallD_mul_cos_pow_eq_krawtchoukPolynomial_of_le {d i k : 
     · obtain ⟨a, rfl⟩ := Nat.exists_eq_add_of_le htk
       obtain ⟨b, rfl⟩ := Nat.exists_eq_add_of_le hte
       -- With `(-1)^(t + a) = (-1)^t ((-1)^a)⁻¹`, `field_simp` cancels the `(-1)^a` of `hu`.
-      rw [show t + a + (t + n + b) - n - 2 * t = a + b by omega, show t + a - t = a by omega,
-        show 2 * (t + a + (t + n + b)) - (t + a + n) - (t + a) = 2 * t + n + 2 * b by omega, hu,
+      -- The two exponents of `c`, without truncated subtraction so that `field_simp` applies.
+      have hexp : t + a + (t + n + b) - n - 2 * t = a + b := by omega
+      have hexp' : 2 * (t + a + (t + n + b)) - (t + a + n) - (t + a) = 2 * t + n + 2 * b := by
+        omega
+      rw [hexp, Nat.add_sub_cancel_left, hexp', hu,
         pow_add (-1 : ℝ) t a, ← inv_neg_one_pow a, neg_pow (c ^ 2 / s ^ 2), div_pow,
         ← pow_mul, ← pow_mul]
       field_simp; ring
@@ -131,9 +142,9 @@ theorem wignerSmallD_mul_cos_pow_eq_krawtchoukPolynomial (d i k : ℕ) {β : ℝ
   · exact wignerSmallD_mul_cos_pow_eq_krawtchoukPolynomial_of_le hki hi hs
   rw [wignerSmallD_swap, mul_assoc,
     wignerSmallD_mul_cos_pow_eq_krawtchoukPolynomial_of_le hik hk hs,
-    krawtchoukPolynomial_comm d i, show 2 * d - k - i = 2 * d - i - k by omega, add_comm k i,
+    krawtchoukPolynomial_comm d i, Nat.sub_right_comm (2 * d) k i, add_comm k i,
     mul_comm (d.choose k : ℝ), pow_add]
-  have hsign : (-1 : ℝ) ^ i * (-1) ^ i = 1 := pow_mul_pow_eq_one i (by norm_num)
+  have hsign : (-1 : ℝ) ^ i * (-1) ^ i = 1 := neg_one_pow_mul_neg_one_pow i
   grind only
 
 /-- **Matrix elements as Krawtchouk polynomials of the column index.** For `i, k ≤ d` and
@@ -148,16 +159,10 @@ theorem wignerSmallD_eq_krawtchouk (d i k : ℕ) (hi : i ≤ d) (hk : k ≤ d) {
         krawtchoukPolynomial d i (Real.sin (β / 2) ^ 2) k := by
   rw [wignerSmallD_mul_cos_pow_eq_krawtchoukPolynomial d i k hs, mul_div_assoc]
   congr 4
-  have hF : (0 : ℝ) < i ! * k ! * (d - i)! * (d - k)! := by positivity
-  have h1 : ((d.choose i * i ! * (d - i)! : ℕ) : ℝ) = d ! := by
-    exact_mod_cast Nat.choose_mul_factorial_mul_factorial hi
-  have h2 : ((d.choose k * k ! * (d - k)! : ℕ) : ℝ) = d ! := by
-    exact_mod_cast Nat.choose_mul_factorial_mul_factorial hk
-  push_cast at h1 h2
-  rw [eq_div_iff (Real.sqrt_pos.2 hF).ne', ← Real.sqrt_mul (by positivity),
-    show (d.choose i : ℝ) * d.choose k * (i ! * k ! * (d - i)! * (d - k)!) = (d ! : ℝ) ^ 2 by
-      linear_combination ((d.choose k : ℝ) * k ! * (d - k)!) * h1 + (d ! : ℝ) * h2,
-    Real.sqrt_sq (Nat.cast_nonneg _)]
+  rw [Nat.cast_choose ℝ hi, Nat.cast_choose ℝ hk, div_mul_div_comm, Real.sqrt_div (by positivity),
+    Real.sqrt_mul_self (by positivity)]
+  congr 2
+  ring
 
 /-- Convert a weighted Krawtchouk product into a product of small `d`-matrix entries. -/
 private theorem krawtchouk_weight_mul_eq_wignerSmallD_mul (N s q x : ℕ)
@@ -201,11 +206,12 @@ theorem krawtchouk_orthogonal (N s q : ℕ) (hs : s ≤ N) (hq : q ≤ N) {p : �
       if s = q then ((1 - p) / p) ^ s / N.choose s else 0 := by
   -- The angle `β = 2 arcsin √p` has `sin (β/2) = √p` and `cos (β/2) = √(1 - p)`.
   set β := 2 * Real.arcsin √p
+  have hβ : β / 2 = Real.arcsin √p := by ring
   have hsin : Real.sin (β / 2) = √p := by
-    rw [show β / 2 = Real.arcsin √p by ring, Real.sin_arcsin (by linarith [Real.sqrt_nonneg p])
+    rw [hβ, Real.sin_arcsin (by linarith [Real.sqrt_nonneg p])
       (Real.sqrt_le_one.2 hp.2.le)]
   have hcos : Real.cos (β / 2) = √(1 - p) := by
-    rw [show β / 2 = Real.arcsin √p by ring, Real.cos_arcsin, Real.sq_sqrt hp.1.le]
+    rw [hβ, Real.cos_arcsin, Real.sq_sqrt hp.1.le]
   have hc0 : 0 < √(1 - p) := Real.sqrt_pos.2 (by linarith [hp.2])
   set R : ℝ := (-1) ^ (s + q) * √(1 - p) ^ (2 * N) /
     (√((N.choose s : ℝ) * N.choose q) * √p ^ (s + q) * √(1 - p) ^ (2 * N - s - q))
@@ -213,7 +219,7 @@ theorem krawtchouk_orthogonal (N s q : ℕ) (hs : s ≤ N) (hq : q ≤ N) {p : �
       krawtchoukPolynomial N s p x * krawtchoukPolynomial N q p x =
         R * (wignerSmallD N x s β * wignerSmallD N x q β) := fun x _ ↦
     krawtchouk_weight_mul_eq_wignerSmallD_mul N s q x hs hq hp hsin hcos
-  rw [sum_congr rfl hterm, ← mul_sum, sum_wignerSmallD_mul_wignerSmallD N s q hs hq]
+  rw [sum_congr rfl hterm, ← mul_sum, sum_wignerSmallD_mul_wignerSmallD N s q hs]
   split_ifs with hsq
   · subst hsq
     have hC : (N.choose s : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (Nat.choose_pos hs).ne'

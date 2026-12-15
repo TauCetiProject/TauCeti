@@ -269,10 +269,13 @@ theorem wignerSmallD_swap (d i k : ℕ) (β : ℝ) :
     wignerSmallD d i k β = (-1) ^ (i + k) * wignerSmallD d k i β := by
   rw [← wignerSmallD_neg, wignerSmallD_neg_eq_neg_one_pow_mul, add_comm]
 
-/-- **Orthogonality of the columns of `d^j(β)`.** For `s, q ≤ d`,
-`Σ_x d_{xs}(β) d_{xq}(β) = δ_{sq}`. -/
-theorem sum_wignerSmallD_mul_wignerSmallD (d s q : ℕ) (hs : s ≤ d) (hq : q ≤ d) (β : ℝ) :
+/-- **Orthogonality of the columns of `d^j(β)`.** For `s ≤ d`,
+`Σ_x d_{xs}(β) d_{xq}(β) = δ_{sq}`. For `q > d` both sides are `0`. -/
+theorem sum_wignerSmallD_mul_wignerSmallD (d s q : ℕ) (hs : s ≤ d) (β : ℝ) :
     ∑ x ∈ range (d + 1), wignerSmallD d x s β * wignerSmallD d x q β = if s = q then 1 else 0 := by
+  rcases lt_or_ge d q with hq | hq
+  · rw [ite_eq_right (by omega)]
+    exact sum_eq_zero fun x _ ↦ by rw [wignerSmallD_eq_zero_of_lt_right hq, mul_zero]
   have h := sum_conj_matrixElement_mul_matrixElement (d := d) ⟨s, by omega⟩ ⟨q, by omega⟩
     (eulerMiddle β)
   simp only [matrixElement_eulerMiddle, Complex.conj_ofReal, Fin.mk.injEq] at h

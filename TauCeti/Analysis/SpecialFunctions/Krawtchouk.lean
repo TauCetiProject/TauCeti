@@ -6,10 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Polynomial.Pochhammer
-public import Mathlib.Basic.Real.Basic
 public import Mathlib.Analysis.SpecialFunctions.OrdinaryHypergeometric
-import Mathlib.Tactic.LinearCombination
-import Mathlib.Tactic.FieldSimp
 import TauCeti.Algebra.Polynomial.Binomial
 import TauCeti.Analysis.SpecialFunctions.OrdinaryHypergeometric
 
@@ -118,11 +115,15 @@ theorem choose_mul_krawtchoukPolynomial (N s x : ℕ) (hs : s ≤ N) (p : ℝ) :
   -- Expand `(1 + (1 - u) t)^s = ((1 + t) - u t)^s` by the binomial theorem in `-u t`.
   have hQ : (C (1 - p⁻¹) * X + 1) ^ s * (X + 1) ^ (N - s) =
       ∑ j ∈ range (s + 1), C ((s.choose j : ℝ) * (-p⁻¹) ^ j) * (X ^ j * (X + 1) ^ (N - j)) := by
-    rw [show C (1 - p⁻¹) * X + 1 = C (-p⁻¹) * X + (X + 1) by simp only [C_sub, C_1, C_neg]; ring,
-      add_pow, sum_mul]
+    have hsplit : C (1 - p⁻¹) * X + 1 = C (-p⁻¹) * X + (X + 1) := by
+      simp only [C_sub, C_1, C_neg]
+      ring
+    rw [hsplit, add_pow, sum_mul]
     refine sum_congr rfl fun j hj ↦ ?_
     have hj : j ≤ s := Nat.lt_succ_iff.1 (mem_range.1 hj)
-    rw [show N - j = (s - j) + (N - s) by omega, pow_add, mul_pow, ← C_pow, C_mul, ← C_eq_natCast]
+    -- the powers `(X + 1) ^ (s - j)` and `(X + 1) ^ (N - s)` combine to `(X + 1) ^ (N - j)`
+    have hexp : N - j = (s - j) + (N - s) := by omega
+    rw [hexp, pow_add, mul_pow, ← C_pow, C_mul, ← C_eq_natCast]
     ring
   rw [hQ, finsetSum_coeff, krawtchoukPolynomial_def, mul_sum]
   refine sum_congr rfl fun j hj ↦ ?_

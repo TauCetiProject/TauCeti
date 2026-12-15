@@ -39,10 +39,9 @@ the nonvanishing equivalence `1 - c * (x / (c * d)) ≠ 0 ↔ x ≠ d`
 (`TauCeti.one_sub_mul_div_mul_ne_zero_iff`). Away from `0` and `1`, the elements `1 - 1 / x` and
 `x / (x - 1)` of a division ring are mutually inverse (`TauCeti.one_sub_one_div_mul_div_sub_one`).
 The identity clearing the denominator in `a * x + b / x` holds over any semifield for nonzero `x`.
-For `z ≠ 0` and `j ≤ n`,
-`z ^ n * (-z) ^ (-j) = (-1) ^ j * z ^ (n - j)` (`TauCeti.pow_mul_neg_zpow_neg`). An infinite
-division ring contains an element `l` with `l ^ 3 - l` a unit
-(`TauCeti.exists_isUnit_pow_three_sub_self`).
+For `z ≠ 0` and `j ≤ n`, `z ^ n * (-z) ^ (-j) = (-1) ^ j * z ^ (n - j)`
+(`TauCeti.pow_mul_neg_zpow_neg`). An infinite division ring contains an element `l` with
+`l ^ 3 - l` a unit (`TauCeti.exists_isUnit_pow_three_sub_self`).
 -/
 
 public section
