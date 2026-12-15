@@ -100,8 +100,9 @@ conditioned size, and is zero otherwise. -/
       if t.size = n then t.weight w / partitionFunction w n else 0 := by
   rw [simplyGeneratedLaw_apply]
   split_ifs with ht
-  · rw [tsum_eq_single ⟨t, ht⟩ fun u hu ↦ Set.indicator_of_notMem (fun h ↦ hu (Subtype.ext h)) _,
-      Set.indicator_of_mem rfl]
+  · rw [tsum_eq_single ⟨t, ht⟩ fun u hu ↦ Set.indicator_of_notMem
+        (fun h ↦ hu (Subtype.ext (Set.eq_of_mem_singleton h))) _,
+      Set.indicator_of_mem (Set.mem_singleton t)]
   · have hzero (u : {u : PlaneTree Unit // u.size = n}) :
         ({t} : Set (PlaneTree Unit)).indicator (weight w) u.val = 0 :=
       Set.indicator_of_notMem (fun h ↦ by
