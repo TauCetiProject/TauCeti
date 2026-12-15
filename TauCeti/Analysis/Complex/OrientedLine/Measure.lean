@@ -57,9 +57,11 @@ theorem measurePreserving_orientedLineReversal {U : Set ℂ} (hU : IsOpen U) :
         Subtype.val = (circleArcLength.prod volume).restrict
           {p | (orientedLineSet p ∩ U).Nonempty} :=
     map_comap_subtypeVal hS _
-  refine .of_comp_eq_comp measurable_subtypeVal (.subtypeVal hS) ?_
+  -- Naming `ι'` elaborates it on the subtype `{p // …}` rather than on the set coercion that
+  -- `.subtypeVal hS` would give, so both sides have the form that `hmap` rewrites.
+  refine .of_comp_eq_comp (ι' := Subtype.val) measurable_subtypeVal (.subtypeVal hS) ?_
     (funext (coe_orientedLineReversal_apply U))
   rw [hmap]
-  exact ⟨hres.measurable, hres.map_eq.trans hmap.symm⟩
+  exact hres
 
 end TauCeti
