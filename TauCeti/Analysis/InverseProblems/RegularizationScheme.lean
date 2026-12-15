@@ -34,7 +34,8 @@ parameters `a : κ` is a *regularization scheme* along a filter `l` on the param
   `‖B yᵟ - x‖ ≤ δ ‖B‖ + ‖B y - x‖` into propagated noise and approximation error.
 * `TauCeti.not_tendsto_comp_of_not_isClosed_range`: for complete `X`, if the range of `K` is not
   closed then no family of bounded operators `R a` has `R a ∘L K → id` in operator norm along a
-  nontrivial filter, so regularization schemes converge only pointwise.
+  nontrivial filter, so for injective `K` a regularization scheme has `R a ∘L K → id` only
+  pointwise.
 * `TauCeti.IsRegularizationScheme.isRegularParameterChoice`: an a priori choice `α δ` with
   `α δ → l` and `δ ‖R (α δ)‖ → 0` as `δ → 0⁺` is regular.
 
@@ -67,7 +68,8 @@ namespace TauCeti
 
 /-- **No convergence in operator norm.** Let `X` be complete. If the range of `K` is not closed,
 then for no family of bounded operators `R a` does `R a ∘L K` tend to the identity in operator
-norm along a nontrivial filter; regularization schemes in particular converge only pointwise. -/
+norm along a nontrivial filter. In particular, for injective `K` a regularization scheme has
+`R a ∘L K → id` only pointwise, not in operator norm. -/
 theorem not_tendsto_comp_of_not_isClosed_range {𝕜 X Y κ : Type*} [NontriviallyNormedField 𝕜]
     [SeminormedAddCommGroup X] [NormedSpace 𝕜 X] [CompleteSpace X] [NormedAddCommGroup Y]
     [NormedSpace 𝕜 Y] {K : X →L[𝕜] Y} {R : κ → Y →L[𝕜] X} {l : Filter κ} [l.NeBot]
