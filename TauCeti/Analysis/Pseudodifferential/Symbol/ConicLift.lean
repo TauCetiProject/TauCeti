@@ -14,6 +14,7 @@ import TauCeti.Analysis.Calculus.IteratedFDeriv.Homogeneous
 import TauCeti.Analysis.Pseudodifferential.FourierSchur
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Bounds
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Peetre
+import TauCeti.Analysis.Sobolev.BesselPotential.Multiplication
 
 /-!
 # Lifting a symbol to a product, cut off near an axis
@@ -618,12 +619,12 @@ second smooth compactly supported function `θ` on `ℝᴺ`, there is for every 
 `‖ψ (Op(p ∘ P) (θ u) - Op(c p) (θ u))‖_{H^{s - m}} ≤ C ε ^ m ‖u‖_{H^s}`
 
 for every Schwartz function `u`, every conic cutoff `χ`, every frequency cutoff `φ`, and all
-`ε > 0` and `R ≥ max 1 ε⁻¹`. Multiplication by `θ` is bounded on `H^s`
-(`TauCeti.exists_eLpNorm_smul_fourier_smulLeftCLM_le`), so the input cutoff costs only a
+`ε > 0` and `R ≥ max 1 ε⁻¹`. Multiplication by the Schwartz function `θ` is bounded on `H^s`
+(`SchwartzMap.eLpNorm_rpow_smul_fourier_smulLeftCLM_le`), so the input cutoff costs only a
 constant. Cutting off the input as well as the output localizes both quantizations in the position,
 as in a chart. -/
 theorem exists_eLpNorm_smul_fourier_smul_quantizeSchwartzValue_sub_conicLift_smulLeftCLM_le
-    [CompleteSpace V] (hm : 0 ≤ m) (p : Symbol n V W m) {ψ θ : CoordinateSpace N → ℝ}
+    (hm : 0 ≤ m) (p : Symbol n V W m) {ψ θ : CoordinateSpace N → ℝ}
     (hψ : ContDiff ℝ ∞ ψ) (hψc : HasCompactSupport ψ) (hθ : ContDiff ℝ ∞ θ)
     (hθc : HasCompactSupport θ) (s : ℝ) :
     ∃ C, 0 ≤ C ∧ ∀ (χ : ConicCutoff) (φ : FrequencyCutoff (CoordinateSpace N)) {ε R : ℝ}
@@ -637,7 +638,18 @@ theorem exists_eLpNorm_smul_fourier_smul_quantizeSchwartzValue_sub_conicLift_smu
             eLpNorm (fun ξ ↦ (((1 + ‖ξ‖ ^ 2) ^ (s / 2) : ℝ) : ℂ) • 𝓕 u ξ) 2 volume := by
   obtain ⟨C₁, hC₁, h₁⟩ :=
     exists_eLpNorm_smul_fourier_smul_quantizeSchwartzValue_sub_conicLift_le P hm p hψ hψc s
-  obtain ⟨C₂, hC₂, h₂⟩ := exists_eLpNorm_smul_fourier_smulLeftCLM_le (V := V) hθ hθc s
+  -- Multiplication by `θ`, a Schwartz function, is bounded on `H^s`.
+  let θ' : 𝓢(CoordinateSpace N, ℂ) :=
+    (hθc.comp_left Complex.ofReal_zero).toSchwartzMap (Complex.ofRealCLM.contDiff.comp hθ)
+  set C₂ := 2 ^ (|s| / 2) * ∫ ζ, (1 + ‖ζ‖ ^ 2) ^ (|s| / 2) * ‖𝓕 θ' ζ‖
+  have hC₂ : 0 ≤ C₂ := mul_nonneg (by positivity) (integral_nonneg fun ζ ↦ by positivity)
+  have h₂ (u : 𝓢(CoordinateSpace N, V)) :
+      eLpNorm (fun ξ ↦ (((1 + ‖ξ‖ ^ 2) ^ (s / 2) : ℝ) : ℂ) •
+          𝓕 (SchwartzMap.smulLeftCLM V θ u) ξ) 2 volume ≤
+        ENNReal.ofReal C₂ *
+          eLpNorm (fun ξ ↦ (((1 + ‖ξ‖ ^ 2) ^ (s / 2) : ℝ) : ℂ) • 𝓕 u ξ) 2 volume := by
+    rw [← SchwartzMap.smulLeftCLM_ofReal ℂ (hθc.hasTemperateGrowth hθ)]
+    exact SchwartzMap.eLpNorm_rpow_smul_fourier_smulLeftCLM_le s θ' u
   refine ⟨C₁ * C₂, mul_nonneg hC₁ hC₂, fun χ φ ε R hε hR₁ hR u ↦ ?_⟩
   calc _ ≤ ENNReal.ofReal (C₁ * ε ^ m) * _ := h₁ χ φ hε hR₁ hR _
     _ ≤ ENNReal.ofReal (C₁ * ε ^ m) * (ENNReal.ofReal C₂ * _) := mul_le_mul_right (h₂ u) _

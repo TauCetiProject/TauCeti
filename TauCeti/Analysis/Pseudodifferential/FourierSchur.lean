@@ -74,8 +74,6 @@ only, such as the cut-off lifts of symbols to a product
 * `TauCeti.exists_eLpNorm_smul_fourier_smul_quantizeSchwartzValue_le_of_norm_mixedDeriv_le`: the
   same for `ψ Op(g)`, with bounds on the position derivatives of `g` on the support of `ψ` only,
   linear in a common scale `c`.
-* `TauCeti.exists_eLpNorm_smul_fourier_smulLeftCLM_le`: multiplication by a smooth compactly
-  supported function is bounded on `H^s`, the case `g = id` of the preceding estimate.
 
 ## References
 
@@ -502,39 +500,6 @@ theorem exists_eLpNorm_smul_fourier_smul_quantizeSchwartzValue_le_of_norm_mixedD
     (fun ξ ↦ (hψ.smul (hg.comp (contDiff_id.prodMk contDiff_const))).of_le
       (by exact_mod_cast le_top)) hdK hdA u).trans_eq ?_
   ring_nf
-
-/-- **Multiplication by a cutoff is bounded on `H^s`.** For a smooth compactly supported `χ` and
-every real `s` there is a constant `C` with `‖χ u‖_{H^s} ≤ C ‖u‖_{H^s}` for every Schwartz
-function `u`, the Sobolev norms being the weighted `L²` norms of the Fourier transforms. This is
-the case of the localized weighted Fourier–Schur estimate with the constant coefficient `id`, of
-order `0`, and the cutoff `χ`. -/
-theorem exists_eLpNorm_smul_fourier_smulLeftCLM_le [CompleteSpace V] {χ : CoordinateSpace n → ℝ}
-    (hχ : ContDiff ℝ ∞ χ) (hχc : HasCompactSupport χ) (s : ℝ) :
-    ∃ C, 0 ≤ C ∧ ∀ u : 𝓢(CoordinateSpace n, V),
-      eLpNorm (fun ξ ↦ (((1 + ‖ξ‖ ^ 2) ^ (s / 2) : ℝ) : ℂ) •
-          𝓕 (SchwartzMap.smulLeftCLM V χ u) ξ) 2 volume ≤
-        ENNReal.ofReal C *
-          eLpNorm (fun ξ ↦ (((1 + ‖ξ‖ ^ 2) ^ (s / 2) : ℝ) : ℂ) • 𝓕 u ξ) 2 volume := by
-  -- The constant coefficient `id` has no position derivatives other than itself.
-  obtain ⟨C, hC, hFS⟩ :=
-    exists_eLpNorm_smul_fourier_smul_quantizeSchwartzValue_le_of_norm_mixedDeriv_le
-      (V := V) (W := V) hχ hχc 0 s fun α ↦ if α = [] then 1 else 0
-  refine ⟨C, hC, fun u ↦ ?_⟩
-  have hD (α : List (Fin n)) (x ξ : CoordinateSpace n) :
-      ‖mixedDeriv α [] (fun _ ↦ ContinuousLinearMap.id ℂ V) x ξ‖ ≤
-        (if α = [] then 1 else 0) * 1 * (1 + ‖ξ‖ ^ 2) ^ ((0 : ℝ) / 2) := by
-    rw [mixedDeriv_nil_comp_fst (fun _ ↦ ContinuousLinearMap.id ℂ V)]
-    rcases eq_or_ne α [] with rfl | hα
-    · simpa using ContinuousLinearMap.norm_id_le
-    · simp [coordinateDeriv_const _ hα, hα]
-  have hu : 𝓕 (SchwartzMap.smulLeftCLM V χ u) =
-      𝓕 (fun x ↦ χ x • quantizeSchwartzValue (fun _ ↦ ContinuousLinearMap.id ℂ V) u x) := by
-    rw [SchwartzMap.fourier_coe]
-    congr 1
-    funext x
-    rw [quantizeSchwartzValue_comp_fst (fun _ ↦ ContinuousLinearMap.id ℂ V),
-      SchwartzMap.smulLeftCLM_apply_apply (hχc.hasTemperateGrowth hχ), ContinuousLinearMap.id_apply]
-  simpa [hu] using hFS _ 1 contDiff_const zero_le_one (fun α x _ ξ ↦ hD α x ξ) u
 
 end Estimate
 

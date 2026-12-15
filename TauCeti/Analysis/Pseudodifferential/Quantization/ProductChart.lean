@@ -7,7 +7,8 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Quantization.Prod
 public import TauCeti.Analysis.Pseudodifferential.Symbol.ConicLift
-import TauCeti.Topology.Algebra.Support.Prod
+import TauCeti.Analysis.Calculus.FDeriv.WithLp
+import TauCeti.Analysis.Normed.Lp.ProdLp.Topology
 
 /-!
 # Chart operators of one factor in a product chart
@@ -83,10 +84,8 @@ private theorem contDiff_and_hasCompactSupport_mul {g : CoordinateSpace n → �
     (hh : ContDiff ℝ ∞ h) (hhc : HasCompactSupport h) :
     ContDiff ℝ ∞ (fun z : CoordinateSpace N ↦ g (e z).fst * h (e z).snd) ∧
       HasCompactSupport fun z : CoordinateSpace N ↦ g (e z).fst * h (e z).snd :=
-  ⟨((hg.comp (fstL 2 ℝ (CoordinateSpace n) (CoordinateSpace n')).contDiff).mul
-      (hh.comp (sndL 2 ℝ (CoordinateSpace n) (CoordinateSpace n')).contDiff)).comp e.contDiff,
-    (hasCompactSupport_fst_mul_snd hgc hhc).comp_homeomorph
-      (e.toHomeomorph.trans (WithLp.homeomorphProd 2 _ _))⟩
+  ⟨(contDiff_mul_fst_snd hg hh).comp e.contDiff,
+    (WithLp.hasCompactSupport_fst_mul_snd hgc hhc).comp_homeomorph e.toHomeomorph⟩
 
 /-! ### Chart operators of the first factor -/
 
