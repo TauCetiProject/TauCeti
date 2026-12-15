@@ -98,13 +98,6 @@ theorem contravariantDual_def :
       Comodule.contravariantDual M (inverseTransposeCoordinateIso R n).hom.hom.toCoalgHom :=
   (rfl)
 
-/-- The coordinate map of the transpose is the antipode followed by the coordinate map of inverse
-transpose, the latter read as a morphism of coalgebras. -/
-private theorem inverseTransposeCoordinateIso_toCoalgHom_antipode (a : coordinateHopfAlgebra R n) :
-    (inverseTransposeCoordinateIso R n).hom.hom.toCoalgHom (HopfAlgebra.antipode R a) =
-      transposeCoordinateAlgEquiv R n a := by
-  rw [BialgHom.coe_toCoalgHom, transposeCoordinateAlgEquiv_apply]
-
 /-- Characteristic equation for the coaction of the contravariant dual of a representation of
 `GLₙ`: `Σ φ₀(m) φ₁ = τ(c(φ, m))`, where `c(φ, m)` is the matrix coefficient and `τ` the
 coordinate map of the transpose. -/
@@ -112,7 +105,7 @@ theorem dualTensorHom_contravariantDual_coact_apply (φ : Module.Dual R M) (m : 
     dualTensorHom R M (coordinateHopfAlgebra R n) ((contravariantDual (n := n) M).coact φ) m =
       transposeCoordinateAlgEquiv R n
         (Comodule.matrixCoefficient (R := R) (C := coordinateHopfAlgebra R n) φ m) := by
-  rw [← inverseTransposeCoordinateIso_toCoalgHom_antipode]
+  rw [transposeCoordinateAlgEquiv_apply]
   exact Comodule.dualTensorHom_contravariantDual_coact_apply _ φ m
 
 /-- In the dual basis of a basis `b` of a finite free representation of `GLₙ`, the coefficient
@@ -125,7 +118,7 @@ theorem coefficientMatrix_contravariantDual_dualBasis {ι : Type*} [Finite ι] [
       ((Comodule.coefficientMatrix (C := coordinateHopfAlgebra R n) b).map
         (transposeCoordinateAlgEquiv R n))ᵀ := by
   refine (Comodule.coefficientMatrix_contravariantDual_dualBasis _ b).trans ?_
-  simp only [inverseTransposeCoordinateIso_toCoalgHom_antipode]
+  simp only [BialgHom.coe_toCoalgHom, ← transposeCoordinateAlgEquiv_apply]
 
 /-- **The action of a point of `GLₙ` on the contravariant dual.** Acting by a point `g` on the
 contravariant dual is adjoint, under the scalar-extended evaluation pairing, to acting on `M` by
@@ -160,7 +153,7 @@ theorem diagonalTorusCoordinateMap_inverseTransposeCoordinateIso_hom_antipode
     (diagonalTorusCoordinateMap (R := R) (N := n)).hom.toCoalgHom
         ((inverseTransposeCoordinateIso R n).hom.hom.toCoalgHom (HopfAlgebra.antipode R a)) =
       (diagonalTorusCoordinateMap (R := R) (N := n)).hom.toCoalgHom a := by
-  rw [inverseTransposeCoordinateIso_toCoalgHom_antipode, BialgHom.coe_toCoalgHom,
+  rw [BialgHom.coe_toCoalgHom, BialgHom.coe_toCoalgHom, ← transposeCoordinateAlgEquiv_apply,
     diagonalTorusCoordinateMap_transposeCoordinateAlgEquiv]
 
 /-- **The contravariant dual of a representation of `GLₙ` has the same weights.** A functional has
@@ -187,8 +180,8 @@ noncomputable def contravariantDualEval :
       contravariantDual (Module.Dual R M)
     Comodule.Hom R (coordinateHopfAlgebra R n) M (Module.Dual R (Module.Dual R M)) :=
   Comodule.contravariantDualEval (inverseTransposeCoordinateIso R n).hom.hom.toCoalgHom fun a ↦ by
-    rw [inverseTransposeCoordinateIso_toCoalgHom_antipode,
-      inverseTransposeCoordinateIso_toCoalgHom_antipode, transposeCoordinateAlgEquiv_apply_apply]
+    simp only [BialgHom.coe_toCoalgHom, ← transposeCoordinateAlgEquiv_apply,
+      transposeCoordinateAlgEquiv_apply_apply]
 
 /-- The biduality morphism of the contravariant dual of a representation of `GLₙ` is
 evaluation. -/
@@ -242,7 +235,7 @@ noncomputable def standardComoduleToContravariantDual :
     Comodule.Hom R (coordinateHopfAlgebra R n) (Fin n → R) (Module.Dual R (Fin n → R)) :=
   (Pi.basisFun R (Fin n)).toContravariantDual
     (inverseTransposeCoordinateIso R n).hom.hom.toCoalgHom <| by
-    simp only [inverseTransposeCoordinateIso_toCoalgHom_antipode]
+    simp only [BialgHom.coe_toCoalgHom, ← transposeCoordinateAlgEquiv_apply]
     rw [coefficientMatrix_basisFun, map_transposeCoordinateAlgEquiv_genericMatrix]
 
 variable {R n}

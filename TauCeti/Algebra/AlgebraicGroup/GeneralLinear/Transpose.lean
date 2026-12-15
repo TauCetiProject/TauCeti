@@ -43,8 +43,9 @@ the coordinate map of `σ` composed with the antipode.
 * `TauCeti.GeneralLinear.diagonalTorusCoordinateMap_transposeCoordinateAlgEquiv`,
   `TauCeti.GeneralLinear.toConv_diagonalPoint_comp_transposeCoordinateAlgEquiv`: transposition
   fixes the diagonal torus, in coordinates and on points.
-* `TauCeti.GeneralLinear.toConv_rootSubgroupPoints_comp_transposeCoordinateAlgEquiv`:
-  transposition carries `xᵢⱼ(a)` to `xⱼᵢ(a)`.
+* `TauCeti.GeneralLinear.rootSubgroupCoordinateMap_transposeCoordinateAlgEquiv`,
+  `TauCeti.GeneralLinear.toConv_rootSubgroupPoints_comp_transposeCoordinateAlgEquiv`:
+  transposition carries `xᵢⱼ(a)` to `xⱼᵢ(a)`, in coordinates and on points.
 
 ## References
 
@@ -117,7 +118,7 @@ theorem pointsMulEquiv_toConv_comp_transposeCoordinateAlgEquiv (A : Type v) [Com
 
 /-- **Transposition reverses multiplication.** Precomposition with the coordinate map of
 transposition is an anti-homomorphism of the groups of points of `GLₙ`. -/
-theorem toConv_mul_comp_transposeCoordinateAlgEquiv {A : Type v} [CommRing A] [Algebra R A]
+theorem toConv_mul_comp_transposeCoordinateAlgEquiv {A : Type v} [CommSemiring A] [Algebra R A]
     (f g : WithConv (coordinateHopfAlgebra R n →ₐ[R] A)) :
     toConv ((f * g).ofConv.comp
         (transposeCoordinateAlgEquiv R n : coordinateHopfAlgebra R n →ₐ[R] _)) =
@@ -125,8 +126,8 @@ theorem toConv_mul_comp_transposeCoordinateAlgEquiv {A : Type v} [CommRing A] [A
           (transposeCoordinateAlgEquiv R n : coordinateHopfAlgebra R n →ₐ[R] _)) *
         toConv (f.ofConv.comp
           (transposeCoordinateAlgEquiv R n : coordinateHopfAlgebra R n →ₐ[R] _)) := by
-  apply (pointsMulEquiv (R := R) (A := A) n).injective
-  simp only [map_mul, pointsMulEquiv_toConv_comp_transposeCoordinateAlgEquiv, MulOpposite.unop_mul]
+  simp only [toConv_comp_transposeCoordinateAlgEquiv_eq_inv, ← mul_inv_rev,
+    AlgHom.convMul_comp_bialgHom_distrib, toConv_ofConv]
 
 variable (R n) in
 /-- The coordinate map of transposition transposes the generic matrix. -/
@@ -203,6 +204,7 @@ theorem diagonalTorusCoordinateMap_transposeCoordinateAlgEquiv (a : coordinateHo
 
 /-- **Transposition fixes the points of the diagonal torus**: the transpose of an invertible
 diagonal matrix is itself. -/
+@[simp]
 theorem toConv_diagonalPoint_comp_transposeCoordinateAlgEquiv {A : Type v} [CommRing A]
     [Algebra R A] (t : Fin n → Aˣ) :
     toConv ((diagonalPoint (R := R) t).ofConv.comp
@@ -214,8 +216,29 @@ theorem toConv_diagonalPoint_comp_transposeCoordinateAlgEquiv {A : Type v} [Comm
     inverseTranspose_diagGL]
   simp only [Pi.inv_apply, inv_inv]
 
+/-- **Transposition exchanges opposite root subgroups**, in coordinates. The coordinate map of
+the root subgroup `xᵢⱼ` precomposed with the coordinate map of transposition is the coordinate
+map of the opposite root subgroup `xⱼᵢ`, with the same parameter. -/
+@[simp]
+theorem rootSubgroupCoordinateMap_transposeCoordinateAlgEquiv {i j : Fin n} (hij : i ≠ j)
+    (a : coordinateHopfAlgebra R n) :
+    (rootSubgroupCoordinateMap (R := R) hij).hom (transposeCoordinateAlgEquiv R n a) =
+      (rootSubgroupCoordinateMap (R := R) hij.symm).hom a := by
+  refine DFunLike.congr_fun (coordinateHopfAlgebra_algHom_ext R n
+    (f := ((rootSubgroupCoordinateMap (R := R) hij).hom : coordinateHopfAlgebra R n →ₐ[R]
+        AdditiveGroup.coordinateHopfAlgebra R).comp
+      (transposeCoordinateAlgEquiv R n : coordinateHopfAlgebra R n →ₐ[R] _))
+    (g := ((rootSubgroupCoordinateMap (R := R) hij.symm).hom : coordinateHopfAlgebra R n →ₐ[R]
+        AdditiveGroup.coordinateHopfAlgebra R))
+    fun k l ↦ ?_) a
+  rw [AlgHom.comp_apply, BialgHom.coe_toAlgHom, AlgEquiv.toAlgHom_apply,
+    transposeCoordinateAlgEquiv_X, rootSubgroupCoordinateMap_apply_X, BialgHom.coe_toAlgHom,
+    rootSubgroupCoordinateMap_apply_X]
+  simp only [Matrix.one_apply, Matrix.single_apply, eq_comm, and_comm]
+
 /-- **Transposition exchanges opposite root subgroups.** It carries the elementary matrix
 `xᵢⱼ(a)` to `xⱼᵢ(a)`, with the same parameter `a`. -/
+@[simp]
 theorem toConv_rootSubgroupPoints_comp_transposeCoordinateAlgEquiv {A : Type v} [CommRing A]
     [Algebra R A] {i j : Fin n} (hij : i ≠ j)
     (f : WithConv (AdditiveGroup.coordinateHopfAlgebra R →ₐ[R] A)) :

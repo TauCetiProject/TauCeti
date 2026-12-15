@@ -61,9 +61,11 @@ noncomputable def toContravariantDual (b : Basis ι R M) (θ : H →ₗc[R] H)
   { toLinearMap := b.toDual
     map_coact := by
       have := Fintype.ofFinite ι
-      -- `b.dualBasis` is `b` transported along `b.toDual`, so the matrix of `b.toDual` is `1`.
-      have hId : LinearMap.toMatrix b b.dualBasis b.toDual = 1 :=
-        LinearMap.toMatrix_id b.dualBasis
+      -- `b.toDual` sends `b` to `b.dualBasis`, so its matrix in these bases is `1`.
+      have hId : LinearMap.toMatrix b b.dualBasis b.toDual = 1 := by
+        ext i j
+        rw [LinearMap.toMatrix_apply, dualBasis_repr, toDual_apply, Matrix.one_apply]
+        simp only [eq_comm]
       refine (b.map_coact_iff_coefficientMatrix b.dualBasis b.toDual).mpr ?_
       rw [hId, coefficientMatrix_contravariantDual_dualBasis, h,
         Matrix.transpose_transpose, Matrix.map_one _ (map_zero _) (map_one _), mul_one, one_mul] }
