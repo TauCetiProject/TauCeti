@@ -42,12 +42,9 @@ open ObjectProperty
 /-- A short exact sequence with middle term in a property and first term in its degree-one
 right orthogonal gives a right approximation. -/
 theorem isRightApproximation (hS : S.ShortExact) (h₂ : P S.X₂)
-    (h₁ : P.extRightOrthogonal.{w} 1 S.X₁) : P.IsRightApproximation S.g := by
-  refine IsRightApproximation.mk h₂ fun Y hY ψ ↦ ?_
-  obtain ⟨x, hx⟩ := Ext.covariant_sequence_exact₃ Y hS (Ext.mk₀ ψ) (n₁ := 1) rfl
-    (extRightOrthogonal_iff.1 h₁ hY _)
-  refine ⟨Ext.addEquiv₀ x, (Ext.mk₀_bijective _ _).1 ?_⟩
-  rwa [← Ext.mk₀_addEquiv₀_apply x, Ext.mk₀_comp_mk₀] at hx
+    (h₁ : P.extRightOrthogonal.{w} 1 S.X₁) : P.IsRightApproximation S.g :=
+  IsRightApproximation.mk h₂ fun _ hY ψ ↦
+    (hS.mk₀_comp_extClass_eq_zero_iff ψ).1 (extRightOrthogonal_iff.1 h₁ hY _)
 
 /-- A short exact sequence with middle term in a property and last term in its degree-one
 left orthogonal gives a left approximation. -/
