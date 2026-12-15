@@ -36,6 +36,11 @@ The permutation of degrees implies invariance of product weights in
 
 * J.-F. Le Gall, *Random trees and applications*, Probab. Surveys 2 (2005), §1.1, p. 249, for
   the contour of a plane tree.
+* I. Kortchemski, *random-trees-lean* v1.0.1, module `BGW.Tree.Mirror`, declarations
+  `BGW.PlaneTree.mirror`, `BGW.PlaneTree.mirror_mirror` and `BGW.PlaneTree.size_mirror`, and module
+  `BGW.StableTrees.ExactContourMirror`, theorem `BGW.PlaneTree.contour_mirror`: an earlier Lean
+  formalization of the mirror image in a W-type encoding; the definitions and proofs here are not
+  adapted from it.
 -/
 
 public section
@@ -73,10 +78,6 @@ namespace PlaneTree
   cases t
   simp
 
-/-- Mirroring a leaf gives a leaf with the same label. -/
-@[simp] theorem mirror_leaf (a : α) : (leaf a).mirror = leaf a := by
-  simp [leaf_def, PlaneForest.mirror]
-
 end PlaneTree
 
 namespace PlaneForest
@@ -84,6 +85,18 @@ namespace PlaneForest
 /-- The mirror of the empty forest is empty. -/
 @[simp] theorem mirror_nil : mirror ([] : PlaneForest α) = [] := by
   rw [PlaneForest.mirror]
+
+end PlaneForest
+
+namespace PlaneTree
+
+/-- Mirroring a leaf gives a leaf with the same label. -/
+@[simp] theorem mirror_leaf (a : α) : (leaf a).mirror = leaf a := by
+  simp [leaf_def]
+
+end PlaneTree
+
+namespace PlaneForest
 
 /-- Mirroring a nonempty forest mirrors the tail, then appends the mirror of its first tree. -/
 @[simp] theorem mirror_cons (t : PlaneTree α) (f : PlaneForest α) :
@@ -94,7 +107,7 @@ namespace PlaneForest
 theorem mirror_eq_reverse_map (f : PlaneForest α) :
     f.mirror = (f.map PlaneTree.mirror).reverse := by
   induction f with
-  | nil => rfl
+  | nil => simp
   | cons t f ih => simp [ih]
 
 /-- Mirroring appended forests reverses the order of the two mirrored blocks. -/
@@ -121,6 +134,10 @@ namespace PlaneTree
 theorem mirror_involutive : Function.Involutive (mirror : PlaneTree α → PlaneTree α) :=
   mirror_mirror
 
+/-- Mirroring trees is injective. -/
+@[simp] theorem mirror_inj {s t : PlaneTree α} : s.mirror = t.mirror ↔ s = t :=
+  mirror_involutive.injective.eq_iff
+
 end PlaneTree
 
 namespace PlaneForest
@@ -128,6 +145,10 @@ namespace PlaneForest
 /-- Forest mirroring is an involution. -/
 theorem mirror_involutive : Function.Involutive (mirror : PlaneForest α → PlaneForest α) :=
   mirror_mirror
+
+/-- Mirroring forests is injective. -/
+@[simp] theorem mirror_inj {s t : PlaneForest α} : s.mirror = t.mirror ↔ s = t :=
+  mirror_involutive.injective.eq_iff
 
 /-- Mirroring a forest preserves its number of trees. -/
 @[simp, simp↓] theorem length_mirror (f : PlaneForest α) : f.mirror.length = f.length := by
@@ -146,8 +167,9 @@ theorem PlaneTree.degrees_mirror_perm : ∀ t : PlaneTree α, t.mirror.degrees.P
 theorem PlaneForest.degrees_mirror_perm : ∀ f : PlaneForest α, f.mirror.degrees.Perm f.degrees
   | [] => by simp
   | t :: ts => by
-    simp only [PlaneForest.mirror_cons, PlaneForest.degrees_append, PlaneForest.degrees_cons,
-      PlaneForest.degrees_nil, List.append_nil]
+    simp only [PlaneForest.mirror_cons, PlaneForest.degrees_append,
+      PlaneForest.degrees_singleton]
+    rw [PlaneForest.degrees_cons]
     exact ((PlaneForest.degrees_mirror_perm ts).append
       (PlaneTree.degrees_mirror_perm t)).trans List.perm_append_comm
 end
@@ -172,27 +194,29 @@ end PlaneForest
 
 namespace PlaneTree
 
+-- `simp↓`: apply contour reversal before `mirror_node` expands a mirrored constructor.
 /-- Mirroring a tree reverses its contour. -/
-@[simp] theorem contour_mirror (t : PlaneTree α) : t.mirror.contour = t.contour.reverse := by
+@[simp, simp↓] theorem contour_mirror (t : PlaneTree α) : t.mirror.contour = t.contour.reverse := by
   induction t with
   | step a ts ih =>
     simp only [mirror_node, contour_node, PlaneForest.mirror_eq_reverse_map, ← List.map_reverse,
       List.flatMap_map, List.reverse_cons, List.reverse_flatMap]
-    have hblocks := List.append_flatten_map_append
-      (ts.reverse.map fun t ↦ t.mirror.contour.map Nat.succ) [0]
-    simp only [← List.flatMap_def, List.map_map, Function.comp_def,
-      List.singleton_append] at hblocks
-    rw [hblocks]
+    have hblocks (L : List (PlaneTree α)) (g : PlaneTree α → List ℕ) :
+        0 :: L.flatMap (fun x ↦ g x ++ [0]) = L.flatMap (fun x ↦ 0 :: g x) ++ [0] := by
+      simpa only [← List.flatMap_def, List.map_map, Function.comp_def,
+        List.singleton_append] using List.append_flatten_map_append (L.map g) [0]
+    rw [hblocks ts.reverse (fun t : PlaneTree α ↦ t.mirror.contour.map Nat.succ)]
     refine congrArg (· ++ [0]) (List.flatMap_congr fun s hs ↦ ?_)
-    simp only [Function.comp_apply, ih s (List.mem_reverse.mp hs), List.reverse_append,
-      List.reverse_singleton, List.singleton_append, List.map_reverse]
+    simp only [Function.comp_apply, ih s (List.mem_reverse.mp hs), List.reverse_concat,
+      List.map_reverse]
 
 end PlaneTree
 
 namespace PlaneForest
 
 /-- Mirroring a forest reverses its contour. -/
-@[simp] theorem contour_mirror (f : PlaneForest α) : f.mirror.contour = f.contour.reverse := by
+@[simp, simp↓]
+theorem contour_mirror (f : PlaneForest α) : f.mirror.contour = f.contour.reverse := by
   induction f with
   | nil => simp
   | cons t f ih => simp [ih, List.reverse_append]
