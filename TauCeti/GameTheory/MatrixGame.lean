@@ -83,10 +83,21 @@ theorem payoff_eq_sum (M : Matrix ι κ ℝ) (x : ι → ℝ) (y : κ → ℝ) :
   simp only [payoff_def, dotProduct, mulVec, Finset.mul_sum, mul_assoc]
 
 /-- The payoff of the pure strategies `i` and `j` is the entry `M i j`. -/
-@[simp]
 theorem payoff_single_single [DecidableEq ι] [DecidableEq κ] (M : Matrix ι κ ℝ) (i : ι) (j : κ) :
     M.payoff (Pi.single i 1) (Pi.single j 1) = M i j := by
   simp [payoff_def]
+
+/-- The payoff of the pure row strategy `i` against `y` is the entry `i` of `M *ᵥ y`. -/
+@[simp]
+theorem payoff_single_left [DecidableEq ι] (M : Matrix ι κ ℝ) (i : ι) (y : κ → ℝ) :
+    M.payoff (Pi.single i 1) y = (M *ᵥ y) i := by
+  rw [payoff_def, single_one_dotProduct]
+
+/-- The payoff of `x` against the pure column strategy `j` is the entry `j` of `x ᵥ* M`. -/
+@[simp]
+theorem payoff_single_right [DecidableEq κ] (M : Matrix ι κ ℝ) (x : ι → ℝ) (j : κ) :
+    M.payoff x (Pi.single j 1) = (x ᵥ* M) j := by
+  rw [payoff_eq_vecMul_dotProduct, dotProduct_single_one]
 
 /-- Negating the matrix exchanges the roles of gain and loss. -/
 @[simp]
