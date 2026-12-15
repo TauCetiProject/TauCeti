@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Complex
 public import TauCeti.Analysis.SpecialFunctions.Heun.Basic
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
+import TauCeti.Analysis.ODE.SecondOrder.NormalForm
 
 /-!
 # F-homotopic transformations of Heun's equation
@@ -102,7 +103,7 @@ private theorem heun_lhs_sub_cpow_mul {c s z : ℂ} (hz : z - c ∈ slitPlane)
           + s * (s - 1) / (z - c) ^ 2) * w z) := by
   -- The power `p(y) = (y - c) ^ s` has logarithmic derivative `ℓ(y) = s (y - c)⁻¹`.
   have hp : ∀ y, y - c ∈ slitPlane →
-      HasDerivAt (fun y ↦ (y - c) ^ s) ((y - c) ^ s * (s * (y - c)⁻¹)) y := by
+      HasDerivAt (fun y ↦ (y - c) ^ s) (s * (y - c)⁻¹ * (y - c) ^ s) y := by
     intro y hy
     refine (((hasDerivAt_id y).sub_const c).cpow_const hy).congr_deriv ?_
     rw [id_eq, mul_one, cpow_sub _ _ (slitPlane_ne_zero hy), cpow_one]
@@ -113,14 +114,8 @@ private theorem heun_lhs_sub_cpow_mul {c s z : ℂ} (hz : z - c ∈ slitPlane)
       (isOpen_slitPlane.mem_nhds hz)
   have hℓ : HasDerivAt (fun y ↦ s * (y - c)⁻¹) (s * (-1 / (z - c) ^ 2)) z := by
     simpa only [id_eq, mul_one] using (((hasDerivAt_id z).sub_const c).fun_inv hzc).const_mul s
-  -- Differentiate `(p w)' = p' w + p w'` once more.
-  have hev : deriv (fun y ↦ (y - c) ^ s * w y) =ᶠ[𝓝 z]
-      fun y ↦ (y - c) ^ s * (s * (y - c)⁻¹) * w y + (y - c) ^ s * deriv w y := by
-    filter_upwards [hslit, hw] with y hy hwy
-    exact ((hp y hy).mul hwy.hasDerivAt).deriv
-  have hd := (((hp z hz).fun_mul hℓ).fun_mul hw.self_of_nhds.hasDerivAt).fun_add
-    ((hp z hz).fun_mul hw'.hasDerivAt)
-  rw [hev.deriv_eq, hd.deriv, ((hp z hz).fun_mul hw.self_of_nhds.hasDerivAt).deriv]
+  rw [deriv_deriv_mul_of_hasDerivAt_mul (hslit.mono hp) hℓ hw hw',
+    ((hp z hz).fun_mul hw.self_of_nhds.hasDerivAt).deriv]
   field_simp
   ring
 
