@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.GroupAction.TypeTags
+public import TauCeti.GroupTheory.Subgroup.Center
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.LowDegree
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.Basic
 public import TauCeti.Topology.Algebra.Group.Exact
@@ -187,8 +188,7 @@ theorem defect_central_mul (hequiv : ∀ (g : G) (m : Multiplicative M), i (g �
     defect (fun g ↦ i (ofAdd (a g)) * b g) p =
       i (ofAdd (ContCohomology.d1 G M a p)) * defect b p := by
   obtain ⟨g, h⟩ := p
-  have hcomm (m : Multiplicative M) (x : B) : Commute (i m) x :=
-    (hcent (MonoidHom.mem_range.2 ⟨m, rfl⟩)).comm x
+  have hcomm := commute_of_range_le_center i hcent
   have hxv : Commute (b g) (g • i (ofAdd (a h))) := by
     rw [← hequiv]
     exact (hcomm _ _).symm
