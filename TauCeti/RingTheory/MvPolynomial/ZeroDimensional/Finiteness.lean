@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.MvPolynomial.Groebner.ZeroDimensional
 public import TauCeti.RingTheory.MvPolynomial.ZeroLocus
 import TauCeti.RingTheory.MvPolynomial.Quotient.Basic
+import TauCeti.RingTheory.MvPolynomial.Ideal
 import TauCeti.RingTheory.Ideal.Quotient.Operations
 import Mathlib.RingTheory.Finiteness.Descent
 public import Mathlib.RingTheory.Nullstellensatz
@@ -72,12 +73,9 @@ theorem moduleFinite_quotient_iff_forall_isIntegral :
   · intro h i
     exact IsIntegral.of_finite k _
   · intro h
-    have htop : Algebra.adjoin k (Set.range fun i => Ideal.Quotient.mk I (X i)) = ⊤ := by
-      rw [Algebra.adjoin_range_eq_range_aeval, ← MvPolynomial.mkₐ_eq_aeval,
-        (AlgHom.range_eq_top _).2 (Ideal.Quotient.mkₐ_surjective k I)]
     have hfin := Algebra.finite_adjoin_of_finite_of_isIntegral (Set.finite_range _)
       (fun x hx => by obtain ⟨i, rfl⟩ := Set.mem_range.1 hx; exact h i)
-    rw [htop] at hfin
+    rw [Ideal.adjoin_range_quotient_mk_X_eq_top] at hfin
     have := hfin
     exact Module.Finite.equiv Subalgebra.topEquiv.toLinearEquiv
 
