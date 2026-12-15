@@ -30,16 +30,17 @@ The second moment is controlled by the real part of the characteristic function:
 first derivative vanishes there, and Taylor's theorem gives the bound.
 
 For higher orders, if `μ` has a moment of order `2k`, the finite measure `x ^ (2k) • μ` has the
-characteristic function `(-1) ^ k (charFun μ)^(2k)` (`MeasureTheory.iteratedDeriv_charFun`), which
-is `C²` at `0` when `charFun μ` is `C^(2k+2)` there. Its second moment is the moment of order
-`2k + 2` of `μ`, and induction on `k` gives `ContDiffAt.memLp_charFun`.
+characteristic function `(-1) ^ k iteratedDeriv (2k) (charFun μ)`, the `2k`-th derivative of
+`charFun μ` up to sign (`MeasureTheory.iteratedDeriv_charFun`), which is `C²` at `0` when
+`charFun μ` is `C^(2k+2)` there. Its second moment is the moment of order `2k + 2` of `μ`, and
+induction on `k` gives `ContDiffAt.memLp_id_of_charFun`.
 
 ## Main statements
 
 * `TauCeti.lintegral_ofReal_sq_le_liminf_charFun`: Fatou's bound for the second moment.
 * `TauCeti.memLp_two_iff_isBigO_sub_re_charFun`: `μ` has a second moment if and only if
   `μ(ℝ) - Re (charFun μ t) = O(t²)` as `t → 0`.
-* `ContDiffAt.memLp_charFun`: if `charFun μ` is `C^(2k)` at `0`, then `μ` has a
+* `ContDiffAt.memLp_id_of_charFun`: if `charFun μ` is `C^(2k)` at `0`, then `μ` has a
   moment of order `2k`.
 
 ## References
@@ -128,7 +129,8 @@ theorem memLp_two_iff_isBigO_sub_re_charFun :
 /-- **Even moments from the smoothness of the characteristic function.** If the characteristic
 function of a finite measure `μ` on `ℝ` is `C^(2k)` at `0`, then `μ` has a moment of order
 `2k`. -/
-theorem _root_.ContDiffAt.memLp_charFun {k : ℕ} (h : ContDiffAt ℝ (2 * k : ℕ) (charFun μ) 0) :
+theorem _root_.ContDiffAt.memLp_id_of_charFun {k : ℕ}
+    (h : ContDiffAt ℝ (2 * k : ℕ) (charFun μ) 0) :
     MemLp id (2 * k : ℕ) μ := by
   induction k with
   | zero => simpa using memLp_zero_iff.2 ⟨aestronglyMeasurable_id (μ := μ), measure_lt_top _ _⟩
