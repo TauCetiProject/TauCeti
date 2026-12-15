@@ -213,8 +213,7 @@ private theorem exists_restrict_mem_map_of_germAway_eq_zero (q : carrier (A ⧸ 
     (hw : germAway q ⟨Ideal.Quotient.mk 𝔞 a, ha⟩
       (AdicRing.CompletedAway.map _ (QuotientRing.isOpenQuotientMap_mk 𝔞).continuous a w) = 0) :
     ∃ c : A, Ideal.Quotient.mk 𝔞 c ∉ (q : PrimeSpectrum (A ⧸ 𝔞)).asIdeal ∧
-      AdicRing.CompletedAway.restrict (Ideal.le_radical (Ideal.mem_sup_left
-        (Ideal.mem_span_singleton.mpr (dvd_mul_right a c)))) w ∈
+      AdicRing.CompletedAway.restrict (AdicRing.CompletedAway.mul_mem_radical a c) w ∈
         𝔞.map (algebraMap A (AdicRing.CompletedAway A (a * c))) := by
   -- the image of `w` vanishes in the colimit, hence already in some `(A ⧸ 𝔞)_{k}` with `D(k) ∋ 𝔮`
   let g : BasicNeighbourhood q := ⟨Ideal.Quotient.mk 𝔞 a, ha⟩
@@ -234,9 +233,9 @@ private theorem exists_restrict_mem_map_of_germAway_eq_zero (q : carrier (A ⧸ 
   rw [← AdicRing.CompletedAway.ker_map_quotientMk, RingHom.mem_ker,
     AdicRing.CompletedAway.map_restrict]
   have hck : Ideal.Quotient.mk 𝔞 (a * c) ∈
-      (Ideal.span {k.elem} ⊔ IsAdicRing.ideal (A ⧸ 𝔞)).radical :=
-    Ideal.le_radical (Ideal.mem_sup_left (Ideal.mem_span_singleton.mpr
-      ⟨Ideal.Quotient.mk 𝔞 a, by rw [map_mul, ← hc, mul_comm]⟩))
+      (Ideal.span {k.elem} ⊔ IsAdicRing.ideal (A ⧸ 𝔞)).radical := by
+    rw [map_mul, mul_comm, hc]
+    exact AdicRing.CompletedAway.mul_mem_radical _ _
   rw [← AdicRing.CompletedAway.restrict_restrict ((BasicNeighbourhood.le_iff_mem_radical
     (IsAdicRing.ideal_spec (A ⧸ 𝔞)).2.1).mp i.le) hck, hk]
   exact map_zero _
@@ -282,8 +281,7 @@ theorem ker_stalkMap_map_quotientMk (q : carrier (A ⧸ 𝔞)) :
     let e : BasicNeighbourhood p := ⟨a * c, hac⟩
     have hae : (⟨a, ha⟩ : BasicNeighbourhood p) ≤ e :=
       BasicNeighbourhood.le_def.mpr ((basicOpen_mul a c).le.trans inf_le_left)
-    have hrad : a * c ∈ (Ideal.span {a} ⊔ IsAdicRing.ideal A).radical :=
-      Ideal.le_radical (Ideal.mem_sup_left (Ideal.mem_span_singleton.mpr (dvd_mul_right a c)))
+    have hrad := AdicRing.CompletedAway.mul_mem_radical a c
     -- the germ of `w` is that of its restriction to `D(a c)`, which lies in `𝔞 𝒪_{Spf A, 𝔭}`
     have hgerm : germAway p ⟨a, ha⟩ w = germAway p e (AdicRing.CompletedAway.restrict hrad w) := by
       rw [germAway_eq, germAway_eq]
