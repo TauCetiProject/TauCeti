@@ -17,6 +17,7 @@ import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.LinearAlgebra.Matrix.Dual
 import Mathlib.Tactic.Ring
 import TauCeti.Algebra.BigOperators.Finprod
+import TauCeti.Algebra.Group.Subgroup.Map
 import TauCeti.GroupTheory.Coset.Basic
 
 /-!
@@ -355,69 +356,54 @@ theorem levelTrace_comp_orbitRelQuotientSMulEquiv (g : G) {V U V' U' : Subgroup 
   subst hV hU
   -- conjugation by `g` identifies the cosets of `V` in `U` with those of `gVg⁻¹` in `gUg⁻¹`
   let e := Subgroup.equivSMul (ConjAct.toConjAct g) U
-  let ψ : U ⧸ V.subgroupOf U ≃
-      (ConjAct.toConjAct g • U : Subgroup G) ⧸
-        (ConjAct.toConjAct g • V).subgroupOf (ConjAct.toConjAct g • U) :=
-    Quotient.congr (e : U ≃ (ConjAct.toConjAct g • U : Subgroup G)) fun a b ↦ by
-      rw [MulEquiv.coe_toEquiv, QuotientGroup.leftRel_apply, QuotientGroup.leftRel_apply,
-        Subgroup.mem_subgroupOf, Subgroup.mem_subgroupOf, ← map_inv, ← map_mul]
-      exact (Subgroup.smul_mem_pointwise_smul_iff (a := ConjAct.toConjAct g)).symm
+  have he : (V.subgroupOf U).map (e : U →* (ConjAct.toConjAct g • U : Subgroup G)) =
+      (ConjAct.toConjAct g • V).subgroupOf (ConjAct.toConjAct g • U) :=
+    Subgroup.map_equiv_eq_of_forall_mem_iff e fun u ↦ by
+      rw [Subgroup.mem_subgroupOf, Subgroup.mem_subgroupOf, Subgroup.equivSMul_apply_coe,
+        Subgroup.smul_mem_pointwise_smul_iff]
   funext p
   induction p using Quotient.inductionOn with
   | h x =>
     rw [Function.comp_apply, MulAction.orbitRelQuotientSMulEquiv_mk, levelTrace_mk, levelTrace_mk,
-      ← finsum_comp_equiv ψ]
+      ← finsum_comp_equiv (QuotientGroup.congrOfMapEq e he)]
     refine finsum_congr fun c ↦ ?_
     induction c using QuotientGroup.induction_on with
     | H u =>
-      have hψ : ψ ⟦u⟧ = ⟦e u⟧ := (rfl)
-      simp only [hψ, orbitOfCosetTranslate_mk, Function.comp_apply,
+      simp only [QuotientGroup.congrOfMapEq_mk, orbitOfCosetTranslate_mk, Function.comp_apply,
         MulAction.orbitRelQuotientSMulEquiv_mk, e, Subgroup.equivSMul_apply_coe, ConjAct.smul_def,
         ConjAct.ofConjAct_toConjAct, mul_inv_rev, inv_inv, mul_smul, inv_smul_smul]
 
 /-- **Transitivity of the level trace.** For `W ≤ V ≤ U` of finite indices, tracing from `W`-orbits
 to `V`-orbits and then to `U`-orbits is tracing from `W`-orbits to `U`-orbits. A `W`-orbit above a
-`U`-orbit `p` thus occurs `c_U(p)/c_W` times, the product of the multiplicities `c_U(p)/c_V` and
-`c_V/c_W` of the two steps. -/
+`U`-orbit thus occurs `[Stab_U(y) : Stab_W(y)]` times, for `y` a point of that `W`-orbit, the
+product of the multiplicities `[Stab_U(y) : Stab_V(y)]` and `[Stab_V(y) : Stab_W(y)]` of the two
+steps. These are indices of stabilisers, so they need no finiteness of the stabilisers. -/
 theorem levelTrace_levelTrace {W V U : Subgroup G} (hWV : W ≤ V) (hVU : V ≤ U)
     [W.IsFiniteRelIndex V] [V.IsFiniteRelIndex U] (h : orbitRel.Quotient W α → M) :
     levelTrace V U (levelTrace W V h) = levelTrace W U h := by
-  classical
   have : W.IsFiniteRelIndex U := Subgroup.IsFiniteRelIndex.trans (K := V) ‹_› ‹_›
   have := Fintype.ofFinite (U ⧸ V.subgroupOf U)
   have := Fintype.ofFinite (U ⧸ W.subgroupOf U)
   have := Fintype.ofFinite (V ⧸ W.subgroupOf V)
-  -- the projection from the cosets of `W` in `U` to those of `V`
-  let π := Subgroup.quotientMapOfLE (Subgroup.subgroupOf_mono U hWV)
-  have hπ (u : U) : π ⟦u⟧ = ⟦u⟧ := Subgroup.quotientMapOfLE_apply_mk _ u
+  have := Fintype.ofFinite
+    (V.subgroupOf U ⧸ (W.subgroupOf U).subgroupOf (V.subgroupOf U))
+  -- `V ∩ U ≅ V` carries the cosets of `W` in `V ∩ U` to those of `W` in `V`
+  let e := Subgroup.subgroupOfEquivOfLe hVU
+  have he (v : V.subgroupOf U) :
+      e v ∈ W.subgroupOf V ↔ v ∈ (W.subgroupOf U).subgroupOf (V.subgroupOf U) := by
+    simp [e, Subgroup.mem_subgroupOf]
   funext p
   induction p using Quotient.inductionOn with | h x => ?_
-  rw [levelTrace_mk, levelTrace_mk, finsum_eq_sum_of_fintype, finsum_eq_sum_of_fintype,
-    ← Finset.sum_fiberwise Finset.univ π]
+  -- the cosets of `W` in `U` are the `p.out k.out (W ∩ U)` with `p ∈ U / V`, `k ∈ V / W`
+  rw [levelTrace_mk, levelTrace_mk, ← finsum_comp_equiv
+      (Equiv.ofBijective _ (Subgroup.mk_out_mul_out_bijective (Subgroup.subgroupOf_mono U hWV))),
+    finsum_eq_sum_of_fintype, finsum_eq_sum_of_fintype, Fintype.sum_prod_type]
   refine Finset.sum_congr rfl fun c _ ↦ ?_
-  induction c using QuotientGroup.induction_on with | H u => ?_
-  rw [orbitOfCosetTranslate_mk, levelTrace_mk, finsum_eq_sum_of_fintype]
-  -- the cosets of `W` in `V`, translated by `u`, are the cosets of `W` in `U` above `u V`
-  refine Finset.sum_nbij (fun d ↦ u • Subgroup.quotientSubgroupOfEmbeddingOfLE W hVU d)
-    (fun d _ ↦ ?_) (fun d _ d' _ hdd' ↦ ?_) (fun c hc ↦ ?_) (fun d _ ↦ ?_)
-  · induction d using QuotientGroup.induction_on with | H v => ?_
-    rw [Finset.mem_filter, Subgroup.quotientSubgroupOfEmbeddingOfLE_apply_mk,
-      MulAction.Quotient.smul_mk, hπ, QuotientGroup.eq, Subgroup.mem_subgroupOf]
-    simp
-  · exact (Subgroup.quotientSubgroupOfEmbeddingOfLE W hVU).injective (MulAction.injective u hdd')
-  · induction c using QuotientGroup.induction_on with | H u' => ?_
-    rw [Finset.coe_filter, Set.mem_ofPred_eq, hπ, QuotientGroup.eq, Subgroup.mem_subgroupOf] at hc
-    have hu' : ((u⁻¹ * u' : U) : G) ∈ V := by simpa using inv_mem hc.2
-    refine ⟨((⟨_, hu'⟩ : V) : V ⧸ W.subgroupOf V), by simp, ?_⟩
-    dsimp only
-    rw [Subgroup.quotientSubgroupOfEmbeddingOfLE_apply_mk, MulAction.Quotient.smul_mk]
-    congr 1
-    ext
-    simp
-  · induction d using QuotientGroup.induction_on with | H v => ?_
-    rw [Subgroup.quotientSubgroupOfEmbeddingOfLE_apply_mk, MulAction.Quotient.smul_mk,
-      orbitOfCosetTranslate_mk, orbitOfCosetTranslate_mk]
-    simp [mul_smul]
+  rw [← QuotientGroup.out_eq' c, orbitOfCosetTranslate_mk, levelTrace_mk,
+    ← finsum_comp_equiv (Equiv.ofBijective _ (Subgroup.mk_mulEquiv_out_bijective e he)),
+    finsum_eq_sum_of_fintype]
+  refine Finset.sum_congr rfl fun d _ ↦ ?_
+  simp [orbitOfCosetTranslate_mk, e, mul_smul]
 
 variable {R : Type*} [CommSemiring R] [Module R M]
 
@@ -525,7 +511,7 @@ noncomputable def heckeOperator (U : Subgroup G) (g : G) (f : orbitRel.Quotient 
     orbitRel.Quotient U α → M :=
   levelTrace (U ⊓ ConjAct.toConjAct g • U) U
     (f ∘ Setoid.map_of_le (MulAction.orbitRel_le_of_subgroup_le
-        (conjAct_inv_smul_inf_conjAct_smul_le U g)) ∘
+        (Subgroup.conjAct_inv_smul_inf_conjAct_smul_le U g)) ∘
       MulAction.orbitRelQuotientSMulEquiv g⁻¹ rfl)
 
 /-- The Hecke operator at the orbit of `x` is the sum of `f((u g)⁻¹ • x)` over representatives
@@ -619,20 +605,20 @@ theorem levelTrace_heckeOperator {V U : Subgroup G} (hle : V ≤ U) {g : G}
   -- the hypotheses of the base change from `U` to `g⁻¹ U g ∩ U` of the trace from `V`
   have hinf' : ConjAct.toConjAct g⁻¹ • (U ⊓ ConjAct.toConjAct g • U) ⊓ V ≤
       ConjAct.toConjAct g⁻¹ • (V ⊓ ConjAct.toConjAct g • V) := by
-    rw [conjAct_inv_smul_inf_conjAct_smul, conjAct_inv_smul_inf_conjAct_smul]
+    rw [Subgroup.conjAct_inv_smul_inf_conjAct_smul, Subgroup.conjAct_inv_smul_inf_conjAct_smul]
     exact le_inf (le_trans (by rw [inf_comm, ← inf_assoc]; exact inf_le_left) hinf)
       inf_le_right
   -- `U ⊆ V (U ∩ g⁻¹Ug)`, inverted
   have hcover' : (U : Set G) ⊆
       (ConjAct.toConjAct g⁻¹ • (U ⊓ ConjAct.toConjAct g • U) : Subgroup G) * (V : Set G) := by
-    rw [conjAct_inv_smul_inf_conjAct_smul, inf_comm, ← Set.inv_subset_inv, mul_inv_rev,
+    rw [Subgroup.conjAct_inv_smul_inf_conjAct_smul, inf_comm, ← Set.inv_subset_inv, mul_inv_rev,
       inv_coe_set, inv_coe_set, inv_coe_set]
     exact Subgroup.subset_mul_inf_of_subset_mul hle hcover
   -- both sides are traces from `V ∩ gVg⁻¹` to `U`, by base change, translation and transitivity
   rw [heckeOperator, levelTrace_levelTrace inf_le_left hle, heckeOperator]
   conv_rhs => rw [← Function.comp_assoc,
-    levelTrace_comp_map_of_subset_mul (conjAct_inv_smul_inf_conjAct_smul_le V g)
-      (conjAct_inv_smul_inf_conjAct_smul_le U g) hinf' hcover',
+    levelTrace_comp_map_of_subset_mul (Subgroup.conjAct_inv_smul_inf_conjAct_smul_le V g)
+      (Subgroup.conjAct_inv_smul_inf_conjAct_smul_le U g) hinf' hcover',
     levelTrace_comp_orbitRelQuotientSMulEquiv g⁻¹ rfl rfl, levelTrace_levelTrace hVgU inf_le_left,
     Function.comp_assoc]
 
