@@ -1144,8 +1144,8 @@ theorem existsUnique_forall_integral_eq_and_eLpNorm_le_of_vmoModulus_le_of_le_mu
   have hκ' : 16 / r₀ ^ 2 ≤ lam⁻¹ * κ := by
     rwa [inv_mul_eq_div, le_div_iff₀ hlam, div_mul_eq_mul_div]
   obtain ⟨hex, hest⟩ := h hr₀ hκ' (ham.const_smul lam⁻¹) (hell.inv_smul_of_le_mul hratio)
-    (vmoModulus_toEuclideanCLM_inv_smul_le hlam hη) (lam⁻¹ • G) (lam⁻¹ • f)
-    (hG.const_smul lam⁻¹) (hf.const_smul lam⁻¹)
+    (by simp only [Pi.smul_apply, map_smul]; exact vmoModulus_inv_smul_le hlam hη)
+    (lam⁻¹ • G) (lam⁻¹ • f) (hG.const_smul lam⁻¹) (hf.const_smul lam⁻¹)
   refine ⟨(existsUnique_congr fun u => isWeakSolution_smul_iff hlam').1 hex, fun u hu => ?_⟩
   have key := hest u ((isWeakSolution_smul_iff hlam').2 hu)
   rw [eLpNorm_const_smul, eLpNorm_const_smul, Real.eNorm_of_nonneg (inv_pos.2 hlam).le,
@@ -1193,15 +1193,11 @@ theorem existsUnique_forall_integral_eq_and_eLpNorm_le_of_memVMO_of_le_mul {p : 
       ratio
   refine ⟨C, fun {a lam Lam} hvmo hell hratio => ?_⟩
   have hlam := hell.pos
-  obtain ⟨hbmo, hlim⟩ := memVMO_iff_tendsto.1 hvmo
-  -- The VMO modulus is below `λ δ` on `(0, r₁)`.
-  obtain ⟨r₁, hr₁, hsub⟩ := (mem_nhdsGT_iff_exists_Ioo_subset).1
-    (hlim.eventually (gt_mem_nhds (ENNReal.ofReal_pos.2 (mul_pos hlam hδ))))
-  have hr₁' : 0 < r₁ := hr₁
-  refine ⟨16 * lam / (r₁ / 2) ^ 2, by positivity, fun {κ} hκ => ?_⟩
-  exact hmain (by positivity) hκ (Matrix.aestronglyMeasurable_toEuclideanCLM_iff.1
-    hbmo.locallyIntegrable.aestronglyMeasurable) hell hratio
-    (hsub ⟨by positivity, by linarith⟩).le
+  obtain ⟨hbmo, hη⟩ := memVMO_iff.1 hvmo
+  obtain ⟨r, hr, hηr⟩ := hη _ (ENNReal.ofReal_pos.2 (mul_pos hlam hδ))
+  refine ⟨16 * lam / r ^ 2, by positivity, fun {κ} hκ => ?_⟩
+  exact hmain hr hκ (Matrix.aestronglyMeasurable_toEuclideanCLM_iff.1
+    hbmo.locallyIntegrable.aestronglyMeasurable) hell hratio hηr
 
 end Normalized
 

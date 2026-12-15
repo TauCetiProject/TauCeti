@@ -742,17 +742,12 @@ theorem exists_mul_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_e
   refine ⟨δ, hδ, fun {r₀} hr₀ => ?_⟩
   obtain ⟨C, hC⟩ := hunif hr₀
   refine ⟨C, fun {lam} hlam {A} hAm hAΛ hell hη {b c₀} hb hbβ hc hcκ hc0 u f hu0 heq => ?_⟩
-  have hlam' : 0 < lam⁻¹ := inv_pos.2 hlam
   obtain ⟨hAΛ', hell', hbβ', hcκ', hc0', heq'⟩ :=
     inv_smul_coefficients hlam hAΛ hell hbβ hcκ hc0 heq
-  refine mul_norm_le_of_norm_le_mul_norm_inv_smul hlam
+  exact mul_norm_le_of_norm_le_mul_norm_inv_smul hlam
     (hC (A := lam⁻¹ • A) (b := lam⁻¹ • b) (c₀ := fun x => lam⁻¹ * c₀ x) (hAm.const_smul _)
-      hAΛ' hell' ?_ (hb.const_smul _) hbβ' (hc.const_mul _) hcκ' hc0' u _ hu0 heq')
-  rw [vmoModulus_const_smul, Real.eNorm_of_nonneg hlam'.le]
-  calc ENNReal.ofReal lam⁻¹ * vmoModulus A volume r₀
-      ≤ ENNReal.ofReal lam⁻¹ * ENNReal.ofReal (lam * δ) := by gcongr
-    _ = ENNReal.ofReal δ := by
-      rw [← ENNReal.ofReal_mul hlam'.le, inv_mul_cancel_left₀ hlam.ne']
+      hAΛ' hell' (vmoModulus_inv_smul_le hlam hη) (hb.const_smul _) hbβ' (hc.const_mul _) hcκ'
+      hc0' u _ hu0 heq')
 
 /-- If `u` solves `tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u = f`, then `a • u` solves it with datum `a • f`. -/
 private theorem ae_traceCLM_comp_add_inner_add_mul_smul_eq {Omega : Opens E}

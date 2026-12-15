@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.PDE.Regularity.VanishingMeanOscillation.Basic
 public import TauCeti.MeasureTheory.Function.BoundedMeanOscillation
 import TauCeti.Analysis.Calculus.BumpFunction.Convolution
-import TauCeti.Analysis.Matrix.EuclideanLin.BoundedMeanOscillation
 import TauCeti.Analysis.Matrix.EuclideanLin.Measurable
 import TauCeti.Analysis.PDE.DirichletProblem
 import TauCeti.Analysis.PDE.DirichletProblem.Approximation
@@ -574,21 +573,6 @@ divided by `λ`. So the regularity theorems hold with constants and thresholds d
 `Λ` only through a bound for `Λ / λ`, once the datum and the oscillation of `a` are measured
 relative to `λ`. -/
 
-/-- Multiplying the coefficients and the datum of a weak solution of `-∂ᵢ(aⁱʲ ∂ⱼu) = -div G` by
-`c` gives a weak solution of the multiplied equation. -/
-private theorem forall_energyFormH1_smul_eq {Ω : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
-    {u : W1p volume Ω 2}
-    {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
-    {G : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))}
-    (hu : ∀ φ : 𝓓(Ω, ℝ), energyFormH1 a 0 0 u (W1p.ofTestFunctionₗ volume Ω 2 φ) =
-      ∫ x in Ω, ⟪G x, ∇ (φ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) x⟫_ℝ) (c : ℝ)
-    (φ : 𝓓(Ω, ℝ)) :
-    energyFormH1 (c • a) 0 0 u (W1p.ofTestFunctionₗ volume Ω 2 φ) =
-      ∫ x in Ω, ⟪(c • G) x, ∇ (φ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) x⟫_ℝ := by
-  have h := energyFormH1_smul_coefficients a 0 0 c u (W1p.ofTestFunctionₗ volume Ω 2 φ)
-  rw [smul_zero, smul_zero] at h
-  simp only [h, hu φ, Pi.smul_apply, real_inner_smul_left, integral_const_mul]
-
 /-- **Interior `W^{1,p}` regularity for coefficients of small mean oscillation, normalized by the
 ellipticity constant.** Let `2 < p < ∞`. There are constants `C` and `δ > 0`, depending only on
 `n`, `p` and a bound `ratio` for the ellipticity ratio `Λ / λ`, with the following property. Let
@@ -628,8 +612,13 @@ theorem exists_memLp_gradient_ball_and_eLpNorm_le_of_vmoModulus_le_of_le_mul {p 
   refine ⟨C, δ, hδ, fun {a r₀ lam Lam} ham hell hratio hη {Ω x₀ R} hR hRr₀ hball u G hu hG => ?_⟩
   have hlam := hell.pos
   have key := h (ham.const_smul lam⁻¹) (hell.inv_smul_of_le_mul hratio)
-    (vmoModulus_toEuclideanCLM_inv_smul_le hlam hη) hR hRr₀ hball u (lam⁻¹ • G)
-    (forall_energyFormH1_smul_eq hu lam⁻¹) (hG.const_smul lam⁻¹)
+    (by simp only [Pi.smul_apply, map_smul]; exact vmoModulus_inv_smul_le hlam hη)
+    hR hRr₀ hball u (lam⁻¹ • G)
+    (fun φ => by
+      simpa only [smul_zero, Pi.zero_apply, zero_mul, integral_zero, add_zero] using
+        energyFormH1_smul_coefficients_eq_of_eq (b := 0) (c := 0) (f := 0) lam⁻¹
+          (by simpa only [Pi.zero_apply, zero_mul, integral_zero, add_zero] using hu φ))
+    (hG.const_smul lam⁻¹)
   rwa [eLpNorm_const_smul, Real.eNorm_of_nonneg (inv_pos.2 hlam).le] at key
 
 /-- **Interior `W^{1,p}` regularity for coefficients of vanishing mean oscillation, normalized by
@@ -665,15 +654,12 @@ theorem exists_memLp_gradient_ball_and_eLpNorm_le_of_memVMO_of_le_mul {p : ℝ�
   obtain ⟨C, δ, hδ, hmain⟩ :=
     exists_memLp_gradient_ball_and_eLpNorm_le_of_vmoModulus_le_of_le_mul (n := n) hp hp_top ratio
   refine ⟨C, fun {a lam Lam} hvmo hell hratio => ?_⟩
-  obtain ⟨hbmo, hlim⟩ := memVMO_iff_tendsto.1 hvmo
-  -- The VMO modulus is below `λ δ` on `(0, r₁)`.
-  obtain ⟨r₁, hr₁, hsub⟩ := (mem_nhdsGT_iff_exists_Ioo_subset).1
-    (hlim.eventually (gt_mem_nhds (ENNReal.ofReal_pos.2 (mul_pos hell.pos hδ))))
-  have hr₁' : 0 < r₁ := hr₁
-  refine ⟨r₁ / 8, by positivity, fun {Ω x₀ R} hR hRr hball u G hu hG => ?_⟩
+  obtain ⟨r, hr, hη⟩ :=
+    hvmo.exists_vmoModulus_mul_le (ENNReal.ofReal_pos.2 (mul_pos hell.pos hδ)) four_pos
+  refine ⟨r, hr, fun {Ω x₀ R} hR hRr hball u G hu hG => ?_⟩
   exact hmain (Matrix.aestronglyMeasurable_toEuclideanCLM_iff.1
-    hbmo.locallyIntegrable.aestronglyMeasurable) hell hratio
-    (hsub ⟨by positivity, by linarith⟩).le hR le_rfl hball u G hu hG
+    hvmo.memBMO.locallyIntegrable.aestronglyMeasurable) hell hratio hη hR (by linarith) hball u G
+    hu hG
 
 /-- **Interior `W^{1,p}` regularity near an elliptic matrix, normalized by the ellipticity
 constant.** Let `2 < p < ∞`. There are constants `C` and `δ > 0`, depending only on `n`, `p` and a
@@ -724,7 +710,11 @@ theorem exists_memLp_gradient_ball_and_eLpNorm_le_of_norm_sub_le_of_le_mul {p : 
           exact haA x hx
       _ = δ := by field_simp
   have key := h hρ hball (ham.const_smul lam⁻¹) (hA.inv_smul_of_le_mul hratio) haA' u (lam⁻¹ • G)
-    (forall_energyFormH1_smul_eq hu lam⁻¹) (hG.const_smul lam⁻¹)
+    (fun φ => by
+      simpa only [smul_zero, Pi.zero_apply, zero_mul, integral_zero, add_zero] using
+        energyFormH1_smul_coefficients_eq_of_eq (b := 0) (c := 0) (f := 0) lam⁻¹
+          (by simpa only [Pi.zero_apply, zero_mul, integral_zero, add_zero] using hu φ))
+    (hG.const_smul lam⁻¹)
   rwa [eLpNorm_const_smul, Real.eNorm_of_nonneg hlam'] at key
 
 end Normalized

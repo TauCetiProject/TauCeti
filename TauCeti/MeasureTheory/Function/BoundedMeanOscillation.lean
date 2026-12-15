@@ -391,6 +391,17 @@ theorem vmoModulus_const_smul {𝕜 : Type*} [NormedDivisionRing 𝕜] [Module �
   simp only [vmoModulus, Pi.smul_apply, setLAverage_enorm_const_smul_sub_setAverage,
     ENNReal.mul_iSup]
 
+/-- If the VMO modulus of `f` is at most `λ δ` at a radius, then that of `λ⁻¹ • f`, for `λ > 0`, is
+at most `δ` there. -/
+theorem vmoModulus_inv_smul_le {lam δ : ℝ} (hlam : 0 < lam)
+    (h : vmoModulus f μ r ≤ ENNReal.ofReal (lam * δ)) :
+    vmoModulus (lam⁻¹ • f) μ r ≤ ENNReal.ofReal δ := by
+  rw [vmoModulus_const_smul, Real.eNorm_of_nonneg (inv_pos.2 hlam).le]
+  calc ENNReal.ofReal lam⁻¹ * vmoModulus f μ r
+      ≤ ENNReal.ofReal lam⁻¹ * ENNReal.ofReal (lam * δ) := by gcongr
+    _ = ENNReal.ofReal δ := by
+      rw [← ENNReal.ofReal_mul (inv_pos.2 hlam).le, inv_mul_cancel_left₀ hlam.ne']
+
 /-- The VMO modulus of `-f` is that of `f`. -/
 @[simp]
 theorem vmoModulus_neg (r : ℝ) : vmoModulus (-f) μ r = vmoModulus f μ r := by

@@ -12,7 +12,7 @@ import TauCeti.Analysis.Matrix.EuclideanLin.Measurable
 import TauCeti.MeasureTheory.Function.BoundedMeanOscillation.Adjoint
 
 /-!
-# Mean oscillation of the conjugate transpose and of multiples of a matrix field
+# Mean oscillation of the conjugate transpose of a matrix field
 
 For a field `a` of square matrices, the operator of the conjugate transpose `(a x)ᴴ` on Euclidean
 space is the adjoint of the operator of `a x` (`Matrix.adjoint_toEuclideanCLM`), and taking adjoints
@@ -23,11 +23,6 @@ vanishing mean oscillation exactly when that of `a` does (`ContinuousLinearMap.m
 `ContinuousLinearMap.memVMO_adjoint_iff`). For real
 matrices `aᴴ = aᵀ`: this is how the transposed coefficients of an adjoint divergence-form equation
 inherit small and vanishing mean oscillation.
-
-Multiplying a matrix field by a scalar `c` multiplies the VMO modulus of its field of operators by
-`‖c‖` (`Matrix.vmoModulus_toEuclideanCLM_smul`). This is how a small-oscillation hypothesis
-`η_a(r₀) ≤ λ δ` on elliptic coefficients with ellipticity constant `λ` becomes `η_{a/λ}(r₀) ≤ δ`
-for the normalized coefficients `a / λ` (`Matrix.vmoModulus_toEuclideanCLM_inv_smul_le`).
 
 ## Main declarations
 
@@ -40,9 +35,6 @@ for the normalized coefficients `a / λ` (`Matrix.vmoModulus_toEuclideanCLM_inv_
   `Matrix.memBMO_toEuclideanCLM_transpose_iff`, `Matrix.memVMO_toEuclideanCLM_transpose_iff`: the
   same statements for the transpose, over a field with trivial star such as `ℝ`, where `aᴴ`
   simplifies to `aᵀ`.
-* `Matrix.vmoModulus_toEuclideanCLM_smul`: scaling a matrix field scales the VMO modulus of its
-  field of operators, which is how the VMO hypotheses of elliptic estimates are normalized by the
-  ellipticity constant.
 * `Matrix.aestronglyMeasurable_of_memBMO_toEuclideanCLM`: a matrix field whose field of operators
   has bounded mean oscillation is a.e. strongly measurable.
 -/
@@ -123,25 +115,6 @@ theorem memVMO_toEuclideanCLM_transpose_iff [TrivialStar 𝕜] :
     MemVMO (fun x => toEuclideanCLM (𝕜 := 𝕜) (a x)ᵀ) μ ↔
       MemVMO (fun x => toEuclideanCLM (𝕜 := 𝕜) (a x)) μ := by
   simp only [← conjTranspose_eq_transpose_of_trivial, memVMO_toEuclideanCLM_conjTranspose_iff]
-
-/-- Scaling a matrix field by `c` scales the VMO modulus of its field of operators by `‖c‖ₑ`. -/
-theorem vmoModulus_toEuclideanCLM_smul (c : 𝕜) (r : ℝ) :
-    vmoModulus (fun x => toEuclideanCLM (𝕜 := 𝕜) (c • a x)) μ r =
-      ‖c‖ₑ * vmoModulus (fun x => toEuclideanCLM (𝕜 := 𝕜) (a x)) μ r := by
-  simp only [map_smul]
-  exact vmoModulus_const_smul c r
-
-/-- If the VMO modulus of the field of operators of a real matrix field is at most `λ δ` at a
-radius, then that of the field divided by `λ > 0` is at most `δ` there. -/
-theorem vmoModulus_toEuclideanCLM_inv_smul_le {a : X → Matrix ι ι ℝ} {lam δ r : ℝ}
-    (hlam : 0 < lam)
-    (h : vmoModulus (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) μ r ≤ ENNReal.ofReal (lam * δ)) :
-    vmoModulus (fun x => toEuclideanCLM (𝕜 := ℝ) (lam⁻¹ • a x)) μ r ≤ ENNReal.ofReal δ := by
-  rw [vmoModulus_toEuclideanCLM_smul, Real.eNorm_of_nonneg (inv_pos.2 hlam).le]
-  calc ENNReal.ofReal lam⁻¹ * vmoModulus (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) μ r
-      ≤ ENNReal.ofReal lam⁻¹ * ENNReal.ofReal (lam * δ) := by gcongr
-    _ = ENNReal.ofReal δ := by
-      rw [← ENNReal.ofReal_mul (inv_pos.2 hlam).le, inv_mul_cancel_left₀ hlam.ne']
 
 /-- A matrix field whose field of operators on Euclidean space has bounded mean oscillation, for
 instance vanishing mean oscillation (`TauCeti.MemVMO.memBMO`), is a.e. strongly measurable. -/

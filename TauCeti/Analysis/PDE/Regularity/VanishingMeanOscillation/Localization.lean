@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.PDE.Regularity.VanishingMeanOscillation.ZeroOrderShift.W1p
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.Gradient
-import TauCeti.Analysis.Matrix.EuclideanLin.BoundedMeanOscillation
 import TauCeti.Analysis.Matrix.EuclideanLin.Measurable
 import TauCeti.Analysis.PDE.Regularity.VanishingMeanOscillation.Basic
 import TauCeti.Analysis.SpecificLimits.Absorption
@@ -625,8 +624,9 @@ theorem exists_eLpNorm_gradient_ball_le_of_vmoModulus_le_of_w1p_of_le_mul {p : �
     fun {a r₀ lam Lam} ham hell hratio hη {Ω x₀ R} hRr hball u G f m hG hf hu => ?_⟩
   have hlam := hell.pos
   have key := h (ham.const_smul lam⁻¹) (hell.inv_smul_of_le_mul hratio)
-    (vmoModulus_toEuclideanCLM_inv_smul_le hlam hη) hRr hball u (lam⁻¹ • G) (lam⁻¹ • f) m
-    (hG.const_smul lam⁻¹) (hf.const_smul lam⁻¹) (forall_integral_smul_eq hu lam⁻¹)
+    (by simp only [Pi.smul_apply, map_smul]; exact vmoModulus_inv_smul_le hlam hη)
+    hRr hball u (lam⁻¹ • G) (lam⁻¹ • f) m (hG.const_smul lam⁻¹) (hf.const_smul lam⁻¹)
+    (forall_integral_smul_eq hu lam⁻¹)
   rwa [eLpNorm_const_smul, eLpNorm_const_smul, Real.eNorm_of_nonneg (inv_pos.2 hlam).le,
     mul_left_comm (ENNReal.ofReal R), ← mul_add] at key
 
@@ -663,14 +663,11 @@ theorem exists_eLpNorm_gradient_ball_le_of_memVMO_of_w1p_of_le_mul {p : ℝ≥0�
   obtain ⟨C, δ, hδ, hmain⟩ :=
     exists_eLpNorm_gradient_ball_le_of_vmoModulus_le_of_w1p_of_le_mul (n := n) hp hp_top ratio
   refine ⟨C, fun {a lam Lam} hvmo hell hratio => ?_⟩
-  obtain ⟨hbmo, hlim⟩ := memVMO_iff_tendsto.1 hvmo
-  -- The VMO modulus is below `λ δ` on `(0, r₁)`.
-  obtain ⟨r₁, hr₁, hsub⟩ := (mem_nhdsGT_iff_exists_Ioo_subset).1
-    (hlim.eventually (gt_mem_nhds (ENNReal.ofReal_pos.2 (mul_pos hell.pos hδ))))
-  have hr₁' : 0 < r₁ := hr₁
-  exact ⟨r₁ / 2, by positivity, hmain
+  obtain ⟨hbmo, hη⟩ := memVMO_iff.1 hvmo
+  obtain ⟨r, hr, hηr⟩ := hη _ (ENNReal.ofReal_pos.2 (mul_pos hell.pos hδ))
+  exact ⟨r, hr, hmain
     (Matrix.aestronglyMeasurable_toEuclideanCLM_iff.1 hbmo.locallyIntegrable.aestronglyMeasurable)
-    hell hratio (hsub ⟨by positivity, by linarith⟩).le⟩
+    hell hratio hηr⟩
 
 /-- **The interior `W^{1,p}` estimate below `p = 2` for `H¹` solutions, for coefficients of small
 mean oscillation, normalized by the ellipticity constant.** Let `1 < p ≤ 2`. There are constants
