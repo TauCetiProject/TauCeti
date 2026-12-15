@@ -11,7 +11,7 @@ public import Mathlib.LinearAlgebra.TensorPower.Basic
 public import TauCeti.LinearAlgebra.ExteriorPower.Basic
 public import TauCeti.LinearAlgebra.PiTensorProduct.TwoStrand
 public import TauCeti.LinearAlgebra.SymmetricPower.Basis
-public import TauCeti.LinearAlgebra.TensorPower.Symmetric
+public import TauCeti.LinearAlgebra.TensorPower.Symmetric.Basic
 public import TauCeti.LinearAlgebra.TensorProduct.Symmetric
 public import TauCeti.LinearAlgebra.Trace.Exact
 

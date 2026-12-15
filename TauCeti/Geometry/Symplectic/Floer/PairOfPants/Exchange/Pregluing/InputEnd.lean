@@ -75,8 +75,25 @@ and `eventually_orthogonal_range_floerConformalSobolevOperator_preglueEnd_eq_bot
   recentred output end,
   `eventually_surjective_floerConformalSobolevOperator_exchangePerturbation_preglueAffineEnd`.
 
-The target is a symplectic vector space. A bound on a right inverse of `D_{w_R}` uniform in `R`,
-which the Newton iteration of the gluing theorem needs, is not treated here.
+* **The end form for gluing.** For `0 ≤ c ≤ 1`, in the positive end chart `φ'_q`, beyond the
+  height `0` the components of `K_c` are those of the pair-of-pants datum
+  (`TauCeti.Floer.exchangePerturbation_components_positiveEndChart_eq_of_pos_fst`). This is the
+  end-form hypothesis `hK` of the uniformly bounded right inverses and the additivity of index and
+  kernel at an end of the pair of pants
+  (`exists_eventually_exists_rightInverse_floerConformalSobolevOperator_preglueEnd`,
+  `exists_eventually_exists_rightInverse_floerConformalW1pOperator_preglueEnd`,
+  `eventually_isFredholm_and_index_floerConformalSobolevOperator_preglueEnd` and
+  `eventually_finiteDimensional_and_finrank_ker_floerConformalSobolevOperator_preglueEnd` in the
+  namespace `TauCeti.SymplecticForm`). The gluing from regular pieces at an end,
+  `TauCeti.SymplecticForm.exists_eventually_exists_floerOperator_eq_zero_preglueEnd_of_regular`,
+  takes `hK` in the coordinate form that
+  `TauCeti.Floer.exchangePerturbation_components_eq_of_pos_fst_positiveEndCoord` supplies, and its
+  smoothness hypotheses `hKsℓ`/`hKtℓ` are supplied by
+  `TauCeti.Floer.contDiffOn_uncurry_exchangePerturbation`. The remaining hypotheses of these
+  theorems on the Floer data, such as the bounds and Lipschitz constants of the derivatives of the
+  zeroth-order term, are not discharged here.
+
+The target is a symplectic vector space.
 
 ## References
 
@@ -139,6 +156,25 @@ theorem tendstoUniformlyOn_sliceDefect_preglueEnd_positiveEndChart_inf_add {x : 
     (fun _ hζ ↦ preglueEnd_eventuallyEq_add_of_ne_inf hq hc
       (by rwa [fst_positiveEndCoord_positiveEndChart]) hR) hδ
 
+/-- **The input-exchange family in the end chart of an input end.** For `0 ≤ c ≤ 1` and an input
+end `q ≠ ∞`, at every point `φ'_q(ζ)` with `ζ.1 > 0` the components of the member `c` of the family
+are those of the pair-of-pants perturbation. This is the end form, in the positive end chart, that
+the linear gluing theorems at the end `q` of the pair of pants (right inverse, index and kernel)
+ask of their Floer data. The nonlinear gluing theorem takes the coordinate form instead,
+`exchangePerturbation_components_eq_of_pos_fst_positiveEndCoord`. -/
+theorem exchangePerturbation_components_positiveEndChart_eq_of_pos_fst {M : Type*}
+    {H : Puncture → ℝ → M → ℝ} (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1) (hq : q ≠ inf) {ζ : ℝ × ℝ}
+    (hζ : 0 < ζ.1) :
+    (fun x ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm (positiveEndChart q ζ)) x 1) =
+        (fun x ↦ pairOfPantsPerturbation H
+          (Complex.equivRealProdCLM.symm (positiveEndChart q ζ)) x 1) ∧
+      (fun x ↦ exchangePerturbation H c
+          (Complex.equivRealProdCLM.symm (positiveEndChart q ζ)) x Complex.I) =
+        fun x ↦ pairOfPantsPerturbation H
+          (Complex.equivRealProdCLM.symm (positiveEndChart q ζ)) x Complex.I :=
+  exchangePerturbation_components_eq_of_pos_fst_positiveEndCoord hc₀ hc₁ hq
+    (by rwa [fst_positiveEndCoord_positiveEndChart])
+
 end TauCeti.Floer
 
 namespace TauCeti.SymplecticForm
@@ -168,10 +204,8 @@ private theorem isComplexLinearMap_perturbedFDeriv_pairOfPantsPerturbation (ω :
         (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) u
         (positiveEndChart q ζ) : ℝ × ℝ →ₗ[ℝ] V) := by
-  obtain ⟨hKs, hKt⟩ := exchangePerturbation_components_eq_of_pos_fst_positiveEndCoord (H := H)
-    hc₀ hc₁ hq (z := positiveEndChart q ζ) (by
-      rw [fst_positiveEndCoord_positiveEndChart]
-      exact zero_lt_one.trans_le ((le_max_right _ _).trans hζ))
+  obtain ⟨hKs, hKt⟩ := exchangePerturbation_components_positiveEndChart_eq_of_pos_fst (H := H)
+    hc₀ hc₁ hq (zero_lt_one.trans_le ((le_max_right _ _).trans hζ))
   rw [← ω.perturbedFDeriv_congr
     (Ks := fun z y ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) y 1)
     (Kt := fun z y ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) y Complex.I)

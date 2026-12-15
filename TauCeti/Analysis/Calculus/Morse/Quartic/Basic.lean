@@ -63,6 +63,8 @@ trajectory from `p` to `q` exactly when, coordinatewise, either `p i = 0`, `y i 
 * `TauCeti.tendsto_quarticWellSumFlow_atTop`, `TauCeti.tendsto_quarticWellSumFlow_atBot`,
   `TauCeti.tendsto_quarticWellSumFlow_atBot_atTop_iff`: limits and connecting trajectories in the
   cube.
+* `TauCeti.tendsto_quarticWellSumFlow_atBot_zero_iff`: the points of the cube flowing backward to
+  the origin form the open cube.
 
 ## References
 
@@ -159,6 +161,21 @@ theorem tendsto_quarticWellSumFlow_atBot_atTop_iff {y p q : ι → ℝ} (hy : y 
   have hp : p = fun i ↦ if y i ∈ Ioo (-1) 1 then 0 else y i := funext fun i ↦ ((key i).2 (h i)).1
   have hq : q = fun i ↦ (SignType.sign (y i) : ℝ) := funext fun i ↦ ((key i).2 (h i)).2
   exact ⟨hp ▸ hbot, hq ▸ htop⟩
+
+/-- **The unstable cell of the origin is the open cube.** A point of the cube `[-1, 1]^ι` flows
+backward to the origin exactly when none of its coordinates is `±1`. -/
+theorem tendsto_quarticWellSumFlow_atBot_zero_iff {y : ι → ℝ} (hy : y ∈ Icc (-1) 1) :
+    Tendsto (fun s ↦ quarticWellSumFlow s y) atBot (𝓝 0) ↔
+      y ∈ univ.pi fun _ ↦ Ioo (-1 : ℝ) 1 := by
+  have h := tendsto_quarticWellSumFlow_atBot hy
+  refine ⟨fun h₀ i _ ↦ ?_, fun hy' ↦ ?_⟩
+  · have hi := congr_fun (tendsto_nhds_unique h h₀) i
+    by_contra hyi
+    rw [ite_eq_right hyi, Pi.zero_apply] at hi
+    exact hyi (hi ▸ ⟨by norm_num, by norm_num⟩)
+  · convert h using 2
+    funext i
+    rw [ite_eq_left (hy' i trivial), Pi.zero_apply]
 
 variable [Fintype ι]
 
