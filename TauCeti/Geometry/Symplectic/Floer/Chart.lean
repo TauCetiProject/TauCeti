@@ -101,11 +101,13 @@ In the chart at a point `α`, the equation becomes a coordinate Floer equation o
   has a `Cⁿ` coordinate expression solving this coordinate equation
   (`TauCeti.SmoothTwoForm.contDiffOn_extChartAt_comp_and_fderiv_stdComplexLineImag_sub`).
 
-Continuity of the Hamiltonian vector fields in every chart gives continuity of the corresponding
-tangent bundle sections over any parameter set
+Continuity of a Hamiltonian vector field in the chart at `x₀` over a parameter set `U` gives
+continuity of the tangent bundle section within `U × M` at `(z₀, x₀)` for every `z₀ ∈ U`
+(`TauCeti.SmoothTwoForm.continuousWithinAt_hamiltonianVectorField_of_continuousOn_inChartAt`).
+Applying this in every chart gives continuity over the whole set
 (`TauCeti.SmoothTwoForm.continuousOn_hamiltonianVectorField_of_continuousOn_inChartAt`). For a
 `C¹` map on an open set this gives continuity of its Floer energy density
-(`TauCeti.SmoothTwoForm.continuousOn_floerEnergyDensity_of_continuousOn_inChartAt`). Both
+(`TauCeti.SmoothTwoForm.continuousOn_floerEnergyDensity_of_continuousOn_inChartAt`). These
 statements allow manifolds with boundary.
 
 Compactness of solutions with values in one chart, of either kind, is
@@ -845,7 +847,7 @@ omit [FiniteDimensional ℝ E]
 /-- Continuity of the coordinate vector field in the chart at `x₀` gives continuity of the
 tangent bundle section within `U × M` at `(z₀, x₀)`. Only continuity *within* the chart target is
 needed, even when `x₀` lies on the boundary. -/
-private theorem continuousWithinAt_hamiltonianVectorField_of_continuousOn_inChartAt
+theorem continuousWithinAt_hamiltonianVectorField_of_continuousOn_inChartAt
     (ω : SmoothTwoForm I M) {Q : Type*} [TopologicalSpace Q] {K : Q → M → ℝ} {U : Set Q}
     {z₀ : Q} (hz₀ : z₀ ∈ U) {x₀ : M}
     (hK : ContinuousOn (ω.hamiltonianVectorFieldInChartAt x₀ K) (U ×ˢ (extChartAt I x₀).target)) :
