@@ -84,6 +84,11 @@ theorem boundedSymbol_apply {d : ℕ} (w : (Fin d → ℤ) → ℝ) (hw : ∀ k,
 def sobolevWeight (d : ℕ) (s : ℝ≥0) (k : Fin d → ℤ) : ℝ :=
   (1 + ∑ j, ((k j : ℤ) : ℝ) ^ 2) ^ (-((s : ℝ) / 2))
 
+/-- The value of the isotropic Sobolev symbol at `k` is `(1 + ∑ⱼ kⱼ²) ^ (-s/2)`. -/
+theorem sobolevWeight_def (d : ℕ) (s : ℝ≥0) (k : Fin d → ℤ) :
+    sobolevWeight d s k = (1 + ∑ j, ((k j : ℤ) : ℝ) ^ 2) ^ (-((s : ℝ) / 2)) := by
+  rw [sobolevWeight]
+
 /-- The isotropic Sobolev symbol is nonnegative. -/
 theorem sobolevWeight_nonneg (d : ℕ) (s : ℝ≥0) (k : Fin d → ℤ) : 0 ≤ sobolevWeight d s k :=
   Real.rpow_nonneg (by positivity) _
@@ -111,6 +116,12 @@ multiplier with symbol `sobolevWeight d s`. -/
 def sobolevMultiplier (d : ℕ) (s : ℝ≥0) :=
   fourierMultiplier (boundedSymbol (sobolevWeight d s) (abs_sobolevWeight_le_one d s))
 
+/-- `sobolevMultiplier d s` is the Fourier multiplier with symbol `sobolevWeight d s`. -/
+theorem sobolevMultiplier_def (d : ℕ) (s : ℝ≥0) :
+    sobolevMultiplier d s =
+      fourierMultiplier (boundedSymbol (sobolevWeight d s) (abs_sobolevWeight_le_one d s)) := by
+  rw [sobolevMultiplier]
+
 /-- The norm of the entry of `boundedSymbol w hw` at `k` is `|w k|`. -/
 theorem norm_boundedSymbol {d : ℕ} (w : (Fin d → ℤ) → ℝ) (hw : ∀ k, |w k| ≤ 1)
     (k : Fin d → ℤ) : ‖boundedSymbol w hw k‖ = |w k| := by
@@ -131,8 +142,8 @@ theorem singularValue_sobolevMultiplier_one (s : ℝ≥0) (n : ℕ) :
   have hnorm : ∀ k, (‖w k‖₊ : ℝ) = sobolevWeight 1 s k := fun k ↦ by
     rw [coe_nnNorm, norm_boundedSymbol, abs_of_nonneg (sobolevWeight_nonneg 1 s k)]
   have hval : sobolevWeight 1 s (φ m) = (1 + (q : ℝ) ^ 2) ^ (-((s : ℝ) / 2)) := by
-    simp [sobolevWeight, φ, hm]
-  rw [← hval, ← hnorm, NNReal.coe_inj, sobolevMultiplier, singularValue_fourierMultiplier]
+    simp [sobolevWeight_def, φ, hm]
+  rw [← hval, ← hnorm, NNReal.coe_inj, sobolevMultiplier_def, singularValue_fourierMultiplier]
   refine le_antisymm ?_ ?_
   · -- At most `n` frequencies satisfy `|k| < m`; all others have a weight at most that of `m`.
     refine lp.singularValue_diagonalCLM_le w (s := (Finset.Ioo (-m) m).map φ.toEmbedding)
