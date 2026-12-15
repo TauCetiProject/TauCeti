@@ -7,7 +7,6 @@ module
 
 public import TauCeti.MeasureTheory.Integral.Kernel.FiniteRank
 public import TauCeti.Probability.Determinantal.PointProcess
-import TauCeti.LinearAlgebra.Matrix.Determinant.Rectangular
 
 /-!
 # Projection kernels
