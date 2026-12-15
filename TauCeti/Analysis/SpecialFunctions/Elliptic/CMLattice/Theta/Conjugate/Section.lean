@@ -224,17 +224,18 @@ theorem exists_conjugate_section (h : L.IsNormalizedPointed t a₁) (σ : ℂ �
   refine ⟨u, μ, hμ, hu, fun {m f} hf ↦ ?_⟩
   set Q := taylorSeries (L'.translatedTheta t') 0 *
     (PowerSeries.map (σ : ℂ →+* ℂ) (taylorSeries (L.translatedTheta t) 0))⁻¹
-  rw [h.thetaSpace_eq_span_monomialSection] at hf
-  rw [h'.thetaSpace_eq_span_monomialSection]
+  rw [L.thetaSpace_eq_span_monomialSection h.notMem h.two_mul_mem a₁] at hf
+  rw [L'.thetaSpace_eq_span_monomialSection h'.notMem h'.two_mul_mem (σ a₁)]
   -- The sections are spanned by the monomials, and both conditions are linear in `f` and `g`.
   have hdiff {f : ℂ → ℂ} (hf : f ∈ Submodule.span ℂ {f | ∃ a b c : ℕ, c ≤ 1 ∧
       a + 2 * b + 3 * c = m ∧ L.monomialSection t a₁ a b c = f}) : AnalyticAt ℂ f 0 :=
     (AppellHumbertData.differentiable_of_mem_thetaSpace
-      ((h.thetaSpace_eq_span_monomialSection m).ge hf)).analyticAt 0
+      ((L.thetaSpace_eq_span_monomialSection h.notMem h.two_mul_mem a₁ m).ge hf)).analyticAt 0
   have hdiff' {g : ℂ → ℂ} (hg : g ∈ Submodule.span ℂ {g | ∃ a b c : ℕ, c ≤ 1 ∧
       a + 2 * b + 3 * c = m ∧ L'.monomialSection t' (σ a₁) a b c = g}) : AnalyticAt ℂ g 0 :=
     (AppellHumbertData.differentiable_of_mem_thetaSpace
-      ((h'.thetaSpace_eq_span_monomialSection m).ge hg)).analyticAt 0
+      ((L'.thetaSpace_eq_span_monomialSection h'.notMem h'.two_mul_mem (σ a₁) m).ge hg)).analyticAt
+        0
   induction hf using Submodule.span_induction with
   | mem f hf =>
     obtain ⟨a, b, c, hc, rfl, rfl⟩ := hf
