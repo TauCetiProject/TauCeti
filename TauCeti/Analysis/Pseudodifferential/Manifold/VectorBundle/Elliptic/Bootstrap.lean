@@ -213,14 +213,14 @@ by a section `s`, solves `P f = Q(f, …, f)`, that is, the extension `P_k f ∈
 (`TauCeti.sectionWkpExtension`) is represented by `x ↦ Q x (s x, …, s x)`, then `f` is the Sobolev
 class of a smooth section of `E`. Here `f` need not satisfy the critical-order condition `q > n`
 of `exists_eq_ofContMDiffSection_of_sectionWkpExtension_represents_multilinear_apply`: the
-equation first places `f` in `W^{k,r}(E)`. -/
+equation first places `f` in `W^{k,r}(E)`. No condition relates the charts of `A` to the
+trivializations of `F`. -/
 theorem exists_eq_ofContMDiffSection_of_sectionWkpExtension_represents_multilinear_apply_of_inv_add
-    (h : ∀ i, closure (A.dom i) ⊆ (trivializationAt W F (A.center i)).baseSet) {k : ℕ}
+    {k : ℕ}
     (hP : P ∈ sectionClassicalPseudodifferentialOperators k)
     (hPe : IsSectionClassicalElliptic k P) (hk : 0 < k) {q qstar r : ℝ≥0∞} [Fact (1 ≤ q)]
     (hq : 1 < q) (hexp : qstar⁻¹ + k * (n : ℝ≥0∞)⁻¹ = q⁻¹)
-    (hr : Fintype.card ι * qstar⁻¹ = r⁻¹) (hqr : q ≤ r) (hr_top : r ≠ ⊤)
-    (hnr : (n : ℝ) < r.toReal)
+    (hr : Fintype.card ι * qstar⁻¹ = r⁻¹) (hqr : q ≤ r) (hnr : (n : ℝ) < r.toReal)
     (Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); ContinuousMultilinearMap ℝ (fun _ : ι ↦ V) W,
       fun x ↦ ContinuousMultilinearMap ℝ (fun _ : ι ↦ E x) (F x)⟯)
     {f : SobolevSection A volume q k} {s : ∀ x, E x} (hs : f.Represents s)
@@ -228,20 +228,25 @@ theorem exists_eq_ofContMDiffSection_of_sectionWkpExtension_represents_multiline
     ∃ t : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯,
       f = ofContMDiffSection A volume q k ⟨t, t.contMDiff.of_le ENat.LEInfty.out⟩ := by
   have : Fact (1 ≤ r) := ⟨(Fact.out : 1 ≤ q).trans hqr⟩
+  -- `n < r` forces `r < ∞`, since `(∞ : ℝ≥0∞).toReal = 0`.
+  have hr_top : r ≠ ⊤ := by
+    rintro rfl
+    exact (Nat.cast_nonneg n).not_gt (by simpa using hnr)
   -- If `q⋆ = ∞`, then `1/r = |ι|/q⋆ = 0`, that is, `r = ∞`.
   have hqstar : qstar ≠ ⊤ := fun h ↦ hr_top (by simpa [h] using hr.symm)
   -- The equation places `f` in `W^{k,r}(E)`: it is `f'` read in `W^{k,q}(E)`.
   obtain ⟨f', rfl, hf'⟩ :=
-    exists_ofExponentLEL_eq_of_sectionWkpExtension_represents_multilinear_apply A B h hP hPe
-      (p₀ := ⊤) hq hqstar hexp (by rwa [ENNReal.inv_top, zero_add]) hqr hr_top
-      (chartValueL_ofContMDiffSection_ae _ volume ⊤ 0 ⟨Q, Q.contMDiff.of_le zero_le⟩) hs hf
+    exists_ofExponentLEL_eq_of_sectionWkpExtension_represents_contMDiffSection_apply A B hP hPe
+      hq hqstar hexp hr hqr hr_top (ContMDiffSection.ofLE (𝕜 := ℝ) zero_le Q) hs
+      (by simpa only [ContMDiffSection.coe_ofLE] using hf)
   have hs' : f'.Represents s := fun i ↦ by
     simpa only [SectionChartData.coeFn_chartValueL_ofExponentLEL] using hs i
   -- Since `r > n`, the bootstrap lifts `f'` to every `W^{k+d,r}(E)`.
   refine exists_eq_ofContMDiffSection_of_forall_exists_chartValueL_ae_eq (q := r) fun d ↦ ?_
   obtain ⟨f'', hf'', -⟩ :=
     exists_lowerOrdersL_eq_of_sectionWkpExtension_represents_multilinear_apply A B hP hPe hk
-      (hq.trans_le hqr) hr_top (zero_add k) (by simpa using hnr) Q hs' hf' d
+      (hq.trans_le hqr) hr_top (zero_add k) (by simpa using hnr) Q hs'
+      (by simpa only [ContMDiffSection.coe_ofLE] using hf') d
   exact ⟨f'', fun i ↦ by
     rw [SectionChartData.coeFn_chartValueL_ofExponentLEL, ← hf'',
       SectionChartData.chartValueL_lowerOrdersL]⟩
@@ -279,7 +284,6 @@ smooth fibrewise bilinear map `E_x × E_x → F_x`. If `f ∈ W^{1,3}(E)`, repre
 `f ∈ L^{12}(E)` by the Sobolev embedding (`1/12 = 1/3 - 1/4`), `Q(f, f) ∈ L⁶(F)` by Hölder's
 inequality (`1/6 = 1/12 + 1/12`), hence `f ∈ W^{1,6}(E)`, and `6` exceeds the dimension. -/
 theorem exists_eq_ofContMDiffSection_of_sectionWkpExtension_represents_bilinear
-    (h : ∀ i, closure (A.dom i) ⊆ (trivializationAt W F (A.center i)).baseSet)
     (hD : D ∈ sectionClassicalPseudodifferentialOperators 1)
     (hDe : IsSectionClassicalElliptic 1 D)
     (Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace 4); ContinuousMultilinearMap ℝ (fun _ : Fin 2 ↦ V) W,
@@ -291,7 +295,7 @@ theorem exists_eq_ofContMDiffSection_of_sectionWkpExtension_represents_bilinear
         ⟨t, t.contMDiff.of_le ENat.LEInfty.out⟩ := by
   -- The equation places `f` in `W^{1,6}(E)`: it is `f'` read in `W^{1,3}(E)`.
   obtain ⟨f', rfl, hf'⟩ := exists_ofExponentLEL_eq_of_sectionWkpExtension_represents_bilinear A B
-    h hD hDe ⟨Q, Q.contMDiff.of_le zero_le⟩ hs hf
+    hD hDe ⟨Q, Q.contMDiff.of_le zero_le⟩ hs hf
   have hs' : f'.Represents s := fun i ↦ by
     simpa only [SectionChartData.coeFn_chartValueL_ofExponentLEL] using hs i
   -- Since `6 > 4`, the bootstrap at the exponent `6` makes `f'` smooth.
