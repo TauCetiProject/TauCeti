@@ -855,10 +855,21 @@ variable {K : AbstractSimplicialComplex ι} {n : ℕ}
 def barycenter (c : RealizationCell K n) : Realization K :=
   ⟨faceBarycenter K c.val, mem_realization_iff.2 ⟨_, c.val.property, faceBarycenter_mem K c.val⟩⟩
 
+/-- The barycentre of a cell is the barycentre of its face, in standard coordinates. -/
+theorem val_barycenter (c : RealizationCell K n) :
+    (c.barycenter : ι →₀ ℝ) = faceBarycenter K c.val :=
+  (rfl)
+
 /-- The barycentre of a cell lies in its open simplex. -/
 @[simp]
 theorem support_barycenter (c : RealizationCell K n) : c.barycenter.val.support = c.val.val :=
   support_faceBarycenter K c.val
+
+/-- The barycentre of an `n`-cell has coordinate `1 / (n + 1)` at each vertex of the cell and
+vanishes elsewhere. -/
+theorem barycenter_apply (c : RealizationCell K n) (v : ι) :
+    c.barycenter.val v = if v ∈ c.val.val then ((n : ℝ) + 1)⁻¹ else 0 := by
+  simp [val_barycenter, c.property]
 
 variable [LinearOrder ι]
 
@@ -867,7 +878,7 @@ variable [LinearOrder ι]
 @[simp]
 theorem barycenter_apply_vertexEmbedding (c : RealizationCell K n) (i : Fin (n + 1)) :
     c.barycenter.val (c.vertexEmbedding i) = ((n : ℝ) + 1)⁻¹ := by
-  simp [barycenter, c.property]
+  simp [barycenter_apply]
 
 /-- The coordinates of a point supported on the vertices of `c`, summed over those vertices, give
 `1`. -/
