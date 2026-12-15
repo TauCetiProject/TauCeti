@@ -41,7 +41,8 @@ nonzero scalar does not change whether the value vanishes. In the same way
 vector, `hp.eval_single_one_pderiv` expresses the value of `∂ₐ p` there as the coefficient of
 `X_j ^ n X_a` times the exponent of `X_a` in that monomial (so it equals the coefficient for
 `a ≠ j`), `hp.aeval_eq_sum_finsuppAntidiag` expands a value as a sum over the exponent
-vectors of degree `n`, `hp.constantCoeff_eq_zero` records that the constant coefficient vanishes in
+vectors of degree `n`, `hp.linearMap_apply_eq_sum_finsuppAntidiag` does the same for the value of
+a linear map at `p`, `hp.constantCoeff_eq_zero` records that the constant coefficient vanishes in
 positive degree, `hp.natDegree_aeval_le` bounds by `n` the degree of a substitution of
 polynomials of degree at most one (for a binary form, `hp.natDegree_aeval_X_one_le` specializes
 this to the dehomogenization `F(X, 1)`), `hp.homogeneousComponent_mul_right` records that
@@ -273,6 +274,16 @@ theorem aeval_eq_sum_finsuppAntidiag {σ R S : Type*} [Fintype σ] [DecidableEq 
   · rw [← Finsupp.degree_eq_sum]
     exact (hp.degree_eq_sum_deg_support hl).symm
   · rw [notMem_support_iff.mp hl, map_zero, zero_mul]
+
+/-- On the homogeneous polynomials of degree `n` in finitely many variables, a linear map is
+determined by its values on the monomials of degree `n`. -/
+theorem linearMap_apply_eq_sum_finsuppAntidiag {σ R M : Type*} [Fintype σ] [DecidableEq σ]
+    [CommSemiring R] [AddCommMonoid M] [Module R M] {p : MvPolynomial σ R} {n : ℕ}
+    (hp : p.IsHomogeneous n) (φ : MvPolynomial σ R →ₗ[R] M) :
+    φ p = ∑ d ∈ Finset.univ.finsuppAntidiag n, p.coeff d • φ (monomial d 1) := by
+  conv_lhs => rw [← aeval_X_left_apply p, hp.aeval_eq_sum_finsuppAntidiag, map_sum]
+  refine Finset.sum_congr rfl fun d _ ↦ ?_
+  simp [monomial_eq, Finsupp.prod_fintype, C_mul']
 
 /-- Without zero divisors, a homogeneous polynomial of degree at least two divides none of the
 variables. -/

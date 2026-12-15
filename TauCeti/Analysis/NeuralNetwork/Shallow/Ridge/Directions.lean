@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import Mathlib.Algebra.Polynomial.AlgebraMap
+public import TauCeti.Analysis.NeuralNetwork.Shallow.Ridge.Basic
 import Mathlib.Algebra.Polynomial.Roots
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.MvPolynomial
 import TauCeti.RingTheory.MvPolynomial.LineRestriction
@@ -42,8 +43,10 @@ of `u` is injective, and sends `∑ i, ⟪u i, a⟫ • X i` to `x ↦ ⟪a, x�
 
 ## Main results
 
-* `TauCeti.ridgeSpan_mono`, `TauCeti.ridgeSpan_union`, `TauCeti.const_mem_ridgeSpan_iff`,
-  `TauCeti.ridgeSpan_univ_smul`: the API of `ridgeSpan`.
+* `TauCeti.ridgeSpan_le_iff`, `TauCeti.ridgeSpan_mono`, `TauCeti.ridgeSpan_union`,
+  `TauCeti.const_mem_ridgeSpan_iff`, `TauCeti.ridgeSpan_univ_smul`: the API of `ridgeSpan`.
+* `TauCeti.denseOnCompacts_ridgeSpan_univ`: the ridge functions with arbitrary directions span a
+  subspace that is dense on compact sets.
 * `TauCeti.noHomogeneousVanishingOn_iff_of_orthonormalBasis`,
   `TauCeti.NoHomogeneousVanishingOn.mono`, `TauCeti.NoHomogeneousVanishingOn.nonempty`,
   `TauCeti.noHomogeneousVanishingOn_univ`, `TauCeti.noHomogeneousVanishingOn_univ_smul`,
@@ -70,9 +73,11 @@ open scoped RealInnerProductSpace Polynomial Pointwise
 
 namespace TauCeti
 
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-
 /-! ### Ridge functions with directions in a set -/
+
+section RidgeSpan
+
+variable {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E]
 
 /-- The ridge functions with directions in `Ω`: the linear span of the functions
 `x ↦ h ⟪a, x⟫` with `a ∈ Ω` and `h : ℝ → ℝ` continuous. For `Ω = Set.univ` this is the span of
@@ -89,6 +94,20 @@ theorem ridgeSpan_def (Ω : Set E) : ridgeSpan Ω =
 theorem comp_inner_mem_ridgeSpan {Ω : Set E} {a : E} (ha : a ∈ Ω) {h : ℝ → ℝ}
     (hh : Continuous h) : (fun x => h ⟪a, x⟫) ∈ ridgeSpan Ω :=
   Submodule.subset_span ⟨a, ha, h, hh, rfl⟩
+
+/-- A submodule contains `ridgeSpan Ω` if and only if it contains every ridge function with
+direction in `Ω`. -/
+theorem ridgeSpan_le_iff {Ω : Set E} {p : Submodule ℝ (E → ℝ)} :
+    ridgeSpan Ω ≤ p ↔ ∀ a ∈ Ω, ∀ h : ℝ → ℝ, Continuous h → (fun x => h ⟪a, x⟫) ∈ p := by
+  refine ⟨fun hp a ha h hh ↦ hp (comp_inner_mem_ridgeSpan ha hh), fun hp ↦ ?_⟩
+  rw [ridgeSpan_def, Submodule.span_le]
+  rintro _ ⟨a, ha, h, hh, rfl⟩
+  exact hp a ha h hh
+
+/-- With all directions allowed, `ridgeSpan` is the span of all ridge functions. -/
+theorem ridgeSpan_univ : ridgeSpan (univ : Set E) =
+    Submodule.span ℝ {g | ∃ (a : E) (h : ℝ → ℝ), Continuous h ∧ g = fun x => h ⟪a, x⟫} := by
+  simp only [ridgeSpan_def, mem_univ, true_and]
 
 /-- `ridgeSpan` is monotone in the set of directions. -/
 theorem ridgeSpan_mono : Monotone (ridgeSpan (E := E)) := fun _ _ hΩ ↦
@@ -127,10 +146,9 @@ theorem const_mem_ridgeSpan_iff {Ω : Set E} :
 directions in `Ω'` have directions in `Ω`: `h ⟪t • a, x⟫ = (s ↦ h (t * s)) ⟪a, x⟫`. -/
 theorem ridgeSpan_le_of_forall_exists_smul {Ω Ω' : Set E}
     (h : ∀ b ∈ Ω', ∃ a ∈ Ω, ∃ t : ℝ, b = t • a) : ridgeSpan Ω' ≤ ridgeSpan Ω := by
-  refine Submodule.span_le.mpr ?_
-  rintro _ ⟨b, hb, g, hg, rfl⟩
+  refine ridgeSpan_le_iff.mpr fun b hb g hg ↦ ?_
   obtain ⟨a, ha, t, rfl⟩ := h b hb
-  simpa only [SetLike.mem_coe, real_inner_smul_left, Function.comp_apply] using
+  simpa only [real_inner_smul_left, Function.comp_apply] using
     comp_inner_mem_ridgeSpan ha (hg.comp (by fun_prop : Continuous fun s : ℝ ↦ t * s))
 
 /-- `ridgeSpan Ω` depends only on the set `L(Ω) = (Set.univ : Set ℝ) • Ω` of real multiples of
@@ -141,6 +159,17 @@ theorem ridgeSpan_univ_smul (Ω : Set E) : ridgeSpan ((univ : Set ℝ) • Ω) =
       let ⟨t, _, a, ha, hb⟩ := mem_smul.mp hb
       ⟨a, ha, t, hb.symm⟩)
     (ridgeSpan_mono fun a ha ↦ by simpa using smul_mem_smul (mem_univ (1 : ℝ)) ha)
+
+end RidgeSpan
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+
+/-- The ridge functions with arbitrary directions span a subspace that is dense on compact sets
+(`TauCeti.denseOnCompacts_span_ridge`). -/
+theorem denseOnCompacts_ridgeSpan_univ :
+    DenseOnCompacts (ridgeSpan (univ : Set E) : Set (E → ℝ)) := by
+  rw [ridgeSpan_univ]
+  exact denseOnCompacts_span_ridge
 
 /-! ### No homogeneous polynomial vanishes on a set -/
 
@@ -276,13 +305,13 @@ theorem pow_inner_mem_span_pow_inner_iff (u : OrthonormalBasis ι ℝ E) (Ω : S
           MvPolynomial.eval (fun i => ⟪u i, c⟫) q = 0 := by
   have hℓ (a : E) : u.evalInner ((∑ i, (fun i => ⟪u i, a⟫) i • X i : MvPolynomial ι ℝ) ^ m) =
       fun x => ⟪a, x⟫ ^ m :=
-    funext fun x ↦ by rw [OrthonormalBasis.evalInner_apply, map_pow, u.eval_inner_sum_smul_X]
+    funext fun x ↦ by simpa using u.eval_inner_aeval_sum_smul_X a x (Polynomial.X ^ m)
   have himage : (fun a x => ⟪a, x⟫ ^ m) '' Ω = u.evalInner ''
       ((fun w : ι → ℝ ↦ (∑ i, w i • X i : MvPolynomial ι ℝ) ^ m) ''
         ((fun a i => ⟪u i, a⟫) '' Ω)) := by
     simp only [image_image]
     exact image_congr fun a _ ↦ (hℓ a).symm
-  rw [himage, ← hℓ c, Submodule.apply_mem_span_image_iff_mem_span u.injective_evalInner,
+  rw [himage, ← hℓ c, Submodule.apply_mem_span_image_iff_mem_span u.evalInner_injective,
     MvPolynomial.sum_smul_X_pow_mem_span_iff]
   simp only [forall_mem_image]
 
@@ -299,10 +328,9 @@ theorem polynomial_mem_span_ridgePolynomial_iff [Nontrivial E] (u : OrthonormalB
       ∀ q : MvPolynomial ι ℝ, q.IsHomogeneous m →
         (∀ a ∈ Ω, MvPolynomial.eval (fun i => ⟪u i, a⟫) q = 0) → q = 0 := by
   have : Nonempty ι := u.toBasis.index_nonempty
-  have hr (a x : E) (r : ℝ[X]) : eval (fun i => ⟪u i, x⟫)
-      (Polynomial.aeval (∑ i, ⟪u i, a⟫ • X i : MvPolynomial ι ℝ) r) = r.eval ⟪a, x⟫ := by
-    rw [Polynomial.aeval_eq_sum_range, map_sum, Polynomial.eval_eq_sum_range]
-    exact Finset.sum_congr rfl fun j _ ↦ by rw [smul_eval, map_pow, u.eval_inner_sum_smul_X]
+  have hr (a : E) (r : ℝ[X]) : u.evalInner
+      (Polynomial.aeval (∑ i, ⟪u i, a⟫ • X i : MvPolynomial ι ℝ) r) = fun x => r.eval ⟪a, x⟫ :=
+    funext fun x ↦ by rw [u.evalInner_apply, u.eval_inner_aeval_sum_smul_X]
   have hset : {g | ∃ a ∈ Ω, ∃ r : ℝ[X], r.natDegree ≤ m ∧ g = fun x => r.eval ⟪a, x⟫} =
       u.evalInner '' {g | ∃ w ∈ (fun a i => ⟪u i, a⟫) '' Ω,
         ∃ r : ℝ[X], r.natDegree ≤ m ∧
@@ -310,12 +338,12 @@ theorem polynomial_mem_span_ridgePolynomial_iff [Nontrivial E] (u : OrthonormalB
     ext g
     constructor
     · rintro ⟨a, ha, r, hrm, rfl⟩
-      exact ⟨_, ⟨_, ⟨a, ha, rfl⟩, r, hrm, rfl⟩, funext fun x ↦ hr a x r⟩
+      exact ⟨_, ⟨_, ⟨a, ha, rfl⟩, r, hrm, rfl⟩, hr a r⟩
     · rintro ⟨_, ⟨_, ⟨a, ha, rfl⟩, r, hrm, rfl⟩, rfl⟩
-      exact ⟨a, ha, r, hrm, funext fun x ↦ hr a x r⟩
+      exact ⟨a, ha, r, hrm, hr a r⟩
   have hp (p : MvPolynomial ι ℝ) : (fun x => eval (fun i => ⟪u i, x⟫) p) = u.evalInner p :=
     funext fun x ↦ (u.evalInner_apply p x).symm
-  simp_rw [hset, hp, Submodule.apply_mem_span_image_iff_mem_span u.injective_evalInner]
+  simp_rw [hset, hp, Submodule.apply_mem_span_image_iff_mem_span u.evalInner_injective]
   rw [MvPolynomial.forall_totalDegree_le_mem_span_aeval_iff]
   simp only [forall_mem_image]
 

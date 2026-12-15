@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.MvPolynomial.BinaryMonomial
 public import Mathlib.Data.Nat.Choose.Multinomial
 import Mathlib.Algebra.MvPolynomial.Coeff
 import Mathlib.Algebra.MvPolynomial.Funext
+import TauCeti.Data.Nat.Choose.Multinomial
 import TauCeti.RingTheory.MvPolynomial.Polarization
 
 /-!
@@ -159,8 +160,7 @@ theorem polynomialForm_sum_smul_X_pow_of_isHomogeneous (v : σ → 𝕜) {d : �
   refine Finset.sum_congr rfl fun α hα ↦ ?_
   have hdeg : α.sum (fun _ m ↦ m) = d := by
     simpa [Finsupp.sum_fintype] using (Finset.mem_finsuppAntidiag.mp hα).1
-  have hmult : (α.multinomial : 𝕜) ≠ 0 :=
-    Nat.cast_ne_zero.mpr (Finsupp.multinomial_eq α ▸ Nat.multinomial_pos _ _).ne'
+  have hmult : (α.multinomial : 𝕜) ≠ 0 := α.multinomial_cast_ne_zero
   simp only [coeff_linearCombination_X_pow_of_fintype, hdeg, ↓reduceIte,
     Finsupp.prod_fintype _ _ fun i ↦ pow_zero (v i), star_mul', star_natCast, star_prod,
     star_pow, Pi.star_apply, Algebra.algebraMap_self, RingHom.id_apply]

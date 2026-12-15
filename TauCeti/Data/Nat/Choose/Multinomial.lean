@@ -32,6 +32,8 @@ import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
   of length `∑ i, D i` into consecutive blocks of lengths `D i` along `finSigmaFinEquiv`, the same
   sum over the words with a fixed count vector `d i` in each block `i` factors over the blocks
   (`TauCeti.sum_filter_card_filter_finSigmaFinEquiv_prod_eq`).
+* Multinomial coefficients are nonzero in characteristic zero
+  (`Finsupp.multinomial_cast_ne_zero`).
 -/
 
 public section
@@ -98,6 +100,12 @@ theorem card_filter_forall_card_filter_eq {ι : Type*} [Fintype ι] [DecidableEq
   simp only [← funext_iff, sum_ite_eq', mem_piAntidiag, mem_univ, implies_true, and_true]
 
 end Finset
+
+/-- In characteristic zero, the multinomial coefficient of a finitely supported function is
+nonzero. -/
+theorem Finsupp.multinomial_cast_ne_zero {ι R : Type*} [AddMonoidWithOne R] [CharZero R]
+    (d : ι →₀ ℕ) : (d.multinomial : R) ≠ 0 :=
+  Nat.cast_ne_zero.mpr (d.multinomial_eq ▸ Nat.multinomial_pos _ _).ne'
 
 namespace TauCeti
 
