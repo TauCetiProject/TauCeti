@@ -44,7 +44,7 @@ theorem mono_hom (q : Q ⟶ X)
     rw [rlp_monomorphisms, modelCategoryQuillen.llp_rlp_I] at this
     exact this
   intro E B p hp
-  apply llp_hom_of_cofreeMod G q _ hq p
+  apply llp_inverseImage_ihom_hom_of_llp G q _ hq p
   rw [← (ihom.adjunction G).rlp_strictMap]
   rintro _ _ _ ⟨hi⟩
   rw [monomorphisms.iff] at hi
@@ -55,7 +55,7 @@ theorem anodyneExtensions_hom (q : Q ⟶ X)
     (hq : ((fibrations SSet).inverseImage (Mod.forget G)).llp q) :
     anodyneExtensions q.hom := by
   intro E B p hp
-  apply llp_hom_of_cofreeMod G q _ hq p
+  apply llp_inverseImage_ihom_hom_of_llp G q _ hq p
   rw [inverseImage_iff]
   rw [← fibration_iff] at hp ⊢
   infer_instance

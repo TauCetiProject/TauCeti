@@ -217,7 +217,7 @@ lemma cofreeModAdjunction_counit_app (Y : C) :
   rw [Mod.id_hom', Category.id_comp]
 
 /-- Forgetting modules preserves left lifting against maps whose cofree maps lie over `T`. -/
-theorem llp_hom_of_cofreeMod {Q X : Mod C A} (q : Q ⟶ X) (T : MorphismProperty C)
+theorem llp_inverseImage_ihom_hom_of_llp {Q X : Mod C A} (q : Q ⟶ X) (T : MorphismProperty C)
     (hq : (T.inverseImage (Mod.forget A)).llp q) : (T.inverseImage (ihom A)).llp q.hom :=
   -- The identity witness uses the definitional equality cofreeMod A ⋙ Mod.forget A = ihom A.
   (cofreeModAdjunction A).strictMap_llp_le_llp (P := T.inverseImage (Mod.forget A))
