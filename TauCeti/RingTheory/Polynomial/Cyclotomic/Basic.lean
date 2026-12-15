@@ -15,8 +15,8 @@ import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
 /-!
 # Basic identities for cyclotomic polynomials
 
-`Polynomial.cyclotomic_five` gives the fifth cyclotomic polynomial as the finite geometric
-sum `X⁴ + X³ + X² + X + 1` over any ring.
+`Polynomial.cyclotomic_four` and `Polynomial.cyclotomic_five` give the fourth and fifth cyclotomic
+polynomials as `X² + 1` and as the finite geometric sum `X⁴ + X³ + X² + X + 1`, over any ring.
 
 Mathlib defines `Φ₅` abstractly, as a product over primitive roots of unity, and only unfolds it
 to a sum through `Polynomial.cyclotomic_prime`. Recording the expanded form once, as a `simp`
@@ -25,7 +25,8 @@ the concrete coefficients directly. It is used for the factorisation of `Φ₅` 
 containing `√5` in `TauCeti.RingTheory.Polynomial.Cyclotomic.SqrtFive`, and to identify
 `X⁴ + X³ + X² + X + 1` with `Φ₅` in the worked quartic examples in
 `TauCeti.FieldTheory.GaloisGroups.Quartic.Examples`, where its Galois group over `ℚ` is
-computed as `(ℤ/5)ˣ`.
+computed as `(ℤ/5)ˣ`. The expanded `Φ₄` gives the values of Kontsevich's element at the primitive
+fourth roots of unity in `TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Factorial.Taylor`.
 
 `Polynomial.cyclotomic_twelve`, `Polynomial.cyclotomic_eighteen` and
 `Polynomial.cyclotomic_thirty` expand `Φ₁₂`, `Φ₁₈` and `Φ₃₀` in the same way, which is what is
@@ -67,6 +68,16 @@ of `Φ_p(X + 1)` at `p`, and it computes the Newton polygon of `Φ_p(X + 1)` ove
 public section
 
 namespace Polynomial
+
+/-- The fourth cyclotomic polynomial is `X ^ 2 + 1`. -/
+@[simp]
+theorem cyclotomic_four (R : Type*) [Ring R] : cyclotomic 4 R = X ^ 2 + 1 := by
+  suffices cyclotomic 4 ℤ = X ^ 2 + 1 by
+    rw [← map_cyclotomic_int, this]
+    simp
+  rw [show (4 : ℕ) = 2 * 2 from rfl,
+    ← cyclotomic_expand_eq_cyclotomic Nat.prime_two (dvd_refl 2), cyclotomic_two]
+  simp only [map_add, expand_X, map_one]
 
 /-- The fifth cyclotomic polynomial is `X ^ 4 + X ^ 3 + X ^ 2 + X + 1`. -/
 @[simp]

@@ -152,12 +152,10 @@ theorem evalRoot_kontsevich_of_cyclotomic_four [Ring B] [Algebra R B] (ζ : B)
     evalRoot (S := {m | 0 < m}) (n := 4) (by simp) ζ hζ (kontsevich R) = 8 - 3 * ζ := by
   have hd : cyclotomic 4 R ∣ factorialPoly R 4 := by
     simpa using cyclotomic_pow_dvd_factorialPoly (R := R) (d := 4) (k := 1) (N := 4) le_rfl
-  have h4 : cyclotomic 4 R = X ^ 2 + 1 := by
-    simpa [cyclotomic_two] using
-      (cyclotomic_expand_eq_cyclotomic Nat.prime_two (dvd_refl 2) R).symm
   have h : ∑ m ∈ range 4, 1 * factorialPoly R m = 8 - 3 * X +
       (-X ^ 4 + X ^ 3 + 2 * X ^ 2 - 4) * cyclotomic 4 R := by
-    simp only [one_mul, sum_range_succ, sum_range_zero, factorialPoly_succ, factorialPoly_zero, h4]
+    simp only [one_mul, sum_range_succ, sum_range_zero, factorialPoly_succ, factorialPoly_zero,
+      cyclotomic_four]
     ring
   rw [kontsevich_def, evalRoot_factorialSeries_eq_aeval (by simp) ζ hζ _ hd h]
   simp [map_ofNat]
