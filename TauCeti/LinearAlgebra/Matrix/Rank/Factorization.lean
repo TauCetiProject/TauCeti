@@ -24,8 +24,8 @@ rank at most `r` is fixed by left multiplication by a product `U * W` of matrice
 
 * `Matrix.exists_unit_eq_mul_of_rank_factorization`: two exact-rank factorizations
   differ by a unit on the intermediate space.
-* `Matrix.exists_unit_eq_mul_of_full_rank_factorization`: so do two factorizations of a square
-  matrix of full rank through any finite intermediate type.
+* `Matrix.exists_unit_eq_mul_of_rank_eq_card`: so do two factorizations of a square matrix of
+  full rank through any finite intermediate type.
 * `Matrix.exists_mul_mul_eq_self_of_rank_le`: a matrix `M` of rank at most `r` satisfies
   `U * W * M = M` for some `U` with `r` columns and `W` with `r` rows.
 
@@ -92,7 +92,7 @@ theorem exists_unit_eq_mul_of_rank_factorization {ι : Type*} [Fintype ι] [Deci
 invertible matrix `W` on `ι`: through a fixed `e : n ⊕ Fin k ≃ ι`, the columns of `W` are those
 of `R`, followed by a basis of the kernel of `L`. Then `R` is the first block of columns of `W`,
 and `L * W` is `M` followed by zero columns. -/
-private theorem exists_unit_of_full_rank_factorization {n : Type*} [Fintype n] [DecidableEq n]
+private theorem exists_unit_of_rank_eq_card {n : Type*} [Fintype n] [DecidableEq n]
     {ι : Type*}
     [Fintype ι] [DecidableEq ι] {k : ℕ} (e : n ⊕ Fin k ≃ ι) {M : Matrix n n 𝕜}
     (hM : M.rank = Fintype.card n) {L : Matrix n ι 𝕜} {R : Matrix ι n 𝕜} (h : M = L * R) :
@@ -127,7 +127,7 @@ private theorem exists_unit_of_full_rank_factorization {n : Type*} [Fintype n] [
 /-- Two factorizations through any finite type `ι` of a square matrix `M` of full rank differ by
 an invertible change of basis on `ι`. Unlike `Matrix.exists_unit_eq_mul_of_rank_factorization`,
 the rank of `M` is the size of `M`, which may be smaller than `Fintype.card ι`. -/
-theorem exists_unit_eq_mul_of_full_rank_factorization {n : Type*} [Fintype n] {ι : Type*}
+theorem exists_unit_eq_mul_of_rank_eq_card {n : Type*} [Fintype n] {ι : Type*}
     [Fintype ι] [DecidableEq ι] {M : Matrix n n 𝕜} (hM : M.rank = Fintype.card n)
     {L L' : Matrix n ι 𝕜} {R R' : Matrix ι n 𝕜} (h : M = L * R) (h' : M = L' * R') :
     ∃ g : (Matrix ι ι 𝕜)ˣ,
@@ -137,8 +137,8 @@ theorem exists_unit_eq_mul_of_full_rank_factorization {n : Type*} [Fintype n] {�
     R.rank_le_card_height
   have e : n ⊕ Fin (Fintype.card ι - Fintype.card n) ≃ ι :=
     Fintype.equivOfCardEq (by rw [Fintype.card_sum, Fintype.card_fin]; omega)
-  obtain ⟨W, hR, hL⟩ := exists_unit_of_full_rank_factorization e hM h
-  obtain ⟨W', hR', hL'⟩ := exists_unit_of_full_rank_factorization e hM h'
+  obtain ⟨W, hR, hL⟩ := exists_unit_of_rank_eq_card e hM h
+  obtain ⟨W', hR', hL'⟩ := exists_unit_of_rank_eq_card e hM h'
   refine ⟨W * W'⁻¹, ?_, ?_⟩
   · simp [Units.val_mul, ← Matrix.mul_assoc, hL, ← hL']
   · simp [hR, Units.val_mul, ← Matrix.mul_assoc, ← hR']

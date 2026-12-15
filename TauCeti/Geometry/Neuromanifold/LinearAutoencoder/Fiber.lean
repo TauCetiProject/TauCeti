@@ -160,7 +160,7 @@ theorem identifiableAt_glSetoid_iff (q : Matrix (Fin p) (Fin n) K × Matrix (Fin
       rcases le_total p n with h | h
       · exact exists_unit_eq_mul_of_rank_factorization
           (by rw [hv, hrank, min_eq_left h, Fintype.card_fin]) rfl hv
-      · exact exists_unit_eq_mul_of_full_rank_factorization
+      · exact exists_unit_eq_mul_of_rank_eq_card
           (by rw [hv, hrank, min_eq_right h, Fintype.card_fin]) rfl hv
     exact glSetoid_iff.2 ⟨g⁻¹, Prod.ext hR (by rw [inv_inv, hL])⟩
 
