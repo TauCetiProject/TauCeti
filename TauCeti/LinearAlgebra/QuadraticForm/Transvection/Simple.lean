@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.QuadraticForm.Transvection.Iwasawa
 import TauCeti.LinearAlgebra.QuadraticForm.Transvection.Commutator
 import TauCeti.LinearAlgebra.QuadraticForm.Transvection.Primitive
+import TauCeti.LinearAlgebra.QuadraticForm.UInvariant.TotallyIsotropic
 
 /-!
 # Simplicity of the central quotient of the elementary orthogonal group
@@ -18,7 +19,9 @@ If the polar form of `Q` is nondegenerate, `Q` vanishes on a plane (Witt index a
 the dimension of `V` is greater than four, then the quotient of `EO(Q)` by its centre is a simple
 group (`QuadraticMap.isSimpleGroup_quotient_center_elementaryOrthogonalGroup_of_four_lt_rank`).
 There is no hypothesis on the field, which may have two or three elements, and none of finite
-dimension.
+dimension. Over a finite field a quadratic space of dimension greater than four contains a plane
+on which the form vanishes, so there the hypothesis on the Witt index is automatic
+(`QuadraticMap.isSimpleGroup_quotient_center_elementaryOrthogonalGroup_of_finite`).
 
 The proof is Iwasawa's criterion
 (`QuadraticMap.isSimpleGroup_quotient_center_elementaryOrthogonalGroup`) for the action of `EO(Q)`
@@ -64,5 +67,17 @@ theorem isSimpleGroup_quotient_center_elementaryOrthogonalGroup_of_four_lt_rank
   have := isPreprimitive_singularPointsSubMulAction hQ hV le_rfl
     (elementaryOrthogonalGroup_le_orthogonalGroup (Q := Q))
   exact isSimpleGroup_quotient_center_elementaryOrthogonalGroup hQ hW hW₂
+
+/-- **Over a finite field the central quotient of the elementary orthogonal group is simple.**
+Let `Q` be a quadratic form with nondegenerate polar form on a space of dimension greater than
+four over a finite field, of any characteristic. Then the quotient of the elementary orthogonal
+group by its centre is simple. -/
+theorem isSimpleGroup_quotient_center_elementaryOrthogonalGroup_of_finite [Finite K]
+    (hQ : (polarBilin Q).Nondegenerate) (hV : 4 < Module.rank K V) :
+    IsSimpleGroup
+      (elementaryOrthogonalGroup Q ⧸ Subgroup.center (elementaryOrthogonalGroup Q)) := by
+  obtain ⟨W, hW, hW₂⟩ :=
+    Q.exists_isTotallyIsotropic_finrank_eq_of_finite (k := 2) (by exact_mod_cast hV)
+  exact isSimpleGroup_quotient_center_elementaryOrthogonalGroup_of_four_lt_rank hQ hW hW₂.ge hV
 
 end QuadraticMap

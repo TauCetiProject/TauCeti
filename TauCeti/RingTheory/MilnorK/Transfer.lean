@@ -67,7 +67,8 @@ finite places, since the residues are linear over `K_*ᴹ(F)`, and its residue a
   `TauCeti.MilnorK.coe_simpleTransfer_eq_neg_ratFuncInftyResidue`: `N_π(x) = -∂_∞(y)` for any `y`
   with residue `x` at `π` and zero at the other finite places.
 * `TauCeti.MilnorK.neg_ratFuncInftyResidue_eq_finsum`: Weil's formula
-  `-∂_∞(y) = Σ_π N_π(∂_π y)`.
+  `-∂_∞(y) = Σ_π N_π(∂_π y)`, a sum with only finitely many nonzero terms
+  (`TauCeti.MilnorK.hasFiniteSupport_ratFuncPlaceTransfer_ratFuncTotalResidue`).
 * `TauCeti.MilnorK.ratFuncPlaceTransfer_degreeMap_algebraMap`,
   `TauCeti.MilnorK.simpleTransfer_degreeMap_algebraMap`: `N_π(res_π x) = deg(π) x` and
   `N_{a/F}(res x) = [F⟮a⟯ : F] x`.
@@ -100,16 +101,6 @@ variable {F : Type*} [Field F]
 /-! ### The transfer at the finite places of `F(t)` -/
 
 variable (F) in
-/-- The residue at infinity `K_{n+1}ᴹ(F(t)) → K_nᴹ(F)` in degree `n + 1`. -/
-private noncomputable def degreeInftyResidue (n : ℕ) :
-    degree (RatFunc F) (n + 1) →ₗ[ℤ] degree F n :=
-  (ratFuncInftyResidue F).toIntLinearMap.restrict fun _ hx ↦ ratFuncInftyResidue_mem_degree hx
-
-private theorem coe_degreeInftyResidue_apply {n : ℕ} (y : degree (RatFunc F) (n + 1)) :
-    (degreeInftyResidue F n y : MilnorK F) = ratFuncInftyResidue F y :=
-  LinearMap.coe_restrict_apply _ y
-
-variable (F) in
 /-- **The transfer at the finite places of `F(t)`**: the additive map
 `N : ⊕_π K_nᴹ(F[t]/(π)) → K_nᴹ(F)`, the sum over the monic irreducible polynomials `π`,
 characterized by `N(∂ y) = -∂_∞(y)` on `K_{n+1}ᴹ(F(t))`
@@ -119,7 +110,7 @@ and `∂_∞` is the residue at infinity. Its component at `π` is the transfer 
 noncomputable def ratFuncTransfer (n : ℕ) :
     (⨁ π : {π : F[X] // π.Monic ∧ Irreducible π}, degree (F[X] ⧸ Ideal.span {(π : F[X])}) n) →ₗ[ℤ]
       degree F n :=
-  -((degreeInftyResidue F n).comp
+  -((degreeRatFuncInftyResidue F n).comp
     ((bassTateEquiv F n).symm.toLinearMap.comp (LinearMap.inr ℤ _ _)))
 
 /-- **The defining property of the transfer**: `N(∂ y) = -∂_∞(y)` for `y ∈ K_{n+1}ᴹ(F(t))`. -/
@@ -133,7 +124,7 @@ theorem coe_ratFuncTransfer_ratFuncTotalResidue {n : ℕ} (y : degree (RatFunc F
     rw [map_add, LinearEquiv.apply_symm_apply, bassTateEquiv_degreeMap_ratFunc_C]
     ext : 1 <;> simp
   conv_rhs => rw [hy]
-  simp [ratFuncTransfer, coe_degreeInftyResidue_apply, coe_degreeMap]
+  simp [ratFuncTransfer, coe_degreeMap]
 
 /-- **Uniqueness of the transfer**: an additive map `N'` with `N'(∂ y) = -∂_∞(y)` for every
 `y ∈ K_{n+1}ᴹ(F(t))` is the transfer. -/
@@ -199,6 +190,14 @@ theorem coe_ratFuncPlaceTransfer_eq_neg_ratFuncInftyResidue {n : ℕ}
     simp [hπ]
   · rw [hp p h, DirectSum.of_eq_of_ne _ _ _ h, ZeroMemClass.coe_zero]
 
+/-- Only finitely many terms `N_π(∂_π y)` of Weil's formula are nonzero: they are the
+coefficients of the image of `∂ y` under the transfers, applied coefficientwise. -/
+theorem hasFiniteSupport_ratFuncPlaceTransfer_ratFuncTotalResidue {n : ℕ}
+    (y : degree (RatFunc F) (n + 1)) :
+    Function.HasFiniteSupport fun π ↦ ratFuncPlaceTransfer F n π (ratFuncTotalResidue F n y π) := by
+  simpa [Function.HasFiniteSupport, Function.support] using DFinsupp.finite_support
+    (DFinsupp.mapRange.linearMap (ratFuncPlaceTransfer F n) (ratFuncTotalResidue F n y))
+
 /-- **Weil's formula**: `-∂_∞(y) = Σ_π N_π(∂_π y)` for `y ∈ K_{n+1}ᴹ(F(t))`, the sum over the monic
 irreducible polynomials `π`, all but finitely many of whose terms vanish. -/
 theorem neg_ratFuncInftyResidue_eq_finsum {n : ℕ} (y : degree (RatFunc F) (n + 1)) :
@@ -209,8 +208,11 @@ theorem neg_ratFuncInftyResidue_eq_finsum {n : ℕ} (y : degree (RatFunc F) (n +
     finsum_eq_sum_of_support_subset _ (s := (ratFuncTotalResidue F n y).support) ?_]
   · conv_lhs => rw [← DirectSum.sum_support_of (ratFuncTotalResidue F n y)]
     simp only [map_sum, Submodule.coe_sum, ratFuncTransfer_of]
-  · refine fun π hπ ↦ DFinsupp.mem_support_iff.2 fun h ↦ hπ ?_
-    simp [h]
+  · -- A term is nonzero only where the transfers of `∂ y`, applied coefficientwise, are.
+    refine fun π hπ ↦ DFinsupp.support_mapRange (f := fun π ↦ ratFuncPlaceTransfer F n π)
+      (hf := fun π ↦ map_zero _) ?_
+    rw [DFinsupp.mem_support_iff, DFinsupp.mapRange_apply]
+    exact Function.support_comp_subset (ZeroMemClass.coe_zero _) _ hπ
 
 /-- The class `x {π}` of `F(t)`, for `x ∈ K_nᴹ(F)` and a monic irreducible polynomial `π`, has
 residue `res_π x` at `π`, the image of `x` in `K_nᴹ(F[t]/(π))`. -/
