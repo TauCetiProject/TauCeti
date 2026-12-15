@@ -13,9 +13,10 @@ import TauCeti.Topology.Order.Cadlag
 /-!
 # Continuity of evaluations on the Skorokhod space
 
-Evaluation at a time is continuous at a half-line càdlàg path exactly when the path is
-continuous at that time. In particular, evaluation at time zero is continuous everywhere. The
-results hold for paths valued in an arbitrary extended pseudometric space.
+Evaluation at a time `t` is continuous at a half-line càdlàg path exactly when the path is
+continuous at `t`, and evaluation at time `0` is continuous everywhere. Together, these give
+continuity of evaluation at `t` at every path continuous at `t`. The results hold for paths
+valued in an arbitrary extended pseudometric space.
 
 Consequently, J1 convergence of paths gives convergence of their values at every time where the
 limit is continuous, that is, at all but countably many times
@@ -25,7 +26,6 @@ limit is continuous, that is, at all but countably many times
 
 * `TauCeti.Cadlag.continuousAt_eval_iff`: the characterization of continuity of an evaluation.
 * `TauCeti.Cadlag.continuous_eval_zero`: continuity of evaluation at the initial time.
-* `TauCeti.Cadlag.continuousAt_eval`: continuity of fixed-time and initial-time evaluations.
 
 ## References
 
@@ -144,11 +144,5 @@ theorem continuous_eval_zero : Continuous fun y : Cadlag E ↦ y 0 := by
   intro x
   exact continuousAt_eval_of_continuousAt
     (x.isCadlag.isRightContinuous 0 |>.continuousAt_of_isBot isBot_zero)
-
-/-- Evaluation at `t` is continuous at every path continuous at `t`, and evaluation at `0` is
-continuous. -/
-theorem continuousAt_eval (hx : ContinuousAt x t) :
-    ContinuousAt (fun y : Cadlag E ↦ y t) x ∧ Continuous fun y : Cadlag E ↦ y 0 :=
-  ⟨continuousAt_eval_iff.2 hx, continuous_eval_zero⟩
 
 end TauCeti.Cadlag
