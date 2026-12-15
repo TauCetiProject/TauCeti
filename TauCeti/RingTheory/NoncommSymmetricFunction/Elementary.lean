@@ -129,6 +129,7 @@ theorem esymm_two : esymm R 2 = hsymm R 1 * hsymm R 1 - hsymm R 2 := by
   abel
 
 /-- **`E_n` lies in degree `n`.** -/
+@[simp]
 theorem esymm_mem_homogeneousSubmodule (n : ℕ) : esymm R n ∈ homogeneousSubmodule R n := by
   induction n using Nat.strong_induction_on with
   | _ n ih =>
