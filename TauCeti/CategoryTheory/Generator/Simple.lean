@@ -106,8 +106,8 @@ theorem isSeparator_iff_forall_exists_epi_simple (G : C) [Projective G] :
     exact IsZero.of_epi_eq_zero p (by
       rw [← Projective.factorThru_comp p q, ← Category.assoc, ht, zero_comp])
 
-/-- Given a family of projectives whose quotients include all simple objects, their
-biproduct is a separator. -/
+/-- In an abelian category with coatomic subobject lattices, a biproduct of projective
+objects is a separator if every simple object is a quotient of some summand. -/
 theorem isSeparator_biproduct_of_forall_exists_epi_simple {ι : Type*} (E : ι → C)
     [HasBiproduct E] [∀ i, Projective (E i)]
     (h : ∀ (S : C) [Simple S], ∃ (i : ι) (p : E i ⟶ S), Epi p) :
@@ -119,8 +119,9 @@ theorem isSeparator_biproduct_of_forall_exists_epi_simple {ι : Type*} (E : ι �
 
 attribute [local instance] Abelian.hasFiniteBiproducts
 
-/-- With enough projectives and finitely many simple classes, one can take the sum of
-arbitrary projectives over the simple representatives as a projective generator. -/
+/-- In an abelian category with coatomic subobject lattices, enough projectives and
+finitely many simple classes, one obtains a projective generator by summing projective
+objects mapping onto the simple representatives. -/
 theorem exists_projective_separator_of_finite_simpleClasses [EnoughProjectives C]
     [Finite (SimpleClasses C)] : ∃ G : C, Projective G ∧ IsSeparator G := by
   let E := fun S : SimpleClasses C ↦ Projective.over S.repr
