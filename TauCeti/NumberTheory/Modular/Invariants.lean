@@ -37,8 +37,8 @@ width at `∞` of the conjugate `σ⁻¹ (±Γ') σ` of the lift `±Γ' = Γ'.li
 the cusp `σ ∞` of `Γ'`.
 
 The **invariant vector** `TauCeti.ModularGroup.invariantVector Γ' e = (n, g, ε₂, ε₃, widths)`
-collects these numbers. Besides renumbering and conjugation, it is unchanged by two symmetries
-under which every source in the literature reads the same subgroup:
+collects these numbers. Besides renumbering and conjugation, it is unchanged by two further
+operations:
 
 * the **mirror** `J Γ' J⁻¹`, `J = diag(-1, 1)`, whose modular triple is the mirror
   `(σ1 σ0⁻¹ σ1⁻¹, σ1⁻¹, σinf⁻¹)` of that of `Γ'` (`TauCeti.ModularGroup.conjJAut`);
@@ -99,9 +99,12 @@ one and not of the other.
 * C. Kurth and L. Long, *Computations with finite index subgroups of `PSL₂(ℤ)` using Farey
   symbols*, in *Advances in Algebra and Combinatorics*, World Scientific (2008), 225–242,
   arXiv:0710.1835 (the coset permutations and the invariants they determine).
+* D. Berghaus, H. Monien and D. Radchenko, *A database of modular forms on noncongruence
+  subgroups*, arXiv:2301.02135, §2, equation (2.5) (the source of the LMFDB's `noncong` rows
+  `(permS, permR, permT)`, and of the subgroups of index `7`).
 * D. Berghaus, H. Monien and D. Radchenko, *On the computation of modular forms on noncongruence
-  subgroups*, Math. Comp. (2024) (the right-coset convention of the LMFDB tables, and the
-  subgroups of index `7`).
+  subgroups*, Math. Comp. (2024), arXiv:2207.13365, §2 (the right-coset convention of these
+  rows).
 -/
 
 open Equiv Matrix Matrix.SpecialLinearGroup
@@ -596,9 +599,9 @@ theorem not_equivalent_mirror_indexSevenTriple :
     simp only [mirror_σinf, mirror_σ1, indexSevenTriple_σinf, indexSevenTriple_σ1]
     decide +kernel
   apply h2
-  have hconj (σ : Perm (Fin 7)) : τ * σ * τ⁻¹ = MulAut.conj τ σ := (rfl)
   rw [← hτ]
-  simp only [smul_σinf, smul_σ1, hconj, ← map_inv, ← map_pow, ← map_mul, h1, map_one]
+  simp only [smul_σinf, smul_σ1, ← MulAut.conj_apply, ← map_inv, ← map_pow, ← map_mul, h1,
+    map_one]
 
 section IndexSeven
 
