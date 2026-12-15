@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Int.Interval
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Skew.Schur
+import TauCeti.Combinatorics.Young.Rect.Partitions
 import TauCeti.LinearAlgebra.ExteriorPower.Plucker
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Straightening
 
@@ -42,9 +43,9 @@ functions, defined through the Hall inner product, as polynomials in the `h_m` o
 Since `s_(λ/μ) = (⟨s_μ, ·⟩ ⊗ id)(Δ s_λ)`, the identity is read off an expansion of `Δ s_λ`. The
 comultiplication `Δ` is an algebra homomorphism with `Δ h_m = ∑_(p + q = m) h_p ⊗ h_q`, so applying
 it to the Jacobi--Trudi determinant of `s_λ` gives the determinant of a product of an
-`l × (c + l)` matrix and a `(c + l) × l` matrix, with entries `1 ⊗ h_(λᵢ - i - (c - k))` and
+`l × (l + c)` matrix and a `(l + c) × l` matrix, with entries `1 ⊗ h_(λᵢ - i - (c - k))` and
 `h_(c - k + j) ⊗ 1`, for any `c ≥ λ₀`. The Cauchy--Binet formula expands it over the `l`-subsets
-`k₀ < ⋯ < k_(l-1)` of the middle index `Fin (c + l)`. The left factor of the term of such a subset
+`k₀ < ⋯ < k_(l-1)` of the middle index `Fin (l + c)`. The left factor of the term of such a subset
 is the Jacobi--Trudi determinant of the integer sequence `(c - k_r + r)_r`; its shifted entries
 `c + l - 1 - k_r` strictly decrease, so by the straightening rule it is the Schur function `s_ν`
 of the diagram `ν` with these beta-numbers. This gives
@@ -111,20 +112,20 @@ private theorem comul_hsymmInt_eq_sum_fin (m c : ℤ) {N : ℕ} (hm : m ≤ c) (
 
 /-- **The coproduct of a Schur function as a sum of skew Jacobi--Trudi determinants.** For a
 diagram `λ` with at most `l` rows and `c ≥ λ₀`, `Δ s_λ` is the sum, over the `l`-subsets
-`k₀ < ⋯ < k_(l-1)` of `Fin (c + l)`, of the Jacobi--Trudi determinant of `(c - k_r + r)_r` tensored
+`k₀ < ⋯ < k_(l-1)` of `Fin (l + c)`, of the Jacobi--Trudi determinant of `(c - k_r + r)_r` tensored
 with `det (h_(λᵢ - i - (c - k_j)))`. This is the Cauchy--Binet expansion of `Δ` applied to the
 Jacobi--Trudi determinant of `s_λ`. -/
 private theorem comul_of_stableSchur_eq_sum (outer : YoungDiagram) {l c : ℕ}
     (houter : outer.colLen 0 ≤ l) (hc : outer.rowLen 0 ≤ c) :
     Coalgebra.comul (R := R) (of _ outer.card (stableSchur R (shapePartition outer))) =
-      ∑ T : Set.powersetCard (Fin (c + l)) l,
+      ∑ T : Set.powersetCard (Fin (l + c)) l,
         schurInt R (fun r : Fin l => (c : ℤ) - (ofFinEmbEquiv.symm T r : ℕ) + (r : ℕ)) ⊗ₜ[R]
           (Matrix.of fun i j : Fin l => hsymmInt R
             ((outer.rowLen i : ℤ) - (i : ℕ) - (c - (ofFinEmbEquiv.symm T j : ℕ)))).det := by
   -- The two rectangular factors of the image of the Jacobi--Trudi matrix under `Δ`.
-  set A : Matrix (Fin l) (Fin (c + l)) (SymmetricFunction R ⊗[R] SymmetricFunction R) :=
+  set A : Matrix (Fin l) (Fin (l + c)) (SymmetricFunction R ⊗[R] SymmetricFunction R) :=
     Matrix.of fun i k => 1 ⊗ₜ hsymmInt R ((outer.rowLen i : ℤ) - (i : ℕ) - (c - (k : ℕ)))
-  set B : Matrix (Fin (c + l)) (Fin l) (SymmetricFunction R ⊗[R] SymmetricFunction R) :=
+  set B : Matrix (Fin (l + c)) (Fin l) (SymmetricFunction R ⊗[R] SymmetricFunction R) :=
     Matrix.of fun k j => hsymmInt R ((c : ℤ) - (k : ℕ) + (j : ℕ)) ⊗ₜ 1
   have hAB : (Bialgebra.comulAlgHom R (SymmetricFunction R)).mapMatrix
       (Matrix.of fun i j : Fin l => hsymmInt R ((outer.rowLen i : ℤ) - (i : ℕ) + (j : ℕ))) =
@@ -132,7 +133,7 @@ private theorem comul_of_stableSchur_eq_sum (outer : YoungDiagram) {l c : ℕ}
     ext i j : 1
     have hi : outer.rowLen i ≤ c := (outer.rowLen_anti 0 i (Nat.zero_le _)).trans hc
     rw [AlgHom.mapMatrix_apply, Matrix.map_apply, Matrix.of_apply, Bialgebra.comulAlgHom_apply,
-      comul_hsymmInt_eq_sum_fin (N := c + l) _ ((c : ℤ) + (j : ℕ)) (by omega) (by omega),
+      comul_hsymmInt_eq_sum_fin (N := l + c) _ ((c : ℤ) + (j : ℕ)) (by omega) (by omega),
       Matrix.mul_apply]
     refine Finset.sum_congr rfl fun k _ => ?_
     simp only [A, B, Matrix.of_apply, Algebra.TensorProduct.tmul_mul_tmul, one_mul, mul_one]
@@ -162,39 +163,33 @@ private theorem comul_of_stableSchur_eq_sum (outer : YoungDiagram) {l c : ℕ}
     Algebra.TensorProduct.includeLeft_apply, Algebra.TensorProduct.tmul_mul_tmul, one_mul,
     mul_one, schurInt_def]
 
-/-- For `μ₀ ≤ c`, the beta-numbers of `μ` relative to `l` are at most `c + l - 1`. -/
-private theorem betaNumber_le (μ : YoungDiagram) {l c r : ℕ} (hc : μ.rowLen 0 ≤ c) (hr : r < l) :
-    μ.betaNumber l r ≤ c + l - 1 := by
-  have := μ.rowLen_anti 0 r (Nat.zero_le _)
-  rw [YoungDiagram.betaNumber_def]
-  omega
-
-/-- The `l`-subset of the window `Fin (c + l)` attached to a diagram `μ` with `μ₀ ≤ c`, listed
-increasingly: `k_r = c + l - 1 - βᵣ` for the beta-numbers `βᵣ` of `μ` relative to `l`. -/
-private def betaEmbedding (μ : YoungDiagram) {l c : ℕ} (hc : μ.rowLen 0 ≤ c) :
-    Fin l ↪o Fin (c + l) :=
-  OrderEmbedding.ofStrictMono
-    (fun r => ⟨c + l - 1 - μ.betaNumber l r, by have := r.isLt; omega⟩) fun r s hrs => by
-      have h1 : μ.betaNumber l s < μ.betaNumber l r := μ.strictAnti_betaNumber l hrs
-      have := betaNumber_le μ hc r.isLt
-      simp only [Fin.mk_lt_mk]
-      omega
+/-- The `l`-subset of the window `Fin (l + c)` attached to a diagram `μ` in the `l × c`
+rectangle, listed increasingly: `k_r = c + l - 1 - βᵣ` for the beta-numbers `βᵣ` of `μ` relative
+to `l`, that is, the reversal of `YoungDiagram.rectBeta`. -/
+private def betaEmbedding (μ : YoungDiagram) {l c : ℕ} (hμ : μ.colLen 0 ≤ l)
+    (hc : μ.rowLen 0 ≤ c) : Fin l ↪o Fin (l + c) :=
+  OrderEmbedding.ofStrictMono (fun r => (YoungDiagram.rectBeta
+    ⟨μ, YoungDiagram.le_rect_iff.mpr ⟨hμ, hc⟩⟩ r).rev)
+    (StrictAnti.comp Fin.rev_strictAnti (YoungDiagram.strictAnti_rectBeta _))
 
 /-- The entries of `betaEmbedding` are `c + l - 1 - βᵣ`. -/
-private theorem coe_betaEmbedding (μ : YoungDiagram) {l c : ℕ} (hc : μ.rowLen 0 ≤ c) (r : Fin l) :
-    (betaEmbedding μ hc r : ℕ) = c + l - 1 - μ.betaNumber l r :=
-  (rfl)
+private theorem coe_betaEmbedding (μ : YoungDiagram) {l c : ℕ} (hμ : μ.colLen 0 ≤ l)
+    (hc : μ.rowLen 0 ≤ c) (r : Fin l) :
+    (betaEmbedding μ hμ hc r : ℕ) = c + l - 1 - μ.betaNumber l r := by
+  simp only [betaEmbedding, OrderEmbedding.coe_ofStrictMono, Fin.val_rev,
+    YoungDiagram.rectBeta_val]
+  omega
 
 open scoped Classical in
 /-- **Pairing `s_μ` with the left factors of `Δ s_λ`.** For an `l`-subset `k₀ < ⋯ < k_(l-1)` of
-the window `Fin (c + l)`, the Jacobi--Trudi determinant of `(c - k_r + r)_r` is a Schur function
+the window `Fin (l + c)`, the Jacobi--Trudi determinant of `(c - k_r + r)_r` is a Schur function
 `s_ν`, and its Hall inner product with `s_μ` is `1` if the subset is the one attached to `μ` and
 `0` otherwise. -/
 private theorem hallInner_schurInt_window (μ : YoungDiagram) {l c : ℕ} (hμ : μ.colLen 0 ≤ l)
-    (hc : μ.rowLen 0 ≤ c) (e : Fin l ↪o Fin (c + l)) :
+    (hc : μ.rowLen 0 ≤ c) (e : Fin l ↪o Fin (l + c)) :
     hallInner R (of _ μ.card (stableSchur R (shapePartition μ)))
         (schurInt R fun r : Fin l => (c : ℤ) - (e r : ℕ) + (r : ℕ)) =
-      if e = betaEmbedding μ hc then 1 else 0 := by
+      if e = betaEmbedding μ hμ hc then 1 else 0 := by
   have hek (r : Fin l) : (e r : ℕ) ≤ c + l - 1 := by have := (e r).isLt; omega
   -- The shifted entries `c + l - 1 - k_r` strictly decrease: they are the beta-numbers of some `ν`.
   obtain ⟨ν, hν, hνβ⟩ := YoungDiagram.exists_eq_betaNumber_of_strictAnti
@@ -227,7 +222,8 @@ private theorem hallInner_schurInt_window (μ : YoungDiagram) {l c : ℕ} (hμ :
       have h2 : (e ⟨r, hr⟩ : ℕ) = c + l - 1 - μ.betaNumber l r := by
         rw [h', coe_betaEmbedding]
       have := hek ⟨r, hr⟩
-      have := betaNumber_le μ hc hr
+      have : μ.betaNumber l r < l + c := by
+        simpa using (YoungDiagram.rectBeta ⟨μ, YoungDiagram.le_rect_iff.mpr ⟨hμ, hc⟩⟩ ⟨r, hr⟩).isLt
       omega
     rw [hμν]
 
@@ -244,7 +240,7 @@ theorem skewSchur_eq_det_hsymmInt {inner outer : YoungDiagram} {l : ℕ}
   have hc : inner.rowLen 0 ≤ max (inner.rowLen 0) (outer.rowLen 0) := le_max_left _ _
   -- Pair the left factors of `Δ s_λ` with `s_μ`: only the subset attached to `μ` survives.
   rw [skewSchur_def, skew_apply, comul_of_stableSchur_eq_sum outer houter (le_max_right _ _),
-    map_sum, map_sum, Finset.sum_eq_single (ofFinEmbEquiv (betaEmbedding inner hc))]
+    map_sum, map_sum, Finset.sum_eq_single (ofFinEmbEquiv (betaEmbedding inner hinner hc))]
   · rw [Equiv.symm_apply_apply, LinearMap.rTensor_tmul, TensorProduct.lid_tmul,
       hallInner_schurInt_window inner hinner hc, ite_eq_left rfl, one_smul]
     congr 1
@@ -256,7 +252,7 @@ theorem skewSchur_eq_det_hsymmInt {inner outer : YoungDiagram} {l : ℕ}
     omega
   · intro T _ hT
     rw [LinearMap.rTensor_tmul, TensorProduct.lid_tmul, hallInner_schurInt_window inner hinner hc,
-      ite_eq_right fun h : ofFinEmbEquiv.symm T = betaEmbedding inner hc =>
+      ite_eq_right fun h : ofFinEmbEquiv.symm T = betaEmbedding inner hinner hc =>
         hT (by rw [← h, Equiv.apply_symm_apply]), zero_smul]
   · simp
 
