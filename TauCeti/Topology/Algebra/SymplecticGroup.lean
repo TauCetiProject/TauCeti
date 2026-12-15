@@ -35,6 +35,8 @@ matrices.
 * `TauCeti.isClosed_GLSymplecticFin`: so is its `Fin (n + n)` version.
 * `TauCeti.GLSymplectic.symplecticGroupContinuousMulEquiv`: the canonical equivalence for
   the matrix and unit subspace topologies.
+* `Topology.IsClosedEmbedding.GLSymplectic_map`: base change along a closed embedding of rings,
+  such as `ℤ → ℝ`, is a closed embedding of symplectic groups.
 * `Continuous.matrix_symplecticSum` and `TauCeti.GLSymplectic.continuous_sum`: the symplectic
   direct sum of matrices, and of symplectic matrices, is continuous.
 -/
@@ -182,3 +184,21 @@ theorem isClosedEmbedding_coe [T1Space R] :
     (symplecticGroupContinuousMulEquiv l R).symm.toHomeomorph.isClosedEmbedding
 
 end TauCeti.GLSymplectic
+
+open TauCeti in
+/-- **Base change along a closed embedding.** The map of symplectic groups induced by a ring
+homomorphism that is a closed embedding is a closed embedding; for instance, `Sp_{2g}(ℤ)` is a
+closed discrete subgroup of `Sp_{2g}(ℝ)`. This is the symplectic analogue of Mathlib's
+`Topology.IsClosedEmbedding.specialLinearGroup_map`. -/
+theorem Topology.IsClosedEmbedding.GLSymplectic_map {l R S : Type*} [Fintype l] [DecidableEq l]
+    [CommRing R] [TopologicalSpace R] [IsTopologicalRing R] [CommRing S] [TopologicalSpace S]
+    [IsTopologicalRing S] [T1Space S] {f : R →+* S} (hf : IsClosedEmbedding f) :
+    IsClosedEmbedding (GLSymplectic.map l f) := by
+  have : T1Space R := hf.isEmbedding.t1Space
+  have hcomm : (fun A : GLSymplectic l S ↦ ((A : GL (l ⊕ l) S) : Matrix (l ⊕ l) (l ⊕ l) S)) ∘
+      GLSymplectic.map l f = (fun A : Matrix (l ⊕ l) (l ⊕ l) R ↦ A.map f) ∘
+        fun A : GLSymplectic l R ↦ ((A : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R) :=
+    funext fun A ↦ by simp
+  refine (GLSymplectic.isClosedEmbedding_coe l S).of_comp_iff.1 ?_
+  rw [hcomm]
+  exact hf.matrix_map.comp (GLSymplectic.isClosedEmbedding_coe l R)
