@@ -77,10 +77,7 @@ theorem isMinimalCosetRep_blockParabolicSet_finAddFlip_trans_finCongr :
     (permCoxeterSystem (k + l)).IsMinimalCosetRep (blockParabolicSet k l)
       (finAddFlip.trans (finCongr (add_comm l k))) := by
   rw [isMinimalCosetRep_blockParabolicSet_iff]
-  constructor <;> intro i j hij <;>
-    simpa only [Equiv.trans_apply, finAddFlip_apply_castAdd, finAddFlip_apply_natAdd,
-      finCongr_apply, Fin.lt_def, Fin.val_cast, Fin.val_natAdd, Fin.val_castAdd,
-      Nat.add_lt_add_iff_left] using hij
+  constructor <;> intro i j hij <;> rw [Fin.lt_def] at hij ⊢ <;> simpa using hij
 
 /-- The block exchange of `Fin (k + l)` has length `k * l`: it inverts every pair of a letter of
 the first block and a letter of the second. -/
@@ -180,8 +177,6 @@ theorem finSumPerm_revPerm_revPerm_mul_revPerm :
     finSumPerm Fin.revPerm Fin.revPerm * Fin.revPerm = (finAddFlip : Perm (Fin (n + n))) := by
   ext x
   induction x using Fin.addCases <;>
-    simp only [Perm.mul_apply, Fin.revPerm_apply, Fin.rev_castAdd_eq_cast_natAdd,
-      Fin.rev_natAdd_eq_cast_castAdd, Fin.cast_eq_self, finSumPerm_apply_castAdd,
-      finSumPerm_apply_natAdd, Fin.rev_rev, finAddFlip_apply_castAdd, finAddFlip_apply_natAdd]
+    simp [Fin.rev_castAdd_eq_cast_natAdd, Fin.rev_natAdd_eq_cast_castAdd, -Fin.natAdd_eq_addNat]
 
 end TauCeti
