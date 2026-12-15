@@ -363,6 +363,16 @@ theorem adjoinBotInclusionAdjunction_homEquiv_apply (n : ℕ) (Y : BotPreserving
   rw [adjoinBotInclusionAdjunction_unit_app, wideSubcategoryInclusion.map] at h
   exact h
 
+/-- The inverse restricted hom equivalence extends a map by a new bottom vertex. -/
+@[simp]
+theorem adjoinBotInclusionAdjunction_homEquiv_symm_apply (n : ℕ) (Y : BotPreserving)
+    (g : ⦋n⦌ ⟶ (wideSubcategoryInclusion preservesBot).obj Y) :
+    (adjoinBotInclusionAdjunction.homEquiv ⦋n⦌ Y).symm g =
+      (adjoinBotAdjunction.homEquiv (inclusion.obj ⦋n⦌) Y).symm (inclusion.map g) := by
+  rw [Adjunction.homEquiv_counit, adjoinBotInclusionAdjunction_counit_app, Functor.comp_map]
+  -- The inclusion of the underlying ordinal of Y is definitionally forgetBot.obj Y.
+  exact (adjoinBotAdjunction.homEquiv_counit (inclusion.obj ⦋n⦌) Y (inclusion.map g)).symm
+
 /-- Iterating the monad on the empty ordinal gives the ordinal with `n` elements. -/
 @[simp]
 theorem iterate_adjoinBot_forgetBot_obj_star (n : ℕ) :
