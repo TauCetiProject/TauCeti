@@ -154,6 +154,13 @@ theorem formDualRankOne_add (ψ χ : Module.Dual R P) :
     J.formDualRankOne (ψ + χ) = J.formDualRankOne ψ + J.formDualRankOne χ := by
   ext; simp [add_smul]
 
+open MulOpposite in
+/-- Scaling the ordinary functional on the right acts on the input by the second action. -/
+theorem formDualRankOne_smul (r : Rᵐᵒᵖ) (ψ : Module.Dual R P) :
+    J.formDualRankOne (r • ψ) = J.formDualRankOne ψ ∘ₗ J.secondAction r.unop := by
+  ext
+  simp [smul_eq_mul_unop, mul_smul]
+
 @[simp]
 theorem formDualMap_comp_formDualRankOne (u : P →ₗ[R] Q) (ψ : Module.Dual R Q) :
     J.formDualMap u ∘ₗ J.formDualRankOne ψ = J.formDualRankOne (ψ ∘ₗ u) := by
@@ -161,7 +168,7 @@ theorem formDualMap_comp_formDualRankOne (u : P →ₗ[R] Q) (ψ : Module.Dual R
 
 section FiniteProjective
 
-variable {n : ℕ} {b : Fin n → P} {ψ : Fin n → Module.Dual R P}
+variable {ι : Type*} [Fintype ι] {b : ι → P} {ψ : ι → Module.Dual R P}
 
 /-- A dual basis for `P` expands every coefficient functional into rank-one terms. -/
 theorem sum_formDualRankOne_eq (hb : ∀ x, ∑ i, ψ i x • b i = x) (f : J.FormDual P) :
@@ -293,8 +300,11 @@ theorem formDualMap_bijective (he : Function.Bijective (J.formDualEval Q)) :
 /-- Dualizing an isomorphism gives an isomorphism, for any coefficient. -/
 theorem formDualMap_bijective_of_bijective {u : P →ₗ[R] Q} (hu : Function.Bijective u) :
     Function.Bijective (J.formDualMap u) := by
-  let e := LinearEquiv.ofBijective u hu
-  refine Function.bijective_iff_has_inverse.mpr
-    ⟨J.formDualMap e.symm.toLinearMap, ?_, ?_⟩ <;> intro f <;> ext x <;> simp [e]
+  let e := (LinearEquiv.ofBijective u hu).symm.congrLeft M ℕ
+  have he : ⇑(J.formDualMap u) = ofLinearMap J ∘ e ∘ (ofLinearMap J).symm := by
+    ext
+    simp [e]
+  rw [he, EquivLike.comp_bijective, EquivLike.bijective_comp]
+  exact e.bijective
 
 end TauCeti.ModuleWithInvolution

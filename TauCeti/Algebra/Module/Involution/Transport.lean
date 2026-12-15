@@ -54,12 +54,6 @@ open FormDual
 
 variable (h : Function.Bijective J.secondAction)
 
-/-- Scaling the ordinary functional on the right acts on the input by the second action. -/
-theorem formDualRankOne_smul (r : Rᵐᵒᵖ) (ψ : Module.Dual R P) :
-    J.formDualRankOne (r • ψ) = J.formDualRankOne ψ ∘ₗ J.secondAction r.unop := by
-  ext
-  simp [smul_eq_mul_unop, mul_smul]
-
 /-- Compare the ordinary dual of the coefficient dual with the coefficient dual of the
 ordinary dual over the opposite semiring. At `ψ : P*` this restricts a functional to the
 rank-one family defined by `ψ` and applies the dual involution. -/
@@ -156,8 +150,8 @@ theorem oppositeDualityComparison_apply_apply (f : Module.Dual R (J.FormDual P))
   ext; simp
 
 /-- **Compatibility with biduality.** Writing `α` for the comparison and `e`, `e'` for the
-two evaluation maps, `α_(D P) = D'(α_P) ∘ e'_(P*) ∘ (e_P)*`. This fixes the involution in
-the comparison, including the sign of the transported forms. -/
+two evaluation maps, `α_(D P) = D'(α_P) ∘ e'_(P*) ∘ (e_P)*`. This compatibility implies that
+transport commutes with transposition (see `transportForm_formTranspose`). -/
 theorem oppositeDualityComparison_formDual :
     J.oppositeDualityComparison h (J.FormDual P) =
       (J.dual h).formDualMap (J.oppositeDualityComparison h P) ∘ₗ
@@ -218,10 +212,10 @@ theorem transportForm_bijective_of_bijective {B : P →ₗ[R] J.FormDual Q}
     (hB : Function.Bijective B) :
     Function.Bijective (J.transportForm h B) := by
   have hb : Function.Bijective (B.lcomp Rᵐᵒᵖ R) := by
-    refine ⟨B.lcomp_injective_of_surjective hB.surjective, fun f ↦ ?_⟩
-    refine ⟨f ∘ₗ (LinearEquiv.ofBijective B hB).symm.toLinearMap, ?_⟩
-    ext
-    simp
+    let e := (LinearEquiv.ofBijective B hB).symm.congrLeft R Rᵐᵒᵖ
+    have he : B.lcomp Rᵐᵒᵖ R = e.toLinearMap := by ext; simp [e]
+    rw [he, LinearEquiv.coe_toLinearMap]
+    exact e.bijective
   rw [transportForm_def, LinearMap.coe_comp]
   exact ((J.dual h).formDualMap_bijective_of_bijective hb).comp
     (J.oppositeDualityComparison_bijective h)
