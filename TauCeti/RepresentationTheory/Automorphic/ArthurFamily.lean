@@ -11,6 +11,7 @@ public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 import TauCeti.Analysis.Calculus.Hadamard.Hyperplane
 import TauCeti.Analysis.Calculus.IteratedDeriv.Leibniz
 import TauCeti.Topology.Algebra.Module.Baire
+import TauCeti.Topology.ContinuousOn.PuncturedNhds
 
 /-!
 # Smooth regularization of Arthur families
@@ -288,11 +289,9 @@ theorem regularizedSum_rankOne_zero {c : Bool → ℂ → F} {d : Bool → F}
     ((isCompatible_rankOne_iff (c := fun p (t : ℝ) ↦ c p (I * t)) (I / v)).mpr
       ⟨hc, by simpa using h0⟩).regularizedSum 0 = v • (d true - d false) := by
   have hI : Tendsto (fun t : ℝ ↦ I * t) (𝓝[≠] 0) (𝓝[≠] 0) := by
-    refine tendsto_nhdsWithin_iff.mpr ⟨?_, ?_⟩
-    · have hcont : Continuous (fun t : ℝ ↦ I * t) := by fun_prop
-      simpa using hcont.continuousWithinAt.tendsto (x := 0) (s := {0}ᶜ)
-    · filter_upwards [self_mem_nhdsWithin] with t ht
-      simpa using ht
+    have hcont : Continuous (fun t : ℝ ↦ I * t) := by fun_prop
+    simpa using hcont.continuousAt.tendsto_nhdsNE (x := 0)
+      ((mul_right_injective₀ I_ne_zero).comp ofReal_injective)
   have h := (isCompatible_rankOne_iff (c := fun p (t : ℝ) ↦ c p (I * t)) (I / v)).mpr
     ⟨hc, by simpa using h0⟩
   have hreg : {t : ℝ | ∀ _ : Unit, ContinuousLinearMap.id ℝ ℝ t ≠ 0} = {0}ᶜ := by
