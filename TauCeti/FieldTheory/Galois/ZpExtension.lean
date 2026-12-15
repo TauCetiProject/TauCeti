@@ -466,7 +466,7 @@ section TowerTop
 
 variable (M : Type*) [Field M] [Algebra K M] [Algebra M L] [IsScalarTower K M L]
 
-/-- The index of the layer of `L / K` containing the image of `M` in `L`, when `M` is finite over
+/-- The index of the layer of `L / K` equal to the image of `M` in `L`, when `M` is finite over
 `K`. It is characterized by `layer_towerIndex`. -/
 noncomputable def towerIndex [FiniteDimensional K M] : ℕ :=
   have : FiniteDimensional K (IsScalarTower.toAlgHom K M L).fieldRange :=

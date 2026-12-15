@@ -182,8 +182,8 @@ theorem coe_padicIntLevelEquiv_apply (t : Multiplicative ℤ_[p]) :
   -- unfolding instances.
   congrArg Subtype.val (congrFun (ContinuousMulEquiv.coe_ofBijectiveOfCompact _ _ _) t)
 
-/-- The inverse of `padicIntLevelEquiv` divides by `p ^ m`: an element of the level `p ^ m ℤ_p`
-multiplied by `p ^ m` recovers the element it came from. -/
+/-- The inverse of `padicIntLevelEquiv` divides by `p ^ m`: the preimage of an element of the level
+`p ^ m ℤ_p`, multiplied by `p ^ m`, is the original level element. -/
 theorem toAdd_symm_padicIntLevelEquiv (y : padicIntLevel p m) :
     ((padicIntLevelEquiv p m).symm y).toAdd * (p : ℤ_[p]) ^ m =
       ((y : Multiplicative ℤ_[p])).toAdd := by
