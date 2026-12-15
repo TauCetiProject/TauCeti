@@ -12,6 +12,7 @@ public import TauCeti.CategoryTheory.Monoidal.Mod.Free.Basic
 import Mathlib.AlgebraicTopology.SimplicialSet.Presentable
 import TauCeti.CategoryTheory.MorphismProperty.LiftingProperty
 import Mathlib.CategoryTheory.Limits.Types.Colimits
+import Mathlib.CategoryTheory.Monoidal.Closed.FunctorToTypes
 
 /-!
 # Projective cofibrant replacement for simplicial monoid actions
