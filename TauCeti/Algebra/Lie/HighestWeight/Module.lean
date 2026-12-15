@@ -339,7 +339,7 @@ theorem sub_mem_posRootCone_of_genWeightSpace_ne_bot_of_isHighestWeightVector_of
 roots into a subgroup takes a weight into that subgroup exactly when it takes the highest weight
 into it. -/
 theorem IsHighestWeightVector.map_mem_iff_of_lieSpan_eq_top
-    {A : Type*} [AddCommGroup A] (hv : IsHighestWeightVector b lam v)
+    {A : Type*} [AddGroup A] (hv : IsHighestWeightVector b lam v)
     (hgen : LieSubmodule.lieSpan K L {v} = ⊤) (ν : Dual K H →+ A) (S : AddSubgroup A)
     (hν : ∀ i ∈ b.support, ν ((IsKilling.rootSystem H).root i) ∈ S)
     {μ : Dual K H} (hμ : genWeightSpace M (μ : H → K) ≠ ⊥) :
