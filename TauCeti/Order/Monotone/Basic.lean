@@ -45,6 +45,10 @@ it maps the box `Set.Icc l u` into `Set.Icc (f ∘ l) (f ∘ u)`, attaining both
 A monotone map sending every point to a nonzero element sends two points with a common lower
 bound to elements that meet (`Monotone.inf_ne_bot_of_exists_le_le`).
 
+A monotone map on an order with a least and a greatest element is constant as soon as it takes
+the same value at both, since every value lies between those two
+(`Monotone.forall_apply_eq_iff_apply_bot_eq_apply_top`).
+
 A function on a linearly ordered domain that decreases on `s ∩ (-∞, a]` and increases
 on `s ∩ [a, ∞)` attains its global minimum on `s` at `a` (`TauCeti.le_of_antitoneOn_monotoneOn`),
 strictly so away from `a` when both halves are strict (`TauCeti.lt_of_strictAntiOn_strictMonoOn`).
@@ -73,6 +77,8 @@ A function on a linearly ordered domain that takes one value on `(-∞, a]` and 
 * `Monotone.comp_left`: a monotone map applied coordinatewise, `g ↦ f ∘ g`, is monotone.
 * `Monotone.inf_ne_bot_of_exists_le_le`: a monotone map into nonzero elements sends two points
   with a common lower bound to elements whose infimum is nonzero.
+* `Monotone.forall_apply_eq_iff_apply_bot_eq_apply_top`: a monotone map on an order with `⊥` and
+  `⊤` is constant exactly when `f ⊥ = f ⊤`.
 * `TauCeti.le_of_antitoneOn_monotoneOn`: if `f` is antitone on `s ∩ Iic a` and monotone on
   `s ∩ Ici a` with `a ∈ s`, then `f a ≤ f x` for all `x ∈ s`.
 * `TauCeti.lt_of_strictAntiOn_strictMonoOn`: if `f` is strictly antitone on `s ∩ Iic a` and
@@ -192,6 +198,15 @@ theorem Monotone.inf_ne_bot_of_exists_le_le {α β : Type*} [Preorder α] [Semil
     (h : ∃ c, c ≤ a ∧ c ≤ b) : f a ⊓ f b ≠ ⊥ := by
   obtain ⟨c, hca, hcb⟩ := h
   exact fun h' ↦ hf₀ c (le_bot_iff.1 (h' ▸ le_inf (hf hca) (hf hcb)))
+
+/-- A monotone map on an order with a least and a greatest element is constant exactly when it
+takes the same value at `⊥` and at `⊤`. -/
+theorem Monotone.forall_apply_eq_iff_apply_bot_eq_apply_top {α β : Type*} [Preorder α]
+    [OrderBot α] [OrderTop α] [PartialOrder β] {f : α → β} (hf : Monotone f) :
+    (∀ a b, f a = f b) ↔ f ⊥ = f ⊤ := by
+  refine ⟨fun h ↦ h ⊥ ⊤, fun h a b ↦ ?_⟩
+  have key (c : α) : f c = f ⊥ := hf.eq_of_ge_of_le h bot_le le_top
+  rw [key a, key b]
 
 namespace TauCeti
 
