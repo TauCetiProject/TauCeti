@@ -663,14 +663,9 @@ theorem one_sub_le_inv_rpow_and_inv_rpow_le {δ ε θ : ℝ} (hδ : 0 < δ) (hδ
 positive `a` and `b`, then `a ^ p ≤ L ^ |p| b ^ p` for every real exponent `p`. -/
 theorem rpow_le_rpow_abs_mul_rpow {a b L : ℝ} (ha : 0 < a) (hb : 0 < b) (hab : a ≤ L * b)
     (hba : b ≤ L * a) (p : ℝ) : a ^ p ≤ L ^ |p| * b ^ p := by
-  have hL : 0 < L := pos_of_mul_pos_left (ha.trans_le hab) hb.le
-  rcases le_total 0 p with hp | hp
-  · rw [abs_of_nonneg hp, ← Real.mul_rpow hL.le hb.le]
-    exact Real.rpow_le_rpow ha.le hab hp
-  · rw [abs_of_nonpos hp, Real.rpow_neg hL.le, ← Real.inv_rpow hL.le,
-      ← Real.mul_rpow (inv_nonneg.2 hL.le) hb.le]
-    refine Real.rpow_le_rpow_of_nonpos (by positivity) ?_ hp
-    rwa [inv_mul_le_iff₀ hL]
+  have h := Real.rpow_le_rpow_abs (div_pos ha hb).le ((div_le_iff₀ hb).2 hab)
+    (by rwa [inv_div, div_le_iff₀ ha]) p
+  rwa [Real.div_rpow ha.le hb.le, div_le_iff₀ (Real.rpow_pos_of_pos hb p)] at h
 
 end Real
 
