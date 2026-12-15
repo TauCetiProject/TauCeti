@@ -49,8 +49,6 @@ scalar multiplication by `l`, that is coordinatewise multiplication by `l`.
 * `TauCeti.padicIntLevelEquiv`: multiplication by `p ^ m`, as a topological isomorphism of
   `Multiplicative ℤ_[p]` onto its level `p ^ m ℤ_p`, whose inverse divides by `p ^ m`
   (`TauCeti.toAdd_symm_padicIntLevelEquiv`).
-* `TauCeti.pow_dvd_mul_pow_iff`: multiplying by `p ^ n` shifts divisibility by `p ^ m` to
-  divisibility by `p ^ (n + m)`.
 * `Subgroup.exists_eq_padicIntLevel_of_isClosed`: every nontrivial closed subgroup of
   `Multiplicative ℤ_[p]` is a level. Closed additive subgroups are `ℤ_[p]`-submodules, and
   Mathlib's classification of ideals of `ℤ_[p]` therefore applies.
@@ -134,19 +132,6 @@ theorem mem_padicIntLevel_iff {x : Multiplicative ℤ_[p]} :
     ← Ideal.mem_span_singleton, ← PadicInt.ker_toZModPow, RingHom.mem_ker]
   simp only [AddMonoidHom.coe_toMultiplicative, Function.comp_apply, ofAdd_eq_one,
     RingHom.toAddMonoidHom_eq_coe, AddMonoidHom.coe_ofClass]
-
-/-- Divisibility by `p ^ m` in `ℤ_p` is unchanged by multiplying by `p ^ n`: multiplying by
-`p ^ n` shifts the level `p ^ m` to the level `p ^ (n + m)`. -/
-theorem pow_dvd_mul_pow_iff (n : ℕ) (z : ℤ_[p]) :
-    (p : ℤ_[p]) ^ m ∣ z ↔ (p : ℤ_[p]) ^ (n + m) ∣ z * (p : ℤ_[p]) ^ n := by
-  have hp : (p : ℤ_[p]) ≠ 0 := Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero
-  constructor
-  · rintro ⟨w, rfl⟩
-    exact ⟨w, by rw [pow_add]; ring⟩
-  · rintro ⟨w, hw⟩
-    refine ⟨w, mul_right_cancel₀ (pow_ne_zero n hp) ?_⟩
-    rw [hw, pow_add]
-    ring
 
 /-- The level `p ^ m` of `ℤ_p` has index `p ^ m`. -/
 @[simp]

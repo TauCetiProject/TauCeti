@@ -89,6 +89,13 @@ the layers of `L / M`, viewed over `K`, are the original layers shifted by `n`
 
 * R. Sharifi, *Iwasawa theory* (lecture notes), Definition 3.1.1 and Definition 3.2.3.
 * L. Washington, *Introduction to Cyclotomic Fields*, 2nd ed., GTM 83, §13.1.
+
+## Provenance
+
+The construction of the tower over a finite intermediate field
+(`TauCeti.ZpExtension.towerTopOfFinite`) follows the corresponding construction in the
+supplementary implementation [acmepjz/lean-iwasawa](https://github.com/acmepjz/lean-iwasawa),
+which was consulted as an implementation guide; no code is copied from it.
 -/
 
 public section
@@ -491,9 +498,9 @@ theorem mem_padicIntLevel_galEquiv_restrictScalars [FiniteDimensional K M]
     (σ : Gal(L/M)) :
     E.galEquiv (σ.restrictScalars K) ∈ padicIntLevel p (E.towerIndex M) := by
   rw [mem_padicIntLevel_iff, ← E.mem_layerSubgroup_iff (n := E.towerIndex M)]
-  change σ.restrictScalars K ∈ (E.layerSubgroup (E.towerIndex M)).toSubgroup
-  rw [← E.embeddingSubgroup_eq_layerSubgroup M]
-  exact mem_embeddingSubgroup_iff.mpr fun x ↦ σ.commutes x
+  have hmem : σ.restrictScalars K ∈ embeddingSubgroup K M L :=
+    mem_embeddingSubgroup_iff.mpr fun x ↦ σ.commutes x
+  rwa [E.embeddingSubgroup_eq_layerSubgroup M] at hmem
 
 /-- The coordinate of an automorphism of `L / M` as an element of the level
 `p ^ towerIndex ℤ_p`: the coordinate of its restriction to `L / K`. -/
@@ -638,15 +645,19 @@ theorem map_restrictScalarsHom_layerSubgroup_towerTopOfFinite [FiniteDimensional
     have hmem : τ ∈ embeddingSubgroup K M L := by
       rw [E.embeddingSubgroup_eq_layerSubgroup M]
       exact hτ'
-    obtain ⟨σ, hσ⟩ :=
-      (show τ ∈ (AlgEquiv.restrictScalarsHom K : (L ≃ₐ[M] L) →* (L ≃ₐ[K] L)).range from by
-        rwa [range_restrictScalarsHom_eq_embeddingSubgroup])
+    have hrange : τ ∈ (AlgEquiv.restrictScalarsHom K : (L ≃ₐ[M] L) →* (L ≃ₐ[K] L)).range := by
+      rwa [range_restrictScalarsHom_eq_embeddingSubgroup]
+    obtain ⟨σ, hσ⟩ := hrange
     refine ⟨σ, ?_, hσ⟩
     have hz : (p : ℤ_[p]) ^ m ∣ ((E.towerTopOfFinite M).galEquiv σ).toAdd := by
-      rw [pow_dvd_mul_pow_iff p m (E.towerIndex M),
-        E.toAdd_galEquiv_towerTopOfFinite M σ]
+      have hp : (p : ℤ_[p]) ≠ 0 :=
+        Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero
       have h := E.mem_layerSubgroup_iff.mp hτ''
-      rwa [← hσ] at h
+      rw [← hσ] at h
+      refine (mul_dvd_mul_iff_right (a := (p : ℤ_[p]) ^ m) (c := (p : ℤ_[p]) ^ E.towerIndex M)
+        (pow_ne_zero _ hp)).mp ?_
+      rw [E.toAdd_galEquiv_towerTopOfFinite M σ, ← pow_add, Nat.add_comm]
+      exact h
     exact (E.towerTopOfFinite M).mem_layerSubgroup_iff.mpr hz
 
 /-- **The layers of the tower over a finite intermediate field are shifted layers of the original
@@ -660,6 +671,7 @@ theorem restrictScalars_layer_towerTopOfFinite [FiniteDimensional K M] (m : ℕ)
     E.map_restrictScalarsHom_layerSubgroup_towerTopOfFinite M m]
 
 /-- The index of the layer `E.layer n` is `n`. -/
+@[simp]
 theorem towerIndex_layer (n : ℕ) : E.towerIndex (E.layer n) = n := by
   have h : E.layer (E.towerIndex (E.layer n)) = E.layer n := by
     rw [E.layer_towerIndex]
