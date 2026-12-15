@@ -16,15 +16,21 @@ import TauCeti.MeasureTheory.Function.Lp.Norm
 Let `Z : G → Ω → ℝ` be an intrinsically stationary field on an additive commutative group `G`,
 with semivariogram `γ(h) = Var(Z h - Z 0) / 2` (`TauCeti.semivariogram`). The increments
 `Z s - Z t` are centred and square integrable with `E (Z s - Z t)² = 2 γ(s - t)`, so
-`s ↦ Z s - Z 0` embeds `G` into `L²` with `‖v s - v t‖² = 2 γ(s - t)`. Everything below follows
-from this embedding: `γ` is even, nonnegative and conditionally negative definite, `√γ` is
-subadditive, and hence `γ` is continuous as soon as it is continuous at `0` and grows at most
-quadratically. None of this needs a finite measure, except the variance identity for contrasts,
-where the means must be finite.
+`v : s ↦ Z s - Z 0` maps `G` into `L²` with `‖v s - v t‖² = 2 γ(s - t)`. It follows from this
+map that `γ` is even and conditionally negative definite and that `√γ` is subadditive.
+
+Subadditivity of `√γ` has two separate consequences:
+
+* on a topological additive group, if `γ` is continuous at `0` then it is continuous;
+* `γ(n • h) ≤ n² γ(h)` for every natural number `n`; hence on a real normed space, if `γ` is
+  bounded on a ball around `0`, then `γ(h) ≤ a ‖h‖² + b` for some constants `a`, `b`.
+
+The statements above hold over any measure. The variance identity for contrasts
+`∑ aᵢ Z(sᵢ)`, `∑ aᵢ = 0`, is proved instead by polarization of variances, and needs a finite
+measure.
 
 ## Main results
 
-* `TauCeti.semivariogram_nonneg`: `γ(h) ≥ 0`.
 * `TauCeti.IsIntrinsicallyStationary.semivariogram_neg`: `γ(-h) = γ(h)`.
 * `TauCeti.IsIntrinsicallyStationary.exists_norm_sub_sq_eq`: there is `v : G → L²(P)` with
   `‖v s - v t‖² = 2 γ(s - t)`.
@@ -32,8 +38,9 @@ where the means must be finite.
   `Var(∑ aᵢ Z(sᵢ)) = -∑ᵢ ∑ⱼ aᵢ aⱼ γ(sᵢ - sⱼ)` whenever `∑ aᵢ = 0`.
 * `TauCeti.IsIntrinsicallyStationary.isCondNegDef_semivariogram`: `γ` is conditionally negative
   definite.
-* `TauCeti.IsIntrinsicallyStationary.semivariogram_properties`: the five properties above
-  together.
+* `TauCeti.IsIntrinsicallyStationary.semivariogram_properties`: `γ(0) = 0`, evenness,
+  nonnegativity, the contrast-variance identity and conditional negative definiteness, over a
+  finite measure.
 * `TauCeti.IsIntrinsicallyStationary.sqrt_semivariogram_add_le`: `√γ(s + t) ≤ √γ(s) + √γ(t)`.
 * `TauCeti.IsIntrinsicallyStationary.abs_semivariogram_add_sub_le`:
   `|γ(s + h) - γ(s)| ≤ √γ(h) (√γ(s) + √γ(s + h))`, and
@@ -62,28 +69,7 @@ namespace TauCeti
 
 variable {Ω G : Type*} [MeasurableSpace Ω] [AddCommGroup G] {Z : G → Ω → ℝ} {P : Measure Ω}
 
-/-- The semivariogram is nonnegative. -/
-theorem semivariogram_nonneg (h : G) : 0 ≤ semivariogram Z P h := by
-  rw [semivariogram_def]
-  exact div_nonneg (variance_nonneg _ _) zero_le_two
-
 namespace IsIntrinsicallyStationary
-
-/-- Every increment `Z s - Z t` of an intrinsically stationary field is square integrable. -/
-theorem memLp_sub' (hZ : IsIntrinsicallyStationary Z P) (s t : G) :
-    MemLp (fun ω ↦ Z s ω - Z t ω) 2 P := by
-  simpa only [add_sub_cancel] using hZ.memLp_sub t (s - t)
-
-/-- Every increment `Z s - Z t` of an intrinsically stationary field is centred. -/
-theorem integral_sub_eq_zero' (hZ : IsIntrinsicallyStationary Z P) (s t : G) :
-    ∫ ω, (Z s ω - Z t ω) ∂P = 0 := by
-  simpa only [add_sub_cancel] using hZ.integral_sub_eq_zero t (s - t)
-
-/-- The increments of an intrinsically stationary field have variance
-`Var(Z s - Z t) = 2 γ(s - t)`. -/
-theorem variance_sub' (hZ : IsIntrinsicallyStationary Z P) (s t : G) :
-    Var[fun ω ↦ Z s ω - Z t ω; P] = 2 * semivariogram Z P (s - t) := by
-  simpa only [add_sub_cancel] using hZ.variance_sub t (s - t)
 
 /-- The mean squared increment of an intrinsically stationary field is twice the semivariogram:
 `E (Z s - Z t)² = 2 γ(s - t)`. -/
