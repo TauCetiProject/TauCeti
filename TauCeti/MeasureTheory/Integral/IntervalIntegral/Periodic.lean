@@ -465,6 +465,16 @@ theorem intervalIntegrable_of_even (hper : Periodic f T) (heven : ∀ᵐ x, f (-
 
 variable [NormedSpace ℝ E]
 
+/-- The integral of the derivative of a continuously differentiable periodic function over
+one period vanishes. -/
+theorem intervalIntegral_deriv_eq_zero [CompleteSpace E]
+    (hper : Periodic f T) (hf : ContDiff ℝ 1 f) (a : ℝ) :
+    (∫ x in a..a + T, deriv f x) = 0 := by
+  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt
+    (fun x _ ↦ ((hf.differentiable one_ne_zero) x).hasDerivAt)
+    (hf.continuous_deriv_one.intervalIntegrable a (a + T))]
+  exact sub_eq_zero.mpr (hper a)
+
 /-- A `T`-periodic function and its reflection `x ↦ f (-x)` have the same integral over the period
 `[0, T]`. -/
 theorem intervalIntegral_comp_neg (hper : Periodic f T) :
