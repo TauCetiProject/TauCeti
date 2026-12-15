@@ -19,9 +19,7 @@ form on `H` vanishing on the kernel of `TauCeti.KacMoody.cartanElement` (for ins
 the matrix is a generalized Cartan matrix, by `TauCeti.KacMoody.cartanElement_injective`).
 
 The Verma module `M(λ)` is a free `U(n⁻)`-module of rank one on its canonical generator `v_λ`
-(`TauCeti.KacMoody.universalEnvelopingEquivVermaModule`). In particular `M(λ) ≠ 0` exactly when
-`λ` vanishes on the kernel of `TauCeti.KacMoody.cartanElement`
-(`TauCeti.KacMoody.vermaGenerator_ne_zero_iff`).
+(`TauCeti.KacMoody.universalEnvelopingEquivVermaModule`).
 
 An ordered basis of `n⁻` therefore gives a basis of `M(λ)`, the ordered monomials applied to `v_λ`
 (`TauCeti.KacMoody.vermaBasis`). If the basis of `n⁻` consists of root vectors, of roots `w i`,
@@ -48,8 +46,6 @@ eigenspaces of a diagonal family, `Module.Basis.iInf_eigenspace_eq_span_image`.
 
 ## Main results
 
-* `TauCeti.KacMoody.vermaGenerator_ne_zero_iff`: for any integer matrix, `v_λ ≠ 0` exactly when
-  `λ` vanishes on the kernel of `TauCeti.KacMoody.cartanElement`.
 * `TauCeti.KacMoody.vermaBasis_mem_weightSpace`,
   `TauCeti.KacMoody.weightSpace_vermaModule_eq_span` and
   `TauCeti.KacMoody.finrank_weightSpace_vermaModule_eq_natCard`: for a basis of `n⁻` made of root
@@ -77,22 +73,6 @@ variable {I K H : Type*} [Field K] [AddCommGroup H] [Module K H] {A : Matrix I I
   {R : CartanRealization (A.map (Int.cast : ℤ → K)) H} {lam : Module.Dual K H}
 
 local notation "U" => _root_.UniversalEnvelopingAlgebra K (PresentedLieAlgebra R)
-
-/-- **Nonvanishing of Verma modules, for any integer matrix**: the canonical generator of `M(lam)`
-is nonzero exactly when `lam` vanishes on the kernel of `TauCeti.KacMoody.cartanElement`. For a
-generalized Cartan matrix that kernel is zero (`TauCeti.KacMoody.cartanElement_injective`), so
-every Verma module is nonzero, as `TauCeti.KacMoody.vermaGenerator_ne_zero` also shows. -/
-theorem vermaGenerator_ne_zero_iff :
-    vermaGenerator R lam ≠ 0 ↔ LinearMap.ker (cartanElement R) ≤ LinearMap.ker lam := by
-  refine ⟨fun h x hx => LinearMap.mem_ker.mpr ?_, fun hlam => ?_⟩
-  · have hx' := lie_cartanElement_vermaGenerator R lam x
-    rw [LinearMap.mem_ker.mp hx, zero_lie] at hx'
-    exact (smul_eq_zero.mp hx'.symm).resolve_right h
-  · rw [← universalEnvelopingEquivVermaModule_one lam hlam, LinearEquiv.map_ne_zero_iff]
-    -- `U(n⁻)` is nontrivial: its augmentation maps `1` to `1`.
-    have := (UniversalEnvelopingAlgebra.lift K
-      (0 : LieCharacter K (negativeSubalgebra R))).toRingHom.domain_nontrivial
-    exact one_ne_zero
 
 /-! ## The Poincaré–Birkhoff–Witt basis of a Verma module -/
 

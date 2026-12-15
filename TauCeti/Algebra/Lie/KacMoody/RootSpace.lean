@@ -608,50 +608,27 @@ theorem exists_basis_negativeSubalgebra_mem_rootSpace :
         Fin (Module.finrank K (rootSpace R (-(α : Module.Dual K H))))) K
         (negativeSubalgebra R),
       ∀ i, (B i : PresentedLieAlgebra R) ∈ rootSpace R (-(i.1 : Module.Dual K H)) := by
-  let S := {α : Module.Dual K H // α ∈ R.posRootCone ∧ α ≠ 0}
-  have _ (α : S) : FiniteDimensional K (rootSpace R (-(α : Module.Dual K H))) :=
+  classical
+  let s : Set (Module.Dual K H) := {α | α ∈ R.posRootCone ∧ α ≠ 0}
+  let N (α : Module.Dual K H) := rootSpace R (-α)
+  have _ (α : s) : FiniteDimensional K (N α) :=
     finiteDimensional_rootSpace_of_ne_zero R (neg_ne_zero.mpr α.property.2)
-  let f (α : S) (j : Fin (Module.finrank K (rootSpace R (-(α : Module.Dual K H))))) :
-      PresentedLieAlgebra R := Module.finBasis K (rootSpace R (-(α : Module.Dual K H))) j
-  have hspanα (α : S) :
-      Submodule.span K (Set.range (f α)) = rootSpace R (-(α : Module.Dual K H)) := by
-    have h := Submodule.span_image (s := Set.range
-      (Module.finBasis K (rootSpace R (-(α : Module.Dual K H))))) (rootSpace R _).subtype
-    rw [← Set.range_comp, (Module.finBasis K _).span_eq, Submodule.map_top,
-      Submodule.range_subtype] at h
-    exact h
-  -- The root spaces of distinct weights are independent, so the root vectors are independent.
-  have hindep : iSupIndep fun α : S => rootSpace R (-(α : Module.Dual K H)) :=
-    (iSupIndep_rootSpace R).comp (neg_injective.comp Subtype.val_injective)
-  have hli : LinearIndependent K fun i : (Σ α : S,
-      Fin (Module.finrank K (rootSpace R (-(α : Module.Dual K H))))) => f i.1 i.2 :=
-    linearIndependent_iUnion_finite
-      (fun α => (Module.finBasis K _).linearIndependent.map' _ (Submodule.ker_subtype _))
-      fun α t _ hαt => by
-        simp only [hspanα]
-        exact hindep.disjoint_biSup hαt
-  -- They span `n⁻`, the sum of the root spaces of the negatives of nonzero elements of `Q₊`.
-  have hspan : Submodule.span K (Set.range fun i : (Σ α : S,
-      Fin (Module.finrank K (rootSpace R (-(α : Module.Dual K H))))) => f i.1 i.2) =
-      (negativeSubalgebra R).toSubmodule := by
+  -- The root spaces of distinct weights are independent, so their sum is an internal direct sum.
+  have hint := DirectSum.isInternal_biSup_submodule_of_iSupIndep (A := N) s
+    ((iSupIndep_rootSpace R).comp (neg_injective.comp Subtype.val_injective))
+  -- That sum is `n⁻`, the sum of the root spaces of the negatives of nonzero elements of `Q₊`.
+  have heq : ⨆ α ∈ s, N α = (negativeSubalgebra R).toSubmodule := by
     rw [negativeSubalgebra_toSubmodule_eq_biSup_rootSpace]
-    refine le_antisymm (Submodule.span_le.mpr ?_) (iSup₂_le fun β hβ => ?_)
-    · rintro _ ⟨⟨α, j⟩, rfl⟩
-      have hα : -(α : Module.Dual K H) ∈
-          {α : Module.Dual K H | -α ∈ R.posRootCone ∧ α ≠ 0} :=
-        ⟨by simpa using α.property.1, neg_ne_zero.mpr α.property.2⟩
-      exact (le_iSup₂_of_le (f := fun β (_ : β ∈ {α : Module.Dual K H |
-        -α ∈ R.posRootCone ∧ α ≠ 0}) => rootSpace R β) _ hα le_rfl)
-        (Module.finBasis K _ j).property
-    · let α : S := ⟨-β, hβ.1, neg_ne_zero.mpr hβ.2⟩
-      have hle : Submodule.span K (Set.range (f α)) ≤ Submodule.span K (Set.range
-          fun i : (Σ α : S, Fin (Module.finrank K (rootSpace R (-(α : Module.Dual K H))))) =>
-            f i.1 i.2) :=
-        Submodule.span_mono (Set.range_subset_iff.mpr fun j => ⟨⟨α, j⟩, rfl⟩)
-      rwa [hspanα, neg_neg] at hle
-  refine ⟨(Module.Basis.span hli).map (LinearEquiv.ofEq _ _ hspan), fun i => ?_⟩
-  rw [Module.Basis.map_apply, LinearEquiv.coe_ofEq_apply, Module.Basis.span_apply]
-  exact (Module.finBasis K _ i.2).property
+    refine le_antisymm (iSup₂_le fun α hα => ?_) (iSup₂_le fun β hβ => ?_)
+    · exact le_iSup₂_of_le (f := fun β (_ : β ∈ {α : Module.Dual K H |
+        -α ∈ R.posRootCone ∧ α ≠ 0}) => rootSpace R β) (-α)
+        ⟨by simpa using hα.1, neg_ne_zero.mpr hα.2⟩ le_rfl
+    · exact le_iSup₂_of_le (f := fun α (_ : α ∈ s) => N α) (-β)
+        ⟨hβ.1, neg_ne_zero.mpr hβ.2⟩ (by simp only [N, neg_neg, le_rfl])
+  refine ⟨(hint.collectedBasis fun α => (Module.finBasis K (N α)).map
+    (Submodule.comapSubtypeEquivOfLe (le_biSup N α.property)).symm).map
+      (LinearEquiv.ofEq _ _ heq), fun i => ?_⟩
+  exact hint.collectedBasis_mem _ i
 
 /-! ### Simple multiplicities and center when `cartanElement` is injective -/
 
