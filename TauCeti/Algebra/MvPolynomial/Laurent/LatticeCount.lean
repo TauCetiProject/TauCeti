@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Dimension.Free
 import TauCeti.Analysis.Convex.Measure
 import TauCeti.Analysis.Convex.Star
 import TauCeti.LinearAlgebra.Basis.IntSpan
+import TauCeti.NumberTheory.GeometryOfNumbers.ResidueClassCount
 
 /-!
 # Counting the monomials of the Newton filtration
@@ -73,12 +74,9 @@ theorem range_latticePoint [Finite K] :
 
 /-- A bounded set contains only finitely many lattice points. -/
 theorem finite_setOf_latticePoint_mem [Finite K] {s : Set (K → ℝ)}
-    (hs : Bornology.IsBounded s) : {m : K →₀ ℤ | latticePoint m ∈ s}.Finite := by
-  have := Fintype.ofFinite K
-  refine ((ZSpan.setFinite_inter (Pi.basisFun ℝ K) hs).preimage
-    latticePoint_injective.injOn).subset fun m hm => ⟨hm, ?_⟩
-  rw [SetLike.mem_coe, ← SetLike.mem_coe, ← range_latticePoint]
-  exact Set.mem_range_self m
+    (hs : Bornology.IsBounded s) : {m : K →₀ ℤ | latticePoint m ∈ s}.Finite :=
+  (hs.finite_setOf_intCast_mem.preimage DFunLike.coe_injective.injOn).subset fun m hm => by
+    simpa [funext (latticePoint_apply m)] using hm
 
 variable [Semiring R]
 
