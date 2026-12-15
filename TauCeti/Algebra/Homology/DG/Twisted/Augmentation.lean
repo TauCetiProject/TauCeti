@@ -48,8 +48,8 @@ An augmentation is multiplicative, so it turns the matrix product of two continu
 into the product of the matrices of their augmentations
 (`TauCeti.ContinuationCocycle.augmentation_comp_ν`). In particular a continuation cocycle whose
 augmentation is the Kronecker matrix, such as the one of a change of collapse map of a
-Barraud–Cornea cocycle, leaves the augmentations of the entries of a continuation cocycle it is
-composed with unchanged
+Barraud–Cornea cocycle under the Morse–Smale condition, leaves the augmentations of the entries of
+a continuation cocycle it is composed with unchanged
 (`TauCeti.ContinuationCocycle.augmentation_comp_ν_of_augmentation_ν_eq_one`).
 
 ## Main definitions
