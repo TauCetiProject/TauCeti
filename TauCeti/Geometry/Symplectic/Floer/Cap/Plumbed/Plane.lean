@@ -175,12 +175,9 @@ private theorem continuous_realChart_radialClamp_plumbingMap_family (q : Punctur
   -- The radii and the plumbed point depend continuously on `z`, and the clamp is jointly
   -- continuous in them.
   have hp : Continuous fun z : Λ × ℝ × ℝ ↦ (q.endRadius (L z.1 / 2),
-      q.endRadius (L z.1 / 2 + 1), q.plumbingMap (L z.1) (Complex.equivRealProdCLM.symm z.2)) :=
-    (q.continuous_endRadius.comp ((hLc.comp continuous_fst).div_const 2)).prodMk
-      ((q.continuous_endRadius.comp (((hLc.comp continuous_fst).div_const 2).add
-        continuous_const)).prodMk ((q.continuous_uncurry_plumbingMap).comp
-          ((hLc.comp continuous_fst).prodMk
-            (Complex.equivRealProdCLM.symm.continuous.comp continuous_snd))))
+      q.endRadius (L z.1 / 2 + 1), q.plumbingMap (L z.1) (Complex.equivRealProdCLM.symm z.2)) := by
+    have := q.continuous_uncurry_plumbingMap
+    fun_prop
   exact Complex.equivRealProdCLM.continuous.continuousAt.comp
     ((continuousAt_radialClamp_of_lt (q.endRadius_pos _) hab _).comp_of_eq hp.continuousAt rfl)
 
@@ -702,8 +699,9 @@ theorem glue_plumbedPlaneHomLeft_eq_of_four_lt {u : ℝ × ℝ → X} {L L' : �
     subst hab
     rfl
   -- Move the neck length along the segment from `L` to `L'`, keeping the map fixed.
-  have hseg (μ : I) : 4 < L + μ * (L' - L) :=
-    (convex_Ioi (4 : ℝ)).add_smul_sub_mem hL hL' μ.property
+  have hseg (μ : I) : 4 < L + μ * (L' - L) := by
+    simpa only [smul_eq_mul, mem_Ioi] using
+      (convex_Ioi (4 : ℝ)).add_smul_sub_mem hL hL' μ.property
   have key : G (L + (0 : I) * (L' - L)) (hseg 0) = G (L + (1 : I) * (L' - L)) (hseg 1) :=
     glue_plumbedPlaneHomLeft_eq_of_continuous (u := fun _ ↦ u) (by fun_prop)
       hseg (hu.comp continuousOn_snd fun _ hz ↦ hz.2)
@@ -842,8 +840,9 @@ theorem glue_plumbedPlaneHomRight_eq_of_four_lt {u : ℝ × ℝ → X} {L L' : �
     subst hab
     rfl
   -- Move the neck length along the segment from `L` to `L'`, keeping the map fixed.
-  have hseg (μ : I) : 4 < L + μ * (L' - L) :=
-    (convex_Ioi (4 : ℝ)).add_smul_sub_mem hL hL' μ.property
+  have hseg (μ : I) : 4 < L + μ * (L' - L) := by
+    simpa only [smul_eq_mul, mem_Ioi] using
+      (convex_Ioi (4 : ℝ)).add_smul_sub_mem hL hL' μ.property
   have key : G (L + (0 : I) * (L' - L)) (hseg 0) = G (L + (1 : I) * (L' - L)) (hseg 1) :=
     glue_plumbedPlaneHomRight_eq_of_continuous (u := fun _ ↦ u) (by fun_prop)
       hseg (hu.comp continuousOn_snd fun _ hz ↦ hz.2)
