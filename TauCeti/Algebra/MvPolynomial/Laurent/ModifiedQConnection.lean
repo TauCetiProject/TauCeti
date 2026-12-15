@@ -19,9 +19,10 @@ scaling by the `i`-th standard basis vector, and the `σ_i` commute.
 
 A **modified `q`-connection** on a `C`-module `M` (`TauCeti.LaurentRing.ModifiedQConnection`) is a
 family of commuting invertible operators `Γ_i : M → M` such that each `Γ_i` is `σ_i`-semilinear,
-`Γ_i (f • m) = σ_i f • Γ_i m`. Mathematically, such a family is an action of the lattice `ℤ^K`
-on `M` compatible with its action on `C` by coordinate scalings, that is, a module over the skew
-group ring `C ⋊ ℤ^K`; it is the descent datum of `M` along `Spec C → [Spec C / ℤ^K]`.
+`Γ_i (f • m) = σ_i f • Γ_i m`. Mathematically, such a family is an action of the lattice
+`ℤ^(K) = K →₀ ℤ` (finitely supported exponents) on `M` compatible with its action on `C` by
+coordinate scalings, that is, a module over the skew group ring `C ⋊ ℤ^(K)`; it is the descent
+datum of `M` along `Spec C → [Spec C / ℤ^(K)]`.
 
 Its **modified derivatives** are `∇'_i m = x_i⁻¹ (Γ_i m - m)`
 (`TauCeti.LaurentRing.ModifiedQConnection.nabla`), so that `Γ_i = id + x_i ∇'_i`. They are
@@ -88,7 +89,7 @@ variable [CommRing B]
 /-- A **modified `q`-connection** on a module `M` over the Laurent ring `C = B[x_i^{±1}]`: a
 family of commuting invertible operators `Γ_i` on `M` such that each `Γ_i` is semilinear over the
 `q`-shift `σ_i : x_i ↦ q x_i`, that is `Γ_i (f • m) = σ_i f • Γ_i m`: an action of the lattice
-`ℤ^K` on `M` compatible with its action on `C` by coordinate scalings. The associated
+`ℤ^(K) = K →₀ ℤ` on `M` compatible with its action on `C` by coordinate scalings. The associated
 modified derivatives are `∇'_i = x_i⁻¹ (Γ_i - id)`
 (`TauCeti.LaurentRing.ModifiedQConnection.nabla`). -/
 structure ModifiedQConnection (K : Type*) [DecidableEq K] (q : Bˣ) (M : Type*) [AddCommGroup M]
@@ -132,8 +133,9 @@ def nabla (i : K) : M →ₗ[B] M where
   map_add' m n := by
     rw [map_add, add_sub_add_comm, smul_add]
   map_smul' b m := by
-    rw [← algebraMap_smul (LaurentRing B K) b m, Γ.gamma_smul, qShift_algebraMap, ← smul_sub,
-      smul_comm, RingHom.id_apply, algebraMap_smul]
+    simp only [← algebraMap_smul (LaurentRing B K) b m, Γ.gamma_smul, qShift_algebraMap,
+      RingHom.id_apply]
+    module
 
 /-- The defining formula `∇'_i m = x_i⁻¹ (Γ_i m - m)`. -/
 theorem nabla_apply (i : K) (m : M) :
@@ -199,8 +201,11 @@ theorem unit_nabla (q : Bˣ) (i : K) (f : LaurentRing B K) :
 theorem unit_nabla_single (q : Bˣ) (i : K) (m : K →₀ ℤ) (r : B) :
     (unit K q).nabla i (single m r) =
       single (m - Finsupp.single i 1) ((((q ^ m i : Bˣ) : B) - 1) * r) := by
-  rw [unit_nabla, qShift_single, ← single_sub, ← sub_one_mul, val_inv_unitX, single_mul_single,
-    one_mul, Finsupp.single_neg, neg_add_eq_sub]
+  -- `x_i⁻¹ (q ^ m_i x^m - x^m)` is the monomial `x^(-e_i + m)` with coefficient `q ^ m_i r - r`.
+  simp only [unit_nabla, qShift_single, val_inv_unitX, ← single_sub, single_mul_single, one_mul]
+  congr 1
+  · rw [Finsupp.single_neg, neg_add_eq_sub]
+  · ring
 
 /-- **The twisted Leibniz rule** `∇'_i (f m) = σ_i(f) ∇'_i m + x_i⁻¹ (σ_i f - f) m`, where
 `x_i⁻¹ (σ_i f - f)` is the modified derivative of `f` in the unit. -/
@@ -240,8 +245,9 @@ theorem tensor_nabla_tmul [Module B M] [IsScalarTower B (LaurentRing B K) M] [Mo
     [IsScalarTower B (LaurentRing B K) N] (Γ' : ModifiedQConnection K q N) (i : K) (m : M)
     (n : N) :
     (Γ.tensor Γ').nabla i (m ⊗ₜ n) = Γ.nabla i m ⊗ₜ Γ'.gamma i n + m ⊗ₜ Γ'.nabla i n := by
-  rw [nabla_apply, nabla_apply, nabla_apply, tensor_gamma_tmul, ← smul_tmul', tmul_smul, ← smul_add,
-    sub_tmul, tmul_sub, sub_add_sub_cancel]
+  -- Distribute `x_i⁻¹` over both factors; the cross terms `m ⊗ Γ_i n` cancel.
+  simp only [nabla_apply, tensor_gamma_tmul, sub_tmul, tmul_sub, ← smul_tmul', tmul_smul]
+  module
 
 /-! ### Checks -/
 
