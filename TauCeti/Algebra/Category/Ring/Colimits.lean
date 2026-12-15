@@ -61,6 +61,7 @@ variable (R A B : Type u) [CommSemiring R] [CommSemiring A] [CommSemiring B]
       exact (Algebra.TensorProduct.includeLeft.commutes (R := R) r).trans
         (Algebra.TensorProduct.includeRight.commutes (R := R) r).symm
 
+@[simp]
 theorem pushoutCocone_pt : (pushoutCocone R A B).pt = of (A ⊗[R] B) := rfl
 
 @[simp]
@@ -116,7 +117,8 @@ def pushoutCoconeIsColimit : IsColimit (pushoutCocone R A B) :=
 @[simp]
 theorem pushoutCoconeIsColimit_desc_tmul
     (s : PushoutCocone (ofHom (algebraMap R A)) (ofHom (algebraMap R B))) (a : A) (b : B) :
-    ((pushoutCoconeIsColimit R A B).desc s).hom (a ⊗ₜ b) = s.inl.hom a * s.inr.hom b :=
+    Hom.hom (R := of (A ⊗[R] B)) ((pushoutCoconeIsColimit R A B).desc s) (a ⊗ₜ b) =
+      s.inl.hom a * s.inr.hom b :=
   pushoutCoconeDesc_tmul s a b
 
 /-- The square of algebra maps through `A ⊗[R] B` is a pushout square in `CommSemiRingCat`. -/
@@ -138,6 +140,7 @@ variable (A B : CommSemiRingCat.{u})
     (ofHom (Algebra.TensorProduct.includeLeft (S := ℕ)).toRingHom)
     (ofHom (Algebra.TensorProduct.includeRight (R := ℕ)).toRingHom)
 
+@[simp]
 theorem coproductCocone_pt : (coproductCocone A B).pt = of (A ⊗[ℕ] B) := rfl
 
 @[simp]
@@ -158,11 +161,11 @@ def coproductCoconeIsColimit : IsColimit (coproductCocone A B) :=
   have inl_desc {T : CommSemiRingCat.{u}} (f : A ⟶ T) (g : B ⟶ T) :
       (coproductCocone A B).inl ≫ desc f g = f := by
     ext a
-    simp [desc, coproductCocone_pt]
+    simp [desc]
   have inr_desc {T : CommSemiRingCat.{u}} (f : A ⟶ T) (g : B ⟶ T) :
       (coproductCocone A B).inr ≫ desc f g = g := by
     ext b
-    simp [desc, coproductCocone_pt]
+    simp [desc]
   BinaryCofan.IsColimit.mk _ desc inl_desc inr_desc fun f g m h₁ h₂ ↦ by
     ext1
     apply Algebra.TensorProduct.ringHom_ext
@@ -172,7 +175,8 @@ def coproductCoconeIsColimit : IsColimit (coproductCocone A B) :=
 /-- The universal map out of the tensor product coproduct sends `a ⊗ b` to `s.inl a * s.inr b`. -/
 @[simp]
 theorem coproductCoconeIsColimit_desc_tmul (s : BinaryCofan A B) (a : A) (b : B) :
-    ((coproductCoconeIsColimit A B).desc s).hom (a ⊗ₜ b) = s.inl.hom a * s.inr.hom b :=
+    Hom.hom (R := of (A ⊗[ℕ] B)) ((coproductCoconeIsColimit A B).desc s) (a ⊗ₜ b) =
+      s.inl.hom a * s.inr.hom b :=
   Algebra.TensorProduct.lift_tmul _ _ (fun _ _ ↦ Commute.all _ _) a b
 
 end BinaryCoproduct
