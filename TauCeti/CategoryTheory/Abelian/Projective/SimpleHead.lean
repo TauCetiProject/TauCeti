@@ -16,8 +16,9 @@ epimorphism with the same source. Indeed, a superfluous subobject lies in every 
 subobject. Thus an essential epimorphism `π : P ⟶ S` onto a simple object induces a ring
 homomorphism `End P →+* End S`.
 
-When `P` is projective, this homomorphism is surjective, and its kernel consists precisely
-of the nonunits.
+An endomorphism of `P` acts trivially on the head exactly when its composite with `π` vanishes.
+The action is surjective if every endomorphism of `S` lifts through `π`. When `P` is projective,
+such lifts exist and the kernel consists precisely of the nonunits.
 -/
 
 public section
@@ -45,24 +46,34 @@ theorem comp_simpleHeadEndHom (hπ : IsEssentialEpi π) (f : End P) :
   have := hπ.epi
   exact Abelian.comp_epiDesc π _ _
 
+/-- The action on the simple head is surjective if every endomorphism of the head lifts. -/
+theorem simpleHeadEndHom_surjective_of_lift (hπ : IsEssentialEpi π)
+    (hlift : ∀ g : End S, ∃ f : End P, f.asHom ≫ π = π ≫ g.asHom) :
+    Function.Surjective hπ.simpleHeadEndHom := by
+  have := hπ.epi
+  intro g
+  obtain ⟨f, hf⟩ := hlift g
+  exact ⟨f, End.ext ((cancel_epi π).1 ((hπ.comp_simpleHeadEndHom f).trans hf))⟩
+
 /-- Every endomorphism of the simple head lifts to its projective cover. -/
 theorem simpleHeadEndHom_surjective [Projective P] (hπ : IsEssentialEpi π) :
     Function.Surjective hπ.simpleHeadEndHom := by
   have := hπ.epi
-  intro g
+  refine hπ.simpleHeadEndHom_surjective_of_lift fun g ↦ ?_
   obtain ⟨f, hf⟩ := Projective.factors (π ≫ g.asHom) π
-  refine ⟨End.of f, End.ext ((cancel_epi π).1 ?_)⟩
-  rw [hπ.comp_simpleHeadEndHom]
-  exact hf
+  exact ⟨End.of f, hf⟩
+
+/-- An endomorphism acts trivially on the simple head exactly when its composite with the
+projection vanishes. -/
+theorem simpleHeadEndHom_eq_zero_iff_comp_eq_zero (hπ : IsEssentialEpi π) (f : End P) :
+    hπ.simpleHeadEndHom f = 0 ↔ f.asHom ≫ π = 0 := by
+  have := hπ.epi
+  rw [End.ext_iff, End.zero_asHom, ← comp_eq_zero_iff_of_epi π, hπ.comp_simpleHeadEndHom]
 
 /-- The kernel of the action of a projective cover on its simple head consists of the nonunits. -/
 theorem simpleHeadEndHom_eq_zero_iff [Projective P] (hπ : IsEssentialEpi π) (f : End P) :
     hπ.simpleHeadEndHom f = 0 ↔ ¬ IsUnit f := by
-  have := hπ.epi
-  calc
-    hπ.simpleHeadEndHom f = 0 ↔ π ≫ (hπ.simpleHeadEndHom f).asHom = 0 := by
-      rw [End.ext_iff, End.zero_asHom, comp_eq_zero_iff_of_epi]
-    _ ↔ f.asHom ≫ π = 0 := by rw [hπ.comp_simpleHeadEndHom]
-    _ ↔ ¬ IsUnit f := by rw [isUnit_iff_isIso, hπ.isIso_iff_comp_ne_zero, not_ne_iff]
+  rw [hπ.simpleHeadEndHom_eq_zero_iff_comp_eq_zero, isUnit_iff_isIso,
+    hπ.isIso_iff_comp_ne_zero, not_ne_iff]
 
 end TauCeti.IsEssentialEpi

@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.Simple
 public import TauCeti.CategoryTheory.Abelian.Subobject
 public import TauCeti.CategoryTheory.Projective.Cover
 public import TauCeti.Order.Superfluous
+import Mathlib.CategoryTheory.Preadditive.Schur
 import TauCeti.CategoryTheory.Abelian.Subobject.Coatom
 import TauCeti.CategoryTheory.Subobject.Image
 
@@ -89,12 +90,10 @@ theorem nonempty_iso_iff_exists_ne_zero (hπ : IsEssentialEpi π) (T : C) [Simpl
   · rintro ⟨e⟩
     exact ⟨π ≫ e.hom, fun h ↦ Simple.not_isZero T (IsZero.of_epi_eq_zero _ h)⟩
   · rintro ⟨f, hf⟩
-    have := epi_of_ne_zero_to_simple hf
     have hker := hπ.kernel_ι_comp_eq_zero_of_simple f
     let g := Abelian.epiDesc π f hker
-    have : Epi g := epi_of_epi_fac (Abelian.comp_epiDesc π f hker)
-    have : IsIso g := isIso_of_epi_of_ne_zero fun h ↦
-      Simple.not_isZero T (IsZero.of_epi_eq_zero _ h)
+    have hg : π ≫ g = f := Abelian.comp_epiDesc π f hker
+    have : IsIso g := isIso_of_hom_simple fun h ↦ hf (by rw [← hg, h, comp_zero])
     exact ⟨asIso g⟩
 
 /-- Given a projective cover `P ⟶ S` of a simple object, `S` is a subquotient of `X` exactly

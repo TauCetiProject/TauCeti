@@ -58,30 +58,21 @@ theorem standardHead_standardHeadEndHom_asHom (f : End (standardQuotient D.P i))
 
 /-- Every endomorphism of the labelled simple lifts to an endomorphism of the standard. -/
 theorem standardHeadEndHom_surjective : Function.Surjective (standardHeadEndHom D i hi) := by
-  intro g
-  let e := eqToIso (standardInLower_obj D i)
-  let s := eqToIso (simpleInLower_obj D i hi)
+  refine (isEssentialEpi_standardHead D i hi).simpleHeadEndHom_surjective_of_lift fun g ↦ ?_
   let q : standardInLower D i ⟶ simpleInLower D i hi :=
-    ObjectProperty.homMk (e.hom ≫ standardHead D i hi ≫ g.asHom ≫ s.inv)
+    ObjectProperty.homMk (standardHead D i hi ≫ g.asHom)
   obtain ⟨f, hf⟩ := Projective.factors q (standardHeadInLower D i hi)
-  refine ⟨End.of (e.inv ≫ f.hom ≫ e.hom), End.ext ((cancel_epi (standardHead D i hi)).1 ?_)⟩
-  rw [standardHead_standardHeadEndHom_asHom]
-  apply (cancel_mono s.inv).1
-  have h := congrArg (fun k : standardInLower D i ⟶ simpleInLower D i hi ↦ e.inv ≫ k.hom) hf
+  refine ⟨End.of f.hom, ?_⟩
+  have h := congrArg (fun k : standardInLower D i ⟶ simpleInLower D i hi ↦ k.hom) hf
   simpa only [ObjectProperty.FullSubcategory.comp_hom, standardHeadInLower_hom, q,
-    ObjectProperty.homMk_hom, e, s, eqToIso.hom, eqToIso.inv, eqToHom_trans_assoc,
-    eqToHom_refl, Category.id_comp, Category.assoc] using h
+    ObjectProperty.homMk_hom] using h
 
 /-- The kernel of the action on the head consists of the nonunits. -/
 theorem standardHeadEndHom_eq_zero_iff (f : End (standardQuotient D.P i)) :
     standardHeadEndHom D i hi f = 0 ↔ ¬ IsUnit f := by
-  calc
-    standardHeadEndHom D i hi f = 0 ↔
-        standardHead D i hi ≫ (standardHeadEndHom D i hi f).asHom = 0 := by
-      rw [End.ext_iff, End.zero_asHom, comp_eq_zero_iff_of_epi]
-    _ ↔ f.asHom ≫ standardHead D i hi = 0 := by rw [standardHead_standardHeadEndHom_asHom]
-    _ ↔ ¬ IsUnit f := by
-      rw [isUnit_iff_isIso, isIso_iff_comp_standardHead_ne_zero D i hi, not_ne_iff]
+  rw [standardHeadEndHom,
+    (isEssentialEpi_standardHead D i hi).simpleHeadEndHom_eq_zero_iff_comp_eq_zero,
+    isUnit_iff_isIso, isIso_iff_comp_standardHead_ne_zero D i hi, not_ne_iff]
 
 section Multiplicity
 
@@ -111,8 +102,8 @@ and its head have canonically isomorphic endomorphism rings. -/
 noncomputable def standardHeadEndEquiv
     (h : jordanHolderMultiplicity R (standardQuotient D.P i) (D.L i) = 1) :
     End (standardQuotient D.P i) ≃+* End (D.L i) :=
-  have hi : i ≤ i := (D.supportedOn_iff_jordanHolderMultiplicity _ _).1
-    (supportedOn_standardQuotient D i) i (by simp [h])
+  have hi := le_of_jordanHolderMultiplicity_standardQuotient_ne_zero D i (j := i)
+    (h.trans_ne one_ne_zero)
   RingEquiv.ofBijective (standardHeadEndHom D i hi)
     ⟨(standardHeadEndHom_injective_iff D i hi).2 h, standardHeadEndHom_surjective D i hi⟩
 
@@ -121,7 +112,9 @@ noncomputable def standardHeadEndEquiv
 theorem standardHeadEndEquiv_apply
     (h : jordanHolderMultiplicity R (standardQuotient D.P i) (D.L i) = 1)
     (f : End (standardQuotient D.P i)) :
-    standardHeadEndEquiv D i h f = standardHeadEndHom D i hi f :=
+    standardHeadEndEquiv D i h f =
+      standardHeadEndHom D i
+        (le_of_jordanHolderMultiplicity_standardQuotient_ne_zero D i (h.trans_ne one_ne_zero)) f :=
   (rfl)
 
 end Multiplicity
@@ -137,9 +130,12 @@ theorem hasDivisionStandardEnds_iff_jordanHolderMultiplicity_eq_one
   rw [hasDivisionStandardEnds_def]
   refine forall_congr' fun i ↦ ?_
   rw [isZero_standardQuotient_iff, not_not]
-  by_cases hi : i ≤ i
-  · rw [← forall_isIso_of_ne_zero_iff_jordanHolderMultiplicity_eq_one D i hi, and_iff_right hi]
-  · have := ModuleCat.isZero_iff_subsingleton.mp ((isZero_standardQuotient_iff D i).2 hi)
-    simp [hi, jordanHolderMultiplicity_eq_zero_of_subsingleton]
+  constructor
+  · rintro ⟨hi, h⟩
+    exact (forall_isIso_of_ne_zero_iff_jordanHolderMultiplicity_eq_one D i hi).1 h
+  · intro h
+    have hi := le_of_jordanHolderMultiplicity_standardQuotient_ne_zero D i (j := i)
+      (h.trans_ne one_ne_zero)
+    exact ⟨hi, (forall_isIso_of_ne_zero_iff_jordanHolderMultiplicity_eq_one D i hi).2 h⟩
 
 end TauCeti.StratifiedAlgebras

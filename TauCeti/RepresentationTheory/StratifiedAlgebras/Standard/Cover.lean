@@ -36,26 +36,30 @@ universe u v w
 variable {R : Type u} [Ring R] {I : Type w} [LE I]
   (D : LabelledCovers.{u, v} R I) (i : I)
 
+-- The bundles keep their carriers definitionally so that a morphism in the lower
+-- category has the original module morphism as its underlying map.
 /-- The standard module as an object in the full subcategory supported at labels `j ≤ i`. -/
-noncomputable def standardInLower : (D.supportedOn {j | j ≤ i}).FullSubcategory :=
-  (Module.traceQuotientReflector (fun j : {j // ¬j ≤ i} ↦ D.P j)).obj (D.P i)
+noncomputable abbrev standardInLower : (D.supportedOn {j | j ≤ i}).FullSubcategory :=
+  ⟨standardQuotient D.P i, supportedOn_standardQuotient D i⟩
 
 @[simp]
-theorem standardInLower_obj : (standardInLower D i).obj = standardQuotient D.P i :=
-  Module.traceQuotientReflector_obj_obj (fun j : {j // ¬j ≤ i} ↦ D.P j) (D.P i)
+theorem standardInLower_obj : (standardInLower D i).obj = standardQuotient D.P i := rfl
 
 /-- The standard module is projective among modules supported at labels `j ≤ i`. -/
-instance : Projective (standardInLower D i) :=
-  (Module.traceQuotientReflector (fun j : {j // ¬j ≤ i} ↦ D.P j)).projective_obj (D.P i)
+instance : Projective (standardInLower D i) := by
+  let P := fun j : {j // ¬j ≤ i} ↦ D.P j
+  refine Projective.of_iso ?_ ((Module.traceQuotientReflector P).projective_obj (D.P i))
+  exact (D.supportedOn {j | j ≤ i}).isoMk
+    (eqToIso (Module.traceQuotientReflector_obj_obj P (D.P i)))
 
 variable (hi : i ≤ i)
 
 /-- The labelled simple viewed in its lower support category. -/
-def simpleInLower : (D.supportedOn {j | j ≤ i}).FullSubcategory :=
+abbrev simpleInLower : (D.supportedOn {j | j ≤ i}).FullSubcategory :=
   ⟨D.L i, (D.supportedOn_simple_iff _ i).2 hi⟩
 
 @[simp]
-theorem simpleInLower_obj : (simpleInLower D i hi).obj = D.L i := (rfl)
+theorem simpleInLower_obj : (simpleInLower D i hi).obj = D.L i := rfl
 
 instance : Simple (simpleInLower D i hi) := by
   let Q := D.supportedOn {j | j ≤ i}
@@ -67,13 +71,11 @@ instance : Simple (simpleInLower D i hi) := by
 
 /-- The standard head map in the lower support category. -/
 noncomputable def standardHeadInLower : standardInLower D i ⟶ simpleInLower D i hi :=
-  ObjectProperty.homMk (eqToHom (standardInLower_obj D i) ≫ standardHead D i hi ≫
-    eqToHom (simpleInLower_obj D i hi).symm)
+  ObjectProperty.homMk (standardHead D i hi)
 
 @[simp]
 theorem standardHeadInLower_hom :
-    (standardHeadInLower D i hi).hom = eqToHom (standardInLower_obj D i) ≫
-      standardHead D i hi ≫ eqToHom (simpleInLower_obj D i hi).symm := by
+    (standardHeadInLower D i hi).hom = standardHead D i hi := by
   rw [standardHeadInLower, ObjectProperty.homMk_hom]
 
 instance : Epi (standardHeadInLower D i hi) := by
@@ -90,14 +92,10 @@ theorem isEssentialEpi_standardHeadInLower :
   refine ⟨inferInstance, ?_⟩
   intro X f hf
   have h := Q.ι.map_epi (f ≫ standardHeadInLower D i hi)
-  rw [ObjectProperty.ι_map, ObjectProperty.FullSubcategory.comp_hom] at h
-  have hπ : IsEssentialEpi (standardHeadInLower D i hi).hom := by
-    rw [standardHeadInLower_hom]
-    exact (isEssentialEpi_of_isIso _).comp
-      ((isEssentialEpi_standardHead D i hi).comp (isEssentialEpi_of_isIso _))
+  rw [ObjectProperty.ι_map, ObjectProperty.FullSubcategory.comp_hom, standardHeadInLower_hom] at h
   apply Q.ι.epi_of_epi_map
   rw [ObjectProperty.ι_map]
-  exact hπ.epi_of_epi_comp f.hom h
+  exact (isEssentialEpi_standardHead D i hi).epi_of_epi_comp f.hom h
 
 /-- A standard endomorphism is invertible exactly when it survives projection to the head.
 This holds without a finite-length hypothesis. -/
@@ -105,17 +103,15 @@ theorem isIso_iff_comp_standardHead_ne_zero
     (f : standardQuotient D.P i ⟶ standardQuotient D.P i) :
     IsIso f ↔ f ≫ standardHead D i hi ≠ 0 := by
   let Q := D.supportedOn {j | j ≤ i}
-  let e := eqToIso (standardInLower_obj D i)
-  let g : standardInLower D i ⟶ standardInLower D i :=
-    ObjectProperty.homMk (e.hom ≫ f ≫ e.inv)
-  have h := (isIso_iff_of_reflects_iso g Q.ι).trans
-    ((isEssentialEpi_standardHeadInLower D i hi).isIso_iff_comp_ne_zero g)
-  have h' := h.trans (not_congr Q.ι.map_eq_zero_iff.symm)
-  simp only [ObjectProperty.ι_map, ObjectProperty.FullSubcategory.comp_hom, g,
-    ObjectProperty.homMk_hom, standardHeadInLower_hom, e, eqToIso.hom, eqToIso.inv,
-    isIso_comp_left_iff, isIso_comp_right_iff, Category.assoc, eqToHom_trans_assoc,
-    eqToHom_refl, Category.id_comp, comp_eq_zero_iff_of_epi] at h'
-  rwa [← Category.assoc f, comp_eq_zero_iff_of_mono] at h'
+  let g : standardInLower D i ⟶ standardInLower D i := ObjectProperty.homMk f
+  calc
+    IsIso f ↔ IsIso g := ObjectProperty.isIso_hom_iff g
+    _ ↔ g ≫ standardHeadInLower D i hi ≠ 0 :=
+      (isEssentialEpi_standardHeadInLower D i hi).isIso_iff_comp_ne_zero g
+    _ ↔ f ≫ standardHead D i hi ≠ 0 := by
+      refine not_congr (Q.ι.map_eq_zero_iff.symm.trans ?_)
+      simp only [ObjectProperty.ι_map, ObjectProperty.FullSubcategory.comp_hom,
+        standardHeadInLower_hom, g, ObjectProperty.homMk_hom]
 
 section Multiplicity
 

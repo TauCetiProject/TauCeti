@@ -124,13 +124,6 @@ theorem mkQ_standardHeadIso_hom :
   simp [standardHeadIso]
 
 include hi in
-/-- A simple object is isomorphic to the labelled head exactly when it receives a nonzero map
-from the standard module. -/
-theorem nonempty_iso_simple_iff_exists_ne_zero_standardQuotient (S : ModuleCat.{v} R) [Simple S] :
-    Nonempty (D.L i ≅ S) ↔ ∃ f : standardQuotient D.P i ⟶ S, f ≠ 0 :=
-  (isEssentialEpi_standardHead D i hi).nonempty_iso_iff_exists_ne_zero S
-
-include hi in
 /-- The standard module at a label `i` satisfying `i ≤ i` is indecomposable. -/
 theorem isIndecomposableModule_standardQuotient :
     IsIndecomposableModule R (standardQuotient D.P i) :=
@@ -161,7 +154,7 @@ theorem nonempty_iso_standardQuotient_iff (j : I) :
       exact (isZero_standardQuotient_iff D i).1
         (((isZero_standardQuotient_iff D j).2 h).of_iso e) hi
     apply D.distinct i j
-    exact (nonempty_iso_simple_iff_exists_ne_zero_standardQuotient D i hi (D.L j)).2
+    exact ((isEssentialEpi_standardHead D i hi).nonempty_iso_iff_exists_ne_zero (D.L j)).2
       ⟨e.hom ≫ standardHead D j hj, fun h ↦ Simple.not_isZero (D.L j) (IsZero.of_epi_eq_zero _ h)⟩
   · rintro rfl
     exact ⟨Iso.refl _⟩

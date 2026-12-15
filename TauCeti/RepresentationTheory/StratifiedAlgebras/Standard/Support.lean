@@ -35,12 +35,19 @@ universe u v w
 variable {R : Type u} [Ring R] {I : Type w} (D : LabelledCovers.{u, v} R I)
   [LE I] (i : I)
 
-/-- The standard quotient is supported on the lower set of its label.
-Simplify before set membership reduces the goal to the general trace-quotient test. -/
+/-- The standard quotient is supported on the lower set of its label. -/
 @[simp↓]
 theorem supportedOn_standardQuotient :
     D.supportedOn {j | j ≤ i} (standardQuotient D.P i) :=
   Module.rightOrthogonal_traceQuotient (fun j : {j // ¬j ≤ i} ↦ D.P j) (D.P i)
+
+/-- Every simple composition factor of a finite-length standard has label at most the
+label of the standard. In particular a nonzero diagonal multiplicity forces `i ≤ i`. -/
+theorem le_of_jordanHolderMultiplicity_standardQuotient_ne_zero
+    [IsNoetherian R (standardQuotient D.P i)] [IsArtinian R (standardQuotient D.P i)]
+    {j : I} (h : jordanHolderMultiplicity R (standardQuotient D.P i) (D.L j) ≠ 0) :
+    j ≤ i :=
+  (D.supportedOn_iff_jordanHolderMultiplicity _ _).1 (supportedOn_standardQuotient D i) j h
 
 /-- An epimorphism presents a quotient supported at labels at most `i` if and only if
 it kills the standard kernel. Here `j ≰ i` also excludes labels incomparable with `i`. -/
