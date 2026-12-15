@@ -64,8 +64,8 @@ private theorem eLpNorm_paleyWalshCube_le_of_norm_le_complete
     (fun j _ ↦ finite_range_paleyWalshProcess r y w j)
     (.of_forall fun ω ↦ by simpa [paleyWalshProcess_of_nonpos] using hxy)
     (fun j hj ↦ .of_forall fun ω ↦ by
-      simp only [Nat.cast_add, Nat.cast_one, paleyWalshProcess_natCast_add_one]
-      split <;> simpa using hvw j hj (bitPrefix r j ω))
+      simpa only [Nat.cast_add, Nat.cast_one, norm_paleyWalshProcess_sub] using
+        hvw j hj (bitPrefix r j ω))
   rwa [eLpNorm_paleyWalshProcess_eq_cube_of_independent hr hind hfair,
     eLpNorm_paleyWalshProcess_eq_cube_of_independent hr hind hfair] at hbound
 
