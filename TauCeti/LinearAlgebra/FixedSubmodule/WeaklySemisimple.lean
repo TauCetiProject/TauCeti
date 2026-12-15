@@ -222,6 +222,24 @@ theorem isWeaklySemisimple_piMap_iff {ι : Type*} {W : ι → Type*} [∀ i, Add
   simp only [isWeaklySemisimple_iff_isCompl, fixedSubmodule_eq_ker, ← one_eq_id, hsub, ker_piMap,
     range_piMap, Submodule.isCompl_pi_univ_iff]
 
+/-- If the fixed vectors of `f` and the range of `f - 1` together span `M`, then every vector is
+a fixed vector plus a vector in the range of `f - 1`. -/
+theorem exists_add_eq_of_codisjoint {f : End R M}
+    (h : Codisjoint f.fixedSubmodule (range (f - 1))) (y : M) :
+    ∃ k i, f k = k ∧ i ∈ range (f - 1) ∧ k + i = y := by
+  obtain ⟨k, i, hk, hi, rfl⟩ := codisjoint_iff_exists_add_eq.mp h y
+  exact ⟨k, i, mem_fixedSubmodule_iff.mp hk, hi, rfl⟩
+
+/-- If the fixed vectors of `f` and the range of `f - 1` together span `M`, then `f - 1` maps
+its range onto itself. -/
+theorem surjective_restrict_sub_one_of_codisjoint {f : End R M}
+    (h : Codisjoint f.fixedSubmodule (range (f - 1))) :
+    Function.Surjective
+      ((f - 1).restrict fun x _ ↦ mem_range_self (f - 1) x : End R (range (f - 1))) := by
+  rintro ⟨_, x, rfl⟩
+  obtain ⟨k, i, hk, hi, rfl⟩ := exists_add_eq_of_codisjoint h x
+  exact ⟨⟨i, hi⟩, Subtype.ext (by simp [hk])⟩
+
 /-- A weakly semisimple endomorphism remains weakly semisimple on an invariant submodule `N`
 that contains every vector `x` in the range of `f - 1` with `(f - 1) x ∈ N`. -/
 private theorem isWeaklySemisimple_restrict_of_forall {f : End R M} (hf : f.IsWeaklySemisimple)
@@ -240,15 +258,11 @@ private theorem isWeaklySemisimple_restrict_of_forall {f : End R M} (hf : f.IsWe
     · simp
   · rw [codisjoint_iff_exists_add_eq]
     rintro ⟨x, hxN⟩
-    obtain ⟨k, i, hk, hi, rfl⟩ := codisjoint_iff_exists_add_eq.mp hc.codisjoint x
-    rw [mem_fixedSubmodule_iff] at hk
+    obtain ⟨k, i, hk, hi, rfl⟩ := exists_add_eq_of_codisjoint hc.codisjoint x
     -- The `range (f - 1)` component `i` lies in `N`, and is the image of some `j ∈ N`.
     have hiN : i ∈ N := hdiv i hi (by simpa [hk] using N.sub_mem (hN _ hxN) hxN)
-    obtain ⟨⟨j, hj⟩, hji⟩ : ∃ j : range (f - 1), (f - 1) j = i := by
-      obtain ⟨y, rfl⟩ := hi
-      obtain ⟨k', j, hk', hj, rfl⟩ := codisjoint_iff_exists_add_eq.mp hc.codisjoint y
-      rw [mem_fixedSubmodule_iff] at hk'
-      exact ⟨⟨j, hj⟩, by simp [hk']⟩
+    obtain ⟨⟨j, hj⟩, hji⟩ := surjective_restrict_sub_one_of_codisjoint hc.codisjoint ⟨i, hi⟩
+    replace hji : (f - 1) j = i := congrArg Subtype.val hji
     have hjN : j ∈ N := hdiv j hj (hji ▸ hiN)
     refine ⟨⟨k, by simpa using N.sub_mem hxN hiN⟩, ⟨i, hiN⟩, ?_, ⟨⟨j, hjN⟩, ?_⟩, rfl⟩
     · rw [mem_fixedSubmodule_iff]
@@ -271,8 +285,7 @@ private theorem isWeaklySemisimple_mapQ_of_forall {f : End R M} (hf : f.IsWeakly
     obtain ⟨y, rfl⟩ := N.mkQ_surjective w
     -- Replace `y` by its component `y'` in the range of `f - 1`; then `(f - 1) y` is
     -- `(f - 1) y'`, and the class of `(f - 1) ((f - 1) y')` vanishes.
-    obtain ⟨k, y', hk, hy', rfl⟩ := codisjoint_iff_exists_add_eq.mp hc.codisjoint y
-    rw [mem_fixedSubmodule_iff] at hk
+    obtain ⟨k, y', hk, -, rfl⟩ := exists_add_eq_of_codisjoint hc.codisjoint y
     have hz : (f - 1) (k + y') = (f - 1) y' := by simp [hk]
     rw [hsub, hz] at hx ⊢
     have hx' : (N.mapQ N f hN - 1) (N.mkQ ((f - 1) y')) = 0 := by
@@ -283,8 +296,7 @@ private theorem isWeaklySemisimple_mapQ_of_forall {f : End R M} (hf : f.IsWeakly
     exact hdiv _ (mem_range_self _ _) hx'
   · rw [codisjoint_iff_exists_add_eq]
     rintro ⟨x⟩
-    obtain ⟨k, i, hk, ⟨y, rfl⟩, rfl⟩ := codisjoint_iff_exists_add_eq.mp hc.codisjoint x
-    rw [mem_fixedSubmodule_iff] at hk
+    obtain ⟨k, i, hk, ⟨y, rfl⟩, rfl⟩ := exists_add_eq_of_codisjoint hc.codisjoint x
     refine ⟨N.mkQ k, N.mkQ ((f - 1) y), ?_, ⟨N.mkQ y, hsub y⟩, rfl⟩
     rw [mem_fixedSubmodule_iff, Submodule.mkQ_apply, Submodule.mapQ_apply, hk]
 
@@ -303,16 +315,10 @@ theorem isWeaklySemisimple_iff_surjective (f : End R M) :
   -- `f - 1` maps its range `I` onto itself, since `M = ker (f - 1) + I`. The range is a
   -- finite module, so this surjective endomorphism `ψ` of `I` is injective, and
   -- `ker ψ = ker (f - 1) ⊓ I`.
-  rw [surjective_invariantCoinvariantMap_iff, codisjoint_iff_exists_add_eq] at h
+  rw [surjective_invariantCoinvariantMap_iff] at h
   rw [injective_invariantCoinvariantMap_iff, Submodule.disjoint_def]
-  let ψ : range (f - 1) →ₗ[R] range (f - 1) :=
-    (f - 1).restrict fun x _ ↦ mem_range_self (f - 1) x
-  have hψ : Function.Surjective ψ := by
-    rintro ⟨_, x, rfl⟩
-    obtain ⟨k, i, hk, hi, rfl⟩ := h x
-    refine ⟨⟨i, hi⟩, Subtype.ext ?_⟩
-    rw [mem_fixedSubmodule_iff] at hk
-    simp [ψ, hk]
+  let ψ : End R (range (f - 1)) := (f - 1).restrict fun x _ ↦ mem_range_self (f - 1) x
+  have hψ : Function.Surjective ψ := surjective_restrict_sub_one_of_codisjoint h
   intro x hx hxr
   rw [mem_fixedSubmodule_iff] at hx
   have hψx : ψ ⟨x, hxr⟩ = ψ 0 := Subtype.ext (by simp [ψ, hx])
@@ -340,12 +346,8 @@ theorem IsWeaklySemisimple.mem_of_sub_one_apply_mem {f : End R M} (hf : f.IsWeak
   let N' : Submodule R I := N.comap I.subtype
   have hN' : N' ≤ N'.comap ψ := fun y hy ↦ by
     simpa [N', ψ] using N.sub_mem (hN _ hy) hy
-  have hψ : Function.Surjective ψ := by
-    rintro ⟨_, y, rfl⟩
-    obtain ⟨k, i, hk, hi, rfl⟩ :=
-      codisjoint_iff_exists_add_eq.mp ((isWeaklySemisimple_iff_isCompl f).mp hf).codisjoint y
-    rw [mem_fixedSubmodule_iff] at hk
-    exact ⟨⟨i, hi⟩, Subtype.ext (by simp [ψ, hk])⟩
+  have hψ : Function.Surjective ψ :=
+    surjective_restrict_sub_one_of_codisjoint ((isWeaklySemisimple_iff_isCompl f).mp hf).codisjoint
   have hsurj : Function.Surjective (N'.mapQ N' ψ hN') := by
     rw [← LinearMap.range_eq_top, Submodule.range_mapQ, LinearMap.range_eq_top.mpr hψ,
       Submodule.map_top, Submodule.range_mkQ]
