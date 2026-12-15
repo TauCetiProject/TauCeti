@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.Cyclotomic.Surjectivity
 public import Mathlib.NumberTheory.NumberField.Cyclotomic.Galois
 public import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
+import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.FiniteExtension
 import TauCeti.GroupTheory.Index.Basic
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Galois
 import TauCeti.NumberTheory.Padics.PrincipalUnits
@@ -30,7 +31,8 @@ The `p`-adic statements cover both `localCyclotomicCharacter` on the absolute Ga
 and Mathlib's `cyclotomicCharacter` on ring automorphisms of `AlgebraicClosure ℚ`.
 
 The surjectivity statements concern the full rational absolute Galois group and do not assert
-surjectivity over arbitrary number fields. For any finite-index subgroup of `Gal(ℚᵃˡᵍ/ℚ)` (in
+surjectivity over arbitrary number fields. Over a number field the `p`-adic image is open,
+since its index divides the degree over `ℚ`. For any finite-index subgroup of `Gal(ℚᵃˡᵍ/ℚ)` (in
 particular, the fixing subgroup of a finite extension `E / ℚ`), its image under
 `localCyclotomicCharacter p ℚ` has finite index in `ℤ_[p]ˣ` and is therefore infinite. Simultaneous
 realization of independently specified `p`-adic units at different primes is the profinite
@@ -79,6 +81,16 @@ theorem surjective_localCyclotomicCharacter_rat (p : ℕ) [Fact p.Prime] :
     Function.Surjective (localCyclotomicCharacter p ℚ) :=
   localCyclotomicCharacter_surjective_of_irreducible fun n ↦
     Polynomial.cyclotomic.irreducible_rat (pow_pos (Fact.out : p.Prime).pos n)
+
+/-- The `p`-adic cyclotomic character of the absolute Galois group of a number field has
+open image in `ℤ_[p]ˣ`. -/
+theorem isOpen_range_localCyclotomicCharacter_of_numberField (p : ℕ) [Fact p.Prime]
+    (K : Type*) [Field K] [NumberField K] :
+    IsOpen ((localCyclotomicCharacter p K).range : Set ℤ_[p]ˣ) := by
+  have : (localCyclotomicCharacter p ℚ).range.FiniteIndex := by
+    simp [Subgroup.finiteIndex_iff,
+      MonoidHom.range_eq_top.mpr (surjective_localCyclotomicCharacter_rat p)]
+  exact isOpen_range_localCyclotomicCharacter_of_finiteIndex p ℚ K
 
 /-- Mathlib's `p`-adic cyclotomic character on ring automorphisms of `AlgebraicClosure ℚ`
 is surjective for every prime `p`. -/

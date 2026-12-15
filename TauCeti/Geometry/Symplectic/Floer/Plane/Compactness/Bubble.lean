@@ -48,7 +48,7 @@ and at most the mass `m z`.
   sphere, pseudoholomorphic for the frozen structure `J(z, ·)`, and the symplectic area `ω(B)` of
   its class `B = b_*[S²] ∈ π₂(M)` is the area of the bubble (in the namespace
   `TauCeti.SmoothTwoForm`,
-  `IsNondegenerate.exists_tendstoLocallyUniformly_sphereIntegral_mem_Icc_of_forall_eq`, in
+  `IsNondegenerate.exists_rescale_sphereIntegral_mem_Icc_of_exists_rescale_lintegral_eval₂_le`, in
   `TauCeti.Geometry.Symplectic.Floer.Compactness.Sphere`). So every bubbling point `z` carries
   a pseudoholomorphic sphere whose class has area between the quantum `κ z` and the mass `m z`,
   so positive.
@@ -332,12 +332,9 @@ theorem exists_pos_forall_exists_sphereIntegral_mem_Icc_subseq_off_finset_pssPla
     hacc hu hfl ha hA
   refine ⟨φ, Z, v, m, hφ, hconc, hv, hconv, hpt, hdconv, hvfl, hint_v, hδm, hm, hmA,
     fun z hz ↦ ?_⟩
-  obtain ⟨ψ, c', ε, w, hψ, hε, hc', hε0, hwconv, hw, hhol, hκw, hwm⟩ := hbub z hz
   -- The bubble is holomorphic for the frozen structure `J(z, ·)`, a smooth structure tamed by `ω`.
-  obtain ⟨J₀, hJJ₀⟩ := hJ₀ z
-  obtain ⟨b, hbconv, hb, hbhol, hbS⟩ :=
-    hω.exists_tendstoLocallyUniformly_sphereIntegral_mem_Icc_of_forall_eq hωc (hJt z) hJJ₀ he
-      he_inj (hw.of_le (by simp)) hhol (hκ z) hκw hwm hwconv
-  exact ⟨ψ, c', ε, b, J₀, hψ, hε, hc', hε0, hbconv, hJJ₀, hb, hbhol, hbS⟩
+  exact hω.exists_rescale_sphereIntegral_mem_Icc_of_exists_rescale_lintegral_eval₂_le hωc (hJt z)
+    (hJ₀ z) he he_inj (hκ z) (u := fun n ↦ u (φ n)) (k := (⊤ : ℕ∞)) (by simp)
+    (hbub z hz)
 
 end TauCeti.SmoothTwoForm.IsNondegenerate
