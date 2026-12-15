@@ -6,11 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.InformationTheory.KullbackLeibler.Basic
-public import TauCeti.Analysis.SpecialFunctions.Bessel.I
 public import TauCeti.Probability.Distributions.Uniform.Sphere.Basic
 public import TauCeti.Probability.Distributions.VonMisesFisher.Basic
+public import TauCeti.Probability.Distributions.VonMisesFisher.Moments
 import TauCeti.InformationTheory.KullbackLeibler.Tilted
-import TauCeti.Probability.Distributions.VonMisesFisher.Moments
 
 /-!
 # Maximum entropy of the von Mises--Fisher law
@@ -28,14 +27,8 @@ change-of-reference identity `TauCeti.klDiv_tilted_neg_add_ofReal_neg_log` gives
 Pythagorean identity `klDiv P σ = klDiv P vMF + klDiv vMF σ`. Gibbs' inequality and its equality
 case `klDiv_eq_zero_iff` then give the result.
 
-## Main definitions
-
-* `TauCeti.Probability.vmfMeanResultantLength d κ`: the ratio `I_{d/2}(κ) / I_{d/2 - 1}(κ)`.
-
 ## Main statements
 
-* `TauCeti.Probability.integral_coe_vonMisesFisherMeasure_eq_vmfMeanResultantLength_smul`: for
-  `κ ≥ 0`, the mean of the von Mises--Fisher law is `A_d(κ) • m`.
 * `TauCeti.Probability.vonMisesFisherMeasure_eq_tilted`: the von Mises--Fisher law is the tilt of
   `σ` by `-κ (1 - ⟪m, x⟫)`.
 * `TauCeti.Probability.klDiv_uniformSphereMeasure_eq_klDiv_vonMisesFisherMeasure_add`: the
@@ -61,34 +54,6 @@ namespace TauCeti.Probability
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
-
-/-- The mean resultant length `A_d(κ) = I_{d/2}(κ) / I_{d/2 - 1}(κ)` of the von Mises--Fisher
-law on the sphere of a `d`-dimensional space. -/
-def vmfMeanResultantLength (d : ℕ) (κ : ℝ) : ℝ :=
-  besselI ((d : ℝ) / 2) κ / besselI ((d : ℝ) / 2 - 1) κ
-
-/-- The defining formula of the mean resultant length. -/
-theorem vmfMeanResultantLength_def (d : ℕ) (κ : ℝ) :
-    vmfMeanResultantLength d κ = besselI ((d : ℝ) / 2) κ / besselI ((d : ℝ) / 2 - 1) κ :=
-  (rfl)
-
-/-- The mean resultant length is zero at zero concentration, in every dimension. -/
-@[simp]
-theorem vmfMeanResultantLength_zero (d : ℕ) : vmfMeanResultantLength d 0 = 0 := by
-  rcases d.eq_zero_or_pos with rfl | hd
-  · simp [vmfMeanResultantLength_def, besselI_zero]
-  · have hd2 : (d : ℝ) / 2 ≠ 0 := by positivity
-    simp [vmfMeanResultantLength_def, besselI_zero, hd2]
-
-/-- For `κ ≥ 0` in dimension `d ≥ 2`, the mean of the von Mises--Fisher law of direction `m` and
-concentration `κ` is `A_d(κ) • m`. -/
-theorem integral_coe_vonMisesFisherMeasure_eq_vmfMeanResultantLength_smul
-    (hd : 2 ≤ Module.finrank ℝ E) (m : sphere (0 : E) 1) {κ : ℝ} (hκ : 0 ≤ κ) :
-    ∫ x : sphere (0 : E) 1, (x : E) ∂vonMisesFisherMeasure m κ =
-      vmfMeanResultantLength (Module.finrank ℝ E) κ • (m : E) := by
-  rcases hκ.eq_or_lt with rfl | hκ
-  · rw [integral_coe_vonMisesFisherMeasure_zero, vmfMeanResultantLength_zero, zero_smul]
-  · exact integral_coe_vonMisesFisherMeasure hd m hκ
 
 /-- For `κ ≥ 0`, the von Mises--Fisher law of direction `m` and concentration `κ` is the tilt of
 the uniform sphere law by `-κ (1 - ⟪m, x⟫)`. -/

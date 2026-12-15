@@ -17,7 +17,8 @@ import TauCeti.Analysis.Normed.MulAction
 In dimension `d ≥ 2`, a von Mises–Fisher unit vector of positive concentration `κ` and
 mean direction `m` has expectation `I_{d/2}(κ) / I_{d/2-1}(κ) • m`. At zero concentration
 its expectation vanishes, as for the uniform sphere law. The natural-parameter formulation
-uses `κ = ‖η‖` and direction `η / ‖η‖`.
+uses `κ = ‖η‖` and direction `η / ‖η‖`. The ratio `A_d(κ) = I_{d/2}(κ) / I_{d/2-1}(κ)` is the
+mean resultant length `vmfMeanResultantLength d κ`, and the mean is `A_d(κ) • m` for `κ ≥ 0`.
 
 The mean is a Bochner integral of the sphere embedding, whose finite moments and essential
 boundedness are established by `memLp_coe_vonMisesFisherNaturalMeasure` in `Basic`. The scalar
@@ -135,6 +136,34 @@ theorem integral_coe_vonMisesFisherMeasure (hd : 2 ≤ Module.finrank ℝ E)
 theorem integral_coe_vonMisesFisherMeasure_zero (m : sphere (0 : E) 1) :
     ∫ x : sphere (0 : E) 1, (x : E) ∂vonMisesFisherMeasure m 0 = 0 := by
   simp [integral_coe_uniformSphereMeasure]
+
+/-- The mean resultant length `A_d(κ) = I_{d/2}(κ) / I_{d/2 - 1}(κ)` of the von Mises--Fisher
+law on the sphere of a `d`-dimensional space. -/
+def vmfMeanResultantLength (d : ℕ) (κ : ℝ) : ℝ :=
+  besselI ((d : ℝ) / 2) κ / besselI ((d : ℝ) / 2 - 1) κ
+
+/-- The defining formula of the mean resultant length. -/
+theorem vmfMeanResultantLength_def (d : ℕ) (κ : ℝ) :
+    vmfMeanResultantLength d κ = besselI ((d : ℝ) / 2) κ / besselI ((d : ℝ) / 2 - 1) κ :=
+  (rfl)
+
+/-- The mean resultant length is zero at zero concentration, in every dimension. -/
+@[simp]
+theorem vmfMeanResultantLength_zero (d : ℕ) : vmfMeanResultantLength d 0 = 0 := by
+  rcases d.eq_zero_or_pos with rfl | hd
+  · simp [vmfMeanResultantLength_def, besselI_zero]
+  · have hd2 : (d : ℝ) / 2 ≠ 0 := by positivity
+    simp [vmfMeanResultantLength_def, besselI_zero, hd2]
+
+/-- For `κ ≥ 0` in dimension `d ≥ 2`, the mean of the von Mises--Fisher law of direction `m` and
+concentration `κ` is `A_d(κ) • m`. -/
+theorem integral_coe_vonMisesFisherMeasure_eq_vmfMeanResultantLength_smul
+    (hd : 2 ≤ Module.finrank ℝ E) (m : sphere (0 : E) 1) {κ : ℝ} (hκ : 0 ≤ κ) :
+    ∫ x : sphere (0 : E) 1, (x : E) ∂vonMisesFisherMeasure m κ =
+      vmfMeanResultantLength (Module.finrank ℝ E) κ • (m : E) := by
+  rcases hκ.eq_or_lt with rfl | hκ
+  · rw [integral_coe_vonMisesFisherMeasure_zero, vmfMeanResultantLength_zero, zero_smul]
+  · exact integral_coe_vonMisesFisherMeasure hd m hκ
 
 /-- Products of linear observables are integrable for every natural parameter by continuity
 on the compact sphere. -/
