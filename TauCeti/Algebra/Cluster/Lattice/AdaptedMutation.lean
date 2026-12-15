@@ -9,6 +9,8 @@ public import TauCeti.Geometry.ScatteringDiagram.SkewLattice.AdaptedBasis
 public import Mathlib.Algebra.Order.Group.PosPart
 
 import TauCeti.Algebra.Order.Ring.PosPart.Mul
+import Mathlib.LinearAlgebra.Reflection
+import Mathlib.LinearAlgebra.Transvection.Basic
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
 
@@ -18,7 +20,8 @@ import Mathlib.Tactic.Ring
 An adapted basis `B` of a `TauCeti.SkewLatticeDatum` carries a `ℤ`-basis `e` of `N`, an unfrozen
 index subset `I_uf ⊆ I`, and positive weights `d_i` scaling `e_i` to a basis of `N°`.
 Its rational exchange entries are `ε_{ij} = {e_i, e_j} d_j` (`exchangeEntry`), which are integral
-whenever at least one of `i, j` is unfrozen (`exchangeEntry_den_eq_one`, `exchangeEntryInt`).
+whenever at least one of `i, j` is unfrozen (`form_basis_mul_weight_den_eq_one`,
+`exchangeEntryInt`).
 
 For each unfrozen index `k` and sign `ε = ±1`, signed mutation (`AdaptedBasis.mutate`) sends
 `e_k ↦ -e_k` and `e_i ↦ e_i + [ε ε_{ik}]₊ e_k` for `i ≠ k`, keeping the unfrozen index set
@@ -61,43 +64,23 @@ def map (B : d₁.AdaptedBasis I) (e : d₁.Equiv d₂) : d₂.AdaptedBasis I wh
   span_unfrozen := by
     have himg : B.basis.map e.toLinearEquiv '' B.unfrozenIndex =
         (e.toLinearEquiv : N₁ →ₗ[ℤ] N₂) '' (B.basis '' B.unfrozenIndex) := by
-      ext x
-      simp only [Set.mem_image, Module.Basis.map_apply, Equiv.toLinearEquiv_apply,
-        LinearEquiv.coe_toLinearMap]
-      constructor
-      · rintro ⟨i, hi, rfl⟩
-        exact ⟨B.basis i, ⟨i, hi, rfl⟩, rfl⟩
-      · rintro ⟨_, ⟨i, hi, rfl⟩, rfl⟩
-        exact ⟨i, hi, rfl⟩
+      rw [← Set.image_comp]
+      rfl
     rw [himg, ← Submodule.map_span, B.span_unfrozen]
     ext x
-    constructor
-    · rintro ⟨y, hy, rfl⟩
-      exact (e.apply_mem_unfrozen_iff y).mpr hy
-    · intro hx
-      refine ⟨e.symm x, (e.apply_mem_unfrozen_iff (e.symm x)).mp ?_, e.apply_symm_apply x⟩
-      simpa only [Equiv.apply_symm_apply] using hx
+    rw [Submodule.mem_map_equiv, ← e.symm_apply, ← e.apply_mem_unfrozen_iff (e.symm x),
+      e.apply_symm_apply]
   weight := B.weight
   weight_pos := B.weight_pos
   span_dualSublattice := by
     have hrange : (Set.range fun i ↦ B.weight i • (B.basis.map e.toLinearEquiv) i) =
         (e.toLinearEquiv : N₁ →ₗ[ℤ] N₂) '' Set.range fun i ↦ B.weight i • B.basis i := by
-      ext x
-      simp only [Set.mem_range, Set.mem_image, Module.Basis.map_apply, Equiv.toLinearEquiv_apply,
-        LinearEquiv.coe_toLinearMap]
-      constructor
-      · rintro ⟨i, rfl⟩
-        exact ⟨B.weight i • B.basis i, ⟨i, rfl⟩, map_nsmul _ _ _⟩
-      · rintro ⟨_, ⟨i, rfl⟩, rfl⟩
-        exact ⟨i, (map_nsmul _ _ _).symm⟩
+      simp_rw [Module.Basis.map_apply, ← LinearEquiv.coe_toLinearMap, ← map_nsmul]
+      exact Set.range_comp' (e.toLinearEquiv : N₁ →ₗ[ℤ] N₂) _
     rw [hrange, ← Submodule.map_span, B.span_dualSublattice]
     ext x
-    constructor
-    · rintro ⟨y, hy, rfl⟩
-      exact (e.apply_mem_dualSublattice_iff y).mpr hy
-    · intro hx
-      refine ⟨e.symm x, (e.apply_mem_dualSublattice_iff (e.symm x)).mp ?_, e.apply_symm_apply x⟩
-      simpa only [Equiv.apply_symm_apply] using hx
+    rw [Submodule.mem_map_equiv, ← e.symm_apply, ← e.apply_mem_dualSublattice_iff (e.symm x),
+      e.apply_symm_apply]
 
 @[simp]
 theorem map_basis (B : d₁.AdaptedBasis I) (e : d₁.Equiv d₂) :
@@ -135,26 +118,18 @@ def reindex (B : d.AdaptedBasis I) (e : I ≃ I') : d.AdaptedBasis I' where
   unfrozenIndex := e '' B.unfrozenIndex
   span_unfrozen := by
     have himg : B.basis.reindex e '' (e '' B.unfrozenIndex) = B.basis '' B.unfrozenIndex := by
-      ext x
-      simp only [Set.mem_image, Module.Basis.reindex_apply]
-      constructor
-      · rintro ⟨_, ⟨i, hi, rfl⟩, rfl⟩
-        exact ⟨i, hi, by simp⟩
-      · rintro ⟨i, hi, rfl⟩
-        exact ⟨e i, ⟨i, hi, rfl⟩, by simp⟩
+      rw [← Set.image_comp]
+      congr 1
+      ext i
+      simp
     rw [himg, B.span_unfrozen]
   weight := B.weight ∘ e.symm
   weight_pos i := B.weight_pos (e.symm i)
   span_dualSublattice := by
     have hrange : (Set.range fun i ↦ (B.weight ∘ e.symm) i • (B.basis.reindex e) i) =
         Set.range fun i ↦ B.weight i • B.basis i := by
-      ext x
-      simp only [Set.mem_range, Function.comp_apply, Module.Basis.reindex_apply]
-      constructor
-      · rintro ⟨i, rfl⟩
-        exact ⟨e.symm i, rfl⟩
-      · rintro ⟨i, rfl⟩
-        exact ⟨e i, by simp⟩
+      simpa only [Function.comp_def, Module.Basis.reindex_apply] using
+        EquivLike.range_comp (fun j ↦ B.weight j • B.basis j) e.symm
     rw [hrange, B.span_dualSublattice]
 
 @[simp]
@@ -214,12 +189,6 @@ theorem exchangeEntry_def (B : d.AdaptedBasis I) (i j : I) :
     B.exchangeEntry i j = d.form (B.basis i) (B.basis j) * (B.weight j : ℚ) :=
   (rfl)
 
-/-- When at least one index is unfrozen, `B.exchangeEntry i j` is an integer. -/
-theorem exchangeEntry_den_eq_one (B : d.AdaptedBasis I) {i j : I}
-    (h : i ∈ B.unfrozenIndex ∨ j ∈ B.unfrozenIndex) :
-    (B.exchangeEntry i j).den = 1 :=
-  B.form_basis_mul_weight_den_eq_one h
-
 @[simp]
 theorem exchangeEntry_self (B : d.AdaptedBasis I) (i : I) : B.exchangeEntry i i = 0 := by
   simp [exchangeEntry_def]
@@ -245,7 +214,7 @@ unfrozen. -/
 def exchangeEntryInt (B : d.AdaptedBasis I) (i j : I)
     (h : i ∈ B.unfrozenIndex ∨ j ∈ B.unfrozenIndex) : ℤ :=
   (⟨(B.exchangeEntry i j).num,
-    Rat.intCast_num_of_den_eq_one (B.exchangeEntry_den_eq_one h)⟩ :
+    Rat.intCast_num_of_den_eq_one (B.form_basis_mul_weight_den_eq_one h)⟩ :
       {z : ℤ // (z : ℚ) = B.exchangeEntry i j}).val
 
 /-- Casting `B.exchangeEntryInt i j h` to `ℚ` recovers `B.exchangeEntry i j`. -/
@@ -253,7 +222,7 @@ def exchangeEntryInt (B : d.AdaptedBasis I) (i j : I)
 theorem intCast_exchangeEntryInt (B : d.AdaptedBasis I) (i j : I)
     (h : i ∈ B.unfrozenIndex ∨ j ∈ B.unfrozenIndex) :
     (B.exchangeEntryInt i j h : ℚ) = B.exchangeEntry i j :=
-  Rat.intCast_num_of_den_eq_one (B.exchangeEntry_den_eq_one h)
+  Rat.intCast_num_of_den_eq_one (B.form_basis_mul_weight_den_eq_one h)
 
 /-- For an unfrozen index `k`, `B.exchangeEntryInt k i` is the pairing of `p₁*(e_k)` with the
 `i`-th rescaled dual-sublattice basis vector. -/
@@ -329,115 +298,84 @@ section Transvection
 variable {N : Type*} [AddCommGroup N] [Module.Finite ℤ N] [Module.Free ℤ N]
   {d : SkewLatticeDatum N} {I : Type*}
 
-private def mutationTransvectionMap (B : d.AdaptedBasis I) (k : I)
-    (hk : k ∈ B.unfrozenIndex) (ε : ℤˣ) : N →ₗ[ℤ] N where
-  toFun n := n + ((ε : ℤ) * (d.form n (B.weight k • B.basis k)).num) • B.basis k
-  map_add' x y := by
-    have hk_mem : B.weight k • B.basis k ∈ d.unfrozen ⊓ d.dualSublattice :=
-      ⟨d.unfrozen.nsmul_mem ((B.basis_mem_unfrozen_iff k).mpr hk) _, B.weight_smul_basis_mem k⟩
-    have hnum : (d.form (x + y) (B.weight k • B.basis k)).num =
-        (d.form x (B.weight k • B.basis k)).num +
-          (d.form y (B.weight k • B.basis k)).num := by
-      apply Int.cast_injective (α := ℚ)
-      push_cast
-      rw [d.intCast_form_num_of_mem_unfrozen_inf_dualSublattice (x + y) hk_mem,
-        d.intCast_form_num_of_mem_unfrozen_inf_dualSublattice x hk_mem,
-        d.intCast_form_num_of_mem_unfrozen_inf_dualSublattice y hk_mem, map_add,
-        LinearMap.add_apply]
-    rw [hnum, mul_add, add_smul]
-    abel
-  map_smul' c x := by
-    have hk_mem : B.weight k • B.basis k ∈ d.unfrozen ⊓ d.dualSublattice :=
-      ⟨d.unfrozen.nsmul_mem ((B.basis_mem_unfrozen_iff k).mpr hk) _, B.weight_smul_basis_mem k⟩
-    have hnum : (d.form (c • x) (B.weight k • B.basis k)).num =
-        c * (d.form x (B.weight k • B.basis k)).num := by
-      apply Int.cast_injective (α := ℚ)
-      push_cast
-      rw [d.intCast_form_num_of_mem_unfrozen_inf_dualSublattice (c • x) hk_mem,
-        d.intCast_form_num_of_mem_unfrozen_inf_dualSublattice x hk_mem, map_zsmul,
-        LinearMap.smul_apply, zsmul_eq_mul]
-    rw [hnum, RingHom.id_apply, smul_add, mul_left_comm, ← smul_eq_mul, smul_assoc]
+private def pivotForm (B : d.AdaptedBasis I) (k : I) (hk : k ∈ B.unfrozenIndex) :
+    Module.Dual ℤ N :=
+  LinearMap.codRestrictOfInjective (d.form.flip (B.weight k • B.basis k))
+    (Algebra.linearMap ℤ ℚ) Int.cast_injective fun x ↦
+      ⟨(d.form x (B.weight k • B.basis k)).num, by
+        simpa using d.intCast_form_num_of_mem_unfrozen_inf_dualSublattice x
+          ⟨d.unfrozen.nsmul_mem ((B.basis_mem_unfrozen_iff k).mpr hk) _,
+            B.weight_smul_basis_mem k⟩⟩
 
-private theorem mutationTransvectionMap_add_smul_basis (B : d.AdaptedBasis I) (k : I)
-    (hk : k ∈ B.unfrozenIndex) (ε : ℤˣ) (x : N) (a : ℤ) :
-    B.mutationTransvectionMap k hk ε (x + a • B.basis k) =
-      B.mutationTransvectionMap k hk ε x + a • B.basis k := by
-  simp only [mutationTransvectionMap, LinearMap.coe_mk, AddHom.coe_mk, map_add, map_zsmul,
-    map_nsmul, d.form_self, smul_zero, Rat.num_zero, mul_zero, zero_smul, add_zero]
+private theorem intCast_pivotForm_apply (B : d.AdaptedBasis I) (k : I)
+    (hk : k ∈ B.unfrozenIndex) (x : N) :
+    ((B.pivotForm k hk x : ℤ) : ℚ) = d.form x (B.weight k • B.basis k) := by
+  simpa only [pivotForm, Algebra.linearMap_apply, eq_intCast, LinearMap.flip_apply] using
+    LinearMap.codRestrictOfInjective_comp_apply (d.form.flip (B.weight k • B.basis k))
+      (Algebra.linearMap ℤ ℚ) Int.cast_injective _ x
 
-private theorem mutationTransvectionMap_comp_neg (B : d.AdaptedBasis I) (k : I)
-    (hk : k ∈ B.unfrozenIndex) (ε₁ ε₂ : ℤˣ) (h : ε₁ = -ε₂) (x : N) :
-    B.mutationTransvectionMap k hk ε₁ (B.mutationTransvectionMap k hk ε₂ x) = x := by
-  subst h
-  change B.mutationTransvectionMap k hk (-ε₂)
-      (x + ((ε₂ : ℤ) * (d.form x (B.weight k • B.basis k)).num) • B.basis k) = x
-  rw [B.mutationTransvectionMap_add_smul_basis]
-  simp only [mutationTransvectionMap, LinearMap.coe_mk, AddHom.coe_mk, Units.val_neg, neg_mul,
-    neg_smul, add_assoc, neg_add_cancel, add_zero]
+private theorem pivotForm_apply_eq_num (B : d.AdaptedBasis I) (k : I)
+    (hk : k ∈ B.unfrozenIndex) (x : N) :
+    B.pivotForm k hk x = (d.form x (B.weight k • B.basis k)).num := by
+  apply Int.cast_injective (α := ℚ)
+  rw [B.intCast_pivotForm_apply k hk x]
+  exact (d.intCast_form_num_of_mem_unfrozen_inf_dualSublattice x
+    ⟨d.unfrozen.nsmul_mem ((B.basis_mem_unfrozen_iff k).mpr hk) _,
+      B.weight_smul_basis_mem k⟩).symm
 
-private theorem mutationTransvectionMap_mem_dualSublattice (B : d.AdaptedBasis I) (k : I)
+private theorem pivotForm_self (B : d.AdaptedBasis I) (k : I) (hk : k ∈ B.unfrozenIndex) :
+    B.pivotForm k hk (B.basis k) = 0 := by
+  apply Int.cast_injective (α := ℚ)
+  simp [B.intCast_pivotForm_apply k hk]
+
+private theorem transvection_mem_dualSublattice (B : d.AdaptedBasis I) (k : I)
     (hk : k ∈ B.unfrozenIndex) (ε : ℤˣ) {x : N} (hx : x ∈ d.dualSublattice) :
-    B.mutationTransvectionMap k hk ε x ∈ d.dualSublattice := by
+    LinearEquiv.transvection (f := (ε : ℤ) • B.pivotForm k hk) (v := B.basis k)
+      (by simp [B.pivotForm_self k hk]) x ∈ d.dualSublattice := by
   have hk_uf : B.basis k ∈ d.unfrozen := (B.basis_mem_unfrozen_iff k).mpr hk
   have hden : (d.form x (B.basis k)).den = 1 :=
     d.form_dualSublattice_unfrozen_den_eq_one hx hk_uf
-  have hk_mem : B.weight k • B.basis k ∈ d.unfrozen ⊓ d.dualSublattice :=
-    ⟨d.unfrozen.nsmul_mem hk_uf _, B.weight_smul_basis_mem k⟩
-  have hnum : (d.form x (B.weight k • B.basis k)).num =
-      (B.weight k : ℤ) * (d.form x (B.basis k)).num := by
+  have hmul : B.pivotForm k hk x = (B.weight k : ℤ) * (d.form x (B.basis k)).num := by
     apply Int.cast_injective (α := ℚ)
     push_cast
-    rw [d.intCast_form_num_of_mem_unfrozen_inf_dualSublattice x hk_mem,
-      Rat.intCast_num_of_den_eq_one hden, map_nsmul, nsmul_eq_mul]
-  change x + ((ε : ℤ) * (d.form x (B.weight k • B.basis k)).num) • B.basis k ∈
-    d.dualSublattice
-  rw [hnum, mul_left_comm, ← smul_smul, Nat.cast_smul_eq_nsmul ℤ, smul_comm (B.weight k)]
+    rw [B.intCast_pivotForm_apply k hk x, Rat.intCast_num_of_den_eq_one hden, map_nsmul,
+      nsmul_eq_mul]
+  rw [LinearEquiv.transvection.apply, LinearMap.smul_apply, smul_eq_mul, hmul, mul_left_comm,
+    ← smul_smul, Nat.cast_smul_eq_nsmul ℤ, smul_comm (B.weight k)]
   exact d.dualSublattice.add_mem hx (d.dualSublattice.smul_mem _ (B.weight_smul_basis_mem k))
-
-private theorem mutationTransvectionMap_form (B : d.AdaptedBasis I) (k : I)
-    (hk : k ∈ B.unfrozenIndex) (ε : ℤˣ) (x y : N) :
-    d.form (B.mutationTransvectionMap k hk ε x) (B.mutationTransvectionMap k hk ε y) =
-      d.form x y := by
-  have hk_mem : B.weight k • B.basis k ∈ d.unfrozen ⊓ d.dualSublattice :=
-    ⟨d.unfrozen.nsmul_mem ((B.basis_mem_unfrozen_iff k).mpr hk) _, B.weight_smul_basis_mem k⟩
-  have hx : ((d.form x (B.weight k • B.basis k)).num : ℚ) =
-      (B.weight k : ℚ) * d.form x (B.basis k) := by
-    rw [d.intCast_form_num_of_mem_unfrozen_inf_dualSublattice x hk_mem, map_nsmul, nsmul_eq_mul]
-  have hy : ((d.form y (B.weight k • B.basis k)).num : ℚ) =
-      (B.weight k : ℚ) * d.form y (B.basis k) := by
-    rw [d.intCast_form_num_of_mem_unfrozen_inf_dualSublattice y hk_mem, map_nsmul, nsmul_eq_mul]
-  change d.form (x + _ • B.basis k) (y + _ • B.basis k) = d.form x y
-  simp only [map_add, LinearMap.add_apply, map_zsmul, LinearMap.smul_apply, zsmul_eq_mul,
-    d.form_self, mul_zero, add_zero, Int.cast_mul, hx, hy, d.form_skew (B.basis k) y]
-  ring
 
 /-- The fixed-data transvection automorphism `n ↦ n + ε {n, d_k e_k} e_k` associated to mutating
 `B` twice with the same sign `ε` at unfrozen index `k`. -/
 def mutationTransvection (B : d.AdaptedBasis I) (k : I) (hk : k ∈ B.unfrozenIndex)
     (ε : ℤˣ) : d.Equiv d where
   toLinearEquiv :=
-    { B.mutationTransvectionMap k hk ε with
-      invFun := B.mutationTransvectionMap k hk (-ε)
-      left_inv := B.mutationTransvectionMap_comp_neg k hk (-ε) ε rfl
-      right_inv := B.mutationTransvectionMap_comp_neg k hk ε (-ε) (neg_neg ε).symm }
+    LinearEquiv.transvection (f := (ε : ℤ) • B.pivotForm k hk) (v := B.basis k)
+      (by simp [B.pivotForm_self k hk])
   map_unfrozen_iff x := by
     have hk_uf : B.basis k ∈ d.unfrozen := (B.basis_mem_unfrozen_iff k).mpr hk
-    let c : ℤ := (ε : ℤ) * (d.form x (B.weight k • B.basis k)).num
-    change x + c • B.basis k ∈ d.unfrozen ↔ x ∈ d.unfrozen
-    constructor
-    · intro h
-      simpa [c] using d.unfrozen.sub_mem h (d.unfrozen.smul_mem c hk_uf)
-    · intro h
-      exact d.unfrozen.add_mem h (d.unfrozen.smul_mem c hk_uf)
+    rw [LinearEquiv.transvection.apply, LinearMap.smul_apply, smul_eq_mul]
+    exact d.unfrozen.add_mem_iff_left (d.unfrozen.smul_mem _ hk_uf)
   map_dualSublattice_iff x := by
     constructor
     · intro hx
-      have hback := B.mutationTransvectionMap_mem_dualSublattice k hk (-ε) hx
-      change B.mutationTransvectionMap k hk (-ε) (B.mutationTransvectionMap k hk ε x) ∈
-        d.dualSublattice at hback
-      rwa [B.mutationTransvectionMap_comp_neg k hk (-ε) ε rfl x] at hback
-    · exact B.mutationTransvectionMap_mem_dualSublattice k hk ε
-  map_form := B.mutationTransvectionMap_form k hk ε
+      have hback := B.transvection_mem_dualSublattice k hk (-ε) hx
+      have hsymm :
+          LinearEquiv.transvection (f := ((-ε : ℤˣ) : ℤ) • B.pivotForm k hk) (v := B.basis k)
+              (by simp [B.pivotForm_self k hk]) =
+            (LinearEquiv.transvection (f := (ε : ℤ) • B.pivotForm k hk) (v := B.basis k)
+              (by simp [B.pivotForm_self k hk])).symm := by
+        rw [LinearEquiv.transvection.symm_eq' (f := (ε : ℤ) • B.pivotForm k hk)
+          (by simp [B.pivotForm_self k hk]) (by simp [B.pivotForm_self k hk])]
+        ext y
+        simp [neg_smul]
+      rwa [hsymm, LinearEquiv.symm_apply_apply] at hback
+    · exact B.transvection_mem_dualSublattice k hk ε
+  map_form x y := by
+    rw [LinearEquiv.transvection.apply, LinearEquiv.transvection.apply]
+    simp only [LinearMap.smul_apply, smul_eq_mul, map_add, LinearMap.add_apply, map_zsmul,
+      LinearMap.smul_apply, zsmul_eq_mul, d.form_self, mul_zero, add_zero, Int.cast_mul,
+      B.intCast_pivotForm_apply, map_nsmul, nsmul_eq_mul, d.form_skew (B.basis k) y]
+    ring
 
 @[simp]
 theorem mutationTransvection_apply (B : d.AdaptedBasis I) (k : I) (hk : k ∈ B.unfrozenIndex)
@@ -445,7 +383,10 @@ theorem mutationTransvection_apply (B : d.AdaptedBasis I) (k : I) (hk : k ∈ B.
     B.mutationTransvection k hk ε n =
       n + ((ε : ℤ) * (d.form n (B.weight k • B.basis k)).num) • B.basis k := by
   change (B.mutationTransvection k hk ε).toLinearEquiv n = _
-  rfl
+  rw [mutationTransvection]
+  dsimp only
+  rw [LinearEquiv.transvection.apply, LinearMap.smul_apply, smul_eq_mul,
+    B.pivotForm_apply_eq_num k hk n]
 
 theorem mutationTransvection_apply_basis (B : d.AdaptedBasis I) (k : I)
     (hk : k ∈ B.unfrozenIndex) (ε : ℤˣ) (i : I) :
@@ -466,8 +407,14 @@ theorem mutationTransvection_symm (B : d.AdaptedBasis I) (k : I) (hk : k ∈ B.u
     (ε : ℤˣ) :
     (B.mutationTransvection k hk ε).symm = B.mutationTransvection k hk (-ε) := by
   ext n
-  rw [Equiv.symm_apply]
-  rfl
+  rw [Equiv.symm_apply, ← (B.mutationTransvection k hk (-ε)).toLinearEquiv_apply]
+  change (LinearEquiv.transvection (f := (ε : ℤ) • B.pivotForm k hk) (v := B.basis k)
+      (by simp [B.pivotForm_self k hk])).symm n =
+    LinearEquiv.transvection (f := ((-ε : ℤˣ) : ℤ) • B.pivotForm k hk) (v := B.basis k)
+      (by simp [B.pivotForm_self k hk]) n
+  rw [LinearEquiv.transvection.symm_eq' (f := (ε : ℤ) • B.pivotForm k hk)
+    (by simp [B.pivotForm_self k hk]) (by simp [B.pivotForm_self k hk])]
+  simp [neg_smul]
 
 end Transvection
 
@@ -480,99 +427,67 @@ variable {N N₁ N₂ : Type*}
   {d : SkewLatticeDatum N} {d₁ : SkewLatticeDatum N₁} {d₂ : SkewLatticeDatum N₂}
   {I I' : Type*} [DecidableEq I]
 
-private def mutationLinearMap (B : d.AdaptedBasis I) (k : I) (hk : k ∈ B.unfrozenIndex)
-    (ε : ℤˣ) : N →ₗ[ℤ] N :=
+private def mutationReflectionForm (B : d.AdaptedBasis I) (k : I) (hk : k ∈ B.unfrozenIndex)
+    (ε : ℤˣ) : Module.Dual ℤ N :=
   B.basis.constr ℤ fun i ↦
-    if i = k then -B.basis k
-    else B.basis i + ((ε : ℤ) * B.exchangeEntryInt i k (Or.inr hk))⁺ • B.basis k
+    if i = k then 2 else -((ε : ℤ) * B.exchangeEntryInt i k (Or.inr hk))⁺
 
-private theorem mutationLinearMap_basis (B : d.AdaptedBasis I) (k : I)
-    (hk : k ∈ B.unfrozenIndex) (ε : ℤˣ) (i : I) :
-    B.mutationLinearMap k hk ε (B.basis i) =
-      if i = k then -B.basis k
-      else B.basis i + ((ε : ℤ) * B.exchangeEntryInt i k (Or.inr hk))⁺ • B.basis k :=
-  B.basis.constr_basis ℤ _ i
-
-private theorem mutationLinearMap_involutive (B : d.AdaptedBasis I) (k : I)
+private theorem mutationReflectionForm_self (B : d.AdaptedBasis I) (k : I)
     (hk : k ∈ B.unfrozenIndex) (ε : ℤˣ) :
-    Function.Involutive (B.mutationLinearMap k hk ε) := by
-  intro x
-  have hcomp : (B.mutationLinearMap k hk ε).comp (B.mutationLinearMap k hk ε) = LinearMap.id := by
-    refine B.basis.ext fun i ↦ ?_
-    rw [LinearMap.comp_apply, LinearMap.id_apply, B.mutationLinearMap_basis]
-    split_ifs with hi
-    · subst hi
-      simp [B.mutationLinearMap_basis]
-    · simp [B.mutationLinearMap_basis, hi, smul_neg]
-  exact DFunLike.congr_fun hcomp x
-
-private def mutationLinearEquiv (B : d.AdaptedBasis I) (k : I) (hk : k ∈ B.unfrozenIndex)
-    (ε : ℤˣ) : N ≃ₗ[ℤ] N :=
-  LinearEquiv.ofInvolutive (B.mutationLinearMap k hk ε)
-    (B.mutationLinearMap_involutive k hk ε)
-
-private theorem mutationLinearEquiv_basis (B : d.AdaptedBasis I) (k : I)
-    (hk : k ∈ B.unfrozenIndex) (ε : ℤˣ) (i : I) :
-    B.mutationLinearEquiv k hk ε (B.basis i) =
-      if i = k then -B.basis k
-      else B.basis i + ((ε : ℤ) * B.exchangeEntryInt i k (Or.inr hk))⁺ • B.basis k :=
-  B.mutationLinearMap_basis k hk ε i
+    B.mutationReflectionForm k hk ε (B.basis k) = 2 := by
+  simp [mutationReflectionForm]
 
 private theorem mutate_span_unfrozen (B : d.AdaptedBasis I) (k : I)
     (hk : k ∈ B.unfrozenIndex) (ε : ℤˣ) :
-    Submodule.span ℤ (B.basis.map (B.mutationLinearEquiv k hk ε) '' B.unfrozenIndex) =
-      d.unfrozen := by
-  refine le_antisymm (Submodule.span_le.mpr ?_) ?_
-  · rintro _ ⟨i, hi, rfl⟩
-    rw [Module.Basis.map_apply, B.mutationLinearEquiv_basis]
-    have hk_uf : B.basis k ∈ d.unfrozen := (B.basis_mem_unfrozen_iff k).mpr hk
-    have hbi : B.basis i ∈ d.unfrozen := (B.basis_mem_unfrozen_iff i).mpr hi
-    split_ifs
-    · exact d.unfrozen.neg_mem hk_uf
-    · exact d.unfrozen.add_mem hbi (d.unfrozen.smul_mem _ hk_uf)
-  · rw [← B.span_unfrozen, Submodule.span_le]
-    rintro _ ⟨i, hi, rfl⟩
-    have hk_mem : -B.basis k ∈
-        Submodule.span ℤ (B.basis.map (B.mutationLinearEquiv k hk ε) '' B.unfrozenIndex) := by
-      refine Submodule.subset_span ⟨k, hk, ?_⟩
-      simp [Module.Basis.map_apply, B.mutationLinearEquiv_basis]
-    by_cases hik : i = k
-    · subst hik
-      simpa using Submodule.neg_mem _ hk_mem
-    · have hbi : B.basis i + ((ε : ℤ) * B.exchangeEntryInt i k (Or.inr hk))⁺ • B.basis k ∈
-          Submodule.span ℤ (B.basis.map (B.mutationLinearEquiv k hk ε) '' B.unfrozenIndex) := by
-        refine Submodule.subset_span ⟨i, hi, ?_⟩
-        simp [Module.Basis.map_apply, B.mutationLinearEquiv_basis, hik]
-      have hadd := Submodule.add_mem _ hbi
-        (Submodule.smul_mem _ ((ε : ℤ) * B.exchangeEntryInt i k (Or.inr hk))⁺ hk_mem)
-      simpa [smul_neg, add_assoc] using hadd
+    Submodule.span ℤ
+        (B.basis.map (Module.reflection (B.mutationReflectionForm_self k hk ε)) ''
+          B.unfrozenIndex) = d.unfrozen := by
+  have himg : B.basis.map (Module.reflection (B.mutationReflectionForm_self k hk ε)) ''
+        B.unfrozenIndex =
+      (Module.reflection (B.mutationReflectionForm_self k hk ε) : N →ₗ[ℤ] N) ''
+        (B.basis '' B.unfrozenIndex) := by
+    rw [← Set.image_comp]
+    rfl
+  rw [himg, ← Submodule.map_span, B.span_unfrozen]
+  ext x
+  rw [Submodule.mem_map_equiv, Module.reflection_symm, Module.reflection_apply]
+  exact d.unfrozen.sub_mem_iff_left
+    (d.unfrozen.smul_mem _ ((B.basis_mem_unfrozen_iff k).mpr hk))
 
 private theorem mutate_span_dualSublattice (B : d.AdaptedBasis I) (k : I)
     (hk : k ∈ B.unfrozenIndex) (ε : ℤˣ) :
     Submodule.span ℤ (Set.range fun j ↦
-      B.weight j • (B.basis.map (B.mutationLinearEquiv k hk ε)) j) = d.dualSublattice := by
+      B.weight j •
+        (B.basis.map (Module.reflection (B.mutationReflectionForm_self k hk ε))) j) =
+      d.dualSublattice := by
   have hsmul (i : I) (a : ℤ) :
       B.weight i • a • B.basis k = ((B.weight i : ℤ) * a) • B.basis k := by
     rw [← Nat.cast_smul_eq_nsmul ℤ (B.weight i), smul_smul]
+  have hrefl_ne {i : I} (hi : i ≠ k) :
+      Module.reflection (B.mutationReflectionForm_self k hk ε) (B.basis i) =
+        B.basis i + ((ε : ℤ) * B.exchangeEntryInt i k (Or.inr hk))⁺ • B.basis k := by
+    rw [Module.reflection_apply, mutationReflectionForm, B.basis.constr_basis,
+      ite_eq_right_iff.mpr fun h ↦ absurd h hi, neg_smul, sub_neg_eq_add]
   refine le_antisymm (Submodule.span_le.mpr ?_) ?_
   · rintro _ ⟨i, rfl⟩
     dsimp only
-    rw [Module.Basis.map_apply, B.mutationLinearEquiv_basis]
+    rw [Module.Basis.map_apply]
     have hk_mem : B.weight k • B.basis k ∈ d.dualSublattice := B.weight_smul_basis_mem k
     have hbi : B.weight i • B.basis i ∈ d.dualSublattice := B.weight_smul_basis_mem i
-    split_ifs with hik
+    by_cases hik : i = k
     · subst hik
-      rw [smul_neg]
+      rw [Module.reflection_apply_self, smul_neg]
       exact d.dualSublattice.neg_mem hk_mem
-    · rw [smul_add, hsmul, B.weight_mul_posPart_exchangeEntryInt hk ε i, mul_comm, ← smul_smul,
-        Nat.cast_smul_eq_nsmul ℤ]
+    · rw [hrefl_ne hik, smul_add, hsmul, B.weight_mul_posPart_exchangeEntryInt hk ε i, mul_comm,
+        ← smul_smul, Nat.cast_smul_eq_nsmul ℤ]
       exact d.dualSublattice.add_mem hbi (d.dualSublattice.smul_mem _ hk_mem)
   · rw [← B.span_dualSublattice, Submodule.span_le]
     rintro _ ⟨i, rfl⟩
     have hk_mem : B.weight k • (-B.basis k) ∈ Submodule.span ℤ (Set.range fun j ↦
-        B.weight j • (B.basis.map (B.mutationLinearEquiv k hk ε)) j) := by
+        B.weight j •
+          (B.basis.map (Module.reflection (B.mutationReflectionForm_self k hk ε))) j) := by
       refine Submodule.subset_span ⟨k, ?_⟩
-      simp [Module.Basis.map_apply, B.mutationLinearEquiv_basis]
+      simp [Module.Basis.map_apply]
     by_cases hik : i = k
     · subst hik
       rw [smul_neg] at hk_mem
@@ -580,9 +495,11 @@ private theorem mutate_span_dualSublattice (B : d.AdaptedBasis I) (k : I)
     · have hbi : B.weight i •
           (B.basis i + ((ε : ℤ) * B.exchangeEntryInt i k (Or.inr hk))⁺ • B.basis k) ∈
           Submodule.span ℤ (Set.range fun j ↦
-            B.weight j • (B.basis.map (B.mutationLinearEquiv k hk ε)) j) := by
+            B.weight j •
+              (B.basis.map (Module.reflection (B.mutationReflectionForm_self k hk ε))) j) := by
         refine Submodule.subset_span ⟨i, ?_⟩
-        simp [Module.Basis.map_apply, B.mutationLinearEquiv_basis, hik]
+        dsimp only
+        rw [Module.Basis.map_apply, hrefl_ne hik]
       rw [smul_add, hsmul, B.weight_mul_posPart_exchangeEntryInt hk ε i, mul_comm, ← smul_smul,
         Nat.cast_smul_eq_nsmul ℤ] at hbi
       have hadd := Submodule.add_mem _ hbi
@@ -593,7 +510,7 @@ private theorem mutate_span_dualSublattice (B : d.AdaptedBasis I) (k : I)
 `e'_k = -e_k` and `e'_i = e_i + [ε ε_{ik}]₊ e_k` for `i ≠ k`, retaining `I_uf` and weights. -/
 def mutate (B : d.AdaptedBasis I) (k : I) (hk : k ∈ B.unfrozenIndex) (ε : ℤˣ) :
     d.AdaptedBasis I where
-  basis := B.basis.map (B.mutationLinearEquiv k hk ε)
+  basis := B.basis.map (Module.reflection (B.mutationReflectionForm_self k hk ε))
   unfrozenIndex := B.unfrozenIndex
   span_unfrozen := B.mutate_span_unfrozen k hk ε
   weight := B.weight
@@ -613,15 +530,16 @@ theorem mutate_weight (B : d.AdaptedBasis I) (k : I) (hk : k ∈ B.unfrozenIndex
 @[simp]
 theorem mutate_basis_self (B : d.AdaptedBasis I) (k : I) (hk : k ∈ B.unfrozenIndex) (ε : ℤˣ) :
     (B.mutate k hk ε).basis k = -B.basis k := by
-  change B.mutationLinearEquiv k hk ε (B.basis k) = -B.basis k
-  simp [B.mutationLinearEquiv_basis]
+  change Module.reflection (B.mutationReflectionForm_self k hk ε) (B.basis k) = -B.basis k
+  exact Module.reflection_apply_self _
 
 theorem mutate_basis_of_ne (B : d.AdaptedBasis I) (k : I) (hk : k ∈ B.unfrozenIndex) (ε : ℤˣ)
     {i : I} (hi : i ≠ k) :
     (B.mutate k hk ε).basis i =
       B.basis i + ((ε : ℤ) * B.exchangeEntryInt i k (Or.inr hk))⁺ • B.basis k := by
-  change B.mutationLinearEquiv k hk ε (B.basis i) = _
-  simp [B.mutationLinearEquiv_basis, hi]
+  change Module.reflection (B.mutationReflectionForm_self k hk ε) (B.basis i) = _
+  rw [Module.reflection_apply, mutationReflectionForm, B.basis.constr_basis,
+    ite_eq_right_iff.mpr fun h ↦ absurd h hi, neg_smul, sub_neg_eq_add]
 
 /-- Mutating an adapted basis negates the pivot vector in `B.unfrozenBasis`. -/
 theorem mutate_unfrozenBasis_self (B : d.AdaptedBasis I) (k : I) (hk : k ∈ B.unfrozenIndex)

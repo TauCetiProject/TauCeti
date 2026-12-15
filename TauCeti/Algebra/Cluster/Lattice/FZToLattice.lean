@@ -7,8 +7,9 @@ module
 
 public import TauCeti.Algebra.Cluster.Lattice.MatrixTransport
 
-import Mathlib.Data.ZMod.Basic
+import Mathlib.GroupTheory.IndexNSmul
 import Mathlib.LinearAlgebra.Matrix.Notation
+import Mathlib.LinearAlgebra.Matrix.SesquilinearForm
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
 
@@ -38,12 +39,6 @@ noncomputable section
 open Matrix
 
 namespace TauCeti.ExchangeMatrix
-
-private theorem univ_lcm_equiv {α β : Type*} [Fintype α] [Fintype β]
-    (e : α ≃ β) (f : β → ℕ) :
-    (Finset.univ : Finset β).lcm f = (Finset.univ : Finset α).lcm (f ∘ e) := by
-  simp only [← Finset.map_univ_equiv e, Finset.lcm_def, Finset.map_val, Multiset.map_map,
-    Function.comp_apply, Equiv.coe_toEmbedding]
 
 section Weights
 
@@ -249,21 +244,20 @@ private theorem mem_span_weight_smul_pi_basisFun_iff (M : ExchangeMatrix row) (x
 private theorem fzToLattice_dualSublattice_finiteIndex (M : ExchangeMatrix row) :
     (Submodule.span ℤ (Set.range fun i ↦
       M.fzToLatticeWeight i • Pi.basisFun ℤ I i)).toAddSubgroup.FiniteIndex := by
-  have : NeZero M.symmetrizerLcm := ⟨M.symmetrizerLcm_pos.ne'⟩
-  let f : (I → ℤ) →+ (I → ZMod M.symmetrizerLcm) :=
-    { toFun x i := (x i : ZMod M.symmetrizerLcm)
-      map_zero' := by ext i; simp
-      map_add' x y := by ext i; simp }
-  have hle : f.ker ≤ (Submodule.span ℤ (Set.range fun i ↦
-      M.fzToLatticeWeight i • Pi.basisFun ℤ I i)).toAddSubgroup := by
-    intro x hx
-    change x ∈ Submodule.span ℤ (Set.range fun i ↦ M.fzToLatticeWeight i • Pi.basisFun ℤ I i)
-    rw [M.mem_span_weight_smul_pi_basisFun_iff]
-    intro i
-    have hi : (x i : ZMod M.symmetrizerLcm) = 0 := congrFun hx i
-    rw [ZMod.intCast_zmod_eq_zero_iff_dvd] at hi
-    exact (Int.natCast_dvd_natCast.mpr (M.fzToLatticeWeight_dvd_symmetrizerLcm i)).trans hi
-  exact AddSubgroup.finiteIndex_of_le hle
+  let := Fintype.ofFinite I
+  have : (nsmulAddMonoidHom (α := I → ℤ) M.symmetrizerLcm).range.FiniteIndex :=
+    AddSubgroup.finiteIndex_iff.mpr <| by
+      rw [AddSubgroup.index_range_nsmul]
+      exact pow_ne_zero _ M.symmetrizerLcm_pos.ne'
+  refine AddSubgroup.finiteIndex_of_le
+    (H := (nsmulAddMonoidHom (α := I → ℤ) M.symmetrizerLcm).range) ?_
+  rintro _ ⟨y, rfl⟩
+  change M.symmetrizerLcm • y ∈
+    Submodule.span ℤ (Set.range fun i ↦ M.fzToLatticeWeight i • Pi.basisFun ℤ I i)
+  rw [M.mem_span_weight_smul_pi_basisFun_iff]
+  intro i
+  simpa using dvd_mul_of_dvd_left
+    (Int.natCast_dvd_natCast.mpr (M.fzToLatticeWeight_dvd_symmetrizerLcm i)) (y i)
 
 section
 
@@ -273,12 +267,15 @@ theorem fzToLatticeWeight_reindex (eI : I ≃ I') (eK : K ≃ K')
     (h : ∀ k, eI (row k) = row' (eK k)) (M : ExchangeMatrix row) (i : I') :
     (reindex eI eK h M).fzToLatticeWeight i = M.fzToLatticeWeight (eI.symm i) := by
   have hL : (reindex eI eK h M).symmetrizerLcm = M.symmetrizerLcm := by
+    classical
     have : Finite K := Finite.of_injective row row.injective
     let := Fintype.ofFinite K
     have : Finite K' := Finite.of_injective row' row'.injective
     let := Fintype.ofFinite K'
     simp only [symmetrizerLcm, reindex_symmetrizer, Function.comp_apply]
-    exact (univ_lcm_equiv eK.symm (fun k ↦ (M.symmetrizer k).natAbs)).symm
+    rw [← Finset.image_univ_equiv eK, Finset.lcm_image]
+    refine Finset.lcm_congr rfl fun k _ ↦ ?_
+    simp
   by_cases hi : eI.symm i ∈ Set.range row
   · obtain ⟨k, hk⟩ := hi
     have hi' : i = row' (eK k) := by rw [← h, hk, eI.apply_symm_apply]
@@ -355,104 +352,83 @@ section FZToLattice
 
 variable {I K : Type*} [Fintype I] {row : K ↪ I}
 
-private def fzToLatticeForm (M : ExchangeMatrix row) : (I → ℤ) →ₗ[ℤ] (I → ℤ) →ₗ[ℤ] ℚ :=
-  (Pi.basisFun ℤ I).constr ℤ fun i ↦
-    (Pi.basisFun ℤ I).constr ℤ fun j ↦ M.fzToLatticeFormEntry i j
+private theorem toLinearMap₂'_single_rat {n m : Type*} [Fintype n] [Fintype m]
+    [DecidableEq n] [DecidableEq m] (M : Matrix n m ℚ) (i : n) (j : m) :
+    Matrix.toLinearMap₂' ℤ (S₁ := ℤ) (S₂ := ℤ) M (Pi.single i 1) (Pi.single j 1) = M i j :=
+  Matrix.toLinearMap₂'Aux_single (RingHom.id ℤ) (RingHom.id ℤ) M i j
 
-private theorem fzToLatticeForm_basis (M : ExchangeMatrix row) (i j : I) :
-    M.fzToLatticeForm (Pi.basisFun ℤ I i) (Pi.basisFun ℤ I j) = M.fzToLatticeFormEntry i j := by
-  simp only [fzToLatticeForm, Module.Basis.constr_basis]
-
-private theorem fzToLatticeForm_apply (M : ExchangeMatrix row) (x y : I → ℤ) :
-    M.fzToLatticeForm x y =
-      ∑ i, ∑ j, (x i : ℚ) * (y j : ℚ) * M.fzToLatticeFormEntry i j := by
-  have h1 : ∀ j, M.fzToLatticeForm x (Pi.basisFun ℤ I j) =
-      ∑ i, (x i : ℚ) * M.fzToLatticeFormEntry i j := by
-    intro j
-    conv_lhs => rw [← (Pi.basisFun ℤ I).sum_repr x]
-    simp only [map_sum, LinearMap.sum_apply, map_zsmul, LinearMap.smul_apply,
-      fzToLatticeForm_basis, Pi.basisFun_repr]
-    rfl
-  conv_lhs => rw [← (Pi.basisFun ℤ I).sum_repr y]
-  simp only [map_sum, map_zsmul, Pi.basisFun_repr]
-  simp only [h1, zsmul_eq_mul, Finset.mul_sum]
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
-  ring
-
+open scoped Classical in
 private theorem fzToLatticeForm_skew (M : ExchangeMatrix row) (x y : I → ℤ) :
-    M.fzToLatticeForm x y = -M.fzToLatticeForm y x := by
-  rw [fzToLatticeForm_apply, fzToLatticeForm_apply, ← Finset.sum_neg_distrib, Finset.sum_comm]
+    Matrix.toLinearMap₂' ℤ (Matrix.of M.fzToLatticeFormEntry) x y =
+      -Matrix.toLinearMap₂' ℤ (Matrix.of M.fzToLatticeFormEntry) y x := by
+  rw [Matrix.toLinearMap₂'_apply, Matrix.toLinearMap₂'_apply, ← Finset.sum_neg_distrib,
+    Finset.sum_comm]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [← Finset.sum_neg_distrib]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [M.fzToLatticeFormEntry_skew i j]
+  simp only [Matrix.of_apply, zsmul_eq_mul, M.fzToLatticeFormEntry_skew i j]
   ring
 
-private theorem rat_sum_den_eq_one {α : Type*} [Fintype α] (f : α → ℚ)
-    (hf : ∀ a, ∃ z : ℤ, f a = z) : (∑ a, f a).den = 1 := by
-  choose z hz using hf
-  have hsum : ∑ a, f a = ∑ a, (z a : ℚ) := Finset.sum_congr rfl fun a _ ↦ hz a
-  rw [hsum, ← Int.cast_sum]
-  exact Rat.den_intCast _
-
+open scoped Classical in
 private theorem fzToLatticeForm_den_eq_one_of_unfrozen (M : ExchangeMatrix row) {x y : I → ℤ}
-    (hx : ∀ i, x i ≠ 0 → i ∈ Set.range row) (hy : ∀ j, (M.fzToLatticeWeight j : ℤ) ∣ y j) :
-    (M.fzToLatticeForm x y).den = 1 := by
-  rw [fzToLatticeForm_apply]
-  refine rat_sum_den_eq_one _ fun i ↦ ?_
-  have hinner : ∀ j, ∃ z : ℤ, (x i : ℚ) * (y j : ℚ) * M.fzToLatticeFormEntry i j = z := fun j ↦ by
-    by_cases hxi : x i = 0
-    · exact ⟨0, by simp [hxi]⟩
-    · obtain ⟨k, rfl⟩ := hx i hxi
-      obtain ⟨q, hq⟩ := hy j
-      refine ⟨x (row k) * q * M.matrix j k, ?_⟩
-      rw [M.fzToLatticeFormEntry_row_left, hq]
-      have hw : (M.fzToLatticeWeight j : ℚ) ≠ 0 :=
-        Nat.cast_ne_zero.mpr (M.fzToLatticeWeight_pos j).ne'
-      push_cast
-      field_simp [hw]
-  choose z hz using hinner
-  exact ⟨∑ j : I, z j, by push_cast; exact Finset.sum_congr rfl fun j _ ↦ hz j⟩
+    (hx : x ∈ Submodule.span ℤ (Pi.basisFun ℤ I '' Set.range row))
+    (hy : y ∈ Submodule.span ℤ (Set.range fun i ↦ M.fzToLatticeWeight i • Pi.basisFun ℤ I i)) :
+    (Matrix.toLinearMap₂' ℤ (Matrix.of M.fzToLatticeFormEntry) x y).den = 1 := by
+  have hmem : Matrix.toLinearMap₂' ℤ (Matrix.of M.fzToLatticeFormEntry) x y ∈
+      LinearMap.range (Algebra.linearMap ℤ ℚ) := by
+    refine LinearMap.BilinMap.apply_apply_mem_of_mem_span
+      (LinearMap.range (Algebra.linearMap ℤ ℚ)) _ _ _ ?_ x y hx hy
+    rintro _ ⟨_, ⟨k, rfl⟩, rfl⟩ _ ⟨j, rfl⟩
+    refine ⟨M.matrix j k, ?_⟩
+    rw [map_nsmul, Pi.basisFun_apply, Pi.basisFun_apply, toLinearMap₂'_single_rat,
+      Matrix.of_apply, M.fzToLatticeFormEntry_row_left, nsmul_eq_mul, Algebra.linearMap_apply,
+      eq_intCast]
+    exact (mul_div_cancel₀ _ (Nat.cast_ne_zero.mpr (M.fzToLatticeWeight_pos j).ne')).symm
+  obtain ⟨z, hz⟩ := hmem
+  rw [← hz, Algebra.linearMap_apply, eq_intCast, Rat.den_intCast]
 
+open scoped Classical in
 private theorem fzToLatticeForm_den_eq_one_of_unfrozen_inf_dual (M : ExchangeMatrix row)
-    (x : I → ℤ) {y : I → ℤ} (hy1 : ∀ j, y j ≠ 0 → j ∈ Set.range row)
-    (hy2 : ∀ j, (M.fzToLatticeWeight j : ℤ) ∣ y j) :
-    (M.fzToLatticeForm x y).den = 1 := by
-  classical
-  rw [M.fzToLatticeForm_skew, Rat.neg_den, fzToLatticeForm_apply]
-  refine rat_sum_den_eq_one _ fun j ↦ ?_
-  have hinner : ∀ i, ∃ z : ℤ, (y j : ℚ) * (x i : ℚ) * M.fzToLatticeFormEntry j i = z := fun i ↦ by
-    by_cases hyj : y j = 0
-    · exact ⟨0, by simp [hyj]⟩
-    · obtain ⟨k, rfl⟩ := hy1 j hyj
+    (x : I → ℤ) {y : I → ℤ}
+    (hy : y ∈ Submodule.span ℤ (Pi.basisFun ℤ I '' Set.range row) ⊓
+      Submodule.span ℤ (Set.range fun i ↦ M.fzToLatticeWeight i • Pi.basisFun ℤ I i)) :
+    (Matrix.toLinearMap₂' ℤ (Matrix.of M.fzToLatticeFormEntry) x y).den = 1 := by
+  have hx : x ∈ Submodule.span ℤ (Set.range (Pi.basisFun ℤ I)) := by
+    rw [(Pi.basisFun ℤ I).span_eq]
+    trivial
+  have hy_span : y ∈ Submodule.span ℤ
+      (Set.range fun k : K ↦ M.fzToLatticeWeight (row k) • Pi.basisFun ℤ I (row k)) := by
+    have hy1 := (mem_span_pi_basisFun_image_iff (Set.range row) y).mp hy.1
+    have hy2 := (M.mem_span_weight_smul_pi_basisFun_iff y).mp hy.2
+    rw [← (Pi.basisFun ℤ I).sum_repr y]
+    refine Submodule.sum_mem _ fun i _ ↦ ?_
+    by_cases hyi : y i = 0
+    · simp [hyi]
+    · obtain ⟨k, rfl⟩ := hy1 i hyi
       obtain ⟨q, hq⟩ := hy2 (row k)
-      by_cases hi : i ∈ Set.range row
-      · obtain ⟨l, rfl⟩ := hi
-        refine ⟨-(q * x (row l) * M.matrix (row k) l), ?_⟩
-        rw [M.fzToLatticeFormEntry_row_left, hq]
-        have hwl_ne : (M.fzToLatticeWeight (row l) : ℚ) ≠ 0 :=
-          Nat.cast_ne_zero.mpr (M.fzToLatticeWeight_pos (row l)).ne'
-        have hsk_ne : (M.symmetrizer k : ℚ) ≠ 0 := Int.cast_ne_zero.mpr (M.symmetrizer_pos k).ne'
-        have hwkq : ((M.fzToLatticeWeight (row k) : ℚ)) * (M.symmetrizer k : ℚ) =
-            (M.symmetrizerLcm : ℚ) := by exact_mod_cast M.fzToLatticeWeight_mul_symmetrizer k
-        have hwlq : ((M.fzToLatticeWeight (row l) : ℚ)) * (M.symmetrizer l : ℚ) =
-            (M.symmetrizerLcm : ℚ) := by exact_mod_cast M.fzToLatticeWeight_mul_symmetrizer l
-        have hskewq : (M.symmetrizer l : ℚ) * (M.matrix (row l) k : ℚ) =
-            -((M.symmetrizer k : ℚ) * (M.matrix (row k) l : ℚ)) := by
-          exact_mod_cast M.symmetrizer_mul_matrix l k
-        push_cast
-        field_simp [hwl_ne]
-        apply mul_right_cancel₀ hsk_ne
-        linear_combination
-          (q : ℚ) * (x (row l) : ℚ) * (M.matrix (row l) k : ℚ) * (hwkq - hwlq) +
-            (q : ℚ) * (x (row l) : ℚ) * (M.fzToLatticeWeight (row l) : ℚ) * hskewq
-      · refine ⟨y (row k) * x i * M.matrix i k, ?_⟩
-        rw [M.fzToLatticeFormEntry_row_left, M.fzToLatticeWeight_of_notMem_range hi]
-        push_cast
-        simp
-  choose z hz using hinner
-  exact ⟨∑ i : I, z i, by push_cast; exact Finset.sum_congr rfl fun i _ ↦ hz i⟩
+      rw [Pi.basisFun_repr, hq, mul_comm, ← smul_smul, Nat.cast_smul_eq_nsmul ℤ]
+      exact Submodule.smul_mem _ q (Submodule.subset_span ⟨k, rfl⟩)
+  have hmem : Matrix.toLinearMap₂' ℤ (Matrix.of M.fzToLatticeFormEntry) x y ∈
+      LinearMap.range (Algebra.linearMap ℤ ℚ) := by
+    refine LinearMap.BilinMap.apply_apply_mem_of_mem_span
+      (LinearMap.range (Algebra.linearMap ℤ ℚ)) _ _ _ ?_ x y hx hy_span
+    rintro _ ⟨i, rfl⟩ _ ⟨k, rfl⟩
+    by_cases hi : i ∈ Set.range row
+    · obtain ⟨l, rfl⟩ := hi
+      refine ⟨M.matrix (row k) l, ?_⟩
+      rw [map_nsmul, Pi.basisFun_apply, Pi.basisFun_apply, toLinearMap₂'_single_rat,
+        Matrix.of_apply, M.fzToLatticeFormEntry_row_left, nsmul_eq_mul, Algebra.linearMap_apply,
+        eq_intCast]
+      exact (mul_div_cancel₀ _ (Nat.cast_ne_zero.mpr (M.fzToLatticeWeight_pos (row k)).ne')).symm
+    · refine ⟨-((M.fzToLatticeWeight (row k) : ℤ) * M.matrix i k), ?_⟩
+      rw [map_nsmul, Pi.basisFun_apply, Pi.basisFun_apply, toLinearMap₂'_single_rat,
+        Matrix.of_apply, M.fzToLatticeFormEntry_skew i (row k), M.fzToLatticeFormEntry_row_left,
+        M.fzToLatticeWeight_of_notMem_range hi, Nat.cast_one, div_one, nsmul_eq_mul, mul_neg,
+        Algebra.linearMap_apply, eq_intCast]
+      push_cast
+      rfl
+  obtain ⟨z, hz⟩ := hmem
+  rw [← hz, Algebra.linearMap_apply, eq_intCast, Rat.den_intCast]
 
 /-- The canonical skew lattice datum on `I → ℤ` associated to an extended exchange matrix
 `M : ExchangeMatrix row`, with unfrozen sublattice spanned by `(e_{row k})`, dual sublattice
@@ -467,16 +443,11 @@ def fzToLatticeDatum (M : ExchangeMatrix row) : SkewLatticeDatum (I → ℤ) whe
     exact hcx i (mul_ne_zero (nonZeroDivisors.ne_zero hc) hi)
   dualSublattice := Submodule.span ℤ (Set.range fun i ↦ M.fzToLatticeWeight i • Pi.basisFun ℤ I i)
   dualSublattice_finiteIndex := M.fzToLattice_dualSublattice_finiteIndex
-  form := M.fzToLatticeForm
+  form := open scoped Classical in Matrix.toLinearMap₂' ℤ (Matrix.of M.fzToLatticeFormEntry)
   form_skew := M.fzToLatticeForm_skew
-  form_unfrozen_dualSublattice_den_eq_one {x y} hx hy := by
-    rw [mem_span_pi_basisFun_image_iff] at hx
-    rw [M.mem_span_weight_smul_pi_basisFun_iff] at hy
-    exact M.fzToLatticeForm_den_eq_one_of_unfrozen hx hy
+  form_unfrozen_dualSublattice_den_eq_one hx hy := M.fzToLatticeForm_den_eq_one_of_unfrozen hx hy
   form_unfrozen_inf_dualSublattice_den_eq_one x {y} hy :=
-    M.fzToLatticeForm_den_eq_one_of_unfrozen_inf_dual x
-      ((mem_span_pi_basisFun_image_iff (Set.range row) y).mp hy.1)
-      ((M.mem_span_weight_smul_pi_basisFun_iff y).mp hy.2)
+    M.fzToLatticeForm_den_eq_one_of_unfrozen_inf_dual x hy
 
 @[simp]
 theorem fzToLatticeDatum_unfrozen (M : ExchangeMatrix row) :
@@ -490,7 +461,9 @@ theorem fzToLatticeDatum_dualSublattice (M : ExchangeMatrix row) :
   (rfl)
 
 private theorem fzToLatticeDatum_form (M : ExchangeMatrix row) (x y : I → ℤ) :
-    M.fzToLatticeDatum.form x y = M.fzToLatticeForm x y :=
+    open scoped Classical in
+    M.fzToLatticeDatum.form x y =
+      Matrix.toLinearMap₂' ℤ (Matrix.of M.fzToLatticeFormEntry) x y :=
   (rfl)
 
 /-- The canonical adapted basis on `I → ℤ` associated to an extended exchange matrix `M`. -/
@@ -521,13 +494,16 @@ theorem fzToLattice_weight (M : ExchangeMatrix row) (i : I) :
 theorem fzToLatticeDatum_form_basis_row_left (M : ExchangeMatrix row) (k : K) (i : I) :
     M.fzToLatticeDatum.form (Pi.basisFun ℤ I (row k)) (Pi.basisFun ℤ I i) =
       (M.matrix i k : ℚ) / (M.fzToLatticeWeight i : ℚ) := by
-  rw [fzToLatticeDatum_form, M.fzToLatticeForm_basis, M.fzToLatticeFormEntry_row_left]
+  open scoped Classical in
+  rw [fzToLatticeDatum_form, Pi.basisFun_apply, Pi.basisFun_apply, toLinearMap₂'_single_rat,
+    Matrix.of_apply, M.fzToLatticeFormEntry_row_left]
 
 theorem fzToLatticeDatum_form_basis_frozen (M : ExchangeMatrix row) {i j : I}
     (hi : i ∉ Set.range row) (hj : j ∉ Set.range row) :
     M.fzToLatticeDatum.form (Pi.basisFun ℤ I i) (Pi.basisFun ℤ I j) = 0 := by
-  classical
-  rw [fzToLatticeDatum_form, M.fzToLatticeForm_basis]
+  open scoped Classical in
+  rw [fzToLatticeDatum_form, Pi.basisFun_apply, Pi.basisFun_apply, toLinearMap₂'_single_rat,
+    Matrix.of_apply]
   simp [fzToLatticeFormEntry, hi, hj]
 
 @[simp]
@@ -588,11 +564,12 @@ private theorem weightLcm_fzToLattice_of_nonempty [Fintype K] [Nonempty K]
   have hweightLcm : M.fzToLattice.weightLcm =
       Finset.univ.lcm fun k : K ↦ M.fzToLatticeWeight (row k) := by
     let := Fintype.ofFinite M.fzToLattice.unfrozenIndex
-    rw [M.fzToLattice.weightLcm_eq_lcm]
-    exact univ_lcm_equiv
-      ((_root_.Equiv.ofInjective row row.injective).trans
-        (Set.equivOfEq M.fzToLattice_unfrozenIndex.symm))
-      fun k ↦ M.fzToLattice.weight k.val
+    let euf : K ≃ M.fzToLattice.unfrozenIndex :=
+      (_root_.Equiv.ofInjective row row.injective).trans
+        (Set.equivOfEq M.fzToLattice_unfrozenIndex.symm)
+    rw [M.fzToLattice.weightLcm_eq_lcm, ← Finset.image_univ_equiv euf, Finset.lcm_image]
+    refine Finset.lcm_congr rfl fun k _ ↦ ?_
+    rfl
   rw [hweightLcm]
   refine Nat.dvd_antisymm (Finset.lcm_dvd fun k _ ↦ ?_) (dvd_symmetrizerLcm_div_gcd_of_dvd_lcm
     M hg_pos hgL (Finset.lcm_dvd fun k _ ↦ M.fzToLatticeWeight_dvd_symmetrizerLcm (row k)))
@@ -694,10 +671,10 @@ def fzToLatticeDatumEquiv [Fintype I'] (eI : I ≃ I') (eK : K ≃ K')
     · intro hx i; simpa [fzToLatticeWeight_reindex] using hx (eI i)
     · intro hx i'; simpa [fzToLatticeWeight_reindex] using hx (eI.symm i')
   map_form x y := by
-    rw [fzToLatticeDatum_form, fzToLatticeDatum_form, fzToLatticeForm_apply,
-      fzToLatticeForm_apply]
-    refine (Fintype.sum_equiv eI.symm _ _ fun i' ↦ ?_).trans rfl
-    refine Fintype.sum_equiv eI.symm _ _ fun j' ↦ ?_
+    open scoped Classical in
+    rw [fzToLatticeDatum_form, fzToLatticeDatum_form, Matrix.toLinearMap₂'_apply,
+      Matrix.toLinearMap₂'_apply]
+    refine Fintype.sum_equiv eI.symm _ _ fun i' ↦ Fintype.sum_equiv eI.symm _ _ fun j' ↦ ?_
     simp [fzToLatticeFormEntry_reindex]
 
 /-- Relabelling `M.fzToLattice` along `eI` and transporting by `fzToLatticeDatumEquiv` yields
@@ -720,20 +697,21 @@ section Examples
 
 open TauCeti
 
-private def fin2AltForm (c : ℚ) : (Fin 2 → ℤ) →ₗ[ℤ] (Fin 2 → ℤ) →ₗ[ℤ] ℚ :=
-  (Pi.basisFun ℤ (Fin 2)).constr ℤ fun i ↦
-    (Pi.basisFun ℤ (Fin 2)).constr ℤ fun j ↦
-      if i = 0 ∧ j = 1 then c else if i = 1 ∧ j = 0 then -c else 0
-
 private theorem fin2AltForm_skew (c : ℚ) (x y : Fin 2 → ℤ) :
-    fin2AltForm c x y = -fin2AltForm c y x := by
-  conv_lhs => rw [← (Pi.basisFun ℤ (Fin 2)).sum_repr x, ← (Pi.basisFun ℤ (Fin 2)).sum_repr y]
-  conv_rhs => rw [← (Pi.basisFun ℤ (Fin 2)).sum_repr y, ← (Pi.basisFun ℤ (Fin 2)).sum_repr x]
-  simp only [fin2AltForm, map_sum, LinearMap.sum_apply, map_zsmul, LinearMap.smul_apply,
-    Module.Basis.constr_basis, Pi.basisFun_repr]
-  simp only [zsmul_eq_mul, Fin.sum_univ_two]
-  norm_num
+    Matrix.toLinearMap₂' ℤ !![(0 : ℚ), c; -c, 0] x y =
+      -Matrix.toLinearMap₂' ℤ !![(0 : ℚ), c; -c, 0] y x := by
+  rw [Matrix.toLinearMap₂'_apply, Matrix.toLinearMap₂'_apply]
+  simp [Fin.sum_univ_two, zsmul_eq_mul]
   ring
+
+private theorem fin2UnitDetForm_den_eq_one (x y : Fin 2 → ℤ) :
+    (Matrix.toLinearMap₂' ℤ !![(0 : ℚ), 1; -1, 0] x y).den = 1 := by
+  have heq : Matrix.toLinearMap₂' ℤ !![(0 : ℚ), 1; -1, 0] x y =
+      ((x 0 * y 1 - x 1 * y 0 : ℤ) : ℚ) := by
+    rw [Matrix.toLinearMap₂'_apply]
+    simp [Fin.sum_univ_two, zsmul_eq_mul]
+    ring
+  rw [heq, Rat.den_intCast]
 
 private def fin2UnitDetDatum : SkewLatticeDatum (Fin 2 → ℤ) where
   unfrozen := ⊤
@@ -742,22 +720,10 @@ private def fin2UnitDetDatum : SkewLatticeDatum (Fin 2 → ℤ) where
   dualSublattice_finiteIndex := by
     rw [Submodule.top_toAddSubgroup]
     infer_instance
-  form := fin2AltForm 1
+  form := Matrix.toLinearMap₂' ℤ !![(0 : ℚ), 1; -1, 0]
   form_skew := fin2AltForm_skew 1
-  form_unfrozen_dualSublattice_den_eq_one {x y} _ _ := by
-    conv_lhs => rw [← (Pi.basisFun ℤ (Fin 2)).sum_repr x, ← (Pi.basisFun ℤ (Fin 2)).sum_repr y]
-    simp only [fin2AltForm, map_sum, LinearMap.sum_apply, map_zsmul, LinearMap.smul_apply,
-      Module.Basis.constr_basis, Pi.basisFun_repr]
-    simp only [zsmul_eq_mul, Fin.sum_univ_two]
-    norm_num
-    norm_cast
-  form_unfrozen_inf_dualSublattice_den_eq_one x {y} _ := by
-    conv_lhs => rw [← (Pi.basisFun ℤ (Fin 2)).sum_repr x, ← (Pi.basisFun ℤ (Fin 2)).sum_repr y]
-    simp only [fin2AltForm, map_sum, LinearMap.sum_apply, map_zsmul, LinearMap.smul_apply,
-      Module.Basis.constr_basis, Pi.basisFun_repr]
-    simp only [zsmul_eq_mul, Fin.sum_univ_two]
-    norm_num
-    norm_cast
+  form_unfrozen_dualSublattice_den_eq_one {x y} _ _ := fin2UnitDetForm_den_eq_one x y
+  form_unfrozen_inf_dualSublattice_den_eq_one x {y} _ := fin2UnitDetForm_den_eq_one x y
 
 -- Signed mutation check on `Fin 2 → ℤ` with the determinant form and unit weights: positive
 -- mutation at `0` fixes `e₁`, and a second positive mutation at `0` sends `e₁` to `e₁ - e₀`.
@@ -777,7 +743,10 @@ example :
   intro B
   have h10 : B.exchangeEntryInt 1 0 (Or.inr (Set.mem_univ 0)) = -1 := by
     apply Int.cast_injective (α := ℚ)
-    simp [SkewLatticeDatum.AdaptedBasis.exchangeEntry_def, B, fin2UnitDetDatum, fin2AltForm]
+    simp only [SkewLatticeDatum.AdaptedBasis.intCast_exchangeEntryInt,
+      SkewLatticeDatum.AdaptedBasis.exchangeEntry_def, B, fin2UnitDetDatum, Pi.basisFun_apply,
+      ExchangeMatrix.toLinearMap₂'_single_rat]
+    norm_num
   refine ⟨?_, ?_⟩
   · rw [B.mutate_basis_of_ne 0 (Set.mem_univ 0) 1 (by decide : (1 : Fin 2) ≠ 0), h10]
     simp [B]
@@ -834,18 +803,19 @@ example :
         unfrozen_saturated := by simp [Submodule.isClosed_saturation_iff]
         dualSublattice := Submodule.span ℤ (Set.range fun i : Fin 1 ↦ 2 • Pi.basisFun ℤ (Fin 1) i)
         dualSublattice_finiteIndex := by
-          let f : (Fin 1 → ℤ) →+ (Fin 1 → ZMod 2) :=
-            { toFun x i := (x i : ZMod 2)
-              map_zero' := by ext i; simp
-              map_add' x y := by ext i; simp }
-          refine AddSubgroup.finiteIndex_of_le (H := f.ker) fun x hx ↦ ?_
-          have h2 : (2 : ℤ) ∣ x 0 := (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp (congrFun hx 0)
-          obtain ⟨q, hq⟩ := h2
-          change x ∈ Submodule.span ℤ (Set.range fun i : Fin 1 ↦ 2 • Pi.basisFun ℤ (Fin 1) i)
-          rw [← (Pi.basisFun ℤ (Fin 1)).sum_repr x, Finset.univ_unique]
-          simp only [Fin.default_eq_zero, Finset.sum_singleton, Pi.basisFun_repr, hq, mul_comm,
-            ← smul_smul]
-          exact Submodule.smul_mem _ q (Submodule.subset_span ⟨0, rfl⟩)
+          have : (nsmulAddMonoidHom (α := Fin 1 → ℤ) 2).range.FiniteIndex :=
+            AddSubgroup.finiteIndex_iff.mpr <| by
+              rw [AddSubgroup.index_range_nsmul]
+              exact pow_ne_zero _ two_ne_zero
+          refine AddSubgroup.finiteIndex_of_le
+            (H := (nsmulAddMonoidHom (α := Fin 1 → ℤ) 2).range) ?_
+          rintro _ ⟨y, rfl⟩
+          change (2 : ℕ) • y ∈
+            Submodule.span ℤ (Set.range fun i : Fin 1 ↦ 2 • Pi.basisFun ℤ (Fin 1) i)
+          rw [← (Pi.basisFun ℤ (Fin 1)).sum_repr y, Finset.smul_sum]
+          refine Submodule.sum_mem _ fun i _ ↦ ?_
+          rw [smul_comm 2, Pi.basisFun_repr]
+          exact Submodule.smul_mem _ (y i) (Submodule.subset_span ⟨i, rfl⟩)
         form := 0
         form_skew _ _ := by simp
         form_unfrozen_dualSublattice_den_eq_one _ _ := by simp
@@ -860,11 +830,11 @@ example :
     have hdvd : ∀ i : Fin 1, 2 ∣ B.weight i := fun _ ↦ dvd_refl 2
     (B.divDualSublattice 2 (by decide) hdvd).weight 0 = 1 ∧
       (d.divDualSublattice 2).dualSublattice = ⊤ ∧
-      d.divDualLatticeEquiv 2 (by decide) (B.exists_nsmul_eq_of_dvd_weight hdvd)
+      (d.divDualSublatticeEquiv 2 (by decide) (B.exists_nsmul_eq_of_dvd_weight hdvd)).dualMap
         (B.dualSublatticeBasis.dualBasis 0) =
         (B.divDualSublattice 2 (by decide) hdvd).dualSublatticeBasis.dualBasis 0 := by
   intro d B hdvd
-  refine ⟨?_, ?_, B.divDualLatticeEquiv_dualBasis 2 (by decide) hdvd 0⟩
+  refine ⟨?_, ?_, B.dualMap_divDualSublatticeEquiv_dualBasis 2 (by decide) hdvd 0⟩
   · rw [SkewLatticeDatum.AdaptedBasis.divDualSublattice_weight]; simp [B]
   rw [eq_top_iff]
   intro x _
@@ -908,19 +878,20 @@ example :
         exact (mul_eq_zero.mp (congrFun hrx i)).resolve_left (nonZeroDivisors.ne_zero hr)
       dualSublattice := Submodule.span ℤ (Set.range fun i : Fin 2 ↦ 2 • Pi.basisFun ℤ (Fin 2) i)
       dualSublattice_finiteIndex := by
-        let f : (Fin 2 → ℤ) →+ (Fin 2 → ZMod 2) :=
-          { toFun x i := (x i : ZMod 2)
-            map_zero' := by ext i; simp
-            map_add' x y := by ext i; simp }
-        refine AddSubgroup.finiteIndex_of_le (H := f.ker) fun x hx ↦ ?_
-        choose q hq using fun i ↦
-          (ZMod.intCast_zmod_eq_zero_iff_dvd (x i) 2).mp (congrFun hx i)
-        change x ∈ Submodule.span ℤ (Set.range fun i : Fin 2 ↦ 2 • Pi.basisFun ℤ (Fin 2) i)
-        rw [← (Pi.basisFun ℤ (Fin 2)).sum_repr x]
+        have : (nsmulAddMonoidHom (α := Fin 2 → ℤ) 2).range.FiniteIndex :=
+          AddSubgroup.finiteIndex_iff.mpr <| by
+            rw [AddSubgroup.index_range_nsmul]
+            exact pow_ne_zero _ two_ne_zero
+        refine AddSubgroup.finiteIndex_of_le
+          (H := (nsmulAddMonoidHom (α := Fin 2 → ℤ) 2).range) ?_
+        rintro _ ⟨y, rfl⟩
+        change (2 : ℕ) • y ∈
+          Submodule.span ℤ (Set.range fun i : Fin 2 ↦ 2 • Pi.basisFun ℤ (Fin 2) i)
+        rw [← (Pi.basisFun ℤ (Fin 2)).sum_repr y, Finset.smul_sum]
         refine Submodule.sum_mem _ fun i _ ↦ ?_
-        simp only [Pi.basisFun_repr, hq i, mul_comm, ← smul_smul, Nat.cast_smul_eq_nsmul ℤ]
-        exact Submodule.smul_mem _ (q i) (Submodule.subset_span ⟨i, rfl⟩)
-      form := fin2AltForm (1 / 2)
+        rw [smul_comm 2, Pi.basisFun_repr]
+        exact Submodule.smul_mem _ (y i) (Submodule.subset_span ⟨i, rfl⟩)
+      form := Matrix.toLinearMap₂' ℤ !![(0 : ℚ), 1 / 2; -(1 / 2), 0]
       form_skew := fin2AltForm_skew (1 / 2)
       form_unfrozen_dualSublattice_den_eq_one {x _} hx _ := by
         rw [Submodule.mem_bot] at hx
@@ -940,6 +911,7 @@ example :
     M₀.fzToLatticeDatum_form_basis_frozen (by simp) (by simp)
   refine ⟨_, d₂, M₀.fzToLattice, B₂, by ext i; simp, rfl, by simp [B₂], ?_⟩
   rw [h0]
-  simp [d₂, B₂, fin2AltForm]
+  simp only [d₂, B₂, Pi.basisFun_apply, ExchangeMatrix.toLinearMap₂'_single_rat]
+  norm_num
 
 end Examples

@@ -19,12 +19,12 @@ rescaled skew form `g {-, -}` again forms a `SkewLatticeDatum`
 
 When `g > 0` and multiplication by `g` maps `N°_g` surjectively onto `N°` — in particular whenever
 `g` divides every weight `d_i` of an adapted basis `B` — multiplication by `g` gives a `ℤ`-linear
-isomorphism `N°_g ≃ₗ[ℤ] N°` (`SkewLatticeDatum.divDualSublatticeEquiv`), and its dual gives
-`M° ≃ₗ[ℤ] M°_g` (`SkewLatticeDatum.divDualLatticeEquiv`). On an adapted basis `B` whose weights
-are all divisible by `g > 0`, dividing the weights by `g` yields an adapted basis
-`AdaptedBasis.divDualSublattice` of `d.divDualSublattice g` whose dual basis corresponds to `B`'s
-dual basis under `divDualLatticeEquiv`, and which preserves exchange entries `ε_{ij}` and commutes
-with signed mutation.
+isomorphism `N°_g ≃ₗ[ℤ] N°` (`SkewLatticeDatum.divDualSublatticeEquiv`), and its
+`LinearEquiv.dualMap` gives `M° ≃ₗ[ℤ] M°_g`. On an adapted basis `B` whose weights are all divisible
+by `g > 0`, dividing the weights by `g` yields an adapted basis `AdaptedBasis.divDualSublattice` of
+`d.divDualSublattice g` whose dual basis corresponds to `B`'s dual basis under
+`LinearEquiv.dualMap`, and which preserves exchange entries `ε_{ij}` and commutes with signed
+mutation.
 
 ## References
 
@@ -91,43 +91,16 @@ theorem divDualSublattice_form (g : ℕ) (x y : N) :
 def divDualSublatticeEquiv (g : ℕ) (hg : 0 < g)
     (hdiv : ∀ x ∈ d.dualSublattice, ∃ n : N, g • n = x) :
     (d.divDualSublattice g).dualSublattice ≃ₗ[ℤ] d.dualSublattice :=
-  LinearEquiv.ofBijective
-    { toFun x := ⟨g • x.val, (d.mem_divDualSublattice_dualSublattice_iff g x.val).mp x.property⟩
-      map_add' x y := by ext1; exact smul_add g x.val y.val
-      map_smul' c x := by ext1; exact smul_comm g c x.val }
-    ⟨fun x y hxy ↦ by
-        ext1
-        have h' : (g : ℤ) • x.val = (g : ℤ) • y.val := by
-          simpa only [LinearMap.coe_mk, AddHom.coe_mk, Nat.cast_smul_eq_nsmul] using
-            congrArg Subtype.val hxy
-        exact smul_right_injective N (Int.natCast_ne_zero.mpr hg.ne') h',
-      fun y ↦ by
-        obtain ⟨n, hn⟩ := hdiv y.val y.property
-        refine ⟨⟨n, (d.mem_divDualSublattice_dualSublattice_iff g n).mpr ?_⟩, ?_⟩
-        · simpa only [hn] using y.property
-        · ext1; exact hn⟩
+  Submodule.comap_equiv_self_of_inj_of_le (f := DistribSMul.toLinearMap ℤ N g)
+    (fun _ _ hxy ↦ smul_right_injective N (Int.natCast_ne_zero.mpr hg.ne')
+      (by simpa only [DistribSMul.toLinearMap_apply, Nat.cast_smul_eq_nsmul] using hxy))
+    fun x hx ↦ LinearMap.mem_range.mpr (hdiv x hx)
 
 @[simp]
 theorem divDualSublatticeEquiv_apply (g : ℕ) (hg : 0 < g)
     (hdiv : ∀ x ∈ d.dualSublattice, ∃ n : N, g • n = x)
     (x : (d.divDualSublattice g).dualSublattice) :
     ((d.divDualSublatticeEquiv g hg hdiv x : d.dualSublattice) : N) = g • (x : N) :=
-  (rfl)
-
-/-- Contravariant dual-lattice isomorphism `M° ≃ₗ[ℤ] M°_g` induced by multiplication by `g` on
-`N°_g ≃ₗ[ℤ] N°`. -/
-def divDualLatticeEquiv (g : ℕ) (hg : 0 < g)
-    (hdiv : ∀ x ∈ d.dualSublattice, ∃ n : N, g • n = x) :
-    Module.Dual ℤ d.dualSublattice ≃ₗ[ℤ]
-      Module.Dual ℤ (d.divDualSublattice g).dualSublattice :=
-  (d.divDualSublatticeEquiv g hg hdiv).dualMap
-
-@[simp]
-theorem divDualLatticeEquiv_apply (g : ℕ) (hg : 0 < g)
-    (hdiv : ∀ x ∈ d.dualSublattice, ∃ n : N, g • n = x)
-    (φ : Module.Dual ℤ d.dualSublattice)
-    (y : (d.divDualSublattice g).dualSublattice) :
-    d.divDualLatticeEquiv g hg hdiv φ y = φ (d.divDualSublatticeEquiv g hg hdiv y) :=
   (rfl)
 
 end FixedData
@@ -142,22 +115,12 @@ an element of `N`. -/
 theorem exists_nsmul_eq_of_dvd_weight (B : d.AdaptedBasis I) {g : ℕ}
     (hdvd : ∀ i, g ∣ B.weight i) :
     ∀ x ∈ d.dualSublattice, ∃ n : N, g • n = x := by
-  have := B.finite_index
-  classical
-  let := Fintype.ofFinite I
-  intro x hx
-  refine ⟨∑ i, (B.dualSublatticeBasis.repr ⟨x, hx⟩ i * (B.weight i / g : ℕ)) • B.basis i, ?_⟩
-  rw [Finset.smul_sum]
-  calc
-    ∑ i, g • (B.dualSublatticeBasis.repr ⟨x, hx⟩ i * (B.weight i / g : ℕ)) • B.basis i
-      = ∑ i, B.dualSublatticeBasis.repr ⟨x, hx⟩ i • (B.weight i • B.basis i) := by
-        refine Finset.sum_congr rfl fun i _ ↦ ?_
-        rw [smul_comm g, ← Nat.cast_smul_eq_nsmul ℤ g, smul_smul, mul_assoc,
-          mul_comm ((B.weight i / g : ℕ) : ℤ), ← Nat.cast_mul, Nat.mul_div_cancel' (hdvd i),
-          ← smul_smul, Nat.cast_smul_eq_nsmul ℤ]
-    _ = x := by
-        simpa only [← B.dualSublatticeBasis_apply, Submodule.coe_sum,
-          SetLike.val_smul] using congrArg Subtype.val (B.dualSublatticeBasis.sum_repr ⟨x, hx⟩)
+  have hle : d.dualSublattice ≤ LinearMap.range (DistribSMul.toLinearMap ℤ N g) := by
+    rw [← B.span_dualSublattice, Submodule.span_le]
+    rintro _ ⟨i, rfl⟩
+    exact ⟨(B.weight i / g) • B.basis i, by
+      simp [smul_smul, Nat.div_mul_cancel (hdvd i)]⟩
+  exact fun x hx ↦ LinearMap.mem_range.mp (hle hx)
 
 /-- Normalize an adapted basis by dividing every weight by a common divisor `g > 0`. -/
 def divDualSublattice (B : d.AdaptedBasis I) (g : ℕ) (hg : 0 < g)
@@ -225,15 +188,15 @@ theorem divDualSublatticeEquiv_dualSublatticeBasis (B : d.AdaptedBasis I) (g : �
 
 /-- The induced dual-lattice isomorphism carries the dual basis of `N°` onto the dual basis of
 `N°_g`. -/
-theorem divDualLatticeEquiv_dualBasis [DecidableEq I] (B : d.AdaptedBasis I) (g : ℕ) (hg : 0 < g)
-    (hdvd : ∀ i, g ∣ B.weight i) (i : I) :
+theorem dualMap_divDualSublatticeEquiv_dualBasis [DecidableEq I] (B : d.AdaptedBasis I) (g : ℕ)
+    (hg : 0 < g) (hdvd : ∀ i, g ∣ B.weight i) (i : I) :
     letI : Finite I := B.finite_index
-    d.divDualLatticeEquiv g hg (B.exists_nsmul_eq_of_dvd_weight hdvd)
+    (d.divDualSublatticeEquiv g hg (B.exists_nsmul_eq_of_dvd_weight hdvd)).dualMap
         (B.dualSublatticeBasis.dualBasis i) =
       (B.divDualSublattice g hg hdvd).dualSublatticeBasis.dualBasis i := by
   have := B.finite_index
   refine (B.divDualSublattice g hg hdvd).dualSublatticeBasis.ext fun j ↦ ?_
-  rw [divDualLatticeEquiv_apply, B.divDualSublatticeEquiv_dualSublatticeBasis,
+  rw [LinearEquiv.dualMap_apply, B.divDualSublatticeEquiv_dualSublatticeBasis,
     B.dualSublatticeBasis.dualBasis_apply_self,
     (B.divDualSublattice g hg hdvd).dualSublatticeBasis.dualBasis_apply_self]
 
