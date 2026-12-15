@@ -15,11 +15,13 @@ import TauCeti.Analysis.Complex.Basic
 For a function `G` on the complex plane, Hayman's saddle-point quantities on the positive axis are
 `a(r) = r G′(r)/G(r)` (`TauCeti.haymanA`, the real part of that quotient) and `b(r) = r a′(r)`
 (`TauCeti.haymanB`); `TauCeti.leftNhdsRadius ρ` is the filter of real `r → ρ⁻` for a radius
-`ρ ∈ (0, ∞]`, equal to `atTop` for `ρ = ∞` (`TauCeti.leftNhdsRadius_top`); the intervals
-`R < r < ρ` with `0 ≤ R < ρ` form a basis of it (`TauCeti.hasBasis_leftNhdsRadius`).
+`ρ ∈ (0, ∞]`, equal to `atTop` for `ρ = ∞` (`TauCeti.leftNhdsRadius_top`) and to `𝓝[<] R` at a
+positive finite radius `R` (`TauCeti.leftNhdsRadius_ofReal`, `TauCeti.leftNhdsRadius_coe`); the
+intervals `R < r < ρ` with `0 ≤ R < ρ` form a basis of it (`TauCeti.hasBasis_leftNhdsRadius`).
 
 When `G z = ∑ aₙ zⁿ` on the disc of radius `ρ` with real `aₙ`, `G` is real at the real
-points `r` of the disc, with `r G′(r) = ∑ n aₙ rⁿ` by termwise differentiation. For `aₙ ≥ 0`,
+points `r` of the disc, with `r G′(r) = ∑ n aₙ rⁿ` by termwise differentiation
+(`TauCeti.ofReal_mul_deriv_eq_tsum`). For `aₙ ≥ 0`,
 `r ≥ 0` and `G(r) ≠ 0`,
 `a(r)` is the mean of the Boltzmann law `n ↦ aₙ rⁿ / G(r)` (`TauCeti.haymanA_eq_tsum_div`).
 If `aₙ ≥ 0` and two coefficients are nonzero,
@@ -39,6 +41,8 @@ coefficients (`TauCeti.tsum_mul_tsum_lt`). For `aₙ ≥ 0`, the saddle-point bo
 
 * `TauCeti.hasBasis_leftNhdsRadius`, `TauCeti.mem_leftNhdsRadius_iff`: basis and membership for the
   filter `r → ρ⁻`.
+* `TauCeti.ofReal_mul_deriv_eq_tsum`: `r G′(r) = ∑ n aₙ rⁿ` for a power series with real
+  coefficients.
 * `TauCeti.haymanA_eq_tsum_div`: `a(r) = (∑ n aₙ rⁿ)/G(r)` for a power series with real
   coefficients.
 * `TauCeti.haymanA_strictMonoOn`: `a` is strictly increasing on `(0, ρ)` for `aₙ ≥ 0`
@@ -108,6 +112,19 @@ theorem haymanB_def (G : ℂ → ℂ) (r : ℝ) : haymanB G r = r * deriv (hayma
       (ENNReal.ofReal_lt_ofReal_iff hR).1 hx.2⟩
   · exact eventually_mem_nhdsWithin.mono fun _ hx ↦ (ENNReal.ofReal_lt_ofReal_iff hR).2 hx
 
+/-- At a positive finite radius `R : ℝ≥0` the filter is the ordinary left neighbourhood. -/
+@[simp] theorem leftNhdsRadius_coe {R : ℝ≥0} (hR : 0 < R) :
+    leftNhdsRadius R = 𝓝[<] (R : ℝ) := by
+  rw [← ENNReal.ofReal_coe_nnreal, leftNhdsRadius_ofReal (NNReal.coe_pos.2 hR)]
+
+/-- For `ρ = 1`, `r → ρ⁻` is the left neighbourhood of `1`. -/
+@[simp] theorem leftNhdsRadius_one : leftNhdsRadius 1 = 𝓝[<] 1 := by
+  simpa using leftNhdsRadius_coe one_pos
+
+/-- At radius `0` there is no real `r` with `0 ≤ r < 0` to approach from, so the filter is `⊥`. -/
+@[simp] theorem leftNhdsRadius_zero : leftNhdsRadius 0 = ⊥ := by
+  simp [leftNhdsRadius]
+
 /-- Approaching a nonzero radius from below gives a nontrivial filter. -/
 theorem neBot_leftNhdsRadius {ρ : ℝ≥0∞} (hρ : ρ ≠ 0) : (leftNhdsRadius ρ).NeBot := by
   by_cases ht : ρ = ⊤
@@ -140,11 +157,22 @@ theorem mem_leftNhdsRadius_iff {ρ : ℝ≥0∞} (hρ : ρ ≠ 0) {t : Set ℝ} 
 theorem eventually_leftNhdsRadius (ρ : ℝ≥0∞) :
     ∀ᶠ r in leftNhdsRadius ρ, 0 < r ∧ ENNReal.ofReal r < ρ := by
   rcases eq_or_ne ρ 0 with rfl | hρ
-  · simp [leftNhdsRadius]
+  · simp
   · exact (hasBasis_leftNhdsRadius hρ).mem_of_mem
       ⟨le_rfl, ENNReal.ofReal_zero.trans_lt (pos_of_ne_zero hρ)⟩
 
 variable {a : ℕ → ℝ} {ρ : ℝ≥0∞} {G : ℂ → ℂ}
+
+/-- **Termwise differentiation on the real axis.** For a power series with real coefficients,
+`r G′(r) = ∑ n aₙ rⁿ` at every real `r` in the disc of radius `ρ`. -/
+theorem ofReal_mul_deriv_eq_tsum
+    (hG : ∀ z ∈ eball (0 : ℂ) ρ, HasSum (fun n ↦ (a n : ℂ) * z ^ n) (G z)) {r : ℝ}
+    (hz : (r : ℂ) ∈ eball (0 : ℂ) ρ) :
+    (r : ℂ) * deriv G r = ((∑' n : ℕ, (n : ℝ) * a n * r ^ n : ℝ) : ℂ) := by
+  have h := hasFPowerSeriesOnBall_of_hasSum_mul_pow
+    (zero_le.trans_lt (mem_eball_zero_iff.mp hz)) hG
+  rw [← (h.hasSum_mul_deriv_ofScalars (mem_eball_zero_iff.mp hz)).tsum_eq, Complex.ofReal_tsum]
+  simp
 
 /-- For a power series with real coefficients, `a(r) = (∑ n aₙ rⁿ)/G(r)` at every real `r` in the
 disc of radius `ρ`; for `aₙ ≥ 0`, `r ≥ 0` and `G(r) ≠ 0` this is the mean of the Boltzmann law
@@ -153,13 +181,7 @@ theorem haymanA_eq_tsum_div
     (hG : ∀ z ∈ eball (0 : ℂ) ρ, HasSum (fun n ↦ (a n : ℂ) * z ^ n) (G z)) {r : ℝ}
     (hz : (r : ℂ) ∈ eball (0 : ℂ) ρ) :
     haymanA G r = (∑' n : ℕ, (n : ℝ) * a n * r ^ n) / (G r).re := by
-  have h := hasFPowerSeriesOnBall_of_hasSum_mul_pow
-    (zero_le.trans_lt (mem_eball_zero_iff.mp hz)) hG
-  have hd := h.hasSum_mul_deriv_ofScalars (mem_eball_zero_iff.mp hz)
-  have he : (r : ℂ) * deriv G r = ((∑' n : ℕ, (n : ℝ) * a n * r ^ n : ℝ) : ℂ) := by
-    rw [← hd.tsum_eq, Complex.ofReal_tsum]
-    simp
-  rw [haymanA, he, ← (hG r hz).ofReal_re_eq_of_mul_pow,
+  rw [haymanA, ofReal_mul_deriv_eq_tsum hG hz, ← (hG r hz).ofReal_re_eq_of_mul_pow,
     ← Complex.ofReal_div, Complex.ofReal_re, Complex.ofReal_re]
 
 /-- **Hayman's `a(r)` is strictly increasing** on `(0, ρ)` for coefficients `aₙ ≥ 0`, at least two

@@ -44,9 +44,7 @@ theorem _root_.HasSum.ofReal_re_eq_of_mul_pow {r : ℝ} {w : ℂ}
 theorem sub_mul_sub_pow_nonneg {r s : ℝ} (hr : 0 ≤ r) (hrs : r ≤ s) (m n : ℕ) :
     0 ≤ ((m : ℝ) - n) * (s ^ m * r ^ n - r ^ m * s ^ n) := by
   wlog h : n ≤ m generalizing m n
-  · rw [← neg_sub (n : ℝ), ← neg_sub (r ^ m * s ^ n), neg_mul_neg, mul_comm (r ^ m),
-      mul_comm (s ^ m)]
-    exact this n m (le_of_not_ge h)
+  · convert this n m (le_of_not_ge h) using 1; ring
   refine mul_nonneg (sub_nonneg.mpr (by exact_mod_cast h)) ?_
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le h
   have hfactor : s ^ (n + k) * r ^ n - r ^ (n + k) * s ^ n =
@@ -59,9 +57,7 @@ theorem sub_mul_sub_pow_nonneg {r s : ℝ} (hr : 0 ≤ r) (hrs : r ≤ s) (m n :
 theorem sub_mul_sub_pow_pos {r s : ℝ} (hr : 0 < r) (hrs : r < s) {m n : ℕ} (hmn : m ≠ n) :
     0 < ((m : ℝ) - n) * (s ^ m * r ^ n - r ^ m * s ^ n) := by
   wlog h : n ≤ m generalizing m n
-  · rw [← neg_sub (n : ℝ), ← neg_sub (r ^ m * s ^ n), neg_mul_neg, mul_comm (r ^ m),
-      mul_comm (s ^ m)]
-    exact this hmn.symm (le_of_not_ge h)
+  · convert this hmn.symm (le_of_not_ge h) using 1; ring
   have hlt : n < m := h.lt_of_ne hmn.symm
   refine mul_pos (sub_pos.mpr (by exact_mod_cast hlt)) ?_
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_lt hlt
