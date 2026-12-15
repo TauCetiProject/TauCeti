@@ -49,9 +49,9 @@ of the period lattice and the dual basis `D` of `𝔤*`, the angle map
 `(θ, a) ↦ exp (∑ᵢ θᵢ Rᵢ) • s (∑ⱼ aⱼ Dⱼ)` computes the Duistermaat–Heckman measure of a saturation
 (`TauCeti.SmoothTwoForm.HamiltonianTorusData.map_liouvilleMeasure_restrict_eq`): with
 `dim M = 2 dim G` the section has no parameter directions, its fibre volume density is `1`, and
-over `U` the Duistermaat–Heckman measure is the image of Lebesgue measure on the box
-`(0, 2π)ⁿ × U` under `(θ, a) ↦ ∑ⱼ aⱼ Dⱼ`, which is `(2π)ⁿ` times the Haar measure of `D`, the
-lattice-normalized measure. Countably many such `U` cover the interior of `Δ`.
+over `U` the Duistermaat–Heckman measure is the image of Lebesgue measure on
+`(0, 2π)ⁿ × {a | ∑ⱼ aⱼ Dⱼ ∈ U}` under `(θ, a) ↦ ∑ⱼ aⱼ Dⱼ`, which is `(2π)ⁿ` times the Haar
+measure of `D`, the lattice-normalized measure. Countably many such `U` cover the interior of `Δ`.
 The frontier of the convex set `Δ` is Lebesgue-null, and the Duistermaat–Heckman measure is
 absolutely continuous
 (`TauCeti.SmoothTwoForm.IsMomentMap.duistermaatHeckmanMeasure_absolutelyContinuous`), so neither
