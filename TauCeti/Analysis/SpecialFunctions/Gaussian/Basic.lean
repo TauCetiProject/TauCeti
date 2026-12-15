@@ -114,9 +114,8 @@ theorem abs_pow_mul_exp_neg_mul_sq_le {a : ℝ} (ha : 0 < a) (n : ℕ) (y : ℝ)
   have h := Real.pow_div_factorial_le_exp (x := 2 * a * y ^ 2) (by positivity) n
   rw [div_le_iff₀ (by positivity)] at h
   have he : Real.exp (-a * y ^ 2) ^ 2 * Real.exp (2 * a * y ^ 2) = 1 := by
-    rw [← Real.exp_natCast_mul, ← Real.exp_add]
-    ring_nf
-    exact Real.exp_zero
+    rw [← Real.exp_natCast_mul, ← Real.exp_add,
+      show ((2 : ℕ) : ℝ) * (-a * y ^ 2) + 2 * a * y ^ 2 = 0 by push_cast; ring, Real.exp_zero]
   calc (|y| ^ n * Real.exp (-a * y ^ 2)) ^ 2 * (2 * a) ^ n
       = (2 * a * y ^ 2) ^ n * Real.exp (-a * y ^ 2) ^ 2 := by
         rw [mul_pow, pow_right_comm, sq_abs]

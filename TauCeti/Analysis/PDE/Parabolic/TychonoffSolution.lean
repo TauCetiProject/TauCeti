@@ -318,7 +318,8 @@ private theorem gevreyBound_mul_le (n k : ℕ) (R : ℝ) :
     rw [div_le_iff₀ (by positivity)] at h
     convert h using 1
     rw [← Real.exp_natCast_mul, ← Real.exp_add, mul_comm]
-    ring_nf
+    congr 2
+    ring
   have hdvd : ((k ! : ℝ) * k !) ≤ (2 * k)! := by
     rw [two_mul]; exact_mod_cast Nat.le_of_dvd (Nat.factorial_pos _)
       (Nat.factorial_mul_factorial_dvd_factorial_add k k)
@@ -333,12 +334,9 @@ private theorem gevreyBound_mul_le (n k : ℕ) (R : ℝ) :
         gcongr
     _ = _ := by
         set a := √(k ! : ℝ)
-        have h43 : (3 : ℝ) ^ (k + n) * (2 ^ (k + n)) ^ 2 = (2 ^ 2 * 3) ^ n * (2 ^ 2 * 3) ^ k := by
-          rw [← pow_mul, mul_comm (k + n) 2, pow_mul, ← mul_pow, ← pow_add, add_comm n k,
-            mul_comm (3 : ℝ)]
         rw [hk]
+        simp only [mul_pow, ← pow_mul]
         field_simp
-        rw [h43]
         ring
 
 /-- The bounds of the termwise derivatives of Tychonoff's series are summable. -/
