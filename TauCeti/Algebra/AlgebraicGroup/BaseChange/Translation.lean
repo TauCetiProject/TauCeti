@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Translation
+import TauCeti.Algebra.Coalgebra.BaseChange
+import TauCeti.LinearAlgebra.Dual.BaseChange
 import TauCeti.LinearAlgebra.End.Basic
 import TauCeti.LinearAlgebra.End.TensorProduct
 
@@ -22,21 +24,21 @@ translation by the base-changed point is the scalar extension of right translati
 ρ_{g_S} (s ⊗ h) = s ⊗ ρ_g h.
 ```
 
-A point is *locally unipotent* when every function is killed by some power of `ρ_g - 1`; these are
-the points that have a logarithm (`TauCeti.HopfAlgebra.logPoint`). Hence the base change of a
-locally unipotent point is locally unipotent, and the converse holds whenever `h ↦ 1 ⊗ h` is
-injective: for instance when `S` is faithfully flat over `R`, or when `H` is flat over `R` and
-`R → S` is injective, so along every extension of fields.
+A point is *locally unipotent* when every function is killed by some power of `ρ_g - 1`; when `H`
+is a `ℚ`-algebra, these are the points that have a logarithm (`TauCeti.HopfAlgebra.logPoint`). By
+the formula above, the base change of a locally unipotent point is locally unipotent, and the
+converse holds whenever `h ↦ 1 ⊗ h` is injective: for instance when `S` is faithfully flat over
+`R`, or when `H` is flat over `R` and `R → S` is injective, so along every extension of fields.
 
 ## Main declarations
 
 * `TauCeti.HopfAlgebra.rightTranslationAlgHom_pointsBaseChange`: right translation by a
   base-changed point is the scalar extension of right translation by the point.
-* `TauCeti.HopfAlgebra.exists_pow_rightTranslationAlgHom_pointsBaseChange_sub_one_apply_eq_zero`:
+* `WithConv.exists_pow_rightTranslationAlgHom_pointsBaseChange_sub_one_apply_eq_zero`:
   the base change of a locally unipotent point is locally unipotent.
-* `exists_pow_rightTranslationAlgHom_pointsBaseChange_sub_one_apply_eq_zero_iff` in
-  `TauCeti.HopfAlgebra`: local unipotence of a point is invariant under a scalar extension along
-  which `h ↦ 1 ⊗ h` is injective.
+* `WithConv.exists_pow_rightTranslationAlgHom_pointsBaseChange_sub_one_apply_eq_zero_iff`:
+  local unipotence of a point is invariant under a scalar extension along which `h ↦ 1 ⊗ h` is
+  injective.
 
 ## References
 
@@ -61,18 +63,16 @@ point `g` is the scalar extension of right translation by `g`: it sends `s ⊗ h
 theorem rightTranslationAlgHom_pointsBaseChange (g : WithConv (H →ₐ[R] R)) :
     rightTranslationAlgHom (AlgHom.pointsBaseChange S g) =
       Algebra.TensorProduct.lTensor (S := S) S (rightTranslationAlgHom g) := by
+  -- The base-changed point is the scalar extension of the functional `g`.
+  have hg : (AlgHom.pointsBaseChange S g).ofConv.toLinearMap =
+      Module.Dual.baseChange S g.ofConv.toLinearMap := by
+    ext h
+    simp [Algebra.algebraMap_eq_smul_one]
   refine Algebra.TensorProduct.ext' fun s h ↦ ?_
   rw [Algebra.TensorProduct.map_tmul, AlgHom.coe_id, id_eq,
     rightTranslationAlgHom_apply_eq_tensorComponent,
-    rightTranslationAlgHom_apply_eq_tensorComponent, TensorProduct.comul_tmul,
-    CommSemiring.comul_apply]
-  induction Coalgebra.comul (R := R) h using TensorProduct.inductionOn with
-  | add x y hx hy => simp only [TensorProduct.tmul_add, map_add, hx, hy]
-  | tmul x y =>
-    simp only [AlgebraTensorModule.tensorTensorTensorComm_tmul, LinearMap.tensorComponent_tmul,
-      AlgHom.toLinearMap_apply, AlgHom.pointsBaseChange_apply_tmul, TensorProduct.smul_tmul',
-      smul_eq_mul, mul_one, TensorProduct.tmul_smul]
-    rw [Algebra.smul_def, mul_comm]
+    rightTranslationAlgHom_apply_eq_tensorComponent, hg, TauCeti.Coalgebra.baseChange_comul_tmul,
+    LinearMap.tensorComponent_distribBaseChange]
 
 /-- Right translation by the base change of a point `g` sends `s ⊗ h` to `s ⊗ ρ_g h`. -/
 @[simp]
@@ -91,7 +91,7 @@ variable {R S H : Type*} [CommRing R] [CommRing S] [Algebra R S] [CommRing H]
 
 /-- **Base change preserves locally unipotent points.** If right translation by a point `g` is
 locally unipotent, so is right translation by the base change of `g`. -/
-theorem exists_pow_rightTranslationAlgHom_pointsBaseChange_sub_one_apply_eq_zero
+theorem _root_.WithConv.exists_pow_rightTranslationAlgHom_pointsBaseChange_sub_one_apply_eq_zero
     (hg : ∀ x, ∃ n : ℕ, (((rightTranslationAlgHom g).toLinearMap - 1) ^ n) x = 0)
     (z : S ⊗[R] H) :
     ∃ n : ℕ,
@@ -99,10 +99,9 @@ theorem exists_pow_rightTranslationAlgHom_pointsBaseChange_sub_one_apply_eq_zero
   -- Over `R`, translation by the base-changed point is `1 ⊗ ρ_g`.
   have hsemi : Function.Semiconj (AddMonoidHom.id (S ⊗[R] H))
       ((rightTranslationAlgHom g).toLinearMap.lTensor S)
-      (rightTranslationAlgHom (AlgHom.pointsBaseChange S g)).toLinearMap := fun w ↦ by
-    induction w using TensorProduct.inductionOn with
-    | add x y hx hy => simp only [map_add, hx, hy]
-    | tmul s h => simp
+      (rightTranslationAlgHom (AlgHom.pointsBaseChange S g)).toLinearMap := by
+    rw [rightTranslationAlgHom_pointsBaseChange]
+    exact fun _ ↦ rfl
   obtain ⟨n, hn⟩ := LinearMap.exists_pow_lTensor_sub_one_apply_eq_zero S hg z
   exact ⟨n, by rw [← AddMonoidHom.id_apply _ z, ← Module.End.map_pow_sub_one_apply _ hsemi, hn,
     map_zero]⟩
@@ -110,13 +109,13 @@ theorem exists_pow_rightTranslationAlgHom_pointsBaseChange_sub_one_apply_eq_zero
 /-- **Local unipotence of a point is invariant under scalar extension** along which
 `h ↦ 1 ⊗ h` is injective: for instance when `S` is faithfully flat over `R`, or when `H` is flat
 over `R` and `R → S` is injective, so along every extension of fields. -/
-theorem exists_pow_rightTranslationAlgHom_pointsBaseChange_sub_one_apply_eq_zero_iff
+theorem _root_.WithConv.exists_pow_rightTranslationAlgHom_pointsBaseChange_sub_one_apply_eq_zero_iff
     (hinj : Function.Injective (TensorProduct.mk R S H 1)) :
     (∀ z : S ⊗[R] H, ∃ n : ℕ,
         (((rightTranslationAlgHom (AlgHom.pointsBaseChange S g)).toLinearMap - 1) ^ n) z = 0) ↔
       ∀ x, ∃ n : ℕ, (((rightTranslationAlgHom g).toLinearMap - 1) ^ n) x = 0 := by
   refine ⟨fun hgS x ↦ ?_,
-    exists_pow_rightTranslationAlgHom_pointsBaseChange_sub_one_apply_eq_zero g⟩
+    g.exists_pow_rightTranslationAlgHom_pointsBaseChange_sub_one_apply_eq_zero⟩
   have hsemi : Function.Semiconj (TensorProduct.mk R S H 1)
       (rightTranslationAlgHom g).toLinearMap
       (rightTranslationAlgHom (AlgHom.pointsBaseChange S g)).toLinearMap := fun h ↦ by simp
