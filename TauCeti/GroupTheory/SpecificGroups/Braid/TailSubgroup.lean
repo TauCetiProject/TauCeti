@@ -190,8 +190,9 @@ theorem prodSigmaIco_mul_sigma {a b : ℕ} {c d : Fin (n - 1)} (hcd : (c : ℕ) 
     induction l with
     | zero => simp
     | succ l ih =>
+      have hal : a + l < n - 1 := by omega
       rw [← Nat.add_assoc, prodSigmaIco_succ (by omega) (by omega), ih (by omega)]
-      simp [List.range'_concat, hf (show a + l < n - 1 by omega)]
+      simp [List.range'_concat, hf hal]
   have hs := List.semiconjBy_prod_map_range'_of_braid f (a := a) (k := b - a) (j := c)
     (fun m _ hm => by
       rw [hf (by omega : m < n - 1), hf (by omega : m + 1 < n - 1)]

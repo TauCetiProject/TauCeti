@@ -66,6 +66,10 @@ Original copyright (c) 2026 Mei contributors. Original author: Codex.
 
 ## Main results
 
+* `SemiconjBy.list_prod_map`: an element semiconjugating `f i` to `g i` for every entry `i` of a
+  list semiconjugates the products of the `f i` and of the `g i` along the list.
+* `List.foldl_mul_eq_mul_prod_map`: folding right multiplication by the `f i` along a list
+  multiplies the starting value by the product of the `f i`.
 * `List.prod_map_mem_of_isChain`: along a nonempty `r`-chain `x :: l`, the product of the `f y`
   lies in `V x`, when each `f y` lies in `V y` and `f y * V z ⊆ V y` for entries with `r y z`.
 * `List.prod_map_mul_of_pairwise_commute`: `∏ (f i * g i) = (∏ f i) * (∏ g i)` along a list,
@@ -142,6 +146,14 @@ theorem prod_map_mem_of_isChain {r : ι → ι → Prop} (f : ι → M) (V : ι 
 end IsChain
 
 variable {ι M : Type*} [Monoid M]
+
+/-- Folding right multiplication by the `f i` along a list, starting from `b`, multiplies `b` by
+the product of the `f i` along the list. -/
+theorem foldl_mul_eq_mul_prod_map (l : List ι) (f : ι → M) (b : M) :
+    l.foldl (fun a i => a * f i) b = b * (l.map f).prod := by
+  induction l generalizing b with
+  | nil => simp
+  | cons i l ih => rw [foldl_cons, ih, map_cons, prod_cons, mul_assoc]
 
 /-- **Splitting a product of pairwise products.** Along a list, the product of the `f i * g i` is
 the product of the `f i` times the product of the `g i`, provided each `g i` commutes with `f j`

@@ -5,25 +5,21 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Algebra.Defs
 public import Mathlib.Data.List.FinRange
+public import TauCeti.Algebra.DoubleAffineHeckeAlgebra.Basic
 import Mathlib.Algebra.BigOperators.Group.List.Lemmas
 import Mathlib.Tactic.Group
 import TauCeti.Algebra.BigOperators.Group.List
 import TauCeti.Algebra.Group.TypeABraid
+import TauCeti.Data.List.Range
 
 /-!
-# Cyclic data of the type-A double affine Hecke algebra and the commuting `Y`-elements
+# The commuting `Y`-elements of the type-A double affine Hecke algebra
 
-For `N = n + 1`, a `CyclicData k A q t n` in a `k`-algebra `A` consists of units
-`X 0, …, X n` and `T 0, …, T (n - 1)` of `A` satisfying the relations of the affine Hecke
-algebra of `GL_N` (commuting `X`'s, the quadratic relations `(T i - t) (T i + 1) = 0`, the braid
-relations, and the cross relations `T i X i T i = t X (i + 1)`), together with a unit `π` which
-shifts the generators cyclically: `π X i π⁻¹ = X (i + 1)`, `π X n π⁻¹ = q⁻¹ X 0`,
-`π T i π⁻¹ = T (i + 1)` and `π² T (n - 1) π⁻² = T 0`. These are the generator relations of
-Cherednik's double affine Hecke algebra of `GL_N` in its cyclic presentation.
-
-With `ω = π⁻¹`, the normalized `Y`-elements are
+Let `d` be a family of units `X 0, …, X n`, `T 0, …, T (n - 1)` and `π` of a `k`-algebra `A`
+satisfying the relations of the cyclic presentation of the double affine Hecke algebra of
+`GL (n + 1)` (`TauCeti.DoubleAffineHeckeAlgebra.CyclicData`). With `ω = π⁻¹`, the normalized
+`Y`-elements of `d` are
 `Y i = t ^ (i - n) T i ⋯ T (n - 1) ω (T 0)⁻¹ ⋯ (T (i - 1))⁻¹` for `0 ≤ i ≤ n`. We prove that they
 pairwise commute, using only the braid relations, the distant commutations and the cyclic
 relations for `π` and the `T`'s (neither the quadratic relations nor any relation involving the
@@ -31,14 +27,17 @@ relations for `π` and the `T`'s (neither the quadratic relations nor any relati
 
 ## Main definitions
 
-* `TauCeti.DoubleAffineHeckeAlgebras.CyclicData`: the generators and relations above.
-* `TauCeti.DoubleAffineHeckeAlgebras.CyclicData.Y`: the normalized `Y`-elements.
+* `TauCeti.DoubleAffineHeckeAlgebra.CyclicData.Y`: the normalized `Y`-elements.
 
 ## Main results
 
-* `CyclicData.Y_cross`: `(T i)⁻¹ Y i (T i)⁻¹ = t⁻¹ Y (i + 1)`.
-* `CyclicData.commute_T_Y`: `T j` commutes with `Y i` unless `j = i - 1` or `j = i`.
-* `CyclicData.Y_commute`: the `Y`-elements pairwise commute.
+* `TauCeti.DoubleAffineHeckeAlgebra.CyclicData.Y_eq_prod`: `Y i` through ordered products of units.
+* `TauCeti.DoubleAffineHeckeAlgebra.CyclicData.isUnit_Y`: the `Y`-elements are invertible.
+* `TauCeti.DoubleAffineHeckeAlgebra.CyclicData.Y_cross`:
+  `(T i)⁻¹ Y i (T i)⁻¹ = t⁻¹ Y (i + 1)`.
+* `TauCeti.DoubleAffineHeckeAlgebra.CyclicData.commute_T_Y`: `T j` commutes with `Y i` unless
+  `j = i - 1` or `j = i`.
+* `TauCeti.DoubleAffineHeckeAlgebra.CyclicData.Y_commute`: the `Y`-elements pairwise commute.
 
 ## References
 
@@ -50,50 +49,9 @@ public section
 
 noncomputable section
 
-namespace TauCeti.DoubleAffineHeckeAlgebras
+namespace TauCeti.DoubleAffineHeckeAlgebra.CyclicData
 
-universe u v
-
-/-- Generators and relations of the double affine Hecke algebra of `GL_(n + 1)` in its cyclic
-presentation, realised by units of a `k`-algebra `A`: the affine Hecke relations between the
-`X i` and the `T i`, and the cyclic shift `π`. -/
-structure CyclicData (k : Type u) (A : Type v) [CommRing k] [Semiring A] [Algebra k A]
-    (q t : kˣ) (n : ℕ) where
-  /-- The Laurent generators `X 0, …, X n`. -/
-  X : Fin (n + 1) → Aˣ
-  /-- The finite Hecke generators `T 0, …, T (n - 1)`. -/
-  T : Fin n → Aˣ
-  /-- The `X`'s commute. -/
-  x_comm : ∀ i j, X i * X j = X j * X i
-  /-- The quadratic relation `T i ^ 2 = (t - 1) T i + t`. -/
-  quadratic : ∀ i, (T i : A) * (T i : A) =
-    algebraMap k A ((t : k) - 1) * (T i : A) + algebraMap k A (t : k)
-  /-- The braid relation between neighbouring `T`'s. -/
-  braid : ∀ i j, i.val + 1 = j.val → T i * T j * T i = T j * T i * T j
-  /-- Distant `T`'s commute. -/
-  distant : ∀ i j, i.val + 1 < j.val → T i * T j = T j * T i
-  /-- The cross relation `T i X i T i = t X (i + 1)`. -/
-  cross : ∀ i, (T i : A) * (X i.castSucc : A) * (T i : A) =
-    algebraMap k A (t : k) * (X i.succ : A)
-  /-- `T i` commutes with the `X j` other than `X i` and `X (i + 1)`. -/
-  cross_distant : ∀ i j, j ≠ i.castSucc → j ≠ i.succ →
-    (T i : A) * (X j : A) = (X j : A) * (T i : A)
-  /-- The cyclic shift. -/
-  π : Aˣ
-  /-- `π` shifts the `X`'s up. -/
-  cyclic_x : ∀ i : Fin n, π * X i.castSucc * π⁻¹ = X i.succ
-  /-- `π` sends the last `X` to `q⁻¹` times the first. -/
-  wrap_x : (π : A) * (X (Fin.last n) : A) * ((π⁻¹ : Aˣ) : A) =
-    algebraMap k A (↑(q⁻¹) : k) * (X 0 : A)
-  /-- `π` shifts the `T`'s up. -/
-  cyclic_t : ∀ i j : Fin n, i.val + 1 = j.val → π * T i * π⁻¹ = T j
-  /-- `π²` sends the last `T` to the first. -/
-  wrap_t : ∀ i : Fin n, i.val + 1 = n →
-    π ^ 2 * T i * (π⁻¹) ^ 2 = T ⟨0, Nat.lt_of_le_of_lt (Nat.zero_le i.val) i.isLt⟩
-
-namespace CyclicData
-
-variable {k : Type u} {A : Type v} [CommRing k] [Semiring A] [Algebra k A] {q t : kˣ} {n : ℕ}
+variable {k A : Type*} [CommRing k] [Semiring A] [Algebra k A] {q t : kˣ} {n : ℕ}
 
 /-- The normalized `Y`-element
 `Y i = t ^ (i - n) T i ⋯ T (n - 1) π⁻¹ (T 0)⁻¹ ⋯ (T (i - 1))⁻¹`, with increasing products. -/
@@ -140,16 +98,16 @@ private theorem Tn_commute {j m : ℕ} (h : j + 1 < m) : Commute (d.Tn j) (d.Tn 
 /-- `π⁻¹ T (j + 1) = T j π⁻¹`. -/
 private theorem semiconjBy_Tn {j : ℕ} (h : j + 1 < n) :
     SemiconjBy d.π⁻¹ (d.Tn (j + 1)) (d.Tn j) := by
-  rw [SemiconjBy, d.Tn_of_lt (by omega : j < n), d.Tn_of_lt h,
-    ← d.cyclic_t ⟨j, by omega⟩ ⟨j + 1, h⟩ rfl]
-  group
+  rw [d.Tn_of_lt (by omega : j < n), d.Tn_of_lt h]
+  exact SemiconjBy.inv_symm_left_iff.2 (d.cyclic_T _ _ rfl)
 
 /-- `π⁻² T 0 = T (n - 1) π⁻²`. -/
-private theorem semiconjBy_Tn_zero (h : 0 < n) :
-    SemiconjBy (d.π⁻¹ ^ 2) (d.Tn 0) (d.Tn (n - 1)) := by
-  rw [SemiconjBy, d.Tn_of_lt h, d.Tn_of_lt (by omega : n - 1 < n),
-    ← d.wrap_t ⟨n - 1, by omega⟩ (Nat.sub_add_cancel h)]
-  group
+private theorem semiconjBy_Tn_zero : SemiconjBy (d.π⁻¹ ^ 2) (d.Tn 0) (d.Tn (n - 1)) := by
+  rcases Nat.eq_zero_or_pos n with h | h
+  · rw [d.Tn_of_le (by omega : n ≤ 0), d.Tn_of_le (by omega : n ≤ n - 1)]
+    exact SemiconjBy.one_right _
+  rw [d.Tn_of_lt h, d.Tn_of_lt (by omega : n - 1 < n), inv_pow]
+  exact SemiconjBy.inv_symm_left_iff.2 (d.wrap_T _ _ (Nat.sub_add_cancel h) rfl)
 
 /-! ### Ascending and descending products -/
 
@@ -159,15 +117,22 @@ private def asc (a l : ℕ) : Aˣ := ((List.range' a l).map d.Tn).prod
 /-- The descending product `T (a + l - 1) * ⋯ * T a`. -/
 private def desc (a l : ℕ) : Aˣ := ((List.range' a l).map d.Tn).reverse.prod
 
-private theorem asc_eq_Tn_mul_asc {i : ℕ} (h : i < n) :
+private theorem asc_eq_Tn_mul_asc (i : ℕ) :
     d.asc i (n - i) = d.Tn i * d.asc (i + 1) (n - (i + 1)) := by
-  rw [show n - i = n - (i + 1) + 1 by omega, asc, List.range'_succ, List.map_cons,
-    List.prod_cons, asc]
+  rcases Nat.lt_or_ge i n with h | h
+  swap
+  · have h₀ : n - i = 0 := by omega
+    have h₁ : n - (i + 1) = 0 := by omega
+    simp [h₀, h₁, asc, d.Tn_of_le h]
+  have hlen : n - i = n - (i + 1) + 1 := by omega
+  rw [hlen, asc, List.range'_succ, List.map_cons, List.prod_cons, asc]
 
 private theorem asc_eq_asc_mul_Tn {i : ℕ} (h : i < n) :
     d.asc i (n - i) = d.asc i (n - (i + 1)) * d.Tn (n - 1) := by
-  rw [show n - i = n - (i + 1) + 1 by omega]
-  simp [asc, List.range'_concat, show i + (n - (i + 1)) = n - 1 by omega]
+  have hlen : n - i = n - (i + 1) + 1 := by omega
+  have hlast : i + (n - (i + 1)) = n - 1 := by omega
+  rw [hlen]
+  simp [asc, List.range'_concat, hlast]
 
 private theorem desc_succ (a l : ℕ) : d.desc a (l + 1) = d.desc (a + 1) l * d.Tn a := by
   simp [desc, List.range'_succ]
@@ -235,17 +200,16 @@ private def Yu (i : ℕ) : Aˣ := d.asc i (n - i) * d.π⁻¹ * (d.desc 0 i)⁻�
 /-- The unit `T (i + 1) ⋯ T (n - 1) π⁻¹ (T (i - 1) ⋯ T 0)⁻¹` between `Yu i` and `Yu (i + 1)`. -/
 private def Z (i : ℕ) : Aˣ := d.asc (i + 1) (n - (i + 1)) * d.π⁻¹ * (d.desc 0 i)⁻¹
 
-private theorem Yu_eq {i : ℕ} (h : i < n) : d.Yu i = d.Tn i * d.Z i := by
-  rw [Yu, Z, d.asc_eq_Tn_mul_asc h]
+private theorem Yu_eq (i : ℕ) : d.Yu i = d.Tn i * d.Z i := by
+  rw [Yu, Z, d.asc_eq_Tn_mul_asc i]
   group
 
 private theorem Yu_succ_eq (i : ℕ) : d.Yu (i + 1) = d.Z i * (d.Tn i)⁻¹ := by
   rw [Yu, Z, desc_succ', Nat.zero_add]
   group
 
-private theorem Yu_succ {i : ℕ} (h : i < n) :
-    d.Yu (i + 1) = (d.Tn i)⁻¹ * d.Yu i * (d.Tn i)⁻¹ := by
-  rw [d.Yu_eq h, Yu_succ_eq]
+private theorem Yu_succ (i : ℕ) : d.Yu (i + 1) = (d.Tn i)⁻¹ * d.Yu i * (d.Tn i)⁻¹ := by
+  rw [d.Yu_eq i, Yu_succ_eq]
   group
 
 /-- The relation `T i (T (i + 1) ⋯ T (n - 1)) (T i ⋯ T (n - 2)) =
@@ -258,7 +222,7 @@ private theorem semiconjBy_asc_mul_asc {i : ℕ} (h : i < n) :
     exact SemiconjBy.list_prod_map fun m hm => d.semiconjBy_asc (by
       rw [List.mem_range'_1] at hm; omega) (by rw [List.mem_range'_1] at hm; omega) (by omega)
   rw [SemiconjBy, mul_assoc, ← d.asc_eq_asc_mul_Tn h, ← hg.eq, ← mul_assoc,
-    ← d.asc_eq_Tn_mul_asc h]
+    ← d.asc_eq_Tn_mul_asc i]
 
 /-- The relation `(T (i - 1) ⋯ T 0) (T i ⋯ T 1) T 0 = T i (T (i - 1) ⋯ T 0) (T i ⋯ T 1)`. -/
 private theorem semiconjBy_desc_mul_desc {i : ℕ} (h : i < n) :
@@ -278,8 +242,11 @@ private theorem semiconjBy_desc_mul_desc {i : ℕ} (h : i < n) :
   rw [SemiconjBy, mul_assoc, h1, ← hg.eq, ← mul_assoc, h2]
 
 /-- `T i` commutes with `(Z i) ^ 2`. -/
-private theorem commute_Tn_Z_mul_Z {i : ℕ} (h : i < n) :
-    Commute (d.Tn i) (d.Z i * d.Z i) := by
+private theorem commute_Tn_Z_mul_Z (i : ℕ) : Commute (d.Tn i) (d.Z i * d.Z i) := by
+  rcases Nat.lt_or_ge i n with h | h
+  swap
+  · rw [d.Tn_of_le h]
+    exact Commute.one_left _
   have hPD : Commute (d.asc (i + 1) (n - (i + 1))) (d.desc 0 i)⁻¹ := by
     refine Commute.inv_right ?_
     rw [asc]
@@ -305,13 +272,13 @@ private theorem commute_Tn_Z_mul_Z {i : ℕ} (h : i < n) :
           group
   have hsemi : SemiconjBy (d.Z i * d.Z i) (d.Tn i) (d.Tn i) := by
     rw [hZZ]
-    exact ((d.semiconjBy_asc_mul_asc h).mul_left (d.semiconjBy_Tn_zero (by omega))).mul_left
+    exact ((d.semiconjBy_asc_mul_asc h).mul_left (d.semiconjBy_Tn_zero)).mul_left
       (SemiconjBy.inv_symm_left_iff.2 (d.semiconjBy_desc_mul_desc h))
   exact hsemi.symm
 
-private theorem commute_Yu_succ {i : ℕ} (h : i < n) : Commute (d.Yu i) (d.Yu (i + 1)) := by
-  have hc := d.commute_Tn_Z_mul_Z h
-  rw [Commute, SemiconjBy, d.Yu_eq h, Yu_succ_eq]
+private theorem commute_Yu_succ (i : ℕ) : Commute (d.Yu i) (d.Yu (i + 1)) := by
+  have hc := d.commute_Tn_Z_mul_Z i
+  rw [Commute, SemiconjBy, d.Yu_eq i, Yu_succ_eq]
   calc d.Tn i * d.Z i * (d.Z i * (d.Tn i)⁻¹) = d.Tn i * (d.Z i * d.Z i) * (d.Tn i)⁻¹ := by
         group
     _ = d.Z i * (d.Tn i)⁻¹ * (d.Tn i * d.Z i) := by
@@ -335,26 +302,24 @@ private theorem commute_Tn_Yu {i j : ℕ} (hi : i ≤ n) (h1 : j ≠ i) (h2 : j 
   · rw [d.Tn_of_le hjn]
     exact Commute.one_left _
 
-private theorem commute_Yu {i j : ℕ} (hi : i ≤ n) (hj : j ≤ n) : Commute (d.Yu i) (d.Yu j) := by
+private theorem commute_Yu (i j : ℕ) : Commute (d.Yu i) (d.Yu j) := by
   wlog hij : i ≤ j generalizing i j
-  · exact (this hj hi (by omega)).symm
+  · exact (this j i (by omega)).symm
   obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le hij
   induction m with
   | zero => exact Commute.refl _
   | succ m ih =>
     rcases m with _ | m
-    · exact d.commute_Yu_succ (by omega)
-    · rw [← Nat.add_assoc, d.Yu_succ (by omega)]
-      have hT := d.commute_Tn_Yu (j := i + (m + 1)) hi (by omega) (by omega)
-      exact ((hT.symm.inv_right.mul_right (ih (by omega) (by omega))).mul_right
-        hT.symm.inv_right)
+    · exact d.commute_Yu_succ i
+    · have hT : Commute (d.Tn (i + (m + 1))) (d.Yu i) := by
+        rcases Nat.lt_or_ge (i + (m + 1)) n with h | h
+        · exact d.commute_Tn_Yu (by omega) (by omega) (by omega)
+        · rw [d.Tn_of_le h]
+          exact Commute.one_left _
+      rw [← Nat.add_assoc, d.Yu_succ]
+      exact (hT.symm.inv_right.mul_right (ih (by omega))).mul_right hT.symm.inv_right
 
 /-! ### From the foldl expressions to the units -/
-
-private theorem foldl_mul_val_eq_prod {ι : Type*} (l : List ι) (f : ι → Aˣ) :
-    l.foldl (fun a j => a * (f j : A)) 1 = ((l.map f).prod : Aˣ) := by
-  rw [← Units.coeHom_apply, map_list_prod, List.map_map, List.prod_eq_foldl, List.foldl_map]
-  simp only [Function.comp_apply, Units.coeHom_apply]
 
 /-- Express `Y i` using ordered products of units on either side of `π⁻¹`. -/
 theorem Y_eq_prod (i : Fin (n + 1)) :
@@ -362,19 +327,12 @@ theorem Y_eq_prod (i : Fin (n + 1)) :
       (↑(((List.finRange n).filter fun j => i.val ≤ j.val).map d.T).prod : A) *
       ((d.π⁻¹ : Aˣ) : A) *
       (↑(((List.finRange n).filter fun j => j.val < i.val).map fun j => (d.T j)⁻¹).prod : A) := by
-  rw [Y, foldl_mul_val_eq_prod, foldl_mul_val_eq_prod]
-
-private theorem filter_range_split {i : ℕ} (hi : i ≤ n) :
-    (List.range n).filter (fun m => decide (i ≤ m)) = List.range' i (n - i) ∧
-    (List.range n).filter (fun m => decide (m < i)) = List.range' 0 i := by
-  have hs := List.range'_append (s := 0) (m := i) (n := n - i) (step := 1)
-  rw [Nat.one_mul, Nat.zero_add, Nat.add_sub_cancel' hi] at hs
-  rw [List.range_eq_range', ← hs, List.filter_append, List.filter_append]
-  constructor
-  · rw [List.filter_eq_nil_iff.mpr ?_, List.filter_eq_self.mpr ?_, List.nil_append]
-    all_goals simp only [List.mem_range'_1, decide_eq_true_eq]; omega
-  · rw [List.filter_eq_self.mpr ?_, List.filter_eq_nil_iff.mpr ?_, List.append_nil]
-    all_goals simp only [List.mem_range'_1, decide_eq_true_eq]; omega
+  have hfold (l : List (Fin n)) (f : Fin n → Aˣ) :
+      l.foldl (fun a j => a * (f j : A)) 1 = ((l.map f).prod : Aˣ) := by
+    rw [List.foldl_mul_eq_mul_prod_map, one_mul, ← Units.coeHom_apply, map_list_prod,
+      List.map_map]
+    simp only [Function.comp_def, Units.coeHom_apply]
+  rw [Y, hfold, hfold]
 
 private theorem Y_eq (i : Fin (n + 1)) :
     d.Y i = algebraMap k A (↑(t ^ ((i.val : ℤ) - n)) : k) * (d.Yu i : A) := by
@@ -385,13 +343,17 @@ private theorem Y_eq (i : Fin (n + 1)) :
     simp only [Function.comp_def]
     refine List.map_congr_left fun j _ => ?_
     rw [d.Tn_of_lt j.isLt]
-  obtain ⟨hle, hlt⟩ := filter_range_split (Nat.lt_succ_iff.mp i.isLt)
-  have h1 := hT (fun m => decide (i.val ≤ m)) id
-  simp only [id] at h1
-  rw [Y_eq_prod, h1, hT (fun m => decide (m < i.val)) Inv.inv,
-    hle, hlt, Yu, asc, desc, List.prod_inv_reverse, List.map_reverse, List.reverse_reverse,
-    List.map_map]
-  simp only [Units.val_mul, mul_assoc, Function.comp_def]
+  have hle := hT (fun m => decide (i.val ≤ m)) id
+  simp only [id] at hle
+  have hlt := hT (fun m => decide (m < i.val)) Inv.inv
+  rw [List.filter_le_range] at hle
+  rw [List.filter_lt_range, Nat.min_eq_left (Nat.lt_succ_iff.mp i.isLt),
+    List.range_eq_range'] at hlt
+  have hdesc : ((List.range' 0 i).map fun m => (d.Tn m)⁻¹).prod = (d.desc 0 i)⁻¹ := by
+    rw [desc, List.prod_inv_reverse, List.map_reverse, List.reverse_reverse, List.map_map]
+    simp only [Function.comp_def]
+  rw [Y_eq_prod, hle, hlt, hdesc, Yu, asc]
+  simp only [Units.val_mul, mul_assoc]
 
 /-! ### Main results -/
 
@@ -413,7 +375,7 @@ theorem Y_cross (i : Fin n) :
     ring
   have hscalar (x : A) := (Algebra.commute_algebraMap_right
     (↑(t ^ ((i : ℤ) - n)) : k) x).left_comm
-  rw [Y_eq, Y_eq, Fin.val_succ, Fin.val_castSucc, d.Yu_succ i.isLt, d.Tn_of_lt i.isLt,
+  rw [Y_eq, Y_eq, Fin.val_succ, Fin.val_castSucc, d.Yu_succ, d.Tn_of_lt i.isLt,
     Fin.eta, ← mul_assoc (algebraMap k A (↑(t⁻¹) : k)), hc]
   simp only [Units.val_mul, mul_assoc, hscalar]
 
@@ -428,11 +390,9 @@ theorem commute_T_Y {i : Fin (n + 1)} {j : Fin n} (h1 : j.castSucc ≠ i) (h2 : 
 
 /-- **The `Y`-elements commute.** -/
 theorem Y_commute (i j : Fin (n + 1)) : d.Y i * d.Y j = d.Y j * d.Y i := by
-  have h := (d.commute_Yu (Nat.lt_succ_iff.1 i.isLt) (Nat.lt_succ_iff.1 j.isLt)).units_val
+  have h := (d.commute_Yu i j).units_val
   rw [Y_eq, Y_eq]
   have hc (r : k) (x : A) : Commute (algebraMap k A r) x := Algebra.commute_algebraMap_left r x
   exact ((hc _ _).mul_left ((hc _ _).symm.mul_right h)).eq
 
-end CyclicData
-
-end TauCeti.DoubleAffineHeckeAlgebras
+end TauCeti.DoubleAffineHeckeAlgebra.CyclicData
