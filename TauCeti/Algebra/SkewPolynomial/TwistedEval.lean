@@ -72,10 +72,20 @@ commutative `R`-algebra: the value `∑ aᵢ x ^ p ^ i`. When `F` acts on `R` by
 def twistedEval (f : SkewPolynomial R) (x : A) : A :=
   SkewMonoidAlgebra.liftNC (algebraMap R A : R →+ A) (fun n ↦ x ^ p ^ toAdd n) f
 
+@[simp]
+theorem twistedEval_monomial (n : ℕ) (a : R) :
+    twistedEval p (monomial n a) x = algebraMap R A a * x ^ p ^ n :=
+  SkewMonoidAlgebra.liftNC_single ..
+
+@[simp]
+theorem twistedEval_finsetSum {ι : Type*} (s : Finset ι) (f : ι → SkewPolynomial R) :
+    twistedEval p (∑ i ∈ s, f i) x = ∑ i ∈ s, twistedEval p (f i) x :=
+  map_sum _ _ _
+
 theorem twistedEval_eq_sum :
     twistedEval p f x = f.sum fun n a ↦ algebraMap R A a * x ^ p ^ n := by
-  simp [twistedEval, SkewMonoidAlgebra.liftNC, sum_def', Finsupp.liftAddHom_apply,
-    Function.comp_def]
+  conv_lhs => rw [← sum_monomial f, sum_def, twistedEval_finsetSum]
+  simp only [twistedEval_monomial, sum_def]
 
 theorem twistedEval_def :
     twistedEval p f x = ∑ n ∈ f.support, algebraMap R A (f.coeff n) * x ^ p ^ n := by
@@ -86,11 +96,6 @@ theorem twistedEval_zero : twistedEval p (0 : SkewPolynomial R) x = 0 :=
   map_zero _
 
 @[simp]
-theorem twistedEval_monomial (n : ℕ) (a : R) :
-    twistedEval p (monomial n a) x = algebraMap R A a * x ^ p ^ n :=
-  SkewMonoidAlgebra.liftNC_single ..
-
-@[simp]
 theorem twistedEval_add : twistedEval p (f + g) x = twistedEval p f x + twistedEval p g x :=
   map_add _ _ _
 
@@ -99,11 +104,6 @@ theorem twistedEval_smul (c : R) : twistedEval p (c • f) x = c • twistedEval
   rw [twistedEval_eq_sum, twistedEval_eq_sum, sum_smul_index' _ _ _ (by simp),
     SkewPolynomial.smul_sum]
   simp [Algebra.smul_def, mul_assoc]
-
-@[simp]
-theorem twistedEval_finsetSum {ι : Type*} (s : Finset ι) (f : ι → SkewPolynomial R) :
-    twistedEval p (∑ i ∈ s, f i) x = ∑ i ∈ s, twistedEval p (f i) x :=
-  map_sum _ _ _
 
 @[simp]
 theorem twistedEval_C (a : R) : twistedEval p (C a) x = algebraMap R A a * x := by
