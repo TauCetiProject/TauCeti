@@ -27,8 +27,10 @@ extended norms), and the squared ℓ² norm is the sum of their squares (`lp.has
 `1 ≤ p` the ℓ¹ norm bounds the `ℓ^p` norm (`lp.norm_le_tsum_norm`). Sequences whose coordinates
 have the same norms have the same `ℓᵖ` norm (`lp.norm_eq_of_forall_norm_eq`); in particular the
 sequence `i ↦ ‖f i‖` of coordinate norms of `f ∈ ℓᵖ` (`lp.normSeq`) has `ℓᵖ` norm `‖f‖`
-(`lp.norm_normSeq`). Coordinates pass to limits: if `fₙ → f` in `ℓᵖ` and each
-`e (fₙ i)` is `A xₙ` for continuous `e`, `A` and `xₙ → x`, then `e (f i) = A x`
+(`lp.norm_normSeq`). For `1 ≤ p < ∞` the `p`-th power of the extended `ℓᵖ` norm is the sum of the
+`p`-th powers of the extended norms of the coordinates (`lp.enorm_rpow_eq_tsum`). Coordinates pass
+to limits: if `fₙ → f` in `ℓᵖ` and each `e (fₙ i)` is `A xₙ` for continuous `e`, `A` and
+`xₙ → x`, then `e (f i) = A x`
 (`lp.map_apply_eq_of_tendsto`). For Hölder conjugate exponents `p` and `q`, including `1` and `∞`,
 every finite sum of `‖f i‖ ‖g i‖` is at most `‖f‖ ‖g‖` (`lp.sum_norm_mul_norm_le`). For `0 < p ≤ q`
 the `ℓ^q` norm of a sequence is at most its `ℓᵖ` norm (`lp.norm_le_norm_of_exponent_le`), the norm
@@ -50,7 +52,9 @@ not a finite module (`lp.not_finite`). Finite sums of single-coordinate vectors 
 along a map `g` evaluate to the corresponding entry at `g j` (`j ∈ s`) when `g` is injective on `s`
 (`lp.sum_single_apply_of_injOn_of_mem`) and vanish at coordinates not equal to any `g i` (`i ∈ s`)
 (`lp.sum_single_apply_eq_zero_of_forall_ne`), so their support is contained in `g '' s`
-(`lp.support_sum_single_subset`). For distinct indices `i ≠ j`, the norm of a difference of two
+(`lp.support_sum_single_subset`), and the `p`-th power of their extended norm is the sum of the
+`p`-th powers of the extended norms of the entries for `1 ≤ p < ∞`
+(`lp.enorm_sum_single_of_injOn`). For distinct indices `i ≠ j`, the norm of a difference of two
 single-coordinate vectors equals `(‖x‖ ^ p + ‖y‖ ^ p) ^ (1 / p)` for `0 < p < ∞`
 (`lp.norm_single_sub_single_of_ne`), and the distance between them equals
 `(‖x‖ ^ p + ‖y‖ ^ p) ^ (1 / p)` for `1 ≤ p < ∞` (`lp.dist_single_single_of_ne`), so distinct unit
@@ -212,6 +216,14 @@ theorem hasSum_enorm_one (y : lp E 1) : HasSum (fun i ↦ ‖y i‖ₑ) ‖y‖�
   simp only [eNorm_eq_nnNorm]
   exact ENNReal.hasSum_coe.2 (NNReal.hasSum_coe.1 (hasSum_norm_one y))
 
+/-- For `1 ≤ p < ∞`, the `p`-th power of the extended `ℓᵖ` norm is the sum of the `p`-th powers of
+the extended norms of the coordinates. -/
+theorem enorm_rpow_eq_tsum [Fact (1 ≤ p)] (hp : 0 < p.toReal) (f : lp E p) :
+    ‖f‖ₑ ^ p.toReal = ∑' i, ‖f i‖ₑ ^ p.toReal := by
+  rw [← ofReal_norm, ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hp.le, lp.norm_rpow_eq_tsum hp,
+    ENNReal.ofReal_tsum_of_nonneg (fun _ ↦ by positivity) ((lp.memℓp f).summable hp)]
+  simp_rw [← ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hp.le, ofReal_norm]
+
 /-- Two sequences whose coordinates have the same norms have the same `ℓᵖ` norm. For instance,
 the sequence of norms `i ↦ ‖f i‖` of `f ∈ ℓᵖ` has `ℓᵖ` norm `‖f‖`. -/
 theorem norm_eq_of_forall_norm_eq {F : ι → Type*} [∀ i, NormedAddCommGroup (F i)] {f : lp E p}
@@ -340,6 +352,16 @@ theorem norm_sum_single_of_injOn {κ : Type*} {s : Finset κ} {g : κ → ι}
       rw [Finset.sum_image hg]
       exact Finset.sum_congr rfl fun i hi ↦ by
         rw [sum_single_apply_of_injOn_of_mem hg hi]
+
+/-- The `p`-th power of the extended norm of a finite sum of coordinate vectors at distinct
+indices is the sum of the `p`-th powers of the extended norms of their values, even when the sum is
+indexed by a different type. -/
+theorem enorm_sum_single_of_injOn [Fact (1 ≤ p)] {κ : Type*} {s : Finset κ} {g : κ → ι}
+    (hp : 0 < p.toReal) (hg : Set.InjOn g s) (v : ∀ i, E (g i)) :
+    ‖∑ i ∈ s, lp.single p (g i) (v i)‖ₑ ^ p.toReal = ∑ i ∈ s, ‖v i‖ₑ ^ p.toReal := by
+  rw [← ofReal_norm, ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hp.le,
+    norm_sum_single_of_injOn hp hg, ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ by positivity]
+  simp_rw [← ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hp.le, ofReal_norm]
 
 /-- The support of a finite sum of single-coordinate vectors is contained in the image of its
 indexing finset. -/
