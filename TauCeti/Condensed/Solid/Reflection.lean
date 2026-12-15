@@ -28,7 +28,7 @@ properties:
 * `CondensedMod.solidification`: the left adjoint `L`, with `CondensedMod.solidificationAdjunction`,
   making the inclusion `Reflective`;
 * `CondensedMod.solidification.desc`: the extension of a morphism `A ⟶ B` into a solid module
-  along the unit `A ⟶ L A`, and `CondensedMod.solidification_hom_ext`: maps out of `L A` into
+  along the unit `A ⟶ L A`, and `CondensedMod.solidification.hom_ext`: maps out of `L A` into
   solid modules are determined by their restriction along the unit;
 * `CondensedMod.isIso_solidificationAdjunction_unit_app_iff`: the unit at `A` is an isomorphism
   exactly when `A` is solid;
@@ -105,20 +105,24 @@ noncomputable def solidification.desc {A B : CondensedMod.{u} R} [B.IsSolid] (g 
 the unit `A ⟶ L A` is universal among morphisms from `A` to solid condensed modules. -/
 @[reassoc (attr := simp)]
 theorem solidification.unit_app_comp_desc {A B : CondensedMod.{u} R} [B.IsSolid] (g : A ⟶ B) :
-    dsimp% (solidificationAdjunction R).unit.app A ≫ solidification.desc g = g :=
-  ((solidificationAdjunction R).homEquiv A ⟨B, ‹_›⟩).apply_symm_apply g
+    dsimp% (solidificationAdjunction R).unit.app A ≫ solidification.desc g = g := by
+  have h := ((solidificationAdjunction R).homEquiv A ⟨B, ‹_›⟩).apply_symm_apply g
+  rwa [Adjunction.homEquiv_unit, ObjectProperty.ι_map] at h
+
+namespace solidification
 
 /-- Two morphisms from the solidification of `A` to a solid condensed module agree as soon as they
 agree after precomposition with the unit `A ⟶ L A`. -/
 @[ext]
-theorem solidification_hom_ext {A B : CondensedMod.{u} R} [B.IsSolid]
+theorem hom_ext {A B : CondensedMod.{u} R} [B.IsSolid]
     {f g : ((solidification R).obj A).obj ⟶ B}
     (h : dsimp% (solidificationAdjunction R).unit.app A ≫ f =
-      (solidificationAdjunction R).unit.app A ≫ g) : f = g :=
-  congrArg InducedCategory.Hom.hom <| ((solidificationAdjunction R).homEquiv A ⟨B, ‹_›⟩).injective
-    (a₁ := ObjectProperty.homMk f) (a₂ := ObjectProperty.homMk g) h
-
-namespace solidification
+      (solidificationAdjunction R).unit.app A ≫ g) : f = g := by
+  refine congrArg InducedCategory.Hom.hom <|
+    ((solidificationAdjunction R).homEquiv A ⟨B, ‹_›⟩).injective
+      (a₁ := ObjectProperty.homMk f) (a₂ := ObjectProperty.homMk g) ?_
+  rwa [Adjunction.homEquiv_unit, Adjunction.homEquiv_unit, ObjectProperty.ι_map,
+    ObjectProperty.ι_map, ObjectProperty.homMk_hom, ObjectProperty.homMk_hom]
 
 /-- Every morphism out of the solidification of `A` into a solid condensed module is the
 extension of its restriction along the unit `A ⟶ L A`. -/
@@ -126,14 +130,14 @@ extension of its restriction along the unit `A ⟶ L A`. -/
 theorem desc_unit_app_comp {A B : CondensedMod.{u} R} [B.IsSolid]
     (f : ((solidification R).obj A).obj ⟶ B) :
     desc (dsimp% (solidificationAdjunction R).unit.app A ≫ f) = f :=
-  solidification_hom_ext (by simp)
+  hom_ext (by simp)
 
 /-- Extension along the unit of solidification is compatible with postcomposition by a morphism
 of solid condensed modules. -/
 @[reassoc (attr := simp)]
 theorem desc_comp {A B C : CondensedMod.{u} R} [B.IsSolid] [C.IsSolid] (g : A ⟶ B)
     (h : B ⟶ C) : desc g ≫ h = desc (g ≫ h) :=
-  solidification_hom_ext (by simp)
+  hom_ext (by simp)
 
 end solidification
 
@@ -148,7 +152,7 @@ private noncomputable def profiniteFreeSolidificationIsoApp (S : Profinite.{u}) 
     ((solidification R).obj ((profiniteFree R).obj S)).obj ≅ (profiniteSolid R).obj S where
   hom := solidification.desc ((profiniteSolidification R).app S)
   inv := IsSolid.desc ((solidificationAdjunction R).unit.app ((profiniteFree R).obj S))
-  hom_inv_id := solidification_hom_ext (by simp)
+  hom_inv_id := solidification.hom_ext (by simp)
   inv_hom_id := IsSolid.hom_ext (by simp)
 
 private theorem solidificationAdjunction_unit_app_comp_profiniteFreeSolidificationIsoApp_hom
@@ -165,7 +169,7 @@ solidification map `R[S] ⟶ R[S]^solid`
 (`CondensedMod.solidificationAdjunction_unit_app_comp_profiniteFreeSolidificationIso_hom_app`). -/
 noncomputable def profiniteFreeSolidificationIso :
     profiniteFree R ⋙ solidification R ⋙ ObjectProperty.ι (IsSolid R) ≅ profiniteSolid R :=
-  NatIso.ofComponents profiniteFreeSolidificationIsoApp fun f ↦ solidification_hom_ext (by
+  NatIso.ofComponents profiniteFreeSolidificationIsoApp fun f ↦ solidification.hom_ext (by
     dsimp only [Functor.comp_obj, Functor.comp_map, ObjectProperty.ι_obj]
     rw [(solidificationAdjunction R).unit_naturality_assoc,
       solidificationAdjunction_unit_app_comp_profiniteFreeSolidificationIsoApp_hom,
