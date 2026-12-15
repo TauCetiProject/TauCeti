@@ -20,8 +20,9 @@ import TauCeti.MeasureTheory.Measure.Real
 Let `X : Ω → ι` be a label into a finite type on a probability space and let `α` be a code
 alphabet with `D` letters. The expected length of a code `c : ι → List α` for `X` is
 `∑ a, μ (X = a) * |c a|`, and the optimal expected length `L*` is the infimum of the expected
-lengths of the prefix codes. This file proves the lower bound `H(X) ≤ L* log D` and, when every
-value of `X` has positive probability, the strict upper bound `L* log D < H(X) + log D`.
+lengths of the prefix codes. This file proves the source coding bounds
+`H(X) ≤ L* log D ≤ H(X) + log D` and, when every value of `X` has positive probability, the strict
+upper bound `L* log D < H(X) + log D`.
 
 ## Main definitions
 
@@ -36,6 +37,11 @@ value of `X` has positive probability, the strict upper bound `L* log D < H(X) +
 * `TauCeti.IsPrefixCode.labelEntropy_le_log_mul_expectedLength`: each prefix code `c` satisfies
   `H(X) ≤ log D * expectedLength μ X c`.
 * `TauCeti.labelEntropy_le_log_card_mul_minExpectedLength`: `H(X) ≤ log D * L*`.
+* `TauCeti.exists_isPrefixCode_log_mul_expectedLength_le`: some prefix code `c` satisfies
+  `log D * expectedLength μ X c ≤ H(X) + log D`.
+* `TauCeti.log_card_mul_minExpectedLength_le`: `log D * L* ≤ H(X) + log D`.
+* `TauCeti.labelEntropy_le_log_mul_minExpectedLength`: the two bounds
+  `H(X) ≤ log D * L* ≤ H(X) + log D` together.
 * `TauCeti.exists_isPrefixCode_log_mul_expectedLength_lt`: if every value of `X` has positive
   probability, some prefix code `c` satisfies `log D * expectedLength μ X c < H(X) + log D`.
 * `TauCeti.log_mul_minExpectedLength_lt`: if every value of `X` has positive probability, then
@@ -108,6 +114,79 @@ theorem exists_isPrefixCode (ι α : Type*) [Finite ι] [Fintype α] (hα : 2 �
       _ ≤ (Fintype.card α : ℝ) ^ Fintype.card ι := pow_le_pow_left₀ (by norm_num) hD _
   obtain ⟨c, hc, -⟩ := exists_isPrefixCode_length_eq (α := α) (fun _ : ι ↦ Fintype.card ι) hK
   exact ⟨c, hc⟩
+
+/-- The length `⌊-log p / log D⌋₊ + 1` has Kraft weight `(1 / D) ^ (⌊-log p / log D⌋₊ + 1) < p`. -/
+private theorem one_div_pow_floor_add_one_lt {p D : ℝ} (hp : 0 < p) (hD : 1 < D) :
+    (1 / D) ^ (⌊-Real.log p / Real.log D⌋₊ + 1) < p := by
+  have hlogD : 0 < Real.log D := Real.log_pos hD
+  have h1 : -Real.log p / Real.log D < ((⌊-Real.log p / Real.log D⌋₊ + 1 : ℕ) : ℝ) := by
+    push_cast
+    exact Nat.lt_floor_add_one _
+  rw [div_lt_iff₀ hlogD] at h1
+  calc (1 / D) ^ (⌊-Real.log p / Real.log D⌋₊ + 1)
+      = exp (Real.log (1 / D) * ((⌊-Real.log p / Real.log D⌋₊ + 1 : ℕ) : ℝ)) := by
+        rw [← rpow_natCast, rpow_def_of_pos (one_div_pos.2 (by linarith))]
+    _ < exp (Real.log p) := exp_lt_exp.2 (by rw [one_div, Real.log_inv]; linarith)
+    _ = p := exp_log hp
+
+/-- The length `⌊-log p / log D⌋₊ + 1` exceeds `-log p / log D` by at most `1`. -/
+private theorem floor_add_one_mul_log_le {p D : ℝ} (hp : 0 < p) (hp1 : p ≤ 1) (hD : 1 < D) :
+    ((⌊-Real.log p / Real.log D⌋₊ + 1 : ℕ) : ℝ) * Real.log D ≤ -Real.log p + Real.log D := by
+  have hlogD : 0 < Real.log D := Real.log_pos hD
+  have h0 : 0 ≤ -Real.log p / Real.log D :=
+    div_nonneg (neg_nonneg.2 (Real.log_nonpos hp.le hp1)) hlogD.le
+  have h := mul_le_mul_of_nonneg_right (add_le_add_right (Nat.floor_le h0) 1) hlogD.le
+  rw [add_mul, add_mul, div_mul_cancel₀ _ hlogD.ne'] at h
+  push_cast
+  rw [add_mul]
+  linarith
+
+/-- **Shannon-type prefix codes.** Let `D ≥ 2` be the number of letters of `α` and let
+`p : ι → ℝ` be nonnegative weights with sum `1`. Some prefix code `c` has
+`|c a| = ⌊-log (p a) / log D⌋₊ + 1` for each `a` with `p a ≠ 0`. -/
+theorem exists_isPrefixCode_length_eq_floor_add_one [Fintype α] {p : ι → ℝ}
+    (hp0 : ∀ a, 0 ≤ p a) (hp1 : ∑ a, p a = 1) (hα : 2 ≤ Fintype.card α) :
+    ∃ c : ι → List α, IsPrefixCode c ∧ ∀ a, p a ≠ 0 →
+      (c a).length = ⌊-Real.log (p a) / Real.log (Fintype.card α)⌋₊ + 1 := by
+  have : Nonempty α := Fintype.card_pos_iff.1 (by omega)
+  have hD : (1 : ℝ) < Fintype.card α := Nat.one_lt_cast.2 (by omega)
+  have hD0 : (0 : ℝ) < 1 / Fintype.card α := one_div_pos.2 (by linarith)
+  -- The Kraft weights `q a` of the values with `p a ≠ 0` have sum less than `1`.
+  let q : ι → ℝ := fun a ↦ if p a = 0 then 0 else
+    (1 / (Fintype.card α : ℝ)) ^ (⌊-Real.log (p a) / Real.log (Fintype.card α)⌋₊ + 1)
+  have hq1 : ∑ a, q a < 1 := by
+    obtain ⟨b, hb⟩ : ∃ b, p b ≠ 0 := by
+      by_contra! h
+      simp [h] at hp1
+    rw [← hp1]
+    refine sum_lt_sum (fun a _ ↦ ?_) ⟨b, mem_univ b, ?_⟩
+    · by_cases ha : p a = 0
+      · simp [q, ha]
+      · simp only [q, ha, ite_false]
+        exact (one_div_pow_floor_add_one_lt ((hp0 a).lt_of_ne' ha) hD).le
+    · simp only [q, hb, ite_false]
+      exact one_div_pow_floor_add_one_lt ((hp0 b).lt_of_ne' hb) hD
+  -- The values with `p a = 0` get words of a length `M` that fit in the remaining room.
+  obtain ⟨M, hM⟩ := exists_pow_lt_of_lt_one
+    (div_pos (sub_pos.2 hq1) (by positivity : (0 : ℝ) < Fintype.card ι + 1))
+    ((div_lt_one (by linarith)).2 hD)
+  rw [lt_div_iff₀ (by positivity)] at hM
+  have hK : ∑ a, (1 / (Fintype.card α : ℝ)) ^ (if p a = 0 then M else
+      ⌊-Real.log (p a) / Real.log (Fintype.card α)⌋₊ + 1) ≤ 1 := by
+    have hι : (Fintype.card ι : ℝ) * (1 / Fintype.card α) ^ M ≤
+        (1 / Fintype.card α) ^ M * (Fintype.card ι + 1) := by
+      rw [mul_comm]
+      exact mul_le_mul_of_nonneg_left (by linarith) (pow_nonneg hD0.le _)
+    calc _ ≤ ∑ a, (q a + (1 / (Fintype.card α : ℝ)) ^ M) := sum_le_sum fun a _ ↦ by
+          by_cases ha : p a = 0
+          · simp [q, ha]
+          · simp only [q, ha, ite_false]
+            exact le_add_of_nonneg_right (pow_nonneg hD0.le _)
+      _ = ∑ a, q a + Fintype.card ι * (1 / (Fintype.card α : ℝ)) ^ M := by
+          rw [sum_add_distrib, sum_const, card_univ, nsmul_eq_mul]
+      _ ≤ 1 := by linarith
+  obtain ⟨c, hc, hlen⟩ := exists_isPrefixCode_length_eq (α := α) _ hK
+  exact ⟨c, hc, fun a ha ↦ by simp only [hlen, ha, ite_false]⟩
 
 end Basic
 
@@ -210,6 +289,60 @@ theorem exists_isPrefixCode_log_mul_expectedLength_lt (hX : Measurable X)
           mul_lt_mul_of_pos_left (ceil_mul_log_lt (hp0 a) (hp_le a) hD) (hp0 a)
     _ = ∑ a, -(p a * Real.log (p a)) + Real.log (Fintype.card α) := by
         simp only [mul_add, mul_neg, sum_add_distrib, ← sum_mul, hp1, one_mul]
+
+/-- **A prefix code within one letter of the entropy.** Let `D ≥ 2` be the number of letters of
+`α`. For a measurable label `X`, some prefix code `c` satisfies
+`log D * expectedLength μ X c ≤ H(X) + log D`. -/
+theorem exists_isPrefixCode_log_mul_expectedLength_le (hX : Measurable X)
+    (hα : 2 ≤ Fintype.card α) :
+    ∃ c : ι → List α, IsPrefixCode c ∧
+      Real.log (Fintype.card α) * expectedLength μ X c ≤
+        labelEntropy μ X + Real.log (Fintype.card α) := by
+  have hD : (1 : ℝ) < Fintype.card α := Nat.one_lt_cast.2 (by omega)
+  obtain ⟨p, hp⟩ : ∃ p : ι → ℝ, p = fun a ↦ μ.real (X ⁻¹' {a}) := ⟨_, rfl⟩
+  have hp0 (a : ι) : 0 ≤ p a := by rw [hp]; exact measureReal_nonneg
+  have hp1 : ∑ a, p a = 1 := by
+    rw [hp]; exact sum_measureReal_preimage_singleton_eq_one fun a ↦ hX (measurableSet_singleton a)
+  have hp_le (a : ι) : p a ≤ 1 := hp1 ▸ single_le_sum (fun b _ ↦ hp0 b) (mem_univ a)
+  obtain ⟨c, hc, hlen⟩ := exists_isPrefixCode_length_eq_floor_add_one (α := α) hp0 hp1 hα
+  refine ⟨c, hc, ?_⟩
+  have hterm (a : ι) : Real.log (Fintype.card α) * (p a * (c a).length) ≤
+      -(p a * Real.log (p a)) + p a * Real.log (Fintype.card α) := by
+    by_cases ha : p a = 0
+    · simp [ha]
+    have hpa := (hp0 a).lt_of_ne' ha
+    have h := mul_le_mul_of_nonneg_left (floor_add_one_mul_log_le hpa (hp_le a) hD) hpa.le
+    rw [hlen a ha]
+    nlinarith [h]
+  calc Real.log (Fintype.card α) * expectedLength μ X c
+      = ∑ a, Real.log (Fintype.card α) * (p a * (c a).length) := by
+        simp only [expectedLength_def, hp, mul_sum]
+    _ ≤ ∑ a, (-(p a * Real.log (p a)) + p a * Real.log (Fintype.card α)) :=
+        sum_le_sum fun a _ ↦ hterm a
+    _ = labelEntropy μ X + Real.log (Fintype.card α) := by
+        rw [sum_add_distrib, ← sum_mul, hp1, one_mul, labelEntropy_def]
+        simp only [negMulLog, hp, neg_mul]
+
+/-- **The entropy upper bound for the optimal expected length.** Let `D ≥ 2` be the number of
+letters of `α`. For a measurable label `X`, `log D * L* ≤ H(X) + log D`. -/
+theorem log_card_mul_minExpectedLength_le (μ : Measure Ω) [IsProbabilityMeasure μ]
+    (hX : Measurable X) (hα : 2 ≤ Fintype.card α) :
+    Real.log (Fintype.card α) * minExpectedLength μ X α ≤
+      labelEntropy μ X + Real.log (Fintype.card α) := by
+  obtain ⟨c, hc, hle⟩ := exists_isPrefixCode_log_mul_expectedLength_le (μ := μ) hX hα
+  have hlogD : 0 ≤ Real.log (Fintype.card α) := Real.log_nonneg (by exact_mod_cast (by omega))
+  exact (mul_le_mul_of_nonneg_left (hc.minExpectedLength_le_expectedLength μ X) hlogD).trans hle
+
+/-- **The source coding bounds.** Let `D ≥ 2` be the number of letters of `α`. For a measurable
+label `X`, `H(X) ≤ log D * L*` and `log D * L* ≤ H(X) + log D`. -/
+theorem labelEntropy_le_log_mul_minExpectedLength {ι α : Type*} [Fintype ι]
+    [MeasurableSpace ι] [MeasurableSingletonClass ι] [Fintype α] (μ : Measure Ω)
+    [IsProbabilityMeasure μ] {X : Ω → ι} (hX : Measurable X) (hα : 2 ≤ Fintype.card α) :
+    labelEntropy μ X ≤ Real.log (Fintype.card α) * minExpectedLength μ X α ∧
+      Real.log (Fintype.card α) * minExpectedLength μ X α ≤
+        labelEntropy μ X + Real.log (Fintype.card α) :=
+  ⟨labelEntropy_le_log_card_mul_minExpectedLength μ hX hα,
+    log_card_mul_minExpectedLength_le μ hX hα⟩
 
 /-- **The strict source coding bound.** Let `D ≥ 2` be the number of letters of `α`. If every
 value of the measurable label `X` has positive probability, then `log D * L* < H(X) + log D`. -/
