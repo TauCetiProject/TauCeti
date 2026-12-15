@@ -10,6 +10,7 @@ public import Mathlib.Geometry.Euclidean.Volume.Measure
 public import TauCeti.Analysis.BoundedVariation.Perimeter
 public import TauCeti.Analysis.BoundedVariation.ReducedBoundary.Basic
 import Mathlib.Analysis.Convex.Measure
+import Mathlib.MeasureTheory.Function.SpecialFunctions.Inner
 import TauCeti.Analysis.BoundedVariation.Convex
 import TauCeti.Analysis.BoundedVariation.DeGiorgi
 import TauCeti.Analysis.BoundedVariation.EssentialBoundary
@@ -67,6 +68,8 @@ parts on the cells of a finite element mesh.
   reduced-boundary point.
 * `Convex.setIntegral_trace_fderiv_eq_setIntegral_inner_outerNormal`: the divergence theorem
   `∫_K div φ = ∫_{frontier K ∩ Ω} ⟪φ, ν_K⟫ dHⁿ⁻¹` for compactly supported `C¹` fields.
+* `Convex.integrableOn_frontier_inter_inner_outerNormal`: the flux density `⟪φ, ν_K⟫` of a
+  continuous compactly supported field is `Hⁿ⁻¹`-integrable on `frontier K ∩ Ω`.
 
 ## References
 
@@ -145,6 +148,36 @@ theorem setIntegral_trace_fderiv_eq_setIntegral_inner_outerNormal (hn : 2 ≤ fi
       (locallyIntegrableOn_indicator hK Ω) (forall_isCompact_exists_totalVariationOn_ne_top hK Ω)
       hφ hc hs,
     setIntegral_congr_set (hK.frontier_inter_ae_eq_reducedBoundary hn hKi Ω).symm]
+
+/-- **The flux density is integrable on the frontier of a convex set.** In dimension `n ≥ 2`, let
+`K` be a convex set with nonempty interior. For every continuous vector field `φ` with compact
+support, the flux density `⟪φ, ν_K⟫` against the outer normal `ν_K` of `K` in an open set `Ω` is
+`Hⁿ⁻¹`-integrable on `frontier K ∩ Ω`. No boundedness of `K` is needed. -/
+theorem integrableOn_frontier_inter_inner_outerNormal (hn : 2 ≤ finrank ℝ E) (hK : Convex ℝ K)
+    (hKi : (interior K).Nonempty) (Ω : Opens E) {φ : E → E} (hφ : Continuous φ)
+    (hc : HasCompactSupport φ) :
+    IntegrableOn (fun x => ⟪φ x, outerNormal volume Ω K x⟫) (frontier K ∩ Ω)
+      μHE[finrank ℝ E - 1] := by
+  -- The integrand vanishes off a ball `U` containing the support of `φ`, and the part of the
+  -- frontier in `U` has finite measure, the perimeter of `K` in `U`.
+  obtain ⟨r, hr⟩ := hc.isCompact.isBounded.subset_ball 0
+  let U : Opens E := ⟨ball 0 r, isOpen_ball⟩
+  have hmeas : MeasurableSet (frontier K ∩ Ω) :=
+    isClosed_frontier.measurableSet.inter Ω.isOpen.measurableSet
+  obtain ⟨M, hM⟩ := hφ.bounded_above_of_compact_support hc
+  refine IntegrableOn.of_forall_sdiff_eq_zero (s := frontier K ∩ Ω ∩ U) ?_ hmeas fun x hx => ?_
+  · refine Measure.integrableOn_of_bounded ?_
+      (Measurable.inner hφ.measurable measurable_outerNormal).aestronglyMeasurable (M := M) ?_
+    · refine ne_top_of_le_ne_top ?_ (measure_mono (inter_subset_inter_left _ inter_subset_left))
+      rw [← hK.perimeter_eq_euclideanHausdorffMeasure_frontier_inter hn hKi U]
+      exact (hK.perimeter_lt_top_of_isBounded_opens isBounded_ball).ne
+    · rw [ae_restrict_iff' (hmeas.inter U.isOpen.measurableSet)]
+      filter_upwards [(hK.frontier_inter_ae_eq_reducedBoundary hn hKi Ω).mem_iff] with x hx hxs
+      calc ‖⟪φ x, outerNormal volume Ω K x⟫‖ ≤ ‖φ x‖ * ‖outerNormal volume Ω K x‖ :=
+            norm_inner_le_norm _ _
+        _ = ‖φ x‖ := by rw [norm_outerNormal (hx.1 hxs.1), mul_one]
+        _ ≤ M := hM x
+  · rw [image_eq_zero_of_notMem_tsupport fun h => hx.2 ⟨hx.1, hr h⟩, inner_zero_left]
 
 /-- **The perimeter of a convex set is the Hausdorff measure of its frontier.** In dimension
 `n ≥ 2`, a convex set `K` with nonempty interior has `P(K) = Hⁿ⁻¹(frontier K)`: its surface area,

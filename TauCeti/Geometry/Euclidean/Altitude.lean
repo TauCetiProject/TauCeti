@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Geometry.Euclidean.Altitude
 public import TauCeti.LinearAlgebra.AffineSpace.Simplex.AffineBasis
+import Mathlib.Analysis.Convex.Combination
+import Mathlib.Analysis.Normed.Affine.AddTorsorBases
 
 /-!
 # Heights and facet normals of a simplex
@@ -23,13 +25,15 @@ facet in its direction (`Affine.Simplex.inner_points_vsub_facetNormal`). For a s
 space, the `i`-th barycentric coordinate is the signed distance to the opposite facet in units of
 the height, `λᵢ(x) = ⟪aᵢ - x, nᵢ⟫ / hᵢ` with `aᵢ` the foot of the altitude
 (`Affine.Simplex.coord_affineBasis_eq_inner`). So near a point of the facet where the other
-barycentric coordinates are positive, the simplex is the half-space on which `⟪·, nᵢ⟫` is smaller,
-and `nᵢ` is the normal of its boundary in the divergence theorem.
+barycentric coordinates are positive, the open simplex is the half-space on which `⟪·, nᵢ⟫` is
+smaller (`Affine.Simplex.eventually_mem_interior_closedInterior_iff`), and `nᵢ` is the normal of
+its boundary in the divergence theorem.
 -/
 
 public section
 
-open Metric Set
+open Metric Set Filter
+open scoped Topology
 
 namespace Affine.Simplex
 
@@ -122,5 +126,50 @@ theorem coord_affineBasis_eq_inner (hs : affineSpan ℝ (range s.points) = ⊤) 
   · rw [AffineBasis.coord_apply_ne _ hji.symm, ← neg_vsub_eq_vsub_rev, inner_neg_left,
       s.inner_vsub_facetNormal_eq_zero (s.mem_affineSpan_image_iff.2 hji)
         (s.altitudeFoot_mem_affineSpan_image_compl i), neg_zero, zero_div]
+
+section HalfSpace
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+  (K : Simplex ℝ E n) (hK : affineSpan ℝ (range K.points) = ⊤)
+
+include hK
+
+/-- **The cell near a facet is a half-space.** Near a point `x` of the closed facet opposite `vᵢ`
+whose other barycentric coordinates are positive, the open cell is the open half-space
+`{z | ⟪z - x, nᵢ⟫ < 0}` bounded by the facet. -/
+theorem eventually_mem_interior_closedInterior_iff {i : Fin (n + 1)} {x : E}
+    (hx : x ∈ (K.faceOpposite i).closedInterior)
+    (hxj : ∀ j, j ≠ i → 0 < (K.affineBasis hK).coord j x) :
+    ∀ᶠ z in 𝓝 x, z ∈ interior K.closedInterior ↔ ⟪z - x, K.facetNormal i⟫ < 0 := by
+  set b := K.affineBasis hK
+  have : FiniteDimensional ℝ E := b.finiteDimensional
+  have hxi : b.coord i x = 0 := K.coord_affineBasis_eq_zero_of_mem_closedInterior_faceOpposite hK hx
+  -- The other barycentric coordinates stay positive near `x`.
+  have hev : ∀ᶠ z in 𝓝 x, ∀ j, j ≠ i → 0 < b.coord j z := by
+    refine eventually_all.2 fun j => ?_
+    rcases eq_or_ne j i with rfl | hj
+    · exact Eventually.of_forall fun _ h => absurd rfl h
+    · filter_upwards [(continuous_barycentric_coord b j).continuousAt.eventually
+        (lt_mem_nhds (hxj j hj))] with z hz _ using hz
+  filter_upwards [hev] with z hz
+  -- The `i`-th coordinate is the signed distance to the facet in units of the height.
+  have hci : b.coord i z = -⟪z - x, K.facetNormal i⟫ / K.height i := by
+    rw [K.coord_affineBasis_eq_inner hK] at hxi ⊢
+    rw [div_eq_zero_iff, or_iff_left (K.height_pos i).ne'] at hxi
+    rw [vsub_eq_sub] at hxi ⊢
+    rw [show K.altitudeFoot i - z = (K.altitudeFoot i - x) - (z - x) by abel, inner_sub_left, hxi,
+      zero_sub]
+  rw [← K.convexHull_eq_closedInterior, ← K.coe_affineBasis hK, b.interior_convexHull,
+    mem_ofPred_eq]
+  refine ⟨fun h => ?_, fun h j => ?_⟩
+  · have := h i
+    rw [hci, div_pos_iff_of_pos_right (K.height_pos i), neg_pos] at this
+    exact this
+  · rcases eq_or_ne j i with rfl | hj
+    · rw [hci, div_pos_iff_of_pos_right (K.height_pos j), neg_pos]
+      exact h
+    · exact hz j hj
+
+end HalfSpace
 
 end Affine.Simplex

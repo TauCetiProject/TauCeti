@@ -20,7 +20,9 @@ whole space with `λᵢ(vⱼ) = δᵢⱼ` and `∑ᵢ λᵢ = 1`.
 The coordinates of an affine combination of the vertices are its weights
 (`Affine.Simplex.coord_affineBasis_affineCombination`), and the affine span of a face is cut out
 by the vanishing of the coordinates at the vertices outside the face
-(`Affine.Simplex.mem_affineSpan_face_iff`, `Affine.Simplex.mem_affineSpan_faceOpposite_iff`).
+(`Affine.Simplex.mem_affineSpan_face_iff`, `Affine.Simplex.mem_affineSpan_faceOpposite_iff`). In
+particular the `i`-th coordinate vanishes on the closed facet opposite the vertex `vᵢ`
+(`Affine.Simplex.coord_affineBasis_eq_zero_of_mem_closedInterior_faceOpposite`).
 -/
 
 public section
@@ -62,5 +64,12 @@ theorem mem_affineSpan_faceOpposite_iff [Nontrivial k] [NeZero n] (i : Fin (n + 
       (s.affineBasis hs).coord i x = 0 := by
   rw [range_faceOpposite_points, ← s.coe_affineBasis hs, AffineBasis.mem_affineSpan_image_iff]
   simp
+
+/-- The `i`-th barycentric coordinate vanishes on the closed facet opposite the vertex `vᵢ`. -/
+theorem coord_affineBasis_eq_zero_of_mem_closedInterior_faceOpposite [Nontrivial k]
+    [PartialOrder k] [NeZero n] {i : Fin (n + 1)} {x : P}
+    (hx : x ∈ (s.faceOpposite i).closedInterior) : (s.affineBasis hs).coord i x = 0 :=
+  (s.mem_affineSpan_faceOpposite_iff hs i).1
+    ((s.faceOpposite i).closedInterior_subset_affineSpan hx)
 
 end Affine.Simplex

@@ -251,15 +251,13 @@ theorem outerNormal_eq_of_eventually_mem_iff_inner_sub_lt (hn : 2 ≤ finrank �
     have h0 : ⟪((e z).snd : F), ν⟫ = 0 :=
       Submodule.mem_orthogonal_singleton_iff_inner_left.1 (e z).snd.property
     simp only [e, unitSphereChart_symm_apply, inner_add_left, inner_sub_left, inner_smul_left,
-      real_inner_self_eq_norm_sq, hν] at h h0
-    simp at h
+      real_inner_self_eq_norm_sq, hν, one_pow, conj_trivial, mul_one] at h h0
     linarith
   rw [outerNormal_eq_of_hasGradientAt (μ := μ) (e := e) (γ := fun _ => 1 - ⟪x, ν⟫) (g := 0) hn
     hxs (hasGradientAt_const _ _) ?_]
   · -- The linear part of `e` maps `ν = e⁻¹ (-1, 0) - e⁻¹ 0` to `(-1, 0)`.
     have hν' : e.symm (WithLp.toLp 2 ((-1 : ℝ), 0)) -ᵥ e.symm 0 = ν := by
-      simp only [e, unitSphereChart_symm_apply, vsub_eq_sub]
-      simp
+      simp [e, unitSphereChart_symm_apply]
     have h := e.map_vsub (e.symm (WithLp.toLp 2 ((-1 : ℝ), 0))) (e.symm 0)
     rw [hν'] at h
     rw [norm_zero, LinearIsometryEquiv.symm_apply_eq, h]
