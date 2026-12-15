@@ -322,7 +322,7 @@ theorem fiberEquiv_normalCauchyRiemannOperator_normalMap (hn : n ≠ 0) (hn' : n
   have hν' := (f.normalComplexStructure hn J hdim hJ).mdifferentiableAt_section_fiberEquiv G hJN hν
   rw [fiberEquiv_normalCauchyRiemannOperator_apply, fiberEquiv_normalCauchyRiemannOperator_apply]
   simp only [ContinuousLinearEquiv.apply_symm_apply]
-  rw [map_smul, normalMap_normalComplexStructureAt hn hn' h hvJ.self_of_nhds (hJ x) (hK x),
+  rw [map_smul, normalMap_normalComplexStructureAt hn hn' (.of_eq h) hvJ.self_of_nhds (hJ x) (hK x),
     normalClass_normalChartLinearization_normalMap hn hn' h h2 h2' hdim hv hf hvJ hν' w]
 
 end TauCeti.SmoothEmbedding

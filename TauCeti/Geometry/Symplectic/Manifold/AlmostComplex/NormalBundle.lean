@@ -29,9 +29,9 @@ the intrinsic normal spaces `N_x = T_{f x} N ⧸ range (df_x)`
 quotient almost complex structure (`TauCeti.AlmostComplexStructure.quotient`), as
 `TauCeti.SmoothEmbedding.normalComplexStructureAt_toLinearMap` records, so it squares to `-1`. In
 other words the normal projection `T_{f x} N → N_x` is complex linear
-(`TauCeti.AlmostComplexStructure.isComplexLinearMap_mkQ`). A map `v` with `v ∘ f = g`,
-pseudoholomorphic at `f x`, induces a complex linear normal map from the normal space of `f` at `x`
-to that of `g` (`TauCeti.SmoothEmbedding.normalMap_normalComplexStructureAt`).
+(`TauCeti.AlmostComplexStructure.isComplexLinearMap_mkQ`). A map `v` with `v ∘ f = g ∘ u` near
+`x`, pseudoholomorphic at `f x`, induces a complex linear normal map from the normal space of `f`
+at `x` to that of `g` at `u x` (`TauCeti.SmoothEmbedding.normalMap_normalComplexStructureAt`).
 
 These complex structures vary smoothly. With the intrinsic normal bundle of a `C^n` embedding,
 which is a `C^m` vector bundle for `m + 1 ≤ n`, the map `ν ↦ J_N ν` of total spaces is `C^m`
@@ -95,7 +95,7 @@ public section
 noncomputable section
 
 open Bundle Set
-open scoped Manifold ContDiff
+open scoped Manifold ContDiff Topology
 
 namespace TauCeti.SmoothEmbedding
 
@@ -200,30 +200,32 @@ end Pseudoholomorphic
 
 section NormalMap
 
-variable {V' G' N' : Type*} [NormedAddCommGroup V'] [NormedSpace ℝ V'] [TopologicalSpace G']
+variable {E' H' M' V' G' N' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
+  [TopologicalSpace H'] {I₁ : ModelWithCorners ℝ E' H'} [TopologicalSpace M'] [ChartedSpace H' M']
+  [NormedAddCommGroup V'] [NormedSpace ℝ V'] [TopologicalSpace G']
   {I'' : ModelWithCorners ℝ V' G'} [TopologicalSpace N'] [ChartedSpace G' N']
   [IsManifold I'' ∞ N'] {n' : ℕ∞ω} {f : SmoothEmbedding I I' n M N}
-  {g : SmoothEmbedding I I'' n' M N'} {v : N → N'} {J : SmoothAlmostComplexStructure I' N}
-  {K : SmoothAlmostComplexStructure I'' N'}
+  {g : SmoothEmbedding I₁ I'' n' M' N'} {u : M → M'} {v : N → N'}
+  {J : SmoothAlmostComplexStructure I' N} {K : SmoothAlmostComplexStructure I'' N'}
 
-/-- **The normal maps are complex linear.** If `v ∘ f = g` and `v` is pseudoholomorphic at `f x`,
-the normal map induced by `dv` at `x` (`TauCeti.SmoothEmbedding.normalMap`) intertwines the normal
-complex structures `J_N [w] = [J w]` of `f` and `K_N [w] = [K w]` of `g`. -/
-theorem normalMap_normalComplexStructureAt (hn : n ≠ 0) (hn' : n' ≠ 0) (h : v ∘ f = g) {x : M}
-    (hvx : IsPseudoholomorphicAt J K v (f x))
+/-- **The normal maps are complex linear.** If `v ∘ f = g ∘ u` near `x` and `v` is
+pseudoholomorphic at `f x`, the normal map induced by `dv` at `x`
+(`TauCeti.SmoothEmbedding.normalMap`) intertwines the normal complex structures `J_N [w] = [J w]`
+of `f` and `K_N [w] = [K w]` of `g`. -/
+theorem normalMap_normalComplexStructureAt (hn : n ≠ 0) (hn' : n' ≠ 0) {x : M}
+    (h : v ∘ f =ᶠ[𝓝 x] g ∘ u) (hvx : IsPseudoholomorphicAt J K v (f x))
     (hJ : MapsTo (J (f x)) (f.isImmersion.tangentRange x hn) (f.isImmersion.tangentRange x hn))
-    (hK : MapsTo (K (g x)) (g.isImmersion.tangentRange x hn') (g.isImmersion.tangentRange x hn'))
+    (hK : MapsTo (K (g (u x))) (g.isImmersion.tangentRange (u x) hn')
+      (g.isImmersion.tangentRange (u x) hn'))
     (a : f.isImmersion.NormalSpace x hn) :
-    f.normalMap g (u := fun y ↦ y) hn hn' (.of_eq h) (f.normalComplexStructureAt hn J x hJ a) =
-      g.normalComplexStructureAt hn' K x hK
-        (f.normalMap g (u := fun y ↦ y) hn hn' (.of_eq h) a) := by
+    f.normalMap g hn hn' h (f.normalComplexStructureAt hn J x hJ a) =
+      g.normalComplexStructureAt hn' K (u x) hK (f.normalMap g hn hn' h a) := by
   obtain ⟨w, rfl⟩ := f.isImmersion.normalClass_surjective x hn a
-  rw [normalComplexStructureAt_normalClass, normalMap_normalClass_of_comp f g hn hn' h,
-    normalMap_normalClass_of_comp f g hn hn' h, hvx.mfderiv_apply_commute w]
-  refine .trans ?_ (normalComplexStructureAt_normalClass hK _).symm
-  -- Both sides are normal classes of `K (v (f x)) (dv w)`, once `g x` is read as `v (f x)`.
-  congr 1
-  rw [← h, Function.comp_apply]
+  rw [normalComplexStructureAt_normalClass, normalMap_normalClass, normalMap_normalClass,
+    normalComplexStructureAt_normalClass, hvx.mfderiv_apply_commute w]
+  -- Both sides are normal classes of `K (v (f x)) (dv w)`, once `v (f x)` is read as `g (u x)`.
+  exact congrArg _ (apply_eq_of_tangentSpaceCast
+    (fun y t ↦ tangentSpaceCast I'' y (g (u x)) (K y t)) h.self_of_nhds rfl)
 
 end NormalMap
 
