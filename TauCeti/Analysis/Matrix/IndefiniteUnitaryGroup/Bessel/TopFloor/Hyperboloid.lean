@@ -10,10 +10,12 @@ public import Mathlib.MeasureTheory.Measure.WithDensity
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.TopFloor.Cartan
 import Mathlib.MeasureTheory.Measure.Lebesgue.Integral
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.Inclusion
+import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Haar.Polar
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.MeasurePreserving
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
 import TauCeti.MeasureTheory.Constructions.Polish.WithDensity
 import TauCeti.MeasureTheory.Group.LIntegral
+import TauCeti.MeasureTheory.Integral.Dilation
 import TauCeti.MeasureTheory.Measure.Prod
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.SecondCountable
 
@@ -31,6 +33,9 @@ Given `k₀ ∈ κ`, a measure `μ` on `U(κ)`, and `Γ : ℝ`, `TauCeti.hyperbo
 `TauCeti.hyperboloidMeasure ϱ k₀ μ Γ`. Under `OpensMeasurableSpace (unitaryGroup κ ℂ)`, this
 measure is carried by the hyperboloid `h(v, v) = Γ` (`TauCeti.ae_hyperboloidMeasure`), and under
 `SFinite μ` it satisfies the iterated-integral formula `TauCeti.lintegral_hyperboloidMeasure`.
+For a right-invariant probability measure `μ` on `U(κ)`, polar coordinates on each slice
+`X₀ × {c}` of `V_ϱ` rewrite the `X₀`-integral in terms of `hyperboloidDensity` and
+`hyperboloidPoint` (`TauCeti.lintegral_slice_eq_hyperboloid`).
 For each floor `l`, `TauCeti.floorChartLaw ϱ k₀ l` is the image of
 `TauCeti.floorChartDensity ϱ κ l c dc` under `c ↦ (floorChart ϱ k₀ l c)⁻¹`. On the top floor
 `l = ϱ`, for any s-finite inversion-invariant measure `μ` on `U(κ)`, the orbit map `σ ↦ σ⁻¹ z`
@@ -41,9 +46,10 @@ carries `floorChartLaw ϱ k₀ ϱ ∗ₘ (splitInclusion ϱ 1)_* μ` to `hyperbo
 
 * `TauCeti.hyperboloidPoint`, `TauCeti.hyperboloidDensity`, `TauCeti.hyperboloidMeasure`,
   `TauCeti.star_hyperboloidPoint_dotProduct_splitGram_mulVec_hyperboloidPoint`,
-  `TauCeti.ae_hyperboloidMeasure`, `TauCeti.lintegral_hyperboloidMeasure`: hyperboloid
-  parametrization, radial density, and pushforward measure (carried by `h(v, v) = Γ` under
-  `OpensMeasurableSpace (unitaryGroup κ ℂ)`).
+  `TauCeti.ae_hyperboloidMeasure`, `TauCeti.lintegral_hyperboloidMeasure`,
+  `TauCeti.lintegral_slice_eq_hyperboloid`: hyperboloid parametrization, radial density,
+  pushforward measure (carried by `h(v, v) = Γ` under `OpensMeasurableSpace (unitaryGroup κ ℂ)`),
+  and polar coordinates on slices of `V_ϱ`.
 * `TauCeti.floorChartDensity`, `TauCeti.floorChartLaw`, `TauCeti.measurable_floorChart`,
   `TauCeti.lintegral_floorChartLaw`: floor chart densities, measurability, and laws `L_l` on `G₁`.
 * `TauCeti.map_inv_mulVec_single_z_floorChartLaw_top_mconv`: orbit law of
@@ -56,8 +62,9 @@ Adapted from grh-lean (https://github.com/lsernau/grh-lean at commit
 `src/Lib/DiscreteSeries/Bruhat/ComplexPlace.lean` (`New.Floors.cellDensity`, `New.Floors.cellLaw`,
 `New.Floors.hyperboloidPoint`, `New.Floors.hyperboloidMeasure`,
 `New.Floors.star_dotProduct_hyperboloidPoint`, `New.Floors.lintegral_hyperboloidMeasure`,
-`New.Floors.map_orbitPoint_cellLaw_top`), generalized from Haar measure and `1 < #κ` to any
-s-finite inversion-invariant measure `μ` on `U(κ)` and all finite nonempty `κ`.
+`New.Floors.lintegral_slice_eq_hyperboloid`, `New.Floors.map_orbitPoint_cellLaw_top`), generalized
+from Haar measure and `1 < #κ` to any right-invariant probability (respectively s-finite
+inversion-invariant) measure `μ` on `U(κ)` and all finite nonempty `κ`.
 -/
 
 public section
@@ -173,12 +180,18 @@ theorem hyperboloidDensity_of_pos (κ : Type*) [Fintype κ] {Γ : ℝ} {c : ℂ}
         (Fintype.card κ - 1)!) := by
   simp [hyperboloidDensity, h]
 
+/-- `hyperboloidDensity κ` is jointly measurable in `(Γ, c)`. -/
+@[fun_prop]
+theorem measurable_hyperboloidDensity_uncurry (κ : Type*) [Fintype κ] :
+    Measurable fun p : ℝ × ℂ ↦ hyperboloidDensity κ p.1 p.2 :=
+  Measurable.ite (measurableSet_lt measurable_const (by fun_prop))
+    (ENNReal.measurable_ofReal.comp (by fun_prop)) measurable_const
+
 /-- `hyperboloidDensity κ Γ` is measurable on `ℂ`. -/
 @[fun_prop]
 theorem measurable_hyperboloidDensity (κ : Type*) [Fintype κ] (Γ : ℝ) :
     Measurable (hyperboloidDensity κ Γ) :=
-  Measurable.ite (measurableSet_lt measurable_const (by fun_prop))
-    (ENNReal.measurable_ofReal.comp (by fun_prop)) measurable_const
+  (measurable_hyperboloidDensity_uncurry κ).comp (measurable_const.prodMk measurable_id)
 
 /-- `hyperboloidDensity` is even in `c`. -/
 @[simp]
@@ -269,6 +282,61 @@ theorem lintegral_hyperboloidMeasure (ϱ : ℕ) (k₀ : κ) [MeasurableSpace (un
   rw [lintegral_map' hg hpt.aemeasurable, lintegral_prod _ hgp,
     lintegral_withDensity_eq_lintegral_mul₀' hd.aemeasurable hgp.lintegral_prod_right']
   simp only [Pi.mul_apply]
+
+/-- **Polar coordinates on a slice `X₀ × {c}` of `V_ϱ = X₀ ⊕ ℂ z`.** For any finite nonempty `κ`
+(with `k₀ : κ`) and right-invariant probability measure `μ` on `U(κ)`, substituting
+`r = 2 t + ‖c‖²` writes the integral over `x ∈ X₀` of `f (h(v, v), v)` (where `v = x + c z`) as an
+iterated integral against `hyperboloidDensity κ (2 * t) c` and
+`hyperboloidPoint ϱ k₀ (2 * t) (c, u)`. -/
+theorem lintegral_slice_eq_hyperboloid (ϱ : ℕ) (k₀ : κ) [MeasurableSpace (unitaryGroup κ ℂ)]
+    [OpensMeasurableSpace (unitaryGroup κ ℂ)] (μ : Measure (unitaryGroup κ ℂ))
+    [IsProbabilityMeasure μ] [μ.IsMulRightInvariant]
+    (c : ℂ) {f : ℂ × (BesselIndex ϱ κ → ℂ) → ℝ≥0∞}
+    (hf : AEMeasurable (fun x : κ → ℂ ↦
+      let v : BesselIndex ϱ κ → ℂ := Sum.elim 0 (Sum.elim (Sum.elim x fun _ ↦ c) 0)
+      f (star v ⬝ᵥ splitGram ϱ (middleGram 1) *ᵥ v, v)) volume) :
+    (∫⁻ x : κ → ℂ,
+      let v : BesselIndex ϱ κ → ℂ := Sum.elim 0 (Sum.elim (Sum.elim x fun _ ↦ c) 0)
+      f (star v ⬝ᵥ splitGram ϱ (middleGram 1) *ᵥ v, v)) =
+    ∫⁻ t : ℝ, hyperboloidDensity κ (2 * t) c *
+      ∫⁻ u, f ((2 * t : ℝ), hyperboloidPoint ϱ k₀ (2 * t) (c, u)) ∂μ := by
+  let embed (x : κ → ℂ) : BesselIndex ϱ κ → ℂ := Sum.elim 0 (Sum.elim (Sum.elim x fun _ ↦ c) 0)
+  let g (x : κ → ℂ) : ℝ≥0∞ :=
+    f (star (embed x) ⬝ᵥ splitGram ϱ (middleGram 1) *ᵥ embed x, embed x)
+  refine (Matrix.UnitaryGroup.lintegral_eq_lintegral_Ioi_lintegral_mulVec_single μ k₀ (g := g)
+    hf).trans ?_
+  rw [← lintegral_indicator measurableSet_Ioi]
+  let G (r : ℝ) : ℝ≥0∞ := (Ioi (0 : ℝ)).indicator (fun r ↦
+      ENNReal.ofReal (π ^ Fintype.card κ * r ^ (Fintype.card κ - 1) / (Fintype.card κ - 1)!) *
+        ∫⁻ u, f (((r - ‖c‖ ^ 2 : ℝ) : ℂ), hyperboloidPoint ϱ k₀ (r - ‖c‖ ^ 2) (c, u)) ∂μ) r
+  have hcongr (r : ℝ) : (Ioi (0 : ℝ)).indicator (fun r ↦
+        ENNReal.ofReal (π ^ Fintype.card κ * r ^ (Fintype.card κ - 1) / (Fintype.card κ - 1)!) *
+          ∫⁻ u, g ((u : Matrix κ κ ℂ) *ᵥ Pi.single k₀ ((√r : ℝ) : ℂ)) ∂μ) r = G r := by
+    by_cases hr : r ∈ Ioi (0 : ℝ)
+    · simp only [G, indicator_of_mem hr]; congr 1; refine lintegral_congr fun u ↦ ?_
+      have hpt : embed ((u : Matrix κ κ ℂ) *ᵥ Pi.single k₀ ((√r : ℝ) : ℂ)) =
+          hyperboloidPoint ϱ k₀ (r - ‖c‖ ^ 2) (c, u) := by
+        ext j; rcases j with _ | (i | ⟨⟩) | _ <;> simp [embed, mulVec_single, hyperboloidPoint]
+      exact (congrArg (fun v ↦ f (star v ⬝ᵥ splitGram ϱ (middleGram 1) *ᵥ v, v)) hpt).trans <| by
+        rw [star_hyperboloidPoint_dotProduct_splitGram_mulVec_hyperboloidPoint k₀
+          (by linarith [mem_Ioi.1 hr]) u]
+    · simp [G, indicator_of_notMem hr]
+  have hsub : ∫⁻ r : ℝ, G r = ∫⁻ t : ℝ, (2 : ℝ≥0∞) * G (2 * t + ‖c‖ ^ 2) := by
+    rw [lintegral_const_mul' (2 : ℝ≥0∞) _ (by simp)]
+    have hsmul := Measure.lintegral_comp_smul (volume : Measure ℝ) (fun r ↦ G (r + ‖c‖ ^ 2))
+      (two_ne_zero (α := ℝ))
+    simp only [smul_eq_mul, Module.finrank_self, pow_one, abs_inv, abs_two,
+      ENNReal.ofReal_inv_of_pos zero_lt_two, ENNReal.ofReal_ofNat] at hsmul
+    rw [hsmul, ← mul_assoc, ENNReal.mul_inv_cancel (by simp) (by simp), one_mul,
+      lintegral_add_right_eq_self]
+  rw [lintegral_congr hcongr, hsub]
+  refine lintegral_congr fun t ↦ ?_
+  by_cases ht : 0 < 2 * t + ‖c‖ ^ 2
+  · simp only [G, indicator_of_mem (mem_Ioi.2 ht), add_sub_cancel_right]
+    rw [← mul_assoc, hyperboloidDensity_of_pos κ ht]
+    congr 1; rw [← ENNReal.ofReal_ofNat, ← ENNReal.ofReal_mul (by positivity)]; congr 1; ring
+  · simp only [G, indicator_of_notMem (notMem_Ioi.2 (not_lt.1 ht)), mul_zero]
+    rw [hyperboloidDensity_eq_zero_of_nonpos κ (not_lt.1 ht), zero_mul]
 
 /-- The **chart density `d_l(c)`** of floor `l`: `|c|^{2(k-1)+4(ϱ-l)}` for `l < ϱ`, and
 `hyperboloidDensity κ (-1) c` for `l ≥ ϱ`, where `k = Fintype.card κ`. -/
