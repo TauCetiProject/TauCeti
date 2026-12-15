@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Ring.Basic
+public import Mathlib.Algebra.Group.Commutator
 import Mathlib.Algebra.Ring.Idempotent
+import TauCeti.Analysis.Normed.Ring.Units
 
 /-!
 # Elementary inequalities in seminormed rings
@@ -53,6 +55,10 @@ and `‖a * c - b * d‖ₑ ≤ ‖a - b‖ₑ + ‖c - d‖ₑ` for `‖b‖ �
 Multiplying by elements of norm at most one on the left, on the right or on both sides does not
 increase the norm (`TauCeti.norm_mul_le_of_norm_le_one_left`,
 `TauCeti.norm_mul_le_of_norm_le_one_right`, `TauCeti.norm_mul_mul_le_of_norm_le_one`).
+
+For a group representation in a seminormed ring, commutators of small elements contract
+the distance to the identity by at least a factor of two
+(`MonoidHom.norm_commutator_sub_one_le_half`).
 
 Powers of two elements of norm at most `M` differ by at most `n * M ^ (n - 1)` times their
 distance: `‖xⁿ - yⁿ‖ ≤ n * M ^ (n - 1) * ‖x - y‖` (`TauCeti.norm_pow_sub_pow_le`), which bounds the
@@ -504,6 +510,48 @@ theorem norm_le_zpow_or_zpow_succ_le_of_disc {A : Type*} [Norm A] {b : ℝ} (hb 
     · exact Or.inr (zpow_le_zpow_right₀ hb.le (by omega))
 
 end TauCeti
+
+namespace MonoidHom
+
+open scoped commutatorElement
+
+variable {G R : Type*} [Group G] [SeminormedRing R] (ρ : G →* R)
+
+/-- Multiplication by the inverse of a unit near `1` at most doubles the norm.
+This estimate does not require a bound on the norm of `1`. -/
+private theorem norm_mul_inv_le_two_mul {g : G} (hg : ‖ρ g - 1‖ < 2⁻¹) (x : R) :
+    ‖x * ρ g⁻¹‖ ≤ 2 * ‖x‖ := by
+  have hu := NormedRing.norm_units_inv_sub_one_lt_one (ρ.toHomUnits g) (by
+    rw [MonoidHom.coe_toHomUnits]
+    exact hg)
+  rw [← map_inv, MonoidHom.coe_toHomUnits] at hu
+  have hm := TauCeti.norm_mul_sub_le_left x (ρ g⁻¹) 1 0
+  rw [sub_zero, mul_one, sub_zero] at hm
+  linarith only [hm, mul_le_of_le_one_right (norm_nonneg x) hu.le]
+
+/-- The commutator of two elements near `1` has at most half the distance
+of the second element to `1` in a seminormed ring. -/
+theorem norm_commutator_sub_one_le_half {g h : G} (hg : ‖ρ g - 1‖ < 1 / 16)
+    (hh : ‖ρ h - 1‖ < 1 / 16) :
+    ‖ρ ⁅g, h⁆ - 1‖ ≤ ‖ρ h - 1‖ / 2 := by
+  let a := ρ g - 1
+  let b := ρ h - 1
+  have hc : a * b - b * a = ρ g * ρ h - ρ h * ρ g := by
+    simp only [a, b, sub_one_mul, mul_sub_one]
+    abel
+  have he : ρ ⁅g, h⁆ - 1 = (a * b - b * a) * ρ g⁻¹ * ρ h⁻¹ := by
+    rw [hc]
+    simp only [sub_mul, ← map_mul, mul_inv_cancel_right, mul_inv_cancel, map_one,
+      commutatorElement_def]
+  have ha : ‖a‖ ≤ 1 / 16 := hg.le
+  have hab := (norm_sub_le (a * b) (b * a)).trans
+    (add_le_add (norm_mul_le_of_le ha (le_refl ‖b‖)) (norm_mul_le_of_le (le_refl ‖b‖) ha))
+  have hg' := ρ.norm_mul_inv_le_two_mul (hg.trans (by norm_num)) (a * b - b * a)
+  have hh' := ρ.norm_mul_inv_le_two_mul (hh.trans (by norm_num)) ((a * b - b * a) * ρ g⁻¹)
+  rw [he]
+  linarith only [hh', hg', hab]
+
+end MonoidHom
 
 namespace IsIdempotentElem
 
