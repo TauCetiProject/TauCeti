@@ -197,8 +197,8 @@ theorem not_isGreenian_of_compl_subset_singleton {Ω : Set (EuclideanSpace ℝ (
   have key : ∀ t : ℝ, 1 ≤ t → h x ≤ -(2 * Real.pi)⁻¹ * Real.log t := by
     intro t ht
     have hpunct : closure (ball a (‖x - a‖ + t)) \ {a} ⊆ Ω := fun y hy ↦ hsub hy.2
-    refine SubharmonicOn.le_of_le_frontier_of_isBoundedUnder (w := fun _ ↦ _)
-      (by simp) isOpen_ball isBounded_ball
+    refine SubharmonicOn.le_of_le_frontier_of_isBoundedUnder
+      (w := fun _ ↦ -(2 * Real.pi)⁻¹ * Real.log t) (by simp) isOpen_ball isBounded_ball
       ((hh.mono ((Set.sdiff_subset_sdiff_left subset_closure).trans hpunct)).subharmonicOn)
       ((hh.mono hpunct).continuousOn) (harmonicOnNhd_const _).neg.subharmonicOn
       continuousOn_const ?_ (fun y hy hya ↦ hbound y hya t (by linarith) ?_) x
