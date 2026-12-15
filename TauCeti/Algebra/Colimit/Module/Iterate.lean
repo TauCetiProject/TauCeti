@@ -85,6 +85,10 @@ automorphism `Module.End.IterateColimit.linearEquiv T` induced by `T`. -/
 noncomputable def mk (n : ℕ) : M →ₗ[R] T.IterateColimit :=
   Module.DirectLimit.of R ℕ (fun _ : ℕ ↦ M) (transition T) n
 
+/-- `mk T n` is the canonical map of the `n`-th stage into the direct limit. -/
+theorem mk_def (n : ℕ) : mk T n = Module.DirectLimit.of R ℕ (fun _ : ℕ ↦ M) (transition T) n :=
+  (rfl)
+
 /-- The canonical map from `M` to its iterate colimit along `T`. -/
 noncomputable def of : M →ₗ[R] T.IterateColimit :=
   mk T 0
@@ -100,7 +104,7 @@ variable {T}
 theorem mk_add_pow_apply (n k : ℕ) (x : M) : mk T (n + k) ((T ^ k) x) = mk T n x := by
   have h := Module.DirectLimit.of_f (R := R) (G := fun _ : ℕ ↦ M) (f := transition T)
     (hij := Nat.le_add_right n k) (x := x)
-  rwa [transition_apply, Nat.add_sub_cancel_left] at h
+  rwa [transition_apply, Nat.add_sub_cancel_left, ← mk_def, ← mk_def] at h
 
 @[simp]
 theorem mk_succ_apply (n : ℕ) (x : M) : mk T (n + 1) (T x) = mk T n x := by
@@ -112,14 +116,15 @@ theorem of_eq_mk (n : ℕ) (x : M) : of T x = mk T n ((T ^ n) x) := by
 /-- Every element of the iterate colimit is `mk T n x` for some stage `n` and `x : M`. -/
 theorem exists_eq_mk (z : T.IterateColimit) : ∃ (n : ℕ) (x : M), z = mk T n x := by
   obtain ⟨n, x, rfl⟩ := Module.DirectLimit.exists_of z
-  exact ⟨n, x, rfl⟩
+  exact ⟨n, x, by rw [mk_def]⟩
 
 /-- **Equality in the iterate colimit.** Two elements of the same stage agree in the colimit
 exactly when they agree after applying some power of `T`. -/
 theorem mk_eq_mk_iff {n : ℕ} {x y : M} :
     mk T n x = mk T n y ↔ ∃ k : ℕ, (T ^ k) x = (T ^ k) y := by
   refine ⟨fun h ↦ ?_, fun ⟨k, hk⟩ ↦ ?_⟩
-  · obtain ⟨j, _, hxy⟩ := Module.DirectLimit.exists_eq_of_of_eq h
+  · rw [mk_def] at h
+    obtain ⟨j, _, hxy⟩ := Module.DirectLimit.exists_eq_of_of_eq h
     rw [transition_apply, transition_apply] at hxy
     exact ⟨j - n, hxy⟩
   · rw [← mk_add_pow_apply n k x, ← mk_add_pow_apply n k y, hk]
@@ -166,7 +171,7 @@ noncomputable def lift (g : ℕ → M →ₗ[R] P) (hg : ∀ n x, g (n + 1) (T x
 @[simp]
 theorem lift_mk (g : ℕ → M →ₗ[R] P) (hg : ∀ n x, g (n + 1) (T x) = g n x) (n : ℕ) (x : M) :
     lift T g hg (mk T n x) = g n x := by
-  rw [lift, mk, Module.DirectLimit.lift_of]
+  rw [lift, mk_def, Module.DirectLimit.lift_of]
 
 @[simp]
 theorem lift_of (g : ℕ → M →ₗ[R] P) (hg : ∀ n x, g (n + 1) (T x) = g n x) (x : M) :
@@ -177,7 +182,7 @@ theorem lift_of (g : ℕ → M →ₗ[R] P) (hg : ∀ n x, g (n + 1) (T x) = g n
 @[ext]
 theorem hom_ext {g₁ g₂ : T.IterateColimit →ₗ[R] P} (h : ∀ n, g₁ ∘ₗ mk T n = g₂ ∘ₗ mk T n) :
     g₁ = g₂ :=
-  Module.DirectLimit.hom_ext h
+  Module.DirectLimit.hom_ext fun n ↦ by rw [← mk_def]; exact h n
 
 end Lift
 
@@ -225,7 +230,8 @@ it sends `mk T n x` to `mk S n (f x)`. -/
 noncomputable def map (f : M →ₗ[R] N) (hf : S ∘ₗ f = f ∘ₗ T) :
     T.IterateColimit →ₗ[R] S.IterateColimit :=
   lift T (fun n ↦ mk S n ∘ₗ f) fun n x ↦ by
-    rw [comp_apply, comp_apply, ← comp_apply (f := f) (g := T), ← hf, comp_apply, mk_succ_apply]
+    rw [comp_apply, comp_apply, ← mk_succ_apply n (f x)]
+    exact congr_arg _ (LinearMap.congr_fun hf x).symm
 
 @[simp]
 theorem map_mk (f : M →ₗ[R] N) (hf : S ∘ₗ f = f ∘ₗ T) (n : ℕ) (x : M) :
@@ -240,20 +246,20 @@ theorem map_of (f : M →ₗ[R] N) (hf : S ∘ₗ f = f ∘ₗ T) (x : M) :
 @[simp]
 theorem map_id : map T T LinearMap.id ((comp_id T).trans (id_comp T).symm) = LinearMap.id := by
   ext n x
-  rw [comp_apply, map_mk, id_apply, comp_apply, id_apply]
+  simp
 
 theorem map_comp (f : M →ₗ[R] N) (hf : S ∘ₗ f = f ∘ₗ T) (g : N →ₗ[R] P) (hg : U ∘ₗ g = g ∘ₗ S) :
     map T U (g ∘ₗ f) (by rw [← comp_assoc, hg, comp_assoc, hf, comp_assoc]) =
       map S U g hg ∘ₗ map T S f hf := by
   ext n x
-  rw [comp_apply, map_mk, comp_apply, comp_apply, comp_apply, map_mk, map_mk]
+  simp
 
 /-- The induced map of iterate colimits commutes with the automorphisms induced by `T` and `S`. -/
 theorem map_linearEquiv (f : M →ₗ[R] N) (hf : S ∘ₗ f = f ∘ₗ T) (z : T.IterateColimit) :
     map T S f hf (linearEquiv T z) = linearEquiv S (map T S f hf z) := by
   obtain ⟨n, x, rfl⟩ := exists_eq_mk z
-  rw [linearEquiv_mk, map_mk, map_mk, linearEquiv_mk, ← comp_apply (f := f) (g := T), ← hf,
-    comp_apply]
+  rw [linearEquiv_mk, map_mk, map_mk, linearEquiv_mk]
+  exact congr_arg _ (LinearMap.congr_fun hf x).symm
 
 end Map
 
