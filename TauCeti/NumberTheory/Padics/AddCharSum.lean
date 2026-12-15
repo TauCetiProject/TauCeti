@@ -103,8 +103,9 @@ theorem sum_range_nat_mul_eq_zero_of_one_lt_norm (hε : ∀ c : ℤ_[p], ε c = 
     (hxn : ‖x‖ ≤ (p : ℝ) ^ n) : ∑ i ∈ range (p ^ n), ε ((i : ℚ_[p]) * x) = 0 := by
   have hy : ‖(p : ℚ_[p]) ^ (n : ℤ) * x‖ ≤ 1 := Padic.norm_p_zpow_mul_le_one_iff.2 (by simpa)
   rw [zpow_natCast] at hy
+  have h1 : ε ((p : ℚ_[p]) ^ n * x) = 1 := by simpa using hε (Padic.lift _ hy)
   have h := ε.sum_range_nat_mul_mul_sub_one x (p ^ n)
-  rw [Nat.cast_pow, show ε ((p : ℚ_[p]) ^ n * x) = 1 from hε (Padic.lift _ hy), sub_self] at h
+  rw [Nat.cast_pow, h1, sub_self] at h
   exact ((ε.isUnit_sub_one_of_one_lt_norm hε hεp hx₁).mul_left_eq_zero).1 h
 
 end AddChar
