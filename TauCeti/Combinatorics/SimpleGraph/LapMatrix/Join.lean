@@ -9,12 +9,13 @@ public import TauCeti.Combinatorics.SimpleGraph.Join
 public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Eigenvalues
 import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Complement
 import TauCeti.Combinatorics.SimpleGraph.Spectrum.Sum
+import TauCeti.Combinatorics.SimpleGraph.Sum
 
 /-!
 # The Laplacian spectrum of a join
 
 For graphs `G` and `H` on `n₁ ≥ 1` and `n₂ ≥ 1` vertices, the Laplacian spectrum of the join
-`G ∨ H` consists of `0`, `n₁ + n₂`, the Laplacian eigenvalues of `G` with one `0` removed, each
+`join G H` consists of `0`, `n₁ + n₂`, the Laplacian eigenvalues of `G` with one `0` removed, each
 shifted by `n₂`, and those of `H` with one `0` removed, each shifted by `n₁`.
 
 The proof writes the join as the complement of `Gᶜ ⊕g Hᶜ` (`SimpleGraph.compl_join`) and applies
@@ -23,7 +24,7 @@ of a disjoint union (`SimpleGraph.lapSpectrum_sum`) in between.
 
 ## Main results
 
-* `SimpleGraph.lapSpectrum_join`: the Laplacian spectrum of `G ∨ H`.
+* `SimpleGraph.lapSpectrum_join`: the Laplacian spectrum of `join G H`.
 
 ## References
 
@@ -43,8 +44,8 @@ variable {V W : Type*} [Fintype V] [DecidableEq V] [Fintype W] [DecidableEq W]
   (G : SimpleGraph V) [DecidableRel G.Adj] (H : SimpleGraph W) [DecidableRel H.Adj]
 
 /-- **The Laplacian spectrum of a join.** For `n₁, n₂ ≥ 1` vertices, the Laplacian spectrum of
-`G ∨ H` is `0`, `n₁ + n₂`, and every Laplacian eigenvalue of each side but one `0`, shifted by the
-number of vertices of the other side. -/
+`join G H` is `0`, `n₁ + n₂`, and every Laplacian eigenvalue of each side but one `0`, shifted by
+the number of vertices of the other side. -/
 theorem lapSpectrum_join [Nonempty V] [Nonempty W] :
     (join G H).lapSpectrum =
       0 ::ₘ ((Fintype.card V + Fintype.card W : ℕ) : ℝ) ::ₘ
@@ -53,9 +54,11 @@ theorem lapSpectrum_join [Nonempty V] [Nonempty W] :
   have hJ : (join G H).lapSpectrum = (Gᶜ ⊕g Hᶜ)ᶜ.lapSpectrum := by
     congr!
     rw [← compl_join, compl_compl]
-  rw [hJ, lapSpectrum_compl, lapSpectrum_sum, lapSpectrum_compl, lapSpectrum_compl,
-    Multiset.cons_add, Multiset.erase_cons_head, Multiset.add_cons, Multiset.map_cons,
-    Multiset.map_add, Multiset.map_map, Multiset.map_map, Fintype.card_sum, sub_zero]
+  -- The spectral step: three complements around a disjoint union.
+  rw [hJ, lapSpectrum_compl, lapSpectrum_sum, lapSpectrum_compl, lapSpectrum_compl]
+  -- Bring the multiset to the form `0 ::ₘ (n₁ + n₂) ::ₘ (_ + _)`, then compare the entries.
+  simp only [Multiset.cons_add, Multiset.add_cons, Multiset.erase_cons_head, Multiset.map_cons,
+    Multiset.map_add, Multiset.map_map, Fintype.card_sum, sub_zero]
   congr 3 <;> refine Multiset.map_congr rfl fun ν _ ↦ ?_ <;>
     simp only [Function.comp_apply, Nat.cast_add] <;> ring
 

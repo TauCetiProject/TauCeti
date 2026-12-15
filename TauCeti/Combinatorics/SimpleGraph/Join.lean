@@ -5,13 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Combinatorics.SimpleGraph.Bipartite
-public import TauCeti.Combinatorics.SimpleGraph.Sum
+public import Mathlib.Combinatorics.SimpleGraph.Sum
 
 /-!
 # The join of two graphs
 
-The join `G ∨ H` of graphs `G` on `V` and `H` on `W` is the graph on `V ⊕ W` obtained from the
+The join `join G H` of graphs `G` on `V` and `H` on `W` is the graph on `V ⊕ W` obtained from the
 disjoint union `G ⊕g H` by joining every vertex of `G` to every vertex of `H`. Its complement is
 the disjoint union of the complements.
 
@@ -24,7 +23,7 @@ the disjoint union of the complements.
 
 * `SimpleGraph.join_adj_inl_inl`, `SimpleGraph.join_adj_inr_inr`, `SimpleGraph.join_adj_inl_inr`,
   `SimpleGraph.join_adj_inr_inl`: adjacency in the join.
-* `SimpleGraph.compl_join`: `(G ∨ H)ᶜ = Gᶜ ⊕g Hᶜ`.
+* `SimpleGraph.compl_join`: `(join G H)ᶜ = Gᶜ ⊕g Hᶜ`.
 
 ## References
 
