@@ -106,6 +106,34 @@ theorem isGLB_sInf (s : Set (MonoidalIdeal C)) : IsGLB s (sInf s) :=
 instance : CompleteLattice (MonoidalIdeal C) :=
   completeLatticeOfInf (MonoidalIdeal C) isGLB_sInf
 
+@[simp]
+theorem mem_top_hom {X Y : C} (f : X ⟶ Y) : f ∈ (⊤ : MonoidalIdeal C).hom X Y := by
+  rw [← sInf_empty, mem_sInf_hom]
+  simp
+
+@[simp]
+theorem mem_inf_hom {I J : MonoidalIdeal C} {X Y : C} {f : X ⟶ Y} :
+    f ∈ (I ⊓ J).hom X Y ↔ f ∈ I.hom X Y ∧ f ∈ J.hom X Y := by
+  rw [← sInf_pair, mem_sInf_hom]
+  simp
+
+@[simp]
+theorem mem_iInf_hom {ι : Sort*} {I : ι → MonoidalIdeal C} {X Y : C} {f : X ⟶ Y} :
+    f ∈ (⨅ i, I i).hom X Y ↔ ∀ i, f ∈ (I i).hom X Y := by
+  rw [← sInf_range, mem_sInf_hom, Set.forall_mem_range]
+
+@[simp]
+theorem mem_bot_hom [MonoidalPreadditive C] {X Y : C} {f : X ⟶ Y} :
+    f ∈ (⊥ : MonoidalIdeal C).hom X Y ↔ f = 0 := by
+  let Z : MonoidalIdeal C :=
+    { toMorphismIdeal := ⊥
+      whiskerLeft_mem _ {_ _} {_} hf :=
+        MorphismIdeal.mem_bot.2 (by simp [MorphismIdeal.mem_bot.1 hf])
+      whiskerRight_mem {_ _} {_} _ hf :=
+        MorphismIdeal.mem_bot.2 (by simp [MorphismIdeal.mem_bot.1 hf]) }
+  refine ⟨fun hf ↦ MorphismIdeal.mem_bot.1 <|
+    MorphismIdeal.le_def.1 (le_def.1 (bot_le (a := Z))) f hf, by rintro rfl; exact zero_mem _⟩
+
 variable (I : MonoidalIdeal C)
 
 /-- A tensor product of morphisms lies in a tensor ideal as soon as its second factor does. -/
