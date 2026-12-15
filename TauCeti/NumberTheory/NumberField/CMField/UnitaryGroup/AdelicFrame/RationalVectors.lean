@@ -50,6 +50,8 @@ is its own annihilator in `𝔸^ι` and that `ψ` is primitive.
   the characters `u ↦ β_s(x⁻¹γ, u)²`.
 * `TauCeti.FramedHermitianSpace.isSelfDualLattice_rationalVectors`: `Λ_V` is a self-dual lattice of
   the adelic Heisenberg datum.
+* `TauCeti.FramedHermitianSpace.adelicMulVec_map_rationalVectors_standard`: rational matrices act
+  on the rational vectors of the standard space.
 * `TauCeti.FramedHermitianSpace.denseRange_snd_rationalVectors`,
   `TauCeti.FramedHermitianSpace.denseRange_fst_rationalVectors`: the finite parts of the rational
   vectors are dense in `𝔸_fⁿ`, and their infinite parts are dense in `E_∞ⁿ`.
@@ -116,6 +118,13 @@ theorem rationalVectors_standard (γ : ι → E) :
     (FramedHermitianSpace.standard E ι).rationalVectors γ =
       (algebraMap E (InfiniteAdeleRing E) ∘ γ, algebraMap E 𝔸ᶠ[E] ∘ γ) := by
   simp [rationalVectors_apply, frame_standard]
+
+/-- A rational matrix `M` acts on the rational vectors of the standard space by `γ ↦ M γ`. -/
+theorem adelicMulVec_map_rationalVectors_standard (M : Matrix ι ι E) (γ : ι → E) :
+    Prod.adelicMulVec (M.map (algebraMap E (InfiniteAdeleRing E)), M.map (algebraMap E 𝔸ᶠ[E]))
+        ((standard E ι).rationalVectors γ) = (standard E ι).rationalVectors (M *ᵥ γ) := by
+  rw [rationalVectors_standard, rationalVectors_standard, Prod.adelicMulVec_apply]
+  ext i <;> simp [RingHom.map_mulVec]
 
 /-- In frame coordinates, the rational vector of `γ` is the diagonal image of `γ`. -/
 @[simp]
