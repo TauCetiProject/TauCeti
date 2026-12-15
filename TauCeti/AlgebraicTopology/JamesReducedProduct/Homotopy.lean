@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Homotopy.Equiv
 public import TauCeti.AlgebraicTopology.JamesReducedProduct.Basic
+public import TauCeti.Topology.Homotopy.Homotopic.Rel
 
 /-!
 # Pointed homotopies and the James reduced product
@@ -48,13 +49,13 @@ variable {f g : C(X, Y)} (hf : f x₀ = y₀) (H : f.HomotopyRel g {x₀})
 The second endpoint is based because the homotopy fixes the basepoint. -/
 def mapHomotopy :
     (map f hf).toContinuousMap.HomotopyWith
-      (map g ((H.fst_eq_snd (Set.mem_singleton x₀)).symm.trans hf)).toContinuousMap
+      (map g (HomotopicRel.snd_apply_eq ⟨H⟩ hf)).toContinuousMap
       (· ∈ Set.range ContinuousMonoidHom.toContinuousMap) where
-  toFun p := map (H.toHomotopy.curry p.1) ((H.prop p.1 x₀ (Set.mem_singleton _)).trans hf) p.2
+  toFun p := map (H.toHomotopy.curry p.1) (H.curry_apply_eq hf p.1) p.2
   continuous_toFun := by
     -- Move the interval to the right to test continuity on compact families of words.
     suffices h : Continuous fun p : JamesReducedProduct X x₀ × I ↦
-        map (H.toHomotopy.curry p.2) ((H.prop p.2 x₀ (Set.mem_singleton _)).trans hf) p.1 from
+        map (H.toHomotopy.curry p.2) (H.curry_apply_eq hf p.2) p.1 from
       h.comp continuous_swap
     refine continuous_prod_iff.2 fun n S v ↦ ?_
     simp only [map_mk]
@@ -63,32 +64,31 @@ def mapHomotopy :
       (continuous_snd.prodMk ((continuous_apply i).comp (v.continuous.comp continuous_fst))))
   map_zero_left w := by simp
   map_one_left w := by simp
-  prop' t := ⟨map (H.toHomotopy.curry t) ((H.prop t x₀ (Set.mem_singleton _)).trans hf), rfl⟩
+  prop' t := ⟨map (H.toHomotopy.curry t) (H.curry_apply_eq hf t), rfl⟩
 
 @[simp]
 theorem mapHomotopy_apply (p : I × JamesReducedProduct X x₀) :
     mapHomotopy hf H p =
-      map (H.toHomotopy.curry p.1) ((H.prop p.1 x₀ (Set.mem_singleton _)).trans hf) p.2 :=
+      map (H.toHomotopy.curry p.1) (H.curry_apply_eq hf p.1) p.2 :=
   (rfl)
 
 /-- Every time slice of the induced homotopy preserves each word-length bound. -/
 theorem mapsTo_mapHomotopy_filtration (t : I) (r : ℕ) :
     Set.MapsTo (fun w ↦ mapHomotopy hf H (t, w)) (filtration X x₀ r) (filtration Y y₀ r) := by
   simp only [mapHomotopy_apply]
-  exact mapsTo_map_filtration (H.toHomotopy.curry t)
-    ((H.prop t x₀ (Set.mem_singleton _)).trans hf) r
+  exact mapsTo_map_filtration (H.toHomotopy.curry t) (H.curry_apply_eq hf t) r
 
 /-- Pointed homotopic maps induce homotopic monoid maps of James reduced products. -/
 theorem map_homotopicWith (h : f.HomotopicRel g {x₀}) :
     (map f hf).toContinuousMap.HomotopicWith
-      (map g ((h.fst_eq_snd (Set.mem_singleton x₀)).symm.trans hf)).toContinuousMap
+      (map g (h.snd_apply_eq hf)).toContinuousMap
       (· ∈ Set.range ContinuousMonoidHom.toContinuousMap) :=
   h.map (mapHomotopy hf)
 
 /-- The restriction of the induced homotopy to `J_r`, relative to the empty word. -/
 def filtrationMapHomotopy (r : ℕ) :
     (filtrationMap f hf r).HomotopyRel
-      (filtrationMap g ((H.fst_eq_snd (Set.mem_singleton x₀)).symm.trans hf) r)
+      (filtrationMap g (HomotopicRel.snd_apply_eq ⟨H⟩ hf) r)
       {⟨1, one_mem_filtration r⟩} where
   toFun p := ⟨mapHomotopy hf H (p.1, p.2.val), mapsTo_mapHomotopy_filtration hf H _ _ p.2.prop⟩
   continuous_toFun := ((mapHomotopy hf H).continuous.comp
@@ -115,24 +115,22 @@ variable {f : C(X, Y)} {g : C(Y, X)} (hf : f x₀ = y₀)
 
 /-- A pointed homotopy left inverse induces a left inverse up to homotopy through
 continuous monoid homomorphisms. -/
-theorem homotopicWith_comp_map_id :
-    let hg : g y₀ = x₀ := hf ▸ hgf.fst_eq_snd (Set.mem_singleton x₀)
-    ((map g hg).comp (map f hf)).toContinuousMap.HomotopicWith (ContinuousMap.id _)
-      (· ∈ Set.range ContinuousMonoidHom.toContinuousMap) := by
-  intro hg
-  have h := map_homotopicWith (x₀ := x₀) (y₀ := x₀) (by simp [hf, hg]) hgf
-  rw [map_comp g hg f hf, map_id] at h
+theorem map_comp_map_homotopicWith_id :
+    ((map g (hgf.apply_eq_of_comp hf)).comp (map f hf)).toContinuousMap.HomotopicWith
+      (ContinuousMap.id _) (· ∈ Set.range ContinuousMonoidHom.toContinuousMap) := by
+  have h := map_homotopicWith (x₀ := x₀) (f := g.comp f) (hgf.apply_eq_of_comp rfl) hgf
+  rw [map_comp g (hgf.apply_eq_of_comp hf) f hf, map_id] at h
   exact h
 
 /-- A pointed homotopy equivalence induces a homotopy equivalence of James reduced products. -/
 def mapHomotopyEquiv : JamesReducedProduct X x₀ ≃ₕ JamesReducedProduct Y y₀ :=
-  have hg : g y₀ = x₀ := hf ▸ hgf.fst_eq_snd (Set.mem_singleton x₀)
+  have hg := hgf.apply_eq_of_comp hf
   { toFun := (map f hf).toContinuousMap
     invFun := (map g hg).toContinuousMap
     -- Forget the monoid condition. Composition of continuous monoid homomorphisms has
     -- composition of continuous maps as its underlying map by definition.
-    left_inv := (homotopicWith_comp_map_id hf hgf).map HomotopyWith.toHomotopy
-    right_inv := (homotopicWith_comp_map_id hg hfg).map HomotopyWith.toHomotopy }
+    left_inv := (map_comp_map_homotopicWith_id hf hgf).map HomotopyWith.toHomotopy
+    right_inv := (map_comp_map_homotopicWith_id hg hfg).map HomotopyWith.toHomotopy }
 
 @[simp]
 theorem mapHomotopyEquiv_apply (w : JamesReducedProduct X x₀) :
@@ -141,28 +139,25 @@ theorem mapHomotopyEquiv_apply (w : JamesReducedProduct X x₀) :
 
 @[simp]
 theorem mapHomotopyEquiv_symm_apply (w : JamesReducedProduct Y y₀) :
-    (mapHomotopyEquiv hf hgf hfg).symm w =
-      map g (hf ▸ hgf.fst_eq_snd (Set.mem_singleton x₀)) w :=
+    (mapHomotopyEquiv hf hgf hfg).symm w = map g (hgf.apply_eq_of_comp hf) w :=
   (rfl)
 
 /-- A pointed homotopy left inverse induces a pointed homotopy left inverse on each stage. -/
-theorem homotopicRel_comp_filtrationMap_id (r : ℕ) :
-    let hg : g y₀ = x₀ := hf ▸ hgf.fst_eq_snd (Set.mem_singleton x₀)
-    ((filtrationMap g hg r).comp (filtrationMap f hf r)).HomotopicRel
+theorem filtrationMap_comp_filtrationMap_homotopicRel_id (r : ℕ) :
+    ((filtrationMap g (hgf.apply_eq_of_comp hf) r).comp (filtrationMap f hf r)).HomotopicRel
       (ContinuousMap.id _) {⟨1, one_mem_filtration r⟩} := by
+  rw [← filtrationMap_comp g (hgf.apply_eq_of_comp hf) f hf, ← filtrationMap_id]
   obtain ⟨H⟩ := hgf
-  intro hg
-  rw [← filtrationMap_comp g hg f hf, ← filtrationMap_id]
   exact ⟨filtrationMapHomotopy _ H r⟩
 
 /-- Each stage `J_r` depends only on the pointed homotopy type. Its comparison maps
 are the restrictions of the maps on the full James reduced products. -/
 def filtrationMapHomotopyEquiv (r : ℕ) : filtration X x₀ r ≃ₕ filtration Y y₀ r :=
-  have hg : g y₀ = x₀ := hf ▸ hgf.fst_eq_snd (Set.mem_singleton x₀)
+  have hg := hgf.apply_eq_of_comp hf
   { toFun := filtrationMap f hf r
     invFun := filtrationMap g hg r
-    left_inv := (homotopicRel_comp_filtrationMap_id hf hgf r).homotopic
-    right_inv := (homotopicRel_comp_filtrationMap_id hg hfg r).homotopic }
+    left_inv := (filtrationMap_comp_filtrationMap_homotopicRel_id hf hgf r).homotopic
+    right_inv := (filtrationMap_comp_filtrationMap_homotopicRel_id hg hfg r).homotopic }
 
 @[simp]
 theorem filtrationMapHomotopyEquiv_apply (r : ℕ) (w : filtration X x₀ r) :
@@ -172,7 +167,7 @@ theorem filtrationMapHomotopyEquiv_apply (r : ℕ) (w : filtration X x₀ r) :
 @[simp]
 theorem filtrationMapHomotopyEquiv_symm_apply (r : ℕ) (w : filtration Y y₀ r) :
     (filtrationMapHomotopyEquiv hf hgf hfg r).symm w =
-      filtrationMap g (hf ▸ hgf.fst_eq_snd (Set.mem_singleton x₀)) r w :=
+      filtrationMap g (hgf.apply_eq_of_comp hf) r w :=
   (rfl)
 
 end Equivalence
