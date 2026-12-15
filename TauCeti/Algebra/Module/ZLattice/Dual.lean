@@ -12,6 +12,8 @@ public import Mathlib.NumberTheory.Real.Irrational
 public import TauCeti.Algebra.Module.ZLattice.Basic
 public import TauCeti.Analysis.InnerProductSpace.Nondegenerate
 import TauCeti.LinearAlgebra.Basis.RestrictScalars
+import TauCeti.Topology.Algebra.Module.DiscreteSubgroup
+import TauCeti.Topology.Algebra.Module.Submodule
 
 /-!
 # The dual lattice in a real inner product space
@@ -81,6 +83,8 @@ defined from it.
 * `ZLattice.mem_dual_of_mem_orthogonal_span`: a vector orthogonal to `L` lies in `L^∨`.
 * `ZLattice.dual_dual`: the dual of the dual of a discrete lattice in a finite-dimensional space is
   the lattice itself.
+* `ZLattice.exists_mem_dual_inner_ne_zero`: the dual of a discrete lattice in a finite-dimensional
+  space separates points: every nonzero vector pairs nontrivially with some vector of `L^∨`.
 * `ZLattice.span_eq_top_of_finite_quotient_smul_submoduleOf_dual`: a lattice in a
   finite-dimensional space with finite quotient `L^∨ ⧸ (cL ∩ L^∨)`, for some real `c`, spans the
   space.
@@ -490,6 +494,17 @@ theorem dual_dual : dual (dual L) = L := by
     obtain ⟨m, hm⟩ := hy z hz
     exact ⟨m, by simpa using hm⟩
   simpa using (ZLattice.mem_comap ℝ L K.subtype).mp hyL
+
+omit [IsZLattice ℝ L] in
+/-- **The dual of a discrete lattice separates points.** For a discrete lattice `L` in a
+finite-dimensional space, full or not, every nonzero vector has nonzero inner product with some
+vector of `L^∨`. -/
+theorem exists_mem_dual_inner_ne_zero {x : E} (hx : x ≠ 0) : ∃ y ∈ dual L, ⟪y, x⟫ ≠ 0 := by
+  by_contra! h
+  have hmem (r : ℝ) : r • x ∈ L := by
+    rw [← dual_dual L, mem_dual]
+    exact fun y hy ↦ ⟨0, by rw [real_inner_smul_left, real_inner_comm, h y hy]; simp⟩
+  exact hx (L.toAddSubgroup.eq_zero_of_forall_smul_mem fun r ↦ L.mem_toAddSubgroup.2 (hmem r))
 
 end FiniteDimensional
 

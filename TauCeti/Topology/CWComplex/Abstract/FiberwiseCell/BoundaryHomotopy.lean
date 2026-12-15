@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Topology.CWComplex.Abstract.FiberwiseCell.Attachment
+public import TauCeti.Topology.CWComplex.Abstract.FiberwiseCell.Reattachment.Basic
 import TauCeti.Topology.Circle.Degree
 import TauCeti.Topology.Homotopy.Homotopic.Rel
 
@@ -42,8 +42,9 @@ hypothesis that the comparison map `(P × A) ∪_{α₀} ⨆ᵢ (P × D^{k i}) �
 inverse relative to `P × A`. In the example the comparison map goes to the contractible space `ℂ`,
 so it has none. For Morse cells, Milnor's cell attachment theorem supplies such a left inverse,
 and the reattachment class does not depend on the homotopies of the characteristic maps in the upper
-sublevel (`TauCeti.homotopicRel_morseCellReattachment_morseCellReattachment`). Without such a left
-inverse, as in the example, the boundary homotopy is part of the data that determines the class.
+sublevel (`TauCeti.homotopicRel_morseCellReattachment_morseCellReattachment`).
+Without such a left inverse, as in the example, the boundary homotopy is part of the data that
+determines the class.
 
 ## Main results
 

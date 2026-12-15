@@ -42,8 +42,9 @@ is injective (`TauCeti.IntegralLattice.doubleCosetClass_injective`), with image 
 lattices in the genus of `L` which lie on the quadratic space `(V, B)` of `L` itself
 (`TauCeti.IntegralLattice.mem_range_doubleCosetClass_iff`). Every class of the genus has such a
 representative as soon as the rational forms of the lattices in the genus are isometric to that of
-`L`, which is what makes this map a bijection onto the genus; that comparison of rational forms is
-not proved here.
+`L`, which is what makes this map a bijection onto the genus. For nondegenerate `L` such
+representatives are provided by `TauCeti.IntegralLattice.SameGenus.exists_isometry_form_eq` in
+`TauCeti.NumberTheory.IntegralLattice.RationalForm`.
 
 The same holds for proper classes and the special orthogonal group. Every local stabilizer
 `K_p(L)` meets both cosets of `SO(V_p)` in `O(V_p)` as soon as `V ≠ 0`, so every element of

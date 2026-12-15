@@ -116,7 +116,9 @@ theorem W1p.exists_isCompactOperator_value_smul_of_w1p_of_isLipschitzDomainWith
       hps hΩ hb
   exact W1p.exists_isCompactOperator_value_smul_of_memLp_of_isLipschitzDomainWith hΩ hb
     ((lt_add_one _).trans_le (le_max_left _ _)) (le_max_right _ _)
-    ((hC α).trans_lt (by finiteness))
+    ((memLp_iff_eLpNorm_of_ne_zero (ENNReal.coe_ne_zero.2
+      ((add_pos_of_nonneg_of_pos zero_le one_pos).trans_le (le_max_left _ _)).ne')).2
+      ((hC α).trans_lt (by finiteness)))
 
 /-- **Compact multiplication by `W^{m+1,p}` coefficients on bounded Lipschitz domains, every
 finite `q`.** Let `Ω ⊆ ℝ × E` be a bounded Lipschitz domain, `n = dim (ℝ × E)`, `1 ≤ p ≤ ∞` with
@@ -148,7 +150,8 @@ theorem W1p.exists_isCompactOperator_value_smul_of_wkp_of_isLipschitzDomainWith
   have h := ENNReal.inv_le_inv_mul_add_and_inv_mul_le_inv hnr
   rw [hr] at h
   obtain ⟨T, hT⟩ :=
-    Wkp.exists_w1pEmbeddingL_of_isLipschitzDomainWith m ENNReal.coe_ne_top h.1 h.2 hΩ hb
+    Wkp.exists_w1pEmbeddingL_of_isLipschitzDomain (mu := volume) m ENNReal.coe_ne_top h.1 h.2
+      hΩ.isLipschitzDomain hb
   have hnr' : (finrank ℝ (WithLp 2 (ℝ × E)) : ℝ≥0∞) ≤
       (((m + 1 : ℕ) * p.toNNReal : ℝ≥0) : ℝ≥0∞) := by
     exact_mod_cast hnr

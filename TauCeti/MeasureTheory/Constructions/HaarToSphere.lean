@@ -53,6 +53,8 @@ Public formalization references:
   the sphere variable outermost.
 * `TauCeti.integral_eq_integral_Ioi_integral_toSphere`: integration in polar coordinates, with
   the radial variable outermost.
+* `TauCeti.integrable_iff_integrable_prod_toSphere`: a function is integrable if and only if its
+  transport to the product of the unit sphere and the positive half-line is integrable.
 * `TauCeti.lintegral_volumeIoiPow`, `TauCeti.lintegral_eq_lintegral_toSphere_lintegral_Ioi`: the
   analogues of the first two for nonnegative functions, with no integrability hypothesis.
 * `TauCeti.lintegral_fun_norm_addHaar`: the lower integral of a radial function `x ↦ f ‖x‖` is
@@ -74,6 +76,8 @@ Public formalization references:
   shell about the origin in polar coordinates.
 * `TauCeti.integrableOn_fun_norm_sub_addHaar`: a function of the distance to a point `c` is
   integrable on a ball about `c` if and only if its radial integrand is integrable.
+* `TauCeti.setIntegral_ball_fun_norm_addHaar`: the integral of a radial function over a ball about
+  the origin in polar coordinates.
 * `MeasureTheory.LocallyIntegrable.locallyIntegrableOn_Ioi_of_comp_norm`: the profile of a
   locally integrable radial function is locally integrable on `(0, ∞)`.
 * `TauCeti.integrable_iff_integrableOn_Ioi_of_radial`,
@@ -236,6 +240,26 @@ theorem ae_restrict_preimage_norm {S : Set ℝ} (hS : MeasurableSet S) {P : ℝ 
   (ae_restrict_iff' (measurable_norm hS)).2
     (quasiMeasurePreserving_norm.ae ((ae_restrict_iff' hS).1 hP))
 
+omit [NormedSpace ℝ F] [Nontrivial E] in
+/-- **Polar coordinates for integrability.** A function is integrable for `μ` if and only if its
+transport `(u, r) ↦ f (r • u)` is integrable for the product of `μ.toSphere` and the radial
+measure. -/
+theorem integrable_iff_integrable_prod_toSphere (f : E → F) :
+    Integrable f μ ↔
+      Integrable (fun p : sphere (0 : E) 1 × Ioi (0 : ℝ) ↦ f ((p.2 : ℝ) • (p.1 : E)))
+        (μ.toSphere.prod (Measure.volumeIoiPow (Module.finrank ℝ E - 1))) := by
+  rcases subsingleton_or_nontrivial E with hE | hE
+  · have : IsEmpty (sphere (0 : E) 1) :=
+      ⟨fun θ ↦ by simpa [Subsingleton.elim (θ : E) 0] using norm_eq_of_mem_sphere θ⟩
+    exact iff_of_true .of_subsingleton .of_isEmpty
+  have hg : (fun p : sphere (0 : E) 1 × Ioi (0 : ℝ) ↦ f ((p.2 : ℝ) • (p.1 : E))) ∘
+      homeomorphUnitSphereProd E = f ∘ Subtype.val :=
+    funext fun x ↦ congrArg f (homeomorphUnitSphereProd_snd_smul_fst x)
+  rw [← μ.measurePreserving_homeomorphUnitSphereProd.integrable_comp_emb
+    (homeomorphUnitSphereProd E).measurableEmbedding, hg,
+    ← integrableOn_iff_comap_subtypeVal (measurableSet_singleton _).compl, IntegrableOn,
+    restrict_compl_singleton]
+
 /-- The polar-coordinate identification of `μ` with the product of `μ.toSphere` and the radial
 measure, for an integrable function: the transported integrand is integrable for the product
 measure, and integrates to `∫ f ∂μ`. -/
@@ -249,19 +273,14 @@ theorem integrable_and_integral_eq_integral_prod_toSphere (f : E → F)
   have hmp := μ.measurePreserving_homeomorphUnitSphereProd
   have hemb := (homeomorphUnitSphereProd E).measurableEmbedding
   set g : sphere (0 : E) 1 × Ioi (0 : ℝ) → F := fun p ↦ f ((p.2 : ℝ) • (p.1 : E))
-  have hg : g ∘ homeomorphUnitSphereProd E = f ∘ Subtype.val := by
-    funext x
-    exact congrArg f (homeomorphUnitSphereProd_snd_smul_fst x)
-  refine ⟨?_, ?_⟩
-  · rw [← hmp.integrable_comp_emb hemb, hg,
-      ← integrableOn_iff_comap_subtypeVal (measurableSet_singleton _).compl]
-    exact hf.integrableOn
+  refine ⟨(integrable_iff_integrable_prod_toSphere f).1 hf, ?_⟩
   calc ∫ x, f x ∂μ = ∫ x : ({0}ᶜ : Set E), f x ∂(μ.comap Subtype.val) := by
         rw [integral_subtype_comap (measurableSet_singleton _).compl f,
           restrict_compl_singleton]
     _ = ∫ p, g p ∂(μ.toSphere.prod (Measure.volumeIoiPow k)) := by
         rw [← hmp.integral_comp hemb g]
-        exact integral_congr_ae (ae_of_all _ fun x ↦ (congrFun hg x).symm)
+        exact integral_congr_ae (ae_of_all _ fun x ↦
+          (congrArg f (homeomorphUnitSphereProd_snd_smul_fst x)).symm)
 
 /-- **Integration in polar coordinates.** An integrable function on a finite-dimensional real
 normed space is integrated by first integrating along each ray `r ↦ r • u`, against the radial
@@ -402,6 +421,19 @@ theorem integrableOn_fun_norm_sub_addHaar {f : ℝ → F} {c : E} {r : ℝ} :
     ← (measurePreserving_add_right μ c).integrableOn_comp_preimage
       (measurableEmbedding_addRight c), preimage_add_right_ball, sub_self]
   simp only [Function.comp_def, add_sub_cancel_right]
+
+/-- **A radial function over a ball in polar coordinates.** The integral of `x ↦ f ‖x‖` over
+`ball 0 R` is `d μ(ball 0 1) ∫_{(0, R)} r ^ (d - 1) f r dr`. No integrability is assumed. This
+restricts Mathlib's `MeasureTheory.integral_fun_norm_addHaar` to a ball. -/
+theorem setIntegral_ball_fun_norm_addHaar (f : ℝ → F) (R : ℝ) :
+    ∫ x in ball (0 : E) R, f ‖x‖ ∂μ = Module.finrank ℝ E • μ.real (ball (0 : E) 1) •
+      ∫ r in Ioo 0 R, r ^ (Module.finrank ℝ E - 1) • f r := by
+  have hind : (ball (0 : E) R).indicator (fun x ↦ f ‖x‖) = fun x ↦ (Iio R).indicator f ‖x‖ := by
+    ext x
+    simp only [indicator, mem_ball_zero_iff, mem_Iio]
+  rw [← integral_indicator measurableSet_ball, hind, integral_fun_norm_addHaar μ]
+  simp_rw [← indicator_smul_apply (Iio R) (fun r : ℝ ↦ r ^ (Module.finrank ℝ E - 1)) f]
+  rw [setIntegral_indicator measurableSet_Iio, Ioi_inter_Iio]
 
 /-- The profile of a locally integrable radial function is locally integrable on `(0, ∞)`. -/
 theorem _root_.MeasureTheory.LocallyIntegrable.locallyIntegrableOn_Ioi_of_comp_norm {V : ℝ → F}
@@ -599,6 +631,12 @@ theorem toSphere_singleton [FiniteDimensional ℝ E] [μ.IsAddHaarMeasure]
   rw [Set.smul_singleton]
   rintro _ ⟨r, -, rfl⟩
   exact Submodule.smul_mem _ r (Submodule.mem_span_singleton_self _)
+
+/-- In a nontrivial space, the unit sphere has positive surface measure. -/
+theorem toSphere_real_univ_pos [FiniteDimensional ℝ E] [μ.IsAddHaarMeasure] [Nontrivial E] :
+    0 < μ.toSphere.real univ := by
+  have : NeZero μ.toSphere := ⟨μ.toSphere_ne_zero⟩
+  exact measureReal_univ_pos
 
 end MeasureTheory.Measure
 

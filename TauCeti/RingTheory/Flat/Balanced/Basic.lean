@@ -228,4 +228,10 @@ theorem balancedFlat_iff_flat {R N : Type*} [CommRing R] [AddCommGroup N] [Modul
     BalancedFlat R N ↔ _root_.Module.Flat R N := by
   rw [balancedFlat_iff_equational_criterion, _root_.Module.Flat.iff_forall_isTrivialRelation]
 
+/-- Over a commutative ring, a flat module in the sense of Mathlib's `Module.Flat` is flat in the
+sense of balanced tensor products with right ideals. -/
+instance BalancedFlat.of_flat {R N : Type*} [CommRing R] [AddCommGroup N] [Module R N]
+    [_root_.Module.Flat R N] : BalancedFlat R N :=
+  balancedFlat_iff_flat.mpr ‹_›
+
 end TauCeti.Module

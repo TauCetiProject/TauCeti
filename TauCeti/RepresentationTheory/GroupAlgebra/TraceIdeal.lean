@@ -9,9 +9,12 @@ public import Mathlib.Algebra.MvPolynomial.Basic
 public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import Mathlib.LinearAlgebra.Matrix.Trace
+public import TauCeti.RepresentationTheory.GroupAlgebra.TieIdeal
 
+import TauCeti.Algebra.Algebra.Hom
 import TauCeti.LinearAlgebra.Finsupp.LinearCombination
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Family
+import TauCeti.RepresentationTheory.GroupAlgebra.MatrixCoordinates
 
 /-!
 # Trace ideals and common Ribet elements
@@ -52,6 +55,18 @@ soon as `S` contains the families of the characteristic coefficients of the `u_x
 * `TauCeti.IsTraceIdeal.C_smul_trace_linearCombination_mem`,
   `TauCeti.IsTraceIdeal.tie_linearCombination_mem`: a trace ideal contains the traces of `p` and
   of the ties against every `O`-linear combination of the `u_x(g)`.
+* `TauCeti.IsTraceIdeal.map_mem`: the algebra of a trace ideal contains the constant families of
+  the polynomials over `O`, read over `L`.
+* `TauCeti.IsTraceIdeal.exists_mvPolynomial_subalgebra_submodule`: hence the algebra and the
+  module of a trace ideal can be read over `R_J = O[X_j]`.
+* `TauCeti.IsTraceIdeal.map_charpoly_coeff_mem`: for algebra maps `U x : R_J[G] → M_σ(R_J)`
+  extending matrices `u x g` over `O`, the algebra of a trace ideal for the `u x g` read over `L`
+  contains the characteristic coefficients of the `U x g`, read over `L`.
+* `TauCeti.IsTraceIdeal.tieIdeal_le`: for algebra maps `U x : R_J[G] → M_σ(R_J)`,
+  `R_J = O[X_j]`, extending matrices `u x g` over `O`, and a trace ideal for the `u x g` read over
+  `L`, every element of the tie ideal (`TauCeti.tieIdeal`) of the `U x` for `ρ₀` is the sum of an
+  element of the left ideal spanned by the `w` whose trace families, read over `L`, lie in the
+  trace ideal, and of `r ρ₀` for some `r` in the augmentation ideal.
 * `TauCeti.isCommonRibetElement_det`: for the determinant families, the conditions in `S` and on
   `𝓧` hold as soon as `S` contains the characteristic coefficients and every `u_x`, `x ∈ 𝓧`, fixes
   one basis vector; only the conditions on `f` remain.
@@ -66,7 +81,11 @@ soon as `S` contains the families of the characteristic coefficients of the `u_x
   Astérisque 324 (2009), Chapter 1.
 * The definitions follow `New.Selmer.IsTraceIdeal` and `New.Selmer.IsCommonRibetElement` in the
   file `src/New/Congruences/FirstOrder/FittingBlock.lean` of grh-lean
-  (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC).
+  (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC);
+  `TauCeti.IsTraceIdeal.map_mem` follows `New.Selmer.exists_ringHom_comp_eq_algebraMap` in
+  `src/New/Congruences/FirstOrder/RibetLemma.lean`, and `TauCeti.IsTraceIdeal.tieIdeal_le` follows
+  `New.Selmer.tieIdeal_le` in `src/New/Congruences/FirstOrder/RibetMatrices.lean`, at commit
+  `72fead102f663d5c7a407964a13dc0cf9d977207`.
 -/
 
 public section
@@ -113,6 +132,38 @@ theorem mono (h : IsTraceIdeal 𝒥 u p τ φ k ε) (h𝒥 : 𝒥 ≤ 𝒥') : I
   C_charpoly_coeff_mem := h.C_charpoly_coeff_mem
   C_smul_trace_mem g := h𝒥 (h.C_smul_trace_mem g)
   tie_mem g i := h𝒥 (h.tie_mem g i)
+
+/-- The algebra of a trace ideal contains the constant families of the polynomials over `O`, read
+over `L`. -/
+theorem map_mem (h : IsTraceIdeal 𝒥 u p τ φ k ε) (c : MvPolynomial J O) :
+    (fun _ : Y ↦ MvPolynomial.map (algebraMap O L) c) ∈ S := by
+  induction c using MvPolynomial.induction_on with
+  | C a => simpa [MvPolynomial.algebraMap_eq, Pi.algebraMap_def] using S.algebraMap_mem a
+  | add c c' hc hc' => simpa only [map_add, Pi.add_def] using add_mem hc hc'
+  | mul_X c j hc =>
+    simpa only [map_mul, MvPolynomial.map_X, Pi.mul_def] using mul_mem hc (h.X_mem j)
+
+attribute [local instance] MvPolynomial.algebraMvPolynomial in
+/-- The algebra `S` and the module `𝒥` of a trace ideal can be read over `R_J = O[X_j]`, which
+acts on `L[X_j]` through `MvPolynomial.map` (`MvPolynomial.algebraMvPolynomial`): some
+`R_J`-subalgebra `S'` has the members of `S`, and some `S'`-submodule `𝒥'` has the members of
+`𝒥`. -/
+theorem exists_mvPolynomial_subalgebra_submodule (h : IsTraceIdeal 𝒥 u p τ φ k ε) :
+    ∃ (S' : Subalgebra (MvPolynomial J O) (Y → MvPolynomial J L))
+      (𝒥' : Submodule S' (Y → MvPolynomial J L)),
+      (∀ v, v ∈ S' ↔ v ∈ S) ∧ ∀ v, v ∈ 𝒥' ↔ v ∈ 𝒥 := by
+  let S' : Subalgebra (MvPolynomial J O) (Y → MvPolynomial J L) :=
+    { S with
+      algebraMap_mem' c := by
+        rw [Pi.algebraMap_def, MvPolynomial.algebraMap_def]
+        exact h.map_mem c }
+  -- `c ∈ S'` and `⟨c, c.property⟩ ∈ S` both act as `c`.
+  let 𝒥' : Submodule S' (Y → MvPolynomial J L) :=
+    { 𝒥.toAddSubmonoid with
+      smul_mem' c v hv := by
+        rw [Subalgebra.smul_def, ← Subalgebra.smul_def (⟨c, c.property⟩ : S)]
+        exact 𝒥.smul_mem _ hv }
+  exact ⟨S', 𝒥', fun _ ↦ Iff.rfl, fun _ ↦ Iff.rfl⟩
 
 /-- A trace ideal contains the families of the traces of `p • ∑_g θ_g • u x g`, for every
 finitely supported `θ`. -/
@@ -243,5 +294,139 @@ theorem isCommonRibetElement_det [Fintype J] [Monoid G] {𝒥 : Submodule S (Y �
   coeff_eq := hπ
 
 end Families
+
+/-! ### The tie ideal against a trace ideal -/
+
+section TieIdeal
+
+open _root_.MonoidAlgebra
+
+variable {O L Y G J K σ : Type*} [CommRing O] [CommRing L] [Algebra O L] [Monoid G]
+  [Fintype σ] [DecidableEq σ] {S : Subalgebra O (Y → MvPolynomial J L)}
+  {𝒥 : Submodule S (Y → MvPolynomial J L)} {u : Y → G → Matrix σ σ O} {p : O} {κ : K → J}
+  {τ φ : K → G} {ε : J → Polynomial O}
+  {U : Y → (MvPolynomial J O)[G] →ₐ[MvPolynomial J O] Matrix σ σ (MvPolynomial J O)}
+
+namespace IsTraceIdeal
+
+variable {u' : Y → G → Matrix σ σ L}
+
+/-- The trace families `x ↦ tr U x v`, read over `L`, that lie in a trace ideal are stable under
+multiplication by `R_J`. -/
+private theorem map_trace_smul_mem (h : IsTraceIdeal 𝒥 u' p τ φ κ ε) (c : MvPolynomial J O)
+    {v : (MvPolynomial J O)[G]}
+    (hv : (fun x ↦ MvPolynomial.map (algebraMap O L) (U x v).trace) ∈ 𝒥) :
+    (fun x ↦ MvPolynomial.map (algebraMap O L) (U x (c • v)).trace) ∈ 𝒥 := by
+  have hcv : (fun x ↦ MvPolynomial.map (algebraMap O L) (U x (c • v)).trace) =
+      (⟨_, h.map_mem c⟩ : S) • fun x ↦ MvPolynomial.map (algebraMap O L) (U x v).trace := by
+    ext1 x
+    simp [Matrix.trace_smul, Subalgebra.smul_def]
+  rw [hcv]
+  exact 𝒥.smul_mem _ hv
+
+/-- A trace ideal contains the trace families of the `p v`, `v ∈ R_J[G]`. -/
+private theorem map_trace_p_smul_mem
+    (h : IsTraceIdeal 𝒥 (fun x g ↦ (u x g).map (algebraMap O L)) p τ φ κ ε)
+    (hU : ∀ x g, U x (single g 1) = (u x g).map (algebraMap O (MvPolynomial J O)))
+    (v : (MvPolynomial J O)[G]) :
+    (fun x ↦ MvPolynomial.map (algebraMap O L) (U x (p • v)).trace) ∈ 𝒥 := by
+  induction v using MonoidAlgebra.induction_linear with
+  | zero => simp [← Pi.zero_def]
+  | add v v' hv hv' => simpa [smul_add, ← Pi.add_def] using add_mem hv hv'
+  | single g c =>
+    rw [← MonoidAlgebra.smul_of, MonoidAlgebra.of_apply, smul_comm]
+    refine h.map_trace_smul_mem c ?_
+    have hg : (fun x ↦ MvPolynomial.map (algebraMap O L) (U x (p • single g 1)).trace) =
+        fun x ↦ MvPolynomial.C (p • ((u x g).map (algebraMap O L)).trace) := by
+      ext1 x
+      rw [AlgHom.map_smul_of_tower, hU, Matrix.trace_smul, ← AddMonoidHom.map_trace,
+        ← AddMonoidHom.map_trace]
+      simp [MvPolynomial.algebraMap_eq, Algebra.smul_def]
+    rw [hg]
+    exact h.C_smul_trace_mem g
+
+/-- A trace ideal contains the trace families of the ties times the `g ∈ G`. -/
+private theorem map_trace_tie_mul_mem
+    (h : IsTraceIdeal 𝒥 (fun x g ↦ (u x g).map (algebraMap O L)) p τ φ κ ε)
+    (hU : ∀ x g, U x (single g 1) = (u x g).map (algebraMap O (MvPolynomial J O))) (k : K)
+    (g : G) :
+    (fun x ↦ MvPolynomial.map (algebraMap O L) (U x ((single (τ k) 1 - 1 -
+      (MvPolynomial.X (κ k) : MvPolynomial J O) • (Polynomial.aeval
+        (single (φ k) (1 : MvPolynomial J O)) (ε (κ k)) * (single (φ k) 1 - 1))) *
+          single g 1)).trace) ∈ 𝒥 := by
+  set t : (MvPolynomial J O)[G] := single (τ k) 1 - 1 - (MvPolynomial.X (κ k) : MvPolynomial J O) •
+    (Polynomial.aeval (single (φ k) (1 : MvPolynomial J O)) (ε (κ k)) * (single (φ k) 1 - 1))
+    with ht
+  -- The image of the tie times `g` is that of an identity of matrices over `O`.
+  let Φ : Matrix σ σ O →ₐ[O] Matrix σ σ (MvPolynomial J O) :=
+    (Algebra.ofId O (MvPolynomial J O)).mapMatrix
+  have hΦ (x : Y) (g : G) : U x (single g 1) = Φ (u x g) := map_single_one_eq_mapMatrix hU x g
+  have haeval (x : Y) (P : Polynomial O) (h : G) :
+      U x (Polynomial.aeval (single h 1) P) = Φ (Polynomial.aeval (u x h) P) := by
+    rw [← AlgHom.restrictScalars_apply O, ← Polynomial.aeval_algHom_apply,
+      AlgHom.restrictScalars_apply, hΦ, Polynomial.aeval_algHom_apply]
+  have hcomm (x : Y) : Polynomial.aeval (u x (φ k)) ((Polynomial.X - 1) * ε (κ k)) =
+      Polynomial.aeval (u x (φ k)) (ε (κ k)) * (u x (φ k) - 1) := by
+    rw [mul_comm, Polynomial.aeval_mul, map_sub, Polynomial.aeval_X, map_one]
+  have himage (x : Y) : U x (t * single g 1) =
+      Φ ((u x (τ k) - 1) * u x g) - (MvPolynomial.X (κ k) : MvPolynomial J O) •
+        Φ (Polynomial.aeval (u x (φ k)) ((Polynomial.X - 1) * ε (κ k)) * u x g) := by
+    rw [ht, hcomm]
+    simp only [map_mul, map_sub, map_one, map_smul, haeval, hΦ, sub_mul, smul_mul_assoc]
+  have hF_Φ (A : Matrix σ σ O) :
+      MvPolynomial.map (algebraMap O L) (Φ A).trace =
+        MvPolynomial.C (A.map (algebraMap O L)).trace := by
+    simp [Φ, ← AddMonoidHom.map_trace, MvPolynomial.algebraMap_eq]
+  have htie : (fun x ↦ MvPolynomial.map (algebraMap O L) (U x (t * single g 1)).trace) =
+      fun x ↦ MvPolynomial.C (((u x (τ k)).map (algebraMap O L) - 1) *
+          (u x g).map (algebraMap O L)).trace -
+        MvPolynomial.X (κ k) * MvPolynomial.C ((Polynomial.aeval
+          ((u x (φ k)).map (algebraMap O L)) ((Polynomial.X - 1) * ε (κ k)) *
+            (u x g).map (algebraMap O L)).trace) := by
+    ext1 x
+    -- Read the two traces over `L`, then compare the matrices over `L`.
+    simp only [himage, Matrix.trace_sub, Matrix.trace_smul, map_sub, smul_eq_mul,
+      map_mul (MvPolynomial.map (algebraMap O L)), MvPolynomial.map_X, hF_Φ]
+    simp only [← Algebra.coe_ofId, ← AlgHom.mapMatrix_apply, map_mul, map_sub, map_one,
+      Polynomial.aeval_algHom_apply]
+  rw [htie]
+  exact h.tie_mem g k
+
+/-- The algebra of a trace ideal for the `u x g` read over `L` contains the families of the
+coefficients of the characteristic polynomials of the `U x g`, read over `L`. -/
+theorem map_charpoly_coeff_mem
+    (h : IsTraceIdeal 𝒥 (fun x g ↦ (u x g).map (algebraMap O L)) p τ φ κ ε)
+    (hU : ∀ x g, U x (single g 1) = (u x g).map (algebraMap O (MvPolynomial J O))) (g : G)
+    (n : ℕ) :
+    (fun x ↦ MvPolynomial.map (algebraMap O L) ((U x (single g 1)).charpoly.coeff n)) ∈ S := by
+  simpa [hU, Matrix.charpoly_map, MvPolynomial.algebraMap_eq] using h.C_charpoly_coeff_mem g n
+
+/-- **The tie ideal against a trace ideal.** Let `U x : R_J[G] → M_σ(R_J)` extend the matrices
+`u x g` over `O`, and let `𝒥` be a trace ideal for the `u x g` read over `L`, for `p`, the `τ k`,
+`φ k`, the indices `κ k` and the `ε j`. Then every element of the tie ideal of the `U x` for `ρ₀`
+is the sum of an element of the left ideal spanned by the `w` whose trace families
+`x ↦ tr U x (w g)`, read over `L`, lie in `𝒥` for every `g ∈ G`, and of `r ρ₀` for some `r` in the
+augmentation ideal. -/
+theorem tieIdeal_le (h : IsTraceIdeal 𝒥 (fun x g ↦ (u x g).map (algebraMap O L)) p τ φ κ ε)
+    (hU : ∀ x g, U x (single g 1) = (u x g).map (algebraMap O (MvPolynomial J O)))
+    (ρ₀ : (MvPolynomial J O)[G]) :
+    tieIdeal U p κ τ φ ε ρ₀ ≤ Submodule.span (MvPolynomial J O)[G]
+        {w | ∀ g : G,
+          (fun x ↦ MvPolynomial.map (algebraMap O L) (U x (w * single g 1)).trace) ∈ 𝒥} ⊔
+      Submodule.map (LinearMap.mulRight _ ρ₀)
+        (RingHom.ker (augmentation (MvPolynomial J O) G)) := by
+  refine tieIdeal_le_iff.2 ⟨fun w hw ↦ ?_, fun r _ ↦ ?_, fun k ↦ ?_, fun r hr ↦ ?_⟩
+  · refine Submodule.mem_sup_left (Submodule.subset_span fun g ↦ ?_)
+    have hw' (x : Y) : U x w = 0 := RingHom.mem_ker.1 (Submodule.mem_iInf _ |>.1 hw x)
+    simp [hw', ← Pi.zero_def]
+  · refine Submodule.mem_sup_left (Submodule.subset_span fun g ↦ ?_)
+    rw [smul_mul_assoc]
+    exact h.map_trace_p_smul_mem hU _
+  · exact Submodule.mem_sup_left (Submodule.subset_span (h.map_trace_tie_mul_mem hU k))
+  · exact Submodule.mem_sup_right ⟨r, hr, rfl⟩
+
+end IsTraceIdeal
+
+end TieIdeal
 
 end TauCeti

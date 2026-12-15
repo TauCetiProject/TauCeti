@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Measure.PositiveDensity
 public import TauCeti.MeasureTheory.Function.MemLpLoc
+import TauCeti.Geometry.Manifold.ChartedSpace
 import TauCeti.Geometry.Manifold.ExtChartAt.ExtendCoordChange
 import TauCeti.Geometry.Manifold.ExtChartAt.PartialHomeomorph
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
@@ -160,16 +161,9 @@ theorem memLpLoc_extend_target_inter_of_mem_maximalAtlas
     MemLpLoc p ((e'.extend I).target ∩ (e'.extend I).symm ⁻¹' e.source)
       (u ∘ (e'.extend I).symm) := by
   have hΩ := e'.isOpen_extend_target_inter_preimage (I := I) e.open_source
-  -- The chart change `e ∘ e'⁻¹` is `C¹` with invertible derivative on this open set.
-  have hΦ : ContDiffOn ℝ 1 (e.extend I ∘ (e'.extend I).symm)
-      ((e'.extend I).target ∩ (e'.extend I).symm ⁻¹' e.source) := by
-    have := I.contDiffOn_extendCoordChange he' he
-    rwa [I.extendCoordChange_source_eq_target_inter_preimage, ModelWithCorners.extendCoordChange,
-      PartialEquiv.coe_trans] at this
-  refine (hu.comp_contDiffOn_diffeo hΩ hΦ (fun y hy ↦ ?_) subset_rfl fun y hy ↦ ?_).congr
-    fun y hy ↦ ?_
+  refine (hu.comp_contDiffOn_diffeo hΩ (I.contDiffOn_extend_comp_extend_symm he' he)
+    (fun y hy ↦ ?_) subset_rfl (e'.mapsTo_extend_comp_extend_symm I e)).congr fun y hy ↦ ?_
   · exact I.det_fderiv_extendCoordChange_ne_zero one_ne_zero he' he (hΩ.interior_eq.symm ▸ hy)
-  · exact (e.extend I).map_source (e.extend_source (I := I) ▸ hy.2)
   · simp only [Function.comp_apply, e.extend_left_inv hy.2]
 
 /-- **Locality in charts.** If every point of the source of a chart `e'` of the `C¹` maximal atlas
@@ -187,31 +181,29 @@ theorem memLpLoc_extend_of_forall_exists (he' : e' ∈ IsManifold.maximalAtlas I
 
 variable [IsManifold I 1 M]
 
-/-- A locally `Lᵖ` function on a manifold is read as a locally `Lᵖ` function in every chart of the
-`C¹` maximal atlas, not only in the preferred charts. -/
-theorem MemLpLocM.memLpLoc_extend (hu : MemLpLocM I p u)
-    (he : e ∈ IsManifold.maximalAtlas I 1 M) :
-    MemLpLoc p (e.extend I).target (u ∘ (e.extend I).symm) :=
-  memLpLoc_extend_of_forall_exists he fun x _ ↦
-    ⟨chartAt H x, IsManifold.chart_mem_maximalAtlas x, mem_chart_source H x, hu x⟩
-
 /-- Local `Lᵖ` membership on a manifold is local `Lᵖ` membership of the representatives in every
 chart of the `C¹` maximal atlas. -/
 theorem memLpLocM_iff_forall_mem_maximalAtlas :
     MemLpLocM I p u ↔ ∀ e ∈ IsManifold.maximalAtlas I 1 M,
       MemLpLoc p (e.extend I).target (u ∘ (e.extend I).symm) :=
-  ⟨fun hu _ he ↦ hu.memLpLoc_extend he, fun h x ↦ h _ (IsManifold.chart_mem_maximalAtlas x)⟩
+  (forall_mem_iff_of_iUnion_source_eq_univ (fun _ ↦ memLpLoc_extend_of_forall_exists)
+    IsManifold.chart_mem_maximalAtlas (iUnion_source_chartAt H M)).symm
+
+/-- A locally `Lᵖ` function on a manifold is read as a locally `Lᵖ` function in every chart of the
+`C¹` maximal atlas, not only in the preferred charts. -/
+theorem MemLpLocM.memLpLoc_extend (hu : MemLpLocM I p u)
+    (he : e ∈ IsManifold.maximalAtlas I 1 M) :
+    MemLpLoc p (e.extend I).target (u ∘ (e.extend I).symm) :=
+  memLpLocM_iff_forall_mem_maximalAtlas.1 hu e he
 
 /-- **Independence of the atlas.** If the sources of a family of charts of the `C¹` maximal atlas
 cover `M`, a function is locally `Lᵖ` exactly when it is read as a locally `Lᵖ` function in each
 of these charts. -/
 theorem memLpLocM_iff_of_iUnion_source_eq_univ {ι : Sort*} {e : ι → OpenPartialHomeomorph M H}
     (he : ∀ i, e i ∈ IsManifold.maximalAtlas I 1 M) (hcover : ⋃ i, (e i).source = univ) :
-    MemLpLocM I p u ↔ ∀ i, MemLpLoc p ((e i).extend I).target (u ∘ ((e i).extend I).symm) := by
-  refine ⟨fun hu i ↦ hu.memLpLoc_extend (he i), fun h x ↦ ?_⟩
-  refine memLpLoc_extend_of_forall_exists (IsManifold.chart_mem_maximalAtlas x) fun y _ ↦ ?_
-  obtain ⟨i, hi⟩ := mem_iUnion.1 (hcover ▸ mem_univ y)
-  exact ⟨e i, he i, hi, h i⟩
+    MemLpLocM I p u ↔ ∀ i, MemLpLoc p ((e i).extend I).target (u ∘ ((e i).extend I).symm) :=
+  memLpLocM_iff_forall_mem_maximalAtlas.trans <|
+    forall_mem_iff_of_iUnion_source_eq_univ (fun _ ↦ memLpLoc_extend_of_forall_exists) he hcover
 
 end Atlas
 

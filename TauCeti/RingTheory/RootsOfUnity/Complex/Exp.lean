@@ -6,17 +6,21 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.RootsOfUnity.Complex
+import TauCeti.RingTheory.RootsOfUnity.Orthogonality
 
 /-!
-# Powers and compatibility of the complex roots of unity `exp(2πi / m)`
+# Powers, compatibility and orthogonality of the complex roots of unity `exp(2πi / m)`
 
 Mathlib's `Complex.isPrimitiveRoot_exp` says that `exp(2πi / m)` is a primitive `m`-th root of
-unity. This file records its `e`-th power `exp(2πi * (e / d))`, compatibility along divisibility
+unity. This file records the orthogonality sum `∑_{b < q} exp(2πi bn / q) = q · 1_{q ∣ n}`,
+the `e`-th power `exp(2πi * (e / d))`, compatibility along divisibility
 (`exp(2πi / m) ^ (m / n) = exp(2πi / n)` for `n ∣ m` with `m ≠ 0`), and injectivity on natural
 numbers strictly less than `h`.
 
 ## Main results
 
+* `TauCeti.sum_range_exp_two_pi_I_mul_div`: the complete character sum is the modulus if it
+  divides the frequency, and zero otherwise.
 * `TauCeti.exp_two_pi_I_div_pow`: `exp(2πi / d) ^ e = exp(2πi * (e / d))`.
 * `TauCeti.exp_two_pi_I_div_pow_div`: `exp(2πi / m) ^ (m / n) = exp(2πi / n)` for `n ∣ m`,
   `m ≠ 0`.
@@ -24,6 +28,7 @@ numbers strictly less than `h`.
 * `TauCeti.nodup_map_exp_two_pi_I_div`: distinct natural numbers strictly below `h` map to
   distinct complex roots of unity `exp(2πi * (e / h))`.
 * `TauCeti.one_add_exp_two_pi_mul_I_div_ne_zero`: `1 + exp(2πi / l) ≠ 0` for `3 ≤ l`.
+* `TauCeti.infinite_setOf_isOfFinOrder_complex`: the complex roots of unity form an infinite set.
 -/
 
 public section
@@ -76,5 +81,34 @@ theorem one_add_exp_two_pi_mul_I_div_ne_zero {l : ℕ} (hl : 3 ≤ l) :
   have hsq : exp (2 * π * I / l) ^ 2 = 1 := by rw [hζ, neg_one_sq]
   exact (Complex.isPrimitiveRoot_exp l (by omega)).pow_ne_one_of_pos_of_lt two_ne_zero
     (by omega) hsq
+
+/-- There are infinitely many complex roots of unity, since `exp(2πi / (m + 1))` has order
+`m + 1` for each natural number `m`. -/
+theorem infinite_setOf_isOfFinOrder_complex : {z : ℂ | IsOfFinOrder z}.Infinite := by
+  let ζ (m : ℕ) := Complex.exp (2 * Real.pi * Complex.I / (m + 1 : ℕ))
+  have hp (m : ℕ) : IsPrimitiveRoot (ζ m) (m + 1) :=
+    Complex.isPrimitiveRoot_exp _ (Nat.succ_ne_zero _)
+  exact (Set.infinite_range_of_injective (f := ζ) fun m k h ↦
+    Nat.succ.inj ((hp m).eq_orderOf.trans (h ▸ (hp k).eq_orderOf.symm))).mono
+      (by rintro _ ⟨m, rfl⟩; exact (hp m).isOfFinOrder (Nat.succ_ne_zero _))
+
+/-! ### The complete exponential sum -/
+
+/-- The complete exponential sum `∑_{0 ≤ b < q} e(bn/q)` is `q` if `q ∣ n` and `0` otherwise. -/
+theorem sum_range_exp_two_pi_I_mul_div (q : ℕ) (n : ℤ) :
+    ∑ b ∈ Finset.range q, Complex.exp (2 * π * I * ((b * n / q : ℝ) : ℂ)) =
+      if (q : ℤ) ∣ n then (q : ℂ) else 0 := by
+  rcases eq_or_ne q 0 with rfl | hq
+  · simp
+  have hprim := Complex.isPrimitiveRoot_exp q hq
+  have hterm (b : ℕ) : Complex.exp (2 * π * I * ((b * n / q : ℝ) : ℂ)) =
+      (Complex.exp (2 * π * I / q) ^ n) ^ b := by
+    rw [← Complex.exp_intCast_mul, ← Complex.exp_natCast_mul]
+    congr 1
+    push_cast
+    ring
+  simp_rw [hterm]
+  rw [← Fin.sum_univ_eq_sum_range (fun b ↦ (Complex.exp (2 * π * I / q) ^ n) ^ b),
+    hprim.sum_zpow_pow_eq]
 
 end TauCeti

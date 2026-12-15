@@ -9,7 +9,7 @@ import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.FDeriv.Pow
-import TauCeti.Analysis.Calculus.TangentCone.Basic
+import Mathlib.Analysis.Calculus.TangentCone.Deriv
 import TauCeti.Analysis.Optimization.NonlinearProgramming.LinearizedCone
 
 /-!
@@ -59,9 +59,8 @@ example :
 /-- The linearized cone of `{x : ℝ | x ^ 2 ≤ 0}` at `0` is all of `ℝ`, since the derivative of
 `x ^ 2` vanishes at `0`. -/
 example :
-    linearizedCone (fun _ : Unit ↦ fun x : ℝ ↦ x ^ 2) (Empty.elim : Empty → ℝ → ℝ) 0 = univ := by
-  ext d
-  simp
+    linearizedCone (fun _ : Unit ↦ fun x : ℝ ↦ x ^ 2) (Empty.elim : Empty → ℝ → ℝ) 0 = ⊤ :=
+  linearizedCone_eq_top_iff.2 ⟨fun _ _ ↦ ContinuousLinearMap.ext fun _ ↦ by simp, isEmptyElim⟩
 
 /-! ### The cusp -/
 
@@ -71,7 +70,7 @@ linearized cone at `0` is the line `{d | d.2 = 0}` (the gradients of the active 
 `{d | 0 ≤ d.1 ∧ d.2 = 0}`. -/
 example (g : Fin 3 → ℝ × ℝ → ℝ)
     (hg : g = ![fun x ↦ x.2 - x.1 ^ 3, fun x ↦ x.1 ^ 5 - x.2, fun x ↦ -x.2]) :
-    linearizedCone g (Empty.elim : Empty → ℝ × ℝ → ℝ) 0 = {d | d.2 = 0} ∧
+    (linearizedCone g (Empty.elim : Empty → ℝ × ℝ → ℝ) 0 : Set (ℝ × ℝ)) = {d | d.2 = 0} ∧
       posTangentConeAt (feasibleSet g (Empty.elim : Empty → ℝ × ℝ → ℝ)) 0 =
         {d | 0 ≤ d.1 ∧ d.2 = 0} := by
   subst hg
@@ -79,10 +78,11 @@ example (g : Fin 3 → ℝ × ℝ → ℝ)
       fun x ↦ -x.2] (Empty.elim : Empty → ℝ × ℝ → ℝ) ↔
         x.2 ≤ x.1 ^ 3 ∧ x.1 ^ 5 ≤ x.2 ∧ 0 ≤ x.2 := by
     simp [Fin.forall_fin_succ]
-  have hL : linearizedCone ![fun x ↦ x.2 - x.1 ^ 3, fun x ↦ x.1 ^ 5 - x.2, fun x ↦ -x.2]
-      (Empty.elim : Empty → ℝ × ℝ → ℝ) 0 = {d | d.2 = 0} := by
+  have hL : (linearizedCone ![fun x ↦ x.2 - x.1 ^ 3, fun x ↦ x.1 ^ 5 - x.2, fun x ↦ -x.2]
+      (Empty.elim : Empty → ℝ × ℝ → ℝ) 0 : Set (ℝ × ℝ)) = {d | d.2 = 0} := by
     ext d
-    simp only [mem_linearizedCone, Fin.forall_fin_succ, IsEmpty.forall_iff, and_true]
+    simp only [SetLike.mem_coe, mem_linearizedCone, Fin.forall_fin_succ, IsEmpty.forall_iff,
+      and_true]
     simp (disch := first | fun_prop | simp) [fderiv_fun_sub, fderiv_fun_pow, fderiv_snd,
       ← le_antisymm_iff]
   refine ⟨hL, Subset.antisymm (fun d hd ↦ ⟨?_, ?_⟩) fun d ⟨hd₁, hd₂⟩ ↦ ?_⟩
@@ -106,10 +106,9 @@ example (g : Fin 3 → ℝ × ℝ → ℝ)
         ((hasDerivAt_mul_const (x := (0 : ℝ)) d.1).fun_pow 4)
       rw [show d = (d.1, 0) from Prod.ext rfl hd₂]
       simpa using h.hasDerivWithinAt
-    have hfeas : ∃ᶠ τ in 𝓝[>] (0 : ℝ), (τ * d.1, (τ * d.1) ^ 4) ∈
+    have hfeas : ∀ᶠ τ in 𝓝[>] (0 : ℝ), (τ * d.1, (τ * d.1) ^ 4) ∈
         feasibleSet ![fun x ↦ x.2 - x.1 ^ 3, fun x ↦ x.1 ^ 5 - x.2, fun x ↦ -x.2]
           (Empty.elim : Empty → ℝ × ℝ → ℝ) := by
-      refine Eventually.frequently ?_
       have hcont : Continuous fun τ : ℝ ↦ τ * d.1 := by fun_prop
       have hsmall : ∀ᶠ τ in 𝓝[>] (0 : ℝ), τ * d.1 ≤ 1 :=
         ((hcont.tendsto' 0 0 (zero_mul _)).mono_left nhdsWithin_le_nhds).eventually
@@ -119,5 +118,5 @@ example (g : Fin 3 → ℝ × ℝ → ℝ)
       rw [hS]
       exact ⟨pow_le_pow_of_le_one h0 hτ (by norm_num), pow_le_pow_of_le_one h0 hτ (by norm_num),
         by positivity⟩
-    have := hγ.mem_posTangentConeAt hfeas
+    have := hγ.mem_posTangentConeAt rfl hfeas
     rwa [show ((0 : ℝ) * d.1, ((0 : ℝ) * d.1) ^ 4) = 0 by simp] at this

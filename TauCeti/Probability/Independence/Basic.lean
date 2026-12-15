@@ -32,8 +32,11 @@ mass all their measurable cells and preimages have real mass zero
 
 An independent, identically distributed family admits a measurable version agreeing almost
 everywhere at each index, preserving independence and identical distribution
-(`ProbabilityTheory.iIndepFun.exists_measurable_ae_eq_of_identDistrib`). Preimages of measurable
-sets under the coordinates of an independent family are independent events, whether or not the
+(`ProbabilityTheory.iIndepFun.exists_measurable_ae_eq_of_identDistrib`). Without identical
+distribution, an independent family whose coordinates indexed by a set `s` are almost everywhere
+measurable agrees almost everywhere on `s` with a measurable independent family that is constant
+off `s` (`ProbabilityTheory.iIndepFun.exists_measurable_ae_eq`). Preimages of measurable sets
+under the coordinates of an independent family are independent events, whether or not the
 coordinates are measurable (`ProbabilityTheory.iIndepFun.iIndepSet_preimage`).
 
 Under a finite measure, two measurable random variables with countably many values are independent
@@ -218,6 +221,30 @@ theorem iIndepFun.exists_measurable_ae_eq_of_identDistrib {Ω ι α : Type*}
     fun i ↦ ((hid i).aemeasurable_fst.identDistrib_mk.symm.trans (hid i)).trans
       (hid i₀).aemeasurable_fst.identDistrib_mk,
     fun i ↦ (hid i).aemeasurable_fst.identDistrib_mk.symm⟩
+
+/-- An independent family whose coordinates with index in `s` are almost everywhere measurable
+admits a measurable independent family agreeing with it almost everywhere at each index of `s`
+and equal to the constant `c` at every index outside `s`. No measurability is assumed outside
+`s`. -/
+theorem iIndepFun.exists_measurable_ae_eq {Ω ι α : Type*} [MeasurableSpace Ω]
+    [MeasurableSpace α] {P : Measure Ω} {X : ι → Ω → α} (hindep : iIndepFun X P) {s : Set ι}
+    (hX : ∀ i ∈ s, AEMeasurable (X i) P) (c : α) :
+    ∃ X' : ι → Ω → α, (∀ i, Measurable (X' i)) ∧ (∀ i ∈ s, X i =ᵐ[P] X' i) ∧
+      (∀ i ∉ s, X' i = fun _ ↦ c) ∧ iIndepFun X' P := by
+  classical
+  let X' : ι → Ω → α := fun i ↦ if hi : i ∈ s then (hX i hi).mk (X i) else fun _ ↦ c
+  have hX' (i : ι) (hi : i ∈ s) : X i =ᵐ[P] X' i := by
+    simpa [X', hi] using (hX i hi).ae_eq_mk
+  have hX'c (i : ι) (hi : i ∉ s) : X' i = fun _ ↦ c := by simp [X', hi]
+  refine ⟨X', fun i ↦ ?_, hX', hX'c, (hindep.comp (fun i (x : α) ↦ if i ∈ s then x else c)
+    fun i ↦ ?_).congr fun i ↦ ?_⟩
+  · by_cases hi : i ∈ s
+    · simpa [X', hi] using (hX i hi).measurable_mk
+    · simp [hX'c i hi]
+  · by_cases hi : i ∈ s <;> simp only [hi, ↓reduceIte] <;> fun_prop
+  · by_cases hi : i ∈ s
+    · simpa [hi, Function.comp_def] using hX' i hi
+    · simp [hi, hX'c i hi, Function.comp_def]
 
 /-- Preimages of measurable sets under the coordinates of an independent family are independent
 events. The coordinates need not be measurable, so these events need not be measurable in the

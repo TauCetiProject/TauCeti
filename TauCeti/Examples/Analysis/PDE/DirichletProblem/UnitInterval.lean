@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.IntervalDomain
 public import TauCeti.Analysis.Sobolev.W1p.Interval.Trace
-import TauCeti.Analysis.PDE.DirichletProblem
+import TauCeti.Analysis.PDE.DirichletProblem.Poincare
 import TauCeti.Analysis.Sobolev.W1p.Interval.AbsolutelyContinuous
 
 /-!
@@ -253,7 +253,7 @@ theorem ne_zero_of_mem_w1p0Submodule_and_forall_energyFormH1_eq
   have h : (fun x : EuclideanSpace ℝ (Fin 1) => x 0 * (1 - x 0) / 2) =ᵐ[volume.restrict
       (intervalDomain 0 1 : Set (EuclideanSpace ℝ (Fin 1)))] 0 :=
     (mem_w1p0Submodule_and_forall_energyFormH1_eq_iff.1 hu).symm.trans
-      (by rw [W1p.value_zero]; exact Lp.coeFn_zero _ _ _)
+      (by rw [map_zero]; exact Lp.coeFn_zero _ _ _)
   have hint := integral_congr_ae h
   rw [Pi.zero_def, integral_zero, setIntegral_intervalDomain_eq_setIntegral_Ioo,
     ← integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le zero_le_one] at hint

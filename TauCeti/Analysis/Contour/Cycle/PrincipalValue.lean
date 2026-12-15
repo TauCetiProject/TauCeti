@@ -46,6 +46,7 @@ integrand *is* interval-integrable along each generator, the two agree
 * `TauCeti.Contour.Cycle.HasCauchyPV.of_generators` — a per-generator family of principal values
   assembles into the cycle's.
 * `TauCeti.Contour.Cycle.HasCauchyPV.unique` — the value in the predicate is determined.
+* `TauCeti.Contour.Cycle.HasCauchyPV.add_integrand` — principal values add in the integrand.
 * `TauCeti.Contour.Cycle.hasCauchyPV_integral` — where the contour integrand is
   interval-integrable along each generator, the principal value is the ordinary cycle integral.
 
@@ -243,6 +244,18 @@ theorem HasCauchyPV.zsmul {v : ℂ} (h : HasCauchyPV C f v) (n : ℤ) :
   rcases eq_or_ne n 0 with rfl | hn
   · exact absurd hγ (by simp)
   · exact h.1 γ (by rwa [FreeAddCommGroup.support_zsmul n hn] at hγ)
+
+/-- **Additivity in the integrand.** If `f` and `g` have principal values along `C`, so does
+`f + g`, with the sum as value. Contrast `TauCeti.Contour.Cycle.HasCauchyPV.add`, which adds two
+cycles with the same integrand. -/
+theorem HasCauchyPV.add_integrand {g : ℂ → ℂ} {v w : ℂ} (hf : HasCauchyPV C f v)
+    (hg : HasCauchyPV C g w) : HasCauchyPV C (fun z ↦ f z + g z) (v + w) := by
+  have h := HasCauchyPV.of_generators (C := C) (f := fun z ↦ f z + g z)
+    (w := fun γ ↦ TauCeti.Contour.cauchyPV γ γ.a γ.b f + TauCeti.Contour.cauchyPV γ γ.a γ.b g)
+    fun γ hγ ↦ (hf.1 γ hγ).hasCauchyPV_cauchyPV.add (hg.1 γ hγ).hasCauchyPV_cauchyPV
+  refine ⟨h.1, h.2.trans ?_⟩
+  rw [← hf.2, ← hg.2]
+  simp only [cauchyPV_eq_sum_support, smul_add, Finset.sum_add_distrib]
 
 /-- **The principal value extends the ordinary cycle integral.** If the contour integrand of `f`
 is interval-integrable along every curve of the canonical support — as it is when no on-contour

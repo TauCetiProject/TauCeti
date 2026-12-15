@@ -16,6 +16,7 @@ import TauCeti.Data.Finsupp.Weight
 # Dimension of homogeneous and bounded-degree polynomials
 
 The monomial basis of a homogeneous component is indexed by exponent vectors of its degree.
+In degree one, `TauCeti.homogeneousSubmoduleOneBasis` indexes the basis by the variables.
 For two variables this gives dimension `w + 1`, used for the scalar-matrix trace on binary forms.
 Changing the coefficients along a ring homomorphism, `TauCeti.mapHomogeneousSubmodule`, is
 semilinear and sends this basis to the monomial basis over the new ring.
@@ -86,6 +87,21 @@ theorem mapHomogeneousSubmodule_homogeneousMonomialBasis {σ R S : Type*} [CommS
     mapHomogeneousSubmodule f n (homogeneousMonomialBasis n s) = homogeneousMonomialBasis n s :=
   Subtype.ext <| by simp
 
+/-- Changing coefficients along `f` and then along `g` is changing them along `g.comp f`. -/
+@[simp]
+theorem mapHomogeneousSubmodule_mapHomogeneousSubmodule {σ R S T : Type*} [CommSemiring R]
+    [CommSemiring S] [CommSemiring T] (f : R →+* S) (g : S →+* T) {n : ℕ}
+    (p : homogeneousSubmodule σ R n) :
+    mapHomogeneousSubmodule g n (mapHomogeneousSubmodule f n p) =
+      mapHomogeneousSubmodule (g.comp f) n p :=
+  Subtype.ext <| by simp [map_map]
+
+/-- Changing coefficients along the identity does nothing. -/
+@[simp]
+theorem mapHomogeneousSubmodule_id_apply {σ R : Type*} [CommSemiring R] {n : ℕ}
+    (p : homogeneousSubmodule σ R n) : mapHomogeneousSubmodule (RingHom.id R) n p = p :=
+  Subtype.ext <| by simp [map_id]
+
 /-- Exponent vectors of degree `w` in two variables are determined by their value at `0`. -/
 noncomputable def finsuppDegreeFinTwoEquiv (w : ℕ) :
     {s : Fin 2 →₀ ℕ // s.degree = w} ≃ Fin (w + 1) where
@@ -150,5 +166,30 @@ theorem finrank_homogeneousSubmodule_fin_two (R : Type*) [CommSemiring R]
     [StrongRankCondition R] (w : ℕ) :
     Module.finrank R (homogeneousSubmodule (Fin 2) R w) = w + 1 := by
   rw [finrank_homogeneousSubmodule_eq_multichoose, Fintype.card_fin, Nat.multichoose_two]
+
+/-- The basis of degree-one homogeneous polynomials consisting of the variables. -/
+noncomputable def homogeneousSubmoduleOneBasis {σ R : Type*} [CommSemiring R] :
+    Module.Basis σ R (homogeneousSubmodule σ R 1) :=
+  (homogeneousMonomialBasis 1).reindex
+    (Equiv.ofBijective (fun i : σ ↦ ⟨Finsupp.single i 1, Finsupp.degree_single i 1⟩) (by
+      constructor
+      · intro i j h
+        exact Finsupp.single_left_injective Nat.one_ne_zero (congrArg Subtype.val h)
+      · intro ⟨d, hd⟩
+        have h : d ∈ Set.range (fun i : σ ↦ Finsupp.single i 1) := Finsupp.range_single_one ▸ hd
+        obtain ⟨i, hi⟩ := h
+        exact ⟨i, Subtype.ext hi⟩)).symm
+
+/-- The degree-one basis vector indexed by a variable is that variable. -/
+@[simp]
+theorem homogeneousSubmoduleOneBasis_apply {σ R : Type*} [CommSemiring R] (i : σ) :
+    homogeneousSubmoduleOneBasis i =
+      (⟨X i, (mem_homogeneousSubmodule _ _).mpr (isHomogeneous_X R i)⟩ :
+        homogeneousSubmodule σ R 1) := by
+  apply Subtype.ext
+  simp only [homogeneousSubmoduleOneBasis, Module.Basis.reindex_apply, Equiv.symm_symm,
+    coe_homogeneousMonomialBasis]
+  -- The forward reindexing sends `i` to the unit exponent vector defining `X i`.
+  rfl
 
 end TauCeti

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.ODE.Propagator.Dyson
-public import Mathlib.Analysis.Analytic.Basic
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.Complex.LocallyUniformLimit
 import TauCeti.Analysis.Complex.ParametricIntegralHolomorphy
@@ -20,10 +19,11 @@ coefficients such that `P z` is integrable on `[a, b]` for every `z ∈ U`, `z �
 holomorphic on `U` for almost every `r ∈ [a, b]`, and for every compact `K ⊆ U` there is an
 integrable `m_K` on `[a, b]` such that, for almost every `r ∈ [a, b]`, `‖P z r‖ ≤ m_K r` for all
 `z ∈ K` (the null set does not depend on `z`). Then for `s, t ∈ [a, b]` the propagator
-`z ↦ N_{P z}(t, s)` is holomorphic on `U` (`TauCeti.differentiableOn_propagator`), hence
-analytic (`TauCeti.analyticOnNhd_propagator`); an entire family of coefficients has entire
-propagators (`TauCeti.differentiable_propagator`), for instance the affine family `z • A + B r`
-(`TauCeti.differentiable_propagator_smul_add`).
+`z ↦ N_{P z}(t, s)` is holomorphic on `U` (`TauCeti.differentiableOn_propagator`); an entire
+family of coefficients has entire propagators (`TauCeti.differentiable_propagator`), for instance
+the affine family `z • A + B r` (`TauCeti.differentiable_propagator_smul_add`). Analyticity, for a
+parameter in any finite-dimensional complex space, is `TauCeti.analyticOnNhd_propagator` in
+`TauCeti.Analysis.ODE.Propagator.Holomorphic.FiniteDimensional`.
 
 Each Dyson term `D_{n+1}(t) = ∫ r in s..t, P z r ∘L D_n(r)` is a parametric integral of an
 integrand holomorphic in `z` and dominated on compact sets, hence holomorphic in `z`
@@ -126,17 +126,6 @@ theorem differentiableOn_propagator (hU : IsOpen U)
       ((hasSum_propagatorDysonTerm (hP w (hVU hw)) hs ht).tsum_eq).symm
   exact ((hsum.differentiableAt (isOpen_ball.mem_nhds (mem_ball_self hε))).congr_of_eventuallyEq
     heq).differentiableWithinAt
-
-/-- Under the hypotheses of `TauCeti.differentiableOn_propagator`, the propagator
-`z ↦ N_{P z}(t, s)` is analytic on `U`. -/
-theorem analyticOnNhd_propagator (hU : IsOpen U)
-    (hP : ∀ z ∈ U, IntegrableOn (P z) (Icc a b))
-    (hPd : ∀ᵐ r, r ∈ Icc a b → DifferentiableOn ℂ (P · r) U)
-    (hm : ∀ K ⊆ U, IsCompact K → ∃ m : ℝ → ℝ, IntegrableOn m (Icc a b) ∧
-      ∀ᵐ r, r ∈ Icc a b → ∀ z ∈ K, ‖P z r‖ ≤ m r)
-    (hs : s ∈ Icc a b) (ht : t ∈ Icc a b) :
-    AnalyticOnNhd ℂ (fun z ↦ propagator (P z) t s) U :=
-  (differentiableOn_propagator hU hP hPd hm hs ht).analyticOnNhd hU
 
 /-- **Entire coefficients give entire propagators.** If `P z` is integrable on `[a, b]` for every
 `z`, `z ↦ P z r` is entire for almost every `r ∈ [a, b]`, and the coefficients are dominated by

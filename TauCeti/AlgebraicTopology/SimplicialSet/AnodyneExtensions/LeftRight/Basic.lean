@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicTopology.SimplicialSet.AnodyneExtensions.Inner.Ba
 public import TauCeti.AlgebraicTopology.SimplicialSet.Horn
 
 import Mathlib.AlgebraicTopology.SimplicialSet.AnodyneExtensions.RelativeCellComplex
+import Mathlib.AlgebraicTopology.SimplicialSet.HornColimits
 import Mathlib.AlgebraicTopology.SimplicialSet.Presentable
 
 /-!
@@ -280,6 +281,19 @@ lemma leftAnodyneExtensions.horn_ι {n : ℕ} {i : Fin (n + 1)} (hn : i < Fin.la
 lemma rightAnodyneExtensions.horn_ι {n : ℕ} {i : Fin (n + 1)} (h0 : 0 < i) :
     rightAnodyneExtensions.{u} Λ[n, i].ι :=
   le_llp_rlp _ _ (horn_ι_mem_rightHornInclusions h0)
+
+/-- The inclusion of the long edge `02` into the standard triangle is left anodyne. -/
+lemma leftAnodyneExtensions.δ_two_one :
+    leftAnodyneExtensions (stdSimplex.{u}.δ (1 : Fin 3)) := by
+  have h : leftAnodyneExtensions (stdSimplex.{u}.δ (1 : Fin 2)) := by
+    rw [← horn.ι_ι 0 1 (by decide)]
+    have := horn.isIso_ι_one 0 1 (by decide)
+    exact leftAnodyneExtensions.comp_mem _ _ (leftAnodyneExtensions.of_isIso _)
+      (leftAnodyneExtensions.horn_ι (by decide))
+  rw [← horn.ι_ι 0 1 (by decide)]
+  exact leftAnodyneExtensions.comp_mem _ _
+    (leftAnodyneExtensions.of_isPushout horn₂₀.isPushout.flip h)
+    (leftAnodyneExtensions.horn_ι (by decide))
 
 lemma leftAnodyneExtensions.hasLiftingProperty {A B X Y : SSet.{u}} {i : A ⟶ B}
     (hi : leftAnodyneExtensions i) (p : X ⟶ Y) [LeftFibration p] : HasLiftingProperty i p :=

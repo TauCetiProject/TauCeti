@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.GroupAction.OrbitRelQuotient
+public import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Map
 public import TauCeti.AlgebraicTopology.Singular.Torus.Family.Basic
 public import TauCeti.Topology.Homotopy.Lifting.Basic
 

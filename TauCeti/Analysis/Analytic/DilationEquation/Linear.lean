@@ -25,6 +25,10 @@ has a solution only if the part of degree `n` of `l` vanishes. For the other deg
 `sₙ = (a ^ n - b)⁻¹ • pₙ`, and as `‖a ^ n - b‖` tends to infinity the series with these terms
 converges on the same ball as that of `l`. As `1 < ‖a‖`, at most one degree is resonant.
 
+For `b = a` and `l = 0` the degree `1` is resonant, and the solutions of `s (a • z) = a • s z`
+that are differentiable at `0` are exactly the continuous linear maps: the difference quotients
+of `s` at `0` along the sequence `a⁻¹ ^ n • z` are all equal to `s z`.
+
 ## Main results
 
 * `HasFPowerSeriesOnBall.exists_comp_smul_eq_smul_add`: if `l` has the power series `p` on the
@@ -36,6 +40,8 @@ converges on the same ball as that of `l`. As `1 < ‖a‖`, at most one degree 
 * `AnalyticAt.exists_comp_smul_eq_smul_add` and `AnalyticAt.exists_comp_smul_eq_smul_add_sub`:
   the same statements for `l` analytic at `0` over a field of characteristic zero, with the part
   of degree `n` of `l` written `(n !)⁻¹ • iteratedFDeriv 𝕜 n l 0 (z, …, z)`.
+* `DifferentiableAt.eq_fderiv_of_comp_smul_eq_smul`: a solution of `s (a • z) = a • s z` that is
+  differentiable at `0` is the continuous linear map `fderiv 𝕜 s 0`.
 
 ## References
 
@@ -44,6 +50,9 @@ converges on the same ball as that of `l`. As `1 < ‖a‖`, at most one degree 
   72fead102f663d5c7a407964a13dc0cf9d977207), cited for the doubling equation
   `σ (2 z) = σ z ^ 4 * c z`. For logarithms that equation is the case `a = 2`, `b = 4` of this
   file, with resonant degree `2`.
+* `DifferentiableAt.eq_fderiv_of_comp_smul_eq_smul` generalises `New.eq_fderiv_of_double`
+  (`Lib/General/Analysis/HolomorphicIntegrals`, in the same folder and commit of grh-lean, Apache
+  2.0, Copyright 2026 Anthropic, PBC) from `a = 2` over `ℂ` to any `a` with `1 < ‖a‖`.
 -/
 
 public section
@@ -167,6 +176,34 @@ theorem _root_.AnalyticAt.exists_comp_smul_eq_smul_add (hl : AnalyticAt 𝕜 l 0
     (Metric.eball_mem_nhds 0 hp.r_pos)).mono h⟩
 
 end Analytic
+
+section Differentiable
+
+/-- **Differentiable solutions of `s (a • z) = a • s z` are linear.** Let `1 < ‖a‖`, and let `s`
+be differentiable at `0` with `s (a • z) = a • s z` for all `z`. Then `s` is the continuous linear
+map `fderiv 𝕜 s 0`. This is the uniqueness statement for the homogeneous linear dilation equation
+with `b = a`, the case in which the degree `1` is resonant. -/
+theorem _root_.DifferentiableAt.eq_fderiv_of_comp_smul_eq_smul {s : E → F} {a : 𝕜}
+    (hs : DifferentiableAt 𝕜 s 0) (ha : 1 < ‖a‖) (h : ∀ z, s (a • z) = a • s z) :
+    s = fderiv 𝕜 s 0 := by
+  have ha0 : a ≠ 0 := norm_pos_iff.1 (zero_lt_one.trans ha)
+  have hs0 : s 0 = 0 := by
+    have ha1 : a - 1 ≠ 0 := sub_ne_zero.2 fun h1 ↦ by simp [h1] at ha
+    refine (smul_eq_zero.1 ?_).resolve_left ha1
+    rw [sub_smul, one_smul, ← h 0, smul_zero, sub_self]
+  funext z
+  -- the difference quotients `a ^ n • (s ((a ^ n)⁻¹ • z) - s 0)` all equal `s z`, and they tend
+  -- to the derivative at `0` applied to `z`
+  have hq (n : ℕ) : a ^ n • (s (0 + (a ^ n)⁻¹ • z) - s 0) = s z := by
+    rw [zero_add, hs0, sub_zero]
+    induction n with
+    | zero => simp
+    | succ n ih => rw [pow_succ, mul_inv_rev, mul_smul, mul_smul, ← h, smul_inv_smul₀ ha0, ih]
+  have hlim : Tendsto (fun n : ℕ ↦ ‖a ^ n‖) atTop atTop := by
+    simpa only [norm_pow] using tendsto_pow_atTop_atTop_of_one_lt ha
+  exact tendsto_const_nhds_iff.1 ((hs.hasFDerivAt.lim z hlim).congr hq)
+
+end Differentiable
 
 end TauCeti
 

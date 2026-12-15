@@ -6,12 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
+public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Analysis.InnerProductSpace.Projection.NormalDilation
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Data.Nat.Choose.Sum
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompContinuousLinearEquiv
 import TauCeti.Analysis.Calculus.IteratedFDeriv.FDerivApply
 import TauCeti.Analysis.Calculus.IteratedFDeriv.SymmetricFinite
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.Multilinear
 import TauCeti.GroupTheory.Perm.Fin
 
 /-!
@@ -64,7 +66,13 @@ derivative of order `(0, n)` is the full derivative and those with a horizontal 
 **Derivatives.** A normal derivative `∂_v f`, `v ∈ V`, raises the normal order of a mixed
 derivative by one (`Submodule.mixedIteratedFDeriv_fderiv_apply_of_mem`), and a horizontal
 derivative `∂_e f`, `e ∈ Vᗮ`, raises the horizontal order by one
-(`Submodule.mixedIteratedFDeriv_fderiv_apply_of_mem_orthogonal`).
+(`Submodule.mixedIteratedFDeriv_fderiv_apply_of_mem_orthogonal`). Conversely, the mixed derivatives
+of order `n + 1` are bounded by those of order `n` of the first derivatives along orthonormal
+bases `(bᵢ)` of `V` and `(cₗ)` of `Vᗮ`: expanding the last slot in the basis,
+`‖∂^{a, n + 1 - a} f x‖ ≤ ∑ᵢ ‖∂^{a, n - a} (∂_{bᵢ} f) x‖` for `a ≤ n`, and
+`‖∂^{n + 1, 0} f x‖ ≤ ∑ₗ ‖∂^{n, 0} (∂_{cₗ} f) x‖`
+(`Submodule.norm_mixedIteratedFDeriv_succ_le_sum_of_le`,
+`Submodule.norm_mixedIteratedFDeriv_succ_succ_le_sum`).
 
 ## Main definitions
 
@@ -81,6 +89,9 @@ derivative `∂_e f`, `e ∈ Vᗮ`, raises the horizontal order by one
 * `Submodule.mixedIteratedFDeriv_fderiv_apply_of_mem`,
   `Submodule.mixedIteratedFDeriv_fderiv_apply_of_mem_orthogonal`: normal and horizontal
   derivatives raise the normal and horizontal orders.
+* `Submodule.norm_mixedIteratedFDeriv_succ_le_sum_of_le`,
+  `Submodule.norm_mixedIteratedFDeriv_succ_succ_le_sum`: the mixed derivatives of order `n + 1`
+  are bounded by those of order `n` of the derivatives along orthonormal bases.
 
 ## References
 
@@ -439,5 +450,40 @@ theorem norm_mixedIteratedFDeriv_fderiv_apply_le_of_mem_orthogonal {n a : ℕ} (
   rw [Fin.prod_univ_succAbove _ ⟨a, by omega⟩]
   simp only [Fin.insertNth_apply_same, Fin.insertNth_apply_succAbove]
   ring
+
+/-- **A mixed derivative with a normal last slot is bounded by the normal derivatives.** For
+`a ≤ n`, `f` of class `Cⁿ⁺¹` at `x` and an orthonormal basis `b` of `V`,
+`‖∂^{a, n + 1 - a} f x‖ ≤ ∑ᵢ ‖∂^{a, n - a} (∂_{bᵢ} f) x‖`. -/
+theorem norm_mixedIteratedFDeriv_succ_le_sum_of_le {ι : Type*} [Fintype ι] {n a : ℕ} (ha : a ≤ n)
+    {f : E → F} {x : E} (hf : ContDiffAt ℝ (n + 1) f x) (b : OrthonormalBasis ι ℝ V) :
+    ‖V.mixedIteratedFDeriv (n + 1) a f x‖ ≤
+      ∑ i, ‖V.mixedIteratedFDeriv n a (fun y ↦ fderiv ℝ f y (b i)) x‖ := by
+  refine ContinuousMultilinearMap.opNorm_le_sum_of_apply_snoc_orthonormalBasis _ V b (fun m ↦ ?_) _
+    fun i p ↦ (V.mixedIteratedFDeriv_fderiv_apply_of_mem ha hf (b i).property p).symm
+  simp only [mixedIteratedFDeriv_apply]
+  congr 1
+  ext k
+  refine Fin.lastCases ?_ (fun k ↦ ?_) k
+  · simp [show ¬n < a by omega, starProjection_eq_self_iff.2 (V.starProjection_apply_mem _)]
+  · simp [Fin.init]
+
+/-- **The horizontal mixed derivative is bounded by the horizontal derivatives.** For `f` of class
+`Cⁿ⁺¹` at `x` and an orthonormal basis `c` of `Vᗮ`,
+`‖∂^{n + 1, 0} f x‖ ≤ ∑ₗ ‖∂^{n, 0} (∂_{cₗ} f) x‖`. -/
+theorem norm_mixedIteratedFDeriv_succ_succ_le_sum {κ : Type*} [Fintype κ] {n : ℕ} {f : E → F}
+    {x : E} (hf : ContDiffAt ℝ (n + 1) f x) (c : OrthonormalBasis κ ℝ Vᗮ) :
+    ‖V.mixedIteratedFDeriv (n + 1) (n + 1) f x‖ ≤
+      ∑ l, ‖V.mixedIteratedFDeriv n n (fun y ↦ fderiv ℝ f y (c l)) x‖ := by
+  refine ContinuousMultilinearMap.opNorm_le_sum_of_apply_snoc_orthonormalBasis _ Vᗮ c (fun m ↦ ?_) _
+    fun l p ↦ ?_
+  · simp only [mixedIteratedFDeriv_apply]
+    congr 1
+    ext k
+    refine Fin.lastCases ?_ (fun k ↦ ?_) k
+    · simp [starProjection_eq_self_iff.2 (V.starProjection_apply_mem _)]
+    · simp [Fin.init]
+  · rw [V.mixedIteratedFDeriv_fderiv_apply_of_mem_orthogonal le_rfl hf (c l).property p,
+      show (⟨n, by omega⟩ : Fin (n + 1)) = Fin.last n from Fin.ext (Fin.val_last n).symm,
+      Fin.insertNth_last']
 
 end Submodule

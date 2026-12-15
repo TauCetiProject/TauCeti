@@ -26,6 +26,7 @@ Definition 2.42).
 * `TauCeti.FunctorOfPoints.Module F`: modules over `F`.
 * `TauCeti.FunctorOfPoints.Module.Hom`: morphisms of modules, families of linear maps commuting
   with base change; these form a category.
+* `TauCeti.FunctorOfPoints.Module.evalAt x`: evaluation at a point `x`.
 * `TauCeti.FunctorOfPoints.Module.structureSheaf F`: the structure sheaf `x ↦ A`.
 * `TauCeti.FunctorOfPoints.Module.pullback α`: pullback along a natural transformation
   `α : F ⟶ G`, with `pullbackId` and `pullbackComp`.
@@ -143,6 +144,12 @@ lemma comp_app {M N P : Module F} (f : M ⟶ N) (g : N ⟶ P) {A : CommAlgCat.{u
     (x : F.obj (op (op A))) :
     (f ≫ g).app x = f.app x ≫ g.app x :=
   rfl
+
+/-- Evaluation of modules over `F` at a point `x`. -/
+@[simps, implicit_reducible]
+def evalAt {A : CommAlgCat.{u} R} (x : F.obj (op (op A))) : Module F ⥤ ModuleCat.{u} A where
+  obj M := M.obj x
+  map f := f.app x
 
 /-- Build an isomorphism of modules from isomorphisms at every point commuting with base
 change. -/

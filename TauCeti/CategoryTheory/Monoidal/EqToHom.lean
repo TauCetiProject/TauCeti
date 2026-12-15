@@ -23,6 +23,8 @@ inverse tensor comparison at the transported factors.
 
 ## Main results
 
+* `TauCeti.tensorHom_heq`: tensoring morphisms respects object equalities and heterogeneous
+  equalities of morphisms.
 * `TauCeti.eqToHom_tensorHom_eqToHom`: `eqToHom h ⊗ₘ eqToHom h' = eqToHom _`.
 * `TauCeti.eqToIso_tensorIso_eqToIso`: `eqToIso h ⊗ᵢ eqToIso h' = eqToIso _`.
 * `TauCeti.whiskerRight_comp_tensorHom_eqToHom` and `TauCeti.whiskerLeft_comp_tensorHom_eqToHom`:
@@ -44,6 +46,19 @@ open CategoryTheory MonoidalCategory Functor.OplaxMonoidal
 universe v u
 
 namespace TauCeti
+
+/-- Tensoring morphisms in a monoidal category respects equalities of objects and
+heterogeneous equalities of morphisms. -/
+theorem tensorHom_heq {C : Type u} [Category.{v} C] [MonoidalCategoryStruct C]
+    {X₁ X₁' Y₁ Y₁' X₂ X₂' Y₂ Y₂' : C}
+    {f₁ : X₁ ⟶ Y₁} {f₂ : X₁' ⟶ Y₁'} {g₁ : X₂ ⟶ Y₂} {g₂ : X₂' ⟶ Y₂'}
+    (hX₁ : X₁ = X₁') (hY₁ : Y₁ = Y₁') (hX₂ : X₂ = X₂') (hY₂ : Y₂ = Y₂')
+    (hf : f₁ ≍ f₂) (hg : g₁ ≍ g₂) :
+    (f₁ ⊗ₘ g₁) ≍ (f₂ ⊗ₘ g₂) := by
+  subst hX₁ hY₁ hX₂ hY₂
+  obtain rfl := eq_of_heq hf
+  obtain rfl := eq_of_heq hg
+  rfl
 
 variable {C : Type u} [Category.{v} C] [MonoidalCategory C]
 

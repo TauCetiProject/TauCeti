@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Polynomial.Chebyshev
 public import Mathlib.RingTheory.PowerSeries.Basic
 public import TauCeti.Algebra.Polynomial.Laurent.Coeff
+import TauCeti.Algebra.Polynomial.Laurent.Basic
 
 /-!
 # Symmetric Laurent polynomials
@@ -22,6 +23,9 @@ Alexander polynomial to the square of the Conway variable.
 
 The rescaled Chebyshev polynomials of the second kind give the companion identity
 `(T - T⁻¹) Sₙ(T + T⁻¹) = Tⁿ⁺¹ - T⁻ⁿ⁻¹` for the antisymmetric Laurent polynomials.
+
+Over a ring of characteristic two, a Laurent polynomial fixed by inversion evaluates at `T = 1` to
+its constant term (`LaurentPolynomial.eval₂_one_eq_coeff_zero_of_invert_eq_self`).
 
 Finally, a family of symmetric Laurent polynomials whose coefficients are read off a nested power
 series that is symmetric in its two variables consists of constants
@@ -178,6 +182,17 @@ theorem invert_eq_self_iff_exists_eval₂_sub_two (p : R[T;T⁻¹]) :
     exact ⟨q.comp (Polynomial.X + 2), by simp [Polynomial.eval₂_comp]⟩
   · rintro ⟨q, rfl⟩
     exact ⟨q.comp (Polynomial.X - 2), by simp [Polynomial.eval₂_comp]⟩
+
+/-- Over a ring of characteristic two, a Laurent polynomial fixed by inversion evaluates at `T = 1`
+to its constant term: its other coefficients come in equal pairs. -/
+theorem eval₂_one_eq_coeff_zero_of_invert_eq_self {S : Type*} [CommRing S] [CharP S 2]
+    (f : R →+* S) {p : R[T;T⁻¹]} (hp : invert p = p) : eval₂ f 1 p = f (p.coeff 0) := by
+  let := f.toAlgebra
+  have h := toLaurent_trunc_add_invert p
+  rw [hp] at h
+  conv_lhs => rw [← h]
+  rw [← RingHom.algebraMap_toAlgebra f, ← TauCeti.laurentEval_eq_eval₂]
+  simp [CharTwo.add_self_eq_zero, CharTwo.neg_eq]
 
 section Semiring
 

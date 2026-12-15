@@ -281,7 +281,7 @@ from the normalization model to `M`. -/
 def normalizationHom : M.normalization ⟶ M where
   hom := M.genericι.fromNormalization
   overBase := (rfl)
-  genericFiber := baseChangeHom_genericFiberIso_hom_left _ _ (by simp)
+  genericFiber := genericFiberMapOfHom_genericFiberIso_hom_left _ _ (by simp)
 
 /-- The normalization morphism of models has the normalization morphism as underlying
 morphism. -/
@@ -321,7 +321,7 @@ def normalizationLift (f : N ⟶ M) [IsIntegralHom f.hom] : M.normalization ⟶ 
   hom := M.genericι.normalizationDesc N.genericι f.hom (genericι_hom f).symm
   overBase := by
     rw [normalization_toBase, ← f.overBase, Scheme.Hom.normalizationDesc_comp_assoc]
-  genericFiber := baseChangeHom_genericFiberIso_hom_left _ _ (by
+  genericFiber := genericFiberMapOfHom_genericFiberIso_hom_left _ _ (by
     rw [genericι_normalization, Scheme.Hom.toNormalization_normalizationDesc])
 
 /-- The lift out of the normalization model has the canonical morphism out of the relative

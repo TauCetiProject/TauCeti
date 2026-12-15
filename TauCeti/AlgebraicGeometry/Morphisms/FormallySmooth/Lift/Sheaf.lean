@@ -9,6 +9,7 @@ public import Mathlib.Topology.Sheaves.SheafCondition.UniqueGluing
 public import TauCeti.AlgebraicGeometry.Morphisms.FormallySmooth.Lift.Torsor
 import Mathlib.AlgebraicGeometry.Gluing
 import TauCeti.AlgebraicGeometry.Restrict
+import TauCeti.AlgebraicGeometry.Scheme.Opens
 
 /-!
 # The sheaf of lifts along a first-order thickening
@@ -70,6 +71,17 @@ theorem restrictLE_hom {U V : T'.Opens} (hVU : V ≤ U)
     (b : ThickeningLift (i ∣_ U) ((i ⁻¹ᵁ U).ι ≫ a) f (U.ι ≫ h)) :
     (restrictLE hVU b).hom = T'.homOfLE hVU ≫ b.hom := by
   rw [restrictLE]
+
+/-- On sections, the restriction of a lift `b` over `U` to `V ≤ U` is `b` followed by restriction
+along the inclusion of `V` into `U`. -/
+theorem restrictLE_hom_appLE {U V : T'.Opens} (hVU : V ≤ U)
+    (b : ThickeningLift (i ∣_ U) ((i ⁻¹ᵁ U).ι ≫ a) f (U.ι ≫ h)) {W : X.Opens}
+    {U'' : V.toScheme.Opens} (e : U'' ≤ (restrictLE hVU b).hom ⁻¹ᵁ W)
+    (e' : T'.homOfLE hVU ''ᵁ U'' ≤ b.hom ⁻¹ᵁ W) (x : Γ(X, W)) :
+    (restrictLE hVU b).hom.appLE W U'' e x = (T'.homOfLE hVU).appLE _ U''
+      ((T'.homOfLE hVU).preimage_image_eq U'').ge (b.hom.appLE W _ e' x) := by
+  rw [Scheme.Hom.congr_appLE _ (restrictLE_hom hVU b) W U'' e (by rw [← restrictLE_hom]; exact e),
+    ← CommRingCat.comp_apply, Scheme.Hom.appLE_comp_appLE]
 
 /-- Restricting a lift to the same open does nothing. -/
 @[simp]
@@ -155,7 +167,7 @@ theorem isSheaf_liftPresheaf : (liftPresheaf i a f h).IsSheaf := by
 variable (i a f h) in
 /-- The **sheaf of lifts** on `T'`: the presheaf of lifts `liftPresheaf i a f h`, which is a sheaf
 by `isSheaf_liftPresheaf`. -/
-noncomputable def liftSheaf : TopCat.Sheaf (Type u) T'.carrier :=
+noncomputable abbrev liftSheaf : TopCat.Sheaf (Type u) T'.carrier :=
   ⟨liftPresheaf i a f h, isSheaf_liftPresheaf i a f h⟩
 
 /-- The underlying presheaf of the sheaf of lifts is the presheaf of lifts. -/

@@ -16,6 +16,7 @@ import Mathlib.LinearAlgebra.Dual.Lemmas
 import TauCeti.Algebra.Module.Submodule.Finite
 import TauCeti.Analysis.Normed.Module.FiniteDimension.Closedness
 import TauCeti.LinearAlgebra.Span.Basic
+import TauCeti.LinearAlgebra.Span.NatIndexed
 
 /-!
 # `t`-orthogonal bases and subspaces of normed spaces of countable type
@@ -135,13 +136,8 @@ theorem exists_isTOrthogonalFamily_span_image_Iio_eq (w : ℕ → E) {t : ℝ≥
     induction n with
     | zero => simp
     | succ n ih =>
-      rw [← Order.succ_eq_add_one, Order.Iio_succ_eq_insert, image_insert_eq, image_insert_eq,
-        span_insert, span_insert, ih]
-      refine le_antisymm (sup_le ?_ le_sup_right) (sup_le ?_ le_sup_right)
-      · exact span_singleton_le_iff_mem _ _ |>.2 <|
-          sub_mem (mem_sup_left (mem_span_singleton_self _)) (mem_sup_right (hyF n))
-      · rw [span_singleton_le_iff_mem, ← sub_add_cancel (w n) (y n)]
-        exact add_mem (mem_sup_left (mem_span_singleton_self _)) (mem_sup_right (hyF n))
+      rw [span_image_Iio_succ, span_image_Iio_succ, ih]
+      exact sup_span_singleton_eq_of_sub_mem (by simpa [e] using neg_mem (hyF n))
   -- Pull back the one-step approximation bound along `q`, so the first `N` terms of `e` are
   -- `T N`-orthogonal, with `t ≤ T N`.
   have key := isTOrthogonalFamily_Iio_of_mul_nnnorm_le_nnnorm_sub (K := K) (e := e) hT.antitone

@@ -22,7 +22,7 @@ When `H¹_∅(Ω) = H¹(Ω)`, as on a bounded Lipschitz domain, this kernel is t
 map of the kernel of the weak gradient on `H¹(Ω)`
 (`TauCeti.PDE.ker_mixedOperator_laplacian_empty`). The value map is injective, and on a domain of
 finite measure with finitely many connected components the kernel of the weak gradient consists of
-the functions constant on each component (`TauCeti.W1p.finrank_ker_gradientL`). So the eigenvalue
+the functions constant on each component (`TauCeti.W1p.finrank_ker_gradient`). So the eigenvalue
 `0` of the Neumann Laplacian has multiplicity the number of connected components of `Ω`
 (`TauCeti.PDE.finrank_ker_mixedOperator_laplacian_empty`), and it is simple when `Ω` is connected
 (`TauCeti.PDE.finrank_ker_mixedOperator_laplacian_empty_eq_one`). A bounded Lipschitz domain has
@@ -75,10 +75,10 @@ gradient: it consists of the values of the `u ∈ H¹(Ω)` with `∇u = 0`. -/
 theorem ker_mixedOperator_laplacian_empty (htop : w1pVanishingOnSubmodule mu Omega 2 ∅ = ⊤) :
     (mixedOperator (memLp_energyIntegrand_const_zero_zero (mu := mu) (Omega := Omega)
         (1 : Matrix ι ι ℝ)) ∅).ker =
-      (LinearMap.ker (W1p.gradientL : W1p mu Omega 2 →L[ℝ] _).toLinearMap).map
-        (W1p.valueL : W1p mu Omega 2 →L[ℝ] _).toLinearMap := by
+      (LinearMap.ker (W1p.gradient : W1p mu Omega 2 →L[ℝ] _).toLinearMap).map
+        (W1p.value : W1p mu Omega 2 →L[ℝ] _).toLinearMap := by
   have hval : (W1pVanishingOn.valueL (mu := mu) (Omega := Omega) (p := 2) (Γ := ∅)).toLinearMap =
-      (W1p.valueL : W1p mu Omega 2 →L[ℝ] _).toLinearMap ∘ₗ (W1pVanishingOn mu Omega 2 ∅).subtype :=
+      (W1p.value : W1p mu Omega 2 →L[ℝ] _).toLinearMap ∘ₗ (W1pVanishingOn mu Omega 2 ∅).subtype :=
     LinearMap.ext fun u ↦ by simp
   rw [ker_mixedOperator_laplacian_eq_map (Set.empty_disjoint _), hval, Submodule.map_comp]
   congr 1
@@ -100,7 +100,7 @@ theorem finrank_ker_mixedOperator_laplacian_empty
     finrank ℝ (mixedOperator (memLp_energyIntegrand_const_zero_zero (mu := mu) (Omega := Omega)
         (1 : Matrix ι ι ℝ)) ∅).ker =
       Nat.card (ConnectedComponents (Omega : Set (EuclideanSpace ℝ ι))) := by
-  rw [ker_mixedOperator_laplacian_empty htop, W1p.finrank_map_valueL_ker_gradientL]
+  rw [ker_mixedOperator_laplacian_empty htop, W1p.finrank_map_value_ker_gradient]
 
 /-- **The Neumann eigenvalue `0` is simple on a connected domain.** Let `Ω` be a nonempty
 preconnected open set of finite measure on which `H¹_∅(Ω) = H¹(Ω)`, as on a bounded connected

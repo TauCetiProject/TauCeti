@@ -6,9 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
+public import Mathlib.Data.Nat.Factorial.DoubleFactorial
+public import TauCeti.MeasureTheory.Integral.Gamma
 
 import Mathlib.MeasureTheory.Integral.Gamma
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
+import TauCeti.Data.Nat.Factorial.DoubleFactorial
 
 /-!
 # Gaussian moments
@@ -19,6 +22,7 @@ criterion and closed-form evaluations of the monomial moments
 `integral_rpow_mul_exp_neg_mul_rpow` to natural powers and simplifying even and odd orders to
 elementary factorial expressions. Folding the real line onto `(0, ∞)` doubles the even moments,
 which gives the even moments over the whole line.
+The whole-line absolute real-power moments are also characterized and evaluated.
 
 ## Main results
 
@@ -34,6 +38,8 @@ which gives the even moments over the whole line.
 * `TauCeti.integral_pow_two_mul_mul_exp_neg_mul_sq`: even-order Gaussian moment over the whole
   line, `∫ x ^ (2 * m) * exp (-b * x ^ 2) dx = (2 * m)! * √(π / b) / (2 ^ (2 * m) * m! * b ^ m)`,
   valid for all `b : ℝ`.
+* `TauCeti.integral_pow_two_mul_mul_exp_neg_sq_div_two`: the even moments of the standard
+  Gaussian weight, `∫ x ^ (2 * m) * exp (-x ^ 2 / 2) dx = √(2π) (2m - 1)‼`.
 -/
 
 public section
@@ -44,6 +50,20 @@ open MeasureTheory Set
 open scoped ENNReal Nat
 
 namespace TauCeti
+
+/-- The scaled Gaussian Gamma integrand is integrable exactly when `-1 < q` and `0 < b`. -/
+theorem integrable_abs_rpow_mul_exp_neg_mul_sq_iff {q b : ℝ} :
+    Integrable (fun x : ℝ => |x| ^ q * Real.exp (-b * x ^ 2)) ↔ -1 < q ∧ 0 < b := by
+  simpa only [Real.rpow_two, sq_abs] using
+    (integrable_abs_rpow_mul_exp_neg_mul_abs_rpow_iff (p := 2) (q := q) (b := b) two_pos)
+
+/-- The two-sided Gamma integral with a scaled Gaussian exponential, when `-1 < q` and `0 < b`. -/
+theorem integral_abs_rpow_mul_exp_neg_mul_sq {q b : ℝ} (hq : -1 < q) (hb : 0 < b) :
+    ∫ x : ℝ, |x| ^ q * Real.exp (-b * x ^ 2) =
+      b ^ (-(q + 1) / 2) * Real.Gamma ((q + 1) / 2) := by
+  have h := integral_abs_rpow_mul_exp_neg_mul_abs_rpow (p := 2) two_pos hq hb
+  simpa only [Real.rpow_two, sq_abs, div_self (by norm_num : (2 : ℝ) ≠ 0),
+    one_mul] using h
 
 /-- The monomial Gaussian weight `x ↦ x ^ k * exp (-b * x ^ 2)` is integrable on `(0, ∞)` if and
 only if `0 < b`. -/
@@ -134,6 +154,24 @@ theorem integral_pow_two_mul_mul_exp_neg_mul_sq (b : ℝ) (m : ℕ) :
   simp only [(even_two_mul m).pow_abs, sq_abs] at h
   rw [h, integral_Ioi_pow_two_mul_mul_exp_neg_mul_sq, pow_succ]
   ring
+
+/-- The even moments of the standard Gaussian weight:
+`∫ x ^ (2 * m) * exp (-x ^ 2 / 2) dx = √(2π) (2m - 1)‼`, so that `(2m - 1)‼` is the `2m`-th moment
+of the standard normal law. -/
+theorem integral_pow_two_mul_mul_exp_neg_sq_div_two (m : ℕ) :
+    ∫ x : ℝ, x ^ (2 * m) * Real.exp (-x ^ 2 / 2) =
+      Real.sqrt (2 * Real.pi) * ((2 * m - 1)‼ : ℝ) := by
+  have hx : (fun x : ℝ ↦ x ^ (2 * m) * Real.exp (-x ^ 2 / 2)) =
+      fun x ↦ x ^ (2 * m) * Real.exp (-(1 / 2) * x ^ 2) := by
+    ext x
+    ring_nf
+  rw [hx, integral_pow_two_mul_mul_exp_neg_mul_sq, Nat.factorial_two_mul_eq_mul_doubleFactorial,
+    div_div_eq_mul_div, mul_comm Real.pi 2]
+  have hfact : (m ! : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero m)
+  push_cast
+  field_simp
+  rw [pow_mul, ← mul_pow]
+  norm_num
 
 end TauCeti
 

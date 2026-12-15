@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Complex.Fuchsian.Cusp.Basic
 public import TauCeti.Analysis.Complex.UpperHalfPlane.IdealBoundary
 public import TauCeti.Analysis.Complex.UpperHalfPlane.ProperAction
 public import TauCeti.Analysis.Complex.UpperHalfPlane.PSL.Translation
@@ -34,7 +35,8 @@ the hyperbolic convex hull of its limit set.
   point when an orbit comes arbitrarily close to it, and `∞` is when an orbit is unbounded.
 * `Subgroup.isClosed_limitSet`: the limit set is closed.
 * `Subgroup.limitSet_conjAct_smul`: `Λ(g Γ g⁻¹) = g • Λ(Γ)`; in particular the normalizer of `Γ`
-  preserves its limit set (`Subgroup.smul_limitSet`).
+  preserves its limit set (`Subgroup.smul_limitSet`), and so does `Γ` itself
+  (`Subgroup.smul_mem_limitSet_iff`).
 * `Subgroup.limitSet_eq_empty_of_finite`: a finite group has empty limit set.
 * `Subgroup.limitSet_zpowers_upperRightHom`: a group of translations `z ↦ z + k t` has limit set
   `{∞}`.
@@ -44,12 +46,21 @@ the hyperbolic convex hull of its limit set.
   fixed points of its generator, conjugating it to a group of dilations.
 * `Subgroup.mem_limitSet_of_smul_eq`: hence the fixed points of a hyperbolic element of `Γ` are
   limit points.
+* `Subgroup.limitSet_zpowers_of_isParabolic`: a cyclic parabolic group has limit set the fixed point
+  of its generator, conjugating it to a group of translations.
+* `Subgroup.IsCuspPoint.mem_limitSet`: hence cusp points are limit points, and a group whose cusp
+  points are dense has the whole circle as limit set
+  (`Subgroup.limitSet_eq_univ_of_dense_setOf_isCuspPoint`).
+* `Subgroup.infinite_limitSet_of_isParabolic`: a group containing a parabolic element and an element
+  moving its fixed point has infinitely many limit points, so it is nonelementary.
 
 ## References
 
 * Zhipeng Lu, *Geodesic cover of Fuchsian groups*, Ann. Math. Blaise Pascal 30 (2023), 189–199,
   §3.1 (the limit set, its independence of the orbit, and the fixed points of hyperbolic
   elements).
+* Svetlana Katok, *Fuchsian Groups*, Chicago Lectures in Mathematics, University of Chicago
+  Press, 1992, §3.4 (fixed points of hyperbolic and parabolic elements are limit points).
 * W. Duke, Ö. Imamoglu and Á. Tóth, *Geometric invariants for real quadratic fields*, Ann. of
   Math. 184 (2016), 949–990, §2 (the limit set and the Nielsen region).
 -/
@@ -111,6 +122,16 @@ theorem limitSet_conjAct_smul (g : PSL(2, ℝ)) :
 itself (`Subgroup.le_normalizer`). -/
 theorem smul_limitSet {γ : PSL(2, ℝ)} (hγ : γ ∈ normalizer Γ) : γ • Γ.limitSet = Γ.limitSet := by
   rw [← limitSet_conjAct_smul, conjAct_pointwise_smul_eq_self hγ]
+
+/-- The limit set of `Γ` is invariant under `Γ`. -/
+@[simp]
+theorem smul_mem_limitSet_iff (g : Γ) (ξ : OnePoint ℝ) :
+    g • ξ ∈ Γ.limitSet ↔ ξ ∈ Γ.limitSet := by
+  rw [Subgroup.smul_def]
+  calc
+    _ ↔ (g : PSL(2, ℝ)) • ξ ∈ (g : PSL(2, ℝ)) • Γ.limitSet := by
+      rw [Γ.smul_limitSet (le_normalizer g.property)]
+    _ ↔ _ := Set.smul_mem_smul_set_iff
 
 /-- A finite subgroup has empty limit set. -/
 theorem limitSet_eq_empty_of_finite [Finite Γ] : Γ.limitSet = ∅ :=
@@ -215,5 +236,55 @@ theorem mem_limitSet_of_smul_eq {A : SL(2, ℝ)} (hA : (A : PSL(2, ℝ)) ∈ Γ)
   limitSet_mono (zpowers_le.2 hA) <| by
     rw [limitSet_zpowers_of_two_lt_abs_trace htr]
     exact hξ
+
+open Matrix.ProjectiveSpecialLinearGroup in
+/-- **The limit set of a cyclic parabolic group is the fixed point of its generator**: the group
+is conjugate to a group of translations, whose limit set is `{∞}`. -/
+theorem limitSet_zpowers_of_isParabolic {g : PSL(2, ℝ)} (hg : IsParabolic g) :
+    (zpowers g).limitSet = {parabolicFixedPoint g} := by
+  obtain ⟨σ, hσ⟩ := exists_smul_eq PSL(2, ℝ) (∞ : OnePoint ℝ) (parabolicFixedPoint g)
+  obtain ⟨x, hx, hgx⟩ := hg.exists_conj_eq_upperRightHom hσ
+  have hg' : g = σ * upperRightHom x * σ⁻¹ := by rw [← hgx]; group
+  rw [← hσ, hg', ← conjAct_smul_zpowers, limitSet_conjAct_smul,
+    limitSet_zpowers_upperRightHom hx, smul_set_singleton]
+
+variable {Γ} in
+/-- **Cusp points are limit points**: a point fixed by a parabolic element of `Γ` lies in the
+limit set of `Γ`. -/
+theorem IsCuspPoint.mem_limitSet {c : OnePoint ℝ} (hc : Γ.IsCuspPoint c) : c ∈ Γ.limitSet := by
+  obtain ⟨g, hg, rfl⟩ := isCuspPoint_iff_exists_parabolicFixedPoint_eq.mp hc
+  exact limitSet_mono (zpowers_le.2 g.property)
+    ((limitSet_zpowers_of_isParabolic hg).symm ▸ mem_singleton _)
+
+/-- The closure of the set of cusp points lies in the limit set. -/
+theorem closure_setOf_isCuspPoint_subset_limitSet :
+    _root_.closure {c | Γ.IsCuspPoint c} ⊆ Γ.limitSet :=
+  closure_minimal (fun _ hc ↦ IsCuspPoint.mem_limitSet hc) Γ.isClosed_limitSet
+
+variable {Γ} in
+/-- A group whose cusp points are dense in the ideal boundary has the whole circle as limit set,
+so it is of the first kind. -/
+theorem limitSet_eq_univ_of_dense_setOf_isCuspPoint (h : Dense {c | Γ.IsCuspPoint c}) :
+    Γ.limitSet = univ :=
+  eq_univ_of_univ_subset (h.closure_eq ▸ Γ.closure_setOf_isCuspPoint_subset_limitSet)
+
+open Matrix.ProjectiveSpecialLinearGroup in
+/-- **A parabolic element and an element moving its fixed point give infinitely many limit
+points.** If `g ∈ Γ` is parabolic with fixed point `c` and `h ∈ Γ` moves `c`, then the points
+`g ^ k • h • c`, `k ∈ ℤ`, are distinct limit points. In particular `Γ` is nonelementary: its limit
+set has more than two points. -/
+theorem infinite_limitSet_of_isParabolic {g h : PSL(2, ℝ)} (hgΓ : g ∈ Γ) (hg : IsParabolic g)
+    (hhΓ : h ∈ Γ) (hh : h • parabolicFixedPoint g ≠ parabolicFixedPoint g) :
+    Γ.limitSet.Infinite := by
+  have hc : parabolicFixedPoint g ∈ Γ.limitSet :=
+    (isCuspPoint_iff_exists_parabolicFixedPoint_eq.mpr ⟨⟨g, hgΓ⟩, hg, rfl⟩).mem_limitSet
+  refine infinite_of_injective_forall_mem (f := fun k : ℤ ↦ (g ^ k * h) • parabolicFixedPoint g)
+    (fun j k hjk ↦ ?_) fun k ↦ (Γ.smul_mem_limitSet_iff ⟨_, mul_mem (zpow_mem hgΓ k) hhΓ⟩ _).2 hc
+  -- a nonzero power of `g` fixing `h • c` would force `h • c = c`
+  by_contra hne
+  have hjk' : g ^ (j - k) • h • parabolicFixedPoint g = h • parabolicFixedPoint g := by
+    simpa [sub_eq_neg_add, zpow_add, mul_smul, inv_smul_eq_iff] using hjk
+  exact hh (((hg.zpow (sub_ne_zero.2 hne)).smul_eq_self_iff.mp hjk').trans
+    (hg.parabolicFixedPoint_zpow (sub_ne_zero.2 hne)))
 
 end Subgroup

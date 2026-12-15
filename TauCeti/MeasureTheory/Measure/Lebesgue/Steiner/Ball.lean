@@ -7,6 +7,9 @@ module
 
 public import TauCeti.MeasureTheory.Measure.Lebesgue.Steiner.Basic
 public import TauCeti.MeasureTheory.Measure.Lebesgue.EssentialConvexity
+-- Proof-only: finite-measure sets closed under passing to smaller norms are bounded,
+-- `TauCeti.bddAbove_norm_image_of_measure_ne_top`.
+import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
 # Sets fixed by every Steiner symmetrization
@@ -127,13 +130,8 @@ theorem exists_ae_eq_ball_of_forall_steinerSymmetrization_ae_eq {s : Set E}
       ⟨by positivity, div_le_one_of_le₀ hy (norm_nonneg x)⟩
     rwa [smul_smul, div_mul_div_cancel₀ (hny.trans_le hy).ne', div_self hny.ne', one_smul] at hmem
   -- Finite volume makes the density points bounded, since otherwise they fill the space.
-  have hbdd : BddAbove (norm '' D) := by
-    by_contra hnb
-    rw [not_bddAbove_iff] at hnb
-    have hD : D = univ := eq_univ_of_forall fun y => by
-      obtain ⟨_, ⟨x, hx, rfl⟩, hlt⟩ := hnb ‖y‖
-      exact hdown hx hlt.le
-    exact hfin (by rw [measure_congr hsD, hD, measure_univ_of_isAddLeftInvariant])
+  have hbdd : BddAbove (norm '' D) := bddAbove_norm_image_of_measure_ne_top (μ := volume)
+    (fun _ hx _ h => hdown hx h) (by rwa [← measure_congr hsD])
   rcases D.eq_empty_or_nonempty with hDe | ⟨x₀, hx₀⟩
   · exact ⟨0, le_rfl, by rwa [ball_zero, ← hDe]⟩
   -- The density points lie between the open and the closed ball of radius their maximal norm.

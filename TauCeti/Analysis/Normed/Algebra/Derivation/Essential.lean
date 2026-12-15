@@ -160,7 +160,7 @@ theorem exists_eq_dualAction_sub_dualAction_of_restrict_essential
     (hEss : ∃ ψ₀ : StrongDual 𝕜 (essentialBimoduleSubmodule L R),
       ∀ a, (D a).comp (essentialBimoduleSubmodule L R).subtypeL =
         dualAction (R.restrictAction (essentialBimoduleSubmodule L R) fun a _ hx ↦
-          apply_right_mem_essentialBimoduleSubmodule hR hLR a hx) a ψ₀ -
+          apply_right_mem_essentialBimoduleSubmodule hLR a hx) a ψ₀ -
         dualAction (L.restrictAction (essentialBimoduleSubmodule L R) fun a _ hx ↦
           apply_left_mem_essentialBimoduleSubmodule hL a hx) a ψ₀) :
     ∃ φ : StrongDual 𝕜 E, ∀ a, D a = dualAction R a φ - dualAction L a φ := by

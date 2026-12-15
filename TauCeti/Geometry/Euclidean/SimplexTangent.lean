@@ -13,7 +13,8 @@ public import TauCeti.InformationTheory.Coding.Elementary.Basic
 
 For a finite index type `ι`, the tangent space of the probability simplex on `ι` is the kernel
 of the coordinate sum, with the Euclidean structure induced from the coordinate space. Its
-vectors are those of `TauCeti.singleParityCheckCode ℝ ι`.
+vectors are those of `TauCeti.singleParityCheckCode ℝ ι`. A permutation `σ` of `ι` permutes the
+coordinates of this space by a linear isometry equivalence (`TauCeti.permSimplexTangent σ`).
 -/
 
 public noncomputable section
@@ -34,10 +35,97 @@ theorem mem_simplexTangent {z : EuclideanSpace ℝ ι} :
     z ∈ simplexTangent ι ↔ ∑ i, z i = 0 :=
   mem_singleParityCheckCode ℝ ι
 
+variable {ι} in
+/-- Two sum-zero vectors with the same coordinate differences are equal. -/
+theorem simplexTangent.ext_of_sub {z w : simplexTangent ι}
+    (h : ∀ i j, z.val j - z.val i = w.val j - w.val i) : z = w := by
+  have hz := mem_simplexTangent.1 z.property
+  have hw := mem_simplexTangent.1 w.property
+  ext k
+  have : Nonempty ι := ⟨k⟩
+  have hsum : ∑ l, (z.val l - w.val l) = 0 := by
+    rw [Finset.sum_sub_distrib, hz, hw, sub_zero]
+  have hconst (l : ι) : z.val l - w.val l = z.val k - w.val k := by
+    linarith [h k l]
+  rw [Finset.sum_congr rfl fun l _ => hconst l, Finset.sum_const, Finset.card_univ,
+    nsmul_eq_mul] at hsum
+  have hcard : (Fintype.card ι : ℝ) ≠ 0 := by exact_mod_cast Fintype.card_ne_zero
+  linarith [(mul_eq_zero.1 hsum).resolve_left hcard]
+
 /-- The simplex tangent hyperplane has dimension one less than the number of coordinates. -/
 theorem finrank_simplexTangent :
     finrank ℝ (simplexTangent ι) = Fintype.card ι - 1 := by
   rw [simplexTangent, Submodule.comap_equiv_eq_map_symm, LinearEquiv.finrank_map_eq,
     finrank_singleParityCheckCode]
+
+variable {ι} in
+/-- With at least three coordinates, the simplex tangent hyperplane has dimension at least two. -/
+theorem two_le_finrank_simplexTangent (h : 3 ≤ Fintype.card ι) :
+    2 ≤ finrank ℝ (simplexTangent ι) := by
+  rw [finrank_simplexTangent]
+  omega
+
+variable {ι}
+
+/-- The permutation of coordinates `z ↦ z ∘ σ⁻¹` by a permutation `σ` of the labels, as a linear
+isometry equivalence of the simplex tangent space `simplexTangent ι`: Mathlib's coordinate
+permutation `LinearIsometryEquiv.piLpCongrLeft` restricted to the sum-zero hyperplane, which it
+maps onto itself. -/
+def permSimplexTangent (σ : Equiv.Perm ι) : simplexTangent ι ≃ₗᵢ[ℝ] simplexTangent ι :=
+  ((LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ σ).submoduleMap (simplexTangent ι)).trans
+    (LinearIsometryEquiv.ofEq _ _ <| by
+      ext z
+      simp [Submodule.mem_map_equiv, Equiv.sum_comp])
+
+/-- As a vector of the coordinate space, the permuted vector is the image of `z` under Mathlib's
+coordinate permutation `LinearIsometryEquiv.piLpCongrLeft`. Not `@[simp]`: the coordinate form
+`permSimplexTangent_apply` is the simp normal form. -/
+theorem coe_permSimplexTangent (σ : Equiv.Perm ι) (z : simplexTangent ι) :
+    (permSimplexTangent σ z : EuclideanSpace ℝ ι) =
+      LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ σ (z : EuclideanSpace ℝ ι) := by
+  -- The body of `permSimplexTangent` is not exposed, so this unfolds it inside the module
+  -- rather than as a term-mode `rfl` lemma that importers would have to check.
+  rfl
+
+/-- The coordinates of the permuted vector: `(σ · z)_k = z_{σ⁻¹ k}`. -/
+@[simp]
+theorem permSimplexTangent_apply (σ : Equiv.Perm ι) (z : simplexTangent ι) (k : ι) :
+    (permSimplexTangent σ z).val k = z.val (σ.symm k) := by
+  rw [coe_permSimplexTangent, LinearIsometryEquiv.piLpCongrLeft_apply, Equiv.piCongrLeft'_apply]
+
+/-- The inverse of the permutation isometry of `σ` is the permutation isometry of `σ⁻¹`. -/
+@[simp]
+theorem permSimplexTangent_symm (σ : Equiv.Perm ι) :
+    (permSimplexTangent σ).symm = permSimplexTangent σ.symm :=
+  LinearIsometryEquiv.ext fun z => (permSimplexTangent σ).injective <| by
+    ext k
+    simp
+
+/-- The identity permutation acts as the identity isometry. -/
+@[simp]
+theorem permSimplexTangent_refl :
+    permSimplexTangent (Equiv.refl ι) = LinearIsometryEquiv.refl ℝ (simplexTangent ι) :=
+  LinearIsometryEquiv.ext fun z => by
+    ext k
+    simp
+
+/-- Permuting by `σ` and then by `τ` is permuting by the composite `σ.trans τ`. -/
+theorem permSimplexTangent_trans (σ τ : Equiv.Perm ι) :
+    permSimplexTangent (σ.trans τ) = (permSimplexTangent σ).trans (permSimplexTangent τ) :=
+  LinearIsometryEquiv.ext fun z => by
+    ext k
+    simp
+
+/-- A nonzero tangent vector of the simplex has a coordinate strictly below its maximal
+coordinate: its coordinates sum to zero, so they are not all equal. -/
+theorem simplexTangent.exists_val_lt_of_ne_zero {d : simplexTangent ι} (hd : d ≠ 0) {i : ι}
+    (hi : ∀ j, d.val j ≤ d.val i) : ∃ j, d.val j < d.val i := by
+  by_contra! h
+  have hc : ∀ k, d.val k = d.val i := fun k => le_antisymm (hi k) (h k)
+  have hsum := mem_simplexTangent.1 d.property
+  simp only [hc, Finset.sum_const, Finset.card_univ, nsmul_eq_mul] at hsum
+  have hcard : (Fintype.card ι : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (Fintype.card_pos_iff.2 ⟨i⟩).ne'
+  have hdi : d.val i = 0 := (mul_eq_zero.1 hsum).resolve_left hcard
+  exact hd (Subtype.ext (PiLp.ext fun k => by simp [hc k, hdi]))
 
 end TauCeti

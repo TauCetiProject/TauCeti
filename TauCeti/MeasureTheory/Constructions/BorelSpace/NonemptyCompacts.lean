@@ -1,0 +1,189 @@
+/-
+Copyright (c) 2026 Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Tau Ceti contributors
+-/
+module
+
+public import Mathlib.MeasureTheory.Group.Measure
+public import TauCeti.Topology.Sets.VietorisTopology
+
+import TauCeti.MeasureTheory.Group.Measure
+
+/-!
+# The Borel structure of the nonempty compact sets, and sets of translates hitting a closed set
+
+The nonempty compact subsets of a topological space carry Mathlib's Vietoris topology, which for
+a metric space is the topology of the Hausdorff metric. Mathlib gives them no measurable
+structure; this file names the Borel σ-algebra of that topology and proves that the pairs
+`(g, K)` for which the translate `g • K` hits a closed set `F` form a closed set. These pairs
+form a measurable set for the product σ-algebra when the acting space has measurable open sets
+and either factor of the product is second countable. Fubini's theorem gives the measure of
+any measurable hitting set for a product measure. This is the
+measure-theoretic input of the hitting numbers of germ-grain models: the grains hitting `F` are
+counted by a random measure evaluated at that set.
+
+## Main definitions
+
+* `TauCeti.compactsMeasurableSpace X`: the Borel σ-algebra of `TopologicalSpace.NonemptyCompacts X`,
+  an abbreviation meant to be used as a local instance.
+
+## Main results
+
+* `TauCeti.compactsMeasurableSpace_def`, `TauCeti.borelSpace_nonemptyCompacts`: the σ-algebra is
+  the Borel σ-algebra.
+* `TauCeti.isClosed_setOf_smul_inter_nonempty` and its additive form
+  `isClosed_setOf_vadd_inter_nonempty`: for a continuous action and a closed set `F`, the set of
+  pairs `(g, K)` with `g • K` hitting `F` is closed.
+* `TauCeti.measurableSet_setOf_smul_inter_nonempty` and
+  `measurableSet_setOf_vadd_inter_nonempty`: this set is measurable for the product σ-algebra
+  when the acting space has measurable open sets and either product factor is second countable.
+* `MeasureTheory.Measure.prod_setOf_smul_inter_nonempty` and
+  `MeasureTheory.Measure.prod_setOf_vadd_inter_nonempty`: in a group, the `μ ⊗ Q`-measure of
+  the set is `∫⁻ K, μ (F / K) ∂Q`, additively `∫⁻ K, μ (F - K) ∂Q`.
+* `MeasureTheory.Measure.measurable_measure_coe_sub`: for a negation-invariant measure, the
+  integrand `K ↦ μ (K - F)` is measurable.
+* `MeasureTheory.Measure.toReal_lintegral_measure_sub_pair`: for a translation- and
+  negation-invariant measure `μ` and a grain law `Q` of finite mean measure, the mean measure of
+  `K − {x, y}` is twice the mean measure of `K` minus the mean overlap `μ(K ∩ (K + (x − y)))`.
+
+The measure formula follows R. Schneider and W. Weil, *Stochastic and Integral Geometry*,
+Springer, 2008, proof of Theorem 9.1.1, p. 380. The statements are adapted from B. Braams,
+`lean-MSSS`, `MSSS/StochasticGeometry/RandomClosedSets.lean`
+(<https://github.com/bjbraams/lean-MSSS>), where the grains are closed sets with the Fell
+σ-algebra.
+-/
+
+public section
+
+open MeasureTheory Set TopologicalSpace
+open scoped Pointwise ENNReal
+
+namespace TauCeti
+
+/-- The Borel σ-algebra of the nonempty compact subsets of a topological space, for the Vietoris
+topology; on a metric space this is the topology of the Hausdorff metric. It is an
+abbreviation, to be used as a local instance. -/
+abbrev compactsMeasurableSpace (X : Type*) [TopologicalSpace X] :
+    MeasurableSpace (NonemptyCompacts X) :=
+  borel (NonemptyCompacts X)
+
+/-- The σ-algebra `TauCeti.compactsMeasurableSpace X` is the Borel σ-algebra of the nonempty
+compact sets. -/
+theorem compactsMeasurableSpace_def (X : Type*) [TopologicalSpace X] :
+    compactsMeasurableSpace X = borel (NonemptyCompacts X) :=
+  (rfl)
+
+attribute [local instance] compactsMeasurableSpace
+
+/-- With the σ-algebra `TauCeti.compactsMeasurableSpace`, the nonempty compact sets form a Borel
+space. -/
+theorem borelSpace_nonemptyCompacts (X : Type*) [TopologicalSpace X] :
+    BorelSpace (NonemptyCompacts X) :=
+  ⟨compactsMeasurableSpace_def X⟩
+
+end TauCeti
+
+attribute [local instance] TauCeti.compactsMeasurableSpace
+
+namespace TauCeti
+
+variable {M α : Type*} [TopologicalSpace M] [TopologicalSpace α]
+
+/-- For a continuous action of `M` on `α` and a closed set `F`, the pairs `(g, K)` for
+which `g • K` hits `F` form a measurable set for the product σ-algebra, provided `M` has
+measurable open sets and either `M` or the Vietoris space of nonempty compact sets is second
+countable. -/
+@[to_additive /-- For a continuous additive action of `M` on `α` and a closed set `F`, the
+pairs `(g, K)` for which `g +ᵥ K` hits `F` form a measurable set for the product σ-algebra,
+provided `M` has measurable open sets and either `M` or the Vietoris space of nonempty compact
+sets is second countable. -/]
+theorem measurableSet_setOf_smul_inter_nonempty [MeasurableSpace M] [OpensMeasurableSpace M]
+    [SecondCountableTopologyEither M (NonemptyCompacts α)] [SMul M α] [ContinuousSMul M α]
+    {F : Set α} (hF : IsClosed F) :
+    MeasurableSet {p : M × NonemptyCompacts α | ((p.1 • (p.2 : Set α)) ∩ F).Nonempty} := by
+  have : BorelSpace (NonemptyCompacts α) := TauCeti.borelSpace_nonemptyCompacts α
+  exact (isClosed_setOf_smul_inter_nonempty hF).measurableSet
+
+end TauCeti
+
+/-- For s-finite measures `μ` on a group `E` and `Q` on its nonempty compact sets, a
+measurable set of pairs `(x, K)` for which `x • K` hits `F` has `μ ⊗ Q`-measure
+`∫⁻ K, μ (F / K) ∂Q`. No compatibility between the group operations and the topology or
+σ-algebra is needed beyond measurability of this hitting set. -/
+@[to_additive MeasureTheory.Measure.prod_setOf_vadd_inter_nonempty
+/-- For s-finite measures `μ` on an additive group `E` and `Q` on its nonempty compact sets,
+a measurable set of pairs `(x, K)` for which `x +ᵥ K` hits `F` has `μ ⊗ Q`-measure
+`∫⁻ K, μ (F - K) ∂Q`. No compatibility between the group operations and the topology or
+σ-algebra is needed beyond measurability of this hitting set. -/]
+theorem MeasureTheory.Measure.prod_setOf_smul_inter_nonempty {E : Type*} [TopologicalSpace E]
+    [MeasurableSpace E] [Group E] (μ : Measure E) [SFinite μ]
+    (Q : Measure (NonemptyCompacts E)) [SFinite Q] {F : Set E}
+    (hF : MeasurableSet {p : E × NonemptyCompacts E |
+      ((p.1 • (p.2 : Set E)) ∩ F).Nonempty}) :
+    μ.prod Q {p : E × NonemptyCompacts E | ((p.1 • (p.2 : Set E)) ∩ F).Nonempty} =
+      ∫⁻ K, μ (F / (K : Set E)) ∂Q := by
+  rw [Measure.prod_apply_symm hF]
+  refine lintegral_congr fun K ↦ congrArg μ ?_
+  ext x
+  simp only [mem_preimage, mem_ofPred_eq, Set.smul_inter_nonempty_iff', Set.mem_div]
+  aesop
+
+/-- For a negation-invariant s-finite measure `μ` on an additive group and an
+s-finite grain measure `Q`, the scaled intensity of a measurable hitting set is the scale
+times the mean measure of `K - F`. Negation exchanges `F - K` and `K - F`. -/
+theorem MeasureTheory.Measure.prod_smul_setOf_vadd_inter_nonempty {E : Type*}
+    [TopologicalSpace E] [MeasurableSpace E] [AddGroup E] [MeasurableNeg E]
+    (μ : Measure E) [SFinite μ] [μ.IsNegInvariant] (c : ℝ≥0∞)
+    (Q : Measure (NonemptyCompacts E)) [SFinite Q] {F : Set E}
+    (hF : MeasurableSet {p : E × NonemptyCompacts E |
+      ((p.1 +ᵥ (p.2 : Set E)) ∩ F).Nonempty}) :
+    (c • μ).prod Q {p : E × NonemptyCompacts E |
+      ((p.1 +ᵥ (p.2 : Set E)) ∩ F).Nonempty} =
+      c * ∫⁻ K, μ ((K : Set E) - F) ∂Q := by
+  rw [Measure.prod_smul_left, smul_apply, smul_eq_mul,
+    Measure.prod_setOf_vadd_inter_nonempty μ Q hF]
+  simp_rw [← neg_sub F, Measure.measure_neg]
+
+/-- For a negation-invariant s-finite measure `μ` on an additive group and a set `F` whose
+hitting set of pairs `(x, K)` with `x +ᵥ K` hitting `F` is measurable, the measure `μ(K - F)`
+depends measurably on the nonempty compact set `K`: it is the measure of the section `F - K` of
+the hitting set, up to negation. -/
+theorem MeasureTheory.Measure.measurable_measure_coe_sub {E : Type*} [TopologicalSpace E]
+    [MeasurableSpace E] [AddGroup E] [MeasurableNeg E] (μ : Measure E) [SFinite μ]
+    [μ.IsNegInvariant] {F : Set E}
+    (hF : MeasurableSet {p : E × NonemptyCompacts E |
+      ((p.1 +ᵥ (p.2 : Set E)) ∩ F).Nonempty}) :
+    Measurable fun K : NonemptyCompacts E ↦ μ ((K : Set E) - F) := by
+  convert measurable_measure_prodMk_right (μ := μ) hF using 2 with K
+  rw [← neg_sub F, Measure.measure_neg]
+  congr 1
+  ext x
+  simp only [mem_preimage, mem_ofPred_eq, Set.vadd_inter_nonempty_iff', Set.mem_sub]
+  aesop
+
+/-- For a translation- and negation-invariant s-finite measure `μ` on an additive group and a
+measure `Q` on the nonempty compact sets with finite mean measure `∫⁻ K, μ K ∂Q`, the mean
+measure of `K − {x, y}` equals twice the mean measure of `K` minus the mean overlap measure
+`μ(K ∩ (K + (x − y)))`: integrated inclusion–exclusion for the two translates of `K`. -/
+theorem MeasureTheory.Measure.toReal_lintegral_measure_sub_pair {E : Type*}
+    [TopologicalSpace E] [T2Space E] [MeasurableSpace E] [OpensMeasurableSpace E]
+    [AddCommGroup E] [MeasurableAdd E] [MeasurableNeg E] (μ : Measure E) [SFinite μ]
+    [μ.IsAddLeftInvariant] [μ.IsNegInvariant] (Q : Measure (NonemptyCompacts E))
+    (hQ : ∫⁻ K, μ (K : Set E) ∂Q ≠ ∞) (x y : E)
+    (hF : MeasurableSet {p : E × NonemptyCompacts E |
+      ((p.1 +ᵥ (p.2 : Set E)) ∩ {x, y}).Nonempty}) :
+    (∫⁻ K, μ ((K : Set E) - {x, y}) ∂Q).toReal =
+      2 * (∫⁻ K, μ (K : Set E) ∂Q).toReal -
+        (∫⁻ K, μ ((K : Set E) ∩ ((x - y) +ᵥ (K : Set E))) ∂Q).toReal := by
+  -- Integrate inclusion–exclusion for the two translates, then use finiteness to take real parts.
+  have hsum := lintegral_add_left (μ := Q) (Measure.measurable_measure_coe_sub μ hF)
+    fun K ↦ μ ((K : Set E) ∩ ((x - y) +ᵥ (K : Set E)))
+  rw [lintegral_congr fun K ↦ Measure.measure_sub_pair_add_measure_inter_vadd μ
+    K.isCompact.measurableSet x y, lintegral_const_mul' _ _ (by simp)] at hsum
+  have hne := ENNReal.mul_ne_top (ENNReal.ofNat_ne_top (n := 2)) hQ
+  rw [hsum] at hne
+  have hreal := congrArg ENNReal.toReal hsum.symm
+  rw [ENNReal.toReal_add (ENNReal.add_ne_top.1 hne).1 (ENNReal.add_ne_top.1 hne).2,
+    ENNReal.toReal_mul, ENNReal.toReal_ofNat] at hreal
+  exact eq_sub_of_add_eq hreal

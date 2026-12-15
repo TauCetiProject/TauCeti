@@ -35,7 +35,7 @@ open CategoryTheory ExactStructure _root_.IsLocalRing
 /-- In `ℤ/p²ℤ` for prime `p`, the generator `p` of the maximal ideal is nonzero of square zero. -/
 private theorem natCast_mul_self_eq_zero_and_ne_zero (p : ℕ) [Fact p.Prime] :
     (p : ZMod (p ^ 2)) * p = 0 ∧ (p : ZMod (p ^ 2)) ≠ 0 :=
-  ⟨by rw [← sq]; exact ZMod.natCast_pow_eq_zero_of_le p le_rfl,
+  ⟨ZMod.natCast_mul_self_eq_zero p,
     ZMod.natCast_self_pow_ne_zero (Fact.out : p.Prime).one_lt one_lt_two⟩
 
 /-- The residue sequence `0 ⟶ ℤ/pℤ ⟶ ℤ/p²ℤ ⟶ ℤ/pℤ ⟶ 0` of `ℤ/p²ℤ`, with inflation multiplication by

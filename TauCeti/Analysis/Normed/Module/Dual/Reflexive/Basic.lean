@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Analysis.Normed.Module.DoubleDual
 public import TauCeti.Analysis.Normed.Module.Dual.Adjoint
+import TauCeti.Analysis.LocallyConvex.Transpose
 import TauCeti.Analysis.Normed.Module.Annihilator
+import TauCeti.Analysis.Normed.Module.Dual.Submodule
 
 /-!
 # Reflexivity and the continuous dual
@@ -30,7 +32,16 @@ norm (`TauCeti.exists_apply_eq_and_norm_le_of_surjective_inclusionInDoubleDual`)
 and the same isometry give the lifting used for saddle-point problems: if the transpose of a
 bounded bilinear form `B : E →L[𝕜] F⋆` on a reflexive space `E` satisfies the inf-sup condition
 `β ‖q‖ ≤ ‖B.flip q‖`, then `B` is onto `F⋆` with `β ‖u‖ ≤ ‖B u‖` for a suitable preimage `u`
-(`TauCeti.exists_apply_eq_and_mul_norm_le_of_mul_norm_le_norm_flip`).
+(`TauCeti.exists_apply_eq_and_mul_norm_le_of_mul_norm_le_norm_flip`). Its converse, that a form
+on a Banach space that is onto `F⋆` satisfies an inf-sup condition, needs no reflexivity and is
+`ContinuousLinearMap.exists_pos_mul_norm_le_norm_flip_of_surjective` in
+`TauCeti.Analysis.Normed.Module.Dual.Adjoint`. Dually, when that
+transpose has closed range, its range is exactly the annihilator of `ker B`
+(`TauCeti.range_flip_eq_orthogonalBilin_ker`). With the roles of the spaces exchanged, when `E` is
+complete, `B` has closed range and `F` is reflexive, the closed-range theorem shows that every
+functional on `E` vanishing on `ker B` is `B (·) q` for some `q ∈ F`
+(`ContinuousLinearMap.exists_flip_eq_of_isClosed_range`); in particular, this holds when `B` is
+surjective (`ContinuousLinearMap.exists_flip_eq_of_surjective`).
 
 Finally, `LinearIsometry.surjective_of_surjective_inclusionInDoubleDual` is the standard
 surjectivity criterion for representing the dual of a reflexive space: a linear isometry from a
@@ -185,6 +196,29 @@ theorem exists_apply_eq_and_mul_norm_le_of_mul_norm_le_norm_flip
   · rw [← le_div_iff₀' hβ, ← (inclusionInDoubleDualLi 𝕜 (E := E)).norm_map u]
     exact hΦn.trans_le (LinearMap.mkContinuous_norm_le _ (by positivity) _)
 
+/-- **Range of the transpose of a bilinear form.** Let `B : E →L[𝕜] F⋆` be a bounded bilinear
+form on a reflexive space `E` whose transpose `q ↦ B (·) q` has closed range. Then that range is
+the annihilator of `ker B`: a functional on `E` is `B (·) q` for some `q` exactly when it vanishes
+on `ker B`. Closed range holds, for instance, when `F` is complete and the transpose is bounded
+below. -/
+theorem range_flip_eq_orthogonalBilin_ker (hE : Surjective (inclusionInDoubleDual 𝕜 E))
+    (B : E →L[𝕜] StrongDual 𝕜 F) (hB : IsClosed (B.flip.range : Set (StrongDual 𝕜 E))) :
+    B.flip.range = B.ker.orthogonalBilin (topDualPairing 𝕜 E).flip := by
+  refine le_antisymm ?_ fun φ hφ ↦ ?_
+  · rintro _ ⟨q, rfl⟩ v hv
+    have hv : B v = 0 := LinearMap.mem_ker.1 hv
+    simp [hv]
+  -- Otherwise Hahn–Banach separates `φ` from the closed range by an element `v` of the bidual,
+  -- which reflexivity places in `E`; then `v ∈ ker B`, so `φ v = 0`, a contradiction.
+  by_contra hφ'
+  obtain ⟨Φ, hΦ, hΦφ⟩ := Submodule.exists_dual_forall_mem_eq_zero_eq_one hB hφ'
+  obtain ⟨v, rfl⟩ := hE Φ
+  have hv : v ∈ B.ker := LinearMap.mem_ker.2 <| ContinuousLinearMap.ext fun q ↦ by
+    simpa using hΦ _ ⟨q, rfl⟩
+  have h := hφ v hv
+  simp only [LinearMap.flip_apply, topDualPairing_apply] at h
+  simp [h] at hΦφ
+
 end Bilinear
 
 section Banach
@@ -268,3 +302,35 @@ theorem surjective_of_surjective_inclusionInDoubleDual (T : X →ₗᵢ[𝕜] St
   simp [hy]
 
 end LinearIsometry
+
+namespace ContinuousLinearMap
+
+variable {𝕜 E F : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+
+/-- **Closed-range theorem for a bilinear form.** Let `B : E →L[𝕜] F⋆` have closed range, with
+`E` a Banach space and `F` reflexive. Then every functional on `E` that vanishes on the kernel
+of `B` is `B (·) q` for some `q ∈ F`. -/
+theorem exists_flip_eq_of_isClosed_range [CompleteSpace E]
+    (hF : Surjective (inclusionInDoubleDual 𝕜 F)) {B : E →L[𝕜] StrongDual 𝕜 F}
+    (hB : IsClosed (B.range : Set (StrongDual 𝕜 F))) {ℓ : StrongDual 𝕜 E}
+    (hℓ : ∀ v ∈ B.ker, ℓ v = 0) :
+    ∃ q, B.flip q = ℓ := by
+  have hmem : ℓ ∈ (ContinuousLinearMap.precomp 𝕜 B :
+      StrongDual 𝕜 (StrongDual 𝕜 F) →L[𝕜] StrongDual 𝕜 E).range := by
+    rw [B.range_precomp_eq_orthogonalBilin_ker hB, Submodule.mem_orthogonalBilin]
+    exact fun v hv ↦ by simpa using hℓ v hv
+  obtain ⟨ψ, rfl⟩ := hmem
+  obtain ⟨q, rfl⟩ := hF ψ
+  exact ⟨q, ContinuousLinearMap.ext fun v ↦ by simp⟩
+
+/-- If `B : E →L[𝕜] F⋆` is surjective, `E` is a Banach space and `F` is reflexive, every
+functional on `E` vanishing on `ker B` is `B (·) q` for some `q ∈ F`. -/
+theorem exists_flip_eq_of_surjective [CompleteSpace E]
+    (hF : Surjective (inclusionInDoubleDual 𝕜 F)) {B : E →L[𝕜] StrongDual 𝕜 F}
+    (hB : Surjective B) {ℓ : StrongDual 𝕜 E} (hℓ : ∀ v ∈ B.ker, ℓ v = 0) :
+    ∃ q, B.flip q = ℓ :=
+  exists_flip_eq_of_isClosed_range hF
+    (by rw [LinearMap.range_eq_top.2 hB, Submodule.top_coe]; exact isClosed_univ) hℓ
+
+end ContinuousLinearMap

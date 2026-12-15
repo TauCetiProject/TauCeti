@@ -6,10 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.DeRham.Map
-public import TauCeti.Geometry.Manifold.Riemannian.Gradient.LevelTransport
+public import TauCeti.Geometry.Manifold.GroupAction.Quotient.Descent
+public import TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.LevelTransport
 public import TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.ReducedClass
-
-import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.LocallyFree
 
 /-!
 # The Duistermaat–Heckman variation of reduced classes over a segment of regular values
@@ -25,7 +24,9 @@ projections `π_i` and the inclusions `ι_i`.
 
 This file identifies the two reduced spaces and compares the two reduced classes. The equivariant
 transport of levels along the segment
-(`TauCeti.Manifold.exists_equivariant_diffeomorph_levels`) gives a `G`-equivariant diffeomorphism
+(`TauCeti.Manifold.exists_equivariant_diffeomorph_levels`, read for the moment map in
+`TauCeti.SmoothTwoForm.IsMomentMap.exists_equivariant_diffeomorph_levels`) gives a `G`-equivariant
+diffeomorphism
 `e : L₀ ≃ L₁` and a smooth equivariant homotopy `Φ : L₀ × [0, 1] → M` from `ι_0` to `ι_1 ∘ e`
 along which `μ` moves linearly, `μ (Φ (z, t)) = c₀ + t (c₁ - c₀)`. The diffeomorphism `e` descends
 to a diffeomorphism `Ψ : B₀ ≃ B₁` of the reduced spaces
@@ -175,27 +176,8 @@ theorem exists_deRhamCohomology_map_eq_add_of_isConnectionForm
             (orbitRelQuotientDiffeomorph I I le_rfl (MulEquiv.refl G) e he).contMDiff 2
             (deRhamCohomology.mk _ 2 ⟨ω₁, hω₁⟩) =
           deRhamCohomology.mk _ 2 ⟨ω₀, hω₀⟩ + deRhamCohomology.mk _ 2 ⟨F, hFc⟩ := by
-  have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
-  -- Read `μ` in the normed space `StrongDual ℝ E`, which `LinearMap.toContinuousLinearMap`
-  -- identifies with `𝔤*`.
-  have hlevel (c : Module.Dual ℝ (GroupLieAlgebra I G)) (x : M) :
-      μ x = c ↔ (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E) =
-        LinearMap.toContinuousLinearMap c :=
-    (LinearMap.toContinuousLinearMap (𝕜 := ℝ) (E := E) (F' := ℝ)).injective.eq_iff.symm
-  obtain ⟨e, Φ, hΦ, hΦ0, hΦ1, hΦμ, hΦG, he⟩ :=
-    Manifold.exists_equivariant_diffeomorph_levels
-      (μ := fun x ↦ (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E)) I G
-      (p₀ := fun x ↦ μ x = c₀) (p₁ := fun x ↦ μ x = c₁) h.contMDiff_toContinuousLinearMap hμp
-      (fun g x ↦ by simp only [hμG]) hU hreg hseg (hlevel c₀) (hlevel c₁) h₀ h₁ hG₀ hG₁
-  -- Along `Φ` the moment map moves linearly in `𝔤*`, since it does so in `StrongDual ℝ E`. The
-  -- domain `E →ₗ[ℝ] ℝ` of `LinearMap.toContinuousLinearMap` agrees with `𝔤*` only after unfolding
-  -- the type synonym `TangentSpace` behind `GroupLieAlgebra`, so `simp`/`rw` with `map_add` cannot
-  -- match the operations of `𝔤*`; the linearity steps are applied by unification instead.
-  have hΦμ' (z : {x : M // μ x = c₀}) (t : Icc (0 : ℝ) 1) :
-      μ (Φ (z, t)) = c₀ + (t : ℝ) • (c₁ - c₀) :=
-    (LinearMap.toContinuousLinearMap (𝕜 := ℝ) (E := E) (F' := ℝ)).injective <| (hΦμ z t).trans <|
-      ((LinearEquiv.map_add _ _ _).trans <| congrArg _ <| (LinearEquiv.map_smul _ _ _).trans <|
-        congrArg _ <| map_sub _ _ _).symm
+  obtain ⟨e, Φ, hΦ, hΦ0, hΦ1, hΦμ', hΦG, he⟩ :=
+    h.exists_equivariant_diffeomorph_levels hμG hμp hU hreg hseg h₀ h₁ hG₀ hG₁
   refine ⟨e, he, ⟨Φ, hΦ, hΦ0, hΦ1, hΦμ', hΦG⟩, ?_⟩
   let _ := orbitRelQuotientChartedSpace I G I' {x : M // μ x = c₀}
   let _ := orbitRelQuotientChartedSpace I G I' {x : M // μ x = c₁}

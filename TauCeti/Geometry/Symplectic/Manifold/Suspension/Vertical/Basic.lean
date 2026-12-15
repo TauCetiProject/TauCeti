@@ -66,6 +66,8 @@ tamed by `σ` (`TauCeti.SmoothMappingTorus.verticalTorusChernNumber_comp_mk`).
   `C^m` distribution of rank `dim M` for every `m ≤ ∞`.
 * `TauCeti.SmoothMappingTorus.eval₂_suspensionForm_of_mem_suspensionVerticalSubspace`: on `V_X`
   the suspension form `Ω = ds ∧ dt + σ_v` is `ω_v`.
+* `TauCeti.SmoothMappingTorus.eval₂_mpullback_snd_fiberForm_pos_of_tames`: an `Ω`-tame almost
+  complex structure preserving `V_X` is tamed by `ω_v` on `V_X`.
 * `TauCeti.SmoothMappingTorus.nondegenerate_restrict_bilinFormAt_fiberForm`: `σ_v` is
   nondegenerate on `V_Y`.
 * `TauCeti.SmoothMappingTorus.ker_bilinFormAt_mpullback_snd_fiberForm`: the kernel of `ω_v` is the
@@ -81,6 +83,8 @@ tamed by `σ` (`TauCeti.SmoothMappingTorus.verticalTorusChernNumber_comp_mk`).
   tamed by `σ_v`.
 * `TauCeti.SmoothMappingTorus.verticalTorusChernNumber_eq_of_model`: it does not depend on the
   complex model fibre.
+* `TauCeti.SmoothMappingTorus.verticalTorusChernNumber_comp_squareSwap`: it changes sign when the
+  two coordinates of the torus are exchanged.
 * `TauCeti.SmoothMappingTorus.verticalTorusChernNumber_comp_mk`: on a torus in a fibre it is the
   first Chern number of `(TM, σ)`.
 
@@ -156,6 +160,20 @@ theorem eval₂_suspensionForm_of_mem_suspensionVerticalSubspace
   -- The zero of `T_{q.1} (ℝ / ℤ)` is the real number `0`.
   change (0 : ℝ) * _ - (0 : ℝ) * _ + _ = _
   rw [zero_mul, zero_mul, sub_zero, zero_add]
+
+/-- **An `Ω`-tame structure preserving `V_X` is tamed by `ω_v` there.** If the suspension form
+`Ω = ds ∧ dt + σ_v` tames an almost complex structure `J` on `X_φ`, then `ω_v(v, J v) > 0` for
+every nonzero vertical vector `v` with `J v` vertical. -/
+theorem eval₂_mpullback_snd_fiberForm_pos_of_tames
+    {J : SmoothAlmostComplexStructure (𝓘(ℝ).prod (𝓘(ℝ).prod I))
+      (UnitAddCircle × SmoothMappingTorus φ)}
+    (hJ : (suspensionForm φ σ hσ).Tames J) {q : UnitAddCircle × SmoothMappingTorus φ}
+    {v : TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q} (hv : v ∈ suspensionVerticalSubspace φ q)
+    (hJv : J q v ∈ suspensionVerticalSubspace φ q) (hv₀ : v ≠ 0) :
+    0 < SmoothBundleForm.eval₂ (SmoothForm.mpullback Prod.snd contMDiff_snd (fiberForm φ σ hσ)) q
+      v (J q v) := by
+  rw [← eval₂_suspensionForm_of_mem_suspensionVerticalSubspace hv hJv]
+  exact SmoothTwoForm.tames_iff.1 hJ q v hv₀
 
 /-! ### Nondegeneracy on the vertical bundles -/
 
@@ -269,6 +287,18 @@ noncomputable def verticalTorusChernNumber (hσ : SmoothForm.mpullback φ φ.con
     (isContMDiffDistribution_ker_mfderiv_proj φ (m := ∞) (by simp))
     (nondegenerate_restrict_bilinFormAt_fiberForm h) G u
 
+/-- The vertical Chern number is the first Chern number of the symplectic distribution
+`(V_Y, σ_v)` on tori. -/
+theorem verticalTorusChernNumber_def (hσ : SmoothForm.mpullback φ φ.contMDiff σ = σ)
+    (h : σ.IsNondegenerate) (G : Type*) [NormedAddCommGroup G] [NormedSpace ℂ G]
+    [FiniteDimensional ℂ G] [Fact (finrank ℝ (Fin (finrank ℝ E) → ℝ) = 2 * finrank ℂ G)]
+    (u : C(Fin 2 → unitInterval, SmoothMappingTorus φ)) :
+    verticalTorusChernNumber hσ h G u =
+      SmoothTwoForm.restrictTorusChernNumber (fiberForm φ σ hσ)
+        (isContMDiffDistribution_ker_mfderiv_proj φ (m := ∞) (by simp))
+        (nondegenerate_restrict_bilinFormAt_fiberForm h) G u :=
+  (rfl)
+
 /-- **The vertical Chern number is that of every tame structure.** On a map `u` of the torus into
 the mapping torus, the vertical Chern number is the torus clutching number of `J.Fiber` for every
 continuous complex structure `J` on `V_Y = ker dp` tamed by the fiber form on every fibre, with
@@ -316,6 +346,18 @@ theorem verticalTorusChernNumber_eq_of_homotopy (hσ : SmoothForm.mpullback φ �
     verticalTorusChernNumber hσ h G (H.curry 0) = verticalTorusChernNumber hσ h G (H.curry 1) :=
   SmoothTwoForm.restrictTorusChernNumber_eq_of_homotopy (fiberForm φ σ hσ) _
     (nondegenerate_restrict_bilinFormAt_fiberForm h) G H hR hT
+
+/-- **Transposing the torus reverses the vertical Chern number.** The vertical Chern number on
+`(s, t) ↦ u (t, s)` is minus that on `u`: the transposition reverses the orientation of the
+torus. -/
+theorem verticalTorusChernNumber_comp_squareSwap (hσ : SmoothForm.mpullback φ φ.contMDiff σ = σ)
+    (h : σ.IsNondegenerate) (G : Type*) [NormedAddCommGroup G] [NormedSpace ℂ G]
+    [FiniteDimensional ℂ G] [Fact (finrank ℝ (Fin (finrank ℝ E) → ℝ) = 2 * finrank ℂ G)]
+    (u : C(Fin 2 → unitInterval, SmoothMappingTorus φ)) :
+    verticalTorusChernNumber hσ h G (u.comp SingularCube.squareSwap) =
+      -verticalTorusChernNumber hσ h G u :=
+  SmoothTwoForm.restrictTorusChernNumber_comp_squareSwap (fiberForm φ σ hσ) _
+    (nondegenerate_restrict_bilinFormAt_fiberForm h) G u
 
 /-- **On a fibre, the vertical Chern number is the first Chern number of `M`.** For a map `u` of
 the torus into `M` and a time `t`, the vertical Chern number of the torus `[t, u]` in the fibre of

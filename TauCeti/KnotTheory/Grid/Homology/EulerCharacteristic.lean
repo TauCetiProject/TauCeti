@@ -60,8 +60,6 @@ namespace TauCeti.OddComponentGridDiagram
 
 variable {n : ℕ} (G : OddComponentGridDiagram n)
 
-local instance : Fact (Nat.Prime 2) := ⟨by decide⟩
-
 /-- The fully blocked grid complex in Alexander degree `a`, with its homogeneous pieces regarded
 as finite-dimensional `ZMod 2`-modules. -/
 private noncomputable def gradedFullyBlockedFGComplex (a : ℤ) :

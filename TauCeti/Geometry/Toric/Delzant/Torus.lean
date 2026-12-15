@@ -95,6 +95,9 @@ so the group has two elements.
 * `TauCeti.Toric.coe_ker_facetTorusHom`: the kernel of `π` is the image of the kernel of `β_ℝ`.
 * `TauCeti.Toric.isConnected_ker_facetTorusHom`,
   `TauCeti.Toric.IsDelzant.isConnected_ker_facetTorusHom`: the kernel of `π` is connected.
+* `TauCeti.Toric.mem_ker_facetTorusHom_iff_of_ker_eq_span_singleton`: when the relations between
+  the real normals are the multiples of a single `W`, as for a simplex, the kernel of `π` is the
+  weighted circle `{(W j • φ)_j}`.
 * `TauCeti.Toric.surjective_facetTorusHom`, `TauCeti.Toric.IsDelzant.surjective_facetTorusHom`:
   `π` is surjective.
 * `TauCeti.Toric.exists_facetTorusHom_eq`: every element of `V / p i(N)` is the image under `π`
@@ -235,6 +238,28 @@ theorem isConnected_ker_facetTorusHom
   exact ((Submodule.convex _).isConnected ⟨0, Submodule.zero_mem _⟩).image _
     (continuous_pi fun j ↦ (AddCircle.continuous_mk' p).comp (continuous_apply j)).continuousOn
 
+/-- **The kernel torus of a simplex is the weighted circle.** If the normals generate the lattice
+and the relations between the real normals are the multiples of `W`, an angle `θ ∈ (ℝ / pℤ)^ι`
+lies in the kernel of `facetTorusHom` exactly when `θ = (W j • φ)_j` for some `φ ∈ ℝ / pℤ`. -/
+theorem mem_ker_facetTorusHom_iff_of_ker_eq_span_singleton {W : ι → ℕ}
+    (hW : LinearMap.ker (Fintype.linearCombination ℝ fun j ↦ i (u j)) =
+      ℝ ∙ fun j ↦ (W j : ℝ))
+    (hu : Function.Surjective (Fintype.linearCombination ℤ u)) {θ : ι → AddCircle p} :
+    θ ∈ (facetTorusHom i u p).ker ↔ ∃ φ : AddCircle p, θ = fun j ↦ W j • φ := by
+  have hcoe (s : ℝ) : (fun j ↦ ((s • fun j ↦ (W j : ℝ)) j : AddCircle p)) =
+      fun j ↦ W j • (s : AddCircle p) := by
+    funext j
+    rw [Pi.smul_apply, smul_eq_mul, mul_comm, ← nsmul_eq_mul, AddCircle.coe_nsmul]
+  rw [← SetLike.mem_coe, coe_ker_facetTorusHom hu, hW]
+  constructor
+  · rintro ⟨t, ht, rfl⟩
+    obtain ⟨s, rfl⟩ := Submodule.mem_span_singleton.1 ht
+    exact ⟨s, hcoe s⟩
+  · rintro ⟨φ, rfl⟩
+    obtain ⟨s, rfl⟩ := QuotientAddGroup.mk_surjective φ
+    exact ⟨s • fun j ↦ (W j : ℝ), Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _),
+      hcoe s⟩
+
 /-- If the normals span `V` over `ℝ`, every element of `V / p i(N)` is the class
 `facetTorusHom [θ]` of some real angles `θ`. -/
 theorem exists_facetTorusHom_eq (hu : Submodule.span ℝ (Set.range fun j ↦ i (u j)) = ⊤)
@@ -299,7 +324,8 @@ theorem eq_zero_of_mem_ker_facetTorusHom (hi : IsIntegralLattice i) {s : Set ι}
   funext j
   by_cases hj : j ∈ s
   · -- In the basis `b` of normals indexed by `s`, the `j`-th coordinate equation reads `θ j = 0`.
-    exact (b.sum_repr_smul_eq_of_forall_notMem hb hθs ⟨j, hj⟩).symm.trans (hθ ⟨j, hj⟩)
+    exact (b.sum_repr_smul_eq_of_forall_notMem Finset.univ (fun j _ ↦ hb j)
+      (fun j _ ↦ hθs j) (Finset.mem_univ _)).symm.trans (hθ ⟨j, hj⟩)
   · exact hθs j hj
 
 /-- If the only element of the kernel of `(ℝ / pℤ)^ι → V / p i(N)` supported on `s` is zero, then
@@ -944,9 +970,9 @@ extension by zero of `φ : (ℝ / pℤ)^A` back to `φ`. -/
 theorem vertexTorusHom_extend (φ : activeSet (facetPairing i u) c x → AddCircle p) :
     hx.vertexTorusHom p (Function.extend Subtype.val φ 0) = φ := by
   ext k
-  rw [vertexTorusHom_apply, hx.basis.sum_repr_smul_eq_of_forall_notMem hx.basis_apply
-    (fun j hj ↦ by rw [Function.extend_val_apply' hj, Pi.zero_apply]),
-    Subtype.val_injective.extend_apply]
+  rw [vertexTorusHom_apply, hx.basis.sum_repr_smul_eq_of_forall_notMem Finset.univ
+    (fun j _ ↦ hx.basis_apply j) (fun j _ hj ↦ by rw [Function.extend_val_apply' hj, Pi.zero_apply])
+    (Finset.mem_univ _), Subtype.val_injective.extend_apply]
 
 variable (p) in
 /-- **The residual torus at a smooth vertex.** The homomorphism `vertexTorusHom` identifies the

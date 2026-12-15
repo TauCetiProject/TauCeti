@@ -55,6 +55,8 @@ and the integral pairing is onto by `TauCeti.HasRNP.bochnerDualMap_surjective`.
   Radon–Nikodým property with respect to every σ-finite measure.
 * `TauCeti.hasRNP_of_surjective_inclusionInDoubleDual`: a reflexive space has the Radon–Nikodým
   property.
+* `TauCeti.HasRNP.of_finiteDimensional`: a finite-dimensional real normed space has the
+  Radon–Nikodým property.
 * `TauCeti.bochnerDualMap_surjective_of_surjective_inclusionInDoubleDual`: for a reflexive space
   `X` and `1 ≤ p < ∞`, the integral pairing `L^q(μ; X⋆) → (Lᵖ(μ; X))⋆` is onto, if `1 < p` or the
   measure `μ` is σ-finite.
@@ -114,6 +116,13 @@ theorem hasRNP_of_surjective_inclusionInDoubleDual
   hasRNP_def.2 (hasRNPWith_of_surjective_inclusionInDoubleDual hX _)
 
 end RealStructure
+
+/-- A finite-dimensional real normed space has the Radon–Nikodým property, since it is
+reflexive. -/
+theorem HasRNP.of_finiteDimensional {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
+    [FiniteDimensional ℝ X] : HasRNP X :=
+  hasRNP_of_surjective_inclusionInDoubleDual (𝕜 := ℝ)
+    surjective_inclusionInDoubleDual_of_finiteDimensional
 
 variable {𝕜 X : Type*} [RCLike 𝕜] [NormedAddCommGroup X] [NormedSpace 𝕜 X]
 

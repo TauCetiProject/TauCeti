@@ -357,7 +357,8 @@ theorem exists_setIntegral_ball_norm_gradient_sq_le_of_forall_testFunction :
   have hw (v : W1p0 mu B 2) : energyFormH1 a 0 0 (W1p.restrictL hB u) (v : W1p mu B 2) =
       -∫ x in B, ⟪(-G) x, W1p.gradient (v : W1p mu B 2) x⟫_ℝ ∂mu := by
     simpa using forall_energyFormH1_restrictL_eq_setIntegral_sub_setIntegral_neg_inner hB hcoeff
-      (f := 0) (fun φ => by simp [hu φ]) hG MemLp.zero v
+      (G := G) (f := 0) (fun φ => by simp [hu φ]) (c := 0) (by simp only [sub_zero]; exact hG)
+      MemLp.zero v
   have hcacc := hC (mu := mu) (Omega := B) (u := W1p.restrictL hB u) hell ham hG.neg hw hrR
     subset_rfl
   -- On `B`, the jets of the restriction are those of `u`.

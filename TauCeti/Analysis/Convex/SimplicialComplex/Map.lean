@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Convex.SimplicialComplex.Basic
+public import Mathlib.Topology.Homeomorph.Defs
+public import Mathlib.Topology.LocallyFinite
 public import TauCeti.Analysis.Convex.Combination
 import TauCeti.AlgebraicTopology.SimplicialComplex.Basic
 import TauCeti.LinearAlgebra.AffineSpace.AffineMap
@@ -55,6 +57,8 @@ correspondence of subdivisions this yields is in
 * `Geometry.SimplicialComplex.vertices_map`: its vertices are the images of the vertices of `K`.
 * `Geometry.SimplicialComplex.finite_faces_map_iff`: the image has finitely many faces exactly
   when `K` has.
+* `Geometry.SimplicialComplex.locallyFinite_map`: the image of a locally finite complex under a
+  homeomorphism is locally finite.
 * `Geometry.SimplicialComplex.map_id`, `Geometry.SimplicialComplex.map_map`: functoriality.
 * `Geometry.SimplicialComplex.map_map_of_leftInvOn`, `Geometry.SimplicialComplex.map_invFunOn_map`:
   a left inverse of `f` on `|K|` carries the image of `K` back to `K`.
@@ -174,6 +178,26 @@ theorem finite_faces_map_iff : (K.map f hf haff).faces.Finite ↔ K.faces.Finite
   rw [faces_map, ← PreAbstractSimplicialComplex.faces_map]
   exact PreAbstractSimplicialComplex.finite_faces_map_iff_of_injOn f
     (hf.mono fun v hv => K.subset_space hv (Finset.mem_singleton_self v))
+
+/-- **Local finiteness is preserved by homeomorphisms.** If the convex hulls of the faces of `K`
+form a locally finite family, so do those of its image under a homeomorphism `e` (injective on
+`|K|` and affine on every face): the convex hull of an image face is the image of the convex hull
+of the face, and preimages under the continuous map `e.symm` keep local finiteness. -/
+theorem locallyFinite_map [TopologicalSpace E] [TopologicalSpace F] (e : E ≃ₜ F)
+    {hf : InjOn e K.space}
+    {haff : ∀ s ∈ K.faces, ∃ g : E →ᵃ[𝕜] F, EqOn e g (convexHull 𝕜 (s : Set E))}
+    (hK : LocallyFinite fun s : K.faces => convexHull 𝕜 (s : Set E)) :
+    LocallyFinite fun t : (K.map e hf haff).faces => convexHull 𝕜 (t : Set F) := by
+  classical
+  refine LocallyFinite.of_comp_surjective
+    (g := fun s : K.faces =>
+      (⟨s.val.image e, image_mem_map_faces s.property⟩ : (K.map e hf haff).faces))
+    ?_ ((hK.preimage_continuous e.symm.continuous).subset fun s => ?_)
+  · rintro ⟨t, ht⟩
+    obtain ⟨s, hs, hst⟩ := mem_map_faces.1 ht
+    exact ⟨⟨s, hs⟩, Subtype.ext (coe_injective (by rw [coe_image, hst]))⟩
+  · obtain ⟨g, hg⟩ := haff s.val s.property
+    rw [Function.comp_apply, coe_image, ← hg.image_convexHull, e.preimage_symm]
 
 /-- Two maps which agree on the underlying space of `K` have the same image complex. -/
 theorem map_congr {f' : E → F} (h : EqOn f f' K.space) {hf' : InjOn f' K.space}

@@ -32,7 +32,11 @@ basis `1, I` as `L 1 • re ⊗ w + L I • im ⊗ w`
 (`ContinuousLinearMap.smulRight_eq_re_add_im`). A real-linear map `D` on `ℂ`
 precomposed with multiplication by `c = a + b i`, tested in the Cauchy–Riemann combination with an
 operator `A`, is `D (c * 1) + A D (c * I) = a (D 1 + A D i) + b (D i - A D 1)`
-(`ContinuousLinearMap.apply_mul_one_add_apply_mul_I`).
+(`ContinuousLinearMap.apply_mul_one_add_apply_mul_I`). For a real functional `c` this is
+`c (a·1) + i c (a·i) = conj a (c 1 + i c i)`
+(`ContinuousLinearMap.ofReal_apply_mul_one_add_I_mul_ofReal_apply_mul_I`). The Euclidean pairing
+`A 1 · conj (B 1) + A i · conj (B i)` of two such maps scales by `|c|²` when both are precomposed
+with multiplication by `c` (`ContinuousLinearMap.apply_mul_conj_add_apply_mul_conj_comp_mul`).
 
 If two complex numbers `ω₁`, `ω₂` span a parallelogram of nonzero oriented area
 `Im (conj ω₁ ω₂)`, so that they are linearly independent over `ℝ`
@@ -249,5 +253,40 @@ theorem apply_mul_one_add_apply_mul_I {F : Type*} [AddCommGroup F] [Module ℝ F
   rw [h1, h2]
   simp only [map_add, map_sub, map_smul, smul_add, smul_sub]
   abel
+
+open scoped ComplexConjugate in
+/-- The Euclidean pairing `A 1 · conj (B 1) + A i · conj (B i)` of two `ℝ`-linear maps
+`A, B : ℂ → ℂ` scales by `|c|²` when both are precomposed with multiplication by `c`. -/
+theorem apply_mul_conj_add_apply_mul_conj_comp_mul (A B : ℂ →L[ℝ] ℂ) (c : ℂ) :
+    A c * conj (B c) + A (Complex.I * c) * conj (B (Complex.I * c)) =
+      (Complex.normSq c : ℂ) * (A 1 * conj (B 1) + A Complex.I * conj (B Complex.I)) := by
+  obtain ⟨a, b, rfl⟩ : ∃ a b : ℝ, c = a • (1 : ℂ) + b • Complex.I :=
+    ⟨c.re, c.im, by apply Complex.ext <;> simp⟩
+  have hIc : Complex.I * (a • (1 : ℂ) + b • Complex.I) = (-b) • (1 : ℂ) + a • Complex.I := by
+    apply Complex.ext <;> simp
+  have hn : (Complex.normSq (a • (1 : ℂ) + b • Complex.I) : ℂ) = (a : ℂ) ^ 2 + (b : ℂ) ^ 2 := by
+    rw [Complex.normSq_apply]
+    simp only [Complex.add_re, Complex.add_im, Complex.smul_re, Complex.smul_im, Complex.one_re,
+      Complex.one_im, Complex.I_re, Complex.I_im, smul_eq_mul]
+    push_cast
+    ring
+  rw [hIc, hn]
+  simp only [map_add, map_smul]
+  simp only [Complex.real_smul, map_mul, Complex.conj_ofReal]
+  push_cast
+  ring
+
+open ComplexConjugate in
+/-- A real functional `c` on `ℂ`, precomposed with multiplication by `a`, in the complex
+combination `c 1 + i c i`: `c (a·1) + i c (a·i) = conj a (c 1 + i c i)`. -/
+theorem ofReal_apply_mul_one_add_I_mul_ofReal_apply_mul_I (c : ℂ →L[ℝ] ℝ) (a : ℂ) :
+    (c (a * 1) : ℂ) + Complex.I * c (a * Complex.I) =
+      conj a * (c 1 + Complex.I * c Complex.I) := by
+  have h := (Complex.ofRealCLM.comp c).apply_mul_one_add_apply_mul_I
+    (Complex.I • ContinuousLinearMap.id ℝ ℂ) a
+  simp only [comp_apply, FunLike.coe_smul, Pi.smul_apply, id_apply, Complex.ofRealCLM_apply,
+    smul_eq_mul, Complex.real_smul] at h
+  rw [h]
+  apply Complex.ext <;> simp
 
 end ContinuousLinearMap

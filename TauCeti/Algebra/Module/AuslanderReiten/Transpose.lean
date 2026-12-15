@@ -242,7 +242,7 @@ theorem exact_dualMap_mk {S Q₀ Q₁ : Type*} [CommRing S]
     Function.Exact p.dualMap ((mk p).restrictScalars S) := by
   rw [LinearMap.exact_iff, LinearMap.ker_restrictScalars, ker_mk]
   ext φ
-  simp [LinearMap.mem_range, LinearMap.dualMap_eq_lcomp, LinearMap.lcomp_apply']
+  simp [LinearMap.dualMap_eq_lcomp, LinearMap.lcomp_apply']
 
 /-- Over a commutative ring `S`, the Auslander--Reiten transpose of `p : Q₁ →ₗ[S] Q₀` is
 `S`-linearly equivalent to the cokernel of `p.dualMap`. -/
@@ -429,6 +429,12 @@ theorem subsingleton_of_comp_eq_id {r : P₀ →ₗ[A] P₁} (hr : r ∘ₗ p₁
 instance subsingleton_id :
     Subsingleton (AuslanderReitenTranspose (LinearMap.id : P₁ →ₗ[A] P₁)) :=
   subsingleton_of_comp_eq_id _ (LinearMap.id_comp _)
+
+/-- The Auslander--Reiten transpose of a map out of a subsingleton module vanishes: it is a
+quotient of the dual of `P₁`. -/
+instance subsingleton_of_subsingleton [Subsingleton P₁] :
+    Subsingleton (AuslanderReitenTranspose p₁) :=
+  (mk_surjective p₁).subsingleton
 
 /-- The Auslander--Reiten transpose of the identity map is a `Unique` type. -/
 instance instUniqueId :
@@ -642,7 +648,7 @@ theorem subsingleton_auslanderReitenTranspose_of_projective
     [Module.Projective A M] (h : IsMinimalProjectivePresentation p₁ p₀) :
     Subsingleton (AuslanderReitenTranspose p₁) := by
   let _ : Subsingleton P₁ := h.subsingleton_of_projective
-  exact (AuslanderReitenTranspose.mk_surjective p₁).subsingleton
+  infer_instance
 
 end Projective
 

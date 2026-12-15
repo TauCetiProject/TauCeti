@@ -19,6 +19,7 @@ import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
 import TauCeti.Algebra.BigOperators.Finset.OffDiagonal
+import TauCeti.Data.Matrix.DotProduct
 
 /-!
 # Quadratic forms, idempotents, and the number of symmetric matrices
@@ -27,7 +28,9 @@ For a symmetric matrix `A` over a commutative ring, every congruent matrix `P A 
 and the quadratic form `x ↦ xᵀ A x` satisfies the polarization identities
 `(x ± y)ᵀ A (x ± y) = xᵀ A x + yᵀ A y ± 2 xᵀ A y`. If moreover `A` is invertible, translating `x`
 by `A y` changes the quadratic form of `A⁻¹` by
-`(x + A y)ᵀ A⁻¹ (x + A y) = xᵀ A⁻¹ x + 2 xᵀ y + yᵀ A y`.
+`(x + A y)ᵀ A⁻¹ (x + A y) = xᵀ A⁻¹ x + 2 xᵀ y + yᵀ A y`. The matrix `N M⁻¹` is symmetric
+whenever `Mᵀ N` is. Over a commutative semiring, a right inverse of a symmetric
+matrix up to a cancellable scalar is symmetric.
 
 For a symmetric integer matrix `A` and an integer vector `m`, the quadratic form
 `mᵀ A m = ∑ᵢⱼ mᵢ mⱼ aᵢⱼ` agrees modulo two with `∑ᵢ mᵢ aᵢᵢ`: its off-diagonal part is even
@@ -61,10 +64,17 @@ same way by their entries on and above the diagonal, in every characteristic.
 A symmetric matrix on `ι ⊕ Unit` is the same as a symmetric matrix on `ι` together with a border
 column and a corner, the transpose of the column filling the last row.
 
+Over a commutative star semiring, a star-invariant congruence `Jᵀ * G * J = H` with `H` symmetric
+preserves the star-bilinear pairing: `(J *ᵥ v) ⬝ᵥ G *ᵥ star (J *ᵥ v) = star v ⬝ᵥ H *ᵥ v`.
+
 ## Main results
 
 * `Matrix.isSymm_vecMulVec_self`: the outer product `v vᵀ` of a vector with itself is symmetric.
 * `Matrix.IsSymm.mul_mul_transpose`: a congruence `P A Pᵀ` of a symmetric matrix is symmetric.
+* `Matrix.IsSymm.inv_transpose_mul_mul`: if `A` is symmetric, then so is `(Fᵀ A F)⁻¹`.
+* `Matrix.IsSymm.of_mul_eq_smul_one`: if `G` is symmetric and `G * H = a • 1` with `a` regular,
+  then `H` is symmetric.
+* `Matrix.isSymm_mul_nonsing_inv_of_transpose_mul_eq`: `N M⁻¹` is symmetric when `Mᵀ N` is.
 * `Matrix.IsSymm.add_dotProduct_mulVec_add` and `Matrix.IsSymm.sub_dotProduct_mulVec_sub`: the
   polarization identities for a symmetric matrix.
 * `Matrix.IsSymm.add_mulVec_dotProduct_inv_mulVec_add_mulVec`: for an invertible symmetric `A`,
@@ -82,8 +92,8 @@ column and a corner, the transpose of the column filling the last row.
   symmetric `F`.
 * `Matrix.IsSymm.exists_eq_smul_add_transpose`: a symmetric matrix with entries divisible by `c`
   and diagonal entries divisible by `2 * c` is `c • (D + Dᵀ)`.
-* `Matrix.IsSymm.two_dvd_inv_apply_self`: the inverse of an invertible symmetric matrix with even
-  diagonal has even diagonal.
+* `Matrix.IsSymm.two_dvd_inv_apply_self`: the inverse of a symmetric matrix with even diagonal has
+  even diagonal.
 * `Matrix.IsSymm.two_dvd_trace_mul`: the trace of the product of two symmetric matrices, the second
   with even diagonal, is even.
 * `Matrix.IsSymm.exists_det_sub_smul_eq_mul_det`: perturbing a symmetric matrix with an inverse up
@@ -94,6 +104,8 @@ column and a corner, the transpose of the column filling the last row.
   bordered by a column, its transpose and a corner.
 * `Matrix.subTransposeEqEquiv`: for an alternating `Q`, the solutions of `S - Sᵀ = Q` are
   parametrized by the functions on `Sym2 n`.
+* `Matrix.dotProduct_mulVec_star_mulVec`: a star-invariant congruence `Jᵀ * G * J = H` with `H`
+  symmetric preserves the star-bilinear pairing.
 -/
 
 public section
@@ -112,11 +124,44 @@ theorem IsSymm.mul_mul_transpose {m n R : Type*} [Fintype n] [NonUnitalCommSemir
     {A : Matrix n n R} (hA : A.IsSymm) (P : Matrix m n R) : (P * A * Pᵀ).IsSymm := by
   rw [IsSymm, transpose_mul, transpose_mul, transpose_transpose, hA.eq, Matrix.mul_assoc]
 
+/-- If `A` is symmetric, then so is `(Fᵀ A F)⁻¹`. -/
+theorem IsSymm.inv_transpose_mul_mul {m n R : Type*} [Fintype n] [Fintype m] [DecidableEq m]
+    [CommRing R] {A : Matrix n n R} (hA : A.IsSymm) (F : Matrix n m R) :
+    ((Fᵀ * A * F)⁻¹).IsSymm := by
+  simpa only [transpose_transpose] using (hA.mul_mul_transpose Fᵀ).inv
+
+/-- A right inverse of a symmetric matrix up to a cancellable scalar is symmetric. -/
+theorem IsSymm.of_mul_eq_smul_one {n R : Type*} [Fintype n] [DecidableEq n] [CommSemiring R]
+    {G H : Matrix n n R} {a : R} (hG : G.IsSymm) (ha : IsLeftRegular a) (hGH : G * H = a • 1) :
+    H.IsSymm := by
+  -- The symmetric congruence Hᵀ * G * H equals a • Hᵀ.
+  have h : (a • Hᵀ).IsSymm := by
+    simpa only [transpose_transpose, Matrix.mul_assoc, hGH, Matrix.mul_smul, Matrix.mul_one]
+      using hG.mul_mul_transpose Hᵀ
+  refine IsSymm.ext fun i j ↦ ha ?_
+  simpa only [Matrix.smul_apply, smul_eq_mul, transpose_apply] using h.apply j i
+
+/-- If `Mᵀ N` is symmetric, then so is `N M⁻¹`. For a frame `M + i N` of a Lagrangian subspace
+of `ℂⁿ` with invertible `M`, this is the symmetric matrix whose graph is the Lagrangian. When `M`
+is singular, `M⁻¹ = 0`. -/
+theorem isSymm_mul_nonsing_inv_of_transpose_mul_eq {n R : Type*} [Fintype n] [DecidableEq n]
+    [CommRing R] {M N : Matrix n n R} (h : Mᵀ * N = Nᵀ * M) : (N * M⁻¹).IsSymm := by
+  by_cases hM : IsUnit M.det
+  swap
+  · rw [nonsing_inv_apply_not_isUnit _ hM, Matrix.mul_zero]
+    exact isSymm_zero
+  have hMT : IsUnit Mᵀ.det := by rwa [det_transpose]
+  calc (N * M⁻¹)ᵀ = Mᵀ⁻¹ * (Nᵀ * M) * M⁻¹ := by
+        rw [transpose_mul, transpose_nonsing_inv, Matrix.mul_assoc, Matrix.mul_assoc,
+          mul_nonsing_inv _ hM, Matrix.mul_one]
+    _ = N * M⁻¹ := by
+        rw [← h, ← Matrix.mul_assoc, nonsing_inv_mul _ hMT, Matrix.one_mul]
+
 /-- Expanding the quadratic form of a symmetric matrix at a sum. -/
 theorem IsSymm.add_dotProduct_mulVec_add {ι R : Type*} [Fintype ι] [CommSemiring R]
     {A : Matrix ι ι R} (hA : A.IsSymm) (x y : ι → R) :
     (x + y) ⬝ᵥ A *ᵥ (x + y) = x ⬝ᵥ A *ᵥ x + y ⬝ᵥ A *ᵥ y + 2 * (x ⬝ᵥ A *ᵥ y) := by
-  rw [mulVec_add, add_dotProduct, dotProduct_add, dotProduct_add,
+  rw [Matrix.add_dotProduct_mulVec_add, hA.eq, add_mulVec, dotProduct_add,
     hA.dotProduct_mulVec_comm (x := y) (y := x)]
   ring
 
@@ -258,10 +303,15 @@ theorem IsSymm.exists_eq_smul_add_transpose {n R : Type*} [CommRing R] {E : Matr
     rw [transpose_apply] at hsymm
     simp [not_lt_of_gt h, h.ne', h, ← hsymm, he]
 
-/-- The inverse of an invertible symmetric matrix with even diagonal has even diagonal. -/
+/-- The inverse of a symmetric matrix with even diagonal has even diagonal. When `det U` is not a
+unit, `U⁻¹ = 0` by Mathlib's convention and the claim is trivial. -/
 theorem IsSymm.two_dvd_inv_apply_self {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
-    {U : Matrix n n R} (hU : U.IsSymm) (hdet : IsUnit U.det) (hd : ∀ i, 2 ∣ U i i) (i : n) :
+    {U : Matrix n n R} (hU : U.IsSymm) (hd : ∀ i, 2 ∣ U i i) (i : n) :
     2 ∣ U⁻¹ i i := by
+  by_cases hdet : IsUnit U.det
+  swap
+  · rw [nonsing_inv_apply_not_isUnit U hdet]
+    exact dvd_zero 2
   obtain ⟨K, hK⟩ := hU.exists_eq_smul_add_transpose 1 (fun _ _ ↦ one_dvd _) (by simpa using hd)
   rw [one_smul] at hK
   have hinv : (U⁻¹)ᵀ = U⁻¹ := by rw [transpose_nonsing_inv, hU.eq]
@@ -420,7 +470,7 @@ def subTransposeEqEquiv (hQ : Qᵀ = -Q) (hQd : ∀ i, Q i i = 0) :
   right_inv g := by
     funext z
     induction z using Sym2.ind with
-    | h i j =>
+    | mk i j =>
       rcases le_total i j with h | h
       · simp [h]
       · simp [h, Sym2.eq_swap]
@@ -440,5 +490,24 @@ theorem coe_subTransposeEqEquiv_symm_apply (hQ : Qᵀ = -Q) (hQd : ∀ i, Q i i 
   (rfl)
 
 end SubTranspose
+
+/-- A star-invariant congruence `Jᵀ * G * J = H` with `H` symmetric preserves the star-bilinear
+pairing: `(J *ᵥ v) ⬝ᵥ G *ᵥ star (J *ᵥ v) = star v ⬝ᵥ H *ᵥ v`. -/
+theorem dotProduct_mulVec_star_mulVec {m n R : Type*} [Fintype m] [Fintype n]
+    [CommSemiring R] [StarRing R]
+    {G : Matrix m m R} {H : Matrix n n R} {J : Matrix m n R}
+    (hJstar : J.map star = J) (hG : Jᵀ * G * J = H) (hH : H.IsSymm) (v : n → R) :
+    (J *ᵥ v) ⬝ᵥ G *ᵥ star (J *ᵥ v) = star v ⬝ᵥ H *ᵥ v := by
+  have hstar : star (J *ᵥ v) = J *ᵥ star v := by
+    rw [Matrix.star_mulVec, Matrix.conjTranspose, Matrix.transpose_map, hJstar,
+      Matrix.vecMul_transpose]
+  calc (J *ᵥ v) ⬝ᵥ G *ᵥ star (J *ᵥ v)
+    _ = (J *ᵥ v) ⬝ᵥ G *ᵥ (J *ᵥ star v) := by rw [hstar]
+    _ = v ⬝ᵥ (Jᵀ * G * J) *ᵥ star v := by
+      rw [← Matrix.mulVec_mulVec, Matrix.dotProduct_mulVec, ← Matrix.vecMul_transpose,
+        Matrix.vecMul_vecMul, ← Matrix.dotProduct_mulVec]
+    _ = star v ⬝ᵥ H *ᵥ v := by
+      rw [hG]
+      exact hH.dotProduct_mulVec_comm ..
 
 end Matrix

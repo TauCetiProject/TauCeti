@@ -31,6 +31,8 @@ twice its absolute value is `|a| + |b| - |b - a|`.
 * `TauCeti.abs_max_zero_min_add_min_zero_max_add_abs_sub`: the median `u` of `0`, `a` and `b`
   satisfies `|u| + |a - u| = |a|`.
 * `TauCeti.two_nsmul_abs_max_zero_min_add_min_zero_max`: `2 • |u| = |a| + |b| - |b - a|`.
+* `TauCeti.min_le_min_add_min`: truncation at a height `0 ≤ b` is subadditive on nonnegative
+  elements, `min w b ≤ min u b + min v b` for `w ≤ u + v`.
 -/
 
 public section
@@ -87,5 +89,11 @@ theorem two_nsmul_abs_max_zero_min_add_min_zero_max (a b : α) :
     rcases le_total 0 b with hb | hb <;>
     simp only [min_eq_left, min_eq_right, max_eq_left, max_eq_right, hab, ha, hb] <;>
     grind [abs_of_nonneg, abs_of_nonpos]
+
+/-- Truncation at a nonnegative height `b` is subadditive on nonnegative elements:
+`min w b ≤ min u b + min v b` whenever `w ≤ u + v`. -/
+theorem min_le_min_add_min {u v w b : α} (hu : 0 ≤ u) (hv : 0 ≤ v) (hb : 0 ≤ b)
+    (hw : w ≤ u + v) : min w b ≤ min u b + min v b := by
+  grind
 
 end TauCeti

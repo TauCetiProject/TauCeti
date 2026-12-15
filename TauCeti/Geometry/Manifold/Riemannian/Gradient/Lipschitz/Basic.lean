@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: Riccardo Brasca, The Tau Ceti contributors
 -/
 module
 
@@ -17,16 +17,23 @@ import Mathlib.Analysis.Calculus.Deriv.Basic
 Let `M` be a Riemannian manifold whose distance is the Riemannian distance. Along a curve that is
 `C¹` near `t`, the derivative of a `C`-Lipschitz map `f` is bounded by `C` times the Riemannian
 speed: on a short interval around `t` the speed is below any `d` exceeding the speed at `t`, so
-the curve is `d`-Lipschitz there. Every tangent vector of a boundaryless manifold is the velocity
-of such a curve, so the differential of a `C`-Lipschitz map, and the Riemannian gradient of a
-`C`-Lipschitz function, have norm at most `C` (both vanish where the map is not differentiable).
+the curve is `d`-Lipschitz there. Every tangent vector at an interior point is the velocity of
+such a curve. There the differential of a `C`-Lipschitz map and the Riemannian gradient of a
+`C`-Lipschitz function have norm at most `C` (both vanish where the map is not differentiable).
 Only a `C¹` manifold and a continuous metric are used.
 
 ## Main results
 
 * `LipschitzWith.norm_deriv_comp_le_mul_norm_curveVelocity`: `‖(f ∘ γ)'(t)‖ ≤ C ‖γ'(t)‖`.
-* `LipschitzWith.norm_mvfderiv_le`: `‖df_x‖ ≤ C` for a `C`-Lipschitz map `f`.
-* `LipschitzWith.norm_mgradient_le`: `‖∇g(x)‖ ≤ C` for a `C`-Lipschitz function `g`.
+* `LipschitzWith.norm_mvfderiv_le_of_isInteriorPoint`: `‖df_x‖ ≤ C` at an interior point.
+* `LipschitzWith.norm_mgradient_le_of_isInteriorPoint`: `‖∇g(x)‖ ≤ C` at an interior point.
+
+On a boundaryless manifold `LipschitzWith.norm_mvfderiv_le` and `LipschitzWith.norm_mgradient_le`
+give the estimates at every point.
+
+The interior-point bounds are adapted from Riccardo Brasca's
+[ColdingMinicozziTheory](https://github.com/riccardobrasca/ColdingMinicozziTheory), commit
+`6477ec20`, module `ForTauCeti/Geometry/Manifold/Riemannian/Gradient/Lipschitz.lean`.
 
 ## References
 
@@ -83,11 +90,10 @@ theorem norm_deriv_comp_le_mul_norm_curveVelocity (hf : LipschitzWith C f)
     (hf.comp_lipschitzOnWith hγLip)
   simpa only [NNReal.coe_mul, Real.coe_toNNReal d hdpos.le] using hb
 
-variable [BoundarylessManifold I M] {x : M}
-
-/-- The differential of a `C`-Lipschitz map on a boundaryless Riemannian manifold has operator
-norm at most `C` at every point (it is `0` where the map is not differentiable). -/
-theorem norm_mvfderiv_le (hf : LipschitzWith C f) (x : M) : ‖mvfderiv I f x‖ ≤ C := by
+/-- The differential of a Lipschitz map at an interior point has norm at most its
+Lipschitz constant. -/
+theorem norm_mvfderiv_le_of_isInteriorPoint (hf : LipschitzWith C f) {x : M}
+    (hx : I.IsInteriorPoint x) : ‖mvfderiv I f x‖ ≤ C := by
   apply ContinuousLinearMap.opNorm_le_bound _ C.coe_nonneg
   intro w
   by_cases hg : MDifferentiableAt I 𝓘(ℝ, F) f x
@@ -96,8 +102,7 @@ theorem norm_mvfderiv_le (hf : LipschitzWith C f) (x : M) : ‖mvfderiv I f x‖
     rw [h0, zero_apply, norm_zero]
     positivity
   obtain ⟨γ, hγ₀, hγ, hw⟩ :=
-    TauCeti.Manifold.exists_contMDiffAt_curveVelocity_eq (I := I) (n := 1) x
-      BoundarylessManifold.isInteriorPoint w (0 : ℝ)
+    TauCeti.Manifold.exists_contMDiffAt_curveVelocity_eq (I := I) (n := 1) x hx w (0 : ℝ)
   subst hγ₀
   have hd := TauCeti.Manifold.hasDerivAt_comp_curve hg
     (TauCeti.Manifold.hasMFDerivAt_curveVelocity (hγ.mdifferentiableAt one_ne_zero))
@@ -107,13 +112,27 @@ theorem norm_mvfderiv_le (hf : LipschitzWith C f) (x : M) : ‖mvfderiv I f x‖
   have hn := hf.norm_deriv_comp_le_mul_norm_curveVelocity hγ
   rwa [hd'.deriv, hvelnorm] at hn
 
+/-- The gradient of a real Lipschitz function at an interior point has norm at most its
+Lipschitz constant. -/
+theorem norm_mgradient_le_of_isInteriorPoint [FiniteDimensional ℝ E] {g : M → ℝ}
+    (hf : LipschitzWith C g) {x : M} (hx : I.IsInteriorPoint x) :
+    ‖TauCeti.Manifold.mgradient I g x‖ ≤ C := by
+  rw [TauCeti.Manifold.norm_mgradient_eq_norm_mvfderiv]
+  exact hf.norm_mvfderiv_le_of_isInteriorPoint hx
+
+variable [BoundarylessManifold I M]
+
+/-- The differential of a `C`-Lipschitz map on a boundaryless Riemannian manifold has operator
+norm at most `C` at every point (it is `0` where the map is not differentiable). -/
+theorem norm_mvfderiv_le (hf : LipschitzWith C f) (x : M) : ‖mvfderiv I f x‖ ≤ C :=
+  hf.norm_mvfderiv_le_of_isInteriorPoint BoundarylessManifold.isInteriorPoint
+
 /-- The Riemannian gradient of a `C`-Lipschitz function on a boundaryless Riemannian manifold has
 norm at most `C` at every point. -/
 theorem norm_mgradient_le [FiniteDimensional ℝ E] {g : M → ℝ} (hf : LipschitzWith C g)
     (x : M) :
-    ‖TauCeti.Manifold.mgradient I g x‖ ≤ C := by
-  rw [TauCeti.Manifold.norm_mgradient_eq_norm_mvfderiv]
-  exact hf.norm_mvfderiv_le x
+    ‖TauCeti.Manifold.mgradient I g x‖ ≤ C :=
+  hf.norm_mgradient_le_of_isInteriorPoint BoundarylessManifold.isInteriorPoint
 
 end LipschitzWith
 

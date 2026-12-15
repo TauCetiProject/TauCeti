@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Closed
 public import Mathlib.CategoryTheory.Monoidal.Closed.Braided
+public import TauCeti.Algebra.Homology.CapProduct
 public import TauCeti.Algebra.Homology.LinearYoneda
 public import TauCeti.Algebra.Homology.ModuleCat.Basic
 public import TauCeti.Algebra.Homology.Monoidal.Tensor.Cochain
@@ -42,6 +43,8 @@ evaluates `φ` on the front `p`-face of a singular simplex and keeps its back `q
 * `TauCeti.ChainComplex.capChain_d_comp`: the cap product with a coboundary.
 * `TauCeti.ChainComplex.capChain_comp_d_of_cycles`: the boundary formula for a cocycle.
 * `TauCeti.ChainComplex.capChain_naturality`: naturality along maps of diagonals and actions.
+* `TauCeti.ChainComplex.capProduct`: the cap product as a `TauCeti.CapProduct`,
+  through which it descends to homology.
 * `TauCeti.ChainComplex.capCycles`: the cap product of a cycle and a cocycle.
 * `TauCeti.ChainComplex.cap`: the cap product on homology, with
   `TauCeti.ChainComplex.cap_homologyπ` computing it on classes of cycles and cocycles and
@@ -209,52 +212,37 @@ variable [Abelian C] [MonoidalCategory C] [MonoidalPreadditive C] {A B B' E : Ch
   (D : E ⟶ HomologicalComplex.tensorObj A B)
   (a : ((tensorLeft M).mapHomologicalComplex _).obj B ⟶ B')
 
+variable (k) in
+/-- The cap product along the diagonal `D` and the action `a`, as a cap product of the cochain
+complex `Hom(A, M)` on `E` and `B'`: its boundary formula is
+`TauCeti.ChainComplex.capChain_comp_d`, so it descends to homology. -/
+def capProduct : CapProduct k (A.linearYonedaObj k M) E B' where
+  capChain := capChain k D a
+  capChain_comp_d p q n h φ := by
+    rw [capChain_comp_d D a p q n h φ, linearYonedaObj_d_apply]
+
 /-- The boundary formula for the cap product with a cocycle: `∂(x ⌢ φ) = (-1)^p ∂x ⌢ φ`. -/
 lemma capChain_comp_d_of_cycles (p q n : ℕ) (h : p + q = n)
     (φ : (A.linearYonedaObj k M).cycles p) :
     capChain k D a p (q + 1) (n + 1) (by omega) ((A.linearYonedaObj k M).iCycles p φ) ≫
         B'.d (q + 1) q =
       ((-1 : ℤ) ^ p) • (E.d (n + 1) n ≫
-        capChain k D a p q n h ((A.linearYonedaObj k M).iCycles p φ)) := by
-  -- a cocycle vanishes on boundaries
-  have hφ : A.d (p + 1) p ≫ (A.linearYonedaObj k M).iCycles p φ = 0 :=
-    d_comp_linearYonedaObj_iCycles p (p + 1) φ
-  rw [capChain_comp_d D a p q n h ((A.linearYonedaObj k M).iCycles p φ), hφ, map_zero, sub_zero]
-
-/-- Capping a cycle with a fixed cocycle `φ`, as a map of cycles. -/
-private def capCyclesOf (p q n : ℕ) (h : p + q = n) (φ : (A.linearYonedaObj k M).cycles p) :
-    E.cycles n ⟶ B'.cycles q :=
-  B'.liftCycles (E.iCycles n ≫ capChain k D a p q n h ((A.linearYonedaObj k M).iCycles p φ))
-    ((ComplexShape.down ℕ).next q) rfl (by
-      cases q with
-      | zero => rw [B'.shape _ _ (by simp), comp_zero]
-      | succ q =>
-        obtain rfl : n = p + q + 1 := by omega
-        rw [ChainComplex.next_nat_succ, Category.assoc,
-          capChain_comp_d_of_cycles D a p q _ rfl, Preadditive.comp_zsmul, iCycles_d_assoc,
-          zero_comp, smul_zero])
-
-@[reassoc]
-private lemma capCyclesOf_i (p q n : ℕ) (h : p + q = n) (φ : (A.linearYonedaObj k M).cycles p) :
-    capCyclesOf D a p q n h φ ≫ B'.iCycles q =
-      E.iCycles n ≫ capChain k D a p q n h ((A.linearYonedaObj k M).iCycles p φ) :=
-  B'.liftCycles_i _ _ _ _
+        capChain k D a p q n h ((A.linearYonedaObj k M).iCycles p φ)) :=
+  (capProduct k D a).capChain_comp_d_of_cycles p q n h φ
 
 variable (k) in
 /-- **The cap product of a cycle and a cocycle**: capping with a cocycle of degree `p` sends the
 cycles of `E` of degree `n = p + q` to cycles of `B'` of degree `q`, by the boundary formula
 `TauCeti.ChainComplex.capChain_comp_d`; this is `k`-linear in the cocycle. -/
 def capCycles (p q n : ℕ) (h : p + q = n) :
-    (A.linearYonedaObj k M).cycles p →ₗ[k] (E.cycles n ⟶ B'.cycles q) where
-  toFun φ := capCyclesOf D a p q n h φ
-  map_add' φ φ' := by
-    rw [← cancel_mono (B'.iCycles q), Preadditive.add_comp, capCyclesOf_i, capCyclesOf_i,
-      capCyclesOf_i, map_add, ← Preadditive.comp_add]
-    exact congrArg (E.iCycles n ≫ ·) ((capChain k D a p q n h).map_add _ _)
-  map_smul' r φ := by
-    rw [← cancel_mono (B'.iCycles q), Linear.smul_comp, capCyclesOf_i, capCyclesOf_i, map_smul,
-      RingHom.id_apply, ← Linear.comp_smul]
-    exact congrArg (E.iCycles n ≫ ·) ((capChain k D a p q n h).map_smul r _)
+    (A.linearYonedaObj k M).cycles p →ₗ[k] (E.cycles n ⟶ B'.cycles q) :=
+  (capProduct k D a).capCycles p q n h
+
+/-- The cap product of a cycle and a cocycle is that of `TauCeti.ChainComplex.capProduct`, so the
+laws of `TauCeti.CapProduct` apply to it. -/
+lemma capCycles_eq_capProduct_capCycles (p q n : ℕ) (h : p + q = n) :
+    capCycles k D a p q n h = (capProduct k D a).capCycles p q n h :=
+  (rfl)
 
 /-- On underlying chains, the cap product of a cycle and a cocycle is the cap product of the chain
 and the cochain. -/
@@ -262,78 +250,7 @@ and the cochain. -/
 lemma capCycles_i (p q n : ℕ) (h : p + q = n) (φ : (A.linearYonedaObj k M).cycles p) :
     capCycles k D a p q n h φ ≫ B'.iCycles q =
       E.iCycles n ≫ capChain k D a p q n h ((A.linearYonedaObj k M).iCycles p φ) :=
-  capCyclesOf_i D a p q n h φ
-
-/-- The cap product of a boundary and a cocycle is a boundary. -/
-private lemma toCycles_capCycles (p q n : ℕ) (h : p + q = n)
-    (φ : (A.linearYonedaObj k M).cycles p) :
-    E.toCycles (n + 1) n ≫ capCycles k D a p q n h φ =
-      (((-1 : ℤ) ^ p) • capChain k D a p (q + 1) (n + 1) (by omega)
-        ((A.linearYonedaObj k M).iCycles p φ)) ≫ B'.toCycles (q + 1) q := by
-  rw [← cancel_mono (B'.iCycles q), Category.assoc, capCycles_i, toCycles_i_assoc,
-    Category.assoc, toCycles_i, Preadditive.zsmul_comp, capChain_comp_d_of_cycles D a p q n h]
-  simp [smul_smul, ← mul_pow]
-
-/-- The cap product of a cycle and a coboundary is a boundary. -/
-private lemma capCycles_toCycles (i q n : ℕ) (h : i + 1 + q = n)
-    (x : (A.linearYonedaObj k M).X i) :
-    capCycles k D a (i + 1) q n h ((A.linearYonedaObj k M).toCycles i (i + 1) x) =
-      (-((-1 : ℤ) ^ i) • (E.iCycles n ≫ capChain k D a i (q + 1) n (by omega) x)) ≫
-        B'.toCycles (q + 1) q := by
-  obtain rfl : n = i + q + 1 := by omega
-  have hd := capChain_comp_d (k := k) D a i q (i + q) rfl x
-  rw [← cancel_mono (B'.iCycles q), Category.assoc, capCycles_i, toCycles_i,
-    linearYonedaObj_iCycles_toCycles_apply, Preadditive.zsmul_comp, Category.assoc, hd]
-  -- the term `∂x ⌢ φ` vanishes on cycles, leaving the sign algebra
-  simp [smul_smul, ← mul_pow]
-
-variable (k) in
-/-- Capping with a fixed cocycle, on homology. -/
-private def capHomologyOfCycles (p q n : ℕ) (h : p + q = n)
-    (φ : (A.linearYonedaObj k M).cycles p) : E.homology n ⟶ B'.homology q :=
-  (CokernelCofork.IsColimit.desc' (E.homologyIsCokernel (n + 1) n (by simp))
-    (capCycles k D a p q n h φ ≫ B'.homologyπ q)
-    (by rw [← Category.assoc, toCycles_capCycles, Category.assoc, toCycles_comp_homologyπ,
-      comp_zero])).val
-
-private lemma homologyπ_capHomologyOfCycles (p q n : ℕ) (h : p + q = n)
-    (φ : (A.linearYonedaObj k M).cycles p) :
-    E.homologyπ n ≫ capHomologyOfCycles k D a p q n h φ =
-      capCycles k D a p q n h φ ≫ B'.homologyπ q :=
-  (CokernelCofork.IsColimit.desc' (E.homologyIsCokernel (n + 1) n (by simp)) _ _).property
-
-/-- Capping with a coboundary is zero on homology. -/
-private lemma capHomologyOfCycles_toCycles (p q n : ℕ) (h : p + q = n) (i : ℕ)
-    (x : (A.linearYonedaObj k M).X i) :
-    capHomologyOfCycles k D a p q n h ((A.linearYonedaObj k M).toCycles i p x) = 0 := by
-  rw [← cancel_epi (E.homologyπ n), homologyπ_capHomologyOfCycles, comp_zero]
-  by_cases hip : (ComplexShape.up ℕ).Rel i p
-  · obtain rfl : i + 1 = p := hip
-    rw [capCycles_toCycles, Category.assoc, toCycles_comp_homologyπ, comp_zero]
-  · rw [(A.linearYonedaObj k M).toCycles_eq_zero hip]
-    simp
-
-variable (k) in
-/-- Capping with a cocycle on homology, as a `k`-linear function of the cocycle. -/
-private def capCyclesHomology (p q n : ℕ) (h : p + q = n) :
-    (A.linearYonedaObj k M).cycles p ⟶ ModuleCat.of k (E.homology n ⟶ B'.homology q) :=
-  ModuleCat.ofHom (X := (A.linearYonedaObj k M).cycles p)
-    { toFun φ := capHomologyOfCycles k D a p q n h φ
-      map_add' φ φ' := by
-        rw [← cancel_epi (E.homologyπ n), Preadditive.comp_add, homologyπ_capHomologyOfCycles,
-          homologyπ_capHomologyOfCycles, homologyπ_capHomologyOfCycles, map_add,
-          Preadditive.add_comp]
-      map_smul' r φ := by
-        rw [← cancel_epi (E.homologyπ n), RingHom.id_apply, Linear.comp_smul,
-          homologyπ_capHomologyOfCycles, homologyπ_capHomologyOfCycles, map_smul,
-          Linear.smul_comp] }
-
-/-- Capping with a coboundary is zero on homology. -/
-private lemma toCycles_comp_capCyclesHomology (p q n : ℕ) (h : p + q = n) :
-    (A.linearYonedaObj k M).toCycles ((ComplexShape.up ℕ).prev p) p ≫
-      capCyclesHomology k D a p q n h = 0 := by
-  ext x : 2
-  exact capHomologyOfCycles_toCycles D a p q n h _ x
+  (capProduct k D a).capCycles_i p q n h φ
 
 variable (k) in
 /-- **The cap product on homology**, `Hᵖ(Hom(A, M)) ⟶ (Hₙ(E) ⟶ H_q(B'))` for `p + q = n`, along
@@ -341,20 +258,21 @@ the diagonal `D : E ⟶ A ⊗ B` and the action `a : M ⊗ B ⟶ B'`: on the cla
 a cycle `x`, the class of `x ⌢ φ` (`TauCeti.ChainComplex.cap_homologyπ`). -/
 def cap (p q n : ℕ) (h : p + q = n) :
     (A.linearYonedaObj k M).homology p →ₗ[k] (E.homology n ⟶ B'.homology q) :=
-  (CokernelCofork.IsColimit.desc' ((A.linearYonedaObj k M).homologyIsCokernel _ p rfl)
-    (capCyclesHomology k D a p q n h) (toCycles_comp_capCyclesHomology D a p q n h)).val.hom
+  (capProduct k D a).cap p q n h
+
+/-- The cap product on homology is that of `TauCeti.ChainComplex.capProduct`, so the laws of
+`TauCeti.CapProduct` apply to it. -/
+lemma cap_eq_capProduct_cap (p q n : ℕ) (h : p + q = n) :
+    cap k D a p q n h = (capProduct k D a).cap p q n h :=
+  (rfl)
 
 /-- **The cap product on classes**: capping the class of a cycle with the class of a cocycle `φ`
 is the class of the cap product of the cycle with `φ`. -/
 @[reassoc (attr := simp)]
 lemma cap_homologyπ (p q n : ℕ) (h : p + q = n) (φ : (A.linearYonedaObj k M).cycles p) :
     E.homologyπ n ≫ cap k D a p q n h ((A.linearYonedaObj k M).homologyπ p φ) =
-      capCycles k D a p q n h φ ≫ B'.homologyπ q := by
-  have hfac := ConcreteCategory.congr_hom (CokernelCofork.IsColimit.desc'
-    ((A.linearYonedaObj k M).homologyIsCokernel _ p rfl) (capCyclesHomology k D a p q n h)
-    (toCycles_comp_capCyclesHomology D a p q n h)).property φ
-  rw [cap]
-  exact (congrArg (E.homologyπ n ≫ ·) hfac).trans (homologyπ_capHomologyOfCycles D a p q n h φ)
+      capCycles k D a p q n h φ ≫ B'.homologyπ q :=
+  (capProduct k D a).cap_homologyπ p q n h φ
 
 /-- **Naturality of the cap product on homology** along maps of diagonals and actions: if chain
 maps `e : E' ⟶ E`, `f : A' ⟶ A`, `g : B₁ ⟶ B` and `g' : B₁' ⟶ B'` satisfy
@@ -369,16 +287,10 @@ lemma cap_naturality {A' B₁ B₁' E' : ChainComplex C ℕ} [A'.HasTensor B₁]
     cap k D' a' p q n h
         (homologyMap (K := A.linearYonedaObj k M) (L := A'.linearYonedaObj k M)
           ((linearYonedaFunctor k M).map f.op) p α) ≫ homologyMap g' q =
-      homologyMap e n ≫ cap k D a p q n h α := by
-  obtain ⟨φ, rfl⟩ := HomologicalComplex.moduleCat_homologyπ_surjective _ p α
-  rw [homologyMap_linearYonedaFunctor_map_homologyπ_apply, ← cancel_epi (E'.homologyπ n),
-    cap_homologyπ_assoc, homologyπ_naturality_assoc, cap_homologyπ, homologyπ_naturality,
-    ← Category.assoc, ← Category.assoc]
-  -- both sides are classes of cycles, compared on underlying chains by `capChain_naturality`
-  congr 1
-  rw [← cancel_mono (B'.iCycles q), Category.assoc, cyclesMap_i, capCycles_i_assoc,
-    Category.assoc, capCycles_i, cyclesMap_i_assoc, iCycles_cyclesMap_linearYonedaFunctor_map_apply]
-  exact congrArg (E'.iCycles n ≫ ·) (capChain_naturality D a D' a' e f g g' hD ha p q n h _)
+      homologyMap e n ≫ cap k D a p q n h α :=
+  (capProduct k D a).cap_homologyMap_comp_homologyMap (capProduct k D' a')
+    ((linearYonedaFunctor k M).map f.op) e g'
+    (fun p q n h φ ↦ capChain_naturality D a D' a' e f g g' hD ha p q n h φ) p q n h α
 
 section Coefficients
 

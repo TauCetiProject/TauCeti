@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.FiniteBilinearModule.Quadratic.Basic
+public import TauCeti.LinearAlgebra.FiniteBilinearModule.Quadratic.Quotient
 public import TauCeti.LinearAlgebra.IntegralLattice.Overlattice.Dual
 public import TauCeti.LinearAlgebra.IntegralLattice.Unimodular
 
@@ -312,7 +312,7 @@ noncomputable def discriminantOrthogonalQuotientIsometryOfSubgroup (hL : L.IsEve
   let hM := (L.isEven_intermediateCarrierOfDiscriminantSubgroup_iff hL H).mpr hH
   exact (discriminantOrthogonalQuotientIsometry hL hM).trans
     ((L.discriminantQuadraticModule hL).orthogonalQuotientCongr
-      ((isEven_iff_isIsotropic_discriminantSubgroup hL _).mp hM) hH
+      ((isEven_iff_isIsotropic_discriminantSubgroup hL _).mp hM)
       (L.discriminantSubgroup_intermediateCarrierOfDiscriminantSubgroup H))
 
 /-- The subgroup-level comparison isometry sends a representative to its discriminant class in
@@ -337,7 +337,7 @@ theorem discriminantOrthogonalQuotientIsometryOfSubgroup_mk (hL : L.IsEven)
   refine (FiniteQuadraticModule.Isometry.trans_apply _ _ _).trans ?_
   rw [discriminantOrthogonalQuotientIsometry_mk]
   exact (L.discriminantQuadraticModule hL).orthogonalQuotientCongr_orthogonalQuotientMk
-    ((isEven_iff_isIsotropic_discriminantSubgroup hL _).mp hM) hH
+    ((isEven_iff_isIsotropic_discriminantSubgroup hL _).mp hM)
     (L.discriminantSubgroup_intermediateCarrierOfDiscriminantSubgroup H)
     ⟨hM.isIntegral.dualClassHom y,
       hM.isIntegral.dualClassHom_mem_orthogonalComplement y⟩

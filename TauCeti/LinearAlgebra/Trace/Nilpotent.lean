@@ -68,9 +68,8 @@ variable {R N : Type*} [Semiring R] [AddCommGroup N] [Module R N] {A B : Module.
 /-- If `A` commutes with `⁅A, B⁆`, then `B` maps `ker (A ^ i)` into `ker (A ^ (i + 1))`. -/
 private theorem apply_mem_ker_pow_succ_of_commute_lie (hc : Commute A ⁅A, B⁆) {i : ℕ} {v : N}
     (hv : v ∈ ker (A ^ i)) : B v ∈ ker (A ^ (i + 1)) := by
-  rw [mem_ker] at hv ⊢
-  have hCv : (A ^ i) (⁅A, B⁆ v) = 0 :=
-    Module.End.apply_eq_zero_of_semiconjBy (hc.pow_left i).symm hv
+  have hCv := End.apply_mem_ker_pow_of_commute hc hv
+  rw [mem_ker] at hv hCv ⊢
   -- Both terms of `A ^ (i + 1) * B = B * A ^ (i + 1) + (i + 1) • (A ^ i * ⁅A, B⁆)` applied to
   -- `v` vanish, since `A ^ i` kills `v` and `⁅A, B⁆ v`.
   have hv' : (A ^ (i + 1)) v = 0 := by rw [pow_succ', _root_.mul_apply_eq_comp, hv, map_zero]
@@ -171,7 +170,7 @@ private theorem trace_restrict_mul_ker_pow_succ (hc : Commute A ⁅A, B⁆) (i :
   have hBV (v : M) (hv : v ∈ ker (A ^ i)) : B v ∈ ker (A ^ (i + 1)) :=
     apply_mem_ker_pow_succ_of_commute_lie hc hv
   have hCV (v : M) (hv : v ∈ ker (A ^ (i + 1))) : ⁅A, B⁆ v ∈ ker (A ^ (i + 1)) :=
-    Module.End.apply_eq_zero_of_semiconjBy (hc.pow_left _).symm hv
+    End.apply_mem_ker_pow_of_commute hc hv
   have hsplit : (A * B).restrict (fun _ => mul_apply_mem_ker_pow_of_commute_lie hc (i := i + 1)) =
       (B * A).restrict (fun _ hv => hBV _ (hAV _ hv)) + ⁅A, B⁆.restrict hCV := by
     ext v

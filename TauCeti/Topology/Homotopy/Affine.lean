@@ -10,6 +10,7 @@ public import Mathlib.Topology.Homotopy.Affine
 public import Mathlib.Topology.EMetricSpace.Lipschitz
 import Mathlib.Analysis.Calculus.AddTorsor.AffineMap
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
+import Mathlib.Analysis.Normed.Affine.AddTorsor
 
 /-!
 # Affine homotopy into a convex subset
@@ -18,6 +19,12 @@ This file lifts Mathlib's `ContinuousMap.Homotopy.affine` to continuous maps tak
 convex subset `s` of a real topological vector space (`ContinuousMap.Homotopy.affineOfConvex`).
 Every straight-line segment between points of `s` remains in `s`, so the affine homotopy takes
 values in `s` and fixes every point where the two maps agree.
+
+Into a normed space, the straight-line homotopy from `f` to `g` stays within `‖f x - g x‖` of
+`g x` (`ContinuousMap.Homotopy.dist_affine_apply_right_le`). So it never takes the value `0` at a
+point `x` where `f x` is closer to `g x` than `0` is
+(`ContinuousMap.Homotopy.affine_apply_ne_zero_of_norm_sub_lt`): this is the homotopy behind
+Rouché's principle.
 
 ## Main declarations
 
@@ -28,6 +35,8 @@ values in `s` and fixes every point where the two maps agree.
   maps agree.
 * `ContinuousMap.Homotopy.locallyLipschitz_affineOfConvex`: the convex straight-line homotopy
   of locally Lipschitz maps is locally Lipschitz into a normed space.
+* `ContinuousMap.Homotopy.affine_apply_ne_zero_of_norm_sub_lt`: the straight-line homotopy avoids
+  `0` where `‖f x - g x‖ < ‖g x‖`.
 -/
 
 public section
@@ -81,6 +90,24 @@ theorem affineOfConvex_eq_of_eq {s : Set E} (hs : Convex ℝ s) {f g : C(X, s)}
 section NormedSpace
 
 variable {Z F : Type*} [PseudoEMetricSpace Z] [NormedAddCommGroup F] [NormedSpace ℝ F]
+
+/-- The straight-line homotopy from `f` to `g` stays within `dist (f x) (g x)` of `g x`. -/
+theorem dist_affine_apply_right_le (f g : C(X, F)) (p : I × X) :
+    dist (affine f g p) (g p.2) ≤ dist (f p.2) (g p.2) := by
+  rw [affine_apply, dist_lineMap_right]
+  refine mul_le_of_le_one_left dist_nonneg ?_
+  rw [Real.norm_of_nonneg (sub_nonneg.2 p.1.property.2)]
+  linarith [p.1.property.1]
+
+/-- **The straight-line homotopy avoids the origin where `f` is close to `g`.** If
+`‖f x - g x‖ < ‖g x‖`, the straight-line homotopy from `f` to `g` does not vanish at `x` at any
+time. -/
+theorem affine_apply_ne_zero_of_norm_sub_lt {f g : C(X, F)} {p : I × X}
+    (h : ‖f p.2 - g p.2‖ < ‖g p.2‖) : affine f g p ≠ 0 := by
+  intro h0
+  have := dist_affine_apply_right_le f g p
+  rw [h0, dist_zero_left, dist_eq_norm] at this
+  exact this.not_gt h
 
 /-- The straight-line homotopy of locally Lipschitz maps to a normed space is locally Lipschitz. -/
 theorem locallyLipschitz_affine {f g : C(Z, F)}

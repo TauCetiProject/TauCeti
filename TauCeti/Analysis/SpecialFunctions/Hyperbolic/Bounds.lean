@@ -11,6 +11,7 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 
@@ -21,13 +22,26 @@ At a positive argument, the real hyperbolic cotangent is strictly smaller than t
 plus one third of the argument (`Real.cosh_div_sinh_lt_inv_add_div_three`). Two derivative
 comparisons, each starting at zero, give the strict inequality. The radius sign is essential.
 
+For positive `x`, `sinh x < x * cosh x` (`Real.sinh_lt_mul_cosh_of_pos`). At `x = d / 2`
+this gives the exponential secant bound `2 * (exp d - 1) < d * (exp d + 1)`
+(`Real.two_mul_exp_sub_one_lt_mul_exp_add_one`).
+
+The Gaussian bound `Real.cosh_le_exp_half_sq` for `cosh` bounds a sum of two exponentials by the
+mean and the squared difference of the exponents (`Real.exp_add_exp_le_two_mul_exp`), adapted
+from `exp_add_exp_le_two` in `DLMF/Gamma/Inequalities.lean` of
+[lean-DLMF](https://github.com/bjbraams/lean-DLMF).
+
 This converts hyperbolic cotangent comparison terms into reciprocal-plus-linear bounds
 for distance-support estimates, comparing the matched hyperbolic and linear profiles.
+
+At a nonnegative argument, `sinh x` is at least `x + x ^ 3 / 6`
+(`Real.add_pow_three_div_six_le_sinh`), the first two terms of its power series.
 
 For the complex hyperbolic functions on the imaginary axis,
 `Complex.cosh_pi_mul_I_div_ne_zero` and `Complex.sinh_ofReal_mul_pi_mul_I_div_ne_zero` give
 nonvanishing at rational multiples of `π * I` from the corresponding trigonometric positivity
-bounds.
+bounds, and `Complex.norm_ofReal_tanh_lt_one` places the real hyperbolic tangent in the open unit
+disc of `ℂ`.
 
 Adapted from Otis Chodosh's formalization in
 `ForTauCeti/Analysis/SpecialFunctions/Hyperbolic/Bounds.lean` in
@@ -42,7 +56,15 @@ open Set
 
 namespace Real
 
-private theorem sinh_lt_mul_cosh_of_pos {x : ℝ} (hx : 0 < x) : sinh x < x * cosh x := by
+/-- `x + x ^ 3 / 6 ≤ sinh x` for `x ≥ 0`: the first two terms of the power series of
+`Real.sinh` bound it from below. -/
+theorem add_pow_three_div_six_le_sinh {x : ℝ} (hx : 0 ≤ x) : x + x ^ 3 / 6 ≤ sinh x := by
+  have h := sum_le_hasSum (Finset.range 2) (fun n _ ↦ by positivity) (hasSum_sinh x)
+  norm_num [Finset.sum_range_succ, Nat.factorial] at h
+  exact h
+
+/-- At a positive argument `x`, the hyperbolic sine is strictly less than `x * cosh x`. -/
+theorem sinh_lt_mul_cosh_of_pos {x : ℝ} (hx : 0 < x) : sinh x < x * cosh x := by
   have hd (t : ℝ) : HasDerivAt (fun t ↦ t * cosh t - sinh t) (t * sinh t) t := by
     convert (((hasDerivAt_id t).mul (hasDerivAt_cosh t)).sub (hasDerivAt_sinh t)) using 1
     · rfl
@@ -56,6 +78,17 @@ private theorem sinh_lt_mul_cosh_of_pos {x : ℝ} (hx : 0 < x) : sinh x < x * co
         exact mul_pos ht (sinh_pos_iff.mpr ht)
   have h := hmono (mem_Ici.mpr le_rfl) (mem_Ici.mpr hx.le) hx
   simpa only [zero_mul, sinh_zero, sub_zero, sub_pos] using h
+
+/-- For a positive argument, twice the increment of the exponential is less than the
+argument times the sum of its endpoint values. -/
+theorem two_mul_exp_sub_one_lt_mul_exp_add_one {d : ℝ} (hd : 0 < d) :
+    2 * (exp d - 1) < d * (exp d + 1) := by
+  have h := mul_lt_mul_of_pos_right (sinh_lt_mul_cosh_of_pos (half_pos hd)) (exp_pos (d / 2))
+  have hpos : exp (d / 2) * exp (d / 2) = exp d := by rw [← exp_add, add_halves]
+  have hneg : exp (-(d / 2)) * exp (d / 2) = 1 := by rw [← exp_add, neg_add_cancel, exp_zero]
+  rw [sinh_eq, cosh_eq, mul_assoc] at h
+  simp only [div_mul_eq_mul_div, sub_mul, add_mul, hpos, hneg] at h
+  linarith only [h]
 
 private theorem linear_sinh_sub_mul_cosh_pos {x : ℝ} (hx : 0 < x) :
     0 < (x ^ 2 + 3) * sinh x - 3 * x * cosh x := by
@@ -88,11 +121,32 @@ theorem cosh_div_sinh_lt_inv_add_div_three {x : ℝ} (hx : 0 < x) :
   rw [hfactor]
   exact sub_pos.mp (linear_sinh_sub_mul_cosh_pos hx)
 
+/-- The sum of two real exponentials is at most twice the exponential of the mean plus one eighth
+of the squared difference: `exp x + exp y ≤ 2 exp ((x + y) / 2 + (x - y)² / 8)`. -/
+theorem exp_add_exp_le_two_mul_exp (x y : ℝ) :
+    exp x + exp y ≤ 2 * exp ((x + y) / 2 + (x - y) ^ 2 / 8) := by
+  have heq : exp x + exp y = 2 * exp ((x + y) / 2) * cosh ((x - y) / 2) := by
+    rw [cosh_eq, mul_assoc, mul_div_assoc', mul_add, ← exp_add, ← exp_add]
+    ring_nf
+  calc exp x + exp y ≤ 2 * exp ((x + y) / 2) * exp (((x - y) / 2) ^ 2 / 2) := by
+        rw [heq]
+        gcongr
+        exact cosh_le_exp_half_sq _
+    _ = 2 * exp ((x + y) / 2 + (x - y) ^ 2 / 8) := by
+        rw [mul_assoc, ← exp_add]
+        ring_nf
+
 end Real
 
 namespace Complex
 
 open scoped Real
+
+/-- The real hyperbolic tangent, viewed in `ℂ`, lies in the open unit disc:
+`‖tanh t‖ < 1`. -/
+theorem norm_ofReal_tanh_lt_one (t : ℝ) : ‖(Real.tanh t : ℂ)‖ < 1 := by
+  rw [norm_real, Real.norm_eq_abs]
+  exact Real.abs_tanh_lt_one t
 
 /-- For a real denominator `2 < x`, `cosh (π * I / x)` is nonzero. -/
 theorem cosh_pi_mul_I_div_ne_zero {x : ℝ} (hx : 2 < x) : cosh (π * I / x) ≠ 0 := by

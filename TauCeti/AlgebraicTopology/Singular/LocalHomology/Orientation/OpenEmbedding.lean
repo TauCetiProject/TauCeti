@@ -57,6 +57,8 @@ reverses orientation.
 * `TauCeti.HomologicalOrientation.restrictOpens`: an orientation of the interior of a manifold with
   corners restricts to the interior of each open subset, compatibly with reversal
   (`TauCeti.HomologicalOrientation.restrictOpens_neg`).
+* `TauCeti.HomologicalOrientation.comap_restrictInterior_mul`: pulling back along the restriction
+  to the interior of a composite of self-homeomorphisms is pulling back in turn.
 
 ## References
 
@@ -313,6 +315,17 @@ theorem restrictOpens_def (o : HomologicalOrientation (I.interior M) E d)
 theorem restrictOpens_neg (o : HomologicalOrientation (I.interior M) E d)
     (u : TopologicalSpace.Opens M) : (-o).restrictOpens u = -o.restrictOpens u :=
   o.comap_neg _
+
+/-- Pulling an orientation of the interior back along the restriction of a composite `a * b` of
+self-homeomorphisms of `M` is pulling it back along the restriction of `a`, then of `b`. -/
+theorem comap_restrictInterior_mul (o : HomologicalOrientation (I.interior M) E d)
+    (a b : M ≃ₜ M) :
+    o.comap ((a * b).restrictInterior I).isOpenEmbedding =
+      (o.comap (a.restrictInterior I).isOpenEmbedding).comap
+        (b.restrictInterior I).isOpenEmbedding :=
+  (o.comap_comap_of_comp_eq _ _ _ (funext fun _ ↦ Subtype.ext (by
+    simp only [Function.comp_apply, Homeomorph.coe_restrictInterior_apply,
+      Homeomorph.mul_apply]))).symm
 
 end Interior
 

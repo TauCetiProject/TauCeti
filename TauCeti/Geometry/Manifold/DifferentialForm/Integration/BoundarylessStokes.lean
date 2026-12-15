@@ -15,7 +15,9 @@ import TauCeti.Analysis.Calculus.DifferentialForm.Integral
 Compactly supported exact top forms have zero canonical oriented integral when the primitive
 is supported away from the boundary. The manifold may use any model with corners.
 Extension by zero reduces a chart-supported form to flat compact Stokes, and an actual finite
-smooth partition gives the global result.
+smooth partition gives the global result. On a compact boundaryless manifold this says that the
+integration functional kills exact smooth top forms
+(`TauCeti.SmoothForm.integralTopFormₗ_mextDerivₗ_eq_zero`).
 -/
 
 public section
@@ -127,5 +129,15 @@ theorem integralTopForm_mextDeriv_eq_zero [BoundarylessManifold I M]
     integralTopForm o (TauCeti.mextDeriv φ) = 0 :=
   integralTopForm_mextDeriv_eq_zero_of_disjoint_boundary o hφ hc
     (by simp only [ModelWithCorners.Boundaryless.boundary_eq_empty, disjoint_empty])
+
+/-- On a compact boundaryless smooth manifold, the integration functional vanishes on exact smooth
+top forms: `∫_M dφ = 0`. -/
+theorem SmoothForm.integralTopFormₗ_mextDerivₗ_eq_zero [BoundarylessManifold I M]
+    [IsManifold I ∞ M] [T2Space M] [CompactSpace M]
+    (o : Manifold.Orientation I M (Fin (n + 1))) (φ : SmoothForm I M ℝ n) :
+    SmoothForm.integralTopFormₗ o (mextDerivₗ I n φ) = 0 := by
+  rw [SmoothForm.integralTopFormₗ_apply, mextDerivₗ_apply]
+  exact integralTopForm_mextDeriv_eq_zero o (φ.isSmoothForm.of_le (by simp))
+    (isClosed_tsupport _).isCompact
 
 end TauCeti

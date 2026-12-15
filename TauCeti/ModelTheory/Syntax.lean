@@ -17,6 +17,8 @@ language map commutes with relabelling the variables of a term, and a language m
 injective on function symbols acts injectively on terms. Constructor equations for
 `BoundedFormula.constantsVarsEquiv` describe abstraction of constants in finitary formulas, and
 defining equations unfold Mathlib's `⊤`, `⊓` and `⊔` on finitary formulas.
+`BoundedFormula.toFormula` commutes with negation and existential quantification, and the
+reindexing of bound variables by `BoundedFormula.liftAt` commutes with adding a bound variable.
 
 ## Main results
 
@@ -24,6 +26,9 @@ defining equations unfold Mathlib's `⊤`, `⊓` and `⊔` on finitary formulas.
   `Sum.inl a` is a variable of `t`.
 * `FirstOrder.Language.Term.mem_varFinsetLeft_relabel`: the left variables of a relabelled term.
 * `FirstOrder.Language.Term.mem_varFinsetLeft_subst`: the left variables of a substituted term.
+* `FirstOrder.Language.Term.toVar`: in a relational language every term is a variable, and
+  `Term.toVar` is that variable (`FirstOrder.Language.Term.var_toVar`); it commutes with
+  relabelling and substitution.
 * `FirstOrder.Language.Term.exists_eq_var_of_isRelational`: in a relational language, every term
   is a variable.
 * `FirstOrder.Language.Term.exists_eq_var_inr_of_isRelational`: in a relational language, a term
@@ -44,6 +49,8 @@ defining equations unfold Mathlib's `⊤`, `⊓` and `⊔` on finitary formulas.
   `FirstOrder.Language.LHom.onSentence_not`, `FirstOrder.Language.LHom.id_onSentence`,
   `FirstOrder.Language.LHom.comp_onSentence`: language maps commute with negation and act
   functorially on sentences.
+* `FirstOrder.Language.LHom.onFormula_equal`: a language map sends an equation of terms to the
+  equation of the mapped terms.
 * `FirstOrder.Language.LHom.onTheory_empty`, `FirstOrder.Language.LHom.onTheory_singleton`,
   `FirstOrder.Language.LHom.onTheory_insert`, `FirstOrder.Language.LHom.onTheory_union`,
   `FirstOrder.Language.LHom.onTheory_mono`, `FirstOrder.Language.LHom.id_onTheory`,
@@ -52,6 +59,12 @@ defining equations unfold Mathlib's `⊤`, `⊓` and `⊔` on finitary formulas.
 * `FirstOrder.Language.BoundedFormula.top_def`, `FirstOrder.Language.BoundedFormula.inf_def`,
   `FirstOrder.Language.BoundedFormula.sup_def`: `⊤` is `⊥.not`, `φ ⊓ ψ` is `(φ.imp ψ.not).not`
   and `φ ⊔ ψ` is `φ.not.imp ψ`.
+* `FirstOrder.Language.BoundedFormula.toFormula_not`,
+  `FirstOrder.Language.BoundedFormula.toFormula_ex`: turning bound positions into free variables
+  commutes with negation and existential quantification.
+* `FirstOrder.Language.BoundedFormula.snoc_comp_liftAt_index`: the reindexing of bound variables
+  by `BoundedFormula.liftAt` commutes with appending a new last bound variable, the step used
+  under a quantifier when evaluating a lifted formula.
 -/
 
 public section
@@ -95,11 +108,35 @@ theorem mem_varFinsetLeft_subst [DecidableEq α] [DecidableEq β] (σ : α → L
       ih]
     grind
 
-/-- In a relational language, every term is a variable. -/
-theorem exists_eq_var_of_isRelational [L.IsRelational] (t : L.Term α) : ∃ a, t = var a := by
+/-- In a relational language every term is a variable (`Term.var_toVar`): this is that
+variable. -/
+def toVar [L.IsRelational] : L.Term α → α
+  | var a => a
+  | func f _ => isEmptyElim f
+
+@[simp]
+theorem toVar_var [L.IsRelational] (a : α) : (var a : L.Term α).toVar = a :=
+  (rfl)
+
+@[simp]
+theorem var_toVar [L.IsRelational] (t : L.Term α) : var t.toVar = t := by
   cases t with
-  | var a => exact ⟨a, rfl⟩
+  | var a => rfl
   | func f _ => exact isEmptyElim f
+
+@[simp]
+theorem toVar_relabel [L.IsRelational] (g : α → β) (t : L.Term α) :
+    (t.relabel g).toVar = g t.toVar := by
+  rw [← var_toVar t, relabel, toVar_var, toVar_var]
+
+@[simp]
+theorem toVar_subst [L.IsRelational] (σ : α → L.Term β) (t : L.Term α) :
+    (t.subst σ).toVar = (σ t.toVar).toVar := by
+  rw [← var_toVar t, subst, toVar_var]
+
+/-- In a relational language, every term is a variable. -/
+theorem exists_eq_var_of_isRelational [L.IsRelational] (t : L.Term α) : ∃ a, t = var a :=
+  ⟨t.toVar, (var_toVar t).symm⟩
 
 /-- In a relational language, a term whose left variables range over an empty type is a right
 variable. -/
@@ -223,6 +260,12 @@ theorem onBoundedFormula_not (g : L →ᴸ L') (φ : L.BoundedFormula α n) :
 theorem onFormula_not (g : L →ᴸ L') (φ : L.Formula α) :
     g.onFormula φ.not = (g.onFormula φ).not :=
   (rfl)
+
+/-- A language homomorphism sends an equation of terms to the equation of the mapped terms. -/
+@[simp]
+theorem onFormula_equal (g : L →ᴸ L') (t₁ t₂ : L.Term α) :
+    g.onFormula (t₁.equal t₂) = (g.onTerm t₁).equal (g.onTerm t₂) := by
+  simp [onFormula, Term.equal, Term.bdEqual, onBoundedFormula, onTerm_relabel]
 
 /-- A language homomorphism commutes with negation on sentences. -/
 @[simp]
@@ -379,6 +422,39 @@ theorem constantsVarsEquiv_imp (φ ψ : L[[γ]].BoundedFormula α n) :
 @[simp]
 theorem constantsVarsEquiv_all (φ : L[[γ]].BoundedFormula α (n + 1)) :
     constantsVarsEquiv φ.all = (constantsVarsEquiv φ).all := (rfl)
+
+/-- Turning bound positions into free variables commutes with negation. -/
+theorem toFormula_not (φ : L.BoundedFormula α n) : φ.not.toFormula = φ.toFormula.not := (rfl)
+
+/-- Turning bound positions into free variables keeps the variable of an existential quantifier
+bound: the opened body is relabelled exactly as for `BoundedFormula.toFormula` on `∀`. -/
+theorem toFormula_ex (φ : L.BoundedFormula α (n + 1)) :
+    φ.ex.toFormula =
+      (relabel (Sum.elim (Sum.inl ∘ Sum.inl) (Sum.map Sum.inr id ∘ finSumFinEquiv.symm))
+        φ.toFormula).ex := by
+  rw [BoundedFormula.ex, toFormula_not, toFormula, toFormula_not, relabel_not]
+  rfl
+
+/-- The reindexing of bound variables done by `BoundedFormula.liftAt n' m` under a quantifier:
+when `m ≤ k`, extending an assignment of the `k + n'` lifted bound variables by a value `x` for
+the new last variable and then reading it through the reindexing of `k + 1` variables agrees
+with reading it through the reindexing of `k` variables and then appending `x`. -/
+theorem snoc_comp_liftAt_index {X : Type*} {k n' m : ℕ} (hmk : m ≤ k) (xs : Fin (k + n') → X)
+    (x : X) :
+    (Fin.snoc (α := fun _ ↦ X) xs x ∘ Fin.cast (Nat.add_right_comm k 1 n')) ∘
+        (fun i : Fin (k + 1) ↦ if ↑i < m then Fin.castAdd n' i else Fin.addNat i n') =
+      Fin.snoc (α := fun _ ↦ X)
+        (xs ∘ fun i : Fin k ↦ if ↑i < m then Fin.castAdd n' i else Fin.addNat i n') x := by
+  refine funext (Fin.lastCases ?_ fun i ↦ ?_)
+  · simp only [Function.comp_apply, Fin.val_last, Fin.snoc_last]
+    refine (congrArg _ (Fin.ext ?_)).trans (Fin.snoc_last _ _)
+    split_ifs with hk
+    · omega
+    · simp
+  · simp only [Function.comp_apply, Fin.snoc_castSucc]
+    refine (congrArg _ (Fin.ext ?_)).trans (Fin.snoc_castSucc _ _ _)
+    simp only [Fin.val_castSucc, Fin.val_cast]
+    split_ifs <;> simp
 
 end BoundedFormula
 

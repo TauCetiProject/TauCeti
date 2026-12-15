@@ -17,6 +17,7 @@ import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.LocallyConvex.SeparatingDual
 import Mathlib.MeasureTheory.SpecificCodomains.Pi
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.LebesgueDifferentiationThm
 
 /-!
@@ -43,6 +44,11 @@ fundamental-theorem results to curves.
 * `AbsolutelyContinuousOnInterval.intervalIntegrable_deriv_of_finiteDimensional` and
   `AbsolutelyContinuousOnInterval.integral_deriv_eq_sub_of_finiteDimensional`: integrability and
   the fundamental theorem for the canonical derivative of such a curve.
+* `AbsolutelyContinuousOnInterval.eNorm_sub_le_lintegral_deriv`: the increment of such a curve is
+  at most the lower integral of the norm of its derivative;
+  `TauCeti.eNorm_le_lintegral_Ioc_deriv_of_tendsto_nhdsGT` and
+  `TauCeti.eNorm_le_lintegral_Ici_deriv_of_tendsto_atTop` are its limits for a curve tending to
+  `0` at the left end of `(c, x]` or at `∞`.
 * `AbsolutelyContinuousOnInterval.integral_mul_deriv_eq_deriv_mul_of_ae_hasDerivAt`:
   integration by parts with supplied almost-everywhere derivatives.
 * `AbsolutelyContinuousOnInterval.integral_div_eq_log_sub_log`: the fundamental theorem for the
@@ -60,8 +66,9 @@ fundamental-theorem results to curves.
 * `AbsolutelyContinuousOnInterval.clm_apply_eq_add_intervalIntegral`: the fundamental theorem
   of calculus for `Φ v`, with `v` absolutely continuous and `Φ` a `C¹` path of operators from a
   real normed space to a real Banach space: `Φ t (v t) = Φ a (v a) + ∫ s in a..t, Φ' v + Φ v'`.
-* `IntervalIntegrable.integral_mul_pow_integral`: for a real `g` with primitive `G` based at `c`,
-  `∫ s in c..d, g s * G s ^ k = G d ^ (k + 1) / (k + 1)`;
+* `IntervalIntegrable.integral_mul_pow_integral`, `IntervalIntegrable.integral_mul_rpow_integral`:
+  for a real `g` with primitive `G` based at `c`,
+  `∫ s in c..d, g s * G s ^ k = G d ^ (k + 1) / (k + 1)`, also for real exponents `k ≥ 0`;
   `IntervalIntegrable.abs_integral_mul_abs_pow_integral` is its form with `|G|` for nonnegative `g`.
 * `TauCeti.abs_integral_norm_mul_abs_pow`: with `Λ s = ∫ r in t₀..s, ‖M r‖`,
   `|∫ s in t₀..t, ‖M s‖ * |Λ s| ^ n| = |Λ t| ^ (n + 1) / (n + 1)`, and
@@ -157,6 +164,20 @@ theorem integral_deriv_eq_sub_of_finiteDimensional [FiniteDimensional ℝ F]
   filter_upwards [hγ.boundedVariationOn.ae_differentiableAt_of_mem_uIcc] with t ht hmem
   exact (ht (uIoc_subset_uIcc hmem)).hasDerivAt
 
+/-- The increment of an absolutely continuous curve in a finite-dimensional real normed space is
+bounded by the lower integral of the norm of its derivative: `‖γ b - γ a‖ₑ ≤ ∫⁻_{[[a, b]]} ‖γ'‖ₑ`,
+for endpoints in either order. This is the absolutely continuous analogue of
+`eNorm_sub_le_lintegral_deriv_of_contDiffOn_Icc`. -/
+theorem eNorm_sub_le_lintegral_deriv [FiniteDimensional ℝ F]
+    (hγ : AbsolutelyContinuousOnInterval γ a b) :
+    ‖γ b - γ a‖ₑ ≤ ∫⁻ t in uIcc a b, ‖deriv γ t‖ₑ := by
+  wlog hab : a ≤ b generalizing a b
+  · rw [← eNorm_neg, neg_sub, uIcc_comm]
+    exact this hγ.symm (le_of_not_ge hab)
+  rw [← hγ.integral_deriv_eq_sub_of_finiteDimensional, intervalIntegral.integral_of_le hab,
+    restrict_Ioc_eq_restrict_Icc, uIcc_of_le hab]
+  exact eNorm_integral_le_lintegral_eNorm _
+
 /-- For two absolutely continuous curves with the same left endpoint, their pointwise distance
 is bounded by the `L¹` difference of their velocities over the whole interval. -/
 theorem norm_sub_le_integral_norm_deriv_sub [FiniteDimensional ℝ F] {p : ℝ → F}
@@ -201,6 +222,39 @@ theorem norm_sub_integral_le [FiniteDimensional ℝ F]
   simpa only [intervalIntegral.integral_of_le hab, norm_sub_rev] using hg
 
 end AbsolutelyContinuousOnInterval
+
+namespace TauCeti
+
+open Filter Topology
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] {γ : ℝ → F}
+
+/-- A curve in a finite-dimensional real normed space which is absolutely continuous on `[a, x]`
+for every `a ∈ (c, x)` and tends to `0` at `c⁺` satisfies `‖γ x‖ₑ ≤ ∫⁻_{(c, x]} ‖γ'‖ₑ`. -/
+theorem eNorm_le_lintegral_Ioc_deriv_of_tendsto_nhdsGT {c x : ℝ} (hcx : c < x)
+    (hγ : ∀ a ∈ Ioo c x, AbsolutelyContinuousOnInterval γ a x)
+    (hγ0 : Tendsto γ (𝓝[>] c) (𝓝 0)) :
+    ‖γ x‖ₑ ≤ ∫⁻ t in Ioc c x, ‖deriv γ t‖ₑ := by
+  have hlim : Tendsto (fun a ↦ ‖γ x - γ a‖ₑ) (𝓝[>] c) (𝓝 ‖γ x‖ₑ) := by
+    simpa only [sub_zero] using (tendsto_const_nhds.sub hγ0).eNorm
+  refine le_of_tendsto hlim ?_
+  filter_upwards [Ioo_mem_nhdsGT hcx] with a ha
+  exact (hγ a ha).eNorm_sub_le_lintegral_deriv.trans (lintegral_mono_set
+    ((uIcc_of_le ha.2.le).trans_subset (Icc_subset_Ioc_iff ha.2.le |>.2 ⟨ha.1, le_rfl⟩)))
+
+/-- A curve in a finite-dimensional real normed space which is absolutely continuous on `[x, b]`
+for every `b ≥ x` and tends to `0` at `∞` satisfies `‖γ x‖ₑ ≤ ∫⁻_{[x, ∞)} ‖γ'‖ₑ`. -/
+theorem eNorm_le_lintegral_Ici_deriv_of_tendsto_atTop {x : ℝ}
+    (hγ : ∀ b, x ≤ b → AbsolutelyContinuousOnInterval γ x b) (hγ0 : Tendsto γ atTop (𝓝 0)) :
+    ‖γ x‖ₑ ≤ ∫⁻ t in Ici x, ‖deriv γ t‖ₑ := by
+  have hlim : Tendsto (fun b ↦ ‖γ b - γ x‖ₑ) atTop (𝓝 ‖γ x‖ₑ) := by
+    simpa only [zero_sub, eNorm_neg] using (hγ0.sub tendsto_const_nhds).eNorm
+  refine le_of_tendsto hlim ?_
+  filter_upwards [eventually_ge_atTop x] with b hb
+  exact (hγ b hb).eNorm_sub_le_lintegral_deriv.trans
+    (lintegral_mono_set ((uIcc_of_le hb).trans_subset Icc_subset_Ici_self))
+
+end TauCeti
 
 namespace AbsolutelyContinuousOnInterval
 
@@ -375,6 +429,27 @@ theorem clm_apply_eq_add_intervalIntegral
 
 end AbsolutelyContinuousOnInterval
 
+/-- For `g` interval integrable on `c..d`, with primitive `G s = ∫ u in c..s, g u`, and a real
+exponent `q ≥ 0`, the integral of `g * G ^ q` over `c..d` is `G d ^ (q + 1) / (q + 1)`, whatever
+the order of `c` and `d`. This is the real-exponent form of
+`IntervalIntegrable.integral_mul_pow_integral`. -/
+theorem IntervalIntegrable.integral_mul_rpow_integral {g : ℝ → ℝ} {c d : ℝ}
+    (hg : IntervalIntegrable g volume c d) {q : ℝ} (hq : 0 ≤ q) :
+    ∫ s in c..d, g s * (∫ u in c..s, g u) ^ q = (∫ u in c..d, g u) ^ (q + 1) / (q + 1) := by
+  -- The chain-rule FTC for `x ↦ x ^ (q + 1)`, which is `C¹` as `q + 1 ≥ 1`, along the primitive.
+  have hq1 : (1 : ℝ) ≤ q + 1 := by linarith
+  have hV : ∀ᵐ s, s ∈ uIoc c d → HasDerivAt (fun s ↦ ∫ u in c..s, g u) (g s) s := by
+    filter_upwards [hg.ae_hasDerivAt_integral] with s hs hsI
+    exact hs (uIoc_subset_uIcc hsI) c left_mem_uIcc
+  have h := (hg.absolutelyContinuousOnInterval_intervalIntegral left_mem_uIcc
+    ).integral_fderiv_apply_eq_sub hV (Real.contDiff_rpow_const_of_le (n := 1)
+      (by exact_mod_cast hq1))
+  simp only [fderiv_eq_smul_deriv, Real.deriv_rpow_const, add_sub_cancel_right, smul_eq_mul,
+    mul_left_comm _ (q + 1), intervalIntegral.integral_const_mul, intervalIntegral.integral_same,
+    Real.zero_rpow (by linarith : q + 1 ≠ 0), sub_zero] at h
+  rw [← h]
+  field_simp
+
 /-- For `g` interval integrable on `c..d`, with primitive `G s = ∫ u in c..s, g u`, the integral
 of `g * G ^ k` over `c..d` is `G d ^ (k + 1) / (k + 1)`, whatever the order of `c` and `d`. This
 is the finite-interval form of `MeasureTheory.IntegrableOn.integral_Ioi_mul_pow_integral_Ioi`;
@@ -383,21 +458,10 @@ coefficients. -/
 theorem IntervalIntegrable.integral_mul_pow_integral {g : ℝ → ℝ} {c d : ℝ}
     (hg : IntervalIntegrable g volume c d) (k : ℕ) :
     ∫ s in c..d, g s * (∫ u in c..s, g u) ^ k = (∫ u in c..d, g u) ^ (k + 1) / (k + 1) := by
-  set G : ℝ → ℝ := fun s ↦ ∫ u in c..s, g u
-  have hpow : AbsolutelyContinuousOnInterval (fun s ↦ G s ^ (k + 1)) c d :=
-    (hg.absolutelyContinuousOnInterval_intervalIntegral left_mem_uIcc).comp_of_contDiffAt
-      (φ := fun x : ℝ ↦ x ^ (k + 1)) fun _ _ ↦ (contDiff_id.pow _).contDiffAt
-  have hderiv : ∀ᵐ s, s ∈ uIoc c d →
-      deriv (fun s ↦ G s ^ (k + 1)) s = (k + 1) * (g s * G s ^ k) := by
-    filter_upwards [hg.ae_hasDerivAt_integral] with s hs hsI
-    rw [((hs (uIoc_subset_uIcc hsI) c left_mem_uIcc).fun_pow (k + 1)).deriv]
-    push_cast
-    ring
-  have h := hpow.integral_deriv_eq_sub
-  rw [intervalIntegral.integral_congr_ae hderiv, intervalIntegral.integral_const_mul] at h
-  simp only [G, intervalIntegral.integral_same, zero_pow k.succ_ne_zero, sub_zero] at h
-  rw [← h]
-  field_simp
+  have h := hg.integral_mul_rpow_integral k.cast_nonneg
+  rw [← Nat.cast_one, ← Nat.cast_add] at h
+  simp only [Real.rpow_natCast] at h
+  rwa [Nat.cast_add, Nat.cast_one] at h
 
 /-- For `g` interval integrable and almost everywhere nonnegative between `c` and `d`, with
 primitive `G s = ∫ u in c..s, g u`, the integral of `g * |G| ^ k` over `c..d` has absolute value

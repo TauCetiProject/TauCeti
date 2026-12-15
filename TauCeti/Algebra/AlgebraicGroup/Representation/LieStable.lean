@@ -80,7 +80,7 @@ theorem coact_mem_range_of_forall_differential_mem_of_geometricallyConnected
     Comodule.coact (R := k) (C := H) (M := M) w ∈
       LinearMap.range (TensorProduct.map W.subtype (LinearMap.id : H →ₗ[k] H)) :=
   (stabilizerHopfIdeal_eq_bot_iff W).mp
-    (HopfIdeal.eq_bot_of_lieSubalgebra_eq_top_of_geometricallyConnected hH _
+    (HopfIdeal.eq_bot_of_lieSubalgebra_eq_top_of_charZero hH _
       (eq_top_iff.mpr fun d _ ↦ (mem_lieSubalgebra_stabilizerHopfIdeal_iff W d).mpr (hW d))) w hw
 
 /-- Over any field of characteristic zero, a subspace of a representation of a geometrically

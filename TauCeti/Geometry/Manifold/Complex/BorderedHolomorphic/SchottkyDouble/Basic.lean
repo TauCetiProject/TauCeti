@@ -997,6 +997,12 @@ theorem hasMFDerivAt_inl_euclideanHalfSpace [IsManifold closedUpperHalfPlaneMode
   filter_upwards [extChartAt_target_mem_nhdsWithin (I := 𝓡∂ (1 + 1)) x] with w hw
   exact writtenInExtChartAt_inl_euclideanHalfSpace_eqOn x hw
 
+/-- The first-sheet derivative for the native half-space model is invertible at every point. -/
+theorem isInvertible_mfderiv_inl_euclideanHalfSpace [IsManifold closedUpperHalfPlaneModel 1 M]
+    (x : M) :
+    (mfderiv (𝓡∂ (1 + 1)) 𝓘(ℝ, ℂ) (DoubleAlong.inl (borderedInterior M : Set M)ᶜ) x).IsInvertible :=
+  ⟨closedUpperHalfPlaneCoordinates.symm, (hasMFDerivAt_inl_euclideanHalfSpace x).mfderiv.symm⟩
+
 /-- The inclusion of the actual native manifold boundary into the first sheet of the double.
 The boundary uses the half-space charts obtained from the original bordered charts by
 `ClosedUpperHalfPlane.euclideanHalfSpaceHomeomorph` and the canonical boundary charts.

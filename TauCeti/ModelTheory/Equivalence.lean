@@ -16,6 +16,7 @@ beyond those in Mathlib.
 * Equivalence is a congruence for conjunction and disjunction:
   `FirstOrder.Language.Theory.Iff.inf` and `FirstOrder.Language.Theory.Iff.sup` complement
   Mathlib's `Theory.Iff.not`, `Theory.Iff.imp`, `Theory.Iff.all` and `Theory.Iff.ex`.
+* Equivalence passes to larger theories (`FirstOrder.Language.Theory.Iff.mono`).
 * The prenex rules: a quantifier in one conjunct or disjunct can be moved in front of the
   conjunction or disjunction, once the bound variables of the other side are shifted past the new
   one (`FirstOrder.Language.BoundedFormula.all_inf_iff_all_inf_liftAt` and its seven variants
@@ -45,6 +46,11 @@ protected theorem inf (h : φ ⇔[T] ψ) (h' : φ' ⇔[T] ψ') : (φ ⊓ φ') �
 protected theorem sup (h : φ ⇔[T] ψ) (h' : φ' ⇔[T] ψ') : (φ ⊔ φ') ⇔[T] (ψ ⊔ ψ') :=
   fun M v xs => by
     simp [BoundedFormula.realize_iff, h.realize_bd_iff (M := M), h'.realize_bd_iff (M := M)]
+
+/-- Formulas equivalent modulo a theory are equivalent modulo every larger theory, since every
+model of the larger theory is a model of the smaller one. -/
+protected theorem mono {T' : L.Theory} (h : φ ⇔[T] ψ) (hT : T ⊆ T') : φ ⇔[T'] ψ :=
+  fun M v xs => h (M.subtheoryModel hT) v xs
 
 end Theory.Iff
 

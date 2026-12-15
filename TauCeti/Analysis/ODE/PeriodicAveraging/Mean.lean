@@ -13,7 +13,10 @@ public import Mathlib.MeasureTheory.Integral.IntervalAverage
 `PeriodicAveraging.mean` specializes Mathlib's normalized interval average to the interval
 from zero to a period. It is the time-average used to form the averaged vector field of a
 periodic ODE `x′ = ε f(t, x)`. `PeriodicAveraging.mean_eq_smul_integral` gives the Bochner integral
-formula, and the evaluation and linearity lemmas describe how the mean acts on functions.
+formula, `PeriodicAveraging.integral_eq_smul_mean` recovers the integral from the mean over a
+nonzero period, and the evaluation and linearity lemmas describe how the mean acts on functions.
+`PeriodicAveraging.norm_mean_le` and `PeriodicAveraging.norm_mean_le_of_forall_norm_le` bound
+the mean by the mean of the norm and by a uniform bound on the function.
 -/
 
 public section
@@ -37,6 +40,11 @@ theorem mean_def (P : ℝ) (f : ℝ → E) : mean P f = ⨍ t in (0 : ℝ)..P, f
 theorem mean_eq_smul_integral (P : ℝ) (f : ℝ → E) : mean P f = P⁻¹ • ∫ t in 0..P, f t := by
   rw [mean_def, interval_average_eq, sub_zero]
 
+/-- Over a nonzero period `P`, the oriented integral from `0` to `P` is `P` times the mean. -/
+theorem integral_eq_smul_mean {P : ℝ} (hP : P ≠ 0) (f : ℝ → E) :
+    ∫ t in 0..P, f t = P • mean P f := by
+  rw [mean_eq_smul_integral, smul_smul, mul_inv_cancel₀ hP, one_smul]
+
 /-- The mean of the zero function is zero. -/
 @[simp]
 theorem mean_zero (P : ℝ) : mean P (0 : ℝ → E) = 0 := by
@@ -48,6 +56,12 @@ theorem mean_zero (P : ℝ) : mean P (0 : ℝ → E) = 0 := by
 theorem mean_period_zero (f : ℝ → E) : mean 0 f = 0 := by
   rw [mean_eq_smul_integral]
   simp
+
+/-- In a real normed space that is not complete, every period mean is zero, since the Bochner
+integral vanishes there. -/
+theorem mean_of_not_completeSpace (hE : ¬CompleteSpace E) (P : ℝ) (f : ℝ → E) : mean P f = 0 := by
+  rw [mean_eq_smul_integral, intervalIntegral.intervalIntegral_eq_integral_uIoc,
+    integral_of_not_completeSpace hE, smul_zero, smul_zero]
 
 /-- The mean is additive for functions integrable on the period interval. -/
 theorem mean_add {P : ℝ} {f g : ℝ → E}
@@ -83,8 +97,29 @@ theorem _root_.ContinuousLinearMap.mean_comp {F : Type*}
 /-- The mean of a constant `c` over a nonzero period in a real Banach space is `c`. -/
 @[simp]
 theorem mean_const [CompleteSpace E] {P : ℝ} (hP : P ≠ 0) (c : E) : mean P (fun _ => c) = c := by
-  have hconst : (∫ _ in 0..P, c) = P • c := by
-    rw [intervalIntegral.integral_const, sub_zero]
-  rw [mean_eq_smul_integral, hconst, smul_smul, inv_mul_cancel₀ hP, one_smul]
+  have h := integral_eq_smul_mean hP fun _ => c
+  rw [intervalIntegral.integral_const, sub_zero] at h
+  exact (smul_right_injective E hP h).symm
+
+/-- The norm of the period mean is at most the period mean of the norm. By
+`PeriodicAveraging.mean_eq_smul_integral`, the right-hand side is `P⁻¹ * ∫ t in 0..P, ‖f t‖`.
+No integrability or sign condition on `P` is needed. -/
+theorem norm_mean_le (P : ℝ) (f : ℝ → E) : ‖mean P f‖ ≤ mean P (fun t => ‖f t‖) := by
+  rw [mean_def, mean_def, average_eq', average_eq']
+  exact norm_integral_le_integral_norm f
+
+/-- A uniform bound `M` on `‖f‖` bounds the norm of the period mean of `f` by `M`, for every
+period `P`. -/
+theorem norm_mean_le_of_forall_norm_le {P M : ℝ} {f : ℝ → E} (hM : ∀ t, ‖f t‖ ≤ M) :
+    ‖mean P f‖ ≤ M := by
+  rcases eq_or_ne P 0 with rfl | hP
+  · simpa using (norm_nonneg _).trans (hM 0)
+  have hint : ‖∫ t in 0..P, f t‖ ≤ M * |P - 0| :=
+    intervalIntegral.norm_integral_le_of_norm_le_const fun t _ => hM t
+  rw [mean_eq_smul_integral, norm_smul, norm_inv, Real.norm_eq_abs]
+  calc |P|⁻¹ * ‖∫ t in 0..P, f t‖ ≤ |P|⁻¹ * (M * |P - 0|) := by gcongr
+    _ = M := by
+      rw [sub_zero]
+      field_simp [abs_ne_zero.2 hP]
 
 end TauCeti.PeriodicAveraging

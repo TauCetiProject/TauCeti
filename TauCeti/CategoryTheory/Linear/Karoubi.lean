@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Idempotents.FunctorExtension
 public import Mathlib.CategoryTheory.Linear.LinearFunctor
+public import Mathlib.RingTheory.Finiteness.Basic
 
 /-!
 # Linear structure on the idempotent completion
@@ -28,6 +29,9 @@ makes the additive and idempotent envelope `Karoubi (Mat_ C)` of an `R`-linear c
 ## Main results
 
 * `CategoryTheory.Idempotents.Karoubi.smul_f`: the underlying morphism of a scalar multiple.
+* `CategoryTheory.Idempotents.Karoubi.projectionLinearMap`: the surjective projection
+  `g ↦ P.p ≫ g ≫ Q.p` of underlying morphisms onto morphisms of `Karoubi C`.
+* The instance `Module.Finite R (P ⟶ Q)` in `Karoubi C` when the Hom modules of `C` are finite.
 * The instance `CategoryTheory.Linear R (Karoubi C)`.
 * The instance `(toKaroubi C).Linear R`.
 * The instances `((functorExtension₁ C D).obj F).Linear R` and
@@ -59,6 +63,33 @@ theorem smul_f {P Q : Karoubi C} (r : R) (f : P ⟶ Q) : (r • f).f = r • f.f
 morphisms by `Karoubi.Hom.f`. -/
 instance instModuleHom {P Q : Karoubi C} : Module R (P ⟶ Q) :=
   Function.Injective.module R (inclusionHom P Q) (fun _ _ h ↦ hom_ext _ _ h) fun _ _ ↦ rfl
+
+/-- The `R`-linear projection `g ↦ P.p ≫ g ≫ Q.p` of the underlying morphisms onto the morphisms
+of `Karoubi C`. It is surjective, since every `f : P ⟶ Q` satisfies `f.f = P.p ≫ f.f ≫ Q.p`. -/
+def projectionLinearMap (P Q : Karoubi C) : (P.X ⟶ Q.X) →ₗ[R] (P ⟶ Q) where
+  toFun g := ⟨P.p ≫ g ≫ Q.p, by simp [reassoc_of% P.idem, Q.idem]⟩
+  map_add' _ _ := hom_ext _ _ (by simp)
+  map_smul' _ _ := hom_ext _ _ (by simp)
+
+@[simp]
+theorem projectionLinearMap_apply_f {P Q : Karoubi C} (g : P.X ⟶ Q.X) :
+    (projectionLinearMap (R := R) P Q g).f = P.p ≫ g ≫ Q.p :=
+  (rfl)
+
+/-- The projection undoes the inclusion: `P.p ≫ f.f ≫ Q.p = f.f`. -/
+@[simp]
+theorem projectionLinearMap_f {P Q : Karoubi C} (f : P ⟶ Q) :
+    projectionLinearMap (R := R) P Q f.f = f :=
+  hom_ext _ _ (by simp only [projectionLinearMap_apply_f, f.comm])
+
+theorem projectionLinearMap_surjective (P Q : Karoubi C) :
+    Function.Surjective (projectionLinearMap (R := R) P Q) :=
+  fun f ↦ ⟨f.f, projectionLinearMap_f (R := R) f⟩
+
+/-- The morphisms `P ⟶ Q` of `Karoubi C` form a finitely generated `R`-module when the
+morphisms `P.X ⟶ Q.X` of `C` do. -/
+instance (P Q : Karoubi C) [Module.Finite R (P.X ⟶ Q.X)] : Module.Finite R (P ⟶ Q) :=
+  Module.Finite.of_surjective _ (projectionLinearMap_surjective P Q)
 
 end Karoubi
 

@@ -14,6 +14,7 @@ import TauCeti.Analysis.Matrix.Exponential.EuclideanCLM
 import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Analysis.Normed.Algebra.Exponential
+import TauCeti.Analysis.Normed.Algebra.Exponential.Spectrum
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.EqOne
 import TauCeti.LinearAlgebra.Matrix.OfReal
 
@@ -21,8 +22,8 @@ import TauCeti.LinearAlgebra.Matrix.OfReal
 # The spectrum of the exponential of a matrix
 
 For a complex square matrix `Y`, the eigenvalues of `exp Y` are the exponentials of the eigenvalues
-of `Y` (`Matrix.spectrum_exp`): this is the spectral mapping theorem for the exponential of an
-operator on a finite-dimensional complex space, `ContinuousLinearMap.spectrum_exp`, read through
+of `Y` (`Matrix.spectrum_exp`): this is the spectral mapping theorem for the exponential in a
+complex Banach algebra, `spectrum.map_exp`, for the operators on Euclidean space, read through
 the star algebra equivalence `Matrix.toEuclideanCLM`, which commutes with the exponential
 (`Matrix.toEuclideanCLM_exp`).
 
@@ -36,7 +37,8 @@ such an eigenvalue forces `ν ∈ 2π i ℤ`, respectively `ν ∈ π i (2 ℤ +
 ## Main results
 
 * `Matrix.spectrum_exp`: the spectrum of `exp Y` is the image of the spectrum of `Y` under `exp`.
-* `Matrix.exp_map_ofReal`: the exponential commutes with viewing a real matrix as a complex one.
+* `Matrix.exp_map_ofReal`: the exponential commutes with viewing a real matrix as a complex one;
+  `Matrix.exp_ofReal_smul_map_algebraMap` is the form for `exp (t • Y)`.
 * `Matrix.exists_norm_le_exp_eq_of_mem_spectrum`: every eigenvalue of `exp Y`, for a complex matrix
   `Y`, is `exp ν` for an eigenvalue `ν` of `Y` with `‖ν‖ ≤ ‖Y‖`.
 * `Matrix.isUnit_exp_sub_one`: if a complex matrix `Y` is invertible and `‖Y‖ < 2π`, then `exp Y`
@@ -61,7 +63,7 @@ variable {m : Type*} [Fintype m] [DecidableEq m]
 square matrix is the image under the exponential of its spectrum. -/
 theorem spectrum_exp (Y : Matrix m m ℂ) : spectrum ℂ (exp Y) = exp '' spectrum ℂ Y := by
   let e := (toEuclideanCLM (n := m) (𝕜 := ℂ)).toAlgEquiv
-  rw [← AlgEquiv.spectrum_eq e, ← AlgEquiv.spectrum_eq e Y, ← ContinuousLinearMap.spectrum_exp]
+  rw [← AlgEquiv.spectrum_eq e, ← AlgEquiv.spectrum_eq e Y, ← spectrum.map_exp]
   exact congrArg (spectrum ℂ) (toEuclideanCLM_exp Y)
 
 /-- Taking the exponential of a real matrix commutes with viewing it as a complex matrix. -/
@@ -70,6 +72,12 @@ theorem exp_map_ofReal (Y : Matrix m m ℝ) :
   let +nondep : NormedAlgebra ℚ (Matrix m m ℝ) := .restrictScalars ℚ ℝ _
   exact (NormedSpace.map_exp (Complex.ofRealHom.mapMatrix (m := m))
     (continuous_id.matrix_map Complex.continuous_ofReal) Y).symm
+
+/-- The exponential of a real multiple of a real matrix commutes with viewing it as a complex
+matrix. -/
+theorem exp_ofReal_smul_map_algebraMap (t : ℝ) (Y : Matrix m m ℝ) :
+    exp ((t : ℂ) • Y.map (algebraMap ℝ ℂ)) = (exp (t • Y)).map (algebraMap ℝ ℂ) := by
+  rw [Complex.coe_algebraMap, ← map_smul' _ _ _ Complex.ofReal_mul, exp_map_ofReal]
 
 /-- **The eigenvalues of the exponential of a complex matrix.** Every eigenvalue `z` of `exp Y` is
 `exp ν` for an eigenvalue `ν` of `Y` with `‖ν‖ ≤ ‖Y‖`, where `‖Y‖` is the `ℓ²` operator norm. -/

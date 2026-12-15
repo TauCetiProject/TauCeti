@@ -12,9 +12,10 @@ public import Mathlib.Analysis.Normed.Lp.PiLp
 
 For every exponent `p`, including `p < 1` where `PiLp p β` carries no normed structure, the
 topology, the additive group and the scalar actions of `PiLp p β` are those of `Π i, β i`. So
-`PiLp p β` has continuous addition, negation, subtraction or constant scalar multiplication, and
-is a topological additive group, as soon as every factor does or is. The instances are pulled back
-along `PiLp.homeomorph p β`, or along `PiLp.continuousLinearEquiv p ℤ β`, a continuous additive
+`PiLp p β` has continuous addition, negation, subtraction or scalar multiplication (jointly
+or for a fixed scalar), and is a topological additive group, as soon as every factor does or is.
+The instances are pulled back along `PiLp.homeomorph p β`, or along
+`PiLp.continuousLinearEquiv p ℤ β`, a continuous additive
 equivalence with `Π i, β i`. Continuous subtraction is checked coordinatewise instead, since
 Mathlib has no `ContinuousSub` instance on `Π i, β i`.
 
@@ -67,5 +68,12 @@ space on which `R` acts by continuous maps. -/
 instance instContinuousConstSMul {R : Type*} [∀ i, SMul R (β i)]
     [∀ i, ContinuousConstSMul R (β i)] : ContinuousConstSMul R (PiLp p β) :=
   (PiLp.homeomorph p β).isInducing.continuousConstSMul id fun {c x} ↦ WithLp.ofLp_smul p c x
+
+/-- For every exponent, scalar multiplication on `PiLp p β` is jointly continuous when it
+is jointly continuous on each factor. -/
+instance instContinuousSMul {R : Type*} [TopologicalSpace R] [∀ i, SMul R (β i)]
+    [∀ i, ContinuousSMul R (β i)] : ContinuousSMul R (PiLp p β) :=
+  (PiLp.homeomorph p β).isInducing.continuousSMul continuous_id fun {c x} ↦
+    WithLp.ofLp_smul p c x
 
 end PiLp

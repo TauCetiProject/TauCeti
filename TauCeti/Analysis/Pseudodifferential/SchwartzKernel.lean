@@ -13,7 +13,9 @@ public import TauCeti.Analysis.Pseudodifferential.ProperSupport.Basic
 public import TauCeti.Analysis.Pseudodifferential.SchwartzMapping
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Map
 public import TauCeti.Topology.Sets.Opens.Prod
+import TauCeti.Analysis.Distribution.TestFunction.Integral
 import TauCeti.Analysis.Distribution.TestFunction.TensorDensity
+import TauCeti.Analysis.Pseudodifferential.OutputSupport.Basic
 
 /-!
 # The Schwartz kernel of a pseudodifferential operator
@@ -52,8 +54,16 @@ This file identifies `K_a` where it is a function or a measure, and reads off it
   sense of `TauCeti.Symbol.HasNearDiagonalKernel`, then `K_a` vanishes where `R < dist x y`
   (`TauCeti.Symbol.HasNearDiagonalKernel.isVanishingOn_schwartzKernel`), so its support lies in
   `{(x, y) | dist x y ≤ R}` (`TauCeti.Symbol.HasNearDiagonalKernel.dsupport_schwartzKernel_subset`).
-* **Spatial support.** If `a` vanishes at the positions outside a closed set `C`, then `K_a` is
-  supported in `C × ℝⁿ` (`TauCeti.Symbol.dsupport_schwartzKernel_subset_prod_univ`).
+* **Spatial support.** For a closed set `C`, `K_a` is supported in `C × ℝⁿ` exactly when `a`
+  vanishes at the positions outside `C` (`TauCeti.Symbol.dsupport_schwartzKernel_subset_prod_univ`,
+  `TauCeti.Symbol.dsupport_schwartzKernel_subset_prod_univ_iff`), that is, exactly when `Op(a)`
+  has output support in `C`
+  (`Symbol.dsupport_schwartzKernel_subset_prod_univ_iff_tsupport_quantizeSchwartzValue_subset`).
+  So `a` has compact spatial support exactly when `K_a` is supported in `K × ℝⁿ` for a compact `K`
+  (`TauCeti.Symbol.hasCompactSpatialSupport_iff_exists_dsupport_schwartzKernel_subset`). This
+  differs from proper support: the kernel of the identity lies on the diagonal, but in no
+  `C × ℝⁿ` with `C` a closed proper subset
+  (`TauCeti.Symbol.not_dsupport_schwartzKernel_const_subset_prod_univ`).
 
 ## Construction
 
@@ -487,6 +497,99 @@ theorem dsupport_schwartzKernel_subset_prod_univ (a : Symbol n V W m)
   intro p hp
   by_contra hpC
   exact h hp ⟨fun h' ↦ hpC ⟨h', mem_univ _⟩, mem_univ _⟩
+
+/-- If `Op(a)(ψ v)` vanishes at `x` for every real test function `ψ` and every `v ∈ V`, then the
+quantization of the scalar-input symbol vanishes at `x` on every compactly supported complex
+Schwartz function `u`: write `u v` as `(re u) v + (im u) (i v)`. -/
+private theorem quantizeSchwartzValue_map_toSpanSingletonMap_eq_zero {a : Symbol n V W m}
+    {x : CoordinateSpace n}
+    (h : ∀ (ψ : 𝓓((⊤ : Opens (CoordinateSpace n)), ℝ)) (v : V),
+      quantizeSchwartzValue a.coefficient (tensorVec ψ v) x = 0)
+    (u : 𝓢(CoordinateSpace n, ℂ)) (hu : HasCompactSupport u) :
+    quantizeSchwartzValue (a.map toSpanSingletonMap).coefficient u x = 0 := by
+  ext v
+  rw [quantizeSchwartzValue_map_toSpanSingletonMap_apply, _root_.zero_apply]
+  set φ : 𝓓((⊤ : Opens (CoordinateSpace n)), ℂ) := u.toTestFunction hu (subset_univ _)
+  set ψ₁ : 𝓓((⊤ : Opens (CoordinateSpace n)), ℝ) := TestFunction.postcompCLM Complex.reCLM φ
+  set ψ₂ : 𝓓((⊤ : Opens (CoordinateSpace n)), ℝ) := TestFunction.postcompCLM Complex.imCLM φ
+  have hsplit : u.postcompCLM (ContinuousLinearMap.toSpanSingleton ℂ v) =
+      tensorVec ψ₁ v + tensorVec ψ₂ (Complex.I • v) := by
+    ext y
+    simp only [_root_.add_apply, tensorVec_apply, SchwartzMap.postcompCLM_apply,
+      ContinuousLinearMap.toSpanSingleton_apply, ψ₁, ψ₂, φ, TestFunction.postcompCLM_apply,
+      SchwartzMap.coe_toTestFunction, Function.comp_apply, Complex.reCLM_apply,
+      Complex.imCLM_apply]
+    conv_lhs => rw [← Complex.re_add_im (u y)]
+    rw [add_smul, mul_smul, Complex.coe_smul, Complex.coe_smul]
+  obtain ⟨C, hC⟩ := a.exists_norm_coefficient_le {x} isCompact_singleton
+  rw [hsplit, quantizeSchwartzValue_add_right
+    (a.continuous_coefficient_slice x).aestronglyMeasurable (hC x rfl), h, h, add_zero]
+
+/-- **Spatial support and the kernel.** For a closed set `C` of positions, the Schwartz kernel of
+`Op(a)` is supported in `C × ℝⁿ` exactly when `a` vanishes at the positions outside `C`. -/
+theorem dsupport_schwartzKernel_subset_prod_univ_iff (a : Symbol n V W m)
+    {C : Set (CoordinateSpace n)} (hC : IsClosed C) :
+    dsupport a.schwartzKernel ⊆ C ×ˢ univ ↔ ∀ x ∉ C, ∀ ξ, a.coefficient (x, ξ) = 0 := by
+  refine ⟨fun h ↦ ?_, dsupport_schwartzKernel_subset_prod_univ a hC⟩
+  have hvan : IsVanishingOn a.schwartzKernel (Cᶜ ×ˢ univ) :=
+    (isVanishingOn_iff_disjoint_dsupport _ (hC.isOpen_compl.prod isOpen_univ)).2
+      (disjoint_left.2 fun _ hp hp' ↦ hp.1 (h hp').1)
+  -- The kernel vanishes on `(ℝⁿ \ C) × ℝⁿ`, so `∫ φ(x) Op(a)(ψ v)(x) dx = 0` for every test
+  -- function `φ` supported off `C`: the smooth function `Op(a)(ψ v)` vanishes off `C`, for every
+  -- real test function `ψ` and every `v ∈ V`.
+  have hzero (ψ : 𝓓((⊤ : Opens (CoordinateSpace n)), ℝ)) (v : V) {x : CoordinateSpace n}
+      (hx : x ∉ C) : quantizeSchwartzValue a.coefficient (tensorVec ψ v) x = 0 := by
+    have hf : Continuous (quantizeSchwartzValue a.coefficient (tensorVec ψ v)) :=
+      (contDiff_quantizeSchwartzValue _ _).continuous
+    exact hC.isOpen_compl.eqOn_zero_of_integral_contDiff_smul_eq_zero hf.continuousOn
+      (fun g hg hgc hgC ↦ by
+        let φ : 𝓓((⊤ : Opens (CoordinateSpace n)), ℝ) := ⟨g, hg, hgc, subset_univ _⟩
+        have hφ := schwartzKernel_prodSMulCLM_apply a φ ψ v (tensorVec_apply ψ v)
+        rw [hvan _ ((tsupport_prodSMulCLM_subset φ).trans (prod_mono hgC (subset_univ _))),
+          _root_.zero_apply] at hφ
+        exact hφ.symm) hx
+  -- The quantization determines the symbol at each position `x ∉ C`.
+  intro x hx ξ
+  obtain ⟨C', hC'⟩ := (a.map toSpanSingletonMap).exists_norm_coefficient_le {x} isCompact_singleton
+  have hb := eq_zero_of_forall_quantizeSchwartzValue_eq_zero
+    ((a.map toSpanSingletonMap).continuous_coefficient_slice x) (hC' x rfl)
+    (quantizeSchwartzValue_map_toSpanSingletonMap_eq_zero fun ψ v ↦ hzero ψ v hx) ξ
+  simpa [coefficient_map, toSpanSingletonMap] using congr($hb 1)
+
+/-- **Output support and the kernel.** For a closed set `C` of positions, the Schwartz kernel of
+`Op(a)` is supported in `C × ℝⁿ` exactly when `Op(a)` has output support in `C`: `Op(a) u` is
+supported in `C` for every compactly supported Schwartz function `u`. Both say that `a` vanishes at
+the positions outside `C` (`TauCeti.Symbol.dsupport_schwartzKernel_subset_prod_univ_iff`,
+`TauCeti.tsupport_quantizeSchwartzValue_subset_iff`). -/
+theorem dsupport_schwartzKernel_subset_prod_univ_iff_tsupport_quantizeSchwartzValue_subset
+    (a : Symbol n V W m) {C : Set (CoordinateSpace n)} (hC : IsClosed C) :
+    dsupport a.schwartzKernel ⊆ C ×ˢ univ ↔
+      ∀ u : 𝓢(CoordinateSpace n, V), HasCompactSupport u →
+        tsupport (quantizeSchwartzValue a.coefficient u) ⊆ C :=
+  (dsupport_schwartzKernel_subset_prod_univ_iff a hC).trans
+    (tsupport_quantizeSchwartzValue_subset_iff hC (fun x _ ↦ a.continuous_coefficient_slice x)
+      fun x _ ↦ (a.exists_norm_coefficient_le {x} isCompact_singleton).imp fun _ hC' ↦
+        ⟨m, hC' x rfl⟩).symm
+
+/-- A symbol has compact spatial support exactly when the Schwartz kernel of its quantization is
+supported in `K × ℝⁿ` for a compact set `K`. -/
+theorem hasCompactSpatialSupport_iff_exists_dsupport_schwartzKernel_subset {a : Symbol n V W m} :
+    a.HasCompactSpatialSupport ↔
+      ∃ K : Set (CoordinateSpace n), IsCompact K ∧ dsupport a.schwartzKernel ⊆ K ×ˢ univ := by
+  rw [hasCompactSpatialSupport_iff]
+  exact exists_congr fun K ↦ and_congr_right fun hK ↦
+    (dsupport_schwartzKernel_subset_prod_univ_iff a hK.isClosed).symm
+
+/-- The kernel of a nonzero constant symbol `T`, such as the identity, is not supported in
+`C × ℝⁿ` for any closed proper subset `C`, although it is the measure carried by the diagonal
+(`TauCeti.Symbol.schwartzKernel_const_apply`): proper support of the kernel is weaker than spatial
+support of the symbol. -/
+theorem not_dsupport_schwartzKernel_const_subset_prod_univ {T : V →L[ℂ] W} (hT : T ≠ 0)
+    {C : Set (CoordinateSpace n)} (hC : IsClosed C) (hCu : C ≠ univ) :
+    ¬dsupport (const T : Symbol n V W 0).schwartzKernel ⊆ C ×ˢ univ := by
+  rw [dsupport_schwartzKernel_subset_prod_univ_iff _ hC]
+  obtain ⟨x, hx⟩ := (ne_univ_iff_exists_notMem C).1 hCu
+  exact fun h ↦ hT (by simpa [coefficient_const] using h x hx 0)
 
 /-! ### The kernel off the diagonal -/
 

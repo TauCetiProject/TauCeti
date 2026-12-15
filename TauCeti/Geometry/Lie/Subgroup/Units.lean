@@ -6,12 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
+public import Mathlib.Geometry.Manifold.SmoothEmbedding
 public import TauCeti.Geometry.Lie.Adjoint.Units.Basic
 public import TauCeti.Geometry.Lie.Subgroup.Differential
 public import TauCeti.Geometry.Lie.Subgroup.LieAlgebra
 import TauCeti.Geometry.Lie.Subgroup.CartanChart
 import TauCeti.Geometry.Manifold.Diffeomorph.Basic
 import TauCeti.Geometry.Manifold.Instances.UnitsOfNormedAlgebra
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 
 /-!
 # The Lie algebra and tangent spaces of a subgroup of the units of a normed algebra
@@ -51,6 +53,10 @@ translates `g · 𝔤 = 𝔤 · g`.
   `g · 𝔤 = 𝔤 · g` for elements of the normalizer.
 * `Subgroup.le_of_linearLieSubalgebra_le`: a closed connected subgroup lies in every closed
   subgroup whose Lie algebra contains its own.
+* `TauCeti.Lie.EmbeddedLieSubgroupData.injective_mfderiv_unitsVal_subtypeVal` and
+  `TauCeti.Lie.EmbeddedLieSubgroupData.isSmoothEmbedding_unitsVal_subtypeVal`: the inclusion
+  `K → R` of an embedded Lie subgroup `K ≤ Rˣ` has injective differential (for any complete normed
+  algebra `R`) and is a smooth embedding (in finite dimension).
 * `TauCeti.Lie.EmbeddedLieSubgroupData.range_mvfderiv_unitsVal_subtypeVal` and
   `TauCeti.Lie.EmbeddedLieSubgroupData.range_mvfderiv_unitsVal_subtypeVal_eq_mulRight`: the
   tangent space in `R` at `g ∈ K` of an embedded Lie subgroup `K ≤ Rˣ` is `g · 𝔤 = 𝔤 · g`.
@@ -300,6 +306,27 @@ end Subgroup
 
 namespace TauCeti.Lie
 
+section CompleteEmbeddedTangent
+
+variable {R : Type*} [NormedRing R] [NormedAlgebra ℝ R] [CompleteSpace R]
+  {K : Subgroup Rˣ} {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
+
+/-- At every `k ∈ K`, the differential of the inclusion `K → R` of an embedded Lie subgroup
+`K ≤ Rˣ` into a complete real normed algebra `R` is injective. -/
+theorem EmbeddedLieSubgroupData.injective_mfderiv_unitsVal_subtypeVal
+    (d : EmbeddedLieSubgroupData 𝓘(ℝ, R) K E') (k : K) :
+    let _ : ChartedSpace E' K := d.chartedSpace
+    Function.Injective (mfderiv 𝓘(ℝ, E') 𝓘(ℝ, R) (fun x : K ↦ ((x : Rˣ) : R)) k) := by
+  dsimp only
+  let _ : ChartedSpace E' K := d.chartedSpace
+  have hcomp : (fun x : K ↦ ((x : Rˣ) : R)) = Units.val ∘ fun x : K ↦ (x : Rˣ) := rfl
+  rw [hcomp, mfderiv_comp k (Units.hasMFDerivAt_val (𝕜 := ℝ) _).mdifferentiableAt
+    (d.contMDiff_subtypeVal.mdifferentiableAt (by simp)),
+    (Units.hasMFDerivAt_val (𝕜 := ℝ) _).mfderiv]
+  exact d.injective_mfderiv_subtypeVal k
+
+end CompleteEmbeddedTangent
+
 section EmbeddedTangent
 
 variable {R : Type*} [NormedRing R] [NormedAlgebra ℝ R] [FiniteDimensional ℝ R]
@@ -316,6 +343,16 @@ theorem EmbeddedLieSubgroupData.contMDiff_unitsVal_subtypeVal
     ContMDiff 𝓘(ℝ, E') 𝓘(ℝ, R) ∞ (fun k : K ↦ ((k : Rˣ) : R)) := by
   let _ : ChartedSpace E' K := d.chartedSpace
   exact (Units.contMDiff_val (𝕜 := ℝ) (n := ∞)).comp d.contMDiff_subtypeVal
+
+/-- The inclusion `K → R` of an embedded Lie subgroup `K ≤ Rˣ` into a finite-dimensional real
+normed algebra is a smooth embedding. -/
+theorem EmbeddedLieSubgroupData.isSmoothEmbedding_unitsVal_subtypeVal
+    (d : EmbeddedLieSubgroupData 𝓘(ℝ, R) K E') :
+    let _ : ChartedSpace E' K := d.chartedSpace
+    Manifold.IsSmoothEmbedding 𝓘(ℝ, E') 𝓘(ℝ, R) ∞ (fun k : K ↦ ((k : Rˣ) : R)) := by
+  let _ : ChartedSpace E' K := d.chartedSpace
+  exact ⟨Units.isImmersion_val_comp d.isSmoothEmbedding_subtypeVal.isImmersion,
+    Units.isOpenEmbedding_val.isEmbedding.comp d.isSmoothEmbedding_subtypeVal.isEmbedding⟩
 
 variable [FiniteDimensional ℝ E']
 
@@ -386,8 +423,8 @@ theorem EmbeddedLieSubgroupData.range_mvfderiv_unitsVal_subtypeVal
   have h1 : (mvfderiv 𝓘(ℝ, E') (fun k : K ↦ ((k : Rˣ) : R)) g).range =
       (mvfderiv 𝓘(ℝ, E') ((fun k : K ↦ ((k : Rˣ) : R)) ∘
         Diffeomorph.smul 𝓘(ℝ, E') 𝓘(ℝ, E') ∞ g) 1).range := by
-    have h := (Diffeomorph.smul 𝓘(ℝ, E') 𝓘(ℝ, E') ∞ g).range_mvfderiv_comp_diffeomorph
-      (by simp) (fun k : K ↦ ((k : Rˣ) : R)) 1
+    have h := ((Diffeomorph.smul 𝓘(ℝ, E') 𝓘(ℝ, E') ∞ g).isLocalDiffeomorph 1).range_mvfderiv_comp
+      (by simp) (g := fun k : K ↦ ((k : Rˣ) : R))
     simp only [Diffeomorph.smul_apply, smul_eq_mul] at h
     rw [mul_one] at h; exact h.symm
   have hcomp : mvfderiv 𝓘(ℝ, E') (L_R ∘ fun k : K ↦ ((k : Rˣ) : R)) 1 =

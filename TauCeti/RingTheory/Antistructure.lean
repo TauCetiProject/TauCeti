@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Units.Opposite
 public import Mathlib.Algebra.Ring.Units
 public import Mathlib.RingTheory.RingInvo
 
@@ -21,6 +22,8 @@ isomorphism `σ` from `R` to `Rᵐᵒᵖ` together with a unit `ε` such that `�
 * `TauCeti.Antistructure R`: an antistructure on `R`.
 * `TauCeti.Antistructure.conj`: its conjugation `σ`, as a function `R → R`.
 * `TauCeti.Antistructure.ofRingInvo`: the antistructure with unit `1` of a ring involution.
+* `TauCeti.Antistructure.op`: the opposite antistructure on `Rᵐᵒᵖ`, with the same conjugation and
+  the unit `ε⁻¹`.
 * The negation `-A`, with the same conjugation and the unit `-ε`; `-(-A) = A`.
 
 ## References
@@ -116,6 +119,27 @@ theorem ofRingInvo_conj (σ : RingInvo R) (r : R) : (ofRingInvo σ).conj r = (σ
 theorem ofRingInvo_unit (σ : RingInvo R) : (ofRingInvo σ).unit = 1 :=
   (rfl)
 
+/-- The opposite antistructure on `Rᵐᵒᵖ`: the conjugation `op r ↦ op (σ r)` with the unit
+`op ε⁻¹`. The unit is inverted because in `Rᵐᵒᵖ` the identity `σ (σ r) = ε r ε⁻¹` reads
+`σ (σ r) = ε⁻¹ r ε`. -/
+protected def op : Antistructure Rᵐᵒᵖ where
+  toRingEquiv := RingEquiv.op A.toRingEquiv
+  unit := Units.opEquiv.symm (op A.unit⁻¹)
+  conj_conj' r := unop_injective <| by simp [← map_inv, ← op_inv, mul_assoc]
+  conj_unit' := unop_injective <| by simp [← map_inv, ← op_inv]
+
+@[simp]
+theorem op_conj (r : Rᵐᵒᵖ) : A.op.conj r = op (A.conj r.unop) := by
+  simp [Antistructure.op, ← unop_toRingEquiv]
+
+@[simp]
+theorem val_unit_op : (A.op.unit : Rᵐᵒᵖ) = op ↑A.unit⁻¹ := by
+  simp [Antistructure.op, -op_inv]
+
+@[simp]
+theorem val_inv_unit_op : (↑A.op.unit⁻¹ : Rᵐᵒᵖ) = op ↑A.unit := by
+  simp [Antistructure.op, ← map_inv, ← op_inv]
+
 end Semiring
 
 section Ring
@@ -148,6 +172,12 @@ theorem unit_neg : (-A).unit = -A.unit :=
 
 instance : InvolutiveNeg (Antistructure R) where
   neg_neg A := by ext <;> simp
+
+/-- The opposite of the negated antistructure is the negated opposite: both have the unit
+`op (-ε⁻¹)`. -/
+@[simp]
+theorem op_neg : (-A).op = -A.op := by
+  ext <;> simp
 
 end Ring
 

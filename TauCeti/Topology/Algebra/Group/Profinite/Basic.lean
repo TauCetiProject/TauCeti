@@ -48,6 +48,8 @@ carry the hypothesis, while the clopen-image statement is valid for an arbitrary
   quotients of arbitrarily large order.
 * `Subgroup.iInf_openNormalSubgroup_eq_bot`: the infimum of the open normal subgroups of a
   profinite group is trivial.
+* `Subgroup.exists_openNormalSubgroup_inf_eq_bot`: a finite subgroup of a profinite group meets
+  some open normal subgroup trivially.
 * `Subgroup.isOpen_of_index_sup_openNormalSubgroup_le`: a closed subgroup whose joins with
   the open normal subgroups have uniformly bounded index is open.
 
@@ -183,6 +185,17 @@ theorem _root_.Subgroup.iInf_openNormalSubgroup_eq_bot :
     (⨅ U : OpenNormalSubgroup G, U.toSubgroup) = ⊥ := by
   simpa using (Subgroup.eq_iInf_sup_openNormalSubgroup (⊥ : Subgroup G)
     isClosed_singleton).symm
+
+/-- **A finite subgroup of a profinite group meets some open normal subgroup trivially**: the
+finite set of its nontrivial elements is closed and misses `1`, so its complement contains an open
+normal subgroup. -/
+theorem _root_.Subgroup.exists_openNormalSubgroup_inf_eq_bot {N : Subgroup G}
+    (hN : (N : Set G).Finite) : ∃ W : OpenNormalSubgroup G, W.toSubgroup ⊓ N = ⊥ := by
+  obtain ⟨W, hW⟩ := ProfiniteGrp.exist_openNormalSubgroup_sub_open_nhds_of_one
+    (hN.sdiff (t := {1})).isClosed.isOpen_compl (fun h ↦ h.2 rfl)
+  refine ⟨W, eq_bot_iff.mpr fun x hx ↦ ?_⟩
+  by_contra hx1
+  exact hW hx.1 ⟨hx.2, hx1⟩
 
 /-- **An infinite profinite group has arbitrarily large finite quotients.** For every `n` there
 is an open normal subgroup `U` with `n < |G ⧸ U|`. -/

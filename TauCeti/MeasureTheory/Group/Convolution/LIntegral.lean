@@ -21,6 +21,8 @@ multiplicative measure convolution (`MeasureTheory.Measure.mconv`), together wit
   `MeasureTheory.Measure.lintegral_mconv_symm`, and
   `MeasureTheory.Measure.mconv_apply_eq_lintegral`: noncommutative integration and set-measure
   formulas for `μ ∗ₘ ν`.
+* `MeasureTheory.Measure.lintegral_addMonoidHom_conv`: under the convolution of two probability
+  measures, the lower integrals of a measurable additive observable in `[0, ∞]` add.
 * `MeasureTheory.Measure.mconv_comm_of_ae_dirac_comm`: if `dirac s` commutes with `ν` for
   `μ`-a.e. `s`, then `μ ∗ₘ ν = ν ∗ₘ μ`.
 * `MeasureTheory.Measure.lintegral_eq_of_dirac_mconv_eq`: in a measurable group,
@@ -92,6 +94,18 @@ theorem mconv_comm_of_ae_dirac_comm {μ ν : Measure M} [SFinite μ] [SFinite ν
         dsimp only; rw [← lintegral_dirac_mconv s hf.aemeasurable, hs, lintegral_mconv_dirac hf]
     _ = ∫⁻ x, f x ∂(ν ∗ₘ μ) := (lintegral_mconv_symm hf.aemeasurable).symm
 end Convolution
+
+/-- The lower integral of a measurable additive observable with values in `[0, ∞]` under the
+convolution of two probability measures is the sum of its lower integrals under the factors. -/
+theorem lintegral_addMonoidHom_conv {α : Type*} [AddMonoid α] [MeasurableSpace α]
+    [MeasurableAdd₂ α] (μ ν : Measure α) [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
+    (f : α →+ ℝ≥0∞) (hf : Measurable f) :
+    ∫⁻ x, f x ∂(μ ∗ ν) = ∫⁻ x, f x ∂μ + ∫⁻ x, f x ∂ν := by
+  have hx (x : α) : ∫⁻ y, f (x + y) ∂ν = f x + ∫⁻ y, f y ∂ν := by
+    simp only [map_add]
+    rw [lintegral_add_left measurable_const, lintegral_const, measure_univ, mul_one]
+  simp only [lintegral_conv hf, hx]
+  rw [lintegral_add_right _ measurable_const, lintegral_const, measure_univ, mul_one]
 
 /-- If `dirac s ∗ₘ μ = μ ∗ₘ dirac t` in a measurable group, `x ↦ s⁻¹ * x * t` fixes `∫⁻ · ∂μ`. -/
 @[to_additive /-- If `dirac s ∗ μ = μ ∗ dirac t`, `x ↦ -s + x + t` fixes `∫⁻ · ∂μ`. -/]

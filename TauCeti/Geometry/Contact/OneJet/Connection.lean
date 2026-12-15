@@ -444,7 +444,7 @@ theorem mpullback_connectionFrameChange_connectionOneJetForm {g : M → ℝ}
     have hπ : (fun w : CotangentBundle I M × ℝ ↦ w.1.proj) ∘ Ψ = fun w ↦ w.1.proj := rfl
     rw [SmoothForm.coe_mpullback, SmoothForm.coe_funSMulₗ, mpullback_fun_smul,
       ← SmoothForm.coe_mpullback Ψ Ψ.contMDiff, SmoothForm.mpullback_mpullback,
-      SmoothForm.coe_mpullback, SmoothForm.coe_mpullback, ha', mpullback_sub, mpullback_fun_smul,
+      SmoothForm.coe_mpullback, SmoothForm.coe_mpullback, ha', map_sub, mpullback_fun_smul,
       hπ]
     simp only [Ψ, ContMDiffMap.snd_apply, connectionFrameChange_apply, Pi.sub_apply, D]
   simp only [connectionOneJetForm_def, SmoothForm.contactization_def, map_add, map_sub,

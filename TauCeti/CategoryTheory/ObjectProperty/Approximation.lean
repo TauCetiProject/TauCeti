@@ -13,6 +13,8 @@ public import TauCeti.CategoryTheory.Minimal
 
 A right approximation of `M` by `P` is a morphism `X ⟶ M` from an object satisfying `P`
 through which every morphism to `M` from such an object factors. Left approximations are dual.
+An object property is contravariantly finite if every object has a right approximation, and
+covariantly finite if every object has a left approximation. Functorial finiteness means both.
 When a right approximation factors through another morphism whose source also satisfies `P`, the
 latter is a right approximation too. Two minimal approximations of the same object are isomorphic
 over or under that object, respectively.
@@ -38,6 +40,28 @@ target. -/
   `P`. -/]
 def IsRightApproximation (P : ObjectProperty C) {X M : C} (f : X ⟶ M) : Prop :=
   P X ∧ ∀ (Y : C), P Y → ∀ g : Y ⟶ M, ∃ h : Y ⟶ X, h ≫ f = g
+
+/-- Every object admits a right approximation by the property. -/
+@[to_dual IsCovariantlyFinite
+  /-- Every object admits a left approximation by the property. -/]
+def IsContravariantlyFinite (P : ObjectProperty C) : Prop :=
+  ∀ M : C, ∃ (X : C) (f : X ⟶ M), P.IsRightApproximation f
+
+/-- Every object admits both a right and a left approximation by the property. -/
+def IsFunctoriallyFinite (P : ObjectProperty C) : Prop :=
+  P.IsContravariantlyFinite ∧ P.IsCovariantlyFinite
+
+/-- Functorial finiteness is the conjunction of contravariant and covariant finiteness. -/
+theorem isFunctoriallyFinite_iff :
+    P.IsFunctoriallyFinite ↔ P.IsContravariantlyFinite ∧ P.IsCovariantlyFinite :=
+  Iff.rfl
+
+/-- Contravariant finiteness is the existence of right approximations for all objects. -/
+@[to_dual isCovariantlyFinite_iff
+  /-- Covariant finiteness is the existence of left approximations for all objects. -/]
+theorem isContravariantlyFinite_iff :
+    P.IsContravariantlyFinite ↔ ∀ M : C, ∃ (X : C) (f : X ⟶ M), P.IsRightApproximation f :=
+  Iff.rfl
 
 /-- A right approximation has source in `P` and factors all maps from objects in `P`. -/
 @[to_dual (reorder := X M) isLeftApproximation_iff
@@ -67,6 +91,19 @@ theorem IsRightApproximation.prop {X M : C} {f : X ⟶ M} (hf : P.IsRightApproxi
 theorem IsRightApproximation.factors {X M : C} {f : X ⟶ M} (hf : P.IsRightApproximation f)
     {Y : C} (hY : P Y) (g : Y ⟶ M) : ∃ h : Y ⟶ X, h ≫ f = g :=
   (isRightApproximation_iff.mp hf).2 Y hY g
+
+/-- A right approximation is epic exactly when its target admits an epimorphism from an object
+satisfying the property. -/
+@[to_dual (reorder := X M)
+  /-- A left approximation is monic exactly when its source admits a monomorphism into an object
+  satisfying the property. -/]
+theorem IsRightApproximation.epi_iff_exists_epi {X M : C} {f : X ⟶ M}
+    (hf : P.IsRightApproximation f) :
+    Epi f ↔ ∃ (Y : C) (p : Y ⟶ M), P Y ∧ Epi p := by
+  refine ⟨fun h ↦ ⟨X, f, hf.prop, h⟩, ?_⟩
+  rintro ⟨Y, p, hY, hp⟩
+  obtain ⟨g, hg⟩ := hf.factors hY p
+  exact epi_of_epi_fac hg
 
 /-- The identity on an object in `P` is a right approximation. -/
 @[to_dual isLeftApproximation_id
@@ -104,6 +141,23 @@ theorem IsRightApproximation.of_factors {X Y M : C} {f : X ⟶ M} {g : Y ⟶ M}
   refine IsRightApproximation.mk hY fun _ hZ k ↦ ?_
   obtain ⟨h, hh⟩ := hf.factors hZ k
   exact ⟨h ≫ a, by rw [Category.assoc, ha, hh]⟩
+
+-- Dualizing the category preserves inclusion of object properties and the whole category.
+attribute [to_dual_dont_translate] ObjectProperty
+
+/-- For `P ≤ Q`, a right `P`-approximation of the source of a right `Q`-approximation
+gives a right `P`-approximation of the original object by composition. -/
+@[to_dual (reorder := X M)
+  /-- For `P ≤ Q`, a left `P`-approximation of the target of a left `Q`-approximation
+  gives a left `P`-approximation of the original object by composition. -/]
+theorem IsRightApproximation.comp {Q : ObjectProperty C} {X Y M : C} {f : X ⟶ Y} {g : Y ⟶ M}
+    (hf : P.IsRightApproximation f) (hg : Q.IsRightApproximation g)
+    (h : P ≤ Q) :
+    P.IsRightApproximation (f ≫ g) := by
+  refine IsRightApproximation.mk hf.prop fun Z hZ k ↦ ?_
+  obtain ⟨a, ha⟩ := hg.factors (h Z hZ) k
+  obtain ⟨b, hb⟩ := hf.factors hZ a
+  exact ⟨b, by rw [← Category.assoc, hb, ha]⟩
 
 /-- Minimal right approximations of the same object are isomorphic over that object. -/
 theorem IsRightApproximation.exists_iso_of_minimal {X Y M : C} {f : X ⟶ M} {g : Y ⟶ M}

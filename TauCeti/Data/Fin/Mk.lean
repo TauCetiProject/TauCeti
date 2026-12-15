@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.End
 public import Mathlib.Logic.Equiv.Fin.Rotate
 
 /-!
@@ -26,6 +27,7 @@ The `succAbove` lemmas are `@[simp]`. The `finRotate` lemmas are not: Mathlib's 
 
 * `Fin.finRotate_mk` and `Fin.finRotate_mk_of_eq`: the cyclic successor of `⟨k, _⟩` below and at
   the last index.
+* `Fin.finRotate_inv_mk`: the inverse cyclic rotation at an explicit positive index.
 * `Fin.succAbove_mk_of_lt` and `Fin.succAbove_mk_of_le`: `succAbove` on points written `⟨i, _⟩`.
 -/
 
@@ -36,9 +38,15 @@ namespace Fin
 /-- The cyclic successor of `⟨k, _⟩` is `⟨k + 1, _⟩` away from the last index. Unlike
 `finRotate_of_lt`, the hypothesis does not occur in the left-hand side, so `simp` can discharge
 it. -/
-theorem finRotate_mk {n k : ℕ} (h : k + 1 < n + 1) :
-    finRotate (n + 1) ⟨k, by omega⟩ = ⟨k + 1, h⟩ :=
-  finRotate_of_lt (by omega)
+theorem finRotate_mk {n k : ℕ} (h : k + 1 < n) :
+    finRotate n ⟨k, by omega⟩ = ⟨k + 1, h⟩ := by
+  obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
+  exact finRotate_of_lt (by omega)
+
+/-- The inverse cyclic rotation sends an explicit positive index to its predecessor. -/
+theorem finRotate_inv_mk {n k : ℕ} (h : k + 1 < n) :
+    (finRotate n)⁻¹ ⟨k + 1, h⟩ = ⟨k, by omega⟩ := by
+  rw [← finRotate_mk h, Equiv.Perm.inv_def, Equiv.symm_apply_apply]
 
 /-- The cyclic successor of the last index `⟨k, _⟩`, with `k = n`, is `⟨0, _⟩`. -/
 theorem finRotate_mk_of_eq {n k : ℕ} (h : k = n) :

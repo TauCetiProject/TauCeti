@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Pseudodifferential.Elliptic
 import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 import Mathlib.Geometry.Manifold.SmoothApprox
 import TauCeti.Analysis.Calculus.ContDiff.Homogeneous
+import TauCeti.Analysis.Pseudodifferential.HomogeneousSymbol.Cutoff
 import TauCeti.Topology.MetricSpace.ContinuousRadius
 
 /-!

@@ -8,6 +8,8 @@ module
 public import TauCeti.Probability.GeneratingFunction
 public import TauCeti.Probability.Kernel.Composition.Power
 public import TauCeti.Probability.Process.MarkovChain
+import TauCeti.Analysis.Normed.Ring.Basic
+import TauCeti.MeasureTheory.Measure.Dirac
 
 /-!
 # The generation kernel of a Galton–Watson process
@@ -33,6 +35,10 @@ the moments and the extinction of the process.
 
 ## Main results
 
+* `MeasureTheory.Measure.offspringMean_eq_zero_iff`: the mean is zero exactly when the law gives
+  zero mass to positive offspring.
+* `MeasureTheory.Measure.eq_dirac_zero_of_offspringMean_eq_zero`: a probability offspring law of
+  mean zero is the point mass at zero.
 * `MeasureTheory.Measure.gwKernel_one`: one individual has offspring with law `ν`.
 * `MeasureTheory.Measure.gwKernel_add`, `MeasureTheory.Measure.gwKernel_pow_apply_add`: the
   branching property, `κ (j + k) = κ j ∗ κ k` for the kernel `κ` and all its powers.
@@ -45,6 +51,10 @@ the moments and the extinction of the process.
   `j` and from `k`.
 * `MeasureTheory.Measure.pgf_gwKernel`: on `[-1, 1]`, the generating function of the offspring
   of `n` individuals is `f s ^ n`, where `f` is the generating function of `ν`.
+* `TauCeti.Probability.pgf_lt_one_of_offspringMean_ne_zero`,
+  `TauCeti.Probability.iterate_pgf_zero_mem_Ico`,
+  `TauCeti.Probability.one_sub_iterate_pgf_zero_pos`: for an offspring law of nonzero mean,
+  `f s < 1` for `|s| < 1`, the iterates `f^[n] 0` lie in `[0, 1)`, and `1 - f^[n] 0` is positive.
 
 ## References
 
@@ -72,6 +82,12 @@ def offspringMean (ν : Measure ℕ) : ℝ≥0∞ :=
 
 theorem offspringMean_def (ν : Measure ℕ) : ν.offspringMean = ∫⁻ k, (k : ℝ≥0∞) ∂ν := (rfl)
 
+/-- The mean of an offspring law is zero exactly when the law gives zero mass to positive
+offspring. -/
+theorem offspringMean_eq_zero_iff : ν.offspringMean = 0 ↔ ν {0}ᶜ = 0 := by
+  rw [offspringMean_def, lintegral_eq_zero_iff (by fun_prop), measure_eq_zero_iff_ae_notMem]
+  constructor <;> intro h <;> filter_upwards [h] with k hk <;> simpa using hk
+
 /-- The mean of an offspring law is the sum of its masses weighted by the number of offspring. -/
 theorem offspringMean_eq_tsum (ν : Measure ℕ) : ν.offspringMean = ∑' k : ℕ, k * ν {k} := by
   rw [offspringMean_def, lintegral_countable']
@@ -81,6 +97,12 @@ theorem offspringMean_eq_tsum (ν : Measure ℕ) : ν.offspringMean = ∑' k : �
 theorem offspringMean_dirac (n : ℕ) : (dirac n).offspringMean = n := by
   rw [offspringMean_def, lintegral_dirac]
 
+/-- A probability offspring law of mean zero is the point mass at zero. -/
+theorem eq_dirac_zero_of_offspringMean_eq_zero [IsProbabilityMeasure ν]
+    (hm : ν.offspringMean = 0) : ν = dirac 0 := by
+  apply Measure.eq_dirac_of_measure_singleton_eq_one
+  exact (prob_compl_eq_zero_iff (measurableSet_singleton 0)).1 (offspringMean_eq_zero_iff.1 hm)
+
 /-- When the number of offspring is integrable, the mean is its real integral. -/
 theorem offspringMean_eq_ofReal_integral (h : Integrable (fun k : ℕ => (k : ℝ)) ν) :
     ν.offspringMean = ENNReal.ofReal (∫ k, (k : ℝ) ∂ν) := by
@@ -88,11 +110,60 @@ theorem offspringMean_eq_ofReal_integral (h : Integrable (fun k : ℕ => (k : �
     (Filter.Eventually.of_forall fun k => Nat.cast_nonneg k)]
   simp
 
+/-- The real integral of the identity on `ℕ` is the real part of its lower integral in `[0, ∞]`.
+No integrability is needed: if the lower integral is infinite, both sides are the junk value `0`. -/
+theorem integral_natCast_eq_toReal_lintegral (ν : Measure ℕ) :
+    ∫ k, (k : ℝ) ∂ν = (∫⁻ k, (k : ℝ≥0∞) ∂ν).toReal := by
+  rw [integral_eq_lintegral_of_nonneg_ae (Filter.Eventually.of_forall fun k => Nat.cast_nonneg k)
+    (measurable_of_countable _).aestronglyMeasurable]
+  simp
+
 /-- The mean of an offspring law is finite exactly when the number of offspring is integrable. -/
 theorem offspringMean_lt_top_iff : ν.offspringMean < ∞ ↔ Integrable (fun k : ℕ => (k : ℝ)) ν := by
   rw [offspringMean_def, Integrable, hasFiniteIntegral_iff_ofReal
     (Filter.Eventually.of_forall fun k => Nat.cast_nonneg k)]
   simp [Measurable.aestronglyMeasurable (measurable_of_countable _)]
+
+/-- A nonzero offspring mean makes the PGF strictly below one on `(-1, 1)`. -/
+theorem _root_.TauCeti.Probability.pgf_lt_one_of_offspringMean_ne_zero [IsProbabilityMeasure ν]
+    (hm : ν.offspringMean ≠ 0) {s : ℝ} (hs : |s| < 1) :
+    pgf id ν s < 1 := by
+  have hint : Integrable (fun k : ℕ ↦ s ^ k) ν :=
+    integrable_pow_of_abs_le_one (μ := ν) (X := id) aemeasurable_id hs.le
+  have hmass : 0 < ν {k | k ≠ 0} :=
+    pos_iff_ne_zero.2 (mt offspringMean_eq_zero_iff.2 hm)
+  have hsNorm : ‖s‖ < 1 := by simpa only [Real.norm_eq_abs] using hs
+  have hsBall : s ∈ Metric.closedBall (0 : ℝ) 1 := mem_closedBall_zero_iff.mpr hsNorm.le
+  have hn : 0 ≤ (fun k : ℕ ↦ 1 - s ^ k) := fun k ↦
+    sub_nonneg.mpr <|
+      (Real.le_norm_self _).trans ((TauCeti.norm_pow_le_of_mem_closedBall hsBall k).trans_eq
+        (one_pow k))
+  have hint' : Integrable (fun k : ℕ ↦ 1 - s ^ k) ν := (integrable_const 1).sub hint
+  have hsubset : {k : ℕ | k ≠ 0} ⊆ Function.support (fun k : ℕ ↦ 1 - s ^ k) := by
+    intro k hk
+    exact (sub_pos.mpr ((Real.le_norm_self _).trans_lt (TauCeti.norm_pow_lt_one hsNorm hk))).ne'
+  have h := (integral_pos_iff_support_of_nonneg hn hint').mpr
+    (hmass.trans_le (measure_mono hsubset))
+  rw [integral_sub (integrable_const 1) hint, ← pgf_def, integral_const, probReal_univ,
+    smul_eq_mul, one_mul] at h
+  exact sub_pos.mp h
+
+/-- For an offspring law of nonzero mean, the iterates `f^[n] 0` of its generating function lie in
+`[0, 1)`. -/
+theorem _root_.TauCeti.Probability.iterate_pgf_zero_mem_Ico [IsProbabilityMeasure ν]
+    (hm : ν.offspringMean ≠ 0) (n : ℕ) : (pgf id ν)^[n] 0 ∈ Set.Ico (0 : ℝ) 1 := by
+  refine ⟨(iterate_pgf_zero_mem_Icc ν n).1, ?_⟩
+  induction n with
+  | zero => exact zero_lt_one
+  | succ n ih =>
+    rw [Function.iterate_succ_apply']
+    exact pgf_lt_one_of_offspringMean_ne_zero hm
+      (abs_lt.mpr ⟨by linarith [(iterate_pgf_zero_mem_Icc ν n).1], ih⟩)
+
+/-- For an offspring law of nonzero mean, `1 - f^[n] 0` is positive. -/
+theorem _root_.TauCeti.Probability.one_sub_iterate_pgf_zero_pos [IsProbabilityMeasure ν]
+    (hm : ν.offspringMean ≠ 0) (n : ℕ) : 0 < 1 - (pgf id ν)^[n] 0 :=
+  sub_pos.2 (iterate_pgf_zero_mem_Ico hm n).2
 
 /-- The generation kernel of the Galton–Watson process with offspring law `ν`: from a generation
 of `n` individuals, each of whom has offspring independently with law `ν`, the next generation has

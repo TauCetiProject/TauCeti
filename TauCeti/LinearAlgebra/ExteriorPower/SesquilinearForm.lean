@@ -53,6 +53,9 @@ orthonormal.
   orthogonal basis of `⋀[R]^n M`, with diagonal entries the products of those of `B`.
 * `LinearMap.eq_sesqExteriorPower_iff`: uniqueness by values on pure wedges.
 * `LinearMap.sesqExteriorPower_map_map`: naturality under `R`-linear maps preserving the form.
+* `LinearMap.sesqExteriorPower_comp_apply`, `LinearMap.sesqExteriorPower_compl₂_apply`:
+  precomposing one argument of the form with an endomorphism `f` precomposes that argument of the
+  Gram form with `exteriorPower.map n f`.
 * `LinearMap.IsSymm.sesqExteriorPower`: `σ`-Hermitian symmetry for involutive `σ`.
 * `LinearMap.BilinForm.sesqExteriorPower_eq_exteriorPower`: bilinear specialization matching
   Mathlib's `LinearMap.BilinForm.exteriorPower`.
@@ -179,6 +182,32 @@ theorem sesqExteriorPower_map_map {B : M →ₛₗ[σ] M →ₗ[R] R} {B' : M' �
     intro v w
     simp [map_apply_ιMulti, Function.comp_def, hf]
   exact LinearMap.congr_fun₂ h x y
+
+/-- Precomposing the first argument of `B` with an `R`-linear endomorphism `f` precomposes the first
+argument of the exterior Gram form with `exteriorPower.map n f`. -/
+@[simp]
+theorem sesqExteriorPower_comp_apply (B : M →ₛₗ[σ] M →ₗ[R] R) (f : M →ₗ[R] M) (n : ℕ)
+    (x y : ⋀[R]^n M) :
+    (B.comp f).sesqExteriorPower n x y = B.sesqExteriorPower n (exteriorPower.map n f x) y := by
+  have h : (B.sesqExteriorPower n).comp (exteriorPower.map n f) =
+      (B.comp f).sesqExteriorPower n := by
+    rw [eq_sesqExteriorPower_iff]
+    intro v w
+    simp [map_apply_ιMulti, Function.comp_def]
+  exact (LinearMap.congr_fun₂ h x y).symm
+
+/-- Precomposing the second argument of `B` with an `R`-linear endomorphism `f` precomposes the
+second argument of the exterior Gram form with `exteriorPower.map n f`. -/
+@[simp]
+theorem sesqExteriorPower_compl₂_apply (B : M →ₛₗ[σ] M →ₗ[R] R) (f : M →ₗ[R] M) (n : ℕ)
+    (x y : ⋀[R]^n M) :
+    (B.compl₂ f).sesqExteriorPower n x y = B.sesqExteriorPower n x (exteriorPower.map n f y) := by
+  have h : (B.sesqExteriorPower n).compl₂ (exteriorPower.map n f) =
+      (B.compl₂ f).sesqExteriorPower n := by
+    rw [eq_sesqExteriorPower_iff]
+    intro v w
+    simp [map_apply_ιMulti, Function.comp_def]
+  exact (LinearMap.congr_fun₂ h x y).symm
 
 /-- **Hermitian symmetry on exterior powers**: if `σ` is involutive and `B` is `σ`-Hermitian, then
 `B.sesqExteriorPower n` is `σ`-Hermitian. -/

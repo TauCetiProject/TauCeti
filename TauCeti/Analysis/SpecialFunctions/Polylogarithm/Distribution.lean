@@ -12,6 +12,7 @@ import Mathlib.RingTheory.RootsOfUnity.Complex
 import TauCeti.Analysis.Complex.RootsOfUnity.SlitPlane
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Holomorphy
+import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Nonpositive
 import TauCeti.RingTheory.RootsOfUnity.PartialFractions
 
 /-!
@@ -158,7 +159,7 @@ theorem polylog_distribution_of_nonpos (n : ℤ) (hn : n ≤ 0) (m : ℕ) {z : �
 theorem polylog_sq_of_nonpos {n : ℤ} (hn : n ≤ 0) {z : ℂ} (hz : z ^ 2 ≠ 1) :
     polylog n (z ^ 2) = (2 : ℂ) ^ (n - 1) * (polylog n z + polylog n (-z)) := by
   have hζ : IsPrimitiveRoot (-1 : ℂ) 2 :=
-    IsPrimitiveRoot.neg_one_of_two_ne_zero (by norm_num : (2 : ℂ) ≠ 0)
+    IsPrimitiveRoot.neg_one_iff.2 (by norm_num : (2 : ℂ) ≠ 0)
   simpa [Finset.sum_range_succ] using polylog_distribution_of_nonpos_of_isPrimitiveRoot hn hζ hz
 
 /-- One step of the induction on the weight: if the distribution relation holds in weight `n`
@@ -260,7 +261,7 @@ theorem polylog_distribution (n : ℤ) (m : ℕ) (hm : 0 < m) {z : ℂ}
 theorem polylog_sq (n : ℤ) {z : ℂ} (hz : 1 - z ^ 2 ∈ Complex.slitPlane) :
     polylog n (z ^ 2) = (2 : ℂ) ^ (n - 1) * (polylog n z + polylog n (-z)) := by
   have hζ : IsPrimitiveRoot (-1 : ℂ) 2 :=
-    IsPrimitiveRoot.neg_one_of_two_ne_zero (by norm_num : (2 : ℂ) ≠ 0)
+    IsPrimitiveRoot.neg_one_iff.2 (by norm_num : (2 : ℂ) ≠ 0)
   simpa [Finset.sum_range_succ] using polylog_distribution_of_isPrimitiveRoot n hζ hz
 
 -- At `m = 1`, the distribution right-hand side reduces immediately to `polylog n z`.
@@ -280,7 +281,7 @@ example : (2 : ℂ) ^ ((-1 : ℤ) - 1) * (polylog (-1) Complex.I + polylog (-1) 
     -(1 / 4 : ℂ) := by
   have hI : Complex.I ^ 2 ≠ (1 : ℂ) := by norm_num [Complex.I_sq]
   rw [← polylog_sq_of_nonpos (by omega) hI, Complex.I_sq]
-  exact polylog_neg_one_neg_one
+  norm_num
 
 -- At the excluded pole `z = 1`, totalised division does not satisfy weight-zero duplication.
 example : polylog 0 ((1 : ℂ) ^ 2) ≠

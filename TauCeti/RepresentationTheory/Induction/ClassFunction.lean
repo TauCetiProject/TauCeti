@@ -56,6 +56,8 @@ and to deduce `TauCeti.character_ind` from `Subgroup.indClassFun_eq_natCard_inv_
   turns the formula into a finite explicit computation for a concrete group.
 * `Subgroup.indClassFun_apply_of_notMem`: induction from a normal subgroup is supported on the
   subgroup.
+* `Subgroup.indClassFun_apply_eq_zero_of_forall_conj_notMem`: induction of a function vanishing off
+  a set `A` vanishes at every element no conjugate of which lies in `A`.
 * `Function.indTerm_eq_of_mk_eq_of_conj`: a summand depends only on its coset representative when
   the inducing function is invariant under conjugation in the subgroup.
 * `Subgroup.indClassFun_conj` and `Subgroup.indClassFun_mem_classFunction`: induction preserves
@@ -238,6 +240,17 @@ theorem indClassFun_apply (S : Subgroup G) [S.FiniteIndex] (f : S → k) (g : G)
         else 0 :=
   (rfl)
 
+/-- Evaluating an induced class function at `1` multiplies `f 1` by the subgroup index
+`[G : S]`. -/
+@[simp]
+theorem indClassFun_apply_one (S : Subgroup G) [S.FiniteIndex] (f : S → k) :
+    indClassFun S f 1 = S.index • f 1 := by
+  classical
+  -- Match the `Fintype.ofFinite (G ⧸ S)` instance used inside `indClassFun_apply`.
+  let _ := Fintype.ofFinite (G ⧸ S)
+  have h1 : (⟨1, S.one_mem⟩ : S) = 1 := rfl
+  simp [indClassFun_apply, h1, Subgroup.index_eq_card, Nat.card_eq_fintype_card]
+
 /-- **The induced class function is a sum over the cosets that `g` fixes.**  The summand attached
 to any other coset vanishes (`Function.indTerm_eq_zero_of_smul_mk_ne`), so summing over a finite
 set `T` of cosets that contains every fixed one already gives the whole sum.  In practice `T` is
@@ -259,6 +272,19 @@ theorem indClassFun_apply_of_notMem (S : Subgroup G) [S.FiniteIndex] [S.Normal] 
   refine Finset.sum_eq_zero fun t _ => Function.indTerm_eq_zero_of_smul_mk_ne f fun ht => hg ?_
   have hconj := (TauCeti.smul_quotientGroup_mk_eq_self_iff S g t.out).mp ht
   simpa [mul_assoc] using ‹S.Normal›.conj_mem _ hconj t.out
+
+/-- **Induction is supported on the conjugates of the support.**  If `f` vanishes at the points of
+`S` outside a set `A`, then `Ind_S^G f` vanishes at every `g` no conjugate of which lies in `A`:
+each summand of the coset formula is `0` or a value of `f` at a conjugate of `g`. -/
+theorem indClassFun_apply_eq_zero_of_forall_conj_notMem (S : Subgroup G) [S.FiniteIndex]
+    {A : Set G} {f : S → k} (hf : ∀ s : S, (s : G) ∉ A → f s = 0) {g : G}
+    (hg : ∀ x : G, x⁻¹ * g * x ∉ A) : indClassFun S f g = 0 := by
+  classical
+  rw [indClassFun_apply]
+  refine Finset.sum_eq_zero fun t _ => ?_
+  split_ifs
+  · exact hf _ (hg _)
+  · rfl
 
 /-! ### Additivity -/
 

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.KrullDimension.Regular
-public import TauCeti.RingTheory.Regular.PrefixQuotient
+public import TauCeti.RingTheory.Regular.Prefix.Quotient
 import TauCeti.RingTheory.Depth.Basic
 import TauCeti.RingTheory.KrullDimension.Module
 import TauCeti.RingTheory.KrullDimension.Regular

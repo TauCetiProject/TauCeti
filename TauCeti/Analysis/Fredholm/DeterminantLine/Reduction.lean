@@ -68,6 +68,11 @@ finite-dimensional Lyapunov–Schmidt reduction.
 
 * `ContinuousLinearMap.isInvertible_prod_coprod_comp_fst`: a reduction gives a kernel chart of
   `T`.
+* `ContinuousLinearMap.bijective_of_bijective_reduction`: an operator with a bijective reduction
+  to an endomorphism is bijective.
+* `ContinuousLinearMap.isInvertible_prod_coprod_of_bijective_parameterToCoker`: stabilizing
+  directions mapping bijectively onto the cokernel, together with a projection onto the kernel,
+  give a kernel chart.
 * `ContinuousLinearMap.detLineChartEquiv_eq_det_smul_detLineChartEquiv_detLineCongrKerCoker`: the
   kernel charts of `T` and `A` are related by `ρ` and the factor `det M`.
 * `TauCeti.IsDetLineCoherentWithinAt.detLineCongrKerCoker_symm`: reductions continuous in a
@@ -192,6 +197,66 @@ theorem isInvertible_prod_coprod_comp_fst (hr : Function.Surjective r)
     simp only [prod_apply, coprod_apply, map_add]
     rw [he₂', add_add_add_comm, h₃, add_zero, sub_add_cancel]
   · simp [hr₃]
+
+omit [CompleteSpace E] [CompleteSpace F] [FiniteDimensional ℝ V] in
+/-- **Bijectivity from a bijective reduction.** If `σ` and `r` give a kernel chart of `T₀`, and an
+endomorphism `A` of `V` with `A (r e) + w = 0` for every solution of `T₀ e + σ w = 0` is bijective,
+then `T₀` is bijective. -/
+theorem bijective_of_bijective_reduction {T₀ : E →L[ℝ] F} {σ : V →L[ℝ] F} {r : E →L[ℝ] V}
+    (h : ((T₀.coprod σ).prod (r ∘L fst ℝ E V)).IsInvertible) {A : V →L[ℝ] V}
+    (hK : ∀ e w, T₀ e + σ w = 0 → A (r e) + w = 0) (hA : Function.Bijective A) :
+    Function.Bijective T₀ := by
+  refine ⟨(injective_iff_map_eq_zero _).2 fun e he ↦ ?_, fun f ↦ ?_⟩
+  · -- `A (r e) = 0`, so `r e = 0`, and the chart sends `(e, 0)` to `0`.
+    have hre : r e = 0 := hA.1 (by simpa using hK e 0 (by simp [he]))
+    have := h.bijective.1 (a₁ := (e, 0)) (a₂ := 0) (by simp [he, hre])
+    exact congrArg Prod.fst this
+  · -- Solve `T₀ e + σ w = f` with `r e = 0`, then cancel `σ w` by a solution of
+    -- `T₀ e₁ + σ w₁ = 0` with `r e₁ = A⁻¹ w`, for which `w₁ = -w`.
+    obtain ⟨⟨e, w⟩, hew⟩ := h.bijective.2 (f, 0)
+    obtain ⟨v, rfl⟩ := hA.2 w
+    obtain ⟨⟨e₁, w₁⟩, hew₁⟩ := h.bijective.2 (0, v)
+    simp only [ContinuousLinearMap.prod_apply, coprod_apply, comp_apply, coe_fst',
+      Prod.mk.injEq] at hew hew₁
+    have hw₁ : w₁ = -A v := by
+      have := hK e₁ w₁ hew₁.1
+      rw [hew₁.2] at this
+      exact eq_neg_of_add_eq_zero_right this
+    refine ⟨e + e₁, ?_⟩
+    rw [map_add, ← hew.1, ← sub_eq_zero]
+    have h₁ := hew₁.1
+    rw [hw₁, map_neg] at h₁
+    rw [← h₁]
+    abel
+
+omit [FiniteDimensional ℝ V] in
+/-- **Kernel charts from a bijective crossing map.** If `σ : V →L[ℝ] F` induces a bijection
+`V → F ⧸ range T₀` and `r : E →L[ℝ] ker T₀` is a projection onto the kernel, then `σ` and `r` give
+a kernel chart of `T₀`: `(e, w) ↦ (T₀ e + σ w, r e)` is invertible. -/
+theorem isInvertible_prod_coprod_of_bijective_parameterToCoker [CompleteSpace V]
+    {T₀ : E →L[ℝ] F} {σ : V →L[ℝ] F}
+    (hΓ : Function.Bijective (parameterToCoker T₀ σ))
+    {r : E →L[ℝ] ker (T₀ : E →ₗ[ℝ] F)} (hr : ∀ k : ker (T₀ : E →ₗ[ℝ] F), r k = k) :
+    ((T₀.coprod σ).prod (r ∘L fst ℝ E V)).IsInvertible := by
+  refine isInvertible_iff_bijective.2 ⟨(injective_iff_map_eq_zero _).2 fun ⟨e, w⟩ h ↦ ?_,
+    fun ⟨f, v⟩ ↦ ?_⟩
+  · simp only [ContinuousLinearMap.prod_apply, coprod_apply, comp_apply, coe_fst',
+      Prod.mk_eq_zero] at h
+    -- `[σ w] = [-T₀ e] = 0`, so `w = 0`; then `e ∈ ker T₀` and `e = r e = 0`.
+    have hw : w = 0 := hΓ.1 (by
+      rw [parameterToCoker_apply, map_zero, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
+      exact ⟨-e, by simpa using neg_eq_of_add_eq_zero_right h.1⟩)
+    subst hw
+    have he : e ∈ ker (T₀ : E →ₗ[ℝ] F) := by simpa using h.1
+    have : (⟨e, he⟩ : ker (T₀ : E →ₗ[ℝ] F)) = 0 := by
+      rw [← hr ⟨e, he⟩]
+      exact h.2
+    simpa using congrArg Subtype.val this
+  · -- Solve `T₀ e₀ + σ w = f`, then correct `e₀` along the kernel so that `r e = v`.
+    obtain ⟨⟨e₀, w⟩, he₀⟩ := (parameterToCoker_surjective_iff_coprod_surjective _ _).1 hΓ.2 f
+    refine ⟨(e₀ + ((v - r e₀ : ker (T₀ : E →ₗ[ℝ] F)) : E), w), Prod.ext ?_ ?_⟩
+    · simpa using he₀
+    · simp [hr]
 
 omit [CompleteSpace E] [CompleteSpace F] [FiniteDimensional ℝ V] [FiniteDimensional ℝ W] in
 /-- The stabilized kernels of `T` and `A` are identified by their coordinates in `V`; the

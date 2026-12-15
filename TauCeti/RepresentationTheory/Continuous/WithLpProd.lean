@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.Continuous.Basic
+public import Mathlib.Topology.Algebra.Module.Equiv.Prod
 public import TauCeti.Analysis.Normed.Lp.ProdLp
 
 /-!
@@ -20,9 +21,11 @@ product spaces it is the Hilbert direct sum, unitary when `π` and `ρ` are
 
 ## Main declarations
 
-* `ContRepresentation.withLpProd`: the direct sum `π ⊕ ρ` on `WithLp p (E × F)`.
+* `ContRepresentation.withLpProd`: the direct sum `π ⊕ ρ` on `WithLp p (E × F)`, acting by the
+  block sums of the two actions (`ContRepresentation.withLpProd_apply_eq_withLpProdMap`).
 * `ContRepresentation.continuous_withLpProd_apply`: the direct sum of strongly continuous
   representations is strongly continuous.
+* `ContRepresentation.Equiv.withLpProd`: the direct sum of two equivalences of representations.
 -/
 
 public section
@@ -55,11 +58,48 @@ theorem withLpProd_apply (g : G) (x : WithLp p (E × F)) :
     π.withLpProd p ρ g x = WithLp.toLp p (π g x.fst, ρ g x.snd) :=
   ContinuousLinearMap.withLpProdMap_apply (π g) (ρ g) x
 
+/-- The action of `g` on the direct sum is the block sum of the actions of `g` on the summands. -/
+theorem withLpProd_apply_eq_withLpProdMap (g : G) :
+    π.withLpProd p ρ g = (π g).withLpProdMap p (ρ g) :=
+  (rfl)
+
 /-- The direct sum of two strongly continuous representations is strongly continuous. -/
 theorem continuous_withLpProd_apply [TopologicalSpace G] (hπ : ∀ v, Continuous fun g ↦ π g v)
     (hρ : ∀ w, Continuous fun g ↦ ρ g w) (x : WithLp p (E × F)) :
     Continuous fun g ↦ π.withLpProd p ρ g x := by
   simp only [withLpProd_apply]
   exact (WithLp.prod_continuous_toLp p E F).comp ((hπ _).prodMk (hρ _))
+
+variable (p) in
+/-- **The direct sum of two equivalences.** Equivalences `π ≃ π'` and `ρ ≃ ρ'` of continuous
+representations give the equivalence `π ⊕ ρ ≃ π' ⊕ ρ'`, acting componentwise. -/
+def Equiv.withLpProd {E' F' : Type*} [SeminormedAddCommGroup E'] [Module R E']
+    [SeminormedAddCommGroup F'] [Module R F'] {π' : ContRepresentation R G E'}
+    {ρ' : ContRepresentation R G F'} (e₁ : π.Equiv π') (e₂ : ρ.Equiv ρ') :
+    (π.withLpProd p ρ).Equiv (π'.withLpProd p ρ') :=
+  .mk ((WithLp.prodContinuousLinearEquiv p R E F).trans
+      ((ContinuousLinearEquiv.prodCongr e₁.toContinuousLinearEquiv
+          e₂.toContinuousLinearEquiv).trans
+        (WithLp.prodContinuousLinearEquiv p R E' F').symm))
+    fun g ↦ ContinuousLinearMap.ext fun x ↦ by
+      simpa using ⟨DFunLike.congr_fun (e₁.isIntertwining g) x.fst,
+        DFunLike.congr_fun (e₂.isIntertwining g) x.snd⟩
+
+/-- The direct sum of two equivalences acts componentwise. -/
+@[simp]
+theorem Equiv.withLpProd_apply {E' F' : Type*} [SeminormedAddCommGroup E'] [Module R E']
+    [SeminormedAddCommGroup F'] [Module R F'] {π' : ContRepresentation R G E'}
+    {ρ' : ContRepresentation R G F'} (e₁ : π.Equiv π') (e₂ : ρ.Equiv ρ') (x : WithLp p (E × F)) :
+    e₁.withLpProd p e₂ x = WithLp.toLp p (e₁ x.fst, e₂ x.snd) :=
+  (rfl)
+
+/-- The inverse of the direct sum of two equivalences acts componentwise by the inverses. -/
+@[simp]
+theorem Equiv.withLpProd_symm_apply {E' F' : Type*} [SeminormedAddCommGroup E'] [Module R E']
+    [SeminormedAddCommGroup F'] [Module R F'] {π' : ContRepresentation R G E'}
+    {ρ' : ContRepresentation R G F'} (e₁ : π.Equiv π') (e₂ : ρ.Equiv ρ')
+    (x : WithLp p (E' × F')) :
+    (e₁.withLpProd p e₂).symm x = WithLp.toLp p (e₁.symm x.fst, e₂.symm x.snd) :=
+  (rfl)
 
 end ContRepresentation

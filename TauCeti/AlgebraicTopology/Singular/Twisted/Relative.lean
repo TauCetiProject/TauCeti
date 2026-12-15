@@ -7,6 +7,8 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.Relative
 public import TauCeti.AlgebraicTopology.Singular.Twisted.Basic
+public import TauCeti.AlgebraicTopology.Singular.Twisted.Coeff
+public import TauCeti.AlgebraicTopology.Singular.Twisted.Constant.Basic
 import Mathlib.Algebra.Homology.HomologicalComplexAbelian
 
 /-!
@@ -689,8 +691,9 @@ def twistedHomologyConstantIso (k : ℕ) :
   (HomologicalComplex.homologyFunctor _ _ k).mapIso (P.twistedChainComplexConstantIso M)
 
 -- Not `simp` lemmas, as for the absolute comparison in
--- `TauCeti.AlgebraicTopology.Singular.Twisted.Basic`: the comparison isomorphism is the simp
--- normal form, so that `twistedHomologyπ_comp_twistedHomologyConstantIso_hom` below can be `simp`.
+-- `TauCeti.AlgebraicTopology.Singular.Twisted.Constant.Basic`: the comparison isomorphism is the
+-- simp normal form, so that `twistedHomologyπ_comp_twistedHomologyConstantIso_hom` below can be
+-- `simp`.
 /-- The comparison of relative twisted homology with ordinary relative singular homology is the
 map induced on homology by the comparison of the relative chain complexes. -/
 lemma twistedHomologyConstantIso_hom (k : ℕ) :

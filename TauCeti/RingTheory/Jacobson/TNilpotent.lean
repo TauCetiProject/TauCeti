@@ -7,8 +7,7 @@ module
 
 public import TauCeti.Algebra.Module.Submodule.Superfluous
 
-import Mathlib.LinearAlgebra.Finsupp.LinearCombination
-import Mathlib.LinearAlgebra.Quotient.Basic
+import TauCeti.Algebra.Module.BassModule
 
 /-!
 # Left T-nilpotence and Nakayama's lemma for all modules
@@ -72,6 +71,14 @@ def IsLeftTNilpotent (S : Set A) : Prop :=
 theorem isLeftTNilpotent_iff {S : Set A} :
     IsLeftTNilpotent S ↔ ∀ a : ℕ → A, (∀ i, a i ∈ S) → ∃ n, ((List.range n).map a).prod = 0 :=
   (Iff.rfl)
+
+/-- An initial product `a 0 * ⋯ * a (n - 1)` that vanishes stays zero when further factors are
+appended on the right, so a witness `n` of `TauCeti.IsLeftTNilpotent` may be enlarged. -/
+theorem prod_range_eq_zero_of_le {a : ℕ → A} {n m : ℕ} (hnm : n ≤ m)
+    (h : ((List.range n).map a).prod = 0) : ((List.range m).map a).prod = 0 := by
+  induction m, hnm using Nat.le_induction with
+  | base => exact h
+  | succ m _ ih => rw [List.prod_range_succ, ih, zero_mul]
 
 /-- A subset of a left T-nilpotent set is left T-nilpotent. -/
 theorem IsLeftTNilpotent.mono {S T : Set A} (hT : IsLeftTNilpotent T) (h : S ⊆ T) :
@@ -173,28 +180,15 @@ section Ring
 
 variable {A : Type u} [Ring A]
 
-/-- The shift `eᵢ ↦ a i • eᵢ₊₁` on `ℕ →₀ A`, whose `id - bassShift a` has as range the submodule
-spanned by the relations `eᵢ - a i • eᵢ₊₁` of Bass's module. -/
-private noncomputable def bassShift (a : ℕ → A) : (ℕ →₀ A) →ₗ[A] ℕ →₀ A :=
-  Finsupp.linearCombination A fun i ↦ Finsupp.single (i + 1) (a i)
-
-private theorem bassShift_apply_zero (a : ℕ → A) (f : ℕ →₀ A) : bassShift a f 0 = 0 := by
-  simp [bassShift, Finsupp.linearCombination_apply, Finsupp.sum_apply]
-
-private theorem bassShift_apply_succ (a : ℕ → A) (f : ℕ →₀ A) (n : ℕ) :
-    bassShift a f (n + 1) = f n * a n := by
-  simp +contextual [bassShift, Finsupp.linearCombination_apply, Finsupp.sum_apply,
-    Finsupp.single_apply]
-
 /-- The range of the shift lies in `J • ⊤` when the sequence lies in `J`. -/
 private theorem bassShift_mem_smul_top {J : Ideal A} {a : ℕ → A} (ha : ∀ i, a i ∈ J)
     (f : ℕ →₀ A) : bassShift a f ∈ J • (⊤ : Submodule A (ℕ →₀ A)) := by
-  have hle : LinearMap.range (bassShift a) ≤ J • (⊤ : Submodule A (ℕ →₀ A)) := by
-    rw [bassShift, Finsupp.range_linearCombination, Submodule.span_le]
-    rintro _ ⟨i, rfl⟩
-    simpa using Submodule.smul_mem_smul (ha i)
+  induction f using Finsupp.induction_linear with
+  | zero => simp
+  | add f g hf hg => simpa only [map_add] using Submodule.add_mem _ hf hg
+  | single i x =>
+    simpa [Finsupp.smul_single] using Submodule.smul_mem_smul (J.mul_mem_left x (ha i))
       (Submodule.mem_top (x := Finsupp.single (i + 1) (1 : A)))
-  exact hle (LinearMap.mem_range_self _ f)
 
 /-- If `J • (ℕ →₀ A)` is superfluous in the free module `ℕ →₀ A`, then the left ideal `J` is left
 T-nilpotent. Together with `TauCeti.IsLeftTNilpotent.isSuperfluous_smul_top`, a single countably

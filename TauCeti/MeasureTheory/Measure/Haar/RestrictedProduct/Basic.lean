@@ -236,15 +236,18 @@ variable {G : ι → Type*} [∀ i, Group (G i)] [∀ i, TopologicalSpace (G i)]
   [∀ i, SecondCountableTopology (G i)] [∀ i, MeasurableSpace (G i)] [∀ i, BorelSpace (G i)]
 variable {K : ι → Type*} [∀ i, SetLike (K i) (G i)] [∀ i, SubgroupClass (K i) (G i)]
 
-/-! ### Private helpers for reference boxes and level pullbacks -/
+/-! ### Reference boxes and level pullbacks -/
 
 section Helpers
 
 omit [Countable ι] [∀ i, SecondCountableTopology (G i)] in
-/-- Construct a measurable family `C` agreeing with `B` outside `T`, compact on `T`, containing `1`
-in its interior at every place, and having positive finite product Haar mass on `T`. -/
-@[to_additive]
-private theorem exists_compact_measurable_one_mem_interior (B : ∀ i, K i)
+/-- **A reference box.** For a finite set `T` of indices there are measurable sets `C i`, compact
+for `i ∈ T` and equal to `B i` for `i ∉ T`, each containing `1` in its interior, such that
+`∏ i ∈ T, μ i (C i)` is positive and finite. -/
+@[to_additive /-- **A reference box.** For a finite set `T` of indices there are measurable sets
+`C i`, compact for `i ∈ T` and equal to `B i` for `i ∉ T`, each containing `0` in its interior,
+such that `∏ i ∈ T, μ i (C i)` is positive and finite. -/]
+theorem exists_compact_measurable_one_mem_interior (B : ∀ i, K i)
     [hBopen : Fact (∀ i, IsOpen (B i : Set (G i)))] (T : Finset ι)
     (μ : ∀ i, Measure (G i)) [∀ i, (μ i).IsHaarMeasure] :
     ∃ C : ∀ i, Set (G i),

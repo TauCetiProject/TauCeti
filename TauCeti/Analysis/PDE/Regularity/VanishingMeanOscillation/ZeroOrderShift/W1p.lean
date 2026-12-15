@@ -310,11 +310,13 @@ private theorem memLp_two_and_eLpNorm_cutoffData_le (hp : 2 ≤ p)
     simpa using eLpNorm_le_mul_eLpNorm_of_ae_le_mul (c := 1) hψf (ae_of_all _ fun x => by
       rw [norm_mul, one_mul, Real.norm_eq_abs]
       exact mul_le_of_le_one_left (norm_nonneg _) (hψ1 x)) p
+  have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
   have hG'p : MemLp G' p volume :=
-    memLp_iff.2 (hG'le.trans_lt (ENNReal.add_lt_top.2 ⟨hG.eLpNorm_lt_top,
+    (memLp_iff_eLpNorm_of_ne_zero hp0).2 (hG'le.trans_lt (ENNReal.add_lt_top.2 ⟨hG.eLpNorm_lt_top,
       ENNReal.mul_lt_top ENNReal.ofReal_lt_top hum.eLpNorm_lt_top⟩))
   have hf'p : MemLp f' p volume :=
-    memLp_iff.2 (hf'le.trans_lt (ENNReal.add_lt_top.2 ⟨hf.eLpNorm_lt_top, ENNReal.add_lt_top.2
+    (memLp_iff_eLpNorm_of_ne_zero hp0).2 (hf'le.trans_lt (ENNReal.add_lt_top.2
+      ⟨hf.eLpNorm_lt_top, ENNReal.add_lt_top.2
         ⟨ENNReal.mul_lt_top ENNReal.ofReal_lt_top hG.eLpNorm_lt_top,
           ENNReal.mul_lt_top ENNReal.ofReal_lt_top hgm.eLpNorm_lt_top⟩⟩))
   -- Both data vanish off the compact support of `ψ`, so they lie in `L²`.
@@ -506,7 +508,8 @@ private theorem forall_integral_eq_sub (ha : AEStronglyMeasurable a volume)
     have h2 := W1p.gradient_sub_ae v₁ v₂
     simp only [Opens.coe_top, Measure.restrict_univ] at h1 h2
     filter_upwards [h1, h2] with x hx1 hx2
-    simp only [hx1, hx2, Pi.sub_apply, map_sub]
+    rw [hx1, hx2]
+    simp only [Pi.sub_apply, map_sub]
     ring
   rw [eL, integral_sub (hA₁.fun_add hB₁) (hA₂.fun_add hB₂), h₁, h₂]
   simp only [Pi.sub_apply, sub_mul, inner_sub_left]
@@ -699,9 +702,8 @@ private theorem exists_forall_integral_eq_of_memLp_two (hp_top : p ≠ ⊤)
     {G : E → E} {f : E → ℝ} (hG : MemLp G p volume) (hf : MemLp f p volume) :
     ∃ v : W1p volume (⊤ : Opens E) p, IsWeakSolution a κ f G v := by
   -- Simple functions in `L² ∩ Lᵖ` approximating the data in `Lᵖ`.
-  have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
-  obtain ⟨sG, hsG, hGl⟩ := hG.exists_seq_simpleFunc_memLp_tendsto_eLpNorm_sub hp0 hp_top
-  obtain ⟨sf, hsf, hfl⟩ := hf.exists_seq_simpleFunc_memLp_tendsto_eLpNorm_sub hp0 hp_top
+  obtain ⟨sG, hsG, hGl⟩ := hG.exists_seq_simpleFunc_memLp_tendsto_eLpNorm_sub hp_top
+  obtain ⟨sf, hsf, hfl⟩ := hf.exists_seq_simpleFunc_memLp_tendsto_eLpNorm_sub hp_top
   set Gk : ℕ → E → E := fun k => sG k
   set fk : ℕ → E → ℝ := fun k => sf k
   have hGk (k : ℕ) : MemLp (Gk k) p volume := hsG k p
@@ -790,9 +792,9 @@ private theorem integral_add_integral_eq_of_isWeakSolution {q : ℝ≥0∞} [Fac
         ∫ x, κ * W1p.value u x * W1p.value w x ∂volume := by
     refine ((hell.transpose.continuous_energyFormIntegral_jetField_left (Omega := ⊤) (p := q)
       (q := p) ((continuous_id.matrix_transpose).comp_aestronglyMeasurable ha.restrict) u).add
-      ((hκu.innerLpCLM ℝ (q' := q)).comp W1p.valueL).continuous).congr fun w => ?_
+      ((hκu.innerLpCLM ℝ (q' := q)).comp W1p.value).continuous).congr fun w => ?_
     rw [Pi.add_apply, energyFormIntegral_zero_zero_eq_integral, ContinuousLinearMap.comp_apply,
-      MemLp.innerLpCLM_apply, W1p.valueL_apply]
+      MemLp.innerLpCLM_apply]
     simp only [hμ, Opens.coe_top, Measure.restrict_univ, jetField_apply]
     congr 1
     · exact integral_congr_ae (ae_of_all _ fun x => matrixBilinearForm_transpose_apply _ _ _)
@@ -800,13 +802,12 @@ private theorem integral_add_integral_eq_of_isWeakSolution {q : ℝ≥0∞} [Fac
         simp only [RCLike.inner_apply, conj_trivial]
         ring)
   let Ψ : W1p volume (⊤ : Opens E) q →L[ℝ] ℝ :=
-    ((hf.restrict _).innerLpCLM ℝ (q' := q)).comp W1p.valueL +
-      ((hG.restrict _).innerLpCLM ℝ (q' := q)).comp W1p.gradientL
+    ((hf.restrict _).innerLpCLM ℝ (q' := q)).comp W1p.value +
+      ((hG.restrict _).innerLpCLM ℝ (q' := q)).comp W1p.gradient
   have hΨ (w : W1p volume (⊤ : Opens E) q) : Ψ w =
       ∫ x, f x * W1p.value w x ∂volume + ∫ x, ⟪G x, W1p.gradient w x⟫_ℝ ∂volume := by
     simp only [Ψ, add_apply, ContinuousLinearMap.comp_apply, MemLp.innerLpCLM_apply,
       Opens.coe_top, Measure.restrict_univ]
-    rw [W1p.gradientL_apply, W1p.valueL_apply]
     congr 1
     exact integral_congr_ae (ae_of_all _ fun x => by
       simp only [RCLike.inner_apply, conj_trivial]
@@ -916,7 +917,7 @@ theorem exists_eLpNorm_gradient_add_sqrt_mul_eLpNorm_value_le_of_setAverage_le_o
   have hum := W1p.memLp_value u
   have hgm := W1p.memLp_gradient u
   -- The error term of the cutoff estimates, independent of the cutoff.
-  set K := C * (ENNReal.ofReal Lam * eLpNorm (W1p.value u : E → ℝ) p volume +
+  let K := C * (ENNReal.ofReal Lam * eLpNorm (W1p.value u : E → ℝ) p volume +
       ENNReal.ofReal (√κ)⁻¹ * (eLpNorm G p volume +
         ENNReal.ofReal Lam * eLpNorm (W1p.gradient u : E → E) p volume)) +
       eLpNorm (W1p.value u : E → ℝ) p volume

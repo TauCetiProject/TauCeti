@@ -99,7 +99,7 @@ private theorem exists_isRoot_map_expand_of_monic (m : ℕ) :
   induction m using Nat.strong_induction_on with
   | _ m ih =>
   intro P hP hPm hm
-  have : CharZero K⸨X⸩ := charZero_of_injective_algebraMap (algebraMap K K⸨X⸩).injective
+  have : CharZero K⸨X⸩ := HahnSeries.charZero
   have hm' : (m : K⸨X⸩) ≠ 0 := Nat.cast_ne_zero.2 hm.ne'
   -- Translate the variable to remove the term of degree `m - 1`.
   set c := -P.nextCoeff / (P.natDegree * P.leadingCoeff)

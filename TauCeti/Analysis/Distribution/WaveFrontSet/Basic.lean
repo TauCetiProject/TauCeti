@@ -15,6 +15,7 @@ import TauCeti.Analysis.Distribution.Support
 import TauCeti.Analysis.Distribution.TestFunction.Basic
 import TauCeti.Analysis.Distribution.TestFunction.Convergence
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
+import TauCeti.Analysis.Distribution.TestFunction.Postcomp
 import TauCeti.Analysis.Fourier.Decay
 import TauCeti.Analysis.Fourier.Inversion
 import TauCeti.Analysis.InnerProductSpace.Adjoint
@@ -268,9 +269,9 @@ cutoff `g φ`. -/
 @[simp]
 theorem localFourier_smulLeftCLM (T : 𝓓'(Ω, ℂ)) {g : E → ℝ} (hg : ContDiff ℝ ∞ g)
     (φ : 𝓓(Ω, ℂ)) (η : E) :
-    (smulLeftCLM hg T).localFourier φ η = T.localFourier (TestFunction.smulLeftCLM hg φ) η :=
+    (smulLeftCLM hg T).localFourier φ η = T.localFourier (TestFunction.smulLeftCLM Ω ℂ ⊤ g φ) η :=
   localFourier_eq_of_complexPairing_eq (complexPairing_smulLeftCLM hg T)
-    (TestFunction.smulLeftCLM_apply hg) φ η
+    (TestFunction.smulLeftCLM_apply_apply hg) φ η
 
 /-- The localized Fourier transform of a multiple `g T`, for `g` smooth on `Ω` only, with cutoff
 `φ` is that of `T` with cutoff `g φ`. -/
@@ -563,17 +564,30 @@ theorem localFourier_eq_zero_of_disjoint_dsupport {T : 𝓓'(Ω, ℂ)} {φ : �
     h.subset_compl_left) fun y hy => ?_
   simp [image_eq_zero_of_notMem_tsupport hy]
 
+omit [FiniteDimensional ℝ E] in
+/-- The localized Fourier transform vanishes for a cutoff supported in a set on which the
+distribution vanishes. -/
+theorem localFourier_eq_zero_of_isVanishingOn {T : 𝓓'(Ω, ℂ)} {U : Set E}
+    (h : IsVanishingOn ⇑T U) {φ : 𝓓(Ω, ℂ)} (hφ : tsupport φ ⊆ U) (η : E) :
+    T.localFourier φ η = 0 := by
+  -- The real and imaginary parts of `φ e_η` are supported in `supp φ`.
+  have hsupp (g : ℂ →L[ℝ] ℝ) : tsupport (postcompCLM (𝕜 := ℝ) g
+      (bilinLeftCLM (ContinuousLinearMap.mul ℝ ℂ) (TauCeti.contDiff_fourierAtom η) φ)) ⊆ U := by
+    refine (closure_mono fun x hx ↦ ?_).trans hφ
+    rw [Function.mem_support] at hx ⊢
+    exact fun h0 ↦ hx (by simp [postcompCLM_apply, bilinLeftCLM_apply, h0])
+  rw [localFourier_def, complexPairing_apply, h _ (hsupp _), h _ (hsupp _), mul_zero, add_zero]
+
 /-- A distribution is microlocally smooth in every direction at a point of `Ω` outside its
 support. -/
 theorem isMicrolocallySmoothAt_of_notMem_dsupport {T : 𝓓'(Ω, ℂ)} {x : E} (hx : x ∈ Ω)
     (hxT : x ∉ dsupport T) (ξ : E) : T.IsMicrolocallySmoothAt x ξ := by
   obtain ⟨φ, hφ, hφx⟩ := exists_tsupport_subset_apply_eq (n := ⊤)
-    (inter_mem (isClosed_dsupport.isOpen_compl.mem_nhds hxT) (Ω.isOpen.mem_nhds hx))
-    inter_subset_right (1 : ℂ)
+    (isClosed_dsupport.isOpen_compl.mem_nhds hxT) hx (1 : ℂ)
   refine isMicrolocallySmoothAt_of_forall_decay (φ := φ) (by simp [hφx])
     (fun N => ⟨0, fun η => ?_⟩) ξ
   simp [localFourier_eq_zero_of_disjoint_dsupport
-    (disjoint_left.2 fun _ hy => (hφ hy).1 : Disjoint (tsupport φ) (dsupport T)) η]
+    (disjoint_left.2 fun _ hy => hφ hy : Disjoint (tsupport φ) (dsupport T)) η]
 
 /-- The zero distribution is microlocally smooth in every direction at every point of `Ω`. -/
 theorem isMicrolocallySmoothAt_zero {x : E} (hx : x ∈ Ω) (ξ : E) :
@@ -594,9 +608,8 @@ theorem exists_tsupport_subset_localFourier_at_zero_ne_zero {T : 𝓓'(Ω, ℂ)}
     ∃ φ : 𝓓(Ω, ℂ), tsupport φ ⊆ U ∧ T.localFourier φ 0 ≠ 0 := by
   obtain ⟨θ, hθ, hTθ⟩ := (mem_dsupport_iff_forall_exists_ne x).1 hx (interior U)
     (mem_interior_iff_mem_nhds.2 hU) isOpen_interior
-  refine ⟨postcompCLM (𝕜 := ℝ) ofRealCLM θ, ?_, by simpa using hTθ⟩
-  rw [postcompCLM_apply]
-  exact (tsupport_comp_subset (map_zero ofRealCLM) θ).trans (hθ.trans interior_subset)
+  exact ⟨postcompCLM (𝕜 := ℝ) ofRealCLM θ,
+    (tsupport_postcompCLM_subset _ θ).trans (hθ.trans interior_subset), by simpa using hTθ⟩
 
 /-- The zero distribution has empty wave front set. -/
 @[simp]
@@ -613,9 +626,8 @@ theorem waveFrontSet_delta {x₀ : E} (hx₀ : x₀ ∈ Ω) :
   refine ⟨fun ⟨hx, hξ, hT⟩ => ⟨by_contra fun hne => hT ?_, hξ⟩, fun ⟨hx, hξ⟩ => ?_⟩
   · -- Away from `x₀`, a cutoff vanishing at `x₀` kills the localized Fourier transform.
     obtain ⟨φ, hφ, hφx⟩ := exists_tsupport_subset_apply_eq (n := ⊤)
-      (inter_mem (isOpen_compl_singleton.mem_nhds hne) (Ω.isOpen.mem_nhds hx)) inter_subset_right
-      (1 : ℂ)
-    have hφx₀ : φ x₀ = 0 := image_eq_zero_of_notMem_tsupport fun h => (hφ h).1 rfl
+      (isOpen_compl_singleton.mem_nhds hne) hx (1 : ℂ)
+    have hφx₀ : φ x₀ = 0 := image_eq_zero_of_notMem_tsupport fun h => hφ h rfl
     exact isMicrolocallySmoothAt_of_forall_decay (φ := φ) (by simp [hφx])
       (fun N => ⟨0, fun η => by simp [hφx₀]⟩) ξ
   · -- At `x₀` the localized Fourier transform has constant modulus `‖φ x₀‖` on every ray.
@@ -667,9 +679,8 @@ theorem isMicrolocallySmoothAt_of_apply_eq_integral {T : 𝓓'(Ω, ℂ)} {U : Se
     {f : E → ℂ} (hf : ContDiffOn ℝ ∞ f U)
     (hT : ∀ φ : 𝓓(Ω, ℝ), tsupport φ ⊆ U → T φ = ∫ y, φ y • f y) {x : E} (hxU : x ∈ U)
     (hxΩ : x ∈ Ω) (ξ : E) : T.IsMicrolocallySmoothAt x ξ := by
-  obtain ⟨φ, hφ, hφx⟩ := exists_tsupport_subset_apply_eq (n := ⊤)
-    (inter_mem (hU.mem_nhds hxU) (Ω.isOpen.mem_nhds hxΩ)) inter_subset_right (1 : ℂ)
-  have hφU : tsupport φ ⊆ U := hφ.trans inter_subset_left
+  obtain ⟨φ, hφU, hφx⟩ := exists_tsupport_subset_apply_eq (n := ⊤)
+    (hU.mem_nhds hxU) hxΩ (1 : ℂ)
   -- The product `φ f` is smooth and compactly supported, so its Fourier transform decays rapidly.
   have hg : ContDiff ℝ ∞ fun y => φ y * f y := by
     refine contDiff_iff_contDiffAt.2 fun y => ?_
@@ -730,11 +741,10 @@ private theorem isMicrolocallySmoothAt_ofFun_one_map_subtype_of_notMem (V : Subm
     {x : E} (hx : x ∈ Ω) (hxV : x ∉ V) (ξ : E) :
     (ofFun Ω 1 (MeasureTheory.volume.map ((↑) : V → E)) ⊤).IsMicrolocallySmoothAt x ξ := by
   obtain ⟨φ, hφ, hφx⟩ := exists_tsupport_subset_apply_eq (n := ⊤)
-    (inter_mem (V.isClosed_of_finiteDimensional.isOpen_compl.mem_nhds hxV) (Ω.isOpen.mem_nhds hx))
-    inter_subset_right (1 : ℂ)
+    (V.isClosed_of_finiteDimensional.isOpen_compl.mem_nhds hxV) hx (1 : ℂ)
   -- The cutoff vanishes on `V`, so the localized Fourier transform vanishes identically.
   have hg : (fun v : V => φ v) = 0 :=
-    funext fun v => image_eq_zero_of_notMem_tsupport fun h => (hφ h).1 v.property
+    funext fun v => image_eq_zero_of_notMem_tsupport fun h => hφ h v.property
   exact isMicrolocallySmoothAt_of_forall_decay (φ := φ) (by simp [hφx])
     (fun N => ⟨0, fun η => by simp [hg, Real.fourier_eq]⟩) ξ
 
@@ -744,8 +754,7 @@ smooth: its localized Fourier transform decays rapidly in the open cone of frequ
 private theorem isMicrolocallySmoothAt_ofFun_one_map_subtype_of_notMem_orthogonal
     (V : Submodule ℝ E) {x ξ : E} (hx : x ∈ Ω) (hξ : ξ ∉ Vᗮ) :
     (ofFun Ω 1 (MeasureTheory.volume.map ((↑) : V → E)) ⊤).IsMicrolocallySmoothAt x ξ := by
-  obtain ⟨φ, -, hφx⟩ := exists_tsupport_subset_apply_eq (n := ⊤) (Ω.isOpen.mem_nhds hx)
-    subset_rfl (1 : ℂ)
+  obtain ⟨φ, -, hφx⟩ := exists_tsupport_subset_apply_eq (n := ⊤) Filter.univ_mem hx (1 : ℂ)
   set P := V.orthogonalProjectionOnto
   have hPξ : 0 < ‖P ξ‖ :=
     norm_pos_iff.2 <| by rwa [ne_eq, Submodule.orthogonalProjectionOnto_eq_zero_iff]

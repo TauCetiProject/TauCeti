@@ -80,7 +80,10 @@ If `f ∘ σ` extends to a function `φ` holomorphic on the unit disc, a compact
 vanishing of `φ` at the points of `σ⁻¹(Z)`
 (`ContinuousMap.zeroCharge_eq_sum_analyticOrderNatAt`), which are the local intersection
 multiplicities of the disc with `Z`, and it is positive as soon as `σ` meets `Z`
-(`ContinuousMap.zeroCharge_pos`).
+(`ContinuousMap.zeroCharge_pos`). For instance, if `f ∘ σ` is `z ↦ ∏_{a ∈ S} (c + r z - a)` with
+`r > 0`, the zero charge is the number of points of the multiset `S`, counted with multiplicity,
+in the open disc of centre `c` and radius `r`
+(`ContinuousMap.zeroCharge_eq_card_filter_norm_sub_lt`).
 
 The same positivity holds when `f ∘ σ` only extends to a `C¹` function `b` satisfying a
 Cauchy–Riemann inequality `‖∂ₛb + i ∂ₜb‖ ≤ M ‖b‖` with `M` locally bounded
@@ -134,6 +137,8 @@ sets of the `f i` gives a disc its zero charge for `∏ i, f i ^ m i`
   `σ⁻¹(Z)` is finite.
 * `ContinuousMap.zeroCharge_eq_sum_analyticOrderNatAt`: if `f ∘ σ` extends holomorphically, the
   zero charge is the sum of the orders of vanishing.
+* `ContinuousMap.zeroCharge_eq_card_filter_norm_sub_lt`: the zero charge of a product of affine
+  factors `c + r z - a` counts the points `a` in the open disc of centre `c` and radius `r`.
 * `ContinuousMap.zeroCharge_pos`: it is positive on such discs meeting `Z`.
 * `TauCeti.finite_preimage_preimage_zero_of_norm_le`: if `f ∘ σ` extends to a function satisfying
   a Cauchy–Riemann inequality, a compact `σ⁻¹(Z)` is finite.
@@ -569,6 +574,86 @@ theorem zeroCharge_eq_sum_analyticOrderNatAt {f : C(Y, ℂ)} {σ : C(𝔻, Y)} {
     Complex.finrank_real_complex _ hfin, hs']
   exact Finset.sum_congr rfl fun z hz ↦
     TauCeti.localIndex_eq_analyticOrderNatAt hφ hφd ((hs z).2 hz)
+
+/-- If `f ∘ σ` is `z ↦ ∏_{a ∈ S} (c + r z - a)` with `r ≠ 0`, the zeros of `f ∘ σ` form a finite,
+hence compact, subset of the disc. -/
+theorem isCompact_preimage_preimage_zero_of_eq_multisetProd {f : C(Y, ℂ)} {σ : C(𝔻, Y)} {c : ℂ}
+    {r : ℝ} (hr : r ≠ 0) {S : Multiset ℂ}
+    (hf : ∀ z : 𝔻, f (σ z) = (S.map fun a ↦ c + r * (z : ℂ) - a).prod) :
+    IsCompact (σ ⁻¹' (f ⁻¹' {0})) := by
+  refine Set.Finite.isCompact (((S.map fun a ↦ (a - c) / r).toFinset.finite_toSet.preimage
+    Complex.UnitDisc.coe_injective.injOn).subset fun z hz ↦ ?_)
+  obtain ⟨a, ha, hz⟩ : ∃ a ∈ S, c + r * (z : ℂ) - a = 0 := by
+    simpa [hf, Multiset.prod_eq_zero_iff] using hz
+  have hr' : (r : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hr
+  simp only [mem_preimage, Finset.mem_coe, Multiset.mem_toFinset, Multiset.mem_map]
+  exact ⟨a, ha, by field_simp; linear_combination -hz⟩
+
+/-- **The zero charge of an affine disc.** If `f ∘ σ` is `z ↦ c + r z - a` with `r > 0`, the zero
+charge of `σ` is `1` when `a` lies in the open disc of centre `c` and radius `r`, and `0`
+otherwise. -/
+theorem zeroCharge_eq_ite_norm_sub_lt {f : C(Y, ℂ)} {σ : C(𝔻, Y)} {c a : ℂ} {r : ℝ} (hr : 0 < r)
+    (hf : ∀ z : 𝔻, f (σ z) = c + r * (z : ℂ) - a) :
+    zeroCharge f σ = if ‖a - c‖ < r then 1 else 0 := by
+  have hr' : (r : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hr.ne'
+  split_ifs with ha
+  · -- The only zero is `z₀ = (a - c) / r`, a simple zero of the affine function.
+    have hz₀ : ‖(a - c) / r‖ < 1 := by
+      rwa [norm_div, Complex.norm_real, Real.norm_of_nonneg hr.le, div_lt_one hr]
+    set z₀ : 𝔻 := Complex.UnitDisc.mk _ hz₀
+    have hs (z : 𝔻) : f (σ z) = 0 ↔ z ∈ ({z₀} : Finset 𝔻) := by
+      rw [hf, Finset.mem_singleton, ← Complex.UnitDisc.coe_inj, Complex.UnitDisc.coe_mk]
+      constructor <;> intro h
+      · field_simp
+        linear_combination h
+      · rw [h]
+        field_simp
+        ring
+    rw [zeroCharge_eq_sum_analyticOrderNatAt (φ := fun w ↦ c + r * w - a)
+      (fun z ↦ (hf z).symm) (by fun_prop) _ hs, Finset.sum_singleton]
+    have h1 : analyticOrderAt (fun w : ℂ ↦ c + r * w - a) z₀ = 1 := by
+      refine AnalyticAt.analyticOrderAt_eq_one_of_zero_deriv_ne_zero (by fun_prop) ?_ ?_
+      · rw [Complex.UnitDisc.coe_mk]
+        field_simp
+        ring
+      · have hd : HasDerivAt (fun w : ℂ ↦ c + r * w - a) r (z₀ : ℂ) := by
+          simpa using ((hasDerivAt_id (z₀ : ℂ)).const_mul (r : ℂ)).const_add c |>.sub_const a
+        rwa [hd.deriv]
+    simp [analyticOrderNatAt, h1]
+  · refine zeroCharge_eq_zero_of_forall_ne_zero fun z hz ↦ ha ?_
+    rw [hf] at hz
+    have hac : a - c = r * (z : ℂ) := by linear_combination -hz
+    rw [hac, norm_mul, Complex.norm_real, Real.norm_of_nonneg hr.le]
+    exact mul_lt_of_lt_one_right hr z.norm_lt_one
+
+/-- **The zero charge counts roots in a disc.** If `f ∘ σ` is `z ↦ ∏_{a ∈ S} (c + r z - a)` with
+`r > 0`, the zero charge of `σ` is the number of points of `S`, counted with multiplicity, in the
+open disc of centre `c` and radius `r`. -/
+theorem zeroCharge_eq_card_filter_norm_sub_lt {f : C(Y, ℂ)} {σ : C(𝔻, Y)} {c : ℂ} {r : ℝ}
+    (hr : 0 < r) {S : Multiset ℂ}
+    (hf : ∀ z : 𝔻, f (σ z) = (S.map fun a ↦ c + r * (z : ℂ) - a).prod) :
+    zeroCharge f σ = Multiset.card (S.filter fun a ↦ ‖a - c‖ < r) := by
+  -- Read the disc in `ℂ`: it is the disc `f ∘ σ` for the identity parametrization of `𝔻`.
+  suffices H : ∀ g : C(𝔻, ℂ), (∀ z : 𝔻, g z = (S.map fun a ↦ c + r * (z : ℂ) - a).prod) →
+      zeroCharge g (.id 𝔻) = Multiset.card (S.filter fun a ↦ ‖a - c‖ < r) by
+    rw [← id_zeroCharge_comp, ← H (f.comp σ) hf, ← id_zeroCharge_comp (f.comp σ), comp_id]
+  clear hf
+  induction S using Multiset.induction_on with
+  | empty =>
+    intro g hg
+    rw [show g = 1 from ext fun z ↦ by simp [hg]]
+    simp
+  | cons a S ih =>
+    intro g hg
+    let g₁ : C(𝔻, ℂ) := ⟨fun z ↦ c + r * (z : ℂ) - a, by fun_prop⟩
+    let g₂ : C(𝔻, ℂ) := ⟨fun z ↦ (S.map fun a ↦ c + r * (z : ℂ) - a).prod,
+      continuous_multiset_prod _ fun _ _ ↦ by fun_prop⟩
+    rw [show g = g₁ * g₂ from ext fun z ↦ by simp [hg, g₁, g₂],
+      zeroCharge_mul (isCompact_preimage_preimage_zero_of_eq_multisetProd hr.ne' (c := c) (S := {a})
+        fun z ↦ by simp [g₁]) (isCompact_preimage_preimage_zero_of_eq_multisetProd hr.ne'
+        fun _ ↦ rfl), zeroCharge_eq_ite_norm_sub_lt hr fun _ ↦ rfl, ih g₂ fun _ ↦ rfl,
+      Multiset.filter_cons]
+    split_ifs <;> simp [add_comm]
 
 end ContinuousMap
 

@@ -9,6 +9,7 @@ public import Mathlib.Algebra.FreeAlgebra
 public import Mathlib.Algebra.RingQuot
 public import Mathlib.Basic.Complex.Basic
 public import Mathlib.LinearAlgebra.Matrix.Notation
+import TauCeti.Algebra.Algebra.Basic
 
 /-!
 # The quantum coordinate algebra `O_q(SL₂)`
@@ -32,7 +33,9 @@ The quotient construction supplies a universal property for tuples satisfying th
 (`TauCeti.OqSL2.hom_ext`) and an induction principle over the generators
 (`TauCeti.OqSL2.induction`). The relations are also recorded in the forms used to bring products
 of two generators into the order `b a`, `c a`, `d b`, `d c`, `c b`: in particular
-`d a = 1 + q⁻¹ b c` and `a d = 1 + q b c`.
+`d a = 1 + q⁻¹ b c` and `a d = 1 + q b c`, and in the forms moving one generator, or the product
+`b c`, past a power of another (`TauCeti.OqSL2.b_mul_d_pow`, `TauCeti.OqSL2.b_mul_c_mul_a_pow` and
+their companions).
 
 ## Main definitions
 
@@ -187,6 +190,42 @@ theorem a_mul_d : a q * d q = 1 + q • (b q * c q) := by
 theorem d_mul_a : d q * a q = 1 + q⁻¹ • (b q * c q) := by
   rw [← d_mul_a_sub_b_mul_c (q := q), sub_add_cancel]
 
+/-! ### Moving a generator past powers of another -/
+
+/-- `c` commutes with every power of `b`. -/
+theorem c_mul_b_pow (j : ℕ) : c q * b q ^ j = b q ^ j * c q :=
+  ((show Commute (c q) (b q) from b_mul_c.symm).pow_right j).eq
+
+/-- `b` moves past a power of `d` with the factor `q ^ n`. -/
+theorem b_mul_d_pow (n : ℕ) : b q * d q ^ n = q ^ n • (d q ^ n * b q) :=
+  mul_pow_of_mul_eq_smul_mul b_mul_d n
+
+/-- `c` moves past a power of `d` with the factor `q ^ n`. -/
+theorem c_mul_d_pow (n : ℕ) : c q * d q ^ n = q ^ n • (d q ^ n * c q) :=
+  mul_pow_of_mul_eq_smul_mul c_mul_d n
+
+/-- `b` moves past a power of `a` with the factor `q⁻¹ ^ n`. -/
+theorem b_mul_a_pow (hq : q ≠ 0) (n : ℕ) : b q * a q ^ n = q⁻¹ ^ n • (a q ^ n * b q) := by
+  refine mul_pow_of_mul_eq_smul_mul ?_ n
+  rw [a_mul_b, smul_smul, inv_mul_cancel₀ hq, one_smul]
+
+/-- `c` moves past a power of `a` with the factor `q⁻¹ ^ n`. -/
+theorem c_mul_a_pow (hq : q ≠ 0) (n : ℕ) : c q * a q ^ n = q⁻¹ ^ n • (a q ^ n * c q) := by
+  refine mul_pow_of_mul_eq_smul_mul ?_ n
+  rw [a_mul_c, smul_smul, inv_mul_cancel₀ hq, one_smul]
+
+/-- The product `b c` moves past a power of `d` with the factor `q ^ (2 n)`. -/
+theorem b_mul_c_mul_d_pow (n : ℕ) :
+    b q * c q * d q ^ n = q ^ (2 * n) • (d q ^ n * (b q * c q)) := by
+  rw [mul_assoc, c_mul_d_pow, mul_smul_comm, ← mul_assoc, b_mul_d_pow, smul_mul_assoc, smul_smul,
+    mul_assoc, ← pow_add, two_mul]
+
+/-- The product `b c` moves past a power of `a` with the factor `q⁻¹ ^ (2 n)`. -/
+theorem b_mul_c_mul_a_pow (hq : q ≠ 0) (n : ℕ) :
+    b q * c q * a q ^ n = q⁻¹ ^ (2 * n) • (a q ^ n * (b q * c q)) := by
+  rw [mul_assoc, c_mul_a_pow hq, mul_smul_comm, ← mul_assoc, b_mul_a_pow hq, smul_mul_assoc,
+    smul_smul, mul_assoc, ← pow_add, two_mul]
+
 /-- The fundamental matrix `u = [[a, b], [c, d]]` of `O_q(SL₂)`, whose entries generate it. -/
 def fundamentalMatrix (q : ℂ) : Matrix (Fin 2) (Fin 2) (OqSL2 q) :=
   !![a q, b q; c q, d q]
@@ -284,6 +323,13 @@ theorem hom_ext {A : Type*} [Semiring A] [Algebra ℂ A] {F G : OqSL2 q →ₐ[�
   apply FreeAlgebra.hom_ext
   funext g
   cases g <;> assumption
+
+/-- Two algebra maps from `OqSL2 q` agreeing on every entry of its fundamental matrix are
+equal. -/
+theorem hom_ext_fundamentalMatrix {A : Type*} [Semiring A] [Algebra ℂ A]
+    {F G : OqSL2 q →ₐ[ℂ] A}
+    (h : ∀ i j, F (fundamentalMatrix q i j) = G (fundamentalMatrix q i j)) : F = G :=
+  hom_ext (h 0 0) (h 0 1) (h 1 0) (h 1 1)
 
 /-- Algebra maps from `OqSL2 q` are equivalent to tuples satisfying its defining relations. -/
 def liftEquiv : (OqSL2 q →ₐ[ℂ] A) ≃ GeneratorTuple q A where

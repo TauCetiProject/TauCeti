@@ -39,8 +39,11 @@ the ambient extension carries `σ` to `θ` on the full ambient tangent space
 (`TauCeti.SmoothEmbedding.isInvertible_symplecticNormalExtension`), and smooth for smooth `f`
 when the symplectic representatives `v ↦ r_j (C q [v])` depend smoothly on ambient tangent
 vectors along `i` (`TauCeti.SmoothEmbedding.contMDiff_symplecticNormalExtension`): its tangential
-part is `df_q` applied to `(i^* θ)⁻¹ (θ(v, di_q ·))`, built from the inverse of the flat map of
-the induced form. This holds for a smooth normal-bundle map `C`
+part is `df_q` applied to the tangential part `(i^* θ)⁻¹ (θ(v, di_q ·))` of `v`
+(`TauCeti.SmoothEmbedding.symplecticTangentialPart`), built from the inverse of the flat map of
+the induced form and smooth along `i`
+(`TauCeti.SmoothEmbedding.contMDiff_symplecticTangentialPart`). This holds for a smooth
+normal-bundle map `C`
 (`TauCeti.SmoothEmbedding.contMDiff_symplecticNormalRepresentative_comp_normalClass`).
 
 These are exactly the data of the neighbourhood theorem with a prescribed ambient derivative. The
@@ -116,36 +119,6 @@ variable {E E' V F H H' G G' Q Q' M N : Type*}
   {n n' : ℕ∞ω} {θ : SmoothTwoForm J M} {hθ : θ.IsNondegenerate}
   {σ : SmoothTwoForm K N} {hσ : σ.IsNondegenerate}
 
-/-- The tangential part of an ambient tangent vector `v` along a symplectic submanifold: the
-tangent vector `u` of `Q` with `di_q u = v - r`, where `r` is the symplectic representative of
-the normal class of `v`. -/
-private def tangentialPart (θ : SmoothTwoForm J M) (i : SmoothEmbedding I J n Q M) (q : Q) :
-    TangentSpace J (i q) →L[ℝ] TangentSpace I q :=
-  ((i.tangentPairing θ q).comp (mfderiv I J i q)).inverse.comp (i.tangentPairing θ q)
-
-omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ V] in
-/-- The tangential part of `v` inverts the induced form on the pairings `θ(v, di_q ·)`. -/
-private theorem tangentialPart_apply (θ : SmoothTwoForm J M) (i : SmoothEmbedding I J n Q M)
-    (q : Q) (v : TangentSpace J (i q)) :
-    tangentialPart θ i q v = ((i.tangentPairing θ q).comp (mfderiv I J i q)).inverse
-      ((flat θ (i q) v).comp (mfderiv I J i q)) := by
-  rw [tangentialPart, ContinuousLinearMap.comp_apply, tangentPairing_apply]
-
-private theorem mfderiv_tangentialPart (i : SmoothEmbedding I J n Q M)
-    (hi : hθ.HasSymplecticTangentImages I i) (q : Q) (hn : n ≠ 0) (v : TangentSpace J (i q)) :
-    mfderiv I J i q (tangentialPart θ i q v) =
-      v - i.symplecticNormalRepresentative hi q hn (i.isImmersion.normalClass q hn v) := by
-  rw [i.symplecticNormalRepresentative_normalClass_eq_sub_mfderiv_inverse hi q hn _
-    (i.tangentPairing_comp_apply θ q) v, sub_sub_cancel, tangentialPart_apply]
-
-private theorem tangentialPart_mfderiv (i : SmoothEmbedding I J n Q M)
-    (hi : hθ.HasSymplecticTangentImages I i) (q : Q) (hn : n ≠ 0) (u : TangentSpace I q) :
-    tangentialPart θ i q (mfderiv I J i q u) = u := by
-  apply i.isImmersion.mfderiv_injective hn q
-  rw
-      [mfderiv_tangentialPart i hi q hn, Manifold.IsImmersion.normalClass_mfderiv, map_zero,
-          sub_zero]
-
 /-- **The ambient extension of tangent and symplectic normal data.** Along symplectic submanifold
 embeddings `i : Q → M` and `j : Q' → N`, a map `f : Q → Q'` and linear maps
 `C q : ν_i(q) → ν_j(f q)` of normal spaces determine the linear map
@@ -158,7 +131,7 @@ def symplecticNormalExtension (θ : SmoothTwoForm J M) (i : SmoothEmbedding I J 
     (hj : hσ.HasSymplecticTangentImages I' j) (f : Q → Q') (hn : n ≠ 0) (hn' : n' ≠ 0)
     (C : ∀ q, i.isImmersion.NormalSpace q hn →L[ℝ] j.isImmersion.NormalSpace (f q) hn') (q : Q) :
     TangentSpace J (i q) →L[ℝ] TangentSpace K (j (f q)) :=
-  (mfderiv I' K j (f q)).comp ((mfderiv I I' f q).comp (tangentialPart θ i q)) +
+  (mfderiv I' K j (f q)).comp ((mfderiv I I' f q).comp (symplecticTangentialPart θ i q)) +
     (j.symplecticNormalRepresentative hj (f q) hn').comp
         ((C q).comp (i.isImmersion.normalClassL q hn))
 
@@ -172,15 +145,15 @@ variable (i : SmoothEmbedding I J n Q M) (hi : hθ.HasSymplecticTangentImages I 
 
 /-- An ambient tangent vector is the sum of its tangential part and the symplectic representative
 of its normal class. -/
-private theorem mfderiv_tangentialPart_add (q : Q) (v : TangentSpace J (i q)) :
-    mfderiv I J i q (tangentialPart θ i q v) +
+private theorem mfderiv_symplecticTangentialPart_add (q : Q) (v : TangentSpace J (i q)) :
+    mfderiv I J i q (symplecticTangentialPart θ i q v) +
       i.symplecticNormalRepresentative hi q hn (i.isImmersion.normalClass q hn v) = v := by
-  rw [mfderiv_tangentialPart i hi q hn, sub_add_cancel]
+  rw [mfderiv_symplecticTangentialPart i hi q hn, sub_add_cancel]
 
 omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ V] in
 private theorem symplecticNormalExtension_apply (q : Q) (v : TangentSpace J (i q)) :
     symplecticNormalExtension θ i j hj f hn hn' C q v =
-      mfderiv I' K j (f q) (mfderiv I I' f q (tangentialPart θ i q v)) +
+      mfderiv I' K j (f q) (mfderiv I I' f q (symplecticTangentialPart θ i q v)) +
         j.symplecticNormalRepresentative hj (f q) hn' (C q (i.isImmersion.normalClass q hn v)) := by
   simp [symplecticNormalExtension, Manifold.IsImmersion.normalClassL_apply]
 
@@ -191,7 +164,7 @@ theorem symplecticNormalExtension_mfderiv (q : Q) (u : TangentSpace I q) :
     symplecticNormalExtension θ i j hj f hn hn' C q (mfderiv I J i q u) =
       mfderiv I' K j (f q) (mfderiv I I' f q u) := by
   rw
-      [symplecticNormalExtension_apply, tangentialPart_mfderiv i hi q hn,
+      [symplecticNormalExtension_apply, symplecticTangentialPart_mfderiv i hi q hn,
           Manifold.IsImmersion.normalClass_mfderiv,
     map_zero, map_zero, add_zero]
 
@@ -202,12 +175,8 @@ theorem symplecticNormalExtension_symplecticNormalRepresentative (q : Q)
     (ν : i.isImmersion.NormalSpace q hn) :
     symplecticNormalExtension θ i j hj f hn hn' C q (i.symplecticNormalRepresentative hi q hn ν) =
       j.symplecticNormalRepresentative hj (f q) hn' (C q ν) := by
-  have h0 : tangentialPart θ i q (i.symplecticNormalRepresentative hi q hn ν) = 0 := by
-    apply i.isImmersion.mfderiv_injective hn q
-    rw [mfderiv_tangentialPart i hi q hn, normalClass_symplecticNormalRepresentative, sub_self,
-      map_zero]
-  rw [symplecticNormalExtension_apply, h0, normalClass_symplecticNormalRepresentative, map_zero,
-    map_zero, zero_add]
+  rw [symplecticNormalExtension_apply, symplecticTangentialPart_symplecticNormalRepresentative,
+    normalClass_symplecticNormalRepresentative, map_zero, map_zero, zero_add]
 
 omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ V] in
 /-- The ambient extension induces `C q` on normal spaces. -/
@@ -228,7 +197,7 @@ theorem eq_symplecticNormalExtension (q : Q)
       j.symplecticNormalRepresentative hj (f q) hn' (C q ν)) :
     L = symplecticNormalExtension θ i j hj f hn hn' C q := by
   ext v
-  rw [← mfderiv_tangentialPart_add i hi hn q v, map_add, map_add, hL, hLν,
+  rw [← mfderiv_symplecticTangentialPart_add i hi hn q v, map_add, map_add, hL, hLν,
     symplecticNormalExtension_mfderiv i hi j hj f hn hn' C,
     symplecticNormalExtension_symplecticNormalRepresentative i hi j hj f hn hn' C]
 
@@ -247,7 +216,8 @@ theorem eval₂_symplecticNormalExtension (q : Q)
         (symplecticNormalExtension θ i j hj f hn hn' C q w) =
       SmoothBundleForm.eval₂ θ (i q) v w := by
   conv_rhs =>
-    rw [← mfderiv_tangentialPart_add i hi hn q v, ← mfderiv_tangentialPart_add i hi hn q w]
+    rw [← mfderiv_symplecticTangentialPart_add i hi hn q v,
+      ← mfderiv_symplecticTangentialPart_add i hi hn q w]
   rw [symplecticNormalExtension_apply, symplecticNormalExtension_apply]
   simp only [SmoothBundleForm.eval₂_add_left, SmoothBundleForm.eval₂_add_right,
     eval₂_mfderiv_symplecticNormalRepresentative, eval₂_symplecticNormalRepresentative_mfderiv,
@@ -321,21 +291,16 @@ theorem contMDiff_symplecticNormalExtension (i : SmoothEmbedding I J ∞ Q M)
         (⟨j (f p.proj), symplecticNormalExtension θ i j hj f hn hn C p.proj p.snd⟩ :
           TangentBundle K N)) := by
   -- The tangential part is smooth into `T Q`; push it forward by `df` and then `dj`.
-  have hu : ContMDiff (I.prod 𝓘(ℝ, V)) (I.prod 𝓘(ℝ, E)) ∞
-      (fun p : TotalSpace V ((i : Q → M) *ᵖ (TangentSpace J)) ↦
-        (⟨p.proj, tangentialPart θ i p.proj p.snd⟩ : TangentBundle I Q)) :=
-    (i.contMDiff_inverse_comp_mfderiv (m := ∞) (by simp)
-      (i.contMDiff_of_eval₂_mfderiv (by simp) (by simp) (i.tangentPairing_comp_apply θ))
-      (fun q ↦ i.isInvertible_of_eval₂_mfderiv hi q hn _ (i.tangentPairing_comp_apply θ q))
-      (contMDiff_flat θ)).congr fun p ↦
-      congrArg (TotalSpace.mk p.proj) (tangentialPart_apply θ i p.proj p.snd)
   -- `tangentMap` is `⟨x, v⟩ ↦ ⟨f x, df_x v⟩` by definition.
   have ht : ContMDiff (I.prod 𝓘(ℝ, V)) (K.prod 𝓘(ℝ, F)) ∞
       (fun p : TotalSpace V ((i : Q → M) *ᵖ (TangentSpace J)) ↦
         TotalSpace.mk' F (E := TangentSpace K) (j (f p.proj))
-          (mfderiv I' K j (f p.proj) (mfderiv I I' f p.proj (tangentialPart θ i p.proj p.snd)))) :=
+          (mfderiv I' K j (f p.proj)
+            (mfderiv I I' f p.proj (symplecticTangentialPart θ i p.proj p.snd)))) :=
     (j.contMDiff.contMDiff_tangentMap (m := ∞) (by simp)).comp
-      ((hf.contMDiff_tangentMap (m := ∞) (by simp)).comp hu)
+      ((hf.contMDiff_tangentMap (m := ∞) (by simp)).comp
+        (contMDiff_symplecticTangentialPart i hi ENat.coe_top_add_one.le
+          ENat.coe_top_add_one.le))
   exact (ContMDiff.add_sectionAlong ht hC).congr fun p ↦ congrArg (TotalSpace.mk (j (f p.proj)))
     (symplecticNormalExtension_apply i j hj f hn hn C p.proj p.snd)
 
@@ -539,7 +504,7 @@ theorem symplecticNormalExtension_mfderiv_smul
   change symplecticNormalExtension θ i j hj f hn hn C q (T v) =
     S (symplecticNormalExtension θ i j hj f hn hn C q v)
   -- Split `v` into its tangential part and the symplectic representative of its normal class.
-  conv_lhs => rw [← mfderiv_tangentialPart_add i hi hn q v]
+  conv_lhs => rw [← mfderiv_symplecticTangentialPart_add i hi hn q v]
   rw [map_add, hTi, hTν, map_add, symplecticNormalExtension_mfderiv i hi j hj f hn hn C,
     symplecticNormalExtension_symplecticNormalRepresentative i hi j hj f hn hn C, hCΓ,
     symplecticNormalExtension_apply, map_add, hSj, hSν]

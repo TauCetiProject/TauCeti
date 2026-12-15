@@ -7,7 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Isometry.Transvection
 import TauCeti.Algebra.Group.Hom.Defs
-import TauCeti.LinearAlgebra.Matrix.MulVec
+import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 import TauCeti.LinearAlgebra.Matrix.SesquilinearForm
 import TauCeti.LinearAlgebra.Projectivization.Action
 
@@ -273,7 +273,7 @@ theorem isPretransitive_elementaryUnitaryGroup (hσ : Function.Involutive σ)
   obtain ⟨g, hg, c, -, hgx⟩ :=
     exists_mem_elementaryUnitaryGroup_mulVec_eq_smul hσ hQ hdet htr hadm hx0 hy0 hp hq
   refine ⟨⟨g, hg⟩, Subtype.ext ?_⟩
-  exact TauCeti.Projectivization.smul_mk_eq_mk_of_smul_eq_smul hx0 hy0 (c := c)
-    (by rwa [Subgroup.smul_def, Subgroup.smul_def, SpecialLinearGroup.smul_def, smul_eq_mulVec])
+  -- `⟨g, hg⟩ • x` unfolds to `(g : Matrix n n K) *ᵥ x` by definition: the left side of `hgx`
+  exact TauCeti.Projectivization.smul_mk_eq_mk_of_smul_eq_smul hx0 hy0 (c := c) hgx
 
 end Matrix

@@ -5,18 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Microlocality
-public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Parametrix
+public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.MicrolocalEllipticRegularity
 
 /-!
 # Elliptic operators between bundles preserve wave front sets
 
-Let `M` be a compact manifold modelled on `ℝⁿ`, let `E`, `F` be smooth complex vector bundles over
-`M` with finite-dimensional model fibres, and let `P : Γ(E) → Γ(F)` be an elliptic classical
-pseudodifferential operator of order `m` (`TauCeti.IsSectionClassicalElliptic`). Its transpose
-`T ↦ T ∘ P` (`TauCeti.BundleTest.sectionPseudodifferentialDualCLM`) acts on the real functionals on
-the bundle tests of `F`, for instance on distributional sections of a bundle. A classical
-pseudodifferential operator never enlarges wave front sets
+Let `M` be a σ-compact manifold modelled on `ℝⁿ`, for instance a compact one, let `E`, `F` be smooth
+complex vector bundles over `M` with finite-dimensional model fibres, and let `P : Γ(E) → Γ(F)` be
+an elliptic classical pseudodifferential operator of order `m`
+(`TauCeti.IsSectionClassicalElliptic`). Its transpose `T ↦ T ∘ P`
+(`TauCeti.BundleTest.sectionPseudodifferentialDualCLM`) acts on the real functionals on the bundle
+tests of `F`, for instance on distributional sections of a bundle. A classical pseudodifferential
+operator never enlarges wave front sets
 (`TauCeti.BundleTest.waveFrontSet_sectionPseudodifferentialDualCLM_subset`); this file proves that
 an elliptic one does not shrink them either (Hörmander III, §18.1):
 
@@ -30,13 +30,11 @@ an elliptic one does not shrink them either (Hörmander III, §18.1):
 In particular every distributional solution of the transposed equation `T ∘ P = 0` is smooth: its
 singular support is that of `0`, which is empty.
 
-The proof is the parametrix argument. On a compact manifold `P` has a parametrix `Q` of order `-m`
-for which `P ∘ Q - 1` has every order `-N`
-(`IsSectionClassicalElliptic.exists_comp_sub_id_mem_sectionClassicalPseudodifferentialOperators`),
-that is order `-∞` (`TauCeti.mem_sectionSmoothingPseudodifferentialOperators_iff_forall_mem`).
-Then `T = (T ∘ P) ∘ Q - T ∘ (P ∘ Q - 1)`, where `Q` does not enlarge wave front sets and the
-transpose by an operator of order `-∞` is smooth
-(`TauCeti.BundleTest.IsMicrolocallySmoothAt.of_sectionPseudodifferentialDualCLM`).
+An elliptic operator has empty characteristic set
+(`TauCeti.sectionClassicalCharacteristicSet_eq_empty_iff`), so these are the case of microlocal
+elliptic regularity off the characteristic set
+(`TauCeti.BundleTest.IsMicrolocallySmoothAt.of_sectionPseudodifferentialDualCLM_of_notMem`) in
+which no covector is excluded.
 
 ## References
 
@@ -57,7 +55,7 @@ namespace TauCeti
 variable {n : ℕ}
 
 variable {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
-  [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M]
+  [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [SigmaCompactSpace M]
   {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [FiniteDimensional ℂ V]
   {E : M → Type*} [TopologicalSpace (TotalSpace V E)] [∀ x, AddCommGroup (E x)]
   [∀ x, Module ℝ (E x)] [∀ x, Module ℂ (E x)] [∀ x, IsScalarTower ℝ ℂ (E x)]
@@ -72,7 +70,7 @@ variable {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
 
 open BundleTest
 
-/-- **Microlocal elliptic regularity between bundles.** On a compact manifold, let
+/-- **Microlocal elliptic regularity between bundles.** On a σ-compact manifold, let
 `P : Γ(E) → Γ(F)` be an elliptic classical pseudodifferential operator. The transpose `T ∘ P` of a
 functional `T` on the bundle tests of `F` is microlocally smooth at a nonzero covector `ξ` exactly
 when `T` is. -/
@@ -83,12 +81,12 @@ theorem IsSectionClassicalElliptic.isMicrolocallySmoothAt_sectionPseudodifferent
     {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} (hξ : ξ ≠ 0) :
     IsMicrolocallySmoothAt (sectionPseudodifferentialDualCLM P hP T) x ξ ↔
       IsMicrolocallySmoothAt T x ξ := by
-  obtain ⟨Q, hQ, hPQ, -⟩ :=
-    hPe.exists_comp_sub_id_mem_sectionSmoothingPseudodifferentialOperators hP
-  exact ⟨IsMicrolocallySmoothAt.of_sectionPseudodifferentialDualCLM hP hQ hPQ hξ,
-    fun h ↦ h.sectionPseudodifferentialDualCLM hP hξ⟩
+  -- `P` is elliptic, so no covector is characteristic.
+  have hC := sectionClassicalCharacteristicSet_eq_empty_iff.2 hPe
+  exact ⟨IsMicrolocallySmoothAt.of_sectionPseudodifferentialDualCLM_of_notMem hP hξ
+    (by simp [hC]) (by simp [hC]), fun h ↦ h.sectionPseudodifferentialDualCLM hP hξ⟩
 
-/-- **Elliptic operators between bundles preserve wave front sets.** On a compact manifold, the
+/-- **Elliptic operators between bundles preserve wave front sets.** On a σ-compact manifold, the
 transpose `T ∘ P` of a functional `T` on the bundle tests of `F` by an elliptic classical
 pseudodifferential operator `P : Γ(E) → Γ(F)` has the wave front set of `T`. -/
 theorem IsSectionClassicalElliptic.waveFrontSet_sectionPseudodifferentialDualCLM
@@ -102,7 +100,7 @@ theorem IsSectionClassicalElliptic.waveFrontSet_sectionPseudodifferentialDualCLM
   exact and_congr_right fun hξ ↦
     not_congr (hPe.isMicrolocallySmoothAt_sectionPseudodifferentialDualCLM_iff hP hξ)
 
-/-- **Elliptic operators between bundles preserve singular supports.** On a compact manifold, the
+/-- **Elliptic operators between bundles preserve singular supports.** On a σ-compact manifold, the
 transpose `T ∘ P` of a functional `T` on the bundle tests of `F` by an elliptic classical
 pseudodifferential operator `P : Γ(E) → Γ(F)` has the singular support of `T`. -/
 theorem IsSectionClassicalElliptic.singularSupport_sectionPseudodifferentialDualCLM

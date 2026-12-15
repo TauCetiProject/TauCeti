@@ -70,9 +70,9 @@ theorem indep_shift_rightCont (hW : IsFilteredPreBrownianReal ℱ W P) {s : ℝ�
 /-- Adjoining ambient-measurable null events preserves the filtered pre-Brownian property
 on the original probability space, without completing its measurable space. -/
 theorem ambientNullAugmentation (hW : IsFilteredPreBrownianReal ℱ W P) :
-    IsFilteredPreBrownianReal (ℱ.ambientNullAugmentation P) W P where
+    IsFilteredPreBrownianReal (Filtration.ambientNullAugmentation P ℱ) W P where
   toIsPreBrownianReal := hW.toIsPreBrownianReal
-  adapted t := (hW.adapted t).mono (ℱ.le_ambientNullAugmentation P t) le_rfl
+  adapted t := (hW.adapted t).mono ((Filtration.ambientNullAugmentation P).le_closure ℱ t) le_rfl
   indep_sub _ _ hst := (hW.indep_sub hst).ambientNullAugmentation_right
 
 /-- Completing the probability space and adjoining all ambient null events to the

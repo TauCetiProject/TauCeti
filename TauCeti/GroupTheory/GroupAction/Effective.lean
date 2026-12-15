@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.OrderOfElement
 public import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
 
 /-!
@@ -17,8 +18,19 @@ kernel of the action is also its ineffective germ kernel. For arbitrary actions,
 need not imply effectiveness of every local germ.
 
 The quotient action uses Mathlib's `QuotientGroup.kerLift` and `MulAction.compHom`. We also record
-`FaithfulSMul.eq_of_smul_eq_smul_of_injective`, showing that two maps into a faithfully acting type
-that are compatible with the same injective map are equal.
+`MulAction.orderOf_toPerm` (for a faithful action, an element has the same order as its induced
+permutation), `MulAction.mem_ker_toPermHom_iff` (the action kernel consists of the elements fixing
+every point) and `FaithfulSMul.eq_of_smul_eq_smul_of_injective`, showing that two maps into a
+faithfully acting type that are compatible with the same injective map are equal. When every
+point has the same stabilizer `S`, as on the points of a fixed orbit type, `S` is the kernel of
+the action (`TauCeti.ker_toPermHom_eq_of_forall_stabilizer_eq`) and the faithful quotient acts
+freely (`TauCeti.isCancelSMul_quotientKerToPermHom_of_forall_stabilizer_eq`).
+
+The faithful quotient acts freely exactly when every stabilizer is the action kernel
+(`TauCeti.isCancelSMul_quotientKerToPermHom_iff`), as happens when all points have the same
+stabilizer (`TauCeti.stabilizer_eq_ker_toPermHom_of_forall_stabilizer_eq`). Such actions, for
+instance that of the normalizer `N(K)` of a subgroup `K` on the points whose stabilizer is exactly
+`K`, have the orbits of a free action.
 
 ## References
 
@@ -54,6 +66,12 @@ instance instFaithfulSMulQuotientKerToPermHom :
 theorem _root_.MulAction.ker_toPermHom_eq_bot [FaithfulSMul G X] : (toPermHom G X).ker = ⊥ :=
   (MonoidHom.ker_eq_bot_iff _).mpr toPerm_injective
 
+/-- For a faithful group action, every element has the same order as its induced permutation. -/
+@[simp]
+theorem _root_.MulAction.orderOf_toPerm [FaithfulSMul G X] (g : G) :
+    orderOf (toPerm (α := G) (β := X) g) = orderOf g :=
+  orderOf_injective (toPermHom G X) toPerm_injective g
+
 /-- Two maps `φ ψ : Γ' → Γ` into a type acting faithfully on `Ω` that are both compatible with
 the same injective map `j : Ω → Ω'` are equal. -/
 theorem _root_.FaithfulSMul.eq_of_smul_eq_smul_of_injective {Γ Γ' Ω Ω' : Type*} [SMul Γ Ω]
@@ -67,11 +85,67 @@ theorem ker_toPermHom_eq_iInf_stabilizer : (toPermHom G X).ker = ⨅ x : X, stab
   ext
   simp [Equiv.ext_iff]
 
+variable {G X} in
+/-- An element lies in the action kernel exactly when it fixes every point. -/
+theorem _root_.MulAction.mem_ker_toPermHom_iff {g : G} :
+    g ∈ (toPermHom G X).ker ↔ ∀ x : X, g • x = x := by
+  simp [Equiv.ext_iff]
+
+variable {G X} in
+/-- **The kernel of an action with a common stabilizer.** If every point of a nonempty `X` has
+the same stabilizer `S`, then `S` is the kernel of the action. -/
+theorem ker_toPermHom_eq_of_forall_stabilizer_eq [Nonempty X] {S : Subgroup G}
+    (hS : ∀ x : X, stabilizer G x = S) : (toPermHom G X).ker = S := by
+  simp only [ker_toPermHom_eq_iInf_stabilizer, hS, iInf_const]
+
+variable {G X} in
+/-- **The faithful quotient of an action with a common stabilizer is free.** If every point has
+the same stabilizer `S`, then `S` acts trivially, and the faithful quotient `G ⧸ ker`, which is
+`G ⧸ S` when `X` is nonempty (`TauCeti.ker_toPermHom_eq_of_forall_stabilizer_eq`), acts freely. -/
+theorem isCancelSMul_quotientKerToPermHom_of_forall_stabilizer_eq {S : Subgroup G}
+    (hS : ∀ x : X, stabilizer G x = S) : IsCancelSMul (G ⧸ (toPermHom G X).ker) X := by
+  refine isCancelSMul_iff_eq_one_of_smul_eq.2 fun q x hq ↦ ?_
+  induction q using QuotientGroup.induction_on with | H g =>
+  rw [quotientKerToPermHom_mk_smul] at hq
+  rw [QuotientGroup.eq_one_iff, MulAction.mem_ker_toPermHom_iff]
+  intro y
+  rw [← mem_stabilizer_iff, hS y, ← hS x]
+  exact hq
+
 /-- Dividing out the action kernel does not change the orbit relation. -/
 theorem orbitRel_quotientKerToPermHom_iff (x y : X) :
     orbitRel (G ⧸ (toPermHom G X).ker) X x y ↔ orbitRel G X x y := by
   simp only [orbitRel_apply, mem_orbit_iff, QuotientGroup.mk_surjective.exists,
     quotientKerToPermHom_mk_smul]
+
+variable {G X} in
+/-- Two points lie in the same `G`-orbit exactly when one is a translate of the other by an
+element of the faithful quotient `G ⧸ K`, for the action kernel `K`. -/
+theorem quotientMk_eq_quotientMk_iff_exists_quotientKerToPermHom_smul_eq {x y : X} :
+    Quotient.mk (orbitRel G X) x = Quotient.mk _ y ↔ ∃ q : G ⧸ (toPermHom G X).ker, q • x = y := by
+  rw [Quotient.eq, ← orbitRel_quotientKerToPermHom_iff, Setoid.comm', orbitRel_apply, mem_orbit_iff]
+
+variable {G X} in
+/-- If all points have the same stabilizer, then that stabilizer is the action kernel: the kernel
+is the intersection of the stabilizers. -/
+theorem stabilizer_eq_ker_toPermHom_of_forall_stabilizer_eq
+    (h : ∀ x y : X, stabilizer G x = stabilizer G y) (x : X) :
+    stabilizer G x = (toPermHom G X).ker := by
+  rw [ker_toPermHom_eq_iInf_stabilizer]
+  exact le_antisymm (le_iInf fun y ↦ (h x y).le) (iInf_le _ x)
+
+variable {G X} in
+/-- **The faithful quotient acts freely exactly when every stabilizer is the action kernel.** The
+stabilizer of `x` in `G ⧸ K`, for the kernel `K` of the action, is the image of the stabilizer of
+`x` in `G`, which always contains `K`. -/
+theorem isCancelSMul_quotientKerToPermHom_iff :
+    IsCancelSMul (G ⧸ (toPermHom G X).ker) X ↔ ∀ x : X, stabilizer G x = (toPermHom G X).ker := by
+  rw [isCancelSMul_iff_eq_one_of_smul_eq]
+  refine ⟨fun h x ↦ le_antisymm (fun g hg ↦ ?_) fun g hg ↦ ?_, fun h q x hq ↦ ?_⟩
+  · exact (QuotientGroup.eq_one_iff g).1 (h _ x (mem_stabilizer_iff.1 hg))
+  · exact mem_stabilizer_iff.2 (mem_ker_toPermHom_iff.1 hg x)
+  · induction q using QuotientGroup.induction_on with | H g =>
+    exact (QuotientGroup.eq_one_iff g).2 ((h x).le (mem_stabilizer_iff.2 hq))
 
 /-- The projection onto the faithful quotient restricts to a homomorphism of stabilizers. -/
 def effectiveStabilizerMap (x : X) :

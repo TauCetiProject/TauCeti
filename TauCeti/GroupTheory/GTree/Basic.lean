@@ -13,6 +13,7 @@ public import Mathlib.Algebra.Group.Subgroup.Actions
 public import Mathlib.Algebra.Group.Subgroup.ZPowers.Basic
 public import Mathlib.Algebra.Group.Action.Pointwise.Set.Basic
 import TauCeti.Algebra.Group.Subgroup.Map
+import TauCeti.Combinatorics.Graph.Serre.Between
 
 /-!
 # Group actions on trees
@@ -23,15 +24,18 @@ such actions.
 
 * The quotient graph `T / G` of a `G`-tree (`GTree.quotient`) has the orbits of vertices and
   of darts as its vertices and darts; it is connected, and the projection `GTree.quotientMap`
-  onto it is surjective with the orbits as fibres.
+  onto it is surjective with the orbits as fibres. It has finitely many vertices (darts) as soon
+  as a finite set of vertices (darts) meets every orbit.
 * An element is *elliptic* when it fixes a vertex and *hyperbolic* otherwise; a subgroup is
-  elliptic when it fixes a vertex. The vertices fixed by an element or a subgroup form a convex
-  set, an elliptic subgroup fixes a vertex of every nonempty convex set of vertices it preserves,
-  and a `G`-set whose point stabilizers are elliptic maps equivariantly to the vertices. An
-  element is elliptic exactly when its translation length `ℓ(g) = min_v d(v, g v)` vanishes.
-  Translation length is invariant under conjugation and inversion, it does not increase along an
-  equivariant map that does not increase distances, and equivariantly isomorphic trees have the
-  same translation lengths. A vertex `x` is moved by
+  elliptic when it fixes a vertex. The stabilizer of a dart fixes a dart of a `G`-tree `T'` as
+  soon as an equivariant map to `T'` sends the ends of the dart to distinct vertices
+  (`GTree.exists_stabilizer_le_of_apply_ne`). The vertices fixed by an element or a subgroup form
+  a convex set, an elliptic subgroup fixes a vertex of every nonempty convex set of vertices it
+  preserves, and a `G`-set whose point stabilizers are elliptic maps equivariantly to the
+  vertices. An element is elliptic exactly when its translation length `ℓ(g) = min_v d(v, g v)`
+  vanishes. Translation length is invariant under conjugation and inversion, it does not increase
+  along an equivariant map that does not increase distances, and equivariantly isomorphic trees
+  have the same translation lengths. A vertex `x` is moved by
   exactly `ℓ(g)` if and only if the reduced path from `x` to `g • x` is followed by its translate
   under `g` without backtracking; the translates of the path by the powers of `g` then line up
   into a reduced path, so `d(x, gⁿ x) = n d(x, g x)`, and `g` is hyperbolic as soon as it moves
@@ -206,6 +210,25 @@ theorem quotientMap_mapE_eq_iff {e f : T.E} :
 @[simp] theorem quotientMap_mapE_smul (g : G) (e : T.E) :
     T.quotientMap.mapE (g • e) = T.quotientMap.mapE e :=
   SerreGraph.quotientMap_mapE_smul g e
+
+/-- If a finite set of vertices meets every orbit, the quotient graph has finitely many
+vertices. -/
+theorem finite_quotient_V_of_forall_exists_smul_mem {K : Set T.V} (hK : K.Finite)
+    (h : ∀ v : T.V, ∃ g : G, g • v ∈ K) : Finite T.quotient.V := by
+  have := hK.to_subtype
+  refine Finite.of_surjective (fun k : K => T.quotientMap.mapV k) fun b => ?_
+  obtain ⟨v, rfl⟩ := T.quotientMap_mapV_surjective b
+  obtain ⟨g, hg⟩ := h v
+  exact ⟨⟨g • v, hg⟩, quotientMap_mapV_smul g v⟩
+
+/-- If a finite set of darts meets every orbit, the quotient graph has finitely many darts. -/
+theorem finite_quotient_E_of_forall_exists_smul_mem {K : Set T.E} (hK : K.Finite)
+    (h : ∀ e : T.E, ∃ g : G, g • e ∈ K) : Finite T.quotient.E := by
+  have := hK.to_subtype
+  refine Finite.of_surjective (fun k : K => T.quotientMap.mapE k) fun b => ?_
+  obtain ⟨e, rfl⟩ := T.quotientMap_mapE_surjective b
+  obtain ⟨g, hg⟩ := h e
+  exact ⟨⟨g • e, hg⟩, quotientMap_mapE_smul g e⟩
 
 end Quotient
 
@@ -393,21 +416,15 @@ preserves: the vertex of the set nearest to a fixed vertex. -/
 theorem IsEllipticSubgroup.exists_fixed_mem_of_isConvex {H : Subgroup G}
     (hH : T.IsEllipticSubgroup H) {C : Set T.V} (hC : T.IsConvex C) (hne : C.Nonempty)
     (hinv : ∀ h ∈ H, ∀ x ∈ C, h • x ∈ C) : ∃ x ∈ C, ∀ h ∈ H, h • x = x := by
-  -- Let `a` be a vertex of `C` nearest to a vertex `v` fixed by `H`, and `h ∈ H`. The reduced path
-  -- from `v` to `a` meets `C` only at its end, so it continues to `h • a` without backtracking;
-  -- since `h • a` is as near to `v` as `a`, the continuation is trivial.
+  -- Let `a` be a vertex of `C` nearest to a vertex `v` fixed by `H`, and `h ∈ H`. Then `a` lies
+  -- between `v` and `h • a`, which is as near to `v` as `a`; so `h • a = a`.
   obtain ⟨v, hv⟩ := isEllipticSubgroup_iff_forall.mp hH
   obtain ⟨a, ha, hmin⟩ := exists_forall_dist_le hne v
   refine ⟨a, ha, fun h hh => ?_⟩
-  obtain ⟨q, hq, -⟩ := T.isTree.existsUnique_isReduced v a
-  obtain ⟨r, hr, -⟩ := T.isTree.existsUnique_isReduced a (h • a)
-  have hqr := T.isAcyclic.dist_eq_length (hC.isReduced_comp ha (hinv h hh a ha) hq
-    (fun e he => T.isAcyclic.src_notMem_of_forall_dist_le hmin hq (List.mem_of_mem_getLast? he))
-    hr)
+  have hb := (hC.isBetween_of_forall_dist_le ha (fun b hb _ => hmin b hb) (hinv h hh a ha)
+    (T.nonempty_path _ _) (T.nonempty_path _ _)).dist_add_dist
   have hdist := T.dist_smul h v a
   rw [hv h hh] at hdist
-  rw [Quiver.Path.length_comp, ← T.isAcyclic.dist_eq_length hq,
-    ← T.isAcyclic.dist_eq_length hr] at hqr
   exact ((dist_eq_zero_iff (T.nonempty_path _ _)).mp (by lia)).symm
 
 /-- A `G`-set whose point stabilizers are elliptic in `T` has an equivariant map to the vertices
@@ -486,6 +503,17 @@ theorem exists_src_eq_and_stabilizer_inf_le {v w : T.V} (h : v ≠ w) :
     smul_vertex_def] at hg
   rw [mem_stabilizer_iff, smul_dart_def]
   exact Aut.smul_eq_of_mem_darts T.isTree.isAcyclic _ hg.1 hg.2 hp (List.mem_of_mem_head? he)
+
+/-- If an equivariant map separates the two ends of a dart, the stabilizer of the dart fixes a
+dart of the target. -/
+theorem exists_stabilizer_le_of_apply_ne {T' : GTree.{u', v'} G} (f : T.V →[G] T'.V) {e : T.E}
+    (he : f (T.src e) ≠ f (T.tgt e)) : ∃ e' : T'.E, stabilizer G e ≤ stabilizer G e' := by
+  -- The stabilizer of `e` fixes both ends of `e`, hence their images under `f`.
+  have hf (x : T.V) : stabilizer G x ≤ stabilizer G (f x) := fun g hg => by
+    rw [mem_stabilizer_iff, ← map_smul, mem_stabilizer_iff.mp hg]
+  obtain ⟨e', -, he'⟩ := exists_src_eq_and_stabilizer_inf_le he
+  exact ⟨e', (le_inf ((T.stabilizer_dart_le_stabilizer_src e).trans (hf _))
+    ((T.stabilizer_dart_le_stabilizer_tgt e).trans (hf _))).trans he'⟩
 
 /-- If the vertex stabilizers of a `G`-tree are trivial, only the trivial subgroup is elliptic. -/
 theorem isEllipticSubgroup_iff_eq_bot (h : ∀ v : T.V, stabilizer G v = ⊥) {H : Subgroup G} :
@@ -699,7 +727,7 @@ theorem dist_pow_smul_eq_mul {g : G} {x : T.V} {p : T.Path x (g • x)}
       refine ⟨(Quiver.Path.nil : T.Path x x).cast rfl (by rw [pow_zero, one_smul]), ?_, ?_, ?_⟩
       · rw [Path.isReduced_cast]
         exact Path.isReduced_nil _ x
-      · rw [← Path.length_darts, Path.darts_cast, Path.darts_nil, List.length_nil, zero_mul]
+      · simp
       · simp
     | succ n ih =>
       obtain ⟨q, hq, hqlen, hqlast⟩ := ih
@@ -714,8 +742,7 @@ theorem dist_pow_smul_eq_mul {g : G} {x : T.V} {p : T.Path x (g • x)}
         rw [hr'darts, List.head?_map, Option.mem_def, Option.map_eq_some_iff] at hf
         obtain ⟨f, hf, rfl⟩ := hf
         exact hqlast e he f hf
-      · rw [Quiver.Path.length_comp, hqlen, ← Path.length_darts _ r', hr'darts,
-          List.length_map, Path.length_darts, Nat.succ_mul]
+      · simp [r', hqlen, add_one_mul]
       · intro e he f hf
         cases hl : (Path.darts T.toSerreGraph p).getLast? with
         | none => simp [List.getLast?_eq_none_iff.mp hl] at hf

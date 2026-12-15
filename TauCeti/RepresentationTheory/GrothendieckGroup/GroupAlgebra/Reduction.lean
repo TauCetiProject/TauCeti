@@ -30,6 +30,8 @@ where `W` is an abelian group, and the residue field `k` of a discrete valuation
 
 * `TauCeti.reductionK0_congr`: equivalent representations have equal reduction classes.
 * `TauCeti.reductionK0_eq_zero_of_subsingleton`: the reduction class of a zero module is zero.
+* `TauCeti.exactK0_of_asModuleFG_baseChange`: the reduction class is the class of the
+  bundled module `Representation.asModuleFG` of the base-changed representation.
 -/
 
 public section
@@ -43,13 +45,6 @@ universe u
 
 variable (k : Type u) [CommRing k] {G : Type u} [Monoid G] {O : Type*} [CommRing O] [Algebra O k]
 
-/-- The module of a reduction `k ⊗_O W` that is finitely generated over `k`, for instance because
-`W` is finitely generated over `O`, is finitely generated over `k[G]`. -/
-instance instModuleFiniteAsModuleBaseChange {W : Type u} [AddCommGroup W] [Module O W]
-    [Module.Finite k (k ⊗[O] W)] (ρ : Representation O G W) :
-    Module.Finite k[G] (Representation.baseChange k ρ).asModule :=
-  Module.Finite.of_restrictScalars_finite k k[G] _
-
 variable {W : Type u} [AddCommGroup W] [Module O W] [Module.Finite k (k ⊗[O] W)]
 
 /-- **The reduction class** of a representation `ρ` of `G` on an `O`-module `W` whose reduction
@@ -58,11 +53,19 @@ the class in `G₀(k[G])` of its scalar extension `k ⊗_O W`, with `G` acting o
 For `O = ℤ`, `W` is an abelian group. -/
 noncomputable def reductionK0 (ρ : Representation O G W) :
     ExactK0 (finiteModulesExactStructure k[G]) :=
-  ExactK0.of (FGModuleCat.of k[G] (Representation.baseChange k ρ).asModule)
+  ExactK0.of (Representation.asModuleFG (Representation.baseChange k ρ))
 
 /-- The reduction class is the class of the `k[G]`-module of the base-changed representation. -/
 theorem reductionK0_def (ρ : Representation O G W) :
     reductionK0 k ρ = ExactK0.of (FGModuleCat.of k[G] (Representation.baseChange k ρ).asModule) :=
+  (rfl)
+
+/-- The reduction class is the class of the bundled module of the base-changed
+representation. -/
+@[simp]
+theorem exactK0_of_asModuleFG_baseChange (ρ : Representation O G W) :
+    ExactK0.of (Representation.asModuleFG (Representation.baseChange k ρ)) =
+      reductionK0 k ρ :=
   (rfl)
 
 /-- Equivalent scalar extensions have equal reduction classes. -/
@@ -90,5 +93,25 @@ theorem reductionK0_eq_zero_of_subsingleton [Subsingleton W] (ρ : Representatio
     (ModuleCat.isFG k[G]).ι _
       (ModuleCat.isZero_of_subsingleton
         (ModuleCat.of k[G] (Representation.baseChange k ρ).asModule))
+
+section Prod
+
+variable {W X : Type u} [AddCommGroup W] [Module O W] [AddCommGroup X] [Module O X]
+
+/-- **The reduction class of a product.** The reduction of a direct sum (product) of two
+representations has class the sum of the classes of the reductions. -/
+theorem reductionK0_prod [Module.Finite k (k ⊗[O] W)] [Module.Finite k (k ⊗[O] X)]
+    (ρ : Representation O G W) (σ : Representation O G X) :
+    letI : Module.Finite k (k ⊗[O] (W × X)) :=
+      Module.Finite.equiv (TensorProduct.prodRight O k k W X).symm
+    reductionK0 k (ρ.prod σ) = reductionK0 k ρ + reductionK0 k σ := by
+  let : Module.Finite k (k ⊗[O] (W × X)) :=
+    Module.Finite.equiv (TensorProduct.prodRight O k k W X).symm
+  rw [reductionK0_def, reductionK0_def, reductionK0_def, ← exactK0_fgModuleCat_prod]
+  refine ExactK0.of_congr (LinearEquiv.toFGModuleCatIso (R := k[G])
+    ((Representation.asModuleLinearEquivOfEquiv (Representation.baseChangeProdEquiv ρ σ)).trans
+      (Representation.prodAsModuleEquiv _ _)))
+
+end Prod
 
 end TauCeti

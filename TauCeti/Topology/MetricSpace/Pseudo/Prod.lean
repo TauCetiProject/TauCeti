@@ -23,7 +23,12 @@ of a set with a ball about a common centre, is injective on their union, since o
 
 In `ℝ × ℝ` with the sup distance, every point is within `1 / 2` of the integer point obtained by
 rounding its coordinates (`Prod.dist_round_le`), so the open unit balls about the integer points
-cover the plane.
+cover the plane. A ball of radius `r` about `w` lies in the half-space `s ≥ σ` once
+`σ ≤ w.1 - r` (`Prod.ball_subset_Ici_prod`), which is how balls are kept inside half-cylinders
+that exhaust a cylinder: if `σₙ → -∞`, every ball eventually lies in the half-spaces `s ≥ σₙ`
+(`Filter.Tendsto.eventually_ball_subset_Ici_prod`). In the same way balls are kept inside bands
+`σ ≤ s ≤ τ` (`Prod.ball_subset_Icc_prod`), and if moreover `τₙ → ∞`, every ball eventually lies in
+the bands `σₙ ≤ s ≤ τₙ` (`Filter.Tendsto.eventually_ball_subset_Icc_prod`), as for long necks.
 
 A neighbourhood of `(t, x)` in a product contains every point `(s, y)` with `dist s t < r` and
 `y ∈ ball x r` for small `r > 0`, and `r` can be chosen so that a function continuous at `x` also
@@ -56,6 +61,38 @@ for the sup distance. -/
 theorem Prod.dist_round_le (y : ℝ × ℝ) : dist y ((round y.1 : ℝ), (round y.2 : ℝ)) ≤ 1 / 2 := by
   rw [Prod.dist_eq, Real.dist_eq, Real.dist_eq]
   exact max_le (abs_sub_round _) (abs_sub_round _)
+
+/-- In `ℝ × Y`, with the sup distance, the ball of radius `r` about `w` lies in the half-space
+`[σ, ∞) × Y` as soon as `σ ≤ w.1 - r`. -/
+theorem Prod.ball_subset_Ici_prod {Y : Type*} [PseudoMetricSpace Y] {σ r : ℝ} {w : ℝ × Y}
+    (h : σ ≤ w.1 - r) : Metric.ball w r ⊆ Ici σ ×ˢ univ := by
+  intro y hy
+  rw [Metric.mem_ball, Prod.dist_eq, max_lt_iff, Real.dist_eq] at hy
+  exact ⟨mem_Ici.2 (h.trans (sub_lt_comm.1 (abs_sub_lt_iff.1 hy.1).2).le), mem_univ _⟩
+
+/-- If `σ` tends to `-∞` along `l`, then eventually along `l` the ball of radius `r` about `w` in
+`ℝ × Y`, with the sup distance, lies in the half-space `[σ n, ∞) × Y`. -/
+theorem Filter.Tendsto.eventually_ball_subset_Ici_prod {α Y : Type*} [PseudoMetricSpace Y]
+    {l : Filter α} {σ : α → ℝ} (hσ : Tendsto σ l atBot) (w : ℝ × Y) (r : ℝ) :
+    ∀ᶠ n in l, Metric.ball w r ⊆ Ici (σ n) ×ˢ univ :=
+  (hσ.eventually_le_atBot (w.1 - r)).mono fun _ ↦ Prod.ball_subset_Ici_prod
+
+/-- In `ℝ × Y`, with the sup distance, the ball of radius `r` about `w` lies in the band
+`[σ, τ] × Y` as soon as `σ ≤ w.1 - r` and `w.1 + r ≤ τ`. -/
+theorem Prod.ball_subset_Icc_prod {Y : Type*} [PseudoMetricSpace Y] {σ τ r : ℝ} {w : ℝ × Y}
+    (hσ : σ ≤ w.1 - r) (hτ : w.1 + r ≤ τ) : Metric.ball w r ⊆ Icc σ τ ×ˢ univ := by
+  intro y hy
+  rw [Metric.mem_ball, Prod.dist_eq, max_lt_iff, Real.dist_eq] at hy
+  obtain ⟨h₁, h₂⟩ := abs_sub_lt_iff.1 hy.1
+  exact ⟨⟨by linarith, by linarith⟩, mem_univ _⟩
+
+/-- If `σ` tends to `-∞` and `τ` to `∞` along `l`, then eventually along `l` the ball of radius `r`
+about `w` in `ℝ × Y`, with the sup distance, lies in the band `[σ n, τ n] × Y`. -/
+theorem Filter.Tendsto.eventually_ball_subset_Icc_prod {α Y : Type*} [PseudoMetricSpace Y]
+    {l : Filter α} {σ τ : α → ℝ} (hσ : Tendsto σ l atBot) (hτ : Tendsto τ l atTop) (w : ℝ × Y)
+    (r : ℝ) : ∀ᶠ n in l, Metric.ball w r ⊆ Icc (σ n) (τ n) ×ˢ univ :=
+  ((hσ.eventually_le_atBot (w.1 - r)).and (hτ.eventually_ge_atTop (w.1 + r))).mono
+    fun _ h ↦ Prod.ball_subset_Icc_prod h.1 h.2
 
 namespace TauCeti
 

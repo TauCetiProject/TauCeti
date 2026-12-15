@@ -41,8 +41,8 @@ lemma compUnit_toPaths (adj₁ : f₁ ⊣ g₁) (adj₂ : f₂ ⊣ g₂) :
       (adj₁.unit : 𝟙 a ⟶ f₁ ≫ g₁) ≫ (ρ_ f₁).inv ▷ g₁ ≫ (f₁ ◁ adj₂.unit) ▷ g₁ ≫
         (α_ f₁ f₂ g₂).inv ▷ g₁ := by
   rw [compUnit_eq]
-  simp only [Strict.rightUnitor_eqToIso (B := Paths B),
-    Strict.associator_eqToIso (B := Paths B)]
+  simp only [Strict.rightUnitor_eqToIso (B := TauCeti.Bicategory.Paths B),
+    Strict.associator_eqToIso (B := TauCeti.Bicategory.Paths B)]
   -- These comparisons are reflexive for singleton paths; erase them before evaluation.
   erw [eqToIso_refl, eqToIso_refl, eqToIso_refl]
   simp only [Iso.refl_inv, Iso.refl_hom]
@@ -64,8 +64,8 @@ lemma compCounit_toPaths (adj₁ : f₁ ⊣ g₁) (adj₂ : f₂ ⊣ g₂) :
       (α_ g₂ g₁ f₁).hom ▷ f₂ ≫ (g₂ ◁ adj₁.counit) ▷ f₂ ≫
         (ρ_ g₂).hom ▷ f₂ ≫ adj₂.counit := by
   rw [compCounit_eq]
-  simp only [Strict.rightUnitor_eqToIso (B := Paths B),
-    Strict.associator_eqToIso (B := Paths B)]
+  simp only [Strict.rightUnitor_eqToIso (B := TauCeti.Bicategory.Paths B),
+    Strict.associator_eqToIso (B := TauCeti.Bicategory.Paths B)]
   -- These comparisons are reflexive for singleton paths; erase them before evaluation.
   erw [eqToIso_refl, eqToIso_refl, eqToIso_refl]
   simp only [Iso.refl_inv, Iso.refl_hom]

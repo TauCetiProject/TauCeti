@@ -104,8 +104,8 @@ def _root_.SchwartzMap.periodicKernel (σ : 𝓢(EuclideanSpace ℝ d, ℂ)) : C
 theorem _root_.SchwartzMap.periodicKernel_apply (σ : 𝓢(EuclideanSpace ℝ d, ℂ))
     (z : UnitAddTorus d) :
     σ.periodicKernel z = ∑' n : d → ℤ, σ (latticePoint n) * mFourier n z := by
-  rw [SchwartzMap.periodicKernel, ← ContinuousMap.tsum_apply (summable_smul_mFourier σ)]
-  simp only [ContinuousMap.smul_apply, smul_eq_mul]
+  rw [SchwartzMap.periodicKernel, tsum_apply (summable_smul_mFourier σ)]
+  simp only [smul_apply, smul_eq_mul]
 
 /-- The Fourier coefficients of the periodic kernel are the values `σ(n)` of the symbol at the
 integer points. -/
@@ -155,18 +155,11 @@ theorem mFourier_euclidean_apply (n : d → ℤ) (x : EuclideanSpace ℝ d) :
   ring
 
 -- Mathlib's Fourier basis `mFourierBasis` lives on `L²` for the product of the Haar probability
--- measures on the circle factors, given by this instance; use it here so that the multipliers act
--- on that same space.
-attribute [local instance 2000] instMeasureSpaceUnitAddCircle
-
--- The two facts about this measure that Mathlib records with file-local instances: it is a Haar
--- measure and a probability measure. They make the volume on the torus translation and negation
+-- measures on the circle factors, the volume this scope gives; use it here so that the
+-- multipliers act on that same space. The scope also records that this measure is a Haar measure
+-- and a probability measure, which makes the volume on the torus translation and negation
 -- invariant, as convolution on the torus needs.
-local instance : Measure.IsAddHaarMeasure (volume : Measure UnitAddCircle) :=
-  inferInstanceAs (Measure.IsAddHaarMeasure AddCircle.haarAddCircle)
-
-local instance : IsProbabilityMeasure (volume : Measure UnitAddCircle) :=
-  inferInstanceAs (IsProbabilityMeasure AddCircle.haarAddCircle)
+open scoped TauCeti.UnitAddTorus.Haar
 
 local notation "L²(" α ")" => Lp ℂ 2 (volume : Measure α)
 
@@ -226,7 +219,7 @@ private theorem fourierMultiplier_ae_eq_convolution (hm : ∀ n, m n = σ (latti
   rw [hL2]
   refine (ContinuousMap.coeFn_toLp volume _).trans (Filter.Eventually.of_forall fun x ↦ ?_)
   rw [periodicKernel_convolution_apply σ ((Lp.memLp f).integrable one_le_two),
-    ← ContinuousMap.tsum_apply hc]
+    tsum_apply hc]
   simp [c, hm]
 
 /-! ### The `Lᵖ` bound -/
@@ -245,7 +238,7 @@ theorem _root_.SchwartzMap.eLpNorm_periodicKernel_convolution_le {E : Type*}
         gcongr
         · exact ContinuousLinearMap.opENorm_lsmul_le
         -- The bound is stated for the global volume, the product of the Haar probability
-        -- measures, which is by definition the volume given by the local instance here.
+        -- measures, which is by definition the volume given by the open scope here.
         · have h := σ.eLpNorm_periodicKernel_le
           rwa [volume_eq_pi_haarAddCircle] at h
     _ = _ := by rw [one_mul]

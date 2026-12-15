@@ -8,6 +8,8 @@ module
 public import Mathlib.Algebra.Exact.Basic
 public import Mathlib.LinearAlgebra.Basis.Prod
 public import Mathlib.LinearAlgebra.Determinant
+import TauCeti.LinearAlgebra.Exact
+import TauCeti.LinearAlgebra.LinearMap.Range
 
 /-!
 # Bases of the middle term of a short exact sequence, with arbitrary lifts
@@ -38,6 +40,8 @@ transition matrix between two such bases is block upper triangular
   `Fin.append s (f ∘ a)`.
 * `Module.Basis.exists_coe_eq_append_lift`: for surjective `g`, some lifts `s` of `c` give such a
   basis `Fin.append (f ∘ a) s`.
+* `Module.Basis.exists_coe_eq_append_sixTerm`: iterating this along a six-term exact sequence
+  `0 → A₁ → ⋯ → A₆ → 0` gives bases of `A₂`, …, `A₅` adapted to the sequence.
 * `Module.Basis.ofExactLift_det_eq_mul`: the determinant with respect to such a basis of a family
   made of images of a family `x` of `A` and of lifts of a family `y` of `C` is
   `a.det x * c.det y`.
@@ -177,6 +181,47 @@ theorem exists_coe_eq_append_lift (hg : Function.Surjective g) {m n : ℕ} (a : 
     coe_reindex_ofExactLift hf hfg a c _ fun _ ↦ Function.surjInv_eq hg _⟩
 
 end Semiring
+
+section Ring
+
+variable {R A₁ A₂ A₃ A₄ A₅ A₆ : Type*} [Ring R] [AddCommGroup A₁] [Module R A₁] [AddCommGroup A₂]
+  [Module R A₂] [AddCommGroup A₃] [Module R A₃] [AddCommGroup A₄] [Module R A₄] [AddCommGroup A₅]
+  [Module R A₅] [AddCommGroup A₆] [Module R A₆] {f₁ : A₁ →ₗ[R] A₂} {f₂ : A₂ →ₗ[R] A₃}
+  {f₃ : A₃ →ₗ[R] A₄} {f₄ : A₄ →ₗ[R] A₅} {f₅ : A₅ →ₗ[R] A₆}
+
+/-- **Bases adapted to a six-term exact sequence.** For an exact sequence
+`0 → A₁ → A₂ → A₃ → A₄ → A₅ → A₆ → 0`, a basis `b₁` of `A₁`, bases `B₂`, `B₃`, `B₄` of the ranges
+of `f₂`, `f₃`, `f₄` and a basis `b₆` of `A₆` give families `v`, `w`, `x`, `y` and bases
+`(f₁ ∘ b₁, v)`, `(f₂ ∘ v, w)`, `(f₃ ∘ w, x)` and `(f₄ ∘ x, y)` of `A₂`, …, `A₅`, with
+`f₅ ∘ y = b₆`. Of the lift equations only `f₅ ∘ y = b₆` is stated: the bases `B₂`, `B₃`, `B₄`
+(which `v`, `w`, `x` lift in the proof) only fix the block lengths. -/
+theorem exists_coe_eq_append_sixTerm (hf₁ : Function.Injective f₁) (h₁₂ : Function.Exact f₁ f₂)
+    (h₂₃ : Function.Exact f₂ f₃) (h₃₄ : Function.Exact f₃ f₄) (h₄₅ : Function.Exact f₄ f₅)
+    (hf₅ : Function.Surjective f₅) {a₁ r₂ r₃ r₄ a₆ : ℕ} (b₁ : Basis (Fin a₁) R A₁)
+    (B₂ : Basis (Fin r₂) R (LinearMap.range f₂)) (B₃ : Basis (Fin r₃) R (LinearMap.range f₃))
+    (B₄ : Basis (Fin r₄) R (LinearMap.range f₄)) (b₆ : Basis (Fin a₆) R A₆) :
+    ∃ (v : Fin r₂ → A₂) (w : Fin r₃ → A₃) (x : Fin r₄ → A₄) (y : Fin a₆ → A₅)
+      (c₂ : Basis (Fin (a₁ + r₂)) R A₂) (c₃ : Basis (Fin (r₂ + r₃)) R A₃)
+      (c₄ : Basis (Fin (r₃ + r₄)) R A₄) (c₅ : Basis (Fin (r₄ + a₆)) R A₅),
+      ⇑c₂ = Fin.append (f₁ ∘ b₁) v ∧ ⇑c₃ = Fin.append (f₂ ∘ v) w ∧
+        ⇑c₄ = Fin.append (f₃ ∘ w) x ∧ ⇑c₅ = Fin.append (f₄ ∘ x) y ∧ f₅ ∘ y = b₆ := by
+  obtain ⟨v, c₂, hv, hc₂⟩ := exists_coe_eq_append_lift hf₁ h₁₂.rangeRestrict
+    f₂.surjective_rangeRestrict b₁ B₂
+  obtain ⟨w, c₃, hw, hc₃⟩ := exists_coe_eq_append_lift
+    (LinearMap.range f₂).injective_subtype h₂₃.range_subtype.rangeRestrict
+    f₃.surjective_rangeRestrict B₂ B₃
+  obtain ⟨x, c₄, hx, hc₄⟩ := exists_coe_eq_append_lift
+    (LinearMap.range f₃).injective_subtype h₃₄.range_subtype.rangeRestrict
+    f₄.surjective_rangeRestrict B₃ B₄
+  obtain ⟨y, c₅, hy, hc₅⟩ := exists_coe_eq_append_lift
+    (LinearMap.range f₄).injective_subtype h₄₅.range_subtype hf₅ B₄ b₆
+  -- The first blocks of `c₃`, `c₄`, `c₅` are the lifts of the previous step, mapped forward.
+  rw [← hv, LinearMap.subtype_comp_rangeRestrict_comp] at hc₃
+  rw [← hw, LinearMap.subtype_comp_rangeRestrict_comp] at hc₄
+  rw [← hx, LinearMap.subtype_comp_rangeRestrict_comp] at hc₅
+  exact ⟨v, w, x, y, c₂, c₃, c₄, c₅, hc₂, hc₃, hc₄, hc₅, hy⟩
+
+end Ring
 
 section CommSemiring
 

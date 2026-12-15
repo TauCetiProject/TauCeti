@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Toric.Delzant.FacetRing.Basic
+public import TauCeti.Geometry.Toric.Delzant.FacetRing.PointClass
 public import TauCeti.Geometry.Toric.Delzant.Prod
 public import TauCeti.RingTheory.TensorProduct.Quotient
 
@@ -52,6 +52,13 @@ For a product of two standard simplices of sizes `a, b > 0`, the moment polytope
 (`TauCeti.Toric.facetRingSimplexProdEquiv_mk_neg_supportClass`). For `m = n = 1` the polytope is
 the rectangle `[0, a] × [0, b]` of `S² × S²`, and the ring is `k[x] ⧸ (x ^ 2) ⊗[k] k[y] ⧸ (y ^ 2)`.
 
+The facets through a point `(y, y')` of the product are those of `y` and those of `y'`, so its
+monomial is the product of the images of their monomials
+(`TauCeti.Toric.activeMonomial_coprod`). At a vertex `(v, v')` of a product of Delzant polytopes
+this says that the point class of the product is the product of the images of the point classes of
+the factors under `D j ↦ D (inl j)` and `D j' ↦ D (inr j')`
+(`TauCeti.Toric.IsDelzant.pointClass_prod`).
+
 ## Main results
 
 * `TauCeti.Toric.isNonface_prod_iff`: the nonfaces of a product.
@@ -60,6 +67,7 @@ the rectangle `[0, a] × [0, b]` of `S² × S²`, and the ring is `k[x] ⧸ (x ^
 * `TauCeti.Toric.facetRingProdEquiv`: the facet ring of a product is the tensor product of the
   facet rings of the factors.
 * `TauCeti.Toric.facetRingProdEquiv_mk_supportClass`: the support class of a product.
+* `TauCeti.Toric.IsDelzant.pointClass_prod`: the point class of a product.
 * `TauCeti.Toric.facetRingSimplexProdEquiv`: the facet ring of a product of two simplices.
 
 ## References
@@ -137,8 +145,10 @@ private theorem rename_inr_prod_mem_stanleyReisnerIdeal {t : Finset ι'}
 ideals of the factors under `D j ↦ D (inl j)` and `D j' ↦ D (inr j')`. -/
 theorem stanleyReisnerIdeal_prod :
     stanleyReisnerIdeal (i.prodMap i') (prodNormal u u') (Sum.elim c c') k =
-      (stanleyReisnerIdeal i u c k).map (rename Sum.inl) ⊔
-        (stanleyReisnerIdeal i' u' c' k).map (rename Sum.inr) := by
+      (stanleyReisnerIdeal i u c k).map (rename (R := k) (Sum.inl : ι → ι ⊕ ι') :
+          MvPolynomial ι k →+* MvPolynomial (ι ⊕ ι') k) ⊔
+        (stanleyReisnerIdeal i' u' c' k).map (rename (R := k) (Sum.inr : ι' → ι ⊕ ι') :
+          MvPolynomial ι' k →+* MvPolynomial (ι ⊕ ι') k) := by
   apply le_antisymm
   · -- The monomial of a nonface is the product of the monomials of its two parts, one of which
     -- is the monomial of a nonface of its factor.
@@ -147,9 +157,13 @@ theorem stanleyReisnerIdeal_prod :
     rw [Finset.prod_sum_eq_prod_toLeft_mul_prod_toRight]
     rcases isNonface_prod_iff.1 hs with h | h
     · refine Ideal.mem_sup_left (Ideal.mul_mem_right _ _ ?_)
-      simpa using Ideal.mem_map_of_mem (rename Sum.inl) (h.prod_mem_stanleyReisnerIdeal (k := k))
+      simpa using Ideal.mem_map_of_mem (rename (R := k) (Sum.inl : ι → ι ⊕ ι') :
+          MvPolynomial ι k →+* MvPolynomial (ι ⊕ ι') k)
+        (h.prod_mem_stanleyReisnerIdeal (k := k))
     · refine Ideal.mem_sup_right (Ideal.mul_mem_left _ _ ?_)
-      simpa using Ideal.mem_map_of_mem (rename Sum.inr) (h.prod_mem_stanleyReisnerIdeal (k := k))
+      simpa using Ideal.mem_map_of_mem (rename (R := k) (Sum.inr : ι' → ι ⊕ ι') :
+          MvPolynomial ι' k →+* MvPolynomial (ι ⊕ ι') k)
+        (h.prod_mem_stanleyReisnerIdeal (k := k))
   · refine sup_le (Ideal.map_le_iff_le_comap.2 ?_) (Ideal.map_le_iff_le_comap.2 ?_) <;>
       rw [stanleyReisnerIdeal_le_iff] <;> intro t ht
     · exact rename_inl_prod_mem_stanleyReisnerIdeal k ht
@@ -183,8 +197,10 @@ theorem rename_inr_linearRelation (ψ : N' →+ k) :
 the factors under `D j ↦ D (inl j)` and `D j' ↦ D (inr j')`. -/
 theorem linearRelationIdeal_prod :
     linearRelationIdeal (prodNormal u u') k =
-      (linearRelationIdeal u k).map (rename Sum.inl) ⊔
-        (linearRelationIdeal u' k).map (rename Sum.inr) := by
+      (linearRelationIdeal u k).map (rename (R := k) (Sum.inl : ι → ι ⊕ ι') :
+          MvPolynomial ι k →+* MvPolynomial (ι ⊕ ι') k) ⊔
+        (linearRelationIdeal u' k).map (rename (R := k) (Sum.inr : ι' → ι ⊕ ι') :
+          MvPolynomial ι' k →+* MvPolynomial (ι ⊕ ι') k) := by
   apply le_antisymm
   · rw [linearRelationIdeal_le_iff]
     intro φ
@@ -194,16 +210,19 @@ theorem linearRelationIdeal_prod :
       (Ideal.mem_map_of_mem _ (linearRelation_mem_linearRelationIdeal u' k _))
   · refine sup_le (Ideal.map_le_iff_le_comap.2 ?_) (Ideal.map_le_iff_le_comap.2 ?_) <;>
       rw [linearRelationIdeal_le_iff] <;> intro ψ
-    · rw [Ideal.mem_comap, rename_inl_linearRelation (u' := u')]
+    · rw [Ideal.mem_comap, RingHom.coe_coe, rename_inl_linearRelation (u' := u')]
       exact linearRelation_mem_linearRelationIdeal _ k _
-    · rw [Ideal.mem_comap, rename_inr_linearRelation (u := u)]
+    · rw [Ideal.mem_comap, RingHom.coe_coe, rename_inr_linearRelation (u := u)]
       exact linearRelation_mem_linearRelationIdeal _ k _
 
 /-- **The ideal of a product presentation** is generated by the images of the ideals of the
 factors under `D j ↦ D (inl j)` and `D j' ↦ D (inr j')`. -/
 theorem facetIdeal_prod :
     facetIdeal (i.prodMap i') (prodNormal u u') (Sum.elim c c') k =
-      (facetIdeal i u c k).map (rename Sum.inl) ⊔ (facetIdeal i' u' c' k).map (rename Sum.inr) := by
+      (facetIdeal i u c k).map (rename (R := k) (Sum.inl : ι → ι ⊕ ι') :
+          MvPolynomial ι k →+* MvPolynomial (ι ⊕ ι') k) ⊔
+        (facetIdeal i' u' c' k).map (rename (R := k) (Sum.inr : ι' → ι ⊕ ι') :
+          MvPolynomial ι' k →+* MvPolynomial (ι ⊕ ι') k) := by
   rw [facetIdeal_def, facetIdeal_def, facetIdeal_def, stanleyReisnerIdeal_prod,
     linearRelationIdeal_prod, Ideal.map_sup, Ideal.map_sup, sup_sup_sup_comm]
 
@@ -211,7 +230,9 @@ theorem facetIdeal_prod :
 map of facet rings `FacetRing Δ → FacetRing (Δ × Δ')`. -/
 theorem facetIdeal_le_comap_rename_inl :
     facetIdeal i u c k ≤
-      (facetIdeal (i.prodMap i') (prodNormal u u') (Sum.elim c c') k).comap (rename Sum.inl) := by
+      (facetIdeal (i.prodMap i') (prodNormal u u') (Sum.elim c c') k).comap
+        (rename (R := k) (Sum.inl : ι → ι ⊕ ι') :
+          MvPolynomial ι k →+* MvPolynomial (ι ⊕ ι') k) := by
   rw [← Ideal.map_le_iff_le_comap, facetIdeal_prod]
   exact le_sup_left
 
@@ -219,7 +240,9 @@ theorem facetIdeal_le_comap_rename_inl :
 induces a map of facet rings `FacetRing Δ' → FacetRing (Δ × Δ')`. -/
 theorem facetIdeal_le_comap_rename_inr :
     facetIdeal i' u' c' k ≤
-      (facetIdeal (i.prodMap i') (prodNormal u u') (Sum.elim c c') k).comap (rename Sum.inr) := by
+      (facetIdeal (i.prodMap i') (prodNormal u u') (Sum.elim c c') k).comap
+        (rename (R := k) (Sum.inr : ι' → ι ⊕ ι') :
+          MvPolynomial ι' k →+* MvPolynomial (ι ⊕ ι') k) := by
   rw [← Ideal.map_le_iff_le_comap, facetIdeal_prod]
   exact le_sup_right
 
@@ -379,5 +402,52 @@ theorem facetRingSimplexProdEquiv_mk_neg_supportClass (ha : 0 < a) (hb : 0 < b) 
     AlgEquiv.coe_toAlgHom, ha', hb', map_one, TensorProduct.tmul_smul, TensorProduct.smul_tmul']
 
 end Simplex
+
+/-! ### The point class of a product -/
+
+section PointClass
+
+variable {i i' u u' c c'}
+
+omit [Fintype ι] [Fintype ι'] in
+/-- The monomial of the facets through a point `y.coprod y'` of the product is the product of the
+images of the monomials of `y` and `y'` under `D j ↦ D (inl j)` and `D j' ↦ D (inr j')`. -/
+theorem activeMonomial_coprod [Finite ι] [Finite ι'] (y : StrongDual ℝ V) (y' : StrongDual ℝ V') :
+    activeMonomial (i.prodMap i') (prodNormal u u') (Sum.elim c c') k (y.coprod y') =
+      rename Sum.inl (activeMonomial i u c k y) *
+        rename Sum.inr (activeMonomial i' u' c' k y') := by
+  classical
+  rw [activeMonomial_eq_prod (F := (toFinite (activeSet (facetPairing i u) c y)).toFinset.disjSum
+      (toFinite (activeSet (facetPairing i' u') c' y')).toFinset), Finset.prod_disjSum,
+    activeMonomial_def, activeMonomial_def, map_prod, map_prod]
+  · simp only [rename_X]
+  · ext (j | j) <;> simp [activeSet_prod]
+
+variable (hΔ : IsDelzant i u c) (hΔ' : IsDelzant i' u' c') (hi : IsIntegralLattice i)
+  (hi' : IsIntegralLattice i')
+include hΔ hΔ' hi hi'
+
+/-- **The point class of a product** is the product of the images of the point classes of the
+factors under `D j ↦ D (inl j)` and `D j' ↦ D (inr j')`: the vertex `(v, v')` of `Δ × Δ'` is the
+transverse intersection of the facets through `v` and through `v'`. -/
+theorem IsDelzant.pointClass_prod :
+    (hΔ.prod hi.injective hi'.injective hΔ').pointClass k (hi.prod hi') =
+      Ideal.quotientMapₐ (facetIdeal (i.prodMap i') (prodNormal u u') (Sum.elim c c') k)
+          (rename Sum.inl) (facetIdeal_le_comap_rename_inl k) (hΔ.pointClass k hi) *
+        Ideal.quotientMapₐ (facetIdeal (i.prodMap i') (prodNormal u u') (Sum.elim c c') k)
+          (rename Sum.inr) (facetIdeal_le_comap_rename_inr k) (hΔ'.pointClass k hi') := by
+  have := hi.finiteDimensional
+  have := hi'.finiteDimensional
+  obtain ⟨v, hv⟩ := hΔ.extremePoints_nonempty
+  obtain ⟨v', hv'⟩ := hΔ'.extremePoints_nonempty
+  have hvv' : v.coprod v' ∈ (facetPolyhedron (i.prodMap i') (prodNormal u u')
+      (Sum.elim c c')).extremePoints ℝ :=
+    (coprod_mem_extremePoints_facetPolyhedron_prod_iff v v').2 ⟨hv, hv'⟩
+  rw [← (hΔ.prod hi.injective hi'.injective hΔ').mk_activeMonomial_eq_pointClass (hi.prod hi')
+      ⟨_, hvv'⟩, ← hΔ.mk_activeMonomial_eq_pointClass hi ⟨v, hv⟩,
+    ← hΔ'.mk_activeMonomial_eq_pointClass hi' ⟨v', hv'⟩, activeMonomial_coprod, map_mul,
+    Ideal.quotient_map_mkₐ, Ideal.quotient_map_mkₐ, Ideal.Quotient.mkₐ_eq_mk]
+
+end PointClass
 
 end TauCeti.Toric

@@ -139,6 +139,9 @@ the curvature four-tensor of `S² × ℝⁿ⁻²` when `u, v` are orthonormal.
   operator norm and orthonormal-basis coordinate expansion for `coordFourTensor`.
 * `TauCeti.FourTensor.isAlgebraicCurvature_planeCurvature`,
   `TauCeti.FourTensor.ricci_planeCurvature`, and `TauCeti.FourTensor.scalar_planeCurvature`.
+* `TauCeti.FourTensor.kulkarniNomizu_eq_sum_planeCurvature`: the Kulkarni–Nomizu product of two
+  forms diagonal in an orthonormal basis `b` is a combination of the tensors
+  `planeCurvature (b i) (b j)` with coefficients the products of their eigenvalues.
 
 ## References
 
@@ -751,6 +754,17 @@ theorem isAlgebraicCurvature_constantCurvature : IsAlgebraicCurvature (constantC
   Submodule.smul_mem (algebraicCurvatureSubmodule V) _
     (isAlgebraicCurvature_kulkarniNomizu isSymm_innerₗ isSymm_innerₗ)
 
+variable (V) in
+/-- The constant-curvature tensor of the unit sphere as an element of
+`algebraicCurvatureSubmodule V`; its nonnegative multiples form the round ray. -/
+def roundTensor : algebraicCurvatureSubmodule V :=
+  ⟨constantCurvature V, mem_algebraicCurvatureSubmodule.mpr isAlgebraicCurvature_constantCurvature⟩
+
+variable (V) in
+@[simp]
+theorem coe_roundTensor : (roundTensor V : FourTensor V) = constantCurvature V :=
+  (rfl)
+
 /-- On a pair `(u, v)`, the constant-curvature tensor is the Gram determinant
 `‖u‖² ‖v‖² - ⟪u, v⟫²`. -/
 theorem constantCurvature_apply_self (u v : V) :
@@ -989,7 +1003,10 @@ theorem curvatureAction_kulkarniNomizu_innerₗ {h k : BilinForm ℝ V} (hh : h.
   have h2 : (∑ p, ∑ q, k (b p) (b q) * ⟪b p, b q⟫_ℝ) = LinearMap.BilinMap.metricTrace k := by
     simp only [orthonormal_iff_ite.mp b.orthonormal, mul_ite, mul_one, mul_zero,
       Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte, LinearMap.BilinMap.metricTrace_eq_sum k b]
-  rw [hexp, h2, h3, h4, ← LinearMap.BilinForm.trace_bilinFormToEnd_comp_bilinFormToEnd b hh]
+  have htrace : LinearMap.trace ℝ V (bilinFormToEnd h ∘ₗ bilinFormToEnd k) =
+      ∑ p, ∑ q, h (b p) (b q) * k (b p) (b q) :=
+    LinearMap.BilinForm.trace_bilinFormToEnd_comp_bilinFormToEnd_of_isSymm b k hh
+  rw [hexp, h2, h3, h4, ← htrace]
   simp only [LinearMap.sub_apply, LinearMap.add_apply, LinearMap.smul_apply, LinearMap.comp_apply,
     innerₗ_apply_apply, smul_eq_mul, H, K]
   ring
@@ -1228,6 +1245,26 @@ theorem scalar_planeCurvature_of_orthonormal {u v : V} (huv : Orthonormal ℝ ![
   have horth : ⟪u, v⟫_ℝ = 0 := huv.2 (by decide : (0 : Fin 2) ≠ 1)
   rw [scalar_planeCurvature, constantCurvature_apply_self, hu, hv, horth]
   ring
+
+/-- **Kulkarni–Nomizu products of diagonal forms.** If the bilinear forms `h` and `k` are
+diagonal in an orthonormal basis `b`, with `h (b i) = αᵢ ⟪b i, ·⟫` and `k (b i) = βᵢ ⟪b i, ·⟫`,
+then `h ⊙ k = ∑ᵢ ∑ⱼ αᵢ βⱼ planeCurvature (b i) (b j)`. In particular, when `h` and `k` are
+positive semidefinite, `h ⊙ k` is a nonnegative combination of the rank-one curvature tensors of
+the coordinate planes. -/
+theorem kulkarniNomizu_eq_sum_planeCurvature {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ V)
+    {h k : BilinForm ℝ V} {α β : ι → ℝ} (hh : ∀ i x, h (b i) x = α i * ⟪b i, x⟫_ℝ)
+    (hk : ∀ i x, k (b i) x = β i * ⟪b i, x⟫_ℝ) :
+    kulkarniNomizu h k = ∑ i, ∑ j, (α i * β j) • planeCurvature (b i) (b j) := by
+  -- Both forms are diagonal in `b`: `h x y = ∑ᵢ αᵢ ⟪bᵢ, x⟫ ⟪bᵢ, y⟫`.
+  have hdiag {B : BilinForm ℝ V} {γ : ι → ℝ} (hB : ∀ i x, B (b i) x = γ i * ⟪b i, x⟫_ℝ) (x y : V) :
+      B x y = ∑ i, γ i * ⟪b i, x⟫_ℝ * ⟪b i, y⟫_ℝ := by
+    conv_lhs => rw [← b.sum_repr' x]
+    simp only [map_sum, map_smul, LinearMap.sum_apply, LinearMap.smul_apply, hB, smul_eq_mul]
+    exact Finset.sum_congr rfl fun i _ ↦ by ring
+  refine ext_vec fun u v z w ↦ ?_
+  simp only [kulkarniNomizu_apply, hdiag hh, hdiag hk, sum_apply, smul_apply, planeCurvature_apply,
+    smul_eq_mul, Finset.sum_mul_sum, ← Finset.sum_add_distrib, ← Finset.sum_sub_distrib]
+  exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring
 
 end PlaneCurvature
 

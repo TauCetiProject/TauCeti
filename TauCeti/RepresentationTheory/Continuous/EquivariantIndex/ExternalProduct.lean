@@ -358,6 +358,17 @@ variable {𝕜 G H V₀ V₁ W₀ W₁ : Type*} [RCLike 𝕜] [Group G] [Group H
   {π₀ : ContRepresentation 𝕜 G V₀} {π₁ : ContRepresentation 𝕜 G V₁}
   {ρ₀ : ContRepresentation 𝕜 H W₀} {ρ₁ : ContRepresentation 𝕜 H W₁}
 
+omit [TopologicalSpace G] [TopologicalSpace H] in
+/-- **The equivariant external product block of Fredholm maps is Fredholm.** This is
+`ContinuousLinearMap.IsFredholm.externalProductBlockCompletion` for the underlying operator of
+`ContIntertwiningMap.externalProductBlockCompletion`. -/
+theorem isFredholm_externalProductBlockCompletion {A : π₀ →ⁱL π₁} {B : ρ₀ →ⁱL ρ₁}
+    (hA : A.toContinuousLinearMap.IsFredholm) (hB : B.toContinuousLinearMap.IsFredholm)
+    (hπ₀ : π₀.IsUnitary) (hπ₁ : π₁.IsUnitary) (hρ₀ : ρ₀.IsUnitary) (hρ₁ : ρ₁.IsUnitary) :
+    (A.externalProductBlockCompletion B hπ₀ hπ₁ hρ₀ hρ₁).toContinuousLinearMap.IsFredholm := by
+  rw [toContinuousLinearMap_externalProductBlockCompletion]
+  exact hA.externalProductBlockCompletion hB
+
 /-- **The equivariant index is multiplicative.** Let `A : π₀ →ⁱL π₁` and `B : ρ₀ →ⁱL ρ₁` be
 Fredholm intertwining maps between strongly continuous unitary representations of groups `G` and
 `H` on Hilbert spaces. The equivariant index of their external product block
@@ -370,9 +381,7 @@ theorem equivariantIndex_externalProductBlockCompletion (A : π₀ →ⁱL π₁
     (hπ₀c : ∀ v, Continuous fun g ↦ π₀ g v) (hπ₁c : ∀ v, Continuous fun g ↦ π₁ g v)
     (hρ₀c : ∀ w, Continuous fun h ↦ ρ₀ h w) (hρ₁c : ∀ w, Continuous fun h ↦ ρ₁ h w) :
     (A.externalProductBlockCompletion B hπ₀ hπ₁ hρ₀ hρ₁).equivariantIndex
-        (by
-          rw [toContinuousLinearMap_externalProductBlockCompletion]
-          exact hA.externalProductBlockCompletion hB)
+        (isFredholm_externalProductBlockCompletion hA hB hπ₀ hπ₁ hρ₀ hρ₁)
         (continuous_withLpProd_apply
           (continuous_externalTensorCompletion_apply hπ₀c hρ₀c hπ₀.exists_norm_le
             hρ₀.exists_norm_le)

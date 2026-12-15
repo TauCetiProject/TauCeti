@@ -340,6 +340,13 @@ instance : MulAction.IsPretransitive PSL(2, ℂ) (UpperHalfSpace ℂ) :=
 
 /-! ### Faithfulness of the projective action and the stabilizer of the base point -/
 
+/-- A point `p` fixed by `A ∈ SL(2, ℂ)` has `denom A p = 1`, since `A` preserves its height. -/
+theorem denom_eq_one_of_smul_eq {A : SL(2, ℂ)} {p : UpperHalfSpace ℂ} (hp : A • p = p) :
+    denom A p = 1 := by
+  have hh := congrArg height hp
+  rw [height_smul, div_eq_iff (denom_ne_zero A p)] at hh
+  exact mul_left_cancel₀ (height_pos p).ne' (by linarith)
+
 /-- A matrix fixing a point `(w, t)` has `J = 1` there and fixes the numerator of the horizontal
 coordinate. -/
 private theorem denom_eq_one_and_of_smul_eq {A : SL(2, ℂ)} {w : ℂ} {t : ℝ} (ht : 0 < t)
@@ -349,10 +356,7 @@ private theorem denom_eq_one_and_of_smul_eq {A : SL(2, ℂ)} {w : ℂ} {t : ℝ}
       (A 0 0 * w + A 0 1) * conj (A 1 0 * w + A 1 1) +
         A 0 0 * conj (A 1 0) * ((t ^ 2 : ℝ) : ℂ) = w := by
   set p : UpperHalfSpace ℂ := mk (WithLp.toLp 2 (w, t)) (by simpa using ht)
-  have hd : denom A p = 1 := by
-    have hh := congrArg height h
-    rw [height_smul, div_eq_iff (denom_ne_zero A p)] at hh
-    exact mul_left_cancel₀ (height_pos p).ne' (by linarith)
+  have hd := denom_eq_one_of_smul_eq h
   have hf := congrArg (fun q : UpperHalfSpace ℂ ↦ (q : WithLp 2 (ℂ × ℝ)).fst) h
   simp only [fst_smul, hd, Complex.ofReal_one, div_one] at hf
   simp only [denom_def, p, coe_mk, height_mk] at hd hf

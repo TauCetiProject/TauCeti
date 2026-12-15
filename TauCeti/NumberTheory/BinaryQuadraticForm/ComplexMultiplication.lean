@@ -34,7 +34,9 @@ with algebraic elliptic-curve endomorphisms is asserted here):
    (`WeierstrassCurve.leftOrder_periodLattice_eq_complexOrder_iff_isRoot_hilbertClassPolynomial`).
 2. **Discriminant uniqueness**: a singular modulus uniquely determines the discriminant of its CM
    order (`eq_of_singularModulus_eq`), so Hilbert class polynomials of distinct discriminants are
-   coprime in `ℂ[X]` (`isCoprime_hilbertClassPolynomial_of_ne`).
+   coprime in `ℂ[X]` (`isCoprime_hilbertClassPolynomial_of_ne`). In particular, since
+   `τ_(-3) = ρ + 2` and `τ_(-4) = i`, `j(τ_D) = 0` exactly for `D = -3` and `j(τ_D) = 1728` exactly
+   for `D = -4` (`j_cmPoint_eq_zero_iff`, `j_cmPoint_eq_1728_iff`).
 3. **Canonical CM points `τ_D` and `f · τ_D`**: for `D < 0`, `cmPoint D` (`i √(-D) / 2` if
    `D ≡ 0 mod 4`, `(3 + i √(-D)) / 2` if `D ≢ 0 mod 4`, following D. H. Shin) and its positive
    multiples `cmPointOfIndex D hD0 f = f · τ_D` have real `j`-invariants (`im_j_cmPoint`,
@@ -43,6 +45,12 @@ with algebraic elliptic-curve endomorphisms is asserted here):
    `cmPointOfIndex D hD0 f` spans the index-`f` suborder `complexOrder (f² D) = ℤ + ℤ · f ω_D` (of
    conductor `f` when `D` is fundamental) with left order `complexOrder (f² D)`
    (`leftOrder_lattice_periodPair_cmPointOfIndex`).
+4. **The ring of integers in the basis `(τ_D, 1)`**: for an imaginary quadratic field `K` of
+   discriminant `D` and a complex embedding `φ`, `φ (𝓞 K) = ℤ τ_D + ℤ`
+   (`exists_map_ringOfIntegers_eq_iff`), and `cmPointRingEquiv` identifies `𝓞 K` with
+   `QuadraticAlgebra ℤ (-C) (-B)` so that `t + s ω` corresponds to the algebraic integer
+   `φ⁻¹(t + s τ_D)`; multiplication by it acts on `ℤ τ_D + ℤ` through the multiplication matrix
+   `!![t - B s, -C s; s, t]` in row coordinates (`map_coe_cmPointRingEquiv_symm_mul`).
 
 ## Main definitions
 
@@ -56,6 +64,8 @@ with algebraic elliptic-curve endomorphisms is asserted here):
 * `TauCeti.BinaryQuadraticForm.cmTraceCoeff`, `TauCeti.BinaryQuadraticForm.cmNormCoeff`,
   `TauCeti.BinaryQuadraticForm.cmForm`, `TauCeti.BinaryQuadraticForm.cmPoint`,
   `TauCeti.BinaryQuadraticForm.cmPointOfIndex`: `τ_D`, its monic form, and `f · τ_D`.
+* `TauCeti.BinaryQuadraticForm.cmPointRingEquiv`: `𝓞 K ≃+* QuadraticAlgebra ℤ (-C) (-B)` with
+  `ω ↦ φ⁻¹(τ_D)`, where `X² + B X + C` is the minimal polynomial of `τ_D`.
 
 ## Main results
 
@@ -65,6 +75,10 @@ with algebraic elliptic-curve endomorphisms is asserted here):
 * `TauCeti.BinaryQuadraticForm.eq_of_singularModulus_eq`,
   `TauCeti.BinaryQuadraticForm.isCoprime_hilbertClassPolynomial_of_ne`: discriminant uniqueness and
   coprimality of Hilbert class polynomials.
+* `TauCeti.BinaryQuadraticForm.j_cmPoint_eq_zero_iff`,
+  `TauCeti.BinaryQuadraticForm.j_cmPoint_eq_1728_iff`: `j(τ_D) = 0` only for `D = -3` and
+  `j(τ_D) = 1728` only for `D = -4`, with the values `j_cmPoint_neg_three` and
+  `j_cmPoint_neg_four`.
 * `TauCeti.BinaryQuadraticForm.cmPoint_quadratic`,
   `TauCeti.BinaryQuadraticForm.lattice_periodPair_cmPoint`,
   `TauCeti.BinaryQuadraticForm.j_cmPoint_neg_natCast`, `TauCeti.BinaryQuadraticForm.im_j_cmPoint`,
@@ -442,6 +456,14 @@ theorem four_mul_cmNormCoeff {D : ℤ} (hD : D % 4 = 0 ∨ D % 4 = 1) :
   · rw [cmTraceCoeff_of_emod_four_eq_zero h0]; omega
   · rw [cmTraceCoeff_of_emod_four_eq_one h1]; omega
 
+/-- For `D ≡ 0, 1 mod 4`, the quadratic algebra
+`QuadraticAlgebra ℤ (-cmNormCoeff D) (-cmTraceCoeff D)`, whose generator `ω` satisfies
+`ω² + B ω + C = 0` like `τ_D`, has discriminant `D`. -/
+theorem discr_neg_cmNormCoeff_neg_cmTraceCoeff {D : ℤ} (hD : D % 4 = 0 ∨ D % 4 = 1) :
+    QuadraticAlgebra.discr (-cmNormCoeff D) (-cmTraceCoeff D) = D := by
+  rw [QuadraticAlgebra.discr_def]
+  linear_combination -four_mul_cmNormCoeff hD
+
 /-- Monic form `x² + cmTraceCoeff D · x y + cmNormCoeff D · y²` (totalized on `ℤ`); has
 discriminant `D` when `D ≡ 0, 1 mod 4`, and is positive definite with root `τ_D` when `D < 0` and
 `D ≡ 0, 1 mod 4`. -/
@@ -693,6 +715,139 @@ theorem j_cmPoint_neg_natCast (n : ℕ) [NeZero n] (hn : (-n : ℤ) % 4 = 0 ∨ 
 
 end CanonicalCMPoint
 
+/-! ### The ring of integers in the basis `(τ_D, 1)` -/
+
+section CMPointModel
+
+open scoped _root_.NumberField
+
+variable {K : Type*} [Field K] [NumberField K]
+
+/-- **The image of `𝓞 K` is `ℤ τ_D + ℤ`.** Under any complex embedding `φ` of an imaginary
+quadratic field `K` of discriminant `D`, a complex number is the image of an algebraic integer
+exactly when it is `t + s τ_D` for integers `s, t`. -/
+theorem exists_map_ringOfIntegers_eq_iff (hK : Module.finrank ℚ K = 2)
+    (hD0 : NumberField.discr K < 0) (φ : K →+* ℂ) (z : ℂ) :
+    (∃ x : 𝓞 K, φ x = z) ↔ ∃ s t : ℤ, (t : ℂ) + s * cmPoint (NumberField.discr K) hD0 = z := by
+  have h := toSubmodule_map_toSubalgebra_intAddMulOrder_eq_lattice_periodPair_cmPointOfIndex
+    hK hD0 1 φ
+  rw [cmPointOfIndex_one] at h
+  have hz : z ∈ (cmPoint (NumberField.discr K) hD0).periodPair.lattice ↔ ∃ x : 𝓞 K, φ x = z := by
+    simp only [← h, Subalgebra.mem_toSubmodule, Subalgebra.mem_map,
+      GlobalNumberFields.NumberFieldOrder.mem_intAddMulOrder, Nat.cast_one, one_mul]
+    refine ⟨fun ⟨_, ⟨m, y, rfl⟩, hxz⟩ ↦ ⟨m + y, by simpa using hxz⟩, fun ⟨x, hxz⟩ ↦
+      ⟨x, ⟨0, x, by simp⟩, hxz⟩⟩
+  rw [← hz, PeriodPair.mem_lattice]
+  simp only [periodPair_ω₁, periodPair_ω₂, mul_one]
+  exact ⟨fun ⟨m, n, h⟩ ↦ ⟨m, n, by rw [← h]; ring⟩, fun ⟨s, t, h⟩ ↦ ⟨s, t, by rw [← h]; ring⟩⟩
+
+omit [NumberField K] in
+/-- Composing the inclusion of `𝓞 K` with a field embedding is injective. -/
+private theorem map_coe_injective (φ : K →+* ℂ) : Function.Injective fun x : 𝓞 K ↦ φ x :=
+  φ.injective.comp NumberField.RingOfIntegers.coe_injective
+
+/-- `τ_D` is the image of an algebraic integer. -/
+private theorem exists_map_eq_cmPoint (hK : Module.finrank ℚ K = 2)
+    (hD0 : NumberField.discr K < 0) (φ : K →+* ℂ) :
+    ∃ x : 𝓞 K, φ x = cmPoint (NumberField.discr K) hD0 :=
+  (exists_map_ringOfIntegers_eq_iff hK hD0 φ _).mpr ⟨1, 0, by simp⟩
+
+/-- The algebraic integer sent to `τ_D` satisfies `x² + B x + C = 0`. -/
+private theorem cmPointPreimage_mul_self (hK : Module.finrank ℚ K = 2)
+    (hD0 : NumberField.discr K < 0) (φ : K →+* ℂ) :
+    (exists_map_eq_cmPoint hK hD0 φ).choose * (exists_map_eq_cmPoint hK hD0 φ).choose =
+      (-cmNormCoeff (NumberField.discr K)) • 1 +
+        (-cmTraceCoeff (NumberField.discr K)) • (exists_map_eq_cmPoint hK hD0 φ).choose := by
+  apply map_coe_injective φ
+  have hq := cmPoint_quadratic hD0 (TauCeti.NumberField.discr_emod_four_eq_zero_or_one K)
+  simp only [zsmul_eq_mul, mul_one]
+  push_cast
+  simp only [map_mul, map_add, map_neg, map_intCast, (exists_map_eq_cmPoint hK hD0 φ).choose_spec]
+  linear_combination hq
+
+/-- The `ℤ`-algebra map `ℤ[ω] → 𝓞 K` sending `ω` to the algebraic integer above `τ_D`. -/
+private noncomputable def cmPointLift (hK : Module.finrank ℚ K = 2)
+    (hD0 : NumberField.discr K < 0) (φ : K →+* ℂ) :
+    QuadraticAlgebra ℤ (-cmNormCoeff (NumberField.discr K)) (-cmTraceCoeff (NumberField.discr K))
+      →ₐ[ℤ] 𝓞 K :=
+  QuadraticAlgebra.lift ⟨_, cmPointPreimage_mul_self hK hD0 φ⟩
+
+private theorem map_cmPointLift (hK : Module.finrank ℚ K = 2)
+    (hD0 : NumberField.discr K < 0) (φ : K →+* ℂ)
+    (z : QuadraticAlgebra ℤ (-cmNormCoeff (NumberField.discr K))
+      (-cmTraceCoeff (NumberField.discr K))) :
+    φ (cmPointLift hK hD0 φ z) = z.re + z.im * cmPoint (NumberField.discr K) hD0 := by
+  simp [cmPointLift, (exists_map_eq_cmPoint hK hD0 φ).choose_spec]
+
+private theorem cmPointLift_bijective (hK : Module.finrank ℚ K = 2)
+    (hD0 : NumberField.discr K < 0) (φ : K →+* ℂ) : Function.Bijective (cmPointLift hK hD0 φ) := by
+  refine ⟨fun z w h ↦ ?_, fun y ↦ ?_⟩
+  · have h' := congrArg (fun x : 𝓞 K ↦ φ x) h
+    simp only [map_cmPointLift] at h'
+    have him : (z.im : ℝ) * (cmPoint (NumberField.discr K) hD0).im =
+        w.im * (cmPoint (NumberField.discr K) hD0).im := by
+      simpa using congrArg Complex.im h'
+    have him' : z.im = w.im := by
+      exact_mod_cast mul_right_cancel₀ (cmPoint (NumberField.discr K) hD0).im_pos.ne' him
+    have hre : z.re = w.re := by
+      rw [him'] at h'
+      exact_mod_cast add_right_cancel h'
+    exact QuadraticAlgebra.ext hre him'
+  · obtain ⟨s, t, h⟩ := (exists_map_ringOfIntegers_eq_iff hK hD0 φ (φ y)).mp ⟨y, rfl⟩
+    exact ⟨⟨t, s⟩, map_coe_injective φ (by simp [map_cmPointLift, h])⟩
+
+/-- **The ring of integers in the basis `(τ_D, 1)`.** For an imaginary quadratic field `K` of
+discriminant `D` and a complex embedding `φ`, the ring isomorphism
+`𝓞 K ≃+* QuadraticAlgebra ℤ (-C) (-B)` sending the algebraic integer `φ⁻¹(τ_D)` to `ω`, where
+`τ_D = cmPoint D` has minimal polynomial `X² + B X + C` (`B = cmTraceCoeff D`, `C = cmNormCoeff D`).
+It is characterized by `φ (cmPointRingEquiv hK hD0 φ).symm (t + s ω) = t + s τ_D`
+(`map_coe_cmPointRingEquiv_symm`). -/
+noncomputable def cmPointRingEquiv (hK : Module.finrank ℚ K = 2)
+    (hD0 : NumberField.discr K < 0) (φ : K →+* ℂ) :
+    𝓞 K ≃+* QuadraticAlgebra ℤ (-cmNormCoeff (NumberField.discr K))
+      (-cmTraceCoeff (NumberField.discr K)) :=
+  (RingEquiv.ofBijective (cmPointLift hK hD0 φ) (cmPointLift_bijective hK hD0 φ)).symm
+
+/-- Under `φ`, the algebraic integer with coordinates `t + s ω` is `t + s τ_D`. -/
+@[simp]
+theorem map_coe_cmPointRingEquiv_symm (hK : Module.finrank ℚ K = 2)
+    (hD0 : NumberField.discr K < 0) (φ : K →+* ℂ)
+    (z : QuadraticAlgebra ℤ (-cmNormCoeff (NumberField.discr K))
+      (-cmTraceCoeff (NumberField.discr K))) :
+    φ ((cmPointRingEquiv hK hD0 φ).symm z) = z.re + z.im * cmPoint (NumberField.discr K) hD0 :=
+  map_cmPointLift hK hD0 φ z
+
+/-- The coordinates of `x` in the basis `(1, τ_D)` determine `x`: `cmPointRingEquiv hK hD0 φ x = z`
+exactly when `φ x = z.re + z.im τ_D`. -/
+theorem cmPointRingEquiv_apply_eq_iff (hK : Module.finrank ℚ K = 2)
+    (hD0 : NumberField.discr K < 0) (φ : K →+* ℂ) {x : 𝓞 K}
+    {z : QuadraticAlgebra ℤ (-cmNormCoeff (NumberField.discr K))
+      (-cmTraceCoeff (NumberField.discr K))} :
+    cmPointRingEquiv hK hD0 φ x = z ↔ φ x = z.re + z.im * cmPoint (NumberField.discr K) hD0 := by
+  rw [← map_coe_cmPointRingEquiv_symm hK hD0 φ z, (map_coe_injective φ).eq_iff]
+  exact ((cmPointRingEquiv hK hD0 φ).toEquiv.eq_symm_apply).symm
+
+/-- **Multiplication matrices on the lattice `ℤ τ_D + ℤ`.** Multiplication by
+`α = φ ((cmPointRingEquiv hK hD0 φ).symm z)` sends `m τ_D + n` to `m' τ_D + n'`, where
+`(m', n') = (m, n) M` for the multiplication matrix `M = z.periodMulMatrix`; for `z = t + s ω` this
+is `!![t - B s, -C s; s, t]`. -/
+theorem map_coe_cmPointRingEquiv_symm_mul (hK : Module.finrank ℚ K = 2)
+    (hD0 : NumberField.discr K < 0) (φ : K →+* ℂ)
+    (z : QuadraticAlgebra ℤ (-cmNormCoeff (NumberField.discr K))
+      (-cmTraceCoeff (NumberField.discr K))) (m n : ℂ) :
+    φ ((cmPointRingEquiv hK hD0 φ).symm z) * (m * cmPoint (NumberField.discr K) hD0 + n) =
+      (m * z.periodMulMatrix 0 0 + n * z.periodMulMatrix 1 0) *
+          cmPoint (NumberField.discr K) hD0 +
+        (m * z.periodMulMatrix 0 1 + n * z.periodMulMatrix 1 1) := by
+  have hq := cmPoint_quadratic hD0 (TauCeti.NumberField.discr_emod_four_eq_zero_or_one K)
+  simp only [map_coe_cmPointRingEquiv_symm, QuadraticAlgebra.periodMulMatrix_eq, Matrix.of_apply,
+    Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.empty_val',
+    Matrix.cons_val_fin_one]
+  push_cast
+  linear_combination m * z.im * hq
+
+end CMPointModel
+
 /-! ### Concrete discriminants -/
 
 section Examples
@@ -704,6 +859,10 @@ theorem coe_cmPoint_neg_four : (cmPoint (-4) (by decide) : ℂ) = I := by
   rw [h4, Real.sqrt_sq (by norm_num)]
   push_cast; ring
 
+/-- At discriminant `-4`, the canonical CM point is the upper half-plane point `i`. -/
+theorem cmPoint_neg_four : cmPoint (-4) (by decide) = UpperHalfPlane.I :=
+  UpperHalfPlane.ext (coe_cmPoint_neg_four.trans UpperHalfPlane.coe_I.symm)
+
 /-- At discriminant `-3`, `cmPoint (-3)` is `(3 + i √3) / 2`. -/
 theorem coe_cmPoint_neg_three :
     (cmPoint (-3) (by decide) : ℂ) = (3 + (√(3 : ℝ) : ℂ) * I) / 2 := by
@@ -713,6 +872,43 @@ theorem coe_cmPoint_neg_three :
 theorem coe_cmPointOfIndex_neg_four (f : ℕ) [NeZero f] :
     (cmPointOfIndex (-4) (by decide) f : ℂ) = (f : ℂ) * I := by
   rw [coe_cmPointOfIndex, coe_cmPoint_neg_four]
+
+/-- **`j(τ_(-4)) = 1728`**, since `τ_(-4) = i`. -/
+@[simp]
+theorem j_cmPoint_neg_four : ModularForm.j (cmPoint (-4) (by decide)) = 1728 := by
+  rw [cmPoint_neg_four, ModularForm.j_I]
+
+/-- **`j(τ_(-3)) = 0`**, since `τ_(-3) = (3 + i √3) / 2 = ρ + 2` with `ρ = (-1 + i √3) / 2`. -/
+@[simp]
+theorem j_cmPoint_neg_three : ModularForm.j (cmPoint (-3) (by decide)) = 0 := by
+  have h : cmPoint (-3) (by decide) = ModularGroup.T ^ (2 : ℤ) • UpperHalfPlane.ρ := by
+    apply UpperHalfPlane.ext
+    rw [UpperHalfPlane.modular_T_zpow_smul, UpperHalfPlane.coe_vadd, coe_cmPoint_neg_three]
+    apply Complex.ext <;> simp [UpperHalfPlane.ρ]
+    norm_num
+  rw [h, ModularForm.j_smul_SL2Z, ModularForm.j_ρ]
+
+/-- **`j(τ_D)` vanishes only at `D = -3`.** For a negative discriminant `D ≡ 0, 1 mod 4`,
+`j(τ_D) = 0` exactly when `D = -3`: a singular modulus determines its discriminant. -/
+theorem j_cmPoint_eq_zero_iff {D : ℤ} (hD0 : D < 0) (hD : D % 4 = 0 ∨ D % 4 = 1) :
+    ModularForm.j (cmPoint D hD0) = 0 ↔ D = -3 := by
+  refine ⟨fun h ↦ ?_, fun h ↦ by subst h; exact j_cmPoint_neg_three⟩
+  obtain ⟨n, rfl⟩ : ∃ n : ℕ, D = -n := ⟨D.natAbs, by omega⟩
+  have : NeZero n := ⟨by omega⟩
+  have h3 := j_cmPoint_neg_three.symm.trans (j_cmPoint_neg_natCast 3 (by decide))
+  have := eq_of_singularModulus_eq ((j_cmPoint_neg_natCast n hD).symm.trans (h.trans h3))
+  omega
+
+/-- **`j(τ_D) = 1728` only at `D = -4`.** For a negative discriminant `D ≡ 0, 1 mod 4`,
+`j(τ_D) = 1728` exactly when `D = -4`: a singular modulus determines its discriminant. -/
+theorem j_cmPoint_eq_1728_iff {D : ℤ} (hD0 : D < 0) (hD : D % 4 = 0 ∨ D % 4 = 1) :
+    ModularForm.j (cmPoint D hD0) = 1728 ↔ D = -4 := by
+  refine ⟨fun h ↦ ?_, fun h ↦ by subst h; exact j_cmPoint_neg_four⟩
+  obtain ⟨n, rfl⟩ : ∃ n : ℕ, D = -n := ⟨D.natAbs, by omega⟩
+  have : NeZero n := ⟨by omega⟩
+  have h4 := j_cmPoint_neg_four.symm.trans (j_cmPoint_neg_natCast 4 (by decide))
+  have := eq_of_singularModulus_eq ((j_cmPoint_neg_natCast n hD).symm.trans (h.trans h4))
+  omega
 
 end Examples
 

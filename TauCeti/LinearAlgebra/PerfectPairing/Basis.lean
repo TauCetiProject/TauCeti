@@ -6,8 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Dual.Basis
+public import Mathlib.LinearAlgebra.Dimension.Finrank
+public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.LinearAlgebra.Matrix.SesquilinearForm
 public import Mathlib.LinearAlgebra.PerfectPairing.Basic
+import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
 import TauCeti.LinearAlgebra.Matrix.ToLin
 
 /-!
@@ -38,6 +42,12 @@ finite-dimensional vector space; here the scalars form any commutative semiring.
 * `Module.Basis.toMatrix_dualBasis_eq_transpose_toMatrix₂`: for finite bases `b` of `M` and `c` of
   `N`, the matrix of the map `M → Dual R N` given by a pairing, in `b` and the dual basis of `c`,
   is the transpose of its Gram matrix in `b` and `c`.
+* `Module.Basis.toMatrix₂_dualBasis_map_symm`: the matrix of a perfect pairing
+  `b : M ≃ₗ[R] (N →ₗ[R] R)` in the dual basis `e.dualBasis.map b.symm` and `e` is the identity
+  matrix.
+* `Module.Basis.transpose_toMatrix_mul_toMatrix_of_pairing`: if `f : M →ₗ[R] M` and `g : N →ₗ[R] N`
+  satisfy `b (f (w m)) (g (e l)) = r • b (w m) (e l)` on `w = e.dualBasis.map b.symm` and `e`, then
+  `(f.toMatrix w w)ᵀ * g.toMatrix e e = r • 1`.
 * `Module.Basis.isPerfPair_of_isUnit_det`: a pairing whose Gram matrix in finite bases has unit
   determinant is a perfect pairing.
 * `Module.Basis.isUnit_det_of_isPerfPair`: the Gram matrix of a perfect pairing in finite bases has
@@ -50,6 +60,9 @@ finite-dimensional vector space; here the scalars form any commutative semiring.
   `LinearMap.apply_leftDualBasis_eq_repr` of `N` in `e`, the reconstruction
   `LinearMap.sum_apply_smul_leftDualBasis`, and over a commutative ring the left dual basis through
   the inverse Gram matrix, `LinearMap.leftDualBasis_apply_eq_sum_inv_toMatrix₂_smul`.
+* `LinearMap.eq_sum_apply_smul`: over a field, any two families `v`, `w` pairing to the Kronecker
+  delta with cardinality equal to the dimension expand every vector as `∑ i, B u (w i) • v i`,
+  without assuming nondegeneracy.
 -/
 
 public section
@@ -92,6 +105,32 @@ theorem toMatrix_dualBasis_eq_transpose_toMatrix₂ (b : Basis ι R M) (c : Basi
     LinearMap.toMatrix b c.dualBasis B = (LinearMap.toMatrix₂ b c B)ᵀ := by
   ext i j
   simp [LinearMap.toMatrix_apply, LinearMap.toMatrix₂_apply]
+
+/-- The matrix of a perfect pairing `b : M ≃ₗ[R] (N →ₗ[R] R)` in the dual basis
+`e.dualBasis.map b.symm` and `e` is the identity matrix. -/
+@[simp]
+theorem toMatrix₂_dualBasis_map_symm (e : Basis ι R N) (b : M ≃ₗ[R] (N →ₗ[R] R)) :
+    LinearMap.toMatrix₂ (e.dualBasis.map b.symm) e b.toLinearMap = 1 := by
+  ext m r
+  simp [LinearMap.toMatrix₂_apply, Matrix.one_apply, Finsupp.single_apply, eq_comm]
+
+/-- If `f : M →ₗ[R] M` and `g : N →ₗ[R] N` satisfy
+`b (f (w m)) (g (e l)) = r • b (w m) (e l)` on the dual basis `w = e.dualBasis.map b.symm` and `e`
+for a perfect pairing `b : M ≃ₗ[R] (N →ₗ[R] R)`, then their matrices satisfy
+`(f.toMatrix w w)ᵀ * g.toMatrix e e = r • 1`. -/
+theorem transpose_toMatrix_mul_toMatrix_of_pairing (e : Basis ι R N) (b : M ≃ₗ[R] (N →ₗ[R] R))
+    {f : M →ₗ[R] M} {g : N →ₗ[R] N} {r : R}
+    (h : ∀ m l, b (f (e.dualBasis.map b.symm m)) (g (e l)) =
+      r • b (e.dualBasis.map b.symm m) (e l)) :
+    (f.toMatrix (e.dualBasis.map b.symm) (e.dualBasis.map b.symm))ᵀ * g.toMatrix e e = r • 1 := by
+  let w : Basis ι R M := e.dualBasis.map b.symm
+  have hB : LinearMap.toMatrix₂ w e b.toLinearMap = 1 := e.toMatrix₂_dualBasis_map_symm b
+  have hcomp := LinearMap.toMatrix₂_compl₁₂ w e w e b.toLinearMap f g
+  rw [hB, Matrix.mul_one] at hcomp
+  rw [← hcomp, ← hB]
+  ext m l
+  simp only [LinearMap.toMatrix₂_apply, LinearMap.compl₁₂_apply, LinearEquiv.coe_toLinearMap,
+    Matrix.smul_apply, w, h]
 
 end GramMatrix
 
@@ -193,6 +232,23 @@ basis `e^j` of a finite basis `e` of `N`. -/
 theorem sum_apply_smul_leftDualBasis [Fintype ι] (e : Basis ι R N) (x : M) :
     ∑ j, p x (e j) • p.leftDualBasis e j = x := by
   simpa using (p.leftDualBasis e).sum_repr x
+
+/-- **Expansion in dual families.** For any bilinear pairing `B : V → W → K`, if `B (v i) (w j)`
+is `1` for `i = j` and `0` otherwise, and there are as many indices as the dimension of `V`, then
+every vector `u ∈ V` is `∑ i, B u (w i) • v i`. No nondegeneracy assumption on `B` is needed. -/
+theorem eq_sum_apply_smul {K V W ι : Type*} [Field K] [AddCommGroup V] [Module K V]
+    [FiniteDimensional K V] [AddCommGroup W] [Module K W] [Fintype ι] [DecidableEq ι]
+    {B : V →ₗ[K] W →ₗ[K] K} {v : ι → V} {w : ι → W}
+    (h : ∀ i j, B (v i) (w j) = if i = j then 1 else 0)
+    (hcard : Fintype.card ι = Module.finrank K V) (u : V) :
+    u = ∑ i, B u (w i) • v i := by
+  have hv := LinearIndependent.of_pairwise_dual_eq_zero_one v (fun j ↦ B.flip (w j))
+    (fun i j hij ↦ by simp [h, hij.symm]) (fun i ↦ by simp [h])
+  let b := basisOfLinearIndependentOfCardEqFinrank' v hv hcard
+  have hb (i : ι) : b i = v i := by simp [b]
+  have hcoord (j : ι) : b.coord j = B.flip (w j) :=
+    b.ext fun i ↦ by rw [Basis.coord_apply, Basis.repr_self_apply]; simp [hb, h]
+  simpa [hb, ← Basis.coord_apply, hcoord] using (b.sum_repr u).symm
 
 end LinearMap
 

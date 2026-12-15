@@ -38,7 +38,7 @@ theorem closedFormOperator_id_two_smul_innerSL
     (hd : DenseRange (ContinuousLinearMap.id ℂ ℂ)) :
     closedFormOperator (ContinuousLinearMap.id ℂ ℂ) hj hd ((2 : ℂ) • innerSL ℂ) =
       ((2 : ℂ) • LinearMap.id).toPMap ⊤ := by
-  have := closedFormOperator_smul_id_smul_innerSL (𝕜 := ℂ) (H := ℂ) (a := 1) one_ne_zero 2
+  have := closedFormOperator_smul_id_smul_innerSL (𝕜 := ℂ) (H := ℂ) (a := 1) 2
     (by simpa using hj) (by simpa using hd)
   norm_num [Complex.conj_ofNat] at this ⊢
   exact this
@@ -60,7 +60,7 @@ theorem two_mul_norm_sq_le_re_shiftedForm_id_two_smul_innerSL_self (u : H) :
 theorem closedFormOperator_id_zero (hj : Function.Injective (ContinuousLinearMap.id 𝕜 H))
     (hd : DenseRange (ContinuousLinearMap.id 𝕜 H)) :
     closedFormOperator (ContinuousLinearMap.id 𝕜 H) hj hd 0 = (0 : H →ₗ[𝕜] H).toPMap ⊤ := by
-  have := closedFormOperator_smul_id_smul_innerSL (𝕜 := 𝕜) (H := H) (a := 1) one_ne_zero 0
+  have := closedFormOperator_smul_id_smul_innerSL (𝕜 := 𝕜) (H := H) (a := 1) 0
     (by simpa using hj) (by simpa using hd)
   simp only [one_smul, map_zero, zero_smul, zero_div] at this
   convert this using 2
@@ -81,7 +81,7 @@ theorem closedFormOperator_two_smul_id_innerSL
     (hd : DenseRange ((2 : ℂ) • ContinuousLinearMap.id ℂ ℂ)) :
     closedFormOperator ((2 : ℂ) • ContinuousLinearMap.id ℂ ℂ) hj hd (innerSL ℂ) =
       ((1 / 4 : ℂ) • LinearMap.id).toPMap ⊤ := by
-  have := closedFormOperator_smul_id_smul_innerSL (𝕜 := ℂ) (H := ℂ) (a := 2) two_ne_zero 1
+  have := closedFormOperator_smul_id_smul_innerSL (𝕜 := ℂ) (H := ℂ) (a := 2) 1
     (by simpa using hj) (by simpa using hd)
   norm_num [Complex.norm_ofNat] at this ⊢
   exact this

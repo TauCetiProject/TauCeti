@@ -9,11 +9,10 @@ public import TauCeti.Analysis.ODE.DiracSystem.Scattering
 public import TauCeti.Analysis.ODE.DiracSystem.Scattering.Riccati
 import TauCeti.Analysis.ODE.DiracSystem.RealPotential
 import TauCeti.Analysis.ODE.DiracSystem.HermiteBiehler.Reflection
-import TauCeti.Analysis.ODE.DiracSystem.Norm
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
 /-!
-# The scattering functions of real and constant potentials
+# The scattering functions of real potentials
 
 For a potential `q : ℝ → ℂ` and its scattering functions `a = (G_q)₂₂`, `b = (G_q)₂₁`
 (`TauCeti.diracScatteringA`, `TauCeti.diracScatteringB`):
@@ -33,11 +32,7 @@ For a potential `q : ℝ → ℂ` and its scattering functions `a = (G_q)₂₂`
   (`TauCeti.re_diracScatteringA_I_mul_pos`);
 * `TauCeti.diracScatteringA_spectralParam_zero_of_im_eq_zero`,
   `TauCeti.diracScatteringB_spectralParam_zero_of_im_eq_zero`: at `z = 0`, for a real potential,
-  `a(t, 0) = cosh F(t)` and `b(t, 0) = sinh F(t)` with `F(t) = ∫₀ᵗ Re q`;
-* `TauCeti.diracScatteringMatrix_const_zero`: for a constant potential `q = c` the scattering
-  matrix at `z = 0` is `cosh(t|c|) + (sinh(t|c|) / |c|) [[0, conj c], [c, 0]]`, so
-  `a(t, 0) = cosh(t|c|)` and `b(t, 0) = (c / |c|) sinh(t|c|)`
-  (`TauCeti.diracScatteringA_const_zero`, `TauCeti.diracScatteringB_const_zero`).
+  `a(t, 0) = cosh F(t)` and `b(t, 0) = sinh F(t)` with `F(t) = ∫₀ᵗ Re q`.
 
 ## Implementation notes
 
@@ -45,9 +40,7 @@ The conjugate-potential symmetries come from the dictionary `a = e^{itz} (E + i 
 `b = e^{itz} (E - i E~) / 2` with the Hermite–Biehler functions and from their conjugate-potential
 symmetries (`TauCeti.diracHermiteBiehler_neg_conj_of_eqOn_conj`,
 `TauCeti.diracHermiteBiehlerDirichlet_neg_conj_of_eqOn_conj`), applied to the truncation
-`1_{[0, t]} q` (`TauCeti.diracScatteringMatrix_indicator`). The constant potential is read off
-from the fundamental matrix `TauCeti.diracFundamentalMatrix_const_zero` through
-`TauCeti.diracScatteringMatrix_eq_mul_diracFundamentalMatrix_mul`.
+`1_{[0, t]} q` (`TauCeti.diracScatteringMatrix_indicator`).
 
 ## References
 
@@ -77,17 +70,14 @@ private theorem diracScattering_conj_potential (hq : IntegrableOn q (Icc 0 t)) (
     indicator_comp_of_zero (f := q) (map_zero (starRingEnd ℂ))
   have hqc : IntegrableOn (fun s ↦ conj (q₀ s)) (uIcc 0 t) :=
     conjCLE.toContinuousLinearMap.integrable_comp hq₀t
-  have hA (p : ℝ → ℂ) (w : ℂ) :
-      diracScatteringA p t w = diracScatteringA ((Icc 0 t).indicator p) t w := by
-    rw [diracScatteringA_def, diracScatteringA_def, diracScatteringMatrix_indicator ht]
-  have hB (p : ℝ → ℂ) (w : ℂ) :
-      diracScatteringB p t w = diracScatteringB ((Icc 0 t).indicator p) t w := by
-    rw [diracScatteringB_def, diracScatteringB_def, diracScatteringMatrix_indicator ht]
-  have hAq : diracScatteringA q t z = diracScatteringA q₀ t z := hA q z
-  have hBq : diracScatteringB q t z = diracScatteringB q₀ t z := hB q z
+  have hAq : diracScatteringA q t z = diracScatteringA q₀ t z :=
+    (diracScatteringA_indicator ht z).symm
+  have hBq : diracScatteringB q t z = diracScatteringB q₀ t z :=
+    (diracScatteringB_indicator ht z).symm
   have hexp : exp (I * (t * -conj z)) = conj (exp (I * (t * z))) := by
     rw [← exp_conj]; congr 1; simp
-  rw [hA _ (-conj z), hB _ (-conj z), hAq, hBq, hc, diracScatteringA_eq hqc,
+  rw [← diracScatteringA_indicator ht (-conj z), ← diracScatteringB_indicator ht (-conj z), hAq,
+    hBq, hc, diracScatteringA_eq hqc,
     diracScatteringA_eq hq₀t, diracScatteringB_eq hqc, diracScatteringB_eq hq₀t,
     diracHermiteBiehler_neg_conj_of_eqOn_conj hq₀ (fun _ _ ↦ rfl) ht,
     diracHermiteBiehlerDirichlet_neg_conj_of_eqOn_conj hq₀ (fun _ _ ↦ rfl) ht, hexp]
@@ -207,41 +197,5 @@ theorem re_diracScatteringA_I_mul_pos (hq : IntegrableOn q (Icc 0 t))
   have hne := diracScatteringA_ne_zero_of_im_nonneg hq ht
     (z := I * s) (by simpa using hs.1)
   exact hne (Complex.ext (by exact hg) (by exact him))
-
-/-- **Constant potentials at `z = 0`.** For the constant potential `q = c`, the scattering matrix
-at `z = 0` is `G(t, 0) = cosh(t|c|) + (sinh(t|c|) / |c|) [[0, conj c], [c, 0]]`. -/
-theorem diracScatteringMatrix_const_zero (c : ℂ) (t : ℝ) :
-    diracScatteringMatrix (fun _ ↦ c) t 0 =
-      (Real.cosh (t * ‖c‖) : ℂ) • 1 + (Real.sinh (t * ‖c‖) / ‖c‖ : ℂ) • !![0, conj c; c, 0] := by
-  rw [diracScatteringMatrix_eq_mul_diracFundamentalMatrix_mul continuousOn_const.integrableOn_uIcc,
-    diracFundamentalMatrix_const_zero c t, ofReal_div]
-  generalize (Real.cosh (t * ‖c‖) : ℂ) = C
-  generalize (Real.sinh (t * ‖c‖) : ℂ) / ‖c‖ = S
-  have hc : (c.re : ℂ) + c.im * I = c := re_add_im c
-  have hcc : (c.re : ℂ) - c.im * I = conj c := by apply Complex.ext <;> simp
-  rw [Matrix.one_fin_two]
-  simp only [mul_zero, exp_zero, Matrix.smul_of, smul_cons, smul_eq_mul, Matrix.smul_empty,
-    of_add_of, cons_add_cons, empty_add_empty, Matrix.mul_fin_two]
-  ext i j
-  fin_cases i <;> fin_cases j <;>
-    simp only [Fin.zero_eta, Fin.mk_one, of_apply, cons_val_zero, cons_val_one]
-  · linear_combination (S * c.re - C) / 2 * I_sq
-  · linear_combination (C - S * c.re) / 2 * I_sq + S * hcc
-  · linear_combination (C - S * c.re) / 2 * I_sq + S * hc
-  · linear_combination (S * c.re - C) / 2 * I_sq
-
-/-- **Constant potentials at `z = 0`.** For the constant potential `q = c`, `a(t, 0) = cosh(t|c|)`.
--/
-theorem diracScatteringA_const_zero (c : ℂ) (t : ℝ) :
-    diracScatteringA (fun _ ↦ c) t 0 = Real.cosh (t * ‖c‖) := by
-  rw [diracScatteringA_def, diracScatteringMatrix_const_zero]
-  simp
-
-/-- **Constant potentials at `z = 0`.** For the constant potential `q = c`,
-`b(t, 0) = (c / |c|) sinh(t|c|)`. -/
-theorem diracScatteringB_const_zero (c : ℂ) (t : ℝ) :
-    diracScatteringB (fun _ ↦ c) t 0 = c / ‖c‖ * Real.sinh (t * ‖c‖) := by
-  rw [diracScatteringB_def, diracScatteringMatrix_const_zero]
-  simp [div_mul_comm]
 
 end TauCeti

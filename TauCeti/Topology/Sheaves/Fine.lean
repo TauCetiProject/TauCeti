@@ -423,8 +423,7 @@ private theorem subsingleton_H_succ_of_isFine_aux (n : ℕ) :
       Sheaf.H'.subsingleton_X₁_one hS (⊤ : Opens X)
         (surjective_cokernel_π_toGodement_top F)
         (subsingleton_H'_succ_of_isFlasque ((godement AddCommGrpCat.{u} X).obj F) 0 (⊤ : Opens X))
-    exact (F.cohomologyPresheafObjIsoH 1 isTerminalTop).symm.addCommGroupIsoToAddEquiv
-      |>.toEquiv.subsingleton
+    exact (F.subsingleton_H_iff_subsingleton_H' 1 isTerminalTop).2 this
   | succ n ih =>
     intro F _
     let ιG := (toGodement AddCommGrpCat.{u} X).app F
@@ -459,10 +458,8 @@ theorem subsingleton_H_of_pos {F : X.Sheaf AddCommGrpCat.{u}} [F.IsFine] (n : �
 /-- Every fine sheaf of abelian groups has vanishing cohomology `Sheaf.H' _ _ ⊤` over the whole
 space in every positive degree `0 < n`. -/
 theorem subsingleton_H'_top_of_pos {F : X.Sheaf AddCommGrpCat.{u}} [F.IsFine] (n : ℕ)
-    (hn : 0 < n) : Subsingleton (_root_.CategoryTheory.Sheaf.H'.{u} F n (⊤ : Opens X)) := by
-  have := subsingleton_H_of_pos (F := F) n hn
-  exact (F.cohomologyPresheafObjIsoH n isTerminalTop).addCommGroupIsoToAddEquiv
-    |>.toEquiv.subsingleton
+    (hn : 0 < n) : Subsingleton (_root_.CategoryTheory.Sheaf.H'.{u} F n (⊤ : Opens X)) :=
+  (F.subsingleton_H_iff_subsingleton_H' n isTerminalTop).1 (subsingleton_H_of_pos n hn)
 
 /-- In a short exact sequence `0 ⟶ F₁ ⟶ F₂ ⟶ F₃ ⟶ 0` of abelian sheaves with `F₁` fine, every
 global section of `F₃` lifts to a global section of `F₂`. -/

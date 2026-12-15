@@ -124,13 +124,13 @@ private theorem inv_splittingConjugator_one :
 and `u_σ` by `rowGenerator φ σ`. -/
 private noncomputable def rowCrossedAction :
     CrossedProduct (cocycleOfSplitting φ) →ₐ[K] Module.End K (n → L) :=
-  CrossedProduct.lift (Algebra.lsmul K K (n → L)) (rowGenerator φ)
-    (fun σ x ↦ LinearMap.ext fun w ↦ by
+  CrossedProduct.lift ⟨(Algebra.lsmul K K (n → L), rowGenerator φ),
+    fun σ x ↦ LinearMap.ext fun w ↦ by
       simp only [mul_apply_eq_comp, rowGenerator_apply, Algebra.lsmul_coe, ← smul_vecMul]
       congr 1
       ext i
-      simp)
-    (fun σ τ ↦ LinearMap.ext fun w ↦ by
+      simp,
+    fun σ τ ↦ LinearMap.ext fun w ↦ by
       have hmap : (((splittingConjugator φ τ)⁻¹ : GL n L) : Matrix n n L).map σ =
           (map (σ : L →+* L) (splittingConjugator φ τ)⁻¹ : GL n L) := by
         ext i j
@@ -142,9 +142,9 @@ private noncomputable def rowCrossedAction :
         vecMul_vecMul, hmap]
       rw [← Units.val_mul, map_inv_mul_inv, Units.val_mul, coe_scalar, scalar_apply,
         ← smul_eq_diagonal_mul, vecMul_smul]
-      rfl)
-    (LinearMap.ext fun w ↦ by
-      simp [rowGenerator_apply, inv_splittingConjugator_one, scalar_apply])
+      rfl,
+    LinearMap.ext fun w ↦ by
+      simp [rowGenerator_apply, inv_splittingConjugator_one, scalar_apply]⟩
 
 private theorem commute_rowCrossedAction_rowAction (b : CrossedProduct (cocycleOfSplitting φ))
     (a : Aᵐᵒᵖ) : Commute (rowCrossedAction φ b) (rowAction φ a) := by

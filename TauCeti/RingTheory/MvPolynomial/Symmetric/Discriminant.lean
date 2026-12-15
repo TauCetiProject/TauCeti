@@ -43,6 +43,8 @@ variables `X (τ, i)`: it divides every polynomial divisible by each within-labe
 * `MvPolynomial.vandermonde_dvd_of_forall_dvd`: `δ` divides every polynomial divisible by each
   difference `X j - X i`.
 * `MvPolynomial.vandermonde_dvd_of_rename_swap`: `δ` divides every antisymmetric polynomial.
+* `MvPolynomial.exists_isSymmetric_eq_vandermonde_mul`: if `2` is regular, a polynomial that
+  every permutation multiplies by its sign is `δ` times a symmetric polynomial.
 * `MvPolynomial.vandermonde_sq_dvd_of_isSymmetric`: `δ ^ 2` divides every symmetric polynomial
   divisible by some difference `X a - X b`.
 * `MvPolynomial.prime_vandermonde_sq`: `δ ^ 2` is prime in `symmetricSubalgebra (Fin n) R`.
@@ -73,6 +75,13 @@ theorem isRegular_vandermonde :
     IsRegular (∏ i : Fin n, ∏ j ∈ Ioi i, (X j - X i : MvPolynomial (Fin n) R)) :=
   IsRegular.prod fun _ _ ↦ IsRegular.prod fun _ hj ↦
     TauCeti.isRegular_X_sub_X (mem_Ioi.mp hj).ne'
+
+/-- The descending-staircase alternant is regular over every commutative coefficient ring. -/
+theorem _root_.TauCeti.isRegular_alternant_rev_fin_val :
+    IsRegular (TauCeti.alternant (Fin n) R (fun i => (Fin.rev i).val)) := by
+  rw [TauCeti.alternant_rev_fin_val_eq_vandermonde]
+  exact IsRegular.prod fun _ _ => IsRegular.prod fun _ hj =>
+    TauCeti.isRegular_X_sub_X (mem_Ioi.mp hj).ne
 
 /-- A polynomial divisible by each difference `X j - X i` of two variables is
 divisible by their product, the Vandermonde product. -/
@@ -126,6 +135,17 @@ theorem vandermonde_dvd_of_rename_swap (h2 : IsLeftRegular (2 : R)) {p : MvPolyn
     ∏ i : Fin n, ∏ j ∈ Ioi i, (X j - X i : MvPolynomial (Fin n) R) ∣ p :=
   vandermonde_dvd_of_forall_dvd fun i j hij ↦ p.X_sub_X_dvd_of_rename_swap
     h2 (swap_comm i j ▸ hp i j hij.ne)
+
+/-- **Antisymmetric polynomials.** If `2` is regular, a polynomial that renaming along every
+permutation multiplies by its sign is the Vandermonde product times a symmetric polynomial. -/
+theorem exists_isSymmetric_eq_vandermonde_mul (h2 : IsLeftRegular (2 : R))
+    {p : MvPolynomial (Fin n) R} (hp : ∀ e : Perm (Fin n), rename e p = Perm.sign e • p) :
+    ∃ q : MvPolynomial (Fin n) R, q.IsSymmetric ∧
+      p = (∏ i : Fin n, ∏ j ∈ Ioi i, (X j - X i)) * q := by
+  obtain ⟨q, rfl⟩ := vandermonde_dvd_of_rename_swap h2 fun i j hij ↦ by
+    rw [hp, Perm.sign_swap hij, Units.neg_smul, one_smul]
+  refine ⟨q, fun e ↦ isRegular_vandermonde.left (MulAction.injective (Perm.sign e) ?_), rfl⟩
+  simpa only [map_mul, rename_vandermonde, smul_mul_assoc] using hp e
 
 /-- If `2` is regular, a symmetric polynomial divisible by one difference `X a - X b`
 of two distinct variables is divisible by the square of the Vandermonde product. -/

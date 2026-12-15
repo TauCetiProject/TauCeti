@@ -45,7 +45,7 @@ decompositions are what make `R[[Γ]]` a free `R[[H]]`-module on the coset repre
 * `TauCeti.completedGroupAlgebra.coeff_proj_restrict`: the restriction keeps the coefficients at
   the classes of the elements of `H`, at every level `V ≤ H` of `R[[Γ]]`.
 * `TauCeti.completedGroupAlgebra.restrict_map`: the restriction is a retraction of the map induced
-  by the inclusion.
+  by the inclusion, which is therefore injective (`map_subtype_injective`).
 * `TauCeti.completedGroupAlgebra.restrict_of_mem`,
   `TauCeti.completedGroupAlgebra.restrict_of_notMem`: the restriction of a group element.
 * `TauCeti.completedGroupAlgebra.restrict_map_mul`,
@@ -227,6 +227,12 @@ theorem restrict_map (a : completedGroupAlgebra R H) :
     restrict R hH (map R H.subtype H.continuous_subtype a) = a :=
   ext_comap R hH fun V hV ↦ by
     rw [proj_comap_restrict R hH hV, proj_map_subtype, comapDomain_mapDomain]
+
+include hH in
+/-- The map `R[[H]] → R[[Γ]]` induced by the inclusion of an open subgroup of finite index is
+injective, the restriction being a retraction of it. -/
+theorem map_subtype_injective : Function.Injective (map R H.subtype H.continuous_subtype) :=
+  Function.LeftInverse.injective (restrict_map R hH)
 
 /-- The restriction of `1` is `1`. -/
 @[simp]

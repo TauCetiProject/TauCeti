@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Positive
 
 /-!
 # Truncations of the pair of pants in real coordinates
@@ -43,6 +43,6 @@ along it. -/
 theorem fst_le_of_positiveEndChart_mem_truncation {q : Puncture} {ζ : ℝ × ℝ} {T : ℝ}
     (h : Complex.equivRealProdCLM.symm (positiveEndChart q ζ) ∈ truncation T) : ζ.1 ≤ T := by
   have h' := (mem_truncation.1 h).2.2 q
-  rwa [← fst_positiveEndCoord, fst_positiveEndCoord_positiveEndChart] at h'
+  rwa [endSign_mul_re_endCoord_positiveEndChart] at h'
 
 end TauCeti.Floer

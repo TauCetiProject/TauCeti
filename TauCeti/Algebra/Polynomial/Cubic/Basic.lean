@@ -29,6 +29,8 @@ using Mathlib's expansion `Cubic.prod_X_sub_C_eq`.
   `ab + ac + bc = a'b' + a'c' + b'c'`.
 * `Cubic.map_a`, `Cubic.map_b`, `Cubic.map_c`, `Cubic.map_d` and `Cubic.discr_map`: mapping the
   coefficients of a cubic along a ring homomorphism maps its coefficients and its discriminant.
+* `Cubic.map_map`: successive coefficient maps agree with mapping along the composite ring
+  homomorphism.
 -/
 
 public section
@@ -55,6 +57,20 @@ theorem Monic.eq_X_pow_three_add {g : R[X]} (hmonic : g.Monic) (hdeg : g.natDegr
 end Polynomial
 
 namespace Cubic
+
+/-- The four coefficients of a cubic in descending degree, including a possibly zero
+leading coefficient. -/
+def equivProd (R : Type*) : Cubic R ≃ R × R × R × R where
+  toFun P := (P.a, P.b, P.c, P.d)
+  invFun x := ⟨x.1, x.2.1, x.2.2.1, x.2.2.2⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+@[simp] theorem equivProd_apply (R : Type*) (P : Cubic R) :
+    equivProd R P = (P.a, P.b, P.c, P.d) := (rfl)
+
+@[simp] theorem equivProd_symm_apply (R : Type*) (x : R × R × R × R) :
+    (equivProd R).symm x = ⟨x.1, x.2.1, x.2.2.1, x.2.2.2⟩ := (rfl)
 
 section Map
 
@@ -83,6 +99,12 @@ theorem map_c : (P.map φ).c = φ P.c :=
 @[simp]
 theorem map_d : (P.map φ).d = φ P.d :=
   rfl
+
+/-- Mapping a cubic's coefficients along two ring homomorphisms agrees with mapping along their
+composition. -/
+@[simp]
+theorem map_map {T : Type*} [Semiring T] (ψ : S →+* T) : (P.map φ).map ψ = P.map (ψ.comp φ) := by
+  ext <;> simp only [map_a, map_b, map_c, map_d, RingHom.comp_apply]
 
 end Semiring
 

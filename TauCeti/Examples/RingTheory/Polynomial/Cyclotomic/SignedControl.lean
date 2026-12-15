@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Polynomial.Cyclotomic.SignedControl
+public import TauCeti.RingTheory.Polynomial.Cyclotomic.SignedControl.Basic
 import Mathlib.RingTheory.RootsOfUnity.Complex
 
 /-!

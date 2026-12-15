@@ -23,7 +23,7 @@ A morphism `F → F'` over `k(t)`, where `t` acts on `F' = k(x')` as `q'(x')`, s
 `TauCeti.exists_algHom_apply_eq_aeval_iff`). That `s` is a polynomial, rather than an arbitrary
 rational function of `x'`, reflects that `q` and `q'` have their only pole at `∞`: a rational
 function `r` with `q(r)` a polynomial is itself a polynomial
-(`RatFunc.exists_algebraMap_eq_of_aeval_eq_algebraMap`), since `r` is integral over `k[X]`.
+(`TauCeti.RatFunc.exists_algebraMap_eq_of_aeval_eq_algebraMap`), since `r` is integral over `k[X]`.
 
 An isomorphism has an inverse of the same kind, so its polynomial `s` has degree one:
 **isomorphisms are affine changes of variable**. The extensions defined by `q` and `q'` are
@@ -35,8 +35,8 @@ polynomials, as needed to compare a polynomial Belyi pair with its Galois conjug
 
 ## Main results
 
-* `RatFunc.exists_algebraMap_eq_of_aeval_eq_algebraMap`: if a nonconstant polynomial sends a
-  rational function to a polynomial, that rational function is a polynomial.
+* `TauCeti.RatFunc.exists_algebraMap_eq_of_aeval_eq_algebraMap`: if a nonconstant polynomial sends
+  a rational function to a polynomial, that rational function is a polynomial.
 * `AlgHom.exists_apply_eq_aeval`: every morphism `k(x) → k(x')` over `k(t)` sends `x` to a
   polynomial `s(x')`.
 * `AlgHom.comp_eq_of_apply_eq_aeval` and `TauCeti.exists_algHom_apply_eq_aeval_iff`: a polynomial
@@ -61,7 +61,9 @@ open Polynomial
 
 open scoped IntermediateField
 
-namespace RatFunc
+namespace TauCeti.RatFunc
+
+open _root_.RatFunc
 
 variable {k : Type*} [Field k]
 
@@ -79,7 +81,7 @@ theorem exists_algebraMap_eq_of_aeval_eq_algebraMap {q : k[X]} (hq : 0 < q.natDe
   · rw [aeval_map_algebraMap, map_mul, h, aeval_C, IsScalarTower.algebraMap_apply k k[X]]
     exact isIntegral_algebraMap.mul isIntegral_algebraMap
 
-end RatFunc
+end TauCeti.RatFunc
 
 variable {k F F' : Type*} [Field k] [Field F] [Field F'] [Algebra k F] [Algebra k F']
   [Algebra (RatFunc k) F] [Algebra (RatFunc k) F'] [IsScalarTower k (RatFunc k) F]
@@ -119,7 +121,7 @@ theorem exists_apply_eq_aeval (f : F →ₐ[RatFunc k] F') (hx' : k⟮x'⟯ = �
           rw [← aeval_algHom_apply, AlgEquiv.apply_symm_apply]
       _ = f (aeval x q) := aeval_algHom_apply (f.restrictScalars k) x q
       _ = ψ (algebraMap k[X] (RatFunc k) q') := by rw [← hq, f.commutes, hq', hψp]
-  obtain ⟨s, hs⟩ := RatFunc.exists_algebraMap_eq_of_aeval_eq_algebraMap
+  obtain ⟨s, hs⟩ := TauCeti.RatFunc.exists_algebraMap_eq_of_aeval_eq_algebraMap
     (TauCeti.natDegree_pos_of_aeval_eq hq) hr
   exact ⟨s, by rw [← hψp, hs, AlgEquiv.apply_symm_apply]⟩
 

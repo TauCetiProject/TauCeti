@@ -230,11 +230,11 @@ theorem exists_finite_cwComplex_homotopyEquiv_quotient_stabilizer_coadjointRepre
         ↥(QuotientGroup.mk '' {w : T.normalizerQuotient |
           2 * #{i | 0 < α i (weylOrbitPoint ht μ w) * α i X} = m} :
             Set (T.normalizerQuotient ⧸ (T.weylAdjointRepresentation (I := I)).stabilizer μ))) := by
-  obtain ⟨W, _, _, _, hfin, he, hcell⟩ := (hD.isMorse_orbitMap_coadjointRepresentation_apply
+  obtain ⟨W, _, _, _, hfin, h, c, -⟩ := (hD.isMorse_orbitMap_coadjointRepresentation_apply
     (lieInvariant_of_isInvariantForm_adjointRepresentation hB) hsep
       hX).exists_finite_cwComplex_homotopyEquiv
-  exact ⟨W, _, ‹_›, ‹_›, hfin, he, fun m ↦ (hcell m).map fun e ↦
-    e.trans (hD.criticalPointsManifoldMorseIndexEquivQuotientStabilizer hT hB hsep hF ht μ hX m)⟩
+  exact ⟨W, _, ‹_›, ‹_›, hfin, ⟨h⟩, fun m ↦ ⟨(c m).trans
+    (hD.criticalPointsManifoldMorseIndexEquivQuotientStabilizer hT hB hsep hF ht μ hX m)⟩⟩
 
 /-- **The integral homology of a coadjoint orbit is free on the Weyl cosets** (Bott). In a
 root-plane decomposition `𝔤 = t + Σ F_i` with planes of dimension two over the image `t` of the Lie

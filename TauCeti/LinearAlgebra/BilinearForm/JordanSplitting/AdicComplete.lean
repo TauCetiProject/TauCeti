@@ -140,10 +140,11 @@ theorem IsJordanSplitting.equivalent_of_dvd_sub [IsAdicComplete (Ideal.span {π}
     (φ' : M' →ₗ[R] M) (h₁' : ∀ x y, π ^ (j + 1) ∣ B' x y - B (φ' x) (φ' y))
     (h₂' : ∀ x, 2 * π ^ (j + 1) ∣ B' x x - B (φ' x) (φ' x)) :
     B.Equivalent B' := by
-  obtain ⟨ι, _, _, b, H, hH, hHs, hHd⟩ := h.exists_basis_toMatrix_mul_eq hB hπ h2 htop heven
-  obtain ⟨ι', _, _, b', H', hH', hH's, hH'd⟩ :=
+  obtain ⟨ι, _, _, b, H, hH, -, hHd⟩ := h.exists_basis_toMatrix_mul_eq hB hπ h2 htop heven
+  obtain ⟨ι', _, _, b', H', hH', -, hH'd⟩ :=
     h'.exists_basis_toMatrix_mul_eq hB' hπ h2 htop' heven'
-  exact hB.equivalent_of_dvd_sub π hπ hB' b b' hH hHs hHd hH' hH's hH'd φ' h₁' h₂' φ h₁ h₂
+  exact hB.equivalent_of_dvd_sub π (pow_mem (mem_nonZeroDivisors_of_ne_zero hπ) j) hB'
+    b b' hH hHd hH' hH'd φ' h₁' h₂' φ h₁ h₂
 
 end Domain
 
@@ -218,7 +219,7 @@ private theorem IsJordanSplitting.exists_dual [Module.Free R M] [Module.Finite R
     refine (hEs i).two_mul_dvd_apply_self_of_forall_dvd_basis (d i) (fun a a' ↦ ?_) (fun a ↦ ?_) _
     · exact hEapp i a a' ▸ dvd_mul_right _ _
     · rw [hEapp, mul_comm 2]
-      exact mul_dvd_mul_left _ (Matrix.IsSymm.two_dvd_inv_apply_self (hUs i) (hUdet i) hUd a)
+      exact mul_dvd_mul_left _ (Matrix.IsSymm.two_dvd_inv_apply_self (hUs i) hUd a)
 
 end Dual
 
@@ -251,8 +252,8 @@ theorem IsJordanSplitting.equivalent_restrict_biSup_Iic_of_equivalent [IsDomain 
     rw [← ε.symm.map_app, ← ε.symm.map_app, hB.eq]⟩
   have heven' := h.forall_two_mul_pow_dvd_of_equivalent h' hBB' hπ' h2 heven
   have hnext' := h.forall_two_mul_pow_dvd_of_equivalent h' hBB' hπ' h2 hnext
-  obtain ⟨ι, _, _, b, H, hH, hHs, hHd⟩ := h.exists_basis_restrict_biSup_Iic hB hπ j
-  obtain ⟨ι', _, _, b', H', hH', hH's, hH'd⟩ := h'.exists_basis_restrict_biSup_Iic hB' hπ j
+  obtain ⟨ι, _, _, b, H, hH, -, hHd⟩ := h.exists_basis_restrict_biSup_Iic hB hπ j
+  obtain ⟨ι', _, _, b', H', hH', -, hH'd⟩ := h'.exists_basis_restrict_biSup_Iic hB' hπ j
   -- Projecting along the constituents of index above `j` gives approximate isometries.
   have hproj (x y : M) := h.pow_succ_dvd_sub_apply_projectionOnto j x y
   have hproj₂ := h.two_mul_pow_succ_dvd_sub_apply_projectionOnto h2 hnext
@@ -260,9 +261,10 @@ theorem IsJordanSplitting.equivalent_restrict_biSup_Iic_of_equivalent [IsDomain 
   have hproj'₂ := h'.two_mul_pow_succ_dvd_sub_apply_projectionOnto h2 hnext'
   set p := (⨆ i ∈ Set.Iic j, N i).projectionOnto _ (h.isCompl_biSup_Iic_biSup_Ici j)
   set p' := (⨆ i ∈ Set.Iic j, N' i).projectionOnto _ (h'.isCompl_biSup_Iic_biSup_Ici j)
-  refine (hB.restrict _).equivalent_of_dvd_sub π hπ (hB'.restrict _) b b' hH hHs (hHd h2 heven)
-    hH' hH's (hH'd h2 heven') (p ∘ₗ ε.symm.toLinearMap ∘ₗ Submodule.subtype _) (fun x y ↦ ?_)
-    (fun x ↦ ?_) (p' ∘ₗ ε.toLinearMap ∘ₗ Submodule.subtype _) (fun x y ↦ ?_) (fun x ↦ ?_)
+  refine (hB.restrict _).equivalent_of_dvd_sub π (pow_mem hπ' j) (hB'.restrict _) b b' hH
+    (hHd h2 heven) hH' (hH'd h2 heven') (p ∘ₗ ε.symm.toLinearMap ∘ₗ Submodule.subtype _)
+    (fun x y ↦ ?_) (fun x ↦ ?_) (p' ∘ₗ ε.toLinearMap ∘ₗ Submodule.subtype _)
+    (fun x y ↦ ?_) (fun x ↦ ?_)
   · simpa [ε.symm.map_app] using hproj (ε.symm x) (ε.symm y)
   · simpa [ε.symm.map_app] using hproj₂ (ε.symm x)
   · simpa [ε.map_app] using hproj' (ε x) (ε y)
@@ -295,15 +297,10 @@ theorem IsJordanSplitting.equivalent_restrict_biSup_Ici_of_equivalent [IsDomain 
   -- A common bound `m ≥ j + 1` for the indices of the nonzero constituents of both splittings.
   obtain ⟨m, hjm, htop, htop'⟩ : ∃ m, j + 1 ≤ m ∧ (∀ i, m < i → N i = ⊥) ∧
       ∀ i, m < i → N' i = ⊥ := by
-    obtain ⟨a, ha⟩ := h.hasFiniteSupport.bddAbove
-    obtain ⟨a', ha'⟩ := h'.hasFiniteSupport.bddAbove
-    refine ⟨j + 1 + a + a', by omega, fun i hi ↦ ?_, fun i hi ↦ ?_⟩
-    · by_contra hne
-      have := ha hne
-      omega
-    · by_contra hne
-      have := ha' hne
-      omega
+    obtain ⟨a, ha⟩ := (h.hasFiniteSupport.union h'.hasFiniteSupport).bddAbove
+    refine ⟨max (j + 1) a, le_max_left .., fun i hi ↦ ?_, fun i hi ↦ ?_⟩
+    · exact of_not_not fun hne ↦ (max_lt_iff.mp hi).2.not_ge (ha (.inl hne))
+    · exact of_not_not fun hne ↦ (max_lt_iff.mp hi).2.not_ge (ha (.inr hne))
   -- The scaled duals `D` and `D'` are isometric, since `B` and `B'` are.
   obtain ⟨D, hDs, hD, hDo, hBD, hDeven⟩ := h.exists_dual hB hπ' htop
   obtain ⟨D', -, hD', hD'o, hBD', -⟩ := h'.exists_dual hB' hπ' htop'
@@ -315,29 +312,29 @@ theorem IsJordanSplitting.equivalent_restrict_biSup_Ici_of_equivalent [IsDomain 
       (hBD' i (not_lt.mp fun hlt ↦ hi (htop' i hlt))).elim fun d hd ↦ ⟨_, _, _, d, hd⟩
   have hDD' : D.Equivalent D' :=
     (equivalent_iff_equivalent_of_toMatrix_mul_eq_smul b b' (pow_mem hπ' m) hb hb').mp hBB'
-  -- In `D`, the constituents `N (j + 1)` and `N j` have indices `m - (j + 1)` and `m - j`, and
-  -- they are still even at their own scales.
+  -- Duality reverses the two adjacent constituents and preserves evenness at their own scales.
   have hevenD : ∀ w ∈ (fun k ↦ if k ≤ m then N (m - k) else ⊥) (m - (j + 1)),
       2 * π ^ (m - (j + 1)) ∣ D w w := by
     intro w hw
-    simp only [show m - (j + 1) ≤ m by omega, ↓reduceIte, Nat.sub_sub_self hjm] at hw
+    simp only [Nat.sub_le, ↓reduceIte, Nat.sub_sub_self hjm] at hw
     exact hDeven (j + 1) hjm hnext w hw
   have hnextD : ∀ w ∈ (fun k ↦ if k ≤ m then N (m - k) else ⊥) (m - (j + 1) + 1),
       2 * π ^ (m - (j + 1) + 1) ∣ D w w := by
     intro w hw
     have e₁ : m - (j + 1) + 1 = m - j := by omega
-    have e₂ : m - (m - j) = j := by omega
-    simp only [e₁, e₂, show m - j ≤ m by omega, ↓reduceIte] at hw ⊢
-    exact hDeven j (by omega) heven w hw
+    simp only [e₁, Nat.sub_sub_self (Nat.le_of_succ_le hjm), Nat.sub_le, ↓reduceIte] at hw ⊢
+    exact hDeven j (Nat.le_of_succ_le hjm) heven w hw
   have hlow := hD.equivalent_restrict_biSup_Iic_of_equivalent hD' hDs hDD' hπ h2 hevenD hnextD
   rw [TauCeti.biSup_Iic_ite_tsub_eq_biSup_Icc N hjm,
     TauCeti.biSup_Iic_ite_tsub_eq_biSup_Icc N' hjm] at hlow
   -- Back from the duals to `B` and `B'`, on the constituents of index in `[j + 1, m]`.
   obtain ⟨_, _, _, c, hc⟩ := exists_basis_restrict_biSup_toMatrix_mul_toMatrix_eq_smul
-    h.isInternal.submodule_iSupIndep h.apply_eq_zero hDo (Set.finite_Icc (j + 1) m) fun i hi ↦
+    (Set.finite_Icc (j + 1) m) (h.isInternal.submodule_iSupIndep.comp Subtype.val_injective)
+    (fun i _ i' _ ↦ h.apply_eq_zero i i') (fun i _ i' _ ↦ hDo i i') fun i hi ↦
       (hBD i hi.2).elim fun d hd ↦ ⟨_, _, _, d, hd⟩
   obtain ⟨_, _, _, c', hc'⟩ := exists_basis_restrict_biSup_toMatrix_mul_toMatrix_eq_smul
-    h'.isInternal.submodule_iSupIndep h'.apply_eq_zero hD'o (Set.finite_Icc (j + 1) m) fun i hi ↦
+    (Set.finite_Icc (j + 1) m) (h'.isInternal.submodule_iSupIndep.comp Subtype.val_injective)
+    (fun i _ i' _ ↦ h'.apply_eq_zero i i') (fun i _ i' _ ↦ hD'o i i') fun i hi ↦
       (hBD' i hi.2).elim fun d hd ↦ ⟨_, _, _, d, hd⟩
   rw [TauCeti.biSup_Ici_eq_biSup_Icc N htop, TauCeti.biSup_Ici_eq_biSup_Icc N' htop']
   exact (equivalent_iff_equivalent_of_toMatrix_mul_eq_smul c c' (pow_mem hπ' m) hc hc').mpr hlow

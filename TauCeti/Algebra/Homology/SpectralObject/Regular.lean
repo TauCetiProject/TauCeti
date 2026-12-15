@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.ModuleCat.Tower.MittagLeffler
+public import TauCeti.Algebra.Category.ModuleCat.Tower.MittagLeffler.Basic
 public import TauCeti.Algebra.Homology.SpectralObject.Image
 public import TauCeti.Algebra.Homology.SpectralObject.ModuleCat
 

@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.Embedding.MapExtend
-public import TauCeti.Algebra.Homology.OrderedCech.IntervalDiagram
+public import TauCeti.Algebra.Homology.OrderedCech.IntervalDiagram.ExactAt
+public import TauCeti.Topology.Sheaves.KSheaf.Pure.Basic
 public import TauCeti.Topology.Sheaves.KSheaf.Total
+import Mathlib.Data.Fintype.Order
 
 /-!
 # Totals of interval diagrams of homotopy K-sheaves
@@ -33,13 +35,30 @@ bicomplex with finitely many rows of homotopy K-sheaves is a homotopy K-sheaf
 (`TopCat.KPresheaf.isHomotopyKSheaf_comp_homologicalComplex₂TotalFunctor_comp_extendFunctor`).
 
 The flag length `p` lowers the cochain degree by `p`, so the row `p` is read in cochain degrees
-`N - p - •`; this is why the hypothesis is asked for every reading `M - •` of the values.
+`N - p - •`; this is why the hypothesis is asked for every reading `M - •` of the values. Reading
+a K-presheaf of chain complexes in other cochain degrees is a shift, so it is a homotopy K-sheaf in
+one reading exactly when it is in every other
+(`TopCat.KPresheaf.isHomotopyKSheaf_comp_extendFunctor_embeddingUpIntLE_iff`).
+
+**Purity of the total.** If the values `K ↦ F(K)[s, t]`, read in cochain degrees `N - •`, are
+pure homotopy K-sheaves (`TopCat.KPresheaf.IsPure`), then so is the total, read in the same
+degrees, exactly when the cohomology of its stalks `Tot F({x})` vanishes in negative degrees
+(`TopCat.KPresheaf.isPure_comp_intervalDiagramTotalFunctor_comp_extendFunctor_iff`). The other
+conditions of purity always pass to the total: since a flag lowers the cochain degree, the stalk
+cohomology of the total vanishes in positive degrees with that of the values, and the local lower
+bounds of the finitely many values give a local lower bound for the total, lowered by the length of
+the longest flag (`TauCeti.IntervalDiagram.exactAt_extend_total`). The vanishing in negative
+degrees is not automatic: for the diagram on `{0 < 1}` whose three values are one pure homotopy
+K-sheaf `G`, with zero arrows between distinct intervals, the stalk cohomology of the total in
+degree `-1` at `x` is that of `G({x})` in degree `0`. In Pardon's pure gluing (Lemma A.8.2) it
+comes from the shape of the open cover over which the diagram is glued.
 
 ## References
 
 * J. Pardon, *An algebraic approach to virtual fundamental cycles on moduli spaces of
   pseudo-holomorphic curves*, Geom. Topol. **20** (2016), 779–1034, Appendix A.7 (interval
-  diagrams, Definition A.7.2) and Appendix A.8 (Lemma A.8.1).
+  diagrams, Definition A.7.2), Appendix A.5 (pure homotopy K-sheaves, Definition A.5.1) and
+  Appendix A.8 (Lemmas A.8.1 and A.8.2).
 -/
 
 public section
@@ -114,5 +133,50 @@ theorem isHomotopyKSheaf_comp_intervalDiagramTotalFunctor_comp_extendFunctor [Fi
       ((F.obj K).flagFunctor.isZero_orderedCechComplex_X hq)
   · exact isHomotopyKSheaf_of_isColimit_cofan (isColimitFlagRowCofan F q (N - q)) fun s ↦
       hF _ _
+
+/-- **The total of an interval diagram of pure homotopy K-sheaves is pure exactly when its stalks
+have no cohomology in negative degrees.** Let `S` be a finite partially ordered set and `F` a
+K-presheaf of interval diagrams on `S` of chain complexes such that, for every interval `I` of `S`,
+the values `K ↦ F(K)[I]`, read in cochain degrees `N - •`, form a pure homotopy K-sheaf. Then the
+flag totals `K ↦ Tot F(K)`, read in cochain degrees `N - •`, form a pure homotopy K-sheaf if and
+only if the cohomology of every stalk `Tot F({x})` vanishes in negative degrees.
+
+The other conditions of purity hold for the total in any case. It is a homotopy K-sheaf by
+Pardon's Lemma A.8.1. A flag with `p + 1` vertices lowers the cochain degree by `p`, so the stalk
+cohomology of the total vanishes in positive degrees with that of the values, and the local lower
+bounds of the finitely many values give one for the total, lowered by the length of the longest
+flag (`TauCeti.IntervalDiagram.exactAt_extend_total`). -/
+theorem isPure_comp_intervalDiagramTotalFunctor_comp_extendFunctor_iff [Finite S] {N : ℤ}
+    (hF : ∀ I : NonemptyInterval S,
+      IsPure (F ⋙ (evaluation _ _).obj (op I) ⋙ (embeddingUpIntLE N).extendFunctor C)) :
+    IsPure (F ⋙ IntervalDiagram.totalFunctor S C ⋙ (embeddingUpIntLE N).extendFunctor C) ↔
+      ∀ (x : X) {i : ℤ}, i < 0 →
+        ((F ⋙ IntervalDiagram.totalFunctor S C ⋙ (embeddingUpIntLE N).extendFunctor C).obj
+          (op {x})).ExactAt i := by
+  have := Fintype.ofFinite (LinearExtension S)
+  have : Finite (NonemptyInterval S) := Finite.of_injective _ NonemptyInterval.toProd_injective
+  refine ⟨fun h x _ hi ↦ h.exactAt_singleton x hi.ne,
+    fun h ↦ ⟨?_, fun x i hi ↦ ?_, locallyBoundedBelow_iff.2 fun x ↦ ?_⟩⟩
+  · exact isHomotopyKSheaf_comp_intervalDiagramTotalFunctor_comp_extendFunctor F
+      (fun I M ↦ (isHomotopyKSheaf_comp_extendFunctor_embeddingUpIntLE_iff
+        (F ⋙ (evaluation _ _).obj (op I)) M N).2 (hF I).toIsHomotopyKSheaf) N
+  · -- In positive degrees `N - n`, every summand of the total is read in a degree `≤ N - n`.
+    rcases hi.lt_or_gt with hi | hi
+    · exact h x hi
+    refine IntervalDiagram.exactAt_extend_total _ N i fun s hs ↦
+      (hF (flagInterval hs)).exactAt_singleton x ?_
+    have := hs.nonempty.card_pos
+    omega
+  · -- The local lower bounds of the values give one for the total, lowered by `#S - 1`.
+    choose U hU M hM using fun I ↦ (hF I).locallyBoundedBelow.exists_mem_nhds x
+    obtain ⟨M₀, hM₀⟩ := Finite.exists_ge M
+    refine ⟨⋂ I, U I, Filter.iInter_mem.2 hU, M₀ + 1 - Nat.card (LinearExtension S), fun K hK i hi ↦
+      IntervalDiagram.exactAt_extend_total _ N i fun s hs ↦
+        hM _ K (hK.trans (Set.iInter_subset _ _)) _ ?_⟩
+    have hs' : #s ≤ Nat.card (LinearExtension S) := by
+      rw [← Nat.card_eq_finsetCard s]
+      exact Finite.card_subtype_le _
+    have := hM₀ (flagInterval hs)
+    omega
 
 end TopCat.KPresheaf

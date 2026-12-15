@@ -8,7 +8,7 @@ module
 public import TauCeti.MeasureTheory.Group.Conjugation
 public import TauCeti.RepresentationTheory.Compact.Haar
 public import TauCeti.RepresentationTheory.Compact.RegularRepresentation
-public import TauCeti.RepresentationTheory.Continuous.MatrixCoefficient
+public import TauCeti.RepresentationTheory.Continuous.MatrixCoefficient.Basic
 public import Mathlib.MeasureTheory.Function.L2Space
 
 /-!
@@ -47,7 +47,7 @@ the Haar integral the orthogonality argument evaluates.
   on its second vector.
 
 The uniform-norm algebra is developed in
-`TauCeti/RepresentationTheory/Continuous/MatrixCoefficient.lean`. The mathematical development
+`TauCeti/RepresentationTheory/Continuous/MatrixCoefficient/Basic.lean`. The mathematical development
 follows Daniel Bump, *Lie Groups*, second edition, Chapter 2.
 -/
 
@@ -156,7 +156,7 @@ theorem matrixCoeffLp_eq_zero_iff_forall (v w : V) :
   rw [matrixCoeffLp_eq_zero_iff]
   constructor
   · intro h g
-    rw [← matrixCoeff_apply π hπ v w g, h, ContinuousMap.zero_apply]
+    rw [← matrixCoeff_apply π hπ v w g, h, zero_apply]
   · intro h
     ext g
     simpa using h g

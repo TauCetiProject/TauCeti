@@ -98,7 +98,7 @@ theorem adjoin_genericY_eq_top :
       (Set.range (algebraMap W'.CoordinateRing W'.FunctionField)) := by
     rw [IsFractionRing.closure_range_algebraMap W'.CoordinateRing]
     trivial
-  refine Subfield.closure_le.2 ?_ hz
+  refine (IntermediateField.mem_toSubfield _ _).1 (Subfield.closure_le.2 ?_ hz)
   rintro _ ⟨w, rfl⟩
   exact algebraMap_mem_adjoin_genericY W' L w
 
@@ -141,7 +141,7 @@ theorem adjoin_genericX_genericY_eq_top : K⟮W.genericX, W.genericY⟯ = ⊤ :=
       (Set.range (algebraMap W.CoordinateRing W.FunctionField)) := by
     rw [IsFractionRing.closure_range_algebraMap W.CoordinateRing]
     trivial
-  refine Subfield.closure_le.2 ?_ hz
+  refine (IntermediateField.mem_toSubfield _ _).1 (Subfield.closure_le.2 ?_ hz)
   rintro _ ⟨w, rfl⟩
   exact IntermediateField.algebra_adjoin_le_adjoin K _
     (algebraMap_mem_adjoin_genericX_genericY W w)

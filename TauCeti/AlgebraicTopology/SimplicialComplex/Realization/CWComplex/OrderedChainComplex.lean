@@ -38,8 +38,7 @@ homology of `|K|` (`TauCeti.orderedSimplicialHomologyIsoSingularHomology`).
 * `TauCeti.orderedSimplicialHomologyIsoSingularHomology`: ordered simplicial homology is
   singular homology of the realization, characterized by
   `TauCeti.orderedSimplicialHomologyIsoSingularHomology_hom`. It is natural in simplicial maps
-  (`PreAbstractSimplicialComplex.SimplicialMap.`
-  `orderedSimplicialHomologyIsoSingularHomology_hom_naturality`, in
+  (`TauCeti.OrderedSimplicialComplexCat.homologyIsoSingularHomology`, in
   `TauCeti.AlgebraicTopology.SimplicialComplex.Realization.CWComplex.Naturality`).
 
 ## References

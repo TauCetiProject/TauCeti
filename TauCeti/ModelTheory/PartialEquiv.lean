@@ -25,6 +25,7 @@ every partial equivalence preserves quantifier-free formulas.
 
 * `FirstOrder.Language.PartialEquiv.toEquiv_apply_of_le`: a larger partial equivalence agrees
   with a smaller one on the smaller domain.
+* `FirstOrder.Language.PartialEquiv.domRestrict_dom`: the domain of a restriction to a substructure.
 * `FirstOrder.Language.PartialEquiv.mem_cod_comp`: the codomain of a composite.
 * `FirstOrder.Language.PartialEquiv.cod_comp_eq_cod_iff`: a composite has the codomain of the
   second partial equivalence exactly when the codomain of the first is the domain of the second.
@@ -34,6 +35,9 @@ every partial equivalence preserves quantifier-free formulas.
 * `FirstOrder.Language.FGEquiv.exists_le_and_le_dom_of_fg`: in a family of finitely generated
   partial equivalences closed under forth extensions, every member extends to cover any finitely
   generated substructure.
+* `FirstOrder.Language.FGEquiv.exists_le_le_of_mem_dom` and
+  `FirstOrder.Language.FGEquiv.exists_le_le_of_mem_cod`: within a partial equivalence, a finitely
+  generated restriction extends to cover any specified element of its domain or codomain.
 -/
 
 public section
@@ -44,6 +48,12 @@ namespace FirstOrder.Language.PartialEquiv
 
 variable {L : Language.{u, v}} {M : Type w} {N : Type w'} {P : Type w''}
 variable [L.Structure M] [L.Structure N] [L.Structure P]
+
+/-- The domain of a partial equivalence restricted to `A` is `A`. -/
+@[simp]
+theorem domRestrict_dom (f : M ≃ₚ[L] N) {A : L.Substructure M} (h : A ≤ f.dom) :
+    (f.domRestrict h).dom = A :=
+  rfl
 
 /-- A larger partial equivalence takes the same values on the domain of a smaller one. -/
 theorem toEquiv_apply_of_le {f g : M ≃ₚ[L] N} (h : f ≤ g) {x : M} (hx : x ∈ f.dom) :
@@ -137,6 +147,33 @@ theorem Embedding.toPartialEquiv_dom (f : M ↪[L] N) : f.toPartialEquiv.dom = �
 @[simp]
 theorem Embedding.toPartialEquiv_cod (f : M ↪[L] N) : f.toPartialEquiv.cod = f.toHom.range :=
   (rfl)
+
+/-- A finitely generated partial equivalence below `e` extends within `e` to cover any
+element in the domain of `e`. -/
+theorem FGEquiv.exists_le_le_of_mem_dom (f : L.FGEquiv M N)
+    {e : M ≃ₚ[L] N} (h : f.val ≤ e) {m : M} (hm : m ∈ e.dom) :
+    ∃ g : L.FGEquiv M N, m ∈ g.val.dom ∧ f ≤ g ∧ g.val ≤ e := by
+  have hA : Substructure.closure L {m} ⊔ f.val.dom ≤ e.dom :=
+    sup_le (Substructure.closure_le.2 (Set.singleton_subset_iff.2 hm))
+      (PartialEquiv.dom_le_dom h)
+  have hfg : (e.domRestrict hA).dom.FG := by
+    rw [PartialEquiv.domRestrict_dom]
+    exact (Substructure.fg_closure_singleton m).sup f.property
+  have hm' : m ∈ (e.domRestrict hA).dom := by
+    rw [PartialEquiv.domRestrict_dom]
+    exact mem_of_le_of_mem le_sup_left (Substructure.subset_closure (Set.mem_singleton m))
+  exact ⟨⟨e.domRestrict hA, hfg⟩, hm', PartialEquiv.le_domRestrict f.val e le_sup_right hA h,
+    e.domRestrict_le hA⟩
+
+/-- A finitely generated partial equivalence below `e` extends within `e` to cover any
+element in the codomain of `e`. -/
+theorem FGEquiv.exists_le_le_of_mem_cod (f : L.FGEquiv M N)
+    {e : M ≃ₚ[L] N} (h : f.val ≤ e) {n : N} (hn : n ∈ e.cod) :
+    ∃ g : L.FGEquiv M N, n ∈ g.val.cod ∧ f ≤ g ∧ g.val ≤ e := by
+  have hs : f.symm.val ≤ e.symm := PartialEquiv.monotone_symm h
+  obtain ⟨g, hng, hfg, hge⟩ := f.symm.exists_le_le_of_mem_dom hs hn
+  have hg : g.symm.val ≤ e := PartialEquiv.symm_le_iff.2 hge
+  exact ⟨g.symm, hng, PartialEquiv.symm_le_iff.1 hfg, hg⟩
 
 /-- In a family of finitely generated partial equivalences closed under forth extensions, every
 member extends within the family to one whose domain contains a given finitely generated

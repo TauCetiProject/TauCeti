@@ -116,8 +116,8 @@ theorem conjugate_weightParabolicDefiningHopfIdeal_standardWeight_eq_iff [Nontri
     rw [standardParabolic_weightParabolicSimple k _ (standardWeight_antitone J),
       pointsMulEquiv_mem_weightParabolicPoints_iff] at hg
     refine ⟨Finset.ext fun i ↦ ?_, hg⟩
-    rw [← simpleRep_mem_weightParabolicSimple_standardWeight_iff k J i, hsimple,
-      simpleRep_mem_weightParabolicSimple_standardWeight_iff]
+    rw [← glTitsSystemSimple_mem_weightParabolicSimple_standardWeight_iff k J i, hsimple,
+      glTitsSystemSimple_mem_weightParabolicSimple_standardWeight_iff]
   · rw [← hJK]
     exact HopfIdeal.conjugate_eq_self_of_mem_quotientPointsSubgroup _ hg
 

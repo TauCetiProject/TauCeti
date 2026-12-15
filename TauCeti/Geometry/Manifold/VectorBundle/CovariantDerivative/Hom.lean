@@ -17,7 +17,10 @@ import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
 Connections on `V` and `W` induce a connection on the native bundle `Hom(V, W)`.
 Its evaluation rule is `((∇ A)(X)) s = ∇_X (A s) - A (∇_X s)`.
 This rule uniquely determines the induced connection on differentiable sections,
-and makes the identity endomorphism parallel. Changing the connections on `V` and `W` changes
+and makes the identity endomorphism parallel. On normed bundles it gives the Leibniz
+bound `‖∇_v (A s)‖ ≤ ‖∇_v A‖ ‖s‖ + ‖A‖ ‖∇_v s‖`
+(`CovariantDerivative.norm_covariantDerivative_clm_apply_le`).
+Changing the connections on `V` and `W` changes
 it by their difference tensors (`CovariantDerivative.hom_apply_sub_hom_apply`). Iterating this
 construction supplies the connections on covariant tensors needed to differentiate curvature,
 with bilinear evaluation rule `CovariantDerivative.hom_hom_apply`.
@@ -162,6 +165,17 @@ theorem covariantDerivative_clm_apply {A : Π x : M, V x →L[𝕜] W x} {s : Π
     covW (fun y ↦ A y (s y)) x v = covV.hom covW A x v (s x) + A x (covV s x v) := by
   rw [hom_apply covV covW hA hs v, sub_add_cancel]
 
+/-- **A parallel homomorphism commutes with covariant differentiation.** If the homomorphism `A`
+is parallel at `x`, then `∇_v (A s) = A (∇_v s)` for every section `s` differentiable at `x`. -/
+theorem covariantDerivative_clm_apply_of_hom_eq_zero {A : Π x : M, V x →L[𝕜] W x}
+    {s : Π x : M, V x} {x : M}
+    (hA : MDiffAt
+      (fun y ↦ TotalSpace.mk' (F →L[𝕜] G) (E := fun z ↦ V z →L[𝕜] W z) y (A y)) x)
+    (hs : MDiffAt (T% s) x) (hpar : covV.hom covW A x = 0) (v : TangentSpace I x) :
+    covW (fun y ↦ A y (s y)) x v = A x (covV s x v) := by
+  rw [covariantDerivative_clm_apply covV covW hA hs v, hpar]
+  simp
+
 /-- Evaluate the induced Hom connection on a fibre vector using its local extension. -/
 theorem hom_apply_eq_extend {A : Π x : M, V x →L[𝕜] W x} {x : M}
     (hA : MDiffAt
@@ -191,6 +205,18 @@ theorem hom_eq_of_apply {A : Π x : M, V x →L[𝕜] W x} {x : M}
   simpa using (hD (extend F u) (mdifferentiableAt_extend ..) v).trans
     (hom_apply covV covW hA (mdifferentiableAt_extend I F u) v).symm
 
+/-- The induced Hom connection commutes with negation: `∇(-A) = -∇A`. -/
+@[simp] theorem hom_neg (A : Π x : M, V x →L[𝕜] W x) (x : M) :
+    covV.hom covW (-A) x = -covV.hom covW A x := by
+  by_cases hA : MDiffAt
+      (fun y ↦ TotalSpace.mk' (F →L[𝕜] G) (E := fun z ↦ V z →L[𝕜] W z) y (A y)) x
+  · exact (covV.hom covW).isCovariantDerivativeOnUniv.neg hA
+  · have hA' : ¬ MDiffAt
+        (fun y ↦ TotalSpace.mk' (F →L[𝕜] G) (E := fun z ↦ V z →L[𝕜] W z) y ((-A) y)) x :=
+      fun h ↦ hA (by simpa using mdifferentiableAt_neg_section h)
+    simp [hom_eq_zero_of_not_mdifferentiableAt covV covW hA,
+      hom_eq_zero_of_not_mdifferentiableAt covV covW hA']
+
 /-- The identity endomorphism is parallel for the induced endomorphism connection. -/
 @[simp] theorem hom_id (x : M) :
     covV.hom covV (fun y ↦ ContinuousLinearMap.id 𝕜 (V y)) x = 0 := by
@@ -199,6 +225,31 @@ theorem hom_eq_of_apply {A : Π x : M, V x →L[𝕜] W x} {x : M}
     (E := fun z ↦ V z →L[𝕜] V z) y (ContinuousLinearMap.id 𝕜 (V y))) x
   · simpa using hom_apply covV covV hA (mdifferentiableAt_extend I F u) v
   · simp [hom_eq_zero_of_not_mdifferentiableAt covV covV hA]
+
+/-- The covariant derivative of the complementary endomorphism field `1 - P` is `-∇P`. -/
+@[simp] theorem hom_one_sub (P : Π x : M, V x →L[𝕜] V x) (x : M) :
+    covV.hom covV (1 - P) x = -covV.hom covV P x := by
+  have h1 : MDiffAt (fun y ↦ TotalSpace.mk' (F →L[𝕜] F) (E := fun z ↦ V z →L[𝕜] V z) y
+      ((1 : Π x : M, V x →L[𝕜] V x) y)) x :=
+    (TauCeti.contMDiff_id_endomorphism (n := 1)).mdifferentiableAt one_ne_zero
+  by_cases hP : MDiffAt
+      (fun y ↦ TotalSpace.mk' (F →L[𝕜] F) (E := fun z ↦ V z →L[𝕜] V z) y (P y)) x
+  · rw [(covV.hom covV).isCovariantDerivativeOnUniv.sub h1 hP]
+    simp [Pi.one_def, ContinuousLinearMap.one_def]
+  · have hQ : ¬ MDiffAt (fun y ↦ TotalSpace.mk' (F →L[𝕜] F) (E := fun z ↦ V z →L[𝕜] V z) y
+        ((1 - P) y)) x := fun hQ ↦ hP (by simpa using mdifferentiableAt_sub_section h1 hQ)
+    simp [hom_eq_zero_of_not_mdifferentiableAt covV covV hP,
+      hom_eq_zero_of_not_mdifferentiableAt covV covV hQ]
+
+/-- The second covariant derivative of the complementary endomorphism field `1 - P` is
+`-∇∇P`, for any connection `covT` on the tangent bundle. -/
+@[simp] theorem hom_hom_one_sub [FiniteDimensional 𝕜 E]
+    [ContMDiffVectorBundle 1 E (TangentSpace I : M → Type _) I]
+    (covT : CovariantDerivative I E (TangentSpace I : M → Type _))
+    (P : Π x : M, V x →L[𝕜] V x) (x : M) :
+    covT.hom (covV.hom covV) (covV.hom covV (1 - P)) x =
+      -covT.hom (covV.hom covV) (covV.hom covV P) x := by
+  rw [show covV.hom covV (1 - P) = -covV.hom covV P from funext (hom_one_sub covV P), hom_neg]
 
 section Difference
 
@@ -301,5 +352,36 @@ instance : ContMDiffCovariantDerivative (covV.hom covW) ∞ where
     exact contMDiff_hom covV covW (by simpa using hA)
 
 end Smooth
+
+section Normed
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
+  {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F] [FiniteDimensional 𝕜 F]
+  {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
+  [∀ x, NormedAddCommGroup (V x)] [∀ x, NormedSpace 𝕜 (V x)] [FiberBundle F V]
+  [VectorBundle 𝕜 F V] [ContMDiffVectorBundle 1 F V I]
+  {G : Type*} [NormedAddCommGroup G] [NormedSpace 𝕜 G]
+  {W : M → Type*} [TopologicalSpace (TotalSpace G W)]
+  [∀ x, NormedAddCommGroup (W x)] [∀ x, NormedSpace 𝕜 (W x)] [FiberBundle G W]
+  [VectorBundle 𝕜 G W]
+  (covV : CovariantDerivative I F V) (covW : CovariantDerivative I G W)
+
+/-- **Leibniz bound for a homomorphism applied to a section.** For a differentiable homomorphism
+`A` and a differentiable section `s` of normed bundles,
+`‖∇_v (A s)‖ ≤ ‖∇_v A‖ ‖s‖ + ‖A‖ ‖∇_v s‖`. -/
+theorem norm_covariantDerivative_clm_apply_le {A : Π x : M, V x →L[𝕜] W x}
+    {s : Π x : M, V x} {x : M}
+    (hA : MDiffAt
+      (fun y ↦ TotalSpace.mk' (F →L[𝕜] G) (E := fun z ↦ V z →L[𝕜] W z) y (A y)) x)
+    (hs : MDiffAt (T% s) x) (v : TangentSpace I x) :
+    ‖covW (fun y ↦ A y (s y)) x v‖ ≤ ‖covV.hom covW A x v‖ * ‖s x‖ + ‖A x‖ * ‖covV s x v‖ := by
+  rw [covariantDerivative_clm_apply covV covW hA hs v]
+  exact (norm_add_le _ _).trans (add_le_add ((covV.hom covW A x v).le_opNorm _)
+    ((A x).le_opNorm _))
+
+end Normed
 
 end CovariantDerivative

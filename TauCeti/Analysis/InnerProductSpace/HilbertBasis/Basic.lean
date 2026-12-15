@@ -38,6 +38,8 @@ basis (`HilbertBasis.ext_continuousLinearMap`, `HilbertBasis.ext_linearIsometry`
 `HilbertBasis.ext_linearIsometryEquiv`). Hence a continuous semilinear map between spaces with
 Hilbert bases, for a fixed `σ`, is determined by its matrix entries in those bases
 (`HilbertBasis.ext_inner_apply`).
+A continuous linear map that preserves the inner products of the vectors of a Hilbert basis
+preserves all inner products (`HilbertBasis.inner_map_map_of_inner_map_map`).
 A continuous semilinear map out of `E` also sends every vector into any closed submodule containing
 the images of the basis vectors (`HilbertBasis.apply_mem_of_forall_apply_mem`).
 
@@ -140,6 +142,22 @@ theorem ext_inner_apply {𝕜' κ F : Type*} [RCLike 𝕜'] [NormedAddCommGroup 
     {A B : E →SL[σ] F} (h : ∀ i j, ⟪c i, A (b j)⟫_𝕜' = ⟪c i, B (b j)⟫_𝕜') : A = B :=
   b.ext_continuousLinearMap fun j ↦ c.repr.injective <| lp.ext <| funext fun i ↦ by
     simp only [HilbertBasis.repr_apply_apply, h]
+
+/-- A continuous linear map that preserves the inner products `⟪b i, b j⟫` of the vectors of a
+Hilbert basis preserves all inner products. -/
+theorem inner_map_map_of_inner_map_map {F : Type*} [NormedAddCommGroup F]
+    [InnerProductSpace 𝕜 F] (b : HilbertBasis ι 𝕜 E) (T : E →L[𝕜] F)
+    (h : ∀ i j, ⟪T (b i), T (b j)⟫_𝕜 = ⟪b i, b j⟫_𝕜) (v w : E) : ⟪T v, T w⟫_𝕜 = ⟪v, w⟫_𝕜 := by
+  -- For fixed `x`, the continuous linear functionals `⟪T x, T ·⟫` and `⟪x, ·⟫` agreeing on the
+  -- basis are equal.
+  have ext_right (x : E) (hx : ∀ j, ⟪T x, T (b j)⟫_𝕜 = ⟪x, b j⟫_𝕜) (y : E) :
+      ⟪T x, T y⟫_𝕜 = ⟪x, y⟫_𝕜 := by
+    have := b.ext_continuousLinearMap (A := (innerSL 𝕜 (T x)).comp T) (B := innerSL 𝕜 x)
+      fun j ↦ by simpa using hx j
+    simpa using DFunLike.congr_fun this y
+  -- Extend in the second argument from the basis, then in the first by conjugate symmetry.
+  refine ext_right v (fun j ↦ ?_) w
+  rw [← inner_conj_symm, ext_right (b j) (h j) v, inner_conj_symm]
 
 /-- **Expansion of an operator in a Hilbert basis.** For a continuous semilinear map `T`, the
 series `∑ᵢ σ ⟪bᵢ, x⟫ • T bᵢ` converges to `T x`. No separation is assumed on the target, so this

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Induction.Cyclotomic.Basic
 public import TauCeti.RepresentationTheory.CharacterTable.Realization
+public import TauCeti.RepresentationTheory.Induction.Ideal
 import Mathlib.Algebra.Group.Shrink
 import Mathlib.Data.Fintype.Shrink
 import TauCeti.RepresentationTheory.CharacterTable.CoefficientAction
@@ -20,7 +21,9 @@ Let `G` be a finite group and `L / K` an extension of characteristic-zero fields
 algebraically closed. If `K` contains a primitive root of unity of order divisible by the
 exponent of `G`, every virtual character over `L` is the image of a virtual character over `K`.
 Consequently every irreducible representation over `L` is the scalar extension of an absolutely
-irreducible representation over `K`.
+irreducible representation over `K`. The same descent holds for the virtual characters induced
+from any family of subgroups:
+`TauCeti.ClassFunction.indVirtualCharacters_eq_map_of_isPrimitiveRoot`.
 
 In particular, every irreducible complex representation is realized over `ℚ(ζ_e)`, where
 `e = Monoid.exponent G` and `ζ_e` is any primitive `e`-th root in `ℂ`.
@@ -124,6 +127,39 @@ theorem virtualCharacters_eq_map_of_isPrimitiveRoot {n : ℕ} [NeZero n] {ζ : K
   · -- Changing coefficients along `K → L` preserves virtual characters.
     exact AddSubgroup.map_le_iff_le_comap.mpr fun _ hf =>
       (algebraMap K L).comp_mem_virtualCharacters hf
+
+/-- **Induced virtual characters descend to a field of definition.** Let `K` be a field of
+characteristic zero containing a primitive `n`-th root of unity, where the exponent of the finite
+group `G` divides `n`, and let `L` be an algebraically closed extension of `K`. Then for every
+family `P` of subgroups, the virtual characters over `L` induced from `P` are exactly the scalar
+extensions of the virtual characters over `K` induced from `P`. -/
+theorem ClassFunction.indVirtualCharacters_eq_map_of_isPrimitiveRoot
+    (P : Subgroup G → Prop) {n : ℕ} [NeZero n] {ζ : K}
+    (hζ : IsPrimitiveRoot ζ n) (hG : Monoid.exponent G ∣ n) :
+    indVirtualCharacters L G P =
+      (indVirtualCharacters K G P).map ((algebraMap K L).toAddMonoidHom.compLeft G) := by
+  apply le_antisymm
+  · rw [ClassFunction.indVirtualCharacters_le_iff]
+    intro S hS ψ hψ
+    -- The exponent of a subgroup divides that of `G`, so `ψ` descends to `K`.
+    have hSexp : Monoid.exponent S ∣ n :=
+      (Monoid.exponent_dvd_of_monoidHom S.subtype S.subtype_injective).trans hG
+    rw [virtualCharacters_eq_map_of_isPrimitiveRoot hζ hSexp] at hψ
+    obtain ⟨ψ₀, hψ₀, rfl⟩ := AddSubgroup.mem_map.mp hψ
+    refine AddSubgroup.mem_map.mpr
+      ⟨Subgroup.indClassFun S ψ₀, ClassFunction.indClassFun_mem_indVirtualCharacters hS hψ₀, ?_⟩
+    exact (Subgroup.indClassFun_comp S (algebraMap K L).toAddMonoidHom ψ₀).symm
+  · rw [AddSubgroup.map_le_iff_le_comap, ClassFunction.indVirtualCharacters_le_iff]
+    intro S hS ψ hψ
+    -- `compLeft` acts pointwise, so induction commutes with it by `Subgroup.indClassFun_comp`.
+    have hcomp : (algebraMap K L).toAddMonoidHom.compLeft G (Subgroup.indClassFun S ψ) =
+        Subgroup.indClassFun S ((algebraMap K L).toAddMonoidHom ∘ ψ) := by
+      rw [Subgroup.indClassFun_comp]
+      ext g
+      simp
+    rw [AddSubgroup.mem_comap, hcomp]
+    exact ClassFunction.indClassFun_mem_indVirtualCharacters hS
+      ((algebraMap K L).comp_mem_virtualCharacters hψ)
 
 end
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.KnotTheory.Grid.XHomotopy.Basic
+import TauCeti.KnotTheory.Grid.CyclicInterval.Rotate
 
 /-!
 # The diagonal of the `X`-marking anticommutator

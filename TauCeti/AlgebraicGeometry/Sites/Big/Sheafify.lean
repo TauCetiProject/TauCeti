@@ -13,20 +13,20 @@ public import TauCeti.CategoryTheory.Sites.CofinalSmallCovers
 public import TauCeti.CategoryTheory.Sites.Precoverage
 
 /-!
-# Sheafification on the big étale and fppf sites
+# Sheafification on the big Zariski, étale and fppf sites
 
 The category of schemes in `Type u` has its objects in `Type (u + 1)`, and so have its slices
 `Over S`. Hence Mathlib's sheafification of presheaves with values in the universe of the objects of
 the site does not apply to presheaves on it with values in `Type u`. These have a sheafification
 nonetheless for the topology given by the jointly surjective families of morphisms in `P`, when `P`
 generates a topology containing the Zariski topology and implies locally of finite type, as for the
-étale and the fppf topology: every covering of a scheme `X` is refined by a covering with members
-`Spec A ⟶ X` locally of finite type, and up to isomorphism over `X` these are indexed by a type in
-`Type u`.
+Zariski, the étale and the fppf topology: every covering of a scheme `X` is refined by a covering
+with members `Spec A ⟶ X` locally of finite type, and up to isomorphism over `X` these are indexed
+by a type in `Type u`.
 
-For the big étale and fppf sites of a scheme `S`, and for their slices at every `U : Over S`, the
-instances of `CategoryTheory.GrothendieckTopology.HasCofinalSmallCovers` give `HasSheafify` and
-`WEqualsLocallyBijective` for presheaves with values in `Type u`.
+For the big Zariski, étale and fppf sites of a scheme `S`, and for their slices at every
+`U : Over S`, the instances of `CategoryTheory.GrothendieckTopology.HasCofinalSmallCovers` give
+`HasSheafify` and `WEqualsLocallyBijective` for presheaves with values in `Type u`.
 
 ## Main declarations
 
@@ -34,8 +34,10 @@ instances of `CategoryTheory.GrothendieckTopology.HasCofinalSmallCovers` give `H
   schemes locally of finite type over `X` are indexed by a type in `Type u`.
 * `AlgebraicGeometry.Scheme.hasCofinalSmallCovers_grothendieckTopology`: the topology given by `P`
   has cofinal `u`-small covers.
-* `AlgebraicGeometry.Scheme.hasCofinalSmallCovers_etaleTopology`,
-  `AlgebraicGeometry.Scheme.hasCofinalSmallCovers_fppfTopology`: the étale and fppf topologies.
+* `AlgebraicGeometry.Scheme.hasCofinalSmallCovers_zariskiTopology`,
+  `AlgebraicGeometry.Scheme.hasCofinalSmallCovers_etaleTopology`,
+  `AlgebraicGeometry.Scheme.hasCofinalSmallCovers_fppfTopology`: the Zariski, étale and fppf
+  topologies.
 -/
 
 public section
@@ -94,6 +96,11 @@ theorem hasCofinalSmallCovers_grothendieckTopology (P : MorphismProperty Scheme.
       rw [← g.inv_comp_eq.2 hg.symm]
       exact R.downward_closed (R.downward_closed (hfR _ (Sieve.ofArrows_mk _ _ i)) _) _
     exact ⟨_, g.hom, _, ⟨(⟨k, hk⟩ : { k // R (a k) })⟩, hg⟩
+
+/-- The Zariski topology on schemes has cofinal `u`-small covers. -/
+instance hasCofinalSmallCovers_zariskiTopology : zariskiTopology.{u}.HasCofinalSmallCovers.{u} :=
+  hasCofinalSmallCovers_grothendieckTopology @IsOpenImmersion le_rfl
+    fun _ _ f (_ : IsOpenImmersion f) ↦ inferInstanceAs (LocallyOfFiniteType f)
 
 /-- The étale topology on schemes has cofinal `u`-small covers. -/
 instance hasCofinalSmallCovers_etaleTopology : etaleTopology.{u}.HasCofinalSmallCovers.{u} :=

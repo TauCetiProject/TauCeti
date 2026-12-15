@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Length
-public import TauCeti.Algebra.Module.Submodule.Quotient
+public import TauCeti.Algebra.Module.Submodule.Quotient.Basic
 public import TauCeti.RingTheory.CompositionSeries.Basic
 
 /-!
@@ -52,7 +52,9 @@ definitional identity.
   series from `⊥` to `⊤` computes it.
 * `TauCeti.IsCompositionFactorAt.isSimpleModule`: the factors are simple, so the multiplicity of a
   module that is not simple vanishes
-  (`TauCeti.jordanHolderMultiplicity_eq_zero_of_not_isSimpleModule`).
+  (`TauCeti.jordanHolderMultiplicity_eq_zero_of_not_isSimpleModule`), and every composition
+  factor is a copy of a simple subquotient
+  (`TauCeti.exists_linearEquiv_subquotient_of_jordanHolderMultiplicity_ne_zero`).
 * `TauCeti.jordanHolderMultiplicity_eq_of_linearEquiv`: **the multiplicity is an invariant of the
   isomorphism class of the ambient module**, which is what makes `[Pᵢ : Sⱼ]` well posed for a
   projective cover, an object defined only up to isomorphism.  The transport of a composition
@@ -63,6 +65,9 @@ definitional identity.
   module contains itself once and nothing else, the anti-vacuity check on the count.
 * `TauCeti.jordanHolderMultiplicity_congr`: the multiplicity depends on `S` only through its
   isomorphism class.
+* `TauCeti.prod_pow_jordanHolderMultiplicity_eq_of_isSimpleModule_of_linearEquiv`: the
+  product of values `c i` raised to the multiplicities of a simple module over a pairwise
+  nonisomorphic family collapses to the single value at the isomorphic member.
 
 ## References
 
@@ -243,6 +248,16 @@ theorem jordanHolderMultiplicity_eq_zero_of_not_isSimpleModule [IsNoetherian R M
     jordanHolderMultiplicity R M S = 0 :=
   compositionMultiplicity_eq_zero_of_not_isSimpleModule _ S hS
 
+/-- **A composition factor of `M` is a simple subquotient of `M`**: if `[M : S] ≠ 0`, then `S` is
+linearly equivalent to a simple quotient `N ⧸ P` of a submodule `N` of `M`. -/
+theorem exists_linearEquiv_subquotient_of_jordanHolderMultiplicity_ne_zero [IsNoetherian R M]
+    [IsArtinian R M] (h : jordanHolderMultiplicity R M S ≠ 0) :
+    ∃ (N : Submodule R M) (P : Submodule R N),
+      IsSimpleModule R (N ⧸ P) ∧ Nonempty ((N ⧸ P) ≃ₗ[R] S) := by
+  obtain ⟨s, hbot, htop⟩ := exists_compositionSeries_of_isNoetherian_isArtinian R M
+  obtain ⟨i, hi⟩ := (jordanHolderMultiplicity_ne_zero_iff s hbot htop S).mp h
+  exact ⟨_, _, isSimpleModule_subquotient s i, hi⟩
+
 /-! ### Transport along an injective or a surjective linear map -/
 
 section Transport
@@ -407,5 +422,34 @@ theorem jordanHolderMultiplicity_eq_zero_of_isEmpty_linearEquiv_of_isSimpleModul
     jordanHolderMultiplicity R M S = 0 :=
   have h := (exists_compositionSeries_of_isNoetherian_isArtinian R M).choose_spec
   compositionMultiplicity_eq_zero_of_isEmpty_linearEquiv_of_isSimpleModule h.1 h.2 S he
+
+universe uI uβ
+
+/-- **The product of powers of the multiplicities of a simple module collapses to one
+factor.** Let `Q` be a simple module, `S` a family of pairwise nonisomorphic modules, and
+`c : I → β` values in a commutative monoid. If `Q` is linearly equivalent to the member
+`S i₀`, then the multiplicity of `S i` in `Q` is `1` at `i₀` and `0` at every other index,
+so the product `∏ i, c i ^ [Q : S i]` is the single value `c i₀`. -/
+theorem prod_pow_jordanHolderMultiplicity_eq_of_isSimpleModule_of_linearEquiv
+    {I : Type uI} [Fintype I] {β : Type uβ} [CommMonoid β] (c : I → β)
+    (S : I → Type w) [∀ i, AddCommGroup (S i)] [∀ i, Module R (S i)]
+    {Q : Type v} [AddCommGroup Q] [Module R Q] [IsSimpleModule R Q]
+    (hnoniso : Pairwise fun i j ↦ IsEmpty ((S i) ≃ₗ[R] S j))
+    {i₀ : I} (e : Q ≃ₗ[R] S i₀) :
+    (∏ i, c i ^ jordanHolderMultiplicity R Q (S i)) = c i₀ := by
+  classical
+  have hmultQ : ∀ i, jordanHolderMultiplicity R Q (S i) = if i = i₀ then 1 else 0 := by
+    intro i
+    split_ifs with hi
+    · subst hi
+      exact jordanHolderMultiplicity_eq_one_of_isSimpleModule_of_linearEquiv _ e
+    · refine jordanHolderMultiplicity_eq_zero_of_isEmpty_linearEquiv_of_isSimpleModule _
+        ⟨fun e' ↦ ?_⟩
+      exact (hnoniso (fun h ↦ hi h.symm)).elim (e.symm.trans e')
+  rw [Finset.prod_eq_single i₀]
+  · simp only [hmultQ i₀, ite_true, pow_one]
+  · intro i _ hi
+    simp only [hmultQ i, hi, ite_false, pow_zero]
+  · simp
 
 end TauCeti

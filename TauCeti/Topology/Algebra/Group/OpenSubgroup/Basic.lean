@@ -50,8 +50,13 @@ A compact set meets only finitely many left cosets of an open subgroup
 * `IsCompact.finite_image_mk`: a compact set meets only finitely many left cosets of an open
   subgroup.
 * `QuotientGroup.countable_of_isOpen`, `QuotientAddGroup.countable_of_isOpen`: the discrete
-  quotient of a separable group by an open subgroup is countable.
+  quotient of a separable group by an open subgroup is countable, and
+  `QuotientGroup.countable_of_isOpen_of_lindelofSpace`,
+  `QuotientAddGroup.countable_of_isOpen_of_lindelofSpace` the same for a Lindelöf (for instance
+  σ-compact) group.
 * `Subgroup.isOpen_conjAct_smul_subgroupOf`: for `K` open, `H ∩ aKa⁻¹` is open in `H`.
+* `Subgroup.isClosed_of_isOpen_subgroupOf`, `AddSubgroup.isClosed_of_isOpen_addSubgroupOf`: a
+  subgroup open in a closed subgroup is closed.
 -/
 
 public section
@@ -227,6 +232,18 @@ theorem QuotientGroup.countable_of_isOpen {G : Type*} [Group G] [TopologicalSpac
     QuotientGroup.mk_surjective.denseRange.separableSpace QuotientGroup.continuous_mk
   exact TopologicalSpace.separableSpace_iff_countable.1 inferInstance
 
+/-- The discrete quotient `G ⧸ J` of a Lindelöf group with separately continuous multiplication
+by an open subgroup `J` is countable. This covers σ-compact groups, in particular the locally
+compact groups that are countable at infinity. -/
+@[to_additive /-- The discrete quotient `G ⧸ J` of a Lindelöf additive group with separately
+continuous addition by an open additive subgroup `J` is countable. -/]
+theorem QuotientGroup.countable_of_isOpen_of_lindelofSpace {G : Type*} [Group G]
+    [TopologicalSpace G] [SeparatelyContinuousMul G] [LindelofSpace G] {J : Subgroup G}
+    (hJ : IsOpen (J : Set G)) : Countable (G ⧸ J) := by
+  have : DiscreteTopology (G ⧸ J) := QuotientGroup.discreteTopology hJ
+  have : LindelofSpace (G ⧸ J) := Quotient.lindelofSpace
+  exact countable_of_Lindelof_of_discrete
+
 namespace Subgroup
 
 open scoped Pointwise
@@ -236,5 +253,16 @@ theorem isOpen_conjAct_smul_subgroupOf {G : Type*} [Group G] [TopologicalSpace G
     [SeparatelyContinuousMul G] (H : Subgroup G) {K : Subgroup G} (hK : IsOpen (K : Set G))
     (a : G) : IsOpen ((ConjAct.toConjAct a • K).subgroupOf H : Set H) :=
   H.subgroupOf_isOpen _ (by rw [coe_pointwise_smul]; exact hK.smul _)
+
+/-- A subgroup open in a closed subgroup is closed. -/
+@[to_additive /-- An additive subgroup open in a closed additive subgroup is closed. -/]
+theorem isClosed_of_isOpen_subgroupOf {G : Type*} [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] {H K : Subgroup G} (h : H ≤ K) (hK : IsClosed (K : Set G))
+    (hH : IsOpen (H.subgroupOf K : Set K)) : IsClosed (H : Set G) := by
+  have hc : IsClosed (H.subgroupOf K : Set K) := (H.subgroupOf K).isClosed_of_isOpen hH
+  convert hK.isClosedEmbedding_subtypeVal.isClosedMap _ hc using 1
+  ext g
+  exact ⟨fun hg ↦ ⟨⟨g, h hg⟩, Subgroup.mem_subgroupOf.mpr hg, rfl⟩,
+    fun ⟨k, hk, hkg⟩ ↦ hkg ▸ Subgroup.mem_subgroupOf.mp hk⟩
 
 end Subgroup

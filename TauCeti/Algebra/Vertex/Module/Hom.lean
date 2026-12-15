@@ -16,6 +16,8 @@ Fedor K. Popov and Leonardo Rastelli's Lean_VOA project, specifically
 faedf8eb9e3fe275d3ac09e645aac694e496e965,
 using the native fields and the destination's bundled linear-map conventions.
 Identity and composition give concrete morphisms and satisfy the usual laws.
+If the underlying linear map is a linear equivalence, its inverse is also a
+weak-module morphism, and the two compositions are identity morphisms.
 
 -/
 
@@ -132,6 +134,51 @@ theorem comp_assoc (h : Hom D E) (g : Hom C D) (f : Hom B C) :
     (h.comp g).comp f = h.comp (g.comp f) := by
   ext x
   simp only [comp_apply]
+
+/-- The inverse of a weak-module morphism whose underlying map is a linear equivalence. -/
+def symmOfLinearEquiv (f : Hom B C) (e : M ≃ₗ[R] N)
+    (he : e.toLinearMap = f.toLinearMap) : Hom C B where
+  toLinearMap := e.symm.toLinearMap
+  map_ncoeff_field_apply' a n y := by
+    have h := (f.map_ncoeff_field_apply a n (e.symm y)).symm
+    simp only [← coe_toLinearMap, ← he, LinearEquiv.coe_toLinearMap] at h
+    apply e.injective
+    simpa only [LinearMap.toFun_eq_coe, LinearEquiv.coe_toLinearMap,
+      LinearEquiv.apply_symm_apply] using h
+
+/-- The inverse morphism has the inverse underlying linear map. -/
+@[simp]
+theorem toLinearMap_symmOfLinearEquiv (f : Hom B C) (e : M ≃ₗ[R] N)
+    (he : e.toLinearMap = f.toLinearMap) :
+    (f.symmOfLinearEquiv e he).toLinearMap = e.symm.toLinearMap := (rfl)
+
+/-- The inverse morphism acts by the inverse linear equivalence. -/
+@[simp]
+theorem coe_symmOfLinearEquiv (f : Hom B C) (e : M ≃ₗ[R] N)
+    (he : e.toLinearMap = f.toLinearMap) : ⇑(f.symmOfLinearEquiv e he) = e.symm := (rfl)
+
+/-- Evaluating the inverse morphism evaluates the inverse linear equivalence. -/
+theorem symmOfLinearEquiv_apply (f : Hom B C) (e : M ≃ₗ[R] N)
+    (he : e.toLinearMap = f.toLinearMap) (y : N) :
+    f.symmOfLinearEquiv e he y = e.symm y := (rfl)
+
+/-- The inverse morphism composed with the original morphism is the source identity. -/
+@[simp]
+theorem symmOfLinearEquiv_comp (f : Hom B C) (e : M ≃ₗ[R] N)
+    (he : e.toLinearMap = f.toLinearMap) :
+    (f.symmOfLinearEquiv e he).comp f = Hom.id B := by
+  ext x
+  simp only [comp_apply, symmOfLinearEquiv_apply, id_apply, ← coe_toLinearMap,
+    ← he, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
+
+/-- Composing a morphism with its inverse gives the target identity. -/
+@[simp]
+theorem comp_symmOfLinearEquiv (f : Hom B C) (e : M ≃ₗ[R] N)
+    (he : e.toLinearMap = f.toLinearMap) :
+    f.comp (f.symmOfLinearEquiv e he) = Hom.id C := by
+  ext y
+  simp only [comp_apply, symmOfLinearEquiv_apply, id_apply, ← coe_toLinearMap,
+    ← he, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply]
 
 end Hom
 end TauCeti.FormalVertexAxioms.WeakModule

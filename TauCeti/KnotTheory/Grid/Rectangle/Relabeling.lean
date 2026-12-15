@@ -7,6 +7,8 @@ module
 
 public import TauCeti.KnotTheory.Grid.Rectangle.Squares
 public import TauCeti.KnotTheory.Grid.Rotation
+import TauCeti.Data.Fin.Basic
+import TauCeti.KnotTheory.Grid.CyclicInterval.Rotate
 
 /-!
 # Relabeling oriented grid rectangles

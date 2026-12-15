@@ -140,9 +140,7 @@ theorem Manifold.Orientation.orientationSign_zpow_sphere
         Int.sign_eq_neg_one_of_neg hk]
     · rw [orientationSign_of_isOrientationPreservingAt
         (isOrientationPreservingAt_zpow_sphere hk z), Int.sign_eq_one_of_pos hk]
-  rcases o.eq_or_eq_neg Complex.orientation.sphereOrientation with rfl | rfl
-  · exact key
-  · rw [orientationSign_neg_left, orientationSign_neg_right, neg_neg, key]
+  exact (orientationSign_self_eq o Complex.orientation.sphereOrientation).trans key
 
 /-- For `k ≠ 0`, every value of the power map `z ↦ z ^ k` of the circle is regular. -/
 theorem isRegularValue_zpow_sphere {k : ℤ} (hk : k ≠ 0) (y : sphere (0 : ℂ) 1) :

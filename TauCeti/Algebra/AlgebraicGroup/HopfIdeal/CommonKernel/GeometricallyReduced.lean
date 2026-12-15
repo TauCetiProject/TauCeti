@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.CommonKernel.Reduced
-public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange
 public import Mathlib.RingTheory.Nilpotent.GeometricallyReduced
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.Free
 import TauCeti.Algebra.AlgebraicGroup.Smooth.BaseChange
 
 /-!

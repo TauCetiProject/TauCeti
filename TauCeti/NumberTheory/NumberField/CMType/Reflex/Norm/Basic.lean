@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Module.LinearMap.CompHom
 public import TauCeti.LinearAlgebra.Determinant.SMul
 public import TauCeti.NumberTheory.NumberField.CMType.Reflex.Representation
 import TauCeti.Algebra.Algebra.Tower
+import TauCeti.LinearAlgebra.Determinant.SMul.BaseChange.Norm
 
 /-!
 # The reflex norm on rational points
@@ -43,8 +44,9 @@ infinite then `V` is not finitely generated over `E` and the determinant is the 
 * `TauCeti.CMType.reflexNorm_apply_eq_reflexNorm_norm`: for a number field `E` and a subfield
   `k ⊆ ℂ` containing `E*`, `N_{k,Φ} = N_Φ ∘ Nm_{k/E*}`, where `N_Φ = N_{E*,Φ}` (Milne,
   *Complex Multiplication*, Proposition 1.23). If `V` is the representation of `E` over `E*` with
-  the type trace, then `k ⊗_{E*} V` is a representation over `k` with the type trace, and the
-  determinants over `E` on these are compared by `TauCeti.smulDet_baseChange`.
+  the type trace, then `k ⊗_{E*} V` is a representation over `k` with the type trace
+  (`TauCeti.CMType.trace_baseChangeModule_eq_typeTrace`), and the determinants over `E` on these
+  are compared by `TauCeti.smulDet_baseChange`.
 
 ## References
 
@@ -134,6 +136,29 @@ theorem reflexNorm_eq_smulDet_compHom (Φ : CMType E) (hk : Φ.reflexField ≤ k
   exact hρ c
 
 end FormallyUnramified
+
+section FiniteEmbeddings
+
+variable {E : Type*} [CommRing E] [Finite (E →+* ℂ)]
+
+attribute [local instance] baseChangeModule smulCommClass_baseChangeModule in
+/-- **The base change of a representation with the type trace.** If `V` is a finite-dimensional
+representation of `E` over the reflex field `E*` with the type trace, then so is `k ⊗_{E*} V`
+over a subfield `k ⊆ ℂ` containing `E*`. -/
+theorem trace_baseChangeModule_eq_typeTrace (Φ : CMType E) {k : IntermediateField ℚ ℂ}
+    (hk : Φ.reflexField ≤ k) {V : Type*} [AddCommGroup V] [Module Φ.reflexField V] [Module E V]
+    [SMulCommClass E Φ.reflexField V] [FiniteDimensional Φ.reflexField V]
+    (hV : ∀ c : E, (LinearMap.trace Φ.reflexField V
+      (DistribSMul.toLinearMap Φ.reflexField V c) : ℂ) = Φ.typeTrace c) (c : E) :
+    letI := (IntermediateField.inclusion hk).toRingHom.toAlgebra
+    (LinearMap.trace k (k ⊗[Φ.reflexField] V)
+      (DistribSMul.toLinearMap k (k ⊗[Φ.reflexField] V) c) : ℂ) = Φ.typeTrace c := by
+  let := (IntermediateField.inclusion hk).toRingHom.toAlgebra
+  rw [toLinearMap_baseChangeModule, LinearMap.trace_baseChange, ← hV,
+    RingHom.algebraMap_toAlgebra]
+  exact IntermediateField.coe_inclusion hk _
+
+end FiniteEmbeddings
 
 section Field
 
@@ -230,22 +255,11 @@ theorem reflexNorm_apply_eq_reflexNorm_norm (Φ : CMType E) {k : IntermediateFie
     letI := (IntermediateField.inclusion hk).toRingHom.toAlgebra
     Φ.reflexNorm hk a = Φ.reflexNorm le_rfl (Algebra.norm Φ.reflexField a) := by
   let := (IntermediateField.inclusion hk).toRingHom.toAlgebra
-  let C := Φ.reflexField
   -- The representation `V` of `E` over `E*` with the type trace, and its base change to `k`.
-  obtain ⟨n, ρ, hρ⟩ := Φ.exists_trace_eq_typeTrace (le_refl Φ.reflexField)
-  let V := Fin n → C
-  let := Module.compHom V ρ
-  have := SMul.comp.smulCommClass (α := V) (β := C) ρ
-  have hV (c : E) : (LinearMap.trace C V (DistribSMul.toLinearMap C V c) : ℂ) = Φ.typeTrace c := by
-    rw [DistribSMul.toLinearMap_compHom]
-    exact hρ c
-  have hW (c : E) : (LinearMap.trace k (k ⊗[C] V) (DistribSMul.toLinearMap k (k ⊗[C] V) c) : ℂ) =
-      Φ.typeTrace c := by
-    rw [toLinearMap_baseChangeModule, LinearMap.trace_baseChange, ← hV,
-      RingHom.algebraMap_toAlgebra]
-    exact IntermediateField.coe_inclusion hk _
-  rw [reflexNorm_eq_smulDet Φ hk (k ⊗[C] V) hW, reflexNorm_eq_smulDet Φ le_rfl V hV,
-    smulDet_baseChange]
+  obtain ⟨V, _, _, _, _, _, _, _, hV, -, -⟩ := Φ.exists_reflexNorm_eq_smulDet le_rfl
+  rw [reflexNorm_eq_smulDet Φ hk (k ⊗[Φ.reflexField] V)
+      (Φ.trace_baseChangeModule_eq_typeTrace hk hV),
+    reflexNorm_eq_smulDet Φ le_rfl V hV, smulDet_baseChange]
 
 end Field
 

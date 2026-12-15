@@ -182,7 +182,7 @@ theorem dgMorseComplexIsoOfHomotopy_hom_comp_dgMorseComplexClassicalIso_hom (T :
         (h.dgMorseComplexClassicalIso hf hdense hθ hc S' 𝔬 hS' L).hom =
       (h.dgMorseComplexClassicalIso hf hdense hθ hc S 𝔬 hS L).hom := by
   refine HomologicalComplex.hom_ext _ _ fun n ↦ ModuleCat.hom_ext (LinearMap.ext fun g ↦ ?_)
-  apply (twistedMorseComplexXEquiv hf _ n).injective
+  apply (h.twistedMorseComplexXEquiv hf 𝔬 _ n).injective
   apply Subtype.ext
   simp only [HomologicalComplex.comp_f, ModuleCat.hom_comp, LinearMap.comp_apply]
   rw [twistedMorseComplexXEquiv_dgMorseComplexClassicalIso_hom_f,
@@ -291,10 +291,10 @@ theorem dgMorseComplexCollapseHom_comp_dgMorseComplexClassicalIso_hom
     hX.dgMorseComplexCollapseHom hf hdense hθ₀ hθ₁ hc H T (classicalDGLocalSystem y₀ L) ≫
         (h.dgMorseComplexClassicalIso hf hdense hθ₁ hc S 𝔬 hS L).hom =
       (h.dgMorseComplexClassicalIso hf hdense hθ₀ hc S 𝔬 hS L).hom ≫
-        h.twistedMorseComplexMap hf _ _
+        h.twistedMorseComplexMap hf 𝔬
           ((LocalCoefficientSystem.pullbackHomotopyIso (X := TopCat.of M) H).hom.app L) := by
   refine HomologicalComplex.hom_ext _ _ fun n ↦ ModuleCat.hom_ext (LinearMap.ext fun g ↦ ?_)
-  apply (twistedMorseComplexXEquiv hf _ n).injective
+  apply (h.twistedMorseComplexXEquiv hf 𝔬 _ n).injective
   apply Subtype.ext
   funext y
   simp only [HomologicalComplex.comp_f, ModuleCat.hom_comp, LinearMap.comp_apply]
@@ -362,7 +362,7 @@ theorem dgMorseComplexIsoOfHomotopy_hom_comp_dgMorseComplexClassicalHomotopyIso_
         (h.dgMorseComplexClassicalHomotopyIso hf hdense hθ hc S' 𝔬 hS' H L).hom =
       (h.dgMorseComplexClassicalHomotopyIso hf hdense hθ hc S 𝔬 hS H L).hom := by
   refine HomologicalComplex.hom_ext _ _ fun n ↦ ModuleCat.hom_ext (LinearMap.ext fun g ↦ ?_)
-  apply (twistedMorseComplexXEquiv hf _ n).injective
+  apply (h.twistedMorseComplexXEquiv hf 𝔬 _ n).injective
   apply Subtype.ext
   funext x
   simp only [HomologicalComplex.comp_f, ModuleCat.hom_comp, LinearMap.comp_apply]

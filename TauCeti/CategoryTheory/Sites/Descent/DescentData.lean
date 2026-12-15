@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Defs
 public import Mathlib.CategoryTheory.Sites.Descent.DescentData
 public import TauCeti.CategoryTheory.Bicategory.Functor.LocallyDiscrete
+import TauCeti.CategoryTheory.CommSq
 
 /-!
 # Descent data utilities
@@ -21,7 +22,9 @@ component isomorphisms from an isomorphism of descent data (`DescentData.isoApp`
 `DescentData.isoApp_hom_comm`, `DescentData.isoApp_isoMk`), and expresses transition maps and
 compatibility squares of `toDescentData` and `pullFunctor` in terms of `Pseudofunctor.compIso`
 and flexible factorizations (`DescentData.toDescentData_obj_hom`,
-`DescentData.hom_toDescentData_obj_iff`, `DescentData.pullFunctor_obj_hom_eq`). It also states the
+`DescentData.hom_toDescentData_obj_iff`, `DescentData.pullFunctor_obj_hom_eq`), and compares the
+restrictions by `pullHom` of two components of a family of morphisms between canonical descent
+data related by the gluing morphisms (`DescentData.pullHom_eq_comp_pullHom`). It also states the
 identity, cocycle and symmetry laws of the gluing isomorphisms `DescentData.iso`
 (`DescentData.iso_self`, `DescentData.iso_trans`, `DescentData.iso_symm`); the inverse law is
 Mathlib's `DescentData.iso_inv`.
@@ -175,6 +178,25 @@ lemma toDescentData_preimage_hom (hF : (F.toDescentData f).FullyFaithful)
     (F.map (f i).op.toLoc).toFunctor.map (hF.preimage φ) = φ.hom i :=
   toDescentData_map_hom_of_eq _ (hF.map_preimage φ) i
 
+/-- The component of the descent comparison is the inverse pseudofunctor isomorphism
+associated to the corresponding commutative square. -/
+lemma toDescentDataCompPullFunctorIso_hom_app_hom
+    {S' : C} {p : S' ⟶ S} {ι' : Type*} {X' : ι' → C}
+    {f' : ∀ j, X' j ⟶ S'} {α : ι' → ι} {p' : ∀ j, X' j ⟶ X (α j)}
+    (w : ∀ j, p' j ≫ f (α j) = f' j ≫ p) (M : F.obj (.mk (op S))) (j : ι') :
+    ((toDescentDataCompPullFunctorIso F w).hom.app M).hom j =
+      (Cat.Hom.toNatIso (F.isoMapOfCommSq (CommSq.mk (w j)).op.toLoc)).inv.app M := by
+  rfl
+
+/-- The inverse descent comparison is the forward pseudofunctor square comparison. -/
+lemma toDescentDataCompPullFunctorIso_inv_app_hom
+    {S' : C} {p : S' ⟶ S} {ι' : Type*} {X' : ι' → C}
+    {f' : ∀ j, X' j ⟶ S'} {α : ι' → ι} {p' : ∀ j, X' j ⟶ X (α j)}
+    (w : ∀ j, p' j ≫ f (α j) = f' j ≫ p) (M : F.obj (.mk (op S))) (j : ι') :
+    ((toDescentDataCompPullFunctorIso F w).inv.app M).hom j =
+      (Cat.Hom.toNatIso (F.isoMapOfCommSq (CommSq.mk (w j)).op.toLoc)).hom.app M :=
+  rfl
+
 /-- A compatibility square with `((F.toDescentData f).obj M).hom` on the right-hand side reduces,
 after cancelling the left `compIso`, to matching `compIso.hom` components on both sides. -/
 lemma hom_toDescentData_obj_iff {M : F.obj (.mk (op S))} ⦃Y : C⦄ (q : Y ⟶ S) ⦃i₁ i₂ : ι⦄
@@ -214,6 +236,73 @@ lemma pullFunctor_obj_hom_eq {S' : C} {p : S' ⟶ S} {ι' : Type*} {X' : ι' →
     (pullFunctorObjHom_eq w D (f₁ ≫ f' j₁) f₁ f₂ q' f₁' f₂' rfl hf₂ hq' hf₁' hf₂')
 
 open LocallyDiscreteOpToCat
+
+/-- Let `ψ` be a family of morphisms `(f i)^* N ⟶ (f i)^* M` and `σ'` an endomorphism of `q^* N`,
+corresponding to the endomorphism `σ` of `f₁^* (f i₁)^* N` for some `f₁ : Y ⟶ X i₁` and
+`f₂ : Y ⟶ X i₂` over `q : Y ⟶ S`. If `ψ i₁` and `ψ i₂` commute with the gluing morphisms of the
+canonical descent data of `N` and `M` up to `σ`, then their restrictions to `q` satisfy
+`pullHom (ψ i₁) = σ' ≫ pullHom (ψ i₂)`. -/
+lemma pullHom_eq_comp_pullHom {N M : F.obj (.mk (op S))}
+    (ψ : ∀ i, ((F.toDescentData f).obj N).obj i ⟶ ((F.toDescentData f).obj M).obj i)
+    {Y : C} (q : Y ⟶ S) {i₁ i₂ : ι} (f₁ : Y ⟶ X i₁) (f₂ : Y ⟶ X i₂)
+    (hf₁ : f₁ ≫ f i₁ = q) (hf₂ : f₂ ≫ f i₂ = q)
+    (σ : (F.map f₁.op.toLoc).toFunctor.obj ((F.map (f i₁).op.toLoc).toFunctor.obj N) ⟶
+      (F.map f₁.op.toLoc).toFunctor.obj ((F.map (f i₁).op.toLoc).toFunctor.obj N))
+    (σ' : (F.map q.op.toLoc).toFunctor.obj N ⟶ (F.map q.op.toLoc).toFunctor.obj N)
+    (hσ : σ ≫ (F.mapComp' (f i₁).op.toLoc f₁.op.toLoc q.op.toLoc (by grind)).inv.toNatTrans.app N =
+      (F.mapComp' (f i₁).op.toLoc f₁.op.toLoc q.op.toLoc (by grind)).inv.toNatTrans.app N ≫ σ')
+    (hψ : (F.map f₁.op.toLoc).toFunctor.map (ψ i₁) ≫
+        ((F.toDescentData f).obj M).hom q f₁ f₂ hf₁ hf₂ =
+      (σ ≫ ((F.toDescentData f).obj N).hom q f₁ f₂ hf₁ hf₂) ≫
+        (F.map f₂.op.toLoc).toFunctor.map (ψ i₂)) :
+    pullHom (M₁ := N) (M₂ := M) (ψ i₁) f₁ q q hf₁ hf₁ =
+      σ' ≫ pullHom (M₁ := N) (M₂ := M) (ψ i₂) f₂ q q hf₂ hf₂ := by
+  -- Retype the components of `ψ` as morphisms of pullbacks.
+  obtain ⟨ψ', rfl⟩ : ∃ ψ' : ∀ i, (F.map (f i).op.toLoc).toFunctor.obj N ⟶
+      (F.map (f i).op.toLoc).toFunctor.obj M, ψ' = ψ := ⟨ψ, rfl⟩
+  -- The gluing morphisms of `M|_f` and `N|_f` are composites of composition isomorphisms
+  -- (`toDescentData_obj_hom`). The final `exact` only identifies the objects
+  -- `((F.toDescentData f).obj _).obj i` with the pullbacks `(F.map (f i).op.toLoc).obj _`, which
+  -- hold by definition but cannot be rewritten inside the dependent types of the morphisms.
+  have hψ' : (F.map f₁.op.toLoc).toFunctor.map (ψ' i₁) ≫
+        (F.mapComp' (f i₁).op.toLoc f₁.op.toLoc q.op.toLoc (by grind)).inv.toNatTrans.app M ≫
+      (F.mapComp' (f i₂).op.toLoc f₂.op.toLoc q.op.toLoc (by grind)).hom.toNatTrans.app M =
+      (σ ≫ (F.mapComp' (f i₁).op.toLoc f₁.op.toLoc q.op.toLoc (by grind)).inv.toNatTrans.app N ≫
+      (F.mapComp' (f i₂).op.toLoc f₂.op.toLoc q.op.toLoc (by grind)).hom.toNatTrans.app N) ≫
+        (F.map f₂.op.toLoc).toFunctor.map (ψ' i₂) := by
+    simp only [toDescentData_obj_hom, compIso_inv, compIso_hom] at hψ
+    exact hψ
+  rw [map_eq_pullHom (ψ' i₁) f₁ q q hf₁ hf₁, map_eq_pullHom (ψ' i₂) f₂ q q hf₂ hf₂] at hψ'
+  simp only [Cat.Hom.comp_toFunctor, Functor.comp_obj, Category.assoc,
+    Cat.Hom.hom_inv_id_toNatTrans_app_assoc] at hψ'
+  rwa [reassoc_of% hσ, cancel_epi, ← Category.assoc, cancel_mono] at hψ'
+
+section SectionPullback
+
+variable {Z : C} {Y : ι → C} (d : ∀ i, Y i ⟶ Z)
+  {Z' : C} {Y' : ι → C} (d' : ∀ i, Y' i ⟶ Z')
+  (σ : Z' ⟶ Z) (σ' : ∀ i, Y' i ⟶ Y i) (w : ∀ i, σ' i ≫ d i = d' i ≫ σ)
+
+/-- The restricted transition has the two pullback comparisons around the pulled-back map. -/
+lemma pullFunctorObjHom_eq_mapComp_inv_comp_pullHom_comp_mapComp_hom
+    (D : F.DescentData d)
+    {W : C} {W' : C} (r : W' ⟶ W)
+    (q : W ⟶ Z) (q' : W' ⟶ Z')
+    {i j : ι} (a : W ⟶ Y i) (b : W ⟶ Y j) (ha : a ≫ d i = q) (hb : b ≫ d j = q)
+    (a' : W' ⟶ Y' i) (b' : W' ⟶ Y' j) (ha' : a' ≫ d' i = q') (hb' : b' ≫ d' j = q')
+    (wa : r ≫ a = a' ≫ σ' i) (wb : r ≫ b = b' ≫ σ' j) :
+    let c₁ := (F.mapComp (σ' i).op.toLoc a'.op.toLoc).inv.toNatTrans.app (D.obj i)
+    let c₂ := (F.mapComp (σ' j).op.toLoc b'.op.toLoc).hom.toNatTrans.app (D.obj j)
+    DescentData.pullFunctorObjHom (α := _root_.id) (p := σ) (p' := σ') w D q' a' b' ha' hb' =
+      c₁ ≫ pullHom (D.hom q a b ha hb) r (a' ≫ σ' i) (b' ≫ σ' j) wa wb ≫ c₂ := by
+  have hr := CommSq.vert_comp_w_of_eq wa (w i) ha ha'
+  rw [DescentData.pullFunctorObjHom_eq _ _ _ _ _ (q' ≫ σ) (a' ≫ σ' i) (b' ≫ σ' j)
+    ha' hb' rfl rfl rfl, D.pullHom_hom r q (q' ≫ σ) hr a b ha hb _ _ wa wb]
+  simp only [op_comp, Quiver.Hom.comp_toLoc, mapComp'_eq_mapComp]
+  -- In this comparison the pseudonatural transformation is the identity.
+  rfl
+
+end SectionPullback
 
 variable {D₁ D₂ : F.DescentData f}
 

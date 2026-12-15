@@ -8,6 +8,8 @@ module
 public import TauCeti.Geometry.Manifold.Morse.Sphere.Hessian
 public import TauCeti.Geometry.Symplectic.Coadjoint.Sphere
 
+import TauCeti.Geometry.Manifold.Morse.ScalarComposition
+
 /-!
 # Height functions on the coadjoint spheres of `SO(3)`
 
@@ -132,7 +134,7 @@ theorem isMorse_soThreeDualEquiv_smul_apply_soThreeEquiv_smul {r a : ℝ} (hra :
     IsMorse (𝓡 2)
       fun y : S² ↦ soThreeDualEquiv ℝ (r • ofLp (y : ℝ³)) (soThreeEquiv ℝ (a • ofLp (Z : ℝ³))) := by
   rw [soThreeDualEquiv_smul_apply_soThreeEquiv_smul_eq_comp]
-  exact isMorse_mul_sphereHeight hra Z
+  exact (isMorse_sphereHeight Z).const_smul hra
 
 /-- The Morse index of the height of `X = a Ẑ` on the coadjoint sphere of radius `r` at `Z` is
 `2` when `r a > 0`, where `Z` is the maximum, and `0` otherwise. -/

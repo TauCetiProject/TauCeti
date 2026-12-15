@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Harmonic.Basic
 public import TauCeti.Analysis.Normed.Module.Ball.Opens
 public import TauCeti.Analysis.Sobolev.W1p.Zero
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import Mathlib.MeasureTheory.Measure.OpenPos
 import TauCeti.Analysis.Sobolev.WeakDeriv.Laplacian
 import TauCeti.Analysis.Calculus.Gradient
@@ -333,7 +334,7 @@ theorem W1p0.eq_zero_and_eqOn_of_harmonicOnNhd_unitBall [Nontrivial E] {p : ℝ�
     Measure.eqOn_open_of_ae_eq hzero isOpen_ball
       (fun z hz ↦ (hh z hz).1.continuousAt.continuousWithinAt) continuousOn_const⟩
   -- Both sides are `L^p` classes on the ball; compare representatives.
-  rw [Submodule.coe_zero, W1p.value_zero]
+  rw [Submodule.coe_zero, map_zero]
   exact ((hu.trans hzero).filter_mono ae_restrict_unitBallOpens.le).trans
     (Lp.coeFn_zero ℝ p (μ.restrict (unitBallOpens E : Set E))).symm
 

@@ -55,7 +55,11 @@ on compact sets away from `Z`, and the regions where `|α|` is small concentrate
 The statements are for an arbitrary metric space and an arbitrary filter, so they apply to the
 manifold with a distance inducing its topology, along any subsequence. The analytic input is the
 off-zero bound, taken as a hypothesis as in
-`TauCeti.Analysis.PDE.SeibergWitten.ZeroSet.Localization`.
+`TauCeti.Analysis.PDE.SeibergWitten.ZeroSet.Localization`. For a family of solutions in a flat
+chart satisfying the uniform bounds of
+`TauCeti.Analysis.PDE.SeibergWitten.ZeroSet.UniformLocalization`, the off-zero bound is proved
+there (`TauCeti.SeibergWitten.exists_forall_max_one_sub_norm_sq_le_div_add_mul_exp`), together
+with the consequences of this file for such families.
 
 ## References
 

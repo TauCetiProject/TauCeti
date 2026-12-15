@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Position
+public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Position.Basic
 public import Mathlib.Analysis.Complex.Basic
 import TauCeti.Data.Matrix.Block
 import TauCeti.LinearAlgebra.Lagrange

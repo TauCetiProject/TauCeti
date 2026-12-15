@@ -22,7 +22,8 @@ matrix field `a`, a state `v` and a multi-index `α : Fin n → ℕ`, with `(a v
     D₊^α (a v) (j) = Σ_{β ≤ α} (α choose β) (D₊^{α − β} a)(j + β) *ᵥ D₊^β v (j),
 
 where `(α choose β) = ∏ᵢ (αᵢ choose βᵢ)` is `TauCeti.multiIndexChoose`
-(`fwdQuotPow_fieldMulVec_apply`). The iterated quotient of the coefficient field is the
+(`fwdQuotPow_fieldMulVec_apply`); `fwdQuotPow_fieldMulVec` is the same rule as an identity of
+states, with the top term `β = α` split off. The iterated quotient of the coefficient field is the
 plain-function quotient `fwdQuotFunPow`, evaluated at the shifted point `j + β`. The rule expresses
 higher difference quotients of a variable-coefficient lattice operator applied to a state, as needed
 for higher-order energy estimates of difference schemes.
@@ -68,5 +69,20 @@ theorem fwdQuotPow_fieldMulVec_apply (h : ℝ) (α : Fin n → ℕ)
       fwdQuot_apply, fwdQuotFun_apply, add_right_comm j, ← add_assoc]
     simp only [smul_mulVec, mulVec_smul, mulVec_sub, sub_mulVec, smul_sub, smul_comm h⁻¹]
     module
+
+/-- **Leibniz rule with the top term split off.** For a lattice matrix field `b` and a state `v`,
+`D₊^α (b v) = (τ_α b) (D₊^α v) + Σ_{β < α} (α choose β) (D₊^{α−β} b)(· + β) D₊^β v`. -/
+theorem fwdQuotPow_fieldMulVec (h : ℝ) (α : Fin n → ℕ)
+    (b : (Fin n → ℤ) → Matrix (Fin N) (Fin N) ℝ) (v : State n N) :
+    fwdQuotPow h α (fieldMulVec b v) =
+      fieldMulVec (translate (fun l ↦ (α l : ℤ)) b) (fwdQuotPow h α v) +
+        ∑ β ∈ Finset.Iio α, multiIndexChoose α β •
+          fieldMulVec (fun j ↦ fwdQuotFunPow h (α - β) b (j + fun l ↦ (β l : ℤ)))
+            (fwdQuotPow h β v) := by
+  ext j : 1
+  rw [fwdQuotPow_fieldMulVec_apply, ← Finset.insert_Iio, Finset.sum_insert Finset.notMem_Iio_self]
+  rw [tsub_self, fwdQuotFunPow_zero, one_apply_eq_self, multiIndexChoose_self, one_smul]
+  simp only [
+    Finsupp.add_apply, Finset.sum_apply', Finsupp.smul_apply, fieldMulVec_apply, translate_apply]
 
 end TauCeti.SymmetricHyperbolic.LatticeGrid

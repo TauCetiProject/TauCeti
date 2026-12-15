@@ -8,7 +8,7 @@ module
 public import TauCeti.InformationTheory.Coding.Elementary.Basic
 public import TauCeti.LinearAlgebra.IntegralLattice.Even
 public import TauCeti.LinearAlgebra.IntegralLattice.RootLattice.TypeA.Basic
-public import TauCeti.LinearAlgebra.Matrix.Dual
+public import TauCeti.LinearAlgebra.Matrix.Dual.Basic
 
 import TauCeti.Algebra.BigOperators.Finset.PartialSum
 

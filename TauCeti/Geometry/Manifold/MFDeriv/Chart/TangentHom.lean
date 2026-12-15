@@ -11,7 +11,7 @@ import Mathlib.Geometry.Manifold.ContMDiff.Atlas
 import TauCeti.Geometry.Manifold.Boundary.Basic
 import TauCeti.Geometry.Manifold.ExtChartAt
 import TauCeti.Geometry.Manifold.IsManifold.Basic
-import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
+import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
 
 /-!
 # Coordinate expressions of tangent-space homomorphisms along a map
@@ -23,6 +23,8 @@ For manifolds `X` and `M` modelled on `J : ModelWithCorners 𝕜 E H'` and
 
 ## Main declarations
 
+* `OpenPartialHomeomorph.sourceChartTangentHom`: coordinate expression in the source chart alone,
+  leaving the target tangent space at the actual image point.
 * `TauCeti.chartTangentHom`: coordinate expression of `du` in charts `φ` and `ψ`, agreeing in
   preferred charts with `ContinuousLinearMap.inCoordinates`
   (`TauCeti.chartTangentHom_chartAt_eq_inCoordinates`).
@@ -36,6 +38,49 @@ open Bundle Filter Function Set TopologicalSpace
 open scoped ContDiff Manifold Topology
 
 noncomputable section
+
+namespace OpenPartialHomeomorph
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+  {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  {X : Type*} [TopologicalSpace X] [ChartedSpace E X]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 F H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+
+/-- Read a tangent-space homomorphism along a map in a source chart with model `𝓘(𝕜, E)`.
+The output remains a map into the actual tangent space at the image point. -/
+def sourceChartTangentHom (φ : OpenPartialHomeomorph X E) (u : X → M)
+    (du : ∀ x, TangentSpace 𝓘(𝕜, E) x →L[𝕜] TangentSpace I (u x)) (z : E) :
+    E →L[𝕜] TangentSpace I (u (φ.symm z)) :=
+  du (φ.symm z) ∘L mfderiv 𝓘(𝕜, E) 𝓘(𝕜, E) φ.symm z ∘L
+    (NormedSpace.fromTangentSpace (𝕜 := 𝕜) z).symm.toContinuousLinearMap
+
+/-- The source-chart reading composes the homomorphism with the derivative of the inverse chart. -/
+theorem sourceChartTangentHom_def (φ : OpenPartialHomeomorph X E) (u : X → M)
+    (du : ∀ x, TangentSpace 𝓘(𝕜, E) x →L[𝕜] TangentSpace I (u x)) (z : E) :
+    φ.sourceChartTangentHom u du z =
+      du (φ.symm z) ∘L mfderiv 𝓘(𝕜, E) 𝓘(𝕜, E) φ.symm z ∘L
+        (NormedSpace.fromTangentSpace (𝕜 := 𝕜) z).symm.toContinuousLinearMap := by
+  rfl
+
+/-- Evaluate the source-chart reading on a vector in the source model. -/
+@[simp] theorem sourceChartTangentHom_apply (φ : OpenPartialHomeomorph X E)
+    (u : X → M) (du : ∀ x, TangentSpace 𝓘(𝕜, E) x →L[𝕜] TangentSpace I (u x))
+    (z v : E) :
+    φ.sourceChartTangentHom u du z v =
+      du (φ.symm z) (mfderiv 𝓘(𝕜, E) 𝓘(𝕜, E) φ.symm z
+        ((NormedSpace.fromTangentSpace (𝕜 := 𝕜) z).symm v)) := by
+  simp only [sourceChartTangentHom_def, ContinuousLinearMap.comp_apply,
+    ContinuousLinearEquiv.coe_coe]
+
+/-- The source-chart reading of the zero homomorphism vanishes. -/
+@[simp] theorem sourceChartTangentHom_zero (φ : OpenPartialHomeomorph X E)
+    (u : X → M) (z : E) :
+    φ.sourceChartTangentHom (I := I) u (fun _ ↦ 0) z = 0 := by
+  rw [sourceChartTangentHom_def, ContinuousLinearMap.zero_comp]
+
+end OpenPartialHomeomorph
 
 namespace TauCeti
 
@@ -96,6 +141,22 @@ theorem chartTangentHom_apply : chartTangentHom J I φ ψ u du z =
 
 end Linear
 
+/-- In a vector-space target with its identity chart, the two-chart formula uses the
+source-chart reading followed by the canonical identification of the target tangent space. -/
+theorem chartTangentHom_refl_target [ChartedSpace E X] (φ : OpenPartialHomeomorph X E)
+    (u : X → F) (du : ∀ x, TangentSpace 𝓘(𝕜, E) x →L[𝕜] TangentSpace 𝓘(𝕜, F) (u x))
+    (z : E) :
+    chartTangentHom 𝓘(𝕜, E) 𝓘(𝕜, F) φ (OpenPartialHomeomorph.refl F) u du z =
+      (NormedSpace.fromTangentSpace (𝕜 := 𝕜) (u (φ.symm z))).toContinuousLinearMap ∘L
+        φ.sourceChartTangentHom u du z := by
+  have hφ : ⇑(φ.extend 𝓘(𝕜, E)).symm = φ.symm := by ext; simp [mfld_simps]
+  have hF : ⇑((OpenPartialHomeomorph.refl F).extend 𝓘(𝕜, F)) = id := by
+    ext
+    simp [mfld_simps]
+  rw [chartTangentHom_apply, hφ, hF]
+  simp only [ModelWithCorners.range_eq_univ, mfderivWithin_univ, mvfderiv_eq_fderiv, fderiv_id,
+    ContinuousLinearMap.id_comp, OpenPartialHomeomorph.sourceChartTangentHom_def]
+
 variable {φ φ' : OpenPartialHomeomorph X H'} {ψ : OpenPartialHomeomorph M H} {u : X → M}
 
 /-- `chartTangentHom` depends at `z` only on `du ((φ.extend J).symm z)`. -/
@@ -149,6 +210,33 @@ theorem chartTangentHom_eq_iff (hφ : φ ∈ IsManifold.maximalAtlas J 1 X)
     ContinuousLinearEquiv.trans_apply, ContinuousLinearEquiv.coe_coe,
     ContinuousLinearEquiv.symm_apply_apply, ContinuousLinearEquiv.apply_symm_apply] using
       DFunLike.congr_fun h ((NormedSpace.fromTangentSpace (𝕜 := 𝕜) z) (L₁.symm ξ))
+
+/-- **Reading a coordinate family back along `u`.** For charts `φ` and `ψ` of the `C¹` maximal
+atlases and `G : E → E →L[𝕜] F`, the family `x ↦ dψ⁻¹ ∘ G (φ x) ∘ dφ_x` along `u` has coordinate
+expression `G` in `φ` and `ψ`, at every point of the target of `φ.extend J` that `u` maps into the
+source of `ψ`. -/
+theorem chartTangentHom_mfderivWithin_extend_symm_comp (hφ : φ ∈ IsManifold.maximalAtlas J 1 X)
+    (hψ : ψ ∈ IsManifold.maximalAtlas I 1 M) (G : E → E →L[𝕜] F) {z : E}
+    (hz : z ∈ (φ.extend J).target) (hy : u ((φ.extend J).symm z) ∈ ψ.source) :
+    chartTangentHom J I φ ψ u (fun x ↦ mfderivWithin 𝓘(𝕜, F) I (ψ.extend I).symm (range I)
+      (ψ.extend I (u x)) ∘L G (φ.extend J x) ∘L mvfderiv J (φ.extend J) x) z = G z := by
+  set x := (φ.extend J).symm z
+  -- The two chart derivatives cancel against their inverses, in the source and in the target.
+  have h1 (v : E) : mvfderiv J (φ.extend J) x
+      (mfderivWithin 𝓘(𝕜, E) J (φ.extend J).symm (range J) z v) = v :=
+    congrArg (· v) (mfderiv_extend_comp_mfderivWithin_extend_symm hφ hz)
+  have h2 (w : F) : mvfderiv I (ψ.extend I) (u x)
+      (mfderivWithin 𝓘(𝕜, F) I (ψ.extend I).symm (range I) (ψ.extend I (u x)) w) = w :=
+    congrArg (· w) (mfderiv_extend_comp_mfderivWithin_extend_symm' hψ
+      (by rwa [ψ.extend_source] : u x ∈ (ψ.extend I).source))
+  ext v
+  -- `ContinuousLinearMap.comp_apply` does not fire on `chartTangentHom_apply`: the maps in the
+  -- composition land in tangent spaces at different points, which agree with `E` and `F` only by
+  -- the definition of `TangentSpace`, so the application is unfolded by `change`.
+  change mvfderiv I (ψ.extend I) (u x) (mfderivWithin 𝓘(𝕜, F) I (ψ.extend I).symm (range I)
+    (ψ.extend I (u x)) (G (φ.extend J x) (mvfderiv J (φ.extend J) x
+      (mfderivWithin 𝓘(𝕜, E) J (φ.extend J).symm (range J) z v)))) = G z v
+  rw [h1, h2, (φ.extend J).right_inv hz]
 
 /-- In preferred charts, `chartTangentHom` agrees with `ContinuousLinearMap.inCoordinates`. -/
 theorem chartTangentHom_chartAt_eq_inCoordinates [IsManifold J 1 X] [IsManifold I 1 M]

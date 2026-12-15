@@ -43,6 +43,7 @@ example (k : Type*) [Field k] :
     exact Ideal.subset_span ⟨N, Nat.lt_succ_self N, rfl⟩
   -- Evaluating `Xᵢ` at `0` for `i < N` and at `1` otherwise kills the ideal but not `X N`.
   have hker : Ideal.span (X '' Set.Iio N) ≤
-      RingHom.ker (aeval (R := k) fun i : ℕ ↦ if i < N then (0 : k) else 1) :=
+      RingHom.ker
+        (aeval (R := k) (fun i : ℕ ↦ if i < N then (0 : k) else 1) : MvPolynomial ℕ k →+* k) :=
     Ideal.span_le.mpr (by rintro _ ⟨i, hi, rfl⟩; simp_all)
   simpa using hker hX

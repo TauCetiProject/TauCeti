@@ -43,6 +43,10 @@ solution of `x = b + c • P *ᵥ x` with `b ≥ 0` is nonnegative, because at a
   nonnegative.
 * `Matrix.ringInverse_one_sub_smul_mulVec_one`: the row sums of `Ring.inverse (1 - c • P)` are
   `(1 - c)⁻¹`.
+* `Matrix.eq_one_of_map_mulVec_eq_smul_of_apply_eq`: viewed over an algebra without zero
+  divisors, a row-stochastic matrix fixes the constant vectors
+  (`Matrix.map_mulVec_const_of_mem_rowStochastic`), so a nonzero constant eigenvector has
+  eigenvalue `1`.
 -/
 
 public section
@@ -147,6 +151,33 @@ theorem exists_mem_rowStochastic_vecMul_eq {R ι : Type*} [Fintype ι] [Decidabl
     · simp only [hlt, ↓reduceIte, sub_self, mul_zero,
         max_eq_right (sub_nonpos.2 (not_lt.1 hlt))]
   exact ⟨M, hM_mem, hvecMul, hdiag⟩
+
+section ConstantVector
+
+variable {R 𝕜 n : Type*} [Fintype n] [DecidableEq n] [CommSemiring R] [PartialOrder R]
+  [IsOrderedRing R] [CommSemiring 𝕜] [Algebra R 𝕜] {P : Matrix n n R}
+
+/-- A row-stochastic matrix over `R`, viewed over an `R`-algebra `𝕜`, fixes the constant
+vectors. -/
+@[simp]
+theorem map_mulVec_const_of_mem_rowStochastic (hP : P ∈ rowStochastic R n) (a : 𝕜) :
+    P.map (algebraMap R 𝕜) *ᵥ (fun _ ↦ a) = fun _ ↦ a := by
+  funext i
+  simp only [mulVec, dotProduct, map_apply, ← Finset.sum_mul, ← map_sum,
+    sum_row_of_mem_rowStochastic hP, map_one, one_mul]
+
+/-- A nonzero constant eigenvector of a row-stochastic matrix over `R`, viewed over an `R`-algebra
+`𝕜` without zero divisors, has eigenvalue `1`. -/
+theorem eq_one_of_map_mulVec_eq_smul_of_apply_eq [IsDomain 𝕜] (hP : P ∈ rowStochastic R n)
+    {v : n → 𝕜} (hv : v ≠ 0) {c : 𝕜} (hc : P.map (algebraMap R 𝕜) *ᵥ v = c • v)
+    (hconst : ∀ i j, v i = v j) : c = 1 := by
+  obtain ⟨i, hi⟩ := Function.ne_iff.1 hv
+  have hv' : v = fun _ ↦ v i := funext fun j ↦ hconst j i
+  have h := congrFun hc i
+  rw [hv', map_mulVec_const_of_mem_rowStochastic hP] at h
+  exact (mul_eq_right₀ hi).1 h.symm
+
+end ConstantVector
 
 section Resolvent
 

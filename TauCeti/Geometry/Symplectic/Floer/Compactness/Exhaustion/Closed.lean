@@ -7,9 +7,12 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Compactness.Closed
 import TauCeti.Geometry.Symplectic.Floer.Compactness.Bubbling
+import TauCeti.Geometry.Symplectic.Floer.Compactness.MovingDomain
+import TauCeti.MeasureTheory.Integral.EnergyConcentration
 import TauCeti.MeasureTheory.Measure.BubblingSet
 import TauCeti.Order.Filter.AtTopBot
 import TauCeti.Topology.Compactness.SigmaCompact
+import TauCeti.Topology.DiscreteSubset
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
@@ -49,7 +52,18 @@ convergence holds in `C¹` there
 `Ω` off the bubbling set has a closed disc about it, off the bubbling set, on which the energy
 densities are eventually bounded, so the elliptic `C¹` convergence theorem for fixed data
 (`IsNondegenerate.contMDiffOn_and_isComplexLinearMap_of_tendstoLocallyUniformlyOn`) applies on the
-open disc to a tail of the subsequence.
+open disc to a tail of the subsequence. No energy is created in the limit: the energy of `v` on
+`Ω \ Z` is at most the bound on the energies of the solutions over their domains, by Fatou's lemma
+along the domains (in the namespace `TauCeti.SmoothTwoForm`,
+`integrableOn_floerEnergyDensity_and_setIntegral_le_of_eventually_subset`).
+
+When a sequence of solutions breaks into several pieces, such as the two pairs of pants into which
+plumbed four-punctured spheres break as their neck stretches, the solutions read on the pieces have
+energies which are together at most a common bound. The limits on the pieces then have energies
+which are together at most that bound
+(`IsNondegenerate.forall_integrableOn_floerEnergyDensity_and_sum_setIntegral_le_of_tendsto`), by the
+energy accounting for finitely many sequences of densities with a joint bound
+(`TauCeti.exists_strictMono_forall_tendsto_setIntegral_ball_and_sum_setIntegral_add_sum_le`).
 
 ## References
 
@@ -286,6 +300,132 @@ private theorem IsNondegenerate.regularity_ball (hω : ω.IsNondegenerate) {e : 
     (F := fun n ↦ fderiv ℝ (extChartAt I α ∘ w n)) (g := (· + N))).2 (hdconv α (mem_univ α))
   rwa [map_add_atTop_eq_nat] at h
 
+omit [FiniteDimensional ℝ E] in
+/-- **The energies of `C¹` limits of finitely many sequences of solutions with a joint energy
+bound.** For each `i` of a finite type `ι`, let `uᵢₖ` be solutions of the Floer equation of data
+`(Jᵢ, Kᵢ)` on measurable sets `Uᵢₖ ⊆ Ωᵢ`, whose Hamiltonian vector fields are continuous in the
+charts of `M` and whose structures are tamed by `ω` on `Ωᵢ`, and let every compact subset of an open
+set `Sᵢ` be eventually contained in the `Uᵢₖ`. Suppose that the energies of the solutions are
+together at most `E₀`: `∑ᵢ ∫_{Uᵢₖ} ρᵢ(uᵢₖ) ≤ E₀` for every `k`, as for the pieces of one domain
+into which a sequence of solutions breaks. If, for each `i`, the `uᵢₖ` converge in `C¹` on `Sᵢ` to a
+`C¹` map `vᵢ`, through an injective differentiable `e : M → F` and in the charts at every point of
+the compact manifold `M`, then the energy density of each `vᵢ` is integrable on `Sᵢ`, and the
+energies of the limits are together at most `E₀`: no energy is created in the limit by the pieces
+together. -/
+theorem IsNondegenerate.forall_integrableOn_floerEnergyDensity_and_sum_setIntegral_le_of_tendsto
+    (hω : ω.IsNondegenerate) {e : M → F} (he : ∀ x, MDifferentiableAt I 𝓘(ℝ, F) e x)
+    (he_inj : Injective e) {ι : Type*} [Fintype ι] {Ks Kt : ι → ℝ × ℝ → M → ℝ}
+    {J : ι → ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    {Ω : ι → Set (ℝ × ℝ)} (hΩ : ∀ i, IsOpen (Ω i)) {n : WithTop ℕ∞}
+    (hXs : ∀ i α, ContDiffOn ℝ n (ω.hamiltonianVectorFieldInChartAt α (Ks i))
+      (Ω i ×ˢ (extChartAt I α).target))
+    (hXt : ∀ i α, ContDiffOn ℝ n (ω.hamiltonianVectorFieldInChartAt α (Kt i))
+      (Ω i ×ˢ (extChartAt I α).target))
+    (hJt : ∀ i, ∀ z ∈ Ω i, ∀ x, (hω.symplecticFormAt x).Tames (J i z x))
+    {S : ι → Set (ℝ × ℝ)} (hS : ∀ i, IsOpen (S i)) {U : ι → ℕ → Set (ℝ × ℝ)}
+    {u : ι → ℕ → ℝ × ℝ → M} {v : ι → ℝ × ℝ → M} {E₀ : ℝ}
+    (hU : ∀ i k, MeasurableSet (U i k)) (hUΩ : ∀ i k, U i k ⊆ Ω i)
+    (hUS : ∀ i C, IsCompact C → C ⊆ S i → ∀ᶠ k in atTop, C ⊆ U i k)
+    (hu : ∀ i k, MDifferentiableOn 𝓘(ℝ, ℝ × ℝ) I (u i k) (U i k))
+    (hfl : ∀ i k, ∀ y ∈ U i k, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+      (J i y (u i k y)) (ω.perturbedMFDeriv (Ks i) (Kt i) (u i k) y).toLinearMap)
+    (hint : ∀ i k, IntegrableOn (ω.floerEnergyDensity (Ks i) (Kt i) (u i k)) (U i k))
+    (hE : ∀ k, ∑ i, ∫ y in U i k, ω.floerEnergyDensity (Ks i) (Kt i) (u i k) y ≤ E₀)
+    (hv : ∀ i, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 (v i) (S i))
+    (hconv : ∀ i, TendstoLocallyUniformlyOn (fun k ↦ e ∘ u i k) (e ∘ v i) atTop (S i))
+    (hdconv : ∀ i α, TendstoLocallyUniformlyOn (fun k ↦ fderiv ℝ (extChartAt I α ∘ u i k))
+      (fderiv ℝ (extChartAt I α ∘ v i)) atTop (S i ∩ v i ⁻¹' (extChartAt I α).source)) :
+    (∀ i, IntegrableOn (ω.floerEnergyDensity (Ks i) (Kt i) (v i)) (S i)) ∧
+      ∑ i, ∫ y in S i, ω.floerEnergyDensity (Ks i) (Kt i) (v i) y ≤ E₀ := by
+  -- The energy densities of the solutions are nonnegative on their domains.
+  have hnn (i : ι) (k : ℕ) (y : ℝ × ℝ) (hy : y ∈ U i k) :
+      0 ≤ ω.floerEnergyDensity (Ks i) (Kt i) (u i k) y :=
+    floerEnergyDensity_nonneg hω (hJt i y (hUΩ i k hy) _) (hfl i k y hy)
+  -- Extended by zero off the domains, they converge locally uniformly on `Sᵢ`
+  -- (`tendstoLocallyUniformlyOn_indicator_floerEnergyDensity_of_eventually_subset`): each piece
+  -- is a family of data over the one-point parameter space `Unit`, on `W = univ × Ωᵢ`.
+  have hlim (i : ι) : TendstoLocallyUniformlyOn
+      (fun k ↦ (U i k).indicator (ω.floerEnergyDensity (Ks i) (Kt i) (u i k)))
+      (ω.floerEnergyDensity (Ks i) (Kt i) (v i)) atTop (S i) := by
+    have hπ (α : M) : MapsTo (fun q : (Unit × (ℝ × ℝ)) × E ↦ (q.1.2, q.2))
+        ((univ ×ˢ Ω i) ×ˢ (extChartAt I α).target) (Ω i ×ˢ (extChartAt I α).target) :=
+      fun q hq ↦ ⟨hq.1.2, hq.2⟩
+    -- Every point of `Sᵢ` has a closed disc about it in `Sᵢ`, which eventually lies in the
+    -- domains `Uᵢₖ ⊆ Ωᵢ`.
+    have hN (y : ℝ × ℝ) (hy : y ∈ S i) : ∃ N ∈ 𝓝 y, ∀ᶠ k in atTop, N ⊆ U i k := by
+      obtain ⟨ρ, hρ, hρS⟩ := nhds_basis_closedBall.mem_iff.1 ((hS i).mem_nhds hy)
+      exact ⟨closedBall y ρ, closedBall_mem_nhds y hρ, hUS i _ (isCompact_closedBall y ρ) hρS⟩
+    have hSΩ (z : ℝ × ℝ) (hz : z ∈ S i) : z ∈ Ω i :=
+      let ⟨k, hk⟩ := (hUS i {z} isCompact_singleton (singleton_subset_iff.2 hz)).exists
+      hUΩ i k (hk rfl)
+    exact tendstoLocallyUniformlyOn_indicator_floerEnergyDensity_of_eventually_subset
+      (Ks := fun _ : Unit ↦ Ks i) (Kt := fun _ : Unit ↦ Kt i) (W := univ ×ˢ Ω i) isCompact_univ
+      (fun α _ ↦ (contDiffOn_hamiltonianVectorFieldInChartAt_uncurry_const (hXs i α)
+        (hπ α)).continuousOn)
+      (fun α _ ↦ (contDiffOn_hamiltonianVectorFieldInChartAt_uncurry_const (hXt i α)
+        (hπ α)).continuousOn)
+      (fun x _ ↦ (he x).continuousAt.continuousWithinAt) he_inj.injOn (hS i) (p := fun _ ↦ ())
+      tendsto_const_nhds
+      (fun z hz ↦ (isOpen_univ.prod (hΩ i)).mem_nhds ⟨mem_univ _, hSΩ z hz⟩) hN (hu i)
+      (fun _ ↦ mapsTo_univ _ _) (hv i) (mapsTo_univ _ _) (hconv i) fun α _ ↦ hdconv i α
+  -- The energies of the extensions over the sets `Sᵢ` are together at most `E₀`.
+  have hle (i : ι) (k : ℕ) : ∫ y in S i, (U i k).indicator
+      (ω.floerEnergyDensity (Ks i) (Kt i) (u i k)) y ≤
+        ∫ y in U i k, ω.floerEnergyDensity (Ks i) (Kt i) (u i k) y := by
+    rw [setIntegral_indicator (hU i k)]
+    exact setIntegral_mono_set (hint i k) (ae_restrict_of_forall_mem (hU i k) (hnn i k))
+      inter_subset_right.eventuallySubset
+  -- The energy accounting for finitely many sequences of densities with a joint bound, with no
+  -- concentration points, bounds the sum of the energies of the limits.
+  obtain ⟨_, m, -, hf, -, hsum⟩ :=
+    TauCeti.exists_strictMono_forall_tendsto_setIntegral_ball_and_sum_setIntegral_add_sum_le
+      (μ := volume) (E := E₀) (Z := fun _ ↦ ∅) hS (fun _ ↦ by simp)
+      (fun i k y _ ↦ indicator_nonneg (hnn i k) y)
+      (fun i k ↦ ((hint i k).integrable_indicator (hU i k)).integrableOn)
+      (fun k ↦ (Finset.sum_le_sum fun i _ ↦ hle i k).trans (hE k))
+      (fun i ↦ by simpa only [Finset.coe_empty, sdiff_empty] using hlim i)
+  simp only [Finset.coe_empty, sdiff_empty, Finset.sum_empty, add_zero] at hf hsum
+  exact ⟨hf, hsum⟩
+
+omit [FiniteDimensional ℝ E] in
+/-- **The energy of a `C¹` limit of solutions on exhausting domains, for fixed data.** Let `uₖ` be
+solutions of the Floer equation on measurable sets `Uₖ ⊆ Ω`, for data whose Hamiltonian vector
+fields are continuous in the charts of `M` and structures tamed by `ω` on `Ω`, with energies at most
+`E₀`, and let every compact subset of an open set `S` be eventually contained in the `Uₖ`.
+If the `uₖ` converge in `C¹` on `S` to a `C¹` map `v`, through an injective differentiable
+`e : M → F` and in the charts at every point of the compact manifold `M`, then the energy density of
+`v` is integrable on `S` with energy at most `E₀`. This is the case of a single sequence in
+`IsNondegenerate.forall_integrableOn_floerEnergyDensity_and_sum_setIntegral_le_of_tendsto`. -/
+private theorem IsNondegenerate.integrableOn_floerEnergyDensity_and_setIntegral_le_of_tendsto
+    (hω : ω.IsNondegenerate) {e : M → F} (he : ∀ x, MDifferentiableAt I 𝓘(ℝ, F) e x)
+    (he_inj : Injective e) {Ω : Set (ℝ × ℝ)} (hΩ : IsOpen Ω) {n : WithTop ℕ∞}
+    (hXs : ∀ α, ContDiffOn ℝ n (ω.hamiltonianVectorFieldInChartAt α Ks)
+      (Ω ×ˢ (extChartAt I α).target))
+    (hXt : ∀ α, ContDiffOn ℝ n (ω.hamiltonianVectorFieldInChartAt α Kt)
+      (Ω ×ˢ (extChartAt I α).target))
+    (hJt : ∀ z ∈ Ω, ∀ x, (hω.symplecticFormAt x).Tames (J z x)) {S : Set (ℝ × ℝ)} (hS : IsOpen S)
+    {U : ℕ → Set (ℝ × ℝ)} {u : ℕ → ℝ × ℝ → M} {v : ℝ × ℝ → M} {E₀ : ℝ}
+    (hU : ∀ k, MeasurableSet (U k)) (hUΩ : ∀ k, U k ⊆ Ω)
+    (hUS : ∀ C, IsCompact C → C ⊆ S → ∀ᶠ k in atTop, C ⊆ U k)
+    (hu : ∀ k, MDifferentiableOn 𝓘(ℝ, ℝ × ℝ) I (u k) (U k))
+    (hfl : ∀ k, ∀ y ∈ U k, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J y (u k y))
+      (ω.perturbedMFDeriv Ks Kt (u k) y).toLinearMap)
+    (hint : ∀ k, IntegrableOn (ω.floerEnergyDensity Ks Kt (u k)) (U k))
+    (hE : ∀ k, ∫ y in U k, ω.floerEnergyDensity Ks Kt (u k) y ≤ E₀)
+    (hv : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 v S)
+    (hconv : TendstoLocallyUniformlyOn (fun k ↦ e ∘ u k) (e ∘ v) atTop S)
+    (hdconv : ∀ α ∈ (univ : Set M), TendstoLocallyUniformlyOn
+      (fun k ↦ fderiv ℝ (extChartAt I α ∘ u k)) (fderiv ℝ (extChartAt I α ∘ v)) atTop
+      (S ∩ v ⁻¹' (extChartAt I α).source)) :
+    IntegrableOn (ω.floerEnergyDensity Ks Kt v) S ∧
+      ∫ y in S, ω.floerEnergyDensity Ks Kt v y ≤ E₀ := by
+  obtain ⟨hf, hsum⟩ :=
+    hω.forall_integrableOn_floerEnergyDensity_and_sum_setIntegral_le_of_tendsto (ι := Unit) he
+      he_inj (fun _ ↦ hΩ) (fun _ ↦ hXs) (fun _ ↦ hXt) (fun _ ↦ hJt) (fun _ ↦ hS)
+      (fun _ ↦ hU) (fun _ ↦ hUΩ) (fun _ ↦ hUS) (fun _ ↦ hu) (fun _ ↦ hfl) (fun _ ↦ hint)
+      (fun k ↦ by simpa using hE k) (fun _ ↦ hv) (fun _ ↦ hconv) fun _ α ↦ hdconv α (mem_univ α)
+  exact ⟨hf (), by simpa using hsum⟩
+
 /-- **Smooth Floer solutions of bounded energy on a whole domain in a closed manifold converge in
 `C¹` off a discrete set.** Under the hypotheses of
 `IsNondegenerate.exists_tendstoLocallyUniformlyOn_comp_subseq_off_discrete`, for solutions `uₖ`
@@ -296,7 +436,9 @@ chosen with all the conclusions of that theorem and moreover:
 * the convergence holds in `C¹`: in the chart at every `α ∈ M`, the derivatives of the coordinate
   expressions of the solutions converge to that of `v` locally uniformly where `v` lies in the
   source of the chart;
-* `v` solves on `Ω \ Z` the Floer equation `(dv - X_K)^{0,1} = 0`. -/
+* `v` solves on `Ω \ Z` the Floer equation `(dv - X_K)^{0,1} = 0`;
+* no energy is created in the limit: the energy density of `v` is integrable on `Ω \ Z`, with
+  energy there at most the bound `E₀` on the energies of the solutions over their domains. -/
 theorem IsNondegenerate.exists_tendstoLocallyUniformlyOn_fderiv_subseq_off_discrete
     (hω : ω.IsNondegenerate) {e : M → F} (he : ∀ x, MDifferentiableAt I 𝓘(ℝ, F) e x)
     (he_inj : Injective e) {Ω : Set (ℝ × ℝ)} (hΩ : IsOpen Ω)
@@ -331,19 +473,14 @@ theorem IsNondegenerate.exists_tendstoLocallyUniformlyOn_fderiv_subseq_off_discr
       (∀ y ∈ Ω \ Z, Tendsto (fun n ↦ u (φ n) y) atTop (𝓝 (v y))) ∧
       (∀ α, TendstoLocallyUniformlyOn (fun n ↦ fderiv ℝ (extChartAt I α ∘ u (φ n)))
         (fderiv ℝ (extChartAt I α ∘ v)) atTop ((Ω \ Z) ∩ v ⁻¹' (extChartAt I α).source)) ∧
-      ∀ y ∈ Ω \ Z, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J y (v y))
-        (ω.perturbedMFDeriv Ks Kt v y).toLinearMap := by
+      (∀ y ∈ Ω \ Z, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J y (v y))
+        (ω.perturbedMFDeriv Ks Kt v y).toLinearMap) ∧
+      IntegrableOn (ω.floerEnergyDensity Ks Kt v) (Ω \ Z) ∧
+      ∫ y in Ω \ Z, ω.floerEnergyDensity Ks Kt v y ≤ E₀ := by
   obtain ⟨φ, Z, v, hφ, hZΩ, hZC, hconc, hbd, hvc, hlim, hpt⟩ :=
     hω.exists_tendstoLocallyUniformlyOn_comp_subseq_off_discrete he he_inj hΩ hJ hXs hXt hJt hJc
       hB hU hUΩ hUC (fun k ↦ (hu k).of_le (by norm_cast)) hfl hint hE
-  -- `Ω \ Z` is open: a compact neighbourhood in `Ω` of a point of `Ω \ Z` meets `Z` in a finite
-  -- set, which misses the point.
-  have hΩZ : IsOpen (Ω \ Z) := by
-    refine isOpen_iff_mem_nhds.2 fun y hy ↦ ?_
-    obtain ⟨K, hK, hKΩ, hKc⟩ := local_compact_nhds (hΩ.mem_nhds hy.1)
-    filter_upwards [hK, (hZC K hKc hKΩ).isClosed.isOpen_compl.mem_nhds fun h ↦ hy.2 h.1]
-      with p hpK hpZ
-    exact ⟨hKΩ hpK, fun hp ↦ hpZ ⟨hp, hpK⟩⟩
+  have hΩZ : IsOpen (Ω \ Z) := hΩ.sdiff_of_forall_finite_inter hZC
   -- On a closed disc about each point of `Ω \ Z`, eventually inside the domains of the solutions,
   -- the convergence holds in `C¹`.
   have hloc (y : ℝ × ℝ) (hy : y ∈ Ω \ Z) : ∃ ρ > 0,
@@ -359,18 +496,27 @@ theorem IsNondegenerate.exists_tendstoLocallyUniformlyOn_fderiv_subseq_off_discr
       (hev.mono fun n hn ↦ ⟨(hu _).mono hn, fun z hz ↦ hfl _ z (hn hz)⟩)
       (hbd _ (isCompact_closedBall y ρ) hρZ) (hvc.mono hρZ) (hlim.mono hρZ)
       fun z hz ↦ hpt z (hρZ hz)⟩
-  refine ⟨φ, Z, v, hφ, hZΩ, hZC, hconc, hbd,
-    contMDiffOn_of_locally_contMDiffOn fun y hy ↦ ?_, hlim, hpt, fun α ↦ ?_, fun y hy ↦ ?_⟩
-  · obtain ⟨ρ, hρ, hvC1, -⟩ := hloc y hy
-    exact ⟨ball y ρ, isOpen_ball, mem_ball_self hρ, hvC1.mono inter_subset_right⟩
-  · -- Locally uniform convergence is local: near `y`, it holds on the disc about `y`.
+  have hvC1 : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 v (Ω \ Z) :=
+    contMDiffOn_of_locally_contMDiffOn fun y hy ↦ by
+      obtain ⟨ρ, hρ, hvC1, -⟩ := hloc y hy
+      exact ⟨ball y ρ, isOpen_ball, mem_ball_self hρ, hvC1.mono inter_subset_right⟩
+  have hdconv (α : M) : TendstoLocallyUniformlyOn (fun n ↦ fderiv ℝ (extChartAt I α ∘ u (φ n)))
+      (fderiv ℝ (extChartAt I α ∘ v)) atTop ((Ω \ Z) ∩ v ⁻¹' (extChartAt I α).source) := by
+    -- Locally uniform convergence is local: near `y`, it holds on the disc about `y`.
     refine tendstoLocallyUniformlyOn_iff_filter.2 fun y hy ↦ ?_
     obtain ⟨ρ, hρ, -, hdconv, -⟩ := hloc y hy.1
     refine (tendstoLocallyUniformlyOn_iff_filter.1 (hdconv α) y
       ⟨mem_ball_self hρ, hy.2⟩).mono_right ?_
     rw [← nhdsWithin_inter_of_mem' (mem_nhdsWithin_of_mem_nhds (ball_mem_nhds y hρ))]
     exact nhdsWithin_mono _ fun z hz ↦ ⟨hz.2, hz.1.2⟩
-  · obtain ⟨ρ, hρ, -, -, hvfl⟩ := hloc y hy
-    exact hvfl y (mem_ball_self hρ)
+  -- No energy is created in the limit.
+  refine ⟨φ, Z, v, hφ, hZΩ, hZC, hconc, hbd, hvC1, hlim, hpt, hdconv, fun y hy ↦ ?_,
+    hω.integrableOn_floerEnergyDensity_and_setIntegral_le_of_tendsto he he_inj hΩ hXs hXt hJt hΩZ
+      (fun _ ↦ (hU _).measurableSet) (fun _ ↦ hUΩ _)
+      (fun C hC hCZ ↦ hφ.tendsto_atTop.eventually (hUC C hC (hCZ.trans sdiff_subset)))
+      (fun _ ↦ (hu _).mdifferentiableOn (by simp)) (fun _ ↦ hfl _) (fun _ ↦ hint _)
+      (fun _ ↦ hE _) hvC1 hlim fun α _ ↦ hdconv α⟩
+  obtain ⟨ρ, hρ, -, -, hvfl⟩ := hloc y hy
+  exact hvfl y (mem_ball_self hρ)
 
 end TauCeti.SmoothTwoForm

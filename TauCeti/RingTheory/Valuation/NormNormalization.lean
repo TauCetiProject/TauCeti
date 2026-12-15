@@ -29,9 +29,12 @@ zero, whose value remains infinity. In particular, fixing the base determines th
 additive valuation uniquely (`AddValuation.eq_of_norm_eq_rpow`,
 `AddValuation.eq_ofNorm_of_norm_eq_rpow`); no choice of scale is installed as a global instance.
 Under norm recovery, the sphere `‖x‖ = b ^ σ` is the level set `v x = -σ`
-(`AddValuation.norm_eq_rpow_iff`), and the open unit ball is the set of positive valuation
-(`AddValuation.norm_lt_one_iff`). A norm recovered from an additive valuation with base at least
-one is ultrametric (`AddValuation.isUltrametricDist`).
+(`AddValuation.norm_eq_rpow_iff`), the points of valuation at most `t` are those of norm at
+least `b ^ (-t)` (`AddValuation.le_coe_iff_rpow_neg_le_norm`), and the open unit ball is the set
+of positive valuation (`AddValuation.norm_lt_one_iff`). Hence a null family has only finitely
+many terms of valuation at most `t` (`AddValuation.finite_setOf_le_of_tendsto_zero`). A norm
+recovered from an additive valuation with base at least one is ultrametric
+(`AddValuation.isUltrametricDist`).
 
 On a discrete valuation ring `O` mapped into the closed unit ball, with a uniformiser of norm
 `b⁻¹`, the base-`b` valuation is the normalised valuation `IsDiscreteValuationRing.addVal O`
@@ -117,6 +120,28 @@ theorem norm_lt_one_iff (v : AddValuation K (WithTop ℝ)) {b : ℝ} (hb : 1 < b
   · simp
   rw [hv x hx, ← Real.rpow_zero b, Real.rpow_lt_rpow_left_iff hb, neg_lt_zero,
     ← WithTop.coe_untop₀_of_ne_top (v.ne_top_iff.mpr hx), WithTop.coe_pos, WithTop.untop₀_coe]
+
+/-- Under norm recovery with base `b > 1`, the points of valuation at most `t` are exactly those of
+norm at least `b ^ (-t)`. Zero lies on neither side. -/
+theorem le_coe_iff_rpow_neg_le_norm (v : AddValuation K (WithTop ℝ)) {b : ℝ} (hb : 1 < b)
+    (hv : ∀ x ≠ 0, ‖x‖ = b ^ (-(v x).untop₀)) {x : K} {t : ℝ} :
+    v x ≤ t ↔ b ^ (-t) ≤ ‖x‖ := by
+  rcases eq_or_ne x 0 with rfl | hx
+  · rw [norm_zero, map_zero]
+    exact iff_of_false (by simp) (Real.rpow_pos_of_pos (zero_lt_one.trans hb) _).not_ge
+  rw [hv x hx, Real.rpow_le_rpow_left_iff hb, neg_le_neg_iff,
+    ← WithTop.coe_untop₀_of_ne_top (v.ne_top_iff.mpr hx), WithTop.coe_le_coe, WithTop.untop₀_coe]
+
+open Filter Topology in
+/-- Under norm recovery with base `b > 1`, only finitely many terms of a family tending to zero
+along the cofinite filter have valuation at most `t`. -/
+theorem finite_setOf_le_of_tendsto_zero (v : AddValuation K (WithTop ℝ)) {b : ℝ} (hb : 1 < b)
+    (hv : ∀ x ≠ 0, ‖x‖ = b ^ (-(v x).untop₀)) {ι : Type*} {d : ι → K}
+    (hd : Tendsto d cofinite (𝓝 0)) (t : ℝ) : {i | v (d i) ≤ t}.Finite := by
+  have hpos : 0 < b ^ (-t) := Real.rpow_pos_of_pos (zero_lt_one.trans hb) _
+  refine (eventually_cofinite.1 ((tendsto_zero_iff_norm_tendsto_zero.1 hd).eventually
+    (gt_mem_nhds hpos))).subset fun i hi ↦ ?_
+  simpa [v.le_coe_iff_rpow_neg_le_norm hb hv] using hi
 
 /-- A norm that is given by an additive valuation, `‖x‖ = b ^ (-v x)` for `x ≠ 0` with `1 ≤ b`, is
 ultrametric. -/

@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Homology.Embedding.CochainComplex
 public import Mathlib.Algebra.Homology.ShortComplex.Exact
 public import Mathlib.Algebra.Homology.HomologicalComplexLimits
 public import Mathlib.CategoryTheory.Limits.Constructions.EventuallyConstant
+public import TauCeti.Algebra.Homology.Embedding.Extend
 import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Kernels
 
 /-!
@@ -20,8 +21,11 @@ truncation `K.stupidTrunc (ComplexShape.embeddingUpIntLE n)` keeps the terms of 
 `≤ n` and replaces the others by zero. The differentials of `K` go up in degree, so this truncation
 is a quotient complex of `K`: Mathlib's projection
 `K.πStupidTrunc (ComplexShape.embeddingUpIntLE n)` is an isomorphism in every degree `≤ n` and
-zero in every degree `> n`. For any embedding, a term of a brutal truncation vanishes where the
-term of the complex does (`HomologicalComplex.isZero_stupidTrunc_X_of_isZero`), and more generally
+zero in every degree `> n`. The projection of an extended complex `K.extend e` onto its brutal
+truncation is the extension of the identification of `K` with the restriction of `K.extend e`
+(`HomologicalComplex.πStupidTrunc_extend`). For any embedding, a term of a brutal truncation
+vanishes where the term of the complex does (`HomologicalComplex.isZero_stupidTrunc_X_of_isZero`),
+and more generally
 any property of objects invariant under isomorphism and true for zero objects passes from a term
 of the complex to that of the truncation (`HomologicalComplex.prop_stupidTrunc_X`). For a complex
 of complexes, such as a double complex, the truncation keeps the inner complexes exact
@@ -125,6 +129,26 @@ lemma acyclic_stupidTrunc_X (hL : ∀ i', (L.X i').Acyclic) (i' : ι') :
     ((L.stupidTrunc e).X i').Acyclic :=
   L.prop_stupidTrunc_X e Acyclic (fun φ h n ↦ (h n).of_iso φ) (fun _ h ↦ acyclic_of_isZero _ h)
     (hL i')
+
+end HomologicalComplex
+
+namespace HomologicalComplex
+
+variable {ι ι' : Type*} {c : ComplexShape ι} {c' : ComplexShape ι'}
+  {C : Type*} [Category* C] [HasZeroObject C] [HasZeroMorphisms C]
+
+/-- **The brutal truncation of an extended complex.** The projection of `K.extend e` onto its
+brutal truncation `((K.extend e).restriction e).extend e` is the extension along `e` of the
+identification of `K` with the restriction of `K.extend e`
+(`ComplexShape.Embedding.extendFunctorCompRestrictionFunctorIso`). -/
+theorem πStupidTrunc_extend (K : HomologicalComplex C c) (e : c.Embedding c') [e.IsTruncLE] :
+    (K.extend e).πStupidTrunc e =
+      extendMap ((e.extendFunctorCompRestrictionFunctorIso C).inv.app K) e := by
+  ext i'
+  by_cases hi : ∃ i, e.f i = i'
+  · obtain ⟨i, rfl⟩ := hi
+    simp [πStupidTrunc_f, πStupidTruncf_eq, extendMap_f _ e rfl]
+  · exact (isZero_extend_X _ _ _ (not_exists.1 hi)).eq_of_src _ _
 
 end HomologicalComplex
 

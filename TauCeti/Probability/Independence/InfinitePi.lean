@@ -7,7 +7,11 @@ module
 
 public import Mathlib.Probability.IdentDistrib
 public import Mathlib.Probability.Independence.InfinitePi
+import Mathlib.MeasureTheory.Measure.WithDensityFinite
+import TauCeti.MeasureTheory.Measure.PiWithDensity
+import TauCeti.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 import TauCeti.Probability.Independence.DisjointBlocks
+import TauCeti.Probability.ProductMeasure.Prod
 
 /-!
 # Independence of disjoint coordinate restrictions of an infinite product
@@ -21,8 +25,15 @@ conditionally independent process is split into observed and unobserved coordina
 
 When one of two factors has no atoms, the two corresponding coordinates of a product sample are
 moreover almost surely different, so a sample can be used to order the indices it is attached to.
+For a finite product of σ-finite measures with null singletons, almost every sample has pairwise
+distinct coordinates (`TauCeti.Probability.ae_injective_pi`).
 A product law pushed forward coordinatewise by measurable maps gives the product of the
-pushed-forward marginal laws.
+pushed-forward marginal laws, and independent random variables with a common law keep their joint
+law when they are reindexed along an injective map.
+
+On the product of a probability space with an infinite product of probability measures, the first
+factor and the coordinates of the second factor are independent
+(`TauCeti.Probability.iIndep_comap_fst_comap_eval_prod_infinitePi`).
 -/
 
 public section
@@ -43,6 +54,19 @@ theorem HasLaw.infinitePi_map_pi
   HasLaw.fun_comp
     ⟨(measurable_pi_iff.mpr fun i => (hf i).comp (measurable_pi_apply i)).aemeasurable,
       Measure.infinitePi_map_pi μ hf⟩ hX
+
+/-- Reindexing independent random variables with a common law along an injective map of the index
+set does not change their joint law: for instance, a shifted or partly reversed i.i.d. sequence has
+the law of the sequence itself. -/
+theorem iIndepFun.map_fun_comp_eq_map_fun {Ω ι β : Type*} [MeasurableSpace Ω]
+    [MeasurableSpace β] {P : Measure Ω} {X : ι → Ω → β} {μ : Measure β}
+    (hX : AEMeasurable (fun ω i => X i ω) P) (h : iIndepFun X P)
+    (hlaw : ∀ i, HasLaw (X i) μ P)
+    {g : ι → ι} (hg : Function.Injective g) :
+    P.map (fun ω i => X (g i) ω) = P.map (fun ω i => X i ω) := by
+  rw [((h.precomp hg).hasLaw_infinitePi (fun i => hlaw (g i))
+      ((measurable_pi_iff.mpr fun i => measurable_pi_apply (g i)).comp_aemeasurable hX)).map_eq,
+    (h.hasLaw_infinitePi hlaw hX).map_eq]
 
 end ProbabilityTheory
 
@@ -154,5 +178,92 @@ theorem ae_injective_infinitePi {ι β : Type*} [Countable ι] [MeasurableSpace 
   by_cases hij : i = j
   · exact Filter.Eventually.of_forall fun _ h ↦ (h hij).elim
   · exact (ae_eval_ne_eval_infinitePi P hij).mono fun _ h _ ↦ h
+
+/-- A finite product sample of σ-finite measures with null singletons has pairwise distinct
+coordinates almost everywhere. Each factor is equivalent to a probability measure with null
+singletons, so this reduces to `TauCeti.Probability.ae_injective_infinitePi`. -/
+theorem ae_injective_pi {ι β : Type*} [Fintype ι] [MeasurableSpace β] [MeasurableEq β]
+    (P : ι → Measure β) [∀ i, SigmaFinite (P i)] [∀ i, NullSingletonClass (P i)] :
+    ∀ᵐ x ∂Measure.pi P, Function.Injective x := by
+  by_cases h0 : ∃ i, P i = 0
+  · obtain ⟨i, hi⟩ := h0
+    have : Measure.pi P = 0 := by
+      rw [← Measure.measure_univ_eq_zero, Measure.pi_univ]
+      exact Finset.prod_eq_zero (Finset.mem_univ i) (by simp [hi])
+    simp [this]
+  simp only [not_exists] at h0
+  have (i : ι) : NeZero (P i) := ⟨h0 i⟩
+  have (i : ι) : NullSingletonClass (P i).toFinite :=
+    .of_absolutelyContinuous (toFinite_absolutelyContinuous (P i))
+  have h : ∀ᵐ x ∂Measure.pi fun i ↦ (P i).toFinite, Function.Injective x := by
+    simpa only [Measure.infinitePi_eq_pi] using ae_injective_infinitePi fun i ↦ (P i).toFinite
+  exact h.filter_mono
+    (Measure.AbsolutelyContinuous.pi fun i ↦ absolutelyContinuous_toFinite (P i)).ae_le
+
+section ProdInfinitePi
+
+open Finset
+open scoped ENNReal
+
+variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
+
+/-- On the product of a probability space with an infinite product `P` of probability measures,
+the first factor and the coordinates of the second factor are independent. -/
+theorem iIndep_comap_fst_comap_eval_prod_infinitePi {ι : Type*} {X : ι → Type*}
+    [mX : ∀ i, MeasurableSpace (X i)] [IsProbabilityMeasure μ] (P : ∀ i, Measure (X i))
+    [∀ i, IsProbabilityMeasure (P i)] :
+    iIndep (fun o : Option ι => o.elim (mΩ.comap Prod.fst)
+      fun i => (mX i).comap fun p : Ω × (∀ i, X i) => p.2 i)
+      (μ.prod (Measure.infinitePi P)) := by
+  classical
+  refine (iIndep_iff _ _).2 fun s {f} hf => ?_
+  -- Write each set as a preimage, using the whole space for the indices outside `s`.
+  have hA : ∃ A : Set Ω, MeasurableSet A ∧ (none ∈ s → Prod.fst ⁻¹' A = f none) ∧
+      (none ∉ s → A = Set.univ) := by
+    by_cases h : none ∈ s
+    · -- The `none` member of the family is `mΩ.comap Prod.fst`.
+      have hfA : MeasurableSet[mΩ.comap Prod.fst] (f none) := hf none h
+      obtain ⟨A, hA, hA'⟩ := MeasurableSpace.measurableSet_comap.mp hfA
+      exact ⟨A, hA, fun _ => hA', fun h' => absurd h h'⟩
+    · exact ⟨Set.univ, MeasurableSet.univ, fun h' => absurd h' h, fun _ => rfl⟩
+  have hB (i : ι) : ∃ B : Set (X i), MeasurableSet B ∧
+      (some i ∈ s → (fun p : Ω × (∀ i, X i) => p.2 i) ⁻¹' B = f (some i)) := by
+    by_cases h : some i ∈ s
+    · -- The `some i` member of the family is the comap along the `i`-th label.
+      have hfB : MeasurableSet[(mX i).comap fun p : Ω × (∀ i, X i) => p.2 i] (f (some i)) :=
+        hf (some i) h
+      obtain ⟨B, hB, hB'⟩ := MeasurableSpace.measurableSet_comap.mp hfB
+      exact ⟨B, hB, fun _ => hB'⟩
+    · exact ⟨Set.univ, MeasurableSet.univ, fun h' => absurd h' h⟩
+  obtain ⟨A, hAm, hAf, hAu⟩ := hA
+  choose B hBm hBf using hB
+  -- The intersection is a measurable rectangle with a cylinder as second side.
+  have hinter : ⋂ o ∈ s, f o = A ×ˢ Set.pi (eraseNone s : Set ι) B := by
+    ext p
+    simp only [Set.mem_iInter, Set.mem_prod, Set.mem_pi, mem_coe, mem_eraseNone]
+    refine ⟨fun hp => ⟨?_, fun i hi => ?_⟩, fun ⟨hpA, hpB⟩ o ho => ?_⟩
+    · by_cases h : none ∈ s
+      · simpa [← hAf h] using hp none h
+      · simp [hAu h]
+    · simpa [← hBf i hi] using hp (some i) hi
+    · cases o with
+      | none => rw [← hAf ho]; exact hpA
+      | some i => rw [← hBf i ho]; exact hpB i ho
+  -- The `none` factor is `μ A`, which is `1` when `none ∉ s`; the others are `P i (B i)`.
+  let g : Option ι → ℝ≥0∞ := fun o => o.elim (μ A) fun i => P i (B i)
+  have hg (o : Option ι) (ho : o ∈ s) :
+      μ.prod (Measure.infinitePi P) (f o) = g o := by
+    cases o with
+    | none => rw [← hAf ho]; exact measurePreserving_fst.measure_preimage hAm.nullMeasurableSet
+    | some i =>
+      rw [← hBf i ho]
+      exact (measurePreserving_eval_snd_prod_infinitePi P i).measure_preimage
+        (hBm i).nullMeasurableSet
+  rw [hinter, Measure.prod_prod, Measure.infinitePi_pi _ fun i _ => hBm i, prod_congr rfl hg,
+    ← prod_insert_of_eq_one_if_notMem (a := none) fun h => by simp [hAu h],
+    ← insertNone_eraseNone]
+  simp only [prod_insertNone, Option.elim_none, Option.elim_some]
+
+end ProdInfinitePi
 
 end TauCeti.Probability

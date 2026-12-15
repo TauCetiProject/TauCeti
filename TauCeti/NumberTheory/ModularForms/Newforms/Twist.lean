@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.DirichletCharacter.Primitive.Bundle
 public import TauCeti.NumberTheory.ModularForms.Newforms.Conjugate
 public import TauCeti.NumberTheory.ModularForms.Twist.Basic
+import TauCeti.NumberTheory.DirichletCharacter.Conductor
 import TauCeti.NumberTheory.ModularForms.Newforms.Coefficient
 import TauCeti.NumberTheory.ModularForms.Newforms.Decomposition
 import TauCeti.NumberTheory.ModularForms.Newforms.PeterssonAdjoint
@@ -18,10 +20,12 @@ import TauCeti.NumberTheory.ModularForms.Twist.Hecke
 # The primitive associate of a twisted newform
 
 Let `f` be a newform of level `N` and nebentypus `χ`, and let `ψ` be a Dirichlet character
-modulo `M`. For a level `L` with `N * M ∣ L` and `M * M ∣ L`, the twist `f ⊗ ψ` is a cusp form
-in `S_k(Γ₁(L), χψ²)` with `q`-expansion `∑ ψ(n) aₙ(f) qⁿ`. At a prime `p ∤ L` it is a
-`T_p`-eigenvector with eigenvalue `ψ(p) a_p(f)` (`CuspForm.heckeTCuspNat_twist_eq_smul`), and
-its first coefficient is `ψ(1) a₁(f) = 1`. So the twist is a nonzero good Hecke eigenform at
+modulo `M`. For a level `L` divisible by `N`, `M · cond(χψ)` and `M²`, where `cond(χψ)` is the
+conductor of the product of `χ` and `ψ` at the common modulus (a level of Atkin–Li; every common
+multiple of `N M` and `M²` is one), the twist `f ⊗ ψ` is a cusp form in `S_k(Γ₁(L), χψ²)` with
+`q`-expansion `∑ ψ(n) aₙ(f) qⁿ` (`CuspForm.twistCharSpace`). At a prime `p ∤ L` it is a
+`T_p`-eigenvector with eigenvalue `ψ(p) a_p(f)` (`CuspForm.heckeTCuspNat_twistCharSpace_eq_smul`),
+and its first coefficient is `ψ(1) a₁(f) = 1`. So the twist is a nonzero good Hecke eigenform at
 level `L`, and the existence of the newform associated with an eigenform gives a newform `g`
 of some level dividing `L`, with nebentypus inducing `χψ²`, such that
 
@@ -31,8 +35,9 @@ This `g` is the *primitive associate* of `f ⊗ ψ`. By strong multiplicity one 
 (`HeckeRing.GL2.Newform.level_eq_and_coe_eq_of_comp_unitsMap_eq`) it is unique, together with its
 level, and it does not depend on `L`. This file names it `primitiveTwist f ψ`, the **primitive
 twist** of `f` by `ψ`, of level `primitiveTwistLevel f ψ`, and characterizes it: its level
-divides every admissible `L`, its nebentypus read at `L` is `χψ²`, its coefficients at the
-primes `p ∤ N M` are `ψ(p) a_p(f)`, and every newform with these properties is it. Since
+divides every admissible `L`, in particular the level of Atkin–Li `lcm(N, M · cond(χψ), M²)`,
+its nebentypus read at `L` is `χψ²`, its coefficients at the primes `p ∤ N M` are
+`ψ(p) a_p(f)`, and every newform with these properties is it. Since
 different levels are different types, newforms of possibly different levels are compared as
 functions on the upper half-plane; at a fixed level this is equality of newforms
 (`HeckeRing.GL2.Newform.ext`).
@@ -40,7 +45,9 @@ functions on the upper half-plane; at a fixed level this is equality of newforms
 The uniqueness gives the basic algebra of twisting: twisting by a trivial character returns
 `f`, raising the modulus of `ψ` does not change the twist, and twisting by `ψ` and then by `ψ'`
 is twisting by `ψψ'`, read at any common multiple of their moduli, so twisting by `ψ⁻¹` undoes
-twisting by `ψ`. The sharp level of the primitive twist is not determined here.
+twisting by `ψ`. For characters identified with the primitive characters inducing them
+(`TauCeti.PrimitiveDirichletCharacter`), twisting twice is twisting by the product in their group.
+The exact level of the primitive twist is not determined here.
 
 Twisting interacts with the conjugate newform `f_ρ`, whose coefficients are the complex conjugates
 of those of `f` and whose nebentypus is `χ⁻¹`. At a prime `p ∤ N`, `a_p = χ(p) conj a_p`, so the
@@ -63,6 +70,8 @@ twist. Likewise the twist of `f_ρ` by `ψ` is the conjugate of the twist of `f`
   `HeckeRing.GL2.Newform.primitiveTwist_χ_comp_unitsMap`,
   `HeckeRing.GL2.Newform.qExpansion_coeff_primitiveTwist`: the level, the nebentypus and the
   good-prime coefficients of the primitive twist.
+* `HeckeRing.GL2.Newform.primitiveTwistLevel_dvd_lcm`: the level of the primitive twist divides
+  the level of Atkin–Li `lcm(N, M · cond(χψ), M²)`.
 * `HeckeRing.GL2.Newform.coe_primitiveTwist_one`,
   `HeckeRing.GL2.Newform.coe_primitiveTwist_changeLevel`,
   `HeckeRing.GL2.Newform.coe_primitiveTwist_primitiveTwist_of_dvd`,
@@ -70,6 +79,10 @@ twist. Likewise the twist of `f_ρ` by `ψ` is the conjugate of the twist of `f`
   `HeckeRing.GL2.Newform.coe_primitiveTwist_primitiveTwist_inv`: twisting by a trivial character,
   by a character of raised modulus, by a product of characters of possibly different moduli, and
   back by the inverse character, with the corresponding level identities.
+* `HeckeRing.GL2.Newform.coe_primitiveTwist_character_of`,
+  `HeckeRing.GL2.Newform.coe_primitiveTwist_primitiveTwist_character`: twisting by a character is
+  twisting by its primitive character, and twisting twice is twisting by the product in the group
+  of primitive characters.
 * `HeckeRing.GL2.Newform.qExpansion_coeff_eq_zero_of_coe_primitiveTwist_eq`: a newform that is its
   own primitive twist by `ψ` has `a_p = 0` at every good prime `p` with `ψ(p) ≠ 1`.
 * `HeckeRing.GL2.Newform.coe_primitiveTwist_dirichletLift_inv`: the primitive twist of `f` by the
@@ -99,32 +112,45 @@ namespace HeckeRing.GL2.Newform
 variable {M N L : ℕ} [NeZero N] {k : ℤ}
 
 /-- **The primitive associate of a twisted newform.** Let `f` be a newform of level `N` and
-nebentypus `χ`, `ψ` a Dirichlet character modulo `M`, and `L` a level with `N * M ∣ L` and
-`M * M ∣ L`. Then there is a newform `g` of some level `R ∣ L`, whose nebentypus read at level
-`L` is `χψ²`, with `a_p(g) = ψ(p) a_p(f)` at every prime `p ∤ L`. -/
-theorem exists_newform_qExpansion_coeff_prime_eq_twist [NeZero M] [NeZero L] (f : Newform N k)
-    (ψ : DirichletCharacter ℂ M) (hNL : N * M ∣ L) (hML : M * M ∣ L) :
+nebentypus `χ`, `ψ` a Dirichlet character modulo `M`, and `L` a level divisible by `N`,
+`M · cond(χψ)` and `M²`, with `cond(χψ)` the conductor of the product of `χ` and `ψ` at the
+common modulus (a level of Atkin–Li; any common multiple of `N M` and `M²` is one). Then there is
+a newform `g` of some level `R ∣ L`, whose nebentypus read at level `L` is `χψ²`, with
+`a_p(g) = ψ(p) a_p(f)` at every prime `p ∤ L`. At `L = 0` no prime is coprime to `L`, and `f`
+itself is such a `g`. -/
+theorem exists_newform_qExpansion_coeff_prime_eq_twist [NeZero M] (f : Newform N k)
+    (ψ : DirichletCharacter ℂ M) (hNL : N ∣ L) (hML : M * M ∣ L)
+    (hcL : M * (DirichletCharacter.mul (MulChar.ofUnitHom f.χ) ψ).conductor ∣ L) :
     ∃ (R : ℕ) (_ : NeZero R) (hR : R ∣ L) (g : Newform R k),
-      g.χ.comp (unitsMap hR) = f.χ.comp (unitsMap (dvd_of_mul_right_dvd hNL)) *
+      g.χ.comp (unitsMap hR) = f.χ.comp (unitsMap hNL) *
         (ψ.toUnitHom.comp (unitsMap (dvd_of_mul_left_dvd hML))) ^ 2 ∧
       ∀ p : ℕ, p.Prime → p.Coprime L →
         (qExpansion 1 g.toCuspForm).coeff p = ψ p * (qExpansion 1 f.toCuspForm).coeff p := by
-  have hNL' : N ∣ L := dvd_of_mul_right_dvd hNL
+  obtain rfl | _ := eq_zero_or_neZero L
+  · -- `ψ² = 1` on `(ZMod 0)ˣ`, which is `ℤˣ` by definition, and no prime is coprime to `0`
+    have hsq (u : (ZMod 0)ˣ) : u ^ 2 = 1 := Int.units_sq u
+    refine ⟨N, inferInstance, hNL, f, ?_, fun p hp hpL ↦ absurd
+      ((Nat.coprime_zero_right p).mp hpL) hp.ne_one⟩
+    ext u
+    simp [← map_pow, hsq]
   -- the twist is nonzero, since its first coefficient is `ψ(1) a₁(f) = 1`
-  have hF0 : CuspForm.twist ψ hNL hML f.toCuspForm ≠ 0 := fun h ↦ by
-    have h1 := CuspForm.qExpansion_twist_coeff ψ hNL hML f.toCuspForm 1
-    simp [h, f.qExpansion_coeff_one, UpperHalfPlane.qExpansion_zero] at h1
+  have hF0 : (CuspForm.twistCharSpace ψ hNL hML hcL ⟨f.toCuspForm, f.mem_charSpace⟩ :
+      CuspForm ((Gamma1 L).map (mapGL ℝ)) k) ≠ 0 := fun h ↦ by
+    have h1 := CuspForm.qExpansion_twistCharSpace_coeff ψ hNL hML hcL
+      ⟨f.toCuspForm, f.mem_charSpace⟩ 1
+    rw [h] at h1
+    simp [f.qExpansion_coeff_one, UpperHalfPlane.qExpansion_zero] at h1
   obtain ⟨R, _, hR, g, hgχ, hg⟩ :=
     Newform.exists_newform_comp_unitsMap_eq_and_eigenvalue_eq_of_forall_heckeTCuspNat_eq_smul
-      (CuspForm.twist_mem_cuspFormCharSpace ψ hNL hML f.mem_charSpace) hF0
-      (a := fun p hp hpL ↦ ψ p * f.eigenvalue ⟨p, hp.pos⟩ (hpL.coprime_dvd_right hNL'))
-      fun p hp hpL ↦ CuspForm.heckeTCuspNat_twist_eq_smul ψ hNL hML f.mem_charSpace hp hpL
-        (f.heckeTCuspNat_eq_eigenvalue_smul hp (hpL.coprime_dvd_right hNL'))
+      (CuspForm.twistCharSpace ψ hNL hML hcL ⟨f.toCuspForm, f.mem_charSpace⟩).property hF0
+      (a := fun p hp hpL ↦ ψ p * f.eigenvalue ⟨p, hp.pos⟩ (hpL.coprime_dvd_right hNL))
+      fun p hp hpL ↦ CuspForm.heckeTCuspNat_twistCharSpace_eq_smul ψ hNL hML hcL _ hp hpL
+        (f.heckeTCuspNat_eq_eigenvalue_smul hp (hpL.coprime_dvd_right hNL))
   refine ⟨R, inferInstance, hR, g, hgχ, fun p hp hpL ↦ ?_⟩
   have hg' : (qExpansion 1 g.toCuspForm).coeff p = _ :=
     g.qExpansion_coeff_eq_eigenvalue ⟨p, hp.pos⟩ (hpL.coprime_dvd_right hR)
   have hf' : (qExpansion 1 f.toCuspForm).coeff p = _ :=
-    f.qExpansion_coeff_eq_eigenvalue ⟨p, hp.pos⟩ (hpL.coprime_dvd_right hNL')
+    f.qExpansion_coeff_eq_eigenvalue ⟨p, hp.pos⟩ (hpL.coprime_dvd_right hNL)
   rw [hg', hg p hp hpL, hf']
 
 /-! ### The primitive twist -/
@@ -137,20 +163,20 @@ omit [NeZero N] in
 private theorem dvd_mul_mul_self' (N M : ℕ) : M ∣ N * M * M :=
   Dvd.intro_left (N * M) rfl
 
-/-- The level `N * M * M` is a common multiple of `N * M` and `M * M`, at which the primitive
-associate of `f ⊗ ψ` is chosen. -/
+/-- The level `N * M * M` is a level of Atkin–Li for every newform of level `N` and every `ψ`
+modulo `M`; the primitive associate of `f ⊗ ψ` is chosen there. -/
 private theorem exists_primitiveTwist [NeZero M] (f : Newform N k) (ψ : DirichletCharacter ℂ M) :
     ∃ (R : ℕ) (_ : NeZero R) (hR : R ∣ N * M * M) (g : Newform R k),
       g.χ.comp (unitsMap hR) = f.χ.comp (unitsMap (dvd_mul_mul_self N M)) *
         (ψ.toUnitHom.comp (unitsMap (dvd_mul_mul_self' N M))) ^ 2 ∧
       ∀ p : ℕ, p.Prime → p.Coprime (N * M * M) →
         (qExpansion 1 g.toCuspForm).coeff p = ψ p * (qExpansion 1 f.toCuspForm).coeff p :=
-  f.exists_newform_qExpansion_coeff_prime_eq_twist ψ (dvd_mul_right _ _)
-    (Dvd.intro_left N (mul_assoc N M M).symm)
+  f.exists_newform_qExpansion_coeff_prime_eq_twist ψ (dvd_mul_mul_self N M)
+    (Dvd.intro_left N (mul_assoc N M M).symm) (DirichletCharacter.mul_conductor_mul_dvd _ ψ)
 
 /-- **The level of the primitive twist** `f ⊗ ψ` of a newform `f` by a Dirichlet character `ψ`:
-the level of the newform `primitiveTwist f ψ`. It divides every common multiple of `N * M` and
-`M * M` (`primitiveTwistLevel_dvd`) and is determined by `f` and `ψ`
+the level of the newform `primitiveTwist f ψ`. It divides the level of Atkin–Li
+`lcm(N, M · cond(χψ), M²)` (`primitiveTwistLevel_dvd_lcm`) and is determined by `f` and `ψ`
 (`level_eq_primitiveTwistLevel_and_coe_eq_primitiveTwist`). -/
 noncomputable def primitiveTwistLevel [NeZero M] (f : Newform N k) (ψ : DirichletCharacter ℂ M) :
     ℕ :=
@@ -234,17 +260,31 @@ theorem level_eq_primitiveTwistLevel_and_coe_eq_primitiveTwist [NeZero M] {R L :
     exact (h p hp hpL hpS).trans (qExpansion_coeff_primitiveTwist f ψ hp
       (hpL.coprime_dvd_right hNL) (hpL.coprime_dvd_right hML)).symm
 
-/-- **The level of the primitive twist** of a newform of level `N` by a character modulo `M`
-divides every common multiple of `N * M` and `M * M`, for instance `M * lcm N M`. -/
+/-- **The level of the primitive twist** of a newform of level `N` and nebentypus `χ` by a
+character `ψ` modulo `M` divides every `L` divisible by `N`, `M · cond(χψ)` and `M²`, where
+`cond(χψ)` is the conductor of the product of `χ` and `ψ` at the common modulus; for instance every
+common multiple of `N M` and `M²`. -/
 theorem primitiveTwistLevel_dvd [NeZero M] {L : ℕ} (f : Newform N k) (ψ : DirichletCharacter ℂ M)
-    (hNL : N * M ∣ L) (hML : M * M ∣ L) : f.primitiveTwistLevel ψ ∣ L := by
+    (hNL : N ∣ L) (hML : M * M ∣ L)
+    (hcL : M * (DirichletCharacter.mul (MulChar.ofUnitHom f.χ) ψ).conductor ∣ L) :
+    f.primitiveTwistLevel ψ ∣ L := by
   rcases eq_or_ne L 0 with rfl | hL
   · exact dvd_zero _
   have : NeZero L := ⟨hL⟩
-  obtain ⟨R, _, hR, g, hgχ, hg⟩ := f.exists_newform_qExpansion_coeff_prime_eq_twist ψ hNL hML
-  obtain ⟨rfl, -⟩ := f.level_eq_primitiveTwistLevel_and_coe_eq_primitiveTwist ψ g hR
-    (dvd_of_mul_right_dvd hNL) (dvd_of_mul_left_dvd hML) hgχ (S := ∅) fun p hp hpL _ ↦ hg p hp hpL
+  obtain ⟨R, _, hR, g, hgχ, hg⟩ := f.exists_newform_qExpansion_coeff_prime_eq_twist ψ hNL hML hcL
+  obtain ⟨rfl, -⟩ := f.level_eq_primitiveTwistLevel_and_coe_eq_primitiveTwist ψ g hR hNL
+    (dvd_of_mul_left_dvd hML) hgχ (S := ∅) fun p hp hpL _ ↦ hg p hp hpL
   exact hR
+
+/-- **The level of Atkin–Li.** The primitive twist of a newform of level `N` and nebentypus `χ`
+by a character `ψ` modulo `M` has level dividing `lcm(N, M · cond(χψ), M²)`, with `cond(χψ)` the
+conductor of the product of `χ` and `ψ` at the common modulus. For primitive `ψ`, `M` is the
+conductor of `ψ`. -/
+theorem primitiveTwistLevel_dvd_lcm [NeZero M] (f : Newform N k) (ψ : DirichletCharacter ℂ M) :
+    f.primitiveTwistLevel ψ ∣
+      (N.lcm (M * (DirichletCharacter.mul (MulChar.ofUnitHom f.χ) ψ).conductor)).lcm (M * M) :=
+  f.primitiveTwistLevel_dvd ψ ((Nat.dvd_lcm_left _ _).trans (Nat.dvd_lcm_left _ _))
+    (Nat.dvd_lcm_right _ _) ((Nat.dvd_lcm_right _ _).trans (Nat.dvd_lcm_left _ _))
 
 /-- **The nebentypus of the primitive twist** of a newform `f` of nebentypus `χ` by a character
 `ψ` modulo `M`: read at a common multiple `L` of its level, `N` and `M`, it is `χψ²`. -/
@@ -407,6 +447,26 @@ theorem coe_primitiveTwist_primitiveTwist_inv [NeZero M] (f : Newform N k)
     ⇑((f.primitiveTwist ψ).primitiveTwist ψ⁻¹).toCuspForm = ⇑f.toCuspForm := by
   rw [coe_primitiveTwist_primitiveTwist, mul_inv_cancel, coe_primitiveTwist_one]
 
+open TauCeti in
+/-- Twisting by a Dirichlet character is twisting by the primitive character inducing it. -/
+theorem coe_primitiveTwist_character_of [NeZero M] (f : Newform N k)
+    (χ : DirichletCharacter ℂ M) :
+    ⇑(f.primitiveTwist (PrimitiveDirichletCharacter.of χ).character).toCuspForm =
+      ⇑(f.primitiveTwist χ).toCuspForm := by
+  rw [← coe_primitiveTwist_changeLevel f _ (PrimitiveDirichletCharacter.level_of_dvd χ),
+    PrimitiveDirichletCharacter.changeLevel_character_of]
+
+open TauCeti in
+/-- Twisting by `ψ` and then by `ψ'` is twisting by the product `ψψ'` of primitive
+characters. -/
+theorem coe_primitiveTwist_primitiveTwist_character (f : Newform N k)
+    (ψ ψ' : PrimitiveDirichletCharacter) :
+    ⇑((f.primitiveTwist ψ.character).primitiveTwist ψ'.character).toCuspForm =
+      ⇑(f.primitiveTwist (ψ * ψ').character).toCuspForm := by
+  rw [coe_primitiveTwist_primitiveTwist_of_dvd f _ _ (Nat.dvd_lcm_left _ _)
+    (Nat.dvd_lcm_right _ _), PrimitiveDirichletCharacter.mul_def, coe_primitiveTwist_character_of,
+    DirichletCharacter.mul]
+
 /-- **Coefficients of a self-twist vanish where the twisting character is not `1`**: if a newform
 `f` is its own primitive twist by `ψ`, then `a_p(f) = 0` at every prime `p ∤ NM` with
 `ψ(p) ≠ 1`, since `a_p = ψ(p) a_p` (`qExpansion_coeff_primitiveTwist`). -/
@@ -430,12 +490,9 @@ private theorem level_eq_and_coe_eq_primitiveTwist_dirichletLift_inv (f : Newfor
     ext u
     simp [sq]
   · -- `a_p = χ(p) conj a_p` at a good prime, so `conj a_p = χ(p)⁻¹ a_p`
-    have ha := f.qExpansion_coeff_eq_eigenvalue ⟨p, hp.pos⟩ hpN
-    rw [PNat.mk_coe] at ha
-    rw [qExpansion_coeff_conj, ha, MulChar.inv_apply_eq_inv',
-      f.dirichletLift_apply_of_coprime hpN]
+    rw [qExpansion_coeff_conj, MulChar.inv_apply_eq_inv', f.dirichletLift_apply_of_coprime hpN]
     exact (eq_inv_mul_iff_mul_eq₀ (Units.ne_zero _)).mpr
-      (f.toEigenformAwayFromLevel.eigenvalue_eq_mul_conj hp hpN).symm
+      (f.qExpansion_coeff_eq_χ_mul_conj hp hpN).symm
 
 /-- **Twisting by the inverse nebentypus** does not change the level of a newform: the primitive
 twist of `f` by `χ⁻¹` is the conjugate newform `f_ρ` (`coe_primitiveTwist_dirichletLift_inv`). -/

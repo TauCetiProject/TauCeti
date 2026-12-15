@@ -51,6 +51,11 @@ instance (μ : Measure α) : IsSFiniteKernel (additiveWalk μ) := by
   unfold additiveWalk
   infer_instance
 
+/-- Every transition measure of the walk has the total mass of the finite increment law. -/
+instance (μ : Measure α) [IsFiniteMeasure μ] : IsFiniteKernel (additiveWalk μ) := by
+  unfold additiveWalk
+  infer_instance
+
 instance (μ : Measure α) [IsProbabilityMeasure μ] : IsMarkovKernel (additiveWalk μ) :=
   ⟨fun a => by rw [additiveWalk_apply]; infer_instance⟩
 
@@ -115,30 +120,41 @@ variable {α Ω : Type*} [MeasurableSpace α] [AddCommMonoid α] [MeasurableAdd�
   [IsProbabilityMeasure μ]
 
 /-- Partial sums of independent increments with common law `μ`, starting at `a`, have
-Markov-chain path law with initial law `δ_a` and transition kernel `μ.additiveWalk`. -/
-theorem hasLaw_markovChainLaw_partialSums (hU : ∀ n, Measurable (U n))
-    (hindep : iIndepFun U P) (hlaw : ∀ n, HasLaw (U n) μ P) (a : α) :
+Markov-chain path law with initial law `δ_a` and transition kernel `μ.additiveWalk`.
+The increments need only be almost everywhere measurable, as `HasLaw` provides. -/
+theorem hasLaw_markovChainLaw_partialSums (hindep : iIndepFun U P)
+    (hlaw : ∀ n, HasLaw (U n) μ P) (a : α) :
     HasLaw (fun ω n => a + ∑ j ∈ Finset.range n, U j ω)
       (markovChainLaw (Measure.dirac a) μ.additiveWalk) P := by
   have := hindep.isProbabilityMeasure
+  -- Replace the increments by measurable modifications; the partial sums change only on a
+  -- null set.
+  let V (n : ℕ) := (hlaw n).aemeasurable.mk (U n)
+  have hUV (n : ℕ) : U n =ᵐ[P] V n := (hlaw n).aemeasurable.ae_eq_mk
+  have hV (n : ℕ) : Measurable (V n) := (hlaw n).aemeasurable.measurable_mk
+  have hVindep : iIndepFun V P := hindep.congr hUV
+  have hVlaw (n : ℕ) : HasLaw (V n) μ P := (hlaw n).congr (hUV n).symm
   let S (u : ℕ → α) (n : ℕ) := a + ∑ j ∈ Finset.range n, u j
   have hS : Measurable S := by fun_prop
   have hsim := hasLaw_randomizedChain (g := fun _ : α => a) (f := fun x u => x + u)
-    measurable_const (by fun_prop) hU hindep hlaw (Measure.dirac a) μ.additiveWalk
+    measurable_const (by fun_prop) hV hVindep hVlaw (Measure.dirac a) μ.additiveWalk
     (by simp) (fun x => (Measure.additiveWalk_apply μ x).symm)
   have heq (u : ℕ → α) (n : ℕ) :
       randomizedChain (fun _ => a) (fun x v => x + v) u n = S (fun j => u (j + 1)) n := by
     induction n with
     | zero => simp [S]
     | succ n ih => simp [randomizedChain_succ, ih, S, Finset.sum_range_succ, add_assoc]
-  have htail : HasLaw (fun ω => S (fun j => U (j + 1) ω))
+  have htail : HasLaw (fun ω => S (fun j => V (j + 1) ω))
       (markovChainLaw (Measure.dirac a) μ.additiveWalk) P :=
     hsim.congr (Filter.Eventually.of_forall fun ω =>
-      funext fun n => (heq (fun i => U i ω) n).symm)
+      funext fun n => (heq (fun i => V i ω) n).symm)
   -- An i.i.d. sequence and its tail have the same product law, so their partial sums agree in law.
-  exact HasLaw.comp_of_hasLaw_comp hS.aemeasurable
-    ((hindep.precomp Nat.succ_injective).hasLaw_infinitePi (fun j => hlaw (j + 1))
+  refine (HasLaw.comp_of_hasLaw_comp hS.aemeasurable
+    ((hVindep.precomp Nat.succ_injective).hasLaw_infinitePi (fun j => hVlaw (j + 1))
       (by fun_prop))
-    (hindep.hasLaw_infinitePi hlaw (by fun_prop)) htail
+    (hVindep.hasLaw_infinitePi hVlaw (by fun_prop)) htail).congr ?_
+  filter_upwards [ae_all_iff.2 hUV] with ω hω
+  funext n
+  simp only [S, hω]
 
 end TauCeti.Probability

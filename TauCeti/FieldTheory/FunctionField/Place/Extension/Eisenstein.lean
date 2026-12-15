@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Polynomial.Eisenstein.Basic
 public import TauCeti.FieldTheory.FunctionField.Place.Extension.Fibre
+import TauCeti.FieldTheory.FunctionField.Place.Extension.Independence
 
 /-!
 # Totally ramified places, and the Eisenstein criterion

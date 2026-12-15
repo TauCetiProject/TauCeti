@@ -67,18 +67,18 @@ with vanishing gradient is `0`, then there is a constant `C` with
 `‖u‖_{Lᵖ(Ω)} ≤ C * ‖∇u‖_{Lᵖ(Ω)}` for every `u ∈ V`. This is Peetre's compact-error estimate,
 since the Sobolev norm is at most the norm of the gradient plus the norm of the value. -/
 theorem W1p.exists_norm_value_le_mul_norm_gradient_of_isCompactOperator
-    (hK : IsCompactOperator (W1p.valueL (mu := mu) (Omega := Omega) (p := p)))
+    (hK : IsCompactOperator (W1p.value (mu := mu) (Omega := Omega) (p := p)))
     {V : Submodule ℝ (W1p mu Omega p)} (hV : IsClosed (V : Set (W1p mu Omega p)))
-    (hdisj : Disjoint (W1p.gradientL (mu := mu) (Omega := Omega) (p := p)).ker V) :
+    (hdisj : Disjoint (W1p.gradient (mu := mu) (Omega := Omega) (p := p)).ker V) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ u ∈ V, ‖W1p.value u‖ ≤ C * ‖W1p.gradient u‖ := by
   obtain ⟨c, hc, hcM⟩ :=
-    (W1p.gradientL (mu := mu) (Omega := Omega) (p := p)).exists_pos_mul_norm_le_of_compact_estimate
+    (W1p.gradient (mu := mu) (Omega := Omega) (p := p)).exists_pos_mul_norm_le_of_compact_estimate
       (C := 1) hK (fun u ↦ by
-        rw [one_mul, add_comm, W1p.gradientL_apply, W1p.valueL_apply]
+        rw [one_mul, add_comm]
         exact W1p.norm_le_norm_value_add_norm_gradient u)
       hV hdisj
   refine ⟨c⁻¹, inv_nonneg.2 hc.le, fun u hu ↦ ?_⟩
-  rw [le_inv_mul_iff₀ hc, ← W1p.gradientL_apply]
+  rw [le_inv_mul_iff₀ hc]
   exact (mul_le_mul_of_nonneg_left (W1p.norm_value_le u) hc.le).trans (hcM u hu)
 
 /-- **The Poincaré–Wirtinger inequality from compactness.** Let `Ω` be preconnected and of finite
@@ -87,7 +87,7 @@ measure, let `S ⊆ Ω` have positive measure, and let `1 ≤ p`. If the value m
 `S` is bounded in `Lᵖ(Ω)` by a constant, independent of `u`, times the `Lᵖ` norm of its weak
 gradient. -/
 theorem W1p.exists_eLpNorm_value_sub_setAverage_le_of_isCompactOperator
-    (hK : IsCompactOperator (W1p.valueL (mu := mu) (Omega := Omega) (p := p)))
+    (hK : IsCompactOperator (W1p.value (mu := mu) (Omega := Omega) (p := p)))
     (hconn : IsPreconnected (Omega : Set E)) (hfin : mu Omega ≠ ∞)
     (hS : S ⊆ (Omega : Set E)) (hS0 : mu S ≠ 0) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ u : W1p mu Omega p,
@@ -98,15 +98,15 @@ theorem W1p.exists_eLpNorm_value_sub_setAverage_le_of_isCompactOperator
   have hSreal : mu.real S ≠ 0 :=
     (ENNReal.toReal_pos hS0 (ne_top_of_le_ne_top hfin (measure_mono hS))).ne'
   -- The integral over `S`, as a continuous linear functional on `W^{1,p}(Ω)`.
-  let ℓ : W1p mu Omega p →L[ℝ] ℝ := (setIntegralLp (𝕜 := ℝ) S hSfin).comp W1p.valueL
+  let ℓ : W1p mu Omega p →L[ℝ] ℝ := (setIntegralLp (𝕜 := ℝ) S hSfin).comp W1p.value
   have hℓ (u : W1p mu Omega p) : ℓ u = ∫ y in S, W1p.value u y ∂mu := by
-    rw [ContinuousLinearMap.comp_apply, setIntegralLp_apply, W1p.valueL_apply,
+    rw [ContinuousLinearMap.comp_apply, setIntegralLp_apply,
       Measure.restrict_restrict_of_subset hS]
   -- Its kernel meets the constants, the kernel of the gradient, only in `0`.
-  have hdisj : Disjoint (W1p.gradientL (mu := mu) (Omega := Omega) (p := p)).ker ℓ.ker := by
+  have hdisj : Disjoint (W1p.gradient (mu := mu) (Omega := Omega) (p := p)).ker ℓ.ker := by
     rw [Submodule.disjoint_def]
     intro u hgrad hmean
-    rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, W1p.gradientL_apply] at hgrad
+    rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe] at hgrad
     exact W1p.eq_zero_of_gradient_eq_zero_of_setIntegral_eq_zero hconn hS hSreal hgrad
       ((hℓ u).symm.trans hmean)
   -- Compactness makes the gradient bounded below on that kernel.
@@ -123,10 +123,10 @@ theorem W1p.exists_eLpNorm_value_sub_setAverage_le_of_isCompactOperator
     rw [hw, map_sub, hconst, hℓ, ha, setAverage_eq, smul_eq_mul, mul_inv_cancel_left₀ hSreal,
       sub_self]
   have hvw : W1p.value w = W1p.value u - Lp.const p (mu.restrict (Omega : Set E)) a := by
-    have h := map_sub (W1p.valueL (mu := mu) (Omega := Omega) (p := p)) u (W1p.const a)
-    rwa [W1p.valueL_apply, W1p.valueL_apply, W1p.valueL_apply, W1p.value_const, ← hw] at h
+    have h := map_sub (W1p.value (mu := mu) (Omega := Omega) (p := p)) u (W1p.const a)
+    rwa [W1p.value_const, ← hw] at h
   have hgw : W1p.gradient w = W1p.gradient u := by
-    rw [hw, W1p.gradient_sub, W1p.gradient_const, sub_zero]
+    rw [hw, map_sub, W1p.gradient_const, sub_zero]
   have hbound : ‖W1p.value w‖ ≤ C * ‖W1p.gradient u‖ :=
     hgw ▸ hCV w (LinearMap.mem_ker.2 hw0)
   rw [eLpNorm_sub_const_eq_enorm, ← hvw, ← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_mul hC]

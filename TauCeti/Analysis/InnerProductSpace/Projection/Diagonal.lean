@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
-public import Mathlib.Analysis.InnerProductSpace.Trace
 public import TauCeti.Analysis.InnerProductSpace.Projection.Basic
+import TauCeti.Analysis.InnerProductSpace.Projection.Trace
 
 /-!
 # The diagonal of an orthogonal projector
@@ -144,16 +144,9 @@ theorem projectorDiagonal_eq_one_iff {i : ι} :
 /-- The diagonal entries of the orthogonal projector onto `U` sum to the dimension of `U`, the
 trace of the projector. -/
 theorem sum_projectorDiagonal : ∑ i, U.projectorDiagonal i = finrank 𝕜 U := by
-  have htrace : LinearMap.trace 𝕜 _ U.starProjection.toLinearMap = finrank 𝕜 U := by
-    have hproj := LinearMap.isProj_range_iff_isIdempotentElem U.starProjection.toLinearMap |>.2
-      (ContinuousLinearMap.IsIdempotentElem.toLinearMap U.isIdempotentElem_starProjection)
-    rw [hproj.trace, range_starProjection]
-  rw [LinearMap.trace_eq_sum_inner _ (EuclideanSpace.basisFun ι 𝕜)] at htrace
-  apply RCLike.ofReal_injective (K := 𝕜)
-  rw [RCLike.ofReal_sum, RCLike.ofReal_natCast, ← htrace]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [ofReal_projectorDiagonal, EuclideanSpace.basisFun_apply, ContinuousLinearMap.coe_coe,
-    EuclideanSpace.inner_single_left, map_one, one_mul]
+  simp_rw [projectorDiagonal_eq_norm_sq]
+  simpa only [EuclideanSpace.basisFun_apply] using
+    U.sum_norm_sq_starProjection (EuclideanSpace.basisFun ι 𝕜)
 
 @[simp]
 theorem projectorDiagonal_bot : (⊥ : Submodule 𝕜 (EuclideanSpace 𝕜 ι)).projectorDiagonal = 0 := by
@@ -347,15 +340,17 @@ theorem map_piLpCongrRight_of_forall_eq {e : ι → 𝕜 ≃ₗᵢ[𝕜] 𝕜} (
       simp [he j k, hk (u j), mul_comm]
     simpa [hu'] using U.smul_mem (e k 1) hu
 
-/-- If a diagonal unitary fixes the line spanned by `eᵢ + eⱼ`, with `i ≠ j`, then its `i`-th and
-`j`-th entries agree. -/
-theorem eq_of_map_piLpCongrRight_span_singleton_le {e : ι → 𝕜 ≃ₗᵢ[𝕜] 𝕜} {i j : ι} (hij : i ≠ j)
+/-- If a diagonal unitary fixes the line spanned by `eᵢ + eⱼ`, then its `i`-th and `j`-th entries
+agree. For `i = j` there is nothing to prove. -/
+theorem eq_of_map_piLpCongrRight_span_singleton_le {e : ι → 𝕜 ≃ₗᵢ[𝕜] 𝕜} {i j : ι}
     (h : (span 𝕜 {EuclideanSpace.single i (1 : 𝕜) + EuclideanSpace.single j 1}).map
         ((LinearIsometryEquiv.piLpCongrRight 2 e :
           EuclideanSpace 𝕜 ι ≃ₗᵢ[𝕜] EuclideanSpace 𝕜 ι).toLinearEquiv :
             EuclideanSpace 𝕜 ι →ₗ[𝕜] EuclideanSpace 𝕜 ι) ≤
       span 𝕜 {EuclideanSpace.single i (1 : 𝕜) + EuclideanSpace.single j 1}) :
     e i = e j := by
+  rcases eq_or_ne i j with rfl | hij
+  · rfl
   obtain ⟨c, hc⟩ := mem_span_singleton.1 (h (mem_map_of_mem (mem_span_singleton_self _)))
   have hi : c = e i 1 := by simpa [hij] using congr($hc i)
   have hj : c = e j 1 := by simpa [hij.symm] using congr($hc j)

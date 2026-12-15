@@ -13,12 +13,12 @@ import TauCeti.Analysis.PDE.DirichletProblem
 import TauCeti.Analysis.PDE.DirichletProblem.Approximation
 import TauCeti.Analysis.PDE.Ellipticity.Integral
 import TauCeti.Analysis.PDE.Ellipticity.Mollification
+import TauCeti.Analysis.PDE.Ellipticity.Mollification.VanishingMeanOscillation
 import TauCeti.Analysis.PDE.Ellipticity.Perturbation
 import TauCeti.Analysis.PDE.EnergyForm.Restriction
 import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.Basic
 import TauCeti.Analysis.Sobolev.W1p.Convex
-import TauCeti.MeasureTheory.Function.BoundedMeanOscillation.Sarason
-import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Basic
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.Topology.MetricSpace.Holder
 
@@ -104,56 +104,6 @@ namespace TauCeti
 namespace PDE
 
 variable {n : ℕ}
-
-section Mollification
-
-variable {lam Lam : ℝ} {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
-
-/-- **Mollified coefficients keep a small mean oscillation.** If the VMO modulus of `a` at the
-scale `r₀` is at most `δ`, then on every ball of radius at most `r₀` a mollification of `a` at a
-scale at most `r₀` deviates in mean from an elliptic constant matrix by at most a dimensional
-multiple of `δ`: the BMO distance from `a` to its mollification is controlled by Sarason's
-estimate `TauCeti.bmoSeminorm_sub_normed_convolution_le`. -/
-private theorem exists_setAverage_norm_mollifiedCoeff_sub_le (ha : AEStronglyMeasurable a volume)
-    (hell : UniformlyEllipticOn univ a lam Lam) {r₀ δ : ℝ} (hδ : 0 ≤ δ)
-    (hη : vmoModulus (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) volume r₀ ≤ ENNReal.ofReal δ)
-    (φ : ContDiffBump (0 : EuclideanSpace ℝ (Fin (n + 1)))) (hφ : φ.rOut ≤ 2 * φ.rIn)
-    (hφr : φ.rOut ≤ r₀) (c : EuclideanSpace ℝ (Fin (n + 1))) {r : ℝ} (hr : 0 < r)
-    (hrr : r ≤ r₀) :
-    ∃ A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ,
-      UniformlyEllipticOn (ball c r) (fun _ => A) lam Lam ∧
-        ⨍ x in ball c r, ‖matrixBilinearForm (mollifiedCoeff φ a x) - matrixBilinearForm A‖ ≤
-          (4 + 4 ^ (finrank ℝ (EuclideanSpace ℝ (Fin (n + 1))) + 1) *
-            2 ^ finrank ℝ (EuclideanSpace ℝ (Fin (n + 1)))) * δ := by
-  set e := toEuclideanCLM (𝕜 := ℝ) (n := Fin (n + 1))
-  set d := finrank ℝ (EuclideanSpace ℝ (Fin (n + 1)))
-  set β : EuclideanSpace ℝ (Fin (n + 1)) → _ := fun x => e (a x)
-  set βφ := φ.normed volume ⋆[lsmul ℝ ℝ, volume] β
-  have hβ := hell.locallyIntegrable_toEuclideanCLM ha
-  have hβφc : Continuous βφ := (φ.contDiff_normed_convolution hβ (n := 0)).continuous
-  -- The VMO modulus of the mollification at the scale `r₀`.
-  have hbmo : bmoSeminorm (β - βφ) volume ≤ (3 + 4 ^ (d + 1) * 2 ^ d) * ENNReal.ofReal δ :=
-    (bmoSeminorm_sub_normed_convolution_le φ hφ hβ).trans
-      (by gcongr; exact (monotone_vmoModulus β volume hφr).trans hη)
-  have hvmo : vmoModulus βφ volume r₀ ≤ (4 + 4 ^ (d + 1) * 2 ^ d) * ENNReal.ofReal δ := by
-    have h := vmoModulus_sub_le hβ.aestronglyMeasurable
-      (hβ.aestronglyMeasurable.sub hβφc.aestronglyMeasurable) r₀ (μ := volume)
-    rw [sub_sub_cancel] at h
-    refine h.trans ((add_le_add hη ((vmoModulus_le_bmoSeminorm _ _ _).trans hbmo)).trans_eq ?_)
-    ring
-  -- Freeze at the average of the mollification over the ball, which is elliptic.
-  have hD : (4 + 4 ^ (d + 1) * 2 ^ d : ℝ≥0∞) * ENNReal.ofReal δ =
-      ENNReal.ofReal ((4 + 4 ^ (d + 1) * 2 ^ d) * δ) := by
-    rw [ENNReal.ofReal_mul (by positivity)]
-    norm_cast
-  refine ((uniformlyEllipticOn_mollifiedCoeff ha hell φ).mono_set (subset_univ _)
-    |>.exists_uniformlyEllipticOn_const_and_setAverage_le measurableSet_ball
-      (aestronglyMeasurable_mollifiedCoeff ha hell φ).restrict (measure_ball_pos volume c hr).ne'
-      measure_ball_lt_top.ne (by positivity) ?_)
-  simpa only [toEuclideanCLM_mollifiedCoeff, hD] using
-    (setLAverage_enorm_sub_setAverage_le_vmoModulus βφ volume c hrr).trans hvmo
-
-end Mollification
 
 section Approximation
 
@@ -335,8 +285,8 @@ private theorem memLp_gradient_and_eLpNorm_le_of_tendsto {p : ℝ≥0∞}
         (C * 2 ^ d : ℝ≥0) * (Γ + V * eLpNorm (W1p.gradient u) 2 (volume.restrict (ball x₀ R))) := by
   have hgrad : Tendsto (fun k => W1p.gradient (uk k)) atTop
       (𝓝 (W1p.gradient (W1p.restrictL hB u))) := by
-    simpa only [Function.comp_def, W1p.gradientL_apply] using
-      (W1p.gradientL.continuous.tendsto _).comp hconv
+    simpa only [Function.comp_def] using
+      (W1p.gradient.continuous.tendsto _).comp hconv
   have hgradu : W1p.gradient (W1p.restrictL hB u) =ᵐ[volume.restrict (ball x₀ R)]
       W1p.gradient u := W1p.gradient_restrictL_ae hB u
   set X := eLpNorm (W1p.gradient u) 2 (volume.restrict (ball x₀ R))
@@ -347,7 +297,8 @@ private theorem memLp_gradient_and_eLpNorm_le_of_tendsto {p : ℝ≥0∞}
     convert h using 2
     exact (eLpNorm_congr_ae hgradu).symm
   have hXfin : X ≠ ⊤ :=
-    ((eLpNorm_mono_measure _ (Measure.restrict_mono hB le_rfl)).trans_lt (Lp.memLp _)).ne
+    ((eLpNorm_mono_measure _ (Measure.restrict_mono hB le_rfl)).trans_lt
+      (Lp.memLp _).eLpNorm_lt_top).ne
   -- Along a subsequence the gradients converge almost everywhere; Fatou's lemma concludes.
   obtain ⟨ns, hns, hae⟩ := (tendstoInMeasure_of_tendsto_Lp hgrad).exists_seq_tendsto_ae
   have hlim := eLpNorm_ball_half_le_of_tendsto (p := p) hR (fun j => hρR (ns j))
@@ -364,8 +315,11 @@ private theorem memLp_gradient_and_eLpNorm_le_of_tendsto {p : ℝ≥0∞}
       exact le_mul_of_one_le_left zero_le (one_le_pow₀ one_le_two)
     · push_cast
       ring
-  exact ⟨hle.trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top (ENNReal.add_lt_top.2
-    ⟨hΓ.lt_top, ENNReal.mul_lt_top hV.lt_top hXfin.lt_top⟩)), hle⟩
+  have : IsFiniteMeasure (volume.restrict (ball x₀ (R / 2))) :=
+    isFiniteMeasure_restrict.2 measure_ball_lt_top.ne
+  exact ⟨memLp_iff_eLpNorm_of_isFiniteMeasure.2 (hle.trans_lt (ENNReal.mul_lt_top
+    ENNReal.coe_lt_top (ENNReal.add_lt_top.2 ⟨hΓ.lt_top, ENNReal.mul_lt_top hV.lt_top
+      hXfin.lt_top⟩))), hle⟩
 
 end Limit
 
@@ -443,8 +397,9 @@ theorem exists_memLp_gradient_ball_and_eLpNorm_le_of_vmoModulus_le {p : ℝ≥0�
         (div_pos hδ₀ hK).le hη (φ k) (hφ2 k) (ContDiffBump.rOut_shrinking_le hr₀ k) c hr hrr).imp
           fun A hA => ⟨hA.1, hA.2.trans_eq (by simp only [K, d]; field_simp)⟩)
       (by linarith [hρk.1]) (by linarith [hρk.2]) (ball_subset_ball hρk.2.le) (uk k) (Gk k)
-      (hukφ k) hreg.1 hreg.2 ((eLpNorm_mono_measure _ Measure.restrict_le_self).trans_lt
-        ((hGkp k).trans_lt hG))).trans ?_
+      (hukφ k) hreg.1 hreg.2 ((memLp_iff_eLpNorm_of_ne_zero (zero_lt_two.trans hp).ne').2
+        ((eLpNorm_mono_measure _ Measure.restrict_le_self).trans_lt
+          ((hGkp k).trans_lt hG.eLpNorm_lt_top)))).trans ?_
     gcongr
     · exact (eLpNorm_mono_measure _ Measure.restrict_le_self).trans (hGkp k)
     · have hp2 : 2 ≤ p.toReal := (ENNReal.ofReal_le_iff_le_toReal hp_top).1 (by simpa using hp.le)
@@ -452,7 +407,7 @@ theorem exists_memLp_gradient_ball_and_eLpNorm_le_of_vmoModulus_le {p : ℝ≥0�
         (by linarith [inv_nonneg.2 (zero_le_two.trans hp2)]) (by linarith [inv_anti₀ two_pos hp2])
     · exact hρk.2.le
   exact memLp_gradient_and_eLpNorm_le_of_tendsto hR.le hball u hconv (fun k => (hρ k).2.le)
-    hρlim C₀ d hG.ne (ENNReal.rpow_ne_top_of_ne_zero (measure_ball_pos volume x₀ hR).ne'
+    hρlim C₀ d hG.eLpNorm_ne_top (ENNReal.rpow_ne_top_of_ne_zero (measure_ball_pos volume x₀ hR).ne'
       measure_ball_lt_top.ne) hbound
 
 /-- **Interior `W^{1,p}` regularity for coefficients of vanishing mean oscillation.** Let

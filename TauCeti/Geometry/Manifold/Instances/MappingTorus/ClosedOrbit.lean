@@ -42,7 +42,12 @@ two orbits has positive period, they have equal images exactly when their starti
 the same orbit of `φ`, and otherwise have disjoint images. The product with a second circle
 gives the orbit torus `(ℝ / ℤ) × (ℝ / dℤ) → (ℝ / ℤ) × Y_φ`, `(s, θ) ↦ (s, γ θ)`. Its image is the
 product of the circle with the closed-orbit image, and it is a smooth embedding exactly when `d`
-is the least period of `x`.
+is the least period of `x`. Two orbit tori, the first of positive period, have the same image
+exactly when their starting points lie on one orbit of `φ`, and disjoint images otherwise. Points of
+one orbit of `φ` share their least period, so orbit tori through points of different least periods
+have disjoint images whatever their periods. For instance the `k`-fold cover of the embedded orbit
+torus of a point of least period `d` and, for `k ≥ 2`, the embedded orbit torus of a point of
+least period `k d` have the same period `k d` but disjoint images.
 
 ## Main definitions
 
@@ -77,7 +82,13 @@ is the least period of `x`.
   field, with pointwise Banach-manifold immersion in
   `TauCeti.SmoothMappingTorus.isImmersionAt_closedOrbit`.
 * `TauCeti.SmoothMappingTorus.range_closedOrbit_eq_iff`,
-  `TauCeti.SmoothMappingTorus.disjoint_range_closedOrbit_iff`: equality and disjointness of images.
+  `TauCeti.SmoothMappingTorus.disjoint_range_closedOrbit_iff`,
+  `TauCeti.SmoothMappingTorus.range_orbitTorus_eq_iff`,
+  `TauCeti.SmoothMappingTorus.disjoint_range_orbitTorus_iff`: equality and disjointness of the
+  images of closed orbits and of orbit tori.
+* `TauCeti.SmoothMappingTorus.disjoint_range_closedOrbit_of_minimalPeriod_ne`,
+  `TauCeti.SmoothMappingTorus.disjoint_range_orbitTorus_of_minimalPeriod_ne`: closed orbits and
+  orbit tori through points of different least periods have disjoint images.
 
 ## References
 
@@ -323,6 +334,14 @@ theorem disjoint_range_closedOrbit_iff :
     rw [closedOrbit_coe, mk_mem_range_closedOrbit_iff h] at hθ
     exact hne hθ
 
+/-- Closed orbits through points of different least periods have disjoint images, whatever their
+periods: the points of one orbit of `φ` share their least period. -/
+theorem disjoint_range_closedOrbit_of_minimalPeriod_ne
+    (hxy : minimalPeriod φ x ≠ minimalPeriod φ y) :
+    Disjoint (range (closedOrbit φ h)) (range (closedOrbit φ hy)) := by
+  refine (disjoint_range_closedOrbit_iff h hy).2 fun ⟨j, hj⟩ ↦ hxy ?_
+  rw [← hj, minimalPeriod_apply_iterate ⟨d, Nat.cast_pos.1 (Fact.out : (0 : ℝ) < d), h⟩]
+
 /-- For the minimal period, the closed orbit is a closed embedding of the circle `ℝ / dℤ`. -/
 theorem isClosedEmbedding_closedOrbit [T2Space M] [LocallyCompactSpace M]
     (hd : minimalPeriod φ x = d) : Topology.IsClosedEmbedding (closedOrbit φ h) :=
@@ -481,6 +500,36 @@ theorem injective_orbitTorus_iff : Injective (orbitTorus φ h) ↔ minimalPeriod
 @[continuity, fun_prop]
 theorem continuous_orbitTorus : Continuous (orbitTorus φ h) :=
   continuous_id.prodMap (continuous_closedOrbit h)
+
+section Image
+
+variable [Fact (0 < (d : ℝ))] {y : M} {e : ℕ} (hy : IsPeriodicPt φ e y)
+
+/-- Two orbit tori have the same image exactly when their starting points lie on the same orbit of
+`φ`. Their periods may differ: a multiple cover has the image of the embedded torus beneath it. -/
+theorem range_orbitTorus_eq_iff :
+    range (orbitTorus φ h) = range (orbitTorus φ hy) ↔ ∃ j : ℕ, (⇑φ)^[j] x = y := by
+  rw [range_orbitTorus, range_orbitTorus, ← range_closedOrbit_eq_iff h hy,
+    prod_eq_prod_iff_of_nonempty (univ_nonempty.prod (range_nonempty _)), and_iff_right rfl]
+
+/-- Two orbit tori have disjoint images exactly when their starting points lie on different orbits
+of `φ`. -/
+theorem disjoint_range_orbitTorus_iff :
+    Disjoint (range (orbitTorus φ h)) (range (orbitTorus φ hy)) ↔ ¬∃ j : ℕ, (⇑φ)^[j] x = y := by
+  rw [range_orbitTorus, range_orbitTorus, disjoint_prod, disjoint_univ, univ_eq_empty_iff,
+    or_iff_right (not_isEmpty_of_nonempty UnitAddCircle), disjoint_range_closedOrbit_iff h hy]
+
+/-- Orbit tori through points of different least periods have disjoint images, whatever their
+periods. So for `k ≥ 2` the `k`-fold cover of the embedded orbit torus of a point of least
+period `d`, which has period `k d`, and the embedded orbit torus of a point of least period `k d`
+have disjoint images. -/
+theorem disjoint_range_orbitTorus_of_minimalPeriod_ne
+    (hxy : minimalPeriod φ x ≠ minimalPeriod φ y) :
+    Disjoint (range (orbitTorus φ h)) (range (orbitTorus φ hy)) := by
+  rw [range_orbitTorus, range_orbitTorus, disjoint_prod]
+  exact Or.inr (disjoint_range_closedOrbit_of_minimalPeriod_ne h hy hxy)
+
+end Image
 
 variable [T2Space M] [LocallyCompactSpace M] [IsManifold I n M] [Fact (0 < (d : ℝ))]
 

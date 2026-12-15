@@ -10,6 +10,7 @@ public import TauCeti.CommutativeAlgebra.MatrixFactorization.Cokernel.BaseChange
 public import TauCeti.Algebra.Category.ModuleCat.Projective.Dimension
 public import Mathlib.Algebra.Module.FinitePresentation
 public import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
+import TauCeti.RingTheory.Ideal.Quotient.Operations
 
 /-!
 # Matrix factorizations from projective resolutions of length one
@@ -66,6 +67,9 @@ of Gorenstein-projective `R`-modules is in
 * `TauCeti.MatrixFactorization.isGorensteinProjective_of_exact` and
   `TauCeti.MatrixFactorization.isGorensteinProjective_of_hasProjectiveDimensionLE`: such modules
   are Gorenstein-projective over `S/(w)`.
+* `TauCeti.MatrixFactorization.isGorensteinProjective_restrictScalars_quotientMap`: in
+  particular, for a finite projective `S`-algebra `T` and a non-zero-divisor `g` of `T` dividing
+  the image of `w`, the quotient `T/(g)` is Gorenstein-projective over `S/(w)`.
 
 ## References
 
@@ -192,6 +196,36 @@ theorem isGorensteinProjective_of_exact (hw : w ∈ nonZeroDivisors S)
     (isGorensteinProjective_cokernelFunctor_obj_baseChangeFunctor_obj hw _)
 
 end Resolution
+
+/-- **Quotients of finite projective algebras by divisors of `w`.** Let `T` be an `S`-algebra
+that is finitely generated and projective as an `S`-module, `w` a non-zero-divisor of `S`, and
+`g` a non-zero-divisor of `T` whose principal ideal contains the image of `w`. Then `T/(g)`, an
+`S/(w)`-module through the induced map of quotients, is Gorenstein-projective over `S/(w)`: it is
+the cokernel of the injective endomorphism of `T` multiplying by `g`. -/
+theorem isGorensteinProjective_restrictScalars_quotientMap {T : Type u} [CommRing T]
+    [Algebra S T] [Module.Finite S T] [Module.Projective S T] (hw : w ∈ nonZeroDivisors S)
+    {g : T} (hg : g ∈ nonZeroDivisors T)
+    (h : Ideal.span {w} ≤ (Ideal.span {g}).comap (algebraMap S T)) :
+    IsGorensteinProjective (S ⧸ Ideal.span {w})
+      ((ModuleCat.restrictScalars (Ideal.quotientMap _ (algebraMap S T) h)).obj
+        (ModuleCat.of (T ⧸ Ideal.span {g}) (T ⧸ Ideal.span {g}))) := by
+  let π := Ideal.Quotient.mk (Ideal.span {g})
+  let M := (ModuleCat.restrictScalars (Ideal.quotientMap _ (algebraMap S T) h)).obj
+    (ModuleCat.of (T ⧸ Ideal.span {g}) (T ⧸ Ideal.span {g}))
+  let d : FGModuleCat.of S T ⟶ FGModuleCat.of S T :=
+    FGModuleCat.ofHom (LinearMap.mulLeft S g)
+  let q : (FGModuleCat.of S T).obj ⟶
+      (ModuleCat.restrictScalars (Ideal.Quotient.mk (Ideal.span {w}))).obj M :=
+    ModuleCat.ofHom (X := (FGModuleCat.of S T).obj)
+      (Y := (ModuleCat.restrictScalars (Ideal.Quotient.mk (Ideal.span {w}))).obj M)
+    { toFun := fun x ↦ π x
+      map_add' := map_add π
+      -- After restricting scalars twice, `r` acts on `T/(g)` by the class of `algebraMap S T r`.
+      map_smul' r x := (congrArg π (Algebra.smul_def r x)).trans (map_mul π _ _) }
+  exact isGorensteinProjective_of_exact (f := d) (g := q) hw
+    (isRegular_iff_mem_nonZeroDivisors.mpr hg).left
+    (Ideal.exact_mulLeft_mkₐ_span_singleton (R := S) g)
+    (Ideal.Quotient.mk_surjective (I := Ideal.span {g}))
 
 /-! ### Cokernels of reductions are the modules with resolutions of length one -/
 

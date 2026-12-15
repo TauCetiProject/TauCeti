@@ -10,6 +10,7 @@ import TauCeti.Analysis.PDE.Ellipticity.PosDef
 import TauCeti.Analysis.InnerProductSpace.HalfSpace
 import TauCeti.Analysis.PDE.Regularity.HigherOrder
 import TauCeti.Analysis.Sobolev.W1p.Localization
+import TauCeti.Analysis.Sobolev.Wkp.Classical
 
 /-!
 # All-order local regularity at a flat Dirichlet boundary
@@ -27,7 +28,7 @@ localized forcing. The cutoff one on `closure V` then gives the same solution th
 as the global half-space problem, where tangential differentiation and the conormal
 flux recover all derivatives.
 
-The global theorem in `Regularity/HalfSpace/HigherOrder.lean` gives `H^{k+2}` regularity
+The global theorem in `Regularity/HalfSpace/HigherOrder/Basic.lean` gives `H^{k+2}` regularity
 for `H^k` forcing and coefficients with bounded derivatives. The finite-order local theorem
 accepts `H^k` forcing on the chart patch; the smooth-forcing theorem gives every Sobolev
 order on a fixed patch.

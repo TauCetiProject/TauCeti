@@ -38,10 +38,16 @@ representation with projective group-algebra module is a retract of Mathlib's fr
 * `Representation.isNoetherian_asModule`, `Representation.isArtinian_asModule`: the
   `k[G]`-module of a representation on a Noetherian (Artinian) `k`-module is Noetherian (Artinian),
   so the `k[G]`-module of a finite-dimensional representation over a field has finite length.
+* `Representation.finite_asModule`: the `k[G]`-module of a representation on a finite `k`-module
+  is finitely generated.
 * `Representation.IntertwiningMap.equivLinearMapAsModule_surjective_iff`: an intertwining map
   is surjective exactly when its attached `k[G]`-linear map is.
 * `Representation.finrank_moduleCat_asModule`: bundling the attached module and restricting
   scalars preserves the dimension of the representation.
+* `Representation.asModuleFG`: a representation whose attached group-algebra module is
+  finitely generated over the group algebra, bundled directly as a finitely generated
+  group-algebra module; `Representation.asModuleFG_def` and `Representation.asModuleFG_obj`
+  characterise the bundling.
 * `FDRep.finrank_end_eq_finrank_moduleEnd`: the categorical endomorphism space has
   the same dimension as the endomorphism algebra of the attached group-algebra module.
 * `FDRep.finrank_end_eq_one_of_finrank_eq_one`: a one-dimensional representation has a
@@ -50,6 +56,7 @@ representation with projective group-algebra module is a retract of Mathlib's fr
   `ρ.asModule ≃ₗ σ.asModule` is an equivalence of representations.
 * `TauCeti.Representation.asModuleLinearEquivOfEquiv`: the converse.
 * `TauCeti.Representation.nonempty_equiv_iff`: the two notions of isomorphism agree.
+* `TauCeti.Representation.isEmpty_equiv_iff`: so do the two notions of non-isomorphism.
 * `Representation.exists_retract_free_of_projective`: a representation whose
   `k[G]`-module is projective is a retract of the free representation `Representation.free k G V`.
 * `Representation.prodAsModuleEquiv`: the module of a product of representations is the
@@ -64,6 +71,13 @@ representation with projective group-algebra module is a retract of Mathlib's fr
 * `TauCeti.toSkeleton_fdRepOf_toRepresentation_eq_iff`: two subrepresentations determine the same
   module-finite representation class exactly when their associated submodules are linearly
   equivalent.
+
+## Attribution
+
+`Representation.asModuleFG` and its characterisation lemmas are ported from PaperLib:
+`PaperLib/RepresentationTheory/GrothendieckGroup/ModularDecomposition/Lattice.lean` in
+google-deepmind/formal-papers (commit `642cfe616ff9cac7357068d0bb3f4043ef4a7be6`),
+licensed under the Apache License 2.0.
 -/
 
 public section
@@ -133,6 +147,38 @@ theorem _root_.Representation.finrank_moduleCat_asModule
         rfl }
   exact e.finrank_eq
 
+/-- A representation of `M` on an `F`-module, whose attached group-algebra module
+`ρ.asModule` is finitely generated over `F[M]` (the instance hypothesis
+`Module.Finite F[M] ρ.asModule`), bundled directly in `FGModuleCat F[M]` via
+`Representation.asModule`.
+
+Ported from PaperLib:
+`PaperLib/RepresentationTheory/GrothendieckGroup/ModularDecomposition/Lattice.lean` in
+google-deepmind/formal-papers (commit `642cfe616ff9cac7357068d0bb3f4043ef4a7be6`),
+licensed under the Apache License 2.0. -/
+noncomputable abbrev _root_.Representation.asModuleFG {F M W : Type*} [CommRing F] [Monoid M]
+    [AddCommGroup W] [Module F W] (ρ : Representation F M W)
+    [Module.Finite F[M] ρ.asModule] :
+    FGModuleCat F[M] :=
+  FGModuleCat.of F[M] ρ.asModule
+
+/-- The bundled module `Representation.asModuleFG ρ` is the finitely generated module
+bundling of `ρ.asModule`. -/
+theorem _root_.Representation.asModuleFG_def {F M W : Type*} [CommRing F] [Monoid M]
+    [AddCommGroup W] [Module F W] (ρ : Representation F M W)
+    [Module.Finite F[M] ρ.asModule] :
+    Representation.asModuleFG ρ = FGModuleCat.of F[M] ρ.asModule :=
+  rfl
+
+/-- The bundled module underlying `Representation.asModuleFG ρ` is the `ModuleCat` bundling
+of `ρ.asModule`. -/
+@[simp]
+theorem _root_.Representation.asModuleFG_obj {F M W : Type*} [CommRing F] [Monoid M]
+    [AddCommGroup W] [Module F W] (ρ : Representation F M W)
+    [Module.Finite F[M] ρ.asModule] :
+    (Representation.asModuleFG ρ).obj = ModuleCat.of F[M] ρ.asModule :=
+  rfl
+
 namespace Representation
 
 section Semiring
@@ -174,6 +220,21 @@ instance _root_.Representation.isNoetherian_asModule [IsNoetherian k V] :
 instance _root_.Representation.isArtinian_asModule [IsArtinian k V] :
     IsArtinian k[G] ρ.asModule :=
   isArtinian_of_tower k (isArtinian_of_linearEquiv ρ.asModuleEquiv.symm)
+
+/-- The `k[G]`-module of a representation on a finite `k`-module is finite. -/
+instance _root_.Representation.finite_asModule [Module.Finite k V] :
+    Module.Finite k[G] ρ.asModule :=
+  .of_restrictScalars_finite k k[G] ρ.asModule
+
+/-- **The action of `k[G]` on `V` is its action on `ρ.asModule`**, transported along
+`Representation.asModuleEquiv`. -/
+theorem _root_.Representation.asAlgebraHom_eq_conj_lsmul (ρ : _root_.Representation k G V)
+    (x : k[G]) :
+    ρ.asAlgebraHom x = ρ.asModuleEquiv.conj (Algebra.lsmul k k ρ.asModule x) := by
+  ext v
+  obtain ⟨y, rfl⟩ := ρ.asModuleEquiv.surjective v
+  rw [LinearEquiv.conj_apply_apply, LinearEquiv.symm_apply_apply, Algebra.lsmul_coe,
+    _root_.Representation.asModuleEquiv_map_smul]
 
 /-- **Evaluation of the intertwining map attached to a `k[G]`-linear map.** This is the inverse
 direction of `Representation.IntertwiningMap.equivLinearMapAsModule_apply`, with the changes of
@@ -264,6 +325,12 @@ theorem asModuleLinearEquivOfEquiv_equivOfAsModuleLinearEquiv
 theorem nonempty_equiv_iff :
     Nonempty (ρ.Equiv σ) ↔ Nonempty (ρ.asModule ≃ₗ[k[G]] σ.asModule) :=
   ⟨fun ⟨φ⟩ ↦ ⟨asModuleLinearEquivOfEquiv φ⟩, fun ⟨f⟩ ↦ ⟨equivOfAsModuleLinearEquiv f⟩⟩
+
+/-- Two representations are inequivalent exactly when the `k[G]`-modules they carry are not
+isomorphic. -/
+theorem isEmpty_equiv_iff :
+    IsEmpty (ρ.Equiv σ) ↔ IsEmpty (ρ.asModule ≃ₗ[k[G]] σ.asModule) := by
+  simp only [← not_nonempty_iff, nonempty_equiv_iff]
 
 variable (ρ) in
 /-- **A projective representation is a retract of a free representation.** If the `k[G]`-module

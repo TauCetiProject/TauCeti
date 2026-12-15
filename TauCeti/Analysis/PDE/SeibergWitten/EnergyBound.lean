@@ -195,7 +195,7 @@ private theorem inv_mul_integral_inner_self_le (o : Manifold.Orientation I M (Fi
     have hFc : F ∈ compactlySupportedForms I M 2 := by
       rw [compactlySupportedForms_eq_top]
       exact Submodule.mem_top
-    linarith [SmoothForm.integral_inner_self_eq_two_mul_sub o even_two hFc]
+    linarith [SmoothForm.integral_inner_self_eq_two_mul_sub o hFc]
   calc r⁻¹ * ∫ x, alternatingFormInner (TangentSpace I x) 2 (F.val x) (F.val x)
         ∂riemannianVolume I M
       ≤ r⁻¹ * (r ^ 2 / 8 * ∫ x, (1 - ‖α x‖ ^ 2 - ‖β x‖ ^ 2) ^ 2 ∂riemannianVolume I M +

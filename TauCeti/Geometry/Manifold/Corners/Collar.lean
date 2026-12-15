@@ -79,12 +79,6 @@ section Model
 
 variable (n : ℕ)
 
-/-- In the quadrant itself, the boundary points are the points with a vanishing coordinate. -/
-private theorem mem_boundary_euclideanQuadrant_self_iff {z : EuclideanQuadrant n} :
-    z ∈ (𝓡c n).boundary (EuclideanQuadrant n) ↔ ∃ i, z.val i = 0 :=
-  ModelWithCorners.mem_boundary_euclideanQuadrant_iff (e := OpenPartialHomeomorph.refl _)
-    (mem_univ z)
-
 variable [NeZero n]
 
 /-- The smallest coordinate of a point of `ℝⁿ`, for `n ≠ 0`. -/
@@ -106,7 +100,8 @@ quadrant. -/
 private theorem minCoord_add {z : EuclideanQuadrant n}
     (hz : z ∈ (𝓡c n).boundary (EuclideanQuadrant n)) (t : ℝ) :
     minCoord n (WithLp.toLp 2 fun i ↦ z.val i + t) = t := by
-  obtain ⟨i, hi⟩ := (mem_boundary_euclideanQuadrant_self_iff n).1 hz
+  obtain ⟨i, hi⟩ : ∃ i, z.val i = 0 :=
+    (ModelWithCorners.mem_boundary_euclideanQuadrant_iff (e := .refl _) (mem_univ z)).1 hz
   refine le_antisymm ?_ (Finset.le_inf' _ _ fun j _ ↦ ?_)
   · simpa [hi] using minCoord_le n (WithLp.toLp 2 fun i ↦ z.val i + t) i
   · simpa using z.property j
@@ -116,7 +111,7 @@ private theorem minCoord_add {z : EuclideanQuadrant n}
 private noncomputable def boundaryProj (w : EuclideanQuadrant n) :
     (𝓡c n).boundary (EuclideanQuadrant n) :=
   ⟨⟨WithLp.toLp 2 fun i ↦ w.val i - minCoord n w.val, fun i ↦ sub_nonneg.2 (minCoord_le n _ i)⟩,
-    (mem_boundary_euclideanQuadrant_self_iff n).2 <|
+    (ModelWithCorners.mem_boundary_euclideanQuadrant_iff (e := .refl _) (mem_univ _)).2 <|
       let ⟨i, hi⟩ := exists_eq_minCoord n w.val
       ⟨i, by simp [hi]⟩⟩
 
@@ -192,8 +187,9 @@ theorem isCollared_subtypeVal_boundary_euclideanQuadrant (n : ℕ) :
     IsCollared (Subtype.val : (𝓡c n).boundary (EuclideanQuadrant n) → EuclideanQuadrant n) := by
   rcases n.eq_zero_or_pos with rfl | hn
   · have : IsEmpty ((𝓡c 0).boundary (EuclideanQuadrant 0)) :=
-      ⟨fun z ↦ let ⟨i, _⟩ := (mem_boundary_euclideanQuadrant_self_iff 0).1 z.property; i.elim0⟩
-    exact IsCollar.isCollared ⟨.of_isEmpty (fun p ↦ isEmptyElim p.1), isEmptyElim⟩
+      ⟨fun z ↦ let ⟨i, _⟩ := (ModelWithCorners.mem_boundary_euclideanQuadrant_iff
+        (e := .refl _) (mem_univ _)).1 z.property; i.elim0⟩
+    exact isCollared_of_isEmpty _
   have : NeZero n := ⟨hn.ne'⟩
   -- Depths in `[0, 1)` form an open subset of `[0, ∞)`.
   have hIco : (Subtype.val ⁻¹' Ico (0 : ℝ) 1 : Set (Ici (0 : ℝ))) = Subtype.val ⁻¹' Iio 1 := by

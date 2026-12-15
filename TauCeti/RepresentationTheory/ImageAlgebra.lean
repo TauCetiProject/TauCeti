@@ -50,6 +50,8 @@ universe, as `TauCeti.BrauerGroup.mk_eq_one_iff_isSplittingField` does.
 * `Representation.isCentral_imageAlgebra`, `Representation.isSimpleRing_imageAlgebra`: `B(ρ)` is
   central simple over `k(ρ)`.
 * `Representation.schurIndex_dvd_finrank`: `s(ρ) ∣ n`.
+* `Representation.schurIndex_eq_finrank_of_noZeroDivisors`: `s(ρ) = n` when `B(ρ)` has no zero
+  divisors.
 * `Representation.brauerClass_eq_one_iff_schurIndex_eq_one`: `β(ρ) = 1 ↔ s(ρ) = 1`.
 * `Representation.brauerClass_eq_one_of_finite`: `β(ρ) = 1` when `k(ρ)` is finite.
 
@@ -229,6 +231,14 @@ theorem schurIndex_eq_one_iff :
 /-- Over a finite character field the Schur index is one. -/
 theorem schurIndex_eq_one_of_finite [Finite (ρ.characterField k)] : ρ.schurIndex k = 1 :=
   TauCeti.Algebra.index_eq_one_of_finite _ _
+
+/-- **A division image algebra has Schur index `n`**: if `B(ρ)` has no zero divisors, it is a
+central division algebra over `k(ρ)`, whose index is its degree `n = dim_K V`. -/
+theorem schurIndex_eq_finrank_of_noZeroDivisors [NoZeroDivisors (ρ.imageAlgebra k)] :
+    ρ.schurIndex k = finrank K V := by
+  have := NoZeroDivisors.to_isDomain (ρ.imageAlgebra k)
+  let := divisionRingOfFiniteDimensional (ρ.characterField k) (ρ.imageAlgebra k)
+  rw [schurIndex_def, TauCeti.Algebra.index_eq_deg_of_divisionRing, deg_imageAlgebra hρ.out]
 
 end SchurIndex
 

@@ -258,8 +258,8 @@ theorem exists_norm_fderiv_normSq_le_mul_exp
     (hscd.continuous_fderiv (by norm_num)).norm ?_
   filter_upwards [hK, hlim.eventually (lt_mem_nhds (by norm_num : (0 : ℝ) < 1))] with z hz hpos
   -- Where `0 < |α|² ≤ 1`, `|∇ |α|²| ≤ |∇ log |α|²|`.
-  exact (norm_fderiv_le_norm_fderiv_log ((hscd.differentiable (by norm_num)) z) hpos
-    (normSq_le_one_of_tendsto hp hq hsol hlim z)).trans hz
+  exact (norm_fderiv_le_norm_fderiv_log (fun w ↦ 4 * (x w 2 ^ 2 + x w 3 ^ 2)) z hpos.ne'
+    (by simpa [abs_of_pos hpos] using normSq_le_one_of_tendsto hp hq hsol hlim z)).trans hz
 
 /-- **Exponential decay of the covariant derivative of a plane vortex.** A vortex on the whole
 plane whose section satisfies `|α| → 1` at infinity has `|d_a α (v)| ≤ K |v| exp (-c |z|)` for

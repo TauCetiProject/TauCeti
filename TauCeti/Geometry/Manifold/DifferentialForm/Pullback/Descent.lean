@@ -102,7 +102,8 @@ theorem isBasic_iff {α : RoughForm I M V k} :
 
 /-- The pullback of any form along `f` is basic for `f`. -/
 @[simp]
-theorem isBasic_mpullback (ω : RoughForm I' M' V k) : IsBasic I' f (mpullback I I' f ω) := by
+theorem isBasic_mpullback [ContinuousAdd V] [ContinuousConstSMul ℝ V] (ω : RoughForm I' M' V k) :
+    IsBasic I' f (mpullback I I' f ω) := by
   refine isBasic_iff.mpr fun x y hxy v w hvw ↦ ?_
   simp only [mpullback_apply, hvw]
   exact apply_tangentSpaceCast hxy.symm _
@@ -124,7 +125,8 @@ in the kernel of the derivative of `f`, and that is invariant under every `σ i`
 At a single point the first condition makes `α_x` depend only on the images of its arguments under
 `df_x`; invariance compares two points of a fibre. When `f` is a local diffeomorphism the first
 condition is vacuous, as in `IsLocalDiffeomorph.isBasic_of_mpullback_eq`. -/
-theorem isBasic_of_mpullback_eq {ι : Type*} {σ : ι → M → M} (hf : MDifferentiable I I' f)
+theorem isBasic_of_mpullback_eq [ContinuousAdd V] [ContinuousConstSMul ℝ V] {ι : Type*}
+    {σ : ι → M → M} (hf : MDifferentiable I I' f)
     (hσ : ∀ i, MDifferentiable I I (σ i)) (hfσ : ∀ i, f ∘ σ i = f)
     (hσf : ∀ x y, f x = f y → x = y ∨ ∃ i, σ i x = y) {α : RoughForm I M V k}
     (hvert : ∀ x (v : Fin k → TangentSpace I x) j, mfderiv I I' f x (v j) = 0 → α x v = 0)
@@ -158,14 +160,12 @@ def descendedForm (f : M → M') (α : RoughForm I M V k) : RoughForm I' M' V k 
       (tangentSpaceCast I' y (f h.choose) : TangentSpace I' y →L[ℝ] TangentSpace I' (f h.choose)))
   else 0
 
-/-- **Descent of basic forms.** If every derivative of `f` has a continuous right inverse, a form
-that is basic for `f` is the pullback of its descent along `f`. -/
-theorem IsBasic.mpullback_descendedForm {α : RoughForm I M V k} (hα : IsBasic I' f α)
-    (hf : ∀ x, (mfderiv I I' f x).HasRightInverse) :
-    mpullback I I' f (descendedForm I I' f α) = α := by
-  funext x
-  refine ContinuousAlternatingMap.ext fun v ↦ ?_
-  rw [mpullback_apply, descendedForm]
+/-- The descent of a basic form `α` evaluates on images under the derivative of `f` as `α`:
+`(descendedForm α)_(f x)(df_x v₁, …, df_x vₖ) = α_x(v₁, …, vₖ)`. -/
+theorem IsBasic.descendedForm_apply_mfderiv {α : RoughForm I M V k} (hα : IsBasic I' f α)
+    (hf : ∀ x, (mfderiv I I' f x).HasRightInverse) (x : M) (v : Fin k → TangentSpace I x) :
+    descendedForm I I' f α (f x) (fun i ↦ mfderiv I I' f x (v i)) = α x v := by
+  rw [descendedForm]
   split_ifs with h
   swap
   · exact absurd ⟨x, rfl, hf x⟩ h
@@ -174,17 +174,21 @@ theorem IsBasic.mpullback_descendedForm {α : RoughForm I M V k} (hα : IsBasic 
   -- `df_x vᵢ` to a vector with the same image under `df_x'`.
   exact isBasic_iff.mp hα h.choose_spec.1 _ v fun i ↦ h.choose_spec.2.rightInverse_rightInverse _
 
-/-- The descent of a basic form `α` evaluates on images under the derivative of `f` as `α`:
-`(descendedForm α)_(f x)(df_x v₁, …, df_x vₖ) = α_x(v₁, …, vₖ)`. -/
-theorem IsBasic.descendedForm_apply_mfderiv {α : RoughForm I M V k} (hα : IsBasic I' f α)
-    (hf : ∀ x, (mfderiv I I' f x).HasRightInverse) (x : M) (v : Fin k → TangentSpace I x) :
-    descendedForm I I' f α (f x) (fun i ↦ mfderiv I I' f x (v i)) = α x v := by
-  rw [← mpullback_apply, hα.mpullback_descendedForm hf]
+/-- **Descent of basic forms.** If every derivative of `f` has a continuous right inverse, a form
+that is basic for `f` is the pullback of its descent along `f`. -/
+theorem IsBasic.mpullback_descendedForm [ContinuousAdd V] [ContinuousConstSMul ℝ V]
+    {α : RoughForm I M V k} (hα : IsBasic I' f α) (hf : ∀ x, (mfderiv I I' f x).HasRightInverse) :
+    mpullback I I' f (descendedForm I I' f α) = α := by
+  funext x
+  refine ContinuousAlternatingMap.ext fun v ↦ ?_
+  rw [mpullback_apply]
+  exact hα.descendedForm_apply_mfderiv hf x v
 
 /-- **Basic forms are the pullbacks.** If every derivative of `f` has a continuous right inverse,
 for instance for a submersion with boundaryless source, a form on `M` is the pullback of a form on
 `M'` exactly when it is basic for `f`. -/
-theorem exists_mpullback_eq_iff_isBasic (hf : ∀ x, (mfderiv I I' f x).HasRightInverse)
+theorem exists_mpullback_eq_iff_isBasic [ContinuousAdd V] [ContinuousConstSMul ℝ V]
+    (hf : ∀ x, (mfderiv I I' f x).HasRightInverse)
     {α : RoughForm I M V k} : (∃ ω : RoughForm I' M' V k, mpullback I I' f ω = α) ↔
       IsBasic I' f α :=
   ⟨fun ⟨ω, hω⟩ ↦ hω ▸ isBasic_mpullback ω, fun hα ↦ ⟨_, hα.mpullback_descendedForm hf⟩⟩

@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.Algebra.Lie.Orthogonal.TypeB.SpinCarrier.Generated.Positive.Basic
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.Free
 
 /-!
 # Free base change of the generated positive spin subgroup
@@ -28,8 +29,9 @@ the integral toral closure.
 
 The construction follows the positive Geck comparison in
 `SimplyConnectedRootDatum.GeckLattice.Positive.Generated.BaseChange`,
-using the full spin-carrier generator comparisons in `Generated.Basic` and the common-kernel
-and quotient-transport constructions in `TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange`.
+using the full spin-carrier generator comparisons in `Generated.Basic`, the common-kernel
+base-change construction in `TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.Free`, and the
+quotient-transport constructions in `TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange`.
 -/
 
 public section

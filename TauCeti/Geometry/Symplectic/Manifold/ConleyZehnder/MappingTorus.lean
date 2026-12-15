@@ -1,0 +1,470 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.Symplectic.Manifold.ConleyZehnder.Cylinder
+public import TauCeti.Geometry.Symplectic.Manifold.Suspension.Vertical.Basic
+public import TauCeti.Geometry.Symplectic.Manifold.Suspension.Vertical.Pullback
+import TauCeti.Geometry.Manifold.Instances.MappingTorus.RectangleTrans
+import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.ComplexTangentBundle
+import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Chern
+import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.UnitaryFrame
+import TauCeti.Geometry.Symplectic.WittExtension
+import TauCeti.Topology.VectorBundle.Complex.RectangleTrans
+
+/-!
+# The Conley–Zehnder index through two seamed cylinders and the torus they sweep
+
+Let `φ` be a diffeomorphism of a manifold `M` preserving a nondegenerate two-form `σ`, and let
+`Y_φ = (ℝ × M) / ((t, x) ∼ (t + 1, φ⁻¹ x))` be its mapping torus, with projection `p` to the circle
+and vertical tangent bundle `V = ker dp`, a symplectic vector bundle for the fiber form `σ_v`. The
+Floer theory of `φ` is built on `φ⁻¹`-seamed paths, `γ 1 = φ⁻¹ (γ 0)`, whose seam map is
+`D = dφ⁻¹`. A seamed path `γ`, such as a seamed orbit, is graded through a smooth `φ⁻¹`-seamed
+cylinder `u` from `γ` to a reference path `γ₀` with a seamed reference frame `φ₀`
+(`TauCeti.IsSmoothSeamedCylinder.conleyZehnderIndex`). Two such cylinders `u` and `u'` glue, `u` run
+backwards followed by `u'`, into a loop of seamed paths, which sweeps the torus
+
+`w (s, t) = [t, rectangleTrans (u ∘ Prod.map (fun s ↦ 1 - s) id) u' (s, t)]`
+
+in the mapping torus. This file proves the **cylinder-change law for seamed cylinders**
+(`TauCeti.IsSmoothSeamedCylinder.conleyZehnderIndex_eq_sub_two_mul_verticalTorusChernNumber`):
+
+`CZ(Φ; u') = CZ(Φ; u) - 2 c₁(V)[w]`,
+
+where `c₁(V)[w]` is the first Chern number of `(V, σ_v)` on `w`
+(`TauCeti.SmoothMappingTorus.verticalTorusChernNumber`). This is the Chern part of the recapping
+law of the grading on the covers of a space of seamed paths: the swept torus is not a torus in `M`,
+and its Chern number need not vanish when `c₁` vanishes on the spheres and tori of `M`. It is the
+analogue of the cylinder-change law for cylinders between loops
+(`TauCeti.IsSmoothCylinder.conleyZehnderIndex_eq_sub_two_mul_torusClutchingNumber`), and its area
+counterpart is the recapping law of the action
+(`TauCeti.Floer.IsSmoothReferenceCylinder.areaTransgression_seamedTorusClassHom`).
+
+The proof extends frames over the cylinders, with complex structures on `V` in place of an almost
+complex structure on `M`, which would have to be invariant under `φ`.
+
+* **Seam-compatible complex structures.** A complex structure `J` on `V` compatible with `σ_v`
+  (`TauCeti.SmoothMappingTorus.exists_compatible_restrictSymplecticForm_fiberForm_contMDiff`) pulls
+  back along the fibre inclusions `x ↦ [t, x]` to complex structures `K (t, ·)` on `TM`,
+  compatible with `σ` and depending on the time `t`, for which `dφ⁻¹` is complex linear from
+  `K (0, ·)` to `K (1, ·)` (`TauCeti.SmoothMappingTorus.verticalPullback`).
+* **Unitary frames.** Along each cylinder the complex-linear part `½ (L - K ∘ L ∘ i)`
+  (`TauCeti.complexLinearPart`) of a frame `L` complex linear for a fixed compatible almost complex
+  structure on `M` is a frame complex linear for `K`, and its unitarization is unitary
+  (`TauCeti.SmoothTwoForm.IsNondegenerate.exists_continuous_unitary_frame_of_family`). This
+  applies since `K` carries continuous families of tangent vectors to continuous families
+  (`TauCeti.SmoothMappingTorus.continuous_verticalPullback_apply`).
+  Its restriction to `γ₀` gives a unitary reference frame carried along the seam by `dφ⁻¹`
+  (`TauCeti.SmoothTwoForm.IsNondegenerate.exists_continuous_unitary_frame_seam`). The
+  correction of frames of seamed cylinders keeps time-dependent complex structures
+  (`TauCeti.IsSmoothSeamedCylinder.exists_isSeamedCylinderFrame_of_isSymplecticFrame`), so both
+  cylinders carry unitary frames `χ` and `χ'` extending it.
+* **The index.** Along `γ` the two frames differ by a loop `k` of complex automorphisms, and the
+  index read in `χ'` is the index read in `χ` plus twice the winding of `det k`
+  (`TauCeti.SmoothTwoForm.frameConleyZehnderIndex_mul_two_pi_eq_of_complex`).
+* **The Chern number.** The differentials of the fibre inclusions carry `χ` and `χ'` to frames of
+  the complex vector bundle `(V, J)` along the cylinders `[t, u (s, t)]` and `[t, u' (s, t)]`.
+  These are periodic in `t`, since `[1, φ⁻¹ x] = [0, x]` and the frames are carried along the seam
+  by `dφ⁻¹`; they agree along `γ₀` and differ by `k` along `γ`. So `2π c₁(V)[w]` is minus the
+  winding of `det k` (`TauCeti.torusClutchingNumber_mul_two_pi_eq_of_rectangleTrans`).
+* **Reference frames.** Changing the reference frame shifts the indices through `u` and `u'` by
+  the same amount (`TauCeti.IsSmoothSeamedCylinder.conleyZehnderIndex_eq_add_maslovIndex`).
+
+## Main results
+
+* `TauCeti.IsSmoothSeamedCylinder.conleyZehnderIndex_eq_sub_two_mul_verticalTorusChernNumber`:
+  the cylinder-change law for seamed cylinders.
+
+## References
+
+* Y.-J. Lee, *Reidemeister torsion in Floer–Novikov theory and counting pseudo-holomorphic tori,
+  I*, J. Symplectic Geom. **3** (2005), 221–311, §3.1 (the covers of the space of sections of the
+  mapping torus and their grading).
+* M. Hutchings and M. Sullivan, *The periodic Floer homology of a Dehn twist*, Algebr. Geom.
+  Topol. **5** (2005), 301–354, §2 (the vertical tangent bundle of a mapping torus).
+* D. Salamon, *Lectures on Floer homology*, in *Symplectic geometry and topology*, IAS/Park City
+  Math. Ser. **7**, AMS, 1999, Lecture 2 (the Conley–Zehnder index in a trivialization and its
+  change with the trivialization).
+-/
+
+public section
+
+noncomputable section
+
+open Bundle Set Module
+open scoped Manifold ContDiff
+
+namespace TauCeti
+
+open SmoothTwoForm
+
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
+  [IsManifold I ∞ M] {σ : SmoothTwoForm I M}
+  {G : Type*} [NormedAddCommGroup G] [InnerProductSpace ℂ G] [FiniteDimensional ℂ G]
+
+namespace SmoothTwoForm.IsNondegenerate
+
+omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] in
+/-- A time-dependent family of maps of the tangent spaces takes the same values at equal points,
+read in the common model of the tangent spaces. -/
+private theorem apply_congr_point (K : ∀ p : ℝ × M, AlmostComplexStructure (TangentSpace I p.2))
+    (t : ℝ) {a b : M} (hab : a = b) (v : E) : K (t, a) v = K (t, b) v := by
+  subst hab
+  rfl
+
+variable {f : M → M} {D : ∀ x : M, TangentSpace I x ≃L[ℝ] TangentSpace I (f x)} {γ γ₀ : ℝ → M}
+  {u : ℝ × ℝ → M}
+
+omit [FiniteDimensional ℝ E] in
+/-- **A seamed unitary reference frame.** Let `u` be a smooth `f`-seamed cylinder ending along the
+seamed path `γ₀`, `D` a seam map preserving `σ`, and `K (t, ·)` complex structures compatible with
+`σ` for which `D` is complex linear from `K (0, ·)` to `K (1, ·)`. A frame `Ψ` for `K` along `u`
+restricts to a complex frame along `γ₀`, whose seamed unitary frame
+(`TauCeti.SmoothTwoForm.IsNondegenerate.exists_continuous_unitary_frame_seam`) is a unitary frame
+`ψ₀` along `γ₀` with `ψ₀ 1 = D (γ₀ 0) ∘ ψ₀ 0`. -/
+private theorem exists_unitary_seamed_frame (h : σ.IsNondegenerate)
+    (hu : IsSmoothSeamedCylinder I f γ γ₀ u)
+    (hDσ : ∀ x v w, σ.eval₂ (f x) (D x v) (D x w) = σ.eval₂ x v w)
+    {K : ∀ p : ℝ × M, AlmostComplexStructure (TangentSpace I p.2)}
+    (hK : ∀ p, (h.symplecticFormAt p.2).Compatible (K p))
+    (hDK : ∀ x v, D x (K (0, x) v) = K (1, f x) (D x v))
+    {Ψ : ∀ z, G ≃L[ℝ] TangentSpace I (u z)}
+    (hΨ : Continuous fun q : (ℝ × ℝ) × G ↦ (⟨u q.1, Ψ q.1 q.2⟩ : TangentBundle I M))
+    (hΨK : ∀ z v, Ψ z (Complex.I • v) = K (z.2, u z) (Ψ z v)) :
+    ∃ ψ₀ : ∀ t : unitInterval, G ≃L[ℝ] TangentSpace I (γ₀ t),
+      IsSymplecticFrame σ (imInnerSymplecticForm G) (fun t : unitInterval ↦ γ₀ t) ψ₀ ∧
+      (∀ v, ψ₀ 1 v = D (γ₀ 0) (ψ₀ 0 v)) ∧ ∀ (t : unitInterval) v,
+        ψ₀ t (Complex.I • v) = K (t, γ₀ t) (ψ₀ t v) := by
+  have hγ₀ (t : unitInterval) : u (1, t) = γ₀ t := hu.apply_one t t.property
+  have hγ₀₁ := hu.target_apply_one
+  -- The restriction `c` of `Ψ` to the edge `s = 1`.
+  let c (t : unitInterval) : G ≃L[ℝ] TangentSpace I (γ₀ t) := Ψ (1, t)
+  have hcc : Continuous fun q : unitInterval × G ↦ (⟨γ₀ q.1, c q.1 q.2⟩ : TangentBundle I M) :=
+    (hΨ.comp (f := fun q : unitInterval × G ↦ (((1 : ℝ), (q.1 : ℝ)), q.2))
+      (by fun_prop)).congr fun q ↦ TotalSpace.ext (hγ₀ q.1) HEq.rfl
+  have hcK (t : unitInterval) (v : G) : c t (Complex.I • v) = K (t, γ₀ t) (c t v) :=
+    (hΨK (1, t) v).trans (apply_congr_point K t (hγ₀ t) _)
+  -- The seam map `D (γ₀ 0)`, read as a map to the tangent space at `γ₀ 1 = f (γ₀ 0)`.
+  obtain ⟨ψ₀, hψ₀c, hψ₀K, -, hψ₀σ, hψ₀₁⟩ := h.exists_continuous_unitary_frame_seam
+    (f := fun t : unitInterval ↦ γ₀ t) ((hu.contMDiff.continuous.comp
+      (by fun_prop : Continuous fun t : unitInterval ↦ ((1 : ℝ), (t : ℝ)))).congr hγ₀)
+    (K := fun t ↦ K (t, γ₀ t)) (fun t ↦ hK ((t : ℝ), γ₀ t)) (D := D (γ₀ 0))
+    (fun v w ↦ by
+      simp only [Icc.coe_zero, Icc.coe_one]
+      rw [hγ₀₁]
+      exact hDσ _ v w)
+    (fun v ↦ by
+      simp only [Icc.coe_zero, Icc.coe_one]
+      exact (hDK _ v).trans (apply_congr_point K 1 hγ₀₁.symm _)) hcc hcK
+  exact ⟨ψ₀, ⟨hψ₀c, fun t v w ↦ by rw [hψ₀σ, imInnerSymplecticForm_apply]⟩, hψ₀₁, hψ₀K⟩
+
+/-- **Complex frames of two seamed cylinders extending a common unitary reference frame.** For two
+smooth `f`-seamed cylinders `u` and `u'` from `γ` to `γ₀`, a seam map `D` preserving `σ`, and
+complex structures `K (t, ·)` compatible with `σ`, depending continuously on `(t, x)`, for which `D`
+is complex linear from `K (0, ·)` to `K (1, ·)`, there are a unitary reference frame `ψ₀` along
+`γ₀`, carried along the seam by `D`, and frames of both seamed cylinders extending it which are
+complex linear for `K (z.2, ·)`. -/
+private theorem exists_complex_isSeamedCylinderFrame [T2Space M] [SigmaCompactSpace M]
+    [Fact (finrank ℝ E = 2 * finrank ℂ G)] (h : σ.IsNondegenerate) {u' : ℝ × ℝ → M}
+    (hu : IsSmoothSeamedCylinder I f γ γ₀ u) (hu' : IsSmoothSeamedCylinder I f γ γ₀ u')
+    (hD : Continuous fun v : TangentBundle I M ↦ (⟨f v.proj, D v.proj v.snd⟩ : TangentBundle I M))
+    (hDσ : ∀ x v w, σ.eval₂ (f x) (D x v) (D x w) = σ.eval₂ x v w)
+    {K : ∀ p : ℝ × M, AlmostComplexStructure (TangentSpace I p.2)}
+    (hK : ∀ p, (h.symplecticFormAt p.2).Compatible (K p))
+    (hKc : ∀ {g : (ℝ × ℝ) × G → ℝ × M} {v : ∀ q, TangentSpace I (g q).2}, Continuous g →
+      (Continuous fun q ↦ (⟨(g q).2, v q⟩ : TangentBundle I M)) →
+        Continuous fun q ↦ (⟨(g q).2, K (g q) (v q)⟩ : TangentBundle I M))
+    (hDK : ∀ x v, D x (K (0, x) v) = K (1, f x) (D x v)) :
+    ∃ (ψ₀ : ∀ t : unitInterval, G ≃L[ℝ] TangentSpace I (γ₀ t))
+      (_ : IsSymplecticFrame σ (imInnerSymplecticForm G) (fun t : unitInterval ↦ γ₀ t) ψ₀)
+      (_ : ∀ v, ψ₀ 1 v = D (γ₀ 0) (ψ₀ 0 v))
+      (χ : ∀ z, G ≃L[ℝ] TangentSpace I (u z)) (χ' : ∀ z, G ≃L[ℝ] TangentSpace I (u' z)),
+      IsSymplecticFrame σ (imInnerSymplecticForm G) u χ ∧
+      IsSeamedCylinderFrame σ (imInnerSymplecticForm G) D u ψ₀ (fun p ↦ χ ((p.1 : ℝ), (p.2 : ℝ))) ∧
+      (∀ z v, χ z (Complex.I • v) = K (z.2, u z) (χ z v)) ∧
+      IsSymplecticFrame σ (imInnerSymplecticForm G) u' χ' ∧
+      IsSeamedCylinderFrame σ (imInnerSymplecticForm G) D u' ψ₀
+        (fun p ↦ χ' ((p.1 : ℝ), (p.2 : ℝ))) ∧
+      ∀ z v, χ' z (Complex.I • v) = K (z.2, u' z) (χ' z v) := by
+  obtain ⟨Ψ, hΨc, hΨK, -, hΨσ⟩ := h.exists_continuous_unitary_frame_of_family (G := G)
+    hu.contMDiff.continuous (K := fun z ↦ K (z.2, u z)) (fun z ↦ hK (z.2, u z))
+    (hKc (g := fun q ↦ (q.1.2, u q.1))
+      ((continuous_snd.comp continuous_fst).prodMk (hu.contMDiff.continuous.comp continuous_fst)))
+  obtain ⟨Ψ', hΨc', hΨK', -, hΨσ'⟩ := h.exists_continuous_unitary_frame_of_family (G := G)
+    hu'.contMDiff.continuous (K := fun z ↦ K (z.2, u' z)) (fun z ↦ hK (z.2, u' z))
+    (hKc (g := fun q ↦ (q.1.2, u' q.1))
+      ((continuous_snd.comp continuous_fst).prodMk (hu'.contMDiff.continuous.comp continuous_fst)))
+  have hΨ : IsSymplecticFrame σ (imInnerSymplecticForm G) u Ψ :=
+    ⟨hΨc, fun z v w ↦ by rw [hΨσ, imInnerSymplecticForm_apply]⟩
+  have hΨ' : IsSymplecticFrame σ (imInnerSymplecticForm G) u' Ψ' :=
+    ⟨hΨc', fun z v w ↦ by rw [hΨσ', imInnerSymplecticForm_apply]⟩
+  obtain ⟨ψ₀, hψ₀, hψ₀₁, hψ₀K⟩ := exists_unitary_seamed_frame h hu hDσ hK hDK hΨ.continuous hΨK
+  obtain ⟨χ, hχs, hχ, hχK⟩ := hu.exists_isSeamedCylinderFrame_of_isSymplecticFrame hD hDσ hΨ hψ₀
+    hψ₀₁ (j := (Complex.I • ·)) (K := fun p ↦ K p) hDK hΨK hψ₀K
+  obtain ⟨χ', hχs', hχ', hχK'⟩ := hu'.exists_isSeamedCylinderFrame_of_isSymplecticFrame hD hDσ hΨ'
+    hψ₀ hψ₀₁ (j := (Complex.I • ·)) (K := fun p ↦ K p) hDK hΨK' hψ₀K
+  exact ⟨ψ₀, hψ₀, hψ₀₁, χ, χ', hχs, hχ, hχK, hχs', hχ', hχK'⟩
+
+end SmoothTwoForm.IsNondegenerate
+
+namespace SmoothMappingTorus
+
+variable [T2Space M] [LocallyCompactSpace M] {φ : M ≃ₘ⟮I, I⟯ M}
+
+/-- **Frames of the vertical bundle along a cylinder.** A frame `χ` of `TM` along a map `u` of the
+plane, complex linear for the pullback of a complex structure `J` on the vertical bundle, is carried
+by the differentials of the fibre inclusions `x ↦ [t, x]` to a frame `Θ` of the complex vector
+bundle `(V, J)` along `(s, t) ↦ [t, u (s, t)]`, continuous when `χ` is. -/
+private theorem exists_verticalFrame [Fact (finrank ℝ (Fin (finrank ℝ E) → ℝ) = 2 * finrank ℂ G)] :
+    letI := (isContMDiffDistribution_ker_mfderiv_proj φ (m := ∞) (by simp)).fiberBundle
+    letI := (isContMDiffDistribution_ker_mfderiv_proj φ (m := ∞) (by simp)).vectorBundle
+    ∀ (J : Bundle.ContinuousComplexStructure (Fin (finrank ℝ E) → ℝ)
+        (fun y : SmoothMappingTorus φ ↦ (mfderiv (𝓘(ℝ).prod I) 𝓘(ℝ) (proj φ) y).ker))
+      {u : ℝ × ℝ → M} {χ : ∀ z, G ≃L[ℝ] TangentSpace I (u z)},
+      (Continuous fun q : (ℝ × ℝ) × G ↦ (⟨u q.1, χ q.1 q.2⟩ : TangentBundle I M)) →
+      (∀ z v, χ z (Complex.I • v) =
+        verticalPullback (fun y ↦ J.almostComplexStructureAt y) (z.2, u z) (χ z v)) →
+      ∃ Θ : ∀ z, G ≃L[ℂ] J.Fiber (mk φ z.2 (u z)),
+        (Continuous fun q : (ℝ × ℝ) × G ↦ TotalSpace.mk' G (mk φ q.1.2 (u q.1)) (Θ q.1 q.2)) ∧
+        ∀ z v, J.totalSpaceHomeomorph G (TotalSpace.mk' G (mk φ z.2 (u z)) (Θ z v)) =
+          TotalSpace.mk' (Fin (finrank ℝ E) → ℝ) (mk φ z.2 (u z))
+            (mfderivMkEquiv φ z.2 (u z) (χ z v)) := by
+  let := (isContMDiffDistribution_ker_mfderiv_proj φ (m := ∞) (by simp)).fiberBundle
+  let := (isContMDiffDistribution_ker_mfderiv_proj φ (m := ∞) (by simp)).vectorBundle
+  intro J u χ hχ hχK
+  -- The real frame `dι_t ∘ χ z` of the vertical bundle, read in the fibres of `J.Fiber`.
+  let R (z : ℝ × ℝ) : G ≃L[ℝ] J.Fiber (mk φ z.2 (u z)) :=
+    (χ z).trans (((mfderivMkEquiv φ z.2 (u z)).toContinuousLinearEquiv).trans
+      (J.fiberEquiv _).symm)
+  have hR (z : ℝ × ℝ) (v : G) : J.fiberEquiv _ (R z v) = mfderivMkEquiv φ z.2 (u z) (χ z v) := by
+    simp [R]
+  have hRI (z : ℝ × ℝ) (v : G) : R z (Complex.I • v) = Complex.I • R z v := by
+    apply (J.fiberEquiv _).injective
+    rw [Bundle.ContinuousComplexStructure.fiberEquiv_I_smul, hR, hR, hχK,
+      mfderivMkEquiv_verticalPullback_apply,
+      Bundle.ContinuousComplexStructure.almostComplexStructureAt_apply]
+  refine ⟨fun z ↦ (R z).complexOfMapISmul (hRI z), ?_, fun z v ↦ ?_⟩
+  · refine ((J.totalSpaceHomeomorph G).symm.continuous.comp
+      ((contMDiff_totalSpace_mfderivMkEquiv φ).continuous.comp
+        (f := fun q : (ℝ × ℝ) × G ↦ (q.1.2, (⟨u q.1, χ q.1 q.2⟩ : TangentBundle I M)))
+        (by fun_prop))).congr fun q ↦ ?_
+    simp only [Function.comp_apply,
+      Bundle.ContinuousComplexStructure.totalSpaceHomeomorph_symm_apply,
+      ContinuousLinearEquiv.complexOfMapISmul_apply]
+    rw [← hR, ContinuousLinearEquiv.symm_apply_apply]
+  · rw [Bundle.ContinuousComplexStructure.totalSpaceHomeomorph_apply,
+      ContinuousLinearEquiv.complexOfMapISmul_apply, hR]
+
+/-- **The clutching number of the swept torus from complex frames of two seamed cylinders.** Let
+`u` and `u'` be smooth `φ⁻¹`-seamed cylinders from `γ` to `γ₀`, and `χ`, `χ'` frames of them
+extending the same reference frame, complex linear for the pullback of a complex structure `J` on
+the vertical bundle, which differ along `γ` by a loop `k` of complex automorphisms. Then the torus
+`w = [t, rectangleTrans (u ∘ Prod.map (fun s ↦ 1 - s) id) u' (s, t)]` swept in the mapping torus
+has `2π` times its clutching number for `J` equal to minus the winding of `det k`. -/
+private theorem torusClutchingNumber_mul_two_pi_eq
+    [Fact (finrank ℝ (Fin (finrank ℝ E) → ℝ) = 2 * finrank ℂ G)] :
+    letI := (isContMDiffDistribution_ker_mfderiv_proj φ (m := ∞) (by simp)).fiberBundle
+    letI := (isContMDiffDistribution_ker_mfderiv_proj φ (m := ∞) (by simp)).vectorBundle
+    ∀ (J : Bundle.ContinuousComplexStructure (Fin (finrank ℝ E) → ℝ)
+        (fun y : SmoothMappingTorus φ ↦ (mfderiv (𝓘(ℝ).prod I) 𝓘(ℝ) (proj φ) y).ker))
+      {D : ∀ x : M, TangentSpace I x ≃L[ℝ] TangentSpace I (φ.symm x)},
+      (∀ x v, D x v = mfderiv I I φ.symm x v) →
+      ∀ {γ γ₀ : ℝ → M} {u u' : ℝ × ℝ → M} {ψ₀ : ∀ t : unitInterval, G ≃L[ℝ] TangentSpace I (γ₀ t)}
+        {χ : ∀ z, G ≃L[ℝ] TangentSpace I (u z)} {χ' : ∀ z, G ≃L[ℝ] TangentSpace I (u' z)},
+      IsSmoothSeamedCylinder I φ.symm γ γ₀ u → IsSmoothSeamedCylinder I φ.symm γ γ₀ u' →
+      IsSymplecticFrame σ (imInnerSymplecticForm G) u χ →
+      IsSeamedCylinderFrame σ (imInnerSymplecticForm G) D u ψ₀ (fun p ↦ χ ((p.1 : ℝ), (p.2 : ℝ))) →
+      (∀ z v, χ z (Complex.I • v) =
+        verticalPullback (fun y ↦ J.almostComplexStructureAt y) (z.2, u z) (χ z v)) →
+      IsSymplecticFrame σ (imInnerSymplecticForm G) u' χ' →
+      IsSeamedCylinderFrame σ (imInnerSymplecticForm G) D u' ψ₀
+        (fun p ↦ χ' ((p.1 : ℝ), (p.2 : ℝ))) →
+      (∀ z v, χ' z (Complex.I • v) =
+        verticalPullback (fun y ↦ J.almostComplexStructureAt y) (z.2, u' z) (χ' z v)) →
+      ∀ {k : unitInterval → G ≃L[ℂ] G}, (∀ (t : unitInterval) v, χ (0, t) v = χ' (0, t) (k t v)) →
+      ∀ {θ : unitInterval → ℝ}, Continuous θ → (∀ t, Circle.exp (θ t) = (k t).normalizedDet) →
+      ∀ {w : C(Fin 2 → unitInterval, SmoothMappingTorus φ)},
+      (∀ y, w y = mk φ (y 1)
+        (rectangleTrans (u ∘ Prod.map (fun s ↦ 1 - s) id) u' ((y 0 : ℝ), (y 1 : ℝ)))) →
+      (torusClutchingNumber G J.Fiber w : ℝ) * (2 * Real.pi) = θ 0 - θ 1 := by
+  let := (isContMDiffDistribution_ker_mfderiv_proj φ (m := ∞) (by simp)).fiberBundle
+  let := (isContMDiffDistribution_ker_mfderiv_proj φ (m := ∞) (by simp)).vectorBundle
+  intro J D hDφ γ γ₀ u u' ψ₀ χ χ' hu hu' hχs hχ hχK hχs' hχ' hχK' k hk θ hθ hθk w hw
+  obtain ⟨Θ, hΘc, hΘ⟩ := exists_verticalFrame J hχs.continuous hχK
+  obtain ⟨Θ', hΘc', hΘ'⟩ := exists_verticalFrame J hχs'.continuous hχK'
+  have hinj := (J.totalSpaceHomeomorph G).injective
+  refine torusClutchingNumber_mul_two_pi_eq_of_rectangleTrans
+    (u := fun z ↦ mk φ z.2 (u z)) (u' := fun z ↦ mk φ z.2 (u' z))
+    (fun t ↦ by simp only [hu.apply_zero, hu'.apply_zero])
+    (fun y ↦ (hw y).trans (mk_rectangleTrans φ _ _ ((y 0 : ℝ), (y 1 : ℝ)))) hΘc hΘc'
+    (fun s hs v ↦ hinj ?_)
+    (fun s hs v ↦ hinj ?_) (fun t ht v ↦ hinj ?_) (fun t v ↦ hinj ?_) hθ hθk
+  · rw [hΘ, hΘ]
+    exact mk_mfderivMkEquiv_one φ (hu.seam s hs) ((hχ.seam ⟨s, hs⟩ v).trans (hDφ _ _))
+  · rw [hΘ', hΘ']
+    exact mk_mfderivMkEquiv_one φ (hu'.seam s hs) ((hχ'.seam ⟨s, hs⟩ v).trans (hDφ _ _))
+  · -- Along `γ₀` both frames are the reference frame.
+    rw [hΘ, hΘ', show χ (1, t) v = χ' (1, t) v from
+      (hχ.apply_one ⟨t, ht⟩ v).trans (hχ'.apply_one ⟨t, ht⟩ v).symm]
+    exact mk_mfderivMkEquiv_congr φ ((hu.apply_one t ht).trans (hu'.apply_one t ht).symm) _
+  · -- Along `γ` the frames differ by `k`.
+    rw [hΘ, hΘ', hk]
+    exact mk_mfderivMkEquiv_congr φ ((hu.apply_zero t).trans (hu'.apply_zero t).symm) _
+
+omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] [T2Space M] [LocallyCompactSpace M] in
+/-- The square glued from two smooth `φ⁻¹`-seamed cylinders from `γ` to `γ₀`, `u` run backwards
+followed by `u'`, sweeps a map of the torus into the mapping torus: it agrees on the left and right
+edges, where it runs along `γ₀`, and on the top and bottom edges, by the seam relation. -/
+private theorem rectangleTrans_mk_apply_eq {γ γ₀ : ℝ → M} {u u' : ℝ × ℝ → M}
+    (hu : IsSmoothSeamedCylinder I φ.symm γ γ₀ u) (hu' : IsSmoothSeamedCylinder I φ.symm γ γ₀ u')
+    {w : C(Fin 2 → unitInterval, SmoothMappingTorus φ)}
+    (hw : ∀ y, w y = mk φ (y 1)
+      (rectangleTrans (u ∘ Prod.map (fun s ↦ 1 - s) id) u' ((y 0 : ℝ), (y 1 : ℝ)))) :
+    (∀ t, w ![1, t] = w ![0, t]) ∧ ∀ s, w ![s, 1] = w ![s, 0] := by
+  have hcyl := hu.comp_prodMap_one_sub_trans hu'
+  refine ⟨fun t ↦ ?_, fun s ↦ ?_⟩ <;> rw [hw, hw] <;>
+    simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Icc.coe_one, Icc.coe_zero]
+  · rw [hcyl.apply_one t t.property, hcyl.apply_zero, hu.apply_one t t.property]
+  · rw [hcyl.seam s s.property]
+    simpa using mk_add_one φ 0 (φ.symm _)
+
+end SmoothMappingTorus
+
+open SmoothMappingTorus
+
+variable [T2Space M] [LocallyCompactSpace M] [SigmaCompactSpace M] {φ : M ≃ₘ⟮I, I⟯ M}
+  {D : ∀ x : M, TangentSpace I x ≃L[ℝ] TangentSpace I (φ.symm x)} {γ γ₀ : ℝ → M}
+  {u u' : ℝ × ℝ → M}
+
+/-- The cylinder-change law for a unitary seamed reference frame, which is complex linear for the
+pullback of a compatible complex structure on the vertical bundle. -/
+private theorem IsSmoothSeamedCylinder.exists_conleyZehnderIndex_eq_sub_two_mul
+    [Fact (finrank ℝ (Fin (finrank ℝ E) → ℝ) = 2 * finrank ℂ G)]
+    (hσ : SmoothForm.mpullback φ φ.contMDiff σ = σ) (h : σ.IsNondegenerate)
+    (hD : Continuous fun v : TangentBundle I M ↦
+      (⟨φ.symm v.proj, D v.proj v.snd⟩ : TangentBundle I M))
+    (hDσ : ∀ x v w, σ.eval₂ (φ.symm x) (D x v) (D x w) = σ.eval₂ x v w)
+    (hDφ : ∀ x v, D x v = mfderiv I I φ.symm x v)
+    (hu : IsSmoothSeamedCylinder I φ.symm γ γ₀ u) (hu' : IsSmoothSeamedCylinder I φ.symm γ γ₀ u')
+    (G' : Type*) [NormedAddCommGroup G'] [NormedSpace ℂ G'] [FiniteDimensional ℂ G']
+    [Fact (finrank ℝ (Fin (finrank ℝ E) → ℝ) = 2 * finrank ℂ G')]
+    {w : C(Fin 2 → unitInterval, SmoothMappingTorus φ)}
+    (hw : ∀ y, w y = SmoothMappingTorus.mk φ (y 1)
+      (rectangleTrans (u ∘ Prod.map (fun s ↦ 1 - s) id) u' ((y 0 : ℝ), (y 1 : ℝ))))
+    {Φ : ∀ t : unitInterval, TangentSpace I (γ 0) ≃L[ℝ] TangentSpace I (γ t)}
+    (hΦ : Continuous fun q : unitInterval × TangentSpace I (γ 0) ↦
+      (⟨γ q.1, Φ q.1 q.2⟩ : TangentBundle I M))
+    (hΦσ : ∀ (t : unitInterval) u v, σ.eval₂ (γ t) (Φ t u) (Φ t v) = σ.eval₂ (γ 0) u v) :
+    ∃ (ψ₀ : ∀ t : unitInterval, G ≃L[ℝ] TangentSpace I (γ₀ t))
+      (hψ₀ : IsSymplecticFrame σ (imInnerSymplecticForm G) (fun t : unitInterval ↦ γ₀ t) ψ₀)
+      (hψ₀₁ : ∀ v, ψ₀ 1 v = D (γ₀ 0) (ψ₀ 0 v)),
+      hu'.conleyZehnderIndex h hD hDσ hψ₀ hψ₀₁ hΦ hΦσ =
+        hu.conleyZehnderIndex h hD hDσ hψ₀ hψ₀₁ hΦ hΦσ -
+          2 * (verticalTorusChernNumber hσ h G' w : ℝ) := by
+  have : Fact (finrank ℝ E = 2 * finrank ℂ G) := ⟨by
+    simpa only [finrank_fin_fun] using (Fact.out : finrank ℝ (Fin (finrank ℝ E) → ℝ) = _)⟩
+  let := (isContMDiffDistribution_ker_mfderiv_proj φ (m := ∞) (by simp)).fiberBundle
+  let := (isContMDiffDistribution_ker_mfderiv_proj φ (m := ∞) (by simp)).vectorBundle
+  -- A compatible complex structure `J` on the vertical bundle and its pullback `K` to the fibres.
+  obtain ⟨J, hJc, hJs⟩ := exists_compatible_restrictSymplecticForm_fiberForm_contMDiff (hσ := hσ) h
+  have hJ : ContMDiff (𝓘(ℝ).prod I)
+      ((𝓘(ℝ).prod I).prod 𝓘(ℝ, (Fin (finrank ℝ E) → ℝ) →L[ℝ] (Fin (finrank ℝ E) → ℝ))) ∞
+      (fun y ↦ TotalSpace.mk' ((Fin (finrank ℝ E) → ℝ) →L[ℝ] (Fin (finrank ℝ E) → ℝ))
+        (E := fun y ↦ (mfderiv (𝓘(ℝ).prod I) 𝓘(ℝ) (proj φ) y).ker →L[ℝ]
+          (mfderiv (𝓘(ℝ).prod I) 𝓘(ℝ) (proj φ) y).ker)
+        y (J.almostComplexStructureAt y).toLinearMap.toContinuousLinearMap) :=
+    hJs.congr fun y ↦ congrArg (TotalSpace.mk' _ y)
+      (ContinuousLinearMap.ext fun w ↦ J.almostComplexStructureAt_apply _ _)
+  set K := verticalPullback (fun y ↦ J.almostComplexStructureAt y)
+  have hK (p : ℝ × M) : (h.symplecticFormAt p.2).Compatible (K p) :=
+    (compatible_verticalPullback_iff (fun y ↦ J.almostComplexStructureAt y) (hσ := hσ) h p.1 p.2).2
+      (hJc _)
+  have hDK (x : M) (v : TangentSpace I x) : D x (K (0, x) v) = K (1, φ.symm x) (D x v) := by
+    have h₁ := mfderiv_symm_verticalPullback (fun y ↦ J.almostComplexStructureAt y) 0 x v
+    rw [zero_add] at h₁
+    rw [hDφ, hDφ]
+    exact h₁
+  obtain ⟨ψ₀, hψ₀, hψ₀₁, χ, χ', hχs, hχ, hχK, hχs', hχ', hχK'⟩ :=
+    IsNondegenerate.exists_complex_isSeamedCylinderFrame (G := G) h hu hu' hD hDσ hK
+      (fun hg hv ↦ continuous_verticalPullback_apply _ hJ hg hv) hDK
+  refine ⟨ψ₀, hψ₀, hψ₀₁, ?_⟩
+  rw [hu'.conleyZehnderIndex_eq h hD hDσ hψ₀ hψ₀₁ hχ',
+    hu.conleyZehnderIndex_eq h hD hDσ hψ₀ hψ₀₁ hχ]
+  -- Along `γ` the two frames differ by a loop `k` of complex automorphisms.
+  obtain ⟨k, hk, hχk⟩ := exists_continuous_complex_frame_change_of_intertwine
+    (f := fun t : unitInterval ↦ γ t) (K := fun t ↦ K (t, γ t))
+    (hχ.isSymplecticFrame_apply_zero hu).continuous
+    (hχ'.isSymplecticFrame_apply_zero hu').continuous
+    (fun t v ↦ (hχK (0, t) v).trans (IsNondegenerate.apply_congr_point K t (hu.apply_zero t) _))
+    (fun t v ↦ (hχK' (0, t) v).trans (IsNondegenerate.apply_congr_point K t (hu'.apply_zero t) _))
+  obtain ⟨θ, hθ⟩ := Circle.exists_lift
+    (⟨⟨fun t ↦ (k t).normalizedDet, hk.normalizedDet⟩, rfl, rfl⟩ : Path _ _)
+  have hm := frameConleyZehnderIndex_mul_two_pi_eq_of_complex (hχ.isSymplecticFrame_apply_zero hu)
+    (hχ'.isSymplecticFrame_apply_zero hu') (trans_symm_zero_eq_trans_symm_one_of_seam (I := I)
+      (γ := fun t : unitInterval ↦ γ t) (χ := fun t ↦ χ (0, t)) (χ' := fun t ↦ χ' (0, t))
+      (D := D (γ 0)) (hχ.apply_zero_one hu) (hχ'.apply_zero_one hu')) hχk θ.continuous hθ hΦ hΦσ
+  have hc := torusClutchingNumber_mul_two_pi_eq J hDφ hu hu' hχs hχ hχK hχs' hχ' hχK' hχk
+    θ.continuous hθ hw
+  obtain ⟨hR, hT⟩ := rectangleTrans_mk_apply_eq hu hu' hw
+  rw [torusClutchingNumber_eq_verticalTorusChernNumber hσ h G' G w hR hT J
+    fun y ↦ (hJc y).tames] at hc
+  refine mul_right_cancel₀ (by positivity : (2 * Real.pi : ℝ) ≠ 0) ?_
+  linear_combination hm + 2 * hc
+
+/-- **The cylinder-change law for seamed cylinders.** Let `φ` be a diffeomorphism of `M` preserving
+a nondegenerate two-form `σ`, with mapping torus `Y_φ = (ℝ × M) / ((t, x) ∼ (t + 1, φ⁻¹ x))`, let
+`D = dφ⁻¹` be the seam map of `φ⁻¹`-seamed paths, `γ₀` a reference path with a seamed symplectic
+frame `φ₀`, `φ₀ 1 = D (γ₀ 0) ∘ φ₀ 0`, and `u`, `u'` two smooth `φ⁻¹`-seamed cylinders from a
+seamed path `γ` to `γ₀`. Glued, `u` run backwards followed by `u'`, they sweep the torus
+
+`w (s, t) = [t, rectangleTrans (u ∘ Prod.map (fun s ↦ 1 - s) id) u' (s, t)]`
+
+in the mapping torus. Then for every continuous family `Φ` of linear maps along `γ` preserving `σ`,
+the Conley–Zehnder index of `Φ` through `u'` is its index through `u` minus twice the first Chern
+number of the vertical tangent bundle `(ker dp, σ_v)` of the mapping torus on `w`
+(`TauCeti.SmoothMappingTorus.verticalTorusChernNumber`). -/
+theorem IsSmoothSeamedCylinder.conleyZehnderIndex_eq_sub_two_mul_verticalTorusChernNumber
+    (hσ : SmoothForm.mpullback φ φ.contMDiff σ = σ) (h : σ.IsNondegenerate)
+    (hD : Continuous fun v : TangentBundle I M ↦
+      (⟨φ.symm v.proj, D v.proj v.snd⟩ : TangentBundle I M))
+    (hDσ : ∀ x v w, σ.eval₂ (φ.symm x) (D x v) (D x w) = σ.eval₂ x v w)
+    (hDφ : ∀ x v, D x v = mfderiv I I φ.symm x v)
+    (hu : IsSmoothSeamedCylinder I φ.symm γ γ₀ u) (hu' : IsSmoothSeamedCylinder I φ.symm γ γ₀ u')
+    {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W] [FiniteDimensional ℝ W]
+    {ω₀ : SymplecticForm W} {φ₀ : ∀ t : unitInterval, W ≃L[ℝ] TangentSpace I (γ₀ t)}
+    (hφ₀ : IsSymplecticFrame σ ω₀ (fun t : unitInterval ↦ γ₀ t) φ₀)
+    (hφ₀₁ : ∀ v, φ₀ 1 v = D (γ₀ 0) (φ₀ 0 v))
+    (G' : Type*) [NormedAddCommGroup G'] [NormedSpace ℂ G'] [FiniteDimensional ℂ G']
+    [Fact (finrank ℝ (Fin (finrank ℝ E) → ℝ) = 2 * finrank ℂ G')]
+    {w : C(Fin 2 → unitInterval, SmoothMappingTorus φ)}
+    (hw : ∀ y, w y = SmoothMappingTorus.mk φ (y 1)
+      (rectangleTrans (u ∘ Prod.map (fun s ↦ 1 - s) id) u' ((y 0 : ℝ), (y 1 : ℝ))))
+    {Φ : ∀ t : unitInterval, TangentSpace I (γ 0) ≃L[ℝ] TangentSpace I (γ t)}
+    (hΦ : Continuous fun q : unitInterval × TangentSpace I (γ 0) ↦
+      (⟨γ q.1, Φ q.1 q.2⟩ : TangentBundle I M))
+    (hΦσ : ∀ (t : unitInterval) u v, σ.eval₂ (γ t) (Φ t u) (Φ t v) = σ.eval₂ (γ 0) u v) :
+    hu'.conleyZehnderIndex h hD hDσ hφ₀ hφ₀₁ hΦ hΦσ =
+      hu.conleyZehnderIndex h hD hDσ hφ₀ hφ₀₁ hΦ hΦσ -
+        2 * (verticalTorusChernNumber hσ h G' w : ℝ) := by
+  let G₀ := EuclideanSpace ℂ (Fin (finrank ℝ E / 2))
+  have : Fact (finrank ℝ (Fin (finrank ℝ E) → ℝ) = 2 * finrank ℂ G₀) :=
+    ⟨by rw [finrank_fin_fun]; exact h.two_mul_finrank_euclideanSpace (γ₀ 0)⟩
+  -- The law for a unitary seamed reference frame `ψ₀`.
+  obtain ⟨ψ₀, hψ₀, hψ₀₁, hlaw⟩ := hu.exists_conleyZehnderIndex_eq_sub_two_mul (G := G₀) hσ h hD hDσ
+    hDφ hu' G' hw hΦ hΦσ
+  -- Change the reference frame to `ψ₀`, moved to the model `W` by a linear symplectomorphism.
+  obtain ⟨e, he⟩ := SymplecticForm.exists_isSymplectomorphism ω₀ (imInnerSymplecticForm G₀)
+    (((φ₀ 0).toLinearEquiv.finrank_eq).trans (ψ₀ 0).toLinearEquiv.finrank_eq.symm)
+  have he' : ∀ v w, imInnerSymplecticForm G₀ (e.toContinuousLinearEquiv v)
+      (e.toContinuousLinearEquiv w) = ω₀ v w := he.apply
+  rw [hu'.conleyZehnderIndex_eq_add_maslovIndex h hD hDσ (hψ₀.trans _ he') (fun v ↦ hψ₀₁ _) hφ₀
+      hφ₀₁ hΦ hΦσ, hu.conleyZehnderIndex_eq_add_maslovIndex h hD hDσ (hψ₀.trans _ he')
+      (fun v ↦ hψ₀₁ _) hφ₀ hφ₀₁ hΦ hΦσ, hu'.conleyZehnderIndex_trans h hD hDσ hψ₀ hψ₀₁ _ he',
+    hu.conleyZehnderIndex_trans h hD hDσ hψ₀ hψ₀₁ _ he', hlaw]
+  ring
+
+end TauCeti

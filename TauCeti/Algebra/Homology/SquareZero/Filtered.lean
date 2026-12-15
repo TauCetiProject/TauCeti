@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Homology.SquareZero.HomotopyEquiv
 public import TauCeti.Algebra.Homology.SquareZero.Quotient
 
 /-!
@@ -18,16 +19,18 @@ Let `d` and `e` be linear endomorphisms of modules `M` and `N`, filtered by fami
 `g ∘ f - 1 = d ∘ h + h ∘ d`, `f ∘ g - 1 = e ∘ k + k ∘ e`,
 
 all four of `f`, `g`, `h` and `k` preserving the filtrations: `f (F i) ⊆ G i`, `g (G i) ⊆ F i`,
-`h (F i) ⊆ F i` and `k (G i) ⊆ G i` for every `i`. Knot Floer homology is the filtered chain
-homotopy type of a filtered complex, the knot filtration of a Heegaard Floer complex or the
-Alexander filtration of a grid complex, and its invariance is proved by exhibiting filtered chain
-homotopy equivalences under the elementary moves.
+`h (F i) ⊆ F i` and `k (G i) ⊆ G i` for every `i`. It extends the unfiltered chain homotopy
+equivalence `TauCeti.LinearHomotopyEquiv d e` by these four conditions. Knot Floer homology is the
+filtered chain homotopy type of a filtered complex, the knot filtration of a Heegaard Floer complex
+or the Alexander filtration of a grid complex, and its invariance is proved by exhibiting filtered
+chain homotopy equivalences under the elementary moves.
 
 Filtered chain homotopy equivalences form an equivalence relation: there is an identity
 (`LinearMap.FilteredHomotopyEquiv.refl`), an inverse (`LinearMap.FilteredHomotopyEquiv.symm`) and
-a composite (`LinearMap.FilteredHomotopyEquiv.trans`). A linear equivalence intertwining the
-differentials and carrying each level of one filtration onto the corresponding level of the other
-is one, with zero homotopies (`LinearMap.FilteredHomotopyEquiv.ofLinearEquiv`).
+a composite (`LinearMap.FilteredHomotopyEquiv.trans`), built on those of
+`TauCeti.LinearHomotopyEquiv`. A linear equivalence intertwining the differentials and carrying
+each level of one filtration onto the corresponding level of the other is one, with zero
+homotopies (`LinearMap.FilteredHomotopyEquiv.ofLinearEquiv`).
 
 Because every map preserves the filtrations, a filtered chain homotopy equivalence restricts to
 each level `F j` of the filtration (`LinearMap.FilteredHomotopyEquiv.restrict`) and descends to
@@ -93,21 +96,7 @@ of `N`, filtered by the families of submodules `F` of `M` and `G` of `N`: chain 
 `hom ∘ inv - 1 = e ∘ k + k ∘ e`, all four maps preserving every level of the filtrations. -/
 @[ext]
 structure FilteredHomotopyEquiv (d : M →ₗ[S] M) (e : N →ₗ[S] N) (F : ι → Submodule S M)
-    (G : ι → Submodule S N) where
-  /-- The chain map from `M` to `N`. -/
-  hom : M →ₗ[S] N
-  /-- The chain map from `N` to `M`. -/
-  inv : N →ₗ[S] M
-  /-- The chain homotopy from `inv ∘ hom` to the identity of `M`. -/
-  homotopyHomInvId : M →ₗ[S] M
-  /-- The chain homotopy from `hom ∘ inv` to the identity of `N`. -/
-  homotopyInvHomId : N →ₗ[S] N
-  hom_comm : hom ∘ₗ d = e ∘ₗ hom
-  inv_comm : inv ∘ₗ e = d ∘ₗ inv
-  homotopyHomInvId_comm :
-    inv ∘ₗ hom - LinearMap.id = d ∘ₗ homotopyHomInvId + homotopyHomInvId ∘ₗ d
-  homotopyInvHomId_comm :
-    hom ∘ₗ inv - LinearMap.id = e ∘ₗ homotopyInvHomId + homotopyInvHomId ∘ₗ e
+    (G : ι → Submodule S N) extends TauCeti.LinearHomotopyEquiv d e where
   le_comap_hom (i : ι) : F i ≤ (G i).comap hom
   le_comap_inv (i : ι) : G i ≤ (F i).comap inv
   le_comap_homotopyHomInvId (i : ι) : F i ≤ (F i).comap homotopyHomInvId
@@ -126,38 +115,33 @@ variable (d F)
 
 /-- The identity filtered chain homotopy equivalence, with zero homotopies. -/
 def refl : FilteredHomotopyEquiv d d F F where
-  hom := LinearMap.id
-  inv := LinearMap.id
-  homotopyHomInvId := 0
-  homotopyInvHomId := 0
-  hom_comm := by rw [id_comp, comp_id]
-  inv_comm := by rw [id_comp, comp_id]
-  homotopyHomInvId_comm := by simp
-  homotopyInvHomId_comm := by simp
-  le_comap_hom i := by rw [Submodule.comap_id]
-  le_comap_inv i := by rw [Submodule.comap_id]
-  le_comap_homotopyHomInvId i _ _ := zero_mem (F i)
-  le_comap_homotopyInvHomId i _ _ := zero_mem (F i)
+  toLinearHomotopyEquiv := .refl d
+  le_comap_hom _ := by rw [TauCeti.LinearHomotopyEquiv.refl_hom, Submodule.comap_id]
+  le_comap_inv _ := by rw [TauCeti.LinearHomotopyEquiv.refl_inv, Submodule.comap_id]
+  le_comap_homotopyHomInvId _ := by
+    rw [TauCeti.LinearHomotopyEquiv.refl_homotopyHomInvId, Submodule.comap_zero]; exact le_top
+  le_comap_homotopyInvHomId _ := by
+    rw [TauCeti.LinearHomotopyEquiv.refl_homotopyInvHomId, Submodule.comap_zero]; exact le_top
 
 /-- The chain map `hom` of the identity equivalence is the identity. -/
 @[simp]
 theorem refl_hom : (refl d F).hom = LinearMap.id :=
-  (rfl)
+  TauCeti.LinearHomotopyEquiv.refl_hom
 
 /-- The chain map `inv` of the identity equivalence is the identity. -/
 @[simp]
 theorem refl_inv : (refl d F).inv = LinearMap.id :=
-  (rfl)
+  TauCeti.LinearHomotopyEquiv.refl_inv
 
 /-- The homotopy `homotopyHomInvId` of the identity equivalence vanishes. -/
 @[simp]
 theorem refl_homotopyHomInvId : (refl d F).homotopyHomInvId = 0 :=
-  (rfl)
+  TauCeti.LinearHomotopyEquiv.refl_homotopyHomInvId
 
 /-- The homotopy `homotopyInvHomId` of the identity equivalence vanishes. -/
 @[simp]
 theorem refl_homotopyInvHomId : (refl d F).homotopyInvHomId = 0 :=
-  (rfl)
+  TauCeti.LinearHomotopyEquiv.refl_homotopyInvHomId
 
 end Refl
 
@@ -168,43 +152,38 @@ variable (E : FilteredHomotopyEquiv d e F G)
 /-- The inverse of a filtered chain homotopy equivalence, exchanging the two chain maps and the two
 homotopies. -/
 def symm : FilteredHomotopyEquiv e d G F where
-  hom := E.inv
-  inv := E.hom
-  homotopyHomInvId := E.homotopyInvHomId
-  homotopyInvHomId := E.homotopyHomInvId
-  hom_comm := E.inv_comm
-  inv_comm := E.hom_comm
-  homotopyHomInvId_comm := E.homotopyInvHomId_comm
-  homotopyInvHomId_comm := E.homotopyHomInvId_comm
-  le_comap_hom := E.le_comap_inv
-  le_comap_inv := E.le_comap_hom
-  le_comap_homotopyHomInvId := E.le_comap_homotopyInvHomId
-  le_comap_homotopyInvHomId := E.le_comap_homotopyHomInvId
+  toLinearHomotopyEquiv := E.toLinearHomotopyEquiv.symm
+  le_comap_hom i := by rw [TauCeti.LinearHomotopyEquiv.symm_hom]; exact E.le_comap_inv i
+  le_comap_inv i := by rw [TauCeti.LinearHomotopyEquiv.symm_inv]; exact E.le_comap_hom i
+  le_comap_homotopyHomInvId i := by
+    rw [TauCeti.LinearHomotopyEquiv.symm_homotopyHomInvId]; exact E.le_comap_homotopyInvHomId i
+  le_comap_homotopyInvHomId i := by
+    rw [TauCeti.LinearHomotopyEquiv.symm_homotopyInvHomId]; exact E.le_comap_homotopyHomInvId i
 
 /-- The chain map `hom` of the inverse equivalence is `inv`. -/
 @[simp]
 theorem symm_hom : E.symm.hom = E.inv :=
-  (rfl)
+  E.toLinearHomotopyEquiv.symm_hom
 
 /-- The chain map `inv` of the inverse equivalence is `hom`. -/
 @[simp]
 theorem symm_inv : E.symm.inv = E.hom :=
-  (rfl)
+  E.toLinearHomotopyEquiv.symm_inv
 
 /-- The inverse equivalence exchanges the two homotopies. -/
 @[simp]
 theorem symm_homotopyHomInvId : E.symm.homotopyHomInvId = E.homotopyInvHomId :=
-  (rfl)
+  E.toLinearHomotopyEquiv.symm_homotopyHomInvId
 
 /-- The inverse equivalence exchanges the two homotopies. -/
 @[simp]
 theorem symm_homotopyInvHomId : E.symm.homotopyInvHomId = E.homotopyHomInvId :=
-  (rfl)
+  E.toLinearHomotopyEquiv.symm_homotopyInvHomId
 
 /-- The inverse of the inverse is the original equivalence. -/
 @[simp]
 theorem symm_symm : E.symm.symm = E :=
-  (rfl)
+  FilteredHomotopyEquiv.ext (by simp) (by simp) (by simp) (by simp)
 
 end Symm
 
@@ -214,46 +193,43 @@ variable (E : FilteredHomotopyEquiv d e F G) (E' : FilteredHomotopyEquiv e q G H
 
 /-- The composite of two filtered chain homotopy equivalences. -/
 def trans : FilteredHomotopyEquiv d q F H where
-  hom := E'.hom ∘ₗ E.hom
-  inv := E.inv ∘ₗ E'.inv
-  homotopyHomInvId := E.homotopyHomInvId + E.inv ∘ₗ E'.homotopyHomInvId ∘ₗ E.hom
-  homotopyInvHomId := E'.homotopyInvHomId + E'.hom ∘ₗ E.homotopyInvHomId ∘ₗ E'.inv
-  hom_comm := by rw [comp_assoc, E.hom_comm, ← comp_assoc, E'.hom_comm, comp_assoc]
-  inv_comm := by rw [comp_assoc, E'.inv_comm, ← comp_assoc, E.inv_comm, comp_assoc]
-  homotopyHomInvId_comm := comp_comp_sub_id_eq_of_sub_id_eq E.hom_comm E.inv_comm
-    E.homotopyHomInvId_comm E'.homotopyHomInvId_comm
-  homotopyInvHomId_comm := comp_comp_sub_id_eq_of_sub_id_eq E'.inv_comm E'.hom_comm
-    E'.homotopyInvHomId_comm E.homotopyInvHomId_comm
-  le_comap_hom i _ hx := E'.le_comap_hom i (E.le_comap_hom i hx)
-  le_comap_inv i _ hx := E.le_comap_inv i (E'.le_comap_inv i hx)
-  le_comap_homotopyHomInvId i _ hx := add_mem (E.le_comap_homotopyHomInvId i hx)
-    (E.le_comap_inv i (E'.le_comap_homotopyHomInvId i (E.le_comap_hom i hx)))
-  le_comap_homotopyInvHomId i _ hx := add_mem (E'.le_comap_homotopyInvHomId i hx)
-    (E'.le_comap_hom i (E.le_comap_homotopyInvHomId i (E'.le_comap_inv i hx)))
+  toLinearHomotopyEquiv := E.toLinearHomotopyEquiv.trans E'.toLinearHomotopyEquiv
+  le_comap_hom i _ hx := by
+    rw [TauCeti.LinearHomotopyEquiv.trans_hom]; exact E'.le_comap_hom i (E.le_comap_hom i hx)
+  le_comap_inv i _ hx := by
+    rw [TauCeti.LinearHomotopyEquiv.trans_inv]; exact E.le_comap_inv i (E'.le_comap_inv i hx)
+  le_comap_homotopyHomInvId i _ hx := by
+    rw [TauCeti.LinearHomotopyEquiv.trans_homotopyHomInvId]
+    exact add_mem (E.le_comap_homotopyHomInvId i hx)
+      (E.le_comap_inv i (E'.le_comap_homotopyHomInvId i (E.le_comap_hom i hx)))
+  le_comap_homotopyInvHomId i _ hx := by
+    rw [TauCeti.LinearHomotopyEquiv.trans_homotopyInvHomId]
+    exact add_mem (E'.le_comap_homotopyInvHomId i hx)
+      (E'.le_comap_hom i (E.le_comap_homotopyInvHomId i (E'.le_comap_inv i hx)))
 
 /-- The chain map `hom` of a composite is the composite of the chain maps `hom`. -/
 @[simp]
 theorem trans_hom : (E.trans E').hom = E'.hom ∘ₗ E.hom :=
-  (rfl)
+  E.toLinearHomotopyEquiv.trans_hom E'.toLinearHomotopyEquiv
 
 /-- The chain map `inv` of a composite is the composite of the chain maps `inv`. -/
 @[simp]
 theorem trans_inv : (E.trans E').inv = E.inv ∘ₗ E'.inv :=
-  (rfl)
+  E.toLinearHomotopyEquiv.trans_inv E'.toLinearHomotopyEquiv
 
 /-- The homotopy `homotopyHomInvId` of a composite. -/
 @[simp]
 theorem trans_homotopyHomInvId :
     (E.trans E').homotopyHomInvId =
       E.homotopyHomInvId + E.inv ∘ₗ E'.homotopyHomInvId ∘ₗ E.hom :=
-  (rfl)
+  E.toLinearHomotopyEquiv.trans_homotopyHomInvId E'.toLinearHomotopyEquiv
 
 /-- The homotopy `homotopyInvHomId` of a composite. -/
 @[simp]
 theorem trans_homotopyInvHomId :
     (E.trans E').homotopyInvHomId =
       E'.homotopyInvHomId + E'.hom ∘ₗ E.homotopyInvHomId ∘ₗ E'.inv :=
-  (rfl)
+  E.toLinearHomotopyEquiv.trans_homotopyInvHomId E'.toLinearHomotopyEquiv
 
 end Trans
 
@@ -456,8 +432,9 @@ theorem homologyEquiv_symm_apply (c : e.homology he) :
 
 /-- The inverse equivalence induces the inverse isomorphism of homologies. -/
 @[simp]
-theorem homologyEquiv_symm : E.symm.homologyEquiv he hd = (E.homologyEquiv hd he).symm :=
-  (rfl)
+theorem homologyEquiv_symm : E.symm.homologyEquiv he hd = (E.homologyEquiv hd he).symm := by
+  ext c
+  simp
 
 variable (d F) in
 /-- The identity induces the identity on homology. -/

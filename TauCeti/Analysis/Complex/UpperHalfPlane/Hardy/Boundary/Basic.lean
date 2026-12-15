@@ -7,7 +7,7 @@ module
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Hardy.Basic
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Nontangential.Fatou.Basic
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Function
-public import TauCeti.MeasureTheory.Function.Lp.Convolution
+public import TauCeti.MeasureTheory.Function.Lp.Convolution.Basic
 import TauCeti.Analysis.Complex.UpperHalfPlane.Hardy.PoissonSlices
 import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Basic
 import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Contraction
@@ -82,6 +82,12 @@ theorem MemUpperHalfPlaneHardy.eLpNorm_le_of_ae_tendsto_slice (hF : MemUpperHalf
     filter_upwards [self_mem_nhdsWithin] with y hy
     simp only [g, ite_eq_left (mem_Ioi.mp hy)]
 
+/-- An almost-everywhere vertical trace of a Hardy function of exponent `p` lies in `L^p`. -/
+theorem MemUpperHalfPlaneHardy.memLp_of_ae_tendsto_slice (hF : MemUpperHalfPlaneHardy p F)
+    (hp : p ≠ 0) (hlim : ∀ᵐ x : ℝ, Tendsto (fun y : ℝ ↦ F (x + y * I)) (𝓝[>] 0) (𝓝 (f x))) :
+    MemLp f p volume :=
+  (memLp_iff_eLpNorm_of_ne_zero hp).mpr ((hF.eLpNorm_le_of_ae_tendsto_slice hlim).trans_lt
+    hF.upperHalfPlaneHardyNorm_lt_top)
 
 open _root_.UpperHalfPlane (upperHalfPlaneSet)
 
@@ -98,7 +104,7 @@ theorem MemUpperHalfPlaneHardy.exists_eqOn_upperHalfPlanePoissonIntegralFun
   have htlim : Tendsto t atTop (𝓝 0) :=
     tendsto_inv_atTop_zero.comp (tendsto_atTop_add_const_right _ 1 tendsto_natCast_atTop_atTop)
   let g (n : ℕ) (x : ℝ) := F (x + t n * I)
-  have hLp (n : ℕ) : MemLp (g n) p volume := hF.memLp_slice (ht n)
+  have hLp (n : ℕ) : MemLp (g n) p volume := hF.memLp_slice (zero_lt_one.trans hp).ne' (ht n)
   let u (n : ℕ) : Lp ℂ p (volume : Measure ℝ) := (hLp n).toLp _
   let C := (upperHalfPlaneHardyNorm p F).toReal
   have hu (n : ℕ) : u n ∈ closedBall 0 C := by
@@ -110,19 +116,18 @@ theorem MemUpperHalfPlaneHardy.exists_eqOn_upperHalfPlanePoissonIntegralFun
   obtain ⟨_, ⟨f, -, rfl⟩, ψ, hψ, hweak⟩ := isSeqCompact_toWeakSpace_of_isCompact hc
     (x := fun n ↦ toWeakSpace ℂ _ (u n)) (fun n ↦ ⟨u n, hu n, rfl⟩)
   refine ⟨f, fun z hz ↦ ?_⟩
-  have hzim : 0 < z.im := hz
   -- Pairing with the Poisson kernel is a weakly continuous functional.
   let L := (ContinuousLinearMap.mul ℂ ℂ).lpPairing (volume : Measure ℝ) p.conjExponent p
-    ((memLp_upperHalfPlanePoissonKernel_ofReal hzim Fact.out).toLp _)
+    (z.memLp_upperHalfPlanePoissonKernel_ofReal_of_one_le.toLp _)
   have hcont :=
     LinearMap.IsWeak.continuous_eval (WeakSpace.pairing ℂ (Lp ℂ p (volume : Measure ℝ))) L
   have hpoisson : Tendsto (fun n ↦ upperHalfPlanePoissonIntegralFun (g (ψ n)) z)
       atTop (𝓝 (upperHalfPlanePoissonIntegralFun f z)) := by
     have hlim : Tendsto (fun n ↦ L (u (ψ n))) atTop (𝓝 (L f)) :=
       hcont.continuousAt.tendsto.comp hweak
-    rw [lpPairing_upperHalfPlanePoissonKernel hzim f] at hlim
+    rw [z.lpPairing_upperHalfPlanePoissonKernel f] at hlim
     refine hlim.congr fun n ↦ ?_
-    rw [lpPairing_upperHalfPlanePoissonKernel hzim (u (ψ n))]
+    rw [z.lpPairing_upperHalfPlanePoissonKernel (u (ψ n))]
     exact upperHalfPlanePoissonIntegralFun_congr_ae ((hLp (ψ n)).coeFn_toLp) z
   have hshift : Tendsto (fun n ↦ z + (t (ψ n) : ℂ) * I) atTop (𝓝 z) := by
     have h := (((continuous_ofReal.tendsto 0).comp (htlim.comp hψ.tendsto_atTop)).mul_const I) |>
@@ -207,11 +212,12 @@ theorem toLp_slice_eq_convolutionLp [Fact (1 ≤ p)] (hF : MemUpperHalfPlaneHard
     (hp : 1 < p) (hp_top : p ≠ ∞) (hf : MemLp f p volume)
     (hlim : ∀ᵐ x : ℝ, Tendsto (fun y : ℝ ↦ F (x + y * I)) (𝓝[>] 0) (𝓝 (f x)))
     {y : ℝ} (hy : 0 < y) :
-    (hF.memLp_slice hy).toLp _ = convolutionLp hp_top
+    (hF.memLp_slice (zero_lt_one.trans hp).ne' hy).toLp _ = convolutionLp hp_top
       (upperHalfPlanePoissonKernel ((y : ℂ) * I)) volume (hf.toLp f) := by
   have hk := isPoissonFinite_volume.integrable_upperHalfPlanePoissonKernel ((y : ℂ) * I)
-  refine Lp.ext ((hF.memLp_slice hy).coeFn_toLp.trans ((EventuallyEq.of_eq ?_).trans
-    (convolutionLp_ae_eq_convolution hp_top hk hf).symm))
+  refine Lp.ext ((hF.memLp_slice (zero_lt_one.trans hp).ne' hy).coeFn_toLp.trans
+    ((EventuallyEq.of_eq ?_).trans
+      (convolutionLp_ae_eq_convolution hp_top hk hf).symm))
   rw [← upperHalfPlanePoissonIntegralFun_add_mul_I_eq_convolution]
   funext x
   exact hF.eq_upperHalfPlanePoissonIntegralFun_of_ae_tendsto_slice hp hp_top hlim
@@ -225,8 +231,7 @@ theorem tendsto_eLpNorm_sub_of_ae_tendsto_slice
     Tendsto (fun y : ℝ ↦ eLpNorm (fun x : ℝ ↦ F (x + y * I) - f x) p volume)
       (𝓝[>] 0) (𝓝 0) := by
   have : Fact (1 ≤ p) := ⟨hp.le⟩
-  have hLp : MemLp f p volume := memLp_iff.mpr
-    ((hF.eLpNorm_le_of_ae_tendsto_slice hlim).trans_lt hF.upperHalfPlaneHardyNorm_lt_top)
+  have hLp : MemLp f p volume := hF.memLp_of_ae_tendsto_slice (zero_lt_one.trans hp).ne' hlim
   -- The Poisson kernels at height `y` are the dilations of the kernel at `i`, which has mass one.
   have hconv := tendsto_convolutionLp_comp_inv_smul (μ := volume) hp_top
     (isPoissonFinite_volume.integrable_upperHalfPlanePoissonKernel I) (hLp.toLp f)
@@ -240,7 +245,8 @@ theorem tendsto_eLpNorm_sub_of_ae_tendsto_slice
     rw [Module.finrank_self, pow_one, smul_eq_mul, smul_eq_mul, ← div_eq_inv_mul x y,
       upperHalfPlanePoissonKernel_div I hy.ne', inv_mul_cancel_left₀ hy.ne']
   rw [hk, ← hF.toLp_slice_eq_convolutionLp hp hp_top hLp hlim hy]
-  exact eLpNorm_congr_ae ((hF.memLp_slice hy).coeFn_toLp.sub hLp.coeFn_toLp)
+  exact eLpNorm_congr_ae
+    ((hF.memLp_slice (zero_lt_one.trans hp).ne' hy).coeFn_toLp.sub hLp.coeFn_toLp)
 
 end MemUpperHalfPlaneHardy
 

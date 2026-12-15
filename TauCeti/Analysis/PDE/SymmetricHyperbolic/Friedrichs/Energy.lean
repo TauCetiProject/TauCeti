@@ -27,15 +27,20 @@ positive-weights inequality `TauCeti.star_sum_mulVec_dotProduct_self_le` gives t
 bound `friedrichsOp_apply_dotProduct_self_le`. Summing over the lattice and shifting:
 
 * `gridNormSq_friedrichsOp_le`: if `⟪(aᵢ(j + eᵢ) − aᵢ(j − eᵢ)) ξ, ξ⟫ ≤ ℓ |ξ|²`, then
-  `‖P v‖²_h ≤ (1 + n (k/2h) ℓ) ‖v‖²_h`;
+  `‖P v‖²_h ≤ (1 + n (k/2h) ℓ) ‖v‖²_h`; with `ℓ = 2hL` this is
+  `‖P v‖_h ≤ (1 + k nL/2) ‖v‖_h` (`gridNorm_friedrichsOp_le`);
 * `gridNorm_friedrichsStep_le`, the **one-step inequality**: with the lattice Lipschitz bound
   `ℓ = 2hL` and `|b(j) ξ| ≤ M |ξ|`,
   `‖Q v‖_h ≤ (1 + k (nL/2 + M)) ‖v‖_h + k ‖g‖_h`;
 * `gridNorm_friedrichsStep_le_of_lipschitz`: the same for coefficients sampled at grid points,
   `a i j = Aⁱ(gridPoint h j)`, from `|⟪(Aⁱ(x) − Aⁱ(y)) ξ, ξ⟫| ≤ L ‖x − y‖ |ξ|²`;
+* `apply_friedrichsIter_le`: by Mathlib's `discrete_gronwall`, a one-step inequality
+  `Φ(Q v) ≤ (1 + k c) Φ(v) + k Φ(g)` for a nonnegative functional `Φ` at every step gives
+  `Φ(u^m) ≤ e^{c m k} (Φ(u⁰) + k Σ_{l < m} Φ(g l))` for the iterates, and
+  `Φ(u^m) ≤ e^{c T} (U + T G)` on a time interval (`apply_friedrichsIter_le_of_le`);
 * `gridNorm_friedrichsIter_le`, **stability**: if these hypotheses hold at every step,
-  `‖u^m‖_h ≤ e^{(nL/2 + M) m k} (‖u⁰‖_h + k Σ_{l < m} ‖g l‖_h)` for the iterates, by
-  Mathlib's `discrete_gronwall`; on a time interval `m k ≤ T` with `‖g l‖_h ≤ G` this is
+  `‖u^m‖_h ≤ e^{(nL/2 + M) m k} (‖u⁰‖_h + k Σ_{l < m} ‖g l‖_h)` for the iterates; on
+  a time interval `m k ≤ T` with `‖g l‖_h ≤ G` this is
   `‖u^m‖_h ≤ e^{(nL/2 + M) T} (‖u⁰‖_h + T G)` (`gridNorm_friedrichsIter_le_of_le`), and for grid
   restrictions of data vanishing outside a fixed box and `0 < h ≤ 1` the bound is independent of
   the mesh (`gridNorm_friedrichsIter_le_of_comp_gridPoint`).
@@ -213,6 +218,23 @@ theorem gridNormSq_friedrichsOp_le {h k ℓ : ℝ} (hh : 0 < h) (hk : 0 ≤ k) (
         rw [gridNormSq_eq_sum_of_subset h v subset_rfl, ← Finset.mul_sum]
         ring
 
+/-- **The norm bound for the Friedrichs operator.** Under the CFL condition with symmetric
+coefficients and the lattice Lipschitz bound `⟪(aᵢ(j + eᵢ) − aᵢ(j − eᵢ)) ξ, ξ⟫ ≤ 2hL |ξ|²` with
+`0 ≤ L`, `‖P v‖_h ≤ (1 + k nL/2) ‖v‖_h`. -/
+theorem gridNorm_friedrichsOp_le {h k L : ℝ} (hh : 0 < h) (hk : 0 ≤ k) (hn : n ≠ 0)
+    {a : Fin n → (Fin n → ℤ) → Matrix (Fin N) (Fin N) ℝ} (hsymm : ∀ i j, (a i j).IsSymm)
+    (hcfl : ∀ i j (ξ : Fin N → ℝ), n * (k / h) * |ξ ⬝ᵥ (a i j *ᵥ ξ)| ≤ ξ ⬝ᵥ ξ)
+    (hL0 : 0 ≤ L) (hL : ∀ (i : Fin n) (j : Fin n → ℤ) (ξ : Fin N → ℝ),
+      ξ ⬝ᵥ ((a i (j + Pi.single i 1) - a i (j - Pi.single i 1)) *ᵥ ξ) ≤ 2 * h * L * (ξ ⬝ᵥ ξ))
+    (v : State n N) :
+    gridNorm h (friedrichsOp h k a v) ≤ (1 + k * (n * L / 2)) * gridNorm h v := by
+  have hsq := gridNormSq_friedrichsOp_le hh hk hn hsymm hcfl hL v
+  have hc : n * (k / (2 * h)) * (2 * h * L) = n * k * L := by field_simp
+  rw [hc] at hsq
+  refine gridNorm_le_of_gridNormSq_le (mul_nonneg (by positivity) (gridNorm_nonneg h v)) ?_
+  rw [mul_pow, sq_gridNorm hh.le]
+  nlinarith [gridNormSq_nonneg hh.le v, sq_nonneg (n * k * L / 2)]
+
 /-- **The one-step energy inequality for Friedrichs' scheme.** Assume `0 < h`, `0 ≤ k`,
 `n ≠ 0`, symmetric coefficients `aᵢ(j)`, the CFL condition `n (k/h) |⟪aᵢ(j) ξ, ξ⟫| ≤ |ξ|²`, the
 lattice Lipschitz bound `⟪(aᵢ(j + eᵢ) − aᵢ(j − eᵢ)) ξ, ξ⟫ ≤ 2hL |ξ|²` with `0 ≤ L`, and
@@ -227,13 +249,7 @@ theorem gridNorm_friedrichsStep_le {h k L M : ℝ} (hh : 0 < h) (hk : 0 ≤ k) (
     (hb : ∀ j (ξ : Fin N → ℝ), (b j *ᵥ ξ) ⬝ᵥ (b j *ᵥ ξ) ≤ M ^ 2 * (ξ ⬝ᵥ ξ)) (g v : State n N) :
     gridNorm h (friedrichsStep h k a b g v) ≤
       (1 + k * (n * L / 2 + M)) * gridNorm h v + k * gridNorm h g := by
-  have hP : gridNorm h (friedrichsOp h k a v) ≤ (1 + n * k * L / 2) * gridNorm h v := by
-    have hsq := gridNormSq_friedrichsOp_le hh hk hn hsymm hcfl hL v
-    have hc : n * (k / (2 * h)) * (2 * h * L) = n * k * L := by field_simp
-    rw [hc] at hsq
-    refine gridNorm_le_of_gridNormSq_le (mul_nonneg (by positivity) (gridNorm_nonneg h v)) ?_
-    rw [mul_pow, sq_gridNorm hh.le]
-    nlinarith [gridNormSq_nonneg hh.le v, sq_nonneg (n * k * L / 2)]
+  have hP := gridNorm_friedrichsOp_le hh hk hn hsymm hcfl hL0 hL v
   have hB := gridNorm_fieldMulVec_le hh.le hM hb v
   rw [friedrichsStep_def]
   calc gridNorm h (friedrichsOp h k a v + k • (g - fieldMulVec b v))
@@ -242,7 +258,7 @@ theorem gridNorm_friedrichsStep_le {h k L M : ℝ} (hh : 0 < h) (hk : 0 ≤ k) (
         rw [gridNorm_smul, abs_of_nonneg hk]
         gcongr
         exact gridNorm_sub_le hh.le g _
-    _ ≤ (1 + n * k * L / 2) * gridNorm h v + k * (gridNorm h g + M * gridNorm h v) := by
+    _ ≤ (1 + k * (n * L / 2)) * gridNorm h v + k * (gridNorm h g + M * gridNorm h v) := by
         gcongr
     _ = (1 + k * (n * L / 2 + M)) * gridNorm h v + k * gridNorm h g := by ring
 
@@ -267,6 +283,50 @@ theorem gridNorm_friedrichsStep_le_of_lipschitz {h k L M : ℝ} (hh : 0 < h) (hk
   rw [norm_gridPoint_add_single_sub_gridPoint_sub_single hh.le] at this
   exact this.trans_eq (by ring)
 
+/-- **Discrete Gronwall for Friedrichs' scheme.** If a nonnegative functional `Φ` on states
+satisfies the one-step inequality `Φ(Q_l v) ≤ (1 + k c) Φ(v) + k Φ(g l)` with `c ≥ 0` for the step
+`Q_l v = P_l v + k (g l − b l v)` of every time level `l`, then the iterates satisfy
+`Φ(u^m) ≤ e^{c m k} (Φ(u⁰) + k Σ_{l < m} Φ(g l))`, by Mathlib's `discrete_gronwall`. -/
+theorem apply_friedrichsIter_le {h k c : ℝ} {Φ : State n N → ℝ} (hΦ : ∀ v, 0 ≤ Φ v)
+    (hk : 0 ≤ k) (hc : 0 ≤ c) {a : ℕ → Fin n → (Fin n → ℤ) → Matrix (Fin N) (Fin N) ℝ}
+    {b : ℕ → (Fin n → ℤ) → Matrix (Fin N) (Fin N) ℝ} {g : ℕ → State n N}
+    (hstep : ∀ l v, Φ (friedrichsStep h k (a l) (b l) (g l) v) ≤ (1 + k * c) * Φ v + k * Φ (g l))
+    (u₀ : State n N) (m : ℕ) :
+    Φ (friedrichsIter h k a b g u₀ m) ≤
+      Real.exp (c * (m * k)) * (Φ u₀ + k * ∑ l ∈ Finset.range m, Φ (g l)) := by
+  have key := discrete_gronwall (u := fun m ↦ Φ (friedrichsIter h k a b g u₀ m))
+    (c := fun _ ↦ k * c) (b := fun l ↦ k * Φ (g l)) (n₀ := 0) (hΦ _)
+    (fun l _ ↦ by simpa only [friedrichsIter_succ] using hstep l _)
+    (fun _ _ ↦ mul_nonneg hk hc) (fun l _ ↦ mul_nonneg hk (hΦ _)) (Nat.zero_le m)
+  simp only [friedrichsIter_zero, Finset.sum_const, nsmul_eq_mul, ← Finset.mul_sum,
+    ← Finset.range_eq_Ico, Finset.card_range] at key
+  refine key.trans_eq ?_
+  rw [mul_comm]
+  congr 2
+  ring
+
+/-- **Discrete Gronwall for Friedrichs' scheme on a time interval.** Under the hypotheses of
+`apply_friedrichsIter_le`, if `Φ(u⁰) ≤ U`, `Φ(g l) ≤ G` for `l < m` with `G ≥ 0`, and `m k ≤ T`,
+then `Φ(u^m) ≤ e^{c T} (U + T G)`. -/
+theorem apply_friedrichsIter_le_of_le {h k c U G T : ℝ} {Φ : State n N → ℝ}
+    (hΦ : ∀ v, 0 ≤ Φ v) (hk : 0 ≤ k) (hc : 0 ≤ c)
+    {a : ℕ → Fin n → (Fin n → ℤ) → Matrix (Fin N) (Fin N) ℝ}
+    {b : ℕ → (Fin n → ℤ) → Matrix (Fin N) (Fin N) ℝ} {g : ℕ → State n N}
+    (hstep : ∀ l v, Φ (friedrichsStep h k (a l) (b l) (g l) v) ≤ (1 + k * c) * Φ v + k * Φ (g l))
+    {u₀ : State n N} {m : ℕ} (hu₀ : Φ u₀ ≤ U) (hG : 0 ≤ G) (hg : ∀ l < m, Φ (g l) ≤ G)
+    (hT : m * k ≤ T) :
+    Φ (friedrichsIter h k a b g u₀ m) ≤ Real.exp (c * T) * (U + T * G) := by
+  have hsum : k * ∑ l ∈ Finset.range m, Φ (g l) ≤ T * G :=
+    calc k * ∑ l ∈ Finset.range m, Φ (g l) ≤ k * (m * G) := by
+          gcongr
+          simpa using Finset.sum_le_card_nsmul _ _ _ fun l hl ↦ hg l (Finset.mem_range.1 hl)
+      _ = (m * k) * G := by ring
+      _ ≤ T * G := by gcongr
+  refine (apply_friedrichsIter_le hΦ hk hc hstep u₀ m).trans
+    (mul_le_mul (Real.exp_le_exp.2 (mul_le_mul_of_nonneg_left hT hc)) (by linarith)
+      (add_nonneg (hΦ u₀) (mul_nonneg hk (Finset.sum_nonneg fun l _ ↦ hΦ (g l))))
+      (Real.exp_pos _).le)
+
 /-- **Stability of Friedrichs' scheme.** If at every step `m` the coefficients `a m` are
 symmetric and satisfy the CFL condition and the lattice Lipschitz bound with constant `L ≥ 0`,
 and `|b m (j) ξ| ≤ M |ξ|` with `M ≥ 0`, then the iterates satisfy
@@ -283,20 +343,9 @@ theorem gridNorm_friedrichsIter_le {h k L M : ℝ} (hh : 0 < h) (hk : 0 ≤ k) (
     (g : ℕ → State n N) (u₀ : State n N) (m : ℕ) :
     gridNorm h (friedrichsIter h k a b g u₀ m) ≤
       Real.exp ((n * L / 2 + M) * (m * k)) *
-        (gridNorm h u₀ + k * ∑ l ∈ Finset.range m, gridNorm h (g l)) := by
-  have hc : 0 ≤ k * (n * L / 2 + M) := by positivity
-  have key := discrete_gronwall (u := fun m ↦ gridNorm h (friedrichsIter h k a b g u₀ m))
-    (c := fun _ ↦ k * (n * L / 2 + M)) (b := fun l ↦ k * gridNorm h (g l)) (n₀ := 0)
-    (gridNorm_nonneg h _) (fun l _ ↦ by
-      simpa only [friedrichsIter_succ] using gridNorm_friedrichsStep_le hh hk hn (hsymm l)
-        (hcfl l) hL0 (hL l) hM (hb l) (g l) _)
-    (fun _ _ ↦ hc) (fun l _ ↦ mul_nonneg hk (gridNorm_nonneg h _)) (Nat.zero_le m)
-  simp only [friedrichsIter_zero, Finset.sum_const, nsmul_eq_mul, ← Finset.mul_sum,
-    ← Finset.range_eq_Ico, Finset.card_range] at key
-  refine key.trans_eq ?_
-  rw [mul_comm]
-  congr 2
-  ring
+        (gridNorm h u₀ + k * ∑ l ∈ Finset.range m, gridNorm h (g l)) :=
+  apply_friedrichsIter_le (gridNorm_nonneg h) hk (by positivity)
+    (fun l ↦ gridNorm_friedrichsStep_le hh hk hn (hsymm l) (hcfl l) hL0 (hL l) hM (hb l) (g l)) u₀ m
 
 /-- **Stability on a time interval.** Under the hypotheses of `gridNorm_friedrichsIter_le`, if
 `‖u⁰‖_h ≤ U`, `‖g l‖_h ≤ G` for `l < m` with `G ≥ 0`, and `m k ≤ T`, then
@@ -312,19 +361,10 @@ theorem gridNorm_friedrichsIter_le_of_le {h k L M U G T : ℝ} (hh : 0 < h) (hk 
     (hb : ∀ m j (ξ : Fin N → ℝ), (b m j *ᵥ ξ) ⬝ᵥ (b m j *ᵥ ξ) ≤ M ^ 2 * (ξ ⬝ᵥ ξ))
     {g : ℕ → State n N} {u₀ : State n N} {m : ℕ} (hu₀ : gridNorm h u₀ ≤ U) (hG : 0 ≤ G)
     (hg : ∀ l < m, gridNorm h (g l) ≤ G) (hT : m * k ≤ T) :
-    gridNorm h (friedrichsIter h k a b g u₀ m) ≤ Real.exp ((n * L / 2 + M) * T) * (U + T * G) := by
-  have hc : 0 ≤ n * L / 2 + M := by positivity
-  have hsum : k * ∑ l ∈ Finset.range m, gridNorm h (g l) ≤ T * G :=
-    calc k * ∑ l ∈ Finset.range m, gridNorm h (g l) ≤ k * (m * G) := by
-          gcongr
-          simpa using Finset.sum_le_card_nsmul _ _ _ fun l hl ↦ hg l (Finset.mem_range.1 hl)
-      _ = (m * k) * G := by ring
-      _ ≤ T * G := by gcongr
-  refine (gridNorm_friedrichsIter_le hh hk hn hsymm hcfl hL0 hL hM hb g u₀ m).trans
-    (mul_le_mul (Real.exp_le_exp.2 (mul_le_mul_of_nonneg_left hT hc)) (by linarith)
-      (add_nonneg (gridNorm_nonneg h u₀)
-        (mul_nonneg hk (Finset.sum_nonneg fun l _ ↦ gridNorm_nonneg h (g l))))
-      (Real.exp_pos _).le)
+    gridNorm h (friedrichsIter h k a b g u₀ m) ≤ Real.exp ((n * L / 2 + M) * T) * (U + T * G) :=
+  apply_friedrichsIter_le_of_le (gridNorm_nonneg h) hk (by positivity)
+    (fun l ↦ gridNorm_friedrichsStep_le hh hk hn (hsymm l) (hcfl l) hL0 (hL l) hM (hb l) (g l))
+    hu₀ hG hg hT
 
 /-- **Stability, uniformly in the mesh.** Let `0 < h ≤ 1`, let the initial value `u⁰` and the
 sources `g l` be the grid restrictions of `f₀` and of `F l`, all vanishing outside the box

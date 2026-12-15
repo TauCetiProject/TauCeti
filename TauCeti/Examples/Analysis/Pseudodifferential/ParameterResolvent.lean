@@ -41,14 +41,17 @@ on which that symbol is elliptic with parameter:
 (`TauCeti.CircleSobolev.oneAddLaplacian`) has the eigenvalue `1 + k²` at the Fourier mode `e^{ikx}`
 (`TauCeti.CircleSobolev.oneAddLaplacian_two_pi_single`). On a product of two circles the
 connection Laplacian `∇*∇` is `∇₁*∇₁ ⊗ 1 + 1 ⊗ ∇₂*∇₂`, so `1 + ∇*∇ = L₁ ⊗ 1 + 1 ⊗ L₂ - 1`, with
-eigenvalue `(1 + k²) + (1 + l²) - 1 = 1 + k² + l²` at the mode `(k, l)`. No operator on the
-product is formalized here: these checks state the single-circle and integer facts that this
-eigenvalue computation rests on.
+eigenvalue `(1 + k²) + (1 + l²) - 1 = 1 + k² + l²` at the mode `(k, l)`. The operator on the
+product is treated, for the unit circles of `ℂ` and the external tensor product of their trivial
+line bundles, by
+`TauCeti.ConnectionLaplacianExample.add_roughLaplacian_externalTensor_trivial_clm_pow_coe`; these
+checks state the single-circle and integer facts that this eigenvalue computation rests on.
 
 * `L` has the eigenvalues `2` and `5` at the modes `1` and `2`
   (`oneAddLaplacian_two_pi_single_one_two`), the inputs of the product eigenvalue
   `2 + 5 - 1 = 6` at `(k, l) = (1, 2)` (as opposed to `7` for `L₁ ⊗ 1 + 1 ⊗ L₂`); the product
-  eigenvalue itself is not formalized.
+  eigenvalue itself is
+  `TauCeti.ConnectionLaplacianExample.add_roughLaplacian_externalTensor_trivial_re_pow_one_two`.
 * only finitely many integer pairs `(k, l)` have `1 + k² + l² ≤ R²`
   (`finite_setOf_one_add_sq_add_sq_le`), as `k ↦ 1 + k²` has finite sublevel sets
   (`TauCeti.northcott_const_add_sq`, combined by `Northcott.prod_add`).
@@ -178,7 +181,8 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F]
 /-- **The eigenvalues at the modes `1` and `2`.** On the circle of length `2π`, `L = 1 - ∂²` has
 the eigenvalues `2` and `5` at the Fourier modes `k = 1` and `k = 2`. These are the inputs of the
 eigenvalue `2 + 5 - 1 = 6` of `1 + ∇*∇ = L₁ ⊗ 1 + 1 ⊗ L₂ - 1` at the mode `(1, 2)` of a product of
-two such circles; that product operator and its eigenvalue are not formalized here. -/
+two such circles
+(`TauCeti.ConnectionLaplacianExample.add_roughLaplacian_externalTensor_trivial_re_pow_one_two`). -/
 theorem oneAddLaplacian_two_pi_single_one_two (x : F) :
     oneAddLaplacian F (2 * π) ⟨single 1 x, single_mem_domain_oneAddLaplacian 1 x⟩ =
         (2 : ℂ) • single 1 x ∧

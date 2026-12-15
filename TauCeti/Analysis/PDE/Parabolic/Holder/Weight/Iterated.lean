@@ -502,8 +502,8 @@ theorem eq_euclideanInitialDataCLE_symm_iff_exp_mul (hα₀ : 0 < α) (hα₁ : 
           c (slabMk x t) * u x t) = exp (ℓ x) * f (slabMk x t)) ∧
         ∀ x, u x 0 = exp (ℓ x) * g x := by
   have hu₀ (x : EuclideanSpace ℝ ι) :
-      u x 0 = exp (ℓ x) * v.spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩ x := by
-    rw [spatialTrace_apply]
+      u x 0 = exp (ℓ x) * spatialTraceL ⟨0, left_mem_Icc.2 hT.le⟩ v x := by
+    rw [spatialTraceL_apply]
     exact hu x ⟨0, left_mem_Icc.2 hT.le⟩
   rw [ContinuousLinearEquiv.eq_symm_apply, euclideanInitialDataCLE_apply, initialDataL_apply,
     Prod.mk.injEq, parabolicOperatorL_euclideanWeightedCoeff_eq_iff hα₁.le hℓ hdℓ hd2ℓ v hu]
@@ -576,11 +576,11 @@ theorem eq_euclideanTerminalDataCLE_symm_iff_exp_mul (hα₀ : 0 < α) (hα₁ :
           c (slabMk x t) * u x t) = exp (ℓ x) * f (slabMk x t)) ∧
         ∀ x, u x T = exp (ℓ x) * g x := by
   have hu₁ (x : EuclideanSpace ℝ ι) :
-      u x T = exp (ℓ x) * v.spatialTrace ⟨T, right_mem_Icc.2 hT.le⟩ x := by
-    rw [spatialTrace_apply]
+      u x T = exp (ℓ x) * spatialTraceL ⟨T, right_mem_Icc.2 hT.le⟩ v x := by
+    rw [spatialTraceL_apply]
     exact hu x ⟨T, right_mem_Icc.2 hT.le⟩
   rw [ContinuousLinearEquiv.eq_symm_apply, euclideanTerminalDataCLE_apply, terminalDataL_def,
-    ContinuousLinearMap.prod_apply, spatialTraceL_apply, Prod.mk.injEq,
+    ContinuousLinearMap.prod_apply, Prod.mk.injEq,
     backwardParabolicOperatorL_euclideanWeightedCoeff_eq_iff hα₁.le hℓ hdℓ hd2ℓ v hu]
   refine and_congr_right' ⟨fun h x ↦ by rw [hu₁, h], fun h ↦ CkHolderSpace.ext fun x ↦ ?_⟩
   exact mul_left_cancel₀ (exp_pos (ℓ x)).ne' ((hu₁ x).symm.trans (h x))
@@ -808,7 +808,7 @@ theorem exists_norm_le_of_eq_exp_mul (hα₀ : 0 < α) (hα₁ : α < 1) {lam : 
               (EuclideanSpace.single i 1) (EuclideanSpace.single j 1) +
             ∑ i, b i (slabMk x t) * fderiv ℝ (fun y ↦ u y t) x (EuclideanSpace.single i 1) +
             c (slabMk x t) * u x t) = exp (ℓ x) * g (slabMk x t)) →
-        ‖v‖ ≤ C * (‖g‖ + ‖v.spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩‖) := by
+        ‖v‖ ≤ C * (‖g‖ + ‖spatialTraceL ⟨0, left_mem_Icc.2 hT.le⟩ v‖) := by
   obtain ⟨C, hC, hest⟩ := exists_norm_le_parabolicOperatorL (ι := ι) hα₀ hα₁ hlam k
     (weightedCoeffBound ι k K L) T₀
   refine ⟨C, hC, fun T hT hTT₀ a b c ha hak hbk hck dℓ d2ℓ hdk hd2k ℓ hℓ hdℓ hd2ℓ v u g hu hP ↦ ?_⟩

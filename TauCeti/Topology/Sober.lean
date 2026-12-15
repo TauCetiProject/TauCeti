@@ -28,11 +28,12 @@ points.
 In a sober space, `x ↦ closure {x}` is a bijection from component-generic points onto
 irreducible components. For a continuous map between sober spaces, bijections on
 component-generic points are therefore equivalent to bijections on irreducible components by
-closure of image. Bijections on component-generic points restrict along open embeddings, and
-can be checked on an open cover of the target and its inverse-image cover of the source; this
-permits component labels obtained on affine charts to be glued. For a generalizing map, such as a
-flat morphism of schemes, a bijection on irreducible components by closure of image is inverted by
-taking preimages.
+closure of image; a continuous generalizing map between quasi-sober spaces sends irreducible
+components onto irreducible components by closure of image. Bijections on component-generic
+points restrict along open embeddings, and can be checked on an open cover of the target and its
+inverse-image cover of the source; this permits component labels obtained on affine charts to be
+glued. For a generalizing map, such as a flat morphism of schemes, a bijection on irreducible
+components by closure of image is inverted by taking preimages.
 -/
 
 public section
@@ -144,6 +145,33 @@ section Maps
 
 variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
 
+open TopologicalSpace in
+/-- For a closed subset of a Noetherian quasi-sober source, if its image misses the generic
+point of the target then so does the closure of that image.
+
+Adapted from [AxiomMath/MMP](https://github.com/AxiomMath/MMP/blob/53e5ba1a99cff54a19cae10b910942ef991710e2/MMP/AlgebraicGeometry/Morphisms/GenericSmoothness.lean#L137-L156). -/
+theorem Continuous.notMem_closure_image_of_notMem_image_genericPoint
+    [NoetherianSpace X] [QuasiSober X] [T0Space Y]
+    {f : X → Y} (hf : Continuous f) {Z : Set X} (hZ : IsClosed Z) {η : Y}
+    (hη : ∀ y, η ⤳ y) (hZη : η ∉ f '' Z) : η ∉ closure (f '' Z) := by
+  obtain ⟨S, hS, hSZ⟩ := NoetherianSpace.exists_finset_irreducible (⟨Z, hZ⟩ : Closeds X)
+  have hZeq : Z = ⋃ C ∈ S, (C : Set X) := by
+    simpa [Closeds.coe_finset_sup] using congrArg (fun C : Closeds X ↦ (C : Set X)) hSZ
+  have hcl : closure (f '' Z) ⊆ ⋃ C ∈ S, closure (f '' (C : Set X)) := by
+    rw [hZeq, Set.image_iUnion₂]
+    exact closure_minimal (Set.iUnion₂_mono fun _ _ ↦ subset_closure)
+      (S.finite_toSet.isClosed_biUnion fun _ _ ↦ isClosed_closure)
+  intro hmem
+  obtain ⟨C, hCS, hηC⟩ := Set.mem_iUnion₂.mp (hcl hmem)
+  obtain ⟨g, hg⟩ : ∃ g, IsGenericPoint g (C : Set X) :=
+    ⟨_, (hS ⟨C, hCS⟩).isGenericPoint_genericPoint C.isClosed⟩
+  have h₁ : f '' (C : Set X) ⊆ closure {f g} := by
+    rw [← isGenericPoint_def.mp hg, ← Set.image_singleton]
+    exact image_closure_subset_closure_image hf
+  have hsp : f g ⤳ η :=
+    specializes_iff_mem_closure.mpr (closure_minimal h₁ isClosed_closure hηC)
+  exact hZη ⟨g, hZeq ▸ Set.mem_iUnion₂.mpr ⟨C, hCS, hg.mem⟩, (hsp.antisymm (hη _)).eq⟩
+
 /-- A continuous generalizing map into a quasi-sober space sends component-generic points to
 component-generic points. -/
 theorem GeneralizingMap.mapsTo_genericPoints [QuasiSober Y] {f : X → Y}
@@ -158,6 +186,21 @@ theorem GeneralizingMap.mapsTo_genericPoints [QuasiSober Y] {f : X → Y}
     (hx'x.closure_eq_of_mem_genericPoints hx).le
   have hfx : f x ⤳ hZ.genericPoint := hx' ▸ hxx'.map hc
   exact subset_closure.trans (hη.def ▸ hfx.closure_subset)
+
+/-- A continuous generalizing map between quasi-sober spaces, for instance a flat morphism of
+schemes, sends the irreducible components of its source onto irreducible components of its
+target by closure of image. -/
+theorem GeneralizingMap.mapsTo_closure_image_irreducibleComponents [QuasiSober X]
+    [QuasiSober Y] {f : X → Y} (hf : GeneralizingMap f) (hc : Continuous f) :
+    MapsTo (fun C ↦ closure (f '' C)) (irreducibleComponents X) (irreducibleComponents Y) := by
+  intro C hC
+  let η := genericPoints.ofComponent ⟨C, hC⟩
+  have hη : IsGenericPoint η.val C := genericPoints.isGenericPoint_ofComponent ⟨C, hC⟩
+  have hmem : f η ∈ genericPoints Y := hf.mapsTo_genericPoints hc η.property
+  dsimp only
+  rw [← hη.def, ← (isGenericPoint_closure.image hc).def]
+  -- Membership in `genericPoints Y` is by definition that `closure {f η}` is a component.
+  exact hmem
 
 /-- A point is component-generic if and only if its image under an open embedding is
 component-generic in the ambient space. -/

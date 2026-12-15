@@ -47,6 +47,8 @@ remains injective.
   sum to the identity.
 * `DirectSum.IsInternal.coe_ofBijective_coeLinearMap_symm_apply_eq_internalProjection`: the
   component supplied by the inverse direct-sum equivalence is the internal projection.
+* `Submodule.projection_projection`, `Submodule.projection_projection_eq_zero`: the projections
+  onto `p` along `q` and onto `q` along `p` are complementary idempotents.
 * `Submodule.projection_apply_eq_of_mem_of_sub_mem`: if `s ∈ p` and `v - s ∈ q`, the projection
   of `v` onto `p` along `q` is `s`.
 * `Submodule.projection_map_apply_of_mem`: an additive homomorphism preserving the two
@@ -55,6 +57,8 @@ remains injective.
   its values on a basis of a complement of `F₀`.
 * `Submodule.projection_ker_span_singleton_apply`: the projection onto the kernel of a linear
   form `f` along a vector `v` with `f v = 1` is `w ↦ w - f w • v`.
+* `Submodule.exists_projection_eq_smul`: projecting onto a line `R ∙ r` along the kernel of a
+  linear form `f` gives `c • r` with `f w = c * f r`.
 * `Submodule.comap_subtype_le_map_projectionOnto`: the part of a submodule `N` lying in `F₀` lies
   in the projection of `N` onto `F₀`.
 * `TauCeti.injective_sub_smul`: `x ↦ f x - a x • d` is injective when no secant of `f` is a
@@ -192,6 +196,19 @@ namespace Submodule
 variable {R : Type u} {V : Type v} {M : Type w} [Ring R] [AddCommGroup V] [Module R V]
   [AddCommGroup M] [Module R M]
 
+/-- The projection onto `p` along `q` is idempotent: it fixes each of its values. -/
+@[simp]
+theorem projection_projection {p q : Submodule R V} (h : IsCompl p q) (x : V) :
+    p.projection q h (p.projection q h x) = p.projection q h x :=
+  projection_apply_of_mem_left h (projection_apply_mem h x)
+
+/-- The projection onto `p` along `q` vanishes on the values of the complementary projection onto
+`q` along `p`. -/
+@[simp]
+theorem projection_projection_eq_zero {p q : Submodule R V} (h : IsCompl p q) (x : V) :
+    p.projection q h (q.projection p h.symm x) = 0 :=
+  projection_apply_of_mem_right h (projection_apply_mem h.symm x)
+
 /-- A decomposition into the two complementary summands determines the first projection. -/
 theorem projection_apply_eq_of_mem_of_sub_mem {p q : Submodule R V} (h : IsCompl p q)
     {v s : V} (hs : s ∈ p) (hu : v - s ∈ q) : p.projection q h v = s := by
@@ -239,6 +256,17 @@ theorem projection_ker_span_singleton_apply {f : V →ₗ[R] R} {v : V} (hv : f 
   conv_lhs => rw [← sub_add_cancel w (f w • v)]
   rw [map_add, projection_apply_of_mem_left h hk,
     projection_apply_of_mem_right h (smul_mem _ _ (mem_span_singleton_self v)), add_zero]
+
+/-- If `p` is the line spanned by `r` and `q` is the kernel of a linear form `f`, the projection
+onto `p` along `q` sends `w` to `c • r` for some `c`, and then `f w = c * f r`. -/
+theorem exists_projection_eq_smul {p q : Submodule R V} (h : IsCompl p q) {f : V →ₗ[R] R}
+    (hf : LinearMap.ker f = q) {r : V} (hp : p = R ∙ r) (w : V) :
+    ∃ c : R, p.projection q h w = c • r ∧ f w = c * f r := by
+  have hmem : p.projection q h w ∈ R ∙ r := hp ▸ projection_apply_mem h w
+  obtain ⟨c, hc⟩ := mem_span_singleton.1 hmem
+  have hq : w - p.projection q h w ∈ LinearMap.ker f := hf ▸ sub_projection_mem h w
+  rw [LinearMap.mem_ker, map_sub, sub_eq_zero] at hq
+  exact ⟨c, hc.symm, by rw [hq, ← hc, map_smul, smul_eq_mul]⟩
 
 /-- For complements `F₀`, `F₁` and a submodule `N` over a scalar ring `S` acting through `R`, the
 part `N ∩ F₀` of `N` lying in `F₀` lies in the projection of `N` onto `F₀` along `F₁`. -/

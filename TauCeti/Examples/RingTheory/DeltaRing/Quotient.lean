@@ -18,7 +18,8 @@ not divisible by `p`. So no `δ`-structure on `ℤ ⧸ (p)` makes the quotient m
 For `p = 2`, where `δ 2 = -1`, the `δ`-stabilization of `(2)` contains the unit `-1`, so it is
 the unit ideal and the universal `δ`-quotient of `ℤ` in which `2` vanishes is the zero ring. In
 particular `(2) ≤ (2)` but the `δ`-stabilization of `(2)` does not lie in `(2)`: the minimality
-statement `deltaStabilization_le_iff` needs its target to be `δ`-stable.
+statement `ClosureOperator.IsClosed.closure_le_iff` for `deltaStabilization` needs its target to
+be `δ`-stable.
 -/
 
 namespace TauCeti.Examples
@@ -62,8 +63,8 @@ example [hp : Fact p.Prime] :
 
 -- Since `δ 2 = -1`, the `δ`-stabilization of `(2)` contains the unit `-1`, so it is the unit
 -- ideal of `ℤ` and the universal `δ`-quotient of `ℤ` in which `2` vanishes is the zero ring.
--- `deltaStabilization_le_iff` needs its target to be `δ`-stable: `(2) ≤ (2)`, but the
--- `δ`-stabilization of `(2)` does not lie in `(2)`, which is not `δ`-stable.
+-- `IsClosed.closure_le_iff` for `deltaStabilization` needs its target to be `δ`-stable:
+-- `(2) ≤ (2)`, but the `δ`-stabilization of `(2)` does not lie in `(2)`, which is not `δ`-stable.
 example : deltaStabilization 2 (Ideal.span {(2 : ℤ)}) = ⊤ ∧
     ¬ deltaStabilization 2 (Ideal.span {(2 : ℤ)}) ≤ Ideal.span {(2 : ℤ)} ∧
     Subsingleton (ℤ ⧸ deltaStabilization 2 (Ideal.span {(2 : ℤ)})) := by

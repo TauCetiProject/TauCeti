@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Representation.Coordinate
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.CounitPoints
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Naturality
+import TauCeti.Algebra.Coalgebra.Comodule.PointsAction
 
 /-!
 # The adjoint representation on the base Lie algebra
@@ -135,6 +136,19 @@ theorem mapValue_ofId_eq_pointInCounitAlgebra (g : WithConv (H →ₐ[R] R)) :
 
 omit [Module.Finite R (Bialgebra.CotangentSpace R H)]
   [Module.Projective R (Bialgebra.CotangentSpace R H)] in
+/-- The counit-indexed copy of a point commutes with any change of value algebra. -/
+theorem pointInCounitAlgebra_mapValue {A : Type w} {B : Type x} [CommRing A] [CommRing B]
+    [Algebra R A] [Algebra R B] (φ : A →ₐ[R] B) (g : WithConv (H →ₐ[R] A)) :
+    pointInCounitAlgebra B (AlgHom.mapValue φ g) =
+      AlgHom.mapValue (Bialgebra.CounitAlgebra.mapAlgHom (R := R) (A := H) (B := A) (C := B) φ)
+        (pointInCounitAlgebra A g) := by
+  apply WithConv.ofConv_injective
+  ext h
+  simp only [pointInCounitAlgebra_apply, AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply]
+  exact (Bialgebra.CounitAlgebra.mapAlgHom_apply (R := R) (A := H) (B := A) (C := B) φ _).symm
+
+omit [Module.Finite R (Bialgebra.CotangentSpace R H)]
+  [Module.Projective R (Bialgebra.CotangentSpace R H)] in
 /-- Changing the value algebra of a point commutes with regarding it as a point valued in the
 counit-indexed copy of that algebra. -/
 @[simp]
@@ -145,11 +159,8 @@ theorem pointInCounitAlgebra_mapPoints
       AlgHom.mapValue (Bialgebra.CounitAlgebra.mapAlgHom
         (R := R) (A := H) (B := A) (C := B) phi.hom)
         (pointInCounitAlgebra A g) := by
-  apply WithConv.ofConv_injective
-  ext h
-  rw [pointInCounitAlgebra_apply, AlgHom.mapValue_apply, HopfAlgebra.mapPoints_apply]
-  simp only [AlgHom.comp_apply, Bialgebra.CounitAlgebra.mapAlgHom_apply]
-  exact congrArg phi.hom (pointInCounitAlgebra_apply A g h).symm
+  rw [HopfAlgebra.mapPoints_apply, ← AlgHom.mapValue_apply]
+  exact pointInCounitAlgebra_mapValue phi.hom g
 
 omit [Module.Finite R (Bialgebra.CotangentSpace R H)]
   [Module.Projective R (Bialgebra.CotangentSpace R H)] in
@@ -167,40 +178,55 @@ theorem pointInCounitAlgebra_comp {L : Type x} [CommRing L] [HopfAlgebra R L]
   have h₂ := pointInCounitAlgebra_apply (H := L) A (toConv g) (φ h)
   exact h₁.trans h₂.symm
 
-/-- The adjoint action at a coefficient algebra, transported from coefficient-valued derivations
-to the scalar extension of the dual cotangent space. -/
-noncomputable def adjointAction
-    (A : CommAlgCat.{max u v} R) :
+/-- The linear adjoint action on the scalar-extended cotangent dual, for value algebras
+in an arbitrary universe. -/
+noncomputable def adjointActionHom (A : CommAlgCat.{w} R) :
+    HopfAlgebra.points (H := H) A →*
+      GeneralLinear.scalarExtensionAutomorphisms
+        (V := Module.Dual R (Bialgebra.CotangentSpace R H)) A :=
+  (LinearMap.GeneralLinearGroup.congrLinearEquiv
+    (tangentScalarExtensionEquiv (R := R) (A := H) (B := A)).symm).toMonoidHom.comp
+      ((adRepresentation A).asGroupHom.comp (pointInCounitAlgebra A))
+
+/-- The adjoint action as a morphism between group objects in a common universe. -/
+noncomputable def adjointAction (A : CommAlgCat.{max u v w} R) :
     HopfAlgebra.points (H := H) A ⟶
       GeneralLinear.scalarExtensionAutomorphisms
         (V := Module.Dual R (Bialgebra.CotangentSpace R H)) A :=
-  GrpCat.ofHom <|
-    (LinearMap.GeneralLinearGroup.congrLinearEquiv
-      (tangentScalarExtensionEquiv (R := R) (A := H) (B := A)).symm).toMonoidHom.comp
-        ((adRepresentation A).asGroupHom.comp (pointInCounitAlgebra A))
+  GrpCat.ofHom (adjointActionHom A)
+
+/-- The underlying homomorphism of the categorical adjoint action is the adjoint
+homomorphism on points. This form also simplifies the action applied to a point. -/
+@[simp]
+theorem hom_adjointAction (A : CommAlgCat.{max u v w} R) :
+    CategoryTheory.ConcreteCategory.hom (adjointAction (H := H) A) = adjointActionHom A := by
+  unfold adjointAction
+  rfl
 
 /-- The transported adjoint action is conjugation of the coefficient-valued adjoint operator by
 the tangent scalar-extension equivalence. -/
 theorem adjointAction_apply
-    (A : CommAlgCat.{max u v} R) (g : HopfAlgebra.points (H := H) A) :
+    (A : CommAlgCat.{max u v w} R) (g : HopfAlgebra.points (H := H) A) :
     adjointAction A g =
       LinearMap.GeneralLinearGroup.congrLinearEquiv
         (tangentScalarExtensionEquiv (R := R) (A := H) (B := A)).symm
         ((adRepresentation A).asGroupHom (pointInCounitAlgebra A g)) := by
-  unfold adjointAction
+  unfold adjointAction adjointActionHom
   rfl
 
 /-- Transporting the fixed-module adjoint action to coefficient-valued derivations recovers
 convolution conjugation. -/
 @[simp]
-theorem tangentScalarExtensionEquiv_adjointAction
-    (A : CommAlgCat.{max u v} R) (g : HopfAlgebra.points (H := H) A)
+theorem tangentScalarExtensionEquiv_adjointActionHom
+    (A : CommAlgCat.{w} R) (g : HopfAlgebra.points (H := H) A)
     (x : A ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R H)) :
     tangentScalarExtensionEquiv (R := R) (A := H) (B := A)
-        ((adjointAction A g).val x) =
+        ((adjointActionHom A g).val x) =
       adDerivation A (pointInCounitAlgebra A g)
         (tangentScalarExtensionEquiv (R := R) (A := H) (B := A) x) := by
-  rw [adjointAction_apply, LinearMap.GeneralLinearGroup.congrLinearEquiv_apply]
+  unfold adjointActionHom
+  simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
+    LinearMap.GeneralLinearGroup.congrLinearEquiv_apply]
   simp only [LinearMap.GeneralLinearGroup.coe_ofLinearEquiv, LinearEquiv.trans_apply]
   rw [(tangentScalarExtensionEquiv (R := R) (A := H) (B := A)).apply_symm_apply]
   have h := DFunLike.congr_fun
@@ -208,6 +234,17 @@ theorem tangentScalarExtensionEquiv_adjointAction
     (tangentScalarExtensionEquiv (R := R) (A := H) (B := A) x)
   simpa only [LinearEquiv.symm_symm, LinearMap.GeneralLinearGroup.coe_toLinearEquiv,
     adRepresentation_apply] using h
+
+/-- The tangent action commutes with coefficient maps between algebras in different universes. -/
+theorem rTensor_adjointActionHom {A : CommAlgCat.{w} R} {B : CommAlgCat.{x} R}
+    (φ : A →ₐ[R] B) (g : HopfAlgebra.points (H := H) A)
+    (z : A ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R H)) :
+    φ.toLinearMap.rTensor _ ((adjointActionHom A g).val z) =
+      (adjointActionHom B (AlgHom.mapValue φ g)).val (φ.toLinearMap.rTensor _ z) := by
+  apply (tangentScalarExtensionEquiv (R := R) (A := H) (B := B)).injective
+  rw [← mapValue_tangentScalarExtensionEquiv, tangentScalarExtensionEquiv_adjointActionHom,
+    tangentScalarExtensionEquiv_adjointActionHom, ← mapValue_tangentScalarExtensionEquiv,
+    pointInCounitAlgebra_mapValue, mapValue_adDerivation]
 
 private theorem adjointAction_naturality
     {A B : CommAlgCat.{max u v} R} (phi : A ⟶ B)
@@ -218,41 +255,10 @@ private theorem adjointAction_naturality
   symm
   apply GeneralLinear.eq_mapScalarExtensionAutomorphisms_of_apply_scalarExtensionMap_eq
   intro x
-  apply (tangentScalarExtensionEquiv (R := R) (A := H) (B := B)).injective
-  calc
-    tangentScalarExtensionEquiv (R := R) (A := H) (B := B)
-          ((adjointAction B (HopfAlgebra.mapPoints (H := H) phi g)).val
-            (GeneralLinear.scalarExtensionMap
-              (V := Module.Dual R (Bialgebra.CotangentSpace R H)) phi x)) =
-        adDerivation B
-          (pointInCounitAlgebra B (HopfAlgebra.mapPoints (H := H) phi g))
-          (tangentScalarExtensionEquiv (R := R) (A := H) (B := B)
-            (GeneralLinear.scalarExtensionMap
-              (V := Module.Dual R (Bialgebra.CotangentSpace R H)) phi x)) :=
-      tangentScalarExtensionEquiv_adjointAction B _ _
-    _ = adDerivation B
-          (pointInCounitAlgebra B (HopfAlgebra.mapPoints (H := H) phi g))
-          (mapValue phi.hom
-            (tangentScalarExtensionEquiv (R := R) (A := H) (B := A) x)) := by
-      rw [GeneralLinear.scalarExtensionMap_eq_map, ← LinearMap.rTensor_def,
-        mapValue_tangentScalarExtensionEquiv phi.hom]
-    _ = mapValue phi.hom
-          (adDerivation A (pointInCounitAlgebra A g)
-            (tangentScalarExtensionEquiv (R := R) (A := H) (B := A) x)) := by
-      rw [pointInCounitAlgebra_mapPoints]
-      exact (mapValue_adDerivation phi.hom (pointInCounitAlgebra A g)
-        (tangentScalarExtensionEquiv (R := R) (A := H) (B := A) x)).symm
-    _ = mapValue phi.hom
-          (tangentScalarExtensionEquiv (R := R) (A := H) (B := A)
-            ((adjointAction A g).val x)) := by
-      rw [tangentScalarExtensionEquiv_adjointAction]
-    _ = tangentScalarExtensionEquiv (R := R) (A := H) (B := B)
-          (GeneralLinear.scalarExtensionMap
-            (V := Module.Dual R (Bialgebra.CotangentSpace R H)) phi
-              ((adjointAction A g).val x)) :=
-      by
-        rw [GeneralLinear.scalarExtensionMap_eq_map, ← LinearMap.rTensor_def]
-        exact mapValue_tangentScalarExtensionEquiv phi.hom _
+  rw [GeneralLinear.scalarExtensionMap_eq_map, ← LinearMap.rTensor_def]
+  rw [HopfAlgebra.mapPoints_apply, ← AlgHom.mapValue_apply]
+  simp only [hom_adjointAction]
+  exact (rTensor_adjointActionHom phi.hom g x).symm
 
 /-- The adjoint action on the base Lie algebra, expressed as a natural point representation on
 the dual of the augmentation cotangent space. -/
@@ -322,41 +328,70 @@ theorem adjointComodule_coact_apply
   unfold adjointComodule
   exact HopfAlgebra.PointRepresentation.toComodule_coact_apply _ x
 
+/-- The point action of the adjoint comodule agrees with the adjoint action on scalar
+extensions of the cotangent dual. -/
+theorem adjointComodule_endOfPoint_eq_adjointActionHom
+    (A : CommAlgCat.{w} R) (g : HopfAlgebra.points (H := H) A)
+    (x : A ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R H)) :
+    (letI := adjointComodule (R := R) (H := H)
+     Comodule.endOfPoint (Module.Dual R (Bialgebra.CotangentSpace R H)) g.ofConv x) =
+      (adjointActionHom A g).val x := by
+  let V := Module.Dual R (Bialgebra.CotangentSpace R H)
+  let : Comodule R H V := adjointComodule
+  -- Evaluate at the lifted universal point, where the categorical action is available.
+  let U := CommAlgCat.of R (ULift.{u} H)
+  let p : HopfAlgebra.points (H := H) U := toConv ULift.algEquiv.symm.toAlgHom
+  let φ : U →ₐ[R] A := g.ofConv.comp ULift.algEquiv.toAlgHom
+  have hφ : φ.comp p.ofConv = g.ofConv := by ext h; rfl
+  have hpoint : AlgHom.mapValue φ p = g := by rw [AlgHom.mapValue_apply, hφ, toConv_ofConv]
+  have huniv := HopfAlgebra.PointRepresentation.ofComodule_action_val_eq_endOfPoint
+    (adjointComodule (R := R) (H := H)) U p
+  have hrecover : HopfAlgebra.PointRepresentation.ofComodule (adjointComodule (R := R) (H := H)) =
+      adjointPointRepresentation := by
+    unfold adjointComodule
+    exact HopfAlgebra.PointRepresentation.ofComodule_toComodule _
+  rw [hrecover, adjointPointRepresentation_action, hom_adjointAction] at huniv
+  suffices he : Comodule.endOfPoint V g.ofConv = (adjointActionHom A g).val by
+    exact LinearMap.congr_fun he x
+  apply TensorProduct.AlgebraTensorModule.ext
+  intro a v
+  -- Naturality along φ transports both actions to A on tensors of the form 1 ⊗ v.
+  have hco := LinearMap.congr_fun (Comodule.rTensor_comp_endOfPoint V φ p.ofConv) (1 ⊗ₜ[R] v)
+  simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply, hφ, LinearMap.rTensor_tmul,
+    AlgHom.toLinearMap_apply, map_one] at hco
+  have had := rTensor_adjointActionHom φ p (1 ⊗ₜ[R] v)
+  rw [hpoint, LinearMap.rTensor_tmul, AlgHom.toLinearMap_apply, map_one] at had
+  rw [← huniv] at hco
+  have hone := hco.symm.trans had
+  -- Extend from 1 ⊗ v to a ⊗ v by A-linearity.
+  have ht : a ⊗ₜ[R] v = a • ((1 : A) ⊗ₜ[R] v) := by
+    rw [TensorProduct.smul_tmul', smul_eq_mul, mul_one]
+  rw [ht, (Comodule.endOfPoint V g.ofConv).map_smul, ((adjointActionHom A g).val).map_smul, hone]
+
+/-- A point acts on the corestricted adjoint comodule by the adjoint action of its
+precomposition with the bialgebra morphism. -/
+theorem adjointComodule_endOfPoint_corestrict_eq_adjointActionHom
+    {L : Type x} [CommSemiring L] [Bialgebra R L] (φ : H →ₐc[R] L)
+    (A : CommAlgCat.{w} R) (g : L →ₐ[R] A)
+    (z : A ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R H)) :
+    (letI := adjointComodule (R := R) (H := H)
+     letI := Comodule.Corestrict (M := Module.Dual R (Bialgebra.CotangentSpace R H)) φ.toCoalgHom
+     Comodule.endOfPoint (Module.Dual R (Bialgebra.CotangentSpace R H)) g z) =
+      (adjointActionHom A (toConv (g.comp φ.toAlgHom))).val z := by
+  let := adjointComodule (R := R) (H := H)
+  rw [Comodule.endOfPoint_corestrict φ, adjointComodule_endOfPoint_eq_adjointActionHom]
+
 /-- The point action of the adjoint comodule is convolution conjugation after the canonical
 scalar-extension identification of tangent vectors. -/
 theorem tangentScalarExtensionEquiv_adjointComodule_endOfPoint
-    (A : CommAlgCat.{max u v} R) (g : HopfAlgebra.points (H := H) A)
+    (A : CommAlgCat.{w} R) (g : HopfAlgebra.points (H := H) A)
     (x : A ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R H)) :
     tangentScalarExtensionEquiv (R := R) (A := H) (B := A)
         (letI := adjointComodule (R := R) (H := H)
          Comodule.endOfPoint (Module.Dual R (Bialgebra.CotangentSpace R H)) g.ofConv x) =
       adDerivation A (pointInCounitAlgebra A g)
         (tangentScalarExtensionEquiv (R := R) (A := H) (B := A) x) := by
-  let : Comodule R H (Module.Dual R (Bialgebra.CotangentSpace R H)) :=
-    adjointComodule (R := R) (H := H)
-  have haction := HopfAlgebra.PointRepresentation.ofComodule_action_val_eq_endOfPoint
-    (adjointComodule (R := R) (H := H)) A g
-  have hrecover :
-      HopfAlgebra.PointRepresentation.ofComodule
-          (adjointComodule (R := R) (H := H)) =
-        adjointPointRepresentation (R := R) (H := H) := by
-    unfold adjointComodule
-    exact HopfAlgebra.PointRepresentation.ofComodule_toComodule _
-  rw [hrecover, adjointPointRepresentation_action] at haction
-  rw [← haction]
-  exact tangentScalarExtensionEquiv_adjointAction A g x
-
-/-- The point action of the adjoint comodule agrees with the adjoint action on scalar
-extensions of the cotangent dual. -/
-theorem adjointComodule_endOfPoint_eq_adjointAction
-    (A : CommAlgCat.{max u v} R) (g : HopfAlgebra.points (H := H) A)
-    (x : A ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R H)) :
-    (letI := adjointComodule (R := R) (H := H)
-     Comodule.endOfPoint (Module.Dual R (Bialgebra.CotangentSpace R H)) g.ofConv x) =
-      (adjointAction A g).val x := by
-  apply (tangentScalarExtensionEquiv (R := R) (A := H) (B := A)).injective
-  exact (tangentScalarExtensionEquiv_adjointComodule_endOfPoint A g x).trans
-    (tangentScalarExtensionEquiv_adjointAction A g x).symm
+  rw [adjointComodule_endOfPoint_eq_adjointActionHom, tangentScalarExtensionEquiv_adjointActionHom]
 
 /-- The coordinate Hopf-algebra morphism opposite to the adjoint representation in a basis
 indexed by `Fin n`. -/

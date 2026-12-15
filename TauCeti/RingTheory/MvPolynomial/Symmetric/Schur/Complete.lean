@@ -119,6 +119,11 @@ theorem rowEntry_monotone (T : BoundedSSYT N μ) : Monotone (rowEntry T) := by
 def rowMultiset (T : BoundedSSYT N μ) : Multiset (Fin N) :=
   Finset.univ.val.map (rowEntry T)
 
+/-- Defining formula for `rowMultiset`. -/
+theorem rowMultiset_def (T : BoundedSSYT N μ) :
+    rowMultiset T = Finset.univ.val.map (rowEntry T) :=
+  (rfl)
+
 /-- A letter is used by the first row of a bounded tableau exactly when some column carries it. -/
 @[simp]
 theorem mem_rowMultiset {T : BoundedSSYT N μ} {x : Fin N} :
@@ -321,6 +326,13 @@ theorem rowMultisetEquiv_symm_apply (h : μ.colLen 0 ≤ 1) (s : Sym (Fin N) μ.
     (rowMultisetEquiv h).symm s
       = ofRowMultiset h s.val (s.property.trans (YoungDiagram.card_eq_rowLen_of_colLen_le_one h)) :=
   (rfl)
+
+/-- **A one-row bounded tableau is determined by its weight.** -/
+theorem weight_injective_of_colLen_le_one (h : μ.colLen 0 ≤ 1) :
+    Function.Injective (weight (N := N) (μ := μ)) := by
+  intro T U hw
+  exact (rowMultisetEquiv h).injective <| Sym.ext <| Multiset.toFinsupp.injective <| by
+    simpa only [rowMultisetEquiv_apply_coe, ← weight_eq_toFinsupp h] using hw
 
 end BoundedSSYT
 

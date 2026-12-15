@@ -102,6 +102,13 @@ theorem contDiff_primitive_of_contDiff [CompleteSpace E] {f : ℝ → E} {n : �
   exact contDiff_succ_iff_deriv.2
     ⟨differentiable_integral_of_continuous hf.continuous, by simp, by rwa [hd]⟩
 
+/-- **The primitive of a continuous function is `C¹`.** If `f : ℝ → E` is continuous, then its
+primitive `b ↦ ∫ t in a₀..b, f t` is `C¹`. This is the case `n = 0` of
+`intervalIntegral.contDiff_primitive_of_contDiff`. -/
+theorem _root_.Continuous.contDiff_primitive [CompleteSpace E] {f : ℝ → E} (hf : Continuous f)
+    (a₀ : ℝ) : ContDiff ℝ 1 fun b ↦ ∫ t in a₀..b, f t := by
+  simpa using contDiff_primitive_of_contDiff (n := 0) (contDiff_zero.2 hf) a₀
+
 /-- **Differentiation of a parametric primitive.** Let `f : H → ℝ → E` be jointly continuous and
 differentiable in its first variable, with derivative `f' x t` jointly continuous in `(x, t)`. Then
 the parametric primitive `(x, b) ↦ ∫ t in a₀..b, f x t` is strictly differentiable, with partial

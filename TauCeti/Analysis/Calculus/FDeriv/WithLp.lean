@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.Analysis.Normed.Lp.ProdLp
-public import TauCeti.Analysis.InnerProductSpace.NormDet
+public import TauCeti.Analysis.InnerProductSpace.NormDet.Basic
 public import TauCeti.Analysis.Normed.Lp.GraphDomain
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Inv
@@ -57,8 +57,6 @@ derivative of the graph parametrization `x ↦ (x, φ x)` of `φ : V → W` is t
   differentiable, with partial derivatives `A' B` and `A B'`, and is `Cⁿ` when `A` and `B` are.
 * `TauCeti.gradient_eq_toLp`: on the Euclidean plane, a function differentiable at `x` with
   derivative `a • fst + b • snd` (partial derivatives `a` and `b`) has gradient `(a, b)`.
-* `TauCeti.gradient_comp_withLp_snd`: a function of the second coordinate of a Euclidean product
-  has gradient `(0, ∇γ)`.
 * `DifferentiableAt.fderiv_withLp_snd`: the derivative of the second component of a map into
   the product is the second component of its derivative.
 * `WithLp.hasFDerivAt_inv_snd`: the derivative of the reciprocal `q ↦ q.snd⁻¹` of the last
@@ -227,23 +225,6 @@ theorem gradient_eq_toLp {f : WithLp 2 (ℝ × ℝ) → ℝ} {a b : ℝ} {x : Wi
   simp [mul_comm]
 
 end Separated
-
-open scoped Gradient in
-/-- On the Euclidean product `WithLp 2 (F × E)`, a function `γ` of the second coordinate alone has
-gradient `(0, ∇γ)` at every point. No differentiability is needed: otherwise both sides are zero. -/
-theorem gradient_comp_withLp_snd {F E : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
-    [CompleteSpace F] [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
-    (γ : E → ℝ) (x : WithLp 2 (F × E)) :
-    ∇ (fun z : WithLp 2 (F × E) ↦ γ z.snd) x = WithLp.toLp 2 (0, ∇ γ x.snd) := by
-  have h := (WithLp.sndL 2 ℝ F E).fderiv_comp_right_of_rightInverse
-    ((WithLp.prodContinuousLinearEquiv 2 ℝ F E).symm.toContinuousLinearMap ∘L
-      ContinuousLinearMap.inr ℝ F E) (fun _ ↦ by simp) γ x
-  have hcomp : (fun z : WithLp 2 (F × E) ↦ γ z.snd) = γ ∘ WithLp.sndL 2 ℝ F E := by
-    funext z
-    rw [Function.comp_apply, WithLp.sndL_apply]
-  refine ext_inner_right ℝ fun w ↦ ?_
-  rw [inner_gradient_left, hcomp, h, WithLp.prod_inner_apply]
-  simp [inner_gradient_left]
 
 section Graph
 

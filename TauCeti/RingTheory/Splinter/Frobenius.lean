@@ -11,15 +11,20 @@ public import TauCeti.RingTheory.MvPowerSeries.Frobenius
 public import TauCeti.RingTheory.Splinter.Basic
 
 import Mathlib.Algebra.Algebra.ZMod
+import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
+import Mathlib.Tactic.Algebraize
 import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.LinearAlgebra.Dual.DoubleDual
+import TauCeti.RingTheory.AdicCompletion.LocalRing
 import TauCeti.RingTheory.KrullDimension.Basic
+import TauCeti.RingTheory.KrullDimension.PowerSeries
 import TauCeti.RingTheory.LocalRing.CoefficientField
 import TauCeti.RingTheory.LocalRing.Frobenius
+import TauCeti.RingTheory.MvPowerSeries.FaithfullyFlat
 import TauCeti.RingTheory.RegularLocalRing.Basic
-import TauCeti.RingTheory.RegularLocalRing.Frobenius
 import TauCeti.RingTheory.RegularLocalRing.Kunz
 import TauCeti.RingTheory.RegularLocalRing.MvPowerSeries
+import TauCeti.RingTheory.Splinter.Descent
 import TauCeti.RingTheory.SplitAlgebra.Endomorphism
 
 /-!
@@ -39,25 +44,32 @@ Hochster's.
   (`TauCeti.SplitAlgebra.of_ne_zero_of_frobenius`) splits `S`. Freeness of Frobenius implies its
   flatness, so `R` is regular by Kunz's theorem, in particular a reduced Noetherian domain.
 
-Kunz's theorem in the other direction makes Frobenius flat on a regular local ring; it is free
-as soon as it is also finite. So every regular local ring of characteristic `p` whose Frobenius is
-finite is a splinter (`TauCeti.Splinter.of_finite_frobenius`). Power series in finitely many
-variables over a perfect field are free over their Frobenius, with the monomials of exponents
-below `p` as a basis, so they are splinters (`TauCeti.MvPowerSeries.splinter`). By the Cohen
-structure theorem a complete regular local ring of characteristic `p` with perfect residue field
-is such a power series ring, hence a splinter
-(`TauCeti.Splinter.of_isAdicComplete_of_perfectRing`).
+Power series in finitely many variables over a perfect field are free over their Frobenius, with
+the monomials of exponents below `p` as a basis, so they are splinters. Over an arbitrary field `k`
+of characteristic `p`, extending the coefficients to an algebraic closure `K` of `k` is faithfully
+flat (`RingHom.faithfullyFlat_mvPowerSeries_map`), and being a splinter descends along faithfully
+flat maps (`TauCeti.Splinter.of_faithfullyFlat`). So `k⟦X₁, …, X_n⟧` is a splinter
+(`TauCeti.MvPowerSeries.splinter`). By the Cohen structure theorem every complete regular local
+ring of characteristic `p` is such a power series ring, hence a splinter.
+
+A regular local ring is faithfully flat under its completion, which is again regular, so every
+regular local ring of characteristic `p` is a splinter (`TauCeti.Splinter.of_isRegularLocalRing`).
+Being a splinter is detected at maximal ideals (`TauCeti.Splinter.of_localization_maximal`), which
+gives the **direct summand theorem in characteristic `p`**: every noetherian regular ring of
+characteristic `p` is a splinter (`TauCeti.Splinter.of_isRegularRing`). The perfect residue field
+needed by Frobenius is reached by a faithfully flat extension of the complete ring, which is the
+completion and residue field reduction of André and Bhatt in this case.
 
 ## Main results
 
 * `TauCeti.Splinter.of_free_frobenius`: a Noetherian local ring of characteristic `p` that is free
   over its Frobenius is a splinter.
-* `TauCeti.Splinter.of_finite_frobenius`: a regular local ring of characteristic `p` with finite
-  Frobenius is a splinter.
-* `TauCeti.MvPowerSeries.splinter`: `k⟦X₁, …, X_n⟧` is a splinter for a perfect field `k` of
+* `TauCeti.MvPowerSeries.splinter`: `k⟦X₁, …, X_n⟧` is a splinter for a field `k` of
   characteristic `p`.
-* `TauCeti.Splinter.of_isAdicComplete_of_perfectRing`: a complete regular local ring of
-  characteristic `p` with perfect residue field is a splinter.
+* `TauCeti.Splinter.of_isRegularLocalRing`: a regular local ring of characteristic `p` is a
+  splinter.
+* `TauCeti.Splinter.of_isRegularRing`: **the direct summand theorem in characteristic `p`**, every
+  noetherian regular ring of characteristic `p` is a splinter.
 
 ## References
 
@@ -89,33 +101,54 @@ theorem Splinter.of_free_frobenius [IsLocalRing R] [IsNoetherianRing R]
   exact SplitAlgebra.of_ne_zero_of_frobenius p h
     (iInf_map_iterateFrobenius_maximalIdeal_eq_bot p) (l := l) fun h0 ↦ hl (by simp [h0])
 
-/-- **The direct summand theorem for F-finite regular local rings.** A regular local ring of prime
-characteristic `p` whose Frobenius is finite is a splinter. -/
-theorem Splinter.of_finite_frobenius [IsRegularLocalRing R] (h : (frobenius R p).Finite) :
-    Splinter R :=
-  of_free_frobenius p (.of_flat_of_finite (IsRegularLocalRing.flat_frobenius p) h)
+/-- **Power series over a field of characteristic `p` are splinters.** For a field `k` of prime
+characteristic `p` and finitely many variables, `k⟦X₁, …, X_n⟧` is a splinter. Over an algebraic
+closure `K` of `k` the power series ring is free over its Frobenius, and `k⟦X₁, …, X_n⟧` is
+faithfully flat under it. -/
+theorem MvPowerSeries.splinter (k σ : Type*) [Field k] [CharP k p] [Finite σ] :
+    Splinter (MvPowerSeries σ k) := by
+  let K := AlgebraicClosure k
+  have hK : Splinter (MvPowerSeries σ K) :=
+    Splinter.of_free_frobenius p (_root_.MvPowerSeries.free_frobenius p)
+  have hf := RingHom.faithfullyFlat_mvPowerSeries_map (σ := σ) (algebraMap k K)
+  algebraize [_root_.MvPowerSeries.map (σ := σ) (algebraMap k K)]
+  exact Splinter.of_faithfullyFlat _ hK
 
-/-- **Power series over a perfect field are splinters.** For a perfect field `k` of prime
-characteristic `p` and finitely many variables, `k⟦X₁, …, X_n⟧` is a splinter. -/
-theorem MvPowerSeries.splinter (k σ : Type*) [Field k] [CharP k p] [PerfectRing k p]
-    [Finite σ] : Splinter (MvPowerSeries σ k) :=
-  Splinter.of_free_frobenius p (_root_.MvPowerSeries.free_frobenius p)
-
-/-- **The direct summand theorem for complete regular local rings with perfect residue field.** A
-complete regular local ring of prime characteristic `p` whose residue field is perfect is a
-splinter. By the Cohen structure theorem it is a power series ring over its residue field. -/
-theorem Splinter.of_isAdicComplete_of_perfectRing [IsRegularLocalRing R]
-    [IsAdicComplete (maximalIdeal R) R] [PerfectRing (ResidueField R) p] : Splinter R := by
+include p in
+/-- A complete regular local ring of prime characteristic `p` is a splinter. By the Cohen structure
+theorem it is a power series ring over its residue field. -/
+private theorem Splinter.of_isAdicComplete [IsRegularLocalRing R]
+    [IsAdicComplete (maximalIdeal R) R] : Splinter R := by
   let := ZMod.algebra R p
   obtain ⟨-, -, φ, hφ, -, -⟩ := exists_surjective_mvPowerSeries_spanFinrank (ZMod p) R
     (maximalIdeal R).fg_of_isNoetherianRing
   have : CharP (ResidueField R) p := charP_of_ringHom_of_prime (residue R) p
   -- The Cohen presentation `φ` is injective: a nonzero kernel would make the dimension of `R`
-  -- smaller than that of the power series ring, which is at most `spanFinrank 𝔪 = dim R`.
+  -- smaller than that of the power series ring, which is `spanFinrank 𝔪 = dim R`.
   have hinj : Function.Injective φ :=
-    (RingHom.injective_iff_ringKrullDim_le_of_surjective φ hφ).2
-      ((MvPowerSeries.ringKrullDim_le_natCard _ _).trans
-        (by simp [IsRegularLocalRing.spanFinrank_maximalIdeal]))
+    (RingHom.injective_iff_ringKrullDim_le_of_surjective φ hφ).2 <| by
+      simp [MvPowerSeries.ringKrullDim_of_isNoetherianRing_of_finite,
+        IsRegularLocalRing.spanFinrank_maximalIdeal]
   exact (MvPowerSeries.splinter p _ _).of_ringEquiv (RingEquiv.ofBijective φ ⟨hinj, hφ⟩)
+
+include p in
+/-- **The direct summand theorem for regular local rings of characteristic `p`.** A regular local
+ring of prime characteristic `p` is a splinter: its completion is a complete regular local ring,
+and faithfully flat over it. -/
+theorem Splinter.of_isRegularLocalRing [IsRegularLocalRing R] : Splinter R := by
+  let Rc := AdicCompletion (maximalIdeal R) R
+  have : Module.FaithfullyFlat R Rc := .of_flat_of_isLocalHom
+  have : CharP Rc p := charP_of_injective_algebraMap (FaithfulSMul.algebraMap_injective R Rc) p
+  exact of_faithfullyFlat Rc (of_isAdicComplete p)
+
+include p in
+/-- **The direct summand theorem in characteristic `p`.** Every noetherian regular ring of prime
+characteristic `p` is a splinter: every finite algebra with injective structure map has a linear
+retraction of its unit map. -/
+theorem Splinter.of_isRegularRing [IsRegularRing R] : Splinter R :=
+  of_localization_maximal fun m _ ↦
+    have : CharP (Localization.AtPrime m) p :=
+      charP_of_ringHom_of_prime (algebraMap R (Localization.AtPrime m)) p
+    of_isRegularLocalRing p
 
 end TauCeti

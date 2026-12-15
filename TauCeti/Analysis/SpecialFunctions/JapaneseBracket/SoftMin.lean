@@ -11,6 +11,7 @@ public import Mathlib.Analysis.SpecialFunctions.Sqrt
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Defs
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
 import TauCeti.Analysis.Calculus.FDeriv.Norm
+import TauCeti.Analysis.SpecialFunctions.Log.SumExp.Basic
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Deriv
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Exp
 
@@ -93,31 +94,27 @@ theorem softMinDist_empty (b : ℝ) (z : E) : softMinDist b (∅ : Finset E) z =
 theorem softMinDist_singleton (b : ℝ) (a z : E) : softMinDist b {a} z = √(b + ‖z - a‖ ^ 2) := by
   simp [softMinDist_def]
 
-/-- The sum of exponentials inside `softMinDist` is positive for a nonempty set. -/
-private theorem sum_exp_pos (hs : s.Nonempty) :
-    0 < ∑ a ∈ s, Real.exp (-√(b + ‖z - a‖ ^ 2)) :=
-  Finset.sum_pos (fun _ _ ↦ Real.exp_pos _) hs
-
 /-- The soft minimum is continuous for every `b`; for `b > 0` it is even smooth
 (`contDiff_softMinDist`). -/
 theorem continuous_softMinDist (b : ℝ) (s : Finset E) : Continuous (softMinDist b s) := by
   rcases s.eq_empty_or_nonempty with rfl | hs
   · simpa [funext fun z : E ↦ softMinDist_empty b z] using continuous_const (y := (0 : ℝ))
   rw [funext (softMinDist_def b s)]
-  exact (Continuous.log (by fun_prop) fun t ↦ (sum_exp_pos hs).ne').neg
+  exact (Continuous.log (by fun_prop) fun t ↦ (s.sum_exp_pos hs _).ne').neg
 
 /-- The weight `exp (Φ(z) - √(b + ‖z - a‖²))` of a center `a` is its exponential
 `exp (-√(b + ‖z - a‖²))` divided by the sum inside `softMinDist`. -/
 private theorem exp_softMinDist_sub_sqrt (hs : s.Nonempty) (a : E) :
     Real.exp (softMinDist b s z - √(b + ‖z - a‖ ^ 2)) =
       (∑ a' ∈ s, Real.exp (-√(b + ‖z - a'‖ ^ 2)))⁻¹ * Real.exp (-√(b + ‖z - a‖ ^ 2)) := by
-  rw [sub_eq_add_neg, Real.exp_add, softMinDist_def, Real.exp_neg, Real.exp_log (sum_exp_pos hs)]
+  rw [sub_eq_add_neg, Real.exp_add, softMinDist_def, Real.exp_neg,
+    Real.exp_log (s.sum_exp_pos hs _)]
 
 /-- The weights `exp (Φ(z) - √(b + ‖z - a‖²))` of the centers of a nonempty set sum to one. -/
 theorem sum_exp_softMinDist_sub_sqrt (hs : s.Nonempty) (b : ℝ) (z : E) :
     ∑ a ∈ s, Real.exp (softMinDist b s z - √(b + ‖z - a‖ ^ 2)) = 1 := by
   simp_rw [exp_softMinDist_sub_sqrt hs, ← Finset.mul_sum]
-  exact inv_mul_cancel₀ (sum_exp_pos hs).ne'
+  exact inv_mul_cancel₀ (s.sum_exp_pos hs _).ne'
 
 /-- The soft minimum is at most each regularized distance. -/
 theorem softMinDist_le_sqrt (ha : a ∈ s) : softMinDist b s z ≤ √(b + ‖z - a‖ ^ 2) := by
@@ -136,7 +133,7 @@ theorem sub_log_card_le_softMinDist {r : ℝ} (hs : s.Nonempty)
   have hle : ∑ a ∈ s, Real.exp (-√(b + ‖z - a‖ ^ 2)) ≤ s.card * Real.exp (-r) := by
     simpa using Finset.sum_le_card_nsmul s _ _ fun a ha ↦ Real.exp_le_exp.2 (neg_le_neg (hr a ha))
   have hc : (0 : ℝ) < s.card := by exact_mod_cast hs.card_pos
-  have := Real.log_le_log (sum_exp_pos hs) hle
+  have := Real.log_le_log (s.sum_exp_pos hs _) hle
   rw [Real.log_mul hc.ne' (Real.exp_pos _).ne', Real.log_exp] at this
   rw [softMinDist_def]
   linarith
@@ -269,7 +266,7 @@ theorem contDiff_softMinDist (hb : 0 < b) (s : Finset E) {n : WithTop ℕ∞} :
   · simpa [funext fun z : E ↦ softMinDist_empty b z] using contDiff_const (c := (0 : ℝ))
   have hS : ContDiff ℝ n fun t : E ↦ ∑ a ∈ s, Real.exp (-√(b + ‖t - a‖ ^ 2)) :=
     ContDiff.sum fun a _ ↦ (contDiff_sqrt_add_norm_sub_sq hb a).neg.exp
-  exact (hS.log fun t ↦ (sum_exp_pos hs).ne').neg
+  exact (hS.log fun t ↦ (s.sum_exp_pos hs _).ne').neg
 
 /-- **The derivative of the soft minimum.** It is the convex combination of the derivatives
 `(√(b + ‖z - a‖²))⁻¹ • ⟪z - a, ·⟫` of the regularized distances, with the weights
@@ -281,7 +278,7 @@ theorem hasFDerivAt_softMinDist (hb : 0 < b) (s : Finset E) (z : E) :
         ((√(b + ‖z - a‖ ^ 2))⁻¹ • innerSL ℝ (z - a))) z := by
   rcases s.eq_empty_or_nonempty with rfl | hs
   · simpa [funext fun z : E ↦ softMinDist_empty b z] using hasFDerivAt_const (0 : ℝ) z
-  refine ((hasFDerivAt_sum_exp hb s z).log (sum_exp_pos hs).ne').fun_neg.congr_fderiv ?_
+  refine ((hasFDerivAt_sum_exp hb s z).log (s.sum_exp_pos hs _).ne').fun_neg.congr_fderiv ?_
   simp_rw [exp_softMinDist_sub_sqrt hs, Finset.smul_sum, smul_neg, Finset.sum_neg_distrib, neg_neg,
     smul_smul, mul_assoc]
 

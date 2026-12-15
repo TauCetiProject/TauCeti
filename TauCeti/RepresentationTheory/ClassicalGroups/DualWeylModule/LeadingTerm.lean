@@ -434,6 +434,24 @@ theorem degree_lastRowEquiv_add_le (hf : f ∈ dualWeylModule R (N + 1) d) (hf0 
       simp [hP]
     · rfl
 
+/-- The column degrees of a nonzero dual Weyl polynomial are weakly decreasing. -/
+theorem antitone_of_mem_dualWeylModule {f : MvPolynomial (Fin N × Fin n) R}
+    (hf : f ∈ dualWeylModule R N d) (hf0 : f ≠ 0) : Antitone d := by
+  cases N with
+  | zero =>
+    obtain ⟨m, hm⟩ := Finset.ne_empty_iff_nonempty.mp (support_eq_empty.not.mpr hf0)
+    have hzero (i : Fin n) : d i = 0 := by
+      simpa using (sum_apply_eq_of_mem_support hf hm i).symm
+    simp only [Antitone, hzero, le_refl, implies_true]
+  | succ N =>
+    cases n with
+    | zero => exact fun i => Fin.elim0 i
+    | succ n =>
+      apply Fin.antitone_iff_succ_le.mpr
+      intro i
+      have h := degree_lastRowEquiv_add_le hf hf0 (i := i.castSucc) (j := i.succ) (by simp)
+      omega
+
 end CommRing
 
 end DualWeylModule

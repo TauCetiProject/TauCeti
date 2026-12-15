@@ -15,7 +15,8 @@ public import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 The degree of the compositum of two intermediate fields is at most the product of their degrees
 (`IntermediateField.finrank_sup_le`). This file iterates that bound over finitely many
 intermediate fields, and deduces that adjoining finitely many elements gives an extension of
-degree at most the product of the degrees of their minimal polynomials.
+degree at most the product of the degrees of their minimal polynomials. In a finite extension
+`L / K`, the degree `[L : K(x)]` is `[L : K] / deg x`.
 
 Neither bound needs an algebraicity hypothesis: an infinite-dimensional compositum has `finrank`
 equal to `0`, and so does the minimal polynomial of a transcendental element.
@@ -36,6 +37,8 @@ result needs the algebraicity hypothesis. It is the step used in the tower law f
 * `IntermediateField.finrank_biSup_le_prod`, `IntermediateField.finrank_iSup_le_prod`:
   `[⨆ i, Eᵢ : K] ≤ ∏ i, [Eᵢ : K]` for finitely many intermediate fields `Eᵢ`.
 * `IntermediateField.finrank_adjoin_range_le_prod`: `[K(x₁, …, xₙ) : K] ≤ ∏ i, deg xᵢ`.
+* `IntermediateField.finrank_div_natDegree_minpoly`: `[L : K] / deg x = [L : K(x)]` for `x` in a
+  finite extension `L / K`.
 * `IntermediateField.extendScalars_sup_right_eq_adjoin`: `D(A)` is `A ⊔ D` viewed over `D`.
 * `IntermediateField.relfinrank_sup_le_finrank`: `[C(M) : C] ≤ [M : K]` for any intermediate
   field `C` and finite `M`.
@@ -91,6 +94,11 @@ theorem finrank_adjoin_range_le_prod [Fintype ι] (x : ι → L) :
       simpa using (IsIntegral.of_finite K (AdjoinSimple.gen K (x i))).map (val K⟮x i⟯)
     rw [finrank_of_not_finite this]
     exact Nat.zero_le _
+
+/-- For `x` in a finite extension `L / K`, `[L : K] / deg (minpoly K x) = [L : K⟮x⟯]`. -/
+theorem finrank_div_natDegree_minpoly [FiniteDimensional K L] (x : L) :
+    finrank K L / (minpoly K x).natDegree = finrank K⟮x⟯ L := by
+  rw [← adjoin.finrank (.of_finite K x), finrank_div_finrank_cancel_left_of_nontrivial]
 
 section Tower
 

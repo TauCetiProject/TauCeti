@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.LocallyConvex.SeparatingDual
 public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 public import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
-import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
+import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 
 /-!
@@ -26,6 +26,8 @@ with `F`. The canonical identification relates their vanishing, injectivity and 
   equation.
 * `TauCeti.mvfderiv_eq_fderiv_apply`: on normed spaces, `mvfderiv` applied to a tangent vector is
   `fderiv` applied to it.
+* `TauCeti.mvfderiv_apply_one_eq_deriv`: on the scalar field, `mvfderiv` applied to `1` is
+  `deriv`.
 * `HasFDerivAt.mfderiv_apply`: on normed spaces, the manifold derivative of a map with Fréchet
   derivative `f'` applies `f'` through the tangent-space identifications.
 * `TauCeti.mvfderiv_apply_eval`: the derivative of evaluation `a ↦ a u` of continuous linear maps
@@ -35,9 +37,11 @@ with `F`. The canonical identification relates their vanishing, injectivity and 
 * `TauCeti.mvfderiv_comp_chartAt_apply`: the chain rule through a chart, with the tangent vector
   read in the tangent trivialization.
 * `TauCeti.mvfderiv_scalar_comp`: the chain rule `d(φ ∘ g) = φ'(g x) • dg` for scalar `φ`.
-* `ContinuousLinearMap.mvfderiv_comp_apply`: the chain rule when the outer map is continuous
-  linear. For a continuous linear equivalence, `ContinuousLinearEquiv.mvfderiv_comp_apply`
-  requires no differentiability hypothesis.
+* `ContinuousLinearMap.mvfderiv_comp` and `ContinuousLinearMap.mvfderiv_comp_apply`: the chain
+  rule when the outer map is continuous linear. For a continuous linear equivalence,
+  `ContinuousLinearEquiv.mvfderiv_comp_apply` requires no differentiability hypothesis.
+* `ContinuousLinearMap.mvfderiv_comp_modelWithCorners_apply`: the derivative of a continuous linear
+  map `L` composed with a model with corners is `L`.
 * `ContinuousLinearMap.mfderiv_iterate`, `ContinuousLinearMap.mfderiv_iterate_apply`: the
   derivative of the `n`-th iterate of a continuous linear map `A` is `A ^ n` at every point.
 * `MDifferentiableAt.mvfderiv_prod_eq_add_apply`: the vector-valued derivative on a product
@@ -65,9 +69,11 @@ with `F`. The canonical identification relates their vanishing, injectivity and 
   of a component of a map into a product of normed spaces is that component of the derivative.
 * `TauCeti.mvfderiv_apply`: the derivative of a component of a function into a finite product is
   the component of its derivative, and `TauCeti.mvfderiv_apply_apply` is its evaluated form.
-* `mvfderiv_apply_eq_mfderiv_apply`: evaluating `mvfderiv` agrees with evaluating `mfderiv`.
-* `Submodule.map_mvfderiv_eq_map_mfderiv`: both derivatives have the same image of a tangent
-  submodule.
+* `mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply`,
+  `mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply`: evaluating `mvfderiv` is evaluating
+  `mfderiv` and applying the canonical tangent-space identification, with both sides of one type.
+* `Submodule.map_mvfderiv`: the image of a tangent submodule under `mvfderiv` is the image under
+  the canonical tangent-space identification of its image under `mfderiv`.
 * `TauCeti.mvfderiv_const_smul`: `mvfderiv` commutes with multiplication by a constant scalar.
 * `TauCeti.mvfderiv_const_smul_field`: the same for a scalar in a division semiring, without a
   differentiability hypothesis.
@@ -89,6 +95,10 @@ with `F`. The canonical identification relates their vanishing, injectivity and 
 * `Filter.EventuallyEq.mvfderiv_eq`: `mvfderiv` depends only on the germ of the function.
 * `TauCeti.mvfderiv_apply_of_eventuallyEq_extChartAt`: a map with the germ of the extended chart
   at `x` has the identity as derivative at `x`.
+* `TauCeti.mvfderiv_modelWithCorners_apply`: the derivative of a model with corners is the
+  identity.
+* `TauCeti.mvfderiv_eq_fderivWithin_range`: the derivative at `x` of a map differentiable at
+  `x` is the derivative of its coordinate expression within the range of the model with corners.
 * `TauCeti.mvfderiv_eq_fderivWithin_extChartAt_target`: the derivative at `x` of a map
   differentiable at `x` is the derivative of its coordinate expression within the extended chart
   target.
@@ -138,6 +148,12 @@ theorem mvfderiv_eq_fderiv_apply (f : F → F') (x : F) (v : TangentSpace 𝓘(�
   rw [mvfderiv_eq_fderiv, ContinuousLinearMap.comp_apply]
   exact congrArg _ (NormedSpace.fromTangentSpace_apply (𝕜 := 𝕜) x v)
 
+/-- On the scalar field, the vector-valued manifold derivative of a function applied to `1` is its
+derivative. -/
+theorem mvfderiv_apply_one_eq_deriv (f : 𝕜 → F') (x : 𝕜) :
+    mvfderiv 𝓘(𝕜) f x (1 : 𝕜) = deriv f x :=
+  (mvfderiv_eq_fderiv_apply f x (1 : 𝕜)).trans (fderiv_apply_one_eq_deriv ..)
+
 /-- For a map between normed spaces with Fréchet derivative `f'` at `x`, the manifold derivative
 at `x` applies `f'` to a tangent vector, read through the model-space tangent identifications. -/
 theorem _root_.HasFDerivAt.mfderiv_apply {f : F → F'} {f' : F →L[𝕜] F'} {x : F}
@@ -157,28 +173,39 @@ theorem mvfderiv_apply_eval (u : F) (a γ : F →L[𝕜] F') :
   rw [show (fun b : F →L[𝕜] F' ↦ b u) = ContinuousLinearMap.apply 𝕜 F' u from rfl,
     ContinuousLinearMap.fderiv, ContinuousLinearMap.apply_apply]
 
-/-- For a normed vector-space target, evaluating `mvfderiv` agrees with evaluating
-`mfderiv` under the canonical tangent-space identification. -/
-@[simp] theorem _root_.mvfderiv_apply_eq_mfderiv_apply
+/-- For a normed vector-space target, `mvfderiv` applied to a tangent vector is the canonical
+tangent-space identification applied to `mfderiv` of that vector. Both sides have type `F`, so
+this is the form to rewrite with. -/
+theorem _root_.mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply
     (f : M → F) (x : M) (v : TangentSpace I x) :
-    mvfderiv I f x v = mfderiv I 𝓘(𝕜, F) f x v := by
-  rw [mvfderiv, ContinuousLinearMap.comp_apply]
-  exact NormedSpace.fromTangentSpace_apply _ _
+    mvfderiv I f x v = NormedSpace.fromTangentSpace (f x) (mfderiv I 𝓘(𝕜, F) f x v) := rfl
 
-/-- The image of a tangent submodule under the vector-valued derivative agrees with its image
-under the manifold derivative into the self model of the target. -/
-@[simp] theorem _root_.Submodule.map_mvfderiv_eq_map_mfderiv {x : M}
-    (S : Submodule 𝕜 (TangentSpace I x)) (f : M → F) :
-    S.map (mvfderiv I f x).toLinearMap = S.map (mfderiv I 𝓘(𝕜, F) f x).toLinearMap := by
-  exact congrArg (fun A : TangentSpace I x →ₗ[𝕜] F ↦ S.map A)
-    (LinearMap.ext fun v ↦ mvfderiv_apply_eq_mfderiv_apply f x v)
+/-- For a normed vector-space target, `mfderiv` applied to a tangent vector is the inverse
+canonical tangent-space identification applied to `mvfderiv` of that vector. Both sides lie in
+the tangent space of `F` at `f x`. -/
+theorem _root_.mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply
+    (f : M → F) (x : M) (v : TangentSpace I x) :
+    mfderiv I 𝓘(𝕜, F) f x v = (NormedSpace.fromTangentSpace (f x)).symm (mvfderiv I f x v) := rfl
+
+/-- The image of a tangent submodule under the vector-valued derivative is the image of its image
+under the manifold derivative, under the canonical identification of the target tangent space with
+its model. -/
+theorem _root_.Submodule.map_mvfderiv {x : M} (S : Submodule 𝕜 (TangentSpace I x)) (f : M → F) :
+    S.map (mvfderiv I f x).toLinearMap =
+      (S.map (mfderiv I 𝓘(𝕜, F) f x).toLinearMap).map
+        (NormedSpace.fromTangentSpace (f x)).toLinearMap := by
+  have h : (mvfderiv I f x).toLinearMap =
+      (NormedSpace.fromTangentSpace (f x)).toLinearMap ∘ₗ (mfderiv I 𝓘(𝕜, F) f x).toLinearMap :=
+    LinearMap.ext (mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply f x)
+  rw [h, Submodule.map_comp]
 
 /-- The derivative at `x` of a vector-valued function, read in the target space, depends only on
 the germ of the function at `x`. -/
 theorem _root_.Filter.EventuallyEq.mvfderiv_eq {f₁ f : M → F} {x : M} (hf : f₁ =ᶠ[𝓝 x] f) :
     mvfderiv I f₁ x = mvfderiv I f x := by
   ext v
-  rw [mvfderiv_apply_eq_mfderiv_apply, mvfderiv_apply_eq_mfderiv_apply, hf.mfderiv_eq]
+  rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+    mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, hf.mfderiv_eq]
   -- `tangentSpaceCast` identifies two tangent spaces of `F`, both of which are `F` itself.
   rfl
 
@@ -201,6 +228,21 @@ theorem mvfderiv_apply_of_eventuallyEq_extChartAt {f : M → E} {x : M}
   -- Both tangent identifications are the identity of `E` across type synonyms.
   rfl
 
+/-- The derivative of a model with corners `I`, as a map from its model space into `E`, is the
+identity at every point, including the points of the boundary of its range. -/
+theorem mvfderiv_modelWithCorners_apply (x : H) (v : TangentSpace I x) : mvfderiv I I x v = v :=
+  -- On the model space, the preferred extended chart is the model embedding itself.
+  mvfderiv_apply_of_eventuallyEq_extChartAt (.of_eq (extChartAt_self_eq (I := I)).symm) v
+
+/-- The manifold derivative of a vector-valued map differentiable at `x` is the Fréchet derivative
+of its coordinate expression within the range of the model with corners. -/
+theorem mvfderiv_eq_fderivWithin_range {f : M → F} {x : M}
+    (hf : MDifferentiableAt I 𝓘(𝕜, F) f x) :
+    mvfderiv I f x =
+      fderivWithin 𝕜 (f ∘ (extChartAt I x).symm) (Set.range I) (extChartAt I x x) := by
+  simpa only [writtenInExtChartAt, extChartAt_model_space_eq_id, PartialEquiv.refl_coe,
+    Function.id_comp] using hf.mvfderiv
+
 /-- The derivative at `x` of a vector-valued map differentiable at `x` is the derivative within the
 extended chart target of its coordinate expression. -/
 theorem mvfderiv_eq_fderivWithin_extChartAt_target {f : M → F} {x : M}
@@ -219,7 +261,7 @@ theorem mvfderiv_comp_apply_of_differentiableAt {g : M → F} {φ : F → F'} {x
     mvfderiv I (φ ∘ g) x v = fderiv 𝕜 φ (g x) (mvfderiv I g x v) := by
   rw [mvfderiv_comp_apply x hφ.mdifferentiableAt hg, mvfderiv_eq_fderiv,
     ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
-    NormedSpace.fromTangentSpace_apply, mvfderiv_apply_eq_mfderiv_apply]
+    mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply]
 
 /-- **The chain rule through a chart.** On a manifold modelled on a normed space `E` without
 boundary, the derivative at `x` of a function read in the chart at `c` is the derivative of its
@@ -262,6 +304,19 @@ theorem _root_.ContinuousLinearMap.mvfderiv_comp_apply (L : F →L[𝕜] F') {g 
     (hg : MDiffAt g x) (v : TangentSpace I x) :
     mvfderiv I (L ∘ g) x v = L (mvfderiv I g x v) := by
   rw [mvfderiv_comp_apply_of_differentiableAt L.differentiableAt hg, ContinuousLinearMap.fderiv]
+
+/-- The chain rule for a vector-valued function on a manifold followed by a continuous linear map:
+the derivative of `L ∘ g` is `L` composed with the derivative of `g`. -/
+theorem _root_.ContinuousLinearMap.mvfderiv_comp (L : F →L[𝕜] F') {g : M → F} {x : M}
+    (hg : MDiffAt g x) : mvfderiv I (L ∘ g) x = L.comp (mvfderiv I g x) :=
+  ContinuousLinearMap.ext (L.mvfderiv_comp_apply hg)
+
+/-- The derivative of a continuous linear map `L` composed with a model with corners `I` is `L` at
+every point, including the points of the boundary of the range of `I`. -/
+theorem _root_.ContinuousLinearMap.mvfderiv_comp_modelWithCorners_apply (L : E →L[𝕜] F) (x : H)
+    (v : TangentSpace I x) : mvfderiv I (L ∘ I) x v = L v := by
+  rw [L.mvfderiv_comp_apply (I.contMDiff.mdifferentiableAt (n := 1) one_ne_zero) v,
+    mvfderiv_modelWithCorners_apply]
 
 /-- Postcomposing by a continuous linear equivalence commutes with the vector-valued
 manifold derivative, evaluated on a tangent vector. Both derivatives are zero when `g` is
@@ -634,7 +689,7 @@ theorem mvfderiv_fun_sum {ι : Type*} {u : Finset ι} {f : ι → M → F} {x : 
   have hH : HasMFDerivAt I 𝓘(𝕜, F) (∑ i ∈ u, f i) x (∑ i ∈ u, mvfderiv I (f i) x) :=
     HasMFDerivAt.sum fun i hi ↦ (hf i hi).hasMFDerivAt
   ext v
-  rw [hfun, mvfderiv_apply_eq_mfderiv_apply, hH.mfderiv]
+  rw [hfun, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, hH.mfderiv]
   -- The tangent spaces of `F` in which `mfderiv` takes values are `F` itself.
   rfl
 
@@ -665,9 +720,12 @@ theorem range_mvfderiv_eq_top_of_mfderiv_ne_zero {g : M → 𝕜} {x : M}
 if its manifold derivative is. -/
 theorem injective_mvfderiv_iff {g : M → F} {x : M} :
     Function.Injective (mvfderiv I g x) ↔ Function.Injective (mfderiv I 𝓘(𝕜, F) g x) := by
-  refine ⟨fun h v w hvw ↦ h (by rwa [mvfderiv_apply_eq_mfderiv_apply,
-    mvfderiv_apply_eq_mfderiv_apply]), fun h v w hvw ↦ h ?_⟩
-  rwa [← mvfderiv_apply_eq_mfderiv_apply, ← mvfderiv_apply_eq_mfderiv_apply]
+  refine ⟨fun h v w hvw ↦ h ?_,
+    fun h v w hvw ↦ h ((NormedSpace.fromTangentSpace (g x)).injective ?_)⟩
+  · rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+      mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, hvw]
+  · rwa [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+      mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply] at hvw
 
 /-- A vector-valued function whose derivative does not vanish on some tangent vector is
 differentiable there. -/

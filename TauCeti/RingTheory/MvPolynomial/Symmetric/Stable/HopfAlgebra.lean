@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Bialgebra
 public import Mathlib.RingTheory.HopfAlgebra.Primitive
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Omega
 import TauCeti.Algebra.HopfAlgebra.Antipode
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Complete.Elementary
 
@@ -23,10 +24,28 @@ The antipode is constructed on the free elementary generators. The identity
 characteristic. The involutivity theorem for commutative Hopf algebras then gives
 its values on the complete homogeneous functions.
 
+On a symmetric function `f` of degree `n` the antipode is `S f = (-1)^n ω f`
+(`TauCeti.SymmetricFunction.antipode_of`): both `ω ∘ S` and the substitution `xᵢ ↦ -xᵢ` in every
+finite alphabet are algebra homomorphisms sending `e_n` to `(-1)^n e_n`, and the substitution
+multiplies a form of degree `n` by `(-1)^n`.
+
+## Main results
+
+* `TauCeti.SymmetricFunction.instHopfAlgebra`: the Hopf algebra structure on `Λ_R`.
+* `TauCeti.SymmetricFunction.antipode_of_stableEsymm`,
+  `TauCeti.SymmetricFunction.antipode_of_stableHsymm`: `S(e_n) = (-1)^n h_n` and
+  `S(h_n) = (-1)^n e_n`.
+* `TauCeti.SymmetricFunction.isPrimitiveElem_of_stablePsum`,
+  `TauCeti.SymmetricFunction.antipode_of_stablePsum`: the positive power sums are primitive, so
+  `S(p_n) = -p_n`.
+* `TauCeti.SymmetricFunction.antipode_of`: `S f = (-1)^n ω f` in degree `n`.
+
 ## References
 
 * [I. G. Macdonald, *Symmetric Functions and Hall Polynomials*][macdonald1995],
   Chapter I, Section 5, Example 25.
+* D. Grinberg, V. Reiner, *Hopf algebras in combinatorics*, Section 2.4: the antipode and the
+  involution `ω`.
 * The construction uses Mathlib's `HopfAlgebra.ofAlgHom` and the existing
   `TauCeti.SymmetricFunction.instBialgebra`.
 -/
@@ -122,14 +141,45 @@ theorem antipode_of_stableHsymm (n : ℕ) :
       simp [← mul_assoc, ← mul_pow]
     _ = _ := by rw [h]
 
+/-- **The positive power sums are primitive**: `ε(p_n) = 0` and `Δ(p_n) = 1 ⊗ p_n + p_n ⊗ 1`. -/
+theorem isPrimitiveElem_of_stablePsum {n : ℕ} (hn : n ≠ 0) :
+    Bialgebra.IsPrimitiveElem R (DirectSum.of _ n (stablePsum R hn) : SymmetricFunction R) where
+  counit_eq_zero := counit_of_ne_zero R hn _
+  comul_eq_tmul_add_tmul := by simpa only [add_comm] using comul_of_stablePsum R hn
+
 /-- The antipode negates each positive power sum, since power sums are primitive. -/
 @[simp]
 theorem antipode_of_stablePsum {n : ℕ} (hn : n ≠ 0) :
     HopfAlgebraStruct.antipode R (DirectSum.of _ n (stablePsum R hn)) =
-      -(DirectSum.of _ n (stablePsum R hn) : SymmetricFunction R) := by
-  apply Bialgebra.IsPrimitiveElem.antipode_eq_neg
-  constructor
-  · exact counit_of_ne_zero R hn _
-  · simpa only [add_comm] using comul_of_stablePsum R hn
+      -(DirectSum.of _ n (stablePsum R hn) : SymmetricFunction R) :=
+  (isPrimitiveElem_of_stablePsum R hn).antipode_eq_neg
+
+/-- **The antipode is `ω` up to the sign of the degree**: `S f = (-1)^n ω f` for a symmetric
+function `f` of degree `n`. Both `ω ∘ S` and the substitution `xᵢ ↦ -xᵢ` in every finite alphabet
+send `e_n` to `(-1)^n e_n`, and the substitution multiplies a form of degree `n` by `(-1)^n`. -/
+theorem antipode_of {n : ℕ} (f : stableSymmetricSubmodule R n) :
+    HopfAlgebraStruct.antipode R (DirectSum.of _ n f) =
+      (-1 : R) ^ n • omega R (DirectSum.of _ n f) := by
+  have hneg {d m : ℕ} {p : MvPolynomial (Fin d) R} (hp : p.IsHomogeneous m) :
+      aeval ((-1 : R) • (X : Fin d → MvPolynomial (Fin d) R)) p = (-1 : R) ^ m • p := by
+    rw [hp.aeval_smul, aeval_X_left_apply]
+  have hS (d : ℕ) : (specialization R d).comp
+      ((omega R).toAlgHom.comp (_root_.HopfAlgebra.antipodeAlgHom R (SymmetricFunction R))) =
+        (aeval ((-1 : R) • (X : Fin d → MvPolynomial (Fin d) R))).comp (specialization R d) :=
+    algHom_ext fun k => by
+      simp only [AlgHom.comp_apply, _root_.HopfAlgebra.antipodeAlgHom_apply,
+        antipode_of_stableEsymm, AlgEquiv.coe_toAlgHom, map_mul, map_pow, map_neg, map_one,
+        omega_of_stableHsymm, specialization_of, coe_stableSymmetricProj_stableEsymm]
+      rw [hneg (isHomogeneous_esymm (σ := Fin d) (R := R) (k + 1)), Algebra.smul_def, map_pow,
+        map_neg, map_one]
+  have hωS : omega R (HopfAlgebraStruct.antipode R (DirectSum.of _ n f)) =
+      (-1 : R) ^ n • DirectSum.of _ n f :=
+    ext_specialization fun d => by
+      have h := congr($(hS d) (DirectSum.of _ n f))
+      simp only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom,
+        _root_.HopfAlgebra.antipodeAlgHom_apply, specialization_of] at h
+      rw [h, map_smul, specialization_of,
+        hneg (mem_symmetricHomogeneousSubmodule.mp (stableSymmetricProj R n d f).property).2]
+  rw [← omega_omega R (HopfAlgebraStruct.antipode R _), hωS, map_smul]
 
 end TauCeti.SymmetricFunction

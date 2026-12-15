@@ -36,8 +36,10 @@ points is fppf locally surjective is surjective, because fppf covers are jointly
 * `TauCeti.CommAlgCat.fppfTopology_subcanonical`: affine representable functors are fppf sheaves.
 * `TauCeti.CommAlgCat.isContinuous_algSpec`: fppf sheaves on schemes over `Spec R` restrict to
   affine fppf sheaves; in particular every scheme over `Spec R` has an fppf sheaf of points.
-* `TauCeti.CommAlgCat.isCoverDense_algSpec`: relative spectra of `R`-algebras are cover-dense
-  among schemes over `Spec R`, so a sieve is an affine fppf cover exactly when its image is.
+* `TauCeti.CommAlgCat.isCoverDense_algSpec_of_le`: relative spectra of `R`-algebras are cover-dense
+  among schemes over `Spec R` for every topology finer than the Zariski topology,
+  in particular for the fppf topology (`TauCeti.CommAlgCat.isCoverDense_algSpec`), so a sieve is
+  an affine fppf cover exactly when its image is.
 * `TauCeti.CommAlgCat.isDenseSubsite_algSpec`: the affine fppf site is a dense subsite of
   schemes over `Spec R` with the fppf topology.
 * `TauCeti.CommAlgCat.fppfSheafEquiv`: equivalence between `A`-valued affine fppf sheaves and
@@ -48,6 +50,8 @@ points is fppf locally surjective is surjective, because fppf covers are jointly
   points is a morphism of schemes over `Spec R`.
 * `TauCeti.CommAlgCat.over_hom_ext_of_spec`: morphisms of schemes over `Spec R` are determined
   by their affine points.
+* `TauCeti.CommAlgCat.uliftYonedaIsoPointsSheaf`: the sheaf represented by an `R`-algebra `B` is
+  the sheaf of points of `Spec B`.
 * `TauCeti.CommAlgCat.surjective_of_isLocallySurjective_pointsSheafFunctor_map`: a morphism
   inducing a locally surjective map of fppf sheaves of points is surjective.
 * `TauCeti.CommAlgCat.generate_singleton_op_mem_fppfTopology`: a faithfully flat, finitely
@@ -115,18 +119,19 @@ instance isContinuous_algSpec (R : Type u) [CommRing R] :
   rw [fppfTopology_def]
   infer_instance
 
-/-- Every scheme over `Spec R` is covered by affine opens, and an affine open, with the
-`R`-algebra structure induced by its structure morphism, is the relative spectrum of an
-`R`-algebra. So relative spectra are cover-dense for the fppf topology over `Spec R`. -/
-instance isCoverDense_algSpec (R : Type u) [CommRing R] :
-    (algSpec (CommRingCat.of R)).IsCoverDense
-      (Scheme.fppfTopology.over (Spec (CommRingCat.of R))) where
+/-- **Relative spectra are cover-dense for every topology finer than the Zariski topology.** Every
+covering of a scheme over `Spec R` in such a topology `J` is refined by morphisms from relative
+spectra `algSpec A`. -/
+theorem isCoverDense_algSpec_of_le (R : Type u) [CommRing R]
+    {J : GrothendieckTopology Scheme.{u}} (hJ : Scheme.zariskiTopology ≤ J) :
+    (algSpec (CommRingCat.of R)).IsCoverDense (J.over (Spec (CommRingCat.of R))) where
   is_cover U := by
+    -- Every scheme over `Spec R` is covered by affine opens, and an affine open, with the
+    -- `R`-algebra structure induced by its structure morphism, is the relative spectrum of an
+    -- `R`-algebra.
     rw [GrothendieckTopology.mem_over_iff]
     let 𝒰 := U.left.affineOpenCover
-    refine GrothendieckTopology.superset_covering _ ?_
-      (Precoverage.generate_mem_toGrothendieck
-        (Scheme.zariskiPrecoverage_le_fppfPrecoverage _ 𝒰.openCover.mem₀))
+    refine GrothendieckTopology.superset_covering _ ?_ (hJ _ 𝒰.openCover.mem_grothendieckTopology)
     rw [Sieve.generate_le_iff]; rintro _ _ ⟨i⟩; rw [Sieve.overEquiv_iff]
     let φ : CommRingCat.of R ⟶ 𝒰.X i := Spec.preimage (𝒰.f i ≫ U.hom)
     let _ : Algebra R (𝒰.X i) := φ.hom.toAlgebra
@@ -137,6 +142,12 @@ instance isCoverDense_algSpec (R : Type u) [CommRing R] :
     exact ⟨⟨Opposite.op (CommAlgCat.of R (𝒰.X i)),
       Over.homMk (𝟙 _) ((Category.id_comp _).trans hφ), Over.homMk (𝒰.f i) hφ.symm,
         by ext; exact Category.id_comp _⟩⟩
+
+/-- Relative spectra are cover-dense among schemes over `Spec R` for the fppf topology. -/
+instance isCoverDense_algSpec (R : Type u) [CommRing R] :
+    (algSpec (CommRingCat.of R)).IsCoverDense
+      (Scheme.fppfTopology.over (Spec (CommRingCat.of R))) :=
+  isCoverDense_algSpec_of_le R Scheme.zariskiTopology_le_fppfTopology
 
 /-- Relative spectra of commutative `R`-algebras form a dense subsite of schemes over `Spec R`
 for the fppf topology. -/
@@ -261,19 +272,12 @@ theorem exists_over_comp_left_eq_of_mem_fppfTopology {R : Type u} [CommRing R]
           eqToHom (algSpec_obj_left (R := CommRingCat.of R) (Opposite.op A)) = g := by
   let _ := (algSpec.fullyFaithful (R := CommRingCat.of R)).full
   let _ := (algSpec.fullyFaithful (R := CommRingCat.of R)).faithful
-  have : Scheme.fppfPrecoverage.HasIsos := ⟨fun g _ ↦ g.singleton_mem_fppfPrecoverage⟩
   rw [fppfTopology_def, Functor.mem_inducedTopology_iff_of_isCoverDense,
-    GrothendieckTopology.mem_over_iff,
-    Precoverage.mem_toGrothendieck_iff_of_isStableUnderComposition] at hS
-  obtain ⟨P, ⟨hsurj, -⟩, hPS⟩ := hS
-  rw [Scheme.jointlySurjectivePrecoverage,
-    Presieve.mem_comap_jointlySurjectivePrecoverage_iff] at hsurj
+    GrothendieckTopology.mem_over_iff] at hS
   have hleftA := algSpec_obj_left (R := CommRingCat.of R) (Opposite.op A)
-  obtain ⟨Z, g, hgP, hz⟩ := hsurj ((Scheme.forget_obj _).symm ▸ eqToHom hleftA.symm z₀)
-  simp only [Scheme.forget_obj, Scheme.forget_map, TypeCat.hom_ofHom, TypeCat.Fun.coe_mk,
-    Set.mem_range] at hz
-  obtain ⟨z, hgz⟩ := hz
-  obtain ⟨B, ψ, hB, hψS, hfac⟩ := (Sieve.overEquiv_iff _ _).mp (hPS Z g hgP)
+  obtain ⟨Z, g, hgS, z, hgz⟩ :=
+    Scheme.exists_mem_range_of_mem_fppfTopology hS (eqToHom hleftA.symm z₀)
+  obtain ⟨B, ψ, hB, hψS, hfac⟩ := (Sieve.overEquiv_iff _ _).mp hgS
   refine ⟨Z, g ≫ ((algSpec (CommRingCat.of R)).obj (Opposite.op A)).hom, z,
     g ≫ eqToHom hleftA, B, ψ, hB, ?_, hψS, ?_⟩
   · rw [Scheme.Hom.comp_apply, hgz, ← Scheme.Hom.comp_apply, eqToHom_trans, eqToHom_refl]; rfl
@@ -406,6 +410,44 @@ theorem surjective_of_isLocallySurjective_pointsSheafFunctor_map
   refine ⟨t.left (h.left z), ?_⟩
   rw [← Scheme.Hom.comp_apply, ← Over.comp_left, ht', Over.comp_left, Scheme.Hom.comp_apply]
   exact Scheme.fromSpecResidueField_apply _ _
+
+variable {R}
+
+/-- **The sheaf represented by an algebra is the sheaf of points of its spectrum.** On the affine
+fppf site, the sheaf represented by an `R`-algebra `B` sends `A` to the algebra maps `B ⟶ A`,
+and the sheaf of points of `Spec B` sends `A` to the morphisms `Spec A ⟶ Spec B` over `Spec R`.
+The relative spectrum functor identifies the two. -/
+noncomputable def uliftYonedaIsoPointsSheaf (B : CommAlgCat.{u} R) :
+    (fppfTopology R).uliftYoneda.{u + 1}.obj (op B) ≅
+      pointsSheaf ((Spec (CommRingCat.of B)).asOver (Spec (CommRingCat.of R))) :=
+  -- Mathlib's `Functor.FullyFaithful.homNatIso` is this comparison with values in `Type u`; the
+  -- sheaves here take values in `Type (u + 1)`, so the components are assembled directly.
+  (fullyFaithfulSheafToPresheaf _ _).preimageIso <| NatIso.ofComponents
+    (fun _ ↦ Equiv.toIso <| Equiv.ulift.trans <|
+      (algSpec.fullyFaithful (R := CommRingCat.of R)).homEquiv.trans Equiv.ulift.symm)
+    (fun _ ↦ by
+      ext ⟨_⟩
+      exact congrArg ULift.up ((algSpec (CommRingCat.of R)).map_comp _ _))
+
+/-- The comparison `uliftYonedaIsoPointsSheaf` sends an algebra map to the morphism of relative
+spectra it induces. -/
+@[simp]
+theorem uliftYonedaIsoPointsSheaf_hom_hom_app_apply (B : CommAlgCat.{u} R)
+    (A : ((CommAlgCat.{u} R)ᵒᵖ)ᵒᵖ) (f : A.unop ⟶ op B) :
+    dsimp% (uliftYonedaIsoPointsSheaf B).hom.hom.app A (ULift.up f) =
+      ULift.up ((algSpec (CommRingCat.of R)).map f) :=
+  (rfl)
+
+/-- The inverse of `uliftYonedaIsoPointsSheaf` sends a morphism `Spec A ⟶ Spec B` over `Spec R`
+to the algebra map inducing it. -/
+@[simp]
+theorem uliftYonedaIsoPointsSheaf_inv_hom_app_apply (B : CommAlgCat.{u} R)
+    (A : ((CommAlgCat.{u} R)ᵒᵖ)ᵒᵖ)
+    (p : (algSpec (CommRingCat.of R)).obj A.unop ⟶
+      (Spec (CommRingCat.of B)).asOver (Spec (CommRingCat.of R))) :
+    dsimp% (uliftYonedaIsoPointsSheaf B).inv.hom.app A (ULift.up p) =
+      ULift.up ((algSpec.fullyFaithful (R := CommRingCat.of R)).preimage p) :=
+  (rfl)
 
 end CommAlgCat
 

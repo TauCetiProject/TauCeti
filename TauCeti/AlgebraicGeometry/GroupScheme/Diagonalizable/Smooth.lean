@@ -43,6 +43,8 @@ algebra `Γ(S, ⊤)[M]`, which is étale by `TauCeti.MonoidAlgebra.etale_of_isUn
   the torsion subgroup of `M` is invertible on `S`.
 * `TauCeti.GroupScheme.smooth_diagonalizable`: for torsion-free `M`, such as `ℤⁿ`, `D_S(M)` is
   smooth over every base.
+* `TauCeti.GroupScheme.algebraSmooth_monoidAlgebra`: for torsion-free `M`, the group algebra
+  `R[M]` is smooth over every commutative ring `R`.
 * `TauCeti.GroupScheme.etale_diagonalizable_iff`: `D_S(M)` is étale over `S` iff the order of `M`
   is invertible on `S`.
 * `TauCeti.GroupScheme.finite_of_etale_diagonalizable`: over a nonempty base, if `D_S(M)` is étale
@@ -105,6 +107,18 @@ instance smooth_diagonalizable [IsAddTorsionFree M] : Smooth (diagonalizable S M
   rw [smooth_diagonalizable_iff, (AddCommGroup.isAddTorsionFree_iff_torsion_eq_bot).mp ‹_›,
     AddSubgroup.card_bot]
   infer_instance
+
+/-- **The group algebra of a torsion-free finitely generated abelian group is smooth over every
+commutative ring.** For such `M`, such as `ℤⁿ`, `R[M]` is the coordinate algebra of `D_{Spec R}(M)`
+(`diagonalizableSpecIso`), which is smooth over `Spec R` by `smooth_diagonalizable`. -/
+instance algebraSmooth_monoidAlgebra (R : Type u) [CommRing R] [IsAddTorsionFree M] :
+    Algebra.Smooth R (MonoidAlgebra R (Multiplicative M)) := by
+  have h := (MorphismProperty.over_iso_iff (@Smooth)
+    ((Grp.forget _).mapIso (diagonalizableSpecIso M R))).mp
+      (smooth_diagonalizable (S := Spec (CommRingCat.of R)) M)
+  rw [DiagonalizableGroup.groupScheme_def] at h
+  exact (smoothCommHopfAlgProperty_iff _).mp <| (algebraSmooth_iff_smooth_hopfSpec R _).mpr <|
+    (smoothAffineGroupSchemeProperty_iff _ _).mpr h
 
 /-- **Étale diagonalizable group schemes** (SGA 3, Exp. VIII, 2.1 c)). For a finitely generated
 abelian group `M`, the diagonalizable group scheme `D_S(M)` is étale over `S` exactly when the

@@ -38,6 +38,7 @@ integrates term by term against an `L¹` function.
   and `(fourier n)⋆ = fourier (-n)` in `C(AddCircle T, ℂ)`.
 * `TauCeti.fourier_apply_add`, `TauCeti.fourier_apply_sub`: `fourier n` turns sums and differences
   of points into `fourier n x * fourier n y` and `fourier n x * fourier (-n) y`.
+* `TauCeti.contDiff_fourier_coe`: the lift `x ↦ e^{2πinx/T}` of `fourier n` to `ℝ` is smooth.
 * `TauCeti.norm_two_pi_I_mul_intCast_div`: `‖2πin/T‖ = 2π/T |n|` for `T > 0`.
 * `TauCeti.norm_fourier_coe_sub_le`: `‖e_n φ - e_n ψ‖ ≤ ‖2πin/T‖ |φ - ψ|` for real `φ, ψ`.
 * `TauCeti.norm_fourier_coe_sub_sub_le`: the second-order bound
@@ -71,6 +72,15 @@ public section
 open Complex Real
 open scoped ContDiff
 
+/-- On the circle of period `2π`, the Fourier monomial of order `n` at a real angle `θ`
+is `exp (n * θ * I)`. -/
+theorem AddCircle.fourier_coe_two_pi (n : ℤ) (θ : ℝ) :
+    fourier n (θ : AddCircle (2 * π)) = Complex.exp (n * θ * I) := by
+  rw [fourier_coe_apply]
+  congr 1
+  push_cast
+  field_simp
+
 namespace TauCeti
 
 variable {T : ℝ}
@@ -92,7 +102,7 @@ theorem fourier_pow (k : ℤ) (m : ℕ) :
     simp
   | succ m ih =>
     ext x
-    rw [pow_succ, ContinuousMap.mul_apply, ih, Nat.cast_add, Nat.cast_one, add_mul, one_mul,
+    rw [pow_succ, mul_apply, ih, Nat.cast_add, Nat.cast_one, add_mul, one_mul,
       AddCircle.fourier_add]
 
 /-- The `m`-th power of the fundamental Fourier monomial `fourier 1` is `fourier m`. -/
@@ -104,7 +114,7 @@ theorem fourier_one_pow (m : ℕ) :
 theorem fourier_add_eq_mul (m n : ℤ) :
     AddCircle.fourier (T := T) (m + n) = AddCircle.fourier m * AddCircle.fourier n := by
   ext x
-  rw [AddCircle.fourier_add, ContinuousMap.mul_apply]
+  rw [AddCircle.fourier_add, mul_apply]
 
 /-- The adjoint of the Fourier monomial `fourier n` in `C(AddCircle T, ℂ)` is `fourier (-n)`. -/
 @[simp]
@@ -116,7 +126,7 @@ theorem star_fourier (n : ℤ) : star (AddCircle.fourier (T := T) n) = AddCircle
 of natural frequency `m`. -/
 theorem fourier_one_pow_apply (m : ℕ) (x : AddCircle T) :
     AddCircle.fourier 1 x ^ m = AddCircle.fourier (m : ℤ) x := by
-  simpa only [ContinuousMap.pow_apply] using
+  simpa only [pow_apply] using
     congrArg (fun f : C(AddCircle T, ℂ) ↦ f x) (fourier_one_pow m)
 
 /-- A Fourier monomial turns a sum of points into a product:
@@ -129,6 +139,14 @@ theorem fourier_apply_add (n : ℤ) (x y : AddCircle T) :
 theorem fourier_apply_sub (n : ℤ) (x y : AddCircle T) :
     AddCircle.fourier n (x - y) = AddCircle.fourier n x * AddCircle.fourier (-n) y := by
   simp [sub_eq_add_neg, AddCircle.toCircle_add]
+
+/-- The lift `x ↦ e^{2πinx/T}` of a Fourier monomial to `ℝ` is smooth. -/
+@[fun_prop]
+theorem contDiff_fourier_coe (n : ℤ) {k : WithTop ℕ∞} :
+    ContDiff ℝ k fun x : ℝ ↦ AddCircle.fourier n (x : AddCircle T) := by
+  have h : ContDiff ℝ k fun x : ℝ ↦ (x : ℂ) := Complex.ofRealCLM.contDiff
+  simp only [AddCircle.fourier_coe_apply]
+  fun_prop
 
 /-- The frequency factor `2πin/T` by which differentiation multiplies the Fourier monomial
 `fourier n` (`hasDerivAt_fourier`) has norm `2π/T |n|`. -/
@@ -279,7 +297,7 @@ theorem hasSum_integral_inv_one_sub_mul_fourier {f : AddCircle T → ℂ}
       (∫ t, (1 - c * AddCircle.fourier m t)⁻¹ * f t ∂haarAddCircle) := by
   have hpow (n : ℕ) (t : AddCircle T) :
       (AddCircle.fourier m t : ℂ) ^ n = AddCircle.fourier (n * m) t := by
-    rw [← fourier_pow, ContinuousMap.pow_apply]
+    rw [← fourier_pow, pow_apply]
   set F : ℕ → AddCircle T → ℂ := fun n t ↦ c ^ n * (AddCircle.fourier (n * m) t * f t) with hF
   have hF_int (n : ℕ) : Integrable (F n) haarAddCircle :=
     (hf.bdd_mul (c := 1) (AddCircle.fourier _).continuous.aestronglyMeasurable

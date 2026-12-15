@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Analytic.OfScalars
-public import TauCeti.RingTheory.PowerSeries.Log
+public import TauCeti.RingTheory.PowerSeries.Log.Basic
 public import Mathlib.Analysis.Complex.TaylorSeries
+import Mathlib.Analysis.Analytic.Uniqueness
 
 /-!
 # Convergence of formal logarithmic derivatives

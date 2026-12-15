@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import TauCeti.MeasureTheory.Function.Lp.Linfty.Sigma
+public import TauCeti.MeasureTheory.Integral.Pettis.Basic
+public import TauCeti.MeasureTheory.Integral.Pettis.Linfty
 import Mathlib.MeasureTheory.Function.AEEqOfIntegral
 import TauCeti.Analysis.Normed.Module.OrliczPettis
 import TauCeti.MeasureTheory.Measure.Typeclasses.SFinite
@@ -26,10 +28,18 @@ Neither measurability of `f` nor completeness of `X` is needed. Consequently, `f
 integrable as soon as, for every scalar `g` in the support-restricted space
 `TauCeti.linftySigma 𝕜 𝕜 μ`, the functional `ℓ ↦ ∫ s, g s * ℓ (f s) ∂μ` on the dual is evaluation
 at a vector of `X` (`TauCeti.exists_forall_strongDual_apply_eq_setIntegral_of_linftySigma`): the
-indicators of the measurable sets on which `μ` is σ-finite belong to that space. Testing with
-indicators of sets of finite measure alone is not enough: for the counting measure on `ℕ` and
-`f n = eₙ` in `c₀`, every scalar evaluation is summable and every finite set has a weak set
-integral, but `ℕ` itself does not.
+indicators of the measurable sets on which `μ` is σ-finite belong to that space. For a Banach space
+`X` the converse holds as well, since a Pettis integrable `f` has such a vector for every `g` in
+the native `L∞(μ)`: `f` is Pettis integrable exactly when it is weakly integrable and passes these
+tests (`TauCeti.pettisIntegrable_iff_forall_linftySigma`). In the adjoint form of the Pettis
+condition, the support-restricted and native tests agree for every normed space `X`: the
+functionals `ℓ ↦ ∫ s, g s * ℓ (f s) ∂μ` with `g` in the support-restricted space lie in the
+canonical image of `X` in its bidual exactly when those with `g` in the native `L∞(μ)` do
+(`TauCeti.range_dunfordLinftyCLM_subset_iff_forall_linftySigma`). Indeed, under the
+support-restricted tests, all scalar evaluations of `f` vanish almost everywhere off one set on
+which `μ` is σ-finite. Testing with indicators of sets of finite measure alone is not enough: for
+the counting measure on `ℕ` and `f n = eₙ` in `c₀`, every scalar evaluation is summable and every
+finite set has a weak set integral, but `ℕ` itself does not.
 
 The proof shows that the weak set integrals of `f` over subsets of a measurable set `A` all live on
 one σ-finite piece of `A`
@@ -53,7 +63,7 @@ tend to zero in norm, a contradiction. The union of these sets `C` over `ε = 1 
 
 public section
 
-open MeasureTheory Set Filter Function Topology
+open MeasureTheory Set Filter Function Topology NormedSpace
 open scoped ENNReal
 
 namespace TauCeti
@@ -186,5 +196,52 @@ theorem exists_forall_strongDual_apply_eq_setIntegral_of_linftySigma
   refine integral_congr_ae ?_
   filter_upwards [h1.coeFn_toLp] with s hs
   by_cases hsB : s ∈ B <;> simp [hs, hsB]
+
+/-- **Pettis integrability through `L∞_σ` tests.** A function `f` into a Banach space is Pettis
+integrable exactly when it is weakly integrable and, for every scalar `g` in the support-restricted
+space `TauCeti.linftySigma 𝕜 𝕜 μ`, the functional `ℓ ↦ ∫ s, g s * ℓ (f s) ∂μ` on the dual is
+evaluation at a vector of `X`. The measure is arbitrary. -/
+theorem pettisIntegrable_iff_forall_linftySigma [CompleteSpace X] :
+    PettisIntegrable 𝕜 f μ ↔ WeaklyIntegrable 𝕜 f μ ∧ ∀ g ∈ linftySigma 𝕜 𝕜 μ,
+      ∃ x : X, ∀ ℓ : StrongDual 𝕜 X, ℓ x = ∫ s, g s * ℓ (f s) ∂μ := by
+  refine ⟨fun h ↦ ⟨h.weaklyIntegrable, fun g _ ↦ ?_⟩, fun ⟨hw, hg⟩ ↦
+    .of_forall_integrable hw.integrable_apply fun A hA ↦
+      exists_forall_strongDual_apply_eq_setIntegral_of_linftySigma hw.integrable_apply hg hA⟩
+  -- a Pettis integrable function has a Pettis integral against every `g ∈ L∞(μ)`
+  exact ⟨pettisLinftyCLM f h g, strongDual_apply_pettisLinftyCLM g⟩
+
+/-- **The support-restricted adjoint test.** Let `f` be weakly integrable. The
+bidual functionals `ℓ ↦ ∫ s, g s * ℓ (f s) ∂μ` all lie in the canonical image of `X` for `g` in
+the native `L∞(μ)` exactly when they do for `g` in the support-restricted space
+`TauCeti.linftySigma 𝕜 𝕜 μ`. The measure is arbitrary and `X` need not be complete. -/
+theorem range_dunfordLinftyCLM_subset_iff_forall_linftySigma
+    {hf : WeaklyIntegrable 𝕜 f μ} :
+    range (dunfordLinftyCLM f hf) ⊆ range (inclusionInDoubleDual 𝕜 X) ↔
+      ∀ g ∈ linftySigma 𝕜 𝕜 μ, dunfordLinftyCLM f hf g ∈ range (inclusionInDoubleDual 𝕜 X) := by
+  refine ⟨fun h g _ ↦ h (mem_range_self g), fun h ↦ range_subset_iff.2 fun g ↦ ?_⟩
+  have hg (g) (hg : g ∈ linftySigma 𝕜 𝕜 μ) :
+      ∃ x : X, ∀ ℓ : StrongDual 𝕜 X, ℓ x = ∫ s, g s * ℓ (f s) ∂μ := by
+    obtain ⟨x, hx⟩ := h g hg
+    exact ⟨x, fun ℓ ↦ by rw [← dual_def 𝕜 X x ℓ, hx, dunfordLinftyCLM_apply]⟩
+  -- every scalar evaluation of `f` vanishes almost everywhere off one set `C` on which `μ` is
+  -- σ-finite, so the functional of `g` is that of `𝟙_C g`, which lies in `L∞_σ`
+  obtain ⟨C, -, hCm, hCσ, hC⟩ := exists_sigmaFinite_forall_ae_restrict_strongDual_apply_eq_zero
+    hf.integrable_apply
+    (fun A hA _ ↦ exists_forall_strongDual_apply_eq_setIntegral_of_linftySigma hf.integrable_apply
+      hg hA)
+    MeasurableSet.univ
+  have hgC : MemLp (C.indicator g) ∞ μ := (Lp.memLp g).indicator hCm.nullMeasurableSet
+  have heq : dunfordLinftyCLM f hf g = dunfordLinftyCLM f hf (hgC.toLp _) := by
+    ext ℓ
+    rw [dunfordLinftyCLM_apply, dunfordLinftyCLM_toLp]
+    refine integral_congr_ae ?_
+    filter_upwards [(ae_restrict_iff' (MeasurableSet.univ.diff hCm)).1 (hC ℓ)] with s hs
+    by_cases hsC : s ∈ C
+    · simp [hsC]
+    · simp [hsC, hs ⟨mem_univ s, hsC⟩]
+  rw [heq]
+  exact h _ <| mem_linftySigma_iff_exists_sigmaFinite.2 ⟨C, hCm, hCσ, by
+    filter_upwards [hgC.coeFn_toLp] with s hs hsC
+    simp [hs, hsC]⟩
 
 end TauCeti

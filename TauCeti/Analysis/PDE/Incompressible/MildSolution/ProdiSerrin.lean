@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Incompressible.MildSolution.Basic
+public import TauCeti.Data.ENNReal.Holder
+public import TauCeti.Data.ENNReal.Inv
 import TauCeti.Analysis.ODE.WeaklySingular.Lp
 
 /-!
@@ -31,6 +33,10 @@ abstract theory of `TauCeti.Analysis.ODE.WeaklySingular.Lp` applies. The constan
 * `TauCeti.exists_eLpNorm_oseenDuhamel_le`: the bilinear estimate, with the constant
   `C ν^(-(1 - 1/q))`.
 * `TauCeti.IsNavierStokesMildSolutionAE.ae_eq`: uniqueness.
+* `TauCeti.ae_intervalIntegrable_oseenConvolutionL_tensorLpL_four`: for `U, V ∈ L⁴(0, T; L⁴)`
+  the Duhamel integral of `U ⊗ V`, through `L²`, converges in `Lˢ` at almost every time whenever the
+  singularity of `e^{tΔ} ℙ div` from `L²` to `Lˢ` is at most `t^{-3/4}`. It identifies Duhamel
+  integrals in different spaces when weak solutions are compared with mild solutions.
 
 ## References
 
@@ -114,6 +120,74 @@ theorem exists_eLpNorm_oseenDuhamel_le (hq : 2 < q)
   rw [mul_assoc, ENNReal.ofReal_mul NNReal.zero_le_coe, ENNReal.ofReal_coe_nnreal,
     funext (oseenDuhamel_def _ ν u v)]
   exact h
+
+/-- **The Duhamel integral converges in the Prodi–Serrin class.** Let `2 < q < ∞` and
+`2/q + d/r = 1`, where `d` is the dimension of `E`, and let `ν > 0`. For `u, v ∈ L^q(0, T; Lʳ)`,
+the integral `∫₀ᵗ e^{ν(t-s)Δ} ℙ div (u ⊗ v)(s) ds` defining `TauCeti.oseenDuhamel` converges in
+`Lʳ` at almost every time `t ∈ (0, T)`. -/
+theorem ae_intervalIntegrable_oseenConvolutionL (hq : 2 < q)
+    (hqr : 2 / (q : ℝ) + finrank ℝ E / r.toReal = 1) (hν : 0 < ν)
+    {u v : ℝ → Lp E r (volume : Measure E)} (hu : MemLp u q (volume.restrict (Ioo 0 T)))
+    (hv : MemLp v q (volume.restrict (Ioo 0 T))) :
+    ∀ᵐ t ∂volume.restrict (Ioo 0 T), IntervalIntegrable
+      (fun s ↦ oseenConvolutionL (ENNReal.HolderTriple.le r r p) (ν * (t - s))
+        (tensorLpL p (u s) (v s))) volume 0 t := by
+  obtain ⟨C, -, hb⟩ := exists_norm_oseenConvolutionL_tensorLpL_le E p r hqr
+  exact ae_intervalIntegrable_clm_apply_bilin (X := Lp E r (volume : Measure E))
+    (Y := Lp (E →L[ℝ] E) p (volume : Measure E)) (B := tensorLpL p)
+    (S := fun t ↦ oseenConvolutionL (ENNReal.HolderTriple.le r r p) (ν * t))
+    (P₁ := .id ℝ _) (P₂ := .id ℝ _) hq
+    (continuousOn_oseenConvolutionL_mul_apply _ (ne_top_of_two_div_add_div_eq_one hq hqr) hν)
+    (fun t ht x y ↦ hb hν t ht.1 x y) hu hv
+
+/-- The operator `e^{ντΔ} ℙ div` from `L²` to `Lˢ`, `2 ≤ s`, applied to tensor products of `L⁴`
+fields, is bounded by a multiple of `τ^{-3/4}` for `0 < τ < T`, provided its singularity
+`-1/2 - (d/2)(1/2 - 1/s)`, where `d` is the dimension of `E`, is `e - 3/4` with `0 ≤ e`: the extra
+power `τ^e` is at most `T^e`. This covers `s = 2` in every dimension (`e = 1/4`) and `2 ≤ s ≤ 4` in
+the plane (`e = 1/s - 1/4`). -/
+theorem exists_norm_oseenConvolutionL_tensorLpL_four_le (hν : 0 < ν) {s : ℝ≥0∞} [Fact (1 ≤ s)]
+    (hs : 2 ≤ s) {e : ℝ} (he : 0 ≤ e)
+    (hexp : -(1 / 2 : ℝ) - finrank ℝ E / 2 * (1 / 2 - 1 / s.toReal) = e - 3 / 4) :
+    ∃ K : ℝ≥0, ∀ τ ∈ Ioo 0 T, ∀ x y : Lp E 4 (volume : Measure E),
+      ‖oseenConvolutionL hs (ν * τ) (tensorLpL 2 x y)‖ ≤
+        K * τ ^ (-(1 - ((4 : ℝ≥0) : ℝ)⁻¹)) * (‖x‖ * ‖y‖) := by
+  obtain ⟨C, hC, hb⟩ := exists_norm_oseenConvolutionL_le E
+  refine ⟨(C * ν ^ (e - 3 / 4) * T ^ e).toNNReal, fun τ hτ x y ↦ ?_⟩
+  have hτ₀ := hτ.1
+  have h := hb (mul_pos hν hτ₀) hs
+  rw [ENNReal.toReal_ofNat, hexp, Real.mul_rpow hν.le hτ₀.le] at h
+  have hτe : τ ^ (e - 3 / 4) ≤ T ^ e * τ ^ (-(1 - ((4 : ℝ≥0) : ℝ)⁻¹)) := by
+    have hsplit : e - 3 / 4 = e + -(1 - ((4 : ℝ≥0) : ℝ)⁻¹) := by norm_num; ring
+    rw [hsplit, Real.rpow_add hτ₀]
+    gcongr
+    exact hτ.2.le
+  rw [Real.coe_toNNReal _ (by have := hτ₀.trans hτ.2; positivity)]
+  calc ‖oseenConvolutionL hs (ν * τ) (tensorLpL 2 x y)‖
+      ≤ C * (ν ^ (e - 3 / 4) * τ ^ (e - 3 / 4)) * (‖x‖ * ‖y‖) :=
+        (ContinuousLinearMap.le_of_opNorm_le _ h _).trans
+          (mul_le_mul_of_nonneg_left (norm_tensorLpL_le x y) (by positivity))
+    _ ≤ C * (ν ^ (e - 3 / 4) * (T ^ e * τ ^ (-(1 - ((4 : ℝ≥0) : ℝ)⁻¹)))) * (‖x‖ * ‖y‖) := by
+        gcongr
+    _ = _ := by ring
+
+/-- For `U, V ∈ L⁴(0, T; L⁴)` and `2 ≤ s < ∞` as in
+`TauCeti.exists_norm_oseenConvolutionL_tensorLpL_four_le`, the Duhamel integral
+`∫₀ᵗ e^{ν(t-τ)Δ} ℙ div (U ⊗ V)(τ) dτ` converges in `Lˢ` at almost every time `t ∈ (0, T)`. -/
+theorem ae_intervalIntegrable_oseenConvolutionL_tensorLpL_four (hν : 0 < ν) {s : ℝ≥0∞}
+    [Fact (1 ≤ s)] (hs : 2 ≤ s) (hs' : s ≠ ∞) {e : ℝ} (he : 0 ≤ e)
+    (hexp : -(1 / 2 : ℝ) - finrank ℝ E / 2 * (1 / 2 - 1 / s.toReal) = e - 3 / 4)
+    {U V : ℝ → Lp E 4 (volume : Measure E)} (hU : MemLp U 4 (volume.restrict (Ioo 0 T)))
+    (hV : MemLp V 4 (volume.restrict (Ioo 0 T))) :
+    ∀ᵐ t ∂volume.restrict (Ioo 0 T), IntervalIntegrable
+      (fun τ ↦ oseenConvolutionL hs (ν * (t - τ)) (tensorLpL 2 (U τ) (V τ))) volume 0 t := by
+  obtain ⟨K, hK⟩ := exists_norm_oseenConvolutionL_tensorLpL_four_le (T := T) hν hs he hexp
+  have h4 : ((4 : ℝ≥0) : ℝ≥0∞) = 4 := ENNReal.coe_ofNat 4
+  have hU' : MemLp U ((4 : ℝ≥0) : ℝ≥0∞) (volume.restrict (Ioo 0 T)) := by rwa [h4]
+  have hV' : MemLp V ((4 : ℝ≥0) : ℝ≥0∞) (volume.restrict (Ioo 0 T)) := by rwa [h4]
+  exact ae_intervalIntegrable_clm_apply_bilin (X := Lp E 4 (volume : Measure E))
+    (Y := Lp (E →L[ℝ] E) 2 (volume : Measure E)) (W := Lp E s (volume : Measure E)) (q := 4)
+    (B := tensorLpL 2) (S := fun τ ↦ oseenConvolutionL hs (ν * τ)) (P₁ := .id ℝ _)
+    (P₂ := .id ℝ _) (by norm_num) (continuousOn_oseenConvolutionL_mul_apply hs hs' hν) hK hU' hV'
 
 /-- **Uniqueness in the Prodi–Serrin class.** Let `2 < q < ∞` and `2/q + d/r = 1`, where `d` is the
 dimension of `E`, and let `ν > 0`. Two mild solutions at almost every time in `(0, T)` that have the

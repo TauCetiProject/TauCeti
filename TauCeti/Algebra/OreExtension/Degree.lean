@@ -17,7 +17,8 @@ The degree filtration of an Ore extension is preserved by multiplication. At the
 the skew derivation contributes nothing: the coefficient of degree `m + n` in a product with
 degree bounds `m` and `n` is `coeff p m * σ^[m] (coeff q n)`. Consequently an Ore extension
 over a semiring without zero divisors has no zero divisors when its coefficient endomorphism is
-injective. This is the leading-term calculation used in iterated Ore presentations.
+injective. This is the leading-term calculation used in iterated Ore presentations, and in
+division with remainder.
 
 The convention `natDegree 0 = 0` agrees with ordinary polynomials.
 
@@ -117,6 +118,17 @@ theorem leadingCoeff_eq_zero {p : OreExtension σ δ} : p.leadingCoeff = 0 ↔ p
 @[simp]
 theorem leadingCoeff_zero : leadingCoeff (0 : OreExtension σ δ) = 0 :=
   leadingCoeff_eq_zero.mpr rfl
+
+/-- An Ore polynomial is zero or of degree less than `n` exactly when its coefficients vanish in
+degrees `n` and above. -/
+theorem eq_zero_or_natDegree_lt_iff {p : OreExtension σ δ} {n : ℕ} :
+    p = 0 ∨ p.natDegree < n ↔ ∀ i, n ≤ i → coeff p i = 0 := by
+  refine ⟨?_, fun h ↦ or_iff_not_imp_left.mpr fun hp ↦ lt_of_not_ge fun hn ↦ hp ?_⟩
+  · rintro (rfl | hp) i hi
+    · exact coeff_zero i
+    · exact coeff_eq_zero_of_natDegree_lt (hp.trans_le hi)
+  · rw [← leadingCoeff_eq_zero, leadingCoeff_def]
+    exact h _ hn
 
 /-- The leading coefficient of a monomial is its coefficient, including the zero monomial. -/
 @[simp]
@@ -229,6 +241,18 @@ theorem coeff_mul_degree_add_degree (p q : OreExtension σ δ) :
     coeff (p * q) (p.natDegree + q.natDegree) =
       p.leadingCoeff * (σ : R → R)^[p.natDegree] q.leadingCoeff :=
   coeff_mul_add_eq_of_natDegree_le le_rfl le_rfl
+
+/-- An Ore polynomial with no coefficients in degrees `n` and above is the sum of its monomials of
+degree less than `n`. -/
+theorem eq_sum_fin_monomial {B : OreExtension σ δ} {n : ℕ} (hB : ∀ i, n ≤ i → coeff B i = 0) :
+    B = ∑ i : Fin n, monomial (i : ℕ) (coeff B i) := by
+  ext j
+  rw [finsetSum_coeff]
+  simp only [coeff_monomial]
+  rw [Fin.sum_univ_eq_sum_range (fun i ↦ if i = j then coeff B i else 0), Finset.sum_ite_eq']
+  split_ifs with hj
+  · rfl
+  · exact hB j (by simpa using hj)
 
 section NoZeroDivisors
 

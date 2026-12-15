@@ -23,6 +23,9 @@ This is the derivative bridge between domain Sobolev spaces and the Fourier desc
 whole-space Sobolev spaces. The measure may be any locally finite measure of temperate growth;
 the forward implication only requires temperate growth.
 
+A weak derivative bounded almost everywhere gives `L^∞` tempered directional derivatives
+(`TauCeti.HasWeakFDerivOn.exists_ae_eq_apply_and_lineDerivOp_eq`).
+
 ## References
 
 * L. C. Evans, *Partial Differential Equations*, Section 5.2 (weak derivatives).
@@ -39,7 +42,7 @@ noncomputable section
 namespace TauCeti
 
 open MeasureTheory TopologicalSpace
-open scoped ENNReal SchwartzMap LineDeriv ContDiff
+open scoped ENNReal NNReal SchwartzMap LineDeriv ContDiff
 
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [MeasurableSpace E] [BorelSpace E] [FiniteDimensional ℝ E]
@@ -64,6 +67,44 @@ theorem HasWeakLineDerivOn.lineDerivOp_toTemperedDistribution_eq
     neg_apply, hderiv, SchwartzMap.postcompCLM_apply, Complex.ofRealCLM_apply,
     neg_smul, integral_neg, Complex.coe_smul]
   exact neg_eq_iff_eq_neg.mpr hweak
+
+/-- If `u ∈ Lᵖ` has weak derivative `U ∈ L^q` on the whole space, then for every real-linear map
+`L` into a complex space the tempered derivative of `L ∘ u` in the direction `v` is the function
+`x ↦ L (U x v)`. For `L` a coordinate functional this computes the derivatives of the components
+of a real vector field. -/
+theorem HasWeakFDerivOn.lineDerivOp_toTemperedDistribution_compLp_eq {G : Type*}
+    [NormedAddCommGroup G] [NormedSpace ℝ G] {u : Lp G p μ} {U : E → E →L[ℝ] G}
+    (hU : HasWeakFDerivOn μ ⊤ u U) (hUq : MemLp U q μ) (L : G →L[ℝ] F) (v : E) :
+    ∂_{v} (Lp.toTemperedDistribution (L.compLp u)) =
+      Lp.toTemperedDistribution ((L ∘L ContinuousLinearMap.apply ℝ G v).compLp (hUq.toLp U)) := by
+  refine HasWeakLineDerivOn.lineDerivOp_toTemperedDistribution_eq ?_
+  refine (((hU.hasWeakLineDerivOn v).clm_comp L).congr_ae
+    (ae_restrict_of_ae (L.coeFn_compLp' u).symm)).congr_ae_deriv (ae_restrict_of_ae ?_)
+  filter_upwards [(L ∘L ContinuousLinearMap.apply ℝ G v).coeFn_compLp (hUq.toLp U),
+    hUq.coeFn_toLp] with x hx hx'
+  rw [hx, hx', ContinuousLinearMap.comp_apply, ContinuousLinearMap.apply_apply]
+
+/-- If `v ∈ Lᵖ` has a weak derivative `V` bounded by `L` almost everywhere, then for every
+direction `e` the function `x ↦ V x e` is an `L^∞` function of norm at most `L ‖e‖`, and it is the
+tempered derivative of `v` along `e`. -/
+theorem HasWeakFDerivOn.exists_ae_eq_apply_and_lineDerivOp_eq {v : E → F} {V : E → E →L[ℝ] F}
+    {L : ℝ≥0} (hV : HasWeakFDerivOn μ ⊤ v V) (hv : MemLp v p μ) (hL : ∀ᵐ x ∂μ, ‖V x‖ ≤ L)
+    (e : E) :
+    ∃ g : Lp F ∞ μ, g =ᵐ[μ] (fun x ↦ V x e) ∧ ‖g‖ ≤ L * ‖e‖ ∧
+      ∂_{e} (Lp.toTemperedDistribution (hv.toLp v)) = Lp.toTemperedDistribution g := by
+  have hVm : AEStronglyMeasurable V μ := by
+    simpa using hV.locallyIntegrableOn_deriv.aestronglyMeasurable
+  have hbound : ∀ᵐ x ∂μ, ‖V x e‖ ≤ L * ‖e‖ := hL.mono fun x hx ↦
+    ((V x).le_opNorm e).trans (by gcongr)
+  have hVe : MemLp (fun x ↦ V x e) ∞ μ :=
+    memLp_top_of_bound ((ContinuousLinearMap.apply ℝ F e).continuous.comp_aestronglyMeasurable hVm)
+      _ hbound
+  refine ⟨hVe.toLp _, hVe.coeFn_toLp, Lp.norm_le_of_ae_bound_top (by positivity) ?_, ?_⟩
+  · filter_upwards [hVe.coeFn_toLp, hbound] with x h₁ h₂
+    rwa [h₁]
+  · exact HasWeakLineDerivOn.lineDerivOp_toTemperedDistribution_eq
+      (((hV.hasWeakLineDerivOn e).congr_ae (ae_restrict_of_ae hv.coeFn_toLp.symm)).congr_ae_deriv
+        (ae_restrict_of_ae hVe.coeFn_toLp.symm))
 
 variable [IsLocallyFiniteMeasure μ]
 

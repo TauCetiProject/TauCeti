@@ -60,6 +60,20 @@ namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
+/-- If the derivative of a solution stays within `η` of the increment of a one-step method
+on `[t, t + s]`, its defect over that step has norm at most `s η`. -/
+theorem norm_oneStepDefect_le_of_isIntegralCurveOn {f : ℝ → E → E} {Φ : ℝ → E → ℝ → E}
+    {y : ℝ → E} {a b t s η : ℝ} (hy : IsIntegralCurveOn y f (Icc a b))
+    (ht : a ≤ t) (hs : 0 ≤ s) (hts : t + s ≤ b)
+    (hη : ∀ r ∈ Icc t (t + s), ‖f r (y r) - Φ t (y t) s‖ ≤ η) :
+    ‖oneStepDefect Φ y t s‖ ≤ s * η := by
+  have hsub : Icc t (t + s) ⊆ Icc a b := Icc_subset_Icc ht hts
+  have hmvt := (convex_Icc t (t + s)).norm_image_sub_le_of_norm_hasDerivWithin_le'
+    (fun r hr ↦ (hy r (hsub hr)).mono hsub) hη (left_mem_Icc.2 (by linarith))
+    (right_mem_Icc.2 (by linarith))
+  simpa only [add_sub_cancel_left, Real.norm_of_nonneg hs, oneStepDefect_def, mul_comm]
+    using hmvt
+
 /-- **The defect of a consistent method is `o(s)`.** Let `y` be a solution of `y' = f (t, y)` on
 `[a, b]`, let the increment function satisfy `Φ r (y r) 0 = f r (y r)` on `[a, b]`, and let
 `(r, s) ↦ Φ r (y r) s` be continuous on `[a, b] × [0, h₀]`. Then for every `τ > 0` there is
@@ -87,10 +101,7 @@ theorem exists_forall_norm_oneStepDefect_le_of_consistent {f : ℝ → E → E} 
       ⟨hsub (left_mem_Icc.2 (by linarith)), hs, hsh₀⟩ hdist
     rw [dist_eq_norm, hcons r (hsub hr)] at this
     exact this.le
-  have hmvt := (convex_Icc t (t + s)).norm_image_sub_le_of_norm_hasDerivWithin_le'
-    (fun r hr ↦ (hy r (hsub hr)).mono hsub) hbound (left_mem_Icc.2 (by linarith))
-    (right_mem_Icc.2 (by linarith))
-  rwa [add_sub_cancel_left, Real.norm_of_nonneg hs, ← oneStepDefect_def] at hmvt
+  simpa only [mul_comm] using norm_oneStepDefect_le_of_isIntegralCurveOn hy ht hs hts hbound
 
 /-- **Convergence of methods with defect `o(s)`.** Let the defect of a curve `y` be `o(s)`
 uniformly in time: for every `τ > 0` there is `δ > 0` with `‖oneStepDefect Φ y t s‖ ≤ τ s` for
@@ -107,17 +118,14 @@ theorem exists_forall_norm_sub_oneStepSeq_le_of_forall_norm_oneStepDefect_le
     ∃ δ > 0, ∀ (h : ℕ → ℝ) (N : ℕ), (∀ n < N, 0 ≤ h n ∧ h n ≤ δ) → meshNode a h N ≤ b →
       ∀ n ≤ N, ‖y (meshNode a h n) - oneStepSeq Φ a h (y a) n‖ ≤ ε := by
   -- Choose the rate `τ > 0` so small that `gronwallBound 0 L τ (b - a) ≤ ε`.
-  have hbound := (gronwallBound_continuous_ε 0 L (b - a)).tendsto 0
-  rw [gronwallBound_ε0_δ0] at hbound
-  obtain ⟨τ, hτε, hτ⟩ := ((hbound.eventually (Iic_mem_nhds hε)).filter_mono
-    nhdsWithin_le_nhds |>.and (self_mem_nhdsWithin (s := Ioi (0 : ℝ)))).exists
+  obtain ⟨τ, hτ, hτε⟩ := exists_pos_gronwallBound_le L (b - a) hε
   obtain ⟨δ, hδ, hdefτ⟩ := hdef τ hτ
   refine ⟨min δ h₀, by positivity, fun h N hh hb n hn ↦ ?_⟩
   have hh0 : ∀ n < N, 0 ≤ h n := fun n hn ↦ (hh n hn).1
   -- The step from the node `t_k` with `k < N` stays in `[a, b]`.
   have hend : ∀ k < N, meshNode a h k + h k ≤ b := fun k hk ↦ by
     rw [← meshNode_succ]
-    exact (monotoneOn_meshNode hh0 (Set.mem_Iic.2 hk) (Set.mem_Iic.2 le_rfl) hk).trans hb
+    exact (meshNode_le_meshNode_of_le hh0 hk).trans hb
   have herr := norm_sub_oneStepSeq_le (p := 0) (C := τ) (y a) hh hb
     (fun k hk ↦ hΦ _ _ (self_le_meshNode hh0 hk.le) (hh0 k hk)
       ((hh k hk).2.trans (min_le_right _ _)) (hend k hk))
@@ -126,7 +134,7 @@ theorem exists_forall_norm_sub_oneStepSeq_le_of_forall_norm_oneStepDefect_le
   simp only [sub_self, norm_zero, pow_zero, mul_one] at herr
   refine herr.trans (le_trans ?_ hτε)
   exact gronwallBound_mono le_rfl hτ.le L.coe_nonneg (sub_le_sub_right
-    ((monotoneOn_meshNode hh0 (Set.mem_Iic.2 hn) (Set.mem_Iic.2 le_rfl) hn).trans hb) a)
+    ((meshNode_le_meshNode_of_le hh0 hn).trans hb) a)
 
 /-- **Consistency implies convergence.** Let `y` be a solution of `y' = f (t, y)` on `[a, b]`,
 and let the increment function `Φ` be jointly continuous, consistent with `f`

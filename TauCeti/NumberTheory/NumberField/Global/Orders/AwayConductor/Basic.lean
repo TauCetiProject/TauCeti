@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.NumberField.Global.Orders.Picard
 public import TauCeti.NumberTheory.NumberField.Global.RayClass.Modulus
 public import TauCeti.RingTheory.Ideal.Conductor
 import Mathlib.LinearAlgebra.FreeModule.IdealQuotient
+import Mathlib.RingTheory.Coprime.Lemmas
 import TauCeti.RingTheory.ClassGroup.CoprimeRepresentative
 import TauCeti.RingTheory.FractionalIdeal.Operations
 import TauCeti.RingTheory.Ideal.Quotient.Semilocal
@@ -51,6 +52,13 @@ so it has finite quotient and lies in only finitely many maximal ideals of `O`
   a nonzero ideal of an order coprime to the conductor is an invertible fractional ideal.
 * `NumberFieldOrder.mkPic_comp_integralIdealsAwayConductorToInvertible_surjective`:
   every class of `Pic O` is the class of a nonzero ideal of `O` coprime to the conductor.
+
+## Provenance
+
+Xiangmiao Yin contributed the lemmas on conjugation and primes away from the index in
+[Tau Ceti #52291](https://github.com/TauCetiProject/TauCeti/pull/52291) and the conductor
+coprimality lemmas used in the norm criterion in
+[Tau Ceti #52641](https://github.com/TauCetiProject/TauCeti/pull/52641).
 
 ## References
 
@@ -131,6 +139,29 @@ theorem mem_integralIdealsPrimeTo_conductorModulus_of_liesOver
   intro hle
   exact hv ((Ideal.mem_of_liesOver q v.asIdeal _).mpr
     (by simpa only [map_natCast] using hle O.natCast_index_mem_conductor))
+
+/-- An ideal containing a nonzero rational integer coprime to the index of an order is nonzero
+and coprime to the conductor. -/
+theorem mem_integralIdealsPrimeTo_conductorModulus_of_natCast_mem
+    {m : ℕ} (hm : m ≠ 0) (hc : m.Coprime O.index) {q : Ideal (𝓞 K)} (hmq : (m : 𝓞 K) ∈ q) :
+    q ∈ integralIdealsPrimeTo O.conductorModulus := by
+  refine O.mem_integralIdealsPrimeTo_conductorModulus_iff.mpr ⟨?_, ?_⟩
+  · intro hq
+    exact Nat.cast_ne_zero.mpr hm (by simpa [hq] using hmq : (m : 𝓞 K) = 0)
+  · exact eq_top_mono (sup_le_sup ((Ideal.span_singleton_le_iff_mem q).mpr hmq)
+      ((Ideal.span_singleton_le_iff_mem O.conductor).mpr O.natCast_index_mem_conductor))
+      ((Ideal.sup_eq_top_iff_isCoprime _ _).mpr hc.cast)
+
+/-- An ideal above a rational prime away from the index belongs to the conductor modulus's
+integral prime-to monoid. -/
+theorem mem_integralIdealsPrimeTo_conductorModulus_of_liesOver_span_natPrime
+    {p : ℕ} [Fact p.Prime] (hc : ¬ p ∣ O.index)
+    (q : Ideal (𝓞 K)) [q.LiesOver (Ideal.span {(p : ℤ)})] :
+    q ∈ integralIdealsPrimeTo O.conductorModulus := by
+  apply O.mem_integralIdealsPrimeTo_conductorModulus_of_natCast_mem (Fact.out : p.Prime).ne_zero
+    ((Fact.out : p.Prime).coprime_iff_not_dvd.mpr hc)
+  simpa using (q.mem_of_liesOver (Ideal.span {(p : ℤ)}) (p : ℤ)).mp
+    (Ideal.mem_span_singleton_self _)
 
 /-! ### Ideals of the order coprime to the conductor -/
 
@@ -294,7 +325,9 @@ theorem integralIdealsAwayConductorToInvertible_injective :
   have h' := congrArg (fun u : O.invertibleProperFractionalIdeals =>
     (u : FractionalIdeal (nonZeroDivisors O.toSubalgebra) K)) h
   simp only [coe_integralIdealsAwayConductorToInvertible_apply] at h'
-  have h'' := congrArg (Ideal.comap O.toRingOfIntegersEquiv) (FractionalIdeal.coeIdeal_injective h')
+  have h'' := congrArg
+    (Ideal.comap (O.toRingOfIntegersEquiv : O.toRingOfIntegers →+* O.toSubalgebra))
+    (FractionalIdeal.coeIdeal_injective h')
   rwa [Ideal.comap_map_of_bijective _ O.toRingOfIntegersEquiv.bijective,
     Ideal.comap_map_of_bijective _ O.toRingOfIntegersEquiv.bijective, SetLike.coe_eq_coe] at h''
 
@@ -314,16 +347,22 @@ theorem mkPic_comp_integralIdealsAwayConductorToInvertible_surjective :
   intro c
   set e := O.toRingOfIntegersEquiv
   set 𝔣 := O.conductor.comap (O.toRingOfIntegers.val : O.toRingOfIntegers →+* 𝓞 K)
-  have h𝔣 : 𝔣.map e ≠ ⊥ :=
-    (Ideal.map_eq_bot_iff_of_injective e.injective).not.mpr O.comap_conductor_ne_bot
-  have : Finite (O.toSubalgebra ⧸ 𝔣.map e) := Ideal.finiteQuotientOfFreeOfNeBot _ h𝔣
+  have h𝔣 : 𝔣.map (e : O.toRingOfIntegers →+* O.toSubalgebra) ≠ ⊥ :=
+    (Ideal.map_eq_bot_iff_of_injective (f := (e : O.toRingOfIntegers →+* O.toSubalgebra))
+      e.injective).not.mpr O.comap_conductor_ne_bot
+  have : Finite (O.toSubalgebra ⧸ 𝔣.map (e : O.toRingOfIntegers →+* O.toSubalgebra)) :=
+    Ideal.finiteQuotientOfFreeOfNeBot _ h𝔣
   obtain ⟨I, hI, hc, hI𝔣⟩ := ClassGroup.exists_mk_eq_and_sup_eq_top (K := K)
-    (Ideal.finite_setOfPred_isMaximal_and_le (𝔣.map e)) c
-  have hIe : (I.comap e).map e = I := Ideal.map_comap_of_surjective _ e.surjective I
-  have hmem : I.comap e ∈ O.integralIdealsAwayConductor := by
+    (Ideal.finite_setOfPred_isMaximal_and_le
+      (𝔣.map (e : O.toRingOfIntegers →+* O.toSubalgebra))) c
+  have hIe : (I.comap (e : O.toRingOfIntegers →+* O.toSubalgebra)).map
+      (e : O.toRingOfIntegers →+* O.toSubalgebra) = I :=
+    Ideal.map_comap_of_surjective _ e.surjective I
+  have hmem : I.comap (e : O.toRingOfIntegers →+* O.toSubalgebra) ∈
+      O.integralIdealsAwayConductor := by
     refine ⟨fun h => hI.ne_zero ?_, ?_⟩
     · rw [← hIe, h, Ideal.map_bot, FractionalIdeal.coeIdeal_bot]
-    · have h := congrArg (Ideal.map e.symm) hI𝔣
+    · have h := congrArg (Ideal.map (e.symm : O.toSubalgebra →+* O.toRingOfIntegers)) hI𝔣
       rwa [Ideal.map_sup, Ideal.map_top, Ideal.map_symm, Ideal.map_symm,
         Ideal.comap_map_of_bijective _ e.bijective] at h
   refine ⟨⟨_, hmem⟩, ?_⟩

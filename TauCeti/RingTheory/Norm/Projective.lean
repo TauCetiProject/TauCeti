@@ -14,6 +14,7 @@ public import TauCeti.RingTheory.TensorProduct.Maps
 -- `Algebra.projectiveNorm_rTensor`.
 import TauCeti.Algebra.TensorProduct.BaseChange
 import TauCeti.Algebra.Regular.SMul
+import TauCeti.RingTheory.LocalRing.ResidueField.Fiber.Basic
 
 /-!
 # The norm of a finite locally free algebra
@@ -155,8 +156,6 @@ end BaseChange
 
 section Primes
 
-open TensorProduct Algebra.TensorProduct
-
 variable {R S : Type*} [CommRing R] [CommRing S] [Algebra R S] [Module.Finite R S]
   [Module.Projective R S]
 
@@ -167,25 +166,8 @@ theorem Algebra.projectiveNorm_mem_iff {p : Ideal R} [p.IsPrime] {x : S} :
     projectiveNorm R x ∈ p ↔ ∃ P ∈ p.primesOver S, x ∈ P := by
   -- both sides say that `1 ⊗ x` is not a unit in the fibre `κ(p) ⊗[R] S` over `p`
   rw [← Ideal.algebraMap_residueField_eq_zero, ← projectiveNorm_baseChange_tmul, ← not_ne_iff,
-    ← isUnit_iff_ne_zero, isUnit_projectiveNorm_iff]
-  constructor
-  · -- a maximal ideal of the fibre containing `1 ⊗ x` comes from a prime of `S` over `p`
-    intro hx
-    obtain ⟨m, hm, hxm⟩ := exists_max_ideal_of_mem_nonunits hx
-    refine ⟨m.comap (includeRight : S →ₐ[R] p.ResidueField ⊗[R] S), ⟨inferInstance, ⟨?_⟩⟩, hxm⟩
-    have hbot : m.comap (includeLeftRingHom : p.ResidueField →+* _) = ⊥ :=
-      Ideal.eq_bot_of_prime _
-    ext r
-    rw [Ideal.under, Ideal.mem_comap, Ideal.mem_comap, AlgHom.commutes,
-      Algebra.TensorProduct.algebraMap_apply, ← includeLeftRingHom_apply, ← Ideal.mem_comap, hbot,
-      Ideal.mem_bot, Ideal.algebraMap_residueField_eq_zero]
-  · -- a prime `P` over `p` containing `x` gives a point of the fibre at which `1 ⊗ x` vanishes
-    rintro ⟨P, ⟨hP, hPp⟩, hxP⟩ hx
-    let φ : p.ResidueField ⊗[R] S →+* P.ResidueField :=
-      liftRingHom (Ideal.ResidueField.map p P (algebraMap R S) hPp.over) (algebraMap S _)
-        (by ext r; simp [← IsScalarTower.algebraMap_apply])
-    have := hx.map φ
-    simp [φ, Ideal.algebraMap_residueField_eq_zero.mpr hxP] at this
+    ← isUnit_iff_ne_zero, isUnit_projectiveNorm_iff, p.isUnit_one_tmul_iff_forall_notMem]
+  simp only [not_forall, not_not, Subtype.exists, exists_prop]
 
 end Primes
 

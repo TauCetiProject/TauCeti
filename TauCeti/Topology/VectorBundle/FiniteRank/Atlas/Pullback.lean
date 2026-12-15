@@ -31,6 +31,8 @@ zero atlas and Whitney sums, which are the biproducts of the atlas category. Pul
 composite is literally the iterated pullback (`pullback_comp`, `pullbackFunctor_comp`), pullback
 along the identity is naturally isomorphic to the identity (`pullbackIdIso`,
 `pullbackFunctorIdIso`), and trivial atlases pull back to trivial atlases (`pullback_trivial`).
+Pullback along the inclusion of a subset is restriction (`restrictFunctor`), which is fully
+faithful for the whole space (`fullyFaithfulRestrictFunctorUniv`).
 These are the bundle-level inputs for the contravariant functoriality of the Grothendieck group of
 finite-rank bundles.
 -/
@@ -235,5 +237,38 @@ def pullbackFunctorIdIso : pullbackFunctor 𝕜 (ContinuousMap.id Y) ≅ 𝟭 (F
 
 @[simp] theorem pullbackFunctorIdIso_inv_app :
     (pullbackFunctorIdIso 𝕜 Y).inv.app A = (pullbackIdIso A).inv := (rfl)
+
+section Restrict
+
+variable (𝕜 X) in
+/-- The restriction of bundle atlases over `X` to a subset `S`, the pullback along the inclusion
+`S → X`. -/
+abbrev restrictFunctor (S : Set X) : FiniteRankAtlas 𝕜 X ⥤ FiniteRankAtlas 𝕜 S :=
+  pullbackFunctor 𝕜 (ContinuousMap.subtypeVal S)
+
+variable (𝕜 X) in
+/-- Restriction to all of `X` is fully faithful: a bundle morphism over `Set.univ` is the
+restriction of its pullback along the homeomorphism `X ≃ₜ Set.univ`, which has the same fibre
+maps. -/
+noncomputable def fullyFaithfulRestrictFunctorUniv :
+    (restrictFunctor 𝕜 X Set.univ).FullyFaithful where
+  preimage {A D} g := (pullbackIdIso A).inv ≫
+    -- Pulling `g` back along `X ≃ₜ Set.univ` gives these fibre maps over the pullback along
+    -- `subtypeVal ∘ (X ≃ₜ Set.univ)`, which is literally the pullback along the identity of `X`.
+    (⟨fun x ↦ g.fiberMap ⟨x, Set.mem_univ x⟩,
+      (pullbackMap (Homeomorph.Set.univ X).symm.toContinuousMap g).continuous_totalSpaceMap⟩ :
+      A.pullback (ContinuousMap.id X) ⟶ D.pullback (ContinuousMap.id X)) ≫ (pullbackIdIso D).hom
+  -- The fibre maps of `pullbackIdIso` are identities between fibres that agree only up to
+  -- unfolding `pullback`, so `LinearMap.id_comp` and `LinearMap.comp_id` close the goals by `rfl`.
+  map_preimage g := hom_ext fun y ↦ by
+    simp only [pullbackFunctor_map, pullbackMap_comp, fiberMap_comp, fiberMap_pullbackMap,
+      fiberMap_pullbackIdIso_hom, fiberMap_pullbackIdIso_inv]
+    rfl
+  preimage_map f := hom_ext fun x ↦ by
+    simp only [pullbackFunctor_map, fiberMap_pullbackMap, fiberMap_comp,
+      fiberMap_pullbackIdIso_hom, fiberMap_pullbackIdIso_inv]
+    rfl
+
+end Restrict
 
 end TauCeti.FiniteRankAtlas

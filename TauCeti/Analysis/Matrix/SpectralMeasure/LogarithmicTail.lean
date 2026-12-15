@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Matrix.SpectralMeasure.SingularValues
 
 import TauCeti.Analysis.Matrix.SingularValues.RowDistance
-import TauCeti.Analysis.Real.Sqrt
+import TauCeti.Analysis.Real.SumInvSqrt
 
 /-!
 # Logarithmic tails of singular-value measures
@@ -65,7 +65,7 @@ private theorem sum_inv_sqrt_rank_profile_le (N : ℕ) (c : ℝ) :
     (∑ i : Fin N, (Real.sqrt (c * ((i : ℝ) + 1) / N))⁻¹) ≤ 2 * N / Real.sqrt c := by
   have hsum : (∑ i : Fin N, (Real.sqrt ((i : ℝ) + 1))⁻¹) ≤ 2 * Real.sqrt N := by
     rw [Fin.sum_univ_eq_sum_range (fun i ↦ (Real.sqrt ((i : ℝ) + 1))⁻¹)]
-    exact TauCeti.sum_range_inv_sqrt_add_one_le N
+    exact Real.sum_range_inv_sqrt_succ_le N
   have hterm (i : Fin N) : (Real.sqrt (c * ((i : ℝ) + 1) / N))⁻¹ =
       (Real.sqrt N / Real.sqrt c) * (Real.sqrt ((i : ℝ) + 1))⁻¹ := by
     rw [Real.sqrt_div' _ (Nat.cast_nonneg N), Real.sqrt_mul' c (by positivity),

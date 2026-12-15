@@ -269,6 +269,23 @@ theorem IsSmoothForm.continuous_mpullback_apply {φ : RoughForm I M F k} (hφ : 
   have h := isSmoothForm_modelSpace_iff.mp (hφ.mpullback (by simpa using hu))
   exact (ContinuousAlternatingMap.apply ℝ E' F v).continuous.comp h.continuous
 
+/-- The pullback of a `C^m` form along a `C^(m+1)` map `u` from a normed space, evaluated on fixed
+vectors, is `C^m`. -/
+theorem IsSmoothForm.contDiff_mpullback_apply {φ : RoughForm I M F k} (hφ : IsSmoothForm I m φ)
+    {u : E' → M} (hu : ContMDiff 𝓘(ℝ, E') I (m + 1) u) (v : Fin k → E') :
+    ContDiff ℝ m fun z ↦ TauCeti.mpullback 𝓘(ℝ, E') I u φ z v :=
+  (ContinuousAlternatingMap.apply ℝ E' F v).contDiff.comp
+    (isSmoothForm_modelSpace_iff.mp (hφ.mpullback hu))
+
+/-- For a `C^m` one-form `φ` and a `C^(m+1)` map `u` from a normed space, the form evaluated on the
+derivative of `u` along a fixed vector, `z ↦ φ (u z) (du_z v)`, is `C^m`. These are the
+coefficients of the pullback `u^*φ`. -/
+theorem IsSmoothForm.contDiff_apply_mfderiv {φ : RoughForm I M F 1} (hφ : IsSmoothForm I m φ)
+    {u : E' → M} (hu : ContMDiff 𝓘(ℝ, E') I (m + 1) u) (v : E') :
+    ContDiff ℝ m fun z ↦ φ (u z) ![mfderiv 𝓘(ℝ, E') I u z v] := by
+  convert hφ.contDiff_mpullback_apply hu ![v] using 1
+  exact funext fun z ↦ (mpullback_apply_one u φ z v).symm
+
 /-- For a continuous two-form `φ` and a `C¹` map `u` from a normed space, the form evaluated on
 the derivatives of `u` along two fixed vectors, `z ↦ φ (u z) (du_z a, du_z b)`, is continuous. -/
 theorem IsSmoothForm.continuous_apply_mfderiv {φ : RoughForm I M F 2} (hφ : IsSmoothForm I 0 φ)
@@ -327,7 +344,7 @@ def mpullback (f : M → M') (hf : ContMDiff I I' ∞ f) :
     SmoothForm I' M' F k →ₗ[ℝ] SmoothForm I M F k where
   toFun φ := ⟨TauCeti.mpullback (F := F) I I' f φ.val,
     mem_smoothBundleForms.mpr (φ.isSmoothBundleForm.mpullback hf (by simp))⟩
-  map_add' φ ψ := Subtype.ext (TauCeti.mpullback_add (F := F) f φ.val ψ.val)
+  map_add' φ ψ := Subtype.ext (map_add (TauCeti.mpullback (F := F) I I' f) φ.val ψ.val)
   map_smul' c φ := Subtype.ext (TauCeti.mpullback_smul (F := F) f c φ.val)
 
 /-- The underlying rough form of smooth pullback is rough pullback. -/
@@ -431,6 +448,16 @@ theorem mpullback_snd_apply (φ : SmoothForm I' M' F k) (p : M × M')
   -- `ContinuousLinearMap.snd` is the projection of the product.
   rfl
 
+/-- The coordinate one-form `ds` of `ℝ × M'`, pulled back from the real line along the first
+projection, reads the `ℝ`-component of a tangent vector. -/
+theorem mpullback_fst_realLineCoordForm_apply (p : ℝ × M')
+    (v : TangentSpace (𝓘(ℝ).prod I') p) :
+    (mpullback Prod.fst contMDiff_fst realLineCoordForm :
+      SmoothForm (𝓘(ℝ).prod I') (ℝ × M') ℝ 1).val p ![v] =
+      NormedSpace.fromTangentSpace p.1 (Manifold.tangentSpaceProdEquiv p v).1 := by
+  rw [mpullback_fst_apply, realLineCoordForm_apply]
+  simp [NormedSpace.fromTangentSpace_apply]
+
 /-- The pullback of a two-form along the first projection of a product, evaluated on two tangent
 vectors, reads their first components. -/
 theorem eval₂_mpullback_fst (φ : SmoothForm I M F 2) (p : M × M')
@@ -480,6 +507,12 @@ theorem mpullback_id :
   ext φ : 1
   apply Subtype.ext
   simp only [coe_mpullback, LinearMap.id_apply, TauCeti.mpullback_id]
+
+/-- Pullback by the identity diffeomorphism leaves every form unchanged. -/
+theorem mpullback_refl (φ : SmoothForm I M F k) :
+    mpullback (Diffeomorph.refl I M ∞) (Diffeomorph.refl I M ∞).contMDiff φ = φ :=
+  -- The identity diffeomorphism is the identity map, whose pullback is the identity.
+  LinearMap.congr_fun mpullback_id φ
 
 variable {E'' H'' M'' : Type*} [NormedAddCommGroup E''] [NormedSpace ℝ E'']
   [TopologicalSpace H''] [TopologicalSpace M''] [ChartedSpace H'' M'']
@@ -535,8 +568,8 @@ theorem mpullback_prodMap_mpullback_snd {f : M → M''} {g : M' → M'''}
 
 /-- Restricting a smooth form on `M` to an open subset does not change its value at any point. -/
 theorem coe_mpullback_subtype_val_apply {U : TopologicalSpace.Opens M} (σ : SmoothForm I M F k)
-    (x : U) : (mpullback (Subtype.val : U → M) contMDiff_subtypeVal σ).val x = σ.val x :=
-  TauCeti.mpullback_subtype_val_apply σ.val x
+    (x : U) : (mpullback (Subtype.val : U → M) contMDiff_subtypeVal σ).val x = σ.val x := by
+  rw [coe_mpullback, TauCeti.mpullback_subtype_val_apply]
 
 /-- **Restricted smooth pullback laws.** Let `f : U → V` be the restriction of a smooth map
 `A : M → M'` to open subsets, that is `Subtype.val ∘ f = A ∘ Subtype.val`. If `A` pulls the smooth
