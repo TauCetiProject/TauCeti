@@ -47,6 +47,9 @@ Frobenius matrix bound `(B *ᵥ ξ) ⬝ᵥ (B *ᵥ ξ) ≤ (∑ p, B p ⬝ᵥ B 
 linearly ordered commutative ring yields the entrywise bound
 `(B *ᵥ ξ) ⬝ᵥ (B *ᵥ ξ) ≤ #m * #n * M ^ 2 * (ξ ⬝ᵥ ξ)`.
 
+At weights of total weight `1`, the bilinear form of an affine change `c • A + d` of a matrix is
+the same affine change of the bilinear form of `A`.
+
 ## Main results
 
 * `RingHom.map_dotProduct_mulVec`: a ring homomorphism commutes with the bilinear form
@@ -98,6 +101,10 @@ linearly ordered commutative ring yields the entrywise bound
 * `TauCeti.sum_mul_sub_eq_dotProduct_sub`, `TauCeti.sum_mul_sub_eq_sub_dotProduct`: for weights `p`
   of total weight `1`, the `p`-average of the differences `v i - c` is `p ⬝ᵥ v - c`, and that of
   the differences `c - v i` is `c - p ⬝ᵥ v`.
+* `TauCeti.smul_add_const_mulVec`, `TauCeti.vecMul_smul_add_const`: an affine change `c • A + d` of
+  a matrix acts on a vector of total weight `1` as the same affine change of the product with `A`.
+* `TauCeti.dotProduct_smul_add_const_mulVec`: for weights `p`, `q` of total weight `1`, the
+  pairing `p ⬝ᵥ (c • A + d) *ᵥ q` of an affine change of `A` is `c * (p ⬝ᵥ A *ᵥ q) + d`.
 * `TauCeti.sum_mul_dotProduct_sub_eq`, `TauCeti.sum_mul_dotProduct_sub_sum_smul_le`: for weights
   `p` of total weight `1`, the second moment `∑_j p_j ‖y_j - a‖²` of points about `a` is the
   variance about the mean `∑_j p_j y_j` plus the squared distance of the mean from `a`, hence at
@@ -423,6 +430,36 @@ theorem sum_mul_sub_eq_dotProduct_sub {ι R : Type*} [Fintype ι] [NonAssocRing 
 theorem sum_mul_sub_eq_sub_dotProduct {ι R : Type*} [Fintype ι] [NonAssocRing R] {p : ι → R}
     (hp : ∑ i, p i = 1) (v : ι → R) (c : R) : ∑ i, p i * (c - v i) = c - p ⬝ᵥ v := by
   simp only [mul_sub, Finset.sum_sub_distrib, sum_mul_const_of_sum_eq_one hp, dotProduct]
+
+/-- Affine changes of a matrix commute with averaging its rows against weights `q` of total weight
+`1`. -/
+theorem smul_add_const_mulVec {ι κ R : Type*} [Fintype κ] [Semiring R] {q : κ → R}
+    (hq : ∑ j, q j = 1) (A : Matrix ι κ R) (c d : R) :
+    (c • A + Matrix.of fun _ _ ↦ d) *ᵥ q = c • (A *ᵥ q) + fun _ ↦ d := by
+  have hconst : (Matrix.of fun _ _ ↦ d : Matrix ι κ R) *ᵥ q = fun _ ↦ d := by
+    ext i
+    simp [Matrix.mulVec, hq]
+  rw [Matrix.add_mulVec, Matrix.smul_mulVec, hconst]
+
+/-- Affine changes of a matrix commute with averaging its columns against weights `p` of total
+weight `1`. -/
+theorem vecMul_smul_add_const {ι κ R : Type*} [Fintype ι] [CommSemiring R] {p : ι → R}
+    (hp : ∑ i, p i = 1) (A : Matrix ι κ R) (c d : R) :
+    p ᵥ* (c • A + Matrix.of fun _ _ ↦ d) = c • (p ᵥ* A) + fun _ ↦ d := by
+  have hconst : p ᵥ* (Matrix.of fun _ _ ↦ d : Matrix ι κ R) = fun _ ↦ d := by
+    ext j
+    simp [Matrix.vecMul, hp]
+  rw [Matrix.vecMul_add, Matrix.vecMul_smul, hconst]
+
+/-- Affine changes of a matrix commute with averaging against weights of sum one: for weights
+`p` and `q` of total weight `1`, the pairing of `c • A` plus the constant matrix `d` is `c` times
+the pairing of `A` plus `d`. -/
+theorem dotProduct_smul_add_const_mulVec {ι κ R : Type*} [Fintype ι] [Fintype κ]
+    [CommSemiring R] {p : ι → R} {q : κ → R} (hp : ∑ i, p i = 1) (hq : ∑ j, q j = 1)
+    (A : Matrix ι κ R) (c d : R) :
+    p ⬝ᵥ ((c • A + Matrix.of fun _ _ ↦ d) *ᵥ q) = c * (p ⬝ᵥ (A *ᵥ q)) + d := by
+  rw [smul_add_const_mulVec hq, dotProduct_add, dotProduct_smul, smul_eq_mul, dotProduct_const,
+    hp, one_mul]
 
 /-- **Second moment about a point.** For weights `p` summing to `1` and the mean
 `μ = ∑_j p_j y_j`, the second moment `∑_j p_j ‖y_j - a‖²` about a point `a` is the second moment
