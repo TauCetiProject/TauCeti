@@ -7,18 +7,23 @@ module
 
 public import TauCeti.MeasureTheory.Integral.Lebesgue.Coboundary
 public import TauCeti.InformationTheory.ConditionalLabelEntropy
-import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
 
 /-!
 # Entropy comparison by the logarithm inequality
 
 Here `p` is the probability of the observed atom and `q` is its comparison
 weight. The ratio has mean at most one if the comparison weights have sum
-at most one. The comparison is strict unless the weights agree almost
-everywhere. The information of a zero probability is infinite.
+at most one. If the mean comparison information is finite, equality holds
+exactly when the weights agree almost everywhere. A zero probability has
+infinite information.
+
+The comparison and the volume calculation follow G. A. Margulis and G. M. Tomanov,
+*Invariant measures for actions of unipotent groups over local fields on homogeneous spaces*,
+Invent. Math. 116 (1994), Lemmas 9.4–9.5 and Proposition 9.6, pp. 383–385.
+For the coboundary integral we use a different proof with Tonelli’s theorem on level crossings.
 -/
 
-@[expose] public section
+public section
 
 open MeasureTheory Filter
 open scoped ENNReal
@@ -26,16 +31,6 @@ open scoped ENNReal
 namespace TauCeti
 
 variable {p q : ℝ≥0∞}
-
-theorem toReal_atomInformation (hp1 : p ≤ 1) :
-    (atomInformation p).toReal = -Real.log p.toReal := by
-  by_cases hp : p = 0
-  · simp [hp]
-  rw [atomInformation_of_ne_zero hp]
-  apply ENNReal.toReal_ofReal
-  apply neg_nonneg.mpr
-  apply Real.log_nonpos ENNReal.toReal_nonneg
-  exact (ENNReal.toReal_mono ENNReal.one_ne_top hp1).trans_eq ENNReal.toReal_one
 
 /-- The tangent bound for the logarithm gives the atom estimate and
 its equality case. -/
@@ -78,9 +73,7 @@ theorem atomInformation_compare (hp : p ≠ 0) (hp1 : p ≤ 1) (q : ℝ≥0∞) 
   rcases le_or_gt q 1 with hq1 | hq1
   · exact atomInformation_compare_unit hp hp1 hq hq1
   have hpf := ne_top_of_le_ne_top ENNReal.one_ne_top hp1
-  have hlt : 1 / p < q / p := by
-    refine lt_of_le_of_ne (ENNReal.div_le_div_right hq1.le p) fun he ↦ hq1.ne ?_
-    simpa only [ENNReal.div_mul_cancel hp hpf] using congrArg (· * p) he
+  have hlt : 1 / p < q / p := ENNReal.div_lt_div_right hp hpf hq1
   have h₁ := (atomInformation_compare_unit hp hp1 one_ne_zero le_rfl).1
   rw [atomInformation_one, zero_add] at h₁
   have h : atomInformation p + 1 < atomInformation q + q / p :=
@@ -91,18 +84,20 @@ variable {X : Type*} [MeasurableSpace X] {μ : Measure X} [IsProbabilityMeasure 
   {P Q : X → ℝ≥0∞}
 
 /-- Integrated logarithm inequality. The comparison weights can leave
-some probability unassigned. Equality forces agreement almost everywhere. -/
-theorem information_bound_and_equality (hP : Measurable P) (hQ : Measurable Q)
+some probability unassigned. If the mean information of `Q` is finite, equality
+forces agreement almost everywhere. -/
+theorem _root_.AEMeasurable.information_bound_and_equality
+    (hP : AEMeasurable P μ) (hQ : AEMeasurable Q μ)
     (hP1 : ∀ᵐ x ∂μ, P x ≤ 1)
     (hr : ∫⁻ x, Q x / P x ∂μ ≤ 1) (hfin : (∫⁻ x, atomInformation (Q x) ∂μ) ≠ ∞) :
     (∫⁻ x, atomInformation (P x) ∂μ) ≤ (∫⁻ x, atomInformation (Q x) ∂μ) ∧
       ((∫⁻ x, atomInformation (P x) ∂μ) = (∫⁻ x, atomInformation (Q x) ∂μ) ↔ P =ᵐ[μ] Q) := by
-  have hm : Measurable (fun x ↦ Q x / P x) := hQ.div hP
+  have hm : AEMeasurable (fun x ↦ Q x / P x) μ := hQ.div hP
   have hQ0 : ∀ᵐ x ∂μ, Q x ≠ 0 := by
-    filter_upwards [ae_lt_top (measurable_atomInformation.comp hQ) hfin] with x hx
+    filter_upwards [ae_lt_top' (measurable_atomInformation.comp_aemeasurable hQ) hfin] with x hx
     exact mt atomInformation_eq_top_iff.mpr hx.ne
   have hP0 : ∀ᵐ x ∂μ, P x ≠ 0 := by
-    filter_upwards [hQ0, ae_lt_top hm (ne_top_of_le_ne_top ENNReal.one_ne_top hr)]
+    filter_upwards [hQ0, ae_lt_top' hm (ne_top_of_le_ne_top ENNReal.one_ne_top hr)]
       with x hx hrx
     intro hz
     rw [hz, ENNReal.div_zero hx] at hrx
@@ -115,7 +110,7 @@ theorem information_bound_and_equality (hP : Measurable P) (hQ : Measurable Q)
     rw [lintegral_add_right _ measurable_const, lintegral_const, measure_univ, mul_one]
   have hhi : (∫⁻ x, atomInformation (Q x) + Q x / P x ∂μ) ≤
       (∫⁻ x, atomInformation (Q x) ∂μ) + 1 := by
-    rw [lintegral_add_right _ hm]
+    rw [lintegral_add_right' _ hm]
     exact add_le_add_right hr _
   constructor
   · apply ENNReal.le_of_add_le_add_right ENNReal.one_ne_top
@@ -123,19 +118,20 @@ theorem information_bound_and_equality (hP : Measurable P) (hQ : Measurable Q)
     exact (lintegral_mono_ae hle).trans hhi
   constructor
   · intro he
-    have hgi : Measurable (fun x ↦ atomInformation (Q x) + Q x / P x) :=
-      (measurable_atomInformation.comp hQ).add hm
+    have hgi : AEMeasurable (fun x ↦ atomInformation (Q x) + Q x / P x) μ :=
+      (measurable_atomInformation.comp_aemeasurable hQ).add hm
     have hge := ae_eq_of_ae_le_of_lintegral_le hle
       (by rw [hlo, he]; exact ENNReal.add_ne_top.mpr ⟨hfin, ENNReal.one_ne_top⟩)
-      hgi.aemeasurable (by rw [hlo, he]; exact hhi)
+      hgi (by rw [hlo, he]; exact hhi)
     filter_upwards [hP0, hP1, hge] with x hp hp1 hx
     exact (atomInformation_compare hp hp1 (Q x)).2.mp hx
   · exact fun he ↦ lintegral_congr_ae (he.fun_comp atomInformation)
 
 /-- The mean information for normalized Haar weights is the logarithm of the
 volume factor. The leaf volume can have a nonintegrable logarithm. -/
-theorem information_of_volume_ratio {T : X → X} (hT : MeasurePreserving T μ μ)
-    {w : X → ℝ≥0∞} (hw : Measurable w) (hw0 : ∀ᵐ x ∂μ, w x ≠ 0)
+theorem _root_.MeasureTheory.MeasurePreserving.information_of_volume_ratio
+    {T : X → X} (hT : MeasurePreserving T μ μ)
+    {w : X → ℝ≥0∞} (hw : AEMeasurable w μ) (hw0 : ∀ᵐ x ∂μ, w x ≠ 0)
     (hwf : ∀ᵐ x ∂μ, w x ≠ ∞) {a : ℝ≥0∞} (haf : a ≠ ∞)
     (he : ∀ᵐ x ∂μ, Q x = w (T x) / (a * w x)) (hQ1 : ∀ᵐ x ∂μ, Q x ≤ 1) :
     (∀ᵐ x ∂μ, Q x ≠ 0) ∧
@@ -163,10 +159,9 @@ theorem information_of_volume_ratio {T : X → X} (hT : MeasurePreserving T μ �
   have hp : ∀ᵐ x ∂μ, 0 ≤ Real.log a.toReal + Real.log (w x).toReal -
       Real.log (w (T x)).toReal := by
     filter_upwards [hQ1, hl] with x h₁ h₂
-    rw [← h₂]
-    exact neg_nonneg.mpr (Real.log_nonpos ENNReal.toReal_nonneg
-      ((ENNReal.toReal_mono ENNReal.one_ne_top h₁).trans_eq ENNReal.toReal_one))
-  rw [← lintegral_coboundary hT hw.ennreal_toReal.log hp]
+    rw [← h₂, ← toReal_atomInformation h₁]
+    exact ENNReal.toReal_nonneg
+  rw [← hT.lintegral_coboundary hw.ennreal_toReal.log hp]
   apply lintegral_congr_ae
   filter_upwards [hQ0, hl] with x hx hlog
   rw [atomInformation_of_ne_zero hx, hlog]
