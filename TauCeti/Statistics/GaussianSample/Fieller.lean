@@ -230,4 +230,49 @@ theorem fiellerSet_cases {V : Matrix (Fin 2) (Fin 2) ℝ} (hV : V.PosDef)
   ⟨exists_lt_and_fiellerSet_eq_Icc hV y hc, exists_lt_and_fiellerSet_eq_Iic_union_Ici hV y,
     exists_fiellerSet_eq_Iic_or_Ici hV y hc.ne', fiellerSet_eq_univ hV y⟩
 
+/-! ### Examples for `V = [[2, 1], [1, 1]]` -/
+
+example : ⟪!₂[3, 4], ((!![2, 1; 1, 1] : Matrix (Fin 2) (Fin 2) ℝ)⁻¹).toEuclideanLin !₂[3, 4]⟫ =
+    (17 : ℝ) := by
+  rw [inner_inv_toEuclideanLin_fin_two, Matrix.det_fin_two]
+  norm_num
+
+example : fiellerSet !₂[3, 4] !![2, 1; 1, 1] 1 = Set.Icc (7 / 15) 1 := by
+  ext r
+  simp only [mem_fiellerSet, Set.mem_Icc, Matrix.of_apply, Matrix.cons_val',
+    Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one, one_mul]
+  constructor
+  · intro h
+    constructor <;> nlinarith
+  · rintro ⟨h₁, h₂⟩
+    nlinarith [mul_nonneg (sub_nonneg.2 h₁) (sub_nonneg.2 h₂)]
+
+example : fiellerSet !₂[3, 1] !![2, 1; 1, 1] 1 = Set.Ici (7 / 4) := by
+  ext r
+  simp only [mem_fiellerSet, Set.mem_Ici, Matrix.of_apply, Matrix.cons_val',
+    Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one, one_mul]
+  constructor <;> intro h <;> nlinarith
+
+example : ⟪!₂[1, 1], ((!![2, 1; 1, 1] : Matrix (Fin 2) (Fin 2) ℝ)⁻¹).toEuclideanLin !₂[1, 1]⟫ =
+    (1 : ℝ) := by
+  rw [inner_inv_toEuclideanLin_fin_two, Matrix.det_fin_two]
+  norm_num
+
+example : fiellerSet !₂[1, 1] !![2, 1; 1, 1] 1 = Set.univ := by
+  refine Set.eq_univ_of_forall fun r ↦ ?_
+  simp only [mem_fiellerSet, Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero,
+    Matrix.cons_val_one, Matrix.cons_val_fin_one, one_mul, mul_one]
+  nlinarith
+
+/-- At `c = 0` the case `0 < a` gives a single point, so `0 < c` is needed for distinct ends. -/
+example : fiellerSet !₂[3, 4] !![2, 1; 1, 1] 0 = {3 / 4} := by
+  ext r
+  simp only [mem_fiellerSet, Set.mem_singleton_iff, Matrix.cons_val_zero, Matrix.cons_val_one,
+    zero_mul]
+  constructor
+  · intro h
+    nlinarith [sq_nonneg (3 - r * 4)]
+  · rintro rfl
+    norm_num
+
 end TauCeti
