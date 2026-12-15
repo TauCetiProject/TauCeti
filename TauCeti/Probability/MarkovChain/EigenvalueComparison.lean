@@ -13,6 +13,7 @@ import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.MeasureTheory.Integral.Bochner.Fintype
 import TauCeti.MeasureTheory.Measure.AbsolutelyContinuous
 import TauCeti.MeasureTheory.Measure.Real
+import TauCeti.MeasureTheory.Measure.SqrtWeight
 
 /-!
 # Comparison of the eigenvalues of two reversible chains
