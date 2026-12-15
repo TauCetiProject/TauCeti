@@ -183,7 +183,7 @@ theorem isBLUP_single [DecidableEq ι] [IsFiniteMeasure P] {ε : T → Ω → �
     isBLUP_single_iff y hε i⟩
 
 /-- At the sites `0, 0.3, 0.7, 1.2` with `f(t) = (1, t)` and `x₀ = 0.7`, the third site, the
-weights `e₃` give a best linear unbiased predictor with mean squared error `0`. -/
+weights `Pi.single 2 1` give a best linear unbiased predictor with mean squared error `0`. -/
 example {P : Measure Ω} [IsFiniteMeasure P] {ε : ℝ → Ω → ℝ} (hε : IsSecondOrderField ε P) :
     IsBLUP P ε (fun t ↦ ![1, t]) ![0, 0.3, 0.7, 1.2] 0.7 (Pi.single 2 1) ∧
       ∀ β, ukMSE P ε (fun t ↦ ![1, t]) ![0, 0.3, 0.7, 1.2] 0.7 β 0 (Pi.single 2 1) = 0 :=
