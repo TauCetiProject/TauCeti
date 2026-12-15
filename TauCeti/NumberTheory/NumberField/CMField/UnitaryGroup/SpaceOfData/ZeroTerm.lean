@@ -68,7 +68,6 @@ The adelic vectors `x⁻¹ l a`, `x⁻¹ k b` and `x⁻¹ ι x₀ w` of the spli
   mixed law is determined by its value at `0`, `T_ξ f = T_0(ϱ(x⁻¹ l ξ) f)`.
 * `TauCeti.IsotropicSplitting.isMixedLaw_comp_dataHeisenbergRep_lVec`: the translates along `l`
   of a bounded map invariant along `k` and equivariant along the core have the mixed law.
-* `TauCeti.IsotropicSplitting.zeroTerm_zero`: the zero term of the form `0` is `0`.
 
 ## References
 
@@ -318,13 +317,6 @@ theorem eq_zeroTerm [IsFiniteMeasure ν₀] {L : W.spaceOfData s →L[ℂ] W.spa
   refine hθ₀.injective_apply_heisenbergRep (funext fun y ↦ ?_)
   rw [← dataHeisenbergRep_eq]
   exact (hL f y).trans (D.apply_dataHeisenbergRep_zeroTerm_of_exists W μ ⟨L, hL⟩ f y).symm
-
-omit [IsFiniteMeasure μ] in
-include hθ₀ in
-/-- The zero term of the form `0` vanishes, for `θ₀` a theta functional of `V₀` for a finite
-right-invariant measure `ν₀` on the core quotient. -/
-theorem zeroTerm_zero [IsFiniteMeasure ν₀] : D.zeroTerm W μ 0 θ₀ = 0 :=
-  (D.eq_zeroTerm W μ hθ₀ (L := 0) fun f y ↦ by simp).symm
 
 omit [IsFiniteMeasure μ] in
 include hθ₀ in
