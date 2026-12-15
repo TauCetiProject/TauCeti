@@ -10,9 +10,9 @@ public import Mathlib.Analysis.Calculus.ContDiff.FTaylorSeries
 public import Mathlib.Analysis.Complex.Basic
 
 import Mathlib.Analysis.Calculus.FDeriv.Mul
-import Mathlib.Analysis.Calculus.FDeriv.RestrictScalars
 import Mathlib.Analysis.Calculus.FDeriv.Star
 import Mathlib.Analysis.Complex.CauchyIntegral
+import Mathlib.Analysis.Complex.RealDeriv
 
 /-!
 # Kolosov's formulas
@@ -69,13 +69,6 @@ def planeDiv (u : ℂ → ℂ) (z : ℂ) : ℝ :=
 def planeLameOperator (lam mu : ℝ) (u : ℂ → ℂ) (z : ℂ) : ℂ :=
   mu * (iteratedFDeriv ℝ 2 u z ![1, 1] + iteratedFDeriv ℝ 2 u z ![I, I]) +
     (lam + mu) * ((fderiv ℝ (planeDiv u) z 1 : ℂ) + I * (fderiv ℝ (planeDiv u) z I : ℂ))
-
-/-- A complex derivative `g'` gives the real derivative `v ↦ g' v`. -/
-private theorem hasFDerivAt_real_of_hasDerivAt {g : ℂ → ℂ} {g' w : ℂ} (h : HasDerivAt g g' w) :
-    HasFDerivAt g (g' • ContinuousLinearMap.id ℝ ℂ) w := by
-  convert h.hasFDerivAt.restrictScalars ℝ using 1
-  ext v
-  simp [mul_comm]
 
 /-- **The plane Lamé operator in Wirtinger form.** Suppose that near `z` the real derivative of `u`
 is `v ↦ A w v + B w conj v`, where `A` and `B` are real differentiable at `z` with
@@ -143,9 +136,9 @@ theorem planeLameOperator_kolosov {Ω : Set ℂ} (hΩ : IsOpen Ω) {lam mu : ℝ
   have hφ2 := hφ1.deriv hΩ
   have hψ1 := hψ.deriv hΩ
   have hd {f : ℂ → ℂ} (hf : DifferentiableOn ℂ f Ω) {w : ℂ} (hw : w ∈ Ω) :
-      HasFDerivAt f (deriv f w • ContinuousLinearMap.id ℝ ℂ) w :=
-    hasFDerivAt_real_of_hasDerivAt (hf.differentiableAt (hΩ.mem_nhds hw)).hasDerivAt
-  have hc {f : ℂ → ℂ} {w f' : ℂ} (h : HasFDerivAt f (f' • ContinuousLinearMap.id ℝ ℂ) w) :
+      HasFDerivAt f (deriv f w • (1 : ℂ →L[ℝ] ℂ)) w :=
+    (hf.differentiableAt (hΩ.mem_nhds hw)).hasDerivAt.complexToReal_fderiv
+  have hc {f : ℂ → ℂ} {w f' : ℂ} (h : HasFDerivAt f (f' • (1 : ℂ →L[ℝ] ℂ)) w) :
       HasFDerivAt (fun x ↦ conj (f x)) (conj f' • (Complex.conjCLE : ℂ →L[ℝ] ℂ)) w := by
     exact h.star.congr_fderiv (ContinuousLinearMap.ext fun v ↦ by simp)
   simp only [div_eq_inv_mul]
