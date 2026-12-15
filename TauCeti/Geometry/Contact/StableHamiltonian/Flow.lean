@@ -620,6 +620,11 @@ theorem characteristicFlow_apply (t : ℝ) (x : M) :
     h.characteristicFlow hc t x = flowOf (α.characteristicVectorField ω) t x := by
   rw [characteristicFlow, ← flowOf_eq_globalFlow]
 
+/-- The time-`t` map of the complete characteristic flow is the local flow at time `t`. -/
+theorem characteristicFlow_eq_flowOf (t : ℝ) :
+    (h.characteristicFlow hc t : M → M) = flowOf (α.characteristicVectorField ω) t :=
+  funext (h.characteristicFlow_apply hc t)
+
 /-- The characteristic flow has no rest points, since the characteristic vector field vanishes
 nowhere. -/
 theorem exists_characteristicFlow_ne (x : M) : ∃ t, h.characteristicFlow hc t x ≠ x := by

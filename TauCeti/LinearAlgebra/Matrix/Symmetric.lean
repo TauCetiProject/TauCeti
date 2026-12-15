@@ -29,7 +29,8 @@ and the quadratic form `x ↦ xᵀ A x` satisfies the polarization identities
 `(x ± y)ᵀ A (x ± y) = xᵀ A x + yᵀ A y ± 2 xᵀ A y`. If moreover `A` is invertible, translating `x`
 by `A y` changes the quadratic form of `A⁻¹` by
 `(x + A y)ᵀ A⁻¹ (x + A y) = xᵀ A⁻¹ x + 2 xᵀ y + yᵀ A y`. The matrix `N M⁻¹` is symmetric
-whenever `Mᵀ N` is.
+whenever `Mᵀ N` is. Over a commutative semiring, a right inverse of a symmetric
+matrix up to a cancellable scalar is symmetric.
 
 For a symmetric integer matrix `A` and an integer vector `m`, the quadratic form
 `mᵀ A m = ∑ᵢⱼ mᵢ mⱼ aᵢⱼ` agrees modulo two with `∑ᵢ mᵢ aᵢᵢ`: its off-diagonal part is even
@@ -71,6 +72,8 @@ preserves the star-bilinear pairing: `(J *ᵥ v) ⬝ᵥ G *ᵥ star (J *ᵥ v) =
 * `Matrix.isSymm_vecMulVec_self`: the outer product `v vᵀ` of a vector with itself is symmetric.
 * `Matrix.IsSymm.mul_mul_transpose`: a congruence `P A Pᵀ` of a symmetric matrix is symmetric.
 * `Matrix.IsSymm.inv_transpose_mul_mul`: if `A` is symmetric, then so is `(Fᵀ A F)⁻¹`.
+* `Matrix.IsSymm.of_mul_eq_smul_one`: if `G` is symmetric and `G * H = a • 1` with `a` regular,
+  then `H` is symmetric.
 * `Matrix.isSymm_mul_nonsing_inv_of_transpose_mul_eq`: `N M⁻¹` is symmetric when `Mᵀ N` is.
 * `Matrix.IsSymm.add_dotProduct_mulVec_add` and `Matrix.IsSymm.sub_dotProduct_mulVec_sub`: the
   polarization identities for a symmetric matrix.
@@ -126,6 +129,17 @@ theorem IsSymm.inv_transpose_mul_mul {m n R : Type*} [Fintype n] [Fintype m] [De
     [CommRing R] {A : Matrix n n R} (hA : A.IsSymm) (F : Matrix n m R) :
     ((Fᵀ * A * F)⁻¹).IsSymm := by
   simpa only [transpose_transpose] using (hA.mul_mul_transpose Fᵀ).inv
+
+/-- A right inverse of a symmetric matrix up to a cancellable scalar is symmetric. -/
+theorem IsSymm.of_mul_eq_smul_one {n R : Type*} [Fintype n] [DecidableEq n] [CommSemiring R]
+    {G H : Matrix n n R} {a : R} (hG : G.IsSymm) (ha : IsLeftRegular a) (hGH : G * H = a • 1) :
+    H.IsSymm := by
+  -- The symmetric congruence Hᵀ * G * H equals a • Hᵀ.
+  have h : (a • Hᵀ).IsSymm := by
+    simpa only [transpose_transpose, Matrix.mul_assoc, hGH, Matrix.mul_smul, Matrix.mul_one]
+      using hG.mul_mul_transpose Hᵀ
+  refine IsSymm.ext fun i j ↦ ha ?_
+  simpa only [Matrix.smul_apply, smul_eq_mul, transpose_apply] using h.apply j i
 
 /-- If `Mᵀ N` is symmetric, then so is `N M⁻¹`. For a frame `M + i N` of a Lagrangian subspace
 of `ℂⁿ` with invertible `M`, this is the symmetric matrix whose graph is the Lagrangian. When `M`
