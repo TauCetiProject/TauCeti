@@ -11,11 +11,12 @@ public import TauCeti.Analysis.ODE.RungeKutta.Basic
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
-import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import Mathlib.Topology.Algebra.Polynomial
 import TauCeti.Analysis.Analytic.DilationEquation.Linear
 import TauCeti.Analysis.SpecialFunctions.Exp.ExponentialPolynomial
+import TauCeti.Data.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Reverse
+import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 
 /-!
 # Runge–Kutta methods do not conserve the determinant
@@ -58,7 +59,7 @@ variable {s : ℕ} (T : ButcherTableau s)
 
 /-- The polynomial `bᵀ adj (1 - X A) 𝟙`. -/
 private noncomputable def realStabAux : ℝ[X] :=
-  ∑ i, C (T.b i) * ((1 - (X : ℝ[X]) • T.A.map C).adjugate *ᵥ fun _ ↦ 1) i
+  (C ∘ T.b) ⬝ᵥ (1 - (X : ℝ[X]) • T.A.map C).adjugate *ᵥ 1
 
 /-- The numerator `P = Q + X bᵀ adj (1 - X A) 𝟙` of the stability function, whose denominator is
 `Q = A.charpolyRev`. -/
@@ -66,37 +67,37 @@ private noncomputable def realStabNum : ℝ[X] := T.A.charpolyRev + X * T.realSt
 
 /-- `bᵀ adj (1 - X A) 𝟙` evaluated at `x`. -/
 private theorem eval_realStabAux (x : ℝ) :
-    T.realStabAux.eval x = ∑ i, T.b i * ((1 - x • T.A).adjugate *ᵥ fun _ ↦ 1) i := by
-  simp [realStabAux, mulVec, dotProduct, eval_finsetSum, eval_adjugate_one_sub_X_smul_apply]
+    T.realStabAux.eval x = T.b ⬝ᵥ (1 - x • T.A).adjugate *ᵥ 1 := by
+  have hb : evalRingHom x ∘ C ∘ T.b = T.b := by ext; simp
+  have h1 : evalRingHom x ∘ (1 : Fin s → ℝ[X]) = 1 := by ext; simp
+  rw [realStabAux, ← coe_evalRingHom, RingHom.map_dotProduct_mulVec, ← RingHom.mapMatrix_apply,
+    RingHom.map_adjugate, mapMatrix_evalRingHom_one_sub_X_smul, hb, h1]
 
 /-- `P(x) = det (1 - x A) + x bᵀ adj (1 - x A) 𝟙`. -/
 private theorem eval_realStabNum (x : ℝ) : T.realStabNum.eval x = (1 - x • T.A).det +
-    x * ∑ i, T.b i * ((1 - x • T.A).adjugate *ᵥ fun _ ↦ 1) i := by
+    x * (T.b ⬝ᵥ (1 - x • T.A).adjugate *ᵥ 1) := by
   rw [realStabNum, eval_add, eval_mul, eval_X, eval_realStabAux,
     eval_charpolyRev_eq_det_one_sub_smul]
 
 /-- Where `Q(x) ≠ 0`, the vector `u = (1 - x A)⁻¹ 𝟙` solves `u = 𝟙 + x A u`, and
 `1 + x bᵀ u = P(x) / Q(x)`. -/
 private theorem stage_and_eq_div {x : ℝ} (hx : T.A.charpolyRev.eval x ≠ 0) :
-    (∀ i, ((1 - x • T.A)⁻¹ *ᵥ fun _ ↦ 1) i =
-        1 + x * ∑ j, T.A i j * ((1 - x • T.A)⁻¹ *ᵥ fun _ ↦ 1) j) ∧
-      1 + x * ∑ i, T.b i * ((1 - x • T.A)⁻¹ *ᵥ fun _ ↦ 1) i =
+    (∀ i, ((1 - x • T.A)⁻¹ *ᵥ 1) i = 1 + x * ∑ j, T.A i j * ((1 - x • T.A)⁻¹ *ᵥ 1) j) ∧
+      1 + x * ∑ i, T.b i * ((1 - x • T.A)⁻¹ *ᵥ 1) i =
         T.realStabNum.eval x / T.A.charpolyRev.eval x := by
   rw [eval_realStabNum, eval_charpolyRev_eq_det_one_sub_smul]
   rw [eval_charpolyRev_eq_det_one_sub_smul] at hx
   set M := 1 - x • T.A with hM
-  set u := M⁻¹ *ᵥ fun _ ↦ (1 : ℝ) with hu_def
-  have hu : M *ᵥ u = fun _ ↦ 1 := by
-    rw [hu_def, mulVec_mulVec, mul_nonsing_inv _ (isUnit_iff_ne_zero.mpr hx), one_mulVec]
+  set u := M⁻¹ *ᵥ (1 : Fin s → ℝ) with hu_def
+  have hu : M *ᵥ u = 1 := mulVec_nonsing_inv_mulVec (isUnit_iff_ne_zero.mpr hx) 1
   refine ⟨fun i ↦ ?_, ?_⟩
   · apply sub_eq_iff_eq_add.mp
     have h : u i - x * (T.A *ᵥ u) i = 1 := by
       simpa [hM, sub_mulVec, smul_mulVec] using congrFun hu i
     simpa [mulVec, dotProduct] using h
-  · have hw : u = M.det⁻¹ • (M.adjugate *ᵥ fun _ ↦ 1) := by
-      rw [hu_def, inv_def, Ring.inverse_eq_inv', smul_mulVec]
-    rw [hw, eq_div_iff hx]
-    simp only [Pi.smul_apply, smul_eq_mul, mul_left_comm (T.b _), ← Finset.mul_sum]
+  · have hw : T.b ⬝ᵥ u = M.det⁻¹ * (T.b ⬝ᵥ M.adjugate *ᵥ 1) := by
+      rw [hu_def, inv_def, Ring.inverse_eq_inv', smul_mulVec, dotProduct_smul, smul_eq_mul]
+    rw [← dotProduct, hw]
     field_simp
 
 /-- `P(0) = 1`. -/
@@ -113,7 +114,7 @@ private theorem hasDerivAt_realStab : HasDerivAt T.realStab (∑ i, T.b i) 0 := 
   convert h using 1
   · ext x
     rw [realStab, Pi.div_apply]
-  simp [realStabNum, eval_realStabAux]
+  simp [realStabNum, eval_realStabAux, dotProduct_one]
 
 /-- For `A₀ = diag d` with `Q(d r) ≠ 0` for every `r`, the stage equations of `Y' = A₀ Y` with
 `h = 1` and `Y₀ = 1` have a solution whose step has determinant `∏ r, R(d r)`. -/

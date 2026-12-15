@@ -41,6 +41,8 @@ the dimension.
   coefficient of `X ^ k` in the characteristic polynomial.
 * `Matrix.coeff_charpolyRev_card_sub_of_mem_unitaryGroup`: for a unitary matrix, the coefficients
   in degrees `Fintype.card ι - k` and `k` are related by `(-1) ^ Fintype.card ι * det A` and `star`.
+* `Matrix.mapMatrix_evalRingHom_one_sub_X_smul`: evaluating the polynomial matrix `1 - X A` at
+  `X = t` gives `1 - t A`.
 * `Matrix.eval_charpolyRev_eq_det_one_sub_smul`: the value of `det (1 - X A)` at `X = t` is
   `det (1 - t A)`; at `X = 1` this is `Matrix.eval_one_charpolyRev`.
 * `Matrix.aeval_charpolyRev_eq_det_one_sub_smul`: the value of `det (1 - X A)` at an element `t`
@@ -173,14 +175,6 @@ theorem mapMatrix_evalRingHom_one_sub_X_smul (A : Matrix ι ι R) (t : R) :
     (evalRingHom t).mapMatrix (1 - (X : R[X]) • A.map C) = 1 - t • A := by
   ext i j
   simp [Matrix.one_apply, apply_ite, mul_comm (A _ _)]
-
-/-- Evaluating an entry of the adjugate of `1 - X A` at `t` gives the corresponding entry
-of the adjugate of `1 - t A`. -/
-theorem eval_adjugate_one_sub_X_smul_apply (A : Matrix ι ι R) (t : R) (i j : ι) :
-    ((1 - (X : R[X]) • A.map C).adjugate i j).eval t = (1 - t • A).adjugate i j := by
-  have h := congrArg (· i j) ((evalRingHom t).map_adjugate (1 - (X : R[X]) • A.map C))
-  rw [mapMatrix_evalRingHom_one_sub_X_smul] at h
-  simpa only [RingHom.mapMatrix_apply, Matrix.map_apply, coe_evalRingHom] using h
 
 /-- Evaluating `det (1 - X A)` at `X = t` gives `det (1 - t A)`. -/
 theorem eval_charpolyRev_eq_det_one_sub_smul (A : Matrix ι ι R) (t : R) :

@@ -184,6 +184,8 @@ end Analytic
 
 section Differentiable
 
+variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+
 /-- A function differentiable at zero that commutes with an expanding dilation on a ball
 agrees with its derivative throughout that ball. -/
 theorem _root_.HasFDerivAt.eq_of_comp_smul_eq_smul {s : E → F} {s' : E →L[𝕜] F} {a : 𝕜}
