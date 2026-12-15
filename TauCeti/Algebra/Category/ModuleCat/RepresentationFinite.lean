@@ -121,15 +121,6 @@ section Universe
 
 variable {A : Type u} [Ring A]
 
-/-- Finite generation and indecomposability transfer along a linear equivalence, also between
-modules in different universes. -/
-theorem _root_.LinearEquiv.finite_and_indecomposable {M : ModuleCat.{v} A}
-    {N : ModuleCat.{v'} A} (e : M ≃ₗ[A] N) (h : Module.Finite A M ∧ Indecomposable M) :
-    Module.Finite A N ∧ Indecomposable N :=
-  have := h.1
-  ⟨Module.Finite.equiv e, (indecomposable_iff_isIndecomposableModule N).mpr
-    (((indecomposable_iff_isIndecomposableModule M).mp h.2).of_linearEquiv e)⟩
-
 variable (A) in
 /-- `ModuleCat.uliftFunctor`, restricted to the finitely generated indecomposable modules. -/
 private abbrev uliftFiniteIndecomposable :
