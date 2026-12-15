@@ -43,6 +43,11 @@ structure IsClosedConnectedUnipotent (ρ : G →* Rˣ) (L V : Subgroup G) : Prop
 def MaximalUnipotent (ρ : G →* Rˣ) (L V : Subgroup G) : Prop :=
   Maximal (IsClosedConnectedUnipotent ρ L) V
 
+/-- The maximality criterion in terms of the order on subgroups. -/
+theorem maximalUnipotent_iff :
+    MaximalUnipotent ρ L V ↔ Maximal (IsClosedConnectedUnipotent ρ L) V :=
+  Iff.rfl
+
 /-- Every closed connected unipotent subgroup of `L` lies in a maximal one. -/
 theorem exists_maximalUnipotent {A : Type*} [NormedRing A] [NormedAlgebra ℝ A]
     [FiniteDimensional ℝ A] {ρ : G →* Aˣ} (U : Subgroup G) [ConnectedSpace U]
