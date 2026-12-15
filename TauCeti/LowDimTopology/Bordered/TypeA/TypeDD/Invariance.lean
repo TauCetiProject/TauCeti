@@ -197,6 +197,18 @@ private theorem typeABoxMap_lTensor_mem {F : Matrix Y Y' (A ⊗[R] B)} (hF : F �
   typeABoxMap_mem_typeABoxTensor (UngradedAInfinityRightModule.IsStrictlyUnital.lTensor Mm hB hMm)
     (fun st => ungradedTensorDifferential_tmul_eq_zero (hιA st.1) (hιB st.2)) hF ψ
 
+omit [DecidableEq S] in
+include hMm hιA hιB in
+/-- The homotopy between composites of the maps induced by matrices of type `DD` structures
+preserves the box tensor products of `B ⊗ M` over the idempotents. -/
+private theorem typeABoxCompHomotopy_lTensor_mem [DecidableEq Y''] (F : Matrix Y Y' (A ⊗[R] B))
+    {G : Matrix Y' Y'' (A ⊗[R] B)} (hG : G ∈ morphisms N' N'') (ψ : Y → B ⊗[R] M) :
+    typeABoxCompHomotopy N N' N'' (Mm.lTensor hB) F G ψ ∈
+      N''.typeABoxTensor (Mm.lTensor hB) :=
+  typeABoxCompHomotopy_mem_typeABoxTensor
+    (UngradedAInfinityRightModule.IsStrictlyUnital.lTensor Mm hB hMm)
+    (fun st => ungradedTensorDifferential_tmul_eq_zero (hιA st.1) (hιB st.2)) F hG ψ
+
 include hK hMm hιA hιB in
 /-- **`M ⊠ F` is a morphism** from `M ⊠ N` to `M ⊠ N'` for a morphism `F` of type `DD` structures
 and a bounded module. -/
@@ -293,9 +305,7 @@ theorem typeABoxTypeDCompHomotopy_mem_morphisms [DecidableEq Y'']
       morphisms (N.typeABoxTypeD hB hMm hbd hιA hidemB hιB hbM)
         (N''.typeABoxTypeD hB hMm hbd'' hιA hidemB hιB hbM) :=
   boxRowMatrix_mem_morphisms hB hidemB hbM (typeABoxCompHomotopy_lTensor_smul hB Mm hK N F hG hG')
-    (fun ψ _ => typeABoxCompHomotopy_mem_typeABoxTensor
-      (UngradedAInfinityRightModule.IsStrictlyUnital.lTensor Mm hB hMm)
-      (fun st => ungradedTensorDifferential_tmul_eq_zero (hιA st.1) (hιB st.2)) F hG ψ) hMm hιA hιB
+    (fun ψ _ => typeABoxCompHomotopy_lTensor_mem hB hMm hιA hιB F hG ψ) hMm hιA hιB
 
 include hK in
 /-- **Composites of homomorphisms of type `DD` structures induce composites up to homotopy**, for
@@ -314,9 +324,7 @@ theorem morphismDifferential_typeABoxTypeDCompHomotopy [DecidableEq Y'']
         typeABoxTypeDMap hB Mm N N'' σ bM (F * G) := by
   rw [typeABoxTypeDCompHomotopy, morphismDifferential_boxRowMatrix hB hidemB hbM
     (typeABoxCompHomotopy_lTensor_smul hB Mm hK N F hG hG')
-    (fun ψ _ => typeABoxCompHomotopy_mem_typeABoxTensor
-      (UngradedAInfinityRightModule.IsStrictlyUnital.lTensor Mm hB hMm)
-      (fun st => ungradedTensorDifferential_tmul_eq_zero (hιA st.1) (hιB st.2)) F hG ψ) hMm hιA hιB,
+    (fun ψ _ => typeABoxCompHomotopy_lTensor_mem hB hMm hιA hιB F hG ψ) hMm hιA hιB,
     typeABoxTypeDMap_mul_typeABoxTypeDMap hB hK hMm hιA hidemB hιB hbM G hF, typeABoxTypeDMap,
     ← boxRowMatrix_add]
   congr 1
