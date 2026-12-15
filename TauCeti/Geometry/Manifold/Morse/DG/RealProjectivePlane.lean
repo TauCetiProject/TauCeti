@@ -31,7 +31,7 @@ namespace `TauCeti.IsAdaptedPseudoGradient`:
 
 * in degree `0` it is `R`, with coefficients in any commutative ring `R`
   (`nonempty_linearEquiv_homology_zero_dgMorseComplex_projectiveMomentFunction_real`);
-* over `ℤ`, for pseudo-gradients commuting with the sign changes of the homogeneous coordinates,
+* over `ℤ`, for pseudo-gradients commuting with the reflection negating the saddle coordinate,
   such as the one of `TauCeti.exists_isAdaptedPseudoGradient_projectiveMomentFunction_mfderiv_smul`,
   it is `ℤ/2` in degree `-1`
   (`nonempty_linearEquiv_homology_neg_one_dgMorseComplex_projectiveMomentFunction_real`)
@@ -54,9 +54,9 @@ complementary degree: Poincaré duality with untwisted coefficients fails on the
 homotopic to the identity, and take as coefficients the chains `C_*(F')` on the fibre of the
 Moore-path replacement of the double cover `S² → ℝℙ²`
 (`TauCeti.RealProjectiveSpace.sphereProjectivizationCover`), the coefficients of the fibration
-theorem of Barraud, Damian, Humilière and Oancea. For pseudo-gradients commuting with the sign
-changes of the homogeneous coordinates, the DG Morse homology is `R` in degrees `0` and `-2` and
-vanishes in all other degrees, over any commutative ring `R`
+theorem of Barraud, Damian, Humilière and Oancea. Over any commutative ring `R`, the DG Morse
+homology is `R` in degrees `0` and `-2` and vanishes in all other degrees under equivariance
+with the saddle reflection. Equivariance with the minimum reflection also suffices for degree `0`
 (`nonempty_linearEquiv_homology_zero_fibrationLocalSystem_sphereProjectivizationCover`,
 `nonempty_linearEquiv_homology_neg_two_fibrationLocalSystem_sphereProjectivizationCover`,
 `isZero_homology_fibrationLocalSystem_sphereProjectivizationCover`). Through the
@@ -183,11 +183,15 @@ end CommRing
 
 /-! ### Integer coefficients -/
 
+variable (hX₁ : ∀ b : Fin 3, manifoldMorseIndex 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w)
+      (Projectivization.mk ℝ (Pi.single b 1 : Fin 3 → ℝ)
+        (Pi.single_ne_zero_iff.2 one_ne_zero)) = 1 →
+    ∀ x, mfderiv 𝓘(ℝ, Fin 2 → ℝ) 𝓘(ℝ, Fin 2 → ℝ)
+      ((Pi.mulSingle b (-1) : Fin 3 → ℤˣ) • ·) x (X x) = X ((Pi.mulSingle b (-1) : Fin 3 → ℤˣ) • x))
+
 section Int
 
-variable (hXε : ∀ (ε : Fin 3 → ℤˣ) x,
-    mfderiv 𝓘(ℝ, Fin 2 → ℝ) 𝓘(ℝ, Fin 2 → ℝ) (ε • ·) x (X x) = X (ε • x))
-  {Y : TopCat.{0}} {θ : C(ℙ ℝ (Fin 3 → ℝ), Y)} {y₀ : Y}
+variable {Y : TopCat.{0}} {θ : C(ℙ ℝ (Fin 3 → ℝ), Y)} {y₀ : Y}
   (hθ : ∀ x : criticalPoints 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w), θ x = y₀)
   (S : TwistingChainSystem (fun x : criticalPoints 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w) ↦
     (manifoldMorseIndex 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w) x : ℤ))
@@ -202,10 +206,10 @@ variable (hXε : ∀ (ε : Fin 3 → ℤˣ) x,
           (isMorse_projectiveMomentFunction_iff.1 hf)).morseBrokenTrajectorySpaceEquivSlice hf
             (hdense x y) hxy t))
 
-include hXε hS in
+include hX₁ hS in
 /-- **`H₁(ℝℙ²; ℤ) = ℤ/2` in DG Morse homology.** For an adapted pseudo-gradient of the moment
-function on the real projective plane which commutes with the sign changes of the homogeneous
-coordinates, and a twisting chain system with integer coefficients giving each trajectory between
+function on the real projective plane which commutes with the reflection negating the saddle
+coordinate, and a twisting chain system with integer coefficients giving each trajectory between
 consecutive indices its sign, the DG Morse homology of degree `-1` with coefficients in the trivial
 DG local system `ℤ` is `ℤ/2`. -/
 theorem nonempty_linearEquiv_homology_neg_one_dgMorseComplex_projectiveMomentFunction_real :
@@ -215,13 +219,13 @@ theorem nonempty_linearEquiv_homology_neg_one_dgMorseComplex_projectiveMomentFun
   have h := hX.isMorseSmale_projectiveMomentFunction_real
     (isMorse_projectiveMomentFunction_iff.1 hf)
   obtain ⟨e⟩ := nonempty_linearEquiv_homology_one_signedMorseComplex_projectiveMomentFunction_real
-    hX hXε hf 𝔬
+    hX hX₁ hf 𝔬
   exact ⟨(h.dgMorseComplexConstantHomologyIso hf hdense hθ hc S 𝔬 hS 1).toLinearEquiv.trans e⟩
 
-include hXε hS in
+include hX₁ hS in
 /-- **`H₂(ℝℙ²; ℤ) = 0` in DG Morse homology.** For an adapted pseudo-gradient of the moment
-function on the real projective plane which commutes with the sign changes of the homogeneous
-coordinates, and a twisting chain system with integer coefficients giving each trajectory between
+function on the real projective plane which commutes with the reflection negating the saddle
+coordinate, and a twisting chain system with integer coefficients giving each trajectory between
 consecutive indices its sign, the DG Morse homology of degree `-2` with coefficients in the trivial
 DG local system `ℤ` vanishes: the differential from the maximum to the saddle is `±2`. -/
 theorem isZero_homology_neg_two_dgMorseComplex_projectiveMomentFunction_real :
@@ -230,7 +234,7 @@ theorem isZero_homology_neg_two_dgMorseComplex_projectiveMomentFunction_real :
         (ModuleCat.of ℤ ℤ)))).homology (-2)) := by
   have h := hX.isMorseSmale_projectiveMomentFunction_real
     (isMorse_projectiveMomentFunction_iff.1 hf)
-  exact (isZero_homology_two_signedMorseComplex_projectiveMomentFunction_real hX hXε hf 𝔬).of_iso
+  exact (isZero_homology_two_signedMorseComplex_projectiveMomentFunction_real hX hX₁ hf 𝔬).of_iso
       (h.dgMorseComplexConstantHomologyIso hf hdense hθ hc S 𝔬 hS 2)
 
 end Int
@@ -241,8 +245,18 @@ section DoubleCover
 
 open RealProjectiveSpace
 
-variable (hXε : ∀ (ε : Fin 3 → ℤˣ) x,
-    mfderiv 𝓘(ℝ, Fin 2 → ℝ) 𝓘(ℝ, Fin 2 → ℝ) (ε • ·) x (X x) = X (ε • x))
+variable (hX₀₁ : (∀ b : Fin 3, manifoldMorseIndex 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w)
+      (Projectivization.mk ℝ (Pi.single b 1 : Fin 3 → ℝ)
+        (Pi.single_ne_zero_iff.2 one_ne_zero)) = 0 →
+    ∀ x, mfderiv 𝓘(ℝ, Fin 2 → ℝ) 𝓘(ℝ, Fin 2 → ℝ)
+      ((Pi.mulSingle b (-1) : Fin 3 → ℤˣ) • ·) x (X x) =
+        X ((Pi.mulSingle b (-1) : Fin 3 → ℤˣ) • x)) ∨
+    (∀ b : Fin 3, manifoldMorseIndex 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w)
+      (Projectivization.mk ℝ (Pi.single b 1 : Fin 3 → ℝ)
+        (Pi.single_ne_zero_iff.2 one_ne_zero)) = 1 →
+    ∀ x, mfderiv 𝓘(ℝ, Fin 2 → ℝ) 𝓘(ℝ, Fin 2 → ℝ)
+      ((Pi.mulSingle b (-1) : Fin 3 → ℤˣ) • ·) x (X x) =
+        X ((Pi.mulSingle b (-1) : Fin 3 → ℤˣ) • x)))
   {θ : C(ℙ ℝ (Fin 3 → ℝ), TopCat.of (ℙ ℝ (Fin 3 → ℝ)))} {y₀ : TopCat.of (ℙ ℝ (Fin 3 → ℝ))}
   (hθ : ∀ x : criticalPoints 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w), θ x = y₀)
   {R : Type} [CommRing R]
@@ -260,9 +274,9 @@ variable (hXε : ∀ (ε : Fin 3 → ℤˣ) x,
             (hdense x y) hxy t))
   (H : θ.Homotopy (ContinuousMap.id (ℙ ℝ (Fin 3 → ℝ))))
 
-include hXε hS H in
+include hX₀₁ hS H in
 /-- **`H₀(ℝℙ²; C_*(F')) = R` for the double cover.** For an adapted pseudo-gradient of the moment
-function commuting with the sign changes of the homogeneous coordinates, a twisting chain system
+function commuting with the minimum or saddle reflection, a twisting chain system
 giving each trajectory between consecutive indices its sign, and its Barraud–Cornea cocycle
 evaluated through a map `θ` homotopic to the identity, the DG Morse homology of degree `0` with
 coefficients in the chains `C_*(F')` on the fibre of the Moore-path replacement of the double cover
@@ -271,14 +285,15 @@ theorem nonempty_linearEquiv_homology_zero_fibrationLocalSystem_sphereProjectivi
     Nonempty ((hX.dgMorseComplex hf hdense hθ hc S
       (fibrationLocalSystem R (sphereProjectivizationCover 2).hom y₀)).homology 0 ≃ₗ[R] R) := by
   obtain ⟨e⟩ :=
-    nonempty_linearEquiv_homology_zero_twistedMorseComplex_sphereProjectivizationCover hX hXε hf 𝔬 R
+    nonempty_linearEquiv_homology_zero_twistedMorseComplex_sphereProjectivizationCover hX hX₀₁ hf
+      𝔬 R
   exact ⟨((hX.isMorseSmale_projectiveMomentFunction_real
     (isMorse_projectiveMomentFunction_iff.1 hf)).dgMorseComplexCoveringHomologyIso hf
       hdense hθ hc S 𝔬 hS H (isCoveringMap_sphereProjectivizationCover 2) 0).toLinearEquiv.trans e⟩
 
-include hXε hS H in
+include hX₁ hS H in
 /-- **`H₂(ℝℙ²; C_*(F')) = R` for the double cover.** For an adapted pseudo-gradient of the moment
-function commuting with the sign changes of the homogeneous coordinates, a twisting chain system
+function commuting with the saddle reflection, a twisting chain system
 giving each trajectory between consecutive indices its sign, and its Barraud–Cornea cocycle
 evaluated through a map `θ` homotopic to the identity, the DG Morse homology of degree `-2` with
 coefficients in the chains `C_*(F')` on the fibre of the Moore-path replacement of the double cover
@@ -289,17 +304,17 @@ theorem nonempty_linearEquiv_homology_neg_two_fibrationLocalSystem_sphereProject
     Nonempty ((hX.dgMorseComplex hf hdense hθ hc S
       (fibrationLocalSystem R (sphereProjectivizationCover 2).hom y₀)).homology (-2) ≃ₗ[R] R) := by
   obtain ⟨e⟩ :=
-    nonempty_linearEquiv_homology_neg_two_twistedMorseComplex_sphereProjectivizationCover hX hXε hf
+    nonempty_linearEquiv_homology_neg_two_twistedMorseComplex_sphereProjectivizationCover hX hX₁ hf
       𝔬 R
   exact ⟨((hX.isMorseSmale_projectiveMomentFunction_real
     (isMorse_projectiveMomentFunction_iff.1 hf)).dgMorseComplexCoveringHomologyIso hf
       hdense hθ hc S 𝔬 hS H (isCoveringMap_sphereProjectivizationCover 2) (-2)).toLinearEquiv.trans
         e⟩
 
-include hXε hS H in
+include hX₁ hS H in
 /-- **`H_*(ℝℙ²; C_*(F'))` vanishes outside the degrees `0` and `-2` for the double cover.** For an
-adapted pseudo-gradient of the moment function commuting with the sign changes of the homogeneous
-coordinates, a twisting chain system giving each trajectory between consecutive indices its sign,
+adapted pseudo-gradient commuting with the saddle reflection,
+a twisting chain system giving each trajectory between consecutive indices its sign,
 and its Barraud–Cornea cocycle evaluated through a map `θ` homotopic to the identity, the DG Morse
 homology with coefficients in the chains `C_*(F')` on the fibre of the Moore-path replacement of
 the double cover `S² → ℝℙ²` vanishes in every degree other than `0` and `-2`, over any commutative
@@ -314,7 +329,7 @@ theorem isZero_homology_fibrationLocalSystem_sphereProjectivizationCover {n : �
   rcases lt_trichotomy n (-1) with hn | rfl | hn
   · exact h.isZero_homology_twistedMorseComplex_of_lt_neg_finrank hf
       (by rw [Module.finrank_fin_fun]; omega)
-  · exact isZero_homology_neg_one_twistedMorseComplex_sphereProjectivizationCover hX hXε hf 𝔬 R
+  · exact isZero_homology_neg_one_twistedMorseComplex_sphereProjectivizationCover hX hX₁ hf 𝔬 R
   · exact h.isZero_homology_twistedMorseComplex_of_pos hf (by omega)
 
 end DoubleCover
