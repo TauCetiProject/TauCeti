@@ -480,7 +480,7 @@ private theorem mfderiv_coe_fundamentalVectorField (z : h.orbitTypeLevelSubMulAc
 of the level `μ⁻¹(c)`, with `K` compact, a tangent vector is in the kernel of the differential of
 the projection onto the stratum exactly when the differential of the inclusion `i` of the piece
 sends it into `𝔤_c · z ∩ (T_z M)^K`. -/
-theorem ker_mfderiv_quotientMk_orbitTypeStratum [I.Boundaryless] (hKc : IsCompact (K : Set G))
+theorem ker_mfderiv_quotientMk_orbitTypeStratum (hKc : IsCompact (K : Set G))
     (z : h.orbitTypeLevelSubMulAction K d c) :
     letI := D.chartedSpace
     haveI := D.lieGroup
@@ -547,8 +547,7 @@ a manifold structure for which its inclusion `i` into `M` is a smooth embedding 
 `ker dμ ∩ (T M)^K`, and give `N_{G_c}(K)` an embedded Lie subgroup structure `D`. Then the stratum
 `P / W` of the singular reduced space carries a unique symplectic form `ω_K` with
 `π^* ω_K = i^* σ`, for the orbit projection `π : P → P / W`. -/
-theorem existsUnique_isSymplectic_mpullback_quotientMk_orbitTypeStratum [I.Boundaryless]
-    (hσ : σ.IsSymplectic)
+theorem existsUnique_isSymplectic_mpullback_quotientMk_orbitTypeStratum (hσ : σ.IsSymplectic)
     (hG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
       (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
     (hKc : IsCompact (K : Set G))
