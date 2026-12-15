@@ -17,8 +17,10 @@ Gaussian noising chain in `TauCeti.Probability.DenoisingDiffusion.ForwardChain`.
 
 The coordinate laws are the recursively defined `chainMarginal μ P t`. Restricting the path
 to a shorter horizon preserves its law, and the law of consecutive coordinates is the
-composition-product of the current marginal and the next transition kernel. These identities
-provide the forward joint laws needed for Bayes reversal. Constant transition families agree
+composition-product of the current marginal and the next transition kernel. Jointly with any
+earlier coordinate, the next state is still drawn from the transition kernel at the current state,
+which is the one-step Markov property. These identities provide the forward joint laws needed for
+Bayes reversal. Constant transition families agree
 with the finite restrictions of `markovChainLaw`. The measurable involution `reverseIndex T`
 reverses the order of time on paths through time `T`.
 -/
@@ -236,6 +238,35 @@ theorem chainPath_map_pair_succ [SFinite μ] {T t : ℕ} (ht : t < T) :
   simp only [Function.comp_def, Prod.map_apply, id_eq, pathEval_apply,
     Preorder.frestrictLe₂_apply] at h hr ⊢
   exact hr.trans h
+
+/-- **One step of the Markov property.** Jointly with the states at an earlier time `s` and at
+time `t`, the state at time `t + 1` is drawn from the transition kernel `P t` at the state at
+time `t`, whatever the state at time `s`. -/
+theorem chainPath_map_pair_pair_succ [SFinite μ] {T s t : ℕ} (hst : s ≤ t) (ht : t < T) :
+    (chainPath μ P T).map (fun x ↦
+        ((pathEval s (hst.trans ht.le) x, pathEval t ht.le x), pathEval (t + 1) ht x)) =
+      (chainPath μ P T).map (fun x ↦ (pathEval s (hst.trans ht.le) x, pathEval t ht.le x)) ⊗ₘ
+        Kernel.prodMkLeft E (P t) := by
+  have hT : t + 1 ≤ T := ht
+  have hr := Preorder.measurable_frestrictLe₂ (X := fun _ ↦ E) hT
+  have hr' := Preorder.measurable_frestrictLe₂ (X := fun _ ↦ E) t.le_succ
+  -- The step kernel reads the prefix through its states at times `s` and `t`.
+  set g : (Iic t → E) → E × E := fun y ↦ (pathEval s hst y, pathEval t le_rfl y) with hg
+  have hgm : Measurable g := by fun_prop
+  have hstep : chainStep P t = (Kernel.prodMkLeft E (P t)).comap g hgm := by
+    ext1 y
+    rw [chainStep_def, Kernel.comap_apply, Kernel.comap_apply, Kernel.prodMkLeft_apply]
+  have h := congrArg (fun ν : Measure ((Iic t → E) × E) ↦ ν.map (Prod.map g id))
+    (chainPath_map_prefix_succ μ P t)
+  rw [hstep, Measure.map_prodMap_compProd_comap _ _ hgm, Measure.map_map (by fun_prop)
+    (hr'.prodMk (measurable_pathEval (n := t + 1) (X := fun _ ↦ E) (t + 1) le_rfl)),
+    ← chainPath_map_frestrictLe₂ μ P t.le_succ, Measure.map_map hgm hr'] at h
+  -- Both sides only see the path through time `t + 1`.
+  rw [← chainPath_map_frestrictLe₂ μ P hT, Measure.map_map (by fun_prop) hr,
+    Measure.map_map (by fun_prop) hr] at h
+  simp only [Function.comp_def, Prod.map_apply, id_eq, hg, pathEval_apply,
+    Preorder.frestrictLe₂_apply] at h ⊢
+  exact h
 
 /-- For a constant transition family the finite path law is the restriction of the homogeneous
 chain law on infinite paths. -/
