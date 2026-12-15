@@ -49,11 +49,32 @@ noncomputable def stableIsotropicLocus (N : G(k, A ⊗[R] M; A)) (B : LinearMap.
   N.isotropicLocus ((Algebra.projectiveTrace R E).compBilinForm B) ⊔
     ⨆ e : E, N.stableLocus (Algebra.lsmul R R M e)
 
+/-- The stable isotropic ideal is the sum of trace isotropy and all stability ideals. -/
+theorem stableIsotropicLocus_def (N : G(k, A ⊗[R] M; A)) (B : LinearMap.BilinForm E M) :
+    N.stableIsotropicLocus B = N.isotropicLocus ((Algebra.projectiveTrace R E).compBilinForm B) ⊔
+      ⨆ e : E, N.stableLocus (Algebra.lsmul R R M e) :=
+  (rfl)
+
+/-- To contain the combined ideal, an ideal must contain the trace-isotropy ideal and
+every stability ideal, and these conditions suffice. -/
+theorem stableIsotropicLocus_le_iff (N : G(k, A ⊗[R] M; A)) (B : LinearMap.BilinForm E M)
+    (J : Ideal A) :
+    N.stableIsotropicLocus B ≤ J ↔
+      N.isotropicLocus ((Algebra.projectiveTrace R E).compBilinForm B) ≤ J ∧
+        ∀ e : E, N.stableLocus (Algebra.lsmul R R M e) ≤ J := by
+  rw [stableIsotropicLocus_def, sup_le_iff, iSup_le_iff]
+
 /-- The trace-isotropy equations are among the equations for stable isotropic submodules. -/
 theorem isotropicLocus_le_stableIsotropicLocus (N : G(k, A ⊗[R] M; A))
     (B : LinearMap.BilinForm E M) :
     N.isotropicLocus ((Algebra.projectiveTrace R E).compBilinForm B) ≤ N.stableIsotropicLocus B :=
-  le_sup_left
+  ((N.stableIsotropicLocus_le_iff B _).mp le_rfl).1
+
+/-- Stability under multiplication by any single element is among the combined equations. -/
+theorem stableLocus_le_stableIsotropicLocus (N : G(k, A ⊗[R] M; A))
+    (B : LinearMap.BilinForm E M) (e : E) :
+    N.stableLocus (Algebra.lsmul R R M e) ≤ N.stableIsotropicLocus B :=
+  ((N.stableIsotropicLocus_le_iff B _).mp le_rfl).2 e
 
 /-- The combined ideal commutes with arbitrary scalar extension of the test algebra. -/
 @[simp]

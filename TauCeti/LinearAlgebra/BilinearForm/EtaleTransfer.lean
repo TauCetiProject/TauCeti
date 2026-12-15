@@ -74,11 +74,13 @@ theorem orthogonal_baseChange_projectiveTrace_compBilinForm [Algebra.Etale R E]
   rw [← projectiveTrace_compBilinForm_centralBaseChange]
   have h := (Algebra.etale_iff_projectiveTraceForm_bijective
     (R := A) (S := A ⊗[R] E)).mp inferInstance
-  ext y
-  rw [mem_orthogonal_iff, Submodule.restrictScalars_mem, mem_orthogonal_iff]
-  refine ⟨fun hy x hx ↦ h.injective ?_, fun hy x hx ↦ by simp [hy x hx]⟩
-  refine LinearMap.ext fun e ↦ ?_
-  simpa [mul_comm] using hy (e • x) (W.smul_mem e hx)
+  have hnd : (Algebra.projectiveTraceForm A (A ⊗[R] E)).Nondegenerate :=
+    (isSymm_iff.mp Algebra.projectiveTraceForm_isSymm).isRefl.nondegenerate_iff_separatingLeft.mpr
+      (separatingLeft_iff_ker_eq_bot.mpr (ker_eq_bot.mpr h.injective))
+  have hf : (Algebra.projectiveTrace A (A ⊗[R] E)).IsFrobeniusFunctional := by
+    simpa only [isFrobeniusFunctional_iff, BilinForm.Nondegenerate, LinearMap.Nondegenerate,
+      SeparatingLeft, SeparatingRight, Algebra.projectiveTraceForm_apply] using hnd
+  exact hf.orthogonal_compBilinForm _ W
 
 end Transfer
 

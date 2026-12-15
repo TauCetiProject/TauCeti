@@ -21,6 +21,11 @@ counterpart of the Scharlau transfer `QuadraticMap.scharlauTransfer` of quadrati
 trace `f = Algebra.trace F K` of a finite extension of fields it restricts a symplectic space over
 `K` to a symplectic space over `F`.
 
+More generally, for a Frobenius functional `f` between commutative semirings, transfer
+preserves the orthogonal of every `K`-submodule. Indeed, testing on all multiples of a
+vector tests the value of the original form against the entire multiplication pairing
+of `f`. Taking the whole module and flipping the form recovers both separation conditions.
+
 When `K` is a field and `f` is nonzero, transfer loses no information. Every nonzero `x : K` has a
 multiple `a * x` outside the kernel of `f`, since a nonzero functional on a division ring is a
 Frobenius functional (`LinearMap.isFrobeniusFunctional_iff_ne_zero`). So transfer is injective on
@@ -195,6 +200,41 @@ theorem compBilinFormSimilitudeHom_injective (f : K →ₗ[F] F) (B : BilinForm 
   simp only [coe_compBilinFormSimilitudeHom, Prod.mk.injEq] at h'
   exact Subtype.ext (Prod.ext (LinearEquiv.restrictScalars_injective F h'.1) h'.2)
 
+namespace IsFrobeniusFunctional
+
+variable {f : K →ₗ[F] F}
+
+/-- Transfer along a Frobenius functional preserves orthogonals of submodules over the
+coefficient algebra. -/
+theorem orthogonal_compBilinForm (hf : f.IsFrobeniusFunctional) (B : BilinForm K M)
+    (W : Submodule K M) :
+    (f.compBilinForm B).orthogonal (W.restrictScalars F) =
+      (B.orthogonal W).restrictScalars F := by
+  ext y
+  rw [BilinForm.mem_orthogonal_iff, Submodule.restrictScalars_mem, BilinForm.mem_orthogonal_iff]
+  refine ⟨fun hy x hx ↦ hf.eq_zero_of_forall_right fun e ↦ ?_, fun hy x hx ↦ by simp [hy x hx]⟩
+  simpa using hy (e • x) (W.smul_mem e hx)
+
+/-- Transfer along a Frobenius functional preserves and reflects right separation. -/
+theorem separatingRight_compBilinForm_iff (hf : f.IsFrobeniusFunctional) {B : BilinForm K M} :
+    (f.compBilinForm B).SeparatingRight ↔ B.SeparatingRight := by
+  refine forall_congr' fun y ↦ imp_congr ?_ Iff.rfl
+  simpa only [BilinForm.mem_orthogonal_iff, Submodule.restrictScalars_mem, Submodule.mem_top,
+    forall_const] using SetLike.ext_iff.mp (hf.orthogonal_compBilinForm B ⊤) y
+
+/-- Transfer along a Frobenius functional preserves and reflects left separation. -/
+theorem separatingLeft_compBilinForm_iff (hf : f.IsFrobeniusFunctional) {B : BilinForm K M} :
+    (f.compBilinForm B).SeparatingLeft ↔ B.SeparatingLeft := by
+  rw [← flip_separatingRight, flip_compBilinForm, hf.separatingRight_compBilinForm_iff,
+    flip_separatingRight]
+
+/-- Transfer along a Frobenius functional preserves and reflects nondegeneracy. -/
+theorem nondegenerate_compBilinForm_iff (hf : f.IsFrobeniusFunctional) {B : BilinForm K M} :
+    (f.compBilinForm B).Nondegenerate ↔ B.Nondegenerate :=
+  and_congr hf.separatingLeft_compBilinForm_iff hf.separatingRight_compBilinForm_iff
+
+end IsFrobeniusFunctional
+
 end Semiring
 
 section Field
@@ -217,21 +257,18 @@ theorem compBilinForm_inj (hf : f ≠ 0) {B C : BilinForm K M} :
 
 /-- The transfer along a nonzero functional is left-separating exactly when the form is. -/
 theorem separatingLeft_compBilinForm_iff (hf : f ≠ 0) {B : BilinForm K M} :
-    (f.compBilinForm B).SeparatingLeft ↔ B.SeparatingLeft := by
-  refine ⟨fun h x hx ↦ h x fun y ↦ by simp [hx y], fun h x hx ↦ h x fun y ↦ ?_⟩
-  refine ((isFrobeniusFunctional_iff_ne_zero f).2 hf).eq_zero_of_forall_right fun a ↦ ?_
-  simpa using hx (a • y)
+    (f.compBilinForm B).SeparatingLeft ↔ B.SeparatingLeft :=
+  ((isFrobeniusFunctional_iff_ne_zero f).2 hf).separatingLeft_compBilinForm_iff
 
 /-- The transfer along a nonzero functional is right-separating exactly when the form is. -/
 theorem separatingRight_compBilinForm_iff (hf : f ≠ 0) {B : BilinForm K M} :
-    (f.compBilinForm B).SeparatingRight ↔ B.SeparatingRight := by
-  rw [← flip_separatingLeft, flip_compBilinForm, separatingLeft_compBilinForm_iff hf,
-    flip_separatingLeft]
+    (f.compBilinForm B).SeparatingRight ↔ B.SeparatingRight :=
+  ((isFrobeniusFunctional_iff_ne_zero f).2 hf).separatingRight_compBilinForm_iff
 
 /-- The transfer along a nonzero functional is nondegenerate exactly when the form is. -/
 theorem nondegenerate_compBilinForm_iff (hf : f ≠ 0) {B : BilinForm K M} :
     (f.compBilinForm B).Nondegenerate ↔ B.Nondegenerate :=
-  and_congr (separatingLeft_compBilinForm_iff hf) (separatingRight_compBilinForm_iff hf)
+  ((isFrobeniusFunctional_iff_ne_zero f).2 hf).nondegenerate_compBilinForm_iff
 
 /-- **Similitudes of a transferred form.** A `K`-linear endomorphism `g` scales the transfer of
 `B` along a nonzero functional by `c : F` exactly when it scales `B` by `algebraMap F K c`. -/
@@ -338,32 +375,24 @@ namespace BilinForm
 variable {R E M : Type*} [CommRing R] [CommRing E] [Algebra R E]
   [AddCommMonoid M] [Module R M] [Module E M] [IsScalarTower R E M]
 
+-- The two clauses of `isFrobeniusFunctional_iff` for the trace are precisely the
+-- separating conditions for `traceForm`, by `Algebra.traceForm_apply`.
+private theorem trace_isFrobeniusFunctional (h : (Algebra.traceForm R E).Nondegenerate) :
+    (Algebra.trace R E).IsFrobeniusFunctional :=
+  isFrobeniusFunctional_iff.mpr h
+
 /-- Trace transfer preserves orthogonals of submodules over the larger algebra. -/
 theorem orthogonal_trace_compBilinForm (h : (Algebra.traceForm R E).Nondegenerate)
     (B : LinearMap.BilinForm E M) (W : Submodule E M) :
     ((Algebra.trace R E).compBilinForm B).orthogonal (W.restrictScalars R) =
-      (B.orthogonal W).restrictScalars R := by
-  ext y
-  rw [mem_orthogonal_iff, Submodule.restrictScalars_mem, mem_orthogonal_iff]
-  refine ⟨fun hy x hx ↦ h.2 _ fun e ↦ ?_, fun hy x hx ↦ by simp [hy x hx]⟩
-  simpa [Algebra.traceForm_apply] using hy (e • x) (W.smul_mem e hx)
+      (B.orthogonal W).restrictScalars R :=
+  (trace_isFrobeniusFunctional h).orthogonal_compBilinForm B W
 
 /-- Nondegeneracy is unchanged by trace transfer when the trace form is nondegenerate. -/
 theorem nondegenerate_trace_compBilinForm_iff_of_traceForm
     (h : (Algebra.traceForm R E).Nondegenerate) (B : LinearMap.BilinForm E M) :
-    ((Algebra.trace R E).compBilinForm B).Nondegenerate ↔ B.Nondegenerate := by
-  constructor
-  · intro hB
-    exact ⟨fun x hx ↦ hB.1 x fun y ↦ by simp [hx y],
-      fun y hy ↦ hB.2 y fun x ↦ by simp [hy x]⟩
-  · intro hB
-    constructor
-    · intro x hx
-      refine hB.1 x fun y ↦ h.2 _ fun e ↦ ?_
-      simpa [Algebra.traceForm_apply] using hx (e • y)
-    · intro y hy
-      refine hB.2 y fun x ↦ h.2 _ fun e ↦ ?_
-      simpa [Algebra.traceForm_apply] using hy (e • x)
+    ((Algebra.trace R E).compBilinForm B).Nondegenerate ↔ B.Nondegenerate :=
+  (trace_isFrobeniusFunctional h).nondegenerate_compBilinForm_iff
 
 end BilinForm
 

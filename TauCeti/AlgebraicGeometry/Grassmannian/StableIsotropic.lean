@@ -129,6 +129,19 @@ theorem schemeStableIsotropicLocusHomEquiv_apply_comp_subschemeι (B : LinearMap
     (fun N ↦ N.stableIsotropicLocus B) (fun f N ↦ stableIsotropicLocus_map f N B)
     ⟨N.val, (stableIsotropicLocus_eq_bot_iff N.val B).mpr N.property⟩
 
+/-- The inverse equivalence classifies the Grassmannian point obtained by composing
+the given morphism with the closed immersion. -/
+@[simp]
+theorem toSchemeHom_schemeStableIsotropicLocusHomEquiv_symm_apply (B : LinearMap.BilinForm E M)
+    {A : Type u} [CommRing A] [Algebra R A]
+    (h : {h : Spec (.of A) ⟶ (schemeStableIsotropicLocus R k B).subscheme //
+      h ≫ (schemeStableIsotropicLocus R k B).subschemeι ≫ toSpec R M k =
+        Spec.map (CommRingCat.ofHom (algebraMap R A))}) :
+    toSchemeHom ((schemeStableIsotropicLocusHomEquiv R k B A).symm h).val =
+      h.val ≫ (schemeStableIsotropicLocus R k B).subschemeι :=
+  toSchemeHom_schemeIdealLocusHomEquiv_symm_apply (R := R) (M := M) (k := k)
+    (fun N ↦ N.stableIsotropicLocus B) (fun f N ↦ stableIsotropicLocus_map f N B) h
+
 end Etale
 
 attribute [local instance] Algebra.FormallyUnramified.finite_of_free

@@ -71,13 +71,15 @@ theorem IsAlt.le_orthogonal_of_linearEquiv_fin_one {R M : Type*} [CommSemiring R
     [AddCommMonoid M] [Module R M] {B : BilinForm R M} (hB : B.IsAlt)
     {W : Submodule R M} (f : W ≃ₗ[R] (Fin 1 → R)) : W ≤ B.orthogonal W := by
   let v : W := f.symm 1
+  have hfv : f v = 1 := f.apply_symm_apply _
   have hv (x : M) (hx : x ∈ W) : ∃ t : R, x = t • v.val := by
     let t := f ⟨x, hx⟩ 0
-    refine ⟨t, congrArg Subtype.val (show (⟨x, hx⟩ : W) = t • v from ?_)⟩
-    apply f.injective
-    ext i
-    rw [map_smul, show f v = 1 from f.apply_symm_apply _, Fin.eq_zero i]
-    simp [t]
+    have hxv : (⟨x, hx⟩ : W) = t • v := by
+      apply f.injective
+      ext i
+      rw [map_smul, hfv, Fin.eq_zero i]
+      simp [t]
+    exact ⟨t, by simpa only [Submodule.coe_smul] using congrArg Subtype.val hxv⟩
   intro x hx
   rw [mem_orthogonal_iff]
   intro y hy
