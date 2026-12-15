@@ -55,17 +55,19 @@ open scoped ENNReal
 
 namespace TauCeti
 
-variable {ϱ : ℕ} {μ : Type*} [DecidableEq μ]
+section DualPoint
 
-/-- Affine parametrization `(c, v) ↦ e*_a + v + c e_a` of vectors in `SplitIndex ϱ μ → ℂ` with
+variable {R : Type*} [CommRing R] {ϱ : ℕ} {μ : Type*} [DecidableEq μ]
+
+/-- Affine parametrization `(c, v) ↦ e*_a + v + c e_a` of vectors in `SplitIndex ϱ μ → R` with
 `e*_a`-coordinate `1`, where `v` is supported on floors strictly above `a`. -/
 noncomputable def dualPoint (a : Fin ϱ)
-    (p : ℂ × ({i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i} → ℂ)) : SplitIndex ϱ μ → ℂ :=
+    (p : R × ({i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i} → R)) : SplitIndex ϱ μ → R :=
   Pi.single (.inr (.inr a)) 1 + Function.extend Subtype.val p.2 0 + p.1 • Pi.single (.inl a) 1
 
 /-- Unfolding lemma for `TauCeti.dualPoint`. -/
 theorem dualPoint_def (a : Fin ϱ)
-    (p : ℂ × ({i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i} → ℂ)) :
+    (p : R × ({i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i} → R)) :
     dualPoint a p =
       Pi.single (.inr (.inr a)) 1 + Function.extend Subtype.val p.2 0 +
         p.1 • Pi.single (.inl a) 1 := (rfl)
@@ -73,21 +75,21 @@ theorem dualPoint_def (a : Fin ϱ)
 /-- The `e_a`-coordinate of `dualPoint a (c, v)` is `c`. -/
 @[simp]
 theorem dualPoint_inl_self (a : Fin ϱ)
-    (p : ℂ × ({i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i} → ℂ)) :
+    (p : R × ({i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i} → R)) :
     dualPoint a p (.inl a) = p.1 := by
   simp [dualPoint]
 
 /-- The `e*_a`-coordinate of `dualPoint a (c, v)` is `1`. -/
 @[simp]
 theorem dualPoint_eStar_self (a : Fin ϱ)
-    (p : ℂ × ({i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i} → ℂ)) :
+    (p : R × ({i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i} → R)) :
     dualPoint a p (.inr (.inr a)) = 1 := by
   simp [dualPoint]
 
 /-- On floors strictly above `a`, `dualPoint a (c, v)` agrees with `v`. -/
 @[simp]
 theorem dualPoint_of_le (a : Fin ϱ)
-    (p : ℂ × ({i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i} → ℂ))
+    (p : R × ({i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i} → R))
     {i : SplitIndex ϱ μ} (hi : a + 1 ≤ splitFloor i) :
     dualPoint a p i = p.2 ⟨i, hi⟩ := by
   have hne1 : i ≠ .inl a := by rintro rfl; simp at hi
@@ -99,7 +101,7 @@ theorem dualPoint_of_le (a : Fin ϱ)
 /-- On floors strictly below `a`, `dualPoint a (c, v)` vanishes. -/
 @[simp]
 theorem dualPoint_of_lt (a : Fin ϱ)
-    (p : ℂ × ({i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i} → ℂ))
+    (p : R × ({i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i} → R))
     {i : SplitIndex ϱ μ} (hi : splitFloor i < a) :
     dualPoint a p i = 0 := by
   have hnot : ¬(a + 1 ≤ splitFloor i) := by omega
@@ -109,54 +111,50 @@ theorem dualPoint_of_lt (a : Fin ϱ)
     Function.extend_val_apply' (p := fun j : SplitIndex ϱ μ ↦ a + 1 ≤ splitFloor j) hnot,
     Pi.single_eq_of_ne hne1, Pi.single_eq_of_ne hne2]
 
-/-- `dualPoint a` is continuous. -/
+/-- `dualPoint a` is continuous over any topological commutative ring. -/
 @[fun_prop]
-theorem continuous_dualPoint (a : Fin ϱ) : Continuous (dualPoint (ϱ := ϱ) (μ := μ) a) := by
-  have h_ext : Continuous (fun v : {i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i} → ℂ ↦
+theorem continuous_dualPoint [TopologicalSpace R] [IsTopologicalRing R] (a : Fin ϱ) :
+    Continuous (dualPoint (R := R) (ϱ := ϱ) (μ := μ) a) := by
+  have h_ext : Continuous (fun v : {i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i} → R ↦
       Function.extend Subtype.val v 0) :=
-    Function.ExtendByZero.continuous_linearMap ℂ
+    Function.ExtendByZero.continuous_linearMap R
       (Subtype.val : {i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i} → _)
   unfold dualPoint
   exact (continuous_const.add (h_ext.comp continuous_snd)).add
     (continuous_fst.smul continuous_const)
 
-variable [Fintype μ] {T : Matrix μ μ ℂ}
-
 /-- The split-form pairing of `e*_a + v + c e_a` with itself is `c + star c + h(v, v)`. -/
-theorem star_dualPoint_dotProduct_splitGram_mulVec (a : Fin ϱ)
-    (c : ℂ) (v : {i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i} → ℂ) :
+theorem star_dualPoint_dotProduct_splitGram_mulVec [StarRing R] [Fintype μ]
+    {T : Matrix μ μ R} (a : Fin ϱ)
+    (c : R) (v : {i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i} → R) :
     star (dualPoint a (c, v)) ⬝ᵥ splitGram ϱ T *ᵥ dualPoint a (c, v) =
       c + star c +
         star (Function.extend Subtype.val v 0) ⬝ᵥ
           splitGram ϱ T *ᵥ Function.extend Subtype.val v 0 := by
-  have hnot_e : ¬(a + 1 ≤ splitFloor (.inl a : SplitIndex ϱ μ)) := by simp
-  have hnot_eStar : ¬(a + 1 ≤ splitFloor (.inr (.inr a) : SplitIndex ϱ μ)) := by simp
-  have h1 : star (Pi.single (.inl a) (1 : ℂ) : SplitIndex ϱ μ → ℂ) ⬝ᵥ
+  have h1 : star (Pi.single (.inl a) (1 : R) : SplitIndex ϱ μ → R) ⬝ᵥ
       splitGram ϱ T *ᵥ Function.extend Subtype.val v 0 = 0 := by
-    rw [star_single_inl_dotProduct_splitGram_mulVec,
-      Function.extend_val_apply' (p := fun i : SplitIndex ϱ μ ↦ a + 1 ≤ splitFloor i) hnot_eStar,
-      Pi.zero_apply]
-  have h2 : star (Pi.single (.inr (.inr a)) (1 : ℂ) : SplitIndex ϱ μ → ℂ) ⬝ᵥ
+    rw [star_single_inl_dotProduct_splitGram_mulVec, extend_floor_apply_eStar]
+  have h2 : star (Pi.single (.inr (.inr a)) (1 : R) : SplitIndex ϱ μ → R) ⬝ᵥ
       splitGram ϱ T *ᵥ Function.extend Subtype.val v 0 = 0 := by
-    rw [star_single_eStar_dotProduct_splitGram_mulVec,
-      Function.extend_val_apply' (p := fun i : SplitIndex ϱ μ ↦ a + 1 ≤ splitFloor i) hnot_e,
-      Pi.zero_apply]
+    rw [star_single_eStar_dotProduct_splitGram_mulVec, extend_floor_apply_e]
   have h3 : star (Function.extend Subtype.val v 0) ⬝ᵥ
-      splitGram ϱ T *ᵥ Pi.single (.inl a) (1 : ℂ) = 0 := by
+      splitGram ϱ T *ᵥ Pi.single (.inl a) (1 : R) = 0 := by
     rw [dotProduct_mulVec, dotProduct_single_one, vecMul_splitGram_apply_inl, Pi.star_apply,
-      Function.extend_val_apply' (p := fun i : SplitIndex ϱ μ ↦ a + 1 ≤ splitFloor i) hnot_eStar,
-      Pi.zero_apply, star_zero]
+      extend_floor_apply_eStar, star_zero]
   have h4 : star (Function.extend Subtype.val v 0) ⬝ᵥ
-      splitGram ϱ T *ᵥ Pi.single (.inr (.inr a)) (1 : ℂ) = 0 := by
+      splitGram ϱ T *ᵥ Pi.single (.inr (.inr a)) (1 : R) = 0 := by
     rw [dotProduct_mulVec, dotProduct_single_one, vecMul_splitGram_apply_eStar, Pi.star_apply,
-      Function.extend_val_apply' (p := fun i : SplitIndex ϱ μ ↦ a + 1 ≤ splitFloor i) hnot_e,
-      Pi.zero_apply, star_zero]
+      extend_floor_apply_e, star_zero]
   simp only [dualPoint, star_add, star_smul, add_dotProduct, smul_dotProduct, mulVec_add,
     mulVec_smul, dotProduct_add, dotProduct_smul, smul_eq_mul, h1, h2, h3, h4,
     star_single_inl_dotProduct_splitGram_mulVec, star_single_eStar_dotProduct_splitGram_mulVec,
     Pi.single_eq_same, Pi.single_eq_of_ne Sum.inl_ne_inr, Pi.single_eq_of_ne Sum.inr_ne_inl,
     mul_zero, mul_one, add_zero, zero_add]
   ring
+
+end DualPoint
+
+variable {ϱ : ℕ} {μ : Type*} [Fintype μ] [DecidableEq μ] {T : Matrix μ μ ℂ}
 
 /-- The real part of the split-form pairing of `e*_a + v + c e_a` with itself is
 `2 Re c + Re h(v, v)`. -/
@@ -169,65 +167,50 @@ theorem re_star_dualPoint_dotProduct_splitGram_mulVec (a : Fin ϱ)
   simpa [Complex.add_re, two_mul] using
     congrArg Complex.re (star_dualPoint_dotProduct_splitGram_mulVec (T := T) a c v)
 
-omit [Fintype μ] [DecidableEq μ] in
-private def oppositeSplitIndex : SplitIndex ϱ μ → SplitIndex ϱ μ
-  | .inl b => .inr (.inr b)
-  | .inr (.inl j) => .inr (.inl j)
-  | .inr (.inr b) => .inl b
-
-omit [Fintype μ] [DecidableEq μ] in
-private lemma oppositeSplitIndex_involutive (i : SplitIndex ϱ μ) :
-    oppositeSplitIndex (oppositeSplitIndex i) = i := by
-  rcases i with _ | _ | _ <;> rfl
-
-omit [Fintype μ] [DecidableEq μ] in
-private lemma splitFloor_oppositeSplitIndex (i : SplitIndex ϱ μ) :
-    splitFloor (oppositeSplitIndex i) = splitFloor i := by
-  rcases i with _ | _ | _ <;> simp [oppositeSplitIndex]
-
 omit [DecidableEq μ] in
 private lemma splitGram_mulVec_apply_of_floor_lt_or_inl (a : Fin ϱ)
     (i : {i : SplitIndex ϱ μ // splitFloor i < a ∨ i = .inl a}) (y : SplitIndex ϱ μ → ℂ) :
     (splitGram ϱ T *ᵥ y) i.val = y (oppositeSplitIndex i.val) := by
   rcases i with ⟨b | j | b, hi⟩
-  · exact splitGram_mulVec_apply_inl T b y
+  · simpa only [oppositeSplitIndex_inl] using splitGram_mulVec_apply_inl T b y
   · rcases hi with h | h
     · simp only [splitFloor_middle] at h; exact absurd h (not_lt.mpr a.isLt.le)
     · exact absurd h (by simp)
-  · exact splitGram_mulVec_apply_eStar T b y
+  · simpa only [oppositeSplitIndex_eStar] using splitGram_mulVec_apply_eStar T b y
 
 omit [Fintype μ] [DecidableEq μ] in
 private def dualLowerEquiv (a : Fin ϱ) :
     {i : SplitIndex ϱ μ // splitFloor i < a ∨ i = .inr (.inr a)} ≃
-      {i : SplitIndex ϱ μ // splitFloor i < a ∨ i = .inl a} where
-  toFun i := ⟨oppositeSplitIndex i.val, by
-    rcases i.prop with h | h
-    · exact .inl (by rwa [splitFloor_oppositeSplitIndex])
-    · exact .inr (by simp [h, oppositeSplitIndex])⟩
-  invFun i := ⟨oppositeSplitIndex i.val, by
-    rcases i.prop with h | h
-    · exact .inl (by rwa [splitFloor_oppositeSplitIndex])
-    · exact .inr (by simp [h, oppositeSplitIndex])⟩
-  left_inv i := Subtype.ext (oppositeSplitIndex_involutive i.val)
-  right_inv i := Subtype.ext (oppositeSplitIndex_involutive i.val)
+      {i : SplitIndex ϱ μ // splitFloor i < a ∨ i = .inl a} :=
+  (oppositeSplitIndex_involutive.toPerm oppositeSplitIndex).subtypeEquiv fun i ↦ by
+    simp only [Function.Involutive.coe_toPerm, splitFloor_oppositeSplitIndex]
+    constructor
+    · rintro (h | rfl)
+      · exact .inl h
+      · exact .inr (oppositeSplitIndex_eStar a)
+    · rintro (h | h)
+      · exact .inl h
+      · right
+        have := congrArg oppositeSplitIndex h
+        simpa using this
 
 omit [Fintype μ] [DecidableEq μ] in
 private def dualUpperEquiv (a : Fin ϱ) :
     {j : {i : SplitIndex ϱ μ // ¬(splitFloor i < a ∨ i = .inr (.inr a))} //
-      j ≠ ⟨.inl a, by simp⟩} ≃ {i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i} where
-  toFun := fun ⟨⟨i, hi1⟩, hi2⟩ ↦ ⟨i, by
-    rcases i with b | j | b
-    · simp only [splitFloor_inl, not_or, not_lt] at hi1 ⊢
-      have hne : (b : ℕ) ≠ a := fun hba ↦ hi2 (Subtype.ext (congrArg Sum.inl (Fin.ext hba)))
-      exact Nat.succ_le_of_lt (lt_of_le_of_ne hi1.1 hne.symm)
-    · simp only [splitFloor_middle]; exact a.isLt
-    · simp only [splitFloor_eStar, not_or, not_lt] at hi1 ⊢
-      have hne : (b : ℕ) ≠ a := fun hba ↦ hi1.2 (by rw [Fin.ext hba])
-      exact Nat.succ_le_of_lt (lt_of_le_of_ne hi1.1 hne.symm)⟩
-  invFun := fun ⟨i, hi⟩ ↦ ⟨⟨i, by rintro (h | rfl) <;> [omega; simp at hi]⟩,
-    fun h ↦ by have h' : i = .inl a := congrArg Subtype.val h; subst h'; simp at hi⟩
-  left_inv := fun ⟨⟨_, _⟩, _⟩ ↦ rfl
-  right_inv := fun ⟨_, _⟩ ↦ rfl
+      j ≠ ⟨.inl a, by simp⟩} ≃ {i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i} :=
+  (Equiv.subtypeEquivRight (fun j ↦ by simp [Subtype.ext_iff])).trans
+    ((Equiv.subtypeSubtypeEquivSubtypeInter
+        (p := fun i : SplitIndex ϱ μ ↦ ¬(splitFloor i < a ∨ i = .inr (.inr a)))
+        (q := fun i : SplitIndex ϱ μ ↦ i ≠ .inl a)).trans
+      (Equiv.subtypeEquivRight fun i ↦ by
+        rcases i with b | j | b
+        · simp only [splitFloor_inl, not_or, not_lt, ne_eq, Sum.inl.injEq, Fin.ext_iff,
+            reduceCtorEq, not_false_eq_true, and_true]
+          omega
+        · simp [a.isLt]
+        · simp only [splitFloor_eStar, not_or, not_lt, Sum.inr.injEq, Fin.ext_iff,
+            ne_eq, reduceCtorEq, not_false_eq_true, and_true]
+          omega))
 
 omit [Fintype μ] in
 private noncomputable def dualCoordEquiv (a : Fin ϱ) :
@@ -292,6 +275,7 @@ private lemma dualCoordEquiv_symm_apply_of_upper (a : Fin ϱ)
   have hne : i ≠ .inl a := by rintro rfl; simp at hi
   simp [dualCoordEquiv, MeasurableEquiv.prodCongr, MeasurableEquiv.piCongrLeft, hp, hne,
     MeasurableEquiv.piEquivPiSubtypeProd_symm_apply, Equiv.piCongrLeft_symm_apply, dualUpperEquiv]
+  rfl
 
 omit [Fintype μ] in
 private lemma dualCoordEquiv_symm_base (a : Fin ϱ) :
@@ -305,11 +289,11 @@ private lemma dualCoordEquiv_symm_base (a : Fin ϱ) :
     rcases hp with hlt | rfl
     · rw [dualPoint_of_lt a _ hlt]
       rcases i with b | j | b
-      · simp [dualLowerEquiv, oppositeSplitIndex]
+      · simp [dualLowerEquiv]
       · simp only [splitFloor_middle] at hlt; exact absurd hlt (not_lt.mpr a.isLt.le)
       · have hne : b ≠ a := fun h ↦ by subst h; simp at hlt
-        simp [dualLowerEquiv, oppositeSplitIndex, hne]
-    · simp [dualLowerEquiv, oppositeSplitIndex]
+        simp [dualLowerEquiv, hne]
+    · simp [dualLowerEquiv]
   · by_cases hq : i = .inl a
     · subst hq; rw [dualCoordEquiv_symm_apply_inl, dualPoint_inl_self]
     · have hhi : a + 1 ≤ splitFloor i :=
@@ -338,16 +322,11 @@ theorem isLeFiberMeasure_dualPoint (a : Fin ϱ) :
     rw [dualCoordEquiv_symm_apply_of_lower a t x hmem]
     exact congrArg t ((dualLowerEquiv a).apply_symm_apply i)
   have hcont (x : ℂ × ({i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i} → ℂ)) :
-      Continuous fun t ↦ (dualCoordEquiv a).symm (t, x) := by
-    refine continuous_pi fun i ↦ ?_
-    by_cases hp : splitFloor i < a ∨ i = .inr (.inr a)
-    · simp_rw [dualCoordEquiv_symm_apply_of_lower a _ x hp]
-      exact continuous_apply (dualLowerEquiv a ⟨i, hp⟩)
-    · by_cases hq : i = .inl a
-      · subst hq; simp_rw [dualCoordEquiv_symm_apply_inl]; exact continuous_const
-      · have hhi : a + 1 ≤ splitFloor i :=
-          (dualUpperEquiv a ⟨⟨i, hp⟩, fun h ↦ hq (congrArg Subtype.val h)⟩).prop
-        simp_rw [dualCoordEquiv_symm_apply_of_upper a _ x hhi]; exact continuous_const
+      Continuous fun t ↦ (dualCoordEquiv a).symm (t, x) :=
+    (Homeomorph.piEquivPiSubtypeProd
+      (fun i : SplitIndex ϱ μ ↦ splitFloor i < a ∨ i = .inr (.inr a))
+      (fun _ : SplitIndex ϱ μ ↦ ℂ)).symm.continuous.comp
+      ((Pi.continuous_precomp (dualLowerEquiv (ϱ := ϱ) (μ := μ) a)).prodMk continuous_const)
   rw [← dualCoordEquiv_symm_base (T := T) a]
   exact (measurePreserving_dualCoordEquiv_symm a).isLeFiberMeasure (by fun_prop)
     (Measure.finiteAt_nhds volume _) (fun t ↦ .of_forall fun x ↦ hfiber t x)
