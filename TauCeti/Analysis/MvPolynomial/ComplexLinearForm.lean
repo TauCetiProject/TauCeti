@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.RingTheory.MvPolynomial.Harmonic.Bidegree
+import TauCeti.Analysis.InnerProductSpace.PiL2
 
 /-!
 # Complex linear forms as polynomials in `z` and `conj z`
@@ -66,11 +67,6 @@ noncomputable section
 open MvPolynomial
 open scoped ComplexConjugate InnerProductSpace
 
-/-- The sum of `conj xⱼ * xⱼ` over the coordinates of a Euclidean vector `x` is `‖x‖²`. -/
-theorem EuclideanSpace.sum_conj_mul_self {𝕜 ι : Type*} [RCLike 𝕜] [Fintype ι]
-    (x : EuclideanSpace 𝕜 ι) : ∑ j, conj (x j) * x j = (‖x‖ : 𝕜) ^ 2 := by
-  simpa only [PiLp.inner_apply, RCLike.inner_apply'] using inner_self_eq_norm_sq_to_K (𝕜 := 𝕜) x
-
 namespace TauCeti
 
 variable {ι : Type*} {𝕜 : Type*} [RCLike 𝕜]
@@ -95,7 +91,20 @@ theorem evalC_X_inl (ξ : EuclideanSpace 𝕜 ι) (j : ι) : evalC ξ (X (.inl j
 theorem evalC_X_inr (ξ : EuclideanSpace 𝕜 ι) (j : ι) : evalC ξ (X (.inr j)) = conj (ξ j) := by
   simp [evalC_def]
 
+/-- Evaluation at `(ξ, conj ξ)` turns scalar multiplication into multiplication. -/
+@[simp]
+theorem evalC_smul (ξ : EuclideanSpace 𝕜 ι) (a : 𝕜) (f : MvPolynomial (ι ⊕ ι) 𝕜) :
+    evalC ξ (a • f) = a * evalC ξ f := by
+  rw [smul_eq_C_mul, map_mul, evalC_C]
+
 variable [Fintype ι]
+
+/-- At `(ξ, conj ξ)`, the squared norm polynomial takes the value `‖ξ‖²`. -/
+@[simp]
+theorem evalC_complexNormSq (ξ : EuclideanSpace 𝕜 ι) :
+    evalC ξ (complexNormSq ι 𝕜) = (‖ξ‖ : 𝕜) ^ 2 := by
+  rw [evalC_def, eval_complexNormSq, ← EuclideanSpace.sum_conj_mul_self]
+  exact Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _
 
 /-- The linear form `w = ⟪η, z⟫ = ∑ⱼ conj ηⱼ zⱼ` in the variables `zⱼ = X (Sum.inl j)`. -/
 def complexLinearForm (η : EuclideanSpace ℂ ι) : MvPolynomial (ι ⊕ ι) ℂ :=
@@ -187,11 +196,8 @@ theorem evalC_transverseNormSq (η ξ : EuclideanSpace ℂ ι) :
     evalC ξ (transverseNormSq η) =
       ((‖ξ‖ ^ 2 - ‖⟪η, ξ⟫_ℂ‖ ^ 2 : ℝ) : ℂ) := by
   rw [transverseNormSq_def, map_sub, map_mul, evalC_complexLinearForm, evalC_conjLinearForm,
-    evalC_def, eval_complexNormSq, Complex.mul_conj, Complex.normSq_eq_norm_sq,
-    EuclideanSpace.norm_sq_eq]
-  push_cast
-  congr 1
-  exact Finset.sum_congr rfl fun j _ ↦ by simp [Complex.mul_conj, Complex.normSq_eq_norm_sq]
+    evalC_complexNormSq, Complex.mul_conj, Complex.normSq_eq_norm_sq]
+  simp
 
 /-- The linear form `w` has bidegree `(1, 0)`. -/
 theorem isWeightedHomogeneous_complexLinearForm (η : EuclideanSpace ℂ ι) :
@@ -254,13 +260,19 @@ private theorem sum_mul_C_conj_mul_C (f : MvPolynomial (ι ⊕ ι) ℂ) :
     ∑ j, f * (C (conj (η j)) * C (η j)) = f := by
   rw [← Finset.mul_sum, sum_C_conj_mul_C hη, mul_one]
 
+/-- For a unit axis, the gradient pairing of `w` with its conjugate `v` is one. -/
+@[simp]
+theorem complexGradientPairing_complexLinearForm_conjLinearForm :
+    complexGradientPairing (complexLinearForm η) (conjLinearForm η) = 1 := by
+  simp [complexGradientPairing_def, sum_C_conj_mul_C hη]
+
 /-- For a unit axis, the complex Laplacian of `s` is the transverse dimension. -/
 @[simp]
 theorem complexLaplacian_transverseNormSq :
     complexLaplacian (transverseNormSq η) =
       (Fintype.card ι : MvPolynomial (ι ⊕ ι) ℂ) - 1 := by
   rw [transverseNormSq_def, map_sub, complexLaplacian_mul, complexLaplacian_complexNormSq]
-  simp [complexGradientPairing_def, sum_C_conj_mul_C hη]
+  simp [hη]
 
 /-- For a unit axis, the gradient pairing of `s` with itself is `2s`. -/
 @[simp]
