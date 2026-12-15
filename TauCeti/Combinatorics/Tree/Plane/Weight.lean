@@ -74,8 +74,8 @@ weights. -/
 @[simp] theorem weight_one {α : Type*} (t : PlaneTree α) : t.weight (fun _ ↦ 1) = 1 := by
   rw [weight_def, List.prod_map_one]
 
-/-- Mirroring permutes the degrees and therefore preserves the product weight. -/
-@[simp] theorem weight_mirror {α : Type*} (w : ℕ → ℝ≥0∞) (t : PlaneTree α) :
+/-- Mirroring a tree preserves its product weight. -/
+@[simp, simp↓] theorem weight_mirror {α : Type*} (w : ℕ → ℝ≥0∞) (t : PlaneTree α) :
     t.mirror.weight w = t.weight w := by
   rw [weight_def, weight_def]
   exact ((degrees_mirror_perm t).map w).prod_eq

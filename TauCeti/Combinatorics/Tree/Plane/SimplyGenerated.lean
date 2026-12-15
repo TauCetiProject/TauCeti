@@ -143,15 +143,14 @@ instance isZeroOrProbabilityMeasure_simplyGeneratedLaw (w : ℕ → ℝ≥0∞) 
 @[simp] theorem simplyGeneratedLaw_zero (w : ℕ → ℝ≥0∞) : simplyGeneratedLaw w 0 = 0 := by
   exact (simplyGeneratedLaw_eq_zero_iff w 0).2 (Or.inl (partitionFunction_zero w))
 
-/-- Every simply generated law is invariant under mirroring: mirroring is an involution that
-preserves size and product weight. -/
+/-- Every simply generated law is invariant under mirroring. -/
 @[simp] theorem map_mirror_simplyGeneratedLaw (w : ℕ → ℝ≥0∞) (n : ℕ) :
     (simplyGeneratedLaw w n).map PlaneTree.mirror = simplyGeneratedLaw w n := by
   apply Measure.ext_of_singleton
   intro t
   rw [Measure.map_apply measurable_from_top (MeasurableSet.singleton t),
-    ← PlaneTree.mirror_involutive.image_eq_preimage_symm, Set.image_singleton,
-    simplyGeneratedLaw_singleton, simplyGeneratedLaw_singleton, size_mirror, weight_mirror]
+    ← PlaneTree.mirror_involutive.image_eq_preimage_symm, Set.image_singleton]
+  simp
 
 /-- Finite nonzero tilt parameters do not change a simply generated law (Janson, (4.1)–(4.3)):
 the weights `a * b ^ k * w k` and `w k` give the same law at every size. -/
