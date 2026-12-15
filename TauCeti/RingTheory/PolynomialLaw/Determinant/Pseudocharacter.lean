@@ -11,6 +11,7 @@ import Mathlib.Algebra.MvPolynomial.Rename
 import TauCeti.Algebra.MvPolynomial.Monomial
 import TauCeti.Algebra.MvPolynomial.Rename
 import TauCeti.Algebra.Order.BigOperators.Group.Finset
+import TauCeti.Data.Finsupp.Sum
 import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
@@ -170,13 +171,6 @@ private theorem prod_crossSubst_pow {n : ℕ} (l : Fin (n + 1) ⊕ Fin n →₀ 
     Fin.lastCases_castSucc, Fin.lastCases_last]
   ring
 
-private theorem mapDomain_inl_apply {n : ℕ} (b : Fin (n + 1) ⊕ Fin n) :
-    (Finsupp.equivFunOnFinite.symm (1 : Fin (n + 1) → ℕ)).mapDomain Sum.inl b =
-      Sum.elim (fun _ ↦ 1) (fun _ ↦ 0) b := by
-  rcases b with u | i
-  · simp [Finsupp.mapDomain_apply_of_injective Sum.inl_injective]
-  · simp [Finsupp.mapDomain_of_notMem_range]
-
 private theorem mapDomain_crossEmb_apply {n : ℕ} (j : Fin n) (b : Fin (n + 1) ⊕ Fin n) :
     (Finsupp.equivFunOnFinite.symm (1 : Fin n → ℕ)).mapDomain (crossEmb j) b =
       Sum.elim (Fin.lastCases 0 fun i ↦ if i = j then 0 else 1)
@@ -201,11 +195,6 @@ private theorem mapDomain_crossEmb_apply {n : ℕ} (j : Fin n) (b : Fin (n + 1) 
       simpa using happ i
     · refine (hnot _ fun i' ↦ ?_).trans (by simp [hij])
       by_cases h : i' = j <;> simp [h, Ne.symm hij]
-
-private theorem eq_mapDomain_inl_iff {n : ℕ} (l : Fin (n + 1) ⊕ Fin n →₀ ℕ) :
-    l = (Finsupp.equivFunOnFinite.symm 1).mapDomain Sum.inl ↔
-      (∀ u, l (Sum.inl u) = 1) ∧ ∀ i, l (Sum.inr i) = 0 := by
-  simp [Finsupp.ext_iff, mapDomain_inl_apply]
 
 private theorem eq_mapDomain_crossEmb_iff {n : ℕ} (l : Fin (n + 1) ⊕ Fin n →₀ ℕ) (j : Fin n) :
     l = (Finsupp.equivFunOnFinite.symm 1).mapDomain (crossEmb j) ↔
@@ -232,7 +221,8 @@ private theorem crossExp_eq_one_iff {n : ℕ} (l : Fin (n + 1) ⊕ Fin n →₀ 
     · have hs : ∑ i, l (Sum.inr i) = 0 := by omega
       have hr (i : Fin n) : l (Sum.inr i) = 0 :=
         Finset.sum_eq_zero_iff.mp hs i (Finset.mem_univ i)
-      refine Or.inl ((eq_mapDomain_inl_iff l).mpr ⟨fun u ↦ ?_, hr⟩)
+      refine Or.inl (Finsupp.eq_mapDomain_inl_iff.mpr ⟨fun u ↦ ?_, hr⟩)
+      rw [Finsupp.coe_equivFunOnFinite_symm, Pi.one_apply]
       induction u using Fin.lastCases with
       | last => exact h1
       | cast i => simpa [hr i] using hcs i
@@ -244,7 +234,7 @@ private theorem crossExp_eq_one_iff {n : ℕ} (l : Fin (n + 1) ⊕ Fin n →₀ 
       rw [hk' i] at this
       split_ifs at this ⊢ <;> omega
   · rintro (h | ⟨k, h⟩) u
-    · obtain ⟨h1, h2⟩ := (eq_mapDomain_inl_iff l).mp h
+    · obtain ⟨h1, h2⟩ := Finsupp.eq_mapDomain_inl_iff.mp h
       induction u using Fin.lastCases with
       | last => simp [h1, h2]
       | cast i => simp [h1, h2]
@@ -274,7 +264,7 @@ private theorem coeff_aeval_crossSubst {n : ℕ} (P : MvPolynomial (Fin (n + 1) 
     have h₀ (j : Fin n) : (Finsupp.equivFunOnFinite.symm (1 : Fin (n + 1) → ℕ)).mapDomain
         Sum.inl ≠ (Finsupp.equivFunOnFinite.symm (1 : Fin n → ℕ)).mapDomain (crossEmb j) :=
       fun h ↦ by
-      simpa [((eq_mapDomain_inl_iff _).mp rfl).1] using ((eq_mapDomain_crossEmb_iff _ j).mp h).1
+      simpa [(Finsupp.eq_mapDomain_inl_iff.mp rfl).1] using ((eq_mapDomain_crossEmb_iff _ j).mp h).1
     have hjk {j k : Fin n}
         (h : (Finsupp.equivFunOnFinite.symm (1 : Fin n → ℕ)).mapDomain (crossEmb k) =
           (Finsupp.equivFunOnFinite.symm 1).mapDomain (crossEmb j)) : j = k := by
