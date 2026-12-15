@@ -270,8 +270,6 @@ theorem ouSemigroup_inner_sq {t : ℝ} (ht : 0 ≤ t) (v x : EuclideanSpace ℝ 
   have hint₂ := (memLp_inner_stdGaussian v 2 ENNReal.ofNat_ne_top).integrable_sq
   have hσ : √(1 - Real.exp (-2 * t)) ^ 2 = 1 - Real.exp (-2 * t) :=
     Real.sq_sqrt (sub_nonneg.2 (Real.exp_le_one_iff.2 (by linarith)))
-  have hρ : Real.exp (-t) ^ 2 = Real.exp (-2 * t) := by
-    rw [← Real.sqrt_exp_neg_two_mul, Real.sq_sqrt (Real.exp_pos _).le]
   set σ := √(1 - Real.exp (-2 * t))
   have hexp : (fun z ↦ ⟪v, Real.exp (-t) • x + σ • z⟫ ^ 2) = fun z ↦
       (Real.exp (-t) * ⟪v, x⟫) ^ 2 + 2 * Real.exp (-t) * ⟪v, x⟫ * σ * ⟪v, z⟫ +
@@ -286,7 +284,7 @@ theorem ouSemigroup_inner_sq {t : ℝ} (ht : 0 ≤ t) (v x : EuclideanSpace ℝ 
     integral_add hlin (hint₂.const_mul _), integral_add (integrable_const _) (hint.const_mul _),
     integral_const_mul, integral_const_mul, integral_inner_stdGaussian,
     integral_sq_inner_stdGaussian, hσ]
-  simp [mul_pow, hρ]
+  simp [mul_pow, Real.exp_neg_sq]
 
 /-- The Ornstein–Uhlenbeck semigroup maps the exponential `exp (c ⟪v, ·⟫)` of a linear function to
 `exp (c e^(-t) ⟪v, ·⟫ + max (1 - e^(-2t)) 0 · c² ‖v‖² / 2)`, at every real time `t`. The noise
@@ -316,8 +314,6 @@ theorem eLpNorm_ouSemigroup_exp_mul_inner (t c : ℝ) (v : EuclideanSpace ℝ ι
         (stdGaussian (EuclideanSpace ℝ ι)) =
       .ofReal (Real.exp ((max (1 - Real.exp (-2 * t)) 0 + p.toReal * Real.exp (-2 * t)) *
         c ^ 2 * ‖v‖ ^ 2 / 2)) := by
-  have hρ : Real.exp (-t) ^ 2 = Real.exp (-2 * t) := by
-    rw [← Real.sqrt_exp_neg_two_mul, Real.sq_sqrt (Real.exp_pos _).le]
   have hfun : ouSemigroup t (fun y ↦ Real.exp (c * ⟪v, y⟫)) =
       Real.exp (max (1 - Real.exp (-2 * t)) 0 * c ^ 2 * ‖v‖ ^ 2 / 2) •
         fun y ↦ Real.exp (c * Real.exp (-t) * ⟪v, y⟫) := by
@@ -325,7 +321,7 @@ theorem eLpNorm_ouSemigroup_exp_mul_inner (t c : ℝ) (v : EuclideanSpace ℝ ι
     rw [ouSemigroup_exp_mul_inner, Pi.smul_apply, smul_eq_mul, ← Real.exp_add, add_comm]
   rw [hfun, eLpNorm_const_smul, eLpNorm_exp_mul_inner_stdGaussian _ _ hp0 hp,
     Real.eNorm_eq_ofReal (Real.exp_pos _).le, ← ENNReal.ofReal_mul (Real.exp_pos _).le,
-    ← Real.exp_add, mul_pow, hρ]
+    ← Real.exp_add, mul_pow, Real.exp_neg_sq]
   ring_nf
 
 end TauCeti.Probability
