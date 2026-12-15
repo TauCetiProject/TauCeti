@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors, Jon Crall, Claude Opus 5
 -/
 module
 
-public import Mathlib.Algebra.Module.LinearMap.FiniteRange
+public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Rank
 public import TauCeti.Analysis.InnerProductSpace.Compression
 public import Mathlib.Algebra.Lie.SkewAdjoint
 public import Mathlib.Analysis.Calculus.ContDiff.Basic
@@ -395,7 +395,7 @@ theorem _root_.fderiv_clm_adjoint {G : Type*} [NormedAddCommGroup G] [NormedSpac
 
 /-- The real-bilinear map `(S, T) ↦ S† ∘ T` on operators between Hilbert spaces. -/
 noncomputable def adjointCompL : (V →L[𝕜] W) →L[ℝ] (V →L[𝕜] W) →L[ℝ] (V →L[𝕜] V) :=
-  (bilinearRestrictScalars ℝ (compL 𝕜 V W V)).comp adjointRealCLM
+  (bilinearRestrictScalars ℝ ℝ (compL 𝕜 V W V)).comp adjointRealCLM
 
 @[simp]
 theorem adjointCompL_apply (S T : V →L[𝕜] W) : adjointCompL S T = adjoint S ∘L T := by
@@ -407,7 +407,7 @@ theorem norm_adjointCompL_apply_le (S T : V →L[𝕜] W) : ‖adjointCompL S T�
 
 /-- The real-bilinear map `(T, S) ↦ S ∘ T†` on operators between Hilbert spaces. -/
 noncomputable def compAdjointL : (V →L[𝕜] W) →L[ℝ] (V →L[𝕜] W) →L[ℝ] (W →L[𝕜] W) :=
-  (bilinearRestrictScalars ℝ (compL 𝕜 W V W)).flip.comp adjointRealCLM
+  (bilinearRestrictScalars ℝ ℝ (compL 𝕜 W V W)).flip.comp adjointRealCLM
 
 @[simp]
 theorem compAdjointL_apply (T S : V →L[𝕜] W) : compAdjointL T S = S ∘L adjoint T := by
@@ -758,12 +758,17 @@ omit [CompleteSpace F] in
 variable (𝕜 E) in
 /-- The nonunital star subalgebra of finite-rank bounded operators on a Hilbert space `E`. -/
 def finiteRankOperators : NonUnitalStarSubalgebra 𝕜 (E →L[𝕜] E) where
-  carrier := {F | (F : E →ₗ[𝕜] E).HasFiniteRange}
-  add_mem' hF₁ hF₂ := hF₁.add hF₂
-  zero_mem' := LinearMap.HasFiniteRange.zero
-  mul_mem' hF₁ _ := hF₁.comp_right _
-  smul_mem' c _ hF := hF.smul c
-  star_mem' hF := hF.star
+  __ := finiteRange 𝕜 E E
+  mul_mem' hA _ := (mem_finiteRange_iff_hasFiniteRange ..).mpr
+    (((mem_finiteRange_iff_hasFiniteRange ..).mp hA).comp_right _)
+  star_mem' hA := (mem_finiteRange_iff_hasFiniteRange ..).mpr
+    (((mem_finiteRange_iff_hasFiniteRange ..).mp hA).star)
+
+omit [CompleteSpace F] in
+/-- The underlying submodule of the finite-rank star algebra is the finite-range submodule. -/
+@[simp]
+theorem toSubmodule_finiteRankOperators :
+    (finiteRankOperators 𝕜 E).toNonUnitalSubalgebra.toSubmodule = finiteRange 𝕜 E E := (rfl)
 
 omit [CompleteSpace F] in
 /-- A bounded operator belongs to `ContinuousLinearMap.finiteRankOperators 𝕜 E` if and only if
@@ -771,7 +776,7 @@ its underlying linear map has finite rank. -/
 @[simp]
 theorem mem_finiteRankOperators {T : E →L[𝕜] E} :
     T ∈ finiteRankOperators 𝕜 E ↔ (T : E →ₗ[𝕜] E).HasFiniteRange :=
-  Iff.rfl
+  mem_finiteRange_iff_hasFiniteRange ..
 
 end ContinuousLinearMap
 

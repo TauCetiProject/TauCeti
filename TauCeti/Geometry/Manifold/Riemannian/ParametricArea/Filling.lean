@@ -39,7 +39,8 @@ a family of nullhomotopic loops gives the width of the family.
   Dirichlet energy of every filling.
 * `TauCeti.fillingArea_const`: a constant map has filling area zero.
 * `TauCeti.fillingArea_comp_linearIsometryEquiv`: the filling area is invariant under
-  reparametrization by a linear isometry of `F`, such as a rotation or reflection of the plane.
+  reparametrization by a linear isometry `G ≃ₗᵢ[ℝ] F`, for example when transferring a
+  filling from `ℂ` to `EuclideanSpace ℝ (Fin 2)`.
 * `TauCeti.fillingArea_le_add_parametricAreaOn`: the annulus inequality: if a Lipschitz annulus
   joins `γ₀` to `γ₁`, then the filling area of `γ₁` is at most that of `γ₀` plus the area of the
   annulus.
@@ -86,11 +87,11 @@ theorem isLipschitzFilling_const (p : M) :
     IsLipschitzFilling (fun _ : sphere (0 : F) 1 ↦ p) (fun _ : F ↦ p) :=
   ⟨⟨0, (LipschitzWith.const p).lipschitzOnWith⟩, fun _ ↦ rfl⟩
 
-/-- Reparametrizing a filling by a linear isometry gives a filling of the reparametrized map. -/
-theorem IsLipschitzFilling.comp_linearIsometryEquiv [NormedSpace ℝ F] {γ : sphere (0 : F) 1 → M}
-    {g : F → M}
-    (hg : IsLipschitzFilling γ g) (A : F ≃ₗᵢ[ℝ] F) :
-    IsLipschitzFilling (fun x : sphere (0 : F) 1 ↦ γ ⟨A x, by simp⟩) (g ∘ A) := by
+/-- A linear isometry between the parameter spaces transports a Lipschitz filling. -/
+theorem IsLipschitzFilling.comp_linearIsometryEquiv {G : Type*}
+    [NormedAddCommGroup G] [NormedSpace ℝ G] [NormedSpace ℝ F] {γ : sphere (0 : F) 1 → M}
+    {g : F → M} (hg : IsLipschitzFilling γ g) (A : G ≃ₗᵢ[ℝ] F) :
+    IsLipschitzFilling (fun x : sphere (0 : G) 1 ↦ γ ⟨A x, by simp⟩) (g ∘ A) := by
   obtain ⟨K, hK⟩ := hg.exists_lipschitzOnWith
   refine ⟨⟨K * 1, hK.comp A.lipschitzWith.lipschitzOnWith fun x hx ↦ ?_⟩,
     fun x ↦ hg.apply_eq ⟨A x, _⟩⟩
@@ -153,25 +154,30 @@ theorem fillingArea_le_mapDirichletEnergyOn (hF : finrank ℝ F = 2) {γ : spher
   nonpos_iff_eq_zero.1 <| (fillingArea_le (isLipschitzFilling_const p)).trans_eq
     (parametricAreaOn_const p _)
 
-/-- The filling area is invariant under reparametrization by a linear isometry of `F`. -/
-theorem fillingArea_comp_linearIsometryEquiv (γ : sphere (0 : F) 1 → M) (A : F ≃ₗᵢ[ℝ] F) :
-    fillingArea I (fun x : sphere (0 : F) 1 ↦ γ ⟨A x, by simp⟩) = fillingArea I γ := by
-  -- Precomposition with `A` maps fillings of `γ` to fillings of the reparametrized map, with the
-  -- same area; applied to `A.symm`, it gives the reverse inequality.
-  have key (γ : sphere (0 : F) 1 → M) (A : F ≃ₗᵢ[ℝ] F) :
-      fillingArea I (fun x : sphere (0 : F) 1 ↦ γ ⟨A x, by simp⟩) ≤ fillingArea I γ := by
-    refine le_fillingArea_iff.2 fun g hg ↦ (fillingArea_le (hg.comp_linearIsometryEquiv A)).trans ?_
-    have h := parametricAreaOn_comp_continuousLinearEquiv (I := I) A.toContinuousLinearEquiv g
-      (closedBall 0 1)
-    rw [LinearIsometryEquiv.coe_toContinuousLinearEquiv, LinearIsometryEquiv.preimage_closedBall,
-      map_zero] at h
-    exact h.le
-  refine le_antisymm (key γ A) ?_
+/-- Transporting each competitor across the parameter isometry bounds the new infimum. -/
+private theorem fillingArea_comp_linearIsometryEquiv_le {G : Type*}
+    [NormedAddCommGroup G] [InnerProductSpace ℝ G] [FiniteDimensional ℝ G]
+    [MeasurableSpace G] [BorelSpace G] (γ : sphere (0 : F) 1 → M) (A : G ≃ₗᵢ[ℝ] F) :
+    fillingArea I (fun x : sphere (0 : G) 1 ↦ γ ⟨A x, by simp⟩) ≤ fillingArea I γ := by
+  refine le_fillingArea_iff.2 fun g hg ↦ (fillingArea_le (hg.comp_linearIsometryEquiv A)).trans ?_
+  have h := parametricAreaOn_comp_continuousLinearEquiv (I := I) A.toContinuousLinearEquiv g
+    (closedBall 0 1)
+  rw [LinearIsometryEquiv.coe_toContinuousLinearEquiv, LinearIsometryEquiv.preimage_closedBall,
+    map_zero] at h
+  exact h.le
+
+/-- The filling area is invariant under a linear isometry between the parameter spaces. -/
+theorem fillingArea_comp_linearIsometryEquiv {G : Type*}
+    [NormedAddCommGroup G] [InnerProductSpace ℝ G] [FiniteDimensional ℝ G]
+    [MeasurableSpace G] [BorelSpace G] (γ : sphere (0 : F) 1 → M) (A : G ≃ₗᵢ[ℝ] F) :
+    fillingArea I (fun x : sphere (0 : G) 1 ↦ γ ⟨A x, by simp⟩) = fillingArea I γ := by
+  refine le_antisymm (fillingArea_comp_linearIsometryEquiv_le γ A) ?_
   calc fillingArea I γ
       = fillingArea I (fun x : sphere (0 : F) 1 ↦
-          (fun y : sphere (0 : F) 1 ↦ γ ⟨A y, by simp⟩) ⟨A.symm x, by simp⟩) := by
+          (fun y : sphere (0 : G) 1 ↦ γ ⟨A y, by simp⟩) ⟨A.symm x, by simp⟩) := by
         simp
-    _ ≤ _ := key (fun y : sphere (0 : F) 1 ↦ γ ⟨A y, by simp⟩) A.symm
+    _ ≤ _ :=
+      fillingArea_comp_linearIsometryEquiv_le (fun y : sphere (0 : G) 1 ↦ γ ⟨A y, by simp⟩) A.symm
 
 /-- A map on the unit ball that is a disk `f` rescaled by `r⁻¹` on the ball of radius `r`, and an
 annulus map `a` where `r ≤ ‖x‖`, has at most the area of `f` plus the area of `a` on the annulus. -/
@@ -180,8 +186,8 @@ private theorem parametricAreaOn_closedBall_le_add_of_eqOn [Nontrivial F] {G f a
     (ha : EqOn G a {x | r ≤ ‖x‖}) :
     parametricAreaOn I G (closedBall 0 1) ≤
       parametricAreaOn I f (closedBall 0 1) +
-        parametricAreaOn I a (closedBall 0 1 ∩ {x | r ≤ ‖x‖}) := by
-  set A := closedBall (0 : F) 1 ∩ {x | r ≤ ‖x‖}
+        parametricAreaOn I a {x | r ≤ ‖x‖ ∧ ‖x‖ ≤ 1} := by
+  set A : Set F := {x | r ≤ ‖x‖ ∧ ‖x‖ ≤ 1}
   -- The sphere of radius `r` is null, and off it `G` is locally the rescaled disk or the annulus.
   have hsph : ∀ᵐ x ∂(volume : Measure F), x ∉ sphere (0 : F) r :=
     measure_eq_zero_iff_ae_notMem.1 (Measure.addHaar_sphere volume 0 r)
@@ -198,10 +204,11 @@ private theorem parametricAreaOn_closedBall_le_add_of_eqOn [Nontrivial F] {G f a
     exact (hf.mono ball_subset_closedBall).eventuallyEq_of_mem (isOpen_ball.mem_nhds hx')
   have hann : parametricAreaOn I G A = parametricAreaOn I a A := by
     have hAmeas : MeasurableSet A :=
-      measurableSet_closedBall.inter (measurableSet_le measurable_const measurable_norm)
+      (measurableSet_le measurable_const measurable_norm).inter
+        (measurableSet_le measurable_norm measurable_const)
     refine parametricAreaOn_congr_ae ?_
     filter_upwards [ae_restrict_mem hAmeas, ae_restrict_of_ae hsph] with x hx hxr
-    have hx' : r < ‖x‖ := lt_of_le_of_ne hx.2 (fun h ↦ hxr (mem_sphere_zero_iff_norm.2 h.symm))
+    have hx' : r < ‖x‖ := lt_of_le_of_ne hx.1 (fun h ↦ hxr (mem_sphere_zero_iff_norm.2 h.symm))
     exact (ha.mono fun y hy ↦ le_of_lt hy).eventuallyEq_of_mem
       ((isOpen_lt continuous_const continuous_norm).mem_nhds hx')
   calc parametricAreaOn I G (closedBall 0 1)
@@ -209,7 +216,7 @@ private theorem parametricAreaOn_closedBall_le_add_of_eqOn [Nontrivial F] {G f a
         refine parametricAreaOn_mono G fun x hx ↦ ?_
         by_cases hxr : ‖x‖ ≤ r
         · exact Or.inl (mem_closedBall_zero_iff.2 hxr)
-        · exact Or.inr ⟨hx, le_of_not_ge hxr⟩
+        · exact Or.inr ⟨le_of_not_ge hxr, mem_closedBall_zero_iff.1 hx⟩
     _ ≤ parametricAreaOn I G (closedBall 0 r) + parametricAreaOn I G A :=
         parametricAreaOn_union_le G _ _
     _ = parametricAreaOn I f (closedBall 0 1) + parametricAreaOn I a A := by
@@ -221,11 +228,11 @@ and to `γ₁` on its outer sphere. Then the filling area of `γ₁` is at most 
 plus the area of the annulus. -/
 theorem fillingArea_le_add_parametricAreaOn {γ₀ γ₁ : sphere (0 : F) 1 → M} {a : F → M} {r : ℝ}
     (hr₀ : 0 < r) (hr₁ : r ≤ 1)
-    (ha : ∃ L, LipschitzOnWith L a (closedBall 0 1 ∩ {x | r ≤ ‖x‖}))
+    (ha : ∃ L, LipschitzOnWith L a {x | r ≤ ‖x‖ ∧ ‖x‖ ≤ 1})
     (ha₀ : ∀ x : sphere (0 : F) 1, a (r • (x : F)) = γ₀ x)
     (ha₁ : ∀ x : sphere (0 : F) 1, a x = γ₁ x) :
     fillingArea I γ₁ ≤
-      fillingArea I γ₀ + parametricAreaOn I a (closedBall 0 1 ∩ {x | r ≤ ‖x‖}) := by
+      fillingArea I γ₀ + parametricAreaOn I a {x | r ≤ ‖x‖ ∧ ‖x‖ ≤ 1} := by
   rcases subsingleton_or_nontrivial F with hF | hF
   · -- The unit sphere of the zero space is empty.
     have hγ : γ₀ = γ₁ := funext fun x ↦ absurd x.property (by simp [Subsingleton.elim (x : F) 0])
@@ -242,7 +249,9 @@ theorem fillingArea_le_add_parametricAreaOn {γ₀ γ₁ : sphere (0 : F) 1 → 
       rw [mem_sphere_zero_iff_norm, norm_smul, mem_sphere_zero_iff_norm.1 hx, norm_inv,
         Real.norm_of_nonneg hr₀.le, inv_mul_cancel₀ hr₀.ne']
     rw [hg.apply_eq ⟨_, hu⟩, ← ha₀ ⟨_, hu⟩, smul_inv_smul₀ hr₀.ne']
-  obtain ⟨G, hG, hGin, hGout⟩ := hK.exists_extension_closedBall_of_annulus hr₀ hL hga
+  have hL' : LipschitzOnWith L a (closedBall 0 1 ∩ {x | r ≤ ‖x‖}) :=
+    hL.mono fun _ hx ↦ ⟨hx.2, mem_closedBall_zero_iff.1 hx.1⟩
+  obtain ⟨G, hG, hGin, hGout⟩ := hK.exists_extension_closedBall_of_annulus hr₀ hL' hga
   have hGfill : IsLipschitzFilling γ₁ G :=
     ⟨⟨_, hG⟩, fun x ↦ by rw [hGout (by simpa using hr₁ : r ≤ ‖(x : F)‖), ha₁]⟩
   exact (fillingArea_le hGfill).trans (parametricAreaOn_closedBall_le_add_of_eqOn hr₀ hGin hGout)

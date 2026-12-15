@@ -106,7 +106,8 @@ quotient `W_n ⧸ I` of a Monsky–Washnitzer algebra. -/
 theorem isDaggerAlgebra_iff_exists_ideal : IsDaggerAlgebra K A ↔
     ∃ (n : ℕ) (I : Ideal (washnitzerAlgebra (Fin n) K)),
       Nonempty ((washnitzerAlgebra (Fin n) K ⧸ I) ≃ₐ[K] A) := by
-  refine ⟨fun ⟨n, φ, hφ⟩ ↦ ⟨n, RingHom.ker φ, ⟨Ideal.quotientKerAlgEquivOfSurjective hφ⟩⟩, ?_⟩
+  refine ⟨fun ⟨n, φ, hφ⟩ ↦ ⟨n, RingHom.ker (φ : washnitzerAlgebra (Fin n) K →+* A),
+    ⟨Ideal.quotientKerAlgEquivOfSurjective hφ⟩⟩, ?_⟩
   rintro ⟨n, I, ⟨e⟩⟩
   exact IsDaggerAlgebra.of_surjective (A := washnitzerAlgebra (Fin n) K ⧸ I) e.toAlgHom
     e.surjective

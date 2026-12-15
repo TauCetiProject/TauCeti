@@ -96,12 +96,9 @@ theorem cofreeBaseChangeHom_cofreeMap (g : M →ₗ[R] N) (t : A ⊗[R] (M ⊗[R
       Hom.cofreeMap (C := A ⊗[R] C) (g.baseChange A) (cofreeBaseChangeHom A t) := by
   simp only [cofreeBaseChangeHom_apply, ← Hom.coe_toLinearMap,
     Hom.baseChange_toLinearMap, Hom.cofreeMap_toLinearMap]
-  apply (distribBaseChange R A N C).symm.injective
-  have h := LinearMap.congr_fun
-    (distribBaseChange_symm_comp_map_baseChange (A := A) g (LinearMap.id : C →ₗ[R] C))
-    (distribBaseChange R A M C t)
-  simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    LinearEquiv.symm_apply_apply, LinearMap.baseChange_id, LinearMap.rTensor_def] using h.symm
+  simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.baseChange_id,
+    LinearMap.rTensor_def] using LinearMap.congr_fun
+      (g.distribBaseChange_comp_baseChange_map (A := A) (LinearMap.id : C →ₗ[R] C)) t
 
 variable [Comodule R C N]
 

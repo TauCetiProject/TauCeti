@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Complement
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Seminormal
+import TauCeti.Algebra.BigOperators.Finset.Pairs
 import TauCeti.Data.Fin.Basic
-import TauCeti.Logic.Equiv.Basic
 
 /-!
 # Transposition of the seminormal representations
@@ -128,48 +128,6 @@ theorem seminormalTransposeWeight_def (Q : K) (U : StandardYoungTableau μ) :
     else 1 :=
   (rfl)
 
-/-- Exchanging the labels `k` and `k + 1` only changes the relative position of these two
-labels: the weights of `U` and of the exchanged tableau are the factors of the pair `k, k + 1`
-in the two tableaux times a common product. -/
-private theorem exists_seminormalTransposeWeight_swap (Q : K) (U : StandardYoungTableau μ)
-    (k : ℕ) (hk : k + 1 < μ.card) (h) : ∃ R : K,
-      seminormalTransposeWeight Q (U.swap k hk h) =
-          seminormalTransposeFactor Q (axialDistance U.toTableau k hk) * R ∧
-        seminormalTransposeWeight Q U =
-          seminormalTransposeFactor Q (-axialDistance U.toTableau k hk) * R := by
-  classical
-  set a : Fin μ.card := ⟨k, by omega⟩
-  set b : Fin μ.card := ⟨k + 1, hk⟩
-  set c := labelContent U.toTableau
-  have hab : a ⋖ b := Fin.covBy_of_val_add_one_eq rfl
-  set σ := Equiv.swap a b
-  set f : Fin μ.card × Fin μ.card → K := fun p =>
-    if p.1 < p.2 then seminormalTransposeFactor Q (c p.1 - c p.2) else 1
-  set g : Fin μ.card × Fin μ.card → K := fun p =>
-    if σ p.1 < σ p.2 then seminormalTransposeFactor Q (c p.1 - c p.2) else 1
-  set s := (Finset.univ.erase (a, b)).erase (b, a)
-  -- split off the two pairs `(k, k + 1)` and `(k + 1, k)`
-  have hsplit (F : Fin μ.card × Fin μ.card → K) :
-      ∏ p, F p = F (a, b) * (F (b, a) * ∏ p ∈ s, F p) := by
-    rw [Finset.mul_prod_erase _ _ (by simp [hab.lt.ne']),
-      Finset.mul_prod_erase _ _ (Finset.mem_univ _)]
-  -- reindexing the pairs by the exchange computes the weight of the exchanged tableau
-  have hg : seminormalTransposeWeight Q (U.swap k hk h) = ∏ p, g p := by
-    rw [seminormalTransposeWeight_def, ← (Equiv.prodCongr σ σ).prod_comp]
-    refine Fintype.prod_congr _ _ fun p => ?_
-    simp only [Equiv.prodCongr_apply, Prod.map_fst, Prod.map_snd, toTableau_swap,
-      labelContent_relabel, Equiv.swap_inv, g, σ, c, a, b, Equiv.swap_apply_self]
-  -- away from these two pairs the exchange preserves the order of the labels
-  have hfg : ∀ p ∈ s, g p = f p := fun p hp => by
-    simp only [s, Finset.mem_erase, ne_eq, Finset.mem_univ, and_true] at hp
-    simp only [f, g, σ, Equiv.swap_apply_lt_swap_apply_iff hab
-      (fun h' => hp.2 (Prod.ext h'.1 h'.2)) (fun h' => hp.1 (Prod.ext h'.1 h'.2))]
-  refine ⟨∏ p ∈ s, f p, ?_, ?_⟩
-  · rw [hg, hsplit g, Finset.prod_congr rfl hfg, axialDistance_def]
-    simp [g, σ, hab.lt, hab.lt.not_gt, a, b, c]
-  · rw [seminormalTransposeWeight_def, hsplit, axialDistance_def]
-    simp [hab.lt, hab.lt.not_gt, f, a, b, c]
-
 /-- **The weights under an exchange of labels.** If the labels `k` and `k + 1` of `U` have axial
 distance `d`, `|d| ≠ 1`, the weights of `U` and of the tableau with `k` and `k + 1` exchanged are
 related by `seminormalOffDiag Q (-d) * w(s_k U) = -(seminormalOffDiag Q d * w(U))`. -/
@@ -178,18 +136,18 @@ theorem seminormalOffDiag_neg_mul_seminormalTransposeWeight_swap (Q : K)
     seminormalOffDiag Q (-axialDistance U.toTableau k hk) *
         seminormalTransposeWeight Q (U.swap k hk h) =
       -(seminormalOffDiag Q (axialDistance U.toTableau k hk) * seminormalTransposeWeight Q U) := by
-  obtain ⟨R, hs, hU⟩ := exists_seminormalTransposeWeight_swap Q U k hk h
+  obtain ⟨R, hs, hU⟩ := TauCeti.exists_prod_lt_comp_swap
+    (fun a b => seminormalTransposeFactor Q
+      (labelContent U.toTableau a - labelContent U.toTableau b))
+    (a := (⟨k, by omega⟩ : Fin μ.card)) (b := ⟨k + 1, hk⟩)
+    (Fin.covBy_of_val_add_one_eq rfl)
+  simp only [seminormalTransposeWeight_def, toTableau_swap, labelContent_relabel,
+    Equiv.swap_inv]
   rw [hs, hU]
-  linear_combination R * seminormalOffDiag_neg_mul_seminormalTransposeFactor Q
+  have key := seminormalOffDiag_neg_mul_seminormalTransposeFactor Q
     (axialDistance U.toTableau k hk)
-
-/-- An integer `e` with `0 < e ≤ n` has nonzero additive content under the criterion
-`[d]_Q ≠ 0` for the natural numbers `0 < d ≤ n`. -/
-private theorem additiveContent_intCast_ne_zero {Q : K} {n : ℕ}
-    (hn : ∀ d : ℕ, 0 < d → d ≤ n → additiveContent Q d ≠ 0) {e : ℤ} (he : 0 < e)
-    (hen : e ≤ n) : additiveContent Q e ≠ 0 := by
-  obtain ⟨m, rfl⟩ := Int.eq_ofNat_of_zero_le he.le
-  exact hn m (by omega) (by omega)
+  simp only [axialDistance_def, neg_sub] at key ⊢
+  linear_combination R * key
 
 /-- **The weights are nonzero for `Q ≠ 0` under the split-semisimplicity criterion**
 `[d]_Q ≠ 0` for `0 < d ≤ n`, `n` the number of cells: every factor
@@ -202,12 +160,9 @@ theorem seminormalTransposeWeight_ne_zero {Q : K} (hQ : Q ≠ 0)
   split_ifs with hp
   · rw [seminormalTransposeFactor_def]
     split_ifs with he
-    · have hlt := abs_lt.mp (abs_labelContent_sub_lt_card U.toTableau p.1 p.2)
-      have h₀ := additiveContent_intCast_ne_zero hn (by omega : (0 : ℤ) < _) hlt.2.le
-      rw [neg_ne_zero, seminormalOffDiag_of_one_lt he, add_seminormalDiag_mul_seminormalDiag_neg h₀]
-      exact div_ne_zero (mul_ne_zero (mul_ne_zero hQ
-        (additiveContent_intCast_ne_zero hn (by omega) (by omega)))
-        (additiveContent_intCast_ne_zero hn (by omega) (by omega))) (pow_ne_zero 2 h₀)
+    · rw [neg_ne_zero]
+      exact seminormalOffDiag_ne_zero hQ hn
+        (by rw [abs_of_pos (by omega)]; exact he) (abs_labelContent_sub_lt_card _ _ _)
     · exact one_ne_zero
   · exact one_ne_zero
 

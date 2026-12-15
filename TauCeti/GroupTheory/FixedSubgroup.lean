@@ -26,7 +26,9 @@ An isomorphism `ψ : G ≃* G'` *intertwines* `F` with an endomorphism `F'` of `
 `(G, F)` determines its fixed subgroup up to isomorphism and not merely up to inclusion. The
 one-sided statement for a homomorphism is `TauCeti.map_fixedSubgroup_le`. For an injective
 homomorphism, `MonoidHom.map_fixedSubgroup_of_injective` identifies the image with the intersection
-of its range and the target fixed subgroup. The isomorphism statements are
+of its range and the target fixed subgroup, and `MonoidHom.fixedSubgroupCongrOfInjective` is the
+isomorphism of fixed subgroups it induces when that range contains the target fixed points. The
+isomorphism statements are
 `TauCeti.map_fixedSubgroup_eq` and `TauCeti.fixedSubgroupCongr`.
 
 ## Main definitions and results
@@ -42,6 +44,9 @@ of its range and the target fixed subgroup. The isomorphism statements are
   fixed by the one to the points fixed by the other.
 * `MonoidHom.map_fixedSubgroup_of_injective`: an injective intertwiner reflects fixedness, so its
   image on fixed points is its range intersected with the target fixed subgroup.
+* `MonoidHom.map_fixedSubgroup_eq_of_injective` and `MonoidHom.fixedSubgroupCongrOfInjective`: an
+  injective intertwiner whose range contains the target fixed points restricts to an isomorphism
+  of fixed subgroups.
 * `TauCeti.map_subtype_fixedSubgroup_of_coe_eq`: the fixed points of an endomorphism of a subgroup,
   read in the ambient group.
 * `TauCeti.map_fixedSubgroup_eq`: an isomorphism intertwining them carries the one *onto* the other.
@@ -148,6 +153,37 @@ theorem map_fixedSubgroup_of_injective (ψ : G →* G') {F : G →* G} {F' : G' 
   refine le_antisymm (le_inf (Subgroup.map_le_range _ _) (map_fixedSubgroup_le ψ hψ)) ?_
   rintro y ⟨⟨x, rfl⟩, hx⟩
   exact ⟨x, hinj ((DFunLike.congr_fun hψ x).trans hx), rfl⟩
+
+/-- An injective homomorphism intertwining two endomorphisms carries the fixed subgroup *onto*
+the target fixed subgroup, when every fixed point of the target lies in its range. -/
+theorem map_fixedSubgroup_eq_of_injective (ψ : G →* G') {F : G →* G} {F' : G' →* G'}
+    (hψ : ψ.comp F = F'.comp ψ) (hinj : Function.Injective ψ)
+    (hle : fixedSubgroup F' ≤ ψ.range) : (fixedSubgroup F).map ψ = fixedSubgroup F' :=
+  (ψ.map_fixedSubgroup_of_injective hψ hinj).trans (inf_eq_right.mpr hle)
+
+/-- Restriction of an injective equivariant homomorphism to fixed subgroups, when every fixed
+point of the target lies in its range. This is how the fixed points of an endomorphism of a large
+group are computed inside a subgroup that the endomorphism preserves. -/
+noncomputable def fixedSubgroupCongrOfInjective (ψ : G →* G') {F : G →* G} {F' : G' →* G'}
+    (hψ : ψ.comp F = F'.comp ψ) (hinj : Function.Injective ψ)
+    (hle : fixedSubgroup F' ≤ ψ.range) : ↥(fixedSubgroup F) ≃* ↥(fixedSubgroup F') :=
+  ((fixedSubgroup F).equivMapOfInjective ψ hinj).trans
+    (MulEquiv.subgroupCongr (ψ.map_fixedSubgroup_eq_of_injective hψ hinj hle))
+
+@[simp]
+theorem coe_fixedSubgroupCongrOfInjective_apply (ψ : G →* G') {F : G →* G} {F' : G' →* G'}
+    (hψ : ψ.comp F = F'.comp ψ) (hinj : Function.Injective ψ)
+    (hle : fixedSubgroup F' ≤ ψ.range) (x : ↥(fixedSubgroup F)) :
+    (ψ.fixedSubgroupCongrOfInjective hψ hinj hle x : G') = ψ (x : G) := by
+  rw [fixedSubgroupCongrOfInjective, MulEquiv.trans_apply, MulEquiv.subgroupCongr_apply,
+    Subgroup.coe_equivMapOfInjective_apply]
+
+@[simp]
+theorem map_fixedSubgroupCongrOfInjective_symm_apply (ψ : G →* G') {F : G →* G}
+    {F' : G' →* G'} (hψ : ψ.comp F = F'.comp ψ) (hinj : Function.Injective ψ)
+    (hle : fixedSubgroup F' ≤ ψ.range) (y : ↥(fixedSubgroup F')) :
+    ψ ((ψ.fixedSubgroupCongrOfInjective hψ hinj hle).symm y : G) = (y : G') :=
+  congrArg Subtype.val ((ψ.fixedSubgroupCongrOfInjective hψ hinj hle).apply_symm_apply y)
 
 end MonoidHom
 

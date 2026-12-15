@@ -32,7 +32,9 @@ They can also be indexed by the naturals below the total mass
 An integer-valued measure has finitely many atoms in a set of finite mass
 (`MeasureTheory.Measure.IsIntegerValued.finite_inter_positiveSingletons`). On a standard Borel
 space a σ-finite one has finite mass in every set with finitely many atoms
-(`MeasureTheory.Measure.IsIntegerValued.finite_inter_positiveSingletons_iff`).
+(`MeasureTheory.Measure.IsIntegerValued.finite_inter_positiveSingletons_iff`), and it vanishes
+on a set exactly when the set contains none of its atoms
+(`MeasureTheory.Measure.IsIntegerValued.measure_eq_zero_iff_disjoint_positiveSingletons`).
 
 ## References
 
@@ -266,5 +268,15 @@ finite mass consists of the points of the set of positive mass. -/
 theorem IsIntegerValued.mem_localConfig [MeasurableSingletonClass X] (hμ : μ.IsIntegerValued)
     {Δ : Set X} (hΔ : μ Δ ≠ ∞) {a : X} : a ∈ μ.localConfig Δ ↔ a ∈ Δ ∧ μ {a} ≠ 0 :=
   Measure.mem_localConfig (hμ.finite_inter_positiveSingletons hΔ)
+
+/-- On a standard Borel space, a σ-finite integer-valued measure vanishes on a set exactly when
+the set contains none of its atoms. -/
+theorem IsIntegerValued.measure_eq_zero_iff_disjoint_positiveSingletons [StandardBorelSpace X]
+    [SigmaFinite μ] (hμ : μ.IsIntegerValued) {s : Set X} :
+    μ s = 0 ↔ Disjoint s μ.positiveSingletons := by
+  refine ⟨fun h ↦ disjoint_left.2 fun x hxs hx ↦ (μ.mem_positiveSingletons_iff x).1 hx
+    (measure_mono_null (singleton_subset_iff.2 hxs) h), fun h ↦ ?_⟩
+  rw [← hμ.atomicPart_eq_self, atomicPart_def,
+    restrict_apply' (measurableSet_positiveSingletons μ), h.inter_eq, measure_empty]
 
 end MeasureTheory.Measure

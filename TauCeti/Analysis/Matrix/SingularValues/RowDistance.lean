@@ -6,11 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Matrix.NegativeSecondMoment
+public import TauCeti.Analysis.Matrix.SingularValues.Interlacing
 
-import TauCeti.Analysis.Matrix.Eigenvalues.Interlacing
-import TauCeti.Analysis.Matrix.Eigenvalues.Gram
-import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import Mathlib.Order.Interval.Finset.Fin
+import TauCeti.Analysis.Matrix.EuclideanLin
 
 /-!
 # Lower bounds for singular values from row distances
@@ -35,24 +34,6 @@ open Submodule
 namespace Matrix
 
 variable {𝕜 m n p : Type*} [RCLike 𝕜] [Fintype m] [Fintype n] [Fintype p] [DecidableEq n]
-
-/-- Selecting rows by an embedding can only decrease each singular value. -/
-theorem singularValues_submatrix_rows_le (A : Matrix m n 𝕜) (e : p ↪ m) (i : ℕ) :
-    (toEuclideanLin (A.submatrix e id)).singularValues i ≤ (toEuclideanLin A).singularValues i := by
-  classical
-  by_cases hi : i < Fintype.card p
-  · let B := A.submatrix e id
-    have hgram : (A * Aᴴ).submatrix e e = B * Bᴴ := by
-      rw [submatrix_mul _ _ e id e Function.bijective_id, conjTranspose_submatrix]
-    have hle := (isHermitian_mul_conjTranspose_self A).eigenvalues₀_submatrix_le e ⟨i, hi⟩
-    rw [IsHermitian.eigenvalues₀_congr hgram _ (isHermitian_mul_conjTranspose_self B),
-      eigenvalues₀_mul_conjTranspose_self_eq_sq_singularValues,
-      eigenvalues₀_mul_conjTranspose_self_eq_sq_singularValues] at hle
-    exact (sq_le_sq₀ ((toEuclideanLin B).singularValues_nonneg i)
-      ((toEuclideanLin A).singularValues_nonneg i)).mp hle
-  · rw [(toEuclideanLin (A.submatrix e id)).singularValues_of_finrank_le_right
-      (finrank_euclideanSpace.trans_le (le_of_not_gt hi))]
-    exact (toEuclideanLin A).singularValues_nonneg i
 
 /-- If every row is at distance at least `d` from the span of the others, the singular
 value at index `i` is at least `d √((m - i) / m)`, where `m` is the number of rows. Indices
