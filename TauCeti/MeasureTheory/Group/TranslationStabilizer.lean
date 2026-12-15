@@ -31,6 +31,10 @@ the measure is left-invariant.
 
 ## Main results
 
+* For a finite measure, the stabilizer and its identity component are closed
+  (`Measure.isClosed_smulStabilizer` and `Measure.isClosed_connectedSmulStabilizer`).
+* A connected subgroup that preserves the measure lies in the identity component
+  of its stabilizer (`Measure.le_connectedSmulStabilizer`).
 * `MeasureTheory.Measure.isClosed_setOf_map_smul_eq_self`,
   `MeasureTheory.Measure.isClosed_setOf_map_vadd_eq_self`: the elements whose action preserves a
   finite measure form a closed set.
@@ -134,30 +138,42 @@ variable [MeasurableConstSMul G X]
 
 variable (G μ) in
 /-- The subgroup of elements whose action preserves the measure. -/
-noncomputable def smulStabilizer : Subgroup G :=
-  (MulAction.stabilizer Gᵈᵐᵃ μ).comap (MulEquiv.inv' G).toMonoidHom
-
-/-- The domain action on a measure is its image under the inverse action. -/
-theorem domSMul_eq_map (g : Gᵈᵐᵃ) (μ : Measure X) :
-    g • μ = μ.map (DomMulAct.mk.symm g⁻¹ • ·) := (rfl)
+def smulStabilizer : Subgroup G where
+  carrier := {g | MeasurePreserving (g • ·) μ μ}
+  one_mem' := by
+    simp only [mem_ofPred_eq, one_smul]
+    exact MeasurePreserving.id μ
+  mul_mem' := by
+    intro g h hg hh
+    have hg' : MeasurePreserving (g • ·) μ μ := hg
+    have hh' : MeasurePreserving (h • ·) μ μ := hh
+    simp only [mem_ofPred_eq, mul_smul]
+    exact hg'.comp hh'
+  inv_mem' := by
+    intro g hg
+    have he : MeasurePreserving (g • ·) μ μ := hg
+    refine ⟨measurable_const_smul _, ?_⟩
+    calc
+      μ.map (g⁻¹ • ·) = (μ.map (g • ·)).map (g⁻¹ • ·) := by rw [he.map_eq]
+      _ = μ := by
+        rw [Measure.map_map (measurable_const_smul _) he.measurable]
+        simp [Function.comp_def]
 
 /-- An element stabilizes a measure exactly when its action preserves that measure. -/
 @[simp]
 theorem mem_smulStabilizer {g : G} :
-    g ∈ μ.smulStabilizer G ↔ MeasurePreserving (g • ·) μ μ := by
-  -- The comap by inversion acts on the measure via the domain element represented by `g⁻¹`.
-  change DomMulAct.mk (g⁻¹) • μ = μ ↔ _
-  rw [domSMul_eq_map, DomMulAct.symm_mk_inv, Equiv.symm_apply_apply, inv_inv]
-  exact ⟨fun h ↦ ⟨measurable_const_smul g, h⟩, fun h ↦ h.map_eq⟩
+    g ∈ μ.smulStabilizer G ↔ MeasurePreserving (g • ·) μ μ :=
+  Iff.rfl
 
 /-- A subgroup lies in the stabilizer exactly when it preserves the measure. -/
 theorem le_smulStabilizer_iff {U : Subgroup G} :
     U ≤ μ.smulStabilizer G ↔ SMulInvariantMeasure U X μ := by
-  have hi : (∀ u : U, MeasurePreserving (u • ·) μ μ) ↔ SMulInvariantMeasure U X μ :=
-    (smulInvariantMeasure_tfae U μ).out 7 1
-  rw [← hi]
-  exact ⟨fun h u ↦ mem_smulStabilizer.mp (h u.property),
-    fun h g hg ↦ mem_smulStabilizer.mpr (h ⟨g, hg⟩)⟩
+  constructor
+  · intro h
+    exact ⟨fun u _ hs ↦ (mem_smulStabilizer.mp (h u.property)).measure_preimage
+      hs.nullMeasurableSet⟩
+  · intro h g hg
+    exact mem_smulStabilizer.mpr (measurePreserving_smul (⟨g, hg⟩ : U) μ)
 
 instance : SMulInvariantMeasure (μ.smulStabilizer G) X μ :=
   le_smulStabilizer_iff.mp le_rfl

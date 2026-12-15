@@ -17,7 +17,8 @@ import TauCeti.Topology.Algebra.ConstMulAction
 
 For a continuous ergodic group action on a second-countable space, almost every
 orbit is dense in the support of the measure. For a connected acting subgroup
-and a nonzero finite measure, `Subgroup.hasClosedHomogeneousOrbit_iff` gives
+and a nonzero finite measure, the theorem
+`MeasureTheory.Measure.hasClosedHomogeneousOrbit_iff_measure_setOf_isClosed_orbit_ne_zero` gives
 a criterion for a closed homogeneous orbit of full measure. It tests whether the
 identity component of the measure stabilizer has closed orbits on a set of positive
 measure. A separate argument treats atoms without countability assumptions.
@@ -39,7 +40,8 @@ variable [Group G] [MulAction G X]
 
 omit [TopologicalSpace X] in
 /-- An almost invariant event of positive measure has full measure for an ergodic action. -/
-theorem ErgodicSMul.ae_mem_of_measure_ne_zero {M : Type*} [SMul M X]
+theorem MeasureTheory.ae_mem_of_forall_preimage_smul_ae_eq_of_measure_ne_zero
+    {M : Type*} [SMul M X]
     [ErgodicSMul M X μ] {s : Set X} (hs : NullMeasurableSet s μ)
     (hi : ∀ g : M, (g • ·) ⁻¹' s =ᵐ[μ] s) (hμ : μ s ≠ 0) : ∀ᵐ x ∂μ, x ∈ s :=
   (eventuallyEmptyOrUniv_iff.mp
@@ -51,7 +53,7 @@ section DenseOrbit
 variable (G) [OpensMeasurableSpace X] [ContinuousConstSMul G X] [ErgodicSMul G X μ]
 
 /-- Almost every orbit meets a given open set of positive measure. -/
-theorem ErgodicSMul.ae_exists_smul_mem_of_isOpen {s : Set X} (hs : IsOpen s)
+theorem MeasureTheory.ae_exists_smul_mem_of_isOpen {s : Set X} (hs : IsOpen s)
     (hμs : μ s ≠ 0) : ∀ᵐ x ∂μ, ∃ g : G, g • x ∈ s := by
   let A := {x : X | ∃ g : G, g • x ∈ s}
   have ho : IsOpen A := by
@@ -63,7 +65,8 @@ theorem ErgodicSMul.ae_exists_smul_mem_of_isOpen {s : Set X} (hs : IsOpen s)
     simp only [mem_preimage, A, mem_ofPred_eq]
     exact ⟨fun ⟨h, hh⟩ ↦ ⟨h * g, by rwa [mul_smul]⟩,
       fun ⟨h, hh⟩ ↦ ⟨h * g⁻¹, by rwa [mul_smul, inv_smul_smul]⟩⟩
-  refine ErgodicSMul.ae_mem_of_measure_ne_zero (s := A) ho.measurableSet.nullMeasurableSet hi ?_
+  refine MeasureTheory.ae_mem_of_forall_preimage_smul_ae_eq_of_measure_ne_zero
+      (s := A) ho.measurableSet.nullMeasurableSet hi ?_
   intro hA
   apply hμs
   apply measure_mono_null _ hA
@@ -72,7 +75,7 @@ theorem ErgodicSMul.ae_exists_smul_mem_of_isOpen {s : Set X} (hs : IsOpen s)
 open TopologicalSpace in
 /-- For a second-countable space, almost every orbit has closure equal to the support.
 The acting group need not be countable. -/
-theorem ErgodicSMul.ae_closure_orbit_eq_support [SecondCountableTopology X] :
+theorem MeasureTheory.ae_closure_orbit_eq_support [SecondCountableTopology X] :
     ∀ᵐ x ∂μ, closure (orbit G x) = μ.support := by
   have hb := isBasis_countableBasis X
   have h : ∀ᵐ x ∂μ, ∀ s ∈ countableBasis X, μ s ≠ 0 → ∃ g : G, g • x ∈ s := by
@@ -112,7 +115,7 @@ theorem hasClosedHomogeneousOrbit_def {U : Subgroup G} :
 
 end MeasureTheory.Measure
 
-namespace ErgodicSMul
+namespace MeasureTheory
 
 variable {U L : Subgroup G} [ContinuousConstSMul L X]
 
@@ -133,7 +136,7 @@ theorem exists_orbit_eq_support [OpensMeasurableSpace X] [SecondCountableTopolog
   rw [← hd]
   exact closure_minimal (orbit_subgroup_mono hUL x) hx
 
-end ErgodicSMul
+end MeasureTheory
 
 variable [TopologicalSpace G] [IsTopologicalGroup G] {U V : Subgroup G}
 
@@ -144,12 +147,13 @@ theorem MeasureTheory.Measure.HasClosedHomogeneousOrbit.ae_orbit_connectedSmulSt
     (h : μ.HasClosedHomogeneousOrbit V) :
     ∀ᵐ y ∂μ, orbit (μ.connectedSmulStabilizer G) y = μ.support := by
   obtain ⟨L, x, -, -, hL, hc, hμ, hp⟩ := Measure.hasClosedHomogeneousOrbit_def.mp h
-  have : SMulInvariantMeasure L X μ := ((smulInvariantMeasure_tfae L μ).out 7 1).mp hp
+  have : SMulInvariantMeasure L X μ :=
+    ⟨fun g _ hs ↦ (hp g).measure_preimage hs.nullMeasurableSet⟩
   have hle := Measure.le_connectedSmulStabilizer (μ := μ) (U := L)
   exact Measure.ae_orbit_eq_support_of_support_subset_orbit hle
     (Measure.support_subset_of_isClosed hc (μ := μ) hμ)
 
-namespace Subgroup
+namespace MeasureTheory.Measure
 
 variable [IsFiniteMeasure μ]
 
@@ -159,7 +163,7 @@ variable [BorelSpace X] [ContinuousSMul G X] [FirstCountableTopology G] [HasOute
 
 /-- If the connected stabilizer acts transitively on the support, its orbit witnesses
 homogeneity for any connected subgroup that preserves the measure. -/
-theorem hasClosedHomogeneousOrbit_of_orbit_connectedSmulStabilizer_eq_support
+theorem HasClosedHomogeneousOrbit.of_orbit_connectedSmulStabilizer_eq_support
     [HereditarilyLindelofSpace X] (U : Subgroup G) [ConnectedSpace U]
     [SMulInvariantMeasure U X μ] {x : X} (hx : orbit (μ.connectedSmulStabilizer G) x = μ.support) :
     μ.HasClosedHomogeneousOrbit U :=
@@ -169,20 +173,22 @@ theorem hasClosedHomogeneousOrbit_of_orbit_connectedSmulStabilizer_eq_support
       inferInstance, hx.symm ▸ Measure.isClosed_support,
       by rw [hx]; exact Measure.measure_compl_support, fun l ↦ measurePreserving_smul l μ⟩
 
-/-- The same homogeneous measure works for every connected subgroup of symmetries. -/
-theorem _root_.MeasureTheory.Measure.HasClosedHomogeneousOrbit.of_invariant
+/-- If `μ` has a closed homogeneous orbit for a subgroup `V`, it has one for
+every connected subgroup `U` that preserves `μ`. -/
+theorem HasClosedHomogeneousOrbit.of_invariant
     [HereditarilyLindelofSpace X] [NeZero μ]
     (h : μ.HasClosedHomogeneousOrbit V) (U : Subgroup G) [ConnectedSpace U]
     [SMulInvariantMeasure U X μ] : μ.HasClosedHomogeneousOrbit U := by
   obtain ⟨x, hx⟩ := h.ae_orbit_connectedSmulStabilizer_eq_support.exists
-  exact hasClosedHomogeneousOrbit_of_orbit_connectedSmulStabilizer_eq_support U hx
+  exact HasClosedHomogeneousOrbit.of_orbit_connectedSmulStabilizer_eq_support U hx
 
 variable [SecondCountableTopology X]
 
 /-- A connected ergodic action admits a closed homogeneous orbit of full measure
 if and only if the connected stabilizer has closed orbits on a set of positive measure.
 In the reverse direction, this stabilizer itself gives the required subgroup. -/
-theorem hasClosedHomogeneousOrbit_iff [NeZero μ] (U : Subgroup G) [ConnectedSpace U]
+theorem hasClosedHomogeneousOrbit_iff_measure_setOf_isClosed_orbit_ne_zero
+    [NeZero μ] (U : Subgroup G) [ConnectedSpace U]
     [ErgodicSMul U X μ] :
     μ.HasClosedHomogeneousOrbit U ↔
     μ {x | IsClosed (orbit (μ.connectedSmulStabilizer G) x)} ≠ 0 := by
@@ -192,25 +198,25 @@ theorem hasClosedHomogeneousOrbit_iff [NeZero μ] (U : Subgroup G) [ConnectedSpa
     exact frequently_ae_iff.mp (ha.mono fun _ he ↦ he.symm ▸ Measure.isClosed_support).frequently
   · intro h
     have hle := Measure.le_connectedSmulStabilizer (μ := μ) (U := U)
-    obtain ⟨x, hx⟩ := ErgodicSMul.exists_orbit_eq_support hle h
-    exact U.hasClosedHomogeneousOrbit_of_orbit_connectedSmulStabilizer_eq_support hx
+    obtain ⟨x, hx⟩ := MeasureTheory.exists_orbit_eq_support hle h
+    exact HasClosedHomogeneousOrbit.of_orbit_connectedSmulStabilizer_eq_support U hx
 
 /-- Closed orbits on a set of positive measure suffice. The acting subgroup itself
 need not be closed. This includes periodic orbits. -/
-theorem hasClosedHomogeneousOrbit_of_frequently_isClosed (U : Subgroup G)
+theorem HasClosedHomogeneousOrbit.of_measure_setOf_isClosed_orbit_ne_zero (U : Subgroup G)
     [ConnectedSpace U] [ErgodicSMul U X μ] (h : μ {x | IsClosed (orbit U x)} ≠ 0) :
     μ.HasClosedHomogeneousOrbit U := by
-  obtain ⟨x, hx⟩ := ErgodicSMul.exists_orbit_eq_support (le_refl U) h
+  obtain ⟨x, hx⟩ := MeasureTheory.exists_orbit_eq_support (le_refl U) h
   have hle := Measure.le_connectedSmulStabilizer (μ := μ) (U := U)
   have hxs : x ∈ μ.support := hx ▸ mem_orbit_self (M := U) x
-  exact U.hasClosedHomogeneousOrbit_of_orbit_connectedSmulStabilizer_eq_support
+  exact HasClosedHomogeneousOrbit.of_orbit_connectedSmulStabilizer_eq_support U
     (Measure.orbit_eq_support_of_support_subset_orbit hle hx.ge hxs)
 
 end Criterion
 
 /-- If the action of a connected subgroup `U` is ergodic and `μ {x} ≠ 0`, then `μ` has a
 closed homogeneous orbit for `U`. The closure of `U` fixes `x`, and `μ` is carried by `{x}`. -/
-theorem hasClosedHomogeneousOrbit_of_measure_singleton_ne_zero [T1Space X]
+theorem HasClosedHomogeneousOrbit.of_measure_singleton_ne_zero [T1Space X]
     [MeasurableSingletonClass X] [ContinuousSMul G X] [MeasurableConstSMul G X]
     (U : Subgroup G) [ConnectedSpace U] [ErgodicSMul U X μ] {x : X} (hx : μ {x} ≠ 0) :
     μ.HasClosedHomogeneousOrbit U := by
@@ -222,7 +228,8 @@ theorem hasClosedHomogeneousOrbit_of_measure_singleton_ne_zero [T1Space X]
     refine ae_of_all μ fun y ↦ ?_
     simp only [mem_preimage, mem_singleton_iff, smul_eq_iff_eq_inv_smul, hf]
   have ha : ∀ᵐ y ∂μ, y ∈ ({x} : Set X) :=
-    ErgodicSMul.ae_mem_of_measure_ne_zero (measurableSet_singleton x).nullMeasurableSet hi hx
+    MeasureTheory.ae_mem_of_forall_preimage_smul_ae_eq_of_measure_ne_zero
+      (measurableSet_singleton x).nullMeasurableSet hi hx
   have hcl : U.topologicalClosure ≤ stabilizer G x :=
     U.topologicalClosure_minimal (fun g hg ↦ mem_stabilizer_iff.mpr (hf ⟨g, hg⟩))
       (TauCeti.isClosed_stabilizer (continuous_id.smul continuous_const))
@@ -244,4 +251,4 @@ theorem hasClosedHomogeneousOrbit_of_measure_singleton_ne_zero [T1Space X]
     rw [mem_singleton_iff.mp hy]
     exact (he g).symm
 
-end Subgroup
+end MeasureTheory.Measure

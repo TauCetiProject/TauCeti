@@ -27,8 +27,12 @@ passes to every set almost everywhere equal to an almost invariant one
 (`preimage_smul_ae_eq_self_of_ae_eq`); for a transitive isometric action all balls of one radius
 have the same invariant measure (`measure_ball_eq_measure_ball`), and on a finite measure space with
 measurable singletons every atom has a finite orbit (`finite_orbit_of_measure_singleton_ne_zero`).
-Continuous scalar maps that preserve the measure also preserve its support. If a subgroup
-orbit contains the support, every larger subgroup of symmetries acts transitively on it.
+Continuous scalar maps that preserve the measure also preserve its support
+(`Measure.orbit_subset_support`). If a subgroup orbit contains the support, each larger
+subgroup of symmetries acts transitively on it (`Measure.orbit_eq_support_of_support_subset_orbit`
+and `Measure.ae_orbit_eq_support_of_support_subset_orbit`). For a continuous transitive
+action on a Lindelöf space, a nonzero invariant measure gives positive mass to every
+nonempty open set (`isOpenPosMeasure_of_isPretransitive`).
 For a countable group, pushing forward a measure without atoms to the orbit space gives a measure
 without atoms (`nullSingletonClass_map_quotientMk`). The product of two s-finite invariant
 measures is invariant under the diagonal action (`Measure.prod.instSMulInvariantMeasure`), the
