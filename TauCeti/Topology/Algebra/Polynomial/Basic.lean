@@ -34,6 +34,7 @@ the monic polynomial `TauCeti.Polynomial.monicOfCoeff a` as a function of its co
 
 * `Polynomial.continuousAt_eval`: evaluation along a continuous point for a family of locally
   bounded degree.
+* `Polynomial.tendsto_coeff_mul`: coefficients of a product of two families along a filter.
 * `Polynomial.continuousAt_coeff_mul`: coefficients of a product of two families.
 * `Polynomial.continuousAt_coeff_prod`: coefficients of a finite product of families.
 * `Polynomial.continuousOn_coeff_of_monic`: for a monic family of fixed degree, continuity of
@@ -94,6 +95,18 @@ theorem continuousAt_eval {X R : Type*} [TopologicalSpace X] [TopologicalSpace R
     tendsto_finsetSum _ fun i hi ↦ (hf i (Finset.mem_range_succ_iff.1 hi)).mul (hr.pow i)
   exact hc.congr_of_eventuallyEq heq
 
+/-- If, along a filter `l`, the coefficients of index at most `i` of `f` and `g` converge to those
+of `p` and `q`, then the `i`-th coefficient of `f * g` converges to that of `p * q`. -/
+theorem tendsto_coeff_mul {α R : Type*} [Semiring R] [TopologicalSpace R]
+    [IsTopologicalSemiring R] {l : Filter α} {f g : α → R[X]} {p q : R[X]} {i : ℕ}
+    (hf : ∀ j ≤ i, Tendsto (fun x ↦ (f x).coeff j) l (𝓝 (p.coeff j)))
+    (hg : ∀ j ≤ i, Tendsto (fun x ↦ (g x).coeff j) l (𝓝 (q.coeff j))) :
+    Tendsto (fun x ↦ (f x * g x).coeff i) l (𝓝 ((p * q).coeff i)) := by
+  simp only [coeff_mul]
+  refine tendsto_finsetSum _ fun kl hkl ↦ ?_
+  have hkl := Finset.mem_antidiagonal.mp hkl
+  exact (hf kl.fst (by omega)).mul (hg kl.snd (by omega))
+
 variable {X R ι : Type*} [TopologicalSpace X] [TopologicalSpace R] {x₀ : X}
 
 /-- The coefficient of index `i` in a product of two polynomial families is continuous at `x₀`
@@ -101,11 +114,8 @@ if the coefficients of indices at most `i` in both factors are continuous there.
 theorem continuousAt_coeff_mul [Semiring R] [IsTopologicalSemiring R] {f g : X → R[X]} {i : ℕ}
     (hf : ∀ j ≤ i, ContinuousAt (fun x ↦ (f x).coeff j) x₀)
     (hg : ∀ j ≤ i, ContinuousAt (fun x ↦ (g x).coeff j) x₀) :
-    ContinuousAt (fun x ↦ (f x * g x).coeff i) x₀ := by
-  simp only [coeff_mul]
-  refine tendsto_finsetSum _ fun p hp ↦ ?_
-  have hp := Finset.mem_antidiagonal.mp hp
-  exact (hf p.1 (by omega)).mul (hg p.2 (by omega))
+    ContinuousAt (fun x ↦ (f x * g x).coeff i) x₀ :=
+  tendsto_coeff_mul hf hg
 
 /-- The coefficient of index `i` in a finite product of polynomial families is continuous at `x₀`
 if the coefficients of indices at most `i` in every factor are continuous there. -/

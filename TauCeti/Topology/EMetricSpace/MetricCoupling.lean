@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.EMetricSpace.Weak
-import TauCeti.Topology.MetricSpace.Gluing.Approximate
 public import Mathlib.Topology.Instances.ENNReal.Lemmas
 public import TauCeti.Topology.MetricSpace.HausdorffDistance
 
@@ -31,9 +30,8 @@ coupling of the two measures, and of the Gromov–Prokhorov distance
 `TauCeti.gromovProkhorovEDist`, which minimises a Lévy–Prokhorov distance over metric couplings.
 These distances use the following facts proved here.
 
-* A relation whose distance discrepancies are at most `2 * r`, with `0 < r`, can be glued so that
-  every related pair has cross distance exactly `r`. In any metric coupling, the discrepancy
-  between two within-space distances is bounded by the sum of the two cross distances.
+* In any metric coupling, the discrepancy between two within-space distances is bounded by the
+  sum of the two cross distances.
 
 * Every pair of isometric embeddings into a common space induces a metric coupling
   (`TauCeti.IsMetricCoupling.of_isometry`); in particular the distance of `X` is a metric coupling
@@ -63,8 +61,6 @@ coupling or identically `∞`.
 
 ## Main statements
 
-* `TauCeti.exists_isMetricCoupling_of_abs_dist_sub_dist_le`: gluing along a relation with
-  distance discrepancies at most `2 * r` and prescribed cross distance `r > 0`.
 * `TauCeti.IsMetricCoupling.edist_edist_le_add`: the two cross distances bound the change
   in within-space distance.
 
@@ -403,22 +399,5 @@ theorem hausdorffEDist_comp_le (hf : IsMetricCoupling f) (hg : IsMetricCoupling 
   exact ENNReal.max_iSup_iInf_comp_le
 
 end IsMetricCoupling
-
-/-- If the distance discrepancies on a relation are at most `2 * r` with `0 < r`, some metric
-coupling places every related pair at cross distance exactly `r`.
-The relation may be empty. -/
-theorem exists_isMetricCoupling_of_abs_dist_sub_dist_le {A B : Type*}
-    [MetricSpace A] [MetricSpace B] (C : Set (A × B)) {r : ℝ} (hr : 0 < r)
-    (h : ∀ u v : C, |dist u.val.1 v.val.1 - dist u.val.2 v.val.2| ≤ 2 * r) :
-    ∃ f : A → B → ℝ≥0∞, IsMetricCoupling f ∧ ∀ u : C, f u.val.1 u.val.2 = ENNReal.ofReal r := by
-  cases isEmpty_or_nonempty C with
-  | inl he => exact ⟨_, isMetricCoupling_top, fun u ↦ isEmptyElim u⟩
-  | inr hn =>
-    obtain ⟨m, hm⟩ := exists_metricSpace_sum_dist_eq_of_abs_dist_sub_dist_le
-      (fun u : C ↦ u.val.1) (fun u : C ↦ u.val.2) hr h
-    let _ := m
-    obtain ⟨hl, hr', he⟩ := hm
-    exact ⟨_, IsMetricCoupling.of_isometry hl hr', fun u ↦ by
-      simp only [edist_dist, he u]⟩
 
 end TauCeti
