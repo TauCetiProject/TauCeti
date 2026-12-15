@@ -293,7 +293,8 @@ theorem exists_hostRoot_pow_eq_of_isIntegral_of_mul_complexConj_eq_one (s : ℕ)
     heven P.prime_d (by have := P.sixty_four_lt_d; omega) hx hgen).mpr ⟨hu, hc⟩
 
 /-- The trace-one integer `β_K = (1 + √−d) / 2` of the host field. Its conjugate is `1 - β_K`
-(`betaK_add_conj`) and its norm is `(d + 1) / 4` (`betaK_mul_conj`). -/
+(`ringOfIntegersComplexConj_betaK`), its trace is `1` (`betaK_add_conj`) and its norm is
+`(d + 1) / 4` (`betaK_mul_conj`). -/
 def betaK (s : ℕ) : 𝓞 (P.hostField s) :=
   ⟨(1 + algebraMap P.baseField (P.hostField s) P.baseRoot) / 2,
     TauCeti.isIntegral_one_add_div_two_of_sq_eq (by
@@ -301,35 +302,34 @@ def betaK (s : ℕ) : 𝓞 (P.hostField s) :=
       (by have := P.d_mod_eight; omega)⟩
 
 /-- `β_K` is `(1 + √−d) / 2` in the host field. -/
-theorem coe_betaK (s : ℕ) :
+@[simp] theorem coe_betaK (s : ℕ) :
     (P.betaK s : P.hostField s) = (1 + algebraMap P.baseField (P.hostField s) P.baseRoot) / 2 :=
   (rfl)
 
-/-- Complex conjugation sends `β_K` to `1 - β_K` in the host field. -/
-private theorem complexConj_betaK (s : ℕ) :
-    IsCMField.complexConj (P.hostField s) (P.betaK s) = 1 - (P.betaK s : P.hostField s) := by
+/-- Complex conjugation sends `β_K` to `1 - β_K`. -/
+@[simp] theorem ringOfIntegersComplexConj_betaK (s : ℕ) :
+    IsCMField.ringOfIntegersComplexConj (P.hostField s) (P.betaK s) = 1 - P.betaK s := by
   have hc : IsCMField.complexConj (P.hostField s) (algebraMap P.baseField _ P.baseRoot) =
       -algebraMap P.baseField _ P.baseRoot := by
     apply Subtype.ext
     simp
+  apply RingOfIntegers.ext
+  push_cast [IsCMField.coe_ringOfIntegersComplexConj]
   rw [coe_betaK, map_div₀, map_add, map_one, hc, map_ofNat]
-  ring
+  linear_combination P.coe_betaK s
 
 /-- **The trace of `β_K` is `1`:** `β_K + conj β_K = 1`. -/
 theorem betaK_add_conj (s : ℕ) :
     P.betaK s + IsCMField.ringOfIntegersComplexConj _ (P.betaK s) = 1 := by
-  apply RingOfIntegers.ext
-  push_cast [IsCMField.coe_ringOfIntegersComplexConj]
-  rw [complexConj_betaK]
-  ring
+  simp
 
 /-- **The norm of `β_K` is `(d + 1) / 4`:** `β_K * conj β_K = (d + 1) / 4`. -/
 theorem betaK_mul_conj (s : ℕ) :
     P.betaK s * IsCMField.ringOfIntegersComplexConj _ (P.betaK s) =
       (((P.d + 1) / 4 : ℕ) : 𝓞 (P.hostField s)) := by
+  rw [ringOfIntegersComplexConj_betaK]
   apply RingOfIntegers.ext
-  push_cast [IsCMField.coe_ringOfIntegersComplexConj, complexConj_betaK]
-  simp only [coe_betaK]
+  push_cast [coe_betaK]
   have h4 : (4 : P.hostField s) * (((P.d + 1) / 4 : ℕ) : P.hostField s) = P.d + 1 := by
     exact_mod_cast Nat.mul_div_cancel' P.four_dvd_d_add_one
   have hr : (algebraMap P.baseField (P.hostField s) P.baseRoot) ^ 2 = -(P.d : P.hostField s) := by
