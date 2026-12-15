@@ -61,6 +61,7 @@ variable {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableR
 
 /-- The cut weight of a set `S` for the adjacency matrix of `G` is the size `|∂S|` of its edge
 boundary. -/
+@[simp]
 theorem cutWeight_adjMatrix (S : Finset V) :
     cutWeight (G.adjMatrix ℝ) S = #(G.edgeBoundary S) := by
   rw [cutWeight_def, edgeBoundary_def, interedges, Rel.interedges, card_filter, sum_product]
