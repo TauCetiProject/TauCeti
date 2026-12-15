@@ -418,49 +418,6 @@ private lemma exists_eq_zero_of_flip_notMem {c : (Fin (n + 2) → ℤ) × Equiv.
 
 /-! ### Doors -/
 
-/-- A map from `Fin (m + 1)` to itself that is not injective has an even number of points whose
-removal leaves exactly the values `1, …, m`: none, or the two points of its only collision. -/
-private lemma even_card_filter_image_erase_eq {m : ℕ} {f : Fin (m + 1) → Fin (m + 1)}
-    (hinj : ¬Function.Injective f) : Even #{t | (univ.erase t).image f = univ.erase 0} := by
-  obtain ⟨a, b, hfab, hab⟩ : ∃ a b, f a = f b ∧ a ≠ b := by
-    simpa [Function.Injective] using hinj
-  -- removing a point of a colliding pair does not change the image
-  have himg (x y : Fin (m + 1)) (hxy : x ≠ y) (hf : f x = f y) :
-      (univ.erase x).image f = univ.image f := by
-    refine (image_subset_image (erase_subset _ _)).antisymm fun z hz => ?_
-    obtain ⟨w, -, rfl⟩ := mem_image.1 hz
-    by_cases hw : w = x
-    · subst hw
-      exact mem_image.2 ⟨y, mem_erase.2 ⟨hxy.symm, mem_univ _⟩, hf.symm⟩
-    · exact mem_image_of_mem f (mem_erase.2 ⟨hw, mem_univ _⟩)
-  set D : Finset (Fin (m + 1)) := {t | (univ.erase t).image f = univ.erase 0}
-  -- removing any other point leaves a collision, so fewer than `m` values
-  have hD : D ⊆ {a, b} := fun t ht => by
-    simp only [D, mem_filter, mem_univ, true_and] at ht
-    by_contra htab
-    simp only [mem_insert, mem_singleton, not_or] at htab
-    have hcard := congrArg card ht
-    rw [card_erase_of_mem (mem_univ _), ← card_erase_of_mem (mem_univ t)] at hcard
-    exact hab (card_image_iff.1 hcard (by simp [Ne.symm htab.1]) (by simp [Ne.symm htab.2]) hfab)
-  have habD : a ∈ D ↔ b ∈ D := by
-    simp only [D, mem_filter, mem_univ, true_and, himg a b hab hfab, himg b a hab.symm hfab.symm]
-  exact even_card_of_subset_pair hab hD habD
-
-/-- A map from `Fin (m + 1)` to itself has an odd number of points whose removal leaves exactly
-the values `1, …, m` exactly when it is injective; it then has one, the point mapped to `0`. -/
-private lemma odd_card_filter_image_erase_eq_iff {m : ℕ} (f : Fin (m + 1) → Fin (m + 1)) :
-    Odd #{t | (univ.erase t).image f = univ.erase 0} ↔ Function.Injective f := by
-  refine ⟨fun hodd => by_contra fun hinj =>
-    Nat.not_odd_iff_even.2 (even_card_filter_image_erase_eq hinj) hodd, fun hinj => ?_⟩
-  have hsurj := Finite.injective_iff_surjective.1 hinj
-  obtain ⟨a, ha⟩ := hsurj 0
-  rw [card_eq_one.2 ⟨a, ?_⟩]
-  · exact odd_one
-  ext t
-  simp only [mem_filter, mem_univ, true_and, mem_singleton, image_erase hinj,
-    image_univ_of_surjective hsurj, erase_inj _ (mem_univ _)]
-  exact ⟨fun h => hinj (h.trans ha.symm), fun h => h ▸ ha⟩
-
 /-- The face of the cell `c` opposite its vertex `t` is a door when it carries exactly the labels
 `1, …, n`. -/
 private abbrev IsDoor (lab : (Fin (n + 1) → ℤ) → Fin (n + 1))
