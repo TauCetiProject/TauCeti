@@ -8,7 +8,7 @@ module
 public import Mathlib.Data.ENat.Lattice
 public import Mathlib.Data.Nat.Log
 public import Mathlib.Data.Set.Card
-public import TauCeti.Statistics.Learning.Online.Littlestone
+public import TauCeti.Statistics.Learning.Online.LevelTree
 
 /-!
 # Shattered mistake trees and the Littlestone dimension
@@ -134,13 +134,8 @@ theorem natCast_le_littlestoneDim_of_forall_exists (H : Set (X → Bool)) (x : F
   cases d with
   | zero => simp
   | succ n =>
-    refine (IsShatteredTree.iff_forall (t := fun l ↦ x (Fin.clamp l.length n))).2
-      (fun y ↦ ?_) |>.le_littlestoneDim
-    obtain ⟨h, hh, hy⟩ := hx y
-    refine ⟨h, hh, fun i ↦ ?_⟩
-    have hi : Fin.clamp ((List.ofFn y).take i).length n = i :=
-      Fin.ext (by simp only [Fin.clamp, List.length_take, List.length_ofFn]; omega)
-    rw [hi, hy]
+    obtain ⟨t, ht, -⟩ := exists_isShatteredTree_constant_on_levels_iff.2 ⟨⟨x 0⟩, x, hx⟩
+    exact ht.le_littlestoneDim
 
 /-- The Littlestone dimension exceeds `n` exactly when a tree of depth `n + 1` is shattered. -/
 theorem natCast_lt_littlestoneDim_iff {n : ℕ} :
