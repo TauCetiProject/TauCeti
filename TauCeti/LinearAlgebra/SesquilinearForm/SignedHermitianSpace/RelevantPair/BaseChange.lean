@@ -15,10 +15,12 @@ public import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.Releva
 Let `K → K'` be a map of commutative rings carrying compatible involutions `σ` of `K` and `σ'` of
 `K'`, and let `i : W → V` make `(W, V)` a relevant pair of hermitian spaces over `K`, of
 codimension `2 r + 1`. Extending scalars gives the embedding `1 ⊗ i : K' ⊗[K] W → K' ⊗[K] V` of
-the base-changed hermitian spaces (`TauCeti.SignedHermitianSpace.baseChange`), and this is again a
-relevant pair of codimension `2 r + 1`.
+the base-changed hermitian spaces (`TauCeti.SignedHermitianSpace.baseChange`). When `K` is a
+field, this is again a relevant pair of codimension `2 r + 1`, for any commutative `K`-algebra
+`K'` with a compatible involution.
 
-The proof goes through frames. A frame `x`, `y`, `e` of `i` base changes to the frame
+The proof goes through frames, which base change whenever `K` is artinian and the spaces are
+finite free. A frame `x`, `y`, `e` of `i` base changes to the frame
 `1 ⊗ x`, `1 ⊗ y`, `1 ⊗ e` of `1 ⊗ i`, whose line vector has norm the image of `h e e`; so the
 relevant complement `H^r ⊥ ⟨a⟩` of `i` becomes the relevant complement `H^r ⊥ ⟨a⟩` of `1 ⊗ i`,
 with `a` read in `K'`. In particular the orthogonal complement of the base-changed image is the
@@ -156,10 +158,7 @@ theorem baseChange_map (φ : IsometryEquiv HW HW') (ψ : IsometryEquiv HV HV')
     (hi : ∀ w, ψ (i w) = i' (φ w)) :
     (f.map φ ψ hi).baseChange K' σ' hσ =
       (f.baseChange K' σ' hσ).map (φ.baseChange (hσ := hσ)) (ψ.baseChange (hσ := hσ))
-        (fun u ↦ by
-          induction u using TensorProduct.inductionOn with
-          | tmul a w => simp [hi]
-          | add u₁ u₂ h₁ h₂ => simp only [map_add, h₁, h₂]) := by
+        (IsometryEquiv.baseChange_apply_baseChange hi) := by
   ext <;> simp
 
 end RelevantFrame
