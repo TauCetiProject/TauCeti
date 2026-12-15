@@ -40,14 +40,14 @@ coordinates, on any probability spaces, with no coupling across sizes.
 
 ## Main results
 
-* `TauCeti.Probability.ae_tendsto_eigenvalues₀_gaussianEnsemble_infinitePi`: almost surely,
-  for the corners of one Gaussian array, the largest eigenvalue tends to `2` and the smallest
-  to `-2`.
+* `TauCeti.Probability.ae_tendsto_eigenvalues₀_zero_and_card_sub_one_gaussianEnsemble_infinitePi`:
+  almost surely, for the corners of one Gaussian array, the largest eigenvalue tends to `2` and
+  the smallest to `-2`.
 * `TauCeti.Probability.ae_tendsto_l2_opNorm_gaussianEnsemble_infinitePi`: almost surely, for the
   corners of one Gaussian array, the operator norm tends to `2`.
 * `TauCeti.Probability.tendsto_measure_le_abs_eigenvalues₀_zero_gaussianEnsemble_sub_two`,
-  `TauCeti.Probability.tendsto_measure_le_abs_eigenvalues₀_last_gaussianEnsemble_add_two` and
-  `TauCeti.Probability.tendsto_measure_le_abs_l2_opNorm_gaussianEnsemble_sub_two`: for arrays
+  `TauCeti.Probability.tendsto_measure_le_abs_eigenvalues₀_card_sub_one_gaussianEnsemble_add_two`
+  and `TauCeti.Probability.tendsto_measure_le_abs_l2_opNorm_gaussianEnsemble_sub_two`: for arrays
   with independent standard Gaussian coordinates, the largest eigenvalue tends to `2`, the
   smallest to `-2` and the operator norm to `2`, in probability.
 
@@ -211,7 +211,7 @@ private theorem memLp_diagEntry (β : ℕ) : MemLp (diagEntry β) 2 (gaussianRea
 /-- **Edge limits of the GOE and GUE for the corners of one Gaussian array.** Under the product
 of standard Gaussians on `ℕ × ℕ → ℝ`, almost surely the largest eigenvalue of the Gaussian
 ensemble of the `(n + 1) × (n + 1)` corner tends to `2` and the smallest tends to `-2`. -/
-theorem ae_tendsto_eigenvalues₀_gaussianEnsemble_infinitePi (β : ℕ) :
+theorem ae_tendsto_eigenvalues₀_zero_and_card_sub_one_gaussianEnsemble_infinitePi (β : ℕ) :
     ∀ᵐ (ω : ℕ × ℕ → ℝ) ∂(Measure.infinitePi fun _ : ℕ × ℕ ↦ gaussianReal 0 1),
       Tendsto (fun n : ℕ ↦ (isHermitian_gaussianEnsemble β (n + 1)
           (fun p ↦ ω (p.1.val, p.2.val))).eigenvalues₀ ⟨0, Fintype.card_pos⟩) atTop (𝓝 2) ∧
@@ -234,7 +234,8 @@ theorem ae_tendsto_l2_opNorm_gaussianEnsemble_infinitePi (β : ℕ) :
     ∀ᵐ (ω : ℕ × ℕ → ℝ) ∂(Measure.infinitePi fun _ : ℕ × ℕ ↦ gaussianReal 0 1),
       Tendsto (fun n : ℕ ↦ ‖gaussianEnsemble β (n + 1) fun p ↦ ω (p.1.val, p.2.val)‖)
         atTop (𝓝 2) := by
-  filter_upwards [ae_tendsto_eigenvalues₀_gaussianEnsemble_infinitePi β] with ω hω
+  filter_upwards [ae_tendsto_eigenvalues₀_zero_and_card_sub_one_gaussianEnsemble_infinitePi β]
+    with ω hω
   simp_rw [(isHermitian_gaussianEnsemble β _ _).l2_opNorm_eq_max_abs_eigenvalues₀]
   simpa using hω.1.abs.max hω.2.abs
 
@@ -279,20 +280,22 @@ theorem tendsto_measure_le_abs_eigenvalues₀_zero_gaussianEnsemble_sub_two (β 
       ⟨0, Fintype.card_pos⟩ - 2|}) atTop (𝓝 0) :=
   tendsto_measure_le_abs_sub_of_ae_tendsto_infinitePi hG
     (fun _ ↦ measurable_eigenvalues₀_gaussianEnsemble _)
-    ((ae_tendsto_eigenvalues₀_gaussianEnsemble_infinitePi β).mono fun _ h ↦ h.1) hε
+    ((ae_tendsto_eigenvalues₀_zero_and_card_sub_one_gaussianEnsemble_infinitePi β).mono
+      fun _ h ↦ h.1) hε
 
 /-- **The smallest eigenvalue of the GOE and GUE tends to `-2` in probability.** Let `G n` be
 arrays with independent standard Gaussian coordinates, on possibly different probability spaces.
 For every `ε > 0`, the probability that the smallest eigenvalue of `gaussianEnsemble β N (G n)`,
 `N = n + 1`, is at distance at least `ε` from `-2` tends to `0`. -/
-theorem tendsto_measure_le_abs_eigenvalues₀_last_gaussianEnsemble_add_two (β : ℕ)
+theorem tendsto_measure_le_abs_eigenvalues₀_card_sub_one_gaussianEnsemble_add_two (β : ℕ)
     (hG : ∀ n, HasLaw (G n) (Measure.pi fun _ ↦ gaussianReal 0 1) (P n)) {ε : ℝ} (hε : 0 < ε) :
     Tendsto (fun n ↦ P n {ω | ε ≤ |(isHermitian_gaussianEnsemble β (n + 1) (G n ω)).eigenvalues₀
       ⟨Fintype.card (Fin (n + 1)) - 1, Nat.sub_one_lt Fintype.card_ne_zero⟩ + 2|})
       atTop (𝓝 0) := by
   simpa only [sub_neg_eq_add] using tendsto_measure_le_abs_sub_of_ae_tendsto_infinitePi hG
     (fun _ ↦ measurable_eigenvalues₀_gaussianEnsemble _)
-    ((ae_tendsto_eigenvalues₀_gaussianEnsemble_infinitePi β).mono fun _ h ↦ h.2) hε
+    ((ae_tendsto_eigenvalues₀_zero_and_card_sub_one_gaussianEnsemble_infinitePi β).mono
+      fun _ h ↦ h.2) hε
 
 /-- **The operator norm of the GOE and GUE tends to `2` in probability.** Let `G n` be arrays with
 independent standard Gaussian coordinates, on possibly different probability spaces. For every
