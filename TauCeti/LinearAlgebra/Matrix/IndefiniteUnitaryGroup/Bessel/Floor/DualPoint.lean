@@ -101,13 +101,6 @@ theorem star_dualPoint_dotProduct_splitGram_mulVec [StarRing R] [Fintype μ]
       c + star c +
         star (Function.extend Subtype.val v 0) ⬝ᵥ
           splitGram ϱ T *ᵥ Function.extend Subtype.val v 0 := by
-  have h1 : star (Pi.single (.inl a) c : SplitIndex ϱ μ → R) ⬝ᵥ
-      splitGram ϱ T *ᵥ Function.extend Subtype.val v 0 = 0 := by
-    rw [Pi.star_single, single_dotProduct, splitGram_mulVec_apply_inl,
-      extend_floor_apply_eStar, mul_zero]
-  have h2 : star (Pi.single (.inr (.inr a)) (1 : R) : SplitIndex ϱ μ → R) ⬝ᵥ
-      splitGram ϱ T *ᵥ Function.extend Subtype.val v 0 = 0 := by
-    rw [star_single_eStar_dotProduct_splitGram_mulVec, extend_floor_apply_e]
   have h3 : star (Function.extend Subtype.val v 0) ⬝ᵥ
       splitGram ϱ T *ᵥ Pi.single (.inl a) c = 0 := by
     rw [dotProduct_mulVec, dotProduct_single, vecMul_splitGram_apply_inl, Pi.star_apply,
@@ -116,19 +109,12 @@ theorem star_dualPoint_dotProduct_splitGram_mulVec [StarRing R] [Fintype μ]
       splitGram ϱ T *ᵥ Pi.single (.inr (.inr a)) (1 : R) = 0 := by
     rw [dotProduct_mulVec, dotProduct_single_one, vecMul_splitGram_apply_eStar, Pi.star_apply,
       extend_floor_apply_e, star_zero]
-  have h5 : star (Pi.single (.inl a) c : SplitIndex ϱ μ → R) ⬝ᵥ
-      splitGram ϱ T *ᵥ Pi.single (.inr (.inr a)) (1 : R) = star c := by
-    rw [Pi.star_single, single_dotProduct, splitGram_mulVec_apply_inl, Pi.single_eq_same, mul_one]
-  have h6 : star (Pi.single (.inr (.inr a)) (1 : R) : SplitIndex ϱ μ → R) ⬝ᵥ
-      splitGram ϱ T *ᵥ Pi.single (.inl a) c = c := by
-    rw [star_single_eStar_dotProduct_splitGram_mulVec, Pi.single_eq_same]
-  have h7 : star (Pi.single (.inl a) c : SplitIndex ϱ μ → R) ⬝ᵥ
-      splitGram ϱ T *ᵥ Pi.single (.inl a) c = 0 := by
-    rw [Pi.star_single, single_dotProduct, splitGram_mulVec_apply_inl,
-      Pi.single_eq_of_ne Sum.inr_ne_inl, mul_zero]
-  simp only [dualPoint, Pi.smul_single_one, star_add, add_dotProduct, mulVec_add, dotProduct_add,
-    h1, h2, h3, h4, h5, h6, h7, star_single_eStar_dotProduct_splitGram_mulVec,
-    Pi.single_eq_of_ne Sum.inl_ne_inr, add_zero, zero_add]
+  nth_rw 1 [dualPoint_def]
+  rw [Pi.smul_single_one, star_add, star_add, add_dotProduct, add_dotProduct,
+    star_single_eStar_dotProduct_splitGram_mulVec, dualPoint_inl_self,
+    Pi.star_single, single_dotProduct, splitGram_mulVec_apply_inl, dualPoint_eStar_self, mul_one]
+  rw [dualPoint_def, Pi.smul_single_one, mulVec_add, mulVec_add, dotProduct_add, dotProduct_add,
+    h3, h4, add_zero, zero_add]
   ac_rfl
 
 end TauCeti
