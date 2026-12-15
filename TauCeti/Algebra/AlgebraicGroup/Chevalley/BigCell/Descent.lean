@@ -10,12 +10,9 @@ public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Bruhat.Basic
 import Mathlib.RingTheory.TensorProduct.IncludeLeftSubRight
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.BigCell.Field
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Bruhat.Decomposition
-import TauCeti.Algebra.AlgebraicGroup.Chevalley.OrderedProduct
-import TauCeti.Algebra.AlgebraicGroup.Chevalley.Presentation.Subsystem
-import TauCeti.Algebra.AlgebraicGroup.Chevalley.Weyl.Quotient
+import TauCeti.Algebra.AlgebraicGroup.Chevalley.Presentation.Negative
+import TauCeti.Algebra.AlgebraicGroup.Chevalley.Presentation.Positive
 import TauCeti.Algebra.Group.Units.Basic
-import TauCeti.GroupTheory.DoubleCoset.Map
-import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.WeightDegree
 
 /-!
 # Weyl translates of the big cell and descent of Chevalley points
@@ -60,8 +57,7 @@ section Cover
 
 variable (K : Type*) [Field K]
 
-/-- The Bruhat cell of a Weyl lift `n` lies in the left translate by `n` of the big cell.
-The negative factor after translation back is the conjugate of the inversion factor. -/
+/-- The Bruhat cell of a Weyl lift `n` lies in the left translate by `n` of the big cell. -/
 theorem inv_mul_mem_range_bigCellMul_of_mem_bruhatCell (n : D.weylSubgroup K)
     {g : D.points K} (hg : g ∈ D.bruhatCell K (D.weylProjection K n)) :
     (n : D.points K)⁻¹ * g ∈ Set.range (D.bigCellMul K) := by
@@ -96,99 +92,24 @@ end Cover
 
 section Equalizer
 
-open Multiplicative
-
 variable {R S A : Type*} [CommRing R] [CommRing S] [CommRing A]
 variable {f : R →+* S} {i j : S →+* A}
 
-/-- For the roots of strictly positive degree, every point of the subgroup they generate
-is an ordered product with one factor per root, in any prescribed order. This applies to both
-unipotent radicals by taking height and its negative. -/
-theorem mem_subsystemPoints_iff_exists_list_prod_of_degree {P : Set (Fin t.numRoots)}
-    (degree : (Fin t.rank → ℤ) →+ ℚ)
-    (hP : ∀ γ, 0 < degree ((t.simplyConnectedRootDatum ht).root γ) ↔ γ ∈ P)
-    {l : List (Fin t.numRoots)} (hl : l.Nodup) (hlP : ∀ γ, γ ∈ l ↔ γ ∈ P)
-    {g : D.points S} :
-    g ∈ D.subsystemPoints P S ↔ ∃ u : Fin t.numRoots → S,
-      (l.map fun γ => D.rootSubgroupPoints γ S (ofAdd (u γ))).prod = g := by
-  rw [← D.map_steinbergLift_steinbergSubsystemSubgroup, Subgroup.mem_map]
-  simp only [mem_steinbergSubsystemSubgroup_iff_exists_list_prod degree hP hl hlP,
-    ← exists_and_right]
-  rw [exists_comm]
-  simp only [exists_eq_left', map_list_prod, List.map_map, Function.comp_def,
-    steinbergRootSubgroup_apply, toAdd_ofAdd, steinbergLift_of]
-
-private theorem map_map_eq_of_range_subset_eqLocus (hf : Set.range f ⊆ i.eqLocus j)
-    (x : D.points R) :
-    (D.pointsPresentation S).map (D.pointsPresentation A) i
-        ((D.pointsPresentation R).map (D.pointsPresentation S) f x) =
-      (D.pointsPresentation S).map (D.pointsPresentation A) j
-        ((D.pointsPresentation R).map (D.pointsPresentation S) f x) := by
-  have hcomp : i.comp f = j.comp f := RingHom.ext fun a => hf (Set.mem_range_self a)
-  have h := congrArg ((D.pointsPresentation R).map (D.pointsPresentation A)) hcomp
-  rw [GeneralLinear.IntegralPointsPresentation.map_comp (Q := D.pointsPresentation S),
-    GeneralLinear.IntegralPointsPresentation.map_comp (Q := D.pointsPresentation S)] at h
-  exact DFunLike.congr_fun h x
-
-/-- **Descent for a subgroup of roots of positive degree.** When the image of `f` is the
-equalizer of `i` and `j`, a unipotent point comes from the source exactly when its two images
-agree. No injectivity or flatness of `f` is required. -/
-theorem mem_map_subsystemPoints_iff_of_degree {P : Set (Fin t.numRoots)}
-    (degree : (Fin t.rank → ℤ) →+ ℚ)
-    (hP : ∀ γ, 0 < degree ((t.simplyConnectedRootDatum ht).root γ) ↔ γ ∈ P)
-    (hf : Set.range f = i.eqLocus j) {u : D.points S} (hu : u ∈ D.subsystemPoints P S) :
-    u ∈ (D.subsystemPoints P R).map ((D.pointsPresentation R).map (D.pointsPresentation S) f) ↔
-      (D.pointsPresentation S).map (D.pointsPresentation A) i u =
-        (D.pointsPresentation S).map (D.pointsPresentation A) j u := by
-  classical
-  constructor
-  · rintro ⟨x, _, rfl⟩
-    exact D.map_map_eq_of_range_subset_eqLocus hf.le x
-  intro he
-  let l := P.toFinset.toList
-  have hl : l.Nodup := Finset.nodup_toList _
-  have hlP (γ) : γ ∈ l ↔ γ ∈ P := by simp [l]
-  obtain ⟨x, hx⟩ :=
-    (D.mem_subsystemPoints_iff_exists_list_prod_of_degree degree hP hl hlP).mp hu
-  simp only [← hx, map_list_prod, List.map_map, Function.comp_def,
-    D.map_rootSubgroupPoints, toAdd_ofAdd] at he
-  have he' := (D.list_prod_map_rootSubgroupPoints_inj_of_degree A hl degree
-    (fun γ hγ => (hP γ).mpr ((hlP γ).mp hγ)) (u := i ∘ x) (v := j ∘ x)).mp he
-  -- Only the parameters at roots in the list have to lift.
-  have hy (γ) (hγ : γ ∈ l) : x γ ∈ Set.range f :=
-    hf.ge (RingHom.mem_eqLocus.mpr (he' γ hγ))
-  choose! y hy using hy
-  have hy' := (D.mem_subsystemPoints_iff_exists_list_prod_of_degree
-    (S := R) degree hP hl hlP).mpr ⟨y, rfl⟩
-  refine ⟨_, hy', ?_⟩
-  simp only [← hx, map_list_prod, List.map_map, Function.comp_def,
-    D.map_rootSubgroupPoints, toAdd_ofAdd]
-  exact congrArg List.prod (List.map_congr_left fun γ hγ => by rw [hy γ hγ])
-
-/-- The big-cell image descends along an inclusion of rings presented as an equalizer.
-Uniqueness over the common target forces each factor to descend individually. -/
+/-- If `f` is injective with image the equalizer of `i` and `j`, a point over `R` lies in the
+big cell exactly when its image over `S` lies in the big cell. -/
 theorem map_mem_range_bigCellMul_iff_of_eqLocus (hinj : Function.Injective f)
     (hf : Set.range f = i.eqLocus j) {g : D.points R} :
     (D.pointsPresentation R).map (D.pointsPresentation S) f g ∈ Set.range (D.bigCellMul S) ↔
       g ∈ Set.range (D.bigCellMul R) := by
   constructor
   · rintro ⟨⟨v, s, u⟩, he⟩
-    have heq := D.map_map_eq_of_range_subset_eqLocus hf.le g
+    have hcomp : i.comp f = j.comp f := RingHom.ext fun a => hf.le (Set.mem_range_self a)
+    have heq := (D.pointsPresentation R).map_map_eq_of_comp_eq (D.pointsPresentation S)
+      (D.pointsPresentation A) hcomp g
     rw [← he, map_bigCellMul, map_bigCellMul,
       bigCellMul_inj, Prod.mk.injEq, Prod.mk.injEq] at heq
-    -- The two radicals are the positive-degree subgroups for opposite choices of degree.
-    have hv := congrArg Subtype.val heq.1
-    have hu := congrArg Subtype.val heq.2.2
-    rw [coe_mapNegativePoints_apply, coe_mapNegativePoints_apply,
-      ← D.mem_map_subsystemPoints_iff_of_degree (-t.weightDegree ht)
-        (fun γ => by rw [AddMonoidHom.neg_apply, neg_pos, weightDegree_root_neg_iff])
-        hf ((D.negativePoints_def S).le v.property), ← negativePoints_def] at hv
-    rw [coe_mapPositivePoints_apply, coe_mapPositivePoints_apply,
-      ← D.mem_map_subsystemPoints_iff_of_degree (t.weightDegree ht)
-        (fun _ => t.weightDegree_root_pos_iff ht) hf ((D.positivePoints_def S).le u.property),
-      ← positivePoints_def] at hu
-    obtain ⟨v₀, hv₀, hv⟩ := hv
-    obtain ⟨u₀, hu₀, hu⟩ := hu
+    obtain ⟨v₀, hv₀, hv⟩ := (D.mem_map_negativePoints_iff_of_eqLocus hf).mpr heq.1
+    obtain ⟨u₀, hu₀, hu⟩ := (D.mem_map_positivePoints_iff_of_eqLocus hf).mpr heq.2.2
     have lift (b : Sˣ) (hb : Units.map i.toMonoidHom b = Units.map j.toMonoidHom b) :
         (b : S) ∈ Set.range f := hf.ge (RingHom.mem_eqLocus.mpr (congrArg Units.val hb))
     have hs (a : Fin t.rank) : ∃ b : Rˣ, Units.map f.toMonoidHom b = s a := by
@@ -257,18 +178,11 @@ theorem map_mem_bruhatCell_iff (f : K →+* L) {g : D.points K}
     {w : (t.simplyConnectedRootDatum ht).weylGroup} :
     (D.pointsPresentation K).map (D.pointsPresentation L) f g ∈ D.bruhatCell L w ↔
       g ∈ D.bruhatCell K w := by
-  have hmap (v) (hv : g ∈ D.bruhatCell K v) :
-      (D.pointsPresentation K).map (D.pointsPresentation L) f g ∈ D.bruhatCell L v := by
-    obtain ⟨n, rfl⟩ := D.weylProjection_surjective K v
-    rw [bruhatCell_weylProjection] at hv
-    rw [← D.weylProjection_weylSubgroupMap K f n, bruhatCell_weylProjection, coe_weylSubgroupMap]
-    have hB := Subgroup.map_le_iff_le_comap.mp (D.map_borelSubgroup_le K f)
-    exact DoubleCoset.map_mem_doubleCoset _ (fun _ hx => hB hx) (fun _ hx => hB hx) hv
-  refine ⟨fun hw => ?_, hmap w⟩
+  refine ⟨fun hw => ?_, D.map_mem_bruhatCell f⟩
   have hg := (D.map_mem_extendedElementarySubgroup_iff f).mp
     (D.bruhatCell_subset_extendedElementarySubgroup L w hw)
   obtain ⟨v, hv, -⟩ := D.existsUnique_mem_bruhatCell_of_mem_extendedElementarySubgroup K hg
-  rwa [D.eq_of_mem_bruhatCell_of_mem L hw (hmap v hv)]
+  rwa [D.eq_of_mem_bruhatCell_of_mem L hw (D.map_mem_bruhatCell f hv)]
 
 end Fields
 
