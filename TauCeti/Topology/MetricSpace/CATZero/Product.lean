@@ -18,10 +18,10 @@ the product is the sum of those of the factors.
 
 ## Main results
 
-* `TauCeti.WithLp.prod_dist_sq`: `dist x y ^ 2 = dist x.fst y.fst ^ 2 + dist x.snd y.snd ^ 2`.
+* `WithLp.prod_dist_sq_eq_of_L2`: `dist x y ^ 2 = dist x.fst y.fst ^ 2 + dist x.snd y.snd ^ 2`.
 * `TauCeti.IsGeodesicSegment.withLp_prod`: a pair of geodesic segments is a geodesic segment of
   the `L²` product.
-* `TauCeti.WithLp.prod_dist_eq_half_of_dist_eq_half`: a midpoint of the `L²` product is a
+* `WithLp.prod_dist_eq_half_of_dist_eq_half`: a midpoint of the `L²` product is a
   midpoint in each coordinate.
 * `TauCeti.isCATZeroSpace_withLp_prod`: the `L²` product of two CAT(0) spaces is CAT(0).
 
@@ -34,37 +34,17 @@ the product is the sum of those of the factors.
 
 public section
 
-namespace TauCeti
-
 open WithLp
+
+section
 
 variable {X Y : Type*} [PseudoMetricSpace X] [PseudoMetricSpace Y]
 
 /-- In the `L²` product, `dist x y ^ 2 = dist x.fst y.fst ^ 2 + dist x.snd y.snd ^ 2`. -/
-theorem WithLp.prod_dist_sq (x y : WithLp 2 (X × Y)) :
+theorem WithLp.prod_dist_sq_eq_of_L2 (x y : WithLp 2 (X × Y)) :
     dist x y ^ 2 = dist x.fst y.fst ^ 2 + dist x.snd y.snd ^ 2 := by
   rw [prod_dist_eq_add (by norm_num), ENNReal.toReal_ofNat, Real.rpow_two, Real.rpow_two,
     ← Real.sqrt_eq_rpow, Real.sq_sqrt (by positivity)]
-
-/-- A pair of geodesic segments of the factors is a geodesic segment of the `L²` product. -/
-theorem IsGeodesicSegment.withLp_prod {γ₁ : ℝ → X} {γ₂ : ℝ → Y} {x₁ y₁ : X} {x₂ y₂ : Y}
-    (h₁ : IsGeodesicSegment γ₁ x₁ y₁) (h₂ : IsGeodesicSegment γ₂ x₂ y₂) :
-    IsGeodesicSegment (fun t ↦ toLp 2 (γ₁ t, γ₂ t)) (toLp 2 (x₁, x₂)) (toLp 2 (y₁, y₂)) where
-  source := by simp only [h₁.source, h₂.source]
-  target := by simp only [h₁.target, h₂.target]
-  dist_eq s hs t ht := by
-    refine (sq_eq_sq₀ dist_nonneg (by positivity)).1 ?_
-    simp only [mul_pow, WithLp.prod_dist_sq, toLp_fst, toLp_snd, h₁.dist_eq s hs t ht,
-      h₂.dist_eq s hs t ht]
-    ring
-
-/-- The `L²` product of two geodesic spaces is a geodesic space. -/
-instance WithLp.instIsGeodesicSpaceProd [IsGeodesicSpace X] [IsGeodesicSpace Y] :
-    IsGeodesicSpace (WithLp 2 (X × Y)) where
-  exists_isGeodesicSegment x y := by
-    obtain ⟨γ₁, h₁⟩ := IsGeodesicSpace.exists_isGeodesicSegment x.fst y.fst
-    obtain ⟨γ₂, h₂⟩ := IsGeodesicSpace.exists_isGeodesicSegment x.snd y.snd
-    exact ⟨_, h₁.withLp_prod h₂⟩
 
 /-- A midpoint `m` of `x` and `y` in the `L²` product is a midpoint of the coordinates of `x` and
 `y` in each factor. -/
@@ -72,9 +52,9 @@ theorem WithLp.prod_dist_eq_half_of_dist_eq_half {x y m : WithLp 2 (X × Y)}
     (hx : dist x m = dist x y / 2) (hy : dist m y = dist x y / 2) :
     (dist x.fst m.fst = dist x.fst y.fst / 2 ∧ dist m.fst y.fst = dist x.fst y.fst / 2) ∧
       (dist x.snd m.snd = dist x.snd y.snd / 2 ∧ dist m.snd y.snd = dist x.snd y.snd / 2) := by
-  have ha := WithLp.prod_dist_sq x m
-  have hb := WithLp.prod_dist_sq m y
-  have hd := WithLp.prod_dist_sq x y
+  have ha := WithLp.prod_dist_sq_eq_of_L2 x m
+  have hb := WithLp.prod_dist_sq_eq_of_L2 m y
+  have hd := WithLp.prod_dist_sq_eq_of_L2 x y
   rw [hx] at ha
   rw [hy] at hb
   have t₁ := pow_le_pow_left₀ dist_nonneg (dist_triangle x.fst m.fst y.fst) 2
@@ -97,6 +77,32 @@ theorem WithLp.prod_dist_eq_half_of_dist_eq_half {x y m : WithLp 2 (X × Y)}
     sub_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 (by linarith))
   exact ⟨⟨by linarith, by linarith⟩, ⟨by linarith, by linarith⟩⟩
 
+end
+
+namespace TauCeti
+
+variable {X Y : Type*} [PseudoMetricSpace X] [PseudoMetricSpace Y]
+
+/-- A pair of geodesic segments of the factors is a geodesic segment of the `L²` product. -/
+theorem IsGeodesicSegment.withLp_prod {γ₁ : ℝ → X} {γ₂ : ℝ → Y} {x₁ y₁ : X} {x₂ y₂ : Y}
+    (h₁ : IsGeodesicSegment γ₁ x₁ y₁) (h₂ : IsGeodesicSegment γ₂ x₂ y₂) :
+    IsGeodesicSegment (fun t ↦ toLp 2 (γ₁ t, γ₂ t)) (toLp 2 (x₁, x₂)) (toLp 2 (y₁, y₂)) where
+  source := by simp only [h₁.source, h₂.source]
+  target := by simp only [h₁.target, h₂.target]
+  dist_eq s hs t ht := by
+    refine (sq_eq_sq₀ dist_nonneg (by positivity)).1 ?_
+    simp only [mul_pow, WithLp.prod_dist_sq_eq_of_L2, toLp_fst, toLp_snd, h₁.dist_eq s hs t ht,
+      h₂.dist_eq s hs t ht]
+    ring
+
+/-- The `L²` product of two geodesic spaces is a geodesic space. -/
+instance instIsGeodesicSpaceWithLpProd [IsGeodesicSpace X] [IsGeodesicSpace Y] :
+    IsGeodesicSpace (WithLp 2 (X × Y)) where
+  exists_isGeodesicSegment x y := by
+    obtain ⟨γ₁, h₁⟩ := IsGeodesicSpace.exists_isGeodesicSegment x.fst y.fst
+    obtain ⟨γ₂, h₂⟩ := IsGeodesicSpace.exists_isGeodesicSegment x.snd y.snd
+    exact ⟨_, h₁.withLp_prod h₂⟩
+
 /-- The `L²` product of two CAT(0) spaces is CAT(0). -/
 theorem isCATZeroSpace_withLp_prod {X Y : Type*} [PseudoMetricSpace X] [PseudoMetricSpace Y]
     [IsCATZeroSpace X] [IsCATZeroSpace Y] : IsCATZeroSpace (WithLp 2 (X × Y)) where
@@ -105,7 +111,7 @@ theorem isCATZeroSpace_withLp_prod {X Y : Type*} [PseudoMetricSpace X] [PseudoMe
     obtain ⟨⟨hx₁, hy₁⟩, ⟨hx₂, hy₂⟩⟩ := WithLp.prod_dist_eq_half_of_dist_eq_half hx hy
     have c₁ := IsCATZeroSpace.dist_sq_le_of_dist_eq_half hx₁ hy₁ z.fst
     have c₂ := IsCATZeroSpace.dist_sq_le_of_dist_eq_half hx₂ hy₂ z.snd
-    rw [WithLp.prod_dist_sq, WithLp.prod_dist_sq, WithLp.prod_dist_sq, WithLp.prod_dist_sq]
+    simp only [WithLp.prod_dist_sq_eq_of_L2]
     linarith
 
 /-- The plane `ℝ × ℝ` with the `L²` product distance is CAT(0). -/
