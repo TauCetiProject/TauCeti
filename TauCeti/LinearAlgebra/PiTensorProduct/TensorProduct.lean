@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.TensorPower.Basic
+public import Mathlib.LinearAlgebra.PiTensorProduct.Basic
+public import Mathlib.LinearAlgebra.TensorProduct.Associator
 import Mathlib.Data.Fintype.Option
 import TauCeti.LinearAlgebra.PiTensorProduct.Option
 
@@ -168,21 +169,5 @@ theorem tensorDistribEquiv_reindex {ι₂ : Type*} [Finite ι₂] (e : ι ≃ ι
     simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, reindex_tprod,
       tensorDistribEquiv_tprod, TensorProduct.map_tmul]
   exact LinearMap.congr_fun H z
-
-open TauCeti.TensorPower in
-/-- Regrouping in degree one commutes with identifying each tensor power with its
-coefficient module. -/
-@[simp]
-theorem map_oneEquiv_tensorDistribEquiv {A B : Type*} [AddCommMonoid A] [Module R A]
-    [AddCommMonoid B] [Module R B] (z : ⨂[R]^1 (A ⊗[R] B)) :
-    TensorProduct.map (oneEquiv R A).toLinearMap (oneEquiv R B).toLinearMap
-        (tensorDistribEquiv R (fun _ : Fin 1 ↦ A) (fun _ ↦ B) z) =
-      oneEquiv R (A ⊗[R] B) z := by
-  refine LinearMap.congr_fun (g := (oneEquiv R (A ⊗[R] B)).toLinearMap)
-    (f := TensorProduct.map (oneEquiv R A).toLinearMap (oneEquiv R B).toLinearMap ∘ₗ
-      (tensorDistribEquiv R (fun _ : Fin 1 ↦ A) (fun _ ↦ B)).toLinearMap) ?_ z
-  apply ext_tprod_tmul
-  intro m n
-  simp
 
 end PiTensorProduct

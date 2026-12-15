@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.TensorPower.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Associator
 public import TauCeti.LinearAlgebra.PiTensorProduct.Fin
 public import TauCeti.LinearAlgebra.PiTensorProduct.Map
+public import TauCeti.LinearAlgebra.PiTensorProduct.TensorProduct
 
 /-!
 # Basic operations on tensor powers
@@ -68,6 +69,21 @@ tensor. -/
 theorem oneEquiv_symm_apply (a : M) :
     (oneEquiv R M).symm a = PiTensorProduct.tprod R (fun _ ↦ a) :=
   PiTensorProduct.subsingletonEquiv_symm_apply' 0 a
+
+/-- Regrouping in degree one commutes with identifying each tensor power with its
+coefficient module. -/
+@[simp]
+theorem map_oneEquiv_tensorDistribEquiv {A B : Type*} [AddCommMonoid A] [Module R A]
+    [AddCommMonoid B] [Module R B] (z : ⨂[R]^1 (A ⊗[R] B)) :
+    TensorProduct.map (oneEquiv R A).toLinearMap (oneEquiv R B).toLinearMap
+        (PiTensorProduct.tensorDistribEquiv R (fun _ : Fin 1 ↦ A) (fun _ ↦ B) z) =
+      oneEquiv R (A ⊗[R] B) z := by
+  refine LinearMap.congr_fun (g := (oneEquiv R (A ⊗[R] B)).toLinearMap)
+    (f := TensorProduct.map (oneEquiv R A).toLinearMap (oneEquiv R B).toLinearMap ∘ₗ
+      (PiTensorProduct.tensorDistribEquiv R (fun _ : Fin 1 ↦ A) (fun _ ↦ B)).toLinearMap) ?_ z
+  apply PiTensorProduct.ext_tprod_tmul
+  intro m n
+  simp
 
 /-- Appending one factor to a tensor power: `⨂[R]^n M ⊗[R] M ≃ ⨂[R]^(n + 1) M`. -/
 noncomputable def succEquiv (n : ℕ) : TensorPower R n M ⊗[R] M ≃ₗ[R] TensorPower R (n + 1) M :=
