@@ -455,6 +455,7 @@ theorem pullback_pullback_symm (K : SmoothAlmostComplexStructure I M) :
     pullback h (pullback h.symm K) = K := by
   rw [← pullback_trans, Diffeomorph.self_trans_symm, pullback_refl]
 
+variable {h J} in
 /-- If `h` pulls `J` back to `K`, then its inverse pulls `K` back to `J`. -/
 theorem pullback_symm_eq_of_pullback_eq {K : SmoothAlmostComplexStructure I M}
     (hJK : pullback h J = K) : pullback h.symm K = J := by

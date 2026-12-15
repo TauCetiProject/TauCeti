@@ -96,7 +96,7 @@ private theorem exists_apply_eq_smul_of_pullback_eq
     ∃ g : PSL(2, ℂ) × PSL(2, ℂ), ∀ z,
       φ (z, p) = (g.1 • z, g.2 • p) ∧ φ (p, z) = (g.1 • p, g.2 • z) := by
   -- `φ` preserves `J₀` exactly when its inverse does.
-  have hJ' := SmoothAlmostComplexStructure.pullback_symm_eq_of_pullback_eq _ _ hJ
+  have hJ' := SmoothAlmostComplexStructure.pullback_symm_eq_of_pullback_eq hJ
   have hmem := (rulingPushforward_mem_rulingIncidence_iff hφ (p₀ := p)
     (x := ((SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ)).prod
       (SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ)), rulingLeafPair p 1))).2
@@ -208,8 +208,8 @@ theorem coe_rulingStandardPushforward_fst_eq_iff {a b : ℝ} (ha : a ≠ 0) (hb 
   rw [coe_rulingStandardPushforward, rulingPushforward_fst,
     ← pullback_eq_iff_exists_moebiusProdHom_eq ha hb φ.property]
   -- `φ` preserves `J₀` exactly when its inverse does; `φ.symm.symm` is `φ` by definition.
-  exact ⟨SmoothAlmostComplexStructure.pullback_symm_eq_of_pullback_eq _ _,
-    SmoothAlmostComplexStructure.pullback_symm_eq_of_pullback_eq _ _⟩
+  exact ⟨SmoothAlmostComplexStructure.pullback_symm_eq_of_pullback_eq,
+    SmoothAlmostComplexStructure.pullback_symm_eq_of_pullback_eq⟩
 
 /-- **The stabilizer of the product structure in the equal-area symplectomorphism group.** For
 `a ≠ 0`, a diffeomorphism `φ` of `S² × S²` preserving the equal-area form
