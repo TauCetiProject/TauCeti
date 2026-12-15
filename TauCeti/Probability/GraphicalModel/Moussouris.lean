@@ -29,9 +29,6 @@ laws.
 
 ## Main statements
 
-* `SimpleGraph.IsVertexSetSeparator.eq_add_two_and_mem_of_cycleGraph_four`: in the four-cycle, if
-  `S` separates `A` from `B`, then two vertices `a ∈ A` and `b ∈ B` outside `S` are opposite,
-  `b = a + 2`, and the two other vertices `a + 1` and `a + 3` lie in `S`.
 * `TauCeti.GraphicalModel.condIndep_moussourisLaw_of_one_mem_of_three_mem`,
   `TauCeti.GraphicalModel.condIndep_moussourisLaw_of_zero_mem_of_two_mem`: for Moussouris' law,
   `A ⊥ B | S` whenever `A ∩ B ⊆ S` and `S` contains two opposite vertices.
@@ -63,40 +60,6 @@ noncomputable section
 
 open Finset
 open scoped NNReal
-
-namespace SimpleGraph
-
-/-- In the four-cycle, if `S` separates `A` from `B`, then a vertex `a ∈ A` and a vertex `b ∈ B`
-outside `S` are opposite, `b = a + 2`, and the two other vertices `a + 1` and `a + 3` lie in
-`S`. -/
-theorem IsVertexSetSeparator.eq_add_two_and_mem_of_cycleGraph_four {S A B : Set (Fin 4)}
-    {a b : Fin 4} (h : (cycleGraph 4).IsVertexSetSeparator S A B) (ha : a ∈ A) (hb : b ∈ B)
-    (haS : a ∉ S) (hbS : b ∉ S) : b = a + 2 ∧ a + 1 ∈ S ∧ a + 3 ∈ S := by
-  have hab : a ≠ b := by
-    rintro rfl
-    exact haS (h.inter_subset ⟨ha, hb⟩)
-  -- The walk `a - b` along an edge avoids `S`.
-  have hadj : ¬(cycleGraph 4).Adj a b := fun hadj => by
-    obtain ⟨v, hv, hvS⟩ := h.exists_mem_support ha hb (.cons hadj .nil)
-    simp only [Walk.support_cons, Walk.support_nil, List.mem_cons, List.not_mem_nil,
-      or_false] at hv
-    rcases hv with rfl | rfl
-    exacts [haS hvS, hbS hvS]
-  -- The middle vertex of a walk `a - c - b` lies in `S`.
-  have hmid : ∀ c, (cycleGraph 4).Adj a c → (cycleGraph 4).Adj c b → c ∈ S := fun c hac hcb => by
-    obtain ⟨v, hv, hvS⟩ := h.exists_mem_support ha hb (.cons hac (.cons hcb .nil))
-    simp only [Walk.support_cons, Walk.support_nil, List.mem_cons, List.not_mem_nil,
-      or_false] at hv
-    rcases hv with rfl | rfl | rfl
-    exacts [(haS hvS).elim, hvS, (hbS hvS).elim]
-  -- Of the 16 pairs `(a, b)`, the four with `a = b` and the eight adjacent ones are impossible;
-  -- in the four others `b = a + 2`.
-  fin_cases a <;> fin_cases b <;> first
-    | exact absurd rfl hab
-    | exact absurd (by decide) hadj
-    | exact ⟨by decide, hmid _ (by decide) (by decide), hmid _ (by decide) (by decide)⟩
-
-end SimpleGraph
 
 namespace TauCeti.GraphicalModel
 
