@@ -116,6 +116,51 @@ theorem norm_gramSchmidt_gradedBesselFrameVector_mem_Icc_of_besselLength_le {s :
 
 /-! ### Converse bounds: Gram–Schmidt residuals and antidiagonal pairings bound Bessel length -/
 
+private theorem exists_isotropic_dual_of_ortho_frame {ϱ : ℕ}
+    (z : unitaryGroupOf (gradedGram X (2 * ϱ + 1) (1 : 𝕜)))
+    {v : Fin ((2 * ϱ + 1 + 1) / 2) → EuclideanSpace 𝕜 (X ⊕ Fin (2 * ϱ + 1))}
+    (hframe : gradedBesselFrameVector z = v)
+    (horth : Pairwise fun i j ↦ ⟪v i, v j⟫_𝕜 = 0) (hne : ∀ i, v i ≠ 0) :
+    ∃ W : Matrix (X ⊕ Fin (2 * ϱ + 1)) (Fin ϱ) 𝕜,
+      let A := (z⁻¹ : GL (X ⊕ Fin (2 * ϱ + 1)) 𝕜).val
+      let V := A.submatrix id (fun a : Fin ϱ ↦ .inr ⟨a, by omega⟩)
+      let Z := A.submatrix id (fun _ : Unit ↦ .inr ⟨ϱ, by omega⟩)
+      Vᴴ * gradedGram X (2 * ϱ + 1) (1 : 𝕜) * W = 1 ∧
+      Wᴴ * gradedGram X (2 * ϱ + 1) (1 : 𝕜) * W = 0 ∧
+      Zᴴ * gradedGram X (2 * ϱ + 1) (1 : 𝕜) * W = 0 ∧
+      ∀ a : Fin ϱ, ‖WithLp.toLp 2 (W.col a)‖ = ‖v ⟨a, by omega⟩‖⁻¹ := by
+  let A := (z⁻¹ : GL (X ⊕ Fin (2 * ϱ + 1)) 𝕜).val
+  let V := A.submatrix id (fun a : Fin ϱ ↦ .inr ⟨a, by omega⟩)
+  let Z := A.submatrix id (fun _ : Unit ↦ .inr ⟨ϱ, by omega⟩)
+  have hAcol (a : Fin (2 * ϱ + 1)) (ha : (a : ℕ) ≤ ϱ) :
+      WithLp.toLp 2 (A.col (.inr a)) = v ⟨a, by omega⟩ := by
+    rw [← hframe, gradedBesselFrameVector_eq_toLp_col]
+    simp only [A, gradedBesselFrameIndex_apply, Fin.castLE_mk]
+  have hVcol (a : Fin ϱ) : V.col a = A.col (.inr ⟨a, by omega⟩) := by ext k; simp [V]
+  have hZcol : Z.col () = A.col (.inr ⟨ϱ, by omega⟩) := by ext k; simp [Z]
+  have hVorth : Pairwise fun a b : Fin ϱ ↦
+      ⟪WithLp.toLp 2 (V.col a), WithLp.toLp 2 (V.col b)⟫_𝕜 = 0 := fun a b hab ↦ by
+    dsimp only; rw [hVcol, hVcol, hAcol _ a.isLt.le, hAcol _ b.isLt.le]
+    exact horth fun h ↦ hab (Fin.ext (by simpa using congrArg Fin.val h))
+  have hZV : Zᴴ * V = 0 := by
+    ext ⟨⟩ b; rw [← Matrix.inner_toLp_col_col, hZcol, hVcol, hAcol _ le_rfl, hAcol _ b.isLt.le]
+    exact horth fun h ↦ by
+      have := b.isLt; have h' := congrArg Fin.val h; dsimp at h'; omega
+  have hViso : Vᴴ * gradedGram X (2 * ϱ + 1) (1 : 𝕜) * V = 0 := by
+    ext a b
+    simpa only [V, A, Subgroup.coe_inv, Matrix.mul_apply, Matrix.submatrix_apply,
+      Matrix.conjTranspose_apply, id_eq, Matrix.zero_apply] using
+      congrFun (congrFun (conjTranspose_submatrix_mul_gradedGram_mul_submatrix_eq_zero z⁻¹)
+        ⟨a, by omega⟩) ⟨b, by omega⟩
+  obtain ⟨W, hVJW, hWJW, hZJW, hWnorm⟩ :=
+    (isHermitian_gradedGram (X := X) (s := 2 * ϱ + 1)
+      (star_one (R := 𝕜))).exists_isotropic_dual_with_norm_eq_inv
+      (gradedGram_mul_gradedGram (one_mul (1 : 𝕜))) V Z hVorth
+      (fun a h ↦ hne ⟨a, by omega⟩
+        (by rw [← hAcol ⟨a, by omega⟩ a.isLt.le, ← hVcol a, h, WithLp.toLp_zero]))
+      hViso hZV
+  exact ⟨W, hVJW, hWJW, hZJW, fun a ↦ by rw [hWnorm a, hVcol a, hAcol _ a.isLt.le]⟩
+
 /-- For an odd string of length `2 * ϱ + 1`, if every Gram–Schmidt residual of the Bessel frame
 of `y` has Euclidean length in `[M⁻¹, M]`, then `besselLength y ≤ (4 * ϱ + 4) * M`. -/
 theorem besselLength_le_of_norm_gramSchmidt {ϱ : ℕ}
@@ -132,45 +177,22 @@ theorem besselLength_le_of_norm_gramSchmidt {ϱ : ℕ}
     nlinarith [mul_le_mul_of_nonneg_right hinv hMpos.le, inv_mul_cancel₀ hMpos.ne']
   obtain ⟨u, hframe⟩ := exists_gradedBesselFrameVector_mul_eq_gramSchmidt (one_ne_zero (α := 𝕜)) y
   let z : unitaryGroupOf (gradedGram X (2 * ϱ + 1) (1 : 𝕜)) := u.val * y
-  let A := (z⁻¹ : GL (X ⊕ Fin (2 * ϱ + 1)) 𝕜).val
-  let V := A.submatrix id (fun a : Fin ϱ ↦ .inr ⟨a, by omega⟩)
-  let Z := A.submatrix id (fun _ : Unit ↦ .inr ⟨ϱ, by omega⟩)
-  have hAcol (a : Fin (2 * ϱ + 1)) (ha : (a : ℕ) ≤ ϱ) :
-      WithLp.toLp 2 (A.col (.inr a)) = gramSchmidt 𝕜 (gradedBesselFrameVector y) ⟨a, by omega⟩ := by
-    rw [← hframe]; ext k
-    simp only [A, z, gradedBesselFrameVector_apply, gradedBesselFrameIndex_apply, Fin.castLE_mk,
-      Matrix.col_apply]
-  have hVcol (a : Fin ϱ) : V.col a = A.col (.inr ⟨a, by omega⟩) := by ext k; simp [V]
-  have hZcol : Z.col () = A.col (.inr ⟨ϱ, by omega⟩) := by ext k; simp [Z]
-  have hVorth : Pairwise fun a b : Fin ϱ ↦
-      ⟪WithLp.toLp 2 (V.col a), WithLp.toLp 2 (V.col b)⟫_𝕜 = 0 := fun a b hab ↦ by
-    dsimp only; rw [hVcol, hVcol, hAcol _ a.isLt.le, hAcol _ b.isLt.le]
-    exact gramSchmidt_orthogonal 𝕜 _ fun h ↦ hab (Fin.ext (by simpa using congrArg Fin.val h))
-  have hZV : Zᴴ * V = 0 := by
-    ext ⟨⟩ b; rw [← Matrix.inner_toLp_col_col, hZcol, hVcol, hAcol _ le_rfl, hAcol _ b.isLt.le]
-    exact gramSchmidt_orthogonal 𝕜 _ fun h ↦ by
-      have := b.isLt; have h' := congrArg Fin.val h; dsimp at h'; omega
-  have hViso : Vᴴ * gradedGram X (2 * ϱ + 1) (1 : 𝕜) * V = 0 := by
-    ext a b
-    simpa only [V, A, Subgroup.coe_inv, Matrix.mul_apply, Matrix.submatrix_apply,
-      Matrix.conjTranspose_apply, id_eq, Matrix.zero_apply] using
-      congrFun (congrFun (gradedFrame_isotropic z⁻¹) ⟨a, by omega⟩) ⟨b, by omega⟩
   obtain ⟨W, hVJW, hWJW, hZJW, hWnorm⟩ :=
-    (isHermitian_gradedGram (X := X) (s := 2 * ϱ + 1)
-      (star_one (R := 𝕜))).exists_isotropic_dual_with_norm_eq_inv
-      (gradedGram_mul_gradedGram (one_mul (1 : 𝕜))) V Z hVorth
-      (fun a h ↦ hne_gs ⟨a, by omega⟩
-        (by rw [← hAcol ⟨a, by omega⟩ a.isLt.le, ← hVcol a, h, WithLp.toLp_zero]))
-      hViso hZV
+    exists_isotropic_dual_of_ortho_frame z hframe (fun _ _ ↦ gramSchmidt_orthogonal 𝕜 _) hne_gs
   obtain ⟨q, hq_frame, hq_dual⟩ :=
     exists_gradedUnipotent_fixing_frame_dual_eq isRegular_one.left z hVJW hZJW hWJW
   have hcol : ∀ a : Fin (2 * ϱ + 1),
       ‖WithLp.toLp 2 (((q.val⁻¹ * z)⁻¹ : GL (X ⊕ Fin (2 * ϱ + 1)) 𝕜).val.col (.inr a))‖ ≤ M := by
     intro a; by_cases ha : (a : ℕ) ≤ ϱ
-    · rw [hq_frame a ha, hAcol a ha]; exact (hlen ⟨a, by omega⟩).2
+    · rw [hq_frame a ha]
+      have hA : WithLp.toLp 2 ((z⁻¹ : GL (X ⊕ Fin (2 * ϱ + 1)) 𝕜).val.col (.inr a)) =
+          gramSchmidt 𝕜 (gradedBesselFrameVector y) ⟨a, by omega⟩ := by
+        rw [← hframe, gradedBesselFrameVector_eq_toLp_col]
+        simp only [z, gradedBesselFrameIndex_apply, Fin.castLE_mk]
+      rw [hA]; exact (hlen ⟨a, by omega⟩).2
     · let b : Fin ϱ := ⟨2 * ϱ - a, by omega⟩
       have hab : (⟨2 * ϱ - b, by omega⟩ : Fin (2 * ϱ + 1)) = a := by ext; dsimp [b]; omega
-      rw [← hab, hq_dual b, hWnorm b, hVcol b, hAcol _ b.isLt.le]
+      rw [← hab, hq_dual b, hWnorm b]
       exact inv_le_of_inv_le₀ hMpos (hlen ⟨b, by omega⟩).1
   have hlen_le : besselLength y ≤ (2 * ((2 * ϱ + 1 : ℕ) : ℝ) + 2) * M :=
     (besselLength_le_iff y).mpr ⟨⟨q.val⁻¹ * u.val,
@@ -197,23 +219,21 @@ theorem besselLength_le_of_antidiagonal_pairing {ϱ : ℕ}
     (⟨J, gradedGram_one_mem_unitary⟩ : Matrix.unitaryGroup (X ⊕ Fin (2 * ϱ + 1)) 𝕜)
   have hJ (v : EuclideanSpace 𝕜 (X ⊕ Fin (2 * ϱ + 1))) : Jequiv v = J.toEuclideanLin v := by
     simp only [Jequiv, Matrix.UnitaryGroup.toLinearIsometryEquiv_apply, Matrix.toLpLin_apply]
-  let hϱ : ϱ < 2 * ϱ + 1 := Nat.lt_succ_of_le (Nat.le_mul_of_pos_left ϱ two_pos)
-  let hle : ϱ + 1 ≤ 2 * ϱ + 1 := Nat.add_le_add_right (Nat.le_mul_of_pos_left ϱ two_pos) 1
+  have hϱ : ϱ < 2 * ϱ + 1 := by omega
+  have hle : ϱ + 1 ≤ 2 * ϱ + 1 := by omega
   have hmid (b : Fin (ϱ + 1)) :
       ⟪V ϱ, J.toEuclideanLin (V b.val)⟫_𝕜 = J (.inr ⟨ϱ, hϱ⟩) (.inr (Fin.castLE hle b)) := by
     let Y := (y⁻¹ : GL (X ⊕ Fin (2 * ϱ + 1)) 𝕜).val
     have hYgram : Yᴴ * (J * Y) = J := by
       rw [← Matrix.mul_assoc]; exact mem_unitaryGroupOf_iff.mp (inv_mem y.property)
     have h1 : V ϱ = WithLp.toLp 2 (Y.col (.inr ⟨ϱ, hϱ⟩)) := by
-      rw [← hV ⟨ϱ, by omega⟩]; ext k
-      simp only [Y, gradedBesselFrameVector_apply, gradedBesselFrameIndex_apply, Fin.castLE_mk,
-        Matrix.col_apply]
+      rw [← hV ⟨ϱ, by omega⟩, gradedBesselFrameVector_eq_toLp_col]
+      simp only [Y, gradedBesselFrameIndex_apply, Fin.castLE_mk]
     have h2 :
         J.toEuclideanLin (V b.val) = WithLp.toLp 2 ((J * Y).col (.inr (Fin.castLE hle b))) := by
-      rw [← hV ⟨b.val, by omega⟩, Matrix.toLpLin_apply, Matrix.col_mul_eq_mulVec_col]
-      congr 2; ext k
-      simp only [Y, gradedBesselFrameVector_apply, gradedBesselFrameIndex_apply, Fin.castLE,
-        Matrix.col_apply]
+      rw [← hV ⟨b.val, by omega⟩, gradedBesselFrameVector_eq_toLp_col, Matrix.toLpLin_apply,
+        Matrix.col_mul_eq_mulVec_col]
+      simp only [Y, gradedBesselFrameIndex_apply, Fin.castLE]
     rw [h1, h2, Matrix.inner_toLp_col_col, hYgram]
   refine besselLength_le_of_norm_gramSchmidt y fun i ↦ ?_
   have hcast : (2 * ϱ + 1 + 1) / 2 = ϱ + 1 := by omega
@@ -225,8 +245,7 @@ theorem besselLength_le_of_antidiagonal_pairing {ϱ : ℕ}
   · rw [hJ]
     rcases ha.eq_or_lt with rfl | hlt
     · rw [hmid b]
-      simp only [J, gradedGram_inr_inr, Fin.ext_iff, Fin.val_rev, Fin.val_castLE]
-      exact ite_eq_right_iff.mpr fun hc ↦ by omega
+      exact gradedGram_inr_inr_eq_zero_of_val_add_ne (1 : 𝕜) (by dsimp; omega)
     · exact hzero a b hlt hab
   · rw [hJ]
     by_cases ha : a = ϱ

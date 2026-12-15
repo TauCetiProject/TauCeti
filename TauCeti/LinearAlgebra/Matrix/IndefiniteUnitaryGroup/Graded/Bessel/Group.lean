@@ -108,8 +108,8 @@ of the two factors (the group orders for finite images, with `Nat.card` zero for
 * `TauCeti.mul_mul_inv_mem_gradedUnipotentFiltration`,
   `TauCeti.gradedInclusion_mul_mul_inv_mem_gradedUnipotentFiltration`: conjugation by isometries
   raising the grade by at least `0`, and by `U(X)`, preserves the filtration.
-* `TauCeti.gradedFrame_isotropic`: for any isometry `g` of `gradedGram X s N`, the first `s / 2`
-  string columns of `g` form a totally isotropic family.
+* `TauCeti.conjTranspose_submatrix_mul_gradedGram_mul_submatrix_eq_zero`: for any isometry `g` of
+  `gradedGram X s N`, the first `s / 2` string columns of `g` form a totally isotropic family.
 * `TauCeti.exists_gradedUnipotent_fixing_frame_dual_eq`: for a left-regular `N`, an isotropic
   family `W` dual to the first `ϱ` frame columns of `z⁻¹` and orthogonal to its middle column is
   realized as the dual columns of `(q⁻¹ * z)⁻¹` for a unipotent element `q` fixing the frame.
@@ -901,7 +901,8 @@ variable {R X : Type*} [Ring R] [StarRing R] [Fintype X] [DecidableEq X]
 
 /-- The first `s / 2` string columns of any isometry of `gradedGram X s N` form a totally
 isotropic family for `gradedGram X s N`. -/
-theorem gradedFrame_isotropic {s : ℕ} {N : R} (g : unitaryGroupOf (gradedGram X s N)) :
+theorem conjTranspose_submatrix_mul_gradedGram_mul_submatrix_eq_zero {s : ℕ} {N : R}
+    (g : unitaryGroupOf (gradedGram X s N)) :
     let V := (g : GL (X ⊕ Fin s) R).val.submatrix id (fun a : Fin (s / 2) ↦ .inr ⟨a, by omega⟩)
     Vᴴ * gradedGram X s N * V = 0 := by
   intro V
@@ -909,11 +910,8 @@ theorem gradedFrame_isotropic {s : ℕ} {N : R} (g : unitaryGroupOf (gradedGram 
   have hgram : (g : GL (X ⊕ Fin s) R).valᴴ * J * (g : GL (X ⊕ Fin s) R).val = J := by
     simpa only [J, Matrix.star_eq_conjTranspose] using mem_unitaryGroupOf_iff.mp g.property
   ext a b
-  have h := congrFun (congrFun hgram (.inr ⟨a, by omega⟩)) (.inr ⟨b, by omega⟩)
-  have hzero : J (.inr ⟨a, by omega⟩) (.inr ⟨b, by omega⟩) = 0 := by
-    simp only [J, gradedGram_inr_inr, Fin.ext_iff, Fin.val_rev]
-    exact ite_eq_right_iff.mpr fun hc ↦ by omega
-  rw [hzero] at h
+  have h := (congrFun (congrFun hgram (.inr ⟨a, by omega⟩)) (.inr ⟨b, by omega⟩)).trans
+    (gradedGram_inr_inr_eq_zero_of_val_add_ne N (by dsimp; omega))
   simpa only [V, J, Matrix.mul_apply, Matrix.conjTranspose_apply, Matrix.submatrix_apply,
     id_eq, Matrix.zero_apply] using h
 

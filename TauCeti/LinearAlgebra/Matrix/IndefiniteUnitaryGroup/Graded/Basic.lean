@@ -357,6 +357,12 @@ theorem gradedGram_inr_inr_rev [Zero R] [One R] [Neg R] (N : R) (a : Fin s) :
     gradedGram X s N (.inr a) (.inr a.rev) = if a = a.rev then -N else 1 := by
   simp
 
+/-- The pairing of two string vectors `e_a` and `e_b` vanishes unless `a + b = s - 1`. -/
+theorem gradedGram_inr_inr_eq_zero_of_val_add_ne [Zero R] [One R] [Neg R] (N : R) {a b : Fin s}
+    (h : (a : ℕ) + (b : ℕ) ≠ s - 1) : gradedGram X s N (.inr a) (.inr b) = 0 := by
+  simp only [gradedGram_inr_inr, Fin.ext_iff, Fin.val_rev]
+  exact ite_eq_right_iff.mpr fun hc ↦ by omega
+
 /-- The graded Gram matrix pairs only basis vectors of opposite grades. -/
 theorem gradedGram_apply_eq_zero_of_add_ne_zero [Zero R] [One R] [Neg R] (N : R)
     {k l : X ⊕ Fin s} (h : gradedGrade X s k + gradedGrade X s l ≠ 0) :

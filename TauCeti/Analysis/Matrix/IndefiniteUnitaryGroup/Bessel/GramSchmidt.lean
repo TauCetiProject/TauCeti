@@ -56,6 +56,14 @@ def gradedBesselFrameVector (y : G) (i : Fin ((s + 1) / 2)) : EuclideanSpace �
     gradedBesselFrameVector y i a =
       ((y⁻¹ : GL (X ⊕ Fin s) 𝕜) : Matrix _ _ 𝕜) a (gradedBesselFrameIndex X s i) := (rfl)
 
+/-- A Bessel frame vector is the corresponding column of `y⁻¹` in `EuclideanSpace`. -/
+theorem gradedBesselFrameVector_eq_toLp_col (y : G) (i : Fin ((s + 1) / 2)) :
+    gradedBesselFrameVector y i =
+      WithLp.toLp 2
+        (((y⁻¹ : GL (X ⊕ Fin s) 𝕜) : Matrix _ _ 𝕜).col (gradedBesselFrameIndex X s i)) := by
+  ext a
+  simp only [gradedBesselFrameVector_apply, Matrix.col_apply]
+
 /-- The inverse columns of the Bessel frame are linearly independent. -/
 theorem linearIndependent_gradedBesselFrameVector (y : G) :
     LinearIndependent 𝕜 (gradedBesselFrameVector y) := by
