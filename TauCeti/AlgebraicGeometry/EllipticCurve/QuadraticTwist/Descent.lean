@@ -68,6 +68,7 @@ variable {F K : Type*} [CommRing F] [CommRing K] [Algebra F K] (W : WeierstrassC
 /-- **Descent of a twist depends only on the square class of the parameter.** For a unit `u`, the
 twists of `W` by `√(u²t)` and by `√t` are isomorphic, so one descends exactly when the other
 does. -/
+@[simp]
 theorem descendsTo_quadraticTwistOf_zero_neg_mul_sq_iff {u : K} (hu : IsUnit u) (t : K) :
     (W.quadraticTwistOf 0 (-(u ^ 2 * t))).DescendsTo F ↔
       (W.quadraticTwistOf 0 (-t)).DescendsTo F := by
@@ -96,6 +97,7 @@ variable {F K : Type*} [CommRing F] [Field K] [Algebra F K]
 
 /-- **The twist by a nonzero square descends exactly when the curve does**, in characteristic
 other than `2`: that twist is isomorphic to the curve itself. -/
+@[simp]
 theorem descendsTo_quadraticTwistOf_zero_neg_sq_iff (W : WeierstrassCurve K) (h2 : (2 : K) ≠ 0)
     {c : K} (hc : c ≠ 0) :
     (W.quadraticTwistOf 0 (-c ^ 2)).DescendsTo F ↔ W.DescendsTo F := by

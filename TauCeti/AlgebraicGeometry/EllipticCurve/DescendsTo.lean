@@ -79,6 +79,7 @@ theorem descendsTo_iff :
 
 /-- The base change of an elliptic curve over `F` descends to `F`, with the identity change of
 variables. -/
+@[simp]
 theorem descendsTo_baseChange (E : WeierstrassCurve F) [E.IsElliptic] :
     (E.baseChange K).DescendsTo F :=
   ⟨E, inferInstance, 1, one_smul _ _⟩
