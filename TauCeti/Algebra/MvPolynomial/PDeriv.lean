@@ -444,12 +444,14 @@ theorem mul_eval_pderiv_nonneg {P : MvPolynomial σ R} (hP : ∀ m, 0 ≤ P.coef
   mul_nonneg (hx j) (eval_pderiv_nonneg_of_coeff_nonneg hP hx j)
 
 omit [IsOrderedRing R] in
-/-- If a monomial `m` in the support of `P` (with nonnegative coefficients) evaluates positively at
-a nonnegative vector `x`, then `0 < x j * eval x (pderiv j P)` for every `j ∈ m.support`. -/
+/-- If a monomial term `P.coeff m * ∏ k ∈ m.support, x k ^ m k` of a polynomial `P` with
+nonnegative coefficients is positive at a nonnegative vector `x`, then
+`0 < x j * eval x (pderiv j P)` for every `j ∈ m.support`. -/
 theorem mul_eval_pderiv_pos_of_pos [IsStrictOrderedRing R] {P : MvPolynomial σ R}
-    (hP : ∀ m, 0 ≤ P.coeff m) {x : σ → R} (hx : ∀ k, 0 ≤ x k) {m : σ →₀ ℕ} (hm : m ∈ P.support)
+    (hP : ∀ m, 0 ≤ P.coeff m) {x : σ → R} (hx : ∀ k, 0 ≤ x k) {m : σ →₀ ℕ}
     (htm : 0 < P.coeff m * ∏ k ∈ m.support, x k ^ m k) {j : σ} (hj : j ∈ m.support) :
     0 < x j * eval x (pderiv j P) := by
+  have hm : m ∈ P.support := mem_support_iff.mpr (left_ne_zero_of_mul htm.ne')
   have hmj : (0 : R) < (m j : R) :=
     Nat.cast_pos.mpr (Nat.pos_of_ne_zero (Finsupp.mem_support_iff.mp hj))
   rw [P.mul_eval_pderiv_eq_sum]

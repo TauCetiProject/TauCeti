@@ -40,6 +40,8 @@ critical points of `P` along directions whose block sums vanish (`growthTransfor
 
 ## Main results
 
+* `TauCeti.blockTotal_eq_zero_iff`: for nonnegative `P` and `x`, a block total vanishes if and only
+  if every weighted partial derivative `x k * (∂P/∂X_k)(x)` in that block vanishes.
 * `TauCeti.growthTransform_mem_prodSimplex`: the growth transform preserves `ProdSimplex b`.
 * `TauCeti.eval_le_eval_growthTransform`: the Baum–Eagon–Sell growth inequality and strictness at
   non-fixed points.
@@ -188,7 +190,10 @@ private lemma pos_of_mul_eval_pderiv_pos {P : MvPolynomial σ ℝ} {x : σ → �
   have : x j = 0 := le_antisymm (not_lt.mp hx0) (hx j)
   simp [this] at hw
 
-private lemma blockTotal_eq_zero_iff {P : MvPolynomial σ ℝ} (hP : ∀ m, 0 ≤ P.coeff m)
+/-- For a polynomial `P` with nonnegative coefficients and a nonnegative vector `x`, the block
+total at `j₀` vanishes if and only if every weighted partial derivative `x k * (∂P/∂X_k)(x)` in
+the block of `j₀` vanishes. -/
+theorem blockTotal_eq_zero_iff {P : MvPolynomial σ ℝ} (hP : ∀ m, 0 ≤ P.coeff m)
     (b : σ → ι) {x : σ → ℝ} (hx : ∀ k, 0 ≤ x k) (j₀ : σ) :
     blockTotal P b x j₀ = 0 ↔
       ∀ k, b k = b j₀ → x k * MvPolynomial.eval x (MvPolynomial.pderiv k P) = 0 := by
@@ -212,8 +217,7 @@ private lemma growthTransform_pos_of_mem_active {P : MvPolynomial σ ℝ} (hP : 
     (b : σ → ι) {x : σ → ℝ} (hx : x ∈ ProdSimplex b) {m : σ →₀ ℕ} (hm : m ∈ activeMonomials P x)
     {j : σ} (hj : j ∈ m.support) :
     0 < growthTransform P b x j := by
-  obtain ⟨hm_supp, htm⟩ := mem_activeMonomials.mp hm
-  have hwj := MvPolynomial.mul_eval_pderiv_pos_of_pos hP hx.1 hm_supp htm hj
+  have hwj := MvPolynomial.mul_eval_pderiv_pos_of_pos hP hx.1 (mem_activeMonomials.mp hm).2 hj
   have hW : 0 < blockTotal P b x j :=
     (blockTotal_nonneg hP b hx.1 j).lt_of_ne' fun h0 ↦
       hwj.ne' ((blockTotal_eq_zero_iff hP b hx.1 j).mp h0 j rfl)
