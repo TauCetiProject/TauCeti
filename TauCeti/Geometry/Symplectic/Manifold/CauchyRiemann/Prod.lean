@@ -158,8 +158,8 @@ theorem normalizedManifoldCauchyRiemannLinearization_prodMk {ξ₁ : ∀ y : S, 
         normalizedCauchyRiemannLinearization (lsmul ℝ ℂ Complex.I) (L.inChart (f₂ x)) w₂ η₂ a
           v) := by
     rw [hw, hsec.normalizedCauchyRiemannLinearization_eq,
-      normalizedCauchyRiemannLinearization_prodMk hJ hJ₁ hJ₂ hd₁ hd₂ hη₁ hη₂]
-    rfl
+      normalizedCauchyRiemannLinearization_prodMk hJ hJ₁ hJ₂ hd₁ hd₂ hη₁ hη₂,
+      ContinuousLinearMap.prod_apply]
   -- Each linearization is its coordinate formula in the preferred charts at `x` and its image.
   refine (Manifold.tangentSpaceProdEquiv_apply (f x) _).trans
     ((normalizedManifoldCauchyRiemannLinearization_apply f (J.prod L) ξ x v).trans
@@ -168,6 +168,27 @@ theorem normalizedManifoldCauchyRiemannLinearization_prodMk {ξ₁ : ∀ y : S, 
     normalizedManifoldCauchyRiemannLinearization_apply f₂ L ξ₂ x v]
   -- The two sides differ only by the abbreviations introduced above.
   rfl
+
+omit [I.Boundaryless] [I'.Boundaryless] in
+open Bundle.ContinuousComplexStructure in
+/-- The section `(v₁, v₂)` of `f^*(T(P × M), J × L)` at `y`, read in the real bundle
+`f *ᵖ T(P × M)`, is the pair of the real readings of `v₁` and `v₂`. -/
+private theorem fiberEquiv_prodFiberEquiv (y : S) (v₁ : (J.pullbackComplexStructure f₁).Fiber y)
+    (v₂ : (L.pullbackComplexStructure f₂).Fiber y) :
+    ((J.prod L).pullbackComplexStructure (f₁.prodMk f₂)).fiberEquiv y
+        (J.prodFiberEquiv L (f₁ y) (f₂ y) (v₁, v₂)) =
+      (Manifold.tangentSpaceProdEquiv (f₁ y, f₂ y)).symm
+        ((J.pullbackComplexStructure f₁).fiberEquiv y v₁,
+          (L.pullbackComplexStructure f₂).fiberEquiv y v₂) :=
+  -- Every identification of fibres here is the identity of the underlying tangent vectors. The
+  -- vector `v₁` of `f₁^*(TP, J)` at `y` is a vector of `(TP, J)` at `f₁ y` only by the definition
+  -- of `pullbackComplexStructure`, which `simp` and `rw` do not unfold, so the steps on the
+  -- left-hand side are applied as terms.
+  (fiberEquiv_apply _ y _).trans <| (J.prodFiberEquiv_apply L _ _ _).trans <|
+    (fiberEquiv_symm_apply _ _ _).trans <| by
+      simp only [fiberEquiv_apply]
+      exact (Prod.ext (fiberEquiv_apply _ (f₁ y) v₁) (fiberEquiv_apply _ (f₂ y) v₂)).trans
+        (Manifold.tangentSpaceProdEquiv_symm_apply _ _).symm
 
 open Bundle.ContinuousComplexStructure in
 /-- **The linearized operator of a curve in a product is the direct sum of the linearized operators
@@ -191,39 +212,19 @@ theorem linearizedCauchyRiemannOperator_prodMk
           (fun y ↦ J.prodFiberEquiv L (f₁ y) (f₂ y) (ξ₁ y, ξ₂ y)) x v) =
       (linearizedCauchyRiemannOperator f₁ J ξ₁ x v,
         linearizedCauchyRiemannOperator f₂ L ξ₂ x v) := by
-  -- All the identifications of fibres involved are the identity of the underlying vectors, so the
-  -- section `(ξ₁, ξ₂)`, read in the real bundle, is the pair of the real readings of `ξ₁` and `ξ₂`.
-  have hsec : (fun y ↦ ((J.prod L).pullbackComplexStructure (f₁.prodMk f₂)).fiberEquiv y
-      (J.prodFiberEquiv L (f₁ y) (f₂ y) (ξ₁ y, ξ₂ y))) =
-      fun y ↦ (Manifold.tangentSpaceProdEquiv (f₁ y, f₂ y)).symm
-        ((J.pullbackComplexStructure f₁).fiberEquiv y (ξ₁ y),
-          (L.pullbackComplexStructure f₂).fiberEquiv y (ξ₂ y)) := funext fun y ↦
-    (fiberEquiv_apply _ _ _).trans
-      ((SmoothAlmostComplexStructure.prodFiberEquiv_apply J L _ _ _).trans
-        ((fiberEquiv_symm_apply _ _ _).trans
-          ((Prod.ext ((fiberEquiv_apply _ (f₁ y) (ξ₁ y)).trans (fiberEquiv_apply _ y (ξ₁ y)).symm)
-            ((fiberEquiv_apply _ (f₂ y) (ξ₂ y)).trans (fiberEquiv_apply _ y (ξ₂ y)).symm)).trans
-            (Manifold.tangentSpaceProdEquiv_symm_apply _ _).symm)))
-  set A := linearizedCauchyRiemannOperator (f₁.prodMk f₂) (J.prod L)
-    (fun y ↦ J.prodFiberEquiv L (f₁ y) (f₂ y) (ξ₁ y, ξ₂ y)) x v
-  -- Read in the real bundles, this is the splitting of the normalized linearization.
-  have key : Manifold.tangentSpaceProdEquiv (f₁ x, f₂ x)
-      (((J.prod L).toContMDiff ⊤).toContinuousComplexStructure.fiberEquiv (f₁ x, f₂ x) A) =
-      ((J.pullbackComplexStructure f₁).fiberEquiv x (linearizedCauchyRiemannOperator f₁ J ξ₁ x v),
-        (L.pullbackComplexStructure f₂).fiberEquiv x
-          (linearizedCauchyRiemannOperator f₂ L ξ₂ x v)) := by
-    have hA := fiberEquiv_linearizedCauchyRiemannOperator_apply (f₁.prodMk f₂) (J.prod L)
-      (fun y ↦ J.prodFiberEquiv L (f₁ y) (f₂ y) (ξ₁ y, ξ₂ y)) x v
-    rw [fiberEquiv_apply, hsec] at hA
-    exact (congrArg (Manifold.tangentSpaceProdEquiv (f₁ x, f₂ x))
-      ((fiberEquiv_apply _ (f₁ x, f₂ x) A).trans hA)).trans
-      ((normalizedManifoldCauchyRiemannLinearization_prodMk f₁ f₂ J L hξ₁ hξ₂ v).trans
-        (Prod.ext (fiberEquiv_linearizedCauchyRiemannOperator_apply f₁ J ξ₁ x v).symm
-          (fiberEquiv_linearizedCauchyRiemannOperator_apply f₂ L ξ₂ x v).symm))
-  exact (SmoothAlmostComplexStructure.prodFiberEquiv_symm_apply J L (f₁ x) (f₂ x) A).trans
-    (Prod.ext ((fiberEquiv_symm_apply _ _ _).trans
-        ((congrArg Prod.fst key).trans (fiberEquiv_apply _ x _)))
-      ((fiberEquiv_symm_apply _ _ _).trans
-        ((congrArg Prod.snd key).trans (fiberEquiv_apply _ x _))))
+  -- Compare both sides in the real bundle `f *ᵖ T(P × M)`, where the section `(ξ₁, ξ₂)` and the
+  -- pair `(D_{f₁} ξ₁, D_{f₂} ξ₂)` are pairs of real readings (`fiberEquiv_prodFiberEquiv`), so the
+  -- claim becomes the splitting of the normalized linearization.
+  refine (ContinuousLinearEquiv.symm_apply_eq _).2
+    (((J.prod L).pullbackComplexStructure (f₁.prodMk f₂)).fiberEquiv x |>.injective ?_)
+  refine (fiberEquiv_linearizedCauchyRiemannOperator_apply _ _ _ x v).trans
+    (Eq.trans ?_ (fiberEquiv_prodFiberEquiv f₁ f₂ J L x _ _).symm)
+  rw [funext fun y ↦ fiberEquiv_prodFiberEquiv f₁ f₂ J L y (ξ₁ y) (ξ₂ y)]
+  -- The pairs here put vectors of the pullback bundles in the tangent spaces of `P` and `M`, which
+  -- `rw` rejects as ill-typed, so the remaining steps are applied as terms.
+  exact ((Manifold.tangentSpaceProdEquiv (f₁ x, f₂ x)).symm_apply_apply _).symm.trans <|
+    congrArg _ <| (normalizedManifoldCauchyRiemannLinearization_prodMk f₁ f₂ J L hξ₁ hξ₂ v).trans <|
+      Prod.ext (fiberEquiv_linearizedCauchyRiemannOperator_apply f₁ J ξ₁ x v).symm
+        (fiberEquiv_linearizedCauchyRiemannOperator_apply f₂ L ξ₂ x v).symm
 
 end TauCeti
