@@ -8,7 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.IsManifold.InteriorBoundary
 
 /-!
-# Interior points, density of the manifold interior, and boundary neighborhoods
+# Interior points and density of the manifold interior
 
 A model space `H`, charted over itself, has the identity as its preferred chart. So a point of `H`
 is an interior point for a model with corners `I` exactly when `I` sends it into the interior of
@@ -20,9 +20,6 @@ the whole manifold. More generally, the interior of a charted space is dense as 
 extended preferred chart detects interior points (`ModelWithCorners.dense_interior_of_chart`); in a
 `C^n` manifold with `n ≠ 0` they do
 (`ModelWithCorners.mem_interior_iff_extChartAt_mem_interior_range`).
-
-A family agreeing with a fixed map off one closed subset of the manifold interior agrees with it
-on a single open neighborhood of the boundary.
 -/
 
 public section
@@ -75,21 +72,3 @@ theorem dense_interior {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
   dense_interior_of_chart fun _ _ ↦ I.mem_interior_iff_extChartAt_mem_interior_range hn
 
 end ModelWithCorners
-
-section FamilySupport
-
-variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
-  {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] {T N : Type*}
-
-/-- If a family agrees with one map away from a fixed closed subset of the manifold interior,
-one open neighborhood of the boundary works for the whole family. -/
-theorem IsClosed.exists_isOpen_boundary_subset_eqOn_family {K : Set M} {S : Set T}
-    (hK : IsClosed K) (hKi : K ⊆ I.interior M) {F : T → M → N} {f : M → N}
-    (hF : ∀ t ∈ S, EqOn (F t) f Kᶜ) :
-    ∃ U : Set M, IsOpen U ∧ I.boundary M ⊆ U ∧ ∀ t ∈ S, EqOn (F t) f U := by
-  refine ⟨Kᶜ, hK.isOpen_compl, ?_, hF⟩
-  exact fun _ hx hxK ↦ Set.disjoint_left.mp (I.disjoint_interior_boundary (M := M)) (hKi hxK) hx
-
-end FamilySupport
