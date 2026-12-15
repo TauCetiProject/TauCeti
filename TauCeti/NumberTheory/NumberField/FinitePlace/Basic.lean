@@ -42,6 +42,10 @@ pick a finite place with `Classical.arbitrary` (or `Finset.exists_notMem` outsid
 exceptional set) whenever an invariant that is the same at every place must be read off at one
 place.
 
+The residue field at a finite place has nonzero cardinality,
+`IsDedekindDomain.HeightOneSpectrum.natCard_quotient_ne_zero`, read off from Mathlib's
+`NumberField.HeightOneSpectrum.one_lt_absNorm`.
+
 When `K` contains a primitive `n`-th root of unity, the algebra map to the completion induces
 `IsDedekindDomain.HeightOneSpectrum.adicCompletionRootsOfUnityEquiv`, identifying the `n`-th
 roots of unity of `K` with those of the completion.
@@ -101,6 +105,14 @@ instance [NumberField K] : Infinite (FinitePlace K) :=
 end TauCeti
 
 namespace IsDedekindDomain.HeightOneSpectrum
+
+/-- The residue field at a finite place `w` of a number field is finite and nonempty: its
+cardinality `N(w)` is nonzero, as it exceeds `1`
+(`NumberField.HeightOneSpectrum.one_lt_absNorm`). -/
+theorem natCard_quotient_ne_zero {K : Type*} [Field K] [NumberField K]
+    (w : HeightOneSpectrum (𝓞 K)) : Nat.card (𝓞 K ⧸ w.asIdeal) ≠ 0 := by
+  rw [← Submodule.cardQuot_apply, ← Ideal.absNorm_apply]
+  exact Nat.ne_zero_of_lt (NumberField.HeightOneSpectrum.one_lt_absNorm w)
 
 variable {K : Type*} [Field K] [NumberField K] {n : ℕ} [NeZero n] [HasEnoughRootsOfUnity K n]
   (v : HeightOneSpectrum (𝓞 K))
