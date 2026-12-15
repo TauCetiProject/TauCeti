@@ -562,8 +562,8 @@ theorem mapsTo_prodSubspace_compl_range [T2Space X₁] [T2Space X₂]
       (range fun r : N₁ × N₂ ↦ f (j₁ r.1, j₂ r.2))ᶜ := by
   rintro b hb ⟨r, hr⟩
   rw [TopPair.prodSubspace, TopPair.range_ofSubset_map, TopPair.range_ofSubset_map] at hb
-  let j : N₁ × N₂ → X₁ × X₂ := fun r ↦ (j₁ r.1, j₂ r.2)
-  have hj : Continuous j := (hj₁.comp continuous_fst).prodMk (hj₂.comp continuous_snd)
+  let j : N₁ × N₂ → X₁ × X₂ := Prod.map j₁ j₂
+  have hj : Continuous j := hj₁.prodMap hj₂
   obtain ⟨K, hKc, hK⟩ := exists_compact_mem_nhds r
   -- The points sent into the image of the interior of `K` form a neighbourhood of `b`, and its
   -- interior points all come from `K`, since `f` is injective on the interior.
@@ -571,7 +571,7 @@ theorem mapsTo_prodSubspace_compl_range [T2Space X₁] [T2Space X₂]
     (hf.isOpenMap _ isOpen_interior).preimage f.hom.continuous
   have hcl : (b : X₁ × X₂) ∈ closure (j '' K) := by
     have hd : Dense (range j) := by
-      rw [show range j = range j₁ ×ˢ range j₂ from range_prodMap]
+      rw [range_prodMap]
       exact hd₁.prod hd₂
     refine closure_mono ?_
       (hd.open_subset_closure_inter hW ⟨r, mem_interior_iff_mem_nhds.2 hK, hr⟩)

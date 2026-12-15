@@ -65,8 +65,11 @@ face the product orientation is `(-1) ^ eᵢ` times the boundary orientation of 
 (`TauCeti.HomologicalOrientation.boundary`), then `cᵢ` represents the image of `∂[X, ∂X]` at
 every interior point of its face (`TauCeti.HomologicalOrientation.face_eq_negOnePow_smul_boundary`;
 the face map carries the boundary of its product off that interior,
-`TauCeti.mapsTo_prodSubspace_compl_range`), and a cycle `∑ᵢ cᵢ` bounds a representative of
-`[X, ∂X]`
+`TauCeti.mapsTo_prodSubspace_compl_preimage_range`), and a cycle `∑ᵢ cᵢ` bounds a representative
+of `[X, ∂X]`. This holds for any compact space with an oriented open manifold and a collared
+complement
+(`TauCeti.HomologicalOrientation.exists_isRepresentingChain_cubicalFundamentalClassRel_of_faces`),
+and is specialized here to manifolds with corners
 (`TauCeti.exists_isRepresentingChain_cubicalFundamentalClassRel_of_faces_euclideanQuadrant`). This
 is the inductive step of the construction of integral fundamental chains of Barraud, Damian,
 Humilière and Oancea.
@@ -103,7 +106,6 @@ noncomputable section
 
 open Set Module CategoryTheory Limits Topology
 open scoped Manifold TensorProduct
-open MonoidalCategory
 
 namespace TauCeti
 
@@ -166,40 +168,6 @@ theorem span_homologyMap_cubicalHomologyδ_eq_top_euclideanQuadrant {k : Type} [
   span_homologyMap_cubicalHomologyδ_eq_top_of_compl_range_eq
     (𝓡c (n + 1)).compl_range_subtypeVal_interior hν a
 
-/-- **Chains of a compact manifold with corners glued from faces.** The common step of
-`TauCeti.exists_isFundamentalClassRel_isRepresentingChain_of_faces_euclideanQuadrant` and
-`TauCeti.exists_isRepresentingChain_cubicalFundamentalClassRel_of_faces_euclideanQuadrant`, for
-any class `ν` of `Hₙ₊₁(X, ∂X; k)` and any set `B` equal to the boundary: if the `n`-chains `cᵢ` of
-`∂X`, supported in faces `Fᵢ`, sum to a cycle and represent the image of `∂ν` in the local homology
-at every point of `Uᵢ`, then some `(n + 1)`-chain representing `ν` has differential `∑ᵢ cᵢ`. -/
-private theorem exists_isRepresentingChain_of_faces_of_eq {k : Type} [CommRing k]
-    {B : Set (TopCat.of X)} (hB : (𝓡c (n + 1)).boundary X = B)
-    (ν : ((TopPair.ofSubset B).cubicalChainComplex k).homology (n + 1)) {ι : Type*} [Fintype ι]
-    (c : ι → NormalizedCubicalChain (TopPair.ofSubset B).snd k n)
-    (hcyc : cubicalChainDifferential (TopCat.of X) k (cubicalChainLof _ k n
-      (NormalizedCubicalChain.map k (ContinuousMap.subtypeVal B) n (∑ i, c i))) = 0)
-    {F U : ι → Set (TopPair.ofSubset B).snd}
-    (hcF : ∀ i, c i ∈ NormalizedCubicalChain.supportedIn k (F i) n)
-    (hFU : ∀ i j, j ≠ i → Disjoint (F j) (U i)) (hU : Dense (⋃ i, U i))
-    (hc : ∀ i, ∀ a ∈ U i,
-      (TopPair.ofSubset ({a}ᶜ : Set (TopPair.ofSubset B).snd)).IsCubicalRepresentative k (c i)
-        ((HomologicalComplex.homologyMap (cokernel.π ((normalizedCubicalChainComplex k).map
-          (TopPair.ofSubset ({a}ᶜ : Set (TopPair.ofSubset B).snd)).map)) n).hom
-            (((TopPair.ofSubset B).cubicalHomologyδ k (n + 1) n rfl).hom ν))) :
-    ∃ s : normalizedCubicalChainAlgebra (TopCat.of X) k, IsRepresentingChain s ν ∧
-      cubicalChainDifferential (TopCat.of X) k s = cubicalChainLof _ k n
-        (NormalizedCubicalChain.map k (ContinuousMap.subtypeVal B) n (∑ i, c i)) := by
-  subst hB
-  -- The boundary is a compact manifold of dimension `n`.
-  have : CompactSpace ((𝓡c (n + 1)).boundary X) := isCompact_iff_compactSpace.1
-    (ModelWithCorners.isClosed_boundary_of_finiteDimensional (𝓡c (n + 1)) X).isCompact
-  -- The ambient space of the boundary pair is the boundary, with the same charts.
-  have : ChartedSpace (EuclideanSpace ℝ (Fin n))
-      (TopPair.ofSubset (X := TopCat.of X) ((𝓡c (n + 1)).boundary X)).snd :=
-    inferInstanceAs (ChartedSpace _ ((𝓡c (n + 1)).boundary X))
-  exact (isRepresentingCycle_map_sum (E := EuclideanSpace ℝ (Fin n)) finrank_euclideanSpace_fin c
-    hcyc hcF hFU hU hc).exists_isRepresentingChain rfl
-
 /-- **Fundamental chains of a compact manifold with corners, glued from its faces** (the inductive
 step of Barraud and Cornea, Lemma 2.2). Let `X` be a compact Hausdorff charted space modelled on
 the quadrant `[0, ∞)^(n + 1)`, and `k` a commutative ring whose only unit is `1`, such as
@@ -228,48 +196,30 @@ theorem exists_isFundamentalClassRel_isRepresentingChain_of_faces_euclideanQuadr
           (NormalizedCubicalChain.map k (ContinuousMap.subtypeVal ((𝓡c (n + 1)).boundary X)) n
             (∑ i, c i)) := by
   obtain ⟨ν, hν, -⟩ := existsUnique_isFundamentalClassRel_euclideanQuadrant k (n := n) (X := X)
+  -- The boundary is a compact manifold of dimension `n`.
+  have : CompactSpace ((𝓡c (n + 1)).boundary X) := isCompact_iff_compactSpace.1
+    (ModelWithCorners.isClosed_boundary_of_finiteDimensional (𝓡c (n + 1)) X).isCompact
   -- The ambient space of the boundary pair is the boundary, with the same charts.
   have : ChartedSpace (EuclideanSpace ℝ (Fin n))
       (TopPair.ofSubset (X := TopCat.of X) ((𝓡c (n + 1)).boundary X)).snd :=
     inferInstanceAs (ChartedSpace _ ((𝓡c (n + 1)).boundary X))
   -- On the interior of each face, the face chain represents the image of `∂ν`: both generate the
   -- local homology of the boundary, which has a single generator.
-  obtain ⟨s, hs, hds⟩ := exists_isRepresentingChain_of_faces_of_eq rfl ν c hcyc hcF hFU hU
-    fun i a ha ↦ by
-      obtain ⟨ξ, hξ, hξtop⟩ := hc i a ha
-      have h := span_homologyMap_cubicalHomologyδ_eq_top_euclideanQuadrant hν a
-      rwa [← eq_of_span_cubicalHomology_eq_top (E := EuclideanSpace ℝ (Fin n))
-        finrank_euclideanSpace_fin a hξtop h]
+  have hc' : ∀ i, ∀ a ∈ U i, (TopPair.ofSubset ({a}ᶜ : Set (TopPair.ofSubset (X := TopCat.of X)
+      ((𝓡c (n + 1)).boundary X)).snd)).IsCubicalRepresentative k (c i)
+        ((HomologicalComplex.homologyMap (cokernel.π ((normalizedCubicalChainComplex k).map
+          (TopPair.ofSubset ({a}ᶜ : Set (TopPair.ofSubset (X := TopCat.of X)
+            ((𝓡c (n + 1)).boundary X)).snd)).map)) n).hom
+          (((TopPair.ofSubset (X := TopCat.of X) ((𝓡c (n + 1)).boundary X)).cubicalHomologyδ k
+            (n + 1) n rfl).hom ν)) := by
+    intro i a ha
+    obtain ⟨ξ, hξ, hξtop⟩ := hc i a ha
+    have h := span_homologyMap_cubicalHomologyδ_eq_top_euclideanQuadrant hν a
+    rwa [← eq_of_span_cubicalHomology_eq_top (E := EuclideanSpace ℝ (Fin n))
+      finrank_euclideanSpace_fin a hξtop h]
+  obtain ⟨s, hs, hds⟩ := (isRepresentingCycle_map_sum (E := EuclideanSpace ℝ (Fin n))
+    finrank_euclideanSpace_fin c hcyc hcF hFU hU hc').exists_isRepresentingChain rfl
   exact ⟨ν, s, hν, hs, hds⟩
-
-omit [T2Space X] [CompactSpace X] in
-/-- A face map `g : X₁ × X₂ → ∂X` which is an open embedding on the product of the interiors
-carries the boundary of the product off the interior of its face: the interiors of `X₁` and `X₂`
-are dense, since their complements are collared, and locally compact, since they are manifolds
-(`TauCeti.mapsTo_prodSubspace_compl_range`). -/
-private theorem mapsTo_prodSubspace_compl_preimage_range {X₁ X₂ N₁ N₂ F₁ F₂ : Type}
-    [TopologicalSpace X₁] [TopologicalSpace X₂] [T2Space X₁] [T2Space X₂] [TopologicalSpace N₁]
-    [TopologicalSpace N₂] [NormedAddCommGroup F₁] [NormedSpace ℝ F₁] [FiniteDimensional ℝ F₁]
-    [NormedAddCommGroup F₂] [NormedSpace ℝ F₂] [FiniteDimensional ℝ F₂] [ChartedSpace F₁ N₁]
-    [ChartedSpace F₂ N₂] {j₁ : N₁ → X₁} {j₂ : N₂ → X₂} (hj₁ : IsOpenEmbedding j₁)
-    (hj₂ : IsOpenEmbedding j₂) (hcol₁ : IsCollared (Subtype.val : ↥(range j₁)ᶜ → X₁))
-    (hcol₂ : IsCollared (Subtype.val : ↥(range j₂)ᶜ → X₂)) {B : Set X} (g : C(X₁ × X₂, X))
-    (hg : ∀ r, g r ∈ B)
-    (hgj : IsOpenEmbedding fun r : N₁ × N₂ ↦ g.codRestrict B hg (j₁ r.1, j₂ r.2)) :
-    MapsTo (TopCat.ofHom (X := ↑((TopPair.ofSubset ((range j₁)ᶜ : Set (TopCat.of X₁))).fst ⊗
-        (TopPair.ofSubset ((range j₂)ᶜ : Set (TopCat.of X₂))).fst)) (g.codRestrict B hg))
-      ((TopPair.ofSubset ((range j₁)ᶜ : Set (TopCat.of X₁))).prodSubspace
-        (TopPair.ofSubset ((range j₂)ᶜ : Set (TopCat.of X₂))))
-      (Subtype.val ⁻¹' range fun r : N₁ × N₂ ↦ g (j₁ r.1, j₂ r.2))ᶜ := by
-  have := ChartedSpace.locallyCompactSpace F₁ N₁
-  have := ChartedSpace.locallyCompactSpace F₂ N₂
-  have hd₁ := hcol₁.dense_compl_range
-  have hd₂ := hcol₂.dense_compl_range
-  rw [Subtype.range_coe, compl_compl] at hd₁ hd₂
-  refine (mapsTo_prodSubspace_compl_range (X₁ := TopCat.of X₁) (X₂ := TopCat.of X₂)
-    hj₁.continuous hj₂.continuous hd₁ hd₂ _ hgj).mono_right (compl_subset_compl.2 ?_)
-  rintro z ⟨r, hr⟩
-  exact ⟨r, Subtype.ext ((ContinuousMap.coe_codRestrict_apply _ _ _ _).trans hr)⟩
 
 /-- **Oriented fundamental chains of a compact manifold with corners, glued from product faces**
 (the inductive step of Barraud and Cornea, Lemma 2.2, with the orientations of Barraud, Damian,
@@ -296,7 +246,9 @@ compact manifold with corners of lower dimension. Suppose that:
 Then some chain of `X` represents `[X, ∂X]` and has differential that signed sum. With
 coefficients `ℤ` this is the step of the induction on dimension which constructs integral
 fundamental chains of manifolds with corners from those of their faces; nothing is checked at the
-corners, where several faces meet. -/
+corners, where several faces meet. This is the case of the interior of `X`, whose complement is
+collared, of
+`TauCeti.HomologicalOrientation.exists_isRepresentingChain_cubicalFundamentalClassRel_of_faces`. -/
 theorem exists_isRepresentingChain_cubicalFundamentalClassRel_of_faces_euclideanQuadrant
     (o : HomologicalOrientation ((𝓡c (n + 1)).interior X) (EuclideanSpace ℝ (Fin (n + 1))) (n + 1))
     {F : Type} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
@@ -354,45 +306,18 @@ theorem exists_isRepresentingChain_cubicalFundamentalClassRel_of_faces_euclidean
         isCollared_compl_range_subtypeVal_interior_euclideanQuadrant) ∧
       cubicalChainDifferential (TopCat.of X) ℤ s =
         ∑ i, (e i).negOnePow • cubicalChainSumPairing ℤ (g i) (s₁ i) (s₂ i) := by
-  -- Relative cycles representing the classes of the two factors of each face.
-  choose a ha ha' using fun i ↦ (isRepresentingChain_iff _ _).1 (hs₁ i)
-  choose b hb hb' using fun i ↦ (isRepresentingChain_iff _ _).1 (hs₂ i)
-  -- The face chains: the signed cross products of the representatives, carried to `∂X`.
-  let c (i : ι) : NormalizedCubicalChain
-      ↥(range (Subtype.val : (𝓡c (n + 1)).interior X → X))ᶜ ℤ n :=
-    (e i).negOnePow • NormalizedCubicalChain.map ℤ ((g i).codRestrict _ (hg i)) n
-      (NormalizedCubicalChain.cast ℤ (hpq i)
-        (NormalizedCubicalChain.crossProduct _ _ ℤ _ _ (a i) (b i)))
-  -- The signed sum of the pairings is the sum of the face chains, pushed forward from `∂X`.
-  have hsum : ∑ i, (e i).negOnePow • cubicalChainSumPairing ℤ (g i) (s₁ i) (s₂ i) =
-      cubicalChainLof _ ℤ n (NormalizedCubicalChain.map ℤ (ContinuousMap.subtypeVal _) n
-        (∑ i, c i)) := by
-    rw [map_sum, map_sum]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [← ha i, ← hb i, cubicalChainSumPairing_lof_lof_eq_subtypeVal _ _ (hg i) (hpq i),
-      map_zsmul_unit, map_zsmul_unit]
-  rw [hsum] at hcyc ⊢
-  refine exists_isRepresentingChain_of_faces_of_eq
-    (ModelWithCorners.compl_range_subtypeVal_interior (𝓡c (n + 1))).symm _ c hcyc
-    (F := fun i ↦ range ((g i).codRestrict _ (hg i)))
-    (U := fun i ↦ Subtype.val ⁻¹' range fun r : N₁ i × N₂ i ↦ g i (j₁ i r.1, j₂ i r.2))
-    (fun i ↦ ?_) (fun i i' hi ↦ Set.disjoint_left.2 ?_) (Dense.mono ?_ hU) (fun i z hz ↦ ?_)
-  · simp only [c, Units.smul_def]
-    exact zsmul_mem (NormalizedCubicalChain.map_mem_supportedIn_range ℤ _ _) _
-  · rintro _ ⟨r, rfl⟩ hr
-    exact Set.disjoint_left.1 (hUg i i' hi) ⟨r, rfl⟩ (by simpa using hr)
-  · rintro z ⟨i, hz⟩
-    exact Set.mem_iUnion.2 ⟨i, hz⟩
-  · -- On the interior of the face, the cross product of the fundamental classes of the factors is
-    -- `(-1) ^ eᵢ` times the image of `∂[X, ∂X]`, since the product orientation is `(-1) ^ eᵢ` times
-    -- the boundary orientation; the sign of the face chain cancels that sign.
-    have hm := (mapsTo_prodSubspace_compl_preimage_range (F₁ := F₁ i) (F₂ := F₂ i) (hj₁ i)
-      (hj₂ i) (hcol₁ i) (hcol₂ i) (g i) (hg i) (hgj i)).mono_right
-        (compl_subset_compl.2 (singleton_subset_iff.2 hz))
-    exact isCubicalRepresentative_zsmul_map_crossProduct (hpq i) (ha' i) (hb' i) _ hm _
-      (HomologicalOrientation.face_eq_negOnePow_smul_boundary (o₁ i) (o₂ i) (hp i) (hq i)
-        (hj₁ i) (hj₂ i) (hcol₁ i) (hcol₂ i) X o finrank_euclideanSpace_fin _
-        isCollared_compl_range_subtypeVal_interior_euclideanQuadrant rfl (hpq i)
-        (g i) (hg i) (hgj i) (e i) (hor i) hz hm)
+  -- The boundary is charted on `ℝⁿ`, the model used to glue the face chains.
+  have : ChartedSpace (EuclideanSpace ℝ (Fin n))
+      ↥(range (Subtype.val : (𝓡c (n + 1)).interior X → X))ᶜ := by
+    rw [ModelWithCorners.compl_range_subtypeVal_interior]
+    infer_instance
+  -- The boundary orientation does not depend on the model of the boundary charts.
+  exact o.exists_isRepresentingChain_cubicalFundamentalClassRel_of_faces finrank_euclideanSpace_fin
+    (ModelWithCorners.isOpen_interior_of_finiteDimensional (𝓡c (n + 1))
+      X).isOpenEmbedding_subtypeVal
+    isCollared_compl_range_subtypeVal_interior_euclideanQuadrant finrank_euclideanSpace_fin hpq o₁
+    o₂ hp hq hj₁ hj₂ hcol₁ hcol₂ g hg hgj e
+    (fun i r ↦ (hor i r).trans (by simp only [HomologicalOrientation.coe_boundary_apply])) hU hUg
+    hs₁ hs₂ hcyc
 
 end TauCeti
