@@ -57,7 +57,7 @@ whichever instances a use site has.
   connected components.
 * `SimpleGraph.lapSpectrum_eq_add_induce_compl`: if no edge joins `s` to `sᶜ`, the Laplacian
   spectrum is the sum of those of the subgraphs induced on `s` and `sᶜ`; in particular
-  (`SimpleGraph.lapSpectrum_eq_cons_of_forall_not_adj`) deleting an isolated vertex removes one
+  (`SimpleGraph.lapSpectrum_eq_cons_of_isIsolated`) deleting an isolated vertex removes one
   eigenvalue `0`.
 
 ## References
@@ -166,7 +166,7 @@ theorem lapSpectrum_eq_add_induce_compl (s : Set V) [DecidablePred (· ∈ s)]
   rw [← e.lapSpectrum_eq, lapSpectrum_sum]
 
 /-- Deleting an isolated vertex removes one eigenvalue `0` from the Laplacian spectrum. -/
-theorem lapSpectrum_eq_cons_of_forall_not_adj {x : V} (hx : ∀ y, ¬G.Adj x y) :
+theorem lapSpectrum_eq_cons_of_isIsolated {x : V} (hx : G.IsIsolated x) :
     G.lapSpectrum = 0 ::ₘ (G.induce {x}ᶜ).lapSpectrum := by
   classical
   have h1 : (G.induce ({x}ᶜᶜ : Set V)).lapSpectrum = {0} := by

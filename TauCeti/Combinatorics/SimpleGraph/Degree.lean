@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Group.Action.Pretransitive
 public import Mathlib.Combinatorics.SimpleGraph.Finite
 import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 import TauCeti.Algebra.Order.BigOperators.Sum.Min
+import TauCeti.Combinatorics.SimpleGraph.Finite
 
 public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
 
@@ -38,7 +39,7 @@ sequence. Its sum over `i = 1, …, n` is twice the number of edges of a graph o
 
 * `SimpleGraph.sum_conjDegree`: the conjugate degrees sum to twice the number of edges.
 * `SimpleGraph.conjDegree_compl_add`: `d*ᵢ(Gᶜ) + d*ⱼ(G) = n` whenever `i + j = n`.
-* `SimpleGraph.conjDegree_induce_compl_singleton_of_forall_not_adj`: deleting an isolated vertex
+* `SimpleGraph.conjDegree_induce_compl_singleton_of_isIsolated`: deleting an isolated vertex
   does not change the conjugate degrees `d*ᵢ` for `i ≥ 1`.
 * `SimpleGraph.degree_smul`: a graph action preserves degrees.
 * `SimpleGraph.degree_eq_of_pretransitive`: a pretransitive graph action makes degrees equal.
@@ -266,21 +267,16 @@ theorem sum_conjDegree :
 
 variable [DecidableEq V] in
 /-- Deleting an isolated vertex `x` does not change the conjugate degrees `d*ᵢ` for `i ≥ 1`. -/
-theorem conjDegree_induce_compl_singleton_of_forall_not_adj {x : V} (hx : ∀ y, ¬G.Adj x y)
+theorem conjDegree_induce_compl_singleton_of_isIsolated {x : V} (hx : G.IsIsolated x)
     (i : ℕ) :
     (G.induce {x}ᶜ).conjDegree (i + 1) = G.conjDegree (i + 1) := by
   have hdeg (y : ({x}ᶜ : Set V)) : (G.induce {x}ᶜ).degree y = G.degree y := by
-    refine degree_induce_of_neighborSet_subset fun z hz ↦ Set.mem_compl_singleton_iff.2 ?_
-    rintro rfl
-    exact hx y ((G.mem_neighborSet _ _).1 hz).symm
-  have hx0 : G.degree x = 0 := by
-    rw [← card_neighborFinset_eq_degree, card_eq_zero, eq_empty_iff_forall_notMem]
-    exact fun z hz ↦ hx z ((G.mem_neighborFinset x z).1 hz)
+    rw [degree_induce_compl_singleton, ite_eq_right fun h ↦ hx y h.symm, Nat.sub_zero]
   rw [conjDegree_def, conjDegree_def]
   refine card_bij (fun y _ ↦ (y : V)) (fun y hy ↦ ?_) (fun _ _ _ _ h ↦ Subtype.ext h)
     fun y hy ↦ ⟨⟨y, fun (hyx : y = x) ↦ ?_⟩, ?_, rfl⟩
   · simpa only [mem_filter, mem_univ, true_and, hdeg] using hy
-  · rw [mem_filter, hyx, hx0] at hy
+  · rw [mem_filter, hyx, hx.degree_eq_zero] at hy
     omega
   · simpa only [mem_filter, mem_univ, true_and, hdeg] using hy
 
