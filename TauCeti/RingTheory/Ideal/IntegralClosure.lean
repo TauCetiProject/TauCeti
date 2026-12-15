@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.IntegralClosure.IsIntegralClosure.Basic
 public import Mathlib.RingTheory.Polynomial.IsIntegral
-public import Mathlib.RingTheory.Polynomial.ScaleRoots
 public import Mathlib.RingTheory.ReesAlgebra
+
+import TauCeti.Algebra.Polynomial.Bivariate.Basic
+import TauCeti.RingTheory.Polynomial.IsIntegral
 
 /-!
 # Integral closure of an ideal
@@ -38,6 +39,8 @@ homogeneous components shows that the integral closure of `R[It]` in `R[t]` is `
 * `Ideal.isIntegralElem_pow_iff_isIntegral_monomial`: `x` is integral over `I ^ n` if and only
   if `x tⁿ` is integral over the Rees algebra `R[It]`.
 * `Ideal.mem_integralClosure_iff`: `x ∈ I‾` if and only if `x` is integral over `I`.
+* `Ideal.integralClosure_le_iff`: `I‾ ≤ J` if and only if every element integral over `I` lies
+  in `J`.
 * `Ideal.le_integralClosure`, `Ideal.integralClosure_le_radical`: `I ≤ I‾ ≤ √I`.
 * `Ideal.integralClosure_idem`: the integral closure of `I‾` is `I‾`.
 * `Ideal.integralClosure_pow_mul_integralClosure_pow_le`, `Ideal.integralClosure_pow_le` and
@@ -71,6 +74,15 @@ By `Ideal.mem_integralClosure_iff` these elements already form an ideal. -/
 protected def integralClosure (I : Ideal R) : Ideal R :=
   span {x | I.IsIntegralElem x}
 
+/-- The defining equation of `Ideal.integralClosure`. -/
+theorem integralClosure_def : I.integralClosure = span {x | I.IsIntegralElem x} :=
+  (rfl)
+
+/-- The universal property of `Ideal.integralClosure`: it is the smallest ideal containing every
+element integral over `I`. -/
+theorem integralClosure_le_iff : I.integralClosure ≤ J ↔ ∀ x, I.IsIntegralElem x → x ∈ J :=
+  span_le
+
 /-- Unfolding `Ideal.IsIntegralElem`: `x` is a root of a monic polynomial whose coefficient of
 `X ^ i` lies in `I ^ (natDegree - i)`. -/
 theorem isIntegralElem_iff : I.IsIntegralElem x ↔
@@ -84,49 +96,26 @@ theorem isIntegralElem_of_subsingleton [Subsingleton R] (I : Ideal R) (x : R) :
   ⟨1, monic_one, fun i ↦ Subsingleton.elim (0 : R) ((1 : R[X]).coeff i) ▸ zero_mem _,
     Subsingleton.elim _ _⟩
 
-/-- If `x` is a root of a monic polynomial `p` such that each `aᵢ tⁿ⁽ᵈ⁻ⁱ⁾` is integral over the
-Rees algebra, where `aᵢ` is the coefficient of `X ^ i` in `p` and `d` its degree, then `x tⁿ` is
-integral over the Rees algebra: it is a root of the monic polynomial with these coefficients. -/
-private theorem isIntegral_monomial_of_eval_eq_zero {n : ℕ} {p : R[X]} (hp : p.Monic)
-    (hx : p.eval x = 0)
-    (hcoeff : ∀ i, IsIntegral (reesAlgebra I) (monomial (n * (p.natDegree - i)) (p.coeff i))) :
-    IsIntegral (reesAlgebra I) (monomial n x : R[X]) := by
-  cases subsingleton_or_nontrivial R
-  · exact Subsingleton.elim (0 : R[X]) (monomial n x) ▸ isIntegral_zero
-  have hdeg : ((p.map C).scaleRoots (X ^ n : R[X])).natDegree = p.natDegree := by
-    rw [natDegree_scaleRoots, hp.natDegree_map]
-  have hpos := natDegree_pos_of_eval₂_root hp.ne_zero (RingHom.id R) hx fun _ h ↦ h
-  refine IsIntegral.of_aeval_monic_of_isIntegral_coeff ((monic_scaleRoots_iff _).mpr (hp.map C))
-    (hdeg ▸ hpos.ne') ?_ fun i ↦ ?_
-  · rw [← C_mul_X_pow_eq_monomial, mul_comm, scaleRoots_eval_mul, eval_map, eval₂_hom, hx,
-      C_0, mul_zero]
-    exact isIntegral_zero
-  · rw [coeff_scaleRoots, coeff_map, hp.natDegree_map, ← pow_mul, C_mul_X_pow_eq_monomial]
-    exact hcoeff i
-
 /-- If `x tⁿ` is integral over the Rees algebra `R[It]`, then `x` is integral over `I ^ n`: keep
 the coefficient of `t ^ (n * d)` in an integral equation of degree `d`. -/
 private theorem isIntegralElem_pow_of_isIntegral_monomial {n : ℕ}
     (h : IsIntegral (reesAlgebra I) (monomial n x : R[X])) : (I ^ n).IsIntegralElem x := by
   cases subsingleton_or_nontrivial R
   · exact isIntegralElem_of_subsingleton _ _
+  classical
   obtain ⟨q, hq, hqx⟩ := h
   set d := q.natDegree
   -- `a i` is the coefficient of `t ^ (n * (d - i))` in the coefficient of `X ^ i` of `q`.
   set a : ℕ → R := fun i ↦ ((q.coeff i : reesAlgebra I) : R[X]).coeff (n * (d - i)) with ha
-  set p : R[X] := ∑ i ∈ Finset.range (d + 1), monomial i (a i) with hp
+  set p : R[X] := ofFn (d + 1) fun i ↦ a i
   have hpcoeff (i : ℕ) : p.coeff i = a i := by
-    rw [hp, finsetSum_coeff]
-    simp only [coeff_monomial_apply, Finset.sum_ite_eq', Finset.mem_range]
-    split_ifs with hi
-    · rfl
-    · simp [ha, coeff_eq_zero_of_natDegree_lt (Nat.lt_of_succ_le (not_lt.mp hi))]
+    rcases lt_or_ge i (d + 1) with hi | hi
+    · exact ofFn_coeff_eq_val_of_lt _ hi
+    · rw [ofFn_coeff_eq_zero_of_ge _ hi]
+      simp [ha, coeff_eq_zero_of_natDegree_lt (Nat.lt_of_succ_le hi)]
   have had : a d = 1 := by simp [ha, d, hq.coeff_natDegree]
   have hpdeg : p.natDegree = d :=
-    natDegree_eq_of_le_of_coeff_ne_zero
-      (natDegree_le_iff_coeff_eq_zero.mpr fun i hi ↦ by
-        rw [hpcoeff]
-        simp [ha, coeff_eq_zero_of_natDegree_lt hi])
+    natDegree_eq_of_le_of_coeff_ne_zero (Nat.lt_succ_iff.mp (ofFn_natDegree_lt d.succ_pos _))
       (by simp [hpcoeff, had])
   refine ⟨p, ?_, fun i ↦ ?_, ?_⟩
   · exact monic_of_natDegree_le_of_coeff_eq_one d hpdeg.le (by rw [hpcoeff, had])
@@ -138,8 +127,7 @@ private theorem isIntegralElem_pow_of_isIntegral_monomial {n : ℕ}
     rw [eval_eq_sum_range, hpdeg, ← this]
     refine Finset.sum_congr rfl fun i hi ↦ ?_
     have hid : i ≤ d := Nat.lt_succ_iff.mp (Finset.mem_range.mp hi)
-    rw [hpcoeff, show n * d = n * (d - i) + n * i by rw [← mul_add, Nat.sub_add_cancel hid],
-      coeff_mul_monomial]
+    rw [hpcoeff, ← Nat.sub_add_cancel hid, mul_add, coeff_mul_monomial]
     simp [ha]
 
 /-- An element `x` is integral over `I ^ n` if and only if `x tⁿ` is integral over the Rees algebra
@@ -268,20 +256,11 @@ theorem mem_integralClosure_reesAlgebra_iff (I : Ideal R) (f : R[X]) :
     -- Substitute `t ↦ t Y`: `f (t Y) = ∑ fₙ tⁿ Yⁿ` is integral over `R[It][Y]`, so each of its
     -- coefficients `fₙ tⁿ` is integral over `R[It]`.
     let φ : R[X] →ₐ[R] R[X][X] := aeval (C X * X)
-    have hφ (g : R[X]) (n : ℕ) : (φ g).coeff n = monomial n (g.coeff n) := by
-      induction g using Polynomial.induction_on' with
-      | add p q hp hq => simp [hp, hq]
-      | monomial k a =>
-        rw [aeval_monomial, mul_pow, ← mul_assoc, algebraMap_apply, ← C_pow, ← C_mul,
-          coeff_C_mul_X_pow, coeff_monomial_apply, algebraMap_eq, C_mul_X_pow_eq_monomial]
-        by_cases h : n = k
-        · subst h; simp
-        · simp [h, Ne.symm h]
     let ψ : reesAlgebra I →+* R[X][X] := (φ : R[X] →+* R[X][X]).comp (algebraMap _ _)
     have hψ (a : reesAlgebra I) : IsIntegral (reesAlgebra I)[X] (ψ a) := by
       obtain ⟨b, hb⟩ := (mem_lifts (f := algebraMap (reesAlgebra I) R[X]) _).mp <|
         (lifts_iff_coeff_lifts (ψ a)).mpr fun n ↦
-          ⟨⟨_, reesAlgebra.monomial_coeff_mem a n⟩, (hφ a n).symm⟩
+          ⟨⟨_, reesAlgebra.monomial_coeff_mem a n⟩, (coeff_aeval_C_X_mul_Y _ n).symm⟩
       rw [← hb]
       exact isIntegral_algebraMap
     obtain ⟨q, hq, hqf⟩ := hf
@@ -293,7 +272,7 @@ theorem mem_integralClosure_reesAlgebra_iff (I : Ideal R) (f : R[X]) :
         (natDegree_pos_of_eval₂_root (hq.map ψ).ne_zero (RingHom.id _) heval
           fun _ h ↦ h).ne' (heval ▸ isIntegral_zero)
         fun i ↦ by simpa only [coeff_map] using hψ (q.coeff i)
-    simpa [hφ] using isIntegral_iff_isIntegral_coeff.mp hφf n
+    simpa [φ] using isIntegral_iff_isIntegral_coeff.mp hφf n
   · rw [← f.sum_monomial_eq, Polynomial.sum_def]
     exact IsIntegral.sum _ fun n _ ↦ hf n
 
