@@ -127,6 +127,7 @@ theorem hasDerivAt_tricomiIncompleteGamma_left_zero {z : ℂ} (hz : z ∈ slitPl
   ring
 
 /-- **DLMF 8.8.14**: for `z ∈ slitPlane`, `∂γ*(a, z)/∂a = −E₁(z) − ln z` at `a = 0`. -/
+@[simp]
 theorem deriv_tricomiIncompleteGamma_left_zero {z : ℂ} (hz : z ∈ slitPlane) :
     deriv (fun a => tricomiIncompleteGamma a z) 0 = -expIntegralE 1 z - log z :=
   (hasDerivAt_tricomiIncompleteGamma_left_zero hz).deriv

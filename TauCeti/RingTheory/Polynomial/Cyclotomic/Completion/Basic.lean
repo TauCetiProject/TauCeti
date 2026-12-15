@@ -65,6 +65,8 @@ completed element by `f` once its image modulo `f` vanishes.
 * `TauCeti.CycloCompletion.isRegular_fromPoly`: the image of an index is a regular element.
 * `TauCeti.CycloCompletion.ker_proj`, `TauCeti.CycloCompletion.proj_eq_zero_iff_dvd`: the finite
   quotient theorem.
+* `TauCeti.CycloCompletion.proj_eq_proj_of_isCoprime`: elements with the same coordinates at
+  coprime indices `f` and `g` have the same coordinate at every index dividing `f g`.
 * `TauCeti.CycloCompletion.existsUnique_modByMonic_eq_fromPoly_add_mul`,
   `TauCeti.CycloCompletion.exists_eq_fromPoly_add_mul`: every element is `fromPoly b + f c`,
   uniquely so with `b` reduced modulo `f`.
@@ -329,6 +331,17 @@ divides `x` in `CycloCompletion R S`. -/
 theorem proj_eq_zero_iff_dvd (f : cycloIndex R S) (x : CycloCompletion R S) :
     proj f x = 0 ↔ fromPoly R S (f : R[X]) ∣ x := by
   rw [← Ideal.mem_span_singleton, ← ker_proj, RingHom.mem_ker, RingHom.coe_coe]
+
+/-- **Coordinates at coprime products.** Elements with the same coordinates at coprime indices `f`
+and `g` have the same coordinate at every index `h` dividing `f g`: by the finite quotient theorem
+the images of `f` and `g` divide the difference of the elements, so the image of `f g` does. -/
+theorem proj_eq_proj_of_isCoprime {f g h : cycloIndex R S} (hfg : (h : R[X]) ∣ f * g)
+    (hcop : IsCoprime (f : R[X]) g) {x y : CycloCompletion R S} (hf : proj f x = proj f y)
+    (hg : proj g x = proj g y) : proj h x = proj h y := by
+  rw [← sub_eq_zero, ← map_sub, proj_eq_zero_iff_dvd] at hf hg ⊢
+  refine (map_dvd (fromPoly R S) hfg).trans ?_
+  rw [map_mul]
+  exact (hcop.map (fromPoly R S : R[X] →+* CycloCompletion R S)).mul_dvd hf hg
 
 @[simp]
 theorem ker_proj_one :
