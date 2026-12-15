@@ -48,7 +48,9 @@ occur in a tensor power of `V`, so the McKay graph is strongly connected and the
 ## Main results
 
 * `FDRep.mcKayMatrix_ρ_eq_finrank_hom`: in `FDRep`, `Mᵢⱼ = dim Hom(Zⱼ, V ⊗ Zᵢ)`.
-* `Representation.mcKayMatrix_mulVec_characterDegree`: `M δ = (dim V) δ`.
+* `Representation.mcKayMatrix_mulVec_characterDegree`: `M δ = (dim V) δ`, and
+  `Representation.mcKayMatrix_map_natCast_mulVec_characterDegree` for the entries cast to a
+  semiring.
 * `Representation.natCast_mcKayMatrix_apply`: `Mᵢⱼ = |G|⁻¹ ∑_g χ_V(g) χᵢ(g) χⱼ(g⁻¹)` in `k`.
 * `Representation.mcKayMatrix_eq_of_character_eq`, `Representation.transpose_mcKayMatrix`,
   `Representation.isSymm_mcKayMatrix`: in characteristic zero `M` depends only on the character,
@@ -96,6 +98,7 @@ noncomputable def mcKayMatrix :
   Matrix.of fun i j ↦ (ρ.tprod (irreducibleRepresentation k i)).intrinsicMultiplicity j
 
 /-- The `(i, j)` entry of the McKay matrix is the multiplicity of `Zⱼ` in `ρ ⊗ Zᵢ`. -/
+@[simp]
 theorem mcKayMatrix_apply (i j : Fin (Nat.card (ConjClasses G))) :
     ρ.mcKayMatrix i j = (ρ.tprod (irreducibleRepresentation k i)).intrinsicMultiplicity j :=
   (rfl)
@@ -108,7 +111,18 @@ theorem mcKayMatrix_mulVec_characterDegree [FiniteDimensional k V] :
   have h := finrank_eq_sum_intrinsicMultiplicity_mul_characterDegree
     (ρ.tprod (irreducibleRepresentation k i))
   rw [finrank_tensorProduct, finrank_fin_fun] at h
-  simpa [mulVec, dotProduct, mcKayMatrix_apply] using h.symm
+  simpa [mulVec, dotProduct] using h.symm
+
+/-- **The degree vector is an eigenvector of the cast McKay matrix**: over any semiring `K`, the
+McKay matrix with entries cast to `K` sends the degree vector `δ` to `(dim ρ) • δ`. -/
+theorem mcKayMatrix_map_natCast_mulVec_characterDegree [FiniteDimensional k V]
+    {K : Type*} [NonAssocSemiring K] :
+    ρ.mcKayMatrix.map (Nat.cast : ℕ → K) *ᵥ (fun i ↦ (characterDegree k i : K)) =
+      (finrank k V : K) • fun i ↦ (characterDegree k i : K) := by
+  funext i
+  have h := (Nat.castRingHom K).map_mulVec ρ.mcKayMatrix (characterDegree k) i
+  rw [ρ.mcKayMatrix_mulVec_characterDegree] at h
+  simpa [Function.comp_def] using h.symm
 
 /-- **The McKay matrix in terms of characters**: in `k`,
 `Mᵢⱼ = |G|⁻¹ ∑_g χ_ρ(g) χᵢ(g) χⱼ(g⁻¹)`, the character pairing of `χ_ρ χᵢ` with `χⱼ`. -/
@@ -230,13 +244,8 @@ theorem posSemidef_finrank_smul_one_sub_mcKayMatrix {K : Type*} [Field K] [Linea
       ρ.mcKayMatrix.map (Nat.cast : ℕ → K)).PosSemidef := by
   refine IsSymm.posSemidef_smul_one_sub_of_pos_eigenvector
     (δ := fun i ↦ (characterDegree k i : K)) ((ρ.isSymm_mcKayMatrix h).map _)
-    (fun i j _ ↦ Nat.cast_nonneg _) (fun i ↦ Nat.cast_pos.mpr (characterDegree_pos k i)) ?_
-  funext i
-  have h := (Nat.castRingHom K).map_mulVec ρ.mcKayMatrix (characterDegree k) i
-  rw [ρ.mcKayMatrix_mulVec_characterDegree] at h
-  simp only [Pi.smul_apply, smul_eq_mul, map_mul, Nat.coe_castRingHom,
-    Function.comp_def] at h
-  exact h.symm
+    (fun i j _ ↦ Nat.cast_nonneg _) (fun i ↦ Nat.cast_pos.mpr (characterDegree_pos k i))
+    ρ.mcKayMatrix_map_natCast_mulVec_characterDegree
 
 end CharZero
 
@@ -323,13 +332,9 @@ theorem finrank_smul_one_sub_mcKayMatrix_mulVec_eq_zero_iff {K : Type*} [Field K
       ∃ c : K, x = c • fun i ↦ (characterDegree ℂ i : K) := by
   set M := (mcKayMatrix V.ρ).map (Nat.cast : ℕ → K)
   set δ : Fin (Nat.card (ConjClasses G)) → K := fun i ↦ (characterDegree ℂ i : K)
-  have hMδ : M *ᵥ δ = (finrank ℂ V : K) • δ := by
-    funext i
-    have h := (Nat.castRingHom K).map_mulVec (mcKayMatrix V.ρ) (characterDegree ℂ) i
-    rw [mcKayMatrix_mulVec_characterDegree] at h
-    simpa [M, δ, Function.comp_def] using h.symm
   have hδ : ((finrank ℂ V : K) • (1 : Matrix _ _ K) - M) *ᵥ δ = 0 := by
-    rw [sub_mulVec, smul_mulVec, one_mulVec, hMδ, sub_self]
+    rw [sub_mulVec, smul_mulVec, one_mulVec, mcKayMatrix_map_natCast_mulVec_characterDegree,
+      sub_self]
   constructor
   · intro hx
     refine eq_smul_of_mulVec_eq_zero (M - (finrank ℂ V : K) • 1) (fun i j hij ↦ ?_)

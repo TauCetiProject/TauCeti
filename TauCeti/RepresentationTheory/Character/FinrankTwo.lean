@@ -45,22 +45,16 @@ theorem det_mul_character_inv_of_finrank_eq_two (ρ : Representation k G V)
     simp at hV
   have : Module.Finite k V := Module.finite_of_finrank_eq_succ hV
   let b : Basis (Fin 2) k V := Module.finBasisOfFinrankEq k V hV
-  set A := LinearMap.toMatrix b b (ρ g) with hA
-  set B := LinearMap.toMatrix b b (ρ g⁻¹) with hB
-  have hAB : A * B = 1 := by
-    rw [hA, hB, ← LinearMap.toMatrix_mul, ← map_mul, mul_inv_cancel, map_one,
-      LinearMap.toMatrix_one]
+  have hAB : LinearMap.toMatrix b b (ρ g) * LinearMap.toMatrix b b (ρ g⁻¹) = 1 := by
+    rw [← LinearMap.toMatrix_mul, ← map_mul]
+    simp
+  simp only [character, LinearMap.trace_eq_matrix_trace k b, ← LinearMap.det_toMatrix b]
+  generalize LinearMap.toMatrix b b (ρ g) = A, LinearMap.toMatrix b b (ρ g⁻¹) = B at hAB ⊢
   -- The adjugate of `A` is `det A • B`, and the adjugate of a `2 × 2` matrix has the same trace.
   have hadj : Matrix.adjugate A = A.det • B := by
-    calc Matrix.adjugate A = Matrix.adjugate A * (A * B) := by rw [hAB, Matrix.mul_one]
-      _ = A.det • B := by rw [← Matrix.mul_assoc, Matrix.adjugate_mul, Matrix.smul_mul,
-          Matrix.one_mul]
-  have htrace : (Matrix.adjugate A).trace = A.trace := by
-    rw [Matrix.adjugate_fin_two, Matrix.trace_fin_two, Matrix.trace_fin_two]
-    simp [add_comm]
-  rw [character, character, ← LinearMap.det_toMatrix b, LinearMap.trace_eq_matrix_trace k b,
-    LinearMap.trace_eq_matrix_trace k b, ← hA, ← hB, ← htrace, hadj, Matrix.trace_smul,
-    smul_eq_mul]
+    simpa [Matrix.mul_assoc, hAB] using congrArg (· * B) (Matrix.adjugate_mul A)
+  simpa [Matrix.adjugate_fin_two, Matrix.trace_fin_two, add_comm] using
+    congrArg Matrix.trace hadj.symm
 
 /-- **Two-dimensional representations of determinant one have characters invariant under
 inversion**: if `ρ g` has determinant one, then `χ(g⁻¹) = χ(g)`. -/
