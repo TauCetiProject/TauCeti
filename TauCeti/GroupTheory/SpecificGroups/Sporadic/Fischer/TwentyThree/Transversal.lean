@@ -134,7 +134,8 @@ private theorem wordImage_succ (f w n : ℕ) :
     wordImage (f + 1) w n =
       if w ≤ 1 then n else wordImage f (w / 2) (syllableImage (w % 2) n) := by
   rcases w with _ | _ | w
-  -- For the words `0` and `1` the inner recursor is at `Nat.sub w 1 = 0` and returns `n`.
+  -- For the words `0` and `1` the inner recursor is at `Nat.sub w 1 = 0` and returns `n`, and
+  -- the condition `w ≤ 1` on the right side is decided to be true.
   · rfl
   · rfl
   · rw [ite_eq_right (by omega)]
@@ -143,7 +144,8 @@ private theorem wordImage_succ (f w n : ℕ) :
     change Nat.force (Nat.div (w + 1 + 1) 2) (fun v ↦
       Nat.force (syllableImage (Nat.mod (w + 1 + 1) 2) n) (wordImage f v)) = _
     rw [Nat.force_eq, Nat.force_eq]
-    -- `Nat.div` and `Nat.mod` are the functions that `/` and `%` unfold to.
+    -- `Nat.div` and `Nat.mod` are the functions that `/` and `%` unfold to, through the
+    -- instances `Nat.instDiv` and `Nat.instMod`; there is no lemma to rewrite with.
     rfl
 
 private theorem word_apply_val (f w : ℕ) (x : Fin 31671) :
