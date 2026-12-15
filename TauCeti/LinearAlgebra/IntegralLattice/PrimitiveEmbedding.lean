@@ -64,6 +64,23 @@ namespace IsPrimitiveEmbedding
 
 variable {f : V →ₗ[ℚ] W} {g : W →ₗ[ℚ] X}
 
+/-- A primitive embedding restricts to a linear map between the integral carriers. -/
+def carrierMap (hf : IsPrimitiveEmbedding L M f) : L →ₗ[ℤ] M :=
+  ((f.restrictScalars ℤ).comp L.carrier.subtype).codRestrict M.carrier
+    (fun x ↦ hf.map_carrier ⟨x, x.property, rfl⟩)
+
+/-- The carrier map is the restriction of the ambient linear map. -/
+@[simp]
+theorem coe_carrierMap_apply (hf : IsPrimitiveEmbedding L M f) (x : L) :
+    (hf.carrierMap x : W) = f x := by
+  rfl
+
+/-- The integral carrier map preserves the integral form. -/
+theorem integralForm_carrierMap (hf : IsPrimitiveEmbedding L M f) (x y : L) :
+    M.integralForm (hf.carrierMap x) (hf.carrierMap y) = L.integralForm x y := by
+  apply Int.cast_injective (α := ℚ)
+  simpa only [integralForm_cast, coe_carrierMap_apply] using hf.map_form x y
+
 /-- The identity is a primitive embedding, including for degenerate lattices. -/
 @[simp]
 theorem id (L : IntegralLattice V) : IsPrimitiveEmbedding L L LinearMap.id := by

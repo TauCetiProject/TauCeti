@@ -32,27 +32,6 @@ public section
 
 namespace TauCeti.IntegralLattice
 
-private noncomputable def antiInvariantIntegralMap :
-    (hyperbolicPlane.orthogonalSum ((2 : ℤ) • enriquesNumericalLattice)) →ₗ[ℤ] k3Lattice := by
-  let T := hyperbolicPlane.orthogonalSum ((2 : ℤ) • enriquesNumericalLattice)
-  exact ((k3EnriquesAntiInvariantMap.restrictScalars ℤ).comp T.carrier.subtype).codRestrict
-      k3Lattice.carrier
-      (fun x ↦ isPrimitiveEmbedding_k3EnriquesAntiInvariantMap.map_carrier
-        ⟨x, x.property, rfl⟩)
-
-@[simp] private theorem antiInvariantIntegralMap_apply
-    (x : hyperbolicPlane.orthogonalSum ((2 : ℤ) • enriquesNumericalLattice)) :
-    (antiInvariantIntegralMap x : _) = k3EnriquesAntiInvariantMap x := rfl
-
-private theorem antiInvariantIntegralMap_integralForm
-    (x y : hyperbolicPlane.orthogonalSum ((2 : ℤ) • enriquesNumericalLattice)) :
-    (hyperbolicPlane.orthogonalSum ((2 : ℤ) • enriquesNumericalLattice)).integralForm x y =
-      k3Lattice.integralForm (antiInvariantIntegralMap x) (antiInvariantIntegralMap y) := by
-  apply Int.cast_injective (α := ℚ)
-  simp only [integralForm_cast]
-  simpa only [antiInvariantIntegralMap_apply] using
-    (isPrimitiveEmbedding_k3EnriquesAntiInvariantMap.map_form x y).symm
-
 private theorem norm_sub_k3EnriquesInvolution (c : k3Lattice)
     (hc : k3Lattice.norm c = -2)
     (horth : k3Lattice.form c (k3EnriquesInvolution c) = 0) :
@@ -80,22 +59,23 @@ private theorem divisibility_antiInvariant_sub (c : k3Lattice)
   have htwo : (2 : ℤ) ∣ (T.divisibility t : ℤ) := by
     apply (T.dvd_divisibility_iff t 2).mpr
     intro w
-    refine ⟨k3Lattice.integralForm c (antiInvariantIntegralMap w), ?_⟩
-    rw [antiInvariantIntegralMap_integralForm]
+    refine ⟨k3Lattice.integralForm c
+      (isPrimitiveEmbedding_k3EnriquesAntiInvariantMap.carrierMap w), ?_⟩
+    rw [← isPrimitiveEmbedding_k3EnriquesAntiInvariantMap.integralForm_carrierMap]
     apply Int.cast_injective (α := ℚ)
     push_cast
     rw [k3Lattice.integralForm_cast, k3Lattice.integralForm_cast,
-      antiInvariantIntegralMap_apply, antiInvariantIntegralMap_apply, ht,
+      IsPrimitiveEmbedding.coe_carrierMap_apply, IsPrimitiveEmbedding.coe_carrierMap_apply, ht,
       k3Lattice_form_sub_involution_antiInvariantMap]
   obtain ⟨w, hw⟩ := isUnimodular_k3Lattice.exists_integralForm_eq_one hp
   obtain ⟨s, hs⟩ := exists_k3EnriquesAntiInvariantMap_eq_sub_k3EnriquesInvolution w
   have hw' : k3Lattice.form ((c : _) - k3EnriquesInvolution c) w = 1 := by
     simpa using congrArg (Int.cast : ℤ → ℚ) hw
   have hts : T.integralForm t s = 2 := by
-    rw [antiInvariantIntegralMap_integralForm]
+    rw [← isPrimitiveEmbedding_k3EnriquesAntiInvariantMap.integralForm_carrierMap]
     apply Int.cast_injective (α := ℚ)
-    rw [k3Lattice.integralForm_cast, antiInvariantIntegralMap_apply,
-      antiInvariantIntegralMap_apply,
+    rw [k3Lattice.integralForm_cast, IsPrimitiveEmbedding.coe_carrierMap_apply,
+      IsPrimitiveEmbedding.coe_carrierMap_apply,
       ht, hs, k3Lattice.isSymm.eq]
     have he := k3Lattice_form_sub_involution_antiInvariantMap w
       (t : (Fin 2 → ℚ) × ((Fin 2 → ℚ) × (Fin 8 → ℚ)))
@@ -125,11 +105,13 @@ theorem exists_antiInvariant_nodalVector_of_orthogonal_root (c : k3Lattice)
   have hp := isEven_k3Lattice.isPrimitive_of_integralNorm_eq_two_mul
     (m := -2) ((Int.squarefree_natAbs (n := (-2 : ℤ))).mp (by
       simpa using Nat.prime_two.squarefree)) (by simpa using hδ)
-  have hft : antiInvariantIntegralMap t = δ := by
+  have hft : isPrimitiveEmbedding_k3EnriquesAntiInvariantMap.carrierMap t = δ := by
     apply Subtype.ext
-    simpa [antiInvariantIntegralMap, δ] using ht
-  refine ⟨t, ht, IsPrimitive.of_map (g := antiInvariantIntegralMap) (hft.symm ▸ hp), ?_, ?_⟩
-  · rw [← T.integralNorm_cast t, integralNorm_apply, antiInvariantIntegralMap_integralForm,
+    simpa [δ] using ht
+  refine ⟨t, ht, IsPrimitive.of_map
+    (g := isPrimitiveEmbedding_k3EnriquesAntiInvariantMap.carrierMap) (hft.symm ▸ hp), ?_, ?_⟩
+  · rw [← T.integralNorm_cast t, integralNorm_apply,
+      ← isPrimitiveEmbedding_k3EnriquesAntiInvariantMap.integralForm_carrierMap,
       ← integralNorm_apply, hft, hδ]
     norm_num
   · exact divisibility_antiInvariant_sub c t ht hp
