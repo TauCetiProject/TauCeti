@@ -66,20 +66,16 @@ namespace Polynomial
 `gcd (f(X), g(X + h)) ≠ 1` for only finitely many `h ∈ ℕ`. -/
 theorem finite_setOf_not_isCoprime_comp_X_add_C [CharZero K] {f g : K[X]} (hf : f ≠ 0)
     (hg : g ≠ 0) : {h : ℕ | ¬IsCoprime f (g.comp (X + C (h : K)))}.Finite := by
-  classical
   -- a common root `α` of `f` and `g(X + h)` in an algebraic closure makes `h` the difference
   -- of the roots `α + h` of `g` and `α` of `f`
   let A := AlgebraicClosure K
-  let S : Finset A :=
-    ((f.aroots A).toFinset ×ˢ (g.aroots A).toFinset).image fun x ↦ x.2 - x.1
-  refine (S.finite_toSet.preimage (Nat.cast_injective (R := A)).injOn).subset fun h hh ↦ ?_
+  refine ((Set.Finite.image2 (· - ·) (g.rootSet_finite A) (f.rootSet_finite A)).preimage
+    (Nat.cast_injective (R := A)).injOn).subset fun h hh ↦ ?_
   obtain ⟨α, hα⟩ := not_forall.1 (mt (isCoprime_iff_aeval_ne_zero_of_isAlgClosed K A f
     (g.comp (X + C (h : K)))).2 hh)
   simp only [not_or, not_not, aeval_comp, map_add, aeval_X, map_natCast] at hα
-  obtain ⟨hf₀, hg₀⟩ := hα
-  simp only [S, Set.mem_preimage, Finset.coe_image, Set.mem_image, Finset.mem_coe,
-    Finset.mem_product, Multiset.mem_toFinset, mem_aroots, Prod.exists]
-  exact ⟨α, α + h, ⟨⟨hf, hf₀⟩, hg, hg₀⟩, add_sub_cancel_left α _⟩
+  exact Set.mem_image2.2 ⟨α + h, (mem_rootSet_of_ne hg).2 hα.2, α, (mem_rootSet_of_ne hf).2 hα.1,
+    add_sub_cancel_left α _⟩
 
 end Polynomial
 
@@ -120,9 +116,10 @@ theorem isGosperPetkovsekForm_zero (p : K[X]) : IsGosperPetkovsekForm p 0 0 1 1 
 namespace GosperForm
 
 /-- The relation `q / p = (a / b) · (c(X + 1) / c)` with `b`, `c` monic, with denominators
-cleared: the triples among which the existence proof minimizes the degrees. -/
+cleared: the triples among which the existence proof minimizes the degrees. Translates are
+written with `Polynomial.taylor` here and in the reductions below. -/
 private def IsRep (p q a b c : K[X]) : Prop :=
-  b.Monic ∧ c.Monic ∧ q * b * c = p * a * c.comp (X + C 1)
+  b.Monic ∧ c.Monic ∧ q * b * c = p * a * taylor 1 c
 
 /-- In a representation of a nonzero `q / p`, the polynomial `a` is nonzero. -/
 private theorem IsRep.ne_zero {p q a b c : K[X]} (hq : q ≠ 0) (hR : IsRep p q a b c) :
@@ -136,29 +133,26 @@ private theorem IsRep.ne_zero {p q a b c : K[X]} (hq : q ≠ 0) (hR : IsRep p q 
 `deg a + deg b`. -/
 private theorem IsRep.reduce_shift {p q a b c u : K[X]} (hR : IsRep p q a b c) (ha : a ≠ 0)
     (h : ℕ) (hu : Irreducible u) (hum : u.Monic) (hua : u ∣ a)
-    (hub : u ∣ b.comp (X + C (h : K))) :
+    (hub : u ∣ taylor (h : K) b) :
     ∃ a' b' c', IsRep p q a' b' c' ∧ a'.natDegree + b'.natDegree < a.natDegree + b.natDegree := by
   obtain ⟨a₁, rfl⟩ := hua
   obtain ⟨w, hw⟩ := hub
-  have hU : u.comp (X + C (-(h : K))) ≠ 0 := comp_X_add_C_ne_zero_iff.2 hu.ne_zero
-  have hb : b = u.comp (X + C (-(h : K))) * w.comp (X + C (-(h : K))) :=
-    eq_comp_mul_comp_of_comp_eq_mul hw
-  have hwm : w.Monic := hum.of_mul_monic_left (hw ▸ hR.1.comp_X_add_C _)
-  refine ⟨a₁, w.comp (X + C (-(h : K))),
-    c * ∏ j ∈ Finset.range h, u.comp (X + C (-(j : K) - 1)),
-    ⟨hwm.comp_X_add_C _, hR.2.1.mul (monic_prod_of_monic _ _ fun j _ ↦ hum.comp_X_add_C _), ?_⟩,
-    ?_⟩
+  have hU : taylor (-(h : K)) u ≠ 0 := mt (taylor_eq_zero _ _).1 hu.ne_zero
+  have hb : b = taylor (-(h : K)) u * taylor (-(h : K)) w := by
+    rw [← taylor_mul, ← hw, taylor_neg_taylor]
+  have hwm : w.Monic := hum.of_mul_monic_left (hw ▸ (leadingCoeff_taylor _ _).trans hR.1)
+  refine ⟨a₁, taylor (-(h : K)) w, c * ∏ j ∈ Finset.range h, taylor (-(j : K) - 1) u,
+    ⟨(leadingCoeff_taylor _ _).trans hwm, hR.2.1.mul
+      (monic_prod_of_monic _ _ fun j _ ↦ (leadingCoeff_taylor _ _).trans hum), ?_⟩, ?_⟩
   · have h0 := hR.2.2
     rw [hb] at h0
-    have htel := taylor_neg_natCast_mul_taylor_one_prod u h
-    simp only [taylor_apply] at htel
     apply mul_left_cancel₀ hU
-    rw [mul_comp]
-    linear_combination (∏ j ∈ Finset.range h, u.comp (X + C (-(j : K) - 1))) * h0 -
-      (p * a₁ * c.comp (X + C 1)) * htel
-  · have hw₀ : w.comp (X + C (-(h : K))) ≠ 0 := comp_X_add_C_ne_zero_iff.2 hwm.ne_zero
+    rw [taylor_mul]
+    linear_combination (∏ j ∈ Finset.range h, taylor (-(j : K) - 1) u) * h0 -
+      (p * a₁ * taylor 1 c) * taylor_neg_natCast_mul_taylor_one_prod u h
+  · have hw₀ : taylor (-(h : K)) w ≠ 0 := mt (taylor_eq_zero _ _).1 hwm.ne_zero
     rw [natDegree_mul hu.ne_zero (right_ne_zero_of_mul ha), hb, natDegree_mul hU hw₀,
-      natDegree_comp_X_add_C]
+      natDegree_taylor]
     have := hu.natDegree_pos
     omega
 
@@ -171,12 +165,12 @@ private theorem IsRep.reduce_left {p q a b c u : K[X]} (hR : IsRep p q a b c) (h
   obtain ⟨c₁, rfl⟩ := huc
   have ha₁ : a₁ ≠ 0 := right_ne_zero_of_mul ha
   have hc₁ : c₁.Monic := hum.of_mul_monic_left hR.2.1
-  refine ⟨a₁ * u.comp (X + C 1), c₁, ⟨hR.1, hc₁, ?_⟩, ?_, ?_⟩
+  refine ⟨a₁ * taylor 1 u, c₁, ⟨hR.1, hc₁, ?_⟩, ?_, ?_⟩
   · have h0 := hR.2.2
-    rw [mul_comp] at h0
+    rw [taylor_mul] at h0
     apply mul_left_cancel₀ hu.ne_zero
     linear_combination h0
-  · rw [natDegree_mul ha₁ (comp_X_add_C_ne_zero_iff.2 hu.ne_zero), natDegree_comp_X_add_C,
+  · rw [natDegree_mul ha₁ (mt (taylor_eq_zero _ _).1 hu.ne_zero), natDegree_taylor,
       natDegree_mul hu.ne_zero ha₁, add_comm]
   · rw [natDegree_mul hu.ne_zero hc₁.ne_zero]
     have := hu.natDegree_pos
@@ -185,25 +179,26 @@ private theorem IsRep.reduce_left {p q a b c u : K[X]} (hR : IsRep p q a b c) (h
 /-- A common factor of `b(X)` and `c(X + 1)` can be removed from `c`, keeping `deg a + deg b`
 and lowering `deg c`. -/
 private theorem IsRep.reduce_right {p q a b c u : K[X]} (hR : IsRep p q a b c)
-    (hu : Irreducible u) (hum : u.Monic) (hub : u ∣ b) (huc : u ∣ c.comp (X + C 1)) :
+    (hu : Irreducible u) (hum : u.Monic) (hub : u ∣ b) (huc : u ∣ taylor 1 c) :
     ∃ b' c', IsRep p q a b' c' ∧ b'.natDegree = b.natDegree ∧ c'.natDegree < c.natDegree := by
   obtain ⟨b₁, rfl⟩ := hub
   obtain ⟨w, hw⟩ := huc
-  have hU : u.comp (X + C (-1)) ≠ 0 := comp_X_add_C_ne_zero_iff.2 hu.ne_zero
-  have hc : c = u.comp (X + C (-1)) * w.comp (X + C (-1)) := eq_comp_mul_comp_of_comp_eq_mul hw
-  have hwm : w.Monic := hum.of_mul_monic_left (hw ▸ hR.2.1.comp_X_add_C 1)
+  have hU : taylor (-1) u ≠ 0 := mt (taylor_eq_zero _ _).1 hu.ne_zero
+  have hc : c = taylor (-1) u * taylor (-1) w := by rw [← taylor_mul, ← hw, taylor_neg_taylor]
+  have hwm : w.Monic := hum.of_mul_monic_left (hw ▸ (leadingCoeff_taylor _ _).trans hR.2.1)
   have hb₁ : b₁.Monic := hum.of_mul_monic_left hR.1
-  refine ⟨b₁ * u.comp (X + C (-1)), w.comp (X + C (-1)),
-    ⟨hb₁.mul (hum.comp_X_add_C _), hwm.comp_X_add_C _, ?_⟩, ?_, ?_⟩
+  refine ⟨b₁ * taylor (-1) u, taylor (-1) w,
+    ⟨hb₁.mul ((leadingCoeff_taylor _ _).trans hum), (leadingCoeff_taylor _ _).trans hwm, ?_⟩,
+    ?_, ?_⟩
   · have h0 := hR.2.2
     rw [hw, hc] at h0
-    rw [comp_X_add_C_comp_X_add_C, neg_add_cancel, C_0, add_zero, comp_X]
+    rw [taylor_taylor, add_neg_cancel, taylor_zero]
     apply mul_left_cancel₀ hu.ne_zero
     linear_combination h0
-  · rw [natDegree_mul hb₁.ne_zero hU, natDegree_comp_X_add_C,
+  · rw [natDegree_mul hb₁.ne_zero hU, natDegree_taylor,
       natDegree_mul hu.ne_zero hb₁.ne_zero, add_comm]
-  · rw [hc, natDegree_mul hU (comp_X_add_C_ne_zero_iff.2 hwm.ne_zero), natDegree_comp_X_add_C,
-      natDegree_comp_X_add_C]
+  · rw [hc, natDegree_mul hU (mt (taylor_eq_zero _ _).1 hwm.ne_zero), natDegree_taylor,
+      natDegree_taylor]
     have := hu.natDegree_pos
     omega
 
@@ -220,17 +215,18 @@ theorem exists_isGosperPetkovsekForm {p : K[X]} (hp : p ≠ 0) (q : K[X]) :
   · exact ⟨0, 1, 1, isGosperPetkovsekForm_zero p⟩
   have hex : ∃ n a b c, IsRep p q a b c ∧ a.natDegree + b.natDegree = n :=
     ⟨_, q * C p.leadingCoeff⁻¹, p * C p.leadingCoeff⁻¹, 1,
-      ⟨monic_mul_leadingCoeff_inv hp, monic_one, by simp only [one_comp, mul_one]; ring⟩, rfl⟩
+      ⟨monic_mul_leadingCoeff_inv hp, monic_one, by rw [taylor_one, C_1]; ring⟩, rfl⟩
   have hex₂ : ∃ m a b c, IsRep p q a b c ∧ a.natDegree + b.natDegree = Nat.find hex ∧
       c.natDegree = m := by
     obtain ⟨a, b, c, h, hn⟩ := Nat.find_spec hex
     exact ⟨_, a, b, c, h, hn, rfl⟩
   obtain ⟨a, b, c, hR, hn, hm⟩ := Nat.find_spec hex₂
   have ha := hR.ne_zero hq
-  have hX1 : (X + 1 : K[X]) = X + C 1 := by rw [C_1]
+  have hX1 : c.comp (X + 1) = taylor 1 c := by rw [taylor_apply, C_1]
   refine ⟨a, b, c, ⟨hR.2.1.ne_zero, by rw [hX1]; exact hR.2.2, fun h ↦ ?_⟩, hR.1, hR.2.1, ?_,
     ?_⟩ <;> by_contra hcop
-  · obtain ⟨u, hu, hum, hua, hub⟩ := exists_monic_irreducible_dvd_of_not_isCoprime hcop
+  · rw [← taylor_apply] at hcop
+    obtain ⟨u, hu, hum, hua, hub⟩ := exists_monic_irreducible_dvd_of_not_isCoprime hcop
     obtain ⟨a', b', c', hR', hlt⟩ := hR.reduce_shift ha h hu hum hua hub
     exact absurd (Nat.find_min' hex ⟨a', b', c', hR', rfl⟩) (by omega)
   · obtain ⟨u, hu, hum, hua, huc⟩ := exists_monic_irreducible_dvd_of_not_isCoprime hcop
