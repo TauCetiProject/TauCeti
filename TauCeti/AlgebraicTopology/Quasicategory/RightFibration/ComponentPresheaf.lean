@@ -51,7 +51,7 @@ variable {E F S T : SSet.{u}} {p : E ⟶ S} {q : F ⟶ T} {x y z : S _⦋0⦌}
 
 variable {g : E ⟶ F} {f : S ⟶ T}
 
-/-- A lift ending at a given point of the target fibre starts in the source fibre. -/
+/-- Each base edge lifts to an edge ending at any prescribed point of its target fibre. -/
 lemma exists_lift_edge (p : E ⟶ S) [HasLiftingProperty Λ[1, 1].ι p]
     (e : Edge x y) (b : (fiber p y : SSet) _⦋0⦌) :
     ∃ (a : (fiber p x : SSet) _⦋0⦌) (l : Edge a.val b.val), p.app _ l.edge = e.edge := by
@@ -60,7 +60,7 @@ lemma exists_lift_edge (p : E ⟶ S) [HasLiftingProperty Λ[1, 1].ι p]
   have he : p.app _ (E.δ 1 l) = x := by rw [δ_naturality_apply, h, e.src_eq]
   exact ⟨basePoint p he, Edge.mk l (coe_basePoint p he).symm hl, h⟩
 
-/-- Two lifts with common target have their sources joined by an edge in the fibre. -/
+/-- Lifts of the same edge with common target have sources joined in the fibre. -/
 lemma nonempty_edge_of_lifts [HasLiftingProperty Λ[2, 2].ι p]
     {a a' : (fiber p x : SSet) _⦋0⦌} {b : E _⦋0⦌} (e : Edge x y)
     (l : Edge a.val b) (l' : Edge a'.val b)
@@ -132,7 +132,6 @@ lemma transportπ₀_comp {e : Edge x y} {f : Edge y z} {g : Edge x z}
 
 /-- The presheaf of components of the fibres, with restriction along each edge
 given by lifting with prescribed target. -/
-@[expose]
 noncomputable def π₀Presheaf : S.HomotopyCategoryᵒᵖ ⥤ Type u :=
   (Truncated.HomotopyCategory.lift (V := (truncation 2).obj S) (D := (Type u)ᵒᵖ)
     (fun x ↦ op (π₀ (fiber p x : SSet)))
@@ -146,7 +145,7 @@ noncomputable def π₀Presheaf : S.HomotopyCategoryᵒᵖ ⥤ Type u :=
 
 @[simp]
 lemma π₀Presheaf_obj_mk (x : S _⦋0⦌) :
-    (π₀Presheaf p).obj (op (HomotopyCategory.mk x)) = π₀ (fiber p x : SSet) := rfl
+    (π₀Presheaf p).obj (op (HomotopyCategory.mk x)) = π₀ (fiber p x : SSet) := (rfl)
 
 @[simp]
 lemma π₀Presheaf_map_homMk (e : Edge x y) :
