@@ -79,10 +79,11 @@ theorem gwKernel_conv_weighted_apply_singleton (ν : Measure ℕ) [IsProbability
   exact hk.symm
 
 /-- One step of the Galton–Watson process whose immigration law is the size-biased offspring law
-shifted down by one: from `a + 1` individuals, the next generation has `b + 1` individuals with
-the probability of the ordinary process multiplied by the new population size and divided by the
-mean total offspring count. Zero and infinite offspring means are allowed; then the immigration
-law is zero and so are both sides. -/
+shifted down by one: from `a` individuals, its next generation has `b` individuals (equivalently,
+one plus the process moves from `a + 1` to `b + 1`) with the probability that the ordinary process
+moves from `a + 1` to `b + 1`, multiplied by `b + 1` and divided by the mean total offspring count
+`(a + 1) m`. Zero and infinite offspring means are allowed; then the immigration law is zero and so
+are both sides. -/
 theorem immigrationKernel_map_weighted_sub_one_apply_singleton (ν : Measure ℕ)
     [IsProbabilityMeasure ν] (a b : ℕ) :
     ν.immigrationKernel ((ν.weighted fun k : ℕ ↦ (k : ℝ≥0)).map (· - 1)) a {b} =
