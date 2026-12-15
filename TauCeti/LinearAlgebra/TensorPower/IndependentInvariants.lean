@@ -10,12 +10,11 @@ public import TauCeti.LinearAlgebra.TensorPower.Symmetric
 import TauCeti.RingTheory.DividedPowerAlgebra.SymmetricTensor
 import TauCeti.LinearAlgebra.TensorProduct.Pi.Basic
 import TauCeti.LinearAlgebra.PiTensorProduct.Flat
-import Mathlib.RingTheory.Flat.Equalizer
 
 /-!
 # Independent permutation invariance in tensor powers
 
-For free coefficient modules, the tensor product of the symmetric submodules embeds in
+Under flatness hypotheses, the tensor product of the symmetric submodules embeds in
 the tensor product of ordinary powers. Its image is the submodule fixed by permutations
 in each block independently. This gives a criterion for lifting constructions, such as
 the determinant insertion, from ordinary tensors to pairs of symmetric tensors.
@@ -49,17 +48,17 @@ theorem mem_range_lTensor_symmetricTensors_subtype_iff [Module.Flat R A]
   rw [← (TensorProduct.piRight R R A (fun _ : Equiv.Perm (Fin n) ↦ ⨂[R]^n M)).map_eq_zero_iff]
   simp [TensorProduct.piRightHom_lTensor_pi, f, funext_iff, sub_eq_zero]
 
-variable [Module.Free R M] [Module.Free R N]
-
 /-- Symmetric tensors of a free module are flat, since their inclusion into the tensor
 power splits. -/
-instance flat_symmetricTensors (n : ℕ) : Module.Flat R (symmetricTensors R M n) := by
+instance flat_symmetricTensors [Module.Free R M] (n : ℕ) :
+    Module.Flat R (symmetricTensors R M n) := by
   obtain ⟨r, hr⟩ := exists_leftInverse_symmetricTensors_subtype (R := R) (M := M) n
   exact Module.Flat.of_retract _ r hr
 
 /-- A tensor is in the image of the tensor product of the symmetric submodules if and only if
 it is fixed by independent permutations of the two blocks. -/
 theorem mem_range_map_symmetricTensors_subtype_iff {m n : ℕ}
+    [Module.Flat R (⨂[R]^m M)] [Module.Flat R (symmetricTensors R N n)]
     (x : (⨂[R]^m M) ⊗[R] (⨂[R]^n N)) :
     x ∈ range (TensorProduct.map
       (symmetricTensors R M m).subtype (symmetricTensors R N n).subtype) ↔

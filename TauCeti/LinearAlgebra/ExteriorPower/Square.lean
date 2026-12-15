@@ -24,6 +24,8 @@ comparing the index set `{(i, j) | i < j}` with Mathlib's index set of two-eleme
 
 ## Main definitions
 
+* `exteriorPower.antisymmetrizeTwo`: antisymmetrization from the exterior square to the binary
+  tensor square, following [Tau Ceti PR #59335](https://github.com/TauCetiProject/TauCeti/pull/59335).
 * `exteriorPower.wedgeTwo`: the projection from the binary tensor square to the exterior square.
 * `LinearMap.IsAlt.exteriorSquareEquiv`: the isomorphism `⋀²M ≃ N` induced by an alternating
   bilinear map carrying the ordered pairs of a basis of `M` to a basis of `N`.
@@ -139,6 +141,28 @@ theorem linearMap_ext_ιMulti_two {N : Type*} [AddCommGroup N] [Module R N]
     {f g : ⋀[R]^2 M →ₗ[R] N}
     (h : ∀ u v : M, f (ιMulti R 2 ![u, v]) = g (ιMulti R 2 ![u, v])) : f = g :=
   linearMap_ext <| AlternatingMap.ext fun v ↦ by rw [← FinVec.etaExpand_eq v]; exact h (v 0) (v 1)
+
+/-- Binary antisymmetrization sends an ordered wedge to the difference of the two
+ordered tensors. -/
+noncomputable def antisymmetrizeTwo : ⋀[R]^2 M →ₗ[R] M ⊗[R] M :=
+  (TauCeti.tensorProductEquivTensorSquare R M).symm.toLinearMap ∘ₗ toTensorPower R M 2
+
+/-- Antisymmetrization on a pure wedge has coefficient one on the first ordering. -/
+@[simp]
+theorem antisymmetrizeTwo_ιMulti (u v : M) :
+    antisymmetrizeTwo (ιMulti R 2 ![u, v]) = u ⊗ₜ v - v ⊗ₜ u := by
+  simp only [antisymmetrizeTwo, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    toTensorPower_ιMulti_two, map_sub, TauCeti.tensorProductEquivTensorSquare_symm_tprod,
+    Equiv.swap_apply_left, Equiv.swap_apply_right, Matrix.cons_val_zero, Matrix.cons_val_one]
+
+/-- Binary antisymmetrization is natural in the coefficient module. -/
+theorem antisymmetrizeTwo_comp_map {N : Type*} [AddCommGroup N] [Module R N]
+    (f : M →ₗ[R] N) :
+    antisymmetrizeTwo ∘ₗ map 2 f = TensorProduct.map f f ∘ₗ antisymmetrizeTwo := by
+  apply linearMap_ext_ιMulti_two
+  intro u v
+  simp only [LinearMap.comp_apply, map_apply_ιMulti_two, antisymmetrizeTwo_ιMulti,
+    map_sub, TensorProduct.map_tmul]
 
 end exteriorPower
 

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.ExteriorPower.Antisymmetrization
+public import TauCeti.LinearAlgebra.ExteriorPower.Square
 public import TauCeti.LinearAlgebra.TensorPower.IndependentInvariants
 public import TauCeti.LinearAlgebra.PiTensorProduct.TensorProduct
 import TauCeti.LinearAlgebra.PiTensorProduct.Flat
@@ -81,11 +81,12 @@ private theorem determinantInsertionAmbient_fixed (x : symmetricTensors R (⋀[R
     Equiv.trans_apply, Equiv.coe_mulLeft, Equiv.coe_mulRight]
   rw [← _root_.mul_assoc τ ρ σ⁻¹]
 
-variable [Module.Free R M]
+variable [Module.Flat R (⨂[R]^n M)] [Module.Flat R (symmetricTensors R M n)]
 
 /-- Insert an exterior-square coefficient into two symmetric factors by antisymmetrizing
 each slot and summing over the permutations of the second block after regrouping. -/
-noncomputable def symmetricDeterminantInsertion (n : ℕ) :
+noncomputable def symmetricDeterminantInsertion (n : ℕ)
+    [Module.Flat R (⨂[R]^n M)] [Module.Flat R (symmetricTensors R M n)] :
     symmetricTensors R (⋀[R]^2 M) n →ₗ[R] symmetricTensors R M n ⊗[R] symmetricTensors R M n :=
   determinantInsertionAmbient.codRestrictOfInjective _
     (Module.Flat.tensorProduct_mapIncl_injective_of_right
@@ -111,17 +112,25 @@ theorem map_subtype_symmetricDeterminantInsertion (x : symmetricTensors R (⋀[R
     determinantInsertionAmbient_apply, regroupAntisymmetrization, LinearMap.comp_apply,
     LinearEquiv.coe_toLinearMap, Submodule.subtype_apply]
 
+private theorem map_subtype_symmetricDeterminantInsertion_of_subsingleton [Subsingleton (Fin n)]
+    (x : symmetricTensors R (⋀[R]^2 M) n) :
+    TensorProduct.map (symmetricTensors R M n).subtype (symmetricTensors R M n).subtype
+        (symmetricDeterminantInsertion n x) =
+      tensorDistribEquiv R (fun _ : Fin n ↦ M) (fun _ ↦ M)
+        (PiTensorProduct.map (fun _ : Fin n ↦ antisymmetrizeTwo) (x : ⨂[R]^n (⋀[R]^2 M))) := by
+  rw [map_subtype_symmetricDeterminantInsertion, Fintype.sum_subsingleton _ (Equiv.refl (Fin n))]
+  simp only [reindex_refl, LinearEquiv.refl_toLinearMap, lTensor_id, LinearMap.id_apply]
+
 /-- The empty tensor maps to the tensor product of the two empty tensors. -/
 @[simp]
-theorem symmetricDeterminantInsertion_zero :
+theorem symmetricDeterminantInsertion_zero
+    [Module.Flat R (⨂[R]^0 M)] [Module.Flat R (symmetricTensors R M 0)] :
     symmetricDeterminantInsertion 0
         ((symmetricTensorsZeroEquiv R (⋀[R]^2 M)).symm 1) =
       (symmetricTensorsZeroEquiv R M).symm 1 ⊗ₜ[R] (symmetricTensorsZeroEquiv R M).symm 1 := by
   apply Module.Flat.tensorProduct_mapIncl_injective_of_right
     (symmetricTensors R _ 0) (symmetricTensors R _ 0)
-  rw [map_subtype_symmetricDeterminantInsertion,
-    Fintype.sum_subsingleton _ (Equiv.refl (Fin 0)), reindex_refl,
-    LinearEquiv.refl_toLinearMap, lTensor_id, LinearMap.id_apply, TensorProduct.map_tmul]
+  rw [map_subtype_symmetricDeterminantInsertion_of_subsingleton, TensorProduct.map_tmul]
   simp only [Submodule.subtype_apply, coe_symmetricTensorsZeroEquiv_symm_apply, algebraMap₀_one,
     gOne_def, PiTensorProduct.map_tprod]
   have h : (fun i : Fin 0 ↦ antisymmetrizeTwo (Fin.elim0 i)) =
@@ -131,7 +140,8 @@ theorem symmetricDeterminantInsertion_zero :
 /-- In degree one, determinant insertion is binary antisymmetrization under the
 degree-one identifications. -/
 @[simp]
-theorem symmetricDeterminantInsertion_one (w : ⋀[R]^2 M) :
+theorem symmetricDeterminantInsertion_one
+    [Module.Flat R (⨂[R]^1 M)] [Module.Flat R (symmetricTensors R M 1)] (w : ⋀[R]^2 M) :
     TensorProduct.congr (symmetricTensorsOneEquiv R M) (symmetricTensorsOneEquiv R M)
       (symmetricDeterminantInsertion 1 ((symmetricTensorsOneEquiv R (⋀[R]^2 M)).symm w)) =
         antisymmetrizeTwo w := by
@@ -139,20 +149,20 @@ theorem symmetricDeterminantInsertion_one (w : ⋀[R]^2 M) :
   have he : (symmetricTensorsOneEquiv R M).toLinearMap =
       e ∘ₗ (symmetricTensors R M 1).subtype :=
     LinearMap.ext fun x ↦ symmetricTensorsOneEquiv_apply x
-  have hd : TensorProduct.map e e ∘ₗ
-        (tensorDistribEquiv R (fun _ : Fin 1 ↦ M) (fun _ ↦ M)).toLinearMap =
-      (TauCeti.TensorPower.oneEquiv R (M ⊗[R] M)).toLinearMap := by
+  have hd (z : ⨂[R]^1 (M ⊗[R] M)) :
+      TensorProduct.map e e (tensorDistribEquiv R (fun _ : Fin 1 ↦ M) (fun _ ↦ M) z) =
+        TauCeti.TensorPower.oneEquiv R (M ⊗[R] M) z := by
+    refine LinearMap.congr_fun (g := (TauCeti.TensorPower.oneEquiv R (M ⊗[R] M)).toLinearMap)
+      (f := TensorProduct.map e e ∘ₗ
+        (tensorDistribEquiv R (fun _ : Fin 1 ↦ M) (fun _ ↦ M)).toLinearMap) ?_ z
     apply PiTensorProduct.ext_tprod_tmul
     intro x y
     simp [e]
-  rw [← LinearEquiv.coe_toLinearMap, TensorProduct.toLinearMap_congr, he,
-    TensorProduct.map_comp, LinearMap.comp_apply, map_subtype_symmetricDeterminantInsertion,
-    Fintype.sum_subsingleton _ (Equiv.refl (Fin 1)), reindex_refl, LinearEquiv.refl_toLinearMap,
-    lTensor_id, LinearMap.id_apply, coe_symmetricTensorsOneEquiv_symm_apply,
-    PiTensorProduct.map_tprod, ← LinearEquiv.coe_toLinearMap, ← LinearMap.comp_apply, hd]
-  simp
+  rw [← LinearEquiv.coe_toLinearMap, TensorProduct.toLinearMap_congr, he, TensorProduct.map_comp,
+    LinearMap.comp_apply, map_subtype_symmetricDeterminantInsertion_of_subsingleton]
+  simp [hd]
 
-omit [Module.Free R M] in
+omit [Module.Flat R (⨂[R]^n M)] [Module.Flat R (symmetricTensors R M n)] in
 private theorem regroupAntisymmetrization_map (f : M →ₗ[R] N)
     (x : symmetricTensors R (⋀[R]^2 M) n) :
     regroupAntisymmetrization (mapSymmetricTensors (exteriorPower.map 2 f) n x) =
@@ -164,9 +174,10 @@ private theorem regroupAntisymmetrization_map (f : M →ₗ[R] N)
     ← PiTensorProduct.map_comp, antisymmetrizeTwo_comp_map]
   rw [PiTensorProduct.map_comp, LinearMap.comp_apply, tensorDistribEquiv_map]
 
-/-- Determinant insertion commutes with linear maps of free coefficient modules, acting
-on the source via the exterior square. -/
-theorem symmetricDeterminantInsertion_map [Module.Free R N]
+/-- Determinant insertion commutes with coefficient maps, acting on the source via the exterior
+square, when the ordinary and symmetric tensor powers are flat. -/
+theorem symmetricDeterminantInsertion_map
+    [Module.Flat R (⨂[R]^n N)] [Module.Flat R (symmetricTensors R N n)]
     (f : M →ₗ[R] N) (x : symmetricTensors R (⋀[R]^2 M) n) :
     symmetricDeterminantInsertion n (mapSymmetricTensors (exteriorPower.map 2 f) n x) =
       TensorProduct.map (mapSymmetricTensors f n) (mapSymmetricTensors f n)
@@ -209,11 +220,9 @@ theorem repr_symmetricDeterminantInsertion_tprod_wedge {ι : Type*}
     apply PiTensorProduct.ext_tprod_tmul
     intro x y
     simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, tensorDistribEquiv_tprod,
-      lTensor_tmul, reindex_tprod, Basis.coord_apply, Basis.tensorProduct_repr_tmul_apply,
-      Basis.piTensorProduct_repr_tprod_apply, smul_eq_mul, B, C, Finset.prod_mul_distrib]
-    congr 1
-    exact Fintype.prod_equiv σ.symm (fun i ↦ b.repr (y (σ.symm i)) (t i))
-      (fun i ↦ b.repr (y i) (t (σ i))) fun i ↦ by rw [σ.apply_symm_apply]
+      lTensor_tmul, Basis.coord_apply, Basis.tensorProduct_repr_tmul_apply,
+      Basis.piTensorProduct_repr_reindex, Basis.piTensorProduct_repr_tprod_apply,
+      Function.comp_apply, smul_eq_mul, B, C, Finset.prod_mul_distrib]
   rw [PiTensorProduct.map_tprod]
   have hw := LinearMap.congr_fun h
     (tprod R fun _ : Fin n ↦ antisymmetrizeTwo (exteriorPower.ιMulti R 2 ![u, v]))
