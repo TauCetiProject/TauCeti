@@ -80,6 +80,82 @@ theorem generatedSeq_add (f : ℝ → E → E) (t₀ h : ℝ) (Y₀ : ℕ → E)
           ∑ j : Fin k, m.α j.castSucc • m.generatedSeq f t₀ h Y₀ (n + j)) := by
   rw [generatedSeq, dite_eq_right (by omega), Nat.add_sub_cancel]
 
+/-- For an explicit method, the residual at `n` is `α_k • Y (n + k)` minus a term that uses
+only the values `Y (n + j)` with `j < k`. -/
+theorem residual_eq_of_isExplicit (hm : m.IsExplicit) (f : ℝ → E → E) (t₀ h : ℝ) (Y : ℕ → E)
+    (n : ℕ) :
+    m.residual f t₀ h Y n =
+      m.α (Fin.last k) • Y (n + k) -
+        (h • ∑ j : Fin k, m.β j.castSucc • f (t₀ + ((n + j : ℕ) : ℝ) * h) (Y (n + j)) -
+          ∑ j : Fin k, m.α j.castSucc • Y (n + j)) := by
+  rw [residual_apply, Fin.sum_univ_castSucc, Fin.sum_univ_castSucc, m.isExplicit_iff.1 hm,
+    zero_smul, add_zero]
+  simp only [Fin.val_castSucc, Fin.val_last]
+  abel
+
+/-- If `m` is explicit and `α_k ≠ 0`, the residual of the generated sequence vanishes. -/
+theorem residual_generatedSeq (hm : m.IsExplicit) (hα : m.α (Fin.last k) ≠ 0)
+    (f : ℝ → E → E) (t₀ h : ℝ) (Y₀ : ℕ → E) (n : ℕ) :
+    m.residual f t₀ h (m.generatedSeq f t₀ h Y₀) n = 0 := by
+  rw [m.residual_eq_of_isExplicit hm, generatedSeq_add, smul_inv_smul₀ hα, sub_self]
+
+/-- If `m` is explicit and `α_k ≠ 0`, a sequence with the starting values `Y₀` below `k` and
+vanishing residual at every index is the generated sequence. -/
+theorem eq_generatedSeq (hm : m.IsExplicit) (hα : m.α (Fin.last k) ≠ 0)
+    {f : ℝ → E → E} {t₀ h : ℝ} {Y₀ Y : ℕ → E} (h₀ : ∀ i < k, Y i = Y₀ i)
+    (hY : ∀ n, m.residual f t₀ h Y n = 0) : Y = m.generatedSeq f t₀ h Y₀ := by
+  funext n
+  induction n using Nat.strong_induction_on with
+  | _ n ih =>
+    rcases lt_or_ge n k with hn | hn
+    · rw [h₀ n hn, m.generatedSeq_of_lt f t₀ h Y₀ hn]
+    · obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le' hn
+      have hj (j : Fin k) : Y (n + j) = m.generatedSeq f t₀ h Y₀ (n + j) :=
+        ih _ (by have := j.isLt; omega)
+      have hrec := hY n
+      rw [m.residual_eq_of_isExplicit hm, sub_eq_zero] at hrec
+      rw [generatedSeq_add]
+      simp only [← hj]
+      rw [← hrec, inv_smul_smul₀ hα]
+
+/-- If `m` is explicit and `α_k ≠ 0`, then for any starting values `Y₀` exactly one sequence
+agrees with `Y₀` below `k` and has vanishing residual at every index. -/
+theorem existsUnique_residual_eq_zero (hm : m.IsExplicit) (hα : m.α (Fin.last k) ≠ 0)
+    (f : ℝ → E → E) (t₀ h : ℝ) (Y₀ : ℕ → E) :
+    ∃! Y : ℕ → E, (∀ i < k, Y i = Y₀ i) ∧ ∀ n, m.residual f t₀ h Y n = 0 :=
+  ⟨m.generatedSeq f t₀ h Y₀,
+    ⟨fun _ hi ↦ m.generatedSeq_of_lt f t₀ h Y₀ hi, m.residual_generatedSeq hm hα f t₀ h Y₀⟩,
+    fun _ hY ↦ m.eq_generatedSeq hm hα hY.1 hY.2⟩
+
+/-- The residual is linear in the coefficients: if `m.α = a • m₁.α + b • m₂.α` and
+`m.β = a • m₁.β + b • m₂.β`, then the residual of `m` is `a` times the residual of `m₁` plus
+`b` times the residual of `m₂`. -/
+theorem residual_eq_smul_add_smul {m₁ m₂ : LinearMultistepMethod k} {a b : ℝ}
+    (hα : m.α = a • m₁.α + b • m₂.α) (hβ : m.β = a • m₁.β + b • m₂.β) (f : ℝ → E → E)
+    (t₀ h : ℝ) (Y : ℕ → E) (n : ℕ) :
+    m.residual f t₀ h Y n = a • m₁.residual f t₀ h Y n + b • m₂.residual f t₀ h Y n := by
+  simp only [residual_apply, hα, hβ, Pi.add_apply, Pi.smul_apply, smul_eq_mul, add_smul,
+    mul_smul, Finset.sum_add_distrib, ← Finset.smul_sum]
+  module
+
+/-- For a field `g` that does not depend on the state, the residual of `Y` is the linear
+term `∑ j, α_j • Y (n + j)` plus the residual of the zero sequence. -/
+theorem residual_eq_sum_add_residual_zero (g : ℝ → E) (t₀ h : ℝ) (Y : ℕ → E) (n : ℕ) :
+    m.residual (fun t _ ↦ g t) t₀ h Y n =
+      (∑ j : Fin (k + 1), m.α j • Y (n + j)) + m.residual (fun t _ ↦ g t) t₀ h 0 n := by
+  rw [residual_apply, residual_apply]
+  simp only [Pi.zero_apply, smul_zero, Finset.sum_const_zero, zero_sub]
+  abel
+
+-- The explicit Euler method generates `Y (n + 1) = Y n + h • f (t₀ + n * h) (Y n)`.
+example (f : ℝ → E → E) (t₀ h : ℝ) (Y₀ : ℕ → E) (n : ℕ) :
+    let m : LinearMultistepMethod 1 := ⟨![-1, 1], ![1, 0]⟩
+    m.generatedSeq f t₀ h Y₀ (n + 1) =
+      m.generatedSeq f t₀ h Y₀ n + h • f (t₀ + (n : ℝ) * h) (m.generatedSeq f t₀ h Y₀ n) := by
+  intro m
+  rw [generatedSeq_add]
+  simp [m, add_comm]
+
 end LinearMultistepMethod
 
 end TauCeti
