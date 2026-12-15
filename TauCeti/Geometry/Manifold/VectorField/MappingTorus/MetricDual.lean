@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.Instances.MappingTorus.Riemannian
 public import TauCeti.Geometry.Manifold.Riemannian.OneForm.Basic
 public import TauCeti.Geometry.Manifold.VectorField.MappingTorus.ReturnDerivative
-import TauCeti.Geometry.Manifold.IntegralCurve.Basic
 import TauCeti.Geometry.Manifold.Riemannian.OneForm.PrescribedDual
 import TauCeti.Geometry.Manifold.Riemannian.Prod.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Basic
@@ -44,8 +43,6 @@ at time `s` exactly when `s` is a multiple of the least period of `x` under `φ`
   metric with `(dt)♯ = T`.
 * `TauCeti.SmoothMappingTorus.metricDual_timeForm_productMetric`: for an isometry, `dt² + g` is
   such a metric.
-* `TauCeti.SmoothMappingTorus.flowOf_neg_timeVectorField`: the flow of `-T` is the suspension flow
-  run backwards.
 * `TauCeti.SmoothMappingTorus.flowOf_neg_metricDual_timeForm`: the negative dual flow of `dt` is
   the suspension flow run backwards.
 * `TauCeti.SmoothMappingTorus.isFixedPt_flowOf_neg_metricDual_timeForm_mk_iff`: its periods at
@@ -111,25 +108,14 @@ theorem metricDual_timeForm_productMetric [RiemannianBundle (fun x : M ↦ Tange
   refine ((productMetric Φ).inner_eq (mk Φ.toDiffeomorph t x) _ _).trans ?_
   rw [productMetric_inner_mfderiv_uncurry_mk, Manifold.inner_tangentSpace_prod,
     ContinuousLinearEquiv.apply_symm_apply, Manifold.inner_tangentSpace_vectorSpace]
-  simp only [inner_zero_left, add_zero]
-  -- The tangent vectors of `ℝ` are real numbers, and `fromTangentSpace` is the identity on them.
-  exact (Real.inner_apply _ _).trans (one_mul _)
+  rw [inner_zero_left, add_zero, Real.inner_apply, NormedSpace.fromTangentSpace_apply,
+    NormedSpace.fromTangentSpace_apply]
+  exact one_mul _
 
 /-! ### The negative dual flow of the time form -/
 
-variable (φ : M ≃ₘ⟮I, I⟯ M) [I.Boundaryless]
-
-omit [FiniteDimensional ℝ E] in
-/-- **The flow of `-T` is the suspension flow run backwards**: `flowOf (-T) s [t, x] = [t - s, x]`.
--/
-@[simp high]
-theorem flowOf_neg_timeVectorField (s : ℝ) (y : SmoothMappingTorus φ) :
-    flowOf (-timeVectorField φ) s y = flow φ (-s) y := by
-  simpa using flowOf_eq_of_isMIntegralCurve
-    ((contMDiff_timeVectorField (n := 1) φ).neg_section) (isMIntegralCurve_flow φ y).comp_neg s
-
-variable [RiemannianBundle (fun y : SmoothMappingTorus φ ↦ TangentSpace (𝓘(ℝ).prod I) y)]
-  {φ}
+variable {φ : M ≃ₘ⟮I, I⟯ M} [I.Boundaryless]
+  [RiemannianBundle (fun y : SmoothMappingTorus φ ↦ TangentSpace (𝓘(ℝ).prod I) y)]
 
 /-- **The negative dual flow of the time form is the suspension flow run backwards**, for a metric
 in which the suspension field is the dual of the time form. -/

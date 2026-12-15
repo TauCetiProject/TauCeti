@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Flow.Complete
 public import TauCeti.Geometry.Manifold.Flow.ReturnDerivative
 public import TauCeti.Geometry.Manifold.VectorField.MappingTorus.Linearization
 import TauCeti.Geometry.Manifold.Flow.Monodromy
+import TauCeti.Geometry.Manifold.IntegralCurve.Basic
 import TauCeti.LinearAlgebra.Eigenspace.Transport
 
 /-!
@@ -45,6 +46,8 @@ reflection `x ↦ -x` of the line.
 ## Main results
 
 * `TauCeti.SmoothMappingTorus.flowOf_timeVectorField`: the flow of `T` is the suspension flow.
+* `TauCeti.SmoothMappingTorus.flowOf_neg_timeVectorField`: the flow of `-T` is the suspension flow
+  run backwards.
 * `TauCeti.SmoothMappingTorus.isCompleteVectorField_timeVectorField`: `T` is complete.
 * `TauCeti.SmoothMappingTorus.exists_linearEquiv_normalReturnDerivative_timeVectorField`: the
   normal return derivative of the closed orbit through a periodic point `x` of period `d` is
@@ -101,6 +104,14 @@ theorem flowOf_timeVectorField (s : ℝ) (y : SmoothMappingTorus φ) :
     flowOf (timeVectorField φ) s y = flow φ s y := by
   simpa using flowOf_eq_of_isMIntegralCurve (contMDiff_timeVectorField φ)
     (isMIntegralCurve_flow φ y) s
+
+/-- **The flow of `-T` is the suspension flow run backwards**: `flowOf (-T) s [t, x] = [t - s, x]`.
+-/
+@[simp high]
+theorem flowOf_neg_timeVectorField (s : ℝ) (y : SmoothMappingTorus φ) :
+    flowOf (-timeVectorField φ) s y = flow φ (-s) y := by
+  simpa using flowOf_eq_of_isMIntegralCurve
+    ((contMDiff_timeVectorField (n := 1) φ).neg_section) (isMIntegralCurve_flow φ y).comp_neg s
 
 /-- At a periodic point `x` of `φ` of period `d`, the flow of the suspension vector field returns
 `[t, x]` to itself at time `d`. -/
