@@ -298,9 +298,12 @@ theorem mem_linHom_invariants_iff_rankOneCharacter_smul (rho : Representation k 
       ∀ g, sigma g (f (e.symm 1)) = rankOneCharacter rho e g • f (e.symm 1) := by
   simp only [mem_invariants, e.linearMap_ext_iff, linHom_apply_apply_symm_one]
   refine forall_congr' fun g ↦ ?_
-  rw [← MonoidHom.coe_toHomUnits _ g⁻¹, map_inv,
-    ← MonoidHom.coe_toHomUnits (rankOneCharacter rho e) g, ← Units.smul_def, ← Units.smul_def]
-  exact inv_smul_eq_iff
+  -- `κ(g⁻¹)` acts as the inverse of the unit `κ(g)`.
+  have hinv (x y : P) :
+      rankOneCharacter rho e g⁻¹ • x = y ↔ x = rankOneCharacter rho e g • y := by
+    simpa [Units.smul_def, ← map_inv, -rankOneCharacter_apply] using
+      inv_smul_eq_iff (g := (rankOneCharacter rho e).toHomUnits g) (a := x) (b := y)
+  exact hinv _ _
 
 end Representation
 
