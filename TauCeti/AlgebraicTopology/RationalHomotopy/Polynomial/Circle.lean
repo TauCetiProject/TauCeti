@@ -53,6 +53,17 @@ variable {R}
 theorem differential_apply (p : functions R) : differential R p = derivative (p : R[X]) := by
   simp [differential]
 
+/-- The only periodic functions with zero derivative are constants. -/
+theorem differential_eq_zero_iff [HasUniqueDiv R] (p : functions R) :
+    differential R p = 0 ↔ ∃ c : R, (p : R[X]) = C c := by
+  constructor
+  · intro hp
+    have hp' : derivative (p : R[X]) = 0 := by
+      simpa only [differential_apply] using hp
+    exact ⟨(p : R[X]).coeff 0, eq_C_of_derivative_eq_zero hp'⟩
+  · rintro ⟨c, hc⟩
+    rw [differential_apply, hc, derivative_C]
+
 end Derivative
 
 section Period
@@ -122,15 +133,6 @@ theorem exists_primitive_add_period (q : K[X]) :
   have h : period K (q - C (period K q)) = 0 := by simp
   obtain ⟨p, hp⟩ := (exists_primitive_iff _).mpr h
   exact ⟨p, by rw [hp, sub_add_cancel]⟩
-
-/-- The only periodic functions with zero derivative are constants. -/
-theorem differential_eq_zero_iff (p : functions K) :
-    differential K p = 0 ↔ ∃ c : K, (p : K[X]) = C c := by
-  constructor
-  · intro hp
-    exact ⟨(p : K[X]).coeff 0, eq_C_of_derivative_eq_zero hp⟩
-  · rintro ⟨c, hc⟩
-    simp [hc]
 
 /-- Period is the canonical coordinate on the one-dimensional cokernel of the derivative. -/
 noncomputable def cohomologyOneEquiv :
