@@ -82,7 +82,9 @@ from bounded thresholds is integrable. For measures on the nonnegative half-line
 of the shifted tail is the extended integral of a truncated difference. A finite first moment
 therefore makes every shifted tail integrable. For measures on `ℝ`, the stop-loss transform
 `∫ (x - t)⁺` equals the integral of the shifted tail; integrability of the positive part
-also gives integrability of that tail, without requiring the measure to be finite.
+also gives integrability of that tail, without requiring the measure to be finite. For a finite
+measure, the increments of the reflected transform `z ↦ ∫ (-x - z)⁺` are bounded below and above by
+the measures of left half-lines.
 
 Finally, an affine domination `μ s ≤ c * ν s + δ` of measures on all measurable sets extends to
 the integrals of functions with values in `[0, 1]`, with the constant `δ` paid once. This follows
@@ -150,6 +152,11 @@ maximal operators, such as maximal martingale transforms, into `Lᵖ` bounds.
   integrability criteria for positive real-power moments.
 * `MeasureTheory.Integrable.integral_max_sub_zero_eq_integral_measureReal_Ioi` — the stop-loss
   formula `∫ (x - t)⁺ dρ = ∫ s in Ioi 0, ρ.real (Ioi (t + s))` when `(x - t)⁺` is integrable;
+* `MeasureTheory.integrable_max_neg_sub_iff`,
+  `MeasureTheory.Integrable.mul_measureReal_Iic_le_integral_max_neg_sub_sub` and
+  `MeasureTheory.Integrable.integral_max_neg_sub_sub_le_mul_measureReal_Iio` — for a finite
+  measure with integrable negative part, `∫ (-x - z')⁺ dμ - ∫ (-x - z)⁺ dμ` lies between
+  `(z - z') μ (-∞, -z]` and `(z - z') μ (-∞, -z')`;
 * `TauCeti.lintegral_le_mul_lintegral_add_of_forall_measure_le` — affine domination of measures
   extends from sets to functions with values at most `1`;
 * `TauCeti.lintegral_div_rpow_le_of_measure_lt_le` — a distributional domination
@@ -1303,3 +1310,64 @@ theorem integrableOn_measureReal_Ioi_add {ρ : Measure ℝ} {t : ℝ}
   exact integrable_toReal_of_lintegral_ne_top hm.aemeasurable hfin.ne
 
 end MeasureTheory.Integrable
+
+namespace MeasureTheory
+
+/-- For a finite measure on `ℝ`, the function `x ↦ (-x - z)⁺` is integrable exactly when the
+negative part `x ↦ (-x)⁺` is: the two differ by at most `|z|`. -/
+theorem integrable_max_neg_sub_iff {μ : Measure ℝ} [IsFiniteMeasure μ] (z : ℝ) :
+    Integrable (fun x ↦ max (-x - z) 0) μ ↔ Integrable (fun x ↦ max (-x) 0) μ := by
+  -- moving the threshold from `a` to `b` changes the positive part by at most `|a - b|`
+  have key {a b : ℝ} (h : Integrable (fun x ↦ max (-x - a) 0) μ) :
+      Integrable (fun x ↦ max (-x - b) 0) μ := by
+    refine (h.add (integrable_const |a - b|)).mono' (by fun_prop) (ae_of_all _ fun x ↦ ?_)
+    rw [Real.norm_of_nonneg (le_max_right _ _), Pi.add_apply]
+    exact max_le (by linarith [le_max_left (-x - a) 0, le_abs_self (a - b)]) (by positivity)
+  constructor <;> intro h
+  · simpa only [sub_zero] using key (b := 0) h
+  · exact key (a := 0) (by simpa only [sub_zero] using h)
+
+namespace Integrable
+
+variable {μ : Measure ℝ} [IsFiniteMeasure μ]
+
+/-- **Lower bound for an increment of `z ↦ ∫ (-x - z)⁺ dμ`.** For a finite measure on `ℝ` with
+integrable negative part and all `z`, `z'`, the integral at `z'` exceeds the integral at `z` by at
+least `(z - z') μ (-∞, -z]`. -/
+theorem mul_measureReal_Iic_le_integral_max_neg_sub_sub
+    (hμ : Integrable (fun x : ℝ ↦ max (-x) 0) μ) (z z' : ℝ) :
+    (z - z') * μ.real (Iic (-z)) ≤
+      ∫ x, max (-x - z') 0 ∂μ - ∫ x, max (-x - z) 0 ∂μ := by
+  have hint (y : ℝ) := (integrable_max_neg_sub_iff (μ := μ) y).2 hμ
+  rw [← integral_sub (hint z') (hint z), mul_comm, ← smul_eq_mul,
+    ← integral_indicator_const _ measurableSet_Iic]
+  refine integral_mono ((integrable_const _).indicator measurableSet_Iic)
+    ((hint z').sub (hint z)) fun x ↦ ?_
+  simp only [indicator_apply, mem_Iic]
+  split_ifs with hx
+  · rw [max_eq_left (by linarith : 0 ≤ -x - z)]
+    linarith [le_max_left (-x - z') 0]
+  · rw [max_eq_right (by linarith : -x - z ≤ 0), sub_zero]
+    exact le_max_right _ _
+
+/-- **Upper bound for an increment of `z ↦ ∫ (-x - z)⁺ dμ`.** For a finite measure on `ℝ` with
+integrable negative part and all `z`, `z'`, the integral at `z'` exceeds the integral at `z` by at
+most `(z - z') μ (-∞, -z')`. -/
+theorem integral_max_neg_sub_sub_le_mul_measureReal_Iio
+    (hμ : Integrable (fun x : ℝ ↦ max (-x) 0) μ) (z z' : ℝ) :
+    ∫ x, max (-x - z') 0 ∂μ - ∫ x, max (-x - z) 0 ∂μ ≤ (z - z') * μ.real (Iio (-z')) := by
+  have hint (y : ℝ) := (integrable_max_neg_sub_iff (μ := μ) y).2 hμ
+  rw [← integral_sub (hint z') (hint z), mul_comm, ← smul_eq_mul,
+    ← integral_indicator_const _ measurableSet_Iio]
+  refine integral_mono ((hint z').sub (hint z))
+    ((integrable_const _).indicator measurableSet_Iio) fun x ↦ ?_
+  simp only [indicator_apply, mem_Iio]
+  split_ifs with hx
+  · rw [max_eq_left (by linarith : 0 ≤ -x - z')]
+    linarith [le_max_left (-x - z) 0]
+  · rw [max_eq_right (by linarith : -x - z' ≤ 0), zero_sub, neg_nonpos]
+    exact le_max_right _ _
+
+end Integrable
+
+end MeasureTheory

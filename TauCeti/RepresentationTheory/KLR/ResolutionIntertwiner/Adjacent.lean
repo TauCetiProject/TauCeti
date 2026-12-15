@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.KLR.ResolutionIntertwiner.Basic
+public import TauCeti.RepresentationTheory.KLR.ResolutionIntertwiner.Locality
 import Mathlib.Tactic.NoncommRing
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Data.Fin.VecNotation
@@ -15,8 +15,9 @@ import TauCeti.Data.Fin.VecNotation
 
 The universal three-strand identity `ψ₁ g₂ g₁ = g₂ g₁ ψ₂` moves a crossing past two
 consecutive resolution intertwiners. Its images under algebra homomorphisms give the local
-crossing compatibility needed for the reverse map in the cyclotomic resolution. The result
-holds over every commutative coefficient ring and for all parameters.
+crossing compatibility needed for the reverse map in the cyclotomic resolution. The identity
+is also available at every consecutive triple of strands. All results hold over every
+commutative coefficient ring and for all parameters.
 
 ## References
 
@@ -89,11 +90,6 @@ private theorem pair_component (a b c : I) :
       Matrix.cons_val]
   · simp only [hab, ↓reduceIte, mul_assoc, hgp]
 
-private theorem sameColorIdempotent_three_eq_diagonal (r : Fin 2) :
-    sameColorIdempotent (n := 3) P r =
-    diagonal (fun i => if i ⟨r, by omega⟩ = i ⟨r + 1, by omega⟩ then 1 else 0) := by
-  simp [sameColorIdempotent_def, diagonal_def, ite_smul]
-
 private theorem psi_zero_mul_y_zero_assoc (z : QuiverHeckeAlgebra P 3) :
     psi 0 * (y 0 * z) = y 1 * (psi 0 * z) - sameColorIdempotent P 0 * z := by
   apply eq_sub_of_add_eq
@@ -114,7 +110,7 @@ private theorem psi_zero_mul_y_two_assoc (z : QuiverHeckeAlgebra P 3) :
 local macro "normalize_resolution_dots" p:term : tactic => `(tactic| (
   simp [sub_mul, mul_sub, add_mul, mul_add, pow_two, mul_assoc,
     psi_zero_mul_y_zero_assoc, psi_zero_mul_y_one_assoc, psi_zero_mul_y_two_assoc,
-    sameColorIdempotent_three_eq_diagonal, diagonal_mul_y_assoc, diagonal_mul_psi_assoc,
+    sameColorIdempotent_eq_diagonal, diagonal_mul_y_assoc, diagonal_mul_psi_assoc,
     diagonal_mul_e,
     Function.comp_apply, Equiv.swap_apply_def]
   noncomm_ring [(commute_y (P := $p) (n := 3) 1 0).left_comm,
@@ -177,9 +173,7 @@ private theorem adjacent_outside_equal (a b : I) (hab : a ≠ b) :
       orderedProdEval ![y 2, y 1] (P.Q a b) * e ![a, b, a] := by
     rw [← mul_assoc, psi_mul_self_mul_e]
     simp only [Fin.val_one, Nat.reduceAdd, Fin.reduceFinMk, Matrix.cons_val]
-    rw [← P.rename_swap_Q a b, ← Matrix.comp_vec2, orderedProdEval_rename_of_pairwise_commute
-      (x := y ∘ ![1, 2]) (fun _ _ _ => commute_y _ _), Function.comp_assoc,
-      Matrix.cons_cons_comp_swap_zero_one, Matrix.comp_vec2]
+    rw [P.orderedProdEval_Q_swap (commute_y _ _)]
   -- The remaining identity is the braid-defect cancellation, multiplied by the dot difference.
   suffices hc :
       (y 2 - y 0) * (((y 2 - y 0) *
@@ -225,5 +219,17 @@ theorem psi_mul_resolutionIntertwiner_mul_resolutionIntertwiner_three :
       exact adjacent_outside_equal a b hab
     · simp only [hab, hac, ↓reduceIte]
       simpa only [hac, ↓reduceIte, sub_zero, mul_assoc] using psi_braid_three (P := P) a b c
+
+variable {n : ℕ}
+
+/-- The three-strand crossing identity placed at any consecutive triple of strands. -/
+theorem psi_mul_resolutionIntertwiner_mul_resolutionIntertwiner (r : ℕ) (h : r + 2 < n) :
+    psi (P := P) (n := n) ⟨r, by omega⟩ * resolutionIntertwiner P ⟨r + 1, by omega⟩ *
+        resolutionIntertwiner P ⟨r, by omega⟩ =
+      resolutionIntertwiner P ⟨r + 1, by omega⟩ * resolutionIntertwiner P ⟨r, by omega⟩ *
+        psi ⟨r + 1, by omega⟩ := by
+  have he := congrArg (blockMap P r 3 n (by omega))
+    (psi_mul_resolutionIntertwiner_mul_resolutionIntertwiner_three (P := P))
+  simpa using he
 
 end TauCeti.KLR.QuiverHeckeAlgebra

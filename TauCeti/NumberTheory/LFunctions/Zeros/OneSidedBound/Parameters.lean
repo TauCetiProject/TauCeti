@@ -30,8 +30,9 @@ exponent `s : ℕ` then determines the numbers
 
 This file proves the elementary facts about them: `d ≡ 7 (mod 8)` and `d > 64`; the bounds
 `27 s < l₀ s ≤ 81 s`; every prime `p` of `q₁ s` divides `q₀`, divides `(d + 1) / 4` and has
-`(p / d) = 1` (by reciprocity for the Jacobi symbol, since `d ≡ -1 (mod 4p)`), so a prime with
-`(p / d) ≠ 1` is at least `11`; `q₁ s` is prime to `d` and `q₁ s · d ∣ q₂ s`;
+`(p / d) = 1` (by reciprocity for the Jacobi symbol, since `d ≡ -1 (mod 4p)`). Every positive
+integer with Legendre symbol different from `1` is at least `11`, and at least `13` if `11` splits.
+Moreover, `q₁ s` is prime to `d` and `q₁ s · d ∣ q₂ s`;
 `2 ^ (s + 6) ≤ q₂ s`, so `8 · 2 ^ e < q₂ s` for `e ≤ s + 2`; and no power of `d` is `-1`
 modulo `q₀`, since `d ^ 2 ≡ 1` but `d ≢ -1`.
 
@@ -55,6 +56,10 @@ modulo `q₀`, since `d ^ 2 ≡ 1` but `d ≢ -1`.
   `Parameters.primeFactors_towerDeg_subset`, `Parameters.four_mul_dvd_d_add_one`,
   `Parameters.dvd_d_add_one_div_four`, `Parameters.q₁_dvd_norm_pow`,
   `Parameters.legendreSym_eq_one_of_dvd_q₁`, `Parameters.eleven_le_of_legendreSym_ne_one`.
+* `Parameters.legendreSym_eq_one_of_dvd_q₀`: every divisor of the base modulus has symbol `1`.
+  In particular, `11` splits whenever `11 ∣ q₀`.
+* `Parameters.thirteen_le_of_legendreSym_ne_one`: if `11` splits, every positive integer with
+  Legendre symbol different from `1` is at least `13`.
 * `Parameters.coprime_q₁_d`, `Parameters.q₁_mul_d_dvd_q₂`, `Parameters.q₂_pos`.
 * `Parameters.two_pow_add_six_le_q₂`, `Parameters.eight_mul_two_pow_lt_q₂`: `2 ^ (s + 6) ≤ q₂ s`,
   so `8 · 2 ^ e < q₂ s` for `e ≤ s + 2`.
@@ -321,22 +326,34 @@ theorem legendreSym_eq_one_of_dvd_q₁ {n s : ℕ} (h : n ∣ P.q₁ s) : legend
     rw [Nat.cast_mul, legendreSym.mul, ha (dvd_of_mul_right_dvd h),
       hb (dvd_of_mul_left_dvd h), one_mul]
 
+/-- Every divisor of the base modulus has Legendre symbol `1`. -/
+theorem legendreSym_eq_one_of_dvd_q₀ {n : ℕ} (h : n ∣ P.q₀) : legendreSym P.d n = 1 :=
+  P.legendreSym_eq_one_of_dvd_q₁ (h.trans (P.q₀_dvd_q₁ 0))
+
 /-- A prime that does not split is a unit modulo the base level: every prime dividing the
 base level has Legendre symbol `1`. -/
 theorem isUnit_natCast_of_legendreSym_ne_one (P : Parameters) {p : ℕ} (hp : p.Prime)
     (hχ : legendreSym P.d p ≠ 1) : IsUnit (p : ZMod P.q₀) :=
-  ZMod.isUnit_prime_of_not_dvd hp
-    (fun h ↦ hχ (P.legendreSym_eq_one_of_dvd_q₁ (s := 0) (h.trans (P.q₀_dvd_q₁ 0))))
+  ZMod.isUnit_prime_of_not_dvd hp fun h ↦ hχ (P.legendreSym_eq_one_of_dvd_q₀ h)
 
-/-- A prime `p` with `(p / d) ≠ 1` is at least `11`: the primes below `11` divide `q₀`. -/
-theorem eleven_le_of_legendreSym_ne_one {p : ℕ} (hp : p.Prime) (h : legendreSym P.d p ≠ 1) :
-    11 ≤ p := by
+/-- Every positive integer with Legendre symbol different from `1` is at least `11`, since
+the positive integers below `11` all divide `5040`. -/
+theorem eleven_le_of_legendreSym_ne_one {n : ℕ} (hn : n ≠ 0) (hχ : legendreSym P.d n ≠ 1) :
+    11 ≤ n := by
   by_contra! hlt
-  -- the primes below `11` are `2, 3, 5, 7`, all factors of `1680`
-  have h₁ : p ∣ 1680 := by
-    revert hp
-    interval_cases p <;> norm_num
-  exact h (P.legendreSym_eq_one_of_dvd_q₁ (s := 0) ((h₁.trans P.dvd_q₀).trans (P.q₀_dvd_q₁ 0)))
+  have hdvd : n ∣ 5040 := by interval_cases n <;> norm_num at *
+  exact hχ (P.legendreSym_eq_one_of_dvd_q₁ (hdvd.trans (P.five_thousand_forty_dvd_q₁ 0)))
+
+/-- If `11` splits, every positive integer with Legendre symbol different from `1` is at
+least `13`. In particular, this holds when `11 ∣ q₀`, since then `11 ∣ q₁(0)`. -/
+theorem thirteen_le_of_legendreSym_ne_one (h₁₁ : legendreSym P.d 11 = 1) {n : ℕ}
+    (hn : n ≠ 0) (hχ : legendreSym P.d n ≠ 1) : 13 ≤ n := by
+  by_contra! hlt
+  have hle := P.eleven_le_of_legendreSym_ne_one hn hχ
+  obtain rfl | rfl : n = 11 ∨ n = 12 := by omega
+  · exact hχ (by exact_mod_cast h₁₁)
+  · exact hχ (P.legendreSym_eq_one_of_dvd_q₁
+      ((by decide : 12 ∣ 5040).trans (P.five_thousand_forty_dvd_q₁ 0)))
 
 /-- `q₁ s` is prime to `d`. -/
 theorem coprime_q₁_d (s : ℕ) : (P.q₁ s).Coprime P.d := by

@@ -88,8 +88,8 @@ and the fpqc topology.
 * [Stacks Project, Theorem 59.24.1 (03P8)](https://stacks.math.columbia.edu/tag/03P8), the
   identification of `Pic(S)` with the classes of `𝔾_m`-torsors, of which the bijection between
   line bundle classes and `𝔾_m`-torsor classes on the big `J`-site of `S`, for every topology `J`
-  between the Zariski and the fpqc topology, is proved here; compatibility with the group
-  structures is not.
+  between the Zariski and the fpqc topology, is proved here; its compatibility with the group
+  structures is `TauCeti.AlgebraicGeometry.LineBundleClass.frameTorsorClass_mul`.
 * [Stacks Project, Proposition 35.5.2 (023T)](https://stacks.math.columbia.edu/tag/023T), fpqc
   descent of quasi-coherent modules, which glues the invertible sheaf of a torsor.
 -/

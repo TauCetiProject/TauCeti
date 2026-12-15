@@ -97,6 +97,21 @@ theorem isCompact_volterraTriangle (T : ℝ) : IsCompact (volterraTriangle T) :=
     (isClosed_volterraTriangle T) fun _ hp ↦
       ⟨⟨hp.1.trans hp.2.1, hp.2.2⟩, ⟨hp.1, hp.2.1.trans hp.2.2⟩⟩
 
+/-- A weakly singular Volterra kernel times a function continuous on `[x, y]` is integrable
+on that interval whenever `0 ≤ x ≤ y ≤ τ ≤ T`, even when `y = τ`. -/
+theorem intervalIntegrable_sub_rpow_mul_volterra_mul {T α : ℝ} (hα1 : α < 1)
+    {K : ℝ → ℝ → ℝ} (hK : ContinuousOn (Function.uncurry K) (volterraTriangle T))
+    {τ x y : ℝ} (hx : 0 ≤ x) (hxy : x ≤ y) (hy : y ≤ τ) (hτ : τ ≤ T)
+    {f : ℝ → ℝ} (hf : ContinuousOn f (Icc x y)) :
+    IntervalIntegrable (fun s ↦ (τ - s) ^ (-α) * K τ s * f s) volume x y := by
+  have h1 := (intervalIntegrable_sub_rpow (r := -α) (by linarith) x τ).mono_set (by
+    rw [uIcc_of_le hxy, uIcc_of_le (hxy.trans hy)]
+    exact Icc_subset_Icc_right hy)
+  refine (h1.mul_continuousOn ?_).mul_continuousOn (by rwa [uIcc_of_le hxy])
+  rw [uIcc_of_le hxy]
+  exact hK.comp (continuousOn_const.prodMk continuousOn_id) fun s hs ↦
+    mem_volterraTriangle.2 ⟨hx.trans hs.1, hs.2.trans hy, hτ⟩
+
 /-! ### Continuous extension of a kernel from the triangle to the plane -/
 
 /-- The retraction of the plane onto the triangle `0 ≤ s ≤ t ≤ T`. -/

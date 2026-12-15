@@ -57,72 +57,22 @@ No `φ`-invariant almost complex structure on `M` and no path of structures acro
 satisfying the seam identity, by
 `TauCeti.SmoothMappingTorus.exists_suspensionAlmostComplexStructure_eq_iff`.
 
-For smooth complex structures `J₀` and `J₁` on `V`, both compatible with `ω_v`, the Cayley path
-`J_t` of `TauCeti.Bundle.ContinuousComplexStructure.cayleyPath` from `J₀` to `J₁` consists of
-smooth `ω_v`-compatible complex structures on `V`. Their block structures are therefore
-`Ω`-compatible at every time
-(`TauCeti.SmoothMappingTorus.compatible_suspensionForm_blockAlmostComplexStructure_cayleyPath`),
-and they are the block structure of `J₀` for `t ≤ 0` and that of `J₁` for `t ≥ 1`
-(`TauCeti.SmoothMappingTorus.blockAlmostComplexStructure_cayleyPath_of_nonpos`,
-`TauCeti.SmoothMappingTorus.blockAlmostComplexStructure_cayleyPath_of_one_le`).
+The construction works for arbitrary vertical endomorphisms `A`. Write `ι_V` for the inclusion,
+`π_V` for the vertical projection and `R = ds ⊗ T - dt ⊗ ∂_s` for the horizontal rotation. The maps
 
-The block structure depends smoothly on `J`. Let `J p` be complex structures on `V` depending on a
-parameter `p` in a manifold `P`. Their block structures form a smooth section
-`(p, q) ↦ (J_X p)_q` of the tangent endomorphism bundle of `X_φ` along the projection
-`P × X_φ → X_φ` exactly when `(p, q) ↦ J p q` is a smooth section of the endomorphism bundle of
-`V` along it (`TauCeti.SmoothMappingTorus.contMDiff_blockAlmostComplexStructure_family`,
-`TauCeti.SmoothMappingTorus.contMDiff_blockAlmostComplexStructure_family_iff`). Since the Cayley
-path is jointly smooth in the time and the base point, its block structures are jointly smooth in
-the time and the point of `X_φ`
-(`TauCeti.SmoothMappingTorus.contMDiff_blockAlmostComplexStructure_cayleyPath`). They are a smooth
-homotopy of almost complex structures on `X_φ` from the block structure of `J₀` to that of `J₁`,
-`Ω`-compatible at every time when `J₁` is compatible with `ω_v`. With a parameter, the smooth
-families of Cayley paths `TauCeti.Bundle.ContinuousComplexStructure.contMDiff_cayleyPath_family`
-give smooth families of such homotopies in the same way.
+`A ↦ ι_V ∘ A ∘ π_V + R` and `B ↦ π_V ∘ B ∘ ι_V`
 
-The block structure also depends continuously on `J` for the `C^∞` topologies on compact sets.
-The smooth sections of the endomorphism bundle of `V` carry the compact derivative topology
-`ContMDiffSection.frameTopology` of a covering frame system, and the smooth almost complex
-structures on `X_φ` carry the `C^∞` topology
-`TauCeti.SmoothAlmostComplexStructure.frameTopology`. At each point, `A ↦ A_X` is a fixed affine
-map of fibre endomorphisms, `A_X = ι_V ∘ A ∘ π_V + R` with the inclusion `ι_V`, the projection
-`π_V` along `H` and the horizontal rotation `R = ds ⊗ T - dt ⊗ ∂_s`, and it is smooth on total
-spaces. So it acts continuously on sections (`ContMDiffSection.continuous_map_frameTopology`): for
-complex structures `J p` on `V` whose sections depend continuously on a parameter `p`, the block
-structures `J_X p` depend continuously on `p`
-(`TauCeti.SmoothMappingTorus.continuous_blockAlmostComplexStructure_frameTopology`). Conversely
-`J p = π_V ∘ J_X p ∘ ι_V`, which is again a smooth fibrewise operation, so the vertical structures
-depend continuously on `p` exactly when their block structures do
-(`TauCeti.SmoothMappingTorus.continuous_blockAlmostComplexStructure_frameTopology_iff`). Hence a
-homotopy of complex structures on `V` which is continuous in this topology gives a homotopy of
-block structures on `X_φ` whose frame coefficients converge, with all their derivatives,
-uniformly on compact subsets of the frame domains, to those of the block structure at the limit
-parameter.
+are smooth on total spaces, and the second is a left inverse of the first. Applying these maps
+to smooth families gives the equivalence of joint smoothness for a vertical family and its block
+structures. Applying them to `C^n` sections, for any `n ≤ ∞`, gives a closed embedding for the
+compact derivative topologies of covering frame systems. Its image consists of all sections
+`B` preserving `V` and sending `∂_s` to `T` and `T` to `-∂_s`. Such a section is the block section
+of `π_V ∘ B ∘ ι_V` (`TauCeti.SmoothMappingTorus.exists_eq_blockSection_iff`).
 
-The same holds in every finite order. For a `C^n` section `S` of the endomorphism bundle of `V`,
-`n ≤ ∞`, the block section `S_X` (`TauCeti.SmoothMappingTorus.blockSection`) is the `C^n` section
-`v + a ∂_s + b T ↦ S v - b ∂_s + a T` of the tangent endomorphism bundle of `X_φ`. It is
-characterized by acting as `S` on `V`, sending `∂_s` to `T` and `T` to `-∂_s`
-(`TauCeti.SmoothMappingTorus.eq_blockSection_iff`), and it squares to `-1` when `S` does
-(`TauCeti.SmoothMappingTorus.blockSection_comp_self`). So a complex structure `J` on `V` given by
-a `C^n` section `S` has a block `C^n` almost complex structure on `X_φ`
-(`TauCeti.SmoothMappingTorus.blockContMDiffAlmostComplexStructure`) with endomorphism section
-`S_X`; for `n = ∞` this is the block structure above. For covering frame systems, `S ↦ S_X` is a
-closed embedding for the compact derivative topologies of `C^n` sections
-(`TauCeti.SmoothMappingTorus.isClosedEmbedding_blockSection_frameTopology`): block sections
-converge, uniformly on compact sets with their derivatives of order at most `n`, exactly when
-their vertical parts do, and limits of block sections are block sections. Hence a family of block
-`C^n` structures is continuous for the `C^n` topology exactly when its vertical sections are
-(`TauCeti.SmoothMappingTorus.continuous_blockContMDiffAlmostComplexStructure_frameTopology_iff`),
-and the two `C^∞` statements above are the case `n = ∞`. Composed with the continuity of Cayley
-paths in these topologies
-(`TauCeti.Bundle.ContinuousComplexStructure.continuous_cayleyPath_frameTopology`), the block
-`C^n` structures of the Cayley path between `C^n` complex structures on `V` form a continuous
-path for the `C^n` topology
-(`continuous_blockContMDiffAlmostComplexStructure_cayleyPath_frameTopology`),
-and the block structures of the Cayley path between smooth ones a continuous path for the `C^∞`
-topology
-(`TauCeti.SmoothMappingTorus.continuous_blockAlmostComplexStructure_cayleyPath_frameTopology`).
+In particular, the Cayley path from a compatible vertical structure `J₀` to a tame `J₁` induces a
+path of block structures. It is constant for `t ≤ 0` and for `t ≥ 1`, and stays compatible when
+`J₁` is compatible. The path is continuous in the `C^n` topology for `C^n` endpoints and jointly
+smooth in the time and base point for smooth endpoints.
 
 ## Main definitions
 
@@ -162,6 +112,10 @@ topology
 * `TauCeti.SmoothMappingTorus.eq_blockSection_iff`,
   `TauCeti.SmoothMappingTorus.blockSection_comp_self`: the characterization of the block section,
   and `S_X² = -1` when `S² = -1`.
+* `TauCeti.SmoothMappingTorus.exists_eq_blockSection_iff`: the block sections are exactly the
+  sections sending `∂_s` to `T` and `T` to `-∂_s` and preserving `V`.
+* `TauCeti.SmoothMappingTorus.blockSection_apply_inj`: two block sections agree at a point exactly
+  when their vertical parts do.
 * `TauCeti.SmoothMappingTorus.isClosedEmbedding_blockSection_frameTopology`: for every `n ≤ ∞`,
   `S ↦ S_X` is a closed embedding for the compact derivative topologies of `C^n` sections.
 * `TauCeti.SmoothMappingTorus.continuous_blockContMDiffAlmostComplexStructure_frameTopology_iff`:
@@ -199,9 +153,11 @@ open scoped Manifold ContDiff
 
 namespace TauCeti.SmoothMappingTorus
 
-variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+section Splitting
+
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
-  [IsManifold I ∞ M] [T2Space M] [LocallyCompactSpace M] {φ : M ≃ₘ⟮I, I⟯ M}
+  [T2Space M] [LocallyCompactSpace M] {φ : M ≃ₘ⟮I, I⟯ M}
 
 /-! ### The horizontal frame and coframe -/
 
@@ -217,6 +173,30 @@ private def suspensionField (q : UnitAddCircle × SmoothMappingTorus φ) :
     TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q :=
   Manifold.prodVectorField (fun _ ↦ 0) (timeVectorField φ) q
 
+private theorem tangentSpaceProdEquiv_circleField (q : UnitAddCircle × SmoothMappingTorus φ) :
+    Manifold.tangentSpaceProdEquiv q (circleField φ q) = ((1 : ℝ), 0) := by
+  rw [circleField, Manifold.tangentSpaceProdEquiv_prodVectorField,
+    AddCircle.timeVectorField_apply]
+  -- The zero of `T_{q.2} Y_φ` is the zero of its model space.
+  rfl
+
+private theorem tangentSpaceProdEquiv_suspensionField (q : UnitAddCircle × SmoothMappingTorus φ) :
+    Manifold.tangentSpaceProdEquiv q (suspensionField φ q) = ((0 : ℝ), timeVectorField φ q.2) := by
+  rw [suspensionField, Manifold.tangentSpaceProdEquiv_prodVectorField]
+  -- The zero of `T_{q.1} (ℝ / ℤ)` is the real number `0`.
+  rfl
+
+private theorem circleField_eq (q : UnitAddCircle × SmoothMappingTorus φ) :
+    circleField φ q = (Manifold.tangentSpaceProdEquiv q).symm ((1 : ℝ), 0) :=
+  (Manifold.tangentSpaceProdEquiv q).eq_symm_apply.2 (tangentSpaceProdEquiv_circleField q)
+
+private theorem suspensionField_eq (q : UnitAddCircle × SmoothMappingTorus φ) :
+    suspensionField φ q =
+      (Manifold.tangentSpaceProdEquiv q).symm ((0 : ℝ), timeVectorField φ q.2) :=
+  (Manifold.tangentSpaceProdEquiv q).eq_symm_apply.2 (tangentSpaceProdEquiv_suspensionField q)
+
+variable [IsManifold I ∞ M]
+
 variable (φ) in
 /-- The circle covector `ds` of `X_φ`. -/
 private def circleCovector (q : UnitAddCircle × SmoothMappingTorus φ) :
@@ -229,40 +209,12 @@ private def timeCovector (q : UnitAddCircle × SmoothMappingTorus φ) :
     TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q →L[ℝ] ℝ :=
   SmoothForm.degreeOneEquiv (SmoothForm.mpullback Prod.snd contMDiff_snd (timeForm φ)) q
 
-omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] in
-private theorem tangentSpaceProdEquiv_circleField (q : UnitAddCircle × SmoothMappingTorus φ) :
-    Manifold.tangentSpaceProdEquiv q (circleField φ q) = ((1 : ℝ), 0) := by
-  rw [circleField, Manifold.tangentSpaceProdEquiv_prodVectorField,
-    AddCircle.timeVectorField_apply]
-  -- The zero of `T_{q.2} Y_φ` is the zero of its model space.
-  rfl
-
-omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] in
-private theorem tangentSpaceProdEquiv_suspensionField (q : UnitAddCircle × SmoothMappingTorus φ) :
-    Manifold.tangentSpaceProdEquiv q (suspensionField φ q) = ((0 : ℝ), timeVectorField φ q.2) := by
-  rw [suspensionField, Manifold.tangentSpaceProdEquiv_prodVectorField]
-  -- The zero of `T_{q.1} (ℝ / ℤ)` is the real number `0`.
-  rfl
-
-omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] in
-private theorem circleField_eq (q : UnitAddCircle × SmoothMappingTorus φ) :
-    circleField φ q = (Manifold.tangentSpaceProdEquiv q).symm ((1 : ℝ), 0) :=
-  (Manifold.tangentSpaceProdEquiv q).eq_symm_apply.2 (tangentSpaceProdEquiv_circleField q)
-
-omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] in
-private theorem suspensionField_eq (q : UnitAddCircle × SmoothMappingTorus φ) :
-    suspensionField φ q =
-      (Manifold.tangentSpaceProdEquiv q).symm ((0 : ℝ), timeVectorField φ q.2) :=
-  (Manifold.tangentSpaceProdEquiv q).eq_symm_apply.2 (tangentSpaceProdEquiv_suspensionField q)
-
-omit [FiniteDimensional ℝ E] in
 private theorem circleCovector_apply (q : UnitAddCircle × SmoothMappingTorus φ)
     (ξ : TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q) :
     circleCovector φ q ξ = (Manifold.tangentSpaceProdEquiv q ξ).1 := by
   rw [circleCovector, SmoothForm.degreeOneEquiv_apply_apply, SmoothForm.mpullback_fst_apply,
     AddCircle.timeForm_apply]
 
-omit [FiniteDimensional ℝ E] in
 private theorem timeCovector_apply (q : UnitAddCircle × SmoothMappingTorus φ)
     (ξ : TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q) :
     timeCovector φ q ξ =
@@ -270,7 +222,6 @@ private theorem timeCovector_apply (q : UnitAddCircle × SmoothMappingTorus φ)
   rw [timeCovector, SmoothForm.degreeOneEquiv_apply_apply, SmoothForm.mpullback_snd_apply,
     timeForm_apply]
 
-omit [FiniteDimensional ℝ E] in
 private theorem contMDiff_circleField :
     ContMDiff (𝓘(ℝ).prod (𝓘(ℝ).prod I)) (𝓘(ℝ).prod (𝓘(ℝ).prod I)).tangent ∞
       (fun q ↦ (⟨q, circleField φ q⟩ : TangentBundle (𝓘(ℝ).prod (𝓘(ℝ).prod I))
@@ -278,14 +229,12 @@ private theorem contMDiff_circleField :
   Manifold.contMDiff_prodVectorField (AddCircle.contMDiff_timeVectorField 1)
     (contMDiff_zeroSection ℝ _)
 
-omit [FiniteDimensional ℝ E] in
 private theorem contMDiff_suspensionField :
     ContMDiff (𝓘(ℝ).prod (𝓘(ℝ).prod I)) (𝓘(ℝ).prod (𝓘(ℝ).prod I)).tangent ∞
       (fun q ↦ (⟨q, suspensionField φ q⟩ : TangentBundle (𝓘(ℝ).prod (𝓘(ℝ).prod I))
         (UnitAddCircle × SmoothMappingTorus φ))) :=
   Manifold.contMDiff_prodVectorField (contMDiff_zeroSection ℝ _) (contMDiff_timeVectorField φ)
 
-omit [FiniteDimensional ℝ E] in
 private theorem contMDiff_circleCovector :
     ContMDiff (𝓘(ℝ).prod (𝓘(ℝ).prod I))
       ((𝓘(ℝ).prod (𝓘(ℝ).prod I)).prod 𝓘(ℝ, (ℝ × (ℝ × E)) →L[ℝ] ℝ)) ∞
@@ -295,7 +244,6 @@ private theorem contMDiff_circleCovector :
   (SmoothForm.degreeOneEquiv
     (SmoothForm.mpullback Prod.fst contMDiff_fst (AddCircle.timeForm 1))).contMDiff
 
-omit [FiniteDimensional ℝ E] in
 private theorem contMDiff_timeCovector :
     ContMDiff (𝓘(ℝ).prod (𝓘(ℝ).prod I))
       ((𝓘(ℝ).prod (𝓘(ℝ).prod I)).prod 𝓘(ℝ, (ℝ × (ℝ × E)) →L[ℝ] ℝ)) ∞
@@ -305,46 +253,34 @@ private theorem contMDiff_timeCovector :
   (SmoothForm.degreeOneEquiv
     (SmoothForm.mpullback Prod.snd contMDiff_snd (timeForm φ))).contMDiff
 
-omit [FiniteDimensional ℝ E] in
 private theorem circleCovector_circleField (q : UnitAddCircle × SmoothMappingTorus φ) :
     circleCovector φ q (circleField φ q) = 1 := by
   rw [circleCovector_apply, tangentSpaceProdEquiv_circleField]
 
-omit [FiniteDimensional ℝ E] in
 private theorem timeCovector_circleField (q : UnitAddCircle × SmoothMappingTorus φ) :
     timeCovector φ q (circleField φ q) = 0 := by
   rw [timeCovector_apply, tangentSpaceProdEquiv_circleField]
   exact map_zero _
 
-omit [FiniteDimensional ℝ E] in
 private theorem circleCovector_suspensionField (q : UnitAddCircle × SmoothMappingTorus φ) :
     circleCovector φ q (suspensionField φ q) = 0 := by
   rw [circleCovector_apply, tangentSpaceProdEquiv_suspensionField]
 
-omit [FiniteDimensional ℝ E] in
 private theorem timeCovector_suspensionField (q : UnitAddCircle × SmoothMappingTorus φ) :
     timeCovector φ q (suspensionField φ q) = 1 := by
   rw [timeCovector_apply, tangentSpaceProdEquiv_suspensionField, mfderiv_proj_timeVectorField]
 
-omit [FiniteDimensional ℝ E] in
 private theorem circleCovector_eq_zero {q : UnitAddCircle × SmoothMappingTorus φ}
     {ξ : TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q} (hξ : ξ ∈ suspensionVerticalSubspace φ q) :
     circleCovector φ q ξ = 0 := by
   rw [circleCovector_apply]
   exact (mem_suspensionVerticalSubspace_iff.1 hξ).1
 
-omit [FiniteDimensional ℝ E] in
 private theorem timeCovector_eq_zero {q : UnitAddCircle × SmoothMappingTorus φ}
     {ξ : TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q} (hξ : ξ ∈ suspensionVerticalSubspace φ q) :
     timeCovector φ q ξ = 0 := by
   rw [timeCovector_apply]
   exact (mem_suspensionVerticalSubspace_iff.1 hξ).2
-
-omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] in
-private theorem mk_zero_suspensionVerticalSubspace {q : UnitAddCircle × SmoothMappingTorus φ}
-    (h : 0 ∈ suspensionVerticalSubspace φ q) :
-    (⟨0, h⟩ : suspensionVerticalSubspace φ q) = 0 :=
-  (Submodule.mk_eq_zero _ _).2 rfl
 
 /-! ### The vertical projection -/
 
@@ -356,7 +292,6 @@ private def verticalProj (q : UnitAddCircle × SmoothMappingTorus φ) :
   ContinuousLinearMap.id ℝ _ - (circleCovector φ q).smulRight (circleField φ q) -
     (timeCovector φ q).smulRight (suspensionField φ q)
 
-omit [FiniteDimensional ℝ E] in
 private theorem verticalProj_add_smul_add_smul (q : UnitAddCircle × SmoothMappingTorus φ)
     {v : TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q} (hv : v ∈ suspensionVerticalSubspace φ q)
     (a b : ℝ) :
@@ -367,14 +302,18 @@ private theorem verticalProj_add_smul_add_smul (q : UnitAddCircle × SmoothMappi
     timeCovector_circleField, timeCovector_suspensionField]
   module
 
-omit [FiniteDimensional ℝ E] in
 private theorem verticalProj_mem (q : UnitAddCircle × SmoothMappingTorus φ)
     (ξ : TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q) :
     verticalProj φ q ξ ∈ suspensionVerticalSubspace φ q := by
   obtain ⟨v, hv, a, b, rfl⟩ := exists_mem_suspensionVerticalSubspace_eq_add_smul_add_smul q ξ
   rwa [← circleField_eq, ← suspensionField_eq, verticalProj_add_smul_add_smul q hv]
 
-omit [FiniteDimensional ℝ E] in
+/-- The vertical projection is the identity on the vertical bundle. -/
+private theorem verticalProj_of_mem {q : UnitAddCircle × SmoothMappingTorus φ}
+    {v : TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q} (hv : v ∈ suspensionVerticalSubspace φ q) :
+    verticalProj φ q v = v := by
+  simpa using verticalProj_add_smul_add_smul q hv 0 0
+
 private theorem contMDiff_verticalProj :
     ContMDiff (𝓘(ℝ).prod (𝓘(ℝ).prod I))
       ((𝓘(ℝ).prod (𝓘(ℝ).prod I)).prod 𝓘(ℝ, (ℝ × (ℝ × E)) →L[ℝ] (ℝ × (ℝ × E)))) ∞
@@ -402,7 +341,6 @@ private def blockEndomorphism :
     (circleCovector φ q).smulRight (suspensionField φ q) -
     (timeCovector φ q).smulRight (circleField φ q)
 
-omit [FiniteDimensional ℝ E] in
 private theorem blockEndomorphism_apply (ξ : TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q) :
     blockEndomorphism q A ξ =
       (A ⟨verticalProj φ q ξ, verticalProj_mem q ξ⟩ : TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q) +
@@ -413,7 +351,6 @@ private theorem blockEndomorphism_apply (ξ : TangentSpace (𝓘(ℝ).prod (𝓘
   simp only [blockEndomorphism, add_apply, sub_apply, ContinuousLinearMap.comp_apply, hP,
     Submodule.subtypeL_apply, ContinuousLinearMap.smulRight_apply]
 
-omit [FiniteDimensional ℝ E] in
 private theorem blockEndomorphism_add_smul_add_smul
     {v : TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q} (hv : v ∈ suspensionVerticalSubspace φ q)
     (a b : ℝ) :
@@ -426,7 +363,17 @@ private theorem blockEndomorphism_add_smul_add_smul
     timeCovector_circleField, timeCovector_suspensionField]
   module
 
-omit [FiniteDimensional ℝ E] in
+/-- Taking the vertical block recovers the original endomorphism of the vertical space. -/
+private theorem verticalBlock_blockEndomorphism :
+    (verticalProj φ q).codRestrict _ (verticalProj_mem q) ∘L blockEndomorphism q A ∘L
+      (suspensionVerticalSubspace φ q).subtypeL = A := by
+  refine ContinuousLinearMap.ext fun v ↦ Subtype.ext ?_
+  have hv : blockEndomorphism q A v = (A v : TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q) := by
+    simpa only [neg_zero, zero_smul, add_zero] using
+      blockEndomorphism_add_smul_add_smul q A v.property 0 0
+  simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_codRestrict_apply,
+    Submodule.subtypeL_apply, hv, verticalProj_of_mem (A v).property]
+
 private theorem blockEndomorphism_comp_self (hA : A.comp A = -ContinuousLinearMap.id ℝ _) :
     (blockEndomorphism q A).comp (blockEndomorphism q A) = -ContinuousLinearMap.id ℝ _ := by
   ext1 ξ
@@ -441,6 +388,12 @@ private theorem blockEndomorphism_comp_self (hA : A.comp A = -ContinuousLinearMa
   module
 
 end Endomorphism
+
+end Splitting
+
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
+  [IsManifold I ∞ M] [T2Space M] [LocallyCompactSpace M] {φ : M ≃ₘ⟮I, I⟯ M}
 
 /-! ### The vertical bundle structure -/
 
@@ -469,9 +422,6 @@ local instance instIsManifoldTopAddOne :
       (UnitAddCircle × SmoothMappingTorus φ) :=
   .of_le (n := ∞) (by simp)
 
-variable {EP HP P : Type*} [NormedAddCommGroup EP] [NormedSpace ℝ EP] [TopologicalSpace HP]
-  {IP : ModelWithCorners ℝ EP HP} [TopologicalSpace P] [ChartedSpace HP P]
-
 /-- The vertical projection `T X_φ → V` along the horizontal plane, as a smooth section of the
 bundle of linear maps from the tangent bundle to `V`. -/
 private theorem contMDiff_verticalProj_codRestrict :
@@ -498,70 +448,7 @@ private theorem contMDiff_subtypeL_suspensionVerticalSubspace :
   simpa only [IsContMDiffDistribution.inclusionHom_apply] using
     (isContMDiffDistribution_suspensionVerticalSubspace φ (m := ∞) (by simp)).inclusionHom.contMDiff
 
-/-- The block endomorphisms of a family of endomorphisms of `V` along a smooth map `f` into `X_φ`,
-smooth as a section along `f`, are smooth as a section along `f`. -/
-private theorem contMDiff_blockEndomorphism_comp {f : P → UnitAddCircle × SmoothMappingTorus φ}
-    (hf : ContMDiff IP (𝓘(ℝ).prod (𝓘(ℝ).prod I)) ∞ f)
-    {A : ∀ p, suspensionVerticalSubspace φ (f p) →L[ℝ] suspensionVerticalSubspace φ (f p)}
-    (hA : ContMDiff IP
-        ((𝓘(ℝ).prod (𝓘(ℝ).prod I)).prod
-          𝓘(ℝ, (Fin (finrank ℝ E) → ℝ) →L[ℝ] (Fin (finrank ℝ E) → ℝ))) ∞
-        (fun p ↦ TotalSpace.mk' ((Fin (finrank ℝ E) → ℝ) →L[ℝ] (Fin (finrank ℝ E) → ℝ))
-          (E := fun q ↦ suspensionVerticalSubspace φ q →L[ℝ] suspensionVerticalSubspace φ q) (f p)
-          (A p))) :
-    ContMDiff IP ((𝓘(ℝ).prod (𝓘(ℝ).prod I)).prod 𝓘(ℝ, (ℝ × (ℝ × E)) →L[ℝ] (ℝ × (ℝ × E)))) ∞
-      (fun p ↦ TotalSpace.mk' ((ℝ × (ℝ × E)) →L[ℝ] (ℝ × (ℝ × E)))
-        (E := fun q : UnitAddCircle × SmoothMappingTorus φ ↦
-          TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q →L[ℝ]
-            TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q)
-        (f p) (blockEndomorphism (f p) (A p))) := by
-  -- The vertical part `ξ ↦ A ξ_V` composes the vertical projection, `A` and the inclusion.
-  have hπA : ContMDiff IP
-      ((𝓘(ℝ).prod (𝓘(ℝ).prod I)).prod 𝓘(ℝ, (ℝ × (ℝ × E)) →L[ℝ] (Fin (finrank ℝ E) → ℝ))) ∞
-      (fun p ↦ TotalSpace.mk' ((ℝ × (ℝ × E)) →L[ℝ] (Fin (finrank ℝ E) → ℝ))
-        (E := fun q : UnitAddCircle × SmoothMappingTorus φ ↦
-          TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q →L[ℝ] suspensionVerticalSubspace φ q)
-        (f p) ((A p).comp ((verticalProj φ (f p)).codRestrict _ (verticalProj_mem (f p))))) :=
-    hA.clm_bundle_comp (V₁ := fun q ↦ TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q)
-      (V₂ := fun q ↦ suspensionVerticalSubspace φ q) (V₃ := fun q ↦ suspensionVerticalSubspace φ q)
-      (contMDiff_verticalProj_codRestrict.comp hf)
-  have hV : ContMDiff IP
-      ((𝓘(ℝ).prod (𝓘(ℝ).prod I)).prod 𝓘(ℝ, (ℝ × (ℝ × E)) →L[ℝ] (ℝ × (ℝ × E)))) ∞
-      (fun p ↦ TotalSpace.mk' ((ℝ × (ℝ × E)) →L[ℝ] (ℝ × (ℝ × E)))
-        (E := fun q : UnitAddCircle × SmoothMappingTorus φ ↦
-          TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q →L[ℝ]
-            TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q)
-        (f p) ((suspensionVerticalSubspace φ (f p)).subtypeL ∘L
-          ((A p).comp ((verticalProj φ (f p)).codRestrict _ (verticalProj_mem (f p)))))) :=
-    (contMDiff_subtypeL_suspensionVerticalSubspace.comp hf).clm_bundle_comp
-      (V₁ := fun q ↦ TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q)
-      (V₂ := fun q ↦ suspensionVerticalSubspace φ q)
-      (V₃ := fun q ↦ TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q) hπA
-  -- The horizontal part `ξ ↦ ds(ξ) T - dt(ξ) ∂_s` does not depend on `A`.
-  have hds : ContMDiff IP ((𝓘(ℝ).prod (𝓘(ℝ).prod I)).prod 𝓘(ℝ, (ℝ × (ℝ × E)) →L[ℝ] ℝ)) ∞
-      (fun p ↦ TotalSpace.mk' ((ℝ × (ℝ × E)) →L[ℝ] ℝ)
-        (E := fun q : UnitAddCircle × SmoothMappingTorus φ ↦
-          TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q →L[ℝ] ℝ) (f p) (circleCovector φ (f p))) :=
-    contMDiff_circleCovector.comp hf
-  have hdt : ContMDiff IP ((𝓘(ℝ).prod (𝓘(ℝ).prod I)).prod 𝓘(ℝ, (ℝ × (ℝ × E)) →L[ℝ] ℝ)) ∞
-      (fun p ↦ TotalSpace.mk' ((ℝ × (ℝ × E)) →L[ℝ] ℝ)
-        (E := fun q : UnitAddCircle × SmoothMappingTorus φ ↦
-          TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q →L[ℝ] ℝ) (f p) (timeCovector φ (f p))) :=
-    contMDiff_timeCovector.comp hf
-  have hs : ContMDiff IP (𝓘(ℝ).prod (𝓘(ℝ).prod I)).tangent ∞
-      (fun p ↦ (⟨f p, circleField φ (f p)⟩ : TangentBundle (𝓘(ℝ).prod (𝓘(ℝ).prod I))
-        (UnitAddCircle × SmoothMappingTorus φ))) :=
-    contMDiff_circleField.comp hf
-  have hT : ContMDiff IP (𝓘(ℝ).prod (𝓘(ℝ).prod I)).tangent ∞
-      (fun p ↦ (⟨f p, suspensionField φ (f p)⟩ : TangentBundle (𝓘(ℝ).prod (𝓘(ℝ).prod I))
-        (UnitAddCircle × SmoothMappingTorus φ))) :=
-    contMDiff_suspensionField.comp hf
-  exact (hV.add_sectionAlong fun p ↦ (hds p).clm_bundle_smulRight (hT p)).sub_sectionAlong
-    fun p ↦ (hdt p).clm_bundle_smulRight (hs p)
-
-variable {σ : SmoothTwoForm I M} {hσ : SmoothForm.mpullback φ φ.contMDiff σ = σ}
-
-/-! ### Block sections of finite order -/
+/-! ### Extending and restricting endomorphisms on total spaces -/
 
 /-- The block endomorphism `A ↦ A_X` of the fibres is a smooth map from the total space of the
 endomorphism bundle of `V` to that of the tangent endomorphism bundle of `X_φ`. -/
@@ -575,9 +462,49 @@ private theorem contMDiff_totalSpace_blockEndomorphism :
           TotalSpace ((ℝ × (ℝ × E)) →L[ℝ] (ℝ × (ℝ × E)))
             (fun q : UnitAddCircle × SmoothMappingTorus φ ↦
               TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q →L[ℝ]
-                TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q))) :=
-  -- This is the block endomorphism of the tautological section along the projection.
-  contMDiff_blockEndomorphism_comp (Bundle.contMDiff_proj _) contMDiff_id
+                TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q))) := by
+  unfold blockEndomorphism
+  refine ContMDiff.sub_sectionAlong (ContMDiff.add_sectionAlong ?_ ?_) ?_
+  · -- Compose the projection to the vertical bundle, the given endomorphism and the inclusion.
+    refine ContMDiff.clm_bundle_comp (V₂ := fun q ↦ suspensionVerticalSubspace φ q)
+      ((contMDiff_subtypeL_suspensionVerticalSubspace (φ := φ)).comp (Bundle.contMDiff_proj _)) ?_
+    exact ContMDiff.clm_bundle_comp (V₂ := fun q ↦ suspensionVerticalSubspace φ q)
+      contMDiff_id ((contMDiff_verticalProj_codRestrict (φ := φ)).comp (Bundle.contMDiff_proj _))
+  · exact fun p ↦ ContMDiffAt.clm_bundle_smulRight
+      (contMDiff_circleCovector.comp (Bundle.contMDiff_proj _) p)
+      (contMDiff_suspensionField.comp (Bundle.contMDiff_proj _) p)
+  · exact fun p ↦ ContMDiffAt.clm_bundle_smulRight
+      (contMDiff_timeCovector.comp (Bundle.contMDiff_proj _) p)
+      (contMDiff_circleField.comp (Bundle.contMDiff_proj _) p)
+
+/-- The vertical block `B ↦ π_V ∘ B ∘ ι_V` of the fibres is a smooth map from the total space of
+the tangent endomorphism bundle of `X_φ` to that of the endomorphism bundle of `V`. -/
+private theorem contMDiff_totalSpace_verticalBlock :
+    ContMDiff ((𝓘(ℝ).prod (𝓘(ℝ).prod I)).prod 𝓘(ℝ, (ℝ × (ℝ × E)) →L[ℝ] (ℝ × (ℝ × E))))
+      ((𝓘(ℝ).prod (𝓘(ℝ).prod I)).prod
+        𝓘(ℝ, (Fin (finrank ℝ E) → ℝ) →L[ℝ] (Fin (finrank ℝ E) → ℝ))) ∞
+      (fun p : TotalSpace ((ℝ × (ℝ × E)) →L[ℝ] (ℝ × (ℝ × E)))
+          (fun q : UnitAddCircle × SmoothMappingTorus φ ↦
+            TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q →L[ℝ]
+              TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q) ↦
+        (⟨p.proj, (verticalProj φ p.proj).codRestrict _ (verticalProj_mem p.proj) ∘L p.snd ∘L
+            (suspensionVerticalSubspace φ p.proj).subtypeL⟩ :
+          TotalSpace ((Fin (finrank ℝ E) → ℝ) →L[ℝ] (Fin (finrank ℝ E) → ℝ))
+            (fun q ↦ suspensionVerticalSubspace φ q →L[ℝ] suspensionVerticalSubspace φ q))) := by
+  refine ContMDiff.clm_bundle_comp (F₂ := ℝ × (ℝ × E))
+    (V₁ := fun q ↦ suspensionVerticalSubspace φ q)
+    (V₂ := fun q ↦ TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q)
+    (V₃ := fun q ↦ suspensionVerticalSubspace φ q) ?_ ?_
+  · exact contMDiff_verticalProj_codRestrict.comp (Bundle.contMDiff_proj _)
+  · exact ContMDiff.clm_bundle_comp
+      (V₁ := fun q ↦ suspensionVerticalSubspace φ q)
+      (V₂ := fun q ↦ TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q)
+      (V₃ := fun q ↦ TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q)
+      contMDiff_id (contMDiff_subtypeL_suspensionVerticalSubspace.comp (Bundle.contMDiff_proj _))
+
+/-! ### Block sections and their vertical restriction -/
+
+section Sections
 
 variable {n : ℕ∞}
 
@@ -624,6 +551,14 @@ private theorem blockSection_add_smul_add_smul {v : TangentSpace (𝓘(ℝ).prod
   rw [blockSection_apply]
   exact blockEndomorphism_add_smul_add_smul q (S q) hv a b
 
+/-- On the horizontal plane every block section is the same quarter turn. -/
+private theorem blockSection_horizontal (a b : ℝ) :
+    blockSection φ S q (a • circleField φ q + b • suspensionField φ q) =
+      (-b) • circleField φ q + a • suspensionField φ q := by
+  have h := blockSection_add_smul_add_smul S q (suspensionVerticalSubspace φ q).zero_mem a b
+  rw [(Submodule.mk_eq_zero _ _).2 rfl, map_zero, Submodule.coe_zero, zero_add, zero_add] at h
+  exact h
+
 /-- **The block section acts as `S` on the vertical bundle.** -/
 @[simp]
 theorem blockSection_apply_of_mem {ξ : TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q}
@@ -640,12 +575,10 @@ theorem blockSection_apply_one_zero :
         (((1 : ℝ), 0) : TangentSpace 𝓘(ℝ) q.1 × TangentSpace (𝓘(ℝ).prod I) q.2) =
       (((0 : ℝ), timeVectorField φ q.2) :
         TangentSpace 𝓘(ℝ) q.1 × TangentSpace (𝓘(ℝ).prod I) q.2) := by
-  have h : blockSection φ S q ((Manifold.tangentSpaceProdEquiv q).symm ((1 : ℝ), 0)) =
-      (Manifold.tangentSpaceProdEquiv q).symm ((0 : ℝ), timeVectorField φ q.2) := by
-    rw [← circleField_eq, ← suspensionField_eq]
-    simpa [mk_zero_suspensionVerticalSubspace] using
-      blockSection_add_smul_add_smul S q (Submodule.zero_mem (suspensionVerticalSubspace φ q)) 1 0
-  rwa [Manifold.tangentSpaceProdEquiv_symm_apply, Manifold.tangentSpaceProdEquiv_symm_apply] at h
+  have h := blockSection_horizontal S q 1 0
+  simp only [neg_zero, zero_smul, one_smul, add_zero, zero_add] at h
+  simp only [circleField_eq, suspensionField_eq, Manifold.tangentSpaceProdEquiv_symm_apply] at h
+  exact h
 
 /-- **The block section sends the suspension vector field `T` to `-∂_s`.** Both are written in the
 product splitting `T_q X_φ = T_{q.1} (ℝ / ℤ) × T_{q.2} Y_φ`, the simp normal form of tangent
@@ -656,13 +589,10 @@ theorem blockSection_apply_zero_timeVectorField :
         (((0 : ℝ), timeVectorField φ q.2) :
           TangentSpace 𝓘(ℝ) q.1 × TangentSpace (𝓘(ℝ).prod I) q.2) =
       -(((1 : ℝ), 0) : TangentSpace 𝓘(ℝ) q.1 × TangentSpace (𝓘(ℝ).prod I) q.2) := by
-  have h : blockSection φ S q
-      ((Manifold.tangentSpaceProdEquiv q).symm ((0 : ℝ), timeVectorField φ q.2)) =
-        -(Manifold.tangentSpaceProdEquiv q).symm ((1 : ℝ), 0) := by
-    rw [← circleField_eq, ← suspensionField_eq]
-    simpa [mk_zero_suspensionVerticalSubspace] using
-      blockSection_add_smul_add_smul S q (Submodule.zero_mem (suspensionVerticalSubspace φ q)) 0 1
-  rwa [Manifold.tangentSpaceProdEquiv_symm_apply, Manifold.tangentSpaceProdEquiv_symm_apply] at h
+  have h := blockSection_horizontal S q 0 1
+  simp only [neg_smul, zero_smul, one_smul, add_zero, zero_add] at h
+  simp only [circleField_eq, suspensionField_eq, Manifold.tangentSpaceProdEquiv_symm_apply] at h
+  exact h
 
 /-- The block section preserves the vertical bundle. -/
 theorem blockSection_apply_mem {ξ : TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q}
@@ -702,21 +632,24 @@ theorem eq_blockSection_iff
       ∀ (q : UnitAddCircle × SmoothMappingTorus φ) (ξ : TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q)
         (hξ : ξ ∈ suspensionVerticalSubspace φ q),
         B q ξ = (S q ⟨ξ, hξ⟩ : TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q) := by
-  refine ⟨?_, fun ⟨hs, hT, hV⟩ ↦
-    ContMDiffSection.ext fun q ↦ ContinuousLinearMap.ext fun ξ ↦ ?_⟩
-  · rintro rfl
+  have hs' (q : UnitAddCircle × SmoothMappingTorus φ) :
+      blockSection φ S q ((Manifold.tangentSpaceProdEquiv q).symm ((1 : ℝ), 0)) =
+        (Manifold.tangentSpaceProdEquiv q).symm ((0 : ℝ), timeVectorField φ q.2) := by
     simp only [Manifold.tangentSpaceProdEquiv_symm_apply]
-    exact ⟨blockSection_apply_one_zero S, blockSection_apply_zero_timeVectorField S,
-      fun q _ hξ ↦ blockSection_apply_of_mem S q hξ⟩
-  · -- Both sections are linear at `q` and agree on `V`, on `∂_s` and on `T`.
+    exact blockSection_apply_one_zero S q
+  have hT' (q : UnitAddCircle × SmoothMappingTorus φ) :
+      blockSection φ S q
+          ((Manifold.tangentSpaceProdEquiv q).symm ((0 : ℝ), timeVectorField φ q.2)) =
+        -(Manifold.tangentSpaceProdEquiv q).symm ((1 : ℝ), 0) := by
+    simp only [Manifold.tangentSpaceProdEquiv_symm_apply]
+    exact blockSection_apply_zero_timeVectorField S q
+  constructor
+  · rintro rfl
+    exact ⟨hs', hT', fun q _ hξ ↦ blockSection_apply_of_mem S q hξ⟩
+  · rintro ⟨hs, hT, hV⟩
+    refine ContMDiffSection.ext fun q ↦ ContinuousLinearMap.ext fun ξ ↦ ?_
     obtain ⟨v, hv, a, b, rfl⟩ := exists_mem_suspensionVerticalSubspace_eq_add_smul_add_smul q ξ
-    rw [← circleField_eq, ← suspensionField_eq, blockSection_add_smul_add_smul S q hv]
-    have hs' : B q (circleField φ q) = suspensionField φ q := by
-      rw [circleField_eq, suspensionField_eq, hs]
-    have hT' : B q (suspensionField φ q) = -circleField φ q := by
-      rw [suspensionField_eq, circleField_eq, hT]
-    simp only [map_add, map_smul, hV q v hv, hs', hT']
-    module
+    simp only [map_add, map_smul, hs, hT, hs', hT', hV q v hv, blockSection_apply_of_mem S q hv]
 
 /-- **The block section of a complex structure squares to `-1`.** If `S q` is a complex
 structure on the vertical space at `q`, then so is the block section on the tangent space. -/
@@ -726,6 +659,71 @@ theorem blockSection_comp_self (hS : (S q).comp (S q) = -ContinuousLinearMap.id 
   exact blockEndomorphism_comp_self q (S q) hS
 
 end BlockSection
+
+variable (φ) in
+/-- The vertical block `B ↦ π_V ∘ B ∘ ι_V` of `C^n` sections of the tangent endomorphism bundle,
+a left inverse of `blockSection`. -/
+private def verticalBlockSection
+    (B : Cₛ^n⟮𝓘(ℝ).prod (𝓘(ℝ).prod I); (ℝ × (ℝ × E)) →L[ℝ] (ℝ × (ℝ × E)),
+      fun q : UnitAddCircle × SmoothMappingTorus φ ↦
+        TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q →L[ℝ]
+          TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q⟯) :
+    Cₛ^n⟮𝓘(ℝ).prod (𝓘(ℝ).prod I); (Fin (finrank ℝ E) → ℝ) →L[ℝ] (Fin (finrank ℝ E) → ℝ),
+      fun q : UnitAddCircle × SmoothMappingTorus φ ↦
+        suspensionVerticalSubspace φ q →L[ℝ] suspensionVerticalSubspace φ q⟯ :=
+  ContMDiffSection.map (fun q B ↦ (verticalProj φ q).codRestrict _ (verticalProj_mem q) ∘L B ∘L
+      (suspensionVerticalSubspace φ q).subtypeL)
+    (contMDiff_totalSpace_verticalBlock.of_le (WithTop.coe_le_coe.2 le_top)) B
+
+/-- The vertical block of `B` at a vertical vector is the vertical projection of its image. -/
+private theorem verticalBlockSection_apply_coe
+    (B : Cₛ^n⟮𝓘(ℝ).prod (𝓘(ℝ).prod I); (ℝ × (ℝ × E)) →L[ℝ] (ℝ × (ℝ × E)),
+      fun q : UnitAddCircle × SmoothMappingTorus φ ↦
+        TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q →L[ℝ]
+          TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q⟯)
+    (q : UnitAddCircle × SmoothMappingTorus φ) (v : suspensionVerticalSubspace φ q) :
+    (verticalBlockSection φ B q v : TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q) =
+      verticalProj φ q (B q v) := by
+  simp only [verticalBlockSection, ContMDiffSection.map_apply, ContinuousLinearMap.comp_apply,
+    ContinuousLinearMap.coe_codRestrict_apply, Submodule.subtypeL_apply]
+
+/-- The vertical block of the block section of `S` is `S`. -/
+private theorem verticalBlockSection_blockSection
+    (S : Cₛ^n⟮𝓘(ℝ).prod (𝓘(ℝ).prod I); (Fin (finrank ℝ E) → ℝ) →L[ℝ] (Fin (finrank ℝ E) → ℝ),
+      fun q : UnitAddCircle × SmoothMappingTorus φ ↦
+        suspensionVerticalSubspace φ q →L[ℝ] suspensionVerticalSubspace φ q⟯) :
+    verticalBlockSection φ (blockSection φ S) = S :=
+  ContMDiffSection.ext fun q ↦ by
+    simp only [verticalBlockSection, ContMDiffSection.map_apply, blockSection_apply,
+      verticalBlock_blockEndomorphism]
+
+/-- **The block sections are the sections of block form.** A `C^n` section `B` of the tangent
+endomorphism bundle of `X_φ` is the block section of a `C^n` section of the endomorphism bundle
+of `V` exactly when it sends `∂_s` to the suspension vector field `T`, sends `T` to `-∂_s` and
+preserves the vertical bundle. -/
+theorem exists_eq_blockSection_iff
+    (B : Cₛ^n⟮𝓘(ℝ).prod (𝓘(ℝ).prod I); (ℝ × (ℝ × E)) →L[ℝ] (ℝ × (ℝ × E)),
+      fun q : UnitAddCircle × SmoothMappingTorus φ ↦
+        TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q →L[ℝ]
+          TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q⟯) :
+    (∃ S, B = blockSection φ S) ↔
+      (∀ q : UnitAddCircle × SmoothMappingTorus φ,
+        B q ((Manifold.tangentSpaceProdEquiv q).symm ((1 : ℝ), 0)) =
+          (Manifold.tangentSpaceProdEquiv q).symm ((0 : ℝ), timeVectorField φ q.2)) ∧
+      (∀ q : UnitAddCircle × SmoothMappingTorus φ,
+        B q ((Manifold.tangentSpaceProdEquiv q).symm ((0 : ℝ), timeVectorField φ q.2)) =
+          -(Manifold.tangentSpaceProdEquiv q).symm ((1 : ℝ), 0)) ∧
+      ∀ (q : UnitAddCircle × SmoothMappingTorus φ) (ξ : TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q),
+        ξ ∈ suspensionVerticalSubspace φ q → B q ξ ∈ suspensionVerticalSubspace φ q := by
+  refine ⟨?_, fun ⟨hs, hT, hV⟩ ↦ ⟨verticalBlockSection φ B, (eq_blockSection_iff _ B).2
+    ⟨hs, hT, fun q ξ hξ ↦ ?_⟩⟩⟩
+  · rintro ⟨S, rfl⟩
+    obtain ⟨hs, hT, -⟩ := (eq_blockSection_iff S _).1 rfl
+    exact ⟨hs, hT, fun q _ hξ ↦ blockSection_apply_mem S q hξ⟩
+  · -- The vertical block of `B` at a vertical vector is the vertical projection of its image,
+    -- which is that image since `B` preserves `V`.
+    rw [verticalBlockSection_apply_coe]
+    exact (verticalProj_of_mem (hV q ξ hξ)).symm
 
 variable (φ) in
 /-- **The block `C^n` almost complex structure of a `C^n` complex structure on `V`.** For a
@@ -757,7 +755,11 @@ theorem blockContMDiffAlmostComplexStructure_toEndomorphism
     (blockContMDiffAlmostComplexStructure φ J S hS).toEndomorphism = blockSection φ S :=
   (rfl)
 
+end Sections
+
 /-! ### The block almost complex structure -/
+
+variable {σ : SmoothTwoForm I M} {hσ : SmoothForm.mpullback φ φ.contMDiff σ = σ}
 
 section Block
 
@@ -897,17 +899,41 @@ theorem compatible_suspensionForm_blockAlmostComplexStructure_iff (hσn : σ.IsN
         eval₂_suspensionForm_add_smul_add_smul q hv hw, (h q).1 ⟨v, hv⟩ ⟨w, hw⟩]
       ring
     · exact eval₂_suspensionForm_apply_pos (blockAlmostComplexStructure_apply_symm_one_zero J hJ q)
-        (fun v hv ↦ by
-          rw [blockAlmostComplexStructure_apply_of_mem J hJ q hv]; exact (J q ⟨v, hv⟩).property)
+        (fun _ hv ↦ blockAlmostComplexStructure_apply_mem J hJ q hv)
         (fun v hv hv0 ↦ by
           rw [blockAlmostComplexStructure_apply_of_mem J hJ q hv]
           exact (h q).2 ⟨v, hv⟩ (by simpa using hv0)) hξ
 
 end Block
 
+/-- **Compatible block structures exist.** For a diffeomorphism `φ` of a σ-compact manifold
+preserving a nondegenerate two-form `σ`, the space `X_φ = (ℝ / ℤ) × Y_φ` carries a smooth almost
+complex structure compatible with `Ω = ds ∧ dt + σ_v` which sends `∂_s` to the suspension vector
+field `T` and preserves the vertical bundle: the block structure of a compatible complex structure
+on the vertical bundle. -/
+theorem exists_compatible_suspensionForm [SigmaCompactSpace M] (hσn : σ.IsNondegenerate) :
+    ∃ J : SmoothAlmostComplexStructure (𝓘(ℝ).prod (𝓘(ℝ).prod I))
+        (UnitAddCircle × SmoothMappingTorus φ),
+      (suspensionForm φ σ hσ).Compatible J ∧
+      (∀ q : UnitAddCircle × SmoothMappingTorus φ,
+        J q ((Manifold.tangentSpaceProdEquiv q).symm ((1 : ℝ), 0)) =
+          (Manifold.tangentSpaceProdEquiv q).symm ((0 : ℝ), timeVectorField φ q.2)) ∧
+      ∀ (q : UnitAddCircle × SmoothMappingTorus φ) (ξ : TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q),
+        ξ ∈ suspensionVerticalSubspace φ q → J q ξ ∈ suspensionVerticalSubspace φ q := by
+  obtain ⟨J, hc, hJ⟩ :=
+    exists_compatible_restrictSymplecticForm_mpullback_snd_fiberForm_contMDiff (φ := φ)
+      (hσ := hσ) hσn
+  exact ⟨blockAlmostComplexStructure φ J hJ,
+    (compatible_suspensionForm_blockAlmostComplexStructure_iff J hJ hσn).2 hc,
+    blockAlmostComplexStructure_apply_symm_one_zero J hJ,
+    fun q _ hξ ↦ blockAlmostComplexStructure_apply_mem J hJ q hξ⟩
+
 /-! ### Smooth families of block structures -/
 
 section Family
+
+variable {EP HP P : Type*} [NormedAddCommGroup EP] [NormedSpace ℝ EP] [TopologicalSpace HP]
+  {IP : ModelWithCorners ℝ EP HP} [TopologicalSpace P] [ChartedSpace HP P]
 
 variable {J : P → Bundle.ContinuousComplexStructure (Fin (finrank ℝ E) → ℝ)
   (fun q : UnitAddCircle × SmoothMappingTorus φ ↦ suspensionVerticalSubspace φ q)}
@@ -934,10 +960,8 @@ theorem contMDiff_blockAlmostComplexStructure_family
               TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q)
           r.2 ((blockAlmostComplexStructure φ (J r.1)
             (hJ.comp (contMDiff_const.prodMk contMDiff_id))).toEndomorphism r.2)) := by
-  -- The endomorphism of `blockAlmostComplexStructure` at `q` is `blockEndomorphism q (J q)`, so
-  -- this is the lemma for `blockEndomorphism` along `Prod.snd`.
-  simpa only [blockAlmostComplexStructure_toEndomorphism_apply] using
-    contMDiff_blockEndomorphism_comp contMDiff_snd hJ
+  simp only [blockAlmostComplexStructure_toEndomorphism_apply]
+  exact contMDiff_totalSpace_blockEndomorphism.comp hJ
 
 /-- **A family of block structures is smooth exactly when its vertical structures are.** For
 complex structures `J p` on the vertical bundle `V` of `X_φ`, each a smooth section of the
@@ -967,20 +991,10 @@ theorem contMDiff_blockAlmostComplexStructure_family_iff
             (E := fun q ↦ suspensionVerticalSubspace φ q →L[ℝ] suspensionVerticalSubspace φ q) r.2
             (J r.1 r.2)) := by
   refine ⟨fun hB ↦ ?_, contMDiff_blockAlmostComplexStructure_family⟩
-  have hD := isContMDiffDistribution_suspensionVerticalSubspace φ (m := ∞) (by simp)
-  -- On `P × V`, the map `(p, v) ↦ J p v` is the block structure of `J p` applied to `v` as a
-  -- tangent vector, which lies in `V` again.
-  have hB' := ((contMDiff_hom_bundle_prod_iff fun r : P × (UnitAddCircle × SmoothMappingTorus φ) ↦
-      (blockAlmostComplexStructure φ (J r.1) (hJ r.1)).toEndomorphism r.2).1 hB).comp
-    (contMDiff_fst.prodMk (hD.contMDiff_totalSpace_inclusion.comp contMDiff_snd))
-  refine (contMDiff_hom_bundle_prod_iff fun r ↦ J r.1 r.2).2 fun p ↦
-    (hD.contMDiffAt_totalSpace_mk (hB' p) fun p ↦ blockAlmostComplexStructure_apply_mem
-      (J p.1) (hJ p.1) p.2.proj p.2.snd.property).congr_of_eventuallyEq
-    (Filter.Eventually.of_forall fun p ↦ ?_)
-  dsimp only [Function.comp_apply]
+  -- Restrict the smooth family back to the vertical bundle.
+  refine (contMDiff_totalSpace_verticalBlock.comp hB).congr fun p ↦ ?_
   congr 1
-  exact Subtype.ext
-    (blockAlmostComplexStructure_apply_of_mem (J p.1) (hJ p.1) p.2.proj p.2.snd.property).symm
+  simp only [blockAlmostComplexStructure_toEndomorphism_apply, verticalBlock_blockEndomorphism]
 
 end Family
 
@@ -998,76 +1012,7 @@ local instance instContMDiffVectorBundleSuspensionVerticalSubspace :
       (𝓘(ℝ).prod (𝓘(ℝ).prod I)) :=
   (isContMDiffDistribution_suspensionVerticalSubspace φ (m := ∞) (by simp)).contMDiffVectorBundle
 
-omit [FiniteDimensional ℝ E] in
-/-- The vertical projection is the identity on the vertical bundle. -/
-private theorem verticalProj_of_mem {q : UnitAddCircle × SmoothMappingTorus φ}
-    {v : TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q} (hv : v ∈ suspensionVerticalSubspace φ q) :
-    verticalProj φ q v = v := by
-  simpa using verticalProj_add_smul_add_smul q hv 0 0
-
-/-- The vertical block `B ↦ π_V ∘ B ∘ ι_V` of the fibres is a smooth map from the total space of
-the tangent endomorphism bundle of `X_φ` to that of the endomorphism bundle of `V`. -/
-private theorem contMDiff_totalSpace_verticalBlock :
-    ContMDiff ((𝓘(ℝ).prod (𝓘(ℝ).prod I)).prod 𝓘(ℝ, (ℝ × (ℝ × E)) →L[ℝ] (ℝ × (ℝ × E))))
-      ((𝓘(ℝ).prod (𝓘(ℝ).prod I)).prod
-        𝓘(ℝ, (Fin (finrank ℝ E) → ℝ) →L[ℝ] (Fin (finrank ℝ E) → ℝ))) ∞
-      (fun p : TotalSpace ((ℝ × (ℝ × E)) →L[ℝ] (ℝ × (ℝ × E)))
-          (fun q : UnitAddCircle × SmoothMappingTorus φ ↦
-            TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q →L[ℝ]
-              TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q) ↦
-        (⟨p.proj, (verticalProj φ p.proj).codRestrict _ (verticalProj_mem p.proj) ∘L p.snd ∘L
-            (suspensionVerticalSubspace φ p.proj).subtypeL⟩ :
-          TotalSpace ((Fin (finrank ℝ E) → ℝ) →L[ℝ] (Fin (finrank ℝ E) → ℝ))
-            (fun q ↦ suspensionVerticalSubspace φ q →L[ℝ] suspensionVerticalSubspace φ q))) := by
-  have hBι : ContMDiff ((𝓘(ℝ).prod (𝓘(ℝ).prod I)).prod
-        𝓘(ℝ, (ℝ × (ℝ × E)) →L[ℝ] (ℝ × (ℝ × E))))
-      ((𝓘(ℝ).prod (𝓘(ℝ).prod I)).prod 𝓘(ℝ, (Fin (finrank ℝ E) → ℝ) →L[ℝ] (ℝ × (ℝ × E)))) ∞
-      (fun p : TotalSpace ((ℝ × (ℝ × E)) →L[ℝ] (ℝ × (ℝ × E)))
-          (fun q : UnitAddCircle × SmoothMappingTorus φ ↦
-            TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q →L[ℝ]
-              TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q) ↦
-        TotalSpace.mk' ((Fin (finrank ℝ E) → ℝ) →L[ℝ] (ℝ × (ℝ × E)))
-          (E := fun q : UnitAddCircle × SmoothMappingTorus φ ↦
-            suspensionVerticalSubspace φ q →L[ℝ] TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q)
-          p.proj (p.snd ∘L (suspensionVerticalSubspace φ p.proj).subtypeL)) :=
-    contMDiff_id.clm_bundle_comp (V₁ := fun q ↦ suspensionVerticalSubspace φ q)
-      (V₂ := fun q ↦ TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q)
-      (V₃ := fun q ↦ TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q)
-      (contMDiff_subtypeL_suspensionVerticalSubspace.comp (Bundle.contMDiff_proj _))
-  exact ((contMDiff_verticalProj_codRestrict (φ := φ)).comp
-    (Bundle.contMDiff_proj _)).clm_bundle_comp
-    (V₁ := fun q ↦ suspensionVerticalSubspace φ q)
-    (V₂ := fun q ↦ TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q)
-    (V₃ := fun q ↦ suspensionVerticalSubspace φ q) hBι
-
-variable (φ) in
-/-- The vertical block `B ↦ π_V ∘ B ∘ ι_V` of `C^n` sections of the tangent endomorphism bundle,
-a left inverse of `blockSection`. -/
-private def verticalBlockSection
-    (B : Cₛ^n⟮𝓘(ℝ).prod (𝓘(ℝ).prod I); (ℝ × (ℝ × E)) →L[ℝ] (ℝ × (ℝ × E)),
-      fun q : UnitAddCircle × SmoothMappingTorus φ ↦
-        TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q →L[ℝ]
-          TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q⟯) :
-    Cₛ^n⟮𝓘(ℝ).prod (𝓘(ℝ).prod I); (Fin (finrank ℝ E) → ℝ) →L[ℝ] (Fin (finrank ℝ E) → ℝ),
-      fun q : UnitAddCircle × SmoothMappingTorus φ ↦
-        suspensionVerticalSubspace φ q →L[ℝ] suspensionVerticalSubspace φ q⟯ :=
-  ContMDiffSection.map (fun q B ↦ (verticalProj φ q).codRestrict _ (verticalProj_mem q) ∘L B ∘L
-      (suspensionVerticalSubspace φ q).subtypeL)
-    (contMDiff_totalSpace_verticalBlock.of_le (WithTop.coe_le_coe.2 le_top)) B
-
-/-- The vertical block of the block section of `S` is `S`. -/
-private theorem verticalBlockSection_blockSection
-    (S : Cₛ^n⟮𝓘(ℝ).prod (𝓘(ℝ).prod I); (Fin (finrank ℝ E) → ℝ) →L[ℝ] (Fin (finrank ℝ E) → ℝ),
-      fun q : UnitAddCircle × SmoothMappingTorus φ ↦
-        suspensionVerticalSubspace φ q →L[ℝ] suspensionVerticalSubspace φ q⟯) :
-    verticalBlockSection φ (blockSection φ S) = S :=
-  ContMDiffSection.ext fun q ↦ ContinuousLinearMap.ext fun v ↦ Subtype.ext <| by
-    simp only [verticalBlockSection, ContMDiffSection.map_apply, ContinuousLinearMap.comp_apply,
-      ContinuousLinearMap.coe_codRestrict_apply, Submodule.subtypeL_apply,
-      blockSection_apply_of_mem S q v.property]
-    exact verticalProj_of_mem (S q v).property
-
-variable {ι κ : Type*}
+variable {n : ℕ∞} {ι κ : Type*}
   (e : ι → Trivialization ((Fin (finrank ℝ E) → ℝ) →L[ℝ] (Fin (finrank ℝ E) → ℝ))
     (π ((Fin (finrank ℝ E) → ℝ) →L[ℝ] (Fin (finrank ℝ E) → ℝ))
       (fun q : UnitAddCircle × SmoothMappingTorus φ ↦
@@ -1083,19 +1028,6 @@ variable {ι κ : Type*}
   [∀ j, MemTrivializationAtlas (e' j)]
   (U' : κ → TopologicalSpace.Opens (UnitAddCircle × SmoothMappingTorus φ))
   (hU' : ∀ j, (U' j : Set (UnitAddCircle × SmoothMappingTorus φ)) ⊆ (e' j).baseSet)
-  {Λ : Type*} [TopologicalSpace Λ]
-  {J : Λ → Bundle.ContinuousComplexStructure (Fin (finrank ℝ E) → ℝ)
-    (fun q : UnitAddCircle × SmoothMappingTorus φ ↦ suspensionVerticalSubspace φ q)}
-  (hJ : ∀ p, ContMDiff (𝓘(ℝ).prod (𝓘(ℝ).prod I))
-    ((𝓘(ℝ).prod (𝓘(ℝ).prod I)).prod
-      𝓘(ℝ, (Fin (finrank ℝ E) → ℝ) →L[ℝ] (Fin (finrank ℝ E) → ℝ))) ∞
-    (fun q ↦ TotalSpace.mk' ((Fin (finrank ℝ E) → ℝ) →L[ℝ] (Fin (finrank ℝ E) → ℝ))
-      (E := fun q ↦ suspensionVerticalSubspace φ q →L[ℝ] suspensionVerticalSubspace φ q) q
-      (J p q)))
-  {S : Λ → Cₛ^∞⟮𝓘(ℝ).prod (𝓘(ℝ).prod I);
-    (Fin (finrank ℝ E) → ℝ) →L[ℝ] (Fin (finrank ℝ E) → ℝ),
-    fun q : UnitAddCircle × SmoothMappingTorus φ ↦
-      suspensionVerticalSubspace φ q →L[ℝ] suspensionVerticalSubspace φ q⟯}
 
 /-- **Block sections depend continuously on `S` in every `C^n` topology.** For `n ≤ ∞`, a
 covering frame system of the endomorphism bundle of the vertical bundle `V` of `X_φ` and any frame
@@ -1129,6 +1061,12 @@ theorem isClosedEmbedding_blockSection_frameTopology (hcover : ∀ q, ∃ i, q �
     (ContMDiffSection.continuous_map_frameTopology _ _ e' U' hU' e U hU hcover')
     (continuous_blockSection_frameTopology e U hU e' U' hU' hcover)
 
+section Families
+
+variable {Λ : Type*} [TopologicalSpace Λ]
+  {J : Λ → Bundle.ContinuousComplexStructure (Fin (finrank ℝ E) → ℝ)
+    (fun q : UnitAddCircle × SmoothMappingTorus φ ↦ suspensionVerticalSubspace φ q)}
+
 /-- **Block `C^n` structures converge exactly when their vertical parts do.** For `n ≤ ∞`,
 complex structures `J p` on the vertical bundle `V` of `X_φ` given by `C^n` sections `S p` of its
 endomorphism bundle, and covering frame systems of the endomorphism bundles of `V` and of the
@@ -1151,6 +1089,17 @@ theorem continuous_blockContMDiffAlmostComplexStructure_frameTopology_iff
   exact (ContMDiffAlmostComplexStructure.continuous_frameTopology_iff e' U' hU').trans
     (isClosedEmbedding_blockSection_frameTopology e U hU e' U' hU' hcover
       hcover').isEmbedding.continuous_iff.symm
+
+variable (hJ : ∀ p, ContMDiff (𝓘(ℝ).prod (𝓘(ℝ).prod I))
+    ((𝓘(ℝ).prod (𝓘(ℝ).prod I)).prod
+      𝓘(ℝ, (Fin (finrank ℝ E) → ℝ) →L[ℝ] (Fin (finrank ℝ E) → ℝ))) ∞
+    (fun q ↦ TotalSpace.mk' ((Fin (finrank ℝ E) → ℝ) →L[ℝ] (Fin (finrank ℝ E) → ℝ))
+      (E := fun q ↦ suspensionVerticalSubspace φ q →L[ℝ] suspensionVerticalSubspace φ q) q
+      (J p q)))
+  {S : Λ → Cₛ^∞⟮𝓘(ℝ).prod (𝓘(ℝ).prod I);
+    (Fin (finrank ℝ E) → ℝ) →L[ℝ] (Fin (finrank ℝ E) → ℝ),
+    fun q : UnitAddCircle × SmoothMappingTorus φ ↦
+      suspensionVerticalSubspace φ q →L[ℝ] suspensionVerticalSubspace φ q⟯}
 
 /-- **Block structures depend continuously on the vertical structure in the `C^∞` topology.**
 Let `J p` be smooth complex structures on the vertical bundle `V` of `X_φ` depending on a
@@ -1188,7 +1137,9 @@ theorem continuous_blockAlmostComplexStructure_frameTopology_iff
   exact (isClosedEmbedding_blockSection_frameTopology e U hU e' U' hU' hcover
     hcover').isEmbedding.continuous_iff.symm
 
-section CayleyPath
+end Families
+
+section CayleyContinuity
 
 open Bundle.ContinuousComplexStructure
 
@@ -1269,7 +1220,7 @@ theorem continuous_blockAlmostComplexStructure_cayleyPath_frameTopology
       (hσn := hσn) h₀ h₁ (S₀ := ⟨fun q ↦ J₀ q, hJ₀⟩) (S₁ := ⟨fun q ↦ J₁ q, hJ₁⟩) (fun _ ↦ rfl)
       (fun _ ↦ rfl) fun _ _ ↦ rfl)
 
-end CayleyPath
+end CayleyContinuity
 
 end Topology
 
@@ -1298,10 +1249,6 @@ variable {J₀ J₁ : Bundle.ContinuousComplexStructure (Fin (finrank ℝ E) →
     (SmoothForm.mpullback Prod.snd contMDiff_snd (fiberForm φ σ hσ)) q _
     (nondegenerate_restrict_bilinFormAt_mpullback_snd_fiberForm hσn q)).Compatible
       (J₀.almostComplexStructureAt q))
-  (h₁ : ∀ q, (SmoothTwoForm.restrictSymplecticForm
-    (SmoothForm.mpullback Prod.snd contMDiff_snd (fiberForm φ σ hσ)) q _
-    (nondegenerate_restrict_bilinFormAt_mpullback_snd_fiberForm hσn q)).Tames
-      (J₁.almostComplexStructureAt q))
 
 /-- **Compatible block structures along a Cayley path.** Let `J₀` and `J₁` be smooth complex
 structures on the vertical bundle of `X_φ`, both compatible with `ω_v` on every fibre. Every
@@ -1318,6 +1265,11 @@ theorem compatible_suspensionForm_blockAlmostComplexStructure_cayleyPath
       (contMDiff_cayleyPath_apply h₀ (fun q ↦ (h₁ q).tames) hJ₀ hJ₁ t)) :=
   (compatible_suspensionForm_blockAlmostComplexStructure_iff _ _ hσn).2
     (compatible_cayleyPath h₀ h₁ t)
+
+variable (h₁ : ∀ q, (SmoothTwoForm.restrictSymplecticForm
+    (SmoothForm.mpullback Prod.snd contMDiff_snd (fiberForm φ σ hσ)) q _
+    (nondegenerate_restrict_bilinFormAt_mpullback_snd_fiberForm hσn q)).Tames
+      (J₁.almostComplexStructureAt q))
 
 /-- On the incoming collar `t ≤ 0`, the block structures along the Cayley path from `J₀` to a
 tame `J₁` are the block structure of `J₀`. -/
@@ -1358,27 +1310,5 @@ theorem contMDiff_blockAlmostComplexStructure_cayleyPath :
   contMDiff_blockAlmostComplexStructure_family (contMDiff_cayleyPath h₀ h₁ hJ₀ hJ₁)
 
 end CayleyPath
-
-/-- **Compatible block structures exist.** For a diffeomorphism `φ` of a σ-compact manifold
-preserving a nondegenerate two-form `σ`, the space `X_φ = (ℝ / ℤ) × Y_φ` carries a smooth almost
-complex structure compatible with `Ω = ds ∧ dt + σ_v` which sends `∂_s` to the suspension vector
-field `T` and preserves the vertical bundle: the block structure of a compatible complex structure
-on the vertical bundle. -/
-theorem exists_compatible_suspensionForm [SigmaCompactSpace M] (hσn : σ.IsNondegenerate) :
-    ∃ J : SmoothAlmostComplexStructure (𝓘(ℝ).prod (𝓘(ℝ).prod I))
-        (UnitAddCircle × SmoothMappingTorus φ),
-      (suspensionForm φ σ hσ).Compatible J ∧
-      (∀ q : UnitAddCircle × SmoothMappingTorus φ,
-        J q ((Manifold.tangentSpaceProdEquiv q).symm ((1 : ℝ), 0)) =
-          (Manifold.tangentSpaceProdEquiv q).symm ((0 : ℝ), timeVectorField φ q.2)) ∧
-      ∀ (q : UnitAddCircle × SmoothMappingTorus φ) (ξ : TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q),
-        ξ ∈ suspensionVerticalSubspace φ q → J q ξ ∈ suspensionVerticalSubspace φ q := by
-  obtain ⟨J, hc, hJ⟩ :=
-    exists_compatible_restrictSymplecticForm_mpullback_snd_fiberForm_contMDiff (φ := φ)
-      (hσ := hσ) hσn
-  exact ⟨blockAlmostComplexStructure φ J hJ,
-    (compatible_suspensionForm_blockAlmostComplexStructure_iff J hJ hσn).2 hc,
-    blockAlmostComplexStructure_apply_symm_one_zero J hJ,
-    fun q _ hξ ↦ blockAlmostComplexStructure_apply_mem J hJ q hξ⟩
 
 end TauCeti.SmoothMappingTorus

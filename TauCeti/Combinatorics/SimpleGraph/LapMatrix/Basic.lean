@@ -17,7 +17,8 @@ For a regular graph, the Laplacian is the degree times the identity minus adjace
 Off the diagonal, the Laplacian is the negated adjacency matrix
 (`SimpleGraph.lapMatrix_apply_of_ne`).
 The Laplacian of an edge-disjoint union is the sum of the two Laplacians. In particular,
-the Laplacians of a graph and its complement sum to the Laplacian of the complete graph.
+the Laplacians of a graph and its complement sum to the Laplacian of the complete graph, so the
+Laplacian of the complement is `nI - J - L` (`SimpleGraph.lapMatrix_compl`).
 For a regular graph, the kernel of the Laplacian is the adjacency eigenspace at the degree.
 The trace of the Laplacian is twice the number of edges
 (`SimpleGraph.trace_lapMatrix_eq_twice_card_edges`), which feeds the Laplacian eigenvalue sum.
@@ -166,6 +167,15 @@ theorem lapMatrix_add_lapMatrix_compl (R : Type*) [AddGroupWithOne R] (G : Simpl
     congr 1
     exact sup_compl_eq_top
   rw [← lapMatrix_sup_of_disjoint R disjoint_compl_right, htop, lapMatrix_top]
+
+/-- The Laplacian of the complement is `nI - J - L`, where `n` is the number of vertices, `J` the
+all-ones matrix and `L` the Laplacian of the graph. -/
+theorem lapMatrix_compl (G : SimpleGraph V) [DecidableRel G.Adj] (R : Type*) [NonAssocRing R] :
+    Gᶜ.lapMatrix R = (Fintype.card V : R) • (1 : Matrix V V R) - Matrix.of (fun _ _ ↦ 1) -
+      G.lapMatrix R := by
+  rw [eq_sub_iff_add_eq, add_comm, lapMatrix_add_lapMatrix_compl]
+  ext i j
+  by_cases h : i = j <;> simp [h, Matrix.natCast_apply]
 
 /-- The all-ones vector is orthogonal to the range of the Laplacian: `𝟙 ⬝ᵥ (L *ᵥ y) = 0`. -/
 theorem one_dotProduct_mulVec_lapMatrix (G : SimpleGraph V) [DecidableRel G.Adj] {R : Type*}

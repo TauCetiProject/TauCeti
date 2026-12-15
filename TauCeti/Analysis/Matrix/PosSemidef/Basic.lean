@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.PosSemidef
 import TauCeti.Analysis.SpecificLimits.SqLeMulDoubling
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 
 /-!
 # Analytic bounds for positive-semidefinite matrices
@@ -22,7 +23,12 @@ but do not depend on Tau Ceti's positive-definite-function theory. No Mathlib co
 ## Main declarations
 
 * `Matrix.PosSemidef.re_apply_self_nonneg`: the diagonal entries have nonnegative real part.
-* `Matrix.PosSemidef.normSq_le`: scalar Cauchy--Schwarz.
+* `Matrix.IsHermitian.det_fin_two`: the determinant of a `2 × 2` Hermitian matrix is the real
+  number `re (A 0 0) * re (A 1 1) - ‖A 0 1‖ ^ 2`.
+* `Matrix.PosSemidef.normSq_le` and `Matrix.PosSemidef.normSq_star_dotProduct_mulVec_le`:
+  scalar and vector Cauchy--Schwarz.
+* `Matrix.PosSemidef.re_star_dotProduct_mulVec_le_mul_of_mul_eq_smul_one`: operator norm bound
+  for an adjoint-scaling pair `G₂ * C = Tᴴ * G₁`, `T * C = c • 1`.
 * `Matrix.PosSemidef.eq_zero_of_apply_self_eq_zero_left` and
   `Matrix.PosSemidef.eq_zero_of_apply_self_eq_zero_right`: zero-diagonal vanishing.
 * `Matrix.PosSemidef.norm_le_one_of_apply_self_eq_one`: the normalized scalar bound.
@@ -47,6 +53,15 @@ public section
 
 open Matrix
 open scoped ComplexConjugate ComplexOrder
+
+/-- **The determinant of a `2 × 2` Hermitian matrix** is the real number
+`re (A 0 0) * re (A 1 1) - ‖A 0 1‖ ^ 2`. -/
+theorem Matrix.IsHermitian.det_fin_two {𝕜 : Type*} [RCLike 𝕜] {A : Matrix (Fin 2) (Fin 2) 𝕜}
+    (hA : A.IsHermitian) :
+    A.det = ((RCLike.re (A 0 0) * RCLike.re (A 1 1) - ‖A 0 1‖ ^ 2 : ℝ) : 𝕜) := by
+  rw [Matrix.det_fin_two, ← hA.apply 1 0]
+  simp only [RCLike.star_def, RCLike.mul_conj, RCLike.ofReal_sub, RCLike.ofReal_mul,
+    RCLike.ofReal_pow, hA.coe_re_apply_self]
 
 namespace Matrix.PosSemidef
 
@@ -79,21 +94,10 @@ theorem re_apply_self_nonneg {K : α → α → 𝕜} (hK : Matrix.PosSemidef K)
 theorem normSq_le {K : α → α → 𝕜}
     (hK : Matrix.PosSemidef K) (a b : α) :
     RCLike.normSq (K a b) ≤ RCLike.re (K a a) * RCLike.re (K b b) := by
-  have hsymm (x y : α) : conj (K x y) = K y x := by
-    simpa only [starRingEnd_apply] using hK.isHermitian.apply y x
-  let A : Matrix (Fin 2) (Fin 2) 𝕜 := Matrix.of fun i j => K (![a, b] i) (![a, b] j)
-  have hA : A.PosSemidef := finTwo_posSemidef hK a b
-  have hdet : 0 ≤ A.det := Matrix.PosSemidef.det_nonneg hA
-  have hdet_re : 0 ≤ RCLike.re A.det := by
-    simpa using (RCLike.le_iff_re_im.mp hdet).1
-  have hconj : K b a = conj (K a b) := (hsymm a b).symm
-  have haa_im : RCLike.im (K a a) = 0 := RCLike.conj_eq_iff_im.mp (hsymm a a)
-  have hbb_im : RCLike.im (K b b) = 0 := RCLike.conj_eq_iff_im.mp (hsymm b b)
-  have hdet_eval :
-      RCLike.re A.det =
-        RCLike.re (K a a) * RCLike.re (K b b) - RCLike.normSq (K a b) := by
-    simp [A, Matrix.det_fin_two, hconj, RCLike.normSq_apply, haa_im, hbb_im]
-  nlinarith
+  have hA := finTwo_posSemidef hK a b
+  have hdet := (RCLike.nonneg_iff.1 hA.det_nonneg).1
+  rw [hA.isHermitian.det_fin_two, RCLike.ofReal_re] at hdet
+  simpa [RCLike.normSq_eq_def'] using hdet
 
 /-- A zero diagonal entry forces the corresponding row entry to vanish. -/
 theorem eq_zero_of_apply_self_eq_zero_left {K : α → α → 𝕜}
@@ -226,6 +230,58 @@ end Matrix
 namespace Matrix
 
 variable {n 𝕜 : Type*} [RCLike 𝕜] [Fintype n]
+
+/-- **Vector Cauchy--Schwarz for a positive-semidefinite matrix:** for any `RCLike`-valued
+positive-semidefinite matrix `G` and vectors `x, y`,
+`RCLike.normSq (star x ⬝ᵥ G *ᵥ y) ≤ RCLike.re (star x ⬝ᵥ G *ᵥ x) * RCLike.re (star y ⬝ᵥ G *ᵥ y)`. -/
+theorem PosSemidef.normSq_star_dotProduct_mulVec_le
+    {G : Matrix n n 𝕜} (hG : G.PosSemidef) (x y : n → 𝕜) :
+    RCLike.normSq (star x ⬝ᵥ G *ᵥ y) ≤
+      RCLike.re (star x ⬝ᵥ G *ᵥ x) * RCLike.re (star y ⬝ᵥ G *ᵥ y) := by
+  let V : Matrix n (Fin 2) 𝕜 := Matrix.of fun i j ↦ ![x, y] j i
+  have hcol (j : Fin 2) : V.col j = ![x, y] j := by ext i; simp [V]
+  have hK := (hG.conjTranspose_mul_mul_same V).normSq_le 0 1
+  simpa only [Matrix.conjTranspose_mul_mul_apply, hcol, Matrix.cons_val_zero,
+    Matrix.cons_val_one] using hK
+
+/-- **Operator norm bound for positive-semidefinite forms when `G₂ * C = Tᴴ * G₁` and
+`T * C = c • 1`.** For any matrix `G₁`, positive-semidefinite `G₂`, and
+`max 0 (RCLike.re c) ≤ M`, `RCLike.re (star (T *ᵥ ξ) ⬝ᵥ G₁ *ᵥ (T *ᵥ ξ)) ≤ M * ‖ξ‖²_{G₂}` for
+every `ξ : n → 𝕜`. -/
+theorem PosSemidef.re_star_dotProduct_mulVec_le_mul_of_mul_eq_smul_one
+    {m : Type*} [Fintype m] [DecidableEq m]
+    {G₁ : Matrix m m 𝕜} {G₂ : Matrix n n 𝕜} (hG₂ : G₂.PosSemidef)
+    {T : Matrix m n 𝕜} {C : Matrix n m 𝕜} {c : 𝕜} {M : ℝ}
+    (hGC : G₂ * C = Tᴴ * G₁) (hTC : T * C = c • 1) (hM : max 0 (RCLike.re c) ≤ M)
+    (ξ : n → 𝕜) :
+    RCLike.re (star (T *ᵥ ξ) ⬝ᵥ G₁ *ᵥ (T *ᵥ ξ)) ≤ M * RCLike.re (star ξ ⬝ᵥ G₂ *ᵥ ξ) := by
+  set z : 𝕜 := star (T *ᵥ ξ) ⬝ᵥ G₁ *ᵥ (T *ᵥ ξ)
+  set r : ℝ := RCLike.re (star ξ ⬝ᵥ G₂ *ᵥ ξ)
+  have hr : 0 ≤ r := hG₂.re_dotProduct_nonneg ξ
+  rcases le_or_gt (RCLike.re z) 0 with ht | ht
+  · exact ht.trans (mul_nonneg ((le_max_left 0 _).trans hM) hr)
+  · have h01 : star ξ ⬝ᵥ G₂ *ᵥ (C *ᵥ (T *ᵥ ξ)) = z :=
+      (Matrix.star_mulVec_dotProduct_mulVec_of_conjTranspose_mul_eq hGC.symm ξ (T *ᵥ ξ)).symm
+    have h11 : star (C *ᵥ (T *ᵥ ξ)) ⬝ᵥ G₂ *ᵥ (C *ᵥ (T *ᵥ ξ)) = c * star z := by
+      rw [hG₂.isHermitian.star_dotProduct_mulVec_eq_mul_conjTranspose_of_mul_eq_smul_one hGC hTC]
+      congr 1; symm
+      dsimp only [z]; rw [star_dotProduct, star_star, star_mulVec, ← dotProduct_mulVec]
+    have him : RCLike.im (c * star z) = 0 := by
+      rw [← h11]
+      exact hG₂.isHermitian.im_star_dotProduct_mulVec_self _
+    have hre_mul : RCLike.re c * RCLike.normSq z = RCLike.re (c * star z) * RCLike.re z := by
+      simp only [← starRingEnd_apply, RCLike.mul_im, RCLike.conj_re, RCLike.conj_im] at him
+      simp only [← starRingEnd_apply, RCLike.normSq_apply, RCLike.mul_re, RCLike.conj_re,
+        RCLike.conj_im]
+      linear_combination -RCLike.im z * him
+    have hcs := hG₂.normSq_star_dotProduct_mulVec_le ξ (C *ᵥ (T *ᵥ ξ))
+    rw [h01, h11] at hcs
+    have hnorm_pos : 0 < RCLike.normSq z :=
+      RCLike.normSq_pos.mpr fun hz ↦ by simp [hz] at ht
+    have hcs' : RCLike.re z * RCLike.normSq z ≤ (RCLike.re c * r) * RCLike.normSq z := by
+      nlinarith [mul_le_mul_of_nonneg_left hcs ht.le, hre_mul]
+    exact (le_of_mul_le_mul_right hcs' hnorm_pos).trans
+      (mul_le_mul_of_nonneg_right ((le_max_right 0 _).trans hM) hr)
 
 /-- A Hermitian matrix `A` is positive semidefinite as soon as `star v ⬝ᵥ (A *ᵥ v) ≥ 0` for every
 vector `v` on the affine hyperplane `v i = 1`. This is the matrix form of homogenization: the
