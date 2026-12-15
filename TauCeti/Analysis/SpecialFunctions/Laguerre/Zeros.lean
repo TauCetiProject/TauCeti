@@ -23,7 +23,7 @@ See DLMF §§18.2(vi), 18.16(iv).
 
 public section
 
-open MeasureTheory TauCeti.OrthogonalPolynomials
+open TauCeti.OrthogonalPolynomials
 
 namespace Polynomial
 
@@ -36,10 +36,8 @@ theorem roots_laguerre {α : ℝ} (hα : -1 < α) (n : ℕ) :
   obtain ⟨c, hc, heq⟩ := (isOrthogonal_iff hμ _).mp (isOrthogonal_laguerre hα) n
   rw [heq, roots_C_mul _ hc]
   refine ⟨hμ.nodup_roots_monic n, hμ.card_roots_monic n, fun x hx ↦ ?_⟩
-  have hpos : ∀ᵐ t ∂laguerreMeasure α, t ∈ Set.Ioi (0 : ℝ) := by
-    rw [laguerreMeasure_def]
-    exact (withDensity_absolutelyContinuous _ _).ae_le (ae_restrict_mem measurableSet_Ioi)
-  obtain ⟨t, ht, htx⟩ := (hμ.exists_lt_and_exists_gt_of_mem_roots_monic hpos hx).1
+  obtain ⟨t, ht, htx⟩ :=
+    (hμ.exists_lt_and_exists_gt_of_mem_roots_monic (ae_mem_Ioi_laguerreMeasure α) hx).1
   exact lt_trans ht htx
 
 end Polynomial
