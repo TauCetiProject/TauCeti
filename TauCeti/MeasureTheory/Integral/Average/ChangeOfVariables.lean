@@ -14,7 +14,9 @@ Averages are unchanged when the measure is multiplied by a positive finite scala
 unchanged by a change of variables that rescales the measure by a constant factor, such as an
 affine homothety of a finite-dimensional space with its Haar measure: if a measurable equivalence
 `e` pushes `μ` forward to `a • ν` with `0 < a < ∞`, then the average of `f ∘ e` over `e ⁻¹' s`
-with respect to `μ` is the average of `f` over `s` with respect to `ν`.
+with respect to `μ` is the average of `f` over `s` with respect to `ν`. Similarly, for a measurable
+set `s`, the average of `g` over `s` with respect to the push-forward of `μ` by a measurable map `f`
+is the average of `g ∘ f` over `f ⁻¹' s` with respect to `μ`.
 
 ## Main results
 
@@ -24,6 +26,7 @@ with respect to `μ` is the average of `f` over `s` with respect to `ν`.
   `TauCeti.setAverage_comp_preimage_of_map_eq_smul`,
   `TauCeti.setLAverage_enorm_sub_setAverage_comp_preimage_of_map_eq_smul`: integrals, averages
   and mean oscillations under a measurable equivalence that rescales the measure by a constant.
+* `TauCeti.setAverage_map`: averages with respect to a push-forward measure.
 * `TauCeti.laverage_smul_measure`, `TauCeti.average_smul_measure`,
   `TauCeti.setLAverage_smul_measure`, `TauCeti.setAverage_smul_measure`: averages are unchanged
   when the measure is multiplied by a positive finite scalar.
@@ -127,5 +130,20 @@ theorem setAverage_smul_measure (ha : a ≠ 0) (ha' : a ≠ ∞) (f : X → F) (
   simp only [Measure.restrict_smul, average_smul_measure ha ha']
 
 end SMulMeasure
+
+section Map
+
+variable {X Y F : Type*} [MeasurableSpace X] [MeasurableSpace Y] {μ : Measure X}
+  [NormedAddCommGroup F] [NormedSpace ℝ F]
+
+/-- **Averages under a push-forward.** The average of `g` over a measurable set `s` with respect
+to the push-forward of `μ` by `f` is the average of `g ∘ f` over `f ⁻¹' s` with respect to `μ`. -/
+theorem setAverage_map {f : X → Y} (hf : AEMeasurable f μ) {g : Y → F}
+    (hg : AEStronglyMeasurable g (μ.map f)) {s : Set Y} (hs : MeasurableSet s) :
+    ⨍ y in s, g y ∂(μ.map f) = ⨍ x in f ⁻¹' s, g (f x) ∂μ := by
+  rw [setAverage_eq, setAverage_eq, setIntegral_map hs hg hf, measureReal_def, measureReal_def,
+    Measure.map_apply_of_aemeasurable hf hs]
+
+end Map
 
 end TauCeti

@@ -70,7 +70,7 @@ nonzero `s`, so the index `Submodule.cardQuot` is multiplicative along this chai
 * `Submodule.cardQuot_map_equiv`: a linear equivalence preserves the index of a submodule.
 * `Submodule.cardQuot_span_singleton_map_equiv`: in particular it preserves the index of a cyclic
   submodule, `#(N ⧸ R ∙ e x) = #(M ⧸ R ∙ x)`.
-* `Submodule.cardQuot_comap_of_surjective`: preimages under a surjective linear map keep the
+* `Submodule.cardQuot_comap_of_surjective`: preimages under a surjective semilinear map keep the
   index.
 * `Submodule.subtypeCardQuotEquiv`: a linear equivalence matches the submodules of a given index,
   by images (`Submodule.coe_subtypeCardQuotEquiv_apply`) and preimages
@@ -209,13 +209,19 @@ theorem cardQuot_span_singleton_map_equiv {R M N : Type*} [Ring R] [AddCommGroup
     (span R {e x}).cardQuot = (span R {x}).cardQuot := by
   rw [← cardQuot_map_equiv e, map_span, Set.image_singleton, LinearEquiv.coe_toLinearMap]
 
-/-- Pulling a submodule back along a surjective linear map preserves its index. Adapted from
+/-- Pulling a submodule back along a surjective semilinear map preserves its index. Adapted from
 `cardQuot_comap_of_surjective` in `src/New/Spanning/RemainingTerms/Discriminants.lean` of
 grh-lean (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC). -/
-theorem cardQuot_comap_of_surjective {R M N : Type*} [Ring R] [AddCommGroup M] [Module R M]
-    [AddCommGroup N] [Module R N] {f : M →ₗ[R] N} (hf : Function.Surjective f)
-    (P : Submodule R N) : (P.comap f).cardQuot = P.cardQuot :=
-  P.toAddSubgroup.index_comap_of_surjective (f := f.toAddMonoidHom) hf
+theorem cardQuot_comap_of_surjective {R S M N : Type*} [Ring R] [Ring S] [AddCommGroup M]
+    [Module R M] [AddCommGroup N] [Module S N] {σ : R →+* S} {f : M →ₛₗ[σ] N}
+    (hf : Function.Surjective f) (P : Submodule S N) : (P.comap f).cardQuot = P.cardQuot := by
+  rw [cardQuot_eq_index, cardQuot_eq_index]
+  -- The additive subgroup underlying the preimage is the preimage of the underlying subgroup.
+  have h_eq : (P.comap f).toAddSubgroup = P.toAddSubgroup.comap f.toAddMonoidHom := by
+    ext x
+    exact mem_comap
+  rw [h_eq]
+  exact P.toAddSubgroup.index_comap_of_surjective hf
 
 /-- A linear equivalence `M ≃ N` matches the submodules of `M` of index `n` with those of `N`,
 by taking images. -/

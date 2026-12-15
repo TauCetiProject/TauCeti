@@ -146,6 +146,8 @@ The index type `α` may be infinite, and then the rank is `n`.
 
 * `TauCeti.abs_det_vandermonde_pow_eq_prod`: the power of the absolute determinant
   as a product over strictly increasing pairs of indices.
+* `TauCeti.prod_Ioi_sub_eq_superFactorial`: the product `∏_{i < j} (j - i)` over `i, j < n` is
+  the superfactorial `sf (n - 1)`.
 * `TauCeti.factorial_mul_sum_det_vandermonde`: **the box-sum identity for Vandermonde
   determinants.**
 * `TauCeti.sum_mul_det_vandermonde_update_sub_one` and `TauCeti.sum_mul_prod_sub_update_sub_one`:
@@ -212,6 +214,18 @@ theorem abs_det_vandermonde_pow_eq_prod {R : Type*} [CommRing R] [LinearOrder R]
     rw [← Fintype.prod_sigma']
     exact (Fintype.prod_equiv e _ _ fun _ ↦ rfl).symm
   rw [h, Finset.abs_prod, Finset.prod_pow]
+
+/-- The product `∏_{i < j} (j - i)` of the differences of the nodes `0, 1, ..., n - 1` is the
+superfactorial `sf (n - 1) = 0! * 1! * ... * (n-1)!`: it is the Vandermonde determinant of these
+nodes (`Matrix.det_vandermonde_id_eq_superFactorial`).  Stated over any commutative ring. -/
+theorem prod_Ioi_sub_eq_superFactorial (R : Type*) [CommRing R] (n : ℕ) :
+    (∏ i : Fin n, ∏ j ∈ Ioi i, ((j : R) - i)) = ((n - 1).superFactorial : R) := by
+  cases n with
+  | zero => simp
+  | succ m =>
+    have h := Matrix.det_vandermonde_id_eq_superFactorial (R := R) m
+    rw [Matrix.det_vandermonde] at h
+    simpa using h
 
 /-! ### The box-sum identity -/
 

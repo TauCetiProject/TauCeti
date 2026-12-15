@@ -9,7 +9,7 @@ public import TauCeti.MeasureTheory.MeasurableSpace.Eval
 public import TauCeti.Probability.Renewal.Count
 public import TauCeti.Probability.Renewal.Equation
 import TauCeti.Probability.HasLaw
-import TauCeti.Probability.IdentDistrib
+import TauCeti.Probability.IdentDistrib.Basic
 
 /-!
 # The excess of a renewal process

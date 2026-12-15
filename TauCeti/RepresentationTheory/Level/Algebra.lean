@@ -65,6 +65,8 @@ and an element `a ∈ k[G]` lies in it if and only if `a` maps the basis vector
 * `Subgroup.mem_universalLevelAlgebra_toSubmonoid_iff`,
   `Subgroup.universalLevelAlgebra_toSubmonoid_eq_levelAlgebra_ofMulAction`: characterization of
   the universal level algebra of a subgroup via `Representation.ofMulAction k G (G ⧸ K)`.
+* `Subgroup.mem_universalLevelAlgebra_toSubmonoid_iff_mapDomain`: `a` lies in the universal level
+  algebra of a subgroup `K` if and only if its coset function on `G ⧸ K` is left `K`-invariant.
 
 ## References
 
@@ -334,6 +336,23 @@ theorem mem_universalLevelAlgebra_toSubmonoid_iff {k : Type u} {G : Type v} [Com
     rw [← hφ, ← φ.isIntertwining]
     exact congrArg φ
       (Representation.mem_weightSpace_comp_subgroup_subtype_one_iff.1 ha u hu)
+
+/-- **Preserving fixed vectors, through the coset function.** An element `a ∈ MonoidAlgebra k G`
+maps the `K`-fixed vectors to `K`-fixed vectors in every representation of `G` over `k` if and only
+if its coset function `∑_g a(g) 1_{gK}` on `G ⧸ K` is left `K`-invariant. -/
+theorem mem_universalLevelAlgebra_toSubmonoid_iff_mapDomain {k : Type u} {G : Type v}
+    [CommSemiring k] [Group G] {K : Subgroup G} {a : MonoidAlgebra k G} :
+    a ∈ K.toSubmonoid.universalLevelAlgebra k ↔ ∀ x ∈ K, ∀ g : G,
+      Finsupp.mapDomain (QuotientGroup.mk : G → G ⧸ K) a.coeff ((x * g : G) : G ⧸ K) =
+        Finsupp.mapDomain (QuotientGroup.mk : G → G ⧸ K) a.coeff (g : G ⧸ K) := by
+  rw [mem_universalLevelAlgebra_toSubmonoid_iff,
+    Representation.mem_weightSpace_comp_subgroup_subtype_one_iff]
+  simp only [MonoidAlgebra.ext_iff, Finsupp.ext_iff, Representation.coeff_ofMulAction,
+    MonoidAlgebra.coeff_asAlgebraHom_ofMulAction_single_one]
+  refine ⟨fun h x hx g ↦ ?_, fun h x hx q ↦ ?_⟩
+  · simpa [MulAction.Quotient.smul_mk] using h x⁻¹ (K.inv_mem hx) g
+  · induction q using QuotientGroup.induction_on with
+    | H g => simpa [MulAction.Quotient.smul_mk] using h x⁻¹ (K.inv_mem hx) g
 
 /-- For a subgroup `K` of a group `G`, the universal level algebra of `K` equals the level algebra
 of the single permutation representation `Representation.ofMulAction k G (G ⧸ K)`. -/

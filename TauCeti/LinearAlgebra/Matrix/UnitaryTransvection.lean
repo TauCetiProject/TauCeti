@@ -8,7 +8,9 @@ module
 public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
 public import Mathlib.LinearAlgebra.Transvection.Basic
+public import Mathlib.LinearAlgebra.UnitaryGroup
 public import TauCeti.LinearAlgebra.Matrix.OneSubVecMulVec
+import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Group.Hom.Defs
 import TauCeti.Algebra.Star.Pi
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
@@ -272,6 +274,19 @@ theorem det_unitaryTransvection (hv : (σ ∘ v) ⬝ᵥ (Q *ᵥ v) = 0) (a : R) 
   rw [det_unitaryTransvection_eq, hv, mul_zero, add_zero]
 
 end CommRing
+
+/-- The rank-one update `1 + (z - 1) v vᴴ` is unitary when `v` has Hermitian square one
+and `z` is a unitary scalar. -/
+theorem one_add_smul_vecMulVec_star_mem_unitaryGroup {S : Type*} [CommRing S] [StarRing S]
+    (v : n → S) (hv : star v ⬝ᵥ v = 1) (z : unitary S) :
+    1 + ((z : S) - 1) • vecMulVec v (star v) ∈ unitaryGroup n S := by
+  rw [mem_unitaryGroup_iff']
+  have h : (z : S) - 1 + star ((z : S) - 1) +
+      ((z : S) - 1) * star ((z : S) - 1) * (star v ⬝ᵥ (1 : Matrix n n S) *ᵥ v) = 0 := by
+    simp only [one_mulVec, hv, mul_one, star_sub, star_one]
+    linear_combination Unitary.mul_star_self_of_mem z.property
+  simpa only [unitaryTransvection_def, Matrix.mul_one, TauCeti.starRingEnd_comp_eq_star,
+    vecMul_one] using star_unitaryTransvection_mul_mul_self_of_eq_zero isHermitian_one h
 
 section Field
 
