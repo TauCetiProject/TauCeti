@@ -19,7 +19,8 @@ import TauCeti.RingTheory.RootsOfUnity.NthRoots
 Over every commutative ring, with `d = gcd(r, s)`, the resultant of two binomials at the formal
 degrees `r` and `s` is
 `Res_{r,s}(Xʳ - a, Xˢ - b) = (-1)^((r+1)s) (a^(s/d) - b^(r/d))^d`,
-including `r = 0` or `s = 0`, where Mathlib's `x / 0 = 0` makes the formula read correctly.
+including `r = 0` or `s = 0`: for `r = 0` (or `s = 0`) `d` is the other degree, and for
+`r = s = 0` the exponent `d = 0` makes both sides `1`.
 
 For `0 < k < n`, `d = gcd(n, k)`, `n = n₁ d` and `k = k₁ d`, Swan's formula
 `Disc(Xⁿ + a Xᵏ + b) = (-1)^(n(n-1)/2) b^(k-1)
@@ -33,6 +34,7 @@ The resultant and the discriminant are Mathlib's `Polynomial.resultant` and `Pol
 * `Polynomial.resultant_X_pow_sub_C_X_pow_sub_C`: the resultant of two binomials.
 * `Polynomial.discr_X_pow_add_C_mul_X_pow_add_C`: Swan's formula.
 * `Polynomial.discr_X_pow_add_C_mul_X_add_C`: the case `k = 1` of Swan's formula.
+* `TauCeti.discr_X_pow_five_add_C_mul_X_add_C`: the discriminant of `X⁵ + aX + b`.
 
 ## Implementation notes
 
@@ -131,8 +133,11 @@ theorem resultant_X_pow_sub_C_X_pow_sub_C {R : Type*} [CommRing R] (a b : R) (r 
       (-1) ^ ((r + 1) * s) * (MvPolynomial.X 0 ^ (s / r.gcd s) -
         MvPolynomial.X 1 ^ (r / r.gcd s)) ^ r.gcd s := by
     apply univEmbedding_injective
-    rw [← resultant_map_map, Polynomial.map_sub, Polynomial.map_sub, Polynomial.map_pow,
-      Polynomial.map_pow, map_X, map_C, map_C]
+    -- `simp` cannot rewrite under `resultant`, whose degree arguments are `optParam`s depending
+    -- on the polynomials, so the base change of both binomials is one rewrite.
+    have hmap (e : ℕ) (c : MvPolynomial (Fin 2) ℤ) :
+        (X ^ e - C c).map univEmbedding = X ^ e - C (univEmbedding c) := by simp
+    rw [← resultant_map_map, hmap, hmap]
     simp only [map_mul, map_pow, map_sub, map_neg, map_one]
     -- In `K = AlgebraicClosure (FractionRing ℤ[a, b])`, the resultant is the product of
     -- `βˢ - b` over the `r`-th roots `β` of `a`.
@@ -373,9 +378,9 @@ theorem discr_X_pow_add_C_mul_X_pow_add_C {R : Type*} [CommRing R] {n k : ℕ} (
             (k : MvPolynomial (Fin 2) ℤ) ^ (k / n.gcd k) * MvPolynomial.X 0 ^ (n / n.gcd k)) ^
           n.gcd k := by
     apply univEmbedding_injective
-    rw [← (monic_X_pow_add_C_mul_X_pow_add_C hkn _ _).discr_map univEmbedding,
-      Polynomial.map_add, Polynomial.map_add, Polynomial.map_mul, Polynomial.map_pow,
-      Polynomial.map_pow, map_X, map_C, map_C, discr_X_pow_add_C_mul_X_pow_add_C_univ hk hkn]
+    rw [← (monic_X_pow_add_C_mul_X_pow_add_C hkn _ _).discr_map univEmbedding]
+    simp only [Polynomial.map_add, Polynomial.map_mul, Polynomial.map_pow, map_X, map_C]
+    rw [discr_X_pow_add_C_mul_X_pow_add_C_univ hk hkn]
     simp only [map_mul, map_pow, map_add, map_neg, map_one, map_natCast]
   have hφ : (X ^ n + C a * X ^ k + C b : R[X]) =
       (X ^ n + C (MvPolynomial.X 0) * X ^ k + C (MvPolynomial.X 1) :
@@ -395,3 +400,14 @@ theorem discr_X_pow_add_C_mul_X_add_C {R : Type*} [CommRing R] {n : ℕ} (hn : 2
   simpa using discr_X_pow_add_C_mul_X_pow_add_C (n := n) (k := 1) one_pos (by omega) a b
 
 end Polynomial
+
+namespace TauCeti
+
+/-- The discriminant of the quintic trinomial `X⁵ + aX + b`, over any commutative ring. -/
+@[simp] theorem discr_X_pow_five_add_C_mul_X_add_C {R : Type*} [CommRing R] (a b : R) :
+    (X ^ 5 + C a * X + C b).discr = 256 * a ^ 5 + 3125 * b ^ 4 := by
+  rw [discr_X_pow_add_C_mul_X_add_C (by norm_num)]
+  norm_num
+  ring
+
+end TauCeti

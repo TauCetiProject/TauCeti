@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import Mathlib.Algebra.Ring.IsFormallyReal
 import Mathlib.Algebra.Polynomial.Degree.Domain
 import Mathlib.Algebra.Polynomial.Degree.Lemmas
+import Mathlib.Algebra.Polynomial.Monic
 import TauCeti.Algebra.Ring.IsFormallyReal
 
 /-!
@@ -179,23 +180,26 @@ theorem _root_.Polynomial.prod_one_sub_C_mul_X_ne_zero {ι S : Type*} [CommRing 
     (s : Finset ι) (a : ι → S) : ∏ i ∈ s, (1 - C (a i) * X) ≠ 0 := fun h ↦ by
   simpa [h] using coeff_zero_prod_one_sub_C_mul_X s a
 
+/-- For `k < n`, the lower-order part `a Xᵏ + b` of the trinomial `Xⁿ + a Xᵏ + b` has degree
+below `n`. -/
+private theorem degree_C_mul_X_pow_add_C_lt {n k : ℕ} (hkn : k < n) (a b : R) :
+    (C a * X ^ k + C b).degree < (n : WithBot ℕ) :=
+  lt_of_le_of_lt (b := (k : WithBot ℕ))
+    (degree_add_le_of_degree_le (degree_C_mul_X_pow_le k a)
+      (degree_C_le.trans (by exact_mod_cast Nat.zero_le k)))
+    (by exact_mod_cast hkn)
+
 /-- For `k < n`, the trinomial `Xⁿ + a Xᵏ + b` over a nontrivial semiring has degree `n`. -/
 theorem _root_.Polynomial.natDegree_X_pow_add_C_mul_X_pow_add_C [Nontrivial R] {n k : ℕ}
     (hkn : k < n) (a b : R) : (X ^ n + C a * X ^ k + C b).natDegree = n := by
-  have hlt : (C a * X ^ k + C b).degree < (X ^ n : R[X]).degree :=
-    lt_of_le_of_lt (b := (k : WithBot ℕ))
-      (degree_add_le_of_degree_le (degree_C_mul_X_pow_le k a)
-        (degree_C_le.trans (by exact_mod_cast Nat.zero_le k)))
-      (by rw [degree_X_pow]; exact_mod_cast hkn)
-  rw [add_assoc, natDegree_add_eq_left_of_degree_lt hlt, natDegree_X_pow]
+  rw [add_assoc, natDegree_add_eq_left_of_degree_lt (by
+    rw [degree_X_pow]; exact degree_C_mul_X_pow_add_C_lt hkn a b), natDegree_X_pow]
 
 /-- For `k < n`, the trinomial `Xⁿ + a Xᵏ + b` is monic. -/
 theorem _root_.Polynomial.monic_X_pow_add_C_mul_X_pow_add_C {n k : ℕ} (hkn : k < n)
     (a b : R) : (X ^ n + C a * X ^ k + C b).Monic := by
-  nontriviality R
-  rw [Monic, leadingCoeff, natDegree_X_pow_add_C_mul_X_pow_add_C hkn]
-  have hn : 0 < n := (Nat.zero_le k).trans_lt hkn
-  simp [coeff_C_mul, coeff_X_pow, coeff_C, hkn.ne', hn.ne']
+  rw [add_assoc]
+  exact monic_X_pow_add (degree_C_mul_X_pow_add_C_lt hkn a b)
 
 /-- For `2 ≤ n`, the trinomial `X ^ n + C a * X + C b` has degree `n`. -/
 theorem _root_.Polynomial.natDegree_X_pow_add_C_mul_X_add_C [Nontrivial R] (a b : R) {n : ℕ}

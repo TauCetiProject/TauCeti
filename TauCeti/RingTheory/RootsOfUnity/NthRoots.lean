@@ -86,9 +86,8 @@ theorem prod_nthRoots_pow_add {k : ℕ} {ζ α γ : R} (hζ : IsPrimitiveRoot ζ
   have hprod := prod_range_mul_eq_pow_of_periodic hper 0 (k.gcd n)
   simp only [zero_add] at hprod
   rw [← hω.prod_nthRoots_add hA (Nat.div_pos (Nat.gcd_le_left n hk) hd), hζ.nthRoots_eq hα,
-    hω.nthRoots_eq hA, Multiset.map_map, Multiset.map_map, ← Finset.range_val,
-    Finset.prod_map_val, ← Finset.range_val, Finset.prod_map_val]
-  simp only [Function.comp_apply]
+    hω.nthRoots_eq hA]
+  simp only [Multiset.map_map, ← Finset.range_val, Finset.prod_map_val, Function.comp_apply]
   rw [← hprod, ← hk']
   refine Finset.prod_congr rfl fun i _ ↦ ?_
   rw [mul_pow, ← pow_mul, ← pow_mul, mul_comm i n]
