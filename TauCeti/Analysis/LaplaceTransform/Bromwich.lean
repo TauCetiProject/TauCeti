@@ -238,7 +238,10 @@ theorem exists_inverseLaplace_isBigO_of_one_lt {R : ℂ → ℂ} {c a : ℝ} (ha
   have hcS : c ≤ S := le_max_left _ _
   have hKS : K ≤ S := (le_max_left _ _).trans (le_max_right _ _)
   have hS : 0 < S := zero_lt_one.trans_le ((le_max_right _ _).trans (le_max_right _ _))
-  have hlarge (σ : ℝ) (hσ : S ≤ σ) (t : ℝ) := by
+  have hlarge (σ : ℝ) (hσ : S ≤ σ) (t : ℝ) :
+      Integrable (fun y : ℝ => cexp (t * (σ + y * I)) * R (σ + y * I)) ∧
+        ‖∫ y : ℝ, cexp (t * (σ + y * I)) * R (σ + y * I)‖ ≤
+          Real.exp (t * σ) * C * (σ ^ (1 - a) * ∫ y : ℝ, ‖(1 : ℂ) + y * I‖ ^ (-a)) := by
     refine integrable_and_norm_integral_le (C := C) (t := t) (hS.trans_le hσ) ha
       (hRc.comp_continuous (by fun_prop) fun y => by simpa using hcS.trans hσ)
       fun y => ?_
