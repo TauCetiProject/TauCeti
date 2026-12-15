@@ -48,10 +48,12 @@ finite, norm-continuous, and positive away from `0`. We establish:
 * **Coercivity** (`isCoercive_energyForm_of_forall_mul_norm_toLp_sq_le`): a lower bound
   `E_g(w, w) ≥ μ ‖w‖²_{L²}` with `μ > 0` makes `E_g` coercive on `H¹(M)`, since `Scal_g` is
   bounded below (`CovariantDerivative.exists_nonneg_forall_neg_le_scalarCurvature`,
-  `neg_mul_norm_toLp_sq_le_integral_scalarCurvature_mul`, `neg_mul_norm_toLp_sq_le_energyForm`);
+  `neg_mul_norm_toLp_sq_le_integral_scalarCurvature_mul`, `neg_mul_norm_toLp_sq_le_energyForm`,
+  `conformalCoefficient_mul_dirichletForm_le`);
 * **Weak lower semicontinuity** (`tendsto_energyForm_sub_self`, `energyForm_self_le_of_tendsto`):
   if `wₖ → w` weakly in `H¹(M)` and `E_g(wₖ, wₖ) → c`, then `E_g(wₖ - w, wₖ - w) → c - E_g(w, w)`
-  and `E_g(w, w) ≤ c`;
+  and `E_g(w, w) ≤ c`; if moreover `wₖ → w` in `L²(M)` and `c = E_g(w, w)`, then `wₖ → w` in
+  `H¹(M)` (`tendsto_of_tendsto_energyForm`);
 * **Absolute values** (`energyForm_self_le_of_toLp_eq_abs`,
   `weakYamabeQuotient_le_of_toLp_eq_abs`, `exists_toLp_eq_abs_and_weakYamabeQuotient_le`,
   `sInf_weakYamabeQuotient_nonneg_eq`): replacing `w` by its absolute value in `H¹(M)`
@@ -240,6 +242,16 @@ theorem neg_mul_norm_toLp_sq_le_energyForm {K : ℝ}
     (SobolevH1.dirichletForm_self_nonneg w))
     (neg_mul_norm_toLp_sq_le_integral_scalarCurvature_mul hS w)
 
+/-- If `Scal_g ≥ -K`, then `aₙ D(v, v) ≤ E_g(v, v) + K ‖v‖²_{L²}`. -/
+theorem conformalCoefficient_mul_dirichletForm_le {K : ℝ}
+    (hS : ∀ x, -K ≤ (CovariantDerivative.leviCivitaConnection I M).scalarCurvature x)
+    (v : SobolevH1 I M) :
+    conformalCoefficient (finrank ℝ E) * SobolevH1.dirichletForm v v ≤
+      energyForm I v v + K * ‖SobolevH1.toLp v‖ ^ 2 := by
+  have h := neg_mul_norm_toLp_sq_le_integral_scalarCurvature_mul hS v
+  rw [energyForm_apply]
+  linarith
+
 /-- If `wₖ → x` weakly in `H¹(M)` and `E_g(wₖ, wₖ) → c`, then
 `E_g(wₖ - x, wₖ - x) → c - E_g(x, x)`. -/
 theorem tendsto_energyForm_sub_self {w : ℕ → SobolevH1 I M} {x : SobolevH1 I M} {c : ℝ}
@@ -276,6 +288,35 @@ theorem energyForm_self_le_of_tendsto [I.Boundaryless] {w : ℕ → SobolevH1 I 
   have h := le_of_tendsto_of_tendsto' h0 (tendsto_energyForm_sub_self hw hc)
     fun k ↦ neg_mul_norm_toLp_sq_le_energyForm hS (w k - x)
   linarith
+
+/-- If `wₖ → z` weakly in `H¹(M)` and in `L²(M)`, and `E_g(wₖ, wₖ) → E_g(z, z)`, then `wₖ → z` in
+`H¹(M)`. -/
+theorem tendsto_of_tendsto_energyForm (hn : 2 < finrank ℝ E) {w : ℕ → SobolevH1 I M}
+    {z : SobolevH1 I M}
+    (hw : Tendsto (fun k ↦ toWeakSpace ℝ (SobolevH1 I M) (w k)) atTop
+      (𝓝 (toWeakSpace ℝ (SobolevH1 I M) z)))
+    (hL2 : Tendsto (fun k ↦ SobolevH1.toLp (w k)) atTop (𝓝 (SobolevH1.toLp z)))
+    (hE : Tendsto (fun k ↦ energyForm I (w k) (w k)) atTop (𝓝 (energyForm I z z))) :
+    Tendsto w atTop (𝓝 z) := by
+  obtain ⟨K, -, hS⟩ :=
+    (CovariantDerivative.leviCivitaConnection I M).exists_nonneg_forall_neg_le_scalarCurvature
+  have ha := conformalCoefficient_pos hn
+  have hr : Tendsto (fun k ↦ ‖SobolevH1.toLp (w k - z)‖ ^ 2) atTop (𝓝 0) := by
+    simpa only [map_sub, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow] using
+      (tendsto_iff_norm_sub_tendsto_zero.1 hL2).pow 2
+  -- `‖wₖ - z‖² = D(wₖ - z, wₖ - z) + ‖wₖ - z‖²_{L²}`, and both terms tend to `0`.
+  have hbound : Tendsto (fun k ↦ (energyForm I (w k - z) (w k - z) +
+      K * ‖SobolevH1.toLp (w k - z)‖ ^ 2) / conformalCoefficient (finrank ℝ E) +
+        ‖SobolevH1.toLp (w k - z)‖ ^ 2) atTop (𝓝 0) := by
+    simpa only [sub_self, mul_zero, add_zero, zero_div] using
+      (((tendsto_energyForm_sub_self hw hE).add (hr.const_mul K)).div_const _).add hr
+  have hsq : Tendsto (fun k ↦ ‖w k - z‖ ^ 2) atTop (𝓝 0) := by
+    refine squeeze_zero (fun k ↦ sq_nonneg _) (fun k ↦ ?_) hbound
+    rw [SobolevH1.norm_sq_eq_dirichletForm_add]
+    exact add_le_add_left ((le_div_iff₀' ha).2
+      (conformalCoefficient_mul_dirichletForm_le hS (w k - z))) _
+  rw [tendsto_iff_norm_sub_tendsto_zero]
+  simpa only [Real.sqrt_sq_eq_abs, abs_norm, Real.sqrt_zero] using hsq.sqrt
 
 /-- **An `L²` lower bound makes the energy form coercive.** In dimension `n > 2`, if
 `μ ‖w‖²_{L²} ≤ E_g(w, w)` for some `μ > 0` and every `w ∈ H¹(M)`, then `E_g` is coercive on

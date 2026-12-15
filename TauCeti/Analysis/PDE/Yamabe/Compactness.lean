@@ -89,17 +89,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
   [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
 
-omit [I.Boundaryless] in
-/-- If `Scal_g ≥ -K`, then `aₙ D(v, v) ≤ E_g(v, v) + K ‖v‖²_{L²}`. -/
-private theorem conformalCoefficient_mul_dirichletForm_le {K : ℝ}
-    (hS : ∀ x, -K ≤ (CovariantDerivative.leviCivitaConnection I M).scalarCurvature x)
-    (v : SobolevH1 I M) :
-    conformalCoefficient (finrank ℝ E) * SobolevH1.dirichletForm v v ≤
-      energyForm I v v + K * ‖SobolevH1.toLp v‖ ^ 2 := by
-  have h := neg_mul_norm_toLp_sq_le_integral_scalarCurvature_mul hS v
-  rw [energyForm_apply]
-  linarith
-
 omit [T2Space M] [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
 /-- **Splitting of the critical moment.** If `wₖ → z` almost everywhere and every `wₖ` has unit
 `pₙ`-th moment, then `∫ |wₖ - z| ^ pₙ dV → 1 - ∫ |z| ^ pₙ dV`, by the Brezis–Lieb lemma. -/
@@ -196,36 +185,6 @@ private theorem integral_abs_toLp_rpow_eq_one_of_lt (hn : 2 < finrank ℝ E)
     (integral_nonneg fun _ ↦ Real.rpow_nonneg (abs_nonneg _) _) hα1 hc0 hYc
     (by linarith [sInf_weakYamabeQuotient_mul_le_energyForm hn z])
 
-omit [I.Boundaryless] in
-/-- If `wₖ → z` weakly in `H¹(M)` and in `L²(M)`, and `E_g(wₖ, wₖ) → E_g(z, z)`, then `wₖ → z` in
-`H¹(M)`. -/
-private theorem tendsto_of_tendsto_energyForm (hn : 2 < finrank ℝ E) {w : ℕ → SobolevH1 I M}
-    {z : SobolevH1 I M}
-    (hw : Tendsto (fun k ↦ toWeakSpace ℝ (SobolevH1 I M) (w k)) atTop
-      (𝓝 (toWeakSpace ℝ (SobolevH1 I M) z)))
-    (hL2 : Tendsto (fun k ↦ SobolevH1.toLp (w k)) atTop (𝓝 (SobolevH1.toLp z)))
-    (hE : Tendsto (fun k ↦ energyForm I (w k) (w k)) atTop (𝓝 (energyForm I z z))) :
-    Tendsto w atTop (𝓝 z) := by
-  obtain ⟨K, -, hS⟩ :=
-    (CovariantDerivative.leviCivitaConnection I M).exists_nonneg_forall_neg_le_scalarCurvature
-  have ha := conformalCoefficient_pos hn
-  have hr : Tendsto (fun k ↦ ‖SobolevH1.toLp (w k - z)‖ ^ 2) atTop (𝓝 0) := by
-    simpa only [map_sub, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow] using
-      (tendsto_iff_norm_sub_tendsto_zero.1 hL2).pow 2
-  -- `‖wₖ - z‖² = D(wₖ - z, wₖ - z) + ‖wₖ - z‖²_{L²}`, and both terms tend to `0`.
-  have hbound : Tendsto (fun k ↦ (energyForm I (w k - z) (w k - z) +
-      K * ‖SobolevH1.toLp (w k - z)‖ ^ 2) / conformalCoefficient (finrank ℝ E) +
-        ‖SobolevH1.toLp (w k - z)‖ ^ 2) atTop (𝓝 0) := by
-    simpa only [sub_self, mul_zero, add_zero, zero_div] using
-      (((tendsto_energyForm_sub_self hw hE).add (hr.const_mul K)).div_const _).add hr
-  have hsq : Tendsto (fun k ↦ ‖w k - z‖ ^ 2) atTop (𝓝 0) := by
-    refine squeeze_zero (fun k ↦ sq_nonneg _) (fun k ↦ ?_) hbound
-    rw [SobolevH1.norm_sq_eq_dirichletForm_add]
-    exact add_le_add_left ((le_div_iff₀' ha).2
-      (conformalCoefficient_mul_dirichletForm_le hS (w k - z))) _
-  rw [tendsto_iff_norm_sub_tendsto_zero]
-  simpa only [Real.sqrt_sq_eq_abs, abs_norm, Real.sqrt_zero] using hsq.sqrt
-
 /-- **Compactness of Yamabe minimizing sequences below the sphere threshold.** On a closed
 manifold of dimension `n > 2`, let `Y` be the infimum of the weak Yamabe quotient `Q_g` over the
 nonzero elements of `H¹(M)`, and suppose `Y < Y(Sⁿ)`. Then every sequence `uₖ` in `H¹(M)` with
@@ -251,7 +210,7 @@ theorem tendsto_subseq_of_tendsto_weakYamabeQuotient (hn : 2 < finrank ℝ E)
   obtain ⟨z, φ₁, hφ₁, hz⟩ := TauCeti.tendsto_subseq_toWeakSpace_of_isCompact_closure (𝕜 := ℝ)
     (TauCeti.isCompact_closure_toWeakSpace_of_isBounded
       TauCeti.surjective_inclusionInDoubleDual_of_uniformConvexSpace
-      (isBounded_range_of_integral_eq_one hn (two_lt_criticalExponent hn).le hu1 hE))
+      (isBounded_range_of_integral_eq_one hn (two_lt_criticalExponent hn).le hu1 hE.bddAbove_range))
     (mem_range_self (f := u))
   have hL2 : Tendsto (fun k ↦ SobolevH1.toLp (u (φ₁ k))) atTop (𝓝 (SobolevH1.toLp z)) :=
     ContinuousLinearMap.isDunfordPettis_def.1 SobolevH1.isCompactOperator_toLp.isDunfordPettis hz
