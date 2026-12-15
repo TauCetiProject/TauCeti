@@ -1,0 +1,50 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicAction
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
+
+/-!
+# Frame coordinates of a moved space
+
+Let `V = (J, x)` be a hermitian space over a CM field `E` with an adelic frame of signs `s`
+(`TauCeti.FramedHermitianSpace`) and `g ∈ G(s)`. The moved space `V · g = (J, x g)` has frame
+`x g`, so the adelic vector with frame coordinates `w` in `V · g` is `(x g)⁻¹ w = g⁻¹ (x⁻¹ w)`,
+for the action of `G(s)` on `𝔸^ι = E_∞^ι × 𝔸_f^ι` (`TauCeti.adelicUnitaryGroup.smul_def`).
+
+## Main results
+
+* `TauCeti.FramedHermitianSpace.frameCoords_smul_symm_apply`: the coordinates of the moved space
+  `V · g` are `g⁻¹ x⁻¹`.
+
+## Provenance
+
+Adapted from `New.Space.rho_omega` in `src/Lib/Weil/DualPair/ShortIsotropicVectors.lean` of the
+community Riemann Hypothesis repository
+(https://github.com/leanprover-community/riemann-hypothesis, revision `bc0e48a9c6`, Apache 2.0,
+descended from https://github.com/lsernau/grh-lean), whose frame-coordinate step it isolates.
+-/
+
+public section
+
+open Matrix NumberField
+open scoped NumberField.AdeleRing
+
+namespace TauCeti.FramedHermitianSpace
+
+variable {E ι : Type*} [Field E] [NumberField E] [IsCMField E] [Fintype ι] [DecidableEq ι]
+  {s : ι → ℤˣ} (V : FramedHermitianSpace E s)
+
+/-- The coordinates of the moved space `V · g = (J, x g)` are `g⁻¹ x⁻¹`. As a `simp` lemma it
+fires before the matrix expansion `frameCoords_symm_apply`. -/
+@[simp high]
+theorem frameCoords_smul_symm_apply (g : (adelicUnitaryGroup E s)ᵐᵒᵖ) (w : ι → 𝔸[E]) :
+    (g • V).frameCoords.symm w = g.unop⁻¹ • V.frameCoords.symm w := by
+  rw [frameCoords_symm_apply, frameCoords_symm_apply, adelicUnitaryGroup.smul_def, frame_smul]
+  simp [Subgroup.smul_def, Units.smul_def, mulVec_mulVec, _root_.mul_inv_rev]
+
+end TauCeti.FramedHermitianSpace

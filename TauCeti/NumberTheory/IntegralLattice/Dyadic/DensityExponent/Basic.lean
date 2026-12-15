@@ -190,6 +190,12 @@ theorem rank_pos_of_mem_typeI (P : DyadicJordanProfile) {i : ℕ} (hi : i ∈ P.
   rw [Nat.pos_iff_ne_zero, ← Finsupp.mem_support_iff]
   exact P.typeI_subset_support hi
 
+/-- A constituent of odd rank is of type I. -/
+theorem mem_typeI_of_odd (P : DyadicJordanProfile) {i : ℕ} (hi : Odd (P.ranks i)) :
+    i ∈ P.typeI := by
+  by_contra h
+  exact Nat.not_even_iff_odd.mpr hi (P.even_rank_of_notMem_typeI i h)
+
 /-- The number of adjacent type-I pairs is at most the number of type-I constituents. -/
 theorem adjacentTypeICount_le_typeICount (P : DyadicJordanProfile) :
     P.adjacentTypeICount ≤ P.typeICount := by

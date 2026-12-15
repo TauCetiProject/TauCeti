@@ -128,21 +128,9 @@ instance : ω.toReconstructionComodule.EssSurj where
           -- `End`-linearity of `e'`.
           exact e'.map_smul η y
       rwa [Comodule.ofAlgebraAction_algebraAction] at this
-    have hℓ : TensorProduct.map ℓ.toLinearMap LinearMap.id ∘ₗ
-        (ω.reconstructionComodule Y.obj).coact = Comodule.coact ∘ₗ ℓ.toLinearMap := by
-      let := ω.reconstructionStageComodule Y.property
-      let f : Comodule.Hom K (ω.ReconstructionStage s) (ω.obj Y.obj) M :=
-        ⟨ℓ.toLinearMap, key⟩
-      let := Comodule.Corestrict (M := ω.obj Y.obj) (ω.toReconstructionCoalgebra s)
-      let := Comodule.Corestrict (M := M) (ω.toReconstructionCoalgebra s)
-      have hℓ := (Comodule.corestrictHom (ω.toReconstructionCoalgebra s) f).map_coact
-      simp only [Comodule.corestrictHom_toLinearMap, Comodule.corestrict_coact,
-        Comodule.corestrictCoact_eq_lTensor, ← ω.reconstructionComodule_coact Y.property,
-        hσ] at hℓ
-      exact hℓ
     refine ⟨Y.obj, ⟨FGComoduleCat.isoOfLinearEquiv ℓ ?_⟩⟩
-    rw [coact_toReconstructionComodule_obj]
-    exact hℓ
+    rw [coact_toReconstructionComodule_obj, ← hσ, LinearMap.comp_assoc]
+    exact ω.map_comp_reconstructionComodule_coact_of_stage Y.property σ key
 
 /-- The lift of `ω` to comodules is an equivalence of categories. -/
 instance : ω.toReconstructionComodule.IsEquivalence where

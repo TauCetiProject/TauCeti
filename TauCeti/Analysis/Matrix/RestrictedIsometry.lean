@@ -36,6 +36,8 @@ Gram matrix of at most `s` columns from the identity, in the Euclidean operator 
 
 ## Main results
 
+* `Matrix.HasRIP.sqrt_one_sub_mul_norm_le`, `Matrix.HasRIP.norm_le_sqrt_one_add_mul`: the
+  bounds in norm form, `√(1 - δ) ‖x‖ ≤ ‖A x‖ ≤ √(1 + δ) ‖x‖` for `s`-sparse `x`.
 * `Matrix.HasRIP.mono`: the restricted isometry property passes to smaller orders and larger
   constants.
 * `Matrix.toEuclideanLin_injOn_of_forall_mul_norm_sq_le`: a positive lower bound
@@ -148,6 +150,22 @@ theorem le_norm_sq (hA : A.HasRIP s δ) {x : EuclideanSpace ℝ ι}
 theorem norm_sq_le (hA : A.HasRIP s δ) {x : EuclideanSpace ℝ ι}
     (hx : hammingNorm (WithLp.ofLp x) ≤ s) : ‖toEuclideanLin A x‖ ^ 2 ≤ (1 + δ) * ‖x‖ ^ 2 :=
   (hA x hx).2
+
+/-- The lower restricted isometry bound in norm form, `√(1 - δ) ‖x‖ ≤ ‖A x‖`, on an `s`-sparse
+vector. -/
+theorem sqrt_one_sub_mul_norm_le (hA : A.HasRIP s δ) {x : EuclideanSpace ℝ ι}
+    (hx : hammingNorm (WithLp.ofLp x) ≤ s) : √(1 - δ) * ‖x‖ ≤ ‖toEuclideanLin A x‖ := by
+  have h := Real.sqrt_le_sqrt (hA.le_norm_sq hx)
+  rwa [Real.sqrt_mul' _ (sq_nonneg _), Real.sqrt_sq (norm_nonneg _),
+    Real.sqrt_sq (norm_nonneg _)] at h
+
+/-- The upper restricted isometry bound in norm form, `‖A x‖ ≤ √(1 + δ) ‖x‖`, on an `s`-sparse
+vector. -/
+theorem norm_le_sqrt_one_add_mul (hA : A.HasRIP s δ) {x : EuclideanSpace ℝ ι}
+    (hx : hammingNorm (WithLp.ofLp x) ≤ s) : ‖toEuclideanLin A x‖ ≤ √(1 + δ) * ‖x‖ := by
+  have h := Real.sqrt_le_sqrt (hA.norm_sq_le hx)
+  rwa [Real.sqrt_mul' _ (sq_nonneg _), Real.sqrt_sq (norm_nonneg _),
+    Real.sqrt_sq (norm_nonneg _)] at h
 
 /-- The restricted isometry property passes to smaller orders and larger constants. -/
 theorem mono (hA : A.HasRIP s δ) {s' : ℕ} {δ' : ℝ} (hs : s' ≤ s) (hδ : δ ≤ δ') :

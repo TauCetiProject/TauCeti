@@ -25,7 +25,8 @@ coordinate of `f` at the partition of the exponents of `e`
 (`TauCeti.coeff_stableSymmetricProj`). In particular the coordinate at `μ` is the coefficient of
 `x₀^{μ₀} x₁^{μ₁} ⋯` in any alphabet with at least as many letters as `μ` has parts
 (`TauCeti.stableMsymmBasis_repr_apply`). Unlike the Schur coordinates, no bound by the degree is
-needed.
+needed. So for any order on `R` the monomial coordinates are nonnegative exactly when all
+coefficients of all specializations are.
 
 In fewer variables than parts `m_μ` specializes to zero, and over a nontrivial ring only then
 (`TauCeti.stableSymmetricProj_stableMsymm_eq_zero_iff`). The monomial symmetric functions are
@@ -66,6 +67,8 @@ monomial coordinates of `m_μ m_ν`.
   coordinates are the coefficients of the specializations.
 * `TauCeti.SymmetricFunction.coeff_specialization`,
   `TauCeti.SymmetricFunction.monomialBasis_repr_eq_coeff_specialization`: the same in `Λ_R`.
+* `TauCeti.SymmetricFunction.forall_monomialBasis_repr_nonneg_iff`: the monomial coordinates are
+  nonnegative exactly when the coefficients of all specializations are.
 * `TauCeti.stableMsymmBasis_repr_stableSymmetricMap`: the monomial coordinates are natural in the
   coefficient ring; with `TauCeti.SymmetricFunction.map_apply` the same holds in `Λ_R`.
 * `TauCeti.stablePsumPart_eq_sum_mergeCount_smul_stableMsymm`,
@@ -323,6 +326,16 @@ theorem monomialBasis_repr_eq_coeff_specialization {d : ℕ} (x : SymmetricFunct
   rw [monomialBasis_repr_apply, stableMsymmBasis_repr_apply _ _ hd,
     ← homogeneousComponent_specialization, coeff_homogeneousComponent,
     ite_eq_left (degree_rowLenWeight_ofPartition μ.2 hd)]
+
+/-- **A symmetric function has nonnegative monomial coordinates exactly when every specialization
+of it to finitely many variables has nonnegative coefficients.** -/
+theorem forall_monomialBasis_repr_nonneg_iff [LE R] {x : SymmetricFunction R} :
+    (∀ μ, 0 ≤ (monomialBasis R).repr x μ) ↔ ∀ d e, 0 ≤ (specialization R d x).coeff e := by
+  refine ⟨fun h d e => ?_, fun h μ => ?_⟩
+  · rw [coeff_specialization]
+    exact h _
+  · rw [monomialBasis_repr_eq_coeff_specialization x μ le_rfl]
+    exact h _ _
 
 /-- **The monomial coordinates of a product of two monomial symmetric functions in `Λ_R` are the
 structure constants**: the coordinate of `m_μ m_ν` at a partition `κ` of any degree is
