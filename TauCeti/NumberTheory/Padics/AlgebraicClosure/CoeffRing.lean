@@ -15,11 +15,13 @@ public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 public import TauCeti.NumberTheory.Padics.Basic
 public import TauCeti.RingTheory.Valuation.NormNormalization
 
+import Mathlib.Algebra.AlgebraicCard
 import Mathlib.NumberTheory.Padics.ProperSpace
 import Mathlib.RingTheory.DedekindDomain.IntegralClosure
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import Mathlib.Topology.Algebra.Module.Compact
 import Mathlib.Topology.Algebra.Ring.Compact
+import TauCeti.Analysis.Normed.Field.Dense
 import TauCeti.FieldTheory.IsAlgClosed.AlgebraicClosure
 import TauCeti.NumberTheory.Padics.AlgebraicClosure.ResidueField
 import TauCeti.NumberTheory.Padics.Module
@@ -64,7 +66,10 @@ lengths and polynomial valuations to be compared compatibly across directed incl
 
 * `TauCeti.PadicAlgCl.CoeffRing.instModuleFinite`, `instModuleFree`,
   `instIsDiscreteValuationRing`, `instCompactSpace`, `instHasFiniteQuotients`,
-  `instFiniteResidueField`: algebraic and topological structure of each coefficient ring.
+  `instFiniteResidueField`, `isClosed`: algebraic and topological structure of each coefficient
+  ring.
+* `TauCeti.PadicAlgCl.CoeffRing.exists_countable_forall_mem`: countably many coefficient rings
+  cover the closed unit ball of `PadicAlgCl p`.
 * `TauCeti.PadicAlgCl.CoeffRing.instIsDirectedOrder`, `eventually_mem`,
   `eventually_exists_toInteger_eq`, `eventually_exists_isPrimitiveRoot`: directed-limit lifting
   into sufficiently large coefficient rings.
@@ -88,6 +93,9 @@ Adapted from `lsernau/grh-lean` (Apache 2.0, Copyright 2026 Anthropic, PBC, comm
 `leanprover-community/riemann-hypothesis` (commits `47fcde57c4`, `dba5aded4b`, `481b12ae76`,
 `05482aea96`, `c062f892f6`, `8fb11c2f6e`), unified onto `TauCeti`'s `AddValuation.ofNorm`,
 `Valued.integer`, and `TauCeti.PadicAlgCl.isIntegral_of_norm_le_one` APIs.
+`exists_countable_forall_mem` isolates a step of the proof of `New.eventually_exists_isLatticeIn`
+in `grh/src/Lib/GaloisRep/Pseudocharacter/SemisimpleRepresentations.lean` of the same grh-lean
+commit.
 -/
 
 public section
@@ -286,6 +294,10 @@ instance instHasFiniteQuotients (O : CoeffRing p) : Ring.HasFiniteQuotients O.va
 instance instFiniteResidueField (O : CoeffRing p) : Finite (ResidueField O.val) :=
   Ring.HasFiniteQuotients.finiteQuotient (IsDiscreteValuationRing.not_a_field O.val)
 
+/-- Every coefficient ring is closed in `PadicAlgCl p`, being compact. -/
+theorem isClosed (O : CoeffRing p) : IsClosed (O.val : Set (PadicAlgCl p)) :=
+  (isCompact_iff_compactSpace.mpr (instCompactSpace O)).isClosed
+
 /-! ### Directed system and inclusions into `𝒪[PadicAlgCl p]` -/
 
 /-- `CoeffRing p` is nonempty (containing `ofField ⊥`, the integers of `ℚ_p` inside
@@ -313,6 +325,24 @@ theorem eventually_mem {x : PadicAlgCl p} (hx : ‖x‖ ≤ 1) :
   obtain ⟨O, hO⟩ := exists_mem_of_mem_adjoin ({x} : Set (PadicAlgCl p))
   exact (Filter.eventually_ge_atTop O).mono fun _ hle ↦
     hle (hO x (IntermediateField.subset_adjoin _ _ (Set.mem_singleton x)) hx)
+
+/-- Countably many coefficient rings cover the closed unit ball of `PadicAlgCl p`. -/
+theorem exists_countable_forall_mem :
+    ∃ S : Set (CoeffRing p), S.Countable ∧ ∀ x : PadicAlgCl p, ‖x‖ ≤ 1 → ∃ O ∈ S, x ∈ O.val := by
+  -- The elements algebraic over `ℚ` form a countable set `D` generating `PadicAlgCl p` over `ℚ_p`;
+  -- a ring containing `ℚ_p(t)` for every finite `t ⊆ D` suffices.
+  let D : Set (PadicAlgCl p) := algebraicClosure ℚ (PadicAlgCl p)
+  have hD : D.Countable := (Algebraic.countable ℚ (PadicAlgCl p)).mono fun _ ↦
+    mem_algebraicClosure_iff.mp
+  have := (Set.countable_ofPred_finite_subset hD).to_subtype
+  choose O hO using fun t : {t : Set (PadicAlgCl p) | t.Finite ∧ t ⊆ D} ↦
+    haveI := t.property.1.to_subtype; exists_mem_of_mem_adjoin t.val
+  refine ⟨Set.range O, Set.countable_range O, fun x hx ↦ ?_⟩
+  have htop := TauCeti.IntermediateField.adjoin_algebraicClosure_eq_top_of_denseRange
+    (Ω := PadicAlgCl p) (Padic.denseRange_ratCast p)
+  obtain ⟨T, hTD, hT⟩ := IntermediateField.exists_finset_of_mem_adjoin
+    (htop.symm ▸ IntermediateField.mem_top : x ∈ _)
+  exact ⟨O ⟨T, T.finite_toSet, hTD⟩, Set.mem_range_self _, hO _ _ hT hx⟩
 
 /-- The canonical inclusion of a coefficient ring `O` into `𝒪[PadicAlgCl p]`. -/
 def toInteger (O : CoeffRing p) : O.val →+* 𝒪[PadicAlgCl p] :=
