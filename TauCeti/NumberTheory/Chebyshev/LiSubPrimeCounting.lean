@@ -59,20 +59,6 @@ open Real (log)
 open TauCeti.Real (li one_lt_li_two two_lt_li_three three_lt_li_five
   four_lt_li_seven lt_li_ten)
 
-/-- `log 210 ≥ 3 log 2 + 2 log 5 + 1 - 20 / 21`, from `210 = 200 · (21 / 20)` and
-`log (21 / 20) ≥ 1 - 20 / 21`. -/
-private theorem le_log_two_hundred_ten :
-    3 * log 2 + 2 * log 5 + (1 - 20 / 21) ≤ log 210 := by
-  have h := Real.one_sub_inv_le_log_of_pos (show (0 : ℝ) < 21 / 20 by norm_num)
-  have h210 : log 210 = 3 * log 2 + 2 * log 5 + log (21 / 20) := by
-    rw [show (210 : ℝ) = 2 ^ 3 * 5 ^ 2 * (21 / 20) by norm_num,
-      Real.log_mul (by norm_num) (by norm_num), Real.log_mul (by norm_num) (by norm_num),
-      Real.log_pow, Real.log_pow]
-    push_cast
-    ring
-  norm_num at h
-  linarith
-
 /-- **Büthe's constant at `10` is negative**: `π(10) - li 10 + (10 - θ(10)) / log 10 < 0`. Its
 value is `-0.1448…`. -/
 private theorem primeCounting_ten_sub_li_ten_add_neg :
@@ -82,7 +68,7 @@ private theorem primeCounting_ten_sub_li_ten_add_neg :
     decide
   have hθ : 5.3459 ≤ θ 10 := by
     rw [theta_ten]
-    linarith [le_log_two_hundred_ten, Real.log_two_gt_d9, Real.log_five_gt_d9]
+    exact TauCeti.lt_log_two_hundred_ten.le
   have hli := lt_li_ten
   rw [hπ, div_eq_mul_inv]
   have hinv : (log 10)⁻¹ ≤ 2.302585⁻¹ := inv_anti₀ (by norm_num) TauCeti.lt_log_ten.le

@@ -52,6 +52,11 @@ on the pieces of a partition turn it into increments of `x ↦ Li x - x / log x`
 * `Chebyshev.primeCounting_le_logIntegral_add`, `Chebyshev.logIntegral_add_sub_le_primeCounting`:
   the one-sided transfers from the base point `2`, where the constant `2 / log 2` of the identity
   is exact and no boundary term at a second point appears.
+* `Chebyshev.abs_primeCounting_sub_li_sub_div_log_le`,
+  `Chebyshev.abs_primeCounting_sub_li_sub_div_log_le_const`,
+  `Chebyshev.abs_primeCounting_sub_li_le_combined`, `Chebyshev.abs_primeCounting_sub_li_le`,
+  `Chebyshev.primeCounting_le_li_sub_add`, `Chebyshev.li_sub_add_sub_le_primeCounting`: the same
+  transfers with `li` in place of `Li`.
 
 ## References
 
@@ -255,5 +260,87 @@ theorem logIntegral_add_sub_le_primeCounting {ε : ℝ → ℝ} {x : ℝ} (hx : 
     div_le_div_of_nonneg_right (h x ⟨hx, le_rfl⟩) (Real.log_pos (by linarith)).le
   rw [neg_div] at hb
   linarith
+
+/-! ### The transfers with `li`
+
+Since `li x = Li x + li 2` on `(1, ∞)`, the difference form is the same for `li` as for `Li`, and
+the transfers above hold verbatim with `li` in place of `Li`. -/
+
+/-- **The combined-endpoint transfer with `li`.**  If `|θ(t) - t| ≤ t ε(t)` on `[x₀, x]` with
+`1 < x₀ ≤ x`, then the absolute value of `π(x) - li x - (θ(x) - x) / log x` is at most its value at
+`x₀` plus `∫ t in x₀..x, ε(t) / log² t`. -/
+theorem abs_primeCounting_sub_li_sub_div_log_le {ε : ℝ → ℝ} {x₀ x : ℝ} (hx₀ : 1 < x₀)
+    (hx₀x : x₀ ≤ x) (hε : IntervalIntegrable ε volume x₀ x)
+    (h : ∀ t ∈ Icc x₀ x, |θ t - t| ≤ t * ε t) :
+    |(π ⌊x⌋₊ : ℝ) - li x - (θ x - x) / Real.log x| ≤
+      |(π ⌊x₀⌋₊ : ℝ) - li x₀ - (θ x₀ - x₀) / Real.log x₀| +
+        ∫ t in x₀..x, ε t / Real.log t ^ 2 := by
+  have hdiff := primeCounting_sub_li_sub_primeCounting_sub_li_eq hx₀ (hx₀.trans_le hx₀x)
+  have hint := abs_integral_div_mul_log_sq_le_integral_div_log_sq hx₀ hx₀x hε h
+  rw [show (π ⌊x⌋₊ : ℝ) - li x - (θ x - x) / Real.log x =
+      ((π ⌊x₀⌋₊ : ℝ) - li x₀ - (θ x₀ - x₀) / Real.log x₀) +
+        ∫ t in x₀..x, (θ t - t) / (t * Real.log t ^ 2) by linarith]
+  exact (abs_add_le _ _).trans (add_le_add_right hint _)
+
+/-- For a constant relative `θ`-error, the combined-endpoint transfer with `li` has an explicit
+remainder: `ε` times the increment of `t ↦ li t - t / log t`. -/
+theorem abs_primeCounting_sub_li_sub_div_log_le_const {ε x₀ x : ℝ}
+    (hx₀ : 1 < x₀) (hx₀x : x₀ ≤ x) (h : ∀ t ∈ Icc x₀ x, |θ t - t| ≤ t * ε) :
+    |(π ⌊x⌋₊ : ℝ) - li x - (θ x - x) / Real.log x| ≤
+      |(π ⌊x₀⌋₊ : ℝ) - li x₀ - (θ x₀ - x₀) / Real.log x₀| +
+        ε * (li x - x / Real.log x - (li x₀ - x₀ / Real.log x₀)) := by
+  have hcomb := abs_primeCounting_sub_li_sub_div_log_le (ε := fun _ ↦ ε)
+    hx₀ hx₀x intervalIntegrable_const h
+  simp only [div_eq_mul_inv ε, intervalIntegral.integral_const_mul,
+    integral_inv_log_sq_eq_logIntegral_sub_div_log_sub hx₀ (hx₀.trans_le hx₀x)] at hcomb
+  convert hcomb using 3
+  rw [li_eq_logIntegral_add_li_two (hx₀.trans_le hx₀x), li_eq_logIntegral_add_li_two hx₀]
+  ring
+
+/-- A two-sided bound for `π(x) - li x` that keeps the initial prime-counting and `θ` errors
+inside a single absolute value, allowing them to cancel. -/
+theorem abs_primeCounting_sub_li_le_combined {ε : ℝ → ℝ} {x₀ x : ℝ} (hx₀ : 1 < x₀)
+    (hx₀x : x₀ ≤ x) (hε : IntervalIntegrable ε volume x₀ x)
+    (h : ∀ t ∈ Icc x₀ x, |θ t - t| ≤ t * ε t) :
+    |(π ⌊x⌋₊ : ℝ) - li x| ≤
+      |(π ⌊x₀⌋₊ : ℝ) - li x₀ - (θ x₀ - x₀) / Real.log x₀| + x * ε x / Real.log x +
+        ∫ t in x₀..x, ε t / Real.log t ^ 2 := by
+  have hcomb := abs_primeCounting_sub_li_sub_div_log_le hx₀ hx₀x hε h
+  have hbx := abs_theta_sub_div_log_le (hx₀.trans_le hx₀x) (h x ⟨hx₀x, le_rfl⟩)
+  have htri := abs_sub_abs_le_abs_sub ((π ⌊x⌋₊ : ℝ) - li x) ((θ x - x) / Real.log x)
+  linarith
+
+/-- **The transfer of a `θ`-bound to `π` with `li`.**  If `|θ(t) - t| ≤ t ε(t)` on `[x₀, x]` with
+`1 < x₀ ≤ x`, then `|π(x) - li x|` is at most
+`|π(x₀) - li x₀| + x ε(x) / log x + x₀ ε(x₀) / log x₀ + ∫ t in x₀..x, ε(t) / log² t`. -/
+theorem abs_primeCounting_sub_li_le {ε : ℝ → ℝ} {x₀ x : ℝ} (hx₀ : 1 < x₀)
+    (hx₀x : x₀ ≤ x) (hε : IntervalIntegrable ε volume x₀ x)
+    (h : ∀ t ∈ Icc x₀ x, |θ t - t| ≤ t * ε t) :
+    |(π ⌊x⌋₊ : ℝ) - li x| ≤
+      |(π ⌊x₀⌋₊ : ℝ) - li x₀| + x * ε x / Real.log x + x₀ * ε x₀ / Real.log x₀ +
+        ∫ t in x₀..x, ε t / Real.log t ^ 2 := by
+  have hcomb := abs_primeCounting_sub_li_le_combined hx₀ hx₀x hε h
+  have hbx₀ := abs_theta_sub_div_log_le hx₀ (h x₀ ⟨le_rfl, hx₀x⟩)
+  have htri := abs_sub ((π ⌊x₀⌋₊ : ℝ) - li x₀) ((θ x₀ - x₀) / Real.log x₀)
+  linarith
+
+/-- **The one-sided upper transfer from `2` with `li`.**  If `θ(t) - t ≤ t ε(t)` on `[2, x]`, then
+`π(x) ≤ li x - li 2 + 2 / log 2 + x ε(x) / log x + ∫ t in 2..x, ε(t) / log² t`. -/
+theorem primeCounting_le_li_sub_add {ε : ℝ → ℝ} {x : ℝ} (hx : 2 ≤ x)
+    (hε : IntervalIntegrable ε volume 2 x) (h : ∀ t ∈ Icc 2 x, θ t - t ≤ t * ε t) :
+    (π ⌊x⌋₊ : ℝ) ≤
+      li x - li 2 + 2 / Real.log 2 + x * ε x / Real.log x +
+        ∫ t in (2 : ℝ)..x, ε t / Real.log t ^ 2 := by
+  rw [li_eq_logIntegral_add_li_two (one_lt_two.trans_le hx), add_sub_cancel_right]
+  exact primeCounting_le_logIntegral_add hx hε h
+
+/-- **The one-sided lower transfer from `2` with `li`.**  If `-(t ε(t)) ≤ θ(t) - t` on `[2, x]`,
+then `li x - li 2 + 2 / log 2 - x ε(x) / log x - ∫ t in 2..x, ε(t) / log² t ≤ π(x)`. -/
+theorem li_sub_add_sub_le_primeCounting {ε : ℝ → ℝ} {x : ℝ} (hx : 2 ≤ x)
+    (hε : IntervalIntegrable ε volume 2 x) (h : ∀ t ∈ Icc 2 x, -(t * ε t) ≤ θ t - t) :
+    li x - li 2 + 2 / Real.log 2 - x * ε x / Real.log x -
+        ∫ t in (2 : ℝ)..x, ε t / Real.log t ^ 2 ≤ (π ⌊x⌋₊ : ℝ) := by
+  rw [li_eq_logIntegral_add_li_two (one_lt_two.trans_le hx), add_sub_cancel_right]
+  exact logIntegral_add_sub_le_primeCounting hx hε h
 
 end Chebyshev
