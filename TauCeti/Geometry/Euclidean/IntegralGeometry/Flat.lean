@@ -156,12 +156,9 @@ the Euclidean norm of `y` is at most `r`: the point of the flat nearest to `0` h
 coordinates of `y` for `i ≥ k` and `0` for `i < k`. -/
 theorem standardFlat_inter_closedBall_nonempty_iff (y : {i : Fin d // k ≤ i.val} → ℝ) (r : ℝ) :
     (standardFlat k y ∩ closedBall 0 r).Nonempty ↔ ‖WithLp.toLp 2 y‖ ≤ r := by
-  let e := EuclideanSpace.sumComplEquivProd ℝ (fun i : Fin d ↦ k ≤ i.val)
-  have hmem (x : EuclideanSpace ℝ (Fin d)) :
-      x ∈ standardFlat k y ↔ (e x).1 = WithLp.toLp 2 y := by
-    rw [mem_standardFlat, PiLp.ext_iff]
-    exact forall_congr' fun i ↦ by rw [show (e x).1 i = x i.val from
-      EuclideanSpace.sumComplEquivProd_apply_fst x i, PiLp.toLp_apply]
+  have hmem (x : EuclideanSpace ℝ (Fin d)) : x ∈ standardFlat k y ↔
+      (EuclideanSpace.sumComplEquivProd ℝ (fun i : Fin d ↦ k ≤ i.val) x).1 = WithLp.toLp 2 y := by
+    simp only [mem_standardFlat, PiLp.ext_iff, EuclideanSpace.sumComplEquivProd_apply_fst]
   have hsplit := EuclideanSpace.norm_fst_sumComplEquivProd_sq_add_norm_snd_sq
     (𝕜 := ℝ) (p := fun i : Fin d ↦ k ≤ i.val)
   constructor
@@ -170,11 +167,12 @@ theorem standardFlat_inter_closedBall_nonempty_iff (y : {i : Fin d // k ≤ i.va
     rw [← sq_le_sq₀ (norm_nonneg _) (norm_nonneg _), ← hsplit x, ← (hmem x).1 hx]
     exact le_add_of_nonneg_right (sq_nonneg _)
   · intro hy
-    refine ⟨e.symm (WithLp.toLp 2 y, 0), (hmem _).2 ?_, mem_closedBall_zero_iff.2 ?_⟩
-    · rw [e.apply_symm_apply]
+    refine ⟨(EuclideanSpace.sumComplEquivProd ℝ (fun i : Fin d ↦ k ≤ i.val)).symm
+      (WithLp.toLp 2 y, 0), (hmem _).2 ?_, mem_closedBall_zero_iff.2 ?_⟩
+    · rw [ContinuousLinearEquiv.apply_symm_apply]
     · refine le_trans (le_of_eq ?_) hy
       rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), ← hsplit]
-      simp [e]
+      simp
 
 /-- The affine flat `ϑ (L_k + y)` meets the closed ball of radius `r` about `0` if and only if the
 Euclidean norm of `y` is at most `r`. -/
@@ -237,14 +235,12 @@ theorem flatMeasure_setOf_affineFlat_inter_closedBall_nonempty (d k : ℕ) :
       (affineFlat k p.1 p.2 ∩ closedBall 0 1).Nonempty} =
         univ ×ˢ (WithLp.toLp 2 ⁻¹' closedBall 0 1) := by
     ext p
-    rw [mem_ofPred_eq, affineFlat_inter_closedBall_nonempty_iff, mem_prod,
-      and_iff_right (mem_univ _), mem_preimage, mem_closedBall_zero_iff]
+    simp [affineFlat_inter_closedBall_nonempty_iff]
   have hcard : Fintype.card {i : Fin d // k ≤ i.val} = d - k := by
     rw [Fintype.card_subtype, Fin.card_filter_le_val]
-  rw [hset, flatMeasure_prod, measure_univ, one_mul,
-    (PiLp.volume_preserving_toLp _).measure_preimage measurableSet_closedBall.nullMeasurableSet,
-    volume_closedBall_eq_unitBallVolume_mul _ zero_le_one, ENNReal.ofReal_one, one_pow, mul_one,
-    finrank_euclideanSpace, hcard]
+  rw [hset, flatMeasure_prod,
+    (PiLp.volume_preserving_toLp _).measure_preimage measurableSet_closedBall.nullMeasurableSet]
+  simp [volume_closedBall_eq_unitBallVolume_mul, hcard]
 
 /-- **The flat measure.** Every affine isometry `f` of `ℝ^d` acts on the parameters `(ϑ, y)` of
 the affine `k`-flats by a map `T` that preserves the flat measure and satisfies
