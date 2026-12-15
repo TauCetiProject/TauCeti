@@ -7,7 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.Hankel
 import TauCeti.Algebra.BigOperators.Finprod
-import TauCeti.Combinatorics.LatticePath.Quiver
+import TauCeti.Algebra.Ring.Parity
 import TauCeti.Combinatorics.NonintersectingPaths.LatticeQuiver
 import TauCeti.Combinatorics.Quiver.Path.Weight
 import TauCeti.GroupTheory.Perm.Inversion
@@ -125,7 +125,7 @@ theorem det_choose_hankel_sign {a b q : ℕ} (hqa : q ≤ a) (hqb : q ≤ b) :
   rw [← det_hankelMatrix, hM, Matrix.det_permute, Fin.sign_revPerm, Nat.choose_two_right,
     Nat.add_sub_cancel, Nat.mul_comm (q + 1)]
   push_cast
-  rw [← mul_assoc, ← pow_add, Even.neg_one_pow ⟨_, rfl⟩, one_mul]
+  rw [neg_one_pow_mul_neg_one_pow_mul]
   exact det_choose_toeplitz_pos (by omega)
 
 end TauCeti

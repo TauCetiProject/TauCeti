@@ -47,14 +47,13 @@ theorem det_pathMatrix_eq_disjointWeight_of_monotone {R ι : Type*} [CommRing R]
     (hbx : Monotone fun i ↦ (b i).x) (hby : Antitone fun i ↦ (b i).y) :
     (pathMatrix w a b).det = disjointWeight w a b := by
   refine det_pathMatrix_eq_disjointWeight _ _ _ fun σ hσ P hP ↦ ?_
-  -- A permutation other than the identity has an inversion `i < k` with `σ k < σ i`: the path
-  -- `P i` then starts weakly south-east of the start of `P k` and ends weakly north-west of its
-  -- end.
-  obtain ⟨i, k, hik, hσ'⟩ : ∃ i k, i < k ∧ σ k < σ i := by
-    by_contra! H
-    exact hσ (Equiv.Perm.eq_one_of_monotone (monotone_iff_forall_lt.mpr H))
+  -- A permutation other than the identity has an adjacent inversion `i ⋖ k` with `σ k < σ i`: the
+  -- path `P i` then starts weakly south-east of the start of `P k` and ends weakly north-west of
+  -- its end.
+  obtain ⟨i, k, hik, hσ'⟩ := exists_covBy_inversion_of_not_monotone (f := σ)
+    fun h ↦ hσ (Equiv.Perm.eq_one_of_monotone h)
   obtain ⟨w, hw, hw'⟩ := exists_mem_vertices_of_crossing (P i) (P k) (hax hσ'.le) (hay hσ'.le)
-    (hbx hik.le) (hby hik.le)
+    (hbx hik.lt.le) (hby hik.lt.le)
   exact (isVertexDisjoint_iff P).1 hP hik.ne hw hw'
 
 end TauCeti.LatticeQuiver
