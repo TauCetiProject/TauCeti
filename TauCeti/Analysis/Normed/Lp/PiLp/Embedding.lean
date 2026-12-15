@@ -13,7 +13,7 @@ import TauCeti.Analysis.Normed.Lp.Basic
 # Embedding a finite sequence space into an arbitrary sequence space
 
 An injection of index types embeds a finite ℓᵖ sum isometrically into an arbitrary
-ℓᵖ sum by extending coordinates by zero. The exponent is finite. The construction
+ℓᵖ sum by extending coordinates by zero, including at exponent infinity. The construction
 uses finite sums of Mathlib's single-coordinate inclusions and requires no completeness.
 -/
 
@@ -29,12 +29,30 @@ variable {ι κ 𝕜 E : Type*} [Fintype ι] [DecidableEq κ] [NormedField 𝕜]
 
 /-- Extend a finite ℓᵖ vector by zero along an injection, as a linear isometry into
 an ℓᵖ space whose index type may be infinite. -/
-def piLpToLp (e : ι ↪ κ) (hp : p ≠ ∞) :
+def lpExtendByZero (e : ι ↪ κ) :
     PiLp p (fun _ : ι ↦ E) →ₗᵢ[𝕜] lp (fun _ : κ ↦ E) p where
   toFun x := ∑ i, lp.single p (e i) (x i)
   map_add' x y := by simp [lp.single_add, Finset.sum_add_distrib]
   map_smul' c x := by simp [lp.single_smul, Finset.smul_sum]
   norm_map' x := by
+    classical
+    simp only [LinearMap.coe_mk, AddHom.coe_mk]
+    by_cases hp : p = ∞
+    · subst p
+      have himage (i : ι) : (∑ j, lp.single ∞ (e j) (x j) : lp (fun _ : κ ↦ E) ∞) (e i) = x i :=
+        lp.sum_single_apply_of_injOn_of_mem (E := fun _ : κ ↦ E)
+          e.injective.injOn (Finset.mem_univ i)
+      apply le_antisymm
+      · refine lp.norm_le_of_forall_le (norm_nonneg x) fun j ↦ ?_
+        by_cases hj : j ∈ Set.range e
+        · obtain ⟨i, rfl⟩ := hj
+          rw [himage]
+          exact PiLp.norm_apply_le x i
+        · rw [lp.sum_single_apply_eq_zero_of_forall_ne (fun i _ h ↦ hj ⟨i, h.symm⟩)]
+          simpa only [norm_zero] using norm_nonneg x
+      · rw [PiLp.norm_eq_ciSup]
+        exact Real.iSup_le (fun i ↦ (congrArg norm (himage i)).symm.trans_le
+          (lp.norm_apply_le_norm ENNReal.top_ne_zero _ (e i))) (norm_nonneg _)
     have hp₀ : 0 < p.toReal := ENNReal.toReal_pos
       (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne' hp
     apply (Real.rpow_left_inj (norm_nonneg _) (norm_nonneg _) hp₀.ne').mp
@@ -43,23 +61,23 @@ def piLpToLp (e : ι ↪ κ) (hp : p ≠ ∞) :
         (PiLp.norm_rpow_eq_sum hp₀ x).symm
 
 /-- Zero extension is the finite sum of the corresponding coordinate inclusions. -/
-theorem piLpToLp_apply (e : ι ↪ κ) (hp : p ≠ ∞) (x : PiLp p (fun _ : ι ↦ E)) :
-    e.piLpToLp (𝕜 := 𝕜) hp x = ∑ i, lp.single p (e i) (x i) := (rfl)
+theorem lpExtendByZero_apply (e : ι ↪ κ) (x : PiLp p (fun _ : ι ↦ E)) :
+    e.lpExtendByZero (𝕜 := 𝕜) x = ∑ i, lp.single p (e i) (x i) := (rfl)
 
 /-- At an index in the image, zero extension retains the original coordinate. -/
-@[simp] theorem piLpToLp_apply_image (e : ι ↪ κ) (hp : p ≠ ∞)
-    (x : PiLp p (fun _ : ι ↦ E)) (i : ι) : e.piLpToLp (𝕜 := 𝕜) hp x (e i) = x i := by
+@[simp] theorem lpExtendByZero_apply_apply (e : ι ↪ κ)
+    (x : PiLp p (fun _ : ι ↦ E)) (i : ι) : e.lpExtendByZero (𝕜 := 𝕜) x (e i) = x i := by
   classical
-  rw [piLpToLp_apply]
+  rw [lpExtendByZero_apply]
   exact lp.sum_single_apply_of_injOn_of_mem (E := fun _ : κ ↦ E)
     e.injective.injOn (Finset.mem_univ i)
 
 /-- Coordinates outside the image of the injection vanish. -/
-@[simp] theorem piLpToLp_apply_of_notMem_range (e : ι ↪ κ) (hp : p ≠ ∞)
+@[simp] theorem lpExtendByZero_apply_eq_zero (e : ι ↪ κ)
     (x : PiLp p (fun _ : ι ↦ E)) {j : κ} (hj : j ∉ Set.range e) :
-    e.piLpToLp (𝕜 := 𝕜) hp x j = 0 := by
+    e.lpExtendByZero (𝕜 := 𝕜) x j = 0 := by
   classical
-  rw [piLpToLp_apply]
+  rw [lpExtendByZero_apply]
   exact lp.sum_single_apply_eq_zero_of_forall_ne (E := fun _ : κ ↦ E)
     (fun i _ h ↦ hj ⟨i, h.symm⟩)
 

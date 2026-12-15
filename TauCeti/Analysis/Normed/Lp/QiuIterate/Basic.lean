@@ -11,8 +11,8 @@ public import TauCeti.Analysis.Normed.Lp.PiLp.Exponent
 # Iterated two-coordinate mixed norms
 
 Starting with a normed space `E`, `QiuIterate p q E n` applies the operation
-`X ↦ ℓ^p_2(ℓ^q_2(X))` exactly `n` times. Its coordinates are indexed by binary trees
-with two successive choices at each iteration. Flattening the coordinates into an
+`X ↦ ℓ^p_2(ℓ^q_2(X))` exactly `n` times. Its coordinates are indexed by words of `n`
+pairs of choices in `Fin 2`, giving `4 ^ n` coordinates. Flattening the coordinates into an
 ℓᵖ sum costs distortion at most `2 ^ (n * |1 / p - 1 / q|)`.
 
 ## References
@@ -110,16 +110,6 @@ def flatten : (n : ℕ) → QiuIterate p q E n ≃ₗ[𝕜] PiLp p (fun _ : Coor
     flatten (𝕜 := 𝕜) (n + 1) x ⟨i, ⟨j, k⟩⟩ =
       flatten (p := p) (q := q) (E := E) (𝕜 := 𝕜) n (x i j) k := (rfl)
 
-/-- Flattening the zeroth iterate preserves its norm. -/
-private theorem norm_flatten_zero (x : E) :
-    ‖flatten (p := p) (q := q) (E := E) (𝕜 := 𝕜) 0 x‖ = ‖x‖ := by
-  have he : flatten (p := p) (q := q) (E := E) (𝕜 := 𝕜) 0 x =
-      PiLp.single p PUnit.unit x := by
-    ext i
-    simpa [PiLp.single_apply, Subsingleton.elim i PUnit.unit] using
-      (flatten_zero_apply (p := p) (q := q) (𝕜 := 𝕜) x i)
-  rw [he, PiLp.norm_single]
-
 private theorem norm_flatten_succ (n : ℕ) (x : QiuIterate p q E (n + 1)) :
     ‖flatten (𝕜 := 𝕜) (n + 1) x‖ =
       ‖WithLp.toLp p (fun i : Fin 2 ↦ WithLp.toLp p (fun j : Fin 2 ↦
@@ -147,21 +137,23 @@ theorem norm_flatten_le (n : ℕ) (x : QiuIterate p q E n) :
   have hq : q ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ q)).ne'
   induction n with
   | zero =>
-    simpa only [pow_zero, one_mul] using
-      (norm_flatten_zero (p := p) (q := q) (E := E) (𝕜 := 𝕜) x).le
+    rw [pow_zero, one_mul,
+      ← flatten_zero_apply (p := p) (q := q) (𝕜 := 𝕜) x PUnit.unit]
+    exact (PiLp.norm_apply_eq_norm hp _ PUnit.unit).ge
   | succ n ih =>
     rw [norm_flatten_succ]
     calc
       _ ≤ ((2 : ℝ) ^ max (1 / p.toReal - 1 / q.toReal) 0) ^ n *
-          ‖WithLp.toLp p (fun i : Fin 2 ↦ WithLp.toLp p (fun j : Fin 2 ↦ x i j))‖ :=
+          ‖WithLp.toLp p (fun i : Fin 2 ↦ WithLp.toLp p (WithLp.ofLp (x i)))‖ :=
         PiLp.norm_le_mul_of_forall_norm_le_mul fun i ↦
           PiLp.norm_le_mul_of_forall_norm_le_mul fun j ↦ ih (x i j)
       _ ≤ _ := by
         have hrow (i : Fin 2) :=
           (x i).norm_toLp_ofLp_le_card_rpow_max_mul_norm hp hq
         have h := PiLp.norm_le_mul_of_forall_norm_le_mul
-          (x := WithLp.toLp p fun i : Fin 2 ↦ WithLp.toLp p (fun j : Fin 2 ↦ x i j))
-          (y := x) (fun i ↦ by simpa only [Fintype.card_fin, Nat.cast_ofNat] using hrow i)
+          (x := WithLp.toLp p fun i : Fin 2 ↦ WithLp.toLp p (WithLp.ofLp (x i)))
+          (y := x) (fun i ↦ by
+            simpa only [PiLp.toLp_apply, Fintype.card_fin, Nat.cast_ofNat] using hrow i)
         calc
           _ ≤ ((2 : ℝ) ^ max (1 / p.toReal - 1 / q.toReal) 0) ^ n *
               (((2 : ℝ) ^ max (1 / p.toReal - 1 / q.toReal) 0) * ‖x‖) := by
@@ -178,8 +170,9 @@ theorem norm_le_mul_norm_flatten (n : ℕ)
   have hq : q ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ q)).ne'
   induction n with
   | zero =>
-    simpa only [pow_zero, one_mul] using
-      (norm_flatten_zero (p := p) (q := q) (E := E) (𝕜 := 𝕜) x).ge
+    rw [pow_zero, one_mul,
+      ← flatten_zero_apply (p := p) (q := q) (𝕜 := 𝕜) x PUnit.unit]
+    exact (PiLp.norm_apply_eq_norm hp _ PUnit.unit).le
   | succ n ih =>
     rw [norm_flatten_succ]
     apply PiLp.norm_le_mul_of_forall_norm_le_mul
@@ -194,6 +187,7 @@ theorem norm_le_mul_norm_flatten (n : ℕ)
           (WithLp.toLp p (fun j : Fin 2 ↦
           flatten (p := p) (q := q) (E := E) (𝕜 := 𝕜) n (x i j)
           )) hq hp
+        rw [WithLp.ofLp_toLp] at h
         simp only [Fintype.card_fin, Nat.cast_ofNat] at h
         calc
           _ ≤ ((2 : ℝ) ^ max (1 / q.toReal - 1 / p.toReal) 0) ^ n *
