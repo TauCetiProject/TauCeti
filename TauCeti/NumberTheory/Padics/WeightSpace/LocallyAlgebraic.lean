@@ -71,7 +71,7 @@ theorem coord_inclusion_zpow_mul (m : ℤ) (ψ : WeightSpace p K) :
     (inclusion K ^ m * ψ).coord =
       algebraMap ℚ_[p] K (exp ((p : ℚ_[p]) ^ padicUnitsDepth p * m)) *
         ψ (padicUnitsGenerator p) - 1 := by
-  rw [coord_def, ContinuousMonoidHom.mul_apply, Units.val_mul, ContinuousMonoidHom.zpow_apply,
+  rw [coord_def, mul_apply, Units.val_mul, ContinuousMonoidHom.zpow_apply,
     ← map_zpow, coe_inclusion_apply, padicIntAlgebraMap_apply, coe_padicUnitsGenerator_zpow]
 
 /-- **Cancellation.** For `ψ` of finite order, the coordinate `exp (q m) ψ(γ) - 1` of the weight
@@ -83,13 +83,13 @@ theorem coord_inclusion_zpow_mul_eq_zero_iff [Nontrivial K] (m : ℤ) {ψ : Weig
   refine ⟨fun h ↦ ?_, fun ⟨hm, hψ⟩ ↦ by simpa [hm] using hψ⟩
   obtain ⟨n, hn, hψn⟩ := isOfFinOrder_iff_pow_eq_one.mp hψ
   set γ := padicUnitsGenerator p
-  rw [coord_def, sub_eq_zero, Units.val_eq_one, ContinuousMonoidHom.mul_apply,
+  rw [coord_def, sub_eq_zero, Units.val_eq_one, mul_apply,
     ContinuousMonoidHom.zpow_apply, ← map_zpow] at h
   -- raising to the order of `ψ` kills `ψ(γ)` and leaves `γ ^ (m n)` in the kernel of `x ↦ x`
   have hγ : inclusion K (γ ^ (m * n)) = 1 := by
     have hpow := congrArg (· ^ n) h
-    simp only [mul_pow, one_pow, ← ContinuousMonoidHom.pow_apply ψ, hψn,
-      ContinuousMonoidHom.one_toFun, mul_one] at hpow
+    simp only [mul_pow, one_pow, ← pow_apply ψ, hψn,
+      one_apply, mul_one] at hpow
     rw [zpow_mul, zpow_natCast, map_pow, hpow]
   have hγm : γ ^ (m * n) = 1 := inclusion_injective (by rw [hγ, map_one])
   have hm : m * n = 0 := by

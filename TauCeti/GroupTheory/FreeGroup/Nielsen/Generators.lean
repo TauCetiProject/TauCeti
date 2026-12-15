@@ -119,7 +119,7 @@ theorem permAut_mem_closure_nielsenGenerators (σ : Equiv.Perm (Fin (n + 2))) :
     permAut σ ∈ Subgroup.closure (nielsenGenerators n) := by
   have hσ : σ ∈ Subgroup.closure
       ({finRotate (n + 2), Equiv.swap 0 (finRotate (n + 2) 0)} : Set _) := by
-    rw [Equiv.Perm.closure_cycle_adjacent_swap isCycle_finRotate support_finRotate]
+    rw [Equiv.Perm.closure_cycle_adjacent_swap isCycle_finRotate supportFinset_finRotate]
     exact Subgroup.mem_top σ
   have hmap := Subgroup.mem_map_of_mem permAut hσ
   rw [MonoidHom.map_closure] at hmap

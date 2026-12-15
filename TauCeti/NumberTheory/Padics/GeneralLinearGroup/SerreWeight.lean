@@ -207,10 +207,10 @@ private theorem modEq_of_linearEquiv {n : ℕ} (hn : n < ℓ) {m m' : ℤ}
   have hru : IsUnit ((r : ℕ) : ℤ_[ℓ]) := PadicInt.isUnit_iff.mpr <|
     PadicInt.norm_natCast_eq_one_iff.mpr ((ZMod.isUnit_iff_coprime r ℓ).mp (hr ▸ a₀.isUnit)).symm
   set u : kˣ := Units.map (ZMod.castHom dvd_rfl k : ZMod ℓ →* k) a₀
-  set g := diagGL ![hru.unit, 1]
+  set g := GeneralLinearGroup.diagonal ![hru.unit, 1]
   have hg : (GeneralLinearGroup.map (ZMod.castHom dvd_rfl k) (GeneralLinearGroup.map
       PadicInt.toZMod g) : Matrix (Fin 2) (Fin 2) k) = diagonal ![(u : k), 1] := by
-    rw [map_diagGL, map_diagGL, diagGL_coe]
+    rw [map_diagGL, map_diagGL, GeneralLinearGroup.coe_diagonal_apply]
     simp [u, ← hr]
   -- Comparing the two eigenvalues of `g` on the line of `F v₀`.
   have hcomp := hF g v₀

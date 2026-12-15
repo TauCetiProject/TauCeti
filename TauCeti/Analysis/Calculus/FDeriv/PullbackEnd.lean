@@ -27,7 +27,8 @@ the pullback is `C^n`.
   `OpenPartialHomeomorph.contDiffOn_pullbackEnd_of_mapsTo` is the version on a subset of the
   source.
 * `OpenPartialHomeomorph.fderiv_comp_pullbackEnd`: the derivative of `e` intertwines the
-  pullback with `J`.
+  pullback with `J`, and `OpenPartialHomeomorph.pullbackEnd_eq_of_fderiv_comp_eq`: the pullback
+  is the only endomorphism it intertwines with `J`.
 * `OpenPartialHomeomorph.symm_pullbackEnd_comp_fderiv`: the derivative of `e` intertwines `J`
   with its pullback along `e.symm`.
 * `OpenPartialHomeomorph.fderiv_add_pullbackEnd_fderiv_eq_zero`: a solution of a Cauchy–Riemann
@@ -92,6 +93,16 @@ theorem fderiv_comp_pullbackEnd (J : F → F →L[𝕜] F) {p : E} (hp : p ∈ e
   refine ContinuousLinearMap.ext fun v ↦ ?_
   rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, pullbackEnd_apply,
     e.fderiv_apply_fderiv_symm_apply_of_mem_source hp he hs]
+
+/-- **The pullback is the only endomorphism intertwined with `J`.** If the derivative of `e` at
+a point `p` of the source carries an endomorphism `A` to `J (e p)`, that is
+`De_p ∘ A = J (e p) ∘ De_p`, then the pullback of `J` at `p` is `A`. -/
+theorem pullbackEnd_eq_of_fderiv_comp_eq {J : F → F →L[𝕜] F} {p : E} {A : E →L[𝕜] E}
+    (hp : p ∈ e.source) (he : DifferentiableAt 𝕜 e p) (hs : DifferentiableAt 𝕜 e.symm (e p))
+    (hA : (fderiv 𝕜 e p).comp A = (J (e p)).comp (fderiv 𝕜 e p)) : e.pullbackEnd J p = A := by
+  ext v
+  rw [pullbackEnd_apply, ← ContinuousLinearMap.comp_apply (J (e p)), ← hA,
+    ContinuousLinearMap.comp_apply, e.fderiv_symm_apply_fderiv_apply_of_mem_source hp he hs]
 
 /-- The derivative of `e` intertwines `J` with its pullback `e.symm.pullbackEnd J` along the
 inverse, that is with the pushforward `De ∘ J ∘ De⁻¹` of `J` by `e`. -/
