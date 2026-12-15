@@ -29,8 +29,8 @@ measure `dx` of `A` enters their definition, so it is stated for any measure spa
 * `TauCeti.IsSolvedIn.mono`: the bound may be enlarged.
 * `TauCeti.IsSolvedIn.injective`: the block of a solved measure is injective.
 * `TauCeti.IsSolvedIn.sFinite`: a solved measure is s-finite.
-* `TauCeti.isSolvedIn_volume`: Haar measure of `A^κ` is solved in every injective block, with any
-  bound `M ≥ vol(R)^|B|`.
+* `TauCeti.isSolvedIn_volume`: the product measure `volume` of `A^κ` is solved in every injective
+  block, with any bound `M ≥ vol(R)^|B|`.
 
 ## Provenance
 
@@ -97,16 +97,23 @@ theorem IsSolvedIn.sFinite (h : IsSolvedIn blk ρ R M) : SFinite ρ := by
   rw [← hρ.map_eq]
   infer_instance
 
-/-- Haar measure of `A^κ` is solved in every injective block `blk : B → κ`, with any bound
-`M ≥ vol(R)^|B|` on the box of `R`: it is `dw ⊗ dy` for the constant kernel `dy`. -/
+/-- The product measure `volume` of `A^κ` is solved in every injective block `blk : B → κ`, with
+any bound `M ≥ vol(R)^|B|` on the box of `R`: it is `dw ⊗ dy` for the constant kernel `dy`. When
+`A` is a locally compact group whose `volume` is a Haar measure, this is Haar measure of `A^κ`. -/
 theorem isSolvedIn_volume [Fintype κ] [Fintype B] [SigmaFinite (volume : Measure A)]
     (hblk : Function.Injective blk) (hM : volume R ^ Fintype.card B ≤ M) :
     IsSolvedIn blk (volume : Measure (κ → A)) R M := by
   obtain ⟨η, _, e, he⟩ := hblk.exists_equiv_comp_inr_eq
   refine ⟨η, inferInstance, e, .const _ volume, he, inferInstance, ?_, fun _ ↦ ?_⟩
   · rw [Measure.compProd_const]
-    exact (volume_measurePreserving_piCongrLeft (fun _ ↦ A) e.symm).symm.comp
-      (volume_measurePreserving_sumPiEquivProdPi_symm fun _ ↦ A)
+    convert (volume_measurePreserving_piCongrLeft (fun _ ↦ A) e.symm).symm.comp
+      (volume_measurePreserving_sumPiEquivProdPi_symm fun _ ↦ A) using 1
+    funext p i
+    -- both sides read coordinate `i` of `p` at `e.symm i`; the right side via `Sum.rec`
+    simp only [Function.comp_apply, MeasurableEquiv.piCongrLeft, Equiv.piCongrLeft,
+      Equiv.symm_symm, Equiv.piCongrLeft'_symm, MeasurableEquiv.symm_mk, MeasurableEquiv.coe_mk,
+      MeasurableEquiv.sumPiEquivProdPi, Equiv.piCongrLeft'_apply, Equiv.sumPiEquivProdPi_symm_apply]
+    cases e.symm i <;> rfl
   · rwa [Kernel.const_apply, volume_pi_pi, Finset.prod_const, Finset.card_univ]
 
 end TauCeti

@@ -109,8 +109,10 @@ swapped and `Fin l` lifted to the universe of `κ`. -/
 theorem exists_equiv_comp_inr_eq.{u} {α : Type*} {κ : Type u} [Finite κ] {j : α → κ}
     (hj : Injective j) : ∃ (η : Type u) (_ : Fintype η) (e : η ⊕ α ≃ κ), e ∘ Sum.inr = j := by
   obtain ⟨l, e, he⟩ := Function.Embedding.exists_equiv_sum_fin ⟨j, hj⟩
-  exact ⟨ULift (Fin l), inferInstance,
-    ((Equiv.ulift.sumCongr (.refl α)).trans (.sumComm _ _)).trans e, funext fun a ↦ he a⟩
+  refine ⟨ULift (Fin l), inferInstance,
+    ((Equiv.ulift.sumCongr (.refl α)).trans (.sumComm _ _)).trans e, ?_⟩
+  funext a
+  simpa using he a
 
 end Function.Injective
 
