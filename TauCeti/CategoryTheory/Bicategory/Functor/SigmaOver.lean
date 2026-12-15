@@ -210,6 +210,20 @@ lemma pullComp_hom_comp_pullComp_hom_comp_map_pullComp_inv {X₀ X₁ X₂ X₃ 
     (by rw [← hgh, ← Category.assoc, hfg, hfgh]) x, Iso.hom_inv_id_map, Category.comp_id]
 
 variable (F) in
+/-- Cancelling a factorization `φ ≫ φ' = e` through which a composite of comparisons is routed:
+the result is the single comparison for `e ≫ ψ`, followed by `m` pulled back along `e`. -/
+@[reassoc]
+lemma pullComp_hom_comp_map_comp_pullComp_inv {X₀ X₁ X₂ X₃ : Over S} (φ : X₀ ⟶ X₁)
+    (φ' : X₁ ⟶ X₂) (ψ : X₂ ⟶ X₃) (φψ : X₁ ⟶ X₃) (χ : X₀ ⟶ X₃) (e : X₀ ⟶ X₂)
+    (h₁ : φ ≫ φψ = χ) (h₂ : φ' ≫ ψ = φψ) (he : φ ≫ φ' = e) {z : F.obj (.mk (op X₃))}
+    {w : F.obj (.mk (op X₂))} (m : (pull F ψ).obj z ⟶ w) :
+    (pullComp F φ φψ χ h₁ z).hom ≫ (pull F φ).map ((pullComp F φ' ψ φψ h₂ z).hom ≫
+        (pull F φ').map m) ≫ (pullComp F φ φ' e he w).inv =
+      (pullComp F e ψ χ (by rw [← he, Category.assoc, h₂, h₁]) z).hom ≫ (pull F e).map m := by
+  simp only [Functor.map_comp, Category.assoc, pullComp_inv_naturality,
+    pullComp_hom_comp_map_pullComp_hom_comp_pullComp_inv_assoc]
+
+variable (F) in
 /-- Associativity of `pullComp`, for the inverses. -/
 @[reassoc]
 lemma map_pullComp_inv_comp_pullComp_inv {X₀ X₁ X₂ X₃ : Over S} (f : X₀ ⟶ X₁) (g : X₁ ⟶ X₂)
@@ -499,16 +513,13 @@ lemma mapComp_hom_app_comp_map_mapComp_hom_app {T₀ T₁ T₂ T₃ : C} (f : T�
   obtain ⟨a, x⟩ := X
   ext
   simp only [Functor.comp_obj, mapComp_hom_app_fiber, comp_fiber, Functor.map_comp,
-    Category.assoc]
-  -- Move the mapped comparison through the two comparisons on the left.
-  conv_lhs => rw [← pullComp_hom_naturality_assoc, ← pullComp_hom_naturality_assoc]
-  -- Rebracket at the inverse factors so the cancellation lemmas apply on both sides.
-  conv_lhs => rw [pullComp_hom_comp_map_pullComp_hom'_assoc,
-    pullComp_hom_comp_map_pullComp_hom'_assoc,
+    Category.assoc, ← pullComp_hom_naturality_assoc, pullComp_hom_comp_map_pullComp_hom'_assoc,
     pullComp_hom_comp_pullComp_hom_comp_map_pullComp_inv_assoc]
-  conv_rhs => rw [pullComp_hom_comp_map_pullComp_hom'_assoc]
-  simp only [pullComp_hom_comp_map_pullComp_hom_comp_pullComp_inv]
-  simp only [pullComp_hom_comp_pullComp_hom_assoc, pullComp_hom_naturality]
+  -- Both sides are now chains of comparisons bracketed to the left. Rebracketing them to the
+  -- right leaves the same shape on both sides, up to the intermediate vertical maps, which
+  -- `pullComp_hom_comp_map_comp_pullComp_inv` cancels.
+  simp only [pullComp_hom_comp_pullComp_hom_assoc, ← Functor.map_comp, ← Functor.map_comp_assoc,
+    pullComp_hom_comp_pullComp_hom, pullComp_hom_comp_map_comp_pullComp_inv]
 
 variable (F) in
 /-- Left unitality of the composition isomorphisms of `sigmaOver F`. -/
