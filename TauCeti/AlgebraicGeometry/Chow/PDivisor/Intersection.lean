@@ -14,7 +14,6 @@ public import TauCeti.Topology.LocallyFinsupp.Indicator
 public import TauCeti.Topology.LocallyFinsupp.LocallyFiniteSum
 import TauCeti.AlgebraicGeometry.Chow.DivisorClass
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
-import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Order
 
 /-!
 # Intersection of a `P`-divisor with cycles
@@ -172,20 +171,22 @@ theorem intersectionSubscheme_of_isIso [IsLocallyNoetherian M] [IsIso i] :
       TopCat.Presheaf.stalkSpecializes_comp, TopCat.Presheaf.stalkSpecializes_refl,
       CommRingCat.id_apply]
   have ha : IsUnit a := D.definingFunction.isUnit.map _
-  rw [D.intersectionSubscheme_eq i hU' ha hax]
-  congr 1
-  ext m
-  obtain ⟨w, rfl⟩ := i.surjective m
-  rw [AlgebraicCycle.map_height_apply_of_isClosedImmersion, AlgebraicCycle.div_apply,
-    AlgebraicCycle.div_apply, Units.coe_map, IsUnit.unit_spec, ← hax,
-    ← TauCeti.AlgebraicGeometry.Scheme.ord_functionFieldMap i,
-    Scheme.Hom.functionFieldMap_algebraMap_stalk]
-  -- The function field of `V` is its local ring at the generic point.
-  simp only [RingHom.algebraMap_toAlgebra, TopCat.Presheaf.stalkSpecializes_refl,
-    CommRingCat.id_apply]
-  -- The two sides apply the same ring map, through `CommRingCat.Hom.hom` and through
-  -- `ConcreteCategory.hom`.
-  rfl
+  -- Transport the principal cycle along `i`; it remains to identify the transported unit with the
+  -- defining function.
+  rw [D.intersectionSubscheme_eq i hU' ha hax, AlgebraicCycle.map_height_div_of_isIso]
+  congr 2
+  ext
+  rw [Units.coe_map, Units.coe_map, IsUnit.unit_spec]
+  -- `i.stalkMap _ a` is the pullback of `x` to the function field of `V`, the local ring of `V` at
+  -- its generic point.
+  have hia : (i.stalkMap (genericPoint V)).hom a = i.functionFieldMap.hom D.definingFunction := by
+    rw [← hax, Scheme.Hom.functionFieldMap_algebraMap_stalk]
+    simp only [RingHom.algebraMap_toAlgebra, TopCat.Presheaf.stalkSpecializes_refl,
+      CommRingCat.id_apply]
+  -- Pulling back along `i` and then along `inv i` is pulling back along the identity of `M`.
+  rw [RingHom.coe_toMonoidHom, RingHom.coe_toMonoidHom, hia, ← CommRingCat.comp_apply,
+    ← Scheme.Hom.functionFieldMap_comp]
+  simp only [IsIso.inv_hom_id, Scheme.Hom.functionFieldMap_id, CommRingCat.id_apply]
 
 /-- Over a field, `D · [V]` is a cycle of dimension one less than `V`: its points are images of
 codimension-one points of `V`, which by the dimension formula have dimension one less. -/
@@ -221,6 +222,14 @@ variable [IsLocallyNoetherian M]
 its reduced induced structure as an integral closed subscheme. -/
 noncomputable def intersectionPoint (v : M) : AlgebraicCycle M ℤ :=
   D.intersectionSubscheme (vanishingIdeal ⟨closure {v}, isClosed_closure⟩).subschemeι
+
+/-- `D · [closure {v}]` is `D · [V]` for the reduced closure `V` of `v`, so
+`TauCeti.AlgebraicGeometry.PDivisor.intersectionSubscheme_eq` and
+`TauCeti.AlgebraicGeometry.PDivisor.intersectionSubscheme_apply` compute it. -/
+theorem intersectionPoint_def (v : M) :
+    D.intersectionPoint v =
+      D.intersectionSubscheme (vanishingIdeal ⟨closure {v}, isClosed_closure⟩).subschemeι :=
+  (rfl)
 
 /-- `D · [closure {v}]` is supported on the part of `closure {v}` lying in the support of `D`. -/
 theorem support_intersectionPoint_subset (v : M) :
