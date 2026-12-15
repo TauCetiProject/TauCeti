@@ -8,7 +8,6 @@ module
 public import TauCeti.Combinatorics.Tree.Plane.Contour
 public import TauCeti.Combinatorics.Tree.Plane.Lukasiewicz
 public import TauCeti.Analysis.Convex.Sequence.Interpolation
-public import Mathlib.Order.Interval.Finset.Nat
 public import Mathlib.Data.Nat.Find
 import Mathlib.Data.List.GetD
 import Mathlib.Order.Filter.AtTopBot.Archimedean
@@ -43,7 +42,7 @@ open Finset
 
 variable {α : Type*}
 
-/-! ## Heights and first visits -/
+/-! ## First visits -/
 
 -- During the traversal of a subtree we separate ancestors before its root from those inside it.
 private def ancestorsBefore (x : ℕ → ℕ) (i k : ℕ) : Finset ℕ :=
@@ -67,54 +66,9 @@ private theorem ancestorsBefore_subset_of_le {x : ℕ → ℕ} {i i' k k' : ℕ}
   · exact hw l hjl hlk
   · exact (hw k (hj.le.trans hik) le_rfl).trans (h l hkl hl)
 
-/-- The height of vertex `k` in depth-first order. An earlier vertex `j` is an ancestor
-exactly when the walk stays at or above its value at `j` through time `k`. -/
-def forestHeight (x : ℕ → ℕ) (k : ℕ) : ℕ := (ancestorsBefore x k k).card
-
-theorem forestHeight_def (x : ℕ → ℕ) (k : ℕ) :
-    forestHeight x k =
-      ((range k).filter fun j ↦ ∀ l ∈ Icc j k, forestWalk x j ≤ forestWalk x l).card := (rfl)
-
 private theorem forestHeight_eq_card_ancestorsBefore (x : ℕ → ℕ) (k : ℕ) :
-    forestHeight x k = (ancestorsBefore x k k).card := (rfl)
-
-/-- On any word agreeing with the first `k` letters, the forest height is the backward
-weak-record count of the finite Łukasiewicz path through time `k`. -/
-theorem forestHeight_eq_card_filter_lukasiewiczPath {x : ℕ → ℕ} {k : ℕ} {w : List ℕ}
-    (hx : ∀ j < k, x j = w.getD j 0) (hk : k ≤ w.length) :
-    forestHeight x k =
-      ((range k).filter fun j ↦ ∀ l ∈ Icc j k, w.lukasiewiczPath j ≤ w.lukasiewiczPath l).card := by
-  have hw (i : ℕ) (hi : i ≤ k) : forestWalk x i = w.lukasiewiczPath i := by
-    have h := forestWalk_add_eq_lukasiewiczPath (x := x) (i := 0)
-      (fun j hj ↦ by simpa using hx j (hj.trans_le hi)) (hi.trans hk)
-    simpa using h
-  rw [forestHeight_def]
-  apply congrArg Finset.card
-  apply filter_congr
-  intro j hj
-  rw [hw j (mem_range.mp hj).le]
-  exact forall_congr' fun l ↦ forall_congr' fun hl ↦ by rw [hw l (mem_Icc.mp hl).2]
-
-@[simp] theorem forestHeight_zero (x : ℕ → ℕ) : forestHeight x 0 = 0 := by
-  simp [forestHeight_def]
-
-theorem forestHeight_le (x : ℕ → ℕ) (k : ℕ) : forestHeight x k ≤ k := by
-  rw [forestHeight_def]
-  exact (card_filter_le _ _).trans (card_range k).le
-
-/-- The height can rise by at most one generation in one step. -/
-theorem forestHeight_succ_le (x : ℕ → ℕ) (k : ℕ) :
-    forestHeight x (k + 1) ≤ forestHeight x k + 1 := by
-  simp only [forestHeight_eq_card_ancestorsBefore]
-  have h : ancestorsBefore x (k + 1) (k + 1) ⊆ insert k (ancestorsBefore x k k) := by
-    intro j hj
-    obtain ⟨hj, h⟩ := mem_ancestorsBefore.mp hj
-    rcases Nat.lt_succ_iff_lt_or_eq.mp hj with hj | rfl
-    · apply mem_insert_of_mem
-      exact ancestorsBefore_subset_of_le le_rfl (Nat.le_succ k) (fun _ _ _ ↦ by omega)
-        (mem_ancestorsBefore.mpr ⟨hj, h⟩)
-    · exact mem_insert_self _ _
-  exact (card_le_card h).trans (card_insert_le _ _)
+    forestHeight x k = (ancestorsBefore x k k).card := by
+  rw [forestHeight_def, ancestorsBefore]
 
 /-- The time of the first visit to vertex `k` on the padded contour clock. -/
 def firstVisit (x : ℕ → ℕ) (k : ℕ) : ℕ := 2 * k - forestHeight x k
@@ -301,18 +255,6 @@ theorem forestContourSeq_eq_paddedForestContour (f : PlaneForest α) (x : ℕ �
   have h := forestContourSeq_eq_contourAtDepth x f 0 0 u (by simpa using hx)
     (by simp [eq_empty_iff_forall_notMem, mem_ancestorsBefore]) hu
   simpa [contourAtDepth_zero] using h
-
-/-- Immediately after the last vertex of a forest prefix the height is zero. -/
-theorem forestHeight_size (f : PlaneForest α) (x : ℕ → ℕ)
-    (hx : ∀ i < f.size, x i = f.degrees.getD i 0) :
-    forestHeight x f.size = 0 := by
-  obtain ⟨hpos, hend⟩ := List.isForestCode_iff.mp f.isForestCode_degrees
-  rw [PlaneForest.length_degrees] at hpos hend
-  rw [forestHeight_eq_card_filter_lukasiewiczPath hx (by simp), card_filter_eq_zero_iff]
-  intro j hj h
-  have hle := h f.size (mem_Icc.mpr ⟨(mem_range.mp hj).le, le_rfl⟩)
-  rw [hend] at hle
-  exact (hpos j (mem_range.mp hj)).not_ge hle
 
 /-- The next tree begins exactly two ticks per vertex after the start of a forest prefix. -/
 theorem firstVisit_size (f : PlaneForest α) (x : ℕ → ℕ)
