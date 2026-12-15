@@ -34,8 +34,8 @@ A Hermitian matrix whose operator norm is at least `t > 0` has an eigenvalue at 
 negative has one.
 
 Off one eigendirection, the bilinear form of a Hermitian matrix is bounded by the largest
-remaining eigenvalue modulus: if `|μ_j| ≤ β` for every `j ≠ i₀` and `x, y` are orthogonal to
-the `i₀`-th eigenvector, then `|x ⬝ T y| ≤ β ‖x‖ ‖y‖`
+remaining eigenvalue modulus: if `|μ_j| ≤ β` for every `j ≠ i₀` and `x` is orthogonal to
+the `i₀`-th eigenvector, then `|x ⬝ T y| ≤ β ‖x‖ ‖y‖` for every `y`
 (`Matrix.IsHermitian.abs_dotProduct_mulVec_le_of_orthogonal`), the bilinear step behind the
 expander mixing lemma.
 
@@ -212,8 +212,7 @@ variable {T : Matrix n n ℝ}
 private theorem abs_sum_eigenvalues_mul_repr_le (hT : T.IsHermitian) (i0 : n)
     {β : ℝ} (hβ : ∀ j, j ≠ i0 → |hT.eigenvalues j| ≤ β)
     {x y : n → ℝ}
-    (hx : hT.eigenvectorBasis.repr (WithLp.toLp 2 x) i0 = 0)
-    (hy : hT.eigenvectorBasis.repr (WithLp.toLp 2 y) i0 = 0) :
+    (hx : hT.eigenvectorBasis.repr (WithLp.toLp 2 x) i0 = 0) :
     |∑ j, hT.eigenvalues j *
         (hT.eigenvectorBasis.repr (WithLp.toLp 2 x) j *
           hT.eigenvectorBasis.repr (WithLp.toLp 2 y) j)| ≤
@@ -236,35 +235,39 @@ private theorem abs_sum_eigenvalues_mul_repr_le (hT : T.IsHermitian) (i0 : n)
       ∑ j ∈ Finset.univ.erase i0, hT.eigenvalues j *
         (hT.eigenvectorBasis.repr (WithLp.toLp 2 x) j *
           hT.eigenvectorBasis.repr (WithLp.toLp 2 y) j) := by
-    rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i0), hx, hy]
+    rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i0), hx]
     simp
   rw [hsum0, Finset.mul_sum]
   refine le_trans (Finset.abs_sum_le_sum_abs _ _) ?_
   exact Finset.sum_le_sum hterm
 
 /-- **Squared bilinear spectral bound.** If `|μ_j| ≤ β` for every `j ≠ i₀` and
-`x, y` are orthogonal to the `i₀`-th basis vector, then
-`(x ⬝ T y)² ≤ β² ‖x‖² ‖y‖²`. -/
+`x` is orthogonal to the `i₀`-th basis vector, then
+`(x ⬝ T y)² ≤ β² ‖x‖² ‖y‖²` for every `y`. -/
 theorem sq_dotProduct_mulVec_le_of_orthogonal (hT : T.IsHermitian) (i0 : n)
     {β : ℝ} (hβ : ∀ j, j ≠ i0 → |hT.eigenvalues j| ≤ β)
     {x y : n → ℝ}
-    (hx : hT.eigenvectorBasis.repr (WithLp.toLp 2 x) i0 = 0)
-    (hy : hT.eigenvectorBasis.repr (WithLp.toLp 2 y) i0 = 0) :
+    (hx : hT.eigenvectorBasis.repr (WithLp.toLp 2 x) i0 = 0) :
     (x ⬝ᵥ (T *ᵥ y)) ^ 2 ≤ β ^ 2 * ‖WithLp.toLp 2 x‖ ^ 2 * ‖WithLp.toLp 2 y‖ ^ 2 := by
   rw [hT.dotProduct_mulVec_eq_sum x y]
-  have habs := hT.abs_sum_eigenvalues_mul_repr_le i0 hβ hx hy
+  have habs := hT.abs_sum_eigenvalues_mul_repr_le i0 hβ hx
   have hcs := Finset.sum_mul_sq_le_sq_mul_sq (Finset.univ.erase i0)
     (fun j ↦ |hT.eigenvectorBasis.repr (WithLp.toLp 2 x) j|)
     (fun j ↦ |hT.eigenvectorBasis.repr (WithLp.toLp 2 y) j|)
   have hx' : (∑ j ∈ Finset.univ.erase i0,
         |hT.eigenvectorBasis.repr (WithLp.toLp 2 x) j| ^ 2) = ‖WithLp.toLp 2 x‖ ^ 2 := by
-    rw [hT.eigenvectorBasis.sum_erase_abs_repr_sq_eq _ i0, hx]
+    have hx'' := hT.eigenvectorBasis.sum_erase_norm_repr_sq_eq (WithLp.toLp 2 x) i0
+    simp only [Real.norm_eq_abs] at hx''
+    rw [hx'', hx]
     simp
   have hy' : (∑ j ∈ Finset.univ.erase i0,
-        |hT.eigenvectorBasis.repr (WithLp.toLp 2 y) j| ^ 2) = ‖WithLp.toLp 2 y‖ ^ 2 := by
-    rw [hT.eigenvectorBasis.sum_erase_abs_repr_sq_eq _ i0, hy]
-    simp
-  rw [hx', hy'] at hcs
+        |hT.eigenvectorBasis.repr (WithLp.toLp 2 y) j| ^ 2) ≤ ‖WithLp.toLp 2 y‖ ^ 2 := by
+    have hy'' := hT.eigenvectorBasis.sum_erase_norm_repr_sq_eq (WithLp.toLp 2 y) i0
+    simp only [Real.norm_eq_abs] at hy''
+    rw [hy'']
+    exact sub_le_self _ (sq_nonneg _)
+  rw [hx'] at hcs
+  have hcs' := hcs.trans (mul_le_mul_of_nonneg_left hy' (sq_nonneg _))
   have h1 : (∑ j, hT.eigenvalues j *
         (hT.eigenvectorBasis.repr (WithLp.toLp 2 x) j *
           hT.eigenvectorBasis.repr (WithLp.toLp 2 y) j)) ^ 2 ≤
@@ -274,18 +277,17 @@ theorem sq_dotProduct_mulVec_le_of_orthogonal (hT : T.IsHermitian) (i0 : n)
     sq_le_sq' (abs_le.mp habs).1 (abs_le.mp habs).2
   refine le_trans h1 ?_
   rw [mul_pow, mul_assoc]
-  exact mul_le_mul_of_nonneg_left hcs (sq_nonneg β)
+  exact mul_le_mul_of_nonneg_left hcs' (sq_nonneg β)
 
 /-- **Bilinear spectral bound (expander mixing step).** If `|μ_j| ≤ β` for
-every `j ≠ i₀` and `x, y` are orthogonal to the `i₀`-th basis vector,
-then `|x ⬝ T y| ≤ β ‖x‖ ‖y‖`. -/
+every `j ≠ i₀` and `x` is orthogonal to the `i₀`-th basis vector,
+then `|x ⬝ T y| ≤ β ‖x‖ ‖y‖` for every `y`. -/
 theorem abs_dotProduct_mulVec_le_of_orthogonal (hT : T.IsHermitian) (i0 : n)
     {β : ℝ} (hβ : ∀ j, j ≠ i0 → |hT.eigenvalues j| ≤ β)
     {x y : n → ℝ}
-    (hx : hT.eigenvectorBasis.repr (WithLp.toLp 2 x) i0 = 0)
-    (hy : hT.eigenvectorBasis.repr (WithLp.toLp 2 y) i0 = 0) :
+    (hx : hT.eigenvectorBasis.repr (WithLp.toLp 2 x) i0 = 0) :
     |x ⬝ᵥ (T *ᵥ y)| ≤ β * ‖WithLp.toLp 2 x‖ * ‖WithLp.toLp 2 y‖ := by
-  have h := hT.sq_dotProduct_mulVec_le_of_orthogonal i0 hβ hx hy
+  have h := hT.sq_dotProduct_mulVec_le_of_orthogonal i0 hβ hx
   by_cases hβ0 : 0 ≤ β
   · exact abs_le_of_sq_le_sq (by simpa only [mul_pow] using h) (by positivity)
   · -- With `β < 0`, `hβ` leaves no index other than `i₀`, so `x` vanishes.
