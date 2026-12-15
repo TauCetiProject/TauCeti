@@ -13,6 +13,7 @@ import TauCeti.FieldTheory.MilnorK.RestrictionKernel
 import TauCeti.FieldTheory.MilnorK.SymbolGenerators
 import TauCeti.FieldTheory.PrimeToClosure
 import TauCeti.FieldTheory.Separable.PrimeDegree
+import TauCeti.RingTheory.AdjoinRoot.Basic
 
 /-!
 # Independence of the simple transfer from the generator in prime degree
@@ -241,9 +242,7 @@ private theorem exists_algEquiv_comp_quotientMap {F' : Type*} [Field F'] [Algebr
   -- The `F'`-algebra map `φ : F'[t]/(π₁) → F'[t]/(π₂)` sending `t` to `s` is an isomorphism.
   let φ : (F'[X] ⧸ Ideal.span {π₁.map (algebraMap F F')}) →ₐ[F']
       (F'[X] ⧸ Ideal.span {π₂.map (algebraMap F F')}) :=
-    Ideal.Quotient.liftₐ _ (aeval s) fun a ha ↦ by
-      obtain ⟨b, rfl⟩ := Ideal.mem_span_singleton'.1 ha
-      rw [map_mul, hs, mul_zero]
+    (AdjoinRoot.algHomEquiv _ _).symm ⟨s, hs⟩
   have hbij : Function.Bijective φ := bijective_of_irreducible_of_natDegree_eq h₁ h₂
     (by rw [natDegree_map, natDegree_map, ← finrank_quotient_span_eq_natDegree,
       ← finrank_quotient_span_eq_natDegree, σ.toLinearEquiv.finrank_eq]) φ
@@ -256,8 +255,9 @@ private theorem exists_algEquiv_comp_quotientMap {F' : Type*} [Field F'] [Algebr
       hq₂]
     simpa using (IsScalarTower.algebraMap_apply F F' _ a).symm
   · simp only [RingHom.comp_apply, Ideal.quotientMap_mk, coe_mapRingHom, map_X, RingHom.coe_coe]
-    rw [AlgEquiv.ofBijective_apply, ← Ideal.Quotient.mkₐ_eq_mk F', ← AlgHom.comp_apply,
-      Ideal.Quotient.liftₐ_comp, aeval_X]
+    rw [AlgEquiv.ofBijective_apply]
+    exact (AdjoinRoot.algHomEquiv_symm_apply_mk (f := π₁.map (algebraMap F F')) ⟨s, hs⟩ X).trans
+      (aeval_X s)
 
 /-! ### Normal extensions of prime degree -/
 

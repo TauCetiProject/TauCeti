@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.MilnorK.Transfer.BaseChange
+import TauCeti.RingTheory.AdjoinRoot.Basic
 
 /-!
 # The transfer restricted to a splitting field
@@ -93,19 +94,6 @@ section Splits
 
 variable {L : Type*} [Field L] [Algebra F L]
 
-/-- The `F`-algebra map `F[t]/(π) → L` sending the class of `t` to a root `c` of `π`; this is
-`AdjoinRoot.liftAlgHom`, for the presentation `F[t]/(π)` used by the transfer, on which rewriting
-with the `AdjoinRoot` API fails to type-check. -/
-private noncomputable def liftRoot (π : F[X]) (c : L) (hc : aeval c π = 0) :
-    (F[X] ⧸ Ideal.span {π}) →ₐ[F] L :=
-  Ideal.Quotient.liftₐ _ (aeval c) fun a ha ↦ by
-    obtain ⟨b, rfl⟩ := Ideal.mem_span_singleton'.1 ha
-    rw [map_mul, hc, mul_zero]
-
-private theorem liftRoot_mk (π : F[X]) (c : L) (hc : aeval c π = 0) (g : F[X]) :
-    liftRoot π c hc (Ideal.Quotient.mk (Ideal.span {π}) g) = aeval c g := by
-  rw [← Ideal.Quotient.mkₐ_eq_mk F, ← AlgHom.comp_apply, liftRoot, Ideal.Quotient.liftₐ_comp]
-
 /-- The transfer at the place `t - c` of `L(t)`, a factor of `π` with `c = τ(t)`, applied to the
 image of a class of `F[t]/(π)`, is the map induced by `τ : F[t]/(π) → L`. -/
 private theorem ratFuncPlaceTransfer_X_sub_C {π : F[X]} (τ : (F[X] ⧸ Ideal.span {π}) →ₐ[F] L)
@@ -117,7 +105,7 @@ private theorem ratFuncPlaceTransfer_X_sub_C {π : F[X]} (τ : (F[X] ⧸ Ideal.s
       degreeMap (τ : (F[X] ⧸ Ideal.span {π}) →+* L) n x := by
   have hc : aeval c (X - C c) = 0 := by simp
   rw [ratFuncPlaceTransfer_eq_degreeMap_algHom
-    ⟨X - C c, monic_X_sub_C c, irreducible_X_sub_C c⟩ (liftRoot _ _ hc)]
+    ⟨X - C c, monic_X_sub_C c, irreducible_X_sub_C c⟩ ((AdjoinRoot.algHomEquiv L _).symm ⟨c, hc⟩)]
   apply Subtype.ext
   rw [coe_degreeMap, coe_degreeMap, coe_degreeMap, map_map]
   congr 2
@@ -125,9 +113,13 @@ private theorem ratFuncPlaceTransfer_X_sub_C {π : F[X]} (τ : (F[X] ⧸ Ideal.s
   refine Ideal.Quotient.ringHom_ext (Polynomial.ringHom_ext (fun a ↦ ?_) ?_)
   · simp only [RingHom.comp_apply, Ideal.quotientMap_mk, coe_mapRingHom, map_C,
       AlgHom.coe_toRingHom]
-    rw [liftRoot_mk, aeval_C, Algebra.algebraMap_self, RingHom.id_apply,
+    refine (AdjoinRoot.algHomEquiv_symm_apply_mk (f := X - C c) ⟨c, hc⟩ _).trans ?_
+    rw [aeval_C, Algebra.algebraMap_self, RingHom.id_apply,
       ← Polynomial.algebraMap_eq, Ideal.Quotient.mk_algebraMap, AlgHom.commutes]
-  · simp [liftRoot_mk, hτ]
+  · simp only [RingHom.comp_apply, Ideal.quotientMap_mk, coe_mapRingHom, map_X,
+      AlgHom.coe_toRingHom]
+    exact (AdjoinRoot.algHomEquiv_symm_apply_mk (f := X - C c) ⟨c, hc⟩ X).trans
+      ((aeval_X c).trans hτ.symm)
 
 /-- **The transfer restricted to a splitting field.** Let `π` be a monic irreducible polynomial
 over `F` that splits over `L`. For `x ∈ K_nᴹ(F[t]/(π))`, the image of `N_π(x)` in `K_nᴹ(L)` is
@@ -151,29 +143,33 @@ theorem degreeMap_algebraMap_ratFuncPlaceTransfer_of_splits
       f.IsRoot (τ (Ideal.Quotient.mk (Ideal.span {(π : F[X])}) X)) := by
     rw [IsRoot.def, hf, eval_map_algebraMap]
     exact AdjoinRoot.aeval_algHom_eq_zero _ τ
-  -- The monic irreducible factors of `π` over `L` are the `t - τ(t)`, one for each `τ`.
+  -- The monic irreducible factors of `π` over `L` are the `t - c`, one for each root `c` of `π`.
+  let g (c : {c : L // aeval c (π : F[X]) = 0}) : f.Factors :=
+    ⟨X - C c.val, irreducible_X_sub_C _, monic_X_sub_C _,
+      dvd_iff_isRoot.2 (by rw [IsRoot.def, hf, eval_map_algebraMap]; exact c.property)⟩
+  have hg : Function.Bijective g := by
+    refine ⟨fun c₁ c₂ h ↦ Subtype.ext <| C_injective <| sub_right_injective <|
+      congrArg Subtype.val h, fun q ↦ ?_⟩
+    -- A factor `q` of the split polynomial `f` has degree one, so it is `t - c` for a root `c`.
+    have hq1 : (q : L[X]).natDegree = 1 :=
+      le_antisymm ((hπ.of_dvd hf0 q.dvd).natDegree_le_one_of_irreducible q.irreducible)
+        q.irreducible.natDegree_pos
+    have hqc : (q : L[X]) = X - C (-(q : L[X]).coeff 0) := by
+      rw [map_neg, sub_neg_eq_add]
+      exact q.monic.eq_X_add_C hq1
+    have hc : aeval (-(q : L[X]).coeff 0) (π : F[X]) = 0 := by
+      rw [← eval_map_algebraMap, ← hf, ← IsRoot.def, ← dvd_iff_isRoot, ← hqc]
+      exact q.dvd
+    exact ⟨⟨_, hc⟩, Subtype.ext hqc.symm⟩
+  -- The roots of `π` in `L` are the `τ(t)`, one for each `τ` (`AdjoinRoot π` is by definition
+  -- `F[t]/(π)`, with root the class of `t`), so the factors are the `t - τ(t)`.
   let e (τ : (F[X] ⧸ Ideal.span {(π : F[X])}) →ₐ[F] L) : f.Factors :=
     ⟨X - C (τ (Ideal.Quotient.mk _ X)), irreducible_X_sub_C _, monic_X_sub_C _,
       dvd_iff_isRoot.2 (hroot τ)⟩
   have he : Function.Bijective e := by
-    refine ⟨fun τ₁ τ₂ h ↦ ?_, fun q ↦ ?_⟩
-    · have h' : τ₁ (Ideal.Quotient.mk _ X) = τ₂ (Ideal.Quotient.mk _ X) := by
-        simpa [e] using congrArg (fun g : L[X] ↦ -g.coeff 0) (congrArg Subtype.val h)
-      exact Ideal.Quotient.algHom_ext F <| Polynomial.algHom_ext <| by simpa using h'
-    · -- A factor `q` of the split polynomial `f` has degree one, so it is `t - c` for a root `c`.
-      have hq1 : (q : L[X]).natDegree = 1 :=
-        le_antisymm ((hπ.of_dvd hf0 q.dvd).natDegree_le_one_of_irreducible q.irreducible)
-          q.irreducible.natDegree_pos
-      have hqc : (q : L[X]) = X - C (-(q : L[X]).coeff 0) := by
-        rw [map_neg, sub_neg_eq_add]
-        exact q.monic.eq_X_add_C hq1
-      have hc : aeval (-(q : L[X]).coeff 0) (π : F[X]) = 0 := by
-        rw [← eval_map_algebraMap, ← hf, ← IsRoot.def, ← dvd_iff_isRoot, ← hqc]
-        exact q.dvd
-      refine ⟨liftRoot _ _ hc, Subtype.ext ?_⟩
-      -- `e` is a structure literal, with value `t - τ(t)`.
-      change X - C (liftRoot _ _ hc (Ideal.Quotient.mk _ X)) = (q : L[X])
-      rw [liftRoot_mk, aeval_X, ← hqc]
+    refine (funext fun τ ↦ Subtype.ext ?_ : g ∘ AdjoinRoot.algHomEquiv L _ = e) ▸
+      hg.comp (AdjoinRoot.algHomEquiv L _).bijective
+    exact congrArg (X - C ·) (AdjoinRoot.coe_algHomEquiv_apply τ)
   rw [degreeMap_algebraMap_ratFuncPlaceTransfer]
   refine (finsum_eq_of_bijective e he fun τ ↦ ?_).symm
   -- The multiplicity of the factor `t - τ(t)` is that of the root `τ(t)`, and the transfer at it
