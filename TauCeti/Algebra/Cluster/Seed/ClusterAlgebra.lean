@@ -525,7 +525,7 @@ theorem clusterAlgebra_algHom_surjective_of_generators {A : Type*} [Semiring A] 
 /-- Two ring homomorphisms out of `s.clusterAlgebra S` agree once they agree on the scalars,
 the reachable mutable coordinates, and the frozen coordinates; the selected frozen inverses
 follow. -/
-theorem eq_of_clusterAlgebra_generators {A : Type*} [Semiring A] (s : Seed c row u B)
+theorem clusterAlgebra_ringHom_ext {A : Type*} [Semiring A] (s : Seed c row u B)
     (S : Set {i : I // i ∉ Set.range row}) {f g : s.clusterAlgebra S →+* A}
     (halg : ∀ r : R, f (algebraMap R _ r) = g (algebraMap R _ r))
     (hvar : ∀ (t : Seed c row u B) (ht : s.Reachable t) (k : K),
@@ -548,7 +548,7 @@ theorem eq_of_clusterAlgebra_generators {A : Type*} [Semiring A] (s : Seed c row
 /-- Two ring homomorphisms out of `s.clusterAlgebra S` agree once every mutation word from `s`
 also exists from `t` and the two homomorphisms agree on scalars, on mutable coordinates
 reached along matching words, and on frozen coordinates; the selected frozen inverses follow. -/
-theorem eq_of_clusterAlgebra_generators_of_words
+theorem clusterAlgebra_ringHom_ext_of_words
     {𝕂' R' D A : Type*} [CommMonoidWithZero 𝕂'] [CommSemiring R'] [Semiring D] [Algebra R' D]
     [Semiring A] {c' : CoefficientSystem 𝕂' R'} {u' : R'ˣ}
     (s : Seed c row u B) (t : Seed c' row u' D) (S : Set {i : I // i ∉ Set.range row})
@@ -564,7 +564,7 @@ theorem eq_of_clusterAlgebra_generators_of_words
       f ⟨_, s.frozen_coordinate_mem_clusterAlgebra S j⟩ =
         g ⟨_, s.frozen_coordinate_mem_clusterAlgebra S j⟩) :
     f = g := by
-  refine eq_of_clusterAlgebra_generators s S halg (fun s' hs' k ↦ ?_) hfr
+  refine clusterAlgebra_ringHom_ext s S halg (fun s' hs' k ↦ ?_) hfr
   obtain ⟨w, hw_s⟩ := reachable_iff_exists_isMutationWord.mp hs'
   obtain ⟨t', hw_t⟩ := hword hw_s
   exact hvar w s' t' hw_s hw_t k

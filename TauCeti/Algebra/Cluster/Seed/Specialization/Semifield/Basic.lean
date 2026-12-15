@@ -225,7 +225,7 @@ theorem clusterAlgebraHomOfCoefficientMap_unique
           sP.frozen_coordinate_mem_clusterAlgebra S j⟩ : G) =
         sG.chart.monomial (Finsupp.single j.val 1)) :
     f = clusterAlgebraHomOfCoefficientMap σ φ' ψ hψ sP sG hstateP hstateG hword S :=
-  eq_of_clusterAlgebra_generators_of_words sP sG S hword
+  clusterAlgebra_ringHom_ext_of_words sP sG S hword
     (fun r ↦ (halg r).trans (clusterAlgebraHomOfCoefficientMap_algebraMap σ φ' ψ hψ sP sG hstateP
       hstateG hword S r).symm)
     (fun _ _ _ hwP hwG k ↦ Subtype.ext <|
@@ -689,7 +689,7 @@ theorem laurentChartExpansion_inclusion_clusterAlgebraHomOfRealization
 /-- **Composition law**: specializing along `φQ.comp ψ.toMonoidHom` agrees, on ambient values,
 with first applying `clusterAlgebraHomOfSemifieldHom` for `ψ` and then specializing along `φQ`,
 when the two realized seeds share their Laurent chart. -/
-theorem val_clusterAlgebraHomOfRealization_comp_homOfSemifieldHom_apply
+theorem val_clusterAlgebraHomOfRealization_clusterAlgebraHomOfSemifieldHom
     {Q G : Type*} [CoefficientSemifield Q] [Semiring G] [Algebra (MonoidAlgebra ℤ Q) G]
     {B : ExchangeMatrix row} {y : K → P}
     (sP : Seed (CoefficientSystem.ofCoefficientSemifield (MonoidAlgebra.of ℤ P).toHomUnits)

@@ -247,7 +247,7 @@ theorem val_baseChangeClusterAlgebraOfRealization_comp_tmul
         sCQ.clusterAlgebra S) := by
   rw [baseChangeClusterAlgebraOfRealization_tmul, baseChangeClusterAlgebraOfRealization_tmul,
     Subalgebra.coe_smul, Subalgebra.coe_smul,
-    val_clusterAlgebraHomOfRealization_comp_homOfSemifieldHom_apply sP sQ ψ φQ sCQ sCP hstateP
+    val_clusterAlgebraHomOfRealization_clusterAlgebraHomOfSemifieldHom sP sQ ψ φQ sCQ sCP hstateP
       hsQ hstateQ hsCQ haCQ hstateCQ hsCP haCP hstateCP hchart S x]
 
 end BaseChangeComp
