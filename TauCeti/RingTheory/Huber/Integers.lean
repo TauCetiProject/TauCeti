@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Normed.Field.IntermediateField
 public import TauCeti.FieldTheory.IntermediateField.FilteredColimit
 public import TauCeti.RingTheory.Huber.Normed
 import TauCeti.CategoryTheory.Limits.ConcreteCategory.Basic
@@ -41,7 +42,7 @@ def finiteSubextensionPowerBoundedDiagram : FiniteSubextension K L ⥤ CommRingC
   obj E := .of (powerBoundedSubring E.val)
   map f := CommRingCat.ofHom
     ((_root_.IntermediateField.inclusion (leOfHom f)).toRingHom.powerBoundedRestrict
-      (Isometry.of_dist_eq fun _ _ ↦ rfl))
+      (_root_.IntermediateField.isometry_inclusion (leOfHom f)))
 
 /-- The cocone of inclusions of the integer rings of finite subextensions into `L°`. -/
 def finiteSubextensionPowerBoundedCocone : Cocone (finiteSubextensionPowerBoundedDiagram K L) where
@@ -52,7 +53,7 @@ def finiteSubextensionPowerBoundedCocone : Cocone (finiteSubextensionPowerBounde
     apply CommRingCat.hom_ext
     exact (RingHom.powerBoundedRestrict_comp (algebraMap F.val L)
       (_root_.IntermediateField.inclusion (leOfHom f)).toRingHom
-      isometry_subtypeVal (Isometry.of_dist_eq fun _ _ ↦ rfl)).symm
+      isometry_subtypeVal (_root_.IntermediateField.isometry_inclusion (leOfHom f))).symm
 
 @[simp]
 theorem finiteSubextensionPowerBoundedDiagram_obj (E : FiniteSubextension K L) :
@@ -67,7 +68,7 @@ theorem finiteSubextensionPowerBoundedDiagram_map {E F : FiniteSubextension K L}
       eqToHom (finiteSubextensionPowerBoundedDiagram_obj K L F) =
       CommRingCat.ofHom
         ((_root_.IntermediateField.inclusion (leOfHom f)).toRingHom.powerBoundedRestrict
-          (Isometry.of_dist_eq fun _ _ ↦ rfl)) := by
+          (_root_.IntermediateField.isometry_inclusion (leOfHom f))) := by
   rfl
 
 @[simp]

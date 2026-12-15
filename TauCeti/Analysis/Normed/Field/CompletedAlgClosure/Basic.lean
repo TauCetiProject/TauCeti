@@ -176,11 +176,17 @@ def separableClosureCompletionEquiv :
         rw [← Set.range_eq_univ, _root_.IntermediateField.range_completionEmbedding]
         exact (denseRange_separableClosure K).closure_range⟩
 
-@[simp]
+-- Keep this expansion explicit so that simp can cancel the equivalence with its inverse.
 theorem separableClosureCompletionEquiv_apply
     (x : Completion (separableClosure K (SpectralAlgClosure K))) :
     separableClosureCompletionEquiv K x =
       (separableClosure K (SpectralAlgClosure K)).completionEmbedding x := (rfl)
+
+@[simp]
+theorem separableClosureCompletionEquiv_coe
+    (x : separableClosure K (SpectralAlgClosure K)) :
+    separableClosureCompletionEquiv K x = ((x : SpectralAlgClosure K) : CompletedAlgClosure K) := by
+  rw [separableClosureCompletionEquiv_apply, _root_.IntermediateField.completionEmbedding_coe]
 
 /-- The comparison on fields preserves distances. -/
 theorem isometry_separableClosureCompletionEquiv :
@@ -192,8 +198,7 @@ theorem separableClosureCompletionEquiv_symm_coe
     (x : separableClosure K (SpectralAlgClosure K)) :
     (separableClosureCompletionEquiv K).symm ((x : SpectralAlgClosure K) : CompletedAlgClosure K) =
       (x : Completion _) := by
-  rw [AlgEquiv.symm_apply_eq, separableClosureCompletionEquiv_apply,
-    _root_.IntermediateField.completionEmbedding_coe]
+  rw [AlgEquiv.symm_apply_eq, separableClosureCompletionEquiv_coe]
 
 end CompletedAlgClosure
 

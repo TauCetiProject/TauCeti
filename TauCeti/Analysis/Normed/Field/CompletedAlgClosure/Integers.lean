@@ -117,8 +117,7 @@ theorem separableClosureCompletionEquiv_mapRingHom_subtype
     (continuous_subtypeVal.comp
       (isometry_separableClosurePowerBoundedCompletionEquiv K).continuous))
     fun a ↦ ?_
-  rw [Completion.mapRingHom_coe, separableClosureCompletionEquiv_apply,
-    _root_.IntermediateField.completionEmbedding_coe,
+  rw [Completion.mapRingHom_coe, separableClosureCompletionEquiv_coe,
     separableClosurePowerBoundedCompletionEquiv_coe, coe_separableClosurePowerBoundedHom,
     Subring.subtype_apply]
 
@@ -181,9 +180,10 @@ theorem finiteSubextensionPowerBoundedHom_comp_inclusion
     (h : E.val ≤ F.val) :
     (finiteSubextensionPowerBoundedHom F).comp
       ((_root_.IntermediateField.inclusion h : E.val →+* F.val).powerBoundedRestrict
-        (Isometry.of_dist_eq fun _ _ ↦ rfl)) = finiteSubextensionPowerBoundedHom E := by
+        (_root_.IntermediateField.isometry_inclusion h)) = finiteSubextensionPowerBoundedHom E := by
   refine RingHom.ext fun x ↦ Subtype.ext ?_
-  simp
+  simp [RingHom.coe_powerBoundedRestrict (_root_.IntermediateField.inclusion h : E.val →+* F.val)
+    (_root_.IntermediateField.isometry_inclusion h)]
 
 /-- The inclusion into the integers of `C` reflects divisibility at the finite stage. -/
 @[simp]
