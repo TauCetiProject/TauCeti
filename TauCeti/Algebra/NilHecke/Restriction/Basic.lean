@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.NilHecke.Coinvariant.Basic
 public import TauCeti.Algebra.NilHecke.Concatenation
+import TauCeti.Algebra.NilHecke.Polynomial.Concatenation
 import TauCeti.Algebra.Module.Projective.FullyInvariant
 import TauCeti.RingTheory.Ideal.AdjoinNilpotent
 
@@ -70,18 +71,13 @@ theorem coinvariantRepresentation_blockMap_mk_rename (a : NilHeckeAlgebra R n)
     coinvariantRepresentation R (n + 1) (blockMap 0 n (n + 1) (by omega) a)
         (mk R (Fin (n + 1)) (rename Fin.castSucc p)) =
       mk R (Fin (n + 1)) (rename Fin.castSucc (polynomialRepresentation R n a p)) := by
-  have ha : a ∈ Algebra.adjoin R (Set.range (x (R := R) (n := n)) ∪ Set.range d) := by
-    rw [adjoin_range_x_union_range_d]
-    trivial
-  induction ha using Algebra.adjoin_induction generalizing p with
-  | mem a ha =>
-    rcases ha with ⟨i, rfl⟩ | ⟨r, rfl⟩
-    · have hi : (⟨i, by omega⟩ : Fin (n + 1)) = i.castSucc := Fin.ext (Fin.val_castSucc i).symm
-      simp [hi]
-    · simp [crossingDemazure_def, rename_demazure _ (Fin.castSucc_injective n)]
-  | algebraMap r => simp [Algebra.algebraMap_eq_smul_one]
-  | add a b _ _ ha hb => simp [ha, hb]
-  | mul a b _ _ ha hb => simp [ha, hb]
+  have h := polynomialRepresentation_blockMap_rename_mul_rename (R := R)
+    (a := 0) (by omega : 0 + n ≤ n + 1) (g := Empty.elim)
+    (fun _ t ↦ nomatch t) a p (1 : MvPolynomial Empty R)
+  have he : (Fin.castLE (by omega : 0 + n ≤ n + 1) ∘ Fin.natAdd 0 :
+      Fin n → Fin (n + 1)) = Fin.castSucc := funext fun _ ↦ Fin.ext (by simp)
+  simpa only [he, map_one, mul_one, coinvariantRepresentation_mk] using
+    congrArg (mk R (Fin (n + 1))) h
 
 /-- **Stable subspaces are ideals in the last variable.** Over every commutative ring, a
 subspace of the coinvariants of `n + 1` variables that is stable under the nilHecke algebra of

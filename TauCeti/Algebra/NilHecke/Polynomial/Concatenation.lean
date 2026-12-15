@@ -49,9 +49,10 @@ theorem polynomialRepresentation_blockMap_rename_mul_rename {a k l : ℕ} (h : a
   induction hb using Algebra.adjoin_induction generalizing p with
   | mem b hb =>
     rcases hb with ⟨i, rfl⟩ | ⟨r, rfl⟩
-    · simp only [blockMap_x, polynomialRepresentation_x, LinearMap.mulLeft_apply, map_mul,
-        rename_X, mul_assoc]
-      rfl
+    · have hi : (⟨a + i, by omega⟩ : Fin l) = Fin.castLE h (Fin.natAdd a i) :=
+        Fin.ext rfl
+      simp only [blockMap_x, polynomialRepresentation_x, LinearMap.mulLeft_apply, map_mul,
+        rename_X, mul_assoc, Function.comp_apply, hi]
     · simpa [demazureSymmetric_apply] using
         demazure_rename_mul_rename (i := (⟨r, by omega⟩ : Fin k)) (j := ⟨r + 1, by omega⟩)
           (Fin.ne_of_val_ne (by simp))

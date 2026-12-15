@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.NilHecke.Restriction.Socle
 public import TauCeti.Algebra.TensorProduct.External
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Coinvariant.Blocks
-import Mathlib.RingTheory.Flat.Basic
 import TauCeti.Algebra.NilHecke.Polynomial.Concatenation
 
 /-!
@@ -39,7 +38,7 @@ normalised modules and the identification of the socle are not treated here.
 
 ## Main results
 
-* `TauCeti.NilHeckeAlgebra.isSimpleModule_tensorProduct`: over a field, `L(n) ⊠ L(m)` is a
+* `TauCeti.NilHeckeAlgebra.isSimpleModule_outerTensor`: over a field, `L(n) ⊠ L(m)` is a
   simple `NHₙ ⊗ NHₘ`-module.
 * `TauCeti.NilHeckeAlgebra.ker_splitBlocksLinearMap`: over a field, the kernel of the splitting
   map is the Jacobson radical of the restriction.
@@ -70,36 +69,48 @@ private theorem finSumFinEquiv_comp_inl_inr :
       (finSumFinEquiv ∘ Sum.inr : Fin m → Fin (n + m)) = Fin.natAdd n :=
   ⟨funext fun _ ↦ by simp, funext fun _ ↦ by simp⟩
 
+/-- Extend an intertwining identity on products of representatives to all coinvariants. -/
+private theorem splitBlocks_smul_of_mk_rename_mul_rename
+    (c : NilHeckeAlgebra R (n + m)) (z : NilHeckeAlgebra R n ⊗[R] NilHeckeAlgebra R m)
+    (h : ∀ (p : MvPolynomial (Fin n) R) (q : MvPolynomial (Fin m) R),
+      splitBlocks R n m (mk R _ (polynomialRepresentation R (n + m) c
+        (rename (Fin.castAdd m) p * rename (Fin.natAdd n) q))) =
+          z • (mk R _ p ⊗ₜ[R] mk R _ q))
+    (q : PolynomialCoinvariant R (Fin (n + m))) :
+    splitBlocks R n m (c • q) = z • splitBlocks R n m q := by
+  rw [_root_.TensorProduct.smul_eq_tensorPairAction]
+  refine LinearMap.congr_fun (linearMap_ext_mk_rename_mul_rename finSumFinEquiv
+    (f := (splitBlocks R n m).toLinearMap ∘ₗ coinvariantRepresentation R (n + m) c)
+    (g := (BialgebraModule.tensorPairAction R _ _ z) ∘ₗ
+      (splitBlocks R n m).toLinearMap) fun p q ↦ ?_) q
+  simpa only [finSumFinEquiv_comp_inl_inr, LinearMap.comp_apply, AlgHom.toLinearMap_apply,
+    coinvariantRepresentation_mk, splitBlocks_mk_rename_mul_rename,
+    _root_.TensorProduct.smul_eq_tensorPairAction] using h p q
+
 /-- **The first block acts on the first factor.** -/
 theorem splitBlocks_blockMap_zero_smul (a : NilHeckeAlgebra R n)
     (q : PolynomialCoinvariant R (Fin (n + m))) :
     splitBlocks R n m (blockMap 0 n (n + m) (by omega) a • q) =
       (a ⊗ₜ[R] (1 : NilHeckeAlgebra R m)) • splitBlocks R n m q := by
-  refine LinearMap.congr_fun (linearMap_ext_mk_rename_mul_rename finSumFinEquiv
-    (f := (splitBlocks R n m).toLinearMap ∘ₗ coinvariantRepresentation R (n + m)
-      (blockMap 0 n (n + m) (by omega) a))
-    (g := (BialgebraModule.tensorPairAction R _ _ (a ⊗ₜ[R] (1 : NilHeckeAlgebra R m))) ∘ₗ
-      (splitBlocks R n m).toLinearMap) fun p q ↦ ?_) q
+  apply splitBlocks_smul_of_mk_rename_mul_rename
+  intro p q
   have key := polynomialRepresentation_blockMap_rename_mul_rename (R := R) (a := 0)
     (by omega : 0 + n ≤ n + m) (g := Fin.natAdd n)
     (fun i t ↦ Fin.ne_of_val_ne (by simp; omega)) a p q
   have hl : (Fin.castLE (by omega : 0 + n ≤ n + m) ∘ Fin.natAdd 0 : Fin n → Fin (n + m)) =
       Fin.castAdd m := funext fun _ ↦ Fin.ext (by simp)
   simp only [hl] at key
-  simp only [finSumFinEquiv_comp_inl_inr, LinearMap.comp_apply, AlgHom.toLinearMap_apply,
-    coinvariantRepresentation_mk, key, splitBlocks_mk_rename_mul_rename,
-    BialgebraModule.tensorPairAction_tmul, one_smul, smul_eq_coinvariantRepresentation]
+  simp only [key, splitBlocks_mk_rename_mul_rename,
+    Algebra.TensorProduct.External.tmul_smul_tmul, one_smul, smul_eq_coinvariantRepresentation,
+    coinvariantRepresentation_mk]
 
 /-- **The last block acts on the second factor.** -/
-theorem splitBlocks_blockMap_smul (b : NilHeckeAlgebra R m)
+theorem splitBlocks_blockMap_last_smul (b : NilHeckeAlgebra R m)
     (q : PolynomialCoinvariant R (Fin (n + m))) :
     splitBlocks R n m (blockMap n m (n + m) (by omega) b • q) =
       ((1 : NilHeckeAlgebra R n) ⊗ₜ[R] b) • splitBlocks R n m q := by
-  refine LinearMap.congr_fun (linearMap_ext_mk_rename_mul_rename finSumFinEquiv
-    (f := (splitBlocks R n m).toLinearMap ∘ₗ coinvariantRepresentation R (n + m)
-      (blockMap n m (n + m) (by omega) b))
-    (g := (BialgebraModule.tensorPairAction R _ _ ((1 : NilHeckeAlgebra R n) ⊗ₜ[R] b)) ∘ₗ
-      (splitBlocks R n m).toLinearMap) fun p q ↦ ?_) q
+  apply splitBlocks_smul_of_mk_rename_mul_rename
+  intro p q
   have key := polynomialRepresentation_blockMap_rename_mul_rename (R := R) (a := n)
     (le_refl (n + m)) (g := Fin.castAdd m) (fun i t ↦ Fin.ne_of_val_ne (by simp; omega)) b q p
   have hr : (Fin.castLE (le_refl (n + m)) ∘ Fin.natAdd n : Fin m → Fin (n + m)) =
@@ -107,9 +118,9 @@ theorem splitBlocks_blockMap_smul (b : NilHeckeAlgebra R m)
   simp only [hr] at key
   rw [mul_comm (rename (Fin.natAdd n) q),
     mul_comm (rename (Fin.natAdd n) (polynomialRepresentation R m b q))] at key
-  simp only [finSumFinEquiv_comp_inl_inr, LinearMap.comp_apply, AlgHom.toLinearMap_apply,
-    coinvariantRepresentation_mk, key, splitBlocks_mk_rename_mul_rename,
-    BialgebraModule.tensorPairAction_tmul, one_smul, smul_eq_coinvariantRepresentation]
+  simp only [key, splitBlocks_mk_rename_mul_rename,
+    Algebra.TensorProduct.External.tmul_smul_tmul, one_smul, smul_eq_coinvariantRepresentation,
+    coinvariantRepresentation_mk]
 
 variable (R n m) in
 /-- The splitting map as a map of `NHₙ ⊗ NHₘ`-modules, from the restriction of the coinvariant
@@ -122,7 +133,7 @@ def splitBlocksLinearMap : PolynomialCoinvariant R (Fin (n + m)) →ₗ[NilHecke
         AlgHom.toLinearMap_apply, AlgHom.toLinearMap_apply, splitBlocks_blockMap_zero_smul])
     (fun b q ↦ by
       rw [tensorProduct_smul_eq_concat_smul, concat_tmul, map_one, one_mul,
-        AlgHom.toLinearMap_apply, AlgHom.toLinearMap_apply, splitBlocks_blockMap_smul])
+        AlgHom.toLinearMap_apply, AlgHom.toLinearMap_apply, splitBlocks_blockMap_last_smul])
 
 /-- The module map is the splitting map. -/
 @[simp]
@@ -150,7 +161,7 @@ variable {K : Type*} [Field K]
 
 /-- **The outer tensor product of coinvariant modules is simple.** Over a field, `NHₙ ⊗ NHₘ`
 acts on `L(n) ⊠ L(m)` through all of its linear endomorphisms. -/
-theorem isSimpleModule_tensorProduct :
+instance isSimpleModule_outerTensor :
     IsSimpleModule (NilHeckeAlgebra K n ⊗[K] NilHeckeAlgebra K m)
       (PolynomialCoinvariant K (Fin n) ⊗[K] PolynomialCoinvariant K (Fin m)) := by
   have hsurj {l : ℕ} : Function.Surjective (Algebra.lsmul K K (PolynomialCoinvariant K (Fin l)) :
@@ -164,20 +175,7 @@ theorem isSimpleModule_tensorProduct :
       simp
     rw [h]
     exact coinvariantRepresentation_surjective
-  have hpair := BialgebraModule.tensorPairAction_surjective (A := NilHeckeAlgebra K n)
-    (B := NilHeckeAlgebra K m) K _ _ hsurj hsurj
-  have : Nontrivial (PolynomialCoinvariant K (Fin n) ⊗[K] PolynomialCoinvariant K (Fin m)) :=
-    TensorProduct.nontrivial_of_linearMap_injective_of_flat_left _ _ _
-      (Algebra.linearMap K (PolynomialCoinvariant K (Fin m))) algebraMap_injective
-  have hs : IsSimpleModule (Module.End K (PolynomialCoinvariant K (Fin n) ⊗[K]
-      PolynomialCoinvariant K (Fin m))) (PolynomialCoinvariant K (Fin n) ⊗[K]
-      PolynomialCoinvariant K (Fin m)) := inferInstance
-  -- Every nonzero vector is sent to every vector by a linear endomorphism, which is the action
-  -- of an element of `NHₙ ⊗ NHₘ`: the outer action is `tensorPairAction` by definition.
-  refine isSimpleModule_iff_toSpanSingleton_surjective.2 ⟨this, fun v hv w ↦ ?_⟩
-  obtain ⟨φ, hφ⟩ := (isSimpleModule_iff_toSpanSingleton_surjective.1 hs).2 v hv w
-  obtain ⟨z, rfl⟩ := hpair φ
-  exact ⟨z, hφ⟩
+  exact Algebra.TensorProduct.External.isSimpleModule_of_lsmul_surjective hsurj hsurj
 
 /-- **The kernel of the splitting map is the radical.** Over a field, the elements of the
 coinvariant module of `n + m` strands killed by the splitting map form the Jacobson radical of
@@ -186,7 +184,6 @@ theorem ker_splitBlocksLinearMap :
     LinearMap.ker (splitBlocksLinearMap K n m) =
       Module.jacobson (NilHeckeAlgebra K n ⊗[K] NilHeckeAlgebra K m)
         (PolynomialCoinvariant K (Fin (n + m))) := by
-  have := isSimpleModule_tensorProduct (K := K) (n := n) (m := m)
   have hcoatom : IsCoatom (LinearMap.ker (splitBlocksLinearMap K n m)) :=
     LinearMap.isCoatom_ker_of_surjective (f := splitBlocksLinearMap K n m)
       (by rw [coe_splitBlocksLinearMap]; exact splitBlocks_surjective)
