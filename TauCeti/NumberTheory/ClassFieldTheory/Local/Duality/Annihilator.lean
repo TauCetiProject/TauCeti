@@ -33,8 +33,9 @@ For `M = L/ℓ^m L` with `L` free of rank `d` over `ℤ_ℓ` and `ℓ = p` the r
 of `K`, the last factor is `p^{m d [K : ℚ_p]}`. For a prime `ℓ ≠ p`, `#M` is prime to `p` and the
 last factor is `1`.
 
-The two statements that do not mention the Euler characteristic,
-`natCard_ker_compl₂_dualityMap1_mul_natCard` and `eq_ker_compl₂_dualityMap1_iff`, hold over every
+The three statements that do not mention the Euler characteristic,
+`natCard_ker_compl₂_dualityMap1_mul_natCard`, `eq_ker_compl₂_dualityMap1_iff` and
+`natCard_mul_natCard_le_natCard_H1_of_forall_dualityMap1_eq_zero`, hold over every
 nonarchimedean local field in which `n` is invertible, of any characteristic.
 
 ## Main results
@@ -45,9 +46,10 @@ nonarchimedean local field in which `n` is invertible, of any characteristic.
   `Y ≤ H¹(G_K, M')`, `#Y^⊥ · #Y = #H¹(G_K, M)`, where `Y^⊥ ≤ H¹(G_K, M)` is its annihilator under
   `dualityMap1`; `natCard_ker_compl₂_dualityMap1_mul_natCard_eq_mul` combines it with the
   Euler characteristic.
-* `TauCeti.ClassFieldTheory.natCard_mul_natCard_le_of_forall_dualityMap1_eq_zero`: orthogonal
-  subgroups `U ≤ H¹(G_K, M)` and `Y ≤ H¹(G_K, M')` satisfy
-  `#U · #Y ≤ #H⁰(G_K, M) · #H⁰(G_K, M') · p ^ ([K : ℚ_p] · v_p(#M))`.
+* `TauCeti.ClassFieldTheory.natCard_mul_natCard_le_natCard_H1_of_forall_dualityMap1_eq_zero`:
+  orthogonal subgroups `U ≤ H¹(G_K, M)` and `Y ≤ H¹(G_K, M')` satisfy `#U · #Y ≤ #H¹(G_K, M)`;
+  `natCard_mul_natCard_le_of_forall_dualityMap1_eq_zero` combines it with the Euler
+  characteristic, `#U · #Y ≤ #H⁰(G_K, M) · #H⁰(G_K, M') · p ^ ([K : ℚ_p] · v_p(#M))`.
 * `TauCeti.ClassFieldTheory.eq_ker_compl₂_dualityMap1_iff`: `U` is the exact annihilator of `Y`
   if and only if `U` is orthogonal to `Y` and `#U · #Y = #H¹(G_K, M)`.
 
@@ -108,6 +110,26 @@ theorem natCard_ker_compl₂_dualityMap1_mul_natCard (hn : IsUnit (n : K))
       Nat.card (H1 (AbsoluteGaloisGroup K) M) :=
   ((eq_ker_compl₂_dualityMap1_iff M hn hM _ Y).mp rfl).2
 
+/-- **Orthogonal subgroups under local Tate duality.** Over a nonarchimedean local field `K` in
+which `n` is invertible, for a finite discrete `G_K`-module `M` killed by `n`, subgroups
+`U ≤ H¹(G_K, M)` and `Y ≤ H¹(G_K, Hom(M, μₙ))` orthogonal under `dualityMap1` satisfy
+`#U · #Y ≤ #H¹(G_K, M)`. -/
+theorem natCard_mul_natCard_le_natCard_H1_of_forall_dualityMap1_eq_zero (hn : IsUnit (n : K))
+    (hM : ∀ x : M, n • x = 0) {U : AddSubgroup (H1 (AbsoluteGaloisGroup K) M)}
+    {Y : AddSubgroup (H1 (AbsoluteGaloisGroup K)
+      (InternalHom (AbsoluteGaloisGroup K) M (KummerCoeff K n)))}
+    (horth : ∀ x ∈ U, ∀ y ∈ Y,
+      dualityMap1 (AbsoluteGaloisGroup K) M (KummerCoeff K n) x y = 0) :
+    Nat.card U * Nat.card Y ≤ Nat.card (H1 (AbsoluteGaloisGroup K) M) := by
+  have : NeZero n := NeZero.of_neZero_natCast K (h := ⟨hn.ne_zero⟩)
+  have : Finite (H1 (AbsoluteGaloisGroup K) M) := finite_H1_of_nsmul_eq_zero hn.ne_zero M hM
+  let eC := explicitH2MuEquivZMod K hn
+  let d := dualityMap1 (AbsoluteGaloisGroup K) M (KummerCoeff K n)
+  exact (d.compr₂ eC.toAddMonoidHom).natCard_mul_natCard_le_zmod
+    (eC.addMonoidHomCongrRight.bijective.comp (dualityMap1_kummerCoeff_bijective hn M hM))
+    (nsmul_H1_eq_zero (G := AbsoluteGaloisGroup K) (InternalHom.nsmul_eq_zero_of_domain hM))
+    fun x hx y hy ↦ by simp [d, horth x hx y hy]
+
 end General
 
 /-! ### The Euler characteristic form over finite extensions of `ℚ_p` -/
@@ -162,16 +184,9 @@ theorem natCard_mul_natCard_le_of_forall_dualityMap1_eq_zero (hM : ∀ x : M, n 
           (InternalHom (AbsoluteGaloisGroup K) M (KummerCoeff K n))) *
         p ^ (Module.finrank ℚ_[p] K * padicValNat p (Nat.card M)) := by
   have := FinitePadicExtension.charZero K p
-  have hn : IsUnit (n : K) := (NeZero.ne (n : K)).isUnit
-  have : Finite (H1 (AbsoluteGaloisGroup K) M) :=
-    finite_H1_of_nsmul_eq_zero (NeZero.ne (n : K)) M hM
-  let eC := explicitH2MuEquivZMod K hn
   rw [← natCard_H1_eq_natCard_H0_mul_natCard_H0_internalHom_mul p M hM]
-  let d := dualityMap1 (AbsoluteGaloisGroup K) M (KummerCoeff K n)
-  exact (d.compr₂ eC.toAddMonoidHom).natCard_mul_natCard_le_zmod
-    (eC.addMonoidHomCongrRight.bijective.comp (dualityMap1_kummerCoeff_bijective hn M hM))
-    (nsmul_H1_eq_zero (G := AbsoluteGaloisGroup K) (InternalHom.nsmul_eq_zero_of_domain hM))
-    fun x hx y hy ↦ by simp [d, horth x hx y hy]
+  exact natCard_mul_natCard_le_natCard_H1_of_forall_dualityMap1_eq_zero M
+    (NeZero.ne (n : K)).isUnit hM horth
 
 end Padic
 
