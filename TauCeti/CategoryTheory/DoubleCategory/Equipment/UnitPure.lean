@@ -20,7 +20,8 @@ says equivalently that a globular cell between companions, or between conjoints,
 arrows exists only when the two arrows are equal, and is then unique
 (`TauCeti.full_unit_iff_companion`, `TauCeti.full_unit_iff_conjoint`). In particular, in a
 unit-pure equipment `f_! ≅ g_!` forces `f = g`, and every globular endomorphism of a companion or
-conjoint is the identity.
+conjoint is the identity. A flat equipment is unit-pure iff a globular cell `f_! ⟶ g_!` forces
+`f = g` (`TauCeti.full_unit_iff_of_isFlat_companion`).
 
 In a unit-pure double category every inclusion is a monomorphism and every cover is an
 epimorphism of the tight category (`TauCeti.mono_of_isInclusion`, `TauCeti.epi_of_isCover`): if
@@ -31,6 +32,8 @@ between loose identities with frames `u` and `v`.
 
 * `TauCeti.full_unit_iff_companion`, `TauCeti.full_unit_iff_conjoint`: unit-purity in terms of
   globular cells between companions or between conjoints.
+* `TauCeti.full_unit_iff_of_isFlat_companion`: unit-purity of a flat equipment in terms of
+  globular cells between companions.
 * `TauCeti.mono_of_isInclusion`, `TauCeti.epi_of_isCover`.
 
 ## References
@@ -133,6 +136,17 @@ theorem full_unit_iff_conjoint [HasConjoints D] :
   · have := (h (Conjoint.choose f) (Conjoint.choose f)).2
     exact (conjointMap₂Equiv (Conjoint.choose f) (Conjoint.choose f)).injective
       (Subsingleton.elim _ _)
+
+/-- A flat pseudo double category with companions is unit-pure iff a globular cell `f_! ⟶ g_!`
+between companions of parallel tight arrows exists only when `f = g`. -/
+theorem full_unit_iff_of_isFlat_companion [IsFlat D] [HasCompanions D] :
+    (PseudoDoubleCategory.unit D).Full ↔
+      ∀ {a b : D} {f g : a ⟶ b} (F : Companion f) (G : Companion g),
+        Globular F.loose G.loose → f = g := by
+  refine ⟨fun _ _ _ _ _ F G => eq_of_globular_companion F G, fun h => ?_⟩
+  refine full_unit_iff_of_isFlat.mpr fun {_ _ f g} α => ?_
+  exact (h (Companion.choose g) (Companion.choose f)
+    (companionMap₂Equiv (Companion.choose g) (Companion.choose f) α)).symm
 
 end CompanionConjoint
 
