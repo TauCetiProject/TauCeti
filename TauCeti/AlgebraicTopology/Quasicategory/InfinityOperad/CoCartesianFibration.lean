@@ -54,6 +54,8 @@ whose images are inert in `O^⊗` (`SSet.InfinityOperad.HomOver.equivInert`). In
   are the symmetric monoidal quasicategories.
 * `SSet.OperadicCoCartesianFibration.of_isPullback`: stability under base change along maps of
   `∞`-operads.
+* `SSet.Edge.IsCoCartesian.map_of_comp_of_inert`: for a coCartesian fibration `p` over an
+  `∞`-operad `q`, a `(p ≫ q)`-coCartesian edge over an inert map has a `q`-coCartesian image.
 
 ## References
 
@@ -130,6 +132,40 @@ theorem SymmetricMonoidal.operadicCoCartesianFibration_of_isPullback
     OperadicCoCartesianFibration q p' :=
   have := (symmetricMonoidal_iff_operadicCoCartesianFibration p).1 inferInstance
   .of_isPullback (.toBase q) (t := t) (p := p) (by rwa [InfinityOperad.Hom.toBase_hom])
+
+/-! ### CoCartesian edges over inert maps -/
+
+/-- Let `p : C^⊗ ⟶ O^⊗` be a coCartesian fibration over an `∞`-operad `q : O^⊗ ⟶ N(Fin_*)`. A
+`(p ≫ q)`-coCartesian edge of `C^⊗` lying over an inert map of finite pointed sets has a
+`q`-coCartesian image in `O^⊗`. -/
+lemma Edge.IsCoCartesian.map_of_comp_of_inert {q : O ⟶ nerve FinPointed.{u}} {p : X ⟶ O}
+    [CoCartesianFibration p] [InfinityOperad q] {x y : X _⦋0⦌} {e : Edge x y}
+    (he : e.IsCoCartesian (p ≫ q)) (hinert : FinPointed.inert (e.map (p ≫ q)).edge.hom) :
+    (e.map p).IsCoCartesian q := by
+  -- Lift the same edge first along `q` and then along `p`.
+  obtain ⟨s, g, hg, hge⟩ := InfinityOperad.exists_isCoCartesian_lift_of_inert
+    (p := q) ((e.map p).map q) (by rwa [← Edge.map_comp])
+  obtain ⟨z, f, hf, hfg⟩ := CoCartesianFibration.exists_isCoCartesian_lift (p := p) g
+  have hfe : (f.map (p ≫ q)).edge = (e.map (p ≫ q)).edge := by
+    rw [Edge.map_comp, Edge.map_comp, Edge.map_edge, hfg, ← Edge.map_edge, hge]
+  let t := (p ≫ q).app _ y
+  have hzt : (p ≫ q).app _ z = t := by
+    rw [← (f.map (p ≫ q)).tgt_eq, hfe, (e.map (p ≫ q)).tgt_eq]
+  let z' : (fiber (p ≫ q) t : SSet) _⦋0⦌ :=
+    ⟨z, mem_fiber_of_app_eq_map _ _ _ (𝟙 _) hzt⟩
+  let y' : (fiber (p ≫ q) t : SSet) _⦋0⦌ :=
+    ⟨y, mem_fiber_of_app_eq_map _ _ _ (𝟙 _) rfl⟩
+  have hfp : (f.map p).IsCoCartesian q := hg.of_edge_eq hfg.symm
+  -- The comparison edge is an equivalence in the fibre over `t` and projects to an equivalence.
+  obtain ⟨a, ha, c, _⟩ := (hf.comp hfp).exists_isEquivalence (y := z') (y' := y') he hfe.symm
+  have := quasicategory_of_innerFibration q
+  let b := (a.map (fiber (p ≫ q) t).ι).map p
+  let k := stdSimplex.isTerminalObj₀.from (nerve FinPointed.{u})
+  have hb : b.IsEquivalence := (ha.map _).map p
+  have hbk := (Edge.isEquivalence_iff_isCoCartesian b (q ≫ k) stdSimplex.isTerminalObj₀).1 hb
+  have hbq := (Edge.isEquivalence_iff_isCoCartesian (b.map q) k
+    stdSimplex.isTerminalObj₀).1 (hb.map q)
+  exact hfp.of_compStruct (hbk.of_comp hbq) (c.map p)
 
 /-! ### Lax monoidal functors -/
 
@@ -232,39 +268,7 @@ lemma isCoCartesian_map_of_inert [InnerFibration p'] (F : HomOver q p p') {x y :
     (f : Edge x y) (hf : f.IsCoCartesian p) (hbase : (f.map p).IsCoCartesian q)
     (hinert : FinPointed.inert (f.map (p ≫ q)).edge.hom) : (f.map F.hom).IsCoCartesian p' :=
   (F.isCoCartesian_map f (hf.comp hbase) hinert).of_comp
-    (hbase.of_edge_eq (by rw [← Edge.map_comp, Edge.map_edge, Edge.map_edge, F.hom_comp]))
-
-/-- An edge coCartesian over an inert finite-set map projects to a coCartesian edge of the base
-operad. -/
-private lemma isCoCartesian_map_of_comp_inert [CoCartesianFibration p] [InfinityOperad q]
-    {x y : X _⦋0⦌} (e : Edge x y) (he : e.IsCoCartesian (p ≫ q))
-    (hinert : FinPointed.inert (e.map (p ≫ q)).edge.hom) : (e.map p).IsCoCartesian q := by
-  -- Lift the same edge first along `q` and then along `p`.
-  obtain ⟨s, g, hg, hge⟩ := InfinityOperad.exists_isCoCartesian_lift_of_inert
-    (p := q) ((e.map p).map q) (by rwa [← Edge.map_comp])
-  obtain ⟨z, f, hf, hfg⟩ := CoCartesianFibration.exists_isCoCartesian_lift (p := p) g
-  have hfe : (p ≫ q).app _ f.edge = (p ≫ q).app _ e.edge := by
-    rw [NatTrans.comp_app, ConcreteCategory.comp_apply, ← Edge.map_edge f p, hfg]
-    simpa only [Edge.map_edge, NatTrans.comp_app, ConcreteCategory.comp_apply] using hge
-  let t := (p ≫ q).app _ y
-  have hzt : (p ≫ q).app _ z = t := by
-    simpa only [← δ_naturality_apply, f.tgt_eq, e.tgt_eq, t] using
-      congrArg ((nerve FinPointed.{u}).δ 0) hfe
-  let z' : (fiber (p ≫ q) t : SSet) _⦋0⦌ :=
-    ⟨z, mem_fiber_of_app_eq_map _ _ _ (𝟙 _) hzt⟩
-  let y' : (fiber (p ≫ q) t : SSet) _⦋0⦌ :=
-    ⟨y, mem_fiber_of_app_eq_map _ _ _ (𝟙 _) rfl⟩
-  have hfp : (f.map p).IsCoCartesian q := hg.of_edge_eq hfg.symm
-  -- The comparison edge is an equivalence in the fibre over `t` and projects to an equivalence.
-  obtain ⟨a, ha, c, _⟩ := (hf.comp hfp).exists_isEquivalence (y := z') (y' := y') he hfe.symm
-  have := quasicategory_of_innerFibration q
-  let b := (a.map (fiber (p ≫ q) t).ι).map p
-  let k := stdSimplex.isTerminalObj₀.from (nerve FinPointed.{u})
-  have hb : b.IsEquivalence := (ha.map _).map p
-  have hbk := (Edge.isEquivalence_iff_isCoCartesian b (q ≫ k) stdSimplex.isTerminalObj₀).1 hb
-  have hbq := (Edge.isEquivalence_iff_isCoCartesian (b.map q) k
-    stdSimplex.isTerminalObj₀).1 (hb.map q)
-  exact hfp.of_compStruct (hbk.of_comp hbq) (c.map p)
+    (hbase.of_edge_eq (f.map_map_edge_of_comp_eq F.hom_comp).symm)
 
 /-- A map over `O^⊗` sending `p`-coCartesian edges over inert edges of `O^⊗` to `p'`-coCartesian
 edges is a map of `∞`-operads over `O^⊗`. -/
@@ -275,9 +279,9 @@ def ofInert [CoCartesianFibration p] [InfinityOperad q] (f : X ⟶ Y) (hf : f �
   hom := f
   hom_comp := hf
   isCoCartesian_map e he hinert :=
-    have hbase := isCoCartesian_map_of_comp_inert e he hinert
+    have hbase := he.map_of_comp_of_inert hinert
     (H e (he.of_comp hbase) hbase hinert).comp
-      (hbase.of_edge_eq (by rw [← Edge.map_comp, Edge.map_edge, Edge.map_edge, hf]))
+      (hbase.of_edge_eq (e.map_map_edge_of_comp_eq hf).symm)
 
 @[simp]
 lemma ofInert_hom [CoCartesianFibration p] [InfinityOperad q] (f : X ⟶ Y) (hf : f ≫ p' = p)

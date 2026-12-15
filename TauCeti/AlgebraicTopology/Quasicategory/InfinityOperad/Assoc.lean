@@ -79,10 +79,15 @@ lemma isCoCartesian_edgeMk_of_isInert {a b : Assoc.{u}} (φ : a ⟶ b) (hφ : φ
 lemma isCoCartesian_of_inert {x y : (nerve Assoc.{u}) _⦋0⦌} (e : SSet.Edge x y)
     (he : FinPointed.inert (e.map (nerveMap toFinPointed.{u})).edge.hom) :
     e.IsCoCartesian (nerveMap toFinPointed.{u}) := by
+  -- The image of `e` in `N(Fin_*)` is the edge of the base of the morphism of `e`.
+  rw [nerve.edge_map_nerveMap] at he
+  dsimp only [ComposableArrows.hom, ComposableArrows.map', ComposableArrows.mk₁_map,
+    ComposableArrows.Mk₁.map] at he
+  rw [toFinPointed_map] at he
   obtain ⟨a, rfl⟩ := nerveEquiv.symm.surjective x
   obtain ⟨b, rfl⟩ := nerveEquiv.symm.surjective y
   obtain ⟨φ, rfl⟩ := nerve.edgeMk_surjective e
-  -- The map of `Fin_*` given by the image of the edge of `φ` is `φ.base` by definition.
+  rw [nerve.homEquiv_edgeMk] at he
   exact isCoCartesian_edgeMk_of_isInert φ ((FinPointed.inert_iff _).1 he)
 
 end Assoc

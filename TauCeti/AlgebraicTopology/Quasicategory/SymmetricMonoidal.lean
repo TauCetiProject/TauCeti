@@ -180,15 +180,6 @@ lemma toOperadHom_comp (F : SymmetricMonoidalFunctor p q) (G : SymmetricMonoidal
     toOperadHom (F.comp G) = F.toOperadHom.comp G.toOperadHom :=
   InfinityOperad.Hom.ext (by simp)
 
-/-- The identity symmetric monoidal functor has the identity as underlying functor. -/
-lemma underlying_id : underlying (CoCartesianFunctor.id p) = 𝟙 _ :=
-  CoCartesianFunctor.id_fiberMap p _
-
-/-- The underlying functor of a composite is the composite of the underlying functors. -/
-lemma underlying_comp (F : SymmetricMonoidalFunctor p q) (G : SymmetricMonoidalFunctor q r) :
-    underlying (F.comp G) = F.underlying ≫ G.underlying :=
-  CoCartesianFunctor.comp_fiberMap F G _
-
 end SymmetricMonoidalFunctor
 
 end SSet
