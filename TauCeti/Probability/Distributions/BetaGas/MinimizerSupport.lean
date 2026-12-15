@@ -140,7 +140,7 @@ private theorem measure_lt_logarithmicConfinement_eq_zero_of_isMinOn (hV : Measu
   -- The two parts of the integral force `I ≥ M - b`.
   have hIm : ENNReal.ofReal (M - b) ≤ I := by
     by_contra! hlt
-    have hpp : p * p ≤ 1 := mul_le_one' prob_le_one prob_le_one
+    have hpp : p * p ≤ 1 := mul_le_one prob_le_one prob_le_one
     have hq : 1 - p * p ≠ 0 :=
       (tsub_pos_of_lt ((mul_le_of_le_one_right' prob_le_one).trans_lt hp1)).ne'
     have h1 : I = p * p * I + I * (1 - p * p) := by

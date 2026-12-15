@@ -7,7 +7,8 @@ module
 
 -- `TauCeti.ClassFunction` is the object the extensionality principle below is stated for.
 public import TauCeti.RepresentationTheory.CharacterTable.ClassFunction.Basic
--- `TauCeti.exists_isConj_normalForm` is what the principle runs on, and `TauCeti.diagGL`,
+-- `TauCeti.exists_isConj_normalForm` is what the principle runs on, and
+-- `Matrix.GeneralLinearGroup.diagonal`,
 -- `TauCeti.jordanGL` and `TauCeti.GL2NonSplitTorusHom` occur in its hypotheses.
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.NormalForm
 
@@ -48,7 +49,8 @@ theorem ext_gl2NormalForm (E : Type*) [Field E] [Algebra F E]
     [Algebra.IsQuadraticExtension F E] {f₁ f₂ : ClassFunction k (GL (Fin 2) F)}
     (hscalar : ∀ a : Fˣ, f₁.val (Matrix.GeneralLinearGroup.scalar (Fin 2) a) =
       f₂.val (Matrix.GeneralLinearGroup.scalar (Fin 2) a))
-    (hdiag : ∀ a b : Fˣ, a ≠ b → f₁.val (diagGL ![a, b]) = f₂.val (diagGL ![a, b]))
+    (hdiag : ∀ a b : Fˣ, a ≠ b → f₁.val (GeneralLinearGroup.diagonal ![a,
+        b]) = f₂.val (GeneralLinearGroup.diagonal ![a, b]))
     (hjordan : ∀ a : Fˣ, f₁.val (jordanGL a (1 : F)) = f₂.val (jordanGL a (1 : F)))
     (helliptic : ∀ x : Eˣ, (x : E) ∉ Set.range (algebraMap F E) →
       f₁.val (GL2NonSplitTorusHom F E x) = f₂.val (GL2NonSplitTorusHom F E x)) :

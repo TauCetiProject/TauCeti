@@ -115,7 +115,7 @@ private noncomputable def rankInvariant :
   map_biprod A D := by
     ext x
     simp only [rank_biprod, LocallyConstant.map_apply, Function.comp_apply,
-      LocallyConstant.coe_add, Pi.add_apply, Nat.cast_add]
+      FunLike.coe_add, Pi.add_apply, Nat.cast_add]
 
 variable (𝕜 X) in
 /-- The rank homomorphism `K⁰(X) → LocallyConstant X ℤ`, sending the class of a bundle to its
@@ -154,8 +154,8 @@ noncomputable def trivialHom : LocallyConstant X ℤ →+ TopologicalKZero 𝕜 
       ← map_add]
     congr 1
     ext x
-    simp only [LocallyConstant.coe_add, Pi.add_apply, LocallyConstant.map_apply,
-      Function.comp_apply, LocallyConstant.coe_neg, Pi.neg_apply]
+    simp only [FunLike.coe_add, Pi.add_apply, LocallyConstant.map_apply,
+      Function.comp_apply, FunLike.coe_neg, Pi.neg_apply]
     omega
 
 /-- The defining formula of `TauCeti.TopologicalKZero.trivialHom`. -/
@@ -172,8 +172,8 @@ theorem trivialHom_map_natCast (r : LocallyConstant X ℕ) :
     simp only [LocallyConstant.map_apply, Function.comp_apply, Int.toNat_natCast]
   have h₂ : (-r.map ((↑) : ℕ → ℤ)).map Int.toNat = 0 := by
     ext x
-    simp only [LocallyConstant.map_apply, Function.comp_apply, LocallyConstant.coe_neg,
-      Pi.neg_apply, LocallyConstant.coe_zero, Pi.zero_apply]
+    simp only [LocallyConstant.map_apply, Function.comp_apply, FunLike.coe_neg,
+      Pi.neg_apply, FunLike.coe_zero, Pi.zero_apply]
     omega
   rw [trivialHom_apply, h₁, h₂]
   exact sub_eq_self.2 (SplitK0.of_eq_zero_of_isZero isZero_trivial_zero)
@@ -183,10 +183,10 @@ theorem trivialHom_map_natCast (r : LocallyConstant X ℕ) :
 theorem rankHom_trivialHom (r : LocallyConstant X ℤ) :
     rankHom 𝕜 X (trivialHom 𝕜 X r) = r := by
   ext x
-  rw [trivialHom_apply, map_sub, LocallyConstant.coe_sub, Pi.sub_apply, rankHom_of_apply,
+  rw [trivialHom_apply, map_sub, FunLike.coe_sub, Pi.sub_apply, rankHom_of_apply,
     rankHom_of_apply]
   simp only [rank_trivial, LocallyConstant.map_apply, Function.comp_apply,
-    LocallyConstant.coe_neg, Pi.neg_apply]
+    FunLike.coe_neg, Pi.neg_apply]
   omega
 
 /-- The rank homomorphism is surjective onto all locally constant integer-valued functions,

@@ -29,6 +29,7 @@ that size.
 
 * `TauCeti.MemW1pLoc.exists_w1p`: a real member of `MemW1pLoc p Ω` is represented by an element of
   `W1p` on every relatively compact open subset of `Ω`, with the dual weak gradient.
+* `TauCeti.W1p.memW1pLoc_value`: the value of an element of `W1p μ Ω p` lies in `MemW1pLoc p Ω`.
 * `TauCeti.memW1pLoc_iff_forall_w1p`: characterization of real-valued `MemW1pLoc p Ω` by
   `W1p μ W p` on relatively compact open subsets `W` of `Ω`.
 * `TauCeti.memWkpLoc_one_iff_memW1pLoc`: on open subsets of `ℂ`, `MemWkpLoc p Ω 1` agrees with
@@ -109,6 +110,12 @@ theorem memW1pLoc_iff_forall_w1p {u : E → ℝ} :
       exact (((innerSL ℝ).comp_memLp' (Lp.memLp (W1p.gradient v))).mono_measure hmono).ae_eq
         (ae_mono hmono hae)
 
+/-- **Sobolev functions are local Sobolev functions.** The value of an element of `W1p μ Ω p`
+lies in `MemW1pLoc p Ω`. -/
+theorem W1p.memW1pLoc_value (u : W1p μ Ω p) : MemW1pLoc p Ω (W1p.value u) μ :=
+  memW1pLoc_iff.2 ⟨(Lp.memLp (W1p.value u)).memLpLoc, _, W1p.hasWeakFDerivOn u,
+    ((innerSL ℝ).comp_memLp' (Lp.memLp (W1p.gradient u))).memLpLoc⟩
+
 end InnerProduct
 
 section Planar
@@ -123,10 +130,10 @@ theorem exists_w1p_enorm_le_eLpNormWkp {u : ℂ → ℝ} (hu : eLpNormWkp p Ω 1
   obtain ⟨D, hD, hDfin⟩ := exists_hasWeakFDerivOn_of_eLpNormWkp_succ_ne_top hu
   rw [Opens.interior_coe] at hD
   rw [eLpNormWkp_zero, ← lt_top_iff_ne_top] at hDfin
-  have hu1 : MemLp u p (volume.restrict Ω) :=
-    memLp_iff.2 (lt_top_iff_ne_top.2 (ne_top_of_le_ne_top hu eLpNorm_le_eLpNormWkp))
-  obtain ⟨v, hv, hg⟩ :=
-    W1p.exists_value_gradient_ae_eq_of_hasWeakFDerivOn hu1 (memLp_iff.2 hDfin) hD
+  have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
+  have hu1 : MemLp u p (volume.restrict Ω) := memLp_of_eLpNormWkp_ne_top hp0 hu
+  obtain ⟨v, hv, hg⟩ := W1p.exists_value_gradient_ae_eq_of_hasWeakFDerivOn hu1
+    ((memLp_iff_eLpNorm_of_ne_zero hp0).2 hDfin) hD
   rw [eLpNormWkp_succ_eq_of_hasWeakFDerivOn hD, eLpNormWkp_zero]
   exact ⟨v, hv, W1p.enorm_le_eLpNorm_add_eLpNorm_of_ae_eq hv hg⟩
 

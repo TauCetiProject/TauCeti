@@ -311,7 +311,7 @@ private theorem completedGenericFieldRestrict_algebraMap
         (completedGenericFieldRestrict hπ hπ' g hint x) =
       g (algebraMap (completedGenericIntegers π) (completedGenericField π hπ) x) := by
   simp only [completedGenericFieldRestrict, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe,
-    RingEquiv.coe_toRingHom, Valuation.Integers.algebraMap_equivInteger_symm_apply]
+    RingHom.coe_coe, Valuation.Integers.algebraMap_equivInteger_symm_apply]
   exact (RingHom.codRestrict_apply _ _ _ x).trans (RingHom.comp_apply _ _ x)
 
 /-- Among field maps preserving the valuation ring, the extension to the completed generic

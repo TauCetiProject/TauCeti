@@ -9,8 +9,10 @@ public import Mathlib.Probability.Distributions.Gaussian.Real
 public import TauCeti.Probability.Distributions.CompoundPoisson.Basic
 public import TauCeti.Probability.InfinitelyDivisible.Basic
 public import TauCeti.Probability.InfinitelyDivisible.Exponent
+import TauCeti.MeasureTheory.Function.LpSeminorm.Truncation
 import TauCeti.MeasureTheory.Measure.LevyConvergence
 import TauCeti.Probability.Distributions.CompoundPoisson.Intensity
+import TauCeti.Probability.InfinitelyDivisible.Root
 
 /-!
 # Existence of the law of a Lévy–Khintchine triplet
@@ -35,6 +37,8 @@ with triplet `T`, so that law is infinitely divisible.
 * `TauCeti.HasLevyTriplet.isInfinitelyDivisible`: a law with a triplet is infinitely divisible.
 * `TauCeti.LevyTriplet.exists_hasLevyTriplet`: every triplet is the triplet of an infinitely
   divisible law.
+* `TauCeti.HasLevyTriplet.of_iidSumLaw_eq`: the `n`-th root of a law with triplet `T` has triplet
+  `n⁻¹ • T`.
 
 The truncation argument is adapted from B. Braams, `lean-CKMA`
 (<https://github.com/bjbraams/lean-CKMA>), file `CKMA/Probability/InfinitelyDivisible/Law.lean`
@@ -61,14 +65,13 @@ law `N(b - ∫ x 1_{|x| ≤ 1} dν, σ²)` convolved with the compound Poisson l
 (rate `ν ℝ` and jump law `ν / ν ℝ`) has triplet `T`. -/
 theorem hasLevyTriplet_gaussianReal_conv_compoundPoissonMeasure (T : LevyTriplet)
     [IsFiniteMeasure T.levyMeasure] :
-    HasLevyTriplet (gaussianReal (T.drift - ∫ x, Real.truncOne x ∂T.levyMeasure) T.gaussVar ∗
+    HasLevyTriplet (gaussianReal (T.drift - ∫ x, Real.truncate 1 x ∂T.levyMeasure) T.gaussVar ∗
       compoundPoissonMeasure (T.levyMeasure univ).toNNReal (cond T.levyMeasure univ)) T := by
   refine hasLevyTriplet_iff.2 fun t => ?_
-  have hint : Integrable (fun x => (Real.truncOne x : ℂ)) T.levyMeasure :=
-    (Integrable.of_bound Real.measurable_truncOne.aestronglyMeasurable 1
-      (ae_of_all _ fun x => by simp [Real.abs_truncOne_le_one x])).ofReal
+  have hint : Integrable (fun x => (Real.truncate 1 x : ℂ)) T.levyMeasure :=
+    (memLp_one_iff_integrable.mp (aemeasurable_id.memLp_truncate_comp 1 1)).ofReal
   have hsplit : (fun x : ℝ => cexp (inner ℝ x t * I) - 1) =
-      fun x => levyIntegrand t x + t * I * (Real.truncOne x : ℂ) := by
+      fun x => levyIntegrand t x + t * I * (Real.truncate 1 x : ℂ) := by
     ext x
     rw [levyIntegrand_def]
     simp only [RCLike.inner_apply, conj_trivial, ofReal_mul]
@@ -135,14 +138,21 @@ theorem HasLevyTriplet.iidSumLaw {μ : Measure ℝ} {T : LevyTriplet} (h : HasLe
   rw [charFun_iidSumLaw, h.charFun_eq, LevyTriplet.exponent_smul, ← Complex.exp_natCast_mul]
   norm_cast
 
+/-- A law with triplet `T` has an `n`-th root with triplet `n⁻¹ • T`, for every `n ≥ 1`. -/
+private theorem HasLevyTriplet.exists_iidSumLaw_eq {μ : Measure ℝ} {T : LevyTriplet}
+    (h : HasLevyTriplet μ T) {n : ℕ} (hn : 0 < n) :
+    ∃ ν : Measure ℝ, HasLevyTriplet ν ((n : ℝ≥0)⁻¹ • T) ∧ TauCeti.iidSumLaw ν n = μ := by
+  obtain ⟨ν, hν⟩ := exists_hasLevyTriplet_aux ((n : ℝ≥0)⁻¹ • T)
+  refine ⟨ν, hν, (hν.iidSumLaw n).measure_eq ?_⟩
+  rwa [smul_smul, mul_inv_cancel₀ (by exact_mod_cast hn.ne'), one_smul]
+
 /-- **Triplets give infinite divisibility.** A law with a Lévy–Khintchine triplet `T` is
 infinitely divisible: for `n ≥ 1`, a law with triplet `n⁻¹ • T` is an `n`-th root. -/
 theorem HasLevyTriplet.isInfinitelyDivisible {μ : Measure ℝ} {T : LevyTriplet}
     (h : HasLevyTriplet μ T) : IsInfinitelyDivisible μ := by
   refine isInfinitelyDivisible_iff.2 ⟨h.isProbabilityMeasure, fun n hn => ?_⟩
-  obtain ⟨ν, hν⟩ := exists_hasLevyTriplet_aux ((n : ℝ≥0)⁻¹ • T)
-  refine ⟨ν, hν.isProbabilityMeasure, (hν.iidSumLaw n).measure_eq ?_⟩
-  rwa [smul_smul, mul_inv_cancel₀ (by exact_mod_cast hn.ne'), one_smul]
+  obtain ⟨ν, hν, hroot⟩ := h.exists_iidSumLaw_eq hn
+  exact ⟨ν, hν.isProbabilityMeasure, hroot⟩
 
 /-- **Existence.** Every Lévy–Khintchine triplet is the triplet of an infinitely divisible
 law. -/
@@ -150,5 +160,14 @@ theorem LevyTriplet.exists_hasLevyTriplet (T : LevyTriplet) :
     ∃ μ : Measure ℝ, IsInfinitelyDivisible μ ∧ HasLevyTriplet μ T :=
   let ⟨μ, hμ⟩ := exists_hasLevyTriplet_aux T
   ⟨μ, hμ.isInfinitelyDivisible, hμ⟩
+
+/-- **The triplet of a root.** If `μ` has triplet `T` and `ν` is an `n`-th root of `μ`, `n ≥ 1`,
+then `ν` has triplet `n⁻¹ • T`. -/
+theorem HasLevyTriplet.of_iidSumLaw_eq {μ ν : Measure ℝ} {T : LevyTriplet}
+    (h : HasLevyTriplet μ T) [IsProbabilityMeasure ν] {n : ℕ} (hn : 0 < n)
+    (hν : TauCeti.iidSumLaw ν n = μ) : HasLevyTriplet ν ((n : ℝ≥0)⁻¹ • T) := by
+  obtain ⟨ν', hν', hroot⟩ := h.exists_iidSumLaw_eq hn
+  have := hν'.isProbabilityMeasure
+  rwa [h.isInfinitelyDivisible.eq_of_iidSumLaw_eq hn hν hroot]
 
 end TauCeti
