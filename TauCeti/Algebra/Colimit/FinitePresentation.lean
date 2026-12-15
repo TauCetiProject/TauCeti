@@ -19,7 +19,8 @@ Let `B i` be a directed system of `A`-algebras, indexed by a nonempty directed p
 `A`-algebra transition maps `f i j`, and let `DirectLimit B f` be its colimit, an `A`-algebra.
 This file shows that `Hom_A(S, -)` commutes with this colimit when `S` is finitely presented:
 
-* an `A`-algebra map from a finitely presented `S` into the colimit factors through some stage;
+* an `A`-algebra map from a finitely presented `S` into the colimit factors through some stage,
+  and so does one from an `S` of finite type when the transition maps are injective;
 * two `A`-algebra maps from an `A`-algebra `S` of finite type into a stage that agree in the
   colimit already agree at a later stage.
 
@@ -47,6 +48,8 @@ the concrete colimit `DirectLimit` of a directed system of algebras.
 * `TauCeti.DirectLimit.Algebra.exists_eq_comp_of_finitePresentation`: an `A`-algebra map from a
   finitely presented `A`-algebra into a directed colimit of `A`-algebras factors through some
   stage.
+* `TauCeti.DirectLimit.Algebra.exists_eq_comp_of_finiteType`: if the transition maps are
+  injective, the same holds for an `A`-algebra of finite type.
 * `RingHom.exists_of_comp_eq_of_finitePresentation`: for a directed system of commutative rings
   indexed by a nonempty directed preorder, a ring homomorphism from a finitely presented ring into
   `Ring.DirectLimit G f` factors through some stage.
@@ -112,6 +115,26 @@ theorem exists_comp_eq_comp_of_finiteType [Algebra.FiniteType A S] {j : ι}
   simp only [AlgHom.comp_apply]
   rw [← DirectedSystem.map_map' f (hjk ⟨x, hx⟩) (hkl ⟨x, hx⟩), hk]
   exact DirectedSystem.map_map' f _ _ _
+
+/-- An `A`-algebra map from an `A`-algebra of finite type into a directed colimit of `A`-algebras
+with injective transition maps factors through some stage. Without injectivity, finite type is
+not enough: see `exists_eq_comp_of_finitePresentation`. -/
+theorem exists_eq_comp_of_finiteType (hf : ∀ i j h, Function.Injective (f i j h))
+    [Algebra.FiniteType A S] (φ : S →ₐ[A] DirectLimit B f) :
+    ∃ i, ∃ ψ : S →ₐ[A] B i, φ = (of B f i).comp ψ := by
+  -- The images of finitely many generators of `S` come from a common stage `i`.
+  obtain ⟨s, hs⟩ := Algebra.FiniteType.out (R := A) (A := S)
+  choose j x hx using fun y : s ↦ DirectLimit.exists_eq_mk _ (φ y)
+  obtain ⟨i, hi⟩ := Finite.exists_le j
+  have hrange : φ.range ≤ (of B f i).range := by
+    rw [← Algebra.map_top, ← hs, AlgHom.map_adjoin, Algebra.adjoin_le_iff]
+    rintro _ ⟨y, hy, rfl⟩
+    exact ⟨f _ i (hi ⟨y, hy⟩) (x ⟨y, hy⟩), (_root_.DirectLimit.Algebra.of_f _ _).trans
+      (hx ⟨y, hy⟩).symm⟩
+  -- As the transition maps are injective, so is `B i → colim B`, and `φ` lifts along it.
+  let e := AlgEquiv.ofInjective (of B f i) (DirectLimit.mk_injective (f · · ·) hf i)
+  refine ⟨i, e.symm.toAlgHom.comp (φ.codRestrict _ fun y ↦ hrange ⟨y, rfl⟩),
+    AlgHom.ext fun y ↦ (congrArg Subtype.val (e.apply_symm_apply ⟨φ y, hrange ⟨y, rfl⟩⟩)).symm⟩
 
 variable (M : Type*) [Semiring M] [Algebra A M]
 
