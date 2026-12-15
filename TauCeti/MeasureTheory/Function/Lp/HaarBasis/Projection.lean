@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Function.Lp.HaarBasis.Bochner
 public import TauCeti.Analysis.Normed.Module.ProjectionFamily.Basic
+public import TauCeti.Probability.Martingale.Difference.Basic
 
 /-!
 # Haar projections on Bochner spaces
@@ -59,6 +60,23 @@ theorem haarProjection_of_pos {n : ℕ} (hn : 0 < n) : haarProjection 𝕜 E p n
     TauCeti.MeasureTheory.condExpLp 𝕜 (dyadicFiltration (n + 1)) p volume -
       TauCeti.MeasureTheory.condExpLp 𝕜 (dyadicFiltration n) p volume := by
   simp [haarProjection, hn.ne']
+
+/-- Haar projections are the differences, including the initial value, of the
+dyadic conditional-expectation martingale that splits one parent at a time. -/
+theorem haarProjection_ae_eq_jumpDiff_condExp (n : ℕ)
+    (f : Lp E p (volume : Measure I)) :
+    haarProjection 𝕜 E p n f =ᵐ[volume]
+      fun x ↦ jumpDiff (fun j ↦ volume[f | dyadicFiltration (j + 1)]) n x := by
+  cases n with
+  | zero =>
+    simpa only [haarProjection_zero, jumpDiff_zero] using
+      (TauCeti.MeasureTheory.condExpLp_ae_eq (𝕜 := 𝕜) f)
+  | succ n =>
+    rw [haarProjection_of_pos (Nat.succ_pos n), sub_apply]
+    simp only [jumpDiff_succ]
+    exact (Lp.coeFn_sub _ _).trans
+      ((TauCeti.MeasureTheory.condExpLp_ae_eq (𝕜 := 𝕜) f).sub
+        (TauCeti.MeasureTheory.condExpLp_ae_eq (𝕜 := 𝕜) f))
 
 /-- The Haar projection is represented by the Haar function times its vector coefficient. -/
 theorem haarProjection_ae_eq (n : ℕ) (f : Lp E p (volume : Measure I)) :
