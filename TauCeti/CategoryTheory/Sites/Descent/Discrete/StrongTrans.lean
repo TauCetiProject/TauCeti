@@ -146,23 +146,6 @@ pseudofunctor of `P` at a section of `P`. -/
 abbrev modApp (x : P.obj a.as) : objApp h x ⟶ objApp h' x :=
   (m.as.app a).toNatTrans.app ((ofPresheaf.objEquiv a.as).symm x)
 
-/-- The components of an invertible modification and its inverse compose to the identity. -/
-@[simp]
-lemma modApp_hom_inv_id (e : h ≅ h') (x : P.obj a.as) : modApp e.hom x ≫ modApp e.inv x = 𝟙 _ :=
-  congrArg (fun k ↦ (k.as.app a).toNatTrans.app ((ofPresheaf.objEquiv a.as).symm x)) e.hom_inv_id
-
-/-- The components of the inverse of an invertible modification and of the modification itself
-compose to the identity. -/
-@[simp]
-lemma modApp_inv_hom_id (e : h ≅ h') (x : P.obj a.as) : modApp e.inv x ≫ modApp e.hom x = 𝟙 _ :=
-  congrArg (fun k ↦ (k.as.app a).toNatTrans.app ((ofPresheaf.objEquiv a.as).symm x)) e.inv_hom_id
-
-/-- The component of an invertible modification at a section. -/
-@[expose, simps]
-def modAppIso (e : h ≅ h') (x : P.obj a.as) : objApp h x ≅ objApp h' x where
-  hom := modApp e.hom x
-  inv := modApp e.inv x
-
 end ModApp
 
 section Arrow

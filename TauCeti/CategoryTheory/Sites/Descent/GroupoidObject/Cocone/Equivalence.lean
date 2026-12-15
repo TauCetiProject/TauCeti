@@ -96,9 +96,20 @@ def isoMk (e : c.hom ≅ c'.hom) (comm : ∀ {a : LocallyDiscrete Cᵒᵖ} (r : 
   inv :=
     { hom := e.inv
       comm {a} r := by
-        refine (Iso.comp_inv_eq (modAppIso e _)).2 ?_
-        rw [modAppIso_hom, Category.assoc, comm r, ← Category.assoc, modApp_inv_hom_id,
-          Category.id_comp] }
+        -- The components of `e.hom` and `e.inv` at a section are inverse, as components of the
+        -- natural isomorphism `isoApp e a`.
+        have hom_inv (x : G.X.obj a.as) : modApp e.hom x ≫ modApp e.inv x = 𝟙 _ := by
+          simpa using (Cat.Hom.toNatIso (isoApp e a)).hom_inv_id_app
+            ((ofPresheaf.objEquiv a.as).symm x)
+        have inv_hom (x : G.X.obj a.as) {Z} (k : objApp c'.hom x ⟶ Z) :
+            modApp e.inv x ≫ modApp e.hom x ≫ k = k := by
+          simpa using (Cat.Hom.toNatIso (isoApp e a)).inv_hom_id_app_assoc
+            ((ofPresheaf.objEquiv a.as).symm x) k
+        -- Compose `comm r` with the inverse components on both sides.
+        have h := congrArg (modApp e.inv (G.s.app a.as r) ≫ · ≫ modApp e.inv (G.t.app a.as r))
+          (comm r)
+        simp only [Category.assoc, hom_inv, Category.comp_id, inv_hom] at h
+        exact h.symm }
   hom_inv_id := hom_ext e.hom_inv_id
   inv_hom_id := hom_ext e.inv_hom_id
 
