@@ -756,8 +756,7 @@ theorem ne_bot_of_isTorsion_quotient {R : Type*} [CommRing R] [Nontrivial R] {I 
     (h : Module.IsTorsion R (R ⧸ I)) : I ≠ ⊥ := by
   obtain ⟨⟨a, ha⟩, ha1⟩ := @h (Submodule.Quotient.mk 1)
   refine fun hI ↦ nonZeroDivisors.ne_zero ha ?_
-  rwa [Submonoid.smul_def, ← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero,
-    smul_eq_mul, mul_one, hI, Submodule.mem_bot] at ha1
+  simpa [Submonoid.smul_def, ← Submodule.Quotient.mk_smul, -Ideal.Quotient.mk_eq_mk, hI] using ha1
 
 /-- Over a principal ideal domain, if `p ^ m` kills `t` but `p ^ (m - 1)` does not, for a prime
 `p`, the annihilator of `t` is `(p ^ m)`. -/
