@@ -17,8 +17,9 @@ and a forcing `ℓ ∈ H⁻¹(Ω) = (H¹₀(Ω))*`, the weak Dirichlet problem a
 `u - g ∈ H¹₀(Ω)` and `B(u, v) = ℓ v` for every `v ∈ H¹₀(Ω)`; for a coercive form its solution is
 `TauCeti.PDE.dirichletSolutionWithLiftingL`.
 
-When `B` is symmetric the problem is variational: writing `u = g + w` with `w ∈ H¹₀(Ω)`, the
-solution is the minimizer over the affine space `g + H¹₀(Ω)` of the energy
+When `B` is symmetric and nonnegative on `H¹₀(Ω)` the problem is variational: writing
+`u = g + w` with `w ∈ H¹₀(Ω)`, the weak solutions are exactly the minimizers over the affine
+space `g + H¹₀(Ω)` (unique when `B` is moreover coercive) of the energy
 
 `J(w) = B(g + w, g + w) / 2 - ℓ w`.
 
