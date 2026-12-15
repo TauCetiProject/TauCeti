@@ -9,12 +9,8 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Geometry.Manifold.Complex.LeviForm
 public import TauCeti.Geometry.Manifold.Morse.ScalarComposition
 import Mathlib.Analysis.Calculus.Deriv.Inv
-import Mathlib.Analysis.Normed.Lp.MeasurableSpace
-import Mathlib.MeasureTheory.Measure.Haar.OfBasis
 import TauCeti.Geometry.Manifold.Complex.SquaredDistance
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
-import TauCeti.Geometry.Manifold.MFDeriv.RestrictScalars
-import TauCeti.Geometry.Manifold.Morse.SquaredDistance
 
 /-!
 # Morse indices of reciprocal plurisubharmonic exhaustions
@@ -68,7 +64,7 @@ theorem IsManifoldStrictlyPlurisubharmonicAt.le_manifoldMorseIndex_inv_one_add
 
 section GenericCentre
 
-variable {E M : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensional ℂ E]
+variable {E M : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
   [TopologicalSpace M] [SecondCountableTopology M] [ChartedSpace E M] [IsManifold 𝓘(ℂ, E) ∞ M]
   {n : ℕ}
 
@@ -90,30 +86,21 @@ theorem exists_isMorse_inv_one_add_dist_sq {ψ : M → Fin n → ℂ}
   have : IsManifold 𝓘(ℝ, E) ∞ M := (inferInstance : IsManifold 𝓘(ℂ, E) ∞ M).restrictScalars ℝ
   have : IsManifold 𝓘(ℝ, E) 2 M := IsManifold.of_le (n := ∞) (by simp)
   have : IsManifold 𝓘(ℂ, E) 2 M := IsManifold.of_le (n := ∞) (by simp)
-  -- Step 1: compose `ψ` with the linear equivalence onto `EuclideanSpace ℂ (Fin n)` and restrict
-  -- scalars from `ℂ` to `ℝ`, preserving derivative injectivity.
+  -- Step 1: compose `ψ` with the linear equivalence onto `EuclideanSpace ℂ (Fin n)`, preserving
+  -- derivative injectivity.
   let eL := (PiLp.continuousLinearEquiv 2 ℂ fun _ : Fin n ↦ ℂ).symm
   let ι : M → EuclideanSpace ℂ (Fin n) := eL ∘ ψ
   have hιC : ContMDiff 𝓘(ℂ, E) 𝓘(ℂ, EuclideanSpace ℂ (Fin n)) ∞ ι :=
     eL.contDiff.contMDiff.comp hψ
-  have hιR : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, EuclideanSpace ℂ (Fin n)) ∞ ι := by
-    simpa using hιC.restrictScalars ℝ
   have hinj_mvC (z : M) : Injective (mvfderiv 𝓘(ℂ, E) ι z) := by
     intro v w hvw
     simp only [ι, mvfderiv_comp_apply_of_differentiableAt eL.differentiableAt
       ((hψ z).mdifferentiableAt (by simp)), eL.fderiv,
       mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply] at hvw
     exact hinj z (eL.injective hvw)
-  have hinj_mfR (z : M) : Injective (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, EuclideanSpace ℂ (Fin n)) ι z) := by
-    have h := injective_mfderiv_restrictScalars ℝ (injective_mvfderiv_iff.1 (hinj_mvC z))
-    rwa [modelWithCornersSelf_restrictScalars, modelWithCornersSelf_restrictScalars] at h
   -- Step 2: choose a centre `c` for which `ρ(z) = ‖ι z - c‖²` is Morse; then `(1 + ρ)⁻¹` is Morse,
   -- and strict plurisubharmonicity of `ρ` bounds its indices from below.
-  let _ : InnerProductSpace ℝ (EuclideanSpace ℂ (Fin n)) := InnerProductSpace.rclikeToReal ℂ _
-  obtain ⟨c, hc_morse⟩ :=
-    (ae_isMorse_norm_sq_sub_comp
-      (MeasureTheory.volume : MeasureTheory.Measure (EuclideanSpace ℂ (Fin n)))
-      hιR hinj_mfR).exists
+  obtain ⟨c, hc_morse, -⟩ := exists_isMorse_and_manifoldMorseIndex_norm_sq_sub_comp_le hιC hinj_mvC
   let ρ : M → ℝ := fun z ↦ ‖ι z - c‖ ^ 2
   have hρ : (fun z ↦ (1 + dist (WithLp.toLp 2 (ψ z)) c ^ 2)⁻¹) = fun z ↦ (1 + ρ z)⁻¹ := by
     ext z

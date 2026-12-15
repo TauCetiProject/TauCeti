@@ -120,7 +120,7 @@ function `F : X → ℝ`, bounded above, nonpositive where `P` meets the hyperpl
 elsewhere, with compact bands `F ⁻¹' [a, b]` for `0 < a ≤ b`, such that `F ∘ j` is a Morse function
 all of whose critical points have Morse index at least `dim_ℂ E`. The proof takes `F` to be
 `affineChartInvOneAddDistSq i c ∘ P` for a generic centre `c ∈ ℂⁿ`. -/
-theorem exists_isMorse_affineChartInvOneAddDistSq_comp [FiniteDimensional ℂ E] {X : Type*}
+theorem exists_isMorse_affineChartInvOneAddDistSq_comp {X : Type*}
     [TopologicalSpace X] [CompactSpace X] {P : X → ℙ ℂ (Fin (n + 1) → ℂ)} (hP : Continuous P)
     (i : Fin (n + 1)) {M : Type*} [TopologicalSpace M] [SecondCountableTopology M]
     [ChartedSpace E M] [IsManifold 𝓘(ℂ, E) ∞ M] {j : M → X}
@@ -157,7 +157,7 @@ bounded above, nonpositive off the range of `j` and on `X ∩ H_i`, positive off
 compact bands `F ⁻¹' [a, b]` for `0 < a ≤ b`, such that `F ∘ j` is a Morse function all of whose
 critical points have Morse index at least `dim_ℂ E`. The proof constructs `F` as
 `affineChartInvOneAddDistSq i c` for a generic centre `c ∈ ℂⁿ`. -/
-theorem exists_openEmbedding_isMorse_affineChartInvOneAddDistSq [FiniteDimensional ℂ E]
+theorem exists_openEmbedding_isMorse_affineChartInvOneAddDistSq
     {X : Set (ℙ ℂ (Fin (n + 1) → ℂ))} (hX : IsClosed X) (i : Fin (n + 1)) {Z : Set (Fin n → ℂ)}
     (hZ : Projectivization.affineChart i '' (X ∩ Projectivization.affineOpen i) = Z)
     [ChartedSpace E Z] [IsManifold 𝓘(ℂ, E) ∞ Z]
