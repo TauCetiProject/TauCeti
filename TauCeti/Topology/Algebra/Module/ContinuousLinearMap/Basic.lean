@@ -58,6 +58,8 @@ then Mathlib's algebraic flip `LinearMap.flip` applies to it.
   `((ContinuousLinearMap.coeLMₛₗ σ₂₃).comp μ).flip y x = μ x y`.
 * `RingHom.map_apply_map_comm`: for a ring homomorphism `F` from a commutative semiring into the
   continuous linear endomorphisms, the operators `F r` and `F s` commute pointwise.
+* `ContinuousLinearMap.indicator_apply`: applying the indicator of a family of continuous
+  semilinear maps to a vector gives the indicator of the applied family.
 -/
 
 public section
@@ -159,6 +161,12 @@ theorem ker_equiv_comp_comp_symm {R E F E' F' : Type*} [Semiring R] [Topological
     ContinuousLinearEquiv.toLinearMap_toContinuousLinearMap, LinearEquiv.ker_comp,
     LinearMap.ker_comp, Submodule.comap_equiv_eq_map_symm, ContinuousLinearEquiv.toLinearEquiv_symm,
     LinearEquiv.symm_symm, ContinuousLinearEquiv.toLinearMap_toContinuousLinearMap]
+
+/-- Applying the indicator of a family of continuous semilinear maps to a vector gives the
+indicator of the applied family. -/
+theorem indicator_apply {α : Type*} (s : Set α) (v : α → M₁ →SL[σ₁₂] M₂) (a : α) (x : M₁) :
+    s.indicator v a x = s.indicator (fun a ↦ v a x) a := by
+  by_cases ha : a ∈ s <;> simp [ha]
 
 end ContinuousLinearMap
 

@@ -113,6 +113,16 @@ theorem fourierSequence_map {S : Type*} [Semiring S] (f : R[X]) {φ : R →+* S}
 
 end Semiring
 
+/-- A strictly monotone ring homomorphism between linearly ordered semirings preserves the
+variations of the Fourier sequence. -/
+@[simp]
+theorem signVariationsAt_fourierSequence_map {K R : Type*}
+    [Semiring K] [LinearOrder K] [Semiring R] [LinearOrder R]
+    (f : K[X]) {ι : K →+* R} (hι : StrictMono ι) (x : K) :
+    signVariationsAt (fourierSequence (f.map ι)) (ι x) =
+      signVariationsAt (fourierSequence f) x := by
+  rw [fourierSequence_map f hι.injective, signVariationsAt_map _ ι hι]
+
 /-- The first sign of the image of a Fourier sequence under a map that does not vanish on its
 head is the sign of that head. -/
 private theorem firstSign_map_fourierSequence_of_ne_zero {R S : Type*} [Semiring R] [Zero S]
