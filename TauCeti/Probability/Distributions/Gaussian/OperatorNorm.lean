@@ -75,7 +75,8 @@ theorem toMatrix_apply (x : EuclideanSpace 𝕜 (m × n)) (i : m) (j : n) :
   (rfl)
 
 /-- `toMatrix` is continuous for the entrywise topology of matrices. -/
-theorem continuous_toMatrix [RCLike 𝕜] : Continuous (toMatrix : EuclideanSpace 𝕜 (m × n) → _) :=
+theorem continuous_toMatrix [TopologicalSpace 𝕜] :
+    Continuous (toMatrix : EuclideanSpace 𝕜 (m × n) → _) :=
   continuous_pi fun i ↦ continuous_pi fun j ↦ PiLp.continuous_apply 2 _ (i, j)
 
 /-- The bilinear form `(u, v) ↦ ⟪v, toMatrix x u⟫` pairs `x` with the entries `vᵢ uⱼ`. -/
