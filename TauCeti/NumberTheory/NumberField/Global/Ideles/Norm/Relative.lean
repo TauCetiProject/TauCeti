@@ -385,23 +385,23 @@ theorem normOneIdeles_eq_ker :
 
 /-- The relative norm-one ideles are isomorphic, as topological groups, to the kernel of the idele
 norm map (`normOneIdeles_eq_ker`): the identity on underlying ideles. -/
-def normOneIdelesToKer :
+def normOneIdelesEquivKer :
     normOneIdeles K L ≃ₜ* (ideleNormMap K L : IdeleGroup (𝓞 L) L →* IdeleGroup (𝓞 K) K).ker :=
   .mk' (.setCongr (congrArg SetLike.coe (normOneIdeles_eq_ker K L))) fun _ _ ↦ Subtype.ext rfl
 
 variable {K L}
 
-/-- `normOneIdelesToKer` does not change the underlying idele. -/
+/-- `normOneIdelesEquivKer` does not change the underlying idele. -/
 @[simp]
-theorem coe_normOneIdelesToKer_apply (x : normOneIdeles K L) :
-    (normOneIdelesToKer K L x : IdeleGroup (𝓞 L) L) = x :=
+theorem coe_normOneIdelesEquivKer_apply (x : normOneIdeles K L) :
+    (normOneIdelesEquivKer K L x : IdeleGroup (𝓞 L) L) = x :=
   (rfl)
 
-/-- The inverse of `normOneIdelesToKer` does not change the underlying idele. -/
+/-- The inverse of `normOneIdelesEquivKer` does not change the underlying idele. -/
 @[simp]
-theorem coe_normOneIdelesToKer_symm_apply
+theorem coe_normOneIdelesEquivKer_symm_apply
     (x : (ideleNormMap K L : IdeleGroup (𝓞 L) L →* IdeleGroup (𝓞 K) K).ker) :
-    ((normOneIdelesToKer K L).symm x : IdeleGroup (𝓞 L) L) = x :=
+    ((normOneIdelesEquivKer K L).symm x : IdeleGroup (𝓞 L) L) = x :=
   (rfl)
 
 end TauCeti.GlobalNumberFields

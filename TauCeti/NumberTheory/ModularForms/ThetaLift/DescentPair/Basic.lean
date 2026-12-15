@@ -373,13 +373,13 @@ theorem charW_apply (D : WeilData Φ) (x : normOneIdeles E⁺ E) :
 
 /-- The character `ν_V = μ υ^{⌊n/2⌋}` of the norm-one ideles, the rank twist of `μ`. -/
 def charV (D : WeilData Φ) : normOneIdeles E⁺ E →ₜ* Circle :=
-  O.character.comp (normOneIdelesToKer E⁺ E).toContinuousMonoidHom *
+  O.character.comp (normOneIdelesEquivKer E⁺ E).toContinuousMonoidHom *
     HeckeCharacter.normOneRestriction D.υ ^ (n / 2)
 
 /-- `ν_V(x) = μ(x) υ(x)^{⌊n/2⌋}`. -/
 @[simp]
 theorem charV_apply (D : WeilData Φ) (x : normOneIdeles E⁺ E) :
-    O.charV D x = O.character (normOneIdelesToKer E⁺ E x) *
+    O.charV D x = O.character (normOneIdelesEquivKer E⁺ E x) *
       HeckeCharacter.normOneRestriction D.υ x ^ (n / 2) := by
   simp only [charV, mul_apply, ContinuousMonoidHom.coe_comp, Function.comp_apply,
     ContinuousMulEquiv.coe_toContinuousMonoidHom, pow_apply]
