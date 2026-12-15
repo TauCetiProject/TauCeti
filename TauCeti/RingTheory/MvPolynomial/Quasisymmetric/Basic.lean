@@ -272,8 +272,8 @@ theorem eq_of_aeval_snoc_zero_eq {d : ℕ} {p q : MvPolynomial (Fin (d + 1)) R}
           (∑ i, single (Fin.castLE hk i) ((Composition.ofFinsupp t rfl).blocksFun i)) := by
       rw [coeff_killCompl, mapDomain_finsetSum, hr.coeff_eq_coeff_sum_single_ofFinsupp rfl
         ((Fin.castLEOrderEmb hk).trans Fin.castSuccOrderEmb)]
-      simp only [mapDomain_single]
-      rfl
+      simp only [mapDomain_single, RelEmbedding.coe_trans, Fin.coe_castLEOrderEmb,
+        Fin.coe_castSuccOrderEmb, Function.comp_apply]
     rw [key p hp, key q hq, h]
   · -- Otherwise `t` has degree more than `d`, so it is a monomial of neither polynomial.
     have hdeg : d < t.degree := (not_le.mp ht).trans_le t.card_support_le_degree
