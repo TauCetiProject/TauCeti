@@ -37,8 +37,8 @@ integrable and the expectations of the `β n` are summable. Then
   σ-finite filtration);
 * `V n ω` converges to a real limit for almost every `ω`
   (`MeasureTheory.StronglyAdapted.ae_tendsto_of_robbinsSiegmund_integrable`);
-* `∑ₙ ζ n ω < ∞` for almost every `ω`
-  (`MeasureTheory.StronglyAdapted.ae_summable_of_robbinsSiegmund_integrable`).
+* `∑ₙ ζ n ω < ∞` for almost every `ω` (`TauCeti.ae_summable_of_robbinsSiegmund_integrable`),
+  under the same hypotheses as `TauCeti.robbinsSiegmund_integrable`.
 
 This is the form of the theorem used for stochastic approximation: for stochastic gradient descent
 `V n` is a distance or an optimality gap of the `n`-th iterate, `β n` a variance term and `ζ n` the
@@ -55,7 +55,8 @@ nonnegative parts then converge separately.
 The general form reduces to `a = 0` by dividing `V n` by `∏_{i<n} (1 + a i)`, and `β n`, `ζ n` by
 `∏_{i≤n} (1 + a i)`; these `ℱ n`-measurable products are at least `1` and at most
 `exp (∑ᵢ a i)`, and converge where `∑ a` does. The bounds in expectation of the integrable form
-use the same division, and its almost everywhere conclusions are those of the general form.
+use the same division; its almost everywhere summability of `ζ` follows from the summability of
+the `E[ζ n]`, and its almost everywhere convergence of `V` is that of the general form.
 
 For `a = 0` and `β` not integrable, the proof stops the processes, for each `K : ℕ`, once the
 partial sums of `β` exceed `K`: the stopped perturbations are bounded and have partial sums at
@@ -122,14 +123,14 @@ private lemma inv_prod_range_succ_mul_le {a : ℕ → ℝ} (ha0 : ∀ n, 0 ≤ a
 
 section Zero
 
-/-- In the recursion with `a = 0`, each decrease term `ζ n` is integrable, being squeezed between
-`0` and `V n + β n`. -/
-private lemma integrable_of_robbinsSiegmund_zero (hζ : ∀ n, AEStronglyMeasurable (ζ n) P)
+/-- In the recursion with a deterministic factor `a`, each decrease term `ζ n` is integrable, being
+squeezed between `0` and `(1 + a n) V n + β n`. -/
+private lemma integrable_of_robbinsSiegmund {a : ℕ → ℝ} (hζ : ∀ n, AEStronglyMeasurable (ζ n) P)
     (hV0 : ∀ n ω, 0 ≤ V n ω) (hζ0 : ∀ n ω, 0 ≤ ζ n ω) (hVi : ∀ n, Integrable (V n) P)
     (hβi : ∀ n, Integrable (β n) P)
-    (hrec : ∀ n, P[V (n + 1) | ℱ n] ≤ᵐ[P] fun ω ↦ V n ω + β n ω - ζ n ω) (n : ℕ) :
+    (hrec : ∀ n, P[V (n + 1) | ℱ n] ≤ᵐ[P] fun ω ↦ (1 + a n) * V n ω + β n ω - ζ n ω) (n : ℕ) :
     Integrable (ζ n) P := by
-  refine ((hVi n).add (hβi n)).mono' (hζ n) ?_
+  refine (((hVi n).const_mul (1 + a n)).add (hβi n)).mono' (hζ n) ?_
   filter_upwards [hrec n, condExp_nonneg (m := ℱ n) (Eventually.of_forall (hV0 (n + 1)))]
     with ω h hpos
   rw [Real.norm_of_nonneg (hζ0 n ω)]
@@ -259,16 +260,13 @@ private lemma integral_add_sum_le_robbinsSiegmund_rescaled [SigmaFiniteFiltratio
       ∫ ω, V 0 ω ∂P + ∑' i, ∫ ω, β i ω ∂P := by
   set q : ℕ → ℝ := fun n ↦ ∏ i ∈ range n, (1 + a i) with hq
   have hq1 : ∀ n, (q n)⁻¹ ≤ 1 := fun n ↦ inv_le_one_of_one_le₀ (one_le_prod_range_one_add ha0 n)
-  have hq0 : ∀ n, 0 ≤ (q n)⁻¹ := fun n ↦ inv_nonneg.2 (prod_range_one_add_pos ha0 n).le
   have hβle : ∀ n ω, ((q (n + 1))⁻¹ • β n) ω ≤ β n ω := fun n ω ↦
     mul_le_of_le_one_left (hβ0 n ω) (hq1 _)
-  have hV0' : ∀ n ω, 0 ≤ ((q n)⁻¹ • V n) ω := fun n ω ↦ mul_nonneg (hq0 _) (hV0 n ω)
-  have hζ0' : ∀ n ω, 0 ≤ ((q (n + 1))⁻¹ • ζ n) ω := fun n ω ↦ mul_nonneg (hq0 _) (hζ0 n ω)
   have hVi' : ∀ n, Integrable ((q n)⁻¹ • V n) P := fun n ↦ (hVi n).smul _
   have hβi' : ∀ n, Integrable ((q (n + 1))⁻¹ • β n) P := fun n ↦ (hβi n).smul _
   have hrec' := condExp_smul_le_of_robbinsSiegmund ha0 hrec
-  have hζi' := integrable_of_robbinsSiegmund_zero (fun n ↦ (hζ n).const_smul _) hV0' hζ0'
-    hVi' hβi' hrec'
+  have hζi' : ∀ n, Integrable ((q (n + 1))⁻¹ • ζ n) P := fun n ↦
+    (integrable_of_robbinsSiegmund hζ hV0 hζ0 hVi hβi hrec n).smul _
   have hβint : ∀ n, ∫ ω, ((q (n + 1))⁻¹ • β n) ω ∂P ≤ ∫ ω, β n ω ∂P := fun n ↦
     integral_mono (hβi' n) (hβi n) (hβle n)
   have h := integral_add_sum_le_robbinsSiegmund_zero hVi' hβi' hζi' hrec' n
@@ -314,6 +312,20 @@ theorem robbinsSiegmund_integrable [SigmaFiniteFiltration P ℱ]
       (fun n ↦ integral_nonneg (hζ0 n)) fun n ↦ ?_
     rw [integral_const_mul]
     exact le_exp_tsum_mul_inv_prod_range_one_add ha0 ha _ (integral_nonneg (hζ0 n))
+
+/-- **The Robbins–Siegmund theorem, integrable form: summability.** Under the hypotheses of
+`TauCeti.robbinsSiegmund_integrable`, `∑ₙ ζ n < ∞` almost everywhere. -/
+theorem ae_summable_of_robbinsSiegmund_integrable [SigmaFiniteFiltration P ℱ]
+    (hζ : ∀ n, AEStronglyMeasurable (ζ n) P)
+    (hV0 : ∀ n ω, 0 ≤ V n ω)
+    (hβ0 : ∀ n ω, 0 ≤ β n ω) (hζ0 : ∀ n ω, 0 ≤ ζ n ω) (hVi : ∀ n, Integrable (V n) P)
+    (hβi : ∀ n, Integrable (β n) P)
+    (ha0 : ∀ n, 0 ≤ a n) (ha : Summable a) (hβs : Summable fun n ↦ ∫ ω, β n ω ∂P)
+    (hrec : ∀ n, P[V (n + 1) | ℱ n] ≤ᵐ[P] fun ω ↦ (1 + a n) * V n ω + β n ω - ζ n ω) :
+    ∀ᵐ ω ∂P, Summable (ζ · ω) :=
+  ae_summable_of_summable_integral (fun n ↦ .of_forall (hζ0 n))
+    (integrable_of_robbinsSiegmund hζ hV0 hζ0 hVi hβi hrec)
+    (robbinsSiegmund_integrable hζ hV0 hβ0 hζ0 hVi hβi ha0 ha hβs hrec).2.2
 
 end Factor
 
@@ -387,8 +399,9 @@ private lemma ae_summable_and_tendsto_robbinsSiegmund_zero_stopped [IsFiniteMeas
     condExp_indicator_le_robbinsSiegmund hV0 hβ0 hVi hrec (hTs n)
   have hζ' : StronglyAdapted ℱ fun n ↦ (T (n + 1)).indicator (ζ n) := fun n ↦
     (hζ n).indicator (hTs n)
-  have hζi' := integrable_of_robbinsSiegmund_zero
-    (fun n ↦ ((hζ' n).mono (ℱ.le n)).aestronglyMeasurable) hV0' hζ0' hVi' hβi' hrec'
+  have hζi' := integrable_of_robbinsSiegmund (a := 0)
+    (fun n ↦ ((hζ' n).mono (ℱ.le n)).aestronglyMeasurable) hV0' hζ0' hVi' hβi'
+    (by simpa using hrec')
   filter_upwards [ae_summable_and_tendsto_robbinsSiegmund_zero
     (fun n ↦ (hV n).indicator (hT n))
     (fun n ↦ (hβ n).indicator (hTs n)) hζ' hV0' hβ0' hζ0' hVi' hβi' hζi' hβs'
@@ -520,21 +533,6 @@ theorem ae_tendsto_of_robbinsSiegmund_integrable [IsFiniteMeasure P] (hV : Stron
     ∀ᵐ ω ∂P, ∃ l, Tendsto (V · ω) atTop (𝓝 l) := by
   filter_upwards [ae_summable_of_summable_integral (fun n ↦ .of_forall (hβ0 n)) hβi hβs,
     ae_tendsto_of_robbinsSiegmund (a := fun n _ ↦ a n) hV (fun _ ↦ stronglyMeasurable_const) hβ
-      hζ hV0 (fun n _ ↦ ha0 n) hβ0 hζ0 hVi hrec] with ω hβω h
-  exact h ha hβω
-
-/-- **The Robbins–Siegmund theorem, integrable form: summability.** Under the hypotheses of
-`TauCeti.robbinsSiegmund_integrable`, on a finite measure space and with `V`, `β`, `ζ` adapted,
-`∑ₙ ζ n < ∞` almost everywhere. -/
-theorem ae_summable_of_robbinsSiegmund_integrable [IsFiniteMeasure P] (hV : StronglyAdapted ℱ V)
-    (hβ : StronglyAdapted ℱ β) (hζ : StronglyAdapted ℱ ζ) (hV0 : ∀ n ω, 0 ≤ V n ω)
-    (hβ0 : ∀ n ω, 0 ≤ β n ω) (hζ0 : ∀ n ω, 0 ≤ ζ n ω) (hVi : ∀ n, Integrable (V n) P)
-    (hβi : ∀ n, Integrable (β n) P) (ha0 : ∀ n, 0 ≤ a n) (ha : Summable a)
-    (hβs : Summable fun n ↦ ∫ ω, β n ω ∂P)
-    (hrec : ∀ n, P[V (n + 1) | ℱ n] ≤ᵐ[P] fun ω ↦ (1 + a n) * V n ω + β n ω - ζ n ω) :
-    ∀ᵐ ω ∂P, Summable (ζ · ω) := by
-  filter_upwards [ae_summable_of_summable_integral (fun n ↦ .of_forall (hβ0 n)) hβi hβs,
-    ae_summable_of_robbinsSiegmund (a := fun n _ ↦ a n) hV (fun _ ↦ stronglyMeasurable_const) hβ
       hζ hV0 (fun n _ ↦ ha0 n) hβ0 hζ0 hVi hrec] with ω hβω h
   exact h ha hβω
 
