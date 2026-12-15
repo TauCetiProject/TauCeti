@@ -76,19 +76,17 @@ private theorem exists_map_eq_of_comap_le_ker (N : OpenSubgroup B) (χ : Pontrya
     (q.toMonoidHom.comp f.toMonoidHom) χ.toMonoidHom).2 hker
   let ψ' : PontryaginDual (B ⧸ N.toSubgroup) := ⟨ψ, continuous_of_discreteTopology⟩
   refine ⟨map q ψ', PontryaginDual.ext fun a ↦ ?_, fun b hb ↦ ?_⟩
-  · rw [PontryaginDual.map_apply, PontryaginDual.map_apply]
-    calc
-      ψ' (q (f a)) = ψ (q (f a)) :=
-        congrFun (_root_.ContinuousMonoidHom.coe_mk ψ continuous_of_discreteTopology) _
-      _ = χ a := by
-        have ha := DFunLike.congr_fun hψ a
-        rw [MonoidHom.comp_apply, MonoidHom.comp_apply] at ha
-        exact ha
-  · have hqb : q b = 1 := by
-      simpa only [q, Subgroup.quotientMkContinuousMonoidHom_apply] using
-        (QuotientGroup.eq_one_iff b).mpr hb
+  · have hcoe : (ψ' : B ⧸ N.toSubgroup → Circle) = ψ :=
+      _root_.ContinuousMonoidHom.coe_mk ψ continuous_of_discreteTopology
+    rw [PontryaginDual.map_apply, PontryaginDual.map_apply, hcoe]
+    have ha := DFunLike.congr_fun hψ a
+    rw [MonoidHom.comp_apply, MonoidHom.comp_apply] at ha
+    exact ha
+  · have hqb : q b = 1 := by simpa [q] using hb
     rw [MonoidHom.mem_ker]
-    exact (map_apply q ψ' b).trans (hqb ▸ _root_.map_one ψ')
+    -- The kernel tests the value of the underlying monoid homomorphism.
+    change map q ψ' b = 1
+    rw [PontryaginDual.map_apply, hqb, _root_.map_one]
 
 omit [SeparatelyContinuousMul B] in
 /-- If a homomorphism into a nonarchimedean abelian group induces the topology on its domain,

@@ -45,6 +45,7 @@ theorem toContinuousMonoidHom_pontryaginDual (e : M ≃ₜ* N) :
 theorem pontryaginDual_symm (e : M ≃ₜ* N) :
     e.pontryaginDual.symm = e.symm.pontryaginDual := by
   ext χ x
+  -- The inverse field of `pontryaginDual` is precomposition with `e.symm`.
   rfl
 
 /-- Dualizing an isomorphism precomposes characters with that isomorphism. -/

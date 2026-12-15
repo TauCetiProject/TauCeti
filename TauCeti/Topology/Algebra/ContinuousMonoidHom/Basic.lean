@@ -260,6 +260,13 @@ theorem _root_.ContinuousMonoidHom.ker_inv {A E : Type*} [Group A] [TopologicalS
     (f⁻¹).ker = f.ker :=
   MonoidHom.ker_inv f.toMonoidHom
 
+/-- Evaluating a power of a continuous homomorphism is the same as evaluating it at a power
+of the input. -/
+theorem _root_.ContinuousMonoidHom.pow_apply_eq_apply_pow
+    {A E : Type*} [Monoid A] [TopologicalSpace A] [CommMonoid E] [TopologicalSpace E]
+    [ContinuousMul E] (f : A →ₜ* E) (n : ℕ) (a : A) : (f ^ n) a = f (a ^ n) := by
+  simp only [pow_apply, map_pow]
+
 /-- Integer powers of continuous homomorphisms into a commutative topological group are computed
 pointwise. -/
 @[simp]

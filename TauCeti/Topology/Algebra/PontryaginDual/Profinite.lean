@@ -145,13 +145,8 @@ theorem eval_injective_of_nonarchimedean {G : Type*} [CommGroup G] [TopologicalS
 /-- The Pontryagin dual of a compact nonarchimedean group is a torsion group. -/
 theorem isMulTorsion_of_compactSpace_of_nonarchimedean {K : Type*} [Group K] [TopologicalSpace K]
     [CompactSpace K] [NonarchimedeanGroup K] : IsMulTorsion (PontryaginDual K) :=
-  fun χ ↦ by
-    obtain ⟨n, hn, hχ⟩ := isOfFinOrder_iff_pow_eq_one.mp
-      (χ.toMonoidHom.isOfFinOrder_of_isOpen_ker χ.isOpen_ker_of_nonarchimedean)
-    refine isOfFinOrder_iff_pow_eq_one.mpr ⟨n, hn, PontryaginDual.ext fun x ↦ ?_⟩
-    rw [one_apply]
-    exact (pow_apply (F := K →ₜ* Circle) χ n x).trans
-      (DFunLike.congr_fun hχ x)
+  fun χ ↦ (ContinuousMonoidHom.isOfFinOrder_coe χ).mp
+    (χ.toMonoidHom.isOfFinOrder_of_isOpen_ker χ.isOpen_ker_of_nonarchimedean)
 
 section Compact
 
@@ -173,23 +168,13 @@ private theorem exists_eval_eq_on_finset (φ : PontryaginDual (PontryaginDual K)
   refine ⟨x, fun χ hχ ↦ ?_⟩
   have hker : N.toSubgroup ≤ χ.ker := fun z hz ↦ mem_iInter₂.mp (hN hz) χ hχ
   let ψ : PontryaginDual (K ⧸ N.toSubgroup) := χ.quotientLift N.toSubgroup hker
-  have hψ : map q ψ = χ := by
-    apply PontryaginDual.ext
-    intro z
-    calc
-      map q ψ z = ψ (q z) := map_apply q ψ z
-      _ = ψ (z : K ⧸ N.toSubgroup) :=
-        congrArg ψ (N.toSubgroup.quotientMkContinuousMonoidHom_apply z)
-      _ = χ z := ContinuousMonoidHom.quotientLift_mk χ N.toSubgroup hker z
+  have hψ : map q ψ = χ := PontryaginDual.ext fun z ↦ by
+    rw [map_apply, N.toSubgroup.quotientMkContinuousMonoidHom_apply z]
+    exact ContinuousMonoidHom.quotientLift_mk χ N.toSubgroup hker z
   have heval : eval (x : K ⧸ N.toSubgroup) ψ = φ (map q ψ) :=
     DFunLike.congr_fun hy ψ
-  calc
-    eval x χ = map q ψ x := by rw [hψ, eval_apply]
-    _ = ψ (x : K ⧸ N.toSubgroup) := by
-      exact (map_apply q ψ x).trans
-        (congrArg ψ (N.toSubgroup.quotientMkContinuousMonoidHom_apply x))
-    _ = φ (map q ψ) := (eval_apply _ _).symm.trans heval
-    _ = φ χ := congrArg φ hψ
+  simpa only [eval_apply, ← hψ, map_apply, q, Subgroup.quotientMkContinuousMonoidHom_apply]
+    using heval
 
 /-- Every character of the dual of a compact nonarchimedean abelian group is evaluation at
 a point. -/
@@ -284,13 +269,12 @@ theorem _root_.IsMulTorsion.pontryaginDualEval_surjective_of_discrete
       apply PontryaginDual.ext
       intro d
       have hd : q (eval d) = 1 := by
-        simp only [q, Subgroup.quotientMkContinuousMonoidHom_apply, QuotientGroup.eq_one_iff]
-        exact ⟨d, rfl⟩
+        simpa [q] using (show eval d ∈ S from ⟨d, rfl⟩)
       simp [hd]
     simpa using DFunLike.congr_fun (map_eval_injective_of_compactSpace h) x
   have hxq := (injective_iff_map_eq_one eval).1 eval_injective_of_discrete (q x) hx
-  simp only [q, Subgroup.quotientMkContinuousMonoidHom_apply, QuotientGroup.eq_one_iff] at hxq
-  exact hxq
+  have hxS : x ∈ S := by simpa [q] using hxq
+  exact hxS
 
 section Discrete
 
@@ -345,10 +329,9 @@ theorem isMulTorsionFree_of_rootableBy [RootableBy G ℕ] :
   eq_of_pow_eq_pow_of_commute {n} hn {χ ψ} _ h := PontryaginDual.ext fun x ↦ by
     obtain ⟨y, rfl⟩ := RootableBy.surjective_pow G ℕ hn x
     calc
-      χ (y ^ n) = (χ ^ n) y :=
-        (_root_.map_pow χ y n).trans (pow_apply (F := G →ₜ* Circle) χ n y).symm
+      χ (y ^ n) = (χ ^ n) y := (χ.pow_apply_eq_apply_pow n y).symm
       _ = (ψ ^ n) y := DFunLike.congr_fun h y
-      _ = ψ (y ^ n) := (pow_apply (F := G →ₜ* Circle) ψ n y).trans (_root_.map_pow ψ y n).symm
+      _ = ψ (y ^ n) := ψ.pow_apply_eq_apply_pow n y
 
 variable {K : Type*} [CommGroup K] [TopologicalSpace K] [T1Space K]
   [CompactSpace K] [NonarchimedeanGroup K]
@@ -364,8 +347,7 @@ noncomputable def rootableByOfProfiniteTorsionFree [IsMulTorsionFree K] :
     obtain ⟨ψ, hψ⟩ := hf.isOpenQuotientMap_pontryaginDualMap.surjective χ
     refine ⟨ψ, PontryaginDual.ext fun x ↦ ?_⟩
     calc
-      (ψ ^ n) x = ψ x ^ n := pow_apply (F := K →ₜ* Circle) ψ n x
-      _ = ψ (f x) := (_root_.map_pow ψ x n).symm
+      (ψ ^ n) x = ψ (f x) := ψ.pow_apply_eq_apply_pow n x
       _ = χ x := (map_apply f ψ x).symm.trans (DFunLike.congr_fun hψ x)
 
 /-- A profinite abelian group is torsion-free exactly when its dual is divisible. -/
@@ -391,23 +373,18 @@ theorem nonempty_rootableBy_iff_of_discrete {D : Type*}
     let N := (powMonoidHom (α := D) n).range
     let q := N.quotientMkContinuousMonoidHom
     have : DiscreteTopology (D ⧸ N) := QuotientGroup.discreteTopology (isOpen_discrete _)
-    have hq : q x ≠ 1 := by
-      dsimp only [q]
-      rw [Subgroup.quotientMkContinuousMonoidHom_apply]
-      exact fun heq ↦ hx ((QuotientGroup.eq_one_iff x).mp heq)
+    have hxN : x ∉ N := hx
+    have hq : q x ≠ 1 := by simpa [q] using hxN
     obtain ⟨χ, hχ⟩ := exists_apply_ne_one_of_discrete hq
     have hpow : map q χ ^ n = 1 := by
       apply PontryaginDual.ext
       intro y
       have hy : q (y ^ n) = 1 := by
-        dsimp only [q]
-        rw [Subgroup.quotientMkContinuousMonoidHom_apply, QuotientGroup.eq_one_iff]
-        exact ⟨y, powMonoidHom_apply n y⟩
+        simpa only [q, Subgroup.quotientMkContinuousMonoidHom_apply, QuotientGroup.eq_one_iff]
+          using (show y ^ n ∈ N from ⟨y, powMonoidHom_apply n y⟩)
       calc
-        (map q χ ^ n) y = (map q χ) (y ^ n) :=
-          (pow_apply (F := D →ₜ* Circle) (map q χ) n y).trans (_root_.map_pow (map q χ) y n).symm
-        _ = 1 := (map_apply q χ _).trans (hy ▸ _root_.map_one χ)
-        _ = (1 : PontryaginDual D) y := (one_apply y).symm
+        (map q χ ^ n) y = (map q χ) (y ^ n) := (map q χ).pow_apply_eq_apply_pow n y
+        _ = (1 : PontryaginDual D) y := by rw [map_apply, hy, _root_.map_one, one_apply]
     have hone : map q χ = 1 := (pow_eq_one_iff_left hn).mp hpow
     exact hχ ((map_apply q χ x).symm.trans (by rw [hone, one_apply]))
 
