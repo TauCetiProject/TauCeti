@@ -1,0 +1,196 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
+public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+public import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
+import Mathlib.LinearAlgebra.Matrix.Block
+
+/-!
+# The Wronskian of a finite family of functions
+
+For functions `f₀, …, f_{n-1} : 𝕜 → 𝕜` over a nontrivially normed field, the Wronskian at `x` is
+the determinant `det (f_i^{(j)}(x))_{i, j < n}` whose row `i` lists the derivatives of `f_i` of
+orders `0, …, n - 1`. This file develops the identities of the Wronskian that hold over any such
+field and only need finitely many derivatives at a point:
+
+* multiplying every member of the family by the same function `g` multiplies the Wronskian by
+  `g ^ n`;
+* a family whose first member is the constant `1` has the Wronskian of the derivatives of the
+  remaining members;
+* consequently, near a point where `f₀` does not vanish, the Wronskian of `f₀, …, f_n` is
+  `f₀ ^ (n + 1)` times the Wronskian of the derivatives of the quotients `f_{i+1} / f₀`;
+* a nontrivial constant linear relation among the members near `x` forces the Wronskian to vanish
+  at `x`, so a family with a nonzero Wronskian at a point is linearly independent on every
+  neighborhood of that point.
+
+The quotient identity reduces the nonvanishing of the Wronskian of a linearly independent family
+of holomorphic functions to a family with one member fewer; see
+`TauCeti.Analysis.Complex.Wronskian`.
+
+## Main definitions
+
+* `TauCeti.derivWronskian f x`: the Wronskian `det (iteratedDeriv j (f i) x)` of
+  `f : Fin n → 𝕜 → 𝕜` at `x`.
+
+## Main results
+
+* `TauCeti.derivWronskian_mul_right`: `W(f₀ g, …, f_{n-1} g) = W(f₀, …, f_{n-1}) g ^ n`.
+* `TauCeti.derivWronskian_cons_one`: `W(1, f₀, …, f_{n-1}) = W(f₀', …, f_{n-1}')`.
+* `TauCeti.derivWronskian_eq_pow_mul_derivWronskian_deriv_div`:
+  `W(f₀, …, f_n) = f₀ ^ (n + 1) W((f₁ / f₀)', …, (f_n / f₀)')` where `f₀ ≠ 0`.
+* `TauCeti.derivWronskian_eq_zero_of_sum_smul_eventuallyEq_zero`: a nontrivial linear relation
+  near `x` forces `W(f)(x) = 0`.
+* `TauCeti.linearIndependent_domRestrict_of_derivWronskian_ne_zero`,
+  `TauCeti.linearIndependent_of_derivWronskian_ne_zero`: a nonzero Wronskian at `x` makes the
+  family linearly independent on every neighborhood of `x`, and in particular on `𝕜`.
+-/
+
+public section
+
+noncomputable section
+
+open Matrix Filter Topology
+
+namespace TauCeti
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] {n : ℕ}
+
+/-- The Wronskian of the family `f : Fin n → 𝕜 → 𝕜` at `x`: the determinant whose entry in row `i`
+and column `j` is the `j`-th derivative of `f i` at `x`. The empty family has Wronskian `1`. -/
+def derivWronskian (f : Fin n → 𝕜 → 𝕜) (x : 𝕜) : 𝕜 :=
+  (of fun i j : Fin n ↦ iteratedDeriv j (f i) x).det
+
+theorem derivWronskian_apply (f : Fin n → 𝕜 → 𝕜) (x : 𝕜) :
+    derivWronskian f x = (of fun i j : Fin n ↦ iteratedDeriv j (f i) x).det :=
+  (rfl)
+
+/-- The Wronskian of the empty family is the constant `1`. -/
+@[simp]
+theorem derivWronskian_fin_zero (f : Fin 0 → 𝕜 → 𝕜) : derivWronskian f = 1 := by
+  ext x
+  simp [derivWronskian_apply]
+
+/-- The Wronskian of a single function is the function itself. -/
+@[simp]
+theorem derivWronskian_fin_one (f : Fin 1 → 𝕜 → 𝕜) : derivWronskian f = f 0 := by
+  ext x
+  simp [derivWronskian_apply]
+
+/-- The Wronskian of two functions is `f₀ f₁' - f₀' f₁`. -/
+theorem derivWronskian_fin_two (f : Fin 2 → 𝕜 → 𝕜) (x : 𝕜) :
+    derivWronskian f x = f 0 x * deriv (f 1) x - deriv (f 0) x * f 1 x := by
+  simp [derivWronskian_apply, det_fin_two]
+
+/-- The Wronskian at `x` only depends on the germs of the functions at `x`. -/
+theorem derivWronskian_eq_of_eventuallyEq {f g : Fin n → 𝕜 → 𝕜} {x : 𝕜}
+    (h : ∀ i, f i =ᶠ[𝓝 x] g i) : derivWronskian f x = derivWronskian g x := by
+  rw [derivWronskian_apply, derivWronskian_apply]
+  congr 1
+  ext i j
+  exact ((h i).iteratedDeriv j).eq_of_nhds
+
+/-- Multiplying every member of a family of `C^(n-1)` functions by the same `C^(n-1)` function `g`
+multiplies the Wronskian by `g ^ n`. -/
+theorem derivWronskian_mul_right {f : Fin n → 𝕜 → 𝕜} {g : 𝕜 → 𝕜} {x : 𝕜}
+    (hf : ∀ i, ContDiffAt 𝕜 (n - 1 : ℕ) (f i) x) (hg : ContDiffAt 𝕜 (n - 1 : ℕ) g x) :
+    derivWronskian (fun i ↦ f i * g) x = derivWronskian f x * g x ^ n := by
+  -- By Leibniz's rule, the derivatives of the `f i * g` arise from those of the `f i` by an upper
+  -- triangular column operation `T` with diagonal entries `g x`. Its entry `T l j` is the
+  -- coefficient of the `l`-th derivative of `f i` in the `j`-th derivative of `f i * g`.
+  let c : ℕ → ℕ → 𝕜 := fun l j ↦ if l ≤ j then (j.choose l : 𝕜) * iteratedDeriv (j - l) g x else 0
+  let T : Matrix (Fin n) (Fin n) 𝕜 := of fun l j ↦ c l j
+  have hT : T.IsUpperTriangular := fun l j hlj ↦ by
+    have : ¬ l ≤ j := not_le.mpr hlj
+    simp [T, c, this]
+  have hmat : (of fun i j : Fin n ↦ iteratedDeriv j (f i * g) x) =
+      (of fun i j : Fin n ↦ iteratedDeriv j (f i) x) * T := by
+    ext i j
+    have hj : ((j : ℕ) : WithTop ℕ∞) ≤ ((n - 1 : ℕ) : WithTop ℕ∞) := by
+      exact_mod_cast (by omega : (j : ℕ) ≤ n - 1)
+    simp only [of_apply, Matrix.mul_apply, T]
+    rw [iteratedDeriv_mul ((hf i).of_le hj) (hg.of_le hj),
+      Fin.sum_univ_eq_sum_range (fun l ↦ iteratedDeriv l (f i) x * c l j) n]
+    refine (Finset.sum_congr rfl fun l hl ↦ ?_).trans
+      (Finset.sum_subset (Finset.range_mono (by omega : (j : ℕ) + 1 ≤ n)) fun l _ hl ↦ ?_)
+    · have : l ≤ j := Nat.lt_succ_iff.mp (Finset.mem_range.mp hl)
+      simp only [c, this, ↓reduceIte]
+      ring
+    · have : ¬ l ≤ j := fun h ↦ hl (Finset.mem_range.mpr (Nat.lt_succ_of_le h))
+      simp [c, this]
+  rw [derivWronskian_apply, hmat, det_mul, det_of_isUpperTriangular hT, ← derivWronskian_apply]
+  simp [T, c, Finset.prod_const]
+
+/-- A family whose first member is the constant function `1` has the Wronskian of the derivatives
+of its remaining members. -/
+theorem derivWronskian_cons_one (f : Fin n → 𝕜 → 𝕜) :
+    derivWronskian (Fin.cons 1 f : Fin (n + 1) → 𝕜 → 𝕜) =
+      derivWronskian fun i ↦ deriv (f i) := by
+  ext x
+  rw [derivWronskian_apply, det_succ_row_zero, Fin.sum_univ_succ, derivWronskian_apply]
+  have hone (j : ℕ) : iteratedDeriv (j + 1) (1 : 𝕜 → 𝕜) x = 0 := by
+    simp [Pi.one_def, iteratedDeriv_const]
+  simp [hone, submatrix, iteratedDeriv_succ']
+
+/-- Dividing by the first member of a family that does not vanish at `x`: the Wronskian of `f` at
+`x` is `f₀(x) ^ (n + 1)` times the Wronskian of the derivatives of the quotients `f_{i+1} / f₀`. -/
+theorem derivWronskian_eq_pow_mul_derivWronskian_deriv_div {f : Fin (n + 1) → 𝕜 → 𝕜} {x : 𝕜}
+    (hf : ∀ i, ContDiffAt 𝕜 n (f i) x) (h0 : f 0 x ≠ 0) :
+    derivWronskian f x =
+      f 0 x ^ (n + 1) * derivWronskian (fun i ↦ deriv fun y ↦ f i.succ y / f 0 y) x := by
+  let e : Fin (n + 1) → 𝕜 → 𝕜 := Fin.cons 1 fun i y ↦ f i.succ y / f 0 y
+  have he : ∀ i, ContDiffAt 𝕜 (n + 1 - 1 : ℕ) (e i) x := by
+    refine Fin.cases ?_ fun i ↦ ?_
+    · simp only [e, Fin.cons_zero, Nat.add_sub_cancel]
+      exact contDiffAt_const
+    · simp only [e, Fin.cons_succ, Nat.add_sub_cancel]
+      exact (hf i.succ).div (hf 0) h0
+  have hfe : ∀ i, f i =ᶠ[𝓝 x] e i * f 0 := by
+    refine Fin.cases ?_ fun i ↦ ?_
+    · simp [e]
+    · filter_upwards [(hf 0).continuousAt.eventually_ne h0] with y hy
+      simp [e, div_mul_cancel₀ _ hy]
+  rw [derivWronskian_eq_of_eventuallyEq hfe, derivWronskian_mul_right he (by simpa using hf 0),
+    derivWronskian_cons_one, mul_comm]
+
+/-- If a nontrivial constant linear combination of the functions `f i` vanishes near `x`, and the
+`f i` are `C^(n-1)` at `x`, then their Wronskian vanishes at `x`. -/
+theorem derivWronskian_eq_zero_of_sum_smul_eventuallyEq_zero {f : Fin n → 𝕜 → 𝕜} {x : 𝕜}
+    (hf : ∀ i, ContDiffAt 𝕜 (n - 1 : ℕ) (f i) x) {c : Fin n → 𝕜} (hc : c ≠ 0)
+    (h : ∑ i, c i • f i =ᶠ[𝓝 x] 0) : derivWronskian f x = 0 := by
+  rw [derivWronskian_apply, ← exists_vecMul_eq_zero_iff]
+  refine ⟨c, hc, funext fun j ↦ ?_⟩
+  have hj : ((j : ℕ) : WithTop ℕ∞) ≤ ((n - 1 : ℕ) : WithTop ℕ∞) := by
+    exact_mod_cast (by omega : (j : ℕ) ≤ n - 1)
+  have hsum := (h.iteratedDeriv j).eq_of_nhds
+  rw [iteratedDeriv_sum (I := Finset.univ) (f := fun i ↦ c i • f i)
+    fun i _ ↦ ((hf i).of_le hj).const_smul (c i)] at hsum
+  simpa [vecMul, dotProduct, iteratedDeriv_const_smul_field, iteratedDeriv_const] using hsum
+
+/-- A family of `C^(n-1)` functions whose Wronskian does not vanish at `x` is linearly independent
+on every neighborhood `U` of `x`. -/
+theorem linearIndependent_domRestrict_of_derivWronskian_ne_zero {f : Fin n → 𝕜 → 𝕜} {x : 𝕜}
+    {U : Set 𝕜} (hU : U ∈ 𝓝 x) (hf : ∀ i, ContDiffAt 𝕜 (n - 1 : ℕ) (f i) x)
+    (hW : derivWronskian f x ≠ 0) : LinearIndependent 𝕜 fun i ↦ U.domRestrict (f i) := by
+  refine Fintype.linearIndependent_iff.mpr fun c hc ↦ ?_
+  by_contra hne
+  push Not at hne
+  obtain ⟨i, hi⟩ := hne
+  refine hW (derivWronskian_eq_zero_of_sum_smul_eventuallyEq_zero hf
+    (fun h ↦ hi (congrFun h i)) ?_)
+  filter_upwards [hU] with y hy
+  simpa using congrFun hc ⟨y, hy⟩
+
+/-- A family of functions that are `C^(n-1)` at a point where their Wronskian does not vanish is
+linearly independent. -/
+theorem linearIndependent_of_derivWronskian_ne_zero {f : Fin n → 𝕜 → 𝕜} {x : 𝕜}
+    (hf : ∀ i, ContDiffAt 𝕜 (n - 1 : ℕ) (f i) x) (hW : derivWronskian f x ≠ 0) :
+    LinearIndependent 𝕜 f :=
+  .of_comp (LinearMap.funLeft 𝕜 𝕜 (Subtype.val : ↥(Set.univ : Set 𝕜) → 𝕜))
+    (linearIndependent_domRestrict_of_derivWronskian_ne_zero univ_mem hf hW)
+
+end TauCeti
