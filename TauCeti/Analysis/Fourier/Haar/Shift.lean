@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Normed.Module.UMD.Randomized.OnCover
 public import TauCeti.MeasureTheory.Function.Lp.HaarBasis.Bochner
 public import TauCeti.MeasureTheory.Function.Lp.HaarBasis.Martingale
+import TauCeti.Probability.Martingale.Difference.Series
 
 /-!
 # Finite Petermichl Haar shifts
@@ -22,6 +23,8 @@ randomized martingale constants, without a loss depending on the number of terms
 All randomizations use independent real signs, including for complex Banach fibres
 regarded as real spaces. Arbitrary finite supports can be represented by zero coefficients.
 The coefficient estimate applies to mean-zero Bochner inputs and retains their full norm.
+Ordered partial sums with arbitrary Banach-valued coefficients form a martingale for the
+sampled dyadic filtration.
 
 ## References
 
@@ -35,6 +38,42 @@ open MeasureTheory Filter
 open scoped ENNReal NNReal unitInterval
 
 namespace TauCeti.unitInterval
+
+section
+
+variable {E : Type*} [AddCommMonoid E] [Module ℝ E]
+
+/-- The first `N` Petermichl terms, with `c n` the coefficient of the parent Haar
+function numbered `n + 1`. The constant Haar function has no shifted term. -/
+def petermichlPartialSum (c : ℕ → E) (N : ℕ) (x : I) : E :=
+  ∑ n ∈ Finset.range N,
+    (haarFun (2 * (n + 1)) x - haarFun (2 * (n + 1) + 1) x) • c n
+
+/-- The finite-sum formula for a Petermichl partial sum. -/
+theorem petermichlPartialSum_def (c : ℕ → E) (N : ℕ) :
+    petermichlPartialSum c N = fun x ↦ ∑ n ∈ Finset.range N,
+      (haarFun (2 * (n + 1)) x - haarFun (2 * (n + 1) + 1) x) • c n := (rfl)
+
+/-- The empty Petermichl sum vanishes. -/
+@[simp]
+theorem petermichlPartialSum_zero (c : ℕ → E) : petermichlPartialSum c 0 = 0 := by
+  ext x
+  simp [petermichlPartialSum_def]
+
+/-- Zero coefficients give the zero Petermichl sum. -/
+@[simp]
+theorem petermichlPartialSum_zero_left (N : ℕ) :
+    petermichlPartialSum (0 : ℕ → E) N = 0 := by
+  ext x
+  simp [petermichlPartialSum_def]
+
+/-- Successive Petermichl partial sums differ by one shifted Haar term. -/
+theorem petermichlPartialSum_succ (c : ℕ → E) (N : ℕ) (x : I) :
+    petermichlPartialSum c (N + 1) x = petermichlPartialSum c N x +
+      (haarFun (2 * (N + 1)) x - haarFun (2 * (N + 1) + 1) x) • c N := by
+  simp only [petermichlPartialSum_def, Finset.sum_range_succ]
+
+end
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {p : ℝ≥0∞} {N : ℕ}
@@ -101,6 +140,29 @@ private theorem shift_lpDifferences (c : Fin N → E) (p : ℝ≥0∞) :
       Finset.sum_Ico_succ_top (by omega), Nat.Ico_succ_singleton, Finset.sum_singleton]
     simp [sub_eq_add_neg, add_smul]
   simpa only [id_eq, he] using h
+
+/-- Ordered Petermichl sums with arbitrary Banach-valued coefficients form a martingale.
+At time `N`, all children of the first `N` parent Haar functions have been revealed. -/
+theorem martingale_petermichlPartialSum (c : ℕ → E) :
+    Martingale (petermichlPartialSum c)
+      (dyadicFiltration.comp (τ := fun n : ℕ ↦ 2 * (n + 1))
+        ((monotone_id.add_const 1).const_mul (by norm_num : (0 : ℕ) ≤ 2))) volume := by
+  have hi (n : ℕ) : Integrable
+      (fun x ↦ (haarFun (2 * (n + 1)) x - haarFun (2 * (n + 1) + 1) x) • c n) :=
+    (((memLp_haarFun 1 _).integrable le_rfl).sub
+      ((memLp_haarFun 1 _).integrable le_rfl)).smul_const _
+  apply TauCeti.MeasureTheory.martingale_sum_range
+  · intro n
+    rw [Filtration.stronglyMeasurable_comp_iff]
+    have hm (k : ℕ) (hk : k + 1 ≤ 2 * (n + 1 + 1)) :
+        Measurable[dyadicFiltration (2 * (n + 1 + 1))] (haarFun k) :=
+      (measurable_haarFun_dyadicFiltration k).mono (dyadicFiltration.mono hk) le_rfl
+    exact ((hm (2 * (n + 1)) (by omega)).sub
+      (hm (2 * (n + 1) + 1) (by omega))).stronglyMeasurable.smul_const (c n)
+  · exact hi
+  · intro n
+    have hd := shift_lpDifferences (fun i : Fin (n + 1) ↦ c i.val) 1
+    exact ((hd.isRelativeCondExp (Fin.last n)).ae_eq_condExp (hi n)).symm
 
 /-- The upper randomized martingale bound controls the randomization of every finite
 Petermichl shift by the norm of the original Haar sum, with unchanged constant. -/
