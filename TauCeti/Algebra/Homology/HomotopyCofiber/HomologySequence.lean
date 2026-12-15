@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.HomologySequence
+public import TauCeti.Algebra.Homology.ComplexShape.Basic
 public import TauCeti.Algebra.Homology.HomotopyCofiber
 
 /-!
@@ -48,6 +49,8 @@ target of some relation; this holds for `ComplexShape.down ℕ`, `ComplexShape.u
 
 * `HomologicalComplex.homotopyCofiber.δ_coneShortComplex_eq`: the connecting map of the short
   exact sequence `G ⟶ cone φ ⟶ cone (F ⟶ 0)` is `homologyMap φ`.
+* `HomologicalComplex.homotopyCofiber.homologyπ_homologyδ`: the connecting map sends the class of
+  a cycle `(x, y)` of the cone to the class of `x`.
 * `HomologicalComplex.homotopyCofiber.exact_homologyMap_homologyMap_inr`,
   `HomologicalComplex.homotopyCofiber.exact_homologyMap_inr_homologyδ`,
   `HomologicalComplex.homotopyCofiber.exact_homologyδ_homologyMap`: exactness of the homology
@@ -72,6 +75,16 @@ namespace HomologicalComplex.homotopyCofiber
 
 variable {C ι : Type*} [Category* C] [Abelian C] {c : ComplexShape ι} [DecidableRel c.Rel]
 
+/-- The `F`-component `fstX x` of a cycle `x` of the mapping cone of `φ : F ⟶ G` in degree `i`,
+read in degree `j` for `c.Rel i j`, is a cycle of `F`. -/
+@[reassoc (attr := simp)]
+lemma iCycles_fstX_d {F G : HomologicalComplex C c} (φ : F ⟶ G) (i j k : ι) (hij : c.Rel i j) :
+    (homotopyCofiber φ).iCycles i ≫ fstX φ i j hij ≫ F.d j k = 0 := by
+  by_cases hjk : c.Rel j k
+  · have h := (homotopyCofiber φ).iCycles_d i j =≫ fstX φ j k hjk
+    simpa [d_fstX φ i j k hij hjk] using h
+  · simp [F.shape _ _ hjk]
+
 /-! ### The homology of the cone of `F ⟶ 0` -/
 
 section Zero
@@ -95,31 +108,23 @@ lemma zeroXIso_hom (i j : ι) (hij : c.Rel i j) :
 lemma zeroXIso_inv (i j : ι) (hij : c.Rel i j) :
     (zeroXIso F i j hij).inv = inlX (0 : F ⟶ 0) j i hij := (rfl)
 
-omit [DecidableRel c.Rel] in
-include hc in
-/-- When every index is the target of a relation, each index `i` is related from `c.prev i`. -/
-private lemma rel_prev (i : ι) : c.Rel (c.prev i) i := by
-  obtain ⟨i', hi'⟩ := hc i
-  rwa [c.prev_eq' hi']
-
-/-- A cycle of the cone of `F ⟶ 0` in degree `i`, read in `F` in degree `j` through `fstX`, is a
-cycle of `F`. -/
-@[reassoc (attr := simp)]
-lemma iCycles_fstX_d (i j k : ι) (hij : c.Rel i j) :
-    (homotopyCofiber (0 : F ⟶ 0)).iCycles i ≫ fstX (0 : F ⟶ 0) i j hij ≫ F.d j k = 0 := by
-  by_cases hjk : c.Rel j k
-  · have h := (homotopyCofiber (0 : F ⟶ 0)).iCycles_d i j =≫ fstX (0 : F ⟶ 0) j k hjk
-    simpa [d_fstX (0 : F ⟶ 0) i j k hij hjk] using h
-  · simp [F.shape _ _ hjk]
+/-- In a degree `i` with no successor, such as degree `0` of a chain complex, the term of the
+cone of `F ⟶ 0` vanishes. -/
+lemma isZero_X_zero_of_not_rel (i : ι) (hi : ¬ c.Rel i (c.next i)) :
+    IsZero ((homotopyCofiber (0 : F ⟶ 0)).X i) :=
+  isZero_X (0 : F ⟶ 0) i ((eval C c i).map_isZero (Limits.isZero_zero _))
+    fun _ hij => absurd (c.next_eq' hij ▸ hij) hi
 
 /-- The morphism from the short complex of the mapping cone of `F ⟶ 0` in degree `i` to that of
-`F` in degree `j`, for `c.Rel i j`, given by `-fstX`, `fstX` and `-fstX`. -/
+`F` in degree `j`, for `c.Rel i j`, given by `-fstX`, `fstX` and `-fstX`, written through the
+isomorphisms `zeroXIso`. -/
 private noncomputable def zeroScHom (i j : ι) (hij : c.Rel i j) :
     (homotopyCofiber (0 : F ⟶ 0)).sc' (c.prev i) i j ⟶ F.sc' i j (c.next j) where
-  τ₁ := -fstX (0 : F ⟶ 0) (c.prev i) i (rel_prev hc i)
-  τ₂ := fstX (0 : F ⟶ 0) i j hij
-  τ₃ := if hj : c.Rel j (c.next j) then -fstX (0 : F ⟶ 0) j (c.next j) hj else 0
-  comm₁₂ := by simp [d_fstX (0 : F ⟶ 0) _ _ _ (rel_prev hc i) hij]
+  τ₁ := -(zeroXIso F (c.prev i) i (c.rel_prev_of_forall_exists_rel hc i)).hom
+  τ₂ := (zeroXIso F i j hij).hom
+  τ₃ := if hj : c.Rel j (c.next j) then -(zeroXIso F j (c.next j) hj).hom else 0
+  comm₁₂ := by
+    simp [d_fstX (0 : F ⟶ 0) _ _ _ (c.rel_prev_of_forall_exists_rel hc i) hij]
   comm₂₃ := by
     split_ifs with hj
     · simp [d_fstX (0 : F ⟶ 0) _ _ _ hij hj]
@@ -127,18 +132,13 @@ private noncomputable def zeroScHom (i j : ι) (hij : c.Rel i j) :
 
 private lemma isIso_homologyMap_zeroScHom (i j : ι) (hij : c.Rel i j) :
     IsIso (ShortComplex.homologyMap (zeroScHom F hc i j hij)) := by
-  refine ShortComplex.isIso_homologyMap_of_epi_of_isIso_of_mono' _ ?_ ?_ ?_
-  · exact inferInstanceAs (Epi (-(zeroXIso F (c.prev i) i (rel_prev hc i)).hom))
-  · exact (zeroXIso F i j hij).isIso_hom
-  · dsimp only [zeroScHom]
-    split_ifs with hj
-    · exact inferInstanceAs (Mono (-(zeroXIso F j (c.next j) hj).hom))
-    · -- Without a successor of `j`, the term of the cone of `F ⟶ 0` in degree `j` vanishes.
-      have h₀ : IsZero ((0 : HomologicalComplex C c).X j) :=
-        (eval C c j).map_isZero (Limits.isZero_zero _)
-      have hz : IsZero ((homotopyCofiber (0 : F ⟶ 0)).X j) :=
-        isZero_X (0 : F ⟶ 0) j h₀ fun k hjk => absurd (c.next_eq' hjk ▸ hjk) hj
-      exact ⟨fun _ _ _ => hz.eq_of_tgt _ _⟩
+  refine ShortComplex.isIso_homologyMap_of_epi_of_isIso_of_mono' _ ?_ ?_ ?_ <;>
+    dsimp only [zeroScHom]
+  · infer_instance
+  · infer_instance
+  · split_ifs with hj
+    · infer_instance
+    · exact ⟨fun _ _ _ => (isZero_X_zero_of_not_rel F j hj).eq_of_tgt _ _⟩
 
 /-- **The homology of the cone of `F ⟶ 0`.** In degree `i`, it is the homology of `F` in degree
 `j`, for `c.Rel i j`: the cone of `F ⟶ 0` is `F` shifted by one degree, with negated
@@ -211,6 +211,17 @@ noncomputable def homologyδ (i j : ι) (hij : c.Rel i j) :
     (homotopyCofiber φ).homology i ⟶ F.homology j :=
   homologyMap (coneShortComplex φ hc).g i ≫ (homologyZeroIso F hc i j hij).hom
 
+/-- The connecting map `homologyδ` sends the class of a cycle `(x, y)` of the cone of `φ` in
+degree `i`, `x` in `F` and `y` in `G`, to the class of the cycle `x` of `F` in degree `j`. -/
+@[reassoc]
+lemma homologyπ_homologyδ (i j : ι) (hij : c.Rel i j) :
+    (homotopyCofiber φ).homologyπ i ≫ homologyδ φ hc i j hij =
+      F.liftCycles ((homotopyCofiber φ).iCycles i ≫ fstX φ i j hij) (c.next j) rfl (by simp) ≫
+        F.homologyπ j := by
+  rw [homologyδ, homologyπ_naturality_assoc, homologyπ_homologyZeroIso_hom, comp_liftCycles_assoc]
+  congr 2
+  simp
+
 include hc in
 @[reassoc (attr := simp)]
 lemma homologyMap_comp_homologyMap_inr (j : ι) :
@@ -273,11 +284,8 @@ include hc in
 `H_i(G) ⟶ H_i(cone φ)` is onto. -/
 theorem epi_homologyMap_inr (i : ι) (hi : ¬ c.Rel i (c.next i)) :
     Epi (homologyMap (inr φ) i) := by
-  have h₀ : IsZero ((0 : HomologicalComplex C c).X i) :=
-    (eval C c i).map_isZero (Limits.isZero_zero _)
   have hz : IsZero ((homotopyCofiber (0 : F ⟶ 0)).homology i) :=
-    ShortComplex.isZero_homology_of_isZero_X₂ _
-      (isZero_X (0 : F ⟶ 0) i h₀ fun j hij => absurd (c.next_eq' hij ▸ hij) hi)
+    ShortComplex.isZero_homology_of_isZero_X₂ _ (isZero_X_zero_of_not_rel F i hi)
   exact ((coneShortComplex_shortExact φ hc).homology_exact₂ i).epi_f (hz.eq_of_tgt _ _)
 
 include hc in
@@ -294,12 +302,19 @@ theorem mono_homologyMap_of_isZero (i j : ι) (hij : c.Rel i j)
   (exact_homologyδ_homologyMap φ hc i j hij).mono_g (h.eq_of_src _ _)
 
 include hc in
+/-- If `homologyMap φ i` is onto, then `H_i(G) ⟶ H_i(cone φ)` is zero. -/
+lemma homologyMap_inr_eq_zero_of_epi (i : ι) [Epi (homologyMap φ i)] :
+    homologyMap (inr φ) i = 0 := by
+  rw [← cancel_epi (homologyMap φ i)]
+  simp [homologyMap_comp_homologyMap_inr φ hc]
+
+include hc in
 /-- If `homologyMap φ i` is onto and `homologyMap φ j` is injective, for `c.Rel i j`, then the
 homology of the cone of `φ` vanishes in degree `i`. -/
 theorem isZero_homology_of_epi_of_mono (i j : ι) (hij : c.Rel i j) [Epi (homologyMap φ i)]
     [Mono (homologyMap φ j)] : IsZero ((homotopyCofiber φ).homology i) :=
   (exact_homologyMap_inr_homologyδ φ hc i j hij).isZero_X₂
-    (by rw [← cancel_epi (homologyMap φ i)]; simp [homologyMap_comp_homologyMap_inr φ hc])
+    (homologyMap_inr_eq_zero_of_epi φ hc i)
     (by rw [← cancel_mono (homologyMap φ j)]; simp)
 
 include hc in
@@ -308,10 +323,7 @@ cone of `φ` vanishes when `homologyMap φ i` is onto. -/
 theorem isZero_homology_of_epi (i : ι) (hi : ¬ c.Rel i (c.next i)) [Epi (homologyMap φ i)] :
     IsZero ((homotopyCofiber φ).homology i) := by
   have := epi_homologyMap_inr φ hc i hi
-  have h : homologyMap (inr φ) i = 0 := by
-    rw [← cancel_epi (homologyMap φ i)]
-    simp [homologyMap_comp_homologyMap_inr φ hc]
-  exact IsZero.of_epi_eq_zero _ h
+  exact IsZero.of_epi_eq_zero _ (homologyMap_inr_eq_zero_of_epi φ hc i)
 
 end Cone
 
