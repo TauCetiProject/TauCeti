@@ -54,7 +54,10 @@ private theorem mapsTo_scalar_units (v : HeightOneSpectrum A) :
   have h : (⊥ : Subalgebra A F).baseChange S ≤ (Λ.baseChange S).comap f := by
     rw [Subalgebra.baseChange_bot]
     exact bot_le
-  exact fun _ hx ↦ ⟨h hx.1, h hx.2⟩
+  intro x hx
+  simp only [SetLike.mem_coe, Submonoid.mem_units_iff, Subsemiring.mem_toSubmonoid,
+    Subalgebra.mem_toSubsemiring] at hx
+  simpa [Submonoid.mem_units_iff, ← map_inv, f] using And.intro (h hx.1) (h hx.2)
 
 variable (F Λ) in
 /-- The homomorphism from the finite ideles of the base field given by scalar inclusion. -/
@@ -70,8 +73,8 @@ def scalar : FiniteIdeles F (⊥ : Subalgebra A F) →* FiniteIdeles F Λ :=
 theorem coe_scalar_apply (α : FiniteIdeles F (⊥ : Subalgebra A F)) (v : HeightOneSpectrum A) :
     (scalar F Λ α v : v.adicCompletionIntegers F ⊗[A] E) =
       Algebra.TensorProduct.map (AlgHom.id (v.adicCompletionIntegers F) _)
-        (IsScalarTower.toAlgHom A F E) (α v) :=
-  (rfl)
+        (IsScalarTower.toAlgHom A F E) (α v) := by
+  simp [scalar]
 
 /-- A scalar principal idele is principal with the image of its generator. -/
 theorem scalar_principal (hΛ : span F (Λ : Set E) = ⊤) (b : Fˣ) :
