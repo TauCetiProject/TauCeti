@@ -7,11 +7,11 @@ module
 
 public import Mathlib.Analysis.Matrix.Normed
 public import Mathlib.Data.Finset.BooleanAlgebra
-public import Mathlib.LinearAlgebra.Matrix.Bilinear
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
 public import Mathlib.LinearAlgebra.QuadraticForm.Basic
 public import Mathlib.LinearAlgebra.UnitaryGroup
 import Mathlib.Analysis.InnerProductSpace.Projection.Basic
+import Mathlib.LinearAlgebra.Matrix.Bilinear
 import TauCeti.Algebra.BigOperators.Group.Finset.Piecewise
 import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.Trace.Hermitian
@@ -999,7 +999,6 @@ variable (𝕜 : Type*) {R l m n : Type*} [NontriviallyNormedField 𝕜] [Semino
   [NormedAlgebra 𝕜 R] [Fintype l] [Fintype m] [Fintype n]
 
 /-- Matrix multiplication as a continuous bilinear map under the Frobenius norm. -/
-@[expose]
 def frobeniusMulCLM : Matrix l m R →L[𝕜] Matrix m n R →L[𝕜] Matrix l n R :=
   (mulLinearMap 𝕜).mkContinuous₂ 1 fun A B ↦ by
     rw [one_mul]
@@ -1014,7 +1013,6 @@ theorem frobeniusMulCLM_apply (A : Matrix l m R) (B : Matrix m n R) :
 variable {𝕜}
 
 /-- Right multiplication by `X` as a continuous linear map under the Frobenius norm. -/
-@[expose]
 def frobeniusMulRightCLM (X : Matrix m n 𝕜) : Matrix l m 𝕜 →L[𝕜] Matrix l n 𝕜 :=
   ((mulLinearMap 𝕜).flip X).mkContinuous ‖X‖ fun A ↦ by
     rw [mul_comm]

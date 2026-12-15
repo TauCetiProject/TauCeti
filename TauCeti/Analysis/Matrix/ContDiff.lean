@@ -67,8 +67,10 @@ open scoped Matrix.Norms.Frobenius
 /-- Rectangular matrix multiplication is smooth for the Frobenius norm on each matrix space. -/
 theorem Matrix.contDiff_frobenius_mul {𝕜 R : Type*} [NontriviallyNormedField 𝕜]
     [RCLike R] [NormedAlgebra 𝕜 R] {a b c : Type*} [Fintype a] [Fintype b] [Fintype c]
-    {k : ℕ∞ω} : ContDiff 𝕜 k (fun p : Matrix a b R × Matrix b c R ↦ p.1 * p.2) :=
-  (frobeniusMulCLM 𝕜 (R := R) (l := a) (m := b) (n := c)).isBoundedBilinearMap.contDiff
+    {k : ℕ∞ω} : ContDiff 𝕜 k (fun p : Matrix a b R × Matrix b c R ↦ p.1 * p.2) := by
+  rw [show (fun p : Matrix a b R × Matrix b c R ↦ p.1 * p.2) = fun p ↦ frobeniusMulCLM 𝕜 p.1 p.2
+    from funext fun p ↦ (frobeniusMulCLM_apply 𝕜 p.1 p.2).symm]
+  exact (frobeniusMulCLM 𝕜 (R := R) (l := a) (m := b) (n := c)).isBoundedBilinearMap.contDiff
 
 namespace Matrix
 

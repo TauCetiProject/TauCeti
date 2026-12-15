@@ -80,14 +80,19 @@ private theorem differentiableAt_linearAutoencoderLoss_and_fderiv (X : Matrix (F
         -2 * ((d.2 * q.1 + q.2 * d.1) * X * (X - q.2 * q.1 * X)ᴴ).trace := by
   have hBA := (frobeniusMulCLM ℝ (R := ℝ) (l := Fin n) (m := Fin p) (n := Fin n)
     ).hasFDerivAt_of_bilinear (hasFDerivAt_snd (p := q)) (hasFDerivAt_fst (p := q))
+  have hmul (y : Matrix (Fin p) (Fin n) ℝ × Matrix (Fin n) (Fin p) ℝ) :
+      frobeniusMulRightCLM X (frobeniusMulCLM ℝ y.2 y.1) = y.2 * y.1 * X := by
+    rw [frobeniusMulCLM_apply, frobeniusMulRightCLM_apply]
   have h := ((((frobeniusMulRightCLM X).hasFDerivAt.comp q hBA).const_sub X).norm_sq
-    ).congr_of_eventuallyEq
-    (Filter.Eventually.of_forall fun y => linearAutoencoderLoss_eq_frobenius_norm_sq X y)
+    ).congr_of_eventuallyEq (Filter.Eventually.of_forall fun y =>
+      (linearAutoencoderLoss_eq_frobenius_norm_sq X y).trans
+        (congrArg (fun M => ‖X - M‖ ^ 2) (hmul y).symm))
   refine ⟨h.differentiableAt, fun d => (DFunLike.congr_fun h.fderiv d).trans ?_⟩
-  -- The derivative is `2 ⟪R, -(B dA + dB A) X⟫` with `R = X - B A X`. On the terms that
-  -- `hasFDerivAt_of_bilinear` gives, `simp only [frobeniusMulCLM_apply]` makes no progress, so
-  -- `change` evaluates the derivative by definition.
-  change (2 : ℕ) • inner ℝ (X - q.2 * q.1 * X) (-((q.2 * d.1 + d.2 * q.1) * X)) = _
+  -- The derivative is `2 ⟪R, -(B dA + dB A) X⟫` with `R = X - B A X`. The normed instances in
+  -- the derivative term block `frobeniusMulCLM_apply`, so `change` restates the term first.
+  change (2 : ℕ) • inner ℝ (X - frobeniusMulRightCLM X (frobeniusMulCLM ℝ q.2 q.1))
+    (-frobeniusMulRightCLM X (frobeniusMulCLM ℝ q.2 d.1 + frobeniusMulCLM ℝ d.2 q.1)) = _
+  simp only [frobeniusMulCLM_apply, frobeniusMulRightCLM_apply]
   rw [inner_neg_right, frobenius_inner_eq_trace_conjTranspose_mul, trace_mul_comm,
     add_comm (q.2 * d.1), nsmul_eq_mul, Nat.cast_ofNat]
   ring
