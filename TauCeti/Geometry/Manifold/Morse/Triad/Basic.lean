@@ -55,6 +55,9 @@ positive, respectively negative, on a common vector, and so is every convex comb
 * `TauCeti.IsTriadFunction.isCompact_criticalPoints`,
   `TauCeti.IsTriadFunction.criticalPoints_subset_interior`: the critical set lies in the interior
   and, on a compact manifold, is compact.
+* `TauCeti.isTriadFunction_iff_mapsTo_criticalPoints_Ioo`: on a compact manifold with boundary
+  `V₀ ∪ V₁`, a smooth function equal to `0` on `V₀` and `1` on `V₁` is a triad function exactly
+  when all its critical values lie in `(0, 1)`.
 * `TauCeti.IsExcellent.finite_criticalPoints`: on a compact manifold, an excellent triad function
   has finitely many critical points.
 * `TauCeti.convex_setOf_isTriadFunction`: triad functions form a convex set.
@@ -150,6 +153,15 @@ theorem notMem_criticalPoints (hx : x ∈ I.boundary M) : x ∉ criticalPoints I
 theorem criticalPoints_subset_interior : criticalPoints I f ⊆ I.interior M :=
   I.compl_boundary (M := M) ▸ hf.disjoint_criticalPoints_boundary.subset_compl_right
 
+/-- If both ends lie in the boundary, every critical value of a triad function is strictly
+between `0` and `1`. -/
+theorem mapsTo_criticalPoints_Ioo (hV : V₀ ∪ V₁ ⊆ I.boundary M) :
+    MapsTo f (criticalPoints I f) (Ioo 0 1) := by
+  intro x hx
+  have h : x ∉ V₀ ∪ V₁ := fun h ↦ hf.notMem_criticalPoints (hV h) hx
+  exact ⟨(hf.nonneg x).lt_of_ne fun e ↦ h (.inl (hf.apply_eq_zero_iff.mp e.symm)),
+    (hf.le_one x).lt_of_ne fun e ↦ h (.inr (hf.apply_eq_one_iff.mp e))⟩
+
 variable [IsManifold I 1 M]
 
 /-- The critical set of a triad function is closed. -/
@@ -167,6 +179,48 @@ theorem isCompact_criticalPoints [CompactSpace M] : IsCompact (criticalPoints I 
   hf.isClosed_criticalPoints.isCompact
 
 end IsTriadFunction
+
+/-- Suppose `M` is compact with boundary `V₀ ∪ V₁` and `f` is smooth, equal to `0` on `V₀`
+and `1` on `V₁`. Then `f` is a triad function if and only if all its critical values lie in
+`(0, 1)`. Either end may be empty. -/
+theorem isTriadFunction_iff_mapsTo_criticalPoints_Ioo [CompactSpace M]
+    (hV : I.boundary M = V₀ ∪ V₁) (hf : ContMDiff I 𝓘(ℝ) ∞ f)
+    (h₀ : ∀ x ∈ V₀, f x = 0) (h₁ : ∀ x ∈ V₁, f x = 1) :
+    IsTriadFunction I V₀ V₁ f ↔ MapsTo f (criticalPoints I f) (Ioo 0 1) := by
+  refine ⟨fun h ↦ h.mapsTo_criticalPoints_Ioo hV.ge, fun hc ↦ ?_⟩
+  have hb (x : M) (hx : x ∈ I.boundary M) : f x = 0 ∨ f x = 1 :=
+    (hV.le hx).imp (h₀ x) (h₁ x)
+  have hcrit_or_boundary {x : M} (hx : IsExtrOn f univ x) :
+      x ∈ criticalPoints I f ∨ x ∈ I.boundary M := by
+    rw [ModelWithCorners.boundary, mem_ofPred_eq]
+    exact (I.isInteriorPoint_or_isBoundaryPoint x).imp_left fun hi ↦ hx.mem_criticalPoints hi
+  have hbound (x : M) (hx : IsExtrOn f univ x) : f x ∈ Icc 0 1 := by
+    rcases hcrit_or_boundary hx with h | h
+    · exact Ioo_subset_Icc_self (hc h)
+    rcases hb x h with e | e <;> simp [e]
+  have hr (x : M) : f x ∈ Icc 0 1 := by
+    have hne : (univ : Set M).Nonempty := ⟨x, mem_univ x⟩
+    obtain ⟨a, -, ha⟩ := isCompact_univ.exists_isMinOn hne hf.continuous.continuousOn
+    obtain ⟨b, -, hb⟩ := isCompact_univ.exists_isMaxOn hne hf.continuous.continuousOn
+    exact ⟨(hbound a ha.isExtrOn).1.trans (isMinOn_univ_iff.mp ha x),
+      (isMaxOn_univ_iff.mp hb x).trans (hbound b hb.isExtrOn).2⟩
+  have hnc {x : M} (he : f x = 0 ∨ f x = 1) : x ∉ criticalPoints I f :=
+    fun hx ↦ he.elim (hc hx).1.ne' (hc hx).2.ne
+  -- Either end value gives an extremum, which must therefore be on the boundary.
+  have hend {x : M} (he : f x = 0 ∨ f x = 1) : x ∈ V₀ ∪ V₁ := by
+    have hex : IsExtrOn f univ x := he.elim
+      (fun e ↦ (isMinOn_univ_iff.mpr fun y ↦ e.le.trans (hr y).1).isExtrOn)
+      (fun e ↦ (isMaxOn_univ_iff.mpr fun y ↦ (hr y).2.trans e.ge).isExtrOn)
+    exact hV.le ((hcrit_or_boundary hex).resolve_left (hnc he))
+  refine ⟨hf, hr, ?_, ?_, disjoint_right.mpr fun x hx ↦ hnc (hb x hx)⟩
+  · ext x
+    rw [mem_preimage, mem_singleton_iff]
+    exact ⟨fun e ↦ (hend (.inl e)).resolve_right fun hx ↦ zero_ne_one (e.symm.trans (h₁ x hx)),
+      h₀ x⟩
+  · ext x
+    rw [mem_preimage, mem_singleton_iff]
+    exact ⟨fun e ↦ (hend (.inr e)).resolve_left fun hx ↦ one_ne_zero (e.symm.trans (h₀ x hx)),
+      h₁ x⟩
 
 /-- **A convex combination of two triad functions is a triad function**, when the boundary is
 contained in `V₀ ∪ V₁`. -/
