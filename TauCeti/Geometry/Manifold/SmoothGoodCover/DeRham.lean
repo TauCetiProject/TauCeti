@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.DeRham.MayerVietoris
-public import TauCeti.Geometry.Manifold.SmoothGoodCover.HomotopyOperator
+public import TauCeti.Geometry.Manifold.SmoothGoodCover.Basic
 
 import TauCeti.Geometry.Manifold.DeRham.DegreeZero
+import TauCeti.Geometry.Manifold.DeRham.HomotopyInvariance
 import TauCeti.Geometry.Manifold.DeRham.Map
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Injective
 import TauCeti.Order.SupClosed
@@ -18,9 +19,9 @@ import TauCeti.Order.SupClosed
 
 Let `C` be a smooth good cover of a manifold `M` (`TauCeti.SmoothGoodCover`). Every nonempty finite
 intersection `W` of its members is smoothly contractible, so its de Rham cohomology vanishes in
-positive degrees (`TauCeti.SmoothGoodCover.subsingleton_deRhamCohomology_inf`), by the homotopy
-operator of the cover, and is one-dimensional in degree zero, since `W` is connected. Hence it is
-finite-dimensional in every degree
+positive degrees (`TauCeti.SmoothGoodCover.subsingleton_deRhamCohomology_inf`), by homotopy
+invariance along the contraction of the cover, and is one-dimensional in degree zero, since `W` is
+connected. Hence it is finite-dimensional in every degree
 (`TauCeti.SmoothGoodCover.finiteDimensional_deRhamCohomology_inf`).
 
 The Mayer–Vietoris sequence carries finite-dimensionality from two open sets `U`, `V` and their
@@ -79,16 +80,13 @@ in positive degrees. -/
 theorem subsingleton_deRhamCohomology_inf (s : Finset C.Index) (hs : s.Nonempty)
     (hW : ((s.inf C.openSet : Opens M) : Set M).Nonempty) (k : ℕ) :
     Subsingleton (deRhamCohomology I ↥(s.inf C.openSet) (k + 1)) := by
-  refine subsingleton_of_forall_eq 0 fun c ↦ ?_
-  obtain ⟨φ, rfl⟩ := deRhamCohomology.mk_surjective I (k + 1) c
-  rw [deRhamCohomology.mk_eq_zero_iff, exactForms_succ, LinearMap.mem_range]
-  -- The homotopy operator of the cover gives a smooth primitive.
-  have hK : IsSmoothForm I (⊤ : ℕ∞) (C.homotopyOperator s hs hW φ.val.val) :=
-    C.isSmoothForm_homotopyOperator s hs hW φ.val.isSmoothForm
-  refine ⟨⟨_, hK.mem_smoothBundleForms⟩, Subtype.ext ?_⟩
-  rw [mextDerivₗ_apply]
-  exact C.mextDeriv_homotopyOperator s hs hW (φ.val.isSmoothForm.of_le (by simp))
-    ((mem_closedForms I _).mp φ.property)
+  -- The contraction of the cover is a smooth homotopy from a constant map to the identity, so the
+  -- identity induces the zero map in positive degrees.
+  have h := deRhamCohomology.map_eq_of_homotopy contMDiff_const contMDiff_id
+    (C.contMDiff_cylinderContract s hs hW) (C.cylinderContract_zero s hs hW)
+    (C.cylinderContract_one s hs hW) (k + 1)
+  rw [deRhamCohomology.map_const_eq_zero k.succ_ne_zero, deRhamCohomology.map_id] at h
+  exact subsingleton_of_forall_eq 0 fun c ↦ by simpa using (LinearMap.congr_fun h c).symm
 
 omit [FiniteDimensional ℝ E] in
 /-- The de Rham cohomology of a nonempty finite intersection of members of a smooth good cover is

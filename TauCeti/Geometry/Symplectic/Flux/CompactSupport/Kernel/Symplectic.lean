@@ -189,16 +189,17 @@ theorem exists_contDiff_hasCompactSupport_isHamiltonianVectorField_eulerianField
   let β (u : ℝ) : compactlySupportedClosedForms I M 1 :=
     ⟨_, interiorₗ_mem_compactlySupportedClosedForms_of_eulerianField hσ hφ hφ' hφσ hK hφK u
       (Z := Z u) rfl⟩
+  have hβ (u : ℝ) : ((β u : SmoothForm I M ℝ 1) : RoughForm I M ℝ 1) =
+      RoughForm.interior (eulerianField I φ u) σ.val :=
+    SmoothTwoForm.coe_interiorₗ (Z u)
   have hβV (u : ℝ) : compactlySupportedDeRhamCohomology.mk I 1 (β u) ∈ V := hV _ fun x hx ↦ by
-    rw [show (β u).val.val = RoughForm.interior (eulerianField I φ u) σ.val from
-      SmoothTwoForm.coe_interiorₗ _]
+    rw [hβ]
     exact interior_eulerianField_apply_eq_zero (hφK · x hx) u
   -- The coordinate functionals of `b`, extended to `H¹_c(M)`, and the coordinates `a i u` of the
   -- classes, smooth in `u`.
   choose g hg using fun i ↦ LinearMap.exists_extend (b.coord i)
   refine ⟨fun i u ↦ g i (compactlySupportedDeRhamCohomology.mk I 1 (β u)),
-    fun i ↦ contDiff_apply_mk_of_eq_interior_eulerianField hφ hφ' hK hφK
-      (fun u ↦ SmoothTwoForm.coe_interiorₗ _) (g i), fun u ↦ ?_⟩
+    fun i ↦ contDiff_apply_mk_of_eq_interior_eulerianField hφ hφ' hK hφK hβ (g i), fun u ↦ ?_⟩
   -- The class of `Z u - ∑ i, a i u • Y i` vanishes in `H¹_c(M)`, so this field is the Hamiltonian
   -- vector field of a compactly supported function.
   set a : ι → ℝ := fun i ↦ g i (compactlySupportedDeRhamCohomology.mk I 1 (β u))
@@ -374,9 +375,10 @@ private theorem exists_hasHamiltonian_homotopicWith_of_apply_eq
   -- `ψ_t⁻¹ ∘ φ_t` in the same way.
   have hA₁ := apply_one_eq_zero_of_compactFlux_eq_zero σ hK hΦK hΦσ h hY hYc hL₀ hYL₀ hYmem
     (by
-      have h := b.linearIndependent.map' V.subtype V.ker_subtype
-      rwa [show ⇑V.subtype ∘ ⇑b = fun i ↦ compactlySupportedDeRhamCohomology.mk I 1 ⟨_, hYmem i⟩
-        from funext fun i ↦ (hYb i).symm] at h) A hA hA₀ hcorr
+      -- In `H¹_c(M)`, the basis vectors of `V` are the classes of the `ι_(Y i) σ`.
+      have hb : ⇑V.subtype ∘ ⇑b = fun i ↦ compactlySupportedDeRhamCohomology.mk I 1 ⟨_, hYmem i⟩ :=
+        funext fun i ↦ by rw [Function.comp_apply, Submodule.subtype_apply, hYb]
+      exact hb ▸ b.linearIndependent.map' V.subtype V.ker_subtype) A hA hA₀ hcorr
   have hΨrefl := homotopicWith_inf_fixingSubgroup_orderedGlobalFlowDiffeotopy_refl hσc hY hYc A hA
     hA₀ hA₁ (s := (K ∪ L₀ ∪ L')ᶜ) fun x hx i ↦ hYL₀ i x fun h ↦ hx (.inl (.inr h))
   refine ⟨K ∪ L₀ ∪ L', _, F, (hK.union hL₀).union hL', subset_union_left.trans subset_union_left,
