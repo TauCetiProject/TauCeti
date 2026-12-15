@@ -24,6 +24,10 @@ observes a real reward. A trajectory is `ω : ℕ → ι × ℝ`, with arm `(ω 
   built by Mathlib's Ionescu–Tulcea construction `ProbabilityTheory.Kernel.trajMeasure` from the
   joint step `TauCeti.Bandit.envStep ρ π n`, which draws the next arm from the policy and then
   its reward from the environment.
+* `TauCeti.Bandit.lintegral_envLaw_reward` averages over the current reward with the history
+  and selected arm fixed.
+* `TauCeti.Bandit.lintegral_prod_range_envLaw_le_one` bounds the expectation of a product of
+  nonnegative factors whose averages over the current reward are at most one.
 * `TauCeti.Bandit.Policy.PlaysIn π S` says that the policy chooses, at every history, an arm in
   the prescribed set `S t ω`. When `ι` is countable with measurable singletons, under it the arm
   of every round lies in its set almost surely (`TauCeti.Bandit.ae_forall_mem_of_playsIn`).
@@ -195,6 +199,81 @@ theorem lintegral_envLaw_succ (n : ℕ) {f : ((_ : Iic n) → ι × ℝ) → ι 
     _ = ∫⁻ ω, ∫⁻ p, f (frestrictLe n ω) p ∂envStep ρ π n (frestrictLe n ω) ∂envLaw ρ π :=
         lintegral_map hf.lintegral_kernel_prod_right' (measurable_frestrictLe n)
     _ = _ := by simp_rw [hstep]
+
+/-- A nonnegative function of the past and the current arm and reward can be averaged
+first over the reward law of the selected arm. The trajectory argument of `f` may only
+read rounds strictly before `t`. -/
+theorem lintegral_envLaw_reward (t : ℕ) {f : (ℕ → ι × ℝ) → ι × ℝ → ℝ≥0∞}
+    (hf : Measurable (Function.uncurry f)) (hdep : ∀ p, DependsOn (fun ω ↦ f ω p) (Set.Iio t)) :
+    ∫⁻ ω, f ω (ω t) ∂envLaw ρ π =
+      ∫⁻ ω, ∫⁻ x, f ω ((ω t).1, x) ∂ρ t (ω t).1 ∂envLaw ρ π := by
+  obtain ⟨ω₀⟩ := nonempty_of_isProbabilityMeasure (envLaw ρ π)
+  cases t with
+  | zero =>
+    have h (ω : ℕ → ι × ℝ) (p : ι × ℝ) : f ω p = f ω₀ p := hdep p (by simp)
+    simp only [h]
+    rw [lintegral_envLaw_zero ρ π hf.of_uncurry_left,
+      ← envLaw_map_arm_zero ρ π, lintegral_map hf.of_uncurry_left.lintegral_kernel_prod_right'
+        (by fun_prop)]
+  | succ n =>
+    -- Complete each finite history arbitrarily. Predictability makes the completion irrelevant.
+    let F : (((_ : Iic n) → ι × ℝ) × ι) × ℝ → ℝ≥0∞ := fun p ↦
+      f (Function.updateFinset ω₀ (Iic n) p.1.1) (p.1.2, p.2)
+    have hF : Measurable F :=
+      hf.comp ((measurable_updateFinset.comp measurable_fst.fst).prodMk
+        (measurable_fst.snd.prodMk measurable_snd))
+    have heq (ω : ℕ → ι × ℝ) (a : ι) (x : ℝ) :
+        f ω (a, x) = F ((frestrictLe n ω, a), x) := by
+      apply hdep
+      intro i hi
+      have hi' : i ≤ n := Nat.le_of_lt_succ hi
+      simp [Function.updateFinset, hi']
+    have hpair (ω : ℕ → ι × ℝ) :
+        f ω (ω (n + 1)) = F ((frestrictLe n ω, (ω (n + 1)).1), (ω (n + 1)).2) :=
+      heq ω _ _
+    simp_rw [hpair, heq]
+    rw [← lintegral_map hF (by fun_prop), envLaw_map_history_arm_reward_succ,
+      Measure.lintegral_compProd hF,
+      lintegral_map hF.lintegral_kernel_prod_right' (by fun_prop)]
+    simp only [Kernel.prodMkLeft_apply]
+
+/-- A product of factors chosen from past rounds and evaluated at the current arm and
+reward has expectation at most one if each factor averages to at most one under the
+selected arm's reward law, almost surely. -/
+theorem lintegral_prod_range_envLaw_le_one (n : ℕ)
+    {f : ℕ → (ℕ → ι × ℝ) → ι × ℝ → ℝ≥0∞}
+    (hf : ∀ t < n, Measurable (Function.uncurry (f t)))
+    (hdep : ∀ t < n, ∀ p, DependsOn (fun ω ↦ f t ω p) (Set.Iio t))
+    (havg : ∀ t < n, ∀ᵐ ω ∂envLaw ρ π, ∫⁻ x, f t ω ((ω t).1, x) ∂ρ t (ω t).1 ≤ 1) :
+    ∫⁻ ω, ∏ t ∈ range n, f t ω (ω t) ∂envLaw ρ π ≤ 1 := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    let P (ω : ℕ → ι × ℝ) := ∏ t ∈ range n, f t ω (ω t)
+    have hP : Measurable P :=
+      (range n).measurable_prod fun t ht ↦
+        (hf t (Nat.lt_succ_of_lt (mem_range.mp ht))).comp
+          (measurable_id.prodMk (measurable_pi_apply t))
+    have hdP : DependsOn P (Set.Iio n) := by
+      intro ω ω' h
+      refine prod_congr rfl fun t ht ↦ ?_
+      have ht' := mem_range.mp ht
+      rw [h t ht']
+      exact hdep t (Nat.lt_succ_of_lt ht') _ fun i hi ↦ h i (lt_trans hi ht')
+    have hn := Nat.lt_succ_self n
+    have hstep := lintegral_envLaw_reward ρ π n (f := fun ω p ↦ P ω * f n ω p)
+      ((hP.comp measurable_fst).mul (hf n hn))
+      (fun p _ _ h ↦ congrArg₂ (· * ·) (hdP h) (hdep n hn p h))
+    simp_rw [prod_range_succ]
+    rw [hstep]
+    refine le_trans (b := ∫⁻ ω, P ω ∂envLaw ρ π) (lintegral_mono_ae ?_)
+      (ih (fun t ht ↦ hf t (ht.trans hn)) (fun t ht ↦ hdep t (ht.trans hn))
+        fun t ht ↦ havg t (ht.trans hn))
+    filter_upwards [havg n hn] with ω hω
+    have hm : Measurable fun x ↦ f n ω ((ω n).1, x) :=
+      (hf n hn).of_uncurry_left.comp measurable_prodMk_left
+    rw [lintegral_const_mul _ hm]
+    exact mul_le_of_le_one_right bot_le hω
 
 /-- Given the history through round `n`, the arm of round `n + 1` has the conditional law
 `π.next n`. -/

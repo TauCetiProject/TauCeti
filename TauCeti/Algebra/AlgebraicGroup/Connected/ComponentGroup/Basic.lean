@@ -16,16 +16,17 @@ public import TauCeti.RingTheory.FiniteType.PointSeparation
 /-!
 # The component group of an affine group
 
-Let `H` be the coordinate Hopf algebra of a finite-type affine group over an algebraically closed
-field. Its identity component is a normal closed subgroup, so the fppf quotient construction
-defines the component group sheaf `π₀(H) = H / H⁰`.
+Let `H` be the coordinate Hopf algebra of a finite-type affine group over a field. Its identity
+component is a normal closed subgroup, so the fppf quotient construction defines the component
+group sheaf `π₀(H) = H / H⁰`.
 
-On rational points, the corresponding pointwise quotient is canonically equivalent to the
-connected components of `Spec H`. The proof uses translation to identify two rational points
-modulo `H⁰` exactly when their kernel points lie in the same connected component. Every connected
-component contains a rational point: its component idempotent is non-nilpotent, so the affine
-Nullstellensatz detects it at an algebraically closed point. Consequently the rational component
-group is finite.
+Over an algebraically closed field, the corresponding pointwise quotient on rational points is
+canonically equivalent to the connected components of `Spec H`. The proof uses translation to
+identify two rational points modulo `H⁰` exactly when their kernel points lie in the same
+connected component, which holds over every field. Over an algebraically closed field every
+connected component contains a rational point: its component idempotent is non-nilpotent, so the
+affine Nullstellensatz detects it at an algebraically closed point. Consequently the rational
+component group is then finite.
 
 No representability is asserted here. Showing that the fppf quotient is represented by a finite
 étale group scheme is the remaining scheme-theoretic part of the component-group construction.
@@ -57,7 +58,7 @@ namespace TauCeti.FiniteTypeCommHopfAlgCat
 
 universe u
 
-variable {k : Type u} [Field k] [IsAlgClosed k]
+variable {k : Type u} [Field k]
 
 /-- The prime-spectrum point underlying a rational point of a finite-type affine group.
 
@@ -67,7 +68,6 @@ abbrev rationalKernelPoint (H : FiniteTypeCommHopfAlgCat.{u, u} k)
     (g : HopfAlgebra.points (R := k) (H := H) (CommAlgCat.of k k)) : PrimeSpectrum H :=
   AlgHom.kernelPoint g.ofConv
 
-omit [IsAlgClosed k] in
 /-- The prime-spectrum point underlying the identity rational point is the augmentation point. -/
 @[simp]
 theorem rationalKernelPoint_one (H : FiniteTypeCommHopfAlgCat.{u, u} k) :
@@ -76,14 +76,13 @@ theorem rationalKernelPoint_one (H : FiniteTypeCommHopfAlgCat.{u, u} k) :
   apply AlgHom.ext
   exact AlgHom.convOne_apply
 
-/-- The identity-component Hopf ideal is normal over an algebraically closed field. -/
+/-- The identity-component Hopf ideal of a finite-type affine group over a field is normal. -/
 theorem isNormal_identityComponentHopfIdeal (H : FiniteTypeCommHopfAlgCat.{u, u} k) :
-    (HopfAlgebra.identityComponentHopfIdeal (k := k) (H := H)).IsNormal := by
-  let : IsNoetherianRing H := Algebra.FiniteType.isNoetherianRing k H
-  exact HopfAlgebra.isNormal_identityComponentHopfIdeal (k := k) (H := H)
+    (HopfAlgebra.identityComponentHopfIdeal (k := k) (H := H)).IsNormal :=
+  HopfAlgebra.isNormal_identityComponentHopfIdeal (k := k) (H := H)
 
-/-- The component group fppf sheaf `H / H⁰` of a finite-type affine group over an algebraically
-closed field. Its representability by a finite étale group scheme is not asserted here. -/
+/-- The component group fppf sheaf `H / H⁰` of a finite-type affine group over a field. Its
+representability by a finite étale group scheme is not asserted here. -/
 noncomputable abbrev componentGroupFppfSheaf (H : FiniteTypeCommHopfAlgCat.{u, u} k) :=
   CommHopfAlgCat.fppfQuotientSheaf H.obj
     (HopfAlgebra.identityComponentHopfIdeal (k := k) (H := H))
@@ -164,7 +163,6 @@ theorem componentGroupPointsMk_eq_one_iff (H : FiniteTypeCommHopfAlgCat.{u, u} k
     (HopfAlgebra.identityComponentHopfIdeal (k := k) (H := H))
     (isNormal_identityComponentHopfIdeal H) (CommAlgCat.of k k) g
 
-omit [IsAlgClosed k] in
 /-- A rational point belongs to `H⁰(k)` exactly when its kernel point belongs to the identity
 component of `Spec H`. -/
 theorem mem_identityComponentPointsSubgroup_iff
@@ -179,7 +177,6 @@ theorem mem_identityComponentPointsSubgroup_iff
   rw [rationalKernelPoint_one]
   exact mem_range_identityComponentPointsHom_iff H g
 
-omit [IsAlgClosed k] in
 /-- The kernel point of `h` lies in the connected component of the kernel point of `g` exactly
 when the right quotient `h * g⁻¹` belongs to the identity-component subgroup. -/
 private theorem mem_connectedComponent_rationalKernelPoint_iff
@@ -256,7 +253,7 @@ theorem componentGroupPointsToConnectedComponents_mk
   rw [componentGroupPointsMk, CommHopfAlgCat.pointwiseQuotientMk_apply]
   rfl
 
-private theorem componentGroupPointsToConnectedComponents_surjective
+private theorem componentGroupPointsToConnectedComponents_surjective [IsAlgClosed k]
     (H : FiniteTypeCommHopfAlgCat.{u, u} k) :
     Function.Surjective (componentGroupPointsToConnectedComponents H) := by
   intro C
@@ -304,7 +301,7 @@ private theorem componentGroupPointsToConnectedComponents_injective
 
 /-- Over an algebraically closed field, the rational pointwise component group is canonically
 equivalent to the connected components of the prime spectrum. -/
-noncomputable def componentGroupPointsEquivConnectedComponents
+noncomputable def componentGroupPointsEquivConnectedComponents [IsAlgClosed k]
     (H : FiniteTypeCommHopfAlgCat.{u, u} k) :
     componentGroupPoints H ≃ ConnectedComponents (PrimeSpectrum H) :=
   Equiv.ofBijective (componentGroupPointsToConnectedComponents H)
@@ -314,7 +311,7 @@ noncomputable def componentGroupPointsEquivConnectedComponents
 /-- The canonical equivalence from the rational pointwise component group is the component map
 on elements. -/
 @[simp]
-theorem componentGroupPointsEquivConnectedComponents_apply
+theorem componentGroupPointsEquivConnectedComponents_apply [IsAlgClosed k]
     (H : FiniteTypeCommHopfAlgCat.{u, u} k) (q : componentGroupPoints H) :
     componentGroupPointsEquivConnectedComponents H q =
       componentGroupPointsToConnectedComponents H q :=
@@ -322,7 +319,7 @@ theorem componentGroupPointsEquivConnectedComponents_apply
 
 /-- The rational pointwise component group of a finite-type affine group over an algebraically
 closed field is finite. -/
-noncomputable instance instFiniteComponentGroupPoints
+noncomputable instance instFiniteComponentGroupPoints [IsAlgClosed k]
     (H : FiniteTypeCommHopfAlgCat.{u, u} k) : Finite (componentGroupPoints H) :=
   Finite.of_equiv (ConnectedComponents (PrimeSpectrum H))
     (componentGroupPointsEquivConnectedComponents H).symm

@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.Vortex.Flux.Moment
 public import TauCeti.Analysis.PDE.Vortex.ModulusBound
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
+import TauCeti.Analysis.Complex.Polynomial.ProdSub
 import TauCeti.Analysis.Normed.Ring.Multiset
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Exp.Shift
@@ -104,14 +105,17 @@ private theorem norm_prod_smul_sub_le {D : Multiset ℂ} {R ε : ℝ} (hε₀ : 
         _ ≤ ‖w - a₀‖ + ‖a₀‖ + ‖a‖ := (norm_sub_le _ _).trans (by gcongr; exact norm_add_le _ _)
     rw [hfac]
     nlinarith [hR a ha, hR a₀ ha₀, norm_nonneg (w - a₀), norm_nonneg (w - a)]
-  have hB : 0 ≤ ‖w - a₀‖ + 2 * R := by positivity
-  obtain ⟨D', rfl⟩ := Multiset.exists_cons_of_mem ha₀
-  have hrest := D'.norm_prod_map_le_pow_card (fun a ↦ (ε : ℂ) * w - ε * a) fun a ha ↦
-    hle a (Multiset.mem_cons_of_mem ha)
-  rw [Multiset.map_cons, Multiset.prod_cons, norm_mul, hfac, Multiset.card_cons, pow_succ',
-    mul_assoc]
+  -- Bound the product over the dilated points `ε D` by its factor at `ε a₀`.
+  have hD : (D.map fun a ↦ (ε : ℂ) * w - ε * a) =
+      ((D.map fun a ↦ (ε : ℂ) * a).map fun b ↦ (ε : ℂ) * w - b) := by
+    simp [Multiset.map_map]
+  rw [hD]
+  refine (norm_prod_sub_le_norm_sub_mul_pow (Multiset.mem_map_of_mem _ ha₀)
+    (B := ‖w - a₀‖ + 2 * R) (Multiset.forall_mem_map_iff.2 hle)).trans ?_
+  rw [Multiset.card_map, hfac, mul_assoc,
+    ← mul_pow_sub_one (Multiset.card_pos_iff_exists_mem.2 ⟨a₀, ha₀⟩).ne']
   have hd : ‖w - a₀‖ ≤ ‖w - a₀‖ + 2 * R := by linarith
-  exact mul_le_mul_of_nonneg_left (mul_le_mul hd hrest (norm_nonneg _) hB) hε₀
+  gcongr
 
 /-- **Pointwise domination.** Let `D` be a multiset of `m` points with `ε |a| ≤ R` for every
 `a ∈ D`, where `0 ≤ ε ≤ 1`, and let `u ≥ 0` be at most `K exp (-ρ / 4)` whenever `w` is at distance

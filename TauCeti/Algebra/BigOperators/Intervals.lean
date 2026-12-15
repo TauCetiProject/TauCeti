@@ -55,9 +55,10 @@ number of `1 ≤ j < K` with `n ≤ K N / j` and swapping the sums gives
 For `0 < n ≤ H`, each distance `k = |n - n'|` with `0 < n' ≤ H` lies in `[0, H)` and is taken
 by at most two `n'`, so `∑_{0 < n' ≤ H} w(|n - n'|) ≤ 2 w(0) + 2 ∑_{1 ≤ k ≤ H} w(k)` for `w ≥ 0`.
 A sum over `U < m ≤ 2 ^ J U` is the sum of its dyadic blocks `2 ^ j U < m ≤ 2 · 2 ^ j U`,
-`j < J`.
+`j < J`. The dyadic block `[2^k, 2^{k+1})` has `2^k` elements.
 For `x : ℤ → G` in an additive commutative group, the backward differences `x j - x (j - 1)`
-over `a < j ≤ b` telescope to `x b - x a`.
+over `a < j ≤ b` telescope to `x b - x a`; cut off after time `k`, they telescope to
+`x m - x a` with `m` the clamp of `k` to `[a, b]`.
 Products over the symmetric integer interval `[-N, N]` and over `[1 - N, N]`, which is symmetric
 about `1 / 2`, regroup into the pairs of indices exchanged by the symmetry, in any commutative
 monoid.
@@ -66,6 +67,7 @@ monoid.
 
 * `Finset.sum_Ioc_two_pow_mul_eq_sum_range`: the dyadic decomposition of a sum over
   `U < m ≤ 2 ^ J U`.
+* `Nat.card_Ico_two_pow`: the dyadic block `[2^k, 2^{k+1})` has `2^k` elements.
 * `Finset.sum_Ioc_eq_sum_range`: the sum over a natural interval `(m, n]` is a sum over
   `range (n - m)` shifted by `m + 1`, via `Finset.sum_Ico_eq_sum_range`.
 
@@ -87,6 +89,8 @@ monoid.
   `F j` over `c - a < j ≤ c` is the product (sum) of `F (c - k)` over `k < a`.
 * `Finset.prod_Ioc_add_eq_prod_range`, `Finset.sum_Ioc_add_eq_sum_range`: the product (sum) of
   `F j` over `c < j ≤ c + b` is the product (sum) of `F (c + k + 1)` over `k < b`.
+* `Finset.prod_Ioc_zero_eq_prod_range`, `Finset.sum_Ioc_zero_eq_sum_range`: the case `c = 0`, the
+  product (sum) of `F j` over `0 < j ≤ b` is the product (sum) of `F (k + 1)` over `k < b`.
 * `Finset.sum_Icc_neg_natCast_eq_sum_range`: the sum of `F j` over `-n ≤ j ≤ n` is the sum of
   `F (k - n)` over `k < 2 n + 1`.
 * `Finset.sum_Icc_neg_eq_sum_fin`, `Finset.sum_Ico_int_add_eq_sum_range`, and
@@ -130,6 +134,8 @@ monoid.
 * `Finset.sum_Ioc_ite_forall_Ico_eq_sub`: summing the increments `x j - x (j - 1)` over `(k, n]`
   for as long as a predicate has held since `k` telescopes to `x m - x k`, where `m` is the first
   index at which it fails, or `n`.
+* `Finset.sum_Ioc_ite_le_sub_sub_one`: the increments `x j - x (j - 1)` over `(a, b]`, cut off
+  after time `k`, telescope to `x m - x a`, where `m` is `k` clamped to `[a, b]`.
 * `Finset.prod_Icc_neg_natCast_succ`, `Finset.prod_Icc_one_sub_natCast_succ`: enlarging `N` by one
   multiplies the product over `Icc (-(N : ℤ)) N`, resp. `Icc (1 - (N : ℤ)) N`, by the two new
   factors.
@@ -315,6 +321,14 @@ theorem prod_Ioc_add_eq_prod_range {M : Type*} [CommMonoid M] (F : ℤ → M) (c
     ∏ j ∈ Ioc c (c + b), F j = ∏ k ∈ range b, F (c + k + 1) := by
   rw [Int.Ioc_eq_finset_map, add_sub_cancel_left, Int.toNat_natCast, prod_map]
   simp [add_right_comm c 1]
+
+/-- Reindexing an integer interval starting at `0`: the product of `F j` over `0 < j ≤ b` is the
+product of `F (k + 1)` over `k < b`. -/
+@[to_additive /-- Reindexing an integer interval starting at `0`: the sum of `F j` over
+`0 < j ≤ b` is the sum of `F (k + 1)` over `k < b`. -/]
+theorem prod_Ioc_zero_eq_prod_range {M : Type*} [CommMonoid M] (F : ℤ → M) (b : ℕ) :
+    ∏ j ∈ Ioc 0 (b : ℤ), F j = ∏ k ∈ range b, F ((k : ℤ) + 1) := by
+  simpa only [zero_add] using prod_Ioc_add_eq_prod_range F 0 b
 
 /-- Reindexing a centred integer interval: the sum of `F j` over `-n ≤ j ≤ n` is the sum of
 `F (k - n)` over `k < 2 n + 1`. -/
@@ -688,6 +702,18 @@ theorem sum_Ioc_ite_forall_Ico_eq_sub {G : Type*} [AddCommGroup G] (x : ℤ → 
     rw [mem_Ioc] at hj
     exact hPm (by omega) (h m (mem_Ico.2 ⟨hm.1, hj.1⟩))
 
+/-- Summing the backward differences `x j - x (j - 1)` over `a < j ≤ b`, cut off after time `k`,
+telescopes to `x m - x a`, where `m = max a (min k b)` is `k` clamped to `[a, b]` (and `m = a`
+when the interval is empty). -/
+theorem sum_Ioc_ite_le_sub_sub_one {G : Type*} [AddCommGroup G] (x : ℤ → G) (a b k : ℤ) :
+    ∑ j ∈ Ioc a b, (if j ≤ k then x j - x (j - 1) else 0) = x (max a (min k b)) - x a := by
+  rw [← sum_filter]
+  have hfilter : (Ioc a b).filter (· ≤ k) = Ioc a (max a (min k b)) := by
+    ext j
+    simp only [mem_filter, mem_Ioc]
+    omega
+  rw [hfilter, sum_Ioc_sub_sub_one x (le_max_left _ _)]
+
 /-- The product over `Icc (-(N + 1)) (N + 1)` is the product over `Icc (-N) N` times the two new
 factors. This is `Finset.prod_Icc_succ_eq_mul_endpoints` for a commutative monoid. -/
 @[to_additive /-- The sum over `Icc (-(N + 1)) (N + 1)` is the sum over `Icc (-N) N` plus the two
@@ -755,5 +781,10 @@ theorem sum_Icc_one_two_mul_sub_one (z : ℕ) :
     _ = ∑ j ∈ Finset.range z, (0 + 2 * j + 1) :=
       Finset.sum_congr rfl fun j _ ↦ by omega
     _ = z ^ 2 := by simpa only [zero_add, pow_two] using Finset.sum_range_add_two_mul 0 z
+
+/-- The dyadic block `[2^k, 2^{k+1})` has `2^k` elements. -/
+theorem card_Ico_two_pow (k : ℕ) : (Finset.Ico (2 ^ k) (2 ^ (k + 1))).card = 2 ^ k := by
+  rw [Nat.card_Ico, pow_succ]
+  omega
 
 end Nat

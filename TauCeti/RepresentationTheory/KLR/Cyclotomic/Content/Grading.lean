@@ -141,6 +141,14 @@ theorem compressAlgHom_mkAlgHom_contentIdempotent_mem_contentGradedPiece (ν : I
   exact IsIdempotentElem.compress_mem_grading _ _ (mkAlgHom_contentIdempotent_mem_gradedPiece P Λ ν)
     ha
 
+/-- The idempotent `e(i)` of a sequence, compressed to `R^Λ(ν)`, has degree zero. -/
+theorem compress_mkAlgHom_e_mem_contentGradedPiece (ν : I →₀ ℕ) (i : Fin n → I) :
+    (isIdempotentElem_mkAlgHom_contentIdempotent (Λ := Λ) ν).compress (mkAlgHom (e (P := P) i)) ∈
+      contentGradedPiece P Λ ν 0 := by
+  simpa only [IsIdempotentElem.compressAlgHom_apply] using
+    compressAlgHom_mkAlgHom_contentIdempotent_mem_contentGradedPiece P Λ ν
+      (mkAlgHom_e_mem_gradedPiece i)
+
 /-- Projection onto a fixed-content cyclotomic block preserves degrees. -/
 def contentProjection [Fact P.IsHomogeneous] (ν : I →₀ ℕ) :
     gradedPiece P n Λ →ₐᵍ[k] contentGradedPiece P Λ (n := n) ν := by

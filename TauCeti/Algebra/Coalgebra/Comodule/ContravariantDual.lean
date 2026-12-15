@@ -66,6 +66,8 @@ between them are Hopf algebra morphisms; the statements themselves are algebraic
 * `TauCeti.Comodule.contravariantDualEval`: when `θ ∘ S` is an involution, evaluation is a
   bijective comodule morphism from `M` to its double contravariant dual, and
   `TauCeti.Comodule.contravariantDualEval_naturality` is its naturality.
+* `TauCeti.Comodule.dualEval`: over a commutative Hopf algebra, evaluation is a comodule morphism
+  from `M` to its double dual, for the dual comodule structures.
 * `TauCeti.Comodule.baseChangeEvaluation_contravariantDual_endOfPoint`: for a bialgebra
   endomorphism `θ`, the action of a point `g` on the contravariant dual is adjoint to the action
   of the inverse of the point `g ∘ θ`, which in the group setting is the image of `g` under `τ`.
@@ -327,6 +329,44 @@ theorem contravariantDualEval_naturality {N : Type x} [AddCommMonoid N] [Module 
     contravariantDualEval_apply, LinearMap.comp_apply, Hom.coe_toLinearMap]
 
 end Eval
+
+/-! ### Biduality for the dual comodule -/
+
+section DualEval
+
+variable (R) (H : Type v) [CommSemiring H] [HopfAlgebra R H]
+variable (M : Type w) [AddCommMonoid M] [Module R M] [Comodule R H M]
+variable [Module.Finite R M] [Module.Projective R M]
+
+attribute [local instance] dual
+
+/-- **Biduality for the dual comodule.** Over a commutative Hopf algebra, evaluation is a morphism
+of comodules from a finite projective comodule `M` to its double dual, because the antipode of a
+commutative Hopf algebra is an involution. This is `TauCeti.Comodule.contravariantDualEval` for
+the identity of `H`, stated for the dual comodules themselves. -/
+def dualEval : Hom R H M (Module.Dual R (Module.Dual R M)) where
+  toLinearMap := Module.Dual.eval R M
+  map_coact := by
+    have happ := contravariantDualEval_apply (M := M) (CoalgHom.id R H) fun a ↦ by simp
+    -- The contravariant dual with respect to the identity is the dual, though not by `rfl`.
+    generalize contravariantDualEval (M := M) (CoalgHom.id R H) _ = E at happ
+    obtain ⟨f, hf⟩ := E
+    obtain rfl : f = Module.Dual.eval R M :=
+      LinearMap.ext fun m ↦ LinearMap.ext fun φ ↦ happ m φ
+    rwa [contravariantDual_id R H M, contravariantDual_id R H (Module.Dual R M)] at hf
+
+/-- The underlying linear map of the biduality morphism of the dual comodule is evaluation. -/
+@[simp]
+theorem dualEval_toLinearMap : (dualEval R H M).toLinearMap = Module.Dual.eval R M :=
+  (rfl)
+
+variable {M} in
+/-- The biduality morphism of the dual comodule is evaluation. -/
+@[simp]
+theorem dualEval_apply (m : M) (φ : Module.Dual R M) : dualEval R H M m φ = φ m :=
+  (rfl)
+
+end DualEval
 
 /-! ### The action of points -/
 
