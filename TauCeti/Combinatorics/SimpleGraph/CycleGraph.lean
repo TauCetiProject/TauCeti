@@ -56,6 +56,8 @@ the shorter of the two arcs joining them.
   graph on at most three vertices, and two for a longer cycle graph.
 * `SimpleGraph.cycleGraph.isEulerian_cycle` shows that the canonical walk around
   `cycleGraph (n + 3)` traverses every edge exactly once.
+* `SimpleGraph.forall_cycleGraph_adj_imp_iff`: a map `ψ : Fin (n + 2) → V` maps the edges of the
+  cycle to edges of `G` exactly when `ψ 0, ψ 1, …, ψ (n + 1), ψ 0` is a closed walk.
 * `SimpleGraph.Embedding.adj_cycleGraph_iff`: adjacency between the vertices of an induced cycle
   whose size differs from one, in terms of their positions.
 -/
@@ -295,6 +297,30 @@ theorem cycleGraph.isEulerian_cycle {n : ℕ} : (cycleGraph.cycle n).IsEulerian 
     ⟨cycleGraph.isCycle_cycle.isTrail, ?_⟩
   rw [cycleGraph.length_cycle, ← coe_edgeFinset, Set.encard_coe_eq_coe_finsetCard]
   exact_mod_cast (by omega : n + 3 = (cycleGraph (n + 3)).edgeFinset.card)
+
+/-- A map `ψ : Fin (n + 2) → V` maps the edges of the cycle `cycleGraph (n + 2)` to edges of `G`
+exactly when `ψ 0, ψ 1, …, ψ (n + 1), ψ 0` is a closed walk in `G`. -/
+theorem forall_cycleGraph_adj_imp_iff {V : Type*} {G : SimpleGraph V} {n : ℕ}
+    {ψ : Fin (n + 2) → V} :
+    (∀ a b, (cycleGraph (n + 2)).Adj a b → G.Adj (ψ a) (ψ b)) ↔
+      (∀ i : Fin (n + 1), G.Adj (ψ i.castSucc) (ψ i.succ)) ∧
+        G.Adj (ψ (Fin.last (n + 1))) (ψ 0) := by
+  refine ⟨fun h ↦ ⟨fun i ↦ h _ _ (cycleGraph_adj.2 (Or.inr ?_)),
+    h _ _ (cycleGraph_adj.2 (Or.inr ?_))⟩, fun ⟨h, hl⟩ a b hab ↦ ?_⟩
+  · rw [← Fin.coeSucc_eq_succ, add_sub_cancel_left]
+  · rw [← Fin.last_add_one, add_sub_cancel_left]
+  -- every `x` is adjacent to `x + 1` along `ψ`
+  have hstep (x : Fin (n + 2)) : G.Adj (ψ x) (ψ (x + 1)) := by
+    induction x using Fin.lastCases with
+    | last => rwa [Fin.last_add_one]
+    | cast i => rw [Fin.coeSucc_eq_succ]; exact h i
+  rcases cycleGraph_adj.1 hab with hab | hab
+  · rw [sub_eq_iff_eq_add'] at hab
+    rw [hab]
+    exact (hstep b).symm
+  · rw [sub_eq_iff_eq_add'] at hab
+    rw [hab]
+    exact hstep a
 
 end SimpleGraph
 
