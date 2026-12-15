@@ -67,7 +67,7 @@ theorem norm_qiuCoordinateFamily (j : Fin 4) : ‖qiuCoordinateFamily p q 𝕜 j
 
 /-- Each coefficient in a sum of distinct mixed-block coordinates is bounded by the sum's
 norm, independently of the order in which the coordinates were selected. -/
-theorem norm_coeff_le_sum_smul_qiuCoordinateFamily {n : ℕ} (i : Fin n ↪ Fin 4)
+theorem norm_coeff_le_norm_sum_smul_qiuCoordinateFamily {n : ℕ} (i : Fin n ↪ Fin 4)
     (a : Fin n → 𝕜) (j : Fin n) :
     ‖a j‖ ≤ ‖∑ k, a k • qiuCoordinateFamily p q 𝕜 (i k)‖ := by
   let L : Fin 4 →
@@ -82,7 +82,8 @@ theorem norm_coeff_le_sum_smul_qiuCoordinateFamily {n : ℕ} (i : Fin n ↪ Fin 
     simp [map_sum, map_smul, hL, i.injective.eq_iff]
   have hnorm (k : Fin 4)
       (w : WithLp p (WithLp q (𝕜 × 𝕜) × WithLp q (𝕜 × 𝕜))) : ‖L k w‖ ≤ ‖w‖ := by
-    fin_cases k
+    -- Normalize each selected coordinate functional before applying the coordinate bounds.
+    fin_cases k <;> dsimp only [L, ContinuousLinearMap.comp_apply, fstL_apply, sndL_apply]
     · exact (WithLp.norm_fst_le _ w.fst).trans (WithLp.norm_fst_le _ w)
     · exact (WithLp.norm_fst_le _ w.snd).trans (WithLp.norm_snd_le _ w)
     · exact (WithLp.norm_snd_le _ w.fst).trans (WithLp.norm_fst_le _ w)
@@ -91,7 +92,8 @@ theorem norm_coeff_le_sum_smul_qiuCoordinateFamily {n : ℕ} (i : Fin n ↪ Fin 
   exact hnorm _ _
 
 /-- The four-coordinate mixed block admits a finite Stein bound. -/
-theorem coordinateSteinBound_qiu_four : CoordinateSteinBound 𝕜 (qiuCoordinateFamily p q 𝕜) 4 := by
+theorem coordinateSteinBound_qiuCoordinateFamily_four :
+    CoordinateSteinBound 𝕜 (qiuCoordinateFamily p q 𝕜) 4 := by
   rw [coordinateSteinBound_iff]
   intro N μ _ F n i a
   have hn : n ≤ 4 := by simpa using Fintype.card_le_of_injective i i.injective
@@ -105,7 +107,7 @@ theorem coordinateSteinBound_qiu_four : CoordinateSteinBound 𝕜 (qiuCoordinate
       _ ≤ eLpNorm (a j) 1 μ := eLpNorm_condExp_le_eLpNorm _ le_rfl
       _ ≤ eLpNorm (a j) ∞ μ := eLpNorm_le_eLpNorm_of_exponent_le le_top
       _ ≤ _ := eLpNorm_mono_ae .of_discrete (.of_forall fun ω ↦
-        norm_coeff_le_sum_smul_qiuCoordinateFamily p q 𝕜 i (fun k ↦ a k ω) j)
+        norm_coeff_le_norm_sum_smul_qiuCoordinateFamily p q 𝕜 i (fun k ↦ a k ω) j)
   calc
     _ ≤ ∑ j : Fin n, eLpNorm
         (fun ω ↦ (μ[a j | F j] ω) • qiuCoordinateFamily p q 𝕜 (i j)) 1 μ := by
@@ -145,11 +147,9 @@ private theorem qiuStein_sum
 omit [Fact (1 ≤ p)] [Fact (1 ≤ q)] in
 private theorem qiuStein_condExp
     (z : WithLp p (WithLp q (𝕜 × 𝕜) × WithLp q (𝕜 × 𝕜))) (j : Fin 4) :
-    let μ : Measure (Fin 2) := uniformOn Set.univ
-    μ[qiuSteinCoefficients p q 𝕜 z j | qiuSteinFiltration j] =
+    (uniformOn Set.univ : Measure (Fin 2))[qiuSteinCoefficients p q 𝕜 z j | qiuSteinFiltration j] =
       fun ω ↦ if (j : ℕ) < 2 then (z.fst.fst + z.snd.fst) / 2
         else qiuSteinCoefficients p q 𝕜 z j ω := by
-  dsimp only
   by_cases hj : (j : ℕ) < 2
   · simp only [qiuSteinFiltration, hj, ↓reduceIte]
     rw [condExp_bot]
@@ -162,12 +162,11 @@ private theorem qiuStein_condExp
 
 private theorem qiuStein_condExp_sum
     (z : WithLp p (WithLp q (𝕜 × 𝕜) × WithLp q (𝕜 × 𝕜))) (ω : Fin 2) :
-    let μ : Measure (Fin 2) := uniformOn Set.univ
-    ∑ j : Fin 4, (μ[qiuSteinCoefficients p q 𝕜 z j | qiuSteinFiltration j] ω) •
-        qiuCoordinateFamily p q 𝕜 j =
+    ∑ j : Fin 4,
+      ((uniformOn Set.univ : Measure (Fin 2))[qiuSteinCoefficients p q 𝕜 z j |
+        qiuSteinFiltration j] ω) • qiuCoordinateFamily p q 𝕜 j =
       if ω = 0 then qiuProjection p q 𝕜 z
         else toLp p ((qiuProjection p q 𝕜 z).snd, (qiuProjection p q 𝕜 z).fst) := by
-  dsimp only
   simp_rw [qiuStein_condExp]
   rw [sum_smul_qiuCoordinateFamily]
   by_cases h : ω = 0 <;> simp [qiuSteinCoefficients, h, qiuProjection_apply]
@@ -210,7 +209,7 @@ theorem CoordinateSteinBound.norm_qiuProjection_le {C : ℝ≥0}
 
 /-- The mixed block's coordinate Stein constant is at least Qiu's projection norm,
 with no loss from probability normalization. -/
-theorem norm_qiuProjection_le_coordinateSteinConstant :
+theorem nnnorm_qiuProjection_le_coordinateSteinConstant :
     (‖qiuProjection p q 𝕜‖₊ : ℝ≥0∞) ≤
       coordinateSteinConstant 𝕜 (qiuCoordinateFamily p q 𝕜) := by
   rw [le_coordinateSteinConstant_iff]
@@ -218,10 +217,10 @@ theorem norm_qiuProjection_le_coordinateSteinConstant :
   exact_mod_cast hC.norm_qiuProjection_le p q 𝕜
 
 /-- Off the diagonal the mixed block's coordinate Stein constant is strictly above one. -/
-theorem one_lt_coordinateSteinConstant_qiu (hpq : p ≠ q) :
+theorem one_lt_coordinateSteinConstant_qiuCoordinateFamily (hpq : p ≠ q) :
     1 < coordinateSteinConstant 𝕜 (qiuCoordinateFamily p q 𝕜) := by
   have h : (1 : ℝ≥0∞) < ‖qiuProjection p q 𝕜‖₊ := by
     exact_mod_cast one_lt_norm_qiuProjection (𝕜 := 𝕜) hpq
-  exact h.trans_le (norm_qiuProjection_le_coordinateSteinConstant p q 𝕜)
+  exact h.trans_le (nnnorm_qiuProjection_le_coordinateSteinConstant p q 𝕜)
 
 end TauCeti
