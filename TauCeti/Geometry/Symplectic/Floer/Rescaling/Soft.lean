@@ -206,7 +206,7 @@ private theorem rescale_floer_solution (hω : ω.IsNondegenerate) {z₀ : ℝ ×
     exact image_subset_iff.2 fun w hw ↦ hball w hw
   refine ⟨hC, fun w hw ↦ (isComplexLinearMap_perturbedMFDeriv_rescale_iff ω hε.1.ne').2
     (hfl _ (hball w hw)), hcont, hω.integrableOn_and_setIntegral_floerEnergyDensity_rescale_le
-    measurableSet_ball hε.1 hsub (fun y hy x ↦ hJt y (ball_subset_closedBall hy) x) hfl hint hA⟩
+    hε.1 hsub (fun y hy x ↦ hJt y (ball_subset_closedBall hy) x) hfl hint hA⟩
 
 end Energy
 

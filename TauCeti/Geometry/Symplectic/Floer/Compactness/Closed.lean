@@ -131,18 +131,19 @@ theorem continuousOn_floerEnergyDensity_of_parametric {W : Set (P × (ℝ × ℝ
 /-- The energy density `ε² ρ(z + ε v)` of the rescaling `v ↦ u(z + ε v)` of a `C¹` map `u` on an
 open set `Ω`, for one member `K_p` of a family as in
 `continuousOn_floerEnergyDensity_of_parametric`, is continuous on every set `s` whose rescaled
-image `z + ε • s` lies in `Ω`, with `{p} × (z + ε • s) ⊆ W` for an open set `W`. -/
+image `z + ε • s` lies in `Ω` and in the open slice `{y | (p, y) ∈ W}`. -/
 theorem continuousOn_floerEnergyDensity_rescale_of_parametric {W : Set (P × (ℝ × ℝ))}
     {Ω s : Set (ℝ × ℝ)} {p : P} {u : ℝ × ℝ → M} {z : ℝ × ℝ} {ε : ℝ}
     (hXs : ∀ α, ContinuousOn (ω.hamiltonianVectorFieldInChartAt α (uncurry Ks))
       (W ×ˢ (extChartAt I α).target))
     (hXt : ∀ α, ContinuousOn (ω.hamiltonianVectorFieldInChartAt α (uncurry Kt))
       (W ×ˢ (extChartAt I α).target))
-    (hW : IsOpen W) (hΩ : IsOpen Ω) (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u Ω)
+    (hW : IsOpen ((fun y ↦ (p, y)) ⁻¹' W)) (hΩ : IsOpen Ω)
+    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u Ω)
     (hs : ∀ v ∈ s, z + ε • v ∈ Ω ∧ (p, z + ε • v) ∈ W) :
     ContinuousOn (fun v ↦ ε ^ 2 * ω.floerEnergyDensity (Ks p) (Kt p) u (z + ε • v)) s :=
   continuousOn_const.mul ((continuousOn_floerEnergyDensity_of_parametric hXs hXt
-    (hΩ.inter (hW.preimage (by fun_prop))) (fun _ hy ↦ hy.2) (hu.mono inter_subset_left)).comp
+    (hΩ.inter hW) (fun _ hy ↦ hy.2) (hu.mono inter_subset_left)).comp
       (by fun_prop) hs)
 
 end ParametricEnergy

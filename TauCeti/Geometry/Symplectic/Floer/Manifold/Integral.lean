@@ -349,11 +349,11 @@ theorem IsNondegenerate.integrableOn_floerEnergyDensity [FiniteDimensional ℝ E
   rfl
 
 /-- **Monotonicity of the energy in the domain, for a manifold target.** If `u` solves the Floer
-equation on a measurable set `t` for structures `J z` on `T_{u z} M` tamed by `ω`, with integrable
+equation on a set `t` for structures `J z` on `T_{u z} M` tamed by `ω`, with integrable
 energy density on `t`, then the energy over every `s ⊆ t` is at most the energy over `t`. The
 vector-space case is `SymplecticForm.setIntegral_floerEnergyDensity_mono_set`. -/
 theorem IsNondegenerate.setIntegral_floerEnergyDensity_mono_set (hω : ω.IsNondegenerate)
-    {s t : Set (ℝ × ℝ)} (hst : s ⊆ t) (ht : MeasurableSet t)
+    {s t : Set (ℝ × ℝ)} (hst : s ⊆ t)
     (hint : IntegrableOn (ω.floerEnergyDensity Ks Kt u) t)
     {J : (z : ℝ × ℝ) → AlmostComplexStructure (TangentSpace I (u z))}
     (hJ : ∀ z ∈ t, (hω.symplecticFormAt (u z)).Tames (J z))
@@ -361,7 +361,8 @@ theorem IsNondegenerate.setIntegral_floerEnergyDensity_mono_set (hω : ω.IsNond
       (ω.perturbedMFDeriv Ks Kt u z).toLinearMap) :
     ∫ z in s, ω.floerEnergyDensity Ks Kt u z ≤ ∫ z in t, ω.floerEnergyDensity Ks Kt u z :=
   setIntegral_mono_set hint
-    (ae_restrict_of_forall_mem ht fun z hz ↦ floerEnergyDensity_nonneg hω (hJ z hz) (h z hz))
+    ((ae_restrict_iff₀ (aestronglyMeasurable_const.nullMeasurableSet_le hint.1)).2
+      (ae_of_all _ fun z hz ↦ floerEnergyDensity_nonneg hω (hJ z hz) (h z hz)))
     (Filter.Eventually.of_forall hst)
 
 /-- **Changing the perturbation inside a compact region, for a manifold target.** Let `u` and two

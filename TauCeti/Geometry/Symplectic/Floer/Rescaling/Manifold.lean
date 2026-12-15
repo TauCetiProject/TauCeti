@@ -12,6 +12,7 @@ import TauCeti.Geometry.Manifold.ContMDiff.AddSmul
 import TauCeti.Geometry.Manifold.DifferentialForm.Continuity
 import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Geometry.Symplectic.Floer.Chart
+import TauCeti.Geometry.Symplectic.Floer.Manifold.Integral
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Limit
 import TauCeti.MeasureTheory.Integral.Bochner.Affine
 import TauCeti.MeasureTheory.Function.Jacobian.Plane
@@ -345,14 +346,14 @@ theorem lintegral_enorm_hamiltonianCurvature_rescale (ω : SmoothTwoForm I M) (h
 
 open Metric in
 /-- **The energy of a rescaled Floer solution.** Let `ω` be nondegenerate, and let `u` solve the
-Floer equation on a measurable set `Ω` for structures `J` tamed by `ω`, with integrable energy
+Floer equation on a set `Ω` for structures `J` tamed by `ω`, with integrable energy
 density of integral at most `A`, and let `B_{ε R}(c) ⊆ Ω` with `ε > 0`. The energy density of the
 rescaled map `w ↦ u(c + ε w)` for the rescaled perturbation `ε K(c + ε w)` on `B_R(0)` is integrable
 with integral at most `A`. -/
 theorem IsNondegenerate.integrableOn_and_setIntegral_floerEnergyDensity_rescale_le
     {ω : SmoothTwoForm I M} (hω : ω.IsNondegenerate)
     {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {Ω : Set (ℝ × ℝ)}
-    (hΩ : MeasurableSet Ω) {R A : ℝ} (hε : 0 < ε) (hsub : ball c (ε * R) ⊆ Ω)
+    {R A : ℝ} (hε : 0 < ε) (hsub : ball c (ε * R) ⊆ Ω)
     (hJt : ∀ y ∈ Ω, ∀ x, (hω.symplecticFormAt x).Tames (J y x))
     (hfl : ∀ y ∈ Ω, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J y (u y))
       (ω.perturbedMFDeriv Ks Kt u y).toLinearMap)
@@ -364,9 +365,8 @@ theorem IsNondegenerate.integrableOn_and_setIntegral_floerEnergyDensity_rescale_
         (fun w x ↦ ε * Kt (c + ε • w) x) (fun w ↦ u (c + ε • w)) w ≤ A := by
   obtain ⟨hi, he⟩ := ω.integrableOn_and_setIntegral_floerEnergyDensity_rescale_ball hε
     (hint.mono_set hsub)
-  have hnn := ae_restrict_of_forall_mem (μ := volume) hΩ fun y hy ↦
-    floerEnergyDensity_nonneg hω (hJt y hy _) (hfl y hy)
-  exact ⟨hi, he.le.trans ((setIntegral_mono_set hint hnn (Eventually.of_forall hsub)).trans hA)⟩
+  exact ⟨hi, he.le.trans ((hω.setIntegral_floerEnergyDensity_mono_set hsub hint
+    (fun y hy ↦ hJt y hy _) hfl).trans hA)⟩
 
 end Integral
 

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Compactness.Closed
 import TauCeti.Analysis.Complex.EquivRealProd
+import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Geometry.Manifold.ExtChartAt.Image
 import TauCeti.Geometry.Symplectic.Floer.Compactness.Annulus.Chart
 import TauCeti.MeasureTheory.Measure.Lebesgue.Complex
@@ -260,7 +261,7 @@ variable [I.Boundaryless] [CompactSpace M] {Ks Kt : ℝ × ℝ → M → ℝ}
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] in
 /-- The energy of a solution of the Floer equation over an annulus in its domain is nonnegative,
 since `J` is tamed by `ω`. -/
-theorem IsNondegenerate.setIntegral_floerEnergyDensity_annulus_nonneg
+private theorem IsNondegenerate.setIntegral_floerEnergyDensity_annulus_nonneg
     (hω : ω.IsNondegenerate) {O : Set (ℝ × ℝ)}
     (hJt : ∀ z ∈ O, ∀ x, (hω.symplecticFormAt x).Tames (J z x)) {u : ℝ × ℝ → M}
     {Ω : Set (ℝ × ℝ)} (hΩO : Ω ⊆ O)
@@ -583,6 +584,30 @@ private theorem IsNondegenerate.exists_pos_forall_mapsTo_and_norm_sub_lt_annulus
     hloc.mono_right fun x hx ↦ ⟨hx.1, closedBall_subset_closedBall (by linarith) hx.2⟩
   exact ⟨hS, fun w₁ hw₁ w₂ hw₂ ↦ (key _ le_rfl hS w₁ hw₁ w₂ hw₂).trans_le (min_le_right _ _)⟩
 
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] in
+/-- If the energies of a sequence of annuli and the squares of their outer scale parameters
+are bounded above by `1 / (n + 1)`, the energies and scales tend to zero. Tameness and the Floer
+equation give nonnegativity without regularity assumptions. -/
+private theorem IsNondegenerate.tendsto_setIntegral_annulus_and_tendsto_of_floer
+    (hω : ω.IsNondegenerate) {V : Set (ℝ × ℝ)}
+    (hJt : ∀ z ∈ V, ∀ x, (hω.symplecticFormAt x).Tames (J z x))
+    {u : ℕ → ℝ × ℝ → M} {Ω : ℕ → Set (ℝ × ℝ)} {w₀ : ℕ → ℂ} {a b : ℕ → ℝ}
+    (hΩV : ∀ n, Ω n ⊆ V)
+    (hfl : ∀ n, ∀ y ∈ Ω n, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J y (u n y))
+      (ω.perturbedMFDeriv Ks Kt (u n) y).toLinearMap)
+    (hAU : ∀ n, ∀ w ∈ {w : ℂ | a n / 4 ≤ ‖w - w₀ n‖ ∧ ‖w - w₀ n‖ ≤ 2 * b n},
+      equivRealProdCLM w ∈ Ω n)
+    (hE : ∀ n : ℕ, ∫ w in {w : ℂ | a n / 4 ≤ ‖w - w₀ n‖ ∧ ‖w - w₀ n‖ ≤ 2 * b n},
+      ω.floerEnergyDensity Ks Kt (u n) (equivRealProdCLM w) < 1 / (n + 1))
+    (hb : ∀ n : ℕ, b n ^ 2 < 1 / (n + 1)) :
+    Tendsto (fun n ↦ ∫ w in {w : ℂ | a n / 4 ≤ ‖w - w₀ n‖ ∧ ‖w - w₀ n‖ ≤ 2 * b n},
+      ω.floerEnergyDensity Ks Kt (u n) (equivRealProdCLM w)) atTop (𝓝 0) ∧
+      Tendsto b atTop (𝓝 0) := by
+  refine ⟨squeeze_zero (fun n ↦ hω.setIntegral_floerEnergyDensity_annulus_nonneg hJt
+    (hΩV n) (hfl n) (hAU n)) (fun n ↦ (hE n).le) tendsto_one_div_add_atTop_nhds_zero_nat, ?_⟩
+  exact Real.tendsto_sq_nhds_zero_iff.mp (squeeze_zero (fun n ↦ sq_nonneg (b n))
+    (fun n ↦ (hb n).le) tendsto_one_div_add_atTop_nhds_zero_nat)
+
 /-- **The neck estimates along a sequence.** Under the hypotheses on `ω`, `e`, `J`, `K_s`, `K_t`,
 `O` and `D` of `IsNondegenerate.exists_pos_forall_dist_lt_annulus_of_sq_lt`, let `uₙ` be `C³`
 solutions of the Floer equation on open sets `Ωₙ ⊆ D` containing the annuli
@@ -651,15 +676,11 @@ private theorem IsNondegenerate.exists_strictMono_annulus_of_lt_one_div
     (hecont.isClosedEmbedding he_inj).isInducing.tendsto_nhds_iff.2
       ((continuous_fst.tendsto _).comp hlim)
   have hz : Tendsto (fun k ↦ L' (p (σ k))) atTop (𝓝 z₁) := (continuous_snd.tendsto _).comp hlim
-  have hEσ := (squeeze_zero (fun n ↦ hω.setIntegral_floerEnergyDensity_annulus_nonneg hJt
-    ((hΩD n).trans hDO) (hfl n) (hAΩ n)) (fun n ↦ (hE n).le)
-      tendsto_one_div_add_atTop_nhds_zero_nat).comp hσ.tendsto_atTop
-  have hb2 := (squeeze_zero (fun n ↦ sq_nonneg (b n)) (fun n ↦ (hb n).le)
-    tendsto_one_div_add_atTop_nhds_zero_nat).comp hσ.tendsto_atTop
-  have hbσ : Tendsto (fun k ↦ b (σ k)) atTop (𝓝 0) := by
-    have h := hb2.sqrt
-    rw [Real.sqrt_zero] at h
-    exact h.congr fun k ↦ Real.sqrt_sq (by linarith [ha (σ k), hab (σ k)])
+  obtain ⟨hE₀, hb₀⟩ := hω.tendsto_setIntegral_annulus_and_tendsto_of_floer hJt
+    (fun n ↦ (hΩD n).trans hDO) hfl hAΩ hE hb
+  have hEσ := hE₀.comp hσ.tendsto_atTop
+  have hbσ : Tendsto (fun k ↦ b (σ k)) atTop (𝓝 0) := hb₀.comp hσ.tendsto_atTop
+  have hb2 : Tendsto (fun k ↦ b (σ k) ^ 2) atTop (𝓝 0) := by simpa using hbσ.pow 2
   -- **The chart at `q`**, with a radius `r` for which the estimates in the chart hold.
   obtain ⟨r, hr, hrt, hchart, δ₂, hδ₂, C₂, hcol⟩ :=
     hω.exists_pos_estimates_inChartAt hO hJ hXs hXt hJt q (hDO hz₁)
