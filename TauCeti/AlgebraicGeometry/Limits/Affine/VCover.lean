@@ -38,6 +38,8 @@ public theorem RingHom.IsVCover.exists_isLimit_spec_finitePresentation
   have : Nonempty Iᵒᵖ := hfil.nonempty.map Opposite.op
   let c := Scheme.Spec.mapCone (Cocone.mk _ s).op
   let t := (Scheme.Spec.mapCocone (Cone.mk _ p).op).ι
+  -- Unfolding `mapCone`, `mapCocone` and the opposite cones gives the two legs
+  -- `Spec.map (s.app i.unop)` and `Spec.map (p.app i.unop)`, respectively.
   have fac (i : Iᵒᵖ) : c.π.app i ≫ t.app i = Spec.map (CommRingCat.ofHom f) :=
     (Spec.map_comp _ _).symm.trans (congrArg Spec.map (hp i.unop).2)
   have hc : IsLimit c := isLimitOfPreserves Scheme.Spec hs.op
