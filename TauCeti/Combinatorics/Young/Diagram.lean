@@ -59,7 +59,9 @@ height `N` prepended: its cells are those of `μ` shifted `d` columns to the rig
 (`YoungDiagram.add_mem_iff_of_rowLen_eq_add`) together with the first `d` columns
 (`YoungDiagram.mem_of_rowLen_eq_add`), which have height `N`
 (`YoungDiagram.colLen_eq_of_rowLen_eq_add`), followed by the columns of `μ`
-(`YoungDiagram.colLen_add_of_rowLen_eq_add`).
+(`YoungDiagram.colLen_add_of_rowLen_eq_add`); when `μ` itself has no full columns, this identifies
+the cells of `μ` whose column length satisfies a predicate `p` with the cells of `ν` in non-full
+columns satisfying `p` (`YoungDiagram.card_filter_cells_colLen_of_rowLen_eq_add`).
 
 The file closes with the two degenerate shapes, at the bottom and at the top of the dominance
 order.  A diagram with at most one column has its cells described one row at a time by
@@ -457,6 +459,38 @@ theorem colLen_add_of_rowLen_eq_add (hμ : μ.colLen 0 ≤ N) (hν : ν.colLen 0
   eq_of_forall_lt_iff fun i => by
     rw [← mem_iff_lt_colLen, ← mem_iff_lt_colLen]
     exact add_mem_iff_of_rowLen_eq_add hμ hν h
+
+/-- Deleting `d` full columns of height `N` identifies the cells of `μ` whose column length
+satisfies `p` with the cells of `ν` whose column length satisfies `p` and is strictly less than
+`N`, provided `μ` itself has no column of height `N`. -/
+theorem card_filter_cells_colLen_of_rowLen_eq_add {p : ℕ → Prop} [DecidablePred p]
+    (hν : ν.colLen 0 ≤ N) (h : ∀ i < N, ν.rowLen i = μ.rowLen i + d)
+    (hμ : μ ≠ ⊥ → μ.colLen 0 < N) :
+    (μ.cells.filter fun x ↦ p (μ.colLen x.2)).card =
+      (ν.cells.filter fun x ↦ p (ν.colLen x.2) ∧ ν.colLen x.2 < N).card := by
+  have hμN : μ.colLen 0 ≤ N := by
+    by_cases hbot : μ = ⊥
+    · simp [hbot]
+    · exact (hμ hbot).le
+  refine Finset.card_nbij (fun x ↦ (x.1, x.2 + d)) (fun x hx ↦ ?_)
+    (fun ⟨i₁, j₁⟩ _ ⟨i₂, j₂⟩ _ heq ↦ by
+      simp only [Prod.mk.injEq, add_left_inj] at heq; exact Prod.ext heq.1 heq.2)
+    (fun y hy ↦ ?_)
+  · simp only [Finset.mem_coe, Finset.mem_filter, mem_cells] at hx ⊢
+    have hne : μ ≠ ⊥ := fun hbot ↦ notMem_bot x (hbot ▸ hx.1)
+    have hcol := colLen_add_of_rowLen_eq_add hμN hν h x.2
+    exact ⟨(add_mem_iff_of_rowLen_eq_add hμN hν h).mpr hx.1, hcol.symm ▸ hx.2,
+      hcol.symm ▸ (μ.colLen_anti 0 x.2 (Nat.zero_le _)).trans_lt (hμ hne)⟩
+  · simp only [Finset.mem_coe, Finset.mem_filter, mem_cells] at hy
+    have hd : d ≤ y.2 := by
+      by_contra hlt
+      exact hy.2.2.ne (colLen_eq_of_rowLen_eq_add hν h (not_le.mp hlt))
+    refine ⟨(y.1, y.2 - d), ?_, Prod.ext rfl (Nat.sub_add_cancel hd)⟩
+    simp only [Finset.mem_coe, Finset.mem_filter, mem_cells]
+    have hcol := colLen_add_of_rowLen_eq_add hμN hν h (y.2 - d)
+    rw [Nat.sub_add_cancel hd] at hcol
+    exact ⟨(add_mem_iff_of_rowLen_eq_add hμN hν h).mp
+      (by rw [Nat.sub_add_cancel hd]; exact hy.1), hcol ▸ hy.2.1⟩
 
 end FullColumns
 
