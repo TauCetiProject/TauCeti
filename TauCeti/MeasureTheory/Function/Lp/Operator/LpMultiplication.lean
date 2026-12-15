@@ -54,13 +54,17 @@ it splits as `1_{s ∪ t} f = 1_s f + 1_{t \ s} f`
 (`indicatorMultiplication_add_indicatorMultiplication_diff`), it restricts constant indicator
 classes (`indicatorMultiplication_indicatorConstLp`), it is a contraction
 (`norm_indicatorMultiplication_le`), so restricting an operator to a smaller set does not increase
-its norm (`norm_comp_indicatorMultiplication_mono_ae`), the `Lʳ` seminorm of `1_s f` is that
+its norm (`norm_comp_indicatorMultiplication_mono_ae`), the operators of two sets are at distance at
+least `1` when one set contains a subset of finite nonzero measure disjoint from the other
+(`one_le_norm_indicatorMultiplication_sub`), the `Lʳ` seminorm of `1_s f` is that
 of `f` on `s` (`eLpNorm_indicatorMultiplication`), the `p`-th powers of the `Lᵖ` norms add over
 almost disjoint sets for `p < ∞` (`norm_indicatorMultiplication_add_rpow_of_aedisjoint`), cutoffs
 along shrinking sets with empty intersection tend to zero (`tendsto_norm_indicatorMultiplication`)
 and cutoffs to their complements converge to the identity
 (`tendsto_indicatorMultiplication_compl`), cutoffs along `spanningSets μ` on a `σ`-finite space
-converge strongly to the identity (`tendsto_indicatorMultiplication_spanningSets`),
+converge strongly to the identity (`tendsto_indicatorMultiplication_spanningSets`), for
+`p < ∞` cutoffs along sets converging in symmetric-difference measure converge strongly
+(`tendsto_indicatorMultiplication_of_tendsto_measure_symmDiff`),
 almost-everywhere equal sets induce equal operators (`indicatorMultiplication_congr`) and
 conversely on finite-measure sets (`ae_eq_of_indicatorMultiplication_eq`,
 `indicatorMultiplication_inj`), and it is self-adjoint on `L²`
@@ -424,6 +428,36 @@ theorem norm_indicatorMultiplication_le (hs : MeasurableSet s) :
   opNorm_le_bound _ zero_le_one fun f ↦ by
     simpa only [one_mul] using norm_indicatorMultiplication_apply_le hs f
 
+/-- If `s` contains a measurable set `u` of finite nonzero measure disjoint from `t`, then on a
+nontrivial `E` the indicator multiplications of `s` and `t` are at operator-norm distance at
+least `1`: on the constant indicator classes of `u` the first acts as the identity and the second
+as zero. -/
+theorem one_le_norm_indicatorMultiplication_sub [Nontrivial E] {t u : Set α}
+    (hs : MeasurableSet s) (ht : MeasurableSet t) (hu : MeasurableSet u) (hus : u ⊆ s)
+    (hut : Disjoint u t) (hμu₀ : μ u ≠ 0) (hμu : μ u ≠ ∞) :
+    1 ≤ ‖(indicatorMultiplication 𝕜 p hs - indicatorMultiplication 𝕜 p ht :
+      Lp E p μ →L[𝕜] Lp E p μ)‖ := by
+  obtain ⟨v, hv⟩ := exists_ne (0 : E)
+  set f : Lp E p μ := indicatorConstLp p hu hμu v
+  have hfu : ∀ᵐ x ∂μ, x ∉ u → f x = 0 := by
+    filter_upwards [indicatorConstLp_coeFn (p := p) (hs := hu) (hμs := hμu) (c := v)] with x hx hxu
+    rw [hx, Set.indicator_of_notMem hxu]
+  have hs_f : indicatorMultiplication 𝕜 p hs f = f :=
+    indicatorMultiplication_eq_self_of_ae_notMem hs <| by
+      filter_upwards [hfu] with x hx hxs using hx fun hxu ↦ hxs (hus hxu)
+  have ht_f : indicatorMultiplication 𝕜 p ht f = 0 := by
+    refine indicatorMultiplication_eq_iff.mpr ?_
+    filter_upwards [hfu, Lp.coeFn_zero E p μ] with x hx h0
+    by_cases hxt : x ∈ t
+    · rw [Set.indicator_of_mem hxt, h0, hx (Set.disjoint_right.mp hut hxt), Pi.zero_apply]
+    · rw [Set.indicator_of_notMem hxt, h0, Pi.zero_apply]
+  have hf : 0 < ‖f‖ := norm_pos_iff.mpr <| by simp [f, hμu₀, hv]
+  refine le_of_mul_le_mul_right ?_ hf
+  calc 1 * ‖f‖ = ‖(indicatorMultiplication 𝕜 p hs - indicatorMultiplication 𝕜 p ht :
+        Lp E p μ →L[𝕜] Lp E p μ) f‖ := by
+        rw [sub_apply, hs_f, ht_f, sub_zero, one_mul]
+    _ ≤ _ := le_opNorm _ _
+
 /-- Restricting an operator on `Lᵖ` to the functions supported in a smaller set does not increase
 its norm: `‖T ∘ 1_s‖ ≤ ‖T ∘ 1_t‖` if `s ⊆ t` up to a null set. -/
 theorem norm_comp_indicatorMultiplication_mono_ae {F : Type*} [SeminormedAddCommGroup F]
@@ -527,6 +561,19 @@ theorem tendsto_indicatorMultiplication_spanningSets [SigmaFinite μ] (hp : p �
   refine .of_forall fun x ↦ tendsto_const_nhds.congr' ?_
   filter_upwards [eventually_mem_spanningSets μ x] with n hn
   exact (Set.indicator_of_mem hn _).symm
+
+open Filter Topology symmDiff in
+/-- **Cut-offs to converging sets.** For `p < ∞`, cutting a fixed `Lᵖ` class off to measurable sets
+`s i` gives classes converging to its cut-off to `t` as soon as the measures of the symmetric
+differences `s i ∆ t` tend to zero. Neither `μ` nor the sets need have finite measure. -/
+theorem tendsto_indicatorMultiplication_of_tendsto_measure_symmDiff (hp : p ≠ ∞) {ι : Type*}
+    {l : Filter ι} {s : ι → Set α} {t : Set α} (hs : ∀ i, MeasurableSet (s i))
+    (ht : MeasurableSet t) (h : Tendsto (fun i ↦ μ (s i ∆ t)) l (𝓝 0)) (f : Lp E p μ) :
+    Tendsto (fun i ↦ indicatorMultiplication 𝕜 p (hs i) f) l
+      (𝓝 (indicatorMultiplication 𝕜 p ht f)) := by
+  simp_rw [indicatorMultiplication_apply, TauCeti.linftyIndicator_smul_eq_toLp]
+  exact (Lp.memLp f).tendsto_toLp_indicator hp (fun i ↦ (hs i).nullMeasurableSet)
+    ht.nullMeasurableSet h
 
 end Indicator
 
