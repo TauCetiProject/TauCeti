@@ -57,10 +57,10 @@ private theorem exists_snoc (F : FiniteFlag E P S.X₁ n) (hS : E.Conflation S) 
       G.stages = F.stages.map (Subobject.map S.f).obj ++ [⊤] := by
   have := (E.isKernelCokernelPair S hS).mono_f
   let A : ComposableArrows (MonoOver S.X₂) n := F.filtration.toMonoOver ⋙ MonoOver.map S.f
-  let t : A.right ⟶ MonoOver.mk (𝟙 S.X₂) := MonoOver.homMk A.right.arrow (Category.comp_id _)
+  let t := MonoOver.leTop A.right
   let B := A.postcomp t
   have hB (i : Fin (n + 1)) : B.obj i.castSucc = A.obj i := A.postcomp_obj_castSucc t i
-  have last : B.obj (Fin.last (n + 1)) = MonoOver.mk (𝟙 S.X₂) := A.postcomp_obj_last t
+  have last : B.obj (Fin.last (n + 1)) = ⊤ := A.postcomp_obj_last t
   let L : Fin (n + 1) → C := Fin.snoc F.piece S.X₃
   have hL : List.ofFn (fun i ↦ toSkeleton (L i)) = F.factors ++ [toSkeleton S.X₃] := by
     rw [List.ofFn_succ', List.concat_eq_append]
@@ -69,8 +69,7 @@ private theorem exists_snoc (F : FiniteFlag E P S.X₁ n) (hS : E.Conflation S) 
       F.stages.map (Subobject.map S.f).obj ++ [⊤] := by
     rw [List.ofFn_succ', List.concat_eq_append, stages_def, List.map_ofFn]
     rw [Fin.succ_last, last]
-    have ht : Subobject.mk (MonoOver.mk (𝟙 S.X₂)).arrow = ⊤ :=
-      Subobject.mk_eq_top_of_isIso (𝟙 S.X₂)
+    have ht : Subobject.mk (⊤ : MonoOver S.X₂).arrow = ⊤ := (Subobject.top_eq_id _).symm
     rw [ht]
     refine congrArg (fun l ↦ l ++ [⊤]) (congrArg List.ofFn (funext fun i ↦ ?_))
     rw [Fin.succ_castSucc, hB]
@@ -79,7 +78,7 @@ private theorem exists_snoc (F : FiniteFlag E P S.X₁ n) (hS : E.Conflation S) 
   apply exists_of_steps B L
   · rw [← Fin.castSucc_zero (n := n + 1), hB]
     exact F.bottom
-  · rw [last, MonoOver.mk_arrow]
+  · rw [last, MonoOver.top_arrow]
     exact inferInstanceAs (IsIso (𝟙 S.X₂))
   · intro i
     cases i using Fin.lastCases with
@@ -89,10 +88,8 @@ private theorem exists_snoc (F : FiniteFlag E P S.X₁ n) (hS : E.Conflation S) 
       rw [hl]
       have := F.top
       let e := asIso (F.filtration.ι.app (Fin.last n))
-      let f := e.hom ≫ S.f
-      have w : f ≫ S.g = 0 := by simp [f]
-      exact ⟨MonoOver.homMk f (Category.comp_id _), S.g, w,
-        E.conflation_iso_hom_comp e hS, h⟩
+      have w : (e.hom ≫ S.f) ≫ S.g = 0 := by simp
+      exact ⟨t, S.g, w, E.conflation_iso_hom_comp e hS, h⟩
     | cast i =>
       rw [Fin.succ_castSucc, hB, hB]
       have hl : L i.castSucc = F.piece i := by simp [L]
@@ -151,8 +148,7 @@ lemma stages_one (F : FiniteFlag E P X 1) : F.stages = [⊤] := by
 
 /-- An object satisfying the factor property admits a one-step flag. -/
 noncomputable def single (E : TauCeti.ExactStructure C) (hX : P X) : FiniteFlag E P X 1 := by
-  let u : MonoOver.mk (0 : (0 : C) ⟶ X) ⟶ MonoOver.mk (𝟙 X) :=
-    MonoOver.homMk 0 (Category.comp_id _)
+  let u := MonoOver.leTop (MonoOver.mk (0 : (0 : C) ⟶ X))
   let F : Filtration X (Fin 2) := ⟨ComposableArrows.mk₁ u⟩
   let p (i : Fin 1) : F.obj i.succ ⟶ X := by
     obtain rfl := Subsingleton.elim i 0
@@ -171,8 +167,7 @@ noncomputable def single (E : TauCeti.ExactStructure C) (hX : P X) : FiniteFlag 
 @[simp]
 lemma filtration_single (E : TauCeti.ExactStructure C) (hX : P X) :
     (single E hX).filtration =
-      ⟨ComposableArrows.mk₁ (MonoOver.homMk (f := MonoOver.mk (0 : (0 : C) ⟶ X))
-        (g := MonoOver.mk (𝟙 X)) 0 (Category.comp_id _))⟩ := (rfl)
+      ⟨ComposableArrows.mk₁ (MonoOver.leTop (MonoOver.mk (0 : (0 : C) ⟶ X)))⟩ := (rfl)
 
 @[simp]
 lemma piece_single (E : TauCeti.ExactStructure C) (hX : P X) (i : Fin 1) :
