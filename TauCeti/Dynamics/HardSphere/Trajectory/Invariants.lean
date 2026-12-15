@@ -46,14 +46,10 @@ theorem IsTrajectory.apply_eq_apply_of_invariant {β : Type*}
     f (Z s) = f (Z t) := by
   refine hJ.isPreconnected.induction₂ (fun a b ↦ f (Z a) = f (Z b)) (fun a ha ↦ ?_)
     (fun _ _ _ _ _ _ h₁ h₂ ↦ h₁.trans h₂) (fun _ _ _ _ h ↦ h.symm) hs ht
-  have hJa : J = J ∩ Iio a ∪ J ∩ Ici a := by
-    rw [← inter_union_distrib_left, Iio_union_Ici, inter_univ]
-  rw [hJa, nhdsWithin_union, eventually_sup]
-  constructor
-  · filter_upwards [hZ.eventually_eq_freeFlow_contactScatter_nhdsWithin_Iio hJ ha] with r hr
-    rw [hr, hfS, hfσ]
-  · filter_upwards [hZ.eventually_eq_freeFlow_nhdsWithin_Ici hJ ha] with r hr
-    rw [hr, hfS]
+  filter_upwards [hZ.eventually_eq_freeFlow_nhdsWithin hJ ha] with r hr
+  rw [hr, hfS]
+  split_ifs
+  exacts [(hfσ _).symm, rfl]
 
 /-- **Conservation of momentum**: the total momentum is constant along a trajectory on an
 order-connected set of times. -/

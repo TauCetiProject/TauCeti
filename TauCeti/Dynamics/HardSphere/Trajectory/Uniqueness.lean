@@ -48,19 +48,12 @@ when they agree at `t`. -/
 theorem IsTrajectory.eventually_eq_iff (hZ : IsTrajectory d ε J Z)
     (hZ' : IsTrajectory d ε J Z') (hJ : J.OrdConnected) {t : ℝ} (ht : t ∈ J) :
     ∀ᶠ r in 𝓝[J] t, Z r = Z' r ↔ Z t = Z' t := by
-  have hJt : J = J ∩ Iio t ∪ J ∩ Ici t := by
-    rw [← inter_union_distrib_left, Iio_union_Ici, inter_univ]
-  rw [hJt, nhdsWithin_union, eventually_sup]
-  constructor
-  · filter_upwards [hZ.eventually_eq_freeFlow_contactScatter_nhdsWithin_Iio hJ ht,
-      hZ'.eventually_eq_freeFlow_contactScatter_nhdsWithin_Iio hJ ht] with r hr hr'
-    rw [hr, hr', ← Flow.toHomeomorph_apply, ← Flow.toHomeomorph_apply,
-      ((freeFlow d X N).toHomeomorph (r - t)).injective.eq_iff,
-      (contactScatter_involutive ε).injective.eq_iff]
-  · filter_upwards [hZ.eventually_eq_freeFlow_nhdsWithin_Ici hJ ht,
-      hZ'.eventually_eq_freeFlow_nhdsWithin_Ici hJ ht] with r hr hr'
-    rw [hr, hr', ← Flow.toHomeomorph_apply, ← Flow.toHomeomorph_apply,
-      ((freeFlow d X N).toHomeomorph (r - t)).injective.eq_iff]
+  filter_upwards [hZ.eventually_eq_freeFlow_nhdsWithin hJ ht,
+    hZ'.eventually_eq_freeFlow_nhdsWithin hJ ht] with r hr hr'
+  rw [hr, hr', ← Flow.toHomeomorph_apply, ← Flow.toHomeomorph_apply,
+    ((freeFlow d X N).toHomeomorph (r - t)).injective.eq_iff]
+  split_ifs
+  exacts [(contactScatter_involutive ε).injective.eq_iff, Iff.rfl]
 
 /-- **Uniqueness of hard-sphere trajectories**: two trajectories on an order-connected set of
 times `J` that agree at one time of `J` agree on `J`, for every diameter `ε`. -/

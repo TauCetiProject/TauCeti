@@ -34,7 +34,11 @@ On an order-connected `J`, a trajectory is a free motion just after each time `t
 `Z(r) = S_{r − t} Z(t)` (`TauCeti.HardSphere.IsTrajectory.eventually_eq_freeFlow_nhdsWithin_Ici`),
 and just before it the free motion of the scattered state, `Z(r) = S_{r − t}(σ_M Z(t))`
 (`TauCeti.HardSphere.IsTrajectory.eventually_eq_freeFlow_contactScatter_nhdsWithin_Iio`), where
-`S` is the free flow. A free motion that stays strictly separated is a trajectory
+`S` is the free flow; `TauCeti.HardSphere.IsTrajectory.eventually_eq_freeFlow_nhdsWithin` combines
+the two. Consequently, positions are continuous
+(`TauCeti.HardSphere.IsTrajectory.continuousOn_fst`), and a trajectory without contacts after a
+time `s` is the free motion of its state at `s` (`TauCeti.HardSphere.IsTrajectory.eq_freeFlow`).
+A free motion that stays strictly separated is a trajectory
 (`TauCeti.HardSphere.isTrajectory_freeFlow`).
 
 ## References
@@ -119,6 +123,14 @@ private theorem IsTrajectory.exists_snd_eq_nhdsNE (hZ : IsTrajectory d ε J Z) :
     with r hr hr' hrT
   exact hr ⟨hrT, hr'⟩
 
+/-- A velocity that a path eventually has along a nontrivial filter is the velocity of the limit
+of the path along that filter. -/
+private theorem snd_eq_of_tendsto {ι Y V : Type*} [TopologicalSpace Y] [TopologicalSpace V]
+    [T2Space V] {l : Filter ℝ} [l.NeBot] {Z : ℝ → ι → Y × V} {W : ι → Y × V} {v : V} {i : ι}
+    (hZ : Tendsto Z l (𝓝 W)) (hv : ∀ᶠ q in l, (Z q i).2 = v) : v = (W i).2 :=
+  tendsto_nhds_unique (tendsto_const_nhds.congr' (hv.mono fun _ h ↦ h.symm))
+    ((continuous_snd.tendsto _).comp (tendsto_pi_nhds.1 hZ i))
+
 /-- **Free motion after each time**: just after a time `t` of an order-connected `J`, a trajectory
 is the free motion of its state at `t`, `Z(r) = S_{r − t} Z(t)`. -/
 theorem IsTrajectory.eventually_eq_freeFlow_nhdsWithin_Ici (hZ : IsTrajectory d ε J Z)
@@ -138,16 +150,11 @@ theorem IsTrajectory.eventually_eq_freeFlow_nhdsWithin_Ici (hZ : IsTrajectory d 
     hT _ hI ordConnected_Ioc (disjoint_left.2 fun q hq ↦ hu ⟨hq.1, hq.2.trans_lt hru⟩) q hq r
       ⟨htr, le_rfl⟩
   -- by right-continuity they are the velocities at `t`
-  have hv : ∀ i, (Z r i).2 = (Z t i).2 := by
-    have : (𝓝[J ∩ Ioi t] t).NeBot := by
-      have : (𝓝[Ioo t r] t).NeBot := by rw [nhdsWithin_Ioo_eq_nhdsGT htr]; infer_instance
-      exact this.mono (nhdsWithin_mono _ fun q hq ↦ ⟨hI (Ioo_subset_Ioc_self hq), hq.1⟩)
-    intro i
-    have hev : ∀ᶠ q in 𝓝[J ∩ Ioi t] t, (Z r i).2 = (Z q i).2 := by
-      filter_upwards [inter_mem_nhdsWithin (J ∩ Ioi t) (Iio_mem_nhds htr)] with q hq
-      exact (hconst q ⟨hq.1.2, hq.2.le⟩ i).symm
-    exact tendsto_nhds_unique (tendsto_const_nhds.congr' hev)
-      ((continuous_snd.tendsto _).comp (tendsto_pi_nhds.1 (hZ.continuousWithinAt_Ioi t ht) i))
+  have hv (i : Fin N) : (Z r i).2 = (Z t i).2 :=
+    snd_eq_of_tendsto (l := 𝓝[>] t)
+      ((hZ.continuousWithinAt_Ioi t ht).tendsto.mono_left (nhdsWithin_le_of_mem
+        (mem_of_superset (Ioo_mem_nhdsGT htr) fun q hq ↦ ⟨hI (Ioo_subset_Ioc_self hq), hq.1⟩)))
+      (eventually_of_mem (Ioo_mem_nhdsGT htr) fun q hq ↦ hconst q (Ioo_subset_Ioc_self hq) i)
   funext i
   rw [freeFlow_apply]
   refine Prod.ext ?_ (hv i)
@@ -174,24 +181,77 @@ theorem IsTrajectory.eventually_eq_freeFlow_contactScatter_nhdsWithin_Iio
     hT _ hI ordConnected_Ico (disjoint_left.2 fun q hq ↦ hu ⟨hur.trans_le hq.1, hq.2⟩) q hq r
       ⟨le_rfl, hrt⟩
   -- by the left limit they are the scattered velocities at `t`
-  have hv : ∀ i, (Z r i).2 = (contactScatter d ε (Z t) i).2 := by
-    have : (𝓝[J ∩ Iio t] t).NeBot := by
-      have : (𝓝[Ioo r t] t).NeBot := by rw [nhdsWithin_Ioo_eq_nhdsLT hrt]; infer_instance
-      exact this.mono (nhdsWithin_mono _ fun q hq ↦ ⟨hI (Ioo_subset_Ico_self hq), hq.2⟩)
-    intro i
-    have hev : ∀ᶠ q in 𝓝[J ∩ Iio t] t, (Z r i).2 = (Z q i).2 := by
-      filter_upwards [inter_mem_nhdsWithin (J ∩ Iio t) (Ioi_mem_nhds hrt)] with q hq
-      exact (hconst q ⟨hq.2.le, hq.1.2⟩ i).symm
-    exact tendsto_nhds_unique (tendsto_const_nhds.congr' hev)
-      ((continuous_snd.tendsto _).comp (tendsto_pi_nhds.1 (hZ.tendsto_contactScatter t ht) i))
+  have hv (i : Fin N) : (Z r i).2 = (contactScatter d ε (Z t) i).2 :=
+    snd_eq_of_tendsto (l := 𝓝[<] t)
+      ((hZ.tendsto_contactScatter t ht).mono_left (nhdsWithin_le_of_mem
+        (mem_of_superset (Ioo_mem_nhdsLT hrt) fun q hq ↦ ⟨hI (Ioo_subset_Ico_self hq), hq.2⟩)))
+      (eventually_of_mem (Ioo_mem_nhdsLT hrt) fun q hq ↦ hconst q (Ioo_subset_Ico_self hq) i)
   funext i
   rw [freeFlow_apply]
   refine Prod.ext ?_ (hv i)
   have hx := hZ.fst_eq_add_cover_integral r hrJ t ht hrt.le i
   rw [intervalIntegral.integral_congr_Ioo_of_le (g := fun _ ↦ (Z r i).2) hrt.le
       fun q hq ↦ hconst q (Ioo_subset_Ico_self hq) i, intervalIntegral.integral_const] at hx
-  rw [contactScatter_fst, ← hv i, hx, add_assoc, ← map_add, ← add_smul,
-    sub_add_sub_cancel', sub_self, zero_smul, map_zero, add_zero]
+  rw [contactScatter_fst, ← hv i, hx]
+  -- the two displacements add up to `(t - r) + (r - t) = 0`
+  simp [add_assoc, ← map_add, ← add_smul]
+
+/-- **Free motion around each time**: near a time `t` of an order-connected `J`, a trajectory is
+the free motion of its state at `t` after `t` and of the contact scattering of that state before
+`t`. -/
+theorem IsTrajectory.eventually_eq_freeFlow_nhdsWithin (hZ : IsTrajectory d ε J Z)
+    (hJ : J.OrdConnected) {t : ℝ} (ht : t ∈ J) :
+    ∀ᶠ r in 𝓝[J] t,
+      Z r = freeFlow d X N (r - t) (if r < t then contactScatter d ε (Z t) else Z t) := by
+  rw [← nhdsWithinLT_sup_nhdsWithinGE, eventually_sup]
+  constructor
+  · filter_upwards [hZ.eventually_eq_freeFlow_contactScatter_nhdsWithin_Iio hJ ht,
+      self_mem_nhdsWithin] with r hr hrt
+    rwa [ite_eq_left (show r < t from hrt.2)]
+  · filter_upwards [hZ.eventually_eq_freeFlow_nhdsWithin_Ici hJ ht, self_mem_nhdsWithin]
+      with r hr hrt
+    rwa [ite_eq_right (not_lt.2 hrt.2)]
+
+/-- **Free motion between contacts**: on an order-connected `J`, a trajectory that has no contact
+at the times of `J` after `s` is the free motion of its state at `s` from `s` on,
+`Z(t) = S_{t − s} Z(s)`. Restrict a trajectory with `TauCeti.HardSphere.IsTrajectory.mono` to
+apply this on an interval free of contacts. -/
+theorem IsTrajectory.eq_freeFlow (hZ : IsTrajectory d ε J Z) (hJ : J.OrdConnected) {s : ℝ}
+    (hs : s ∈ J) (hc : ∀ q ∈ J, s < q → contactPairs ε (Z q) = ∅) {t : ℝ} (ht : t ∈ J)
+    (hst : s ≤ t) : Z t = freeFlow d X N (t - s) (Z s) := by
+  -- `S_{-r} Z(r)` is locally constant on the times of `J` from `s` on
+  have hK : (J ∩ Ici s).OrdConnected := hJ.inter ordConnected_Ici
+  have key : freeFlow d X N (-s) (Z s) = freeFlow d X N (-t) (Z t) := by
+    refine hK.isPreconnected.induction₂ (fun a b ↦ freeFlow d X N (-a) (Z a) =
+      freeFlow d X N (-b) (Z b)) (fun a ha ↦ ?_) (fun _ _ _ _ _ _ h₁ h₂ ↦ h₁.trans h₂)
+      (fun _ _ _ _ h ↦ h.symm) ⟨hs, le_rfl⟩ ⟨ht, hst⟩
+    filter_upwards [nhdsWithin_mono a inter_subset_left
+      (hZ.eventually_eq_freeFlow_nhdsWithin hJ ha.1), self_mem_nhdsWithin] with r hr hrK
+    rw [hr, ← Flow.map_add, show -r + (r - a) = -a by ring]
+    split_ifs with hra
+    · rw [contactScatter_of_contactPairs_eq_empty (hc a ha.1 (hrK.2.trans_lt hra))]
+    · rfl
+  rw [sub_eq_add_neg, Flow.map_add, key, ← Flow.map_add, add_neg_cancel, Flow.map_zero_apply]
+
+/-- **Continuity of positions**: along a trajectory on an order-connected `J`, every position is
+continuous on `J`. -/
+theorem IsTrajectory.continuousOn_fst (hZ : IsTrajectory d ε J Z) (hJ : J.OrdConnected)
+    (i : Fin N) : ContinuousOn (fun t ↦ (Z t i).1) J := by
+  intro t ht
+  rw [ContinuousWithinAt, ← nhdsWithinLT_sup_nhdsWithinGE, tendsto_sup]
+  have hS (W : Fin N → X × EuclideanSpace ℝ (Fin d)) :
+      Continuous fun r ↦ (freeFlow d X N (r - t) W i).1 :=
+    ((continuous_apply i).comp
+      ((freeFlow d X N).continuous (continuous_id.sub continuous_const) continuous_const)).fst
+  constructor
+  · exact (hS _).continuousWithinAt.congr_of_eventuallyEq
+      ((hZ.eventually_eq_freeFlow_contactScatter_nhdsWithin_Iio hJ ht).mono fun _ hr ↦
+        congrArg (fun W ↦ (W i).1) hr)
+      (by rw [sub_self, Flow.map_zero_apply, contactScatter_fst])
+  · exact (hS _).continuousWithinAt.congr_of_eventuallyEq
+      ((hZ.eventually_eq_freeFlow_nhdsWithin_Ici hJ ht).mono fun _ hr ↦
+        congrArg (fun W ↦ (W i).1) hr)
+      (by rw [sub_self, Flow.map_zero_apply])
 
 /-- **Free motion without contacts is a trajectory**: a free motion whose configurations are
 strictly separated at every time of `J` is a trajectory on `J`. -/
