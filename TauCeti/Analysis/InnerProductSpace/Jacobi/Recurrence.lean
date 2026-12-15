@@ -29,11 +29,14 @@ first kind `pₙ` and of the second kind `qₙ` satisfy
 
 ## Main statements
 
-* `TauCeti.JacobiMatrix.firstKind_eq_monicThreeTerm`: `pₙ = (a₀ ⋯ aₙ₋₁)⁻¹ Pₙ` and
+* `TauCeti.JacobiMatrix.firstKind_eq_C_mul_monicThreeTerm`,
+  `TauCeti.JacobiMatrix.secondKind_eq_C_mul_corecursive`, and their conjunction
+  `TauCeti.JacobiMatrix.firstKind_eq_monicThreeTerm`: `pₙ = (a₀ ⋯ aₙ₋₁)⁻¹ Pₙ` and
   `qₙ = (a₀ ⋯ aₙ₋₁)⁻¹ Qₙ`, where `Pₙ = Polynomial.monicThreeTerm b β n`,
   `Qₙ = Polynomial.corecursive b β n` and `βₖ = aₖ₋₁²`, for every real sequence `a`.
 * `TauCeti.JacobiMatrix.jacobiExpr_firstKindSeq`: `τ p_z = z p_z` and `τ q_z = e₀ + z q_z`
-  when no `aₙ` vanishes.
+  when no `aₙ` vanishes; `TauCeti.JacobiMatrix.jacobiExpr_firstKindSeq_apply` and
+  `TauCeti.JacobiMatrix.jacobiExpr_secondKindSeq_apply` give them at an index `k` with `aₖ ≠ 0`.
 * `TauCeti.JacobiMatrix.sum_jacobiExpr_mul_sub`: the Green sum
   `∑_{k ≤ n} ((τ γ)ₖ βₖ - γₖ (τ β)ₖ) = W(γ, β)ₙ`.
 * `TauCeti.JacobiMatrix.wronskian_secondKindSeq_firstKindSeq`: the Wronskian of the two kinds,
@@ -241,7 +244,7 @@ theorem firstKind_eq_monicThreeTerm (a b : ℕ → ℝ) (n : ℕ) :
 
 /-! ### The eigen-relations -/
 
-/-- The value at `k` of `τ p_z = z p_z`; only `a k ≠ 0` is used. -/
+/-- The eigen-relation of the first kind at one index: `(τ p_z)ₖ = z pₖ(z)` when `aₖ ≠ 0`. -/
 theorem jacobiExpr_firstKindSeq_apply {a : ℕ → ℝ} {k : ℕ} (hk : a k ≠ 0) (b : ℕ → ℝ) (z : ℂ) :
     jacobiExpr a b (firstKindSeq a b z) k = z * firstKindSeq a b z k := by
   have hk' : (a k : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hk
@@ -252,7 +255,8 @@ theorem jacobiExpr_firstKindSeq_apply {a : ℕ → ℝ} {k : ℕ} (hk : a k ≠ 
   · rw [jacobiExpr_apply, jacobiSeq_succ, firstKindSeq_add_two, mul_inv_cancel_left₀ hk']
     ring
 
-/-- The value at `k` of `τ q_z = e₀ + z q_z`; only `a k ≠ 0` is used. -/
+/-- The eigen-relation of the second kind at one index: `(τ q_z)ₖ = (e₀)ₖ + z qₖ(z)` when
+`aₖ ≠ 0`. -/
 theorem jacobiExpr_secondKindSeq_apply {a : ℕ → ℝ} {k : ℕ} (hk : a k ≠ 0) (b : ℕ → ℝ)
     (z : ℂ) :
     jacobiExpr a b (secondKindSeq a b z) k =
@@ -311,13 +315,16 @@ section Checks
 
 variable (a b : ℕ → ℝ)
 
+-- Check: `τe₀ = (b₀, a₀, 0, …)`, at the indices 0 and 1.
 example : jacobiExpr a b (Pi.single 0 1) 0 = b 0 ∧ jacobiExpr a b (Pi.single 0 1) 1 = a 0 := by
   simp
 
+-- Check: `W(γ, γ)ₙ = 0` for every sequence `γ`.
 example (γ : ℕ → ℂ) (n : ℕ) : wronskian a γ γ n = 0 := by
   rw [wronskian_def]
   ring
 
+-- Check: `q₂ = (X - b₁)/(a₀a₁)`.
 example : secondKind a b 2 = C (a 0 * a 1)⁻¹ * (X - C (b 1)) := by
   rw [secondKind_add_two a b 0, secondKind_one, secondKind_zero, mul_inv_rev, C_mul]
   ring
