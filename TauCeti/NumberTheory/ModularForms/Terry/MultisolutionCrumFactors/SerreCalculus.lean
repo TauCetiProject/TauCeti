@@ -286,7 +286,7 @@ theorem normalizedDerivOfComplex_mdifferentiableOn {F : ℍ → ℂ} {U : Set �
   have hzV : (z : ℂ) ∈ V := ⟨z, hz, rfl⟩
   apply (hDc.differentiableAt (hV.mem_nhds hzV)).congr_of_eventuallyEq
   filter_upwards [hV.mem_nhds hzV] with w hw
-  obtain ⟨u, hu, rfl⟩ := hw
+  obtain ⟨u, _hu, rfl⟩ := hw
   simp [Derivative.normalizedDerivOfComplex, Function.comp_apply,
     UpperHalfPlane.ofComplex_apply]
 
@@ -420,7 +420,7 @@ theorem serreIterate_slash_equivariantOn (k : ℤ) {F : ℍ → ℂ} {U : Set �
   intro j
   induction j with
   | zero =>
-      intro z hz
+      intro z _hz
       simp only [serreIterate_zero, Nat.cast_zero, mul_zero, add_zero]
   | succ j ih =>
       intro z hz
@@ -455,7 +455,7 @@ theorem serreIterate_add_on_open (k : ℤ) {F G : ℍ → ℂ} {U : Set ℍ}
       (serreIterate k j F + serreIterate k j G) U := by
   intro j
   induction j with
-  | zero => intro z hz; rfl
+  | zero => intro z _hz; rfl
   | succ j ih =>
       intro z hz
       rw [serreIterate_succ, serreIterate_succ, serreIterate_succ]
@@ -480,7 +480,7 @@ theorem serreIterate_smul_on_open (k : ℤ) (c : ℂ) {F : ℍ → ℂ} {U : Set
     ∀ j, Set.EqOn (serreIterate k j (c • F)) (c • serreIterate k j F) U := by
   intro j
   induction j with
-  | zero => intro z hz; rfl
+  | zero => intro z _hz; rfl
   | succ j ih =>
       intro z hz
       rw [serreIterate_succ, serreIterate_succ]
@@ -507,7 +507,7 @@ theorem serreIterate_sum_on_open {ι : Type*} (s : Finset ι) (k : ℤ)
   classical
   induction s using Finset.induction_on with
   | empty =>
-      intro z hz
+      intro z _hz
       simp
   | @insert a s ha ih =>
       rw [Finset.sum_insert ha, Finset.sum_insert ha]
@@ -787,7 +787,7 @@ theorem companionSolution_jet_eq {r : ℕ} (R : SerreOperator (r + 1)) (k : ℤ)
       Set.EqOn (serreIterate k j (fun u : ℍ ↦ v u 0)) (fun w : ℍ ↦ v w j)
         (((↑) : ℍ → ℂ) ⁻¹' S) := by
     refine Fin.induction ?_ (fun j ih ↦ ?_)
-    · intro w hw
+    · intro w _hw
       rfl
     · have ih' : Set.EqOn (serreIterate k (j : ℕ) (fun u : ℍ ↦ v u 0))
           (fun w : ℍ ↦ v w j.castSucc) (((↑) : ℍ → ℂ) ⁻¹' S) := by
@@ -840,7 +840,7 @@ theorem companionSolution_apply_eq_on {r : ℕ} (R : SerreOperator (r + 1))
           ∑ j : Fin (r + 1), R.coeff j.castSucc w * v w j by
       rw [Finset.mul_sum]
       apply Finset.sum_congr rfl
-      intro j hj
+      intro j _hj
       ring]
     have hC : (2 * Real.pi * Complex.I : ℂ) ≠ 0 := by
       exact mul_ne_zero (mul_ne_zero (by norm_num)
@@ -855,7 +855,7 @@ theorem companionSolution_apply_eq_on {r : ℕ} (R : SerreOperator (r + 1))
   have hsum : (∑ j : Fin (r + 1), R.coeff j.castSucc w * serreIterate k j y w) =
       ∑ j : Fin (r + 1), R.coeff j.castSucc w * v w j := by
     apply Finset.sum_congr rfl
-    intro j hj
+    intro j _hj
     have hjv : serreIterate k j y w = v w j := by
       change jet (r + 1) k (fun u : ℍ ↦ v u 0) w j = v w j
       exact congrFun (hjet hw) j
@@ -1074,7 +1074,7 @@ theorem sum_slash_eq_of_slash_eq {ι : Type*} [Fintype ι] {u : ℤ}
   classical
   rw [SlashAction.sum_slash]
   apply Finset.sum_congr rfl
-  intro i hi
+  intro i _hi
   exact hF i
 
 /-- Pointwise products preserve local scalar covariance on a common domain. -/
@@ -1143,7 +1143,7 @@ theorem apply_slash_equivariant {r : ℕ} (L : SerreOperator r) (k : ℤ)
     simp [apply]
   rw [happ, happ', SlashAction.sum_slash]
   apply Finset.sum_congr rfl
-  intro j hj
+  intro j _hj
   rw [show k + 2 * (r : ℤ) =
       2 * ((r : ℤ) - (j : ℤ)) + (k + 2 * (j : ℤ)) by ring,
     ModularForm.mul_slash_SL2, hL j,
@@ -1168,7 +1168,7 @@ theorem apply_slash_equivariantOn {r : ℕ} (L : SerreOperator r) (k : ℤ)
   rw [happ, happ', SlashAction.sum_slash]
   simp only [Finset.sum_apply]
   apply Finset.sum_congr rfl
-  intro j hj
+  intro j _hj
   rw [show k + 2 * (r : ℤ) =
       2 * ((r : ℤ) - (j : ℤ)) + (k + 2 * (j : ℤ)) by ring,
     ModularForm.mul_slash_SL2]

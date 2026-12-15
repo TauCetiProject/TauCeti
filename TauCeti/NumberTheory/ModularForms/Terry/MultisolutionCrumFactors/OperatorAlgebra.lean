@@ -197,15 +197,15 @@ theorem serreIterate_one_apply {r : ℕ} (L : SerreOperator r) (k : ℤ) (y : �
     simp [apply]
   rw [happ]
   rw [serreIterate_sum Finset.univ]
-  apply Finset.sum_congr rfl
-  intro j _
-  have hw : k + 2 * (r : ℤ) =
-      2 * ((r - (j : ℕ) : ℕ) : ℤ) + (k + 2 * (j : ℤ)) := by
-    omega
-  rw [hw, serreIterate_one_mul]
-  · rw [serreIterate_iterate k j 1 y]
-  · exact hL j
-  · exact serreIterate_mdifferentiable k hy j
+  · refine Finset.sum_congr rfl ?_
+    intro j _
+    have hw : k + 2 * (r : ℤ) =
+        2 * ((r - (j : ℕ) : ℕ) : ℤ) + (k + 2 * (j : ℤ)) := by
+      omega
+    rw [hw, serreIterate_one_mul]
+    · rw [serreIterate_iterate k j 1 y]
+    · exact hL j
+    · exact serreIterate_mdifferentiable k hy j
   · intro j _
     exact (hL j).mul (serreIterate_mdifferentiable k hy j)
 
@@ -224,11 +224,11 @@ theorem serreIterate_one_apply_on {r : ℕ} (L : SerreOperator r) (k : ℤ) (y :
   intro z hz
   rw [happ]
   rw [serreIterate_sum_on_open Finset.univ (k + 2 * r)
-    (fun j ↦ L.coeff j * serreIterate k j y) hU (fun j hj ↦
+    (fun j ↦ L.coeff j * serreIterate k j y) hU (fun j _hj ↦
       (hL j).mul (serreIterate_mdifferentiableOn k hU hy j)) 1 hz]
   simp only [Finset.sum_apply]
   apply Finset.sum_congr rfl
-  intro j hj
+  intro j _hj
   have hw : k + 2 * (r : ℤ) =
       2 * ((r - (j : ℕ) : ℕ) : ℤ) + (k + 2 * (j : ℤ)) := by
     omega
@@ -280,7 +280,7 @@ theorem firstOrderFactor_comp_apply_sum_on {r : ℕ} (L : SerreOperator r) (k : 
   rw [firstOrderFactor_apply, serreIterate_one_apply_on L k y hU hL hy z hz]
   rw [apply, Finset.mul_sum, ← Finset.sum_sub_distrib]
   apply Finset.sum_congr rfl
-  intro j hj
+  intro j _hj
   simp only [Pi.add_apply, Pi.mul_apply]
   ring
 
@@ -351,7 +351,7 @@ theorem serreLeftCompose_apply_on {r : ℕ} (L : SerreOperator r) (k : ℤ) (y :
   congr 1
   congr 1
   apply Finset.sum_congr rfl
-  intro j hj
+  intro j _hj
   ring
 
 /-- Pure left Serre composition preserves holomorphic coefficients. -/
@@ -440,7 +440,7 @@ theorem serreLeftCompose_coeffCovariantOn {r : ℕ} (L : SerreOperator r) (k : �
         (2 * (r : ℤ)) hU (hcov 0) 1
       rw [show 2 * ((((r + 1 : ℕ) : ℤ)) - ((0 : Fin (r + 2)) : ℤ)) =
         2 * (r : ℤ) + 2 by simp; ring]
-      convert (hs hz).trans (heq hz) using 1 <;> norm_num
+      convert (hs hz).trans (heq hz) using 1; norm_num
     · intro z hz
       rw [serreLeftCompose_coeff_succ]
       have hj : (j : ℕ) + 1 ≤ r := j.isLt
@@ -629,7 +629,7 @@ theorem serreLeftIterate_apply_on {r : ℕ} (L : SerreOperator r) (k : ℤ) (y :
       (serreIterate (k + 2 * r) n (fun z ↦ L.apply k y z)) U := by
   intro n
   induction n with
-  | zero => intro z hz; rfl
+  | zero => intro z _hz; rfl
   | succ n ih =>
       intro z hz
       rw [show (serreLeftIterate L k (n + 1)) =
@@ -984,10 +984,10 @@ theorem sum_low_high {r d : ℕ} (g : Fin (r + d + 1) → ℂ) :
         ∑ a : Fin (d + 1), g (compIndex r a) := by
       apply congrArg₂ (· + ·)
       · apply Finset.sum_congr rfl
-        intro j hj
+        intro j _hj
         congr 1
       · apply Finset.sum_congr rfl
-        intro a ha
+        intro a _ha
         congr 1
 
 /-- A lower quotient monomial cannot contribute to a strictly higher total derivative order. -/
