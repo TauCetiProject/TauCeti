@@ -76,11 +76,16 @@ variable (T : Over (Spec (.of R)))
 
 /-- The product of `T` with the chart of `σ` maps into the product of `T` with the toric scheme,
 by the identity on `T` and the chart inclusion. It is the underlying morphism of
-`T ◁ (Φ.affineChartι R σ).asOver (Spec (.of R))`, by definition. -/
+`T ◁ (Φ.affineChartι R σ).asOver (Spec (.of R))`, see `tensorChartMap_eq`. -/
 private noncomputable def tensorChartMap (σ : Φ.cones) :
     pullback T.hom (Spec.algebraMap R (affineChartRing R Φ.lattice σ.val)) ⟶
       pullback T.hom (Φ.finiteFanSchemeToSpec R) :=
   pullback.map _ _ _ _ (𝟙 _) (Φ.affineChartι R σ) (𝟙 _) (by simp) (by simp)
+
+private theorem tensorChartMap_eq (σ : Φ.cones) :
+    tensorChartMap R Φ T σ = (T ◁ (Φ.affineChartι R σ).asOver (Spec (.of R))).left := by
+  rw [Over.whiskerLeft_left]
+  rfl
 
 /-- The pullback to `T ×_{Spec R} X_{Φ,R}` of the chart cover of the toric scheme. Its member
 indexed by `σ` is identified with `T ×_{Spec R} U_σ` by `tensorChartIso`. -/
@@ -142,7 +147,9 @@ theorem whiskerLeft_affineChartι_hom_ext {T Y : Over (Spec (.of R))}
     (H : ∀ σ, T ◁ (Φ.affineChartι R σ).asOver (Spec (.of R)) ≫ f =
       T ◁ (Φ.affineChartι R σ).asOver (Spec (.of R)) ≫ g) :
     f = g :=
-  Over.OverMorphism.ext (tensorChartMap_hom_ext R Φ T fun σ ↦ congrArg CommaMorphism.left (H σ))
+  Over.OverMorphism.ext <| tensorChartMap_hom_ext R Φ T fun σ ↦ by
+    have h := congrArg Over.Hom.left (H σ)
+    rwa [Over.comp_left, Over.comp_left, ← tensorChartMap_eq] at h
 
 /-! ### The glued action -/
 
@@ -167,9 +174,11 @@ private theorem map_comp_chartAction {τ σ : Φ.cones} (h : τ.val.IsFaceOf σ.
         ((Category.comp_id _).trans (Category.id_comp _).symm)
         (by simp [faceAffineChartMap_comp_specAlgebraMap]) ≫ chartAction R Φ σ =
       chartAction R Φ τ ≫ faceAffineChartMap R Φ.lattice h := by
-  have hmod := congrArg CommaMorphism.left
+  have hmod := congrArg Over.Hom.left
     (IsModHom.smul_hom (A := torus R Φ)
       (f := (faceAffineChartMap R Φ.lattice h).asOver (Spec (.of R))))
+  rw [Over.comp_left, Over.comp_left, selfLeftAction_actionHomRight, Over.whiskerLeft_left] at hmod
+  rw [chartAction, chartAction]
   exact hmod.symm
 
 private noncomputable def actionOnCover (σ : Φ.cones) :
@@ -224,7 +233,12 @@ theorem whiskerLeft_affineChartι_finiteFanSchemeAction (σ : Φ.cones) :
       γ[(affineChart R Φ.lattice (⊥ : PointedCone ℝ V)).asOver (Spec (.of R)),
           (affineChart R Φ.lattice σ.val).asOver (Spec (.of R))] ≫
         (Φ.affineChartι R σ).asOver (Spec (.of R)) :=
-  Over.OverMorphism.ext (tensorChartMap_comp_actionLeft R Φ σ)
+  Over.OverMorphism.ext <| by
+    rw [Over.comp_left, Over.comp_left, ← tensorChartMap_eq]
+    -- The remaining underlying morphisms are `actionLeft` and `chartAction` by their definitions
+    -- (`finiteFanSchemeAction` is `Over.homMk (actionLeft R Φ) _`); rewriting them would change
+    -- the types of the composed morphisms.
+    exact tensorChartMap_comp_actionLeft R Φ σ
 
 private theorem action_one :
     η[torus R Φ] ▷ (Φ.finiteFanScheme R).asOver (Spec (.of R)) ≫ Φ.finiteFanSchemeAction R =
