@@ -51,8 +51,9 @@ their barcodes.
 * `CategoryTheory.Iso.rankE_congr`, `CategoryTheory.Iso.rankDiagram_congr`: the extended rank
   invariant and the diagram are invariant under isomorphism of persistence modules.
 * `TauCeti.Diagram.encard_setOf_point_eq`: a diagram has `D x` points over `x`.
-* `TauCeti.Diagram.encard_ofMultiset_pt`: the points of `Diagram.ofMultiset D` lying over a filtered
-  multiset of proper bars count its elements with multiplicity.
+* `TauCeti.Diagram.encard_setOf_exists_mem_filter_point_eq`: the points of
+  `Diagram.ofMultiset D` lying over a filtered multiset of proper bars count its elements with
+  multiplicity.
 * `TauCeti.IsQTame.rankE_lt_top`: the extended rank invariant of a `q`-tame module is finite
   across a positive gap.
 * `TauCeti.rankDiagram_eq_encard_of_decomposition`: **the diagram of a decomposition**: for a
@@ -216,8 +217,8 @@ theorem Diagram.exists_mem_of_ofMultiset_pt {D : Multiset (ℝ × ℝ)} (x : (of
 
 /-- If every bar in `D.filter P` is proper, the number of points of `Diagram.ofMultiset D`
 lying over those bars equals their count with multiplicity. -/
-theorem Diagram.encard_ofMultiset_pt (D : Multiset (ℝ × ℝ)) (P : ℝ × ℝ → Prop) [DecidablePred P]
-    (hP : ∀ q ∈ D.filter P, q.1 < q.2) :
+theorem Diagram.encard_setOf_exists_mem_filter_point_eq (D : Multiset (ℝ × ℝ))
+    (P : ℝ × ℝ → Prop) [DecidablePred P] (hP : ∀ q ∈ D.filter P, q.1 < q.2) :
     {x : (ofMultiset D).Pt |
         ∃ q ∈ D.filter P, x.point.val = ((q.1 : EReal), (q.2 : EReal))}.encard =
       (D.filter P).card := by

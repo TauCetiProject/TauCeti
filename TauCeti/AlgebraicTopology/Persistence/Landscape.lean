@@ -242,8 +242,9 @@ theorem card_filter_le_barTent_of_cost_le {D D' : Multiset (ℝ × ℝ)}
       rw [pointDist_eq_ofReal hxq hyq', ENNReal.ofReal_le_ofReal_iff hη] at h
       exact ⟨y, ⟨q', Multiset.mem_filter.2 ⟨hq'D, by linarith [barTent_le_barTent_add_max q q' t]⟩,
         hyq'⟩, hMx.symm⟩
-  rw [← ENat.natCast_le_natCast, ← Diagram.encard_ofMultiset_pt D _ (hP D r (hη.trans_lt hr)),
-    ← Diagram.encard_ofMultiset_pt D' _ (hP D' _ (sub_pos.2 hr))]
+  rw [← ENat.natCast_le_natCast,
+    ← Diagram.encard_setOf_exists_mem_filter_point_eq D _ (hP D r (hη.trans_lt hr)),
+    ← Diagram.encard_setOf_exists_mem_filter_point_eq D' _ (hP D' _ (sub_pos.2 hr))]
   calc S.encard ≤ (Option.some '' S').encard :=
         Set.encard_le_encard_of_injOn hmaps fun x hx x' _ h ↦ by
           obtain ⟨y, -, hy⟩ := hmaps hx
