@@ -93,7 +93,7 @@ theorem adelicChar_det_map {p : Type*} [Fintype p] [DecidableEq p] (a : GL p E) 
         (Matrix.GeneralLinearGroup.map (algebraMap E (InfiniteAdeleRing E)) a)) *
       IdeleGroup.ofFiniteIdele (𝓞 E) E (Matrix.GeneralLinearGroup.det
         (Matrix.GeneralLinearGroup.map (algebraMap E (FiniteAdeleRing (𝓞 E) E)) a))) = 1 := by
-  rw [← QuotientGroup.mk_mul, IdeleGroup.ofInfiniteIdele_det_map_mul_ofFiniteIdele_det_map,
+  rw [← QuotientGroup.mk_mul, IdeleGroup.ofInfiniteIdele_det_map_mul_ofFiniteIdele_det_map (𝓞 E),
     (QuotientGroup.eq_one_iff _).2 (MonoidHom.mem_range.2 ⟨_, rfl⟩), map_one]
 
 end TauCeti.WeilData

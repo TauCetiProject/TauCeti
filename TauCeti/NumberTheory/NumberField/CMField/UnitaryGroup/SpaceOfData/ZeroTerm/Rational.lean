@@ -27,12 +27,10 @@ unitary group, `θ(ω(γ) f) = θ(f)` for every rational point `γ`.
 
 ## Main results
 
-* `TauCeti.IsotropicSplitting.slice_dataWeilRep_rationalEmbedding_levi`:
+* `TauCeti.IsotropicSplitting.slice_rationalVectors_dataWeilRep_rationalEmbedding_levi`:
   `(ω(m(a, γ₀)) f)[ξ] = ω₀(γ₀)(f[a* ξ])` for rational `a`, `γ₀` and `ξ`.
-* `TauCeti.IsotropicSplitting.slice_rationalVectors_dataWeilRep_rationalEmbedding_unipotent`:
+* `TauCeti.IsotropicSplitting.slice_rationalVectors_dataWeilRep_rationalEmbedding_unipotent_zero`:
   `(ω(n(0, b)) f)[ξ] = f[ξ]` for rational `b` and `ξ`.
-* `TauCeti.IsotropicSplitting.apply_dataWeilRep_rationalEmbedding_of_mem_parabolic`: for a split
-  space, the rational points of the Siegel parabolic subgroup fix `θ`.
 * `TauCeti.IsotropicSplitting.apply_dataWeilRep_rationalEmbedding`: for a split space, every
   rational point fixes `θ`.
 
@@ -82,8 +80,8 @@ point `γ₀` of `V₀` and `ξ ∈ E^p`, `(ω(m(a, γ₀)) f)[ξ] = ω₀(γ₀
 under the rational vectors of `V`, `θ₀` is a theta functional of `V₀` for a finite right-invariant
 measure on the core quotient, `μ` is a right-invariant measure on `𝔸^p / E^p` and `E` contains
 primitive fourth and seventh roots of unity. -/
-theorem slice_dataWeilRep_rationalEmbedding_levi (a : GL p E) (γ₀ : unitaryGroupOf V₀.gram)
-    (ξ : p → E) (f : W.spaceOfData s) :
+theorem slice_rationalVectors_dataWeilRep_rationalEmbedding_levi (a : GL p E)
+    (γ₀ : unitaryGroupOf V₀.gram) (ξ : p → E) (f : W.spaceOfData s) :
     D.slice W μ θ θ₀ ((FramedHermitianSpace.standard E p).rationalVectors ξ)
         (W.dataWeilRep s h₄ h₇ (V.rationalEmbedding (D.levi (a, γ₀))) f) =
       W.dataWeilRep s₀ h₄ h₇ (V₀.rationalEmbedding γ₀) (D.slice W μ θ θ₀
@@ -100,7 +98,7 @@ include hθ h₄ h₇ hθ₀ in
 the rational vectors of `V`, `θ₀` is a theta functional of `V₀` for a finite right-invariant measure
 on the core quotient, `μ` is a right-invariant measure on `𝔸^p / E^p` and `E` contains primitive
 fourth and seventh roots of unity. -/
-theorem slice_rationalVectors_dataWeilRep_rationalEmbedding_unipotent {j : Eˣ}
+theorem slice_rationalVectors_dataWeilRep_rationalEmbedding_unipotent_zero {j : Eˣ}
     (hj : star (j : E) = -j) (b : Matrix p p E) (ξ : p → E) (f : W.spaceOfData s) :
     D.slice W μ θ θ₀ ((FramedHermitianSpace.standard E p).rationalVectors ξ)
         (W.dataWeilRep s h₄ h₇ (V.rationalEmbedding (D.unipotent hj 0 b)) f) =
@@ -113,7 +111,7 @@ theorem slice_rationalVectors_dataWeilRep_rationalEmbedding_unipotent {j : Eˣ}
       conjTranspose_conjTranspose, add_comm bᴴ, star_ofNat, mul_neg, inv_neg, neg_smul]
   have hb : D.unipotent hj 0 b = D.unipotent hj 0 ((j : E) • Z) := by
     refine (D.unipotent_eq_unipotent_iff hj).2 ⟨rfl, ?_⟩
-    -- `j Z - (j Z)ᴴ = 2 j Z = b + bᴴ`.
+    -- `j Z + (j Z)ᴴ = 2 j Z = b + bᴴ`.
     rw [conjTranspose_smul, hZ, hj, smul_neg, neg_smul, neg_neg, ← two_smul E, smul_smul, hZ_def,
       smul_smul, mul_inv_cancel₀ (mul_ne_zero two_ne_zero j.ne_zero), one_smul]
   have hZ₁ : (Z.map (algebraMap E (InfiniteAdeleRing E)))ᴴ = -Z.map (algebraMap E _) := by
@@ -143,11 +141,9 @@ variable {θ : W.spaceOfData s →L[ℂ] ℂ} (hθ : IsLatticeInvariant V.ration
   (D : IsotropicSplitting V.gram (FramedHermitianSpace.standard E Empty).gram p)
 
 include hθ h₄ h₇ in
-/-- **Siegel parabolic invariance for a split space**: if `V` is split by `D` over the empty
-core, every rational point `γ` of the Siegel parabolic subgroup of `D` fixes every bounded form `θ`
-on `𝒮(V)` invariant under the rational vectors: `θ(ω(γ) f) = θ(f)`. Here `E` contains primitive
-fourth and seventh roots of unity. -/
-theorem apply_dataWeilRep_rationalEmbedding_of_mem_parabolic {γ : unitaryGroupOf V.gram}
+/-- If `V` is split by `D` over the empty core, every rational point `γ` of the Siegel parabolic
+subgroup of `D` fixes every bounded form `θ` on `𝒮(V)` invariant under the rational vectors. -/
+private theorem apply_dataWeilRep_rationalEmbedding_of_mem_parabolic {γ : unitaryGroupOf V.gram}
     (hγ : γ ∈ D.parabolic) (f : W.spaceOfData s) :
     θ (W.dataWeilRep s h₄ h₇ (V.rationalEmbedding γ) f) = θ f := by
   -- The slices along `D`, for the Haar probabilities and a theta functional `θ₀` of the core.
@@ -172,19 +168,15 @@ theorem apply_dataWeilRep_rationalEmbedding_of_mem_parabolic {γ : unitaryGroupO
       θ₀ (D.slice W μ θ θ₀ ((FramedHermitianSpace.standard E p).rationalVectors
         ((x.1 : Matrix p p E)ᴴ *ᵥ ξ)) f) := by
     rw [map_mul, map_mul, mul_apply_eq_comp,
-      D.slice_rationalVectors_dataWeilRep_rationalEmbedding_unipotent W h₄ h₇ μ hθ hθ₀ hj,
-      D.slice_dataWeilRep_rationalEmbedding_levi W h₄ h₇ μ hθ hθ₀,
+      D.slice_rationalVectors_dataWeilRep_rationalEmbedding_unipotent_zero W h₄ h₇ μ hθ hθ₀ hj,
+      D.slice_rationalVectors_dataWeilRep_rationalEmbedding_levi W h₄ h₇ μ hθ hθ₀,
       Subsingleton.elim ((FramedHermitianSpace.standard E Empty).rationalEmbedding x.2) 1]
     simp
   -- `ξ ↦ a* ξ` is a bijection of `E^p`.
-  let e : (p → E) ≃ (p → E) :=
-    { toFun := fun ξ ↦ (x.1 : Matrix p p E)ᴴ *ᵥ ξ
-      invFun := fun ξ ↦ (↑(x.1⁻¹) : Matrix p p E)ᴴ *ᵥ ξ
-      left_inv := fun ξ ↦ by simp [mulVec_mulVec, ← conjTranspose_mul]
-      right_inv := fun ξ ↦ by simp [mulVec_mulVec, ← conjTranspose_mul] }
+  let e := (x.1 : Matrix p p E)ᴴ.toLinearEquiv' inferInstance
   refine (D.hasSum_apply_slice_rationalVectors W μ hθ h₄ h₇ hθ₀ _).unique ?_
   simp_rw [h_term]
-  exact (e.hasSum_iff (f := fun ξ ↦ θ₀ (D.slice W μ θ θ₀
+  exact (e.toEquiv.hasSum_iff (f := fun ξ ↦ θ₀ (D.slice W μ θ θ₀
     ((FramedHermitianSpace.standard E p).rationalVectors ξ) f))).2
       (D.hasSum_apply_slice_rationalVectors W μ hθ h₄ h₇ hθ₀ f)
 
