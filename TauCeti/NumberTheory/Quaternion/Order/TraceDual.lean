@@ -18,9 +18,9 @@ Let `R` be a domain with fraction field `F` and `B = ℍ[F,c₁,c₂,c₃]` a qu
 `I^♯ = {x ∈ B | trd (x y) ∈ R for all y ∈ I}`,
 the dual of `I` for the reduced trace pairing `(x, y) ↦ trd (x y)`
 (`QuaternionAlgebra.reducedTraceForm`). For an order `O` the trace dual `O^♯` is the
-**codifferent** of `O`. It contains `O`, since the elements of an order have integral reduced
-trace. It feeds the discriminant of `O`, which is the index of `O` in `O^♯`, and the definition of
-Gorenstein orders, those whose codifferent is invertible.
+**codifferent** of `O`. When `R` is integrally closed it contains `O`, since the elements of an
+order then have reduced trace in `R`. It feeds the discriminant of `O`, which is the index of `O`
+in `O^♯`, and the definition of Gorenstein orders, those whose codifferent is invertible.
 
 When the reduced trace pairing is nondegenerate, as it is for `ℍ[F,a,b]` with `a b ≠ 0` in
 characteristic other than two, trace duality behaves as duality of lattices should:
@@ -108,18 +108,30 @@ theorem mem_traceDual' :
     x ∈ traceDual I ↔ ∀ y ∈ I, reducedTrace c₁ c₂ c₃ (y * x) ∈ (algebraMap R F).range := by
   simp only [mem_traceDual, reducedTrace_mul_comm c₁ c₂ c₃ x]
 
+/-- The trace dual as the dual submodule of Tau Ceti's lattice theory for sesquilinear forms, with
+`σ = id`. -/
+private theorem traceDual_eq_linearMap_dualSubmodule (I : Submodule R ℍ[F,c₁,c₂,c₃]) :
+    traceDual I = LinearMap.dualSubmodule (reducedTraceForm c₁ c₂ c₃)
+      (fun r : R ↦ mem_one.2 ⟨r, rfl⟩) I :=
+  (LinearMap.dualSubmodule_eq_bilinFormDualSubmodule _ _ I).symm
+
+/-- The reduced trace pairing is hermitian for `σ = id` and the sign `1`. -/
+private theorem reducedTraceForm_apply_comm (v w : ℍ[F,c₁,c₂,c₃]) :
+    reducedTraceForm c₁ c₂ c₃ w v = (1 : ℤˣ) • RingHom.id F (reducedTraceForm c₁ c₂ c₃ v w) := by
+  rw [one_smul, RingHom.id_apply, reducedTraceForm_apply, reducedTraceForm_apply,
+    reducedTrace_mul_comm]
+
 /-- Trace duality reverses inclusions. -/
 theorem traceDual_anti (h : I ≤ J) : traceDual J ≤ traceDual I :=
-  fun _ hx y hy ↦ hx y (h hy)
+  (reducedTraceForm c₁ c₂ c₃).dualSubmodule_anti h
 
 /-- **Trace duality is a Galois connection**: `I ≤ J^♯` exactly when `J ≤ I^♯`, as the reduced
 trace pairing is symmetric. -/
 theorem le_traceDual_comm : I ≤ traceDual J ↔ J ≤ traceDual I := by
-  refine ⟨fun h y hy ↦ mem_traceDual.2 fun x hx ↦ ?_, fun h x hx ↦ mem_traceDual.2 fun y hy ↦ ?_⟩
-  · rw [reducedTrace_mul_comm]
-    exact mem_traceDual.1 (h hx) y hy
-  · rw [reducedTrace_mul_comm]
-    exact mem_traceDual.1 (h hy) x hx
+  have h : (reducedTraceForm c₁ c₂ c₃).flip = reducedTraceForm c₁ c₂ c₃ :=
+    LinearMap.BilinForm.isSymm_iff_flip.1 (isSymm_reducedTraceForm c₁ c₂ c₃)
+  rw [traceDual_eq_dualSubmodule, traceDual_eq_dualSubmodule,
+    ← LinearMap.BilinForm.le_flip_dualSubmodule, h]
 
 /-- Every submodule lies in the trace dual of its trace dual. -/
 theorem le_traceDual_traceDual : I ≤ traceDual (traceDual I) :=
@@ -140,19 +152,14 @@ theorem le_traceDual_mul_iff : I ≤ traceDual (J * J') ↔ I * J ≤ traceDual 
 
 /-- The trace dual of the zero submodule is everything. -/
 @[simp]
-theorem traceDual_bot : traceDual (⊥ : Submodule R ℍ[F,c₁,c₂,c₃]) = ⊤ :=
-  eq_top_iff.2 fun x _ y hy ↦ by
-    rw [(mem_bot R).1 hy, map_zero]
-    exact zero_mem _
+theorem traceDual_bot : traceDual (⊥ : Submodule R ℍ[F,c₁,c₂,c₃]) = ⊤ := by
+  rw [traceDual_eq_linearMap_dualSubmodule]
+  exact LinearMap.dualSubmodule_bot _ _
 
 /-- The trace dual of a sum is the intersection of the trace duals. -/
 @[simp]
 theorem traceDual_sup : traceDual (I ⊔ J) = traceDual I ⊓ traceDual J := by
-  refine le_antisymm (le_inf (traceDual_anti le_sup_left) (traceDual_anti le_sup_right))
-    fun x hx y hy ↦ ?_
-  obtain ⟨y₁, hy₁, y₂, hy₂, rfl⟩ := mem_sup.1 hy
-  rw [map_add]
-  exact add_mem ((mem_inf.1 hx).1 y₁ hy₁) ((mem_inf.1 hx).2 y₂ hy₂)
+  simp only [traceDual_eq_linearMap_dualSubmodule, LinearMap.dualSubmodule_sup]
 
 /-- **Trace duality and left translation.** For a unit `β`, `(β I)^♯ = I^♯ β⁻¹`. -/
 theorem traceDual_smul (β : ℍ[F,c₁,c₂,c₃]ˣ) (I : Submodule R ℍ[F,c₁,c₂,c₃]) :
@@ -200,20 +207,6 @@ theorem mem_leftOrder_traceDual_iff_forall_mul_mem :
     exact mem_traceDual.1 (h z hz) y hy
   · rw [hcycle]
     exact mem_traceDual'.1 (h y hy) z hz
-
-
-/-- The trace dual as the dual submodule of Tau Ceti's lattice theory for sesquilinear forms, with
-`σ = id`. -/
-private theorem traceDual_eq_linearMap_dualSubmodule (I : Submodule R ℍ[F,c₁,c₂,c₃]) :
-    traceDual I = LinearMap.dualSubmodule (reducedTraceForm c₁ c₂ c₃)
-      (fun r : R ↦ mem_one.2 ⟨r, rfl⟩) I :=
-  (LinearMap.dualSubmodule_eq_bilinFormDualSubmodule _ _ I).symm
-
-/-- The reduced trace pairing is hermitian for `σ = id` and the sign `1`. -/
-private theorem reducedTraceForm_apply_comm (v w : ℍ[F,c₁,c₂,c₃]) :
-    reducedTraceForm c₁ c₂ c₃ w v = (1 : ℤˣ) • RingHom.id F (reducedTraceForm c₁ c₂ c₃ v w) := by
-  rw [one_smul, RingHom.id_apply, reducedTraceForm_apply, reducedTraceForm_apply,
-    reducedTrace_mul_comm]
 
 end Basic
 
