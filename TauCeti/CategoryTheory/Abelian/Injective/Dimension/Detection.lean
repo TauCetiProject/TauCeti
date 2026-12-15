@@ -13,9 +13,10 @@ import TauCeti.CategoryTheory.Abelian.Projective.Dimension.Detection
 /-!
 # Detecting finite injective dimension by Ext
 
-For an object of finite injective dimension, testing Ext against injectives suffices
-to bound its injective dimension. We apply the projective dimension criterion in the
-opposite category and transport the Ext groups back along the opposite equivalence.
+In an abelian category with enough injectives, suppose that `X` has finite
+injective dimension. To bound this dimension, it suffices to test Ext against
+injectives. We apply the projective dimension criterion in the opposite category
+and transport the Ext groups back along the opposite equivalence.
 -/
 
 public section
@@ -28,7 +29,8 @@ universe w v u
 
 variable {C : Type u} [Category.{v} C] [Abelian C] [HasExt.{w} C] {X : C}
 
-/-- For `X` of finite injective dimension, its injective dimension is at most `n` iff
+/-- In an abelian category with enough injectives, let `X` have finite
+injective dimension. This dimension is at most `n` iff
 `Ext I X i` vanishes for every injective `I` and every `i > n`. -/
 theorem hasInjectiveDimensionLE_iff_ext_eq_zero_of_injective [EnoughInjectives C]
     (hd : injectiveDimension X < ⊤) (n : ℕ) :

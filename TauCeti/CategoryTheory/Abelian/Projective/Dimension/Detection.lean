@@ -6,47 +6,43 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Abelian.Projective.Dimension
-import TauCeti.CategoryTheory.Abelian.Projective.Dimension.Basic
+import Mathlib.CategoryTheory.ObjectProperty.HasFiniteResolution.Projective
+import TauCeti.CategoryTheory.ObjectProperty.HasFiniteResolution.Length
+import TauCeti.CategoryTheory.Preadditive.Projective.Basic
 
 /-!
 # Detecting finite projective dimension by Ext
 
-For an object of finite projective dimension, testing Ext against projectives suffices
-to bound its projective dimension. Indeed, if Ext vanishes against projectives in a given
-degree, a projective presentation of the second argument embeds that Ext group into the
-next one with the kernel as second argument.
+In an abelian category with enough projectives, suppose that `X` has finite
+projective dimension. To bound this dimension, it suffices to test Ext against
+projectives. The projectives form a retract-closed self-orthogonal class, so the
+resolution-length criterion applies to projective resolutions.
 -/
 
 public section
 
 namespace CategoryTheory
 
-open Abelian
+open Abelian ObjectProperty
 
 universe w v u
 
 variable {C : Type u} [Category.{v} C] [Abelian C] [HasExt.{w} C] {X : C}
 
-/-- For `X` of finite projective dimension, its projective dimension is at most `n` iff
+/-- In an abelian category with enough projectives, let `X` have finite
+projective dimension. This dimension is at most `n` iff
 `Ext X P i` vanishes for every projective `P` and every `i > n`. -/
 theorem hasProjectiveDimensionLE_iff_ext_eq_zero_of_projective [EnoughProjectives C]
     (hd : projectiveDimension X < ⊤) (n : ℕ) :
     HasProjectiveDimensionLE X n ↔
       ∀ i : ℕ, n < i → ∀ (P : C) [Projective P], ∀ e : Ext.{w} X P i, e = 0 := by
-  refine ⟨fun _ _ hi _ _ e ↦ e.eq_zero_of_hasProjectiveDimensionLT (n + 1) hi, fun h ↦ ?_⟩
-  obtain ⟨d, hd⟩ := (projectiveDimension_ne_top_iff X).1 hd.ne
-  suffices ∀ k : ℕ, HasProjectiveDimensionLE X (n + k) → HasProjectiveDimensionLE X n from
-    this d (hasProjectiveDimensionLT_of_ge X (d + 1) (n + d + 1) (by omega))
-  intro k
-  induction k with
-  | zero => exact id
-  | succ k ih =>
-    intro hk
-    apply ih
-    refine HasProjectiveDimensionLT.mk.{w} ?_
-    intro i hi Y e
-    obtain ⟨a, rfl⟩ := Ext.covariant_sequence_exact₃ X (Projective.kernelShortComplex_shortExact Y)
-      e rfl (Ext.eq_zero_of_hasProjectiveDimensionLT _ (n + (k + 1) + 1) (by omega))
-    rw [h i (by omega) _ a, Ext.zero_comp]
+  have hX : (isProjective C).hasFiniteResolution X := by
+    simpa only [hasFiniteResolution_iff, hasFiniteResolutionOfLength.iff_hasProjectiveDimensionLE]
+      using (projectiveDimension_ne_top_iff X).mp hd.ne
+  have hP : isProjective C ≤ (isProjective C).positiveExtLeftOrthogonal.{w} :=
+    fun P h ↦ (isProjective C).positiveExtLeftOrthogonal_of_projective P
+  rw [← hasFiniteResolutionOfLength.iff_hasProjectiveDimensionLE,
+    hasFiniteResolutionOfLength_iff_forall_extLeftOrthogonal _ hP hX]
+  simp only [extLeftOrthogonal_iff]
 
 end CategoryTheory
