@@ -410,6 +410,7 @@ theorem eLpNorm_uncenteredMaximalFunction_le (f : E → F) {p : ℝ≥0∞} (hp 
 
 /-! ### The weighted weak-type `(1, 1)` bound in weak `L¹` -/
 
+variable (μ) in
 /-- **The weighted weak-type `(1, 1)` inequality for the uncentred maximal function, in weak
 `L¹`**, with the constant `3 ^ n` in dimension `n`: for every weight `w`, the weak `L¹(w)` norm of
 `M_u f` is at most `3 ^ n` times the `L¹(M_u w)` norm of `f`,
@@ -443,7 +444,7 @@ constant `3 ^ n` in dimension `n`: `‖M_u f‖_{L^{1,∞}} ≤ 3 ^ n ‖f‖_{L
 is at most `1`. -/
 theorem eLorentzNorm_uncenteredMaximalFunction_le (f : E → F) :
     eLorentzNorm (uncenteredMaximalFunction μ f) 1 ∞ μ ≤ 3 ^ finrank ℝ E * eLpNorm f 1 μ := by
-  have h := eLorentzNorm_uncenteredMaximalFunction_withDensity_le (μ := μ) f 1
+  have h := eLorentzNorm_uncenteredMaximalFunction_withDensity_le μ f 1
   rw [withDensity_one] at h
   refine h.trans ?_
   gcongr
