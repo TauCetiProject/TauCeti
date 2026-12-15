@@ -13,6 +13,7 @@ import TauCeti.NumberTheory.ArithmeticDirichletSeries.DirichletDensity.Negligibl
 import TauCeti.NumberTheory.Chebotarev.Density.Chebotarev
 import TauCeti.NumberTheory.Multiquadratic.ResidueDegree
 import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
+import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
 
 /-!
 # Primes with prescribed quadratic residue symbols
@@ -105,11 +106,11 @@ theorem hasDirichletDensity_setOf_jacobiSym_eq (d : ι → ℤ)
   have hd0 (i : ι) : d i ≠ 0 := by
     intro h
     exact hindep {i} (Finset.singleton_nonempty i) (by simp [h])
-  have hN : Ideal.span {(((2 * ∏ i, d i : ℤ)) : 𝓞 ℚ)} ≠ ⊥ := by
+  have hN : (((2 * ∏ i, d i : ℤ)) : 𝓞 ℚ) ≠ 0 := by
     simp [Finset.prod_eq_zero_iff, hd0]
-  refine (Ideal.finite_factors hN).subset fun 𝔭 h𝔭 ↦ ?_
+  refine (finite_setOf_mem_asIdeal hN).subset fun 𝔭 h𝔭 ↦ ?_
   by_contra hN𝔭
-  simp only [Set.mem_ofPred_eq, Ideal.dvd_span_singleton] at hN𝔭
+  simp only [Set.mem_ofPred_eq] at hN𝔭
   have h2 : ((2 : ℤ) : 𝓞 ℚ) ∉ 𝔭.asIdeal := fun h ↦ hN𝔭 (by
     rw [Int.cast_mul]; exact Ideal.mul_mem_right _ _ h)
   have hd (i : ι) : ((d i : ℤ) : 𝓞 ℚ) ∉ 𝔭.asIdeal := fun h ↦ hN𝔭 (by

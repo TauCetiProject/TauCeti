@@ -49,21 +49,10 @@ noncomputable def quaternionRealRepresentation : Representation ℝ Q₈ ℍ :=
 theorem quaternionRealRepresentation_apply (g : Q₈) (v : ℍ) :
     quaternionRealRepresentation g v = quaternionGroupTwoToQuaternion g * v := (rfl)
 
-private theorem quaternion_span (v : ℍ) :
-    v = v.re • quaternionGroupTwoToQuaternion (.a 0) +
-      v.imI • quaternionGroupTwoToQuaternion (.a 1) +
-      v.imJ • quaternionGroupTwoToQuaternion (.xa 0) +
-      v.imK • quaternionGroupTwoToQuaternion (.xa 3) := by
-  ext <;> norm_num [-QuaternionGroup.a_zero, quaternionGroupTwoToQuaternion_a,
-    quaternionGroupTwoToQuaternion_xa,
-    Quaternion.coe_ofComplex, Quaternion.coeComplex, ZMod.val_add, ZMod.val_sub, ZMod.neg_val',
-    ZMod.val_natCast, ZMod.val_ofNat, ZMod.val_one_eq_one_mod,
-    Quaternion.re_mul, Quaternion.imI_mul, Quaternion.imJ_mul, Quaternion.imK_mul]
-
 private theorem quaternion_subrep_mul_mem (S : Subrepresentation quaternionRealRepresentation)
     (v : ℍ) (hv : v ∈ S) (q : ℍ) : q * v ∈ S := by
-  rw [quaternion_span q, add_mul, add_mul, add_mul, smul_mul_assoc, smul_mul_assoc,
-    smul_mul_assoc, smul_mul_assoc]
+  rw [quaternion_eq_combination_quaternionGroupTwoToQuaternion q, add_mul, add_mul, add_mul,
+    smul_mul_assoc, smul_mul_assoc, smul_mul_assoc, smul_mul_assoc]
   exact S.toSubmodule.add_mem (S.toSubmodule.add_mem (S.toSubmodule.add_mem
     (S.toSubmodule.smul_mem _ (S.apply_mem_toSubmodule (.a 0) hv))
     (S.toSubmodule.smul_mem _ (S.apply_mem_toSubmodule (.a 1) hv)))
@@ -90,10 +79,11 @@ private theorem quaternion_intertwiner_apply
   have h (g : Q₈) : f (quaternionGroupTwoToQuaternion g) =
       quaternionGroupTwoToQuaternion g * f 1 := by
     simpa [ZMod.val_one_eq_one_mod] using Representation.IntertwiningMap.isIntertwining _ _ f g 1
-  conv_lhs => rw [quaternion_span q]
+  conv_lhs => rw [quaternion_eq_combination_quaternionGroupTwoToQuaternion q]
   simp only [map_add, map_smul, h]
   rw [← smul_mul_assoc, ← smul_mul_assoc, ← smul_mul_assoc, ← smul_mul_assoc,
-    ← add_mul, ← add_mul, ← add_mul, ← quaternion_span]
+    ← add_mul, ← add_mul, ← add_mul,
+    ← quaternion_eq_combination_quaternionGroupTwoToQuaternion]
 
 private noncomputable def quaternionRightMulHom : ℍᵐᵒᵖ →ₐ[ℝ]
     Representation.IntertwiningMap quaternionRealRepresentation quaternionRealRepresentation where

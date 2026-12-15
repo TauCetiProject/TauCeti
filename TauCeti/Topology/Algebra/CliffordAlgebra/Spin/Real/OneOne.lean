@@ -216,7 +216,7 @@ theorem index_connectedComponentOfOne_realCliffordSpinGroup_one_one :
   rw [connectedComponentOfOne_realCliffordSpinGroup_one_one, ← ker_realCliffordSpinOneOneSign,
     Subgroup.index_ker, MonoidHom.range_eq_top.mpr realCliffordSpinOneOneSign_surjective,
     Subgroup.card_top]
-  exact card_rootsOfUnity_two two_ne_zero
+  exact card_rootsOfUnity_two_eq_two_iff.2 two_ne_zero
 
 
 /-- **Compact subgroups of `Spin(1, 1)` have rapidity zero.** If `ζ (cosh t + sinh t z)` lies in a

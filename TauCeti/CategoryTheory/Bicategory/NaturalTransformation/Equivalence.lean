@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Bicategory.FunctorBicategory.Pseudo
 public import TauCeti.CategoryTheory.Bicategory.Adjunction.Mate
+public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Adjunction
 
 /-!
 # Pointwise equivalences of strong transformations
@@ -190,13 +191,12 @@ The inverse naturality cells are the inverses of the mates of those of `η` (via
         (η.naturality f)).symm
   left_triangle := by
     apply Iso.ext
-    simp only [leftZigzagIso_hom, leftZigzag, bicategoricalComp, Iso.trans_hom, Iso.symm_hom]
-    apply homCategory.ext
+    simp only [leftZigzagIso_hom, Iso.trans_hom, Iso.symm_hom]
+    apply (left_triangle_iff_components _ _).mpr
     intro a
     have ha := congrArg Iso.hom (left_triangle a)
-    simpa only [leftZigzagIso_hom, leftZigzag, bicategoricalComp, Iso.trans_hom, Iso.symm_hom,
-      homCategory_comp_as_app, whiskerRight_as_app, whiskerLeft_as_app, associator_hom_as_app,
-      leftUnitor_hom_as_app, rightUnitor_inv_as_app, isoMk_hom_as_app] using! ha
+    simpa only [leftZigzagIso_hom, Iso.trans_hom, Iso.symm_hom,
+      isoMk_hom_as_app] using! ha
 
 @[simp]
 lemma equivalenceMk_hom (η : F ⟶ G) (inv : ∀ a : B, G.obj a ⟶ F.obj a)

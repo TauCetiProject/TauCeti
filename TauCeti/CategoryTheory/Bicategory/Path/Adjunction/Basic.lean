@@ -135,7 +135,7 @@ variable {B : Type u} [Bicategory.{w, v} B] {a b : B}
 /-- Transfer a specified adjunction to the singleton paths of its left and right adjoints.
 The unit and counit are unchanged as 2-cells in `B`. -/
 def toPaths (adj : f ⊣ g) :
-    Adjunction (B := Paths B) (a := ⟨a⟩) (b := ⟨b⟩) f.toPath g.toPath where
+    Adjunction (B := TauCeti.Bicategory.Paths B) (a := ⟨a⟩) (b := ⟨b⟩) f.toPath g.toPath where
   unit := adj.unit
   counit := adj.counit
   left_triangle := (Paths.left_triangle_toPath_iff adj.unit adj.counit).2 adj.left_triangle
@@ -149,7 +149,7 @@ lemma toPaths_counit (adj : f ⊣ g) : adj.toPaths.counit = adj.counit := (rfl)
 
 /-- Recover a specified adjunction in `B` from an adjunction between singleton paths.
 The unit and counit are unchanged as 2-cells in `B`. -/
-def ofPaths (adj : Adjunction (B := Paths B) (a := ⟨a⟩) (b := ⟨b⟩)
+def ofPaths (adj : Adjunction (B := TauCeti.Bicategory.Paths B) (a := ⟨a⟩) (b := ⟨b⟩)
     f.toPath g.toPath) : f ⊣ g where
   unit := adj.unit
   counit := adj.counit
@@ -157,11 +157,11 @@ def ofPaths (adj : Adjunction (B := Paths B) (a := ⟨a⟩) (b := ⟨b⟩)
   right_triangle := (Paths.right_triangle_toPath_iff adj.unit adj.counit).1 adj.right_triangle
 
 @[simp]
-lemma ofPaths_unit (adj : Adjunction (B := Paths B) (a := ⟨a⟩) (b := ⟨b⟩)
+lemma ofPaths_unit (adj : Adjunction (B := TauCeti.Bicategory.Paths B) (a := ⟨a⟩) (b := ⟨b⟩)
     f.toPath g.toPath) : adj.ofPaths.unit = adj.unit := (rfl)
 
 @[simp]
-lemma ofPaths_counit (adj : Adjunction (B := Paths B) (a := ⟨a⟩) (b := ⟨b⟩)
+lemma ofPaths_counit (adj : Adjunction (B := TauCeti.Bicategory.Paths B) (a := ⟨a⟩) (b := ⟨b⟩)
     f.toPath g.toPath) : adj.ofPaths.counit = adj.counit := (rfl)
 
 /-- Transferring to singleton paths and back recovers the full specified adjunction. -/
@@ -171,7 +171,7 @@ lemma ofPaths_toPaths (adj : f ⊣ g) : adj.toPaths.ofPaths = adj := by
 
 /-- Transferring from singleton paths and back recovers the full specified adjunction. -/
 @[simp]
-lemma toPaths_ofPaths (adj : Adjunction (B := Paths B) (a := ⟨a⟩) (b := ⟨b⟩)
+lemma toPaths_ofPaths (adj : Adjunction (B := TauCeti.Bicategory.Paths B) (a := ⟨a⟩) (b := ⟨b⟩)
     f.toPath g.toPath) : adj.ofPaths.toPaths = adj := by
   ext <;> rfl
 

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Induced.Nondegenerate
 public import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Linear
-import Mathlib.Analysis.Calculus.ContDiff.FiniteDimension
+import TauCeti.LinearAlgebra.Prod
 
 /-!
 # The Marle–Guillemin–Sternberg local model
@@ -59,6 +59,20 @@ so `df` at `(0, 0)` is `(a, v) ↦ a ∘ P`
 pairing of `𝔪` with `𝔪*`, the Kirillov–Kostant–Souriau tensor of `ν`, which only sees the
 components in a complement of `𝔤_ν`, and the slice form.
 
+**The tangent space at the base point.** Let `j : 𝔪 → 𝔤` be a section of `P` and `𝔮` a subspace of
+`𝔤` on which `P` vanishes, such that `j(𝔪) ⊕ 𝔮` is a complement of `𝔨`; for invariant splittings
+`𝔤 = 𝔨 ⊕ 𝔪 ⊕ 𝔮` these are the inclusions. Then `((m, a), (q, u)) ↦ dq(j m + q, a, u)` identifies
+the model `(𝔪 × 𝔪*) × (𝔮 × V)` of the linear normal form of a Hamiltonian action at a point
+(`SymplecticForm.exists_equivariant_isSymplectomorphism_cotangent_prod_kirillov_prod_reduction`)
+with the tangent space of `Y` at `[1, 0, 0]`
+(`TauCeti.CotangentBundle.localModelTangentEquiv`). When `j(𝔪)` lies in `𝔤_ν`, it carries the
+induced form to the form of that model,
+
+`((m, a), (q, u)), ((m', b), (q', w)) ↦ b(m) - a(m') + ν ⁅q, q'⁆ + ω(u, w)`
+
+(`TauCeti.CotangentBundle.eval₂_balancedProductInducedForm_localModelTangentEquiv`): the canonical
+form of `𝔪 × 𝔪*`, the Kirillov form of `ν` on `𝔮` and the slice form.
+
 **Nondegeneracy near the zero orbit.** If `P` maps `𝔤_ν` onto `𝔪` and `𝔤_ν ∩ ker P ⊆ 𝔨`, that is
 `𝔤_ν = 𝔨 ⊕ 𝔪`, the descended form is nondegenerate at every point `[g, 0, 0]` of the zero orbit
 (`TauCeti.CotangentBundle.nondegenerate_bilinFormAt_balancedProductInducedForm_localModelForm_mk`),
@@ -68,12 +82,23 @@ namespace `TauCeti.CotangentBundle`), on which `Y` is a Hamiltonian `G`-manifold
 compactness is used here: they enter when the model is compared with a neighbourhood of an actual
 orbit.
 
+**The model at a fixed point.** At a fixed point the stabilizer is all of `G` and `𝔪 = 0`: the
+model is `G ×_G V`, where `G` acts linearly on `(V, ω)`, with the fibre map `v ↦ ν + μ_V(v)` for the
+quadratic momentum map `μ_V` of `G` (`TauCeti.CotangentBundle.fixedPointModelMap`). It is smooth for
+any linear action (`TauCeti.CotangentBundle.contDiff_fixedPointModelMap`), equivariant when `ν` is
+fixed by the coadjoint action (`TauCeti.CotangentBundle.fixedPointModelMap_smul`), and its
+restriction to a Lie subgroup `K` is a momentum map of `K`
+(`TauCeti.CotangentBundle.isMomentMap_fixedPointModelMap`).
+
 ## Main definitions
 
 All declarations are in the namespace `TauCeti.CotangentBundle`.
 
 * `localModelMap`: the map `f(a, v) = ν + a ∘ P + μ_V(v) ∘ R`.
 * `localModelForm`: the fibre form `pr_V^* ω` on `𝔪* × V`.
+* `localModelTangentEquiv`: the identification of `(𝔪 × 𝔪*) × (𝔮 × V)` with the tangent space of
+  `G ×_K (𝔪* × V)` at `[1, 0, 0]`.
+* `fixedPointModelMap`: the map `v ↦ ν + μ_V(v)` of the model at a fixed point.
 
 ## Main results
 
@@ -81,9 +106,14 @@ All declarations are in the namespace `TauCeti.CotangentBundle`.
   hypotheses of symplectic induction.
 * `eval₂_balancedProductInducedForm_localModelForm_mfderiv_one_zero`: the model tensor at the base
   point.
+* `eval₂_balancedProductInducedForm_localModelTangentEquiv`: read through
+  `localModelTangentEquiv`, the model tensor at the base point is the form of the linear normal
+  form.
 * `nondegenerate_bilinFormAt_balancedProductInducedForm_localModelForm_mk`,
   `exists_isOpen_nondegenerate_bilinFormAt_balancedProductInducedForm_localModelForm`:
   nondegeneracy along the zero orbit and on an invariant neighbourhood of it.
+* `contDiff_fixedPointModelMap`, `fixedPointModelMap_smul`, `isMomentMap_fixedPointModelMap`: the
+  hypotheses of symplectic induction for the model at a fixed point.
 
 ## References
 
@@ -136,18 +166,9 @@ theorem localModelMap_apply (p : StrongDual ℝ 𝔪 × V) (ξ : E) :
 
 /-- The fibre moment map of the local model is smooth: it is the sum of a constant, a continuous
 linear map and a continuous quadratic map. -/
-theorem contDiff_localModelMap : ContDiff ℝ ∞ (localModelMap ωV ν P R) := by
-  refine (contDiff_const.add (contDiff_fst.clm_comp contDiff_const)).add
-    (contDiff_clm_apply_iff.2 fun ξ ↦ ?_)
-  -- The component at `ξ` is `p ↦ ω(L p.2, p.2) / 2` for the linear map `L = (R ξ)_V`.
-  set L : V →L[ℝ] V := LinearMap.toContinuousLinearMap
-    (fundamentalLinearMap 𝓘(ℝ, F) K V (R ξ))
-  have hB := ωV.toBilinForm.toContinuousBilinearMap.isBoundedBilinearMap.contDiff (n := ∞)
-  have h := (hB.comp ((L.contDiff.comp (contDiff_snd (E := StrongDual ℝ 𝔪) (F := V))).prodMk
-    (contDiff_snd (E := StrongDual ℝ 𝔪) (F := V)))).div_const 2
-  convert h using 1
-  funext p
-  simp [L]
+theorem contDiff_localModelMap : ContDiff ℝ ∞ (localModelMap ωV ν P R) :=
+  (contDiff_const.add (contDiff_fst.clm_comp contDiff_const)).add
+    ((ωV.contDiff_linearActionMomentMap_comp R).comp contDiff_snd)
 
 omit [FiniteDimensional ℝ V] in
 /-- At the base point `(0, 0)` the fibre moment map of the local model is `ν`. -/
@@ -354,6 +375,118 @@ theorem eval₂_balancedProductInducedForm_localModelForm_mfderiv_one_zero
   -- definition.
   rfl
 
+/-! ### The tangent space at the base point -/
+
+section Tangent
+
+variable {𝔮 : Submodule ℝ (GroupLieAlgebra I G)} {j : 𝔪 →ₗ[ℝ] GroupLieAlgebra I G}
+
+variable (hj : ∀ m, P (j m) = m) (hP𝔮 : ∀ q ∈ 𝔮, P q = 0)
+  (hC : IsCompl (LinearMap.range (K.subtype.groupLieAlgebraMap 𝓘(ℝ, F) I).toLinearMap)
+    (LinearMap.range (j.coprod 𝔮.subtype)))
+
+variable (F) in
+/-- **The tangent space of the local model at its base point.** Let `j : 𝔪 → 𝔤` be a section of
+`P` and `𝔮 ⊆ 𝔤` a subspace on which `P` vanishes, such that `j(𝔪) ⊕ 𝔮` is a complement of `𝔨`.
+Then `((m, a), (q, u)) ↦ dq(j m + q, a, u)`, for the differential `dq` of the projection
+`G × (𝔪* × V) → G ×_K (𝔪* × V)` at `(1, 0, 0)`, is a linear isomorphism
+
+`(𝔪 × 𝔪*) × (𝔮 × V) ≃ T_{[1, 0, 0]} (G ×_K (𝔪* × V))`
+
+from the model of the linear normal form. -/
+def localModelTangentEquiv :
+    letI := BalancedProduct.rightTranslationChartedSpace K (StrongDual ℝ 𝔪 × V) I
+      𝓘(ℝ, StrongDual ℝ 𝔪 × V) F
+    ((𝔪 × Module.Dual ℝ 𝔪) × (𝔮 × V)) ≃ₗ[ℝ]
+      TangentSpace 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × (StrongDual ℝ 𝔪 × V)))
+        (Quotient.mk (MulAction.orbitRel K (K.RightTranslation × (StrongDual ℝ 𝔪 × V)))
+          (K.toRightTranslation 1, (0 : StrongDual ℝ 𝔪 × V))) :=
+  letI := BalancedProduct.rightTranslationChartedSpace K (StrongDual ℝ 𝔪 × V) I
+      𝓘(ℝ, StrongDual ℝ 𝔪 × V) F
+  (LinearEquiv.prodProdProdComm ℝ 𝔪 (Module.Dual ℝ 𝔪) 𝔮 V ≪≫ₗ
+    (LinearEquiv.refl ℝ (𝔪 × 𝔮)).prodCongr
+      (LinearMap.toContinuousLinearMap.prodCongr (LinearEquiv.refl ℝ V))) ≪≫ₗ
+    BalancedProduct.tangentEquivOfIsCompl F (IZ := 𝓘(ℝ, StrongDual ℝ 𝔪 × V))
+      (fun k ↦ smul_zero k)
+      (LinearMap.injective_coprod_subtype_of_leftInverse
+      (L := GroupLieAlgebra I G) (P := (P : E →ₗ[ℝ] 𝔪)) hj hP𝔮) hC
+
+omit [SMulCommClass K ℝ V] [ContMDiffSMul 𝓘(ℝ, F) 𝓘(ℝ, V) ∞ K V] in
+@[simp]
+theorem localModelTangentEquiv_apply (x : (𝔪 × Module.Dual ℝ 𝔪) × (𝔮 × V)) :
+    letI := BalancedProduct.rightTranslationChartedSpace K (StrongDual ℝ 𝔪 × V) I
+      𝓘(ℝ, StrongDual ℝ 𝔪 × V) F
+    localModelTangentEquiv (P := P) F hj hP𝔮 hC x =
+      mfderiv (I.prod 𝓘(ℝ, StrongDual ℝ 𝔪 × V))
+        𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × (StrongDual ℝ 𝔪 × V)))
+        (Quotient.mk (MulAction.orbitRel K (K.RightTranslation × (StrongDual ℝ 𝔪 × V))))
+        (K.toRightTranslation 1, 0)
+        ((j x.1.1 + (x.2.1 : GroupLieAlgebra I G), LinearMap.toContinuousLinearMap x.1.2, x.2.2) :
+          TangentSpace (I.prod 𝓘(ℝ, StrongDual ℝ 𝔪 × V))
+            (K.toRightTranslation 1, (0 : StrongDual ℝ 𝔪 × V))) := by
+  -- The reassociation and the identification `𝔪* ≃ StrongDual ℝ 𝔪` act by definition.
+  exact BalancedProduct.tangentEquivOfIsCompl_apply (IZ := 𝓘(ℝ, StrongDual ℝ 𝔪 × V))
+    (fun k ↦ smul_zero k)
+    (LinearMap.injective_coprod_subtype_of_leftInverse
+      (L := GroupLieAlgebra I G) (P := (P : E →ₗ[ℝ] 𝔪)) hj hP𝔮) hC
+    ((x.1.1, x.2.1), (LinearMap.toContinuousLinearMap x.1.2, x.2.2))
+
+/-- **The form of the local model at its base point is the linear normal form.** Read through
+`TauCeti.CotangentBundle.localModelTangentEquiv`, the induced form of `G ×_K (𝔪* × V)` at
+`[1, 0, 0]` is
+
+`((m, a), (q, u)), ((m', b), (q', w)) ↦ b(m) - a(m') + ν ⁅q, q'⁆ + ω(u, w)`,
+
+the sum of the canonical form of `𝔪 × 𝔪*`, the Kirillov form of `ν` on `𝔮` and the form of `V`,
+when `j(𝔪)` lies in the coadjoint stabilizer `𝔤_ν = {ξ | ν ⁅ξ, ·⁆ = 0}`. -/
+theorem eval₂_balancedProductInducedForm_localModelTangentEquiv
+    (hjν : ∀ (m : 𝔪) (ζ : GroupLieAlgebra I G), ν (⁅j m, ζ⁆ : GroupLieAlgebra I G) = 0)
+    (x y : (𝔪 × Module.Dual ℝ 𝔪) × (𝔮 × V)) :
+    letI := BalancedProduct.rightTranslationChartedSpace K (StrongDual ℝ 𝔪 × V) I
+      𝓘(ℝ, StrongDual ℝ 𝔪 × V) F
+    haveI := BalancedProduct.isManifold_rightTranslation (K := K) (Z := StrongDual ℝ 𝔪 × V)
+      (I := I) (IZ := 𝓘(ℝ, StrongDual ℝ 𝔪 × V)) (F := F)
+    (balancedProductInducedForm I G (localModelForm 𝔪 ωV) hf hfK hσK hμ).eval₂
+        (Quotient.mk (MulAction.orbitRel K (K.RightTranslation × (StrongDual ℝ 𝔪 × V)))
+          (K.toRightTranslation 1, 0))
+        (localModelTangentEquiv (P := P) F hj hP𝔮 hC x)
+        (localModelTangentEquiv (P := P) F hj hP𝔮 hC y) =
+      y.1.2 x.1.1 - x.1.2 y.1.1 + ν (⁅(x.2.1 : GroupLieAlgebra I G), y.2.1⁆ : GroupLieAlgebra I G) +
+        ωV x.2.2 y.2.2 := by
+  rw [localModelTangentEquiv_apply, localModelTangentEquiv_apply]
+  refine (eval₂_balancedProductInducedForm_localModelForm_mfderiv_one_zero ωV ν P R (F := F)
+    (hf := hf) (hfK := hfK) (hσK := hσK) (hμ := hμ)
+    ((j x.1.1 + (x.2.1 : GroupLieAlgebra I G), LinearMap.toContinuousLinearMap x.1.2, x.2.2) :
+      TangentSpace (I.prod 𝓘(ℝ, StrongDual ℝ 𝔪 × V))
+        (K.toRightTranslation 1, (0 : StrongDual ℝ 𝔪 × V)))
+    ((j y.1.1 + (y.2.1 : GroupLieAlgebra I G), LinearMap.toContinuousLinearMap y.1.2, y.2.2) :
+      TangentSpace (I.prod 𝓘(ℝ, StrongDual ℝ 𝔪 × V))
+        (K.toRightTranslation 1, (0 : StrongDual ℝ 𝔪 × V)))).trans ?_
+  -- `P (j m + q) = m`; the addition of `GroupLieAlgebra I G` is that of `E` by definition.
+  have hP (z : (𝔪 × Module.Dual ℝ 𝔪) × (𝔮 × V)) :
+      P (j z.1.1 + (z.2.1 : GroupLieAlgebra I G)) = z.1.1 := by
+    have h := map_add (M := E) P (j z.1.1) (z.2.1 : GroupLieAlgebra I G)
+    rw [hj, hP𝔮 _ z.2.1.property, add_zero] at h
+    exact h
+  -- `j(𝔪)` lies in the kernel of the Kirillov form of `ν`, read on `GroupLieAlgebra I G`.
+  have hjB (m : 𝔪) (ζ : GroupLieAlgebra I G) :
+      Module.Dual.kirillovForm (L := GroupLieAlgebra I G) (ν : E →ₗ[ℝ] ℝ) (j m) ζ = 0 :=
+    (Module.Dual.kirillovForm_apply _ _ _).trans (hjν m ζ)
+  have hBj (ζ : GroupLieAlgebra I G) (m : 𝔪) :
+      Module.Dual.kirillovForm (L := GroupLieAlgebra I G) (ν : E →ₗ[ℝ] ℝ) ζ (j m) = 0 :=
+    ((Module.Dual.isAlt_kirillovForm _).neg_eq (j m) ζ).symm.trans
+      (neg_eq_zero.2 (hjB m ζ))
+  -- By bilinearity only `ν ⁅q, q'⁆` survives; it is the Kirillov form of `ν` by definition.
+  have hν : Module.Dual.kirillovForm (L := GroupLieAlgebra I G) (ν : E →ₗ[ℝ] ℝ)
+      (j x.1.1 + (x.2.1 : GroupLieAlgebra I G)) (j y.1.1 + (y.2.1 : GroupLieAlgebra I G)) =
+        ν (⁅(x.2.1 : GroupLieAlgebra I G), y.2.1⁆ : GroupLieAlgebra I G) := by
+    rw [LinearMap.map_add₂, hjB, zero_add, map_add, hBj, zero_add]
+    exact Module.Dual.kirillovForm_apply _ _ _
+  dsimp only
+  rw [hP x, hP y, hν, LinearMap.coe_toContinuousLinearMap', LinearMap.coe_toContinuousLinearMap']
+
+end Tangent
+
 variable (hPν : ∀ m : 𝔪, ∃ κ : GroupLieAlgebra I G,
     (∀ ζ : GroupLieAlgebra I G, ν (⁅κ, ζ⁆ : GroupLieAlgebra I G) = 0) ∧ P κ = m)
   (hKν : ∀ ξ : GroupLieAlgebra I G,
@@ -404,5 +537,86 @@ theorem exists_isOpen_nondegenerate_bilinFormAt_balancedProductInducedForm_local
     (nondegenerate_bilinFormAt_balancedProductInducedForm_localModelForm_mk ωV ν P R hPν hKν 1)
 
 end BalancedProduct
+
+end TauCeti.CotangentBundle
+
+/-! ### The model at a fixed point -/
+
+namespace TauCeti.CotangentBundle
+
+attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
+
+section FixedPoint
+
+variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G]
+  {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
+  [DistribMulAction G V] [SMulCommClass G ℝ V] [ContMDiffSMul I 𝓘(ℝ, V) ∞ G V]
+  (ωV : SymplecticForm V) (ν : E →L[ℝ] ℝ)
+
+variable (I G) in
+/-- **The fibre momentum map of the local model at a fixed point**, `v ↦ ν + μ_V(v)`, where
+`μ_V(v)(ξ) = ½ ω_V(ξ_V v, v)` is the quadratic momentum map of a linear action of `G` on `V`
+(`TauCeti.SymplecticForm.linearActionMomentMap`). At a fixed point the stabilizer is all of `G`,
+`𝔪 = 0`, and this is the fibre map of the model `G ×_G V`. -/
+def fixedPointModelMap (v : V) : E →L[ℝ] ℝ :=
+  -- The composite with the identity of `E` reads `μ_V(v)`, a functional on `𝔤 = T_1 G`, on the
+  -- model space `E` of `G`.
+  ν + LinearMap.toContinuousLinearMap
+    ((SymplecticForm.linearActionMomentMap I G ωV v).comp (LinearMap.id : E →ₗ[ℝ] E))
+
+omit [FiniteDimensional ℝ V] in
+/-- The fibre momentum map of the local model at a fixed point is `ν + μ_V(v)`. -/
+@[simp]
+theorem fixedPointModelMap_apply (v : V) (ξ : E) :
+    fixedPointModelMap I G ωV ν v ξ = ν ξ + SymplecticForm.linearActionMomentMap I G ωV v ξ :=
+  (rfl)
+
+/-- The fibre momentum map of the local model at a fixed point is smooth: it is a constant plus
+the quadratic momentum map, for any linear action. -/
+theorem contDiff_fixedPointModelMap : ContDiff ℝ ∞ (fixedPointModelMap I G ωV ν) :=
+  contDiff_const.add (ωV.contDiff_linearActionMomentMap_comp (ContinuousLinearMap.id ℝ E))
+
+variable [LieGroup I ∞ G] {ωV} (hω : ∀ (g : G) (u w : V), ωV (g • u) (g • w) = ωV u w)
+
+include hω in
+/-- **The fibre momentum map at a fixed point is equivariant**:
+`ν + μ_V(g • v) = Ad*_g (ν + μ_V(v))` for every `g` when `ν` is fixed by the coadjoint action. -/
+theorem fixedPointModelMap_smul
+    (hν : ∀ g : G, ν.comp (Lie.adjointContinuousLinearMap (I := I) g⁻¹) = ν) (g : G) (v : V) :
+    fixedPointModelMap I G ωV ν (g • v) =
+      (fixedPointModelMap I G ωV ν v).comp (Lie.adjointContinuousLinearMap (I := I) g⁻¹) := by
+  ext ξ
+  have hμ := (ωV.isEquivariantMomentMap_linearActionMomentMap (I := I) hω).apply_smul g v
+  rw [fixedPointModelMap_apply, hμ]
+  exact congrArg₂ (· + ·) (DFunLike.congr_fun (hν g) ξ).symm
+    (Lie.coadjointRepresentation_apply g _ ξ)
+
+variable {K : Subgroup G} {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+  [FiniteDimensional ℝ F] [ChartedSpace F K] [LieGroup 𝓘(ℝ, F) ∞ K]
+  [ContMDiffSMul 𝓘(ℝ, F) I ∞ K G] [ContMDiffSMul 𝓘(ℝ, F) 𝓘(ℝ, V) ∞ K V]
+
+include hω in
+/-- **The fibre momentum map at a fixed point restricts to the momentum map of `K`**:
+`v ↦ (ν + μ_V(v)) ∘ dι` is a momentum map of the action of a Lie subgroup `K` on `(V, ω_V)`, for
+the inclusion `ι : K → G`. -/
+theorem isMomentMap_fixedPointModelMap :
+    ωV.constSmooth.IsMomentMap (InfinitesimalAction.fundamental 𝓘(ℝ, F) K 𝓘(ℝ, V) V)
+      fun v ↦ (fixedPointModelMap I G ωV ν v : E →ₗ[ℝ] ℝ) ∘ₗ
+        (K.subtype.groupLieAlgebraMap 𝓘(ℝ, F) I).toLinearMap := by
+  have h := ((ωV.isMomentMap_linearActionMomentMap (I := I) (G := G) hω).comp_monoidHom
+    K.subtype
+    ((SetLike.contMDiff_subtypeVal_of_contMDiffSMul (I := I) (n := ∞) K).mdifferentiableAt
+      (by simp))
+    fun _ _ ↦ rfl).add_const
+    ((ν : E →ₗ[ℝ] ℝ) ∘ₗ (K.subtype.groupLieAlgebraMap 𝓘(ℝ, F) I).toLinearMap)
+  convert h using 1
+  funext v
+  ext κ
+  simp only [LinearMap.add_apply, LinearMap.comp_apply, ContinuousLinearMap.coe_coe]
+  exact add_comm _ _
+
+end FixedPoint
 
 end TauCeti.CotangentBundle

@@ -23,7 +23,8 @@ the coordinate pair `(i, j)` is the index `finProdFinEquiv (i, j)`. Viewing a ve
 `m × n` array, it applies `g` to every row and then `f` to every column. Its matrix is the
 reindexed Kronecker product of the matrices of `f` and `g`
 (`ContinuousLinearMap.toMatrix'_kronecker`), and as a linear map it is `TensorProduct.map f g`
-conjugated by `TauCeti.piTensorEquiv` (`ContinuousLinearMap.toLinearMap_kronecker_eq`).
+conjugated by `TauCeti.piTensorEquiv` (`ContinuousLinearMap.toLinearMap_kronecker_eq`,
+pointwise `ContinuousLinearMap.piTensorEquiv_symm_kronecker_apply`).
 
 The product is functorial (`ContinuousLinearMap.kronecker_comp_kronecker`,
 `ContinuousLinearMap.id_kronecker_id`) and additive and homogeneous in each factor. These are
@@ -456,6 +457,19 @@ theorem toLinearMap_kronecker_eq
   simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     LinearEquiv.apply_symm_apply] at h ⊢
   exact h
+
+open scoped TensorProduct in
+/-- Read as a tensor through `TauCeti.piTensorEquiv`, the image of a coordinate vector under
+`ContinuousLinearMap.kronecker f g` is the image of the corresponding tensor under
+`TensorProduct.map f g`. -/
+theorem piTensorEquiv_symm_kronecker_apply
+    (f : (Fin m → R) →L[R] (Fin m' → R)) (g : (Fin n → R) →L[R] (Fin n' → R))
+    (v : Fin (m * n) → R) :
+    (TauCeti.piTensorEquiv R m' n').symm (f.kronecker g v) =
+      TensorProduct.map (f : (Fin m → R) →ₗ[R] (Fin m' → R))
+        (g : (Fin n → R) →ₗ[R] (Fin n' → R)) ((TauCeti.piTensorEquiv R m n).symm v) := by
+  rw [← coe_coe, toLinearMap_kronecker_eq, LinearMap.comp_apply, LinearMap.comp_apply,
+    LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply, LinearEquiv.coe_toLinearMap]
 
 end ContinuousLinearMap
 

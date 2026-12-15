@@ -12,10 +12,13 @@ public import Mathlib.RingTheory.DividedPowers.SubDPIdeal
 
 This file supplements `Mathlib.RingTheory.DividedPowers.SubDPIdeal` with stability of positive
 ordinary powers of a divided power ideal and a span-induction criterion for divided powers in
-multiplicative ideal families.
+multiplicative ideal families. It also shows how to factor divided power morphisms through
+sub-dp-ideals.
 
 ## Main results
 
+* `DividedPowers.IsDPMorphism.codRestrict`: a divided power morphism factors through any
+  sub-dp-ideal of the target containing the image of the source ideal.
 * `DividedPowers.isSubDPIdeal_pow`: every positive power `I ^ e` (`e ≠ 0`) of a divided power
   ideal `(I, hI)` is a sub-dp-ideal of `(I, hI)`.
 * `DividedPowers.dpow_mem_of_mem_span_of_mul_le`: if `A : ℕ → Ideal R` satisfies `A 0 = ⊤` and
@@ -27,6 +30,15 @@ public section
 
 namespace DividedPowers
 
+/-- A divided power morphism factors through the restriction of the target powers to
+any sub-PD ideal containing the image of the source ideal. -/
+theorem IsDPMorphism.codRestrict {A B : Type*} [CommSemiring A] [CommSemiring B]
+    {I : Ideal A} {J K : Ideal B} {γ : DividedPowers I} {ε : DividedPowers K} {f : A →+* B}
+    (hf : IsDPMorphism γ ε f) (hJ : ε.IsSubDPIdeal J) [∀ x, Decidable (x ∈ J)]
+    (hle : I.map f ≤ J) : IsDPMorphism γ (hJ.dividedPowers ε) f := by
+  refine ⟨hle, fun a ha ↦ ?_⟩
+  rw [IsSubDPIdeal.dpow_eq_of_mem ε hJ (hle (Ideal.mem_map_of_mem f ha)), hf.dpow_comp a ha]
+
 /-- Every positive power `I ^ e` (`e ≠ 0`) of a divided power ideal `(I, hI)` is a sub-dp-ideal
 of `(I, hI)`. -/
 theorem isSubDPIdeal_pow {A : Type*} [CommSemiring A] {I : Ideal A} (hI : DividedPowers I)
@@ -34,6 +46,29 @@ theorem isSubDPIdeal_pow {A : Type*} [CommSemiring A] {I : Ideal A} (hI : Divide
   obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero he
   simpa [SubDPIdeal.prod, smul_eq_mul, ← pow_succ'] using
     (SubDPIdeal.prod (hI := hI) (I ^ k)).toIsSubDPIdeal
+
+/-- Every positive ordinary power of a sub-divided-power ideal is again a
+sub-divided-power ideal of the original structure. -/
+theorem IsSubDPIdeal.pow {A : Type*} [CommSemiring A] {I J : Ideal A}
+    {hI : DividedPowers I} (hJ : hI.IsSubDPIdeal J) {e : ℕ} (he : e ≠ 0) :
+    hI.IsSubDPIdeal (J ^ e) := by
+  classical
+  have h := (hJ.dividedPowers hI).isSubDPIdeal_pow he
+  refine ⟨(Ideal.pow_le_self he).trans hJ.isSubideal, fun n hn x hx ↦ ?_⟩
+  have hxJ : x ∈ J := Ideal.pow_le_self he hx
+  simpa only [IsSubDPIdeal.dpow_eq_of_mem hI hJ hxJ] using h.dpow_mem n hn hx
+
+/-- Divided powers preserve congruences modulo every power of a sub-divided-power ideal,
+including the zeroth power. -/
+theorem IsSubDPIdeal.dpow_sub_mem_pow {A : Type*} [CommRing A] {I J : Ideal A}
+    {hI : DividedPowers I} (hJ : hI.IsSubDPIdeal J) {x y : A} (hx : x ∈ I) (hy : y ∈ I)
+    {e : ℕ} (hxy : x - y ∈ J ^ e) (n : ℕ) : hI.dpow n x - hI.dpow n y ∈ J ^ e := by
+  by_cases he : e = 0
+  · simp [he]
+  · have h := hJ.pow he
+    have h' : hI.IsSubDPIdeal (J ^ e ⊓ I) := by
+      rwa [inf_of_le_left h.isSubideal]
+    exact (isSubDPIdeal_inf_iff hI).mp h' hx hy hxy
 
 /-- If `A : ℕ → Ideal R` satisfies `A 0 = ⊤` and `A i * A j ≤ A (i + j)`, and
 `hI.dpow k s ∈ A k` for all `k` and all generators `s ∈ S ⊆ I`, then `hI.dpow k x ∈ A k`

@@ -44,6 +44,7 @@ an immersion, respectively a submersion.
 
 * `TauCeti.mfderiv_smul_const_apply`: the differential of the orbit map at `g` is that of the orbit
   map of `g • x` at the identity, precomposed with the differential of right translation by `g⁻¹`.
+* `TauCeti.mfderiv_smul_apply`: the differential of the action map `(h, y) ↦ h • y` at `(g, x)`.
 * `TauCeti.range_mfderiv_smul_const`: the image of the differential of the orbit map at `g` is the
   orbit tangent space at `g • x`.
 * `TauCeti.mfderiv_smul_const_mulRightInvariantVectorField_eq_zero_iff`: its kernel consists of the
@@ -104,6 +105,22 @@ theorem mfderiv_smul_const_apply (g : G) (x : M) (v : TangentSpace I g) :
   exact mfderiv_comp_apply_of_eq g
     (ContMDiffSMul.mdifferentiableAt_smul_const one_ne_zero (g • x) 1)
     (mdifferentiableAt_mul_right (a := g⁻¹)) (mul_inv_cancel g) v
+
+/-- **The differential of the action map.** At `(g, x)` the differential of `(h, y) ↦ h • y` sends
+`(v, u)` to `d(g • ·)_x (ξ_M(x)) + d(g • ·)_x u`, where `ξ = d(L_{g⁻¹})_g v` is the left translate
+of `v` to the Lie algebra. -/
+theorem mfderiv_smul_apply (g : G) (x : M) (v : TangentSpace (I.prod I') (g, x)) :
+    mfderiv (I.prod I') I' (fun q : G × M ↦ q.1 • q.2) (g, x) v =
+      mfderiv I' I' (fun y : M ↦ g • y) x
+          (fundamentalVectorField (I := I) (G := G) I' (mfderiv I I (g⁻¹ * ·) g v.1) x) +
+        mfderiv I' I' (fun y : M ↦ g • y) x v.2 := by
+  -- The partial derivative in `g` is the orbit map, applied to the invariant field of `θ_g v`.
+  have h₁ := (congrArg (mfderiv I I' (fun h : G ↦ h • x) g)
+    (mulInvariantVectorField_mfderiv_inv_mul (g := g) v.1)).symm.trans
+    (mfderiv_smul_mulInvariantVectorField (I' := I') (mfderiv I I (g⁻¹ * ·) g v.1) g x)
+  rw [mfderiv_prod_eq_add_apply
+    ((ContMDiffSMul.contMDiff_smul (I := I) (I' := I') (n := 1)).mdifferentiableAt one_ne_zero),
+    ← h₁]
 
 omit [ContMDiffMul I 1 G] [ContMDiffSMul I I' 1 G M] in
 /-- **The orbit map of a fixed point has rank zero.** If every element of the group fixes `x`,

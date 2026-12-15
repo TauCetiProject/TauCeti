@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.UpperHalfPlane.MoebiusAction
+public import TauCeti.LinearAlgebra.Matrix.FixedDetMatrices
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Basic
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ModularGroup
@@ -46,17 +47,27 @@ variable {d : ℕ}
 /-- The diagonal element `!![d, 0; 0, 1]` of `GL(2, ℝ)`, for `d` a nonzero natural number. Slashing
 by it is, up to the normalizing scalar `d ^ (1 - k)`, the level-raising operator `V_d`. -/
 def scaleGL (d : ℕ) [NeZero d] : GL (Fin 2) ℝ :=
-  diagGL ![Units.mk0 (d : ℝ) (Nat.cast_ne_zero.mpr (NeZero.ne d)), 1]
+  GeneralLinearGroup.diagonal ![Units.mk0 (d : ℝ) (Nat.cast_ne_zero.mpr (NeZero.ne d)), 1]
 
 @[simp]
 lemma coe_scaleGL [NeZero d] :
     ((scaleGL d : GL (Fin 2) ℝ) : Matrix (Fin 2) (Fin 2) ℝ) = !![(d : ℝ), 0; 0, 1] := by
-  rw [scaleGL, diagGL_coe, Matrix.diagonal_fin_two]
+  rw [scaleGL, GeneralLinearGroup.coe_diagonal_apply, Matrix.diagonal_fin_two]
   simp
+
+/-- The determinant-fibre matrix with diagonal entries `d`, `1` maps to the scaling matrix. -/
+@[simp]
+theorem _root_.FixedDetMatrices.toGLReal_diagonal_one (d : ℕ) [NeZero d] :
+    FixedDetMatrices.toGLReal (NeZero.ne (d : ℤ))
+      (FixedDetMatrix.diagonal (d : ℤ) 1 (mul_one _)) = scaleGL d := by
+  apply Units.ext
+  rw [FixedDetMatrices.coe_toGLReal, FixedDetMatrix.val_diagonal, coe_scaleGL]
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp
 
 lemma coe_inv_scaleGL [NeZero d] :
     (((scaleGL d)⁻¹ : GL (Fin 2) ℝ) : Matrix (Fin 2) (Fin 2) ℝ) = !![(d : ℝ)⁻¹, 0; 0, 1] := by
-  rw [scaleGL, ← map_inv, diagGL_coe, Matrix.diagonal_fin_two]
+  rw [scaleGL, ← map_inv, GeneralLinearGroup.coe_diagonal_apply, Matrix.diagonal_fin_two]
   simp
 
 lemma val_det_scaleGL [NeZero d] : ((scaleGL d).det : ℝ) = d := by
@@ -75,6 +86,14 @@ lemma denom_scaleGL [NeZero d] (τ : ℍ) : denom (scaleGL d) τ = 1 := by
 lemma coe_scaleGL_smul [NeZero d] (τ : ℍ) : ((scaleGL d • τ : ℍ) : ℂ) = d * τ := by
   rw [coe_smul_of_det_pos val_det_scaleGL_pos]
   simp [UpperHalfPlane.num]
+
+/-- Scaling before and after modular inversion gives modular inversion again. -/
+lemma scaleGL_smul_S_smul_scaleGL_smul [NeZero d] (τ : ℍ) :
+    scaleGL d • (ModularGroup.S • (scaleGL d • τ)) = ModularGroup.S • τ := by
+  ext1
+  simp only [coe_scaleGL_smul, UpperHalfPlane.modular_S_smul]
+  have hd : (d : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne d)
+  field_simp [hd]
 
 /-- Scaling down divides the argument. -/
 @[simp]
@@ -105,14 +124,14 @@ lemma scaleGL_smul_vadd [NeZero d] (a : ℝ) (τ : ℍ) :
 
 @[simp]
 lemma scaleGL_one : scaleGL 1 = 1 := by
-  rw [scaleGL, ← map_one diagGL]
+  rw [scaleGL, ← map_one GeneralLinearGroup.diagonal]
   congr 1
   ext i
   fin_cases i <;> simp
 
 lemma scaleGL_mul (d e : ℕ) [NeZero d] [NeZero e] :
     scaleGL (d * e) = scaleGL d * scaleGL e := by
-  rw [scaleGL, scaleGL, scaleGL, ← map_mul diagGL]
+  rw [scaleGL, scaleGL, scaleGL, ← map_mul GeneralLinearGroup.diagonal]
   congr 1
   ext i
   fin_cases i <;> simp

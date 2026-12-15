@@ -40,6 +40,8 @@ off the derived length therefore carry a solvability hypothesis, while the bound
   group have smaller derived length.
 * `TauCeti.derivedLength_le_of_surjective`, `Subgroup.derivedLength_quotient_le`: so do quotients
   of a solvable group.
+* `MonoidHom.derivedLength_le_add_of_ker_le_range`: an extension with solvable outer groups
+  has derived length at most the sum of their derived lengths, assuming kernel containment.
 * `TauCeti.derivedLength_le_log_nilpotencyClass_add_one`: a nilpotent group of class `c` has
   derived length at most `⌊log₂ c⌋ + 1`.
 
@@ -178,6 +180,28 @@ theorem derivedLength_le_of_surjective [Group.IsSolvable G] (f : G →* G')
     derivedLength G' ≤ derivedLength G := by
   refine derivedLength_le_of_derivedSeries_eq_bot (eq_bot_iff.2 ?_)
   simpa using Subgroup.derivedSeries_le_map_derivedSeries hf (derivedLength G)
+
+/-- The derived length of a group in an extension is bounded by the sum of the derived lengths
+of the two solvable outer groups. Only containment of the kernel in the first map's range is
+needed; the first map need not be injective and the second need not be surjective.
+The proof is a quantitative adaptation of Mathlib's `Group.isSolvable_of_ker_le_range`. -/
+theorem _root_.MonoidHom.derivedLength_le_add_of_ker_le_range {A B : Type*} [Group A] [Group B]
+    [Group.IsSolvable A] [Group.IsSolvable B] (f : A →* G) (g : G →* B)
+    (hfg : g.ker ≤ f.range) : derivedLength G ≤ derivedLength A + derivedLength B := by
+  have hseries (m : ℕ) : Subgroup.derivedSeries G (derivedLength B + m) ≤
+      (Subgroup.derivedSeries A m).map f := by
+    induction m with
+    | zero =>
+      rw [Nat.add_zero, Subgroup.derivedSeries_zero, Subgroup.map_top]
+      exact ((Subgroup.derivedSeries G (derivedLength B)).map_eq_bot_iff.mp
+        (eq_bot_iff.mpr ((Subgroup.map_derivedSeries_le_derivedSeries g _).trans
+          derivedSeries_derivedLength.le))).trans hfg
+    | succ m ih =>
+      simpa only [Nat.add_succ, Subgroup.derivedSeries_succ] using
+        Subgroup.commutator_le_map_commutator ih ih
+  have hbot : Subgroup.derivedSeries G (derivedLength B + derivedLength A) = ⊥ :=
+    eq_bot_iff.mpr (by simpa using hseries (derivedLength A))
+  simpa only [Nat.add_comm] using derivedLength_le_of_derivedSeries_eq_bot hbot
 
 /-- A nilpotent group of nilpotency class `c` has derived length at most `⌊log₂ c⌋ + 1`, because
 its `k`-th derived subgroup lies in the `2^k`-th term of the lower central series. -/

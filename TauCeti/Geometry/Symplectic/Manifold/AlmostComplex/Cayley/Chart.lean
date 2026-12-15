@@ -286,6 +286,39 @@ theorem cayleyParam_cayleyCoord
   rw [TauCeti.cayleyParam_cayleyCoord (IsUnit.ofNat_of_algebra (K := ℝ) two_ne_zero.isUnit)
     (J₀.toEndomorphism_mul_self x) (J.toEndomorphism_mul_self x) (hJ x)]
 
+/-- **The Cayley parametrization preserves smoothness.** For a smooth structure `J₀` and a `Cⁿ`
+section `η` of `End(TM)` that is smooth, the Cayley parametrization of `η` relative to `J₀` is a
+smooth structure: computed at regularity `∞` from the smooth section `⟨η, hs⟩` and viewed at
+regularity `n`, it is the Cayley parametrization at regularity `n`. The hypothesis `hη` serves for
+both sections, since `⟨η, hs⟩` has the values of `η` (`ContMDiffSection.coeFn_mk`). -/
+theorem toContMDiff_toSmooth_cayleyParam {J₀ : SmoothAlmostComplexStructure I M}
+    (hη : ∀ x, IsUnit (1 + η x))
+    (hs : ContMDiff I (I.prod 𝓘(ℝ, E →L[ℝ] E)) ∞ fun x ↦
+      TotalSpace.mk' (E →L[ℝ] E) (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) x
+        (η x)) :
+    ((J₀.toContMDiff ⊤).cayleyParam ⟨η, hs⟩ hη).toSmooth.toContMDiff n =
+      (J₀.toContMDiff n).cayleyParam η hη := by
+  ext x v
+  simp only [SmoothAlmostComplexStructure.toContMDiff_toEndomorphism_apply,
+    toSmooth_toEndomorphism, cayleyParam_toEndomorphism_apply, ContMDiffSection.coeFn_mk]
+
+/-- Near a point where a `Cⁿ` structure `J` is smooth, so is its Cayley coordinate relative to a
+smooth structure `J₀`. -/
+theorem contMDiffAt_cayleyCoord {J₀ : SmoothAlmostComplexStructure I M}
+    (hJJ : ∀ x, IsUnit ((J₀.toContMDiff n).toEndomorphism x + J.toEndomorphism x)) {x : M}
+    (hx : ContMDiffAt I (I.prod 𝓘(ℝ, E →L[ℝ] E)) ∞ (fun y ↦
+      TotalSpace.mk' (E →L[ℝ] E) (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) y
+        (J.toEndomorphism y)) x) :
+    ContMDiffAt I (I.prod 𝓘(ℝ, E →L[ℝ] E)) ∞ (fun y ↦
+      TotalSpace.mk' (E →L[ℝ] E) (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) y
+        ((J₀.toContMDiff n).cayleyCoord J hJJ y)) x := by
+  have hJJ' : IsUnit (J₀.toEndomorphism x + J.toEndomorphism x) := by
+    simpa only [SmoothAlmostComplexStructure.toContMDiff_toEndomorphism_apply] using hJJ x
+  refine (ContMDiffAt.cayleyCoord_hom_bundle (f := id) contMDiffAt_id
+    (J₀.toEndomorphism.contMDiff x) hx hJJ').congr_of_eventuallyEq
+      (Filter.Eventually.of_forall fun y ↦ ?_)
+  simp only [cayleyCoord_apply, id, SmoothAlmostComplexStructure.toContMDiff_toEndomorphism_apply]
+
 variable (J₀) in
 /-- **The Cayley chart of almost complex structures of finite regularity.** For a `Cⁿ` almost
 complex structure `J₀`, the Cayley parametrization `η ↦ (1 + η)⁻¹ J₀ (1 + η)` is a bijection from

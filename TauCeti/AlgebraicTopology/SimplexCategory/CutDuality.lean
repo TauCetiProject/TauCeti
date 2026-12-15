@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.IsoCat
 public import TauCeti.AlgebraicTopology.SimplexCategory.Augmented
 public import TauCeti.AlgebraicTopology.SimplexCategory.EndpointPreserving
 public import TauCeti.AlgebraicTopology.SimplicialObject.II
+import Mathlib.Data.Fintype.Fin
 import TauCeti.Order.Hom.Adjoint
 
 /-!
@@ -34,8 +35,8 @@ the greatest `j` with `β j ≤ i` satisfies the same condition, so it is the in
 
 * `TauCeti.SimplexCategory.cutOrderHom`, `TauCeti.SimplexCategory.uncutOrderHom`: the cut map
   of a monotone map of finite ordinals and its inverse, with the Galois conditions
-  characterizing them, their functoriality, and `cutOrderHom_uncutOrderHom`,
-  `uncutOrderHom_cutOrderHom`.
+  characterizing them, the counting formula `val_cutOrderHom`, their functoriality, and
+  `cutOrderHom_uncutOrderHom`, `uncutOrderHom_cutOrderHom`.
 * `TauCeti.SimplexCategory.II.toEndpointPreserving`: the functor `SimplexCategory.II`, with
   opposites arranged as `Δᵒᵖ ⥤ Δ`, factored through `Δ_∂`.
 * `TauCeti.AugmentedSimplexCategory.cut : Δ₊ᵒᵖ ⥤ Δ_∂`, which extends `II.toEndpointPreserving`
@@ -95,6 +96,18 @@ lemma eq_cutOrderHom_apply_iff (α : Fin n →o Fin m) (j : Fin (m + 1)) (x : Fi
       exact hxy i hc
   exact le_antisymm (key fun i hi ↦ (castSucc_lt_cutOrderHom_iff α i j).2 ((h i).1 hi))
     (key fun i hi ↦ (h i).2 ((castSucc_lt_cutOrderHom_iff α i j).1 hi))
+
+open Finset in
+/-- The cut map counts: as a natural number, `cutOrderHom α j` is the number of `i` with
+`α i < j`. -/
+theorem val_cutOrderHom (α : Fin n →o Fin m) (j : Fin (m + 1)) :
+    (cutOrderHom α j : ℕ) = #{i : Fin n | (α i).castSucc < j} := by
+  have h : (univ.filter fun i : Fin n ↦ (α i).castSucc < j) =
+      univ.filter fun i : Fin n ↦ (i : ℕ) < cutOrderHom α j := by
+    ext i
+    rw [mem_filter, mem_filter, ← castSucc_lt_cutOrderHom_iff α i j]
+    simp [Fin.lt_def]
+  rw [h, Fin.card_filter_val_lt, min_eq_right (Nat.lt_succ_iff.mp (cutOrderHom α j).isLt)]
 
 @[simp]
 lemma cutOrderHom_zero (α : Fin n →o Fin m) : cutOrderHom α 0 = 0 :=
@@ -313,5 +326,66 @@ def cutIsoCat : IsoCat AugmentedSimplexCategoryᵒᵖ EndpointPreserving where
   inverse := uncut
   unit_eq := cut_comp_uncut.symm
   counit_eq := uncut_comp_cut
+
+/-- The cut functor sends opposite simplex cofaces to endpoint-preserving codegeneracies. -/
+@[simp]
+lemma cut_map_δ_op {n : ℕ} (i : Fin (n + 2)) :
+    cut.map (X := op (.of ⦋n + 1⦌)) (Y := op (.of ⦋n⦌))
+      (Quiver.Hom.op (_root_.SimplexCategory.δ i)) =
+      EndpointPreserving.σ (n := n + 1) i :=
+  eq_of_heq ((Functor.hcongr_hom inclusion_op_comp_cut
+    (Quiver.Hom.op (_root_.SimplexCategory.δ i))).trans
+      (heq_of_eq (II.toEndpointPreserving_map_δ_op i)))
+
+/-- The cut functor sends opposite simplex codegeneracies to endpoint-preserving inner
+cofaces. -/
+@[simp]
+lemma cut_map_σ_op {n : ℕ} (i : Fin (n + 1)) :
+    cut.map (X := op (.of ⦋n⦌)) (Y := op (.of ⦋n + 1⦌))
+      (Quiver.Hom.op (_root_.SimplexCategory.σ i)) = EndpointPreserving.δ i :=
+  eq_of_heq ((Functor.hcongr_hom inclusion_op_comp_cut
+    (Quiver.Hom.op (_root_.SimplexCategory.σ i))).trans
+      (heq_of_eq (II.toEndpointPreserving_map_σ_op i)))
+
+/-- The cut functor sends the opposite initial augmentation to the terminal map `toZero`.
+It lives in the root namespace of Mathlib's `AugmentedSimplexCategory`, as dot notation on
+its explicit argument requires. -/
+@[simp]
+lemma _root_.AugmentedSimplexCategory.cut_map_to_op (X : AugmentedSimplexCategory) :
+    cut.map (WithInitial.starInitial.to X).op =
+      EndpointPreserving.toZero (EndpointPreserving.mk X.card) :=
+  EndpointPreserving.hom_ext' (by
+    ext i : 2
+    exact Subsingleton.elim (α := Fin 1) _ _)
+
+/-- The inverse cut functor sends endpoint-preserving inner cofaces to opposite simplex
+codegeneracies. -/
+@[simp]
+lemma uncut_map_δ {n : ℕ} (i : Fin (n + 1)) :
+    uncut.map (EndpointPreserving.δ i) =
+      (Quiver.Hom.op (_root_.SimplexCategory.σ i) :
+        op (WithInitial.of ⦋n⦌) ⟶ op (WithInitial.of ⦋n + 1⦌)) := by
+  rw [← cut_map_σ_op i]
+  exact Functor.congr_hom cut_comp_uncut
+    (X := op (.of ⦋n⦌)) (Y := op (.of ⦋n + 1⦌)) (Quiver.Hom.op (_root_.SimplexCategory.σ i))
+
+/-- The inverse cut functor sends endpoint-preserving codegeneracies to opposite simplex
+cofaces. -/
+@[simp]
+lemma uncut_map_σ_succ {n : ℕ} (i : Fin (n + 2)) :
+    uncut.map (EndpointPreserving.σ (n := n + 1) i) =
+      (Quiver.Hom.op (_root_.SimplexCategory.δ i) :
+        op (WithInitial.of ⦋n + 1⦌) ⟶ op (WithInitial.of ⦋n⦌)) := by
+  rw [← cut_map_δ_op i]
+  exact Functor.congr_hom cut_comp_uncut
+    (X := op (.of ⦋n + 1⦌)) (Y := op (.of ⦋n⦌)) (Quiver.Hom.op (_root_.SimplexCategory.δ i))
+
+/-- The inverse cut functor sends the terminal map `toZero` to the opposite initial
+augmentation. -/
+@[simp]
+lemma uncut_map_toZero (X : EndpointPreserving) :
+    uncut.map (EndpointPreserving.toZero X) =
+      (WithInitial.starInitial.to (ofCard X.obj.len)).op :=
+  Quiver.Hom.unop_inj (WithInitial.starInitial.hom_ext _ _)
 
 end TauCeti.AugmentedSimplexCategory

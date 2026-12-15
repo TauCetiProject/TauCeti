@@ -68,4 +68,17 @@ theorem quaternionGroupTwoToQuaternion_xa (i : ZMod (2 * 2)) :
     quaternionGroupTwoToQuaternion (QuaternionGroup.xa i) =
       (⟨0, 0, 1, 0⟩ : ℍ) * Quaternion.ofComplex (Complex.I ^ i.val) := (rfl)
 
+/-- Every quaternion is a real combination of the images of `a 0`, `a 1`, `xa 0` and `xa 3`,
+namely `1`, `i`, `j` and `k`. -/
+theorem quaternion_eq_combination_quaternionGroupTwoToQuaternion (v : ℍ) :
+    v = v.re • quaternionGroupTwoToQuaternion (.a 0) +
+      v.imI • quaternionGroupTwoToQuaternion (.a 1) +
+      v.imJ • quaternionGroupTwoToQuaternion (.xa 0) +
+      v.imK • quaternionGroupTwoToQuaternion (.xa 3) := by
+  ext <;> norm_num [-QuaternionGroup.a_zero, quaternionGroupTwoToQuaternion_a,
+    quaternionGroupTwoToQuaternion_xa,
+    Quaternion.coe_ofComplex, Quaternion.coeComplex, ZMod.val_add, ZMod.val_sub, ZMod.neg_val',
+    ZMod.val_natCast, ZMod.val_ofNat, ZMod.val_one_eq_one_mod,
+    Quaternion.re_mul, Quaternion.imI_mul, Quaternion.imJ_mul, Quaternion.imK_mul]
+
 end TauCeti

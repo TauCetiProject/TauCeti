@@ -21,7 +21,6 @@ public section
 
 open Polynomial IsLocalRing
 
-local instance : Fact (Nat.Prime 2) := ⟨by decide⟩
 local instance : IsLocalRing (ZMod 4) := inferInstanceAs (IsLocalRing (ZMod (2 ^ 2)))
 
 -- The maximal ideal in ℤ/4ℤ is nonzero; these are not just zero-ideal pairs.

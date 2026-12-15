@@ -33,7 +33,10 @@ when `‖w‖ < t` (`TauCeti.Complex.UnitDisc.coe_subdisc_mem_ball_mul_iff`).
 
 Points of a finite subset of `𝔻` can be isolated in pairwise disjoint round discs inside `𝔻`, on
 which a function continuous at these points varies arbitrarily little
-(`Complex.UnitDisc.exists_isolating_radius`).
+(`Complex.UnitDisc.exists_isolating_radius`), and a point isolated among the points of any
+property is isolated by a round disc (`Complex.UnitDisc.exists_pos_forall_eq_of_eventually_nhdsNE`).
+A continuous map into `𝔻` with values in `B(c, r)` factors through `subdisc c r`
+(`TauCeti.Complex.UnitDisc.exists_subdisc_comp_eq`).
 -/
 
 public section
@@ -72,6 +75,15 @@ theorem exists_pos_forall_dist_lt {F : Type*} [PseudoMetricSpace F] {g : 𝔻 �
   obtain ⟨t, ht, hts⟩ := hmem
   obtain ⟨ρ, hρ, hball⟩ := Metric.mem_nhds_iff.1 ht
   exact ⟨ρ, hρ, fun x hx ↦ hts (hball hx)⟩
+
+/-- A point `z` of the disc near which no other point satisfies `p` is isolated among the points
+satisfying `p` by a round disc about `z`. -/
+theorem exists_pos_forall_eq_of_eventually_nhdsNE {p : 𝔻 → Prop} {z : 𝔻}
+    (h : ∀ᶠ v in 𝓝[≠] z, ¬p v) : ∃ R > 0, ∀ v, p v → (v : ℂ) ∈ ball (z : ℂ) R → v = z := by
+  rw [eventually_nhdsWithin_iff, isEmbedding_coe.isInducing.nhds_eq_comap,
+    Filter.eventually_comap] at h
+  obtain ⟨R, hR, hball⟩ := Metric.eventually_nhds_iff.1 h
+  exact ⟨R, hR, fun v hv hvb ↦ by_contra fun hne ↦ hball (mem_ball.1 hvb) v rfl hne hv⟩
 
 /-- **Isolating radii.** Around the points of a finite set `s₀ ⊆ 𝔻` there are round discs
 `B(z, r z) ⊆ 𝔻`, pairwise disjoint and isolating each point of `s₀` even at twice the radius, on
@@ -131,6 +143,12 @@ variable {c c' : ℂ} {r r' : ℝ} {hc : ‖c‖ + r ≤ 1} {hr : 0 < r}
 theorem coe_subdisc_apply (z : 𝔻) : (subdisc c r hc hr z : ℂ) = c + r * z :=
   (rfl)
 
+/-- The round subdisc map of the disc `B(z, r)` about a point `z` of `𝔻` sends the centre `0` to
+`z`. -/
+@[simp]
+theorem subdisc_zero {z : 𝔻} {hc : ‖(z : ℂ)‖ + r ≤ 1} : subdisc (z : ℂ) r hc hr 0 = z :=
+  coe_injective (by simp)
+
 /-- The round subdisc map `subdisc c r`, read in `ℂ`, is the restriction to `𝔻` of the affine
 homeomorphism `w ↦ r w + c` of `ℂ` (`affineHomeomorph`). -/
 theorem coe_comp_subdisc :
@@ -174,6 +192,22 @@ theorem disjoint_range_subdisc {hc' : ‖c'‖ + r' ≤ 1} {hr' : 0 < r'}
 theorem coe_subdisc_sub_div (z : 𝔻) : ((subdisc c r hc hr z : ℂ) - c) / r = z := by
   have hr0 : (r : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hr.ne'
   simp [mul_div_cancel_left₀ _ hr0]
+
+/-- **Factorization through a round subdisc.** A continuous map into `𝔻` with values in the disc
+`B(c, r)` factors through the round subdisc map `z ↦ c + r z`, by `x ↦ (f x - c) / r`. -/
+theorem exists_subdisc_comp_eq {X : Type*} [TopologicalSpace X] (f : C(X, 𝔻))
+    (hf : ∀ x, (f x : ℂ) ∈ ball c r) : ∃ φ : C(X, 𝔻), (subdisc c r hc hr).comp φ = f := by
+  have hr0 : (r : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hr.ne'
+  have hnorm (x : X) : ‖((f x : ℂ) - c) / r‖ < 1 := by
+    rw [norm_div, Complex.norm_real, Real.norm_of_nonneg hr.le, div_lt_one hr, ← dist_eq_norm]
+    exact hf x
+  refine ⟨⟨fun x ↦ mk (((f x : ℂ) - c) / r) (hnorm x), (isEmbedding_coe.continuous_iff).2 ?_⟩,
+    ContinuousMap.ext fun x ↦ coe_injective ?_⟩
+  · simp only [Function.comp_def, coe_mk]
+    fun_prop
+  · simp only [ContinuousMap.comp_apply, coe_subdisc_apply, ContinuousMap.coe_mk, coe_mk]
+    field_simp
+    ring
 
 /-- The round subdisc map `subdisc c r` is injective. -/
 theorem subdisc_injective : Function.Injective (subdisc c r hc hr) :=

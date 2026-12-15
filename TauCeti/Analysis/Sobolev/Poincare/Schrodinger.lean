@@ -258,7 +258,7 @@ noncomputable def schrodingerForm (hP : MemLp P ⊤ (volume : Measure E)) :
   let μ := (volume : Measure E).restrict (⊤ : Opens E)
   let fst := ContinuousLinearMap.fst ℝ (Lp E 2 μ) (Lp ℝ 2 μ)
   let snd := ContinuousLinearMap.snd ℝ (Lp E 2 μ) (Lp ℝ 2 μ)
-  let J := W1p.gradientL.prod W1p.valueL
+  let J := W1p.gradient.prod W1p.value
   let V := lpBilinearMap (p := 2) (q := 2) μ ((hP.restrict _).smul_mul.toLp _)
   ((innerSL ℝ).bilinearComp (σ₁₃ := RingHom.id ℝ) fst fst + V.bilinearComp snd snd).bilinearComp J J
 
@@ -269,7 +269,7 @@ theorem schrodingerForm_apply (hP : MemLp P ⊤ (volume : Measure E))
       ∫ z, P z * (W1p.value u z * W1p.value v z) := by
   simp only [schrodingerForm, ContinuousLinearMap.bilinearComp_apply, add_apply,
     ContinuousLinearMap.prod_apply, ContinuousLinearMap.coe_fst', ContinuousLinearMap.coe_snd',
-    lpBilinearMap_apply, W1p.gradientL_apply, W1p.valueL_apply]
+    lpBilinearMap_apply]
   rw [innerSL_apply_apply, L2.inner_def]
   have hB := MemLp.coeFn_toLp (E := ℝ →L[ℝ] ℝ →L[ℝ] ℝ)
     (hP.restrict ((⊤ : Opens E) : Set E)).smul_mul
@@ -327,8 +327,7 @@ private theorem mul_norm_value_sq_le_schrodingerForm [Nontrivial E]
   refine ⟨c, hc, fun u ↦ ?_⟩
   refine (W1p.denseRange_ofTestFunctionₗ_top (mu := volume) (p := 2) (by norm_num)).induction_on
     u (isClosed_le (continuous_const.mul
-      (((W1p.valueL (mu := volume) (Omega := ⊤) (p := 2)).continuous.congr
-        W1p.valueL_apply).norm.pow 2))
+      ((W1p.value (mu := volume) (Omega := ⊤) (p := 2)).continuous.norm.pow 2))
       ((schrodingerForm hP).continuous.clm_apply continuous_id)) fun φ ↦ ?_
   have hv := W1p.value_ofTestFunctionₗ_top_ae (mu := volume) (p := 2) φ
   rw [schrodingerForm_self, W1p.norm_value_ofTestFunctionₗ_top_sq,

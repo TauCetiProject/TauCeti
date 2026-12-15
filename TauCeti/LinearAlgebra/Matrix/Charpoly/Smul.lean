@@ -6,20 +6,26 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Charpoly.ToMatrix
+public import Mathlib.RingTheory.Polynomial.ScaleRoots
+import TauCeti.RingTheory.PolynomialLaw.Determinant
 
 /-!
 # The characteristic polynomial of a scalar multiple
 
 Scaling a matrix or an endomorphism by `c` scales the roots of its characteristic polynomial by
-`c`. Integrally, without inverting `c`: substituting `c X` for `X` in `χ(c M)` gives
-`cⁿ χ(M)`, since `c X - c M = c (X - M)`. When `c` is a unit this determines
-`χ(c M) = cⁿ χ(M)(c⁻¹ X)`.
+`c`: `χ(c • M) = χ(M).scaleRoots c` for every scalar `c : R`. Integrally, substituting `c X` for
+`X` in `χ(c M)` gives `cⁿ χ(M)`, since `c X - c M = c (X - M)`; for the general scalar-multiple
+identity without requiring `c` to be a unit, we deduce the coefficient formula directly from the
+determinant-law lemma `TauCeti.Determinant.coeff_charpoly_smul`, and when `c` is a unit the
+integral identity also yields `χ(c M) = cⁿ χ(M)(c⁻¹ X)`.
 
 ## Main results
 
 * `Matrix.charpoly_smul_comp_C_mul_X`: `χ(c • M)(c X) = cⁿ χ(M)`.
-* `LinearMap.charpoly_smul_comp_C_mul_X`: the same for an endomorphism of a finite free module,
-  with `n` its rank.
+* `Matrix.charpoly_smul_eq_scaleRoots`: `χ(c • M) = χ(M).scaleRoots c` for every `c : R`.
+* `LinearMap.charpoly_smul_comp_C_mul_X`: the integral identity for an endomorphism of a finite
+  free module, with `n` its rank.
+* `LinearMap.charpoly_smul_eq_scaleRoots`: `χ(c • f) = χ(f).scaleRoots c` for every `c : R`.
 * `LinearMap.charpoly_units_smul`: for a unit `c`, `χ(c • f) = cⁿ χ(f)(c⁻¹ X)`.
 -/
 
@@ -43,6 +49,17 @@ theorem charpoly_smul_comp_C_mul_X (M : Matrix n n R) (c : R) :
     · simp [charmatrix_apply_ne _ _ _ hij]
   rw [charpoly, charpoly, ← coe_compRingHom_apply, RingHom.map_det, h, det_smul, ← C_pow]
 
+/-- **Characteristic polynomial of a scalar multiple** in terms of `Polynomial.scaleRoots`:
+`(c • M).charpoly = M.charpoly.scaleRoots c` for every scalar `c : R`. -/
+theorem charpoly_smul_eq_scaleRoots (M : Matrix n n R) (c : R) :
+    (c • M).charpoly = M.charpoly.scaleRoots c := by
+  nontriviality R
+  ext j
+  have h := TauCeti.Determinant.coeff_charpoly_smul
+    (TauCeti.Determinant.algHomDet (AlgHom.id R (Matrix n n R))) c M j
+  simp only [TauCeti.Determinant.charpoly_algHomDet, AlgHom.id_apply] at h
+  rw [h, coeff_scaleRoots, charpoly_natDegree_eq_dim, mul_comm]
+
 end Matrix
 
 namespace LinearMap
@@ -58,6 +75,15 @@ theorem charpoly_smul_comp_C_mul_X (f : Module.End R M) (c : R) :
   let b := Module.Free.chooseBasis R M
   rw [← charpoly_toMatrix (c • f) b, ← charpoly_toMatrix f b, map_smul,
     Matrix.charpoly_smul_comp_C_mul_X, Module.finrank_eq_card_chooseBasisIndex]
+
+/-- **Characteristic polynomial of a scalar multiple** in terms of `Polynomial.scaleRoots`:
+`(c • f).charpoly = f.charpoly.scaleRoots c` for every scalar `c : R`. -/
+theorem charpoly_smul_eq_scaleRoots (f : Module.End R M) (c : R) :
+    (c • f).charpoly = f.charpoly.scaleRoots c := by
+  nontriviality R
+  let b := Module.Free.chooseBasis R M
+  rw [← charpoly_toMatrix (c • f) b, ← charpoly_toMatrix f b, map_smul,
+    Matrix.charpoly_smul_eq_scaleRoots]
 
 /-- **Characteristic polynomial of a scalar multiple** by a unit `c`:
 `χ(c • f) = cⁿ χ(f)(c⁻¹ X)`, so the roots are scaled by `c`. -/

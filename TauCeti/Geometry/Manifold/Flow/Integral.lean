@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 public import TauCeti.Geometry.Manifold.Flow.Basic
+import Mathlib.Geometry.Manifold.ContMDiffMFDeriv
 
 /-!
 # Integrals along trajectories and the transport equation

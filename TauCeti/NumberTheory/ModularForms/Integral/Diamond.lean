@@ -5,10 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Ring.Int.Finite
 public import TauCeti.NumberTheory.ModularForms.HeckeSlash.Diamond
 public import TauCeti.NumberTheory.ModularForms.HeckeSlash.Recurrence
 public import TauCeti.NumberTheory.ModularForms.Integral.Basic
 public import TauCeti.NumberTheory.ModularForms.Integral.BoundedDenominators
+import TauCeti.Algebra.Algebra.Subalgebra.Lattice
+import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.GaloisConjugate
+import TauCeti.NumberTheory.ModularForms.QExpansion.Scalar
+import TauCeti.RepresentationTheory.GaloisDescent.Coordinatewise
 
 
 /-!
@@ -21,6 +26,9 @@ span `S_k(Γ₁(N))` over `ℂ` they form a Hecke-stable lattice, the integral s
 the Hecke eigenvalues of a weight-one newform algebraic integers. The condition involves only
 expansions at `∞`, so it applies to cusp forms with rational `q`-expansion without any
 knowledge of their expansions at the other cusps.
+
+For `f ∈ diamondIntegral R N k`, a multiple `c • f` lies in `diamondIntegral R N k` exactly
+when `c ∈ R`, provided the coefficients of all diamond translates of `f` span `1` over `R`.
 
 The submodule is stable under the diamond operators by construction, and under `Tₚ` at every
 prime `p` in weight `k ≥ 1`. The recurrence `aₘ(Tₚ f) = a_{pm}(f) + p^{k−1} a_{m/p}(⟨p⟩ f)`
@@ -37,7 +45,15 @@ diamond translates equals the `ℂ`-span of the forms with rational diamond tran
 (`TauCeti.CuspForm.span_diamondIntegral_int_eq_span_diamondIntegral_rat`). This is the
 bounded-denominator step of Deligne–Serre, Remarque 2.8: by
 `CuspForm.exists_nsmul_qExpansion_coeff_eq_intCast`, each of the finitely many diamond translates
-of a rational form has its denominators cleared by one integer.
+of a rational form has its denominators cleared by one integer. The rational forms span
+`S_k(Γ₁(N))` (`TauCeti.CuspForm.span_diamondIntegral_rat_eq_top`): every automorphism of `ℂ`,
+applied to the coefficients of all diamond translates of a cusp form, gives those of another cusp
+form (`CuspForm.exists_qExpansion_diamondOpCusp_eq_map`), and a finite-dimensional space of
+functions stable under all automorphisms of `ℂ` is spanned by its rational-valued members
+(`LinearMap.span_setOf_apply_mem_range_algebraMap_eq_top`). So `diamondIntegral ℤ N k` spans
+`S_k(Γ₁(N))` over `ℂ` (`TauCeti.CuspForm.span_diamondIntegral_int_eq_top`): it is a finite free
+lattice in `S_k(Γ₁(N))`, stable under the diamond operators and, in weight `k ≥ 1`, under the
+Hecke operators `Tₚ`.
 
 ## Main definitions
 
@@ -56,11 +72,17 @@ of a rational form has its denominators cleared by one integer.
   lie in it.
 * `TauCeti.CuspForm.span_diamondIntegral_int_eq_span_diamondIntegral_rat`: the forms with
   integral diamond translates and those with rational diamond translates have the same `ℂ`-span.
+* `TauCeti.CuspForm.span_diamondIntegral_rat_eq_top`,
+  `TauCeti.CuspForm.span_diamondIntegral_int_eq_top`: the forms with rational, respectively
+  integral, diamond translates span `S_k(Γ₁(N))` over `ℂ`.
 
 ## References
 
 * P. Deligne and J.-P. Serre, *Formes modulaires de poids 1*, Ann. Sci. École Norm. Sup. (4) 7
   (1974), 507–530, Proposition 2.7 and Remarque 2.8.
+* Goro Shimura, *Introduction to the Arithmetic Theory of Automorphic Functions*, Princeton
+  University Press, 1971, §6.2, for the action of `Aut(ℂ)` on modular forms through their
+  `q`-expansions.
 -/
 
 public section
@@ -113,10 +135,34 @@ theorem diamondIntegral_mono {S : Subring ℂ} (h : R ≤ S) :
 
 /-- `diamondIntegral R N k` is stable under scaling by elements of `R`. -/
 theorem smul_mem_diamondIntegral {r : ℂ} (hr : r ∈ R) {f : CuspForm ((Gamma1 N).map (mapGL ℝ)) k}
-    (hf : f ∈ diamondIntegral R N k) : r • f ∈ diamondIntegral R N k := fun d n ↦ by
-  rw [← CuspForm.qExpansionCoeffₗ_apply one_pos (one_mem_strictPeriods_Gamma1_map N), map_smul,
-    map_smul, CuspForm.qExpansionCoeffₗ_apply, smul_eq_mul]
-  exact R.mul_mem hr (hf d n)
+    (hf : f ∈ diamondIntegral R N k) : r • f ∈ diamondIntegral R N k := by
+  refine mem_diamondIntegral_iff.mpr fun d n ↦ ?_
+  rw [map_smul, FunLike.coe_smul,
+    CuspForm.qExpansion_one_coeff_smul_Gamma1_map]
+  exact R.mul_mem hr (mem_diamondIntegral_iff.mp hf d n)
+
+/-- Suppose `f ∈ diamondIntegral R N k` and the coefficients of all its diamond translates
+span `1` over `R`. Then `c • f ∈ diamondIntegral R N k` exactly when `c ∈ R`. -/
+@[simp high]
+theorem smul_mem_diamondIntegral_iff_of_one_mem_span {c : ℂ}
+    {f : CuspForm ((Gamma1 N).map (mapGL ℝ)) k} (hf : f ∈ diamondIntegral R N k)
+    (h₁ : (1 : ℂ) ∈ Submodule.span R (Set.range fun p : (ZMod N)ˣ × ℕ ↦
+      (qExpansion 1 (diamondOpCusp k p.1 f)).coeff p.2)) :
+    c • f ∈ diamondIntegral R N k ↔ c ∈ R := by
+  refine ⟨fun h ↦ ?_, fun hc ↦ smul_mem_diamondIntegral hc hf⟩
+  let S := Set.range fun p : (ZMod N)ˣ × ℕ ↦ (qExpansion 1 (diamondOpCusp k p.1 f)).coeff p.2
+  have H := (Submodule.map_span_le (LinearMap.mulLeft R c) S
+    (⊥ : Subalgebra R ℂ).toSubmodule).mpr (by
+      rintro _ ⟨⟨d, n⟩, rfl⟩
+      have hcn := mem_diamondIntegral_iff.mp h d n
+      rw [map_smul, FunLike.coe_smul,
+        CuspForm.qExpansion_one_coeff_smul_Gamma1_map]
+        at hcn
+      simpa only [Subalgebra.mem_toSubmodule, Subalgebra.mem_bot_subring,
+        LinearMap.mulLeft_apply] using hcn)
+  have hc := H (Submodule.mem_map_of_mem h₁)
+  simpa only [Subalgebra.mem_toSubmodule, Subalgebra.mem_bot_subring, LinearMap.mulLeft_apply,
+    mul_one] using hc
 
 /-- **Diamond stability.** `diamondIntegral R N k` is stable under every diamond operator. -/
 theorem diamondOpCusp_mem_diamondIntegral (e : (ZMod N)ˣ)
@@ -240,5 +286,40 @@ theorem span_diamondIntegral_int_eq_span_diamondIntegral_rat :
   have hf' : f = (E : ℂ)⁻¹ • ((E : ℂ) • f) := by rw [inv_smul_smul₀ hE]
   rw [SetLike.mem_coe, hf']
   exact Submodule.smul_mem _ _ (Submodule.subset_span hEf)
+
+/-- **Rational spanning.** The cusp forms on `Γ₁(N)` all of whose diamond translates have
+rational `q`-expansion coefficients at `∞` span `S_k(Γ₁(N))` over `ℂ`. The coefficients of the
+diamond translates are coordinates on the finite-dimensional space `S_k(Γ₁(N))`, and every
+automorphism of `ℂ`, applied to all of them at once, carries the coordinates of a cusp form to
+those of another (`CuspForm.exists_qExpansion_diamondOpCusp_eq_map`); such a space is spanned by
+its vectors with rational coordinates. -/
+theorem span_diamondIntegral_rat_eq_top :
+    Submodule.span ℂ (diamondIntegral (Rat.castHom ℂ).range N k :
+      Set (CuspForm ((Gamma1 N).map (mapGL ℝ)) k)) = ⊤ := by
+  -- the coefficients of all diamond translates, as a linear map to functions
+  let φ : CuspForm ((Gamma1 N).map (mapGL ℝ)) k →ₗ[ℂ] (ZMod N)ˣ × ℕ → ℂ :=
+    LinearMap.pi fun i ↦ (CuspForm.qExpansionCoeffₗ one_pos
+      (one_mem_strictPeriods_Gamma1_map N) k i.2).comp (diamondOpCusp k i.1)
+  have hφ (f : CuspForm ((Gamma1 N).map (mapGL ℝ)) k) (i : (ZMod N)ˣ × ℕ) :
+      φ f i = (qExpansion 1 (diamondOpCusp k i.1 f)).coeff i.2 := by
+    rw [LinearMap.pi_apply, LinearMap.comp_apply, CuspForm.qExpansionCoeffₗ_apply]
+  have h := φ.span_setOf_apply_mem_range_algebraMap_eq_top (K := ℚ) fun τ f ↦ by
+    obtain ⟨g, hg⟩ := CuspForm.exists_qExpansion_diamondOpCusp_eq_map f τ.toRingEquiv
+    exact ⟨g, funext fun i ↦ by
+      rw [hφ, hφ, hg, PowerSeries.coeff_map, RingHom.coe_coe, AlgEquiv.coe_toRingEquiv]⟩
+  convert h using 2
+  ext f
+  simp [hφ, Prod.forall]
+
+/-- **Spanning.** The cusp forms on `Γ₁(N)` all of whose diamond translates have integral
+`q`-expansion coefficients at `∞` span `S_k(Γ₁(N))` over `ℂ`. With
+`TauCeti.CuspForm.instFreeDiamondIntegral`, `TauCeti.CuspForm.diamondOpCusp_mem_diamondIntegral`
+and, in weight `k ≥ 1`, `TauCeti.CuspForm.heckeTCuspNat_mem_diamondIntegral`, this makes
+`diamondIntegral ℤ N k` a finite free lattice in `S_k(Γ₁(N))` stable under the diamond and Hecke
+operators. -/
+theorem span_diamondIntegral_int_eq_top :
+    Submodule.span ℂ (diamondIntegral (Int.castRingHom ℂ).range N k :
+      Set (CuspForm ((Gamma1 N).map (mapGL ℝ)) k)) = ⊤ := by
+  rw [span_diamondIntegral_int_eq_span_diamondIntegral_rat, span_diamondIntegral_rat_eq_top]
 
 end TauCeti.CuspForm

@@ -15,7 +15,7 @@ import Mathlib.AlgebraicGeometry.Morphisms.IsIso
 import Mathlib.AlgebraicGeometry.Morphisms.QuasiFinite
 import Mathlib.AlgebraicGeometry.Sites.EtalePoint
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Rank
-import TauCeti.AlgebraicGeometry.Morphisms.FormallyUnramified
+import TauCeti.AlgebraicGeometry.Morphisms.FormallyUnramified.Basic
 import TauCeti.AlgebraicGeometry.RationalPoint.Affine
 import TauCeti.AlgebraicGeometry.Restrict
 import TauCeti.RingTheory.Etale.Field
@@ -109,6 +109,11 @@ universe w u
 namespace AlgebraicGeometry
 
 variable {R : Type u} [CommRing R] {X : Scheme.{u}}
+
+/-- The spectrum of an étale `R`-algebra is étale over `Spec R`. -/
+instance etale_SpecMap_algebraMap (S : Type u) [CommRing S] [Algebra R S] [Algebra.Etale R S] :
+    Etale (Spec.map (CommRingCat.ofHom (algebraMap R S))) :=
+  (HasRingHomProperty.Spec_iff (P := @Etale)).mpr (RingHom.etale_algebraMap.mpr inferInstance)
 
 /-- **The open immersions are the étale universally injective morphisms.** Stacks, Tag 025G. -/
 theorem isOpenImmersion_iff_etale_and_universallyInjective {Y : Scheme.{u}} (f : X ⟶ Y) :

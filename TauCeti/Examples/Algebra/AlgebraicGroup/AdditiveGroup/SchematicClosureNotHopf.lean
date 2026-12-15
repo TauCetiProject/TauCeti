@@ -131,7 +131,7 @@ theorem mem_closureIdeal_lineHopfIdeal {s : K} (hs : s * s = 2) :
   have hl : lineEquation s = ι₂ planeY - a * ι₂ planeX := by
     simp [ι₂, a, lineEquation, Algebra.TensorProduct.algebraMap_apply]
   refine ⟨ι₂ planeY + a * ι₂ planeX, ?_⟩
-  simp only [hl, map_sub, map_mul, map_ofNat]
+  simp only [hl, map_sub, map_mul, map_ofNat, RingHom.coe_coe]
   linear_combination (-(ι₂ planeX * ι₂ planeX)) * hc
 
 /-- A point of `𝔾ₐ²` with values in a commutative `K`-algebra `L` that lies on the line

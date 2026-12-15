@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Regularity.Hessian.Schauder.Interior
+import TauCeti.Analysis.PDE.Regularity.Hessian.Schauder.Regularity
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompContinuousLinearEquiv
 import TauCeti.Analysis.Holder.Interpolation
 import TauCeti.Analysis.Holder.MeanValue
@@ -26,8 +27,7 @@ whenever the dimensionless coefficient quantities
 
 `r^α [a]_α`, `r ‖b‖_∞`, `r^{1+α} [b]_α`, `r² ‖c‖_∞`, `r^{2+α} [c]_α`
 
-are at most `M`, every `u` which is `C²` on `B_{2r}`, with `D²u` `α`-Hölder on each closed ball
-`closedBall x₀ ρ`, `ρ < 2r` (with any constants), satisfies
+are at most `M`, every `u` which is `C²` on `B_{2r}` satisfies
 
 `[D²u]_{α; closedBall x₀ r} ≤ C (r^{-2-α} sup_{B_{2r}} |u| + [L u]_{α; B_{2r}})`.
 
@@ -35,8 +35,17 @@ Both sides scale in the same way under `u ↦ u(x₀ + r ·)`, and `C` depends n
 the centre. Unlike the estimate on small balls
 (`TauCeti.PDE.exists_holderOnWith_iteratedFDeriv_two_closedBall_of_sum_smul_fderiv_fderiv`), only
 the supremum of `|u|` remains among the lower-order terms: no bounds on `Du` or `D²u` and no
-supremum of `L u` are needed. The Hölder continuity of `D²u` on the smaller closed balls enters
-only qualitatively.
+supremum of `L u` are needed. No Hölder continuity of `D²u` is assumed: a `C²` solution with
+Hölder data has a Hessian which is `α`-Hölder on every closed ball `closedBall x₀ ρ`, `ρ < 2r`
+(in the `TauCeti.PDE` namespace,
+`exists_mem_nhds_holderOnWith_iteratedFDeriv_two_of_sum_smul_fderiv_fderiv_add_fderiv_add_mul`),
+and the estimate bounds its constant on `closedBall x₀ r`.
+
+Dividing `a`, `b` and `c` by `λ` divides `L u` by `λ` and normalizes the ellipticity constants to
+`1` and `Λ / λ`. So the estimate also holds with a constant depending only on `n`, `α`, a bound for
+the ratio `Λ / λ` and a bound `M` for the dimensionless coefficient quantities divided by `λ`, with
+`[L u]_α / λ` in place of `[L u]_α`
+(`exists_holderOnWith_iteratedFDeriv_two_closedBall_of_add_fderiv_add_mul_of_le_mul`).
 
 ## The argument
 
@@ -489,6 +498,29 @@ private theorem exists_nnHolderNorm_closedBall_le_of_lt
         rw [hδp]
         ring
 
+/-- A `C²` solution of `L u = f` on `ball x₀ R` with uniformly elliptic principal part and
+`α`-Hölder coefficients and datum has a Hessian which is `α`-Hölder, with some constant, on every
+closed ball `closedBall x₀ ρ` with `ρ < R`. -/
+private theorem exists_holderOnWith_iteratedFDeriv_two_closedBall_of_lt {α : ℝ≥0} (hα : 0 < α)
+    (hα1 : α < 1) {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {b : E → E} {c u : E → ℝ}
+    {x₀ : E} {R lam Lam : ℝ} {Ka Kb Kc K : ℝ≥0} (hA : UniformlyEllipticOn (ball x₀ R) a lam Lam)
+    (hKa : ∀ i j, HolderOnWith Ka α (fun x => a x i j) (ball x₀ R))
+    (hKb : HolderOnWith Kb α b (ball x₀ R)) (hKc : HolderOnWith Kc α c (ball x₀ R))
+    (hu : ContDiffOn ℝ 2 u (ball x₀ R))
+    (hK : HolderOnWith K α (fun x => ∑ i, ∑ j, a x i j • fderiv ℝ (fderiv ℝ u) x
+      (EuclideanSpace.single i 1) (EuclideanSpace.single j 1) + fderiv ℝ u x (b x) +
+        c x * u x) (ball x₀ R)) {ρ : ℝ} (hρ : ρ < R) :
+    ∃ V : ℝ≥0, HolderOnWith V α (iteratedFDeriv ℝ 2 u) (closedBall x₀ ρ) := by
+  refine (isCompact_closedBall x₀ ρ).exists_holderOnWith_of_forall_mem_nhds_inter subset_rfl
+    fun y hy => ?_
+  have hy : y ∈ ball x₀ R := closedBall_subset_ball hρ hy
+  have hB := isOpen_ball.mem_nhds hy
+  obtain ⟨T, hT, V, hV⟩ :=
+    exists_mem_nhds_holderOnWith_iteratedFDeriv_two_of_sum_smul_fderiv_fderiv_add_fderiv_add_mul
+      hα hα1 isOpen_ball hu (fun _ hz _ hξ => hA.quadraticForm_pos hz hξ) hy ⟨_, hB, Ka, hKa⟩
+      ⟨_, hB, Kb, hKb⟩ ⟨_, hB, Kc, hKc⟩ ⟨_, hB, K, hK⟩
+  exact ⟨T, hT, V, hV.mono inter_subset_left⟩
+
 /-- **The interior Schauder estimate in scaled form, with lower-order terms.** Let `0 < α < 1`, and
 let `λ`, `Λ` and `M` be given. Then there is a constant `C ≥ 0`, depending only on `n`, `α`, `λ`,
 `Λ` and `M`, with the following property. Let `r > 0` and `B_{2r} = ball x₀ (2 r)`. Let `a` be a
@@ -500,12 +532,11 @@ and suppose that the dimensionless quantities
 `r^α [a]_α`, `r ‖b‖`, `r^{1+α} [b]_α`, `r² ‖c‖`, `r^{2+α} [c]_α`
 
 are at most `M`. Put `L u = ∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu + b · ∇u + c u`. Let `u` be `C²` on `B_{2r}` with
-`|u| ≤ M_u` there, and with `D²u` `α`-Hölder on `closedBall x₀ ρ` for every `ρ < 2 r` (with any
-constants). If `L u` is `α`-Hölder on `B_{2r}` with constant `K`, then `D²u` is `α`-Hölder on
-`closedBall x₀ r` with constant `C (r^{-2-α} M_u + K)`.
+`|u| ≤ M_u` there. If `L u` is `α`-Hölder on `B_{2r}` with constant `K`, then `D²u` is `α`-Hölder
+on `closedBall x₀ r` with constant `C (r^{-2-α} M_u + K)`.
 
-The constant is independent of `r`, `x₀`, `u` and of the qualitative Hölder constants of `D²u`,
-and no sign condition on `c` is needed (Gilbarg–Trudinger, Theorem 6.2). -/
+The constant is independent of `r`, `x₀` and `u`, no Hölder continuity of `D²u` is assumed, and no
+sign condition on `c` is needed (Gilbarg–Trudinger, Theorem 6.2). -/
 theorem
     exists_holderOnWith_iteratedFDeriv_two_closedBall_of_sum_smul_fderiv_fderiv_add_fderiv_add_mul
     {α : ℝ≥0} (hα : 0 < α) (hα1 : α < 1) (lam Lam : ℝ) (M : ℝ≥0) :
@@ -519,7 +550,6 @@ theorem
       HolderOnWith Kc α c (ball x₀ (2 * r)) → (∀ x ∈ ball x₀ (2 * r), |c x| ≤ Mc) →
       Mc * r ^ 2 ≤ M → Kc * r ^ (2 + (α : ℝ)) ≤ M →
       ContDiffOn ℝ 2 u (ball x₀ (2 * r)) → (∀ x ∈ ball x₀ (2 * r), |u x| ≤ Mu) →
-      (∀ ρ < 2 * r, ∃ V : ℝ≥0, HolderOnWith V α (iteratedFDeriv ℝ 2 u) (closedBall x₀ ρ)) →
       HolderOnWith K α (fun x => ∑ i, ∑ j, a x i j • fderiv ℝ (fderiv ℝ u) x
         (EuclideanSpace.single i 1) (EuclideanSpace.single j 1) + fderiv ℝ u x (b x) +
           c x * u x) (ball x₀ (2 * r)) →
@@ -546,7 +576,9 @@ theorem
   have hκ : 0 < κ := by positivity
   refine ⟨C₃ * (A₀ * (2 * θ) ^ (-(2 + (α : ℝ))) + C₁), by positivity, ?_⟩
   intro a b c x₀ r Ka Kb Mb Kc Mc Mu K u hr hA hKa hKaM hKb hMb hMbr hKbr hKc hMc hMcr hKcr hu hMu
-    hV hK
+    hK
+  have hV := fun ρ (hρ : ρ < 2 * r) =>
+    exists_holderOnWith_iteratedFDeriv_two_closedBall_of_lt hα hα1 hA hKa hKb hKc hu hK hρ
   set r₁ := r + 2 * θ * r
   have hr₁ : r₁ < 2 * r := by simp only [r₁, θ]; nlinarith
   have hrr₁ : r < r₁ := by simp only [r₁]; nlinarith
@@ -600,5 +632,75 @@ theorem
   have h1 : 0 ≤ (C₃ : ℝ) * (A₀ * (2 * θ) ^ (-(2 + (α : ℝ))) * K) := by positivity
   have h2 : 0 ≤ (C₃ : ℝ) * (C₁ * (r ^ (-(2 + (α : ℝ))) * Mu)) := by positivity
   nlinarith
+
+/-! ### Normalizing the ellipticity constant
+
+Dividing the coefficients `a`, `b`, `c` of `L` by `λ > 0` divides `L u` by `λ` and turns the
+ellipticity constants `λ`, `Λ` into `1`, `Λ / λ`. The scaled estimate therefore holds with a
+constant depending on `λ` and `Λ` only through the ratio `Λ / λ`, once the Hölder constant of `L u`
+and the dimensionless coefficient quantities are measured relative to `λ`. -/
+
+/-- **The interior Schauder estimate in scaled form, normalized by the ellipticity constant.** Let
+`0 < α < 1`. For every bound `ratio` of the ellipticity ratio `Λ / λ` and every bound `M` there is a
+constant `C`, depending only on `n`, `α`, `ratio` and `M`, with the following property. Let `r > 0`,
+`B_{2r} = ball x₀ (2 r)`, and let `a` be uniformly elliptic and bounded with constants
+`λ ≤ Λ ≤ ratio · λ` on `B_{2r}` and `α`-Hölder there entrywise with constant `[a]_α`; let `b` be a
+vector field and `c` a function, `α`-Hölder on `B_{2r}` with constants `[b]_α`, `[c]_α` and bounded
+there by `‖b‖`, `‖c‖`, and suppose that the dimensionless quantities
+
+`r^α [a]_α`, `r ‖b‖`, `r^{1+α} [b]_α`, `r² ‖c‖`, `r^{2+α} [c]_α`
+
+are at most `M λ`. Put `L u = ∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu + b · ∇u + c u`. Let `u` be `C²` on `B_{2r}` with
+`|u| ≤ M_u` there. If `L u` is `α`-Hölder on `B_{2r}` with constant `K`, then `D²u` is `α`-Hölder
+on `closedBall x₀ r` with constant `C (r^{-2-α} M_u + K / λ)`.
+
+Replacing `(a, b, c)` by `(a / λ, b / λ, c / λ)` divides `L u` by `λ`, so the estimate is invariant
+under this normalization: `λ` and `Λ` enter only through `Λ / λ`, while the coefficient quantities
+and the Hölder constant of `L u` are measured relative to `λ`. Compare
+`exists_holderOnWith_iteratedFDeriv_two_closedBall_of_sum_smul_fderiv_fderiv_add_fderiv_add_mul`,
+whose constant depends on `λ`, `Λ` and `M` separately. -/
+theorem exists_holderOnWith_iteratedFDeriv_two_closedBall_of_add_fderiv_add_mul_of_le_mul
+    {α : ℝ≥0} (hα : 0 < α) (hα1 : α < 1) (ratio : ℝ) (M : ℝ≥0) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {b : E → E} {c : E → ℝ}
+      {x₀ : E} {r lam Lam : ℝ} {Ka Kb Mb Kc Mc Mu K : ℝ≥0} {u : E → ℝ}, 0 < r →
+      UniformlyEllipticOn (ball x₀ (2 * r)) a lam Lam → Lam ≤ ratio * lam →
+      (∀ i j, HolderOnWith Ka α (fun x => a x i j) (ball x₀ (2 * r))) →
+      Ka * r ^ (α : ℝ) ≤ M * lam →
+      HolderOnWith Kb α b (ball x₀ (2 * r)) → (∀ x ∈ ball x₀ (2 * r), ‖b x‖ ≤ Mb) →
+      Mb * r ≤ M * lam → Kb * r ^ (1 + (α : ℝ)) ≤ M * lam →
+      HolderOnWith Kc α c (ball x₀ (2 * r)) → (∀ x ∈ ball x₀ (2 * r), |c x| ≤ Mc) →
+      Mc * r ^ 2 ≤ M * lam → Kc * r ^ (2 + (α : ℝ)) ≤ M * lam →
+      ContDiffOn ℝ 2 u (ball x₀ (2 * r)) → (∀ x ∈ ball x₀ (2 * r), |u x| ≤ Mu) →
+      HolderOnWith K α (fun x => ∑ i, ∑ j, a x i j • fderiv ℝ (fderiv ℝ u) x
+        (EuclideanSpace.single i 1) (EuclideanSpace.single j 1) + fderiv ℝ u x (b x) +
+          c x * u x) (ball x₀ (2 * r)) →
+      HolderOnWith (C * (r ^ (-(2 + (α : ℝ))) * Mu + K / lam)).toNNReal α
+        (iteratedFDeriv ℝ 2 u) (closedBall x₀ r) := by
+  obtain ⟨C, hC, hmain⟩ :=
+    exists_holderOnWith_iteratedFDeriv_two_closedBall_of_sum_smul_fderiv_fderiv_add_fderiv_add_mul
+      (n := n) hα hα1 1 ratio M
+  refine ⟨C, hC, ?_⟩
+  intro a b c x₀ r lam Lam Ka Kb Mb Kc Mc Mu K u hr hA hratio hKa hKaM hKb hMb hMbr hKbr hKc hMc
+    hMcr hKcr hu hMu hK
+  have hlam := hA.pos
+  have hnorm : ‖lam⁻¹‖ = lam⁻¹ := Real.norm_of_nonneg (inv_nonneg.2 hlam.le)
+  have hK' := hK.smul lam⁻¹
+  rw [← sum_smul_fderiv_fderiv_add_fderiv_add_mul_smul_coefficients] at hK'
+  have h := hmain hr (hA.inv_smul_of_le_mul hratio) (fun i j => (hKa i j).smul lam⁻¹)
+    (coe_mul_nnnorm_inv_mul_le_of_le_mul hlam hKaM) (hKb.smul lam⁻¹)
+    (fun x hx => by
+      simp only [Pi.smul_apply, norm_smul, NNReal.coe_mul, coe_nnNorm, mul_comm ‖lam⁻¹‖]
+      gcongr
+      exact hMb x hx)
+    (coe_mul_nnnorm_inv_mul_le_of_le_mul hlam hMbr) (coe_mul_nnnorm_inv_mul_le_of_le_mul hlam hKbr)
+    (hKc.smul lam⁻¹)
+    (fun x hx => by
+      simp only [Pi.smul_apply, smul_eq_mul, abs_mul, NNReal.coe_mul, coe_nnNorm, Real.norm_eq_abs,
+        mul_comm |lam⁻¹|]
+      gcongr
+      exact hMc x hx)
+    (coe_mul_nnnorm_inv_mul_le_of_le_mul hlam hMcr) (coe_mul_nnnorm_inv_mul_le_of_le_mul hlam hKcr)
+    hu hMu hK'
+  simpa only [NNReal.coe_mul, coe_nnNorm, hnorm, div_eq_mul_inv] using h
 
 end TauCeti.PDE

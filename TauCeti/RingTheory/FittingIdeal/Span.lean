@@ -28,6 +28,10 @@ Let `F` be a module over a commutative ring `R`. This file relates the ideals of
 * Taking `N = ⊥` shows that if a submodule is contained in the span of fewer than `p` vectors, its
   `p × p` minors ideal vanishes (`Submodule.minorsIdeal_span_range_eq_bot_of_lt`,
   `Submodule.minorsIdeal_eq_bot_of_le_span_range`).
+* The `p × p` minors of `N ⊔ I • F` lie in `∑_{j ≤ p} I ^ j · (minors of N of size p - j)`: a
+  determinant whose `j` rows outside `N` are multiples `a • x` with `a ∈ I` is the product of
+  those `j` elements of `I` and a determinant with `p - j` rows in `N`
+  (`Submodule.minorsIdeal_sup_smul_top_le_iSup`).
 * Adjoining a generator `x` costs a factor from the colon ideal `N : x`, without shift:
   `N.colon {x} * (N ⊔ R ∙ x).minorsIdeal p ≤ N.minorsIdeal p`
   (`Submodule.colon_mul_minorsIdeal_sup_span_singleton_le`), and generators adjoined one at a
@@ -53,10 +57,22 @@ ideals to their jump conditions (`Module.Grassmannian.iSup_rankLocus_flag_succ_e
   than `p` vectors vanishes.
 * `Submodule.minorsIdeal_eq_bot_of_le_span_range`: the `p × p` minors ideal of a submodule
   contained in the span of fewer than `p` vectors vanishes.
+* `Submodule.minorsIdeal_sup_smul_top_le`: adjoining `I • F` to `N` adds at most `I` to its
+  minors ideals.
+* `Submodule.minorsIdeal_sup_smul_top_le_iSup`: the `p × p` minors of `N ⊔ I • F` lie in
+  `⨆ j ≤ p, I ^ j * N.minorsIdeal (p - j)`.
 
 ## References
 
 * [Stacks Project, Tag 07Z6](https://stacks.math.columbia.edu/tag/07Z6)
+
+## Provenance
+
+`Submodule.minorsIdeal_sup_smul_top_le` follows `New.Selmer.fittingIdeal.sup_smul_top_le` in
+grh-lean (https://github.com/lsernau/grh-lean, at commit
+`72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC), file
+`src/Lib/General/Algebra/FittingIdealsAndLengths.lean`, stated here for the minors ideals of any
+size of a submodule of an arbitrary module instead of the zeroth Fitting ideal of `R^ι ⧸ N`.
 -/
 
 public section
@@ -100,6 +116,64 @@ theorem minorsIdeal_span_range_eq_bot_of_lt {ι : Type*} [Finite ι] {p : ℕ}
           rw [bot_sup_eq, hp]
     _ ≤ (⊥ : Submodule R F).minorsIdeal (q + 1) := minorsIdeal_sup_span_range_add_le ⊥ v (q + 1)
     _ = ⊥ := minorsIdeal_bot q
+
+/-- **Adjoining a multiple of the unit submodule.** Adding `I • F` to a submodule `N` adds at most
+`I` to its minors ideals: each minor of `N ⊔ I • F` agrees modulo `I` with a minor of `N`. -/
+theorem minorsIdeal_sup_smul_top_le (N : Submodule R F) (I : Ideal R) (p : ℕ) :
+    (N ⊔ I • (⊤ : Submodule R F)).minorsIdeal p ≤ N.minorsIdeal p ⊔ I := by
+  refine minorsIdeal_le_iff.2 fun f v hv ↦ ?_
+  choose n hn m hm hnm using fun i ↦ mem_sup.1 (hv i)
+  have hfm (i j : Fin p) : f j (m i) ∈ I :=
+    smul_induction_on (p := fun x ↦ f j x ∈ I) (hm i)
+      (fun r hr x _ ↦ by simpa using I.mul_mem_right (f j x) hr)
+      fun x y hx hy ↦ by simpa using add_mem hx hy
+  -- Modulo `I` the two matrices agree entrywise.
+  have hdet : (Matrix.of fun i j ↦ f j (v i)).det - (Matrix.of fun i j ↦ f j (n i)).det ∈ I := by
+    rw [← Ideal.Quotient.eq, RingHom.map_det, RingHom.map_det]
+    congr 1
+    ext i j
+    simp [← hnm, Ideal.Quotient.eq_zero_iff_mem.2 (hfm i j)]
+  simpa using add_mem_sup (det_mem_minorsIdeal f hn) hdet
+
+/-- **Minors of `N ⊔ I • F`.** Every `p × p` minor of `N ⊔ I • F` lies in
+`⨆ j ≤ p, I ^ j * N.minorsIdeal (p - j)`. This refines `Submodule.minorsIdeal_sup_smul_top_le`. -/
+theorem minorsIdeal_sup_smul_top_le_iSup (N : Submodule R F) (I : Ideal R) (p : ℕ) :
+    (N ⊔ I • (⊤ : Submodule R F)).minorsIdeal p ≤ ⨆ j ≤ p, I ^ j * N.minorsIdeal (p - j) := by
+  classical
+  set s : Set F := (N : Set F) ∪ {y | ∃ a ∈ I, ∃ x : F, a • x = y}
+  have hs : N ⊔ I • (⊤ : Submodule R F) ≤ span R s :=
+    sup_le (subset_span.trans (span_mono Set.subset_union_left)) <|
+      smul_le.2 fun a ha x _ ↦ subset_span (Set.mem_union_right _ ⟨a, ha, x, rfl⟩)
+  refine minorsIdeal_le_iff.2 fun f v hv ↦
+    TauCeti.det_mem_of_mem_span f (fun i ↦ hs (hv i)) fun w hw ↦ ?_
+  -- Each row `w i` outside `N` is `a i • x i` with `a i ∈ I`.
+  choose! a ha x hx using fun i (hi : w i ∉ N) ↦ (hw i).resolve_left hi
+  set S : Finset (Fin p) := Finset.univ.filter fun i ↦ w i ∉ N
+  set c : Fin p → R := fun i ↦ if w i ∉ N then a i else 1
+  set u : Fin p → F := fun i ↦ if w i ∉ N then x i else w i
+  have hcu (i : Fin p) : w i = c i • u i := by
+    by_cases hi : w i ∈ N <;> simp [c, u, hi, hx]
+  have hdet : (Matrix.of fun i j ↦ f j (w i)).det =
+      (∏ i, c i) * (Matrix.of fun i j ↦ f j (u i)).det := by
+    rw [← Matrix.det_mul_column]
+    simp only [hcu, map_smul, smul_eq_mul, Matrix.of_apply]
+  -- The scalars outside `N` contribute an element of `I ^ #S`.
+  have hc : ∏ i, c i ∈ I ^ S.card := by
+    rw [← Finset.prod_filter, ← Finset.prod_const]
+    exact Ideal.prod_mem_prod fun i hi ↦ ha i (Finset.mem_filter.1 hi).2
+  -- The remaining determinant has all rows but `#S` in `N`.
+  have hu : (Matrix.of fun i j ↦ f j (u i)).det ∈ N.minorsIdeal (p - S.card) := by
+    have hle := minorsIdeal_sup_span_range_add_le N (fun i : S ↦ x i) (p - S.card)
+    rw [Nat.card_eq_fintype_card, Fintype.card_coe,
+      Nat.sub_add_cancel (S.card_le_univ.trans_eq (Fintype.card_fin p))] at hle
+    refine hle (det_mem_minorsIdeal f fun i ↦ ?_)
+    by_cases hi : w i ∈ N
+    · simpa [u, hi] using mem_sup_left hi
+    · have hiS : i ∈ S := Finset.mem_filter.2 ⟨Finset.mem_univ i, hi⟩
+      simpa [u, hi] using mem_sup_right (subset_span (Set.mem_range_self (⟨i, hiS⟩ : S)))
+  rw [hdet]
+  exact (le_iSup₂ (f := fun j (_ : j ≤ p) ↦ I ^ j * N.minorsIdeal (p - j)) S.card
+    (S.card_le_univ.trans_eq (Fintype.card_fin p))) (Ideal.mul_mem_mul hc hu)
 
 /-- If a submodule `N` is contained in the span of fewer than `p` vectors, its `p × p` minors ideal
 vanishes. -/

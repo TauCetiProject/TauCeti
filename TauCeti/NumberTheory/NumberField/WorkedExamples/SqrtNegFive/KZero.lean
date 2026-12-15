@@ -96,7 +96,6 @@ theorem eq_one_or_eq_mk0_primeAboveTwo (c : ClassGroup (QuadraticAlgebra ℤ (-5
 /-- **The class group of `ℤ[√-5]` is `ℤ/2`**, the class of `𝔭 = (2, 1 + √-5)` going to `1`
 (`TauCeti.NumberField.SqrtNegFive.classGroupEquiv_mk0_primeAboveTwo`). -/
 noncomputable def classGroupEquiv : Additive (ClassGroup (QuadraticAlgebra ℤ (-5) 0)) ≃+ ZMod 2 :=
-  have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
   MulEquiv.toAdditiveLeft (mulEquivOfPrimeCardEq natCard_classGroup_eq_two (by simp))
 
 /-- The isomorphism `Cl(ℤ[√-5]) ≃+ ℤ/2` sends the class of `𝔭 = (2, 1 + √-5)` to `1`. -/

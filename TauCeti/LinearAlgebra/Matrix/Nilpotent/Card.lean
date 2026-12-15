@@ -17,7 +17,7 @@ import Mathlib.LinearAlgebra.Matrix.ToLin
 import Mathlib.LinearAlgebra.Projection
 import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.Tactic.FieldSimp
-import TauCeti.LinearAlgebra.End.Fitting
+import TauCeti.LinearAlgebra.End.Fitting.Basic
 import TauCeti.LinearAlgebra.End.Prod
 import TauCeti.LinearAlgebra.Prod
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Card

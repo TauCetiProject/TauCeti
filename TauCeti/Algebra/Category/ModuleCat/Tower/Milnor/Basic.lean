@@ -59,6 +59,10 @@ into the limit complex is a quasi-isomorphism (`ComplexTower.quasiIso_isLimitLim
 the towers of homology modules have eventually surjective transitions, so the `lim¹` terms of the
 Milnor sequences vanish.
 
+The same sequences hold for the point of any limit cone `s` over the tower, with the map
+`Hⱼ(s.pt) → lim Hⱼ(Cₙ)` induced by its legs (`ComplexTower.coneHomologyToLim`,
+`ComplexTower.limOneToConeHomology`, `ComplexTower.exact_limOneToConeHomology_coneHomologyToLim`).
+
 ## Main declarations
 
 * `TauCeti.ComplexTower`: towers of complexes of `R`-modules of shape `c`.
@@ -80,6 +84,8 @@ Milnor sequences vanish.
   `lim¹ Hᵢ(Cₙ)` vanishes.
 * `TauCeti.ComplexTower.quasiIso_isLimitLimComplexCone_lift`: a cone whose legs are eventually
   isomorphisms on homology in each degree induces a quasi-isomorphism into the limit complex.
+* `TauCeti.ComplexTower.coneHomologyToLim`, `TauCeti.ComplexTower.limOneToConeHomology`: the maps
+  of the Milnor sequence for the point of a limit cone over the tower.
 
 ## References
 
@@ -663,7 +669,123 @@ theorem quasiIso_isLimitLimComplexCone_lift (hC : ∀ i, Function.Surjective (C.
   rw [← hcomp, LinearMap.coe_comp] at h
   exact (hlim.of_comp_iff' _).1 h
 
+/-- **Projections of a limit with eventually invertible homology.** Let `C` be a tower of complexes
+whose shift is surjective in every degree, and suppose that from the index `N` on, the transitions
+of `C` induce isomorphisms on homology in degree `j` and epimorphisms on homology in the degrees `i`
+with `c.Rel i j`. Then for every `n ≥ N`, the projection `lim C → Cₙ` induces an isomorphism on
+degree-`j` homology. -/
+theorem quasiIsoAt_limComplexπ (hC : ∀ i, Function.Surjective (C.term i).shift) (j : ι) (N : ℕ)
+    (hj : ∀ k, N ≤ k → QuasiIsoAt (C.map (homOfLE (Nat.le_succ k)).op) j)
+    (hi : ∀ i, c.Rel i j → ∀ k, N ≤ k →
+      Epi (HomologicalComplex.homologyMap (C.map (homOfLE (Nat.le_succ k)).op) i))
+    {n : ℕ} (hn : N ≤ n) : QuasiIsoAt (C.limComplexπ n) j := by
+  -- the Milnor map is bijective, the `lim¹` of the homology in degree `i` vanishing
+  have hlim : Function.Bijective (C.homologyToLim j) :=
+    homologyToLim_bijective_of_subsingleton_limOne hC j fun i hij ↦
+      (C.homology i).subsingleton_limOne_of_surjective_of_le N fun k hk ↦ by
+        rw [homology_transition]
+        exact (ModuleCat.epi_iff_surjective _).1 (hi i hij k hk)
+  -- the tower of homology modules in degree `j` is constant from `N` on
+  have hπ := (C.homology j).limπ_bijective_of_le N (fun k hk ↦ by
+    rw [homology_transition]
+    exact (ConcreteCategory.isIso_iff_bijective _).1
+      ((quasiIsoAt_iff_isIso_homologyMap _ _).1 (hj k hk))) hn
+  rw [quasiIsoAt_iff_isIso_homologyMap, ConcreteCategory.isIso_iff_bijective]
+  have : ⇑(HomologicalComplex.homologyMap (C.limComplexπ n) j).hom =
+      (C.homology j).limπ n ∘ C.homologyToLim j :=
+    funext fun x ↦ ((C.coe_homologyToLim_apply j x n).symm.trans
+      ((C.homology j).limπ_apply n _).symm)
+  rw [this]
+  exact hπ.comp hlim
+
 end QuasiIso
+
+section Cone
+
+variable {C} (s : Cone C)
+
+/-- The map `Hⱼ(s.pt) → lim Hⱼ(Cₙ)` induced by the legs of a cone `s` over a tower of complexes.
+For the limit cone it is the map `ComplexTower.homologyToLim` of the Milnor sequence. -/
+def coneHomologyToLim (j : ι) : s.pt.homology j →ₗ[R] (C.homology j).lim :=
+  (C.homology j).limLift (fun n ↦ (HomologicalComplex.homologyMap (s.π.app (op n)) j).hom)
+    (transition_comp_homologyMap_π s j)
+
+/-- The components of the map `Hⱼ(s.pt) → lim Hⱼ(Cₙ)` are the maps induced by the legs of `s`. -/
+theorem limπ_coneHomologyToLim (j : ι) (n : ℕ) (x : s.pt.homology j) :
+    (C.homology j).limπ n (C.coneHomologyToLim s j x) =
+      HomologicalComplex.homologyMap (s.π.app (op n)) j x :=
+  LinearMap.congr_fun ((C.homology j).limπ_comp_limLift _ (transition_comp_homologyMap_π s j) n) x
+
+/-- The `n`-th component of the image of a class under `Hⱼ(s.pt) → lim Hⱼ(Cₙ)` is the class
+induced by the `n`-th leg of `s`. -/
+@[simp]
+theorem coe_coneHomologyToLim_apply (j : ι) (x : s.pt.homology j) (n : ℕ) :
+    (C.coneHomologyToLim s j x : (C.homology j).Product) n =
+      HomologicalComplex.homologyMap (s.π.app (op n)) j x :=
+  ModuleTower.coe_limLift_apply (C.homology j) _ _ x n
+
+variable {s} (hs : IsLimit s)
+
+/-- For a limit cone `s`, the map `Hⱼ(s.pt) → lim Hⱼ(Cₙ)` is the Milnor map of the limit complex,
+after identifying `s.pt` with the limit complex. -/
+theorem coneHomologyToLim_eq (j : ι) :
+    C.coneHomologyToLim s j = C.homologyToLim j ∘ₗ
+      (HomologicalComplex.homologyMap (hs.conePointUniqueUpToIso C.isLimitLimComplexCone).hom
+        j).hom :=
+  -- `ComplexTower.homologyToLim_comp_homologyMap` states the right side as the `limLift` that
+  -- defines `coneHomologyToLim`.
+  (homologyToLim_comp_homologyMap s _
+    (fun n ↦ hs.conePointUniqueUpToIso_hom_comp C.isLimitLimComplexCone (op n)) j).symm
+
+variable (hC : ∀ i, Function.Surjective (C.term i).shift)
+
+/-- The map `lim¹ Hᵢ(Cₙ) → Hⱼ(s.pt)` of the Milnor sequence of a limit cone `s`, for `c.Rel i j`:
+the map `ComplexTower.limOneToHomology`, after identifying the limit complex with `s.pt`. -/
+def limOneToConeHomology {i j : ι} (hij : c.Rel i j) :
+    (C.homology i).limOne →ₗ[R] s.pt.homology j :=
+  (HomologicalComplex.homologyMap (hs.conePointUniqueUpToIso C.isLimitLimComplexCone).inv j).hom ∘ₗ
+    C.limOneToHomology hC hij
+
+/-- **Exactness of the Milnor sequence of a limit cone at `lim¹`.** For a tower whose shift is
+surjective in every degree, the map `lim¹ Hᵢ(Cₙ) → Hⱼ(s.pt)` is injective. -/
+theorem limOneToConeHomology_injective {i j : ι} (hij : c.Rel i j) :
+    Function.Injective (C.limOneToConeHomology hs hC hij) :=
+  ((HomologicalComplex.homologyMapIso (hs.conePointUniqueUpToIso C.isLimitLimComplexCone)
+    j).toLinearEquiv.symm.injective).comp (limOneToHomology_injective hC hij)
+
+/-- **Exactness of the Milnor sequence of a limit cone at `Hⱼ(s.pt)`.** The image of
+`lim¹ Hᵢ(Cₙ) → Hⱼ(s.pt)` is the kernel of `Hⱼ(s.pt) → lim Hⱼ(Cₙ)`. -/
+theorem exact_limOneToConeHomology_coneHomologyToLim {i j : ι} (hij : c.Rel i j) :
+    Function.Exact (C.limOneToConeHomology hs hC hij) (C.coneHomologyToLim s j) := by
+  let e := (HomologicalComplex.homologyMapIso
+    (hs.conePointUniqueUpToIso C.isLimitLimComplexCone) j).toLinearEquiv
+  refine Function.Exact.of_ladder_linearEquiv_of_exact (e₁ := LinearEquiv.refl R _)
+    (e₂ := e.symm) (e₃ := LinearEquiv.refl R _) (LinearMap.ext fun _ ↦ rfl) ?_
+    (exact_limOneToHomology_homologyToLim hC hij)
+  rw [coneHomologyToLim_eq hs]
+  exact LinearMap.ext fun x ↦ congrArg (C.homologyToLim j) (e.apply_symm_apply x)
+
+include hs hC in
+/-- **Exactness of the Milnor sequence of a limit cone at `lim Hⱼ(Cₙ)`.** For a tower whose shift
+is surjective in every degree, the map `Hⱼ(s.pt) → lim Hⱼ(Cₙ)` is surjective. -/
+theorem coneHomologyToLim_surjective (j : ι) : Function.Surjective (C.coneHomologyToLim s j) := by
+  rw [coneHomologyToLim_eq hs, LinearMap.coe_comp]
+  exact (homologyToLim_surjective hC j).comp
+    (HomologicalComplex.homologyMapIso (hs.conePointUniqueUpToIso C.isLimitLimComplexCone)
+      j).toLinearEquiv.surjective
+
+include hs hC in
+/-- If `lim¹ Hᵢ(Cₙ)` vanishes for every `i` followed by `j`, the map `Hⱼ(s.pt) → lim Hⱼ(Cₙ)` of a
+limit cone is bijective. -/
+theorem coneHomologyToLim_bijective_of_subsingleton_limOne (j : ι)
+    (h : ∀ i, c.Rel i j → Subsingleton (C.homology i).limOne) :
+    Function.Bijective (C.coneHomologyToLim s j) := by
+  rw [coneHomologyToLim_eq hs, LinearMap.coe_comp]
+  exact (homologyToLim_bijective_of_subsingleton_limOne hC j h).comp
+    (HomologicalComplex.homologyMapIso (hs.conePointUniqueUpToIso C.isLimitLimComplexCone)
+      j).toLinearEquiv.bijective
+
+end Cone
 
 end ComplexTower
 

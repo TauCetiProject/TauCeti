@@ -41,7 +41,10 @@ A nontrivial semiring that is an algebra over `ZMod 2` has characteristic two
 (`TauCeti.charP_two_of_algebra_zmod_two`). This is the instance-shaped `p = 2` case of Mathlib's
 `charP_of_injective_algebraMap'`, usable as a local instance for `ZMod 2`-algebras. Without any
 nontriviality, `2 = 0` passes from a commutative semiring to every algebra over it
-(`TauCeti.two_eq_zero_of_algebra`).
+(`TauCeti.two_eq_zero_of_algebra`). Conversely, where `2 ≠ 0` the elements `1` and `-1` differ
+(`TauCeti.one_ne_neg_one_of_two_ne_zero`).
+In a ring of characteristic two, every sign `±1 ∈ ℤˣ` is `1`
+(`TauCeti.intCast_intUnits_eq_one`), so signed counts reduce to unsigned ones.
 
 -/
 
@@ -122,6 +125,16 @@ theorem charP_two_of_algebra_zmod_two (k : Type*) [Semiring k] [Nontrivial k]
 theorem two_eq_zero_of_algebra {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
     (h2 : (2 : R) = 0) : (2 : A) = 0 := by
   rw [← map_ofNat (algebraMap R A) 2, h2, map_zero]
+
+/-- In an additive group with one where `2 ≠ 0`, the elements `1` and `-1` differ. -/
+theorem one_ne_neg_one_of_two_ne_zero {R : Type*} [AddGroupWithOne R] (h2 : (2 : R) ≠ 0) :
+    (1 : R) ≠ -1 :=
+  fun h ↦ h2 (by rwa [eq_neg_iff_add_eq_zero, one_add_one_eq_two] at h)
+
+/-- Every sign `±1 ∈ ℤˣ` is `1` in a ring of characteristic two, for instance in `ZMod 2`. -/
+@[simp]
+theorem intCast_intUnits_eq_one {R : Type*} [Ring R] [CharP R 2] (u : ℤˣ) : ((u : ℤ) : R) = 1 := by
+  rcases Int.units_eq_one_or u with rfl | rfl <;> simp [CharTwo.neg_eq]
 
 end TauCeti
 

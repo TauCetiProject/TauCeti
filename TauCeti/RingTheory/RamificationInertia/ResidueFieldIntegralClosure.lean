@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.RamificationInertia.Ramification
 public import TauCeti.RingTheory.DiscreteValuationRing.TamelyRamified
+import TauCeti.Algebra.Ring.Hom
 import TauCeti.RingTheory.Length
 import TauCeti.RingTheory.LocalRing.ResidueField.Ideal
 import TauCeti.RingTheory.RamificationInertia.Unramified
@@ -165,16 +166,16 @@ private theorem integralClosure_le_range :
 map `S_Q → L` on its range. -/
 private noncomputable def fromIntegralClosure :
     integralClosure Rₚ L →+* Localization.AtPrime Q :=
-  (RingEquiv.ofLeftInverse (Function.leftInverse_invFun
-    (localizationToField_injective Q hker))).symm.toRingHom.comp
-      (Subring.inclusion (integralClosure_le_range P Rₚ Q hker hL))
+  (integralClosure Rₚ L).toSubring.subtype.codRestrictOfInjective
+    (localizationToField Q hker) (localizationToField_injective Q hker)
+    (fun b ↦ integralClosure_le_range P Rₚ Q hker hL b.property)
 
 omit [Algebra.IsIntegral R S] in
 private theorem localizationToField_fromIntegralClosure (b : integralClosure Rₚ L) :
     localizationToField Q hker (fromIntegralClosure P Rₚ Q hker hL b) = b :=
-  congrArg Subtype.val ((RingEquiv.ofLeftInverse (Function.leftInverse_invFun
-    (localizationToField_injective Q hker))).apply_symm_apply
-      ⟨b, integralClosure_le_range P Rₚ Q hker hL b.property⟩)
+  (integralClosure Rₚ L).toSubring.subtype.codRestrictOfInjective_comp_apply
+    (localizationToField Q hker) (localizationToField_injective Q hker)
+    (fun b ↦ integralClosure_le_range P Rₚ Q hker hL b.property) b
 
 omit [Algebra.IsIntegral R S] in
 private theorem fromIntegralClosure_injective :
@@ -314,10 +315,11 @@ private theorem ramificationIdx_maximalIdealOfLocalization :
     congr 1
     ext r
     exact localizationRingEquiv_algebraMap P Rₚ Q hker hL r
-  rw [← hmap, Ideal.length_quotient_map_of_surjective _
-    (ψ := (localizationRingEquiv P Rₚ Q hker hL).toRingHom)
-    (localizationRingEquiv P Rₚ Q hker hL).surjective, RingEquiv.toRingHom_eq_coe,
-    RingHom.ker_coe_equiv, sup_bot_eq]
+  rw [← hmap, RingEquiv.toRingHom_eq_coe, Ideal.length_quotient_map_of_surjective _
+    (ψ := localizationRingEquiv P Rₚ Q hker hL) (localizationRingEquiv P Rₚ Q hker hL).surjective,
+    (RingHom.injective_iff_ker_eq_bot
+      (RingHomClass.toRingHom (localizationRingEquiv P Rₚ Q hker hL))).mp
+      (localizationRingEquiv P Rₚ Q hker hL).injective, sup_bot_eq]
 
 /-- The residue field extension of `B` at `𝔐` over `Rₚ` is that of `S` at `Q` over `R`, so one is
 separable iff the other is. -/

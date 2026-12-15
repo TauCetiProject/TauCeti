@@ -649,7 +649,7 @@ omit [∀ x : CodimensionOnePoint X, IsDiscreteValuationRing (X.presheaf.stalk (
 private lemma sub_principalDivisor_sub_principalDivisor_neg (D : SchemeWeilDivisor X) :
     D - (WeilDivisor.OrderSystem.ofScheme X).principalDivisor g -
         (WeilDivisor.OrderSystem.ofScheme X).principalDivisor (-g) = D := by
-  rw [WeilDivisor.OrderSystem.principalDivisor_neg]
+  rw [map_neg]
   abel
 
 /-- **Multiplication by a nonzero rational function is an isomorphism**

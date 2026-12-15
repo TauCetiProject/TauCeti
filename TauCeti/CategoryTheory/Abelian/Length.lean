@@ -9,8 +9,7 @@ public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
 public import Mathlib.CategoryTheory.Abelian.Basic
 public import Mathlib.Data.ENat.Monoid
 public import TauCeti.CategoryTheory.Subobject.Length
-import Mathlib.CategoryTheory.Abelian.Exact
-import TauCeti.CategoryTheory.Abelian.SubquotientPresentation
+import TauCeti.Algebra.Homology.ShortComplex.SubquotientPresentation
 import TauCeti.CategoryTheory.Abelian.Subobject.Modular
 import TauCeti.Order.ModularLattice.Basic
 
@@ -28,6 +27,7 @@ uses.
 ## Main results
 
 * `CategoryTheory.length_eq_add_of_shortExact`: **additivity of length** on short exact sequences.
+* `CategoryTheory.length_biprod`: length is additive on binary biproducts.
 * `CategoryTheory.length_eq_add_length_cokernel` and `CategoryTheory.length_eq_length_kernel_add`:
   the length of the target of a monomorphism (the source of an epimorphism) splits along its
   cokernel (kernel).
@@ -38,13 +38,17 @@ uses.
 * `CategoryTheory.mono_of_length_image_eq` and `CategoryTheory.epi_of_length_image_eq`: a
   morphism whose image is as long as its finite-length source (target) is a monomorphism
   (epimorphism).
+* `CategoryTheory.isIso_image_ι_comp_comp_factorThruImage`: `f : X ⟶ Y` induces an isomorphism
+  from the image of `g : M ⟶ X` onto the image of `h : Y ⟶ Z` when the image of `g ≫ f ≫ h` has
+  finite length and is at least as long as both.
 
 ## Implementation notes
 
-For a short exact sequence `0 ⟶ X₁ ⟶ X₂ ⟶ X₃ ⟶ 0` with `a` the subobject of `X₂` represented by
-`X₁ ⟶ X₂`, the subobjects of `X₁` are the subobjects of `X₂` below `a`
-(`CategoryTheory.Subobject.subobjectOrderIso`) and, by the correspondence theorem, those of `X₃`
-are the subobjects of `X₂` above `a` (`TauCeti.SubquotientPresentation.orderIso`). Additivity is
+For a short exact sequence `0 ⟶ X₁ ⟶ X₂ ⟶ X₃ ⟶ 0` with `a` the kernel of `X₂ ⟶ X₃`, the
+subobjects of `X₁` are the subobjects of `X₂` below `a`
+(`CategoryTheory.ShortComplex.ShortExact.subobjectIicOrderIso`) and, by the correspondence
+theorem, those of `X₃` are the subobjects of `X₂` above `a`
+(`CategoryTheory.ShortComplex.ShortExact.subobjectIciOrderIso`). Additivity is
 then the additivity of Krull dimension in the modular lattice `Subobject X₂`
 (`Order.krullDim_eq_krullDim_Iic_add_krullDim_Ici`). Images are Mathlib's
 `CategoryTheory.Limits.image`, with `Limits.factorThruImage f` an epimorphism and
@@ -74,22 +78,16 @@ variable [Abelian C] {X Y : C}
 `length X₂ = length X₁ + length X₃`. -/
 theorem length_eq_add_of_shortExact {S : ShortComplex C} (hS : S.ShortExact) :
     length S.X₂ = length S.X₁ + length S.X₃ := by
-  have := hS.mono_f
-  have := hS.epi_g
-  have hker : kernelSubobject S.g = Subobject.mk S.f := by
-    rw [← imageSubobject_mono]
-    exact (S.exact_iff_image_eq_kernel.1 hS.exact).symm
-  -- `X₃` is presented inside `X₂` by the subobjects `mk S.f ≤ ⊤`, with projection `S.g`.
-  let P := TauCeti.SubquotientPresentation.ofEpi (le_top : Subobject.mk S.f ≤ ⊤)
-    ((⊤ : Subobject S.X₂).arrow ≫ S.g)
-    (by rw [← Subobject.pullback_bot, Subobject.pullback_comp, Subobject.pullback_bot, hker])
   refine WithBot.coe_injective ?_
   rw [WithBot.coe_add, coe_length, coe_length, coe_length,
-    Order.krullDim_eq_krullDim_Iic_add_krullDim_Ici (Subobject.mk S.f),
-    Order.krullDim_eq_of_orderIso ((Subobject.mapIsoToOrderIso
-      (Subobject.underlyingIso S.f).symm).trans (Subobject.subobjectOrderIso _)),
-    Order.krullDim_eq_of_orderIso (P.orderIso.trans (Set.orderIsoOfEq _ _ Set.Icc_top))]
-  rfl
+    Order.krullDim_eq_krullDim_Iic_add_krullDim_Ici (kernelSubobject S.g),
+    Order.krullDim_eq_of_orderIso hS.subobjectIicOrderIso,
+    Order.krullDim_eq_of_orderIso hS.subobjectIciOrderIso]
+
+/-- **Length is additive on binary biproducts.** -/
+@[simp]
+theorem length_biprod (X Y : C) : length (X ⊞ Y) = length X + length Y :=
+  length_eq_add_of_shortExact (ShortComplex.Splitting.ofHasBinaryBiproduct X Y).shortExact
 
 /-- The target of a monomorphism is as long as its source plus its cokernel. -/
 theorem length_eq_add_length_cokernel (f : X ⟶ Y) [Mono f] :
@@ -147,6 +145,27 @@ theorem epi_of_length_image_eq (f : X ⟶ Y) (h : length (image f) = length Y)
   have := isIso_of_mono_of_length_eq (image.ι f) h (h ▸ hY)
   rw [← image.fac f]
   infer_instance
+
+/-- **`f` induces an isomorphism from the image of `g` onto the image of `h`** when the image of
+`g ≫ f ≫ h` has finite length and is at least as long as both. Precisely, let `g : M ⟶ X`,
+`f : X ⟶ Y` and `h : Y ⟶ Z` be morphisms. If the image of `g ≫ f ≫ h` has finite length, and is
+at least as long as the images of `g` and of `h`, then the induced morphism
+`image.ι g ≫ f ≫ factorThruImage h` from the image of `g` to the image of `h` is an
+isomorphism. -/
+theorem isIso_image_ι_comp_comp_factorThruImage {M Z : C} {g : M ⟶ X} {f : X ⟶ Y} {h : Y ⟶ Z}
+    (hfin : length (image (g ≫ f ≫ h)) ≠ ⊤) (hg : length (image g) ≤ length (image (g ≫ f ≫ h)))
+    (hh : length (image h) ≤ length (image (g ≫ f ≫ h))) :
+    IsIso (image.ι g ≫ f ≫ factorThruImage h) := by
+  set θ := image.ι g ≫ f ≫ factorThruImage h
+  -- `g ≫ f ≫ h` factors as `factorThruImage g ≫ θ ≫ image.ι h`, so its image is that of `θ`.
+  have hV : length (image (g ≫ f ≫ h)) = length (image θ) :=
+    length_image_eq_of_fac (e := factorThruImage g ≫ factorThruImage θ)
+      (m := image.ι θ ≫ image.ι h) (by simp [θ])
+  have hU := le_antisymm (length_image_le_left θ) (hg.trans hV.le)
+  have hW := le_antisymm (length_image_le_right θ) (hh.trans hV.le)
+  have := mono_of_length_image_eq θ hU (hU ▸ hV ▸ hfin)
+  have := epi_of_length_image_eq θ hW (hW ▸ hV ▸ hfin)
+  exact isIso_of_mono_of_epi θ
 
 end Abelian
 

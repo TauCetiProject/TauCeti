@@ -7,7 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
-public import TauCeti.Probability.Moments.Covariance
+public import TauCeti.Probability.Moments.Covariance.Basic
 import Mathlib.Probability.CentralLimitTheorem
 import Mathlib.Probability.ProductMeasure
 import Mathlib.Topology.Instances.Matrix

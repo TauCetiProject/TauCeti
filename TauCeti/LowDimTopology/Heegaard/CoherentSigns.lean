@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Group.AddChar
 public import Mathlib.GroupTheory.QuotientGroup.Basic
+public import TauCeti.Algebra.CharP.Two
 public import TauCeti.LinearAlgebra.Finsupp.SignReversal
 public import TauCeti.LowDimTopology.Heegaard.Twisted.Basic
 
@@ -72,8 +73,9 @@ spaces of holomorphic disks, which are not formalized. As for the hat differenti
 counted in place of holomorphic disks.
 
 Ozsváth and Szabó define orientation systems on all Whitney disks, including those through the
-basepoints and the class of the whole surface; only the domains avoiding the basepoints are treated
-here.
+basepoints and the class of the whole surface. Only the domains avoiding the basepoints are treated
+here; the coherent sign systems through the basepoints, and their comparison with those here, are in
+`TauCeti.LowDimTopology.Heegaard.CoherentSigns.Unpointed`.
 
 ## Main definitions
 
@@ -256,6 +258,14 @@ theorem sign_coboundary_of_isDomainBetween (g : H.Generator → ℤˣ) {x y : H.
     (coboundary H g).sign x y D = g x * g y := by
   rw [sign_coboundary, ite_eq_left ⟨hD, hz⟩]
 
+/-- The gauge transformation of `g` gives the sign `g(x) g(x) = 1` to every domain from `x` to
+itself. -/
+@[simp]
+theorem sign_coboundary_self (g : H.Generator → ℤˣ) (x : H.Generator) (D : Region → ℤ) :
+    (coboundary H g).sign x x D = 1 := by
+  rw [sign_coboundary]
+  split_ifs <;> simp
+
 namespace CoherentSigns
 
 variable {s t : H.CoherentSigns} {x y : H.Generator} {D : Region → ℤ}
@@ -303,6 +313,22 @@ theorem character_eq_of_isDomainBetween (s : H.CoherentSigns) (hD : H.IsDomainBe
   have h := h₁.symm.trans h₂
   rw [mul_comm] at h
   simpa only [character_apply] using mul_left_cancel h
+
+/-- The sign at `x` of a combination `∑ᵢ cᵢ Pᵢ` of periodic domains is `∏ᵢ s(x, x, Pᵢ)^{cᵢ}`,
+since the sign at `x` of a periodic domain is the value of the character at `x`. -/
+theorem sign_sum_zsmul (s : H.CoherentSigns) (x : H.Generator) {ι : Type*} (t : Finset ι)
+    (c : ι → ℤ) {P : ι → Region → ℤ} (hP : ∀ i, P i ∈ H.periodicDomains) :
+    s.sign x x (∑ i ∈ t, c i • P i) = ∏ i ∈ t, s.sign x x (P i) ^ c i := by
+  classical
+  -- The same statement for the character at `x`, an additive character of the periodic domains.
+  have h : character x s (∑ i ∈ t, c i • ⟨P i, hP i⟩) =
+      ∏ i ∈ t, character x s ⟨P i, hP i⟩ ^ c i := by
+    induction t using Finset.induction_on with
+    | empty => simp
+    | insert i t hi ih =>
+      simp only [Finset.sum_insert hi, Finset.prod_insert hi, AddChar.map_add_eq_mul,
+        AddChar.map_zsmul_eq_zpow, ih]
+  simpa using h
 
 /-- A coherent sign system with trivial characters at every generator is a gauge transformation:
 for reference domains `D_x` from the reference generator `x₀` of each class to `x`, it is the
@@ -457,17 +483,44 @@ theorem signedHatCoefficient_of_infinite (h : (H.hatDomains χ x y).Infinite) :
   refine finsum_of_infinite_support ?_
   simp [Function.support, Set.infinite_univ]
 
+/-- When no domain is counted, the signed hat coefficient is `0`. -/
+theorem signedHatCoefficient_eq_zero_of_hatDomains_eq_empty (h : H.hatDomains χ x y = ∅) :
+    H.signedHatCoefficient ε χ x y = 0 := by
+  have : IsEmpty (H.hatDomains χ x y) := by rw [h]; infer_instance
+  exact finsum_of_isEmpty _
+
+/-- In a weakly admissible diagram the signed hat differential has no diagonal terms. -/
+@[simp]
+theorem WeaklyAdmissible.signedHatCoefficient_self (hW : H.WeaklyAdmissible)
+    (ε : H.Generator → H.Generator → (Region → ℤ) → ℤˣ) (χ : Region → ℤ) (x : H.Generator) :
+    H.signedHatCoefficient ε χ x x = 0 :=
+  signedHatCoefficient_eq_zero_of_hatDomains_eq_empty (hW.hatDomains_self χ x)
+
+/-- When exactly two distinct domains `D₁` and `D₂` are counted, the signed hat coefficient is the
+sum of their signs. -/
+theorem signedHatCoefficient_of_hatDomains_eq_pair {D₁ D₂ : Region → ℤ}
+    (h : H.hatDomains χ x y = {D₁, D₂}) (hne : D₁ ≠ D₂) :
+    H.signedHatCoefficient ε χ x y = ε x y D₁ + ε x y D₂ := by
+  rw [signedHatCoefficient_def, finsum_set_coe_eq_finsum_mem (f := fun D => (ε x y D : ℤ)), h,
+    finsum_mem_pair hne]
+
+/-- A nonzero signed hat coefficient from `x` to `y` comes from a counted domain from `x` to `y`. -/
+theorem nonempty_hatDomains_of_signedHatCoefficient_ne_zero
+    (h : H.signedHatCoefficient ε χ x y ≠ 0) : (H.hatDomains χ x y).Nonempty := by
+  by_contra he
+  have : IsEmpty (H.hatDomains χ x y) :=
+    Set.isEmpty_coe_sort.mpr (Set.not_nonempty_iff_eq_empty.mp he)
+  exact h (finsum_of_isEmpty _)
+
 /-- **The signed hat coefficient modulo two** is the hat coefficient: every sign reduces to `1`. -/
 @[simp]
 theorem intCast_signedHatCoefficient :
     (H.signedHatCoefficient ε χ x y : ZMod 2) = H.hatCoefficient χ x y := by
   rcases (H.hatDomains χ x y).finite_or_infinite with hfin | hinf
   · have := hfin.fintype
-    have hu (u : ℤˣ) : ((u : ℤ) : ZMod 2) = 1 := by
-      rcases Int.units_eq_one_or u with rfl | rfl <;> decide
     rw [signedHatCoefficient_eq_sum, Int.cast_sum, hatCoefficient_def, ← Nat.card_coe_set_eq,
       Nat.card_eq_fintype_card]
-    simp [hu]
+    simp
   · rw [signedHatCoefficient_of_infinite hinf, hatCoefficient_def, hinf.ncard, Int.cast_zero,
       Nat.cast_zero]
 

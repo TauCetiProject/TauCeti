@@ -17,6 +17,7 @@ import TauCeti.RingTheory.Polynomial.Monic.Factorization
 import TauCeti.RingTheory.PowerSeries.Binomial
 import TauCeti.RingTheory.PowerSeries.EulerTransform
 import TauCeti.RingTheory.PowerSeries.Rescale
+import TauCeti.Topology.Algebra.InfiniteSum.Sigma
 
 /-!
 # The weighted Euler product for monic squarefree polynomials
@@ -37,8 +38,7 @@ open scoped ArithmeticFunction.Moebius PowerSeries.WithPiTopology
 
 namespace TauCeti
 
-private abbrev MonicIrreducible (F : Type*) [Field F] :=
-  {p : Polynomial F // p.Monic ∧ Irreducible p}
+open _root_.TauCeti.Polynomial (MonicIrreducible)
 
 /-- The coefficient of degree `m` sums `c ^ k` over the monic squarefree polynomials of degree
 `m`, with `k` the number of monic irreducible factors. Normalization preserves this count. -/
@@ -150,34 +150,14 @@ private theorem neg_moebius_div_eq_neg_ncard [Finite F] (r : ℕ+) :
     Nat.sum_divisorsAntidiagonal (fun a b ↦ μ a * (Nat.card F : ℤ) ^ b)] at h
   rw [← h, ← mul_neg, Int.mul_ediv_cancel_left _ (by exact_mod_cast r.ne_zero)]
 
-private theorem hasProd_monicIrreducible_degree_fiber [Finite F] (r : ℕ+) :
-    HasProd (fun p : monicIrreducibleDegree (F := F) ⁻¹' {r} ↦
-      (1 - X ^ (p.val.val : Polynomial F).natDegree : ℤ⟦X⟧))
-        (expand r r.ne_zero ↑(invOneSubPow ℤ 1 ^
-          (-((Polynomial.monicIrreduciblesOfDegree F r).ncard : ℤ)))) := by
-  classical
-  let d : MonicIrreducible F → ℕ+ := monicIrreducibleDegree
-  let e : (d ⁻¹' {r}) ≃ Polynomial.monicIrreduciblesOfDegree F r :=
-    { toFun := fun p ↦ ⟨p.val.val, Polynomial.mem_monicIrreduciblesOfDegree_iff.mpr
-        ⟨p.val.property.1, p.val.property.2,
-          congrArg PNat.val (Set.mem_singleton_iff.mp p.property)⟩⟩
-      invFun := fun p ↦
-        let hp := Polynomial.mem_monicIrreduciblesOfDegree_iff.mp p.property
-        ⟨⟨p.val, hp.1, hp.2.1⟩, Set.mem_singleton_iff.mpr (Subtype.ext hp.2.2)⟩
-      left_inv := fun _ ↦ rfl
-      right_inv := fun _ ↦ rfl }
-  have : Finite (d ⁻¹' {r}) :=
-    have := (Polynomial.finite_monicIrreduciblesOfDegree F r).to_subtype
-    Finite.of_equiv _ e.symm
-  let _ := Fintype.ofFinite (d ⁻¹' {r})
-  have hcard : Fintype.card (d ⁻¹' {r}) = (Polynomial.monicIrreduciblesOfDegree F r).ncard := by
-    rw [← Nat.card_eq_fintype_card, Nat.card_congr e, Nat.card_coe_set_eq]
-  have hdeg (p : d ⁻¹' {r}) : (p.val.val : Polynomial F).natDegree = r :=
-    congrArg PNat.val (Set.mem_singleton_iff.mp p.property)
-  rw [expand_invOneSubPow_zpow_neg_natCast]
-  have h := hasProd_fintype (fun p : d ⁻¹' {r} ↦
-    (1 - X ^ (p.val.val : Polynomial F).natDegree : ℤ⟦X⟧))
-  simpa only [hdeg, prod_const, card_univ, hcard] using h
+private theorem natCard_monicIrreducibleDegree_fiber (r : ℕ+) :
+    Nat.card (monicIrreducibleDegree (F := F) ⁻¹' {r}) =
+      (Polynomial.monicIrreduciblesOfDegree F r).ncard := by
+  rw [Nat.card_coe_set_eq, ← ncard_setOf_monicIrreducible_natDegree_eq]
+  congr 1
+  ext p
+  rw [Set.mem_preimage, Set.mem_singleton_iff, ← PNat.coe_inj, monicIrreducibleDegree, PNat.mk_coe,
+    Set.mem_ofPred_eq]
 
 private theorem multipliable_monicIrreducible_one_sub_X_pow [Finite F] :
     Multipliable (fun p : MonicIrreducible F ↦
@@ -197,17 +177,20 @@ private theorem hasProd_monicIrreducible_one_sub_X_pow [Finite F] :
       (1 - C (Nat.card F : ℤ) * X) := by
   let g : MonicIrreducible F → ℤ⟦X⟧ := fun p ↦ 1 - X ^ (p : Polynomial F).natDegree
   have hp : Multipliable g := multipliable_monicIrreducible_one_sub_X_pow
-  have h := (Equiv.sigmaFiberEquiv (monicIrreducibleDegree (F := F))).hasProd_iff.mpr hp.hasProd
   have h' : HasProd (fun r : ℕ+ ↦ expand r r.ne_zero
       (↑(invOneSubPow ℤ 1 ^
         (-((Polynomial.monicIrreduciblesOfDegree F r).ncard : ℤ))) : ℤ⟦X⟧))
       (1 - C (Nat.card F : ℤ) * X) := by
     exact (hasProd_expand_invOneSubPow_zpow_one_sub_C_mul_X (Nat.card F : ℤ)).congr_fun
       fun r ↦ by rw [neg_moebius_div_eq_neg_ncard (F := F) r]
+  have hfib (r : ℕ+) : (monicIrreducibleDegree (F := F) ⁻¹' {r}).Finite :=
+    (finite_monicIrreducible_natDegree_le F r).subset fun p hp ↦
+      (congrArg PNat.val (Set.mem_singleton_iff.mp hp)).le
   have hf : HasProd (fun r : ℕ+ ↦ expand r r.ne_zero
       (↑(invOneSubPow ℤ 1 ^
         (-((Polynomial.monicIrreduciblesOfDegree F r).ncard : ℤ))) : ℤ⟦X⟧)) (∏' p, g p) :=
-    h.sigma (hasProd_monicIrreducible_degree_fiber (F := F))
+    (hp.hasProd.pow_natCard_fiber (F := fun r : ℕ+ ↦ (1 - X ^ (r : ℕ) : ℤ⟦X⟧)) hfib).congr_fun
+      fun r ↦ by rw [expand_invOneSubPow_zpow_neg_natCast, natCard_monicIrreducibleDegree_fiber]
   have he : (∏' p, g p) = 1 - C (Nat.card F : ℤ) * X := hf.unique h'
   exact he ▸ hp.hasProd
 

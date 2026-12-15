@@ -70,9 +70,8 @@ theorem ContMDiffWithinAt.associatedBundleContinuousLinearMap
     ContMDiffWithinAt IM (IB.prod 𝓘(𝕜, F₂)) n
       (fun x ↦ (⟨f x, continuousLinearMap L hL (f x) (v x)⟩ :
         TotalSpace F₂ (AssociatedBundle G P F₂))) s x₀ := by
-  rw [contMDiffWithinAt_totalSpace_iff, ← ManifoldTotalSpace.contMDiffWithinAt_iff] at hv ⊢
-  simpa only [totalSpaceMap_eq_continuousLinearMap] using
-    hv.associatedBundleTotalSpaceMap ⟨L, hL⟩ L.contDiff.contMDiff.contMDiffAt
+  simpa only [coe_continuousLinearMap] using
+    (hv.associatedBundleMap ⟨L, hL⟩ L.contDiff.contMDiff.contMDiffAt)
 
 /-- A descended linear map preserves families `C^n` at a point. -/
 theorem ContMDiffAt.associatedBundleContinuousLinearMap
@@ -80,8 +79,9 @@ theorem ContMDiffAt.associatedBundleContinuousLinearMap
       (fun x ↦ (⟨f x, v x⟩ : TotalSpace F₁ (AssociatedBundle G P F₁))) x₀) :
     ContMDiffAt IM (IB.prod 𝓘(𝕜, F₂)) n
       (fun x ↦ (⟨f x, continuousLinearMap L hL (f x) (v x)⟩ :
-        TotalSpace F₂ (AssociatedBundle G P F₂))) x₀ :=
-  ContMDiffWithinAt.associatedBundleContinuousLinearMap L hL hv
+        TotalSpace F₂ (AssociatedBundle G P F₂))) x₀ := by
+  simpa only [coe_continuousLinearMap] using
+    (ContMDiffAt.associatedBundleMap ⟨L, hL⟩ L.contDiff.contMDiff.contMDiffAt hv)
 
 /-- A descended linear map preserves families `C^n` on a set. -/
 theorem ContMDiffOn.associatedBundleContinuousLinearMap
@@ -89,8 +89,9 @@ theorem ContMDiffOn.associatedBundleContinuousLinearMap
       (fun x ↦ (⟨f x, v x⟩ : TotalSpace F₁ (AssociatedBundle G P F₁))) s) :
     ContMDiffOn IM (IB.prod 𝓘(𝕜, F₂)) n
       (fun x ↦ (⟨f x, continuousLinearMap L hL (f x) (v x)⟩ :
-        TotalSpace F₂ (AssociatedBundle G P F₂))) s :=
-  fun x hx ↦ (hv x hx).associatedBundleContinuousLinearMap L hL
+        TotalSpace F₂ (AssociatedBundle G P F₂))) s := by
+  simpa only [coe_continuousLinearMap] using
+    (hv.associatedBundleMap ⟨L, hL⟩ L.contDiff.contMDiff)
 
 /-- A descended linear map preserves `C^n` families, including smooth sections. -/
 theorem ContMDiff.associatedBundleContinuousLinearMap
@@ -98,5 +99,6 @@ theorem ContMDiff.associatedBundleContinuousLinearMap
       (fun x ↦ (⟨f x, v x⟩ : TotalSpace F₁ (AssociatedBundle G P F₁)))) :
     ContMDiff IM (IB.prod 𝓘(𝕜, F₂)) n
       (fun x ↦ (⟨f x, continuousLinearMap L hL (f x) (v x)⟩ :
-        TotalSpace F₂ (AssociatedBundle G P F₂))) :=
-  fun x ↦ (hv x).associatedBundleContinuousLinearMap L hL
+        TotalSpace F₂ (AssociatedBundle G P F₂))) := by
+  simpa only [coe_continuousLinearMap] using
+    (ContMDiff.associatedBundleMap ⟨L, hL⟩ L.contDiff.contMDiff hv)

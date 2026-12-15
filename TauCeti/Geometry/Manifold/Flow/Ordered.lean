@@ -22,7 +22,15 @@ Let `v₀, …, v_(k-1)` be vector fields on a manifold `M`, with flows `ψ^(v i
 `ψ^(v (k-1))_(-s (k-1)) ∘ ⋯ ∘ ψ^(v 0)_(-s 0)`, inverts the ordered flow
 (`TauCeti.orderedFlowOf_rev_neg_orderedFlowOf`, `TauCeti.orderedFlowOf_orderedFlowOf_rev_neg`), so
 the ordered flows of complete smooth fields are diffeomorphisms depending smoothly on the times,
-with inverses depending smoothly on the times as well.
+with inverses depending smoothly on the times as well. An ordered flow of `C¹` fields fixes every
+point at which all the fields vanish (`TauCeti.orderedFlowOf_eq_self_of_forall_eq_zero`), so
+ordered flows of fields vanishing outside a set `L` are the identity outside `L`.
+
+At the times zero, the derivative of `s ↦ orderedFlowOf v s x` sends `τ` to `∑ i, τ i • v i x`
+(`TauCeti.mfderiv_orderedFlowOf_zero_apply`): each flow moves `x` along its own field, and the
+others are the identity there. So, for complete `C¹` fields, the ordered flows move `x` in every
+direction when the values `v i x` span the tangent space at `x`
+(`TauCeti.surjective_mfderiv_orderedFlowOf_zero`).
 
 ## Main definitions
 
@@ -34,6 +42,10 @@ with inverses depending smoothly on the times as well.
 * `TauCeti.contMDiff_orderedFlowOf_uncurry`: joint smoothness in the times and the point.
 * `TauCeti.orderedFlowOf_rev_neg_orderedFlowOf`, `TauCeti.orderedFlowOf_orderedFlowOf_rev_neg`:
   the reversed ordered flow for the negated times is the inverse of the ordered flow.
+* `TauCeti.orderedFlowOf_eq_self_of_forall_eq_zero`: ordered flows fix the common zeros of the
+  fields.
+* `TauCeti.mfderiv_orderedFlowOf_zero_apply`: the derivative in the times at the times zero.
+* `TauCeti.surjective_mfderiv_orderedFlowOf_zero`: it is onto where the fields span.
 
 ## References
 
@@ -162,6 +174,90 @@ theorem orderedFlowOf_orderedFlowOf_rev_neg
     rw [ih (fun i ↦ hv i.succ) (fun i ↦ hc i.succ) (fun i ↦ s i.succ)]
     exact flowOf_flowOf_neg (hv 0) (hc 0) (s 0) _
 
+/-- **Ordered flows fix common zeros.** For `C¹` vector fields, the ordered flow
+`ψ^(v 0)_(s 0) ∘ ⋯ ∘ ψ^(v (k-1))_(s (k-1))` fixes every point at which all the fields vanish. -/
+theorem orderedFlowOf_eq_self_of_forall_eq_zero
+    (hv : ∀ i, CMDiff 1 (fun y ↦ (⟨y, v i y⟩ : TangentBundle I M))) {x : M}
+    (hx : ∀ i, v i x = 0) (s : Fin k → ℝ) : orderedFlowOf v s x = x := by
+  induction k with
+  | zero => rfl
+  | succ k ih =>
+    rw [orderedFlowOf_succ, Function.comp_apply,
+      ih (fun i ↦ hv i.succ) (fun i ↦ hx i.succ) (fun i ↦ s i.succ)]
+    exact flowOf_eq_of_isMIntegralCurve (hv 0) (isMIntegralCurve_const (hx 0)) (s 0)
+
 end Inverse
+
+section Derivative
+
+variable [CompleteSpace E] [T2Space M] [BoundarylessManifold I M] [IsManifold I 1 M] {k : ℕ}
+  {v : Fin k → (x : M) → TangentSpace I x}
+
+/-- **The derivative of the ordered flow in the times.** For complete `C¹` fields, the derivative
+of `t ↦ orderedFlowOf v t x` at the times zero sends `τ` to `∑ i, τ i • v i x`. -/
+theorem mfderiv_orderedFlowOf_zero_apply
+    (hv : ∀ i, CMDiff 1 (fun y ↦ (⟨y, v i y⟩ : TangentBundle I M)))
+    (hc : ∀ i, IsCompleteVectorField (v i)) (x : M) (τ : Fin k → ℝ) :
+    -- The tangent spaces at `orderedFlowOf v 0 x` and at `x` are both the model space `E`.
+    @Eq E (mfderiv 𝓘(ℝ, Fin k → ℝ) I (fun t ↦ orderedFlowOf v t x) 0 τ) (∑ i, τ i • v i x) := by
+  induction k with
+  | zero =>
+    rw [show (fun t ↦ orderedFlowOf v t x) = fun _ ↦ x from
+      funext fun t ↦ congrFun (orderedFlowOf_of_fin_zero v t) x, mfderiv_const]
+    exact (Finset.sum_of_isEmpty _).symm
+  | succ k ih =>
+    -- Split off the first flow: `t ↦ φ^(v 0)_(t 0) (G (t 1, …, t k))`.
+    let G : (Fin k → ℝ) → M := fun s ↦ orderedFlowOf (fun i ↦ v i.succ) s x
+    have hG : ContMDiffAt 𝓘(ℝ, Fin k → ℝ) I 1 G 0 :=
+      ((contMDiff_orderedFlowOf_uncurry le_rfl (fun i ↦ hv i.succ) fun i ↦ hc i.succ).comp
+        (contMDiff_id.prodMk contMDiff_const)).contMDiffAt
+    let p₀ : (Fin (k + 1) → ℝ) →L[ℝ] ℝ := ContinuousLinearMap.proj 0
+    let p₁ : (Fin (k + 1) → ℝ) →L[ℝ] Fin k → ℝ :=
+      ContinuousLinearMap.pi fun i : Fin k ↦ ContinuousLinearMap.proj i.succ
+    have hF : MDifferentiableAt (𝓘(ℝ).prod 𝓘(ℝ, Fin k → ℝ)) I
+        (fun q : ℝ × (Fin k → ℝ) ↦ flowOf (v 0) q.1 (G q.2)) (0, 0) :=
+      (contMDiffAt_flowOf_comp le_rfl (hv 0) contMDiffAt_fst (hG.comp (0, 0) contMDiffAt_snd)
+        ((hc 0).mem_flowDomain _ _)).mdifferentiableAt one_ne_zero
+    have hq : (p₀ 0, p₁ 0) = ((0 : ℝ), (0 : Fin k → ℝ)) := by simp
+    rw [← hq] at hF
+    have key :=
+      (hF.hasMFDerivAt.comp 0 (p₀.hasMFDerivAt.prodMk p₁.hasMFDerivAt)).congr_of_eventuallyEq_abuse
+        (f₁ := fun t ↦ orderedFlowOf v t x)
+        (Filter.Eventually.of_forall fun t ↦ by simp [orderedFlowOf_succ, G, p₀, p₁])
+    rw [key.mfderiv]
+    -- Move the base point `(p₀ 0, p₁ 0)` of the derivative to `(0, 0)`; the tangent spaces at both
+    -- are `ℝ × (Fin k → ℝ)`, so the point is generalized rather than rewritten.
+    generalize (p₀ 0, p₁ 0) = q at hq ⊢
+    subst hq
+    refine (mfderiv_flowOf_comp_apply (hv 0) (hG.mdifferentiableAt one_ne_zero)
+      ((hc 0).mem_flowDomain _ _) ((p₀.prod p₁) τ)).trans ?_
+    simp only [p₀, ContinuousLinearMap.prod_apply, ContinuousLinearMap.proj_apply]
+    have hG0 : G 0 = x := congrFun (orderedFlowOf_zero _) x
+    have hV0 : (v 0 (flowOf (v 0) 0 (G 0)) : E) = v 0 x := by rw [flowOf_zero, hG0]
+    refine (congrArg₂ (fun a b : E ↦ a + b) (congrArg (fun w : E ↦ τ 0 • w) hV0)
+      ((mfderiv_flowOf_zero_apply_eq_self (v 0) (G 0) _).trans
+        (ih (fun i ↦ hv i.succ) (fun i ↦ hc i.succ) _))).trans ?_
+    simp only [p₁, ContinuousLinearMap.pi_apply, ContinuousLinearMap.proj_apply]
+    exact (Fin.sum_univ_succ fun i ↦ (τ i • v i x : E)).symm
+
+/-- **The ordered flow moves a point in every spanned direction.** For complete `C¹` fields whose
+values at `x` span its tangent space, the derivative of `t ↦ orderedFlowOf v t x` at the times zero
+is onto. -/
+theorem surjective_mfderiv_orderedFlowOf_zero
+    (hv : ∀ i, CMDiff 1 (fun y ↦ (⟨y, v i y⟩ : TangentBundle I M)))
+    (hc : ∀ i, IsCompleteVectorField (v i)) {x : M}
+    (hspan : Submodule.span ℝ (Set.range fun i ↦ v i x) = ⊤) :
+    Function.Surjective (mfderiv 𝓘(ℝ, Fin k → ℝ) I (fun t ↦ orderedFlowOf v t x) 0) := by
+  intro w
+  -- The tangent spaces at `orderedFlowOf v 0 x` and at `x` are both the model space `E`.
+  let w' : TangentSpace I x := (w : E)
+  have hw : w' ∈ Submodule.span ℝ (Set.range fun i ↦ v i x) := by
+    rw [hspan]
+    exact Submodule.mem_top
+  obtain ⟨c, hcw⟩ := (Submodule.mem_span_range_iff_exists_fun ℝ).1 hw
+  exact ⟨c, (mfderiv_orderedFlowOf_zero_apply hv hc x c).trans hcw⟩
+
+
+end Derivative
 
 end TauCeti

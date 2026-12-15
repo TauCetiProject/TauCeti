@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.GroupTheory.FreeGroup.GenEq.Basic
+public import TauCeti.GroupTheory.FreeGroup.GenEq.Solution
 
 /-!
 # Items and words in the coordinate group of a generalised equation

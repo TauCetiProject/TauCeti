@@ -10,7 +10,7 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Analysis.Convex.SingularSet
 public import TauCeti.Analysis.InnerProductSpace.OrthogonalLine.HausdorffDimension
 import TauCeti.Analysis.Convex.Separation
-import TauCeti.Analysis.Convex.SubgradientImage
+import TauCeti.Analysis.Convex.Subgradient.Image
 
 /-!
 # Singular sets and effective-domain frontiers of convex functions in finite dimension
@@ -18,7 +18,7 @@ import TauCeti.Analysis.Convex.SubgradientImage
 Let `E` be a finite-dimensional real inner product space and let `f : E → EReal` have convex real
 epigraph and never take the value `⊥`. By Rockafellar's differentiability criterion
 (`TauCeti.differentiableAt_toReal_iff_subsingleton_subdifferential` in
-`TauCeti.Analysis.Convex.SubgradientImage`), at an interior point `x` of the effective domain
+`TauCeti.Analysis.Convex.Subgradient.Image`), at an interior point `x` of the effective domain
 `D = {x | f x ≠ ⊤}`, the real representative `x' ↦ (f x').toReal` is differentiable at `x`
 precisely when the subdifferential `∂f(x)` for the inner product contains at most one vector.
 
@@ -48,6 +48,8 @@ sees `f` finite on a neighbourhood and differentiable almost everywhere on `{x |
   `TauCeti.exists_lipschitzWith_graphs_cover_not_subsingleton_subdifferential`, and
   `TauCeti.ae_subsingleton_subdifferential_of_null_lipschitz_graphs` — points where `∂f(x)` has at
   least two elements lie in countably many closed Lipschitz graphs over hyperplanes;
+* `Convex.frontier_subset_not_subsingleton_subdifferential_indicator` — the indicator of the closure
+  of a convex set has two subgradients at each frontier point;
 * `Convex.exists_lipschitzWith_graphs_cover_frontier` and
   `Convex.measure_frontier_eq_zero_of_null_lipschitz_graphs` — the frontier of a convex set in a
   finite-dimensional real inner product space is covered by countably many closed Lipschitz graphs
@@ -142,7 +144,7 @@ open Classical in
 /-- Every frontier point of a convex set `C` in a finite-dimensional real inner product space has at
 least two subgradients (`0` and a nonzero normal) for the `{0, ⊤}`-valued indicator of
 `closure C`. -/
-private theorem frontier_subset_not_subsingleton_subdifferential_indicator
+theorem _root_.Convex.frontier_subset_not_subsingleton_subdifferential_indicator
     {C : Set E} (hC : Convex ℝ C) :
     frontier C ⊆
       {x : E | ¬ (subdifferential (innerₗ E)
@@ -171,7 +173,7 @@ theorem _root_.Convex.exists_lipschitzWith_graphs_cover_frontier {C : Set E} (hC
     exists_lipschitzWith_graphs_cover_not_subsingleton_subdifferential
       (E := E) (fun z => if z ∈ closure C then (0 : EReal) else ⊤)
   exact ⟨v, K, g, hv, hg,
-    (frontier_subset_not_subsingleton_subdifferential_indicator hC).trans hcover⟩
+    hC.frontier_subset_not_subsingleton_subdifferential_indicator.trans hcover⟩
 
 end InnerProduct
 

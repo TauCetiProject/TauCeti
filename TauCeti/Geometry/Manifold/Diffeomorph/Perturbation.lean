@@ -38,6 +38,9 @@ motions that move a point of a manifold continuously to every nearby point.
   `K`-Lipschitz with `K < 1` makes `x ↦ x + u x` a homeomorphism, and a `C^n` diffeomorphism when
   `u` is `C^n`; `LipschitzWith.hasFDerivAt_idAddHomeomorph_symm` gives the derivative of the
   inverse.
+* `LipschitzWith.continuous_idAddHomeomorph_symm`: for a jointly continuous family `v p` of
+  `K`-Lipschitz maps, `K < 1`, the inverses of `x ↦ x + v p x` depend jointly continuously on
+  `(p, y)`.
 * `LipschitzWith.idAddSmulHomeomorph`, `LipschitzWith.continuous_idAddSmulHomeomorph_symm`,
   `LipschitzWith.contDiffAt_idAddSmulHomeomorph_symm`: for scalars `‖w p‖ ≤ 1` depending on a
   parameter `p`, the homeomorphisms `x ↦ x + w p • u x`, whose inverses depend jointly continuously
@@ -209,27 +212,40 @@ theorem idAddSmulHomeomorph_symm_add_smul (hlip : LipschitzWith K u) (hK : K < 1
   (hlip.idAddSmulHomeomorph hK a ha).apply_symm_apply y
 
 /-- **The inverses of a continuous family of perturbations depend continuously on the parameter
-and the point.** For a continuous `w : X → 𝕜` with `‖w p‖ ≤ 1`, the map
-`(p, y) ↦ (x ↦ x + w p • u x)⁻¹ y` is continuous. By the antilipschitz bound,
-`‖(x ↦ x + w p • u x)⁻¹ y - a‖ ≤ (1 - K)⁻¹ ‖y - (a + w p • u a)‖` for every `a`. -/
-theorem continuous_idAddSmulHomeomorph_symm {X : Type*} [TopologicalSpace X]
-    (hlip : LipschitzWith K u) (hK : K < 1) {w : X → 𝕜} (hw : Continuous w)
-    (hw₁ : ∀ p, ‖w p‖ ≤ 1) :
-    Continuous fun q : X × E ↦ (hlip.idAddSmulHomeomorph hK (w q.1) (hw₁ q.1)).symm q.2 := by
+and the point.** For maps `v p`, all `K`-Lipschitz with `K < 1` and jointly continuous in the
+parameter and the point, the map `(p, y) ↦ (x ↦ x + v p x)⁻¹ y` is continuous. By the antilipschitz
+bound, `‖(x ↦ x + v p x)⁻¹ y - a‖ ≤ (1 - K)⁻¹ ‖y - (a + v p a)‖` for every `a`. -/
+theorem continuous_idAddHomeomorph_symm {X : Type*} [TopologicalSpace X] {v : X → E → E}
+    (hlip : ∀ p, LipschitzWith K (v p)) (hK : K < 1)
+    (hv : Continuous fun q : X × E ↦ v q.1 q.2) :
+    Continuous fun q : X × E ↦ ((hlip q.1).idAddHomeomorph 𝕜 hK).symm q.2 := by
   refine continuous_iff_continuousAt.2 fun q₀ ↦ ?_
-  set a₀ := (hlip.idAddSmulHomeomorph hK (w q₀.1) (hw₁ q₀.1)).symm q₀.2
-  have hle (q : X × E) : ‖(hlip.idAddSmulHomeomorph hK (w q.1) (hw₁ q.1)).symm q.2 - a₀‖ ≤
-      ((1 - K)⁻¹ : ℝ≥0) * ‖q.2 - (a₀ + w q.1 • u a₀)‖ := by
-    have h := ((hlip.const_smul_of_norm_le_one (hw₁ q.1)).antilipschitzWith_id_add hK).le_mul_dist
-      ((hlip.idAddSmulHomeomorph hK (w q.1) (hw₁ q.1)).symm q.2) a₀
-    rwa [dist_eq_norm, dist_eq_norm, idAddSmulHomeomorph_symm_add_smul] at h
-  have hc : Continuous fun q : X × E ↦ q.2 - (a₀ + w q.1 • u a₀) :=
-    continuous_snd.sub (continuous_const.add ((hw.comp continuous_fst).smul continuous_const))
-  have h0 : q₀.2 - (a₀ + w q₀.1 • u a₀) = 0 := by
-    rw [idAddSmulHomeomorph_symm_add_smul, sub_self]
+  set a₀ := ((hlip q₀.1).idAddHomeomorph 𝕜 hK).symm q₀.2
+  have hsymm (q : X × E) : ((hlip q.1).idAddHomeomorph 𝕜 hK).symm q.2 +
+      v q.1 (((hlip q.1).idAddHomeomorph 𝕜 hK).symm q.2) = q.2 :=
+    ((hlip q.1).idAddHomeomorph 𝕜 hK).apply_symm_apply q.2
+  have hle (q : X × E) : ‖((hlip q.1).idAddHomeomorph 𝕜 hK).symm q.2 - a₀‖ ≤
+      ((1 - K)⁻¹ : ℝ≥0) * ‖q.2 - (a₀ + v q.1 a₀)‖ := by
+    have h := ((hlip q.1).antilipschitzWith_id_add hK).le_mul_dist
+      (((hlip q.1).idAddHomeomorph 𝕜 hK).symm q.2) a₀
+    rwa [dist_eq_norm, dist_eq_norm, hsymm] at h
+  have hc : Continuous fun q : X × E ↦ q.2 - (a₀ + v q.1 a₀) :=
+    continuous_snd.sub (continuous_const.add (hv.comp (continuous_fst.prodMk continuous_const)))
+  have h0 : q₀.2 - (a₀ + v q₀.1 a₀) = 0 := by rw [hsymm, sub_self]
   refine tendsto_iff_norm_sub_tendsto_zero.2 (squeeze_zero (fun _ ↦ norm_nonneg _) hle ?_)
   simpa using ((hc.tendsto q₀).mono_right (congrArg nhds h0).le).norm.const_mul
     (((1 - K)⁻¹ : ℝ≥0) : ℝ)
+
+/-- **The inverses of a continuous family of perturbations depend continuously on the parameter
+and the point.** For a continuous `w : X → 𝕜` with `‖w p‖ ≤ 1`, the map
+`(p, y) ↦ (x ↦ x + w p • u x)⁻¹ y` is continuous: the case `v p = w p • u` of
+`LipschitzWith.continuous_idAddHomeomorph_symm`. -/
+theorem continuous_idAddSmulHomeomorph_symm {X : Type*} [TopologicalSpace X]
+    (hlip : LipschitzWith K u) (hK : K < 1) {w : X → 𝕜} (hw : Continuous w)
+    (hw₁ : ∀ p, ‖w p‖ ≤ 1) :
+    Continuous fun q : X × E ↦ (hlip.idAddSmulHomeomorph hK (w q.1) (hw₁ q.1)).symm q.2 :=
+  continuous_idAddHomeomorph_symm (fun p ↦ hlip.const_smul_of_norm_le_one (hw₁ p)) hK
+    ((hw.comp continuous_fst).smul (hlip.continuous.comp continuous_snd))
 
 end Family
 

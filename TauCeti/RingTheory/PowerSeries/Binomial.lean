@@ -6,14 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.PowerSeries.Binomial
-public import TauCeti.RingTheory.PowerSeries.Log
+public import TauCeti.RingTheory.PowerSeries.Log.Basic
 
 import Mathlib.RingTheory.PowerSeries.Inverse
 import TauCeti.Algebra.MonoidAlgebra.Basic
 import TauCeti.RingTheory.Binomial
 import TauCeti.RingTheory.PowerSeries.Derivative
 import TauCeti.RingTheory.PowerSeries.Rescale
-import TauCeti.RingTheory.PowerSeries.SubstInv
+import TauCeti.RingTheory.PowerSeries.Subst.Inv
 import TauCeti.RingTheory.PowerSeries.Trunc
 
 /-!
@@ -81,8 +81,9 @@ together with modulo-`X ^ m` congruence lifting and a differential reversion ide
   `PowerSeries.X_pow_dvd_sub_binomialReversion`: existence, uniqueness, functoriality, differential
   identity, and congruence modulo `X ^ m` for fractional-power formal reversion.
 * `PowerSeries.logOf_binomialSeries`, `PowerSeries.logOf_binomialPow`,
-  `PowerSeries.subst_exp_smul_log`, and `PowerSeries.subst_exp_smul_logOf`: compatibility with
-  `PowerSeries.logOf` and `PowerSeries.exp` over `ℚ`-algebras.
+  `PowerSeries.subst_exp_smul_log`, `PowerSeries.subst_exp_smul_logOf`, and
+  `PowerSeries.subst_exp_sub_one_binomialSeries`: compatibility with `PowerSeries.logOf` and
+  `PowerSeries.exp` over `ℚ`-algebras.
 
 ## References
 
@@ -203,6 +204,14 @@ theorem one_add_X_mul_derivative_binomialSeries (r : R) :
   rw [derivative_binomialSeries, mul_smul_comm, ← binomialSeries_one (R := R),
     ← binomialSeries_add, add_sub_cancel]
 
+/-- The logarithmic differential equation of the binomial series after substituting `g` for `X`:
+`(1 + g) * (d⁄dX (1 + X) ^ r)(g) = r • (1 + g) ^ r`. -/
+theorem one_add_mul_subst_derivative_binomialSeries {σ : Type*} (r : R)
+    {g : MvPowerSeries σ A} (hg : HasSubst g) :
+    (1 + g) * subst g (d⁄dX (binomialSeries A r)) = r • subst g (binomialSeries A r) := by
+  rw [← subst_smul hg, ← one_add_X_mul_derivative_binomialSeries, subst_mul hg, subst_add hg,
+    subst_X hg, subst_one]
+
 /-- Over a binomial ring `R`, substituting `(1 + X) ^ r - 1` into `(1 + X) ^ s` gives
 `(1 + X) ^ (r * s)`. -/
 private theorem subst_binomialSeries_sub_one_self (r s : R) :
@@ -242,6 +251,21 @@ theorem subst_binomialSeries_sub_one (r s : R) :
   exact ((map (algebraMap R A)).map_sub _ _).trans (by simp)
 
 end CommRing
+
+section IntExponent
+
+variable {A B : Type*} [CommRing A] [CommRing B]
+
+/-- A ring homomorphism maps the rescaled binomial series `(1 + a X) ^ c` with an integer exponent
+to `(1 + φ(a) X) ^ c`. -/
+theorem map_rescale_binomialSeries (φ : A →+* B) (a : A) (c : ℤ) :
+    (rescale a (binomialSeries A c)).map φ = rescale (φ a) (binomialSeries B c) := by
+  rw [← rescale_map]
+  congr 1
+  ext n
+  simp
+
+end IntExponent
 
 end BinomialSeries
 
@@ -1059,6 +1083,13 @@ theorem subst_exp_smul_log (r : R) : (exp A).subst (r • log A) = binomialSerie
 theorem subst_exp_smul_logOf {f : A⟦X⟧} (hf : constantCoeff f = 1) (r : R) :
     (exp A).subst (r • logOf f) = f.binomialPow r := by
   rw [← logOf_binomialPow hf r, subst_exp_logOf (constantCoeff_binomialPow hf r)]
+
+/-- Over a `ℚ`-algebra, substituting `exp X - 1` into `(1 + X) ^ r` gives `exp (r X)`. -/
+theorem subst_exp_sub_one_binomialSeries (r : R) :
+    (binomialSeries A r).subst (exp A - 1) = rescale (algebraMap R A r) (exp A) := by
+  have hlog : HasSubst (r • log A) := HasSubst.log.smul' r
+  rw [← subst_exp_smul_log, subst_comp_subst_apply hlog HasSubst.exp_sub_one,
+    subst_smul HasSubst.exp_sub_one, subst_log_exp_sub_one, rescale_eq_subst, algebraMap_smul]
 
 end RatAlgebra
 

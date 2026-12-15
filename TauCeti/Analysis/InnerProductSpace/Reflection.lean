@@ -8,12 +8,14 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Projection.Reflection
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
+import Mathlib.Analysis.InnerProductSpace.ProdL2
 import Mathlib.Analysis.InnerProductSpace.Projection.FiniteDimensional
 public import Mathlib.Analysis.InnerProductSpace.Calculus
 public import Mathlib.LinearAlgebra.FixedSubmodule
 public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Topology.MetricSpace.HausdorffDimension
+import TauCeti.Analysis.Normed.Operator.LinearIsometryEquiv.Determinant
 import TauCeti.Analysis.InnerProductSpace.Projection.Basic
 import TauCeti.Analysis.InnerProductSpace.OrthogonalSpanSingleton
 
@@ -24,10 +26,12 @@ For a submodule `K` admitting an orthogonal projection, `Submodule.coe_reflectio
 reflection across `K`, as a bounded operator, as `2 P_K - 1`, and a linear isometry fixing `K`
 pointwise commutes with that reflection (`Submodule.reflection_apply_of_eqOn`).
 Reflecting either of two points gives the same distance (`Submodule.norm_sub_reflection`).
-Equal-norm vectors with the same inner product against a fixed vector are related by a linear
-isometry fixing that vector (`TauCeti.exists_linearIsometryEquiv_apply_eq_self_and_apply_eq`).
+Equal-norm vectors are related by a linear isometry
+(`TauCeti.exists_linearIsometryEquiv_apply_eq_of_norm_eq`), and when they share the same inner
+product against a fixed vector the isometry can be chosen to fix that vector
+(`TauCeti.exists_linearIsometryEquiv_apply_eq_self_and_apply_eq`).
 This fixed-vector isometry theorem is adapted from Giada Franz's local formalization and builds on
-Mathlib's `Submodule.reflection_sub`. Two vectors of
+`Submodule.reflection_sub_of_inner_comm` and `Submodule.orthogonalDecomposition`. Two vectors of
 the same norm with a real inner product are exchanged by the reflection in the hyperplane
 orthogonal to their difference (`Submodule.reflection_sub_of_inner_comm`). In Euclidean
 space, the reflection in the axis spanned by a basis vector `eᵢ` keeps the `i`-th coordinate and
@@ -70,6 +74,13 @@ moves a fixed point of a sphere continuously to every point of the complement of
 local trivializations of bundles of frames over the sphere need. Moving the second normal from `a`
 to `a + b` connects this rotation to the identity by an analytic path of linear isometries
 (`TauCeti.exists_contDiff_path_apply_eq`).
+
+In every dimension other than one, linear isometries of determinant `1` act transitively on each
+sphere (`TauCeti.exists_det_eq_one_apply_eq`). In finite dimension at least two, the rotation
+carrying `x` to `y` has determinant `1` when `y ≠ -x`, and `-x` is reached by
+`TauCeti.exists_det_eq_one_apply_eq_neg`. In dimension
+zero, which includes infinite dimension, every determinant is `1`, so the reflection in the
+hyperplane orthogonal to `x - y` alone sends `x` to `y`.
 
 Composing four such reflections rotates a whole `C^k` path `u` of unit vectors orthogonal to a
 vector `v` back to its value `u s₀`, by a `C^k` family of linear isometries fixing `v`, as soon as
@@ -318,6 +329,56 @@ theorem exists_det_eq_neg_one [Nontrivial E] [FiniteDimensional 𝕜 E] :
   obtain ⟨v, hv⟩ := exists_ne (0 : E)
   exact ⟨(𝕜 ∙ v)ᗮ.reflection, linearEquiv_det_reflection_orthogonal_singleton hv⟩
 
+variable (𝕜) in
+/-- In an inner product space over `ℝ` or `ℂ`, two vectors of equal norm are related by a linear
+isometry equivalence. -/
+theorem exists_linearIsometryEquiv_apply_eq_of_norm_eq {v w : E} (hnorm : ‖v‖ = ‖w‖) :
+    ∃ e : E ≃ₗᵢ[𝕜] E, e v = w := by
+  -- Choose a unit scalar `α` making the inner product of `α • v` with `w` real.
+  obtain ⟨α, hα⟩ : ∃ α : unitary 𝕜,
+      starRingEnd 𝕜 (α : 𝕜) * ⟪v, w⟫_𝕜 = (α : 𝕜) * starRingEnd 𝕜 ⟪v, w⟫_𝕜 := by
+    by_cases ha : ⟪v, w⟫_𝕜 = 0
+    · exact ⟨1, by simp [ha]⟩
+    have hn : (‖⟪v, w⟫_𝕜‖ : 𝕜) ≠ 0 := by simpa using ha
+    have hu : star (⟪v, w⟫_𝕜 / ‖⟪v, w⟫_𝕜‖) * (⟪v, w⟫_𝕜 / ‖⟪v, w⟫_𝕜‖) = 1 := by
+      rw [RCLike.star_def, map_div₀, RCLike.conj_ofReal, div_mul_div_comm, RCLike.conj_mul]
+      field_simp
+    refine ⟨⟨_, Unitary.mem_iff_star_mul_self.2 hu⟩, ?_⟩
+    simp only [map_div₀, RCLike.conj_ofReal]
+    ring
+  refine ⟨α • (𝕜 ∙ ((α : 𝕜) • v - w))ᗮ.reflection, ?_⟩
+  rw [LinearIsometryEquiv.smul_apply, ← map_smul]
+  refine Submodule.reflection_sub_of_inner_comm
+    (by rw [norm_smul, CStarRing.norm_coe_unitary, one_mul, hnorm]) ?_
+  rw [inner_smul_left, inner_smul_right, hα, ← inner_conj_symm w v]
+
+/-- Equal-norm vectors with the same inner product against `x` are related by an ambient
+linear isometry fixing `x`. -/
+theorem exists_linearIsometryEquiv_apply_eq_self_and_apply_eq (x v w : E)
+    (hnorm : ‖v‖ = ‖w‖) (hinner : ⟪x, v⟫_𝕜 = ⟪x, w⟫_𝕜) :
+    ∃ e : E ≃ₗᵢ[𝕜] E, e x = x ∧ e v = w := by
+  set K := 𝕜 ∙ x
+  have hproj : K.orthogonalProjectionOnto v = K.orthogonalProjectionOnto w :=
+    Subtype.ext (by simp [K, Submodule.starProjection_singleton, hinner])
+  set v' := Kᗮ.orthogonalProjectionOnto v
+  set w' := Kᗮ.orthogonalProjectionOnto w
+  have hnorm' : ‖v'‖ = ‖w'‖ := by
+    have hv := K.norm_sq_eq_add_norm_sq_projection v
+    have hw := K.norm_sq_eq_add_norm_sq_projection w
+    rw [hnorm, hproj] at hv
+    exact (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).1 (by linarith)
+  obtain ⟨e₀, he₀⟩ := exists_linearIsometryEquiv_apply_eq_of_norm_eq 𝕜 hnorm'
+  refine ⟨K.orthogonalDecomposition.trans
+    (((LinearIsometryEquiv.refl 𝕜 K).withLpProdCongr 2 e₀).trans
+      K.orthogonalDecomposition.symm), ?_, ?_⟩
+  · have hx : Kᗮ.orthogonalProjectionOnto x = 0 :=
+      Submodule.orthogonalProjectionOnto_apply_of_mem_orthogonal
+        (K.le_orthogonal_orthogonal (Submodule.mem_span_singleton_self x))
+    have hK : K.starProjection x = x :=
+      Submodule.starProjection_eq_self_iff.2 (Submodule.mem_span_singleton_self x)
+    simp [hx, hK]
+  · simp [hproj, he₀, v', w']
+
 end RCLike
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
@@ -503,15 +564,6 @@ open scoped RealInnerProductSpace ContDiff
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
 
-/-- Equal-norm vectors with the same inner product against `x` are related by an ambient
-linear isometry fixing `x`. -/
-theorem exists_linearIsometryEquiv_apply_eq_self_and_apply_eq (x v w : F)
-    (hnorm : ‖v‖ = ‖w‖) (hinner : ⟪x, v⟫ = ⟪x, w⟫) :
-    ∃ e : F ≃ₗᵢ[ℝ] F, e x = x ∧ e v = w := by
-  refine ⟨(ℝ ∙ (v - w))ᗮ.reflection, ?_, Submodule.reflection_sub hnorm⟩
-  apply Submodule.reflection_mem_subspace_eq_self
-  simp only [Submodule.mem_orthogonal_singleton_iff_inner_left, inner_sub_right, hinner, sub_self]
-
 /-- Reflecting in the hyperplane orthogonal to `a + b`, for vectors `a` and `b` of the same norm,
 sends `-a` to `b`. This is `Submodule.reflection_sub` for `-a` and `b`. -/
 theorem reflection_orthogonal_singleton_add_apply_neg {a b : F} (h : ‖a‖ = ‖b‖) :
@@ -563,6 +615,12 @@ theorem pairRotation_apply (a b x : F) :
     pairRotation a b x = (ℝ ∙ (a + b))ᗮ.reflection ((ℝ ∙ a)ᗮ.reflection x) :=
   (rfl)
 
+/-- The rotation carrying `a` to `b` is the product of its two reflections, the reflection in
+the hyperplane orthogonal to `a` acting first. -/
+theorem pairRotation_eq_mul (a b : F) :
+    pairRotation a b = (ℝ ∙ (a + b))ᗮ.reflection * (ℝ ∙ a)ᗮ.reflection :=
+  (LinearIsometryEquiv.mul_def _ _).symm
+
 theorem pairRotation_symm_apply (a b x : F) :
     (pairRotation a b).symm x = (ℝ ∙ a)ᗮ.reflection ((ℝ ∙ (a + b))ᗮ.reflection x) :=
   (rfl)
@@ -585,6 +643,31 @@ theorem pairRotation_self (a : F) : pairRotation a a = LinearIsometryEquiv.refl 
   have hspan : (ℝ ∙ (a + a)) = ℝ ∙ a := by
     rw [← two_smul ℝ a, Submodule.span_singleton_smul_eq (isUnit_of_invertible (2 : ℝ))]
   simp only [pairRotation, hspan, Submodule.reflection_trans_reflection]
+
+/-- **Linear isometries of determinant `1` act transitively on spheres.** Unless `F` has
+dimension one, a linear isometry of determinant `1` carries any vector `x` to any vector `y` of
+the same norm. This includes infinite-dimensional spaces, where every linear endomorphism has
+determinant `1`. In dimension one the statement fails: `1` and `-1` have the same norm, but the
+only linear isometry of determinant `1` is the identity. -/
+theorem exists_det_eq_one_apply_eq (hF : Module.finrank ℝ F ≠ 1) {x y : F} (h : ‖x‖ = ‖y‖) :
+    ∃ r : F ≃ₗᵢ[ℝ] F, (LinearEquiv.det r.toLinearEquiv : ℝ) = 1 ∧ r x = y := by
+  rcases eq_or_ne x y with rfl | hxy
+  · exact ⟨LinearIsometryEquiv.refl ℝ F, by simp, rfl⟩
+  rcases Nat.lt_or_ge (Module.finrank ℝ F) 2 with hF₂ | hF₂
+  · refine ⟨(ℝ ∙ (x - y))ᗮ.reflection, ?_, Submodule.reflection_sub h⟩
+    rw [LinearEquiv.coe_det, LinearMap.det_eq_one_of_finrank_eq_zero (by omega)]
+  rcases eq_or_ne y (-x) with rfl | hxy'
+  · exact exists_det_eq_one_apply_eq_neg hF₂ x
+  have : FiniteDimensional ℝ F := Module.finite_of_finrank_pos (by omega)
+  have hx : x ≠ 0 := by
+    rintro rfl
+    exact hxy (norm_eq_zero.1 (h.symm.trans norm_zero)).symm
+  have hxy₀ : x + y ≠ 0 := fun h₀ => hxy' (eq_neg_of_add_eq_zero_right h₀)
+  refine ⟨pairRotation x y, ?_, pairRotation_apply_self h⟩
+  rw [pairRotation_eq_mul, LinearIsometryEquiv.det_toLinearEquiv_mul, Units.val_mul,
+    linearEquiv_det_reflection_orthogonal_singleton hxy₀,
+    linearEquiv_det_reflection_orthogonal_singleton hx]
+  norm_num
 
 /-- The rotation carrying `a` to `b x`, applied to `y x`, depends continuously on a parameter `x`
 wherever `a + b x ≠ 0`. -/
@@ -711,12 +794,6 @@ private def IsJoinedToOne (e : F ≃ₗᵢ[ℝ] F) : Prop :=
   ∃ R : ℝ → F ≃ₗᵢ[ℝ] F, ContDiff ℝ ω (fun p : ℝ × F => R p.1 p.2) ∧ (∀ x, R 0 x = x) ∧
     ∀ x, R 1 x = e x
 
-/-- The determinant of a product of linear isometries is the product of their determinants. -/
-private theorem det_toLinearEquiv_mul (e f : F ≃ₗᵢ[ℝ] F) :
-    (LinearEquiv.det (e * f).toLinearEquiv : ℝ) =
-      LinearEquiv.det e.toLinearEquiv * LinearEquiv.det f.toLinearEquiv := by
-  simp [mul_def]
-
 /-- The identity is joined to itself by the constant path. -/
 private theorem isJoinedToOne_one : IsJoinedToOne (1 : F ≃ₗᵢ[ℝ] F) :=
   ⟨fun _ => 1, by simpa using contDiff_snd, fun _ => rfl, fun _ => rfl⟩
@@ -814,8 +891,8 @@ private theorem isJoinedToOne_list_prod [FiniteDimensional ℝ F] (l : List F) :
       simpa [hg] using ih
     have hdet : (LinearEquiv.det (g * φ).toLinearEquiv : ℝ) =
         -LinearEquiv.det φ.toLinearEquiv := by
-      rw [det_toLinearEquiv_mul, TauCeti.linearEquiv_det_reflection_orthogonal_singleton hv,
-        neg_one_mul]
+      rw [det_toLinearEquiv_mul, Units.val_mul,
+        TauCeti.linearEquiv_det_reflection_orthogonal_singleton hv, neg_one_mul]
     rw [hdet]
     refine ⟨fun h => ?_, fun h a ha => ?_⟩
     · -- `g * φ` is the conjugate of `φ * g` by `g`.

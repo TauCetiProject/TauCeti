@@ -6,13 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.NumberField.Basic
+public import Mathlib.RingTheory.DedekindDomain.Ideal.Lemmas
+import Mathlib.Algebra.Algebra.ZMod
+import Mathlib.Algebra.Field.ZMod
+import Mathlib.RingTheory.Localization.Submodule
 
 /-!
 # Basic facts about algebraic integers
 
 Basic facts about tuples `y : ι → 𝓞 K` of algebraic integers and their images in `K`, about
 the integers inside the ring of integers of a number field: an algebraic integer that is rational
-is an integer, and about the ring of integers of the subfield `⊤`.
+is an integer, and about descent of integral elements along field extensions.
 
 ## Main results
 
@@ -20,8 +24,16 @@ is an integer, and about the ring of integers of the subfield `⊤`.
   exactly when its image in `K` is zero.
 * `NumberField.RingOfIntegers.exists_intCast_eq_of_coe_mem_range`: an algebraic integer that is
   rational is an integer.
+* `NumberField.RingOfIntegers.mem_range_algebraMap_iff_coe_mem_range`: an integer of a field
+  extension descends to a base integer precisely when its field value descends.
+* `NumberField.RingOfIntegers.charZero_of_heightOneSpectrum`: a field whose ring of integers has a
+  height-one prime has characteristic zero.
 * `NumberField.RingOfIntegers.algebraMap_surjective_of_eq_top`: if a subfield `F` of `K` is all
   of `K`, the map `𝓞 F → 𝓞 K` is surjective.
+* `IntermediateField.toSubalgebra_le_of_forall_isIntegral_mem`: an embedded number field lies
+  in a rational subalgebra if all its algebraic integers lie there.
+* `Submodule.exists_zsmul_mem_of_mem_span`: a vector in the `K`-span of an `𝓞 K`-module has a
+  nonzero integer multiple in it.
 -/
 
 public section
@@ -41,15 +53,82 @@ theorem exists_intCast_eq_of_coe_mem_range [CharZero K] {y : 𝓞 K}
   obtain ⟨m, hm⟩ := (IsIntegralClosure.mem_range_algebraMap ℤ (B := ℚ) (isIntegral_coe y)).mp hy
   exact ⟨m, ext (by simpa using hm)⟩
 
+/-- An integer of a field extension is the image of a base integer if and only if its
+value in the extension field is the image of a base field element. -/
+theorem mem_range_algebraMap_iff_coe_mem_range {L : Type*} [Field L] [Algebra K L] (z : 𝓞 L) :
+    z ∈ Set.range (algebraMap (𝓞 K) (𝓞 L)) ↔ (z : L) ∈ Set.range (algebraMap K L) := by
+  rw [IsIntegralClosure.mem_range_algebraMap (𝓞 K) (B := K) z.isIntegral_coe]
+  constructor
+  · rintro ⟨t, rfl⟩
+    exact ⟨t, IsScalarTower.algebraMap_apply (𝓞 K) (𝓞 L) L t⟩
+  · rintro ⟨t, ht⟩
+    exact ⟨t, ext ((IsScalarTower.algebraMap_apply (𝓞 K) (𝓞 L) L t).symm.trans ht)⟩
+
 /-- If a subfield `F` of `K` is all of `K`, the map `𝓞 F → 𝓞 K` is surjective. -/
 theorem algebraMap_surjective_of_eq_top {F : Subfield K} (hF : F = ⊤) :
-    Function.Surjective (algebraMap (𝓞 F) (𝓞 K)) := by
-  intro x
-  have hx : (x : K) ∈ F := hF ▸ Subfield.mem_top _
-  refine ⟨⟨⟨x, hx⟩, (isIntegral_algebraMap_iff (A := F) (B := K)).mp x.isIntegral_coe⟩, ?_⟩
-  -- The algebra map `𝓞 F → 𝓞 K` is `mapRingHom (algebraMap F K)`, and `algebraMap F K` is the
-  -- subfield inclusion, which sends `⟨x, hx⟩` to `x`.
-  ext
-  exact mapRingHom_apply (algebraMap F K) _
+    Function.Surjective (algebraMap (𝓞 F) (𝓞 K)) := fun z ↦
+  (mem_range_algebraMap_iff_coe_mem_range z).2 ⟨⟨z, hF ▸ Subfield.mem_top _⟩, rfl⟩
+
+open IsDedekindDomain in
+/-- A field with a height-one prime in its ring of integers `𝓞 K` has characteristic zero. -/
+theorem charZero_of_heightOneSpectrum (v : HeightOneSpectrum (𝓞 K)) : CharZero K := by
+  -- In positive characteristic every integral element is algebraic over the prime field, so `𝓞 K`
+  -- is a field, which has no height-one prime.
+  by_contra hK
+  obtain ⟨p, hp⟩ : ∃ p, CharP K p := CharP.exists K
+  have hp0 : p ≠ 0 := by
+    rintro rfl
+    exact hK (CharP.charP_to_charZero K)
+  have : Fact p.Prime := ⟨(CharP.char_is_prime_or_zero K p).resolve_right hp0⟩
+  let _ : Algebra (ZMod p) K := ZMod.algebra K p
+  have hfield : IsField (𝓞 K) := by
+    refine ⟨⟨0, 1, zero_ne_one⟩, mul_comm, fun {x} hx ↦ ?_⟩
+    have hxF : (x : K) ≠ 0 := fun h ↦ hx (RingOfIntegers.ext h)
+    have hint : IsIntegral (ZMod p) (x : K) := x.isIntegral_coe.tower_top
+    have halg : IsAlgebraic (ZMod p) (x : K) := hint.isAlgebraic
+    have hinv : IsIntegral (ZMod p) (x : K)⁻¹ := halg.inv.isIntegral
+    exact ⟨⟨(x : K)⁻¹, isIntegral_trans (R := ℤ) (A := ZMod p) _ hinv⟩,
+      RingOfIntegers.ext (mul_inv_cancel₀ hxF)⟩
+  obtain ⟨a, ha, ha0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot v.ne_bot
+  obtain ⟨b, hb⟩ := hfield.mul_inv_cancel ha0
+  exact v.isPrime.ne_top ((Ideal.eq_top_iff_one _).2 (hb ▸ v.asIdeal.mul_mem_right b ha))
 
 end NumberField.RingOfIntegers
+
+namespace IntermediateField
+
+/-- An embedded number field is contained in a rational subalgebra if all of its
+algebraic integers belong to the subalgebra. -/
+theorem toSubalgebra_le_of_forall_isIntegral_mem {Ω : Type*} [Field Ω] [CharZero Ω]
+    (K : IntermediateField ℚ Ω) [NumberField K] (T : Subalgebra ℚ Ω)
+    (hT : ∀ a : K, IsIntegral ℤ a → K.val a ∈ T) : K.toSubalgebra ≤ T := by
+  have hle : (⊤ : Submodule ℚ K) ≤ (T.comap K.val).toSubmodule := by
+    rw [← (NumberField.integralBasis K).span_eq, Submodule.span_le, Set.range_subset_iff]
+    intro i
+    rw [NumberField.integralBasis_apply]
+    exact hT _ (NumberField.RingOfIntegers.basis K i).property
+  exact fun a ha ↦ hle (Submodule.mem_top (x := (⟨a, ha⟩ : K)))
+
+end IntermediateField
+
+namespace Submodule
+
+open NumberField
+open scoped nonZeroDivisors
+
+variable {K : Type*} [Field K] [NumberField K]
+
+/-- Every vector `x` in the `K`-span of an `𝓞 K`-submodule `M` of a `K`-vector space has a nonzero
+integer multiple in `M`, as `K` is the localization of `𝓞 K` at the nonzero integers. -/
+theorem exists_zsmul_mem_of_mem_span {V : Type*} [AddCommGroup V] [Module K V] [Module (𝓞 K) V]
+    [IsScalarTower (𝓞 K) K V] {M : Submodule (𝓞 K) V} {x : V} (hx : x ∈ span K (M : Set V)) :
+    ∃ m : ℤ, m ≠ 0 ∧ m • x ∈ M := by
+  obtain ⟨y, hy, z, rfl⟩ :=
+    (IsLocalization.mem_span_iff (Algebra.algebraMapSubmonoid (𝓞 K) ℤ⁰)).mp hx
+  obtain ⟨m, hm, hmz⟩ := Submonoid.mem_map.mp z.property
+  refine ⟨m, nonZeroDivisors.ne_zero hm, ?_⟩
+  have h : (m : K) = algebraMap (𝓞 K) K z := by simp [← hmz]
+  rw [span_eq] at hy
+  simpa [← Int.cast_smul_eq_zsmul K, smul_smul, h, IsLocalization.mk'_spec'] using hy
+
+end Submodule

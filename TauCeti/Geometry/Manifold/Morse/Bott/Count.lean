@@ -65,6 +65,9 @@ Morse–Bott count of a Morse function recovers the ordinary Morse formula.
   is a finite sum of shifted Betti numbers.
 * `TauCeti.IsMorseBottFamily.morseBottCount_eq_criticalCount`: for a Morse function the Morse–Bott
   count is the critical count.
+* `TauCeti.IsMorseBottFamily.index_const` and `TauCeti.IsMorseBottFamily.morseBottCount_const`:
+  for a constant function every piece has index `0` and the Morse–Bott count is the sum of the
+  Betti numbers of the pieces.
 
 ## References
 
@@ -214,6 +217,33 @@ theorem morseBottCount_eq_criticalCount (hf : IsMorse I f) (j : ℕ) :
   exact ENat.card_congr (Equiv.ofBijective φ hφ)
 
 end Count
+
+section Const
+
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
+  {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
+  {ι : Type*} {E' : ι → Type*} [∀ a, NormedAddCommGroup (E' a)] [∀ a, NormedSpace ℝ (E' a)]
+  {H' : ι → Type*} [∀ a, TopologicalSpace (H' a)] {J : ∀ a, ModelWithCorners ℝ (E' a) (H' a)}
+  {S : ι → Type u} [∀ a, TopologicalSpace (S a)] [∀ a, ChartedSpace (H' a) (S a)]
+  {n : ℕ∞ω} {i : ∀ a, SmoothEmbedding (J a) I n (S a) M} {c : ℝ}
+  (h : IsMorseBottFamily i fun _ : M ↦ c)
+include h
+
+/-- **The pieces of a constant function have index `0`.** The Hessian of a constant function
+vanishes, so its Morse index is `0` at every point. -/
+@[simp]
+theorem index_const (a : ι) : h.index a = 0 :=
+  manifoldMorseIndex_const c _
+
+/-- **The Morse–Bott count of a constant function.** For a Morse–Bott family with finitely many
+pieces exhibiting a constant function, every piece has index `0`, so the Morse–Bott count in degree
+`j` is the sum `∑ₐ bⱼ(S a; k)` of the Betti numbers of the pieces: each piece contributes its
+Poincaré polynomial, unshifted. -/
+theorem morseBottCount_const [Fintype ι] (k : Type u) [Ring k] (j : ℕ) :
+    h.morseBottCount k j = ∑ a, (bettiNumber k (S a) j : ℕ∞) := by
+  simp [h.morseBottCount_eq_sum]
+
+end Const
 
 section Polynomial
 

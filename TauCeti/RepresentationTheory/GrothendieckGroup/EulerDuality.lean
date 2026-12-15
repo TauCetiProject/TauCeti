@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.ModuleCat.CartanMap.ExtEuler
 public import TauCeti.Algebra.Module.ProjectiveCover.Multiplicity
-public import TauCeti.RepresentationTheory.GrothendieckGroup.CartanMatrix
+public import TauCeti.RepresentationTheory.GrothendieckGroup.Cartan.Basic
 import TauCeti.RingTheory.Semisimple.Schur
 
 /-!

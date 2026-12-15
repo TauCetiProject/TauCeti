@@ -100,6 +100,12 @@ theorem pMonomial_comp_equivFunOnFinite_symm [Fintype ι] (b : ι → M) :
   funext fun e ↦ by
     simpa using pMonomial_eq_fintype_prod p b (Finsupp.equivFunOnFinite.symm e)
 
+/-- A monoid homomorphism carries the `p`-monomials of `b` to those of its image family. -/
+@[simp]
+theorem map_pMonomial {N F : Type*} [CommMonoid N] [FunLike F M N] [MonoidHomClass F M N]
+    (f : F) (b : ι → M) (e : ι →₀ Fin p) : f (pMonomial p b e) = pMonomial p (f ∘ b) e := by
+  simp only [pMonomial_def, map_finsuppProd, map_pow, Function.comp_apply]
+
 /-- Reindexing along an injective map corresponds to `Finsupp.mapDomain` on exponents. -/
 theorem pMonomial_comp_of_injective (b : ι → M) {f : ι' → ι} (hf : Function.Injective f)
     (e : ι' →₀ Fin p) : pMonomial p (b ∘ f) e = pMonomial p b (e.mapDomain f) := by

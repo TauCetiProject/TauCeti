@@ -48,7 +48,8 @@ For the averaged Taylor polynomial `Q^m = TauCeti.averagedTaylorPolynomialLp` on
   map on `W^{k,p}(Ω)` with range in the polynomial classes of degree at most `m`. It fixes them
   when `∫ φ = 1` (`TauCeti.Wkp.averagedTaylorPolynomialL_eq_self_of_mem_polynomialClasses`),
   leaves the seminorms of order above `m` of `u - Q^m u` equal to those of `u`
-  (`TauCeti.Wkp.seminorm_sub_averagedTaylorPolynomialL`), and commutes with weak directional
+  (`TauCeti.Wkp.seminorm_sub_averagedTaylorPolynomialL`), commutes with lowering the exponent
+  (`TauCeti.Wkp.ofExponentLEL_averagedTaylorPolynomialL`), and commutes with weak directional
   derivatives, `∂_v (Q^{m+1} u) = Q^m (∂_v u)`
   (`TauCeti.Wkp.lineDerivL_averagedTaylorPolynomialL`,
   `TauCeti.Wkp.iteratedLineDerivL_averagedTaylorPolynomialL`).
@@ -553,6 +554,20 @@ theorem toOrderL_averagedTaylorPolynomialL {j k : ℕ} (h : j ≤ k) (m : ℕ)
       averagedTaylorPolynomialL hΩ j m φ hφ hsupp (toOrderL h u) := by
   rw [averagedTaylorPolynomialL_apply, averagedTaylorPolynomialL_apply, toOrderL_polynomialL,
     value_toOrderL]
+
+/-- Lowering the integrability exponent commutes with taking the averaged Taylor polynomial. -/
+theorem ofExponentLEL_averagedTaylorPolynomialL {q : ℝ≥0∞} [Fact (1 ≤ q)]
+    [IsFiniteMeasure (μ.restrict (Ω : Set (EuclideanSpace ℝ ι)))] (hpq : p ≤ q) (k m : ℕ)
+    (φ : EuclideanSpace ℝ ι → ℝ) (hφ : ContDiff ℝ m φ) (hsupp : HasCompactSupport φ)
+    (u : Wkp μ Ω q k) :
+    ofExponentLEL hpq k (averagedTaylorPolynomialL hΩ k m φ hφ hsupp u) =
+      averagedTaylorPolynomialL hΩ k m φ hφ hsupp (ofExponentLEL hpq k u) := by
+  refine ext k (Lp.ext ?_)
+  filter_upwards [value_ofExponentLEL_ae hpq k (averagedTaylorPolynomialL hΩ k m φ hφ hsupp u),
+    value_averagedTaylorPolynomialL_ae hΩ k m φ hφ hsupp u,
+    value_averagedTaylorPolynomialL_ae hΩ k m φ hφ hsupp (ofExponentLEL hpq k u)]
+    with x h₁ h₂ h₃
+  rw [h₁, h₂, h₃, value_ofExponentLEL, averagedTaylorPolynomialLp_ofExponentLEL]
 
 /-- **Directional derivatives of the averaged Taylor polynomial** (Brenner–Scott,
 Proposition 4.1.17). If the `C^{m+1}` cutoff `φ` is supported in `Ω`, the weak derivative in the

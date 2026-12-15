@@ -19,7 +19,7 @@ import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Analysis.Sobolev.Mollification.Basic
 import TauCeti.Analysis.Sobolev.WeakDeriv.Limit
 import TauCeti.Analysis.Sobolev.WeakDeriv.Local
-import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Basic
 import Mathlib.Analysis.Calculus.BumpFunction.Normed
 import Mathlib.Analysis.Calculus.ContDiff.Convolution
 import Mathlib.Analysis.Calculus.FDeriv.Bilinear
@@ -162,16 +162,17 @@ theorem HasWeakLineDerivOn.bilin_self {B : V →L[ℝ] V →L[ℝ] ℝ} (hB : B.
   rw [hasWeakLineDerivOn_iff_forall_isCompact_closure]
   intro W hWc hWΩ
   have hWΩ' : (W : Set E) ⊆ Ω := subset_closure.trans hWΩ
-  have hWμ : μ (W : Set E) < ⊤ := lt_of_le_of_lt (measure_mono subset_closure)
-    hWc.measure_lt_top
-  obtain ⟨φ, hφ, hsupp⟩ := ContDiffBump.exists_seq_sub_tsupport_subset (μ := μ) hWc hWΩ
+  have hWμ : μ (W : Set E) < ⊤ := (measure_mono subset_closure).trans_lt hWc.measure_lt_top
+  obtain ⟨φ, hφ, hsupp⟩ :=
+    ContDiffBump.exists_seq_sub_tsupport_subset (μ := μ) hWc (Ω.isOpen.mem_nhdsSet.2 hWΩ)
   -- Each mollified quadratic form has its classical derivative as weak derivative on `W`.
   set g : ℕ → E → V := fun n ↦ (φ n).normed μ ⋆[ContinuousLinearMap.lsmul ℝ ℝ, μ] U
   set k : ℕ → E → StrongDual ℝ V := fun n ↦
     (φ n).normed μ ⋆[ContinuousLinearMap.lsmul ℝ ℝ, μ] U'
   have hweak (n : ℕ) : HasWeakLineDerivOn μ W (fun y ↦ B (g n y) (g n y))
       (fun y ↦ 2 * k n y (g n y)) v :=
-    hasWeakLineDerivOn_bilin_self_convolution hB hind hUloc hU'loc (hsupp n)
+    hasWeakLineDerivOn_bilin_self_convolution hB hind hUloc hU'loc
+      (fun x hx ↦ hsupp n x (subset_closure hx))
   -- The mollifications converge in `L²`, so the forms and their derivatives converge in `L¹(W)`.
   have hgLp (n : ℕ) : normedBumpLp ENNReal.ofNat_ne_top (φ n) μ (hU.toLp U) =ᵐ[μ] g n :=
     normedBumpLp_ae_eq_convolution ENNReal.ofNat_ne_top (φ n) hU
@@ -231,6 +232,17 @@ theorem HasWeakLineDerivOn.norm_sq_of_gelfandDual {H : Type*} [NormedAddCommGrou
     HasWeakLineDerivOn μ Ω (fun x ↦ ‖ι (u x)‖ ^ 2) (fun x ↦ 2 * u' x (u x)) v := by
   simpa using HasWeakLineDerivOn.bilin_self (B := ι.gelfandDual.comp ι)
     ι.flip_gelfandDual_comp h hu hu'
+
+omit [FiniteDimensional ℝ E] [BorelSpace E] [μ.IsAddHaarMeasure] [CompleteSpace V] in
+/-- A weak derivative of the image of `f` in `V*` under `ι.gelfandDual` is one of its image under
+`(ι.comp (ContinuousLinearMap.id ℝ V)).gelfandDual`. This is the form in which the case `V₀ = V`
+of the statements with derivatives tested on a subspace `V₀ → V` takes its hypothesis. -/
+theorem HasWeakLineDerivOn.gelfandDual_comp_id {H : Type*} [NormedAddCommGroup H]
+    [InnerProductSpace ℝ H] {ι : V →L[ℝ] H} {f : E → H} {u' : E → StrongDual ℝ V}
+    (h : HasWeakLineDerivOn μ Ω (fun x ↦ ι.gelfandDual (f x)) u' v) :
+    HasWeakLineDerivOn μ Ω
+      (fun x ↦ (ι.comp (ContinuousLinearMap.id ℝ V)).gelfandDual (f x)) u' v := by
+  simpa only [ContinuousLinearMap.comp_id] using h
 
 /-- The factor `1 / √(1 + ‖q‖²)` makes the product of an integrable `z` and an arbitrary measurable
 `q` integrable, since `‖q‖ ≤ √(1 + ‖q‖²)`. This is the integrability of the weak derivative in
@@ -331,12 +343,10 @@ private theorem hasWeakLineDerivOn_sqrt_one_add_norm_sq_convolution {H : Type*}
   have hconv : (ρ.normed μ ⋆[ContinuousLinearMap.lsmul ℝ ℝ, μ]
       fun y ↦ D y + ι.gelfandDual (G y)) x =
       (ρ.normed μ ⋆[ContinuousLinearMap.lsmul ℝ ℝ, μ] D) x +
-        ι.gelfandDual ((ρ.normed μ ⋆[ContinuousLinearMap.lsmul ℝ ℝ, μ] G) x) := by
-    rw [← ι.gelfandDual.convolution_lsmul_comp_comm
-      (hρ.convolutionExists_left _ ρ.continuous_normed hG x)]
-    exact (hρ.convolutionExists_left _ ρ.continuous_normed hD x).distrib_add
-      (hρ.convolutionExists_left _ ρ.continuous_normed
-        (fun y ↦ ι.gelfandDual.integrableAtFilter_comp (hG y)) x)
+        ι.gelfandDual ((ρ.normed μ ⋆[ContinuousLinearMap.lsmul ℝ ℝ, μ] G) x) :=
+    ι.gelfandDual.convolution_lsmul_add_comp_comm
+      (hρ.convolutionExists_left _ ρ.continuous_normed hD x)
+      (hρ.convolutionExists_left _ ρ.continuous_normed hG x)
   have h := hasLineDerivAt_bilin_self_convolution (B := ι.gelfandDual.comp ι)
     ι.flip_gelfandDual_comp hind hU ρ.contDiff_normed ρ.hasCompactSupport_normed (hsupp x hx)
   simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.gelfandDual_apply,
@@ -362,7 +372,8 @@ private theorem hasWeakLineDerivOn_sqrt_one_add_norm_sq_of_isCompact_closure {H 
   have huloc := hu.locallyIntegrable one_le_two
   have hdloc := hd.locallyIntegrable one_le_two
   have hιu : MemLp (fun x ↦ ι (u x)) 2 (μ.restrict W) := ι.comp_memLp' (hu.restrict W)
-  obtain ⟨φ, hφ, hsupp⟩ := ContDiffBump.exists_seq_sub_tsupport_subset (μ := μ) hWc hWΩ
+  obtain ⟨φ, hφ, hsupp⟩ :=
+    ContDiffBump.exists_seq_sub_tsupport_subset (μ := μ) hWc (Ω.isOpen.mem_nhdsSet.2 hWΩ)
   set x : ℕ → E → V := fun n ↦ (φ n).normed μ ⋆[ContinuousLinearMap.lsmul ℝ ℝ, μ] u
   set y : ℕ → E → StrongDual ℝ V := fun n ↦
     (φ n).normed μ ⋆[ContinuousLinearMap.lsmul ℝ ℝ, μ] d
@@ -393,7 +404,7 @@ private theorem hasWeakLineDerivOn_sqrt_one_add_norm_sq_of_isCompact_closure {H 
     (IntegrableOn.locallyIntegrableOn (integrable_inv_sqrt_one_add_norm_sq_mul_add_inner
       ((hd.restrict W).integrable_apply (hu.restrict W)) hg.integrableOn hιu.aestronglyMeasurable))
     (fun n ↦ hasWeakLineDerivOn_sqrt_one_add_norm_sq_convolution h huloc hdloc
-      hg.locallyIntegrable (hsupp (ns n)))
+      hg.locallyIntegrable (fun x hx ↦ hsupp (ns n) x (subset_closure hx)))
     (hN.tendsto_lintegral_enorm_comp_sub (hxL.comp hns.tendsto_atTop))
     (tendsto_lintegral_enorm_inv_sqrt_mul_add_sub (fun n ↦ hιx (ns n)) hae
       (fun n ↦ ((hyc (ns n)).clm_apply (hxc (ns n))).aestronglyMeasurable)

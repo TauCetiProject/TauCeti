@@ -86,14 +86,4 @@ theorem integrableExpSet_id_noncentralTMeasure (hν : 0 < ν) (δ : ℝ) :
   ext t
   simp [integrableExpSet, hν]
 
-/-- A variable with a noncentral t law of positive degree has no finite exponential moment
-away from zero. -/
-theorem integrable_exp_mul_of_hasLaw_noncentralTMeasure_iff
-    {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ}
-    (hν : 0 < ν) (hX : HasLaw X (noncentralTMeasure ν δ) P) (t : ℝ) :
-    Integrable (fun ω ↦ exp (t * X ω)) P ↔ t = 0 := by
-  have h := integrable_exp_mul_id_noncentralTMeasure_iff hν δ t
-  rw [← hX.map_eq, integrable_map_measure (by fun_prop) hX.aemeasurable] at h
-  exact h
-
 end TauCeti.Probability

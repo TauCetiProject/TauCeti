@@ -244,8 +244,7 @@ private theorem separator_profile_of_not_dvd [NeZero v] {s t : ℕ} (hs : s ≠ 
       Nat.factorization_eq_zero_of_not_dvd hpD'] at this
     omega
   have hgcd : (t * v).gcd (v * w * p) = (t * v).gcd (v * w) := by
-    refine Nat.gcd_mul_prime_eq_of_factorization_le hpp (mul_ne_zero ht (NeZero.ne v))
-      (mul_ne_zero (NeZero.ne v) hw0) ?_
+    refine Nat.gcd_mul_prime_eq_of_factorization_le hpp (mul_ne_zero ht (NeZero.ne v)) ?_
     rw [Nat.factorization_mul ht (NeZero.ne v), Nat.factorization_mul (NeZero.ne v) hw0]
     simp only [Finsupp.add_apply]
     omega

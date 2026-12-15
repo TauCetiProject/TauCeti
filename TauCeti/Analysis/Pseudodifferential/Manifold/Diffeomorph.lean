@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Pseudodifferential.Manifold.PrincipalSymbol
 public import TauCeti.Geometry.Manifold.PullbackGroupoid
 import TauCeti.Geometry.Manifold.Diffeomorph.Basic
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
 
 /-!
@@ -182,8 +183,7 @@ theorem classicalPrincipalSymbol_pushforwardOperator [IsManifold 𝓘(ℝ, Coord
     Φ.transOpenPartialHomeomorph_mem_maximalAtlas le_rfl he
   have hx' : x ∈ e'.source := by simpa [e'] using hx
   obtain ⟨χ, -, hχ⟩ := TestFunction.exists_tsupport_subset_apply_eq
-    (Ω := ⟨e.target, e.open_target⟩) (n := ⊤) (e.open_target.mem_nhds (e.map_source hx))
-    (fun _ hz ↦ hz) (1 : ℝ)
+    (Ω := ⟨e.target, e.open_target⟩) (n := ⊤) Filter.univ_mem (e.map_source hx) (1 : ℝ)
   obtain ⟨a, ha⟩ := (mem_classicalPseudodifferentialOperators_iff.1 hP).2 e' he' χ χ
   have ha' : ∀ (u : 𝓢(CoordinateSpace n, ℂ)) (y : CoordinateSpace n),
       quantizeSchwartzValue a.toSymbol.coefficient u y =
@@ -200,7 +200,7 @@ theorem classicalPrincipalSymbol_pushforwardOperator [IsManifold 𝓘(ℝ, Coord
   have hchain : mvfderiv 𝓘(ℝ, CoordinateSpace n) e' x =
       (mvfderiv 𝓘(ℝ, CoordinateSpace n) e (Φ x)).comp
         (mfderiv 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, CoordinateSpace n) Φ x) :=
-    Φ.mvfderiv_comp_diffeomorph (by simp) e x
+    (Φ.isLocalDiffeomorph x).mvfderiv_comp (by simp) e
   have hN := coefficient_principal_eq_classicalPrincipalSymbol
     (pushforwardOperator_mem_classicalPseudodifferentialOperators Φ hP) he χ χ ha' hx η
   have hM := coefficient_principal_eq_classicalPrincipalSymbol hP he' χ χ ha hx' η

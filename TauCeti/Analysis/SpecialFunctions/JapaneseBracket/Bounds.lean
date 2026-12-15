@@ -21,7 +21,9 @@ comparable: each is at most `2 ^ (|r| / 2)` times the other. For `|t| ≤ R`, th
 power `(1 + t ^ 2) ^ (r / 2)` times `(1 + R ^ 2) ^ (|r| / 2)` is at least `1`. So for fixed `M`,
 `R` and `r`, a single constant `C ≥ 0` gives `M ≤ C (1 + t ^ 2) ^ (r / 2)` for every `t` with
 `|t| ≤ R`. These turn homogeneous estimates at large frequencies, and bounds on compact sets,
-into symbol estimates.
+into symbol estimates. For `|t| ≤ |u|`, the power `(1 + t ^ 2) ^ (r / 2)` is at most
+`(1 + u ^ 2) ^ (max r 0 / 2)`, which bounds a weight in one component of a frequency by a weight in
+the whole frequency.
 
 One power of `|t|` costs one order of the bracket, `⟨t⟩ ^ m |t| ≤ ⟨t⟩ ^ (m + 1)`, and a linear
 weight `(1 + c |t|) ^ p` with `c ≥ 0` and `p ≥ 0` is at most `(1 + c) ^ p ⟨t⟩ ^ p`. Conversely, for
@@ -30,6 +32,7 @@ bounds on `F` and on `t ^ (2N) F` combine to a bound on `F` with the weight `(1 
 
 ## Main results
 
+* `Real.abs_rpow_le_one_add_sq_rpow`: `|t| ^ r ≤ (1 + t ^ 2) ^ (r / 2)` for `r ≥ 0`.
 * `Real.abs_rpow_le_two_rpow_mul_one_add_sq_rpow` and
   `Real.one_add_sq_rpow_le_two_rpow_mul_abs_rpow`:
   `|t| ^ r ≤ 2 ^ (|r| / 2) (1 + t ^ 2) ^ (r / 2)` and
@@ -38,6 +41,8 @@ bounds on `F` and on `t ^ (2N) F` combine to a bound on `F` with the weight `(1 
   `1 ≤ (1 + R ^ 2) ^ (|r| / 2) * (1 + t ^ 2) ^ (r / 2)` for `|t| ≤ R`.
 * `Real.exists_le_mul_one_add_sq_rpow_of_abs_le`: for fixed `M`, `R` and `r`, a single `C ≥ 0`
   gives `M ≤ C (1 + t ^ 2) ^ (r / 2)` for every `t` with `|t| ≤ R`.
+* `Real.one_add_sq_rpow_le_one_add_sq_rpow_max_of_abs_le`:
+  `(1 + t ^ 2) ^ (r / 2) ≤ (1 + u ^ 2) ^ (max r 0 / 2)` for `|t| ≤ |u|`.
 * `Real.one_add_sq_rpow_mul_abs_le`: `⟨t⟩ ^ m |t| ≤ ⟨t⟩ ^ (m + 1)`.
 * `Real.one_add_mul_abs_rpow_le`: `(1 + c |t|) ^ p ≤ (1 + c) ^ p ⟨t⟩ ^ p` for `c ≥ 0` and
   `p ≥ 0`.
@@ -45,11 +50,19 @@ bounds on `F` and on `t ^ (2N) F` combine to a bound on `F` with the weight `(1 
   `(1 + t ^ 2) ^ (s / 2) ≤ 2 ^ (s / 2) (1 + (c |t|) ^ s)` for `c ≥ 1` and `s ≥ 0`.
 * `Real.le_mul_one_add_sq_pow_inv`: for `F ≥ 0`, bounds on `F` and on `t ^ (2N) F` combine to a
   bound on `F` with the weight `((1 + t ^ 2) ^ N)⁻¹`.
+* `Real.tendsto_one_add_sq_rpow_neg_atTop`: `(1 + t ^ 2) ^ (-a) → 0` as `t → ∞`, for `a > 0`.
 -/
 
 public section
 
 namespace Real
+
+/-- For a nonnegative exponent `r`, `|t| ^ r ≤ (1 + t²) ^ (r / 2)`. -/
+theorem abs_rpow_le_one_add_sq_rpow (t : ℝ) {r : ℝ} (hr : 0 ≤ r) :
+    |t| ^ r ≤ (1 + t ^ 2) ^ (r / 2) := by
+  rw [← sq_abs t, ← sq_rpow_div_two (abs_nonneg t), sq_abs]
+  gcongr
+  linarith
 
 /-- For `|t| ≥ 1` and an exponent `r` of either sign,
 `|t| ^ r ≤ 2 ^ (|r| / 2) (1 + t²) ^ (r / 2)`. -/
@@ -112,6 +125,19 @@ theorem exists_le_mul_one_add_sq_rpow_of_abs_le (M R r : ℝ) :
       exact mul_le_mul_of_nonneg_left (one_le_one_add_sq_rpow_abs_mul_one_add_sq_rpow t ht r)
         (le_max_right _ _)
 
+/-- The Japanese bracket power with the exponent raised to `max r 0` is monotone in `|t|`: for
+`|t| ≤ |u|`, `(1 + t ^ 2) ^ (r / 2) ≤ (1 + u ^ 2) ^ (max r 0 / 2)` for every real `r`. Applied to
+`t = ‖ξ‖` and `u = ‖ζ‖`, this bounds a growth weight in a component `ξ` of a frequency `ζ` by a
+weight in `ζ`. -/
+theorem one_add_sq_rpow_le_one_add_sq_rpow_max_of_abs_le {t u : ℝ} (h : |t| ≤ |u|) (r : ℝ) :
+    (1 + t ^ 2) ^ (r / 2) ≤ (1 + u ^ 2) ^ (max r 0 / 2) := by
+  calc (1 + t ^ 2) ^ (r / 2) ≤ (1 + t ^ 2) ^ (max r 0 / 2) :=
+        rpow_le_rpow_of_exponent_le (le_add_of_nonneg_right (sq_nonneg t))
+          (by have := le_max_left r 0; linarith)
+    _ ≤ (1 + u ^ 2) ^ (max r 0 / 2) :=
+        rpow_le_rpow (by positivity) (by linarith [sq_le_sq.mpr h])
+          (div_nonneg (le_max_right r 0) zero_le_two)
+
 /-- One power of `|t|` costs one order of the Japanese bracket `⟨t⟩ = (1 + t ^ 2) ^ (1 / 2)`:
 `⟨t⟩ ^ m |t| ≤ ⟨t⟩ ^ (m + 1)` for every real `m`. -/
 theorem one_add_sq_rpow_mul_abs_le (t m : ℝ) :
@@ -159,5 +185,12 @@ theorem le_mul_one_add_sq_pow_inv (t : ℝ) {N : ℕ} {F C₀ C₁ w : ℝ} (hF 
     _ ≤ 2 ^ (N - 1) * (C₀ * w + C₁ * w) :=
         mul_le_mul_of_nonneg_left (add_le_add h₀ h₁) (by positivity)
     _ = 2 ^ (N - 1) * (C₀ + C₁) * w := by ring
+
+open Filter Topology in
+/-- For a positive exponent `a`, `(1 + t²) ^ (-a) → 0` as `t → ∞`. -/
+theorem tendsto_one_add_sq_rpow_neg_atTop {a : ℝ} (ha : 0 < a) :
+    Tendsto (fun t : ℝ ↦ (1 + t ^ 2) ^ (-a)) atTop (𝓝 0) :=
+  (tendsto_rpow_neg_atTop ha).comp
+    (tendsto_atTop_add_const_left _ 1 (tendsto_pow_atTop two_ne_zero))
 
 end Real

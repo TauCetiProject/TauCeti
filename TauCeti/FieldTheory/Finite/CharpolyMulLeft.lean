@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Charpoly.Basic
-public import TauCeti.FieldTheory.Finite.MinpolyOrbit
+public import TauCeti.FieldTheory.Finite.Minpoly.Orbit
 import TauCeti.LinearAlgebra.Charpoly.Aeval.Comp
 
 /-!

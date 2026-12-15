@@ -9,6 +9,9 @@ public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Homogeneous
 public import TauCeti.Algebra.WordFiltration.Noetherian
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Noetherian
+-- Non-public: the dictionary between Lie submodules and `U(L)`-submodules, used only in the proof
+-- that submodules of finitely generated Lie modules are finitely generated.
+import TauCeti.Algebra.Lie.UniversalEnveloping.Module
 
 /-!
 # The enveloping algebra of a finite Lie algebra over a Noetherian ring is Noetherian
@@ -47,6 +50,9 @@ through the antipode to obtain the right Noetherian statement.
   algebra finite over a Noetherian commutative ring is left Noetherian.**
 * `TauCeti.UniversalEnvelopingAlgebra.isNoetherianRing_universalEnvelopingAlgebra`: the same
   statement for a finite-dimensional Lie algebra over a field.
+* `LieModuleHom.exists_finset_lieSpan_eq_top_of_injective`: consequently a Lie module embedding in
+  a finitely generated Lie module is finitely generated; in particular Lie submodules of finitely
+  generated Lie modules are finitely generated.
 
 ## References
 
@@ -97,3 +103,31 @@ theorem isNoetherianRing_universalEnvelopingAlgebra (K : Type u) (L : Type v) [F
   inferInstance
 
 end TauCeti.UniversalEnvelopingAlgebra
+
+namespace LieModuleHom
+
+open TauCeti.UniversalEnvelopingAlgebra
+
+attribute [local instance] asModule isScalarTower_asModule
+
+variable {R L M N : Type*} [CommRing R] [IsNoetherianRing R] [LieRing L] [LieAlgebra R L]
+  [Module.Finite R L] [AddCommGroup M] [Module R M] [LieRingModule L M] [LieModule R L M]
+  [AddCommGroup N] [Module R N] [LieRingModule L N] [LieModule R L N]
+
+/-- **Finite generation passes to Lie submodules.** For a Lie algebra finite over a Noetherian
+ring, a Lie module that embeds in a finitely generated Lie module is finitely generated. -/
+theorem exists_finset_lieSpan_eq_top_of_injective (f : M →ₗ⁅R,L⁆ N) (hf : Function.Injective f)
+    (hN : ∃ s : Finset N, LieSubmodule.lieSpan R L (s : Set N) = ⊤) :
+    ∃ s : Finset M, LieSubmodule.lieSpan R L (s : Set M) = ⊤ := by
+  obtain ⟨s, hs⟩ := hN
+  have : Module.Finite (_root_.UniversalEnvelopingAlgebra R L) N := ⟨⟨s, by
+    rw [← lieSubmoduleOrderIso_lieSpan (asModule_ι_smul R L N), hs, OrderIso.map_top]⟩⟩
+  let fU := lieModuleHomEquiv (asModule_ι_smul R L M) (asModule_ι_smul R L N) f
+  have hfU : Function.Injective fU := by
+    rwa [coe_lieModuleHomEquiv]
+  obtain ⟨t, ht⟩ :=
+    fg_of_injective (N := (⊤ : Submodule (_root_.UniversalEnvelopingAlgebra R L) M)) fU hfU
+  refine ⟨t, (lieSubmoduleOrderIso (asModule_ι_smul R L M)).injective ?_⟩
+  rw [lieSubmoduleOrderIso_lieSpan, ht, OrderIso.map_top]
+
+end LieModuleHom

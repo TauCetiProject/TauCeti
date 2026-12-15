@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Huber.TensorProduct.Pair
--- Proof-only: the completion of a Huber pair, used in the proof of `hom_ext`.
-import TauCeti.RingTheory.Huber.Completion.Basic
+public import TauCeti.CategoryTheory.Adjunction.PushoutCocone
+public import TauCeti.RingTheory.Huber.Completion.Category
 
 /-!
 # Completed pushouts of Huber pairs
@@ -17,10 +17,22 @@ The outgoing morphisms need only be continuous and preserve integral elements; t
 be adic. This diagram-level interface lets one use the completed tensor product without
 choosing algebra structures on the two factors.
 
-`IsCompletedPushout` records this universal property, and `exists_isCompletedPushout` constructs
+`IsCompletedPushout` says that the completion (`TauCeti.HuberPairCat.completion`, the reflector
+onto complete Hausdorff Huber pairs) of the square is a pushout. Through the completion adjunction
+this is the universal property above (`IsCompletedPushout.existsUnique_desc`,
+`IsCompletedPushout.of_existsUnique_desc`), and `exists_isCompletedPushout` constructs
 such a square along any two adic morphisms. The construction uses the existing completed
 tensor pair, with adic coprojections and dense algebraic tensors. No uniformisation or
 sheafiness assumption is involved. The input rings need not themselves be complete.
+
+## Main definitions and results
+
+* `TauCeti.Huber.IsCompletedPushout`: the completion of the square is a pushout.
+* `TauCeti.Huber.IsCompletedPushout.existsUnique_desc` and
+  `TauCeti.Huber.IsCompletedPushout.of_existsUnique_desc`: the universal property against complete
+  Hausdorff Huber pairs, with `desc`, `desc_comp_left`, `desc_comp_right`, `hom_ext` and `of_iso`.
+* `TauCeti.Huber.Pair.completedTensor.isCompletedPushout`,
+  `TauCeti.Huber.exists_isCompletedPushout`: the completed tensor pair is a completed pushout.
 
 ## References
 
@@ -44,23 +56,74 @@ variable {A B C E : Type u}
   [CommRing E] [TopologicalSpace E] [IsTopologicalRing E] [IsHuberRing E]
   {S : Pair A} {T : Pair B} {U : Pair C} {W : Pair E}
 
-/-- A commuting square of Huber pairs is a *completed pushout* if compatible morphisms into
-any complete Hausdorff Huber pair factor uniquely through its bottom-right vertex.
+/-- A commuting square of Huber pairs is a *completed pushout* if its completion is a pushout of
+complete Hausdorff Huber pairs: compatible morphisms into any complete Hausdorff Huber pair
+factor uniquely through its bottom-right vertex (`IsCompletedPushout.existsUnique_desc`).
 Completeness of the vertices is not part of this predicate. -/
-structure IsCompletedPushout (f : Pair.Hom S T) (g : Pair.Hom S U)
-    (i : Pair.Hom T W) (j : Pair.Hom U W) : Prop where
-  /-- The two composites from the base agree. -/
-  condition : i.comp f = j.comp g
-  /-- Compatible maps into a complete pair have a unique common extension. -/
-  existsUnique_desc : ∀ (D : Type u) [CommRing D] [UniformSpace D] [IsUniformAddGroup D]
-    [IsTopologicalRing D] [IsHuberRing D] [CompleteSpace D] [T2Space D]
-    (V : Pair D) (a : Pair.Hom T V) (b : Pair.Hom U V), a.comp f = b.comp g →
-      ∃! h : Pair.Hom W V, h.comp i = a ∧ h.comp j = b
+def IsCompletedPushout (f : Pair.Hom S T) (g : Pair.Hom S U)
+    (i : Pair.Hom T W) (j : Pair.Hom U W) : Prop :=
+  open CategoryTheory Limits HuberPairCat in
+  ∃ w : ofHom f ≫ ofHom i = ofHom g ≫ ofHom j,
+    Nonempty (IsColimit (PushoutCocone.mk (completion.map (ofHom i)) (completion.map (ofHom j))
+      (by rw [← Functor.map_comp, w, Functor.map_comp])))
+
+open CategoryTheory Limits HuberPairCat in
+/-- **A completed pushout is a pushout after completion**: the square commutes and its image
+under the reflector `HuberPairCat.completion` is a pushout of complete Hausdorff Huber pairs. -/
+theorem isCompletedPushout_iff {f : Pair.Hom S T} {g : Pair.Hom S U} {i : Pair.Hom T W}
+    {j : Pair.Hom U W} :
+    IsCompletedPushout f g i j ↔ ∃ w : ofHom f ≫ ofHom i = ofHom g ≫ ofHom j,
+      Nonempty (IsColimit (PushoutCocone.mk (f := completion.map (ofHom f))
+        (g := completion.map (ofHom g)) (completion.map (ofHom i)) (completion.map (ofHom j))
+        (by rw [← Functor.map_comp, w, Functor.map_comp]))) :=
+  Iff.rfl
 
 namespace IsCompletedPushout
 
+open CategoryTheory TauCeti.HuberPairCat
+
 variable {f : Pair.Hom S T} {g : Pair.Hom S U} {i : Pair.Hom T W} {j : Pair.Hom U W}
-  (h : IsCompletedPushout f g i j)
+
+/-- **Building a completed pushout from its universal property**: a commuting square through
+which compatible morphisms into every complete Hausdorff Huber pair factor uniquely. -/
+theorem of_existsUnique_desc (condition : i.comp f = j.comp g)
+    (existsUnique_desc : ∀ (D : Type u) [CommRing D] [UniformSpace D] [IsUniformAddGroup D]
+      [IsTopologicalRing D] [IsHuberRing D] [CompleteSpace D] [T2Space D]
+      (V : Pair D) (a : Pair.Hom T V) (b : Pair.Hom U V), a.comp f = b.comp g →
+        ∃! h : Pair.Hom W V, h.comp i = a ∧ h.comp j = b) :
+    IsCompletedPushout f g i j := by
+  have w := ofHom_comp_eq_ofHom_comp_iff.mpr condition
+  refine ⟨w, (completionAdjunction.nonempty_isColimit_pushoutCocone_map_iff w).mpr
+    fun Y a b hab ↦ ?_⟩
+  obtain ⟨k, hk, hk'⟩ := existsUnique_desc Y.obj Y.obj.pair a.hom b.hom
+    (ofHom_comp_eq_ofHom_comp_iff.mp hab)
+  refine ⟨ofHom k, ⟨by rw [← ofHom_comp, hk.1, ofHom_hom], by rw [← ofHom_comp, hk.2, ofHom_hom]⟩,
+    fun k' hk'' ↦ ?_⟩
+  rw [← ofHom_hom k', ofHom_inj]
+  exact hk' k'.hom ⟨ofHom_inj.mp (by rw [ofHom_comp, ofHom_hom, ofHom_hom, hk''.1]),
+    ofHom_inj.mp (by rw [ofHom_comp, ofHom_hom, ofHom_hom, hk''.2])⟩
+
+/-- The two composites from the base agree. -/
+theorem condition (h : IsCompletedPushout f g i j) : i.comp f = j.comp g :=
+  ofHom_comp_eq_ofHom_comp_iff.mp h.1
+
+/-- Compatible maps into a complete pair have a unique common extension. -/
+theorem existsUnique_desc (h : IsCompletedPushout f g i j) (D : Type u) [CommRing D]
+    [UniformSpace D] [IsUniformAddGroup D]
+    [IsTopologicalRing D] [IsHuberRing D] [CompleteSpace D] [T2Space D]
+    (V : Pair D) (a : Pair.Hom T V) (b : Pair.Hom U V) (hab : a.comp f = b.comp g) :
+    ∃! k : Pair.Hom W V, k.comp i = a ∧ k.comp j = b := by
+  obtain ⟨w, hc⟩ := h
+  obtain ⟨k, hk, hk'⟩ := (completionAdjunction.nonempty_isColimit_pushoutCocone_map_iff w).mp hc
+    (CompleteSeparatedHuberPairCat.of V) (ofHom a) (ofHom b)
+    (ofHom_comp_eq_ofHom_comp_iff.mpr hab)
+  refine ⟨k.hom, ⟨ofHom_inj.mp ?_, ofHom_inj.mp ?_⟩, fun k' hk'' ↦ ofHom_inj.mp ?_⟩
+  · rw [ofHom_comp, ofHom_hom, hk.1]
+  · rw [ofHom_comp, ofHom_hom, hk.2]
+  rw [ofHom_hom]
+  exact hk' (ofHom k') ⟨by rw [← ofHom_comp, hk''.1], by rw [← ofHom_comp, hk''.2]⟩
+
+variable (h : IsCompletedPushout f g i j)
   {D : Type u} [CommRing D] [UniformSpace D] [IsUniformAddGroup D]
   [IsTopologicalRing D] [IsHuberRing D] [CompleteSpace D] [T2Space D] {V : Pair D}
 
@@ -102,8 +165,8 @@ theorem of_iso {E' : Type u} [CommRing E'] [TopologicalSpace E'] [IsTopologicalR
     [IsHuberRing E'] {W' : Pair E'} (e : Pair.Hom W W') (e' : Pair.Hom W' W)
     (he'e : e'.comp e = Pair.Hom.id W) (hee' : e.comp e' = Pair.Hom.id W') :
     IsCompletedPushout f g (e.comp i) (e.comp j) := by
-  refine ⟨by rw [Pair.Hom.comp_assoc, h.condition, ← Pair.Hom.comp_assoc],
-    fun D' _ _ _ _ _ _ _ V' a b hab ↦ ?_⟩
+  refine of_existsUnique_desc (by rw [Pair.Hom.comp_assoc, h.condition, ← Pair.Hom.comp_assoc])
+    fun D' _ _ _ _ _ _ _ V' a b hab ↦ ?_
   obtain ⟨h₀, ⟨hh₀l, hh₀r⟩, hh₀uniq⟩ := h.existsUnique_desc D' V' a b hab
   refine ⟨h₀.comp e',
     ⟨by rw [Pair.Hom.comp_assoc, ← Pair.Hom.comp_assoc e' e, he'e, Pair.Hom.id_comp, hh₀l],
@@ -123,9 +186,8 @@ theorem Pair.completedTensor.isCompletedPushout [Algebra A B] [Algebra A C]
     [IsAdicHom (algebraMap A B)] [IsAdicHom (algebraMap A C)]
     (f : Pair.Hom S T) (g : Pair.Hom S U)
     (hf : f.toRingHom = algebraMap A B) (hg : g.toRingHom = algebraMap A C) :
-    IsCompletedPushout f g (Pair.completedTensor.inl A T U) (Pair.completedTensor.inr A T U) where
-  condition := Pair.completedTensor.inl_comp hf hg
-  existsUnique_desc D _ _ _ _ _ _ _ V a b hab := by
+    IsCompletedPushout f g (Pair.completedTensor.inl A T U) (Pair.completedTensor.inr A T U) :=
+  .of_existsUnique_desc (Pair.completedTensor.inl_comp hf hg) fun D _ _ _ _ _ _ _ V a b hab ↦ by
     have hab' : a.toRingHom.comp (algebraMap A B) =
         b.toRingHom.comp (algebraMap A C) := by
       simpa [hf, hg] using congrArg Pair.Hom.toRingHom hab

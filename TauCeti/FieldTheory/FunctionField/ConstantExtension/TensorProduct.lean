@@ -36,6 +36,9 @@ integral curve with the constant field extension of its function field.
 * `TauCeti.finrank_eq_finrank_of_constantCompositum_eq_top`: then `[F · k' : F] = [k' : k]`.
 * `TauCeti.isFractionRing_tensorProduct_of_constantCompositum_eq_top`: then `F · k'` is the
   fraction field of `A ⊗[k] k'` for every `A` with fraction field `F`.
+* `TauCeti.exists_ringEquiv_of_constantCompositum_eq_top`: then the constant field extension is
+  unique up to isomorphism: `k`-isomorphic constant fields `k₁ ≃ₐ[k] k₂` give isomorphic
+  compositums `F · k₁ ≃+* F · k₂` over `F`.
 
 ## References
 
@@ -115,5 +118,35 @@ theorem isFractionRing_tensorProduct_of_constantCompositum_eq_top {A : Type*} [C
       (productMap_bijective_of_constantCompositum_eq_top (k := k) (F' := F') h))
   exact isFractionRing_base_tensorProduct_of_isFractionRing_tensorProduct
     (k := k) (F := F) (K := k') fun _ _ ↦ by simp [RingHom.algebraMap_toAlgebra, ρ]
+
+section Uniqueness
+
+variable {k₁ k₂ F₁ F₂ : Type*} [Field k₁] [Field k₂] [Field F₁] [Field F₂]
+  [Algebra k k₁] [Algebra k k₂]
+  [Algebra k F₁] [Algebra k₁ F₁] [Algebra F F₁] [IsScalarTower k k₁ F₁] [IsScalarTower k F F₁]
+  [Algebra k F₂] [Algebra k₂ F₂] [Algebra F F₂] [IsScalarTower k k₂ F₂] [IsScalarTower k F F₂]
+
+/-- **The constant field extension is unique up to isomorphism.** Let `F₁ = F · k₁` and
+`F₂ = F · k₂` be constant field extensions of `F / k` by algebraic extensions `k₁` and `k₂` of
+`k`, and let `e : k₁ ≃ₐ[k] k₂`. If `F ⊗[k] k₁` is a domain, then some ring isomorphism
+`F₁ ≃+* F₂` is the identity on `F` and restricts to `e` on the constants. -/
+theorem exists_ringEquiv_of_constantCompositum_eq_top [Algebra.IsAlgebraic k k₁]
+    [IsDomain (F ⊗[k] k₁)] (h₁ : constantCompositum F k₁ F₁ = ⊤)
+    (h₂ : constantCompositum F k₂ F₂ = ⊤) (e : k₁ ≃ₐ[k] k₂) :
+    ∃ τ : F₁ ≃+* F₂, (∀ a : F, τ (algebraMap F F₁ a) = algebraMap F F₂ a) ∧
+      ∀ c : k₁, τ (algebraMap k₁ F₁ c) = algebraMap k₂ F₂ (e c) := by
+  have : Algebra.IsAlgebraic k k₂ := e.isAlgebraic
+  -- Both extensions are the tensor product `F ⊗[k] kᵢ`, and `e` identifies the tensor products.
+  let t := Algebra.TensorProduct.congr (AlgEquiv.refl : F ≃ₐ[k] F) e
+  have : IsDomain (F ⊗[k] k₂) := t.symm.toMulEquiv.isDomain _
+  let E₁ := AlgEquiv.ofBijective _ (productMap_bijective_of_constantCompositum_eq_top (k := k) h₁)
+  let E₂ := AlgEquiv.ofBijective _ (productMap_bijective_of_constantCompositum_eq_top (k := k) h₂)
+  refine ⟨(E₁.symm.trans (t.trans E₂)).toRingEquiv, fun a ↦ ?_, fun c ↦ ?_⟩
+  · have : E₁.symm (algebraMap F F₁ a) = a ⊗ₜ 1 := E₁.symm_apply_eq.2 (by simp [E₁])
+    simp [this, t, E₂]
+  · have : E₁.symm (algebraMap k₁ F₁ c) = 1 ⊗ₜ c := E₁.symm_apply_eq.2 (by simp [E₁])
+    simp [this, t, E₂]
+
+end Uniqueness
 
 end TauCeti

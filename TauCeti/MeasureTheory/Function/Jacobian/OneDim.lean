@@ -8,7 +8,11 @@ module
 public import Mathlib.MeasureTheory.Function.JacobianOneDim
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Analysis.Calculus.Darboux
+import Mathlib.Analysis.Calculus.Monotone
 import Mathlib.Analysis.Calculus.Deriv.Pow
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
+import TauCeti.MeasureTheory.Measure.Haar.Lipschitz
 
 /-!
 # Change of variables on an interval with a nonvanishing derivative
@@ -20,6 +24,13 @@ this: by Darboux's theorem the derivative has a constant sign on `s`, so `f` is 
 there. Hence the integral of `g` over `f '' s` is the integral of `|f'| • g ∘ f` over `s`
 (`MeasureTheory.integral_image_eq_integral_abs_deriv_smul_of_ne_zero`). No continuity of the
 derivative is needed.
+
+A monotone function needs no differentiability hypothesis at all once it maps null sets to null
+sets: then `∫_{range f} g = ∫ f' · g ∘ f` for every `g : ℝ → [0, ∞]`
+(`MeasureTheory.setLIntegral_range_eq_lintegral_deriv_mul_of_monotone`), since `f` is
+differentiable almost everywhere and maps the null set where it is not to a null set. Monotone
+Lipschitz surjections satisfy this, with `∫ g = ∫ f' · g ∘ f`
+(`MeasureTheory.lintegral_eq_lintegral_deriv_mul_of_monotone`).
 
 If moreover `f` runs on `[t₁, t₂]` from one of `a`, `b` to the other while staying strictly
 between them, then `f` maps `(t₁, t₂)` onto `(a, b)`, and the integral of `g` from `a` to `b` is
@@ -33,12 +44,17 @@ a radial integral against `ρ dρ` over `(0, √c)` into half an integral over `
 `s = (c - a t) / b` exchanges `(0, c / a)` and `(0, c / b)` at the cost of the factor `b / a`
 (`MeasureTheory.setLIntegral_Ioo_comp_sub_mul_div`). These are the radial steps of computing areas
 in polar coordinates.
+
+The substitution `t = cos θ` on `[0, 1]` is also provided for functions into any real normed
+space by `intervalIntegral.integral_zero_one_eq_integral_sin_smul_comp_cos`. It is adapted from
+`integral_unit_eq_integral_cos` in `DLMF/Struve/Poisson.lean` of lean-DLMF
+(<https://github.com/bjbraams/lean-DLMF>).
 -/
 
 public section
 
 open Set
-open scoped ENNReal
+open scoped ENNReal NNReal
 
 namespace MeasureTheory
 
@@ -60,6 +76,38 @@ theorem integral_image_eq_integral_abs_deriv_smul_of_ne_zero (hs : Convex ℝ s)
     · exact (strictMonoOn_of_hasDerivWithinAt_pos hs hc hi
         fun x hx ↦ hpos x (interior_subset hx)).injOn
   exact integral_image_eq_integral_abs_deriv_smul hs.ordConnected.measurableSet hf' hinj g
+
+/-- **Change of variables along a monotone map with Lusin's property `(N)`.** If `f : ℝ → ℝ` is
+monotone and maps null sets to null sets, then `∫_{range f} g = ∫ f' · g ∘ f` for every
+`g : ℝ → [0, ∞]`, with `f'` the derivative `deriv f`, which exists almost everywhere. -/
+theorem setLIntegral_range_eq_lintegral_deriv_mul_of_monotone (hmono : Monotone f)
+    (hnull : ∀ s, volume s = 0 → volume (f '' s) = 0) (g : ℝ → ℝ≥0∞) :
+    ∫⁻ y in range f, g y = ∫⁻ x, ENNReal.ofReal (deriv f x) * g (f x) := by
+  set D : Set ℝ := {x | DifferentiableAt ℝ f x}
+  have hD : volume Dᶜ = 0 := ae_iff.1 hmono.ae_differentiableAt
+  -- the part of the range missed by `f '' D` lies in the null set `f '' Dᶜ`
+  have hfD : range f =ᵐ[volume] f '' D := by
+    refine ae_eq_set.2 ⟨measure_mono_null ?_ (hnull _ hD), ?_⟩
+    · rintro _ ⟨⟨x, rfl⟩, hy⟩
+      exact ⟨x, fun hx ↦ hy ⟨x, hx, rfl⟩, rfl⟩
+    · rw [sdiff_eq_empty.2 (image_subset_range f D), measure_empty]
+  calc ∫⁻ y in range f, g y = ∫⁻ y in f '' D, g y := setLIntegral_congr hfD
+    _ = ∫⁻ x in D, ENNReal.ofReal (deriv f x) * g (f x) :=
+        lintegral_image_eq_lintegral_deriv_mul_of_monotoneOn
+          (measurableSet_of_differentiableAt ℝ f)
+          (fun x hx ↦ hx.hasDerivAt.hasDerivWithinAt) (hmono.monotoneOn D) g
+    _ = ∫⁻ x, ENNReal.ofReal (deriv f x) * g (f x) := by
+        rw [Measure.restrict_eq_self_of_ae_mem hmono.ae_differentiableAt]
+
+/-- **Change of variables along a monotone Lipschitz surjection.** If `f : ℝ → ℝ` is monotone,
+Lipschitz and surjective, then `∫ g = ∫ f' · g ∘ f` for every `g : ℝ → [0, ∞]`, with `f'` the
+derivative `deriv f`, which exists almost everywhere. -/
+theorem lintegral_eq_lintegral_deriv_mul_of_monotone {K : ℝ≥0} (hmono : Monotone f)
+    (hlip : LipschitzWith K f) (hsurj : Function.Surjective f) (g : ℝ → ℝ≥0∞) :
+    ∫⁻ y, g y = ∫⁻ x, ENNReal.ofReal (deriv f x) * g (f x) := by
+  rw [← setLIntegral_univ, ← hsurj.range_eq]
+  exact setLIntegral_range_eq_lintegral_deriv_mul_of_monotone hmono
+    (fun _ hs ↦ hlip.lipschitzOnWith.addHaar_image_eq_zero volume volume le_rfl hs) g
 
 /-- **The substitution `s = ρ²` in a radial integral against `ρ dρ`.** For any `J : ℝ → [0, ∞]`,
 `∫_0^√c J(ρ²) ρ dρ = (1 / 2) ∫_0^c J(s) ds`. -/
@@ -146,5 +194,20 @@ theorem integral_eq_integral_Ioo_abs_deriv_smul_of_ne_zero (ht : t₁ ≤ t₂)
       exact (h₁.trans h₂).le
   rw [integral_of_le hab, integral_Ioc_eq_integral_Ioo, ← himage,
     integral_image_eq_integral_abs_deriv_smul_of_ne_zero (convex_Ioo t₁ t₂) hf' hf'0 g]
+
+/-- The substitution `t = cos θ` on `[0, 1]`: `∫₀¹ g(t) dt = ∫₀^{π/2} sin θ g(cos θ) dθ`. -/
+theorem integral_zero_one_eq_integral_sin_smul_comp_cos (g : ℝ → F) :
+    ∫ t in (0 : ℝ)..1, g t = ∫ θ in (0 : ℝ)..Real.pi / 2, Real.sin θ • g (Real.cos θ) := by
+  have h := integral_deriv_smul_comp_of_deriv_nonpos (f := Real.cos)
+    (f' := fun θ => -Real.sin θ) (g := g) (a := 0) (b := Real.pi / 2)
+    Real.continuous_cos.continuousOn (fun θ _ => Real.hasDerivAt_cos θ) (fun θ hθ => by
+      simp only [min_eq_left (by positivity : (0 : ℝ) ≤ Real.pi / 2),
+        max_eq_right (by positivity : (0 : ℝ) ≤ Real.pi / 2)] at hθ
+      exact neg_nonpos.2 (Real.sin_pos_of_pos_of_lt_pi hθ.1
+        (by linarith [hθ.2, Real.pi_pos])).le)
+  simp only [Function.comp_apply, Real.cos_zero, Real.cos_pi_div_two, neg_smul,
+    integral_neg] at h
+  rw [integral_symm 0 1] at h
+  exact neg_injective h.symm
 
 end intervalIntegral

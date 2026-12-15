@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Calculus.FDeriv.Add
 public import Mathlib.Analysis.Convex.Function
 public import Mathlib.Analysis.Matrix.Normed
 public import Mathlib.Analysis.Matrix.Spectrum
-public import TauCeti.Analysis.InnerProductSpace.Spectral.KyFanGap
+public import TauCeti.Analysis.InnerProductSpace.Spectral.KyFan.Gap
 import Mathlib.Analysis.Calculus.FDeriv.Comp
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 import TauCeti.Algebra.Order.Group.Finite

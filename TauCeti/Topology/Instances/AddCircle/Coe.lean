@@ -19,7 +19,8 @@ a continuous family of such maps is jointly continuous on the parameter space ti
 Conversely, a bijection of `𝕜 × Y` commuting with the translation by `p` in the first coordinate
 descends to a bijection of `AddCircle p × Y`, a map of `AddCircle p × Y` with a continuous
 lift to `𝕜 × Y` is continuous, and a jointly continuous family on `𝕜 × Y`, `p`-periodic in the
-first variable, descends to a continuous map on `AddCircle p × Y`.
+first variable, descends to a continuous map on `AddCircle p × Y`, or, curried, to a continuous
+path of continuous maps on `AddCircle p`.
 
 ## Main results
 
@@ -31,10 +32,14 @@ first variable, descends to a continuous map on `AddCircle p × Y`.
   `AddCircle p`, read on `𝕜`, is jointly continuous.
 * `AddCircle.prodEquivOfLift`: the bijection of `AddCircle p × Y` induced by a bijection of
   `𝕜 × Y` that commutes with the translation by `p`.
+* `AddCircle.continuous_of_lift`: a map between additive circles with a continuous lift
+  between the underlying groups is continuous.
 * `AddCircle.continuous_prod_of_lift`: a map `AddCircle p × Y → AddCircle p × Y'` with a
   continuous lift `𝕜 × Y → 𝕜 × Y'` is continuous.
 * `AddCircle.liftProd`: a jointly continuous family on `𝕜 × Y`, `p`-periodic in the first
   variable, as a continuous map on `AddCircle p × Y`.
+* `AddCircle.liftCurry`: a jointly continuous map on `Y × 𝕜`, `p`-periodic in the second
+  variable, as a continuous path `Y → C(AddCircle p, Z)` of loops.
 -/
 
 public section
@@ -117,6 +122,15 @@ theorem prodEquivOfLift_symm_coe (e : 𝕜 × Y ≃ 𝕜 × Y)
       (((e.symm (x, y)).1 : AddCircle p), (e.symm (x, y)).2) := by
   simp [prodEquivOfLift]
 
+/-- A map between additive circles is continuous if it lifts to a continuous map between
+the underlying groups. -/
+theorem continuous_of_lift [TopologicalSpace 𝕜] {𝕜' : Type*} [AddCommGroup 𝕜']
+    [TopologicalSpace 𝕜'] {q : 𝕜'} {φ : AddCircle p → AddCircle q}
+    {F : 𝕜 → 𝕜'} (hF : Continuous F) (hφ : ∀ x : 𝕜, φ x = F x) : Continuous φ := by
+  have hcomp : φ ∘ (↑) = ((↑) : 𝕜' → AddCircle q) ∘ F := funext hφ
+  rw [(QuotientAddGroup.isQuotientMap_mk _).continuous_iff, hcomp]
+  exact continuous_quotient_mk'.comp hF
+
 /-- A map `AddCircle p × Y → AddCircle p × Y'` is continuous when it lifts along the projections
 from `𝕜 × Y` and `𝕜 × Y'` to a continuous map `𝕜 × Y → 𝕜 × Y'`. -/
 theorem continuous_prod_of_lift [TopologicalSpace 𝕜] [SeparatelyContinuousAdd 𝕜] {Y' : Type*}
@@ -149,5 +163,23 @@ theorem liftProd_coe [TopologicalSpace 𝕜] [SeparatelyContinuousAdd 𝕜] [Top
     (hper : ∀ y, Function.Periodic (f · y) p) (x : 𝕜) (y : Y) :
     liftProd f hf hper ((x : AddCircle p), y) = f x y :=
   (hper y).lift_coe x
+
+/-- **A periodic family as a path of loops.** A jointly continuous map `g` on `Y × 𝕜`, `p`-periodic
+in the second variable, gives the continuous path `y ↦ (x ↦ g (y, x))` of continuous maps on
+`AddCircle p` (`AddCircle.liftCurry_apply_coe`). It is `AddCircle.liftProd` with the factors
+swapped, curried. -/
+def liftCurry [TopologicalSpace 𝕜] [SeparatelyContinuousAdd 𝕜] [TopologicalSpace Y] {Z : Type*}
+    [TopologicalSpace Z] (g : Y × 𝕜 → Z) (hg : Continuous g)
+    (hper : ∀ y x, g (y, x + p) = g (y, x)) : C(Y, C(AddCircle p, Z)) :=
+  ((liftProd (fun x y ↦ g (y, x)) (hg.comp continuous_swap) hper).comp
+    ContinuousMap.prodSwap).curry
+
+/-- The loop `liftCurry g y` sends the class of `x` to `g (y, x)`. -/
+@[simp]
+theorem liftCurry_apply_coe [TopologicalSpace 𝕜] [SeparatelyContinuousAdd 𝕜] [TopologicalSpace Y]
+    {Z : Type*} [TopologicalSpace Z] (g : Y × 𝕜 → Z) (hg : Continuous g)
+    (hper : ∀ y x, g (y, x + p) = g (y, x)) (y : Y) (x : 𝕜) :
+    liftCurry g hg hper y (x : AddCircle p) = g (y, x) :=
+  liftProd_coe (fun x y ↦ g (y, x)) (hg.comp continuous_swap) hper x y
 
 end AddCircle

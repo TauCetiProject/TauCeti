@@ -8,21 +8,19 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Isogeny.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.FiniteEtale
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.BaseChange
-import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
-import TauCeti.RingTheory.Smooth.GeometricallyReduced
+import TauCeti.Algebra.AlgebraicGroup.Isogeny.Etale
+import Mathlib.RingTheory.Unramified.Field
 
 /-!
-# Connected affine isogenies with geometrically reduced kernel are central
+# Connected affine isogenies with reduced kernel are central
 
-An isogeny with geometrically reduced kernel from a geometrically reduced, geometrically
-connected finite-type affine group is central. The kernel is finite and normal, so the
-finite normal-subgroup centrality theorem applies. In particular, this covers étale kernels
-without requiring a separate computation of the scheme-theoretic center.
+Over any field, an isogeny from a geometrically connected affine group is central when its
+kernel is reduced. The kernel is finite and normal, and a finite reduced group scheme over a
+field is étale. The finite normal-subgroup centrality theorem therefore applies over imperfect
+fields as well.
 
 For a coordinate morphism `f : H ⟶ K`, the source group is `Spec K`, so the connectedness
-and reducedness assumptions are on `K`. In characteristic zero, Cartier's theorem makes
-both the source and its kernel geometrically reduced, so every such connected isogeny is central.
-No smoothness assumption is made on the target.
+assumption is on `K`. In characteristic zero, Cartier's theorem gives the required reducedness.
 
 ## References
 
@@ -37,46 +35,35 @@ open CategoryTheory
 
 namespace TauCeti.CommHopfAlgCat
 
-universe u
+universe u v
 
-section GeometricallyReducedKernel
+section ReducedKernel
 
-variable {k : Type u} [Field k] {H K : _root_.CommHopfAlgCat.{u} k}
-  [Algebra.FiniteType k K] [Algebra.IsGeometricallyReduced k K] {f : H ⟶ K}
+variable {k : Type u} [Field k] {H K : _root_.CommHopfAlgCat.{v} k} {f : H ⟶ K}
 
-/-- An isogeny from a geometrically reduced and geometrically connected finite-type affine
-group with geometrically reduced kernel is central. The assumptions on the source group are on
-`K` because
-coordinate arrows reverse group-scheme arrows. -/
-theorem IsIsogeny.isCentralIsogeny_of_isGeometricallyReduced_kernel (hf : IsIsogeny f)
+/-- A reduced kernel suffices for centrality of an isogeny from a geometrically connected
+affine group over an arbitrary field. -/
+theorem IsIsogeny.isCentralIsogeny_of_isReduced_kernel (hf : IsIsogeny f)
     (hK : geometricallyConnectedCommHopfAlgProperty k K)
-    [Algebra.IsGeometricallyReduced k (K ⧸ (kernelHopfIdeal f).toIdeal)] :
+    [IsReduced (K ⧸ (kernelHopfIdeal f).toIdeal)] :
     IsCentralIsogeny f := by
   let _ := moduleFinite_quotient_kernelHopfIdeal hf.finite
-  apply (isCentralIsogeny_iff f).mpr
-  exact ⟨hf.finite, hf.faithfullyFlat,
-    (isNormal_kernelHopfIdeal f).isCentral_of_finite_of_isGeometricallyReduced
-      (H := FiniteTypeCommHopfAlgCat.of k K) hK⟩
+  exact (isCentralIsogeny_iff f).mpr ⟨hf.finite, hf.faithfullyFlat,
+    (isNormal_kernelHopfIdeal f).isCentral_of_finite_of_isReduced hK⟩
 
-end GeometricallyReducedKernel
+end ReducedKernel
 
 section CharZero
 
-variable {k : Type u} [Field k] [CharZero k] {H K : _root_.CommHopfAlgCat.{u} k}
-  [Algebra.FiniteType k K] {f : H ⟶ K}
+variable {k : Type u} [Field k] [CharZero k] {H K : _root_.CommHopfAlgCat.{v} k} {f : H ⟶ K}
 
-/-- In characteristic zero, every isogeny from a geometrically connected finite-type affine
-group is central. Cartier's theorem also applies to its finite kernel, so infinitesimal
-kernels cannot occur. -/
+/-- In characteristic zero, every isogeny from a geometrically connected affine group is
+central. Cartier's theorem makes its finite kernel geometrically reduced. -/
 theorem IsIsogeny.isCentralIsogeny_of_charZero (hf : IsIsogeny f)
     (hK : geometricallyConnectedCommHopfAlgProperty k K) : IsCentralIsogeny f := by
-  let _ : Algebra.Smooth k K :=
-    (smoothCommHopfAlgProperty_iff _).mp (smoothCommHopfAlgProperty_of_charZero k K)
-  let Q := quotient K (kernelHopfIdeal f)
-  let _ : Module.Finite k Q := moduleFinite_quotient_kernelHopfIdeal hf.finite
-  let _ : Algebra.Smooth k Q :=
-    (smoothCommHopfAlgProperty_iff _).mp (smoothCommHopfAlgProperty_of_charZero k Q)
-  exact hf.isCentralIsogeny_of_isGeometricallyReduced_kernel hK
+  have := hf.algebraEtale_quotient_kernelHopfIdeal_of_charZero
+  have := Algebra.FormallyUnramified.isReduced_of_field k (K ⧸ (kernelHopfIdeal f).toIdeal)
+  exact hf.isCentralIsogeny_of_isReduced_kernel hK
 
 end CharZero
 

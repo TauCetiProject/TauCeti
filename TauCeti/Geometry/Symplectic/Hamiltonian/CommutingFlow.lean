@@ -8,6 +8,7 @@ module
 public import Mathlib.GroupTheory.NoncommPiCoprod
 public import TauCeti.Geometry.Diffeomorphism.Action
 public import TauCeti.Geometry.Manifold.DifferentialForm.Flow.TimeDependent
+public import TauCeti.Geometry.Manifold.Flow.TimeDependent.Complete
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Complete
 public import TauCeti.Geometry.Symplectic.Manifold.Opens
 public import TauCeti.Geometry.Symplectic.SymplecticTransport
@@ -16,6 +17,7 @@ import TauCeti.Geometry.Manifold.DifferentialForm.Squared
 import TauCeti.Geometry.Manifold.Flow.Locality
 import TauCeti.Geometry.Manifold.IntegralCurve.Monotone
 import TauCeti.Geometry.Manifold.MFDeriv.Curve
+import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.Naturality
 import TauCeti.Topology.Order.Interval.Basic
 
 /-!
@@ -989,7 +991,7 @@ theorem eval₂_mfderiv_hamiltonianFlowAction_comp {h : N → ι → ℝ} {g : N
       B (σ.hamiltonianVectorField (F · i) (φ y)) w = mfderiv I 𝓘(ℝ, ι → ℝ) F (φ y) w i := by
     rw [hB, SmoothForm.bilinFormAt_apply, hσ.isNondegenerate.eval₂_hamiltonianVectorField,
       mvfderiv_apply (hFd _) i]
-    simp only [ContinuousLinearMap.comp_apply, mvfderiv_apply_eq_mfderiv_apply]
+    simp only [ContinuousLinearMap.comp_apply, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply]
     -- The tangent space of the model space `ι → ℝ` is `ι → ℝ` by definition, so `proj i` reads
     -- off the `i`-th coordinate of the derivative.
     rfl

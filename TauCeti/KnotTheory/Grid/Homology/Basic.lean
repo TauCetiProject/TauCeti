@@ -178,9 +178,6 @@ theorem fullyBlockedHomologyEquivLinearMapHomology_symm_mk
   apply G.fullyBlockedHomologyEquivLinearMapHomology.injective
   simp only [LinearEquiv.apply_symm_apply, fullyBlockedHomologyEquivLinearMapHomology_mk]
 
-/-- The coefficient ring `ZMod 2` is a field, as needed for the dimension formula below. -/
-local instance : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
-
 /-- Rank-nullity for fully blocked grid homology: the homology dimension plus twice the
 differential rank is the number of grid states. -/
 theorem finrank_fullyBlockedHomology_add_two_mul_finrank_range :

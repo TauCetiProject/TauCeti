@@ -44,7 +44,7 @@ manifold the dual system has to be twisted further by the orientation local syst
 the boundary of `-f` with coefficients in `L^∨ ⊗ o(TM)` is the signed transpose of the boundary of
 `f` with coefficients in `L` with no orientation of `M`
 (`IsMorseSmale.tensorSignLocalSystemFiberEquiv_twistedMorseBoundaryMap_neg_dual`, in
-`TauCeti.Geometry.Manifold.Morse.Boundary.OrientationSystem`).
+`TauCeti.Geometry.Manifold.Morse.Boundary.LocalCoefficient.Cochain`).
 
 ## Main results
 

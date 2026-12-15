@@ -64,16 +64,16 @@ private lemma memLpLoc_openStrip {E : Type*} [NormedAddCommGroup E] {f : ℝ × 
 
 variable [Fact (1 ≤ p)]
 
-/-- The weak derivative `z ↦ ds ⊗ ξ_s z + dt ⊗ ξ_t z` of an element of `W^{1,p}` of the strip is
-locally `Lᵖ` on the open strip. -/
-private lemma memLpLoc_jetDeriv (x : W1p F₀ F₁ p) :
-    MemLpLoc p (univ ×ˢ Ioo 0 1) (fun z ↦
+/-- The derivative `z ↦ ds ⊗ ξ_s z + dt ⊗ ξ_t z` read off the jet of an element of `W^{1,p}` of the
+strip is locally `Lᵖ` on the closed strip `ℝ × [0, 1]`, up to its two edges. -/
+theorem memLpLoc_fst_smulRight_add_snd_smulRight (x : W1p F₀ F₁ p) :
+    MemLpLoc p (univ ×ˢ Icc 0 1) (fun z ↦
       (ContinuousLinearMap.fst ℝ ℝ ℝ).smulRight ((x : Lp (V × V × V) p stripMeasure) z).2.1 +
         (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight ((x : Lp (V × V × V) p stripMeasure) z).2.2) := by
   have hy := Lp.memLp (x : Lp (V × V × V) p stripMeasure)
-  have hs := memLpLoc_openStrip
+  have hs := MemLp.memLpLoc
     (((ContinuousLinearMap.fst ℝ V V).comp (ContinuousLinearMap.snd ℝ V (V × V))).comp_memLp' hy)
-  have ht := memLpLoc_openStrip
+  have ht := MemLp.memLpLoc
     (((ContinuousLinearMap.snd ℝ V V).comp (ContinuousLinearMap.snd ℝ V (V × V))).comp_memLp' hy)
   refine ((hs.clm_comp (ContinuousLinearMap.smulRightL ℝ ℝ ℝ (ℝ × ℝ) V
     (ContinuousLinearMap.fst ℝ ℝ ℝ))).add (ht.clm_comp (ContinuousLinearMap.smulRightL ℝ ℝ ℝ
@@ -114,7 +114,8 @@ theorem memW1pLoc_of_mem_W1p (x : W1p F₀ F₁ p) :
   memW1pLoc_iff.2 ⟨memLpLoc_openStrip
       ((ContinuousLinearMap.fst ℝ V (V × V)).comp_memLp'
         (Lp.memLp (x : Lp (V × V × V) p stripMeasure))),
-    _, hasWeakFDerivOn_of_mem_W1p x, memLpLoc_jetDeriv x⟩
+    _, hasWeakFDerivOn_of_mem_W1p x,
+    (memLpLoc_fst_smulRight_add_snd_smulRight x).mono_set openStrip_subset⟩
 
 /-! ### The continuous representative -/
 
@@ -139,6 +140,7 @@ theorem memW1pLoc_continuousValueIccExtend (hp : 2 < p) (hpt : p ≠ ∞) (x : W
     MemW1pLoc p ⟨univ ×ˢ Ioo 0 1, isOpen_univ.prod isOpen_Ioo⟩
       (continuousValueIccExtend F₀ F₁ p x) :=
   memW1pLoc_iff.2 ⟨(continuousValueIccExtend F₀ F₁ p x).continuous.memLpLoc, _,
-    hasWeakFDerivOn_continuousValueIccExtend hp hpt x, memLpLoc_jetDeriv x⟩
+    hasWeakFDerivOn_continuousValueIccExtend hp hpt x,
+    (memLpLoc_fst_smulRight_add_snd_smulRight x).mono_set openStrip_subset⟩
 
 end TauCeti.StripSobolev

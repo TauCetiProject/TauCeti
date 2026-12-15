@@ -9,6 +9,7 @@ public import TauCeti.Analysis.InnerProductSpace.HodgeStar.Kahler.Basic
 public import TauCeti.Geometry.Symplectic.Complex.OrthonormalBasis
 public import TauCeti.LinearAlgebra.CliffordAlgebra.Bivector.Basic
 public import TauCeti.LinearAlgebra.CliffordAlgebra.HalfSpinor
+import TauCeti.LinearAlgebra.CliffordAlgebra.Bivector.OrthonormalBasis
 import TauCeti.LinearAlgebra.CliffordAlgebra.OrthonormalBasis
 import TauCeti.LinearAlgebra.CliffordAlgebra.Spin.TorusCharacter
 import TauCeti.LinearAlgebra.Eigenspace.Involution
@@ -82,6 +83,10 @@ where `c(e₀) c(e₂) ψ` lies in the `2i`-eigenspace.
 * `TauCeti.AlmostComplexStructure.canonicalSubmodulePositiveBasis`: in the invariant Clifford
   submodule generated from a nonzero positive `-2i`-eigenspinor `u`, the positive half-spinors
   have basis `u` and `c(e₀) c(e₂) u`.
+* `TauCeti.AlmostComplexStructure.bivectorExterior_apply_add_bivectorExterior_kahlerForm_apply_eq`:
+  the derivative `c(θ v) u₀ + c(J v) ψ = i c(v) ψ` of the identity `c(J v) u₀ = i c(v) u₀` gives
+  the derivative `c₂(x) u₀ + c₂(ω) ψ = -2i ψ` of the eigenvalue equation, where `x` represents
+  `⟪θ ·, ·⟫`.
 
 ## References
 
@@ -790,6 +795,37 @@ theorem ι_apply_ι_apply_unitaryGroupFrameEquiv {e : OrthonormalBasis (Fin 4) �
     simp [Matrix.mulVec, dotProduct, Fin.sum_univ_two]; ring
   rw [h02, h03, hdet]
   simp
+
+
+/-- **The differentiated eigenvalue equation from the vector form of the canonical line.** Let `J`
+be an orthogonal complex structure, `θ` an endomorphism represented by the two-vector `x`, and
+suppose that `c(θ v) u₀ + c(J v) ψ = i c(v) ψ` for every vector `v`, as is the derivative of the
+identity `c(J v) u₀ = i c(v) u₀` along a direction in which `J` has derivative `θ` and `u₀` has
+derivative `ψ`. Then `c₂(x) u₀ + c₂(ω) ψ = -2i ψ`, for the Kähler two-vector `ω` of `J`. -/
+theorem bivectorExterior_apply_add_bivectorExterior_kahlerForm_apply_eq
+    (hQ : ∀ v, Q v = -‖v‖ ^ 2) (hJ : ∀ v w, ⟪J v, J w⟫ = ⟪v, w⟫) {θ : V →ₗ[ℝ] V}
+    {x : ⋀[ℝ]^2 V} (hx : ∀ a b, ⟪x, exteriorPower.ιMulti ℝ 2 ![a, b]⟫ = ⟪θ a, b⟫) {u₀ ψ : W}
+    (hψ : ∀ v, ρ (ι Q (θ v)) u₀ + ρ (ι Q (J v)) ψ = Complex.I • ρ (ι Q v) ψ) :
+    ρ (bivectorExterior Q x) u₀ + ρ (bivectorExterior Q J.kahlerForm) ψ =
+      (-2 * Complex.I) • ψ := by
+  set e := stdOrthonormalBasis ℝ V
+  have hx' := CliffordAlgebra.two_smul_bivectorExterior_apply_eq_sum ρ hQ e hx u₀
+  have hω := CliffordAlgebra.two_smul_bivectorExterior_apply_eq_sum ρ hQ e (A := J.toLinearMap)
+    (fun a b ↦ inner_kahlerForm_ιMulti hJ a b) ψ
+  have hc (j) : ρ (ι Q (J.toLinearMap (e j))) ψ =
+      Complex.I • ρ (ι Q (e j)) ψ - ρ (ι Q (θ (e j))) u₀ := by
+    rw [← hψ (e j)]
+    simp
+  have hsq (j) : ρ (ι Q (e j)) (ρ (ι Q (e j)) ψ) = -ψ := by
+    rw [← mul_apply_eq_comp, ← map_mul, CliffordAlgebra.ι_sq_scalar, hQ, e.orthonormal.1 j]
+    simp
+  simp only [hc, map_sub, map_smul, hsq, Finset.sum_sub_distrib, ← hx', smul_neg,
+    Finset.sum_neg_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin] at hω
+  rw [(Fact.out : finrank ℝ V = 4)] at hω
+  refine smul_right_injective W (two_ne_zero (α := ℝ)) ?_
+  simp only [smul_add]
+  rw [hω]
+  module
 
 end
 

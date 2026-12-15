@@ -187,8 +187,9 @@ theorem mvfderiv_comp_flow_eq {F : Type*} [NormedAddCommGroup F] [NormedSpace �
   rw [hloc.mvfderiv_eq, mvfderiv_comp_apply_of_differentiableAt (hey ▸ hg) hd, hey]
   congr 1
   apply φr.coord.injective
-  rw [LinearEquiv.apply_symm_apply, mvfderiv_apply_eq_mfderiv_apply,
-    hX.coord_mfderiv_toChart_comp_flow_add hφr hya huIcc, mvfderiv_apply_eq_mfderiv_apply]
+  rw [LinearEquiv.apply_symm_apply, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+    NormedSpace.fromTangentSpace_apply, hX.coord_mfderiv_toChart_comp_flow_add hφr hya huIcc,
+    mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
 
 omit hφp in
 /-- The limit in the λ-lemma, read in the charts: the derivative of `g ∘ e⁻¹`, for the chart
@@ -213,8 +214,9 @@ private theorem exp_smul_fderiv_negativeExtend_eq {F : Type*} [NormedAddCommGrou
     (hX.mvfderiv_comp_unstableFrame_eq hφr hb (hecoe ▸ hg))
   have hN : φr.negativeCoord (mvfderiv 𝓘(ℝ, E) (φr.toChart ∘ hX.flow a) y₀ w) =
       Real.exp a • hX.stableNormal φr y₀ w := by
-    rw [mvfderiv_apply_eq_mfderiv_apply, stableNormal_apply hφr ha, smul_smul, ← Real.exp_add,
-      add_neg_cancel, Real.exp_zero, one_smul]
+    rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, stableNormal_apply hφr ha, smul_smul,
+      ← Real.exp_add,
+      add_neg_cancel, Real.exp_zero, one_smul, NormedSpace.fromTangentSpace_apply]
   simp only [ContinuousLinearMap.comp_apply, smul_apply, LinearMap.coe_toContinuousLinearMap']
     at hFr
   rw [hFr, ← hecoe, hN, map_smul, map_smul, smul_smul, ← Real.exp_add,
@@ -278,8 +280,7 @@ theorem tendsto_exp_smul_mvfderiv_comp_flow_comp {F : Type*} [NormedAddCommGroup
   rw [← hlim]
   refine hK.congr' ?_
   have hya : ∀ᶠ n in l, hX.flow a (y n) ∈ φr.toChart.source :=
-    ((hX.flow.continuous continuous_const continuous_id).continuousAt.tendsto.comp hy).eventually
-      (φr.toChart.open_source.mem_nhds ((hX.mem_linearForwardTimes φr).1 ha).1)
+    hy.eventually (eventually_flow_mem_source_of_mem_linearForwardTimes ha)
   have hhd : ∀ᶠ n in l, DifferentiableAt ℝ h (e (hX.flow (T n) (y n))) :=
     hez.eventually ((hh.eventually (by simp)).mono fun u hu ↦ hu.differentiableAt one_ne_zero)
   filter_upwards [hya, hhd, hcross, hT.eventually_ge_atTop (a + b)] with n hyan hhdn hcrossn hTn
@@ -316,7 +317,7 @@ theorem tendsto_mvfderiv_toChart_comp_flow_comp_unstableFrame {f' : M → ℝ}
         (hY.unstableFrame φ (y n))) l
       (𝓝 ((mvfderiv 𝓘(ℝ, E) (φr.toChart ∘ hX.flow a) y₀).comp (hY.unstableFrame φ y₀))) :=
   (hY.continuousWithinAt_mvfderiv_comp_unstableFrame hφ hf'
-    ((contMDiffAt_toChart_comp_flow ha).of_le (by norm_cast)) hy₀).tendsto.comp
+    (contMDiffAt_one_toChart_comp_flow ha) hy₀).tendsto.comp
       (tendsto_nhdsWithin_iff.2 ⟨hy, hyu⟩)
 
 /-- **Unstable frames near a broken trajectory (the λ-lemma on frames).** Let `y₀` be a point of
@@ -410,8 +411,8 @@ theorem tendsto_stableNormal_comp_of_broken {y₀ z₀ : M} {a b : ℝ}
   have hlim := (isBoundedBilinearMap_comp.continuous.tendsto _).comp
     (tendsto_const_nhds (x := N) |>.prodMk_nhds
       (tendsto_exp_smul_mvfderiv_comp_flow_comp hφr ha hb
-        ((contMDiffAt_toChart_comp_flow ((hX.mem_linearForwardTimes φq).1 hc₀).1).of_le
-          (by norm_cast)) hy hL hT hcross hz))
+        (contMDiffAt_one_toChart_comp_flow_of_mem_linearForwardTimes hc₀) hy hL hT hcross
+          hz))
   rw [stableNormal_eq_comp_mvfderiv hφq hc₀, ContinuousLinearMap.comp_assoc]
   refine hlim.congr' ?_
   filter_upwards [hyq, hz.eventually hc] with n hyn hcn
@@ -423,7 +424,8 @@ theorem tendsto_stableNormal_comp_of_broken {y₀ z₀ : M} {a b : ℝ}
   ext v : 1
   simp only [comp_apply, ContinuousLinearMap.comp_apply, smul_apply, N, hfun,
     LinearMap.coe_toContinuousLinearMap', map_smul, smul_smul, ← Real.exp_add]
-  rw [stableNormal_apply hφq hcT, mvfderiv_apply_eq_mfderiv_apply]
+  rw [stableNormal_apply hφq hcT, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+    NormedSpace.fromTangentSpace_apply]
   congr 2
   ring
 

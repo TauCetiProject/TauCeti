@@ -15,7 +15,7 @@ public import TauCeti.RingTheory.DiscreteValuationRing.TamelyRamified
 import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
 import TauCeti.AlgebraicGeometry.Pullback.Carrier
 import TauCeti.AlgebraicGeometry.Scheme.DiscreteValuationStalk
-import TauCeti.AlgebraicGeometry.Scheme.StalkSpecializes
+import TauCeti.AlgebraicGeometry.Scheme.Stalk.Specializes
 import TauCeti.RingTheory.DiscreteValuationRing.BaseChange.TamelyRamified
 import TauCeti.RingTheory.DiscreteValuationRing.BaseChange.Unramified
 

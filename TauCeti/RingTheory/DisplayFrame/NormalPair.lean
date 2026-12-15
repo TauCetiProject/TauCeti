@@ -5,13 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Category.Basic
+public import Mathlib.Algebra.Category.ModuleCat.Basic
 public import Mathlib.LinearAlgebra.Dimension.Constructions
 public import Mathlib.LinearAlgebra.Projection
 public import Mathlib.RingTheory.Finiteness.Prod
 public import Mathlib.RingTheory.TensorProduct.Finite
 public import TauCeti.LinearAlgebra.Basis.ExtendedIdeal
 public import TauCeti.RingTheory.Ideal.Operations
+public import TauCeti.LinearAlgebra.Dual.Annihilator
+import TauCeti.LinearAlgebra.Dual.FiniteProjective
+import TauCeti.LinearAlgebra.Projection
 import TauCeti.LinearAlgebra.Submodule.Quotient
 
 /-!
@@ -41,6 +44,12 @@ With respect to normal decompositions `M = L ⊕ T` and `M' = L' ⊕ T'`, write 
 the restriction of `f` to `L`. Then `f` carries `M₁` into `M₁'` exactly when `C` has values in
 `I T'`, that is, when the matrix of `C` in any bases has all its entries in `I`.
 
+The *dual filtration* of `M₁` is `M₁^∨ = {φ ∈ M^* | φ M₁ ⊆ I}` (`Submodule.dualFiltration`). For
+`M` finite projective, a normal decomposition `M = L ⊕ T` gives the normal decomposition
+`M^* = L^⊥ ⊕ T^⊥`, `M₁^∨ = L^⊥ ⊕ I T^⊥`, which exchanges the roles of the two summands, and `M₁`
+is recovered as the set of `x` with `φ x ∈ I` for every `φ ∈ M₁^∨`. These are the filtrations of
+dual windows.
+
 ## Main definitions
 
 * `Submodule.NormalDecomposition M₁ I`: normal decompositions `M = L ⊕ T`, `M₁ = L ⊕ I T`.
@@ -48,15 +57,25 @@ the restriction of `f` to `L`. Then `f` carries `M₁` into `M₁'` exactly when
   complement `T` of `L`; `Submodule.NormalDecomposition.top` (`M₁ = M`, `T = 0`) and
   `Submodule.NormalDecomposition.smulTop` (`M₁ = I M`, `L = 0`) are the two extreme cases.
 * `Submodule.NormalDecomposition.quotientEquivBaseChange`: `M ⧸ M₁ ≃ (S ⧸ I) ⊗[S] T` over `S ⧸ I`.
+* `Submodule.dualFiltration`: the dual filtration `M₁^∨ = {φ | φ M₁ ⊆ I}` of `M^*`.
+* `Submodule.NormalDecomposition.dual`: the dual normal decomposition `M^* = L^⊥ ⊕ T^⊥` of `M₁^∨`.
 * `TauCeti.NormalPair I`: the category of normal pairs over `(S, I)` with finite free summands, and
   linear maps preserving the distinguished submodules.
+* `TauCeti.NormalPair.forget I`: the forgetful functor `(M, M₁) ↦ M` to `S`-modules.
 
 ## Main results
 
 * `Submodule.NormalDecomposition.smul_top_le`, `Submodule.NormalDecomposition.eq_sup_smul_top`:
   `I M ⊆ M₁` and `M₁ = L ⊔ I M`.
 * `Submodule.NormalDecomposition.mem_iff`: `x ∈ M₁` exactly when the `T`-component of `x` lies in
-  `I T`.
+  `I T`; in a basis of `T`, its coordinates then lie in `I`
+  (`Submodule.NormalDecomposition.repr_projectionOnto_T_mem`).
+* `Submodule.NormalDecomposition.sum_repr_L_add_sum_repr_T`: every element is the sum of its
+  coordinates in finite bases of `L` and `T`.
+* `Submodule.NormalDecomposition.linearMap_ext`: a semilinear map out of `M₁` is determined by its
+  values on `L` and on the products `a t` with `a ∈ I` and `t ∈ T`.
+* `Submodule.NormalDecomposition.mem_iff_forall_mem_dualFiltration`: for `M` finite projective,
+  `M₁` is the set of `x` with `φ x ∈ I` for every `φ ∈ M₁^∨`.
 * `Submodule.NormalDecomposition.free_quotient`, `Submodule.NormalDecomposition.finrank_quotient`:
   for `T` free, `M ⧸ M₁` is free over `S ⧸ I`, and, when `S ⧸ I` is nontrivial, of the rank of `T`.
 * `Submodule.NormalDecomposition.finrank_T_eq`, `Submodule.NormalDecomposition.finrank_L_eq`: for
@@ -87,6 +106,33 @@ open scoped TensorProduct
 namespace Submodule
 
 variable {S : Type u} [CommRing S] {M : Type v} [AddCommGroup M] [Module S M]
+
+/-- The *dual filtration* of a submodule `M₁` of `M` relative to an ideal `I`: the functionals `φ`
+on `M` with `φ M₁ ⊆ I`. For `I = ⊥` it is the dual annihilator of `M₁`
+(`Submodule.dualFiltration_bot`). When `M₁` has a normal
+decomposition and `M` is finite projective, it has the dual normal decomposition
+(`Submodule.NormalDecomposition.dual`). -/
+def dualFiltration (M₁ : Submodule S M) (I : Ideal S) : Submodule S (Dual S M) where
+  carrier := {φ | ∀ x ∈ M₁, φ x ∈ I}
+  add_mem' hφ hψ x hx := by simpa using I.add_mem (hφ x hx) (hψ x hx)
+  zero_mem' x _ := by simp
+  smul_mem' c φ hφ x hx := by simpa using I.mul_mem_left c (hφ x hx)
+
+@[simp]
+theorem mem_dualFiltration {M₁ : Submodule S M} {I : Ideal S} {φ : Dual S M} :
+    φ ∈ M₁.dualFiltration I ↔ ∀ x ∈ M₁, φ x ∈ I :=
+  Iff.rfl
+
+/-- The dual filtration relative to the zero ideal is the dual annihilator. -/
+@[simp]
+theorem dualFiltration_bot (M₁ : Submodule S M) : M₁.dualFiltration ⊥ = M₁.dualAnnihilator := by
+  ext φ
+  simp [mem_dualAnnihilator]
+
+/-- The scalar multiples `I M^*` of functionals lie in every dual filtration relative to `I`. -/
+theorem smul_top_le_dualFiltration (M₁ : Submodule S M) (I : Ideal S) :
+    I • (⊤ : Submodule S (Dual S M)) ≤ M₁.dualFiltration I :=
+  smul_le.2 fun a ha φ _ x _ ↦ by simpa using I.mul_mem_right (φ x) ha
 
 /-- A *normal decomposition* of a submodule `M₁` of `M` relative to an ideal `I`. -/
 @[ext]
@@ -304,6 +350,104 @@ theorem finrank_L_eq [Nontrivial (S ⧸ I)] (D D' : M₁.NormalDecomposition I)
   have hT := finrank_T_eq D D'
   omega
 
+/-- For `x ∈ M₁` and a basis of `T`, the coordinates of the `T`-component of `x` along `L` lie
+in `I`. -/
+theorem repr_projectionOnto_T_mem {κ : Type*} (bT : Basis κ S D.T) {x : M} (hx : x ∈ M₁)
+    (k : κ) : bT.repr (D.T.projectionOnto D.L D.isCompl.symm x) k ∈ I := by
+  refine bT.mem_smul_top_iff.mp ?_ k
+  rw [← D.comap_subtype_T_eq, mem_comap, subtype_apply, coe_projectionOnto_apply]
+  exact D.smul_T_le (D.mem_iff.mp hx)
+
+/-- Every `y ∈ M` is the sum of its coordinates in finite bases of `L` and `T`. -/
+theorem sum_repr_L_add_sum_repr_T {ι κ : Type*} [Fintype ι] [Fintype κ] (bL : Basis ι S D.L)
+    (bT : Basis κ S D.T) (y : M) :
+    ∑ i, bL.repr (D.L.projectionOnto D.T D.isCompl y) i • (bL i : M) +
+      ∑ k, bT.repr (D.T.projectionOnto D.L D.isCompl.symm y) k • (bT k : M) = y := by
+  have hL := congrArg Subtype.val (bL.sum_repr (D.L.projectionOnto D.T D.isCompl y))
+  have hT := congrArg Subtype.val (bT.sum_repr (D.T.projectionOnto D.L D.isCompl.symm y))
+  push_cast at hL hT
+  rw [hL, hT, coe_projectionOnto_apply, coe_projectionOnto_apply,
+    projection_add_projection_eq_self]
+
+/-- Two semilinear maps out of `M₁` are equal as soon as they agree on `L` and on the products
+`a t` with `a ∈ I` and `t ∈ T`, which generate `M₁ = L ⊕ I T`. -/
+theorem linearMap_ext {R N : Type*} [Semiring R] {τ : S →+* R} [AddCommMonoid N] [Module R N]
+    {f g : M₁ →ₛₗ[τ] N} (hL : ∀ x (hx : x ∈ D.L), f ⟨x, D.L_le hx⟩ = g ⟨x, D.L_le hx⟩)
+    (hT : ∀ a ∈ I, ∀ t ∈ D.T, ∀ h : a • t ∈ M₁, f ⟨a • t, h⟩ = g ⟨a • t, h⟩) : f = g := by
+  have key : M₁ ≤ (LinearMap.eqLocus f g).map M₁.subtype :=
+    D.eq_sup.le.trans <| sup_le (fun x hx ↦ ⟨⟨x, D.L_le hx⟩, hL x hx, rfl⟩) <|
+      smul_le.2 fun a ha t ht ↦
+        ⟨⟨a • t, D.smul_T_le (smul_mem_smul ha ht)⟩, hT a ha t ht _, rfl⟩
+  ext x
+  obtain ⟨y, hy, hyx⟩ := key x.property
+  obtain rfl : y = x := Subtype.ext hyx
+  exact hy
+
+/-! ### The dual normal decomposition -/
+
+/-- A functional vanishing on `T` with values in `I` lies in `I T^⊥`, for `M` finite projective:
+with a dual basis `x = ∑ⱼ φⱼ(x) bⱼ`, it is `∑ⱼ χ(bⱼ) (φⱼ ∘ π_L)`. -/
+private theorem mem_smul_dualAnnihilator_T [Module.Finite S M] [Module.Projective S M]
+    {χ : Dual S M} (hχ : χ ∈ D.T.dualAnnihilator) (hI : ∀ x, χ x ∈ I) :
+    χ ∈ I • D.T.dualAnnihilator := by
+  obtain ⟨n, b, φ, hb⟩ := TauCeti.exists_sum_dual_smul_eq (R := S) (M := M)
+  have hχ' (x : M) : χ (D.T.projection D.L D.isCompl.symm x) = 0 :=
+    (mem_dualAnnihilator χ).1 hχ _ (projection_apply_mem _ x)
+  have : χ = ∑ j, χ (b j) • (φ j ∘ₗ D.L.projection D.T D.isCompl) := by
+    ext x
+    conv_lhs => rw [← projection_add_projection_eq_self D.isCompl x, map_add, hχ', add_zero,
+      ← hb (D.L.projection D.T D.isCompl x)]
+    simp [mul_comm]
+  rw [this]
+  exact sum_mem fun j _ ↦
+    smul_mem_smul (hI _) (comp_projection_mem_dualAnnihilator _ _ D.isCompl _)
+
+/-- **The dual normal decomposition.** For `M` finite projective, a normal decomposition
+`M = L ⊕ T`, `M₁ = L ⊕ I T` gives the normal decomposition `M^* = L^⊥ ⊕ T^⊥`,
+`M₁^∨ = L^⊥ ⊕ I T^⊥` of the dual filtration `M₁^∨ = {φ | φ M₁ ⊆ I}`. The roles of the summands
+are exchanged: `L^⊥` is the dual of `T` and `T^⊥` the dual of `L`
+(`Submodule.dualAnnihilatorEquivOfIsCompl`). -/
+def dual [Module.Finite S M] [Module.Projective S M] :
+    (M₁.dualFiltration I).NormalDecomposition I where
+  L := D.L.dualAnnihilator
+  T := D.T.dualAnnihilator
+  isCompl := isCompl_dualAnnihilator _ _ D.isCompl
+  eq_sup := by
+    refine le_antisymm (fun φ hφ ↦ ?_) (sup_le (fun φ hφ x hx ↦ ?_) ?_)
+    · rw [← comp_projection_add_comp_projection _ _ D.isCompl.symm φ]
+      exact add_mem_sup (comp_projection_mem_dualAnnihilator _ _ D.isCompl.symm φ)
+        (D.mem_smul_dualAnnihilator_T (comp_projection_mem_dualAnnihilator _ _ D.isCompl φ)
+          fun x ↦ hφ _ (D.L_le (projection_apply_mem _ x)))
+    · obtain ⟨l, hl, y, hy, rfl⟩ := mem_sup.1 (D.eq_sup_smul_top ▸ hx)
+      rw [map_add, (mem_dualAnnihilator φ).1 hφ l hl, zero_add]
+      exact (smul_le (P := Submodule.comap φ I)).2
+        (fun a ha z _ ↦ by simpa using I.mul_mem_right (φ z) ha) hy
+    · exact (smul_mono_right _ le_top).trans (smul_top_le_dualFiltration M₁ I)
+
+@[simp]
+theorem dual_L [Module.Finite S M] [Module.Projective S M] : D.dual.L = D.L.dualAnnihilator :=
+  (rfl)
+
+@[simp]
+theorem dual_T [Module.Finite S M] [Module.Projective S M] : D.dual.T = D.T.dualAnnihilator :=
+  (rfl)
+
+include D in
+/-- **Biduality of the dual filtration.** For `M` finite projective, an element `x` lies in `M₁`
+exactly when `φ x ∈ I` for every `φ` in the dual filtration `M₁^∨`. -/
+theorem mem_iff_forall_mem_dualFiltration [Module.Finite S M] [Module.Projective S M] {x : M} :
+    x ∈ M₁ ↔ ∀ φ ∈ M₁.dualFiltration I, φ x ∈ I := by
+  refine ⟨fun hx φ hφ ↦ hφ x hx, fun h ↦ D.mem_iff.2 ?_⟩
+  -- with a dual basis `y = ∑ⱼ sⱼ(y) bⱼ`, the `T`-component of `x` is `∑ⱼ sⱼ(π_T x) π_T(bⱼ)`,
+  -- which lies in `I T` since `sⱼ ∘ π_T ∈ L^⊥ ⊆ M₁^∨`
+  obtain ⟨n, b, s, hb⟩ := TauCeti.exists_sum_dual_smul_eq (R := S) (M := M)
+  have hs (j : Fin n) : s j (D.T.projection D.L D.isCompl.symm x) ∈ I :=
+    h _ <| D.dual.L_le <| D.dual_L ▸ comp_projection_mem_dualAnnihilator _ _ D.isCompl.symm _
+  rw [← projection_projection D.isCompl.symm x,
+    ← hb (D.T.projection D.L D.isCompl.symm x), map_sum]
+  exact sum_mem fun j _ ↦ by
+    simpa using smul_mem_smul (hs j) (projection_apply_mem D.isCompl.symm (b j))
+
 /-! ### Maps preserving the distinguished submodule -/
 
 variable {M' : Type w} [AddCommGroup M'] [Module S M'] {M₁' : Submodule S M'}
@@ -453,6 +597,13 @@ theorem id_toLinearMap (X : NormalPair.{u, v} I) : Hom.toLinearMap (𝟙 X) = Li
 theorem comp_toLinearMap {X Y Z : NormalPair.{u, v} I} (f : X ⟶ Y) (g : Y ⟶ Z) :
     (f ≫ g).toLinearMap = g.toLinearMap ∘ₗ f.toLinearMap :=
   (rfl)
+
+variable (I) in
+/-- The forgetful functor `(M, M₁) ↦ M` from normal pairs to modules. -/
+@[expose, simps]
+def forget : NormalPair.{u, v} I ⥤ ModuleCat.{v} S where
+  obj X := ModuleCat.of S X
+  map f := ModuleCat.ofHom f.toLinearMap
 
 end NormalPair
 

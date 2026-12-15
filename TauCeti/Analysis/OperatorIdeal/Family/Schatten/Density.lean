@@ -205,7 +205,23 @@ theorem SchattenClass.dense_setOf_rank_le :
     simpa only [schattenOperatorGauge_apply] using schattenGauge_lt_top_of_rank_le p hYk
   refine ⟨⟨Y, OperatorGauge.mem_finiteSubmodule.2 hYfin⟩, ?_, k, hYk⟩
   rw [Metric.mem_ball', dist_eq_norm, ← ENNReal.ofReal_lt_ofReal_iff hε, ofReal_norm,
-    OperatorGauge.Carrier.enorm_eq_gauge]
+    SchattenClass.enorm_eq_schattenGauge]
   simpa using hY
+
+/-- Finite-rank operators have dense image in the Schatten norm for `1 ≤ p ≤ ∞`. -/
+theorem denseRange_finiteRankToSchatten :
+    DenseRange (finiteRankToSchatten (𝕜 := 𝕜) (E := E) (F := F) p) := by
+  apply (SchattenClass.dense_setOf_rank_le p).mono
+  intro A hA
+  refine ⟨⟨A.toContinuousLinearMap, (mem_finiteRange_iff_exists_rank_le ..).mpr hA⟩, ?_⟩
+  exact OperatorGauge.Carrier.ext (toContinuousLinearMap_finiteRankToSchatten p _)
+
+/-- For `1 ≤ p ≤ q ≤ ∞`, the image of `S_p(E, F)` is dense in `S_q(E, F)` since it
+contains all finite-rank operators. -/
+theorem SchattenClass.denseRange_inclusion {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)]
+    (hpq : p ≤ q) : DenseRange (inclusion (𝕜 := 𝕜) (E := E) (F := F) hpq) := by
+  apply (denseRange_finiteRankToSchatten q).mono
+  rintro _ ⟨A, rfl⟩
+  exact ⟨finiteRankToSchatten p A, inclusion_finiteRankToSchatten hpq A⟩
 
 end TauCeti

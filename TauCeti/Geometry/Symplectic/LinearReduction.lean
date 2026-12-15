@@ -319,6 +319,15 @@ theorem reducedQuadraticForm_mk (Q : QuadraticForm ℝ V)
     ω.reducedQuadraticForm U Q hQ (Submodule.Quotient.mk u) = Q u :=
   QuadraticMap.lift_mk _ u
 
+/-- The polar form of the induced quadratic form on the reduced space is the polar form of `Q` on
+representatives: `polar Q_red [u] [v] = polar Q u v`. -/
+@[simp]
+theorem polar_reducedQuadraticForm_mk (Q : QuadraticForm ℝ V)
+    (hQ : ∀ w ∈ U ⊓ ω.orthogonal U, ∀ u ∈ U, QuadraticMap.polar Q w u = 0) (u v : U) :
+    QuadraticMap.polar (ω.reducedQuadraticForm U Q hQ) (Submodule.Quotient.mk u)
+      (Submodule.Quotient.mk v) = QuadraticMap.polar Q u v :=
+  QuadraticMap.polar_lift_mk _ _ u v
+
 /-- The induced quadratic form on the reduced space only depends on the values of `Q` on `U`. -/
 theorem reducedQuadraticForm_congr {Q Q' : QuadraticForm ℝ V}
     (hQ : ∀ w ∈ U ⊓ ω.orthogonal U, ∀ u ∈ U, QuadraticMap.polar Q w u = 0)

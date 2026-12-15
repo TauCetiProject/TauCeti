@@ -24,7 +24,8 @@ which identifies `(α →₀ R) ⊗[R] (β →₀ R)` with `α × β →₀ R`.
   against the basis vectors.
 * `finsuppTensorFinsupp'_mapDomain`: the identification of the tensor product of two spaces of
   finitely supported functions with functions on the product of the index types is natural in the
-  index types.
+  index types; `finsuppTensorFinsupp'_map_domLCongr_apply` reads the coefficients after
+  reindexing both factors along equivalences.
 * `finsuppTensorFinsupp'_comm_apply`: exchanging the factors exchanges the coordinates.
 * `finsuppTensorFinsupp'_rTensor_apply`, `finsuppTensorFinsupp'_lTensor_apply`: the coefficients
   of `(φ ⊗ 1) t` and `(1 ⊗ ψ) t` are those of `t` multiplied by the matrix of `φ` or `ψ`.
@@ -50,6 +51,9 @@ which identifies `(α →₀ R) ⊗[R] (β →₀ R)` with `α × β →₀ R`.
   `ι →₀ R`, for `ι ≃ α × β`, whose matrix coefficients split as those of `dA ⊗ 1 + εA ⊗ dB`
   corresponds to `dA ⊗ 1 + εA ⊗ dB` on `(α →₀ R) ⊗ (β →₀ R)`; with `εA = 1`, to
   `dA ⊗ 1 + 1 ⊗ dB`.
+* `domLCongr_trans_finsuppTensorFinsupp'_symm_comp_eq_map`: a map from `ι →₀ R` to `ι' →₀ R`,
+  for `ι ≃ α × β` and `ι' ≃ α' × β'`, whose matrix coefficients split as those of `dA ⊗ dB`
+  corresponds to `dA ⊗ dB`.
 -/
 
 public section
@@ -92,6 +96,20 @@ theorem finsuppTensorFinsupp'_mapDomain (g₁ : α → α') (g₂ : β → β') 
       Finsupp.lmapDomain R R (Prod.map g₁ g₂) ∘ₗ (finsuppTensorFinsupp' R α β).toLinearMap := by
     ext; simp [Finsupp.mapDomain_single]
   exact congr($h (c ⊗ₜ d))
+
+/-- **Reindexing both factors.** The coefficient of `(a, b)` in the image of `t` under the tensor
+product of the reindexings `Finsupp.domLCongr` along `e₁ : α ≃ α'` and `e₂ : β ≃ β'` is the
+coefficient of `(e₁⁻¹ a, e₂⁻¹ b)` in `t`. -/
+@[simp]
+theorem finsuppTensorFinsupp'_map_domLCongr_apply (e₁ : α ≃ α') (e₂ : β ≃ β')
+    (t : (α →₀ R) ⊗[R] (β →₀ R)) (a : α') (b : β') :
+    finsuppTensorFinsupp' R α' β'
+        (TensorProduct.map (Finsupp.domLCongr e₁).toLinearMap (Finsupp.domLCongr e₂).toLinearMap
+          t) (a, b) =
+      finsuppTensorFinsupp' R α β t (e₁.symm a, e₂.symm b) := by
+  induction t with
+  | tmul x y => simp [finsuppTensorFinsupp'_apply_apply]
+  | add t t' ht ht' => simp only [map_add, Finsupp.add_apply, ht, ht']
 
 /-- **The coefficients of `TensorProduct.comm t`.** Under the identifications of
 `(α →₀ R) ⊗ (β →₀ R)` with `α × β →₀ R` and of `(β →₀ R) ⊗ (α →₀ R)` with `β × α →₀ R`, the
@@ -310,6 +328,30 @@ theorem domLCongr_trans_finsuppTensorFinsupp'_symm_comp_eq_rTensor_add_lTensor {
     fun p p' q q' ↦ ?_
   rw [hd]
   by_cases h : p = p' <;> simp [h]
+
+/-- **A map with product coefficients is a tensor product of maps.** Let `e : ι ≃ α × β` and
+`e' : ι' ≃ α' × β'`. If the coefficient of `(p', q')` in the image under `d` of the basis vector
+`(p, q)` is the coefficient of `p'` in `dA p` times the coefficient of `q'` in `dB q`, then under
+the identifications of `ι →₀ R` with `(α →₀ R) ⊗ (β →₀ R)` along `e` and of `ι' →₀ R` with
+`(α' →₀ R) ⊗ (β' →₀ R)` along `e'`, the map `d` is `dA ⊗ dB`. This is the form of a chain map
+between product chain complexes on bases. -/
+theorem domLCongr_trans_finsuppTensorFinsupp'_symm_comp_eq_map {ι ι' : Type*} (e : ι ≃ α × β)
+    (e' : ι' ≃ α' × β') (d : (ι →₀ R) →ₗ[R] ι' →₀ R) (dA : (α →₀ R) →ₗ[R] α' →₀ R)
+    (dB : (β →₀ R) →ₗ[R] β' →₀ R)
+    (hd : ∀ p p' q q', d (Finsupp.single (e.symm (p, q)) 1) (e'.symm (p', q')) =
+      dA (Finsupp.single p 1) p' * dB (Finsupp.single q 1) q') :
+    ((Finsupp.domLCongr e').trans (finsuppTensorFinsupp' R α' β').symm).toLinearMap ∘ₗ d =
+      TensorProduct.map dA dB ∘ₗ
+        ((Finsupp.domLCongr e).trans (finsuppTensorFinsupp' R α β).symm).toLinearMap := by
+  set Φ := (Finsupp.domLCongr e).trans (finsuppTensorFinsupp' R α β).symm
+  set Φ' := (Finsupp.domLCongr e').trans (finsuppTensorFinsupp' R α' β').symm
+  -- Compare both sides on basis vectors, coefficient by coefficient after applying `Φ'.symm`.
+  refine Finsupp.lhom_ext' fun i ↦ LinearMap.ext_ring ?_
+  obtain ⟨⟨p, q⟩, rfl⟩ := e.symm.surjective i
+  refine Φ'.symm.injective (Finsupp.ext fun j ↦ ?_)
+  obtain ⟨⟨p', q'⟩, rfl⟩ := e'.symm.surjective j
+  simp [Φ, Φ', hd, finsuppTensorFinsupp'_symm_single_eq_tmul_single_one,
+    finsuppTensorFinsupp'_apply_apply, Finsupp.domLCongr_apply]
 
 end FinsuppTensorFinsupp
 

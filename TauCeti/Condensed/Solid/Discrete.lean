@@ -104,7 +104,8 @@ coordinates given by the basis `b`. -/
 private noncomputable def pointMap
     (g : locallyConstantIntDual R S ⟶ (CondensedMod.LocallyConstant.functor R).obj M) :
     (I → R) →ₗ[R] M :=
-  LocallyConstant.evalₗ R PUnit.unit ∘ₗ homApp g (CompHaus.of PUnit.{u + 1}) ∘ₗ
+  FunLike.evalLinearMap R (LocallyConstant _ M) PUnit.unit ∘ₗ
+    homApp g (CompHaus.of PUnit.{u + 1}) ∘ₗ
     (coord (R := R) b (CompHaus.of PUnit.{u + 1})).symm.toLinearMap ∘ₗ
       LinearMap.compLeft (LocallyConstant.constₗ R) I
 

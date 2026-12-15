@@ -19,7 +19,9 @@ Let `V` be a vector bundle over a Riemannian manifold `M`, with a connection `�
 
 `D σ = ∑ᵢ c(eᵢ) ∇_{eᵢ} σ`,
 
-for any orthonormal basis `eᵢ` of the tangent space (`CovariantDerivative.diracOperator_eq_sum`).
+for any orthonormal basis `eᵢ` of the tangent space (`CovariantDerivative.diracOperator_eq_sum`),
+or `∑ᵢ c₀(eᵢ) κ (∇_{τ⁻¹ eᵢ} σ)` when read through a frame `(τ, κ)` carrying `c` to a model
+multiplication `c₀` (`CovariantDerivative.map_diracOperator_eq_sum`).
 The contraction is the metric trace `LinearMap.BilinMap.metricTrace`, against the canonical
 covariant tensor `InnerProductSpace.canonicalCovariantTensor`, so the definition involves no
 choice of frame. As a function of `∇σ` at `x` it is the linear contraction
@@ -128,6 +130,21 @@ theorem diracOperator_eq_sum (σ : Π y : M, V y) (x : M) {ι : Type*} [Fintype 
     LinearMap.BilinMap.metricTrace_eq_sum _ b]
   simp only [LinearMap.compl₂_apply, ContinuousLinearMap.toLinearMap₁₂_apply_apply_apply,
     ContinuousLinearMap.coe_coe]
+
+/-- **The Dirac operator read through a frame.** Let `τ` be a linear isometry from the tangent
+space at `x` onto an inner product space `U`, and `κ` an additive map from the fibre at `x` to `W`
+carrying the Clifford multiplication `c` to a multiplication `c₀` on `W`,
+`κ (c(v) s) = c₀(τ v) (κ s)`. Then for every orthonormal basis `eᵢ` of `U`,
+`κ (D σ) = ∑ᵢ c₀(eᵢ) κ (∇_{τ⁻¹ eᵢ} σ)` at `x`. For a Clifford frame `(τ, κ)` at `x` this reads the
+Dirac operator in a model Clifford module. -/
+theorem map_diracOperator_eq_sum {x : M} {U : Type*} [NormedAddCommGroup U]
+    [InnerProductSpace ℝ U] {W : Type*} [AddCommMonoid W] {G : Type*} [FunLike G (V x) W]
+    [AddMonoidHomClass G (V x) W] (τ : TangentSpace I x ≃ₗᵢ[ℝ] U) (κ : G) (c₀ : U → W → W)
+    (hκc : ∀ v s, κ (c x v s) = c₀ (τ v) (κ s)) (σ : Π y : M, V y) {ι : Type*} [Fintype ι]
+    (e : OrthonormalBasis ι ℝ U) :
+    κ (cov.diracOperator c σ x) = ∑ i, c₀ (e i) (κ (cov σ x (τ.symm (e i)))) := by
+  rw [diracOperator_eq_sum cov c σ x (e.map τ.symm), map_sum]
+  simp [hκc]
 
 /-- The Dirac operator of a section whose covariant derivative vanishes at `x` vanishes at `x`.
 In particular `D 0 = 0`. -/

@@ -50,6 +50,8 @@ to a finite-dimensional inner product space `E`.
 * `TauCeti.UpperHalfSpace.map_coe_volume_absolutelyContinuous`,
   `TauCeti.UpperHalfSpace.absolutelyContinuous_map_coe_volume`: the hyperbolic volume and Lebesgue
   measure on the open half-space `{0 < t}` are mutually absolutely continuous.
+* `TauCeti.UpperHalfSpace.volume_preimage_coe_null`: a set of points of the upper half-space
+  whose image in `E × ℝ` lies in a Lebesgue-null set is null.
 * `TauCeti.UpperHalfSpace.volume_eq_withDensity`: the volume of hyperbolic three-space
   `ℍ³ = UpperHalfSpace ℂ` is the pullback of Lebesgue measure of `ℂ × ℝ` with density `t⁻³`.
 * `TauCeti.UpperHalfSpace.volume_setOf_fst_mem_reProdIm_and_height_mem_Icc`: the box
@@ -96,8 +98,7 @@ private theorem chartVolumeDensity_eq (α x : UpperHalfSpace E) :
       (height x ^ (Module.finrank ℝ E + 1))⁻¹ * √(Matrix.gram ℝ (Module.finBasis ℝ P)).det := by
   have h : ((height x ^ 2)⁻¹) ^ Module.finrank ℝ P =
       ((height x ^ (Module.finrank ℝ E + 1))⁻¹) ^ 2 := by
-    rw [(WithLp.linearEquiv 2 ℝ (E × ℝ)).finrank_eq, Module.finrank_prod, Module.finrank_self,
-      ← inv_pow, ← inv_pow, ← pow_mul, ← pow_mul, mul_comm]
+    rw [finrank_model E, ← inv_pow, ← inv_pow, ← pow_mul, ← pow_mul, mul_comm]
   have := (height_pos x).le
   rw [chartVolumeDensity_def, chartGramMatrix_eq, Matrix.det_smul, Fintype.card_fin, h,
     Real.sqrt_mul (by positivity), Real.sqrt_sq (by positivity)]
@@ -295,6 +296,14 @@ theorem absolutelyContinuous_map_coe_volume :
   refine withDensity_absolutelyContinuous' (by fun_prop) ?_
   filter_upwards [ae_restrict_mem (measurableSet_lt measurable_const (by fun_prop))] with p hp
   exact (ENNReal.ofReal_pos.2 (inv_pos.2 (pow_pos hp _))).ne'
+
+/-- **Lebesgue-null sets are hyperbolically null**: if a set `S ⊆ E × ℝ` has Lebesgue measure
+zero, then the points of the upper half-space lying in `S` have hyperbolic volume zero. -/
+theorem volume_preimage_coe_null {S : Set P} (hS : volume S = 0) :
+    volume (coe ⁻¹' S : Set (UpperHalfSpace E)) = 0 := by
+  rw [← measurableEmbedding_coe.map_apply]
+  exact map_coe_volume_absolutelyContinuous
+    (nonpos_iff_eq_zero.mp (hS ▸ Measure.restrict_apply_le _ S))
 
 /-! ### Hyperbolic three-space -/
 

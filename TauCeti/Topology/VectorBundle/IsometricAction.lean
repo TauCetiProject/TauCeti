@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.VectorBundle.BundleMap
+import TauCeti.Logic.Function.Update
 
 /-!
 # Isometric group actions on vector bundles
@@ -105,6 +106,32 @@ theorem apply_inv_apply (g : G) (s : ∀ x, E x) (y : M) :
 theorem isContinuousBundleMap (g : G) :
     IsContinuousBundleMap 𝕜 F F (g⁻¹ • ·) fun y ↦ (Φ g y).toContinuousLinearMap :=
   Φ.isContinuousBundleMap' g
+
+/-! ### The laws on single vectors
+
+The identity and composition laws are stated for sections. On a single vector they compare
+vectors of the fibres over the equal points `1⁻¹ • y` and `y`, or `(g * h)⁻¹ • y` and
+`h⁻¹ • g⁻¹ • y`; these fibres agree only up to the equality of the points, so the two vectors are
+related by `HEq`. -/
+
+/-- **The identity on a vector.** The identity of `G` maps a vector `v` over `1⁻¹ • y` to the
+vector over `y` that it equals up to the equality of the points. -/
+theorem apply_one_eq_of_heq (y : M) {v : E (1⁻¹ • y)} {w : E y} (hvw : HEq v w) :
+    Φ 1 y v = w := by
+  classical
+  have h := Φ.map_one (Function.update 0 _ v) y
+  rwa [Function.update_self, Function.update_apply_of_heq (0 : ∀ z, E z)
+    (show (1 : G)⁻¹ • y = y by rw [inv_one, one_smul]) hvw] at h
+
+/-- **The composition law on a vector.** For vectors `v` over `(g * h)⁻¹ • y` and `w` over
+`h⁻¹ • g⁻¹ • y` that are equal up to the equality of the points, `g * h` maps `v` to the image of
+`w` under `h` and then `g`. -/
+theorem apply_mul_eq_of_heq (g h : G) (y : M) {v : E ((g * h)⁻¹ • y)} {w : E (h⁻¹ • g⁻¹ • y)}
+    (hvw : HEq v w) : Φ (g * h) y v = Φ g y (Φ h (g⁻¹ • y) w) := by
+  classical
+  have key := Φ.map_mul g h (Function.update 0 _ v) y
+  rwa [Function.update_self, Function.update_apply_of_heq (0 : ∀ z, E z)
+    (show (g * h)⁻¹ • y = h⁻¹ • g⁻¹ • y by rw [mul_inv_rev, mul_smul]) hvw] at key
 
 section Trivial
 

@@ -386,16 +386,23 @@ theorem HasCauchyPVAt.congr_along_curve {γ : ℝ → ℂ} {a b : ℝ} {f g : �
   · refine Filter.Tendsto.congr (fun ε => intervalIntegral.integral_congr_uIoo fun t ht => ?_) h.2
     simp only [h_eq t ht]
 
+/-- **Principal values with the same truncated integrals agree.** If the `ε`-truncated integrals of
+two principal values are equal for all small `ε > 0`, so are the principal values, whether or not
+they exist. -/
+theorem cauchyPVAt_congr_truncated {γ₁ γ₂ : ℝ → ℂ} {a₁ b₁ a₂ b₂ : ℝ} {f₁ f₂ : ℂ → ℂ} {z₁ z₂ : ℂ}
+    (h : ∀ᶠ ε in 𝓝[>] (0 : ℝ),
+      (∫ t in a₁..b₁, if ‖γ₁ t - z₁‖ > ε then f₁ (γ₁ t) * deriv γ₁ t else 0) =
+        ∫ t in a₂..b₂, if ‖γ₂ t - z₂‖ > ε then f₂ (γ₂ t) * deriv γ₂ t else 0) :
+    cauchyPVAt γ₁ a₁ b₁ f₁ z₁ = cauchyPVAt γ₂ a₂ b₂ f₂ z₂ :=
+  Filter.limUnder_congr h
+
 /-- Value form of `HasCauchyPVAt.congr_along_curve`: the raw `cauchyPVAt` value only depends on
 the integrand along `γ` on the open interval between `a` and `b`. -/
 theorem cauchyPVAt_congr_along_curve {γ : ℝ → ℂ} {a b : ℝ} {f g : ℂ → ℂ} {z₀ : ℂ}
     (h_eq : ∀ t ∈ Set.uIoo a b, f (γ t) = g (γ t)) :
-    cauchyPVAt γ a b f z₀ = cauchyPVAt γ a b g z₀ := by
-  unfold cauchyPVAt
-  congr 1
-  ext ε
-  refine intervalIntegral.integral_congr_uIoo fun t ht => ?_
-  simp only [h_eq t ht]
+    cauchyPVAt γ a b f z₀ = cauchyPVAt γ a b g z₀ :=
+  cauchyPVAt_congr_truncated <| .of_forall fun _ ↦
+    intervalIntegral.integral_congr_uIoo fun t ht => by simp only [h_eq t ht]
 
 /-- The `ε`-truncated integrands of two curves that agree almost everywhere — with derivatives
 agreeing almost everywhere off `z₀` — are themselves equal almost everywhere, for every positive
@@ -482,22 +489,17 @@ theorem cauchyPVAt_congr_curve_ae {γ₁ γ₂ : ℝ → ℂ} {a b : ℝ} {f : �
     (h_deriv : ∀ᵐ t ∂MeasureTheory.volume.restrict (Set.uIoc a b),
       γ₁ t ≠ z₀ → deriv γ₁ t = deriv γ₂ t) :
     cauchyPVAt γ₁ a b f z₀ = cauchyPVAt γ₂ a b f z₀ := by
-  have hev : (fun ε => ∫ t in a..b, if ‖γ₁ t - z₀‖ > ε then f (γ₁ t) * deriv γ₁ t else 0)
-      =ᶠ[nhdsWithin (0 : ℝ) (Set.Ioi 0)]
-      (fun ε => ∫ t in a..b, if ‖γ₂ t - z₀‖ > ε then f (γ₂ t) * deriv γ₂ t else 0) := by
-    filter_upwards [self_mem_nhdsWithin] with ε hε
-    exact intervalIntegral.integral_congr_ae_restrict
-      (truncated_integrand_congr_ae h_eq h_deriv (Set.mem_Ioi.mp hε))
-  exact Filter.limUnder_congr hev
+  refine cauchyPVAt_congr_truncated ?_
+  filter_upwards [self_mem_nhdsWithin] with ε hε
+  exact intervalIntegral.integral_congr_ae_restrict
+    (truncated_integrand_congr_ae h_eq h_deriv (Set.mem_Ioi.mp hε))
 
 /-- Value form of `HasCauchyPVAt.congr_curve`. -/
 theorem cauchyPVAt_congr_curve {γ₁ γ₂ : ℝ → ℂ} {a b : ℝ} {f : ℂ → ℂ} {z₀ : ℂ}
     (h_eq : Set.EqOn γ₁ γ₂ (Set.uIoo a b)) :
-    cauchyPVAt γ₁ a b f z₀ = cauchyPVAt γ₂ a b f z₀ := by
-  unfold cauchyPVAt
-  congr 1
-  ext ε
-  exact intervalIntegral.integral_congr_uIoo (truncated_integrand_eqOn_uIoo h_eq ε)
+    cauchyPVAt γ₁ a b f z₀ = cauchyPVAt γ₂ a b f z₀ :=
+  cauchyPVAt_congr_truncated <| .of_forall fun ε ↦
+    intervalIntegral.integral_congr_uIoo (truncated_integrand_eqOn_uIoo h_eq ε)
 
 /-- Scalar multiplication: if the principal value of `f` is `L`, that of `fun z => c * f z` is
 `c * L`. -/

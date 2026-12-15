@@ -9,7 +9,6 @@ public import Mathlib.RingTheory.Ideal.Quotient.Noetherian
 public import Mathlib.RingTheory.Jacobson.Ring
 public import TauCeti.RingTheory.Ideal.Height
 
-import TauCeti.RingTheory.Ideal.Quotient.Operations
 import TauCeti.RingTheory.KrullDimension.Basic
 
 /-!
@@ -30,8 +29,8 @@ The maximal ideals of `R[1/x]` come from the primes `q` of `R` with `x ∉ q` su
 strictly containing `q` contains `x`. Given a prime `p` of `R` with `x ∉ p` and an element `r ∉ p`,
 a prime `q ⊇ p` maximal among those not containing `x * r` is of this kind. Indeed, the nonzero
 element `x * r` of the Noetherian domain `R ⧸ q` lies in all of its nonzero primes, so `R ⧸ q` has
-dimension at most one by `TauCeti.krullDimLE_one_of_mem_of_ne_bot`. Every prime strictly containing
-`q` is then maximal by `Ideal.isMaximal_of_lt_of_krullDimLE_one`, and so contains `x`.
+dimension at most one by `Ideal.krullDimLE_one_quotient_of_forall_lt_mem`. Every prime strictly
+containing `q` is then maximal by `Ideal.isMaximal_of_lt_of_krullDimLE_one`, and so contains `x`.
 
 ## Main results
 
@@ -71,12 +70,8 @@ private theorem exists_le_isPrime_forall_lt_mem (hx : x ∈ Ring.jacobson R) {p 
   refine ⟨q, hq, hpq, fun h ↦ hxrq (mul_mem_right _ _ h), fun h ↦ hxrq (mul_mem_left _ _ h),
     fun Q hQ hqQ ↦ ?_⟩
   -- Every prime strictly containing `q` contains `x * r`, so `R ⧸ q` has dimension at most one.
-  have : Ring.KrullDimLE 1 (R ⧸ q) := by
-    refine krullDimLE_one_of_mem_of_ne_bot (f := Ideal.Quotient.mk q (x * r))
-      (by rwa [Ne, Ideal.Quotient.eq_zero_iff_mem]) fun P hP hP0 ↦ ?_
-    by_contra h
-    have hlt := lt_comap_mk_of_ne_bot hP0
-    exact hqmax _ ⟨hP.comap _, hpq.trans hlt.le, h⟩ hlt
+  have : Ring.KrullDimLE 1 (R ⧸ q) := krullDimLE_one_quotient_of_forall_lt_mem hxrq
+    fun P hP hlt ↦ by_contra fun h ↦ hqmax _ ⟨hP, hpq.trans hlt.le, h⟩ hlt
   -- Hence `Q` is maximal, and it contains the Jacobson radical.
   have := isMaximal_of_lt_of_krullDimLE_one hqQ
   exact Ring.jacobson_le_of_isMaximal Q hx

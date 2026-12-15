@@ -385,6 +385,23 @@ theorem cappingAlmostComplex_of_re_endCoord_le (hq : q ≠ inf) {w : ℂ}
   exact plumbedAlmostComplex_of_re_endCoord_le _ _ _ _ _ _ hq
     (update_self inf (Jb q) fun _ _ => J₀).symm hw hle
 
+/-- **The capping structure along the neck.** For a finite input `q` whose end structures have
+period one, at the points `φ'_q(s, t)` of the positive end chart of `q` with `2 ≤ s ≤ L - 2`,
+which form the neck between the pair of pants and the inserted plane, the capping structure is the
+end structure `Jb q t`. -/
+theorem cappingAlmostComplex_positiveEndChart (hq : q ≠ inf) (hJbp : Periodic (Jb q) 1)
+    {ζ : ℝ × ℝ} (h₂ : 2 ≤ ζ.1) (hL : ζ.1 ≤ L - 2) :
+    h₀.cappingAlmostComplex Jb hJb q L
+        (Complex.equivRealProdCLM.symm (Floer.positiveEndChart q ζ)) = Jb q ζ.2 := by
+  have hS := Floer.positiveEndChart_mem_thricePuncturedSphereReal (q := q) (by linarith : 0 < ζ.1)
+  have hre := Floer.endSign_mul_re_endCoord_positiveEndChart q ζ
+  rw [endSign_eq_one hq, one_mul] at hre
+  -- The point lies off the disc `‖w - c_q‖ < exp (-2π(L - 1)) / 2` containing `ψ(1)`.
+  have hw := mem_plumbedSphere_of_le_norm_sub_endCenter (L := L) (.inr hS)
+    ((re_endCoord_le_iff hq (ne_endCenter hS q)).1 (by linarith))
+  rw [cappingAlmostComplex_of_re_endCoord_le h₀ Jb hJb hq hw (by linarith),
+    pairOfPantsAlmostComplex_positiveEndChart h₀ Jb hJb hJbp h₂ hS, endSign_eq_one hq, one_mul]
+
 /-- **The plane in the plumbing coordinate.** Deep in the end `q`, the capping structure is the
 negative plane structure with end family `Jb q` at the point `(w - c_q) / ψ'` of the plane. This
 holds on the part `2 < Re z` of the end `q`, off the punctures `0`, `1` and `ψ(1)`. -/

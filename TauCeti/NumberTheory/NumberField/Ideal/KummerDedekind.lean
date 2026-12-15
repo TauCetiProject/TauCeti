@@ -149,7 +149,6 @@ theorem card_monicFactorsMod_two_of_minpoly_eq_X_sq_sub_X_add {ω : 𝓞 K} {c :
     rw [ite_eq_right hc, hc1, C_1, ← cyclotomic_three,
       normalizedFactors_cyclotomic_card (p := 2) (f := 1) (by simp) (by norm_num),
       Nat.totient_prime Nat.prime_three]
-    have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
     have h2 : ∀ h : Nat.Coprime (2 ^ 1) 3, orderOf (ZMod.unitOfCoprime (2 ^ 1) h) = 2 := fun h =>
       orderOf_eq_prime (p := 2)
         (by
@@ -189,7 +188,6 @@ theorem not_two_dvd_exponent_of_minpoly_eq_X_sq_sub_X_add {ω : 𝓞 K} {c : ℤ
 theorem ncard_primesOver_two_of_minpoly_eq_X_sq_sub_X_add {ω : 𝓞 K} {c : ℤ}
     (hmin : minpoly ℤ ω = X ^ 2 - X + C c) (hexp : ¬ 2 ∣ NumberField.RingOfIntegers.exponent ω) :
     (primesOver (span {(2 : ℤ)}) (𝓞 K)).ncard = if 2 ∣ c then 2 else 1 := by
-  have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
   have h := ncard_primesOver_eq_card_monicFactorsMod ω hexp
   rw [Nat.cast_ofNat] at h
   rw [h, card_monicFactorsMod_two_of_minpoly_eq_X_sq_sub_X_add hmin]

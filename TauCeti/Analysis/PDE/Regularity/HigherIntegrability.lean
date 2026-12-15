@@ -78,8 +78,9 @@ the integrability part of the upper range of Meyers' Theorem 1. Its norm bound
 `‖∇u‖_{2 + ε} ≤ C ‖F‖_{2 + ε}`, and the bound for the conjugate exponent below `2`, are in
 `TauCeti.Analysis.PDE.Regularity.Boundary.Meyers`, together with the existence of solutions in
 `W^{1,p}_0(Ω)` of the Dirichlet problem for data `F ∈ Lᵖ(Ω)` below `2`, by extension from `L²`
-data, and their uniqueness within a class of solutions. Uniqueness among all weak solutions in
-`W^{1,p}_0(Ω)` is not formalised.
+data, and their uniqueness within a class of solutions. On bounded sets satisfying the density
+condition that class consists of all weak solutions in `W^{1,p}_0(Ω)`, by
+`TauCeti.Analysis.PDE.Regularity.Boundary.LowerRange`.
 
 ## Main declarations
 
@@ -468,7 +469,8 @@ theorem exists_memLp_gradient_ball_divergence [Nonempty ι] :
     Measure.restrict_mono ((ball_subset_ball (by linarith)).trans hball) le_rfl
   have hm : AEStronglyMeasurable (W1p.gradient u) (mu.restrict (ball x₀ (R / 2))) :=
     (Lp.aestronglyMeasurable _).mono_measure hsub
-  rw [memLp_iff, eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top hp0 ENNReal.ofReal_ne_top hm, hpR,
+  rw [memLp_iff_eLpNorm_of_ne_zero hp0,
+    eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top hp0 ENNReal.ofReal_ne_top hm, hpR,
     ← measure_mul_setLAverage _ measure_ball_lt_top.ne]
   refine ENNReal.mul_lt_top measure_ball_lt_top ((hC h hK ha hF hu hball).trans_lt ?_)
   refine ENNReal.mul_lt_top ENNReal.coe_lt_top (ENNReal.add_lt_top.2 ⟨?_, ?_⟩)
@@ -944,7 +946,8 @@ theorem exists_memLp_gradient_divergence [Nonempty ι] :
   obtain ⟨t, -, ht, hcover⟩ := finite_cover_balls_of_compact hΩb.isCompact_closure
     (by positivity : 0 < r₀ / 2)
   have : Fintype t := ht.fintype
-  rw [memLp_iff, eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top hp0 ENNReal.ofReal_ne_top
+  rw [memLp_iff_eLpNorm_of_ne_zero hp0,
+    eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top hp0 ENNReal.ofReal_ne_top
     (Lp.aestronglyMeasurable _), hpR]
   calc ∫⁻ x in Omega, ‖W1p.gradient (u : W1p mu Omega 2) x‖ₑ ^ (2 + ε) ∂mu
       = ∫⁻ x in Omega, ‖(Omega : Set (EuclideanSpace ℝ ι)).indicator

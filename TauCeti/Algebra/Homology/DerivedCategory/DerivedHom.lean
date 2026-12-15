@@ -347,9 +347,8 @@ def derivedHomObjIsoOfQuasiIso (L : DerivedCategory C) {P : CochainComplex C ℤ
     simp only [Functor.whiskerLeft_app, Functor.whiskerRight_app]
     -- The component at `M` is the image under `Qh` of precomposition with `p` on the Hom complex
     -- into the K-injective replacement of `M`, whose class is that replacement itself.
-    have h := (isIso_Qh_map_iff _).2 ((HomotopyCategory.quotient_map_mem_quasiIso_iff _).2
-      ((HomologicalComplex.mem_quasiIso_iff _).2
-        (quasiIso_linearHomComplexPrecomp R p ((kInjectiveReplacement C).obj M).as)))
+    have h := (isIso_Qh_map_quotient_map_iff_quasiIso _).2
+      (quasiIso_linearHomComplexPrecomp R p ((kInjectiveReplacement C).obj M).as)
     rw [← linearHomComplexHomotopyFunctor_map_app] at h
     exact h
   @asIso _ _ _ _ _ this

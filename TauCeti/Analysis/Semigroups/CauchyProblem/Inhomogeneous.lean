@@ -224,13 +224,14 @@ private theorem aestronglyMeasurable_realOperator_sub_apply {μ : Measure ℝ}
   S.continuous_realOperator_uncurry.comp_aestronglyMeasurable
     ((continuous_const.sub continuous_id).aestronglyMeasurable.prodMk hF)
 
-/-- The Duhamel integrand `s ↦ S(t - s) F(s)` is integrable on `(0, t]` when `F` is. -/
-theorem integrableOn_realOperator_sub_apply (hF : IntegrableOn F (Ioc 0 t)) :
-    IntegrableOn (fun s => S.realOperator (t - s) (F s)) (Ioc 0 t) := by
-  obtain ⟨C, -, hC⟩ := S.exists_norm_realOperator_le t
+/-- The Duhamel integrand `s ↦ S(t - s) F(s)` is integrable on `(a, t]` when `F` is. -/
+theorem integrableOn_realOperator_sub_apply {a : ℝ} (hF : IntegrableOn F (Ioc a t)) :
+    IntegrableOn (fun s => S.realOperator (t - s) (F s)) (Ioc a t) := by
+  obtain ⟨C, -, hC⟩ := S.exists_norm_realOperator_le (t - a)
   exact Integrable.mono' (hF.norm.const_mul C)
     (S.aestronglyMeasurable_realOperator_sub_apply hF.aestronglyMeasurable t)
-    (S.ae_norm_realOperator_sub_apply_le fun τ hτ => hC τ hτ.2)
+    ((ae_restrict_iff' measurableSet_Ioc).2 (Eventually.of_forall fun s hs =>
+      (S.realOperator (t - s)).le_of_opNorm_le (hC _ (by linarith [hs.1])) _))
 
 /-- The Duhamel integral is additive in integrable forcing terms. -/
 theorem duhamel_add (hF : IntegrableOn F (Ioc 0 t)) (hG : IntegrableOn G (Ioc 0 t)) :

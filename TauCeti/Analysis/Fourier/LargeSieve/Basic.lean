@@ -14,7 +14,7 @@ import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Algebra.Order.Floor.Semifield
 import TauCeti.Analysis.InnerProductSpace.Gram.RowSum
 import TauCeti.Analysis.Normed.Group.AddCircle.Basic
-import TauCeti.Analysis.Normed.Group.AddCircle.Cosecant
+import TauCeti.Analysis.Normed.Group.AddCircle.Cosecant.Basic
 import TauCeti.Analysis.Normed.Group.AddCircle.Trigonometric
 import TauCeti.Analysis.SpecialFunctions.Complex.Circle.FourierChar
 
@@ -550,5 +550,19 @@ theorem sum_norm_sum_fourierChar_sq_le {ι : Type*} (s : Finset ι) (M : ℤ) (H
     simp [hb j]
   simpa only [hsum_fourier, hsum_norm_sq] using
     s.sum_norm_sum_Ico_fourierChar_sq_le M H b x hδ hsep
+
+/-- The additive large sieve for a coefficient set contained in an interval of `H`
+consecutive integers. Only coefficients on that set contribute to the energy. -/
+theorem sum_norm_sum_fourierChar_sq_le_of_subset_Ico {ι : Type*} (P : Finset ι)
+    {S : Finset ℤ} {M : ℤ} {H : ℕ} (hS : S ⊆ Ico M (M + H))
+    (a : ℤ → ℂ) (x : ι → ℝ) {δ : ℝ} (hδ : 0 < δ)
+    (hsep : ∀ i ∈ P, ∀ j ∈ P, i ≠ j → δ ≤ ‖((x i - x j : ℝ) : UnitAddCircle)‖) :
+    ∑ i ∈ P, ‖∑ n ∈ S, a n * (Real.fourierChar ((n : ℝ) * x i) : ℂ)‖ ^ 2 ≤
+      ((H : ℝ) + 2 / δ) * ∑ n ∈ S, ‖a n‖ ^ 2 := by
+  have hsum (i : ι) := sum_indicator_subset_of_eq_zero a
+    (fun n z ↦ z * (Real.fourierChar ((n : ℝ) * x i) : ℂ)) hS (fun _ ↦ zero_mul _)
+  have henergy := sum_indicator_subset_of_eq_zero a (fun _ z ↦ ‖z‖ ^ 2) hS (fun _ ↦ by simp)
+  simpa only [hsum, henergy] using
+    P.sum_norm_sum_Ico_fourierChar_sq_le M H ((S : Set ℤ).indicator a) x hδ hsep
 
 end Finset

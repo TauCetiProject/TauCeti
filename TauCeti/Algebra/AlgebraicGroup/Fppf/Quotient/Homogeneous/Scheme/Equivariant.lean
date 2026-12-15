@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Mod
 public import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Homogeneous.Equivariant
 public import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Homogeneous.Scheme.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.Proper
 
 /-!
 # Equivariant morphisms of schemes representing homogeneous quotients
@@ -33,8 +34,10 @@ such an image. An equivariant morphism is determined by its value at the base po
 (`CommHopfAlgCat.eq_of_isModHom_of_mapMulEquiv_one_comp_eq`). For a ground-ring point `g` with
 `g⁻¹Pg ⊆ Q`, the morphism `xP ↦ xgQ` of sheaves, `CommHopfAlgCat.fppfHomogeneousQuotientRightMul`,
 is induced by an equivariant morphism of schemes
-(`CommHopfAlgCat.representedQuotientRightMul`), which depends only on the coset `gQ(R)`. For
-`g = 1` it is the projection `X ⟶ Y` induced by `P ⊆ Q`, which is therefore equivariant.
+(`CommHopfAlgCat.representedQuotientRightMul`), which depends only on the coset `gQ(R)`.
+The condition `g⁻¹Pg ⊆ Q` for this construction is exactly that its value `gQ` at `eP` is fixed
+by `P`. For `g = 1` the morphism is the projection `X ⟶ Y` induced by `P ⊆ Q`, which is
+therefore equivariant.
 
 **Transfer from sheaves.** A morphism `X ⟶ Y` is equivariant exactly when the morphism
 `G/P ⟶ G/Q` of sheaves it induces is
@@ -61,6 +64,8 @@ No finiteness, smoothness or reducedness hypothesis is imposed on `G`, `P` or `Q
 * `CommHopfAlgCat.representedQuotientRightMul`: the morphism `xP ↦ xgQ` of representing schemes,
   with `CommHopfAlgCat.isModHom_representedQuotientRightMul` and
   `CommHopfAlgCat.representedQuotientRightMul_eq_representedQuotientRightMul_iff`.
+* `CommHopfAlgCat.smul_comp_representedQuotientProjection_eq_iff_conjugate_le`: the coset `gQ`
+  is fixed by `P` if and only if `g⁻¹Pg ⊆ Q`.
 * `CommHopfAlgCat.isModHom_fppfHomogeneousQuotientSchemeMap`: the projections are equivariant.
 * `CommHopfAlgCat.inv_hom_app_mapMulEquiv_smul`: the action on arbitrary points of `Y`, read
   through `eJ` as the action on points of `G/Q`.
@@ -73,6 +78,9 @@ No finiteness, smoothness or reducedness hypothesis is imposed on `G`, `P` or `Q
 * `CommHopfAlgCat.isModHom_iff_exists_eq_representedQuotientRightMul`: over an algebraically
   closed field, the equivariant morphisms `X ⟶ Y` are the morphisms `xP ↦ xgQ` with
   `g⁻¹Pg ⊆ Q`.
+* `CommHopfAlgCat.surjective_representedQuotientRightMul` and
+  `CommHopfAlgCat.isProper_hom_of_conjugate_le`: the morphism `xP ↦ xgQ` is surjective, so
+  properness descends from `X` to `Y` whenever `g⁻¹Pg ⊆ Q`.
 
 ## References
 
@@ -448,6 +456,28 @@ variable [IsModHom ((Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R)))
   [IsModHom ((Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R)))
     (representedQuotientProjection H J eJ)]
 
+variable (H) in
+/-- The coset `gQ` is fixed by the closed subgroup scheme `P` cut out by `I` exactly when
+`g⁻¹Pg ⊆ Q`. Fixedness is equality of the orbit map and the constant map `P ⟶ Y`;
+the subgroup inclusion is opposite to the inclusion of defining Hopf ideals. -/
+theorem smul_comp_representedQuotientProjection_eq_iff_conjugate_le :
+    Spec.mapMulEquiv (S := H) (WithConv.toConv (mkQuotient H I).hom.toAlgHom) •
+        (Spec.mapMulEquiv (HopfAlgebra.extendPoint H (CommAlgCat.of R (quotient H I)) g) ≫
+          representedQuotientProjection H J eJ) =
+      Spec.mapMulEquiv (HopfAlgebra.extendPoint H (CommAlgCat.of R (quotient H I)) g) ≫
+        representedQuotientProjection H J eJ ↔ J.conjugate g ≤ I := by
+  rw [mapMulEquiv_smul_mapMulEquiv_comp_representedQuotientProjection eJ
+    (WithConv.toConv (mkQuotient H I).hom.toAlgHom)
+    (HopfAlgebra.extendPoint H (CommAlgCat.of R (quotient H I)) g)]
+  refine eq_comm.trans ((mapMulEquiv_comp_representedQuotientProjection_eq_iff H J eJ _ _).trans ?_)
+  refine (Iff.trans ?_ (mem_quotientPointsSubgroup_iff_toIdeal_le_ker H (J.conjugate g)
+    (CommAlgCat.of R (quotient H I)) (WithConv.toConv (mkQuotient H I).hom.toAlgHom))).trans ?_
+  · simpa only [mul_assoc] using
+      extendPoint_inv_mul_mul_mem_quotientPointsSubgroup_iff_mem_conjugate J g
+        (CommAlgCat.of R (quotient H I)) (WithConv.toConv (mkQuotient H I).hom.toAlgHom)
+  · rw [WithConv.ofConv_toConv]
+    simp only [mkQuotient_ker H I, HopfIdeal.toIdeal_le_toIdeal]
+
 /-- For an equivariant morphism `f`, the value of `f` at the image of `x ∈ G(A)` is `x` acting on
 the value of `f` at the base point `eP`, restricted to `Spec A`. -/
 private theorem mapMulEquiv_comp_representedQuotientProjection_comp_eq_smul (f : X ⟶ Y)
@@ -645,6 +675,41 @@ theorem isModHom_iff_exists_eq_representedQuotientRightMul {f : X ⟶ Y} :
 
 end AlgClosed
 
+section Proper
+
+variable {I J : HopfIdeal R H} {X Y : Over (Spec (CommRingCat.of R))}
+  {g : HopfAlgebra.points (R := R) (H := H) (CommAlgCat.of R R)} (h : J.conjugate g ≤ I)
+  (eI : fppfHomogeneousQuotient H I ≅ CommAlgCat.pointsSheaf X)
+  (eJ : fppfHomogeneousQuotient H J ≅ CommAlgCat.pointsSheaf Y)
+
+/-- The morphism `xP ↦ xgQ` of representing schemes induces an fppf locally surjective map of
+points. -/
+instance isLocallySurjective_pointsSheafFunctor_map_representedQuotientRightMul :
+    Sheaf.IsLocallySurjective
+      ((CommAlgCat.pointsSheafFunctor R).map (representedQuotientRightMul H eI eJ g h)) := by
+  rw [pointsSheafFunctor_map_representedQuotientRightMul]
+  have : Sheaf.IsLocallySurjective (fppfHomogeneousQuotientRightMul H g h) :=
+    fppfHomogeneousQuotientRightMul_isLocallySurjective H g h
+  infer_instance
+
+/-- **The morphism `xP ↦ xgQ` of representing schemes is surjective.** -/
+instance surjective_representedQuotientRightMul :
+    Surjective (representedQuotientRightMul H eI eJ g h).left :=
+  CommAlgCat.surjective_of_isLocallySurjective_pointsSheafFunctor_map _
+
+include h eI eJ in
+/-- **Properness descends to quotients by overgroups of a conjugate.** If `g⁻¹Pg ⊆ Q` and `G/P`
+is represented by a scheme proper over `Spec R`, then any scheme representing `G/Q` which is
+separated and locally of finite type over `Spec R` is proper over `Spec R`. For `g = 1` this is
+`CommHopfAlgCat.isProper_hom_of_le`. -/
+theorem isProper_hom_of_conjugate_le [IsProper X.hom] [IsSeparated Y.hom]
+    [LocallyOfFiniteType Y.hom] : IsProper Y.hom := by
+  have : UniversallyClosed ((representedQuotientRightMul H eI eJ g h).left ≫ Y.hom) := by
+    rw [Over.w]
+    infer_instance
+  exact IsProper.of_comp_surjective (representedQuotientRightMul H eI eJ g h).left Y.hom
+
+end Proper
 
 end
 

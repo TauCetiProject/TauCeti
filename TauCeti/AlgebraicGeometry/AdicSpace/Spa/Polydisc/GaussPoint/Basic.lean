@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Polydisc.Basic
-public import TauCeti.RingTheory.PowerSeries.GaussNorm
+public import TauCeti.RingTheory.PowerSeries.GaussNorm.Valuation
 public import TauCeti.RingTheory.Huber.Restricted.OneVariable
 
 import TauCeti.Analysis.Normed.Field.Basic
@@ -150,7 +150,7 @@ private theorem coe_toRestrictedSubring (hr : |r| ≤ 1)
 
 private theorem toRestrictedSubring_injective (hr : |r| ≤ 1) :
     Function.Injective (toRestrictedSubring (R := R) hr) := by
-  rw [toRestrictedSubring, RingHom.coe_comp, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom]
+  rw [toRestrictedSubring, RingHom.coe_comp, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe]
   exact (Subring.inclusion_injective _).comp weightedRestrictedSubringOneEquiv.injective
 
 private theorem toRestrictedSubring_weightedC (hr : |r| ≤ 1) (a : R) :

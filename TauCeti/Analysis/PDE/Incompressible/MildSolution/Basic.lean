@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import TauCeti.Analysis.PDE.HeatKernel.OffDiagonal
 public import TauCeti.Analysis.PDE.HeatKernel.Semigroup
 public import TauCeti.Analysis.PDE.Incompressible.OseenKernel.Convolution
+public import TauCeti.Analysis.PDE.Incompressible.Tensor
 import TauCeti.Analysis.ODE.WeaklySingular.Lp
 import TauCeti.MeasureTheory.Integral.Bochner.Lp
 
@@ -25,15 +26,16 @@ equations with viscosity `ν` and initial datum `u₀` is a solution of the inte
 The operator `e^{tΔ} ℙ div` is convolution with the Oseen kernel
 (`TauCeti.oseenConvolutionL`), and `u ⊗ u` is the matrix field with
 `(u ⊗ u)(x) h = ⟪u(x), h⟫ u(x)`. For `u(s) ∈ Lʳ`, Hölder's inequality puts this field in `Lᵖ`,
-where `1/p = 2/r`. This file defines the tensor product, the bilinear Duhamel term and mild
+where `1/p = 2/r` (`TauCeti.tensorLpL`). This file defines the bilinear Duhamel term and mild
 solutions with values in `Lʳ`.
 
 ## Main declarations
 
-* `TauCeti.tensorLpL`: the tensor product `(u, v) ↦ u ⊗ v` from `Lʳ × Lʳ` to `Lᵖ`.
 * `TauCeti.oseenDuhamel`: the bilinear Duhamel term
   `∫₀ᵗ e^{ν(t-s)Δ} ℙ div (u(s) ⊗ v(s)) ds` as a Bochner integral in `L^q`.
-* `TauCeti.oseenDuhamel_ae_eq`: the Duhamel terms computed in two exponents agree.
+* `TauCeti.oseenDuhamel_ae_eq`: the Duhamel terms computed in two exponents agree; more generally
+  `TauCeti.integral_oseenConvolutionL_ae_eq` compares Duhamel integrals of almost everywhere equal
+  forces in different spaces.
 * `TauCeti.IsNavierStokesMildSolution`: mild solutions on `[0, T]` with values in `Lʳ`.
 * `TauCeti.isNavierStokesMildSolution_iff_eq_sub_oseenDuhamel`: if `ν > 0` and the exponent of the
   datum is at most `r`, the integral equation is an equation in `Lʳ`.
@@ -59,35 +61,6 @@ open scoped ENNReal
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {p q q' r : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)]
   [Fact (1 ≤ q')] [Fact (1 ≤ r)] [ENNReal.HolderTriple r r p]
-
-variable (p) in
-/-- The tensor product of two vector fields, `(u ⊗ v)(x) h = ⟪v(x), h⟫ u(x)`, as a continuous
-bilinear map from `Lʳ × Lʳ` to `Lᵖ`, where `1/p = 2/r`. -/
-def tensorLpL : Lp E r (volume : Measure E) →L[ℝ] Lp E r (volume : Measure E) →L[ℝ]
-    Lp (E →L[ℝ] E) p (volume : Measure E) :=
-  (rankOne ℝ : E →L[ℝ] E →L[ℝ] E →L[ℝ] E).holderL volume r r p
-
-/-- The tensor product is represented by the pointwise rank-one fields. -/
-theorem coeFn_tensorLpL (u v : Lp E r (volume : Measure E)) :
-    tensorLpL p u v =ᵐ[volume] fun x ↦ rankOne ℝ (u x) (v x) :=
-  ContinuousLinearMap.coeFn_holder _ u v
-
-omit [Fact (1 ≤ p)] in
-/-- Hölder's inequality for a bilinear map of norm at most one. The spaces are variables because
-instance search does not find the norm on the bilinear maps `E × E → (E →L[ℝ] E)`. -/
-private theorem norm_holder_le {X V : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
-    [NormedAddCommGroup V] [NormedSpace ℝ V] (B : X →L[ℝ] X →L[ℝ] V)
-    (hB : ∀ x y, ‖B x y‖ ≤ ‖x‖ * ‖y‖) (f g : Lp X r (volume : Measure E)) :
-    ‖B.holder p f g‖ ≤ ‖f‖ * ‖g‖ := by
-  refine (B.norm_holder_apply_apply_le f g).trans ?_
-  gcongr
-  exact mul_le_of_le_one_left (norm_nonneg f)
-    (B.opNorm_le_bound₂ zero_le_one fun x y ↦ by simpa only [one_mul] using hB x y)
-
-/-- Hölder's inequality for the tensor product: `‖u ⊗ v‖_p ≤ ‖u‖_r ‖v‖_r` with `1/p = 2/r`. -/
-theorem norm_tensorLpL_le (u v : Lp E r (volume : Measure E)) :
-    ‖tensorLpL p u v‖ ≤ ‖u‖ * ‖v‖ :=
-  norm_holder_le (V := E →L[ℝ] E) _ (fun x y ↦ (norm_rankOne x y).le) u v
 
 omit [Fact (1 ≤ r)] [ENNReal.HolderTriple r r p] in
 /-- For `ν > 0` and `q < ∞`, the operator `e^{νtΔ} ℙ div` from `Lᵖ` to `L^q` is strongly continuous
@@ -117,6 +90,27 @@ theorem oseenDuhamel_zero (hpq : p ≤ q) (ν : ℝ) (u v : ℝ → Lp E r (volu
     oseenDuhamel hpq ν u v 0 = 0 :=
   intervalIntegral.integral_same
 
+/-- **Duhamel integrals of almost everywhere equal forces agree.** Let `p ≤ q` and `p' ≤ q'`, and
+let `F` and `G` be paths in `Lᵖ` and in `L^{p'}` with `F s = G s` almost everywhere in space for
+every `s`. If the integrals `∫₀ᵗ e^{ν(t-s)Δ} ℙ div F(s) ds` in `L^q` and
+`∫₀ᵗ e^{ν(t-s)Δ} ℙ div G(s) ds` in `L^{q'}` converge, then they agree almost everywhere. -/
+theorem integral_oseenConvolutionL_ae_eq {p' : ℝ≥0∞} [Fact (1 ≤ p')] (hpq : p ≤ q)
+    (hpq' : p' ≤ q') {ν t : ℝ} (ht : 0 ≤ t) {F : ℝ → Lp (E →L[ℝ] E) p (volume : Measure E)}
+    {G : ℝ → Lp (E →L[ℝ] E) p' (volume : Measure E)} (hFG : ∀ s, ⇑(F s) =ᵐ[volume] ⇑(G s))
+    (h : IntervalIntegrable (fun s ↦ oseenConvolutionL hpq (ν * (t - s)) (F s)) volume 0 t)
+    (h' : IntervalIntegrable (fun s ↦ oseenConvolutionL hpq' (ν * (t - s)) (G s)) volume 0 t) :
+    ⇑(∫ s in 0..t, oseenConvolutionL hpq (ν * (t - s)) (F s) : Lp E q (volume : Measure E))
+      =ᵐ[volume] ⇑(∫ s in 0..t, oseenConvolutionL hpq' (ν * (t - s)) (G s) :
+        Lp E q' (volume : Measure E)) := by
+  rw [intervalIntegral.integral_of_le ht, intervalIntegral.integral_of_le ht]
+  refine h.1.coeFn_integral_Lp_ae_eq h'.1 (.of_forall fun s ↦ ?_)
+  rcases lt_or_ge 0 (ν * (t - s)) with hs | hs
+  · refine (coeFn_oseenConvolutionL hpq hs _).trans
+      (EventuallyEq.trans (.of_eq ?_) (coeFn_oseenConvolutionL hpq' hs _).symm)
+    exact convolution_congr _ .rfl (hFG s)
+  · rw [oseenConvolutionL_of_nonpos hpq hs, oseenConvolutionL_of_nonpos hpq' hs]
+    exact (Lp.coeFn_zero E q volume).trans (Lp.coeFn_zero E q' volume).symm
+
 /-- **The Duhamel term does not depend on the exponent.** If the integral defining the Duhamel term
 converges in `L^q` and in `L^q'`, then the two integrals agree almost everywhere. -/
 theorem oseenDuhamel_ae_eq (hpq : p ≤ q) (hpq' : p ≤ q') {ν t : ℝ} (ht : 0 ≤ t)
@@ -125,14 +119,8 @@ theorem oseenDuhamel_ae_eq (hpq : p ≤ q) (hpq' : p ≤ q') {ν t : ℝ} (ht : 
       (tensorLpL p (u s) (v s))) volume 0 t)
     (h' : IntervalIntegrable (fun s ↦ oseenConvolutionL hpq' (ν * (t - s))
       (tensorLpL p (u s) (v s))) volume 0 t) :
-    oseenDuhamel hpq ν u v t =ᵐ[volume] oseenDuhamel hpq' ν u v t := by
-  rw [oseenDuhamel, oseenDuhamel, intervalIntegral.integral_of_le ht,
-    intervalIntegral.integral_of_le ht]
-  refine h.1.coeFn_integral_Lp_ae_eq h'.1 (.of_forall fun s ↦ ?_)
-  rcases lt_or_ge 0 (ν * (t - s)) with hs | hs
-  · exact (coeFn_oseenConvolutionL hpq hs _).trans (coeFn_oseenConvolutionL hpq' hs _).symm
-  · rw [oseenConvolutionL_of_nonpos hpq hs, oseenConvolutionL_of_nonpos hpq' hs]
-    exact (Lp.coeFn_zero E q volume).trans (Lp.coeFn_zero E q' volume).symm
+    oseenDuhamel hpq ν u v t =ᵐ[volume] oseenDuhamel hpq' ν u v t :=
+  integral_oseenConvolutionL_ae_eq hpq hpq' ht (fun _ ↦ .rfl) h h'
 
 variable {p₀ : ℝ≥0∞} [Fact (1 ≤ p₀)]
 

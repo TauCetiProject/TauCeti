@@ -10,6 +10,8 @@ public import Mathlib.RingTheory.Spectrum.Maximal.Defs
 public import TauCeti.RingTheory.LocalRing.Localization
 import Mathlib.Algebra.Ring.Hom.InjSurj
 import Mathlib.RingTheory.Ideal.GoingUp
+import Mathlib.RingTheory.Localization.BaseChange
+import Mathlib.RingTheory.Localization.Integral
 
 /-!
 # Artinian fibres, residue fields, and maximal spectra of quasi-finite algebras
@@ -27,12 +29,16 @@ ideal of `R`, as integral extensions of domains do. This is what makes a proper 
 an integral affine scheme quasi-finite over `Spec R` map into the zero locus of a single nonzero
 element of `R`.
 
+A quasi-finite algebra over a domain `R` is algebraic over `R`, with no flatness or finite type
+hypothesis: its generic fibre is finite over the fraction field of `R`.
+
 ## Main results
 
 * `Ideal.isArtinianRing_quotient_of_quasiFiniteAt`: the local fibre at a quasi-finite prime is
   Artinian.
 * `Algebra.QuasiFinite.under_ne_bot`: a nonzero ideal of a quasi-finite algebra which is a domain
   contracts to a nonzero ideal.
+* `Algebra.QuasiFinite.isAlgebraic`: a quasi-finite algebra over a domain is algebraic.
 * `IsLocalRing.ResidueField.finite_of_quasiFinite`: the residue field extension of a quasi-finite
   local homomorphism of local rings is finite.
 * `TauCeti.finite_maximalSpectrum_of_isIntegral_of_quasiFinite`: an integral quasi-finite algebra
@@ -102,6 +108,30 @@ theorem under_ne_bot [IsDomain S] [QuasiFinite R S] {I : Ideal S} (hI : I ≠ �
     exact Set.disjoint_left.mp hPM ((Ideal.mem_under R P).mp hr)
       ⟨r, mem_nonZeroDivisors_of_ne_zero h0, rfl⟩
   exact hI (eq_bot_iff.mpr (hIP.trans (eq_of_le_of_under_eq ⊥ P bot_le hPR).symm.le))
+
+open Polynomial
+open scoped _root_.TensorProduct
+
+variable (R S) in
+/-- **Quasi-finite algebras over a domain are algebraic.** If `R` is a domain and `S` is
+quasi-finite over `R`, every element of `S` is a root of a nonzero polynomial over `R`. Neither
+flatness nor finite type is assumed, and `R → S` need not be injective. -/
+instance isAlgebraic [IsDomain R] [QuasiFinite R S] : Algebra.IsAlgebraic R S := by
+  let K := FractionRing R
+  -- The generic fibre `K ⊗[R] S` is quasi-finite over the field `K`, hence finite.
+  have : Module.Finite K (K ⊗[R] S) := .of_quasiFinite
+  refine ⟨fun s ↦ ?_⟩
+  obtain ⟨p, hp, hps⟩ := (IsFractionRing.isAlgebraic_iff R K (K ⊗[R] S)).mpr
+    (Algebra.IsAlgebraic.isAlgebraic ((1 : K) ⊗ₜ[R] s))
+  -- `1 ⊗ p(s) = p(1 ⊗ s) = 0` in the localization `K ⊗[R] S` of `S`, so some nonzero `r ∈ R`
+  -- kills `p(s)`, and `s` is a root of `r p`.
+  have h0 : TensorProduct.mk R K S 1 (aeval s p) = 0 := by
+    simpa using (aeval_algHom_apply Algebra.TensorProduct.includeRight s p).symm.trans hps
+  obtain ⟨r, hrs⟩ :=
+    (IsLocalizedModule.eq_zero_iff (nonZeroDivisors R) (TensorProduct.mk R K S 1)).mp h0
+  refine ⟨C (r : R) * p, mul_ne_zero (C_ne_zero.mpr (nonZeroDivisors.coe_ne_zero r)) hp, ?_⟩
+  rw [map_mul, aeval_C, ← Algebra.smul_def]
+  rwa [Submonoid.smul_def] at hrs
 
 end Algebra.QuasiFinite
 

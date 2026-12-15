@@ -12,6 +12,7 @@ public import Mathlib.Topology.Algebra.Polynomial
 public import Mathlib.Topology.Algebra.Ring.Basic
 public import Mathlib.RingTheory.Polynomial.Resultant.Basic
 public import TauCeti.RingTheory.Polynomial.Monic.OfCoeff.Basic
+import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Topology.Instances.Matrix
 
 /-!
@@ -33,6 +34,7 @@ the monic polynomial `TauCeti.Polynomial.monicOfCoeff a` as a function of its co
 
 * `Polynomial.continuousAt_eval`: evaluation along a continuous point for a family of locally
   bounded degree.
+* `Polynomial.tendsto_coeff_mul`: coefficients of a product of two families along a filter.
 * `Polynomial.continuousAt_coeff_mul`: coefficients of a product of two families.
 * `Polynomial.continuousAt_coeff_prod`: coefficients of a finite product of families.
 * `Polynomial.continuousOn_coeff_of_monic`: for a monic family of fixed degree, continuity of
@@ -47,7 +49,8 @@ the monic polynomial `TauCeti.Polynomial.monicOfCoeff a` as a function of its co
 * `TauCeti.Polynomial.continuous_coeff_prod_X_sub_C`: the coefficients of `∏ i ∈ s, (X - C (f i))`
   are continuous in the tuple of roots `f`.
 * `TauCeti.Polynomial.eq_prod_X_sub_C_of_continuousAt`: over a Hausdorff topological commutative
-  ring, a splitting into linear factors with roots continuous at a point passes to the limit.
+  ring, a splitting into linear factors with roots continuous at a point passes to the limit;
+  `TauCeti.Polynomial.eq_prod_X_sub_C_pow_of_continuousAt` is its version with multiplicities.
 * `TauCeti.isProperMap_pow`: on a proper normed ring with multiplicative norm, `x ↦ xᵏ` is proper
   for `k ≠ 0`.
 -/
@@ -92,6 +95,18 @@ theorem continuousAt_eval {X R : Type*} [TopologicalSpace X] [TopologicalSpace R
     tendsto_finsetSum _ fun i hi ↦ (hf i (Finset.mem_range_succ_iff.1 hi)).mul (hr.pow i)
   exact hc.congr_of_eventuallyEq heq
 
+/-- If, along a filter `l`, the coefficients of index at most `i` of `f` and `g` converge to those
+of `p` and `q`, then the `i`-th coefficient of `f * g` converges to that of `p * q`. -/
+theorem tendsto_coeff_mul {α R : Type*} [Semiring R] [TopologicalSpace R]
+    [IsTopologicalSemiring R] {l : Filter α} {f g : α → R[X]} {p q : R[X]} {i : ℕ}
+    (hf : ∀ j ≤ i, Tendsto (fun x ↦ (f x).coeff j) l (𝓝 (p.coeff j)))
+    (hg : ∀ j ≤ i, Tendsto (fun x ↦ (g x).coeff j) l (𝓝 (q.coeff j))) :
+    Tendsto (fun x ↦ (f x * g x).coeff i) l (𝓝 ((p * q).coeff i)) := by
+  simp only [coeff_mul]
+  refine tendsto_finsetSum _ fun kl hkl ↦ ?_
+  have hkl := Finset.mem_antidiagonal.mp hkl
+  exact (hf kl.fst (by omega)).mul (hg kl.snd (by omega))
+
 variable {X R ι : Type*} [TopologicalSpace X] [TopologicalSpace R] {x₀ : X}
 
 /-- The coefficient of index `i` in a product of two polynomial families is continuous at `x₀`
@@ -99,11 +114,8 @@ if the coefficients of indices at most `i` in both factors are continuous there.
 theorem continuousAt_coeff_mul [Semiring R] [IsTopologicalSemiring R] {f g : X → R[X]} {i : ℕ}
     (hf : ∀ j ≤ i, ContinuousAt (fun x ↦ (f x).coeff j) x₀)
     (hg : ∀ j ≤ i, ContinuousAt (fun x ↦ (g x).coeff j) x₀) :
-    ContinuousAt (fun x ↦ (f x * g x).coeff i) x₀ := by
-  simp only [coeff_mul]
-  refine tendsto_finsetSum _ fun p hp ↦ ?_
-  have hp := Finset.mem_antidiagonal.mp hp
-  exact (hf p.1 (by omega)).mul (hg p.2 (by omega))
+    ContinuousAt (fun x ↦ (f x * g x).coeff i) x₀ :=
+  tendsto_coeff_mul hf hg
 
 /-- The coefficient of index `i` in a finite product of polynomial families is continuous at `x₀`
 if the coefficients of indices at most `i` in every factor are continuous there. -/
@@ -225,6 +237,27 @@ theorem eq_prod_X_sub_C_of_continuousAt {R B : Type*} [CommRing R] [TopologicalS
         (by simp)
     rw [coeff_eq_zero_of_natDegree_lt (hdeg.self_of_nhds.trans_lt hk),
       coeff_eq_zero_of_natDegree_lt (hle.trans_lt hk)]
+
+
+/-- **A factorization with multiplicities passes to the limit.** Over a Hausdorff topological
+commutative ring, if `F y = ∏ᵢ (X - C (u i y)) ^ l i` on a punctured neighbourhood of a
+non-isolated point `c`, with the roots `u i` continuous at `c` and the coefficients of `F`
+continuous at `c` up to the degree bound `∑ᵢ l i`, then the factorization holds at `c` as well. -/
+theorem eq_prod_X_sub_C_pow_of_continuousAt {R B : Type*} [CommRing R] [TopologicalSpace R]
+    [IsTopologicalRing R] [T2Space R] [TopologicalSpace B] {F : B → R[X]} {c : B}
+    [(𝓝[≠] c).NeBot] {e : ℕ} {u : Fin e → B → R} {l : Fin e → ℕ}
+    (hF : ∀ i ≤ ∑ j, l j, ContinuousAt (fun y => (F y).coeff i) c)
+    (hdeg : ∀ᶠ y in 𝓝 c, (F y).natDegree ≤ ∑ j, l j) (hu : ∀ i, ContinuousAt (u i) c)
+    (hsplit : ∀ᶠ y in 𝓝[≠] c, F y = ∏ i, (X - C (u i y)) ^ l i) :
+    F c = ∏ i, (X - C (u i c)) ^ l i := by
+  -- list the roots with multiplicity, indexed by `Fin (∑ᵢ l i) ≃ Σ i, Fin (l i)`
+  set E := finSigmaFinEquiv (n := l)
+  have hflat (y : B) : ∏ k, (X - C (u (E.symm k).1 y)) = ∏ i, (X - C (u i y)) ^ l i := by
+    rw [E.symm.prod_comp fun p => X - C (u p.1 y), Fintype.prod_sigma]
+    simp
+  rw [← hflat]
+  exact eq_prod_X_sub_C_of_continuousAt hF hdeg (fun k => hu _)
+    (hsplit.mono fun y hy => by rw [hy, hflat])
 
 end TauCeti.Polynomial
 

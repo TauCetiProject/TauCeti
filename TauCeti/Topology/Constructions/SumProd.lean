@@ -31,7 +31,9 @@ subspace of a disjoint union into its parts in the two summands (`Homeomorph.sub
 
 Finally, a function on a product that is eventually constant near a point has eventually constant
 slices through that point (`Filter.EventuallyEq.prodMk_right_nhds`,
-`Filter.EventuallyEq.prodMk_left_nhds`). A map on `α × β`, with `α` linearly ordered, that is
+`Filter.EventuallyEq.prodMk_left_nhds`). If `g` has a cluster point `b` along a filter along
+which `f` tends to `a`, then `(a, b)` is a cluster point of `t ↦ (f t, g t)`
+(`MapClusterPt.prodMk_of_tendsto`). A map on `α × β`, with `α` linearly ordered, that is
 equal to `(s, t) ↦ g t` on a closed half-space `s ≤ a` or `s ≥ a` agrees with it near every point
 of the open half-space (`TauCeti.eventuallyEq_comp_snd_of_lt`,
 `TauCeti.eventuallyEq_comp_snd_of_gt`). A function on a product that is continuous at every
@@ -39,7 +41,9 @@ point of the graph of a map over a set, where the map is continuous, restricts t
 on that graph (`TauCeti.continuousOn_comp_prodMk_of_continuousAt`,
 `TauCeti.continuous_comp_prodMk_of_continuousAt`). A map of `X × Y` continuous on `univ ×ˢ S`
 and sending it into `univ ×ˢ S'` restricts to a continuous map `X × S → X' × S'`
-(`ContinuousOn.continuous_restrict_univ_prod`).
+(`ContinuousOn.continuous_restrict_univ_prod`). If a family `g i` tends jointly to a filter `la`
+near `z` along a filter `l`, then each member of `la` receives a common open neighbourhood of `z`
+under `g i` for all `i` eventually along `l` (`Filter.Tendsto.exists_isOpen_eventually_mapsTo`).
 -/
 
 public section
@@ -194,6 +198,16 @@ theorem Filter.EventuallyEq.prodMk_left_nhds {X Y A : Type*} [TopologicalSpace X
   rw [h.self_of_nhds]
   exact h.comp_tendsto ((Continuous.prodMk_left y).tendsto x)
 
+/-- If `g` has a cluster point `b` along `l` and `f` tends to `a` along `l`, then `(a, b)` is a
+cluster point of `t ↦ (f t, g t)` along `l`. -/
+theorem MapClusterPt.prodMk_of_tendsto {α X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
+    {l : Filter α} {f : α → X} {g : α → Y} {a : X} {b : Y} (hg : MapClusterPt b l g)
+    (hf : Tendsto f l (𝓝 a)) : MapClusterPt (a, b) l fun t ↦ (f t, g t) := by
+  refine mapClusterPt_iff_frequently.2 fun s hs ↦ ?_
+  obtain ⟨U, hU, W, hW, hUW⟩ := mem_nhds_prod_iff.1 hs
+  exact ((mapClusterPt_iff_frequently.1 hg W hW).and_eventually (hf hU)).mono
+    fun t ht ↦ hUW ⟨ht.2, ht.1⟩
+
 /-- A map `f : X × Y → X' × Y'` that is continuous on `univ ×ˢ S` and sends it into
 `univ ×ˢ S'` restricts to a continuous map `X × S → X' × S'`. -/
 theorem ContinuousOn.continuous_restrict_univ_prod {X Y X' Y' : Type*} [TopologicalSpace X]
@@ -204,6 +218,17 @@ theorem ContinuousOn.continuous_restrict_univ_prod {X Y X' Y' : Type*} [Topologi
   have h := hf.comp_continuous (continuous_fst.prodMk (continuous_subtypeVal.comp continuous_snd))
     fun x ↦ ⟨mem_univ _, x.2.property⟩
   exact (continuous_fst.comp h).prodMk ((continuous_snd.comp h).subtype_mk hmaps)
+
+/-- If `g i : Z → A` tends jointly to a filter `la` at `z` along the filter `l` on the indices,
+then every set `s ∈ la` receives a common open neighbourhood `O` of `z` under `g i`, for all `i`
+eventually along `l`. -/
+theorem Filter.Tendsto.exists_isOpen_eventually_mapsTo {κ Z A : Type*} [TopologicalSpace Z]
+    {l : Filter κ} {z : Z} {g : κ → Z → A} {la : Filter A}
+    (hg : Tendsto (fun x : κ × Z ↦ g x.1 x.2) (l ×ˢ 𝓝 z) la) {s : Set A} (hs : s ∈ la) :
+    ∃ O : Set Z, IsOpen O ∧ z ∈ O ∧ ∀ᶠ i in l, MapsTo (g i) O s := by
+  obtain ⟨J, hJ, O', hO', hJO⟩ := mem_prod_iff.1 (hg hs)
+  obtain ⟨O, hOO, hOo, hzO⟩ := mem_nhds_iff.1 hO'
+  exact ⟨O, hOo, hzO, mem_of_superset hJ fun i hi v hv ↦ hJO (mk_mem_prod hi (hOO hv))⟩
 
 namespace TauCeti
 

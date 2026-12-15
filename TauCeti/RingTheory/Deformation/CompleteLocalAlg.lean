@@ -45,6 +45,9 @@ at an object of `\hat{C}_Λ` through its truncations (Stacks, Section 90.7).
 * `TauCeti.Deformation.CompleteLocalAlg.truncation A n`: the object `A ⧸ 𝔪_A ^ (n + 1)` of `C_Λ`,
   with the quotient morphism `TauCeti.Deformation.CompleteLocalAlg.toTruncation` and the
   transition morphisms `TauCeti.Deformation.CompleteLocalAlg.truncationMap`.
+* `TauCeti.Deformation.CompleteLocalAlg.truncationHom f h`: the morphism
+  `A ⧸ 𝔪_A ^ (m + 1) ⟶ B ⧸ 𝔪_B ^ (m' + 1)` induced by a morphism `f : A ⟶ B`, for `m' ≤ m`,
+  compatible with composition and with the transition morphisms.
 * `TauCeti.Deformation.CompleteLocalAlg.truncationDiagram A`: the tower of truncations of `A`,
   and `TauCeti.Deformation.CompleteLocalAlg.truncationCone A`: the cone over it with vertex `A`.
 
@@ -120,7 +123,7 @@ theorem augmentation_surjective (A : CompleteLocalAlg Λ k) :
 
 /-- The kernel of the augmentation of an object of `\hat{C}_Λ` is its maximal ideal. -/
 theorem ker_augmentation (A : CompleteLocalAlg Λ k) :
-    RingHom.ker A.augmentation = maximalIdeal A.obj.left :=
+    RingHom.ker (A.augmentation : A.obj.left →+* k) = maximalIdeal A.obj.left :=
   ker_eq_maximalIdeal _ A.augmentation_surjective
 
 /-- An element of an object of `\hat{C}_Λ` has augmentation zero exactly when it lies in the maximal
@@ -128,7 +131,7 @@ ideal. -/
 @[simp]
 theorem augmentation_eq_zero_iff {A : CompleteLocalAlg Λ k} {a : A.obj.left} :
     A.augmentation a = 0 ↔ a ∈ maximalIdeal A.obj.left := by
-  rw [← RingHom.mem_ker, ker_augmentation]
+  rw [← ker_augmentation, RingHom.mem_ker, RingHom.coe_coe]
 
 /-- An element of an object of `\hat{C}_Λ` is a unit exactly when its augmentation is nonzero. -/
 theorem isUnit_iff_augmentation_ne_zero {A : CompleteLocalAlg Λ k} {a : A.obj.left} :
@@ -240,6 +243,13 @@ theorem ArtinLocalAlg.augmentation_toCompleteLocalAlg_obj (A : ArtinLocalAlg Λ 
   -- `A.obj.left` only by unfolding `toCompleteLocalAlg`; `rfl` checks exactly that unfolding.
   rfl
 
+/-- The inclusion into complete local algebras preserves the underlying morphism
+in the over category. -/
+theorem ArtinLocalAlg.toCompleteLocalAlg_map_hom {A B : ArtinLocalAlg Λ k} (f : A ⟶ B) :
+    ((toCompleteLocalAlg Λ k).map f).hom = f.hom :=
+  -- The inclusion wraps the same underlying morphism with `ObjectProperty.homMk`.
+  (rfl)
+
 /-- The underlying algebra map of a morphism of `C_Λ`, regarded as a morphism of `\hat{C}_Λ`, is
 unchanged. -/
 @[simp]
@@ -301,6 +311,19 @@ theorem toTruncation_surjective (n : ℕ) :
     Function.Surjective (A.toTruncation n).hom.left.hom := fun x ↦ by
   obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective x
   exact ⟨a, A.toTruncation_hom_left_hom_apply n a⟩
+
+/-- Maps from a truncation to an Artinian coefficient algebra agree if they agree after
+precomposition with the quotient morphism. -/
+theorem toTruncation_cancel {B : ArtinLocalAlg Λ k} {n : ℕ} {f g : A.truncation n ⟶ B}
+    (h : A.toTruncation n ≫ (toCompleteLocalAlg Λ k).map f =
+      A.toTruncation n ≫ (toCompleteLocalAlg Λ k).map g) : f = g := by
+  apply ArtinLocalAlg.hom_ext
+  apply (AlgHom.cancel_right (A.toTruncation_surjective n)).mp
+  have h' := congrArg (fun φ ↦ φ.hom.left.hom) h
+  simp only [ObjectProperty.FullSubcategory.comp_hom, Over.comp_left, CommAlgCat.hom_comp,
+    toCompleteLocalAlg_map_hom_left_hom] at h'
+  -- The inclusion into complete local algebras preserves the carrier of the target.
+  exact h'
 
 variable {A} in
 /-- An element of an object of `\hat{C}_Λ` is determined by its images in all truncations. -/
@@ -381,6 +404,78 @@ noncomputable def truncationCone : Cone (A.truncationDiagram ⋙ toCompleteLocal
       naturality _ _ f :=
         (Category.id_comp _).trans (A.toTruncation_comp_truncationMap (leOfHom f.unop)).symm }
 
+variable {A} {B : CompleteLocalAlg Λ k}
+
+/-- A morphism `f : A ⟶ B` of `\hat{C}_Λ` maps `𝔪_A ^ (m + 1)` into `𝔪_B ^ (m' + 1)` for
+`m' ≤ m`, since it is a local homomorphism. -/
+theorem map_mem_maximalIdeal_pow (f : A ⟶ B) {m m' : ℕ} (h : m' ≤ m) {a : A.obj.left}
+    (ha : a ∈ maximalIdeal A.obj.left ^ (m + 1)) :
+    f.hom.left.hom a ∈ maximalIdeal B.obj.left ^ (m' + 1) := by
+  have hmap := Ideal.mem_map_of_mem (f.hom.left.hom : A.obj.left →+* B.obj.left) ha
+  rw [Ideal.map_pow] at hmap
+  exact Ideal.pow_le_pow_right (by omega) (Ideal.pow_right_mono (map_maximalIdeal_le _) _ hmap)
+
+/-- The morphism `A ⧸ 𝔪_A ^ (m + 1) ⟶ B ⧸ 𝔪_B ^ (m' + 1)` of `C_Λ` induced by a morphism
+`f : A ⟶ B` of `\hat{C}_Λ`, for `m' ≤ m`. -/
+noncomputable def truncationHom (f : A ⟶ B) {m m' : ℕ} (h : m' ≤ m) :
+    A.truncation m ⟶ B.truncation m' :=
+  ArtinLocalAlg.homMk' (Ideal.quotientMapₐ _ f.hom.left.hom
+      fun _ ha ↦ Ideal.mem_comap.mpr (map_mem_maximalIdeal_pow f h ha)) <| by
+    ext x
+    obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective x
+    exact (B.augmentation_truncation_mk m' _).trans
+      ((augmentation_hom_apply f a).trans (A.augmentation_truncation_mk m a).symm)
+
+/-- The morphism `truncationHom f h` takes the class of `a` to the class of `f a`. -/
+@[simp]
+theorem truncationHom_hom_left_hom_mk (f : A ⟶ B) {m m' : ℕ} (h : m' ≤ m) (a : A.obj.left) :
+    (truncationHom f h).hom.left.hom (Ideal.Quotient.mk (maximalIdeal A.obj.left ^ (m + 1)) a) =
+      Ideal.Quotient.mk (maximalIdeal B.obj.left ^ (m' + 1)) (f.hom.left.hom a) :=
+  (DFunLike.congr_fun (ArtinLocalAlg.homMk'_hom_left_hom _ _) _).trans
+    (Ideal.quotient_map_mkₐ _ _ _)
+
+/-- The morphism `truncationHom f h` is the morphism of truncations induced by `f`: it commutes
+with the quotient morphisms. -/
+@[reassoc (attr := simp)]
+theorem toTruncation_comp_truncationHom (f : A ⟶ B) {m m' : ℕ} (h : m' ≤ m) :
+    A.toTruncation m ≫ (toCompleteLocalAlg Λ k).map (truncationHom f h) =
+      f ≫ B.toTruncation m' := by
+  ext a
+  simp only [comp_hom_left_hom_apply, toCompleteLocalAlg_map_hom_left_hom,
+    toTruncation_hom_left_hom_apply]
+  exact truncationHom_hom_left_hom_mk f h a
+
+/-- The morphism of truncations induced by the identity is the transition morphism. -/
+@[simp]
+theorem truncationHom_id {m m' : ℕ} (h : m' ≤ m) : truncationHom (𝟙 A) h = A.truncationMap h := by
+  apply toTruncation_cancel
+  simp
+
+/-- Morphisms of truncations induced by composable morphisms of `\hat{C}_Λ` compose. -/
+@[reassoc (attr := simp)]
+theorem truncationHom_comp_truncationHom {C : CompleteLocalAlg Λ k} (f : A ⟶ B) (g : B ⟶ C)
+    {l m n : ℕ} (hmn : m ≤ n) (hlm : l ≤ m) :
+    truncationHom f hmn ≫ truncationHom g hlm = truncationHom (f ≫ g) (hlm.trans hmn) := by
+  apply toTruncation_cancel
+  simp only [Functor.map_comp, toTruncation_comp_truncationHom_assoc,
+    toTruncation_comp_truncationHom, Category.assoc]
+
+/-- A transition morphism followed by a morphism of truncations is a morphism of truncations. -/
+@[reassoc (attr := simp)]
+theorem truncationMap_comp_truncationHom (f : A ⟶ B) {l m n : ℕ} (hmn : m ≤ n) (hlm : l ≤ m) :
+    A.truncationMap hmn ≫ truncationHom f hlm = truncationHom f (hlm.trans hmn) := by
+  apply toTruncation_cancel
+  simp only [Functor.map_comp, toTruncation_comp_truncationMap_assoc,
+    toTruncation_comp_truncationHom]
+
+/-- A morphism of truncations followed by a transition morphism is a morphism of truncations. -/
+@[reassoc (attr := simp)]
+theorem truncationHom_comp_truncationMap (f : A ⟶ B) {l m n : ℕ} (hmn : m ≤ n) (hlm : l ≤ m) :
+    truncationHom f hmn ≫ B.truncationMap hlm = truncationHom f (hlm.trans hmn) := by
+  apply toTruncation_cancel
+  simp only [Functor.map_comp, toTruncation_comp_truncationHom_assoc,
+    toTruncation_comp_truncationMap, toTruncation_comp_truncationHom]
+
 end Truncation
 
 section Limit
@@ -447,7 +542,8 @@ section Factorization
 `A`: it is local, and the maximal ideal of the Artinian target is nilpotent. -/
 theorem exists_maximalIdeal_pow_le_ker {B : ArtinLocalAlg Λ k}
     (f : A ⟶ (toCompleteLocalAlg Λ k).obj B) :
-    ∃ n, maximalIdeal A.obj.left ^ (n + 1) ≤ RingHom.ker f.hom.left.hom :=
+    ∃ n, maximalIdeal A.obj.left ^ (n + 1) ≤
+      RingHom.ker (f.hom.left.hom : A.obj.left →+* ((toCompleteLocalAlg Λ k).obj B).obj.left) :=
   have : IsArtinianRing ((toCompleteLocalAlg Λ k).obj B).obj.left := B.property.isArtinianRing
   TauCeti.IsLocalRing.exists_maximalIdeal_pow_le_ker
     (f.hom.left.hom : A.obj.left →+* ((toCompleteLocalAlg Λ k).obj B).obj.left)

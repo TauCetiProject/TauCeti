@@ -12,23 +12,24 @@ import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.BigOperators.AlternatingSum
 
 /-!
-# The Morse inequalities for chain complexes of vector spaces
+# The Morse inequalities for chain complexes of modules
 
-Let `K` be a chain complex of vector spaces indexed by `ℕ`, with differentials `Kᵢ₊₁ ⟶ Kᵢ`, and
-write `cᵢ = dim Kᵢ`, `bᵢ = dim Hᵢ(K)` and `qᵢ = dim im (Kᵢ₊₁ ⟶ Kᵢ)`, with `q₋₁ = 0`.  When `Kᵢ`
-is finite-dimensional, rank--nullity gives `cᵢ = bᵢ + qᵢ + qᵢ₋₁`, and this file draws the three
+Let `K` be a chain complex of modules indexed by `ℕ` over a ring `k` with rank--nullity and the
+strong rank condition, such as a division ring or `ℤ`, with differentials `Kᵢ₊₁ ⟶ Kᵢ`, and write
+`cᵢ = rank Kᵢ`, `bᵢ = rank Hᵢ(K)` and `qᵢ = rank im (Kᵢ₊₁ ⟶ Kᵢ)`, with `q₋₁ = 0`.  When `Kᵢ` is
+finitely generated, rank--nullity gives `cᵢ = bᵢ + qᵢ + qᵢ₋₁`, and this file draws the three
 numerical consequences that are known as the Morse inequalities when `K` is the cellular chain
 complex of a CW model of a manifold whose cells correspond to the critical points of a Morse
-function.  Since `finrank` is `0` on infinite-dimensional spaces, each needs finite-dimensional
+function.  Since `finrank` is `0` on modules of infinite rank, each needs finitely generated
 terms.
 
-* **Weak inequalities.**  `bᵢ ≤ cᵢ` whenever `Kᵢ` is finite-dimensional, which holds for any
-  homological complex and is proved with the other dimension bounds for complexes of vector
-  spaces (`HomologicalComplex.finrank_homology_le_finrank_X`).
-* **Strong inequalities.**  For every `n` such that `K₀, …, Kₙ` are finite-dimensional,
+* **Weak inequalities.**  `bᵢ ≤ cᵢ` whenever `Kᵢ` is finitely generated, which holds for any
+  homological complex and is proved with the other rank bounds for complexes of modules
+  (`HomologicalComplex.finrank_homology_le_finrank_X`).
+* **Strong inequalities.**  For every `n` such that `K₀, …, Kₙ` are finitely generated,
   `bₙ - bₙ₋₁ + ⋯ ± b₀ ≤ cₙ - cₙ₋₁ + ⋯ ± c₀`
   (`ChainComplex.sum_range_neg_one_pow_mul_finrank_homology_le`).
-* **The Morse polynomial identity.**  If `K₀, …, Kₙ` are finite-dimensional and `Kₙ₊₁ ⟶ Kₙ`
+* **The Morse polynomial identity.**  If `K₀, …, Kₙ` are finitely generated and `Kₙ₊₁ ⟶ Kₙ`
   vanishes, then `∑ᵢ₌₀ⁿ cᵢ tⁱ = ∑ᵢ₌₀ⁿ bᵢ tⁱ + (1 + t) Q(t)` in `ℕ[t]`, where `Q(t) = ∑ᵢ₌₀ⁿ⁻¹ qᵢ tⁱ`
   records the ranks of the differentials (`ChainComplex.sum_range_monomial_finrank_X_eq`).
   Without the vanishing hypothesis the identity holds after adding `qₙ tⁿ⁺¹` to the left side
@@ -197,15 +198,15 @@ end TauCeti
 
 section
 
-variable {k : Type u} [DivisionRing k]
+variable {k : Type u} [Ring k] [StrongRankCondition k] [HasRankNullity.{v} k]
 
 namespace ChainComplex
 
 variable (K : ChainComplex (ModuleCat.{v} k) ℕ)
 
-/-- **The strong Morse inequalities.**  If the terms of `K` through degree `n` are
-finite-dimensional, then `bₙ - bₙ₋₁ + ⋯ ± b₀ ≤ cₙ - cₙ₋₁ + ⋯ ± c₀`, where `bᵢ` is the dimension
-of `Hᵢ(K)` and `cᵢ` that of `Kᵢ`.  The difference of the two sides is the rank of `Kₙ₊₁ ⟶ Kₙ`. -/
+/-- **The strong Morse inequalities.**  If the terms of `K` through degree `n` are finitely
+generated, then `bₙ - bₙ₋₁ + ⋯ ± b₀ ≤ cₙ - cₙ₋₁ + ⋯ ± c₀`, where `bᵢ` is the rank of `Hᵢ(K)` and
+`cᵢ` that of `Kᵢ`.  The difference of the two sides is the rank of `Kₙ₊₁ ⟶ Kₙ`. -/
 theorem sum_range_neg_one_pow_mul_finrank_homology_le (n : ℕ)
     (hfinite : ∀ i ≤ n, Module.Finite k (K.X i)) :
     ∑ i ∈ Finset.range (n + 1), (-1 : ℤ) ^ (n - i) * finrank k (K.homology i) ≤
@@ -219,8 +220,8 @@ theorem sum_range_neg_one_pow_mul_finrank_homology_le (n : ℕ)
   linear_combination -(finrank k (LinearMap.range (K.d (n + 1) n).hom) : ℤ) * hsq + hq
 
 /-- **The truncated Morse polynomial identity.**  If the terms of `K` through degree `n` are
-finite-dimensional, then in `ℕ[X]`
-`∑ᵢ₌₀ⁿ cᵢ Xⁱ + qₙ Xⁿ⁺¹ = ∑ᵢ₌₀ⁿ bᵢ Xⁱ + (1 + X) ∑ᵢ₌₀ⁿ qᵢ Xⁱ`, where `cᵢ` is the dimension of `Kᵢ`,
+finitely generated, then in `ℕ[X]`
+`∑ᵢ₌₀ⁿ cᵢ Xⁱ + qₙ Xⁿ⁺¹ = ∑ᵢ₌₀ⁿ bᵢ Xⁱ + (1 + X) ∑ᵢ₌₀ⁿ qᵢ Xⁱ`, where `cᵢ` is the rank of `Kᵢ`,
 `bᵢ` that of `Hᵢ(K)` and `qᵢ` the rank of `Kᵢ₊₁ ⟶ Kᵢ`. -/
 theorem sum_range_monomial_finrank_X_add_monomial_eq (n : ℕ)
     (hfinite : ∀ i ≤ n, Module.Finite k (K.X i)) :
@@ -235,9 +236,9 @@ theorem sum_range_monomial_finrank_X_add_monomial_eq (n : ℕ)
       have := hfinite (i + 1) hi
       K.finrank_X_succ i
 
-/-- **The Morse polynomial identity.**  If the terms of `K` through degree `n` are
-finite-dimensional and the differential `Kₙ₊₁ ⟶ Kₙ` vanishes, then in `ℕ[X]`
-`∑ᵢ₌₀ⁿ cᵢ Xⁱ = ∑ᵢ₌₀ⁿ bᵢ Xⁱ + (1 + X) Q`, where `cᵢ` is the dimension of `Kᵢ`, `bᵢ` that of
+/-- **The Morse polynomial identity.**  If the terms of `K` through degree `n` are finitely
+generated and the differential `Kₙ₊₁ ⟶ Kₙ` vanishes, then in `ℕ[X]`
+`∑ᵢ₌₀ⁿ cᵢ Xⁱ = ∑ᵢ₌₀ⁿ bᵢ Xⁱ + (1 + X) Q`, where `cᵢ` is the rank of `Kᵢ`, `bᵢ` that of
 `Hᵢ(K)`, and `Q = ∑ᵢ₌₀ⁿ⁻¹ qᵢ Xⁱ` with `qᵢ` the rank of `Kᵢ₊₁ ⟶ Kᵢ`: the coefficient of `Xⁱ` in
 `Q` is that rank for `i < n` and zero otherwise. -/
 theorem sum_range_monomial_finrank_X_eq {n : ℕ}

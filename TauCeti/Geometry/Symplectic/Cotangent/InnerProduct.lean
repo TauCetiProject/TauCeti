@@ -46,6 +46,8 @@ primitive exactly when it is exact for the other.
 * `TauCeti.isSymplectomorphism_cotangentInnerEquiv`: it is a symplectomorphism from the standard
   form to the canonical cotangent form.
 * `TauCeti.radialPrimitive_stdSymplecticForm_apply`: `α = -λ_can + (1/2) d⟪x, y⟫`.
+* `LinearIsometryEquiv.cotangent_cotangentInnerEquiv`: through the identification, the linear
+  cotangent lift of a linear isometry equivalence `R` is `(x, y) ↦ (R x, R y)`.
 
 ## References
 
@@ -110,3 +112,25 @@ theorem radialPrimitive_stdSymplecticForm_apply (z v : V × V) :
   ring
 
 end TauCeti
+
+namespace LinearIsometryEquiv
+
+open TauCeti
+
+variable {V W : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+  [NormedAddCommGroup W] [InnerProductSpace ℝ W] [FiniteDimensional ℝ W]
+
+/-- **The linear cotangent lift of an isometry moves position and momentum together.** Identify
+a covector `p` with the vector `y` such that `p = ⟪y, ·⟫` (`TauCeti.cotangentInnerEquiv`). Then the
+linear cotangent lift `(q, p) ↦ (R q, p ∘ R⁻¹)` of a linear isometry equivalence `R` is
+`(x, y) ↦ (R x, R y)`. -/
+@[simp]
+theorem cotangent_cotangentInnerEquiv (R : V ≃ₗᵢ[ℝ] W) (z : V × V) :
+    R.toContinuousLinearEquiv.cotangent (cotangentInnerEquiv z) =
+      cotangentInnerEquiv (Prod.map R R z) := by
+  refine Prod.ext (by simp) (ContinuousLinearMap.ext fun w ↦ ?_)
+  rw [ContinuousLinearEquiv.cotangent_apply_snd_apply, cotangentInnerEquiv_apply_snd_apply,
+    cotangentInnerEquiv_apply_snd_apply, Prod.map_snd, ← R.inner_map_map]
+  exact congrArg _ (R.toContinuousLinearEquiv.apply_symm_apply w)
+
+end LinearIsometryEquiv

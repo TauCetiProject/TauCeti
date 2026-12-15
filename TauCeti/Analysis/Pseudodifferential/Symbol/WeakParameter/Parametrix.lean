@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.FormalComposition
+public import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.Homogeneous
 public import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.Resolvent
 public import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.AsymptoticSum
 import TauCeti.Algebra.BigOperators.NatAntidiagonal
@@ -73,6 +74,9 @@ identities the remainder is stated with the factor `r` in front, as in the recur
 * `TauCeti.WeakParameterSymbol.leftNormalizedResolventParametrix p hp N`,
   `TauCeti.WeakParameterSymbol.rightNormalizedResolventParametrix p hp N`: the truncations
   `Bₙ = ∑_{j < N} qⱼ` of the formal left and right parametrices.
+* `TauCeti.WeakParameterSymbol.remainderTermSum` and
+  `TauCeti.WeakParameterSymbol.sum_range_sum_range_eq_id_add_smul`: the bookkeeping shared by the
+  truncated parametrices, with the remainder `σ` given as the sum of the leftover terms.
 * `exists_sum_coefficient_sharpTerm_leftNormalizedResolventParametrix_eq_add` and
   `exists_sum_coefficient_sharpTerm_rightNormalizedResolventParametrix_eq_add`, in the namespace
   `TauCeti.WeakParameterSymbol`: `∑_{k < K} sharpTerm Bₙ(r) (1 - r p) k = 1 + r σ(r)` and
@@ -85,6 +89,15 @@ identities the remainder is stated with the factor `r` in front, as in the recur
 
 The truncated parametrices follow `TauCeti.ParameterSymbol.leftParametrix` and
 `TauCeti.ParameterSymbol.rightParametrix`.
+
+If `p` is homogeneous of degree `d` at large frequencies, the terms are weakly homogeneous: `qₖ` is
+quasi-homogeneous of degree `-k` under `(ξ, r) ↦ (t ξ, t ^ (-d) r)` above every radius larger
+than that of `p`
+(`TauCeti.WeakParameterSymbol.isQuasiHomogeneousAbove_leftNormalizedResolventTerms`,
+`TauCeti.WeakParameterSymbol.isQuasiHomogeneousAbove_rightNormalizedResolventTerms`), since the
+composition terms of quasi-homogeneous symbols are quasi-homogeneous
+(`TauCeti.WeakParameterSymbol.IsQuasiHomogeneousAbove.sharpTerm`). This follows
+`TauCeti.ParameterSymbol.isQuasiHomogeneousAbove_leftInverseTerms`.
 
 ## References
 
@@ -309,6 +322,80 @@ theorem sum_coefficient_sharpTerm_rightNormalizedResolventTerms {μ : ℝ} {r : 
 
 end Right
 
+/-! ### Quasi-homogeneity of the parametrix -/
+
+section QuasiHomogeneous
+
+omit [CompleteSpace V] in
+/-- The terms of the composition expansion of symbols quasi-homogeneous of degrees `μ'` and `μ`
+above the radius `ρ`: `sharpTerm b a k` is quasi-homogeneous of degree `μ' + μ - k` above every
+larger radius `ρ'`. The radius grows because frequency derivatives are only quasi-homogeneous above
+larger radii. -/
+theorem IsQuasiHomogeneousAbove.sharpTerm {W U : Type*} [NormedAddCommGroup W] [NormedSpace ℂ W]
+    [CompleteSpace W] [NormedAddCommGroup U] [NormedSpace ℂ U] [CompleteSpace U]
+    {m m' μ μ' ρ ρ' : ℝ} {b : WeakParameterSymbol n R W U d m'}
+    {a : WeakParameterSymbol n R V W d m} (hb : b.IsQuasiHomogeneousAbove μ' ρ)
+    (ha : a.IsQuasiHomogeneousAbove μ ρ) (hρ : ρ < ρ') (k : ℕ) :
+    (b.sharpTerm a k).IsQuasiHomogeneousAbove (μ' + μ - k) ρ' := by
+  induction k generalizing m' μ' b μ a ρ with
+  | zero =>
+    rw [sharpTerm_zero]
+    exact (((hb.comp ha).mono hρ.le).inclusion _).congr_degree (by simp)
+  | succ k ih =>
+    rw [sharpTerm_succ]
+    refine (IsQuasiHomogeneousAbove.sum fun j _ => ?_).smul _
+    have hρ₁ : ρ < (ρ + ρ') / 2 := by linarith
+    have hρ₂ : (ρ + ρ') / 2 < ρ' := by linarith
+    exact ((ih (hb.frequencyDeriv hρ₁ j) ((ha.spatialDeriv j).mono hρ₁.le) hρ₂).inclusion
+      _).congr_degree (by push_cast; ring)
+
+variable {p : Symbol n V V d} {hp : p.IsParameterElliptic R} {ρ ρ' : ℝ}
+
+/-- **Quasi-homogeneity of the left parametrix.** If `p` is homogeneous of degree `d` above the
+radius `ρ`, the term `qₖ` of the formal left parametrix of `1 - r p` is quasi-homogeneous of degree
+`-k` above every larger radius `ρ'`. These are the weakly homogeneous terms of Seeley's resolvent
+symbol. -/
+theorem isQuasiHomogeneousAbove_leftNormalizedResolventTerms (hpd : p.IsHomogeneousAbove d ρ)
+    (hρ : ρ < ρ') (k : ℕ) :
+    (leftNormalizedResolventTerms p hp k).IsQuasiHomogeneousAbove (-k) ρ' := by
+  induction k using Nat.strong_induction_on generalizing ρ' with
+  | _ k ih =>
+  rcases k with _ | k
+  · rw [leftNormalizedResolventTerms]
+    exact (((isQuasiHomogeneousAbove_normalizedResolvent hpd).mono hρ.le).inclusion _).congr_degree
+      (by simp)
+  · rw [leftNormalizedResolventTerms]
+    have hρ₁ : ρ < (ρ + ρ') / 2 := by linarith
+    have hρ₂ : (ρ + ρ') / 2 < ρ' := by linarith
+    refine ((IsQuasiHomogeneousAbove.comp (μ' := d - (k + 1 : ℕ))
+      (IsQuasiHomogeneousAbove.sum fun j _ => ?_)
+      ((isQuasiHomogeneousAbove_resolvent hpd).mono hρ.le)).inclusion _).congr_degree (by ring)
+    exact (((ih j j.isLt hρ₁).sharpTerm ((isQuasiHomogeneousAbove_ofSymbol hpd).mono hρ₁.le) hρ₂
+      _).inclusion _).congr_degree (by rw [Nat.cast_sub j.isLt.le]; ring)
+
+/-- **Quasi-homogeneity of the right parametrix.** If `p` is homogeneous of degree `d` above the
+radius `ρ`, the term `qₖ` of the formal right parametrix of `1 - r p` is quasi-homogeneous of degree
+`-k` above every larger radius `ρ'`. -/
+theorem isQuasiHomogeneousAbove_rightNormalizedResolventTerms (hpd : p.IsHomogeneousAbove d ρ)
+    (hρ : ρ < ρ') (k : ℕ) :
+    (rightNormalizedResolventTerms p hp k).IsQuasiHomogeneousAbove (-k) ρ' := by
+  induction k using Nat.strong_induction_on generalizing ρ' with
+  | _ k ih =>
+  rcases k with _ | k
+  · rw [rightNormalizedResolventTerms]
+    exact (((isQuasiHomogeneousAbove_normalizedResolvent hpd).mono hρ.le).inclusion _).congr_degree
+      (by simp)
+  · rw [rightNormalizedResolventTerms]
+    have hρ₁ : ρ < (ρ + ρ') / 2 := by linarith
+    have hρ₂ : (ρ + ρ') / 2 < ρ' := by linarith
+    refine ((IsQuasiHomogeneousAbove.comp (μ := d - (k + 1 : ℕ))
+      ((isQuasiHomogeneousAbove_resolvent hpd).mono hρ.le)
+      (IsQuasiHomogeneousAbove.sum fun j _ => ?_)).inclusion _).congr_degree (by ring)
+    exact ((((isQuasiHomogeneousAbove_ofSymbol hpd).mono hρ₁.le).sharpTerm (ih j j.isLt hρ₁) hρ₂
+      _).inclusion _).congr_degree (by rw [Nat.cast_sub j.isLt.le]; ring)
+
+end QuasiHomogeneous
+
 /-! ### Truncated parametrices -/
 
 section Truncated
@@ -349,44 +436,62 @@ theorem sum_coefficient_sharpTerm_of_coefficient_eq_one_sub_smul_left {μ μ' : 
     smul_sum, sub_eq_add_neg, ContinuousLinearMap.one_def]
   abel
 
-/-- The orders of the remainder terms of the truncated parametrices: for `k = L - j + l`, so that
-`j + k ≥ L`, the frequency order `d - (j + k)` is at most `d - L`. -/
-private theorem remainderTerms_order_le (L j l : ℕ) :
-    d - ((j + (L - j + l) : ℕ) : ℝ) ≤ d - (L : ℝ) := by
-  have : (L : ℝ) ≤ ((j + (L - j + l) : ℕ) : ℝ) := by exact_mod_cast (by omega : L ≤ j + (L - j + l))
-  linarith
+/-- The remainder of the truncated parametrices: for weakly parameter-dependent symbols `σⱼₖ` of
+frequency order `d - (j + k)`, the sum of the `σⱼₖ` with `j < N`, `k < K` and `j + k ≥ min N K`,
+a weakly parameter-dependent symbol of frequency order `d - min N K`. The composition terms of the
+truncated parametrices add up to `1 + r` times it
+(`TauCeti.WeakParameterSymbol.sum_range_sum_range_eq_id_add_smul`). -/
+def remainderTermSum (σ : (j k : ℕ) → WeakParameterSymbol n R V V d (d - ((j + k : ℕ) : ℝ)))
+    (N K : ℕ) : WeakParameterSymbol n R V V d (d - ((min N K : ℕ) : ℝ)) :=
+  ∑ j ∈ range N, ∑ l ∈ range (K - (min N K - j)),
+    inclusion (sub_le_sub_left (Nat.cast_le.2 (by omega)) d) le_rfl (σ j (min N K - j + l))
 
 omit [CompleteSpace V] in
-/-- The bookkeeping shared by the truncated left and right parametrices. Let `σⱼₖ` be weakly
-parameter-dependent symbols of frequency order `d - (j + k)`. There is a weakly
-parameter-dependent symbol `σ` of frequency order `d - min N K` such that for any values `gⱼₖ`
-solving the formal composition equations `∑_{j + k = L} gⱼₖ = δ_{L,0}`, with `gⱼₖ = r σⱼₖ(r)` for
-`j + k ≥ 1`, the sum of the `gⱼₖ` over `j < N`, `k < K` is `1 + r σ(r)`. -/
-private theorem exists_sum_range_sum_range_eq_id_add_smul {N K : ℕ} (hN : N ≠ 0) (hK : K ≠ 0)
-    (σ : (j k : ℕ) → WeakParameterSymbol n R V V d (d - ((j + k : ℕ) : ℝ))) :
-    ∃ σ' : WeakParameterSymbol n R V V d (d - ((min N K : ℕ) : ℝ)),
-      ∀ {r : ℂ} (q : CoordinateSpace n × CoordinateSpace n) {g : ℕ → ℕ → V →L[ℂ] V},
-        (∀ L, ∑ j ∈ range (L + 1), g j (L - j) =
-          if L = 0 then ContinuousLinearMap.id ℂ V else 0) →
-        (∀ j k, j + k ≠ 0 → g j k = r • (σ j k).coefficient q r) →
-        ∑ k ∈ range K, ∑ j ∈ range N, g j k =
-          ContinuousLinearMap.id ℂ V + r • σ'.coefficient q r := by
+/-- The remainder of the truncated parametrices is the sum of the `σⱼₖ` with `j < N`, `k < K` and
+`j + k ≥ min N K`, included into frequency order `d - min N K`. -/
+theorem remainderTermSum_def
+    (σ : (j k : ℕ) → WeakParameterSymbol n R V V d (d - ((j + k : ℕ) : ℝ))) (N K : ℕ) :
+    remainderTermSum σ N K = ∑ j ∈ range N, ∑ l ∈ range (K - (min N K - j)),
+      inclusion (sub_le_sub_left (Nat.cast_le.2 (by omega)) d) le_rfl (σ j (min N K - j + l)) :=
+  (rfl)
+
+omit [CompleteSpace V] in
+/-- The coefficient of the remainder of the truncated parametrices is the sum of those of the
+`σⱼₖ` with `j < N`, `k < K` and `j + k ≥ min N K`. -/
+@[simp]
+theorem coefficient_remainderTermSum
+    (σ : (j k : ℕ) → WeakParameterSymbol n R V V d (d - ((j + k : ℕ) : ℝ))) (N K : ℕ) :
+    (remainderTermSum σ N K).coefficient =
+      ∑ j ∈ range N, ∑ l ∈ range (K - (min N K - j)), (σ j (min N K - j + l)).coefficient := by
+  simp [remainderTermSum, coefficient_sum]
+
+omit [CompleteSpace V] in
+/-- The bookkeeping shared by the truncated parametrices. Let `σⱼₖ` be weakly
+parameter-dependent symbols of frequency order `d - (j + k)`. For any values `gⱼₖ` solving the
+formal composition equations `∑_{j + k = L} gⱼₖ = δ_{L,0}`, with `gⱼₖ = r σⱼₖ(r)` for
+`j + k ≥ 1`, the sum of the `gⱼₖ` over `j < N`, `k < K` is `1 + r σ(r)`, where `σ` is the sum of
+the `σⱼₖ` with `j + k ≥ min N K` (`TauCeti.WeakParameterSymbol.remainderTermSum`). -/
+theorem sum_range_sum_range_eq_id_add_smul {N K : ℕ} (hN : N ≠ 0) (hK : K ≠ 0)
+    (σ : (j k : ℕ) → WeakParameterSymbol n R V V d (d - ((j + k : ℕ) : ℝ))) {r : ℂ}
+    (q : CoordinateSpace n × CoordinateSpace n) {g : ℕ → ℕ → V →L[ℂ] V}
+    (hg : ∀ L, ∑ j ∈ range (L + 1), g j (L - j) =
+      if L = 0 then ContinuousLinearMap.id ℂ V else 0)
+    (hσ : ∀ j k, j + k ≠ 0 → g j k = r • (σ j k).coefficient q r) :
+    ∑ k ∈ range K, ∑ j ∈ range N, g j k =
+      ContinuousLinearMap.id ℂ V + r • (remainderTermSum σ N K).coefficient q r := by
   -- The terms with `j + k ≥ min N K`, each `r` times a symbol of frequency order
   -- `d - (j + k) ≤ d - min N K`.
-  refine ⟨∑ j ∈ range N, ∑ l ∈ range (K - (min N K - j)),
-    inclusion (remainderTerms_order_le (min N K) j l) le_rfl (σ j (min N K - j + l)),
-    fun q g hg hσ ↦ ?_⟩
   rw [sum_comm, Nat.sum_range_sum_range_eq_add _ (min_le_left N K) (min_le_right N K),
     Nat.sum_range_sum_range_sub_eq hg (by omega),
     sum_congr rfl fun j _ ↦ sum_congr rfl fun l _ ↦ hσ j _ (by omega)]
-  simp [coefficient_sum, smul_sum]
+  simp [remainderTermSum, coefficient_sum, smul_sum]
 
 omit [CompleteSpace V] in
 /-- The bookkeeping shared by the parametrices obtained from asymptotic sums `b = Bₖ + c`. If the
 first `K` composition terms with `Bₖ` add up to `1 + r σ(r)`, and those with `c` to
 `c(r) - r ∑_{k < K} τₖ(r)`, then the first `K` composition terms with `b` add up to
 `1 + c(r) + r σ'(r)` for a weakly parameter-dependent symbol `σ'` of frequency order `d - K`. -/
-private theorem exists_sum_add_eq_id_add_add_smul {K : ℕ} {μ : ℝ}
+theorem exists_sum_add_eq_id_add_add_smul {K : ℕ} {μ : ℝ}
     (c : WeakParameterSymbol n R V V d μ)
     (σ : WeakParameterSymbol n R V V d (d - ((min K K : ℕ) : ℝ)))
     (τ : ℕ → WeakParameterSymbol n R V V d (d - (K : ℝ))) :
@@ -503,10 +608,10 @@ theorem exists_sum_coefficient_sharpTerm_leftNormalizedResolventParametrix_eq_ad
           ∑ k ∈ range K,
             (((leftNormalizedResolventParametrix p hp N).toSymbol hr).sharpTerm a k).coefficient q =
             ContinuousLinearMap.id ℂ V + r • σ.coefficient q r := by
-  obtain ⟨σ, hσ⟩ := exists_sum_range_sum_range_eq_id_add_smul hN hK (leftRemainderTerms p hp)
-  refine ⟨σ, fun {μ} {r} hr {a} ha q ↦ ?_⟩
+  refine ⟨remainderTermSum (leftRemainderTerms p hp) N K, fun {μ} {r} hr {a} ha q ↦ ?_⟩
   simp_rw [coefficient_sharpTerm_leftNormalizedResolventParametrix hr]
-  exact hσ q (fun L ↦ sum_coefficient_sharpTerm_leftNormalizedResolventTerms hr ha L q)
+  exact sum_range_sum_range_eq_id_add_smul hN hK _ q
+    (fun L ↦ sum_coefficient_sharpTerm_leftNormalizedResolventTerms hr ha L q)
     fun j k hjk ↦ coefficient_sharpTerm_leftNormalizedResolventTerms_eq_smul hr ha hjk q
 
 /-- **A left parametrix of `1 - r p` in the weakly parametric calculus.** Let `p` be
@@ -646,10 +751,10 @@ theorem exists_sum_coefficient_sharpTerm_rightNormalizedResolventParametrix_eq_a
           ∑ k ∈ range K, (a.sharpTerm
               ((rightNormalizedResolventParametrix p hp N).toSymbol hr) k).coefficient q =
             ContinuousLinearMap.id ℂ V + r • σ.coefficient q r := by
-  obtain ⟨σ, hσ⟩ := exists_sum_range_sum_range_eq_id_add_smul hN hK (rightRemainderTerms p hp)
-  refine ⟨σ, fun {μ} {r} hr {a} ha q ↦ ?_⟩
+  refine ⟨remainderTermSum (rightRemainderTerms p hp) N K, fun {μ} {r} hr {a} ha q ↦ ?_⟩
   simp_rw [coefficient_sharpTerm_rightNormalizedResolventParametrix hr]
-  exact hσ q (fun L ↦ sum_coefficient_sharpTerm_rightNormalizedResolventTerms hr ha L q)
+  exact sum_range_sum_range_eq_id_add_smul hN hK _ q
+    (fun L ↦ sum_coefficient_sharpTerm_rightNormalizedResolventTerms hr ha L q)
     fun j k hjk ↦ coefficient_sharpTerm_rightNormalizedResolventTerms_eq_smul hr ha hjk q
 
 /-- **A right parametrix of `1 - r p` in the weakly parametric calculus.** Let `p` be

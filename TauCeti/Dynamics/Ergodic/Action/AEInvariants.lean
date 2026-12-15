@@ -26,6 +26,12 @@ sets under every parameter: `(m • ·) ⁻¹' s =ᵐ[μ] s` for all `m : M`. Th
 
 * `TauCeti.aeSMulInvariants_le`: it is a sub-σ-algebra of the ambient one.
 * `TauCeti.measurable_aeSMulInvariants_dom`: functions measurable for the invariant σ-algebra.
+* `TauCeti.aeSMulInvariants_le_of_absolutelyContinuous`: it can only grow when `μ` is replaced by
+  an absolutely continuous measure.
+* `TauCeti.aeSMulInvariants_congr_ae`: it depends on `μ` only through its null sets; in particular
+  it does not change when `μ` is multiplied by a nonzero constant
+  (`TauCeti.aeSMulInvariants_smul_measure`), for instance when a finite measure is normalized to a
+  probability.
 * `TauCeti.aestronglyMeasurable_aeSMulInvariants_iff`: for a nonsingular action, an almost
   everywhere strongly measurable function with metrizable values is almost everywhere strongly
   measurable for the invariant σ-algebra exactly when it is almost everywhere fixed by each
@@ -45,6 +51,7 @@ public section
 namespace TauCeti
 
 open MeasureTheory Filter Set
+open scoped ENNReal
 
 variable (M : Type*) {X Y Z : Type*} [SMul M X] [mX : MeasurableSpace X]
 
@@ -69,6 +76,29 @@ theorem measurableSet_aeSMulInvariants {s : Set X} :
     MeasurableSet[aeSMulInvariants M μ] s ↔
       MeasurableSet s ∧ ∀ m : M, (m • ·) ⁻¹' s =ᵐ[μ] s :=
   .rfl
+
+/-- A measure absolutely continuous with respect to `ν` has at least the invariant sets of `ν`. -/
+@[to_additive /-- A measure absolutely continuous with respect to `ν` has at least the invariant
+sets of `ν`. -/]
+theorem aeSMulInvariants_le_of_absolutelyContinuous {ν : Measure X} (h : μ ≪ ν) :
+    aeSMulInvariants M ν ≤ aeSMulInvariants M μ :=
+  fun _ hs ↦ ⟨hs.1, fun m ↦ h.ae_le (hs.2 m)⟩
+
+/-- The invariant σ-algebra depends on the measure only through its null sets. -/
+@[to_additive /-- The invariant σ-algebra depends on the measure only through its null sets. -/]
+theorem aeSMulInvariants_congr_ae {ν : Measure X} (h : ae μ = ae ν) :
+    aeSMulInvariants M μ = aeSMulInvariants M ν := by
+  ext s
+  simp only [measurableSet_aeSMulInvariants, h]
+
+/-- **Normalization.** Multiplying the measure by a nonzero constant does not change the invariant
+σ-algebra. -/
+@[to_additive (attr := simp) aeVAddInvariants_smul_measure
+  /-- **Normalization.** Multiplying the measure by a nonzero constant does not change
+the invariant σ-algebra. -/]
+theorem aeSMulInvariants_smul_measure {c : ℝ≥0∞} (hc : c ≠ 0) :
+    aeSMulInvariants M (c • μ) = aeSMulInvariants M μ :=
+  aeSMulInvariants_congr_ae (Measure.ae_ennreal_smul_measure_eq hc μ)
 
 /-- A function is measurable for the invariant σ-algebra exactly when it is measurable and the
 preimage of every measurable set is invariant up to null sets under every parameter. -/

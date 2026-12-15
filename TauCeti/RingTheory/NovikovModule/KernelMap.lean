@@ -54,6 +54,7 @@ the periods is assumed.
   `TauCeti.NovikovModule.kernelComp_mem`: the composite kernel is supported.
 * `TauCeti.NovikovModule.finite_support_kernelComp`: a composite of kernels with finite outputs
   has finite outputs.
+* `TauCeti.NovikovModule.kernelComp_assoc`: composing kernels with finite outputs is associative.
 * `TauCeti.NovikovModule.kernelMap_kernelMap`: composition of maps is composition of kernels.
 * `TauCeti.NovikovModule.kernelMap_add`, `TauCeti.NovikovModule.kernelMap_zero`: the map is
   additive in the kernel.
@@ -395,6 +396,24 @@ theorem finite_support_kernelComp {p₁ : S₁} (hm : (support (m p₁)).Finite)
   (hm.biUnion fun p₀ _ => hm' p₀).subset fun p₂ h => by
     obtain ⟨p₀, hp₀⟩ : ∃ p₀, m p₁ p₀ * m' p₀ p₂ ≠ 0 := exists_ne_zero_of_finsum_ne_zero h
     exact Set.mem_biUnion (left_ne_zero_of_mul hp₀) (right_ne_zero_of_mul hp₀)
+
+/-- **Associativity of composite kernels.** Composing kernels is associative when the rows of the
+first two kernels are finite combinations; the third kernel is arbitrary. -/
+theorem kernelComp_assoc {S₃ : Type*} {m' : S₀ → S₂ → R} (m'' : S₂ → S₃ → R)
+    (hm : ∀ p, (support (m p)).Finite) (hm' : ∀ p, (support (m' p)).Finite) :
+    kernelComp (kernelComp m m') m'' = kernelComp m (kernelComp m' m'') := by
+  ext p r
+  have hF {g : S₀ → R} (hg : ∀ s, g s ≠ 0 → m p s ≠ 0) : support g ⊆ (hm p).toFinset :=
+    fun s hs ↦ (hm p).mem_toFinset.2 (hg s hs)
+  simp only [kernelComp_apply]
+  rw [finsum_eq_sum_of_support_subset _ (hF fun s ↦ left_ne_zero_of_mul),
+    finsum_congr fun q ↦ by rw [finsum_mul' _ _ ((hm p).subset fun s ↦ left_ne_zero_of_mul),
+      finsum_eq_sum_of_support_subset _ (hF fun s ↦ left_ne_zero_of_mul ∘ left_ne_zero_of_mul)],
+    finsum_sum_comm _ (fun q s ↦ m p s * m' s q * m'' q r) fun s _ ↦
+      (hm' s).subset fun q ↦ right_ne_zero_of_mul ∘ left_ne_zero_of_mul]
+  refine Finset.sum_congr rfl fun s _ ↦ ?_
+  rw [mul_finsum' _ _ ((hm' s).subset fun q ↦ left_ne_zero_of_mul)]
+  simp only [mul_assoc]
 
 /-- **Completed outputs of a composite kernel.** If the output of `m` at `p₁` is a completed
 combination and `m'` is supported, then the output of the composite kernel at `p₁` is a completed

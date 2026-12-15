@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Lattice
 import TauCeti.Geometry.Manifold.Flow.Related
 import TauCeti.Geometry.Manifold.MFDeriv.Localized
+import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.Naturality
 
 /-!
 # Naturality of the period lattice
@@ -46,8 +47,9 @@ Over a common base, with `π₂ ∘ Ψ = π`, the map `Ψ` commutes with the act
 (`IsLagrangianTorusFibration.apply_fiberAction_of_comp_eq`), every period of the first fibration
 is a period of the second (`IsLagrangianTorusFibration.periodLattice_le_of_comp_eq`), and a
 fibrewise symplectomorphism preserves the period lattice
-(`IsLagrangianTorusFibration.periodLattice_eq_of_comp_eq`). Thus the period lattice is an invariant
-of a regular Lagrangian torus fibration up to fibrewise symplectomorphism.
+(`IsLagrangianTorusFibration.periodLattice_eq_of_comp_eq`; for a diffeomorphism,
+`IsLagrangianTorusFibration.periodLattice_eq_of_diffeomorph`). Thus the period lattice is an
+invariant of a regular Lagrangian torus fibration up to fibrewise symplectomorphism.
 
 All declarations are in the namespace
 `TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration`.
@@ -217,5 +219,17 @@ theorem periodLattice_eq_of_comp_eq (h₂ : hσ₂.IsLagrangianTorusFibration J 
     exact this.symm
 
 end SameBase
+
+/-- **Fibrewise symplectic diffeomorphisms preserve the period lattice.** A diffeomorphism `Φ`
+pulling `σ₂` back to `σ`, from one regular Lagrangian torus fibration to another over the same base,
+`π₂ ∘ Φ = π`, identifies their period lattices at every point. This is
+`periodLattice_eq_of_comp_eq` with the surjectivity of the differentials and the injectivity of `Φ`
+supplied by `Φ` being a diffeomorphism. -/
+theorem periodLattice_eq_of_diffeomorph {π₂ : M₂ → B} (Φ : M ≃ₘ⟮I, I₂⟯ M₂)
+    (hΦσ : SmoothForm.mpullback Φ Φ.contMDiff σ₂ = σ) (hπ : π₂ ∘ Φ = π)
+    (h₂ : hσ₂.IsLagrangianTorusFibration J π₂) (b : B) :
+    h₂.periodLattice hσ₂c b = h.periodLattice hσc b :=
+  h.periodLattice_eq_of_comp_eq hσc hσ₂c Φ.contMDiff hΦσ
+    (fun y ↦ (Φ.isInvertible_mfderiv (x := y) (by simp)).surjective) hπ h₂ Φ.injective.injOn
 
 end TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration

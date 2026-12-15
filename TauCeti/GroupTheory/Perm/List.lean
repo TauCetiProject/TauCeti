@@ -12,10 +12,24 @@ import Mathlib.Data.List.NodupEquivFin
 # Permutations as lists
 
 A permutation of `Fin n` can be written in one-line notation as a list containing every element
-of `Fin n` exactly once. This file packages that correspondence as an equivalence.
+of `Fin n` exactly once. This file packages that correspondence as an equivalence, and records
+that the natural-valued one-line notation is a rearrangement of `[0, …, n - 1]`.
+
+## Main declarations
+
+* `TauCeti.permutationWordEquiv`: permutations of `Fin n` correspond to the rearrangements of
+  `List.finRange n`.
+* `Equiv.Perm.ofFn_val_perm_range`: the list `[σ 0, …, σ (n - 1)]` of natural numbers is a
+  permutation of `List.range n`.
 -/
 
 public section
+
+/-- The one-line notation of a permutation of `Fin n`, read as a list of natural numbers, is a
+permutation of `[0, …, n - 1]`. -/
+theorem Equiv.Perm.ofFn_val_perm_range {n : ℕ} (σ : Equiv.Perm (Fin n)) :
+    (List.ofFn fun i => (σ i : ℕ)).Perm (List.range n) := by
+  simpa [List.ofFn_eq_map, Function.comp_def] using σ.map_finRange_perm.map Fin.val
 
 namespace TauCeti
 

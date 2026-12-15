@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Orientation.Basis
 public import TauCeti.LinearAlgebra.Prod
+public import TauCeti.LinearAlgebra.Determinant.Prod
 public import Mathlib.LinearAlgebra.Dimension.Constructions
 public import Mathlib.RingTheory.Finiteness.Prod
 import Mathlib.LinearAlgebra.Dimension.Finrank
@@ -21,7 +22,9 @@ uses relative basis signs and actual product-basis determinants, including empty
 It is compatible with scaling either factor by a unit and with recasting the index types of the
 factors (`Orientation.prod_units_smul_left`, `Orientation.prod_reindex_finCongr`, and their
 one-sided versions), and it determines each factor given the other (`Orientation.prod_inj_left`,
-`Orientation.prod_inj_right`). A zero-dimensional factor contributes only its sign relative to the
+`Orientation.prod_inj_right`). Two products agree exactly when their first factors agree if and
+only if their second factors do (`Orientation.prod_eq_prod_iff`), since reversing both factors
+preserves the product. A zero-dimensional factor contributes only its sign relative to the
 empty basis: the product is the other factor carried into `E × F`
 (`Orientation.reindex_prod_of_left_eq_zero`, `Orientation.reindex_prod_of_right_eq_zero`).
 
@@ -187,29 +190,36 @@ theorem prod_neg_neg (o : Orientation R E (Fin m)) (p : Orientation R F (Fin n))
   rw [prod_neg_left, prod_neg_right]
   exact neg_neg (prod o p hm hn)
 
+/-- Two product orientations agree exactly when their first factors agree if and only if their
+second factors do: changing one factor reverses the product, changing both preserves it. -/
+theorem prod_eq_prod_iff {o o' : Orientation R E (Fin m)} {p p' : Orientation R F (Fin n)}
+    (hm : Module.finrank R E = m) (hn : Module.finrank R F = n) :
+    prod o p hm hn = prod o' p' hm hn ↔ (o = o' ↔ p = p') := by
+  -- Both pairs of factors are `±` the orientations of a pair of bases.
+  obtain ⟨b⟩ : Nonempty (Basis (Fin m) R E) := ⟨Module.finBasisOfFinrankEq R E hm⟩
+  obtain ⟨c⟩ : Nonempty (Basis (Fin n) R F) := ⟨Module.finBasisOfFinrankEq R F hn⟩
+  have hb := Module.Ray.ne_neg_self b.orientation
+  have hc := Module.Ray.ne_neg_self c.orientation
+  have hneg (x : Orientation R (E × F) (Fin (m + n))) : - -x = x := neg_neg x
+  rcases b.orientation_eq_or_eq_neg o with rfl | rfl <;>
+    rcases b.orientation_eq_or_eq_neg o' with rfl | rfl <;>
+    rcases c.orientation_eq_or_eq_neg p with rfl | rfl <;>
+    rcases c.orientation_eq_or_eq_neg p' with rfl | rfl <;>
+    simp [hneg, hb, hc, hb.symm, hc.symm, (Module.Ray.ne_neg_self _).symm, Module.Ray.ne_neg_self]
+
 /-- The product orientation determines its first factor. -/
 @[simp]
 theorem prod_inj_left {o o' : Orientation R E (Fin m)} (p : Orientation R F (Fin n))
     (hm : Module.finrank R E = m) (hn : Module.finrank R F = n) :
     prod o p hm hn = prod o' p hm hn ↔ o = o' := by
-  refine ⟨fun h ↦ ?_, fun h ↦ h ▸ rfl⟩
-  -- Both factors are `±` the orientation of one basis, and `prod` reverses with the factor.
-  obtain ⟨b⟩ : Nonempty (Basis (Fin m) R E) := ⟨Module.finBasisOfFinrankEq R E hm⟩
-  rcases b.orientation_eq_or_eq_neg o with rfl | rfl <;>
-    rcases b.orientation_eq_or_eq_neg o' with rfl | rfl <;>
-    simp_all [prod_neg_left, Module.Ray.ne_neg_self, (Module.Ray.ne_neg_self _).symm]
+  simpa using prod_eq_prod_iff (o := o) (o' := o') (p := p) (p' := p) hm hn
 
 /-- The product orientation determines its second factor. -/
 @[simp]
 theorem prod_inj_right (o : Orientation R E (Fin m)) {p p' : Orientation R F (Fin n)}
     (hm : Module.finrank R E = m) (hn : Module.finrank R F = n) :
     prod o p hm hn = prod o p' hm hn ↔ p = p' := by
-  refine ⟨fun h ↦ ?_, fun h ↦ h ▸ rfl⟩
-  -- Both factors are `±` the orientation of one basis, and `prod` reverses with the factor.
-  obtain ⟨c⟩ : Nonempty (Basis (Fin n) R F) := ⟨Module.finBasisOfFinrankEq R F hn⟩
-  rcases c.orientation_eq_or_eq_neg p with rfl | rfl <;>
-    rcases c.orientation_eq_or_eq_neg p' with rfl | rfl <;>
-    simp_all [prod_neg_right, Module.Ray.ne_neg_self, (Module.Ray.ne_neg_self _).symm]
+  simpa using prod_eq_prod_iff (o := o) (o' := o) (p := p) (p' := p') hm hn
 
 /-- Scaling the first factor by a unit scales the product orientation. -/
 @[simp]

@@ -8,6 +8,7 @@ module
 public import TauCeti.Dynamics.Billiard.ConvexTable.ChordLength
 public import TauCeti.Dynamics.Billiard.ConvexTable.Exit
 import Mathlib.Analysis.Calculus.Deriv.Prod
+import TauCeti.Dynamics.Billiard.ConvexTable.Smooth
 
 /-!
 # Exactness of the billiard ball map of a convex table
@@ -23,7 +24,10 @@ of `cos δ₁ ds₁ − cos δ ds`:
   for every table of class `C¹`;
 * `∂_s (L(s, F₁(s, δ))) = cos δ₁ ∂_s F₁ − cos δ` whenever `F₁(·, δ)` is differentiable at `s`
   (`TauCeti.ConvexTable.hasDerivAt_chordLength_exitParam_left`). For a table of class `C²` it is
-  differentiable there by `TauCeti.ConvexTable.contDiffOn_billiardLift`.
+  differentiable there, with `∂_s F₁ = (κ(s) L − sin δ) / sin δ₁`
+  (`TauCeti.ConvexTable.hasDerivAt_exitParam_left`), which gives
+  `∂_s (L(s, F₁(s, δ))) = cos δ₁ (κ(s) L − sin δ) / sin δ₁ − cos δ`
+  (`TauCeti.ConvexTable.hasDerivAt_chordLength_exitParam_left_of_two_le`).
 
 Here `F₁(s, δ)` is the exit parameter `TauCeti.ConvexTable.exitParam s δ`, which is the first
 coordinate of the lift on the strip `0 < δ < π` (`TauCeti.ConvexTable.billiardLift_fst`): the
@@ -101,6 +105,17 @@ theorem hasDerivAt_chordLength_exitParam_left {s δ d : ℝ} (hδ : δ ∈ Ioo 0
     Real.cos δ • ContinuousLinearMap.fst ℝ ℝ ℝ) (1, d) =
       Real.cos (T.billiardLift (s, δ)).2 * d - Real.cos δ by simp] at h
   exact h
+
+/-- **Exactness in the base point for tables of class `C²`.** On the strip `0 < δ < π`,
+`∂_s (L(s, F₁(s, δ))) = cos δ₁ (κ(s) L − sin δ) / sin δ₁ − cos δ`, where `κ` is the curvature,
+`L = |γ(s₁) − γ(s)|` and `(s₁, δ₁)` the billiard lift of `(s, δ)`. -/
+theorem hasDerivAt_chordLength_exitParam_left_of_two_le (hk : 2 ≤ k) {s δ : ℝ}
+    (hδ : δ ∈ Ioo 0 Real.pi) :
+    HasDerivAt (fun s' => T.chordLength s' (T.exitParam s' δ))
+      (Real.cos (T.billiardLift (s, δ)).2 *
+          ((T.curvature s * ‖T (T.billiardLift (s, δ)).1 - T s‖ - Real.sin δ) /
+            Real.sin (T.billiardLift (s, δ)).2) - Real.cos δ) s :=
+  T.hasDerivAt_chordLength_exitParam_left hδ (T.hasDerivAt_exitParam_left hk hδ)
 
 end ConvexTable
 

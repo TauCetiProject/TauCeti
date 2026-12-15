@@ -84,6 +84,14 @@ theorem range_coe_smul (u : unitary (E →L[𝕜] E)) (P : grassmannian 𝕜 E k
       (P : E →L[𝕜] E).range.map (u : E →L[𝕜] E).toLinearMap :=
   (Unitary.linearIsometryEquiv u).range_coe_grassmannianCongr_apply P
 
+/-- **A unitary moves the line spanned by `w` to the line spanned by `u w`.** -/
+theorem smul_spanLine (u : unitary (E →L[𝕜] E)) (w : E) (hw : w ≠ 0) :
+    u • spanLine 𝕜 w hw = spanLine 𝕜 ((u : E →L[𝕜] E) w)
+      (by rw [← norm_ne_zero_iff, Unitary.norm_map]; exact norm_ne_zero_iff.2 hw) :=
+  ext_range (by
+    rw [range_coe_smul, range_coe_spanLine, range_coe_spanLine, Submodule.map_span,
+      Set.image_singleton, ContinuousLinearMap.coe_coe])
+
 /-- The unitary group of `E` acts continuously on `G(E, k)`: the conjugation
 `(u, P) ↦ u P u*` is jointly continuous. -/
 instance instContinuousSMulUnitary :

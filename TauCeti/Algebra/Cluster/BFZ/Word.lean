@@ -5,212 +5,305 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Finset.Max
+public import Mathlib.Data.Fintype.Sigma
 public import Mathlib.Data.Fintype.Basic
+import Mathlib.Data.List.TakeDrop
 
 /-!
-# Successors and exchangeable positions of BFZ double words
+# Vertices of a BFZ double word
 
-A signed letter is the usual pair of a simple index and a Boolean sign: true is positive.
-The word is preceded by the negative simple indices in reverse order. Positions are stored
-in increasing order as `Fin (r + w.length)`, so the prefix represents `-r,…,-1` and the word
-represents `1,…,w.length`. The successor is the least later position with the same absolute
-simple index. Its value is `⊤` when there is no later occurrence, representing the terminal
-index `w.length + 1` in the BFZ convention.
+A double word is a list of letters in `I ⊕ I`, with `Sum.inl` positive and `Sum.inr` negative.
+A vertex of colour `i` and level `n` lies immediately after the `n`-th letter of colour `i`,
+counting both signs. The level-zero vertex of each colour is the initial boundary.
 
-An exchangeable position must be in the actual word and have a genuine successor. This
-combinatorics applies to arbitrary signed words; no reducedness hypothesis is needed.
-In the BFZ seed construction, these positions index seed variables, while exchangeable positions
-index the mutable variables and the columns of the extended exchange matrix.
+The prefix ending at a vertex recovers its order among the word letters and its signed
+letter. Each initial boundary has empty prefix and represents a negative letter of its
+own colour. Comparisons in the exchange matrix only involve the order of two vertices
+when at least one lies in the actual word, so the boundaries need no order among themselves.
 
 ## References
 
 * A. Berenstein, S. Fomin and A. Zelevinsky, *Cluster algebras III: Upper bounds and double
-  Bruhat cells*, Duke Mathematical Journal 126 (2005), §2.2, preceding Definition 2.2.
+  Bruhat cells*, Duke Mathematical Journal 126 (2005), §2.2.
 -/
 
 public section
 
 namespace List
 
-variable {r : ℕ}
+variable {I : Type*} [DecidableEq I]
 
-/-- Read a signed word with the negative simple-index prefix `-r,…,-1`. -/
-def bfzLetter (w : List (Fin r × Bool)) (k : Fin (r + w.length)) : Fin r × Bool :=
-  if h : (k : ℕ) < r then ((⟨k, h⟩ : Fin r).rev, false)
-  else w.get ⟨(k : ℕ) - r, by omega⟩
+/-- Count letters of the given simple index, including both signs. -/
+def bfzColorCount (w : List (I ⊕ I)) (i : I) : ℕ :=
+  (w.map (Sum.elim id id)).count i
 
-/-- Explicit reading rule for prefix and actual-word positions. -/
-theorem bfzLetter_def (w : List (Fin r × Bool)) (k : Fin (r + w.length)) :
-    bfzLetter w k = if h : (k : ℕ) < r then ((⟨k, h⟩ : Fin r).rev, false)
-      else w.get ⟨(k : ℕ) - r, by omega⟩ := by rfl
-
-/-- The prefix is the reversed list of negative simple indices. -/
 @[simp]
-theorem bfzLetter_castAdd (w : List (Fin r × Bool)) (k : Fin r) :
-    bfzLetter w (k.castAdd w.length) = (k.rev, false) := by
-  simp [bfzLetter, k.isLt]
+theorem bfzColorCount_nil (i : I) : ([] : List (I ⊕ I)).bfzColorCount i = 0 := by
+  simp [bfzColorCount]
 
-/-- Among prefix positions, each colour occurs only at its canonical reversed index. -/
-theorem bfzLetter_fst_eq_iff_of_lt (w : List (Fin r × Bool)) (i : Fin r)
-    {k : Fin (r + w.length)} (hk : (k : ℕ) < r) :
-    (bfzLetter w k).1 = i ↔ k = i.rev.castAdd w.length := by
-  rw [bfzLetter_def, dite_eq_left hk, Fin.rev_eq_iff]
-  simp only [Fin.ext_iff, Fin.val_castAdd]
-
-/-- The actual word follows the prefix without changing its letters. -/
 @[simp]
-theorem bfzLetter_natAdd (w : List (Fin r × Bool)) (k : Fin w.length) :
-    bfzLetter w (k.natAdd r) = w.get k := by
-  simp [bfzLetter]
+theorem bfzColorCount_cons (w : List (I ⊕ I)) (l : I ⊕ I) (i : I) :
+    (l :: w).bfzColorCount i = w.bfzColorCount i + if Sum.elim id id l = i then 1 else 0 := by
+  by_cases h : Sum.elim id id l = i <;> simp [bfzColorCount, h]
 
-/-- Convert the ordered storage position to its nonzero signed BFZ position label. -/
-def bfzPositionLabel (w : List (Fin r × Bool)) (k : Fin (r + w.length)) : ℤ :=
-  if (k : ℕ) < r then (k : ℤ) - r else (k : ℤ) - r + 1
-
-/-- Explicit conversion rule for negative prefix and positive word labels. -/
-theorem bfzPositionLabel_def (w : List (Fin r × Bool)) (k : Fin (r + w.length)) :
-    bfzPositionLabel w k = if (k : ℕ) < r then (k : ℤ) - r else (k : ℤ) - r + 1 := by rfl
-
-/-- Prefix positions have exactly the negative labels `-r,…,-1`. -/
 @[simp]
-theorem bfzPositionLabel_castAdd (w : List (Fin r × Bool)) (k : Fin r) :
-    bfzPositionLabel w (k.castAdd w.length) = (k : ℤ) - r := by
-  simp [bfzPositionLabel, k.isLt]
+theorem bfzColorCount_append (u v : List (I ⊕ I)) (i : I) :
+    (u ++ v).bfzColorCount i = u.bfzColorCount i + v.bfzColorCount i := by
+  simp [bfzColorCount]
 
-/-- Actual word positions have their usual one-based positive labels. -/
+/-- Extending a prefix can only increase the number of letters of a given colour. -/
+theorem bfzColorCount_le_of_prefix {u v : List (I ⊕ I)} (h : u <+: v) (i : I) :
+    u.bfzColorCount i ≤ v.bfzColorCount i :=
+  (h.map (Sum.elim id id)).count_le i
+
+/-- At each colour the levels range from zero to the total number of letters of that colour. -/
+@[ext]
+structure BfzVertex (w : List (I ⊕ I)) where
+  /-- The simple index of the vertex. -/
+  color : I
+  /-- The number of letters of this colour up to the vertex. -/
+  level : ℕ
+  /-- The word contains enough letters to reach this level. -/
+  level_le : level ≤ w.bfzColorCount color
+
+/-- The initial (level-zero) boundary vertex of colour `i` in `w`. -/
+def bfzLeftBoundary (w : List (I ⊕ I)) (i : I) : w.BfzVertex :=
+  ⟨i, 0, Nat.zero_le _⟩
+
 @[simp]
-theorem bfzPositionLabel_natAdd (w : List (Fin r × Bool)) (k : Fin w.length) :
-    bfzPositionLabel w (k.natAdd r) = (k : ℤ) + 1 := by
-  have hword : ¬ r + (k : ℕ) < r := by omega
-  simp [bfzPositionLabel, hword]
-  omega
+theorem color_bfzLeftBoundary (w : List (I ⊕ I)) (i : I) :
+    (w.bfzLeftBoundary i).color = i := (rfl)
 
-/-- Actual word positions are exactly those with positive BFZ labels. -/
 @[simp]
-theorem bfzPositionLabel_pos_iff (w : List (Fin r × Bool)) (k : Fin (r + w.length)) :
-    0 < bfzPositionLabel w k ↔ r ≤ (k : ℕ) := by
-  unfold bfzPositionLabel
-  split_ifs <;> omega
+theorem level_bfzLeftBoundary (w : List (I ⊕ I)) (i : I) :
+    (w.bfzLeftBoundary i).level = 0 := (rfl)
 
-/-- The signed BFZ labels preserve the order of the storage positions, skipping zero. -/
-theorem bfzPositionLabel_strictMono (w : List (Fin r × Bool)) :
-    StrictMono (bfzPositionLabel w) := by
-  intro i j hij
-  unfold bfzPositionLabel
-  split_ifs <;> omega
+/-- The final boundary vertex of colour `i` in `w`. -/
+def bfzRightBoundary (w : List (I ⊕ I)) (i : I) : w.BfzVertex :=
+  ⟨i, w.bfzColorCount i, le_rfl⟩
 
-/-- No storage position denotes the omitted position zero. -/
 @[simp]
-theorem bfzPositionLabel_ne_zero (w : List (Fin r × Bool)) (k : Fin (r + w.length)) :
-    bfzPositionLabel w k ≠ 0 := by
-  unfold bfzPositionLabel
-  split_ifs <;> omega
+theorem color_bfzRightBoundary (w : List (I ⊕ I)) (i : I) :
+    (w.bfzRightBoundary i).color = i := (rfl)
 
-/-- The least later occurrence of the same absolute simple index, or the terminal sentinel. -/
-def bfzSuccessor (w : List (Fin r × Bool)) (k : Fin (r + w.length)) :
-    WithTop (Fin (r + w.length)) :=
-  (Finset.univ.filter fun l ↦ k < l ∧ (bfzLetter w l).1 = (bfzLetter w k).1).min
-
-/-- A genuine successor has the same absolute index and occurs strictly later. -/
-theorem lt_and_bfzLetter_fst_eq_of_bfzSuccessor_eq (w : List (Fin r × Bool))
-    {k l : Fin (r + w.length)} (h : bfzSuccessor w k = l) :
-    k < l ∧ (bfzLetter w l).1 = (bfzLetter w k).1 := by
-  simpa [bfzSuccessor] using Finset.mem_of_min h
-
-/-- The successor is no later than any later occurrence of its absolute index. -/
-theorem bfzSuccessor_le (w : List (Fin r × Bool)) {k l : Fin (r + w.length)}
-    (hkl : k < l) (hletter : (bfzLetter w l).1 = (bfzLetter w k).1) :
-    bfzSuccessor w k ≤ l :=
-  Finset.min_le (by simp [hkl, hletter])
-
-/-- Exact characterization of a genuine successor, including its minimality. -/
 @[simp]
-theorem bfzSuccessor_eq_iff (w : List (Fin r × Bool)) (k l : Fin (r + w.length)) :
-    bfzSuccessor w k = l ↔ k < l ∧ (bfzLetter w l).1 = (bfzLetter w k).1 ∧
-      ∀ j, k < j → (bfzLetter w j).1 = (bfzLetter w k).1 → l ≤ j := by
+theorem level_bfzRightBoundary (w : List (I ⊕ I)) (i : I) :
+    (w.bfzRightBoundary i).level = w.bfzColorCount i := (rfl)
+
+instance {w : List (I ⊕ I)} : DecidableEq w.BfzVertex := fun u v ↦
+  decidable_of_iff (u.color = v.color ∧ u.level = v.level) BfzVertex.ext_iff.symm
+
+instance (w : List (I ⊕ I)) [Fintype I] : Fintype w.BfzVertex :=
+  Fintype.ofEquiv (Σ i : I, Fin (w.bfzColorCount i + 1))
+    { toFun := fun ⟨i, n⟩ ↦ ⟨i, n, Nat.le_of_lt_succ n.isLt⟩
+      invFun := fun v ↦ ⟨v.color, ⟨v.level, Nat.lt_succ_of_le v.level_le⟩⟩
+      left_inv := fun _ ↦ rfl
+      right_inv := fun _ ↦ rfl }
+
+private def takeThroughColor (i : I) : List (I ⊕ I) → ℕ → List (I ⊕ I)
+  | _, 0 => []
+  | [], _ + 1 => []
+  | l :: w, n + 1 => l :: takeThroughColor i w (if Sum.elim id id l = i then n else n + 1)
+
+private theorem takeThroughColor_prefix (w : List (I ⊕ I)) (i : I) (n : ℕ) :
+    takeThroughColor i w n <+: w := by
+  induction w generalizing n with
+  | nil => cases n <;> simp [takeThroughColor]
+  | cons l w ih => cases n <;> simp [takeThroughColor, ih]
+
+private theorem bfzColorCount_takeThroughColor (w : List (I ⊕ I)) (i : I) {n : ℕ}
+    (hn : n ≤ w.bfzColorCount i) : (takeThroughColor i w n).bfzColorCount i = n := by
+  induction w generalizing n with
+  | nil => simp_all [takeThroughColor]
+  | cons l w ih =>
+    cases n with
+    | zero => simp [takeThroughColor]
+    | succ n =>
+      rw [bfzColorCount_cons] at hn
+      by_cases hl : Sum.elim id id l = i
+      · simp [takeThroughColor, hl, ih (n := n) (by simpa [hl] using hn)]
+      · simp [takeThroughColor, hl, ih (n := n + 1) (by simpa [hl] using hn)]
+
+private theorem length_takeThroughColor_le_of_le_count_take (w : List (I ⊕ I)) (i : I)
+    {n m : ℕ} (h : n ≤ (w.take m).bfzColorCount i) :
+    (takeThroughColor i w n).length ≤ m := by
+  induction w generalizing n m with
+  | nil => cases n <;> simp_all [takeThroughColor]
+  | cons l w ih =>
+    cases n with
+    | zero => simp [takeThroughColor]
+    | succ n =>
+      cases m with
+      | zero => simp at h
+      | succ m =>
+        rw [take_succ_cons, bfzColorCount_cons] at h
+        by_cases hl : Sum.elim id id l = i
+        · simp [takeThroughColor, hl, ih (n := n) (m := m) (by simpa [hl] using h)]
+        · simp [takeThroughColor, hl, ih (n := n + 1) (m := m) (by simpa [hl] using h)]
+
+namespace BfzVertex
+
+variable {w : List (I ⊕ I)}
+
+/-- The shortest prefix that contains as many letters of the vertex's colour as its level. -/
+def wordPrefix (v : w.BfzVertex) : List (I ⊕ I) :=
+  takeThroughColor v.color w v.level
+
+/-- The vertex prefix is a prefix of the double word. -/
+theorem wordPrefix_isPrefix (v : w.BfzVertex) : v.wordPrefix <+: w :=
+  takeThroughColor_prefix w v.color v.level
+
+@[simp]
+theorem bfzColorCount_wordPrefix (v : w.BfzVertex) : v.wordPrefix.bfzColorCount v.color = v.level :=
+  bfzColorCount_takeThroughColor w v.color v.level_le
+
+/-- A prefix reaches the vertex exactly when it contains enough letters of that colour. -/
+theorem wordPrefix_isPrefix_iff (v : w.BfzVertex) {p : List (I ⊕ I)} (hp : p <+: w) :
+    v.wordPrefix <+: p ↔ v.level ≤ p.bfzColorCount v.color := by
+  refine ⟨fun h ↦ v.bfzColorCount_wordPrefix ▸ bfzColorCount_le_of_prefix h _, fun h ↦ ?_⟩
+  apply prefix_of_prefix_length_le v.wordPrefix_isPrefix hp
+  apply length_takeThroughColor_le_of_le_count_take
+  rwa [← prefix_iff_eq_take.mp hp]
+
+@[simp]
+theorem wordPrefix_eq_nil_iff (v : w.BfzVertex) : v.wordPrefix = [] ↔ v.level = 0 := by
   constructor
   · intro h
-    obtain ⟨hkl, hletter⟩ := lt_and_bfzLetter_fst_eq_of_bfzSuccessor_eq w h
-    refine ⟨hkl, hletter, fun j hkj hj ↦ ?_⟩
-    exact WithTop.coe_le_coe.mp (h ▸ bfzSuccessor_le w hkj hj)
-  · rintro ⟨hkl, hletter, hmin⟩
-    apply le_antisymm (bfzSuccessor_le w hkl hletter)
-    apply Finset.le_min
-    intro j hj
-    have hj' : k < j ∧ (bfzLetter w j).1 = (bfzLetter w k).1 := by simpa using hj
-    exact WithTop.coe_le_coe.mpr (hmin j hj'.1 hj'.2)
+    simpa [h] using v.bfzColorCount_wordPrefix.symm
+  · intro h
+    exact (prefix_nil.mp ((v.wordPrefix_isPrefix_iff nil_prefix).mpr (by simp [h])))
 
-/-- No occurrence of the same absolute index lies strictly between a position and its successor. -/
-theorem bfzLetter_fst_ne_of_bfzSuccessor_eq_of_lt_of_lt (w : List (Fin r × Bool))
-    {k l j : Fin (r + w.length)} (h : bfzSuccessor w k = l) (hkj : k < j) (hjl : j < l) :
-    (bfzLetter w j).1 ≠ (bfzLetter w k).1 := by
-  intro hj
-  exact (not_le_of_gt hjl) (((bfzSuccessor_eq_iff w k l).mp h).2.2 j hkj hj)
+/-- The vertex prefix is nonempty exactly when the vertex has positive level. -/
+theorem wordPrefix_length_pos_iff (v : w.BfzVertex) :
+    0 < v.wordPrefix.length ↔ 0 < v.level := by
+  rw [List.length_pos_iff_ne_nil, ne_eq, wordPrefix_eq_nil_iff, Nat.pos_iff_ne_zero]
 
-/-- A genuine occurrence has at most one immediate predecessor of the same absolute index. -/
-theorem eq_of_bfzSuccessor_eq_coe (w : List (Fin r × Bool))
-    {k l j : Fin (r + w.length)} (hk : bfzSuccessor w k = j) (hl : bfzSuccessor w l = j) :
-    k = l := by
-  obtain ⟨hkj, hjk, hkmin⟩ := (bfzSuccessor_eq_iff w k j).mp hk
-  obtain ⟨hlj, hjl, hlmin⟩ := (bfzSuccessor_eq_iff w l j).mp hl
-  rcases lt_trichotomy k l with hkl | hkl | hlk
-  · exact False.elim ((not_le_of_gt hlj) (hkmin l hkl (hjl.symm.trans hjk)))
-  · exact hkl
-  · exact False.elim ((not_le_of_gt hkj) (hlmin k hlk (hjk.symm.trans hjl)))
+/-- The vertex at the end of a nonempty prefix, with level counted through its last letter. -/
+def ofPrefix (p : List (I ⊕ I)) (l : I ⊕ I) (h : p ++ [l] <+: w) : w.BfzVertex :=
+  ⟨Sum.elim id id l, p.bfzColorCount (Sum.elim id id l) + 1,
+    by simpa using bfzColorCount_le_of_prefix h (Sum.elim id id l)⟩
 
-/-- Terminal successors are exactly last occurrences of an absolute simple index. -/
 @[simp]
-theorem bfzSuccessor_eq_top_iff (w : List (Fin r × Bool)) (k : Fin (r + w.length)) :
-    bfzSuccessor w k = ⊤ ↔ ∀ l, k < l → (bfzLetter w l).1 ≠ (bfzLetter w k).1 := by
-  simp only [bfzSuccessor, Finset.min_eq_top, Finset.filter_eq_empty_iff, Finset.mem_univ,
-    true_implies, not_and]
+theorem color_ofPrefix (p : List (I ⊕ I)) (l : I ⊕ I) (h : p ++ [l] <+: w) :
+    (ofPrefix p l h).color = Sum.elim id id l := by
+  rfl
 
-/-- An exchangeable position belongs to the actual word and has a genuine successor. -/
-def IsBfzExchangeable (w : List (Fin r × Bool)) (k : Fin (r + w.length)) : Prop :=
-  r ≤ (k : ℕ) ∧ bfzSuccessor w k ≠ ⊤
-
-/-- Decide exchangeability, in particular for filtering the finite set of mutable positions. -/
-instance (w : List (Fin r × Bool)) (k : Fin (r + w.length)) : Decidable (IsBfzExchangeable w k) :=
-  inferInstanceAs (Decidable (r ≤ (k : ℕ) ∧ bfzSuccessor w k ≠ ⊤))
-
-/-- Exchangeability means being an actual word position with a later equal absolute index. -/
 @[simp]
-theorem isBfzExchangeable_iff (w : List (Fin r × Bool)) (k : Fin (r + w.length)) :
-    IsBfzExchangeable w k ↔ r ≤ (k : ℕ) ∧
-      ∃ l, k < l ∧ (bfzLetter w l).1 = (bfzLetter w k).1 := by
-  simp [IsBfzExchangeable, bfzSuccessor_eq_top_iff, not_forall]
+theorem level_ofPrefix (p : List (I ⊕ I)) (l : I ⊕ I) (h : p ++ [l] <+: w) :
+    (ofPrefix p l h).level = p.bfzColorCount (Sum.elim id id l) + 1 := by
+  rfl
 
-/-- Negative prefix positions are always frozen. -/
-theorem not_isBfzExchangeable_castAdd (w : List (Fin r × Bool)) (k : Fin r) :
-    ¬ IsBfzExchangeable w (k.castAdd w.length) := by
-  intro h
-  exact (Nat.not_le_of_gt k.isLt) h.1
-
-/-- A terminal occurrence is frozen even if its signed letter is positive. -/
-theorem not_isBfzExchangeable_of_bfzSuccessor_eq_top (w : List (Fin r × Bool))
-    {k : Fin (r + w.length)} (h : bfzSuccessor w k = ⊤) : ¬ IsBfzExchangeable w k :=
-  fun hk ↦ hk.2 h
-
-/-- Finite set of the mutable BFZ seed positions. -/
-def bfzExchangeablePositions (w : List (Fin r × Bool)) : Finset (Fin (r + w.length)) :=
-  Finset.univ.filter (IsBfzExchangeable w)
-
-/-- Membership in the mutable-position finset is exactly exchangeability. -/
 @[simp]
-theorem mem_bfzExchangeablePositions (w : List (Fin r × Bool)) (k : Fin (r + w.length)) :
-    k ∈ bfzExchangeablePositions w ↔ IsBfzExchangeable w k := by
-  simp [bfzExchangeablePositions]
+theorem wordPrefix_ofPrefix (p : List (I ⊕ I)) (l : I ⊕ I) (h : p ++ [l] <+: w) :
+    (ofPrefix p l h).wordPrefix = p ++ [l] := by
+  let v := ofPrefix p l h
+  have hp : v.wordPrefix <+: p ++ [l] := (v.wordPrefix_isPrefix_iff h).mpr (by simp [v])
+  by_contra hne
+  have hlt : v.wordPrefix.length < (p ++ [l]).length :=
+    lt_of_le_of_ne hp.length_le (fun he ↦ hne (hp.eq_of_length he))
+  have hle : v.wordPrefix.length ≤ p.length := Nat.lt_succ_iff.mp (by simpa using hlt)
+  have hc := (v.wordPrefix_isPrefix_iff ((prefix_append p [l]).trans h)).mp
+    (prefix_of_prefix_length_le hp (prefix_append p [l]) hle)
+  exact (Nat.not_succ_le_self _) hc
 
-/-- The identity double word has no mutable positions, in every rank. -/
+/-- The ending letter has the vertex's colour. At the initial boundary it is negative. -/
+def letter (v : w.BfzVertex) : I ⊕ I :=
+  v.wordPrefix.getLast?.getD (.inr v.color)
+
+/-- At the initial boundary the letter is negative. -/
 @[simp]
-theorem bfzExchangeablePositions_nil : bfzExchangeablePositions ([] : List (Fin r × Bool)) = ∅ := by
-  ext k
-  simp only [mem_bfzExchangeablePositions, Finset.notMem_empty, iff_false]
-  intro h
-  have hk := k.isLt
-  have hr := h.1
-  simp only [List.length_nil, Nat.add_zero] at hk
+theorem letter_of_level_eq_zero (v : w.BfzVertex) (h : v.level = 0) :
+    v.letter = Sum.inr v.color := by
+  simp [letter, (v.wordPrefix_eq_nil_iff).mpr h]
+
+@[simp]
+theorem letter_ofPrefix (p : List (I ⊕ I)) (l : I ⊕ I) (h : p ++ [l] <+: w) :
+    (ofPrefix p l h).letter = l := by
+  simp [letter]
+
+/-- A vertex with nonempty prefix ends at the last letter of its word prefix. -/
+theorem letter_eq_getLast_wordPrefix (v : w.BfzVertex) (h : v.wordPrefix ≠ []) :
+    v.letter = v.wordPrefix.getLast h := by
+  simp [letter, getLast?_eq_some_getLast h]
+
+/-- A positive-level vertex prefix splits into its initial part and ending letter. -/
+theorem dropLast_wordPrefix_append_letter (v : w.BfzVertex) (h : 0 < v.level) :
+    v.wordPrefix.dropLast ++ [v.letter] = v.wordPrefix := by
+  have hne : v.wordPrefix ≠ [] := by simp [h.ne']
+  rw [v.letter_eq_getLast_wordPrefix hne, dropLast_append_getLast hne]
+
+/-- A nonempty vertex prefix ends in a letter of the vertex's colour. -/
+theorem color_eq_of_getLast?_wordPrefix (v : w.BfzVertex) {l : I ⊕ I}
+    (hl : v.wordPrefix.getLast? = some l) : Sum.elim id id l = v.color := by
+  have hsplit : v.wordPrefix.dropLast ++ [l] = v.wordPrefix :=
+    dropLast_append_getLast? l (by simp [hl])
+  have hp : v.wordPrefix.dropLast <+: w := (dropLast_prefix _).trans v.wordPrefix_isPrefix
+  by_contra hc
+  have hcount : v.wordPrefix.dropLast.bfzColorCount v.color = v.level := by
+    calc
+      _ = (v.wordPrefix.dropLast ++ [l]).bfzColorCount v.color := by simp [hc]
+      _ = v.level := by rw [hsplit, bfzColorCount_wordPrefix]
+  have h := ((v.wordPrefix_isPrefix_iff hp).mpr hcount.ge).length_le
+  have hn : v.wordPrefix ≠ [] := by rintro he; simp [he] at hl
+  rw [length_dropLast] at h
+  have := length_pos_iff.mpr hn
   omega
 
+@[simp]
+theorem color_letter (v : w.BfzVertex) : Sum.elim id id v.letter = v.color := by
+  cases h : v.wordPrefix.getLast? with
+  | none => simp [letter, h]
+  | some l => simpa [letter, h] using v.color_eq_of_getLast?_wordPrefix h
+
+/-- A positive-level vertex with prefix length `a + 1` ends at letter `a` of the word. -/
+theorem letter_of_wordPrefix_length_eq (v : w.BfzVertex) (hv : 0 < v.level)
+    {a : Fin w.length} (hlen : v.wordPrefix.length = a.val + 1) :
+    v.letter = w[a] := by
+  rw [Fin.getElem_fin, v.letter_eq_getLast_wordPrefix (by simp [hv.ne']), getLast_eq_getElem]
+  have ha : v.wordPrefix.length - 1 < v.wordPrefix.length := by omega
+  simpa only [hlen, Nat.add_sub_cancel] using v.wordPrefix_isPrefix.getElem ha
+
+/-- A positive-level vertex with prefix length `a + 1` has the colour of letter `a`. -/
+theorem color_of_wordPrefix_length_eq (v : w.BfzVertex) (hv : 0 < v.level)
+    {a : Fin w.length} (hlen : v.wordPrefix.length = a.val + 1) :
+    v.color = Sum.elim id id w[a] := by
+  rw [← v.color_letter, v.letter_of_wordPrefix_length_eq hv hlen]
+
+/-- The prefix length strictly orders the levels of any fixed colour. -/
+theorem wordPrefix_length_lt_iff_of_color_eq {u v : w.BfzVertex} (h : u.color = v.color) :
+    u.wordPrefix.length < v.wordPrefix.length ↔ u.level < v.level := by
+  suffices v.wordPrefix.length ≤ u.wordPrefix.length ↔ v.level ≤ u.level by
+    simpa only [not_le] using not_congr this
+  have hv := v.wordPrefix_isPrefix_iff u.wordPrefix_isPrefix
+  rw [← h, u.bfzColorCount_wordPrefix] at hv
+  refine ⟨fun hle ↦ hv.mp ?_, fun hle ↦ (hv.mpr hle).length_le⟩
+  exact prefix_of_prefix_length_le v.wordPrefix_isPrefix u.wordPrefix_isPrefix hle
+
+/-- A positive-level vertex is determined by the length of its prefix. -/
+theorem eq_of_wordPrefix_length_eq {u v : w.BfzVertex} (hu : 0 < u.level)
+    (h : u.wordPrefix.length = v.wordPrefix.length) : u = v := by
+  have hp := prefix_of_prefix_length_le u.wordPrefix_isPrefix v.wordPrefix_isPrefix h.le
+  have he := hp.eq_of_length h
+  have hne : u.wordPrefix ≠ [] := fun hn ↦ hu.ne' ((u.wordPrefix_eq_nil_iff).mp hn)
+  obtain ⟨l, hl⟩ := Option.ne_none_iff_exists'.mp (fun hl ↦ hne (getLast?_eq_none_iff.mp hl))
+  have hcolor := (u.color_eq_of_getLast?_wordPrefix hl).symm.trans
+    (v.color_eq_of_getLast?_wordPrefix (he ▸ hl))
+  apply BfzVertex.ext hcolor
+  rw [← u.bfzColorCount_wordPrefix, ← v.bfzColorCount_wordPrefix, he, hcolor]
+
+/-- Vertices of different colours have different prefix lengths when the second vertex has
+positive level. -/
+theorem wordPrefix_length_ne_of_color_ne {u v : w.BfzVertex} (hv : 0 < v.level)
+    (h : u.color ≠ v.color) : u.wordPrefix.length ≠ v.wordPrefix.length :=
+  fun heq ↦ h (congrArg BfzVertex.color (eq_of_wordPrefix_length_eq hv heq.symm).symm)
+
+/-- A positive-level vertex is recovered by `ofPrefix` from its prefix and ending letter. -/
+@[simp]
+theorem ofPrefix_dropLast_wordPrefix (v : w.BfzVertex) (h : 0 < v.level) :
+    ofPrefix v.wordPrefix.dropLast v.letter
+      ((v.dropLast_wordPrefix_append_letter h).symm ▸ v.wordPrefix_isPrefix) = v := by
+  apply eq_of_wordPrefix_length_eq (by simp)
+  rw [wordPrefix_ofPrefix, v.dropLast_wordPrefix_append_letter h]
+
+end BfzVertex
 end List

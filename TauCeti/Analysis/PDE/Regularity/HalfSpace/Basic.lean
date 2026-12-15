@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Regularity.Basic
-import TauCeti.Analysis.Distribution.TestFunction.Integral
 import TauCeti.Analysis.InnerProductSpace.HalfSpace
 import TauCeti.Analysis.InnerProductSpace.OrthogonalSpanSingleton
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Sum
+import TauCeti.Analysis.PDE.Ellipticity.Regularity
 import TauCeti.Analysis.PDE.Regularity.DifferentiatedEquation
 import TauCeti.Analysis.Sobolev.Leibniz
 import TauCeti.Analysis.Sobolev.W1p.Symmetry
@@ -45,7 +45,7 @@ weak derivative in `L²(Ω)` along a direction `τ` parallel to the hyperplane, 
 the `H²` result applies to it: the third derivatives of `u` with at least one tangential direction
 lie in `L²(Ω)`. The induction on the order, `H^{m+2}` regularity for data in `H^m(Ω)` and
 coefficients of class `C^{m+1}` with bounded derivatives, including `u ∈ H³(Ω)` for
-`f ∈ H¹(Ω)`, is in `TauCeti.Analysis.PDE.Regularity.HalfSpace.HigherOrder`.
+`f ∈ H¹(Ω)`, is in `TauCeti.Analysis.PDE.Regularity.HalfSpace.HigherOrder.Basic`.
 
 ## The argument
 
@@ -87,7 +87,10 @@ and tangential parts.
 * `TauCeti.PDE.UniformlyEllipticOn.exists_lowerOrder_eq_of_mapsTo`: on such a domain the solution
   lies in `W^{2,2}(Ω)`.
 * `TauCeti.PDE.UniformlyEllipticOn.exists_norm_le_hasWeakLineDerivOn_gradient_of_halfSpace` and
-  `TauCeti.PDE.UniformlyEllipticOn.exists_lowerOrder_eq_of_halfSpace`: the case of a half-space.
+  `TauCeti.PDE.UniformlyEllipticOn.exists_lowerOrder_eq_of_halfSpace`: the half-space case.
+* `TauCeti.PDE.UniformlyEllipticOn.exists_lowerOrder_eq_and_norm_le_of_mapsTo` and
+  `TauCeti.PDE.UniformlyEllipticOn.exists_lowerOrder_eq_and_norm_le_of_halfSpace`: the corresponding
+  second-order graph norm bounds.
 * `TauCeti.PDE.UniformlyEllipticOn.exists_hasWeakLineDerivOn_w1p_of_mapsTo` and its half-space
   case `TauCeti.PDE.UniformlyEllipticOn.exists_hasWeakLineDerivOn_w1p_of_halfSpace`: every first
   derivative of the solution lies in `H¹(Ω)`.
@@ -188,13 +191,12 @@ private theorem setIntegral_energyFormH1_split
 
 omit [DecidableEq ι] in
 /-- **The equation gives a normal derivative.** Let `u ∈ H¹(Ω)` satisfy `a(u, φ) = ∫_Ω f φ` for
-every test function `φ`, where `a` is the energy form of a coefficient field continuous on `Ω`.
+every test function `φ`, where `a` is the energy form of the coefficient field.
 Let `ν' = ν / ‖ν‖²` and let `P` be the orthogonal projection onto the subspace `(ℝ ∙ ν)ᗮ`
 orthogonal to `ν`. If each product `aⁱʲ ∂ⱼu` has a weak derivative `Gᵢⱼ` in the tangential
 direction `P eᵢ`, then `∑ⱼ ⟪ν', a eⱼ⟫ ∂ⱼu` has the weak derivative `-(f + ∑ᵢⱼ Gᵢⱼ)` in the
 direction `ν`. -/
 private theorem hasWeakLineDerivOn_sum_smul_inner_gradient
-    (ha : ∀ p q, ContinuousOn (fun x => matrixBilinearForm (a x) p q) Omega)
     {f : Lp ℝ 2 (mu.restrict Omega)} {U : W1p mu Omega 2}
     (hU : ∀ φ : 𝓓(Omega, ℝ), energyFormH1 a 0 0 U (W1p.ofTestFunctionₗ mu Omega 2 φ) =
       ∫ x in Omega, f x * φ x ∂mu)
@@ -209,12 +211,12 @@ private theorem hasWeakLineDerivOn_sum_smul_inner_gradient
   set b := EuclideanSpace.basisFun ι ℝ
   set ν' : EuclideanSpace ℝ ι := (‖ν‖ ^ 2)⁻¹ • ν
   set P := (ℝ ∙ ν)ᗮ.starProjection
-  have hΩ : IsLocallyClosed (Omega : Set (EuclideanSpace ℝ ι)) := Omega.isOpen.isLocallyClosed
+  -- The weak derivatives already give local integrability in each basis direction.
   have hloc : ∀ p j, LocallyIntegrableOn (fun x => matrixBilinearForm (a x) p (b j) •
       ⟪W1p.gradient U x, b j⟫_ℝ) Omega mu := fun p j => by
-    have h := ((W1p.hasWeakFDerivOn U).hasWeakLineDerivOn (b j)).locallyIntegrableOn_deriv
-    simp only [innerSL_apply_apply] at h
-    exact h.continuousOn_smul hΩ (ha p (b j))
+    simp_rw [← sum_inner_mul_matrixBilinearForm p (b j), Finset.sum_smul, mul_smul]
+    exact locallyIntegrableOn_finsetSum Finset.univ fun i _ =>
+      (hG i j).locallyIntegrableOn.smul ⟪p, b i⟫_ℝ
   have hW := locallyIntegrableOn_finsetSum Finset.univ fun j _ => hloc ν' j
   have hGloc : LocallyIntegrableOn (fun x => ∑ i, ∑ j, G i j x) Omega mu :=
     locallyIntegrableOn_finsetSum Finset.univ fun i _ =>
@@ -232,7 +234,16 @@ private theorem hasWeakLineDerivOn_sum_smul_inner_gradient
     (hG i j).integral_lineDeriv_smul_eq_neg_integral_smul φ
   have hIG : ∀ i j, Integrable (fun x => (φ : EuclideanSpace ℝ ι → ℝ) x • G i j x) mu :=
     fun i j => φ.integrable_smul (hG i j).locallyIntegrableOn_deriv
-  have hR := TestFunction.neg_integral_smul_neg_add_eq φ hfloc hIG
+  have hR : -∫ x, (φ : EuclideanSpace ℝ ι → ℝ) x • -(f x + ∑ i, ∑ j, G i j x) ∂mu =
+      (∫ x in Omega, f x * φ x ∂mu) +
+        ∑ i, ∑ j, ∫ x, (φ : EuclideanSpace ℝ ι → ℝ) x • G i j x ∂mu := by
+    simp only [smul_neg, integral_neg, neg_neg, smul_add]
+    rw [integral_add (φ.integrable_smul hfloc) (φ.integrable_smul hGloc),
+      ← setIntegral_smul_eq_integral_smul φ]
+    refine congrArg₂ (· + ·) (by simp only [smul_eq_mul, mul_comm]) ?_
+    simp only [Finset.smul_sum]
+    rw [integral_finsetSum _ fun i _ => integrable_finsetSum _ fun j _ => hIG i j]
+    exact Finset.sum_congr rfl fun i _ => integral_finsetSum _ fun j _ => hIG i j
   rw [hR, ← heq]
   simp only [b, P] at htan ⊢
   simp only [htan, Finset.sum_neg_distrib]
@@ -396,8 +407,7 @@ private theorem exists_norm_le_hasWeakLineDerivOn_inner_gradient_normal
       h.choose_spec.2
   have hGD : ∀ i j, ‖G i j‖ ≤ D := fun i j => (hGn i j).trans (by
     simp only [hb, mul_one, one_mul, D]
-    have := mul_le_mul_of_nonneg_left (hPb i) hgK
-    linarith)
+    linarith only [mul_le_mul_of_nonneg_left (hPb i) hgK])
   -- The terms `Tⱼ = ∂_e (⟪e, a eⱼ⟫ ∂_{P eⱼ}u)`, each of norm at most `D`, where weak derivatives
   -- commute: `∂_e ∂_{P eⱼ}u = ∂_{P eⱼ} ∂_e u`.
   choose T hTn hT using fun j =>
@@ -409,12 +419,9 @@ private theorem exists_norm_le_hasWeakLineDerivOn_inner_gradient_normal
     simp only [hν']
     simp only [he, hb, mul_one, D]
     have h1 := mul_le_mul_of_nonneg_left (mul_le_of_le_one_left hM (hPb j)) ha.upper_nonneg
-    have h2 := mul_le_mul_of_nonneg_left (hPb j) hgK
-    linarith)
+    linarith only [h1, mul_le_mul_of_nonneg_left (hPb j) hgK])
   -- The normal derivative of `W = ∑ⱼ ⟪e, a eⱼ⟫ ∂ⱼu`, from the equation.
-  have hW := hasWeakLineDerivOn_sum_smul_inner_gradient
-    (fun p q => (lipschitzOnWith_matrixBilinearForm_apply_apply hK p q).continuousOn)
-    hU (G := fun i j => G i j) hG
+  have hW := hasWeakLineDerivOn_sum_smul_inner_gradient hU (G := fun i j => G i j) hG
   -- Subtracting the tangential parts leaves `⟪e, a e⟫ ∂_e u`, whose derivative is `R`.
   have hnormal : ∀ x, ∑ j, matrixBilinearForm (a x) ((‖e‖ ^ 2)⁻¹ • e) (b j) •
         ⟪W1p.gradient U x, b j⟫_ℝ -
@@ -598,13 +605,52 @@ theorem UniformlyEllipticOn.exists_norm_le_hasWeakLineDerivOn_gradient_of_mapsTo
         ((Fintype.card ι + 2) ^ 2 * (1 + Lam / lam) * M) := by gcongr
     _ = _ := by simp only [M]; ring
 
+/-- The second-order Sobolev norm on a tangentially invariant open set is controlled by
+the first-order norm and scalar forcing. The constant sums the bounds for Hessian entries. -/
+theorem UniformlyEllipticOn.exists_lowerOrder_eq_and_norm_le_of_mapsTo (hν : ν ≠ 0)
+    (hΩ : ∀ τ, ⟪τ, ν⟫_ℝ = 0 → ∀ t : ℝ, MapsTo (· + t • τ) Omega Omega)
+    (ha : UniformlyEllipticOn Omega a lam Lam)
+    (hK : LipschitzOnWith K (fun x => matrixBilinearForm (a x)) Omega)
+    {f : Lp ℝ 2 (mu.restrict Omega)} {u : W1p0 mu Omega 2}
+    (hu : IsWeakSolutionDirichlet a 0 0 f u) :
+    ∃ U : Wkp mu Omega 2 2, Wkp.lowerOrder 1 U = (u : W1p mu Omega 2) ∧
+      ‖U‖ ≤ ‖u‖ + (Fintype.card ι : ℝ) ^ 2 * (Fintype.card ι + 2) ^ 2 *
+        (1 + Lam / lam) * ((‖f‖ + K * ‖u‖) / lam) := by
+  let b := EuclideanSpace.basisFun ι ℝ
+  choose G hGnorm hG using fun i j =>
+    ha.exists_norm_le_hasWeakLineDerivOn_gradient_of_mapsTo hν hΩ hK hu (b j) (b i)
+  obtain ⟨U, hU⟩ := W1p.exists_lowerOrder_eq_of_forall_hasWeakLineDerivOn
+    (u : W1p mu Omega 2) b fun i j => ⟨G i j, hG i j⟩
+  have hHess := Wkp.norm_iteratedGradient_one_le_sum U b (g := G) (by simpa only [hU] using hG)
+  have hlam := ha.pos
+  have hLam : 0 ≤ Lam := hlam.le.trans ha.le
+  have hentry (i j : ι) : ‖G i j‖ ≤ (Fintype.card ι + 2) ^ 2 * (1 + Lam / lam) *
+      ((‖f‖ + K * ‖u‖) / lam) := by
+    refine (hGnorm i j).trans ?_
+    have hb (k : ι) : ‖b k‖ = 1 := by simp [b]
+    rw [hb, hb, one_mul, one_mul]
+    gcongr
+    exact W1p.norm_gradient_le _
+  refine ⟨U, hU, ?_⟩
+  calc
+    ‖U‖ ≤ ‖Wkp.lowerOrder 1 U‖ + ‖Wkp.iteratedGradient 1 U‖ :=
+      Wkp.norm_le_norm_lowerOrder_add_norm_iteratedGradient 1 U
+    _ ≤ ‖u‖ + ∑ i, ∑ j, ‖G i j‖ := by
+      rw [hU]
+      exact add_le_add_right hHess _
+    _ ≤ _ := by
+      refine add_le_add_right ((Finset.sum_le_sum fun i _ =>
+        Finset.sum_le_sum fun j _ => hentry i j).trans_eq ?_) _
+      simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+      ring
+
 /-- **`H²` regularity up to the boundary.** Let `ν ≠ 0` and let `Ω` be mapped into itself by every
 translation orthogonal to `ν`, as a half-space `{x | c < ⟪x, ν⟫}` or a slab is. Let `a` be
 uniformly elliptic and bounded on `Ω`, with `x ↦ a(x)` Lipschitz on `Ω` as a bilinear form, and
 let `u ∈ H¹₀(Ω)` be a weak solution of `-∂ᵢ(aⁱʲ ∂ⱼu) = f` with `f ∈ L²(Ω)`, that is, of the
 Dirichlet problem with zero boundary values. Then `u` is the first-order part of an element of
 `W^{2,2}(Ω)`: its second weak derivatives lie in `L²(Ω)` up to the boundary. The quantitative
-form is `TauCeti.PDE.UniformlyEllipticOn.exists_norm_le_hasWeakLineDerivOn_gradient_of_mapsTo`. -/
+form is `TauCeti.PDE.UniformlyEllipticOn.exists_lowerOrder_eq_and_norm_le_of_mapsTo`. -/
 theorem UniformlyEllipticOn.exists_lowerOrder_eq_of_mapsTo (hν : ν ≠ 0)
     (hΩ : ∀ τ, ⟪τ, ν⟫_ℝ = 0 → ∀ t : ℝ, MapsTo (· + t • τ) Omega Omega)
     (ha : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
@@ -612,10 +658,7 @@ theorem UniformlyEllipticOn.exists_lowerOrder_eq_of_mapsTo (hν : ν ≠ 0)
     {f : Lp ℝ 2 (mu.restrict Omega)} {u : W1p0 mu Omega 2}
     (hu : IsWeakSolutionDirichlet a 0 0 f u) :
     ∃ U : Wkp mu Omega 2 2, Wkp.lowerOrder 1 U = (u : W1p mu Omega 2) :=
-  W1p.exists_lowerOrder_eq_of_forall_hasWeakLineDerivOn _ (EuclideanSpace.basisFun ι ℝ)
-    fun _ _ => by
-      obtain ⟨G, -, hG⟩ := ha.exists_norm_le_hasWeakLineDerivOn_gradient_of_mapsTo hν hΩ hK hu _ _
-      exact ⟨G, hG⟩
+  (ha.exists_lowerOrder_eq_and_norm_le_of_mapsTo hν hΩ hK hu).imp fun _ h => h.1
 
 /-- **The global `H²` estimate up to the boundary of a half-space.** Let `Ω = {x | c < ⟪x, ν⟫}`
 with `ν ≠ 0`, let `a` be uniformly elliptic and bounded on `Ω` with constants `λ` and `Λ`, with
@@ -640,6 +683,20 @@ theorem UniformlyEllipticOn.exists_norm_le_hasWeakLineDerivOn_gradient_of_halfSp
   ha.exists_norm_le_hasWeakLineDerivOn_gradient_of_mapsTo hν
     (fun _ hτ => TauCeti.mapsTo_add_smul_of_halfSpace hΩ hτ) hK hu y w
 
+/-- Second-order Sobolev norm control on a half-space. The first-order part is exactly the
+original weak solution, and the norm bound depends on its norm and the scalar forcing norm. -/
+theorem UniformlyEllipticOn.exists_lowerOrder_eq_and_norm_le_of_halfSpace (hν : ν ≠ 0)
+    (hΩ : ∀ x, x ∈ Omega ↔ c < ⟪x, ν⟫_ℝ)
+    (ha : UniformlyEllipticOn Omega a lam Lam)
+    (hK : LipschitzOnWith K (fun x => matrixBilinearForm (a x)) Omega)
+    {f : Lp ℝ 2 (mu.restrict Omega)} {u : W1p0 mu Omega 2}
+    (hu : IsWeakSolutionDirichlet a 0 0 f u) :
+    ∃ U : Wkp mu Omega 2 2, Wkp.lowerOrder 1 U = (u : W1p mu Omega 2) ∧
+      ‖U‖ ≤ ‖u‖ + (Fintype.card ι : ℝ) ^ 2 * (Fintype.card ι + 2) ^ 2 *
+        (1 + Lam / lam) * ((‖f‖ + K * ‖u‖) / lam) :=
+  ha.exists_lowerOrder_eq_and_norm_le_of_mapsTo hν
+    (fun _ hτ => TauCeti.mapsTo_add_smul_of_halfSpace hΩ hτ) hK hu
+
 /-- **`H²` regularity up to the boundary of a half-space.** Let `Ω = {x | c < ⟪x, ν⟫}` with
 `ν ≠ 0`, let `a` be uniformly elliptic and bounded on `Ω`, with `x ↦ a(x)` Lipschitz on `Ω` as a
 bilinear form, and let `u ∈ H¹₀(Ω)` be a weak solution of `-∂ᵢ(aⁱʲ ∂ⱼu) = f` with
@@ -654,8 +711,7 @@ theorem UniformlyEllipticOn.exists_lowerOrder_eq_of_halfSpace (hν : ν ≠ 0)
     {f : Lp ℝ 2 (mu.restrict Omega)} {u : W1p0 mu Omega 2}
     (hu : IsWeakSolutionDirichlet a 0 0 f u) :
     ∃ U : Wkp mu Omega 2 2, Wkp.lowerOrder 1 U = (u : W1p mu Omega 2) :=
-  ha.exists_lowerOrder_eq_of_mapsTo hν
-    (fun _ hτ => TauCeti.mapsTo_add_smul_of_halfSpace hΩ hτ) hK hu
+  (ha.exists_lowerOrder_eq_and_norm_le_of_halfSpace hν hΩ hK hu).imp fun _ h => h.1
 
 omit [DecidableEq ι] in
 /-- The forcing term `g + ∑ᵢⱼ (∂ᵢ∂_τaⁱʲ ∂ⱼu + ∂_τaⁱʲ ∂ᵢ∂ⱼu)` of the equation differentiated along

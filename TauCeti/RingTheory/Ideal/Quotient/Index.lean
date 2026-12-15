@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RingTheory.Ideal.Quotient.Index
 import Mathlib.Data.SetLike.Fintype
-import TauCeti.Algebra.Module.Submodule.Quotient
+import TauCeti.Algebra.Module.Submodule.Quotient.Basic
 
 /-!
 # Submodules between a module and an ideal multiple

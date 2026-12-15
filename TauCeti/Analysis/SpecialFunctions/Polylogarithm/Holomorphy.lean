@@ -44,6 +44,10 @@ polylogarithms. In weight one the domain `{z | 1 - z ∈ Complex.slitPlane}` is 
   `TauCeti.Polylog.mul_deriv_polylog_add_one`, `TauCeti.Polylog.deriv_polylog_add_one`, and
   `TauCeti.Polylog.hasDerivAt_polylog_add_one`): the Euler differential recursion on the principal
   domain (and its quotient form away from `0`).
+* `TauCeti.Polylog.hasDerivAt_polylog_ofReal_re` and
+  `TauCeti.Polylog.hasDerivAt_polylog_two_ofReal_re`: on the real line left of the cut and away
+  from `0`, `x ↦ Re Liₙ(x)` has derivative `Re Liₙ₋₁(x) / x`, which is `-log (1 - x) / x` in weight
+  two.
 * `TauCeti.Polylog.mul_deriv_polylog_comp_const_mul_pow`: the Euler recursion composed with a
   monomial `w ↦ c * w ^ m`, which scales by `m`.
 * `TauCeti.Polylog.intervalIntegrable_polylog_div`, `TauCeti.Polylog.polylog_eq_integral`, and
@@ -174,6 +178,22 @@ complex derivative `polylog n z / z`. -/
 theorem hasDerivAt_polylog_add_one (n : ℤ) {z : ℂ} (hz : 1 - z ∈ Complex.slitPlane) (hz0 : z ≠ 0) :
     HasDerivAt (polylog (n + 1)) (polylog n z / z) z := by
   simpa only [add_sub_cancel_right] using hasDerivAt_polylog (n + 1) hz hz0
+
+/-- On the real line left of the cut `[1, ∞)` and away from `0`, the real part of `polylog n` has
+real derivative `Re (polylog (n - 1) x) / x`. -/
+theorem hasDerivAt_polylog_ofReal_re (n : ℤ) {x : ℝ} (hx : x < 1) (hx0 : x ≠ 0) :
+    HasDerivAt (fun y : ℝ ↦ (polylog n y).re) ((polylog (n - 1) x).re / x) x := by
+  have hslit : 1 - (x : ℂ) ∈ Complex.slitPlane :=
+    (Complex.one_sub_mem_slitPlane_iff _).2 ⟨Or.inr (by simpa using hx.le), by exact_mod_cast hx.ne⟩
+  simpa using (hasDerivAt_polylog n hslit (by exact_mod_cast hx0)).real_of_complex
+
+/-- **The derivative of the real dilogarithm.** On the real line left of the cut `[1, ∞)` and away
+from `0`, `x ↦ Re Li₂(x)` has derivative `-log (1 - x) / x`. -/
+theorem hasDerivAt_polylog_two_ofReal_re {x : ℝ} (hx : x < 1) (hx0 : x ≠ 0) :
+    HasDerivAt (fun y : ℝ ↦ (polylog 2 y).re) (-Real.log (1 - x) / x) x := by
+  have hre : (polylog (2 - 1) (x : ℂ)).re = -Real.log (1 - x) := by
+    simpa using congrArg (- ·) (Complex.log_ofReal_re (1 - x))
+  simpa only [hre] using hasDerivAt_polylog_ofReal_re 2 hx hx0
 
 /-- Under composition with a monomial `w ↦ c * w ^ m` whose value at `z` lies in the principal
 domain, the Euler differential operator `z ↦ z * deriv · z` multiplies `polylog n` by `m` and

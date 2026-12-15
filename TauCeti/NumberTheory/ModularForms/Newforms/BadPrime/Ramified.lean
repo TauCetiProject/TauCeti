@@ -72,7 +72,7 @@ theorem sq_norm_qExpansion_coeff_prime_of_not_factorsThrough (f : Newform N k) (
   have hUc : heckeUCuspNat k p hp hpN f.conj.toCuspForm = starRingEnd ℂ a • f.conj.toCuspForm := by
     rw [f.conj.heckeUCuspNat_eq_qExpansion_coeff_smul hp hpN, qExpansion_conj,
       PowerSeries.coeff_map]
-  have hc : c ≠ 0 := norm_ne_zero_iff.mp (f.norm_frickePseudoEigenvalue.symm ▸ one_ne_zero)
+  have hc : c ≠ 0 := f.frickePseudoEigenvalue_ne_zero
   -- both sides of `U_p 𝒲_N U_p f = p ^ (k - 1) 𝒲_N f` are multiples of `f_ρ`
   have hlhs : heckeUCuspNat k p hp hpN (normalizedFrickeOperatorCusp k
       (heckeUCuspNat k p hp hpN f.toCuspForm)) = (a * c * starRingEnd ℂ a) • f.conj.toCuspForm := by

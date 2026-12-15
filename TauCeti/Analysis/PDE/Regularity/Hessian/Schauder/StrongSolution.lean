@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.PDE.Regularity.Hessian.MeanOscillation
 public import TauCeti.MeasureTheory.Function.PreciseRepresentative
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Multilinear
-import TauCeti.Analysis.Matrix.Contraction
+import TauCeti.Analysis.PDE.Ellipticity.Contraction
 import TauCeti.Analysis.Sobolev.W1p.GradientMeanOscillation
 import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
 import TauCeti.Analysis.SpecificLimits.CampanatoIteration

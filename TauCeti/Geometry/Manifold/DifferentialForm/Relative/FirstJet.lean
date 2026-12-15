@@ -242,7 +242,7 @@ theorem _root_.Diffeomorph.exists_isSmoothForm_mextDeriv_eq_sub_mpullback
         ((isSmoothBundleForm_def 1 _).mpr (hβ₀.of_le hr').contMDiff),
       mextDeriv_vectorBundlePoincareHomotopy (hη₀.of_le hr')
         (hη.of_le hr' |>.mextDeriv_mpullback_eq_zero hclosed (Φ.contMDiff.of_le h2)),
-      mpullback_sub, mpullback_symm_mpullback hn0, ← mpullback_comp (hZ.comp hp) hd,
+      map_sub, mpullback_symm_mpullback hn0, ← mpullback_comp (hZ.comp hp) hd,
       ← mpullback_comp hds (hd.comp (hZ.comp hp))]
     -- Both retractions are `Φ ∘ 0 ∘ π ∘ Φ⁻¹`, associated differently.
     simp only [Function.comp_assoc]
@@ -273,7 +273,7 @@ theorem _root_.Diffeomorph.mpullback_retraction_eq_zero
   have hiΦ := (Φ.contMDiff.comp (contMDiff_zeroSection ℝ V (IB := IB) (F := FV))).mdifferentiable
     hn
   rw [← Function.comp_assoc (Φ : TotalSpace FV V → M) (zeroSection FV V),
-    mpullback_comp (hp.comp (Φ.symm.mdifferentiable hn)) hiΦ, hi, mpullback_zero]
+    mpullback_comp (hp.comp (Φ.symm.mdifferentiable hn)) hiΦ, hi, map_zero]
 
 /-- **The relative Poincaré lemma on a tube**, for forms restricting to zero on the core. Let `Φ`
 be a `C^n` diffeomorphism from the total space of a `C^n` vector bundle onto `M`, such as a

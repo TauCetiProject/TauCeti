@@ -6,7 +6,7 @@ Authors: Chris Birkbeck, The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.UpperHalfPlane.MoebiusAction
-public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ConjJ
+public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ConjJ.Basic
 import TauCeti.Algebra.Field.LinearFractional
 
 /-!
@@ -49,6 +49,8 @@ unfolded by hand.
   matrix, generalizing Mathlib's `ModularGroup.sl_moeb`.
 * `Matrix.SpecialLinearGroup.map_intCastRingHom_smul`: an integral matrix acts on `ℍ` as its
   image in `SL(2, ℝ)`.
+* `UpperHalfPlane.coe_specialLinearGroup_int_apply`: an integral matrix `!![a, b; c, d]` acts on
+  `ℍ ⊆ ℂ` by `τ ↦ (aτ + b) / (cτ + d)`, its entries cast from `ℤ`.
 * `UpperHalfPlane.num_mul`, `UpperHalfPlane.moebius_mul`: off the real line, the numerator of a
   raw Möbius transformation is a cocycle like `UpperHalfPlane.denom_cocycle`, so raw Möbius
   transformations compose like their matrices; `UpperHalfPlane.moebius_im_ne_zero`: they keep
@@ -127,6 +129,12 @@ theorem _root_.Matrix.SpecialLinearGroup.mapGL_smul {R : Type*} [CommRing R] [Al
 theorem _root_.Matrix.SpecialLinearGroup.map_intCastRingHom_smul (g : SL(2, ℤ)) (τ : ℍ) :
     Matrix.SpecialLinearGroup.map (Int.castRingHom ℝ) g • τ = g • τ := by
   ext1
+  simp [coe_specialLinearGroup_apply]
+
+/-- An integral matrix `!![a, b; c, d]` acts on `ℍ ⊆ ℂ` by `τ ↦ (aτ + b) / (cτ + d)`, its entries
+cast from `ℤ`: `coe_specialLinearGroup_apply` at `R = ℤ`. -/
+theorem coe_specialLinearGroup_int_apply (g : SL(2, ℤ)) (τ : ℍ) :
+    ((g • τ : ℍ) : ℂ) = ((g 0 0 : ℂ) * τ + g 0 1) / ((g 1 0 : ℂ) * τ + g 1 1) := by
   simp [coe_specialLinearGroup_apply]
 
 /-- The automorphy factor is a cocycle for the `SL(2, R)`-action on `ℍ`:

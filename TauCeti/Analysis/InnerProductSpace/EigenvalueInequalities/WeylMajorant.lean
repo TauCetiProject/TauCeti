@@ -1,0 +1,90 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.Convex.LogMajorization
+public import TauCeti.Analysis.InnerProductSpace.SingularValues.Compression
+public import TauCeti.LinearAlgebra.Charpoly.EigenvalueModuli
+
+/-!
+# Weyl's majorant theorem
+
+For an endomorphism `T` of a finite-dimensional complex inner product space, the eigenvalue
+moduli `|λ|₀(T) ≥ |λ|₁(T) ≥ ⋯` (`LinearMap.eigenvalueModuli`) are weakly log-majorized by the
+singular values `s₀(T) ≥ s₁(T) ≥ ⋯`: `∏_{i<k} |λ|ᵢ(T) ≤ ∏_{i<k} sᵢ(T)` for every `k`, with
+equality at `k = dim E`. Consequently `∑_{i<k} φ(|λ|ᵢ(T)) ≤ ∑_{i<k} φ(sᵢ(T))` for every `φ`
+monotone on `[0, ∞)` with `φ ∘ exp` convex.
+
+The proof restricts `T` to an invariant subspace `V` carrying `k` eigenvalues of largest modulus
+(Schur triangularization, `LinearMap.exists_prod_eigenvalueModuli_eq_norm_det_restrict`). The
+product of their moduli is `‖det (T|V)‖`, and in an orthonormal basis of `V` this determinant is
+that of a `k × k` compression of `T`, bounded by `LinearMap.norm_det_compression_le`.
+
+## Main results
+
+* `LinearMap.prod_eigenvalueModuli_le_prod_singularValues`: **Weyl's majorant theorem**.
+* `LinearMap.isWeaklyLogMajorizedBy_eigenvalueModuli_singularValues`: the same as a weak
+  log-majorization of `k`-tuples.
+* `LinearMap.sum_comp_eigenvalueModuli_le`: **Weyl's inequalities**.
+
+## References
+
+* R. Bhatia, *Matrix Analysis*, Springer GTM 169 (1997), Theorem II.3.6, p. 42, and (II.24),
+  (II.25), p. 43.
+* R. A. Horn and C. R. Johnson, *Topics in Matrix Analysis*, Cambridge University Press (1991),
+  Theorem 3.3.2, p. 171, and Theorem 3.3.13, pp. 175–176.
+* A. W. Marshall, I. Olkin and B. C. Arnold, *Inequalities: Theory of Majorization and Its
+  Applications*, 2nd ed., Springer (2011), 9.E.1, p. 317.
+-/
+
+public section
+
+open Module Finset
+open scoped InnerProductSpace
+
+namespace LinearMap
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E] [FiniteDimensional ℂ E]
+  (T : E →ₗ[ℂ] E)
+
+/-- **Weyl's majorant theorem.** The products of the `k` largest eigenvalue moduli of `T` are
+bounded by the products of its `k` largest singular values, with equality at `k = dim E`. -/
+theorem prod_eigenvalueModuli_le_prod_singularValues :
+    (∀ k, ∏ i ∈ Finset.range k, T.eigenvalueModuli i ≤ ∏ i ∈ Finset.range k, T.singularValues i) ∧
+      ∏ i ∈ Finset.range (finrank ℂ E), T.eigenvalueModuli i =
+        ∏ i ∈ Finset.range (finrank ℂ E), T.singularValues i := by
+  refine ⟨fun k ↦ ?_, ?_⟩
+  · rcases le_or_gt k (finrank ℂ E) with hk | hk
+    · obtain ⟨V, hV, hfin, h⟩ := T.exists_prod_eigenvalueModuli_eq_norm_det_restrict hk
+      exact h ▸ hfin ▸ T.norm_det_restrict_le hV
+    · -- Past the dimension the left side has the factor `|λ|_{dim E} = 0`.
+      rw [prod_eq_zero (Finset.mem_range.2 hk) (T.eigenvalueModuli_of_finrank_le le_rfl)]
+      exact prod_nonneg fun i _ ↦ T.singularValues_nonneg i
+  · rw [prod_eigenvalueModuli_eq_norm_det, ← normDet_eq_norm_det,
+      normDet_eq_prod_singularValues]
+
+/-- **Weyl's majorant theorem**, as a weak log-majorization: for every `k`, the `k` largest
+eigenvalue moduli of `T` are weakly log-majorized by its `k` largest singular values. -/
+theorem isWeaklyLogMajorizedBy_eigenvalueModuli_singularValues (k : ℕ) :
+    TauCeti.IsWeaklyLogMajorizedBy (fun i : Fin k ↦ T.eigenvalueModuli i)
+      (fun i : Fin k ↦ T.singularValues i) := by
+  refine ⟨fun i i' h ↦ T.eigenvalueModuli_antitone h, fun i i' h ↦ T.singularValues_antitone h,
+    fun i ↦ T.eigenvalueModuli_nonneg i, fun i ↦ T.singularValues_nonneg i, fun j ↦ ?_⟩
+  rw [TauCeti.prod_filter_val_lt_eq_prod_range, TauCeti.prod_filter_val_lt_eq_prod_range]
+  exact T.prod_eigenvalueModuli_le_prod_singularValues.1 _
+
+/-- **Weyl's inequalities.** For `φ` monotone on `[0, ∞)` with `φ ∘ exp` convex,
+`∑_{i<k} φ(|λ|ᵢ(T)) ≤ ∑_{i<k} φ(sᵢ(T))` for every `k`. -/
+theorem sum_comp_eigenvalueModuli_le {φ : ℝ → ℝ} (hφ : MonotoneOn φ (Set.Ici 0))
+    (hφe : ConvexOn ℝ Set.univ (φ ∘ Real.exp)) (k : ℕ) :
+    ∑ i ∈ Finset.range k, φ (T.eigenvalueModuli i) ≤
+      ∑ i ∈ Finset.range k, φ (T.singularValues i) := by
+  have h := (T.isWeaklyLogMajorizedBy_eigenvalueModuli_singularValues k).prefixSum_comp_le hφ hφe k
+  rwa [Function.comp_def, Function.comp_def,
+    TauCeti.prefixSum_eq_sum_range k fun i ↦ φ (T.eigenvalueModuli i),
+    TauCeti.prefixSum_eq_sum_range k fun i ↦ φ (T.singularValues i), min_self] at h
+
+end LinearMap

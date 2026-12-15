@@ -27,34 +27,36 @@ Moore paths from `b`, the generator `x` going to a chain `g(x)`. A map `φ : B �
 (`TauCeti.MoorePathFrom.map`). Pushing `M` forward along them gives the cocycle `C_*(Ωφ) ∘ m` on the
 same generators, the generator `x` going to `φ_* g(x)`; pushing chains forward along
 `P_b B → P_{b'} B'` is semilinear over `C_*(Ωφ)`
-(`TauCeti.cubicalChainModuleLinearMap_moorePathFromMap_linearCombination`).
+(`TauCeti.cubicalChainModuleLinearMap_moorePathFromMap_linearCombination`), also for the
+Koszul-signed extensions of families of chains, through which homotopies given on generators act
+(`TauCeti.cubicalChainModuleLinearMap_moorePathFromMap_rowFiniteSignedMap`).
 
 When the Moore loop map `Ωφ : Ω_b B → Ω_{b'} B'` is a weak homotopy equivalence, for instance when
 `φ` itself is one (`ContinuousMap.IsWeakHomotopyEquivalence.mooreLoopSpaceMap`), this is a Brown
 model at `b'` (`TauCeti.BrownModel.map`). Its comparison is a quasi-isomorphism by two out of
 three (`TauCeti.exists_differential_eq_and_add_eq_of_comp`):
 
-* the coefficientwise map `K_m → K_{C_*(Ωφ) ∘ m}` is a quasi-isomorphism. Since `m` is semi-free,
-  its free module is K-flat
-  (`TauCeti.RowFiniteTwistingCocycle.exists_coefficientDifferential_eq_of_forall_exists`), and
-  `C_*(Ωφ)` is a quasi-isomorphism of right modules over `C_*(Ω_b B)`
-  (`TauCeti.isQuasiIso_toRestrictScalars_loopChainMap`), because `Ωφ` is a weak homotopy
-  equivalence and so induces a quasi-isomorphism of cubical chains (in the namespace
-  `ContinuousMap.IsWeakHomotopyEquivalence`,
+* the coefficientwise map `K_m → K_{C_*(Ωφ) ∘ m}` is a quasi-isomorphism
+  (`TauCeti.RowFiniteTwistingCocycle.exists_rowFiniteTwistedDifferential_eq_and_mapRange_add_eq`).
+  Since `m` is semi-free, its free module is K-flat, and `C_*(Ωφ)` is a quasi-isomorphism of
+  right modules over `C_*(Ω_b B)` (`TauCeti.isQuasiIso_toRestrictScalars_loopChainMap`), because
+  `Ωφ` is a weak homotopy equivalence and so induces a quasi-isomorphism of cubical chains (in the
+  namespace `ContinuousMap.IsWeakHomotopyEquivalence`,
   `exists_cubicalChainDifferential_eq_and_cubicalChainSumMap_add_eq`);
 * its composite with the comparison of the pushed-forward model is the comparison of `M` followed
   by `φ_*`, a map between the chains of the contractible based path spaces, and both are
   quasi-isomorphisms.
 
-Every path-connected space `B : Type` has a Brown model at each of its points, over every ring
-`R : Type` (`TauCeti.nonempty_brownModel`): the CW approximation `W → B`
-(`TauCeti.cwApproximationMap`) is a weak homotopy equivalence from a CW complex, Brown's model of
-`W` (`TauCeti.brownModel`) has one generator for each cell of `W`, and its push-forward is a Brown
-model of `B`. So the twisted
-complexes of Brown models, which compute the homology with coefficients in DG local systems and
-the derived tensor product with the ground ring
-(`TauCeti.BrownModel.nonempty_localizedFunctor_iso_derivedTensor`), exist over every
-path-connected base `B : Type`, such as a closed connected manifold, not only over CW complexes.
+Every space `B : Type` has a Brown model at each of its points `b`, over every ring `R : Type`
+(`TauCeti.nonempty_brownModel`). For the path component `B₀` of `b`, the CW approximation
+`W → B₀` (`TauCeti.cwApproximationMap`) is a weak homotopy equivalence from a CW complex, and
+Brown's model of `W` (`TauCeti.brownModel`) has one generator for each cell of `W`. Its push-forward
+to `B₀`, then along the inclusion `B₀ → B`, whose Moore loop map at `b` is a weak homotopy
+equivalence (`TauCeti.MooreLoopSpace.isWeakHomotopyEquivalence_map_pathComponent`), is a Brown model
+of `B` at `b`. So the twisted complexes of Brown models, which compute the homology with
+coefficients in DG local systems and the derived tensor product with the ground ring
+(`TauCeti.BrownModel.nonempty_localizedFunctor_iso_derivedTensor`), exist over every base
+`B : Type`, such as a closed manifold, not only over CW complexes.
 
 ## Main definitions
 
@@ -63,8 +65,7 @@ path-connected base `B : Type`, such as a closed connected manifold, not only ov
 
 ## Main results
 
-* `TauCeti.nonempty_brownModel`: every path-connected space `B : Type` has a Brown model at each
-  point.
+* `TauCeti.nonempty_brownModel`: every space `B : Type` has a Brown model at each point.
 
 ## References
 
@@ -87,6 +88,30 @@ namespace TauCeti
 
 /-! ### Brown models along maps -/
 
+section SignedMap
+
+variable {B B' : Type u} [TopologicalSpace B] [TopologicalSpace B'] {b : B} {b' : B'} {H : Type*}
+  {R : Type u} [CommRing R]
+
+/-- **Pushing chains forward along `φ` intertwines the signed extensions**: the push-forward along
+`P_b B → P_{b'} B'` of the signed extension of a family `k` of chains is the signed extension of
+the pushed-forward family, with the coefficients mapped by `C_*(Ωφ)`. -/
+theorem cubicalChainModuleLinearMap_moorePathFromMap_rowFiniteSignedMap {P : Type*}
+    (φ : C(B, B')) (hb : φ b = b') (k : P → cubicalChainModule (MoorePathFrom B b) H R)
+    (u : P →₀ loopChainAlgebra B b R) :
+    cubicalChainModuleLinearMap (G' := H) R (MoorePathFrom.map φ hb)
+        (rowFiniteSignedMap (R := R) (A := loopChainAlgebra B b R)
+          (𝒜 := cubicalChainGrading (MooreLoopSpace B b) R) k u) =
+      rowFiniteSignedMap (R := R) (A := loopChainAlgebra B' b' R)
+        (𝒜 := cubicalChainGrading (MooreLoopSpace B' b') R)
+        (fun x ↦ cubicalChainModuleLinearMap R (MoorePathFrom.map φ hb) (k x))
+        (Finsupp.mapRange (loopChainMap R φ hb) (map_zero _) u) :=
+  map_rowFiniteSignedMap_of_map_smul (loopChainMap R φ hb)
+    (cubicalChainModuleLinearMap (G' := H) R (MoorePathFrom.map φ hb)).toAddMonoidHom
+    (cubicalChainModuleLinearMap_moorePathFromMap_smul φ hb) k u
+
+end SignedMap
+
 namespace BrownModel
 
 variable {B B' : Type u} [TopologicalSpace B] [TopologicalSpace B'] {b : B} {b' : B'} {H : Type*}
@@ -94,7 +119,7 @@ variable {B B' : Type u} [TopologicalSpace B] [TopologicalSpace B'] {b : B} {b' 
 
 /-- The comparison of the push-forward of a Brown model along `φ` commutes with the differentials:
 it sends the row of a generator to the boundary of its image. -/
-private theorem linearCombination_map_m (M : BrownModel B b H R P ind) (φ : C(B, B'))
+theorem linearCombination_map_m (M : BrownModel B b H R P ind) (φ : C(B, B'))
     (hb : φ b = b') (x : P) :
     linearCombination (loopChainAlgebra B' b' R)
         (fun y ↦ cubicalChainModuleLinearMap (G' := H) R (MoorePathFrom.map φ hb) (M.comparison y))
@@ -104,70 +129,6 @@ private theorem linearCombination_map_m (M : BrownModel B b H R P ind) (φ : C(B
   rw [RowFiniteTwistingCocycle.map_m,
     ← cubicalChainModuleLinearMap_moorePathFromMap_linearCombination,
     M.linearCombination_comparison_m, cubicalChainModuleDifferential_linearMap]
-
-/-- **The coefficientwise image under `C_*(Ωφ)` is a quasi-isomorphism of free modules**, on
-elements, when `Ωφ` is a weak homotopy equivalence: the free module of the semi-free cocycle `m` is
-K-flat, and `C_*(Ωφ)` is a quasi-isomorphism of right modules over the loop chains at `b`. -/
-private theorem exists_rowFiniteTwistedDifferential_eq_and_mapRange_add_eq
-    (M : BrownModel B b H R P ind) (φ : C(B, B')) (hb : φ b = b')
-    (hφ : (MooreLoopSpace.map φ hb).toContinuousMap.IsWeakHomotopyEquivalence)
-    (u : P →₀ loopChainAlgebra B b R) (w : P →₀ loopChainAlgebra B' b' R)
-    (hu : rowFiniteTwistedDifferential (R := R) (A := loopChainAlgebra B b R)
-      (𝒜 := cubicalChainGrading (MooreLoopSpace B b) R)
-      (d := cubicalChainDifferential (MooreLoopSpace B b) R) M.cocycle.m u = 0)
-    (huw : mapRange (loopChainMap R φ hb) (map_zero _) u =
-      rowFiniteTwistedDifferential (R := R) (A := loopChainAlgebra B' b' R)
-        (𝒜 := cubicalChainGrading (MooreLoopSpace B' b') R)
-        (d := cubicalChainDifferential (MooreLoopSpace B' b') R)
-        (M.cocycle.map (loopChainMap R φ hb)).m w) :
-    ∃ u' w', rowFiniteTwistedDifferential (R := R) (A := loopChainAlgebra B b R)
-        (𝒜 := cubicalChainGrading (MooreLoopSpace B b) R)
-        (d := cubicalChainDifferential (MooreLoopSpace B b) R) M.cocycle.m u' = u ∧
-      mapRange (loopChainMap R φ hb) (map_zero _) u' +
-        rowFiniteTwistedDifferential (R := R) (A := loopChainAlgebra B' b' R)
-          (𝒜 := cubicalChainGrading (MooreLoopSpace B' b') R)
-          (d := cubicalChainDifferential (MooreLoopSpace B' b') R)
-          (M.cocycle.map (loopChainMap R φ hb)).m w' = w := by
-  -- Read the free modules as the twisted complexes of `m` with coefficients in `C_*(Ω_b B)` and in
-  -- `f^* C_*(Ω_{b'} B')`, through the coordinatewise identification `e` of `P →₀ f^* C_*(Ω B')`
-  -- with `P →₀ C_*(Ω B')`.
-  set e := mapRange.linearEquiv (α := P) (DGRightModule.RestrictScalars.linearEquiv
-    (loopChainMap R φ hb) (loopChainAlgebra B' b' R)) with he_def
-  have hD (v : P →₀ DGRightModule.RestrictScalars (loopChainMap R φ hb)
-      (loopChainAlgebra B' b' R)) :
-      e (M.cocycle.coefficientDifferential
-          ((loopChain_isDGAlgebra B' b' R).isDGRightModule.restrictScalars
-            (loopChainMap R φ hb)) v) =
-        rowFiniteTwistedDifferential (R := R) (A := loopChainAlgebra B' b' R)
-          (𝒜 := cubicalChainGrading (MooreLoopSpace B' b') R)
-          (d := cubicalChainDifferential (MooreLoopSpace B' b') R)
-          (M.cocycle.map (loopChainMap R φ hb)).m (e v) := by
-    rw [he_def,
-      RowFiniteTwistingCocycle.mapRange_linearEquiv_coefficientDifferential_restrictScalars
-        (hM := (loopChain_isDGAlgebra B' b' R).isDGRightModule),
-      RowFiniteTwistingCocycle.coefficientDifferential_isDGRightModule]
-  -- Under `e`, the coefficientwise image under `f` as a module map is `mapRange f`.
-  have he (v : P →₀ loopChainAlgebra B b R) :
-      e (mapRange.linearMap
-          ((loopChainMap R φ hb).toRestrictScalars.toLinearMap.restrictScalars R) v) =
-        mapRange (loopChainMap R φ hb) (map_zero _) v :=
-    Finsupp.ext fun x ↦ by simp [e]
-  obtain ⟨u', v, hu', huv⟩ := M.cocycle.exists_coefficientDifferential_eq_of_forall_exists
-    (loopChain_isDGAlgebra B b R).isDGRightModule
-    ((loopChain_isDGAlgebra B' b' R).isDGRightModule.restrictScalars
-      (loopChainMap R φ hb))
-    M.wellFounded (loopChainMap R φ hb).toRestrictScalars
-    ((DGRightModuleHom.isQuasiIso_iff_forall_exists _).1
-      (isQuasiIso_toRestrictScalars_loopChainMap R φ hb hφ)) (g := u) (k := e.symm w)
-    (by rw [RowFiniteTwistingCocycle.coefficientDifferential_isDGRightModule]; exact hu)
-    (e.injective (by
-      rw [hD, LinearEquiv.apply_symm_apply, ← huw]
-      exact he u))
-  rw [RowFiniteTwistingCocycle.coefficientDifferential_isDGRightModule] at hu'
-  refine ⟨u', e v, hu', ?_⟩
-  have huv := congrArg e huv
-  rw [map_add, hD, LinearEquiv.apply_symm_apply] at huv
-  exact (congrArg (· + _) (he u')).symm.trans huv
 
 /-- The comparison of a Brown model followed by the push-forward along `P_b B → P_{b'} B'` is a
 quasi-isomorphism, on elements: the comparison is one, and so is the push-forward, a map between
@@ -247,8 +208,10 @@ private theorem exists_differential_eq_and_linearCombination_map_add_eq
     (linearCombination_rowFiniteTwistedDifferential (pathFromChain_isDGLeftModule B' b' H R)
       _ (M.linearCombination_map_m φ hb))
     (fun v z hv hvz ↦ by
-      obtain ⟨v', z', hv', hvz'⟩ := M.exists_rowFiniteTwistedDifferential_eq_and_mapRange_add_eq φ
-        hb hφ v z hv ((hg v).symm.trans hvz)
+      obtain ⟨v', z', hv', hvz'⟩ :=
+        M.cocycle.exists_rowFiniteTwistedDifferential_eq_and_mapRange_add_eq M.wellFounded
+          (loopChainMap R φ hb) (isQuasiIso_toRestrictScalars_loopChainMap R φ hb hφ) hv
+          ((hg v).symm.trans hvz)
       exact ⟨v', z', hv', (congrArg (· + _) (hg v')).trans hvz'⟩)
     (fun v z hv hvz ↦ ?_) u w hu hw
   simp only [LinearMap.restrictScalars_apply, hg] at hvz ⊢
@@ -290,23 +253,29 @@ theorem map_comparison (M : BrownModel B b H R P ind) (φ : C(B, B')) (hb : φ b
 
 end BrownModel
 
-/-! ### Brown models of path-connected spaces -/
+/-! ### Brown models of arbitrary spaces -/
 
-variable {B : Type} [TopologicalSpace B] [PathConnectedSpace B] (H : Type*) (R : Type) [CommRing R]
+variable {B : Type} [TopologicalSpace B] (H : Type*) (R : Type) [CommRing R]
 
-/-- **Every path-connected space `B : Type` has a Brown model** at each of its points, over every
-ring `R : Type`. These are the universes of Brown's model of a CW complex (`TauCeti.brownModel`). -/
+/-- **Every space `B : Type` has a Brown model** at each of its points, over every ring
+`R : Type`. The model is built over the path component of the point, whose loops are those of `B`,
+from the CW approximation of that path component; its generators are the cells of the CW
+approximation, of index their dimensions. -/
 theorem nonempty_brownModel (b : B) :
     ∃ (P : Type) (ind : P → ℤ), Nonempty (BrownModel B b H R P ind) := by
-  -- The push-forward of Brown's model of the CW approximation, with one generator for each cell of
-  -- the CW approximation, of index the dimension of the cell.
-  set X := TopCat.of B
-  let φ : C(cwApproximation X b, B) := (cwApproximationMap X b).hom
-  let := (cwApproximationCWComplex X b).toCWComplex
-  have hb : φ (cwApproximationBasepoint X b) = b := cwApproximationMap_cwApproximationBasepoint X b
-  exact ⟨_, _, ⟨(brownModel H R
+  -- The path component `B₀` of `b` is path connected, and the Moore loop map of its inclusion
+  -- `ι : B₀ → B` is a weak homotopy equivalence.
+  let b₀ : pathComponent b := ⟨b, mem_pathComponent_self b⟩
+  have hι := MooreLoopSpace.isWeakHomotopyEquivalence_map_pathComponent b
+  -- Push Brown's model of the CW approximation `φ : W → B₀` forward to `B₀`, then along `ι`.
+  set X := TopCat.of (pathComponent b)
+  let φ : C(cwApproximation X b₀, pathComponent b) := (cwApproximationMap X b₀).hom
+  let := (cwApproximationCWComplex X b₀).toCWComplex
+  have hb : φ (cwApproximationBasepoint X b₀) = b₀ :=
+    cwApproximationMap_cwApproximationBasepoint X b₀
+  exact ⟨_, _, ⟨((brownModel H R
     (fun n j ↦ (nonempty_moorePathBetween_iff.2 (PathConnectedSpace.joined _ _)).some)
     (Set.subset_univ _)).map φ hb
-      ((isWeakHomotopyEquivalence_cwApproximationMap X b).mooreLoopSpaceMap hb)⟩⟩
+      ((isWeakHomotopyEquivalence_cwApproximationMap X b₀).mooreLoopSpaceMap hb)).map _ rfl hι⟩⟩
 
 end TauCeti

@@ -7,6 +7,8 @@ module
 
 public import TauCeti.FieldTheory.FunctionField.Place.Completion.Extension
 import Mathlib.FieldTheory.SeparableClosure
+import TauCeti.FieldTheory.FunctionField.Place.Expansion.Extension
+import TauCeti.FieldTheory.FunctionField.Place.Extension.Independence
 import TauCeti.RingTheory.AdicCompletion.Pi
 
 /-!
@@ -264,10 +266,8 @@ private theorem exists_ord_sum_completion_eq_mul [Fintype ι] (u : ι → P'.int
     by_contra hnu
     rw [(residue_eq_zero_iff _).mpr hnu] at hres
     exact zero_ne_one hres
-  exact exists_ord_sum_completion_eq_mul_of_approx P' u c hc₀ d hd
-    (ord_sum_eq_zero_of_isUnit k F P' u hu d hunit)
-    (sum_ne_zero_of_linearIndependent_residue k F P' u hu (fun i ↦ (d i : F))
-      (i₁ := i₀) (by simpa using hunit.ne_zero))
+  obtain ⟨hne, hord⟩ := sum_ne_zero_and_ord_eq_zero_of_isUnit k F P' u hu d hunit
+  exact exists_ord_sum_completion_eq_mul_of_approx P' u c hc₀ d hd hord hne
 
 /-- The finite case of `TauCeti.Place.linearIndependent_completionEmbedding_mul_pow`. -/
 private theorem linearIndependent_completionEmbedding_mul_pow_of_finite [Finite ι]

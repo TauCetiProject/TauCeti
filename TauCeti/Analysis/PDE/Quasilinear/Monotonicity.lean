@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.DirichletProblem
+import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Analysis.Sobolev.Poincare.W1p0
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
@@ -137,7 +138,7 @@ private theorem ae_le_matrixBilinearForm_sub {K : ℝ}
     ae_restrict_mem Omega.isOpen.measurableSet] with x hw hw' hgw hgw' hxK hxΩ
   set w := u - v - d
   have hgrad : W1p.gradient u x = W1p.gradient w x + W1p.gradient d x + W1p.gradient v x := by
-    rw [W1p.gradient_sub, W1p.gradient_sub, hgw, Pi.sub_apply, hgw', Pi.sub_apply]
+    rw [map_sub, map_sub, hgw, Pi.sub_apply, hgw', Pi.sub_apply]
     abel
   have hval : W1p.value u x - W1p.value v x = W1p.value w x + W1p.value d x := by
     rw [hw, Pi.sub_apply, hw', Pi.sub_apply]
@@ -272,7 +273,7 @@ theorem mul_norm_gradient_sub_sq_le_energyFormH1_quasilinear_sub {P K : ℝ}
     (lam - L * K * P) * ‖W1p.gradient (u - v)‖ ^ 2 ≤
       energyFormH1 (fun x ↦ A x (W1p.value u x)) 0 0 u (u - v) -
         energyFormH1 (fun x ↦ A x (W1p.value v x)) 0 0 v (u - v) := by
-  simpa [W1p.gradient_zero, W1p.value_zero] using
+  simpa using
     mul_norm_gradient_sub_sub_sq_le_energyFormH1_quasilinear_sub_add (d := 0) hA hlip hL hK
       hpoincare hAu hAv hvK (by simpa using huv)
 
@@ -296,19 +297,6 @@ private theorem energyFormH1_sub_le_opNorm_mul_norm {u v w : W1p mu Omega 2}
     _ ≤ ‖(ℓ - ℓ') W‖ := le_abs_self _
     _ ≤ ‖ℓ - ℓ'‖ * ‖W‖ := (ℓ - ℓ').le_opNorm W
     _ = ‖ℓ - ℓ'‖ * ‖w‖ := by rw [hW]
-
-/-- The arithmetic of the Lipschitz estimate: if `c > 0`, `Q, D, N ≥ 0`, `c G² ≤ D N` and
-`N² ≤ Q G²`, then `N ≤ Q D / c`. -/
-private theorem le_div_of_mul_sq_le {c G D N Q : ℝ} (hc : 0 < c) (hQ : 0 ≤ Q) (hD : 0 ≤ D)
-    (hN : 0 ≤ N) (hmono : c * G ^ 2 ≤ D * N) (hnorm : N ^ 2 ≤ Q * G ^ 2) : N ≤ Q * D / c := by
-  rcases hN.eq_or_lt with h0 | hpos
-  · rw [← h0]
-    positivity
-  rw [le_div_iff₀ hc]
-  -- `c N² ≤ c Q G² ≤ Q D N`, and `N > 0`.
-  have h : N * (N * c) ≤ N * (Q * D) := by
-    nlinarith [mul_le_mul_of_nonneg_left hnorm hc.le, mul_le_mul_of_nonneg_left hmono hQ]
-  exact le_of_mul_le_mul_left h hpos
 
 /-- **Lipschitz dependence on the forcing and the boundary values for quasilinear equations.**
 Let `A(x, s)` be uniformly elliptic with constants `λ, Λ` on `Ω` for every `s` and Lipschitz in

@@ -96,7 +96,7 @@ within the sum of the two distances (`TauCeti.Symbol.HasPropagationLE.properShar
 theorem quantizeDistribution_properSharp {b : Symbol n ℂ ℂ m'}
     (ha : a.HasNearDiagonalKernel R) (hb : b.HasNearDiagonalKernel R')
     (hc : HasNearDiagonalKernel
-      (a.properSharp (hasPropagationLE_iff.2 (hasNearDiagonalKernel_iff.1 ha)) b) R'')
+      (a.properSharp ha.hasPropagationLE b) R'')
     (T : 𝓓'((⊤ : Opens (CoordinateSpace n)), ℂ)) :
     quantizeDistribution hc T = quantizeDistribution ha (quantizeDistribution hb T) :=
   quantizeDistribution_comp ha hb hc (fun u ↦ TestFunction.ext fun x ↦ by
@@ -218,8 +218,8 @@ theorem isLocallySobolevAt_quantizeDistribution (ha : a.HasNearDiagonalKernel R)
   obtain ⟨δ, hδ, hδG⟩ := (isCompact_closedBall x R).exists_cthickening_subset_open hG hT
   rw [cthickening_closedBall hδ.le hR.le] at hδG
   -- The cut-off distribution `S = χ T` lies in `H^s`.
-  obtain ⟨χ, hχ1, hχG⟩ := exists_complex_cutoff_tsupport_subset (n := ⊤)
-    (isCompact_closedBall x (δ + R)) hG hδG fun y _ ↦ Opens.mem_top y
+  obtain ⟨χ, hχ1, hχG⟩ := exists_eventually_eq_one_tsupport_subset (n := ⊤) (𝕜 := ℂ)
+    (isCompact_closedBall x (δ + R)) (hG.mem_nhdsSet.2 hδG) fun y _ ↦ Opens.mem_top y
   set S := T.cutoffTempered χ
   have hS : S.MemSobolev s 2 :=
     memSobolev_cutoffTempered_of_forall_isLocallySobolevAt fun y hy ↦ hχG hy

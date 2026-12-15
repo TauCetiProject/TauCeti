@@ -39,11 +39,10 @@ the Sturm bound determine a modular form, and a vector of algebraic numbers in t
 algebraic vectors is in their span over the algebraic numbers
 (`TauCeti.mem_span_of_mem_span_of_forall_apply_mem_range`).
 
-In weight `k ≥ 2` the forms `g(dτ)`, with `g` a newform of level `M` and `d M ∣ N`, span
-`S_k(Γ₁(N))` and have algebraic-integer coefficients. Weight one has no such spanning set to
-start with; there multiplication by the discriminant `Δ = q + ⋯`, which has integer coefficients,
-embeds `S_k(Γ₁(N))` into `S_{k+12}(Γ₁(N))`, and dividing by `Δ` keeps one denominator bound. The
-same multiplication carries any modular form on `Γ₁(N)` to a cusp form, which gives the bound on
+In every weight the forms `g(dτ)`, with `g` a newform of level `M` and `d M ∣ N`, span
+`S_k(Γ₁(N))` and have algebraic-integer coefficients. Multiplication by the discriminant
+`Δ = q + ⋯` carries any modular form on `Γ₁(N)` to a cusp form. Its integer coefficients
+and leading coefficient one preserve the denominator bound on division. This gives the bound on
 `M_k(Γ₁(N))`. Finally, if `f` is a form for a group containing `Γ(N)`, then `f(Nτ)` is a form on
 `Γ₁(N²)` whose width-`1` expansion is the width-`N` expansion of `f`.
 
@@ -191,10 +190,10 @@ section Gamma1
 
 variable {N : ℕ} [NeZero N] {k : ℤ}
 
-/-- In weight `k ≥ 2`, the level-raised newforms span `S_k(Γ₁(N))` and have algebraic-integer
-coefficients, so a cusp form with algebraic coefficients has bounded denominators. -/
-private theorem exists_integral_multiple_qExpansion_coeff_of_two_le (hk : 2 ≤ k)
-    (f : CuspForm ((Gamma1 N).map (mapGL ℝ)) k)
+/-- **Bounded denominators on `Γ₁(N)`.** If every `q`-expansion coefficient of a cusp form `f`
+on `Γ₁(N)` is an algebraic number, then one positive integer `D` makes all the coefficients
+`D aₙ(f)` algebraic integers. This holds in every weight `k`, including weight one. -/
+theorem exists_integral_multiple_qExpansion_coeff (f : CuspForm ((Gamma1 N).map (mapGL ℝ)) k)
     (hf : ∀ n, IsAlgebraic ℚ ((qExpansion 1 f).coeff n)) :
     ∃ D : ℕ, D ≠ 0 ∧ ∀ n, IsIntegral ℤ (D • (qExpansion 1 f).coeff n) := by
   have hw : ((Gamma1 N).map (mapGL ℝ)).strictWidthInfty = 1 := strictWidthInfty_Gamma1 N
@@ -207,38 +206,8 @@ private theorem exists_integral_multiple_qExpansion_coeff_of_two_le (hk : 2 ≤ 
   rintro _ ⟨_, ⟨M, d, _, _, h, g, rfl⟩, rfl⟩ n
   rw [hcoe, hw, CuspForm.qExpansion_levelRaise_coeff (one_mem_strictPeriods_Gamma1_map M)]
   split_ifs
-  · exact g.isIntegral_qExpansion_coeff hk _
+  · exact g.isIntegral_qExpansion_coeff _
   · exact isIntegral_zero
-
-/-- **Bounded denominators on `Γ₁(N)`.** If every `q`-expansion coefficient of a cusp form `f`
-on `Γ₁(N)` is an algebraic number, then one positive integer `D` makes all the coefficients
-`D aₙ(f)` algebraic integers. This holds in every weight `k`, including weight one. -/
-theorem exists_integral_multiple_qExpansion_coeff (f : CuspForm ((Gamma1 N).map (mapGL ℝ)) k)
-    (hf : ∀ n, IsAlgebraic ℚ ((qExpansion 1 f).coeff n)) :
-    ∃ D : ℕ, D ≠ 0 ∧ ∀ n, IsIntegral ℤ (D • (qExpansion 1 f).coeff n) := by
-  -- multiply by `Δ` until the weight is at least `2`
-  suffices H : ∀ m : ℕ, ∀ k : ℤ, 2 ≤ k + 12 * m → ∀ f : CuspForm ((Gamma1 N).map (mapGL ℝ)) k,
-      (∀ n, IsAlgebraic ℚ ((qExpansion 1 f).coeff n)) →
-        ∃ D : ℕ, D ≠ 0 ∧ ∀ n, IsIntegral ℤ (D • (qExpansion 1 f).coeff n) from
-    H (2 - k).toNat k (by omega) f hf
-  intro m
-  induction m with
-  | zero => exact fun k hk ↦ exists_integral_multiple_qExpansion_coeff_of_two_le (by simpa using hk)
-  | succ m ih =>
-    intro k hk f hf
-    let Δ : ModularForm ((Gamma1 N).map (mapGL ℝ)) 12 :=
-      ModularForm.restrict (Subgroup.map_le_range _ _) (toModularFormₗ CuspForm.discriminant)
-    have hΔ : qExpansion 1 (f.mulModularForm Δ) =
-        qExpansion 1 f * qExpansion 1 ModularForm.discriminant := by
-      have hcoe : ⇑Δ = ModularForm.discriminant := by
-        ext τ
-        simp [Δ, ModularForm.coe_restrict, coe_discriminant]
-      rw [coe_mulModularForm, ModularForm.qExpansion_mul_coe one_pos
-        (one_mem_strictPeriods_Gamma1_map N) f Δ, hcoe]
-    obtain ⟨D, hD, hint⟩ := ih (k + 12) (by push_cast at hk; omega) (f.mulModularForm Δ)
-      fun n ↦ hΔ ▸ isAlgebraic_coeff_mul_qExpansion_discriminant hf n
-    -- dividing by `Δ = q + ⋯` keeps the coefficients of `D f` integral
-    exact ⟨D, hD, isIntegral_nsmul_coeff_of_mul_qExpansion_discriminant fun n ↦ hΔ ▸ hint n⟩
 
 end Gamma1
 

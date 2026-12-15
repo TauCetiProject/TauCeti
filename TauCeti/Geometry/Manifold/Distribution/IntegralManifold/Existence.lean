@@ -10,7 +10,9 @@ public import TauCeti.Geometry.Manifold.Distribution.IntegralManifold.Basic
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 public import TauCeti.Geometry.Manifold.LocallyFlat.Basic
 import TauCeti.Geometry.Manifold.Diffeomorph.NormedSpace
+import TauCeti.Geometry.Manifold.Diffeomorph.OpenSubset
 import TauCeti.Geometry.Manifold.Immersion.Differential
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Manifold.MFDeriv.Opens
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
@@ -86,7 +88,7 @@ theorem _root_.PartialDiffeomorph.exists_isIntegralManifold
     (W.subtypeL.hasFDerivAt.const_add (Φ x)).fderiv
   have hdpm (w : W) (v : TangentSpace 𝓘(ℝ, W) w) :
       mfderiv 𝓘(ℝ, W) 𝓘(ℝ, E) p w v = W.subtypeL v := by
-    rw [← mvfderiv_apply_eq_mfderiv_apply, mvfderiv_eq_fderiv, hdp]
+    rw [mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply, mvfderiv_eq_fderiv, hdp]
     simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
       NormedSpace.fromTangentSpace_apply]
     -- The target tangent fibre and model have the same carrier, with distinct normed instances.
@@ -209,8 +211,8 @@ theorem IsInvolutiveDistribution.exists_isIntegralManifold_euclidean {m : ℕ∞
   · simp only [g, v, Function.comp_apply, d.apply_symm_apply, hfu]
   · rw [isIntegralManifold_iff]
     refine ⟨⟨v⟩, (hf.contMDiff.comp d.contMDiff).isImmersion_of_injective_mfderiv hm1 fun z ↦ ?_,
-      fun z ↦ (d.range_mfderiv_comp_diffeomorph hm0 f z).trans (hf.range_mfderiv (d z))⟩
-    rw [d.mfderiv_comp_diffeomorph hm0 f z]
+      fun z ↦ ((d.isLocalDiffeomorph z).range_mfderiv_comp hm0).trans (hf.range_mfderiv (d z))⟩
+    rw [(d.isLocalDiffeomorph z).mfderiv_comp hm0 f]
     exact (hf.isImmersion.mfderiv_injective hm0 (d z)).comp
       (d.isInvertible_mfderiv hm0).injective
 

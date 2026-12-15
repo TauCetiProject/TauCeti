@@ -32,7 +32,7 @@ inclusion of `U`.
 
 The closed subscheme commutes with base change along `Spec R' ⟶ Spec R`,
 because the ideal `hopfIdealLocus` of a point of the Grassmannian of `R' ⊗[R] H` agrees with that of
-its image in the Grassmannian of `H` (`Module.Grassmannian.hopfIdealLocus_baseChangeEquiv`).
+its image in the Grassmannian of `H` (`IsBaseChange.hopfIdealLocus_grassmannianEquiv`).
 
 ## Main definitions
 
@@ -52,6 +52,12 @@ its image in the Grassmannian of `H` (`Module.Grassmannian.hopfIdealLocus_baseCh
   two-sided Hopf ideal of `A ⊗[R] H`.
 * `Module.Grassmannian.isProper_subschemeι_schemeHopfIdealLocus_toSpec`: for `H` finite over `R`,
   the closed subscheme is proper over `Spec R`.
+* `Module.Grassmannian.comap_schemeIsoOfLinearEquiv_hom_schemeHopfIdealLocus`: along the
+  isomorphism `G(k, M) ≅ G(k, H)` induced by a linear equivalence `M ≃ₗ[R] H`, the closed
+  subscheme of Hopf ideals pulls back to the closed subscheme of `G(k, M)` cut out by the
+  Hopf-ideal condition on the transported points;
+  `Module.Grassmannian.comap_schemeIsoOfLinearEquiv_hom_schemeHopfIdealLocus_of_bialgEquiv`: along
+  an isomorphism of Hopf algebras it pulls back to the closed subscheme of Hopf ideals.
 * `Module.Grassmannian.comap_baseChangeHom_schemeHopfIdealLocus` and
   `Module.Grassmannian.isPullback_baseChangeHom_schemeHopfIdealLocus`: **base change**; for
   an `R`-algebra `R'`, the closed subscheme of Hopf ideals of
@@ -150,6 +156,30 @@ instance isProper_subschemeι_schemeHopfIdealLocus_toSpec [Module.Finite R H] :
     IsProper ((schemeHopfIdealLocus R H k).subschemeι ≫ toSpec R H k) :=
   inferInstance
 
+/-- **Transport of the closed subscheme of Hopf ideals along a linear equivalence.** For an
+`R`-module `M` and a linear equivalence `e : M ≃ₗ[R] H`, the inverse image of the closed subscheme
+of Hopf ideals of `G(k, H)` along the isomorphism `G(k, M) ≅ G(k, H)` induced by `e` is the closed
+subscheme of `G(k, M)` cut out by the Hopf-ideal condition on the transported points. -/
+theorem comap_schemeIsoOfLinearEquiv_hom_schemeHopfIdealLocus {M : Type u} [AddCommGroup M]
+    [Module R M] (e : M ≃ₗ[R] H) :
+    (schemeHopfIdealLocus R H k).comap (schemeIsoOfLinearEquiv k e).hom =
+      schemeIdealLocus
+        (fun {A} _ _ N ↦ ((e.baseChange R A M H).grassmannianCongr N).hopfIdealLocus)
+        (fun f N ↦ by rw [← map_grassmannianCongr_baseChange, hopfIdealLocus_map]) :=
+  comap_schemeIsoOfLinearEquiv_hom_schemeIdealLocus e _ hopfIdealLocus_map
+
+/-- **The closed subscheme of Hopf ideals is invariant under isomorphisms of Hopf algebras.** For
+a bialgebra equivalence `e : H ≃ₐc[R] H'` of Hopf algebras over `R`, the inverse image of the
+closed subscheme of Hopf ideals of `G(k, H')` along the isomorphism `G(k, H) ≅ G(k, H')` induced
+by `e` is the closed subscheme of Hopf ideals of `G(k, H)`. -/
+@[simp]
+theorem comap_schemeIsoOfLinearEquiv_hom_schemeHopfIdealLocus_of_bialgEquiv {H' : Type u}
+    [Ring H'] [HopfAlgebra R H'] (e : H ≃ₐc[R] H') :
+    (schemeHopfIdealLocus R H' k).comap (schemeIsoOfLinearEquiv k e.toLinearEquiv).hom =
+      schemeHopfIdealLocus R H k := by
+  rw [comap_schemeIsoOfLinearEquiv_hom_schemeHopfIdealLocus, schemeHopfIdealLocus]
+  simp only [hopfIdealLocus_grassmannianCongr]
+
 end Module.Grassmannian
 
 namespace Module.Grassmannian
@@ -169,7 +199,7 @@ theorem comap_baseChangeHom_schemeHopfIdealLocus :
     (schemeHopfIdealLocus R H k).comap (baseChangeHom R R' H k) =
       schemeHopfIdealLocus R' (R' ⊗[R] H) k :=
   comap_baseChangeHom_schemeIdealLocus _ hopfIdealLocus_map _ hopfIdealLocus_map
-    fun N ↦ hopfIdealLocus_baseChangeEquiv N
+    hopfIdealLocus_baseChangeEquiv
 
 variable (R R' H k) in
 /-- **Base change of the closed subscheme of Hopf ideals.** For a Hopf algebra `H`
@@ -185,7 +215,7 @@ theorem isPullback_baseChangeHom_schemeHopfIdealLocus :
       ((schemeHopfIdealLocus R H k).subschemeι ≫ toSpec R H k)
       (Spec.map (CommRingCat.ofHom (algebraMap R R'))) :=
   isPullback_baseChangeHom_schemeIdealLocus _ hopfIdealLocus_map _ hopfIdealLocus_map
-    fun N ↦ hopfIdealLocus_baseChangeEquiv N
+    hopfIdealLocus_baseChangeEquiv
 
 end BaseChange
 

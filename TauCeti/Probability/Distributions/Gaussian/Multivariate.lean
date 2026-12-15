@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Constructions.Projective
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
-public import TauCeti.Probability.Moments.Covariance
+public import TauCeti.Probability.Moments.Covariance.Basic
 
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Independence
 import Mathlib.Probability.Distributions.Gaussian.Fernique
@@ -17,19 +18,26 @@ import Mathlib.Probability.Kernel.MeasurableLIntegral
 # The covariance matrix of a multivariate Gaussian
 
 This file identifies the generic covariance matrix from
-`TauCeti.Probability.Moments.Covariance` with the covariance parameter of Mathlib's multivariate
-Gaussian, and records the centred multivariate Gaussian as the image of the standard Gaussian
-under the square root of its matrix parameter. It also records measurability of Gaussian laws
-with covariance scaled by a precision parameter, covariance under matrix-valued
-linear maps and characterizes independence of complementary coordinate blocks.
+`TauCeti.Probability.Moments.Covariance.Basic` with the covariance parameter of Mathlib's
+multivariate Gaussian, and records the centred multivariate Gaussian as the image of the standard
+Gaussian under the square root of its matrix parameter. It also records measurability of Gaussian
+laws with covariance scaled by a precision parameter, covariance under matrix-valued linear maps
+and characterizes independence of complementary coordinate blocks.
+
+`gaussianProjectiveFamily` extends the Gaussian projective family used in Mathlib's Brownian
+motion construction to arbitrary mean functions and positive-semidefinite covariance kernels.
+Its projectivity argument is adapted from `MSSS/RandomFields/Basic.lean` in
+`https://github.com/bjbraams/lean-MSSS`. This family supplies finite-dimensional laws for
+Kolmogorov extension.
 
 ## Main results
 
 * `TauCeti.Probability.covMatrix_multivariateGaussian` recovers the covariance parameter of a
   multivariate
   Gaussian law.
-* `TauCeti.Probability.integral_norm_sub_sq_multivariateGaussian`: `E‖X - m‖² = tr S` for a
-  positive-semidefinite covariance parameter `S`.
+* `TauCeti.Probability.integral_norm_sub_sq_multivariateGaussian` and
+  `TauCeti.Probability.lintegral_ofReal_norm_sub_sq_multivariateGaussian`: `E‖X - m‖² = tr S` for
+  a positive-semidefinite covariance parameter `S`, as a Bochner and as a lower Lebesgue integral.
 * `TauCeti.Probability.integrable_sub_mul_apply_of_memLp`: under a Gaussian law, a shifted
   coordinate `x i - θ i`, for any `θ`, times a coordinate of an `L²` vector field is integrable.
 * `TauCeti.Probability.eq_multivariateGaussian_covMatrix` writes every Gaussian measure on a
@@ -61,6 +69,8 @@ linear maps and characterizes independence of complementary coordinate blocks.
 * `TauCeti.Probability.covariance_inner_stdGaussian`,
   `ProbabilityTheory.HasLaw.covariance_inner_map_smul_stdGaussian`: inner-product covariance under
   `stdGaussian E` and its scaled pushforwards.
+* `ProbabilityTheory.HasLaw.covariance_inner_multivariateGaussian`: the inner-product projections
+  of a random vector with law `N(m, S)` have covariance `⟪a, S b⟫`.
 -/
 
 public section
@@ -73,6 +83,78 @@ open scoped MatrixOrder Matrix.Norms.L2Operator RealInnerProductSpace
 namespace TauCeti.Probability
 
 variable {ι : Type*}
+
+/-- The finite-dimensional Gaussian laws with mean `m` and covariance parameter `C`, on ordinary
+function spaces so that they can be used in Kolmogorov extension. -/
+def gaussianProjectiveFamily {T : Type*} [DecidableEq T] (m : T → ℝ) (C : T → T → ℝ)
+    (I : Finset T) : Measure (I → ℝ) :=
+  (multivariateGaussian (WithLp.toLp 2 (I.restrict m))
+    ((Matrix.of C).submatrix Subtype.val Subtype.val)).map (EuclideanSpace.equiv I ℝ)
+
+/-- The Gaussian family at a finite index set is the pushforward of the corresponding
+multivariate Gaussian by the coordinate equivalence. -/
+theorem gaussianProjectiveFamily_def {T : Type*} [DecidableEq T] (m : T → ℝ)
+    (C : T → T → ℝ) (I : Finset T) :
+    gaussianProjectiveFamily m C I =
+      (multivariateGaussian (WithLp.toLp 2 (I.restrict m))
+        ((Matrix.of C).submatrix Subtype.val Subtype.val)).map (EuclideanSpace.equiv I ℝ) := (rfl)
+
+instance {T : Type*} [DecidableEq T] (m : T → ℝ) (C : T → T → ℝ) (I : Finset T) :
+    IsProbabilityMeasure (gaussianProjectiveFamily m C I) := by
+  unfold gaussianProjectiveFamily
+  infer_instance
+
+instance {T : Type*} [DecidableEq T] (m : T → ℝ) (C : T → T → ℝ) (I : Finset T) :
+    IsGaussian (gaussianProjectiveFamily m C I) := by
+  rw [gaussianProjectiveFamily_def]
+  exact isGaussian_map_equiv (EuclideanSpace.equiv I ℝ)
+
+/-- Converting a finite Gaussian family to Euclidean space gives the multivariate Gaussian
+with the restricted mean and covariance parameter. -/
+theorem measurePreserving_toLp_gaussianProjectiveFamily {T : Type*} [DecidableEq T]
+    (m : T → ℝ) (C : T → T → ℝ) (I : Finset T) :
+    MeasurePreserving (WithLp.toLp 2) (gaussianProjectiveFamily m C I)
+      (multivariateGaussian (WithLp.toLp 2 (I.restrict m))
+        ((Matrix.of C).submatrix Subtype.val Subtype.val)) := by
+  rw [gaussianProjectiveFamily_def]
+  -- The inverse coordinate equivalence is precisely toLp.
+  exact MeasurableEquiv.measurePreserving_symm _
+    (EuclideanSpace.equiv I ℝ).toHomeomorph.toMeasurableEquiv
+
+/-- Coordinate covariances of a finite Gaussian family recover the positive-semidefinite
+covariance kernel. -/
+@[simp]
+theorem covariance_eval_gaussianProjectiveFamily {T : Type*} [DecidableEq T]
+    (m : T → ℝ) {C : T → T → ℝ} (hC : (Matrix.of C).PosSemidef)
+    {I : Finset T} (i j : I) :
+    cov[fun x ↦ x i, fun x ↦ x j; gaussianProjectiveFamily m C I] = C i j := by
+  have h := (measurePreserving_toLp_gaussianProjectiveFamily m C I).hasLaw.covariance_fun_comp
+    (f := fun x ↦ x i) (g := fun x ↦ x j) (by fun_prop) (by fun_prop)
+  rw [h, covariance_eval_multivariateGaussian (hC.submatrix Subtype.val)]
+  rfl
+
+/-- The finite-dimensional Gaussian laws from a positive-semidefinite covariance kernel are
+consistent under restriction to smaller finite index sets. -/
+theorem isProjectiveMeasureFamily_gaussianProjectiveFamily {T : Type*} [DecidableEq T]
+    (m : T → ℝ) {C : T → T → ℝ} (hC : (Matrix.of C).PosSemidef) :
+    IsProjectiveMeasureFamily (α := fun _ : T ↦ ℝ) (gaussianProjectiveFamily m C) := by
+  intro I J hJI
+  have hrestrict := measurePreserving_restrict₂_multivariateGaussian
+    (μ := WithLp.toLp 2 (I.restrict m)) (hC.submatrix (fun i : I ↦ i.val)) hJI
+  -- Restricting before or after removing the Euclidean-space wrapper gives the same coordinates.
+  have hcomp : Finset.restrict₂ (π := fun _ : T ↦ ℝ) hJI ∘ EuclideanSpace.equiv I ℝ =
+      EuclideanSpace.equiv J ℝ ∘ EuclideanSpace.restrict₂ hJI := rfl
+  have hI : Measurable (EuclideanSpace.equiv I ℝ) :=
+    (EuclideanSpace.equiv I ℝ).continuous.measurable
+  have hJ : Measurable (EuclideanSpace.equiv J ℝ) :=
+    (EuclideanSpace.equiv J ℝ).continuous.measurable
+  have hmeas : Measurable (Finset.restrict₂ (π := fun _ : T ↦ ℝ) hJI) :=
+    Finset.measurable_restrict₂ hJI
+  simp only [gaussianProjectiveFamily_def]
+  rw [Measure.map_map hmeas hI, hcomp, ← Measure.map_map hJ hrestrict.measurable,
+    hrestrict.map_eq]
+  -- Restricting the mean and taking a submatrix simply restrict m and C to J.
+  rfl
 
 /-- The covariance matrix of a positive-semidefinite multivariate Gaussian is its covariance
 parameter. -/
@@ -93,6 +175,17 @@ theorem integral_norm_sub_sq_multivariateGaussian [Fintype ι] [DecidableEq ι] 
   rw [TauCeti.integral_norm_sub_sq_eq_norm_integral_sub_sq_add_trace_covMatrix _
     IsGaussian.memLp_two_id m, integral_id_multivariateGaussian,
     covMatrix_multivariateGaussian m hS, sub_self, norm_zero, zero_pow two_ne_zero, zero_add]
+
+/-- The mean squared distance of a multivariate Gaussian law from its mean, as a lower Lebesgue
+integral: `E‖X - m‖² = tr S` for a positive-semidefinite covariance parameter `S`. -/
+theorem lintegral_ofReal_norm_sub_sq_multivariateGaussian [Fintype ι] [DecidableEq ι]
+    {S : Matrix ι ι ℝ} (hS : S.PosSemidef) (m : EuclideanSpace ℝ ι) :
+    ∫⁻ x, ENNReal.ofReal (‖x - m‖ ^ 2) ∂multivariateGaussian m S = ENNReal.ofReal S.trace := by
+  have hint : Integrable (fun x ↦ ‖x - m‖ ^ 2) (multivariateGaussian m S) :=
+    (memLp_two_iff_integrable_sq_norm (by fun_prop)).1
+      (IsGaussian.memLp_two_id.sub (memLp_const m))
+  rw [← ofReal_integral_eq_lintegral_ofReal hint (.of_forall fun _ ↦ by positivity),
+    integral_norm_sub_sq_multivariateGaussian hS]
 
 /-- Under a Gaussian law on `EuclideanSpace ℝ ι`, the product of a shifted coordinate
 `x i - θ i`, for any `θ`, with the coordinate `g x i` of an `L²` vector field `g` is
@@ -123,6 +216,17 @@ theorem integral_eval_multivariateGaussian [Fintype ι] [DecidableEq ι] (m : Eu
     (S : Matrix ι ι ℝ) (i : ι) : ∫ x, x i ∂multivariateGaussian m S = m i := by
   simpa using (EuclideanSpace.proj (𝕜 := ℝ) i).integral_comp_comm
     (IsGaussian.integrable_id (μ := multivariateGaussian m S))
+
+/-- Each coordinate of a finite Gaussian family has the prescribed mean, without any
+hypothesis on the covariance parameter. -/
+@[simp]
+theorem integral_eval_gaussianProjectiveFamily {T : Type*} [DecidableEq T]
+    (m : T → ℝ) (C : T → T → ℝ) {I : Finset T} (i : I) :
+    ∫ x, x i ∂gaussianProjectiveFamily m C I = m i := by
+  have h := (measurePreserving_toLp_gaussianProjectiveFamily m C I).hasLaw.integral_comp
+    (f := fun x ↦ x i) (by fun_prop)
+  simpa only [integral_eval_multivariateGaussian, Function.comp_def, WithLp.ofLp_toLp,
+    Finset.restrict_def] using h
 
 /-- The Bochner mean of a random variable with a multivariate Gaussian law is its Gaussian mean. -/
 theorem integral_of_hasLaw_multivariateGaussian [Fintype ι] [DecidableEq ι]
@@ -376,5 +480,16 @@ theorem _root_.ProbabilityTheory.HasLaw.covariance_inner_map_smul_stdGaussian
   simp_rw [real_inner_smul_right]
   rw [covariance_const_mul_left, covariance_const_mul_right, covariance_inner_stdGaussian,
     ← mul_assoc, ← sq]
+
+/-- If `X` has the multivariate Gaussian law `N(m, S)` with `S` positive semidefinite, its
+inner-product projections have covariance `cov[⟪a, X⟫, ⟪b, X⟫] = ⟪a, S b⟫`. -/
+theorem _root_.ProbabilityTheory.HasLaw.covariance_inner_multivariateGaussian
+    {Ω ι : Type*} [MeasurableSpace Ω] {P : Measure Ω} [Fintype ι] [DecidableEq ι]
+    {X : Ω → EuclideanSpace ℝ ι} {m : EuclideanSpace ℝ ι} {S : Matrix ι ι ℝ}
+    (hX : HasLaw X (multivariateGaussian m S) P) (hS : S.PosSemidef) (a b : EuclideanSpace ℝ ι) :
+    cov[fun ω ↦ ⟪a, X ω⟫, fun ω ↦ ⟪b, X ω⟫; P] = ⟪a, S.toEuclideanLin b⟫ := by
+  rw [hX.covariance_fun_comp (by fun_prop) (by fun_prop),
+    covariance_inner_eq_inner_covMatrix _ IsGaussian.memLp_two_id,
+    covMatrix_multivariateGaussian _ hS]
 
 end TauCeti.Probability

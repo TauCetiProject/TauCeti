@@ -36,6 +36,8 @@ calculation supplies reusable chain rules for functions along translated exponen
   around a fixed group element give a smooth two-parameter map.
 * `hasMFDerivAt_mulInvariantExp_smul_zero`: an exponential line has its generator as initial
   velocity.
+* `hasMFDerivAt_mulInvariantExp_zero`: the tangent-space exponential has derivative the identity
+  at `0`.
 * `forall_mulInvariantExp_smul_eq_one_iff`: an exponential line is constant exactly when its
   generator vanishes.
 * `hasMFDerivAt_mulInvariantExp_smul`: at every time, an exponential line's velocity is its
@@ -394,6 +396,28 @@ section LieExp
 
 variable [FiniteDimensional ℝ E] [LieGroup I ∞ G] [T2Space G]
   [BoundarylessManifold I G]
+
+/-- The tangent-space exponential has derivative the identity at `0`. -/
+theorem hasMFDerivAt_mulInvariantExp_zero :
+    HasMFDerivAt 𝓘(ℝ, E) I (fun v : E ↦ mulInvariantExp (I := I) (G := G)
+      (v : GroupLieAlgebra I G)) 0 (ContinuousLinearMap.id ℝ E) := by
+  set e : E → G := fun v ↦ mulInvariantExp (I := I) (G := G) (v : GroupLieAlgebra I G)
+  have he : MDifferentiableAt 𝓘(ℝ, E) I e 0 :=
+    (contMDiff_mulInvariantExp 0).mdifferentiableAt (by simp)
+  suffices h : mfderiv 𝓘(ℝ, E) I e 0 = ContinuousLinearMap.id ℝ E from h ▸ he.hasMFDerivAt
+  refine ContinuousLinearMap.ext fun (w : E) ↦ ?_
+  -- Compare the exponential line `t ↦ exp(t w)` with the composite of `e` and `t ↦ t w`, and
+  -- evaluate both derivatives at `1`.
+  have he₀ : HasMFDerivAt 𝓘(ℝ, E) I e ((0 : ℝ) • w) (mfderiv 𝓘(ℝ, E) I e 0) := by
+    rw [zero_smul]
+    exact he.hasMFDerivAt
+  have hl : HasMFDerivAt 𝓘(ℝ, ℝ) 𝓘(ℝ, E) (fun t : ℝ ↦ t • w) 0
+      ((1 : ℝ →L[ℝ] ℝ).smulRight w) :=
+    hasMFDerivAt_iff_hasFDerivAt.2 ((hasFDerivAt_id (0 : ℝ)).smul_const w)
+  have h₂ := DFunLike.congr_fun ((hasMFDerivAt_mulInvariantExp_smul_zero (I := I) (G := G)
+    w).mfderiv.symm.trans (he₀.comp (0 : ℝ) hl).mfderiv) (1 : ℝ)
+  have h₃ : ((1 : ℝ →L[ℝ] ℝ).smulRight w) (1 : ℝ) = w := by simp
+  exact (congrArg (mfderiv 𝓘(ℝ, E) I e 0) h₃.symm).trans (h₂.symm.trans h₃)
 
 namespace LeftInvariantDerivation
 

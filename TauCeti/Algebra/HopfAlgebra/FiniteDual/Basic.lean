@@ -32,6 +32,8 @@ scheme-level duality remains a separate step.
 * `TauCeti.ConvolutionDual`: the convolution algebra on the linear dual.
 * `TauCeti.ConvolutionDual.evalAlgEquiv`: evaluation identifies a finite projective algebra with
   the convolution algebra of its dual coalgebra.
+* `TauCeti.ConvolutionDual.submodule_eq_top_of_forall_ofConv_eq_zero`: a submodule of a space
+  covered by finite duals is everything once it separates the points of the predual spaces.
 * `TauCeti.ConvolutionDual.instBialgebra`: the bialgebra obtained by transposing multiplication and
   unit.
 * `TauCeti.ConvolutionDual.instHopfAlgebra`: the Hopf structure obtained by transposing the
@@ -371,6 +373,35 @@ theorem evalAlgEquiv_symm_apply_apply
   simp
 
 end AlgebraEvaluation
+
+section Spanning
+
+/-- **Separating submodules of a union of finite duals are everything.** Let
+`t i : ConvolutionDual K (A i) → C` be linear maps from the duals of finite-dimensional spaces
+`A i` that together cover `C`, and let `P` be a submodule of `C`. If for every `i` the only
+`a ∈ A i` killed by all functionals `x` with `t i x ∈ P` is `a = 0`, then `P = ⊤`. -/
+theorem submodule_eq_top_of_forall_ofConv_eq_zero {K : Type*} [Field K] {ι : Type*}
+    {A : ι → Type*} [∀ i, AddCommGroup (A i)] [∀ i, Module K (A i)]
+    [∀ i, FiniteDimensional K (A i)] {C : Type*} [AddCommGroup C] [Module K C]
+    (t : ∀ i, ConvolutionDual K (A i) →ₗ[K] C) (ht : ∀ c, ∃ i x, t i x = c)
+    {P : Submodule K C} (hP : ∀ i (a : A i), (∀ x, t i x ∈ P → x.ofConv a = 0) → a = 0) :
+    P = ⊤ := by
+  by_contra hn
+  obtain ⟨f, hf, hzero⟩ := Submodule.exists_dual_map_eq_bot_of_lt_top
+    (lt_top_iff_ne_top.mpr hn) inferInstance
+  apply hf
+  ext c
+  obtain ⟨i, x, rfl⟩ := ht c
+  -- The functional `f` restricted to the stage `i` is evaluation at some `a ∈ A i`, and `a`
+  -- is killed by every functional mapping into `P`.
+  obtain ⟨a, ha⟩ := (Module.evalEquiv K (A i)).surjective
+    (f ∘ₗ t i ∘ₗ (WithConv.linearEquiv K _).symm.toLinearMap)
+  have heval (z : ConvolutionDual K (A i)) : z.ofConv a = f (t i z) :=
+    LinearMap.congr_fun ha z.ofConv
+  rw [LinearMap.zero_apply, ← heval, hP i a fun z hz ↦ (heval z).trans
+    ((Submodule.mem_bot K).1 (hzero ▸ Submodule.mem_map_of_mem hz)), map_zero]
+
+end Spanning
 
 section Convolution
 

@@ -39,7 +39,9 @@ are the fixed points of `G`. If moreover every fixed point is isolated, it has n
 vector fixed by `G` (`TauCeti.eq_zero_of_forall_mfderiv_smul_eq_of_compactSpace`), so `μ^ξ` is a
 Morse function (`TauCeti.SmoothTwoForm.IsMomentMap.isMorse_of_eq_top`), and the Betti number
 `bⱼ(M; k)` is the number of fixed points at which `μ^ξ` has index `j`
-(`TauCeti.SmoothTwoForm.IsMomentMap.bettiNumber_eq_ncard`).
+(`TauCeti.SmoothTwoForm.IsMomentMap.bettiNumber_eq_ncard`). There are finitely many fixed points
+(`TauCeti.SmoothTwoForm.IsMomentMap.finite_fixedPoints_of_eq_top`), so finitely many of each index
+(`TauCeti.SmoothTwoForm.IsMomentMap.finite_fixedPoints_manifoldMorseIndex_eq`).
 
 For a torus, that is a compact connected abelian Lie group, such `ξ` exist, and the Betti numbers
 of `M` are those of a space with only even cells, one for each fixed point:
@@ -79,6 +81,12 @@ manifold modelled on a finite-dimensional space:
   (`TauCeti.SmoothEmbedding.IsNondegenerateCriticalSubmanifold.negativeNormalComplexStructure`),
   since an invariant compatible almost complex structure preserves the Hessian of `μ^ξ`
   (`TauCeti.SmoothTwoForm.IsMomentMap.criticalHessian_apply_apply_eq_of_invariant`);
+* hence Bott's attachment across a critical level holds with coefficients in every commutative
+  ring `K`, for instance `ℤ`: if `c` is the only critical value of `μ^ξ` in `[a, b]`, `a < c < b`
+  and the band `(μ^ξ)⁻¹[a, b]` is compact, then `Hₙ({μ^ξ ≤ b}, {μ^ξ ≤ a}; K)` is the direct sum of
+  the groups `H_{n - λ_j}(S j; K)` over the pieces `S j` on the level `c` of index `λ_j ≤ n`
+  (`TauCeti.SmoothTwoForm.IsMomentMap.nonempty_singularHomology_sublevelPair_iso_sigma`), with no
+  orientability hypothesis on the critical submanifolds;
 * consequently, if every piece has vanishing odd Betti numbers over a field `K`, such as `ℚ` or
   `𝔽₂`, then `μ^ξ` is perfect over `K`:
   `bₙ(M; K) = ∑ b_{n - λ_a}(S a; K)` over the pieces of index `λ_a ≤ n`
@@ -215,6 +223,27 @@ theorem bettiNumber_eq_ncard (hξ : Lie.closedOneParameterSubgroup ξ = ⊤)
   rw [(h.isPerfectMorse hσ hσG k (h.isMorse_of_eq_top hσ hξ hiso)).bettiNumber_eq_ncard j,
     h.criticalPoints_eq_fixedPoints_of_eq_top hσ hξ]
 
+omit hσG in
+/-- **Isolated fixed points are finite in number.** If all fixed points are isolated and the
+closure of `{exp (t ξ) | t ∈ ℝ}` is the whole group, there are finitely many fixed points: they
+are the critical points of the Morse function `μ^ξ` on a compact manifold. -/
+theorem finite_fixedPoints_of_eq_top (hξ : Lie.closedOneParameterSubgroup ξ = ⊤)
+    (hiso : ∀ p ∈ MulAction.fixedPoints G M, ∀ᶠ q in 𝓝 p, q ∈ MulAction.fixedPoints G M → q = p) :
+    (MulAction.fixedPoints G M).Finite := by
+  rw [← h.criticalPoints_eq_fixedPoints_of_eq_top hσ hξ]
+  exact (h.isMorse_of_eq_top hσ hξ hiso).finite_criticalPoints
+
+omit hσG in
+/-- **Finitely many fixed points of each index.** If all fixed points are isolated and the closure
+of `{exp (t ξ) | t ∈ ℝ}` is the whole group, there are finitely many fixed points at which `μ^ξ` has
+a given Morse index. -/
+theorem finite_fixedPoints_manifoldMorseIndex_eq
+    (hξ : Lie.closedOneParameterSubgroup ξ = ⊤)
+    (hiso : ∀ p ∈ MulAction.fixedPoints G M, ∀ᶠ q in 𝓝 p, q ∈ MulAction.fixedPoints G M → q = p)
+    (d : ℕ) :
+    Finite ↥{p ∈ MulAction.fixedPoints G M | manifoldMorseIndex I' (fun y ↦ μ y ξ) p = d} :=
+  ((h.finite_fixedPoints_of_eq_top hσ hξ hiso).subset (sep_subset _ _)).to_subtype
+
 section Torus
 
 variable [IsMulCommutative G] [PreconnectedSpace G]
@@ -227,8 +256,7 @@ theorem finite_fixedPoints
     (hiso : ∀ p ∈ MulAction.fixedPoints G M, ∀ᶠ q in 𝓝 p, q ∈ MulAction.fixedPoints G M → q = p) :
     (MulAction.fixedPoints G M).Finite := by
   obtain ⟨ξ, hξ⟩ := (Lie.dense_setOf_closedOneParameterSubgroup_eq_top I G).nonempty
-  rw [← h.criticalPoints_eq_fixedPoints_of_eq_top hσ hξ]
-  exact (h.isMorse_of_eq_top hσ hξ hiso).finite_criticalPoints
+  exact h.finite_fixedPoints_of_eq_top hσ hξ hiso
 
 /-- **Odd Betti numbers vanish.** For a torus acting smoothly by symplectomorphisms of a compact
 manifold, with a moment map and isolated fixed points, the odd Betti numbers of the manifold
@@ -336,6 +364,48 @@ theorem exists_nonempty_negativeNormalBundleOrientation (hn : (∞ : ℕ∞ω) �
       (hi₀.mem_criticalPoints s) u v) hr
 
 end Index
+
+section Level
+
+open AlgebraicTopology CategoryTheory Limits
+
+variable [SecondCountableTopology M] [∀ a, FiniteDimensional ℝ (F a)] [∀ a, (J a).Boundaryless]
+  [∀ a, IsManifold (J a) ∞ (S a)] {i : ∀ a, SmoothEmbedding (J a) I' ∞ (S a) M}
+  (hi : IsMorseBottFamily i fun y ↦ μ y ξ)
+
+include hi
+
+/-- **The homology across a critical level of a moment map component.** For a compact Lie group
+acting smoothly by symplectomorphisms of a Hausdorff second-countable manifold, with moment map `μ`,
+let `i j : S j → M` be a Morse–Bott family of a component `μ^ξ`, the piece `S j` having index
+`λ_j`. Let `a < c < b` be such that the band `(μ^ξ)⁻¹[a, b]` is compact and `c` is its only
+critical value. Then for every commutative ring `K`, for instance `ℤ`,
+`Hₙ({μ^ξ ≤ b}, {μ^ξ ≤ a}; K)` is isomorphic to `∐ H_{n - λ_j}(S j; K)`, the coproduct running over
+the pieces on the level `μ^ξ = c` with `λ_j ≤ n`, in every degree `n`.
+
+No orientability hypothesis on the critical submanifolds is needed: the negative normal bundles are
+complex for an invariant compatible almost complex structure, so they are oriented
+(`TauCeti.SmoothTwoForm.IsMomentMap.exists_nonempty_negativeNormalBundleOrientation`), and their
+Thom classes exist over every commutative ring. -/
+theorem nonempty_singularHomology_sublevelPair_iso_sigma (K : Type u) [CommRing K] {a b c : ℝ}
+    (hac : a < c) (hcb : c < b) (hcompact : IsCompact ((fun y ↦ μ y ξ) ⁻¹' Icc a b))
+    (hcrit : ∀ x ∈ criticalPoints I' (fun y ↦ μ y ξ), μ x ξ ∈ Icc a b → μ x ξ = c) (n : ℕ) :
+    haveI : Finite {j // (∀ s, μ (i j s) ξ = c) ∧ hi.index j ≤ n} :=
+      hi.finite_subtype_of_forall_apply_eq hcompact ⟨hac.le, hcb.le⟩ fun _ ↦ And.left
+    Nonempty ((sublevelPair (fun y ↦ μ y ξ) (hac.trans hcb).le).singularHomology
+        (ModuleCat.of K K) n ≅
+      ∐ fun j : {j // (∀ s, μ (i j s) ξ = c) ∧ hi.index j ≤ n} ↦
+        ((singularHomologyFunctor (ModuleCat.{u} K) (n - hi.index j)).obj (ModuleCat.of K K)).obj
+          (TopCat.of (S j))) := by
+  have : LocallyCompactSpace M := Manifold.locallyCompact_of_finiteDimensional I'
+  have hr (j : ι) (s : S j) := hi.manifoldMorseIndex_eq_index (by simp) j s
+  -- The negative normal bundles of the pieces are oriented, so no orientation is assumed.
+  choose g o using fun j ↦ h.exists_nonempty_negativeNormalBundleOrientation hσ hσG (by simp)
+    (hi.isNondegenerateCriticalSubmanifold j) finrank_euclideanSpace_fin (hr j)
+  exact hi.nonempty_singularHomology_sublevelPair_iso_sigma_of_orientation (by simp)
+    (fun _ ↦ finrank_euclideanSpace_fin) g hr (fun j ↦ (o j).some) K hac hcb hcompact hcrit n
+
+end Level
 
 variable [SecondCountableTopology M] [CompactSpace M] [Fintype ι] [∀ a, FiniteDimensional ℝ (F a)]
   [∀ a, (J a).Boundaryless] [∀ a, IsManifold (J a) ∞ (S a)]

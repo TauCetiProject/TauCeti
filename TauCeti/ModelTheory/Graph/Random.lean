@@ -68,7 +68,7 @@ theorem _root_.SimpleGraph.realize_graphExtensionAxiom {V : Type*} (G : SimpleGr
     @Sentence.Realize Language.graph V G.structure (graphExtensionAxiom m n) ↔
       ∀ a : Fin m → V, ∀ b : Fin n → V, (∀ i j, a i ≠ b j) →
         ∃ z, (∀ i, G.Adj z (a i)) ∧ ∀ j, z ≠ b j ∧ ¬G.Adj z (b j) := by
-  simpa only [SimpleGraph.relMap_adj] using
+  simpa only [SimpleGraph.relMap_adj, Matrix.cons_val_zero, Matrix.cons_val_one] using
     @FirstOrder.Language.realize_graphExtensionAxiom V G.structure m n
 
 /-- The simple-graph axioms and all finite adjacency extension axioms. -/

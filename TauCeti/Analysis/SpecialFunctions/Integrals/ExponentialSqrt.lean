@@ -6,14 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.IntegralEqImproper
+import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 
 /-!
 # Exponential tails with a square-root exponent
 
-The tail of `exp (-c √v)` is an exponential times a linear factor in `√v`.
-With `v = log t`, this evaluates the tail of a majorant for the error term in the classical
-prime number theorem.
+Polynomials in `v` are dominated by `exp (c √v)` for every `c > 0`. The square-root
+exponential `exp (-c √v)` is integrable on the positive ray, and its tail is an exponential
+times a linear factor in `√v`, hence at most `4 / c² · exp (-(c / 2) √v)`. With `v = log t`,
+this evaluates the tail of the majorant `t⁻¹ exp (-c √(log t))` for the error term in the
+classical prime number theorem, which is integrable on `(1, ∞)`.
 -/
 
 public section
@@ -21,7 +25,28 @@ public section
 open Filter MeasureTheory Real Set
 open scoped Topology
 
+namespace Real
+
+/-- The square-root exponential `exp (-r √v)` is integrable on the positive ray. -/
+theorem integrableOn_Ioi_exp_neg_mul_sqrt {r : ℝ} (hr : 0 < r) :
+    IntegrableOn (fun v : ℝ ↦ exp (-r * √v)) (Ioi 0) := by
+  simpa [sqrt_eq_rpow] using integrableOn_rpow_mul_exp_neg_mul_rpow (s := 0) (p := 1 / 2)
+    (by norm_num) (by norm_num) hr
+
+end Real
+
 namespace TauCeti
+
+/-- A power of `1 + u` is dominated by `exp (c √u)`, uniformly in `u ≥ 0`. -/
+theorem exists_one_add_pow_le_mul_exp_mul_sqrt (n : ℕ) {c : ℝ} (hc : 0 < c) :
+    ∃ K, ∀ u : ℝ, 0 ≤ u → (1 + u) ^ n ≤ K * exp (c * √u) := by
+  refine ⟨(2 * n).factorial * exp c / c ^ (2 * n), fun u hu ↦ ?_⟩
+  have h₁ : 1 + u ≤ (1 + √u) ^ 2 := by nlinarith [sq_sqrt hu, sqrt_nonneg u]
+  have h₂ := one_add_pow_mul_exp_neg_mul_le hc (t := √u) (by linarith [sqrt_nonneg u]) (2 * n)
+  rw [neg_mul, exp_neg, ← div_eq_mul_inv, div_le_iff₀ (exp_pos _)] at h₂
+  calc (1 + u) ^ n ≤ ((1 + √u) ^ 2) ^ n := pow_le_pow_left₀ (by positivity) h₁ n
+    _ = (1 + √u) ^ (2 * n) := by rw [← pow_mul]
+    _ ≤ _ := h₂
 
 /-- The tail of the square-root exponential at a nonnegative cutoff. -/
 theorem integral_Ioi_exp_neg_mul_sqrt {c V : ℝ} (hc : 0 < c) (hV : 0 ≤ V) :
@@ -54,5 +79,42 @@ theorem integral_Ioi_exp_neg_mul_sqrt {c V : ℝ} (hc : 0 < c) (hV : 0 ≤ V) :
     have := (sqrt_nonneg V).trans hu.le
     positivity) ht]
   simp [F]
+
+/-- The tail of the square-root exponential at a nonnegative cutoff decays with half the
+exponent. -/
+theorem integral_Ioi_exp_neg_mul_sqrt_le {c V : ℝ} (hc : 0 < c) (hV : 0 ≤ V) :
+    (∫ v in Ioi V, exp (-c * √v)) ≤ 4 / c ^ 2 * exp (-(c / 2) * √V) := by
+  rw [integral_Ioi_exp_neg_mul_sqrt hc hV]
+  set w := c / 2 * √V
+  have hw : -c * √V = -(2 * w) := by ring
+  have he : exp (-(c / 2) * √V) = exp w * exp (-(2 * w)) := by
+    rw [← exp_add]
+    congr 1
+    ring
+  have hw' : c * √V = 2 * w := by ring
+  rw [hw, hw', he]
+  have h₀ : 0 ≤ 2 / c ^ 2 * exp (-(2 * w)) := by positivity
+  calc 2 / c ^ 2 * (1 + 2 * w) * exp (-(2 * w)) = 2 / c ^ 2 * exp (-(2 * w)) * (1 + 2 * w) := by
+        ring
+    _ ≤ 2 / c ^ 2 * exp (-(2 * w)) * (2 * exp w) :=
+        mul_le_mul_of_nonneg_left (by linarith [add_one_le_exp w]) h₀
+    _ = _ := by ring
+
+/-- The majorant `t⁻¹ exp (-c √(log t))` of the prime number theorem error is integrable on
+`(1, ∞)`. -/
+theorem integrableOn_inv_mul_exp_neg_mul_sqrt_log {c : ℝ} (hc : 0 < c) :
+    IntegrableOn (fun t : ℝ ↦ t⁻¹ * exp (-c * √(log t))) (Ioi 1) := by
+  have h₀ := integrableOn_Ioi_exp_neg_mul_sqrt hc
+  rw [← log_one] at h₀
+  exact (integrableOn_comp_log_Ioi _ zero_lt_one).mpr h₀
+
+/-- The tail of the majorant `t⁻¹ exp (-c √(log t))` above `y ≥ 1` is at most
+`4 / c² · exp (-(c / 2) √(log y))`. -/
+theorem integral_Ioi_inv_mul_exp_neg_mul_sqrt_log_le {c y : ℝ} (hc : 0 < c) (hy : 1 ≤ y) :
+    (∫ t in Ioi y, t⁻¹ * exp (-c * √(log t))) ≤ 4 / c ^ 2 * exp (-(c / 2) * √(log y)) := by
+  have h := integral_comp_log_Ioi (fun v ↦ exp (-c * √v)) (zero_lt_one.trans_le hy)
+  simp only [smul_eq_mul] at h
+  rw [h]
+  exact integral_Ioi_exp_neg_mul_sqrt_le hc (log_nonneg hy)
 
 end TauCeti

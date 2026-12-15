@@ -10,7 +10,7 @@ public import TauCeti.NumberTheory.IntegralLattice.LocalDensity.Basic
 import TauCeti.Data.Nat.Choose.Basic
 import TauCeti.LinearAlgebra.Matrix.IsometryMatrices.FromBlocks
 import TauCeti.NumberTheory.IntegralLattice.LocalDensity.Smul
-import TauCeti.NumberTheory.Padics.PadicIntegers
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
 
 /-!
 # Splitting off the unimodular Jordan constituent of a local density

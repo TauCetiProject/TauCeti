@@ -52,11 +52,17 @@ Two invariants of the family are computed:
 
   `χ(O) = ∑_{[w] ∈ W_X \ W / W_μ} χ(Z_G(X) · [n_w])`.
 
-For instance, on the full flag manifold `U(3) / T` and `X = diag(i, i, 0)`, the double coset space
-`S₂ \ S₃` has three elements and each critical orbit is a copy of `ℂP¹ = U(2) / T`, so the formula
-reads `6 = 3 · 2`; this instance is not formalized here. The Euler characteristic formula is stated
-for `G` in the lowest universe, where the Euler characteristic formula of Morse–Bott families
-applies to the coadjoint orbit and its model space.
+When the coadjoint stabilizer of `ν` is `T` itself, so that `O` is the full flag manifold `G ⧸ T`,
+the critical orbits are homeomorphic to each other
+(`TauCeti.Lie.nonempty_homeomorph_doubleCosetQuotientEquivOrbitCriticalPoints`), and the sum has
+equal terms: `χ(O) = |W_X \ W / W_μ| · χ(Z_G(X) · [n_w])`
+(`TauCeti.Lie.eulerChar_quotient_stabilizer_coadjointRepresentation_eq_natCard_mul`). For
+instance, on the full flag manifold `U(3) / T` and `X = diag(i, i, 0)`, the double coset space
+`S₂ \ S₃` has three elements, so `6 = 3 · χ` and each critical orbit has the Euler characteristic
+`2` of `ℂP¹ = U(2) / T` (`TauCeti.Examples.UnitaryThree.natCard_doubleCosetQuotient_eq_three`,
+`TauCeti.Examples.UnitaryThree.eulerChar_doubleCosetQuotientEquivOrbitCriticalPoints_eq_two`). The
+Euler characteristic formula is stated for `G` in the lowest universe, where the Euler
+characteristic formula of Morse–Bott families applies to the coadjoint orbit and its model space.
 
 ## Main results
 
@@ -66,6 +72,9 @@ applies to the coadjoint orbit and its model space.
   the index of the piece through `[n_w]` is `2 #{i | α_i(w μ) α_i(X) > 0}`.
 * `TauCeti.Lie.eulerChar_quotient_stabilizer_coadjointRepresentation_eq_finsum`: `χ(O)` is the
   sum of the Euler characteristics of the critical orbits.
+* `TauCeti.Lie.eulerChar_quotient_stabilizer_coadjointRepresentation_eq_natCard_mul`: on a full
+  flag manifold, `χ(O)` is the number of critical orbits times the Euler characteristic of any one
+  of them.
 
 ## References
 
@@ -292,6 +301,69 @@ theorem eulerChar_quotient_stabilizer_coadjointRepresentation_eq_finsum
     |>.eulerChar_eq_sum_eulerChar
     (Module.Dual.isSymplectic_coadjointOrbitForm ν).isNondegenerate
     (fun g ↦ (Module.Dual.isSymplecticMap_smul_coadjointOrbitForm ν g).apply) hfam
+
+/-- **On a full flag manifold every critical orbit of a height has the same Euler characteristic.**
+Let `T` be a maximal torus of a compact connected Lie group `G`, `B` an invariant form with trivial
+left radical, and `μ`, `X` in the Lie algebra `𝔱` of `T`, such that the coadjoint stabilizer of
+`B (e μ)` is `T`, so that its orbit `O` is the full flag manifold `G ⧸ T`. Then for each critical
+orbit `Z_G(X) · [n_w]` of the height `f_X`
+
+`χ(O) = |W_X \ W / W_μ| · χ(Z_G(X) · [n_w])`.
+
+The terms of the sum formula `eulerChar_quotient_stabilizer_coadjointRepresentation_eq_finsum` are
+equal because the critical orbits are homeomorphic to each other
+(`nonempty_homeomorph_doubleCosetQuotientEquivOrbitCriticalPoints`). -/
+theorem eulerChar_quotient_stabilizer_coadjointRepresentation_eq_natCard_mul
+    {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
+    {G : Type} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G] [T2Space G]
+    [CompactSpace G] [ConnectedSpace G] {T : Subgroup G} [IsMulCommutative T]
+    {B : LinearMap.BilinForm ℝ (GroupLieAlgebra I G)} (hT : IsMaximalTorus T)
+    (hB : Representation.IsInvariantForm (adjointRepresentation ℝ I G) B)
+    (hsep : B.SeparatingLeft) (μ X : (lieSubalgebraOfSubgroup (I := I) T).toSubmodule)
+    (hμ : (coadjointRepresentation ℝ I G).stabilizer
+      (B (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+        BoundarylessManifold.isInteriorPoint μ)) = T)
+    (d : DoubleCoset.Quotient
+      ((T.weylAdjointRepresentation (I := I)).stabilizer X : Set T.normalizerQuotient)
+      ((T.weylAdjointRepresentation (I := I)).stabilizer μ : Set T.normalizerQuotient)) :
+    ∃ (_ : FiniteCWType (G ⧸ (coadjointRepresentation ℝ I G).stabilizer
+        (B (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+          BoundarylessManifold.isInteriorPoint μ))))
+      (_ : FiniteCWType
+        (doubleCosetQuotientEquivOrbitCriticalPoints B hT hB hsep μ X d : Set (G ⧸
+          (coadjointRepresentation ℝ I G).stabilizer
+            (B (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+              BoundarylessManifold.isInteriorPoint μ))))),
+      eulerChar (G ⧸ (coadjointRepresentation ℝ I G).stabilizer
+          (B (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+            BoundarylessManifold.isInteriorPoint μ))) =
+        Nat.card (DoubleCoset.Quotient
+          ((T.weylAdjointRepresentation (I := I)).stabilizer X : Set T.normalizerQuotient)
+          ((T.weylAdjointRepresentation (I := I)).stabilizer μ : Set T.normalizerQuotient)) *
+        eulerChar
+          (doubleCosetQuotientEquivOrbitCriticalPoints B hT hB hsep μ X d : Set (G ⧸
+            (coadjointRepresentation ℝ I G).stabilizer
+              (B (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+                BoundarylessManifold.isInteriorPoint μ)))) := by
+  obtain ⟨hO, hcw, h⟩ :=
+    eulerChar_quotient_stabilizer_coadjointRepresentation_eq_finsum hT hB hsep μ X
+  have := hT.finite_normalizerQuotient (I := I)
+  have : Fintype (DoubleCoset.Quotient
+      ((T.weylAdjointRepresentation (I := I)).stabilizer X : Set T.normalizerQuotient)
+      ((T.weylAdjointRepresentation (I := I)).stabilizer μ : Set T.normalizerQuotient)) :=
+    have : Finite (DoubleCoset.Quotient
+        ((T.weylAdjointRepresentation (I := I)).stabilizer X : Set T.normalizerQuotient)
+        ((T.weylAdjointRepresentation (I := I)).stabilizer μ : Set T.normalizerQuotient)) :=
+      Quotient.finite _
+    Fintype.ofFinite _
+  refine ⟨hO, hcw d, ?_⟩
+  -- All critical orbits are homeomorphic to the one of `d`, so the sum has equal terms.
+  rw [h, finsum_congr fun d' ↦
+      (nonempty_homeomorph_doubleCosetQuotientEquivOrbitCriticalPoints hT hB hsep μ X hμ d'
+        d).some.eulerChar_eq,
+    finsum_eq_sum_of_fintype, Finset.sum_const, Finset.card_univ, nsmul_eq_mul,
+    Nat.card_eq_fintype_card]
 
 end TauCeti.Lie
 

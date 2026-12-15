@@ -48,7 +48,9 @@ a real isomorphism `Λ⁺_x ≃ {T | T* = T, tr T = 0}` with inverse `τ_x / 4`
 identification of the curvature term `F_A⁺` of the Seiberg–Witten equations with a trace-free
 endomorphism of `W⁺`.
 
-The smoothness of these fibre maps along smooth sections is not treated here.
+The fibre maps `C_x` and `τ_x` are smooth bundle maps
+(`TauCeti.Analysis.PDE.SeibergWitten.Bundle.SmoothCliffordMap`,
+`TauCeti.Analysis.PDE.SeibergWitten.Bundle.SmoothCliffordAdjoint`).
 
 ## Main definitions
 
@@ -128,8 +130,7 @@ theorem fiberOrientation_map_repr (s : SpinCStructure F E 4) {x : X} (p : s.P x)
     s.fiberOrientation (Orientation.map (Fin 4) b.repr.toLinearEquiv o) x =
       Orientation.map (Fin 4) (s.vectorFrame b p).symm.toLinearEquiv o := by
   -- `Spinᶜ(4)` acts on frames through `SO(4)`, by transformations of determinant `1`.
-  rw [s.fiberOrientation_eq_map_frameAt
-    (fun g ↦ by simp [QuadraticMap.det_coe_specialOrthogonalGroup]) _ p, ← Orientation.map_trans]
+  rw [s.fiberOrientation_eq_map_frameAt det_toSpecialOrthogonal_pos _ p, ← Orientation.map_trans]
   congr 2
   ext v
   simp

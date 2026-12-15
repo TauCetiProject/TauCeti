@@ -43,7 +43,8 @@ acyclic flow of the same value that is arrowwise no larger.
 ## Main results
 
 * `Graph.arrowSum_bidirectedCapacity`: the directed capacity of the arrows leaving a set of actual
-  vertices is its multigraph cut capacity.
+  vertices is its multigraph cut capacity. With unit capacities, `Graph.arrowSum_one_bidirectedHom`
+  counts the crossing edges.
 * `TauCeti.Flow.val_le_edgeCutCapacity`: **weak duality**, the value of an `s`–`t` flow of a
   weighted multigraph is at most the capacity of every cut separating `s` from `t`.
 * `Graph.exists_flow_val_eq_edgeCutCapacity_mem`: the **undirected max-flow/min-cut theorem with
@@ -151,6 +152,25 @@ theorem arrowSum_bidirectedCapacity [AddCommMonoid K] (c : E(G) → K) (S : Fins
     refine ⟨⟨x', ⟨y, hxy.right_mem⟩, e.val, hxy⟩, ?_, rfl⟩
     simp only [mem_coe, mem_sigma, mem_compl, mem_univ, and_true]
     exact ⟨hx', fun hy' ↦ hy ⟨_, hy', rfl⟩⟩
+
+omit [Fintype E(G)] in
+/-- With capacity one on every arrow of the bidirected arrow family, the capacity of the arrows
+leaving a set `S` of actual vertices is the number of edges crossing `S`. -/
+theorem arrowSum_one_bidirectedHom (S : Finset V(G)) :
+    arrowSum (1 : Assignment G.BidirectedHom ℤ) S Sᶜ =
+      (G.edgeCut (Subtype.val '' (S : Set V(G)))).ncard := by
+  -- Every actual edge links two actual vertices, so finitely many arrows give finitely many edges.
+  have : Finite E(G) := Finite.of_surjective
+    (fun a : Σ x y, G.BidirectedHom x y ↦ (⟨a.2.2.val, a.2.2.property.edge_mem⟩ : E(G)))
+    fun e ↦ by
+      obtain ⟨x, y, hxy⟩ := G.exists_isLink_of_mem_edgeSet e.property
+      exact ⟨⟨⟨x, hxy.left_mem⟩, ⟨y, hxy.right_mem⟩, e.val, hxy⟩, rfl⟩
+  let _ : Fintype E(G) := Fintype.ofFinite _
+  have hone : G.bidirectedCapacity (fun _ ↦ (1 : ℕ)) = 1 := by
+    ext x y a
+    simp only [bidirectedCapacity_apply, Pi.one_apply]
+  rw [← edgeCutCapacity_one, ← arrowSum_bidirectedCapacity, hone, arrowSum_one, arrowSum_one,
+    Nat.cast_id]
 
 end Graph
 

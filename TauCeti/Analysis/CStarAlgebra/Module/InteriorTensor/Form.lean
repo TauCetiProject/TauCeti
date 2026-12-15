@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.TensorProduct.Basic
 public import TauCeti.Analysis.CStarAlgebra.Module.Adjointable
 public import TauCeti.Analysis.CStarAlgebra.Module.Gram
 import Mathlib.LinearAlgebra.TensorProduct.Finiteness
+import TauCeti.Analysis.CStarAlgebra.CStarMatrix
 
 /-!
 # The inner product on the algebraic interior tensor product
@@ -147,7 +148,7 @@ theorem innerForm_smul_tmul_left (b : B) (x : E) (y : F) (t : E ⊗[ℂ] F) :
   induction t using TensorProduct.inductionOn with
   | add t₁ t₂ h₁ h₂ => rw [map_add, map_add, h₁, h₂]
   | tmul x' y' =>
-    simp [CStarModule.inner_op_smul_left, mul_apply_eq_comp, AdjointableMap.inner_map_apply_left]
+    simp [CStarModule.inner_smul_left, mul_apply_eq_comp, AdjointableMap.inner_map_apply_left]
 
 /-- The balancing identity: `x b ⊗ y - x ⊗ φ b y` is orthogonal to every vector, in particular it
 is a null vector of the form. -/

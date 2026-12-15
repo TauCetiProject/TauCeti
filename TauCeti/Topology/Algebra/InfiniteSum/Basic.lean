@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Algebra.InfiniteSum.Basic
+public import Mathlib.Topology.Algebra.InfiniteSum.Constructions
 public import Mathlib.GroupTheory.Coset.Basic
+import TauCeti.GroupTheory.Coset.Basic
 
 /-!
 # Products and sums over subtypes, cosets and disjoint indicators
@@ -34,11 +35,31 @@ the defining predicates.
   (additive: `Pairwise.hasSum_indicator_apply`, `Pairwise.tsum_indicator_apply_mem`): at any
   point, such a product (sum) converges unconditionally, and its value is one (zero) or one of
   the factors (summands).
+* `tprod_subtype_int_le`, `tsum_subtype_int_le`: a product (sum) over the integers up to `n` is
+  the product (sum) over `ℕ` of the factors (summands) at `n - i`.
+* `tprod_ite_and_eq`, `tsum_ite_and_eq`: a product (sum) of the terms selected by `p ∧ b = x`
+  is the term at `x` if `p` holds, and one (zero) otherwise.
 * `hasProd_union_leftCoset`, `hasSum_union_leftAddCoset`: a product (sum) over the union of a
   subgroup `s` and a left coset `g • s` (`g +ᵥ s`) with `g ∉ s`, computed coset by coset.
+* `hasProd_quotient_of_le`, `hasSum_quotient_of_le`: regroup a product (sum) over a subgroup
+  `K` by the left cosets of a subgroup `H ≤ K`, using the chosen quotient representatives.
 * `Finset.tprod_preimage_fiberwise`, `Finset.tsum_preimage_fiberwise`: decomposition of an
   infinite product (sum) over `χ ⁻¹' F` for `F : Finset α` into the finite product (sum) over
   fibers `a ∈ F`.
+* `Inseparable.hasProd_iff`, `Inseparable.hasSum_iff`: inseparable points are equivalent as limits
+  of an infinite product (sum).
+* `Multipliable.tprod_Ici_eq_mul`, `Summable.tsum_Ici_eq_add`: split off the least element
+  of a closed upper interval in a partial order.
+* `Multipliable.tprod_Ioi_eq_mul`, `Summable.tsum_Ioi_eq_add`: if `n` is not maximal in a
+  `SuccAddOrder`, split off the first factor (term) `f (n + 1)` of the tail over `Set.Ioi n`.
+  This includes every finite cut in `ℕ∞`.
+* `Filter.Tendsto.prod_Ioc_prod_atBot_atTop`, `Filter.Tendsto.sum_Ioc_prod_atBot_atTop`: in any
+  locally finite linear order, if the partial products (sums) over `Ioc a c` and `Ioc c b`
+  converge, then so do the two-sided partial products (sums) over `Ioc a b` as `a → -∞` and
+  `b → ∞`, to the product (sum) of the two limits.
+* `HasProd.tendsto_finprod_mem`, `HasSum.tendsto_finsum_mem`: the finite products (sums) over a
+  monotone family of sets exhausting the support, each meeting it in a finite set, tend to the
+  infinite product (sum).
 -/
 
 public section
@@ -81,6 +102,18 @@ theorem tprod_subtype_ite {α β : Type*} [CommMonoid β] [TopologicalSpace β]
   refine tprod_congr fun x ↦ ?_
   by_cases h : p x.val <;> simp [Set.mulIndicator, h]
 
+/-- A product of the factors selected by `p ∧ b = x` is the factor at `x` if `p` holds, and `1`
+otherwise. -/
+@[to_additive /-- A sum of the summands selected by `p ∧ b = x` is the summand at `x` if `p`
+holds, and `0` otherwise. -/]
+theorem tprod_ite_and_eq {α β : Type*} [CommMonoid α] [TopologicalSpace α] {p : Prop}
+    [Decidable p] {x : β} [∀ b, Decidable (p ∧ b = x)] (f : β → α) :
+    (∏' b, if p ∧ b = x then f b else 1) = if p then f x else 1 := by
+  by_cases hp : p
+  · rw [tprod_eq_mulSingle x fun b hb ↦ by simp [hb]]
+    simp [hp]
+  · simp [hp]
+
 open scoped Pointwise in
 /-- A product over the union of a subgroup `s` and its left coset `g • s`, for `g ∉ s`, is the
 product over `s` times the product over the coset, the latter indexed by `s` through `x ↦ g * x`. -/
@@ -96,6 +129,42 @@ theorem hasProd_union_leftCoset {α G : Type*} [CommMonoid α] [TopologicalSpace
       hg (by simpa using s.mul_mem hx (s.inv_mem ((mem_leftCoset_iff g).mp hgx)))
   -- the inverse of `Subgroup.leftCosetEquivSubgroup g` is by definition `x ↦ g * x`
   exact ha.mul_disjoint hdisj ((Subgroup.leftCosetEquivSubgroup g).symm.hasProd_iff.mp hb)
+
+/-- Regroup a product over a subgroup `K` by the left cosets of `H ≤ K`, with the product
+on each coset indexed by `H` using its chosen representative in `K ⧸ H.subgroupOf K`. -/
+@[to_additive /-- Regroup a sum over an additive subgroup `K` by the cosets of `H ≤ K`, with
+the sum on each coset indexed by `H` using its chosen representative in
+`K ⧸ H.addSubgroupOf K`. -/]
+theorem hasProd_quotient_of_le {G α : Type*} [Group G] [CommMonoid α] [TopologicalSpace α]
+    [ContinuousMul α] [RegularSpace α] {H K : Subgroup G} (h : H ≤ K) {f : G → α} {a : α}
+    {g : K ⧸ H.subgroupOf K → α} (hf : HasProd (fun k : K ↦ f k) a)
+    (hg : ∀ q, HasProd (fun l : H ↦ f ((q.out : K) * l)) (g q)) : HasProd g a := by
+  let e := Subgroup.groupEquivQuotientProdSubgroup (s := H.subgroupOf K)
+  have hs := e.symm.hasProd_iff.mpr hf
+  refine hs.prod_fiberwise fun q ↦ ?_
+  have ht := (Subgroup.subgroupOfEquivOfLe h).toEquiv.hasProd_iff
+    (f := fun l : H ↦ f ((q.out : K) * l)) |>.mpr (hg q)
+  convert ht using 1
+  ext l
+  have hl : (((Subgroup.subgroupOfEquivOfLe h).toEquiv l : H) : G) = l :=
+    Subgroup.subgroupOfEquivOfLe_apply_coe h l
+  simp only [e, Function.comp_apply, Subgroup.groupEquivQuotientProdSubgroup_symm_apply,
+    Subgroup.coe_mul, hl]
+
+/-- A product over the integers up to `n` is the product over `ℕ` of the factors counted
+backwards from `n`. -/
+@[to_additive /-- A sum over the integers up to `n` is the sum over `ℕ` of the summands counted
+backwards from `n`. -/]
+theorem tprod_subtype_int_le {α : Type*} [CommMonoid α] [TopologicalSpace α] (f : ℤ → α)
+    (n : ℤ) : ∏' j : {k : ℤ // k ≤ n}, f j = ∏' i : ℕ, f (n - i) :=
+  -- `i ↦ n - i` identifies `ℕ` with the integers up to `n`.
+  (Equiv.tprod_eq (α := α)
+    ({ toFun i := ⟨n - i, by omega⟩
+       invFun j := (n - j).toNat
+       left_inv i := by simp
+       right_inv j := Subtype.ext (by have := j.property; simp; omega) } :
+      ℕ ≃ {k : ℤ // k ≤ n})
+    fun j ↦ f j).symm
 
 end TauCeti
 
@@ -173,3 +242,79 @@ theorem tprod_mulIndicator_apply_mem {ι α β : Type*} [CommMonoid α] [Topolog
     exact Or.inl (by simp only [h1, tprod_one])
 
 end Pairwise
+
+/-- Inseparable points have the same neighbourhoods, so a family has `L`-product `a` if and only if
+it has `L`-product `b` whenever `a` and `b` are inseparable. -/
+@[to_additive /-- Inseparable points have the same neighbourhoods, so a family has `L`-sum `a` if
+and only if it has `L`-sum `b` whenever `a` and `b` are inseparable. -/]
+theorem Inseparable.hasProd_iff {α β : Type*} [CommMonoid α] [TopologicalSpace α]
+    {f : β → α} {a b : α} {L : SummationFilter β} (h : Inseparable a b) :
+    HasProd f a L ↔ HasProd f b L := by
+  simp only [HasProd, h.nhds_eq]
+
+/-- Split the factor at `n` off a product over the closed upper interval `Set.Ici n`. -/
+@[to_additive /-- Split the term at `n` off a sum over the closed upper interval `Set.Ici n`. -/]
+theorem Multipliable.tprod_Ici_eq_mul {ι α : Type*} [PartialOrder ι] [CommMonoid α]
+    [TopologicalSpace α] [ContinuousMul α] [T2Space α] {f : ι → α} {n : ι}
+    (hf : Multipliable fun m : Set.Ioi n ↦ f m) :
+    ∏' m : Set.Ici n, f m = f n * ∏' m : Set.Ioi n, f m := by
+  rw [← Set.insert_Ioi, ← Set.singleton_union, Multipliable.tprod_union_of_disjoint
+    (Set.disjoint_singleton_left.2 (lt_irrefl _)) .of_finite hf, tprod_singleton]
+
+/-- If `n` is not maximal, split off the first factor `f (n + 1)` of the product over
+`Set.Ioi n` whenever the remaining tail is multipliable. -/
+@[to_additive (dont_translate := ι) /-- If `n` is not maximal, split off the first term `f (n + 1)`
+of the sum over `Set.Ioi n` whenever the remaining tail is summable. -/]
+theorem Multipliable.tprod_Ioi_eq_mul {ι α : Type*} [PartialOrder ι] [Add ι] [One ι]
+    [SuccAddOrder ι] [CommMonoid α] [TopologicalSpace α] [ContinuousMul α] [T2Space α]
+    {f : ι → α} {n : ι} (hf : Multipliable fun m : Set.Ioi (n + 1) ↦ f m) (hn : ¬ IsMax n) :
+    ∏' m : Set.Ioi n, f m = f (n + 1) * ∏' m : Set.Ioi (n + 1), f m := by
+  rw [← Order.Ici_succ_of_not_isMax hn, Order.succ_eq_add_one, hf.tprod_Ici_eq_mul]
+
+open Filter Topology in
+/-- **Two-sided partial products over a locally finite linear order.** If the partial products
+`∏_{a < j ≤ c} f j` converge to `v` as `a → -∞` and the partial products `∏_{c < j ≤ b} f j`
+converge to `w` as `b → ∞`, then the partial products `∏_{a < j ≤ b} f j` converge to `v * w` as
+`a → -∞` and `b → ∞`. -/
+@[to_additive sum_Ioc_prod_atBot_atTop /-- **Two-sided partial sums over a locally finite linear
+order.** If the partial sums `∑_{a < j ≤ c} f j` converge to `v` as `a → -∞` and the partial sums
+`∑_{c < j ≤ b} f j` converge to `w` as `b → ∞`, then the partial sums `∑_{a < j ≤ b} f j` converge
+to `v + w` as `a → -∞` and `b → ∞`. -/]
+theorem Filter.Tendsto.prod_Ioc_prod_atBot_atTop {ι M : Type*} [LinearOrder ι]
+    [LocallyFiniteOrder ι] [CommMonoid M] [TopologicalSpace M] [ContinuousMul M] {f : ι → M}
+    {c : ι} {v w : M}
+    (hlow : Tendsto (fun a : ι ↦ ∏ j ∈ Finset.Ioc a c, f j) atBot (𝓝 v))
+    (hhigh : Tendsto (fun b : ι ↦ ∏ j ∈ Finset.Ioc c b, f j) atTop (𝓝 w)) :
+    Tendsto (fun ab : ι × ι ↦ ∏ j ∈ Finset.Ioc ab.1 ab.2, f j) (atBot ×ˢ atTop) (𝓝 (v * w)) := by
+  refine ((hlow.comp tendsto_fst).mul (hhigh.comp tendsto_snd)).congr' ?_
+  filter_upwards [tendsto_fst.eventually (eventually_le_atBot c),
+    tendsto_snd.eventually (eventually_ge_atTop c)] with ab ha hb
+  rw [Function.comp_apply, Function.comp_apply, ← Finset.prod_union
+    (Finset.Ioc_disjoint_Ioc_of_le le_rfl), Finset.Ioc_union_Ioc_eq_Ioc ha hb]
+
+open Filter Set Topology in
+/-- Let `s` be a monotone family of sets, each meeting the multiplicative support of `f` in a
+finite set, which together cover that support. If `f` has product `a`, then the finite products
+`∏ᶠ x ∈ s i, f x` tend to `a`. -/
+@[to_additive /-- Let `s` be a monotone family of sets, each meeting the support of `f` in a finite
+set, which together cover that support. If `f` has sum `a`, then the finite sums
+`∑ᶠ x ∈ s i, f x` tend to `a`. -/]
+theorem HasProd.tendsto_finprod_mem {ι α M : Type*} [Preorder ι] [CommMonoid M]
+    [TopologicalSpace M] {f : α → M} {a : M} (hf : HasProd f a) {s : ι → Set α}
+    (hs : Monotone s) (hfin : ∀ i, (s i ∩ mulSupport f).Finite)
+    (hcover : mulSupport f ⊆ ⋃ i, s i) :
+    Tendsto (fun i ↦ ∏ᶠ x ∈ s i, f x) atTop (𝓝 a) := by
+  classical
+  -- Pass to the subtype `mulSupport f`, on which the truncations `s i` become finsets
+  -- exhausting the index type.
+  let t (i : ι) : Finset (mulSupport f) := (hfin i).toFinset.subtype (· ∈ mulSupport f)
+  have ht : Tendsto t atTop atTop := by
+    refine tendsto_atTop_finset_of_monotone (fun i j hij x hx ↦ ?_) fun x ↦ ?_
+    · simp only [t, Finset.mem_subtype, Finite.mem_toFinset] at hx ⊢
+      exact ⟨hs hij hx.1, hx.2⟩
+    · obtain ⟨i, hi⟩ := mem_iUnion.1 (hcover x.property)
+      exact ⟨i, by simp [t, hi, x.property]⟩
+  refine ((hasProd_subtype_mulSupport.2 hf).comp ht).congr fun i ↦ ?_
+  rw [finprod_mem_eq_prod_of_inter_mulSupport_eq _ (t := (hfin i).toFinset)
+    (by rw [Finite.coe_toFinset, inter_assoc, inter_self])]
+  exact Finset.prod_subtype_of_mem f fun x hx ↦ ((Finite.mem_toFinset _).1 hx).2

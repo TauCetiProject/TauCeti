@@ -64,8 +64,10 @@ structures that agree with given ones on the cylindrical ends of a punctured Rie
 * `TauCeti.SymplecticForm.Tames.isUnit_one_sub_mul` and
   `TauCeti.SymplecticForm.isUnit_one_sub_of_mem_cayleyBall`: the denominators `1 - J₀ J` of the
   transform and `1 - C` of its inverse are invertible.
-* `TauCeti.SymplecticForm.Tames.cayley_mul_one_sub_mul`: the Cayley transform `C` of `J` is
-  characterized by `C (1 - J₀ J) = -(1 + J₀ J)`.
+* `TauCeti.AlmostComplexStructure.cayley_mul_one_sub_mul` and
+  `TauCeti.SymplecticForm.Tames.cayley_mul_one_sub_mul`: the Cayley transform `C` of `J` is
+  characterized by `C (1 - J₀ J) = -(1 + J₀ J)` when `1 - J₀ J` is invertible, as it is for tame
+  `J₀` and `J`.
 * `TauCeti.SymplecticForm.Tames.isUnit_one_sub_cayley` and
   `TauCeti.SymplecticForm.Tames.mul_one_add_cayley_mul_ringInverse`: for tame `J₀` and `J`, the
   inverse Cayley formula `J₀ (1 + C)(1 - C)⁻¹` recovers `J` from `C = J₀.cayley J`.
@@ -98,6 +100,14 @@ noncomputable section
 namespace TauCeti
 
 variable {V : Type*} [AddCommGroup V] [Module ℝ V]
+
+/-- The defining relation of the Cayley transform without `Ring.inverse`: when `1 - J₀ J` is
+invertible, `C = J₀.cayley J` satisfies `C (1 - J₀ J) = -(1 + J₀ J)`. -/
+lemma AlmostComplexStructure.cayley_mul_one_sub_mul {J₀ J : AlmostComplexStructure V}
+    (hu : IsUnit (1 - J₀.toLinearMap * J.toLinearMap)) :
+    J₀.cayley J * (1 - J₀.toLinearMap * J.toLinearMap) =
+      -(1 + J₀.toLinearMap * J.toLinearMap) := by
+  rw [AlmostComplexStructure.cayley_def, neg_mul, Ring.inverse_mul_cancel_right _ _ hu]
 
 namespace SymplecticForm
 
@@ -208,9 +218,8 @@ lemma Tames.isUnit_one_sub_mul [FiniteDimensional ℝ V] (h₀ : ω.Tames J₀)
 by `ω`, `C = J₀.cayley J` satisfies `C (1 - J₀ J) = -(1 + J₀ J)`. -/
 lemma Tames.cayley_mul_one_sub_mul [FiniteDimensional ℝ V] (h₀ : ω.Tames J₀) (h : ω.Tames J) :
     J₀.cayley J * (1 - J₀.toLinearMap * J.toLinearMap) =
-      -(1 + J₀.toLinearMap * J.toLinearMap) := by
-  rw [AlmostComplexStructure.cayley_def, neg_mul,
-    Ring.inverse_mul_cancel_right _ _ (h₀.isUnit_one_sub_mul h)]
+      -(1 + J₀.toLinearMap * J.toLinearMap) :=
+  AlmostComplexStructure.cayley_mul_one_sub_mul (h₀.isUnit_one_sub_mul h)
 
 /-- For two structures tamed by `ω`, the denominator `1 - C` of the inverse Cayley transform of
 `C = J₀.cayley J` is invertible: `(1 - C)(1 - J₀ J) = 2`. -/

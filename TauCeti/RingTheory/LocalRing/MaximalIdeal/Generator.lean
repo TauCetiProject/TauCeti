@@ -60,6 +60,8 @@ If `𝔪 = (ε)` with `ε * ε = 0`, then `R` is Noetherian, and multiplication 
   the maximal ideal.
 * `TauCeti.IsLocalRing.mul_pow_eq_zero_iff_dvd`: if `ϖ` is nilpotent of nilpotency class `k`,
   then `r ϖ ^ j = 0` exactly when `ϖ ^ (k - j) ∣ r`.
+* `TauCeti.IsLocalRing.annihilator_span_singleton_pow`: as ideals, the annihilator of `ϖ ^ j` is
+  `(ϖ) ^ (k - j)`.
 * `TauCeti.IsLocalRing.mul_pow_sub_eq_zero_iff_dvd`: equivalently, `r ϖ ^ (k - j) = 0` exactly
   when `ϖ ^ j ∣ r`.
 * `IsLocalRing.ringKrullDim_le_one_of_isPrincipal_maximalIdeal`: a Noetherian local ring with
@@ -228,6 +230,15 @@ theorem mul_pow_eq_zero_iff_dvd (hϖ : maximalIdeal R = Ideal.span {ϖ}) (hn : I
     rw [← mem_maximalIdeal_pow_iff_dvd hϖ, ← h]
     simp [Submodule.mem_colon_singleton, hϖ, Ideal.span_singleton_pow, pow_nilpotencyClass hn]
   · simp [Nat.sub_eq_zero_of_le hj, pow_eq_zero_of_le hj (pow_nilpotencyClass hn)]
+
+/-- **Annihilators of the powers of the uniformizer**, as ideals: if `ϖ` is nilpotent of nilpotency
+class `k`, the annihilator of `ϖ ^ j` is `(ϖ) ^ (k - j)`. -/
+theorem annihilator_span_singleton_pow (hϖ : maximalIdeal R = Ideal.span {ϖ})
+    (hn : IsNilpotent ϖ) (j : ℕ) :
+    (Ideal.span {ϖ ^ j}).annihilator = Ideal.span {ϖ} ^ (nilpotencyClass ϖ - j) := by
+  ext r
+  rw [Submodule.mem_annihilator_span_singleton, smul_eq_mul, mul_pow_eq_zero_iff_dvd hϖ hn,
+    Ideal.span_singleton_pow, Ideal.mem_span_singleton]
 
 /-- **Annihilators of the powers of the uniformizer**, complementary form: if `ϖ` is nilpotent of
 nilpotency class `k`, then `r * ϖ ^ (k - j) = 0` exactly when `ϖ ^ j` divides `r`. -/

@@ -49,7 +49,10 @@ biproduct over an empty index type is zero (`TauCeti.isZero_biproduct_of_isEmpty
 isomorphism between the points of two limit bicones of one family carries inclusions to inclusions
 (`CategoryTheory.Limits.Bicone.ι_comp_conePointUniqueUpToIso_hom`). The point of a bilimit
 bicone is zero exactly when every summand is
-(`CategoryTheory.Limits.Bicone.IsBilimit.isZero_pt_iff`).
+(`CategoryTheory.Limits.Bicone.IsBilimit.isZero_pt_iff`). An object `P` is zero if the
+endomorphisms of `P ⊞ P` commute
+(`CategoryTheory.Limits.isZero_of_hasBinaryBiproduct_of_comp_comm`), since `fst ≫ inr` and
+`snd ≫ inl` commute only then.
 An additive functor which
 kills one summand of a binary biproduct inverts the projection onto the other
 (`CategoryTheory.Functor.isIso_map_biprod_fst_of_isZero`), and its comparison
@@ -653,6 +656,16 @@ theorem Bicone.IsBilimit.isZero_pt_iff {J : Type w} {f : J → C} {b : Bicone f}
   ⟨fun h j ↦ (IsZero.iff_id_eq_zero _).2 <| (bicone_ι_π_self b j).symm.trans <| by
       rw [h.eq_of_src (b.π j) 0, comp_zero],
     fun h ↦ (IsZero.iff_id_eq_zero _).2 <| hb.isLimit.hom_ext fun j ↦ (h j.as).eq_of_tgt _ _⟩
+
+/-- If the endomorphisms of `P ⊞ P` commute, then `P` is zero. -/
+theorem isZero_of_hasBinaryBiproduct_of_comp_comm {P : C} [HasBinaryBiproduct P P]
+    (h : ∀ f g : P ⊞ P ⟶ P ⊞ P, f ≫ g = g ≫ f) : IsZero P := by
+  -- Commuting `fst ≫ inr` with `snd ≫ inl` gives `fst ≫ inl = snd ≫ inr`; then compose with
+  -- `inl` on the left and `fst` on the right.
+  have h₁ := h (biprod.fst ≫ biprod.inr) (biprod.snd ≫ biprod.inl)
+  simp only [Category.assoc, biprod.inr_snd_assoc, biprod.inl_fst_assoc] at h₁
+  rw [IsZero.iff_id_eq_zero]
+  simpa using congr(biprod.inl ≫ $h₁ ≫ biprod.fst)
 
 end CategoryTheory.Limits
 

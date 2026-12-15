@@ -8,7 +8,7 @@ module
 public import TauCeti.RingTheory.PowerSeries.CongruencePart
 public import TauCeti.RingTheory.PowerSeries.Exp.Subst
 public import TauCeti.RingTheory.PowerSeries.GaussNorm.CoeffBound
-import TauCeti.RingTheory.PowerSeries.Log
+import TauCeti.RingTheory.PowerSeries.Log.Basic
 import TauCeti.RingTheory.PowerSeries.Rescale
 
 /-!

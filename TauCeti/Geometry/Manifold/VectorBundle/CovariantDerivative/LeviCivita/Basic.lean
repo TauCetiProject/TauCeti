@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita
+public import TauCeti.Geometry.Manifold.Riemannian.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.BilinearTensor.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Torsion
 import TauCeti.Geometry.Manifold.VectorField.CoordinateFrame
@@ -39,6 +40,8 @@ the vanishing of the endomorphism-valued one-form `CovariantDerivative.differenc
 
 ## Main definitions and results
 
+* `Bundle.ContMDiffRiemannianMetric.leviCivitaConnection_ofIsContMDiffRiemannianBundle`:
+  reinstalling the packaged tangent-bundle metric preserves its Levi-Civita connection.
 * `TauCeti.Manifold.koszul` and `TauCeti.Manifold.koszul_apply`: the right-hand side of the Koszul
   formula, a function of the Riemannian metric alone, and its defining formula.
 * `CovariantDerivative.IsLeviCivitaConnection.two_inner_eq_koszul`: the Koszul formula, and
@@ -54,6 +57,9 @@ the vanishing of the endomorphism-valued one-form `CovariantDerivative.differenc
   Koszul expression is tensorial in its last argument and in its first.
 * `TauCeti.Manifold.koszul_add_second` and `TauCeti.Manifold.koszul_smul_second`: additivity and
   the Leibniz rule in the middle argument, the slot which the connection differentiates.
+* `TauCeti.Manifold.two_apply_eq_koszulBilinear_of_apply_sub_apply_eq_mlieBracket`: the Koszul
+  formula at a single point, for an operator that is torsion free and obeys the product rule of `b`
+  there.
 * `TauCeti.Manifold.two_apply_eq_koszulBilinear_of_isTorsionFree` and
   `TauCeti.Manifold.isTorsionFree_of_two_apply_eq_koszulBilinear`: the Koszul formula for a
   symmetric pairing `b` and a torsion-free connection obeying the product rule of `b`, and the
@@ -81,6 +87,42 @@ open Bundle FiberBundle NormedSpace VectorField
 open scoped Manifold ContDiff
 
 noncomputable section
+
+/-- Reinstalling the metric packaged from the tangent bundle preserves its Levi-Civita
+connection. -/
+theorem Bundle.ContMDiffRiemannianMetric.leviCivitaConnection_ofIsContMDiffRiemannianBundle
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+    {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 2 M]
+    [r : RiemannianBundle (TangentSpace I : M → Type _)] {n : ℕ∞ω}
+    [IsContMDiffRiemannianBundle I n E (TangentSpace I : M → Type _)] (hn : 1 ≤ n) :
+    (let g := ofIsContMDiffRiemannianBundle
+      (IB := I) (n := n) (F := E) (V := (TangentSpace I : M → Type _))
+     letI : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
+     letI : IsContMDiffRiemannianBundle I 1 E (TangentSpace I : M → Type _) :=
+       IsContMDiffRiemannianBundle.of_le hn
+     CovariantDerivative.leviCivitaConnection I M) =
+      (letI : IsContMDiffRiemannianBundle I 1 E (TangentSpace I : M → Type _) :=
+         IsContMDiffRiemannianBundle.of_le hn
+       CovariantDerivative.leviCivitaConnection I M) := by
+  let g := ofIsContMDiffRiemannianBundle
+    (IB := I) (n := n) (F := E) (V := (TangentSpace I : M → Type _))
+  have hr : (⟨g.toRiemannianMetric⟩ : RiemannianBundle (TangentSpace I : M → Type _)) = r :=
+    congrArg RiemannianBundle.mk
+      (toRiemannianMetric_ofIsContMDiffRiemannianBundle (IB := I) (n := n) (F := E))
+  -- The smoothness witness depends on the installed metric.
+  let Smooth (r' : RiemannianBundle (TangentSpace I : M → Type _)) : Prop :=
+    letI := r'
+    IsContMDiffRiemannianBundle I 1 E (TangentSpace I : M → Type _)
+  let connection (r' : RiemannianBundle (TangentSpace I : M → Type _)) (hs : Smooth r') :=
+    @CovariantDerivative.leviCivitaConnection E _ _ H _ I M _ _ _ r' hs _
+  have smooth : Smooth r := IsContMDiffRiemannianBundle.of_le hn
+  have transport (r' : RiemannianBundle (TangentSpace I : M → Type _)) (heq : r' = r)
+      (hs : Smooth r') : connection r' hs = connection r smooth := by
+    subst r'
+    rfl
+  have hs : Smooth ⟨g.toRiemannianMetric⟩ := hr.symm ▸ smooth
+  exact transport _ hr hs
 
 namespace TauCeti
 
@@ -197,6 +239,28 @@ theorem metricProductRule_of_two_apply_eq_koszulBilinear
   rw [hb x (Y x) (cov Z x (X x))]
   linarith
 
+/-- **The Koszul formula at a point** for a symmetric pointwise bilinear pairing `b` and an
+operator `D` sending vector fields to endomorphisms of `T_x M`: if `D` is torsion free at `x`,
+`D_U V - D_V U = [U, V]`, and obeys the product rule `U b(V, W) = b(D_U V, W) + b(V, D_U W)` at
+`x`, for vector fields differentiable at `x`, then `2 b(D_X Y, Z)` is the Koszul expression of `b`
+at `x`. Nothing is asked of `D` away from `x`, so `D` may be a formula for a covariant derivative
+valid near `x` only, such as one read in a fixed chart. -/
+theorem two_apply_eq_koszulBilinear_of_apply_sub_apply_eq_mlieBracket [IsManifold I 1 M]
+    {D : (Π y : M, TangentSpace I y) → TangentSpace I x →L[ℝ] TangentSpace I x}
+    (ht : ∀ ⦃U V : Π y : M, TangentSpace I y⦄, MDiffAt (T% U) x → MDiffAt (T% V) x →
+      D V (U x) - D U (V x) = mlieBracket I U V x)
+    (hb : ∀ x v w, b x v w = b x w v)
+    (h : ∀ ⦃U V W : Π x : M, TangentSpace I x⦄,
+      MDiffAt (T% U) x → MDiffAt (T% V) x → MDiffAt (T% W) x →
+      mvfderiv I (fun y ↦ b y (V y) (W y)) x (U x) =
+        b x (D V (U x)) (W x) + b x (V x) (D W (U x)))
+    (hX : MDiffAt (T% X) x) (hY : MDiffAt (T% Y) x) (hZ : MDiffAt (T% Z) x) :
+    2 * b x (D Y (X x)) (Z x) = koszulBilinear I b X Y Z x := by
+  rw [koszulBilinear_apply, h hX hY hZ, h hY hZ hX, h hZ hX hY, ← ht hX hY, ← ht hX hZ,
+    ← ht hY hZ, hb x (Y x) (D Z (X x)), hb x (Z x) (D X (Y x)), hb x (X x) (D Y (Z x))]
+  simp only [map_sub, sub_apply]
+  ring
+
 /-- **The Koszul formula** for a symmetric pointwise bilinear pairing `b`: if a torsion-free
 covariant derivative `∇` obeys the product rule `X b(Y, Z) = b(∇_X Y, Z) + b(Y, ∇_X Z)` at `x`,
 then `2 b(∇_X Y, Z)` is the Koszul expression of `b` at `x`. Torsion-freeness is the Lie-bracket
@@ -209,14 +273,9 @@ theorem two_apply_eq_koszulBilinear_of_isTorsionFree [IsManifold I 1 M]
       mvfderiv I (fun y ↦ b y (V y) (W y)) x (U x) =
         b x (cov V x (U x)) (W x) + b x (V x) (cov W x (U x)))
     (hX : MDiffAt (T% X) x) (hY : MDiffAt (T% Y) x) (hZ : MDiffAt (T% Z) x) :
-    2 * b x (cov Y x (X x)) (Z x) = koszulBilinear I b X Y Z x := by
-  have ht {U V : Π x : M, TangentSpace I x} (hU : MDiffAt (T% U) x) (hV : MDiffAt (T% V) x) :=
-    (cov.isTorsionFree_iff).mp ht hU hV
-  rw [koszulBilinear_apply, h hX hY hZ, h hY hZ hX, h hZ hX hY, ← ht hX hY, ← ht hX hZ,
-    ← ht hY hZ, hb x (Y x) (cov Z x (X x)), hb x (Z x) (cov X x (Y x)),
-    hb x (X x) (cov Y x (Z x))]
-  simp only [map_sub, sub_apply]
-  ring
+    2 * b x (cov Y x (X x)) (Z x) = koszulBilinear I b X Y Z x :=
+  two_apply_eq_koszulBilinear_of_apply_sub_apply_eq_mlieBracket (D := fun V ↦ cov V x)
+    (fun _ _ hU hV ↦ (cov.isTorsionFree_iff).mp ht hU hV) hb h hX hY hZ
 
 /-- The Koszul identity for a symmetric pointwise bilinear pairing that is nondegenerate along
 differentiable vector fields implies that the connection is torsion free, in the Lie-bracket sense
@@ -593,12 +652,7 @@ theorem leviCivita_extend_swap [IsManifold I 2 M] [FiniteDimensional ℝ E]
     (CovariantDerivative.torsion_leviCivitaConnection_eq_zero I)
     (mdifferentiableAt_extend I E (x := x) v)
     (mdifferentiableAt_extend I E (x := x) w)
-  have hb : VectorField.mlieBracket I ((extend E v)) ((extend E w)) x = 0 := by
-    rw [TauCeti.Manifold.extend_eq_trivializationAt_symm v,
-      TauCeti.Manifold.extend_eq_trivializationAt_symm w]
-    exact TauCeti.Manifold.mlieBracket_symm_trivializationAt (I := I) x
-      (mem_extChartAt_source x) v w
-  rw [hb, extend_apply_self, extend_apply_self] at ht
+  rw [TauCeti.Manifold.mlieBracket_extend_extend_self, extend_apply_self, extend_apply_self] at ht
   exact sub_eq_zero.mp ht
 
 variable

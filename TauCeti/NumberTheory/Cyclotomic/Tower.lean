@@ -10,6 +10,7 @@ public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.Characte
 
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.FiniteExtension
+import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.Rational
 import TauCeti.NumberTheory.Cyclotomic.CyclotomicCharacter
 
 /-!
@@ -25,7 +26,7 @@ for the powers of `p`, hence abelian Galois over `K`. For a prime `p` its Galois
 into `ℤ_pˣ` by the `p`-adic cyclotomic character `cyclotomicTowerCharacter`, the fixing subgroup of
 `K(μ_{p^∞})` in `Gal(L/K)` is the kernel of the cyclotomic character, and the image of the
 embedding is the image of the cyclotomic character of the absolute Galois group of `K`, whatever
-`L` is. For a finite extension `K` of `ℚ_p` this image is open.
+`L` is. For `K` a number field or a finite extension of `ℚ_p` this image is open.
 
 This is the extension `K_∞` of Tate's normalized traces and of the Tate–Sen calculation of the
 Galois cohomology of `ℂ_p`, whose Galois group `Γ_K` is identified with an open subgroup of
@@ -44,6 +45,8 @@ Galois cohomology of `ℂ_p`, whose Galois group `Γ_K` is identified with an op
 * `TauCeti.apply_mem_cyclotomicTower`: the automorphisms of `L/K` map `K(μ_{p^∞})` into itself.
 * `TauCeti.cyclotomicTower_eq_iSup`, `TauCeti.mem_cyclotomicTower_iff`: `K(μ_{p^∞})` is the
   increasing union of the levels `K(μ_{p^n})`.
+* `TauCeti.algebraMap_coeff_minpoly_mem_cyclotomicTower`: over any field `F`, the minimal
+  polynomial of a root of unity of `p`-power order has its coefficients in `K(μ_{p^∞})`.
 * `TauCeti.isGalois_cyclotomicTower`, `TauCeti.isAbelianGalois_cyclotomicTower`: `K(μ_{p^∞})` is
   abelian Galois over `K`.
 * `TauCeti.cyclotomicTowerCharacter_injective`: the cyclotomic character embeds `Gal(K(μ_{p^∞})/K)`
@@ -54,6 +57,7 @@ Galois cohomology of `ℂ_p`, whose Galois group `Γ_K` is identified with an op
 * `TauCeti.range_cyclotomicTowerCharacter`: the image of `cyclotomicTowerCharacter` is that of the
   cyclotomic character of the absolute Galois group of `K`.
 * `TauCeti.isOpen_range_cyclotomicTowerCharacter`: for `K` finite over `ℚ_p` the image is open.
+* `TauCeti.isOpen_range_cyclotomicTowerCharacter_of_numberField`: the same holds for number fields.
 
 ## References
 
@@ -132,6 +136,41 @@ theorem mem_cyclotomicTower_iff {x : L} :
   rw [← SetLike.mem_coe, coe_cyclotomicTower, Set.mem_iUnion]
   simp only [SetLike.mem_coe]
 
+variable {p K L} in
+open Polynomial in
+/-- The minimal polynomial over a field `F` of a root of unity of `p`-power order has its
+coefficients in `K(μ_{p^∞})`. -/
+theorem algebraMap_coeff_minpoly_mem_cyclotomicTower {F : Type*} [Field F] [Algebra F L] {x : L}
+    {n : ℕ} (hx : x ^ p ^ n = 1) (i : ℕ) :
+    algebraMap F L ((minpoly F x).coeff i) ∈ cyclotomicTower p K L := by
+  -- If `p ^ n = 0`, every element of `L` is a root of unity of order dividing `p ^ n`.
+  rcases eq_or_ne (p ^ n) 0 with h0 | h0
+  · exact mem_cyclotomicTower_of_pow_eq_one (n := n) (by rw [h0, pow_zero])
+  -- Otherwise `x` has finite order `d`, and the minimal polynomial `P` of `x` divides `X ^ d - 1`,
+  -- which splits in `L` with roots the powers of `x`.
+  have hdvd : orderOf x ∣ p ^ n := orderOf_dvd_of_pow_eq_one hx
+  have hd : 0 < orderOf x := Nat.pos_of_dvd_of_pos hdvd (Nat.pos_of_ne_zero h0)
+  have hint : IsIntegral F x :=
+    ⟨X ^ orderOf x - 1, monic_X_pow_sub_C 1 hd.ne', by simp [pow_orderOf_eq_one]⟩
+  set P := (minpoly F x).map (algebraMap F L)
+  have hPdvd : P ∣ X ^ orderOf x - C 1 := by
+    have h := map_dvd (algebraMap F L)
+      (minpoly.dvd F x (p := X ^ orderOf x - C 1) (by simp [pow_orderOf_eq_one]))
+    rwa [Polynomial.map_sub, Polynomial.map_pow, Polynomial.map_X, Polynomial.map_C, map_one] at h
+  -- So `P` is a monic split polynomial whose roots are roots of unity of order dividing `p ^ n`;
+  -- its coefficients therefore lie in `K(μ_{p^∞})`.
+  have hP : P ∈ lifts (cyclotomicTower p K L).val.toRingHom := by
+    refine ((X_pow_sub_one_splits (IsPrimitiveRoot.orderOf x)).of_dvd (X_pow_sub_C_ne_zero hd 1)
+      hPdvd).mem_lift_of_roots_mem_range ((minpoly.monic hint).map _) _ fun y hy ↦ ⟨⟨y, ?_⟩, rfl⟩
+    have hy' := eval_eq_zero_of_dvd_of_eval_eq_zero hPdvd
+      ((mem_roots ((minpoly.monic hint).map _).ne_zero).1 hy)
+    rw [eval_sub, eval_pow, eval_X, eval_C, sub_eq_zero] at hy'
+    obtain ⟨k, hk⟩ := hdvd
+    exact mem_cyclotomicTower_of_pow_eq_one (n := n) (by rw [hk, pow_mul, hy', one_pow])
+  obtain ⟨y, hy⟩ := (lifts_iff_coeff_lifts P).1 hP i
+  rw [← coeff_map, ← hy]
+  exact y.property
+
 /-- `K(μ_{p^∞})` contains a primitive `p ^ i`-th root of unity when `L` does. -/
 instance hasEnoughRootsOfUnity_cyclotomicTower (i : ℕ) [HasEnoughRootsOfUnity L (p ^ i)] :
     HasEnoughRootsOfUnity (cyclotomicTower p K L) (p ^ i) where
@@ -194,6 +233,20 @@ theorem cyclotomicTowerCharacter_apply (σ : Gal(cyclotomicTower p K L/K)) :
     cyclotomicTowerCharacter p K L σ =
       cyclotomicCharacter (cyclotomicTower p K L) p σ.toRingEquiv :=
   (rfl)
+
+/-- If the tower character is nontrivial, the ambient field contains primitive roots of
+unity of every `p`-power order. A missing level would make the character trivial by definition. -/
+theorem hasEnoughRootsOfUnity_of_cyclotomicTowerCharacter_ne_one
+    (h : cyclotomicTowerCharacter p K L ≠ 1) (i : ℕ) : HasEnoughRootsOfUnity L (p ^ i) where
+  prim := by
+    have hroots : ∀ n, ∃ ζ : cyclotomicTower p K L, IsPrimitiveRoot ζ (p ^ n) := by
+      by_contra hn
+      refine h (MonoidHom.ext fun σ ↦ ?_)
+      rw [cyclotomicTowerCharacter_apply, MonoidHom.one_apply,
+        cyclotomicCharacter_eq_one_of_not_forall_isPrimitiveRoot p hn]
+    obtain ⟨ζ, hζ⟩ := hroots i
+    exact ⟨_, hζ.map_of_injective (cyclotomicTower p K L).val.injective⟩
+  cyc := rootsOfUnity.isCyclic _ _
 
 /-- An automorphism `σ` of `K(μ_{p^∞})` raises each root of unity of order `p ^ n` to the power
 `χ(σ) mod p ^ n`. -/
@@ -286,13 +339,26 @@ theorem range_cyclotomicTowerCharacter [∀ i, HasEnoughRootsOfUnity L (p ^ i)] 
   -- The absolute Galois group of `K` is `Gal(AlgebraicClosure K/K)`.
   exact congrArg MonoidHom.range (MonoidHom.ext fun σ ↦ (localCyclotomicCharacter_apply p K σ).symm)
 
+/-- An open image for the absolute cyclotomic character gives an open image for the tower
+character whenever `L` contains all `p`-power roots of unity. -/
+theorem isOpen_range_cyclotomicTowerCharacter_of_isOpen [∀ i, HasEnoughRootsOfUnity L (p ^ i)]
+    (h : IsOpen ((localCyclotomicCharacter p K).range : Set ℤ_[p]ˣ)) :
+    IsOpen ((cyclotomicTowerCharacter p K L).range : Set ℤ_[p]ˣ) := by
+  rwa [range_cyclotomicTowerCharacter]
+
 /-- **For `K` finite over `ℚ_p`, the cyclotomic character identifies `Gal(K(μ_{p^∞})/K)` with an
 open subgroup of `ℤ_pˣ`.** -/
 theorem isOpen_range_cyclotomicTowerCharacter [∀ i, HasEnoughRootsOfUnity L (p ^ i)]
     [Algebra ℚ_[p] K] [FiniteDimensional ℚ_[p] K] :
-    IsOpen ((cyclotomicTowerCharacter p K L).range : Set ℤ_[p]ˣ) := by
-  rw [range_cyclotomicTowerCharacter]
-  exact isOpen_range_localCyclotomicCharacter p K
+    IsOpen ((cyclotomicTowerCharacter p K L).range : Set ℤ_[p]ˣ) :=
+  isOpen_range_cyclotomicTowerCharacter_of_isOpen p K L (isOpen_range_localCyclotomicCharacter p K)
+
+/-- Over a number field the full cyclotomic character has open image. -/
+theorem isOpen_range_cyclotomicTowerCharacter_of_numberField [∀ i, HasEnoughRootsOfUnity L (p ^ i)]
+    [NumberField K] :
+    IsOpen ((cyclotomicTowerCharacter p K L).range : Set ℤ_[p]ˣ) :=
+  isOpen_range_cyclotomicTowerCharacter_of_isOpen p K L
+    (isOpen_range_localCyclotomicCharacter_of_numberField p K)
 
 end Character
 

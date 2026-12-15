@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.Harmonic.MeanValue.Basic
 public import Mathlib.MeasureTheory.Function.L2Space
+import TauCeti.MeasureTheory.Constructions.HaarToSphere
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.MeasureTheory.Measure.OpenPos
 
@@ -261,8 +262,7 @@ theorem eq_zero_of_laplacian_nonneg_of_setIntegral_ball_le (hv : ContDiff ℝ 2 
     v = 0 := by
   funext x₀
   refine le_antisymm (not_lt.1 fun hpos ↦ ?_) (hv₀ x₀)
-  have : NeZero μ.toSphere := ⟨μ.toSphere_ne_zero⟩
-  have hS : 0 < μ.toSphere.real univ := measureReal_univ_pos
+  have hS : 0 < μ.toSphere.real univ := μ.toSphere_real_univ_pos
   have hc : 0 < μ.real (ball (0 : E) 1) * v x₀ := mul_pos (measureReal_ball_pos μ 0 one_pos) hpos
   -- The bound of `exists_mul_four_pow_le` is affine in `k`; it fails for large `k`.
   obtain ⟨A, B, h⟩ := exists_mul_four_pow_le (μ := μ) hv hv₀ hΔ hΔC hvC hS x₀

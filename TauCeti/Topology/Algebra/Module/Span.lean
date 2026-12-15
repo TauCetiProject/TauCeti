@@ -20,7 +20,8 @@ closed span of all their ranges (`DenseRange.topologicalClosure_span_iUnion_rang
 No norm, separation, or completeness assumptions are needed.
 
 Likewise, a continuous semilinear map sending a generating set into a closed submodule sends the
-closure of its span there (`Continuous.apply_mem_of_mem_topologicalClosure_span`), and finite
+closure of its span there (`Continuous.apply_mem_of_mem_topologicalClosure_span`), hence everything
+there when the span is dense (`Continuous.apply_mem_of_dense_span`), and finite
 linear combinations of a densely spanning family with coefficients from a dense-range scalar map
 are dense (`DenseRange.finset_sum_smul`).
 -/
@@ -62,6 +63,18 @@ theorem Continuous.apply_mem_of_mem_topologicalClosure_span {R S M N F : Type*} 
     f x ∈ p :=
   Submodule.topologicalClosure_minimal _ (t := p.comap (LinearMap.ofClass f))
     (Submodule.span_le.mpr hs) (hp.preimage hfc) hx
+
+/-- If a continuous semilinear map `f` sends a set `s` with dense span into a closed submodule `p`
+of `N`, then it sends every point into `p`. -/
+theorem Continuous.apply_mem_of_dense_span {R S M N F : Type*} [Semiring R] [Semiring S]
+    {σ : R →+* S} [AddCommMonoid M] [Module R M] [TopologicalSpace M] [AddCommMonoid N]
+    [Module S N] [TopologicalSpace N] [FunLike F M N] [SemilinearMapClass F σ M N] {f : F}
+    (hfc : Continuous f) {s : Set M} (hs : Dense (Submodule.span R s : Set M))
+    {p : Submodule S N} (hp : IsClosed (p : Set N)) (hsp : ∀ x ∈ s, f x ∈ p) (x : M) :
+    f x ∈ p :=
+  -- `f ⁻¹' p` is a closed submodule containing `s`, so it contains the closure of the span.
+  (hp.preimage hfc).closure_subset_iff.2
+    (Submodule.span_le (p := p.comap (LinearMap.ofClass f)) |>.2 hsp) (hs x)
 
 /-- The image of a densely spanning family under a continuous linear map with dense range has
 dense span. For instance, the image of a densely spanning family in a quotient module `M ⧸ p`

@@ -7,8 +7,11 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
 public import Mathlib.Basic.Real.Sign
+import Mathlib.Analysis.Calculus.Deriv.MeanValue
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.ArctanDeriv
+import TauCeti.Analysis.PSeries.Shifted
 import TauCeti.Order.Hom.Set
 
 /-!
@@ -29,8 +32,14 @@ separately is not stated there.
 * `Real.isOpenEmbedding_arctan`: `arctan` is an open embedding.
 * `Real.abs_arctan_sub_self_le`: `|arctan x - x| ≤ |x| ^ 3`, the cubic remainder of the first-order
   Taylor approximation `arctan x ≈ x`, with constant `1`.
+* `Real.self_sub_cube_div_three_le_arctan`: the lower Taylor bound `x - x³ / 3 ≤ arctan x`
+  for `0 ≤ x`.
+* `Real.norm_div_add_one_sub_arctan_le`, `Real.summable_div_add_one_sub_arctan`: a cubic bound
+  and summability for `η/(n + 1) − arctan(η/(n + 1))`.
 * `Real.arctan_div_add_arctan_div`: the quotient form of the complementary-angle law.
 * `Real.sin_two_mul_arctan`: `sin (2 arctan x) = 2 x / (1 + x²)`.
+* `Real.exists_int_eq_arctan_tan_add`: where `cos t ≠ 0`, `t = arctan (tan t) + k π` for an
+  integer `k`.
 * `Real.tendsto_arctan_div_nhdsGT_zero`: `arctan (c / η) → (π / 2) * sign c` as `η → 0⁺`.
 * `Real.tendsto_arctan_div_of_tendsto_nhdsGT_zero`: along any filter, `arctan (f / g) → (π / 2) *
   sign c` when `f → c ≠ 0` and `g → 0⁺`.
@@ -101,6 +110,37 @@ theorem abs_arctan_sub_self_le (x : ℝ) : |arctan x - x| ≤ |x| ^ 3 := by
     (x := 0) (y := x) hderiv hbound (Metric.mem_closedBall_self (abs_nonneg x)) (by simp)
   simpa [pow_succ] using h
 
+/-- The cubic Taylor polynomial is a lower bound for the arctangent on `[0, ∞)`. -/
+theorem self_sub_cube_div_three_le_arctan {x : ℝ} (hx : 0 ≤ x) :
+    x - x ^ 3 / 3 ≤ arctan x := by
+  have hd (t : ℝ) : HasDerivAt (fun u ↦ arctan u - u + u ^ 3 / 3)
+      (t ^ 4 / (1 + t ^ 2)) t := by
+    convert (((hasDerivAt_arctan t).sub (hasDerivAt_id t)).add
+      (((hasDerivAt_id t).pow 3).div_const 3)) using 1
+    · ext u
+      simp
+    · norm_num
+      field_simp
+      ring
+  have hm : MonotoneOn (fun u ↦ arctan u - u + u ^ 3 / 3) (Set.Ici 0) :=
+    monotoneOn_of_hasDerivWithinAt_nonneg (convex_Ici 0)
+      (by fun_prop) (fun t _ ↦ (hd t).hasDerivWithinAt) (fun t _ ↦ by positivity)
+  have h := hm (by simp : (0 : ℝ) ∈ Set.Ici 0) hx hx
+  simp only [arctan_zero, sub_self, zero_pow (by decide : 3 ≠ 0), zero_div, add_zero] at h
+  linarith
+
+/-- The terms `η/(n + 1) − arctan(η/(n + 1))` are bounded by `|η|³/(n + 1)³`. -/
+theorem norm_div_add_one_sub_arctan_le (η : ℝ) (n : ℕ) :
+    ‖η / ((n : ℝ) + 1) - Real.arctan (η / ((n : ℝ) + 1))‖ ≤ |η| ^ 3 / ((n : ℝ) + 1) ^ 3 := by
+  rw [Real.norm_eq_abs, abs_sub_comm]
+  refine (Real.abs_arctan_sub_self_le _).trans_eq ?_
+  rw [abs_div, abs_of_pos (by positivity : (0 : ℝ) < (n : ℝ) + 1), div_pow]
+
+/-- The series `∑_{n≥1} (η/n − arctan(η/n))` converges. -/
+theorem summable_div_add_one_sub_arctan (η : ℝ) :
+    Summable fun n : ℕ => η / ((n : ℝ) + 1) - Real.arctan (η / ((n : ℝ) + 1)) :=
+  .of_norm_bounded (summable_div_natCast_add_one_pow_three _) (norm_div_add_one_sub_arctan_le η)
+
 /-- **Complementary angles, in quotient form.**  When `u / v` is positive (for instance when `u`
 and `v` are both positive) the angles `arctan (u / v)` and `arctan (v / u)` are complementary. -/
 theorem arctan_div_add_arctan_div {u v : ℝ} (h : 0 < u / v) :
@@ -128,6 +168,29 @@ theorem tendsto_arctan_div_nhdsGT_zero (c : ℝ) :
   rcases eq_or_ne c 0 with rfl | hc
   · simp
   · exact tendsto_arctan_div_of_tendsto_nhdsGT_zero tendsto_const_nhds hc tendsto_id
+
+/-- A real number whose cosine does not vanish differs from the arctangent of its tangent by an
+integer multiple of `π`. -/
+theorem exists_int_eq_arctan_tan_add {t : ℝ} (h : cos t ≠ 0) :
+    ∃ k : ℤ, t = arctan (tan t) + k * π := by
+  obtain ⟨k, hk⟩ : ∃ k : ℤ, k = ⌊t / π + 1 / 2⌋ := ⟨_, rfl⟩
+  have h1 := Int.floor_le (t / π + 1 / 2)
+  have h2 := Int.lt_floor_add_one (t / π + 1 / 2)
+  rw [← hk] at h1 h2
+  have hlo : -(π / 2) ≤ t - k * π := by
+    have h := mul_le_mul_of_nonneg_right h1 pi_pos.le
+    rw [add_mul, div_mul_cancel₀ _ pi_ne_zero] at h
+    linarith
+  have hhi : t - k * π < π / 2 := by
+    have h := mul_lt_mul_of_pos_right h2 pi_pos
+    rw [add_mul, add_mul, div_mul_cancel₀ _ pi_ne_zero] at h
+    linarith
+  have hne : -(π / 2) ≠ t - k * π := fun he ↦ h <| by
+    rw [show t = -(π / 2) + k * π by linarith, cos_add_int_mul_pi, cos_neg, cos_pi_div_two,
+      mul_zero]
+  refine ⟨k, ?_⟩
+  rw [← tan_periodic.sub_int_mul_eq k, arctan_tan (lt_of_le_of_ne hlo hne) hhi]
+  ring
 
 end Real
 

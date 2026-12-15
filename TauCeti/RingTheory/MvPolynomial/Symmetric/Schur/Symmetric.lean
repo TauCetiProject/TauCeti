@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.GroupTheory.Perm.Sign
-public import Mathlib.RingTheory.MvPolynomial.Symmetric.Defs
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.Adjacent
 public import TauCeti.Combinatorics.Young.BenderKnuth
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Basic
 
@@ -48,6 +47,8 @@ polynomials they generalize already live.
   are symmetric**.
 * `TauCeti.schurPoly_mem_symmetricSubalgebra`: the same, read in
   `MvPolynomial.symmetricSubalgebra`.
+* `TauCeti.rename_schurPoly`: renaming the letters along a bijection of alphabets carries `s_μ`
+  to `s_μ`.
 * `TauCeti.symmetricDiagramSchurPoly`: the Schur polynomial of a diagram as an element of
   `MvPolynomial.symmetricSubalgebra`.
 
@@ -140,23 +141,9 @@ the single exchange `TauCeti.rename_swap_diagramSchurPoly` supplied by the Bende
 gives the whole symmetry. -/
 theorem isSymmetric_diagramSchurPoly (N : ℕ) (R : Type*) [CommSemiring R] (μ : YoungDiagram) :
     (diagramSchurPoly N R μ).IsSymmetric := by
-  intro e
-  match N with
-  | 0 =>
-    rw [Subsingleton.elim e 1]
-    simp
-  | M + 1 =>
-    have hmem : e ∈ Submonoid.closure
-        (Set.range fun i : Fin M => Equiv.swap i.castSucc i.succ) := by
-      rw [Equiv.Perm.mclosure_swap_castSucc_succ]
-      trivial
-    induction hmem using Submonoid.closure_induction with
-    | mem x hx =>
-      obtain ⟨i, rfl⟩ := hx
-      exact rename_swap_diagramSchurPoly R μ (by simp)
-    | one => simp
-    | mul x y _ _ hx hy =>
-      rw [Equiv.Perm.coe_mul, ← rename_rename, hy, hx]
+  apply (isSymmetric_iff_rename_adjacent_swap_eq _).mpr
+  intro i
+  exact rename_swap_diagramSchurPoly R μ rfl
 
 /-- **Schur polynomials are symmetric**, read as membership in
 `MvPolynomial.symmetricSubalgebra`. -/
@@ -232,5 +219,16 @@ polynomials they generalize already live. -/
 theorem schurPoly_mem_symmetricSubalgebra {σ : Type*} [Fintype σ] {n : ℕ} (μ : n.Partition) :
     schurPoly σ R μ ∈ symmetricSubalgebra σ R :=
   (mem_symmetricSubalgebra _).mpr (schurPoly_isSymmetric μ)
+
+/-- **Renaming the letters along a bijection carries Schur polynomials to Schur polynomials**:
+`s_μ` on the alphabet `σ`, renamed along `e : σ ≃ τ`, is `s_μ` on the alphabet `τ`. -/
+@[simp]
+theorem rename_schurPoly {σ τ : Type*} [Fintype σ] [Fintype τ] {n : ℕ} (μ : n.Partition)
+    (e : σ ≃ τ) : rename e (schurPoly σ R μ) = schurPoly τ R μ := by
+  let e' := ((Fintype.equivFin σ).symm.trans e).trans (Fintype.equivFin τ)
+  have hcomp : ⇑(Fintype.equivFin τ).symm ∘ ⇑e' = ⇑e ∘ ⇑(Fintype.equivFin σ).symm :=
+    funext fun x => by simp [e']
+  rw [schurPoly_eq_rename, schurPoly_eq_rename, rename_rename, ← rename_diagramSchurPoly _ e',
+    rename_rename, hcomp]
 
 end TauCeti

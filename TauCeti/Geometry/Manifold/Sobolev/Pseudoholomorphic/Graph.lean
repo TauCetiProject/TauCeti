@@ -75,7 +75,7 @@ private theorem mfderiv_chartAt_extendTrans (y : N) {p : N} (hp : p ∈ (chartAt
   have hp' : p ∈ (extChartAt I' y).source := by rwa [extChartAt_source]
   have h := mfderivWithin_extChartAt_symm_comp_mfderiv_extChartAt' hp'
   rw [I'.range_eq_univ, mfderivWithin_univ] at h
-  rw [OpenPartialHomeomorph.coe_symm_extendTrans_refl, OpenPartialHomeomorph.coe_extendTrans_refl]
+  rw [OpenPartialHomeomorph.coe_extendTrans_refl_symm, OpenPartialHomeomorph.coe_extendTrans_refl]
   exact ⟨mdifferentiableAt_extChartAt hp,
     (mdifferentiableWithinAt_extChartAt_symm ((extChartAt I' y).map_source hp')).mdifferentiableAt
       (by simp [I'.range_eq_univ]),
@@ -93,7 +93,7 @@ private theorem mfderiv_chartAt_extendTrans_symm (y : N) {w : E'}
     simpa [extChartAt, OpenPartialHomeomorph.extend_target, I'.range_eq_univ] using hw
   have h := mfderiv_extChartAt_comp_mfderivWithin_extChartAt_symm hw'
   rw [I'.range_eq_univ, mfderivWithin_univ] at h
-  rw [OpenPartialHomeomorph.coe_symm_extendTrans_refl, OpenPartialHomeomorph.coe_extendTrans_refl]
+  rw [OpenPartialHomeomorph.coe_extendTrans_refl_symm, OpenPartialHomeomorph.coe_extendTrans_refl]
   exact DFunLike.congr_fun h v
 
 end Chart
@@ -160,7 +160,7 @@ private theorem add_tangentEndomorphism_eq_iff (φ : OpenPartialHomeomorph X ℂ
   have hc : mfderiv I 𝓘(ℝ, E) ψ (ψ.symm w) (mfderiv 𝓘(ℝ, E) I ψ.symm w (D 1)) = D 1 :=
     mfderiv_chartAt_extendTrans_symm y₀ hw _
   rw [← hinj.eq_iff, map_add, map_smul, hc, hF,
-    InhomogeneousTerm.chartTerm_apply, mvfderiv_apply_eq_mfderiv_apply]
+    InhomogeneousTerm.chartTerm_apply, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply]
   -- The two sides differ only in their additions and scalar multiplications: on the left those
   -- of the tangent space `TangentSpace 𝓘(ℝ, E) w`, on the right those of `E`, which are the same
   -- by the definition of `TangentSpace`.

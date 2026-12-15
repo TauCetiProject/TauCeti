@@ -45,6 +45,8 @@ and `(f - μ • 1) ^ k` kills `w`, then applying `(f - μ • 1) ^ k` stays ins
   eigenspaces for the scalars in a set span, every eigenvalue lies in that set.
 * `TauCeti.isCompl_eigenspace_one_neg_one`: the `1`- and `-1`-eigenspaces of an involution are
   complementary over a commutative ring in which `2` is a unit.
+* `TauCeti.two_smul_mem_eigenspace_one_sup_eigenspace_neg_one`: over any commutative ring, their
+  sum contains twice every vector.
 -/
 
 public section
@@ -99,6 +101,19 @@ theorem isCompl_eigenspace_one_neg_one (h2 : IsUnit (2 : K)) {T : Module.End K V
         (Module.End.eigenProjOfInvolutive hT ((neg_mul_neg (1 : K) 1).trans
             (one_mul 1)) x).property,
         Module.End.eigenProjOfInvolutive_add_eigenProjOfInvolutive_neg hT _ _ x⟩
+
+/-- Over any commutative ring, twice every vector lies in the sum of the `±1` eigenspaces of an
+involutive endomorphism `T`: `2 x = (x + T x) + (x - T x)`. So the quotient by the sum of the two
+eigenspaces is killed by `2`; it can be nonzero when `2` is not a unit, as for the swap of the two
+coordinates of `ℤ²`, whose eigenspaces span the pairs of coordinates of equal parity. -/
+theorem two_smul_mem_eigenspace_one_sup_eigenspace_neg_one {T : Module.End K V}
+    (hT : Function.Involutive T) (x : V) :
+    (2 : K) • x ∈ T.eigenspace 1 ⊔ T.eigenspace (-1) := by
+  refine Submodule.mem_sup.mpr ⟨x + T x, ?_, x - T x, ?_, ?_⟩
+  · rw [Module.End.mem_eigenspace_iff, one_smul, map_add, hT x, add_comm]
+  · rw [Module.End.mem_eigenspace_iff, neg_one_smul, map_sub, hT x, neg_sub]
+  · rw [two_smul]
+    abel
 
 end TauCeti
 

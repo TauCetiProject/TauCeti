@@ -56,7 +56,9 @@ bilinear) form `a` satisfies `|RCLike.re (a u u)| ≤ ‖a‖ * ‖u‖ ^ 2`
 For a continuous bilinear map `B : G × V → H`, the expression `B(A ∘ D, v)` is linear in each of
 `A`, `D` and `v`; `ContinuousLinearMap.compPrecompL E F B` is the continuous bilinear map
 `(D, v) ↦ (A ↦ B(A ∘ D, v))` that treats `A` as a separate factor
-(`ContinuousLinearMap.compPrecompL_apply`).
+(`ContinuousLinearMap.compPrecompL_apply`). The derivative of a convolution with a scalar kernel is
+computed along `precompR` of the scalar multiplication, which is the scalar multiplication of the
+space of continuous linear maps (`ContinuousLinearMap.precompR_lsmul`).
 
 Postcomposition with a continuous linear map `a` has norm at most `‖a‖`
 (`ContinuousLinearMap.norm_compL_apply_le`). Composing a bilinear map `f` with linear maps `g` and
@@ -90,6 +92,15 @@ explicitly (`ContinuousLinearMap.pairingFlip_eq_flip`). Forgetting continuity vi
 (`ContinuousLinearMap.toLinearMap₁₂_flip`, `ContinuousLinearMap.toLinearMap₁₂_bilinearComp`).
 For a form `B : V →L[𝕜] V →L[𝕜] 𝕜`, the latter reads `ContinuousLinearMap.toBilinForm_bilinearComp`:
 the continuous pull-back of `B`, read as a bilinear form, is the pull-back of the bilinear form.
+Forgetting continuity also commutes with negation and scalar multiplication of forms
+(`ContinuousLinearMap.toBilinForm_neg`, `ContinuousLinearMap.toBilinForm_smul`).
+
+Koszul's formula bounds a symmetric bilinear map `S` through a coercive symmetric pairing `B`: if
+`D a b c = B (S a b) (L c) + B (L b) (S a c)` is bounded by `κ ‖a‖ ‖b‖ ‖c‖` and `L` has right
+inverses of norm at most `k`, then `‖S‖ ≤ 3 k κ / (2 m)`
+(`TauCeti.opNorm_le_of_abs_le_of_coercive`). This is how the second derivative of an isometry
+between two metrics is bounded by the derivatives of the metrics, as the Christoffel symbols are
+recovered from the derivatives of a metric.
 -/
 
 public section
@@ -180,6 +191,14 @@ def compPrecompL (B : G →L[𝕜] V →L[𝕜] H) :
 theorem compPrecompL_apply (B : G →L[𝕜] V →L[𝕜] H) (D : E →L[𝕜] F) (v : V)
     (A : F →L[𝕜] G) : compPrecompL E F B D v A = B.precompL E (A.comp D) v :=
   (rfl)
+
+variable (𝕜 E F) in
+/-- `precompR` of the scalar multiplication of `F`, the bilinear map along which derivatives of
+convolutions with a scalar kernel are computed, is the scalar multiplication of `E →L[𝕜] F`. -/
+@[simp]
+theorem precompR_lsmul : (lsmul 𝕜 𝕜 : 𝕜 →L[𝕜] F →L[𝕜] F).precompR E = lsmul 𝕜 𝕜 := by
+  ext g v
+  simp only [precompR_apply, compL_apply, comp_apply, lsmul_apply, smul_apply]
 
 end CompPrecompL
 
@@ -525,6 +544,17 @@ theorem toBilinForm_bilinearComp (B : V →L[𝕜] V →L[𝕜] 𝕜) (f g : W �
     (B.bilinearComp f g).toBilinForm = B.toBilinForm.compl₁₂ (f : W →ₗ[𝕜] V) (g : W →ₗ[𝕜] V) :=
   LinearMap.ext₂ fun _ _ ↦ by simp
 
+/-- Forgetting continuity commutes with negation of a continuous bilinear form. -/
+@[simp]
+theorem toBilinForm_neg (B : V →L[𝕜] V →L[𝕜] 𝕜) : (-B).toBilinForm = -B.toBilinForm :=
+  map_neg toLinearMap₁₂ B
+
+/-- Forgetting continuity commutes with scalar multiplication of a continuous bilinear form. -/
+@[simp]
+theorem toBilinForm_smul (c : 𝕜) (B : V →L[𝕜] V →L[𝕜] 𝕜) :
+    (c • B).toBilinForm = c • B.toBilinForm :=
+  map_smul toLinearMap₁₂ c B
+
 end ToBilinFormBilinearComp
 
 end ContinuousLinearMap
@@ -573,3 +603,39 @@ theorem Continuous.pullbackBilinL_compContinuousMultilinearMap {X ι : Type*} [T
   ((ContinuousLinearMap.compContinuousMultilinearMapL 𝕜 (fun _ : ι ↦ W) _ _
     (ContinuousLinearMap.pullbackBilinL u)).continuous.comp
     ((ContinuousMultilinearMap.compContinuousLinearMapL fun _ ↦ u).continuous.comp hf) :)
+
+namespace TauCeti
+
+/-- **Koszul's formula as an estimate.** Let `S` be a symmetric bilinear map and `B` a symmetric
+function of two vectors, coercive with constant `m > 0`, and let `L` be a linear map with right
+inverses of norm at most `k`. If `D a b c = B (S a b) (L c) + B (L b) (S a c)` and
+`|D a b c| ≤ κ ‖a‖ ‖b‖ ‖c‖`, then `‖S‖ ≤ 3 k κ / (2 m)`. Indeed
+`2 B (S a b) (L c) = D a b c + D b a c - D c a b`, as for the Christoffel symbols of a metric in
+terms of its derivatives; take `c` with `L c = S a b`. -/
+theorem opNorm_le_of_abs_le_of_coercive {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
+    {L : E →L[ℝ] E} {S : E →L[ℝ] E →L[ℝ] E} {B : E → E → ℝ}
+    {D : E → E → E → ℝ} {m k κ : ℝ} (hm : 0 < m) (hk : 0 ≤ k) (hκ : 0 ≤ κ)
+    (hS : ∀ a b, S a b = S b a) (hB : ∀ u v, B u v = B v u)
+    (hD : ∀ a b c, D a b c = B (S a b) (L c) + B (L b) (S a c))
+    (hDκ : ∀ a b c, |D a b c| ≤ κ * ‖a‖ * ‖b‖ * ‖c‖) (hBm : ∀ v, m * ‖v‖ ^ 2 ≤ B v v)
+    (hL : ∀ v, ∃ c, L c = v ∧ ‖c‖ ≤ k * ‖v‖) :
+    ‖S‖ ≤ 3 * k * κ / (2 * m) := by
+  refine S.opNorm_le_bound₂ (by positivity) fun a b ↦ ?_
+  obtain ⟨c, hc, hck⟩ := hL (S a b)
+  have hkoszul : 2 * B (S a b) (S a b) = D a b c + D b a c - D c a b := by
+    rw [hD, hD, hD, hS b a, hS c a, hS c b, hB (L b) (S a c), hc]
+    ring
+  have h1 : 2 * m * ‖S a b‖ ^ 2 ≤ 3 * k * κ * ‖a‖ * ‖b‖ * ‖S a b‖ := by
+    have hD₁ := abs_le.1 (hDκ a b c)
+    have hD₂ := abs_le.1 (hDκ b a c)
+    have hD₃ := abs_le.1 (hDκ c a b)
+    have hc' : κ * ‖a‖ * ‖b‖ * ‖c‖ ≤ κ * ‖a‖ * ‖b‖ * (k * ‖S a b‖) := by gcongr
+    nlinarith [hBm (S a b)]
+  rcases (norm_nonneg (S a b)).eq_or_lt with h0 | hpos
+  · rw [← h0]
+    positivity
+  · rw [div_mul_eq_mul_div, div_mul_eq_mul_div, le_div_iff₀ (by positivity)]
+    refine le_of_mul_le_mul_right ?_ hpos
+    nlinarith
+
+end TauCeti

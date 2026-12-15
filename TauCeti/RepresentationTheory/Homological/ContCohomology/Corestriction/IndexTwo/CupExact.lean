@@ -56,7 +56,7 @@ universe u
 
 variable {G : Type u} [Group G]
 
-attribute [local instance] TopRep.distribMulAction TopRep.smulCommClass continuousSMul_trivialF2
+attribute [local instance] TopRep.distribMulAction TopRep.smulCommClass
 
 private noncomputable def f2One : H0 G (trivialF2 G).V :=
   ⟨(trivialF2Equiv G).symm 1, fun g => by
@@ -141,7 +141,7 @@ universe u
 
 variable {G : Type u} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
 
-attribute [local instance] TopRep.distribMulAction TopRep.smulCommClass continuousSMul_trivialF2
+attribute [local instance] TopRep.distribMulAction TopRep.smulCommClass
 
 variable [CompactSpace G] in
 /-- **The degree-zero connecting map of the index-two coinduced sequence sends `1` to the

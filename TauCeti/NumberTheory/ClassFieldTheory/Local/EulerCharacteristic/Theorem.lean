@@ -11,6 +11,8 @@ public import TauCeti.NumberTheory.ClassFieldTheory.Local.EulerCharacteristic.Fo
 public import TauCeti.NumberTheory.ClassFieldTheory.Local.EulerCharacteristic.Induced
 public import TauCeti.NumberTheory.ClassFieldTheory.Local.EulerCharacteristic.ModularInduction
 
+import TauCeti.GroupTheory.OrderOfElement.Cauchy
+
 /-!
 # Tate's local Euler characteristic formula
 
@@ -161,9 +163,8 @@ theorem natCard_H1_eq_natCard_H0_mul_natCard_H2_of_not_dvd_of_nsmul_eq_zero
     [Finite M] (hM : ∀ x : M, n • x = 0) :
     Nat.card (H1 (AbsoluteGaloisGroup K) M) =
       Nat.card (H0 (AbsoluteGaloisGroup K) M) * Nat.card (H2 (AbsoluteGaloisGroup K) M) := by
-  refine natCard_H1_eq_natCard_H0_mul_natCard_H2_of_not_dvd p M fun hpM ↦ ?_
-  obtain ⟨x, hx⟩ := exists_prime_addOrderOf_dvd_card' p hpM
-  exact hpn (hx ▸ addOrderOf_dvd_of_nsmul_eq_zero (hM x))
+  exact natCard_H1_eq_natCard_H0_mul_natCard_H2_of_not_dvd p M
+    (AddGroup.not_dvd_natCard_of_nsmul_eq_zero (Fact.out : p.Prime) hpn hM)
 
 end ExplicitPrimeToP
 

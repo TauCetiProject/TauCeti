@@ -88,8 +88,7 @@ theorem exists_rankOne_self_apply_eq (x : E) : ∃ y : E, rankOne A y y y = x :=
 theorem exists_compactOperatorIdeal_apply_eq (x : E) :
     ∃ (k : compactOperatorIdeal A E) (y : E), (k : AdjointableMap A E E) y = x := by
   obtain ⟨y, hy⟩ := exists_rankOne_self_apply_eq (A := A) x
-  exact ⟨⟨rankOne A y y,
-    mem_compactOperatorIdeal.mpr (rankOne_mem_compactOperator y y)⟩, y, hy⟩
+  exact ⟨rankOneIdeal A y y, y, by rwa [coe_rankOneIdeal]⟩
 
 /-- The union of the ranges of all module-compact operators on a complete Hilbert C⋆-module `E` is
 all of `E`. -/

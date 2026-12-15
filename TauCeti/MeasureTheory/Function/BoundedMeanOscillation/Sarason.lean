@@ -9,6 +9,8 @@ public import TauCeti.MeasureTheory.Function.BoundedMeanOscillation
 public import Mathlib.Analysis.Convolution
 public import TauCeti.Analysis.Calculus.BumpFunction.Convolution
 import TauCeti.Analysis.Convolution.Basic
+import TauCeti.MeasureTheory.Integral.Average.Oscillation
+import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
 # Sarason's characterization of vanishing mean oscillation
@@ -46,6 +48,8 @@ bounds the double integral by the mean oscillations of `f` on the balls `B(y, t)
 
 ## Main declarations
 
+* `TauCeti.lintegral_lintegral_closedBall_enorm_sub_le`: the integral of `‖f x - f w‖` over the
+  pairs of points at distance at most `t` with `x` in a ball is controlled by `η_f(t)`.
 * `TauCeti.bmoSeminorm_sub_convolution_le`: the distance in BMO from `f` to its mollification is
   controlled by the VMO modulus at the scale of the kernel.
 * `TauCeti.MemBMO.uniformContinuous_convolution`: mollifying a function of bounded mean
@@ -159,15 +163,16 @@ private theorem mul_enorm_sub_le_lintegral_nearPairIntegrand {c x w : E} {r t : 
   have h := lintegral_mono (μ := μ) hle
   rwa [lintegral_indicator_const measurableSet_ball, Measure.addHaar_ball_center, mul_comm] at h
 
-/-- The integral of `‖f x - f w‖ₑ` over the pairs `x ∈ B(c, r)`, `w ∈ closedBall x t` is
-controlled by the VMO modulus at scale `t`. Each such pair lies in `B(y, t)` for every `y` in the
-ball of radius `t / 2` about its midpoint, so averaging over these `y` reduces the estimate to the
-mean oscillation of `f` on the balls `B(y, t)`, `y ∈ B(c, r + t)`. -/
-private theorem lintegral_lintegral_closedBall_enorm_sub_le (hf : StronglyMeasurable f) {t : ℝ}
-    (ht : 0 < t) (c : E) (r : ℝ) :
+/-- `TauCeti.lintegral_lintegral_closedBall_enorm_sub_le` with the bound
+`μ(B(0, t / 2))⁻¹ μ(B(c, r + t)) μ(B(0, t))² · 2 η_f(t)` given by the averaging argument. -/
+private theorem lintegral_lintegral_closedBall_enorm_sub_le_inv_mul (hf : StronglyMeasurable f)
+    {t : ℝ} (ht : 0 < t) (c : E) (r : ℝ) :
     ∫⁻ x in ball c r, ∫⁻ w in closedBall x t, ‖f x - f w‖ₑ ∂μ ∂μ ≤
       (μ (ball (0 : E) (t / 2)))⁻¹ *
         (μ (ball c (r + t)) * (μ (ball (0 : E) t) ^ 2 * (2 * vmoModulus f μ t))) := by
+  -- Each pair lies in `B(y, t)` for every `y` in the ball of radius `t / 2` about its midpoint, so
+  -- averaging over these `y` reduces the estimate to the mean oscillation of `f` on the balls
+  -- `B(y, t)`, `y ∈ B(c, r + t)`.
   set ρ := μ (ball (0 : E) (t / 2))
   have hρ0 : ρ ≠ 0 := (measure_ball_pos μ _ (half_pos ht)).ne'
   have hρtop : ρ ≠ ∞ := measure_ball_lt_top.ne
@@ -200,6 +205,25 @@ private theorem lintegral_lintegral_closedBall_enorm_sub_le (hf : StronglyMeasur
         gcongr
         refine (lintegral_mono (lintegral_lintegral_nearPairIntegrand_le c r t)).trans ?_
         rw [lintegral_indicator_const measurableSet_ball, mul_comm]
+
+/-- **Integrals over pairs of nearby points.** For `t > 0`, the integral of `‖f x - f w‖ₑ` over
+the pairs `x ∈ B(c, r)`, `w ∈ closedBall x t` is at most `2ⁿ⁺¹ η_f(t) μ(B(0, t)) μ(B(c, r + t))`,
+where `n` is the dimension of `E`, so it is controlled by the VMO modulus at scale `t`. -/
+theorem lintegral_lintegral_closedBall_enorm_sub_le (hf : StronglyMeasurable f) {t : ℝ}
+    (ht : 0 < t) (c : E) (r : ℝ) :
+    ∫⁻ x in ball c r, ∫⁻ w in closedBall x t, ‖f x - f w‖ₑ ∂μ ∂μ ≤
+      2 ^ (finrank ℝ E + 1) * vmoModulus f μ t * μ (ball (0 : E) t) * μ (ball c (r + t)) := by
+  set σ := μ (ball (0 : E) (t / 2))
+  have hσ0 : σ ≠ 0 := (measure_ball_pos μ _ (half_pos ht)).ne'
+  have hσtop : σ ≠ ∞ := measure_ball_lt_top.ne
+  have hρσ : μ (ball (0 : E) t) = 2 ^ finrank ℝ E * σ := by
+    rw [← Measure.addHaar_ball_two_mul μ (0 : E) (t / 2), mul_div_cancel₀ t two_ne_zero]
+  refine (lintegral_lintegral_closedBall_enorm_sub_le_inv_mul hf ht c r).trans_eq ?_
+  rw [hρσ]
+  calc σ⁻¹ * (μ (ball c (r + t)) * ((2 ^ finrank ℝ E * σ) ^ 2 * (2 * vmoModulus f μ t)))
+      = (σ⁻¹ * σ) * (2 ^ (finrank ℝ E + 1) * vmoModulus f μ t * (2 ^ finrank ℝ E * σ) *
+          μ (ball c (r + t))) := by ring
+    _ = _ := by rw [ENNReal.inv_mul_cancel hσ0 hσtop, one_mul]
 
 /-! ### Mollification -/
 
@@ -291,18 +315,10 @@ private theorem setLIntegral_enorm_sub_convolution_le {ψ : E → ℝ} (hψ : Co
       2 * 4 ^ finrank ℝ E * (ENNReal.ofReal M * μ (ball (0 : E) t) * vmoModulus f μ t) *
         μ (ball c r) := by
   set n := finrank ℝ E
-  set ρ := μ (ball (0 : E) (t / 2))
-  have hρ0 : ρ ≠ 0 := (measure_ball_pos μ _ (half_pos ht)).ne'
-  have hρtop : ρ ≠ ∞ := measure_ball_lt_top.ne
-  have hBt : μ (ball (0 : E) t) = 2 ^ n * ρ := by
-    have h := Measure.addHaar_ball_mul_of_pos μ (0 : E) two_pos (t / 2)
-    rwa [mul_div_cancel₀ t two_ne_zero, ENNReal.ofReal_pow zero_le_two,
-      ENNReal.ofReal_ofNat] at h
   have hV : μ (ball c (r + t)) ≤ 2 ^ n * μ (ball c r) := by
     calc μ (ball c (r + t)) ≤ μ (ball c (2 * r)) := measure_mono (ball_subset_ball (by linarith))
       _ = 2 ^ n * μ (ball c r) := by
-          rw [Measure.addHaar_ball_mul_of_pos μ c two_pos, ENNReal.ofReal_pow zero_le_two,
-            ENNReal.ofReal_ofNat, ← Measure.addHaar_ball_center μ c r]
+          rw [Measure.addHaar_ball_two_mul μ c r]
   calc ∫⁻ x in ball c r, ‖f x - (ψ ⋆[lsmul ℝ ℝ, μ] f) x‖ₑ ∂μ
       ≤ ∫⁻ x in ball c r, ENNReal.ofReal M * ∫⁻ w in closedBall x t, ‖f x - f w‖ₑ ∂μ ∂μ :=
         lintegral_mono (enorm_sub_convolution_lsmul_le_mul_lintegral hψ hψc hψ1 hψt
@@ -310,20 +326,15 @@ private theorem setLIntegral_enorm_sub_convolution_le {ψ : E → ℝ} (hψ : Co
     _ = ENNReal.ofReal M * ∫⁻ x in ball c r, ∫⁻ w in closedBall x t, ‖f x - f w‖ₑ ∂μ ∂μ :=
         lintegral_const_mul' _ _ ENNReal.ofReal_ne_top
     _ ≤ ENNReal.ofReal M *
-          (ρ⁻¹ * (μ (ball c (r + t)) * (μ (ball (0 : E) t) ^ 2 * (2 * vmoModulus f μ t)))) := by
+          (2 ^ (n + 1) * vmoModulus f μ t * μ (ball (0 : E) t) * μ (ball c (r + t))) := by
         gcongr
         exact lintegral_lintegral_closedBall_enorm_sub_le hf ht c r
     _ ≤ ENNReal.ofReal M *
-          (ρ⁻¹ * (2 ^ n * μ (ball c r) * (μ (ball (0 : E) t) ^ 2 * (2 * vmoModulus f μ t)))) := by
+          (2 ^ (n + 1) * vmoModulus f μ t * μ (ball (0 : E) t) * (2 ^ n * μ (ball c r))) := by
         gcongr
-    _ = ENNReal.ofReal M * (ρ⁻¹ * ρ) *
-          (2 * (2 ^ n * 2 ^ n) * (2 ^ n * ρ) * vmoModulus f μ t * μ (ball c r)) := by
-        rw [hBt]
-        ring
     _ = 2 * 4 ^ n * (ENNReal.ofReal M * μ (ball (0 : E) t) * vmoModulus f μ t) *
           μ (ball c r) := by
-        rw [ENNReal.inv_mul_cancel hρ0 hρtop, ← mul_pow, hBt]
-        norm_num
+        rw [show (4 : ℝ≥0∞) = 2 * 2 by norm_num, mul_pow]
         ring
 
 /-- `TauCeti.bmoSeminorm_sub_convolution_le` for a strongly measurable `f`. -/

@@ -40,8 +40,6 @@ namespace TauCeti.G2ShortRoot.PrimeField
 
 noncomputable section
 
-local instance : Fact (Nat.Prime 3) := ⟨by decide⟩
-
 /-- Restriction of carrier coordinates to its rank-two weight torus. -/
 abbrev weightTorusCoordinateMap := CommHopfAlgCat.commonKernelLift generator (.inr ())
 
@@ -81,7 +79,8 @@ def weightTorusDefiningIdeal : HopfIdeal (ZMod 3) carrierAlgebra :=
 /-- The weight torus is cut out by the kernel of coordinate restriction. -/
 @[simp]
 theorem weightTorusDefiningIdeal_toIdeal :
-    weightTorusDefiningIdeal.toIdeal = RingHom.ker weightTorusCoordinateMap.hom :=
+    weightTorusDefiningIdeal.toIdeal =
+      RingHom.ker (RingHomClass.toRingHom weightTorusCoordinateMap.hom) :=
   HopfIdeal.kerOfSurjective_toIdeal _ _
 
 /-- The weight-torus quotient is a split torus over 𝔽₃. -/

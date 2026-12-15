@@ -9,6 +9,8 @@ public import Mathlib.Algebra.Algebra.Subalgebra.Lattice
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 
+import TauCeti.RingTheory.Ideal.Quotient.Operations
+
 /-!
 # Eisenstein ideals of systems of Hecke eigenvalues
 
@@ -88,9 +90,9 @@ theorem quotient_mk_eisensteinIdeal (i : ι) :
 
 /-- An algebra homomorphism kills the Eisenstein ideal iff it takes the prescribed values. -/
 theorem eisensteinIdeal_le_ker_iff {B : Type*} [Ring B] [Algebra R B] (f : T →ₐ[R] B) :
-    eisensteinIdeal t a ≤ RingHom.ker f ↔ ∀ i, f (t i) = algebraMap R B (a i) := by
+    eisensteinIdeal t a ≤ RingHom.ker (f : T →+* B) ↔ ∀ i, f (t i) = algebraMap R B (a i) := by
   rw [eisensteinIdeal_le_iff]
-  simp only [RingHom.mem_ker, map_sub, AlgHom.commutes, sub_eq_zero]
+  simp only [RingHom.mem_ker, RingHom.coe_coe, map_sub, AlgHom.commutes, sub_eq_zero]
 
 /-- The coefficient Eisenstein ideal is proper exactly when the cuspidal ideal is proper. -/
 @[simp]
@@ -108,17 +110,10 @@ theorem eisensteinIdeal_le_of_reindex {κ : Type*} {u : κ → T} {b : κ → R}
 /-- When the prescribed operators generate the algebra, the Eisenstein quotient is generated
 by scalars alone. -/
 theorem algebraMap_eisensteinQuotient_surjective (hgen : Algebra.adjoin R (Set.range t) = ⊤) :
-    Function.Surjective (algebraMap R (T ⧸ eisensteinIdeal t a)) := by
-  intro y
-  obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective y
-  let q := Ideal.Quotient.mkₐ R (eisensteinIdeal t a)
-  let S := (Algebra.ofId R (T ⧸ eisensteinIdeal t a)).range
-  have h : Algebra.adjoin R (Set.range t) ≤ S.comap q := by
-    apply Algebra.adjoin_le
+    Function.Surjective (algebraMap R (T ⧸ eisensteinIdeal t a)) :=
+  Ideal.surjective_algebraMap_quotient_of_adjoin_eq_top _ hgen <| by
     rintro _ ⟨i, rfl⟩
     exact ⟨a i, (quotient_mk_eisensteinIdeal t a i).symm⟩
-  have hx : x ∈ Algebra.adjoin R (Set.range t) := by rw [hgen]; trivial
-  exact h hx
 
 /-- The coefficient quotient maps isomorphically onto the cuspidal Eisenstein quotient
 when the specified operators generate the cuspidal algebra. -/
@@ -143,8 +138,8 @@ generating family. This applies on the algebra acting on the space containing th
 family, before taking the image ideal in the cuspidal algebra. -/
 theorem eisensteinIdeal_eq_ker (f : T →ₐ[R] R)
     (hgen : Algebra.adjoin R (Set.range t) = ⊤) :
-    eisensteinIdeal t (f ∘ t) = RingHom.ker f := by
-  have hk : eisensteinIdeal t (f ∘ t) ≤ RingHom.ker f :=
+    eisensteinIdeal t (f ∘ t) = RingHom.ker (f : T →+* R) := by
+  have hk : eisensteinIdeal t (f ∘ t) ≤ RingHom.ker (f : T →+* R) :=
     (eisensteinIdeal_le_ker_iff t (f ∘ t) f).mpr fun i ↦ by simp
   refine hk.antisymm fun x hx ↦ ?_
   let ψ := Ideal.Quotient.liftₐ (eisensteinIdeal t (f ∘ t)) f hk
@@ -180,7 +175,7 @@ theorem eisensteinIdeal_ne_top_iff_existsUnique_residueCharacter [IsLocalRing R]
     rw [hg i, hf i]
   · rintro ⟨f, hf, _⟩ h
     have hker := (eisensteinIdeal_le_ker_iff t a f).mpr hf
-    exact RingHom.ker_ne_top f (top_le_iff.mp (h ▸ hker))
+    exact RingHom.ker_ne_top (f : T →+* IsLocalRing.ResidueField R) (top_le_iff.mp (h ▸ hker))
 
 /-- A proper Eisenstein ideal with local coefficients and a generating operator family is
 contained in a unique maximal ideal of the cuspidal algebra. -/

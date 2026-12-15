@@ -14,9 +14,10 @@ import TauCeti.Analysis.Sobolev.LipschitzDomain.Ball.SphereChart
 import TauCeti.Analysis.PDE.Ellipticity.ScalarWeight
 import TauCeti.Analysis.Sobolev.W1p.Convex
 import TauCeti.Analysis.Sobolev.W1p.DivergenceFree
-import TauCeti.Analysis.Sobolev.W1p.Lipschitz
+import TauCeti.Analysis.Sobolev.W1p.Lipschitz.Basic
 import TauCeti.Topology.EMetricSpace.Lipschitz
 import TauCeti.Analysis.Calculus.Rademacher
+import TauCeti.Analysis.Normed.Operator.Holder
 import TauCeti.Topology.Instances.Matrix
 import TauCeti.Analysis.SpecialFunctions.Exp.Lipschitz
 
@@ -445,7 +446,8 @@ private theorem forall_energyFormH1_exp_mul_nonneg {U : Opens 𝔼}
   have hcr : MemLp c (q / 2).toNNReal (volume.restrict (U : Set 𝔼)) := by
     rw [hr]
     exact hcq
-  have hφs := W1p.memLp_value_of_eLpNorm_le (hsob _ φ.property)
+  have hφs := W1p.memLp_value_of_eLpNorm_le
+    (fun h ↦ by simp [h, eq_comm] at hpq) (hsob _ φ.property)
   have hdrift := integrable_inner_gradient_mul_value (beta := 0) (d := fun x => ‖β x‖)
     hβ.aestronglyMeasurable hβ.norm (fun x _ => by simp) hpq u hφs
   have hmass := W1p0.integrable_mul_value_of_memLp hfin hr1 hrn (hcr.fun_mul huM) φ
@@ -570,7 +572,7 @@ theorem exists_pos_mul_le_sub_of_forall_energyFormH1_add_setIntegral_flux_nonneg
       (Omega := U) (p := 2) s₀] with x h1 h2
     rw [h1, Pi.sub_apply, h2]
   have hwg : W1p.gradient w = W1p.gradient uU := by
-    rw [W1p.gradient_sub, W1p.gradient_const, sub_zero]
+    rw [map_sub, W1p.gradient_const, sub_zero]
   obtain ⟨v, hvv, hvg⟩ := W1p.exists_value_gradient_ae_eq_mul_of_lipschitzOnWith
     ((hHlip.rexp_of_le fun x hx => (le_abs_self _).trans (hMH x hx)).mono ball_subset_closedBall)
     (M := Real.exp MH) (fun x hx => by

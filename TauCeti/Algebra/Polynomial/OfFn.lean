@@ -19,11 +19,12 @@ import Mathlib.Algebra.Polynomial.Div
 `Polynomial.ofFn n` and `Polynomial.toFn n` pass between vectors of length `n` and polynomials.
 Mathlib records that a polynomial of `natDegree` below `n` is recovered from its first `n`
 coefficients; this file states the same recovery in terms of `degree`, so that it also applies
-to the zero polynomial. This file also records evaluation of the coefficient vector and
-reconstruction of a coordinate vector as a power of `X`, and characterizes divisibility of
-`ofFn n f` by `(X - t) ^ r` through the Taylor coefficients of order `< r` at `t`. Finally, the
-polynomials whose coefficient vectors are the coordinates of finitely many vectors in a basis of
-their span are linearly independent.
+to the zero polynomial. This file also records evaluation of the coefficient vector, evaluation
+of `ofFn n c` as the sum `∑ j, c j * t ^ j`, the coefficients of products of such polynomials,
+also after substituting `X ^ s` into the second factor, and reconstruction of a coordinate vector
+as a power of `X`, and characterizes divisibility of `ofFn n f` by `(X - t) ^ r` through the Taylor
+coefficients of order `< r` at `t`. Finally, the polynomials whose coefficient vectors are the
+coordinates of finitely many vectors in a basis of their span are linearly independent.
 -/
 
 public section
@@ -47,6 +48,12 @@ theorem _root_.Polynomial.eval₂_ofFn {S : Type*} [Semiring S] (f : R →+* S) 
     (c : Fin n → R) : (ofFn n c).eval₂ f t = ∑ j, f (c j) * t ^ (j : ℕ) := by
   simp only [ofFn_eq_sum_monomial, eval₂_finsetSum, eval₂_monomial]
 
+/-- Evaluating the polynomial with coefficient vector `c` at `t` is the sum of `c j * t ^ j`. -/
+@[simp]
+theorem _root_.Polynomial.eval_ofFn (t : R) {n : ℕ} (c : Fin n → R) :
+    (ofFn n c).eval t = ∑ j, c j * t ^ (j : ℕ) := by
+  simp only [← eval₂_id, eval₂_ofFn, RingHom.id_apply]
+
 /-- The coefficient of the product of two polynomials given by coefficient vectors is the
 convolution over bounded pairs of indices of total degree equal to the requested degree. -/
 theorem _root_.Polynomial.coeff_ofFn_mul_ofFn {m n : ℕ} (a : Fin m → R) (b : Fin n → R)
@@ -56,6 +63,19 @@ theorem _root_.Polynomial.coeff_ofFn_mul_ofFn {m n : ℕ} (a : Fin m → R) (b :
   rw [ofFn_eq_sum_monomial, ofFn_eq_sum_monomial, Finset.sum_mul_sum, finsetSum_coeff]
   simp only [finsetSum_coeff, monomial_mul_monomial, coeff_monomial_apply]
   rw [Finset.sum_filter, Fintype.sum_prod_type]
+
+/-- The coefficients of `v(X) · w(X ^ s)`: coefficient `q` collects the products `v i * w j` with
+`s * j + i = q`. -/
+theorem _root_.Polynomial.coeff_ofFn_mul_ofFn_comp_X_pow {k l : ℕ} (v : Fin k → R)
+    (w : Fin l → R) (s q : ℕ) :
+    (ofFn k v * (ofFn l w).comp (X ^ s)).coeff q =
+      ∑ j : Fin l, ∑ i : Fin k, if s * j + i = q then v i * w j else 0 := by
+  simp only [ofFn_eq_sum_monomial, sum_comp, monomial_comp, Finset.sum_mul_sum, ← pow_mul,
+    C_mul_X_pow_eq_monomial, monomial_mul_monomial, finsetSum_coeff, coeff_monomial,
+    Finsupp.single_apply]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun j _ => Finset.sum_congr rfl fun i _ => ?_
+  rw [add_comm (i : ℕ)]
 
 -- Mathlib's `ofFn` takes `[DecidableEq R]`, so this instance occurs in the statement.
 /-- The coordinate vector with value one at `l` reconstructs the monomial `X ^ l.val`. -/

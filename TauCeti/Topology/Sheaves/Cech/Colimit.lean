@@ -79,7 +79,8 @@ space is the empty family, whose Čech complex is zero, so the Čech cohomology 
 vanishes in every degree, even if its value on the empty open is nonzero. -/
 theorem isZero_cechCohomology_obj_of_isEmpty [IsEmpty X] (P : (Opens X)ᵒᵖ ⥤ A) :
     IsZero ((cechCohomology X A n).obj P) :=
-  TauCeti.CategoryTheory.isZero_cechCohomology_obj _ _ n (fun _ ↦ inferInstanceAs (IsEmpty X)) P
+  TauCeti.CategoryTheory.isZero_cechCohomology_obj _ _ n
+    (fun U ↦ ⟨U, le_rfl, inferInstanceAs (IsEmpty X)⟩) P
 
 /-- **Čech cohomology of the zero presheaf vanishes.** If every value of `P` is a zero object, so
 is every Čech cohomology group of `P`. -/

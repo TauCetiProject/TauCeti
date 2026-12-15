@@ -50,8 +50,7 @@ coordinate of `x : 𝕎 R` is a nonzerodivisor and not a unit, then `p, x` is a 
 theorem isRegular_natCast_cons_singleton (x : 𝕎 R) (hx : x.coeff 0 ∈ R⁰)
     (hu : ¬IsUnit (x.coeff 0)) : IsRegular (𝕎 R) [(p : 𝕎 R), x] := by
   rw [isRegular_iff, isWeaklyRegular_cons_iff, isWeaklyRegular_singleton_iff]
-  refine ⟨⟨(isRegular_iff_mem_nonZeroDivisors.mpr p_mem_nonZeroDivisors).left.isSMulRegular,
-    ?_⟩, fun htop ↦ hu ?_⟩
+  refine ⟨⟨WittVector.isRegular_natCast.left.isSMulRegular, ?_⟩, fun htop ↦ hu ?_⟩
   · rw [isSMulRegular_quotient_iff_mem_of_smul_mem]
     intro y hy
     obtain ⟨z, -, hz⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).mp hy

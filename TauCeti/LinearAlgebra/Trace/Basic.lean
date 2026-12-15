@@ -12,6 +12,7 @@ public import Mathlib.GroupTheory.GroupAction.Defs
 public import Mathlib.LinearAlgebra.Trace
 
 import Mathlib.LinearAlgebra.Dimension.Free
+import Mathlib.LinearAlgebra.Matrix.Nonsingular
 import TauCeti.GroupTheory.Perm.Basic
 import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 
@@ -31,10 +32,14 @@ endomorphism mapping a basis into itself, as the number of basis vectors it fixe
 * `TauCeti.LinearMap.trace_eq_zero_of_not_finite`: the trace vanishes on a module that is not
   finite.
 * `LinearMap.trace_eq_zero_of_subsingleton`: the trace vanishes on a subsingleton module.
+* `LinearMap.trace_id_eq_finrank`: the trace of the identity of a finite free module over a
+  commutative semiring is its rank.
 * `LinearMap.trace_list_prod_rotate`, `LinearMap.trace_list_prod_of_isRotated`:
   the trace of a product of endomorphisms is invariant under cyclic rotation of the factors.
 * `LinearMap.trace_list_ofFn_prod_orbit_eq_of_orbitRel`: the trace of the ordered product of
   `f` along a `⟨σ⟩`-orbit does not depend on the starting point of the orbit.
+* `LinearMap.trace_surjective`: the trace is surjective on a nontrivial free module of finite
+  rank.
 * `LinearMap.eq_trace_smul_one_of_finrank_eq_one`: on a free module of rank one, an
   endomorphism is its trace times the identity.
 * `LinearMap.trace_eq_sum_of_range_le_of_apply_single_eq`: the trace of an endomorphism whose
@@ -43,6 +48,8 @@ endomorphism mapping a basis into itself, as the number of basis vectors it fixe
   to a basis vector `b (π i)` has trace the number of fixed points of `π`.
 * `LinearMap.trace_eq_neg_of_toMatrix_eq_neg_transpose`: endomorphisms with matrices `A` and
   `-Aᵀ` have opposite traces.
+* `Matrix.ker_traceLinearMap_eq_comap_toLinAlgEquiv'`: the trace-zero matrices are those whose
+  endomorphism of `n → R` has trace zero.
 -/
 
 public section
@@ -71,6 +78,17 @@ variable {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
 theorem trace_eq_zero_of_subsingleton [Subsingleton M] (f : M →ₗ[R] M) :
     _root_.LinearMap.trace R M f = 0 := by
   rw [Subsingleton.elim f 0, map_zero]
+
+/-- The trace of the identity endomorphism of a finite free module is its rank. This generalises
+Mathlib's `LinearMap.trace_id` from commutative rings to commutative semirings. -/
+@[simp]
+theorem trace_id_eq_finrank [Module.Free R M] [Module.Finite R M] :
+    _root_.LinearMap.trace R M LinearMap.id = (Module.finrank R M : R) := by
+  classical
+  cases subsingleton_or_nontrivial R
+  · exact Subsingleton.elim _ _
+  rw [_root_.LinearMap.trace_eq_matrix_trace R (Module.Free.chooseBasis R M), toMatrix_id,
+    Matrix.trace_one, Module.finrank_eq_card_chooseBasisIndex]
 
 /-- **Cyclic invariance of the trace of a product.** Rotating the list of factors of a product of
 endomorphisms does not change its trace. -/
@@ -114,6 +132,15 @@ theorem trace_list_ofFn_prod_orbit_eq_of_orbitRel {ι : Type*} [Finite ι] (σ :
 end LinearMap
 
 namespace LinearMap
+
+/-- **The trace is surjective on a nontrivial free module of finite rank.** -/
+theorem trace_surjective {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+    [Module.Free R M] [Module.Finite R M] [Nontrivial M] :
+    Function.Surjective (LinearMap.trace R M) := fun r ↦ by
+  -- `r` is the trace of `x ↦ φ x • r • v` for a basis vector `v` with coordinate form `φ`.
+  let b := Module.Free.chooseBasis R M
+  obtain ⟨i⟩ := b.index_nonempty
+  exact ⟨(b.coord i).smulRight (r • b i), by simp⟩
 
 /-- On a free module of rank one, an endomorphism is its trace times the identity. -/
 theorem eq_trace_smul_one_of_finrank_eq_one {R V : Type*} [CommSemiring R]
@@ -184,3 +211,20 @@ theorem trace_eq_neg_of_toMatrix_eq_neg_transpose {R M N ι : Type*} [CommRing R
   simp [trace_eq_matrix_trace R b, trace_eq_matrix_trace R b', h]
 
 end LinearMap
+
+namespace Matrix
+
+/-- The trace-zero matrices are those whose endomorphism of `n → R` has trace zero: the trace of
+a matrix is the trace of the endomorphism `Matrix.toLinAlgEquiv'` attaches to it. -/
+theorem ker_traceLinearMap_eq_comap_toLinAlgEquiv' {n R : Type*} [Fintype n] [DecidableEq n]
+    [CommSemiring R] :
+    LinearMap.ker (traceLinearMap n R R) =
+      (LinearMap.ker (LinearMap.trace R (n → R))).comap
+        (toLinAlgEquiv' (R := R) (n := n)).toLinearMap := by
+  ext X
+  have hX : toLinAlgEquiv' X = X.mulVecLin :=
+    LinearMap.ext fun v ↦ by simp [toLinAlgEquiv'_apply]
+  rw [Submodule.mem_comap, LinearMap.mem_ker, LinearMap.mem_ker, traceLinearMap_apply,
+    AlgEquiv.toLinearMap_apply, hX, trace_mulVecLin_eq]
+
+end Matrix

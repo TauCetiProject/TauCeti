@@ -45,8 +45,11 @@ finite-dimensional `ℚ`-algebra, such as a finite product of CM fields, by the 
 ## Main results
 
 * `TauCeti.CMType.reflexField_le_iff`: `E* ⊆ F` iff every type trace lies in `F`.
+* `TauCeti.CMType.reflexField_le_of_forall_fieldRange_le`: for a field `E`, `E* ⊆ F` if `F`
+  contains `φ(E)` for every `φ ∈ Φ`.
 * `TauCeti.CMType.mem_fixingSubgroup_reflexField_iff`: `σ ∈ Aut(ℂ)` fixes `E*` pointwise iff
   `σ ∘ φ ∈ Φ ↔ φ ∈ Φ` for every embedding `φ`, that is, iff `σΦ = Φ`.
+* `TauCeti.CMType.typeTrace_one`: `typeTrace_Φ(1) = |Φ|`.
 * `TauCeti.CMType.typeTrace_star`: `typeTrace_{ιΦ} a = conj (typeTrace_Φ a)`.
 * `TauCeti.CMType.typeTrace_star_eq_typeTrace_apply`: `typeTrace_{ιΦ} a = typeTrace_Φ (σ a)` for a
   ring endomorphism `σ` with `φ ∘ σ = ι ∘ φ` for every embedding `φ`.
@@ -106,6 +109,14 @@ theorem typeTrace_eq_sum [Fintype (E →+* ℂ)] (Φ : CMType E) [DecidablePred 
   congr 1
   ext
   simp
+
+/-- `typeTrace_Φ(1) = |Φ|`. -/
+@[simp]
+theorem typeTrace_one (Φ : CMType E) : Φ.typeTrace 1 = Nat.card Φ := by
+  classical
+  have := Fintype.ofFinite (E →+* ℂ)
+  rw [typeTrace_eq_sum]
+  simp [Nat.card_eq_fintype_card, Fintype.card_subtype]
 
 /-- The type trace of the complementary type is the complex conjugate of the type trace. -/
 @[simp]
@@ -319,6 +330,24 @@ theorem reflexField_induced (Φ₀ : CMType K) :
     exact mul_mem (inv_mem (IntermediateField.natCast_mem _ _)) (typeTrace_mem_reflexField _ _)
 
 end Induced
+
+/-! ### Images of the embeddings -/
+
+section FieldRange
+
+variable {K : Type*} [Field K] [CharZero K] [Finite (K →+* ℂ)]
+
+/-- The reflex field lies in every subfield `F` containing the images `φ(K)` of the embeddings
+`φ ∈ Φ`, since each type trace is a sum of their values. -/
+theorem reflexField_le_of_forall_fieldRange_le {Φ : CMType K} {F : IntermediateField ℚ ℂ}
+    (h : ∀ φ ∈ Φ, φ.toRatAlgHom.fieldRange ≤ F) : Φ.reflexField ≤ F := by
+  classical
+  have := Fintype.ofFinite (K →+* ℂ)
+  refine reflexField_le_iff.2 fun a ↦ ?_
+  rw [typeTrace_eq_sum]
+  exact sum_mem fun φ hφ ↦ h φ (mem_filter.1 hφ).2 ⟨a, rfl⟩
+
+end FieldRange
 
 /-! ### One-element types -/
 

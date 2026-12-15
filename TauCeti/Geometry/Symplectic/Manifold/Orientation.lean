@@ -8,16 +8,17 @@ module
 public import TauCeti.Geometry.Manifold.Complex.AlmostComplexStructure
 public import TauCeti.Geometry.Manifold.Orientation.Preserving
 public import TauCeti.Geometry.Manifold.Orientation.Prod
+public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.ComplexTangentBundle
 public import TauCeti.Geometry.Symplectic.Manifold.Prod
+public import TauCeti.Geometry.Symplectic.Manifold.Rescale
 public import TauCeti.Geometry.Symplectic.Manifold.TwoForm
 public import TauCeti.Geometry.Symplectic.Orientation
+public import TauCeti.Topology.VectorBundle.Complex.Orientation
 
 import Mathlib.Geometry.Manifold.MFDeriv.Atlas
 import TauCeti.Analysis.Normed.Module.Alternating.Tame
 import TauCeti.Geometry.Manifold.DifferentialForm.Continuity
 import TauCeti.Geometry.Symplectic.ExistsCompatible
-import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.ComplexTangentBundle
-import TauCeti.Topology.VectorBundle.Complex.Orientation
 
 /-!
 # The symplectic orientation of a symplectic manifold and the complex orientation of an almost
@@ -61,6 +62,11 @@ preserves the complex orientations
 linear equivalences carry complex orientations to complex orientations
 (`TauCeti.AlmostComplexStructure.map_orientation`).
 
+Rescaling `σ` by `c > 0` keeps its symplectic orientation, and so does rescaling by `c < 0` in
+dimension `4 m`, while in dimension `4 m + 2` a negative factor reverses it
+(`TauCeti.SmoothTwoForm.IsNondegenerate.orientation_smul_of_neg_of_odd`), as for the linear
+rescaling `TauCeti.SymplecticForm.orientation_rescale`.
+
 The symplectic orientation of a product form `σ ⊕ τ` on `M × N` is the product orientation of the
 symplectic orientations of `σ` and `τ`
 (`TauCeti.SmoothTwoForm.IsNondegenerate.orientation_prod`), and the symplectic orientation of a
@@ -80,6 +86,8 @@ constant symplectic form on a vector space is its constant linear symplectic ori
   `x` is the symplectic orientation of the tangent space at `x`.
 * `TauCeti.SmoothAlmostComplexStructure.orientation_reindex_eq_orientationAt`: the `J`-adapted
   bases are positive for the complex orientation.
+* `TauCeti.SmoothAlmostComplexStructure.toVectorBundleOrientation_orientation`: the underlying
+  tangent bundle orientation is the complex orientation of the complex vector bundle `(TM, J)`.
 * `TauCeti.SmoothAlmostComplexStructure.isOrientationPreservingAt_orientation`: maps with
   injective complex-linear differentials between almost complex manifolds of the same dimension
   preserve the complex orientations.
@@ -90,6 +98,11 @@ constant symplectic form on a vector space is its constant linear symplectic ori
 * `TauCeti.SmoothTwoForm.IsNondegenerate.isOrientationPreservingAt_orientation`: smooth maps
   between manifolds of the same dimension pulling one nondegenerate form back to another preserve
   the symplectic orientations.
+* `TauCeti.SmoothTwoForm.IsNondegenerate.orientation_smul_of_pos`,
+  `TauCeti.SmoothTwoForm.IsNondegenerate.orientation_smul_of_neg_of_even`,
+  `TauCeti.SmoothTwoForm.IsNondegenerate.orientation_smul_of_neg_of_odd`: rescaling by `c ≠ 0`
+  keeps the symplectic orientation, except for `c < 0` when half the dimension is odd, which
+  reverses it.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.orientation_prod`: the symplectic orientation of a
   product form is the product of the symplectic orientations.
 * `TauCeti.SymplecticForm.orientation_constSmooth`: the symplectic orientation of a constant
@@ -141,6 +154,17 @@ theorem orientationAt_orientation (x : M) :
   ext v
   rw [ContMDiffAlmostComplexStructure.almostComplexStructureAt_apply, toContMDiff_apply,
     almostComplexStructureAt_apply]
+
+/-- The orientation of the tangent bundle underlying the complex orientation is the complex
+orientation of the complex vector bundle `(TM, J)`, with `J` read at any regularity `n`. -/
+theorem toVectorBundleOrientation_orientation (n : ℕ∞) :
+    (J.orientation hk).toVectorBundleOrientation =
+      (J.toContMDiff n).toContinuousComplexStructure.orientation hk := by
+  ext x
+  rw [Manifold.Orientation.toVectorBundleOrientation_apply, orientationAt_orientation,
+    Bundle.ContinuousComplexStructure.orientation_apply,
+    ContMDiffAlmostComplexStructure.toContinuousComplexStructure_almostComplexStructureAt,
+    toContMDiff_almostComplexStructureAt]
 
 /-- **`J`-adapted bases are positive for the complex orientation.** Every `J`-adapted basis
 `(v₁, J v₁, …, vₙ, J vₙ)` of the tangent space at `x`, listed in this interleaved order, is
@@ -309,6 +333,39 @@ theorem orientationAt_orientation (x : M) :
     (hσ.orientation hk).orientationAt x = (hσ.symplecticFormAt x).orientation hk := by
   rw [orientation, Manifold.Orientation.orientationAt_ofVectorBundleOrientation,
     VectorBundleOrientation.coe_mk]
+
+section Rescale
+
+variable {c : ℝ}
+
+/-- **Positive rescaling preserves the symplectic orientation.** For `c > 0` the symplectic
+orientation of `c • σ` is that of `σ`. -/
+theorem orientation_smul_of_pos (hc : 0 < c) :
+    (hσ.smul c hc.ne').orientation hk = hσ.orientation hk :=
+  Manifold.Orientation.ext fun x ↦ by
+    rw [orientationAt_orientation, orientationAt_orientation, hσ.symplecticFormAt_smul c _ x]
+    exact (hσ.symplecticFormAt x).orientation_rescale_of_pos hc hk
+
+/-- **Negative rescaling in dimension `4 m`.** For `c < 0`, the symplectic orientation of `c • σ`
+is that of `σ` when half the dimension, `k / 2`, is even: the volume form `(c • σ)^(k / 2)` is
+`c^(k / 2) σ^(k / 2)`, a positive multiple of `σ^(k / 2)`. -/
+theorem orientation_smul_of_neg_of_even (hc : c < 0) (he : Even (k / 2)) :
+    (hσ.smul c hc.ne).orientation hk = hσ.orientation hk :=
+  Manifold.Orientation.ext fun x ↦ by
+    rw [orientationAt_orientation, orientationAt_orientation, hσ.symplecticFormAt_smul c _ x]
+    exact (hσ.symplecticFormAt x).orientation_rescale_of_neg_of_even hc he hk
+
+/-- **Negative rescaling in dimension `4 m + 2`.** For `c < 0`, the symplectic orientation of
+`c • σ` is the opposite of that of `σ` when half the dimension, `k / 2`, is odd: the volume form
+`(c • σ)^(k / 2)` is `c^(k / 2) σ^(k / 2)`, a negative multiple of `σ^(k / 2)`. -/
+theorem orientation_smul_of_neg_of_odd (hc : c < 0) (ho : Odd (k / 2)) :
+    (hσ.smul c hc.ne).orientation hk = -hσ.orientation hk :=
+  Manifold.Orientation.ext fun x ↦ by
+    rw [orientationAt_orientation, Manifold.Orientation.orientationAt_neg,
+      orientationAt_orientation, hσ.symplecticFormAt_smul c _ x]
+    exact (hσ.symplecticFormAt x).orientation_rescale_of_neg_of_odd hc ho hk
+
+end Rescale
 
 section Transport
 

@@ -42,7 +42,12 @@ weight under `Γ₀(N)`.
   terms of Mathlib's coprime-pair `eisensteinSeries`, through the `gammaSet` decomposition by gcd
   and residue class.
 * `TauCeti.EisensteinSeries.weightedEisensteinSeries_smul`,
-  `TauCeti.EisensteinSeries.weightedEisensteinSeries_add`: linearity in the weight.
+  `TauCeti.EisensteinSeries.weightedEisensteinSeries_add`,
+  `TauCeti.EisensteinSeries.weightedEisensteinSeries_sum`: linearity in the weight, and
+  `TauCeti.EisensteinSeries.weightedEisensteinSeries_eq_sum_smul_single`: the expansion in the
+  single-residue series.
+* `TauCeti.EisensteinSeries.weightedEisensteinSeries_comp_castHom`: a weight of level `M` gives
+  the same series at every level `N` divisible by `M`.
 
 ## References
 
@@ -115,6 +120,18 @@ lemma weightedEisensteinSeries_smul (c : ℂ) :
   ext z
   simp [weightedEisensteinSeries, mul_assoc, tsum_mul_left]
 
+/-- **Change of level.** A weight of level `M` read through the reduction
+`ZMod N → ZMod M`, for `M ∣ N`, gives the same series at level `N`. -/
+lemma weightedEisensteinSeries_comp_castHom {M : ℕ} (h : M ∣ N) (W : (Fin 2 → ZMod M) → ℂ) :
+    weightedEisensteinSeries (fun a ↦ W (ZMod.castHom h (ZMod M) ∘ a)) k =
+      weightedEisensteinSeries W k := by
+  ext z
+  refine tsum_congr fun v ↦ ?_
+  have hv : ZMod.castHom h (ZMod M) ∘ ((↑) ∘ v : Fin 2 → ZMod N) = (↑) ∘ v := by
+    ext i
+    simp
+  simp only [hv]
+
 /-- Reduction modulo `N` commutes with right multiplication by `γ ∈ SL(2, ℤ)`. -/
 lemma intCast_comp_vecMul (v : Fin 2 → ℤ) (γ : SL(2, ℤ)) :
     ((↑) : ℤ → ZMod N) ∘ (v ᵥ* (γ : Matrix (Fin 2) (Fin 2) ℤ)) =
@@ -183,6 +200,26 @@ lemma weightedEisensteinSeries_add (hk : 3 ≤ k) (W' : (Fin 2 → ZMod N) → �
   simp only [weightedEisensteinSeries, Pi.add_apply, add_mul]
   exact (summable_norm_weightedEisensteinSummand W hk z).of_norm.tsum_add
     (summable_norm_weightedEisensteinSummand W' hk z).of_norm
+
+/-- The series is linear in the weight: finite sums. -/
+lemma weightedEisensteinSeries_sum (hk : 3 ≤ k) {ι : Type*} (s : Finset ι)
+    (W : ι → (Fin 2 → ZMod N) → ℂ) :
+    weightedEisensteinSeries (∑ i ∈ s, W i) k = ∑ i ∈ s, weightedEisensteinSeries (W i) k := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => ext z; simp [weightedEisensteinSeries]
+  | insert i s hi ih => rw [Finset.sum_insert hi, Finset.sum_insert hi,
+      weightedEisensteinSeries_add _ hk, ih]
+
+/-- Every weighted series is the combination of the single-residue series with the values of the
+weight as coefficients. -/
+lemma weightedEisensteinSeries_eq_sum_smul_single (hk : 3 ≤ k) :
+    weightedEisensteinSeries W k = ∑ a, W a • weightedEisensteinSeries (Pi.single a 1) k := by
+  simp_rw [← weightedEisensteinSeries_smul]
+  rw [← weightedEisensteinSeries_sum hk]
+  congr 1
+  ext x
+  simp [Finset.sum_apply, Pi.single_apply]
 
 /-- The partial sums of the weighted series converge locally uniformly on `ℍ`. -/
 theorem weightedEisensteinSeries_tendstoLocallyUniformly (hk : 3 ≤ k) :

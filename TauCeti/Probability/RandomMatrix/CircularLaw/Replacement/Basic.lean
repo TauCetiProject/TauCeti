@@ -195,14 +195,8 @@ theorem tendsto_integral_normalized_trace_inv_fromBlocks_sub_smul_one_sub_integr
     let f (k : ℕ) x := (fromBlocks 0 (Z k x) (Z k x)ᴴ 0).normalizedResolventTrace z
     Tendsto (fun k ↦ (∫ ω, f k (X k ω) ∂P) - ∫ ω, f k (Y k ω) ∂Q) atTop (𝓝 0) := by
   intro Z f
-  have hc (k : ℕ) : Continuous (f k) := by
-    have hZ : Continuous (Z k) := continuous_addInvSqrtCardSmulEntries (D k)
-    let H x := fromBlocks 0 (Z k x) (Z k x)ᴴ 0
-    have hH : Continuous H :=
-      continuous_const.matrix_fromBlocks hZ hZ.matrix_conjTranspose continuous_const
-    have hh (x) : (H x).IsHermitian :=
-      IsHermitian.fromBlocks isHermitian_zero rfl isHermitian_zero
-    exact hH.matrix_normalizedResolventTrace_of_isHermitian hh hz
+  have hc (k : ℕ) : Continuous (f k) :=
+    continuous_normalizedResolventTrace_fromBlocks_addInvSqrtCardSmulEntries (D k) hz
   have hx (k) := (hX k).integral_comp (hc k).aestronglyMeasurable
   have hy (k) := (hY k).integral_comp (hc k).aestronglyMeasurable
   simp only [Function.comp_def] at hx hy

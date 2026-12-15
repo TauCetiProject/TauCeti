@@ -72,6 +72,8 @@ constant on the fibres factors through a unique `C^m` map
   `Manifold.IsSubmersionAt.exists_contMDiffOn_uncurry_section`: local sections through every
   nearby point of the source, depending smoothly on that point.
 * `Manifold.IsSubmersion.isOpenMap`: a submersion from a boundaryless manifold is an open map.
+* `Manifold.IsSubmersionAt.exists_isOpen_forall_isOpen_image`: a submersion at a point, from a
+  boundaryless manifold, maps open subsets of a neighbourhood of that point to open sets.
 * `Manifold.IsSubmersion.finrank_le`: a submersion out of a nonempty manifold does not raise
   dimension.
 * `Manifold.IsSubmersionAt.contMDiffAt_comp_iff`, `Manifold.IsSubmersion.contMDiff_comp_iff`,
@@ -341,7 +343,7 @@ private noncomputable def retargetDomChart [I.Boundaryless] [J.Boundaryless]
     (h : IsSubmersionAtOfComplement F I J n f x) (ψ : OpenPartialHomeomorph N G) :
     OpenPartialHomeomorph M H :=
   ((h.domChart.transHomeomorph I.toHomeomorph).trans
-    (h.equiv.liftCodTransition
+    (h.equiv.toHomeomorph.liftCodTransition
       ((h.codChart.extendTrans J (Homeomorph.refl E'')).symm ≫ₕ
         ψ.extendTrans J (Homeomorph.refl E'')))).transHomeomorph I.toHomeomorph.symm
 
@@ -361,8 +363,9 @@ private theorem retargetDomChart_mem_maximalAtlas [I.Boundaryless] [J.Boundaryle
       h.codChart_mem_maximalAtlas contDiff_id.contDiffOn contDiff_id.contDiffOn).congr fun _ _ ↦
         OpenPartialHomeomorph.trans_apply _ _).contMDiffOn
   exact TauCeti.conj_mem_maximalAtlas h.domChart_mem_maximalAtlas
-    (h.equiv.liftCodTransition_mem_maximalAtlas
-      (τ.mem_maximalAtlas_of_contMDiffOn hτ hτ_symm))
+    (h.equiv.toHomeomorph.liftCodTransition_mem_maximalAtlas
+      (τ.mem_maximalAtlas_of_contMDiffOn hτ hτ_symm)
+      h.equiv.contDiff.contDiffOn h.equiv.symm.contDiff.contDiffOn)
 
 private theorem codChart_extendTrans_symm_equiv_fst [J.Boundaryless]
     (h : IsSubmersionAtOfComplement F I J n f x) {z : M} (hz : z ∈ h.domChart.source) :
@@ -380,7 +383,7 @@ private theorem mem_retargetDomChart_source_iff' [I.Boundaryless] [J.Boundaryles
             ψ.extendTrans J (Homeomorph.refl E'')).source := by
   simp only [retargetDomChart, OpenPartialHomeomorph.transHomeomorph_source,
     OpenPartialHomeomorph.trans_source, Set.mem_inter_iff, Set.mem_preimage,
-    ContinuousLinearEquiv.mem_liftCodTransition_source_iff,
+    Homeomorph.mem_liftCodTransition_source_iff, ContinuousLinearEquiv.coe_toHomeomorph,
     OpenPartialHomeomorph.transHomeomorph_apply, ModelWithCorners.toHomeomorph_apply,
     OpenPartialHomeomorph.extend_coe, Function.comp_apply]
 
@@ -396,7 +399,7 @@ private theorem mem_retargetDomChart_source_iff [I.Boundaryless] [J.Boundaryless
 private theorem retargetDomChart_extend_apply [I.Boundaryless] [J.Boundaryless]
     (h : IsSubmersionAtOfComplement F I J n f x) (ψ : OpenPartialHomeomorph N G) (z : M) :
     (retargetDomChart h ψ).extend I z =
-      h.equiv.liftCodTransition
+      h.equiv.toHomeomorph.liftCodTransition
         ((h.codChart.extendTrans J (Homeomorph.refl E'')).symm ≫ₕ
           ψ.extendTrans J (Homeomorph.refl E''))
         (h.domChart.extend I z) := by
@@ -419,7 +422,8 @@ theorem exists_domChart_of_codChart [I.Boundaryless] [J.Boundaryless] [IsManifol
   · exact fun z hz ↦ ((mem_retargetDomChart_source_iff h ψ z).1 hz).2
   · intro z hz
     have hzd : z ∈ h.domChart.source := ((mem_retargetDomChart_source_iff h ψ z).1 hz).1
-    rw [retargetDomChart_extend_apply, ContinuousLinearEquiv.liftCodTransition_apply_fst,
+    rw [retargetDomChart_extend_apply, ← ContinuousLinearEquiv.coe_toHomeomorph,
+      Homeomorph.liftCodTransition_apply_fst, ContinuousLinearEquiv.coe_toHomeomorph,
       OpenPartialHomeomorph.trans_apply, codChart_extendTrans_symm_equiv_fst h hzd]
     simp
 
@@ -581,6 +585,26 @@ theorem IsSubmersion.isOpenMap [I.Boundaryless] (h : IsSubmersion I J n f) : IsO
   obtain ⟨U, hU, hyU, s, hsy, hs, hfs⟩ := h.exists_contMDiffOn_section y
   exact ⟨s, hs.continuousOn.continuousAt (hU.mem_nhds hyU), hsy,
     eventually_of_mem (hU.mem_nhds hyU) hfs⟩
+
+omit [NormedAddCommGroup F] [NormedSpace 𝕜 F] in
+/-- **A submersion at a point is open near that point.** If `f` is a `C^n` submersion at `x` and
+the model of `M` has no boundary, then `f` maps every open set contained in some open
+neighbourhood of `x` to an open set. The neighbourhood is the open set of points at which `f` is a
+submersion; each of them carries a continuous local section by `exists_contMDiffOn_section`. -/
+theorem IsSubmersionAt.exists_isOpen_forall_isOpen_image [I.Boundaryless]
+    (h : IsSubmersionAt I J n f x) :
+    ∃ V : Set M, IsOpen V ∧ x ∈ V ∧ ∀ s ⊆ V, IsOpen s → IsOpen (f '' s) := by
+  refine ⟨{y | IsSubmersionAt I J n f y}, isOpen_isSubmersionAt, h, fun s hsV hs ↦ ?_⟩
+  rw [isOpen_iff_mem_nhds]
+  rintro _ ⟨y, hy, rfl⟩
+  -- A continuous local section through `y` carries a neighbourhood of `f y` into `s`.
+  obtain ⟨W, hW, hyW, σ, hσy, hσ, hfσ⟩ := (hsV hy).exists_contMDiffOn_section
+  have hσs : σ ⁻¹' s ∈ 𝓝 (f y) :=
+    (hσ.continuousOn.continuousAt (hW.mem_nhds hyW)).preimage_mem_nhds (by
+      rw [hσy]
+      exact hs.mem_nhds hy)
+  filter_upwards [hW.mem_nhds hyW, hσs] with z hzW hzs
+  exact ⟨σ z, hzs, hfσ z hzW⟩
 
 section Descent
 

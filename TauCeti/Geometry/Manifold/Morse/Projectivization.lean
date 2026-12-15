@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Calculus.Morse.Index
 public import TauCeti.Geometry.Manifold.Instances.Projectivization
-public import TauCeti.Geometry.Manifold.Morse.CriticalPoints
+public import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Count
 public import TauCeti.Geometry.Manifold.Morse.Hessian
 public import TauCeti.LinearAlgebra.Projectivization.Signs
 import Mathlib.Analysis.Convex.Contractible
@@ -17,6 +17,7 @@ import TauCeti.Analysis.Calculus.SecondDerivative
 import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.Data.Set.Card
 import TauCeti.Geometry.Manifold.Morse.Diffeomorph
+import TauCeti.LinearAlgebra.Dimension.Pi
 
 /-!
 # Moment functions on projective space
@@ -836,11 +837,8 @@ theorem range_map_eq_criticalPoints_inter_preimage_projectiveMomentFunction {m :
     range (map L hL) = criticalPoints 𝓘(ℝ, Fin n → 𝕜) (projectiveMomentFunction 𝕜 w) ∩
       projectiveMomentFunction 𝕜 w ⁻¹' {c} := by
   -- The weight space of `c` has dimension `m + 1`, so `L` is onto it.
-  have hrange : LinearMap.range L = Pi.spanSubset 𝕜 {i | w i = c} := by
-    refine Submodule.eq_of_le_of_finrank_le ?_ ?_
-    · rintro _ ⟨u, rfl⟩
-      exact Pi.mem_spanSubset_iff.2 (hLw u)
-    · rw [Pi.dim_spanSubset, hm, LinearMap.finrank_range_of_inj hL, Module.finrank_fin_fun]
+  have hrange : LinearMap.range L = Pi.spanSubset 𝕜 {i | w i = c} :=
+    L.range_eq_spanSubset_of_injective hL hLw (by rw [hm, Module.finrank_fin_fun])
   ext x
   induction x using ind with | h v hv =>
   rw [mem_inter_iff, mem_preimage, mem_singleton_iff,
@@ -1095,6 +1093,16 @@ theorem criticalCount_projectiveMomentFunction_real {w : Fin (n + 1) → ℝ} (h
     criticalCount 𝓘(ℝ, Fin n → ℝ) (projectiveMomentFunction ℝ w) j = if j ≤ n then 1 else 0 := by
   simp only [criticalCount_projectiveMomentFunction hw, Module.finrank_self, one_mul,
     encard_setOf_ncard_setOf_lt_eq hw, Nat.card_eq_fintype_card, Fintype.card_fin, Nat.lt_succ_iff]
+
+/-- For distinct weights, the moment function on `ℝℙⁿ` has exactly one critical point of each index
+`k ≤ n`. -/
+theorem exists_forall_eq_projectiveMomentFunction_real {w : Fin (n + 1) → ℝ}
+    (hw : Injective w) {k : ℕ} (hk : k ≤ n) :
+    ∃ p : {p : criticalPoints 𝓘(ℝ, Fin n → ℝ) (projectiveMomentFunction ℝ w) //
+        manifoldMorseIndex 𝓘(ℝ, Fin n → ℝ) (projectiveMomentFunction ℝ w) p = k}, ∀ q, q = p :=
+  Nat.card_eq_one_iff_exists.1 <| by
+    rw [natCard_criticalPoints_manifoldMorseIndex_eq_toNat_criticalCount,
+      criticalCount_projectiveMomentFunction_real hw, ite_eq_left hk, ENat.toNat_one]
 
 /-- **One critical point of each even index on `ℂℙⁿ`.** For pairwise distinct weights the moment
 function on complex projective space has exactly one critical point of each even index `m ≤ 2n`,

@@ -10,7 +10,7 @@ public import Mathlib.Algebra.Category.ModuleCat.Ext.DimensionShifting
 public import Mathlib.Algebra.Category.ModuleCat.Products
 public import TauCeti.Algebra.Category.ModuleCat.AB
 public import TauCeti.Algebra.Category.ModuleCat.FiniteLength.Basic
-public import TauCeti.CategoryTheory.Abelian.Projective.Dimension
+public import TauCeti.CategoryTheory.Abelian.Projective.Dimension.Basic
 public import TauCeti.RingTheory.Jacobson.Semiprimary
 import TauCeti.Algebra.Category.ModuleCat.Projective.Basic
 import TauCeti.LinearAlgebra.FreeModule.PID
@@ -223,7 +223,7 @@ universe u v
 
 /-- Every module over a principal ideal ring without zero divisors has projective dimension at
 most one. -/
-instance hasProjectiveDimensionLE_one_of_isPrincipalIdealRing {R : Type u} [CommRing R]
+instance hasProjectiveDimensionLE_one_of_isPrincipalIdealRing {R : Type u} [Ring R]
     [NoZeroDivisors R] [IsPrincipalIdealRing R] [Small.{v} R] (M : ModuleCat.{v} R) :
     HasProjectiveDimensionLE M 1 := by
   apply (forall_hasProjectiveDimensionLE_one_iff_projective_of_mono (ModuleCat.{v} R)).mpr ?_ M

@@ -32,6 +32,8 @@ of `I_D`, inverting gives `[𝒪_X(D + E)] = [𝒪_X(D)] * [𝒪_X(E)]`, which i
 
 * `Scheme.IdealSheafData.tensorProductSheafIso`: `I ⊗ J ≅ I * J` when `J` is effective Cartier,
   with `Scheme.IdealSheafData.tensorProductSheafIso_hom_tmul` computing it on pure tensors;
+* `Scheme.IdealSheafData.isIso_sheafMul`: the multiplication `sheafMul I J` out of the monoidal
+  tensor product is an isomorphism when `J` is effective Cartier;
 * `TauCeti.AlgebraicGeometry.LineBundleClass.mk_toInvertibleSheaf_congr`: the line-bundle class of
   an effective Cartier divisor depends only on its ideal sheaf;
 * `TauCeti.AlgebraicGeometry.LineBundleClass.mk_toInvertibleSheaf_mul`: the line-bundle class of
@@ -48,6 +50,10 @@ of `I_D`, inverting gives `[𝒪_X(D + E)] = [𝒪_X(D)] * [𝒪_X(E)]`, which i
 * The construction of the multiplication map follows the Cartier divisor version
   `Scheme.CartierDivisor.tensorProductSheafIso` in
   `TauCeti/AlgebraicGeometry/CartierDivisor/TensorProduct.lean`.
+* `Scheme.IdealSheafData.isIso_sheafMul` is adapted from
+  [QPainleve](https://github.com/q-painleve-lean/QPainleve) (Apache-2.0),
+  `QPainleve/AlgebraicGeometry/IdealSheaf/Tensor/Product.lean`
+  (`isIso_sheafMul_of_isEffectiveCartier`).
 -/
 
 public section
@@ -186,6 +192,32 @@ theorem tensorProductSheafIso_hom_tmul (U : X.Opens) (s : Γ(I.sheaf, U)) (t : �
   -- sheafification unit unfold to `Hom.app` on the sectionwise pure tensor.
   exact (congrArg (fun f ↦ f.app (op U) (s ⊗ₜ t)) h).trans (tensorPresheafHom_app_tmul I J U s t)
 
+open MonoidalCategory in
+/-- **Multiplication by an effective Cartier divisor is an isomorphism.** If `J` is the ideal sheaf
+of an effective Cartier divisor, the multiplication `sheafMul I J : I ⊗ J ⟶ I * J` of the monoidal
+tensor product is an isomorphism, for every ideal sheaf `I`. -/
+theorem isIso_sheafMul : IsIso (sheafMul I J) := by
+  -- The inclusions, read as morphisms to the monoidal unit `𝒪_X`.
+  let i : I.sheaf ⟶ 𝟙_ X.Modules := I.sheafι
+  let j : J.sheaf ⟶ 𝟙_ X.Modules := J.sheafι
+  -- `i ⊗ j` is a monomorphism: tensoring with the line bundle `J` is an equivalence, and `j` is a
+  -- monomorphism.
+  have h₁ := (TauCeti.AlgebraicGeometry.InvertibleSheaf.tensorRightDualEquivalence
+    hJ.toInvertibleSheaf).inverse.map_mono i
+  rw [TauCeti.AlgebraicGeometry.InvertibleSheaf.tensorRightDualEquivalence_inverse,
+    hJ.toInvertibleSheaf_obj] at h₁
+  -- The action of `tensorRight J.sheaf` on `i` is right whiskering by `J.sheaf`.
+  have : Mono (i ▷ J.sheaf) := h₁
+  have : Mono (𝟙_ X.Modules ◁ j) := by
+    rw [((λ_ (𝟙_ X.Modules)).eq_comp_inv).mpr (leftUnitor_naturality j)]
+    infer_instance
+  have : Mono ((i ⊗ₘ j) ≫ (λ_ (𝟙_ X.Modules)).hom) := by
+    rw [tensorHom_def]
+    infer_instance
+  have : Mono (sheafMul I J) := mono_of_mono_fac (sheafMul_sheafι I J)
+  have := epi_sheafMul I J
+  exact isIso_of_mono_of_epi _
+
 end
 
 end AlgebraicGeometry.Scheme.IdealSheafData
@@ -233,6 +265,15 @@ theorem mk_toInvertibleSheaf_pow (hI : I.IsEffectiveCartier) (n : ℕ) :
   | succ n ih =>
     simp only [pow_succ]
     rw [mk_toInvertibleSheaf_mul (TauCeti.isEffectiveCartier_pow hI n) hI, ih]
+
+/-- The ideal sheaf of `(d + n)D` has the class of the tensor product of the ideal sheaves of
+`dD` and `nD`, for an effective Cartier divisor `D`. -/
+theorem mk_tensorProduct_pow (hI : I.IsEffectiveCartier) (d n : ℕ) :
+    mk ((isEffectiveCartier_pow hI d).toInvertibleSheaf.tensorProduct
+      (isEffectiveCartier_pow hI n).toInvertibleSheaf) =
+      mk (isEffectiveCartier_pow hI (d + n)).toInvertibleSheaf := by
+  rw [mk_tensorProduct, mk_toInvertibleSheaf_pow hI d, mk_toInvertibleSheaf_pow hI n,
+    mk_toInvertibleSheaf_pow hI, pow_add]
 
 /-- The line-bundle class of the ideal sheaf of a finite sum `∑ᵢ Dᵢ` of effective Cartier divisors
 is the product of the classes of the ideal sheaves of the `Dᵢ`. -/

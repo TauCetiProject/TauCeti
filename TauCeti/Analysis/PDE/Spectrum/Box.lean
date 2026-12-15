@@ -54,7 +54,7 @@ over its sides (`TauCeti.PDE.setIntegral_boxDomain_eq_intervalIntegral`).
 
 The passage from classical to weak eigenfunctions uses
 `TauCeti.PDE.exists_value_ae_eq_and_energyFormH1_eq_of_laplacian_eq`.
-The coordinate calculation uses `TauCeti.fderiv_fderiv_prod_comp_eval_apply_single_single`.
+The coordinate calculation uses `TauCeti.fderiv_fderiv_prod_comp_eval_apply_single_single_self`.
 
 ## References
 
@@ -127,6 +127,17 @@ theorem integrableOn_boxDomain {E : Type*} [NormedAddCommGroup E] {a b : ι → 
     {F : EuclideanSpace ℝ ι → E} (hF : ContinuousOn F (closure (boxDomain a b))) :
     IntegrableOn F (boxDomain a b) mu :=
   (hF.integrableOn_compact (isBounded_boxDomain a b).isCompact_closure).mono_set subset_closure
+
+/-- The volume of the box `∏ᵢ (aᵢ, bᵢ)` is `∏ᵢ (bᵢ - aᵢ)⁺`. -/
+@[simp]
+theorem volume_boxDomain (a b : ι → ℝ) :
+    volume (boxDomain a b : Set (EuclideanSpace ℝ ι)) = ∏ i, ENNReal.ofReal (b i - a i) := by
+  have hpre : (boxDomain a b : Set (EuclideanSpace ℝ ι)) =
+      WithLp.ofLp ⁻¹' univ.pi fun i ↦ Ioo (a i) (b i) := by
+    ext x
+    simp
+  rw [hpre, (PiLp.volume_preserving_ofLp ι).measure_preimage
+    (MeasurableSet.univ_pi fun _ ↦ measurableSet_Ioo).nullMeasurableSet, Real.volume_pi_Ioo]
 
 /-- The line through `x` parallel to the `i`-th axis meets the box in its `i`-th side exactly when
 the other coordinates of `x` lie in the box. -/
@@ -274,7 +285,7 @@ theorem laplacian_boxSineMode (a b : ι → ℝ) (k : ι → ℕ) (x : Euclidean
       rw [EuclideanSpace.basisFun_apply, PiLp.coe_continuousLinearEquiv]
       exact PiLp.ofLp_single 2 i 1
     simp only [iteratedFDeriv_two_apply, hb, Matrix.cons_val_zero, Matrix.cons_val_one]
-    rw [fderiv_fderiv_prod_comp_eval_apply_single_single
+    rw [fderiv_fderiv_prod_comp_eval_apply_single_single_self
       (φ := fun j t ↦ Real.sin ((k j * Real.pi / (b j - a j)) * (t - a j)))
       (fun j ↦ by fun_prop) i]
     rw [← Finset.mul_prod_erase _ _ (Finset.mem_univ i), Function.update_self]
@@ -548,7 +559,7 @@ theorem isDirichletEigenvalue_laplacian_boxDomain_iff {a b : ι → ℝ} (hab : 
   rcases s.eq_empty_or_nonempty with rfl | ⟨k, hk⟩
   · -- With no admissible mode, the eigenfunction would vanish.
     refine absurd (Subtype.ext (W1p.ext_value (Lp.ext ?_))) hu0
-    rw [ZeroMemClass.coe_zero, W1p.value_zero]
+    rw [ZeroMemClass.coe_zero, map_zero]
     filter_upwards [hsum, Lp.coeFn_zero ℝ 2
       (mu.restrict (boxDomain a b : Set (EuclideanSpace ℝ ι)))] with x h1 h2
     rw [h1, h2]

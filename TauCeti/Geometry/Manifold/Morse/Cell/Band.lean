@@ -12,6 +12,7 @@ public import TauCeti.AlgebraicTopology.Singular.Triple
 public import TauCeti.Geometry.Manifold.Morse.Cell.Homology
 public import TauCeti.Geometry.Manifold.Morse.Deformation.Homology
 public import TauCeti.Geometry.Manifold.Morse.Exhaustion
+import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Band
 
 /-!
 # Homology of a Morse function with bounded indices

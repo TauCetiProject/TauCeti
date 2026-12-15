@@ -6,13 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicTopology.Quasicategory.Nerve
-public import Mathlib.AlgebraicTopology.SimplicialSet.Boundary
 public import Mathlib.AlgebraicTopology.SimplicialSet.Homotopy
 public import Mathlib.AlgebraicTopology.SimplicialSet.Nonempty
 public import Mathlib.AlgebraicTopology.SimplicialSet.PiZero
 public import Mathlib.AlgebraicTopology.SimplicialSet.StdSimplexOne
 public import Mathlib.Data.Finset.Sort
-public import TauCeti.AlgebraicTopology.SimplexCategory.JoinVertex
+public import TauCeti.AlgebraicTopology.SimplicialSet.BoundaryColimits
+public import TauCeti.AlgebraicTopology.SimplexCategory.Basic
 import Mathlib.CategoryTheory.Functor.KanExtension.DenseAtYoneda
 import TauCeti.Order.Fin.Basic
 
@@ -34,6 +34,10 @@ faces of the increasing enumeration of a set `J` enumerate the sets `J` with one
   simplices.
 * `SSet.stdSimplex.const_app_apply`: the constant map at a vertex of `Δ[n]` sends every simplex
   to the constant simplex at that vertex.
+* `SSet.stdSimplex.eq_const_of_forall_yonedaEquiv_apply` recognizes a constant map between
+  standard simplices from its values on vertices.
+* `SSet.stdSimplex.eq_const_of_yonedaEquiv_zero_eq_last` recognizes the constant map at the last
+  vertex from the image of the first vertex alone.
 * `SSet.stdSimplex.map_const`: simplicial operators fix the constant simplices of `Δ[n]`.
 * `SSet.stdSimplex.asOrderHom_monotone_functor_eq_const`: a simplex of `Δ[n]` all of whose
   vertices are `b` is, as a functor of finite linear orders, the constant functor at `b`.
@@ -74,7 +78,8 @@ faces of the increasing enumeration of a set `J` enumerate the sets `J` with one
 
 * `SSet.boundary.isConnected`: the boundary `∂Δ[n + 2]` is connected.
 * `SSet.boundary.edgeZero`: the degenerate edge at vertex `0` of `∂Δ[n + 1]`, whose underlying
-  simplex is constant (`SSet.boundary.edgeZero_val`).
+  simplex is constant (`SSet.boundary.edgeZero_val`). In the boundary this edge corresponds
+  to the constant map at vertex zero (`SSet.boundary.edgeZero_eq_yonedaEquiv_const`).
 -/
 
 public section
@@ -235,6 +240,21 @@ simplex of `Δ[n]`. -/
 lemma yonedaEquiv_eq_app_id {X : SSet.{u}} {n : ℕ} (f : Δ[n] ⟶ X) :
     yonedaEquiv f = f.app _ (yonedaEquiv (𝟙 Δ[n])) := by
   rw [← yonedaEquiv_comp, Category.id_comp]
+
+/-- A map between standard simplices that sends every vertex to `e` is the constant map at `e`. -/
+lemma eq_const_of_forall_yonedaEquiv_apply {m n : ℕ} {q : (Δ[m] : SSet.{u}) ⟶ Δ[n]}
+    {e : Fin (n + 1)} (h : ∀ v, yonedaEquiv q v = e) :
+    q = SSet.const (stdSimplex.const n e _) := by
+  refine yonedaEquiv.injective (ext _ _ fun v ↦ (h v).trans ?_)
+  rw [yonedaEquiv_eq_app_id, const_app_apply]
+
+/-- A map between standard simplices that sends the first vertex to the last target vertex
+is constant at that vertex. -/
+lemma eq_const_of_yonedaEquiv_zero_eq_last {m n : ℕ} {q : (Δ[m] : SSet.{u}) ⟶ Δ[n]}
+    (h : yonedaEquiv q 0 = Fin.last n) : q = SSet.const (stdSimplex.const n (Fin.last n) _) := by
+  refine eq_const_of_forall_yonedaEquiv_apply fun j ↦ le_antisymm (Fin.le_last _) ?_
+  rw [← h]
+  exact monotone_apply _ (Fin.zero_le j)
 
 /-- A map of standard simplices `g : Δ[d'] ⟶ Δ[d]` sends the vertex `j` of `Δ[d']` to the vertex
 `yonedaEquiv g j` of `Δ[d]`. -/
@@ -512,5 +532,18 @@ noncomputable def boundary.edgeZero (n : ℕ) : (∂Δ[n + 1] : SSet.{u}) _⦋1�
 lemma boundary.edgeZero_val (n : ℕ) :
     (boundary.edgeZero.{u} n).val = stdSimplex.const (n + 1) 0 _ :=
   stdSimplex.ext _ _ fun _ ↦ rfl
+
+/-- The edge over the first vertex of the simplex boundary is degenerate. -/
+lemma boundary.edgeZero_eq_yonedaEquiv_const (n : ℕ) :
+    boundary.edgeZero.{u} n = yonedaEquiv (const (boundary.vertex n 0)) := by
+  apply Subtype.ext
+  rw [boundary.edgeZero_val]
+  -- The inclusion of the boundary acts by projection from the subtype.
+  change _ = ∂Δ[n + 1].ι.app _ (yonedaEquiv (const (boundary.vertex n 0)))
+  rw [← yonedaEquiv_comp, const_comp]
+  -- Projecting the chosen vertex lets us use its value in the standard simplex.
+  change _ = yonedaEquiv (const (boundary.vertex n 0).val)
+  rw [boundary.vertex_val]
+  exact stdSimplex.ext _ _ fun _ ↦ rfl
 
 end SSet

@@ -34,7 +34,8 @@ quotient map. When `V` has real dimension greater than one, its nonzero vectors 
 path-connected space, so `ℙ K V` is path-connected; over `ℝ` or `ℂ` the only other nonzero case is
 a real line, whose projectivization is a point. Hence `ℙ 𝕜 V` is path-connected, and in particular
 connected, for every nonzero normed space `V` over a normed field `𝕜` that is a normed
-`ℝ`-algebra, such as `ℝ` or `ℂ`.
+`ℝ`-algebra, such as `ℝ` or `ℂ`. Relatedly, the classes of the points of a real segment between
+representatives of two distinct points avoid `0` and join the two points by a preconnected set.
 
 Finally, over a field with continuous multiplication and inversion, the standard affine charts
 `Projectivization.affineChart i` of `ℙ K (Fin (n + 1) → K)` are homeomorphisms from the open sets
@@ -45,12 +46,16 @@ of projective space.
 
 * `Projectivization.isOpen_linearProjectionDomain`: the points where a continuous linear map does
   not vanish form an open set.
+* `Projectivization.continuousOn_normalizedRep`: the representative normalized by a continuous
+  linear form depends continuously on the point where the form does not vanish.
 * `Projectivization.isClosed_setOfPred_mem_submodule`: for a T₁ space `V` whose projective space
   is Hausdorff, the incidence relation is closed in `ℙ K V × V`.
 * `ContinuousLinearEquiv.mapProjectivization`: a continuous semilinear equivalence
   `V ≃SL[σ] W` induces a homeomorphism `ℙ K V ≃ₜ ℙ L W`.
 * `Projectivization.continuousAt_linearProjection`: the map induced by a linear map depends
   jointly continuously on the linear map and the point, where it is defined.
+* `Projectivization.continuous_map_family`: the maps induced by a jointly continuous family of
+  injective linear maps depend jointly continuously on the parameter and the point.
 * `Projectivization.mk'_eq_mk'_iff_forall_strongDual`: when continuous linear forms separate
   points, two nonzero vectors span the same line iff all the `2 × 2` minors
   `f v * g w - f w * g v` vanish.
@@ -65,6 +70,8 @@ of projective space.
   real dimension greater than one, for any division ring `K`.
 * `Projectivization.instPathConnectedSpace`: `ℙ 𝕜 V` is path-connected for a nonzero normed space
   `V` over a normed field that is a normed `ℝ`-algebra, such as `ℝ` or `ℂ`.
+* `Projectivization.exists_isPreconnected_of_forall_mk_mem`: a set containing the classes of the
+  nonzero points of a real segment `[u, w]` contains a preconnected set through `[u]` and `[w]`.
 * `Projectivization.isOpen_affineOpen`: the standard affine opens are open, and
   `Projectivization.isPreconnected_affineOpen`: over a preconnected field they are preconnected.
 * `Projectivization.affineOpenPartialHomeomorph`: the standard affine chart as an open partial
@@ -227,6 +234,19 @@ theorem continuousAt_linearProjection {T W : Type*} [TopologicalSpace T] [AddCom
     fun x ↦ ?_
   simp [mk'_eq_mk, linearProjection_mk _ _ x.property]
 
+/-- **Families of maps induced on projective spaces.** For injective linear maps `f t : V → W`
+such that `f t v` depends jointly continuously on `t` and `v`, the map `(t, [v]) ↦ [f t v]` is
+continuous on `T × ℙ K V`, provided scalar multiplication by units of `K` is continuous on `V`. -/
+theorem continuous_map_family {T W : Type*} [TopologicalSpace T] [AddCommGroup W] [Module K W]
+    [TopologicalSpace W] {f : T → V →ₗ[K] W} (hf : ∀ t, Function.Injective (f t))
+    (hc : Continuous fun p : T × V ↦ f p.1 p.2) :
+    Continuous fun p : T × ℙ K V ↦ map (f p.1) (hf p.1) p.2 := by
+  rw [(IsOpenQuotientMap.id.prodMap isOpenQuotientMap_mk').isQuotientMap.continuous_iff]
+  -- On representatives the map is `(t, v) ↦ [f t v]`.
+  refine (continuous_mk (hc.comp (continuous_fst.prodMk (continuous_subtypeVal.comp
+    continuous_snd))) fun x ↦ (map_ne_zero_iff _ (hf x.1)).2 x.2.property).congr fun x ↦ ?_
+  simp [mk'_eq_mk, map_mk]
+
 /-- Projective space is second countable when the vector space is. -/
 instance instSecondCountableTopology [SecondCountableTopology V] :
     SecondCountableTopology (ℙ K V) :=
@@ -235,6 +255,29 @@ instance instSecondCountableTopology [SecondCountableTopology V] :
   isOpenQuotientMap_mk'.secondCountableTopology
 
 end Topology
+
+section NormalizedRep
+
+variable {K V : Type*} [DivisionRing K] [TopologicalSpace K] [ContinuousInv₀ K] [AddCommGroup V]
+  [Module K V] [TopologicalSpace V] [ContinuousSMul K V]
+
+/-- **The normalized representative is continuous** on the open set of points where the continuous
+linear form `f` does not vanish (`Projectivization.isOpen_linearProjectionDomain`). It is therefore
+a nowhere-vanishing continuous section of the tautological line `x ↦ x.submodule` over that set. -/
+theorem continuousOn_normalizedRep {f : V →ₗ[K] K} (hf : Continuous f) :
+    ContinuousOn (normalizedRep f) (linearProjectionDomain f) := by
+  intro x hx
+  obtain ⟨v, rfl⟩ := isOpenQuotientMap_mk'.surjective x
+  refine ContinuousAt.continuousWithinAt ?_
+  rw [← isOpenQuotientMap_mk'.continuousAt_comp_iff]
+  -- Read through the quotient map, the normalized representative is `v ↦ (f v)⁻¹ • v`.
+  have hfv : f v.val ≠ 0 := by
+    simpa [mk'_eq_mk, mk_mem_linearProjectionDomain_iff] using hx
+  refine (((hf.comp continuous_subtypeVal).continuousAt.inv₀ hfv).smul
+    continuous_subtypeVal.continuousAt).congr (Filter.Eventually.of_forall fun w ↦ ?_)
+  simp [mk'_eq_mk]
+
+end NormalizedRep
 
 section Field
 
@@ -330,6 +373,37 @@ theorem pathConnectedSpace_of_one_lt_rank {K V : Type*} [DivisionRing K] [AddCom
     (f := fun v : ({0}ᶜ : Set V) ↦ mk K (v : V) (mem_compl_singleton_iff.1 v.property))
     (fun x ↦ ⟨⟨x.rep, mem_compl_singleton_iff.2 x.rep_ne_zero⟩, x.mk_rep⟩)
     (continuous_mk continuous_subtypeVal _)
+
+/-- **Segments between representatives.** Let `u` and `w` be nonzero vectors of a real
+topological vector space `V` that is also a module over a real algebra `K`, and let `S ⊆ ℙ K V`
+contain the class of every nonzero point of the segment `[u, w]`. Then `[u]` and `[w]` lie in a
+preconnected subset of `S`: the point `[u]` if `[u] = [w]`, and otherwise the classes of the
+points of the segment, which then avoids `0`. -/
+theorem exists_isPreconnected_of_forall_mk_mem {K V : Type*} [DivisionRing K] [Algebra ℝ K]
+    [AddCommGroup V] [Module K V] [Module ℝ V] [IsScalarTower ℝ K V] [TopologicalSpace V]
+    [ContinuousAdd V] [ContinuousSMul ℝ V] {u w : V} (hu : u ≠ 0) (hw : w ≠ 0) {S : Set (ℙ K V)}
+    (hS : ∀ x ∈ segment ℝ u w, ∀ hx : x ≠ 0, mk K x hx ∈ S) :
+    ∃ C ⊆ S, IsPreconnected C ∧ mk K u hu ∈ C ∧ mk K w hw ∈ C := by
+  have h₀ : mk K u hu ∈ S := hS u (left_mem_segment ℝ u w) hu
+  by_cases huw : mk K u hu = mk K w hw
+  · exact ⟨{mk K u hu}, singleton_subset_iff.2 h₀, isPreconnected_singleton, rfl, huw.symm⟩
+  -- Between representatives of distinct points the line avoids `0`.
+  have hne (t : ℝ) : (1 - t) • u + t • w ≠ 0 := by
+    intro h
+    have ht : 1 - t ≠ 0 := by
+      intro ht
+      obtain rfl : t = 1 := (sub_eq_zero.1 ht).symm
+      simp [hw] at h
+    refine huw ((mk_eq_mk_iff' K _ _ _ _).2 ⟨algebraMap ℝ K (-(t / (1 - t))), ?_⟩)
+    rw [algebraMap_smul]
+    refine smul_right_injective V ht ?_
+    beta_reduce
+    rw [smul_smul, eq_neg_of_add_eq_zero_left h, ← neg_smul, mul_neg, mul_div_cancel₀ _ ht]
+  refine ⟨(fun t : ℝ ↦ mk K _ (hne t)) '' Icc 0 1, ?_, isPreconnected_Icc.image _ ?_,
+    ⟨0, by simp, by simp⟩, ⟨1, by simp, by simp⟩⟩
+  · rintro _ ⟨t, ht, rfl⟩
+    exact hS _ (segment_eq_image ℝ u w ▸ mem_image_of_mem _ ht) (hne t)
+  · exact (continuous_mk (by fun_prop) hne).continuousOn
 
 variable {𝕜 V : Type*} [NormedField 𝕜] [NormedAlgebra ℝ 𝕜] [NormedAddCommGroup V]
   [NormedSpace 𝕜 V]

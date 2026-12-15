@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.Graph.Connectivity.CutCapacity
 public import TauCeti.Combinatorics.Graph.Connectivity.EdgeConnectivity
+public import TauCeti.Combinatorics.Graph.Connectivity.Separator
 public import Mathlib.Data.Set.Card
 
 /-!
@@ -49,33 +50,6 @@ namespace Graph
 
 variable {α : Type u} {β : Type v} {G : Graph α β}
 
-/-- If deleting an edge set separates two actual vertices, then the edge set contains the
-boundary of the side reachable from the first vertex. -/
-private theorem exists_edgeCut_subset_of_not_reachable [Finite V(G)] {s t : V(G)} {F : Set β}
-    (hF : ¬(G.deleteEdges F).Reachable s t) :
-    ∃ S : Finset V(G), s ∈ S ∧ t ∉ S ∧
-      G.edgeCut (Subtype.val '' (S : Set V(G))) ⊆ F := by
-  classical
-  let _ := Fintype.ofFinite V(G)
-  let S : Finset V(G) := {v | (G.deleteEdges F).Reachable s v}
-  have hs : s ∈ S := by
-    simp only [S, mem_filter, mem_univ, true_and]
-    exact .refl (by simp)
-  have ht : t ∉ S := by
-    simpa only [S, mem_filter, mem_univ, true_and] using hF
-  have hS : Subtype.val '' (S : Set V(G)) =
-      {v | (G.deleteEdges F).Reachable s v} := by
-    ext v
-    constructor
-    · rintro ⟨w, hw, rfl⟩
-      have hw' : (G.deleteEdges F).Reachable s w := by simpa [S] using hw
-      exact hw'
-    · intro hv
-      exact ⟨⟨v, by simpa using hv.right_mem⟩, by simpa [S] using hv, rfl⟩
-  refine ⟨S, hs, ht, ?_⟩
-  rw [hS]
-  exact G.edgeCut_setOf_reachable_deleteEdges_subset F s
-
 /-- For distinct actual vertices of a finite multigraph, edge reachability at threshold `k` is
 equivalent to `k` being at most the minimum cut value when every edge has capacity one. -/
 theorem isEdgeReachable_iff_le_pairMinimumValue [Finite V(G)] [Fintype E(G)]
@@ -106,7 +80,10 @@ theorem isEdgeReachable_iff_le_pairMinimumValue [Finite V(G)] [Fintype E(G)]
     by_contra hF
     have hFfin : F.Finite := Set.encard_ne_top_iff.mp
       (ne_top_of_lt (hFk.trans (ENat.natCast_lt_top k)))
-    obtain ⟨S, hs, ht, hSF⟩ := exists_edgeCut_subset_of_not_reachable hF
+    obtain ⟨S, hs, ht, hSF⟩ := IsEdgeSetSeparator.exists_finset_edgeCut_subset
+      (A := {s}) (B := {t}) (by simpa [isEdgeSetSeparator_def] using hF)
+    rw [Set.singleton_subset_iff, Finset.mem_coe] at hs
+    rw [Set.disjoint_singleton_right, Finset.mem_coe] at ht
     have hmin :
         TerminalCut.pairMinimumValue (G.edgeCutCapacity fun _ ↦ (1 : ℕ)) s t ≤ F.ncard :=
       (TerminalCut.pairMinimumValue_le _ hs ht).trans <| by

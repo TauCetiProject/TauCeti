@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Matrix.PosDef
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 import Mathlib.Analysis.Complex.Polynomial.Basic
+import Mathlib.LinearAlgebra.Matrix.SchurComplement
 
 /-!
 # The Ostrowski–Taussky determinant inequality
@@ -15,7 +16,10 @@ import Mathlib.Analysis.Complex.Polynomial.Basic
 The determinant of the positive-semidefinite Hermitian part of a complex matrix is bounded
 by the modulus of its determinant. More generally, `Matrix.PosSemidef.norm_det_le_two_pow_mul`
 bounds the determinant of any positive-semidefinite lower bound for `A + Aᴴ`.
-Both results include singular matrices and the empty index type.
+Both results include singular matrices and the empty index type. The frame-difference
+corollary `Matrix.IsHermitian.norm_det_one_add_mul_conjTranspose_le_of_frame_difference`
+bounds `det(1 + D Dᴴ)` by `2^m` times the modulus of the pairing determinant, where `D`
+realizes the Gram matrix of the difference of the two frames.
 
 ## Provenance
 
@@ -25,6 +29,8 @@ Both results include singular matrices and the empty index type.
 (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC).
 The normalized Hermitian-part formulation
 `Matrix.PosSemidef.norm_det_le_norm_det_of_two_smul_eq` is derived here from that comparison.
+The frame-difference corollary adapts the determinant comparison in
+`New.RealPlace.IsTriangularBasis.norm_det_mul_le_volumeRatio` (grh-lean, revision `72fead1`).
 
 ## References
 
@@ -91,3 +97,29 @@ theorem Matrix.PosSemidef.norm_det_le_norm_det_of_two_smul_eq {A H : Matrix ι �
   rw [← h2, det_smul, norm_mul, norm_pow] at h
   norm_num only [Complex.norm_ofNat] at h
   exact le_of_mul_le_mul_left h (by positivity : (0 : ℝ) < 2 ^ Fintype.card ι)
+
+/-- For a negative orthonormal frame `U` and a nonpositive frame `V`, the determinant
+of `1 + D Dᴴ` is at most `2^m` times the absolute determinant of their pairing. Here
+`D` realizes the Gram matrix of the difference in positive definite coordinates.
+
+This is the determinant comparison in the matrix argument of
+`New.RealPlace.IsTriangularBasis.norm_det_mul_le_volumeRatio` in
+`grh/src/New/Spanning/RemainingTerms/OneRealPlace.lean` of
+[lsernau/grh-lean](https://github.com/lsernau/grh-lean) (revision `72fead1`). -/
+theorem Matrix.IsHermitian.norm_det_one_add_mul_conjTranspose_le_of_frame_difference
+    {n m k : Type*} [Fintype n] [Fintype m] [DecidableEq m] [Fintype k] [DecidableEq k]
+    {J : Matrix n n ℂ} (hJ : J.IsHermitian) {U V : Matrix n m ℂ} {D : Matrix k m ℂ}
+    (hU : Uᴴ * J * U = -1) (hV : (-(Vᴴ * J * V)).PosSemidef)
+    (hD : (V - U)ᴴ * J * (V - U) = Dᴴ * D) :
+    ‖(1 + D * Dᴴ).det‖ ≤ 2 ^ Fintype.card m * ‖(Uᴴ * J * V).det‖ := by
+  let A := -(Uᴴ * J * V)
+  have hA : A + Aᴴ - (1 + Dᴴ * D) = -(Vᴴ * J * V) := by
+    rw [← hD]
+    simp only [A, conjTranspose_neg, conjTranspose_mul, conjTranspose_conjTranspose, hJ.eq,
+      conjTranspose_sub, Matrix.sub_mul, Matrix.mul_sub, hU, Matrix.mul_assoc]
+    abel
+  rw [det_one_add_mul_comm D Dᴴ]
+  have hnorm : ‖A.det‖ = ‖(Uᴴ * J * V).det‖ := by simp [A, det_neg]
+  rw [← hnorm]
+  exact (PosSemidef.one.add (posSemidef_conjTranspose_mul_self D)).norm_det_le_two_pow_mul
+    (hA ▸ hV)

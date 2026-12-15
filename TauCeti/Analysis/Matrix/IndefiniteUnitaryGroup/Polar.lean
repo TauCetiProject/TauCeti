@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Matrix.Order
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup
 public import TauCeti.Analysis.Matrix.L2OpNorm
 public import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Cartan
+import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Commute
 import Mathlib.Analysis.Normed.Algebra.MatrixExponential
 import TauCeti.Analysis.Matrix.Exponential.Log
 import TauCeti.Topology.Homeomorph.SetCongr
@@ -41,6 +42,8 @@ unitary group is precisely the block-diagonal subgroup `U(p) × U(q)` (the range
 * `Matrix.unitaryGroupOf.cartanHomeomorph`, `Matrix.unitaryGroupOf.val_cartanHomeomorph_apply`,
   `Matrix.unitaryGroupOf.coe_cartanHomeomorph_symm_apply_fst`,
   `Matrix.unitaryGroupOf.coe_cartanHomeomorph_symm_apply_snd`,
+  `Matrix.unitaryGroupOf.commute_cartanHomeomorph_symm_apply_fst`,
+  `Matrix.unitaryGroupOf.commute_cartanHomeomorph_symm_apply_snd`,
   `Matrix.unitaryGroupOf.existsUnique_unitary_mul_exp`: global Cartan homeomorphism and unique
   polar factorization in `unitaryGroupOf J`.
 * `TauCeti.Matrix.indefiniteUnitaryGroup.existsUnique_fromBlocksHom_mul_exp`: unique polar
@@ -138,6 +141,27 @@ theorem coe_cartanHomeomorph_symm_apply_snd {J : Matrix n n 𝕜} (hJ_sq : J * J
       Matrix n n 𝕜) =
       CFC.log (CFC.sqrt (star ((g : GL n 𝕜) : Matrix n n 𝕜) * (g : GL n 𝕜))) := by
   simpa [cartanHomeomorph] using Subgroup.coe_cartanHomeomorph_symm_apply_snd _ _ g
+
+/-- The unitary Cartan factor of `g ∈ unitaryGroupOf J` commutes with every self-adjoint matrix
+that `g` commutes with. -/
+theorem commute_cartanHomeomorph_symm_apply_fst {J J' : Matrix n n 𝕜} (hJ_sq : J * J = 1)
+    (g : unitaryGroupOf J) (hJ' : IsSelfAdjoint J')
+    (hg : Commute ((g : GL n 𝕜) : Matrix n n 𝕜) J') :
+    Commute ((((cartanHomeomorph hJ_sq).symm g).1 : unitaryGroup n 𝕜) : Matrix n n 𝕜) J' := by
+  rw [coe_cartanHomeomorph_symm_apply_fst]
+  exact Units.polarUnitary_mul_eq_mul_polarUnitary _ hJ' hJ' hg.eq
+
+/-- The Hermitian Cartan factor of `g ∈ unitaryGroupOf J` commutes with every self-adjoint
+matrix that `g` commutes with. -/
+theorem commute_cartanHomeomorph_symm_apply_snd {J J' : Matrix n n 𝕜} (hJ_sq : J * J = 1)
+    (g : unitaryGroupOf J) (hJ' : IsSelfAdjoint J')
+    (hg : Commute ((g : GL n 𝕜) : Matrix n n 𝕜) J') :
+    Commute ((((cartanHomeomorph hJ_sq).symm g).2 : selfAdjoint (Matrix n n 𝕜)) :
+      Matrix n n 𝕜) J' := by
+  have hss : Commute (star ((g : GL n 𝕜) : Matrix n n 𝕜) * (g : GL n 𝕜)) J' :=
+    (by simpa [hJ'.star_eq] using hg.star_star : Commute _ J').mul_left hg
+  rw [coe_cartanHomeomorph_symm_apply_snd, CFC.log, CFC.sqrt_eq_cfc]
+  exact (hss.cfc_nnreal _).cfc_real _
 
 /-- **Unique polar decomposition in `unitaryGroupOf J`** for an involution `J` over `ℝ` or `ℂ`:
 every `g : unitaryGroupOf J` factors uniquely as `g = k * exp X` with `k` unitary in

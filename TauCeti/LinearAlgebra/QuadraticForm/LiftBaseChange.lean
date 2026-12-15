@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Matrix.Mul
 public import Mathlib.LinearAlgebra.QuadraticForm.TensorProduct
 public import TauCeti.LinearAlgebra.BilinearMap.BaseChange
 public import Mathlib.RingTheory.Localization.BaseChange
@@ -45,15 +46,21 @@ to its extension.
 * `QuadraticMap.liftBaseChange_tmul`: `Q.liftBaseChange A (a ⊗ₜ m) = (a * a) • Q m`.
 * `QuadraticMap.eq_liftBaseChange_iff`: `Q.liftBaseChange A` is the unique `A`-quadratic map on
   `A ⊗[R] M` agreeing with `Q` on the pure tensors `1 ⊗ₜ m`.
+* `QuadraticMap.liftBaseChange_comp_baseChange`: extension commutes with pulling back along a
+  linear map.
 * `QuadraticMap.polarBilin_liftBaseChange`, `QuadraticMap.associated_liftBaseChange`: its polar
   form and its associated bilinear map are the extensions of those of `Q`.
+* `QuadraticMap.two_smul_liftBaseChange_sum_tmul`: twice its value at `∑ k, d k ⊗ₜ γ k` is
+  `∑ k, ∑ l, (d k * d l) • polar Q (γ k) (γ l)`.
+* `QuadraticMap.two_mul_liftBaseChange_sum_tmul`: for `Q` with values in `A`, the same value is
+  `d ⬝ᵥ P *ᵥ d` for the matrix `P` of polar values `polar Q (γ k) (γ l)`.
 * `QuadraticMap.exists_smul_liftBaseChange_eq`: over a localization, every element of `A ⊗[R] M`
   is a fraction `(1 ⊗ₜ m) / s`, and the value of the extension there is `Q m / (s * s)`.
 -/
 
 public section
 
-open scoped TensorProduct
+open scoped TensorProduct Matrix
 open TensorProduct
 
 namespace QuadraticMap
@@ -91,11 +98,40 @@ theorem existsUnique_liftBaseChange (Q : QuadraticMap R M N) :
     ∃! Q' : QuadraticMap A (A ⊗[R] M) N, ∀ m, Q' (1 ⊗ₜ m) = Q m :=
   ⟨Q.liftBaseChange A, liftBaseChange_one_tmul Q, fun _ h ↦ eq_liftBaseChange_iff.mpr h⟩
 
+/-- Extending scalars commutes with pulling back along a linear map: the extension of `Q ∘ f`
+is the extension of `Q` composed with the base change of `f`. -/
+theorem liftBaseChange_comp_baseChange {M' : Type*} [AddCommGroup M'] [Module R M']
+    (Q : QuadraticMap R M N) (f : M' →ₗ[R] M) :
+    (Q.liftBaseChange A).comp (f.baseChange A) = (Q.comp f).liftBaseChange A :=
+  eq_liftBaseChange_iff.mpr fun m ↦ by simp
+
 /-- The polar form of the extension of `Q` is the extension of the polar form of `Q`. -/
 theorem polarBilin_liftBaseChange (Q : QuadraticMap R M N) :
     polarBilin (Q.liftBaseChange A) = (polarBilin Q).liftBaseChange A :=
   LinearMap.BilinMap.eq_liftBaseChange_iff.mpr fun m n ↦ by
     simp [polar, ← tmul_add]
+
+/-- Twice the value of the extension of `Q` at a finite combination `∑ k, d k ⊗ₜ γ k` is the
+double sum of the polar values `polar Q (γ k) (γ l)` weighted by `d k * d l`. -/
+theorem two_smul_liftBaseChange_sum_tmul {ι : Type*} [Fintype ι] (Q : QuadraticMap R M N)
+    (d : ι → A) (γ : ι → M) :
+    (2 : A) • Q.liftBaseChange A (∑ k, d k ⊗ₜ γ k) =
+      ∑ k, ∑ l, (d k * d l) • polar Q (γ k) (γ l) := by
+  rw [ofNat_smul_eq_nsmul, ← polar_self, ← polarBilin_apply_apply, polarBilin_liftBaseChange]
+  simp only [map_sum, LinearMap.sum_apply, LinearMap.BilinMap.liftBaseChange_tmul,
+    polarBilin_apply_apply]
+  exact Finset.sum_comm
+
+/-- For a quadratic map `Q` with values in `A`, twice the value of its extension at a finite
+combination `∑ k, d k ⊗ₜ γ k` is the quadratic form at `d` of the matrix of polar values
+`polar Q (γ k) (γ l)`. -/
+theorem two_mul_liftBaseChange_sum_tmul {ι : Type*} [Fintype ι] (Q : QuadraticMap R M A)
+    (d : ι → A) (γ : ι → M) :
+    2 * Q.liftBaseChange A (∑ k, d k ⊗ₜ γ k) =
+      d ⬝ᵥ (Matrix.of fun k l ↦ polar Q (γ k) (γ l)) *ᵥ d := by
+  rw [← smul_eq_mul, two_smul_liftBaseChange_sum_tmul]
+  simp only [dotProduct, Matrix.mulVec, Matrix.of_apply, Finset.mul_sum, smul_eq_mul]
+  exact Fintype.sum_congr _ _ fun k ↦ Fintype.sum_congr _ _ fun l ↦ by ring
 
 /-- The bilinear map associated with the extension of `Q` is the extension of the bilinear map
 associated with `Q`, whenever doubling is invertible on `N` as an `R`-module (for instance for

@@ -259,7 +259,7 @@ theorem exists_norm_mul_norm_le_mul_semiclassicalSobolevNorm (hk : finrank ℝ E
     ∃ C, 0 ≤ C ∧ ∀ h : ℝ, 0 < h → ∀ η f : E → ℝ, ContDiff ℝ k η → HasCompactSupport η →
       ContDiff ℝ k f → ∀ x,
         ‖η 0‖ * ‖f x‖ ≤ C * semiclassicalSobolevNorm k h fun y ↦ η (h⁻¹ • (y - x)) • f y := by
-  obtain ⟨C, hC0, hC⟩ := exists_norm_le_mul_semiclassicalSobolevNorm (E := E) hk
+  obtain ⟨C, hC0, hC⟩ := exists_norm_le_mul_semiclassicalSobolevNorm (E := E) (F := ℝ) hk
   refine ⟨C, hC0, fun h hh η f hη hηc hf x ↦ ?_⟩
   obtain ⟨hloc, hm⟩ := contDiff_and_memLp_localization hη hηc hf hh.ne' x
   simpa [norm_mul] using hC h hh _ hloc hm x

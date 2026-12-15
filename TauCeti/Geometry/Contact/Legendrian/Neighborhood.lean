@@ -156,22 +156,14 @@ private theorem isJetFirstOrder_of_mfderiv {ι : Λ → M}
         (jetZero I q) ((u, (0 : E →L[ℝ] ℝ)), (0 : ℝ)) = mfderiv I J ι q u)
     (hver : IsJetVerticalFirstOrder ι α Ψ q) :
     IsJetFirstOrder ι α Ψ q := by
-  have hαι (u : TangentSpace I q) : α.val (ι q) ![mfderiv I J ι q u] = 0 :=
-    SmoothForm.mem_kerDistribution.1
-      (isHorizontalMap_iff_range_mfderiv_le.1 hι.isHorizontalMap q ⟨u, rfl⟩)
-  -- The Legendrian immersion is isotropic for `dα`.
-  have hdι (u u' : TangentSpace I q) :
-      mextDeriv α.val (ι q) ![mfderiv I J ι q u, mfderiv I J ι q u'] = 0 := by
-    have h0 := congrArg (fun φ : SmoothForm I Λ ℝ 2 ↦ φ.val q ![u, u'])
-      (SmoothForm.mpullback_mextDerivₗ_eq_zero_of_isHorizontalMap hι.isImmersion.contMDiff
-        hι.isHorizontalMap)
-    simp only [SmoothForm.coe_mpullback, TauCeti.mpullback_apply_pair, mextDerivₗ_apply] at h0
-    rw [h0]
-    simp
-  -- All tangent spaces involved are model spaces, where the computation is linear algebra.
+  -- All tangent spaces involved are model spaces, where the computation is linear algebra. The
+  -- Legendrian immersion lies in `ker α` and is isotropic for `dα`.
   exact ⟨hhor, firstOrder_linear (E := E) (F := F)
     (mfderiv ((I.prod 𝓘(ℝ, E →L[ℝ] ℝ)).prod 𝓘(ℝ)) J Ψ (jetZero I q)) (mfderiv I J ι q)
-    (α.val (ι q)) (mextDeriv α.val (ι q)) hhor hαι hdι hver⟩
+    (α.val (ι q)) (mextDeriv α.val (ι q)) hhor
+    (SmoothForm.apply_mfderiv_of_isHorizontalMap hι.isHorizontalMap q)
+    (SmoothForm.mextDeriv_mfderiv_mfderiv_of_isHorizontalMap hι.isImmersion.contMDiff
+      hι.isHorizontalMap q) hver⟩
 
 /-! ### Velocities along the zero section of `J¹Λ` -/
 
@@ -560,12 +552,12 @@ theorem exists_partialDiffeomorph_mpullback_eq_contactization [Nonempty Λ]
         TopologicalSpace.Opens (CotangentBundle I Λ × ℝ)) → _)) :=
     Ψ.contMDiffOn_toFun.comp_contMDiff contMDiff_subtypeVal fun y ↦ y.property
   -- Along the zero section, `(Ψ|_W)^* α` agrees with `dz - λ` and the interpolation is contact.
-  obtain ⟨φ, hφs, hφt, hφfix, hφ⟩ := exists_partialDiffeomorph_opens_zeroSection _ <| by
+  obtain ⟨φ, hφs, -, hφfix, hφ⟩ := exists_partialDiffeomorph_opens_zeroSection _ <| by
     rintro ⟨x, hx⟩ ⟨q, rfl⟩
     exact isContactFormAt_jet (hval q) (hfo q) hΨW hx
   -- Read `φ` in `J¹Λ` and follow it by `Ψ`.
   obtain ⟨F, hFs, hFΨ, hF⟩ :=
-    Ψ.exists_eqOn_mpullback_apply_eq_of_opens (by simp) (range_subset_iff.2 hsrc) φ hφs hφt hφfix
+    Ψ.exists_eqOn_mpullback_apply_eq_of_opens (by simp) (range_subset_iff.2 hsrc) φ hφs hφfix
   refine ⟨F, fun q ↦ hFs ⟨q, rfl⟩, fun q ↦ (hFΨ ⟨q, rfl⟩).trans (hval q), fun x hx ↦ ?_⟩
   obtain ⟨y, hy, rfl, hFy⟩ := hF x hx
   rw [hFy, ← SmoothForm.coe_mpullback _ hΨW]

@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.DG.Twisted.RowFinite.Filtration
+public import TauCeti.Algebra.Homology.DG.Twisted.RowFinite.Continuation
+public import TauCeti.Algebra.Homology.DG.Twisted.RowFinite.Equivalence
 
 /-!
 # The coefficients at the generators of top index of a row-finite twisted complex
@@ -31,6 +33,20 @@ twisted complex. With a single generator `x` of index `p`, as for a CW complex w
 cell or a Morse function with a unique maximum, it is the vanishing of the component at `x`
 (`TauCeti.RowFiniteTwistingCocycle.exists_sub_coefficientDifferential_mem_iff_of_unique`).
 
+This criterion is invariant under homologous cocycles. Let `mQ` be a second one-sided cocycle,
+homologous to `m` through continuation cocycles `ν` and `ν'` that never raise the index, as over an
+algebra concentrated in cohomological degrees `≤ 0`, and let the indices of both be bounded by
+`p`. For a cycle `f` of the twisted complex of `m`, the coefficients of `f` at the generators of
+index `p` are boundaries exactly when those of `ν f` are
+(`TauCeti.RowFiniteHomologous.forall_mem_range_iff_forall_coefficientMap_mem_range`). Indeed `ν`
+preserves the index filtration and commutes with the differentials, so it carries a vector
+congruent to one of `F_{p-1}` to another; conversely `ν' ν f` differs from `f` by the boundary of
+the homotopy applied to `f`. With a single generator of index `p` on each side this compares the
+two components at the top
+(`TauCeti.RowFiniteHomologous.mem_range_iff_coefficientMap_mem_range_of_unique`): the component of
+a cycle at the top cell of a CW complex is a boundary exactly when its component at the unique
+maximum of a Morse function is, along any homology between the two models.
+
 This is the row-finite, element form of the characterization of the classes detected on the top
 column by `TauCeti.TwistingCocycle.topComponentCohomology_eq_zero_iff` for finitely many
 generators. It is the algebraic half of the chain characterization of Barraud, Damian, Humilière
@@ -46,6 +62,11 @@ the top generator (their Proposition 2.5).
   when its coefficients at the generators of index `p` are boundaries.
 * `TauCeti.RowFiniteTwistingCocycle.exists_sub_coefficientDifferential_mem_iff_of_unique`: the
   same with a single generator of index `p`.
+* `TauCeti.RowFiniteHomologous.forall_mem_range_iff_forall_coefficientMap_mem_range`: homologous
+  cocycles with indices bounded by `p` agree on whether the coefficients of a cycle at the
+  generators of index `p` are boundaries.
+* `TauCeti.RowFiniteHomologous.mem_range_iff_coefficientMap_mem_range_of_unique`: the same with a
+  single generator of index `p` on each side.
 
 ## References
 
@@ -146,3 +167,71 @@ theorem exists_sub_coefficientDifferential_mem_iff_of_unique {p : ℤ} {x : P} (
   exact ⟨fun h ↦ h x hx, fun h y hy ↦ hxu y hy ▸ h⟩
 
 end TauCeti.RowFiniteTwistingCocycle
+
+namespace TauCeti.RowFiniteHomologous
+
+universe uQ
+
+open RowFiniteTwistingCocycle
+
+variable {R : Type uR} {A : Type uA} {M : Type uM} {P : Type uP} {Q : Type uQ}
+  [CommRing R] [Ring A] [Algebra R A]
+  [AddCommGroup M] [Module R M] [Module Aᵐᵒᵖ M] [IsScalarTower R Aᵐᵒᵖ M]
+  {𝒜 : ℤ → Submodule R A} [GradedAlgebra 𝒜]
+  {ℳ : ℤ → Submodule R M} [DirectSum.Decomposition ℳ]
+  [SetLike.GradedSMul (InternalGrading.ofDecomposition 𝒜).opposite.piece ℳ]
+  {indP : P → ℤ} {indQ : Q → ℤ} {dA : A →ₗ[R] A} {hA : IsDGAlgebra 𝒜 dA} {dM : M →ₗ[R] M}
+  {mP : RowFiniteTwistingCocycle 𝒜 dA P indP} {mQ : RowFiniteTwistingCocycle 𝒜 dA Q indQ}
+  (hM : IsDGRightModule hA ℳ dM) (H : RowFiniteHomologous hA mP mQ)
+  (hmP : ∀ x y, indP x ≤ indP y → mP.m x y = 0) (hmQ : ∀ x y, indQ x ≤ indQ y → mQ.m x y = 0)
+  (hν : ∀ x y, indP x < indQ y → H.ν.ν x y = 0) (hν' : ∀ y x, indQ y < indP x → H.ν'.ν y x = 0)
+
+include hmP hmQ hν hν'
+
+/-- **Homologous cocycles detect the same top coefficients.** Let `mP` and `mQ` be one-sided
+row-finite twisting cocycles with indices bounded by `p`, homologous through continuation cocycles
+`ν` and `ν'` with no entries strictly increasing the index. For a cycle `f` of the twisted complex
+of `mP`, the coefficients of `f` at the generators of index `p` are all boundaries of the
+coefficient module exactly when the coefficients of `ν f` at the generators of index `p` are. -/
+theorem forall_mem_range_iff_forall_coefficientMap_mem_range {p : ℤ} (hP : ∀ x, indP x ≤ p)
+    (hQ : ∀ y, indQ y ≤ p) {f : P →₀ M} (hf : mP.coefficientDifferential hM f = 0) :
+    (∀ x, indP x = p → f x ∈ LinearMap.range dM) ↔
+      ∀ y, indQ y = p → H.ν.coefficientMap f y ∈ LinearMap.range dM := by
+  -- With indices bounded by `p`, every vector lies in the stage `F_p` of the index filtration.
+  have hFP (g : P →₀ M) : g ∈ rowFiniteIndexFiltration (R := R) indP p :=
+    (mem_rowFiniteIndexFiltration_iff indP).2 fun x hx ↦ absurd (hP x) (not_le.2 hx)
+  have hFQ (g : Q →₀ M) : g ∈ rowFiniteIndexFiltration (R := R) indQ p :=
+    (mem_rowFiniteIndexFiltration_iff indQ).2 fun y hy ↦ absurd (hQ y) (not_le.2 hy)
+  rw [← exists_sub_coefficientDifferential_mem_iff hM hmP (hFP f),
+    ← exists_sub_coefficientDifferential_mem_iff hM hmQ (hFQ _)]
+  refine ⟨fun ⟨g, _, hg⟩ ↦ ⟨H.ν.coefficientMap g, hFQ _, ?_⟩, fun ⟨g, _, hg⟩ ↦
+    ⟨H.ν'.coefficientMap g - H.homP.coefficientHomotopy ℳ f, hFP _, ?_⟩⟩
+  · -- `ν f - D (ν g) = ν (f - D g)`, and `ν` preserves `F_{p-1}`.
+    rw [H.ν.coefficientMap_differential hM, ← map_sub]
+    exact H.ν.coefficientMap_mem_rowFiniteIndexFiltration hν hg
+  · -- `f - D (ν' g - h f) = ν' (ν f - D g)`, since `ν' ν f - f = D (h f)` for the cycle `f`.
+    have hh := H.homP_coefficientHomotopy_differential hM f
+    rw [hf, map_zero, add_zero] at hh
+    have : f - mP.coefficientDifferential hM
+        (H.ν'.coefficientMap g - H.homP.coefficientHomotopy ℳ f) =
+        H.ν'.coefficientMap (H.ν.coefficientMap f - mQ.coefficientDifferential hM g) := by
+      rw [map_sub, map_sub, hh, ← H.ν'.coefficientMap_differential hM]
+      abel
+    rw [this]
+    exact H.ν'.coefficientMap_mem_rowFiniteIndexFiltration hν' hg
+
+/-- **Homologous cocycles detect the same top component.** Let `mP` and `mQ` be one-sided
+row-finite twisting cocycles with indices bounded by `p` and single generators `x` and `y` of index
+`p`, homologous through continuation cocycles `ν` and `ν'` with no entries strictly increasing the
+index. For a cycle `f` of the twisted complex of `mP`, the component of `f` at `x` is a boundary of
+the coefficient module exactly when the component of `ν f` at `y` is. -/
+theorem mem_range_iff_coefficientMap_mem_range_of_unique {p : ℤ} (hP : ∀ x, indP x ≤ p)
+    (hQ : ∀ y, indQ y ≤ p) {x : P} (hx : indP x = p) (hxu : ∀ x', indP x' = p → x' = x) {y : Q}
+    (hy : indQ y = p) (hyu : ∀ y', indQ y' = p → y' = y) {f : P →₀ M}
+    (hf : mP.coefficientDifferential hM f = 0) :
+    f x ∈ LinearMap.range dM ↔ H.ν.coefficientMap f y ∈ LinearMap.range dM := by
+  have := forall_mem_range_iff_forall_coefficientMap_mem_range hM H hmP hmQ hν hν' hP hQ hf
+  exact ⟨fun h ↦ this.1 (fun x' hx' ↦ hxu x' hx' ▸ h) y hy,
+    fun h ↦ this.2 (fun y' hy' ↦ hyu y' hy' ▸ h) x hx⟩
+
+end TauCeti.RowFiniteHomologous

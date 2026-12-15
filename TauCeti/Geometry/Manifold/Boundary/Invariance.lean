@@ -44,7 +44,9 @@ boundary; over `ℂ` the real invariance of domain applies after restricting sca
   assumption.
 * `Homeomorph.isInteriorPoint_iff` and `Homeomorph.restrictInterior`: a homeomorphism between
   charted spaces with the same model preserves interior points, so it restricts to a homeomorphism
-  of the interiors.
+  of the interiors, compatibly with identities, inverses and composites
+  (`Homeomorph.restrictInterior_refl`, `Homeomorph.restrictInterior_symm`,
+  `Homeomorph.restrictInterior_trans`).
 
 As a consequence, let `A` be a subset of a finite-dimensional real normed space `E`, and let `φ` be
 a homeomorphism from an open subset of `A` onto an open subset of the half-space model
@@ -330,5 +332,26 @@ def restrictInterior : I.interior M ≃ₜ I.interior N :=
 @[simp]
 theorem coe_restrictInterior_apply (x : I.interior M) : (e.restrictInterior I x : N) = e x :=
   (rfl)
+
+/-- The restriction of the identity to the interior is the identity. -/
+@[simp]
+theorem restrictInterior_refl : (Homeomorph.refl M).restrictInterior I = Homeomorph.refl _ := by
+  ext x
+  simp
+
+/-- The restriction of the inverse to the interiors is the inverse of the restriction. -/
+@[simp]
+theorem restrictInterior_symm : e.symm.restrictInterior I = (e.restrictInterior I).symm := by
+  ext x : 1
+  rw [Homeomorph.eq_symm_apply]
+  ext
+  simp
+
+/-- The restriction of a composite to the interiors is the composite of the restrictions. -/
+@[simp]
+theorem restrictInterior_trans {P : Type*} [TopologicalSpace P] [ChartedSpace H P] (e' : N ≃ₜ P) :
+    (e.trans e').restrictInterior I = (e.restrictInterior I).trans (e'.restrictInterior I) := by
+  ext x
+  simp
 
 end Homeomorph

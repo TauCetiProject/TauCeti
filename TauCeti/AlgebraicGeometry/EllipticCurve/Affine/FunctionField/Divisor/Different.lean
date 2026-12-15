@@ -8,9 +8,10 @@ module
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Divisor.InvariantDifferential
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.InfinityPlace.Ramification
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.PointPlace
--- Proof-only: Dedekind's different theorem, `e = d + 1` at tame places.
+-- Proof-only: Dedekind's different theorem, `e = d + 1` at tame places, and `e ≤ [F' : F]`.
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.TwoTorsion
 import TauCeti.FieldTheory.FunctionField.Different.Tame
+import TauCeti.FieldTheory.FunctionField.Place.Extension.Independence
 
 /-!
 # The different of the function field of an elliptic curve over `F(x)`

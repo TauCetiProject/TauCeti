@@ -10,6 +10,8 @@ public import Mathlib.Geometry.Manifold.Diffeomorph
 public import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.Opens
 
+import TauCeti.Geometry.Manifold.Diffeomorph.Basic
+
 /-!
 # The cotangent bundle of a normed space
 
@@ -96,6 +98,18 @@ theorem modelSpaceDiffeomorph_apply (z : CotangentBundle 𝓘(𝕜, E) E) :
     modelSpaceDiffeomorph E z = (z.proj, z.snd) :=
   (rfl)
 
+/-- The first coordinate of `modelSpaceDiffeomorph` is the base point. Unlike
+`modelSpaceDiffeomorph_apply`, this rewrites a single coordinate, without turning `(q, p)` into
+a pair whose covector is typed in the tangent space at `q`. -/
+theorem fst_modelSpaceDiffeomorph (z : CotangentBundle 𝓘(𝕜, E) E) :
+    (modelSpaceDiffeomorph E z).1 = z.proj :=
+  (rfl)
+
+/-- The second coordinate of `modelSpaceDiffeomorph` is the covector, read in the dual of `E`. -/
+theorem snd_modelSpaceDiffeomorph (z : CotangentBundle 𝓘(𝕜, E) E) :
+    (modelSpaceDiffeomorph E z).2 = z.snd :=
+  (rfl)
+
 /-- The inverse of `modelSpaceDiffeomorph` reads `(q, p)` as the covector `p` at `q`. -/
 @[simp]
 theorem modelSpaceDiffeomorph_symm_apply (w : E × (E →L[𝕜] 𝕜)) :
@@ -180,6 +194,21 @@ theorem mfderiv_lineDiffeomorph_apply (z : CotangentBundle 𝓘(𝕜) 𝕜) (v :
   -- The identity of the tangent space followed by `lineEquiv`, which reads `p` as `p 1`.
   rw [lineDiffeomorph, Diffeomorph.coe_trans, hcomp, ContinuousLinearEquiv.coe_toDiffeomorph, he]
   exact lineEquiv_apply 𝕜 v
+
+variable (𝕜) in
+/-- The differential of the inverse of `lineDiffeomorph` reads a tangent vector `(δq, δa)` of
+`𝕜 × 𝕜` as `(δq, v ↦ v δa)`. -/
+@[simp]
+theorem mfderiv_lineDiffeomorph_symm_apply (w v : 𝕜 × 𝕜) :
+    mfderiv 𝓘(𝕜, 𝕜 × 𝕜) (𝓘(𝕜).prod 𝓘(𝕜, 𝕜 →L[𝕜] 𝕜)) (lineDiffeomorph 𝕜).symm w v =
+      ((v.1, ContinuousLinearMap.toSpanSingleton 𝕜 v.2) : 𝕜 × (𝕜 →L[𝕜] 𝕜)) := by
+  obtain ⟨z, rfl⟩ := (lineDiffeomorph 𝕜).surjective w
+  have h := (mfderiv_lineDiffeomorph_apply 𝕜 z (mfderiv 𝓘(𝕜, 𝕜 × 𝕜)
+    (𝓘(𝕜).prod 𝓘(𝕜, 𝕜 →L[𝕜] 𝕜)) (lineDiffeomorph 𝕜).symm (lineDiffeomorph 𝕜 z) v)).symm.trans
+      ((lineDiffeomorph 𝕜).mfderiv_apply_mfderiv_symm_apply (by simp) z v)
+  -- `h` says that the image `(δq, δp)` of `v` satisfies `(δq, δp 1) = v`.
+  obtain ⟨h₁, h₂⟩ := Prod.mk.inj h
+  exact Prod.ext h₁ (ContinuousLinearMap.ext_ring (by simpa using h₂))
 
 variable {E} in
 /-- In the coordinates `E × E*` of `T*E`, the cotangent inclusion of an open subset `U` of `E`

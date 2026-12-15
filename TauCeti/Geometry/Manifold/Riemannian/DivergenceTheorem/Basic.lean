@@ -31,6 +31,8 @@ manifolds. No orientation is used: the measure is the orientation-free `TauCeti.
 * `TauCeti.Manifold.integral_divergence_eq_zero`: the divergence theorem `∫ div X dV = 0`.
 * `TauCeti.Manifold.integral_laplaceBeltrami_eq_zero`: `∫ Δf dV = 0` for a compactly supported
   `C²` function `f`.
+* `TauCeti.Manifold.integral_le_integral_of_neg_laplaceBeltrami_div_two_add_le`: if
+  `-Δu / 2 + D ≤ f` for a compactly supported `C²` function `u`, then `∫ D dV ≤ ∫ f dV`.
 * `TauCeti.Manifold.integral_mul_divergence`,
   `TauCeti.Manifold.integral_mul_divergence_of_hasCompactSupport_right`:
   `∫ f div X dV = -∫ df(X) dV` when `f` or `X` has compact support.
@@ -216,6 +218,22 @@ theorem integral_laplaceBeltrami_eq_zero {f : M → ℝ} (hf : ContMDiff I 𝓘(
   simp only [laplaceBeltrami_def]
   exact integral_divergence_eq_zero
     (contMDiff_mgradient (n := 1) (by rwa [one_add_one_eq_two])) (hfc.mgradient I)
+
+/-- **Integrating a differential inequality** on a manifold without boundary: if a compactly
+supported `C²` function `u` and integrable functions `D` and `f` satisfy `-Δu / 2 + D ≤ f`
+everywhere, with the Laplace–Beltrami operator `Δ = div ∘ grad`, then `∫ D dV ≤ ∫ f dV`: the
+Laplacian integrates to zero. -/
+theorem integral_le_integral_of_neg_laplaceBeltrami_div_two_add_le {u D f : M → ℝ}
+    (hu : ContMDiff I 𝓘(ℝ) 2 u) (huc : HasCompactSupport u)
+    (hD : Integrable D (riemannianVolume I M)) (hf : Integrable f (riemannianVolume I M))
+    (h : ∀ x, -laplaceBeltrami I u x / 2 + D x ≤ f x) :
+    ∫ x, D x ∂riemannianVolume I M ≤ ∫ x, f x ∂riemannianVolume I M := by
+  have hΔ : Integrable (laplaceBeltrami I u) (riemannianVolume I M) :=
+    (continuous_laplaceBeltrami hu).integrable_of_hasCompactSupport (huc.laplaceBeltrami I)
+  have hle := integral_mono hD (g := fun x ↦ f x + laplaceBeltrami I u x / 2)
+    (hf.add (hΔ.div_const 2)) fun x ↦ by linarith [h x]
+  rwa [integral_add hf (hΔ.div_const 2), integral_div, integral_laplaceBeltrami_eq_zero hu huc,
+    zero_div, add_zero] at hle
 
 /-- **Green's first identity** on a manifold without boundary: for a compactly supported `C¹`
 function `f` and a `C²` function `g`, `∫ f Δg dV = -∫ ⟪grad f, grad g⟫ dV`. -/

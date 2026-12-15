@@ -9,9 +9,10 @@ public import Mathlib.Algebra.Homology.DerivedCategory.Ext.ExactSequences
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.EnoughInjectives
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.EnoughProjectives
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Linear
+public import TauCeti.Algebra.Exact.LongSequence
 public import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 import Mathlib.Algebra.FiveLemma
-import TauCeti.CategoryTheory.Abelian.Projective.Dimension
+import TauCeti.CategoryTheory.Abelian.Projective.Dimension.Basic
 
 /-!
 # Transport and exactness lemmas for `Ext` groups
@@ -20,17 +21,19 @@ This file collects general `Ext` API that Mathlib does not state in this form:
 
 * the transport of `Extⁿ(X, Y)` along isomorphisms `X ≅ X'` and `Y ≅ Y'`, additively as
   `TauCeti.extAddEquivOfIso` and `R`-linearly as `TauCeti.extLinearEquivOfIso`;
-* `CategoryTheory.Abelian.Ext.mk₀_sub`, `CategoryTheory.Abelian.Ext.sub_comp`,
-  `CategoryTheory.Abelian.Ext.zsmul_comp`, and `CategoryTheory.Abelian.Ext.comp_zsmul`: `Ext.mk₀`
-  and composition of `Ext` classes respect differences and `ℤ`-scalar multiplication, complementing
-  Mathlib's `mk₀_add`, `mk₀_neg`, `add_comp` and `neg_comp`;
+* `CategoryTheory.Abelian.Ext.mk₀_sub`, `CategoryTheory.Abelian.Ext.mk₀_nsmul`,
+  `CategoryTheory.Abelian.Ext.sub_comp`, `CategoryTheory.Abelian.Ext.nsmul_comp`,
+  `CategoryTheory.Abelian.Ext.zsmul_comp`, and `CategoryTheory.Abelian.Ext.comp_zsmul`:
+  `Ext.mk₀` and composition of `Ext` classes respect differences, `ℕ`-multiples, and `ℤ`-scalar
+  multiplication, complementing Mathlib's `mk₀_add`, `mk₀_neg`, `add_comp` and `neg_comp`;
 * `CategoryTheory.Abelian.Ext.comp_assoc_of_first_deg_zero`: associativity of composition when the
   first class has degree zero, complementing Mathlib's `comp_assoc_of_second_deg_zero` and
   `comp_assoc_of_third_deg_zero`, and `CategoryTheory.Abelian.Ext.precomp_mk₀_comp`: precomposition
   with the class of a composite is the composite of the precompositions;
-* in degree zero, composition with `CategoryTheory.Abelian.Ext.mk₀ f` corresponds under
-  `CategoryTheory.Abelian.Ext.addEquiv₀` to composition with `f`
-  (`TauCeti.ext_addEquiv₀_mk₀_comp` and `TauCeti.ext_addEquiv₀_comp_mk₀`);
+* in degree zero, `CategoryTheory.Abelian.Ext.addEquiv₀` is left inverse to
+  `CategoryTheory.Abelian.Ext.mk₀` (`CategoryTheory.Abelian.Ext.addEquiv₀_mk₀`), and composition
+  with `CategoryTheory.Abelian.Ext.mk₀ f` corresponds under `CategoryTheory.Abelian.Ext.addEquiv₀`
+  to composition with `f` (`TauCeti.ext_addEquiv₀_mk₀_comp` and `TauCeti.ext_addEquiv₀_comp_mk₀`);
 * the vanishing of `Extⁿ(X, Y)` when either of the two objects is a zero object, and its transport
   along an isomorphism of the first argument (`TauCeti.ext_eq_zero_of_iso`);
 * precomposition with a morphism that factors through a projective object kills `Extⁿ⁺¹`
@@ -41,7 +44,8 @@ This file collects general `Ext` API that Mathlib does not state in this form:
   dimension-shifting induction on `Ext` (`CategoryTheory.Abelian.Ext.induction_of_enoughInjectives`
   and `CategoryTheory.Abelian.Ext.induction_of_enoughProjectives`);
 * Mathlib's long exact `Ext` sequences of a short exact sequence `S`, repackaged as
-  `Function.Exact` statements about the composition maps: `TauCeti.exact_postcomp` and
+  `CategoryTheory.ShortComplex.ShortExact.extContravariantLongExactSeq` (a `TauCeti.LongExactSeq`)
+  and as `Function.Exact` statements about the composition maps: `TauCeti.exact_postcomp` and
   `TauCeti.exact_precomp` for `CategoryTheory.Abelian.Ext.postcomp` and
   `CategoryTheory.Abelian.Ext.precomp`, and `TauCeti.exact_postcompOfLinear` and
   `TauCeti.exact_precompOfLinear` for their `R`-linear forms; `TauCeti.exact_precomp₁` and
@@ -393,16 +397,32 @@ namespace CategoryTheory.Abelian.Ext
 
 variable {C : Type u} [Category.{v} C] [Abelian C] [HasExt.{w} C]
 
+/-- `Ext.addEquiv₀` is left inverse to `Ext.mk₀`. -/
+@[simp]
+theorem addEquiv₀_mk₀ {X Y : C} (f : X ⟶ Y) : addEquiv₀ (mk₀ f) = f := by
+  rw [← addEquiv₀_symm_apply, AddEquiv.apply_symm_apply]
+
 /-- `Ext.mk₀` takes differences of morphisms to differences. -/
 @[simp]
 theorem mk₀_sub {X Y : C} (f g : X ⟶ Y) : mk₀ (f - g) = mk₀ f - mk₀ g := by
   rw [sub_eq_add_neg, mk₀_add, mk₀_neg, ← sub_eq_add_neg]
+
+/-- `Ext.mk₀` respects `ℕ`-scalar multiplication. -/
+@[simp]
+theorem mk₀_nsmul {X Y : C} (n : ℕ) (f : X ⟶ Y) : mk₀.{w} (n • f) = n • mk₀.{w} f :=
+  map_nsmul (addEquiv₀ (X := X) (Y := Y)).symm n f
 
 /-- Composition of `Ext` classes is additive in the first argument: differences. -/
 @[simp]
 theorem sub_comp {X Y Z : C} {n : ℕ} (α β : Ext.{w} X Y n) {m : ℕ} (γ : Ext.{w} Y Z m) {p : ℕ}
     (h : n + m = p) : (α - β).comp γ h = α.comp γ h - β.comp γ h := by
   rw [sub_eq_add_neg, add_comp, neg_comp, ← sub_eq_add_neg]
+
+/-- Composition of `Ext` classes is `ℕ`-linear in the first argument. -/
+@[simp]
+theorem nsmul_comp {X Y Z : C} {n m p : ℕ} (k : ℕ) (α : Ext.{w} X Y n) (β : Ext.{w} Y Z m)
+    (h : n + m = p) : (k • α).comp β h = k • α.comp β h := by
+  rw [← bilinearComp_apply_apply, map_nsmul, AddMonoidHom.nsmul_apply, bilinearComp_apply_apply]
 
 /-- Composition of `Ext` classes is `ℤ`-linear in the first argument. -/
 @[simp]
@@ -415,6 +435,25 @@ theorem zsmul_comp {X Y Z : C} {n m p : ℕ} (k : ℤ) (α : Ext.{w} X Y n) (β 
 theorem comp_zsmul {X Y Z : C} {n m p : ℕ} (α : Ext.{w} X Y n) (k : ℤ) (β : Ext.{w} Y Z m)
     (h : n + m = p) : α.comp (k • β) h = k • α.comp β h := by
   rw [← bilinearComp_apply_apply, map_zsmul, bilinearComp_apply_apply]
+
+/-- Precomposing with `Ext.mk₀ (r • 𝟙 N)` is scalar multiplication by `r`. -/
+@[simp]
+theorem mk₀_smul_id_comp {R : Type*} [Ring R] [Linear R C] {N M : C} {n : ℕ} (r : R)
+    (y : Ext.{w} N M n) : (Ext.mk₀ (r • 𝟙 N)).comp y (zero_add n) = r • y := by
+  rw [Ext.mk₀_smul, Ext.smul_comp, Ext.mk₀_id_comp]
+
+/-- If `r • 𝟙 M = 0`, then `r` annihilates `Extⁿ(N, M)` for every `N` and `n`. -/
+theorem smul_eq_zero_of_smul_id_eq_zero {R : Type*} [Ring R] [Linear R C] {N M : C} {r : R}
+    {n : ℕ} (hM : r • 𝟙 M = 0) (y : Ext.{w} N M n) : r • y = 0 := by
+  rw [Ext.smul_eq_comp_mk₀, hM, Ext.mk₀_zero, Ext.comp_zero]
+
+/-- If `ℓ • 𝟙 M = 0`, then `ℓ` annihilates `Extⁿ(N, M)` for every `N` and `n`. -/
+theorem nsmul_eq_zero_of_nsmul_id_eq_zero {N M : C} {ℓ n : ℕ} (hM : ℓ • 𝟙 M = 0)
+    (y : Ext.{w} N M n) : ℓ • y = 0 := by
+  rw [← natCast_zsmul (𝟙 M) ℓ] at hM
+  -- Pin `Ext.instModule` (from `Linear ℤ C`) so `Nat.cast_smul_eq_nsmul` matches `smul_eq_zero_*`.
+  rw [← @Nat.cast_smul_eq_nsmul ℤ _ _ _ Ext.instModule ℓ y]
+  exact smul_eq_zero_of_smul_id_eq_zero hM y
 
 /-- Composition of `Ext` classes is associative when the first class has degree zero. -/
 theorem comp_assoc_of_first_deg_zero {X Y Z T : C} {a₂ a₃ a₂₃ : ℕ} (α : Ext.{w} X Y 0)
@@ -500,6 +539,38 @@ lemma ext_eq_zero_of_exists_f_comp_eq [Projective S.X₂] {Y : C}
     change (Ext.mk₀ S.f).comp (Ext.mk₀ ψ) (add_zero 0) = x₁
     rw [Ext.mk₀_comp_mk₀, hψ, Ext.mk₀_addEquiv₀_apply]
   exact Subsingleton.elim _ _
+
+/-- The contravariant long exact sequence in `Ext(-, F)` induced by a short exact sequence `hS` in
+an abelian category with `HasExt`. -/
+@[expose] noncomputable def extContravariantLongExactSeq (F : C) : TauCeti.LongExactSeq where
+  A n := Ext.{w} S.X₃ F n
+  B n := Ext.{w} S.X₂ F n
+  C n := Ext.{w} S.X₁ F n
+  f n := (Ext.mk₀ S.g).precomp F (zero_add n)
+  g n := (Ext.mk₀ S.f).precomp F (zero_add n)
+  δ n := hS.extClass.precomp F (add_comm 1 n)
+  exact_f_g n := TauCeti.exact_precomp hS F n
+  exact_g_delta n := TauCeti.exact_precomp₁ hS F n (n + 1) (add_comm 1 n)
+  exact_delta_f n := TauCeti.exact_precomp₃ hS F n (n + 1) (add_comm 1 n)
+  injective_f := have := hS.epi_g; Ext.precomp_mk₀_injective_of_epi F S.g
+
+/-- The `f` map of `extContravariantLongExactSeq` is precomposition with `Ext.mk₀ S.g`. -/
+@[simp]
+lemma extContravariantLongExactSeq_f (F : C) (n : ℕ) (x : Ext.{w} S.X₃ F n) :
+    (hS.extContravariantLongExactSeq F).f n x = (Ext.mk₀ S.g).comp x (zero_add n) :=
+  rfl
+
+/-- The `g` map of `extContravariantLongExactSeq` is precomposition with `Ext.mk₀ S.f`. -/
+@[simp]
+lemma extContravariantLongExactSeq_g (F : C) (n : ℕ) (x : Ext.{w} S.X₂ F n) :
+    (hS.extContravariantLongExactSeq F).g n x = (Ext.mk₀ S.f).comp x (zero_add n) :=
+  rfl
+
+/-- The connecting map `δ` of `extContravariantLongExactSeq` is precomposition by `hS.extClass`. -/
+@[simp]
+lemma extContravariantLongExactSeq_δ (F : C) (n : ℕ) (x : Ext.{w} S.X₁ F n) :
+    (hS.extContravariantLongExactSeq F).δ n x = hS.extClass.comp x (add_comm 1 n) :=
+  rfl
 
 end CategoryTheory.ShortComplex.ShortExact
 

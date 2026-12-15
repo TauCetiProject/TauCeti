@@ -9,6 +9,7 @@ public import TauCeti.Analysis.PDE.SeibergWitten.NormalModel.Basic
 public import TauCeti.Analysis.PDE.Vortex.Kernel.Coercivity
 public import TauCeti.Analysis.PDE.Vortex.Kernel.Tangent
 import TauCeti.Analysis.PDE.Vortex.Gauge.ComplexStructure
+import TauCeti.Analysis.PDE.Vortex.Gauge.IntegrationByParts
 import TauCeti.Analysis.PDE.Vortex.SpectralGap
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 

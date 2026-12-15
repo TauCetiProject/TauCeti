@@ -138,6 +138,10 @@ theorem mem_addables : c ∈ addables μ ↔ IsAddable μ c := by
     and_iff_right_iff_imp]
   exact fun h ↦ ⟨c.1, Nat.lt_succ_of_le h.fst_le_colLen_zero, Prod.ext rfl h.snd_eq_rowLen.symm⟩
 
+/-- The addable cells form a finite type, enumerated by `YoungDiagram.addables`. -/
+instance instFintypeIsAddable (μ : YoungDiagram) : Fintype {c // IsAddable μ c} :=
+  Fintype.ofFinset (p := {c | IsAddable μ c}) μ.addables fun _ => mem_addables
+
 /-- **Addable cells by row lengths.** The cell `(i, j)` is addable to `μ` exactly when `j` is the
 length of row `i` and, unless `i = 0`, row `i` is strictly shorter than row `i - 1`. -/
 theorem isAddable_iff_rowLen {i j : ℕ} :

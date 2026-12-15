@@ -59,6 +59,13 @@ lemma schwarzPickConjugate_def (f : ℂ → ℂ) (a : ℂ) :
         fun ξ => (ξ - (-a)) / (1 - (starRingEnd ℂ) (-a) * ξ) := by
   rw [schwarzPickConjugate]
 
+/-- At source center zero the Schwarz–Pick conjugate only applies the target Möbius formula. -/
+@[simp]
+lemma schwarzPickConjugate_zero_apply (f : ℂ → ℂ) (z : ℂ) :
+    schwarzPickConjugate f 0 z = (f z - f 0) / (1 - (starRingEnd ℂ) (f 0) * f z) := by
+  simp only [schwarzPickConjugate_def, Function.comp_apply, neg_zero, sub_zero, map_zero,
+    zero_mul, div_one]
+
 /-- The Schwarz--Pick conjugate of `f` at `a` fixes the origin: the source factor sends `0` to
 `a`, and the target factor sends `f a` to `0`.  No hypothesis on `f` or `a` is needed. -/
 @[simp]

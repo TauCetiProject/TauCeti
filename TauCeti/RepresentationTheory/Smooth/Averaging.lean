@@ -43,11 +43,19 @@ Bernstein's notes onto `V^U`.
   projection onto the invariants `V^K`, and it is idempotent
   (`Representation.smoothAverage_smoothAverage`, `Representation.smoothAverage_comp_smoothAverage`).
 * `Representation.smoothAverage_apply_apply`, `Representation.apply_smoothAverage_apply`:
-  `e_K (σ k v) = e_K v` and `σ k (e_K v) = e_K v`.
+  `e_K (σ k v) = e_K v` and `σ k (e_K v) = e_K v`, also as identities of linear maps
+  (`Representation.smoothAverage_comp`, `Representation.comp_smoothAverage`).
 * `Representation.ker_smoothAverage`: the kernel of `e_K` is the span of the vectors `σ k x - x`.
-* `Representation.IntertwiningMap.map_smoothAverage`: `e_K` commutes with intertwining maps.
+* `Representation.relNorm_apply_eq_zero_of_mem_coinvariantsKer`: so a vector of that span fixed by
+  an open subgroup `H` has zero relative norm over `H`.
+* `Representation.IntertwiningMap.map_smoothAverage`: `e_K` commutes with intertwining maps, in
+  particular with every linear endomorphism commuting with the action
+  (`Representation.commute_smoothAverage`).
 * `Representation.map_smoothAverage_of_forall_apply_eq`: a linear map constant on the orbit of `v`
   does not see the average of `v`.
+* `Representation.map_apply_smoothAverage_of_factor`: for a `C`-invariant linear map `φ`, `e_C`
+  drops out of `φ (ρ t (e_C v))` whenever every `c ∈ C` factors as `a * b` with `t a t⁻¹ ∈ C` and
+  `ρ b v = v`.
 * `Representation.isSelfAdjoint_smoothAverage`: `e_K` is self-adjoint
   (`LinearMap.IsSelfAdjoint`) for every `σ`-invariant sesquilinear form.
 * `Representation.IntertwiningMap.invariantsMap_surjective`: a surjective intertwining map out of
@@ -59,6 +67,9 @@ Bernstein's notes onto `V^U`.
   invertible pro-order, `e_K e_H = e_H e_K = e_K`.
 * `Representation.smoothAverage_eq_averageMap`: for a finite group of invertible order (with any
   topology for which `σ` is smooth), `e_K` is Mathlib's `Representation.averageMap`.
+* `Representation.smoothAverage_apply_comm_of_mem_normalizer`,
+  `Representation.smoothAverage_apply_comm_of_normal`: `e_C` commutes with `ρ g` whenever `g`
+  normalizes `C` (in particular when `C` is normal).
 
 ## References
 
@@ -69,6 +80,10 @@ Bernstein's notes onto `V^U`.
 `Representation.isSelfAdjoint_smoothAverage` are adapted from grh-lean
 (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic PBC),
 `src/Lib/Adelic/Hecke/ClassSums.lean` (`New.IsUnitary.compactMean_adjoint`).
+`Representation.map_apply_smoothAverage_of_factor` is adapted from grh-lean
+(https://github.com/lsernau/grh-lean at commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
+Apache 2.0, Copyright 2026 Anthropic, PBC), `src/Lib/LocalGL/Iwahori/SortedExponents.lean`
+(averaging-invariance step in `New.IsExponent.exists_sorted`).
 -/
 
 public section
@@ -217,6 +232,16 @@ theorem ker_smoothAverage : LinearMap.ker (σ.smoothAverage hK) = Coinvariants.k
   · rintro _ ⟨⟨k, x⟩, rfl⟩
     simp
 
+include hK in
+/-- A vector fixed by an open subgroup `H` and lying in the span of the vectors `σ k x - x` has
+zero relative norm over `H`: the relative norm is `[K : H]` times the average, which vanishes. -/
+theorem relNorm_apply_eq_zero_of_mem_coinvariantsKer {H : Subgroup K} [Fintype (K ⧸ H)]
+    (hH : IsOpen (H : Set K)) {v : V} (hvH : H ≤ σ.stabilizer v) (hv : v ∈ Coinvariants.ker σ) :
+    relNorm σ H v = 0 := by
+  rw [← ker_smoothAverage σ hK, LinearMap.mem_ker,
+    σ.smoothAverage_apply_eq_relNorm hK hH hvH] at hv
+  exact (hK.isUnit_index hH).ringInverse.smul_eq_zero.1 hv
+
 /-- The averaging projector commutes with intertwining maps between smooth representations. -/
 theorem IntertwiningMap.map_smoothAverage {ρ : Representation A K W} [IsSmooth ρ]
     (f : σ.IntertwiningMap ρ) (v : V) :
@@ -226,6 +251,23 @@ theorem IntertwiningMap.map_smoothAverage {ρ : Representation A K W} [IsSmooth 
     ρ.smoothAverage_apply_eq_relNorm hK hH (f.stabilizer_le v), map_smul, relNorm_apply,
     relNorm_apply, map_sum]
   simp only [f.isIntertwining]
+
+/-- The averaging projector absorbs the action on the right, as an identity of linear maps:
+`e_K ∘ σ k = e_K`. -/
+@[simp]
+theorem smoothAverage_comp (k : K) : σ.smoothAverage hK ∘ₗ σ k = σ.smoothAverage hK :=
+  LinearMap.ext (σ.smoothAverage_apply_apply hK k)
+
+/-- The averaging projector absorbs the action on the left, as an identity of linear maps:
+`σ k ∘ e_K = e_K`. -/
+@[simp]
+theorem comp_smoothAverage (k : K) : σ k ∘ₗ σ.smoothAverage hK = σ.smoothAverage hK :=
+  LinearMap.ext (σ.apply_smoothAverage_apply hK k)
+
+/-- The averaging projector commutes with every linear endomorphism commuting with the action. -/
+theorem commute_smoothAverage {f : Module.End A V} (hf : ∀ k, Commute f (σ k)) :
+    Commute f (σ.smoothAverage hK) :=
+  LinearMap.ext (IntertwiningMap.map_smoothAverage σ hK ⟨f, fun k ↦ (hf k).eq⟩)
 
 variable {σ} in
 include hK in
@@ -324,6 +366,49 @@ theorem smoothAverage_apply_mem (W : Subrepresentation σ) {v : V} (hv : v ∈ W
   exact (Submodule.Quotient.mk_eq_zero W.toSubmodule).mp h0
 
 end Compact
+
+/-- If `φ : V →ₗ[A] W'` is `C`-invariant, `t : G`, and every `c ∈ C` factors as `c = a * b` with
+`t * a * t⁻¹ ∈ C` and `ρ b v = v`, then the averaging projector `e_C` drops out of
+`φ (ρ t (e_C v))`. -/
+theorem map_apply_smoothAverage_of_factor {G W' : Type*} [Group G] [TopologicalSpace G]
+    [SeparatelyContinuousMul G] [AddCommMonoid W'] [Module A W']
+    (ρ : Representation A G V) [IsSmooth ρ] (C : Subgroup G) [CompactSpace C]
+    (hC : TauCeti.HasUnitProOrder A C) (φ : V →ₗ[A] W')
+    (hφ : ∀ c ∈ C, ∀ w : V, φ (ρ c w) = φ w) {t : G} {v : V}
+    (ht : ∀ c ∈ C, ∃ a b : G, c = a * b ∧ t * a * t⁻¹ ∈ C ∧ ρ b v = v) :
+    φ (ρ t (smoothAverage (ρ.comp C.subtype) hC v)) = φ (ρ t v) := by
+  refine map_smoothAverage_of_forall_apply_eq (ρ.comp C.subtype) hC (φ ∘ₗ ρ t) fun c ↦ ?_
+  obtain ⟨a, b, hcab, ha, hb⟩ := ht c.val c.property
+  have hmul : t * c.val = (t * a * t⁻¹) * t * b := by
+    rw [hcab]; group
+  calc
+    (φ ∘ₗ ρ t) ((ρ.comp C.subtype) c v)
+        = φ (ρ (t * c.val) v) := by simp [map_mul]
+    _ = φ (ρ (t * a * t⁻¹) (ρ t v)) := by simp [hmul, map_mul, hb]
+    _ = (φ ∘ₗ ρ t) v := hφ _ ha (ρ t v)
+
+/-- If `g` normalizes `C`, then the averaging projector `e_C` commutes with `ρ g`. -/
+theorem smoothAverage_apply_comm_of_mem_normalizer {G : Type*} [Group G] [TopologicalSpace G]
+    [SeparatelyContinuousMul G] (ρ : Representation A G V) [IsSmooth ρ] (C : Subgroup G)
+    [CompactSpace C] (hC : TauCeti.HasUnitProOrder A C) {g : G}
+    (hg : g ∈ Subgroup.normalizer (C : Set G)) (v : V) :
+    smoothAverage (ρ.comp C.subtype) hC (ρ g v) = ρ g (smoothAverage (ρ.comp C.subtype) hC v) := by
+  have h1 := map_apply_smoothAverage_of_factor ρ C hC (smoothAverage (ρ.comp C.subtype) hC)
+    (fun c hc w ↦ smoothAverage_apply_apply (ρ.comp C.subtype) hC ⟨c, hc⟩ w)
+    (t := g) (v := v)
+    (fun c hc ↦ ⟨c, 1, (mul_one c).symm, (Subgroup.mem_normalizer_iff.mp hg c).mp hc, by simp⟩)
+  rw [← h1, smoothAverage_apply_of_mem_invariants (ρ.comp C.subtype) hC
+    (apply_mem_invariants_of_mem_normalizer hg
+      (smoothAverage_apply_mem_invariants (ρ.comp C.subtype) hC v))]
+
+/-- If `C` is normal in `G`, then the averaging projector `e_C` commutes with `ρ g` for every
+`g : G`. -/
+theorem smoothAverage_apply_comm_of_normal {G : Type*} [Group G] [TopologicalSpace G]
+    [SeparatelyContinuousMul G] (ρ : Representation A G V) [IsSmooth ρ] (C : Subgroup G)
+    [hC_norm : C.Normal] [CompactSpace C] (hC : TauCeti.HasUnitProOrder A C) (g : G) (v : V) :
+    smoothAverage (ρ.comp C.subtype) hC (ρ g v) = ρ g (smoothAverage (ρ.comp C.subtype) hC v) :=
+  smoothAverage_apply_comm_of_mem_normalizer ρ C hC
+    (by rw [Subgroup.normalizer_eq_top_iff.mpr hC_norm]; exact Subgroup.mem_top g) v
 
 /-- For a finite group of order invertible in `A`, the averaging projector of a smooth
 representation is Mathlib's `Representation.averageMap`. The topology on the group need not be

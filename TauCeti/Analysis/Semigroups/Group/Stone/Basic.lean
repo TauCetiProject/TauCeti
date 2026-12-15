@@ -14,7 +14,8 @@ import TauCeti.Analysis.Normed.Operator.Exponential
 
 This file begins the converse direction of Stone's theorem.  A bounded self-adjoint operator
 `A` on a complex Hilbert space gives the unitary group `exp (t i A)`; its real-linear generator is
-the expected operator `i A`.  The general self-adjoint case is
+the expected operator `i A`, and so is its complex generator, as an everywhere defined partial
+linear map.  The general self-adjoint case is
 `TauCeti.Analysis.Semigroups.Group.Stone.Unbounded`.
 -/
 
@@ -76,6 +77,18 @@ theorem isUnitary_ofBoundedExp (A : H →L[ℂ] H) (hA : IsSelfAdjoint A) :
   have hu : NormedSpace.exp ((t : ℂ) • (Complex.I • A)) ∈ unitary (H →L[ℂ] H) := by
     simpa only [Complex.coe_smul] using hu0
   exact (NormedSpace.exp ((t : ℂ) • (Complex.I • A))).inner_map_map_of_mem_unitary hu x y
+
+/-- The complex generator of the bounded exponential group of a self-adjoint operator `A` is
+`i A`, regarded as an everywhere defined partial linear map. -/
+theorem complexGenerator_ofBoundedExp (A : H →L[ℂ] H) (hA : IsSelfAdjoint A) :
+    (ofBoundedExp A).complexGenerator (isUnitary_ofBoundedExp A hA) =
+      Complex.I • (A : H →ₗ[ℂ] H).toPMap ⊤ := by
+  refine (ofBoundedExp A).complexGenerator_eq_of_generator_eq_restrictScalars _ ?_
+  rw [ofBoundedExp_generator]
+  refine LinearPMap.ext (by ext; simp) fun x hx hx' => ?_
+  simp only [LinearPMap.restrictScalars_apply]
+  rw [LinearPMap.smul_apply]
+  simp
 
 end StronglyContinuousGroup
 

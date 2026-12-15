@@ -11,7 +11,7 @@ import TauCeti.Analysis.PDE.EnergyForm.SmallDrift
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
 import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
-import TauCeti.MeasureTheory.Function.EssSup
+import TauCeti.MeasureTheory.Function.EssSup.Basic
 import TauCeti.MeasureTheory.Function.Gluing
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
@@ -39,22 +39,26 @@ dimension and the normalization of the Haar measure.
   (`TauCeti.PDE.exists_holderOnWith_preciseRepresentative_lowerOrder_of_ae_abs_le`).
 * For `c ≥ 0`, De Giorgi's local boundedness supplies `M`, and the constant becomes
   `C R^(-α) (1 + γR²/λ) R^(-n/2) ‖u‖_{L²(Ω)}`
-  (`TauCeti.PDE.exists_holderOnWith_preciseRepresentative_lowerOrder`). In particular the precise
-  representative is continuous on `Ω` (`TauCeti.PDE.continuousOn_preciseRepresentative_lowerOrder`).
+  (`TauCeti.PDE.exists_holderOnWith_preciseRepresentative_lowerOrder`).
 
 Without a drift, `b = 0` and `σ = 0`; without a mass term, `c = 0` and `γ = 0`, which is
 `TauCeti.PDE.exists_holderOnWith_preciseRepresentative_drift`.
 
 The same holds with a right-hand side `f + ∂ᵢFⁱ`, `f ∈ Lʳ(Ω)` with `r > 1`, `r > n/2`, and
-`F ∈ L^q(Ω; ℝⁿ)` with `q > 2`, `q > n`, as in Gilbarg–Trudinger, Theorem 8.24: for weak solutions
-of `-∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu + c u = f + ∂ᵢFⁱ`, each datum enters the Hölder constant with its Morrey
+`F ∈ L^q(Ω; ℝⁿ)` with `q > 2`, `q > n`, as in Gilbarg–Trudinger, Theorem 8.24: for weak solutions of
+`-∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu + c u = f + ∂ᵢFⁱ`, each datum enters the Hölder constant with its Morrey
 gain, `R^(2 - n/r) ‖f‖_{Lʳ(Ω)} / λ` and `R^(1 - n/q) ‖F‖_{L^q(Ω)} / λ`, for bounded solutions and
 `c` of either sign (in the namespace `TauCeti.PDE`,
 `exists_holderOnWith_preciseRepresentative_lowerOrder_of_memLp_add_divergence_of_ae_abs_le`) and,
 through local boundedness with data
 (`TauCeti.PDE.exists_ae_abs_value_le_mul_add_lowerOrder_of_memLp_add_divergence`), for `c ≥ 0`
-(`TauCeti.PDE.exists_holderOnWith_preciseRepresentative_lowerOrder_of_memLp_add_divergence`). The
-results for `-∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu + c u = 0` above are the case `f = 0`, `F = 0`.
+(`TauCeti.PDE.exists_holderOnWith_preciseRepresentative_lowerOrder_of_memLp_add_divergence`). In
+both, the Hölder exponent may be any `α < α₀` with `α ≤ 2 - n/r` and `α ≤ 1 - n/q`, where De
+Giorgi's exponent `α₀` depends only on `λ`, `Λ`, the dimension and the normalization of the Haar
+measure, and not on `σ`, `r` or `q`. The results for `-∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu + c u = 0` above are the
+case `f = 0`, `F = 0`. Local boundedness and the Hölder estimate for `c` of either sign, and the
+continuity of weak solutions that follows, are in
+`TauCeti.Analysis.PDE.Regularity.LowerOrder.SignChangingMass`.
 
 ## The argument
 
@@ -99,11 +103,13 @@ on the balls of radius `R / (4N)` centred in `B(x₀, R/2)`, countably many of w
   sign.
 * `TauCeti.PDE.exists_holderOnWith_preciseRepresentative_lowerOrder`: **De Giorgi's theorem with
   lower-order terms**, for `c ≥ 0`.
-* `TauCeti.PDE.continuousOn_preciseRepresentative_lowerOrder`: continuity of weak solutions, for
-  `c ≥ 0`.
 * `TauCeti.PDE.exists_ae_abs_value_le_mul_add_of_memLp_add_divergence` and
   `TauCeti.PDE.exists_holderOnWith_preciseRepresentative_of_memLp_add_divergence`: local
   boundedness and De Giorgi's theorem for `-∂ᵢ(aⁱʲ ∂ⱼu) = f + ∂ᵢFⁱ`, the case `b = 0`, `c = 0`.
+* `TauCeti.PDE.mul_rpow_mul_sqrt_add_div_le_mul` and
+  `TauCeti.PDE.mul_div_rpow_mul_add_le_mul_one_add`: the rescalings shared by these proofs, from a
+  local bound at the radius `R / κ` on a smaller set to one at the radius `R`, and for the constant
+  of the Hölder estimate at the radius `R / (2N)`.
 
 ## References
 
@@ -318,7 +324,7 @@ theorem exists_forall_energyFormH1_eq_zero_ae_abs_sub_le_lowerOrder_add_divergen
     (energyFormH1_restrictL_zero_mass_eq_setIntegral_sub_setIntegral_inner hB
       measure_ball_lt_top.ne hcoeffB hcB hr
       (mul_two_sub_lt_two_mul_of_lt_two_mul (Nat.cast_nonneg _) hr1 hrn) hf hcuLp hu)
-    hρ subset_rfl hsmall
+    subset_rfl hsmall
   refine ⟨g, hg, ?_⟩
   filter_upwards [hug, W1p.value_restrictL_ae hB u] with y hy hyr
   rw [hyr] at hy
@@ -371,7 +377,7 @@ private theorem exists_ae_abs_value_le_mul_add_lowerOrder_add_divergence_of_two_
     hsmall
   have hlam := h.pos
   obtain ⟨g, hg, hug⟩ :=
-    hsplit h ha hb hc hb_bound hc_bound hc_nonneg hf hF hu hR hball hsmall
+    hsplit h ha hb hc hb_bound hc_bound hc_nonneg hf hF hu hball hsmall
   set Q := R ^ (-(Fintype.card ι : ℝ) / 2) * √(∫ x in ball x₀ R, W1p.value u x ^ 2 ∂mu)
   set P := (R ^ (2 - (Fintype.card ι : ℝ) / r) * (eLpNorm f r (mu.restrict (ball x₀ R))).toReal +
     R ^ (1 - (Fintype.card ι : ℝ) / q) * (eLpNorm F q (mu.restrict (ball x₀ R))).toReal) / lam
@@ -528,12 +534,14 @@ private theorem mul_div_rpow_mul_add_rpow_mul_le {C K N R Q₀ A₁ A₃ gamma M
     _ = _ := by rw [hNpow]; ring
 
 /-- **De Giorgi's theorem for bounded solutions with lower-order terms and a right-hand side
-`f + ∂ᵢFⁱ`** (Gilbarg–Trudinger, Theorem 8.24). Let `n ≥ 1` be the dimension, let `r > 1` with
-`r > n/2`, let `q > 2` with `q > n`, and fix a bound `σ` for `βR/λ`. There are `α ∈ (0, 1]` and
-`C > 0`, depending only on `λ`, `Λ`, `n`, `r`, `q`, `σ` and the normalization of the additive Haar
-measure `mu`, such that the following holds. Let `a` be measurable and uniformly elliptic on `Ω`
-with constants `λ, Λ`, let `b` and `c` be measurable with `‖b‖ ≤ β` and `|c| ≤ γ` on `Ω`, `c` of
-either sign, let `f ∈ Lʳ(Ω)` and `F ∈ L^q(Ω; ℝⁿ)`, and let `u ∈ H¹(Ω)` be a weak solution of
+`f + ∂ᵢFⁱ`** (Gilbarg–Trudinger, Theorem 8.24). Let `n ≥ 1` be the dimension. There is an
+exponent `α₀ ∈ (0, 1]`, depending only on `λ`, `Λ`, `n` and the normalization of the additive Haar
+measure `mu`, with the following property. Let `r > 1` with `r > n/2`, let `q > 2` with `q > n`,
+fix a bound `σ` for `βR/λ`, and let `0 < α < α₀` with `α ≤ 2 - n/r` and `α ≤ 1 - n/q`. There is
+`C > 0`, depending only on these quantities, such that the following holds. Let `a` be measurable
+and uniformly elliptic on `Ω` with constants `λ, Λ`, let `b` and `c` be measurable with `‖b‖ ≤ β`
+and `|c| ≤ γ` on `Ω`, `c` of either sign, let `f ∈ Lʳ(Ω)` and `F ∈ L^q(Ω; ℝⁿ)`, and let
+`u ∈ H¹(Ω)` be a weak solution of
 
 `-∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu + c u = f + ∂ᵢFⁱ`,
 
@@ -544,16 +552,19 @@ then the precise representative of `u` is Hölder continuous on `K` with exponen
 `C R^(-α) (R^(-n/2) ‖u‖_{L²(Ω)} +`
 `  (γ R² M + R^(2 - n/r) ‖f‖_{Lʳ(Ω)} + R^(1 - n/q) ‖F‖_{L^q(Ω)}) / λ)`.
 
-Neither `α` nor `C` depends on `γ`. On the balls of radius at most `R / N`,
-`N = 2 max σ 0 + 1`, on which `2βρ ≤ λ`, the data and the mass term are split off by
+Neither `α` nor `C` depends on `γ`, and `α₀` depends neither on `σ` nor on the exponents `r` and
+`q` of the data. On the balls of radius at most `R / N`, `N = 2 max σ 0 + 1`, on which `2βρ ≤ λ`,
+the data and the mass term are split off by
 `TauCeti.PDE.exists_forall_energyFormH1_eq_zero_ae_abs_sub_le_lowerOrder_add_divergence`, and the
 Hölder estimate near solutions of the homogeneous equation with a drift,
 `TauCeti.PDE.exists_holderOnWith_preciseRepresentative_of_forall_ae_abs_sub_le_drift`, applies with
-the smallest Morrey gain `min (2 - n/r) (1 - n/q)`. -/
+the smallest Morrey gain `min (2 - n/r) (1 - n/q)` and the bound `1/2` for the drift. -/
 theorem exists_holderOnWith_preciseRepresentative_lowerOrder_of_memLp_add_divergence_of_ae_abs_le
-    [Nonempty ι] {r q : ℝ≥0} (hr : 1 < r) (hrn : (Fintype.card ι : ℝ) < 2 * r)
-    (hq : 2 < (q : ℝ)) (hqn : (Fintype.card ι : ℝ) < q) (σ : ℝ) :
-    ∃ (α : ℝ≥0) (C : ℝ), 0 < α ∧ α ≤ 1 ∧ 0 < C ∧ ∀ {Omega : Opens (EuclideanSpace ℝ ι)}
+    [Nonempty ι] :
+    ∃ α₀ : ℝ, 0 < α₀ ∧ α₀ ≤ 1 ∧ ∀ {r q : ℝ≥0}, 1 < r → (Fintype.card ι : ℝ) < 2 * r →
+    2 < (q : ℝ) → (Fintype.card ι : ℝ) < q → ∀ (σ : ℝ) {α : ℝ≥0}, 0 < α → (α : ℝ) < α₀ →
+    (α : ℝ) ≤ 2 - (Fintype.card ι : ℝ) / r → (α : ℝ) ≤ 1 - (Fintype.card ι : ℝ) / q →
+    ∃ C : ℝ, 0 < C ∧ ∀ {Omega : Opens (EuclideanSpace ℝ ι)}
       {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
       {c : EuclideanSpace ℝ ι → ℝ} {beta gamma : ℝ} {f : EuclideanSpace ℝ ι → ℝ}
       {F : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {u : W1p mu Omega 2}
@@ -578,18 +589,21 @@ theorem exists_holderOnWith_preciseRepresentative_lowerOrder_of_memLp_add_diverg
                 (eLpNorm F q (mu.restrict Omega)).toReal) / lam)).toNNReal α
           (preciseRepresentative mu (W1p.value u)) K := by
   set n : ℝ := (Fintype.card ι : ℝ)
-  -- The smallest Morrey gain `γ₀ = min (2 - n/r) (1 - n/q)` is positive.
+  obtain ⟨α₀, hα₀, hα₀1, hhol⟩ :=
+    exists_holderOnWith_preciseRepresentative_of_forall_ae_abs_sub_le_drift (mu := mu)
+      (lam := lam) (Lam := Lam) (1 / 2)
+  refine ⟨α₀, hα₀, hα₀1, fun {r q} hr hrn hq hqn σ {α} hα hαα₀ hαr hαq => ?_⟩
+  -- The smallest Morrey gain `γ₀ = min (2 - n/r) (1 - n/q)` is positive and at least `α`.
   have hγ₀ : 0 < min (2 - n / r) (1 - n / q) :=
     min_sub_div_pos (Nat.cast_nonneg _) hrn hqn
   obtain ⟨Ks, hKs, hcmp⟩ :=
     exists_forall_exists_ae_abs_sub_le_lowerOrder_add_divergence (mu := mu) hr hrn hq hqn
-  obtain ⟨α, C, hα, hα1, hC, hhol⟩ :=
-    exists_holderOnWith_preciseRepresentative_of_forall_ae_abs_sub_le_drift (mu := mu)
-      (lam := lam) (Lam := Lam) hγ₀ (1 / 2)
+  obtain ⟨C, hC, hhol⟩ := hhol hα hαα₀ (le_min hαr hαq)
+  have hα1 : α ≤ 1 := NNReal.coe_le_one.1 (hαα₀.le.trans hα₀1)
   set N : ℝ := 2 * max σ 0 + 1
   have hN : 1 ≤ N := one_le_two_mul_max_add_one σ
   have hN0 : 0 < N := zero_lt_one.trans_le hN
-  refine ⟨α, C * N ^ (1 + n / 2) * max 1 Ks, hα, hα1, by positivity, ?_⟩
+  refine ⟨C * N ^ (1 + n / 2) * max 1 Ks, by positivity, ?_⟩
   intro Omega a b c beta gamma f F u K R M h ha hb hc hb_bound hc_bound hf hF hu hR hRK hβR hM
   rcases K.eq_empty_or_nonempty with rfl | ⟨x₁, hx₁⟩
   · exact holderOnWith_empty _ _ _
@@ -615,7 +629,7 @@ theorem exists_holderOnWith_preciseRepresentative_lowerOrder_of_memLp_add_diverg
 with the bound `M = D N^(n/2) (R^(-n/2) Q₀ + P)` supplied by local boundedness, where
 `P = (R^e₁ A₁ + R^e₂ A₂) / λ`, is at most
 `C₁ 2N max ((2N)^(n/2)) (D N^(n/2)) R^(-α) (1 + γR²/λ) (R^(-n/2) Q₀ + P)`. -/
-private theorem mul_div_rpow_mul_add_le_mul_one_add
+theorem mul_div_rpow_mul_add_le_mul_one_add
     {C₁ D N R Q₀ A₁ A₂ gamma lam n e₁ e₂ : ℝ} {α : ℝ≥0} (hα1 : α ≤ 1) (hC₁ : 0 ≤ C₁)
     (hD : 0 ≤ D) (hN : 1 ≤ N) (hR : 0 < R) (hn : 0 ≤ n) (hQ₀ : 0 ≤ Q₀) (hA₁ : 0 ≤ A₁)
     (hA₂ : 0 ≤ A₂) (hgamma : 0 ≤ gamma) (hlam : 0 < lam) (he₁ : 0 ≤ e₁) (he₂ : 0 ≤ e₂) :
@@ -666,6 +680,61 @@ private theorem mul_div_rpow_mul_add_le_mul_one_add
         gcongr
     _ = _ := by ring
 
+omit [DecidableEq ι] in
+/-- Passing to a larger set and a larger radius in a local bound: if `T ⊆ S ⊆ Ω` and `κ ≥ 1`, then,
+with the nonnegative Morrey gains `2 - n/r` and `1 - n/q`, the norms of `u`, `f` and `F` on `T`
+scaled at the radius `R / κ` are at most `κ^(n/2)` times those on `S` scaled at `R`:
+
+`D ((R/κ)^(-n/2) ‖u‖_{L²(T)} +`
+`  ((R/κ)^(2 - n/r) ‖f‖_{Lʳ(T)} + (R/κ)^(1 - n/q) ‖F‖_{L^q(T)}) / λ)`
+`  ≤ D κ^(n/2) (R^(-n/2) ‖u‖_{L²(S)} +`
+`    (R^(2 - n/r) ‖f‖_{Lʳ(S)} + R^(1 - n/q) ‖F‖_{L^q(S)}) / λ)`. -/
+theorem mul_rpow_mul_sqrt_add_div_le_mul {Omega : Opens (EuclideanSpace ℝ ι)}
+    {u : W1p mu Omega 2} {f : EuclideanSpace ℝ ι → ℝ}
+    {F : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {r q : ℝ≥0} {T S : Set (EuclideanSpace ℝ ι)}
+    {R κ D : ℝ} (hR : 0 < R) (hκ : 1 ≤ κ) (hlam : 0 < lam) (hD : 0 ≤ D)
+    (he₁ : 0 ≤ 2 - (Fintype.card ι : ℝ) / r) (he₂ : 0 ≤ 1 - (Fintype.card ι : ℝ) / q)
+    (hT : T ⊆ S) (hS : S ⊆ (Omega : Set (EuclideanSpace ℝ ι))) (hf : MemLp f r (mu.restrict S))
+    (hF : MemLp F q (mu.restrict S)) :
+    D * ((R / κ) ^ (-(Fintype.card ι : ℝ) / 2) * √(∫ x in T, W1p.value u x ^ 2 ∂mu) +
+      ((R / κ) ^ (2 - (Fintype.card ι : ℝ) / r) * (eLpNorm f r (mu.restrict T)).toReal +
+        (R / κ) ^ (1 - (Fintype.card ι : ℝ) / q) * (eLpNorm F q (mu.restrict T)).toReal) /
+          lam) ≤
+      D * κ ^ ((Fintype.card ι : ℝ) / 2) *
+        (R ^ (-(Fintype.card ι : ℝ) / 2) * √(∫ x in S, W1p.value u x ^ 2 ∂mu) +
+          (R ^ (2 - (Fintype.card ι : ℝ) / r) * (eLpNorm f r (mu.restrict S)).toReal +
+            R ^ (1 - (Fintype.card ι : ℝ) / q) *
+              (eLpNorm F q (mu.restrict S)).toReal) / lam) := by
+  set n : ℝ := (Fintype.card ι : ℝ)
+  have hκ0 : 0 < κ := zero_lt_one.trans_le hκ
+  have hRκ : R / κ ≤ R := div_le_self hR.le hκ
+  have hRκ0 : 0 < R / κ := div_pos hR hκ0
+  have hres : mu.restrict T ≤ mu.restrict S := Measure.restrict_mono hT le_rfl
+  have hκn : 1 ≤ κ ^ (n / 2) := Real.one_le_rpow hκ (by positivity)
+  have hQ : √(∫ x in T, W1p.value u x ^ 2 ∂mu) ≤ √(∫ x in S, W1p.value u x ^ 2 ∂mu) :=
+    Real.sqrt_le_sqrt (setIntegral_mono_set
+      ((Lp.memLp (W1p.value u)).integrable_sq.mono_measure (Measure.restrict_mono hS le_rfl))
+      (ae_of_all _ fun x => sq_nonneg _) hT.eventuallySubset)
+  have hP : ((R / κ) ^ (2 - n / r) * (eLpNorm f r (mu.restrict T)).toReal +
+      (R / κ) ^ (1 - n / q) * (eLpNorm F q (mu.restrict T)).toReal) / lam ≤
+      (R ^ (2 - n / r) * (eLpNorm f r (mu.restrict S)).toReal +
+        R ^ (1 - n / q) * (eLpNorm F q (mu.restrict S)).toReal) / lam :=
+    div_le_div_of_nonneg_right (add_le_add
+      (mul_le_mul (Real.rpow_le_rpow hRκ0.le hRκ he₁) (lpNorm_mono_measure hf hres)
+        ENNReal.toReal_nonneg (Real.rpow_nonneg hR.le _))
+      (mul_le_mul (Real.rpow_le_rpow hRκ0.le hRκ he₂) (lpNorm_mono_measure hF hres)
+        ENNReal.toReal_nonneg (Real.rpow_nonneg hR.le _))) hlam.le
+  rw [div_rpow_neg_div_two hR.le hκ0]
+  calc D * (κ ^ (n / 2) * R ^ (-n / 2) * √(∫ x in T, W1p.value u x ^ 2 ∂mu) +
+        ((R / κ) ^ (2 - n / r) * (eLpNorm f r (mu.restrict T)).toReal +
+          (R / κ) ^ (1 - n / q) * (eLpNorm F q (mu.restrict T)).toReal) / lam)
+      ≤ D * (κ ^ (n / 2) * R ^ (-n / 2) * √(∫ x in S, W1p.value u x ^ 2 ∂mu) +
+          κ ^ (n / 2) * ((R ^ (2 - n / r) * (eLpNorm f r (mu.restrict S)).toReal +
+            R ^ (1 - n / q) * (eLpNorm F q (mu.restrict S)).toReal) / lam)) := by
+        gcongr
+        exact hP.trans (le_mul_of_one_le_left (by positivity) hκn)
+    _ = _ := by ring
+
 /-- Local boundedness at the radius `R / (2N)`, `N ≥ 1`, from local boundedness with a small drift
 on the ball of radius `R / N`, with the norms on `B(x₀, R / N)` bounded by those on a set
 `S ⊇ B(x₀, R)` at the scale `R`:
@@ -705,7 +774,6 @@ private theorem exists_ae_abs_value_le_mul_rpow_mul_add_lowerOrder_add_divergenc
   refine ⟨D, hD, ?_⟩
   intro Omega a b c beta gamma f F u x₀ R N S h ha hb hc hb_bound hc_bound hc_nonneg hf hF hu hR
     hN hball hS hsmall
-  set n : ℝ := (Fintype.card ι : ℝ)
   have hN0 : 0 < N := zero_lt_one.trans_le hN
   have hlam := h.pos
   have hRN : R / N ≤ R := div_le_self hR.le hN
@@ -715,57 +783,8 @@ private theorem exists_ae_abs_value_le_mul_rpow_mul_add_lowerOrder_add_divergenc
     (hF.mono_measure hres) hu (div_pos hR hN0) (hB.trans hS) hsmall
   rw [div_div, mul_comm N] at hloc
   filter_upwards [hloc] with y hy
-  refine hy.trans ?_
-  -- `(R/N)^(-n/2) = N^(n/2) R^(-n/2)`, the norms on `B(x₀, R/N)` are at most those on `S`, and
-  -- `(R/N)^e ≤ R^e` for the nonnegative Morrey gains `e`.
-  have hNn : 1 ≤ N ^ (n / 2) := Real.one_le_rpow hN (by positivity)
-  set P := (R ^ (2 - n / r) * (eLpNorm f r (mu.restrict S)).toReal +
-    R ^ (1 - n / q) * (eLpNorm F q (mu.restrict S)).toReal) / lam
-  have hP : 0 ≤ P := by positivity
-  have hPf : ((R / N) ^ (2 - n / r) * (eLpNorm f r (mu.restrict (ball x₀ (R / N)))).toReal +
-      (R / N) ^ (1 - n / q) * (eLpNorm F q (mu.restrict (ball x₀ (R / N)))).toReal) / lam ≤
-      N ^ (n / 2) * P := by
-    refine le_trans ?_ (le_mul_of_one_le_left hP hNn)
-    obtain ⟨he₁, he₂⟩ := lt_min_iff.1 (min_sub_div_pos (Nat.cast_nonneg _) hrn hqn)
-    have i₁ := mul_le_mul (Real.rpow_le_rpow (div_pos hR hN0).le hRN he₁.le)
-      (lpNorm_mono_measure hf hres) ENNReal.toReal_nonneg (by positivity)
-    have i₂ := mul_le_mul (Real.rpow_le_rpow (div_pos hR hN0).le hRN he₂.le)
-      (lpNorm_mono_measure hF hres) ENNReal.toReal_nonneg (by positivity)
-    exact div_le_div_of_nonneg_right (add_le_add i₁ i₂) hlam.le
-  have hQ : (R / N) ^ (-n / 2) * √(∫ y in ball x₀ (R / N), W1p.value u y ^ 2 ∂mu) ≤
-      N ^ (n / 2) * (R ^ (-n / 2) * √(∫ y in S, W1p.value u y ^ 2 ∂mu)) := by
-    rw [div_rpow_neg_div_two hR.le hN0, mul_assoc]
-    refine mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left ?_ (by positivity))
-      (by positivity)
-    exact Real.sqrt_le_sqrt (setIntegral_mono_set
-      ((Lp.memLp (W1p.value u)).integrable_sq.mono_measure (Measure.restrict_mono hS le_rfl))
-      (ae_of_all _ fun y => sq_nonneg _) hB.eventuallySubset)
-  calc _ ≤ D * (N ^ (n / 2) * (R ^ (-n / 2) * √(∫ y in S, W1p.value u y ^ 2 ∂mu)) +
-        N ^ (n / 2) * P) := by gcongr
-    _ = _ := by ring
-
-/-- Halving the radius in a local bound: for `R > 0`, `n ≥ 0`, nonnegative `D, A₁, A₂, λ` and
-nonnegative exponents `e₁, e₂`,
-
-`D ((R/2)^(-n/2) Q₀ + ((R/2)^e₁ A₁ + (R/2)^e₂ A₂) / λ)`
-`  ≤ D 2^(n/2) (R^(-n/2) Q₀ + (R^e₁ A₁ + R^e₂ A₂) / λ)`. -/
-private theorem mul_div_two_rpow_mul_add_le {D R Q₀ A₁ A₂ lam n e₁ e₂ : ℝ} (hD : 0 ≤ D)
-    (hR : 0 < R) (hn : 0 ≤ n) (hA₁ : 0 ≤ A₁) (hA₂ : 0 ≤ A₂) (hlam : 0 ≤ lam) (he₁ : 0 ≤ e₁)
-    (he₂ : 0 ≤ e₂) :
-    D * ((R / 2) ^ (-n / 2) * Q₀ + ((R / 2) ^ e₁ * A₁ + (R / 2) ^ e₂ * A₂) / lam) ≤
-      D * 2 ^ (n / 2) * (R ^ (-n / 2) * Q₀ + (R ^ e₁ * A₁ + R ^ e₂ * A₂) / lam) := by
-  rw [div_rpow_neg_div_two hR.le two_pos]
-  have h2n : 1 ≤ (2 : ℝ) ^ (n / 2) := Real.one_le_rpow one_le_two (by positivity)
-  have hR2 : R / 2 ≤ R := half_le_self hR.le
-  have hP : ((R / 2) ^ e₁ * A₁ + (R / 2) ^ e₂ * A₂) / lam ≤
-      2 ^ (n / 2) * ((R ^ e₁ * A₁ + R ^ e₂ * A₂) / lam) := by
-    refine le_trans ?_ (le_mul_of_one_le_left (by positivity) h2n)
-    have i₁ := mul_le_mul_of_nonneg_right (Real.rpow_le_rpow (by positivity) hR2 he₁) hA₁
-    have i₂ := mul_le_mul_of_nonneg_right (Real.rpow_le_rpow (by positivity) hR2 he₂) hA₂
-    exact div_le_div_of_nonneg_right (add_le_add i₁ i₂) hlam
-  calc _ ≤ D * (2 ^ (n / 2) * R ^ (-n / 2) * Q₀ +
-        2 ^ (n / 2) * ((R ^ e₁ * A₁ + R ^ e₂ * A₂) / lam)) := by gcongr
-    _ = _ := by ring
+  obtain ⟨he₁, he₂⟩ := lt_min_iff.1 (min_sub_div_pos (Nat.cast_nonneg _) hrn hqn)
+  exact hy.trans (mul_rpow_mul_sqrt_add_div_le_mul hR hN hlam hD.le he₁.le he₂.le hB hS hf hF)
 
 /-- **Local boundedness of weak solutions with lower-order terms and a right-hand side
 `f + ∂ᵢFⁱ`** (Gilbarg–Trudinger, Theorem 8.17). Let `n ≥ 1` be the dimension, let `r > 1` with
@@ -811,7 +830,6 @@ theorem exists_ae_abs_value_le_mul_add_lowerOrder_of_memLp_add_divergence [Nonem
             R ^ (1 - (Fintype.card ι : ℝ) / q) *
               (eLpNorm F q (mu.restrict (ball x₀ R))).toReal) / lam) := by
   set n : ℝ := (Fintype.card ι : ℝ)
-  obtain ⟨he₁, he₂⟩ := lt_min_iff.1 (min_sub_div_pos (Nat.cast_nonneg _) hrn hqn)
   obtain ⟨D, hD, hloc⟩ :=
     exists_ae_abs_value_le_mul_rpow_mul_add_lowerOrder_add_divergence (mu := mu) (lam := lam)
       (Lam := Lam) hr hrn hq hqn
@@ -835,16 +853,19 @@ theorem exists_ae_abs_value_le_mul_add_lowerOrder_of_memLp_add_divergence [Nonem
   -- On `B(x, R/2) ⊆ B(x₀, R)` the bound holds at the scale `R / 2`, with the norms on `B(x₀, R)`.
   filter_upwards [hloc h ha hb hc hb_bound hc_bound hc_nonneg hf hF hu (half_pos hR) hN
     (ball_subset_ball' (by linarith [mem_ball.1 x.property])) hball hsmall] with y hy
-  exact hy.trans (mul_div_two_rpow_mul_add_le (by positivity) hR (by positivity)
-    ENNReal.toReal_nonneg ENNReal.toReal_nonneg hlam.le he₁.le he₂.le)
+  obtain ⟨he₁, he₂⟩ := lt_min_iff.1 (min_sub_div_pos (Nat.cast_nonneg _) hrn hqn)
+  exact hy.trans (mul_rpow_mul_sqrt_add_div_le_mul hR one_le_two hlam (by positivity) he₁.le
+    he₂.le subset_rfl hball hf hF)
 
 /-- **De Giorgi's theorem with lower-order terms and a right-hand side `f + ∂ᵢFⁱ`**
-(Gilbarg–Trudinger, Theorem 8.24). Let `n ≥ 1` be the dimension, let `r > 1` with `r > n/2`, let
-`q > 2` with `q > n`, and fix a bound `σ` for `βR/λ`. There are `α ∈ (0, 1]` and `C > 0`, depending
-only on `λ`, `Λ`, `n`, `r`, `q`, `σ` and the normalization of the additive Haar measure `mu`, such
-that the following holds. Let `a` be measurable and uniformly elliptic on `Ω` with constants
-`λ, Λ`, let `b` and `c` be measurable with `‖b‖ ≤ β` and `0 ≤ c ≤ γ` on `Ω`, let `f ∈ Lʳ(Ω)` and
-`F ∈ L^q(Ω; ℝⁿ)`, and let `u ∈ H¹(Ω)` be a weak solution of
+(Gilbarg–Trudinger, Theorem 8.24). Let `n ≥ 1` be the dimension. There is an exponent
+`α₀ ∈ (0, 1]`, depending only on `λ`, `Λ`, `n` and the normalization of the additive Haar measure
+`mu`, with the following property. Let `r > 1` with `r > n/2`, let `q > 2` with `q > n`, fix a
+bound `σ` for `βR/λ`, and let `0 < α < α₀` with `α ≤ 2 - n/r` and `α ≤ 1 - n/q`. There is
+`C > 0`, depending only on these quantities, such that the following holds. Let `a` be measurable
+and uniformly elliptic on `Ω` with constants `λ, Λ`, let `b` and `c` be measurable with `‖b‖ ≤ β`
+and `0 ≤ c ≤ γ` on `Ω`, let `f ∈ Lʳ(Ω)` and `F ∈ L^q(Ω; ℝⁿ)`, and let `u ∈ H¹(Ω)` be a weak
+solution of
 
 `-∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu + c u = f + ∂ᵢFⁱ`,
 
@@ -863,9 +884,11 @@ supplies the bound `M` of the form for bounded solutions,
 balls of radius `R / (2N)`, `N = 2 max σ 0 + 1`. For `f = 0` and `F = 0` the estimate has the
 form of `TauCeti.PDE.exists_holderOnWith_preciseRepresentative_lowerOrder`. -/
 theorem exists_holderOnWith_preciseRepresentative_lowerOrder_of_memLp_add_divergence
-    [Nonempty ι] {r q : ℝ≥0} (hr : 1 < r) (hrn : (Fintype.card ι : ℝ) < 2 * r)
-    (hq : 2 < (q : ℝ)) (hqn : (Fintype.card ι : ℝ) < q) (σ : ℝ) :
-    ∃ (α : ℝ≥0) (C : ℝ), 0 < α ∧ α ≤ 1 ∧ 0 < C ∧ ∀ {Omega : Opens (EuclideanSpace ℝ ι)}
+    [Nonempty ι] :
+    ∃ α₀ : ℝ, 0 < α₀ ∧ α₀ ≤ 1 ∧ ∀ {r q : ℝ≥0}, 1 < r → (Fintype.card ι : ℝ) < 2 * r →
+    2 < (q : ℝ) → (Fintype.card ι : ℝ) < q → ∀ (σ : ℝ) {α : ℝ≥0}, 0 < α → (α : ℝ) < α₀ →
+    (α : ℝ) ≤ 2 - (Fintype.card ι : ℝ) / r → (α : ℝ) ≤ 1 - (Fintype.card ι : ℝ) / q →
+    ∃ C : ℝ, 0 < C ∧ ∀ {Omega : Opens (EuclideanSpace ℝ ι)}
       {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
       {c : EuclideanSpace ℝ ι → ℝ} {beta gamma : ℝ} {f : EuclideanSpace ℝ ι → ℝ}
       {F : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {u : W1p mu Omega 2}
@@ -889,16 +912,19 @@ theorem exists_holderOnWith_preciseRepresentative_lowerOrder_of_memLp_add_diverg
                 (eLpNorm F q (mu.restrict Omega)).toReal) / lam)).toNNReal α
           (preciseRepresentative mu (W1p.value u)) K := by
   set n : ℝ := (Fintype.card ι : ℝ)
-  obtain ⟨he₁, he₂⟩ := lt_min_iff.1 (min_sub_div_pos (Nat.cast_nonneg _) hrn hqn)
-  obtain ⟨α, C₁, hα, hα1, hC₁, hhol⟩ :=
+  obtain ⟨α₀, hα₀, hα₀1, hhol⟩ :=
     exists_holderOnWith_preciseRepresentative_lowerOrder_of_memLp_add_divergence_of_ae_abs_le
-      (mu := mu) (lam := lam) (Lam := Lam) hr hrn hq hqn σ
+      (mu := mu) (lam := lam) (Lam := Lam)
+  refine ⟨α₀, hα₀, hα₀1, fun {r q} hr hrn hq hqn σ {α} hα hαα₀ hαr hαq => ?_⟩
+  obtain ⟨he₁, he₂⟩ := lt_min_iff.1 (min_sub_div_pos (Nat.cast_nonneg _) hrn hqn)
+  obtain ⟨C₁, hC₁, hhol⟩ := hhol hr hrn hq hqn σ hα hαα₀ hαr hαq
+  have hα1 : α ≤ 1 := NNReal.coe_le_one.1 (hαα₀.le.trans hα₀1)
   obtain ⟨D, hD, hloc⟩ :=
     exists_ae_abs_value_le_mul_rpow_mul_add_lowerOrder_add_divergence (mu := mu) (lam := lam)
       (Lam := Lam) hr hrn hq hqn
   set N : ℝ := 2 * max σ 0 + 1
   have hN : 1 ≤ N := one_le_two_mul_max_add_one σ
-  refine ⟨α, C₁ * (2 * N) * max ((2 * N) ^ (n / 2)) (D * N ^ (n / 2)), hα, hα1, by positivity, ?_⟩
+  refine ⟨C₁ * (2 * N) * max ((2 * N) ^ (n / 2)) (D * N ^ (n / 2)), by positivity, ?_⟩
   intro Omega a b c beta gamma f F u K R h ha hb hc hb_bound hc_bound hc_nonneg hf hF hu hR hRK
     hβR
   rcases K.eq_empty_or_nonempty with rfl | ⟨x₁, hx₁⟩
@@ -1005,10 +1031,13 @@ theorem exists_holderOnWith_preciseRepresentative_lowerOrder_of_ae_abs_le (σ : 
     intros
     exact Set.subsingleton_of_subsingleton.holderOnWith _ _ _
   obtain ⟨hr, hrn, hq, hqn⟩ := one_lt_add_three_and_lt_two_mul_add_three (Fintype.card ι)
-  obtain ⟨α, C, hα, hα1, hC, hhol⟩ :=
+  obtain ⟨α₀, hα₀, hα₀1, hhol⟩ :=
     exists_holderOnWith_preciseRepresentative_lowerOrder_of_memLp_add_divergence_of_ae_abs_le
-      (mu := mu) (lam := lam) (Lam := Lam) hr hrn hq hqn σ
-  refine ⟨α, C, hα, hα1, hC, ?_⟩
+      (mu := mu) (lam := lam) (Lam := Lam)
+  obtain ⟨α, hα, hαα₀, hαr, hαq⟩ :=
+    exists_pos_lt_and_lt_two_sub_div_and_lt_one_sub_div hα₀ (Nat.cast_nonneg _) hrn hqn
+  obtain ⟨C, hC, hhol⟩ := hhol hr hrn hq hqn σ hα hαα₀ hαr.le hαq.le
+  refine ⟨α, C, hα, NNReal.coe_le_one.1 (hαα₀.le.trans hα₀1), hC, ?_⟩
   intro Omega a b c beta gamma u K R M h ha hb hc hb_bound hc_bound hu hR hRK hβR hM
   have hhol₀ := hhol (f := 0) (F := 0) h ha hb hc hb_bound hc_bound MemLp.zero MemLp.zero
     (fun v => by simp [hu v]) hR hRK hβR hM
@@ -1056,47 +1085,18 @@ theorem exists_holderOnWith_preciseRepresentative_lowerOrder (σ : ℝ) :
     intros
     exact Set.subsingleton_of_subsingleton.holderOnWith _ _ _
   obtain ⟨hr, hrn, hq, hqn⟩ := one_lt_add_three_and_lt_two_mul_add_three (Fintype.card ι)
-  obtain ⟨α, C, hα, hα1, hC, hhol⟩ :=
+  obtain ⟨α₀, hα₀, hα₀1, hhol⟩ :=
     exists_holderOnWith_preciseRepresentative_lowerOrder_of_memLp_add_divergence (mu := mu)
-      (lam := lam) (Lam := Lam) hr hrn hq hqn σ
-  refine ⟨α, C, hα, hα1, hC, ?_⟩
+      (lam := lam) (Lam := Lam)
+  obtain ⟨α, hα, hαα₀, hαr, hαq⟩ :=
+    exists_pos_lt_and_lt_two_sub_div_and_lt_one_sub_div hα₀ (Nat.cast_nonneg _) hrn hqn
+  obtain ⟨C, hC, hhol⟩ := hhol hr hrn hq hqn σ hα hαα₀ hαr.le hαq.le
+  refine ⟨α, C, hα, NNReal.coe_le_one.1 (hαα₀.le.trans hα₀1), hC, ?_⟩
   intro Omega a b c beta gamma u K R h ha hb hc hb_bound hc_bound hc_nonneg hu hR hRK hβR
   have hhol₀ := hhol (f := 0) (F := 0) (u := u) h ha hb hc hb_bound hc_bound hc_nonneg
     MemLp.zero MemLp.zero (fun v => by simp [hu v]) hR hRK hβR
   simp only [eLpNorm_zero, ENNReal.toReal_zero, mul_zero, add_zero, zero_div] at hhol₀
   exact hhol₀
-
-/-- **Continuity of weak solutions with lower-order terms.** Let `n` be the dimension. Let `a` be
-measurable and uniformly elliptic on `Ω`, let `b` be measurable and bounded, let `c` be measurable
-and bounded with `c ≥ 0` on `Ω`, and let `u ∈ H¹(Ω)` be a weak solution of
-`-∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu + c u = 0`. Then the precise representative of `u`, which agrees with `u`
-almost everywhere on `Ω`, is continuous on `Ω`. -/
-theorem continuousOn_preciseRepresentative_lowerOrder
-    {Omega : Opens (EuclideanSpace ℝ ι)} {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
-    {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {c : EuclideanSpace ℝ ι → ℝ} {beta gamma : ℝ}
-    {u : W1p mu Omega 2}
-    (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
-    (ha : AEStronglyMeasurable a (mu.restrict Omega))
-    (hb : AEStronglyMeasurable b (mu.restrict Omega))
-    (hc : AEStronglyMeasurable c (mu.restrict Omega))
-    (hb_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖b x‖ ≤ beta)
-    (hc_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖c x‖ ≤ gamma)
-    (hc_nonneg : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), 0 ≤ c x)
-    (hu : ∀ v : W1p0 mu Omega 2, energyFormH1 a b c u (v : W1p mu Omega 2) = 0) :
-    ContinuousOn (preciseRepresentative mu (W1p.value u)) Omega := by
-  intro x hx
-  obtain ⟨ε, hε, hsub⟩ := nhds_basis_closedBall.mem_iff.1 (Omega.isOpen.mem_nhds hx)
-  have hε2 : 0 < ε / 2 := half_pos hε
-  have hK : cthickening (ε / 2) (closedBall x (ε / 2)) ⊆ (Omega : Set (EuclideanSpace ℝ ι)) := by
-    rw [cthickening_closedBall hε2.le hε2.le, add_halves]
-    exact hsub
-  -- The drift bound `σ = β (ε/2) / λ` of the ball.
-  obtain ⟨α, _C, hα, -, -, hhol⟩ :=
-    exists_holderOnWith_preciseRepresentative_lowerOrder (mu := mu) (lam := lam) (Lam := Lam)
-      (beta * (ε / 2) / lam)
-  exact (((hhol h ha hb hc hb_bound hc_bound hc_nonneg hu hε2 hK
-    (div_mul_cancel₀ _ h.pos.ne').ge).continuousOn hα).continuousAt
-      (closedBall_mem_nhds x hε2)).continuousWithinAt
 
 /-! ### The equation `-∂ᵢ(aⁱʲ ∂ⱼu) = f + ∂ᵢFⁱ` without lower-order terms -/
 
@@ -1138,26 +1138,30 @@ theorem exists_ae_abs_value_le_mul_add_of_memLp_add_divergence [Nonempty ι] {r 
     ha aestronglyMeasurable_const aestronglyMeasurable_const (fun _ _ => by simp)
     (fun _ _ => by simp) (fun _ _ => le_rfl) hf hF hu hR hball (by simp)⟩
 
-/-- **De Giorgi's theorem with a right-hand side `f + ∂ᵢFⁱ`.** Let `n ≥ 1` be the dimension, let
-`r > 1` with `r > n/2`, and let `q > 2` with `q > n`. There are `α ∈ (0, 1]` and `C > 0`,
-depending only on `λ`, `Λ`, `n`, `r`, `q` and the normalization of the additive Haar measure `mu`,
-such that the following holds. Let `a` be measurable and uniformly elliptic on `Ω` with constants
-`λ, Λ`, let `f ∈ Lʳ(Ω)` and `F ∈ L^q(Ω; ℝⁿ)`, and let `u ∈ H¹(Ω)` be a weak solution of
-`-∂ᵢ(aⁱʲ ∂ⱼu) = f + ∂ᵢFⁱ`, that is `a(u, v) = ∫_Ω f v - ∫_Ω ⟪F, ∇v⟫` for every `v ∈ H¹₀(Ω)`. If
-the closed `R`-thickening of a set `K` lies in `Ω`, then the precise representative of `u` is
-Hölder continuous on `K` with exponent `α` and constant
+/-- **De Giorgi's theorem with a right-hand side `f + ∂ᵢFⁱ`.** Let `n ≥ 1` be the dimension. There
+is an exponent `α₀ ∈ (0, 1]`, depending only on `λ`, `Λ`, `n` and the normalization of the additive
+Haar measure `mu`, with the following property. Let `r > 1` with `r > n/2`, let `q > 2` with
+`q > n`, and let `0 < α < α₀` with `α ≤ 2 - n/r` and `α ≤ 1 - n/q`. There is `C > 0`, depending
+only on these quantities, such that the following holds. Let `a` be measurable and uniformly
+elliptic on `Ω` with constants `λ, Λ`, let `f ∈ Lʳ(Ω)` and `F ∈ L^q(Ω; ℝⁿ)`, and let `u ∈ H¹(Ω)`
+be a weak solution of `-∂ᵢ(aⁱʲ ∂ⱼu) = f + ∂ᵢFⁱ`, that is `a(u, v) = ∫_Ω f v - ∫_Ω ⟪F, ∇v⟫` for
+every `v ∈ H¹₀(Ω)`. If the closed `R`-thickening of a set `K` lies in `Ω`, then the precise
+representative of `u` is Hölder continuous on `K` with exponent `α` and constant
 
 `C R^(-α) (R^(-n/2) ‖u‖_{L²(Ω)} + (R^(2 - n/r) ‖f‖_{Lʳ(Ω)} + R^(1 - n/q) ‖F‖_{L^q(Ω)}) / λ)`.
 
-Each datum enters with its own Morrey gain, `2 - n/r` and `1 - n/q`. The precise representative
+Each datum enters with its own Morrey gain, `2 - n/r` and `1 - n/q`, and these and De Giorgi's
+exponent `α₀` of the homogeneous equation are the only limits on the Hölder exponent: `α₀` does not
+depend on `r` and `q`. The precise representative
 agrees with `u` almost everywhere on `Ω`
 (`TauCeti.W1p.ae_eq_preciseRepresentative`). No regularity of the coefficients beyond
 measurability is assumed. This is the case `b = 0`, `c = 0` of
 `TauCeti.PDE.exists_holderOnWith_preciseRepresentative_lowerOrder_of_memLp_add_divergence`. -/
-theorem exists_holderOnWith_preciseRepresentative_of_memLp_add_divergence [Nonempty ι]
-    {r q : ℝ≥0} (hr : 1 < r) (hrn : (Fintype.card ι : ℝ) < 2 * r) (hq : 2 < (q : ℝ))
-    (hqn : (Fintype.card ι : ℝ) < q) :
-    ∃ (α : ℝ≥0) (C : ℝ), 0 < α ∧ α ≤ 1 ∧ 0 < C ∧ ∀ {Omega : Opens (EuclideanSpace ℝ ι)}
+theorem exists_holderOnWith_preciseRepresentative_of_memLp_add_divergence [Nonempty ι] :
+    ∃ α₀ : ℝ, 0 < α₀ ∧ α₀ ≤ 1 ∧ ∀ {r q : ℝ≥0}, 1 < r → (Fintype.card ι : ℝ) < 2 * r →
+    2 < (q : ℝ) → (Fintype.card ι : ℝ) < q → ∀ {α : ℝ≥0}, 0 < α → (α : ℝ) < α₀ →
+    (α : ℝ) ≤ 2 - (Fintype.card ι : ℝ) / r → (α : ℝ) ≤ 1 - (Fintype.card ι : ℝ) / q →
+    ∃ C : ℝ, 0 < C ∧ ∀ {Omega : Opens (EuclideanSpace ℝ ι)}
       {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {f : EuclideanSpace ℝ ι → ℝ}
       {F : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {u : W1p mu Omega 2}
       {K : Set (EuclideanSpace ℝ ι)} {R : ℝ},
@@ -1174,10 +1178,12 @@ theorem exists_holderOnWith_preciseRepresentative_of_memLp_add_divergence [Nonem
               R ^ (1 - (Fintype.card ι : ℝ) / q) *
                 (eLpNorm F q (mu.restrict Omega)).toReal) / lam)).toNNReal α
           (preciseRepresentative mu (W1p.value u)) K := by
-  obtain ⟨α, C, hα, hα1, hC, hhol⟩ :=
+  obtain ⟨α₀, hα₀, hα₀1, hhol⟩ :=
     exists_holderOnWith_preciseRepresentative_lowerOrder_of_memLp_add_divergence (mu := mu)
-      (lam := lam) (Lam := Lam) hr hrn hq hqn 0
-  refine ⟨α, C, hα, hα1, hC, fun h ha hf hF hu hR hRK => ?_⟩
+      (lam := lam) (Lam := Lam)
+  refine ⟨α₀, hα₀, hα₀1, fun {r q} hr hrn hq hqn {α} hα hαα₀ hαr hαq => ?_⟩
+  obtain ⟨C, hC, hhol⟩ := hhol hr hrn hq hqn 0 hα hαα₀ hαr hαq
+  refine ⟨C, hC, fun h ha hf hF hu hR hRK => ?_⟩
   have hhol₀ := hhol (b := 0) (c := 0) (beta := 0) (gamma := 0) h ha aestronglyMeasurable_const
     aestronglyMeasurable_const (fun _ _ => by simp) (fun _ _ => by simp) (fun _ _ => le_rfl) hf hF
     hu hR hRK (by simp)

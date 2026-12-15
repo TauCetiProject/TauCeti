@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Convex.Cone.Basic
 public import Mathlib.Data.Matrix.Mul
 public import Mathlib.Topology.Maps.Proper.Basic
 public import TauCeti.Analysis.Convex.Polyhedron.Basic
-public import TauCeti.Combinatorics.Hive.Basic
+public import TauCeti.Combinatorics.Hive.Boundary
 import TauCeti.Combinatorics.Hive.Concave
 import Mathlib.Analysis.Normed.Group.Bounded
 import Mathlib.Analysis.Normed.Group.Constructions

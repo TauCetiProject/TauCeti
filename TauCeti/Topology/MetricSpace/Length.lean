@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Convex.StrictConvexBetween
 public import Mathlib.Analysis.Normed.Affine.AddTorsor
-public import Mathlib.Topology.Connected.PathConnected
+public import Mathlib.Topology.Connected.LocallyPathConnected
 public import Mathlib.Topology.EMetricSpace.BoundedVariation
 
 /-!
@@ -58,6 +58,9 @@ already has length `edist x y`, by `eVariationOn.edist_le`.
   infimum is attained, by `TauCeti.IsGeodesicSpace.exists_eVariationOn_eq`.
 * `TauCeti.IsLengthSpace.pathConnectedSpace` — a nonempty length space with finite distances is
   path connected.
+* `TauCeti.IsLengthSpace.isPathConnected_eball` and `TauCeti.IsLengthSpace.isPathConnected_ball`
+  give path connectedness of balls of positive radius in a length space.
+* `TauCeti.IsLengthSpace.locallyPathConnectedSpace` — a length space is locally path connected.
 * `TauCeti.IsLengthSpace.isPreconnected_eball` — open balls in an extended-metric length space
   are preconnected; `TauCeti.IsLengthSpace.isPreconnected_ball` is the metric version.
 * `TauCeti.instIsGeodesicSpace` — a real seminormed space is a geodesic space: the affine segment
@@ -187,18 +190,36 @@ theorem IsLengthSpace.exists_eVariationOn_lt_ofReal {X : Type*} [PseudoMetricSpa
   rw [edist_dist]
   exact ENNReal.ofReal_lt_ofReal_iff_of_nonneg dist_nonneg |>.2 hr
 
+/-- In a length space, every open extended-metric ball of positive radius is path connected. -/
+theorem IsLengthSpace.isPathConnected_eball [IsLengthSpace X] (p : X) {r : ℝ≥0∞}
+    (hr : 0 < r) : IsPathConnected (Metric.eball p r) := by
+  refine ⟨p, Metric.mem_eball_self hr, fun {y} hy => ?_⟩
+  obtain ⟨γ, hγ, hlen⟩ := IsLengthSpace.exists_eVariationOn_lt
+    (x := p) (y := y) (by simpa only [Metric.mem_eball, edist_comm] using hy)
+  refine JoinedIn.ofLine hγ.continuousOn hγ.source hγ.target ?_
+  rintro _ ⟨t, ht, rfl⟩
+  have hdist := (eVariationOn.edist_le γ ht (left_mem_Icc.2 zero_le_one)).trans_lt hlen
+  rwa [hγ.source] at hdist
+
+/-- Every open ball of positive radius in a length space is path connected. -/
+theorem IsLengthSpace.isPathConnected_ball {X : Type*} [PseudoMetricSpace X] [IsLengthSpace X]
+    (p : X) {r : ℝ} (hr : 0 < r) : IsPathConnected (Metric.ball p r) := by
+  simpa only [Metric.eball_ofReal] using
+    IsLengthSpace.isPathConnected_eball p (ENNReal.ofReal_pos.mpr hr)
+
+/-- A length space is locally path connected. -/
+theorem IsLengthSpace.locallyPathConnectedSpace [IsLengthSpace X] :
+    LocallyPathConnectedSpace X :=
+  LocallyPathConnectedSpace.of_bases (fun _ => Metric.nhds_basis_eball) fun p _ hr =>
+    IsLengthSpace.isPathConnected_eball p hr
+
 /-- Every open extended-metric ball in a length space is preconnected, including empty balls. -/
 theorem IsLengthSpace.isPreconnected_eball [IsLengthSpace X] (p : X) (r : ℝ≥0∞) :
     IsPreconnected (Metric.eball p r) := by
-  refine isPreconnected_of_forall p fun y hy ↦ ?_
-  obtain ⟨γ, hγ, hlen⟩ := IsLengthSpace.exists_eVariationOn_lt
-    (x := p) (y := y) (by simpa only [Metric.mem_eball, edist_comm] using hy)
-  refine ⟨γ '' Icc 0 1, ?_, ?_, ?_, isPreconnected_Icc.image γ hγ.continuousOn⟩
-  · rintro _ ⟨t, ht, rfl⟩
-    have hdist := (eVariationOn.edist_le γ ht (left_mem_Icc.2 zero_le_one)).trans_lt hlen
-    rwa [hγ.source] at hdist
-  · exact ⟨0, left_mem_Icc.2 zero_le_one, hγ.source⟩
-  · exact ⟨1, right_mem_Icc.2 zero_le_one, hγ.target⟩
+  rcases eq_zero_or_pos r with rfl | hr
+  · rw [Metric.eball_zero]
+    exact isPreconnected_empty
+  exact (IsLengthSpace.isPathConnected_eball p hr).isConnected.isPreconnected
 
 /-- Every open ball in a length space is preconnected, including empty balls. -/
 theorem IsLengthSpace.isPreconnected_ball {X : Type*} [PseudoMetricSpace X] [IsLengthSpace X]
@@ -236,6 +257,22 @@ theorem IsGeodesicSegment.dist_source_apply (h : IsGeodesicSegment γ x y) {t : 
     (ht : t ∈ Icc (0 : ℝ) 1) : dist x (γ t) = t * dist x y := by
   have := h.dist_eq 0 (left_mem_Icc.2 zero_le_one) t ht
   rwa [h.source, zero_sub, abs_neg, abs_of_nonneg ht.1] at this
+
+/-- Dividing the parameters of a geodesic segment by the positive distance between its
+endpoints parametrizes it by unit speed on the interval from zero to that distance. When
+the endpoint distance is zero, the interval consists only of zero. -/
+theorem IsGeodesicSegment.dist_apply_div (h : IsGeodesicSegment γ x y)
+    {s t : ℝ} (hs : s ∈ Icc 0 (dist x y)) (ht : t ∈ Icc 0 (dist x y)) :
+    dist (γ (s / dist x y)) (γ (t / dist x y)) = |s - t| := by
+  have hd : 0 ≤ dist x y := dist_nonneg
+  rcases hd.eq_or_lt with hd | hd
+  · have hs₀ : s = 0 := le_antisymm (hs.2.trans hd.ge) hs.1
+    have ht₀ : t = 0 := le_antisymm (ht.2.trans hd.ge) ht.1
+    simp [hs₀, ht₀]
+  · have hmem (u : ℝ) (hu : u ∈ Icc 0 (dist x y)) : u / dist x y ∈ Icc 0 1 :=
+      ⟨div_nonneg hu.1 hd.le, (div_le_one hd).2 hu.2⟩
+    rw [h.dist_eq _ (hmem s hs) _ (hmem t ht)]
+    simp [← sub_div, abs_div, abs_of_pos hd, hd.ne']
 
 /-- The extended distance from the source along a geodesic segment. -/
 theorem IsGeodesicSegment.edist_source_apply (h : IsGeodesicSegment γ x y) {t : ℝ}
@@ -392,6 +429,20 @@ theorem IsGeodesicSegment.eVariationOn_eq (h : IsGeodesicSegment γ x y) :
 class IsGeodesicSpace (X : Type*) [PseudoMetricSpace X] : Prop where
   /-- Any two points are joined by a geodesic segment. -/
   exists_isGeodesicSegment (x y : X) : ∃ γ : ℝ → X, IsGeodesicSegment γ x y
+
+/-- A geodesic space has an intermediate point at any prescribed distance between
+zero and the distance between the endpoints. -/
+theorem IsGeodesicSpace.exists_dist_eq_dist_sub [IsGeodesicSpace X] {r : ℝ}
+    (hr : 0 ≤ r) (hd : r ≤ dist x y) :
+    ∃ z : X, dist x z = r ∧ dist z y = dist x y - r := by
+  rcases hr.eq_or_lt with rfl | hr
+  · exact ⟨x, dist_self x, (sub_zero _).symm⟩
+  obtain ⟨σ, hσ⟩ := IsGeodesicSpace.exists_isGeodesicSegment x y
+  have hpos : 0 < dist x y := hr.trans_le hd
+  let t := r / dist x y
+  have ht : t ∈ Icc (0 : ℝ) 1 := ⟨div_nonneg hr.le hpos.le, (div_le_one hpos).2 hd⟩
+  exact ⟨σ t, by rw [hσ.dist_source_apply ht, div_mul_cancel₀ _ hpos.ne'],
+    by rw [hσ.dist_apply_target ht, sub_mul, one_mul, div_mul_cancel₀ _ hpos.ne']⟩
 
 /-- In a geodesic space the infimum defining the length-space condition is attained. -/
 theorem IsGeodesicSpace.exists_eVariationOn_eq [IsGeodesicSpace X] (x y : X) :

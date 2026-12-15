@@ -6,7 +6,10 @@ Authors: Giada Franz, The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Basic
+public import TauCeti.Geometry.Manifold.Riemannian.Distance
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Volume
+public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Basic
+import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
 
 /-!
@@ -15,19 +18,21 @@ import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
 For a finite-dimensional real inner product space `E`, viewed as a Riemannian manifold modelled
 on itself with its standard metric, the chart Gram matrix in the identity chart is the Gram matrix
 of the model basis, so the chart volume is the volume measure of `E`. Hence the Riemannian volume
-of a Euclidean space is its volume measure.
+of a Euclidean space is its volume measure. On the real line this computes the volume of an
+intrinsic ball as twice its radius.
 
 Ported from Giada Franz's `ForTauCeti` formalization.
 
 ## Main results
 
 * `TauCeti.riemannianVolume_eq_volume`: the Riemannian volume of `E` is `volume`.
+* `TauCeti.riemannianVolume_riemannianEDist_lt_real`: the volume of a real-line intrinsic ball.
 -/
 
 public section
 
-open Bundle FiberBundle MeasureTheory Riemannian.Tensor Set
-open scoped ContDiff Manifold
+open Bundle FiberBundle Manifold MeasureTheory Riemannian.Tensor Set
+open scoped ContDiff ENNReal Manifold
 
 namespace TauCeti
 
@@ -73,5 +78,26 @@ private theorem chartGramMatrix_innerProductSpace (α z : E) :
     chartAt_self_eq, OpenPartialHomeomorph.refl_source, extChartAt_model_space_eq_id,
     PartialEquiv.refl_coe, PartialEquiv.refl_source, image_id, setLIntegral_const,
     smul_apply, smul_eq_mul]
+
+/-- Changing the declared regularity of the Euclidean metric keeps its volume measure. -/
+theorem riemannianVolume_riemannianMetricVectorSpace_ofLE {k : ℕ∞ω} (hk : k ≤ ω) :
+    let g := (riemannianMetricVectorSpace E).ofLE hk
+    letI : RiemannianBundle (fun x : E ↦ TangentSpace 𝓘(ℝ, E) x) := ⟨g.toRiemannianMetric⟩
+    letI : IsContinuousRiemannianBundle E (fun x : E ↦ TangentSpace 𝓘(ℝ, E) x) :=
+      instIsContinuousRiemannianBundle g.toContinuousRiemannianMetric
+    riemannianVolume 𝓘(ℝ, E) E = (volume : Measure E) := by
+  -- The bundle built from `(riemannianMetricVectorSpace E).toRiemannianMetric` unfolds to
+  -- the default Euclidean tangent bundle instance used by `riemannianVolume_eq_volume`.
+  exact ((riemannianMetricVectorSpace E).riemannianVolume_ofLE hk).trans riemannianVolume_eq_volume
+
+/-- An intrinsic open ball on the standard real line has volume twice its radius. -/
+theorem riemannianVolume_riemannianEDist_lt_real (a r : ℝ) :
+    riemannianVolume 𝓘(ℝ) ℝ {b | riemannianEDist 𝓘(ℝ) b a < ENNReal.ofReal r} =
+      ENNReal.ofReal (2 * r) := by
+  have hball : {b | riemannianEDist 𝓘(ℝ) b a < ENNReal.ofReal r} = Metric.ball a r := by
+    ext b
+    simp only [mem_ofPred_eq, Metric.mem_ball, ← IsRiemannianManifold.out (I := 𝓘(ℝ)),
+      edist_lt_ofReal]
+  rw [hball, riemannianVolume_eq_volume, Real.volume_ball]
 
 end TauCeti

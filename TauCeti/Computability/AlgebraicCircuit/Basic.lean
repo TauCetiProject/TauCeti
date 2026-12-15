@@ -42,6 +42,8 @@ structure theorems on homogenization and partial derivatives are stated in terms
   `TauCeti.Computes.mul`, `TauCeti.Computes.aeval`: padding, a binary gate applied to two
   computed polynomials, sums and products, and substitution of variables and constants for the
   variables.
+* `TauCeti.exists_computes`, `TauCeti.exists_computesAll`: every polynomial, and every finite
+  family of polynomials, is computed by some circuit.
 * `TauCeti.Computes.totalDegree_le`: a polynomial computed with `s` gates has total degree at
   most `2 ^ (s - 1)`.
 
@@ -331,6 +333,11 @@ theorem IsProjEntry.totalDegree_le {p : MvPolynomial V R} (hp : IsProjEntry p) :
   · exact totalDegree_X_le v
   · simp
 
+/-- Renaming the variables keeps a projection entry. -/
+theorem IsProjEntry.rename {p : MvPolynomial V R} (hp : IsProjEntry p) (e : V → W) :
+    IsProjEntry (rename e p) := by
+  rcases hp with ⟨v, rfl⟩ | ⟨a, rfl⟩ <;> simp
+
 end IsProjEntry
 
 section Computes
@@ -442,6 +449,41 @@ theorem Computes.add (hf : Computes f s) (hg : Computes g t) :
 theorem Computes.mul (hf : Computes f s) (hg : Computes g t) :
     Computes (f * g) (s + t + 1) :=
   hf.gate₂ hg .mul (· * ·) Gate.eval_mul
+
+/-- Every polynomial is computed by some circuit. -/
+theorem exists_computes (f : MvPolynomial V R) : ∃ s, Computes f s := by
+  -- Build it from constants by adding and by multiplying by variables.
+  induction f using MvPolynomial.induction_on with
+  | C a => exact ⟨1, computes_C a⟩
+  | add p q hp hq =>
+    obtain ⟨s, hs⟩ := hp
+    obtain ⟨t, ht⟩ := hq
+    exact ⟨_, hs.add ht⟩
+  | mul_X p v hp =>
+    obtain ⟨s, hs⟩ := hp
+    exact ⟨_, hs.mul (computes_X v)⟩
+
+/-- Every finite family of polynomials is computed by one circuit. -/
+theorem exists_computesAll {ι : Type*} [Finite ι] (f : ι → MvPolynomial V R) :
+    ∃ s, ComputesAll f s := by
+  -- Concatenate circuits for the members of the family.
+  classical
+  have : Fintype ι := Fintype.ofFinite ι
+  suffices ∀ S : Finset ι, ∃ s, ∃ c : Circuit V R s, ∀ i ∈ S, ∃ k, c.val k = f i by
+    obtain ⟨s, c, hc⟩ := this Finset.univ
+    exact ⟨s, c, fun i ↦ hc i (Finset.mem_univ i)⟩
+  intro S
+  induction S using Finset.induction_on with
+  | empty => exact ⟨0, fun k ↦ k.elim0, by simp⟩
+  | insert a S _ ih =>
+    obtain ⟨s, c, hc⟩ := ih
+    obtain ⟨t, d, k₀, hk₀⟩ := exists_computes (f a)
+    obtain ⟨e, he₁, he₂⟩ := c.exists_val_append d
+    refine ⟨s + t, e, fun i hi ↦ ?_⟩
+    rcases Finset.mem_insert.mp hi with rfl | hi
+    · exact ⟨Fin.natAdd s k₀, by rw [he₂, hk₀]⟩
+    · obtain ⟨k, hk⟩ := hc i hi
+      exact ⟨Fin.castAdd t k, by rw [he₁, hk]⟩
 
 /-- Substituting a projection entry for every variable keeps the number of gates. -/
 theorem Computes.aeval (hf : Computes f s) {σ : V → MvPolynomial W R}

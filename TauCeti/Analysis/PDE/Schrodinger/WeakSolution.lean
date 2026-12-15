@@ -8,6 +8,8 @@ module
 public import TauCeti.Analysis.PDE.Schrodinger.Duhamel
 public import TauCeti.Analysis.Semigroups.CauchyProblem.Unitary
 import Mathlib.Analysis.Distribution.FourierMultiplier
+import TauCeti.Analysis.Distribution.SchwartzSpace.Deriv
+import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.PDE.HeatKernel.Core
 
 /-!
@@ -72,9 +74,17 @@ then gives `u t = S(t) u(0) = 0`.
 * `TauCeti.inner_schrodingerDuhamel`: Duhamel's formula satisfies the weak formulation.
 * `TauCeti.inner_toLp_schrodingerDuhamel`: the weak formulation tested against Schwartz functions,
   the Schrödinger equation in the sense of distributions in space.
+* `TauCeti.inner_toLp_schrodingerPropagator`: the same for the free evolution `S(t) f`, the case
+  of zero forcing.
+* `TauCeti.toTemperedDistribution_schrodingerDuhamel_apply`: the same in the bilinear pairing
+  `w(φ) = ∫ φ w` of tempered distributions, which differs from the inner product of `L²` by the
+  complex conjugation of the test function, commuting with the Laplacian.
 * `TauCeti.eqOn_zero_of_forall_inner_toLp_eq_I_mul_setIntegral_inner_toLp_laplacian`: on a bounded
   interval `[0, T]`, a continuous weak solution of the free equation with zero initial value,
   tested against Schwartz functions only, vanishes.
+* `TauCeti.eqOn_of_forall_inner_toLp_sub_I_mul_setIntegral_inner_toLp_laplacian_eq`:
+  two continuous curves on `[0, T]` with the same weak formulation against Schwartz functions
+  coincide.
 
 ## References
 
@@ -208,10 +218,40 @@ theorem inner_toLp_schrodingerDuhamel (hG : LocallyIntegrableOn G (Ici 0)) (φ :
   rw [SchwartzMap.toLp_fourier_eq, SchwartzMap.toLp_fourier_eq,
     SchwartzMap.laplacian_eq_fourierMultiplierCLM_laplacianSymbol,
     SchwartzMap.fourierMultiplierCLM_apply, FourierTransform.fourier_fourierInv_eq]
-  filter_upwards [(𝓕 φ).coeFn_toLp 2, (SchwartzMap.smulLeftCLM F (laplacianSymbol : E → ℝ)
-    (𝓕 φ)).coeFn_toLp 2] with ξ h₁ h₂
+  filter_upwards [(𝓕 φ).coeFn_toLp two_ne_zero,
+    (SchwartzMap.smulLeftCLM F (laplacianSymbol : E → ℝ) (𝓕 φ)).coeFn_toLp two_ne_zero]
+    with ξ h₁ h₂
   rw [h₂, h₁, SchwartzMap.smulLeftCLM_apply_apply hasTemperateGrowth_laplacianSymbol,
     Complex.coe_smul]
+
+/-- **The free Schrödinger equation in the sense of distributions.** The free evolution `S(t) f`
+satisfies `i ∂ₜu + Δu = 0`, `u(0) = f`, tested against every Schwartz function `φ` in space:
+`⟪φ, S(t) f⟫ = ⟪φ, f⟫ + i ∫_{(0,t]} ⟪Δφ, S(s) f⟫ ds` for `t ≥ 0`. -/
+theorem inner_toLp_schrodingerPropagator (f : Lp F 2 (volume : Measure E)) (φ : 𝓢(E, F))
+    {t : ℝ} (ht : 0 ≤ t) :
+    ⟪φ.toLp 2, schrodingerPropagator F t f⟫_ℂ = ⟪φ.toLp 2, f⟫_ℂ +
+      I * ∫ s in Ioc 0 t, ⟪(Δ φ).toLp 2, schrodingerPropagator F s f⟫_ℂ := by
+  have h := inner_toLp_schrodingerDuhamel (f := f) (G := 0) locallyIntegrableOn_zero φ ht
+  simpa only [schrodingerDuhamel_zero_right, Pi.zero_apply, inner_zero_right, integral_zero,
+    sub_zero] using h
+
+/-- **Duhamel's formula solves the Schrödinger equation in the sense of distributions**, in the
+bilinear pairing of tempered distributions: for `G` locally integrable on `[0, ∞)`, every Schwartz
+function `φ` and every `t ≥ 0`, the solution `u = TauCeti.schrodingerDuhamel f G` satisfies
+
+`u(t)(φ) = f(φ) + i ∫_{(0,t]} (u(s)(Δφ) - G(s)(φ)) ds`. -/
+theorem toTemperedDistribution_schrodingerDuhamel_apply {f : Lp ℂ 2 (volume : Measure E)}
+    {G : ℝ → Lp ℂ 2 (volume : Measure E)} (hG : LocallyIntegrableOn G (Ici 0)) (φ : 𝓢(E, ℂ))
+    {t : ℝ} (ht : 0 ≤ t) :
+    (schrodingerDuhamel f G t : 𝓢'(E, ℂ)) φ = (f : 𝓢'(E, ℂ)) φ +
+      I • ∫ s in Ioc 0 t,
+        ((schrodingerDuhamel f G s : 𝓢'(E, ℂ)) (Δ φ) - (G s : 𝓢'(E, ℂ)) φ) := by
+  have hGt : IntegrableOn G (Ioc 0 t) :=
+    (hG.integrableOn_compact_subset Icc_subset_Ici_self isCompact_Icc).mono_set Ioc_subset_Icc_self
+  simp_rw [Lp.toTemperedDistribution_apply_eq_inner, ← SchwartzMap.laplacian_conjCLM]
+  rw [inner_toLp_schrodingerDuhamel hG _ ht,
+    integral_sub ((integrableOn_schrodingerDuhamel f hGt).const_inner _) (hGt.const_inner _),
+    smul_eq_mul]
 
 /-- A weak solution of the free equation with zero initial value against Schwartz functions is
 one against every `ψ` with `Δψ ∈ L²`, since Schwartz functions are a core for the Laplacian. -/
@@ -285,5 +325,32 @@ theorem eqOn_zero_of_forall_inner_toLp_eq_I_mul_setIntegral_inner_toLp_laplacian
   rw [U.toSemigroup.eqOn_realOperator_sub_add_setIntegral_of_generator_setIntegral_eq
     integrableOn_zero hu hmild ht₀, hu0]
   simp
+
+/-- **Weak solutions of the free equation with the same data coincide.** Let `u` and `v` be
+continuous on `[0, T]` with values in `L²(E, F)`, and suppose that for every `φ ∈ 𝓢(E, F)` and
+every `t ∈ [0, T]`,
+
+`⟪φ, u t⟫ - i ∫_{(0,t]} ⟪Δφ, u s⟫ ds = ⟪φ, v t⟫ - i ∫_{(0,t]} ⟪Δφ, v s⟫ ds`.
+
+Then `u = v` on `[0, T]`. This is the form of uniqueness used for solutions whose weak formulation
+has a prescribed right-hand side, as for a free evolution, with or without forcing. -/
+theorem eqOn_of_forall_inner_toLp_sub_I_mul_setIntegral_inner_toLp_laplacian_eq
+    {T : ℝ} {u v : ℝ → Lp F 2 (volume : Measure E)}
+    (hu : ContinuousOn u (Icc 0 T)) (hv : ContinuousOn v (Icc 0 T))
+    (h : ∀ φ : 𝓢(E, F), ∀ t ∈ Icc 0 T,
+      ⟪φ.toLp 2, u t⟫_ℂ - I * ∫ s in Ioc 0 t, ⟪(Δ φ).toLp 2, u s⟫_ℂ =
+        ⟪φ.toLp 2, v t⟫_ℂ - I * ∫ s in Ioc 0 t, ⟪(Δ φ).toLp 2, v s⟫_ℂ) :
+    EqOn u v (Icc 0 T) := by
+  have hint (φ : 𝓢(E, F)) {t : ℝ} (ht : t ∈ Icc 0 T) {w : ℝ → Lp F 2 (volume : Measure E)}
+      (hw : ContinuousOn w (Icc 0 T)) :
+      IntegrableOn (fun s ↦ ⟪(Δ φ).toLp 2, w s⟫_ℂ) (Ioc 0 t) :=
+    ((continuous_const.inner continuous_id).comp_continuousOn
+      (hw.mono (Icc_subset_Icc_right ht.2))).integrableOn_Icc.mono_set Ioc_subset_Icc_self
+  have h0 := eqOn_zero_of_forall_inner_toLp_eq_I_mul_setIntegral_inner_toLp_laplacian
+    (hu.sub hv) fun φ t ht ↦ by
+    simp only [Pi.sub_apply, inner_sub_right]
+    rw [integral_sub (hint φ ht hu) (hint φ ht hv)]
+    linear_combination h φ t ht
+  exact fun t ht ↦ sub_eq_zero.1 (h0 ht)
 
 end TauCeti

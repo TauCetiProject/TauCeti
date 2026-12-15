@@ -178,14 +178,9 @@ noncomputable def sInfCharacteristicWeight (k : P.characteristicVectors) : ℤ :
   sInf (Set.range (P.characteristicWeight k))
 
 /-- The infimum of the characteristic weight, as the infimum of its range. -/
-private theorem sInfCharacteristicWeight_def_aux (k : P.characteristicVectors) :
-    P.sInfCharacteristicWeight k = sInf (Set.range (P.characteristicWeight k)) :=
-  rfl
-
-/-- The infimum of the characteristic weight, as the infimum of its range. -/
 theorem sInfCharacteristicWeight_def (k : P.characteristicVectors) :
     P.sInfCharacteristicWeight k = sInf (Set.range (P.characteristicWeight k)) :=
-  sInfCharacteristicWeight_def_aux P k
+  (rfl)
 
 /-- The greatest-lower-bound rule for the infimum of the characteristic weight: any lower bound
 for the weight is a lower bound for the infimum. No hypothesis on the plumbing is needed, since

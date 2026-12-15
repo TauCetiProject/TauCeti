@@ -13,6 +13,7 @@ import Mathlib.Algebra.MonoidAlgebra.Module
 import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 import Mathlib.LinearAlgebra.Prod
 import TauCeti.Algebra.MonoidAlgebra.Units
+import TauCeti.Algebra.Order.Monoid.Submonoid
 
 /-!
 # Laurent gluing of positive cones in additive monoid algebras
@@ -28,6 +29,10 @@ equivariant for the character-twist endomorphism `AddMonoidAlgebra.charTwistAlgH
 
 * `AddMonoidAlgebra.ringHom_ext_of_comp_nonneg`, `algHom_ext_of_comp_nonneg`: ring and algebra
   homomorphisms out of `R[G]` are determined by their restriction to `R[G₊]`.
+* `AddMonoidAlgebra.evalZeroNonneg`, `evalZeroNonneg_single`,
+  `comp_evalZeroNonneg`,
+  `evalZeroNonneg_comp_charTwistAlgHom`: evaluation at `0` as an `R`-algebra homomorphism
+  `R[G₊] →ₐ[R] B`, its naturality, and its invariance under `charTwistAlgHom`.
 * `AddMonoidAlgebra.laurentGluing`, `laurentGluing_apply`, `laurentGluing_symm_apply_inl`,
   `laurentGluing_symm_apply_single`, `laurentGluing_charTwistAlgHom`:
   the gluing equivalence `R[G₊] × R[G₊] ≃ₗ[R] R × R[G]`, its forward and inverse formulas, and
@@ -154,5 +159,60 @@ theorem laurentGluing_charTwistAlgHom {R : Type*} [CommRing R] (χ : Multiplicat
   simp only [laurentGluing_apply, coeff_charTwistAlgHom, ofAdd_zero, map_one, one_mul, map_sub]
   exact Prod.ext rfl (by
     simpa only [AlgHom.comp_apply, mapDomainAlgHom_apply] using congrArg₂ (· - ·) hneg hpos)
+
+
+section EvalZero
+
+variable {M : Type*} [AddCommMonoid M] [PartialOrder M] [IsOrderedAddMonoid M]
+
+/-- Evaluation at `0`: the `R`-algebra homomorphism `R[M₊] →ₐ[R] B` sending `T⁰` to `1` and `Tᵃ`
+to `0` for `a ≠ 0`. -/
+noncomputable def evalZeroNonneg (R B : Type*) [CommSemiring R] [Semiring B] [Algebra R B] :
+    AddMonoidAlgebra R (AddSubmonoid.nonneg M) →ₐ[R] B := by
+  classical
+  exact AddMonoidAlgebra.lift R B (AddSubmonoid.nonneg M)
+    { toFun := fun s ↦ if s = 1 then 1 else 0
+      map_one' := ite_eq_left rfl
+      map_mul' := fun x y ↦ by
+        have hmul : x * y = 1 ↔ x = 1 ∧ y = 1 := by
+          simpa only [← Multiplicative.toAdd.injective.eq_iff, toAdd_mul, toAdd_one] using
+            (AddSubmonoid.nonneg_add_eq_zero_iff
+              (a := Multiplicative.toAdd x) (b := Multiplicative.toAdd y))
+        by_cases hx : x = 1 <;> by_cases hy : y = 1 <;> simp [hmul, hx, hy] }
+
+open Classical in
+/-- Evaluation of `evalZeroNonneg` on a monomial `single a r`. -/
+@[simp]
+theorem evalZeroNonneg_single {R B : Type*} [CommSemiring R] [Semiring B] [Algebra R B]
+    (a : AddSubmonoid.nonneg M) (r : R) :
+    evalZeroNonneg (M := M) R B (single a r) = if a = 0 then algebraMap R B r else 0 := by
+  simp only [evalZeroNonneg, AddMonoidAlgebra.lift_single, MonoidHom.coe_mk, OneHom.coe_mk,
+    ofAdd_eq_one]
+  split_ifs <;> simp [Algebra.algebraMap_eq_smul_one]
+
+/-- Postcomposing `evalZeroNonneg` with an `R`-algebra map gives `evalZeroNonneg` into the
+target. -/
+@[simp]
+theorem comp_evalZeroNonneg {R B B' : Type*} [CommSemiring R] [Semiring B] [Algebra R B]
+    [Semiring B'] [Algebra R B'] (g : B →ₐ[R] B') :
+    g.comp (evalZeroNonneg (M := M) R B) = evalZeroNonneg R B' := by
+  classical
+  ext a
+  simp only [AlgHom.comp_apply, evalZeroNonneg_single]
+  split_ifs <;> simp
+
+/-- Evaluation at `0` on `R[M₊]` is invariant under any character twist `charTwistAlgHom χ`. -/
+@[simp]
+theorem evalZeroNonneg_comp_charTwistAlgHom {R B : Type*} [CommSemiring R] [Semiring B]
+    [Algebra R B] (χ : Multiplicative (AddSubmonoid.nonneg M) →* R) :
+    (evalZeroNonneg (M := M) R B).comp (charTwistAlgHom χ) = evalZeroNonneg R B := by
+  classical
+  ext a
+  simp only [AlgHom.comp_apply, charTwistAlgHom_single, evalZeroNonneg_single]
+  split_ifs with h
+  · subst h; simp
+  · rfl
+
+end EvalZero
 
 end AddMonoidAlgebra

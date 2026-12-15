@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Regular.Defs
 public import TauCeti.Algebra.BigOperators.Finset.Pairs
 
 import Mathlib.Algebra.Regular.Pow
+import Mathlib.Tactic.LinearCombination
 import TauCeti.Data.Matrix.Mul
 
 /-!
@@ -49,6 +50,8 @@ determinant of its restriction to the rows and columns indexed by a finite set o
   matrix.
 * `Matrix.pairMinor_mul`: Cauchy--Binet, expanding a minor of a product over the increasing pairs
   of the middle index type.
+* `Matrix.exists_eq_smul_one_of_pairMinor_eq_mul`: with at least three indices, a matrix whose
+  minors are a unit `r` times those of the identity is scalar, by a square root of `r`.
 * `Matrix.principalMinor_empty`, `Matrix.principalMinor_univ`: the empty principal minor is `1`,
   and the principal minor on all indices is the determinant.
 * `Matrix.principalMinor_mul_of_apply_eq_zero_right`,
@@ -60,6 +63,8 @@ determinant of its restriction to the rows and columns indexed by a finite set o
   chosen diagonal entries.
 * `Matrix.principalMinor_submatrix`: principal minors of a restriction along an embedding of
   index types, in particular their invariance under reindexing.
+* `Matrix.det_submatrix_eq_of_range_eq`: the minor along an injective map of index types depends
+  only on the range of the map, and is the principal minor on that range.
 * `Matrix.principalMinor_transpose`, `Matrix.principalMinor_map`, `Matrix.principalMinor_smul`,
   `Matrix.principalMinor_mul_column`: principal minors under transposition, ring morphisms,
   scaling, and scaling of each row.
@@ -163,6 +168,43 @@ theorem pairMinor_mul_fin_four (g : Matrix m (Fin 4) R) (h : Matrix (Fin 4) n R)
   norm_num
   ring
 
+/-- **A matrix whose `2 × 2` minors are a unit multiple of those of the identity is scalar.** With
+at least three indices, if every minor of `A` is `r` times the corresponding minor of the identity
+matrix for a unit `r`, then `A = c • 1` for some `c` with `c ^ 2 = r`. -/
+theorem exists_eq_smul_one_of_pairMinor_eq_mul [DecidableEq n] (hn : 3 ≤ ENat.card n)
+    {A : Matrix n n R} {r : R} (hr : IsUnit r)
+    (hA : ∀ p q, pairMinor A p q = r * pairMinor (1 : Matrix n n R) p q) :
+    ∃ c : R, c ^ 2 = r ∧ A = c • 1 := by
+  -- The minors on the columns `i` and `j`, for a third index `j`, kill the entry `(k, i)`.
+  have hoff (k i : n) (hki : k ≠ i) : A k i = 0 := by
+    obtain ⟨j, hji, hjk⟩ := ENat.exists_ne_ne_of_three_le hn i k
+    have e₁ := hA (k, i) (i, j)
+    have e₂ := hA (k, j) (i, j)
+    have e₃ := hA (i, j) (i, j)
+    simp only [pairMinor_eq, Matrix.one_apply, hki, hji, hji.symm, hjk.symm, ite_true, ite_false]
+      at e₁ e₂ e₃
+    refine hr.mul_left_eq_zero.mp ?_
+    linear_combination A i i * e₂ - A k i * e₃ - A j i * e₁
+  -- Hence the product of any two distinct diagonal entries is `r`.
+  have hdiag (i j : n) (hij : i ≠ j) : A i i * A j j = r := by
+    simpa [pairMinor_eq, hoff i j hij, hoff j i hij.symm, Matrix.one_apply, hij, hij.symm] using
+      hA (i, j) (i, j)
+  -- A third index then makes all diagonal entries equal.
+  obtain ⟨i₀⟩ := (ENat.card_pos_iff_nonempty n).mp (lt_of_lt_of_le (by norm_num) hn)
+  set c := A i₀ i₀
+  have hsame (i : n) : A i i = c := by
+    obtain ⟨j, hji, hji₀⟩ := ENat.exists_ne_ne_of_three_le hn i i₀
+    refine hr.mul_left_cancel ?_
+    linear_combination c * hdiag i j hji.symm - A i i * hdiag i₀ j hji₀.symm
+  refine ⟨c, ?_, ?_⟩
+  · obtain ⟨j, hji₀, -⟩ := ENat.exists_ne_ne_of_three_le hn i₀ i₀
+    simpa [pow_two, hsame j] using hdiag i₀ j hji₀.symm
+  ext k i
+  by_cases hki : k = i
+  · subst hki
+    simp [hsame]
+  · simp [hoff k i hki, hki]
+
 section Principal
 
 variable {ι κ : Type*} [DecidableEq ι] [DecidableEq κ]
@@ -188,6 +230,17 @@ theorem principalMinor_submatrix (A : Matrix κ κ R) (e : ι ↪ κ) (s : Finse
     ← det_submatrix_equiv_self (s.equivMap e) (A.submatrix Subtype.val Subtype.val),
     submatrix_submatrix, submatrix_submatrix]
   rfl
+
+/-- The principal minor of a matrix along an injective map of index types depends only on the
+range of the map: it is the principal minor on that range. -/
+theorem det_submatrix_eq_of_range_eq [Fintype ι] {f : ι → κ} (hf : f.Injective) {s : Set κ}
+    [Fintype s] (hs : Set.range f = s) (M : Matrix κ κ R) :
+    (M.submatrix f f).det = (M.submatrix ((↑) : s → κ) (↑)).det := by
+  let e : ι ≃ s := (Equiv.ofInjective f hf).trans (Equiv.subtypeEquivRight fun _ ↦ by rw [hs])
+  have he : M.submatrix f f = (M.submatrix ((↑) : s → κ) (↑)).submatrix e e := by
+    ext i j
+    simp [e]
+  rw [he, det_submatrix_equiv_self]
 
 /-- Principal minors are unchanged by transposition. -/
 @[simp]
@@ -264,6 +317,26 @@ theorem principalMinor_univ [Fintype ι] (A : Matrix ι ι R) :
     A.principalMinor Finset.univ = A.det := by
   rw [principalMinor_def]
   exact det_submatrix_equiv_self (Equiv.subtypeUnivEquiv Finset.mem_univ) A
+
+/-- The principal minor of a block matrix, reindexed along `j : p ⊕ q ≃ κ`, on the image of `p`
+is the determinant of the upper left block. -/
+theorem principalMinor_reindex_fromBlocks_inl {p q : Type*} [Fintype p] [DecidableEq p]
+    (j : p ⊕ q ≃ κ) (A : Matrix p p R) (B : Matrix p q R) (C : Matrix q p R) (D : Matrix q q R) :
+    (reindex j j (fromBlocks A B C D)).principalMinor
+      (Finset.univ.map (Function.Embedding.inl.trans j.toEmbedding)) = A.det := by
+  rw [← principalMinor_submatrix, principalMinor_univ]
+  congr 1 with i j
+  simp
+
+/-- The principal minor of a block matrix, reindexed along `j : p ⊕ q ≃ κ`, on the image of `q`
+is the determinant of the lower right block. -/
+theorem principalMinor_reindex_fromBlocks_inr {p q : Type*} [Fintype q] [DecidableEq q]
+    (j : p ⊕ q ≃ κ) (A : Matrix p p R) (B : Matrix p q R) (C : Matrix q p R) (D : Matrix q q R) :
+    (reindex j j (fromBlocks A B C D)).principalMinor
+      (Finset.univ.map (Function.Embedding.inr.trans j.toEmbedding)) = D.det := by
+  rw [← principalMinor_submatrix, principalMinor_univ]
+  congr 1 with i j
+  simp
 
 /-- If the right factor `B` has no entry from a column in `s` to a row outside `s`, the principal
 minor of `A * B` on `s` is the product of the principal minors of `A` and `B` on `s`. -/

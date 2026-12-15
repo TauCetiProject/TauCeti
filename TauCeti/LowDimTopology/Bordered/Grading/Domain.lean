@@ -12,7 +12,7 @@ import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
-import TauCeti.Algebra.BigOperators.Finset.Fiber
+import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
 import TauCeti.Data.Int.MulPred
 
 /-!
@@ -282,7 +282,7 @@ theorem sum_alphaArcBoundary_mul_pointMeasure_add_sum_betaArcBoundary_mul_pointM
     ∑ q, (H.alphaArcBoundary (H.alphaBoundary D) (.inl q) : ℚ) * H.pointMeasure E q +
       ∑ q, (H.betaArcBoundary (H.betaBoundary E) q : ℚ) * H.pointMeasure D q =
       ∑ i, (H.borderClass D i : ℚ) * H.borderPointMultiplicity E i := by
-  have : Finite Arc := .of_injective _ (H.arcEnd.injective.comp Sum.inl_injective)
+  have := H.finite_arc
   have := Fintype.ofFinite Arc
   -- Summation by parts along the `α`-curves, including the boundary nodes, and along the
   -- `β`-circles.
@@ -676,7 +676,7 @@ private theorem IsDomainBetween.four_dvd_two_mul_sum_add_sum_sub (hD : H.IsDomai
         (H.alphaBoundary D (.inl p) + H.betaBoundary D p) +
       ∑ i : Fin n, (D (H.borderRegion i.castSucc) + D (H.borderRegion i.succ)) -
         ∑ i, H.borderClass D i ^ 2 := by
-  have : Finite Arc := .of_injective _ (H.arcEnd.injective.comp Sum.inl_injective)
+  have := H.finite_arc
   have := Fintype.ofFinite Arc
   have hA := hD.two_mul_sum_mul_alphaBoundary
   have hB := hD.two_mul_sum_mul_betaBoundary

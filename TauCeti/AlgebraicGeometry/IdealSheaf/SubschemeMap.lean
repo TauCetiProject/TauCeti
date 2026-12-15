@@ -8,7 +8,13 @@ module
 public import Mathlib.AlgebraicGeometry.IdealSheaf.Functorial
 
 /-!
-# Maps between closed subschemes on sections
+# Maps of closed subschemes
+
+A morphism factors uniquely through the closed subscheme cut out by an ideal
+sheaf if and only if its kernel contains that ideal (`existsUnique_lift_iff_le_ker`).
+
+The range of the composite `V(I) ⟶ X ⟶ Y` is the image of the support of `I`
+(`range_subschemeι_comp`).
 
 Let `f : X ⟶ Y` be a morphism of schemes, and let `I` and `J` be ideal sheaves on `X` and `Y` with
 `J ≤ I.map f`, so that `f` restricts to the morphism `subschemeMap I J f H : V(I) ⟶ V(J)` of
@@ -22,7 +28,10 @@ Consequently, when `U` and `V` are affine, the section map `Γ(Y, U) ⟶ Γ(X, V
 `subschemeMap I J f H` is the induced map of quotients (`subschemeMap_appLE`).
 
 For the pullback ideal sheaf `I.comap f`, the square formed by `subschemeMap`, `f` and the two
-closed immersions is cartesian (`isPullback_comap_subschemeι`).
+closed immersions is cartesian (`isPullback_comap_subschemeι`). Consequently, if `X = Y ×_S Z` and
+`V(I)` maps isomorphically onto `S`, then `V(I.comap f)` maps isomorphically onto `Z`
+(`isIso_comap_subschemeι_comp_of_isPullback`), and the two have the same topological Krull
+dimension (`topologicalKrullDim_comap_subscheme_eq_of_isPullback`).
 -/
 
 public section
@@ -33,7 +42,39 @@ universe u
 
 namespace AlgebraicGeometry.Scheme.IdealSheafData
 
+/-- A morphism lifts uniquely through a closed subscheme exactly when its kernel
+contains the defining ideal sheaf. -/
+theorem existsUnique_lift_iff_le_ker {A B : Scheme.{u}} (D : B.IdealSheafData) (f : A ⟶ B) :
+    (∃! h : A ⟶ D.subscheme, h ≫ D.subschemeι = f) ↔ D ≤ f.ker := by
+  constructor
+  · rintro ⟨h, rfl, _⟩
+    exact (ker_subschemeι D).ge.trans (Scheme.Hom.le_ker_comp _ _)
+  · intro h
+    refine ⟨IsClosedImmersion.lift D.subschemeι f (by rwa [ker_subschemeι]),
+      IsClosedImmersion.lift_fac _ _ _, fun t ht ↦ ?_⟩
+    rw [← cancel_mono D.subschemeι, ht, IsClosedImmersion.lift_fac]
+
+/-- The range of the inclusion of the closed subscheme cut out by `I` followed by `f`
+is the image of the support of `I` under `f`. -/
+theorem range_subschemeι_comp {X Y : Scheme.{u}} (I : X.IdealSheafData) (f : X ⟶ Y) :
+    Set.range (I.subschemeι ≫ f) = f '' I.support := by
+  rw [Scheme.Hom.comp_base, TopCat.coe_comp, Set.range_comp, I.range_subschemeι]
+
+/-- Transport along an equality of ideal sheaves commutes with the closed immersions of their
+subschemes. -/
+@[reassoc]
+theorem eqToHom_subschemeι {X : Scheme.{u}} {I J : X.IdealSheafData} (h : I = J) :
+    eqToHom (congrArg subscheme h) ≫ J.subschemeι = I.subschemeι := by
+  subst h
+  exact Category.id_comp _
+
 variable {X Y : Scheme.{u}} {I : X.IdealSheafData} {J : Y.IdealSheafData} {f : X ⟶ Y}
+
+/-- On points, the map of closed subschemes agrees with the ambient morphism. -/
+@[simp]
+theorem subschemeMap_apply_subschemeι (h : J ≤ I.map f) (y : I.subscheme) :
+    J.subschemeι (subschemeMap I J f h y) = f (I.subschemeι y) := by
+  rw [← Scheme.Hom.comp_apply, subschemeMap_subschemeι, Scheme.Hom.comp_apply]
 
 /-- The inverse image under `subschemeMap I J f H` of the part of `V(J)` over an open `U` of `Y`
 is the part of `V(I)` over `f⁻¹ U`. -/
@@ -92,5 +133,38 @@ theorem isPullback_comap_subschemeι (I : Y.IdealSheafData) (f : X ⟶ Y) :
     IsPullback (I.comap f).subschemeι (subschemeMap (I.comap f) I f (I.le_map_comap f)) f
       I.subschemeι :=
   .of_iso_pullback ⟨(subschemeMap_subschemeι _ _ _ _).symm⟩ (I.comapIso f) (by simp) (by simp)
+
+/-- Restricting the pullback square of a pullback ideal sheaf to opens `W ≤ f ⁻¹ᵁ U` gives
+the corresponding pullback square of open parts of its closed subschemes. -/
+theorem isPullback_resLE_subschemeMap (I : Y.IdealSheafData) (f : X ⟶ Y)
+    (U : Y.Opens) (W : X.Opens) (hWU : W ≤ f ⁻¹ᵁ U)
+    (hZ : (I.comap f).subschemeι ⁻¹ᵁ W ≤
+      subschemeMap (I.comap f) I f (I.le_map_comap f) ⁻¹ᵁ (I.subschemeι ⁻¹ᵁ U)) :
+    IsPullback ((I.comap f).subschemeι.resLE W ((I.comap f).subschemeι ⁻¹ᵁ W) le_rfl)
+      ((subschemeMap (I.comap f) I f (I.le_map_comap f)).resLE
+        (I.subschemeι ⁻¹ᵁ U) ((I.comap f).subschemeι ⁻¹ᵁ W) hZ)
+      (f.resLE U W hWU) (I.subschemeι.resLE U (I.subschemeι ⁻¹ᵁ U) le_rfl) :=
+  Scheme.Hom.isPullback_resLE (I.isPullback_comap_subschemeι f)
+    (UX := W) (UT := I.subschemeι ⁻¹ᵁ U) le_rfl hWU (inf_eq_left.mpr hZ).symm
+
+/-- **The fibre of a fibre product over a section of the base.** Let `X = Y ×_S Z` with projections
+`f` and `g`. If the closed subscheme `V(I)` of `Y` maps isomorphically onto `S`, for instance a
+rational point of a scheme over a field, then its inverse image `V(I.comap f)` maps isomorphically
+onto `Z` along `g`. -/
+theorem isIso_comap_subschemeι_comp_of_isPullback (I : Y.IdealSheafData) {Z S : Scheme.{u}}
+    {g : X ⟶ Z} {p : Y ⟶ S} {q : Z ⟶ S} (h : IsPullback f g p q) [IsIso (I.subschemeι ≫ p)] :
+    IsIso ((I.comap f).subschemeι ≫ g) :=
+  ((isPullback_comap_subschemeι I f).flip.paste_vert h).isIso_snd_of_isIso
+
+/-- **The fibre of a fibre product over a section of the base has the dimension of the other
+factor.** Let `X = Y ×_S Z` with projections `f` and `g`. If the closed subscheme `V(I)` of `Y`
+maps isomorphically onto `S`, then `V(I.comap f)` is homeomorphic to `Z`, so the two have the same
+topological Krull dimension. -/
+theorem topologicalKrullDim_comap_subscheme_eq_of_isPullback (I : Y.IdealSheafData)
+    {Z S : Scheme.{u}} {g : X ⟶ Z} {p : Y ⟶ S} {q : Z ⟶ S} (h : IsPullback f g p q)
+    [IsIso (I.subschemeι ≫ p)] :
+    topologicalKrullDim (I.comap f).subscheme = topologicalKrullDim Z := by
+  have := I.isIso_comap_subschemeι_comp_of_isPullback h
+  exact ((I.comap f).subschemeι ≫ g).homeomorph.isHomeomorph.topologicalKrullDim_eq
 
 end AlgebraicGeometry.Scheme.IdealSheafData

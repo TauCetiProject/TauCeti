@@ -124,11 +124,7 @@ theorem IsDecomposedGeneric.infinite_setOf_isDecomposedGenericPrime_and_ncard_pr
   refine ⟨hp.absNorm_of_mem_frobeniusPrimeSet hk hζ' _ hσN hvN hvk, ?_⟩
   -- Translate complete splitting of `v` in `K` into complete splitting of its rational prime.
   rw [Chebotarev.mem_frobeniusPrimeSet_one_iff_ncard_primesOver_eq_finrank] at hvK
-  obtain ⟨Q, hQ⟩ : (v.asIdeal.primesOver (𝓞 K)).Nonempty := Set.nonempty_coe_sort.mp inferInstance
-  have := hQ.1
-  have := hQ.2
-  have := Rat.HeightOneSpectrum.liesOver_span_absNorm v Q
-  rwa [← primesOver_under_ringOfIntegers_rat_eq Q, ← Q.over_def v.asIdeal]
+  rwa [Rat.HeightOneSpectrum.primesOver_eq_primesOver_span_absNorm] at hvK
 
 /-- **Decomposed genericity over a disjoint compositum** (ACC+ Lemma 7.1.7, genericity part). Let
 `r : Gal(L/F) →* GL n k` be decomposed generic, with `k` of positive characteristic `ℓ`, and let

@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.End
+public import Mathlib.Algebra.Group.IsApply
 public import Mathlib.Algebra.Group.Subgroup.Defs
+public import Mathlib.GroupTheory.OrderOfElement
 import Mathlib.Algebra.Group.AddChar
 
 /-!
@@ -48,6 +50,8 @@ of the family.
 ## Main results
 
 * `MulAut.toPerm_apply`: the permutation underlying an automorphism applies as the automorphism.
+* `MonoidHom.iterate_mulAut_orderOf_apply`: iterating the automorphism `φ g` for `orderOf g` steps
+  is the identity.
 * `MulAut.mul_conj_mul_inv`: `φ * conj g * φ⁻¹ = conj (φ g)`.
 * `MulAut.congr_conj`: transport along an isomorphism `e` sends `conj g` to `conj (e g)`.
 * `MulAut.congr_refl`, `MulAut.congr_symm`, `MulAut.congr_trans`: functoriality of `MulAut.congr`.
@@ -90,6 +94,19 @@ namespace MulAut
 /-- The permutation underlying an automorphism acts as the automorphism does. -/
 @[simp]
 theorem toPerm_apply {M : Type*} [Mul M] (f : MulAut M) (x : M) : toPerm M f x = f x := rfl
+
+instance {M : Type*} [Mul M] : IsOneApplyEqSelf (MulAut M) where
+  one_apply_eq_self _ := rfl
+
+instance {M : Type*} [Mul M] : IsMulApplyEqComp (MulAut M) where
+  mul_apply_eq_comp := mul_apply M
+
+/-- Iterating the automorphism `φ g` for `orderOf g` steps is the identity. -/
+@[simp]
+theorem _root_.MonoidHom.iterate_mulAut_orderOf_apply {G M : Type*} [Monoid G] [Mul M]
+    (φ : G →* MulAut M) (g : G) (x : M) :
+    (φ g)^[orderOf g] x = x := by
+  simp [← pow_apply_eq_iterate, ← map_pow]
 
 section Group
 

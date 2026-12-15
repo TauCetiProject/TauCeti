@@ -288,7 +288,7 @@ theorem abs_le_mul_of_abs_sum_mul_fderiv_fderiv_add_sum_mul_fderiv_add_mul_le [N
     (hint : interior (closure (Ω : Set (EuclideanSpace ℝ ι))) = Ω) {lam : ℝ} (hlam : 0 < lam)
     (ha : ∀ (x : Ω) (ξ : EuclideanSpace ℝ ι),
       lam * ‖ξ‖ ^ 2 ≤ (Matrix.of fun i j ↦ a i j x).toQuadraticForm' ξ)
-    (hc : ∀ x : Ω, c x ≤ 0) {v : EuclideanSpace ℝ ι → ℝ} {F : ℝ} (hF : 0 ≤ F)
+    (hc : ∀ x : Ω, c x ≤ 0) {v : EuclideanSpace ℝ ι → ℝ} {F : ℝ}
     (hv : ContDiffOn ℝ 2 v Ω)
     (hbdry : ∀ z ∈ frontier (Ω : Set (EuclideanSpace ℝ ι)), Tendsto v (𝓝[Ω] z) (𝓝 0))
     (hL : ∀ x : Ω, |∑ i, ∑ j, a i j x * fderiv ℝ (fderiv ℝ v) x (EuclideanSpace.single i 1)
@@ -312,7 +312,7 @@ theorem abs_le_mul_of_abs_sum_mul_fderiv_fderiv_add_sum_mul_fderiv_add_mul_le [N
   refine PDE.abs_le_mul_of_abs_sum_mul_fderiv_fderiv_add_fderiv_add_mul_le_of_tendsto_frontier
     (a := A) (b := B) (c := C') Ω.isOpen hΩb hint hlam (fun y hy ξ ↦ hA y hy ▸ ha ⟨y, hy⟩ ξ)
     (fun y hy ↦ hB y hy ▸ HolderSpace.norm_sum_apply_smul_single_le_sum_norm b _)
-    (fun y hy ↦ hC' y hy ▸ hc ⟨y, hy⟩) (Finset.sum_nonneg fun i _ ↦ norm_nonneg (b i)) hF hv
+    (fun y hy ↦ hC' y hy ▸ hc ⟨y, hy⟩) hv
     (fun y hy ↦ ?_) hbdry x.property
   rw [hA y hy, hB y hy, hC' y hy]
   simpa only [Matrix.of_apply, map_sum, map_smul, smul_eq_mul] using hL ⟨y, hy⟩
@@ -331,7 +331,7 @@ theorem abs_apply_le_mul_norm_nonDivergenceOperatorL [Nonempty ι] {lam : ℝ} (
       ‖nonDivergenceOperatorL hΩ hb hα a b c u‖ := by
   rw [← u.extend_apply]
   refine abs_le_mul_of_abs_sum_mul_fderiv_fderiv_add_sum_mul_fderiv_add_mul_le hb
-    hΩ.interior_closure hlam ha hc (norm_nonneg _) u.contDiffOn_extend
+    hΩ.interior_closure hlam ha hc u.contDiffOn_extend
     (mem_vanishingOnFrontierSubmodule_iff.1 hu) (fun y ↦ ?_) x
   rw [← nonDivergenceOperatorL_apply hΩ hb hα u u.extend_apply]
   exact HolderSpace.abs_apply_le_norm _ y

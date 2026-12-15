@@ -43,6 +43,8 @@ dilations `z ↦ n z` converge to `∞` away from `0`.
 
 * `OnePoint.instContinuousSMulGL`: `GL(2, 𝕜)` acts jointly continuously on `OnePoint 𝕜`.
 * `OnePoint.instContinuousSMulPSL`: `PSL(2, 𝕜)` acts jointly continuously on `OnePoint 𝕜`.
+* `OnePoint.isOpen_setOf_psl_smul_ne_infty`: the Möbius transformations sending a given point to
+  a finite point form an open set.
 * `OnePoint.exists_tendsto_psl_smul_of_tendsto_cocompact`: a sequence of Möbius transformations
   escaping to infinity has a subsequence converging to a constant `b` away from a point `a`, even
   along moving points.
@@ -76,6 +78,13 @@ quotient topology of `PSL(2, 𝕜) = SL(2, 𝕜) ⧸ {±1}`. For `𝕜 = ℂ` th
 instance instContinuousSMulPSL : ContinuousSMul PSL(2, 𝕜) (OnePoint 𝕜) :=
   (diffeomorphProjectivization 𝕜 0).toHomeomorph.isInducing.continuousSMul continuous_id
     fun {_ x} ↦ by simpa using equivProjectivization_psl_smul x
+
+/-- The Möbius transformations sending a point `x` to a finite point form an open subset of
+`PSL(2, 𝕜)`: the preimage of the open complement of `∞` under the continuous orbit map. -/
+theorem isOpen_setOf_psl_smul_ne_infty (x : OnePoint 𝕜) :
+    IsOpen {g : PSL(2, 𝕜) | g • x ≠ (∞ : OnePoint 𝕜)} :=
+  isClosed_infty.isOpen_compl.preimage
+    (continuous_id.smul continuous_const : Continuous fun g : PSL(2, 𝕜) ↦ g • x)
 
 /-- **Escaping sequences of Möbius transformations.** If a sequence `g n` of Möbius
 transformations leaves every compact subset of `PSL(2, 𝕜)`, a subsequence converges to a constant

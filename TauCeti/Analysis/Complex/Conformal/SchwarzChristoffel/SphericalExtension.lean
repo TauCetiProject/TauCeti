@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Complex.Conformal.SchwarzChristoffel.LogarithmicE
 public import TauCeti.Analysis.Complex.Conformal.SchwarzChristoffel.Infinity.Power
 public import TauCeti.Analysis.Complex.Conformal.SchwarzChristoffel.Compactification
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Compactification
-import TauCeti.Algebra.BigOperators.Finset.Fiber
+import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
 import TauCeti.Topology.Compactification.OnePoint.Map
 
 /-!

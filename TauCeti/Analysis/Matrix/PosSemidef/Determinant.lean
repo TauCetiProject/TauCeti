@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Matrix.Spectrum
 public import TauCeti.Analysis.Matrix.Sqrt
-public import TauCeti.LinearAlgebra.Matrix.SchurComplement
+public import TauCeti.LinearAlgebra.Matrix.SchurComplement.Basic
 public import TauCeti.LinearAlgebra.Matrix.PosSemidef
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.InnerProductSpace.Positive
@@ -17,6 +17,7 @@ import TauCeti.Analysis.InnerProductSpace.Gram.Hadamard
 import TauCeti.Analysis.Matrix.GramFactorization
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.LinearAlgebra.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.Vec
 
 /-!
@@ -24,7 +25,10 @@ import TauCeti.LinearAlgebra.Matrix.Vec
 
 The determinant is monotone on the positive-semidefinite cone. Hadamard--Fischer
 bounds a block determinant by the product of its diagonal-block determinants, including
-for the Gram matrix of concatenated columns. For equal-sized blocks `fromBlocks A B Bᴴ D`,
+for the Gram matrix of concatenated columns; in the other direction, adding a
+positive-semidefinite `T` to the lower-right block of `fromBlocks A B Bᴴ D` gives a
+determinant at least `det A * det T` (`Matrix.PosSemidef.det_mul_det_le_det_fromBlocks_add`).
+For equal-sized blocks `fromBlocks A B Bᴴ D`,
 the off-diagonal determinant satisfies the Cauchy--Schwarz bound `‖det B‖² ≤ ‖det A‖ · ‖det D‖`
 (`Matrix.PosSemidef.norm_det_sq_le_of_fromBlocks`), specializing to Gram pairings
 in matrix (`Matrix.PosSemidef.norm_det_conjTranspose_mul_mul_sq_le`) and vector-family
@@ -33,6 +37,9 @@ The overlapping-block version is the local Gram determinant inequality used
 when comparing the Euclidean volumes of an intersection and a sum of subspaces.
 The monotonicity and block statements include singular matrices and empty blocks,
 over either real or complex scalars.
+
+For a positive-semidefinite `B` with eigenvalues `λ j` and a real `c`, `c * re (tr B) ≤ 1` gives
+`1 - c * re (tr B) ≤ ∏ j, (1 - c * λ j)` (`Matrix.PosSemidef.one_sub_mul_re_trace_le_prod`).
 
 For positive-semidefinite `n × n` matrices `A` and `B` over `ℝ` or `ℂ`, the inequality of
 arithmetic and geometric means for the eigenvalues (`Real.geom_mean_le_arith_mean_weighted`)
@@ -65,7 +72,7 @@ basis of `ℝⁿ`, it bounds `det T det A` by `(∑ᵢⱼ Aᵢⱼ (T eⱼ)ᵢ / 
   `src/Lib/General/LinearAlgebra/GramDeterminant.lean` of `grh-lean`
   (<https://github.com/lsernau/grh-lean>, Apache 2.0, Copyright 2026 Anthropic, PBC).
 * Block, principal-submatrix, and diagonal Hadamard inequalities (`det_le_det_toBlocks`,
-  `det_toBlock_le_mul`, `det_le_prod_diag`, and their norm forms) adapted from
+  `det_toBlock_le_mul`, their norm forms, and `norm_det_le_prod_norm_diag`) adapted from
   `New.fischer_det_inequality`, `New.fischer_inequality`, and `New.hadamard_det_inequality` in
   `grh/src/Lib/General/LinearAlgebra/MinorProducts.lean` of `grh-lean`
   (<https://github.com/lsernau/grh-lean>, commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
@@ -95,6 +102,19 @@ theorem PosSemidef.one_add_re_trace_le_re_det_one_add (hB : B.PosSemidef) :
     simp [RCLike.ofReal_add]
   rw [hprod, RCLike.ofReal_re]
   exact Finset.one_add_sum_le_prod Finset.univ _ fun i _ ↦ hB.eigenvalues_nonneg i
+
+/-- For a positive-semidefinite matrix `B` with eigenvalues `λ j` and a real `c` with
+`c * re (tr B) ≤ 1`, the product of the `1 - c * λ j` is at least `1 - c * re (tr B)`. -/
+theorem PosSemidef.one_sub_mul_re_trace_le_prod (hB : B.PosSemidef) {c : ℝ}
+    (hc : c * RCLike.re B.trace ≤ 1) :
+    1 - c * RCLike.re B.trace ≤ ∏ j, (1 - c * hB.isHermitian.eigenvalues j) := by
+  rw [hB.isHermitian.re_trace_eq_sum_eigenvalues, Finset.mul_sum]
+  rcases le_or_gt 0 c with hc₀ | hc₀
+  · exact Finset.one_sub_sum_le_prod _ _ (fun j _ ↦ mul_nonneg hc₀ (hB.eigenvalues_nonneg j))
+      fun j _ ↦ (mul_le_mul_of_nonneg_left (hB.eigenvalues_le_re_trace j) hc₀).trans hc
+  · simpa only [Finset.sum_neg_distrib, ← sub_eq_add_neg] using
+      Finset.one_add_sum_le_prod Finset.univ (fun j ↦ -(c * hB.isHermitian.eigenvalues j))
+        fun j _ ↦ neg_nonneg.2 (mul_nonpos_of_nonpos_of_nonneg hc₀.le (hB.eigenvalues_nonneg j))
 
 /-- Adding a positive-semidefinite matrix to the identity cannot decrease its determinant. -/
 theorem PosSemidef.one_le_det_one_add (hB : B.PosSemidef) : 1 ≤ (1 + B).det := by
@@ -159,13 +179,31 @@ theorem PosSemidef.det_fromBlocks_le {A : Matrix m m 𝕜} {B : Matrix m n 𝕜}
   rw [det_fromBlocks₁₁, invOf_eq_nonsing_inv]
   exact mul_le_mul_of_nonneg_left hbound hA.det_nonneg
 
+/-- Adding a positive-semidefinite matrix `T` to the lower-right block of a positive-semidefinite
+block matrix `fromBlocks A B Bᴴ D` gives a determinant at least `A.det * T.det`, including when
+`A` is singular. -/
+theorem PosSemidef.det_mul_det_le_det_fromBlocks_add {A : Matrix m m 𝕜} {B : Matrix m n 𝕜}
+    {D T : Matrix n n 𝕜} (h : (fromBlocks A B Bᴴ D).PosSemidef) (hT : T.PosSemidef) :
+    A.det * T.det ≤ (fromBlocks A B Bᴴ (D + T)).det := by
+  have hA : A.PosSemidef := by simpa using h.toBlocks₁₁
+  have hsum : (fromBlocks A B Bᴴ (D + T)).PosSemidef := by
+    simpa [fromBlocks_add] using h.add (PosSemidef.zero.fromBlocks_zero_zero hT)
+  by_cases hdet : A.det = 0
+  · rw [hdet, zero_mul]
+    exact hsum.det_nonneg
+  have hA' : A.PosDef := hA.posDef_iff_det_ne_zero.2 hdet
+  cases hA'.isUnit.nonempty_invertible
+  have hS : (D - Bᴴ * A⁻¹ * B).PosSemidef := (PosDef.fromBlocks₁₁ _ _ hA').1 h
+  rw [det_fromBlocks₁₁, invOf_eq_nonsing_inv]
+  refine mul_le_mul_of_nonneg_left ?_ hA.det_nonneg
+  rw [add_sub_right_comm, add_comm]
+  exact hT.det_le_det_add hS
+
 /-- **Fischer's inequality** for a `2 × 2` block positive-semidefinite matrix over `ℝ` or `ℂ`:
 `z.det ≤ z.toBlocks₁₁.det * z.toBlocks₂₂.det`. -/
 theorem PosSemidef.det_le_det_toBlocks {z : Matrix (m ⊕ n) (m ⊕ n) 𝕜} (hz : z.PosSemidef) :
     z.det ≤ z.toBlocks₁₁.det * z.toBlocks₂₂.det := by
-  have hblk : fromBlocks z.toBlocks₁₁ z.toBlocks₁₂ z.toBlocks₁₂ᴴ z.toBlocks₂₂ = z := by
-    ext (i | i) (j | j) <;>
-      simp [hz.isHermitian.apply, Matrix.toBlocks₁₁, Matrix.toBlocks₁₂, Matrix.toBlocks₂₂]
+  have hblk := hz.isHermitian.fromBlocks_toBlocks
   rw [← hblk] at hz ⊢
   exact hz.det_fromBlocks_le
 
@@ -188,15 +226,6 @@ theorem PosSemidef.det_toBlock_le_mul {z : Matrix n n 𝕜} (hz : z.PosSemidef)
     ext i j; simp [σ, Matrix.toBlocks₂₂, subtypeOrEquiv_symm_inr]
   rw [← det_reindex_self σ (z.toBlock r r), ← h1, ← h2]
   exact hre.det_le_det_toBlocks
-
-omit [Fintype m] [DecidableEq m] in
-/-- **Hadamard's determinant inequality** for positive-semidefinite matrices over `ℝ` or `ℂ`:
-`z.det ≤ ∏ i, z i i`. -/
-theorem PosSemidef.det_le_prod_diag {z : Matrix n n 𝕜} (hz : z.PosSemidef) :
-    z.det ≤ ∏ i : n, z i i := by
-  obtain ⟨v, rfl⟩ := Matrix.posSemidef_iff_exists_eq_gram.mp hz
-  simpa only [Matrix.gram_apply, inner_self_eq_norm_sq_to_K] using
-    Matrix.det_gram_le_prod_norm_sq v
 
 /-- Norm form of `Matrix.PosSemidef.det_le_det_toBlocks`:
 `‖z.det‖ ≤ ‖z.toBlocks₁₁.det‖ * ‖z.toBlocks₂₂.det‖`. -/

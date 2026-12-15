@@ -356,11 +356,8 @@ theorem IsModular.isCompl_orthogonal (ha : a ∈ nonZeroDivisors R)
     exact forall₂_congr fun n _ ↦ by
       rw [mul_comm, mul_right_mem_nonZeroDivisors_eq_zero_iff ha]
   rw [horth]
-  have hflip : B'.flip.restrict S = C.flip := by
-    rw [hCB]
-    ext x y
-    simp [restrict_apply]
-  exact B'.isCompl_orthogonal_of_flip_restrict_bijective S (hflip ▸ hCp.bijective_right)
+  rw [hCB] at hCp
+  exact B'.isCompl_orthogonal_of_flip_restrict_bijective S hCp.bijective_right
 
 /-- **A Gram matrix `a` times a matrix of unit determinant gives a modular form.** If the Gram
 matrix of `B` in a finite basis is `a` times a matrix of unit determinant, then `B` is
@@ -529,7 +526,7 @@ theorem exists_basis_toMatrix_mul_eq_of_isInternal [Module.Free R M] [Module.Fin
     rcases (hle i).lt_or_eq with hij | hij
     · exact ((h2.trans (dvd_pow_self π (by omega)))).mul_right _
     · -- A summand of scale `π ^ j` is even, and so is the inverse of its rescaled Gram matrix.
-      refine dvd_mul_of_dvd_right ((hUs i).two_dvd_inv_apply_self (hUdet i) (fun a ↦ ?_) a) _
+      refine dvd_mul_of_dvd_right ((hUs i).two_dvd_inv_apply_self (fun a ↦ ?_) a) _
       obtain ⟨c, hc⟩ := heven i hij (d i a) (d i a).property
       refine ⟨c, (mul_cancel_left_mem_nonZeroDivisors (pow_mem hπ' (e i))).mp ?_⟩
       simp only [U, toMatrix_apply]

@@ -7,9 +7,13 @@ module
 
 public import Mathlib.Analysis.Normed.Affine.AddTorsorBases
 import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
+import Mathlib.Analysis.Convex.Topology
+import Mathlib.Analysis.Normed.Affine.Isometry
 public import Mathlib.LinearAlgebra.AffineSpace.Simplex.Basic
 public import Mathlib.Topology.MetricSpace.Pseudo.Defs
+public import Mathlib.Topology.Sets.Opens
 import Mathlib.Tactic.FinCases
+import TauCeti.LinearAlgebra.AffineSpace.Simplex.AffineBasis
 
 /-!
 # Metric and topological facts about simplices
@@ -34,6 +38,8 @@ topologically, with Mathlib's barycentric `Affine.Simplex.interior`.
   its vertices at most `δ`.
 * `Affine.Simplex.interior_closedInterior`: the topological interior of a full-dimensional closed
   simplex of positive dimension is its open simplex.
+* Closed facets of a simplex spanning the ambient affine space lie in the frontier of its
+  topological interior; the interior of any closed simplex is bounded.
 -/
 
 public section
@@ -73,8 +79,8 @@ affine space is the open simplex. In dimension `0` the closed simplex is the who
 while the open simplex is empty, so the dimension is assumed positive. -/
 theorem interior_closedInterior {n : ℕ} [NeZero n] (s : Simplex ℝ P n)
     (hs : affineSpan ℝ (range s.points) = ⊤) : interior s.closedInterior = s.interior := by
-  let b : AffineBasis (Fin (n + 1)) ℝ P := ⟨s.points, s.independent, hs⟩
-  have hb : (⇑b : Fin (n + 1) → P) = s.points := rfl
+  let b := s.affineBasis hs
+  have hb : ⇑b = s.points := s.coe_affineBasis hs
   have : FiniteDimensional ℝ V := b.finiteDimensional
   -- Both sets are cut out by conditions on the barycentric coordinates of `b`.
   have hcoord (I : Set ℝ) : s.setInterior I = ⋂ i, b.coord i ⁻¹' I := by
@@ -85,5 +91,58 @@ theorem interior_closedInterior {n : ℕ} [NeZero n] (s : Simplex ℝ P n)
   rw [Simplex.closedInterior, Simplex.interior, hcoord, hcoord, interior_iInter_of_finite]
   simp_rw [← (isOpenMap_barycentric_coord b _).preimage_interior_eq_interior_preimage
     (continuous_barycentric_coord b _), interior_Icc]
+
+/-- The open cell of a simplex: the topological interior of the closed simplex, as an open set. -/
+def cellOpen {n : ℕ} (K : Simplex ℝ P n) : TopologicalSpace.Opens P :=
+  ⟨interior K.closedInterior, isOpen_interior⟩
+
+/-- The underlying set of the open cell. -/
+@[simp]
+theorem coe_cellOpen {n : ℕ} (K : Simplex ℝ P n) :
+    (K.cellOpen : Set P) = interior K.closedInterior :=
+  (rfl)
+
+/-- The topological interior of a closed simplex is bounded. -/
+theorem isBounded_interior_closedInterior {n : ℕ} (K : Simplex ℝ P n) :
+    Bornology.IsBounded (interior K.closedInterior) :=
+  K.isCompact_closedInterior.isBounded.subset interior_subset
+
+/-- Every closed facet of a simplex spanning the ambient affine space lies in the frontier of
+the topological interior of the closed simplex. -/
+theorem closedInterior_faceOpposite_subset_frontier_interior_closedInterior {n : ℕ}
+    (K : Simplex ℝ P (n + 1)) (hK : affineSpan ℝ (range K.points) = ⊤)
+    (i : Fin (n + 2)) :
+    (K.faceOpposite i).closedInterior ⊆ frontier (interior K.closedInterior) := by
+  let e := (AffineIsometryEquiv.vaddConst ℝ (K.points 0)).symm
+  let f := e.toAffineEquiv.toAffineMap
+  have hf : Function.Injective f := e.injective
+  let L := K.map f hf
+  have hL : affineSpan ℝ (range L.points) = ⊤ := by
+    dsimp only [L]
+    rw [Simplex.map_points, range_comp]
+    exact f.span_eq_top_of_surjective e.surjective hK
+  have : FiniteDimensional ℝ V := (L.affineBasis hL).finiteDimensional
+  have hne : (interior L.closedInterior).Nonempty := by
+    rw [← L.convexHull_eq_closedInterior, interior_convexHull_nonempty_iff_affineSpan_eq_top]
+    exact hL
+  have hconv : Convex ℝ L.closedInterior := by
+    rw [← L.convexHull_eq_closedInterior]
+    exact convex_convexHull ℝ _
+  have hsub : (L.faceOpposite i).closedInterior ⊆ frontier (interior L.closedInterior) := by
+    rw [isOpen_interior.frontier_eq,
+      hconv.closure_interior_eq_closure_of_nonempty_interior hne,
+      L.isCompact_closedInterior.isClosed.closure_eq,
+      L.interior_closedInterior hL, L.closedInterior_sdiff_interior]
+    exact subset_iUnion (fun j ↦ (L.faceOpposite j).closedInterior) i
+  apply (image_subset_image_iff e.injective).mp
+  rw [← AffineIsometryEquiv.coe_toHomeomorph e]
+  rw [e.toHomeomorph.image_frontier, e.toHomeomorph.image_interior]
+  have hfe : ⇑f = ⇑e := by
+    dsimp only [f]
+    rw [AffineEquiv.coe_toAffineMap, AffineIsometryEquiv.coe_toAffineEquiv]
+  rw [AffineIsometryEquiv.coe_toHomeomorph, ← hfe]
+  rw [← K.closedInterior_map hf,
+    ← (K.faceOpposite i).closedInterior_map hf]
+  exact hsub
 
 end Affine.Simplex

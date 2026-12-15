@@ -16,15 +16,20 @@ import TauCeti.Order.Hom.PowersetCard
 /-!
 # Triples spanning an odd number of edges
 
-For a graph `G` on a finite vertex type, `G.oddTripleFinset` is the set of three-element
-vertex sets spanning an odd number of edges of `G`. Reading `G` as a binary one-cochain on the
-full simplex on its vertices, these are the two-dimensional faces of the simplex on which the
-coboundary is nonzero, so its cardinality is the size of the coboundary of `G`. They need not
-be triangles of `G` in the sense of `G.cliqueFinset 3`: a triple spanning a single edge is odd.
+`G.oddTripleSet` is the set of three-element vertex sets spanning an odd number of edges of `G`;
+on a finite vertex type, `G.oddTripleFinset` enumerates this set. Reading `G` as a binary
+one-cochain on the full simplex on its vertices, these are the two-dimensional faces on which the
+coboundary is nonzero. Their number is the size of the coboundary of `G`. They need not be triangles
+of `G` in the sense of `G.cliqueFinset 3`: a triple spanning a single edge is odd.
 On a linearly ordered vertex type,
 `SimpleGraph.card_filter_lt_xor_adj_triple_eq_card_powersetCard_three_odd` identifies these
 three-element sets bijectively with the strictly increasing triples `(u, v, w)` satisfying
 `Xor (G.Adj u v) (Xor (G.Adj v w) (G.Adj w u))`.
+
+For any vertex type, `SimpleGraph.sum_powersetCard_ncard_edgeSet_inter_sym2` counts edges
+spanned by the `k`-element subsets of a finite vertex set `s`: each edge spanned by `s` is
+counted `(#s - 2).choose (k - 2)` times. On the whole of a finite vertex type at `k = 3`,
+this gives the factor `card V - 2` for triples.
 
 `SimpleGraph.isTwoGraph_oddTripleFinset` proves `Finset.IsTwoGraph` for the odd triples of a graph
 using `SimpleGraph.sum_powersetCard_three_card_edgeFinset_inter_sym2`, a local double count of
@@ -47,27 +52,77 @@ open Finset
 
 namespace SimpleGraph
 
+/-- Counting incidences between edges and `k`-element subsets of `s`: each edge spanned by
+`s` lies in `(#s - 2).choose (k - 2)` such subsets when `2 ≤ k`. -/
+theorem sum_powersetCard_ncard_edgeSet_inter_sym2 {V : Type*} (G : SimpleGraph V) (s : Finset V)
+    {k : ℕ} (hk : 2 ≤ k) :
+    ∑ t ∈ s.powersetCard k, (G.edgeSet ∩ (t : Set V).sym2).ncard =
+      (#s - 2).choose (k - 2) * (G.edgeSet ∩ (s : Set V).sym2).ncard := by
+  classical
+  let edges (t : Finset V) := t.sym2.filter (· ∈ G.edgeSet)
+  have hcard (t : Finset V) : (G.edgeSet ∩ (t : Set V).sym2).ncard = #(edges t) := by
+    have hcoe : (G.edgeSet ∩ (t : Set V).sym2) = (edges t : Set (Sym2 V)) := by
+      ext e
+      simp only [edges, mem_coe, mem_filter, Set.mem_inter_iff, ← coe_sym2, and_comm]
+    rw [hcoe, Set.ncard_coe_finset]
+  have hAbove (t : Finset V) (ht : t ∈ s.powersetCard k) :
+      (edges s).bipartiteAbove (fun t e => e ∈ t.sym2) t = edges t := by
+    have hts : t.sym2 ⊆ s.sym2 := sym2_mono (mem_powersetCard.mp ht).1
+    ext e
+    simp only [mem_bipartiteAbove, edges, mem_filter]
+    exact ⟨fun ⟨⟨_, he⟩, ht⟩ => ⟨ht, he⟩, fun ⟨ht, he⟩ => ⟨⟨hts ht, he⟩, ht⟩⟩
+  have hBelow (e : Sym2 V) (he : e ∈ edges s) :
+      #((s.powersetCard k).bipartiteBelow (fun t e => e ∈ t.sym2) e) =
+        (#s - 2).choose (k - 2) := by
+    obtain ⟨hes, heG⟩ := mem_filter.mp he
+    have he2 : #e.toFinset = 2 :=
+      Sym2.card_toFinset_of_not_isDiag e (G.not_isDiag_of_mem_edgeSet heG)
+    have hmem {t : Finset V} : e ∈ t.sym2 ↔ e.toFinset ⊆ t := by
+      simp only [mem_sym2_iff, subset_iff, Sym2.mem_toFinset]
+    have hsub : (s.powersetCard k).bipartiteBelow (fun t e => e ∈ t.sym2) e =
+        (s.powersetCard k).filter (e.toFinset ⊆ ·) := by
+      ext t
+      simp only [mem_bipartiteBelow, mem_filter, hmem]
+    have heSub : e.toFinset ⊆ s := hmem.mp hes
+    have hek : #e.toFinset ≤ k := by simpa only [he2] using hk
+    rw [hsub, card_filter_powersetCard_subset _ _ _ heSub hek, he2]
+  simp only [hcard]
+  calc
+    (∑ t ∈ s.powersetCard k, #(edges t)) =
+        ∑ t ∈ s.powersetCard k, #((edges s).bipartiteAbove (fun t e => e ∈ t.sym2) t) :=
+      sum_congr rfl fun t ht => congrArg card (hAbove t ht).symm
+    _ = ∑ e ∈ edges s, #((s.powersetCard k).bipartiteBelow (fun t e => e ∈ t.sym2) e) := by
+      exact sum_card_bipartiteAbove_eq_sum_card_bipartiteBelow
+        (s := s.powersetCard k) (t := edges s) (fun t e => e ∈ t.sym2)
+    _ = ∑ _ ∈ edges s, (#s - 2).choose (k - 2) := sum_congr rfl hBelow
+    _ = #(edges s) * (#s - 2).choose (k - 2) := sum_const _
+    _ = (#s - 2).choose (k - 2) * #(edges s) := Nat.mul_comm _ _
+
+/-- The three-element vertex sets spanning an odd number of edges of `G`. -/
+def oddTripleSet {V : Type*} (G : SimpleGraph V) : Set (Finset V) :=
+  {t | t.card = 3 ∧ Odd (G.edgeSet ∩ (t : Set V).sym2).ncard}
+
+/-- Membership in `G.oddTripleSet` is the size-three and odd edge-count condition. -/
+@[simp, grind =]
+theorem mem_oddTripleSet {V : Type*} {G : SimpleGraph V} {t : Finset V} :
+    t ∈ G.oddTripleSet ↔ t.card = 3 ∧ Odd (G.edgeSet ∩ (t : Set V).sym2).ncard := Iff.rfl
 section DecidableEq
 
-variable {V : Type*} [DecidableEq V]
-
-section EdgeSet
-
-variable {G : SimpleGraph V} [Fintype G.edgeSet]
+variable {V : Type*} [DecidableEq V] {G : SimpleGraph V}
 
 /-- The edges spanned by three distinct vertices are counted pair by pair. -/
-theorem card_edgeFinset_inter_sym2_triple [DecidableRel G.Adj] {a b c : V} (hab : a ≠ b)
+theorem ncard_edgeSet_inter_sym2_triple [DecidableRel G.Adj] {a b c : V} (hab : a ≠ b)
     (hac : a ≠ c) (hbc : b ≠ c) :
-    #(G.edgeFinset ∩ ({a, b, c} : Finset V).sym2) =
+    (G.edgeSet ∩ (({a, b, c} : Finset V) : Set V).sym2).ncard =
       (if G.Adj a b then 1 else 0) + (if G.Adj a c then 1 else 0) +
         (if G.Adj b c then 1 else 0) := by
-  have h : G.edgeFinset ∩ ({a, b, c} : Finset V).sym2 =
-      ({s(a, b), s(a, c), s(b, c)} : Finset (Sym2 V)).filter (· ∈ G.edgeSet) := by
+  have h : G.edgeSet ∩ (({a, b, c} : Finset V) : Set V).sym2 =
+      ↑(({s(a, b), s(a, c), s(b, c)} : Finset (Sym2 V)).filter (· ∈ G.edgeSet)) := by
     ext e
     induction e using Sym2.ind with
     | _ x y =>
-      simp only [mem_inter, mem_edgeFinset, mem_sym2_iff, Sym2.mem_iff, mem_filter,
-        mem_insert, mem_singleton, mem_edgeSet, Sym2.eq_iff]
+      simp only [Set.mem_inter_iff, ← coe_sym2, mem_coe, mem_sym2_iff, Sym2.mem_iff,
+        mem_filter, mem_insert, mem_singleton, mem_edgeSet, Sym2.eq_iff]
       constructor
       · rintro ⟨hxy, hx⟩
         have hx' := hx x (Or.inl rfl)
@@ -75,10 +130,53 @@ theorem card_edgeFinset_inter_sym2_triple [DecidableRel G.Adj] {a b c : V} (hab 
         refine ⟨?_, hxy⟩
         rcases hx' with rfl | rfl | rfl <;> rcases hy' with rfl | rfl | rfl <;> simp_all
       · grind
-  rw [h, card_filter, sum_insert, sum_insert, sum_singleton]
+  rw [h, Set.ncard_coe_finset, card_filter]
+  rw [sum_insert, sum_insert, sum_singleton]
   · simp [add_assoc]
   · simp [hab, hbc.symm]
   · simp [hbc, hab.symm, hac]
+
+/-- Three vertices form an odd triple exactly when an odd number of the three pairs are
+adjacent. If two of the vertices coincide, both sides are false. -/
+@[simp 1100, grind =]
+theorem triple_mem_oddTripleSet_iff {a b c : V} :
+    {a, b, c} ∈ G.oddTripleSet ↔ Xor (G.Adj a b) (Xor (G.Adj a c) (G.Adj b c)) := by
+  classical
+  by_cases h : a ≠ b ∧ a ≠ c ∧ b ≠ c
+  · obtain ⟨hab, hac, hbc⟩ := h
+    rw [mem_oddTripleSet, ncard_edgeSet_inter_sym2_triple hab hac hbc]
+    have h3 : #({a, b, c} : Finset V) = 3 := card_eq_three.mpr ⟨a, b, c, hab, hac, hbc, rfl⟩
+    by_cases h₁ : G.Adj a b <;> by_cases h₂ : G.Adj a c <;> by_cases h₃ : G.Adj b c <;>
+      simp [h₁, h₂, h₃, h3, xor_def, Nat.odd_iff]
+  · simp only [not_and_or, not_not] at h
+    have hlt : #({a, b, c} : Finset V) < 3 := by
+      rcases h with rfl | rfl | rfl
+      · rw [card_insert_of_mem (by simp)]
+        exact card_le_two.trans_lt (by omega)
+      · rw [card_insert_of_mem (by simp)]
+        exact card_le_two.trans_lt (by omega)
+      · rw [insert_eq_of_mem (mem_singleton_self b)]
+        exact card_le_two.trans_lt (by omega)
+    rw [mem_oddTripleSet, iff_false_intro fun h3 : _ ∧ _ => hlt.ne h3.1]
+    rcases h with rfl | rfl | rfl <;> simp [G.adj_comm, xor_def]
+
+/-- The number of edges spanned by `t` can be computed using the finite edge set. -/
+@[simp]
+theorem ncard_edgeSet_inter_sym2 (G : SimpleGraph V) [Fintype G.edgeSet] (t : Finset V) :
+    (G.edgeSet ∩ (t : Set V).sym2).ncard = #(G.edgeFinset ∩ t.sym2) := by
+  rw [← coe_edgeFinset, ← coe_sym2, ← coe_inter, Set.ncard_coe_finset]
+
+section EdgeSet
+
+variable [Fintype G.edgeSet]
+
+/-- The edges spanned by three distinct vertices are counted pair by pair. -/
+theorem card_edgeFinset_inter_sym2_triple [DecidableRel G.Adj] {a b c : V} (hab : a ≠ b)
+    (hac : a ≠ c) (hbc : b ≠ c) :
+    #(G.edgeFinset ∩ ({a, b, c} : Finset V).sym2) =
+      (if G.Adj a b then 1 else 0) + (if G.Adj a c then 1 else 0) +
+        (if G.Adj b c then 1 else 0) := by
+  simpa only [ncard_edgeSet_inter_sym2] using G.ncard_edgeSet_inter_sym2_triple hab hac hbc
 
 /-- Each edge spanned by `s` lies in `#s - 2` triples of `s`, so summing the edge counts over
 these triples counts every edge spanned by `s` that many times. -/
@@ -86,26 +184,12 @@ theorem sum_powersetCard_three_card_edgeFinset_inter_sym2 (G : SimpleGraph V)
     [Fintype G.edgeSet] (s : Finset V) :
     ∑ t ∈ s.powersetCard 3, #(G.edgeFinset ∩ t.sym2) =
       (#s - 2) * #(G.edgeFinset ∩ s.sym2) := by
-  have hcount :
-      ∑ t ∈ s.powersetCard 3, #(G.edgeFinset ∩ t.sym2) =
-        ∑ e ∈ G.edgeFinset ∩ s.sym2, #{t ∈ s.powersetCard 3 | e ∈ t.sym2} := by
-    have h := sum_card_bipartiteAbove_eq_sum_card_bipartiteBelow
-      (s := s.powersetCard 3) (t := G.edgeFinset ∩ s.sym2) (r := fun t e => e ∈ t.sym2)
-    simp only [bipartiteAbove, bipartiteBelow, filter_mem_eq_inter] at h
-    rw [← h]
-    refine sum_congr rfl fun t ht => ?_
-    have hsub : t.sym2 ⊆ s.sym2 := sym2_mono (mem_powersetCard.mp ht).1
-    rw [inter_assoc, inter_eq_right.mpr hsub]
-  rw [hcount, mul_comm, ← smul_eq_mul, ← sum_const]
-  refine sum_congr rfl fun e he => ?_
-  have he2 : #e.toFinset = 2 :=
-    Sym2.card_toFinset_of_not_isDiag e
-      (G.not_isDiag_of_mem_edgeSet (mem_edgeFinset.mp (mem_inter.mp he).1))
-  have hmem (t : Finset V) : e ∈ t.sym2 ↔ e.toFinset ⊆ t := by
-    simp only [mem_sym2_iff, subset_iff, Sym2.mem_toFinset]
-  have hes : e.toFinset ⊆ s := (hmem s).mp (mem_inter.mp he).2
-  simp only [hmem, card_filter_powersetCard_subset _ _ 3 hes (he2 ▸ by decide),
-    he2, Nat.reduceSub, Nat.choose_one_right]
+  calc
+    _ = ∑ t ∈ s.powersetCard 3, (G.edgeSet ∩ (t : Set V).sym2).ncard :=
+      sum_congr rfl fun t _ => (G.ncard_edgeSet_inter_sym2 t).symm
+    _ = _ := by
+      rw [G.sum_powersetCard_ncard_edgeSet_inter_sym2 s (by decide), ncard_edgeSet_inter_sym2,
+        Nat.choose_one_right]
 
 variable [Fintype V]
 
@@ -150,28 +234,51 @@ theorem isTwoGraph_oddTripleFinset (G : SimpleGraph V) [DecidableRel G.Adj] :
     G.sum_powersetCard_three_card_edgeFinset_inter_sym2, hs]
   exact even_two_mul _
 
-/-- Three vertices span an odd number of edges exactly when an odd number of the three pairs
-are adjacent. If two of the vertices coincide, both sides are false. -/
+/-- Coercing the finite collection of odd triples gives the set of odd triples. -/
+@[simp, norm_cast]
+theorem coe_oddTripleFinset : (G.oddTripleFinset : Set (Finset V)) = G.oddTripleSet := by
+  ext t
+  simp only [mem_coe, mem_oddTripleFinset, mem_oddTripleSet, ncard_edgeSet_inter_sym2]
+
+/-- Three vertices form a member of `G.oddTripleFinset` exactly when an odd number of the
+three pairs are adjacent. If two of the vertices coincide, both sides are false. -/
 @[simp 1100, grind =]
 theorem triple_mem_oddTripleFinset_iff {a b c : V} :
     {a, b, c} ∈ G.oddTripleFinset ↔ Xor (G.Adj a b) (Xor (G.Adj a c) (G.Adj b c)) := by
-  by_cases h : a ≠ b ∧ a ≠ c ∧ b ≠ c
-  · obtain ⟨hab, hac, hbc⟩ := h
-    rw [mem_oddTripleFinset, card_edgeFinset_inter_sym2_triple hab hac hbc]
-    have h3 : #({a, b, c} : Finset V) = 3 := card_eq_three.mpr ⟨a, b, c, hab, hac, hbc, rfl⟩
-    by_cases h₁ : G.Adj a b <;> by_cases h₂ : G.Adj a c <;> by_cases h₃ : G.Adj b c <;>
-      simp [h₁, h₂, h₃, h3, xor_def, Nat.odd_iff]
-  · simp only [not_and_or, not_not] at h
-    have hlt : #({a, b, c} : Finset V) < 3 := by
-      rcases h with rfl | rfl | rfl
-      · rw [card_insert_of_mem (by simp)]
-        exact card_le_two.trans_lt (by omega)
-      · rw [card_insert_of_mem (by simp)]
-        exact card_le_two.trans_lt (by omega)
-      · rw [insert_eq_of_mem (mem_singleton_self b)]
-        exact card_le_two.trans_lt (by omega)
-    rw [mem_oddTripleFinset, iff_false_intro fun h3 : _ ∧ _ => hlt.ne h3.1]
-    rcases h with rfl | rfl | rfl <;> simp [G.adj_comm, xor_def]
+  rw [← mem_coe, coe_oddTripleFinset, triple_mem_oddTripleSet_iff]
+
+omit [DecidableEq V] in
+/-- The odd triples containing two distinct vertices `a` and `b` are the triples `{a, b, c}`
+with an odd number of edges, one for each such third vertex `c`. -/
+theorem ncard_sep_oddTripleSet_mem_and_mem {a b : V} (hab : a ≠ b) :
+    {t ∈ G.oddTripleSet | a ∈ t ∧ b ∈ t}.ncard =
+      #{c | Xor (G.Adj a b) (Xor (G.Adj a c) (G.Adj b c))} := by
+  classical
+  have hne {c : V} (hc : Xor (G.Adj a b) (Xor (G.Adj a c) (G.Adj b c))) : c ≠ a ∧ c ≠ b := by
+    constructor <;> rintro rfl <;> simp [G.adj_comm, xor_def] at hc
+  have h : {t ∈ G.oddTripleSet | a ∈ t ∧ b ∈ t} =
+      (({c | Xor (G.Adj a b) (Xor (G.Adj a c) (G.Adj b c))} : Finset V).image
+        fun c ↦ {a, b, c} : Finset (Finset V)) := by
+    ext t
+    simp only [Set.mem_ofPred_eq, coe_image, coe_filter, mem_univ, true_and, Set.mem_image]
+    constructor
+    · rintro ⟨ht, ha, hb⟩
+      have hb' : b ∈ t.erase a := mem_erase.mpr ⟨hab.symm, hb⟩
+      have hc : #((t.erase a).erase b) = 1 := by
+        rw [card_erase_of_mem hb', card_erase_of_mem ha, (mem_oddTripleSet.mp ht).1]
+      obtain ⟨c, hc⟩ := card_eq_one.mp hc
+      have ht' : t = {a, b, c} := by rw [← hc, insert_erase hb', insert_erase ha]
+      exact ⟨c, triple_mem_oddTripleSet_iff.mp (ht' ▸ ht), ht'.symm⟩
+    · rintro ⟨c, hc, rfl⟩
+      exact ⟨triple_mem_oddTripleSet_iff.mpr hc, by simp, by simp⟩
+  rw [h, Set.ncard_coe_finset, card_image_of_injOn]
+  intro c hc c' hc' hcc'
+  have hc := hne (mem_filter.mp hc).2
+  have hc' := hne (mem_filter.mp hc').2
+  have hcc' : ({a, b, c} : Finset V) = {a, b, c'} := hcc'
+  have hmem : c ∈ ({a, b, c'} : Finset V) := hcc' ▸ by simp
+  simp only [mem_insert, mem_singleton] at hmem
+  tauto
 
 variable (G)
 

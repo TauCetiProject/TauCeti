@@ -130,6 +130,30 @@ def ordinaryMatesDoubleIso :
   (ordinaryLeftAdjointDoubleCategory B).transportIso
     (ordinaryLeftAdjointDoubleCategory.mateCellEquiv B)
 
+@[simp]
+theorem ordinaryMatesDoubleIso_hom_obj (a : B) :
+    (ordinaryMatesDoubleIso B).hom.obj a = a := (rfl)
+
+@[simp]
+theorem ordinaryMatesDoubleIso_hom_hMap {a b : B} (p : a ⟶ b) :
+    (ordinaryMatesDoubleIso B).hom.hMap p = p := (rfl)
+
+@[simp]
+theorem ordinaryMatesDoubleIso_hom_vMap {a b : B} (l : Adj.Hom a b) :
+    (ordinaryMatesDoubleIso B).hom.vMap l = l := (rfl)
+
+@[simp]
+theorem ordinaryMatesDoubleIso_inv_obj (a : B) :
+    (ordinaryMatesDoubleIso B).inv.obj a = a := (rfl)
+
+@[simp]
+theorem ordinaryMatesDoubleIso_inv_hMap {a b : B} (p : a ⟶ b) :
+    (ordinaryMatesDoubleIso B).inv.hMap p = p := (rfl)
+
+@[simp]
+theorem ordinaryMatesDoubleIso_inv_vMap {a b : B} (l : Adj.Hom a b) :
+    (ordinaryMatesDoubleIso B).inv.vMap l = l := (rfl)
+
 namespace ordinaryRightAdjointDoubleCategory
 
 variable {B} {a b c d : B} {p : a ⟶ b} {q : c ⟶ d}
@@ -145,6 +169,103 @@ theorem mates_inv_map (β : (ordinaryRightAdjointDoubleCategory B).Cell p q l r)
     (ordinaryMatesDoubleIso B).inv.map β =
       (ordinaryLeftAdjointDoubleCategory.cellEquiv p q l r).symm
         ((mateEquiv l.adj r.adj).symm β) := (rfl)
+
+/-- Applying the inverse ordinary mates functor after the forward one fixes each square. -/
+@[simp]
+theorem mates_inv_map_map (α : (ordinaryLeftAdjointDoubleCategory B).Cell p q l r) :
+    (ordinaryMatesDoubleIso B).inv.map ((ordinaryMatesDoubleIso B).hom.map α) = α :=
+  StrictDoubleCategory.transportIso_inv_map_hom_map (ordinaryLeftAdjointDoubleCategory B)
+    (ordinaryLeftAdjointDoubleCategory.mateCellEquiv B) α
+
+/-- Applying the forward ordinary mates functor after its inverse fixes each right-adjoint
+square. -/
+@[simp]
+theorem mates_map_inv_map (β : (ordinaryRightAdjointDoubleCategory B).Cell p q l r) :
+    (ordinaryMatesDoubleIso B).hom.map ((ordinaryMatesDoubleIso B).inv.map β) = β :=
+  StrictDoubleCategory.transportIso_hom_map_inv_map (ordinaryLeftAdjointDoubleCategory B)
+    (ordinaryLeftAdjointDoubleCategory.mateCellEquiv B) β
+
+/-- The ordinary mates isomorphism sends horizontal identity squares to right-adjoint
+horizontal identity squares without boundary casts. -/
+@[simp↓]
+theorem mates_map_hId (l : Adj.Hom a b) :
+    (ordinaryMatesDoubleIso B).hom.map ((ordinaryLeftAdjointDoubleCategory B).hId l) =
+      (ordinaryRightAdjointDoubleCategory B).hId l :=
+  StrictDoubleCategory.transportIso_hom_map_hId (ordinaryLeftAdjointDoubleCategory B)
+    (ordinaryLeftAdjointDoubleCategory.mateCellEquiv B) l
+
+/-- The ordinary mates isomorphism sends vertical identity squares to right-adjoint vertical
+identity squares without boundary casts. -/
+@[simp↓]
+theorem mates_map_vId (p : a ⟶ b) :
+    (ordinaryMatesDoubleIso B).hom.map ((ordinaryLeftAdjointDoubleCategory B).vId p) =
+      (ordinaryRightAdjointDoubleCategory B).vId p :=
+  StrictDoubleCategory.transportIso_hom_map_vId (ordinaryLeftAdjointDoubleCategory B)
+    (ordinaryLeftAdjointDoubleCategory.mateCellEquiv B) p
+
+/-- The ordinary mates isomorphism preserves horizontal pasting without boundary casts. -/
+@[simp↓]
+theorem mates_map_hComp {a b c d e f : B} {p : a ⟶ b} {q : b ⟶ c}
+    {r : d ⟶ e} {t : e ⟶ f} {l : Adj.Hom a d} {m : Adj.Hom b e} {n : Adj.Hom c f}
+    (α : (ordinaryLeftAdjointDoubleCategory B).Cell p r l m)
+    (β : (ordinaryLeftAdjointDoubleCategory B).Cell q t m n) :
+    (ordinaryMatesDoubleIso B).hom.map ((ordinaryLeftAdjointDoubleCategory B).hComp α β) =
+      (ordinaryRightAdjointDoubleCategory B).hComp
+        ((ordinaryMatesDoubleIso B).hom.map α) ((ordinaryMatesDoubleIso B).hom.map β) :=
+  StrictDoubleCategory.transportIso_hom_map_hComp (ordinaryLeftAdjointDoubleCategory B)
+    (ordinaryLeftAdjointDoubleCategory.mateCellEquiv B) α β
+
+/-- The ordinary mates isomorphism preserves vertical pasting without boundary casts. -/
+@[simp↓]
+theorem mates_map_vComp {a b c d e f : B} {p : a ⟶ b} {q : c ⟶ d} {r : e ⟶ f}
+    {l : Adj.Hom a c} {m : Adj.Hom b d} {n : Adj.Hom c e} {t : Adj.Hom d f}
+    (α : (ordinaryLeftAdjointDoubleCategory B).Cell p q l m)
+    (β : (ordinaryLeftAdjointDoubleCategory B).Cell q r n t) :
+    (ordinaryMatesDoubleIso B).hom.map ((ordinaryLeftAdjointDoubleCategory B).vComp α β) =
+      (ordinaryRightAdjointDoubleCategory B).vComp
+        ((ordinaryMatesDoubleIso B).hom.map α) ((ordinaryMatesDoubleIso B).hom.map β) :=
+  StrictDoubleCategory.transportIso_hom_map_vComp (ordinaryLeftAdjointDoubleCategory B)
+    (ordinaryLeftAdjointDoubleCategory.mateCellEquiv B) α β
+
+/-- The inverse ordinary mates isomorphism preserves horizontal identity squares without casts. -/
+@[simp↓]
+theorem mates_inv_map_hId (l : Adj.Hom a b) :
+    (ordinaryMatesDoubleIso B).inv.map ((ordinaryRightAdjointDoubleCategory B).hId l) =
+      (ordinaryLeftAdjointDoubleCategory B).hId l :=
+  StrictDoubleCategory.transportIso_inv_map_hId (ordinaryLeftAdjointDoubleCategory B)
+    (ordinaryLeftAdjointDoubleCategory.mateCellEquiv B) l
+
+/-- The inverse ordinary mates isomorphism preserves vertical identity squares without casts. -/
+@[simp↓]
+theorem mates_inv_map_vId (p : a ⟶ b) :
+    (ordinaryMatesDoubleIso B).inv.map ((ordinaryRightAdjointDoubleCategory B).vId p) =
+      (ordinaryLeftAdjointDoubleCategory B).vId p :=
+  StrictDoubleCategory.transportIso_inv_map_vId (ordinaryLeftAdjointDoubleCategory B)
+    (ordinaryLeftAdjointDoubleCategory.mateCellEquiv B) p
+
+/-- The inverse ordinary mates isomorphism preserves horizontal pasting without casts. -/
+@[simp↓]
+theorem mates_inv_map_hComp {a b c d e f : B} {p : a ⟶ b} {q : b ⟶ c}
+    {r : d ⟶ e} {t : e ⟶ f} {l : Adj.Hom a d} {m : Adj.Hom b e} {n : Adj.Hom c f}
+    (α : (ordinaryRightAdjointDoubleCategory B).Cell p r l m)
+    (β : (ordinaryRightAdjointDoubleCategory B).Cell q t m n) :
+    (ordinaryMatesDoubleIso B).inv.map ((ordinaryRightAdjointDoubleCategory B).hComp α β) =
+      (ordinaryLeftAdjointDoubleCategory B).hComp
+        ((ordinaryMatesDoubleIso B).inv.map α) ((ordinaryMatesDoubleIso B).inv.map β) :=
+  StrictDoubleCategory.transportIso_inv_map_hComp (ordinaryLeftAdjointDoubleCategory B)
+    (ordinaryLeftAdjointDoubleCategory.mateCellEquiv B) α β
+
+/-- The inverse ordinary mates isomorphism preserves vertical pasting without casts. -/
+@[simp↓]
+theorem mates_inv_map_vComp {a b c d e f : B} {p : a ⟶ b} {q : c ⟶ d} {r : e ⟶ f}
+    {l : Adj.Hom a c} {m : Adj.Hom b d} {n : Adj.Hom c e} {t : Adj.Hom d f}
+    (α : (ordinaryRightAdjointDoubleCategory B).Cell p q l m)
+    (β : (ordinaryRightAdjointDoubleCategory B).Cell q r n t) :
+    (ordinaryMatesDoubleIso B).inv.map ((ordinaryRightAdjointDoubleCategory B).vComp α β) =
+      (ordinaryLeftAdjointDoubleCategory B).vComp
+        ((ordinaryMatesDoubleIso B).inv.map α) ((ordinaryMatesDoubleIso B).inv.map β) :=
+  StrictDoubleCategory.transportIso_inv_map_vComp (ordinaryLeftAdjointDoubleCategory B)
+    (ordinaryLeftAdjointDoubleCategory.mateCellEquiv B) α β
 
 /-- Horizontal identities have the right and inverse left unitors of the right adjoint. -/
 @[simp]

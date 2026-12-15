@@ -9,9 +9,9 @@ public import TauCeti.Analysis.PDE.Vortex.EquationMap
 public import TauCeti.Analysis.PDE.Vortex.FramedGauge.FieldTopology
 public import TauCeti.Analysis.PDE.Vortex.Gauge.Sobolev
 public import TauCeti.Analysis.Sobolev.BesselPotential.Real
+public import TauCeti.MeasureTheory.Function.Lp.PiLp
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import TauCeti.Analysis.Sobolev.BesselPotential.Embedding
-import TauCeti.MeasureTheory.Function.Lp.PiLp
 
 /-!
 # The real chart of the framed vortex fields and the real vortex equation map
@@ -31,14 +31,16 @@ coordinates the vortex equation is a real-analytic map between real Hilbert spac
 `x_m + continuousRepField u` of `A_m^s` (`SobolevFieldSpace.ofRealSubRef`). This inverts the
 real coordinates `SobolevFieldSpace.realSubRef`, and both maps are continuous, so they form a
 homeomorphism `SobolevFieldSpace.realSubRefHomeomorph`. Above the threshold `s > n + 1`
-every field of `A_m^s` is moreover a `Cⁿ` map (`SobolevFieldSpace.contDiff`). The section of a
+every field of `A_m^s` is moreover a `Cⁿ` map (`SobolevFieldSpace.contDiff`), and the derivatives
+of order at most `n` of `continuousRepField u` are bounded by a constant times `‖u‖`
+(`exists_norm_iteratedFDeriv_continuousRepField_apply_le`). The section of a
 field is the reference section `α_m` plus a continuous real-linear function of its real coordinates
 with values in the bounded continuous functions (`SobolevFieldSpace.sectionBCF`), so it is
 Lipschitz in the real coordinates, uniformly on the plane
 (`SobolevFieldSpace.exists_forall_norm_sectionValue_sub_le_mul`). Likewise the whole field of real
 coordinates is a continuous real-linear function of them, with values in the bounded continuous
 functions (`continuousRepFieldBCF`) and, through its `L²` class, in `L²(ℂ; ℝ⁴)`
-(`continuousRepFieldLp`).
+(`continuousRepFieldLp`), which determines the coordinates (`continuousRepFieldLp_injective`).
 
 **The real equation map.** The vortex equation `∂bar_a α = 0`, `*iF_a = (1 - |α|²) / 8` is
 realized on complexified coordinates by the analytic map
@@ -53,12 +55,14 @@ the threshold for `C¹` fields, and this file shows:
   `C¹` field they represent;
 * their restrictions `realSobolevEquation f m hk : (H^(k+1)_ℝ)⁴ → (H^k_ℝ)³` and
   `realSobolevLinearizedEquation f m hk u` are a real-analytic map
-  (`contDiff_realSobolevEquation`) and its derivative (`hasFDerivAt_realSobolevEquation`);
+  (`contDiff_realSobolevEquation`) and its derivative (`hasFDerivAt_realSobolevEquation`), so the
+  linearized equation is real-analytic in `u` (`contDiff_realSobolevLinearizedEquation`);
 * the zeros of `realSobolevEquation` in the real chart are exactly the vortices of `A_m^(k+1)`
   (`realSobolevEquation_realSubRef_eq_zero_iff`);
 * the gauge-fixing row `sobolevGaugeAdjoint` also maps real coordinates to real values
   (`sobolevGaugeAdjoint_mem_realSubmodule`), with restriction
-  `realSobolevGaugeAdjoint f m hk u : (H^(k+1)_ℝ)⁴ → H^k_ℝ`;
+  `realSobolevGaugeAdjoint f m hk u : (H^(k+1)_ℝ)⁴ → H^k_ℝ`, real-analytic in `u`
+  (`contDiff_realSobolevGaugeAdjoint`);
 * at the real coordinates of a field `x`, the continuous representatives of the real gauge-fixing
   row and of the real linearized equation applied to `v` are `d₀*` and `d₁` at `x` of the field
   `continuousRepField v` of continuous representatives of `v`
@@ -132,6 +136,20 @@ theorem contDiff_continuousRepField {n : ℕ} (hs : n + 1 < s) {h : 0 ≤ s}
     simpa only [continuousRepField_apply] using
       contDiff_continuousRep (finrank_real_complex_add_two_mul_lt_two_mul hs) (u j)
 
+/-- **The quantitative Sobolev embedding of real coordinates into `Cᵏ`.** Above the threshold
+`s > k + 1` there is a constant `C` such that the derivatives of order at most `k` of every
+coordinate of the field of continuous representatives of `u ∈ (H^s_ℝ)⁴` are bounded by
+`C ‖u‖`. -/
+theorem exists_norm_iteratedFDeriv_continuousRepField_apply_le {k : ℕ} (hs : k + 1 < s)
+    {h : 0 ≤ s} :
+    ∃ C, 0 ≤ C ∧ ∀ (u : Fin 4 → realSubmodule ℂ h) (i : Fin 4) (l : ℕ), l ≤ k → ∀ z,
+      ‖iteratedFDeriv ℝ l (fun z ↦ continuousRepField u z i) z‖ ≤ C * ‖u‖ := by
+  obtain ⟨C, hC, hbound⟩ := exists_norm_iteratedFDeriv_continuousRep_le (h := h)
+    (finrank_real_complex_add_two_mul_lt_two_mul hs)
+  refine ⟨C, hC, fun u i l hl z ↦ ?_⟩
+  simp only [continuousRepField_apply]
+  exact (hbound (u i) l hl z).trans (by gcongr; exact norm_le_pi_norm u i)
+
 /-- For `s > 1`, real coordinates are determined by their field of continuous representatives. -/
 theorem continuousRepField_injective (hs : 1 < s) {h : 0 ≤ s} :
     Function.Injective (continuousRepField (h := h)) := by
@@ -194,17 +212,43 @@ def continuousRepFieldLp (h : 0 ≤ s) :
       ((((inclusionLp h).restrictScalars ℝ).comp (realSubmodule ℂ h).subtypeL).comp
         (ContinuousLinearMap.proj j)))
 
+/-- The `j`-th coordinate of `continuousRepFieldLp h u` is the `L²` class of the real part of
+`u j`. -/
+@[simp]
+theorem piLpEquiv_continuousRepFieldLp_apply (u : Fin 4 → realSubmodule ℂ h) (j : Fin 4) :
+    Lp.piLpEquiv 2 ℝ (fun _ : Fin 4 ↦ ℝ) volume (continuousRepFieldLp h u) j =
+      reCLM.compLpL 2 volume (inclusionLp h (u j : H^{s}(ℂ))) := by
+  simp [continuousRepFieldLp]
+
 /-- For `s > 1`, the `L²` class `continuousRepFieldLp h u` is represented by the field of
 continuous representatives of `u`. -/
 theorem coeFn_continuousRepFieldLp (hs : 1 < s) (u : Fin 4 → realSubmodule ℂ h) :
     continuousRepFieldLp h u =ᵐ[volume] continuousRepField u := by
-  filter_upwards [Lp.coeFn_piLpEquiv_symm (𝕜 := ℝ) (WithLp.toLp 2 fun j : Fin 4 ↦
-      reCLM.compLpL 2 volume (inclusionLp h (u j : H^{s}(ℂ)))),
+  filter_upwards [ae_all_iff.2 fun j ↦ Lp.coeFn_piLpEquiv_apply (𝕜 := ℝ)
+      (continuousRepFieldLp h u) j,
     ae_all_iff.2 fun j ↦ (reCLM.coeFn_compLpL (μ := volume) (p := 2)
       (inclusionLp h (u j : H^{s}(ℂ)))).and (coeFn_inclusionLp_ae_eq_continuousRepField hs u j)]
     with z h₁ h₂
   ext j
-  simp [continuousRepFieldLp, h₁, (h₂ j).1, (h₂ j).2]
+  simp [← h₁ j, (h₂ j).1, (h₂ j).2]
+
+/-- Real coordinates are determined by the `L²` class of their field of continuous
+representatives: `continuousRepFieldLp h` is injective, so the `L²` pairing it induces on
+`(H^s_ℝ)⁴` is an inner product. -/
+theorem continuousRepFieldLp_injective : Function.Injective (continuousRepFieldLp h) := by
+  intro u v huv
+  funext j
+  have hj : reCLM.compLpL 2 volume (inclusionLp h (u j : H^{s}(ℂ))) =
+      reCLM.compLpL 2 volume (inclusionLp h (v j : H^{s}(ℂ))) := by
+    simpa only [piLpEquiv_continuousRepFieldLp_apply] using
+      congrArg (fun F ↦ Lp.piLpEquiv 2 ℝ (fun _ : Fin 4 ↦ ℝ) volume F j) huv
+  have h₁ := reCLM.coeFn_compLpL (p := 2) (μ := volume) (inclusionLp h (u j : H^{s}(ℂ)))
+  rw [hj] at h₁
+  refine Subtype.ext (ext_of_ae_eq_inclusionLp h ?_)
+  filter_upwards [h₁, reCLM.coeFn_compLpL (p := 2) (μ := volume) (inclusionLp h (v j : H^{s}(ℂ))),
+    (mem_realSubmodule_iff h).1 (u j).property, (mem_realSubmodule_iff h).1 (v j).property]
+    with z h₁ h₂ hu hv
+  exact Complex.ext (by simpa using h₁.symm.trans h₂) (hu.trans hv.symm)
 
 end Bounded
 
@@ -624,6 +668,17 @@ theorem hasFDerivAt_realSobolevEquation (hk : 2 ≤ k)
     realPartPi_apply, coe_coordInclusion]
   rw [← coe_realSobolevLinearizedEquation_apply hk, realPartCLM_coe]
 
+/-- **The real linearized equation depends analytically on the field.** For `k ≥ 2`, as a map from
+the real coordinates `u ∈ (H^(k+1)_ℝ)⁴` of `x_m + u` to the bounded operators
+`(H^(k+1)_ℝ)⁴ → (H^k_ℝ)³`, `realSobolevLinearizedEquation f m hk` is real-analytic: it is the
+derivative of the real-analytic map `realSobolevEquation f m hk`. -/
+theorem contDiff_realSobolevLinearizedEquation (hk : 2 ≤ k) :
+    ContDiff ℝ ω (realSobolevLinearizedEquation f m hk) := by
+  have h : realSobolevLinearizedEquation f m hk = fderiv ℝ (realSobolevEquation f m hk) :=
+    funext fun u ↦ (hasFDerivAt_realSobolevEquation hk u).fderiv.symm
+  rw [h]
+  exact (contDiff_realSobolevEquation hk).fderiv_right le_rfl
+
 /-- **The zeros of the real vortex equation map are the vortices.** For `k ≥ 2`, a continuous
 field `x` of `A_m^(k+1)` solves the vortex equation exactly when its real coordinates are a zero
 of `realSobolevEquation f m hk`. -/
@@ -640,5 +695,27 @@ theorem realSobolevEquation_realSubRef_eq_zero_iff (hk : 2 ≤ k)
   · intro h0
     funext i
     exact Subtype.ext (by simpa using congrFun h0 i)
+
+/-- **The real gauge-fixing row depends analytically on the field.** For `k ≥ 2`, as a map from
+the real coordinates `u ∈ (H^(k+1)_ℝ)⁴` of `x_m + u` to the bounded operators
+`(H^(k+1)_ℝ)⁴ → H^k_ℝ`, `realSobolevGaugeAdjoint f m hk` is real-analytic. -/
+theorem contDiff_realSobolevGaugeAdjoint (hk : 2 ≤ k) :
+    ContDiff ℝ ω (realSobolevGaugeAdjoint f m hk) := by
+  -- On real coordinates, the real gauge-fixing row is the real part of the complexified one.
+  have h : realSobolevGaugeAdjoint f m hk = fun u ↦ (realPartCLM ℂ k.cast_nonneg).comp
+      (((sobolevGaugeAdjoint f m (one_le_two.trans hk) (coordInclusion ℂ _ u)).restrictScalars
+        ℝ).comp (coordInclusion ℂ _)) := by
+    ext u v : 2
+    rw [← realPartCLM_coe (realSobolevGaugeAdjoint f m hk u v), coe_realSobolevGaugeAdjoint_apply]
+    simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_restrictScalars',
+      coe_coordInclusion]
+  have hG : ContDiff ℝ ω fun y : Fin 4 → H^{(k : ℝ) + 1}(ℂ) ↦
+      (sobolevGaugeAdjoint f m (one_le_two.trans hk) y).restrictScalars ℝ := by
+    have h' := (ContinuousLinearMap.restrictScalarsL ℂ (Fin 4 → H^{(k : ℝ) + 1}(ℂ))
+      H^{(k : ℝ)}(ℂ) ℝ ℝ).contDiff.comp
+        ((contDiff_sobolevGaugeAdjoint (f := f) (m := m) (one_le_two.trans hk)).restrict_scalars ℝ)
+    rwa [ContinuousLinearMap.coe_restrict_scalarsL'] at h'
+  rw [h]
+  exact contDiff_const.clm_comp ((hG.comp (coordInclusion ℂ _).contDiff).clm_comp contDiff_const)
 
 end TauCeti.Vortex

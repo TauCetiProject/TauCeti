@@ -36,6 +36,10 @@ chain-level input of the comparison between the DG Morse complex with coefficien
 the fibre of a fibration and the chains on its total space, in the proof of the fibration theorem
 of Barraud, Damian, Humilière and Oancea.
 
+At a minimum `q` of `f`, every point `(y, w)` of the Latour cell has a Moore path of length
+`f q - f y = 0`, so the cell evaluates to the constant Moore path of length zero
+(`TauCeti.IsAdaptedPseudoGradient.morseCellEvaluation_eq_refl_of_forall_le`).
+
 ## Main definitions
 
 * `TauCeti.IsAdaptedPseudoGradient.morseCellEvaluation`: the evaluation of the Latour cell of a
@@ -50,6 +54,10 @@ of Barraud, Damian, Humilière and Oancea.
 * `TauCeti.IsAdaptedPseudoGradient.linearCombination_evaluatedChain_morseCellEvaluation`: the
   evaluated chains of a cell chain system on the Latour cells solve the cocycle equation of the
   Barraud–Cornea cocycle.
+* `TauCeti.IsAdaptedPseudoGradient.morseCellEvaluation_eq_refl_of_forall_le`: the Latour cell of a
+  minimum of `f` evaluates to the constant Moore path of length zero at `y₀`.
+* `TauCeti.IsAdaptedPseudoGradient.evaluatedChain_morseCellEvaluation_of_forall_le`: its evaluated
+  chain is the augmentation of its chain times the point chain of that path.
 
 ## References
 
@@ -144,6 +152,42 @@ theorem linearCombination_evaluatedChain_morseCellEvaluation {R : Type*} [CommRi
   exact C.linearCombination_evaluatedChain
     (hX.morseLoopEvaluation_comp_inclusion_morseBrokenTrajectorySpaceComp hf hdense hθ hc)
     (hX.morseCellEvaluation_morseLatourCellComp h hf hc hdense hθ) x
+
+/-- **The Latour cell of a minimum evaluates to the constant path.** If `f q ≤ f y` everywhere, the
+Moore path of every point of the Latour cell of `q` has length `f q - f y = 0`, so its image under
+`θ` is the constant Moore path of length zero at `θ q = y₀`. -/
+theorem morseCellEvaluation_eq_refl_of_forall_le {q : criticalPoints 𝓘(ℝ, E) f}
+    (hq : ∀ y, f q ≤ f y) (v : hX.morseLatourCell c q) :
+    hX.morseCellEvaluation h hf hc hdense hθ q v = MoorePathFrom.refl Y y₀ := by
+  refine MoorePathFrom.ext ?_
+  have hlen : (hX.morseLatourPath h hf hc (hdense q) v).length = 0 := by
+    rw [length_morseLatourPath, Real.toNNReal_eq_zero, sub_nonpos]
+    exact hq _
+  rw [toMoorePath_morseCellEvaluation, MoorePathFrom.toMoorePath_refl,
+    MoorePath.eq_refl_of_length_eq_zero hlen, MoorePath.map_refl, source_morseLatourPath, hθ]
+
+/-- **The evaluated chain of a minimum.** If `f q ≤ f y` everywhere and `q` has index `0`, the
+evaluated chain of its Latour cell is the augmentation of the chain of the cell times the point
+chain of the constant Moore path of length zero at `y₀`. -/
+theorem evaluatedChain_morseCellEvaluation_of_forall_le {R : Type*} [CommRing R]
+    [Fintype (criticalPoints 𝓘(ℝ, E) f)] {ind : criticalPoints 𝓘(ℝ, E) f → ℤ}
+    {S : TwistingChainSystem ind (hX.morseBrokenTrajectorySpaceComp hc) R} (K : Type*)
+    (Γ : CellChainSystem (hX.morseLatourCellComp hc) S) {q : criticalPoints 𝓘(ℝ, E) f}
+    (hq : ∀ y, f q ≤ f y) (hq₀ : ind q = 0) :
+    Γ.evaluatedChain (hX.morseCellEvaluation h hf hc hdense hθ) K q =
+      NormalizedCubicalChain.augment _ R (Γ.chain q 0) •
+        cubicalChainModuleLof (MoorePathFrom Y y₀) K R 0
+          (NormalizedCubicalChain.ofCube _ R (SingularCube.point (MoorePathFrom.refl Y y₀))) := by
+  have he : hX.morseCellEvaluation h hf hc hdense hθ q =
+      ContinuousMap.const _ (MoorePathFrom.refl Y y₀) :=
+    ContinuousMap.ext (hX.morseCellEvaluation_eq_refl_of_forall_le h hf hc hdense hθ hq)
+  have hmem : Γ.chain q ∈ cubicalChainGrading _ R (-((0 : ℕ) : ℤ)) := by
+    simpa [hq₀] using Γ.mem_graded q
+  apply (cubicalChainModuleEquiv (MoorePathFrom Y y₀) K R).injective
+  rw [CellChainSystem.cubicalChainModuleEquiv_evaluatedChain, he, map_smul,
+    cubicalChainModuleEquiv_lof]
+  conv_lhs => rw [← cubicalChainLof_apply_self_of_mem hmem]
+  rw [cubicalChainSumMap_lof, NormalizedCubicalChain.map_const_zero, map_smul]
 
 end IsAdaptedPseudoGradient
 

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Sobolev.W1p.Basic
 public import Mathlib.Analysis.Normed.Operator.Compact.FiniteDimension
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import Mathlib.Algebra.Polynomial.Roots
 import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 import Mathlib.Analysis.Calculus.ContDiff.Operations
@@ -77,7 +78,7 @@ theorem W1p.not_finiteDimensional (hne : (Omega : Set E).Nonempty) :
     let Q : ℝ[X] := ∑ i : Fin (n + 1), C (g i) * X ^ (i : ℕ)
     -- The function `φ ⬝ Q(ℓ)` vanishes almost everywhere, hence everywhere, on `Ω`.
     have hzero : W1p.value (∑ i, g i • w i) =ᵐ[mu.restrict Omega] 0 := by
-      rw [hg, ← W1p.valueL_apply, map_zero]
+      rw [hg, map_zero]
       exact Lp.coeFn_zero _ _ _
     have hae : (fun x ↦ φ x * Q.eval (ℓ x)) =ᵐ[mu.restrict Omega] fun _ ↦ 0 := by
       filter_upwards [W1p.value_finsetSum_ae Finset.univ (fun i ↦ g i • w i),
