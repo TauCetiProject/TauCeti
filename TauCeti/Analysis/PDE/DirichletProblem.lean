@@ -124,8 +124,6 @@ the constructed one, so it is available before, and independently of, uniqueness
   energy estimate comparing two problems with different coefficients, data and boundary values,
   and its case `TauCeti.PDE.norm_sub_le_of_sub_mem_w1p0Submodule_of_forall_energyFormH1_eq`, the
   energy estimate with boundary values.
-* `TauCeti.PDE.energyFormH1_self_div_two_le_of_forall_energyFormH1_eq`: Dirichlet's principle
-  for symmetric forms.
 * `TauCeti.PDE.UniformlyEllipticOn.existsUnique_isWeakSolutionDirichlet_of_mass_lower_bound`:
   existence and uniqueness on an arbitrary open domain when the potential absorbs the drift.
 * `TauCeti.PDE.UniformlyEllipticOn.existsUnique_forall_energyFormH1_eq_of_measure_ne_top`:
@@ -835,37 +833,6 @@ theorem norm_sub_le_of_sub_mem_w1p0Submodule_of_forall_energyFormH1_eq
   -- Stated separately: `rw [sub_zero]` does not find the zero of the dual space in `‖ℓ - 0‖`.
   have hℓ : ℓ - 0 = ℓ := sub_zero ℓ
   rwa [sub_zero, hℓ, add_zero] at h
-
-/-- **Dirichlet's principle.** Let the energy form be symmetric on `H¹(Ω)` and nonnegative on
-`H¹₀(Ω)`, and let `u` solve `a(u, v) = ℓ v` for every `v ∈ H¹₀(Ω)`. Then for every
-`w ∈ H¹₀(Ω)`,
-
-`a(u, u) / 2 ≤ a(u + w, u + w) / 2 - ℓ w`.
-
-If `u - g ∈ H¹₀(Ω)`, the functions `u + w` run over the affine space `g + H¹₀(Ω)` and
-`ℓ ((u + w) - g) = ℓ (u - g) + ℓ w`, so this says that `u` minimizes the Dirichlet energy
-`J(v) = a(v, v) / 2 - ℓ (v - g)` over `g + H¹₀(Ω)`. With no drift and an almost everywhere
-symmetric principal coefficient the symmetry hypothesis is
-`TauCeti.PDE.energyFormH1_comm_of_isSymm_ae`, and coercivity gives the nonnegativity. -/
-theorem energyFormH1_self_div_two_le_of_forall_energyFormH1_eq
-    (hcoeff : MemLp (fun x => energyIntegrand (a x) (b x) (c x)) ⊤ (mu.restrict Omega))
-    (hsymm : ∀ v w : W1p mu Omega 2, energyFormH1 a b c v w = energyFormH1 a b c w v)
-    (hnonneg : ∀ w : W1p0 mu Omega 2,
-      0 ≤ energyFormH1 a b c (w : W1p mu Omega 2) (w : W1p mu Omega 2))
-    {ℓ : StrongDual ℝ (W1p0 mu Omega 2)} {u : W1p mu Omega 2}
-    (hu : ∀ v : W1p0 mu Omega 2, energyFormH1 a b c u (v : W1p mu Omega 2) = ℓ v)
-    (w : W1p0 mu Omega 2) :
-    energyFormH1 a b c u u / 2 ≤
-      energyFormH1 a b c (u + (w : W1p mu Omega 2)) (u + (w : W1p mu Omega 2)) / 2 - ℓ w := by
-  -- `a(u + w, u + w) = a(u, u) + 2 a(u, w) + a(w, w)` and `a(u, w) = ℓ w`.
-  have hexp : energyFormH1 a b c (u + (w : W1p mu Omega 2)) (u + (w : W1p mu Omega 2)) =
-      energyFormH1 a b c u u + 2 * ℓ w +
-        energyFormH1 a b c (w : W1p mu Omega 2) (w : W1p mu Omega 2) := by
-    rw [energyFormH1_add_left hcoeff, energyFormH1_add_right hcoeff,
-      energyFormH1_add_right hcoeff, hsymm (w : W1p mu Omega 2) u, hu w]
-    ring
-  rw [hexp]
-  linarith [hnonneg w]
 
 /-- **Coercivity under the mass-floor condition** `β² < 4λδ`. A Young parameter between
 `β²/(4δ)` and `λ` makes the gradient and value coefficients of Gårding's inequality positive, so
