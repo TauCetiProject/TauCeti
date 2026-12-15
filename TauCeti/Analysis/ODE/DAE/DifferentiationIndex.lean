@@ -8,8 +8,10 @@ module
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import Mathlib.LinearAlgebra.Matrix.Rank
 public import TauCeti.LinearAlgebra.Matrix.WeierstrassForm
+import Mathlib.LinearAlgebra.Determinant
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import TauCeti.LinearAlgebra.End.Nilpotent.Basic
+import TauCeti.LinearAlgebra.Projection.LeftInverse
 
 /-!
 # The differentiation index of a linear differential-algebraic equation
@@ -225,49 +227,10 @@ private theorem firstBlockIncl_apply (c : m → K) (x : Fin (ℓ + 1) × m) :
     firstBlockIncl K m ℓ c x = if x.1 = 0 then c x.2 else 0 := by
   by_cases hx : x.1 = 0 <;> simp [firstBlockIncl, hx]
 
-omit [Fintype m] [DecidableEq m] in
-/-- Given `L` and `u` with `L u = 1`, where `u` maps into vectors on `Fin (ℓ + 1) × m` and `L`
-maps them back to the first block, there is an injective `Φ` whose first block is `L` and which
-sends `u c` to `c` placed in the first block. With `s` that inclusion, `π` the projection onto
-the first block and `σ` an isomorphism from `ker L` onto `ker π` (the two kernels have the same
-dimension), `Φ = s L + σ (1 - u L)`. -/
-private theorem exists_injective_of_leftInverse [Finite m]
-    (L : (Fin (ℓ + 1) × m → K) →ₗ[K] m → K) (u : (m → K) →ₗ[K] Fin (ℓ + 1) × m → K)
-    (hLu : ∀ c, L (u c) = c) :
-    ∃ Φ : (Fin (ℓ + 1) × m → K) →ₗ[K] Fin (ℓ + 1) × m → K, Function.Injective Φ ∧
-      (∀ x a, Φ x (0, a) = L x a) ∧ ∀ c, Φ (u c) = fun x ↦ if x.1 = 0 then c x.2 else 0 := by
-  let π : (Fin (ℓ + 1) × m → K) →ₗ[K] m → K := LinearMap.funLeft K K fun a ↦ (0, a)
-  let s := firstBlockIncl K m ℓ
-  have hπs (c : m → K) : π (s c) = c := by ext a; simp [π, s, firstBlockIncl_apply]
-  have hfin : finrank K (LinearMap.ker L) = finrank K (LinearMap.ker π) := by
-    have h₁ := L.finrank_range_add_finrank_ker
-    have h₂ := π.finrank_range_add_finrank_ker
-    rw [LinearMap.range_eq_top.mpr fun c ↦ ⟨_, hLu c⟩, finrank_top] at h₁
-    rw [LinearMap.range_eq_top.mpr fun c ↦ ⟨_, hπs c⟩, finrank_top] at h₂
-    omega
-  let σ := LinearEquiv.ofFinrankEq _ _ hfin
-  -- The projection `1 - u L` onto `ker L`.
-  let p : (Fin (ℓ + 1) × m → K) →ₗ[K] LinearMap.ker L :=
-    (LinearMap.id - u ∘ₗ L).codRestrict _ fun x ↦ by simp [hLu]
-  have hp (x : Fin (ℓ + 1) × m → K) : (p x : Fin (ℓ + 1) × m → K) = x - u (L x) := by
-    simp [p, LinearMap.codRestrict_apply]
-  let Φ := s ∘ₗ L + (LinearMap.ker π).subtype ∘ₗ σ.toLinearMap ∘ₗ p
-  have hπΦ (x : Fin (ℓ + 1) × m → K) : π (Φ x) = L x := by
-    have := (σ (p x)).property
-    rw [LinearMap.mem_ker] at this
-    simp [Φ, hπs, this]
-  refine ⟨Φ, (injective_iff_map_eq_zero Φ).mpr fun x hx ↦ ?_, fun x a ↦ congr_fun (hπΦ x) a,
-    fun c ↦ ?_⟩
-  · have hLx : L x = 0 := by rw [← hπΦ, hx, map_zero]
-    have hpx : p x = 0 := σ.injective <| Subtype.ext <| by simpa [Φ, hLx] using hx
-    simpa [hp, hLx] using congrArg Subtype.val hpx
-  · have : p (u c) = 0 := Subtype.ext (by rw [hp, hLu, sub_self, ZeroMemClass.coe_zero])
-    ext x
-    simp [Φ, hLu, this, s, firstBlockIncl_apply]
-
-/-- If `M v = 0` forces the first block of `v` to vanish, then `M` is 1-full: the projection onto
-the first block factors as `L M`, and the matrix of the map `Φ` of
-`exists_injective_of_leftInverse` for `u c = M (c ⊕ 0)` is the required `R`. -/
+/-- If `M v = 0` forces the first block of `v` to vanish, then `M` is 1-full: the projection `π`
+onto the first block factors as `L M`, and `R` is the matrix of an automorphism `Φ` with
+`π Φ = L` and `Φ (M (c ⊕ 0)) = c ⊕ 0`, given by
+`LinearMap.exists_linearEquiv_comp_eq_of_comp_eq_id`. -/
 private theorem isOneFull_of_forall_mulVec_eq_zero
     {M : Matrix (Fin (ℓ + 1) × m) (Fin (ℓ + 1) × m) K}
     (h : ∀ v, M *ᵥ v = 0 → ∀ a, v (0, a) = 0) : IsOneFull M := by
@@ -284,11 +247,19 @@ private theorem isOneFull_of_forall_mulVec_eq_zero
   let L : (Fin (ℓ + 1) × m → K) →ₗ[K] m → K := LinearMap.pi φ
   have hLM (v : Fin (ℓ + 1) × m → K) (a : m) : L (M *ᵥ v) a = v (0, a) :=
     LinearMap.congr_fun (hφ a) v
-  obtain ⟨Φ, hinj, hΦL, hΦu⟩ := exists_injective_of_leftInverse L
-    (M.mulVecLin ∘ₗ firstBlockIncl K m ℓ) fun c ↦ funext fun a ↦ by simp [hLM, firstBlockIncl_apply]
+  let π : (Fin (ℓ + 1) × m → K) →ₗ[K] m → K := LinearMap.funLeft K K fun a ↦ (0, a)
+  obtain ⟨e, hπe, heu⟩ := LinearMap.exists_linearEquiv_comp_eq_of_comp_eq_id
+    (φ₁ := M.mulVecLin ∘ₗ firstBlockIncl K m ℓ) (ψ₁ := L) (φ₂ := firstBlockIncl K m ℓ) (ψ₂ := π)
+    (LinearMap.ext fun c ↦ funext fun a ↦ by simp [hLM, firstBlockIncl_apply])
+    (LinearMap.ext fun c ↦ funext fun a ↦ by simp [π, firstBlockIncl_apply])
+  let Φ : (Fin (ℓ + 1) × m → K) →ₗ[K] Fin (ℓ + 1) × m → K := e
+  have hΦL (x : Fin (ℓ + 1) × m → K) (a : m) : Φ x (0, a) = L x a :=
+    congr_fun (LinearMap.congr_fun hπe x) a
+  have hΦu (c : m → K) : Φ (M *ᵥ firstBlockIncl K m ℓ c) = firstBlockIncl K m ℓ c :=
+    LinearMap.congr_fun heu c
   refine ⟨LinearMap.toMatrix' Φ, ?_, ?_⟩
-  · rw [← isUnit_iff_isUnit_det, ← mulVec_injective_iff_isUnit]
-    rwa [show (LinearMap.toMatrix' Φ).mulVec = Φ from funext (LinearMap.toMatrix'_mulVec Φ)]
+  · rw [LinearMap.det_toMatrix']
+    exact LinearEquiv.isUnit_det' e
   · have hentry (x y : Fin (ℓ + 1) × m) :
         (LinearMap.toMatrix' Φ * M) x y = Φ (M *ᵥ Pi.single y 1) x := by
       rw [← LinearMap.toMatrix'_mulVec, mulVec_mulVec, mulVec_single_one, col_apply]
@@ -300,9 +271,7 @@ private theorem isOneFull_of_forall_mulVec_eq_zero
         ext ⟨k, c⟩
         rw [firstBlockIncl_apply]
         by_cases hk : k = 0 <;> simp [hk, Pi.single_apply, Prod.ext_iff]
-      have := hΦu (Pi.single b 1)
-      rw [LinearMap.comp_apply, mulVecLin_apply] at this
-      rw [hentry, hsb, this]
+      rw [hentry, hsb, hΦu, firstBlockIncl_apply]
       by_cases hi : i = 0 <;> simp [hi, Pi.single_apply, Prod.ext_iff]
 
 /-- **1-fullness through the kernel**: over a field, a block matrix `M` is 1-full if and only if
@@ -426,9 +395,8 @@ include W in
 `(M_ℓ, N_ℓ)` has full row rank `(ℓ + 1) n` at every level `ℓ`. -/
 theorem rank_fromCols_inflatedMatrix :
     (fromCols (inflatedMatrix B A ℓ) (inflatedRhsMatrix A ℓ)).rank = (ℓ + 1) * n := by
-  rw [show (ℓ + 1) * n = Fintype.card (Fin (ℓ + 1) × Fin n) by simp]
-  refine (vecMul_injective_iff.mp ((injective_iff_map_eq_zero' (vecMulLinear _)).mpr
-    fun z ↦ ⟨fun hz ↦ ?_, fun hz ↦ by simp [hz]⟩)).rank_matrix
+  refine ((vecMul_injective_iff.mp ((injective_iff_map_eq_zero' (vecMulLinear _)).mpr
+    fun z ↦ ⟨fun hz ↦ ?_, fun hz ↦ by simp [hz]⟩)).rank_matrix).trans (by simp)
   -- `z (M_ℓ, N_ℓ) = 0` is the transposed derivative array of the transposed pencil.
   rw [vecMulLinear_apply, vecMul_fromCols, ← Sum.elim_zero_zero, Sum.elim_eq_iff,
     vecMul_inflatedMatrix_eq_zero_iff, vecMul_inflatedRhsMatrix, neg_eq_zero] at hz

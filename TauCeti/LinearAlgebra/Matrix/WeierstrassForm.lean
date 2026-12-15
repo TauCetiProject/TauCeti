@@ -175,14 +175,8 @@ def transpose : WeierstrassForm Bᵀ Aᵀ where
   isNilpotent_N := by
     obtain ⟨k, hk⟩ := W.isNilpotent_N
     exact ⟨k, by rw [← transpose_pow, hk, transpose_zero]⟩
-  eq_B := by
-    rw [show W.Qᵀ * Bᵀ * W.Pᵀ = (W.P * B * W.Q)ᵀ by simp only [transpose_mul, Matrix.mul_assoc],
-      W.eq_B, transpose_reindex, fromBlocks_transpose]
-    simp
-  eq_A := by
-    rw [show W.Qᵀ * Aᵀ * W.Pᵀ = (W.P * A * W.Q)ᵀ by simp only [transpose_mul, Matrix.mul_assoc],
-      W.eq_A, transpose_reindex, fromBlocks_transpose]
-    simp
+  eq_B := by simpa [Matrix.mul_assoc, fromBlocks_transpose] using congrArg Matrix.transpose W.eq_B
+  eq_A := by simpa [Matrix.mul_assoc, fromBlocks_transpose] using congrArg Matrix.transpose W.eq_A
 
 /-! ### The pencil in the coordinates of a Weierstrass form
 
