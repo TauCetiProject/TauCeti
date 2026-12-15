@@ -7,9 +7,7 @@ module
 
 public import Mathlib.AlgebraicTopology.SimplicialSet.Dimension
 public import TauCeti.AlgebraicTopology.Quasicategory.Limit.Basic
-import Mathlib.AlgebraicTopology.SimplicialSet.FiniteColimits
 import Mathlib.AlgebraicTopology.SimplicialSet.Monomorphisms
-import Mathlib.CategoryTheory.Limits.FunctorCategory.Shapes.Products
 import TauCeti.AlgebraicTopology.Quasicategory.Limit.Coproduct
 import TauCeti.AlgebraicTopology.Quasicategory.Limit.ShapePushout
 import TauCeti.AlgebraicTopology.SimplicialSet.Skeleton
@@ -51,29 +49,6 @@ private lemma exists_isColimit_of_not_nonempty (p : K ⟶ X) (hK : ¬ K.Nonempty
   exact (coslice.exists_isColimit_iff_of_isIso (p := p) e.hom (𝟙 X) (by rw [Category.comp_id])).1
     (h₀ (e.hom ≫ p))
 
-namespace relativeCellComplexOfMono
-
-variable {A B : SSet.{u}} (i : A ⟶ B) (n : ℕ)
-
-private lemma small_cell [Small.{w} (Σ m : ℕ, B _⦋m⦌)] : Small.{w} (Cell i n) :=
-  small_of_injective (f := fun c : Cell i n ↦ (⟨n, c.simplex⟩ : Σ m : ℕ, B _⦋m⦌))
-    (fun _ _ h ↦ Cell.ext (sigma_mk_injective (β := fun m : ℕ ↦ B _⦋m⦌) h))
-
-private lemma small_sigmaBoundary [Small.{w} (Cell i n)] :
-    Small.{w} (Σ m : ℕ, (sigmaBoundary i n) _⦋m⦌) := by
-  have (m : ℕ) : Small.{w} ((sigmaBoundary i n) _⦋m⦌) := by
-    let F (_ : Cell i n) : SSet.{u} := ∂Δ[n]
-    have (c : Cell i n) : Small.{w} ((F c) _⦋m⦌) :=
-      small_of_injective (stdSimplex.objEquiv.injective.comp Subtype.val_injective)
-    exact small_map (sigmaObjIso F _ ≪≫ Types.coproductIso _).toEquiv
-  infer_instance
-
-private lemma hasDimensionLT_sigmaBoundary : HasDimensionLT (sigmaBoundary i n) n :=
-  hasDimensionLT_of_isColimit (coproductIsCoproduct _)
-    (fun _ ↦ inferInstanceAs (HasDimensionLT (∂Δ[n] : SSet) n))
-
-end relativeCellComplexOfMono
-
 variable [Quasicategory X]
 
 private lemma exists_isColimit_sigmaStdSimplex (I : Type u)
@@ -108,15 +83,12 @@ theorem exists_isColimit_skeleton [Small.{w} (Σ m : ℕ, K _⦋m⦌)] (n : ℕ)
     intro K _ p
     let i := (⊥ : K.Subcomplex).ι
     let q := (skeletonOfMono i (n + 1)).ι ≫ p
-    have := small_cell.{w} i n
     have hL : ∃ c, coslice.IsColimit (r i n ≫ q) c := by
       have he : r i n ≫ q = (skeletonOfMono i n).ι ≫ p := by
         simp only [q, r, Subcomplex.homOfLE_ι_assoc]
       rw [he]
       exact ih K p
     have hB : ∃ c, coslice.IsColimit (l i n ≫ b i n ≫ q) c := by
-      have := small_sigmaBoundary.{w} i n
-      have := hasDimensionLT_sigmaBoundary i n
       have h := ih (sigmaBoundary i n) (l i n ≫ b i n ≫ q)
       rw [skeletonOfMono_bot_eq_skeleton, skeleton_eq_top_of_hasDimensionLT] at h
       exact (coslice.exists_isColimit_iff_of_isIso (Subcomplex.topIso _).hom (𝟙 X)

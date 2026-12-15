@@ -7,6 +7,9 @@ module
 
 public import Mathlib.AlgebraicTopology.SimplicialSet.Dimension
 public import Mathlib.AlgebraicTopology.SimplicialSet.Skeleton
+import Mathlib.AlgebraicTopology.SimplicialSet.FiniteColimits
+import Mathlib.CategoryTheory.Limits.FunctorCategory.Shapes.Products
+import Mathlib.CategoryTheory.Limits.Types.Coproducts
 
 /-!
 # Functoriality and basic properties of simplicial skeletons
@@ -16,13 +19,17 @@ simplices of dimension `< n`) into `Y.skeleton n` (`SSet.skeleton_le_preimage_sk
 relative skeleton `SSet.skeletonOfMono` of the inclusion `⊥ ↪ X` agrees with `X.skeleton`
 (`SSet.skeletonOfMono_bot_eq_skeleton`). A simplicial set of dimension `< n` is its own `n`-th
 skeleton (`SSet.skeleton_eq_top_of_hasDimensionLT`).
+
+For the relative cell complex `SSet.relativeCellComplexOfMono` of a monomorphism `A ⟶ B`, the
+`n`-cells and the simplices of the coproduct of their boundaries form `w`-small types when the
+simplices of `B` do, and that coproduct of boundaries has dimension `< n`.
 -/
 
 public section
 
-open CategoryTheory
+open CategoryTheory Limits Simplicial
 
-universe u
+universe w u
 
 namespace SSet
 
@@ -48,5 +55,33 @@ lemma skeletonOfMono_bot_eq_skeleton (X : SSet.{u}) (n : ℕ) :
 lemma skeleton_eq_top_of_hasDimensionLT (X : SSet.{u}) (n : ℕ) [X.HasDimensionLT n] :
     X.skeleton n = ⊤ :=
   (Subcomplex.eq_top_iff_of_hasDimensionLT _ n).2 fun _ hi x _ ↦ X.mem_skeleton x hi
+
+namespace relativeCellComplexOfMono
+
+variable {A B : SSet.{u}} (i : A ⟶ B) (n : ℕ)
+
+/-- The `n`-cells attached along a monomorphism `A ⟶ B` form a `w`-small type when the simplices
+of `B` do. -/
+instance small_cell [Small.{w} (Σ m : ℕ, B _⦋m⦌)] : Small.{w} (Cell i n) :=
+  small_of_injective (f := fun c : Cell i n ↦ (⟨n, c.simplex⟩ : Σ m : ℕ, B _⦋m⦌))
+    (fun _ _ h ↦ Cell.ext (sigma_mk_injective (β := fun m : ℕ ↦ B _⦋m⦌) h))
+
+/-- The simplices of the coproduct of the boundaries of the `n`-cells form a `w`-small type when
+the `n`-cells do. -/
+instance small_sigmaBoundary [Small.{w} (Cell i n)] :
+    Small.{w} (Σ m : ℕ, (sigmaBoundary i n) _⦋m⦌) := by
+  have (m : ℕ) : Small.{w} ((sigmaBoundary i n) _⦋m⦌) := by
+    have : Small.{w} ((∂Δ[n] : SSet.{u}) _⦋m⦌) :=
+      small_of_injective (stdSimplex.objEquiv.injective.comp Subtype.val_injective)
+    exact small_map (sigmaObjIso (fun _ : Cell i n ↦ (∂Δ[n] : SSet.{u})) _ ≪≫
+      Types.coproductIso _).toEquiv
+  infer_instance
+
+/-- The coproduct of the boundaries of the `n`-cells has dimension `< n`. -/
+instance hasDimensionLT_sigmaBoundary : HasDimensionLT (sigmaBoundary i n) n :=
+  hasDimensionLT_of_isColimit (coproductIsCoproduct _)
+    (fun _ ↦ inferInstanceAs (HasDimensionLT (∂Δ[n] : SSet) n))
+
+end relativeCellComplexOfMono
 
 end SSet
