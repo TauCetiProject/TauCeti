@@ -257,10 +257,17 @@ open Module
 
 /-- The Euclidean plane `EuclideanSpace ℝ (ULift (Fin 2))` read as `ℂ`, through `x ↦ x₀ + x₁ i`:
 the linear equivalence sending the standard basis to the basis `(1, i)` of `ℂ`. -/
-@[expose] noncomputable def euclideanULiftComplexEquiv :
+noncomputable def euclideanULiftComplexEquiv :
     EuclideanSpace ℝ (ULift.{w} (Fin 2)) ≃L[ℝ] ℂ :=
   (((EuclideanSpace.basisFun (ULift.{w} (Fin 2)) ℝ).reindex Equiv.ulift).toBasis.equiv
     Complex.basisOneI (Equiv.refl _)).toContinuousLinearEquiv
+
+/-- Reading `ℂ` back as the Euclidean plane carries the basis `(1, i)` to the standard basis. -/
+lemma basisOneI_map_euclideanULiftComplexEquiv_symm :
+    Complex.basisOneI.map euclideanULiftComplexEquiv.{w}.symm.toLinearEquiv =
+      ((EuclideanSpace.basisFun (ULift.{w} (Fin 2)) ℝ).reindex Equiv.ulift).toBasis := by
+  -- `Basis.equiv_symm` and `Basis.map_equiv`: the map of a basis along `Basis.equiv`.
+  simp [euclideanULiftComplexEquiv]
 
 /-- The Euclidean plane read as `ℂ` sends `x` to `x₀ + x₁ i`. -/
 @[simp]

@@ -590,11 +590,7 @@ end Product
 theorem map_complexOrientation_euclideanULiftComplexEquiv_symm :
     Complex.orientation.map (Fin 2) euclideanULiftComplexEquiv.{w}.symm.toLinearEquiv =
       stdULiftOrientation.{w} 1 := by
-  have h : Complex.basisOneI.map euclideanULiftComplexEquiv.{w}.symm.toLinearEquiv =
-      ((EuclideanSpace.basisFun (ULift.{w} (Fin 2)) ℝ).reindex Equiv.ulift).toBasis := by
-    -- `Basis.equiv_symm` and `Basis.map_equiv`: the map of a basis along `Basis.equiv`.
-    simp [euclideanULiftComplexEquiv]
-  rw [Complex.orientation, ← Basis.orientation_map, h]
+  rw [Complex.orientation, ← Basis.orientation_map, basisOneI_map_euclideanULiftComplexEquiv_symm]
 
 /-- The local homology isomorphism of `ℂ` at `0` selected by `Complex.orientation`, inverted, is the
 standard local generator of the Euclidean plane carried to `ℂ` by `x ↦ x₀ + x₁ i`. -/
