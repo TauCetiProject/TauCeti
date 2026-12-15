@@ -38,6 +38,15 @@ public section
 
 open Topology
 
+/-- The set where an upper semicontinuous function lies strictly below a lower semicontinuous
+function is open. -/
+theorem UpperSemicontinuous.isOpen_lt {X β : Type*} [TopologicalSpace X] [LinearOrder β]
+    {f g : X → β} (hf : UpperSemicontinuous f) (hg : LowerSemicontinuous g) :
+    IsOpen {x | f x < g x} := by
+  refine isOpen_iff_eventually.2 fun x hx ↦ ?_
+  obtain ⟨a, ha, b, hb, hlt⟩ := (Set.mem_ofPred.1 hx).exists_disjoint_Iio_Ioi
+  filter_upwards [hf x a ha, hg x b hb] with y hy hy' using hlt _ hy _ hy'
+
 namespace TauCeti
 
 variable {X β : Type*} [TopologicalSpace X] [CompleteLinearOrder β]
