@@ -44,6 +44,8 @@ classical `Γ₀(pᵐ)` by the condition `det γ ≡ 1 mod pᵐ`; on `SL(2, ℤ)
 * `TauCeti.GSp.comap_ofSL2Z_Gamma`, `TauCeti.GSp.comap_ofSL2Z_Gamma1`,
   `TauCeti.GSp.comap_ofSL2Z_Gamma0`: the level groups along `f : R →+* ZMod N` pull back to
   `CongruenceSubgroup.Gamma N`, `CongruenceSubgroup.Gamma1 N` and `CongruenceSubgroup.Gamma0 N`.
+* `TauCeti.GSp.ofSL2Z_mem_Gamma_iff`, `TauCeti.GSp.ofSL2Z_mem_Gamma1_iff`,
+  `TauCeti.GSp.ofSL2Z_mem_Gamma0_iff`: the same comparisons as membership criteria.
 
 ## References
 
@@ -165,6 +167,29 @@ theorem comap_ofSL2Z_Gamma0 :
     CongruenceSubgroup.Gamma0_mem]
   simp only [toBlocks_fromBlocks₂₁, ← Matrix.ext_iff, map_apply, of_apply, Matrix.zero_apply,
     map_intCast, Unique.forall_iff, Units.val_one, map_one, and_true]
+
+-- Fire before the general `mem_Gamma_iff`, `mem_Gamma1_iff` and `mem_Gamma0_iff`, which would
+-- unfold membership into block-matrix equations.
+/-- **Membership of `SL(2, ℤ)` in `Γ(f)`**: the image of `γ` reduces to the identity along
+`f : R →+* ZMod N` exactly when `γ` lies in Mathlib's principal congruence subgroup `Γ(N)`. -/
+@[simp high]
+theorem ofSL2Z_mem_Gamma_iff {γ : SL(2, ℤ)} :
+    ofSL2Z l R γ ∈ Gamma l f ↔ γ ∈ CongruenceSubgroup.Gamma N :=
+  Subgroup.ext_iff.mp (comap_ofSL2Z_Gamma f) γ
+
+/-- **Membership of `SL(2, ℤ)` in `Γ₁(f)`**: the image of `γ` lies in `Γ₁(f)` exactly when `γ`
+lies in Mathlib's congruence subgroup `Γ₁(N)`. -/
+@[simp high]
+theorem ofSL2Z_mem_Gamma1_iff {γ : SL(2, ℤ)} :
+    ofSL2Z l R γ ∈ Gamma1 l f ↔ γ ∈ CongruenceSubgroup.Gamma1 N :=
+  Subgroup.ext_iff.mp (comap_ofSL2Z_Gamma1 f) γ
+
+/-- **Membership of `SL(2, ℤ)` in `Γ₀(f)`**: the image of `γ` lies in `Γ₀(f)` exactly when `γ`
+lies in Mathlib's congruence subgroup `Γ₀(N)`. -/
+@[simp high]
+theorem ofSL2Z_mem_Gamma0_iff {γ : SL(2, ℤ)} :
+    ofSL2Z l R γ ∈ Gamma0 l f ↔ γ ∈ CongruenceSubgroup.Gamma0 N :=
+  Subgroup.ext_iff.mp (comap_ofSL2Z_Gamma0 f) γ
 
 end GSp
 

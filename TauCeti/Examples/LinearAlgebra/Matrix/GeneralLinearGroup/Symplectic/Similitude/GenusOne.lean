@@ -47,12 +47,12 @@ example : GSp.Gamma0 (Fin 1) (PadicInt.toZModPow (p := p) m) ⊓ (GSp.ofSL2Z (Fi
 /-- The upper unipotent `T = (1 1; 0 1)` lies in `Γ₁(pᵐ)` for every `m`. -/
 example : GSp.ofSL2Z (Fin 1) ℤ_[p] ModularGroup.T ∈
     GSp.Gamma1 (Fin 1) (PadicInt.toZModPow (p := p) m) := by
-  rw [← Subgroup.mem_comap, GSp.comap_ofSL2Z_Gamma1, CongruenceSubgroup.Gamma1_mem]
+  rw [GSp.ofSL2Z_mem_Gamma1_iff, CongruenceSubgroup.Gamma1_mem]
   simp [ModularGroup.T]
 
 /-- The upper unipotent `T = (1 1; 0 1)` does not lie in `Γ(p)`. -/
 example : GSp.ofSL2Z (Fin 1) ℤ_[p] ModularGroup.T ∉
     GSp.Gamma (Fin 1) (PadicInt.toZModPow (p := p) 1) := by
-  rw [← Subgroup.mem_comap, GSp.comap_ofSL2Z_Gamma, CongruenceSubgroup.Gamma_mem]
+  rw [GSp.ofSL2Z_mem_Gamma_iff, CongruenceSubgroup.Gamma_mem]
   have : Fact (1 < p ^ 1) := ⟨by simpa using (Fact.out : p.Prime).one_lt⟩
   simp [ModularGroup.T]
