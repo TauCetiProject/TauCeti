@@ -29,6 +29,7 @@ variable {C : Type u} [Category.{v} C] [Abelian C] [HasExt.{w} C] [HasExt.{w'} C
 
 /-- Left Ext orthogonality in the opposite category is right Ext orthogonality in the
 original category in the same degree. -/
+@[simp]
 theorem extLeftOrthogonal_op_iff {n : ℕ} :
     P.op.extLeftOrthogonal.{w'} n (op Y) ↔ P.extRightOrthogonal.{w} n Y := by
   simp only [extLeftOrthogonal_iff, extRightOrthogonal_iff]
@@ -39,6 +40,7 @@ theorem extLeftOrthogonal_op_iff {n : ℕ} :
     exact (Ext.opAddEquiv X.unop Y n).symm.map_eq_zero_iff.1 (h hX _)
 
 /-- Passing to the opposite category exchanges positive right and left Ext orthogonality. -/
+@[simp]
 theorem positiveExtLeftOrthogonal_op_iff :
     P.op.positiveExtLeftOrthogonal.{w'} (op Y) ↔ P.positiveExtRightOrthogonal.{w} Y := by
   simp only [positiveExtLeftOrthogonal_iff, positiveExtRightOrthogonal_iff,
