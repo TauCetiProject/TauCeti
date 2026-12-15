@@ -39,6 +39,12 @@ absolute Galois group (`TauCeti.map_restrictNormalHom_iInf_comap`) turns this co
 the **finite projections**: restriction maps `G_K^u` onto `D_M^u` at every finite Galois level and
 for every real `u`.
 
+At each finite Galois level the Galois group acts faithfully on the discrete valuation ring
+`O ∩ M`, so its upper ramification groups vanish from some index on. Hence `G_K^u` fixes every
+finite Galois level for large `u`, and, every neighbourhood of `1` in the Krull topology containing
+the fixing subgroup of such a level, **`G_K^u` converges to `1`**; in particular the absolute upper
+filtration is separated. These two statements need no condition on the residue field.
+
 Lifting an element of the first lower group `G_1` of a finite level, which is the upper group at
 `φ(1) > 0`, through the finite projections, and detecting the Krull closure at the finite levels
 (`TauCeti.mem_topologicalClosure_iff_forall_restrictNormalHom`), shows that the closure `G_K^(0+)`
@@ -55,6 +61,9 @@ every finite Galois level lies in `G_1`.
 * `TauCeti.map_restrictNormalHom_absoluteUpperRamificationGroup`: restriction maps `G_K^u` onto the
   upper group of every finite Galois level.
 * `TauCeti.topologicalClosure_iSup_absoluteUpperRamificationGroup`: `G_K^(0+)` is wild inertia.
+* `TauCeti.eventually_absoluteUpperRamificationGroup_subset`: every neighbourhood of `1` contains
+  `G_K^u` for all large `u`.
+* `TauCeti.iInf_absoluteUpperRamificationGroup_eq_bot`: the intersection of all `G_K^u` is trivial.
 
 ## References
 
@@ -160,7 +169,10 @@ variable {K : Type*} [Field K] (O : ValuationSubring (AlgebraicClosure K))
   [IsDiscreteValuationRing (O.comap (algebraMap K (AlgebraicClosure K)))]
   [HenselianRing (O.comap (algebraMap K (AlgebraicClosure K)))
     (maximalIdeal (O.comap (algebraMap K (AlgebraicClosure K))))]
-  [PerfectField (ResidueField (O.comap (algebraMap K (AlgebraicClosure K))))]
+
+section Perfect
+
+variable [PerfectField (ResidueField (O.comap (algebraMap K (AlgebraicClosure K))))]
 
 /-- **The finite projections of the absolute upper filtration.** Let `O` be a valuation subring of
 `AlgebraicClosure K` whose trace on `K` is a henselian (for instance complete) discrete valuation
@@ -213,5 +225,51 @@ theorem topologicalClosure_iSup_absoluteUpperRamificationGroup :
     exact Subgroup.mem_iInf.mp hσ M
   rw [← map_restrictNormalHom_absoluteUpperRamificationGroup O M w] at hσM
   exact Subgroup.map_mono (le_iSup_of_le (⟨w, hw⟩ : Set.Ioi (0 : ℝ)) le_rfl) hσM
+
+end Perfect
+
+open Filter Topology
+
+/-- **`G_K^u` eventually fixes every finite Galois level.** Let `O` be a valuation subring of
+`AlgebraicClosure K` whose trace on `K` is a henselian (for instance complete) discrete valuation
+ring. For every finite Galois intermediate field `M`, the group `G_K^u` fixes `M` pointwise for all
+large `u`: at that level `Gal(M/K)` acts faithfully on the discrete valuation ring `O ∩ M`, so its
+upper ramification groups vanish from some index on. -/
+theorem eventually_absoluteUpperRamificationGroup_le_fixingSubgroup
+    (M : FiniteGaloisIntermediateField K (AlgebraicClosure K)) :
+    ∀ᶠ u in atTop,
+      absoluteUpperRamificationGroup K O u ≤ M.toIntermediateField.fixingSubgroup := by
+  set A := O.comap (algebraMap K (AlgebraicClosure K))
+  have hcomap : (O.comap (algebraMap M (AlgebraicClosure K))).comap (algebraMap K M) = A := by
+    rw [ValuationSubring.comap_comap, ← IsScalarTower.algebraMap_eq]
+  have := TauCeti.integralClosure.isDiscreteValuationRing A K M
+  obtain ⟨v, hv⟩ := exists_forall_upperRamificationGroup_eq_bot (M ≃ₐ[K] M) (integralClosure A M)
+  refine eventually_atTop.2 ⟨v, fun u hu σ hσ ↦ ?_⟩
+  have hσM := (mem_absoluteUpperRamificationGroup_iff O).1 hσ M
+  rw [ValuationSubring.map_subtype_upperRamificationGroup_decompositionSubgroup hcomap] at hσM
+  have hker : σ ∈ (AlgEquiv.restrictNormalHom (F := K) (K₁ := AlgebraicClosure K)
+      M.toIntermediateField).ker := Subgroup.mem_bot.1 ((hv u hu).le hσM)
+  rwa [M.toIntermediateField.restrictNormalHom_ker] at hker
+
+/-- **The absolute upper filtration converges to `1`.** Let `O` be a valuation subring of
+`AlgebraicClosure K` whose trace on `K` is a henselian (for instance complete) discrete valuation
+ring. Every neighbourhood of `1` in the Krull topology contains `G_K^u` for all large `u`. -/
+theorem eventually_absoluteUpperRamificationGroup_subset {U : Set (Field.absoluteGaloisGroup K)}
+    (hU : U ∈ 𝓝 1) :
+    ∀ᶠ u in atTop,
+      (absoluteUpperRamificationGroup K O u : Set (Field.absoluteGaloisGroup K)) ⊆ U := by
+  obtain ⟨M, hMU⟩ := exists_fixingSubgroup_subset_of_mem_nhds_one hU
+  filter_upwards [eventually_absoluteUpperRamificationGroup_le_fixingSubgroup O M] with u hu
+  exact fun σ hσ ↦ hMU (hu hσ)
+
+/-- **The absolute upper filtration is separated**: when the trace of `O` on `K` is a henselian (for
+instance complete) discrete valuation ring, the intersection of all `G_K^u` is trivial. -/
+theorem iInf_absoluteUpperRamificationGroup_eq_bot :
+    ⨅ u : ℝ, absoluteUpperRamificationGroup K O u = ⊥ := by
+  refine (Subgroup.eq_bot_iff_forall _).2 fun σ hσ ↦ ?_
+  by_contra hne
+  obtain ⟨u, hu⟩ := (eventually_absoluteUpperRamificationGroup_subset O
+    (isOpen_compl_singleton.mem_nhds (Ne.symm hne))).exists
+  exact hu (Subgroup.mem_iInf.1 hσ u) rfl
 
 end TauCeti
