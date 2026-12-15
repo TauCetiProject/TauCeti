@@ -241,7 +241,7 @@ theorem index_padicIntPiPowSubgroup [Finite ι] :
     (padicIntPiPowSubgroup p ι n).index = p ^ (n * Nat.card ι) := by
   rw [padicIntPiPowSubgroup_eq_ker, Subgroup.index_ker,
     MonoidHom.range_eq_top.mpr (surjective_padicIntPiToZModPow p ι n),
-    Nat.card_congr Subgroup.topEquiv.toEquiv, Nat.card_congr Multiplicative.toAdd,
+    Subgroup.card_top, Nat.card_congr Multiplicative.toAdd,
     Nat.card_fun, Nat.card_zmod, ← pow_mul]
 
 /-- **A positive uniform level of an infinite product is not open.** If `ι` is infinite and
