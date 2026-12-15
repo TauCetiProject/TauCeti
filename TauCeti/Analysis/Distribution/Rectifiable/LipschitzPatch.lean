@@ -12,6 +12,7 @@ import Mathlib.Analysis.Calculus.Rademacher
 import TauCeti.Analysis.Calculus.FDeriv.Antilipschitz
 import TauCeti.Analysis.Calculus.FDeriv.OrientedFrame
 import TauCeti.Analysis.Distribution.Rectifiable.Restriction
+import TauCeti.Analysis.Holder.Jet.Bounds
 import TauCeti.Geometry.MeasureTheory.Rectifiable.Tangent.Plane
 import TauCeti.MeasureTheory.Function.AreaFormula.Integral
 import TauCeti.MeasureTheory.Function.AreaFormula.Lipschitz
@@ -163,10 +164,8 @@ theorem exists_isIntegerRectifiable_massMeasure_of_contDiffOn {Ω : Opens V}
       massMeasure T = (μHE[k].restrict (f '' s)).comap ((↑) : Ω → V) ∧
       ∀ φ : 𝓓(Ω, V [⋀^Fin k]→L[ℝ] ℝ),
         T φ = ∫ x in s, φ (f x) (fderiv ℝ f x ∘ EuclideanSpace.basisFun (Fin k) ℝ) := by
-  have hlocal : LocallyLipschitzOn s f := fun x hx ↦ by
-    obtain ⟨K, t, ht, hft⟩ := (hf.contDiffAt (hU.mem_nhds (hsU hx))).exists_lipschitzOnWith
-    exact ⟨K, t, mem_nhdsWithin_of_mem_nhds ht, hft⟩
-  obtain ⟨K, hK⟩ := hlocal.exists_lipschitzOnWith_of_compact hs
+  obtain ⟨K, hK⟩ :=
+    ((hf.locallyLipschitzOn_of_isOpen hU).mono hsU).exists_lipschitzOnWith_of_compact hs
   obtain ⟨L, hL⟩ := hs.exists_antilipschitzWith_of_contDiffOn_injOn hU hsU hf hi hD
   exact exists_isIntegerRectifiable_of_bilipschitz_of_injective_fderiv
     hK hs.measurableSet hL
