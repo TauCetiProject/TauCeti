@@ -115,13 +115,11 @@ theorem frobeniusLegs_transpose (μ : YoungDiagram) :
     frobeniusLegs μ.transpose = frobeniusArms μ := by
   rw [frobeniusLegs_def, transpose_transpose]
 
-
 /-- There are `durfeeSize μ` Frobenius arms, since the arm lengths of the diagonal cells strictly
 decrease. -/
 @[simp]
 theorem card_frobeniusArms (μ : YoungDiagram) : #(frobeniusArms μ) = μ.durfeeSize := by
-  rw [frobeniusArms_eq_image_armLength,
-    card_image_of_injOn (by rw [coe_range]; exact μ.strictAntiOn_armLength_diag.injOn), card_range]
+  rw [frobeniusArms_eq_image_armLength, card_image_of_injOn μ.injOn_armLength_diag, card_range]
 
 /-- There are `durfeeSize μ` Frobenius legs. -/
 @[simp]
@@ -133,8 +131,7 @@ and the legs `B` of `μ`. -/
 theorem card_eq_sum_frobeniusArms_add_sum_frobeniusLegs (μ : YoungDiagram) :
     μ.card = ∑ a ∈ frobeniusArms μ, a + ∑ b ∈ frobeniusLegs μ, b + #(frobeniusArms μ) := by
   rw [card_frobeniusArms, frobeniusArms_eq_image_armLength, frobeniusLegs_eq_image_legLength,
-    sum_image (by rw [coe_range]; exact μ.strictAntiOn_armLength_diag.injOn),
-    sum_image (by rw [coe_range]; exact μ.injOn_legLength_diag),
+    sum_image μ.injOn_armLength_diag, sum_image μ.injOn_legLength_diag,
     card_eq_durfeeSize_add_sum_armLength_add_sum_legLength]
   omega
 
@@ -145,9 +142,8 @@ least `t`. -/
 theorem mk_add_mem_iff_lt_card_filter_frobeniusArms (μ : YoungDiagram) (i t : ℕ) :
     (i, i + t) ∈ μ ↔ i < #{a ∈ frobeniusArms μ | t ≤ a} := by
   have hcard : #{a ∈ frobeniusArms μ | t ≤ a} = #{k ∈ range μ.durfeeSize | (k, k + t) ∈ μ} := by
-    rw [frobeniusArms_eq_image_armLength, filter_image, card_image_of_injOn
-      (μ.strictAntiOn_armLength_diag.injOn.mono fun k hk ↦
-        Set.mem_Iio.2 (mem_range.1 (mem_filter.1 hk).1))]
+    rw [frobeniusArms_eq_image_armLength, filter_image,
+      card_image_of_injOn (μ.injOn_armLength_diag.mono (coe_subset.2 (filter_subset _ _)))]
     refine congrArg card (filter_congr fun k hk ↦ ?_)
     rw [mk_mem_iff_of_le μ (Nat.le_add_right k t)]
     simp only [mem_range.1 hk, true_and]
@@ -227,28 +223,30 @@ private theorem frobeniusCell_lt {A B : Finset ℕ} {c : ℕ × ℕ} (hc : Frobe
   · have := key B _ _ h2
     omega
 
+/-- When `#A = #B` and more than `i` elements of `A` are at least `j - i`, as for a cell `(i, j)`
+on or above the diagonal, every `(i', j') ≤ (i, j)` is a cell of the diagram with Frobenius
+coordinates `(A | B)`: the bound `Finset.card_filter_le_le_card_filter_le_add` replaces the strict
+decrease of the sorted sets. -/
+private theorem frobeniusCell_of_le_of_lt_card_filter {A B : Finset ℕ} (h : #A = #B)
+    {i j i' j' : ℕ} (hi : i' ≤ i) (hj : j' ≤ j) (hc : i < #{x ∈ A | j - i ≤ x}) :
+    FrobeniusCell A B (i', j') := by
+  have hA : #{x ∈ A | j - i ≤ x} ≤ #A := card_filter_le _ _
+  have f1 : #{x ∈ A | j - i' ≤ x} ≤ #{x ∈ A | j' - i' ≤ x} :=
+    antitone_card_filter_le A (by omega)
+  have f2 := card_filter_le_le_card_filter_le_add A (j - i) (j - i')
+  have f3 := card_filter_le_le_card_filter_le_add B 0 (i' - j')
+  rw [filter_true_of_mem fun _ _ ↦ Nat.zero_le _] at f3
+  unfold FrobeniusCell
+  dsimp only
+  omega
+
 /-- The cells of the diagram with Frobenius coordinates `(A | B)` form a lower set when
-`#A = #B`: the bound `Finset.card_filter_le_le_card_filter_le_add` replaces the strict decrease of
-the sorted sets. -/
+`#A = #B`. The cells below the diagonal reduce to those above it by `frobeniusCell_swap`. -/
 private theorem frobeniusCell_of_le {A B : Finset ℕ} (h : #A = #B) {i j i' j' : ℕ} (hi : i' ≤ i)
     (hj : j' ≤ j) (hc : FrobeniusCell A B (i, j)) : FrobeniusCell A B (i', j') := by
-  have hA : #{x ∈ A | j - i ≤ x} ≤ #A := card_filter_le _ _
-  have hB : #{x ∈ B | i - j ≤ x} ≤ #B := card_filter_le _ _
-  unfold FrobeniusCell at hc ⊢
-  dsimp only at hc ⊢
-  rcases hc with ⟨h1, h2⟩ | ⟨h1, h2⟩
-  · have f1 : #{x ∈ A | j - i' ≤ x} ≤ #{x ∈ A | j' - i' ≤ x} :=
-      antitone_card_filter_le A (by omega)
-    have f2 := card_filter_le_le_card_filter_le_add A (j - i) (j - i')
-    have f3 := card_filter_le_le_card_filter_le_add B 0 (i' - j')
-    rw [filter_true_of_mem fun _ _ ↦ Nat.zero_le _] at f3
-    omega
-  · have f1 : #{x ∈ B | i - j' ≤ x} ≤ #{x ∈ B | i' - j' ≤ x} :=
-      antitone_card_filter_le B (by omega)
-    have f2 := card_filter_le_le_card_filter_le_add B (i - j) (i - j')
-    have f3 := card_filter_le_le_card_filter_le_add A 0 (j' - i')
-    rw [filter_true_of_mem fun _ _ ↦ Nat.zero_le _] at f3
-    omega
+  rcases hc with ⟨-, hc⟩ | ⟨-, hc⟩
+  · exact frobeniusCell_of_le_of_lt_card_filter h hi hj hc
+  · exact frobeniusCell_swap.2 (frobeniusCell_of_le_of_lt_card_filter h.symm hj hi hc)
 
 /-- The diagram with Frobenius coordinates `(A | B)`, for `#A = #B`. -/
 private def frobeniusDiagram (A B : Finset ℕ) (h : #A = #B) : YoungDiagram where

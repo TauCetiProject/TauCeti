@@ -176,8 +176,7 @@ theorem frobeniusCoordinates_ofArms (T : Finset ℕ) :
 theorem card_ofArms (T : Finset ℕ) : (ofArms T).card = ∑ t ∈ T, (2 * t + 1) := by
   conv_rhs => rw [← toFinset_map_fst_frobeniusCoordinates_ofArms T,
     toFinset_map_fst_frobeniusCoordinates]
-  rw [sum_image (by simpa only [coe_range] using
-    (ofArms T).strictAntiOn_armLength_diag.injOn), card_eq_sum_hookLength_diag]
+  rw [sum_image (ofArms T).injOn_armLength_diag, card_eq_sum_hookLength_diag]
   refine sum_congr rfl fun k _ ↦ ?_
   rw [hookLength_def, legLength_ofArms_diag]
   ring
