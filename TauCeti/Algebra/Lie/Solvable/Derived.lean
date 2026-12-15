@@ -17,8 +17,6 @@ solvable Lie algebra is nilpotent and lies in its nilradical. This is the struct
 for controlling images of derivations by adjoining a derivation as a new Lie algebra element.
 
 This is the case of the top ideal in `LieIdeal.isNilpotent_toEnd_of_mem_lie_solvable`.
-The proof for a general solvable ideal uses a common weight space after extending scalars
-to an algebraic closure and then descends nilpotence to the original field.
 
 ## References
 
@@ -42,6 +40,10 @@ theorem isNilpotent_derivedSeries_of_isSolvable [IsSolvable L]
     [FiniteDimensional K M] : LieModule.IsNilpotent (derivedSeries K L 1) M := by
   rw [LieModule.isNilpotent_iff_forall' (R := K)]
   intro ⟨x, hx⟩
+  -- The restricted action is the ambient action of the underlying element.
+  have haction : toEnd K (derivedSeries K L 1) M ⟨x, hx⟩ = toEnd K L M x := rfl
+  rw [haction]
+  rw [derivedSeries_def, derivedSeriesOfIdeal_succ, derivedSeriesOfIdeal_zero] at hx
   exact LieIdeal.isNilpotent_toEnd_of_mem_lie_solvable (⊤ : LieIdeal K L) M hx
 
 /-- The derived algebra of a finite-dimensional solvable Lie algebra in characteristic zero

@@ -10,11 +10,11 @@ public import TauCeti.Algebra.Lie.Solvable.Basic
 public import TauCeti.Algebra.Lie.Solvable.NilpotentAction
 
 /-!
-# Solvable radicals in matrix coordinates
+# Solvable radicals in the ambient algebra
 
-The radical and its bracket with the ambient Lie algebra are invariant
+The radical and its bracket with the Lie algebra are subspaces of `A`. They are invariant
 under conjugation, including conjugation by elements outside the identity
-component. The bracket consists of nilpotent matrices.
+component. The bracket consists of nilpotent elements of `A`.
 -/
 
 public section
@@ -28,78 +28,81 @@ namespace Subgroup
 variable {A : Type*} [NormedRing A] [NormedAlgebra ℝ A] [FiniteDimensional ℝ A]
   {H : Subgroup Aˣ} {x y : A} {g : Aˣ}
 
-/-- The solvable radical of the Lie algebra in matrix coordinates. -/
-noncomputable def matrixRadical (H : Subgroup Aˣ) : Submodule ℝ A :=
+/-- The solvable radical of the Lie algebra in the ambient algebra. -/
+noncomputable def linearLieSubalgebraRadical (H : Subgroup Aˣ) : Submodule ℝ A :=
   (radical ℝ H.linearLieSubalgebra).toSubmodule.map H.linearLieSubalgebra.toSubmodule.subtype
 
 /-- The bracket of the full Lie algebra with its solvable radical. -/
-noncomputable def matrixLieRadical (H : Subgroup Aˣ) : Submodule ℝ A :=
+noncomputable def linearLieSubalgebraLieRadical (H : Subgroup Aˣ) : Submodule ℝ A :=
   (⁅(⊤ : LieIdeal ℝ H.linearLieSubalgebra), radical ℝ H.linearLieSubalgebra⁆).toSubmodule.map
     H.linearLieSubalgebra.toSubmodule.subtype
 
-theorem matrixRadical_def (H : Subgroup Aˣ) :
-    matrixRadical H = (radical ℝ H.linearLieSubalgebra).toSubmodule.map
+theorem linearLieSubalgebraRadical_def (H : Subgroup Aˣ) :
+    linearLieSubalgebraRadical H = (radical ℝ H.linearLieSubalgebra).toSubmodule.map
       H.linearLieSubalgebra.toSubmodule.subtype := (rfl)
 
-theorem matrixLieRadical_def (H : Subgroup Aˣ) :
-    matrixLieRadical H =
+theorem linearLieSubalgebraLieRadical_def (H : Subgroup Aˣ) :
+    linearLieSubalgebraLieRadical H =
       (⁅(⊤ : LieIdeal ℝ H.linearLieSubalgebra), radical ℝ H.linearLieSubalgebra⁆).toSubmodule.map
         H.linearLieSubalgebra.toSubmodule.subtype := (rfl)
 
 /-- Membership in the radical is membership of a representative in the abstract ideal. -/
-theorem mem_matrixRadical_iff :
-    x ∈ matrixRadical H ↔ ∃ z ∈ radical ℝ H.linearLieSubalgebra, z.val = x := by
-  rw [matrixRadical_def]
+theorem mem_linearLieSubalgebraRadical_iff :
+    x ∈ linearLieSubalgebraRadical H ↔ ∃ z ∈ radical ℝ H.linearLieSubalgebra, z.val = x := by
+  rw [linearLieSubalgebraRadical_def]
   exact Submodule.mem_map
 
 /-- The bracket with the radical is represented by the corresponding Lie ideal. -/
-theorem mem_matrixLieRadical_iff : x ∈ matrixLieRadical H ↔
+theorem mem_linearLieSubalgebraLieRadical_iff : x ∈ linearLieSubalgebraLieRadical H ↔
     ∃ z ∈ ⁅(⊤ : LieIdeal ℝ H.linearLieSubalgebra), radical ℝ H.linearLieSubalgebra⁆,
       z.val = x := by
-  rw [matrixLieRadical_def]
+  rw [linearLieSubalgebraLieRadical_def]
   exact Submodule.mem_map
 
 /-- The radical lies in the Lie algebra of the subgroup. -/
-theorem matrixRadical_le (H : Subgroup Aˣ) :
-    matrixRadical H ≤ H.linearLieSubalgebra.toSubmodule := by
-  rw [matrixRadical_def]
+theorem linearLieSubalgebraRadical_le (H : Subgroup Aˣ) :
+    linearLieSubalgebraRadical H ≤ H.linearLieSubalgebra.toSubmodule := by
+  rw [linearLieSubalgebraRadical_def]
   exact Submodule.map_subtype_le _ _
 
 /-- The bracket with the radical takes values in the radical. -/
-theorem matrixLieRadical_le (H : Subgroup Aˣ) :
-    matrixLieRadical H ≤ matrixRadical H := by
-  rw [matrixLieRadical_def, matrixRadical_def]
+theorem linearLieSubalgebraLieRadical_le (H : Subgroup Aˣ) :
+    linearLieSubalgebraLieRadical H ≤ linearLieSubalgebraRadical H := by
+  rw [linearLieSubalgebraLieRadical_def, linearLieSubalgebraRadical_def]
   exact Submodule.map_mono (LieSubmodule.lie_le_right _ _)
 
 /-- Commutators with the radical belong to the image of the bracket ideal. -/
-theorem commutator_mem_matrixLieRadical (hx : x ∈ H.linearLieSubalgebra)
-    (hy : y ∈ matrixRadical H) : x * y - y * x ∈ matrixLieRadical H := by
-  obtain ⟨z, hz, rfl⟩ := mem_matrixRadical_iff.mp hy
+theorem commutator_mem_linearLieSubalgebraLieRadical (hx : x ∈ H.linearLieSubalgebra)
+    (hy : y ∈ linearLieSubalgebraRadical H) : x * y - y * x ∈ linearLieSubalgebraLieRadical H := by
+  obtain ⟨z, hz, rfl⟩ := mem_linearLieSubalgebraRadical_iff.mp hy
   let u : H.linearLieSubalgebra := ⟨x, hx⟩
-  refine mem_matrixLieRadical_iff.mpr ⟨⁅u, z⁆,
+  refine mem_linearLieSubalgebraLieRadical_iff.mpr ⟨⁅u, z⁆,
     LieSubmodule.lie_mem_lie (LieSubmodule.mem_top u) hz, ?_⟩
   rw [LieSubalgebra.coe_bracket, Ring.lie_def]
 
 /-- Every element of the bracket with the radical is nilpotent. -/
-theorem isNilpotent_of_mem_matrixLieRadical (hx : x ∈ matrixLieRadical H) :
+theorem isNilpotent_of_mem_linearLieSubalgebraLieRadical
+    (hx : x ∈ linearLieSubalgebraLieRadical H) :
     _root_.IsNilpotent x := by
-  obtain ⟨z, hz, rfl⟩ := mem_matrixLieRadical_iff.mp hx
+  obtain ⟨z, hz, rfl⟩ := mem_linearLieSubalgebraLieRadical_iff.mp hx
   exact H.linearLieSubalgebra.isNilpotent_of_mem_lie_solvable (radical ℝ _) hz
 
 /-- Conjugation by the normalizer preserves the radical. -/
-theorem conj_mem_matrixRadical (hg : g ∈ Subgroup.normalizer (H : Set Aˣ))
-    (hx : x ∈ matrixRadical H) : g.val * x * g.inv ∈ matrixRadical H := by
-  obtain ⟨z, hz, rfl⟩ := mem_matrixRadical_iff.mp hx
-  exact mem_matrixRadical_iff.mpr ⟨matrixAd hg z,
-    LieIdeal.map_radical_le_of_surjective (f := (matrixAd hg).toLieHom)
-      (matrixAd hg).surjective (LieIdeal.mem_map hz), matrixAd_apply hg z⟩
+theorem conj_mem_linearLieSubalgebraRadical (hg : g ∈ Subgroup.normalizer (H : Set Aˣ))
+    (hx : x ∈ linearLieSubalgebraRadical H) :
+    g.val * x * ↑(g⁻¹) ∈ linearLieSubalgebraRadical H := by
+  obtain ⟨z, hz, rfl⟩ := mem_linearLieSubalgebraRadical_iff.mp hx
+  exact mem_linearLieSubalgebraRadical_iff.mpr ⟨linearLieSubalgebraAd hg z,
+    LieIdeal.map_radical_le_of_surjective (f := (linearLieSubalgebraAd hg).toLieHom)
+      (linearLieSubalgebraAd hg).surjective (LieIdeal.mem_map hz), linearLieSubalgebraAd_apply hg z⟩
 
 /-- Conjugation by the normalizer preserves the bracket with the radical. -/
-theorem conj_mem_matrixLieRadical (hg : g ∈ Subgroup.normalizer (H : Set Aˣ))
-    (hx : x ∈ matrixLieRadical H) : g.val * x * g.inv ∈ matrixLieRadical H := by
-  obtain ⟨z, hz, rfl⟩ := mem_matrixLieRadical_iff.mp hx
-  exact mem_matrixLieRadical_iff.mpr ⟨matrixAd hg z,
-    LieIdeal.map_lie_radical_le_of_surjective (f := (matrixAd hg).toLieHom)
-      (matrixAd hg).surjective (LieIdeal.mem_map hz), matrixAd_apply hg z⟩
+theorem conj_mem_linearLieSubalgebraLieRadical (hg : g ∈ Subgroup.normalizer (H : Set Aˣ))
+    (hx : x ∈ linearLieSubalgebraLieRadical H) :
+    g.val * x * ↑(g⁻¹) ∈ linearLieSubalgebraLieRadical H := by
+  obtain ⟨z, hz, rfl⟩ := mem_linearLieSubalgebraLieRadical_iff.mp hx
+  exact mem_linearLieSubalgebraLieRadical_iff.mpr ⟨linearLieSubalgebraAd hg z,
+    LieIdeal.map_lie_radical_le_of_surjective (f := (linearLieSubalgebraAd hg).toLieHom)
+      (linearLieSubalgebraAd hg).surjective (LieIdeal.mem_map hz), linearLieSubalgebraAd_apply hg z⟩
 
 end Subgroup

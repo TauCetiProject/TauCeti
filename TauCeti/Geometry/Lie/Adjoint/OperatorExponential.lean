@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Normed.Algebra.Exponential
 public import Mathlib.Algebra.Lie.OfAssociative
 public import TauCeti.Analysis.Normed.Operator.Mul
 import TauCeti.Analysis.Normed.Algebra.Basic
-public import TauCeti.Analysis.Normed.Operator.Exponential
+import TauCeti.Analysis.Normed.Operator.Exponential
 
 /-!
 # Exponentiating the commutator operator
@@ -109,16 +109,6 @@ theorem exp_continuousCommutator_apply (x y : R) :
   have hneg : -R' = (ContinuousLinearMap.mul ℝ R).flip (-x) := by
     simpa only [R'] using (map_neg (ContinuousLinearMap.mul ℝ R).flip x).symm
   rw [hneg, exp_mulRight_apply, exp_mulLeft_apply, mul_assoc]
-
-/-- Conjugation along a one-parameter exponential group has derivative
-the conjugate of the commutator with the generator. -/
-theorem hasDerivAt_exp_smul_conj (x y : R) (t : ℝ) :
-    HasDerivAt (fun u : ℝ ↦ exp (u • x) * y * exp (-(u • x)))
-      (exp (t • x) * (x * y - y * x) * exp (-(t • x))) t := by
-  have hs (u : ℝ) : u • continuousCommutator ℝ x = continuousCommutator ℝ (u • x) :=
-    (map_smul (continuousCommutator ℝ) u x).symm
-  simpa only [hs, exp_continuousCommutator_apply, continuousCommutator_apply] using
-    ContinuousLinearMap.hasDerivAt_exp_smul_apply (continuousCommutator ℝ x) t y
 
 /-- Exponentiating the continuous commutator gives the bounded conjugation operator. -/
 theorem exp_continuousCommutator (x : R) :

@@ -12,16 +12,18 @@ import TauCeti.Algebra.Lie.BaseChange.Radical
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 
 /-!
-# Nilpotent action of the commutator with the solvable radical
+# Nilpotent action of the bracket with a solvable ideal
 
-For finite-dimensional representations over an algebraically closed field of
-characteristic zero, the weight space for a solvable ideal is stable under
-the full Lie algebra. The commutator with the ideal annihilates this space.
-Scalar extension gives the result over every field of characteristic zero.
+In characteristic zero every element of `⁅L, I⁆` for a solvable ideal `I` of `L` acts
+nilpotently on every finite-dimensional module. Over an algebraically closed field,
+the full Lie algebra preserves a common weight space for the ideal. The bracket
+annihilates this space. Nilpotence descends along the injective scalar extension map
+on endomorphisms, as in Mathlib's
+`LieModule.isNilpotent_derivedSeries_of_traceForm_eq_zero`.
 
-This generalizes the proof of `TauCeti.isNilpotent_derivedSeries_of_isSolvable`
-in `TauCeti.Algebra.Lie.Solvable.Derived` from the full solvable Lie algebra
-to a solvable ideal. The original theorem follows by taking the top ideal.
+## References
+
+* N. Jacobson, *Lie Algebras*, Interscience (1962), Chapter II, Lie's theorem and its corollaries.
 -/
 
 public section
@@ -115,8 +117,12 @@ theorem isNilpotent_of_mem_lie_solvable {A : Type*} [Ring A] [Algebra k A]
   let ρ := (Algebra.lmul k A).toLieHom.comp P.incl
   let := LieRingModule.compLieHom A ρ
   let := LieModule.compLieHom A ρ
-  have h : _root_.IsNilpotent (Algebra.lmul k A x.val) :=
-    J.isNilpotent_toEnd_of_mem_lie_solvable A hx
+  -- Restriction along ρ acts by left multiplication by the underlying element.
+  have haction : toEnd k P A x = Algebra.lmul k A x.val := by
+    ext y
+    rfl
+  have h := J.isNilpotent_toEnd_of_mem_lie_solvable A hx
+  rw [haction] at h
   exact (IsNilpotent.map_iff (Algebra.lmul_injective (R := k) (A := A))).mp h
 
 end LieSubalgebra

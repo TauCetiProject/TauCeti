@@ -14,10 +14,9 @@ import TauCeti.Algebra.Lie.Basic
 /-!
 # A complement modulo the solvable radical
 
-For a finite-dimensional Lie algebra over a field of characteristic zero,
-the quotient by the solvable radical has nondegenerate Killing form.
-Every ideal in that quotient therefore has a complementary ideal, and
-the two ideals commute.
+Modulo the solvable radical, every element of the Lie algebra acts on an ideal
+as some element of that ideal. The Killing complement in the semisimple quotient
+supplies the representative.
 -/
 
 public section

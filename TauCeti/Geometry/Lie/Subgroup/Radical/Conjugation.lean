@@ -24,20 +24,22 @@ variable {A : Type*} [NormedRing A] [NormedAlgebra ℝ A] [FiniteDimensional ℝ
 
 /-- The identity component acts trivially on the radical modulo its
 bracket with the ambient Lie algebra. -/
-theorem conj_sub_mem_matrixLieRadical (hH : IsClosed (H : Set Aˣ))
-    (hg : g ∈ H.ambientConnectedComponentOfOne) (hx : x ∈ matrixRadical H) :
-    g.val * x * g.inv - x ∈ matrixLieRadical H := by
-  have hw : ∀ a ∈ H, ∀ y ∈ matrixLieRadical H, a.val * y * a.inv ∈ matrixLieRadical H :=
-    fun _ ha _ hy ↦ conj_mem_matrixLieRadical (Subgroup.le_normalizer ha) hy
+theorem conj_sub_mem_linearLieSubalgebraLieRadical (hH : IsClosed (H : Set Aˣ))
+    (hg : g ∈ H.ambientConnectedComponentOfOne) (hx : x ∈ linearLieSubalgebraRadical H) :
+    g.val * x * ↑(g⁻¹) - x ∈ linearLieSubalgebraLieRadical H := by
+  have hw : ∀ a ∈ H, ∀ y ∈ linearLieSubalgebraLieRadical H,
+      a.val * y * ↑(a⁻¹) ∈ linearLieSubalgebraLieRadical H :=
+    fun _ ha _ hy ↦ conj_mem_linearLieSubalgebraLieRadical (Subgroup.le_normalizer ha) hy
   have hle : H.ambientConnectedComponentOfOne ≤
-      conjugationKernel H (matrixRadical H) (matrixLieRadical H) hw := by
+      conjugationKernel H (linearLieSubalgebraRadical H) (linearLieSubalgebraLieRadical H) hw := by
     apply Subgroup.le_of_linearLieSubalgebra_le
       (Subgroup.isClosed_ambientConnectedComponentOfOne hH)
       H.isPreconnected_ambientConnectedComponentOfOne
-      (isClosed_conjugationKernel hH (matrixLieRadical H).isClosed_of_finiteDimensional)
+      (isClosed_conjugationKernel hH
+        (linearLieSubalgebraLieRadical H).isClosed_of_finiteDimensional)
     apply le_trans (Subgroup.linearLieSubalgebra_mono H.ambientConnectedComponentOfOne_le)
     exact fun _ hy ↦ (mem_linearLieSubalgebra_conjugationKernel_iff hH).mpr
-      ⟨hy, fun _ hz ↦ commutator_mem_matrixLieRadical hy hz⟩
+      ⟨hy, fun _ hz ↦ commutator_mem_linearLieSubalgebraLieRadical hy hz⟩
   exact (mem_conjugationKernel_iff.mp (hle hg)).2 x hx
 
 end Subgroup
