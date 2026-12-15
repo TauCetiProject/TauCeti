@@ -226,6 +226,13 @@ theorem derivedRestrictAdjunction_counit :
     Category.comp_id]
   rw [derivedRestrictAdjunction_counit_fac_app, totalDirectImageCompDerivedRestrictIso_hom_app_fac,
     Adjunction.mapHomotopyCategory_counit_app, hc]
+  -- The two sides differ only in the object at which `mapDerivedCategoryFactorsh.hom` is taken:
+  -- `(pushforward j).mapHomotopyCategory` applied to the class of `K`, versus the class of the
+  -- degreewise pushforward of `K`. These agree definitionally, because
+  -- `Functor.mapHomotopyCategory` is a `Quotient.lift` (the components of
+  -- `Functor.mapHomotopyCategoryFactors` are identities, `mapHomotopyCategoryFactors_hom_app`).
+  -- Mathlib has no object-level rewrite lemma for this, and rewriting the object fails because
+  -- it also occurs in the types of the composed morphisms.
   rfl
 
 /-- The counit of the derived adjunction along an open immersion is invertible. -/

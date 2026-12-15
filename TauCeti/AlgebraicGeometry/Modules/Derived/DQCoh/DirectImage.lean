@@ -146,7 +146,7 @@ private theorem totalDirectImage_mem_DQCoh_of_isAffineTarget
       have e : j ⁻¹ᵁ (U ⊓ V) = A ⊓ B := j.preimage_inf
       exact hW ((A ⊓ B).ι ≫ j) (e ▸ range_preimage (U ⊓ V) (inf_le_left.trans le_sup_left)) hM)
   let j := (⊤ : X.Opens).ι
-  have : IsIso j := inferInstanceAs (IsIso X.topIso.hom)
+  have : IsIso j := by rw [show j = X.topIso.hom from X.topIso_hom.symm]; infer_instance
   exact (DQCoh Y).prop_of_iso
     ((j.totalDirectImageCompIsoOfIsOpenImmersion f).app _ ≪≫
       f.totalDirectImage.mapIso ((asIso j.derivedRestrictAdjunction.unit).symm.app K))
