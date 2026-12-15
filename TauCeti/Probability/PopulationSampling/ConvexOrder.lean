@@ -29,7 +29,9 @@ word `x ∘ σ ∘ e' ∘ π ∘ g` over the permutations `π` of `ι` returns `
 every position is hit equally often; Jensen's inequality then compares `f` of the sample sum along
 `σ ∘ e'` with the mean over `π`, and the reindexing `σ ↦ σ ∘ π'`, with `π'` the permutation of `κ`
 that `π` induces through `e'`, removes `π`. Averaging the result over all index maps `k`, and
-reindexing `k ↦ σ ∘ k`, gives the comparison.
+reindexing `k ↦ σ ∘ k`, gives the comparison. This argument is finite, and the finite-average
+lemmas are stated for convex `f : E → 𝕜` on a module over any linearly ordered field `𝕜`; only the
+statements about measures specialize to `ℝ`.
 
 ## Main results
 
@@ -61,15 +63,16 @@ open scoped BigOperators
 
 namespace ConvexOn
 
-variable {ι κ E : Type*} [Fintype ι] [Fintype κ] [AddCommGroup E] [Module ℝ E] {f : E → ℝ}
+variable {𝕜 ι κ E : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [Fintype ι] [Fintype κ]
+  [AddCommGroup E] [Module 𝕜 E] {f : E → 𝕜}
 
 /-- **Symmetrization by permutations.** For a convex `f`, a word `y : ι → E` and any self-map
 `g : ι → ι`, `f (∑ yᵢ)` is at most the average over the permutations `π` of `ι` of
 `f (∑ᵢ y (π (g i)))`. -/
-theorem map_sum_le_expect_perm_sum_comp [DecidableEq ι] (hf : ConvexOn ℝ Set.univ f)
+theorem map_sum_le_expect_perm_sum_comp [DecidableEq ι] (hf : ConvexOn 𝕜 Set.univ f)
     (y : ι → E) (g : ι → ι) :
     f (∑ i, y i) ≤ 𝔼 π : Equiv.Perm ι, f (∑ i, y (π (g i))) := by
-  set P : ℝ := (Fintype.card (Equiv.Perm ι) : ℝ)
+  set P : 𝕜 := (Fintype.card (Equiv.Perm ι) : 𝕜)
   have hP : P ≠ 0 := Nat.cast_ne_zero.2 Fintype.card_ne_zero
   -- Summed over all permutations, every index `a` is hit equally often by `π a`.
   have hpos (a b : ι) : ∑ π : Equiv.Perm ι, y (π a) = ∑ π : Equiv.Perm ι, y (π b) :=
@@ -96,7 +99,7 @@ theorem map_sum_le_expect_perm_sum_comp [DecidableEq ι] (hf : ConvexOn ℝ Set.
 `x : κ → E`, an embedding `e : ι ↪ κ` and any index map `k : ι → κ`, the average over the
 permutations `σ` of `κ` of `f (∑ x (σ (e i)))`, the mean of `f` of a sample sum without
 replacement, is at most the average of `f (∑ x (σ (k i)))`. -/
-theorem expect_perm_map_sum_embedding_le [DecidableEq κ] (hf : ConvexOn ℝ Set.univ f)
+theorem expect_perm_map_sum_embedding_le [DecidableEq κ] (hf : ConvexOn 𝕜 Set.univ f)
     (x : κ → E) (e : ι ↪ κ) (k : ι → κ) :
     𝔼 σ : Equiv.Perm κ, f (∑ i, x (σ (e i))) ≤ 𝔼 σ : Equiv.Perm κ, f (∑ i, x (σ (k i))) := by
   classical
@@ -129,7 +132,7 @@ theorem expect_perm_map_sum_embedding_le [DecidableEq κ] (hf : ConvexOn ℝ Set
 `f (∑ x (σ (e i)))` is at most the average over all index maps `k : ι → κ` of `f (∑ x (k i))`:
 the mean of `f` of a sample sum without replacement is at most its mean with replacement. -/
 theorem expect_perm_map_sum_embedding_le_expect_pi [DecidableEq ι] [DecidableEq κ]
-    (hf : ConvexOn ℝ Set.univ f) (x : κ → E) (e : ι ↪ κ) :
+    (hf : ConvexOn 𝕜 Set.univ f) (x : κ → E) (e : ι ↪ κ) :
     𝔼 σ : Equiv.Perm κ, f (∑ i, x (σ (e i))) ≤ 𝔼 k : ι → κ, f (∑ i, x (k i)) := by
   have : Nonempty (ι → κ) := ⟨e⟩
   calc 𝔼 σ : Equiv.Perm κ, f (∑ i, x (σ (e i)))
