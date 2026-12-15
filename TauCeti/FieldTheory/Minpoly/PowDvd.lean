@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.Separable
+import Mathlib.Algebra.Polynomial.Eval.Irreducible
+import Mathlib.Algebra.Ring.Hom.InjSurj
+import Mathlib.RingTheory.Localization.FractionRing
 
 /-!
 # Powers of a separable minimal polynomial
@@ -24,10 +27,22 @@ Separability is needed: over a field `K` of characteristic `p` containing an ele
 not a `p`-th power, a `p`-th root `x` of `a` has `minpoly K x = X ^ p - a = (X - x) ^ p`, so
 `(X - x) ^ p` divides `minpoly K x` while `minpoly K x ^ p` does not.
 
+The equivalence descends to a commutative ring `R` contained in a field `F`. Let `f` be a monic
+polynomial over `R`, irreducible and separable over `F`, and let `ζ` be a root of `f` in an
+`R`-algebra `B` containing `R`. Then `f ^ m` divides `g ∈ R[X]` if and only if `(X - ζ) ^ m`
+divides `g` in `B[X]` (`Polynomial.Monic.pow_dvd_iff_X_sub_C_pow_dvd_map`). Divisibility by the
+monic `(X - ζ) ^ m` can be tested in the commutative subalgebra `R[ζ]`. The ring `R` is a domain,
+`f` is irreducible and separable over its fraction field `K`, which embeds in `F`, and after
+inverting the nonzero elements of `R` in `R[ζ]`, `f` is the minimal polynomial over `K` of the
+image of `ζ`. As `f` is monic, divisibility by its powers descends from `K` to `R`.
+
 ## Main results
 
 * `minpoly.pow_dvd_iff`: for `x` separable over `K`, a polynomial `p ∈ K[X]` is divisible by
   `minpoly K x ^ m` if and only if `(X - x) ^ m` divides `p` in `L[X]`.
+* `Polynomial.Monic.pow_dvd_iff_X_sub_C_pow_dvd_map`: for `f` monic over `R`, irreducible and
+  separable over a field containing `R`, and a root `ζ` of `f` in an algebra containing `R`,
+  `f ^ m` divides `g ∈ R[X]` if and only if `(X - ζ) ^ m` divides the image of `g`.
 
 ## References
 
@@ -67,3 +82,60 @@ theorem pow_dvd_iff (hx : IsSeparable K x) {p : K[X]} {m : ℕ} :
     exact mul_dvd_mul_left _ (ih (hcop.pow_left.dvd_of_dvd_mul_left h'))
 
 end minpoly
+
+namespace Polynomial.Monic
+
+open scoped IsMulCommutative in
+/-- Let `f` be a monic polynomial over `R`, irreducible and separable over a field `F` containing
+`R`, and let `ζ` be a root of `f` in an `R`-algebra `B` containing `R`. Then `f ^ m` divides a
+polynomial `g` over `R` if and only if `(X - ζ) ^ m` divides `g` in `B[X]`: the multiplicity of
+`ζ` as a root of `g` is that of `f` as a factor of `g`. -/
+theorem pow_dvd_iff_X_sub_C_pow_dvd_map {R F B : Type*} [CommRing R] [Field F] [Algebra R F]
+    [FaithfulSMul R F] [Ring B] [Algebra R B] [FaithfulSMul R B] {f : R[X]} (hf : f.Monic)
+    (hirr : Irreducible (f.map (algebraMap R F))) (hsep : (f.map (algebraMap R F)).Separable)
+    {ζ : B} (hζ : aeval ζ f = 0) {g : R[X]} {m : ℕ} :
+    f ^ m ∣ g ↔ (X - C ζ) ^ m ∣ g.map (algebraMap R B) := by
+  -- Divisibility by the monic `(X - ζ) ^ m` can be tested in the commutative subalgebra `R[ζ]`.
+  let A := Algebra.adjoin R {ζ}
+  let ζA : A := ⟨ζ, Algebra.self_mem_adjoin_singleton R ζ⟩
+  have hζA : aeval ζA f = 0 := Subtype.val_injective (by rw [aeval_subalgebra_coe]; exact hζ)
+  have : FaithfulSMul R A := (faithfulSMul_iff_algebraMap_injective R A).2 fun a b h ↦
+    FaithfulSMul.algebraMap_injective R B (congrArg Subtype.val h)
+  have hA : (X - C ζ) ^ m ∣ g.map (algebraMap R B) ↔ (X - C ζA) ^ m ∣ g.map (algebraMap R A) := by
+    rw [← map_dvd_map (A.val : A →+* B) Subtype.val_injective ((monic_X_sub_C ζA).pow m),
+      Polynomial.map_pow, Polynomial.map_sub, map_X, map_C, Polynomial.map_map,
+      AlgHom.comp_algebraMap]
+    simp [ζA]
+  rw [hA]
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · have hζf : X - C ζA ∣ f.map (algebraMap R A) := by
+      rw [dvd_iff_isRoot, IsRoot.def, eval_map_algebraMap, hζA]
+    refine (pow_dvd_pow_of_dvd hζf m).trans ?_
+    rw [← Polynomial.map_pow]
+    exact Polynomial.map_dvd _ h
+  have : IsDomain R := (FaithfulSMul.algebraMap_injective R F).isDomain (algebraMap R F)
+  -- Over the fraction field `K` of `R`, which embeds in `F`, `f` is irreducible and separable.
+  let K := FractionRing R
+  let φ : K →+* F := IsFractionRing.lift (FaithfulSMul.algebraMap_injective R F)
+  have hφ : (f.map (algebraMap R K)).map φ = f.map (algebraMap R F) := by
+    rw [Polynomial.map_map]
+    congr 1
+    exact RingHom.ext (IsFractionRing.lift_algebraMap (FaithfulSMul.algebraMap_injective R F))
+  have hirrK : Irreducible (f.map (algebraMap R K)) :=
+    Monic.irreducible_of_irreducible_map φ _ (hf.map _) (hφ ▸ hirr)
+  have hsepK : (f.map (algebraMap R K)).Separable := (separable_map φ).1 (hφ ▸ hsep)
+  -- Inverting the nonzero elements of `R` in `R[ζ]` gives a nonzero `K`-algebra `L`, in which `f`
+  -- is the minimal polynomial over `K` of the image of `ζ`.
+  let L := Localization (Algebra.algebraMapSubmonoid A (nonZeroDivisors R))
+  have : Nontrivial L := OreLocalization.nontrivial_iff.2 fun ⟨r, hr, h0⟩ ↦
+    zero_notMem_nonZeroDivisors
+      (FaithfulSMul.algebraMap_injective R A (h0.trans (map_zero _).symm) ▸ hr)
+  have hmin : f.map (algebraMap R K) = minpoly K (algebraMap A L ζA) :=
+    minpoly.eq_of_irreducible_of_monic hirrK
+      (by rw [aeval_map_algebraMap, aeval_algebraMap_apply, hζA, map_zero]) (hf.map _)
+  rw [← map_dvd_map (algebraMap R K) (IsFractionRing.injective R K) (hf.pow m), Polynomial.map_pow,
+    hmin, minpoly.pow_dvd_iff (show (minpoly K _).Separable from hmin ▸ hsepK), Polynomial.map_map,
+    ← IsScalarTower.algebraMap_eq, IsScalarTower.algebraMap_eq R A L, ← Polynomial.map_map]
+  simpa using Polynomial.map_dvd (algebraMap A L) h
+
+end Polynomial.Monic
