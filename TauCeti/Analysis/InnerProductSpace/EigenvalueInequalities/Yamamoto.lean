@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.EckartYoung
+public import TauCeti.Analysis.InnerProductSpace.SingularValues
 public import TauCeti.LinearAlgebra.Charpoly.EigenvalueModuli
 import TauCeti.Analysis.Normed.Algebra.GelfandRadius
-import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.MinMax
+import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.EckartYoung
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.FiniteDimensional
 
 /-!
