@@ -171,21 +171,6 @@ theorem isPPartition_congr_label [LocallyFiniteOrder P] {L' : Type*} [LinearOrde
   simp only [isPPartition_iff_covBy]
   exact forall₂_congr fun s t => forall_congr' fun hst => and_congr_right' (imp_congr_left (h hst))
 
-/-- **P-partitions of a labelled chain**: on the chain `Fin (n + 1)`, `f` is a
-`(Fin (n + 1), γ)`-partition exactly when `f i.castSucc ≤ f i.succ` for every `i : Fin n`, with
-`f i.castSucc < f i.succ` when moreover `γ i.succ < γ i.castSucc`. -/
-theorem isPPartition_fin_iff {n : ℕ} {γ : Fin (n + 1) → L} {f : Fin (n + 1) → σ} :
-    IsPPartition γ f ↔
-      ∀ i : Fin n,
-        f i.castSucc ≤ f i.succ ∧ (γ i.succ < γ i.castSucc → f i.castSucc < f i.succ) := by
-  rw [isPPartition_iff_covBy]
-  refine ⟨fun h i => h (by simp [Fin.covBy_iff]), fun h s t hst => ?_⟩
-  -- A covering pair of `Fin (n + 1)` is an adjacent pair `i.castSucc ⋖ i.succ`.
-  have hst' : (s : ℕ) + 1 = t := by simpa [Fin.covBy_iff] using hst
-  obtain ⟨i, rfl⟩ : ∃ i : Fin n, i.castSucc = s := ⟨⟨s, by have := t.isLt; omega⟩, rfl⟩
-  obtain rfl : i.succ = t := Fin.ext (by simpa using hst')
-  exact h i
-
 /-- **P-partitions of a labelled chain, as monotone maps**: on the chain `Fin n`, `f` is a
 `(Fin n, γ)`-partition exactly when it is monotone and `f i < f j` for every adjacent pair
 `j = i + 1` that `γ` labels decreasingly. Unlike `TauCeti.isPPartition_fin_iff`, this form
@@ -196,6 +181,20 @@ theorem isPPartition_fin_iff_monotone {n : ℕ} {γ : Fin n → L} {f : Fin n �
   simp only [Fin.covBy_iff, Nat.covBy_iff_add_one_eq, eq_comm (a := (_ : ℕ) + 1)]
   exact ⟨fun h => ⟨fun _ _ hij => (h hij).1, fun _ _ hij => (h hij).2⟩,
     fun h _ _ hij => ⟨h.1 _ _ hij, h.2 _ _ hij⟩⟩
+
+/-- **P-partitions of a labelled chain**: on the chain `Fin (n + 1)`, `f` is a
+`(Fin (n + 1), γ)`-partition exactly when `f i.castSucc ≤ f i.succ` for every `i : Fin n`, with
+`f i.castSucc < f i.succ` when moreover `γ i.succ < γ i.castSucc`. -/
+theorem isPPartition_fin_iff {n : ℕ} {γ : Fin (n + 1) → L} {f : Fin (n + 1) → σ} :
+    IsPPartition γ f ↔
+      ∀ i : Fin n,
+        f i.castSucc ≤ f i.succ ∧ (γ i.succ < γ i.castSucc → f i.castSucc < f i.succ) := by
+  rw [isPPartition_fin_iff_monotone, Fin.monotone_iff_le_succ, forall_and]
+  refine and_congr_right' ⟨fun h i => h _ _ (by simp), fun h s t hst => ?_⟩
+  -- An adjacent pair of `Fin (n + 1)` is a pair `i.castSucc`, `i.succ`.
+  obtain ⟨i, rfl⟩ : ∃ i : Fin n, i.castSucc = s := ⟨⟨s, by have := t.isLt; omega⟩, rfl⟩
+  obtain rfl : i.succ = t := Fin.ext (by simpa using hst.symm)
+  exact h i
 
 end Covering
 
