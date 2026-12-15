@@ -301,8 +301,8 @@ variable {n : ℕ} {p : ℝ≥0∞} [Fact (1 ≤ p)]
 /-- **Scaled bound for facet moments of traces.** Let `1 ≤ p < ∞`, `k` and `σ` be given. There is
 `C ≥ 0` such that for every `(n + 1)`-simplex `K` of `ℝⁿ⁺¹` with `h_K ≤ σ ρ_K`, every facet `F` of
 `K`, and every polynomial weight `g` of degree at most `k` reproducing evaluation at a point of `F`
-on polynomials of degree at most `k` for `n`-dimensional Hausdorff measure on `F`, the moment of
-the trace of every `u ∈ W^{1,p}(int K)` satisfies
+on polynomials of degree at most `k` for the Euclidean-normalised `n`-dimensional Hausdorff measure
+`μHE[n]` on `F` (surface measure), the moment of the trace of every `u ∈ W^{1,p}(int K)` satisfies
 `|∫_F g u| ≤ C h_K^(-(n + 1)/p) (‖u‖_{Lᵖ} + h_K ‖∇u‖_{Lᵖ})`. -/
 theorem exists_abs_setIntegral_mul_facetTrace_le (hp : p ≠ ⊤) (k : ℕ) (σ : ℝ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ K : Simplex ℝ (EuclideanSpace ℝ (Fin (n + 1))) (n + 1),
