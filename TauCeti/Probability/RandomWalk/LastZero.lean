@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.RandomWalk.Simple
 public import TauCeti.Probability.IndependentSeries.PartialSum
+import TauCeti.Probability.Independence.DisjointBlocks
 import TauCeti.Probability.RandomWalk.Ballot
 import TauCeti.Probability.RandomWalk.Endpoints
 
@@ -170,22 +171,11 @@ theorem measure_lastZero_add_eq_mul {a m : ℕ} (hind : iIndepFun ξ P)
     P {ω | lastZero ξ (a + m) ω = a} =
       P {ω | partialSum ξ a ω = 0} *
         P {ω | ∀ j ∈ Icc 1 m, partialSum (fun i ↦ ξ (a + i)) j ω ≠ 0} := by
-  -- The steps before time `a` are independent of the steps at times `a, ..., a + m - 1`. To see
-  -- this, replace the steps from time `a + m` on, which need not be measurable, by `0`.
+  -- The steps before time `a` are independent of the steps at times `a, ..., a + m - 1`.
   have hFG : Disjoint (range a) (Ico a (a + m)) :=
     disjoint_left.2 fun i hi hi' ↦ by simp only [mem_range, mem_Ico] at hi hi'; omega
-  let g : ℕ → β → β := fun i ↦ if i < a + m then id else fun _ ↦ 0
-  have hg (i : ℕ) : Measurable (g i) := by
-    simp only [g]; split_ifs; exacts [measurable_id, measurable_const]
-  have hgξ (i : ℕ) : AEMeasurable (g i ∘ ξ i) P := by
-    simp only [g]; split_ifs with hi; exacts [hξ i hi, aemeasurable_const]
-  have hg_eq {s : Finset ℕ} (hs : ∀ i ∈ s, i < a + m) :
-      (fun ω (i : s) ↦ (g i ∘ ξ i) ω) = fun ω (i : s) ↦ ξ i ω := by
-    funext ω i
-    simp only [g, hs i i.property, ↓reduceIte, Function.comp_apply, id_eq]
-  have hI := (hind.comp g hg).indepFun_finset₀ _ _ hFG hgξ
-  rw [hg_eq fun i hi ↦ by simp only [mem_range] at hi; omega,
-    hg_eq fun i hi ↦ (mem_Ico.1 hi).2] at hI
+  have hI := hind.indepFun_finset_of_aemeasurable hFG
+    (fun i hi ↦ hξ i (by simp only [mem_range] at hi; omega)) fun i hi ↦ hξ i (mem_Ico.1 hi).2
   -- A vector of the steps at times `a, ..., a + m - 1`, padded by `0` to a sequence.
   let pad : (Ico a (a + m) → β) → ℕ → β := fun w i ↦
     if hi : i ∈ Ico a (a + m) then w ⟨i, hi⟩ else 0
