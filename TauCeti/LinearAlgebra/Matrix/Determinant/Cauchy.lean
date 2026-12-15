@@ -20,14 +20,20 @@ matrix `of fun i j ↦ (a i + b j)⁻¹` has the determinant
 
 ## Main results
 
+Each result below has the hypothesis `a i + b j ≠ 0` for all `i` and `j`.
+
 * `Matrix.det_cauchy_succ`: the determinant of the Cauchy matrix of `a b : Fin (n + 1) → K` is
   `(a 0 + b 0)⁻¹ * (∏ i, (a i.succ - a 0) / (a i.succ + b 0)) *
   (∏ j, (b j.succ - b 0) / (a 0 + b j.succ))` times the determinant of the Cauchy matrix of
   `fun i ↦ a i.succ` and `fun j ↦ b j.succ`.
 * `Matrix.det_cauchy`: Cauchy's determinant formula.
-* `Matrix.det_cauchy_ne_zero_iff`, `Matrix.det_cauchy_eq_zero_iff`: over any finite index type,
-  the determinant is not zero if and only if `a` and `b` are injective.
-* `Matrix.det_cauchy_ne_zero`: for injective `a` and `b`, the determinant is not zero.
+* `Matrix.det_cauchy_ne_zero_iff`: over any finite index type, the determinant is not zero if and
+  only if `a` and `b` are injective.
+* `Matrix.det_cauchy_eq_zero_iff`: over any finite index type, the determinant is zero if and only
+  if `a i = a j` or `b i = b j` for two distinct indices `i` and `j`.
+
+The two vanishing criteria follow the model of `Matrix.det_vandermonde_ne_zero_iff` and
+`Matrix.det_vandermonde_eq_zero_iff` in Mathlib.
 
 ## References
 
@@ -46,7 +52,7 @@ namespace Matrix
 /-- The determinant of the Cauchy matrix of `a b : Fin (n + 1) → K` is
 `(a 0 + b 0)⁻¹ * (∏ i, (a i.succ - a 0) / (a i.succ + b 0)) *
 (∏ j, (b j.succ - b 0) / (a 0 + b j.succ))` times the determinant of the Cauchy matrix of
-`fun i ↦ a i.succ` and `fun j ↦ b j.succ`. -/
+`fun i ↦ a i.succ` and `fun j ↦ b j.succ`. This needs `a i + b j ≠ 0` for all `i` and `j`. -/
 theorem det_cauchy_succ {K : Type*} [Field K] {n : ℕ} (a b : Fin (n + 1) → K)
     (h : ∀ i j, a i + b j ≠ 0) :
     (of fun i j ↦ (a i + b j)⁻¹).det =
