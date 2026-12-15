@@ -8,6 +8,7 @@ module
 public import Mathlib.Order.KrullDimension
 public import TauCeti.Probability.MarkovChain.CouplingFromThePast.Composition
 public import TauCeti.Probability.MarkovChain.Mixing
+import TauCeti.MeasureTheory.MeasurableSpace.Ne
 import TauCeti.MeasureTheory.Measure.TotalVariation.Coupling
 import TauCeti.Probability.Kernel.Composition.Power
 import TauCeti.Order.Monotone.Basic
@@ -85,9 +86,8 @@ theorem monotone_backwardMap [Preorder S] (hmono : ∀ a : ξ, Monotone fun x =>
     rw [backwardMap_zero]
     exact monotone_id
   | succ t ih =>
-    intro x y hxy
-    rw [backwardMap_succ, backwardMap_succ]
-    exact ih (hmono (u t) hxy)
+    rw [funext (backwardMap_succ f u t)]
+    exact ih.comp (hmono (u t))
 
 /-- For an update that is monotone in the state for every noise value, the forward composition
 `G_t` is monotone. -/
@@ -160,7 +160,7 @@ theorem measureReal_backwardMap_bot_ne_top_le_height_mul
     (ae_map_iff ((hev ⊥).prodMk (hev ⊤)) (Set.to_countable _).measurableSet).mpr
       (ae_of_all _ fun _ => monotone_backwardMap hmono _ t bot_le)
   have hne : MeasurableSet {z : S × S | z.1 ≠ z.2} :=
-    (measurableSet_eq_fun measurable_fst measurable_snd).compl
+    measurableSet_ne_fun measurable_fst measurable_snd
   calc P.real {ω | backwardMap f (fun i => U i ω) t ⊥ ≠ backwardMap f (fun i => U i ω) t ⊤}
       = (P.map fun ω => (backwardMap f (fun i => U i ω) t ⊥,
           backwardMap f (fun i => U i ω) t ⊤)).real {z | z.1 ≠ z.2} :=
