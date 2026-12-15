@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Group.Subgroup.Pointwise
 public import Mathlib.GroupTheory.GroupAction.ConjAct
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Diagonal.Basic
 import TauCeti.GroupTheory.GroupAction.ConjAct
+import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.Transvection.Basic
 
 /-!
@@ -53,6 +54,8 @@ determinant-one counterparts over an arbitrary commutative ring.
   determinant-one transvection, and its action on the coordinates of a vector.
 * `TauCeti.commute_transvection` and `TauCeti.transvection_mul_transvection_eq_mul_mul`: the
   type-A relations for bare transvection matrices.
+* `TauCeti.diagonal_mul_transvection_mul_diagonal`: conjugating a bare transvection matrix by a
+  diagonal matrix rescales its parameter.
 * `Matrix.SpecialLinearGroup.commute_transvection` and
   `Matrix.SpecialLinearGroup.commutatorElement_transvection`: the type-A commutator relations for
   determinant-one transvections.
@@ -66,6 +69,8 @@ determinant-one counterparts over an arbitrary commutative ring.
   element, and
   `conjAct_smul_range_transvectionHom_of_antidiagonal`: an antidiagonal element exchanges the
   upper and lower one-parameter subgroups.
+* `Matrix.SpecialLinearGroup.conjDiagonal_transvection`: the diagonal conjugation
+  `Matrix.SpecialLinearGroup.conjDiagonal` of `SL₂` rescales the transvections.
 * `Matrix.SpecialLinearGroup.transvection_mem_range_mul_antidiagonal_mul_range`: the rank-one
   Bruhat factorization `1 + c E_{b a} = (1 + c⁻¹ E_{a b}) m (1 + c⁻¹ E_{a b})` with `m`
   antidiagonal, and `transvection_mul_transvection_mul_transvection_apply_self`: the `(b, b)`
@@ -842,6 +847,19 @@ theorem transvection_mul_transvection_eq_mul_mul (hij : i ≠ j) (hil : i ≠ l)
     single_mul_single_of_ne _ _ _ _ hji, Matrix.zero_mul]
   abel
 
+/-! ## Conjugation of transvections by diagonal matrices -/
+
+/-- Conjugating a transvection by a diagonal matrix rescales its parameter by the two
+corresponding diagonal entries. The hypothesis says that the two diagonals are inverse to one
+another. -/
+theorem diagonal_mul_transvection_mul_diagonal {v w : n → A} (hvw : ∀ a, v a * w a = 1) (c : A) :
+    diagonal v * transvection i j c * diagonal w = transvection i j (v i * c * w j) := by
+  have hd : diagonal v * diagonal w = (1 : Matrix n n A) := by
+    rw [Matrix.diagonal_mul_diagonal]
+    exact Matrix.diagonal_eq_one.2 (by ext a; exact hvw a)
+  simp only [transvection, Matrix.mul_add, Matrix.mul_one, Matrix.add_mul, hd,
+    diagonal_mul_single_mul_diagonal]
+
 end TauCeti
 
 namespace Matrix.SpecialLinearGroup
@@ -946,7 +964,9 @@ end Column
 
 An antidiagonal element of `SL₂(A)` conjugates the transvections at `(a, b)` to those at
 `(b, a)`, and a diagonal element of `SL_n(A)` rescales the transvections at `(i, j)` by its
-`i`-th diagonal entry and the `j`-th diagonal entry of its inverse. -/
+`i`-th diagonal entry and the `j`-th diagonal entry of its inverse. The diagonal conjugation
+`Matrix.SpecialLinearGroup.conjDiagonal` of `SL₂(A)`, by a diagonal element of `GL₂(A)`, rescales
+them in the same way. -/
 
 section Conjugation
 
@@ -996,6 +1016,24 @@ theorem diagonal_mul_transvection {n : Type*} [Fintype n] [DecidableEq n] {i j :
   · obtain ⟨rfl, rfl⟩ := hij'
     linear_combination -(d i * c) * hj
   · ring
+
+/-- **Diagonal conjugation of `SL₂` rescales the transvections**: for `t = (1, d)`, the conjugate
+`diag(1, d) xᵢⱼ(c) diag(1, d)⁻¹` is `xᵢⱼ(tᵢ tⱼ⁻¹ c)`. So the upper transvection `x₀₁(c)` goes to
+`x₀₁(d⁻¹ c)` and the lower transvection `x₁₀(c)` to `x₁₀(d c)`. This is
+`TauCeti.diagonal_mul_transvection_mul_diagonal` read in `SL₂`. -/
+@[simp]
+theorem conjDiagonal_transvection (d : Aˣ) {i j : Fin 2} (hij : i ≠ j) (c : A) :
+    conjDiagonal d (transvection hij c) =
+      transvection hij (((![1, d] i / ![1, d] j : Aˣ) : A) * c) := by
+  have hd (a : Fin 2) : ![1, (d : A)] a * ![1, ((d⁻¹ : Aˣ) : A)] a = 1 := by
+    fin_cases a <;> simp
+  -- The parameter `tᵢ c tⱼ⁻¹` of the conjugate matrix, with the two entries read off the vectors.
+  have hc : ((![1, d] i / ![1, d] j : Aˣ) : A) * c =
+      ![1, (d : A)] i * c * ![1, ((d⁻¹ : Aˣ) : A)] j := by
+    fin_cases i <;> fin_cases j <;> simp [mul_comm]
+  apply Subtype.ext
+  rw [coe_conjDiagonal, hc]
+  exact TauCeti.diagonal_mul_transvection_mul_diagonal hd c
 
 /-- The `(b, b)` entry of `(1 + d E_{b a}) (1 + c E_{a b}) (1 + e E_{b a})` in `SL₂(A)` is
 `1 + d c`. -/
