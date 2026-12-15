@@ -50,17 +50,6 @@ universe u v w
 
 namespace TauCeti
 
-/-- The two terms of a cost inherit its strict upper bound. -/
-private theorem ghpCost_terms_lt {X : Type u} {Y : Type v} [PseudoEMetricSpace X]
-    [PseudoEMetricSpace Y] [MeasurableSpace X] [MeasurableSpace Y] {μ : Measure X} {ν : Measure Y}
-    {f : X → Y → ℝ≥0∞} (hf : IsMetricCoupling f) {ε : ℝ≥0∞}
-    (hcost : ghpCost hf μ ν < ε) :
-    @hausdorffEDist (X ⊕ Y) hf.pseudoEMetricSpace (range Sum.inl) (range Sum.inr) < ε ∧
-      letI := hf.pseudoEMetricSpace
-      levyProkhorovEDist (μ.map Sum.inl) (ν.map Sum.inr) < ε := by
-  rw [ghpCost_def] at hcost
-  exact ⟨(le_add_right le_rfl).trans_lt hcost, (le_add_left le_rfl).trans_lt hcost⟩
-
 /-- A sequence of couplings with costs tending to zero gives a measured isometry. -/
 private theorem exists_measurePreserving_isometryEquiv_of_cost_seq
     {X : Type u} {Y : Type v} [MetricSpace X] [CompactSpace X] [MeasurableSpace X]
@@ -70,10 +59,11 @@ private theorem exists_measurePreserving_isometryEquiv_of_cost_seq
     {f : ℕ → X → Y → ℝ≥0∞} (hf : ∀ n, IsMetricCoupling (f n))
     (hcost : ∀ n, ghpCost (hf n) μ ν < ENNReal.ofReal (ε n)) :
     ∃ e : X ≃ᵢ Y, MeasurePreserving e μ ν := by
+  simp only [ghpCost_def] at hcost
   let C : ℕ → Set (X × Y) := fun n ↦ {p | f n p.1 p.2 < ENNReal.ofReal (ε n)}
   have hC (n : ℕ) : IsCorrespondence (C n) ∧ distortion (C n) ≤ 2 * ENNReal.ofReal (ε n) :=
     isCorrespondence_and_distortion_le_two_mul_of_hausdorffEDist_lt (hf n)
-      (ghpCost_terms_lt (hf n) (hcost n)).1
+      (lt_of_le_of_lt le_self_add (hcost n))
   choose g hg using fun n x ↦ (isCorrespondence_iff.mp (hC n).1).1 x
   have hg' : ∀ n x, f n x (g n x) < ENNReal.ofReal (ε n) :=
     fun n x ↦ Set.mem_ofPred_eq.mp (hg n x)
@@ -84,9 +74,11 @@ private theorem exists_measurePreserving_isometryEquiv_of_cost_seq
     tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds htwo
       (fun _ ↦ zero_le) (fun n ↦ (hC n).2)
   obtain ⟨U, hU, e, hlim⟩ := exists_isometryEquiv_tendstoUniformly_of_tendsto_distortion
-    (fun n ↦ (hC n).1) hg hD
+    (Filter.Eventually.of_forall fun n ↦ (hC n).1)
+    (Filter.Eventually.of_forall hg) hD
   exact ⟨e, e.continuous.measurable, measure_map_eq_of_tendstoUniformly hf (hε.mono_left hU)
-    (fun n ↦ (ghpCost_terms_lt (hf n) (hcost n)).2) hg' e.continuous.measurable.aemeasurable hlim⟩
+    (Filter.Eventually.of_forall fun n ↦ lt_of_le_of_lt le_add_self (hcost n))
+    (Filter.Eventually.of_forall hg') e.continuous.measurable.aemeasurable hlim⟩
 
 /-- Arbitrarily small Gromov–Hausdorff–Prokhorov coupling costs between compact metric spaces whose
 open sets are measurable on the source and whose target is Borel, with a finite source measure,
@@ -100,10 +92,7 @@ theorem areMeasuredIsometric_of_forall_exists_ghpCost_lt
     (h : ∀ ε : ℝ≥0∞, 0 < ε →
       ∃ (f : X → Y → ℝ≥0∞) (hf : IsMetricCoupling f), ghpCost hf μ ν < ε) :
     AreMeasuredIsometric μ ν := by
-  let ε : ℕ → ℝ := fun n ↦ 1 / ((n : ℝ) + 1)
-  have hεpos : ∀ n, 0 < ε n := by intro n; dsimp [ε]; positivity
-  have hε : Tendsto ε atTop (𝓝 0) := by
-    simpa only [ε] using (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ))
+  obtain ⟨ε, _, hεpos, hε⟩ := exists_seq_strictAnti_tendsto (0 : ℝ)
   choose f hf hcost using fun n ↦ h (ENNReal.ofReal (ε n)) (ENNReal.ofReal_pos.mpr (hεpos n))
   exact areMeasuredIsometric_iff.mpr
     (exists_measurePreserving_isometryEquiv_of_cost_seq hε hf hcost)

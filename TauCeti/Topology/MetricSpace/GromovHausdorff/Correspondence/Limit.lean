@@ -14,7 +14,8 @@ import TauCeti.Topology.MetricSpace.Isometry.CompactLimit
 Correspondences whose distortion tends to zero along a nontrivial filter between compact metric
 spaces have selections converging uniformly, along an ultrafilter finer than the given filter, to
 an isometry of one whole carrier onto the other. Any functions whose graphs lie in the
-correspondences can be used as the selections. The marked uniqueness theorem
+correspondences eventually along the filter can be used as the selections; the correspondence
+property itself is also required only eventually. The marked uniqueness theorem
 `TauCeti.exists_isometryEquiv_of_forall_marked_distortion_lt` is a corollary of this result.
 
 ## Main results
@@ -46,12 +47,13 @@ namespace TauCeti
 /-- Selections of correspondences whose distortion tends to zero between compact metric spaces
 converge uniformly, along an ultrafilter finer than the given nontrivial filter, to an isometry
 of one whole carrier onto the other. The selections are arbitrary functions whose graphs lie in the
-correspondences. -/
+correspondences; both graph membership and the correspondence property hold eventually along the
+given filter. -/
 theorem exists_isometryEquiv_tendstoUniformly_of_tendsto_distortion
     {X : Type u} {Y : Type v} {ι : Type w} [MetricSpace X] [CompactSpace X]
     [MetricSpace Y] [CompactSpace Y] {l : Filter ι} [l.NeBot]
     {C : ι → Set (X × Y)} {g : ι → X → Y}
-    (hC : ∀ i, IsCorrespondence (C i)) (hg : ∀ i x, (x, g i x) ∈ C i)
+    (hC : ∀ᶠ i in l, IsCorrespondence (C i)) (hg : ∀ᶠ i in l, ∀ x, (x, g i x) ∈ C i)
     (hD : Tendsto (fun i ↦ distortion (C i)) l (𝓝 0)) :
     ∃ U : Ultrafilter ι, (U : Filter ι) ≤ l ∧
       ∃ e : X ≃ᵢ Y, TendstoUniformly g e (U : Filter ι) := by
@@ -59,24 +61,18 @@ theorem exists_isometryEquiv_tendstoUniformly_of_tendsto_distortion
       (fun p ↦ dist p.1 p.2) l := by
     rw [Metric.tendstoUniformly_iff]
     intro ε hε
-    filter_upwards [hD.eventually_lt_const (ENNReal.ofReal_pos.mpr hε)] with i hi p
+    filter_upwards [hg, hD.eventually_lt_const (ENNReal.ofReal_pos.mpr hε)] with i hgi hi p
     rw [Real.dist_eq]
-    exact abs_dist_sub_dist_lt_of_distortion_lt (hg i p.1) (hg i p.2) hi
-  obtain ⟨U, hU, e, he, hpoint⟩ := exists_isometric_ultrafilter_limit g
-    (fun x y ↦ hdist.tendsto_at (x, y))
-  have hdistU : TendstoUniformly (fun i ↦ fun p : X × X ↦ dist (g i p.1) (g i p.2))
-      (fun p ↦ dist p.1 p.2) (U : Filter ι) :=
-    tendstoUniformly_iff_tendstoUniformlyOnFilter.mpr
-      ((tendstoUniformly_iff_tendstoUniformlyOnFilter.mp hdist).mono_left hU)
-  have hunif : TendstoUniformly g e (U : Filter ι) :=
-    he.tendstoUniformly_of_distortion_and_pointwise hpoint hdistU
-  have hsurj : Function.Surjective e := fun y ↦
-    he.continuous.mem_range_of_uniform_limit_and_approximation hunif fun ε hε ↦ by
-      apply Eventually.frequently
-      filter_upwards [hU (hD.eventually_lt_const (ENNReal.ofReal_pos.mpr hε))] with i hi
-      obtain ⟨x, hx⟩ := (isCorrespondence_iff.mp (hC i)).2 y
-      exact ⟨x, by simpa [dist_comm] using
-        abs_dist_sub_dist_lt_of_distortion_lt hx (hg i x) hi⟩
-  exact ⟨U, hU, ⟨⟨Equiv.ofBijective e ⟨he.injective, hsurj⟩, he⟩, hunif⟩⟩
+    exact abs_dist_sub_dist_lt_of_distortion_lt (hgi p.1) (hgi p.2) hi
+  obtain ⟨U, hU, e, he, hlim, _, hrange⟩ :=
+    exists_common_isometric_limits_preserving_cross_distances
+      (fun i (_ : Unit) ↦ g i) (fun _ _ ↦ dist) (fun () ↦ hdist)
+      (fun _ _ x y ↦ hdist.tendsto_at (x, y))
+  have hsurj : Function.Surjective (e ()) := fun y ↦ hrange () y fun ε hε ↦ by
+    filter_upwards [hC, hg, hD.eventually_lt_const (ENNReal.ofReal_pos.mpr hε)] with i hCi hgi hi
+    obtain ⟨x, hx⟩ := (isCorrespondence_iff.mp hCi).2 y
+    exact ⟨x, by simpa [dist_comm] using
+      abs_dist_sub_dist_lt_of_distortion_lt hx (hgi x) hi⟩
+  exact ⟨U, hU, ⟨⟨Equiv.ofBijective (e ()) ⟨(he ()).injective, hsurj⟩, he ()⟩, hlim ()⟩⟩
 
 end TauCeti

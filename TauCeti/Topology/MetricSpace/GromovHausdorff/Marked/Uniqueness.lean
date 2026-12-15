@@ -41,9 +41,7 @@ theorem exists_isometryEquiv_of_forall_marked_distortion_lt
       IsCorrespondence C ∧ (x, y) ∈ C ∧ distortion C < ENNReal.ofReal ε) :
     ∃ e : X ≃ᵢ Y, e x = y := by
   classical
-  let ε (n : ℕ) : ℝ := 1 / ((n : ℝ) + 1)
-  have hε (n : ℕ) : 0 < ε n := by dsimp [ε]; positivity
-  have hε₀ : Tendsto ε atTop (𝓝 0) := tendsto_one_div_add_atTop_nhds_zero_nat
+  obtain ⟨ε, _, hε, hε₀⟩ := exists_seq_strictAnti_tendsto (0 : ℝ)
   choose C hC hxy hD using fun n ↦ h (ε n) (hε n)
   choose g hg using fun n a ↦ (isCorrespondence_iff.mp (hC n)).1 a
   let f (n : ℕ) (a : X) := if a = x then y else g n a
@@ -56,7 +54,8 @@ theorem exists_isometryEquiv_of_forall_marked_distortion_lt
     tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
       (by simpa using ENNReal.tendsto_ofReal hε₀) (fun _ ↦ zero_le) (fun n ↦ (hD n).le)
   obtain ⟨_U, _hU, e, he⟩ :=
-    exists_isometryEquiv_tendstoUniformly_of_tendsto_distortion hC hf hDlim
+    exists_isometryEquiv_tendstoUniformly_of_tendsto_distortion
+      (Filter.Eventually.of_forall hC) (Filter.Eventually.of_forall hf) hDlim
   refine ⟨e, ?_⟩
   exact tendsto_nhds_unique (he.tendsto_at x) (by simp [f])
 
