@@ -11,6 +11,7 @@ public import Mathlib.Probability.Independence.CharacteristicFunction
 public import TauCeti.Analysis.Bochner.CharFun.Inversion
 import Mathlib.Probability.CentralLimitTheorem
 import TauCeti.Analysis.Bochner.CharFun.Basic
+import TauCeti.Analysis.SpecificLimits.Normed
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Cramer
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Lattice.Law
@@ -207,7 +208,7 @@ private theorem localLimit_density_of_memLp (X : ℕ → Ω → ℝ)
   obtain ⟨hχc, hχ1, hνχ⟩ := charFun_map_sub_const_props hν m
   rw [← hχdef] at hχc hχ1 hνχ
   -- The law of `X 0` is not a lattice law, so the variance is positive.
-  have hV := Measure.variance_pos_of_not_isLatticeLaw hX (not_isLatticeLaw_map hindep hident hν)
+  have hV := variance_pos_of_not_isLatticeLaw hX (not_isLatticeLaw_map hindep hident hν)
   have hv : V.toNNReal ≠ 0 := by simpa using hV
   -- `Z = (X 0 - m) / σ` is standardized, and `χ(t) = ψ(σ t)` with `ψ` its characteristic function.
   set Z := fun ω ↦ (X 0 ω - m) / √V

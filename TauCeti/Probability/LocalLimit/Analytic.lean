@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import Mathlib.Analysis.SpecificLimits.Normed
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import TauCeti.Analysis.SpecificLimits.Normed
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 
 /-!
@@ -41,7 +42,6 @@ is how the local probabilities `√n · P(Sₙ = k)` are shown to tend to `0` un
   `|u| ≤ T √n`, given a bound `‖χ‖ ≤ η < 1` on `δ ≤ |v| ≤ T`.
 * `TauCeti.Probability.integral_norm_pow_le_sqrt_add`: if instead `‖χ(v)‖² ≤ 1 - M v²` for
   `|v| < δ`, then `∫_{-T}^{T} ‖χ‖ⁿ ≤ √(2π / (n M)) + 2 T ηⁿ`.
-* `TauCeti.Probability.tendsto_sqrt_mul_pow_of_lt_one`: `√n ηⁿ → 0` for `0 ≤ η < 1`.
 * `TauCeti.Probability.inv_two_pi_mul_sqrt_mul_sqrt_eq`: for `M = 2 / (π ε²)`, the Gaussian part
   `(2π)⁻¹ √n √(2π / (n M))` of these bounds is `ε / 2`.
 * `TauCeti.Probability.integrable_pow_comp_div_sqrt`: `χ(t / √n)ⁿ` is integrable for `n ≥ ν`
@@ -168,16 +168,6 @@ private theorem norm_indicator_Ioc_pow_sub_le (hδT : δ < T)
       hT ⟨by nlinarith [hS.1], by nlinarith [hS.2]⟩
     rw [Set.indicator_of_notMem hT, Set.indicator_of_notMem hS, Set.indicator_of_notMem hT,
       add_zero]
-
-/-- For `0 ≤ η < 1`, `√n ηⁿ → 0`, since `√n ηⁿ ≤ n ηⁿ`. -/
-theorem tendsto_sqrt_mul_pow_of_lt_one (hη₀ : 0 ≤ η) (hη : η < 1) :
-    Tendsto (fun n : ℕ ↦ √(n : ℝ) * η ^ n) atTop (𝓝 0) := by
-  refine squeeze_zero (fun n ↦ by positivity) (fun n ↦ ?_)
-    (tendsto_self_mul_const_pow_of_lt_one hη₀ hη)
-  gcongr
-  rcases Nat.eq_zero_or_pos n with rfl | hn
-  · simp
-  · exact Real.sqrt_le_self_iff.2 (.inr (by exact_mod_cast hn))
 
 /-- **Dominated convergence on a lattice window.** Let `χ` be measurable with
 `χ(u / √n)ⁿ → g(u)` pointwise, for an integrable `g`, with `‖χ(v)‖ ≤ exp (-c v²)` for `|v| ≤ δ`,

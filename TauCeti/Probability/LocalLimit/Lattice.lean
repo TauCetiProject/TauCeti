@@ -9,6 +9,7 @@ public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.Probability.IdentDistrib
 public import TauCeti.Probability.LocalLimit.MaximalSpanOne
 import TauCeti.Analysis.Bochner.CharFun.Inversion
+import TauCeti.Analysis.SpecificLimits.Normed
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Modulus
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.TaylorExpansion
 import TauCeti.Probability.CentralLimitTheorem.CharFun

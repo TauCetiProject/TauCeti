@@ -44,7 +44,7 @@ lemma, the law is not a lattice law.
   is `MeasureTheory.Measure.exists_lt_one_forall_norm_charFun_le_of_not_isLatticeLaw`.
 * `MeasureTheory.Measure.not_isLatticeLaw_of_tendsto_cocompact`: a finite nonzero measure whose
   characteristic function tends to `0` at infinity is not a lattice law.
-* `MeasureTheory.Measure.variance_pos_of_not_isLatticeLaw`: a square-integrable random variable
+* `ProbabilityTheory.variance_pos_of_not_isLatticeLaw`: a square-integrable random variable
   whose law is not a lattice law has positive variance.
 
 ## References
@@ -170,7 +170,12 @@ theorem not_isLatticeLaw_of_tendsto_cocompact {μ : Measure ℝ} [IsFiniteMeasur
   rw [norm_zero] at hlim
   exact one_ne_zero (tendsto_nhds_unique tendsto_const_nhds (hlim.congr h1))
 
-open ProbabilityTheory in
+end MeasureTheory.Measure
+
+namespace ProbabilityTheory
+
+open MeasureTheory
+
 /-- A square-integrable real random variable whose law is not a lattice law has positive
 variance: a variance `0` would make it almost surely constant, and a point mass is a lattice
 law. -/
@@ -178,8 +183,8 @@ theorem variance_pos_of_not_isLatticeLaw {Ω : Type*} [MeasurableSpace Ω] {μ :
     [IsFiniteMeasure μ] {X : Ω → ℝ} (hX : MemLp X 2 μ) (h : ¬ (μ.map X).IsLatticeLaw) :
     0 < Var[X; μ] := by
   refine (variance_nonneg X μ).lt_of_ne fun h0 ↦ h ?_
-  rw [map_congr (ae_eq_integral_of_variance_eq_zero hX h0.symm), map_const]
-  obtain ⟨a, b, hb, hab⟩ := (isLatticeLaw_def _).1 (isLatticeLaw_dirac μ[X])
-  exact (isLatticeLaw_def _).2 ⟨a, b, hb, by simp [hab]⟩
+  rw [Measure.map_congr (ae_eq_integral_of_variance_eq_zero hX h0.symm), Measure.map_const]
+  obtain ⟨a, b, hb, hab⟩ := (Measure.isLatticeLaw_def _).1 (Measure.isLatticeLaw_dirac μ[X])
+  exact (Measure.isLatticeLaw_def _).2 ⟨a, b, hb, by simp [hab]⟩
 
-end MeasureTheory.Measure
+end ProbabilityTheory
