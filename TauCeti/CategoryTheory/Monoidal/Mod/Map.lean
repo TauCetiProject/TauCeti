@@ -47,11 +47,6 @@ theorem mapMod_comp_forget :
 lemma mapMod_map_hom {X Y : Mod C M} (f : X ⟶ Y) :
     ((F.mapMod M).map f).hom = F.map f.hom := rfl
 
-/-- The transported action is the tensorator followed by the image of the action. -/
-lemma mapMod_obj_smul (X : Mod C M) :
-    ((F.mapMod M).obj X).mod.smul = LaxMonoidal.μ F M X.X ≫ F.map X.mod.smul :=
-  F.modObjObj_smul M X.X
-
 variable {M} {N : C} [MonObj N] (f : M ⟶ N) [IsMonHom f]
 
 /-- Restricting scalars and transporting modules commute, by naturality of the tensorator. -/
@@ -64,7 +59,8 @@ def comapMapModIso :
         -- Both restricted modules have the original underlying objects,
         -- so the component equations apply after reducing those projections.
         erw [Mod.comap_obj_smul (F.map f)]
-        simp only [mapMod_obj_smul, Mod.comap_obj_smul, selfLeftAction_actionHomLeft]
+        erw [F.modObjObj_smul M ((Mod.comap f).obj X).X, F.modObjObj_smul N X.X]
+        simp only [Mod.comap_obj_smul, selfLeftAction_actionHomLeft]
         erw [F.map_comp]
         exact (LaxMonoidal.μ_natural_left_assoc F f X.X (F.map X.mod.smul)).symm)
   have he (X : Mod C N) : (e X).hom.hom = 𝟙 (F.obj X.X) :=

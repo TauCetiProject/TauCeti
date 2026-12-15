@@ -56,7 +56,8 @@ theorem simplexMap_toSSetMod_smul_apply (X : ContAction TopCat.{u} T)
       (X.obj.ρ (simplexMap g t)).asHom (simplexMap x t) := by
   -- The product in TopCat and the underlying objects of the composite functor
   -- reduce to the corresponding spaces in the two evaluation lemmas.
-  erw [TopCat.toSSet.mapMod_obj_smul (TopCat.of T) ((toMod T).obj X)]
+  let := ((toMod T).obj X).mod
+  erw [TopCat.toSSet.modObjObj_smul (TopCat.of T) ((toMod T).obj X).X]
   simp only [NatTrans.comp_app, types_comp_apply]
   erw [simplexMap_app, ContinuousMap.comp_apply, simplexMap_μ_apply]
   exact toMod_smul_apply T X (simplexMap g t) (simplexMap x t)

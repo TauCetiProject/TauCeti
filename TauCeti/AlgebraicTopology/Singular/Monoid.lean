@@ -64,10 +64,8 @@ from the corresponding topological simplex. -/
 def simplexMapMulEquiv (T : Type u) [Monoid T] [TopologicalSpace T] [ContinuousMul T]
     (n : SimplexCategoryᵒᵖ) :
     (TopCat.toSSet.obj (TopCat.of T)).obj n ≃* C(SimplexCategory.toTop.{u}.obj n.unop, T) where
-  toFun := simplexMap
-  invFun f := ULift.up (TopCat.ofHom f)
-  left_inv _ := rfl
-  right_inv _ := rfl
+  toEquiv := Equiv.ulift.trans
+    (TopCat.Hom.equivContinuousMap (SimplexCategory.toTop.obj n.unop) (TopCat.of T))
   map_mul' g h := ContinuousMap.ext fun t ↦ simplexMap_toSSet_mul_apply g h t
 
 /-- The multiplicative equivalence forgets to the usual map of a singular simplex. -/
