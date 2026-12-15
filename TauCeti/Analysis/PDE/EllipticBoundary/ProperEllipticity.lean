@@ -1,0 +1,215 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
+public import Mathlib.RingTheory.MvPolynomial.Homogeneous
+public import TauCeti.Analysis.Polynomial.UpperRootCount
+import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+import TauCeti.LinearAlgebra.LinearIndependent.Triple
+import TauCeti.RingTheory.MvPolynomial.LineRestriction
+import TauCeti.Topology.Algebra.MvPolynomial.DirectionalOrder
+
+/-!
+# Proper ellipticity of scalar symbols
+
+Let `P` be a complex homogeneous polynomial of degree `k` in the variables `σ`, the principal symbol
+of a scalar linear differential operator with constant coefficients written with `D = -i∂`. It is
+*elliptic* when `P(ξ) ≠ 0` for every real `ξ ≠ 0`. For linearly independent real vectors `ξ` and
+`ζ`, the one-variable polynomial `τ ↦ P(ξ + τζ)` then has degree `k`, with leading coefficient
+`P(ζ)`, and no real root, since `ξ + τζ ≠ 0` (`TauCeti.eval_aeval_C_add_C_mul_X_ne_zero`). The
+operator is *properly elliptic* when, for all such `ξ` and `ζ`, exactly half of these `k` roots lie
+in the upper half-plane. The number of roots in the upper half-plane is the number of boundary
+conditions an elliptic boundary problem for the operator takes, which is why it must not depend on
+the pair `(ξ, ζ)`.
+
+This file proves that proper ellipticity is automatic in two cases.
+
+* **Real coefficients** (`TauCeti.two_mul_upperRootCount_of_im_coeff_eq_zero`): the roots of
+  `P(ξ + τζ)` come in conjugate pairs.
+* **Dimension three and higher** (`TauCeti.two_mul_upperRootCount_of_three_le`): when `σ` has at
+  least three elements, `(ξ, ζ)` and `(ξ, -ζ)` are joined by a path of linearly independent pairs,
+  rotating `ζ` to `-ζ` through a third independent direction. Along it no root crosses the real
+  axis, so the number of roots in the upper half-plane is constant
+  (`Polynomial.upperRootCount_eq_of_isPreconnected`). Replacing `ζ` by `-ζ` replaces `τ` by `-τ`
+  and exchanges the two half-planes, so each holds half of the roots.
+
+In the plane both cases are sharp. Bitsadze's operator `∂_{\bar z}² = -(D_x + iD_y)² / 4` on
+`ℂ = ℝ²` has the symbol `-(ξ₀ + iξ₁)² / 4` (`TauCeti.bitsadzeSymbol`), with complex coefficients.
+It is elliptic (`TauCeti.eval_bitsadzeSymbol_ne_zero`), but the double root of `P(ξ + τζ)` lies in
+the upper or the lower half-plane according to the orientation of the pair `(ξ, ζ)`
+(`TauCeti.upperRootCount_aeval_bitsadzeSymbol`), so it is not properly elliptic.
+
+## References
+
+* S. Agmon, A. Douglis, L. Nirenberg, *Estimates near the boundary for solutions of elliptic
+  partial differential equations satisfying general boundary conditions II*, Comm. Pure Appl.
+  Math. 17 (1964), Section 1.
+* A. V. Bitsadze, *On the uniqueness of solutions of the Dirichlet problem for elliptic partial
+  differential equations*, Uspekhi Mat. Nauk 3 (1948), 211–212.
+* J. Wloka, B. Rowley, B. Lawruk, *Boundary value problems for elliptic systems*, Cambridge
+  University Press (1995), Chapter 9.
+-/
+
+public section
+
+open Polynomial Topology
+
+namespace TauCeti
+
+variable {σ : Type*}
+
+/-- **No real roots.** If the symbol `P` is elliptic and `ξ, ζ` are linearly independent, then
+`τ ↦ P(ξ + τζ)` has no real root. -/
+theorem eval_aeval_C_add_C_mul_X_ne_zero {P : MvPolynomial σ ℂ}
+    (hell : ∀ ξ : σ → ℝ, ξ ≠ 0 → MvPolynomial.eval (fun i ↦ (ξ i : ℂ)) P ≠ 0)
+    {ξ ζ : σ → ℝ} (hξζ : LinearIndependent ℝ ![ξ, ζ]) (τ : ℝ) :
+    (MvPolynomial.aeval (fun i ↦ C (ξ i : ℂ) + C (ζ i : ℂ) * X) P).eval (τ : ℂ) ≠ 0 := by
+  rw [MvPolynomial.eval_aeval_C_add_C_mul_X]
+  have hne : ξ + τ • ζ ≠ 0 := fun h ↦
+    one_ne_zero (LinearIndependent.pair_iff.1 hξζ 1 τ (by rwa [one_smul])).1
+  have hpt : ((fun i ↦ (ξ i : ℂ)) + (τ : ℂ) • fun i ↦ (ζ i : ℂ)) = fun i ↦ ((ξ + τ • ζ) i : ℂ) := by
+    ext i
+    simp
+  rw [hpt]
+  exact hell _ hne
+
+/-- **Real coefficients.** If the elliptic symbol `P`, homogeneous of degree `k`, has real
+coefficients, then for linearly independent `ξ, ζ` exactly `k / 2` roots of `τ ↦ P(ξ + τζ)` lie in
+the upper half-plane; in particular `k` is even. -/
+theorem two_mul_upperRootCount_of_im_coeff_eq_zero {k : ℕ} {P : MvPolynomial σ ℂ}
+    (hP : P.IsHomogeneous k) (hcoeff : ∀ γ, (P.coeff γ).im = 0)
+    (hell : ∀ ξ : σ → ℝ, ξ ≠ 0 → MvPolynomial.eval (fun i ↦ (ξ i : ℂ)) P ≠ 0)
+    {ξ ζ : σ → ℝ} (hξζ : LinearIndependent ℝ ![ξ, ζ]) :
+    2 * (MvPolynomial.aeval (fun i ↦ C (ξ i : ℂ) + C (ζ i : ℂ) * X) P).upperRootCount = k := by
+  have hζ : MvPolynomial.eval (fun i ↦ (ζ i : ℂ)) P ≠ 0 := hell ζ (by simpa using hξζ.ne_zero 1)
+  rw [two_mul_upperRootCount_of_map_conj_eq ?_ (eval_aeval_C_add_C_mul_X_ne_zero hell hξζ),
+    MvPolynomial.natDegree_aeval_C_add_C_mul_X_of_isHomogeneous hP _ hζ]
+  -- conjugating the coefficients fixes `P` and the real points `ξ, ζ`
+  have hPconj : MvPolynomial.map (starRingEnd ℂ) P = P := by
+    ext γ
+    rw [MvPolynomial.coeff_map]
+    exact Complex.conj_eq_iff_im.2 (hcoeff γ)
+  rw [← Polynomial.coe_mapRingHom, MvPolynomial.aeval_def, ← MvPolynomial.coe_eval₂Hom,
+    MvPolynomial.map_eval₂Hom]
+  conv_rhs => rw [← hPconj, MvPolynomial.eval₂Hom_map_hom]
+  congr 1
+  ext <;> simp
+
+/-- **Dimension three and higher.** If the elliptic symbol `P`, homogeneous of degree `k`, is a
+polynomial in at least three variables, then for linearly independent `ξ, ζ` exactly `k / 2` roots
+of `τ ↦ P(ξ + τζ)` lie in the upper half-plane; in particular `k` is even. -/
+theorem two_mul_upperRootCount_of_three_le [Fintype σ] (hd : 3 ≤ Fintype.card σ) {k : ℕ}
+    {P : MvPolynomial σ ℂ} (hP : P.IsHomogeneous k)
+    (hell : ∀ ξ : σ → ℝ, ξ ≠ 0 → MvPolynomial.eval (fun i ↦ (ξ i : ℂ)) P ≠ 0)
+    {ξ ζ : σ → ℝ} (hξζ : LinearIndependent ℝ ![ξ, ζ]) :
+    2 * (MvPolynomial.aeval (fun i ↦ C (ξ i : ℂ) + C (ζ i : ℂ) * X) P).upperRootCount = k := by
+  -- a third direction `w` independent of `ξ` and `ζ`
+  obtain ⟨w, -, hw⟩ := exists_mem_notMem_of_lt (Submodule.lt_top_of_finrank_lt_finrank
+    (s := Submodule.span ℝ (Set.range ![ξ, ζ])) <| by
+      rw [finrank_span_eq_card hξζ, Module.finrank_fintype_fun_eq_card, Fintype.card_fin]
+      omega)
+  have htriple : LinearIndependent ℝ ![ξ, ζ, w] := by
+    convert linearIndependent_finSnoc.2 ⟨hξζ, hw⟩ using 1
+    ext i
+    fin_cases i <;> rfl
+  -- rotating `ζ` to `-ζ` in the plane of `ζ` and `w` keeps the pair independent
+  set ζs : ℝ → σ → ℝ := fun s ↦ Real.cos s • ζ + Real.sin s • w with hζs
+  have hind (s : ℝ) : LinearIndependent ℝ ![ξ, ζs s] :=
+    htriple.pair_smul_add_smul <| by
+      by_contra! h
+      simpa [h.1, h.2] using Real.sin_sq_add_cos_sq s
+  have hell' (s : ℝ) : MvPolynomial.eval (fun i ↦ (ζs s i : ℂ)) P ≠ 0 :=
+    hell _ (by simpa using (hind s).ne_zero 1)
+  -- the number of roots in the upper half-plane is constant along the rotation
+  have hconst := upperRootCount_eq_of_isPreconnected (S := Set.univ) (n := k)
+    (F := fun s ↦ MvPolynomial.aeval (fun i ↦ C (ξ i : ℂ) + C (ζs s i : ℂ) * X) P)
+    isPreconnected_univ
+    (fun _ _ i _ ↦ ((MvPolynomial.continuous_coeff_aeval_C_add_C_mul_X P i).comp
+      (f := fun s ↦ ((fun j ↦ (ξ j : ℂ)), fun j ↦ (ζs s j : ℂ))) <| by
+        simp only [hζs]
+        fun_prop).continuousAt)
+    (fun s _ ↦ Filter.Eventually.of_forall fun s ↦ by
+      rw [degree_eq_natDegree (MvPolynomial.aeval_C_add_C_mul_X_ne_zero_of_isHomogeneous hP _
+        (hell' s)), MvPolynomial.natDegree_aeval_C_add_C_mul_X_of_isHomogeneous hP _ (hell' s)])
+    (fun s _ ↦ eval_aeval_C_add_C_mul_X_ne_zero hell (hind s))
+    (Set.mem_univ 0) (Set.mem_univ Real.pi)
+  -- at the ends of the rotation the polynomials are `p(τ)` and `p(-τ)`
+  set p := MvPolynomial.aeval (fun i ↦ C (ξ i : ℂ) + C (ζ i : ℂ) * X) P
+  have hcomp : p.comp (-X) =
+      MvPolynomial.aeval (fun i ↦ C (ξ i : ℂ) + C (ζs Real.pi i : ℂ) * X) P := by
+    rw [MvPolynomial.aeval_C_add_C_mul_X_comp_neg_X]
+    simp [hζs]
+  simp only [hζs, Real.cos_zero, Real.sin_zero, one_smul, zero_smul, add_zero] at hconst
+  rw [← hcomp, upperRootCount_comp_neg_X] at hconst
+  rw [two_mul, ← MvPolynomial.natDegree_aeval_C_add_C_mul_X_of_isHomogeneous hP
+    (fun i ↦ (ξ i : ℂ)) (hell ζ (by simpa using hξζ.ne_zero 1)),
+    ← upperRootCount_add_countP_im_neg (eval_aeval_C_add_C_mul_X_ne_zero hell hξζ)]
+  exact congrArg (p.upperRootCount + ·) hconst
+
+/-! ### Bitsadze's operator -/
+
+/-- The principal symbol `-(ξ₀ + iξ₁)² / 4` of Bitsadze's operator
+`∂_{\bar z}² = -(D_x + iD_y)² / 4` on `ℂ = ℝ²`, with `D = -i∂`. -/
+noncomputable def bitsadzeSymbol : MvPolynomial (Fin 2) ℂ :=
+  MvPolynomial.C (-1 / 4) * (MvPolynomial.X 0 + MvPolynomial.C Complex.I * MvPolynomial.X 1) ^ 2
+
+/-- The value of Bitsadze's symbol at a point `ξ` of `ℂ²`. -/
+theorem eval_bitsadzeSymbol (ξ : Fin 2 → ℂ) :
+    MvPolynomial.eval ξ bitsadzeSymbol = -(ξ 0 + Complex.I * ξ 1) ^ 2 / 4 := by
+  simp only [bitsadzeSymbol, map_mul, map_pow, map_add, MvPolynomial.eval_C, MvPolynomial.eval_X]
+  ring
+
+/-- Bitsadze's symbol is homogeneous of degree `2`, the order of `∂_{\bar z}²`. -/
+theorem isHomogeneous_bitsadzeSymbol : bitsadzeSymbol.IsHomogeneous 2 := by
+  have h := ((MvPolynomial.isHomogeneous_X ℂ (0 : Fin 2)).add
+    ((MvPolynomial.isHomogeneous_X ℂ (1 : Fin 2)).C_mul Complex.I)).pow 2
+  simpa [bitsadzeSymbol] using (MvPolynomial.isHomogeneous_C (Fin 2) (-1 / 4 : ℂ)).mul h
+
+/-- Bitsadze's operator is elliptic: its symbol vanishes at no real `ξ ≠ 0`. -/
+theorem eval_bitsadzeSymbol_ne_zero {ξ : Fin 2 → ℝ} (hξ : ξ ≠ 0) :
+    MvPolynomial.eval (fun i ↦ (ξ i : ℂ)) bitsadzeSymbol ≠ 0 := by
+  rw [eval_bitsadzeSymbol]
+  refine div_ne_zero (neg_ne_zero.2 (pow_ne_zero 2 fun h ↦ hξ ?_)) (by norm_num)
+  have h0 : ξ 0 = 0 := by simpa using congrArg Complex.re h
+  have h1 : ξ 1 = 0 := by simpa using congrArg Complex.im h
+  ext i
+  fin_cases i <;> simp [h0, h1]
+
+/-- Bitsadze's operator is not properly elliptic: the double root `τ` of `P(ξ + τζ)` lies in the
+upper half-plane when the pair `(ξ, ζ)` is positively oriented, and in the lower one otherwise. -/
+theorem upperRootCount_aeval_bitsadzeSymbol (ξ ζ : Fin 2 → ℝ) :
+    (MvPolynomial.aeval (fun i ↦ C (ξ i : ℂ) + C (ζ i : ℂ) * X) bitsadzeSymbol).upperRootCount =
+      if 0 < ξ 0 * ζ 1 - ξ 1 * ζ 0 then 2 else 0 := by
+  set a : ℂ := ξ 0 + Complex.I * ξ 1
+  set b : ℂ := ζ 0 + Complex.I * ζ 1
+  have hP : MvPolynomial.aeval (fun i ↦ C (ξ i : ℂ) + C (ζ i : ℂ) * X) bitsadzeSymbol =
+      C (-1 / 4) * (C a + C b * X) ^ 2 := by
+    simp only [bitsadzeSymbol, map_mul, map_pow, map_add, MvPolynomial.aeval_C,
+      MvPolynomial.aeval_X, Polynomial.algebraMap_apply, Algebra.algebraMap_self, RingHom.id_apply,
+      a, b]
+    ring
+  rw [hP]
+  by_cases hb : b = 0
+  · have h0 : ζ 0 = 0 := by simpa [b] using congrArg Complex.re hb
+    have h1 : ζ 1 = 0 := by simpa [b] using congrArg Complex.im hb
+    rw [hb, map_zero, zero_mul, add_zero, ← C_pow, ← C_mul, upperRootCount_C]
+    simp [h0, h1]
+  · have hlin : C a + C b * X = C b * (X - C (-a / b)) := by
+      have hba : b * (-a / b) = -a := by field_simp
+      rw [mul_sub, ← C_mul, hba, C_neg]
+      ring
+    have hnorm : 0 < Complex.normSq b := Complex.normSq_pos.2 hb
+    have him : (-a / b).im = (ξ 0 * ζ 1 - ξ 1 * ζ 0) / Complex.normSq b := by
+      simp [Complex.div_im, a, b]
+      ring
+    rw [hlin, mul_pow, ← mul_assoc, ← C_pow, ← C_mul,
+      upperRootCount_C_mul (mul_ne_zero (by norm_num) (pow_ne_zero 2 hb)), upperRootCount_pow,
+      upperRootCount_X_sub_C]
+    simp only [him, div_pos_iff_of_pos_right hnorm]
+    split_ifs <;> rfl
+
+end TauCeti

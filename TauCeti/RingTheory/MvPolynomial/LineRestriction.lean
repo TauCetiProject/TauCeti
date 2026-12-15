@@ -24,7 +24,9 @@ variables. This gives constant leading coefficients for generic shears.
 For a polynomial homogeneous of degree `m`, the restriction to the line through `x` in the
 direction `a` has degree at most `m`, with coefficient `p(a)` in degree `m`; so it has degree
 exactly `m` and leading coefficient `p(a)` when `p(a) ≠ 0`. Its derivative is the restriction of
-the directional derivative `D_a p = ∑ᵢ aᵢ ∂p/∂Xᵢ`.
+the directional derivative `D_a p = ∑ᵢ aᵢ ∂p/∂Xᵢ`. Over a ring, substituting `-X` into the
+restriction gives the restriction in the direction `-a`
+(`MvPolynomial.aeval_C_add_C_mul_X_comp_neg_X`).
 The derivation form `derivative_aeval_C_add_C_mul_X_eq_aeval_of_derivation` also allows
 algebra-valued base points and an arbitrary variable type.
 
@@ -243,6 +245,18 @@ theorem derivative_aeval_C_add_C_mul_X [Fintype σ] (p : MvPolynomial σ R) (x a
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   simp [Polynomial.smul_eq_C_mul]
   ring
+
+/-- Reversing the parameter of the restriction of `p` to the affine line through `x` in the
+direction `a`, `t ↦ -t`, gives its restriction to the same line in the direction `-a`. -/
+theorem aeval_C_add_C_mul_X_comp_neg_X {A : Type*} [CommRing A] (p : MvPolynomial σ A)
+    (x a : σ → A) :
+    (aeval (fun i ↦ Polynomial.C (x i) + Polynomial.C (a i) * Polynomial.X) p).comp
+        (-Polynomial.X) =
+      aeval (fun i ↦ Polynomial.C (x i) + Polynomial.C (-a i) * Polynomial.X) p := by
+  rw [Polynomial.comp_eq_aeval, ← AlgHom.comp_apply, comp_aeval]
+  congr 1
+  ext1 i
+  simp
 
 section IsDomain
 
