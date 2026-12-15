@@ -12,13 +12,13 @@ import TauCeti.Analysis.SpecialFunctions.Exp.Taylor
 /-!
 # Moment-generating-function bounds for bounded variables
 
-These are lower counterparts of Bernstein's upper MGF bounds. The integrated Taylor
+The first results are lower counterparts of Bernstein's upper MGF bounds. The integrated Taylor
 bound retains the mean and requires square integrability, an almost sure lower bound,
 and integrability of the exponential at a nonnegative tilt. For an almost everywhere
 measurable centred variable with an almost sure absolute bound, the exponential lower
 bound applies at every real tilt. Independence lifts it to finite sums.
-For a variable with values in `[0, 1]`, the moment generating function is at most that of a
-Bernoulli variable with the same mean.
+The last result is an upper bound: for a variable with values in `[0, 1]`, the moment generating
+function is at most that of a Bernoulli variable with the same mean.
 
 ## Main results
 
