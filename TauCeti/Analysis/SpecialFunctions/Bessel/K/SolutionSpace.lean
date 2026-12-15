@@ -10,6 +10,8 @@ public import TauCeti.Analysis.SpecialFunctions.Bessel.PositiveAxisK
 import Mathlib.Analysis.Complex.RealDeriv
 import Mathlib.MeasureTheory.Integral.ExpDecay
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
+import TauCeti.Analysis.Complex.IteratedDeriv
+import TauCeti.Analysis.ODE.Wronskian
 import TauCeti.Analysis.SpecialFunctions.Bessel.K.Equation
 import TauCeti.Analysis.SpecialFunctions.Bessel.K.Schlafli
 
@@ -78,21 +80,6 @@ namespace Complex
 
 /-! ### Restriction to the positive axis -/
 
-/-- For a function `F` holomorphic on the slit plane, the restriction `u ↦ F(u)` to the positive
-axis has derivative `F′(u)` and second derivative `F′′(u)` at `u > 0`. -/
-private lemma hasDerivAt_ofReal_comp_of_analyticOnNhd {F : ℂ → ℂ}
-    (hF : AnalyticOnNhd ℂ F slitPlane) {u : ℝ} (hu : 0 < u) :
-    HasDerivAt (fun x : ℝ ↦ F x) (deriv F u) u ∧
-      HasDerivAt (deriv fun x : ℝ ↦ F x) (deriv (deriv F) u) u := by
-  have h₁ {x : ℝ} (hx : 0 < x) : HasDerivAt (fun x : ℝ ↦ F x) (deriv F x) x :=
-    (hF x (ofReal_mem_slitPlane.mpr hx)).differentiableAt.hasDerivAt.comp_ofReal
-  refine ⟨h₁ hu, ?_⟩
-  have he : (deriv fun x : ℝ ↦ F x) =ᶠ[𝓝 u] fun x : ℝ ↦ deriv F x := by
-    filter_upwards [Ioi_mem_nhds hu] with x hx
-    exact (h₁ hx).deriv
-  exact ((hF u (ofReal_mem_slitPlane.mpr hu)).deriv.differentiableAt.hasDerivAt.comp_ofReal
-    ).congr_of_eventuallyEq he
-
 /-- Near a point `u > 0`, `K_ν` agrees with the restriction of Macdonald's function
 `Complex.besselK ν` to the real axis. -/
 private lemma positiveAxisBesselK_eventuallyEq_besselK (ν : ℂ) {u : ℝ} (hu : 0 < u) :
@@ -100,22 +87,12 @@ private lemma positiveAxisBesselK_eventuallyEq_besselK (ν : ℂ) {u : ℝ} (hu 
   filter_upwards [Ioi_mem_nhds hu] with x hx
   exact (besselK_ofReal_eq_positiveAxisBesselK ν hx).symm
 
-/-- `K_ν′` is differentiable at every `u ≠ 0`. -/
-private lemma differentiableAt_deriv_positiveAxisBesselK (ν : ℂ) {u : ℝ} (hu : u ≠ 0) :
-    DifferentiableAt ℝ (deriv (positiveAxisBesselK ν)) u := by
-  have he : deriv (positiveAxisBesselK ν) =ᶠ[𝓝 u] fun x ↦
-      -(positiveAxisBesselK (ν + 1) x + positiveAxisBesselK (ν - 1) x) / 2 := by
-    filter_upwards [isOpen_compl_singleton.mem_nhds (mem_compl_singleton_iff.mpr hu)] with x hx
-    exact (hasDerivAt_positiveAxisBesselK_arg ν (mem_compl_singleton_iff.mp hx)).deriv
-  exact ((((hasDerivAt_positiveAxisBesselK_arg (ν + 1) hu).add
-    (hasDerivAt_positiveAxisBesselK_arg (ν - 1) hu)).neg.div_const 2).differentiableAt
-    ).congr_of_eventuallyEq he
-
 /-- The restriction of `I_ν` to the positive axis solves the modified Bessel equation there. -/
 private lemma besselI_ofReal_ode (ν : ℂ) {u : ℝ} (hu : 0 < u) :
     (u : ℂ) ^ 2 * deriv (deriv fun x : ℝ ↦ besselI ν x) u +
       u * deriv (fun x : ℝ ↦ besselI ν x) u - ((u : ℂ) ^ 2 + ν ^ 2) * besselI ν u = 0 := by
-  obtain ⟨h₁, h₂⟩ := hasDerivAt_ofReal_comp_of_analyticOnNhd (analyticOnNhd_besselI ν) hu
+  obtain ⟨h₁, h₂⟩ := AnalyticAt.hasDerivAt_and_hasDerivAt_deriv_comp_ofReal
+    (analyticOnNhd_besselI ν u (ofReal_mem_slitPlane.mpr hu))
   have h := besselI_ode ν (ofReal_mem_slitPlane.mpr hu)
   rw [Function.iterate_succ_apply', Function.iterate_one] at h
   rw [h₁.deriv, h₂.deriv]
@@ -137,9 +114,10 @@ theorem positiveAxisBesselK_mul_deriv_besselI_sub (ν : ℂ) {u : ℝ} (hu : 0 <
       deriv (positiveAxisBesselK ν) u * besselI ν u = 1 / u := by
   have hslit : (u : ℂ) ∈ slitPlane := ofReal_mem_slitPlane.mpr hu
   have hK : HasDerivAt (positiveAxisBesselK ν) (deriv (besselK ν) u) u :=
-    (analyticOnNhd_besselK ν u hslit).differentiableAt.hasDerivAt.comp_ofReal.congr_of_eventuallyEq
-      (positiveAxisBesselK_eventuallyEq_besselK ν hu)
-  rw [(hasDerivAt_ofReal_comp_of_analyticOnNhd (analyticOnNhd_besselI ν) hu).1.deriv, hK.deriv,
+    (AnalyticAt.hasDerivAt_and_hasDerivAt_deriv_comp_ofReal (analyticOnNhd_besselK ν u hslit)).1
+      |>.congr_of_eventuallyEq (positiveAxisBesselK_eventuallyEq_besselK ν hu)
+  rw [(AnalyticAt.hasDerivAt_and_hasDerivAt_deriv_comp_ofReal
+    (analyticOnNhd_besselI ν u hslit)).1.deriv, hK.deriv,
     ← besselK_ofReal_eq_positiveAxisBesselK ν hu]
   exact besselK_mul_deriv_besselI_sub ν hslit
 
@@ -149,8 +127,8 @@ variable {ν : ℂ} {w : ℝ → ℂ}
 
 /-- **Abel's identity** for the modified Bessel equation on the positive axis: for two solutions
 `f`, `g`, the product `u (f g′ − f′ g)` of `u` with their Wronskian is constant on `(0, ∞)`.
-This is `TauCeti.mul_wronskian_eq_of_sturmLiouville` for functions of a real variable with
-complex values. -/
+Divided by `u`, the equation is the Sturm–Liouville equation `(u w′)′ − (u + ν²/u) w = 0`, so
+this is `TauCeti.mul_wronskian_eq_of_sturmLiouville`. -/
 private lemma mul_wronskian_eq_of_bessel_ode {f g : ℝ → ℂ}
     (hf : DifferentiableOn ℝ f (Ioi 0)) (hf' : DifferentiableOn ℝ (deriv f) (Ioi 0))
     (hg : DifferentiableOn ℝ g (Ioi 0)) (hg' : DifferentiableOn ℝ (deriv g) (Ioi 0))
@@ -161,21 +139,16 @@ private lemma mul_wronskian_eq_of_bessel_ode {f g : ℝ → ℂ}
     {x y : ℝ} (hx : 0 < x) (hy : 0 < y) :
     (x : ℂ) * (f x * deriv g x - deriv f x * g x) =
       (y : ℂ) * (f y * deriv g y - deriv f y * g y) := by
-  have hd (u : ℝ) (hu : 0 < u) :
-      HasDerivAt (fun t : ℝ ↦ (t : ℂ) * (f t * deriv g t - deriv f t * g t)) 0 u := by
-    have hn := isOpen_Ioi.mem_nhds (mem_Ioi.mpr hu)
-    have h := (hasDerivAt_id u).ofReal_comp.mul
-      (((hf.differentiableAt hn).hasDerivAt.mul (hg'.differentiableAt hn).hasDerivAt).sub
-        ((hf'.differentiableAt hn).hasDerivAt.mul (hg.differentiableAt hn).hasDerivAt))
-    refine h.congr_deriv ?_
-    have hu' : (u : ℂ) ≠ 0 := ofReal_ne_zero.mpr hu.ne'
-    -- multiplied by `u`, the derivative is `f · (equation for g) − g · (equation for f)`
-    refine mul_left_cancel₀ hu' ?_
-    simp only [Pi.mul_apply, Pi.sub_apply, id_eq, ofReal_one, one_mul, mul_zero]
-    linear_combination f u * hgo u hu - g u * hfo u hu
-  exact isOpen_Ioi.is_const_of_deriv_eq_zero isPreconnected_Ioi
-    (fun u hu ↦ (hd u hu).differentiableAt.differentiableWithinAt)
-    (fun u hu ↦ (hd u hu).deriv) hx hy
+  have hSL {h : ℝ → ℂ} (ho : ∀ u : ℝ, 0 < u →
+      (u : ℂ) ^ 2 * deriv (deriv h) u + u * deriv h u - ((u : ℂ) ^ 2 + ν ^ 2) * h u = 0)
+      (u : ℝ) (hu : u ∈ Ioi 0) :
+      (u : ℂ) * deriv (deriv h) u + 1 * deriv h u + -((u : ℂ) + ν ^ 2 / u) * h u = 0 := by
+    have hu' : (u : ℂ) ≠ 0 := ofReal_ne_zero.mpr (ne_of_gt hu)
+    field_simp
+    linear_combination ho u hu
+  exact TauCeti.mul_wronskian_eq_of_sturmLiouville (p := fun u : ℝ ↦ (u : ℂ))
+    isOpen_Ioi isPreconnected_Ioi (fun u _ ↦ (hasDerivAt_id u).ofReal_comp) hf hf' hg hg'
+    (hSL hfo) (hSL hgo) hx hy
 
 /-- **The solution space of the modified Bessel equation on the positive axis.** Every solution
 `w : ℝ → ℂ` of `u² w′′ + u w′ − (u² + ν²) w = 0` on `(0, ∞)` is a combination `α K_ν + β I_ν`
@@ -188,8 +161,8 @@ theorem existsUnique_eqOn_mul_positiveAxisBesselK_add_mul_besselI_of_bessel_ode
       EqOn w (fun u ↦ c.1 * positiveAxisBesselK ν u + c.2 * besselI ν u) (Ioi 0) := by
   set K := positiveAxisBesselK ν
   set I : ℝ → ℂ := fun x ↦ besselI ν x
-  have hI (u : ℝ) (hu : 0 < u) :=
-    hasDerivAt_ofReal_comp_of_analyticOnNhd (analyticOnNhd_besselI ν) hu
+  have hI (u : ℝ) (hu : 0 < u) := AnalyticAt.hasDerivAt_and_hasDerivAt_deriv_comp_ofReal
+    (analyticOnNhd_besselI ν u (ofReal_mem_slitPlane.mpr hu))
   have hKd : DifferentiableOn ℝ K (Ioi 0) := fun u hu ↦
     (hasDerivAt_positiveAxisBesselK_arg ν (ne_of_gt hu)).differentiableAt.differentiableWithinAt
   have hKd' : DifferentiableOn ℝ (deriv K) (Ioi 0) := fun u hu ↦
@@ -228,28 +201,6 @@ theorem existsUnique_eqOn_mul_positiveAxisBesselK_add_mul_besselI_of_bessel_ode
 
 /-! ### The growth of `I_ν` and the decaying solutions -/
 
-/-- On `[1, ∞)`, both `K_ν` and `K_ν′` are bounded by a constant multiple of `e^{−u}`. -/
-private lemma exists_norm_positiveAxisBesselK_le_exp (ν : ℂ) :
-    ∃ C, 0 ≤ C ∧ ∀ u : ℝ, 1 ≤ u → ‖positiveAxisBesselK ν u‖ ≤ C * Real.exp (-u) ∧
-      ‖deriv (positiveAxisBesselK ν) u‖ ≤ C * Real.exp (-u) := by
-  have hs : Bornology.IsBounded (re '' {ν - 1, ν, ν + 1}) :=
-    ((toFinite _).image _).isBounded
-  obtain ⟨C, hC⟩ := exists_norm_positiveAxisBesselK_le hs
-  have hb (μ : ℂ) (hμ : μ ∈ ({ν - 1, ν, ν + 1} : Set ℂ)) (u : ℝ) (hu : 1 ≤ u) :
-      ‖positiveAxisBesselK μ u‖ ≤ max C 0 * Real.exp (-u) := by
-    refine (hC μ hμ u hu).trans ?_
-    have hr : u ^ (-(1 / 2) : ℝ) ≤ 1 := Real.rpow_le_one_of_one_le_of_nonpos hu (by norm_num)
-    calc C * u ^ (-(1 / 2) : ℝ) * Real.exp (-u)
-        ≤ max C 0 * u ^ (-(1 / 2) : ℝ) * Real.exp (-u) := by gcongr; exact le_max_left _ _
-      _ ≤ max C 0 * 1 * Real.exp (-u) := by gcongr
-      _ = max C 0 * Real.exp (-u) := by rw [mul_one]
-  refine ⟨max C 0, le_max_right _ _, fun u hu ↦ ⟨hb ν (by simp) u hu, ?_⟩⟩
-  rw [(hasDerivAt_positiveAxisBesselK_arg ν (by linarith : u ≠ 0)).deriv, norm_div, norm_neg,
-    RCLike.norm_ofNat]
-  have h₁ := hb (ν + 1) (by simp) u hu
-  have h₂ := hb (ν - 1) (by simp) u hu
-  linarith [norm_add_le (positiveAxisBesselK (ν + 1) u) (positiveAxisBesselK (ν - 1) u)]
-
 /-- If `f` is continuous on `(0, ∞)` and `O(e^{a u})` as `u → ∞` with `a < 1`, then `K_ν f → 0`
 and `K_ν′ f` is integrable on a half-line `(U, ∞)`, since `K_ν` and `K_ν′` are `O(e^{−u})`. -/
 private lemma tendsto_mul_and_integrableOn_of_isBigO (ν : ℂ) {f : ℝ → ℂ}
@@ -257,7 +208,7 @@ private lemma tendsto_mul_and_integrableOn_of_isBigO (ν : ℂ) {f : ℝ → ℂ
     (hO : f =O[atTop] fun u ↦ Real.exp (a * u)) :
     Tendsto (fun u ↦ positiveAxisBesselK ν u * f u) atTop (𝓝 0) ∧
       ∃ U, 0 < U ∧ IntegrableOn (fun u ↦ deriv (positiveAxisBesselK ν) u * f u) (Ioi U) := by
-  obtain ⟨C, hC0, hC⟩ := exists_norm_positiveAxisBesselK_le_exp ν
+  obtain ⟨C, hC0, hC⟩ := exists_norm_positiveAxisBesselK_and_norm_deriv_le_exp ν
   obtain ⟨c, hc⟩ := hO.bound
   obtain ⟨U₀, hU₀⟩ := eventually_atTop.mp hc
   set U := max U₀ 1
@@ -296,8 +247,8 @@ theorem not_isBigO_besselI_exp (ν : ℂ) {a : ℝ} (ha : a < 1) :
   set K := positiveAxisBesselK ν
   set I : ℝ → ℂ := fun x ↦ besselI ν x
   have hIder (u : ℝ) (hu : 0 < u) : HasDerivAt I (deriv I u) u :=
-    (hasDerivAt_ofReal_comp_of_analyticOnNhd (analyticOnNhd_besselI ν) hu).1.differentiableAt
-      |>.hasDerivAt
+    (AnalyticAt.hasDerivAt_and_hasDerivAt_deriv_comp_ofReal
+      (analyticOnNhd_besselI ν u (ofReal_mem_slitPlane.mpr hu))).1.differentiableAt.hasDerivAt
   obtain ⟨hKI, U, hU, hint⟩ := tendsto_mul_and_integrableOn_of_isBigO ν
     (fun u hu ↦ (hIder u hu).continuousAt.continuousWithinAt) ha hO
   -- `G = K_ν I_ν − log` has derivative `F = 2 K_ν′ I_ν`, by the Wronskian
@@ -358,7 +309,7 @@ theorem exists_eqOn_mul_positiveAxisBesselK_of_bessel_ode
     refine IsBigO.of_bound 1 (eventually_atTop.mpr ⟨0, fun u hu ↦ ?_⟩)
     simp only [Real.norm_eq_abs, Real.abs_exp, one_mul, Real.exp_le_exp]
     exact mul_le_mul_of_nonneg_right (le_max_left _ _) hu
-  obtain ⟨C, hC0, hC⟩ := exists_norm_positiveAxisBesselK_le_exp ν
+  obtain ⟨C, hC0, hC⟩ := exists_norm_positiveAxisBesselK_and_norm_deriv_le_exp ν
   have hK : positiveAxisBesselK ν =O[atTop] fun u ↦ Real.exp (a' * u) := by
     refine IsBigO.of_bound C (eventually_atTop.mpr ⟨1, fun u hu ↦ ?_⟩)
     refine (hC u hu).1.trans ?_

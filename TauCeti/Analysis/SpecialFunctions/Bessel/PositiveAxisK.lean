@@ -88,6 +88,9 @@ axis it agrees with Macdonald's function `K_ν(z)`, which is holomorphic on the 
   derivative is `½ ∫₀^∞ (log u)^j exp(−c (u + u⁻¹) / 2) exp(ν log u) du / u`.
 * `Complex.hasDerivAt_positiveAxisBesselK_arg`: `c ↦ K_ν(c)` has derivative
   `−(K_{ν+1}(c) + K_{ν−1}(c))/2` for `c ≠ 0` (DLMF 10.29.2).
+* `Complex.differentiableAt_deriv_positiveAxisBesselK`: `K_ν′` is differentiable at `c ≠ 0`.
+* `Complex.exists_norm_positiveAxisBesselK_and_norm_deriv_le_exp`: `|K_ν(x)|` and `|K_ν′(x)|` are
+  at most `C e^{−x}` for `x ≥ 1`.
 * `Complex.positiveAxisBesselK_add_one_sub_sub_one`:
   `c (K_{ν+1}(c) − K_{ν−1}(c)) = 2νK_ν(c)` (DLMF 10.29.1).
 * `Complex.re_positiveAxisBesselK_add_one_sub_sub_one`: the real part of this recurrence
@@ -596,6 +599,41 @@ theorem hasDerivAt_positiveAxisBesselK_arg (ν : ℂ) {c : ℝ} (hc : c ≠ 0) :
     simp only [S, id_eq, ofReal_one, Pi.neg_apply, ofReal_cosh, Complex.cosh,
       add_mul, sub_mul, one_mul, exp_add, exp_sub, exp_neg]
     ring
+
+/-- The derivative `K_ν′` of `positiveAxisBesselK ν` in the real argument is differentiable at
+every `c ≠ 0`. -/
+theorem differentiableAt_deriv_positiveAxisBesselK (ν : ℂ) {c : ℝ} (hc : c ≠ 0) :
+    DifferentiableAt ℝ (deriv (positiveAxisBesselK ν)) c := by
+  have he : deriv (positiveAxisBesselK ν) =ᶠ[𝓝 c] fun x ↦
+      -(positiveAxisBesselK (ν + 1) x + positiveAxisBesselK (ν - 1) x) / 2 := by
+    filter_upwards [isOpen_compl_singleton.mem_nhds (mem_compl_singleton_iff.mpr hc)] with x hx
+    exact (hasDerivAt_positiveAxisBesselK_arg ν (mem_compl_singleton_iff.mp hx)).deriv
+  exact ((((hasDerivAt_positiveAxisBesselK_arg (ν + 1) hc).add
+    (hasDerivAt_positiveAxisBesselK_arg (ν - 1) hc)).neg.div_const 2).differentiableAt
+    ).congr_of_eventuallyEq he
+
+/-- **Exponential decay of the kernel and its derivative.** There is `C ≥ 0` with
+`|K_ν(x)| ≤ C e^{−x}` and `|K_ν′(x)| ≤ C e^{−x}` for all `x ≥ 1`. -/
+theorem exists_norm_positiveAxisBesselK_and_norm_deriv_le_exp (ν : ℂ) :
+    ∃ C, 0 ≤ C ∧ ∀ x : ℝ, 1 ≤ x → ‖positiveAxisBesselK ν x‖ ≤ C * Real.exp (-x) ∧
+      ‖deriv (positiveAxisBesselK ν) x‖ ≤ C * Real.exp (-x) := by
+  have hs : Bornology.IsBounded (re '' {ν - 1, ν, ν + 1}) :=
+    ((toFinite _).image _).isBounded
+  obtain ⟨C, hC⟩ := exists_norm_positiveAxisBesselK_le hs
+  have hb (μ : ℂ) (hμ : μ ∈ ({ν - 1, ν, ν + 1} : Set ℂ)) (x : ℝ) (hx : 1 ≤ x) :
+      ‖positiveAxisBesselK μ x‖ ≤ max C 0 * Real.exp (-x) := by
+    refine (hC μ hμ x hx).trans ?_
+    have hr : x ^ (-(1 / 2) : ℝ) ≤ 1 := Real.rpow_le_one_of_one_le_of_nonpos hx (by norm_num)
+    calc C * x ^ (-(1 / 2) : ℝ) * Real.exp (-x)
+        ≤ max C 0 * x ^ (-(1 / 2) : ℝ) * Real.exp (-x) := by gcongr; exact le_max_left _ _
+      _ ≤ max C 0 * 1 * Real.exp (-x) := by gcongr
+      _ = max C 0 * Real.exp (-x) := by rw [mul_one]
+  refine ⟨max C 0, le_max_right _ _, fun x hx ↦ ⟨hb ν (by simp) x hx, ?_⟩⟩
+  rw [(hasDerivAt_positiveAxisBesselK_arg ν (by linarith : x ≠ 0)).deriv, norm_div, norm_neg,
+    RCLike.norm_ofNat]
+  have h₁ := hb (ν + 1) (by simp) x hx
+  have h₂ := hb (ν - 1) (by simp) x hx
+  linarith [norm_add_le (positiveAxisBesselK (ν + 1) x) (positiveAxisBesselK (ν - 1) x)]
 
 /-- The adjacent-order difference for `positiveAxisBesselK` (DLMF 10.29.1), with the
 denominator cleared. For `c ≤ 0`, all three terms vanish. -/
