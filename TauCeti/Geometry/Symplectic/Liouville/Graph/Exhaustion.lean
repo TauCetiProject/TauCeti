@@ -304,7 +304,7 @@ private theorem exists_exhaustion_graphCore [SigmaCompactSpace M] :
   have hsub : {x | graphCore Z W ι f (-d) b x < 2} ⊆ C :=
     fun x hx ↦ by_contra fun hxC ↦ (not_lt_of_ge (hcap x hxC).ge) hx
   obtain ⟨G, hG, hGc, hle, heq⟩ := hg.exists_exhaustion_of_isCompact_closure_lt
-    (hC.closure.of_isClosed_subset isClosed_closure (closure_mono hsub))
+    (hC.closure_of_subset hsub)
   exact ⟨-d, b, hab, hb, G, hG, hGc, hle, fun _ hx ↦ heq hx, fun x hx ↦
     (heq ((hW hx).trans_lt ((neg_lt_zero.2 hd).trans zero_lt_two))).trans (hW hx)⟩
 
