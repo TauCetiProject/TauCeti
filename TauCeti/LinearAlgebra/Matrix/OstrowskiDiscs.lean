@@ -66,7 +66,7 @@ private theorem exists_norm_sub_diag_le_rpow_one_sub_inv_mul_rpow_inv {A : Matri
   have hlt (i : n) (hxi : x i ≠ 0) : C i * ‖x i‖ ^ p < S i := by
     by_contra! hle
     have hroot : S i ^ p⁻¹ ≤ C i ^ p⁻¹ * ‖x i‖ := by
-      calc S i ^ p⁻¹ ≤ (C i * ‖x i‖ ^ p) ^ p⁻¹ := by gcongr; exact hS0 i
+      calc S i ^ p⁻¹ ≤ (C i * ‖x i‖ ^ p) ^ p⁻¹ := by gcongr
         _ = C i ^ p⁻¹ * ‖x i‖ := by
           rw [Real.mul_rpow (hC0 i) (by positivity), Real.rpow_rpow_inv (norm_nonneg _) hp0]
     have hrow : ‖μ - A i i‖ * ‖x i‖ ≤
@@ -78,7 +78,6 @@ private theorem exists_norm_sub_diag_le_rpow_one_sub_inv_mul_rpow_inv {A : Matri
             fun _ ↦ norm_nonneg _
         _ ≤ (∑ k ∈ univ.erase i, ‖A i k‖) ^ (1 - p⁻¹) * (C i ^ p⁻¹ * ‖x i‖) := by
           gcongr
-          exact Real.rpow_nonneg (sum_nonneg fun _ _ ↦ norm_nonneg _) _
         _ = _ := (mul_assoc ..).symm
     exact (h i).not_ge (le_of_mul_le_mul_right hrow (norm_pos_iff.mpr hxi))
   have hle (i : n) : C i * ‖x i‖ ^ p ≤ S i := by
