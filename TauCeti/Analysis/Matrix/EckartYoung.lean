@@ -14,7 +14,7 @@ import TauCeti.Analysis.Matrix.Frobenius
 import TauCeti.Analysis.Matrix.SingularValues
 import TauCeti.Analysis.Matrix.HoffmanWielandt
 import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Attainment
-import TauCeti.LinearAlgebra.Matrix.StarProjection
+import TauCeti.LinearAlgebra.Matrix.StarProjection.Basic
 
 /-!
 # The truncated singular value expansion and the Eckart–Young theorems
@@ -121,6 +121,14 @@ theorem truncSVD_zero (A : Matrix m n 𝕜) : truncSVD A 0 = 0 := by
 theorem tailSq_eq_zero_of_card_le (A : Matrix m n 𝕜) {k : ℕ} (hk : Fintype.card n ≤ k) :
     tailSq A k = 0 := by
   rw [tailSq_def, Finset.Ico_eq_empty_of_le hk, Finset.sum_empty]
+
+/-- The squared tail vanishes from the rank of the matrix on. -/
+theorem tailSq_eq_zero_of_rank_le (A : Matrix m n 𝕜) {k : ℕ} (hk : A.rank ≤ k) :
+    tailSq A k = 0 := by
+  rw [tailSq_def]
+  refine Finset.sum_eq_zero fun i hi ↦ ?_
+  rw [singularValues_toEuclideanLin_eq_zero_of_rank_le hk (Finset.mem_Ico.mp hi).1,
+    zero_pow (by decide : 2 ≠ 0)]
 
 /-- The operator of the truncated expansion is the sum of the rank-one maps
 `x ↦ σᵢ ⟪vᵢ, x⟫ uᵢ` over `i < k`. -/

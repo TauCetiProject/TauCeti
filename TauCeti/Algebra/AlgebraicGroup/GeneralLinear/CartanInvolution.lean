@@ -97,8 +97,10 @@ theorem not_isCartanInvolution_refl (hn : n ≠ 0) :
     (continuous_apply x).continuousOn
   obtain ⟨m, hm⟩ := exists_nat_gt b
   let t : ℝˣ := Units.mk0 ((m : ℝ) + 1) (by positivity)
-  have hle := hb ⟨_, ⟨(generalLinearToPoint (R := ℝ) n (diagGL fun _ ↦ t)).ofConv, rfl⟩, rfl⟩
-  simp only [x, generalLinearToPoint_apply, diagGL_apply, ↓reduceIte, t, Units.val_mk0] at hle
+  have hle := hb ⟨_, ⟨(generalLinearToPoint (R := ℝ) n (Matrix.GeneralLinearGroup.diagonal fun _ ↦
+      t)).ofConv, rfl⟩, rfl⟩
+  simp only [x, generalLinearToPoint_apply, Matrix.GeneralLinearGroup.coe_diagonal_apply_apply,
+      ↓reduceIte, t, Units.val_mk0] at hle
   linarith
 
 end TauCeti.GeneralLinear

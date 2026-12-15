@@ -5,11 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Matrix.MeasurableSpace
-public import Mathlib.LinearAlgebra.Matrix.Trace
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Annihilator
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.FundamentalDomain
-import Mathlib.Data.Matrix.Basis
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Discrete
 
 /-!
@@ -28,6 +25,13 @@ and `K^ι`:
 * for the trace pairing, `ψ (tr (a x)) = 1` for every rational `n × m` matrix `a` exactly when
   `x` is rational, and for every adelic `a` exactly when `x = 0`; so `a ↦ (x ↦ ψ (tr (a x)))` is
   injective on rational matrices.
+
+## Main definitions
+
+* `TauCeti.GlobalNumberFields.principalMatrixSubgroup`: the diagonal copy of `M_{m×n}(K)` in
+  `M_{m×n}(𝔸)`.
+* `TauCeti.GlobalNumberFields.principalMatrixProdSubgroup`: the copy of `M_{m×n}(K)` in the
+  adelic matrices given by their archimedean and finite components, `M_{m×n}(K_∞) × M_{m×n}(𝔸_f)`.
 
 ## Main results
 
@@ -62,6 +66,32 @@ namespace TauCeti.GlobalNumberFields
 
 variable (K : Type*) [Field K] [NumberField K] {m n : Type*}
 
+/-- The diagonal copy of the matrices over `K` inside the adelic matrices. -/
+def principalMatrixSubgroup (m n : Type*) : AddSubgroup (Matrix m n 𝔸[K]) :=
+  ((algebraMap K 𝔸[K]).toAddMonoidHom.mapMatrix).range
+
+/-- The principal matrix subgroup consists of the entrywise images of rational matrices. -/
+@[simp]
+theorem mem_principalMatrixSubgroup {M : Matrix m n 𝔸[K]} :
+    M ∈ principalMatrixSubgroup K m n ↔ ∃ T : Matrix m n K, T.map (algebraMap K 𝔸[K]) = M :=
+  (Iff.rfl)
+
+/-- The matrices `(q, q)` with `q ∈ M_{ι × κ}(K)`, embedded in the adelic matrices given by their
+archimedean and finite components. -/
+def principalMatrixProdSubgroup (ι κ : Type*) :
+    AddSubgroup (Matrix ι κ (InfiniteAdeleRing K) × Matrix ι κ 𝔸ᶠ[K]) :=
+  ((algebraMap K (InfiniteAdeleRing K)).toAddMonoidHom.mapMatrix.prod
+    (algebraMap K 𝔸ᶠ[K]).toAddMonoidHom.mapMatrix).range
+
+/-- The adelic matrices in `TauCeti.GlobalNumberFields.principalMatrixProdSubgroup` are those whose
+two components are the images of one matrix over `K`. -/
+@[simp]
+theorem mem_principalMatrixProdSubgroup {ι κ : Type*}
+    {M : Matrix ι κ (InfiniteAdeleRing K) × Matrix ι κ 𝔸ᶠ[K]} :
+    M ∈ principalMatrixProdSubgroup K ι κ ↔
+      ∃ q : Matrix ι κ K, (q.map (algebraMap K _), q.map (algebraMap K _)) = M :=
+  Iff.rfl
+
 /-! ### The fundamental domain -/
 
 /-- Every adelic matrix has exactly one translate by a rational matrix with all entries in
@@ -78,11 +108,10 @@ theorem existsUnique_sub_map_mem_matrix_adeleFundamentalDomain (a : Matrix m n �
 every measure. -/
 theorem isAddFundamentalDomain_matrix_adeleFundamentalDomain [Countable m] [Countable n]
     (μ : Measure (Matrix m n 𝔸[K])) :
-    IsAddFundamentalDomain
-      (AddMonoidHom.mapMatrix (m := m) (n := n) (algebraMap K 𝔸[K]).toAddMonoidHom).range
+    IsAddFundamentalDomain (principalMatrixSubgroup K m n)
       {M : Matrix m n 𝔸[K] | ∀ i j, M i j ∈ adeleFundamentalDomain K} μ := by
   refine .of_existsUnique_sub (algebraMap K 𝔸[K]).toAddMonoidHom.mapMatrix
-    (fun _ ↦ AddMonoidHom.mem_range) ?_ fun a ↦ ?_
+    (fun _ ↦ mem_principalMatrixSubgroup K) ?_ fun a ↦ ?_
   · simp only [Set.ofPred_forall]
     exact (MeasurableSet.iInter fun i ↦ .iInter fun j ↦
       measurableSet_preimage Matrix.measurable_apply

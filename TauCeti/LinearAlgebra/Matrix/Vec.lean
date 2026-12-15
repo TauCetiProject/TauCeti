@@ -15,7 +15,8 @@ Column-stacking vectorization `Matrix.vec` is a linear equivalence between `m ×
 functions on `n × m`, whose inverse puts `v (j, i)` at entry `(i, j)`.
 
 The quadratic form of a Kronecker product `V ⊗ₖ U` on column-stacked matrices is a trace.
-For positive semidefinite `U` and `V`, this makes `trace (Tᵀ * U * T * V)` nonnegative.
+For positive semidefinite `U` and `V`, this makes `trace (Tᵀ * U * T * V)` nonnegative, and for
+positive definite `U` and `V` and nonzero `T`, `trace (Tᴴ * U * T * V)` is positive.
 
 ## Main results
 
@@ -26,13 +27,15 @@ For positive semidefinite `U` and `V`, this makes `trace (Tᵀ * U * T * V)` non
   without the transpose.
 * `Matrix.PosSemidef.trace_transpose_mul_mul_mul_nonneg`: nonnegativity of
   `trace (Tᵀ * U * T * V)` for positive semidefinite `U` and `V`.
+* `Matrix.PosDef.trace_conjTranspose_mul_mul_mul_pos`: positivity of `trace (Tᴴ * U * T * V)` for
+  positive definite `U` and `V` and nonzero `T`.
 * `Matrix.eq_of_star_vec_dotProduct_mulVec_vec`: a matrix acting on column-stacked matrices is
   determined by its sesquilinear form on column-stacked matrices.
 -/
 
 public section
 
-open scoped Kronecker Matrix
+open scoped Kronecker Matrix ComplexOrder
 
 namespace Matrix
 
@@ -89,6 +92,16 @@ theorem PosSemidef.trace_transpose_mul_mul_mul_nonneg {U : Matrix m m ℝ}
     0 ≤ (Tᵀ * U * T * V).trace := by
   simpa only [star_trivial, hV.isHermitian.isSymm.vec_dotProduct_kronecker_mulVec_vec] using
     (hV.kronecker hU).dotProduct_mulVec_nonneg T.vec
+
+/-- For positive definite `U` and `V` and nonzero `T`, the weighted trace form
+`trace (Tᴴ * U * T * V)` is positive. It is the quadratic form of `Vᵀ ⊗ₖ U` at `vec T`. -/
+theorem PosDef.trace_conjTranspose_mul_mul_mul_pos {𝕜 : Type*} [RCLike 𝕜] {U : Matrix m m 𝕜}
+    {V : Matrix n n 𝕜} (hU : U.PosDef) (hV : V.PosDef) {T : Matrix m n 𝕜} (hT : T ≠ 0) :
+    0 < (Tᴴ * U * T * V).trace := by
+  have h := (hV.transpose.kronecker hU).dotProduct_mulVec_pos (x := T.vec)
+    (by rwa [Ne, vec_eq_zero_iff])
+  rw [kronecker_mulVec_vec, transpose_transpose, star_vec_dotProduct_vec] at h
+  simpa only [Matrix.mul_assoc] using h
 
 /-- Two matrices acting on column-stacked matrices agree when their sesquilinear forms agree on
 all column-stacked matrices. -/

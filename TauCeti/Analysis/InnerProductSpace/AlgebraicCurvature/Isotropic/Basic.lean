@@ -712,8 +712,7 @@ theorem mem_interior_isPIC2FourFrame_iff_forall_pos {r : algebraicCurvatureSubmo
         ∀ m ∈ Icc (-1 : ℝ) 1, 0 < pic2Expression r.val f l m := by
   refine ⟨fun hint f hf l hl m hm ↦ ?_, fun hpos ↦ ?_⟩
   · obtain ⟨δ, hδ, hball⟩ := Metric.mem_nhds_iff.1 (mem_interior_iff_mem_nhds.1 hint)
-    let I₀ : algebraicCurvatureSubmodule V := ⟨constantCurvature V,
-      mem_algebraicCurvatureSubmodule.2 isAlgebraicCurvature_constantCurvature⟩
+    let I₀ : algebraicCurvatureSubmodule V := roundTensor V
     set t : ℝ := δ / (2 * (‖I₀.val‖ + 1)); have ht : 0 < t := by positivity
     have hdist : dist (r - t • I₀) r < δ := by
       rw [Subtype.dist_eq, dist_eq_norm, Submodule.coe_sub, Submodule.coe_smul_of_tower,
@@ -721,8 +720,8 @@ theorem mem_interior_isPIC2FourFrame_iff_forall_pos {r : algebraicCurvatureSubmo
         div_lt_iff₀ (by positivity)]
       nlinarith [norm_nonneg I₀.val]
     have hval := hball hdist f hf l hl m hm
-    simp only [Submodule.coe_sub, Submodule.coe_smul_of_tower, I₀, pic2Expression_sub,
-      pic2Expression_smul, pic2Expression_constantCurvature hf] at hval
+    simp only [Submodule.coe_sub, Submodule.coe_smul_of_tower, I₀, coe_roundTensor,
+      pic2Expression_sub, pic2Expression_smul, pic2Expression_constantCurvature hf] at hval
     nlinarith [sq_nonneg l, sq_nonneg m, mul_nonneg (sq_nonneg l) (sq_nonneg m)]
   · obtain ⟨ε, hε, hle⟩ := exists_pos_le_pic2Expression_of_forall_pos hpos
     exact mem_interior_isPIC2FourFrame_of_exists_pos_le hε hle
@@ -738,12 +737,13 @@ theorem mem_interior_isPIC2FourFrame_iff_exists_pos_le {r : algebraicCurvatureSu
     fun ⟨_, hε, hle⟩ ↦ mem_interior_isPIC2FourFrame_of_exists_pos_le hε hle⟩
 
 /-- Every positive multiple of `constantCurvature V` lies in `interior PIC2`. -/
-theorem smul_constantCurvature_mem_interior_isPIC2FourFrame {κ : ℝ} (hκ : 0 < κ) :
-    (⟨κ • constantCurvature V, Submodule.smul_mem _ κ (mem_algebraicCurvatureSubmodule.2
-      isAlgebraicCurvature_constantCurvature)⟩ : algebraicCurvatureSubmodule V) ∈
+theorem smul_roundTensor_mem_interior_isPIC2FourFrame {κ : ℝ} (hκ : 0 < κ) :
+    κ • roundTensor V ∈
       interior {q : algebraicCurvatureSubmodule V | IsPIC2FourFrame q.val} :=
   mem_interior_isPIC2FourFrame_iff_forall_pos.2 fun _ hf _ _ _ _ ↦ by
-    rw [pic2Expression_smul, pic2Expression_constantCurvature hf]; positivity
+    rw [Submodule.coe_smul, coe_roundTensor, pic2Expression_smul,
+      pic2Expression_constantCurvature hf]
+    positivity
 
 /-- In dimension `≥ 4`, `r ∈ interior {q | IsPIC2FourFrame q.1}` iff `0 < pic2Min r.1`. -/
 theorem mem_interior_isPIC2FourFrame_iff_pic2Min_pos (hn : 4 ≤ Module.finrank ℝ V)

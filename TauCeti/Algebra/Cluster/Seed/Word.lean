@@ -259,6 +259,14 @@ structure IsTotal (S : Set (Seed c row u B)) : Prop where
   isUnit_exchangeElement : ∀ ⦃s⦄, s ∈ S → ∀ k, IsUnit (s.exchangeElement k)
   mem_of_isMutation : ∀ ⦃s t k⦄, s ∈ S → s.IsMutation k t → t ∈ S
 
+/-- In a zero-sum-free semifield, all seeds of any coefficient system form a total class. -/
+theorem isTotal_univ_of_subsingleton_addUnits {𝕂 R I K F : Type*} [CommMonoidWithZero 𝕂]
+    [CommSemiring R] [Fintype I] [DecidableEq I] [DecidableEq K] {c : CoefficientSystem 𝕂 R}
+    {row : K ↪ I} {u : Rˣ} [Semifield F] [Subsingleton (AddUnits F)] [Algebra R F] :
+    IsTotal (Set.univ : Set (Seed c row u F)) where
+  isUnit_exchangeElement := fun {s} _ k ↦ s.isUnit_exchangeElement_of_subsingleton_addUnits k
+  mem_of_isMutation := fun {_ _ _} _ _ ↦ Set.mem_univ _
+
 namespace IsTotal
 
 variable {S : Set (Seed c row u B)}
@@ -320,6 +328,11 @@ theorem mutationWord_append (s : S) (w w' : List K) :
     hS.mutationWord s (w ++ w') = hS.mutationWord (hS.mutationWord s w) w' := by
   rw [mutationWord_eq_foldl, mutationWord_eq_foldl, mutationWord_eq_foldl]
   exact List.foldl_append
+
+/-- Appending one direction to a word mutates its final seed in that direction. -/
+theorem isMutation_mutationWord_append_singleton (s : S) (w : List K) (k : K) :
+    (hS.mutationWord s w).val.IsMutation k (hS.mutationWord s (w ++ [k])).val := by
+  simpa using hS.isMutation_mutation (hS.mutationWord s w) k
 
 /-- Adjacent equal directions cancel in the total word action. -/
 theorem mutationWord_append_cons_cons_self (s : S) (w w' : List K) (k : K) :

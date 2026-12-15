@@ -17,6 +17,7 @@ import TauCeti.Algebra.AlgebraicGroup.Representation.ComoduleAlgebra
 import TauCeti.Algebra.Coalgebra.Subcomodule.Finite
 import TauCeti.LinearAlgebra.End.LocallyNilpotent
 import TauCeti.RingTheory.Derivation.Basic
+import TauCeti.RingTheory.Derivation.LocallyNilpotent
 import TauCeti.RingTheory.Derivation.Nilpotent
 
 /-!
@@ -63,6 +64,15 @@ tangent space as the ambient group. This is the infinitesimal input to Cartier's
   is invariant under a bialgebra isomorphism.
 * `TauCeti.Bialgebra.exists_iterate_leftInvariantDerivation_smul_eq_zero`: scaling preserves local
   nilpotence of `leftInvariantDerivation`.
+* `TauCeti.Bialgebra.leftInvariantDerivation_injective`: a tangent vector is determined by its
+  left-invariant derivation.
+* `TauCeti.Bialgebra.commute_leftInvariantDerivation_iff`: two tangent vectors commute exactly
+  when their left-invariant derivations commute.
+* `TauCeti.Bialgebra.commute_leftInvariantDerivation_smul`: rescaling two tangent vectors keeps
+  their left-invariant derivations commuting.
+* `TauCeti.Bialgebra.exists_iterate_leftInvariantDerivation_add_eq_zero`: the sum of two commuting
+  tangent vectors with locally nilpotent left-invariant derivations has a locally nilpotent
+  left-invariant derivation.
 * `TauCeti.Bialgebra.exists_iterate_leftInvariantDerivation_eq_zero_of_forall_subcomodule` and
   `TauCeti.Bialgebra.exists_iterate_leftInvariantDerivation_eq_zero_of_forall_isNilpotent`: when `H`
   is projective over `R`, (local) nilpotence on finite subcomodules of `H` implies local nilpotence
@@ -217,6 +227,47 @@ theorem exists_iterate_leftInvariantDerivation_smul_eq_zero
     ∀ h, ∃ n, (leftInvariantDerivation (t • d))^[n] h = 0 := by
   simpa only [leftInvariantDerivation_smul] using
     (leftInvariantDerivation d).exists_iterate_smul_eq_zero hd t
+
+/-- **The left-invariant extension is injective**: a tangent vector is recovered from its
+left-invariant derivation as the value `ε ∘ D` at the identity. -/
+theorem leftInvariantDerivation_injective :
+    Function.Injective (leftInvariantDerivation (R := R) (H := H)) := fun d e hde =>
+  Derivation.ext fun h => (CounitAlgebra.algEquivSelf R H R).injective <| by
+    rw [← counit_leftInvariantDerivation, hde, counit_leftInvariantDerivation]
+
+/-- **Two tangent vectors commute exactly when their left-invariant derivations commute**: the
+left-invariant extension is an injective homomorphism of Lie algebras. -/
+theorem commute_leftInvariantDerivation_iff {d e : Derivation R H (CounitAlgebra R H R)} :
+    Commute (leftInvariantDerivation d : Module.End R H) (leftInvariantDerivation e) ↔
+      ⁅d, e⁆ = 0 := by
+  rw [commute_iff_lie_eq, ← Derivation.commutator_coe_linear_map, ← LieHom.map_lie,
+    ← map_eq_zero_iff _ (leftInvariantDerivation_injective (R := R) (H := H))]
+  -- A derivation vanishes exactly when its underlying endomorphism does.
+  simp only [LinearMap.ext_iff, Derivation.ext_iff, Derivation.coeFn_coe, LinearMap.zero_apply,
+    _root_.zero_apply]
+
+/-- Rescaling two tangent vectors with commuting left-invariant derivations keeps the
+left-invariant derivations commuting. -/
+theorem commute_leftInvariantDerivation_smul {d e : Derivation R H (CounitAlgebra R H R)}
+    (hde : Commute (leftInvariantDerivation d : Module.End R H) (leftInvariantDerivation e))
+    (s t : R) :
+    Commute (leftInvariantDerivation (s • d) : Module.End R H)
+      (leftInvariantDerivation (t • e)) := by
+  rw [leftInvariantDerivation_smul, leftInvariantDerivation_smul, Derivation.coe_smul_linearMap,
+    Derivation.coe_smul_linearMap]
+  exact (hde.smul_left s).smul_right t
+
+/-- The sum of two tangent vectors with commuting locally nilpotent left-invariant derivations
+has a locally nilpotent left-invariant derivation. By `commute_leftInvariantDerivation_iff` the
+commutation hypothesis says that the bracket of the two tangent vectors vanishes. -/
+theorem exists_iterate_leftInvariantDerivation_add_eq_zero
+    {d e : Derivation R H (CounitAlgebra R H R)}
+    (hde : Commute (leftInvariantDerivation d : Module.End R H) (leftInvariantDerivation e))
+    (hd : ∀ h, ∃ n, (leftInvariantDerivation d)^[n] h = 0)
+    (he : ∀ h, ∃ n, (leftInvariantDerivation e)^[n] h = 0) :
+    ∀ h, ∃ n, (leftInvariantDerivation (d + e))^[n] h = 0 := by
+  rw [map_add]
+  exact Derivation.exists_iterate_add_eq_zero_of_commute hde hd he
 
 end TauCeti.Bialgebra
 

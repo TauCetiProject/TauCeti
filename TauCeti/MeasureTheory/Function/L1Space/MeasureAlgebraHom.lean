@@ -397,7 +397,8 @@ section Linfty
 is. -/
 theorem memLp_top_transportL1_iff (f : Lp X 1 μ) :
     MemLp (hθ.transportL1 𝕜 f) ∞ ν ↔ MemLp f ∞ μ := by
-  rw [memLp_iff, memLp_iff, hθ.eLpNorm_top_transportL1]
+  rw [memLp_iff_eLpNorm_of_ne_zero ENNReal.top_ne_zero,
+    memLp_iff_eLpNorm_of_ne_zero ENNReal.top_ne_zero, hθ.eLpNorm_top_transportL1]
 
 variable [IsFiniteMeasure μ]
 

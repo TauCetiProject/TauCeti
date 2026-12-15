@@ -22,7 +22,7 @@ Finally, in a normed algebra with summable geometric series, such as a complete 
 avoiding the spectrum of an element also avoids the spectra of all nearby elements
 (`spectrum.eventually_disjoint_of_isClosed`), a consequence of the upper hemicontinuity of the
 spectrum; over any normed field the same holds for compact subsets of the resolvent set
-(`spectrum.eventually_subset_resolventSet`), since invertibility is an open condition, and on
+(`IsCompact.eventually_subset_resolventSet`), since invertibility is an open condition, and on
 such a set the resolvents of nearby elements converge uniformly
 (`spectrum.tendstoUniformlyOn_resolvent`). Moreover the spectrum of an element `k` lies within
 `‖k - 1‖` of `1` (`spectrum.norm_sub_one_le_of_mem`).
@@ -37,12 +37,14 @@ We also record injectivity and zero-character characterizations for
 * `TauCeti.spectralRadius_eq_zero_iff` and
   `TauCeti.spectralRadius_eq_zero_iff_spectrum_subset_singleton_zero`: spectral radius vanishes
   iff the (quasi)spectrum lies in `{0}`.
+* `TauCeti.spectralRadius_lt_iff_of_isCompact`: a positive strict upper bound on the norms of
+  all points of a compact spectrum is a strict upper bound on the spectral radius, and conversely.
 * `NonUnitalAlgHom.spectralRadius_apply_le`: nonunital algebra homomorphisms do not increase
   spectral radii.
 * `spectrum.eventually_disjoint_of_isClosed`: upper hemicontinuity for closed sets avoiding the
   spectrum, over a proper field of scalars.
-* `spectrum.eventually_subset_resolventSet`: a compact subset of the resolvent set stays in the
-  resolvent sets of nearby elements, over any normed field.
+* `IsCompact.eventually_subset_resolventSet`: a compact subset of the resolvent set of `a` lies in
+  the resolvent sets of all elements near `a`, over any normed field.
 * `spectrum.tendstoUniformlyOn_resolvent`: resolvents of nearby elements converge uniformly on
   compact subsets of the resolvent set.
 * `spectrum.norm_sub_one_le_of_mem`: `‖t - 1‖ ≤ ‖k - 1‖` for `t ∈ spectrum 𝕜 k`.
@@ -53,6 +55,9 @@ We also record injectivity and zero-character characterizations for
 
 ## Provenance
 
+* `IsCompact.eventually_subset_resolventSet` generalizes D. Boffi, *Finite element approximation
+  of eigenvalue problems*, Acta Numerica 19 (2010), Theorem 9.1, from norm-convergent sequences of
+  operators to neighbourhoods of an element of a normed algebra.
 * `spectrum.norm_sub_two_le_of_mem_add_star` and `spectrum.pos_of_mem_add_star_of_norm_sub_one_lt`
   generalize `pos_of_mem_spectrum_add_star` from
   `grh/src/Lib/General/LinearAlgebra/MatricesNearIdentity.lean` of
@@ -79,6 +84,18 @@ theorem spectralRadius_eq_zero_iff_spectrum_subset_singleton_zero [Ring A] [Alge
     spectralRadius 𝕜 a = 0 ↔ spectrum 𝕜 a ⊆ {0} := by
   rw [spectralRadius_eq_zero_iff, quasispectrum_eq_spectrum_union_zero, Set.union_subset_iff,
     and_iff_left subset_rfl]
+
+open scoped ENNReal in
+/-- For a compact spectrum and a positive bound `r`, the spectral radius is less than `r`
+exactly when every spectral value has norm less than `r`. The spectrum may be empty. -/
+theorem spectralRadius_lt_iff_of_isCompact [Ring A] [Algebra 𝕜 A] {a : A} {r : ℝ≥0∞}
+    (hr : 0 < r) (hs : IsCompact (spectrum 𝕜 a)) :
+    spectralRadius 𝕜 a < r ↔ ∀ z ∈ spectrum 𝕜 a, ‖z‖ₑ < r := by
+  -- Adjoining zero gives a nonempty compact set without changing the bound.
+  rw [spectralRadius_def, quasispectrum_eq_spectrum_union_zero, ← sSup_image,
+    (hs.union isCompact_singleton).sSup_lt_iff_of_continuous (by simp)
+      continuous_eNorm.continuousOn]
+  simp [hr]
 
 end TauCeti
 
@@ -133,29 +150,30 @@ theorem spectrum.eventually_disjoint_of_isClosed {𝕜 A : Type*} [NormedField �
   exact Set.subset_compl_iff_disjoint_left.mp (subset_of_mem_nhdsSet hb)
 
 open Topology in
-/-- **No spurious spectrum.** A compact subset of the resolvent set of an element of a normed
-algebra with summable geometric series (for instance a complete one) lies in the resolvent sets
-of all nearby elements. Along a norm-convergent sequence `a n → a`, no spectral values of `a n`
-appear in it for large `n`. -/
-theorem spectrum.eventually_subset_resolventSet {𝕜 A : Type*} [NormedField 𝕜] [NormedRing A]
-    [NormedAlgebra 𝕜 A] [HasSummableGeomSeries A] {K : Set 𝕜} (hK : IsCompact K) {a : A}
-    (h : K ⊆ resolventSet 𝕜 a) : ∀ᶠ b in 𝓝 a, K ⊆ resolventSet 𝕜 b := by
-  refine hK.eventually_forall_of_forall_eventually (P := fun b z ↦ z ∈ resolventSet 𝕜 b)
-    fun z hz ↦ ?_
-  have hc : Continuous fun p : A × 𝕜 ↦ algebraMap 𝕜 A p.2 - p.1 := by fun_prop
-  exact (Units.isOpen.preimage hc).mem_nhds (spectrum.mem_resolventSet_iff.1 (h hz))
+/-- A compact subset of the resolvent set of `a` lies in the resolvent sets of all nearby
+elements (no spurious modes). Unlike `spectrum.eventually_disjoint_of_isClosed`, this needs no
+properness of the scalar field. It generalizes the statement for a norm-convergent sequence of
+operators in D. Boffi, *Finite element approximation of eigenvalue problems*, Acta Numerica 19
+(2010), Theorem 9.1. -/
+theorem IsCompact.eventually_subset_resolventSet {𝕜 A : Type*} [NormedField 𝕜]
+    [NormedRing A] [NormedAlgebra 𝕜 A] [HasSummableGeomSeries A] {K : Set 𝕜} (hK : IsCompact K)
+    {a : A} (h : K ⊆ resolventSet 𝕜 a) : ∀ᶠ b in 𝓝 a, K ⊆ resolventSet 𝕜 b := by
+  refine hK.eventually_forall_of_forall_eventually (P := fun b z ↦ z ∈ resolventSet 𝕜 b) ?_
+  intro z hz
+  have hc : Continuous (fun p : A × 𝕜 ↦ algebraMap 𝕜 A p.2 - p.1) := by fun_prop
+  exact (Units.isOpen.preimage hc).eventually_mem (x := (a, z)) (h hz)
 
 open Filter Topology in
 /-- **Uniform convergence of resolvents.** On a compact subset `K` of the resolvent set of `a`, the
 resolvents of elements near `a` converge uniformly to the resolvent of `a`. By
-`spectrum.eventually_subset_resolventSet`, `K` also lies in the resolvent sets of the nearby
+`IsCompact.eventually_subset_resolventSet`, `K` also lies in the resolvent sets of the nearby
 elements. -/
 theorem spectrum.tendstoUniformlyOn_resolvent {𝕜 A : Type*} [NormedField 𝕜] [NormedRing A]
     [NormedAlgebra 𝕜 A] [HasSummableGeomSeries A] {a : A} {K : Set 𝕜} (hK : IsCompact K)
     (h : K ⊆ resolventSet 𝕜 a) :
     TendstoUniformlyOn (fun b : A ↦ resolvent b) (resolvent a) (𝓝 a) K := by
   set s := {b : A | K ⊆ resolventSet 𝕜 b}
-  have hs : s ∈ 𝓝 a := spectrum.eventually_subset_resolventSet hK h
+  have hs : s ∈ 𝓝 a := hK.eventually_subset_resolventSet h
   have hcont : ContinuousOn (fun p : A × 𝕜 ↦ resolvent p.1 p.2) (s ×ˢ K) := by
     rintro ⟨b, z⟩ ⟨hb, hz⟩
     have hu := spectrum.mem_resolventSet_iff.1 (hb hz)

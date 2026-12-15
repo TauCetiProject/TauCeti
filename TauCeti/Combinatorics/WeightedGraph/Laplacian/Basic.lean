@@ -30,9 +30,19 @@ on an arbitrary vertex type; the degree and the Laplacians require `[Fintype V]`
 * `TauCeti.WeightedGraph.randomWalkLaplacian W = D⁻¹ L`, again with `0⁻¹ = 0`.
 * `TauCeti.WeightedGraph.positiveGraph W`: the simple graph with an edge between distinct `i` and
   `j` when `0 < W i j` or `0 < W j i`; loops are dropped.
+* `TauCeti.WeightedGraph.offDiagVecMulVec p = vecMulVec p p - diagonal (p ^ 2)`, the weight
+  matrix of the off-diagonal products `p_i p_j` of a vector `p`.
 
 ## Main results
 
+* `TauCeti.WeightedGraph.normalizedLaplacian_mulVec_sqrt_degree`: with positive degrees, the
+  vector of square roots of the degrees lies in the kernel of the normalized Laplacian.
+* `TauCeti.WeightedGraph.normalizedLaplacian_apply_self_of_nonneg`: at a vertex of nonnegative
+  degree, the diagonal entry is `(dᵢ - Wᵢᵢ) / dᵢ`.
+* `TauCeti.WeightedGraph.trace_normalizedLaplacian_le`: the trace of the normalized Laplacian
+  of a weighted graph is at most the number of vertices.
+* `TauCeti.WeightedGraph.trace_normalizedLaplacian_eq_card`: without loops and with positive
+  degrees, the trace of the normalized Laplacian equals the number of vertices.
 * `TauCeti.WeightedGraph.isHermitian_normalizedLaplacian`: the normalized Laplacian of a
   symmetric weight matrix is symmetric.
 * `SimpleGraph.laplacian_adjMatrix`: for a simple graph `G`, the Laplacian of its adjacency
@@ -50,10 +60,18 @@ on an arbitrary vertex type; the degree and the Laplacians require `[Fintype V]`
   semidefinite.
 * `TauCeti.WeightedGraph.randomWalkLaplacian_eq_one_sub`: `L_rw = I - D⁻¹ W` when every degree
   is nonzero.
+* `TauCeti.IsWeightedGraph.add_diagonal`: adding loops of nonnegative weight keeps a weighted
+  graph.
+* `TauCeti.WeightedGraph.degree_add`, `TauCeti.WeightedGraph.degree_diagonal` and
+  `TauCeti.WeightedGraph.laplacian_add_diagonal`: degrees add, the degrees of a diagonal matrix
+  are its entries, and adding loops `diagonal c` does not change the Laplacian.
 * `SimpleGraph.isWeightedGraph_adjMatrix`, `SimpleGraph.degree_adjMatrix`: the adjacency matrix
   of `G` is a weighted graph, whose weighted degrees are the degrees of `G`.
 * `SimpleGraph.positiveGraph_adjMatrix`: the graph of positive weights of the adjacency matrix of
   `G` is `G`.
+* `TauCeti.WeightedGraph.isWeightedGraph_offDiagVecMulVec`,
+  `TauCeti.WeightedGraph.degree_offDiagVecMulVec`: `offDiagVecMulVec p` is a weighted graph
+  when `p` is nonnegative, and its vertex `i` has degree `p_i (∑ j, p_j - p_i)`.
 
 ## Implementation notes
 
@@ -66,7 +84,9 @@ graph, live in the namespace `SimpleGraph`.
 The definitions and original lemmas were written from scratch, with AI assistance (Claude).
 The degree-zero Laplacian lemmas and normalized-Laplacian symmetry and scaling lemmas are
 adapted from `ASGT/StandIns/KernelsAndSpectralMethods.lean` of lean-ASGT
-(<https://github.com/bjbraams/lean-ASGT>), with AI assistance (Claude).
+(<https://github.com/bjbraams/lean-ASGT>), with AI assistance (Claude). The quadratic-form
+splitting identities are adapted from `ASGT/StandIns/KernelsAndSpectralMethods/Cheeger.lean`
+of the same source.
 
 ## References
 
@@ -106,6 +126,14 @@ theorem IsWeightedGraph.apply_comm {W : Matrix V V ℝ} (hW : IsWeightedGraph W)
 @[simp] theorem isWeightedGraph_zero : IsWeightedGraph (0 : Matrix V V ℝ) :=
   ⟨isSymm_zero, fun _ _ ↦ le_rfl⟩
 
+/-- Adding loops of nonnegative weight `diagonal c` to a weighted graph gives a weighted graph. -/
+theorem IsWeightedGraph.add_diagonal [DecidableEq V] {W : Matrix V V ℝ} (hW : IsWeightedGraph W)
+    {c : V → ℝ} (hc : ∀ i, 0 ≤ c i) : IsWeightedGraph (W + diagonal c) :=
+  ⟨hW.symm.add (isSymm_diagonal c), fun i j ↦ add_nonneg (hW.nonneg i j) (by
+    rw [diagonal_apply]
+    split_ifs
+    exacts [hc i, le_rfl])⟩
+
 namespace WeightedGraph
 
 section Fintype
@@ -127,6 +155,16 @@ theorem degree_def (W : Matrix V V ℝ) (i : V) : degree W i = ∑ j, W i j := (
 to every vertex of a weighted graph. -/
 theorem degree_nonneg {W : Matrix V V ℝ} {i : V} (h : ∀ j, 0 ≤ W i j) : 0 ≤ degree W i :=
   sum_nonneg fun j _ ↦ h j
+
+/-- For nonnegative degrees, the degree-weighted sum of squares is nonnegative. -/
+theorem sum_degree_mul_sq_nonneg {W : Matrix V V ℝ} (hdeg : ∀ i, 0 ≤ degree W i)
+    (u : V → ℝ) : 0 ≤ ∑ i, degree W i * u i ^ 2 :=
+  sum_nonneg fun i _ ↦ mul_nonneg (hdeg i) (sq_nonneg _)
+
+/-- The weighted degree is additive in the weight matrix. -/
+@[simp] theorem degree_add (W W' : Matrix V V ℝ) : degree (W + W') = degree W + degree W' := by
+  ext i
+  simp only [degree_def, Matrix.add_apply, sum_add_distrib, Pi.add_apply]
 
 variable [DecidableEq V]
 
@@ -207,6 +245,40 @@ theorem dotProduct_laplacian_mulVec_self {W : Matrix V V ℝ} (hW : W.IsSymm) (f
     f ⬝ᵥ (laplacian W *ᵥ f) = (∑ i, ∑ j, W i j * (f i - f j) ^ 2) / 2 := by
   simpa only [pow_two, mul_assoc] using dotProduct_laplacian_mulVec hW f f
 
+/-- For symmetric weights with nonnegative off-diagonal entries, the Laplacian quadratic forms of
+the two parts `(f - c)⁺` and `(f - c)⁻` of a function `f` about a level `c` sum to at most that
+of `f`. -/
+theorem dotProduct_laplacian_mulVec_max_add_le {W : Matrix V V ℝ} (hW : W.IsSymm)
+    (hWnonneg : ∀ i j, i ≠ j → 0 ≤ W i j) (f : V → ℝ) (c : ℝ) :
+    (fun i ↦ max (f i - c) 0) ⬝ᵥ (laplacian W *ᵥ fun i ↦ max (f i - c) 0) +
+      (fun i ↦ max (c - f i) 0) ⬝ᵥ (laplacian W *ᵥ fun i ↦ max (c - f i) 0) ≤
+      f ⬝ᵥ (laplacian W *ᵥ f) := by
+  simp only [dotProduct_laplacian_mulVec_self hW]
+  rw [← add_div, ← sum_add_distrib]
+  refine div_le_div_of_nonneg_right (sum_le_sum fun i _ ↦ ?_) zero_le_two
+  rw [← sum_add_distrib]
+  refine sum_le_sum fun j _ ↦ ?_
+  rw [← mul_add]
+  rcases eq_or_ne i j with rfl | hij
+  · simp
+  refine mul_le_mul_of_nonneg_left ?_ (hWnonneg i j hij)
+  simp only [max_def]
+  split_ifs <;> nlinarith
+
+omit [DecidableEq V] in
+/-- The degree-weighted square sums of the two parts `(f - c)⁺` and `(f - c)⁻` of a function `f`
+about a level `c` add up to `∑ᵢ dᵢ (fᵢ - c)²`. -/
+theorem sum_degree_mul_max_sq_add (W : Matrix V V ℝ) (f : V → ℝ) (c : ℝ) :
+    ∑ i, degree W i * max (f i - c) 0 ^ 2 + ∑ i, degree W i * max (c - f i) 0 ^ 2 =
+      ∑ i, degree W i * f i ^ 2 - 2 * c * ∑ i, degree W i * f i + c ^ 2 * ∑ i, degree W i := by
+  rw [mul_sum, mul_sum, ← sum_add_distrib, ← sum_sub_distrib, ← sum_add_distrib]
+  refine sum_congr rfl fun i _ ↦ ?_
+  have hsplit : max (f i - c) 0 ^ 2 + max (c - f i) 0 ^ 2 = (f i - c) ^ 2 := by
+    simp only [max_def]
+    split_ifs <;> nlinarith
+  rw [← mul_add, hsplit]
+  ring
+
 /-- Symmetric weights with nonnegative off-diagonal entries give a positive
 semidefinite Laplacian. -/
 theorem posSemidef_laplacian_of_nonneg_offDiag {W : Matrix V V ℝ} (hW : W.IsSymm)
@@ -242,6 +314,54 @@ theorem normalizedLaplacian_def (W : Matrix V V ℝ) :
 theorem normalizedLaplacian_apply (W : Matrix V V ℝ) (i j : V) :
     normalizedLaplacian W i j = (√(degree W i))⁻¹ * laplacian W i j * (√(degree W j))⁻¹ := by
   simp [normalizedLaplacian_def, diagonal_mul, mul_diagonal]
+
+/-- With positive degrees, inverse square-root degree scaling cancels square-root degree
+scaling on any vector. -/
+theorem diagonal_inv_sqrt_degree_mulVec_sqrt_mul {W : Matrix V V ℝ}
+    (hdeg : ∀ i, 0 < degree W i) (g : V → ℝ) :
+    diagonal (fun i ↦ (√(degree W i))⁻¹) *ᵥ (fun i ↦ √(degree W i) * g i) = g := by
+  ext i
+  simp [mulVec_diagonal, (Real.sqrt_pos.2 (hdeg i)).ne']
+
+/-- With positive degrees, the vector of square roots of the degrees lies in the kernel of the
+normalized Laplacian. -/
+@[simp] theorem normalizedLaplacian_mulVec_sqrt_degree {W : Matrix V V ℝ}
+    (hdeg : ∀ i, 0 < degree W i) :
+    normalizedLaplacian W *ᵥ (fun i ↦ √(degree W i)) = 0 := by
+  have h1 := diagonal_inv_sqrt_degree_mulVec_sqrt_mul hdeg (1 : V → ℝ)
+  simp only [Pi.one_apply, mul_one] at h1
+  rw [normalizedLaplacian_def, ← mulVec_mulVec, h1, ← mulVec_mulVec, laplacian_mulVec_one,
+    mulVec_zero]
+
+/-- At a vertex of nonnegative degree, the diagonal entry of the normalized Laplacian is
+`(dᵢ - Wᵢᵢ) / dᵢ`. -/
+theorem normalizedLaplacian_apply_self_of_nonneg {W : Matrix V V ℝ} {i : V}
+    (hd : 0 ≤ degree W i) :
+    normalizedLaplacian W i i = (degree W i - W i i) / degree W i := by
+  rw [normalizedLaplacian_apply, laplacian_apply_self]
+  calc
+    _ = (degree W i - W i i) * ((√(degree W i))⁻¹ * (√(degree W i))⁻¹) := by ring
+    _ = (degree W i - W i i) / degree W i := by
+      rw [← mul_inv, Real.mul_self_sqrt hd, div_eq_mul_inv]
+
+/-- The trace `∑ᵢ ((dᵢ - Wᵢᵢ) / dᵢ)` of the normalized Laplacian of a weighted graph is at most the
+number of vertices; a vertex of degree `0` contributes `0`. -/
+theorem trace_normalizedLaplacian_le {W : Matrix V V ℝ} (hW : IsWeightedGraph W) :
+    (normalizedLaplacian W).trace ≤ Fintype.card V := by
+  rw [trace]
+  refine (sum_le_sum fun i _ ↦ (?_ : diag (normalizedLaplacian W) i ≤ 1)).trans_eq (by simp)
+  rcases (degree_nonneg (hW.nonneg i)).eq_or_lt with hd | hd
+  · simp [diag_apply, normalizedLaplacian_apply, ← hd]
+  rw [diag_apply, normalizedLaplacian_apply_self_of_nonneg hd.le, div_le_one hd]
+  linarith [hW.nonneg i i]
+
+/-- Without loops and with positive degrees, every diagonal entry of the normalized Laplacian is
+`1`, so its trace is the number of vertices. -/
+theorem trace_normalizedLaplacian_eq_card {W : Matrix V V ℝ} (hdeg : ∀ i, 0 < degree W i)
+    (hloop : ∀ i, W i i = 0) : (normalizedLaplacian W).trace = Fintype.card V := by
+  rw [trace]
+  refine (sum_congr rfl fun i _ ↦ (?_ : diag (normalizedLaplacian W) i = 1)).trans (by simp)
+  simp [diag_apply, normalizedLaplacian_apply_self_of_nonneg (hdeg i).le, hloop, (hdeg i).ne']
 
 /-- The normalized Laplacian of a symmetric weight matrix is symmetric. -/
 theorem isHermitian_normalizedLaplacian {W : Matrix V V ℝ} (hW : W.IsSymm) :
@@ -309,6 +429,22 @@ theorem randomWalkLaplacian_eq_one_sub {W : Matrix V V ℝ} (h : ∀ i, degree W
     ← diagonal_one]
   simp only [inv_mul_cancel₀ (h _)]
 
+/-- The degrees of a diagonal weight matrix are its diagonal entries: each vertex carries one
+loop. -/
+@[simp] theorem degree_diagonal (c : V → ℝ) : degree (diagonal c) = c := by
+  ext i
+  simp only [degree_def, diagonal_apply, sum_ite_eq, mem_univ, ite_true]
+
+/-- Adding loops does not change the Laplacian: a loop raises the degree of its vertex and the
+diagonal weight by the same amount. -/
+@[simp] theorem laplacian_add_diagonal (W : Matrix V V ℝ) (c : V → ℝ) :
+    laplacian (W + diagonal c) = laplacian W := by
+  ext i j
+  rcases eq_or_ne i j with rfl | h
+  · simp only [laplacian_apply_self, degree_add, degree_diagonal, Pi.add_apply, Matrix.add_apply,
+      diagonal_apply_eq, add_sub_add_right_eq_sub]
+  · simp only [laplacian_apply_of_ne _ h, Matrix.add_apply, diagonal_apply_ne _ h, add_zero]
+
 end Fintype
 
 /-- The simple graph of the positive weights of `W`: distinct vertices `i` and `j` are adjacent
@@ -331,6 +467,43 @@ theorem positiveGraph_adj_of_isSymm {W : Matrix V V ℝ} (hW : W.IsSymm) {i j : 
 @[simp] theorem positiveGraph_zero : positiveGraph (0 : Matrix V V ℝ) = ⊥ := by
   ext i j
   simp
+
+section OffDiagVecMulVec
+
+variable [DecidableEq V]
+
+/-- The weight matrix of the off-diagonal products `p_i p_j` of a vector `p`: the off-diagonal
+part `vecMulVec p p - diagonal (p ^ 2)` of the outer product of `p` with itself. For a nonnegative
+`p` it is a weighted graph on the complete graph of the vertices where `p` is positive. -/
+def offDiagVecMulVec (p : V → ℝ) : Matrix V V ℝ :=
+  vecMulVec p p - diagonal fun i ↦ p i ^ 2
+
+/-- The entries of `offDiagVecMulVec p` are `0` on the diagonal and `p_i p_j` off it. -/
+theorem offDiagVecMulVec_apply (p : V → ℝ) (i j : V) :
+    offDiagVecMulVec p i j = if i = j then 0 else p i * p j := by
+  by_cases hij : i = j
+  · subst hij
+    simp [offDiagVecMulVec, vecMulVec_apply, sq]
+  · simp [offDiagVecMulVec, vecMulVec_apply, hij]
+
+/-- For a nonnegative vector `p`, `offDiagVecMulVec p` is a weighted graph. -/
+theorem isWeightedGraph_offDiagVecMulVec {p : V → ℝ} (hp : ∀ i, 0 ≤ p i) :
+    IsWeightedGraph (offDiagVecMulVec p) :=
+  ⟨(IsSymm.ext fun i j ↦ by rw [vecMulVec_apply, vecMulVec_apply, mul_comm]).sub
+      (isSymm_diagonal _), fun i j ↦ by
+    rw [offDiagVecMulVec_apply]
+    split_ifs
+    exacts [le_rfl, mul_nonneg (hp i) (hp j)]⟩
+
+/-- Vertex `i` of `offDiagVecMulVec p` has degree `p_i (∑ j, p_j - p_i)`; for a probability
+vector `p` this is `p_i (1 - p_i)`. -/
+theorem degree_offDiagVecMulVec [Fintype V] (p : V → ℝ) (i : V) :
+    degree (offDiagVecMulVec p) i = p i * (∑ j, p j - p i) := by
+  simp only [degree_def, offDiagVecMulVec, Matrix.sub_apply, vecMulVec_apply, diagonal_apply,
+    sum_sub_distrib, ← mul_sum, sum_ite_eq, mem_univ, ite_true]
+  ring
+
+end OffDiagVecMulVec
 
 end WeightedGraph
 

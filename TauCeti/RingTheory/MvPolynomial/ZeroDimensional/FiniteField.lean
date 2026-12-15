@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.MvPolynomial.ZeroDimensional.PointCount
 public import TauCeti.RingTheory.MvPolynomial.ZeroDimensional.PrimitiveElement
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import TauCeti.RingTheory.Adjoin.Polynomial.Basic
+import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
 
 /-!
 # Zero-dimensional ideals containing the field equations
@@ -86,9 +87,8 @@ theorem isRadical_of_forall_X_pow_card_sub_X_mem (hI : ∀ i, X i ^ Fintype.card
 each of its elements is a root of the monic polynomial `X ^ q - X`. -/
 theorem isIntegral_quotient_of_forall_X_pow_card_sub_X_mem
     (hI : ∀ i, X i ^ Fintype.card k - X i ∈ I) : Algebra.IsIntegral k (MvPolynomial σ k ⧸ I) :=
-  ⟨fun y ↦ ⟨Polynomial.X ^ Fintype.card k - Polynomial.X,
-    Polynomial.monic_X_pow_sub (by simpa using Fintype.one_lt_card),
-    by simp [I.pow_card_eq_self_of_forall_X_pow_card_sub_X_mem hI]⟩⟩
+  ⟨fun y ↦ TauCeti.isIntegral_of_pow_eq_self Fintype.one_lt_card.ne'
+    (I.pow_card_eq_self_of_forall_X_pow_card_sub_X_mem hI y)⟩
 
 /-- For finitely many variables, the quotient by an ideal containing the field equations over a
 finite field is finite-dimensional, being integral and of finite type. -/

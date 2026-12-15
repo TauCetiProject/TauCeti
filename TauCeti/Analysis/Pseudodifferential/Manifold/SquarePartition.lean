@@ -382,11 +382,11 @@ theorem exists_patchedQuantization_sub_mem_classicalPseudodifferentialOperators
   -- preimages, and cutoffs `φᵢ = 1` near `supp ρᵢ`, supported in `Uᵢ`.
   obtain ⟨ι, c, ρ, U, hU, hUf, hρ⟩ :=
     exists_locallyFinite_finsum_sq_cutoffPullback_eq_one_of_mem_source e he hmem
-  choose φ _ hφ hφU using fun i ↦ TestFunction.exists_cutoff_tsupport_subset (n := ⊤)
-    (Ω := ⟨(e (c i)).target, (e (c i)).open_target⟩) (ρ i).hasCompactSupport.isCompact (hU i).1
-    (hU i).2.1 (hU i).2.2
+  choose φ _ hφ hφU using fun i ↦
+    (ρ i).exists_cutoff_of_mem_nhdsSet_tsupport (n := ⊤) ((hU i).1.mem_nhdsSet.2 (hU i).2.1)
   have hS : LocallyFinite fun i ↦ (e (c i)).symm '' (tsupport (φ i) ∪ tsupport (φ i)) :=
-    hUf.subset fun i ↦ image_mono (union_subset (hφU i) (hφU i))
+    hUf.subset fun i ↦ image_mono
+      (union_subset (subset_of_mem_nhdsSet (hφU i)) (subset_of_mem_nhdsSet (hφU i)))
   have hφρ (i : ι) : EqOn (φ i) 1 (tsupport (ρ i)) := fun y hy ↦ (hφ i).self_of_nhdsSet y hy
   refine ⟨ι, c, ρ, φ, hS, hρ, hφρ, fun m P hP ↦ ?_⟩
   choose a ha using fun i ↦
@@ -423,9 +423,7 @@ theorem exists_sum_chartQuantization_sub_mem_classicalPseudodifferentialOperator
   -- Cutoffs `ρₓ` at the finitely many `x ∈ s` whose squares add up to `1`, and cutoffs `φₓ`
   -- equal to `1` near their supports.
   obtain ⟨s, ρ, hρ⟩ := exists_sum_sq_complexCutoffPullback_eq_one e he hmem
-  choose φ hφ using fun x ↦ TestFunction.exists_eventually_eq_one (n := ⊤)
-    (ρ x).hasCompactSupport.isCompact (ρ x).tsupport_subset
-  have hφρ (x : M) : EqOn (φ x) 1 (tsupport (ρ x)) := fun y hy ↦ (hφ x).1.self_of_nhdsSet y hy
+  obtain ⟨φ, hφρ⟩ := TestFunction.exists_forall_eq_one_of_mem_tsupport (n := ⊤) ρ
   refine ⟨s, ρ, φ, hρ, hφρ, fun m P hP ↦ ?_⟩
   choose a ha using fun x ↦
     (mem_classicalPseudodifferentialOperators_iff.1 hP).2 (e x) (he x) (ρ x) (ρ x)

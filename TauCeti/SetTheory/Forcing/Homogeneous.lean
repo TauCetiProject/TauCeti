@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.SetTheory.Forcing.PName.Completion
 public import TauCeti.SetTheory.Forcing.PName.Map
 public import TauCeti.SetTheory.Forcing.RegularCompletion.Equivalence
 
@@ -29,6 +30,13 @@ variables assigned fixed names, has Boolean value `⊥` or `⊤`: it is decided 
 condition, without reference to a weakest condition. In particular this holds over the full
 Boolean-valued universe for formulas whose parameters are canonical names of pre-sets.
 
+The same holds for the forcing relation over poset names. Forcing a formula at `p` compares the
+image of `p` in the regular completion with a Boolean value
+(`TauCeti.Forcing.CompletionMap.forces_iff_le_truth`): if the quantifiers range over a family `N`
+of poset names closed under the automorphisms and the variables are assigned fixed names, that
+value is `⊥` or `⊤`. Hence either every condition forces the formula or every condition forces its
+negation; in particular, a weakest condition, when there is one, decides it.
+
 ## Main declarations
 
 * `TauCeti.Forcing.PName.map_relabel_orderIsoOfOrderIso`: translating a mapped poset name gives
@@ -43,6 +51,12 @@ Boolean-valued universe for formulas whose parameters are canonical names of pre
 * `TauCeti.Forcing.IsWeaklyHomogeneous.truth_univ_toBName_eq_bot_or_eq_top`: over the full
   Boolean-valued universe, formulas whose parameters are canonical names have Boolean value `⊥` or
   `⊤`.
+* `TauCeti.Forcing.IsWeaklyHomogeneous.forall_forces_or_forall_forces_not`,
+  `TauCeti.Forcing.IsWeaklyHomogeneous.forces_of_forces`: a formula over a family
+  of poset names closed under automorphisms, with fixed parameters, is forced at every condition or
+  its negation is.
+* `TauCeti.Forcing.IsWeaklyHomogeneous.forall_forces_univ_toPName_or_forall_forces_not`: over all
+  poset names, formulas whose parameters are canonical names are decided by every condition.
 
 ## References
 
@@ -151,6 +165,59 @@ theorem truth_univ_toBName_eq_bot_or_eq_top (φ : Language.set.BoundedFormula α
   hP.truth_eq_bot_or_eq_top e (fun _ ↦ Set.mapsTo_univ _ _) φ
     (fun _ _ ↦ BName.map_toBName (map_top _) _) fun _ _ ↦ BName.map_toBName (map_top _) _
 
+/-! ### Weak homogeneity and the forcing relation -/
+
+omit e
+
+variable {N : Set (PName.{u, w} P)}
+
+/-- In a weakly homogeneous preorder, a formula of set theory whose quantifiers range over a family
+`N` of poset names closed under the automorphisms of the preorder, and whose variables are assigned
+names fixed by them, is forced at every condition, or its negation is. In particular a weakest
+condition, when there is one, decides it. -/
+theorem forall_forces_or_forall_forces_not (hN : ∀ π : P ≃o P, Set.MapsTo (PName.map π) N N)
+    (φ : Language.set.BoundedFormula α n) {v : α → N} {xs : Fin n → N}
+    (hv : ∀ (π : P ≃o P) a, (v a).val.map π = v a)
+    (hxs : ∀ (π : P ≃o P) i, (xs i).val.map π = xs i) :
+    (∀ p, PName.Forces N φ v xs p) ∨ ∀ p, PName.Forces N φ.not v xs p := by
+  -- Forcing compares with the Boolean value of `φ` in the regular completion, which is `⊥` or `⊤`
+  -- since the translated parameters are fixed by the induced automorphisms.
+  have hfix (τ : N) (hτ : ∀ π : P ≃o P, τ.val.map π = τ) (π : P ≃o P) :
+      (Set.imageFactorization (PName.relabel regularCompletionMap) N τ).val.map
+        (regularCompletionMap.orderIsoOfOrderIso regularCompletionMap π) =
+        Set.imageFactorization (PName.relabel regularCompletionMap) N τ :=
+    (PName.map_relabel_orderIsoOfOrderIso _ _ π _).trans (congrArg _ (hτ π))
+  obtain h | h := hP.truth_image_relabel_eq_bot_or_eq_top regularCompletionMap hN φ
+    (v := Set.imageFactorization _ N ∘ v) (xs := Set.imageFactorization _ N ∘ xs)
+    (fun π a ↦ hfix (v a) (hv · a) π) fun π i ↦ hfix (xs i) (hxs · i) π
+  · refine Or.inr fun p ↦ (PName.forces_not φ).2 fun q _ hq ↦ regularCompletionMap.ne_bot q ?_
+    rwa [regularCompletionMap.forces_iff_le_truth, h, le_bot_iff] at hq
+  · exact Or.inl fun p ↦ (regularCompletionMap.forces_iff_le_truth φ v xs).2 (h ▸ le_top)
+
+/-- In a weakly homogeneous preorder, a formula of set theory forced at some condition is forced at
+every condition, when its quantifiers range over a family `N` of poset names closed under the
+automorphisms of the preorder and the names assigned to its variables are fixed by them. -/
+theorem forces_of_forces (hN : ∀ π : P ≃o P, Set.MapsTo (PName.map π) N N)
+    {φ : Language.set.BoundedFormula α n} {v : α → N} {xs : Fin n → N}
+    (hv : ∀ (π : P ≃o P) a, (v a).val.map π = v a)
+    (hxs : ∀ (π : P ≃o P) i, (xs i).val.map π = xs i)
+    {p : P} (h : PName.Forces N φ v xs p) (q : P) : PName.Forces N φ v xs q :=
+  ((hP.forall_forces_or_forall_forces_not hN φ hv hxs).resolve_right fun h' ↦
+    (PName.forces_not φ).1 (h' p) p le_rfl h) q
+
 end IsWeaklyHomogeneous
+
+/-- In a weakly homogeneous partial order with a weakest condition, a formula of set theory whose
+quantifiers range over all poset names and whose variables are assigned canonical names of pre-sets
+is forced at every condition, or its negation is. -/
+theorem IsWeaklyHomogeneous.forall_forces_univ_toPName_or_forall_forces_not {P : Type u}
+    [PartialOrder P] [OrderTop P] (hP : IsWeaklyHomogeneous P) {α : Type*} {n : ℕ}
+    (φ : Language.set.BoundedFormula α n) (x : α → PSet.{w}) (y : Fin n → PSet.{w}) :
+    (∀ p, PName.Forces (Set.univ : Set (PName.{u, w} P)) φ
+        (fun a ↦ ⟨(x a).toPName, Set.mem_univ _⟩) (fun i ↦ ⟨(y i).toPName, Set.mem_univ _⟩) p) ∨
+      ∀ p, PName.Forces (Set.univ : Set (PName.{u, w} P)) φ.not
+        (fun a ↦ ⟨(x a).toPName, Set.mem_univ _⟩) (fun i ↦ ⟨(y i).toPName, Set.mem_univ _⟩) p :=
+  hP.forall_forces_or_forall_forces_not (fun _ ↦ Set.mapsTo_univ _ _) φ
+    (fun π _ ↦ PName.map_toPName (map_top π) _) fun π _ ↦ PName.map_toPName (map_top π) _
 
 end TauCeti.Forcing
