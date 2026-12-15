@@ -522,6 +522,12 @@ theorem reflect_symm (n : ℕ) : (reflect (R := R) (δ := δ) n).symm = reflect 
 theorem reflect_reflect (x : TemperleyLieb R δ n) : reflect n (reflect n x) = x := by
   simpa only [reflect_symm] using (reflect n).symm_apply_apply x
 
+/-- Reversing the strand order preserves the augmentation. -/
+@[simp]
+theorem aug_reflect (x : TemperleyLieb R δ n) : aug (reflect n x) = aug x := by
+  have h : (aug (δ := δ)).comp (reflect n).toAlgHom = aug := hom_ext fun i ↦ by simp
+  exact AlgHom.congr_fun h x
+
 /-- Add a straight strand at the left of an element on `n` strands. -/
 def strandShift : ∀ n : ℕ, TemperleyLieb R δ n →ₐ[R] TemperleyLieb R δ (n + 1)
   | 0 => strandInclAll 0
@@ -536,6 +542,11 @@ theorem strandShift_zero : strandShift (R := R) (δ := δ) 0 = strandInclAll 0 :
 theorem strandShift_e (i : Fin n) :
     strandShift (n + 1) (e δ i) = e δ i.succ := by
   simp [strandShift, Fin.rev_castSucc]
+
+/-- Adding a straight first strand preserves the augmentation. -/
+@[simp]
+theorem aug_strandShift (x : TemperleyLieb R δ n) : aug (strandShift n x) = aug x := by
+  cases n <;> simp [strandShift]
 
 /-- Adjoining straight strands on opposite sides commutes. -/
 @[simp]

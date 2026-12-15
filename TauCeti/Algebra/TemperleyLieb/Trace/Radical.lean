@@ -312,7 +312,7 @@ theorem smul_quotientTrace_quotientShift (hδ : IsUnit δ) (n : ℕ) (x : htr.Qu
 /-- A map pulling a trace back to the normalized quotient trace has nondegenerate
 trace pairing on its range. -/
 theorem smul_quotientTrace_nondegenerate_range (hδ : IsUnit δ) {n : ℕ}
-    {B : Type*} [Ring B] [Algebra R B] (f : htr.Quotient n →ₐ[R] B) {σ : B →ₗ[R] R}
+    {B : Type*} [Semiring B] [Algebra R B] (f : htr.Quotient n →ₐ[R] B) {σ : B →ₗ[R] R}
     (hf : ∀ a, σ (f a) =
       (Ring.inverse (δ ^ n) • (tr n).quotientTrace (htr.map_mul_comm n)) a) :
     ∀ x ∈ f.range, (∀ y ∈ f.range, σ (x * y) = 0) → x = 0 := by

@@ -311,7 +311,7 @@ theorem isometry_quotientShift (n : ℕ) : Isometry (htr.quotientShift n) := by
     NonUnitalStarAlgHom.isometry (htr.quotientShiftStarAlgHom n) hi
 
 /-- Shifting a quotient element preserves its norm. -/
-@[simp]
+@[simp↓]
 theorem norm_quotientShift (n : ℕ) (x : htr.Quotient n) : ‖htr.quotientShift n x‖ = ‖x‖ := by
   simpa [dist_zero_right] using (htr.isometry_quotientShift n).dist_eq x 0
 

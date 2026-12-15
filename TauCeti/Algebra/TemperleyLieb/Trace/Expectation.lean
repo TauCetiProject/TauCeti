@@ -242,7 +242,7 @@ theorem eq_quotientExpectation (hδ : δ ≠ 0) (n : ℕ)
 
 /-- Adding a first strand commutes with the quotient expectation, which for `δ ≠ 0`
 is last-strand closure scaled by `δ⁻¹`. For `δ = 0` both sides vanish. -/
-@[simp]
+@[simp↓]
 theorem quotientExpectation_quotientShift (n : ℕ) (x : htr.Quotient (n + 1)) :
     htr.quotientExpectation (n + 1) (htr.quotientShift (n + 1) x) =
       htr.quotientShift n (htr.quotientExpectation n x) := by

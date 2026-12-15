@@ -136,7 +136,8 @@ theorem quotientTrace_nondegenerate (x : A ⧸ τ.traceRadical hτ)
 
 /-- A functional has nondegenerate multiplication pairing on the image of a trace quotient
 if its pullback vanishes only where the quotient trace vanishes. -/
-theorem quotientTrace_nondegenerate_range (f : A ⧸ τ.traceRadical hτ →ₐ[R] B)
+theorem quotientTrace_nondegenerate_range {B : Type*} [Semiring B] [Algebra R B]
+    (f : A ⧸ τ.traceRadical hτ →ₐ[R] B)
     {σ : B →ₗ[R] R} (hf : ∀ a, σ (f a) = 0 → τ.quotientTrace hτ a = 0)
     (x : B) (hx : x ∈ f.range) (h : ∀ y ∈ f.range, σ (x * y) = 0) : x = 0 := by
   obtain ⟨a, rfl⟩ := f.mem_range.mp hx

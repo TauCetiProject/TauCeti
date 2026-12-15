@@ -695,7 +695,7 @@ theorem normalizedQuotientTrace_quotientStrandIncl (htr : IsMarkovTrace ℂ (δ 
     (isUnit_of_mem_jonesLoopParameters hδ).ne_zero n x
 
 /-- The first-strand shift preserves the normalized quotient trace. -/
-@[simp]
+@[simp↓]
 theorem normalizedQuotientTrace_quotientShift (htr : IsMarkovTrace ℂ (δ : ℂ) tr)
     (hδ : δ ∈ jonesLoopParameters) {n : ℕ} [(htr.traceRadical n).IsStar]
     [(htr.traceRadical (n + 1)).IsStar] (x : htr.Quotient n) :
