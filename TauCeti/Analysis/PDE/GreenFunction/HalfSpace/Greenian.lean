@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.GreenFunction.Greenian
-public import TauCeti.Analysis.PDE.GreenFunction.HalfSpace
+public import TauCeti.Analysis.PDE.GreenFunction.HalfSpace.Basic
 
 /-!
-# The Green function of a half-space and bounded planar Greenian sets
+# The Green function of a half-space
 
 Let `H = {y | 0 < ⟪v, y⟫}` be the open half-space on the positive side of the hyperplane with unit
 normal `v` in `ℝⁿ`, and write `x*` for the reflection of `x` in the hyperplane. For `n ≥ 3` and a
@@ -24,16 +24,12 @@ the hyperplane and is at most `Φ(· - x)`, which tends to `0` at infinity. On t
 `H ∩ ball 0 R` the comparison principle `TauCeti.SubharmonicOn.le_of_forall_frontier_eventually_le`
 gives `h ≤ Φ(· - x*) + ε` once `R` is large, for every `ε > 0`.
 
-In the plane, every bounded open set `Ω` is Greenian (`TauCeti.isGreenian_of_isBounded`): the
-constant `-(2π)⁻¹ log (diam Ω)` is a harmonic minorant of `Φ(· - x) = -(2π)⁻¹ log ‖· - x‖`.
-
 ## Main statements
 
 * `TauCeti.greatestHarmonicMinorant_halfSpace`: for `n ≥ 3` the greatest harmonic minorant of
   `Φ(· - x)` on `H` is `Φ(· - x*)`.
 * `TauCeti.greenFunction_halfSpace`: for `n ≥ 3` the Green function of `H` is
   `halfSpaceGreenKernel n v`.
-* `TauCeti.isGreenian_of_isBounded`: a bounded open subset of `ℝ²` is Greenian.
 
 ## References
 
@@ -54,19 +50,6 @@ variable {n : ℕ}
 
 local notation "E" => EuclideanSpace ℝ (Fin n)
 local notation "U" => {w : EuclideanSpace ℝ (Fin n) // ‖w‖ = 1}
-
-/-- For `n ≥ 3` the Newtonian kernel is at most any `ε > 0` far enough from the origin. -/
-private theorem exists_forall_le_norm_newtonianKernel_le (hn : 3 ≤ n) {ε : ℝ} (hε : 0 < ε) :
-    ∃ r : ℝ, ∀ w : E, r ≤ ‖w‖ → newtonianKernel n w ≤ ε := by
-  have hlim : Tendsto (fun t : ℝ ↦ ((n : ℝ) * ((n : ℝ) - 2) *
-      MeasureTheory.volume.real (ball (0 : E) 1))⁻¹ * t ^ (2 - (n : ℝ))) atTop (𝓝 0) := by
-    have h := (tendsto_rpow_neg_atTop (y := (n : ℝ) - 2)
-      (by have : (3 : ℝ) ≤ n := (by exact_mod_cast hn); linarith)).const_mul
-        ((n : ℝ) * ((n : ℝ) - 2) * MeasureTheory.volume.real (ball (0 : E) 1))⁻¹
-    rw [mul_zero] at h
-    exact h.congr fun t ↦ by rw [neg_sub]
-  obtain ⟨r, hr⟩ := eventually_atTop.1 (hlim.eventually (ge_mem_nhds hε))
-  exact ⟨r, fun w hw ↦ by rw [newtonianKernel_def]; exact hr _ hw⟩
 
 /-- The image corrector `Φ(· - x*)` of a pole `x` in the open half-space is harmonic on the open
 half-space. -/
@@ -92,7 +75,11 @@ private theorem le_newtonianKernel_sub_reflection_add (hn : 3 ≤ n) {v : U} {x 
   have : NeZero n := ⟨by omega⟩
   have hne {z : E} (hz : 0 ≤ ⟪(v : E), z⟫_ℝ) : z ≠ (ℝ ∙ (v : E))ᗮ.reflection x :=
     ne_reflection_orthogonal_singleton_of_inner_ne_neg (by linarith)
-  obtain ⟨r, hr⟩ := exists_forall_le_norm_newtonianKernel_le (n := n) hn hε
+  -- `Φ ≤ ε` outside a large ball, since `Φ` tends to `0` at infinity
+  obtain ⟨r, hr⟩ : ∃ r : ℝ, ∀ w : E, r ≤ ‖w‖ → newtonianKernel n w ≤ ε := by
+    have h := (tendsto_newtonianKernel_cocompact n hn).eventually (ge_mem_nhds hε)
+    rw [← cobounded_eq_cocompact] at h
+    simpa using hasBasis_cobounded_norm.eventually_iff.1 h
   set R := |r| + ‖x‖ + ‖y‖ + 1
   have hUo : IsOpen (H ∩ ball 0 R) := (isOpen_lt continuous_const (by fun_prop)).inter isOpen_ball
   have hxU : x ∈ H ∩ ball 0 R :=
@@ -104,7 +91,7 @@ private theorem le_newtonianKernel_sub_reflection_add (hn : 3 ≤ n) {v : U} {x 
     (fun ξ hξ δ hδ ↦ ?_) y ⟨hy, mem_ball_zero_iff.2 (by linarith [norm_nonneg x, abs_nonneg r])⟩
   have hξU : ξ ∉ H ∩ ball 0 R := fun h ↦ (hUo.frontier_eq ▸ hξ).2 h
   have hξ0 : 0 ≤ ⟪(v : E), ξ⟫_ℝ := closure_minimal (s := H ∩ ball 0 R)
-    (t := {z : E | 0 ≤ ⟪(v : E), z⟫_ℝ}) (fun z hz ↦ show 0 ≤ _ from le_of_lt hz.1)
+    (t := {z : E | 0 ≤ ⟪(v : E), z⟫_ℝ}) (fun z hz ↦ mem_ofPred.2 (mem_ofPred.1 hz.1).le)
     (isClosed_le continuous_const (by fun_prop)) (frontier_subset_closure hξ)
   have hξx : ξ ≠ x := fun h ↦ hξU (h ▸ hxU)
   -- `G(x, ξ) ≤ ε` on the frontier: `0` on the hyperplane, at most `Φ(ξ - x) ≤ ε` on the sphere
@@ -159,18 +146,5 @@ theorem greenFunction_halfSpace (hn : 3 ≤ n) {v : U} {x y : E} (hx : 0 < ⟪(v
   rw [greenFunction_def, greatestHarmonicMinorant_halfSpace hn hx hy,
     fundamentalSolution_of_ne_zero (by omega) (sub_ne_zero.2 hxy), ← EReal.coe_sub,
     EReal.real_coe_toENNReal, halfSpaceGreenKernel_def, newtonianKernel_sub_comm]
-
-/-- **Bounded planar open sets are Greenian**: in `ℝ²`, the constant `-(2π)⁻¹ log (diam Ω)` is a
-harmonic minorant of `Φ(· - x) = -(2π)⁻¹ log ‖· - x‖` on a bounded open set `Ω`. -/
-theorem isGreenian_of_isBounded {Ω : Set (EuclideanSpace ℝ (Fin 2))} (hΩ : IsOpen Ω)
-    (hb : Bornology.IsBounded Ω) : IsGreenian Ω := by
-  refine isGreenian_iff.2 ⟨hΩ, fun x hx ↦ ⟨fun _ ↦ -(2 * Real.pi)⁻¹ * Real.log (diam Ω),
-    harmonicOnNhd_const _, fun y hy ↦ ?_⟩⟩
-  rcases eq_or_ne (y - x) 0 with h | h
-  · rw [h, fundamentalSolution_zero]
-    exact le_top
-  rw [fundamentalSolution_two_of_ne_zero h, EReal.coe_le_coe_iff, neg_mul, neg_mul, neg_le_neg_iff]
-  have hd : ‖y - x‖ ≤ diam Ω := by rw [← dist_eq_norm]; exact dist_le_diam_of_mem hb hy hx
-  gcongr
 
 end TauCeti
