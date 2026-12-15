@@ -166,7 +166,7 @@ theorem exists_continuousOn_update_const (c x₀ : ℝ) {R : ℝ} (hR : 0 < R) :
     SymplecticForm.exists_continuousOn_update_inter_of_finite_energy (ω := stdComplexSymplecticForm)
       (J₀ := AlmostComplexStructure.ofComplexModule ℂ) (J := J) (W := univ) (K := {(c : ℂ)})
       (L := ℝ ∙ (1 : ℂ)) (c := 1) (u := fun _ : ℂ ↦ (c : ℂ)) (x₀ := (x₀ : ℂ))
-      (fun v w ↦ by simp [AlmostComplexStructure.ofComplexModule_apply, Complex.inner]; ring)
+      stdComplexSymplecticForm_apply_ofComplexModule_eq_inner
       one_pos hR isOpen_univ contDiffOn_const isCompact_singleton (subset_univ _)
       (fun _ _ v ↦ by simp [hJ, ← mul_assoc])
       (fun _ _ v hv w hw ↦ by simp [hJ, Complex.inner, hL v hv, hL w hw])
@@ -174,9 +174,8 @@ theorem exists_continuousOn_update_const (c x₀ : ℝ) {R : ℝ} (hR : 0 < R) :
       (fun _ _ ↦ by simp [fderivWithin_const_apply])
       (fun _ _ _ ↦ mem_span_one_iff.2 (by simp)) (fun _ _ ↦ mem_singleton _)
       (fun _ _ v ↦ by
-        simp only [hJ, stdComplexSymplecticForm_apply, one_mul, ← normSq_eq_norm_sq, normSq_apply,
-          mul_re, I_re, I_im, mul_im]
-        exact le_of_eq (by ring))
+        simpa [hJ, AlmostComplexStructure.ofComplexModule_apply, normSq_eq_norm_sq] using
+          (stdComplexSymplecticForm_apply_ofComplexModule v).ge)
       (by simp_rw [henergy]; exact integrableOn_zero)
   exact ⟨q, hqc, hlim, hcont⟩
 
