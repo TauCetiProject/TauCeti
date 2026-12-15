@@ -59,29 +59,35 @@ theorem one_le_haarChar_of_contracting (hD : ∀ v, Tendsto (fun n ↦ D.symm^[n
   obtain ⟨n, hn, hn'⟩ := (hv.and ((hD v).eventually (eventually_mem_set.mpr hU))).exists
   exact hn hn'
 
-/-- An automorphism preserves the modular character. -/
-theorem modularCharacter_apply_equiv (D : V ≃ₜ* V) (v : V) :
-    modularCharacter (D v) = modularCharacter v := by
-  let m : Measure V := haar
-  rw [TauCeti.modularCharacter_apply, TauCeti.modularCharacter_apply,
-    modularCharacterFun_eq_haarScalarFactor (m.map D), modularCharacterFun_eq_haarScalarFactor m,
-    ← haarScalarFactor_map (m.map (fun x ↦ x * v)) m D]
-  congr 1
-  rw [Measure.map_map (by fun_prop) (by fun_prop), Measure.map_map (by fun_prop) (by fun_prop)]
-  simp [Function.comp_def]
+omit [MeasurableSpace V] [BorelSpace V] in
+/-- The modular character is trivial on each element contracted by an automorphism. -/
+theorem modularCharacter_eq_one_of_tendsto_iterate {g : V}
+    (hg : Tendsto (fun n : ℕ ↦ D^[n] g) atTop (𝓝 1)) : modularCharacter g = 1 := by
+  borelize V
+  let ν : Measure V := haar
+  have he (n : ℕ) : modularCharacter (D^[n] g) = modularCharacter g := by
+    induction n with
+    | zero => rfl
+    | succ n ih =>
+      refine Eq.trans ?_ ih
+      rw [Function.iterate_succ_apply', TauCeti.modularCharacter_apply,
+        TauCeti.modularCharacter_apply, modularCharacterFun_eq_haarScalarFactor (ν.map D),
+        modularCharacterFun_eq_haarScalarFactor ν,
+        ← haarScalarFactor_map (ν.map (fun x ↦ x * D^[n] g)) ν D]
+      congr 1
+      rw [Measure.map_map (by fun_prop) (by fun_prop),
+        Measure.map_map (by fun_prop) (by fun_prop)]
+      simp [Function.comp_def]
+  have ht := (TauCeti.continuous_modularCharacter.tendsto _).comp hg
+  simp only [Function.comp_def, he, map_one] at ht
+  exact tendsto_nhds_unique tendsto_const_nhds ht
 
 /-- A locally compact group with a contracting automorphism is unimodular. -/
 theorem isMulRightInvariant_of_contracting
     (hD : ∀ v, Tendsto (fun n ↦ D.symm^[n] v) atTop (𝓝 1)) : m.IsMulRightInvariant := by
   constructor
   intro g
-  have he (n : ℕ) : modularCharacter (D.symm^[n] g) = modularCharacter g := by
-    induction n with
-    | zero => rfl
-    | succ n ih => rw [Function.iterate_succ_apply', modularCharacter_apply_equiv, ih]
-  have ht := (TauCeti.continuous_modularCharacter.tendsto _).comp (hD g)
-  simp only [Function.comp_def, he, map_one] at ht
-  have hone : modularCharacter g = 1 := tendsto_nhds_unique tendsto_const_nhds ht
-  rw [map_right_mul_eq_modularCharacter_smul_of_regular, hone, one_smul]
+  rw [map_right_mul_eq_modularCharacter_smul_of_regular,
+    modularCharacter_eq_one_of_tendsto_iterate (D := D.symm) (hD g), one_smul]
 
 end MeasureTheory.Measure
