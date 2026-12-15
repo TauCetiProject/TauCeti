@@ -74,7 +74,7 @@ theorem RandomBound.lp (h : RandomBound E upper p C) (hp : p ≠ ∞) :
 
 /-- If the Bochner measure has a measurable set of positive finite mass, each one-sided
 randomized bound is admissible in the Bochner space exactly when it is admissible in the fibre. -/
-theorem randomBound_lp_iff (hp : p ≠ ∞) {s : Set T}
+theorem randomBound_bochner_iff (hp : p ≠ ∞) {s : Set T}
     (hs : MeasurableSet s) (hs0 : ν s ≠ 0) (hs_top : ν s ≠ ∞) :
     RandomBound (Lp E p ν) upper p C ↔ RandomBound E upper p C := by
   refine ⟨?_, fun h ↦ h.lp hp⟩

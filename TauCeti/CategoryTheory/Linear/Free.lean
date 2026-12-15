@@ -27,9 +27,10 @@ morphism `X ⟶ Y` of `Free R C` is a scalar multiple of `g`
 (`CategoryTheory.Free.exists_eq_smul_embedding_map`); when `C` has no morphism `X ⟶ Y`, the
 morphism group `X ⟶ Y` of `Free R C` is zero. So each morphism group is zero or a copy of `R`. In
 particular the structure map `R → End X` is an isomorphism of `R`-algebras
-(`CategoryTheory.Free.endAlgEquiv`). This description of the morphisms computes the radical of
-`Free k α` for a field `k` and a preorder `α` in
-`TauCeti.CategoryTheory.Preadditive.Radical.Free`.
+(`CategoryTheory.Free.endAlgEquiv`), and every embedded morphism is both a monomorphism and an
+epimorphism (`CategoryTheory.Free.mono_embedding_map`, `CategoryTheory.Free.epi_embedding_map`).
+This description of the morphisms computes the radical of `Free k α` for a field `k` and a
+preorder `α` in `TauCeti.CategoryTheory.Preadditive.Radical.Free`.
 
 The *augmentation* `CategoryTheory.Free.augmentation` of a morphism of `Free R C` is the sum of
 its coefficients; it is multiplicative (`CategoryTheory.Free.augmentation_comp`). For a preorder,
@@ -109,6 +110,15 @@ theorem exists_eq_smul_embedding_map {X Y : C}
   rw [embedding_map]
   exact (Finsupp.unique_single (α := X ⟶ Y) f).trans (Finsupp.smul_single_one g r).symm
 
+/-- Over a field, the embedded morphism `g : X ⟶ Y` of a thin category is a scalar multiple of
+every nonzero morphism `X ⟶ Y` of `Free k C`. -/
+theorem exists_embedding_map_eq_smul (k : Type*) [Field k] {X Y : C}
+    {f : (embedding k C).obj X ⟶ (embedding k C).obj Y} (hf : f ≠ 0) (g : X ⟶ Y) :
+    ∃ r : k, (embedding k C).map g = r • f := by
+  obtain ⟨r, rfl⟩ := exists_eq_smul_embedding_map k f g
+  have hr : r ≠ 0 := mt (smul_embedding_map_eq_zero_iff k g r).2 hf
+  exact ⟨r⁻¹, by rw [smul_smul, inv_mul_cancel₀ hr, one_smul]⟩
+
 /-- In the linearization of a thin category, the structure map `R → End X` is bijective: every
 endomorphism is a unique scalar multiple of the identity. -/
 theorem bijective_algebraMap (X : C) :
@@ -119,6 +129,33 @@ theorem bijective_algebraMap (X : C) :
     rw [← sub_eq_zero, ← smul_embedding_map_eq_zero_iff R (𝟙 X), sub_smul, h', sub_self]
   · obtain ⟨r, hr⟩ := exists_eq_smul_embedding_map R f.asHom (𝟙 X)
     exact ⟨r, End.ext (by rw [End.algebraMap_asHom, hr, (embedding R C).map_id])⟩
+
+/-- In the linearization of a thin category, every embedded morphism is a monomorphism: a morphism
+`W ⟶ X` is a scalar multiple `r • h` of an embedded morphism, and its composite with the embedded
+`g : X ⟶ Y` is the multiple `r • (h ≫ g)`, which vanishes only when `r = 0`. -/
+instance mono_embedding_map {X Y : C} (g : X ⟶ Y) : Mono ((embedding R C).map g) := by
+  refine Preadditive.mono_of_cancel_zero _ fun {W} f hf ↦ ?_
+  -- The objects of `Free R C` are those of `C`.
+  obtain ⟨W, rfl⟩ : ∃ W' : C, (embedding R C).obj W' = W := ⟨W, rfl⟩
+  by_cases hW : Nonempty (W ⟶ X)
+  · obtain ⟨h⟩ := hW
+    obtain ⟨r, rfl⟩ := exists_eq_smul_embedding_map R f h
+    rw [Linear.smul_comp, ← Functor.map_comp, smul_embedding_map_eq_zero_iff] at hf
+    rw [hf, zero_smul]
+  · have : IsEmpty (W ⟶ X) := not_nonempty_iff.1 hW
+    exact Subsingleton.elim _ _
+
+/-- In the linearization of a thin category, every embedded morphism is an epimorphism. -/
+instance epi_embedding_map {X Y : C} (g : X ⟶ Y) : Epi ((embedding R C).map g) := by
+  refine Preadditive.epi_of_cancel_zero _ fun {Z} f hf ↦ ?_
+  obtain ⟨Z, rfl⟩ : ∃ Z' : C, (embedding R C).obj Z' = Z := ⟨Z, rfl⟩
+  by_cases hZ : Nonempty (Y ⟶ Z)
+  · obtain ⟨h⟩ := hZ
+    obtain ⟨r, rfl⟩ := exists_eq_smul_embedding_map R f h
+    rw [Linear.comp_smul, ← Functor.map_comp, smul_embedding_map_eq_zero_iff] at hf
+    rw [hf, zero_smul]
+  · have : IsEmpty (Y ⟶ Z) := not_nonempty_iff.1 hZ
+    exact Subsingleton.elim _ _
 
 /-- **The endomorphism algebra of an object of the linearization of a thin category is the ring
 of scalars**: the structure map `R → End X` is an isomorphism of `R`-algebras. -/

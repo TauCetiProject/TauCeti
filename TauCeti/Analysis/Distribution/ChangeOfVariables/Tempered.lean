@@ -97,12 +97,13 @@ theorem exists_restrictCLM_compCLMOfOpenPartialHomeomorph_eq_toDistribution {x :
     rintro _ ⟨y, hy, rfl⟩
     exact (hεP (hball hy)).2.2
   obtain ⟨χ, hχ1, hχW⟩ :=
-    exists_complex_cutoff_tsupport_subset (n := ⊤) hK (hW'.inter Ω.isOpen) hKW inter_subset_right
+    exists_eventually_eq_one_tsupport_subset (n := ⊤) (𝕜 := ℂ) hK
+      (hW'.mem_nhdsSet.2 (hKW.trans inter_subset_left)) (hKW.trans inter_subset_right)
   have hχN : EqOn χ 1 (e '' N) := by
     rintro _ ⟨y, hy, rfl⟩
     exact ((eventually_nhdsSet_iff_forall.1 hχ1) _ ⟨y, ball_subset_closedBall hy, rfl⟩).self_of_nhds
   exact ⟨Φ, hΦt, hΨt, N, hNU, χ, hΦb, hΨb, mem_ball_self (by linarith),
-    hχW.trans (inter_subset_left.trans hW'W),
+    hχW.trans hW'W,
     restrictCLM_compCLMOfOpenPartialHomeomorph_eq_toDistribution hNU hΦt hΨt hΦeN T hχN⟩
 
 end Distribution
