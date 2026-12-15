@@ -69,18 +69,15 @@ intersection `⟨u⟩ ∩ ⟨h⁻¹ * u * h⟩` is normal in `G`. It is centrali
 `h⁻¹` carries it to a subgroup of the finite cyclic group `⟨h⁻¹ * u * h⟩` of the same order. -/
 theorem normal_zpowers_inf_zpowers_conj (hu : IsOfFinOrder u) (hgen : closure {u, h} = ⊤) :
     (zpowers u ⊓ zpowers (h⁻¹ * u * h)).Normal := by
-  have : Finite (zpowers u) := finite_zpowers.mpr hu
   have : Finite ↥(zpowers u ⊓ zpowers (h⁻¹ * u * h)) :=
+    have : Finite (zpowers u) := finite_zpowers.mpr hu
     .of_injective _ (inclusion_injective inf_le_left)
   rw [← normalizer_eq_top_iff, eq_top_iff, ← hgen, closure_le]
   refine Set.insert_subset_iff.mpr ⟨?_, Set.singleton_subset_iff.mpr ?_⟩ <;> rw [SetLike.mem_coe]
-  · -- Conjugation by `u` fixes every power of `u`.
-    refine mem_normalizer_iff_map_conj_eq.mpr
-      (eq_of_le_of_card_ge ?_ (card_map_of_injective (MulAut.conj u).injective).ge)
-    rintro _ ⟨y, ⟨hy, hy'⟩, rfl⟩
-    obtain ⟨i, rfl⟩ := mem_zpowers_iff.mp hy
-    rw [MonoidHom.coe_ofClass, MulAut.conj_apply, (Commute.self_zpow u i).eq, mul_inv_cancel_right]
-    exact ⟨hy, hy'⟩
+  · -- `u` commutes with every power of `u`.
+    refine centralizer_le_normalizer _ (mem_centralizer_iff.mpr fun y hy => ?_)
+    obtain ⟨i, rfl⟩ := mem_zpowers_iff.mp (mem_inf.mp hy).1
+    exact (Commute.self_zpow u i).eq.symm
   · -- Conjugation by `h⁻¹` maps the intersection into `⟨h⁻¹ * u * h⟩`, which already contains it.
     have hmap : (zpowers u).map (MulAut.conj h⁻¹ : G →* G) = zpowers (h⁻¹ * u * h) := by
       rw [MonoidHom.map_zpowers, MonoidHom.coe_ofClass, MulAut.conj_apply, inv_inv]
@@ -174,10 +171,8 @@ theorem exists_mulEquiv_zmod_prod_of_pow_dvd_cuspVerticalExponent [Finite G] {�
   have : Fact ℓ.Prime := ⟨hℓ⟩
   obtain _ | k := k
   · -- For `k = 0` the trivial subgroup will do.
-    obtain ⟨e⟩ := (Commute.one_left (1 : G)).nonempty_mulEquiv_zpowers_sup_zpowers
-      (by simp only [zpowers_one_eq_bot, disjoint_bot_left])
-    rw [orderOf_one, ← pow_zero ℓ] at e
-    exact ⟨_, ⟨e⟩⟩
+    rw [pow_zero]
+    exact ⟨⊥, ⟨MulEquiv.ofUnique.trans MulEquiv.prodUnique.symm⟩⟩
   -- Write `m′_c = ℓ ^ (k + 1) * q`. Some element `x` of a marked cusp stabilizer in the family of
   -- `m′_c` is not killed by `ℓ ^ k * q`, and then `x ^ q` has order `ℓ ^ (k + 1)`.
   obtain ⟨q, hq⟩ := hk
@@ -196,14 +191,9 @@ theorem exists_mulEquiv_zmod_prod_of_pow_dvd_cuspVerticalExponent [Finite G] {�
     hq ▸ cuspVerticalExponent_dvd_iff.mp dvd_rfl u h hgen hc x hx
   have hy : orderOf (x ^ q) = ℓ ^ (k + 1) := by
     refine orderOf_eq_prime_pow ?_ ?_ <;> rwa [← pow_mul, mul_comm]
-  -- The marked cusp stabilizer lies in `⟨⁅u⁻¹, h⁻¹⁆⟩` and contains `x ≠ 1`, so `⁅u, h⁆ ≠ 1`.
-  have huh : ⁅u, h⁆ ≠ 1 := by
-    intro h1
-    have h2 : IsConj ⁅u⁻¹, h⁻¹⁆ 1 := h1 ▸ isConj_commutatorElement_inv_inv u h
-    have hx' := (mem_cuspMarkedStabilizer.mp hx).2
-    rw [isConj_one_left.mp h2, zpowers_one_eq_bot, mem_bot] at hx'
-    rw [hx', one_pow, orderOf_one] at hy
-    exact (Nat.one_lt_pow k.succ_ne_zero hℓ.one_lt).ne hy
+  -- The marked cusp stabilizer contains `x ^ q ≠ 1`, so `⁅u, h⁆ ≠ 1`.
+  have huh : ⁅u, h⁆ ≠ 1 := commutatorElement_ne_one_of_mem_cuspMarkedStabilizer (pow_mem hx q)
+    fun h1 => (Nat.one_lt_pow k.succ_ne_zero hℓ.one_lt).ne (by rw [← hy, h1, orderOf_one])
   exact exists_mulEquiv_zmod_prod_of_mem_cuspAutomorphismGroup hℓ hN hgen huh
     (pow_mem (mem_cuspMarkedStabilizer.mp hx).1 q) hy
 
