@@ -14,7 +14,7 @@ import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
 import TauCeti.Algebra.Category.ModuleCat.Projective.Dimension
 import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
-import TauCeti.CategoryTheory.Abelian.Projective.Dimension
+import TauCeti.CategoryTheory.Abelian.Projective.Dimension.Basic
 
 /-!
 # Projective dimension under `Tor`-acyclic base change and homological epimorphisms

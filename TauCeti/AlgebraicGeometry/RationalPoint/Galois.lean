@@ -79,7 +79,7 @@ theorem pointGaloisAction_smul_left (σ : L ≃ₐ[K] L)
   -- The source of `x` is `algSpec` of `L` by definition: its structure morphism is the spectrum
   -- of `algebraMap K L` (`algSpec_obj_hom`), so `x` composes in `Over` after `algSpec` of `σ`.
   -- The final `rfl` only identifies `Spec L` with the underlying scheme of `algSpec` of `L`.
-  refine (Over.comp_left _ ((algSpec (.of K)).obj (.op (.of K L))) X
+  refine (Over.comp_left (b := (algSpec (.of K)).obj (.op (.of K L))) (c := X)
     ((algSpec (.of K)).map (CommAlgCat.ofHom σ.toAlgHom).op) x).trans ?_
   rw [TauCeti.algSpec_map_left_ofAlgHom, AlgEquiv.toAlgHom_toRingHom]
   rfl

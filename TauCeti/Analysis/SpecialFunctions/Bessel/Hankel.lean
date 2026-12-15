@@ -161,8 +161,9 @@ theorem hankelH1_ode (ν : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
       (z ^ 2 - ν ^ 2) * hankelH1 ν z = 0 := by
   have hH₁ := hasDerivAt_hankelH1' (ν + 1) hz
   rw [add_sub_cancel_right] at hH₁
-  exact bessel_ode_of_hasDerivAt
-    (eventually_of_mem (isOpen_slitPlane.mem_nhds hz) fun w hw => hasDerivAt_hankelH1 ν hw) hH₁
+  simpa only [one_mul] using bessel_ode_of_hasDerivAt (σ := 1)
+    (eventually_of_mem (isOpen_slitPlane.mem_nhds hz) fun w hw =>
+      by simpa only [one_mul] using hasDerivAt_hankelH1 ν hw) hH₁
 
 /-- Bessel's equation (DLMF 10.2.1) for `H⁽²⁾_ν` on the slit plane, for every order `ν`. -/
 theorem hankelH2_ode (ν : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
@@ -170,8 +171,9 @@ theorem hankelH2_ode (ν : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
       (z ^ 2 - ν ^ 2) * hankelH2 ν z = 0 := by
   have hH₁ := hasDerivAt_hankelH2' (ν + 1) hz
   rw [add_sub_cancel_right] at hH₁
-  exact bessel_ode_of_hasDerivAt
-    (eventually_of_mem (isOpen_slitPlane.mem_nhds hz) fun w hw => hasDerivAt_hankelH2 ν hw) hH₁
+  simpa only [one_mul] using bessel_ode_of_hasDerivAt (σ := 1)
+    (eventually_of_mem (isOpen_slitPlane.mem_nhds hz) fun w hw =>
+      by simpa only [one_mul] using hasDerivAt_hankelH2 ν hw) hH₁
 
 /-- The first identity of DLMF 10.6.1 for `H⁽¹⁾_ν`. -/
 theorem hankelH1_sub_one_add_hankelH1_add_one (ν : ℂ) {z : ℂ} (hz : z ≠ 0) :

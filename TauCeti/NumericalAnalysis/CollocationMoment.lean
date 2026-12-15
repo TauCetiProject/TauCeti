@@ -27,8 +27,6 @@ or lie in `[0, 1]`.
 
 ## Main results
 
-* `TauCeti.integral_eval_mul_prod_sub_eq_zero`: if the first `κ` moments vanish, `∏ᵢ (s - cᵢ)`
-  is orthogonal on `[0, 1]` to every polynomial of degree `< κ`.
 * `TauCeti.collocationMoment_order_le`: if `J(ν) = 0` for all `ν < κ`, then `κ ≤ m`, and
   `κ ≤ m - 1` when `1` is a collocation parameter.
 
@@ -54,20 +52,6 @@ theorem collocationMoment_def {m : ℕ} (c : Fin m → ℝ) (ν : ℕ) :
     collocationMoment c ν = ∫ s in (0 : ℝ)..1, s ^ ν * ∏ i, (s - c i) :=
   (rfl)
 
-/-- If the first `κ` orthogonality integrals vanish, `∏ᵢ (s - cᵢ)` is orthogonal on `[0, 1]` to
-every real polynomial of degree `< κ`. -/
-theorem integral_eval_mul_prod_sub_eq_zero {m : ℕ} {c : Fin m → ℝ} {κ : ℕ}
-    (hJ : ∀ ν < κ, collocationMoment c ν = 0) {q : ℝ[X]} (hq : q.natDegree < κ) :
-    ∫ s in (0 : ℝ)..1, q.eval s * ∏ i, (s - c i) = 0 := by
-  simp_rw [eval_eq_sum_range' hq, sum_mul]
-  rw [intervalIntegral.integral_finsetSum fun i _ =>
-    (by fun_prop : Continuous fun s : ℝ => q.coeff i * s ^ i * ∏ j, (s - c j)).intervalIntegrable
-      _ _]
-  refine sum_eq_zero fun i hi => ?_
-  simp_rw [mul_assoc]
-  rw [intervalIntegral.integral_const_mul, ← collocationMoment_def, hJ i (mem_range.mp hi),
-    mul_zero]
-
 /-- **How many collocation moments vanish.** If `J(ν) = 0` for all `ν < κ`, then `κ ≤ m`, and
 `κ ≤ m - 1` when `1` is a collocation parameter. -/
 theorem collocationMoment_order_le {m : ℕ} (c : Fin m → ℝ) {κ : ℕ}
@@ -75,7 +59,12 @@ theorem collocationMoment_order_le {m : ℕ} (c : Fin m → ℝ) {κ : ℕ}
   classical
   have horth : ∀ q : ℝ[X], q.natDegree < κ →
       ∫ s in (0 : ℝ)..1, (q * ∏ i, (X - C (c i))).eval s = 0 := fun q hq => by
-    simpa [eval_prod] using integral_eval_mul_prod_sub_eq_zero hJ hq
+    have h := Polynomial.integral_mul_eval_eq_zero_of_moments (m := κ) (μ := MeasureTheory.volume)
+      (p := q) (u := fun s ↦ ∏ i, (s - c i))
+      (by apply Continuous.intervalIntegrable; fun_prop) (fun i hi ↦ by
+        simpa [collocationMoment_def, mul_comm] using hJ i hi)
+      (Polynomial.mem_degreeLT.2 (Polynomial.degree_le_natDegree.trans_lt (by exact_mod_cast hq)))
+    simpa [eval_prod, mul_comm] using h
   have hp : (∏ i, (X - C (c i))).Monic := monic_prod_of_monic _ _ fun i _ => monic_X_sub_C (c i)
   constructor
   · by_contra! h

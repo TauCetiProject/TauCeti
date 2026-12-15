@@ -114,7 +114,7 @@ theorem span_laurentEval_inf_span_laurentEval (p : ℤ × ℤ →+ L)
   have h := congrArg (separatedLaurentEquiv R R).toRingEquiv.idealComapOrderIso.symm
     (span_C_inf_span_mapRingHom_eq_span_mul (C (R := R)) f hg)
   simp only [OrderIso.map_inf, RingEquiv.idealComapOrderIso_symm_apply, Ideal.map_span,
-    Set.image_singleton, map_mul, AlgEquiv.coe_toRingEquiv] at h
+    Set.image_singleton, map_mul, RingHom.coe_coe, AlgEquiv.coe_toRingEquiv] at h
   have hi := Module.Flat.span_algebraMap_inf_span_algebraMap (A := QuantumTorus R L u Λ) h
   have hmap (x : LaurentPolynomial (LaurentPolynomial R)) :
       algebraMap _ (QuantumTorus R L u Λ) (separatedLaurentEquiv R R x) =

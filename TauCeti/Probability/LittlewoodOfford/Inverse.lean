@@ -650,13 +650,7 @@ private theorem exists_finset_isCover_card_le_of_le {ι : Type u} [Fintype ι]
   have hβ0 : 0 < β := by exact_mod_cast (exp_pos _).trans_le hβ
   rw [← hι] at hTh hpT
   -- The conditioned law.
-  have hball : ν (closedBall 0 T) ≠ 0 := fun h0 ↦ by
-    have h1 := hν.inv_pow_three_le_measureReal_closedBall
-    rw [MeasureTheory.measureReal_def,
-      MeasureTheory.measure_mono_null (closedBall_subset_closedBall hκT) h0,
-      ENNReal.toReal_zero] at h1
-    exact absurd h1 (not_le.2 (inv_pos.2 (pow_pos hν.pos 3)))
-  have := cond_isProbabilityMeasure (s := closedBall (0 : ℂ) T) hball
+  have := hν.isProbabilityMeasure_cond_closedBall hκT
   have hν' := hν.cond_closedBall hκT
   -- The progression parameters `k`, `l`, `D`.
   set k : ℕ := ⌊(n : ℝ) ^ (1 / 2 - ε / 3)⌋₊
