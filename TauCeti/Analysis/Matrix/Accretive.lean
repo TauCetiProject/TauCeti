@@ -287,9 +287,11 @@ protected theorem IsStrictlyAccretive.eventually_nhds [Finite ι] (hA : A.IsStri
     ∀ᶠ B in 𝓝 A, B.IsStrictlyAccretive :=
   TauCeti.isOpen_setOfPred_isStrictlyAccretive.eventually_mem hA
 
-/-- If `b * g` is strictly accretive, then so is `b * x` for every `x` close enough to `g`. -/
-theorem IsStrictlyAccretive.eventually_nhds_mul_left [Fintype ι] {b g : Matrix ι ι ℂ}
-    (h : (b * g).IsStrictlyAccretive) : ∀ᶠ x in 𝓝 g, (b * x).IsStrictlyAccretive :=
+/-- If `b * g` is strictly accretive, then so is `b * x` for every `x` close enough to `g`. The
+factors `b` and `g` may be rectangular; only their product is square. -/
+theorem IsStrictlyAccretive.eventually_nhds_mul_left [Finite ι] {κ : Type*} [Fintype κ]
+    {b : Matrix ι κ ℂ} {g : Matrix κ ι ℂ} (h : (b * g).IsStrictlyAccretive) :
+    ∀ᶠ x in 𝓝 g, (b * x).IsStrictlyAccretive :=
   ((continuous_const.matrix_mul continuous_id).tendsto g).eventually h.eventually_nhds
 
 end Matrix
