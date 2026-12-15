@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.LSeries.HigherPole.Smoothed.Boundary
+public import TauCeti.NumberTheory.LSeries.HigherPole.SmoothedModel
 import TauCeti.Dynamics.Flow.Translation
-import TauCeti.NumberTheory.LSeries.HigherPole.SmoothedModel
 
 /-!
 # Bounded bandwidths do not suffice for monotone unsmoothing
@@ -33,75 +32,7 @@ open scoped Topology
 
 namespace TauCeti.HigherPoleTauberian
 
-variable {ell ω a C : ℝ}
-
-/-- The cosine still averages to zero in the limit when the kernel is restricted to
-positive time and multiplied by the normalized Delange weight. -/
-theorem tendsto_integral_cos_mul_delangeWeight_mul_pow_mul_squaredSinc (k : ℕ)
-    (hell : 0 < ell) (hω : 2 * ell ≤ |ω|) :
-    Tendsto (fun T : ℝ ↦ ∫ t in Ioi 0,
-      cos (ω * t) * (delangeWeight k t * t ^ k * squaredSinc ell (t - T))) atTop (𝓝 0) := by
-  have hlim := (tendsto_const_nhds (x := (1 : ℝ))).sub
-    (tendsto_integral_delangeWeight_mul_pow_mul_squaredSinc k hell)
-  rw [sub_self] at hlim
-  refine squeeze_zero_norm (fun T ↦ ?_) hlim
-  let K := fun t ↦ squaredSinc ell (t - T)
-  let W := (Ioi (0 : ℝ)).indicator (fun t ↦ delangeWeight k t * t ^ k * K t)
-  have hK : Integrable K := (integrable_squaredSinc ell).comp_sub_right T
-  have hW : Integrable W :=
-    (integrableOn_delangeWeight_mul_pow_mul_squaredSinc k ell T).integrable_indicator
-      measurableSet_Ioi
-  have hle : W ≤ K := by
-    refine Set.indicator_le' (fun t ht ↦ ?_) (fun t _ ↦ squaredSinc_nonneg hell.le _)
-    exact mul_le_of_le_one_left (squaredSinc_nonneg hell.le _)
-      (delangeWeight_mul_pow_lt_one ht.le).le
-  have hc : Continuous (fun t ↦ cos (ω * t)) := by fun_prop
-  have hb : ∀ᵐ t ∂volume, ‖cos (ω * t)‖ ≤ 1 :=
-    .of_forall fun t ↦ by rw [Real.norm_eq_abs]; exact abs_cos_le_one _
-  -- The positive difference K - W controls the error even after modulation.
-  have h := norm_integral_le_of_norm_le
-    (f := fun t ↦ cos (ω * t) * K t - cos (ω * t) * W t) (hK.sub' hW) (by
-      filter_upwards [hb] with t ht
-      rw [← mul_sub, norm_mul, Real.norm_of_nonneg (sub_nonneg.mpr (hle t))]
-      exact mul_le_of_le_one_left (sub_nonneg.mpr (hle t)) ht)
-  rw [integral_sub (hK.bdd_mul hc.aestronglyMeasurable hb)
-    (hW.bdd_mul hc.aestronglyMeasurable hb), integral_sub hK hW] at h
-  simp only [K, W, ← indicator_mul_right _ (fun t ↦ cos (ω * t)),
-    integral_indicator measurableSet_Ioi,
-    integral_cos_mul_squaredSinc_sub_eq_zero hell hω, zero_sub, norm_neg,
-    integral_sub_right_eq_self (squaredSinc ell) T, squaredSinc_mass hell] at h
-  exact h
-
-/-- Smoothing the oscillating model leaves only the constant term in the limit. -/
-private theorem smoothed_oscillating_model (k : ℕ) (hell : 0 < ell) (hω : 2 * ell ≤ |ω|)
-    (a C δ : ℝ) :
-    let α := fun t ↦ (C + δ * cos (ω * t)) * exp (a * t) * t ^ k
-    (∀ T : ℝ, IntegrableOn (fun t ↦
-      delangeWeight k t * exp (-a * t) * α t * squaredSinc ell (t - T)) (Ioi 0)) ∧
-    Tendsto (fun T : ℝ ↦ ∫ t in Ioi 0,
-      delangeWeight k t * exp (-a * t) * α t * squaredSinc ell (t - T)) atTop (𝓝 C) := by
-  intro α
-  let m := fun T t ↦ delangeWeight k t * t ^ k * squaredSinc ell (t - T)
-  have hm (T : ℝ) : IntegrableOn (m T) (Ioi 0) :=
-    integrableOn_delangeWeight_mul_pow_mul_squaredSinc k ell T
-  have hc (T : ℝ) : IntegrableOn (fun t ↦ cos (ω * t) * m T t) (Ioi 0) := by
-    refine (hm T).bdd_mul (c := 1) (by fun_prop) (.of_forall fun t ↦ ?_)
-    rw [Real.norm_eq_abs]
-    exact abs_cos_le_one _
-  have heq (T t : ℝ) :
-      delangeWeight k t * exp (-a * t) * α t * squaredSinc ell (t - T) =
-        C * m T t + δ * (cos (ω * t) * m T t) := by
-    dsimp only [α, m]
-    rw [neg_mul, exp_neg]
-    field_simp
-  simp_rw [heq]
-  refine ⟨fun T ↦ ((hm T).const_mul C).fun_add ((hc T).const_mul δ), ?_⟩
-  have h := ((tendsto_integral_delangeWeight_mul_pow_mul_squaredSinc k hell).const_mul C).add
-    ((tendsto_integral_cos_mul_delangeWeight_mul_pow_mul_squaredSinc k hell hω).const_mul δ)
-  rw [mul_one, mul_zero, add_zero] at h
-  refine h.congr fun T ↦ ?_
-  rw [integral_add ((hm T).const_mul C) ((hc T).const_mul δ), integral_const_mul,
-    integral_const_mul]
+variable {a C : ℝ}
 
 /-- **Bounded bandwidths do not suffice for monotone unsmoothing.** For every positive
 abscissa, positive limit, natural exponent and positive bandwidth bound `L`, a single
@@ -145,7 +76,7 @@ theorem exists_not_tendsto_of_bounded_bandwidth (k : ℕ) (ha : 0 < a) (hC : 0 <
       (mul_nonneg (hf y) (exp_pos _).le)
   · exact fun t ht ↦ mul_nonneg (mul_nonneg (hf t) (exp_pos _).le) (pow_nonneg ht _)
   · intro ell hell
-    exact smoothed_oscillating_model k hell.1
+    exact integrableOn_and_tendsto_integral_oscillating_model k hell.1
       ((mul_le_mul_of_nonneg_left hell.2 two_pos.le).trans (le_abs_self ω)) a C δ
   · intro b hb
     have hlim : Tendsto f atTop (𝓝 b) := hb.congr' <| by
