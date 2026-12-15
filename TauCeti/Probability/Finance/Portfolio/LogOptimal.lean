@@ -12,6 +12,7 @@ import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
 import Mathlib.MeasureTheory.Integral.Lebesgue.Markov
 import Mathlib.Topology.Instances.Matrix
 import TauCeti.Analysis.Convex.StdSimplex.DotProduct
+import TauCeti.Analysis.SpecialFunctions.Log.Bounds
 
 /-!
 # Log-optimal portfolios and the Kuhn-Tucker conditions
@@ -331,26 +332,6 @@ theorem isLogOptimal_of_score_le_one [IsProbabilityMeasure P] (hXm : AEMeasurabl
     integral_const, probReal_univ, one_smul] at hmono
   linarith
 
-/-- For `0 ≤ z` and `2 ≤ t`, the quantity `t * log (1 + (z - 1) / t)` is at least `-2`. -/
-private lemma neg_two_le_mul_log_one_add_div {z t : ℝ} (hz : 0 ≤ z) (ht : 2 ≤ t) :
-    -2 ≤ t * Real.log (1 + (z - 1) / t) := by
-  have ht0 : 0 < t := by linarith
-  have h1 : -1 / t ≤ (z - 1) / t := div_le_div_of_nonneg_right (by linarith) ht0.le
-  have h2 : 1 / t ≤ 1 / 2 := one_div_le_one_div_of_le two_pos ht
-  have hy : 1 / 2 ≤ 1 + (z - 1) / t := by linarith [neg_div t (1 : ℝ)]
-  have hty : t * ((1 + (z - 1) / t) - 1) = z - 1 := by
-    rw [add_sub_cancel_left, mul_div_cancel₀ _ ht0.ne']
-  set y := 1 + (z - 1) / t
-  have hy0 : 0 < y := by linarith
-  have hlog := Real.one_sub_inv_le_log_of_pos hy0
-  have hkey : t * (1 - y⁻¹) = (z - 1) * y⁻¹ := by
-    rw [← hty, mul_assoc, sub_mul, mul_inv_cancel₀ hy0.ne', one_mul]
-  have hinv : y⁻¹ ≤ 2 := by
-    rw [inv_le_comm₀ hy0 two_pos]
-    linarith
-  have hinv0 : 0 ≤ y⁻¹ := (inv_pos.2 hy0).le
-  nlinarith [mul_le_mul_of_nonneg_left hlog ht0.le]
-
 /-- At a log-optimal portfolio `b`, for `1 < t`, the expectation of
 `log (1 + (X j / b ⬝ᵥ X - 1) / t)` is at most `0`: this is the comparison of `b` with the
 portfolio `(1 - t⁻¹) • b + t⁻¹ • Pi.single j 1`. -/
@@ -398,7 +379,7 @@ private lemma lintegral_ofReal_mul_log_add_two_le [IsProbabilityMeasure P]
   have hn0 : ∀ᵐ ω ∂P, 0 ≤ ((n : ℝ) + 2) *
       Real.log (1 + (X ω j / b ⬝ᵥ X ω - 1) / ((n : ℝ) + 2)) + 2 := by
     filter_upwards [hX, hb.isAdmissible.ae_pos] with ω hω h
-    linarith [neg_two_le_mul_log_one_add_div (div_nonneg (hω j) h.le) ht]
+    linarith [Real.neg_two_le_mul_log_one_add_div (div_nonneg (hω j) h.le) ht]
   rw [← ofReal_integral_eq_lintegral_ofReal hi' hn0]
   refine ENNReal.ofReal_le_ofReal ?_
   rw [integral_add (hi.const_mul _) (integrable_const 2), integral_const_mul, integral_const,
