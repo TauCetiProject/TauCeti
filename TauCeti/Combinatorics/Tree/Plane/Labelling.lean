@@ -40,6 +40,8 @@ being `ℓ u - ℓ (parent u)`: the inverse sums the increments along the path f
 
 * `TauCeti.PlaneTree.exists_labelling_equiv_increments`: labellings of a fixed tree correspond to
   increments in `{-1, 0, 1}` on its nonroot vertices.
+* `TauCeti.PlaneTree.isWellLabelling_ite_mem_vertices`: the constant label `1` on the vertices is a
+  well-labelling.
 
 ## References
 
@@ -117,6 +119,14 @@ theorem sumIncrements_append_singleton (δ : List ℕ → ℤ) {u : List ℕ} {j
     rw [List.take_append_of_le_length (by simp at hk; omega)]
   · rw [List.take_of_length_le (by simp)]
 
+/-- The increment at a nonroot vertex `u` of the label function with increments `δ` is `δ u`. -/
+theorem sumIncrements_sub_sumIncrements_dropLast (δ : List ℕ → ℤ) {u : List ℕ}
+    (hu : u ∈ t.vertices) (hne : u ≠ []) :
+    t.sumIncrements δ u - t.sumIncrements δ u.dropLast = δ u := by
+  have h := sumIncrements_append_singleton (t := t) δ (u := u.dropLast) (j := u.getLast hne)
+  rw [List.dropLast_append_getLast hne] at h
+  exact sub_eq_of_eq_add' (h hu)
+
 /-- The label function depends only on the increments at the nonroot vertices. -/
 theorem sumIncrements_congr {δ δ' : List ℕ → ℤ}
     (h : ∀ v ∈ t.vertices, v ≠ [] → δ v = δ' v) : t.sumIncrements δ = t.sumIncrements δ' := by
@@ -129,25 +139,28 @@ theorem sumIncrements_congr {δ δ' : List ℕ → ℤ}
     omega
   · rfl
 
-/-- A labelling is the label function of its own increments. -/
-theorem sumIncrements_sub_dropLast {ℓ : List ℕ → ℤ} (h : t.IsLabelling ℓ) :
+/-- A function with root label `0` that vanishes off the vertices, in particular a labelling, is
+the label function of its own increments. -/
+theorem sumIncrements_sub_dropLast {ℓ : List ℕ → ℤ} (h0 : ℓ [] = 0)
+    (hoff : ∀ u ∉ t.vertices, ℓ u = 0) :
     t.sumIncrements (fun u ↦ ℓ u - ℓ u.dropLast) = ℓ := by
   funext u
   by_cases hu : u ∈ t.vertices
   · induction u using List.reverseRecOn with
-    | nil => simp [h.1]
+    | nil => simp [h0]
     | append_singleton v j ih =>
       rw [sumIncrements_append_singleton _ hu, ih (mem_vertices_of_append_mem hu),
         List.dropLast_concat]
       ring
-  · rw [sumIncrements_of_notMem _ hu, h.2.2 u hu]
+  · rw [sumIncrements_of_notMem _ hu, hoff u hu]
 
-/-- Increments in `{-1, 0, 1}` give a labelling. -/
-theorem isLabelling_sumIncrements {δ : List ℕ → ℤ} (hδ : ∀ u, |δ u| ≤ 1) :
+/-- Increments in `{-1, 0, 1}` at the nonroot vertices give a labelling. -/
+theorem isLabelling_sumIncrements {δ : List ℕ → ℤ}
+    (hδ : ∀ u ∈ t.vertices, u ≠ [] → |δ u| ≤ 1) :
     t.IsLabelling (t.sumIncrements δ) := by
   refine ⟨sumIncrements_nil δ, fun u _ j hj ↦ ?_, fun u hu ↦ sumIncrements_of_notMem δ hu⟩
   rw [sumIncrements_append_singleton δ hj, add_sub_cancel_left]
-  exact hδ _
+  exact hδ _ hj (by simp)
 
 variable (t)
 
@@ -163,10 +176,8 @@ theorem exists_labelling_equiv_increments :
   -- extension by zero of an increment assignment to all addresses
   let ext (a : ↥(t.vertices.toFinset.erase []) → {a : ℤ // |a| ≤ 1}) (v : List ℕ) : ℤ :=
     if h : v ∈ t.vertices.toFinset.erase [] then (a ⟨v, h⟩).val else 0
-  have hext (a) (v) : |ext a v| ≤ 1 := by
-    simp only [ext]
-    split_ifs
-    exacts [(a _).property, by simp]
+  have hext (a) (v) (hv : v ∈ t.vertices) (hne : v ≠ []) : |ext a v| ≤ 1 := by
+    simpa [ext, hv, hne] using (a ⟨v, by simp [hv, hne]⟩).property
   have hmem {u : List ℕ} (hu : u ∈ t.vertices.toFinset.erase []) :
       u ∈ t.vertices ∧ u ≠ [] := by
     simpa [and_comm] using hu
@@ -176,16 +187,13 @@ theorem exists_labelling_equiv_increments :
             left_inv := fun ℓ ↦ ?_
             right_inv := fun a ↦ ?_ }, fun _ _ ↦ rfl⟩
   · refine Subtype.ext ?_
-    refine (sumIncrements_congr fun v hv hne ↦ ?_).trans (sumIncrements_sub_dropLast ℓ.property)
+    refine (sumIncrements_congr fun v hv hne ↦ ?_).trans
+      (sumIncrements_sub_dropLast ℓ.property.1 ℓ.property.2.2)
     simp [ext, hv, hne]
   · funext u
     refine Subtype.ext ?_
     obtain ⟨hu, hne⟩ := hmem u.property
-    have := sumIncrements_append_singleton (ext a)
-      (show u.val.dropLast ++ [u.val.getLast hne] ∈ t.vertices by
-        rwa [List.dropLast_append_getLast hne])
-    rw [List.dropLast_append_getLast hne] at this
-    exact (sub_eq_of_eq_add' this).trans (by simp [ext, hu, hne])
+    exact (sumIncrements_sub_sumIncrements_dropLast _ hu hne).trans (by simp [ext, hu, hne])
 
 /-- A well-labelling of a plane tree (Chassaing–Schaeffer): root label `1`, labels of a vertex
 and of its children differ by at most `1`, all labels on the vertices are positive, and the label
@@ -199,6 +207,12 @@ theorem isWellLabelling_def (t : PlaneTree α) (ℓ : List ℕ → ℤ) :
       ℓ [] = 1 ∧ (∀ u ∈ t.vertices, ∀ j : ℕ, u ++ [j] ∈ t.vertices → |ℓ (u ++ [j]) - ℓ u| ≤ 1) ∧
         (∀ u ∈ t.vertices, 1 ≤ ℓ u) ∧ ∀ u, u ∉ t.vertices → ℓ u = 0 :=
   Iff.rfl
+
+/-- Every plane tree has a well-labelling: the constant label `1` on its vertices. -/
+theorem isWellLabelling_ite_mem_vertices (t : PlaneTree α) :
+    t.IsWellLabelling fun u ↦ if u ∈ t.vertices then 1 else 0 := by
+  exact ⟨by simp, fun u hu j hj ↦ by simp [hu, hj], fun u hu ↦ by simp [hu],
+    fun u hu ↦ by simp [hu]⟩
 
 end PlaneTree
 
