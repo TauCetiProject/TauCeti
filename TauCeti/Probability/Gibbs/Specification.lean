@@ -254,7 +254,9 @@ theorem kernel_apply_singleton_eq_mul [Countable I] [MeasurableSingletonClass S]
     γ.kernel Λ ω {x} = γ.kernel {i} x {σ | σ.val i = x.val i} *
       γ.kernel Λ ω {σ | ∀ k ∉ ({i} : Finset I), σ.val k = x.val k} := by
   set B : Set X := {σ | ∀ k ∉ ({i} : Finset I), σ.val k = x.val k}
-  have hB := Subshift.measurableSet_exterior_setOf_forall_notMem_eq (X := X) {i} x.val
+  have hB := Subshift.measurableSet_exterior_setOf_forall_notMem_eq (X := X)
+    ({i} : Finset I) x.val
+  simp only [Finset.mem_coe] at hB
   have hC := Subshift.measurableSet_setOf_apply_eq (X := X) i (x.val i)
   have hx := Subshift.singleton_eq_inter_setOf_notMem_eq x i
   have hint (y : X) : γ.kernel {i} y {x} =
@@ -287,6 +289,7 @@ theorem kernel_eq_sum_updateFinset [DecidableEq I] [Fintype S]
   set B : Set (⊤ : Subshift Γ I S) := {η | ∀ k ∉ Λ, η.val k = ω.val k}
   have hB := Subshift.measurableSet_exterior_setOf_forall_notMem_eq
     (X := (⊤ : Subshift Γ I S)) Λ ω.val
+  simp only [Finset.mem_coe] at hB
   have hBx : B = ⋃ ζ, {x ζ} := by
     ext η
     simp only [B, mem_ofPred_eq, mem_iUnion, mem_singleton_iff]
@@ -365,7 +368,8 @@ theorem kernel_singleton_eq_sum [Fintype S] [DecidableEq I] (i : I) (ω : (⊤ :
   congr 1
   let x : (⊤ : Subshift Γ I S) := ⟨Function.update ω.val i (ζ default), Subshift.mem_top _⟩
   have hB := Subshift.measurableSet_exterior_setOf_forall_notMem_eq
-    (X := (⊤ : Subshift Γ I S)) {i} x.val
+    (X := (⊤ : Subshift Γ I S)) ({i} : Finset I) x.val
+  simp only [Finset.mem_coe] at hB
   rw [Subshift.singleton_eq_inter_setOf_notMem_eq x i,
     γ.kernel_apply_inter _ (Subshift.measurableSet_setOf_apply_eq i _) hB]
   have hω : ω ∈ {σ : (⊤ : Subshift Γ I S) | ∀ k ∉ ({i} : Finset I), σ.val k = x.val k} := by

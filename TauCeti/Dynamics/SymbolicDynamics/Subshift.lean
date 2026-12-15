@@ -245,8 +245,8 @@ theorem measurableSet_setOf_apply_eq [MeasurableSingletonClass S] (i : I) (s : S
 
 /-- The configurations that agree with `ω` off `Λ` form an exterior event of `Λ`. -/
 theorem measurableSet_exterior_setOf_forall_notMem_eq [Countable I]
-    [MeasurableSingletonClass S] (Λ : Finset I) (ω : I → S) :
-    MeasurableSet[X.exterior (Λ : Set I)]
+    [MeasurableSingletonClass S] (Λ : Set I) (ω : I → S) :
+    MeasurableSet[X.exterior Λ]
       {η : X | ∀ k ∉ Λ, η.val k = ω k} := by
   have hBeq : {η : X | ∀ k ∉ Λ, η.val k = ω k} =
       ⋂ k, {η : X | k ∉ Λ → η.val k = ω k} := by
@@ -259,7 +259,7 @@ theorem measurableSet_exterior_setOf_forall_notMem_eq [Countable I]
         (fun η : X ↦ η.val k) ⁻¹' {ω k} := by
       ext η; simp [hk]
     rw [hset]
-    exact Subshift.measurable_apply_exterior (X := X) (by simpa using hk)
+    exact Subshift.measurable_apply_exterior (X := X) hk
       (measurableSet_singleton (ω k))
 
 
