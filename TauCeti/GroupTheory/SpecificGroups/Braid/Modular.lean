@@ -130,10 +130,8 @@ theorem ker_modularHom : modularHom.ker = Subgroup.zpowers (halfTwistThree ^ 4) 
       exact mul_left_cancel hprod
   refine le_antisymm ?_ (Subgroup.zpowers_le.mpr ?_)
   · rw [← QuotientGroup.ker_mk' K]
-    intro b hb
-    have hb' : b ∈ (f.comp modularHom).ker := by
-      rw [MonoidHom.mem_ker, MonoidHom.comp_apply, MonoidHom.mem_ker.mp hb, map_one]
-    rwa [heq] at hb'
+    have h := MonoidHom.ker_le_comap modularHom f.ker
+    rwa [MonoidHom.comap_ker, heq] at h
   · rw [MonoidHom.mem_ker, h4, map_pow, modularHom_halfTwistThree_sq, neg_one_sq]
 
 /-- The kernel of the modular representation is central in the braid group. -/
