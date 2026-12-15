@@ -290,24 +290,6 @@ theorem card_eq_card_of_bijective_quotient_idealLattice {δ : E}
         Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
     exact_mod_cast h_left.symm.trans (Finset.sum_comm.trans h_right)
 
-private theorem idealLattice_eq_pi :
-    W.idealLattice n =
-      Submodule.pi Set.univ fun _ : n ↦ (toFractionalIdeal W.α : Submodule (𝓞 E) E) := by
-  ext γ
-  simp only [W.mem_idealLattice, mem_piIntegralAdeles, W.finImage_def, Submodule.mem_pi,
-    Set.mem_univ, forall_const, FractionalIdeal.mem_coeToSubmodule, Pi.smul_apply, Units.smul_def,
-    smul_eq_mul, ← algebraMap_mem_finiteAdelicIdeal_iff, mem_finiteAdelicIdeal_iff W.α rfl]
-
-private theorem smul_idealLattice_eq_pi (c : E) :
-    c • W.idealLattice n =
-      Submodule.pi Set.univ fun _ : n ↦
-        ((FractionalIdeal.spanSingleton (𝓞 E)⁰ c * toFractionalIdeal W.α :
-          FractionalIdeal (𝓞 E)⁰ E) : Submodule (𝓞 E) E) := by
-  rw [W.idealLattice_eq_pi, ← SetLike.coe_set_eq, Submodule.coe_pointwise_smul,
-    Submodule.coe_pi, Submodule.coe_pi, Set.smul_set_univ_pi]
-  simp only [FractionalIdeal.coeToSubmodule_mul, FractionalIdeal.coeToSubmodule_spanSingleton,
-    Submodule.span_singleton_mul, Submodule.coe_pointwise_smul, Pi.smul_def]
-
 /-- For `δ ∈ E` integral at every finite place with `δ * star δ = N ≠ 0`, the quotient
 `δ⁻¹ 𝔞₀ⁿ / 𝔞₀ⁿ` has order `N ^ #(InfinitePlace E × n)`. -/
 theorem relIndex_idealLattice_inv_smul {δ : E} {N : ℕ}

@@ -102,7 +102,10 @@ theorem quotientLift_add {M : Type*} [CommMonoid M] (ψ χ : AddChar A M) (H : A
 /-- **Orthogonality over an arbitrary system of coset representatives.** For an additive character
 `ψ` into a semiring with right cancellation by nonzero elements (`IsRightCancelMulZero`), trivial
 on the subgroup `H`, and any finite family `y : ι → A` whose composition with `QuotientAddGroup.mk`
-is bijective, the sum of `ψ (y i)` equals `#ι` if `ψ = 0` and `0` otherwise. -/
+is bijective, the sum of `ψ (y i)` equals `#ι` if `ψ = 0` and `0` otherwise.
+
+Generalizes Mathlib's `AddChar.sum_eq_ite` by transporting translation on `A ⧸ H` through the
+representative bijection `Equiv.ofBijective _ hy`. -/
 theorem sum_eq_ite_of_bijective_quotient {R ι : Type*} [Semiring R] [IsRightCancelMulZero R]
     [Fintype ι] (ψ : AddChar A R) (H : AddSubgroup A) (hψ : ∀ h ∈ H, ψ h = 1) {y : ι → A}
     (hy : Function.Bijective (QuotientAddGroup.mk (s := H) ∘ y)) [Decidable (ψ = 0)] :
