@@ -13,8 +13,8 @@ import Mathlib.MeasureTheory.Integral.Lebesgue.DominatedConvergence
 /-!
 # Truncated moments and norm cutoffs
 
-The unit cutoff of an almost everywhere measurable real variable is in every `Lp` space of a
-finite measure (`AEMeasurable.memLp_truncOne_comp`).
+Truncating an almost everywhere measurable real variable at any real level gives a function
+in every `Lp` space of a finite measure (`AEMeasurable.memLp_truncate_comp`).
 
 For a real square-integrable function `X` and a level `ε`, the truncated square
 `X ^ 2 𝟙{ε ≤ |X|}` is integrable (`MeasureTheory.MemLp.integrable_indicator_sq`), and on a
@@ -259,10 +259,14 @@ end MeasureTheory
 
 open MeasureTheory
 
-/-- The truncation `Real.truncOne ∘ X` of an almost everywhere measurable variable is in every
-`Lp` space of a finite measure; in particular it is integrable and square-integrable. -/
-theorem AEMeasurable.memLp_truncOne_comp {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
-    [IsFiniteMeasure μ] {X : Ω → ℝ} (hX : AEMeasurable X μ) (p : ℝ≥0∞) :
-    MemLp (fun ω ↦ Real.truncOne (X ω)) p μ :=
-  MemLp.of_bound (Real.measurable_truncOne.comp_aemeasurable hX).aestronglyMeasurable 1
-    (ae_of_all _ fun ω ↦ by simpa only [Real.norm_eq_abs] using Real.abs_truncOne_le_one (X ω))
+/-- The truncation `Real.truncate c ∘ X` of an almost everywhere measurable variable is in every
+`Lp` space of a finite measure, in particular it is integrable and square-integrable. -/
+theorem AEMeasurable.memLp_truncate_comp {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+    [IsFiniteMeasure μ] {X : Ω → ℝ} (hX : AEMeasurable X μ) (c : ℝ) (p : ℝ≥0∞) :
+    MemLp (fun ω ↦ Real.truncate c (X ω)) p μ := by
+  refine MemLp.of_bound ((Real.measurable_truncate c).comp_aemeasurable hX).aestronglyMeasurable
+    |c| (ae_of_all _ fun ω ↦ ?_)
+  rw [Real.norm_eq_abs, Real.truncate_apply]
+  split_ifs with h
+  · exact h.trans (le_abs_self c)
+  · simp

@@ -92,6 +92,8 @@ over `E` into linear factors.
   `Matrix.injective_rootEnumeration_charpoly_map`: the chosen numbering of the roots of the image
   of `χ_A` in a field where that image splits lists them, and is injective when that image is
   separable.
+* `Matrix.isRoot_charpoly_map_rootEnumeration`: those numbered roots are roots of the
+  characteristic polynomial of the image of `A`.
 * `Matrix.coeff_charpolyRev_eq_esymm_roots_charpoly_of_splits`: Vieta's formula for
   `det (1 - X A)`, whose `r`-th coefficient is `(-1) ^ r` times the `r`-th elementary symmetric
   function of the characteristic roots.
@@ -371,6 +373,16 @@ theorem injective_rootEnumeration_charpoly_map {φ : R →+* K} {A : Matrix n n 
     Function.Injective ((A.charpoly.map φ).rootEnumeration K n) :=
   (isRootEnumeration_rootEnumeration_charpoly_map hs).injective_iff_nodup_roots.2
     (by simpa using nodup_roots hA)
+
+/-- The numbered roots `Polynomial.rootEnumeration` of the image under `φ` of the characteristic
+polynomial of `A` are roots of the characteristic polynomial of `A.map φ`, when that image
+splits. -/
+theorem isRoot_charpoly_map_rootEnumeration {φ : R →+* K} {A : Matrix n n R}
+    (hs : (A.charpoly.map φ).Splits) (i : n) :
+    (A.map φ).charpoly.IsRoot ((A.charpoly.map φ).rootEnumeration K n i) := by
+  have h := (isRootEnumeration_rootEnumeration_charpoly_map hs).aeval_eq_zero i
+  rw [charpoly_map]
+  simpa [Polynomial.aeval_def] using h
 
 /-- **Invertibility of `p(A)`, read on the roots.** For a ring homomorphism `φ` from a field to a
 field in which the image under `φ` of the characteristic polynomial of `A` splits, `p(A)` is

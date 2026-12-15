@@ -252,7 +252,8 @@ theorem apply_eq_inChartAt_mvfderiv (φ : RoughForm I M F k) {α x : M}
   rw [← hpull, mpullback_apply]
   refine (ContinuousAlternatingMap.compContinuousLinearMap_apply _ _ _).trans
     (congrArg (φ.inChartAt α (extChartAt I α x)) (funext fun i ↦ ?_))
-  rw [Function.comp_apply, ContinuousLinearEquiv.coe_coe, mvfderiv_apply_eq_mfderiv_apply,
+  rw [Function.comp_apply, ContinuousLinearEquiv.coe_coe,
+    mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
     NormedSpace.fromTangentSpace_apply]
 
 end TauCeti.RoughForm

@@ -13,7 +13,7 @@ import TauCeti.Analysis.Convolution.CompactSupport
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Convolution
 import TauCeti.Analysis.PDE.Regularity.Hessian.Poisson
-import TauCeti.Analysis.Sobolev.WeakDeriv.Convolution
+import TauCeti.Analysis.Sobolev.WeakDeriv.Convolution.Basic
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 
 /-!

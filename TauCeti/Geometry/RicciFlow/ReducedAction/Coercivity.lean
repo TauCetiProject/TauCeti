@@ -9,6 +9,7 @@ public import TauCeti.Geometry.RicciFlow.ReducedAction.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Energy
 public import Mathlib.Topology.UniformSpace.UniformConvergence
 public import Mathlib.Topology.MetricSpace.Holder
+import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Distance.Energy
 import TauCeti.Topology.ContinuousMap.Ascoli
 import TauCeti.Topology.MetricSpace.Holder
@@ -45,27 +46,12 @@ namespace TauCeti.Manifold
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  {M : Type*} [PseudoMetricSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+  {M : Type*} [PseudoEMetricSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
   [IsRiemannianManifold I M]
   {g : ℝ → ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x)}
   [T2Space M]
-
-omit [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-  [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] [IsRiemannianManifold I M] in
-/-- A lower bound for scalar curvature bounds the square-time scalar potential on a
-compact interval. Only the scalar values along the specified path enter the estimate. -/
-private theorem neg_two_mul_max_sq_mul_le_two_mul_sq_mul_scalarCurvature
-    {α : ℝ → M} {a b T K s : ℝ} (hK : 0 ≤ K) (hs : s ∈ Icc a b)
-    (hR : -K ≤ (g (T - s ^ 2)).scalarCurvature (α s)) :
-    -(2 * max (a ^ 2) (b ^ 2) * K) ≤ 2 * s ^ 2 * (g (T - s ^ 2)).scalarCurvature (α s) := by
-  have hsq : s ^ 2 ≤ max (a ^ 2) (b ^ 2) := by
-    have h := pow_le_pow_left₀ (abs_nonneg s) (abs_le_max_abs_abs hs.1 hs.2) 2
-    simpa only [max_pow_of_nonneg (abs_nonneg a) (abs_nonneg b), sq_abs] using h
-  have h₁ := mul_le_mul_of_nonneg_left hR (by positivity : 0 ≤ 2 * s ^ 2)
-  have h₂ := mul_le_mul_of_nonneg_right hsq hK
-  nlinarith
 
 omit [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
   [IsRiemannianManifold I M] in
@@ -73,7 +59,7 @@ omit [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
 reference kinetic density integrable and gives a curvature-corrected reference-energy bound. -/
 theorem intervalIntegrable_sq_norm_curveVelocity_and_energy_le_of_kinetic_comparison
     {α : ℝ → M} {a b T K Q : ℝ}
-    (hab : a ≤ b) (hK : 0 ≤ K) (hQ : 0 ≤ Q)
+    (hab : a ≤ b) (hQ : 0 ≤ Q)
     (hL : IntervalIntegrable (fun s ↦ (g (T - s ^ 2)).inner (α s)
       (curveVelocity I α s) (curveVelocity I α s) / 2 +
       2 * s ^ 2 * (g (T - s ^ 2)).scalarCurvature (α s)) volume a b)
@@ -85,22 +71,23 @@ theorem intervalIntegrable_sq_norm_curveVelocity_and_energy_le_of_kinetic_compar
       (volume.restrict (uIoc a b))) :
     IntervalIntegrable (fun s ↦ ‖curveVelocity I α s‖ ^ 2) volume a b ∧
       energy I α a b ≤ Q *
-        (regularizedReducedAction I g T α a b + 2 * max (a ^ 2) (b ^ 2) * K * (b - a)) := by
+        (regularizedReducedAction I g T α a b + 2 * K * (b ^ 3 - a ^ 3) / 3) := by
   let L : ℝ → ℝ := fun s ↦ (g (T - s ^ 2)).inner (α s)
     (curveVelocity I α s) (curveVelocity I α s) / 2 +
     2 * s ^ 2 * (g (T - s ^ 2)).scalarCurvature (α s)
-  let B := 2 * max (a ^ 2) (b ^ 2) * K
+  let P (s : ℝ) := 2 * (-K) * s ^ 2
   have hLint : IntervalIntegrable L volume a b := hL
-  have hmajor : IntervalIntegrable (fun s ↦ (2 * Q) * (L s + B)) volume a b :=
-    (hLint.add intervalIntegrable_const).const_mul _
+  have hP : IntervalIntegrable P volume a b :=
+    (intervalIntegral.intervalIntegrable_pow 2).const_mul _
+  have hmajor : IntervalIntegrable (fun s ↦ (2 * Q) * (L s - P s)) volume a b :=
+    (hLint.sub hP).const_mul _
   have hbound : ∀ᵐ s ∂(volume.restrict (Ioo a b)),
-      ‖curveVelocity I α s‖ ^ 2 ≤ (2 * Q) * (L s + B) := by
-    filter_upwards [ae_restrict_mem measurableSet_Ioo, hR, hcompare] with s hs hRs hcomp
-    have hpot := neg_two_mul_max_sq_mul_le_two_mul_sq_mul_scalarCurvature hK
-      (Ioo_subset_Icc_self hs) hRs
+      ‖curveVelocity I α s‖ ^ 2 ≤ (2 * Q) * (L s - P s) := by
+    filter_upwards [hR, hcompare] with s hRs hcomp
+    have hpot := mul_le_mul_of_nonneg_left hRs (by positivity : 0 ≤ 2 * s ^ 2)
     have hnonneg : 0 ≤ 2 * Q := by positivity
     have hscaled := mul_le_mul_of_nonneg_left hpot hnonneg
-    dsimp only [L, B]
+    dsimp only [L, P]
     nlinarith only [hcomp, hscaled]
   have hE : IntervalIntegrable (fun s ↦ ‖curveVelocity I α s‖ ^ 2) volume a b := by
     apply hmajor.mono_fun' hmeas
@@ -111,12 +98,11 @@ theorem intervalIntegrable_sq_norm_curveVelocity_and_energy_le_of_kinetic_compar
     (by rwa [← restrict_Ioo_eq_restrict_Icc])
   have haction : regularizedReducedAction I g T α a b = ∫ s in a..b, L s :=
     regularizedReducedAction_def I g T α a b
-  rw [intervalIntegral.integral_const_mul,
-    intervalIntegral.integral_add hLint intervalIntegrable_const, ← haction,
-    intervalIntegral.integral_const, smul_eq_mul] at href
+  rw [intervalIntegral.integral_const_mul, intervalIntegral.integral_sub hLint hP,
+    ← haction] at href
+  norm_num only [P, intervalIntegral.integral_const_mul, integral_pow, mul_div_assoc] at href
   refine ⟨hE, ?_⟩
   rw [energy_def]
-  dsimp only [B] at href
   nlinarith only [href]
 
 /-- A reduced-action bound with integrable density, lower scalar curvature and a reference metric
@@ -145,13 +131,21 @@ theorem holderOnWith_of_regularizedReducedAction_le {α : ℝ → M} {a b T K Q 
     exact hnorm.aestronglyMeasurable measurableSet_Ioo
   obtain ⟨hE, hbound⟩ :=
     intervalIntegrable_sq_norm_curveVelocity_and_energy_le_of_kinetic_comparison
-      hab (le_max_right K 0) (le_max_right Q 0)
+      hab (le_max_right Q 0)
       hL (hR.mono fun _ hs ↦ (neg_le_neg (le_max_left K 0)).trans hs)
       (hcompare.mono fun s hs ↦ hs.trans
         (mul_le_mul_of_nonneg_right (le_max_left Q 0)
           ((g (T - s ^ 2)).toRiemannianMetric.inner_self_nonneg _ _))) hmeas
+  have hsum : a ^ 2 + a * b + b ^ 2 ≤ 3 * max (a ^ 2) (b ^ 2) := by
+    nlinarith only [sq_nonneg (a - b), le_max_left (a ^ 2) (b ^ 2), le_max_right (a ^ 2) (b ^ 2)]
+  have hpoly : (b ^ 3 - a ^ 3) / 3 ≤ max (a ^ 2) (b ^ 2) * (b - a) := by
+    nlinarith only [mul_le_mul_of_nonneg_right hsum (sub_nonneg.mpr hab)]
+  have hcurv := mul_le_mul_of_nonneg_left hpoly (by positivity : 0 ≤ 2 * max K 0)
+  have htotal : regularizedReducedAction I g T α a b + 2 * max K 0 * (b ^ 3 - a ^ 3) / 3 ≤
+      A + 2 * max (a ^ 2) (b ^ 2) * max K 0 * (b - a) := by
+    linarith only [hA, hcurv]
   exact TauCeti.IsRiemannianManifold.holderOnWith_of_two_mul_energy_le hα hreg hE
-    (by nlinarith [mul_le_mul_of_nonneg_left hA (le_max_right Q 0)])
+    (by linarith only [hbound, mul_le_mul_of_nonneg_left htotal (le_max_right Q 0)])
 
 end TauCeti.Manifold
 

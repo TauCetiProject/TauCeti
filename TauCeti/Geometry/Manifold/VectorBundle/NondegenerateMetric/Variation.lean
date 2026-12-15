@@ -340,7 +340,7 @@ theorem mdifferentiable_variation (p : P) (u : TangentSpace IP p) :
         (E := fun z : M ↦ TangentSpace I z →L[ℝ] TangentSpace I z →L[ℝ] ℝ)
         y (g.variation p u y)) := by
   intro x
-  rw [mdifferentiableAt_section]
+  rw [mdifferentiableAt_section_iff]
   let e := trivializationAt (E →L[ℝ] E →L[ℝ] ℝ)
     (fun z : M ↦ TangentSpace I z →L[ℝ] TangentSpace I z →L[ℝ] ℝ) x
   let f : P → M → E →L[ℝ] E →L[ℝ] ℝ := fun p y ↦ g.metricInTrivialization x (p, y)
@@ -432,7 +432,8 @@ theorem hasDerivAt_mvfderiv_metric_apply_apply_comp {c : ℝ → P} {t : ℝ} {x
       hslice.mdifferentiableAt (by simp [minSmoothness_of_isRCLikeNormedField])
     have hcomp := (hasDerivAt_comp_curve hp (hasMFDerivAt_curveVelocity hc)).unique
       (g.hasDerivAt_apply_apply_comp hc y (V y) (W y))
-    rw [curveVelocity_apply, mvfderiv_apply_eq_mfderiv_apply] at hcomp
+    rw [curveVelocity_apply, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+      NormedSpace.fromTangentSpace_apply] at hcomp
     exact hcomp
   simp only [metric_apply]
   exact hmix.congr_deriv (congrArg (fun L : E →L[ℝ] ℝ ↦ L u) heq.mvfderiv_eq)

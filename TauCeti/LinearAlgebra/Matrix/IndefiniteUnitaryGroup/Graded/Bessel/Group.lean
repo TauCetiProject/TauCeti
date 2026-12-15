@@ -9,6 +9,7 @@ public import Mathlib.Topology.Algebra.Monoid
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.Basic
+public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.Grading
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Block
 
 /-!
@@ -57,11 +58,14 @@ raises the grade by at least `0` (`TauCeti.raisesDegree_of_mem_gradedBesselGroup
 column indexed by `X`, `J g` vanishes along the string vectors of grade `≥ 0`
 (`TauCeti.gradedGram_mul_apply_inr_inl_eq_zero_of_mem_gradedBesselGroup`).
 
-For a string of odd length, `U` is the unipotent Bessel group `TauCeti.besselU` of the split form,
-read through the reordering `TauCeti.gradedSplitEquiv`
-(`TauCeti.mem_gradedUnipotent_iff_blockUnitriangular_reindex`). All objects are defined over any
-commutative ring with involution, so that for a hermitian space over a CM field `E` graded by `J`
-they give the subgroups of its points over any `E`-algebra with involution, such as the adeles.
+For a string of odd length, `(TauCeti.splitGramGrading X ϱ N).unitaryGroupEquiv` reindexes the
+split unitary group onto the graded unitary group along `TauCeti.gradedSplitEquiv`, identifying
+the unipotent Bessel group `TauCeti.besselU` of the split form with `U`
+(`TauCeti.mem_gradedUnipotent_iff_blockUnitriangular_reindex`,
+`TauCeti.splitGramGrading_unitaryGroupEquiv_mem_gradedUnipotent_iff`). Except where noted, all
+objects are defined over any commutative ring with involution, so that for a hermitian space over
+a CM field `E` graded by `J` they give the subgroups of its points over any `E`-algebra with
+involution, such as the adeles.
 
 Reduction of matrix entries along a ring map preserves the factorization when the source
 parameter `N` is left-regular. The two images still intersect trivially since the unipotent
@@ -95,7 +99,9 @@ of the two factors (the group orders for finite images, with `Nat.card` zero for
 * `TauCeti.continuous_gradedBesselProj`: the projection is continuous.
 * `TauCeti.raisesDegree_of_mem_gradedBesselGroup`: an element of the Bessel group raises the
   grade by at least `0`.
-* `TauCeti.mem_gradedUnipotent_iff_blockUnitriangular_reindex`: the comparison with `besselU`.
+* `TauCeti.mem_gradedUnipotent_iff_blockUnitriangular_reindex`,
+  `TauCeti.splitGramGrading_unitaryGroupEquiv_mem_gradedUnipotent_iff`: the comparison with
+  `besselU`.
 * `TauCeti.gradedUnipotentFiltration_two`: for a string of odd length, `U^{≥2} = U`.
 * `TauCeti.mul_mul_inv_mem_gradedUnipotentFiltration`,
   `TauCeti.gradedInclusion_mul_mul_inv_mem_gradedUnipotentFiltration`: conjugation by isometries
@@ -204,6 +210,42 @@ theorem mem_gradedUnipotent_iff_blockUnitriangular_reindex {ϱ : ℕ}
       rw [h0, one_apply_ne (by rintro rfl; exact hlt.false)]
     · have h1 := h.apply_of_eq heq.symm
       simpa only [reindex_apply, submatrix_apply, Equiv.symm_apply_apply, hone] using h1
+
+/-- Under `(splitGramGrading X ϱ N).unitaryGroupEquiv`, `besselU` corresponds to
+`gradedUnipotent`. -/
+theorem splitGramGrading_unitaryGroupEquiv_mem_gradedUnipotent_iff {ϱ : ℕ}
+    {u : unitaryGroupOf (splitGram ϱ (middleGram (κ := X) N))} :
+    (splitGramGrading X ϱ N).unitaryGroupEquiv u ∈ gradedUnipotent X (2 * ϱ + 1) N ↔
+      u ∈ besselU ϱ (middleGram (κ := X) N) := by
+  rw [mem_gradedUnipotent_iff_blockUnitriangular_reindex, mem_besselU]
+  simp [Matrix.reindex_apply, Matrix.submatrix_submatrix]
+
+/-- Under `(splitGramGrading X ϱ N).unitaryGroupEquiv.symm`, `gradedUnipotent` corresponds to
+`besselU`. -/
+theorem splitGramGrading_unitaryGroupEquiv_symm_mem_besselU_iff {ϱ : ℕ}
+    {g : unitaryGroupOf (gradedGram X (2 * ϱ + 1) N)} :
+    (splitGramGrading X ϱ N).unitaryGroupEquiv.symm g ∈ besselU ϱ (middleGram (κ := X) N) ↔
+      g ∈ gradedUnipotent X (2 * ϱ + 1) N := by
+  rw [← splitGramGrading_unitaryGroupEquiv_mem_gradedUnipotent_iff, MulEquiv.apply_symm_apply]
+
+/-- Change coefficients in the graded unipotent group along an involution-preserving ring map. -/
+def gradedUnipotent.map {S : Type*} [CommRing S] [StarRing S]
+    (f : R →+* S) (hf : ∀ a, f (star a) = star (f a)) :
+    gradedUnipotent X s N →* gradedUnipotent X s (f N) where
+  toFun g := ⟨⟨GeneralLinearGroup.map f g.val.val, by
+    simpa only [gradedGram_map] using map_mem_unitaryGroupOf hf g.val.property⟩,
+    mem_gradedUnipotent_iff_blockUnitriangular.2 <| by
+      rw [GeneralLinearGroup.val_map_apply]
+      exact (mem_gradedUnipotent_iff_blockUnitriangular.1 g.property).map f⟩
+  map_one' := Subtype.ext (Subtype.ext (map_one _))
+  map_mul' _ _ := Subtype.ext (Subtype.ext (map_mul _ _ _))
+
+/-- On matrices, base change in the graded unipotent group acts entrywise. -/
+@[simp]
+theorem gradedUnipotent.val_map_apply {S : Type*} [CommRing S] [StarRing S]
+    (f : R →+* S) (hf : ∀ a, f (star a) = star (f a)) (g : gradedUnipotent X s N) :
+    ((gradedUnipotent.map f hf g).val.val : Matrix _ _ S) = g.val.val.val.map f :=
+  GeneralLinearGroup.val_map_apply _ _
 
 /-! ### The degree filtration of the unipotent group -/
 
@@ -725,6 +767,30 @@ theorem continuous_gradedBesselProj [TopologicalSpace R] :
         Matrix (X ⊕ Fin s) (X ⊕ Fin s) R) :=
     Units.continuous_val.comp (continuous_subtypeVal.comp continuous_subtypeVal)
   exact h.matrix_submatrix Sum.inl Sum.inl
+
+/-- An element of the Bessel group changes the column of the `i`-th frame index only in the rows
+of earlier frame indices: every other entry of `g - 1` in that column vanishes. A row of grade at
+most that of the column is fixed by the definition of the group, and a string row of larger grade
+is an earlier frame index. -/
+theorem gradedBesselGroup.sub_one_apply_gradedBesselFrameIndex_eq_zero
+    {g : unitaryGroupOf (gradedGram X s N)} (hg : g ∈ gradedBesselGroup X s N)
+    {i : Fin ((s + 1) / 2)} {a : X ⊕ Fin s}
+    (ha : a ∉ (Finset.Iio i).map (gradedBesselFrameIndex X s)) :
+    (((g : GL (X ⊕ Fin s) R) : Matrix (X ⊕ Fin s) (X ⊕ Fin s) R) - 1) a
+      (gradedBesselFrameIndex X s i) = 0 := by
+  rw [Matrix.sub_apply, sub_eq_zero, gradedBesselFrameIndex_apply]
+  have hi : 0 ≤ gradedGrade X s (.inr (i.castLE (by omega))) := by
+    rw [← gradedBesselFrameIndex_apply, gradedGrade_gradedBesselFrameIndex]
+    have := i.isLt
+    omega
+  refine mem_gradedBesselGroup_iff.mp hg _ _ hi ?_
+  rcases a with a | b
+  · simpa only [gradedGrade_inl] using hi
+  · by_contra! hlt
+    have hbi : b.val < i.val := by
+      simp only [gradedGrade_inr, Fin.val_castLE] at hlt
+      omega
+    exact ha (Finset.mem_map.mpr ⟨⟨b, hbi.trans i.isLt⟩, Finset.mem_Iio.mpr hbi, by simp⟩)
 
 end TauCeti
 

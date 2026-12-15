@@ -84,7 +84,7 @@ theorem compression_star_mul_sub_star_mul_apply (i j : n) :
   -- `(φ(T)⋆φ(T))ᵢⱼ = Σₖ ⟪T eᵢ, eₖ⟫ ⟪eₖ, T eⱼ⟫ = ⟪T eᵢ, P T eⱼ⟫`.
   have hsum : ∑ k, star ⟪(b k : H), T (b i)⟫_ℂ * ⟪(b k : H), T (b j)⟫_ℂ =
       ⟪T (b i), K.starProjection (T (b j))⟫_ℂ := by
-    simp [b.starProjection_eq_sum_rankOne, mul_comm]
+    simp [b.starProjection_eq_sum_rankOne, inner_sum, inner_smul_right, mul_comm]
   -- `⟪Q x, Q y⟫ = ⟪x, Q y⟫ = ⟪x, y⟫ - ⟪x, P y⟫`.
   have hQ (x y : H) : ⟪Kᗮ.starProjection x, Kᗮ.starProjection y⟫_ℂ =
       ⟪x, y⟫_ℂ - ⟪x, K.starProjection y⟫_ℂ := by
@@ -142,7 +142,8 @@ theorem normDefect_compression :
     simp only [hW, ContinuousLinearMap.comp_apply, hVsingle, mul_apply_eq_comp]
   -- `‖W‖ = ‖Q T P‖`, as `V` is an isometry onto `K`.
   have hWnorm : ‖W‖ = ‖Kᗮ.starProjection * T * K.starProjection‖ := by
-    rw [hW, hV, ← comp_assoc, opNorm_comp_linearIsometryEquiv, K.opNorm_comp_subtypeL, ← mul_def]
+    rw [hW, hV, ← comp_assoc, opNorm_comp_linearIsometryEquiv,
+      ← K.norm_comp_starProjection_eq_norm_comp_subtypeL, ← mul_def]
   rw [normDefect_def, hdefect, ← CStarMatrix.norm_toEuclideanCLM, StarAlgEquiv.apply_symm_apply,
     norm_adjoint_comp_self, hWnorm, sq]
 

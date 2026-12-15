@@ -34,7 +34,8 @@ between its source in `TotalSpace F E` and its target `e.baseSet ×ˢ univ` in `
 `C^n` local diffeomorphism in both directions. A trivialization over the whole base which is
 `C^n` with `C^n` partial inverse is a `C^n` diffeomorphism of the total space onto `B × F`.
 Read back through such a trivialization, a `C^n` family of vectors of the model fibre is a `C^n`
-section.
+section. The matrix of a fibre map in two trivializations is that map conjugated by the frames of
+the trivializations.
 
 ## Main results
 
@@ -61,8 +62,10 @@ section.
   base, with `C^n` partial inverse, as a `C^n` diffeomorphism `TotalSpace F E ≃ B × F`.
 * `Bundle.Trivialization.contMDiffOn_section_symm`: a `C^n` family of vectors of the model fibre,
   read through an atlas trivialization, is a `C^n` section over its base set;
-  `Bundle.Trivialization.contMDiff_section_symmL`: extended by zero, it is a global `C^n` section
-  when the family is supported in the base set.
+  `TauCeti.Manifold.contMDiffOn_symm_baseSet` and
+  `TauCeti.Manifold.mdifferentiableAt_symm_of_mem_baseSet` are the special cases for a constant
+  model vector, and `Bundle.Trivialization.contMDiff_section_symmL` extends a family supported in
+  the base set by zero to a global `C^n` section.
 * `Bundle.Trivialization.contDiffOn_coordChangeL_comp_symm`: the bundle transition operator
   composed with an inverse extended chart is `C^n` on subsets of the chart target whose
   inverse-chart images lie in both trivialization base sets.
@@ -78,6 +81,9 @@ section.
   continuous map that are `C^n` in the frames are continuous in the frames.
 * `TauCeti.exists_mem_maximalAtlas_source_subset_baseSet`: a chart of the maximal atlas at a
   point over which two fibre bundles are trivial.
+* `Bundle.Trivialization.arrowCongr_eq_comp_continuousLinearEquivAt_trans`: the matrix of a fibre
+  map in two trivializations, read through identifications of the model fibres, is the map
+  conjugated by the frames `L ∘ tₓ` and `L' ∘ t'ₓ`.
 -/
 
 public noncomputable section
@@ -435,6 +441,34 @@ theorem contMDiff_section_symmL {u : B → F} (hu : ContMDiff IB 𝓘(𝕜, F) n
 
 end Bundle.Trivialization
 
+namespace TauCeti.Manifold
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+  {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+  {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
+  [∀ x, AddCommMonoid (V x)] [∀ x, Module 𝕜 (V x)] [∀ x, TopologicalSpace (V x)]
+  [FiberBundle F V] [VectorBundle 𝕜 F V]
+  {e : Trivialization F (π F V)} [MemTrivializationAtlas e]
+
+/-- The section with constant coordinates `v` in a trivialization `e` is `C^n` on the base set of
+`e`. -/
+theorem contMDiffOn_symm_baseSet {n : WithTop ℕ∞} [ContMDiffVectorBundle n F V I] (v : F) :
+    ContMDiffOn I (I.prod 𝓘(𝕜, F)) n (fun y ↦ TotalSpace.mk' F y (e.symm y v)) e.baseSet :=
+  e.contMDiffOn_section_symm subset_rfl contMDiffOn_const
+
+/-- The section with constant coordinates `v` in a trivialization `e` is differentiable at each
+point of the base set of `e`. -/
+theorem mdifferentiableAt_symm_of_mem_baseSet [ContMDiffVectorBundle 1 F V I] (v : F) {x : M}
+    (hx : x ∈ e.baseSet) :
+    MDifferentiableAt I (I.prod 𝓘(𝕜, F)) (fun y ↦ TotalSpace.mk' F y (e.symm y v)) x :=
+  ((contMDiffOn_symm_baseSet (n := 1) v).contMDiffAt (e.open_baseSet.mem_nhds hx)).mdifferentiableAt
+    one_ne_zero
+
+end TauCeti.Manifold
+
 namespace Bundle.Trivialization
 
 open Set
@@ -576,6 +610,33 @@ theorem contMDiffOn_scalarCoordChange {n : ℕ∞ω}
   exact h.congr fun x _ ↦ by
     simpa only [Function.comp_apply, ContinuousLinearEquiv.coe_coe] using
       e.scalarCoordChange_def e' q q' x
+
+end Bundle.Trivialization
+
+namespace Bundle.Trivialization
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] {B : Type*} [TopologicalSpace B]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+  {E : B → Type*} [TopologicalSpace (TotalSpace F E)] [∀ x, NormedAddCommGroup (E x)]
+  [∀ x, NormedSpace 𝕜 (E x)] [FiberBundle F E] [VectorBundle 𝕜 F E]
+
+/-- **A fibre map read in two frames.** At a point `x` of the base sets of trivializations `t` of
+`E` and `t'` of `E'`, let `A v = t'ₓ (a (tₓ⁻¹ v))` be the matrix of a map `a : E_x → E'_x`. Read
+through identifications `L`, `L'` of the model fibres, it is `a` conjugated by the frames
+`T = L ∘ tₓ` and `T' = L' ∘ t'ₓ`: `L' A L⁻¹ = T' a T⁻¹`. -/
+theorem arrowCongr_eq_comp_continuousLinearEquivAt_trans (t : Trivialization F (π F E))
+    [MemTrivializationAtlas t] {F' : Type*} [NormedAddCommGroup F'] [NormedSpace 𝕜 F']
+    {E' : B → Type*} [TopologicalSpace (TotalSpace F' E')] [∀ x, NormedAddCommGroup (E' x)]
+    [∀ x, NormedSpace 𝕜 (E' x)] [FiberBundle F' E'] [VectorBundle 𝕜 F' E']
+    (t' : Trivialization F' (π F' E')) [MemTrivializationAtlas t'] {x : B} (hx : x ∈ t.baseSet)
+    (hx' : x ∈ t'.baseSet) {G G' : Type*} [NormedAddCommGroup G] [NormedSpace 𝕜 G]
+    [NormedAddCommGroup G'] [NormedSpace 𝕜 G'] (L : F ≃L[𝕜] G) (L' : F' ≃L[𝕜] G')
+    {A : F →L[𝕜] F'} {a : E x →L[𝕜] E' x}
+    (hA : ∀ v, A v = t'.continuousLinearMapAt 𝕜 x (a (t.symm x v))) :
+    L.arrowCongr L' A = ((t'.continuousLinearEquivAt 𝕜 x hx').trans L' : E' x →L[𝕜] G') ∘L a ∘L
+      (((t.continuousLinearEquivAt 𝕜 x hx).trans L).symm : G →L[𝕜] E x) := by
+  ext1 w
+  simp [ContinuousLinearEquiv.arrowCongr_apply, hA, Trivialization.coe_linearMapAt_of_mem t' hx']
 
 end Bundle.Trivialization
 

@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.PDE.Regularity.Boundary.SecondDerivatives
 import TauCeti.Analysis.Holder.MeanValue
 import TauCeti.Analysis.InnerProductSpace.HalfSpace
-import TauCeti.Analysis.Sobolev.W1p.LipschitzRepresentative
+import TauCeti.Analysis.Sobolev.W1p.Lipschitz.Representative
 import TauCeti.Analysis.Sobolev.WeakDeriv.ContinuousRepresentative
 
 /-!

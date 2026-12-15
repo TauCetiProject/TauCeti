@@ -72,7 +72,7 @@ of the labeled interval is a sphere. The points over the endpoints `0` and `a` h
 orders `m 0` and `m 1`; such a point is a cone point when its label is greater than `1`. The
 homeomorphism with `ℂP¹` is only topological: for labels other than `1` the quotient is not the
 smooth manifold `ℂP¹`. For orbifold charts on the weighted ellipsoid quotient, see
-`TauCeti.Geometry.Toric.WeightedCircle.Slice`.
+`TauCeti.Geometry.Toric.WeightedCircle.Slice.Basic`.
 
 ## Main results
 

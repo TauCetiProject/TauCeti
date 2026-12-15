@@ -83,7 +83,8 @@ variable (R M) in
 the even part of `⋀ M`, those with constant term zero. -/
 def evenAugmentationIdeal : Ideal (CliffordAlgebra.even (0 : QuadraticForm R M)) :=
   RingHom.ker ((algebraMapInv : ExteriorAlgebra R M →ₐ[R] R).comp
-    (CliffordAlgebra.even (0 : QuadraticForm R M)).val)
+    (CliffordAlgebra.even (0 : QuadraticForm R M)).val :
+      CliffordAlgebra.even (0 : QuadraticForm R M) →+* R)
 
 @[simp]
 theorem mem_evenAugmentationIdeal_iff {x : CliffordAlgebra.even (0 : QuadraticForm R M)} :

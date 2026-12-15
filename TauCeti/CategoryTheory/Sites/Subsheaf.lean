@@ -8,15 +8,18 @@ module
 public import Mathlib.CategoryTheory.Sites.Subsheaf
 
 /-!
-# Membership in the sieve of a section and in a sheafified subfunctor
+# Membership in sheafified subfunctors and subsheaves
 
 For a subfunctor `G` of a presheaf `F`, Mathlib defines the sieve `G.sieveOfSection s` of arrows
 along which a section `s` lands in `G`, and the sheafification `G.sheafify J` as the sections whose
 sieve covers. This file records both definitions as membership lemmas, together with membership
-in the sieve of a section in a supremum of subfunctors.
+in the sieve of a section in a supremum of subfunctors. When both `F` and `G` are sheaves,
+membership in `G` can be checked after restricting along a covering singleton.
 -/
 
 public section
+
+open Opposite
 
 universe w v u
 
@@ -40,5 +43,18 @@ theorem mem_sieveOfSection_iSup_iff {ι : Sort*} {U : ι → Subfunctor F} {W : 
 theorem mem_sheafify_iff (J : GrothendieckTopology C) {U : Cᵒᵖ} (s : F.obj U) :
     s ∈ (G.sheafify J).obj U ↔ G.sieveOfSection s ∈ J (Opposite.unop U) :=
   Iff.rfl
+
+/-- A section belongs to a subsheaf if and only if its restriction along a covering
+singleton does. -/
+theorem mem_obj_iff_of_covering_singleton {J : GrothendieckTopology C} (hF : Presieve.IsSheaf J F)
+    (hG : Presieve.IsSheaf J G.toFunctor) {U V : C} (j : U ⟶ V)
+    (hj : Sieve.generate (Presieve.singleton j) ∈ J V) (s : F.obj (op V)) :
+    s ∈ G.obj (op V) ↔ F.map j.op s ∈ G.obj (op U) := by
+  refine ⟨fun h ↦ G.map j.op h, fun h ↦ (G.isSheaf_iff hF).mp hG _ s ?_⟩
+  apply J.superset_covering _ hj
+  rw [Sieve.generate_le_iff]
+  intro Y i hi
+  cases hi
+  exact h
 
 end CategoryTheory.Subfunctor

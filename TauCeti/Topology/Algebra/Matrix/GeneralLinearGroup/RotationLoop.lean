@@ -234,7 +234,8 @@ theorem not_homotopicRel_circleRotationLoop_const {k : ℕ} (hk : 2 ≤ k) :
   -- Lifting from `1`, the two homotopic paths lift to the Spin lift and to the constant path.
   have h := cov.liftPath_apply_one_eq_of_homotopicRel (homotopicRel_comp_spinLift n H) 1
     (by simp) (by simp)
-  rw [cov.liftPath_const, ← (cov.eq_liftPath_iff' _).2 ⟨rfl, (spinLift n).source⟩] at h
+  erw [cov.liftPath_const] at h
+  rw [← (cov.eq_liftPath_iff' _).2 ⟨rfl, (spinLift n).source⟩] at h
   exact spinGroup.negOne_ne_one _ _ ((spinLift n).target.symm.trans h)
 
 end TauCeti
