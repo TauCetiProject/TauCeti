@@ -78,11 +78,11 @@ theorem truncate_apply (c x : ℝ) : truncate c x = if |x| ≤ c then x else 0 :
   rw [truncate_apply, ite_eq_right h.not_ge]
 
 /-- Every truncation fixes zero. -/
-@[simp] theorem truncate_zero (c : ℝ) : truncate c 0 = 0 := by
+@[simp] theorem truncate_apply_zero (c : ℝ) : truncate c 0 = 0 := by
   simp [truncate_apply]
 
 /-- At level zero the truncation vanishes identically. -/
-@[simp] theorem truncate_zero_level : truncate 0 = 0 := by
+@[simp] theorem truncate_zero : truncate 0 = 0 := by
   ext x
   simp [truncate_apply]
 
