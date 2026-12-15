@@ -47,14 +47,13 @@ to the slices, `(i ∘ s)^* σ` on `X`.
   nondegenerate because the null directions of the level form are exactly the orbit directions of
   `G_c` (`ker_bilinFormAt_mpullback_coe_levelSubMulAction`), to which the slices are transverse.
 * **The reduced form.** The principal bundle `X × G_c` of the slice presentation stands in for
-  the orbit projection `Z → Z / G_c`: it projects to the objects `X`
-  (`TauCeti.sliceBundleProj`) and maps to the level by `(x, t) ↦ t⁻¹ • s x`
-  (`TauCeti.sliceBundleMap`), a local diffeomorphism whose fibres are the orbits of the arrows
-  (`TauCeti.isLocalDiffeomorph_sliceBundleMap`, `TauCeti.sliceBundleMap_eq_sliceBundleMap_iff`).
-  The form `(i ∘ s)^* σ` is the unique two-form on `X` whose pullback along the projection is the
-  pullback of the level form `i^* σ` along the map to the level, and it is symplectic and
-  invariant under the arrows
-  (`existsUnique_isSymplectic_mem_invariantForms_mpullback_sliceBundleProj_eq`). This is the
+  the orbit projection `Z → Z / G_c`: it projects to the objects `X` by the first projection and
+  maps to the level by `(x, t) ↦ t⁻¹ • s x` (`TauCeti.sliceBundleMap`), a local diffeomorphism
+  whose fibres are the orbits of the arrows (`TauCeti.isLocalDiffeomorph_sliceBundleMap`,
+  `TauCeti.sliceBundleMap_eq_sliceBundleMap_iff`). The form `(i ∘ s)^* σ` is the unique two-form
+  on `X` whose pullback along the first projection is the pullback of the level form `i^* σ` along
+  the map to the level, and it is symplectic and invariant under the arrows
+  (`existsUnique_isSymplectic_mem_invariantForms_mpullback_fst_eq`). This is the
   locally free counterpart of the Marsden–Weinstein–Meyer theorem
   (`existsUnique_isSymplectic_mpullback_quotientMk_eq_mpullback`), whose identity
   `π^* ω_red = i^* σ` it replaces when `G_c` acts with finite stabilizers.
@@ -72,7 +71,7 @@ presentation here glues all such charts at once, through all the arrows between 
 * `mpullback_mem_invariantForms_of_isLocalDiffeomorph_smul`: the level form on the slices is an
   invariant form of the slice presentation.
 * `isSymplectic_mpullback_of_isLocalDiffeomorph_smul`: it is symplectic.
-* `existsUnique_isSymplectic_mem_invariantForms_mpullback_sliceBundleProj_eq`: it is the unique
+* `existsUnique_isSymplectic_mem_invariantForms_mpullback_fst_eq`: it is the unique
   form on the slices whose pullback to the principal bundle of the presentation is the pullback of
   the level form.
 
@@ -259,10 +258,10 @@ theorem isSymplectic_mpullback_of_isLocalDiffeomorph_smul [CompleteSpace EX]
 `X` whose slice map `(g, x) ↦ g • s x` is a smooth local diffeomorphism `G_c × X → μ⁻¹(c)`. The
 principal bundle `X × G_c` of the slice presentation projects to the objects `X` and maps to the
 level by `(x, t) ↦ t⁻¹ • s x`. Then there is a unique two-form `η` on `X` whose pullback along the
-projection is the pullback of the level form `i^* σ` along the map to the level, for the inclusion
-`i` of the level, and it is a symplectic form and an invariant form of the slice presentation. It
-is `(i ∘ s)^* σ`. -/
-theorem existsUnique_isSymplectic_mem_invariantForms_mpullback_sliceBundleProj_eq
+first projection is the pullback of the level form `i^* σ` along the map to the level, for the
+inclusion `i` of the level, and it is a symplectic form and an invariant form of the slice
+presentation. It is `(i ∘ s)^* σ`. -/
+theorem existsUnique_isSymplectic_mem_invariantForms_mpullback_fst_eq
     [CompleteSpace EX] [BoundarylessManifold J X] (hσ : σ.IsSymplectic)
     (hG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
       (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ) :
@@ -290,11 +289,9 @@ theorem existsUnique_isSymplectic_mem_invariantForms_mpullback_sliceBundleProj_e
               hs.isLocalHomeomorph).contMDiff_chartedSpaceComap)
             (InducedCategory.contMDiff_target_of_isLocalDiffeomorph_smul hs) ℝ 2 ∧
           SmoothForm.mpullback
-              (sliceBundleProj ((Lie.coadjointRepresentation ℝ I G).stabilizer c) s)
-              (contMDiff_sliceBundleProj (I := 𝓘(ℝ, F)) s) η =
-            SmoothForm.mpullback (sliceBundleMap s)
-              (contMDiff_sliceBundleMap (I := 𝓘(ℝ, F))
-                (contMDiff_of_contMDiff_smul_slice hs.contMDiff))
+              (Prod.fst : X × (Lie.coadjointRepresentation ℝ I G).stabilizer c → X)
+              contMDiff_fst η =
+            SmoothForm.mpullback (sliceBundleMap s) (isLocalDiffeomorph_sliceBundleMap hs).contMDiff
               (SmoothForm.mpullback (Subtype.val : h.levelSubMulAction c → M)
                 (h.isSmoothEmbedding_coe_levelSubMulAction hreg hn).contMDiff σ) := by
   let := d.chartedSpace
@@ -312,8 +309,9 @@ theorem existsUnique_isSymplectic_mem_invariantForms_mpullback_sliceBundleProj_e
   -- the forms with the required pullback to the principal bundle are exactly `s^* (i^* σ)`, which
   -- is `(i ∘ s)^* σ`.
   have key (η : SmoothTwoForm J X) :=
-    SmoothForm.mpullback_sliceBundleProj_eq_mpullback_sliceBundleMap_iff (β := η) hs'
-      (h.mpullback_smul_mpullback_coe_levelSubMulAction hreg hn d hG)
+    hs'.mpullback_fst_eq_mpullback_sliceBundleMap_iff
+      (isLocalDiffeomorph_sliceBundleMap hs).contMDiff
+      (h.mpullback_smul_mpullback_coe_levelSubMulAction hreg hn d hG) (β := η)
       (h.mpullback_coe_levelSubMulAction_apply_eq_zero_of_mem_orbitTangent hreg hn d)
   have hcomp := SmoothForm.mpullback_mpullback s Subtype.val hs' hemb.contMDiff σ
   exact ⟨_, ⟨h.isSymplectic_mpullback_of_isLocalDiffeomorph_smul hreg hn d hσ hs,

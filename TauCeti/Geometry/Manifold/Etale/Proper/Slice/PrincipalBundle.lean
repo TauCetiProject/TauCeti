@@ -49,13 +49,11 @@ right action of `G` descends to `z · k = k⁻¹ • z`. For a locally free acti
 regular level of a moment map, the bundle is intended to serve as the level principal torus bundle
 of locally free reduction; this file does not prove that identification.
 
-For a `C^n` map `σ` and a `C^n` Lie group `G` acting `C^n`, `π` is `C^n`
-(`TauCeti.contMDiff_sliceBundleMap`). When the slice map is a `C^n` local diffeomorphism and `G`
-is a Lie group, `π` is a `C^n` local diffeomorphism too, as the slice map composed with the
-diffeomorphism `(x, t) ↦ (t⁻¹, x)` (`TauCeti.isLocalDiffeomorph_sliceBundleMap`). For a proper
-action the arrows act smoothly on `P` (`TauCeti.isLieGroupoidAction_inducedActionCategoryProd`),
-since the label of an arrow depends smoothly on it
-(`CategoryTheory.InducedCategory.contMDiff_label_of_isLocalDiffeomorph_smul`).
+When the slice map is a `C^n` local diffeomorphism and `G` is a Lie group, `π` is a `C^n` local
+diffeomorphism too, as the slice map composed with the diffeomorphism `(x, t) ↦ (t⁻¹, x)`
+(`TauCeti.isLocalDiffeomorph_sliceBundleMap`). For a proper action the arrows act smoothly on `P`
+(`TauCeti.isLieGroupoidAction_inducedActionCategoryProd`), since the label of an arrow depends
+smoothly on it (`CategoryTheory.InducedCategory.contMDiff_label_of_isLocalDiffeomorph_smul`).
 
 ## Main definitions
 
@@ -73,7 +71,6 @@ since the label of an arrow depends smoothly on it
 * `TauCeti.sliceBundleMap_mk_mul`: it intertwines the right actions.
 * `TauCeti.sliceBundleMap_eq_sliceBundleMap_iff`: its fibres are the orbits of the arrows.
 * `TauCeti.surjective_sliceBundleMap_iff`: it is onto exactly when the slices meet every orbit.
-* `TauCeti.contMDiff_sliceBundleMap`: it is smooth when `σ` is.
 * `TauCeti.isLocalDiffeomorph_sliceBundleMap`: it is a local diffeomorphism.
 * `TauCeti.isLieGroupoidAction_inducedActionCategoryProd`: for a proper action, the arrows act
   smoothly.
@@ -239,13 +236,6 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSp
   {J : ModelWithCorners ℝ F K} {n : ℕ∞ω}
   [TopologicalSpace G] [ChartedSpace H G] [TopologicalSpace M] [ChartedSpace H' M]
   [TopologicalSpace X] [ChartedSpace K X] {σ : X → M}
-
-/-- **The map to `M` is smooth.** If `G` is a `C^n` Lie group acting `C^n` on `M` and `σ` is
-`C^n`, then so is `(x, t) ↦ t⁻¹ • σ x`. -/
-theorem contMDiff_sliceBundleMap [LieGroup I n G] [ContMDiffSMul I I' n G M]
-    (hσ : ContMDiff J I' n σ) : ContMDiff (J.prod I) I' n (sliceBundleMap σ : X × G → M) :=
-  ContMDiffSMul.contMDiff_smul.comp
-    (((contMDiff_inv I n).comp contMDiff_snd).prodMk (hσ.comp contMDiff_fst))
 
 /-- **The map to `M` is a local diffeomorphism.** If `G` is a `C^n` Lie group and the slice map
 `(h, y) ↦ h • σ y` is a `C^n` local diffeomorphism `G × X → M`, then so is
