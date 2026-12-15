@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Probability.Independence.Basic
 public import Mathlib.Probability.Process.HittingTime
+import TauCeti.Algebra.BigOperators.Finset.Erase
 import TauCeti.Analysis.MeanInequalities.ProdOneAdd
 import TauCeti.Probability.Cdf
 import TauCeti.Probability.Process.StoppedValue
@@ -59,8 +60,8 @@ private lemma prod_le_sum_prod_ite {ι : Type*} [Fintype ι] [DecidableEq ι] {G
   have hnonneg (k : ι) : 0 ≤ ∏ j, (if j = k then 1 - G j else G j) :=
     Finset.prod_nonneg fun j _ ↦ by split_ifs <;> linarith [h0 j, h1 j]
   refine le_trans ?_ (Finset.single_le_sum (fun k _ ↦ hnonneg k) (Finset.mem_univ i))
-  rw [Finset.prod_ite, Finset.filter_eq', Finset.filter_ne', ite_eq_left (Finset.mem_univ i),
-    Finset.prod_singleton, ← Finset.mul_prod_erase _ _ (Finset.mem_univ i)]
+  rw [Finset.prod_ite_eq_mul_prod_erase (Finset.mem_univ i),
+    ← Finset.mul_prod_erase _ _ (Finset.mem_univ i)]
   exact mul_le_mul_of_nonneg_right (by linarith) (Finset.prod_nonneg fun j _ ↦ h0 j)
 
 /-- **The level.** For continuous functions `G i` with values in `[0, 1]`, all tending to `1` at
@@ -126,8 +127,8 @@ private lemma pow_le_prod_of_sum_prod_ite_eq {ι : Type*} [Fintype ι] [Decidabl
   have hP : 0 < ∏ j, g j := Finset.prod_pos fun j _ ↦ hg j
   -- Each term of the sum is the odds of `k` times the product.
   have hterm (k : ι) : ∏ j, (if j = k then 1 - g j else g j) = (1 / g k - 1) * ∏ j, g j := by
-    rw [Finset.prod_ite, Finset.filter_eq', Finset.filter_ne', ite_eq_left (Finset.mem_univ k),
-      Finset.prod_singleton, ← Finset.mul_prod_erase _ g (Finset.mem_univ k), ← mul_assoc]
+    rw [Finset.prod_ite_eq_mul_prod_erase (Finset.mem_univ k),
+      ← Finset.mul_prod_erase _ g (Finset.mem_univ k), ← mul_assoc]
     congr 1
     field_simp [(hg k).ne']
   simp_rw [hterm, ← Finset.sum_mul] at h
