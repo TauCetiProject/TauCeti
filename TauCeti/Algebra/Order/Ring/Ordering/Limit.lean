@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Order.Ring.Ordering.Space
 public import Mathlib.Algebra.Field.Subfield.Basic
 public import Mathlib.Topology.Homeomorph.Lemmas
 import TauCeti.Algebra.Order.Ring.Ordering.Basic
+import TauCeti.Topology.Compactness.InverseSystem
 
 /-! # The space of orderings of a directed union of subfields
 
@@ -21,7 +22,7 @@ of the spaces of orderings of the `S i`, and since both sides are compact Hausdo
 homeomorphism.
 
 The inverse limit of nonempty closed subsets of the spaces of orderings of the `S i`, compatible
-with restriction, is nonempty, by compactness of the product of the spaces of orderings. Through
+with restriction, is nonempty, by compactness of the spaces of orderings. Through
 the identification this produces an ordering of `F` whose restriction to each `S i` lies in the
 prescribed closed subset. Read contrapositively: if no ordering of `F` restricts into every `Z i`,
 then some `Z i` is empty. This is how a statement about the orderings of a field is reduced to
@@ -234,36 +235,19 @@ theorem nonempty_inverseLimit_inter_pi (hd : Directed (· ≤ ·) S)
     (Z : ∀ i, Set (OrderingSpace (S i))) (hZc : ∀ i, IsClosed (Z i)) (hZn : ∀ i, (Z i).Nonempty)
     (hZ : ∀ ⦃i j⦄ (h : S i ≤ S j), MapsTo (comap (Subfield.inclusion h)) (Z j) (Z i)) :
     (inverseLimit S ∩ univ.pi Z).Nonempty := by
-  classical
-  rcases isEmpty_or_nonempty ι with hι | hι
-  · exact ⟨isEmptyElim, fun i ↦ isEmptyElim i, fun i ↦ isEmptyElim i⟩
-  -- `T j` consists of the families whose member at `j` lies in `Z j` and whose members below `j`
-  -- are the restrictions of that member. These closed sets decrease along the directed family, so
-  -- by compactness of the product they have a common point, which lies in the inverse limit.
-  let T (j : ι) : Set (∀ i, OrderingSpace (S i)) := (fun p ↦ p j) ⁻¹' Z j ∩
-    ⋂ (i) (h : S i ≤ S j), {p | comap (Subfield.inclusion h) (p j) = p i}
-  have hmem {j : ι} {p : ∀ i, OrderingSpace (S i)} :
-      p ∈ T j ↔ p j ∈ Z j ∧ ∀ i (h : S i ≤ S j), comap (Subfield.inclusion h) (p j) = p i := by
-    simp [T]
-  have hanti {j k : ι} (hjk : S j ≤ S k) : T k ⊆ T j := fun p hp ↦ by
-    obtain ⟨hpk, hp⟩ := hmem.mp hp
-    refine hmem.mpr ⟨hp j hjk ▸ hZ hjk hpk, fun i hij ↦ ?_⟩
-    rw [← hp j hjk, ← hp i (hij.trans hjk), comap_inclusion_comap_inclusion]
-  have hclosed (j : ι) : IsClosed (T j) :=
-    ((hZc j).preimage (continuous_apply j)).inter <| isClosed_iInter fun i ↦
-      isClosed_iInter fun h ↦ isClosed_eq
-        ((comap (Subfield.inclusion h)).continuous.comp (continuous_apply j)) (continuous_apply i)
-  have hne (j : ι) : (T j).Nonempty := by
-    obtain ⟨z, hz⟩ := hZn j
-    refine ⟨fun i ↦ if h : S i ≤ S j then comap (Subfield.inclusion h) z else (hZn i).some,
-      hmem.mpr ⟨?_, fun i h ↦ ?_⟩⟩
-    · simpa [comap_inclusion_rfl] using hz
-    · simp [h, comap_inclusion_rfl]
-  obtain ⟨p, hp⟩ := IsCompact.nonempty_iInter_of_directed_nonempty_isCompact_isClosed T
-    (fun j k ↦ (hd j k).imp fun _ h ↦ ⟨hanti h.1, hanti h.2⟩) hne
-    (fun j ↦ (hclosed j).isCompact) hclosed
-  have hp' (j : ι) := hmem.mp (mem_iInter.mp hp j)
-  exact ⟨p, fun i j h ↦ (hp' j).2 i h, fun i _ ↦ (hp' i).1⟩
+  -- Order `ι` by inclusion of the subfields, and apply compactness to the inverse system of the
+  -- compact Hausdorff spaces `Z i` along restriction.
+  let _ : Preorder ι := Preorder.lift S
+  have : IsDirectedOrder ι := ⟨hd⟩
+  have : ∀ i, CompactSpace (Z i) := fun i ↦ isCompact_iff_compactSpace.mp (hZc i).isCompact
+  have : ∀ i, Nonempty (Z i) := fun i ↦ (hZn i).to_subtype
+  let f : ∀ ⦃i j : ι⦄, i ≤ j → Z j → Z i := fun _ _ h z ↦ ⟨_, hZ h z.property⟩
+  have : InverseSystem f :=
+    { map_self := fun _ _ ↦ Subtype.ext (comap_inclusion_rfl _)
+      map_map := fun _ _ _ _ _ _ ↦ Subtype.ext (comap_inclusion_comap_inclusion _ _ _) }
+  obtain ⟨x, hx⟩ := exists_forall_map_eq_of_compact_t2 f fun _ _ h ↦
+    ((comap (Subfield.inclusion h)).continuous.comp continuous_subtypeVal).subtype_mk _
+  exact ⟨fun i ↦ x i, fun _ _ h ↦ congrArg Subtype.val (hx h), fun i _ ↦ (x i).property⟩
 
 /-- **Orderings with prescribed restrictions.** Let `F` be the directed union of subfields `S i`,
 and let `Z i` be nonempty closed subsets of the spaces of orderings of the `S i` such that
