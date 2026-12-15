@@ -11,12 +11,12 @@ import TauCeti.Analysis.BoundedVariation.LipschitzDomain.Perimeter
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Convex.Combination
 import TauCeti.Analysis.Convex.Measure
-import TauCeti.Analysis.InnerProductSpace.HausdorffDimension
+import TauCeti.Analysis.Calculus.ParametricIntegral.Segment
 import TauCeti.Analysis.Sobolev.LipschitzDomain.Simplex
 import TauCeti.Geometry.Euclidean.Volume.Measure
 import TauCeti.LinearAlgebra.Trace.Basic
-import Mathlib.Analysis.Calculus.Deriv.AffineMap
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import TauCeti.MeasureTheory.Measure.Simplex
+import Mathlib.Analysis.Convex.Between
 
 /-!
 # The divergence theorem on a simplex
@@ -33,7 +33,7 @@ measure, with the outward unit normal `Affine.Simplex.facetNormal`.
   open simplex is the open half-space bounded by the facet's hyperplane on the side opposite the
   facet normal.
 * `Affine.Simplex.euclideanHausdorffMeasure_inter_closedInterior_faceOpposite_eq_zero`: in a
-  simplex of dimension at least two spanning the space, two distinct closed facets meet
+  simplex of dimension at least two, two distinct closed facets meet
   in a null set for the Hausdorff measure of the facet dimension.
 * `Affine.Simplex.ae_outerNormal_interior_closedInterior_eq_facetNormal`: for a simplex of
   dimension at least two spanning the space, at almost every point of a closed facet, the
@@ -103,36 +103,29 @@ theorem eventually_mem_interior_closedInterior_iff_inner_facetNormal_lt {n : ℕ
 
 variable [MeasurableSpace F] [BorelSpace F]
 
-/-- In a simplex of dimension at least two spanning a space of the same dimension, two distinct
+/-- In a simplex of dimension at least two, two distinct
 closed facets meet in a set that is null for the Hausdorff measure of the facet dimension. -/
 theorem euclideanHausdorffMeasure_inter_closedInterior_faceOpposite_eq_zero {n : ℕ}
-    (K : Simplex ℝ F (n + 2)) (hF : finrank ℝ F = n + 2) {i j : Fin (n + 3)} (hij : i ≠ j) :
+    (K : Simplex ℝ F (n + 2)) {i j : Fin (n + 3)} (hij : i ≠ j) :
     μHE[n + 1] ((K.faceOpposite i).closedInterior ∩ (K.faceOpposite j).closedInterior) = 0 := by
-  have : FiniteDimensional ℝ F := .of_finrank_eq_succ hF
-  have hs := K.affineSpan_eq_top hF
-  set S := (K.faceOpposite i).closedInterior ∩ (K.faceOpposite j).closedInterior
-  rcases S.eq_empty_or_nonempty with hS | ⟨y, hyi, hyj⟩
-  · rw [hS, measure_empty]
-  -- The intersection lies in the codimension-two affine subspace through `y` orthogonal to the
-  -- two facet normals.
-  have hsub : S ⊆ {z | ∀ k, ⟪z - y, ![K.facetNormal i, K.facetNormal j] k⟫ = 0} := by
-    intro z ⟨hzi, hzj⟩ k
-    have hcoord {l : Fin (n + 3)} (hzl : z ∈ (K.faceOpposite l).closedInterior)
-        (hyl : y ∈ (K.faceOpposite l).closedInterior) : ⟪z - y, K.facetNormal l⟫ = 0 := by
-      rw [← vsub_eq_sub, K.inner_vsub_facetNormal hs,
-        ((K.mem_closedInterior_faceOpposite_iff hs l).1 hzl).2,
-        ((K.mem_closedInterior_faceOpposite_iff hs l).1 hyl).2, sub_zero, mul_zero]
-    fin_cases k
-    · exact hcoord hzi hyi
-    · exact hcoord hzj hyj
-  have hdim : dimH S < ((n + 1 : ℕ) : ℝ≥0) := by
-    refine (dimH_mono hsub).trans_lt ?_
-    rw [dimH_setOf_forall_inner_sub_eq_zero_of_linearIndependent
-      (K.linearIndependent_facetNormal_pair hij), hF, Nat.card_eq_fintype_card,
-      Fintype.card_fin, ENNReal.coe_natCast, Nat.cast_lt]
-    omega
+  classical
+  -- Both omitted vertices have weight zero, so the intersection lies in the common n-face.
+  have hc : ({i, j}ᶜ : Finset (Fin (n + 3))).card = n + 1 := by
+    simp [Finset.card_compl, hij]
+  have hsub : (K.faceOpposite i).closedInterior ∩ (K.faceOpposite j).closedInterior ⊆
+      (K.face hc).closedInterior := by
+    rintro x ⟨hi, hj⟩
+    obtain ⟨w, hw, rfl⟩ := eq_affineCombination_of_mem_affineSpan_of_fintype
+      (K.closedInterior_subset_affineSpan
+        (K.closedInterior_faceOpposite_subset_closedInterior i hi))
+    simp only [faceOpposite, affineCombination_mem_closedInterior_face_iff_nonneg _ _ hw,
+      Finset.mem_compl, Finset.mem_insert, Finset.mem_singleton, not_not] at hi hj ⊢
+    grind
   apply Measure.euclideanHausdorffMeasure_eq_zero_iff.mpr
-  simpa only [NNReal.coe_natCast] using hausdorffMeasure_of_dimH_lt hdim
+  refine measure_mono_null hsub ?_
+  refine (Measure.hausdorffMeasure_zero_or_top (d₁ := n) ?_ _).resolve_right
+    ((K.face hc).hausdorffMeasure_closedInterior_lt_top le_rfl).ne
+  exact_mod_cast Nat.lt_succ_self n
 
 /-- **The outer normal of a simplex is the facet normal.** Let `K` be a simplex of dimension
 `n + 2 ≥ 2` spanning a space of the same dimension and let `μ` be an additive Haar measure. At
@@ -163,7 +156,7 @@ theorem ae_outerNormal_interior_closedInterior_eq_facetNormal [FiniteDimensional
     by_cases hj : j = i
     · exact .of_forall fun _ h ↦ absurd hj h
     · filter_upwards [measure_eq_zero_iff_ae_notMem.1
-        (K.euclideanHausdorffMeasure_inter_closedInterior_faceOpposite_eq_zero hF (Ne.symm hj))]
+        (K.euclideanHausdorffMeasure_inter_closedInterior_faceOpposite_eq_zero (Ne.symm hj))]
         with x hx _ hxi hxj using hx ⟨hxi, hxj⟩
   filter_upwards [h1, h2] with x hx1 hx2 hx hxU
   exact outerNormal_eq_of_eventually_mem_iff_inner_lt hn (hx1 hx hxU) (K.norm_facetNormal i)
@@ -215,7 +208,7 @@ private theorem integral_div_eq_sum_facet_of_two_le [FiniteDimensional ℝ F] {n
       ((K.faceOpposite i).hausdorffMeasure_closedInterior_lt_top le_rfl)).ne
       hcont.aestronglyMeasurable ((ae_restrict_iff' (hmeas i)).2 (.of_forall hC))
   rw [integral_iUnion_ae (fun i ↦ (hmeas i).nullMeasurableSet)
-      (fun i j hij ↦ K.euclideanHausdorffMeasure_inter_closedInterior_faceOpposite_eq_zero hF hij)
+      (fun i j hij ↦ K.euclideanHausdorffMeasure_inter_closedInterior_faceOpposite_eq_zero hij)
       (integrableOn_finite_iUnion.2 fun i ↦ (hint i).congr (hae i).symm), tsum_fintype]
   exact Finset.sum_congr rfl fun i _ ↦ integral_congr_ae (hae i)
 
@@ -239,11 +232,7 @@ theorem setIntegral_closedInterior_eq_dist_smul_intervalIntegral [FiniteDimensio
     (Homeomorph.addRight (K.points 0)).isClosedEmbedding.comp (isClosedEmbedding_smul_left hv)
   -- The segment is the image of `[0, 1]` under `f`, which carries `‖v‖` times Lebesgue measure to
   -- the volume of `F`.
-  have hS : K.closedInterior = f '' Icc 0 1 := by
-    have hr : range K.points = {K.points 0, K.points 1} := by
-      ext
-      simp [Fin.exists_fin_two, eq_comm]
-    rw [← convexHull_eq_closedInterior, hr, convexHull_pair, segment_eq_image_lineMap]
+  have hS : K.closedInterior = f '' Icc 0 1 := K.closedInterior_eq_affineSegment
   have hvol : (volume : Measure F) = ‖v‖ₑ • volume.map f := by
     rw [← (measurePreserving_add_right volume (K.points 0)).map_eq,
       volume_eq_of_finrank_eq_one hF hv, Measure.map_smul, Measure.map_map (measurable_add_const _)
@@ -280,18 +269,17 @@ private theorem integral_div_eq_sum_facet_of_eq_one [FiniteDimensional ℝ F] (K
     field_simp
   -- The fundamental theorem of calculus along the segment.
   set f : ℝ → F := ⇑(AffineMap.lineMap (k := ℝ) (K.points 0) (K.points 1))
-  have hderiv (t : ℝ) : HasDerivAt (fun t ↦ ⟪v, u (f t)⟫) ⟪v, fderiv ℝ u (f t) v⟫ t := by
-    simpa only [inner_zero_left, add_zero, Function.comp_apply] using
-      (hasDerivAt_const t v).inner ℝ ((hu.differentiable one_ne_zero
-        (f t)).hasFDerivAt.comp_hasDerivAt t AffineMap.hasDerivAt_lineMap)
-  have hcont : Continuous fun t ↦ ⟪v, fderiv ℝ u (f t) v⟫ := by
-    have := hu.continuous_fderiv one_ne_zero
-    fun_prop
   have hftc : ∫ t in (0 : ℝ)..1, ⟪v, fderiv ℝ u (f t) v⟫ =
       ⟪v, u (K.points 1)⟫ - ⟪v, u (K.points 0)⟫ := by
-    rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun t _ ↦ hderiv t)
-      (hcont.intervalIntegrable 0 1)]
-    simp only [f, AffineMap.lineMap_apply_one, AffineMap.lineMap_apply_zero]
+    have h := sub_eq_intervalIntegral_fderiv_apply (𝕜 := ℝ) (f := u)
+      (a := K.points 0) (b := K.points 1) fun _ _ ↦ hu.contDiffAt
+    have hcont : Continuous fun t : ℝ ↦ fderiv ℝ u (f t) v := by
+      have := hu.continuous_fderiv one_ne_zero
+      fun_prop
+    rw [← inner_sub_right, h]
+    simpa only [f, AffineMap.lineMap_apply, vsub_eq_sub, vadd_eq_add, add_comm _ (K.points 0),
+      v, RCLike.ofReal_real_eq_id, id_eq, innerSL_apply_apply] using
+      (innerSL ℝ v).intervalIntegral_comp_comm (hcont.intervalIntegrable (μ := volume) 0 1)
   -- The facet normals are `v / d` at `v₁` and `-v / d` at `v₀`.
   have h0 : K.facetNormal 0 = d⁻¹ • v := K.facetNormal_zero
   have h1 : K.facetNormal 1 = -(d⁻¹ • v) := by

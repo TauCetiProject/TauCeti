@@ -12,13 +12,11 @@ import Mathlib.Analysis.Normed.Affine.Isometry
 public import Mathlib.LinearAlgebra.AffineSpace.Simplex.Basic
 public import Mathlib.Topology.MetricSpace.Pseudo.Defs
 public import Mathlib.Topology.Sets.Opens
-public import Mathlib.MeasureTheory.Measure.Hausdorff
 import Mathlib.Tactic.FinCases
 import TauCeti.LinearAlgebra.AffineSpace.Simplex.AffineBasis
-import TauCeti.MeasureTheory.Measure.Hausdorff
 
 /-!
-# Metric, topological and measure-theoretic facts about simplices
+# Metric and topological facts about simplices
 
 The three sides of a triangle bound all the distances between its vertices: if the vertices are
 `x`, `y`, `z` and the sides `dist x y`, `dist x z`, `dist y z` are at most `δ`, then
@@ -45,8 +43,6 @@ topologically, with Mathlib's barycentric `Affine.Simplex.interior`.
 * `Affine.Simplex.frontier_interior_closedInterior`: the frontier of the topological interior of
   a closed simplex spanning the ambient affine space is the union of its closed facets.
 * `Affine.Simplex.dist_points_pos`: distinct vertices of a simplex are at positive distance.
-* `Affine.Simplex.hausdorffMeasure_closedInterior_lt_top`: a closed `n`-simplex has finite
-  `s`-dimensional Hausdorff measure for every `s ≥ n`.
 -/
 
 public section
@@ -168,35 +164,5 @@ omit [NormedSpace ℝ V] in
 theorem dist_points_pos {k : Type*} [Ring k] [Nontrivial k] [Module k V] {n : ℕ}
     (K : Simplex k P n) {i j : Fin (n + 1)} (hij : i ≠ j) : 0 < dist (K.points i) (K.points j) :=
   dist_pos.2 (K.independent.injective.ne hij)
-
-section Measure
-
-open MeasureTheory Measure
-open scoped ENNReal
-
-/-- A closed `n`-simplex in a real normed affine space has finite `s`-dimensional Hausdorff
-measure for every `s ≥ n`. -/
-theorem hausdorffMeasure_closedInterior_lt_top [MeasurableSpace P] [BorelSpace P] {n : ℕ}
-    (K : Simplex ℝ P n) {s : ℝ} (hs : n ≤ s) : μH[s] K.closedInterior < ∞ := by
-  -- The closed simplex is an isometric image of a bounded subset of the `n`-dimensional direction
-  -- `W` of its affine span.
-  let W := vectorSpan ℝ (range K.points)
-  have hW : Module.finrank ℝ W = n := K.independent.finrank_vectorSpan (Fintype.card_fin _)
-  let f : W → P := fun w ↦ (w : V) +ᵥ K.points 0
-  have hf : Isometry f := Isometry.of_dist_eq fun w w' ↦ by
-    simp [f, Subtype.dist_eq]
-  have himage : f '' (f ⁻¹' K.closedInterior) = K.closedInterior :=
-    image_preimage_eq_of_subset fun x hx ↦
-      ⟨⟨x -ᵥ K.points 0, vsub_mem_vectorSpan_of_mem_affineSpan_of_mem_affineSpan
-        (K.closedInterior_subset_affineSpan hx) (mem_affineSpan ℝ (mem_range_self 0))⟩,
-        vsub_vadd x (K.points 0)⟩
-  borelize ↥W
-  have hlt := (hf.lipschitzWith.lipschitzOnWith (s := f ⁻¹' K.closedInterior)
-    ).hausdorffMeasure_image_lt_top
-      (hf.antilipschitzWith.isBounded_preimage K.isCompact_closedInterior.isBounded)
-  rw [himage, hW] at hlt
-  exact (hausdorffMeasure_mono hs _).trans_lt hlt
-
-end Measure
 
 end Affine.Simplex

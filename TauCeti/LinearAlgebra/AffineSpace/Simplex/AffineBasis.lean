@@ -21,9 +21,10 @@ The coordinates of an affine combination of the vertices are its weights
 (`Affine.Simplex.coord_affineBasis_affineCombination`), and the affine span of a face is cut out
 by the vanishing of the coordinates at the vertices outside the face
 (`Affine.Simplex.mem_affineSpan_face_iff`, `Affine.Simplex.mem_affineSpan_faceOpposite_iff`).
-Over an ordered ring, the closed facet opposite a vertex is cut out by the nonnegativity of all
-coordinates and the vanishing of the coordinate at that vertex
-(`Affine.Simplex.mem_closedInterior_faceOpposite_iff`).
+Over an ordered ring, a closed face is cut out by the nonnegativity of all
+coordinates and the vanishing of the coordinates outside the face
+(`Affine.Simplex.mem_closedInterior_face_iff`,
+`Affine.Simplex.mem_closedInterior_faceOpposite_iff`).
 -/
 
 public section
@@ -66,19 +67,26 @@ theorem mem_affineSpan_faceOpposite_iff [Nontrivial k] [NeZero n] (i : Fin (n + 
   rw [range_faceOpposite_points, ← s.coe_affineBasis hs, AffineBasis.mem_affineSpan_image_iff]
   simp
 
+/-- A point belongs to a closed face iff its barycentric coordinates are nonnegative and
+vanish outside the face. -/
+theorem mem_closedInterior_face_iff [PartialOrder k] [IsOrderedAddMonoid k]
+    {fs : Finset (Fin (n + 1))} {m : ℕ} (h : #fs = m + 1) {x : P} :
+    x ∈ (s.face h).closedInterior ↔
+      (∀ j, 0 ≤ (s.affineBasis hs).coord j x) ∧ ∀ j ∉ fs, (s.affineBasis hs).coord j x = 0 := by
+  set b := s.affineBasis hs
+  conv_lhs => rw [← b.affineCombination_coord_eq_self x, coe_affineBasis,
+    affineCombination_mem_closedInterior_face_iff_nonneg _ _ (b.sum_coord_apply_eq_one x)]
+  refine and_congr_left fun hz ↦ ⟨fun hp j ↦ ?_, fun hp j _ ↦ hp j⟩
+  by_cases hj : j ∈ fs
+  · exact hp j hj
+  · exact (hz j hj).ge
+
 /-- A point lies in the closed facet opposite the vertex `vᵢ` iff its barycentric coordinates are
 nonnegative and its `i`-th coordinate vanishes. -/
 theorem mem_closedInterior_faceOpposite_iff [PartialOrder k] [IsOrderedAddMonoid k] [NeZero n]
     (i : Fin (n + 1)) {x : P} :
     x ∈ (s.faceOpposite i).closedInterior ↔
       (∀ j, 0 ≤ (s.affineBasis hs).coord j x) ∧ (s.affineBasis hs).coord i x = 0 := by
-  set b := s.affineBasis hs
-  conv_lhs => rw [← b.affineCombination_coord_eq_self x, coe_affineBasis, faceOpposite,
-    affineCombination_mem_closedInterior_face_iff_nonneg _ _ (b.sum_coord_apply_eq_one x)]
-  simp only [mem_compl, mem_singleton, not_not, forall_eq]
-  refine and_congr_left fun hi ↦ ⟨fun h j ↦ ?_, fun h j _ ↦ h j⟩
-  rcases eq_or_ne j i with rfl | hj
-  · exact hi.ge
-  · exact h j hj
+  simp [faceOpposite, s.mem_closedInterior_face_iff hs]
 
 end Affine.Simplex

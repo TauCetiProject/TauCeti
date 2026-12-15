@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Geometry.Euclidean.Altitude
 public import TauCeti.LinearAlgebra.AffineSpace.Simplex.AffineBasis
+import Mathlib.Geometry.Euclidean.SignedDist
+import TauCeti.Analysis.InnerProductSpace.Gram.Pair
 
 /-!
 # Heights of a simplex
@@ -62,6 +64,30 @@ theorem facetNormal_def (i : Fin (n + 1)) :
     s.facetNormal i = (s.height i)⁻¹ • (s.altitudeFoot i -ᵥ s.points i) :=
   (rfl)
 
+/-- Relabelling the vertices relabels the facet normals. -/
+@[simp]
+theorem facetNormal_reindex {m : ℕ} [NeZero m] (e : Fin (n + 1) ≃ Fin (m + 1)) :
+    (s.reindex e).facetNormal = s.facetNormal ∘ e.symm := by
+  funext i
+  simp [facetNormal_def]
+
+/-- An affine isometry carries facet normals to facet normals by its linear part. -/
+@[simp]
+theorem facetNormal_map {V₂ P₂ : Type*} [NormedAddCommGroup V₂] [InnerProductSpace ℝ V₂]
+    [MetricSpace P₂] [NormedAddTorsor V₂ P₂] (f : P →ᵃⁱ[ℝ] P₂) (i : Fin (n + 1)) :
+    (s.map f.toAffineMap f.injective).facetNormal i = f.linearIsometry (s.facetNormal i) := by
+  simp [facetNormal_def, f.map_vsub]
+
+/-- Displacements within the affine span of the opposite facet are orthogonal to its normal. -/
+theorem inner_vsub_facetNormal_eq_zero {i : Fin (n + 1)} {x y : P}
+    (hx : x ∈ affineSpan ℝ (range (s.faceOpposite i).points))
+    (hy : y ∈ affineSpan ℝ (range (s.faceOpposite i).points)) :
+    ⟪x -ᵥ y, s.facetNormal i⟫ = 0 := by
+  rw [facetNormal_def, real_inner_smul_right]
+  exact mul_eq_zero_of_right _ (Submodule.inner_right_of_mem_orthogonal
+    (AffineSubspace.vsub_mem_direction hx hy)
+    (EuclideanGeometry.orthogonalProjection_vsub_mem_direction_orthogonal _ _))
+
 /-- The facet normal is a unit vector. -/
 @[simp]
 theorem norm_facetNormal (i : Fin (n + 1)) : ‖s.facetNormal i‖ = 1 := by
@@ -87,22 +113,17 @@ theorem coord_affineBasis_eq_inner_facetNormal (hs : affineSpan ℝ (range s.poi
     (i : Fin (n + 1)) (x : P) :
     (s.affineBasis hs).coord i x = ⟪s.altitudeFoot i -ᵥ x, s.facetNormal i⟫ / s.height i := by
   set b := s.affineBasis hs
-  have hx : x -ᵥ s.altitudeFoot i = ∑ j, b.coord j x • (s.points j -ᵥ s.altitudeFoot i) := by
-    conv_lhs => rw [← b.affineCombination_coord_eq_self x, coe_affineBasis,
-      Finset.affineCombination_eq_weightedVSubOfPoint_vadd_of_sum_eq_one _ _ _
-        (b.sum_coord_apply_eq_one x) (s.altitudeFoot i), vadd_vsub]
-    exact Finset.weightedVSubOfPoint_apply _ _ _ _
-  -- Expanding `x` in the vertices, only the vertex `vᵢ` contributes to the inner product.
-  have hinner : ⟪x -ᵥ s.altitudeFoot i, s.points i -ᵥ s.altitudeFoot i⟫ =
-      b.coord i x * s.height i ^ 2 := by
-    rw [hx, sum_inner, Finset.sum_eq_single i (fun j _ hj ↦ by
-      rw [real_inner_smul_left, s.inner_vsub_altitudeFoot_vsub_altitudeFoot_eq_zero hj.symm,
-        mul_zero]) (by simp), real_inner_smul_left, real_inner_self_eq_norm_sq,
-      ← dist_eq_norm_vsub, height]
-  have hh := (s.height_pos i).ne'
-  rw [facetNormal_def, real_inner_smul_right, ← neg_vsub_eq_vsub_rev x,
-    ← neg_vsub_eq_vsub_rev (s.points i), inner_neg_neg, hinner]
-  field_simp
+  have h := s.signedInfDist_affineCombination i (b.sum_coord_apply_eq_one x)
+  rw [← s.coe_affineBasis hs, b.affineCombination_coord_eq_self, signedInfDist,
+    AffineSubspace.signedInfDist_eq_signedDist_of_mem (s.altitudeFoot_mem_affineSpan_image_compl i),
+    signedDist_apply_apply, coe_affineBasis] at h
+  have hp : (EuclideanGeometry.orthogonalProjection (affineSpan ℝ (s.points '' {i}ᶜ))
+      (s.points i) : P) = s.altitudeFoot i := by
+    simp [altitudeFoot, orthogonalProjectionSpan]
+  have hn : ‖s.points i -ᵥ s.altitudeFoot i‖ = s.height i := (dist_eq_norm_vsub V _ _).symm
+  rw [← altitudeFoot, hn, hp, NormedSpace.normalize, hn, real_inner_comm] at h
+  rw [eq_div_iff (s.height_pos i).ne', facetNormal_def, ← neg_vsub_eq_vsub_rev x,
+    ← neg_vsub_eq_vsub_rev (s.points i), smul_neg, inner_neg_neg, h]
 
 /-- The inner product of a displacement with the facet normal at `vᵢ` is the height times the
 decrease of the barycentric coordinate at `vᵢ`. -/
@@ -123,24 +144,9 @@ theorem linearIndependent_facetNormal_pair [Nat.AtLeastTwo n] {i j : Fin (n + 1)
     rw [facetNormal_def, facetNormal_def, real_inner_smul_left, real_inner_smul_right,
       ← neg_vsub_eq_vsub_rev (s.points i), ← neg_vsub_eq_vsub_rev (s.points j), inner_neg_neg]
     ring
-  have hii : ⟪s.facetNormal i, s.facetNormal i⟫ = 1 := by
-    rw [real_inner_self_eq_norm_sq, norm_facetNormal, one_pow]
-  have hjj : ⟪s.facetNormal j, s.facetNormal j⟫ = 1 := by
-    rw [real_inner_self_eq_norm_sq, norm_facetNormal, one_pow]
-  rw [LinearIndependent.pair_iff]
-  intro a b hab
-  -- Pairing `a νᵢ + b νⱼ = 0` with `νᵢ` and with `νⱼ` gives `a + b c = 0` and `a c + b = 0`.
-  have h1 := congrArg (⟪s.facetNormal i, ·⟫) hab
-  have h2 := congrArg (⟪s.facetNormal j, ·⟫) hab
-  simp only [inner_add_right, real_inner_smul_right, hii, hjj, inner_zero_right,
-    real_inner_comm (s.facetNormal i) (s.facetNormal j)] at h1 h2
-  have hc2 : ⟪s.facetNormal i, s.facetNormal j⟫ ^ 2 < 1 := by
-    rw [← sq_abs]
-    nlinarith [abs_nonneg ⟪s.facetNormal i, s.facetNormal j⟫]
-  have hb : b * (1 - ⟪s.facetNormal i, s.facetNormal j⟫ ^ 2) = 0 := by
-    linear_combination h2 - ⟪s.facetNormal i, s.facetNormal j⟫ * h1
-  rw [mul_eq_zero, sub_eq_zero] at hb
-  have hb : b = 0 := hb.resolve_right hc2.ne'
-  exact ⟨by simpa [hb] using h1, hb⟩
+  rw [← Matrix.det_gram_ne_zero_iff_linearIndependent (𝕜 := ℝ), Matrix.real_det_gram_fin_two,
+    real_inner_self_eq_norm_sq, real_inner_self_eq_norm_sq, norm_facetNormal, norm_facetNormal,
+    one_pow, one_mul]
+  exact (sub_pos.mpr ((sq_lt_one_iff_abs_lt_one _).2 hc)).ne'
 
 end Affine.Simplex
