@@ -131,7 +131,7 @@ private theorem taylorSeriesAt_X_sub_C (i : Fin n) :
     simp
   ext α
   rw [coeff_taylorSeriesAt, h, mvTaylorCoeff_prod_sub_pow, MvPowerSeries.coeff_X,
-    ← Finsupp.single_eq_pi_single]
+    ← Finsupp.coe_single]
   simp only [DFunLike.coe_fn_eq]
 
 /-- The powers of the maximal ideal of the germs at `z` on `⊤` correspond to those on `ℂⁿ`. -/
@@ -139,7 +139,7 @@ private theorem comap_stalkPrecompSubtypeValEquiv_symm_maximalIdeal_pow (k : ℕ
     (IsLocalRing.maximalIdeal 𝒪ₓ ^ k).comap
         (stalkPrecompSubtypeValEquiv 𝓘(ℂ, Fin n → ℂ) ⊤ z).symm.toRingHom =
       IsLocalRing.maximalIdeal ((𝒪).stalk z) ^ k := by
-  rw [RingEquiv.toRingHom_eq_coe, Ideal.comap_coe, Ideal.comap_symm, Ideal.map_pow,
+  rw [RingEquiv.toRingHom_eq_coe, Ideal.comap_symm, Ideal.map_pow,
     IsLocalRing.map_ringEquiv_maximalIdeal]
 
 /-- The preimage of the powers of the maximal ideal under the Taylor series of germs on `⊤`. -/

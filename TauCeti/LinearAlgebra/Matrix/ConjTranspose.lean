@@ -53,6 +53,8 @@ weights `d` by `d ∘ e`.
 * `Matrix.conjTranspose_submatrix_id_mul_mul_submatrix_id`: selecting columns along `e : q → p`
   commutes with quadratic form conjugation:
   `(F.submatrix id e)ᴴ * G * F.submatrix id e = (Fᴴ * G * F).submatrix e e`.
+* `Matrix.submatrix_conjTranspose_mul_self_sub_one`: selecting columns along an embedding
+  commutes with the Gram defect `Fᴴ * F - 1`.
 * `Matrix.conjTranspose_submatrix_mul_submatrix_eq_of_iff`: the Gram matrix of a set of rows
   depends only on the set, not on its defining predicate.
 * `Matrix.conjTranspose_mul_mul_mul_eq_of_commute`: if `Y` commutes with `J`, then
@@ -71,6 +73,8 @@ weights `d` by `d ∘ e`.
   is a left inverse of `J' Lᴴ`.
 * `Matrix.IsHermitian.diagonal_diag`: over a star additive monoid, the diagonal part
   `diagonal A.diag` of a hermitian matrix `A` is hermitian.
+* `Matrix.IsHermitian.conjTranspose_mul_mul_eq_smul_conjTranspose`: if `G₂` is Hermitian,
+  `G₂ * C = Tᴴ * G₁`, and `T * C = c • 1`, then `Cᴴ * G₂ * C = c • G₁ᴴ`.
 -/
 
 public section
@@ -208,6 +212,17 @@ theorem conjTranspose_submatrix_id_mul_mul_submatrix_id {n p q R : Type*} [Finty
   rw [← submatrix_mul_equiv _ _ _ (Equiv.refl _), ← submatrix_mul_equiv _ _ _ (Equiv.refl _)]
   simp [conjTranspose_submatrix]
 
+/-- Selecting columns along an embedding `e : q ↪ p` commutes with the Gram defect from the
+identity: `(Fᴴ * F - 1).submatrix e e = (F.submatrix id e)ᴴ * F.submatrix id e - 1`. -/
+theorem submatrix_conjTranspose_mul_self_sub_one {n p q R : Type*} [Fintype n] [DecidableEq p]
+    [DecidableEq q] [NonAssocSemiring R] [Sub R] [Star R] (F : Matrix n p R) (e : q ↪ p) :
+    (Fᴴ * F - 1).submatrix e e = (F.submatrix id e)ᴴ * F.submatrix id e - 1 := by
+  classical
+  have h := conjTranspose_submatrix_id_mul_mul_submatrix_id F 1 e
+  rw [Matrix.mul_one, Matrix.mul_one] at h
+  simp only [submatrix_sub, Pi.sub_apply]
+  rw [submatrix_one_embedding, h]
+
 /-- The Gram matrix of a set of rows depends only on the set, not on its defining predicate. -/
 theorem conjTranspose_submatrix_mul_submatrix_eq_of_iff {α n p : Type*}
     [NonUnitalNonAssocSemiring α] [Star α] {q r : n → Prop} [Fintype {i // q i}]
@@ -306,5 +321,18 @@ theorem IsHermitian.diagonal_diag {n α : Type*} [DecidableEq n] [AddMonoid α] 
   isHermitian_diagonal_iff.2 fun i ↦ by
     rw [isSelfAdjoint_iff, diag_apply]
     exact hA.apply i i
+
+/-- **Matrix pullback identity for an adjoint with `T * C = c • 1`.**
+If `G₂` is Hermitian over a commutative star semiring, `G₂ * C = Tᴴ * G₁`, and
+`T * C = c • 1`, then `Cᴴ * G₂ * C = c • G₁ᴴ`. -/
+theorem IsHermitian.conjTranspose_mul_mul_eq_smul_conjTranspose
+    {m n R : Type*} [Fintype m] [Fintype n] [CommSemiring R] [StarRing R] [DecidableEq m]
+    {G₁ : Matrix m m R} {G₂ : Matrix n n R} (hG₂ : G₂.IsHermitian)
+    {T : Matrix m n R} {C : Matrix n m R} {c : R}
+    (hGC : G₂ * C = Tᴴ * G₁) (hTC : T * C = c • 1) :
+    Cᴴ * G₂ * C = c • G₁ᴴ := by
+  have hCG : Cᴴ * G₂ = G₁ᴴ * T := by
+    simpa only [conjTranspose_mul, hG₂.eq, conjTranspose_conjTranspose] using congrArg (·ᴴ) hGC
+  rw [hCG, Matrix.mul_assoc, hTC, Matrix.mul_smul, Matrix.mul_one]
 
 end Matrix

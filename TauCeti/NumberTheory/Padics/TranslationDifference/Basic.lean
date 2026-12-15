@@ -80,7 +80,7 @@ theorem fwdDiffCLM_eq_zero_iff (f : C(ℤ_[p], E)) :
     | zero => simp
     | succ n ih =>
       have h := congrArg (fun g : C(ℤ_[p], E) ↦ g (n : ℤ_[p])) hf
-      simp only [fwdDiffCLM_apply, ContinuousMap.zero_apply, sub_eq_zero] at h
+      simp only [fwdDiffCLM_apply, zero_apply, sub_eq_zero] at h
       simpa only [Function.comp_apply, Nat.cast_add, Nat.cast_one] using h.trans ih
   · intro hf
     rw [hf]
@@ -175,7 +175,7 @@ theorem eq_mahlerPrimitive_of_fwdDiffCLM_eq {f g : C(ℤ_[p], E)}
   have h : fwdDiffCLM E (g - mahlerPrimitive E f) = 0 := by
     rw [map_sub, hd, fwdDiffCLM_mahlerPrimitive, sub_self]
   have hc := (fwdDiffCLM_eq_zero_iff E _).mp h
-  simp only [ContinuousMap.sub_apply, h₀, mahlerPrimitive_apply_zero, sub_self,
+  simp only [sub_apply, h₀, mahlerPrimitive_apply_zero, sub_self,
     ContinuousMap.const_zero] at hc
   exact sub_eq_zero.mp hc
 
