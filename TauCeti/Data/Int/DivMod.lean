@@ -32,6 +32,7 @@ by the remainder so that they apply to the periodic indexing `m ↦ (m / n, m % 
 * `Int.sq_emod_eight`: every integer square has remainder `0`, `1`, or `4` modulo `8`.
 * `Int.sq_mul_emod_four_eq_zero_or_one`: multiplying a residue `0` or `1` modulo `4`
   by a square preserves this property.
+* `Int.four_dvd_sub_sq_iff`: `4 ∣ D - D ^ 2` iff `D % 4 = 0 ∨ D % 4 = 1`.
 * `TauCeti.natCast_mul_sub_div`: reflecting `x ↦ T - x` reflects the quotient of `b x` by `T`:
   `⌊b (T - x) / T⌋ = b - 1 - ⌊b x / T⌋` for `x ≤ T` with `T ∤ b x`.
 * `TauCeti.mem_of_le_of_modEq`: a set of integers stable under adding `h` contains every integer
@@ -76,6 +77,15 @@ theorem ediv_add_sub_ediv_eq_zero_or_one {t d N : ℤ} (hd : 0 ≤ d) (hdN : d �
   rw [show t + N = t + 1 * N by ring, Int.add_mul_ediv_right _ _ hN.ne'] at h₂
   omega
 
+/-- For `0 < q`, multiplying the natural residue `(p % q).toNat` by `j` and reducing modulo `q` in
+`ℕ` gives the integer residue `j * p % q`. -/
+theorem natCast_toNat_emod_mul_mod {p : ℤ} {q : ℕ} (hq : 0 < q) (j : ℕ) :
+    (((p % q).toNat * j % q : ℕ) : ℤ) = j * p % q := by
+  have h0 := Int.emod_nonneg p (by exact_mod_cast hq.ne' : (q : ℤ) ≠ 0)
+  push_cast [Int.toNat_of_nonneg h0]
+  rw [mul_comm (j : ℤ)]
+  exact (Int.mod_modEq p q).mul_right (j : ℤ)
+
 /-- Every integer square has remainder `0`, `1`, or `4` modulo `8`. -/
 theorem sq_emod_eight (a : ℤ) : a ^ 2 % 8 = 0 ∨ a ^ 2 % 8 = 1 ∨ a ^ 2 % 8 = 4 := by
   have hs : a ^ 2 % 8 = (a % 8) ^ 2 % 8 := (Int.mod_modEq a 8).symm.pow 2
@@ -91,6 +101,10 @@ theorem sq_mul_emod_four_eq_zero_or_one {D : ℤ} (hD : D % 4 = 0 ∨ D % 4 = 1)
   · simp [hd]
   · simp only [hd, mul_one]
     omega
+
+/-- An integer `D` satisfies `4 ∣ D - D ^ 2` if and only if `D % 4 = 0 ∨ D % 4 = 1`. -/
+theorem four_dvd_sub_sq_iff (D : ℤ) : (4 : ℤ) ∣ D - D ^ 2 ↔ D % 4 = 0 ∨ D % 4 = 1 := by
+  grind [Int.dvd_iff_emod_eq_zero, Int.sq_emod_four]
 
 /-- Every integer is `k + n * q` for some natural number `k < n` and integer `q`, when
 `n > 0`. -/

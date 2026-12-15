@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Lie.Classical
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
 public import Mathlib.LinearAlgebra.Matrix.BilinearForm
+import TauCeti.LinearAlgebra.Matrix.Alternating.Basic
 
 /-!
 # Basic facts about the orthogonal Lie algebras
@@ -101,9 +102,8 @@ variable {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
 /-- Congruence `A ↦ M A Mᵀ` maps the orthogonal Lie algebra `so n R` into `so m R` for every
 matrix `M : Matrix m n R`; for an orthogonal square matrix `M` this is conjugation by `M`. -/
 theorem mul_mul_transpose_mem_so {m : Type*} [Fintype m] [DecidableEq m] (M : Matrix m n R)
-    {A : Matrix n n R} (hA : A ∈ so n R) : M * A * Mᵀ ∈ so m R := by
-  rw [mem_so] at hA ⊢
-  simp [Matrix.transpose_mul, hA, Matrix.mul_assoc]
+    {A : Matrix n n R} (hA : A ∈ so n R) : M * A * Mᵀ ∈ so m R :=
+  (mem_so _ _ _).mpr (transpose_mul_mul_transpose_eq_neg M ((mem_so _ _ A).mp hA))
 
 /-- **Conjugate transpose preserves the orthogonal Lie algebra** of skew-symmetric matrices, over
 any commutative ring with a compatible additive star operation. -/
@@ -127,6 +127,15 @@ theorem indefiniteDiagonal_of_isEmpty [IsEmpty q] : indefiniteDiagonal p q R = 1
   ext (i | i)
   · rfl
   · exact isEmptyElim i
+
+/-- With no positive coordinates, the Gram matrix of the indefinite form is minus the identity. -/
+theorem indefiniteDiagonal_eq_neg_one_of_isEmpty [IsEmpty p] :
+    indefiniteDiagonal p q R = -1 := by
+  rw [indefiniteDiagonal, ← diagonal_one, diagonal_neg]
+  congr 1
+  ext (i | i)
+  · exact isEmptyElim i
+  · rfl
 
 /-- Each diagonal entry of the Gram matrix of the indefinite form is `1` or `-1`. -/
 theorem indefiniteDiagonal_apply_self_eq_one_or_eq_neg_one (i : p ⊕ q) :

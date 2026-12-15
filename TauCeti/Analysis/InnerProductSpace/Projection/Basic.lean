@@ -99,6 +99,9 @@ AIQ-Kitware DKPS formalization (Apache-2.0; Jon Crall and GPT-6).
 * `Submodule.starProjection_starProjection_apply`: `P_U (P_U x) = P_U x`.
 * `Submodule.orthogonalProjectionOnto_comp_subtypeL`: restricting the orthogonal projection
   onto `U` to `U` itself gives the identity map.
+* `Submodule.norm_comp_orthogonalProjectionOnto`,
+  `Submodule.norm_comp_starProjection_eq_norm_comp_subtypeL`: composing with an orthogonal
+  projection has the operator norm of the restriction to the projected subspace.
 * `Submodule.orthogonalProjectionOnto_coe_add`,
   `Submodule.orthogonalProjectionOnto_orthogonal_coe_add`: for `x ∈ U` and `y ∈ Uᗮ`, the
   projections of `x + y` onto `U` and `Uᗮ` are `x` and `y`.
@@ -153,6 +156,9 @@ AIQ-Kitware DKPS formalization (Apache-2.0; Jon Crall and GPT-6).
   onto the line spanned by `ν` does not increase norms, in a seminormed inner product space.
 * `TauCeti.apply_starProjection_singleton`: a linear map `ℓ` at the projection onto the line
   `𝕜 ∙ ν` is `⟪ν, a⟫ • ℓ (ν / ‖ν‖²)`.
+* `TauCeti.inner_mul_inner_eq_inner_self_mul_inner_starProjection`: the pairing of two
+  projections onto a line, multiplied by the squared norm of its spanning vector, equals the
+  product of the two pairings with that vector.
 * `TauCeti.eventually_linearIndependent_starProjection_apply`,
   `TauCeti.eventually_linearIndependent_and_span_starProjection`: projected bases of a
   continuously varying family of subspaces stay linearly independent, and stay bases under a
@@ -187,6 +193,8 @@ AIQ-Kitware DKPS formalization (Apache-2.0; Jon Crall and GPT-6).
   isometry equivalence `e`.
 * `Submodule.orthogonalProjectionOnto_orthogonal_span_singleton_eq_iff`: the projection onto
   `(𝕜 ∙ e)ᗮ` sends `x` to `y` iff `x` lies on the line through `y` parallel to `e`.
+* `Submodule.norm_starProjection_singleton`: the projection of `w` onto the line `𝕜 ∙ v` has
+  norm `‖⟪v, w⟫‖ / ‖v‖`.
 * `Submodule.injOn_starProjection_iff_disjoint`: `P_V` is injective on `U` if and only if
   `U ⊓ Vᗮ = ⊥`.
 * `Submodule.rank_le_of_disjoint_orthogonal`: if `U ⊓ Vᗮ = ⊥`, then `rank U ≤ rank V`.
@@ -530,16 +538,14 @@ theorem infDist_le_add_norm_starProjection_sub_mul (w : E) :
 omit [U.HasOrthogonalProjection] in
 /-- The orthogonal projection onto `V` is injective on `U` exactly when `U ⊓ Vᗮ = ⊥`, since its
 kernel is `Vᗮ`. -/
-theorem injOn_starProjection_iff_disjoint :
-    Set.InjOn V.starProjection U ↔ Disjoint U Vᗮ := by
+theorem injOn_starProjection_iff_disjoint : Set.InjOn V.starProjection U ↔ Disjoint U Vᗮ := by
   simpa using (LinearMap.disjoint_ker_iff_injOn (f := (V.starProjection : E →ₗ[𝕜] E))
     (p := U)).symm
 
 omit [U.HasOrthogonalProjection] in
 /-- If no nonzero vector of `U` is orthogonal to `V`, then the rank of `U` is at most that of `V`:
 the orthogonal projection onto `V` is injective on `U`. -/
-theorem rank_le_of_disjoint_orthogonal (h : Disjoint U Vᗮ) :
-    Module.rank 𝕜 U ≤ Module.rank 𝕜 V := by
+theorem rank_le_of_disjoint_orthogonal (h : Disjoint U Vᗮ) : Module.rank 𝕜 U ≤ Module.rank 𝕜 V := by
   refine LinearMap.rank_le_of_injective
     ((V.orthogonalProjectionOnto : E →ₗ[𝕜] V) ∘ₗ U.subtype) fun x y hxy ↦ ?_
   have hxy' : V.starProjection x = V.starProjection y := by
@@ -578,6 +584,33 @@ theorem orthogonalProjectionOnto_comp_subtypeL :
     U.orthogonalProjectionOnto ∘L U.subtypeL = ContinuousLinearMap.id 𝕜 U := by
   ext u
   exact congrArg Subtype.val (U.orthogonalProjectionOnto_mem_subspace_eq_self u)
+
+section Norm
+
+variable {F : Type*} [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
+
+/-- Extending an operator on a subspace by precomposing with the orthogonal projection
+does not change its norm. -/
+@[simp]
+theorem norm_comp_orthogonalProjectionOnto (S : U →L[𝕜] F) :
+    ‖S ∘L U.orthogonalProjectionOnto‖ = ‖S‖ := by
+  apply le_antisymm
+  · exact (opNorm_comp_le _ _).trans
+      (mul_le_of_le_one_right (norm_nonneg _) U.orthogonalProjectionOnto_norm_le)
+  · apply opNorm_le_bound _ (norm_nonneg _) fun u => ?_
+    simpa only [comp_apply, U.orthogonalProjectionOnto_mem_subspace_eq_self, norm_coe] using
+      (S ∘L U.orthogonalProjectionOnto).le_opNorm (u : E)
+
+/-- The norm of an operator composed with an orthogonal projection is its norm restricted to
+the projected subspace. -/
+theorem norm_comp_starProjection_eq_norm_comp_subtypeL (T : E →L[𝕜] F) :
+    ‖T ∘L U.starProjection‖ = ‖T ∘L U.subtypeL‖ := by
+  have h : T ∘L U.starProjection = (T ∘L U.subtypeL) ∘L U.orthogonalProjectionOnto := by
+    ext x
+    simp only [comp_apply, starProjection_apply, subtypeL_apply]
+  rw [h, U.norm_comp_orthogonalProjectionOnto]
+
+end Norm
 
 /-- The orthogonal projection onto `U` of `x + y`, with `x ∈ U` and `y ∈ Uᗮ`, is `x`. -/
 theorem orthogonalProjectionOnto_coe_add (x : U) (y : Uᗮ) :
@@ -703,6 +736,17 @@ theorem orthogonalProjectionOnto_orthogonal_span_singleton_eq_iff {e : E} (y : (
     rw [map_add, map_smul, orthogonalProjectionOnto_orthogonalComplement_singleton_eq_zero,
       smul_zero, add_zero, orthogonalProjectionOnto_mem_subspace_eq_self]
 
+/-- The norm of the projection of `w` onto the line spanned by `v` is `‖⟪v, w⟫‖ / ‖v‖`. This also
+holds for `v = 0`, by the convention `x / 0 = 0`. -/
+theorem norm_starProjection_singleton (v w : E) :
+    ‖(𝕜 ∙ v).starProjection w‖ = ‖⟪v, w⟫_𝕜‖ / ‖v‖ := by
+  rcases eq_or_ne v 0 with rfl | hv
+  · simp
+  have hv' : ‖v‖ ≠ 0 := norm_ne_zero_iff.2 hv
+  rw [starProjection_singleton, norm_smul, norm_div, RCLike.norm_ofReal,
+    abs_of_nonneg (by positivity)]
+  field_simp
+
 section Real
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
@@ -793,8 +837,7 @@ theorem apply_starProjection_orthogonal_apply_starProjection_orthogonal
 
 /-- A bounded operator vanishing on `Uᗮ` is fixed by right multiplication by `U.starProjection`. -/
 theorem mul_starProjection_eq_self {U : Submodule 𝕜 E} [U.HasOrthogonalProjection]
-    {T : E →L[𝕜] E} (hker : ∀ x ∈ Uᗮ, T x = 0) :
-    T * U.starProjection = T := by
+    {T : E →L[𝕜] E} (hker : ∀ x ∈ Uᗮ, T x = 0) : T * U.starProjection = T := by
   ext x
   simpa only [_root_.mul_apply_eq_comp] using
     U.apply_starProjection_eq_of_forall_mem_orthogonal hker x
@@ -814,8 +857,7 @@ theorem starProjection_comp_eq_self_iff {F : Type*} [AddCommMonoid F] [Module �
 `U.starProjection`. -/
 @[simp]
 theorem commute_starProjection_orthogonal_iff {U : Submodule 𝕜 E} [U.HasOrthogonalProjection]
-    {y : E →L[𝕜] E} :
-    Commute Uᗮ.starProjection y ↔ Commute U.starProjection y := by
+    {y : E →L[𝕜] E} : Commute Uᗮ.starProjection y ↔ Commute U.starProjection y := by
   refine ⟨fun h => ?_, fun h => ?_⟩
   · have h' := (Commute.one_left y).sub_left h
     rwa [U.starProjection_orthogonal', sub_sub_cancel] at h'
@@ -928,8 +970,7 @@ theorem norm_sub_div_norm_sq_smul_self_le (z ν : E) :
 
 /-- The projection `(⟪ν, z⟫ / ‖ν‖²) ν` onto the line spanned by `ν` does not increase norms. In a
 normed space it is `(𝕜 ∙ ν).starProjection z`, by `Submodule.starProjection_singleton`. -/
-theorem norm_inner_div_norm_sq_smul_self_le (z ν : E) :
-    ‖(⟪ν, z⟫_𝕜 / (‖ν‖ : 𝕜) ^ 2) • ν‖ ≤ ‖z‖ := by
+theorem norm_inner_div_norm_sq_smul_self_le (z ν : E) : ‖(⟪ν, z⟫_𝕜 / (‖ν‖ : 𝕜) ^ 2) • ν‖ ≤ ‖z‖ := by
   rcases eq_or_ne ‖ν‖ 0 with hν | hν
   · simp [hν]
   -- `‖(⟪ν, z⟫ / ‖ν‖²) ν‖ = ‖⟪ν, z⟫‖ / ‖ν‖`, and Cauchy–Schwarz bounds `‖⟪ν, z⟫‖` by `‖ν‖ ‖z‖`.
@@ -947,6 +988,20 @@ theorem apply_starProjection_singleton {M F : Type*} [AddCommMonoid M] [Module �
     [FunLike F E M] [LinearMapClass F 𝕜 E M] (ℓ : F) (ν a : E) :
     ℓ ((𝕜 ∙ ν).starProjection a) = ⟪ν, a⟫_𝕜 • ℓ (((‖ν‖ : 𝕜) ^ 2)⁻¹ • ν) := by
   rw [Submodule.starProjection_singleton, RCLike.ofReal_pow, div_eq_mul_inv, ← smul_smul, map_smul]
+
+/-- The pairing of two projections onto the span of `v`, multiplied by `⟪v, v⟫`, is the
+product of the corresponding pairings with `v`. -/
+theorem inner_mul_inner_eq_inner_self_mul_inner_starProjection (v x y : E) :
+    ⟪x, v⟫_𝕜 * ⟪v, y⟫_𝕜 =
+      ⟪v, v⟫_𝕜 * ⟪(𝕜 ∙ v).starProjection x, (𝕜 ∙ v).starProjection y⟫_𝕜 := by
+  by_cases hv : v = 0
+  · simp [hv]
+  have hn : (↑‖v‖ : 𝕜) ≠ 0 := by
+    exact_mod_cast norm_ne_zero_iff.mpr hv
+  simp only [Submodule.starProjection_singleton, inner_smul_left, inner_smul_right,
+    map_div₀, RCLike.conj_ofReal, inner_conj_symm, inner_self_eq_norm_sq_to_K]
+  push_cast
+  field_simp
 
 /-- Fewer than `dim E` vectors have a common nonzero orthogonal vector: the orthogonal complement
 of their span is nontrivial. -/
@@ -1288,8 +1343,7 @@ theorem normalPart_normalPart (Θ Δ : E →ₗ[𝕜] F') [(range Θ)ᗮ.HasOrth
 /-- The canonical normal part of `Θ` with respect to itself is `0`. -/
 @[simp]
 theorem normalPart_self (Θ : E →ₗ[𝕜] F') [(range Θ)ᗮ.HasOrthogonalProjection]
-    [(ker Θ).HasOrthogonalProjection] :
-    Θ.normalPart Θ = 0 := by
+    [(ker Θ).HasOrthogonalProjection] : Θ.normalPart Θ = 0 := by
   simp only [normalPart_def, comp_starProjection_ker_eq_zero, comp_zero]
 
 /-- For a target map `Θ`, the canonical tangent part `Δ - Θ.normalPart Δ` has rank at most
@@ -1314,14 +1368,12 @@ theorem adjoint_comp_starProjection_orthogonal_range_eq_zero (Θ : E →ₗ[𝕜
 
 /-- The canonical normal part `Θ.normalPart Δ` satisfies `Θ† (Θ.normalPart Δ) = 0`. -/
 @[simp]
-theorem adjoint_comp_normalPart_eq_zero (Θ Δ : E →ₗ[𝕜] F') :
-    adjoint Θ ∘ₗ Θ.normalPart Δ = 0 := by
+theorem adjoint_comp_normalPart_eq_zero (Θ Δ : E →ₗ[𝕜] F') : adjoint Θ ∘ₗ Θ.normalPart Δ = 0 := by
   rw [normalPart_def, ← comp_assoc, adjoint_comp_starProjection_orthogonal_range_eq_zero, zero_comp]
 
 /-- The canonical normal part `Θ.normalPart Δ` satisfies `Θ (Θ.normalPart Δ)† = 0`. -/
 @[simp]
-theorem comp_adjoint_normalPart_eq_zero (Θ Δ : E →ₗ[𝕜] F') :
-    Θ ∘ₗ adjoint (Θ.normalPart Δ) = 0 := by
+theorem comp_adjoint_normalPart_eq_zero (Θ Δ : E →ₗ[𝕜] F') : Θ ∘ₗ adjoint (Θ.normalPart Δ) = 0 := by
   rw [normalPart_def]
   simp only [adjoint_comp, (ker Θ).starProjection_isSymmetric.adjoint_eq,
     ← comp_assoc, comp_starProjection_ker_eq_zero, zero_comp]

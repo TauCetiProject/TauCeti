@@ -29,9 +29,13 @@ import Mathlib.Data.Rat.Cast.Order
   `TauCeti.two_mul_card_filter_eq_true`: a permutation exchanging the two values of a `Bool`-valued
   function, such as a colour-exchanging graph automorphism, matches its two fibres, so the number of
   elements is even.
+* `Finset.exists_mem_notMem_ne_of_card_add_one_lt_card`: a finset with at least two more elements
+  than `s` has two distinct elements outside `s`.
 * `Finset.card_sdiff_insert_add_one`: adding an element `a ∈ T \ S` to `S` lowers the number of
   elements of `T` outside `S` by one.
 * `Finset.card_insert_erase`: exchanging an element of `s` for one outside `s` keeps `#s`.
+* `Finset.card_inter_insert_erase`: exchanging `a ∈ t` for `b ∉ t` changes `#(s ∩ t)` by `+1` if
+  `b ∈ s` and by `-1` if `a ∈ s`.
 * `Finset.subset_induction`: downward induction on `S ⊆ T`, from `T` itself and steps from
   `S ∪ {a}` to `S`. Mathlib's `Finset.induction_on'` is the upward analogue.
 * `Finset.card_sdiff_lt_of_card_eq_min`: if `F ⊆ U` has `min k #U` elements of a nonempty `U`
@@ -51,6 +55,11 @@ import Mathlib.Data.Rat.Cast.Order
 * `Finset.card_filter_mul_right_eq` and `Finset.card_filter_add_right_eq`: right multiplication
   (translation) by an element under which a finset is invariant preserves the number of its
   elements satisfying a predicate.
+* `Finset.card_filter_ne_and_not_disjoint_le`: if every element of `f a` lies in `f b` for at most
+  `t` elements `b ∈ s`, then at most `#(f a) * (t - 1)` elements `b ≠ a` of `s` have `f b`
+  meeting `f a`.
+* `Finset.exists_inl_notMem_and_inr_notMem_of_card_lt`: a finset with fewer elements than there
+  are disjoint pairs of points misses both points of some pair.
 -/
 
 public section
@@ -85,6 +94,18 @@ theorem card_filter_lt_lt_of_lt {α β : Type*} [Preorder β] {s : Finset α} {f
     (fun _ hi ↦ mem_filter.mpr ⟨(mem_filter.mp hi).1, h.trans (mem_filter.mp hi).2⟩)
     |>.mpr ⟨k, mem_filter.mpr ⟨hk, h⟩, by simp⟩
 
+/-- A finset with at least two more elements than `s` has two distinct elements outside `s`.
+Mathlib's `Finset.exists_mem_notMem_of_card_lt_card` gives one such element when `#s < #t`. -/
+theorem exists_mem_notMem_ne_of_card_add_one_lt_card {α : Type*} {s t : Finset α}
+    (h : #s + 1 < #t) : ∃ a ∈ t, ∃ b ∈ t, a ∉ s ∧ b ∉ s ∧ a ≠ b := by
+  classical
+  have hcard : 1 < #(t \ s) := by
+    have := le_card_sdiff s t
+    omega
+  obtain ⟨a, ha, b, hb, hab⟩ := one_lt_card.mp hcard
+  exact ⟨a, (mem_sdiff.mp ha).1, b, (mem_sdiff.mp hb).1, (mem_sdiff.mp ha).2,
+    (mem_sdiff.mp hb).2, hab⟩
+
 variable {ι : Type*} [DecidableEq ι]
 
 /-- Adding an element `a ∈ T \ S` to `S` lowers the number of elements of `T` outside `S` by
@@ -97,6 +118,24 @@ theorem card_sdiff_insert_add_one {S T : Finset ι} {a : ι} (ha : a ∈ T \ S) 
 theorem card_insert_erase {s : Finset ι} {a b : ι} (ha : a ∈ s) (hb : b ∉ s) :
     #(insert b (s.erase a)) = #s := by
   rw [card_insert_of_notMem fun h ↦ hb (mem_of_mem_erase h), card_erase_add_one ha]
+
+/-- Exchanging an element `a ∈ t` for an element `b ∉ t` changes the size of the intersection with
+a set `s` by `+1` if `b ∈ s` and by `-1` if `a ∈ s`. -/
+theorem card_inter_insert_erase (s : Finset ι) {t : Finset ι} {a b : ι} (ha : a ∈ t)
+    (hb : b ∉ t) :
+    #(s ∩ insert b (t.erase a)) + (if a ∈ s then 1 else 0) =
+      #(s ∩ t) + if b ∈ s then 1 else 0 := by
+  have hb' : b ∉ s ∩ t.erase a := fun h ↦ hb (mem_of_mem_erase (mem_inter.1 h).2)
+  have h₁ : #(s ∩ insert b (t.erase a)) = #(s ∩ t.erase a) + if b ∈ s then 1 else 0 := by
+    split_ifs with hbs
+    · rw [inter_insert_of_mem hbs, card_insert_of_notMem hb']
+    · rw [inter_insert_of_notMem hbs, add_zero]
+  have h₂ : #(s ∩ t.erase a) + (if a ∈ s then 1 else 0) = #(s ∩ t) := by
+    rw [inter_erase]
+    split_ifs with has
+    · exact card_erase_add_one (mem_inter.2 ⟨has, ha⟩)
+    · rw [erase_eq_of_notMem fun h ↦ has (mem_inter.1 h).1, add_zero]
+  omega
 
 /-- Downward induction on `S ⊆ T`: a property holding at `T`, and passing from `S ∪ {a}` to `S`,
 holds for every `S ⊆ T`. -/
@@ -202,6 +241,42 @@ theorem card_filter_mul_right_eq {G : Type*} [Group G] {B : Finset G} {g : G}
   · rw [mem_coe, mem_filter] at hy ⊢
     rw [inv_mul_cancel_right]
     exact ⟨(hB _).mp (by rw [inv_mul_cancel_right]; exact hy.1), hy.2⟩
+
+/-- If every element of `f a` lies in `f b` for at most `t` elements `b` of `s`, and `a ∈ s`, then
+at most `#(f a) * (t - 1)` elements `b ≠ a` of `s` have `f b` meeting `f a`. -/
+theorem card_filter_ne_and_not_disjoint_le {α β : Type*} [DecidableEq α] [DecidableEq β]
+    {s : Finset α} {f : α → Finset β} {a : α} {t : ℕ} (ha : a ∈ s)
+    (ht : ∀ v ∈ f a, #{b ∈ s | v ∈ f b} ≤ t) :
+    #{b ∈ s | b ≠ a ∧ ¬Disjoint (f a) (f b)} ≤ #(f a) * (t - 1) :=
+  calc #{b ∈ s | b ≠ a ∧ ¬Disjoint (f a) (f b)}
+      _ ≤ #((f a).biUnion fun v ↦ {b ∈ s | v ∈ f b}.erase a) := by
+        refine card_le_card fun b hb ↦ ?_
+        obtain ⟨hbs, hba, hab⟩ := mem_filter.1 hb
+        obtain ⟨v, hva, hvb⟩ := not_disjoint_iff.1 hab
+        exact mem_biUnion.2 ⟨v, hva, mem_erase.2 ⟨hba, mem_filter.2 ⟨hbs, hvb⟩⟩⟩
+      _ ≤ #(f a) * (t - 1) := card_biUnion_le_card_mul _ _ _ fun v hv ↦ by
+        rw [card_erase_of_mem (mem_filter.2 ⟨ha, hv⟩)]
+        exact Nat.sub_le_sub_right (ht v hv) 1
+
+/-- A finset with fewer elements than there are disjoint pairs `{p (.inl r), p (.inr r)}` of points
+misses both points of some pair. -/
+theorem exists_inl_notMem_and_inr_notMem_of_card_lt {α ι : Type*} [Fintype ι]
+    (p : ι ⊕ ι ↪ α) {s : Finset α} (hs : #s < Fintype.card ι) :
+    ∃ r, p (.inl r) ∉ s ∧ p (.inr r) ∉ s := by
+  classical
+  by_contra! h
+  have : #(univ : Finset ι) ≤ #s := by
+    refine card_le_card_of_injOn
+      (fun r => if p (.inl r) ∈ s then p (.inl r) else p (.inr r)) ?_ ?_
+    · intro r _
+      dsimp only
+      split_ifs with h'
+      exacts [h', h r h']
+    · intro r _ r' _ hrr'
+      dsimp only at hrr'
+      split_ifs at hrr' <;> simpa using p.injective hrr'
+  rw [card_univ] at this
+  omega
 
 end Finset
 

@@ -448,7 +448,7 @@ theorem map_addHaar_eq_chartVolumeDensity_inv_smul_volume {F : Type*} [NormedAdd
     congr 2
   have hd : d ≠ 0 := (o.toBasis.isUnit_det b').ne_zero
   -- The volume of the parallelepiped spanned by `b'` is `|d|`.
-  have hvol : volume (parallelepiped b') = ENNReal.ofReal |d| := by
+  have hvol : volume (parallelepiped ℝ b') = ENNReal.ofReal |d| := by
     rw [← o.addHaar_eq_volume, Measure.addHaar_parallelepiped]
   rw [Module.Basis.map_addHaar, Module.Basis.addHaar_eq_iff, smul_apply,
     Module.Basis.coe_parallelepiped, hvol, hρ]

@@ -193,7 +193,7 @@ instance isGeometricallyReduced_tensorProduct_left {R S A : Type*} [CommRing R] 
     Algebra.IsGeometricallyReduced S (S ⊗[R] A) := by
   refine ⟨fun q _ ↦ ?_⟩
   let p : Ideal R := q.comap (algebraMap R S)
-  have : p.IsPrime := Ideal.comap_isPrime (algebraMap R S) q
+  have : p.IsPrime := Ideal.comap_isPrime q (algebraMap R S)
   let L := AlgebraicClosure p.ResidueField
   let Ω := AlgebraicClosure q.ResidueField
   let _ : Algebra p.ResidueField Ω :=

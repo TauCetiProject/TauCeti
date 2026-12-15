@@ -158,21 +158,17 @@ theorem span_C_cyclotomic_sup_span_C_cyclotomic_eq_top {p d d' : ℕ} (hp : p.Pr
       have hp0 : (p : R') = 0 := by
         rw [← map_natCast (Ideal.Quotient.mk _), Ideal.Quotient.mk_singleton_self]
       rwa [hp0, isCoprime_zero_right] at hcop
-  obtain ⟨u, v, huv⟩ := (isCoprime_cyclotomic_iff_isUnit_cycloAdjIndex (hne.ne_or_ne 0)).2 hunit
-  -- Lift the relation `u Φ_d + v Φ_{d'} = 1` from `(R / p)[X]` to `R[X]` modulo `p`.
+  -- Reduction modulo `p` maps `(Φ_d, Φ_{d'})` onto the unit ideal of `(R / p)[X]`, so this ideal
+  -- and the kernel `(p)` of the reduction generate `R[X]`.
   set f := mapRingHom (Ideal.Quotient.mk (Ideal.span {(p : R)}))
-  have hf : Function.Surjective f := map_surjective _ Ideal.Quotient.mk_surjective
-  obtain ⟨U, rfl⟩ := hf u
-  obtain ⟨V, rfl⟩ := hf v
-  have hker : U * cyclotomic d R + V * cyclotomic d' R - 1 ∈ RingHom.ker f := by
-    simpa [f, sub_eq_zero] using huv
-  simp only [f, Polynomial.ker_mapRingHom, Ideal.mk_ker, Ideal.map_span,
-    Set.image_singleton] at hker
-  refine Ideal.eq_top_of_isUnit_mem _ ?_ isUnit_one
-  rw [← sub_sub_cancel (U * cyclotomic d R + V * cyclotomic d' R) 1]
-  refine Ideal.sub_mem _ (Ideal.add_mem _ ?_ ?_) ?_
-  · exact Ideal.mem_sup_left (Ideal.mul_mem_left _ _ (Ideal.subset_span (by simp)))
-  · exact Ideal.mem_sup_right (Ideal.mul_mem_left _ _ (Ideal.subset_span (by simp)))
-  · exact Ideal.mem_sup_left (Ideal.span_mono (by simp) hker)
+  have htop : Ideal.span {cyclotomic d R, cyclotomic d' R} ⊔ RingHom.ker f = ⊤ := by
+    rw [← top_sup_eq (RingHom.ker f), ← Ideal.map_eq_iff_sup_ker_eq_of_surjective f
+      (map_surjective _ Ideal.Quotient.mk_surjective), Ideal.map_top, Ideal.map_span,
+      Set.image_pair, Ideal.span_insert, ← Ideal.isCoprime_iff_sup_eq,
+      Ideal.isCoprime_span_singleton_iff]
+    simpa [f] using (isCoprime_cyclotomic_iff_isUnit_cycloAdjIndex (hne.ne_or_ne 0)).2 hunit
+  simp only [f, ker_mapRingHom, Ideal.mk_ker, Ideal.map_span, Set.image_singleton] at htop
+  rw [eq_top_iff, ← htop, ← Ideal.span_union, ← Ideal.span_union]
+  exact Ideal.span_mono (by simp [Set.insert_subset_iff])
 
 end TauCeti

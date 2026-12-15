@@ -83,8 +83,7 @@ opposite wave front covectors over a common point is defined (Hörmander I, Theo
   as a lattice series of localized Fourier transforms of `T`, for a cutoff `χ` equal to one near
   the support of the cutoff of the pullback, as supplied by
   `TestFunction.exists_cutoff_eq_one_prod_closedBall`.
-* `TestFunction.exists_cutoff_eq_one_prod_closedBall_real`: the same cutoff with real values, from
-  which the complex one is obtained.
+  The cutoff can have any order and take values in any normed real space with a distinguished one.
 * `Distribution.pullbackInl_add`, `Distribution.pullbackInl_smul`,
   `Distribution.pullbackInl_smul_of_ne_zero`, `Distribution.pullbackInl_zero`,
   `Distribution.pullbackInl_neg`, `Distribution.pullbackInl_sub`: linearity in `T`.
@@ -113,7 +112,7 @@ limit is continuous by the Banach–Steinhaus theorem (`continuousLinearMapOfTen
 
 For a continuous function `F`, Fubini's theorem writes `∫ (ψ ⊗ ρ_n) F` as the convolution
 `(ρ_n ⋆ g) (0)` of the function `g y = ∫ ψ (x) F (x, -y) dx`, which is continuous near `0`, so it
-tends to `g 0 = ∫ ψ (x) F (x, 0) dx` (`ContDiffBump.tendsto_integral_shrinking_normed_smul`).
+tends to `g 0 = ∫ ψ (x) F (x, 0) dx` (`ContDiffBump.tendsto_integral_prod_normed_smul`).
 
 For a smooth multiplier `h`, write `h (x, y) - h (x, 0) = ∑ᵢ ℓᵢ y Hᵢ (x, y)` near `supp ψ × {0}`
 by Hadamard's lemma (`ContDiff.exists_contDiff_sub_eq_sum_smul`), for the coordinate forms `ℓᵢ`
@@ -199,38 +198,30 @@ theorem tensorBump_apply [MeasurableSpace D] [BorelSpace D] (ψ : 𝓓(U, ℝ))
     tensorBump ψ σ hW p = ψ p.fst * σ.normed volume p.snd :=
   (rfl)
 
-variable [FiniteDimensional ℝ E] in
-/-- Around `K × {0}`, for a compact set `K` with `K × {0} ⊆ G ∩ W`, there is a real cutoff `χ`
-supported in `G`, equal to one on `K × closedBall 0 δ` for some `δ > 0`. -/
-theorem exists_cutoff_eq_one_prod_closedBall_real {K : Set E} (hK : IsCompact K)
-    {G : Set (WithLp 2 (E × D))} (hG : IsOpen G) (hKG : ∀ x ∈ K, toLp 2 (x, (0 : D)) ∈ G ∩ W) :
-    ∃ δ > 0, ∃ χ : 𝓓(W, ℝ), (∀ x ∈ K, ∀ y : D, ‖y‖ ≤ δ → χ (toLp 2 (x, y)) = 1) ∧
+/-- If `K` is compact, `K × {0} ⊆ W` and `G` is a neighbourhood of `K × {0}`, there is a cutoff
+of any order on `W` supported in `G`, equal to one on `K × closedBall 0 δ` for some `δ > 0`. -/
+theorem exists_cutoff_eq_one_prod_closedBall {E D F : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    [NormedAddCommGroup D] [NormedSpace ℝ D] [FiniteDimensional ℝ D]
+    [NormedAddCommGroup F] [NormedSpace ℝ F] [One F] {n : ℕ∞}
+    {W : Opens (WithLp 2 (E × D))} {K : Set E} (hK : IsCompact K)
+    {G : Set (WithLp 2 (E × D))} (hKG : ∀ x ∈ K, toLp 2 (x, (0 : D)) ∈ interior G ∩ W) :
+    ∃ δ > 0, ∃ χ : 𝓓^{n}(W, F), (∀ x ∈ K, ∀ y : D, ‖y‖ ≤ δ → χ (toLp 2 (x, y)) = 1) ∧
       tsupport χ ⊆ G := by
-  obtain ⟨δ, hδ, htube⟩ := hK.exists_pos_forall_toLp_mem (hG.inter W.isOpen) hKG
-  -- A real cutoff equal to one near `K × closedBall 0 (δ / 2)`, supported in `G ∩ W`.
+  obtain ⟨δ, hδ, htube⟩ := hK.exists_pos_forall_toLp_mem (isOpen_interior.inter W.isOpen) hKG
+  -- A cutoff equal to one near `K × closedBall 0 (δ / 2)`, supported in `G ∩ W`.
   set B : Set (WithLp 2 (E × D)) := toLp 2 '' (K ×ˢ closedBall (0 : D) (δ / 2))
   have hB : IsCompact B := (hK.prod (isCompact_closedBall _ _)).image (prod_continuous_toLp 2 E D)
-  have hBG : B ⊆ G ∩ W := by
+  have hBG : B ⊆ interior G ∩ W := by
     rintro _ ⟨⟨x, y⟩, ⟨hx, hy⟩, rfl⟩
     refine htube x hx x y (by simpa using hδ) ?_
     rw [mem_closedBall, dist_zero_right] at hy
     linarith
-  obtain ⟨χ, -, hχ1, hχG⟩ := exists_cutoff_tsupport_subset (Ω := W) (n := ⊤) hB
-    (hG.inter W.isOpen) hBG inter_subset_right
+  obtain ⟨χ, hχ1, hχG⟩ :=
+    exists_eventually_eq_one_tsupport_subset (Ω := W) (n := n) (𝕜 := F) hB
+      (isOpen_interior.mem_nhdsSet.2 (hBG.trans inter_subset_left)) (hBG.trans inter_subset_right)
   exact ⟨δ / 2, half_pos hδ, χ, fun x hx y hy ↦
-    hχ1.self_of_nhdsSet _ ⟨(x, y), ⟨hx, by simpa using hy⟩, rfl⟩, hχG.trans inter_subset_left⟩
-
-variable [FiniteDimensional ℝ E] in
-/-- Around `K × {0}`, for a compact set `K` with `K × {0} ⊆ G ∩ W`, there is a cutoff `χ` supported
-in `G`, equal to one on `K × closedBall 0 δ` for some `δ > 0`. -/
-theorem exists_cutoff_eq_one_prod_closedBall {K : Set E} (hK : IsCompact K)
-    {G : Set (WithLp 2 (E × D))} (hG : IsOpen G) (hKG : ∀ x ∈ K, toLp 2 (x, (0 : D)) ∈ G ∩ W) :
-    ∃ δ > 0, ∃ χ : 𝓓(W, ℂ), (∀ x ∈ K, ∀ y : D, ‖y‖ ≤ δ → χ (toLp 2 (x, y)) = 1) ∧
-      tsupport χ ⊆ G := by
-  obtain ⟨δ, hδ, χ, hχ1, hχG⟩ := exists_cutoff_eq_one_prod_closedBall_real hK hG hKG
-  refine ⟨δ, hδ, postcompCLM (𝕜 := ℝ) ofRealCLM χ, fun x hx y hy ↦ ?_, ?_⟩
-  · simp [hχ1 x hx y hy]
-  · exact (tsupport_postcompCLM_subset _ χ).trans hχG
+    hχ1.self_of_nhdsSet _ ⟨(x, y), ⟨hx, by simpa using hy⟩, rfl⟩, hχG.trans interior_subset⟩
 
 /-- The test function `ψ ⊗ σ` is supported in `supp ψ × closedBall 0 (rOut σ)`. -/
 theorem tsupport_tensorBump_subset [MeasurableSpace D] [BorelSpace D] (ψ : 𝓓(U, ℝ))
@@ -241,18 +232,17 @@ theorem tsupport_tensorBump_subset [MeasurableSpace D] [BorelSpace D] (ψ : 𝓓
     mul_normed_eq_zero_of_notMem ψ σ (mt (mem_image_of_mem (toLp 2)) hp))
     (isCompact_image_toLp_tsupport_prod_closedBall ψ σ.rOut).isClosed
 
-/-- **Integrals against `ψ ⊗ ρ_n` concentrate on `E × {0}`.** Let `ρ_n` be the normalized bumps of
-`ContDiffBump.shrinking (r / 2)`. If `G` is continuous at the points `(x, y)` with `x ∈ supp ψ` and
-`‖y‖ < r`, then `∫ (ψ ⊗ ρ_n) • G → ∫ ψ x • G (x, 0) dx`. -/
+/-- **Integrals against `ψ ⊗ ρᵢ` concentrate on `E × {0}`.** For any family of normalized
+bumps whose outer radii tend to zero, `∫ (ψ ⊗ ρᵢ) • G → ∫ ψ x • G (x, 0) dx` whenever
+`G` is continuous at the points `(x, y)` with `x ∈ supp ψ` and `‖y‖ < r`. -/
 theorem tendsto_integral_tensorBump_smul [FiniteDimensional ℝ E] [MeasurableSpace E]
     [BorelSpace E] [MeasurableSpace D] [BorelSpace D] {V : Type*} [NormedAddCommGroup V]
-    [NormedSpace ℝ V] [CompleteSpace V] (ψ : 𝓓(U, ℝ)) {r : ℝ} (hr : 0 < r)
-    (hW : ∀ n, ∀ x ∈ tsupport ψ,
-      ∀ y ∈ closedBall (0 : D) (ContDiffBump.shrinking (c := (0 : D)) (half_pos hr) n).rOut,
-      toLp 2 (x, y) ∈ W)
-    {G : WithLp 2 (E × D) → V}
+    [NormedSpace ℝ V] (ψ : 𝓓(U, ℝ)) {ι : Type*} {l : Filter ι} {σ : ι → ContDiffBump (0 : D)}
+    (hσ : Tendsto (fun i ↦ (σ i).rOut) l (𝓝 0))
+    (hW : ∀ i, ∀ x ∈ tsupport ψ, ∀ y ∈ closedBall (0 : D) (σ i).rOut, toLp 2 (x, y) ∈ W)
+    {r : ℝ} (hr : 0 < r) {G : WithLp 2 (E × D) → V}
     (hG : ∀ x ∈ tsupport ψ, ∀ y : D, ‖y‖ < r → ContinuousAt G (toLp 2 (x, y))) :
-    Tendsto (fun n ↦ ∫ p, tensorBump ψ _ (hW n) p • G p) atTop
+    Tendsto (fun i ↦ ∫ p, tensorBump ψ _ (hW i) p • G p) l
       (𝓝 (∫ x, ψ x • G (toLp 2 (x, 0)))) := by
   -- `H (x, y) = ψ x • G (x, y)` is continuous on `E × ball 0 r`.
   set H : E × D → V := fun q ↦ ψ q.1 • G (toLp 2 q)
@@ -267,9 +257,9 @@ theorem tendsto_integral_tensorBump_smul [FiniteDimensional ℝ E] [MeasurableSp
       filter_upwards [continuous_fst.continuousAt.eventually
         (notMem_tsupport_iff_eventuallyEq.1 hx)] with q hq
       simp [H, hq]
-  refine (ContDiffBump.tendsto_integral_shrinking_normed_smul (μ := volume) (ν := volume)
-    ψ.hasCompactSupport.isCompact (fun x y hx ↦ by simp [H, image_eq_zero_of_notMem_tsupport hx])
-    hr hH).congr fun n ↦ ?_
+  refine (ContDiffBump.tendsto_integral_prod_normed_smul (μ := volume) (ν := volume) hσ
+    ψ.hasCompactSupport.isCompact ψ.hasCompactSupport.isCompact.measure_ne_top hr
+    (fun x y hx _ ↦ by simp [H, image_eq_zero_of_notMem_tsupport hx]) hH).congr fun i ↦ ?_
   rw [← (volume_preserving_symm_measurableEquiv_toLp_prod E D).symm.integral_comp',
     Measure.volume_eq_prod]
   refine integral_congr_ae (Eventually.of_forall fun q ↦ ?_)
@@ -459,7 +449,8 @@ private theorem exists_cutoff_decay (T : 𝓓'(W, ℂ)) {K : Set E} (hK : IsComp
   obtain ⟨c, hc, hcΓ⟩ := exists_pos_forall_norm_fst_lt_imp_mem hΓ hcone fun b hb ↦
     hVΓ _ (by simp) fun h0 ↦ hb (by simpa using congrArg WithLp.snd h0)
   obtain ⟨δ, hδ, χ, hχ1, hχG⟩ :=
-    exists_cutoff_eq_one_prod_closedBall hK hG fun x hx ↦ ⟨hKG ⟨x, hx, rfl⟩, hKW x hx⟩
+    exists_cutoff_eq_one_prod_closedBall (F := ℂ) (n := ⊤) (G := G) hK fun x hx ↦
+      ⟨by rw [hG.interior_eq]; exact hKG ⟨x, hx, rfl⟩, hKW x hx⟩
   exact ⟨δ, hδ, χ, hχ1, c, hc, fun N ↦ (hdecay χ (hχG.trans subset_union_left) N).imp
     fun _ hC ζ hζ ↦ hC ζ (hcΓ ζ hζ)⟩
 
@@ -831,32 +822,14 @@ theorem pullbackInl_ofFun [MeasurableSpace E] [BorelSpace E] [MeasurableSpace D]
   have hι : Continuous fun x : E ↦ toLp 2 (x, (0 : D)) :=
     (prod_continuous_toLp 2 E D).comp (continuous_id.prodMk continuous_const)
   ext ψ
-  set K : Compacts E := ⟨tsupport ψ, ψ.hasCompactSupport⟩
-  have hδ := tubeRadius_pos hU K ψ.tsupport_subset
-  refine tendsto_nhds_unique (tendsto_apply_tensorCLM_pullbackInl _ hU h ψ) ?_
+  obtain ⟨σ, -, hσ, hW, -⟩ := exists_seq_tensor_mollifier hU ψ
+  refine tendsto_nhds_unique (tendsto_pullbackInl_bump _ hU h ψ hσ
+    (f := fun n ↦ tensorBump ψ _ (hW n)) (.of_forall fun n ↦ tensorBump_apply ψ _ (hW n))) ?_
   have hFU : ContinuousOn (fun x ↦ F (toLp 2 (x, (0 : D)))) U := hF.comp hι.continuousOn hU
   rw [ofFun_apply (hFU.locallyIntegrableOn U.isOpen.measurableSet)]
   simp_rw [ofFun_apply (hF.locallyIntegrableOn W.isOpen.measurableSet)]
-  -- `H (x, y) = ψ x • F (x, y)` is continuous on the tube `E × ball 0 δ`.
-  set H : E × D → ℂ := fun q ↦ ψ q.1 • F (toLp 2 q)
-  have hH : ContinuousOn H (univ ×ˢ ball (0 : D) (tubeRadius hU K ψ.tsupport_subset)) := by
-    rintro ⟨x, y⟩ ⟨-, hy⟩
-    refine ContinuousAt.continuousWithinAt ?_
-    by_cases hx : x ∈ tsupport ψ
-    · have hW : toLp 2 (x, y) ∈ W := toLp_mem_of_lt_tubeRadius hU K ψ.tsupport_subset hx
-        (by simpa using hδ) (by simpa using hy)
-      exact (ψ.continuous.comp continuous_fst).continuousAt.smul
-        ((hF.continuousAt (W.isOpen.mem_nhds hW)).comp (prod_continuous_toLp 2 E D).continuousAt)
-    · refine (continuousAt_const : ContinuousAt (fun _ : E × D ↦ (0 : ℂ)) (x, y)).congr ?_
-      filter_upwards [continuous_fst.continuousAt.eventually
-        (notMem_tsupport_iff_eventuallyEq.1 hx)] with q hq
-      simp [H, hq]
-  refine (ContDiffBump.tendsto_integral_shrinking_normed_smul (μ := volume) (ν := volume)
-    ψ.hasCompactSupport.isCompact
-    (fun x y hx ↦ by simp [H, image_eq_zero_of_notMem_tsupport hx]) hδ hH).congr fun n ↦ ?_
-  rw [← (WithLp.volume_preserving_symm_measurableEquiv_toLp_prod E D).symm.integral_comp']
-  refine integral_congr_ae (Eventually.of_forall fun q ↦ ?_)
-  simp [H, tensorCLM_apply, mul_comm, mul_assoc]
+  exact tendsto_integral_tensorBump_smul ψ hσ hW (σ 0).rOut_pos fun x hx y hy ↦
+    hF.continuousAt (W.isOpen.mem_nhds (hW 0 x hx y (mem_closedBall_zero_iff.2 hy.le)))
 
 /-! ### Multiplication by smooth functions -/
 
@@ -871,7 +844,7 @@ private theorem tendsto_apply_smulLeftCLM_comp_sndL [MeasurableSpace D] [BorelSp
     (ℓ : D →L[ℝ] ℝ) {σ : ℕ → ContDiffBump (0 : D)}
     (hσ : Tendsto (fun n ↦ (σ n).rOut) atTop (𝓝 0)) {f : ℕ → 𝓓(W, ℝ)}
     (hf : ∀ n p, f n p = ψ p.fst * (σ n).normed volume p.snd) :
-    Tendsto (fun n ↦ T (TestFunction.smulLeftCLM (ℓ.comp (sndL 2 ℝ E D)).contDiff (f n))) atTop
+    Tendsto (fun n ↦ T (TestFunction.smulLeftCLM _ _ _ ⇑(ℓ.comp (sndL 2 ℝ E D)) (f n))) atTop
       (𝓝 0) := by
   have h₁ := tendsto_pullbackInl_bump T hU hT ψ hσ (Eventually.of_forall hf)
   have h₂ := tendsto_pullbackInl T hU hT ψ
@@ -883,9 +856,10 @@ private theorem tendsto_apply_smulLeftCLM_comp_sndL [MeasurableSpace D] [BorelSp
       ((σ n).abs_integral_normed_add_mul_sub_one_le volume ℓ)) (by simpa using hσ.const_mul ‖ℓ‖)))
     (Eventually.of_forall fun n y hy ↦ ball_subset_closedBall
       ((σ n).support_normed_eq (μ := volume) ▸ fun h0 ↦ hy (by simp [h0])))
-    hσ (f := fun n ↦ f n + TestFunction.smulLeftCLM (ℓ.comp (sndL 2 ℝ E D)).contDiff (f n))
+    hσ (f := fun n ↦ f n + TestFunction.smulLeftCLM _ _ _ ⇑(ℓ.comp (sndL 2 ℝ E D)) (f n))
     (Eventually.of_forall fun n p ↦ by
-      simp only [add_apply, TestFunction.smulLeftCLM_apply, hf, smul_eq_mul,
+      simp only [add_apply, TestFunction.smulLeftCLM_apply_apply (ℓ.comp (sndL 2 ℝ E D)).contDiff,
+        hf, smul_eq_mul,
         ContinuousLinearMap.comp_apply, sndL_apply]
       ring)
   simpa only [map_add, add_sub_cancel_left, sub_self] using h₂.sub h₁
@@ -900,7 +874,7 @@ private theorem tendsto_apply_smulLeftCLM_of_eq_zero [MeasurableSpace D] [BorelS
     {k : WithLp 2 (E × D) → ℝ} (hk : ContDiff ℝ ∞ k) (hk0 : ∀ x, k (toLp 2 (x, 0)) = 0)
     {σ : ℕ → ContDiffBump (0 : D)} (hσ : Tendsto (fun n ↦ (σ n).rOut) atTop (𝓝 0))
     {f : ℕ → 𝓓(W, ℝ)} (hf : ∀ n p, f n p = ψ p.fst * (σ n).normed volume p.snd) :
-    Tendsto (fun n ↦ T (TestFunction.smulLeftCLM hk (f n))) atTop (𝓝 0) := by
+    Tendsto (fun n ↦ T (TestFunction.smulLeftCLM _ _ _ k (f n))) atTop (𝓝 0) := by
   set b := Module.finBasis ℝ D
   obtain ⟨G, hG, hkG⟩ := ContDiff.exists_contDiff_sub_eq_sum_smul (k := ⊤) b
     ((hk.comp (WithLp.contDiff_toLp (p := 2) (𝕜 := ℝ))).of_le (by exact_mod_cast le_top))
@@ -908,8 +882,8 @@ private theorem tendsto_apply_smulLeftCLM_of_eq_zero [MeasurableSpace D] [BorelS
     (hG i).comp (WithLp.contDiff_ofLp (p := 2) (𝕜 := ℝ))
   set ℓ : Fin (Module.finrank ℝ D) → D →L[ℝ] ℝ := fun i ↦
     LinearMap.toContinuousLinearMap (b.coord i)
-  have hsplit (n : ℕ) : T (TestFunction.smulLeftCLM hk (f n)) = ∑ i, smulLeftCLM (hH i) T
-      (TestFunction.smulLeftCLM ((ℓ i).comp (sndL 2 ℝ E D)).contDiff (f n)) := by
+  have hsplit (n : ℕ) : T (TestFunction.smulLeftCLM _ _ _ k (f n)) = ∑ i, smulLeftCLM (hH i) T
+      (TestFunction.smulLeftCLM _ _ _ ⇑((ℓ i).comp (sndL 2 ℝ E D)) (f n)) := by
     simp_rw [smulLeftCLM_apply, ← map_sum]
     congr 1
     ext p
@@ -917,8 +891,10 @@ private theorem tendsto_apply_smulLeftCLM_of_eq_zero [MeasurableSpace D] [BorelS
       have hpp : (p.fst, p.snd) = ofLp p := by rw [← ofLp_fst, ← ofLp_snd]
       have h := hkG p.fst p.snd
       rwa [Function.comp_apply, Function.comp_apply, hk0, sub_zero, hpp, toLp_ofLp] at h
-    simp only [TestFunction.smulLeftCLM_apply, sum_apply, smul_eq_mul, hp, Finset.sum_mul,
-      ContinuousLinearMap.comp_apply, ℓ]
+    simp only [TestFunction.smulLeftCLM_apply_apply hk, sum_apply,
+      TestFunction.smulLeftCLM_apply_apply (hH _),
+      TestFunction.smulLeftCLM_apply_apply ((ℓ _).comp (sndL 2 ℝ E D)).contDiff, smul_eq_mul, hp,
+      Finset.sum_mul, ContinuousLinearMap.comp_apply, ℓ]
     exact Finset.sum_congr rfl fun i _ ↦ by
       simp only [sndL_apply, LinearMap.coe_toContinuousLinearMap', Module.Basis.coord_apply]
       ring
@@ -934,8 +910,8 @@ private theorem exists_contDiff_eq_on_tube
     (hh : ContDiffOn ℝ ∞ h W) (ψ : 𝓓(U, ℝ)) :
     ∃ δ > 0, ∃ h' : WithLp 2 (E × D) → ℝ, ContDiff ℝ ∞ h' ∧
       ∀ x ∈ tsupport ψ, ∀ y : D, ‖y‖ ≤ δ → h' (toLp 2 (x, y)) = h (toLp 2 (x, y)) := by
-  obtain ⟨δ, hδ, θ, hθ1, -⟩ := exists_cutoff_eq_one_prod_closedBall_real
-    ψ.hasCompactSupport.isCompact isOpen_univ fun x hx ↦ ⟨mem_univ _, hU (ψ.tsupport_subset hx)⟩
+  obtain ⟨δ, hδ, θ, hθ1, -⟩ := exists_cutoff_eq_one_prod_closedBall (F := ℝ) (n := ⊤)
+    (G := univ) ψ.hasCompactSupport.isCompact fun x hx ↦ ⟨by simp, hU (ψ.tsupport_subset hx)⟩
   refine ⟨δ, hδ, TestFunction.smulLeftCLMOfContDiffOn hh θ,
     (TestFunction.smulLeftCLMOfContDiffOn hh θ).contDiff, fun x hx y hy ↦ ?_⟩
   simp [TestFunction.smulLeftCLMOfContDiffOn_apply, hθ1 x hx y hy]
@@ -971,11 +947,11 @@ theorem pullbackInl_smulLeftCLMOfContDiffOn
     hW n x (TestFunction.tsupport_smulLeftCLMOfContDiffOn_subset _ ψ hx).2
   -- For large `n`, `h (ψ ⊗ ρ_n) = ψ' ⊗ ρ_n + k (ψ ⊗ ρ_n)`, where `ψ' = h (·, 0) ψ`.
   have heq : ∀ᶠ n in atTop, TestFunction.smulLeftCLMOfContDiffOn hh (f n) =
-      tensorBump ψ' (σ n) (hW' n) + TestFunction.smulLeftCLM hk (f n) := by
+      tensorBump ψ' (σ n) (hW' n) + TestFunction.smulLeftCLM _ _ _ k (f n) := by
     filter_upwards [hσ.eventually (ge_mem_nhds hδ)] with n hn
     ext p
     simp only [TestFunction.smulLeftCLMOfContDiffOn_apply, add_apply,
-      tensorBump_apply, TestFunction.smulLeftCLM_apply, hf, smul_eq_mul, ψ', k]
+      tensorBump_apply, TestFunction.smulLeftCLM_apply_apply hk, hf, smul_eq_mul, ψ', k]
     by_cases hp : ψ p.fst * (σ n).normed volume p.snd = 0
     · rw [hp]
       simp [mul_assoc, hp]
@@ -1203,17 +1179,16 @@ theorem isMicrolocallySmoothAt_pullbackInl (T : 𝓓'(W, ℂ))
       rw [mem_singleton_iff.1 hx]
       exact ⟨hp₀G (mem_singleton _), hU hx₀⟩
   obtain ⟨δ, hδ, χ, hχ1, hχG⟩ :=
-    exists_cutoff_eq_one_prod_closedBall (isCompact_closedBall x₀ (r / 2)) hG fun x hx ↦
-      htube x₀ rfl x 0 ((mem_closedBall.1 hx).trans_lt (half_lt_self hr)) (by simpa using hr)
-  obtain ⟨φ, -, hφ1, hφ⟩ := exists_cutoff_tsupport_subset (Ω := U) (n := ⊤)
-    (isCompact_singleton (x := x₀)) (isOpen_ball.inter U.isOpen)
-    (singleton_subset_iff.2 ⟨mem_ball_self (half_pos hr), hx₀⟩) inter_subset_right
-  have hφK : tsupport (postcompCLM (𝕜 := ℝ) ofRealCLM φ) ⊆ closedBall x₀ (r / 2) :=
-    ((tsupport_postcompCLM_subset _ φ).trans hφ).trans
-      (inter_subset_left.trans ball_subset_closedBall)
-  refine isMicrolocallySmoothAt_iff.2 ⟨postcompCLM (𝕜 := ℝ) ofRealCLM φ,
-    by simp [postcompCLM_apply, hφ1.self_of_nhdsSet x₀ rfl], Γ', hΓ', hξ₀Γ', hcone',
-    exists_decay_localFourier_pullbackInl T hU h hδ (fun x hx ↦ hχ1 x (hφK hx)) hc hcΓ
+    exists_cutoff_eq_one_prod_closedBall (F := ℂ) (n := ⊤) (G := G)
+      (isCompact_closedBall x₀ (r / 2)) fun x hx ↦ by
+        rw [hG.interior_eq]
+        exact htube x₀ rfl x 0 ((mem_closedBall.1 hx).trans_lt (half_lt_self hr))
+          (by simpa using hr)
+  obtain ⟨φ, hφ, hφx⟩ := exists_tsupport_subset_apply_eq (Ω := U) (n := ⊤)
+    (Metric.ball_mem_nhds _ (half_pos hr)) hx₀ (1 : ℂ)
+  refine isMicrolocallySmoothAt_iff.2 ⟨φ, by simp [hφx], Γ', hΓ', hξ₀Γ', hcone',
+    exists_decay_localFourier_pullbackInl T hU h hδ
+      (fun x hx ↦ hχ1 x (ball_subset_closedBall (hφ hx))) hc hcΓ
       (hdecay χ (hχG.trans subset_union_left)) hc' hsep⟩
 
 /-- **The wave front set of the pullback to `E × {0}`** (Hörmander I, Theorem 8.2.4). The

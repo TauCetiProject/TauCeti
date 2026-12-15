@@ -227,11 +227,9 @@ theorem IsMicrolocallySobolevAt.lineDerivOp {s : ℝ} {T : 𝓓'(Ω, ℂ)} {x ξ
     (∂_{v} T).IsMicrolocallySobolevAt (s - 1) x ξ := by
   have hx : x ∈ Ω := h.mem
   obtain ⟨U, hU, Γ, hΓ, hξ, hcone, hL⟩ := h.exists_nhds_cone
-  obtain ⟨ψ, hψ, hψx⟩ := exists_tsupport_subset_apply_eq (n := ⊤)
-    (inter_mem hU (Ω.isOpen.mem_nhds hx)) inter_subset_right (1 : ℂ)
+  obtain ⟨ψ, hψ, hψx⟩ := exists_tsupport_subset_apply_eq (n := ⊤) hU hx (1 : ℂ)
   exact isMicrolocallySobolevAt_iff.2 ⟨ψ, by simp [hψx], Γ, hΓ, hξ, hcone,
-    memLp_one_add_norm_sq_rpow_smul_localFourier_lineDerivOp
-      (fun φ hφ ↦ hL φ (hφ.trans inter_subset_left)) v hψ⟩
+    memLp_one_add_norm_sq_rpow_smul_localFourier_lineDerivOp hL v hψ⟩
 
 /-- An iterated derivative `∂^{m}` of order `n` of a distribution microlocally `H^s` at `(x, ξ)`
 is microlocally `H^(s - n)` there. -/

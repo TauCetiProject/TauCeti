@@ -77,6 +77,8 @@ Cayley coordinates (`Matrix.unitaryGroupOf.topologicalClosure_map_eq_of_exists_s
 * `NumberField.IsCMField.CompletionsAt.exists_re_pos_and_valuation_eq_one`: if such a value is
   `1`, some vector over `E` gives a value of positive real part at every infinite place and of
   valuation `1` at every place of `T`.
+* `NumberField.IsCMField.CompletionsAt.exists_re_pos_and_valuation_eq_one_of_adele`: the same
+  from a vector over `E_∞ × 𝔸_f`.
 * `NumberField.IsCMField.CompletionsAt.exists_ringEquiv_pi`: `E_∞ × E_T` is a finite product of
   fields.
 
@@ -403,6 +405,36 @@ theorem extendGL_apply_of_notMem (g : GL ι (CompletionsAt E S)) (i j : ι)
   · simp only [Matrix.one_apply_ne h, FiniteAdeleRing.Away.zero_apply,
       FiniteAdeleRing.zero_apply]
 
+/-- An entry of `g` agrees with the identity entry exactly when its extension does. -/
+@[simp]
+theorem extendGL_apply_eq_one_apply_iff (g : GL ι (CompletionsAt E S)) (i j : ι) :
+    (extendGL S ι g : Matrix ι ι 𝔸ᶠ[E]) i j = (1 : Matrix ι ι 𝔸ᶠ[E]) i j ↔
+      (g : Matrix ι ι (CompletionsAt E S)) i j = (1 : Matrix ι ι (CompletionsAt E S)) i j := by
+  have hone : (extendGL S ι (1 : GL ι (CompletionsAt E S)) : Matrix ι ι 𝔸ᶠ[E]) = 1 := by
+    rw [map_one, Units.val_one]
+  -- The second coordinate of each extended entry is the same identity entry.
+  simp only [← hone, val_extendGL, Matrix.of_apply, EquivLike.apply_eq_iff_eq,
+    Prod.mk.injEq, eq_self, and_true, Units.val_one]
+
+/-- Restricting an invertible matrix extended by the identity recovers the original matrix. -/
+@[simp]
+theorem map_restrict_extendGL (g : GL ι (CompletionsAt E S)) :
+    GeneralLinearGroup.map (restrict S) (extendGL S ι g) = g := by
+  refine Units.ext <| Matrix.ext fun i j ↦ ext fun w ↦ ?_
+  rw [GeneralLinearGroup.map_apply, restrict_apply, extendGL_apply_of_mem g i j w.property]
+
+/-- The extension of an invertible matrix projects to the identity outside `T`. -/
+@[simp]
+theorem map_proj_extendGL_eq_one_of_notMem (g : GL ι (CompletionsAt E S))
+    {w : HeightOneSpectrum (𝓞 E)} (hw : w ∉ conjClosure S) :
+    GeneralLinearGroup.map (FiniteAdeleRing.proj E w : _ →+* w.adicCompletion E)
+      (extendGL S ι g) = 1 := by
+  rw [← GeneralLinearGroup.map_one (FiniteAdeleRing.proj E w : 𝔸ᶠ[E] →+* w.adicCompletion E)]
+  refine Units.ext <| Matrix.ext fun i j ↦ ?_
+  simpa only [GeneralLinearGroup.map_apply, Units.val_one,
+    RingHom.coe_coe, FiniteAdeleRing.proj_apply] using
+    extendGL_apply_of_notMem g i j hw
+
 variable (S ι) in
 /-- The extension by the identity `GL_n(E_T) → GL_n(𝔸_f)` is continuous. -/
 @[fun_prop]
@@ -519,6 +551,26 @@ theorem exists_re_pos_and_valuation_eq_one {n : Type*} [Fintype n] (K : Matrix n
     (hu.2 ⟨w, hw⟩ (Set.mem_univ _))
   rwa [algebraMap_adicCompletion, Function.comp_apply, valuedAdicCompletion_eq_valuation',
     Algebra.algebraMap_self_apply] at h
+
+variable (S) in
+/-- **A value positive at infinity and a unit at `T`, from an adelic vector.** Let `K` be a matrix
+over `E` and `z` a vector over `E_∞ × 𝔸_f` with `star z ⬝ᵥ K *ᵥ z = 1`. Then some vector `u` over
+`E` has `star u ⬝ᵥ K *ᵥ u` of positive real part under every infinite place and of valuation `1`
+at every place of `T`. -/
+theorem exists_re_pos_and_valuation_eq_one_of_adele {n : Type*} [Fintype n] (K : Matrix n n E)
+    {z : n → InfiniteAdeleRing E × 𝔸ᶠ[E]} (hz : star z ⬝ᵥ K.map (algebraMap E _) *ᵥ z = 1) :
+    ∃ u : n → E, (∀ v : InfinitePlace E, 0 < (v.embedding (star u ⬝ᵥ K *ᵥ u)).re) ∧
+      ∀ w ∈ conjClosure S, w.valuation E (star u ⬝ᵥ K *ᵥ u) = 1 := by
+  -- Restricting `z` to `E_∞ × E_T` keeps the value `1`.
+  let r : InfiniteAdeleRing E × 𝔸ᶠ[E] →+* InfiniteAdeleRing E × CompletionsAt E S :=
+    (RingHom.id _).prodMap (restrict S)
+  have hr_star (a : InfiniteAdeleRing E × 𝔸ᶠ[E]) : r (star a) = star (r a) :=
+    Prod.ext rfl (restrict_star a.2)
+  have hr_alg (x : E) : r (algebraMap E _ x) = algebraMap E _ x :=
+    Prod.ext rfl (algebraMap_def x).symm
+  refine exists_re_pos_and_valuation_eq_one S K (z := fun i ↦ r (z i)) ?_
+  simpa only [dotProduct, mulVec, map_sum, map_mul, Matrix.map_apply, Pi.star_apply, hr_star,
+    hr_alg, map_one] using congrArg r hz
 
 end CompletionsAt
 

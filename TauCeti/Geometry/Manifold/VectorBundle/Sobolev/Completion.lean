@@ -107,6 +107,7 @@ estimate.
   determined by its element of `H^s(M; E)`.
 * `TauCeti.sectionChartSobolevInclusion_injective`: the inclusion `H^s(M; E) ⊆ H^r(M; E)` is
   injective.
+* `TauCeti.norm_sectionChartReading_le_of_le`: the chart-reading norms increase with the order.
 * `TauCeti.isCompactOperator_sectionChartSobolevInclusion`: the Rellich theorem,
   `H^s(M; E) ⊆ H^r(M; E)` is compact for `r < s`.
 * `TauCeti.exists_norm_sectionChartReading_complexCutoffPullback_smul_le`: the chart readings of
@@ -237,6 +238,15 @@ theorem norm_sectionChartSobolevInclusion_apply_le (h : r ≤ s)
   simpa only [one_mul] using (sectionChartSobolevInclusion he ψ t ρ hρ b h).le_of_opNorm_le
     ((LinearMap.norm_rangeClosureMap_le _).trans
       (PiLp.norm_piMap_le zero_le_one fun _ ↦ BesselPotentialSpace.norm_inclusion_le h)) x
+
+/-- **The chart-reading norms increase with the order.** For `r ≤ s` and every smooth section `u`,
+`‖u‖_{H^r(M; E)} ≤ ‖u‖_{H^s(M; E)}`. -/
+theorem norm_sectionChartReading_le_of_le (h : r ≤ s) (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
+    ‖sectionChartReading he ψ t ρ hρ b r u‖ ≤ ‖sectionChartReading he ψ t ρ hρ b s u‖ := by
+  rw [← piMap_inclusion_sectionChartReading he ψ t ρ hρ b h]
+  exact (ContinuousLinearMap.le_of_opNorm_le _
+    (PiLp.norm_piMap_le zero_le_one fun _ ↦ BesselPotentialSpace.norm_inclusion_le h) _).trans_eq
+      (one_mul _)
 
 /-- The inclusion `H^s(M; E) ⊆ H^r(M; E)` is injective. -/
 theorem sectionChartSobolevInclusion_injective (h : r ≤ s) :

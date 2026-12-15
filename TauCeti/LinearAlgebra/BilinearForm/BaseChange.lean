@@ -259,6 +259,20 @@ theorem IsAlt.baseChange {B : LinearMap.BilinForm R M} (hB : B.IsAlt) :
     (B.baseChange A).IsAlt :=
   IsSymm.tmul_isAlt ⟨mul_comm⟩ hB
 
+/-- Scalar extension preserves adjoint pairs of linear maps for bilinear forms. -/
+theorem _root_.LinearMap.IsAdjointPair.baseChange {N : Type*} [AddCommMonoid N] [Module R N]
+    {B : LinearMap.BilinForm R M} {B' : LinearMap.BilinForm R N}
+    {f : M →ₗ[R] N} {g : N →ₗ[R] M} (h : LinearMap.IsAdjointPair B B' f g) :
+    LinearMap.IsAdjointPair (B.baseChange A) (B'.baseChange A)
+      (f.baseChange A) (g.baseChange A) := by
+  intro x y
+  induction x using TensorProduct.inductionOn with
+  | tmul a x =>
+    induction y using TensorProduct.inductionOn with
+    | tmul b y => simp [h x y]
+    | add y z hy hz => simp_all
+  | add x z hx hz => simp_all
+
 /-- Scalar extension commutes with composing a bilinear form with linear maps on both sides. -/
 @[simp]
 theorem baseChange_compl₁₂ {M' : Type*} [AddCommMonoid M'] [Module R M']
@@ -471,10 +485,7 @@ theorem _root_.IsBaseChange.bilinForm_baseChange (h : IsBaseChange A f)
     (B' : LinearMap.BilinForm R M) (B : LinearMap.BilinForm A N)
     (hB : ∀ x y : M, B (f x) (f y) = algebraMap R A (B' x y)) (x y : A ⊗[R] M) :
     B (h.equiv x) (h.equiv y) = B'.baseChange A x y := by
-  have hf : f.liftBaseChange A = h.equiv.toLinearMap := by
-    ext
-    simp [IsBaseChange.equiv_tmul]
-  simpa only [hf, LinearEquiv.coe_toLinearMap] using B'.liftBaseChange B hB x y
+  simpa only [← h.equiv_toLinearMap, LinearEquiv.coe_toLinearMap] using B'.liftBaseChange B hB x y
 
 /-- If `B` restricts along a base-change map `f` to `B'`, the base-change equivalence
 `A ⊗[R] M ≃ N` is an isometric equivalence from the canonical base change of `B'` to `B`. -/
