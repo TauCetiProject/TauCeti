@@ -77,8 +77,11 @@ private theorem eventually_norm_iteratedFDerivWithin_inChartAt_sub_le {P : Type*
   have hcd (β : exactForms I M 1) : ContDiffWithinAt ℝ l
       (RoughForm.inChartAt ((β : SmoothForm I M ℝ 1) : RoughForm I M ℝ 1) c)
       (extChartAt I c).target z :=
-    (SmoothForm.contDiffOn_inChartAt (β : SmoothForm I M ℝ 1) c z z.property).of_le
-      ENat.LEInfty.out
+    have : IsManifold I (l + 1) M := IsManifold.of_le (n := ∞) ENat.LEInfty.out
+    ((RoughForm.contDiffWithinAt_inChartAt_of_contDiffWithinAt_inChartAt _ z.property
+      (mem_extChartAt_source _) (((β : SmoothForm I M ℝ 1).isSmoothForm.of_le
+        ENat.LEInfty.out).contDiffWithinAt_inChartAt_self _)).mono
+      (extChartAt_target_subset_range c))
   -- The coordinate derivative of the difference is the difference of the coordinate derivatives.
   rw [Submodule.coe_sub, Submodule.coe_sub, RoughForm.inChartAt_sub,
     iteratedFDerivWithin_sub_apply (hcd (α p)) (hcd (α p₀))

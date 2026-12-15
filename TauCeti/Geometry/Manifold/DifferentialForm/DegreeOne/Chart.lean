@@ -28,16 +28,11 @@ where `L` is the linear isometry `ContinuousAlternatingMap.ofSubsingletonLIE` an
 its section `M → T*M` (`TauCeti.SmoothForm.eqOn_inChartAt_ofSubsingletonLIE_comp`). So the
 coordinate derivatives of a one-form are those of the fibre component of its section in the
 charts of `T*M`, the coordinate derivatives that define the weak Whitney topology on smooth maps
-`M → T*M` (`ContMDiffMap.manifoldWeakWhitneyTopology`). Two consequences:
-
-* the coordinate expression of a smooth one-form is smooth on the whole chart target, boundary and
-  corner points included (`TauCeti.SmoothForm.contDiffOn_inChartAt`), since the chart expression of
-  a smooth map is;
-* if the sections of smooth one-forms `α_p` depend continuously on a parameter `p` in the weak
-  Whitney topology, then the coordinate derivatives of `α_p` of every order converge uniformly on
-  compact subsets of the chart targets
-  (`TauCeti.SmoothForm.tendstoUniformlyOn_iteratedFDerivWithin_inChartAt`). These are the bounds
-  that finite-atlas estimates of operators on one-forms consume.
+`M → T*M` (`ContMDiffMap.manifoldWeakWhitneyTopology`). Consequently, if the sections of smooth
+one-forms `α_p` depend continuously on a parameter `p` in the weak Whitney topology, then the
+coordinate derivatives of `α_p` of every order converge uniformly on compact subsets of the chart
+targets (`TauCeti.SmoothForm.tendstoUniformlyOn_iteratedFDerivWithin_inChartAt`). These are the
+bounds that finite-atlas estimates of operators on one-forms consume.
 
 ## References
 
@@ -136,20 +131,6 @@ private theorem iteratedFDerivWithin_inChartAt_eq (α : SmoothForm I M ℝ 1)
   exact fiberCoordCLM.iteratedFDerivWithin_comp_left
     (contDiffWithinAt_extChartAt_comp α f hf z₀ hz) (uniqueDiffOn_extChartAt_target _) hz
     ENat.LEInfty.out
-
-/-- **The coordinate expression of a smooth one-form is smooth on the chart target**, boundary and
-corner points included: it is the fibre component of the chart expression of the section of the
-form, a smooth map into the cotangent bundle. -/
-theorem contDiffOn_inChartAt (α : SmoothForm I M ℝ 1) (c : M) :
-    ContDiffOn ℝ ∞ (RoughForm.inChartAt (α : RoughForm I M ℝ 1) c) (extChartAt I c).target :=
-  fun _ hz ↦
-    let f : C^∞⟮I, M; I.prod 𝓘(ℝ, E →L[ℝ] ℝ), CotangentBundle I M⟯ :=
-      ⟨fun x ↦ TotalSpace.mk' (E →L[ℝ] ℝ) x (degreeOneEquiv α x), (degreeOneEquiv α).contMDiff⟩
-    let z₀ : CotangentBundle I M := TotalSpace.mk' (E →L[ℝ] ℝ) c 0
-    ((contDiffWithinAt_extChartAt_comp α f (fun _ ↦ rfl) z₀ hz).continuousLinearMap_comp
-      fiberCoordCLM).congr (fun _ hw ↦ eqOn_inChartAt_ofSubsingletonLIE_comp α
-        (f := f) (fun _ ↦ rfl) z₀ hw) (eqOn_inChartAt_ofSubsingletonLIE_comp α (f := f)
-        (fun _ ↦ rfl) z₀ hz)
 
 /-- **Weak Whitney convergence of one-forms gives uniform convergence of their coordinate
 derivatives.** Let `α_p`, for `p` in a topological space, be smooth one-forms whose sections
