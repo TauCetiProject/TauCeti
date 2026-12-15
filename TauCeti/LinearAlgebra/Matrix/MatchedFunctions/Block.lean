@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.MatchedFunctions.Basic
+import TauCeti.Data.Matrix.Block
 import TauCeti.Data.Matrix.ColumnRowPartitioned
 import TauCeti.LinearAlgebra.Matrix.Determinant.ComplementaryMinor
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Frame
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 import TauCeti.NumberTheory.MulChar.Lemmas
 
@@ -106,10 +106,7 @@ private theorem blockRowDatum_toRows₂_inv (g : GL (b ⊕ a) O) :
   -- The last rows of `g⁻¹` kill the first columns of `g`, read blockwise.
   have h_ker : g⁻¹.val.toBlocks₂₁ * g.val.toBlocks₁₁ +
       g⁻¹.val.toBlocks₂₂ * g.val.toBlocks₂₁ = 0 := by
-    change g⁻¹.val.toRows₂.toCols₁ * g.val.toCols₁.toRows₁ +
-      g⁻¹.val.toRows₂.toCols₂ * g.val.toCols₁.toRows₂ = 0
-    rw [← fromCols_mul_fromRows, fromCols_toCols, fromRows_toRows]
-    exact GeneralLinearGroup.toRows₂_inv_mul_toCols₁ g
+    rw [← toBlocks₂₁_mul, ← Units.val_mul, inv_mul_cancel, Units.val_one, toBlocks₂₁_one]
   generalize g⁻¹.val.toBlocks₂₁ = x₁ at *
   generalize g⁻¹.val.toBlocks₂₂ = x₂ at *
   generalize g.val.toBlocks₁₁ = y₁ at *
