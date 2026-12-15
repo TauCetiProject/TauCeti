@@ -31,8 +31,13 @@ when the coefficients are distinct. This gives uniqueness without any Jordan ide
 
 In a finite-dimensional formally real Jordan algebra over a real closed field, the minimal
 polynomial splits and is squarefree. Evaluating the Lagrange basis at the element constructs
-its complete system (`spectralResolution`). The powers used in `Polynomial.smeval` are
-`npowRec` throughout the complete system API. They require no global power instance.
+its complete system (`spectralResolution`). The interpolation and uniqueness results
+(`TauCeti.Jordan.IsCompleteSystem.npowRec_sum_smul`,
+`TauCeti.Jordan.IsCompleteSystem.smeval_sum_smul`,
+`TauCeti.Jordan.IsCompleteSystem.smeval_lagrangeBasis_sum_smul`, `spectralResolution_unique`)
+use `npowRec` in `Polynomial.smeval`, so they require no global power instance. The
+construction (`TauCeti.Jordan.isCompleteSystem_smevalRingHom_lagrangeBasis`) and the eigenvalue
+results below take any `NatPowAssoc` power instead.
 
 For a split squarefree minimal polynomial, the named spectral idempotents of the element at its
 eigenvalues form a complete system (`TauCeti.Jordan.isCompleteSystem_spectralIdempotent`).
