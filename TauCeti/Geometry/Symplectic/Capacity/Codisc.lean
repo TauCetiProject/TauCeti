@@ -144,7 +144,7 @@ theorem contractibleHZCapacity_univ_le_ofReal_mul_of_forall_norm_le {c : ℝ} (h
       ≤ (symplecticForm I M).contractibleHZCapacity univ (δ '' codiscBundle I M) :=
         SmoothTwoForm.contractibleHZCapacity_mono subset_rfl hKδ
     _ = (symplecticForm I M).contractibleHZCapacity (δ '' univ) (δ '' codiscBundle I M) := by
-        rw [image_univ, range_eq_univ.2 fun y ↦ ⟨δ.symm y, δ.apply_symm_apply y⟩]
+        rw [image_univ_of_surjective (f := δ) δ.surjective]
     _ = _ := by
         rw [contractibleHZCapacity_image_fiberDilation hc,
           contractibleHZCapacity_univ_codiscBundle]
