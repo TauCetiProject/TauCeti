@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Fourier.AddCircleMulti
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
+public import TauCeti.Geometry.Euclidean.Circle
 public import TauCeti.Topology.Algebra.Module.Matrix
 
 import Mathlib.Analysis.Calculus.MeanValue
@@ -31,6 +32,8 @@ integrates term by term against an `L¹` function.
 
 ## Main statements
 
+* `TauCeti.div_norm_smul_circleSphereHomeomorph_zpow`: on the plane, read as `ℂ`, the angular
+  factor `(x / |x|) ^ n` at `x = r • (cos θ, sin θ)`, `r > 0`, is the monomial `fourier n θ`.
 * `TauCeti.norm_fourier_apply`: every Fourier monomial on `AddCircle T` has pointwise modulus `1`.
 * `TauCeti.fourier_pow`, `TauCeti.fourier_one_pow`: `fourier k ^ m = fourier (m * k)` and
   `fourier 1 ^ m = fourier m` in `C(AddCircle T, ℂ)`.
@@ -82,6 +85,23 @@ theorem AddCircle.fourier_coe_two_pi (n : ℤ) (θ : ℝ) :
   field_simp
 
 namespace TauCeti
+
+/-- On the Euclidean plane, with `x` read as the complex number `x₀ + x₁ i`, the angular factor
+`(x / |x|) ^ n` at the point of radius `r > 0` and angle `θ` is the Fourier monomial of order `n`
+at `θ`. -/
+theorem div_norm_smul_circleSphereHomeomorph_zpow (n : ℤ) {r : ℝ} (hr : 0 < r)
+    (θ : AddCircle (2 * π)) :
+    (((r • (circleSphereHomeomorph θ : EuclideanSpace ℝ (Fin 2))) 0 +
+        (r • (circleSphereHomeomorph θ : EuclideanSpace ℝ (Fin 2))) 1 * I) /
+        ‖r • (circleSphereHomeomorph θ : EuclideanSpace ℝ (Fin 2))‖) ^ n =
+      AddCircle.fourier n θ := by
+  have hr' : (r : ℂ) ≠ 0 := ofReal_ne_zero.2 hr.ne'
+  rw [← Complex.orthonormalBasisOneI_repr_symm_apply, norm_smul_circleSphereHomeomorph hr.le,
+    map_smul, coe_circleSphereHomeomorph, LinearIsometryEquiv.symm_apply_apply, real_smul,
+    mul_div_cancel_left₀ _ hr']
+  induction θ using QuotientAddGroup.induction_on with | H θ =>
+  rw [AddCircle.fourier_coe_two_pi, mul_assoc, Complex.exp_intCast_mul]
+  exact congrArg (· ^ n) ((congrArg _ (Real.Angle.toCircle_coe θ)).trans (Circle.coe_exp θ))
 
 variable {T : ℝ}
 

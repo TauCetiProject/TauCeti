@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 public import Mathlib.Analysis.SpecialFunctions.Complex.CircleMap
+public import Mathlib.Analysis.SpecialFunctions.PolarCoord
 public import Mathlib.Geometry.Euclidean.Angle.Oriented.Rotation
 public import TauCeti.Geometry.Sphere.Circle
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
@@ -21,7 +22,9 @@ This file provides two parametrizations of circles in Euclidean planes:
   Euclidean plane through cosine and sine. It is complex exponentiation followed by the inverse
   of `TauCeti.EuclideanSpace.sphereHomeomorphCircle`, using real orthonormal coordinates.
   The inner product of two such vectors is the cosine of their angle difference, allowing
-  circular kernels to be read as kernels on the planar sphere.
+  circular kernels to be read as kernels on the planar sphere. The point with complex polar
+  coordinates `(r, θ)` is `r` times the unit vector at the angle `θ`
+  (`TauCeti.orthonormalBasisOneI_repr_polarCoord_symm`).
 * `Orientation.circleCurve` parametrizes the circle of center `c`, starting radial vector `e`, and
   radius `R` in any oriented two-dimensional real inner product space `E` by
   `s ↦ c + R • (cos (s / R) • e + sin (s / R) • J e) = c + R • o.rotation (s / R) e` using
@@ -69,6 +72,22 @@ theorem circleSphereHomeomorph_coe (t : ℝ) :
       Real.Angle.coe_toCircle (t : Real.Angle)
   rw [coe_circleSphereHomeomorph, WithLp.ext_iff, Complex.orthonormalBasisOneI_repr_apply, ht]
   simp [Complex.cos_ofReal_re, Complex.sin_ofReal_re]
+
+/-- For `0 ≤ r`, the vector `r` times the unit vector at any angle has norm `r`. -/
+theorem norm_smul_circleSphereHomeomorph {r : ℝ} (hr : 0 ≤ r) (t : AddCircle (2 * π)) :
+    ‖r • (circleSphereHomeomorph t : EuclideanSpace ℝ (Fin 2))‖ = r := by
+  rw [norm_smul, norm_eq_of_mem_sphere, mul_one, Real.norm_of_nonneg hr]
+
+/-- In real orthonormal coordinates, the complex number with polar coordinates `p = (r, θ)` is `r`
+times the unit vector at the angle `θ`. -/
+theorem orthonormalBasisOneI_repr_polarCoord_symm (p : ℝ × ℝ) :
+    Complex.orthonormalBasisOneI.repr (Complex.polarCoord.symm p) =
+      p.1 • (circleSphereHomeomorph p.2 : EuclideanSpace ℝ (Fin 2)) := by
+  have hp : Complex.polarCoord.symm p = p.1 • ((Real.Angle.toCircle p.2 : Circle) : ℂ) := by
+    rw [Complex.polarCoord_symm_apply, Real.Angle.coe_toCircle, Real.Angle.cos_coe,
+      Real.Angle.sin_coe, Complex.real_smul]
+  rw [hp, map_smul]
+  exact congrArg (p.1 • ·) (coe_circleSphereHomeomorph p.2).symm
 
 /-- The inner product of the two parametrized directions is the cosine of their angle difference. -/
 @[simp]

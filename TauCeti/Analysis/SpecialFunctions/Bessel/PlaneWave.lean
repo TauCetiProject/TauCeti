@@ -18,14 +18,16 @@ Integrating a plane wave against the positive character of order `n` gives the B
 For a polar motion acting on a Fourier mode, `fourierCoeff_exp_inner_mul_fourier_sub`
 gives the coefficient of the resulting function, including the phase from the rotation.
 `integral_Ioo_exp_inner_fourier` is Bessel's integral as a Lebesgue integral over the angles in
-`(−π, π)`, the form used in polar coordinates.
+any interval `(a, a + 2π)`; polar coordinates use `a = −π`.
 
 The unit vector at an angle is given by `TauCeti.circleSphereHomeomorph`. The measure
 `AddCircle.haarAddCircle` gives the circle mass one.
 
 See Vilenkin and Klimyk, *Representation of Lie Groups and Special Functions*, vol. 1,
 §4.1.3 and §4.1.5. A prior formalization is B. Braams' `lean-SFVK`,
-`SFVK/MotionGroups/MatrixElements.lean`.
+`SFVK/MotionGroups/MatrixElements.lean`. The Lebesgue form `integral_Ioo_exp_inner_fourier` is
+adapted from `PolarFourier.integral_angularKernel` in `SFVK/MotionGroups/Hankel.lean` of the same
+project, <https://github.com/bjbraams/lean-SFVK>.
 -/
 
 public section
@@ -70,19 +72,18 @@ theorem fourierCoeff_exp_inner_mul_fourier_sub (R : ℂ) (r : ℝ) (φ α : AddC
   rw [smul_eq_mul, fourier_apply_sub, sub_eq_add_neg, AddCircle.fourier_add]
   ring
 
-/-- Bessel's integral for a plane wave as a Lebesgue integral over the angles in `(−π, π)`:
-`∫_{−π}^{π} e^{iR⟨r e(φ), e(θ)⟩} e^{inθ} dθ = 2π iⁿ e^{inφ} Jₙ(R r)`. -/
-theorem integral_Ioo_exp_inner_fourier (R : ℂ) (r : ℝ) (φ : AddCircle (2 * π)) (n : ℤ) :
-    ∫ θ in Set.Ioo (-π) π, exp (I * R *
+/-- Bessel's integral for a plane wave as a Lebesgue integral over the angles in an interval of
+length `2π`: `∫_{a}^{a+2π} e^{iR⟨r e(φ), e(θ)⟩} e^{inθ} dθ = 2π iⁿ e^{inφ} Jₙ(R r)` for every
+real `a`, with `e(θ) = (cos θ, sin θ)`. -/
+theorem integral_Ioo_exp_inner_fourier (a : ℝ) (R : ℂ) (r : ℝ) (φ : AddCircle (2 * π)) (n : ℤ) :
+    ∫ θ in Set.Ioo a (a + 2 * π), exp (I * R *
         (⟪r • (circleSphereHomeomorph φ : EuclideanSpace ℝ (Fin 2)),
           (circleSphereHomeomorph θ : EuclideanSpace ℝ (Fin 2))⟫_ℝ : ℂ)) *
         AddCircle.fourier n (θ : AddCircle (2 * π)) =
       2 * π * (I ^ n * AddCircle.fourier n φ * besselJ n (R * r)) := by
   have h := integral_exp_inner_fourier R r φ n
-  rw [AddCircle.integral_haarAddCircle, ← AddCircle.integral_preimage (2 * π) (-π),
-    show -π + 2 * π = π by ring, integral_Ioc_eq_integral_Ioo] at h
-  have h2π : (2 * π : ℂ) ≠ 0 := mul_ne_zero two_ne_zero (ofReal_ne_zero.2 Real.pi_ne_zero)
-  rw [← h, real_smul, ← mul_assoc, ofReal_inv, ofReal_mul, ofReal_ofNat, mul_inv_cancel₀ h2π,
-    one_mul]
+  rw [AddCircle.integral_haarAddCircle, ← AddCircle.integral_preimage (2 * π) a,
+    integral_Ioc_eq_integral_Ioo] at h
+  rw [(inv_smul_eq_iff₀ Real.two_pi_pos.ne').mp h, real_smul, ofReal_mul, ofReal_ofNat]
 
 end TauCeti

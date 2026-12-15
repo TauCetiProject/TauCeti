@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.Fourier.FourierTransform
 public import TauCeti.Analysis.SpecialFunctions.Bessel.PlaneWave
-import Mathlib.Analysis.SpecialFunctions.PolarCoord
 import TauCeti.Analysis.Fourier.Monomial
 
 /-!
@@ -18,10 +17,10 @@ Fourier transform carries the angular mode `x ↦ φ(|x|) (x/|x|)ⁿ`, with `x` 
 number `x₀ + x₁ i`, to an angular mode of the same order whose radial profile is the Hankel
 transform of order `n`: in Mathlib's normalization `𝓕f(ξ) = ∫ e^{−2πi⟨x, ξ⟩} f(x) dx`,
 `𝓕(φ(|x|) (x/|x|)ⁿ)(ρ e(ψ)) = 2π (−i)ⁿ e^{inψ} (Hₙφ)(2πρ)` for every real `ρ`, where
-`e(ψ) = (cos ψ, sin ψ)`, whenever `∫₀^∞ |φ(r)| r dr < ∞`.
+`e(ψ) = (cos ψ, sin ψ)`, whenever `r ↦ φ(r) r` is Lebesgue integrable on `(0, ∞)`.
 
 The proof writes the Fourier integral in polar coordinates and evaluates the angular integral by
-Bessel's integral `TauCeti.integral_exp_inner_fourier`.
+Bessel's integral `TauCeti.integral_Ioo_exp_inner_fourier`.
 
 ## Main definitions
 
@@ -29,6 +28,11 @@ Bessel's integral `TauCeti.integral_exp_inner_fourier`.
 
 ## Main results
 
+* `TauCeti.hankelTransform_add`, `TauCeti.hankelTransform_smul`, `TauCeti.hankelTransform_neg`:
+  linearity in the profile, additivity where both integrals converge absolutely.
+* `TauCeti.hankelTransform_congr_ae`: the transform depends on the profile only up to equality
+  almost everywhere on `(0, ∞)`.
+* `TauCeti.hankelTransform_zero_right`: the value `J_ν(0) ∫₀^∞ φ(r) r dr` at `R = 0`.
 * `TauCeti.hankelTransform_int_neg`: for integer order, `(Hₙφ)(−R) = (−1)ⁿ (Hₙφ)(R)`.
 * `TauCeti.fourier_angularMode`: the Fourier transform of an angular mode.
 
@@ -51,8 +55,6 @@ open scoped Real InnerProductSpace FourierTransform
 
 namespace TauCeti
 
-local instance hankelTransformTwoPiPos : Fact (0 < 2 * π) := ⟨Real.two_pi_pos⟩
-
 /-- The Hankel transform of order `ν`, `(H_ν φ)(R) = ∫₀^∞ φ(r) J_ν(R r) r dr`, with
 `J_ν = Complex.besselJ ν`. It is the Bochner integral, so it is `0` when the integrand is not
 integrable on `(0, ∞)`. -/
@@ -68,6 +70,44 @@ theorem hankelTransform_def (ν : ℂ) (φ : ℝ → ℂ) (R : ℝ) :
 theorem hankelTransform_zero (ν : ℂ) (R : ℝ) : hankelTransform ν 0 R = 0 := by
   simp [hankelTransform_def]
 
+/-- The Hankel transform is additive in the profile where the integrals of both profiles converge
+absolutely. -/
+theorem hankelTransform_add {ν : ℂ} {φ χ : ℝ → ℂ} {R : ℝ}
+    (hφ : IntegrableOn (fun r ↦ φ r * besselJ ν (R * r) * r) (Ioi 0))
+    (hχ : IntegrableOn (fun r ↦ χ r * besselJ ν (R * r) * r) (Ioi 0)) :
+    hankelTransform ν (φ + χ) R = hankelTransform ν φ R + hankelTransform ν χ R := by
+  simp only [hankelTransform_def, ← integral_add hφ hχ, Pi.add_apply, add_mul]
+
+/-- The Hankel transform of a scalar multiple of a profile. -/
+@[simp]
+theorem hankelTransform_smul (ν c : ℂ) (φ : ℝ → ℂ) (R : ℝ) :
+    hankelTransform ν (c • φ) R = c * hankelTransform ν φ R := by
+  simp only [hankelTransform_def, ← integral_const_mul, Pi.smul_apply, smul_eq_mul, mul_assoc]
+
+/-- The Hankel transform of the negative of a profile. -/
+@[simp]
+theorem hankelTransform_neg (ν : ℂ) (φ : ℝ → ℂ) (R : ℝ) :
+    hankelTransform ν (-φ) R = -hankelTransform ν φ R := by
+  simp only [hankelTransform_def, ← integral_neg, Pi.neg_apply, neg_mul]
+
+/-- Profiles that agree almost everywhere on `(0, ∞)` have the same Hankel transform. -/
+theorem hankelTransform_congr_ae (ν : ℂ) {φ χ : ℝ → ℂ}
+    (h : φ =ᵐ[volume.restrict (Ioi 0)] χ) : hankelTransform ν φ = hankelTransform ν χ := by
+  funext R
+  rw [hankelTransform_def, hankelTransform_def]
+  refine integral_congr_ae ?_
+  filter_upwards [h] with r hr
+  rw [hr]
+
+/-- The Hankel transform at radius zero is `J_ν(0)` times the integral of `φ(r) r`. -/
+@[simp]
+theorem hankelTransform_zero_right (ν : ℂ) (φ : ℝ → ℂ) :
+    hankelTransform ν φ 0 = besselJ ν 0 * ∫ r in Ioi (0 : ℝ), φ r * r := by
+  rw [hankelTransform_def, ← integral_const_mul]
+  congr 1 with r
+  rw [ofReal_zero, zero_mul]
+  ring
+
 /-- For integer order `n`, `(Hₙφ)(−R) = (−1)ⁿ (Hₙφ)(R)`. -/
 theorem hankelTransform_int_neg (n : ℤ) (φ : ℝ → ℂ) (R : ℝ) :
     hankelTransform n φ (-R) = (-1) ^ n * hankelTransform n φ R := by
@@ -76,23 +116,46 @@ theorem hankelTransform_int_neg (n : ℤ) (φ : ℝ → ℂ) (R : ℝ) :
   rw [ofReal_neg, neg_mul, besselJ_int_neg]
   ring
 
-/-- The angular mode `(x/|x|)ⁿ` at `r e(θ)` with `r > 0` is the character `e^{inθ}`. -/
-private theorem angularMode_smul_circleSphereHomeomorph (n : ℤ) {r : ℝ} (hr : 0 < r) (θ : ℝ) :
-    (((r • (circleSphereHomeomorph θ : EuclideanSpace ℝ (Fin 2))) 0 +
-        (r • (circleSphereHomeomorph θ : EuclideanSpace ℝ (Fin 2))) 1 * I) /
-        ‖r • (circleSphereHomeomorph θ : EuclideanSpace ℝ (Fin 2))‖) ^ n =
-      AddCircle.fourier n (θ : AddCircle (2 * π)) := by
-  have hr' : (r : ℂ) ≠ 0 := ofReal_ne_zero.2 hr.ne'
-  rw [norm_smul, norm_eq_of_mem_sphere, mul_one, Real.norm_of_nonneg hr.le,
-    AddCircle.fourier_coe_two_pi, mul_assoc (n : ℂ), exp_intCast_mul, exp_mul_I,
-    circleSphereHomeomorph_coe]
-  simp only [PiLp.smul_apply, smul_eq_mul, Matrix.cons_val_zero, Matrix.cons_val_one, ofReal_mul,
-    ofReal_cos, ofReal_sin]
-  congr 1
-  field_simp
+/-- The angular factor of the polar Fourier integral in `fourier_angularMode`: at `p = (r, θ)`, the
+plane wave of frequency `−2πr` in direction `ρ e(ψ)` times the character of order `n`. -/
+private def angularModeKernel (n : ℤ) (ρ : ℝ) (ψ : AddCircle (2 * π)) (p : ℝ × ℝ) : ℂ :=
+  exp (I * (-(2 * π * p.1) : ℂ) *
+      (⟪ρ • (circleSphereHomeomorph ψ : EuclideanSpace ℝ (Fin 2)),
+        (circleSphereHomeomorph p.2 : EuclideanSpace ℝ (Fin 2))⟫_ℝ : ℂ)) *
+    AddCircle.fourier n (p.2 : AddCircle (2 * π))
 
-/-- **Fourier transform of an angular mode** on the plane, in Mathlib's normalization: for
-`∫₀^∞ |φ(r)| r dr < ∞` and every real `ρ`,
+private theorem continuous_angularModeKernel (n : ℤ) (ρ : ℝ) (ψ : AddCircle (2 * π)) :
+    Continuous (angularModeKernel n ρ ψ) := by
+  have hu : Continuous fun θ : ℝ => (circleSphereHomeomorph θ : EuclideanSpace ℝ (Fin 2)) :=
+    continuous_subtypeVal.comp
+      (circleSphereHomeomorph.continuous.comp (AddCircle.continuous_mk' _))
+  have hf : Continuous fun θ : ℝ => AddCircle.fourier n (θ : AddCircle (2 * π)) :=
+    (AddCircle.fourier n).continuous.comp (AddCircle.continuous_mk' _)
+  exact ((continuous_const.mul (by fun_prop)).mul (continuous_ofReal.comp
+    (continuous_const.inner (hu.comp continuous_snd)))).cexp.mul (hf.comp continuous_snd)
+
+private theorem norm_angularModeKernel (n : ℤ) (ρ : ℝ) (ψ : AddCircle (2 * π)) (p : ℝ × ℝ) :
+    ‖angularModeKernel n ρ ψ p‖ = 1 := by
+  have hphase (x y : ℝ) : I * (-(2 * π * x) : ℂ) * y = I * ((-(2 * π * x) * y : ℝ) : ℂ) := by
+    push_cast
+    ring
+  rw [angularModeKernel, norm_mul, norm_fourier_apply, hphase, norm_exp_I_mul_ofReal, one_mul]
+
+/-- Bessel's integral over the angles in `(−π, π)`, as the Hankel kernel at radius `−2πρ`. -/
+private theorem integral_angularModeKernel (n : ℤ) (ρ : ℝ) (ψ : AddCircle (2 * π)) (r : ℝ) :
+    ∫ θ in Ioo (-π) π, angularModeKernel n ρ ψ (r, θ) =
+      2 * π * I ^ n * AddCircle.fourier n ψ * besselJ n ((-(2 * π * ρ) : ℝ) * r) := by
+  have hend : -π + 2 * π = π := by ring
+  have harg : -(2 * π * r : ℂ) * ρ = (-(2 * π * ρ) : ℝ) * r := by
+    push_cast
+    ring
+  have h := integral_Ioo_exp_inner_fourier (-π) (-(2 * π * r)) ρ ψ n
+  rw [hend, harg] at h
+  simp only [angularModeKernel, h]
+  ring
+
+/-- **Fourier transform of an angular mode** on the plane, in Mathlib's normalization: if
+`r ↦ φ(r) r` is Lebesgue integrable on `(0, ∞)`, then for every real `ρ`
 `𝓕(φ(|x|) (x/|x|)ⁿ)(ρ e(ψ)) = 2π (−i)ⁿ e^{inψ} (Hₙφ)(2πρ)`, with `x` read as the complex number
 `x₀ + x₁ i` and `e(ψ) = (cos ψ, sin ψ)`. At `x = 0` the mode takes the value given by Lean's
 conventions, which does not affect the integral. -/
@@ -101,49 +164,33 @@ theorem fourier_angularMode (n : ℤ) (φ : ℝ → ℂ)
     𝓕 (fun x : EuclideanSpace ℝ (Fin 2) => φ ‖x‖ * ((x 0 + x 1 * I) / ‖x‖) ^ n)
         (ρ • (circleSphereHomeomorph ψ : EuclideanSpace ℝ (Fin 2))) =
       2 * π * (-I) ^ n * AddCircle.fourier n ψ * hankelTransform n φ (2 * π * ρ) := by
-  -- the plane wave times the character of order `n`, at radius `r` and angle `θ`
-  set P : ℝ → ℝ → ℂ := fun r θ =>
-    exp (I * (-(2 * π * r) : ℂ) *
-      (⟪ρ • (circleSphereHomeomorph ψ : EuclideanSpace ℝ (Fin 2)),
-        (circleSphereHomeomorph θ : EuclideanSpace ℝ (Fin 2))⟫_ℝ : ℂ)) *
-      AddCircle.fourier n (θ : AddCircle (2 * π))
-  have hPc : Continuous (Function.uncurry P) := by
-    have hu : Continuous fun θ : ℝ => (circleSphereHomeomorph θ : EuclideanSpace ℝ (Fin 2)) :=
-      continuous_subtypeVal.comp
-        (circleSphereHomeomorph.continuous.comp (AddCircle.continuous_mk' _))
-    have hf : Continuous fun θ : ℝ => AddCircle.fourier n (θ : AddCircle (2 * π)) :=
-      (AddCircle.fourier n).continuous.comp (AddCircle.continuous_mk' _)
-    exact ((continuous_const.mul (by fun_prop)).mul (continuous_ofReal.comp
-      (continuous_const.inner (hu.comp continuous_snd)))).cexp.mul (hf.comp continuous_snd)
-  have hP (p : ℝ × ℝ) : ‖Function.uncurry P p‖ ≤ 1 := by
-    simp only [Function.uncurry, P, norm_mul, AddCircle.fourier_coe_two_pi, norm_exp]
-    simp
-  have hKi := (hφ.comp_fst ((volume : Measure ℝ).restrict (Ioo (-π) π))).mul_bdd
-    hPc.aestronglyMeasurable (Eventually.of_forall hP)
+  have hKi : IntegrableOn (fun p : ℝ × ℝ => (φ p.1 * p.1) * angularModeKernel n ρ ψ p)
+      (Ioi 0 ×ˢ Ioo (-π) π) (volume.prod volume) := by
+    rw [IntegrableOn, ← Measure.prod_restrict]
+    exact (hφ.comp_fst _).mul_bdd (continuous_angularModeKernel n ρ ψ).aestronglyMeasurable
+      (Eventually.of_forall fun p => (norm_angularModeKernel n ρ ψ p).le)
   -- polar coordinates on the plane, through its identification with `ℂ`
   set e := Complex.orthonormalBasisOneI.repr
-  have hpolar (p : ℝ × ℝ) : e (Complex.polarCoord.symm p) =
-      p.1 • (circleSphereHomeomorph p.2 : EuclideanSpace ℝ (Fin 2)) := by
-    ext i
-    fin_cases i <;> simp [e, Complex.cos_ofReal_re, Complex.sin_ofReal_re]
   rw [Real.fourier_eq', ← e.measurePreserving.integral_comp e.toHomeomorph.measurableEmbedding,
     ← Complex.integral_comp_polarCoord_symm, polarCoord_target]
-  simp_rw [hpolar]
+  simp_rw [e, orthonormalBasisOneI_repr_polarCoord_symm]
   rw [setIntegral_congr_fun (measurableSet_Ioi.prod measurableSet_Ioo)
-      (g := fun p : ℝ × ℝ => (φ p.1 * p.1) * Function.uncurry P p) fun p hp => ?_,
-    Measure.volume_eq_prod, ← Measure.prod_restrict, integral_prod _ hKi, hankelTransform_def,
-    ← integral_const_mul]
-  · refine integral_congr_ae (Eventually.of_forall fun r => ?_)
-    simp only [Function.uncurry_apply_pair, P, integral_const_mul,
-      integral_Ioo_exp_inner_fourier]
+      (g := fun p : ℝ × ℝ => (φ p.1 * p.1) * angularModeKernel n ρ ψ p) fun p hp => ?_,
+    Measure.volume_eq_prod, setIntegral_prod _ hKi]
+  · -- Bessel's integral over the angles gives the Hankel transform at `-(2πρ)`
     have hpow : I ^ n * (-1 : ℂ) ^ n = (-I) ^ n := by rw [← mul_zpow, mul_neg_one]
-    rw [show -(2 * π * r : ℂ) * ρ = -(↑(2 * π * ρ) * r) by push_cast; ring, besselJ_int_neg,
-      ← hpow]
-    ring
-  · rw [smul_eq_mul, angularMode_smul_circleSphereHomeomorph n hp.1, norm_smul,
-      norm_eq_of_mem_sphere, mul_one, Real.norm_of_nonneg hp.1.le, real_inner_smul_left,
-      real_inner_comm, real_smul]
-    simp only [Function.uncurry, P]
+    calc
+      _ = 2 * π * I ^ n * AddCircle.fourier n ψ * hankelTransform n φ (-(2 * π * ρ)) := by
+        rw [hankelTransform_def, ← integral_const_mul]
+        congr 1 with r
+        simp only [integral_const_mul, integral_angularModeKernel]
+        ring
+      _ = _ := by
+        rw [hankelTransform_int_neg, ← hpow]
+        ring
+  · rw [smul_eq_mul, div_norm_smul_circleSphereHomeomorph_zpow n hp.1,
+      norm_smul_circleSphereHomeomorph hp.1.le, real_inner_smul_left, real_inner_comm, real_smul]
+    simp only [angularModeKernel]
     push_cast
     ring_nf
 
