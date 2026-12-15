@@ -85,17 +85,6 @@ open scoped Finset
 
 variable {ι : Type*}
 
-/-! ### Helpers on updates of sign vectors -/
-
-private theorem coe_update_of_eq_zero [DecidableEq ι] {σ : ι → SignType} {i : ι} (hσ : σ i = 0)
-    (a : SignType) :
-    (fun k ↦ (update σ i a k : ℝ)) = (fun k ↦ (σ k : ℝ)) + Pi.single i (a : ℝ) := by
-  ext k
-  by_cases hk : k = i
-  · subst hk
-    simp [hσ]
-  · simp [hk]
-
 /-! ### The descending cells -/
 
 /-- The cube `σ + [-1, 1]^{σ⁻¹(0)}` through a critical point `σ` of the Euclidean quartic is the
@@ -246,8 +235,8 @@ theorem quarticWittenIntegral_euclideanWittenExtDeriv {φ : (ι → ℝ) → Fin
     euclideanWittenCubeIntegral_euclideanWittenExtDeriv contDiff_quarticWellSum hφ]
   refine Finset.sum_congr rfl fun i hi ↦ ?_
   have hσ : σ i = 0 := (Finset.mem_filter.1 hi).2
-  rw [quarticWittenIntegral_def, quarticWittenIntegral_def, coe_update_of_eq_zero hσ,
-    coe_update_of_eq_zero hσ, Finset.filter_update_eq_zero _ _ _ one_ne_zero,
+  rw [quarticWittenIntegral_def, quarticWittenIntegral_def, SignType.coe_update_of_eq_zero hσ,
+    SignType.coe_update_of_eq_zero hσ, Finset.filter_update_eq_zero _ _ _ one_ne_zero,
     Finset.filter_update_eq_zero _ _ _ (show (-1 : SignType) ≠ 0 by decide)]
   simp [sub_eq_add_neg, Pi.single_neg]
 
