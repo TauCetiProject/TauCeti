@@ -47,7 +47,8 @@ rescalings of `F` is the image of `U` under an injective coefficient map and the
 in variable `i` introduces the scalar at `i` (`MvPowerSeries.pderiv_rescale`). Over a commutative
 semiring without zero divisors, suppose a rescaling kills `H` and has nonzero scalars on the
 support of `α`. If the coefficient at `α` of `U * ∏ᵢ (∂ᵢ H)^βᵢ` is nonzero, then `α` and `β`
-have disjoint supports (`MvPowerSeries.zero_on_support_of_rescale_eq_zero`).
+have disjoint supports
+(`MvPowerSeries.apply_eq_zero_of_mem_support_of_coeff_mul_prod_pderiv_ne_zero`).
 -/
 
 public section
@@ -158,7 +159,8 @@ theorem pderiv_rescale [CommSemiring R] (a : σ → R) (i : σ) (f : MvPowerSeri
 /-- If rescaling kills `H` and preserves the variables in the support of `α` with nonzero
 scalars, a nonzero coefficient at `α` in `U * ∏ᵢ (∂ᵢ H)^βᵢ` forces the supports of `α` and
 `β` to be disjoint. -/
-theorem zero_on_support_of_rescale_eq_zero [CommSemiring R] [NoZeroDivisors R]
+theorem apply_eq_zero_of_mem_support_of_coeff_mul_prod_pderiv_ne_zero
+    [CommSemiring R] [NoZeroDivisors R]
     (U H : MvPowerSeries σ R) (α β : σ →₀ ℕ) (r : σ → R)
     (hr : ∀ i ∈ α.support, r i ≠ 0) (hrH : rescale r H = 0)
     (h : coeff α (U * β.prod fun i n ↦ pderiv i H ^ n) ≠ 0) :
