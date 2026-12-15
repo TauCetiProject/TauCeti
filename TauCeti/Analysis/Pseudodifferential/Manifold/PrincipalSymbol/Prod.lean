@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Pseudodifferential.ExternalProduct
 public import TauCeti.Analysis.Pseudodifferential.Manifold.PrincipalSymbol
 public import TauCeti.Geometry.Manifold.Instances.EuclideanProd
-import TauCeti.Analysis.InnerProductSpace.Euclidean.FinAddEquivProd
+import TauCeti.Analysis.InnerProductSpace.PiL2
 import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
 
 /-!
@@ -172,7 +172,8 @@ private theorem contDiffAt_conicCutoff_mul_chartCotangentSymbol (χ : ConicCutof
         chartCotangentSymbol s c (π v)) w := by
   obtain ⟨hA, hAsm, hA0, hApos⟩ := chartCotangentSymbol_re_facts hk hq hqpos hc hw
   obtain ⟨hB, hBsm, hB0, hBpos⟩ := chartCotangentSymbol_re_facts hk hq' hq'pos hc' hw'
-  refine χ.contDiffAt_mul_div_add (c := chartCotangentSymbol s c ∘ π)
+  simp_rw [← Complex.real_smul]
+  refine χ.contDiffAt_smul_div_add (c := chartCotangentSymbol s c ∘ π)
     (hA.comp hπ.continuous.continuousAt) (hB.comp hπ'.continuous.continuousAt) hA0 hB0 ?_
     (fun h ↦ ?_) (fun ha hb ↦
       ⟨(hAsm (hApos.1 ha)).comp w hπ.contDiffAt, (hBsm (hBpos.1 hb)).comp w hπ'.contDiffAt⟩)
