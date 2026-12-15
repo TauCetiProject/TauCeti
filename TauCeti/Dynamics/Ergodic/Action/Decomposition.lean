@@ -5,23 +5,23 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Measure.HasOuterApproxClosed
 public import TauCeti.Dynamics.Ergodic.Action.ComponentKernel
+import Mathlib.Analysis.Normed.Module.Convex
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
+import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.MeasureTheory.Group.Action
-import TauCeti.MeasureTheory.Group.TranslationStabilizer
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Coding
 import TauCeti.Probability.Kernel.ConditionalExpectation
-import TauCeti.RepresentationTheory.Continuous.LpKoopman
+import TauCeti.RepresentationTheory.Continuous.LpKoopman.Pullback
 import TauCeti.RepresentationTheory.Continuous.Unitary.OrbitConvexHull
 
 /-!
-# Ergodic decomposition for group actions
+# Ergodic decomposition for monoid actions
 
 The kernel `actionComponentKernel G μ` conditions a finite invariant measure on the
 invariant σ-algebra. We prove that almost every component is ergodic for a countable
-group or for a continuous action of a separable first-countable group.
+monoid or for a continuous action of a separable first-countable monoid.
 
 The main step is `ae_ergodicSMul_actionComponentKernel_of_ae_smulInvariantMeasure`.
 It suffices to prove that almost every component is invariant. Convex combinations of
@@ -30,7 +30,7 @@ these tests identifies a component with its conditional law on any invariant eve
 of positive measure. This proves ergodicity without a Følner sequence.
 
 For a continuous action we first obtain invariance on a countable dense set.
-The stabilizer of the component measure is closed, so invariance extends to the group.
+The parameters that preserve the component form a closed set. Thus all parameters preserve it.
 
 ## References
 
@@ -43,14 +43,14 @@ The stabilizer of the component measure is closed, so invariance extends to the 
 public section
 
 open Filter MeasureTheory ProbabilityTheory Set
-open scoped Topology ProbabilityTheory
+open scoped ENNReal Topology ProbabilityTheory
 
 namespace TauCeti
 
 variable {X : Type*} [MeasurableSpace X] {μ : Measure X}
 
-/-- A bounded representative of an average of translates of an indicator.
-Every invariant probability gives this average the same integral as the indicator. -/
+/-- A bounded measurable representative whose integral against each invariant
+probability equals the integral of the indicator of `A`. -/
 private def RepresentsAverage (G : Type*) [SMul G X] (A : Set X)
     (v : Lp ℝ 2 μ) (f : X → ℝ) : Prop :=
   v =ᵐ[μ] f ∧ Measurable f ∧ (∀ y, ‖f y‖ ≤ 1) ∧
@@ -65,54 +65,56 @@ private theorem convex_representable (G : Type*) [SMul G X] (A : Set X) :
       huf, hvg] with y h₁ h₂ h₃ hy hy'
     simp only [h₁, Pi.add_apply, h₂, h₃, Pi.smul_apply, hy, hy', smul_eq_mul]
   · intro y
-    refine (norm_add_le _ _).trans ?_
-    rw [norm_mul, norm_mul, Real.norm_of_nonneg ha, Real.norm_of_nonneg hb]
-    exact (add_le_add (mul_le_of_le_one_right ha (hfb y))
-      (mul_le_of_le_one_right hb (hgb y))).trans hab.le
+    simpa only [smul_eq_mul] using mem_closedBall_zero_iff.mp
+      (convex_closedBall (0 : ℝ) 1 (mem_closedBall_zero_iff.mpr (hfb y))
+        (mem_closedBall_zero_iff.mpr (hgb y)) ha hb hab)
   · intro ν hν hG
     have hf' : Integrable f ν := .of_bound hf.aestronglyMeasurable 1 (.of_forall hfb)
     have hg' : Integrable g ν := .of_bound hg.aestronglyMeasurable 1 (.of_forall hgb)
     rw [integral_add (hf'.const_mul a) (hg'.const_mul b), integral_const_mul,
       integral_const_mul, hfi ν hν hG, hgi ν hν hG, ← add_mul, hab, one_mul]
 
-variable {G : Type*} [Group G] [MulAction G X] [MeasurableConstSMul G X]
-  [IsFiniteMeasure μ] [SMulInvariantMeasure G X μ]
+variable {G : Type*} [Monoid G] [MulAction G X] [MeasurableConstSMul G X]
+  [SMulInvariantMeasure G X μ]
 
-private theorem representsAverage_translate {A : Set X} (hA : MeasurableSet A) (g : G) :
+private theorem representsAverage_translate {A : Set X} (hA : MeasurableSet A)
+    (hμA : μ A ≠ ∞) (g : Gᵐᵒᵖ) :
     ∃ f, RepresentsAverage G A
-      (lpKoopman ℝ ℝ 2 μ (fun k : G ↦ measurePreserving_smul k μ) g
-        (indicatorConstLp 2 hA (measure_ne_top μ A) 1)) f := by
-  let s := (g⁻¹ • ·) ⁻¹' A
-  have hs : MeasurableSet s := hA.preimage (measurable_const_smul g⁻¹)
+      (lpPullback ℝ ℝ 2 μ (fun k : G ↦ measurePreserving_smul k μ) g
+        (indicatorConstLp 2 hA hμA 1)) f := by
+  let s := (g.unop • ·) ⁻¹' A
+  have hs : MeasurableSet s := hA.preimage (measurable_const_smul g.unop)
   refine ⟨s.indicator 1, ?_, measurable_const.indicator hs, ?_, ?_⟩
-  · rw [lpKoopman_apply, Lp.indicatorConstLp_compMeasurePreserving]
+  · rw [lpPullback_indicatorConstLp]
     exact indicatorConstLp_coeFn
   · intro y
-    simp only [Set.indicator]
-    split <;> simp
+    simpa using norm_indicator_le_norm_self (s := s) (1 : X → ℝ) y
   · intro ν _ _
-    rw [integral_indicator_one hs, measureReal_def, measureReal_def]
-    exact congrArg _ ((measurePreserving_smul g⁻¹ ν).measure_preimage hA.nullMeasurableSet)
+    rw [integral_indicator_one hs]
+    exact (measurePreserving_smul g.unop ν).measureReal_preimage hA.nullMeasurableSet
 
-/-- Convex averages of translates converge almost everywhere to an invariant function. -/
-private theorem exists_tendsto_average_indicator {A : Set X} (hA : MeasurableSet A) :
+/-- Some sequence of bounded representatives with the prescribed integrals converges
+almost everywhere to a function measurable for the invariant σ-algebra. -/
+private theorem exists_tendsto_average_indicator {A : Set X} (hA : MeasurableSet A)
+    (hμA : μ A ≠ ∞) :
     ∃ (z : X → ℝ) (v : ℕ → Lp ℝ 2 μ) (f : ℕ → X → ℝ),
       Measurable[aeSMulInvariants G μ] z ∧ (∀ n, RepresentsAverage G A (v n) (f n)) ∧
       ∀ᵐ x ∂μ, Tendsto (fun n ↦ f n x) atTop (𝓝 (z x)) := by
   let hμ := fun g : G ↦ measurePreserving_smul g μ
-  let u := indicatorConstLp 2 hA (measure_ne_top μ A) (1 : ℝ)
+  let u := indicatorConstLp 2 hA hμA (1 : ℝ)
   -- The fixed vector is measurable for the invariant σ-algebra.
-  have hπ := isUnitary_lpKoopman (𝕜 := ℝ) (E := ℝ) (hμ := hμ)
+  have hπ : (lpPullback ℝ ℝ 2 μ hμ).IsUnitary :=
+    (ContRepresentation.isUnitary_iff_norm_map _).2 norm_lpPullback_apply
   obtain ⟨w, hw, hfix⟩ := hπ.exists_mem_closedConvexHull_mem_invariants u
   have hm := (aestronglyMeasurable_aeSMulInvariants_iff (Lp.aestronglyMeasurable w)
-    (fun g : G ↦ (hμ g).quasiMeasurePreserving)).2 (mem_invariants_lpKoopman_iff.mp hfix)
+    (fun g : G ↦ (hμ g).quasiMeasurePreserving)).2 (mem_invariants_lpPullback_iff.mp hfix)
   rw [closedConvexHull_eq_closure_convexHull] at hw
   obtain ⟨v, hv, ht⟩ := mem_closure_iff_seq_limit.mp hw
   obtain ⟨k, -, hk⟩ := (tendstoInMeasure_of_tendsto_Lp ht).exists_seq_tendsto_ae
   have hav (n : ℕ) : ∃ f, RepresentsAverage G A (v (k n)) f := by
     refine convexHull_min ?_ (convex_representable G A) (hv (k n))
     rintro _ ⟨g, rfl⟩
-    exact representsAverage_translate hA g
+    exact representsAverage_translate hA hμA g
   choose f hf using hav
   refine ⟨hm.mk w, v ∘ k, f, hm.stronglyMeasurable_mk.measurable, hf, ?_⟩
   filter_upwards [hk, hm.ae_eq_mk, ae_all_iff.2 (fun n ↦ (hf n).1)] with x hx he h
@@ -122,11 +124,12 @@ private theorem exists_tendsto_average_indicator {A : Set X} (hA : MeasurableSet
 /-- A single conull set identifies the value of an invariant test for every
 invariant probability carried by that set on which the test is constant.
 This also applies to probabilities singular with respect to the original one. -/
-theorem exists_conull_indicator_test {A : Set X} (hA : MeasurableSet A) :
+theorem _root_.MeasurableSet.exists_conull_indicator_test {A : Set X} (hA : MeasurableSet A)
+    (hμA : μ A ≠ ∞) :
     ∃ (z : X → ℝ) (Q : Set X), Measurable[aeSMulInvariants G μ] z ∧ (∀ᵐ x ∂μ, x ∈ Q) ∧
       ∀ ν : Measure X, IsProbabilityMeasure ν → SMulInvariantMeasure G X ν →
         (∀ᵐ x ∂ν, x ∈ Q) → ∀ a, (∀ᵐ x ∂ν, z x = a) → ν.real A = a := by
-  obtain ⟨z, v, f, hz, hf, ht⟩ := exists_tendsto_average_indicator (μ := μ) (G := G) hA
+  obtain ⟨z, v, f, hz, hf, ht⟩ := exists_tendsto_average_indicator (G := G) hA hμA
   refine ⟨z, {x | Tendsto (fun n ↦ f n x) atTop (𝓝 (z x))}, hz, ht, ?_⟩
   intro ν _ _ hν a ha
   have hlim : ∀ᵐ y ∂ν, Tendsto (fun n ↦ f n y) atTop (𝓝 a) := by
@@ -140,14 +143,14 @@ theorem exists_conull_indicator_test {A : Set X} (hA : MeasurableSet A) :
   exact tendsto_nhds_unique (h.congr (fun n ↦ (hf n).2.2.2 ν inferInstance inferInstance))
     tendsto_const_nhds |>.symm
 
-variable [StandardBorelSpace X]
+variable [StandardBorelSpace X] [IsFiniteMeasure μ]
 
 private theorem ae_component_eq_of_absolutelyContinuous
     {A : Set X} (hA : MeasurableSet A) :
     ∀ᵐ x ∂μ, SMulInvariantMeasure G X (actionComponentKernel G μ x) →
       ∀ ν : Measure X, IsProbabilityMeasure ν → SMulInvariantMeasure G X ν →
       ν ≪ actionComponentKernel G μ x → ν.real A = (actionComponentKernel G μ x).real A := by
-  obtain ⟨z, Q, hz, hQ, htest⟩ := exists_conull_indicator_test (μ := μ) (G := G) hA
+  obtain ⟨z, Q, hz, hQ, htest⟩ := hA.exists_conull_indicator_test (G := G) (measure_ne_top μ A)
   have hle := aeSMulInvariants_le (M := G) (μ := μ)
   filter_upwards [Probability.ae_ae_condExpKernel hle hQ,
     Probability.ae_ae_eq_condExpKernel_of_measurable (μ := μ) hle hz] with x hx he
@@ -159,7 +162,7 @@ private theorem ae_component_eq_of_absolutelyContinuous
   exact (aux ν hν).trans (aux _ .rfl).symm
 
 omit [SMulInvariantMeasure G X μ] in
-/-- If almost every component is invariant under the group, almost every component is ergodic.
+/-- If almost every component is invariant under the monoid, almost every component is ergodic.
 The countable generating algebra gives one conull set for all invariant events. -/
 theorem ae_ergodicSMul_actionComponentKernel_of_ae_smulInvariantMeasure
     (hinv : ∀ᵐ x ∂μ, SMulInvariantMeasure G X (actionComponentKernel G μ x)) :
@@ -179,7 +182,7 @@ theorem ae_ergodicSMul_actionComponentKernel_of_ae_smulInvariantMeasure
   obtain ⟨hs, hsi⟩ := measurableSet_aeSMulInvariants.mp hs
   rw [eventuallyEmptyOrUniv_iff]
   by_cases hzero : ν s = 0
-  · exact Or.inr (ae_iff.2 (by simpa using hzero))
+  · exact Or.inr (measure_eq_zero_iff_ae_notMem.mp hzero)
   have hprob := cond_isProbabilityMeasure hzero
   have hinv := SMulInvariantMeasure.cond hs hsi
   -- Conditioning on an invariant event of positive probability leaves the law unchanged.
@@ -193,50 +196,22 @@ theorem ae_ergodicSMul_actionComponentKernel_of_ae_smulInvariantMeasure
           (measure_ne_top ν A.val)).1
         (hx A hi _ hprob hinv cond_absolutelyContinuous)
     exact congrArg (fun P : ProbabilityMeasure X ↦ (P : Measure X)) hcode
-  have hone := cond_apply_self hzero (measure_ne_top _ _)
-  rw [heq] at hone
-  exact Or.inl (ae_iff.2 ((prob_compl_eq_zero_iff hs).2 hone))
+  have hmem := ae_cond_mem (μ := ν) hs
+  rw [heq] at hmem
+  exact Or.inl hmem
 
-/-- Almost every component of a measure-preserving countable group action is ergodic. -/
+/-- Almost every component of a measure-preserving countable monoid action is ergodic. -/
 theorem ae_ergodicSMul_actionComponentKernel [Countable G] :
     ∀ᵐ x ∂μ, ErgodicSMul G X (actionComponentKernel G μ x) :=
   ae_ergodicSMul_actionComponentKernel_of_ae_smulInvariantMeasure
     ae_smulInvariantMeasure_actionComponentKernel
-
-section
-
-variable {S : Type*} [SMul S X] [SMulInvariantMeasure S X μ]
-  [TopologicalSpace S] [FirstCountableTopology S] [TopologicalSpace.SeparableSpace S]
-  [TopologicalSpace X] [BorelSpace X] [HasOuterApproxClosed X] [ContinuousSMul S X]
-
-/-- If every almost invariant event for `M` is almost invariant for `S`, almost every
-component for `M` is invariant under all of `S`. A countable dense set suffices. -/
-theorem ae_smulInvariantMeasure_actionComponentKernel_of_le {M : Type*} [SMul M X]
-    (h : aeSMulInvariants M μ ≤ aeSMulInvariants S μ) :
-    ∀ᵐ x ∂μ, SMulInvariantMeasure S X (actionComponentKernel M μ x) := by
-  obtain ⟨D, hc, hd⟩ := TopologicalSpace.exists_countable_dense S
-  have := hc.to_subtype
-  have hdense (d : D) : ∀ᵐ x ∂μ,
-      (actionComponentKernel M μ x).map (d.val • ·) = actionComponentKernel M μ x :=
-    Probability.map_condExpKernel_ae_eq_of_invariant (measurePreserving_smul d.val μ)
-      fun _ hs ↦ (measurableSet_aeSMulInvariants.1 (h _ hs)).2 d.val
-  filter_upwards [ae_all_iff.2 hdense] with x hx
-  let ν := actionComponentKernel M μ x
-  have hsub : D ⊆ {g : S | ν.map (g • ·) = ν} := fun g hg ↦ hx ⟨g, hg⟩
-  have hall := closure_minimal hsub (Measure.isClosed_setOf_map_smul_eq_self ν)
-  rw [hd.closure_eq] at hall
-  refine ⟨fun g s hs ↦ ?_⟩
-  have hg : ν.map (g • ·) = ν := hall (mem_univ g)
-  rw [← Measure.map_apply (measurable_const_smul g) hs, hg]
-
-end
 
 variable [TopologicalSpace G] [FirstCountableTopology G] [TopologicalSpace.SeparableSpace G]
   [TopologicalSpace X] [BorelSpace X] [HasOuterApproxClosed X] [ContinuousSMul G X]
 
 omit [MeasurableConstSMul G X] in
 /-- Almost every component of a continuous measure-preserving action of a separable
-first-countable group is ergodic. -/
+first-countable monoid is ergodic. -/
 theorem ae_ergodicSMul_actionComponentKernel_of_continuousSMul :
     ∀ᵐ x ∂μ, ErgodicSMul G X (actionComponentKernel G μ x) :=
   ae_ergodicSMul_actionComponentKernel_of_ae_smulInvariantMeasure
