@@ -321,13 +321,13 @@ instance _root_.Subgroup.compactSpace_connectedComponentOfOne [CompactSpace G] :
 
 /-- A locally connected group has a discrete component group. -/
 @[to_additive /-- A locally connected additive group has a discrete component group. -/]
-instance _root_.QuotientGroup.instDiscreteTopologyConnectedComponentOfOne
+instance _root_.QuotientGroup.discreteTopology_connectedComponentOfOne
     [LocallyConnectedSpace G] : DiscreteTopology (G ⧸ Subgroup.connectedComponentOfOne G) :=
   QuotientGroup.discreteTopology isOpen_connectedComponent
 
 /-- A separable locally connected group has countably many components. -/
 @[to_additive /-- A separable locally connected additive group has countably many components. -/]
-instance _root_.QuotientGroup.countable_quotient_connectedComponentOfOne
+instance _root_.Subgroup.countable_quotient_connectedComponentOfOne
     [LocallyConnectedSpace G] [TopologicalSpace.SeparableSpace G] :
     Countable (G ⧸ Subgroup.connectedComponentOfOne G) :=
   QuotientGroup.countable_of_isOpen isOpen_connectedComponent

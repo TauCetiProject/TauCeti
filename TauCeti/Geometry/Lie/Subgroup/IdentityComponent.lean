@@ -89,9 +89,13 @@ theorem locallyPathConnectedSpace_of_lieGroup (hρ : IsClosedEmbedding ρ) :
 
 /-- If the ambient Lie group is second countable, the source has only countably
 many components. -/
-theorem countable_quotient_connectedComponentOfOne [IsTopologicalGroup G]
+theorem countable_quotient_connectedComponentOfOne
     [SecondCountableTopology L] (hρ : IsClosedEmbedding ρ) :
+    letI := topologicalGroup_of_lieGroup I ∞ (G := L)
+    letI := hρ.isInducing.isTopologicalGroup ρ
     Countable (G ⧸ Subgroup.connectedComponentOfOne G) := by
+  have := topologicalGroup_of_lieGroup I ∞ (G := L)
+  have := hρ.isInducing.isTopologicalGroup ρ
   have := hρ.isEmbedding.secondCountableTopology
   have := hρ.locallyPathConnectedSpace_of_lieGroup I
   infer_instance
