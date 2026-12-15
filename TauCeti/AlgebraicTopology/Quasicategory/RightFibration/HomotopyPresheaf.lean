@@ -324,6 +324,7 @@ lemma homotopyPresheafMap_id (p : E ⟶ S) [RightFibration p] :
 
 /-- A composite of maps of right fibrations induces the composite of the corresponding
 natural transformations. -/
+@[simp]
 lemma homotopyPresheafMap_comp {G : SSet.{u}} {r : G ⟶ S} [RightFibration r]
     (g : E ⟶ F) (hg : g ≫ q = p) (h : F ⟶ G) (hh : h ≫ r = q) :
     homotopyPresheafMap (g ≫ h) (by rw [Category.assoc, hh, hg]) =
