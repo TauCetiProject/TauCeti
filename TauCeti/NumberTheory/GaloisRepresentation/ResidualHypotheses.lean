@@ -36,8 +36,8 @@ apply to any model of the Galois groups.
   and the `D`-invariants vanish. It forces `I` to act nontrivially on a representation whose
   dimension is not one (`Representation.FWAuxiliaryCondition.not_le_ker`), which is the
   local part of the Skinner–Urban condition that `ρ₀` be ramified at an auxiliary prime. On the
-  sum of the lines of two characters it holds exactly when one of the two characters is trivial on
-  `I` and neither is trivial on `D`
+  sum of the lines of two characters it holds exactly when exactly one of the two characters is
+  trivial on `I` and neither is trivial on `D`
   (`Representation.fwAuxiliaryCondition_prod_ofLinearCharacter_iff`), as for the two coordinate
   characters of `kˣ × kˣ` with `I` the kernel of the first
   (`Representation.fwAuxiliaryCondition_fst_snd`).
