@@ -173,14 +173,6 @@ theorem totalWeight_nonneg : 0 ≤ N.totalWeight :=
 theorem cond_le_weight (x y : V) : N.cond x y ≤ N.weight x :=
   Finset.single_le_sum (fun z _ => N.nonneg x z) (Finset.mem_univ y)
 
-/-- The loop at `x` and the conductance from `x` to another vertex `y` together are at most the
-weight of `x`. -/
-theorem cond_self_add_cond_le_weight {x y : V} (hxy : x ≠ y) :
-    N.cond x x + N.cond x y ≤ N.weight x := by
-  classical
-  rw [weight_def, ← Finset.sum_pair hxy]
-  exact Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ _) fun z _ _ => N.nonneg x z
-
 /-- Every weight is at most the total weight. -/
 theorem weight_le_totalWeight (x : V) : N.weight x ≤ N.totalWeight :=
   Finset.single_le_sum (fun z _ => N.weight_nonneg z) (Finset.mem_univ x)

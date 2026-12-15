@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Combinatorics.ElectricalNetwork.Energy
 
+import Mathlib.Algebra.QuadraticDiscriminant
+
 /-!
 # The effective resistance between two vertices from below
 
@@ -72,41 +74,27 @@ private theorem dirichletEnergy_ite_ite (hxy : x ≠ y) (t : ℝ) :
 
 /-- The algebra behind the lower bound: if `r > 0` is at most the energy
 `A (1 - t) ^ 2 + 2 c t (1 - t) + B t ^ 2` of the three-valued potential for every `t`, where
-`0 ≤ c ≤ A` and `c ≤ B`, then `X⁻¹ + Y⁻¹ ≤ r⁻¹` for all `X ≥ A + c` and `Y ≥ B + c`. With
-`α = A - c` and `β = B - c`, the energy at `t = α / (α + β)` gives
-`r (α + β) ≤ c (α + β) + α β`, and the claim reduces to `0 ≤ (α - β) ^ 2`. -/
+`0 ≤ c`, then `X⁻¹ + Y⁻¹ ≤ r⁻¹` for all `X ≥ A + c` and `Y ≥ B + c`. With `α = A - c`,
+`β = B - c` and `s = α + β`, the energy minus `r` is a quadratic in `t` that is nonnegative
+everywhere, so its discriminant is nonpositive: `r s ≤ c s + α β`. Together with the energy
+`c + s / 4` at `t = 1 / 2`, the claim reduces to `0 ≤ c (α - β) ^ 2`. -/
 private theorem inv_add_inv_le_inv_of_forall_le {r c A B : ℝ} (hr : 0 < r) (hc : 0 ≤ c)
-    (hA : c ≤ A) (hB : c ≤ B)
     (h : ∀ t, r ≤ A * (1 - t) ^ 2 + 2 * c * (t * (1 - t)) + B * t ^ 2) {X Y : ℝ}
     (hX : A + c ≤ X) (hY : B + c ≤ Y) :
     X⁻¹ + Y⁻¹ ≤ r⁻¹ := by
+  have hd := discrim_le_zero (a := A + B - 2 * c) (b := 2 * c - 2 * A) (c := A - r)
+    fun t => by linarith [h t]
+  rw [discrim] at hd
   have h0 := h 0
   have h1 := h 1
+  have hh := h (1 / 2)
   norm_num at h0 h1
-  -- With `s = α + β`: `r s ≤ c s + α β`, and `4 r ≤ 4 c + s`.
-  have key : r * (A + B - 2 * c) ≤ c * (A + B - 2 * c) + (A - c) * (B - c) ∧
-      4 * r ≤ 4 * c + (A + B - 2 * c) := by
-    rcases (show 0 ≤ A + B - 2 * c by linarith).eq_or_lt with hs | hs
-    · constructor <;> nlinarith
-    set s := A + B - 2 * c
-    -- At `t = α / s` we have `1 - t = β / s`, and the energy is `c + α β / s`.
-    have ht := h ((A - c) / s)
-    have h1t : 1 - (A - c) / s = (B - c) / s := by
-      rw [eq_div_iff hs.ne', sub_mul, div_mul_cancel₀ _ hs.ne']
-      ring
-    have hE : A * ((B - c) / s) ^ 2 + 2 * c * ((A - c) / s * ((B - c) / s)) +
-        B * ((A - c) / s) ^ 2 = c + (A - c) * (B - c) / s := by
-      field_simp
-      ring
-    rw [h1t, hE, ← sub_le_iff_le_add', le_div_iff₀ hs] at ht
-    refine ⟨by linarith, ?_⟩
-    nlinarith [sq_nonneg (A - B)]
   have hAc : 0 < A + c := by linarith
   have hBc : 0 < B + c := by linarith
   refine (add_le_add (inv_anti₀ hAc hX) (inv_anti₀ hBc hY)).trans ?_
   rw [inv_add_inv hAc.ne' hBc.ne', div_le_iff₀ (by positivity), inv_mul_eq_div,
     le_div_iff₀ hr]
-  nlinarith [mul_le_mul_of_nonneg_left key.2 hc]
+  nlinarith [mul_le_mul_of_nonneg_left hh hc]
 
 /-- **The resistance between two vertices from below**: on a preconnected network, for distinct
 vertices `x` and `y`, `(c(x) + c(x, y))⁻¹ + (c(y) + c(x, y))⁻¹ ≤ R(x ↔ y)`, where `c(x)` is the
@@ -122,10 +110,7 @@ theorem inv_add_inv_le_effResistance (hN : N.graph.Preconnected) (hxy : x ≠ y)
       2 * N.cond x y * (t * (1 - t)) + (N.weight y - N.cond y y) * t ^ 2 := by
     rw [← N.dirichletEnergy_ite_ite hxy t]
     exact (N.isLeast_dirichletEnergy hN hxy).2 ⟨_, by simp [hxy.symm], rfl⟩
-  have hx := N.cond_self_add_cond_le_weight hxy
-  have hy := N.cond_self_add_cond_le_weight hxy.symm
-  rw [N.symm y x] at hy
-  simpa using inv_add_inv_le_inv_of_forall_le (inv_pos.2 hR) (N.nonneg x y) (by linarith)
-    (by linarith) h (by linarith [N.nonneg x x]) (by linarith [N.nonneg y y])
+  simpa using inv_add_inv_le_inv_of_forall_le (inv_pos.2 hR) (N.nonneg x y) h
+    (by linarith [N.nonneg x x]) (by linarith [N.nonneg y y])
 
 end TauCeti.ElectricalNetwork
