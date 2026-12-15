@@ -10,6 +10,7 @@ import Mathlib.FieldTheory.Finiteness
 import Mathlib.RingTheory.IntegralDomain
 import TauCeti.Algebra.Group.Pow
 import TauCeti.Algebra.GroupWithZero.Basic
+import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
 # The order of a finite field and the integers invertible in it
@@ -133,7 +134,7 @@ exactly when `n ∣ m`. This is `TauCeti.FiniteField.forall_pow_add_one_eq_self_
 `p ^ n - 1 ∣ p ^ m - 1` into `n ∣ m`. -/
 theorem forall_pow_pow_eq_self_iff_dvd {p n m : ℕ} (hp : 1 < p) (hF : Nat.card F = p ^ n) :
     (∀ x : F, x ^ p ^ m = x) ↔ n ∣ m := by
-  have : Finite F := Nat.finite_of_card_ne_zero (hF ▸ pow_ne_zero _ (by lia))
+  have : Finite F := finite_of_natCard_eq_pow (by lia) hF
   rw [← Nat.pow_sub_one_dvd_pow_sub_one_iff hp, ← hF, ← forall_pow_add_one_eq_self_iff_dvd,
     Nat.sub_add_cancel (Nat.one_le_pow _ _ (by lia))]
 

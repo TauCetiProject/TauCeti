@@ -11,6 +11,7 @@ import TauCeti.Algebra.CharP.LocalRing
 import TauCeti.FieldTheory.Finite.Card
 import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
 import TauCeti.RingTheory.Valuation.QuotientCard
+import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
 # The ramification index and residue degree of a p-valuation
@@ -105,8 +106,7 @@ finitely many values in `[|p|, 1)`, `e` of them, and its residue field has `p ^ 
 theorem isPValuation_ncard_Ico_mul [CharZero K] (hp : p.Prime)
     (hS : (Set.Ico (V.valuation p) 1).Finite) (hf : Nat.card (ResidueField V) = p ^ f) :
     IsPValuation p ((Set.Ico (V.valuation p) 1).ncard * f) V := by
-  have : Finite (ResidueField V) :=
-    Nat.finite_of_card_ne_zero (hf ▸ pow_ne_zero _ hp.ne_zero)
+  have : Finite (ResidueField V) := finite_of_natCard_eq_pow hp.ne_zero hf
   have hf0 : f ≠ 0 := by
     rintro rfl
     exact Finite.one_lt_card.ne' (hf.trans (pow_zero p))

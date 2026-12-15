@@ -384,8 +384,9 @@ theorem finite_Ico_of_finite_quotient [Finite (V ⧸ Ideal.span {a})] :
       (a := V.valuationSubringValuationEquiv.symm a)
 
 /-- **The order of a principal quotient of a valuation subring.** For a nonzero `a ∈ V` such that
-`V` has only finitely many values in `[|a|, 1)`, the quotient `V ⧸ (a)` has `Nat.card k ^ e`
-elements, where `k` is the residue field and `e` is the number of these values. -/
+`V` has only finitely many values in `[|a|, 1)`, `Nat.card (V ⧸ (a)) = Nat.card k ^ e`, where `k` is
+the residue field and `e` is the number of these values. When `k` is finite, this is the number of
+elements of `V ⧸ (a)`; when `k` is infinite and `a` is not a unit, both sides are `0`. -/
 theorem natCard_quotient_span_singleton (ha0 : a ≠ 0) (hS : (Set.Ico (V.valuation a) 1).Finite) :
     Nat.card (V ⧸ Ideal.span {a}) =
       Nat.card (ResidueField V) ^ (Set.Ico (V.valuation a) 1).ncard := by
@@ -402,9 +403,10 @@ elements, with `1 < q`, then `e * f = d`, where `e` is the number of values of `
 theorem ncard_Ico_mul_eq_of_natCard_quotient_eq_pow (ha0 : a ≠ 0) {q d f : ℕ} (hq : 1 < q)
     (hd : Nat.card (V ⧸ Ideal.span {a}) = q ^ d) (hf : Nat.card (ResidueField V) = q ^ f) :
     (Set.Ico (V.valuation a) 1).ncard * f = d := by
-  have : Finite (V ⧸ Ideal.span {a}) := Nat.finite_of_card_ne_zero (hd ▸ pow_ne_zero _ (by lia))
-  rw [V.natCard_quotient_span_singleton ha0 V.finite_Ico_of_finite_quotient, hf, ← pow_mul,
-    mul_comm] at hd
-  exact Nat.pow_right_injective hq hd
+  rw [← Nat.card_congr (V.quotientSpanSingletonEquiv a).toEquiv] at hd
+  rw [← Nat.card_congr (ResidueField.mapEquiv V.valuationSubringValuationEquiv).toEquiv] at hf
+  simpa [V.valuation_surjective.range_eq] using
+    V.valuation.ncard_range_inter_Ico_mul_eq_of_natCard_quotient_eq_pow
+      (a := V.valuationSubringValuationEquiv.symm a) (by simpa using ha0) hq hd hf
 
 end ValuationSubring

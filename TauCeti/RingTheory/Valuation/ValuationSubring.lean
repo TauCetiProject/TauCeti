@@ -402,13 +402,15 @@ noncomputable def valuationSubringValuationEquiv (A : ValuationSubring K) :
 
 @[simp]
 theorem coe_valuationSubringValuationEquiv_apply (A : ValuationSubring K)
-    (x : A.valuation.valuationSubring) : (A.valuationSubringValuationEquiv x : K) = x :=
-  (rfl)
+    (x : A.valuation.valuationSubring) : (A.valuationSubringValuationEquiv x : K) = x := by
+  rw [valuationSubringValuationEquiv]
+  exact RingEquiv.coe_subringCongr_apply _ x
 
 @[simp]
 theorem coe_valuationSubringValuationEquiv_symm_apply (A : ValuationSubring K) (x : A) :
-    (A.valuationSubringValuationEquiv.symm x : K) = x :=
-  (rfl)
+    (A.valuationSubringValuationEquiv.symm x : K) = x := by
+  rw [valuationSubringValuationEquiv, RingEquiv.subringCongr_symm]
+  exact RingEquiv.coe_subringCongr_apply _ x
 
 /-- A valuation subring of `K` extends along any embedding into a field `L`. -/
 theorem exists_comap_eq (A : ValuationSubring K) (f : K →+* L) :
