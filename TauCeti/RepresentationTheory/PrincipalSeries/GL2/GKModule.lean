@@ -79,10 +79,11 @@ variable (ε k μ) in
 `O(2)` preserves its symmetric set of weights. -/
 def principalSeriesGKSubmodule : GKSubmodule (CompactWeightModule.gkModule k μ) where
   toLieSubmodule := principalSeries ε k μ
-  apply_mem g _ hv := mem_principalSeries_iff.2 <| by
-    rw [CompactWeightModule.gkModule_ρ]
-    exact equivFinsupp_orthogonalRep_mem_supported (fun _ ↦ neg_mem_principalSeriesWeights_iff) g
-      (mem_principalSeries_iff.1 hv)
+  apply_mem g v hv := by
+    have h := (weightGKSubmodule k μ (principalSeriesWeights ε) principalSeriesWeights_raise
+      principalSeriesWeights_lower fun _ ↦ neg_mem_principalSeriesWeights_iff).apply_mem g (v := v)
+      (by rwa [toLieSubmodule_weightGKSubmodule, mem_weightLieSubmodule, ← mem_principalSeries_iff])
+    rwa [toLieSubmodule_weightGKSubmodule, mem_weightLieSubmodule, ← mem_principalSeries_iff] at h
 
 /-- The underlying Lie submodule of `TauCeti.principalSeriesGKSubmodule ε k μ` is the principal
 series. -/

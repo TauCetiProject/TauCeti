@@ -113,11 +113,13 @@ theorem neg_mem_principalSeriesWeights_iff {ℓ : ℤ} :
     -ℓ ∈ principalSeriesWeights ε ↔ ℓ ∈ principalSeriesWeights ε := by
   simp [ZMod.neg_eq_self_mod_two]
 
-private theorem principalSeriesWeights_raise :
+/-- `X_c` never leaves the weights of the principal series: `ℓ + 2` has the parity of `ℓ`. -/
+theorem principalSeriesWeights_raise :
     ∀ ℓ ∈ principalSeriesWeights ε, ℓ + 2 ∉ principalSeriesWeights ε → k + ℓ = 0 :=
   fun _ hℓ h ↦ absurd (mem_principalSeriesWeights_of_two_dvd_sub hℓ (by simp)) h
 
-private theorem principalSeriesWeights_lower :
+/-- `Y_c` never leaves the weights of the principal series: `ℓ - 2` has the parity of `ℓ`. -/
+theorem principalSeriesWeights_lower :
     ∀ ℓ ∈ principalSeriesWeights ε, ℓ - 2 ∉ principalSeriesWeights ε → k - ℓ = 0 :=
   fun _ hℓ h ↦ absurd (mem_principalSeriesWeights_of_two_dvd_sub hℓ (by simp)) h
 
