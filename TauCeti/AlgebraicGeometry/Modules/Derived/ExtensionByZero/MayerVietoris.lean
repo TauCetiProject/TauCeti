@@ -9,6 +9,8 @@ public import Mathlib.Algebra.Homology.DerivedCategory.ShortExact
 public import TauCeti.AlgebraicGeometry.Modules.Derived.ExtensionByZero.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Restriction.ExtensionByZero.MayerVietoris
 import TauCeti.Algebra.Homology.DerivedCategory.Functoriality
+import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
+import TauCeti.CategoryTheory.Triangulated.TriangleIso
 
 /-!
 # The extension-by-zero Mayer–Vietoris triangle
@@ -51,8 +53,8 @@ private lemma cochainRestrictExtendByZero_shortExact (U V : X.Opens)
     (cochainRestrictExtendByZeroCommSq U V K).shortComplex.ShortExact := by
   refine HomologicalComplex.shortExact_of_degreewise_shortExact _ fun n ↦ ?_
   exact ShortComplex.shortExact_of_iso
-    ((cochainRestrictExtendByZeroCommSq U V K).mapShortComplexIso
-      (HomologicalComplex.eval _ (.up ℤ) n)).symm
+    ((cochainRestrictExtendByZeroCommSq U V K).shortComplexMapIso
+      (F := HomologicalComplex.eval _ (.up ℤ) n)).symm
     (restrictExtendByZero_shortExact U V (K.X n))
 
 variable [HasDerivedCategory.{w} X.Modules]
@@ -134,7 +136,7 @@ private def derivedRestrictExtendByZeroShortComplexIso (U V : X.Opens)
     (derivedRestrictExtendByZeroFactors (U ⊔ V) e)
     (by apply biprod.hom_ext <;> simp [derivedRestrictExtendByZeroFactors_hom_naturality])
     (by apply biprod.hom_ext' <;> simp [derivedRestrictExtendByZeroFactors_hom_naturality]) ≪≫
-  ((cochainRestrictExtendByZeroCommSq U V K).mapShortComplexIso Q).symm
+  ((cochainRestrictExtendByZeroCommSq U V K).shortComplexMapIso (F := Q)).symm
 
 /-- The extension-by-zero Mayer–Vietoris triangle for two opens of a scheme. Its objects are the
 extended restrictions to `U ⊓ V`, to `U` and `V` in direct sum, and to `U ⊔ V`. -/
@@ -187,18 +189,16 @@ theorem derivedRestrictExtendByZeroTriangle_distinguished (U V : X.Opens)
     (E : DerivedCategory X.Modules) :
     derivedRestrictExtendByZeroTriangle U V E ∈ distTriang (DerivedCategory X.Modules) := by
   let hS := cochainRestrictExtendByZero_shortExact U V (Q.objPreimage E)
+  let S := (cochainRestrictExtendByZeroCommSq U V (Q.objPreimage E)).shortComplex.map Q
   let e := derivedRestrictExtendByZeroShortComplexIso U V (Q.objObjPreimageIso E)
-  refine isomorphic_distinguished _ (triangleOfSES_distinguished hS) _
-    (Triangle.isoMk _ _ (ShortComplex.π₁.mapIso e) (ShortComplex.π₂.mapIso e)
-      (ShortComplex.π₃.mapIso e) ?_ ?_ ?_)
-  · exact e.hom.comm₁₂.symm
-  · exact e.hom.comm₂₃.symm
-  · have hshift : e.inv.τ₁⟦1⟧' ≫ e.hom.τ₁⟦1⟧' = 𝟙 _ :=
-      ((shiftFunctor _ (1 : ℤ)).mapIso (ShortComplex.π₁.mapIso e)).inv_hom_id
-    -- Expose the triangle and projection maps so the shifted inverse pair can cancel.
-    change (e.hom.τ₃ ≫ triangleOfSESδ hS ≫ e.inv.τ₁⟦1⟧') ≫ e.hom.τ₁⟦1⟧' =
-      e.hom.τ₃ ≫ triangleOfSESδ hS
-    rw [Category.assoc, Category.assoc, hshift]
-    exact congrArg (e.hom.τ₃ ≫ ·) (Category.comp_id (triangleOfSESδ hS))
+  have h := distinguished_mk_of_iso (triangleOfSES_distinguished hS)
+    (ShortComplex.π₁.mapIso e.symm) (ShortComplex.π₂.mapIso e.symm)
+    (ShortComplex.π₃.mapIso e.symm)
+  change Triangle.mk (e.hom.τ₁ ≫ S.f ≫ e.inv.τ₂) (e.hom.τ₂ ≫ S.g ≫ e.inv.τ₃)
+    (e.hom.τ₃ ≫ triangleOfSESδ hS ≫ e.inv.τ₁⟦1⟧') ∈ _ at h
+  have h₂ : e.hom.τ₂ ≫ e.inv.τ₂ = 𝟙 _ := (ShortComplex.π₂.mapIso e).hom_inv_id
+  have h₃ : e.hom.τ₃ ≫ e.inv.τ₃ = 𝟙 _ := (ShortComplex.π₃.mapIso e).hom_inv_id
+  rw [e.hom.comm₁₂_assoc, e.hom.comm₂₃_assoc, h₂, h₃, Category.comp_id, Category.comp_id] at h
+  exact h
 
 end AlgebraicGeometry.Scheme.Modules

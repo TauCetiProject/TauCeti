@@ -7,17 +7,15 @@ module
 
 public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
 public import Mathlib.CategoryTheory.Abelian.CommSq
-public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Biproducts
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.BicartesianSq
 public import TauCeti.CategoryTheory.Abelian.CommSq
-import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
 
 /-!
 # Short exact sequences of bicartesian squares
 
 The short complex of a bicartesian square in an abelian category is short exact. Its first map
 is the difference of the two maps out of the initial corner and its second map is the sum of
-the two maps into the final corner. The short complex commutes with additive functors.
+the two maps into the final corner.
 -/
 
 public section
@@ -25,23 +23,6 @@ public section
 namespace CategoryTheory
 
 open Limits
-
-variable {C : Type*} [Category* C] [Preadditive C] in
-/-- An additive functor carries the short complex of a commutative square to the short complex
-of its image square. -/
-noncomputable def CommSq.mapShortComplexIso {D : Type*} [Category* D] [Preadditive D]
-    {P B T Z : C} {a : P ⟶ B} {b : P ⟶ T} {c : B ⟶ Z} {d : T ⟶ Z}
-    [HasBinaryBiproduct B T] (sq : CommSq a b c d)
-    (F : C ⥤ D) [F.Additive] [HasBinaryBiproduct (F.obj B) (F.obj T)] :
-    sq.shortComplex.map F ≅ (F.map_commSq sq).shortComplex :=
-  have := preservesBinaryBiproducts_of_preservesBinaryProducts F
-  ShortComplex.isoMk (Iso.refl _) (F.mapBiprod _ _) (Iso.refl _)
-    (by
-      simpa only [CommSq.shortComplex_f, ShortComplex.map_f, Iso.refl_hom, Category.id_comp,
-        Functor.map_neg] using (biprod.map_lift_mapBiprod F B T a (-b)).symm)
-    (by
-      simpa only [CommSq.shortComplex_g, ShortComplex.map_g, Iso.refl_hom, Category.comp_id]
-        using biprod.mapBiprod_hom_desc F B T c d)
 
 /-- The short complex of a bicartesian square in an abelian category is short exact. -/
 theorem BicartesianSq.shortExact_shortComplex {C : Type*} [Category* C] [Abelian C]

@@ -9,11 +9,12 @@ public import TauCeti.AlgebraicGeometry.Modules.Restriction.ExtensionByZero
 public import TauCeti.CategoryTheory.Abelian.CommSq.ShortExact
 import Mathlib.Algebra.Category.Grp.Zero
 import Mathlib.CategoryTheory.Abelian.ShortExact
+import Mathlib.CategoryTheory.Functor.ReflectsIso.Exact
 import Mathlib.Topology.Sheaves.Abelian
-import Mathlib.Topology.Sheaves.LocallySurjective
 import TauCeti.AlgebraicGeometry.Modules.Restriction.Basic
 import TauCeti.AlgebraicGeometry.Modules.Sheaf
 import TauCeti.AlgebraicGeometry.Modules.Stalk.Exact
+import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
 
 /-!
 # The short exact sequence of extension by zero over two opens
@@ -171,19 +172,16 @@ private lemma bicartesian_moduleStalk_restrictExtendByZeroCommSq
 theorem restrictExtendByZero_shortExact (U V : X.Opens) (M : X.Modules) :
     (restrictExtendByZeroCommSq U V M).shortComplex.ShortExact := by
   let S := (restrictExtendByZeroCommSq U V M).shortComplex
-  let F := TauCeti.AlgebraicGeometry.Scheme.Modules.toSheaf X
   have hs (x : X) : (S.map (moduleStalk x)).ShortExact := by
-    exact ShortComplex.shortExact_of_iso ((restrictExtendByZeroCommSq U V M).mapShortComplexIso
-      (moduleStalk x)).symm
+    exact ShortComplex.shortExact_of_iso
+      ((restrictExtendByZeroCommSq U V M).shortComplexMapIso (F := moduleStalk x)).symm
       (bicartesian_moduleStalk_restrictExtendByZeroCommSq U V M x).shortExact_shortComplex
-  apply ShortExact.reflects_shortExact_of_faithful F
-  refine { exact := (TopCat.Sheaf.exact_iff_stalkFunctor_map_exact _).2 fun x ↦ (hs x).exact
-           mono_f := ?_
-           epi_g := ?_ }
-  · exact (TopCat.Presheaf.mono_iff_stalk_mono _).2 fun x ↦ (hs x).mono_f
-  · have : Sheaf.IsLocallySurjective (S.map F).g :=
-      (TopCat.Presheaf.locally_surjective_iff_surjective_on_stalks _).2
-        fun x ↦ (AddCommGrpCat.epi_iff_surjective _).1 (hs x).epi_g
-    infer_instance
+  apply ShortExact.reflects_shortExact_of_faithful
+    (TauCeti.AlgebraicGeometry.Scheme.Modules.toSheaf X)
+  have h : JointlyReflectIsomorphisms fun x : X ↦
+      TopCat.Sheaf.forget AddCommGrpCat.{u} X.toTopCat ⋙
+        TopCat.Presheaf.stalkFunctor AddCommGrpCat.{u} x :=
+    ⟨fun f hf ↦ (TopCat.Presheaf.isIso_iff_stalkFunctor_map_iso f).2 hf⟩
+  exact (h.shortExact_iff _).2 hs
 
 end AlgebraicGeometry.Scheme.Modules

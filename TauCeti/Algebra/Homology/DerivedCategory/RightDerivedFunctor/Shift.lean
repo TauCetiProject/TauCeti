@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Basic
-import TauCeti.CategoryTheory.Shift.CommShift
+import Mathlib.CategoryTheory.Functor.Derived.RightDerivedCommShift
 
 /-!
 # Shifts and the right derived functor of an exact functor
@@ -33,21 +33,11 @@ derived action commutes with shifts. -/
 instance rightDerivedFunctorIsoMapDerivedCategory_commShift [PreservesFiniteLimits F]
     [PreservesFiniteColimits F] :
     NatTrans.CommShift F.rightDerivedFunctorIsoMapDerivedCategory.hom ℤ := by
-  have : IsIso F.rightDerivedFunctorUnith := by
-    rw [NatTrans.isIso_iff_isIso_app]
-    intro K
-    exact IsIso.of_isIso_fac_right (F.comp_rightDerivedFunctorIsoMapDerivedCategory_hom_app K)
-  have h : whiskerLeft Qh F.rightDerivedFunctorIsoMapDerivedCategory.hom =
-      CategoryTheory.inv F.rightDerivedFunctorUnith ≫ F.mapDerivedCategoryFactorsh.inv := by
-    apply NatTrans.ext'
-    funext K
-    simp only [whiskerLeft_app, NatTrans.comp_app, NatIso.isIso_inv_app, IsIso.eq_inv_comp]
-    exact F.comp_rightDerivedFunctorIsoMapDerivedCategory_hom_app K
-  have : NatTrans.CommShift (CategoryTheory.inv F.rightDerivedFunctorUnith) ℤ :=
-    NatTrans.CommShift.of_isIso _ _
-  have : NatTrans.CommShift (whiskerLeft Qh F.rightDerivedFunctorIsoMapDerivedCategory.hom) ℤ := by
-    rw [h]
-    infer_instance
-  exact TauCeti.natTrans_commShift_of_whiskerLeft Qh
+  refine NatTrans.CommShift.of_isRightDerivedFunctor F.rightDerivedFunctorUnith
+    F.mapDerivedCategoryFactorsh.inv (𝟙 _) (HomotopyCategory.quasiIso C (.up ℤ)) ?_
+  apply NatTrans.ext'
+  funext K
+  simpa only [NatTrans.comp_app, whiskerLeft_app, NatTrans.id_app, Category.id_comp] using
+    F.comp_rightDerivedFunctorIsoMapDerivedCategory_hom_app K
 
 end CategoryTheory.Functor

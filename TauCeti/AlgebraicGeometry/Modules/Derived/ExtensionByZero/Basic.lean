@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Adjunction
 public import TauCeti.AlgebraicGeometry.Modules.Derived.Restrict
 public import TauCeti.AlgebraicGeometry.Modules.Restriction.ExtensionByZero
+import Mathlib.CategoryTheory.Monad.Adjunction
+import TauCeti.Algebra.Homology.DerivedCategory.Functoriality
 import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Shift
 import TauCeti.Algebra.Homology.ModelCategory.KInjective.Resolution
 
@@ -84,21 +86,11 @@ lemma derivedExtendByZeroAdjunction_unit_app_Qh_fac
 
 /-- The unit of derived extension by zero is invertible. -/
 instance isIso_derivedExtendByZeroAdjunction_unit :
-    IsIso (derivedExtendByZeroAdjunction U).unit := by
-  rw [NatTrans.isIso_iff_isIso_app]
-  intro E
-  refine (NatTrans.isIso_app_iff_of_iso _ (Qh.objObjPreimageIso E)).1 ?_
-  obtain ⟨K, hK⟩ := HomotopyCategory.quotient_obj_surjective (Qh.objPreimage E)
-  rw [← hK]
-  have : IsIso (((extendByZeroAdjunction U).mapHomologicalComplex (.up ℤ)).unit.app K) := by
-    have (n : ℤ) : IsIso
-        ((((extendByZeroAdjunction U).mapHomologicalComplex (.up ℤ)).unit.app K).f n) := by
-      rw [Adjunction.mapHomologicalComplex_unit_app_f]
-      infer_instance
-    exact HomologicalComplex.Hom.isIso_of_components _
-  have hu := derivedExtendByZeroAdjunction_unit_app_Qh_fac U ((HomotopyCategory.quotient _ _).obj K)
-  rw [Adjunction.mapHomotopyCategory_unit_app] at hu
-  exact IsIso.of_isIso_fac_right hu
+    IsIso (derivedExtendByZeroAdjunction U).unit :=
+  (derivedExtendByZeroAdjunction U).isIso_unit_of_iso
+    (Functor.mapDerivedCategoryCompIso _ _ ≪≫
+      NatIso.mapDerivedCategory (extendByZeroCompRestrictIso U) ≪≫
+      Functor.mapDerivedCategoryIdIso _)
 
 /-- Derived extension by zero is fully faithful. -/
 def fullyFaithfulDerivedExtendByZero : (derivedExtendByZero U).FullyFaithful :=
