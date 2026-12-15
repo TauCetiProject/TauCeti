@@ -17,8 +17,10 @@ Write `w'(x, δ, T)` for `TauCeti.cadlagModulus x δ T`, the càdlàg modulus of
 Kurtz. If `x i → y` in the J1 topology along a filter and `0 < T < T'`, every strict upper
 bound of `w'(y, δ, T')` is eventually a strict upper bound of `w'(x i, δ, T)`; hence
 `limsup w'(x i, δ, T) ≤ w'(y, δ, T')`. At a fixed horizon (`T = T'`) this fails.
-The neighbourhood form gives the Borel measurability of `w'` (Ethier and Kurtz, Lemma 6.2(c),
-p. 123), and the result is used in their relative compactness criterion (Theorem 6.3, p. 123).
+With `l = 𝓝 y`, the eventual form says that `{z | w'(z, δ, T) < c}` is a neighbourhood of `y`
+whenever `w'(y, δ, T') < c`. Ethier and Kurtz deduce from the limsup form, with the monotonicity
+of `w'` in `T`, the Borel measurability of `w'` (Lemma 6.2(c), p. 123), and use it in their
+relative compactness criterion (Theorem 6.3, p. 123).
 
 ## Main declarations
 
@@ -103,7 +105,7 @@ if `x i → y` in the J1 topology along `l` and `0 < T < T'`, then
 `limsup w'(x i, δ, T) ≤ w'(y, δ, T')`. -/
 theorem _root_.Filter.Tendsto.limsup_cadlagModulus_le (hx : Tendsto x l (𝓝 y)) (δ : ℝ≥0)
     (hT : 0 < T) (hTT' : T < T') :
-    limsup (fun i ↦ cadlagModulus (x i) δ T) l ≤ cadlagModulus y δ T' := by
-  exact (limsup_le_iff).2 fun _ hc ↦ hx.eventually_cadlagModulus_lt hT hTT' hc
+    limsup (fun i ↦ cadlagModulus (x i) δ T) l ≤ cadlagModulus y δ T' :=
+  (limsup_le_iff).2 fun _ hc ↦ hx.eventually_cadlagModulus_lt hT hTT' hc
 
 end TauCeti.Cadlag
