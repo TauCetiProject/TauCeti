@@ -95,12 +95,12 @@ theorem biInvariant_iff_isHeckeFunction [CommSemiring k] [Finite G] :
   ⟨BiInvariant.isHeckeFunction, IsHeckeFunction.biInvariant⟩
 
 /-- Every function is bi-invariant for the trivial subgroup. -/
-theorem biInvariant_bot (f : G → k) : (⊥ : Subgroup G).BiInvariant f := fun a b x => by
+@[simp] theorem biInvariant_bot (f : G → k) : (⊥ : Subgroup G).BiInvariant f := fun a b x => by
   rw [(mem_bot.1 a.property : (a : G) = 1), (mem_bot.1 b.property : (b : G) = 1), one_mul,
     mul_one]
 
 /-- The functions that are bi-invariant for the full subgroup are the constant functions. -/
-theorem biInvariant_top_iff : (⊤ : Subgroup G).BiInvariant f ↔ ∀ x, f x = f 1 := by
+@[simp] theorem biInvariant_top_iff : (⊤ : Subgroup G).BiInvariant f ↔ ∀ x, f x = f 1 := by
   refine ⟨fun hf x => by simpa using hf.mul_right 1 (mem_top x), fun hf _ _ x => ?_⟩
   rw [hf, hf x]
 
@@ -123,19 +123,23 @@ theorem isGelfandPair_iff [AddCommMonoid k] [Mul k] :
   Iff.rfl
 
 /-- Counting convolution preserves bi-invariance, in every characteristic. -/
-theorem convolution_biinvariant [CommSemiring k] (K : Subgroup G) (f g : G → k)
+theorem convolution_biinvariant [AddCommMonoid k] [Mul k] (K : Subgroup G) (f g : G → k)
     (hf : K.BiInvariant f) (hg : K.BiInvariant g) :
-    K.BiInvariant (countingConvolution f g) :=
-  (hf.isHeckeFunction.countingConvolution hg.isHeckeFunction).biInvariant
+    K.BiInvariant (countingConvolution f g) := fun a b x => by
+  rw [countingConvolution_apply, countingConvolution_apply]
+  refine Fintype.sum_equiv (Equiv.mulRight (b : G)⁻¹) _ _ fun y => ?_
+  rw [Equiv.coe_mulRight, mul_inv_rev, inv_inv, hg.mul_right y (inv_mem b.property), mul_assoc,
+    mul_assoc, hf.mul_left _ a.property]
 
 /-- Normalized convolution preserves bi-invariance. -/
-theorem BiInvariant.normalizedConvolution [Semifield k] (hf : K.BiInvariant f)
-    (hg : K.BiInvariant g) : K.BiInvariant (normalizedConvolution f g) :=
-  (hf.isHeckeFunction.normalizedConvolution hg.isHeckeFunction).biInvariant
+theorem BiInvariant.normalizedConvolution [DivisionSemiring k] (hf : K.BiInvariant f)
+    (hg : K.BiInvariant g) : K.BiInvariant (normalizedConvolution f g) := fun a b x => by
+  rw [normalizedConvolution_apply, normalizedConvolution_apply,
+    convolution_biinvariant K f g hf hg a b x]
 
 /-- If the order of `G` is nonzero in `k`, the counting and the normalized convolution give the
 same Gelfand condition. -/
-theorem gelfand_iff_normalized [Semifield k] (K : Subgroup G)
+theorem gelfand_iff_normalized [DivisionSemiring k] (K : Subgroup G)
     (hcard : (Fintype.card G : k) ≠ 0) :
     K.IsGelfandPair k ↔ ∀ f g : G → k, K.BiInvariant f → K.BiInvariant g →
       normalizedConvolution f g = normalizedConvolution g f := by
@@ -161,29 +165,24 @@ theorem gelfand_trick [CommSemiring k] (K : Subgroup G)
     exact ⟨a, a.property, b, b.property, hab⟩
 
 /-- The full subgroup gives a Gelfand pair: the bi-invariant functions are the constants. -/
-theorem isGelfandPair_top [CommSemiring k] : (⊤ : Subgroup G).IsGelfandPair k :=
-  gelfand_trick ⊤ fun x => ⟨⟨x⁻¹ * x⁻¹, mem_top _⟩, 1, by simp [mul_assoc]⟩
-
-/-- Counting convolution of two point masses is the point mass at the product. -/
-theorem countingConvolution_single_single [DecidableEq G] [Semiring k] (a b : G) :
-    countingConvolution (Pi.single a (1 : k)) (Pi.single b 1) = Pi.single (a * b) 1 := by
+@[simp] theorem isGelfandPair_top [AddCommMonoid k] [CommMagma k] :
+    (⊤ : Subgroup G).IsGelfandPair k := by
+  intro f g hf hg
+  rw [biInvariant_top_iff] at hf hg
   funext x
-  rw [countingConvolution_apply, Finset.sum_eq_single b (fun y _ hy => by simp [hy])
-    (by simp), Pi.single_eq_same, mul_one]
-  by_cases hx : x = a * b
-  · simp [hx]
-  · rw [Pi.single_eq_of_ne (by rintro rfl; exact hx (by group)), Pi.single_eq_of_ne hx]
+  rw [countingConvolution_apply, countingConvolution_apply]
+  exact Finset.sum_congr rfl fun y _ => by rw [hf (x * y⁻¹), hg y, hg (x * y⁻¹), hf y, mul_comm]
 
 /-- For the trivial subgroup, `(G, ⊥)` is a Gelfand pair over a nontrivial commutative semiring
 exactly when `G` is commutative. -/
-theorem isGelfandPair_bot_iff [CommSemiring k] [Nontrivial k] :
+@[simp] theorem isGelfandPair_bot_iff [CommSemiring k] [Nontrivial k] :
     (⊥ : Subgroup G).IsGelfandPair k ↔ ∀ a b : G, a * b = b * a := by
   classical
   refine ⟨fun h a b => ?_, fun h => ?_⟩
   · have := congr_fun (h (Pi.single a 1) (Pi.single b 1) (biInvariant_bot _) (biInvariant_bot _))
       (a * b)
     rw [countingConvolution_single_single, countingConvolution_single_single,
-      Pi.single_eq_same] at this
+      Pi.single_eq_same, mul_one] at this
     by_contra hab
     rw [Pi.single_eq_of_ne hab] at this
     exact one_ne_zero this

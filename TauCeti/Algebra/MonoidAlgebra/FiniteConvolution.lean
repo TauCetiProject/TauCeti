@@ -12,9 +12,10 @@ import TauCeti.Algebra.MonoidAlgebra.Basic
 # Counting and normalized convolution on a finite group
 
 Counting convolution sums over the group, and in a semiring it gives the coefficient formula
-for group-algebra multiplication. Normalized convolution scales the counting sum by the inverse
-of the cast group order and is zero if that cast vanishes. Both products are associative under the
-corresponding coefficient hypotheses.
+for group-algebra multiplication; point masses multiply as in the group algebra
+(`TauCeti.countingConvolution_single_single`). Normalized convolution scales the counting sum by
+the inverse of the cast group order and is zero if that cast vanishes. Both products are
+associative under the corresponding coefficient hypotheses.
 -/
 
 public section
@@ -45,6 +46,16 @@ theorem countingConvolution_apply_left [AddCommMonoid A] [Mul A] (f g : G → A)
 theorem _root_.MonoidAlgebra.coeff_mul_eq_countingConvolution [Semiring A] (a b : A[G]) (x : G) :
     (a * b).coeff x = countingConvolution a.coeff b.coeff x := by
   rw [countingConvolution_apply_left, MonoidAlgebra.coeff_mul_eq_sum]
+
+/-- The counting convolution of two point masses is the point mass at the product, with the
+product of the values: `single a r * single b s = single (a * b) (r * s)` in the group algebra. -/
+@[simp] theorem countingConvolution_single_single [DecidableEq G] [Semiring A] (a b : G)
+    (r s : A) :
+    countingConvolution (Pi.single a r) (Pi.single b s) = Pi.single (a * b) (r * s) := by
+  funext x
+  simpa only [MonoidAlgebra.single_mul_single, MonoidAlgebra.coeff_single,
+    Finsupp.coe_single] using (MonoidAlgebra.coeff_mul_eq_countingConvolution
+      (MonoidAlgebra.single a r) (MonoidAlgebra.single b s) x).symm
 
 /-- Counting convolution with zero in the first argument is zero. -/
 @[simp] theorem countingConvolution_zero_left [NonUnitalNonAssocSemiring A] (g : G → A) :
