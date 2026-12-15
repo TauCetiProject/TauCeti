@@ -83,7 +83,7 @@ theorem tensorNilpotent_pow_tmul (N : Module.End R V) (K : Module.End R W)
   rw [tensorNilpotent, (tensorNilpotent_commute N K).add_pow']
   rw [LinearMap.sum_apply]
   apply Finset.sum_congr rfl
-  intro p hp
+  intro p _hp
   simp only [LinearMap.smul_apply, LinearMap.rTensor_pow, LinearMap.lTensor_pow, mul_apply_eq_comp,
     LinearMap.rTensor_tmul, LinearMap.lTensor_tmul]
 
@@ -136,7 +136,7 @@ theorem nilpotentExponential_eq_of_pow_eq_zero
   wlog hab : a ≤ b generalizing a b
   · exact (this hNb hNa (le_of_not_ge hab)).symm
   apply Finset.sum_subset (Finset.range_mono hab)
-  intro n hnb hna
+  intro n _hnb hna
   have han : a ≤ n := by
     simpa [Finset.mem_range] using hna
   rw [pow_eq_zero_of_le han hNa, smul_zero]
@@ -195,8 +195,8 @@ private theorem sum_antidiagonal_range_eq_sum_product
         omega
     _ = ∑ p ∈ t, f p.1 p.2 := by
       apply Finset.sum_bij (fun q _ ↦ q.2)
-      · intro q hq
-        simpa [t, Finset.mem_range] using (Finset.mem_filter.mp hq).2
+      · intro q _hq
+        simpa [t, Finset.mem_range] using (Finset.mem_filter.mp _hq).2
       · intro q₁ hq₁ q₂ hq₂ heq
         rcases q₁ with ⟨d₁, p₁⟩
         rcases q₂ with ⟨d₂, p₂⟩
@@ -404,7 +404,7 @@ summability and the value of the antidiagonal series. -/
 theorem hasSum_antidiagonal_of_summable_norm
     (B : E →L[ℂ] F →L[ℂ] T) {f : ℕ → E} {g : ℕ → F}
     (hf : Summable (fun n ↦ ‖f n‖)) (hg : Summable (fun n ↦ ‖g n‖)) :
-    HasSum (fun d ↦ ∑ p : Finset.antidiagonal d, B (f p.1.1) (g p.1.2))
+    HasSum (fun d ↦ ∑ p : Finset.antidiagonal d, B (f p.val.fst) (g p.val.snd))
       (B (∑' n, f n) (∑' n, g n)) := by
   have hmajorant : Summable (fun p : ℕ × ℕ ↦ ‖B‖ * (‖f p.1‖ * ‖g p.2‖)) :=
     (hf.mul_of_nonneg hg (fun _ ↦ norm_nonneg _) (fun _ ↦ norm_nonneg _)).mul_left ‖B‖
@@ -422,12 +422,12 @@ theorem hasSum_antidiagonal_of_summable_norm
     exact houter.unique hgrouped ▸ hpair.hasSum
   have hsigma : HasSum
       (fun p : Σ d : ℕ, Finset.antidiagonal d ↦
-        B (f (p.2 : ℕ × ℕ).1) (g (p.2 : ℕ × ℕ).2))
+        B (f (p.snd : ℕ × ℕ).fst) (g (p.snd : ℕ × ℕ).snd))
       (B (∑' n, f n) (∑' n, g n)) :=
     (Finset.HasAntidiagonal.sigmaAntidiagonalEquivProd.hasSum_iff).2 hpairSum
   simpa using
     hsigma.sigma (fun d ↦ hasSum_fintype (fun p : Finset.antidiagonal d ↦
-      B (f p.1.1) (g p.1.2)))
+      B (f p.val.fst) (g p.val.snd)))
 
 /-- Normal convergence on `U`, expressed by a single summable uniform norm
 majorant.  The represented function is the actual `tsum` of `term`. -/
@@ -476,7 +476,7 @@ def NormallyConvergentOn.smul
 bilinear map. -/
 def cauchyTerm {X : Type*} (B : E →L[ℂ] F →L[ℂ] T)
     (f : ℕ → X → E) (g : ℕ → X → F) (d : ℕ) (x : X) : T :=
-  ∑ p : Finset.antidiagonal d, B (f p.1.1 x) (g p.1.2 x)
+  ∑ p : Finset.antidiagonal d, B (f p.val.fst x) (g p.val.snd x)
 
 /-- The Weierstrass M-test data for a Cauchy product is derived from the two
 input majorants and the bilinear operator norm. -/
@@ -497,23 +497,23 @@ def NormallyConvergentOn.cauchy
     intro d x hx
     calc
       ‖cauchyTerm B f g d x‖ ≤
-          ∑ p : Finset.antidiagonal d, ‖B (f p.1.1 x) (g p.1.2 x)‖ :=
+          ∑ p : Finset.antidiagonal d, ‖B (f p.val.fst x) (g p.val.snd x)‖ :=
         norm_sum_le _ _
       _ ≤ ∑ p : Finset.antidiagonal d,
-          ‖B‖ * (hf.majorant p.1.1 * hg.majorant p.1.2) := by
-        gcongr with p hp
+          ‖B‖ * (hf.majorant p.val.fst * hg.majorant p.val.snd) := by
+        gcongr with p _hp
         calc
-          ‖B (f p.1.1 x) (g p.1.2 x)‖ ≤
-              ‖B‖ * ‖f p.1.1 x‖ * ‖g p.1.2 x‖ := B.le_opNorm₂ _ _
-          _ = ‖B‖ * (‖f p.1.1 x‖ * ‖g p.1.2 x‖) := mul_assoc _ _ _
-          _ ≤ ‖B‖ * (hf.majorant p.1.1 * ‖g p.1.2 x‖) :=
+          ‖B (f p.val.fst x) (g p.val.snd x)‖ ≤
+              ‖B‖ * ‖f p.val.fst x‖ * ‖g p.val.snd x‖ := B.le_opNorm₂ _ _
+          _ = ‖B‖ * (‖f p.val.fst x‖ * ‖g p.val.snd x‖) := mul_assoc _ _ _
+          _ ≤ ‖B‖ * (hf.majorant p.val.fst * ‖g p.val.snd x‖) :=
             mul_le_mul_of_nonneg_left
               (mul_le_mul_of_nonneg_right (hf.norm_le _ _ hx) (norm_nonneg _)) (norm_nonneg B)
-          _ ≤ ‖B‖ * (hf.majorant p.1.1 * hg.majorant p.1.2) :=
+          _ ≤ ‖B‖ * (hf.majorant p.val.fst * hg.majorant p.val.snd) :=
             mul_le_mul_of_nonneg_left
               (mul_le_mul_of_nonneg_left (hg.norm_le _ _ hx) (hf.majorant_nonneg _)) (norm_nonneg B)
       _ = ‖B‖ * ∑ p : Finset.antidiagonal d,
-          hf.majorant p.1.1 * hg.majorant p.1.2 := by rw [Finset.mul_sum]
+          hf.majorant p.val.fst * hg.majorant p.val.snd := by rw [Finset.mul_sum]
       _ = ‖B‖ * ∑ p ∈ Finset.antidiagonal d,
           hf.majorant p.1 * hg.majorant p.2 := by
         congr 1
@@ -521,10 +521,10 @@ def NormallyConvergentOn.cauchy
         calc
           (∑ p ∈ Finset.antidiagonal d, hf.majorant p.1 * hg.majorant p.2) =
               ∑ p ∈ (Finset.antidiagonal d).attach,
-                hf.majorant p.1.1 * hg.majorant p.1.2 :=
+                hf.majorant p.val.fst * hg.majorant p.val.snd :=
             (Finset.sum_attach _ _).symm
           _ = ∑ p : Finset.antidiagonal d,
-                hf.majorant p.1.1 * hg.majorant p.1.2 := by
+                hf.majorant p.val.fst * hg.majorant p.val.snd := by
             rw [Finset.attach_eq_univ]
 
 /-- The normally convergent Cauchy series sums to the bilinear image of the
@@ -619,7 +619,7 @@ def boundedLaurentConvolution (P : ContinuousTensorProduct V₁ W₁ T₁)
     (a : ℤ → V₁) (b : ℤ → W₁) (lowerA lowerB h : ℤ) : T₁ :=
   if _hlt : h < lowerA + lowerB then 0 else
     ∑ p : Finset.antidiagonal (h - (lowerA + lowerB)).toNat,
-      P.tmul (a (lowerA + p.1.1)) (b (lowerB + p.1.2))
+      P.tmul (a (lowerA + p.val.fst)) (b (lowerB + p.val.snd))
 
 @[simp]
 theorem boundedLaurentConvolution_add_nat
@@ -627,7 +627,7 @@ theorem boundedLaurentConvolution_add_nat
     (a : ℤ → V₁) (b : ℤ → W₁) (lowerA lowerB : ℤ) (d : ℕ) :
     boundedLaurentConvolution P a b lowerA lowerB (lowerA + lowerB + d) =
       ∑ p : Finset.antidiagonal d,
-        P.tmul (a (lowerA + p.1.1)) (b (lowerB + p.1.2)) := by
+        P.tmul (a (lowerA + p.val.fst)) (b (lowerB + p.val.snd)) := by
   rw [boundedLaurentConvolution]
   split
   · omega
@@ -653,28 +653,31 @@ theorem cauchyTerm_cuspLaurentTerm
         (boundedLaurentConvolution P a b lowerA lowerB) d x := by
   rw [cuspLaurentTerm, boundedLaurentConvolution_add_nat, Finset.smul_sum]
   apply Finset.sum_congr rfl
-  intro p hp
+  intro p _hp
   change P.tmul
-      (scalarCuspExponential w ((lowerA + (p.1.1 : ℤ) : ℤ) : ℂ) (τ x) • a (lowerA + p.1.1))
-      (scalarCuspExponential w ((lowerB + (p.1.2 : ℤ) : ℤ) : ℂ) (τ x) • b (lowerB + p.1.2)) = _
+      (scalarCuspExponential w ((lowerA + (p.val.fst : ℤ) : ℤ) : ℂ) (τ x) •
+        a (lowerA + p.val.fst))
+      (scalarCuspExponential w ((lowerB + (p.val.snd : ℤ) : ℤ) : ℂ) (τ x) •
+        b (lowerB + p.val.snd)) = _
   calc
-    _ = scalarCuspExponential w ((lowerA + (p.1.1 : ℤ) : ℤ) : ℂ) (τ x) •
-        P.tmul (a (lowerA + p.1.1))
-          (scalarCuspExponential w ((lowerB + (p.1.2 : ℤ) : ℤ) : ℂ) (τ x) •
-            b (lowerB + p.1.2)) := P.tmul.map_smul₂ _ _ _
-    _ = scalarCuspExponential w ((lowerA + (p.1.1 : ℤ) : ℤ) : ℂ) (τ x) •
-        (scalarCuspExponential w ((lowerB + (p.1.2 : ℤ) : ℤ) : ℂ) (τ x) •
-          P.tmul (a (lowerA + p.1.1)) (b (lowerB + p.1.2))) := by
-      rw [(P.tmul (a (lowerA + p.1.1))).map_smul]
-    _ = (scalarCuspExponential w ((lowerA + (p.1.1 : ℤ) : ℤ) : ℂ) (τ x) *
-          scalarCuspExponential w ((lowerB + (p.1.2 : ℤ) : ℤ) : ℂ) (τ x)) •
-        P.tmul (a (lowerA + p.1.1)) (b (lowerB + p.1.2)) := by rw [smul_smul]
+    _ = scalarCuspExponential w ((lowerA + (p.val.fst : ℤ) : ℤ) : ℂ) (τ x) •
+        P.tmul (a (lowerA + p.val.fst))
+          (scalarCuspExponential w ((lowerB + (p.val.snd : ℤ) : ℤ) : ℂ) (τ x) •
+            b (lowerB + p.val.snd)) := P.tmul.map_smul₂ _ _ _
+    _ = scalarCuspExponential w ((lowerA + (p.val.fst : ℤ) : ℤ) : ℂ) (τ x) •
+        (scalarCuspExponential w ((lowerB + (p.val.snd : ℤ) : ℤ) : ℂ) (τ x) •
+          P.tmul (a (lowerA + p.val.fst)) (b (lowerB + p.val.snd))) := by
+      rw [(P.tmul (a (lowerA + p.val.fst))).map_smul]
+    _ = (scalarCuspExponential w ((lowerA + (p.val.fst : ℤ) : ℤ) : ℂ) (τ x) *
+          scalarCuspExponential w ((lowerB + (p.val.snd : ℤ) : ℤ) : ℂ) (τ x)) •
+        P.tmul (a (lowerA + p.val.fst)) (b (lowerB + p.val.snd)) := by rw [smul_smul]
     _ = _ := by
-      have hpadd : p.1.1 + p.1.2 = d := Finset.mem_antidiagonal.mp p.2
-      have hpaddComplex : (p.1.1 : ℂ) + (p.1.2 : ℂ) = (d : ℂ) := by
+      have hpadd : p.val.fst + p.val.snd = d := Finset.mem_antidiagonal.mp p.property
+      have hpaddComplex : (p.val.fst : ℂ) + (p.val.snd : ℂ) = (d : ℂ) := by
         exact_mod_cast hpadd
       have hindices :
-          ((lowerA + (p.1.1 : ℤ) : ℤ) : ℂ) + ((lowerB + (p.1.2 : ℤ) : ℤ) : ℂ) =
+          ((lowerA + (p.val.fst : ℤ) : ℤ) : ℂ) +
+              ((lowerB + (p.val.snd : ℤ) : ℤ) : ℂ) =
             ((lowerA + lowerB + (d : ℤ) : ℤ) : ℂ) := by
         push_cast
         rw [← hpaddComplex]
@@ -722,7 +725,7 @@ theorem cuspExponential_conj_apply
   rw [map_smul, map_sum]
   congr 1
   apply Finset.sum_congr rfl
-  intro j hj
+  intro j _hj
   let c : ℂ := (((2 * Real.pi * Complex.I : ℂ) / (w : ℂ) * τ) ^ j / (j.factorial : ℂ))
   change c • ((e.conjRingEquiv N) ^ j) (e v) = e (c • (N ^ j) v)
   calc
@@ -919,7 +922,7 @@ theorem normalizedBoundedLaurentConvolution_add_nat
     normalizedBoundedLaurentConvolution P a b lowerA lowerB r s
         (lowerA + lowerB + integerCarry r s + d) =
       ∑ p : Finset.antidiagonal d,
-        P.tmul (a (lowerA + p.1.1)) (b (lowerB + p.1.2)) := by
+        P.tmul (a (lowerA + p.val.fst)) (b (lowerB + p.val.snd)) := by
   rw [normalizedBoundedLaurentConvolution]
   rw [show lowerA + lowerB + integerCarry r s + (d : ℤ) - integerCarry r s =
     lowerA + lowerB + (d : ℤ) by omega]
