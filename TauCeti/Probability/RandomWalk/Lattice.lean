@@ -63,6 +63,12 @@ vectors `± eⱼ`, where `eⱼ = Pi.single j 1`. For `d = 0` it is the zero meas
 noncomputable def latticeStepLaw (d : ℕ) : Measure (Fin d → ℤ) :=
   (2 * d : ℝ≥0∞)⁻¹ • ∑ j, (Measure.dirac (Pi.single j 1) + Measure.dirac (-Pi.single j 1))
 
+/-- The defining formula `(2 d)⁻¹ ∑ⱼ (δ_{eⱼ} + δ_{-eⱼ})` of the lattice step law. -/
+theorem latticeStepLaw_def (d : ℕ) :
+    latticeStepLaw d =
+      (2 * d : ℝ≥0∞)⁻¹ • ∑ j, (Measure.dirac (Pi.single j 1) + Measure.dirac (-Pi.single j 1)) :=
+  (rfl)
+
 /-- In dimension zero the lattice step law is the zero measure: the factor `0⁻¹ = ∞` multiplies
 an empty sum. -/
 @[simp] theorem latticeStepLaw_zero : latticeStepLaw 0 = 0 := by
@@ -128,14 +134,13 @@ theorem pi_latticeStepLaw {ι : Type*} [Fintype ι] (d : ℕ) :
 /-- In dimension one the coordinate of a lattice step has the fair-sign law. -/
 theorem latticeStepLaw_one_map_eval_zero :
     (latticeStepLaw 1).map (fun x ↦ x 0) = signLaw := by
-  have hcomp : (fun x : Fin 1 → ℤ ↦ x 0) ∘ (fun c : Fin 1 × ℤˣ ↦ Pi.single c.1 (c.2 : ℤ)) =
-      Units.val ∘ Equiv.uniqueProd ℤˣ (Fin 1) := by
-    ext ⟨j, ε⟩
-    simp [Fin.fin_one_eq_zero j]
-  rw [← uniformOn_univ_map_eq_latticeStepLaw, Measure.map_map Measurable.of_discrete
-    Measurable.of_discrete, hcomp, ← Measure.map_map Measurable.of_discrete Measurable.of_discrete,
-    Equiv.map_uniformOn_univ, ← Finset.coe_univ, uniformOn_coe_finset_eq_uniformOfFinset,
-    uniformOfFinset_univ_map_val_eq_signLaw]
+  refine Measure.ext_iff_singleton.2 fun k ↦ ?_
+  -- The only point of `ℤ¹` with coordinate `k` is `k e₀`.
+  have hpre : (fun x : Fin 1 → ℤ ↦ x 0) ⁻¹' {k} = {Pi.single 0 k} := by
+    ext x
+    simp [funext_iff, Fin.forall_fin_one]
+  rw [Measure.map_apply Measurable.of_discrete (.singleton k), hpre, latticeStepLaw_singleton]
+  simp [Fin.exists_fin_one, ← Pi.single_neg, Pi.single_eq_single_iff]
 
 end StepLaw
 
@@ -202,11 +207,11 @@ theorem card_filter_sum_single_eq_zero_two_mul (n : ℕ) :
       exact ⟨fun j ↦ (hw (j, 1)).trans (hw (j, -1)).symm, fun j ↦ hw (j, 1)⟩
   have htot : ∑ c : Fin d × ℤˣ, m c.1 = 2 * n := by
     simp [Fintype.sum_prod_type, ← hsum, sum_mul, mul_comm]
-  have hc : Nat.multinomial univ (fun _ : ℤˣ ↦ n) = n.centralBinom := by
-    rw [UnitsInt.univ, Nat.binomial_eq_choose (by decide), Nat.centralBinom_eq_two_mul_choose,
-      two_mul]
+  have hc : Nat.multinomial {1, -1} (fun _ : ℤˣ ↦ n) = n.centralBinom := by
+    rw [Nat.binomial_eq_choose (by decide), Nat.centralBinom_eq_two_mul_choose, two_mul]
   rw [filter_filter, filter_congr fun w _ ↦ hiff w, card_filter_forall_card_filter_eq,
-    ite_eq_left htot, Nat.multinomial_univ_comp_fst, hsum, hc, Fintype.card_units_int]
+    Nat.multinomial_univ_comp_fst]
+  simp [htot, hsum, hc, Fintype.card_units_int]
 
 /-- A closed lattice path has even length: there are no closed paths of length `2 n + 1`. -/
 theorem card_filter_sum_single_eq_zero_two_mul_add_one (n : ℕ) :
@@ -251,13 +256,9 @@ theorem measure_steps_mem_eq_card (h : IsLatticeWalk d P ξ) (n : ℕ)
     P {ω | (fun i : Fin n ↦ ξ i ω) ∈ s} =
       #{w : Fin n → Fin d × ℤˣ | (fun i ↦ Pi.single (w i).1 ((w i).2 : ℤ)) ∈ s} /
         (2 * d : ℝ≥0∞) ^ n := by
-  have hset : (fun (w : Fin n → Fin d × ℤˣ) i ↦ Pi.single (w i).1 ((w i).2 : ℤ)) ⁻¹' s =
-      ({w : Fin n → Fin d × ℤˣ | (fun i ↦ Pi.single (w i).1 ((w i).2 : ℤ)) ∈ s} : Finset _) := by
-    ext
-    simp
   rw [(h.hasLaw_steps_fin n).measure_eq MeasurableSet.of_discrete, pi_latticeStepLaw,
     Measure.map_apply Measurable.of_discrete MeasurableSet.of_discrete, uniformOn_univ,
-    Set.ofPred_mem_eq, hset, Measure.count_apply_finset]
+    Measure.count_apply_finite _ (Set.toFinite _)]
   simp [Fintype.card_units_int, mul_comm]
 
 /-- The probability that a lattice walk is at `x` at time `n` is the number of sequences of `n`
