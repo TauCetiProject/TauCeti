@@ -632,10 +632,10 @@ private theorem exists_lamePolynomialOperator_eq_smul {n m : ℕ}
   obtain ⟨R, hR0, hdeg, hE⟩ := (eval_charpoly_jacobiMatrix_eq_zero_iff_exists_polynomial
     coeff_lamePolynomialOperator_comp_one_sub_zero coeff_lamePolynomialOperator_comp_one_sub_succ
     (lameSubdiag_eq_zero hm) e).1 he
-  refine ⟨R.comp (1 - X), fun h0 ↦ hR0 ?_, natDegree_comp_one_sub_X.trans_le hdeg, ?_⟩
-  · rw [← comp_one_sub_X_comp_one_sub_X R, h0, zero_comp]
-  · rw [← comp_one_sub_X_comp_one_sub_X (lamePolynomialOperator n k s c d _), hE, mul_comp,
-      C_comp, smul_eq_C_mul]
+  refine ⟨R.comp (1 - X), fun h0 ↦ hR0 (comp_one_sub_X_eq_zero_iff.1 h0),
+    natDegree_comp_one_sub_X.trans_le hdeg, ?_⟩
+  rw [← comp_one_sub_X_comp_one_sub_X (lamePolynomialOperator n k s c d _), hE, mul_comp,
+    C_comp, smul_eq_C_mul]
 
 /-- For `k ≠ 0`, every nonzero polynomial eigenvector `P` of `lamePolynomialOperator n k s c d`
 has `2 deg P + s + c + d = n`. -/
@@ -654,7 +654,7 @@ theorem two_mul_natDegree_add_lameTypeDegree_of_lamePolynomialOperator_eq (hk₀
       (P.comp (1 - X)).natDegree + 2 by omega), mul_zero, add_zero] at hc
   have hlc : (P.comp (1 - X)).coeff (P.comp (1 - X)).natDegree ≠ 0 := by
     rw [coeff_natDegree, leadingCoeff_ne_zero]
-    exact fun h0 ↦ hP (by rw [← comp_one_sub_X_comp_one_sub_X P, h0, zero_comp])
+    exact fun h0 ↦ hP (comp_one_sub_X_eq_zero_iff.1 h0)
   by_contra hne
   exact lameSubdiag_ne_zero hk₀ (by rwa [hR]) ((mul_eq_zero.1 hc).resolve_right hlc)
 

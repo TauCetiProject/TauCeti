@@ -335,8 +335,7 @@ private theorem exists_heunPolyOp_eq_of_one_sub {n : ℕ}
     (h : ∃ p : ℂ[X], p ≠ 0 ∧ p.natDegree ≤ n ∧ heunPolyOp (1 - a) α β δ γ p = C (α * β - q) * p) :
     ∃ p : ℂ[X], p ≠ 0 ∧ p.natDegree ≤ n ∧ heunPolyOp a α β γ δ p = C q * p := by
   obtain ⟨p, hp0, hpn, hL⟩ := h
-  refine ⟨p.comp (1 - X), fun h ↦ hp0 ?_, ?_, ?_⟩
-  · rw [← comp_one_sub_X_comp_one_sub_X p, h, zero_comp]
+  refine ⟨p.comp (1 - X), fun h ↦ hp0 (comp_one_sub_X_eq_zero_iff.1 h), ?_, ?_⟩
   · rwa [natDegree_comp_one_sub_X]
   · rw [heunPolyOp_comp_one_sub, hL, ← sub_mul, ← map_sub, sub_sub_cancel, mul_comp, C_comp]
 
