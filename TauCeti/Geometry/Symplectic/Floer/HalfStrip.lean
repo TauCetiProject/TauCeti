@@ -131,13 +131,6 @@ theorem exists_mem_mem_hasDerivWithinAt_tendstoUniformlyOn_of_floer_Iio
     (lintegral_norm_sq_sliceDefect_ne_top (measurableSet_Iio.prod measurableSet_Icc) hc hJc hJM
       hfloer hE)
 
-/-- A Hamiltonian whose suspended vector field is Lipschitz has a jointly continuous Hamiltonian
-vector field. -/
-private theorem continuous_uncurry_hamiltonianVectorField_of_lipschitzWith {L : ℝ≥0}
-    (hL : LipschitzWith L (ω.timeDependentHamiltonianSuspension H)) :
-    Continuous (uncurry fun t x ↦ ω.hamiltonianVectorField (H t) x) :=
-  (continuous_snd.comp hL.continuous).congr fun ⟨t, x⟩ ↦ by simp
-
 /-- Hamiltonian chords through isolated points of `L₀ ∩ φ⁻¹(L₁)`, for the time-one map `φ` of `H`,
 are isolated among the Hamiltonian chords from `L₀` to `L₁`. -/
 private theorem exists_pos_forall_eqOn_of_eventually_notMem_timeDependentHamiltonianFlow
@@ -183,7 +176,8 @@ theorem exists_mem_mem_hasDerivWithinAt_tendstoUniformlyOn_atTop_of_floer
         HasDerivWithinAt x (ω.hamiltonianVectorField (H t) (x t)) (Icc 0 1) t) ∧
       TendstoUniformlyOn (fun s t ↦ u (s, t)) x atTop (Icc 0 1) :=
   TauCeti.exists_mem_mem_hasDerivWithinAt_tendstoUniformlyOn_atTop hu
-    (continuous_uncurry_hamiltonianVectorField_of_lipschitzWith hL) hK huK
+    (continuous_uncurry_of_lipschitzWith_timeDependentSuspension _
+      (ω.timeDependentHamiltonianSuspension_eq H ▸ hL)) hK huK
     hL₀ hL₁ hu₀ hu₁
     (lintegral_norm_sq_sliceDefect_ne_top (measurableSet_Ioi.prod measurableSet_Icc) hc hJc hJM
       hfloer hE) hC fun x hx₀ hx₁ hxK hx ↦
@@ -220,7 +214,8 @@ theorem exists_mem_mem_hasDerivWithinAt_tendstoUniformlyOn_atBot_of_floer
         HasDerivWithinAt x (ω.hamiltonianVectorField (H t) (x t)) (Icc 0 1) t) ∧
       TendstoUniformlyOn (fun s t ↦ u (s, t)) x atBot (Icc 0 1) :=
   TauCeti.exists_mem_mem_hasDerivWithinAt_tendstoUniformlyOn_atBot hu
-    (continuous_uncurry_hamiltonianVectorField_of_lipschitzWith hL) hK huK
+    (continuous_uncurry_of_lipschitzWith_timeDependentSuspension _
+      (ω.timeDependentHamiltonianSuspension_eq H ▸ hL)) hK huK
     hL₀ hL₁ hu₀ hu₁
     (lintegral_norm_sq_sliceDefect_ne_top (measurableSet_Iio.prod measurableSet_Icc) hc hJc hJM
       hfloer hE) hC fun x hx₀ hx₁ hxK hx ↦
