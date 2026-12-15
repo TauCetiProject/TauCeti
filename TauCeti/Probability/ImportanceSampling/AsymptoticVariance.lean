@@ -13,10 +13,11 @@ import TauCeti.MeasureTheory.Measure.Decomposition.SingularPart
 # Self-normalized importance sampling: the asymptotic variance
 
 The self-normalized importance sampling estimate of `μ = ∫ f dp` from samples `X i` of law `q` is
-the ratio `∑ f(X i) w(X i) / ∑ w(X i)`, where `w = dp/dq` is the importance weight. For a
-probability measure `p ≪ q`, its fluctuations around `μ` are asymptotically normal, of variance
-`∫ w² (f - μ)² dq` divided by the number of samples (the delta method applied to the ratio). This
-file defines that asymptotic variance and bounds it from both sides, uniformly in the proposal.
+the ratio `∑ f(X i) w(X i) / ∑ w(X i)`, where `w = dp/dq` is the importance weight. For
+probability measures `p ≪ q` such that `w` and `f w` are square integrable for `q`, its
+fluctuations around `μ` are asymptotically normal, of variance `∫ w² (f - μ)² dq` divided by the
+number of samples (the delta method applied to the ratio). This file defines that asymptotic
+variance and bounds it from both sides, uniformly in the proposal.
 
 * `TauCeti.snisAsymptoticVariance p q f`, the lower Lebesgue integral
   `∫⁻ (dp/dq)² ‖f - μ‖ₑ² dq` in `ℝ≥0∞`. Against the proposal `q = p` it is the variance
