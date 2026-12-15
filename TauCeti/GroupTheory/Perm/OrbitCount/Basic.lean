@@ -71,10 +71,6 @@ permutations of the same type.
   orbit more than `σ` — the extra orbit is the fixed point `p`.
 * `TauCeti.orbitCount_mul_swap_add_one`: multiplying a permutation by a transposition that moves
   one of its fixed points splices that fixed point into another orbit, so the count drops by one.
-* `Equiv.Perm.orbitCount_optionCongr`: `optionCongr τ` has one orbit more than `τ`, if it has
-  finitely many.
-* `TauCeti.orbitCount_swap_none_some_mul_optionCongr`: `swap none (some a) * optionCongr τ` has as
-  many orbits as `τ`.
 * `List.IsSwapForest.map` transports swap forests along embeddings.
 * `List.IsSwapForest.orbitCount_mul_add_length`: a swap forest of `n` transpositions removes
   `n` orbits from a permutation fixing its inserted endpoints; `orbitCount_add_length`
@@ -561,47 +557,6 @@ theorem orbitCount_mul_swap_add_one [DecidableEq β] {τ : Equiv.Perm β}
         (F x)).trans ?_
       rw [id, hi]
     exact ((hFsame x).trans hxy).trans (hFsame y).symm
-
-/-- Adjoining `none` as a fixed point adds one orbit, if there are finitely many orbits. -/
-@[simp] theorem _root_.Equiv.Perm.orbitCount_optionCongr (τ : Perm α)
-    [Finite (Quotient (SameCycle.setoid (optionCongr τ)))] :
-    orbitCount (optionCongr τ) = orbitCount τ + 1 :=
-  (orbitCount_add_one_eq_of_semiconj (f := some) (p := none) (Option.some_injective α)
-    (fun _ ↦ Option.some_ne_none _) (fun _ hy ↦ Option.ne_none_iff_exists.1 hy)
-    fun _ ↦ rfl).symm
-
-/-- Inserting `none` into the orbit of `a` keeps the number of orbits. -/
-@[simp] theorem orbitCount_swap_none_some_mul_optionCongr [DecidableEq α] (a : α)
-    (τ : Perm α) : orbitCount (swap none (some a) * optionCongr τ) = orbitCount τ := by
-  set σ : Perm (Option α) := swap none (some a) * optionCongr τ with hσ
-  have hnone : σ none = some a := by simp [hσ]
-  have hsome (x : α) : σ (some x) = if τ x = a then none else some (τ x) := by
-    simp [hσ, swap_apply_def]
-  -- `some` maps `τ`-orbits into `σ`-orbits: the step to `a` passes through `none`.
-  have hup (x : α) : SameCycle σ (some x) (some (τ x)) := by
-    by_cases h : τ x = a
-    · have hx : SameCycle σ (some x) none := ⟨1, by simp [hsome, h]⟩
-      exact hx.trans ⟨1, by simp [hnone, h]⟩
-    · exact ⟨1, by simp [hsome, h]⟩
-  -- Conversely, sending `none` to `a` maps `σ`-orbits into `τ`-orbits.
-  have hdown (z : Option α) : SameCycle τ (z.getD a) ((σ z).getD a) := by
-    cases z with
-    | none => simpa only [hnone, Option.getD_none, Option.getD_some] using SameCycle.refl τ a
-    | some x =>
-      have hx : (σ (some x)).getD a = τ x := by
-        rw [hsome]
-        split_ifs with h <;> simp [h]
-      simpa only [hx, Option.getD_some] using sameCycle_apply_right.2 (SameCycle.refl τ x)
-  rw [orbitCount_def, orbitCount_def]
-  refine Nat.card_congr ⟨Quotient.map (·.getD a) fun _ _ h ↦ h.map_of_forall_sameCycle_apply hdown,
-    Quotient.map some fun _ _ h ↦ h.map_of_forall_sameCycle_apply hup, fun q ↦ ?_, fun q ↦ ?_⟩
-  · induction q using Quotient.ind with
-    | _ z =>
-      cases z with
-      | none => exact Quotient.sound (SameCycle.symm ⟨1, by simp [hnone]⟩)
-      | some x => simp
-  · induction q using Quotient.ind with
-    | _ x => simp
 
 /-- A list of transpositions `[(a₁, p₁), …, (aₙ, pₙ)]` is a *swap forest* if each factor
 `Equiv.swap aᵢ pᵢ` moves a point `pᵢ ≠ aᵢ` that the product of the later factors still fixes. The

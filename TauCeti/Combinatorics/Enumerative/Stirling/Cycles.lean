@@ -8,6 +8,7 @@ module
 public import Mathlib.Combinatorics.Enumerative.Stirling
 public import TauCeti.GroupTheory.Perm.OrbitCount.Basic
 import Mathlib.GroupTheory.Perm.Option
+import TauCeti.GroupTheory.Perm.OrbitCount.Option
 
 /-!
 # Permutations counted by their number of cycles
