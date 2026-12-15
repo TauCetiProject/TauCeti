@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.FundamentalChainSystem
 public import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Corner
 public import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Dense
-import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.Relative.TotallyDisconnected
+import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.Relative.TotallyDisconnected
 import TauCeti.Data.Set.Prod
 import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Boundary.Basic
 import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Face.Basic
@@ -176,9 +176,13 @@ theorem zeroEquiv_chain_apply_eq_one_of_isRepresenting (h : IsMorseSmaleMap hX�
   have hw : w ∉ hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ x y := by
     rw [h.morseContinuationSpaceBoundary_eq_empty h₀ h₁ hf₀ hxy.le]
     exact notMem_empty w
+  have ha := (ContinuationChainSystem.isRepresenting_iff _ _).1 hT x y (by omega)
   -- The class has degree `(ind x - ind y).toNat = 0`.
-  exact isUnit_iff_eq_one.1 (((ContinuationChainSystem.isRepresenting_iff _ _).1 hT x y
-    (by omega)).isUnit_zeroEquiv_apply_of_isFundamentalClassRel (by omega) hν hw)
+  generalize ν x y = μ at ha hν
+  generalize hn : ((manifoldMorseIndex 𝓘(ℝ, E) f₀ x : ℤ) -
+    manifoldMorseIndex 𝓘(ℝ, E') f₁ y).toNat = n at μ ha hν
+  obtain rfl : n = 0 := by omega
+  exact isUnit_iff_eq_one.1 (ha.isUnit_zeroEquiv_apply_of_isFundamentalClassRel hν hw)
 
 /-- The boundary of `N(x, y)` is the complement of the range of the inclusion of the unbroken
 configurations. -/

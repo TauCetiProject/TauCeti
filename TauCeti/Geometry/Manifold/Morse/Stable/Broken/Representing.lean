@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.OrientedC
 public import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Boundary.Orientation
 public import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Face.Basic
 public import TauCeti.Geometry.Manifold.Morse.Stable.Broken.RigidOrientation
-import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.Relative.TotallyDisconnected
+import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.Relative.TotallyDisconnected
 import TauCeti.Data.Set.Prod
 import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Collar
 
@@ -517,7 +517,10 @@ theorem isUnit_zeroEquiv_apply_of_isFundamentalClassRel (k : Type) [CommRing k]
     rw [h.morseBrokenTrajectorySpaceBoundary_eq_empty_of_le_add_one hf hxy]
     exact notMem_empty w
   -- The class has degree `(ind x - ind y - 1).toNat = 0`.
-  exact ha.isUnit_zeroEquiv_apply_of_isFundamentalClassRel (by omega) hμ hw
+  generalize hn : ((manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) -
+    manifoldMorseIndex 𝓘(ℝ, E) f y - 1).toNat = n at μ ha hμ
+  obtain rfl : n = 0 := by omega
+  exact ha.isUnit_zeroEquiv_apply_of_isFundamentalClassRel hμ hw
 
 /-- **Representing chain systems count rigid trajectories with coefficient `1`.** With
 coefficients in a commutative ring `k` whose only unit is `1`, such as `ZMod 2`, a twisting chain
@@ -696,7 +699,7 @@ private theorem zeroEquiv_eq_trajectorySign_aux {x y : criticalPoints 𝓘(ℝ, 
     (h.isCollared_morseBrokenTrajectorySpaceBoundary_of_le_add_one hf hxy.le),
     isRepresentingChain_iff] at ha
   obtain ⟨a, rfl, ha⟩ := ha
-  rw [DirectSum.lof_apply]
+  rw [cubicalChainLof, DirectSum.lof_eq_of, DirectSum.of_eq_same]
   exact (h.isCubicalRepresentative_cubicalFundamentalClassRel_rigidTrajectoryOrientation_iff hf
     (hdense x y) 𝔬 hxy hF a).1 ha w
 

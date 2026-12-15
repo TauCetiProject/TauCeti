@@ -235,6 +235,42 @@ theorem exists_fderiv_chart_eq_zero_one (ζ : ℝ × ℝ) :
     calc (r ^ 2)⁻¹ * ‖((b, a) : ℝ × ℝ)‖ ≤ (r ^ 2)⁻¹ * r := by gcongr
       _ = r⁻¹ := by field_simp
 
+/-- **The derivative of the chart has a bounded inverse along `(1, 0)`.** It is multiplication by
+`a + i b`, so it commutes with the rotation `(u, v) ↦ (v, -u)`: the rotation of the preimage `y` of
+`(0, 1)` from `TauCeti.ConformalBandChart.exists_fderiv_chart_eq_zero_one`, of the same norm, is a
+preimage of `(1, 0)`. -/
+theorem exists_fderiv_chart_eq_one_zero (ζ : ℝ × ℝ) :
+    ∃ y : ℝ × ℝ, fderiv ℝ Φ.chart ζ y = (1, 0) ∧ ‖y‖ ≤ (Φ.scale ζ)⁻¹ := by
+  obtain ⟨y, hy, hyr⟩ := Φ.exists_fderiv_chart_eq_zero_one ζ
+  refine ⟨(y.2, -y.1), ?_, ?_⟩
+  · have hsplit (u : ℝ × ℝ) : u = u.1 • ((1 : ℝ), (0 : ℝ)) + u.2 • ((0 : ℝ), (1 : ℝ)) := by
+      ext <;> simp
+    rw [hsplit y, map_add, map_smul, map_smul, Φ.fderiv_chart_zero_one] at hy
+    rw [hsplit (y.2, -y.1), map_add, map_smul, map_smul, Φ.fderiv_chart_zero_one]
+    obtain ⟨hy₁, hy₂⟩ := Prod.ext_iff.1 hy
+    simp only [Prod.fst_add, Prod.snd_add, Prod.smul_fst, Prod.smul_snd, smul_eq_mul] at hy₁ hy₂
+    ext <;> simp only [Prod.fst_add, Prod.snd_add, Prod.smul_fst, Prod.smul_snd, smul_eq_mul] <;>
+      linarith
+  · rwa [Prod.norm_def, norm_neg, max_comm, ← Prod.norm_def]
+
+/-- **The derivative of the chart is onto, with a bounded inverse.** Every vector `e` is the image
+under `dφ(ζ)` of a vector of norm at most `2 ‖e‖ / r(ζ)`: combine the preimages of `(1, 0)` and
+`(0, 1)`. -/
+theorem exists_fderiv_chart_eq (ζ e : ℝ × ℝ) :
+    ∃ y : ℝ × ℝ, fderiv ℝ Φ.chart ζ y = e ∧ ‖y‖ ≤ 2 * ‖e‖ / Φ.scale ζ := by
+  have hr := Φ.scale_pos ζ
+  obtain ⟨y₁, hy₁, hy₁r⟩ := Φ.exists_fderiv_chart_eq_one_zero ζ
+  obtain ⟨y₂, hy₂, hy₂r⟩ := Φ.exists_fderiv_chart_eq_zero_one ζ
+  refine ⟨e.1 • y₁ + e.2 • y₂, ?_, ?_⟩
+  · rw [map_add, map_smul, map_smul, hy₁, hy₂]
+    ext <;> simp
+  · calc ‖e.1 • y₁ + e.2 • y₂‖ ≤ ‖e.1‖ * (Φ.scale ζ)⁻¹ + ‖e.2‖ * (Φ.scale ζ)⁻¹ := by
+          refine (norm_add_le _ _).trans (add_le_add ?_ ?_) <;> rw [norm_smul] <;> gcongr
+      _ ≤ ‖e‖ * (Φ.scale ζ)⁻¹ + ‖e‖ * (Φ.scale ζ)⁻¹ := by
+          gcongr
+          exacts [norm_fst_le e, norm_snd_le e]
+      _ = 2 * ‖e‖ / Φ.scale ζ := by ring
+
 /-- **An upper bound on the weighted conformal scale.** If the area factor `ρ r(ζ)²` of a metric
 `ρ (ds² + dt²)` read in the chart is at most `c²`, with `c ≥ 0`, then its weighted conformal scale
 `r(ζ) √ρ` is at most `c`. -/
@@ -288,6 +324,22 @@ theorem norm_fderiv_comp_chart_le {w : ℝ × ℝ → V} {ζ : ℝ × ℝ}
     _ ≤ (a * B) * (2 * Φ.scale ζ) :=
         mul_le_mul hB (Φ.norm_fderiv_chart_le ζ) (norm_nonneg _) ((norm_nonneg _).trans hB)
     _ = 2 * B * (Φ.scale ζ * a) := by ring
+
+/-- **The derivative is bounded by the derivative in the chart.** The derivative of a map `w`
+differentiable at `φ(ζ)` is at most twice the derivative of `w ∘ φ` at `ζ` divided by the conformal
+scale `r(ζ)`: every vector `v` is the image under `dφ(ζ)` of a vector of norm at most
+`2 ‖v‖ / r(ζ)`. -/
+theorem norm_fderiv_le_two_mul_norm_fderiv_comp_chart_div {w : ℝ × ℝ → V} {ζ : ℝ × ℝ}
+    (hw : DifferentiableAt ℝ w (Φ.chart ζ)) :
+    ‖fderiv ℝ w (Φ.chart ζ)‖ ≤ 2 * ‖fderiv ℝ (w ∘ Φ.chart) ζ‖ / Φ.scale ζ := by
+  have hr := Φ.scale_pos ζ
+  refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun v ↦ ?_
+  obtain ⟨y, hy, hyr⟩ := Φ.exists_fderiv_chart_eq ζ v
+  calc ‖fderiv ℝ w (Φ.chart ζ) v‖ = ‖fderiv ℝ (w ∘ Φ.chart) ζ y‖ := by
+        rw [← hy, ← ContinuousLinearMap.comp_apply, ← fderiv_comp ζ hw (Φ.differentiable_chart ζ)]
+    _ ≤ ‖fderiv ℝ (w ∘ Φ.chart) ζ‖ * ‖y‖ := ContinuousLinearMap.le_opNorm _ _
+    _ ≤ ‖fderiv ℝ (w ∘ Φ.chart) ζ‖ * (2 * ‖v‖ / Φ.scale ζ) := by gcongr
+    _ = 2 * ‖fderiv ℝ (w ∘ Φ.chart) ζ‖ / Φ.scale ζ * ‖v‖ := by ring
 
 end Weighted
 
