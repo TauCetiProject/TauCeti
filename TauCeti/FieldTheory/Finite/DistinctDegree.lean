@@ -39,20 +39,25 @@ monic irreducible factors of degree `i`: with `f₀ = f`, it sets
   the product of the monic irreducible factors of `f` whose degree divides `i`.
 * `Polynomial.card_roots_toFinset_eq_natDegree_gcd`: for `f ≠ 0`, the number of distinct roots
   of `f` in `K` is the degree of `gcd (X ^ q - X) f`.
+* `Polynomial.distinctDegreeRemainder_eq_C_leadingCoeff_mul_prod`: for `f` squarefree, `fⱼ` is the
+  leading coefficient of `f` times the product of the monic irreducible factors of `f` of degree
+  greater than `j`.
 * `Polynomial.distinctDegreeRemainder_eq_prod`: for `f` monic and squarefree, `fⱼ` is the product
   of the monic irreducible factors of `f` of degree greater than `j`.
-* `Polynomial.distinctDegreeFactor_eq_prod`: for `f` monic and squarefree and `i ≥ 1`, `gᵢ` is the
-  product of the monic irreducible factors of `f` of degree `i`.
-* `Polynomial.distinctDegreeRemainder_eq_one`: `fᵢ = 1` once every irreducible factor of `f` has
-  degree at most `i`.
-* `Polynomial.prod_distinctDegreeFactor`: `∏_{i=1}^{deg f} gᵢ = f`.
+* `Polynomial.distinctDegreeFactor_eq_prod`: for `f` squarefree and `i ≥ 1`, `gᵢ` is the product
+  of the monic irreducible factors of `f` of degree `i`.
+* `Polynomial.distinctDegreeRemainder_eq_one`: for `f` monic and squarefree, `fᵢ = 1` once every
+  irreducible factor of `f` has degree at most `i`.
+* `Polynomial.prod_distinctDegreeFactor_mul_distinctDegreeRemainder`: for `f` squarefree,
+  `g₁ ⋯ gₙ fₙ = f`.
+* `Polynomial.prod_distinctDegreeFactor`: for `f` monic and squarefree, `∏_{i=1}^{deg f} gᵢ = f`.
 
 ## References
 
-* J. von zur Gathen and J. Gerhard, *Modern Computer Algebra*, Theorem 14.2, p. 380, Algorithm
-  14.3 and Theorem 14.4, p. 381.
-* V. Shoup, *A Computational Introduction to Number Theory and Algebra*, Theorem 19.10, p. 513,
-  and section 20.4.1, pp. 530-531.
+* J. von zur Gathen and J. Gerhard, *Modern Computer Algebra*, 3rd ed., Cambridge University
+  Press, 2013. Used: Theorem 14.2, p. 380; Algorithm 14.3 and Theorem 14.4, p. 381.
+* V. Shoup, *A Computational Introduction to Number Theory and Algebra*, version 2, 2008.
+  Used: Theorem 19.10, p. 513; section 20.4.1, pp. 530-531.
 -/
 
 public section
