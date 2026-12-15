@@ -114,8 +114,10 @@ theorem oblateMap_neg (c : ℝ) (p : ℝ × ℝ × ℝ) : oblateMap (-c) p = -ob
 
 /-! ### Steps shared by the prolate and the oblate case -/
 
-/-- For `a = -1` (prolate) and `a = 1` (oblate), the values
-`c √((ξ² + a)(1 - η²)) (cos φ, sin φ)` and `c ξ η` determine `(ξ, η, φ)`. -/
+/-- Let `c > 0`, `ξ, ξ' > 0`, `φ, φ' ∈ [0, 2π)`, `(ξ² + a)(1 - η²) > 0`,
+`(ξ'² + a)(1 - η'²) > 0` and `ξ'² + a η² ≠ 0`. If `c √((ξ² + a)(1 - η²)) (cos φ, sin φ)` and
+`c ξ η` agree with the same values at `(ξ', η', φ')`, then `(ξ, η, φ) = (ξ', η', φ')`. The
+prolate case is `a = -1` and the oblate case is `a = 1`. -/
 private theorem eq_of_mul_sqrt_mul_cos_eq {a c ξ η φ ξ' η' φ' : ℝ} (hc : 0 < c) (hξ : 0 < ξ)
     (hξ' : 0 < ξ') (hφ : φ ∈ Ico 0 (2 * π)) (hφ' : φ' ∈ Ico 0 (2 * π))
     (hq₀ : 0 < (ξ ^ 2 + a) * (1 - η ^ 2)) (hq₀' : 0 < (ξ' ^ 2 + a) * (1 - η' ^ 2))
@@ -139,8 +141,9 @@ private theorem eq_of_mul_sqrt_mul_cos_eq {a c ξ η φ ξ' η' φ' : ℝ} (hc :
   obtain rfl : η = η' := mul_left_cancel₀ hξ.ne' hz
   rfl
 
-/-- For `a = -1` (prolate) and `a = 1` (oblate): if `A > 0` and
-`(A + a c²)(A - z²) = q A`, then `c √(((√A / c)² + a)(1 - (z / √A)²)) = √q`. -/
+/-- If `c > 0`, `A > 0` and `(A + a c²)(A - z²) = q A`, then
+`c √(((√A / c)² + a)(1 - (z / √A)²)) = √q`. The prolate case is `a = -1` and the oblate case
+is `a = 1`. -/
 private theorem mul_sqrt_eq_sqrt_of_mul_eq {a c q z A : ℝ} (hc : 0 < c) (hA : 0 < A)
     (hkey : (A + a * c ^ 2) * (A - z ^ 2) = q * A) :
     c * √(((√A / c) ^ 2 + a) * (1 - (z / √A) ^ 2)) = √q := by
