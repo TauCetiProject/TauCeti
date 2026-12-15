@@ -16,15 +16,14 @@ public import TauCeti.Analysis.Normed.Operator.LinearIsometry
 
 Mathlib's multilinear pullback is polynomial in the continuous linear map used on the
 domain. For finite orders and `∞`, smoothness follows from Mathlib's continuous multilinear
-pullback and reflection through the closed isometric inclusion. At the analytic order `ω`,
-normalized alternatization recovers the alternating output when the arity factorial is nonzero.
-The result is operator-valued, so it controls smooth coordinate changes of alternating-map bundles.
+pullback, namely `ContinuousMultilinearMap.compContinuousLinearMapContinuousMultilinear`, and
+reflection through the closed isometric inclusion. At the analytic order `ω`, the result comes from
+Mathlib's `ContinuousAlternatingMap.cpolynomialAt_smul_compContinuousLinearMapCLM`, whose factor
+`(card ι)!` is invertible under the factorial hypothesis `hn`. The result is operator-valued, so it
+controls smooth coordinate changes of alternating-map bundles.
 
 The regularity parameter includes the analytic order `ω`, as well as finite orders and
-`∞`. The polynomial construction proves the analytic case under the factorial hypothesis.
-
-The underlying polynomial is Mathlib's
-`ContinuousMultilinearMap.compContinuousLinearMapContinuousMultilinear`.
+`∞`. The analytic case holds under the factorial hypothesis.
 -/
 
 public section
