@@ -44,8 +44,9 @@ floor `l = ϱ`, for any s-finite inversion-invariant measure `μ` on `U(κ)`, th
 ## Main definitions and results
 
 * `TauCeti.hyperboloidPoint`, `TauCeti.hyperboloidDensity`, `TauCeti.hyperboloidMeasure`,
-  `TauCeti.star_dotProduct_hyperboloidPoint`, `TauCeti.lintegral_hyperboloidMeasure`:
-  polar-coordinate parametrization, radial density, and measure on the hyperboloid `h(v, v) = Γ`.
+  `TauCeti.star_hyperboloidPoint_dotProduct_splitGram_mulVec_hyperboloidPoint`,
+  `TauCeti.lintegral_hyperboloidMeasure`: polar-coordinate parametrization, radial density, and
+  measure on the hyperboloid `h(v, v) = Γ`.
 * `TauCeti.floorChartDensity`, `TauCeti.floorChartLaw`, `TauCeti.continuousOn_floorChart`,
   `TauCeti.measurable_floorChart`, `TauCeti.lintegral_floorChartLaw`: floor chart densities and
   laws `L_l` on `G₁`.
@@ -129,8 +130,8 @@ theorem continuous_hyperboloidPoint (ϱ : ℕ) (k₀ : κ) (Γ : ℝ) :
 
 /-- For `0 ≤ Γ + ‖c‖²`, the point `hyperboloidPoint ϱ k₀ Γ (c, u)` lies on the hyperboloid
 `h(v, v) = Γ` for `splitGram ϱ (middleGram 1)`. -/
-theorem star_dotProduct_hyperboloidPoint {ϱ : ℕ} (k₀ : κ) {Γ : ℝ} {c : ℂ}
-    (hΓ : 0 ≤ Γ + ‖c‖ ^ 2) (u : unitaryGroup κ ℂ) :
+theorem star_hyperboloidPoint_dotProduct_splitGram_mulVec_hyperboloidPoint {ϱ : ℕ} (k₀ : κ) {Γ : ℝ}
+    {c : ℂ} (hΓ : 0 ≤ Γ + ‖c‖ ^ 2) (u : unitaryGroup κ ℂ) :
     star (hyperboloidPoint ϱ k₀ Γ (c, u)) ⬝ᵥ
       splitGram ϱ (middleGram 1) *ᵥ hyperboloidPoint ϱ k₀ Γ (c, u) = Γ := by
   let x : κ → ℂ := Pi.single k₀ ((√(Γ + ‖c‖ ^ 2) : ℝ) : ℂ)
@@ -351,10 +352,8 @@ theorem lintegral_floorChartLaw (ϱ : ℕ) (k₀ : κ) (l : ℕ)
   rcases lt_trichotomy ϱ l with hgt | rfl | hlt
   · have hconst : (fun c : ℂ ↦ (floorChart ϱ k₀ l c)⁻¹) = fun _ ↦ 1 :=
       funext fun c ↦ by simp [floorChart_of_gt k₀ c hgt]
-    rw [floorChartLaw_def, hconst, Measure.map_const, lintegral_smul_measure, lintegral_dirac,
-      withDensity_apply _ MeasurableSet.univ, setLIntegral_univ, smul_eq_mul,
-      ← lintegral_mul_const _ (measurable_floorChartDensity ϱ κ l)]
-    simp_rw [floorChart_of_gt k₀ _ hgt, inv_one]
+    rw [floorChartLaw_def, hconst]
+    simp [lintegral_mul_const _ (measurable_floorChartDensity ϱ κ l), floorChart_of_gt k₀ _ hgt]
   · have hs : IsOpen {c : ℂ | 1 < ‖c‖} := isOpen_lt continuous_const continuous_norm
     have := hs.polishSpace
     refine lintegral_map_withDensity_of_injOn hs.measurableSet
