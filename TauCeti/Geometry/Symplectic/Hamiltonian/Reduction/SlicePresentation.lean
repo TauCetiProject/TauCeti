@@ -311,8 +311,8 @@ theorem existsUnique_isSymplectic_mem_invariantForms_mpullback_fst_eq
   have key (η : SmoothTwoForm J X) :=
     hs'.mpullback_fst_eq_mpullback_sliceBundleMap_iff
       (isLocalDiffeomorph_sliceBundleMap hs).contMDiff
-      (h.mpullback_smul_mpullback_coe_levelSubMulAction hreg hn d hG) (β := η)
-      (h.mpullback_coe_levelSubMulAction_apply_eq_zero_of_mem_orbitTangent hreg hn d)
+      (h.mpullback_smul_mpullback_coe_levelSubMulAction hreg hn d hG)
+      (h.mpullback_coe_levelSubMulAction_apply_eq_zero_of_mem_orbitTangent hreg hn d) (β := η)
   have hcomp := SmoothForm.mpullback_mpullback s Subtype.val hs' hemb.contMDiff σ
   exact ⟨_, ⟨h.isSymplectic_mpullback_of_isLocalDiffeomorph_smul hreg hn d hσ hs,
     h.mpullback_mem_invariantForms_of_isLocalDiffeomorph_smul hreg hn d hG hs,
