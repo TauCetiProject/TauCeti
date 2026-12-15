@@ -62,6 +62,8 @@ for the fibre sums over the range holds for the fibre sum over every value of th
   to `a` and `a` ranges over any finite set that contains the image of `s`.
 * `Finset.card_sq_le_card_mul_card_filter_eq`: Cauchy–Schwarz over the fibres; if `f` maps `s`
   into `t`, then `#s ^ 2 ≤ #t * #{p ∈ s ×ˢ s | f p.1 = f p.2}`.
+* `TauCeti.sum_mul_eq_zero_iff_const_on_fibers`: a function `g : σ → R` is orthogonal to every
+  vector with vanishing fibre sums along `b` if and only if `g` is constant on each fibre of `b`.
 -/
 
 public section
@@ -221,5 +223,35 @@ theorem _root_.Finset.card_sq_le_card_mul_card_filter_eq {ι κ : Type*} [Decida
   rw [card_filter, sum_product, sum_sum_ite_eq_sum_card_filter_sq s f h,
     card_eq_sum_card_fiberwise h]
   exact sq_sum_le_card_mul_sum_sq
+
+/-- A function `g : σ → R` is orthogonal to every vector whose fibre sums along `b` vanish if and
+only if `g` is constant on each fibre of `b`. -/
+theorem sum_mul_eq_zero_iff_const_on_fibers {σ ι R : Type*} [Fintype σ] [DecidableEq ι] [Ring R]
+    (b : σ → ι) (g : σ → R) :
+    (∀ d : σ → R, (∀ j, ∑ k with b k = b j, d k = 0) → ∑ j, d j * g j = 0) ↔
+      ∀ j k, b j = b k → g j = g k := by
+  classical
+  constructor
+  · intro h j k hjk
+    by_cases hne : j = k
+    · rw [hne]
+    · let d : σ → R := fun l ↦ (if l = j then (1 : R) else 0) - (if l = k then 1 else 0)
+      have hd : ∀ l, ∑ m with b m = b l, d m = 0 := by
+        intro l
+        simp only [d, sum_sub_distrib, sum_ite_eq', mem_filter, mem_univ, true_and, hjk]
+        split_ifs <;> simp
+      have hsum := h d hd
+      simp only [d, sub_mul, one_mul, zero_mul, ite_mul, sum_sub_distrib, sum_ite_eq', mem_univ,
+        ↓reduceIte] at hsum
+      exact sub_eq_zero.mp hsum
+  · intro hconst d hd
+    rw [← sum_fiberwise_of_maps_to (g := b) (fun j _ ↦ mem_image_of_mem b (mem_univ j))]
+    refine sum_eq_zero fun c hc ↦ ?_
+    obtain ⟨j₀, -, rfl⟩ := mem_image.mp hc
+    calc ∑ k with b k = b j₀, d k * g k
+        = ∑ k with b k = b j₀, d k * g j₀ :=
+          sum_congr rfl fun k hk ↦ by rw [hconst k j₀ (mem_filter.mp hk).2]
+      _ = (∑ k with b k = b j₀, d k) * g j₀ := by rw [← sum_mul]
+      _ = 0 := by rw [hd j₀, zero_mul]
 
 end TauCeti
