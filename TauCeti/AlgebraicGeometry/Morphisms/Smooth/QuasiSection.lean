@@ -12,6 +12,7 @@ public import Mathlib.FieldTheory.Separable
 import Mathlib.AlgebraicGeometry.AffineSpace
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.EtaleCoordinates
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.SeparablePoint
+import TauCeti.AlgebraicGeometry.ResidueField
 import TauCeti.RingTheory.Etale.FieldPoint
 
 /-!
@@ -27,10 +28,12 @@ The local statement passes through points with finite separable residue fields. 
 point of `X` with values in a finite separable extension `K` of the residue field `κ(s)` of a
 point `s` of `S`. Choose étale coordinates `e : V ⟶ 𝔸ⁿ_S` of `f` around `P`
 (`AlgebraicGeometry.Smooth.exists_etale_affineSpace`), and an affine open `U = Spec A` around `s`.
-The image of `A` generates `κ(s)` as a field, so `K` with the coordinates of the point `P ≫ e`
-receives a map from an étale `A`-algebra `B` (`RingHom.exists_etale_forall_mem_range`). The
-coordinates lifted to `B` define a section `τ : Spec B ⟶ 𝔸ⁿ_S`, and the pullback of `e` along `τ`
-is an étale `S`-scheme mapping to `X` through which `P` factors.
+The image of `A` generates `κ(s)` as a field
+(`AlgebraicGeometry.IsAffineOpen.closure_range_evaluation`), so `K` with the coordinates of the
+point `P ≫ e` receives a map from an étale `A`-algebra `B`
+(`RingHom.exists_etale_forall_mem_range`). The coordinates lifted to `B` define a section
+`τ : Spec B ⟶ 𝔸ⁿ_S`, and the pullback of `e` along `τ` is an étale `S`-scheme mapping to `X`
+through which `P` factors.
 
 Globally, every fibre of a smooth surjective morphism is a nonempty smooth scheme over a field, so
 it has a point with values in a finite separable extension of the base field
@@ -40,10 +43,6 @@ required étale surjection.
 
 ## Main results
 
-* `AlgebraicGeometry.IsAffineOpen.SpecMap_evaluation_fromSpec`: the point
-  `Spec κ(x) ⟶ X` factors through an affine open around `x` by evaluation at `x`.
-* `AlgebraicGeometry.IsAffineOpen.closure_range_evaluation`: the functions on an affine open around
-  `x` generate the residue field `κ(x)` as a field.
 * `AlgebraicGeometry.Smooth.exists_etale_comp_eq_of_isSeparable`: a point of a smooth `S`-scheme
   with values in a finite separable extension of a residue field of `S` lies on a section over an
   étale `S`-scheme.
@@ -71,36 +70,6 @@ namespace AlgebraicGeometry
 
 variable {X S : Scheme.{u}}
 
-/-- On an affine open `U` around `x`, the canonical point `Spec κ(x) ⟶ X` is induced by the
-evaluation `Γ(X, U) ⟶ κ(x)` at `x`. -/
-@[reassoc]
-theorem IsAffineOpen.SpecMap_evaluation_fromSpec {U : X.Opens} (hU : IsAffineOpen U) {x : X}
-    (hx : x ∈ U) : Spec.map (X.evaluation U x hx) ≫ hU.fromSpec = X.fromSpecResidueField x := by
-  rw [Scheme.fromSpecResidueField, ← hU.fromSpecStalk_eq_fromSpecStalk hx,
-    IsAffineOpen.fromSpecStalk, ← Spec.map_comp_assoc, Scheme.germ_residue]
-
-/-- The functions on an affine open `U` around `x` generate the residue field `κ(x)` as a field:
-every element of `κ(x)` is a quotient of values at `x` of functions on `U`. This holds because the
-stalk at `x` is a localization of `Γ(X, U)`. -/
-theorem IsAffineOpen.closure_range_evaluation {U : X.Opens} (hU : IsAffineOpen U) {x : X}
-    (hx : x ∈ U) : Subfield.closure (Set.range (X.evaluation U x hx).hom) = ⊤ := by
-  let := TopCat.Presheaf.algebra_section_stalk X.presheaf (⟨x, hx⟩ : U)
-  have := hU.isLocalization_stalk ⟨x, hx⟩
-  refine eq_top_iff.mpr fun z _ ↦ ?_
-  obtain ⟨t, rfl⟩ := X.residue_surjective x z
-  obtain ⟨⟨a, b⟩, hab⟩ := IsLocalization.surj (hU.primeIdealOf ⟨x, hx⟩).asIdeal.primeCompl t
-  have hb := IsLocalization.map_units (X.presheaf.stalk x) b
-  replace hab : t * (X.presheaf.germ U x hx).hom b = (X.presheaf.germ U x hx).hom a := hab
-  replace hb : IsUnit ((X.presheaf.germ U x hx).hom b) := hb
-  have hab' := congr((X.residue x).hom $hab)
-  rw [map_mul] at hab'
-  simp only [← CommRingCat.comp_apply, Scheme.germ_residue] at hab'
-  have hb' : (X.evaluation U x hx).hom b ≠ 0 := by
-    rw [← Scheme.germ_residue, CommRingCat.hom_comp, RingHom.comp_apply]
-    exact (hb.map (X.residue x).hom).ne_zero
-  rw [eq_div_of_mul_eq hb' hab']
-  exact Subfield.div_mem _ (Subfield.subset_closure ⟨a, rfl⟩) (Subfield.subset_closure ⟨b, rfl⟩)
-
 /-- **Points with separable residue fields lie on étale-local sections.** Let `f : X ⟶ S` be
 smooth, let `s` be a point of `S`, and let `P : Spec K ⟶ X` be a point of `X` over `s` with values
 in a finite separable extension `K` of the residue field `κ(s)`. Then there are an étale morphism
@@ -126,6 +95,7 @@ theorem Smooth.exists_etale_comp_eq_of_isSeparable (f : X ⟶ S) [Smooth f] (s :
   -- the coordinates of `P' ≫ e` are values of functions on `Spec B`.
   obtain ⟨_, ⟨U, hU, rfl⟩, hsU, -⟩ :=
     S.isBasis_affineOpens.exists_subset_of_mem_open (Set.mem_univ s) isOpen_univ
+  -- Membership in `S.affineOpens` is `IsAffineOpen` by definition.
   replace hU : IsAffineOpen U := hU
   obtain ⟨B, _, θ, φ, hθ, hφθ, hc⟩ :=
     (S.evaluation U s hsU).hom.exists_etale_forall_mem_range (hU.closure_range_evaluation hsU)
@@ -141,8 +111,8 @@ theorem Smooth.exists_etale_comp_eq_of_isSeparable (f : X ⟶ S) [Smooth f] (s :
   let Q₀ : Spec (.of K) ⟶ Spec (.of B) := Spec.map (CommRingCat.ofHom φ)
   have hQ₀ : Q₀ ≫ gB = P ≫ f := by
     rw [hP, ← hU.SpecMap_evaluation_fromSpec hsU, ← Spec.map_comp_assoc, ← Spec.map_comp_assoc,
-      ← CommRingCat.ofHom_comp, hφθ]
-    rfl
+      ← CommRingCat.ofHom_comp, hφθ, CommRingCat.ofHom_comp, CommRingCat.ofHom_hom,
+      Spec.map_comp_assoc]
   -- The section `τ` passes through the point `P' ≫ e` of affine space.
   have hτ : Q₀ ≫ τ = P' ≫ e := by
     refine AffineSpace.hom_ext ?_ fun i ↦ ?_
@@ -170,15 +140,15 @@ theorem Smooth.exists_etale_isIso_residueFieldMap (f : X ⟶ S) [Smooth f] (x : 
     ∃ (W : Scheme.{u}) (g : W ⟶ S) (σ : W ⟶ X) (w : W),
       Etale g ∧ σ ≫ f = g ∧ σ w = x ∧ IsIso (σ.residueFieldMap w) := by
   let := (f.residueFieldMap x).hom.toAlgebra
+  -- `RingHom.Finite` is by definition finiteness of the algebra given by `toAlgebra`.
   have : FiniteDimensional (S.residueField (f x)) (X.residueField x) := hfin
   obtain ⟨W, g, σ, Q, hg, hσ, hQ⟩ := exists_etale_comp_eq_of_isSeparable f (f x)
     (K := X.residueField x) (X.fromSpecResidueField x)
     (Scheme.Hom.SpecMap_residueFieldMap_fromSpecResidueField f x).symm
   let w := Q (IsLocalRing.closedPoint (X.residueField x))
-  have hw : σ w = x := by
-    change (Q ≫ σ) _ = x
+  have hw : σ w = x := (Scheme.Hom.comp_apply Q σ _).symm.trans (by
     rw [hQ]
-    exact Scheme.fromSpecResidueField_apply x _
+    exact Scheme.fromSpecResidueField_apply x _)
   refine ⟨W, g, σ, w, hg, hσ, hw, ?_⟩
   -- The point `Q` is a map `r : κ(w) ⟶ κ(x)`. Its composite with `κ(σ w) ⟶ κ(w)` corresponds to
   -- `Q ≫ σ`, the canonical point of `x`, so it is bijective.
@@ -196,7 +166,7 @@ theorem Smooth.exists_etale_isIso_residueFieldMap (f : X ⟶ S) [Smooth f] (x : 
       exact ConcreteCategory.bijective_of_isIso _
     rwa [show (E (Q ≫ σ)).2 = σ.residueFieldMap w ≫ r from
       Scheme.descResidueField_stalkClosedPointTo_comp σ Q] at hb
-  change Function.Bijective (r ∘ σ.residueFieldMap w) at h
+  rw [ConcreteCategory.coe_comp] at h
   have hr : Function.Bijective r := ⟨r.hom.injective, h.2.of_comp⟩
   exact (ConcreteCategory.isIso_iff_bijective _).mpr ((hr.of_comp_iff' _).mp h)
 

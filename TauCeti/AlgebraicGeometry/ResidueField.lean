@@ -85,6 +85,10 @@ give residue-field generators even after restricting the source to an open subsc
   prime ideal of global functions vanishing at `x`.
 * `AlgebraicGeometry.Spec.map_algebraMap_residueField_closedPoint`: the closed point of
   `Spec κ(p)` lies over the prime `p` of `R`.
+* `AlgebraicGeometry.IsAffineOpen.SpecMap_evaluation_fromSpec`: the point `Spec κ(x) ⟶ X` factors
+  through an affine open around `x` by evaluation at `x`.
+* `AlgebraicGeometry.IsAffineOpen.closure_range_evaluation`: the functions on an affine open around
+  `x` generate the residue field `κ(x)` as a field.
 
 The residue field map `f.residueFieldMap x` has source `κ(f x)`. When `f x` is known to equal a
 point `y` only propositionally, for instance when `f` is an automorphism fixing `x`, it is
@@ -706,5 +710,36 @@ theorem IsAffineOpen.isIso_residueFieldMap_spec_algebraMap_comp_fromSpec {S : Sc
   have h₁ : IsIso (hU.fromSpec.residueFieldMap
     ((Spec.map (CommRingCat.ofHom (algebraMap Γ(S, U) R))) u)) := inferInstance
   exact IsIso.comp_isIso' h₁ this
+
+/-- On an affine open `U` around `x`, the canonical point `Spec κ(x) ⟶ X` is induced by the
+evaluation `Γ(X, U) ⟶ κ(x)` at `x`. -/
+@[reassoc]
+theorem IsAffineOpen.SpecMap_evaluation_fromSpec {X : Scheme.{u}} {U : X.Opens}
+    (hU : IsAffineOpen U) {x : X} (hx : x ∈ U) :
+    Spec.map (X.evaluation U x hx) ≫ hU.fromSpec = X.fromSpecResidueField x := by
+  rw [Scheme.fromSpecResidueField, ← hU.fromSpecStalk_eq_fromSpecStalk hx,
+    IsAffineOpen.fromSpecStalk, ← Spec.map_comp_assoc, Scheme.germ_residue]
+
+/-- The functions on an affine open `U` around `x` generate the residue field `κ(x)` as a field:
+every element of `κ(x)` is a quotient of values at `x` of functions on `U`. This holds because the
+stalk at `x` is a localization of `Γ(X, U)`. -/
+theorem IsAffineOpen.closure_range_evaluation {X : Scheme.{u}} {U : X.Opens}
+    (hU : IsAffineOpen U) {x : X} (hx : x ∈ U) :
+    Subfield.closure (Set.range (X.evaluation U x hx).hom) = ⊤ := by
+  let := TopCat.Presheaf.algebra_section_stalk X.presheaf (⟨x, hx⟩ : U)
+  have := hU.isLocalization_stalk ⟨x, hx⟩
+  refine eq_top_iff.mpr fun z _ ↦ ?_
+  obtain ⟨t, rfl⟩ := X.residue_surjective x z
+  obtain ⟨⟨a, b⟩, hab⟩ := IsLocalization.surj (hU.primeIdealOf ⟨x, hx⟩).asIdeal.primeCompl t
+  have hb := IsLocalization.map_units (X.presheaf.stalk x) b
+  rw [TopCat.Presheaf.stalk_open_algebraMap X.presheaf (⟨x, hx⟩ : U)] at hab hb
+  have hab' := congr((X.residue x).hom $hab)
+  rw [map_mul] at hab'
+  simp only [← CommRingCat.comp_apply, Scheme.germ_residue] at hab'
+  have hb' : (X.evaluation U x hx).hom b ≠ 0 := by
+    rw [← Scheme.germ_residue, CommRingCat.hom_comp, RingHom.comp_apply]
+    exact (hb.map (X.residue x).hom).ne_zero
+  rw [eq_div_of_mul_eq hb' hab']
+  exact Subfield.div_mem _ (Subfield.subset_closure ⟨a, rfl⟩) (Subfield.subset_closure ⟨b, rfl⟩)
 
 end AlgebraicGeometry
