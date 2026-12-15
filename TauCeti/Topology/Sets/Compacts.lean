@@ -301,6 +301,23 @@ end PiObj
 
 end TopologicalSpace.Compacts
 
+namespace TopologicalSpace.NonemptyCompacts
+
+variable {X : Type*} [TopologicalSpace X] [T2Space X]
+
+/-- The range of the inclusion into closed sets consists of the nonempty compact sets. -/
+@[simp] theorem range_toCloseds : range (toCloseds (α := X)) =
+    {F : Closeds X | IsCompact (F : Set X) ∧ (F : Set X).Nonempty} := by
+  ext F
+  constructor
+  · rintro ⟨K, rfl⟩
+    simp only [mem_ofPred_eq, coe_toCloseds]
+    exact ⟨K.isCompact, K.nonempty⟩
+  · rintro ⟨hcompact, hnonempty⟩
+    exact ⟨⟨⟨F, hcompact⟩, hnonempty⟩, Closeds.ext (by simp)⟩
+
+end TopologicalSpace.NonemptyCompacts
+
 namespace TopologicalSpace.CompactOpens
 
 variable {α : Type*} [TopologicalSpace α]

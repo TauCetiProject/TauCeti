@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicTopology.SimplicialSet.Coslice
 public import TauCeti.AlgebraicTopology.SimplicialSet.Join.Pushout
 public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Op
 public import TauCeti.AlgebraicTopology.SimplicialSet.TrivialFibration
+import TauCeti.AlgebraicTopology.Quasicategory.Isom
 
 /-!
 # Initial vertices of simplicial sets
@@ -33,7 +34,10 @@ an edge from an initial vertex to every vertex (`SSet.IsInitialVertex.nonempty_e
 `2`-simplex filling every triangle starting at an initial vertex
 (`SSet.IsInitialVertex.nonempty_compStruct`), and inverses of the edges between initial vertices
 (`SSet.IsInitialVertex.nonempty_invStruct`), so that initial vertices are unique up to
-equivalence. Conversely, terminal vertices of `X` are the initial vertices of `Xᵒᵖ`
+equivalence. In a quasicategory, initiality is invariant under equivalence
+(`SSet.Edge.IsEquivalence.isInitialVertex_iff`).
+
+Terminal vertices of `X` are the initial vertices of `Xᵒᵖ`
 (`SSet.isInitialVertex_op_iff`). Since the nerve of `Cᵒᵖ` is the opposite of the nerve of `C`
 (`CategoryTheory.nerve.opIso`), a vertex of the nerve of a category is initial exactly when it is
 an initial object (`CategoryTheory.nerve.isInitialVertex_iff`), and the first vertex of `Δ[n]` is
@@ -207,6 +211,26 @@ theorem exists_isInitialVertex_iff_of_rlp {f : X ⟶ Y} (hf : (monomorphisms SSe
   · rintro ⟨y, hy⟩
     obtain ⟨x, rfl⟩ := exists_app_eq_of_rlp hf y
     exact ⟨x, (isInitialVertex_app_iff_of_rlp_monomorphisms hf x).1 hy⟩
+
+/-- Initiality is invariant under equivalence. Both evaluations from the quasicategory of
+equivalences are trivial fibrations, so they detect initiality of the vertex given by the edge. -/
+theorem Edge.IsEquivalence.isInitialVertex_iff [Quasicategory X]
+    {x y : X _⦋0⦌} {e : Edge x y} (he : e.IsEquivalence) :
+    X.IsInitialVertex x ↔ X.IsInitialVertex y := by
+  let v : (isom X : SSet) _⦋0⦌ := ⟨(ihomObj₀Equiv Δ[1] X).symm (yonedaEquiv.symm e.edge), by
+    rw [mem_isom_obj_zero_iff, Equiv.apply_symm_apply]
+    apply (Edge.isEquivalence_iff_of_edge_eq (e' := e) ?_).2 he
+    have h : stdSimplex.edge 1 0 1 (Fin.zero_le _) = yonedaEquiv (𝟙 Δ[1]) := by
+      ext i
+      fin_cases i <;> rfl
+    rw [Edge.mk'_edge, h, ← yonedaEquiv_comp, Category.id_comp, Equiv.apply_symm_apply]⟩
+  have h (i : Fin 2) := isInitialVertex_app_iff_of_rlp_monomorphisms (isom.rlp_evalAt i) v
+  have hv (i : Fin 2) : X.IsInitialVertex
+      ((yonedaEquiv.symm e.edge).app _ (stdSimplex.obj₀Equiv.symm i)) ↔ IsInitialVertex v := by
+    rw [← evalAt_app_ihomObj₀Equiv_symm]
+    exact h i
+  simpa only [e.yonedaEquiv_symm_edge_app_zero, e.yonedaEquiv_symm_edge_app_one] using
+    (hv 0).trans (hv 1).symm
 
 namespace coslice
 
