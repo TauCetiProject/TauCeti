@@ -195,14 +195,6 @@ theorem contMDiffAt_totalSpace_generalizedNormalPrebundle_iff_exists_mk_eq
 
 /-! ### The complex structure -/
 
-omit [IsManifold 𝓘(ℂ) ∞ S] [PreconnectedSpace S] [I.Boundaryless] in
-/-- The pulled-back structure `x ↦ J (u x)` is smooth on the total space of `u*TN`. -/
-private theorem contMDiff_totalSpace_pullbackComplexStructure :
-    ContMDiff (𝓘(ℝ, ℂ).prod 𝓘(ℝ, E)) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, E)) ∞
-      (fun p : TotalSpace E ((u : S → N) *ᵖ (TangentSpace I)) ↦
-        TotalSpace.mk' E p.proj (J.pullbackComplexStructure u p.proj p.snd)) :=
-  (contMDiff_hom_bundle_iff _).1 fun x ↦ J.contMDiffAt_pullbackComplexStructure (u.contMDiff x)
-
 include hJu hne in
 /-- The generalized tangent bundle is invariant under the pulled-back structure `x ↦ J (u x)`. -/
 private theorem generalizedTangentSpace_le_comap_pullbackComplexStructure (x : S) :
@@ -226,7 +218,7 @@ def generalizedNormalComplexStructure :
       (fun x ↦ ((u : S → N) *ᵖ (TangentSpace I)) x ⧸ generalizedTangentSpace I u x) :=
   (hasLocalContMDiffSubbundleFrames_generalizedTangentSpace u hJu hne).quotientComplexStructure
     (card_add_card_generalizedNormal hJu hne) (J.pullbackComplexStructure u)
-    contMDiff_totalSpace_pullbackComplexStructure
+    (J.contMDiff_totalSpace_pullbackComplexStructure u)
     (generalizedTangentSpace_le_comap_pullbackComplexStructure hJu hne)
 
 /-- The quotient map `u*TN → N_u` is complex linear: `J_N [v] = [J v]`. -/
@@ -257,7 +249,7 @@ theorem contMDiff_totalSpace_generalizedNormalComplexStructure :
           p.proj (generalizedNormalComplexStructure hJu hne p.proj p.snd)) :=
   (hasLocalContMDiffSubbundleFrames_generalizedTangentSpace u hJu hne
     ).contMDiff_totalSpace_quotientComplexStructure (card_add_card_generalizedNormal hJu hne)
-    (J.pullbackComplexStructure u) contMDiff_totalSpace_pullbackComplexStructure
+    (J.pullbackComplexStructure u) (J.contMDiff_totalSpace_pullbackComplexStructure u)
     (generalizedTangentSpace_le_comap_pullbackComplexStructure hJu hne)
 
 /-- **The complex structure of `N_u` is a smooth section** of the endomorphism bundle of `N_u`. -/
