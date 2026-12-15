@@ -17,7 +17,8 @@ For a subgroup `U` of a group `G`, pushing the coefficients of `b ∈ A[G]` forw
 multiplication by a monomial acts on coset functions, and defines the left ideal `𝔍_U` of the
 elements whose coset function vanishes. Such elements act by `0` on the `U`-fixed vectors of every
 representation of `G` (`Representation.asAlgebraHom_apply_eq_zero_of_mem_cosetFunctionKer`), so
-passing from the group algebra to Hecke operators on `U`-fixed vectors forgets exactly `𝔍_U`.
+the action of the group algebra on `U`-fixed vectors factors through coset functions. For a given
+representation further elements may act by `0`.
 
 ## Main definitions
 
