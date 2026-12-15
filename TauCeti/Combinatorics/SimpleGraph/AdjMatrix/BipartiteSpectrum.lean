@@ -171,8 +171,8 @@ private lemma sign_same_of_adjMatrix_mulVec_abs_eq {r : ℝ} {z : V → ℝ}
         rw [abs_of_nonneg (nonneg_of_mul_nonneg_left hge (abs_pos.2 hv))]
     rw [h1, sum_neighborFinset_eq_of_mulVec_eq_smul hz v, hr']
     simp only [abs_neg, abs_mul]
-  obtain ⟨c, hc⟩ := norm_sum_eq_iff_exists_smul.1
-    (by simpa only [Real.norm_eq_abs] using habs.symm)
+  obtain ⟨c, hc⟩ := (norm_sum_eq_iff_exists_smul (s := G.neighborFinset v) (v := z)).1
+    (by simp only [Real.norm_eq_abs]; exact habs.symm)
   rcases le_total 0 c with hc0 | hc0
   · left
     intro u hu
