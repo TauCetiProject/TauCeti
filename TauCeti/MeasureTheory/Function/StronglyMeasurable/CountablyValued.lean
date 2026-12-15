@@ -39,7 +39,9 @@ strongly measurable (`MeasureTheory.finStronglyMeasurable_tsum_indicator_const`)
 A function `g` with countably many values is strongly measurable for the σ-algebra `comap g ⊤`
 of all its preimages (`MeasureTheory.stronglyMeasurable_comap_top_of_countable_range`), and this
 σ-algebra lies below every σ-algebra for which `g` is strongly measurable
-(`MeasureTheory.StronglyMeasurable.comap_top_le_of_countable_range`).
+(`MeasureTheory.StronglyMeasurable.comap_top_le_of_countable_range`). Hence `e ∘ g` is strongly
+measurable whenever `g` is, for every map `e`
+(`MeasureTheory.StronglyMeasurable.comp_of_countable_range`).
 
 ## References
 
@@ -207,6 +209,16 @@ theorem StronglyMeasurable.comap_top_le_of_countable_range [MetrizableSpace F]
   rw [← preimage_inter_range, ← biUnion_preimage_singleton]
   exact .biUnion (hrange.mono inter_subset_right) fun _ _ ↦
     hg.measurableSet_eq_fun stronglyMeasurable_const
+
+/-- A strongly measurable function with countably many values stays strongly measurable after
+composition with an arbitrary map: it is measurable for the σ-algebra of all its preimages. -/
+theorem StronglyMeasurable.comp_of_countable_range [MetrizableSpace F] {G : Type*}
+    [TopologicalSpace G] [PseudoMetrizableSpace G] {m : MeasurableSpace Ω}
+    (hg : StronglyMeasurable[m] g) (hrange : (range g).Countable) (e : F → G) :
+    StronglyMeasurable[m] (e ∘ g) :=
+  ((stronglyMeasurable_comap_top_of_countable_range (range_comp e g ▸ hrange.image e)).mono
+    (by rintro _ ⟨U, -, rfl⟩; exact ⟨e ⁻¹' U, trivial, rfl⟩)).mono
+    (hg.comap_top_le_of_countable_range hrange)
 
 end Comap
 

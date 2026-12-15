@@ -13,9 +13,10 @@ import Mathlib.Topology.Order.Compact
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
+import TauCeti.LinearAlgebra.Matrix.PosSemidef
 
 /-!
-# Nonnegative vectors on which a symmetric Z-matrix is nonpositive
+# Symmetric Z-matrices, nonnegative vectors and nonnegative inverses
 
 A real square matrix is a *Z-matrix* when its off-diagonal entries are nonpositive. The generalized
 Cartan matrix `2I - A` of a (multi)graph with adjacency matrix `A` is the basic example. This file
@@ -33,12 +34,20 @@ replacing `x` by its entrywise absolute value `|x|` does not increase the form, 
 semidefinite Z-matrix `|x|` is a null vector whenever `x` is. This is how a nonnegative null
 vector of a singular positive semidefinite generalized Cartan matrix is found.
 
+For a positive definite Z-matrix, the same sign estimate forces the negative part of `x` to
+vanish whenever `A x ≥ 0`. Applying this to the columns of the inverse shows that a positive
+semidefinite Z-matrix with unit determinant has an entrywise nonnegative inverse.
+
 ## Main results
 
 * `Matrix.PosDef.exists_mulVec_pos`: a positive definite matrix sends a nonzero nonnegative vector
   to a vector with a positive coordinate, so it admits no such `δ`.
 * `Matrix.posPart_dotProduct_mulVec_negPart_nonpos`: with nonpositive off-diagonal entries, the
   positive and negative parts of a vector pair nonpositively.
+* `Matrix.PosDef.nonneg_of_mulVec_nonneg`: for a positive definite Z-matrix, `A x ≥ 0` implies
+  `x ≥ 0`.
+* `Matrix.PosSemidef.inv_apply_nonneg_of_offDiag_nonpos`: the inverse of a positive semidefinite
+  Z-matrix is entrywise nonnegative. Lean's inverse is zero when the determinant is a nonunit.
 * `Matrix.abs_dotProduct_mulVec_abs_le`: the quadratic form of a Z-matrix does not increase when a
   vector is replaced by its entrywise absolute value.
 * `Matrix.PosSemidef.mulVec_abs_eq_zero`: for a positive semidefinite Z-matrix, the entrywise
@@ -83,6 +92,35 @@ theorem posPart_dotProduct_mulVec_negPart_nonpos {R : Type*} [CommRing R]
       _ ≤ 0 := by rw [this, mul_zero]
   · calc x⁺ i * (A i j * x⁻ j) = A i j * (x⁺ i * x⁻ j) := by ring
       _ ≤ 0 := mul_nonpos_of_nonpos_of_nonneg (hoff i j hij) (mul_nonneg hp hn)
+
+/-- A positive definite Z-matrix reflects entrywise nonnegativity of vectors. -/
+theorem PosDef.nonneg_of_mulVec_nonneg {R : Type*} [CommRing R] [LinearOrder R]
+    [IsOrderedRing R] [StarRing R] [TrivialStar R] {A : Matrix n n R} (hA : A.PosDef)
+    (hoff : ∀ i j, i ≠ j → A i j ≤ 0) {x : n → R} (hx : 0 ≤ A *ᵥ x) : 0 ≤ x := by
+  apply negPart_eq_zero.mp
+  by_contra hn
+  have hpos := hA.dotProduct_mulVec_pos hn
+  rw [star_trivial] at hpos
+  have hcross : x⁻ ⬝ᵥ A *ᵥ x⁺ ≤ 0 := by
+    simpa only [posPart_neg, negPart_neg] using posPart_dotProduct_mulVec_negPart_nonpos hoff (-x)
+  have h := dotProduct_nonneg_of_nonneg (negPart_nonneg x) hx
+  have heq : A *ᵥ x⁺ - A *ᵥ x⁻ = A *ᵥ x := by rw [← mulVec_sub, posPart_sub_negPart]
+  rw [← heq, dotProduct_sub] at h
+  exact (not_lt_of_ge hcross) (lt_of_lt_of_le hpos (sub_nonneg.mp h))
+
+/-- The inverse of a positive semidefinite Z-matrix is entrywise nonnegative.
+When the determinant is a nonunit the nonsingular inverse is zero. -/
+theorem PosSemidef.inv_apply_nonneg_of_offDiag_nonpos {R : Type*} [CommRing R] [LinearOrder R]
+    [IsStrictOrderedRing R] [StarRing R] [TrivialStar R] [DecidableEq n]
+    {A : Matrix n n R} (hA : A.PosSemidef) (hoff : ∀ i j, i ≠ j → A i j ≤ 0) (i j : n) :
+    0 ≤ A⁻¹ i j := by
+  by_cases hu : IsUnit A.det
+  · have hd := hA.posDef_of_det_ne_zero hu.ne_zero
+    apply hd.nonneg_of_mulVec_nonneg hoff (x := A⁻¹.col j) _ i
+    rw [← col_mul_eq_mulVec_col, mul_nonsing_inv _ hu]
+    intro k
+    by_cases h : k = j <;> simp [Matrix.col, h]
+  · simp [nonsing_inv_apply_not_isUnit _ hu]
 
 /-- **Taking entrywise absolute values does not increase the quadratic form of a Z-matrix.** The
 diagonal terms are unchanged, while `x i * x j ≤ |x i| * |x j|` and the off-diagonal entries are
