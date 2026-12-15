@@ -8,6 +8,10 @@ module
 public import TauCeti.Algebra.Lie.HighestWeight.Verma
 public import TauCeti.LinearAlgebra.RootSystem.KostantPartition.Basic
 
+-- Non-public: `LieSubmodule.finrank_toSubmodule`, a Lie submodule and its carrier.
+import TauCeti.Algebra.Lie.Submodule.Finrank
+-- Non-public: `LieModule.toSubmodule_weightSpace`, a weight space as a joint eigenspace.
+import TauCeti.Algebra.Lie.Weights.Basic
 -- Non-public: `TauCeti.lie_mem_weightSpace_of_mem_weightSpace`, the weight shift by a root vector.
 import TauCeti.Algebra.Lie.Weights.Eigenvector
 -- Non-public: `Module.Basis.iInf_eigenspace_eq_span_image`, joint eigenspaces in a diagonal basis.
@@ -144,14 +148,6 @@ theorem vermaBasis_mem_weightSpace {w : σ → Dual K H}
   convert prod_smul_vermaGenerator_mem_weightSpace b lam hB (n.toMultiset.sort (· ≤ ·))
   simp [Function.comp_def]
 
-/-- The weight space `M(lam)_mu` is the joint eigenspace of the Cartan subalgebra of eigenvalues
-`mu`. -/
-private theorem toSubmodule_weightSpace_eq_iInf_eigenspace (mu : H → K) :
-    (weightSpace (VermaModule b lam) mu).toSubmodule =
-      ⨅ h : H, (toEnd K H (VermaModule b lam) h).eigenspace (mu h) :=
-  Submodule.ext fun m ↦ by
-    simp [mem_weightSpace, Submodule.mem_iInf]
-
 /-- **A weight space of a Verma module is spanned by the basis vectors of that weight.** If the
 Cartan subalgebra acts on each vector `B i` of the basis of `n⁻` through `w i`, the weight space
 `M(lam)_mu` is spanned by the basis vectors whose exponent `n` satisfies `lam + ∑ᵢ nᵢ w i = mu`. -/
@@ -161,7 +157,7 @@ theorem weightSpace_vermaModule_eq_span {w : σ → Dual K H}
       Submodule.span K
         (vermaBasis b lam B '' {n | lam + (n.sum fun i k ↦ k • w i) = mu}) := by
   -- The Cartan subalgebra acts diagonally in the basis, with the weights of its vectors.
-  rw [toSubmodule_weightSpace_eq_iInf_eigenspace,
+  rw [toSubmodule_weightSpace,
     (vermaBasis b lam B).iInf_eigenspace_eq_span_image
       (a := fun n ↦ ((lam + n.sum fun i k ↦ k • w i : Dual K H) : H → K)) (fun n h ↦ ?_) mu]
   · simp only [DFunLike.coe_fn_eq]
@@ -176,10 +172,7 @@ theorem finrank_weightSpace_vermaModule_eq_natCard {w : σ → Dual K H}
     (hB : ∀ i (h : H), ⁅(h : L), (B i : L)⁆ = w i h • (B i : L)) (mu : Dual K H) :
     finrank K (weightSpace (VermaModule b lam) (mu : H → K)) =
       Nat.card {n : σ →₀ ℕ // lam + (n.sum fun i k ↦ k • w i) = mu} := by
-  -- a weight space and its underlying subspace have the same carrier
-  have hfin : finrank K (weightSpace (VermaModule b lam) (mu : H → K)) =
-      finrank K (weightSpace (VermaModule b lam) (mu : H → K)).toSubmodule := rfl
-  rw [hfin, toSubmodule_weightSpace_eq_iInf_eigenspace,
+  rw [← LieSubmodule.finrank_toSubmodule, toSubmodule_weightSpace,
     (vermaBasis b lam B).finrank_iInf_eigenspace_eq_natCard
       (a := fun n ↦ ((lam + n.sum fun i k ↦ k • w i : Dual K H) : H → K)) (fun n h ↦ ?_) mu]
   · simp only [DFunLike.coe_fn_eq]
