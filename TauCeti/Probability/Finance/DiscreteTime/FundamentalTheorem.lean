@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Finance.DiscreteTime.Basic
 public import TauCeti.Geometry.Convex.Cone.Alternative
 public import TauCeti.MeasureTheory.Integral.Bochner.Dirac
+import TauCeti.MeasureTheory.Measure.Dirac
 
 /-!
 # The first fundamental theorem of asset pricing in discrete time
@@ -151,12 +152,9 @@ theorem nonempty_equivMartingaleMeasures_of_noArbitrage [Finite Ω] [IsProbabili
   let q : {ω // P {ω} ≠ 0} → ℝ≥0 := fun c ↦ ⟨(∑ c, w c)⁻¹ * w c, (mul_pos (inv_pos.2 hW) (hw c)).le⟩
   have hq_coe : ∀ c, (q c : ℝ) = (∑ c, w c)⁻¹ * w c := fun c ↦ NNReal.coe_mk _ _
   have hq : ∀ c, 0 < q c := fun c ↦ NNReal.coe_pos.1 (mul_pos (inv_pos.2 hW) (hw c))
-  have hprob : IsProbabilityMeasure (∑ c, q c • Measure.dirac (c : Ω)) := by
-    refine ⟨?_⟩
-    rw [TauCeti.finsetSum_smul_dirac_apply _ _ _ MeasurableSet.univ]
-    simp only [Set.indicator_univ, Pi.one_apply, mul_one]
-    rw [← ENNReal.ofNNReal_finsetSum, ENNReal.coe_eq_one, ← NNReal.coe_inj, NNReal.coe_sum]
-    simp [hq_coe, ← mul_sum, inv_mul_cancel₀ hW.ne']
+  have hq1 : ∑ c, q c = 1 :=
+    NNReal.coe_inj.1 (by simp [hq_coe, ← mul_sum, inv_mul_cancel₀ hW.ne'])
+  have hprob := TauCeti.isProbabilityMeasure_sum_smul_dirac hq1 fun c ↦ (c : Ω)
   refine ⟨∑ c, q c • Measure.dirac (c : Ω), mem_equivMartingaleMeasures_iff.2
     ⟨mem_martingaleMeasures_iff.2 ⟨hprob, ?_, martingale_sum_smul_dirac hX fun v hv ↦ ?_⟩, ?_⟩⟩
   · -- The measure charges only points of positive `P`-mass.
@@ -171,12 +169,9 @@ theorem nonempty_equivMartingaleMeasures_of_noArbitrage [Finite Ω] [IsProbabili
       rw [hq_coe, Pi.smul_apply, smul_eq_mul]
     rw [hqw, smul_dotProduct, hwK v hv, smul_zero]
   · -- The measure charges every point of positive `P`-mass.
-    refine Measure.AbsolutelyContinuous.mk fun s hs hQs ↦ ?_
-    rw [TauCeti.finsetSum_smul_dirac_apply _ _ _ hs, sum_eq_zero_iff] at hQs
+    refine Measure.AbsolutelyContinuous.mk fun s _ hQs ↦ ?_
     refine (measure_null_iff_singleton s.to_countable).2 fun ω hω ↦ not_not.1 fun h ↦ ?_
-    have := hQs ⟨ω, h⟩ (mem_univ _)
-    rw [Set.indicator_of_mem hω, Pi.one_apply, mul_one, ENNReal.coe_eq_zero] at this
-    exact (hq _).ne' this
+    exact TauCeti.sum_smul_dirac_apply_ne_zero_of_mem (mem_univ ⟨ω, h⟩) (hq _).ne' hω hQs
 
 /-- **The first fundamental theorem of asset pricing.** On a finite sample space, for a
 probability measure `P` and prices with `X t` `ℱ t`-measurable for `t ≤ T`, the market has no
