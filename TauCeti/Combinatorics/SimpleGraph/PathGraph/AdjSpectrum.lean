@@ -94,7 +94,7 @@ theorem strictAntiOn_two_mul_cos_pi_mul_add_one_div (n : ℕ) :
     (Nat.succ_le_succ hb) (Nat.succ_lt_succ hab)
   simp only [Polynomial.Chebyshev.node] at hnode
   push_cast at hnode
-    dsimp only
+  dsimp only
   simp only [mul_comm π]
   exact mul_lt_mul_of_pos_left hnode (by norm_num)
 
