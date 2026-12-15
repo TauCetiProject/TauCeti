@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.TensorProduct.Module
 public import Mathlib.LinearAlgebra.TensorProduct.Opposite
-import Mathlib.RingTheory.Flat.Basic
+import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 public import Mathlib.RingTheory.SimpleModule.Basic
 
 /-!
@@ -152,10 +152,7 @@ theorem isSimpleModule_of_lsmul_surjective
     (hM : Function.Surjective (Algebra.lsmul K K M : A →ₐ[K] Module.End K M))
     (hN : Function.Surjective (Algebra.lsmul K K N : B →ₐ[K] Module.End K N)) :
     IsSimpleModule (A ⊗[K] B) (M ⊗[K] N) := by
-  obtain ⟨v, hv⟩ := exists_ne (0 : N)
-  have : Nontrivial (M ⊗[K] N) :=
-    TensorProduct.nontrivial_of_linearMap_injective_of_flat_left K M N
-      (LinearMap.toSpanSingleton K N v) (smul_left_injective K hv)
+  have : Nontrivial (M ⊗[K] N) := inferInstance
   have hs : IsSimpleModule (Module.End K (M ⊗[K] N)) (M ⊗[K] N) := inferInstance
   refine isSimpleModule_iff_toSpanSingleton_surjective.2 ⟨this, fun v hv w ↦ ?_⟩
   obtain ⟨φ, hφ⟩ := (isSimpleModule_iff_toSpanSingleton_surjective.1 hs).2 v hv w
