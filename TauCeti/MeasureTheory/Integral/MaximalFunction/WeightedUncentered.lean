@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
+public import TauCeti.MeasureTheory.Function.Lorentz
 public import TauCeti.MeasureTheory.Integral.UncenteredMaximalFunction
 -- `TauCeti.MeasureTheory.Covering.FiniteVitali` is imported privately: it supplies the selection
 -- `TauCeti.exists_disjoint_subfamily_covering_enlargement_ball_finset`, used only in a proof.
@@ -41,7 +42,11 @@ combined by Marcinkiewicz interpolation into the weighted strong-type `(p, p)` b
   `t * ∫⁻ x in {x | t < M_u f x}, w x ∂μ ≤ 3 ^ n * ∫⁻ x, ‖f x‖ₑ * M_u w x ∂μ`.
 
   The weight `w = 1` gives the unweighted bound `t * μ {t < M_u f} ≤ 3 ^ n * ∫⁻ ‖f‖ₑ`
-  (`TauCeti.mul_measure_lt_uncenteredMaximalFunction_le`).
+  (`TauCeti.mul_measure_lt_uncenteredMaximalFunction_le`). Taking the supremum over `t` gives
+  the same bound in norm form, `‖M_u f‖_{L^{1,∞}(w)} ≤ 3 ^ n ‖f‖_{L¹(M_u w)}` for the weak `L¹`
+  norm `TauCeti.eLorentzNorm f 1 ∞`
+  (`TauCeti.eLorentzNorm_uncenteredMaximalFunction_withDensity_le`, and
+  `TauCeti.eLorentzNorm_uncenteredMaximalFunction_le` for `w = 1`).
 * **Type `(∞, ∞)`** (`TauCeti.eLpNormEssSup_uncenteredMaximalFunction_withDensity_le`): for a
   measure `μ` on a proper metric space that is finite on compact sets, the essential supremum of
   `M_u f` for `μ.withDensity w` is at most that of `f` for `μ.withDensity (M_u w)`, with
@@ -56,6 +61,11 @@ combined by Marcinkiewicz interpolation into the weighted strong-type `(p, p)` b
 * **Convergence** (`TauCeti.tendstoInMeasure_toReal_uncenteredMaximalFunction`,
   `TauCeti.exists_seq_tendsto_ae_uncenteredMaximalFunction`): if `h n → 0` in `Lᵖ`, `1 ≤ p < ∞`,
   then `M_u (h n) → 0` in measure, and almost everywhere along a subsequence.
+
+On `ℝⁿ = ι → ℝ` with its sup norm, whose balls are the open axis-parallel cubes and whose
+dimension is `Fintype.card ι`, `M_u` is the uncentred cube maximal function. The three weighted
+bounds are then the weighted cube maximal inequalities of Fefferman and Stein, with constants
+`3 ^ n` from `L¹(M_u w)` to weak `L¹(w)`, `3 ^ (n / p) p'` on `Lᵖ` and `1` on `L^∞`.
 
 The weak-type constant `3 ^ n` comes from the exact Vitali selection for finite families of balls
 (`TauCeti.exists_disjoint_subfamily_covering_enlargement_ball_finset`). The superlevel set
@@ -113,6 +123,14 @@ private theorem withDensity_eq_zero_or_absolutelyContinuous [OpensMeasurableSpac
     right
     exact withDensity_absolutelyContinuous' (measurable_uncenteredMaximalFunction μ w).aemeasurable
       (.of_forall hzero)
+
+/-- The constant weight `1` has uncentred maximal function at most `1`, so the input measure
+`μ.withDensity (M_u 1)` of the weighted bounds is at most `μ`. -/
+private theorem withDensity_uncenteredMaximalFunction_one_le :
+    μ.withDensity (uncenteredMaximalFunction μ (1 : X → ℝ≥0∞)) ≤ μ :=
+  (withDensity_mono (.of_forall fun x =>
+    (uncenteredMaximalFunction_const_le μ (1 : ℝ≥0∞) x).trans_eq (eNorm_eq_self 1))).trans_eq
+    withDensity_one
 
 /-- **The weighted `L^∞` bound for the uncentred maximal function**, with constant `1`: for every
 weight `w`, the essential supremum of `M_u f` with respect to `μ.withDensity w` is at most that of
@@ -388,8 +406,48 @@ theorem eLpNorm_uncenteredMaximalFunction_le (f : E → F) {p : ℝ≥0∞} (hp 
   rw [withDensity_one] at h
   refine h.trans ?_
   gcongr
-  refine (withDensity_mono (.of_forall fun x => ?_)).trans_eq withDensity_one
-  exact (uncenteredMaximalFunction_const_le μ (1 : ℝ≥0∞) x).trans_eq (eNorm_eq_self 1)
+  exact withDensity_uncenteredMaximalFunction_one_le
+
+/-! ### The weighted weak-type `(1, 1)` bound in weak `L¹` -/
+
+/-- **The weighted weak-type `(1, 1)` inequality for the uncentred maximal function, in weak
+`L¹`**, with the constant `3 ^ n` in dimension `n`: for every weight `w`, the weak `L¹(w)` norm of
+`M_u f` is at most `3 ^ n` times the `L¹(M_u w)` norm of `f`,
+
+`‖M_u f‖_{L^{1,∞}(w)} ≤ 3 ^ n ‖f‖_{L¹(M_u w)}`.
+
+No hypothesis is needed on `f` or on `w`. -/
+theorem eLorentzNorm_uncenteredMaximalFunction_withDensity_le (f : E → F) (w : E → ℝ≥0∞) :
+    eLorentzNorm (uncenteredMaximalFunction μ f) 1 ∞ (μ.withDensity w) ≤
+      3 ^ finrank ℝ E * eLpNorm f 1 (μ.withDensity (uncenteredMaximalFunction μ w)) := by
+  -- If `f ∉ L¹(M_u w)`, the right-hand side is infinite; otherwise `f` is a.e. strongly measurable
+  -- for `M_u w`, and its `L¹(M_u w)` norm is the integral of `‖f‖ₑ * M_u w`.
+  by_cases hfin : eLpNorm f 1 (μ.withDensity (uncenteredMaximalFunction μ w)) = ∞
+  · rw [hfin, ENNReal.mul_top (by positivity)]
+    exact le_top
+  have hf := aestronglyMeasurable_of_eLpNorm_ne_top hfin
+  rw [eLorentzNorm_top_eq_iSup_mul_measure_rpow
+      (measurable_uncenteredMaximalFunction μ f).aestronglyMeasurable one_ne_zero
+      ENNReal.one_ne_top, eLpNorm_one_eq_lintegral_eNorm hf,
+    lintegral_withDensity_eq_lintegral_mul₀'
+      (measurable_uncenteredMaximalFunction μ w).aemeasurable hf.eNorm]
+  refine iSup_le fun t => ?_
+  simp only [inv_one, ENNReal.toReal_one, ENNReal.rpow_one, eNorm_eq_self]
+  rw [withDensity_apply' w]
+  simpa only [Pi.mul_apply, mul_comm] using mul_setLIntegral_lt_uncenteredMaximalFunction_le μ f w t
+
+variable (μ) in
+/-- **The weak-type `(1, 1)` inequality for the uncentred maximal function, in weak `L¹`**, with
+constant `3 ^ n` in dimension `n`: `‖M_u f‖_{L^{1,∞}} ≤ 3 ^ n ‖f‖_{L¹}`. This is the weight
+`w = 1` in `TauCeti.eLorentzNorm_uncenteredMaximalFunction_withDensity_le`, whose maximal function
+is at most `1`. -/
+theorem eLorentzNorm_uncenteredMaximalFunction_le (f : E → F) :
+    eLorentzNorm (uncenteredMaximalFunction μ f) 1 ∞ μ ≤ 3 ^ finrank ℝ E * eLpNorm f 1 μ := by
+  have h := eLorentzNorm_uncenteredMaximalFunction_withDensity_le (μ := μ) f 1
+  rw [withDensity_one] at h
+  refine h.trans ?_
+  gcongr
+  exact withDensity_uncenteredMaximalFunction_one_le
 
 /-! ### Maximal functions of `Lᵖ`-convergent sequences -/
 
