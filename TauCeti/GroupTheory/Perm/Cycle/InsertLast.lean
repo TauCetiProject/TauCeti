@@ -9,6 +9,7 @@ public import Mathlib.Dynamics.PeriodicPts.Defs
 public import Mathlib.GroupTheory.Perm.Cycle.Factors
 public import TauCeti.GroupTheory.Perm.ComputedCycleType
 import Mathlib.Dynamics.PeriodicPts.Lemmas
+import TauCeti.GroupTheory.Perm.Cycle.PeriodicOrbit
 
 /-!
 # Cycles of a permutation with a last point inserted
@@ -22,9 +23,6 @@ minima of `τ` and `σ` in both cases.
 
 ## Main declarations
 
-* `Equiv.Perm.exists_minimalPeriod_eq_succ`,
-  `Equiv.Perm.pow_apply_ne_self_of_pos_of_lt_minimalPeriod`: under a permutation of a finite
-  type every point has positive minimal period, and does not return to itself before it.
 * `Equiv.Perm.pow_apply_castSucc_of_forall`, `Equiv.Perm.minimalPeriod_castSucc_of_forall`,
   `Equiv.Perm.sameCycle_castSucc_iff_of_forall`: if `τ` follows `σ` along the orbit of `i`, the
   orbit, minimal period and cycle of `i.castSucc` under `τ` are those of `i` under `σ`.
@@ -42,18 +40,6 @@ public section
 open Equiv Function
 
 namespace Equiv.Perm
-
-/-- The minimal period of a point under a permutation of a finite type is a successor. -/
-theorem exists_minimalPeriod_eq_succ {α : Type*} [Finite α] (σ : Perm α) (i : α) :
-    ∃ p, minimalPeriod σ i = p + 1 :=
-  Nat.exists_eq_add_one_of_ne_zero
-    (minimalPeriod_pos_of_mem_periodicPts (σ.injective.mem_periodicPts i)).ne'
-
-/-- Under a permutation, a point does not return to itself before its minimal period. -/
-theorem pow_apply_ne_self_of_pos_of_lt_minimalPeriod {α : Type*} {σ : Perm α} {i : α}
-    {j : ℕ} (hj : j ≠ 0) (hjp : j < minimalPeriod σ i) : (σ ^ j) i ≠ i := fun h ↦
-  not_isPeriodicPt_of_pos_of_lt_minimalPeriod hj hjp <| by
-    rwa [IsPeriodicPt, IsFixedPt, iterate_eq_pow]
 
 variable {n : ℕ} {σ : Perm (Fin n)} {τ : Perm (Fin (n + 1))} {k : Fin n}
 
