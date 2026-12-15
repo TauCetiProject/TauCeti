@@ -445,7 +445,7 @@ theorem hasSum_continuationFunction_qExpansion
     HasSum
       (fun n ↦ (τ : ℂ) ^ i * ((qExpansion width h).coeff n * Function.Periodic.qParam width τ ^ n))
       (continuationFunction h i τ) := by
-  letI : Fact (IsCusp OnePoint.infty Γ) :=
+  let : Fact (IsCusp OnePoint.infty Γ) :=
     ⟨Γ.isCusp_of_mem_strictPeriods hwidth hΓ⟩
   have hsum := ModularForm.hasSum_qExpansion (f := h) hwidth hΓ τ
   simpa [continuationFunction, mul_assoc] using hsum.mul_left ((τ : ℂ) ^ i)
@@ -455,7 +455,7 @@ theorem tendstoLocallyUniformly_qExpansionPartialSum
     (h : ModularForm Γ (k : ℤ)) (width : ℝ) (hwidth : 0 < width)
     (hΓ : width ∈ Γ.strictPeriods) :
     TendstoLocallyUniformly (qExpansionPartialSum width h) h Filter.atTop := by
-  letI : Fact (IsCusp OnePoint.infty Γ) :=
+  let : Fact (IsCusp OnePoint.infty Γ) :=
     ⟨Γ.isCusp_of_mem_strictPeriods hwidth hΓ⟩
   have hsum : ∀ τ : ℍ, HasSum (fun n ↦ (qExpansion width h).coeff n •
         Function.Periodic.qParam width τ ^ n) (h τ) := by
@@ -505,10 +505,10 @@ theorem tendstoLocallyUniformly_continuationFunction_qExpansion
     ((fun τ : ℍ ↦ (τ : ℂ) ^ i) * fun τ ↦ h τ) Filter.atTop
   exact hpoly.mul₀ hfourier (by fun_prop) (ModularFormClass.continuous h)
 /-- One logarithmic Fourier term, restricted to a compact set of upper-half-plane points. -/
-def continuationQExpansionTerm {Γ : Subgroup SL(2, ℤ)} {k : ℤ} (width : ℝ)
+@[expose] def continuationQExpansionTerm {Γ : Subgroup SL(2, ℤ)} {k : ℤ} (width : ℝ)
     (h : ModularForm Γ k) (i : ℕ) (K : Set ℍ) (n : ℕ) : C(K, ℂ) :=
-  ⟨fun τ ↦ (τ.1 : ℂ) ^ i * ((qExpansion width h).coeff n *
-    Function.Periodic.qParam width τ.1 ^ n), by fun_prop⟩
+  ⟨fun τ ↦ (τ.val : ℂ) ^ i * ((qExpansion width h).coeff n *
+    Function.Periodic.qParam width τ.val ^ n), by fun_prop⟩
 /-- The logarithmic Fourier series converges normally on every compact subset of the upper
 half-plane: the sum of the termwise supremum norms is finite.
 The empty compact set is included. -/
@@ -516,14 +516,14 @@ theorem summable_norm_continuationQExpansionTerm {Γ : Subgroup SL(2, ℤ)} {k :
     (h : ModularForm Γ k) (width : ℝ) (hwidth : 0 < width)
     (hΓ : width ∈ Γ.strictPeriods) (i : ℕ) (K : Set ℍ) [CompactSpace K] :
     Summable (fun n ↦ ‖continuationQExpansionTerm width h i K n‖) := by
-  letI : Fact (IsCusp OnePoint.infty Γ) :=
+  let : Fact (IsCusp OnePoint.infty Γ) :=
     ⟨Γ.isCusp_of_mem_strictPeriods hwidth hΓ⟩
-  let q : C(K, ℂ) := ⟨fun τ ↦ Function.Periodic.qParam width τ.1, by fun_prop⟩
-  let poly : C(K, ℂ) := ⟨fun τ ↦ (τ.1 : ℂ) ^ i, by fun_prop⟩
-  let r : ℝ≥0 := ‖q‖₊
+  let q : C(K, ℂ) := ⟨fun τ ↦ Function.Periodic.qParam width τ.val, by fun_prop⟩
+  let poly : C(K, ℂ) := ⟨fun τ ↦ (τ.val : ℂ) ^ i, by fun_prop⟩
+  let r : NNReal := ‖q‖₊
   have hq : ‖q‖ < 1 := (q.norm_lt_iff zero_lt_one).mpr fun τ ↦
-    Function.Periodic.norm_qParam_lt_one hwidth τ.1.im_pos
-  have hr : (r : ℝ≥0∞) < 1 := by exact_mod_cast hq
+    Function.Periodic.norm_qParam_lt_one hwidth τ.val.im_pos
+  have hr : (r : ENNReal) < 1 := by exact_mod_cast hq
   have hp : 1 ≤ (qExpansionFormalMultilinearSeries width h).radius :=
     UpperHalfPlane.qExpansionFormalMultilinearSeries_radius hwidth
       (SlashInvariantFormClass.periodic_comp_ofComplex h hΓ)
@@ -535,7 +535,7 @@ theorem summable_norm_continuationQExpansionTerm {Γ : Subgroup SL(2, ℤ)} {k :
     (hs.mul_left ‖poly‖)
   apply (ContinuousMap.norm_le _ (by positivity)).mpr
   intro τ
-  change ‖(τ.1 : ℂ) ^ i * ((qExpansion width h).coeff n * q τ ^ n)‖ ≤
+  change ‖(τ.val : ℂ) ^ i * ((qExpansion width h).coeff n * q τ ^ n)‖ ≤
     ‖poly‖ * (‖(qExpansion width h).coeff n‖ * (r : ℝ) ^ n)
   simp only [norm_mul, norm_pow]
   gcongr
@@ -1114,7 +1114,7 @@ theorem zero_is_apparentSingularity {Γ : Subgroup SL(2, ℤ)} (k : ℕ)
       apply hh
       apply DFunLike.ext
       intro z
-      simpa [ordinaryLift, ofComplex_apply] using heq z z.im_pos
+      simpa [ordinaryLift, ofComplex_apply] using heq z.im_pos
     have hne := (ha (τ : ℂ) τ.im_pos).eventually_eq_zero_or_eventually_ne_zero.resolve_left hnot
     rw [eventually_nhdsWithin_iff] at hne
     have hball : ∀ᶠ z in 𝓝 (τ : ℂ),
@@ -1122,7 +1122,7 @@ theorem zero_is_apparentSingularity {Γ : Subgroup SL(2, ℤ)} (k : ℕ)
       filter_upwards [isOpen_upperHalfPlaneSet.mem_nhds τ.im_pos, hne] with z him hz
       exact ⟨him, hz⟩
     obtain ⟨ε, hε, hεball⟩ := Metric.eventually_nhds_iff.mp hball
-    exact ⟨ε, hε, fun z hz ↦ (hεball z hz).1, fun z hz ↦ (hεball z hz).2⟩
+    exact ⟨ε, hε, fun _ hz ↦ (hεball hz).1, fun _ hz ↦ (hεball hz).2⟩
   · intro s hs hsc hsne hupper hnonzero y hy hLy
     exact existsUnique_continuationCombination_of_isSolution k h hs hsc hsne
       hupper hnonzero y hy hLy

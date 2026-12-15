@@ -42,7 +42,7 @@ theorem continuationMatrix_apply (k : ℕ) (γ : SL(2, ℤ)) (i j : Fin (k + 1))
     continuationMatrix k γ i j = ((C (γ 0 0 : ℂ) * X + C (γ 0 1 : ℂ)) ^ (i : ℕ) *
         (C (γ 1 0 : ℂ) * X + C (γ 1 1 : ℂ)) ^ (k - (i : ℕ))).coeff j := rfl
 /-- The actual component `τ^i h(τ)` attached to a function on the upper half-plane. -/
-def continuationFunction (h : ℍ → ℂ) (i : ℕ) : ℍ → ℂ := fun τ ↦ (τ : ℂ) ^ i * h τ
+@[expose] def continuationFunction (h : ℍ → ℂ) (i : ℕ) : ℍ → ℂ := fun τ ↦ (τ : ℂ) ^ i * h τ
 /-- Evaluation of a polynomial row gives its defining two linear factors. -/
 theorem eval_polynomialRow (k : ℕ) (γ : SL(2, ℤ)) (i : Fin (k + 1)) (z : ℂ) :
     (polynomialRow k γ i).eval z = ((γ 0 0 : ℂ) * z + (γ 0 1 : ℂ)) ^ (i : ℕ) *
