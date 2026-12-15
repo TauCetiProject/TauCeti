@@ -214,4 +214,22 @@ example [Field R] [LinearOrder R] [IsStrictOrderedRing R] :
     (c := fun k ↦ if k = 1 then 1 else if k = 2 then 2 else 0) (by simp) (hπ _).ne'
   simp [prod_range_succ] at hcyc
 
+/-- The matrix `!![-1, 1; 0, 0]` satisfies the cycle condition but has no positive weights that
+satisfy detailed balance: it is not an irreducible generator, since `1` does not lead to `0`. -/
+example [Field R] [LinearOrder R] [IsStrictOrderedRing R] (B : Matrix (Fin 2) (Fin 2) R)
+    (hB : B = !![-1, 1; 0, 0]) :
+    (∀ (n : ℕ) (c : ℕ → Fin 2), c n = c 0 →
+      ∏ k ∈ range n, B (c k) (c (k + 1)) = ∏ k ∈ range n, B (c (k + 1)) (c k)) ∧
+    ¬∃ π : Fin 2 → R, (∀ i, 0 < π i) ∧ B.HasDetailedBalance π := by
+  subst hB
+  refine ⟨fun n c hc ↦ ?_, fun ⟨π, hπ, h⟩ ↦ by
+    simpa [(hπ 0).ne'] using hasDetailedBalance_iff.1 h 0 1⟩
+  obtain h0 | h0 := (Fin.exists_fin_two (p := fun i ↦ c 0 = i)).1 ⟨_, rfl⟩
+  · have h2 : (!![-1, 1; 0, 0] : Matrix (Fin 2) (Fin 2) R)ᵀ.HasDetailedBalance ![1, 0] := by
+      simp [hasDetailedBalance_iff, Fin.forall_fin_two]
+    simpa only [transpose_apply] using (h2.prod_range_eq_of_cycle hc (by simp [h0])).symm
+  · have h1 : (!![-1, 1; 0, 0] : Matrix (Fin 2) (Fin 2) R).HasDetailedBalance ![0, 1] := by
+      simp [hasDetailedBalance_iff, Fin.forall_fin_two]
+    exact h1.prod_range_eq_of_cycle hc (by simp [h0])
+
 end Matrix
