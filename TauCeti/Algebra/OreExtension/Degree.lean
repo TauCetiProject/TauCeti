@@ -270,6 +270,7 @@ theorem natDegree_C_mul {a : R} {p : OreExtension σ δ} (ha : a ≠ 0) :
     exact mul_ne_zero ha (leadingCoeff_eq_zero.not.mpr hp)
 
 /-- Left multiplication by a constant multiplies the leading coefficient on the left. -/
+@[simp]
 theorem leadingCoeff_C_mul (a : R) (p : OreExtension σ δ) :
     (C a * p).leadingCoeff = a * p.leadingCoeff := by
   by_cases ha : a = 0
