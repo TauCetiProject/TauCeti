@@ -56,12 +56,11 @@ sequence. Its sum over `i = 1, …, n` is twice the number of edges of a graph o
   least `k + 1` vertices.
 * `SimpleGraph.card_filter_adj_le_degree`, `SimpleGraph.card_filter_adj_lt_degree`: a vertex has
   at most its degree many neighbours in a finite set `s`, and fewer when it has a neighbour
-  outside `s`.
+  outside `s`; `SimpleGraph.card_filter_adj_add_card_filter_adj_le_degree` bounds its neighbours
+  in two disjoint finite sets together by its degree.
 * `SimpleGraph.Preconnected.exists_card_filter_adj_lt_of_notMem`: in a preconnected graph whose
   degrees are at most `k`, a nonempty finite set missing some vertex contains a vertex with fewer
-  than `k` neighbours in it; `SimpleGraph.exists_card_filter_adj_add_card_image_lt` is the version
-  relative to a finite set `t` whose deletion leaves a preconnected graph, which also counts the
-  colours on the neighbours in `t`.
+  than `k` neighbours in it.
 * `SimpleGraph.IsRegularOfDegree.two_mul_card_edgeFinset`: a `d`-regular graph on `n` vertices has
   `2 e = n d` edges, so for `d ≥ 2` it has at least as many edges as vertices
   (`SimpleGraph.IsRegularOfDegree.card_le_card_edgeFinset`).
@@ -187,6 +186,16 @@ theorem card_filter_adj_le_degree {V : Type*} {G : SimpleGraph V} [DecidableRel 
   exact card_le_card fun w hw ↦ (G.mem_neighborFinset v w).2 (mem_filter.1 hw).2
 
 open Finset in
+/-- A vertex has at most its degree many neighbours in two disjoint finite sets `r` and `t`
+together. -/
+theorem card_filter_adj_add_card_filter_adj_le_degree {V : Type*} {G : SimpleGraph V}
+    [DecidableRel G.Adj] (v : V) [Fintype (G.neighborSet v)] {r t : Finset V}
+    (hrt : Disjoint r t) : #{z ∈ r | G.Adj v z} + #{z ∈ t | G.Adj v z} ≤ G.degree v := by
+  classical
+  rw [← card_union_of_disjoint (disjoint_filter_filter hrt), ← filter_union]
+  exact card_filter_adj_le_degree v _
+
+open Finset in
 /-- A vertex with a neighbour outside a finite set `s` has fewer than its degree many neighbours
 in `s`. -/
 theorem card_filter_adj_lt_degree {V : Type*} {G : SimpleGraph V} [DecidableRel G.Adj]
@@ -207,28 +216,6 @@ theorem Preconnected.exists_card_filter_adj_lt_of_notMem {V : Type*} {G : Simple
   obtain ⟨a, ha⟩ := hr
   obtain ⟨v, hv, w, hw, hvw⟩ := hG.exists_adj_of_mem_of_notMem (s := (r : Set V)) ha hc
   exact ⟨v, hv, (card_filter_adj_lt_degree hvw hw).trans_le (hk v)⟩
-
-open Finset in
-/-- Let deleting a finite set `t` of vertices leave a preconnected graph whose degrees, in `G`, are
-at most `k`. If a nonempty set `r` disjoint from `t` misses a vertex outside `t`, then some vertex
-of `r` has fewer than `k` neighbours in `r` and colours `f₀` on its neighbours in `t` together. -/
-theorem exists_card_filter_adj_add_card_image_lt {V : Type*} {G : SimpleGraph V}
-    [DecidableRel G.Adj] [G.LocallyFinite] {k : ℕ} {α : Type*} [DecidableEq α] (f₀ : V → α)
-    (hk : ∀ v, G.degree v ≤ k) {t r : Finset V} (hG : (G.induce (t : Set V)ᶜ).Preconnected)
-    (hrt : Disjoint r t) {a b : V} (ha : a ∈ r) (hbt : b ∉ t) (hbr : b ∉ r) :
-    ∃ x ∈ r, #{z ∈ r | G.Adj x z} + #({z ∈ t | G.Adj x z}.image f₀) < k := by
-  classical
-  obtain ⟨x, hx, y, hy, hxy⟩ := hG.exists_adj_of_mem_of_notMem
-    (a := ⟨a, Finset.disjoint_left.1 hrt ha⟩) (b := ⟨b, hbt⟩) (s := {z | z.val ∈ r}) ha hbr
-  have hyt : y.val ∉ r ∪ t := by
-    simpa [not_or] using ⟨hy, y.property⟩
-  refine ⟨x, hx, ?_⟩
-  calc #{z ∈ r | G.Adj x z} + #({z ∈ t | G.Adj x z}.image f₀)
-      ≤ #{z ∈ r ∪ t | G.Adj x z} := by
-        rw [filter_union, card_union_of_disjoint (disjoint_filter_filter hrt)]
-        exact Nat.add_le_add_left card_image_le _
-    _ < G.degree x := card_filter_adj_lt_degree hxy hyt
-    _ ≤ k := hk _
 
 open Finset in
 /-- **The handshake lemma for a regular graph**: a `d`-regular graph on `n` vertices has `e` edges

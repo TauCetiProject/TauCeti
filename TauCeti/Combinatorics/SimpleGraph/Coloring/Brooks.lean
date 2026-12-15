@@ -85,13 +85,10 @@ theorem colorable_of_adj_of_adj_of_not_adj [Fintype V] [DecidableRel G.Adj]
   set t : Finset V := {u, w}
   -- `v` has the two neighbours `u` and `w` in `t`, so `k ≥ 2`.
   have hvt : #{z ∈ tᶜ | G.Adj v z} + 2 ≤ G.degree v := by
-    rw [← card_neighborFinset_eq_degree, ← card_pair hne, ← card_union_of_disjoint]
-    · refine card_le_card fun z hz ↦ (G.mem_neighborFinset v z).2 ?_
-      rcases mem_union.1 hz with hz | hz
-      · exact (mem_filter.1 hz).2
-      · rcases mem_insert.1 hz with rfl | hz
-        exacts [hvu, (mem_singleton.1 hz) ▸ hvw]
-    · exact Finset.disjoint_left.2 fun z hz hzt ↦ (mem_compl.1 (mem_filter.1 hz).1) hzt
+    have ht : {z ∈ t | G.Adj v z} = t := filter_true_of_mem <| by simp [t, hvu, hvw]
+    have hcard : #t = 2 := card_pair hne
+    simpa [ht, hcard] using
+      card_filter_adj_add_card_filter_adj_le_degree (G := G) v (disjoint_compl_left (a := t))
   have hk0 : 0 < k := by
     have := hk v
     omega
@@ -111,7 +108,10 @@ theorem colorable_of_adj_of_adj_of_not_adj [Fintype V] [DecidableRel G.Adj]
       obtain rfl : r = tᶜ := subset_antisymm hrs hb
       refine ⟨v, by simpa [t, not_or] using ⟨hvu.ne, hvw.ne⟩, ?_⟩
       have : #({z ∈ t | G.Adj v z}.image f₀) ≤ 1 :=
-        card_le_one.2 fun _ ha _ hb ↦ by simp_all [f₀]
+        card_le_one.2 fun _ ha _ hb ↦ by
+          obtain ⟨_, -, rfl⟩ := mem_image.1 ha
+          obtain ⟨_, -, rfl⟩ := mem_image.1 hb
+          rfl
       have := hk v
       omega
   -- Give `u` and `w` the colour `0`, and colour the other vertices greedily.
