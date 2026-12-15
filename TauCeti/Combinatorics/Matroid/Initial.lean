@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.Matroid.IndepAxioms
+public import Mathlib.Combinatorics.Matroid.Loop
 public import TauCeti.Combinatorics.Matroid.MaxWeightBase
 
 /-!
@@ -20,8 +21,13 @@ It therefore gives exchange for the maximizing family, which defines the initial
 Adding a constant to all weights preserves this matroid. Its rank equals the original rank;
 its independent sets are precisely the subsets of maximizing bases.
 
+The Bergman fan `M.bergmanFan R` is the set of weights `w : α → R` whose initial matroid is
+loopless: every element of the ground set lies in some maximizing base
+(`Matroid.mem_bergmanFan_iff`).
+
 This is the initial matroid used in D. Jensen, M. Kutler and J. Usatine,
-*The motivic zeta functions of a matroid*, arXiv:1910.01291v1, Definition 2.5.
+*The motivic zeta functions of a matroid*, arXiv:1910.01291v1, Definition 2.5; the Bergman fan is
+among Definitions 2.5–2.8 there.
 The maximum-weight-base predicate and optimality criteria are supplied by
 `Matroid.IsMaxWeightBase`.
 -/
@@ -105,5 +111,29 @@ theorem IsLoop.initial (he : M.IsLoop e) (w : α → R) : (M.initial w).IsLoop e
   simp
 
 end Initial
+
+section BergmanFan
+
+variable (R) [AddCommMonoid R] [LinearOrder R] [IsOrderedCancelAddMonoid R]
+
+/-- The Bergman fan of a matroid `M`: the weights `w : α → R` whose initial matroid `M_w` is
+loopless. -/
+def bergmanFan (M : Matroid α) [M.Finite] : Set (α → R) :=
+  {w | (M.initial w).Loopless}
+
+theorem bergmanFan_def (M : Matroid α) [M.Finite] :
+    M.bergmanFan R = {w | (M.initial w).Loopless} := (rfl)
+
+variable {R} [M.Finite]
+
+/-- A weight lies in the Bergman fan exactly when every element of the ground set lies in some
+base of maximum weight. -/
+theorem mem_bergmanFan_iff {w : α → R} :
+    w ∈ M.bergmanFan R ↔ ∀ e ∈ M.E, ∃ B, M.IsMaxWeightBase w B ∧ e ∈ B := by
+  simp only [bergmanFan_def, mem_ofPred_eq, loopless_iff_forall_not_isLoop, initial_ground,
+    initial_isLoop_iff, not_and, not_forall, not_not]
+  exact forall₂_congr fun e he ↦ by simp [he]
+
+end BergmanFan
 
 end Matroid
