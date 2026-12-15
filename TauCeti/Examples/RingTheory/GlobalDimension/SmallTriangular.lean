@@ -14,25 +14,29 @@ import TauCeti.RingTheory.Idempotents.Projective
 /-!
 # Tests: Small's triangular ring
 
-Let `D` be a commutative ring contained in a field `K` (an `Algebra D K` with injective structure
-map). **Small's triangular ring** `TauCeti.SmallTriangular D K` is the ring `[[D, K], [0, K]]` of
-upper triangular `2 × 2` matrices over `K` whose top left entry lies in `D`. For `D = ℤ` and
+Let `D` be a commutative ring with a ring map to a field `K` (an `Algebra D K`), typically a
+subring of `K`. **Small's triangular ring** `TauCeti.SmallTriangular D K` is the ring
+`[[D, K], [0, K]]` of upper triangular `2 × 2` matrices over `K` whose top left entry lies in the
+image of `D`. For `D = ℤ` and
 `K = ℚ` it is L. Small's example `[[ℤ, ℚ], [0, ℚ]]` of a ring whose left and right global
 dimensions differ.
 
-Right modules over the ring are modules over its opposite ring. When `D` is a principal ideal
-domain that is not a field, this file proves:
+Right modules over the ring are modules over its opposite ring. This file proves:
 
-* every right ideal is projective (`TauCeti.SmallTriangular.projective_rightIdeal`), so the right
-  global dimension is `1` (`TauCeti.SmallTriangular.globalDimension_mulOpposite_eq_one`): the ring
-  is right hereditary;
-* the ring is not von Neumann regular, and its weak global dimension is `1`
-  (`TauCeti.SmallTriangular.weakGlobalDimension_eq_one`);
+* the ring is never von Neumann regular
+  (`TauCeti.SmallTriangular.not_isVonNeumannRegularRing`);
+* when `D` is a principal ideal ring, every right ideal is projective
+  (`Submodule.projective_smallTriangular_rightIdeal`), so the right global dimension is `1`
+  (`TauCeti.SmallTriangular.globalDimension_mulOpposite_eq_one`): the ring is right hereditary.
+  Its weak global dimension is `1` (`TauCeti.SmallTriangular.weakGlobalDimension_eq_one`), and it
+  is right Noetherian (`TauCeti.SmallTriangular.isNoetherianRing_mulOpposite`).
+
+When moreover `D` is not a field (with `algebraMap D K` injective):
+
 * the left ideal `[[0, K], [0, 0]]` is not projective
   (`TauCeti.SmallTriangular.not_projective_topRightIdeal`), so the left global dimension exceeds
   `1` (`TauCeti.SmallTriangular.one_lt_globalDimension`): the ring is not left hereditary;
-* the ring is right Noetherian (`TauCeti.SmallTriangular.isNoetherianRing_mulOpposite`) but not
-  left Noetherian (`TauCeti.SmallTriangular.not_isNoetherianRing`).
+* the ring is not left Noetherian (`TauCeti.SmallTriangular.not_isNoetherianRing`).
 
 So the equality of the global and weak global dimensions holds on the right, as it must over a
 right Noetherian ring (`TauCeti.globalDimension_eq_weakGlobalDimension`, Auslander's theorem), and
@@ -45,8 +49,8 @@ Write `e₀ = [[1, 0], [0, 0]]`, `e₁ = [[0, 0], [0, 1]]` and `u = [[0, 1], [0,
 `I` containing an element with nonzero bottom right entry contains an idempotent `g` with
 `e₁ g = e₁`, and `x ↦ (x - g x, g x)` splits `I` into `g T` and the right ideal `N` of elements of
 `I` with vanishing bottom right entry. The top left entries of `N` form an ideal `(d)` of `D`. If
-`d = 0`, then `N` is `0` or `u T ≅ e₁ T`; otherwise `N = [[d, 0], [0, 0]] T ≅ e₀ T`. These are
-all projective.
+`d` maps to `0` in `K`, then `N` is `0` or `u T ≅ e₁ T`; otherwise `N = [[d, 0], [0, 0]] T ≅ e₀ T`.
+These are all projective.
 
 The left ideal `L = [[0, K], [0, 0]]` is the module `K` with `T` acting through its top left entry.
 Since `K` is divisible by the nonzero elements of `D`, every `T`-linear map `L → T` has values with
@@ -89,6 +93,13 @@ def smallTriangularSubring : Subring (Matrix (Fin 2) (Fin 2) K) where
   neg_mem' := by
     rintro x ⟨hx, a, ha⟩
     exact ⟨by simp [hx], -a, by simp [ha]⟩
+
+/-- Membership in `TauCeti.smallTriangularSubring`: the bottom left entry vanishes and the top left
+entry lies in the image of `D`. -/
+@[simp]
+theorem mem_smallTriangularSubring {x : Matrix (Fin 2) (Fin 2) K} :
+    x ∈ smallTriangularSubring D K ↔ x 1 0 = 0 ∧ x 0 0 ∈ (algebraMap D K).range :=
+  Iff.rfl
 
 /-- **Small's triangular ring** `[[D, K], [0, K]]`: the upper triangular `2 × 2` matrices over
 the field `K` whose top left entry lies in the image of `D`. For `D = ℤ` and `K = ℚ` it is right
@@ -168,33 +179,6 @@ theorem mk_val_one_one (a : D) (b c : K) : (mk a b c).val 1 1 = c := by
 
 section RightIdeal
 
-/-- If left multiplication by `c` is injective on the right ideal `g T` of an idempotent `g`,
-then the right ideal `c g T` is projective, being isomorphic to `g T`. -/
-private theorem projective_span_mul {c g : SmallTriangular D K} (hg : IsIdempotentElem g)
-    (hc : ∀ y, c * (g * y) = 0 → g * y = 0) :
-    Module.Projective (SmallTriangular D K)ᵐᵒᵖ (span (SmallTriangular D K)ᵐᵒᵖ {c * g}) := by
-  let e := opLinearEquiv (SmallTriangular D K)ᵐᵒᵖ (M := SmallTriangular D K)
-  -- The right ideal `g T` is the principal left ideal of `op g` in the opposite ring.
-  have hop : IsIdempotentElem (op g) := by
-    rw [IsIdempotentElem, ← op_mul, hg.eq]
-  have : Module.Projective (SmallTriangular D K)ᵐᵒᵖ (span (SmallTriangular D K)ᵐᵒᵖ {g}) := by
-    have := hop.projective_span_singleton
-    have h : Ideal.span {op g} = (span (SmallTriangular D K)ᵐᵒᵖ {g}).map e.toLinearMap := by
-      rw [map_span, Set.image_singleton]
-      rfl
-    exact .of_equiv' ((LinearEquiv.ofEq _ _ h).trans (e.submoduleMap _).symm)
-  -- Left multiplication by `c` maps `g T` isomorphically onto `c g T`.
-  let f := (LinearMap.mulLeft (SmallTriangular D K)ᵐᵒᵖ c).comp
-    (span (SmallTriangular D K)ᵐᵒᵖ {g}).subtype
-  have hf : Function.Injective f := by
-    refine (injective_iff_map_eq_zero f).2 fun ⟨y, hy⟩ h ↦ ?_
-    obtain ⟨a, rfl⟩ := mem_span_singleton.1 hy
-    exact Subtype.ext (hc a.unop h)
-  have hrange : LinearMap.range f = span (SmallTriangular D K)ᵐᵒᵖ {c * g} := by
-    rw [LinearMap.range_comp, range_subtype, map_span, Set.image_singleton,
-      LinearMap.mulLeft_apply]
-  exact .of_equiv' ((LinearEquiv.ofInjective f hf).trans (LinearEquiv.ofEq _ _ hrange))
-
 /-- The right ideal of elements with vanishing bottom right entry. -/
 private def rowZero : Submodule (SmallTriangular D K)ᵐᵒᵖ (SmallTriangular D K) where
   carrier := {x | x.val 1 1 = 0}
@@ -215,8 +199,8 @@ private theorem exists_isIdempotentElem_sub_mul_mem
   · obtain ⟨x, hx, hx1⟩ := h
     -- `g = x [[0, 0], [0, x₁₁⁻¹]]` has bottom right entry `1`.
     have hgI (y : SmallTriangular D K) : x * mk 0 0 (x.val 1 1)⁻¹ * y ∈ I := by
-      rw [mul_assoc]
-      exact I.smul_mem (op _) hx
+      rw [mul_assoc, ← op_smul_eq_mul]
+      exact I.smul_mem _ hx
     generalize hg : x * mk 0 0 (x.val 1 1)⁻¹ = g at hgI
     have h00 : g.val 0 0 = 0 := by simp [← hg]
     have h11 : g.val 1 1 = 1 := by simp [← hg, hx1]
@@ -240,34 +224,27 @@ private theorem exists_val_zero_zero_dvd [IsPrincipalIdealRing D]
       zero_mem' := ⟨0, N.zero_mem, by simp⟩
       smul_mem' := by
         rintro r a ⟨x, hx, hxa⟩
-        refine ⟨x * mk r 0 0, N.smul_mem (op (mk r 0 0)) hx, ?_⟩
+        refine ⟨x * mk r 0 0, by rw [← op_smul_eq_mul]; exact N.smul_mem _ hx, ?_⟩
         simp [hxa, mul_comm] }
-  obtain ⟨d, hd⟩ := Submodule.IsPrincipal.principal J
-  refine ⟨d, (show d ∈ J by rw [hd]; exact mem_span_singleton_self d), fun x hx ↦ ?_⟩
+  refine ⟨IsPrincipal.generator J, IsPrincipal.generator_mem J, fun x hx ↦ ?_⟩
   obtain ⟨a, ha⟩ := exists_algebraMap_eq_val_zero_zero x
-  have : a ∈ J := ⟨x, hx, ha.symm⟩
-  rw [hd, mem_span_singleton] at this
-  obtain ⟨r, rfl⟩ := this
+  obtain ⟨r, rfl⟩ := (IsPrincipal.mem_iff_eq_smul_generator J).1 ⟨x, hx, ha.symm⟩
   exact ⟨r, ha.symm⟩
-
-variable [FaithfulSMul D K]
 
 /-- A right ideal whose elements have vanishing bottom right entry is `0`, the right ideal
 `[[0, K], [0, 0]]` generated by `u`, or the right ideal `[[(d), K], [0, 0]]` generated by
-`[[d, 0], [0, 0]]` for some nonzero `d`. -/
+`[[d, 0], [0, 0]]` for some `d` with nonzero image in `K`. -/
 private theorem eq_bot_or_eq_span_of_val_one_one_eq_zero [IsPrincipalIdealRing D]
     (N : Submodule (SmallTriangular D K)ᵐᵒᵖ (SmallTriangular D K))
     (hN : ∀ x ∈ N, x.val 1 1 = 0) :
     N = ⊥ ∨ N = span (SmallTriangular D K)ᵐᵒᵖ {mk 0 1 0} ∨
-      ∃ d : D, d ≠ 0 ∧ N = span (SmallTriangular D K)ᵐᵒᵖ {mk d 0 0} := by
-  have hinj := FaithfulSMul.algebraMap_injective D K
+      ∃ d : D, algebraMap D K d ≠ 0 ∧ N = span (SmallTriangular D K)ᵐᵒᵖ {mk d 0 0} := by
   obtain ⟨d, ⟨x, hx, hxd⟩, hJ⟩ := exists_val_zero_zero_dvd N
-  by_cases hd0 : d = 0
+  by_cases hd' : algebraMap D K d = 0
   · -- All elements of `N` lie in `[[0, K], [0, 0]]`.
-    subst hd0
     have h00 (x) (hx : x ∈ N) : x.val 0 0 = 0 := by
       obtain ⟨r, hr⟩ := hJ x hx
-      simpa using hr
+      simpa [hd'] using hr
     rcases eq_or_ne N ⊥ with h | h
     · exact Or.inl h
     refine Or.inr (Or.inl (le_antisymm (fun y hy ↦ ?_) ?_))
@@ -279,81 +256,88 @@ private theorem eq_bot_or_eq_span_of_val_one_one_eq_zero [IsPrincipalIdealRing D
       have : (mk 0 1 0 : SmallTriangular D K) =
           op (mk 0 0 (x.val 0 1)⁻¹ : SmallTriangular D K) • x := by
         refine ext ?_ ?_ ?_ <;> simp [h00 x hx, hN x hx, h01]
-      rw [span_le, Set.singleton_subset_iff, SetLike.mem_coe, this]
+      rw [span_singleton_le_iff_mem, this]
       exact N.smul_mem _ hx
   · -- `N` is generated by `[[d, 0], [0, 0]]`.
-    have hd' : algebraMap D K d ≠ 0 := (map_ne_zero_iff _ hinj).2 hd0
-    refine Or.inr (Or.inr ⟨d, hd0, le_antisymm (fun y hy ↦ ?_) ?_⟩)
+    refine Or.inr (Or.inr ⟨d, hd', le_antisymm (fun y hy ↦ ?_) ?_⟩)
     · obtain ⟨r, hr⟩ := hJ y hy
       refine mem_span_singleton.2 ⟨op (mk r (y.val 0 1 / algebraMap D K d) 0), ext ?_ ?_ ?_⟩ <;>
         simp [hr, hN y hy, mul_div_cancel₀ _ hd', mul_comm]
     · have : (mk d 0 0 : SmallTriangular D K) = op (mk 1 0 0 : SmallTriangular D K) • x := by
         refine ext ?_ ?_ ?_ <;> simp [hxd]
-      rw [span_le, Set.singleton_subset_iff, SetLike.mem_coe, this]
+      rw [span_singleton_le_iff_mem, this]
       exact N.smul_mem _ hx
 
-/-- **Small's triangular ring is right hereditary**: when `D` is a principal ideal domain, every
+/-- **Small's triangular ring is right hereditary**: when `D` is a principal ideal ring, every
 right ideal is a projective right module. Lam, *Lectures on modules and rings*, (2.33) (a). -/
-theorem projective_rightIdeal [IsPrincipalIdealRing D]
+theorem _root_.Submodule.projective_smallTriangular_rightIdeal [IsPrincipalIdealRing D]
     (I : Submodule (SmallTriangular D K)ᵐᵒᵖ (SmallTriangular D K)) :
     Module.Projective (SmallTriangular D K)ᵐᵒᵖ I := by
-  have hinj := FaithfulSMul.algebraMap_injective D K
   obtain ⟨g, hgI, hg, hsub⟩ := exists_isIdempotentElem_sub_mul_mem I
   -- The right ideal `I ⊓ rowZero` is `0`, `u T ≅ e₁ T` or `[[d, 0], [0, 0]] T ≅ e₀ T`.
   have hN : Module.Projective (SmallTriangular D K)ᵐᵒᵖ ↥(I ⊓ rowZero) := by
-    obtain h | h | ⟨d, hd, h⟩ :=
+    obtain h | h | ⟨d, hd', h⟩ :=
       eq_bot_or_eq_span_of_val_one_one_eq_zero (I ⊓ rowZero) fun x hx ↦ hx.2
     · rw [h]
       infer_instance
-    · have := projective_span_mul (D := D) (K := K) (c := mk 0 1 0) (g := mk 0 0 1)
+    · have hu : (mk 0 1 0 * mk 0 0 1 : SmallTriangular D K) = mk 0 1 0 :=
+        ext (by simp) (by simp) (by simp)
+      have := IsIdempotentElem.projective_mulOpposite_span_mul (R := SmallTriangular D K)
+        (c := mk 0 1 0) (g := mk 0 0 1)
         (ext (by simp) (by simp) (by simp)) fun y hy ↦
           ext (by simp) (by simp) (by simpa using congrArg (·.val 0 1) hy)
-      rwa [show (mk 0 1 0 * mk 0 0 1 : SmallTriangular D K) = mk 0 1 0 from
-        ext (by simp) (by simp) (by simp), ← h] at this
-    · have hd' : algebraMap D K d ≠ 0 := (map_ne_zero_iff _ hinj).2 hd
-      have := projective_span_mul (D := D) (K := K) (c := mk d 0 0) (g := mk 1 0 0)
+      rwa [hu, ← h] at this
+    · have hdd : (mk d 0 0 * mk 1 0 0 : SmallTriangular D K) = mk d 0 0 :=
+        ext (by simp) (by simp) (by simp)
+      have := IsIdempotentElem.projective_mulOpposite_span_mul (R := SmallTriangular D K)
+        (c := mk d 0 0) (g := mk 1 0 0)
         (ext (by simp) (by simp) (by simp)) fun y hy ↦
           ext (by simpa [hd'] using congrArg (·.val 0 0) hy)
             (by simpa [hd'] using congrArg (·.val 0 1) hy) (by simp)
-      rwa [show (mk d 0 0 * mk 1 0 0 : SmallTriangular D K) = mk d 0 0 from
-        ext (by simp) (by simp) (by simp), ← h] at this
+      rwa [hdd, ← h] at this
   have hG : Module.Projective (SmallTriangular D K)ᵐᵒᵖ (span (SmallTriangular D K)ᵐᵒᵖ {g}) := by
-    have := projective_span_mul (c := 1) hg (by simp)
+    have := hg.projective_mulOpposite_span_mul (c := 1) (by simp)
     rwa [one_mul] at this
+  have hgx (x : SmallTriangular D K) : g * x ∈ span (SmallTriangular D K)ᵐᵒᵖ {g} := by
+    rw [← op_smul_eq_mul]
+    exact smul_mem _ _ (mem_span_singleton_self g)
   -- `x ↦ (x - g x, g x)` exhibits `I` as a retract of `(I ⊓ rowZero) × g T`.
   let i : I →ₗ[(SmallTriangular D K)ᵐᵒᵖ] ↥(I ⊓ rowZero) × span (SmallTriangular D K)ᵐᵒᵖ {g} :=
     (((LinearMap.id - LinearMap.mulLeft _ g).comp I.subtype).codRestrict _
-      fun x ↦ hsub x x.property).prod
-      (((LinearMap.mulLeft _ g).comp I.subtype).codRestrict _
-        fun x ↦ mem_span_singleton.2 ⟨op x.val, rfl⟩)
+      fun x ↦ by simpa using hsub x x.property).prod
+      (((LinearMap.mulLeft _ g).comp I.subtype).codRestrict _ fun x ↦ by simpa using hgx x)
   let s : ↥(I ⊓ rowZero) × span (SmallTriangular D K)ᵐᵒᵖ {g} →ₗ[(SmallTriangular D K)ᵐᵒᵖ] I :=
-    (inclusion inf_le_left).coprod (inclusion (span_le.2 (Set.singleton_subset_iff.2 hgI)))
-  exact .of_split i s (LinearMap.ext fun x ↦ Subtype.ext (sub_add_cancel x.val (g * x.val)))
+    (inclusion inf_le_left).coprod (inclusion ((span_singleton_le_iff_mem _ _).2 hgI))
+  refine .of_split i s (LinearMap.ext fun x ↦ Subtype.ext ?_)
+  simp [i, s]
 
-/-- **Small's triangular ring is right Noetherian** when `D` is a principal ideal domain: every
-right ideal is generated by at most two elements. -/
+/-- **Small's triangular ring is right Noetherian** when `D` is a principal ideal ring: every
+right ideal is finitely generated. -/
 theorem isNoetherianRing_mulOpposite [IsPrincipalIdealRing D] :
     IsNoetherianRing (SmallTriangular D K)ᵐᵒᵖ := by
   have : IsNoetherian (SmallTriangular D K)ᵐᵒᵖ (SmallTriangular D K) := by
     refine isNoetherian_def.2 fun I ↦ ?_
     obtain ⟨g, hgI, -, hsub⟩ := exists_isIdempotentElem_sub_mul_mem I
+    have hgx (x : SmallTriangular D K) : g * x ∈ span (SmallTriangular D K)ᵐᵒᵖ {g} := by
+      rw [← op_smul_eq_mul]
+      exact smul_mem _ _ (mem_span_singleton_self g)
     have hN : (I ⊓ rowZero).FG := by
       obtain h | h | ⟨d, -, h⟩ :=
         eq_bot_or_eq_span_of_val_one_one_eq_zero (I ⊓ rowZero) fun x hx ↦ hx.2 <;> rw [h]
       exacts [fg_bot, fg_span_singleton _, fg_span_singleton _]
     have hI : I = (I ⊓ rowZero) ⊔ span (SmallTriangular D K)ᵐᵒᵖ {g} :=
-      le_antisymm (fun x hx ↦ mem_sup.2 ⟨_, hsub x hx, _, mem_span_singleton.2 ⟨op x, rfl⟩,
-        sub_add_cancel _ _⟩) (sup_le inf_le_left (span_le.2 (Set.singleton_subset_iff.2 hgI)))
+      le_antisymm (fun x hx ↦ mem_sup.2 ⟨_, hsub x hx, _, hgx x, sub_add_cancel _ _⟩)
+        (sup_le inf_le_left ((span_singleton_le_iff_mem _ _).2 hgI))
     rw [hI]
     exact hN.sup (fg_span_singleton g)
   exact isNoetherian_of_linearEquiv (opLinearEquiv _)
 
-/-- When `D` is a principal ideal domain, the right global dimension of Small's triangular ring
+/-- When `D` is a principal ideal ring, the right global dimension of Small's triangular ring
 is at most `1`: it is the global dimension of the opposite ring. -/
 theorem globalDimension_mulOpposite_le_one [Small.{v} K] [IsPrincipalIdealRing D] :
     globalDimension.{v} (SmallTriangular D K)ᵐᵒᵖ ≤ 1 := by
   refine (globalDimension_le_one_iff_forall_projective _).2 fun I ↦ ?_
-  have := projective_rightIdeal (D := D) (K := K)
+  have := Submodule.projective_smallTriangular_rightIdeal (D := D) (K := K)
     (Submodule.map (opLinearEquiv (SmallTriangular D K)ᵐᵒᵖ).symm.toLinearMap I)
   exact .of_equiv' ((opLinearEquiv _).symm.submoduleMap I).symm
 
@@ -364,13 +348,16 @@ end RightIdeal
 section LeftIdeal
 
 /-- The ideal `[[0, K], [0, 0]]` of Small's triangular ring: the elements with vanishing diagonal.
-As a left module it is not projective (`TauCeti.SmallTriangular.not_projective_topRightIdeal`). -/
+When `algebraMap D K` is injective and `D` is not a field, it is not projective as a left module
+(`TauCeti.SmallTriangular.not_projective_topRightIdeal`). -/
 def topRightIdeal : Ideal (SmallTriangular D K) where
   carrier := {x | x.val 0 0 = 0 ∧ x.val 1 1 = 0}
   add_mem' {x y} hx hy := by simp_all
   zero_mem' := by simp
   smul_mem' c x hx := by simp_all
 
+/-- Membership in `TauCeti.SmallTriangular.topRightIdeal`: both diagonal entries vanish. -/
+@[simp]
 theorem mem_topRightIdeal {x : SmallTriangular D K} :
     x ∈ topRightIdeal ↔ x.val 0 0 = 0 ∧ x.val 1 1 = 0 :=
   Iff.rfl
@@ -412,16 +399,16 @@ theorem not_projective_topRightIdeal (hD : ¬IsField D) :
   rintro ⟨s, hs⟩
   -- The top right entry, as an additive map on the ideal.
   let E : topRightIdeal (D := D) (K := K) →+ K :=
-    { toFun y := (y : SmallTriangular D K).val 0 1
-      map_zero' := by simp
-      map_add' y z := by simp }
-  have hE (y : topRightIdeal (D := D) (K := K)) : E y = (y : SmallTriangular D K).val 0 1 := rfl
-  let u : topRightIdeal (D := D) (K := K) := ⟨mk 0 1 0, by simp [mem_topRightIdeal]⟩
+    ((Matrix.entryAddMonoidHom K 0 1).comp (smallTriangularSubring D K).subtype.toAddMonoidHom).comp
+      (topRightIdeal (D := D) (K := K)).subtype.toAddMonoidHom
+  have hE (y : topRightIdeal (D := D) (K := K)) : E y = (y : SmallTriangular D K).val 0 1 := by
+    simp [E]
+  let u : topRightIdeal (D := D) (K := K) := ⟨mk 0 1 0, by simp⟩
+  have hu : E u = 1 := by simp [hE, u]
   -- By the dual basis lemma `u = ∑ (s u p) p`, whose top right entry vanishes.
   have h := congrArg E (hs u)
   rw [Finsupp.linearCombination_apply, map_finsuppSum] at h
-  refine one_ne_zero ((show (1 : K) = E u by simp [hE, u]).trans
-    (h.symm.trans (Finset.sum_eq_zero fun p _ ↦ ?_)))
+  refine one_ne_zero (hu.symm.trans (h.symm.trans (Finset.sum_eq_zero fun p _ ↦ ?_)))
   have hp := val_zero_zero_apply_eq_zero hD ((Finsupp.lapply p).comp s) u
   simp only [LinearMap.comp_apply, Finsupp.lapply_apply] at hp
   simp [hE, hp, (mem_topRightIdeal.1 p.property).2]
@@ -432,70 +419,46 @@ end LeftIdeal
 
 section Dimension
 
-variable [FaithfulSMul D K]
-
-/-- If `D` is not a field, then the left global dimension of Small's triangular ring exceeds `1`.
-Lam, *Lectures on modules and rings*, (5.62b). -/
-theorem one_lt_globalDimension [Small.{v} K] (hD : ¬IsField D) :
+/-- If `algebraMap D K` is injective and `D` is not a field, then the left global dimension of
+Small's triangular ring exceeds `1`. Lam, *Lectures on modules and rings*, (5.62b). -/
+theorem one_lt_globalDimension [FaithfulSMul D K] [Small.{v} K] (hD : ¬IsField D) :
     1 < globalDimension.{v} (SmallTriangular D K) :=
   not_le.1 fun h ↦
     not_projective_topRightIdeal hD ((globalDimension_le_one_iff_forall_projective _).1 h _)
 
-/-- If `D` is not a field, then Small's triangular ring is not von Neumann regular: a nonzero
-nonunit `t` of `D` gives the element `[[t, 0], [0, 0]]`, which has no inner inverse. -/
-theorem not_isVonNeumannRegularRing (hD : ¬IsField D) :
-    ¬IsVonNeumannRegularRing (SmallTriangular D K) := by
+/-- Small's triangular ring is not von Neumann regular: the element `u = [[0, 1], [0, 0]]` has no
+inner inverse, since `u b u = 0` for every `b`. -/
+theorem not_isVonNeumannRegularRing : ¬IsVonNeumannRegularRing (SmallTriangular D K) := by
   rintro ⟨h⟩
-  have hinj := FaithfulSMul.algebraMap_injective D K
-  have := (algebraMap D K).domain_nontrivial
-  obtain ⟨t, ht, htu⟩ := Ring.exists_not_isUnit_of_not_isField hD
-  obtain ⟨b, hb⟩ := h (mk t 0 0)
-  obtain ⟨b', hb'⟩ := exists_algebraMap_eq_val_zero_zero b
-  have htb : algebraMap D K t * (algebraMap D K b' * algebraMap D K t) = algebraMap D K t := by
-    simpa [← hb', Matrix.mul_assoc] using congrArg (fun y : SmallTriangular D K ↦ y.val 0 0) hb
-  refine htu (.of_mul_eq_one b' (hinj ?_))
-  rw [map_mul, map_one]
-  exact mul_right_cancel₀ ((map_ne_zero_iff _ hinj).2 ht) (by rw [one_mul, mul_assoc, htb])
+  obtain ⟨b, hb⟩ := h (mk 0 1 0)
+  have h01 := congrArg (fun y : SmallTriangular D K ↦ y.val 0 1) hb
+  simp [Matrix.mul_assoc] at h01
 
-/-- An element of `WithBot ℕ∞` that is at most `1` but not at most `0` is `1`. -/
-private theorem eq_one_of_le_one_of_not_le_zero {n : WithBot ℕ∞} (h₁ : n ≤ 1) (h₀ : ¬n ≤ 0) :
-    n = 1 := by
-  induction n using WithBot.recBotCoe with
-  | bot => exact (h₀ bot_le).elim
-  | coe n =>
-    induction n using ENat.recTopCoe with
-    | top => exact (h₁.not_gt (by decide)).elim
-    | coe n =>
-      norm_cast at h₁ h₀ ⊢
-      omega
-
-/-- When `D` is a principal ideal domain that is not a field, the weak global dimension of Small's
-triangular ring is `1`. Lam, *Lectures on modules and rings*, (5.62b). -/
-theorem weakGlobalDimension_eq_one [Small.{v} K] [IsPrincipalIdealRing D] (hD : ¬IsField D) :
+/-- When `D` is a principal ideal ring, the weak global dimension of Small's triangular ring is
+`1`. Lam, *Lectures on modules and rings*, (5.62b). -/
+theorem weakGlobalDimension_eq_one [Small.{v} K] [IsPrincipalIdealRing D] :
     weakGlobalDimension.{v} (SmallTriangular D K) = 1 :=
-  eq_one_of_le_one_of_not_le_zero
-    ((weakGlobalDimension_le_globalDimension_mulOpposite _).trans
-      globalDimension_mulOpposite_le_one)
-    fun h ↦ not_isVonNeumannRegularRing hD
-      ((isVonNeumannRegularRing_iff_weakGlobalDimension_le_zero _).2 h)
+  ((weakGlobalDimension_le_globalDimension_mulOpposite _).trans
+      globalDimension_mulOpposite_le_one).antisymm
+    ((WithBot.one_le_iff_pos _).2 (lt_of_not_ge fun h ↦ not_isVonNeumannRegularRing
+      ((isVonNeumannRegularRing_iff_weakGlobalDimension_le_zero _).2 h)))
 
-/-- When `D` is a principal ideal domain that is not a field, the right global dimension of
-Small's triangular ring is `1`: the ring is right hereditary. Lam, *Lectures on modules and
-rings*, (2.33) (a) and (5.62b). -/
-theorem globalDimension_mulOpposite_eq_one [Small.{v} K] [IsPrincipalIdealRing D]
-    (hD : ¬IsField D) : globalDimension.{v} (SmallTriangular D K)ᵐᵒᵖ = 1 :=
+/-- When `D` is a principal ideal ring, the right global dimension of Small's triangular ring is
+`1`: the ring is right hereditary. Lam, *Lectures on modules and rings*, (2.33) (a) and (5.62b). -/
+theorem globalDimension_mulOpposite_eq_one [Small.{v} K] [IsPrincipalIdealRing D] :
+    globalDimension.{v} (SmallTriangular D K)ᵐᵒᵖ = 1 :=
   globalDimension_mulOpposite_le_one.antisymm
-    (weakGlobalDimension_eq_one (K := K) hD ▸
+    (weakGlobalDimension_eq_one (D := D) (K := K) ▸
       weakGlobalDimension_le_globalDimension_mulOpposite (SmallTriangular D K))
 
-/-- When `D` is a principal ideal domain that is not a field, **Small's triangular ring is not
-left Noetherian**: otherwise Auslander's theorem `TauCeti.globalDimension_eq_weakGlobalDimension`
-would make its left global dimension equal to its weak global dimension `1`. Lam, *Lectures on
-modules and rings*, (2.33). -/
-theorem not_isNoetherianRing [IsPrincipalIdealRing D] (hD : ¬IsField D) :
+/-- When `D` is a principal ideal domain that is not a field (with `algebraMap D K` injective),
+**Small's triangular ring is not left Noetherian**: otherwise Auslander's theorem
+`TauCeti.globalDimension_eq_weakGlobalDimension` would make its left global dimension equal to its
+weak global dimension `1`. Lam, *Lectures on modules and rings*, (2.33). -/
+theorem not_isNoetherianRing [FaithfulSMul D K] [IsPrincipalIdealRing D] (hD : ¬IsField D) :
     ¬IsNoetherianRing (SmallTriangular D K) := fun _ ↦
   (one_lt_globalDimension hD : 1 < globalDimension.{u} (SmallTriangular D K)).ne'
-    ((globalDimension_eq_weakGlobalDimension _).trans (weakGlobalDimension_eq_one hD))
+    ((globalDimension_eq_weakGlobalDimension _).trans weakGlobalDimension_eq_one)
 
 end Dimension
 
@@ -511,8 +474,8 @@ example :
     TauCeti.globalDimension.{0} (TauCeti.SmallTriangular ℤ ℚ)ᵐᵒᵖ = 1 ∧
       TauCeti.weakGlobalDimension.{0} (TauCeti.SmallTriangular ℤ ℚ) = 1 ∧
       1 < TauCeti.globalDimension.{0} (TauCeti.SmallTriangular ℤ ℚ) :=
-  ⟨TauCeti.SmallTriangular.globalDimension_mulOpposite_eq_one Int.not_isField,
-    TauCeti.SmallTriangular.weakGlobalDimension_eq_one Int.not_isField,
+  ⟨TauCeti.SmallTriangular.globalDimension_mulOpposite_eq_one,
+    TauCeti.SmallTriangular.weakGlobalDimension_eq_one,
     TauCeti.SmallTriangular.one_lt_globalDimension Int.not_isField⟩
 
 /-- Small's ring `[[ℤ, ℚ], [0, ℚ]]` is right Noetherian but not left Noetherian. -/
