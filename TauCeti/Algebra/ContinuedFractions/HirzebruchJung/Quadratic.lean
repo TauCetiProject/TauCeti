@@ -72,6 +72,7 @@ periodic continued fraction attached to a digit cycle is
 * `TauCeti.HirzebruchJung.isReduced_hjStep_iff`, `TauCeti.HirzebruchJung.isReduced_hjStep`:
   the successor of `w` is reduced exactly when `v₂ w < ⌈v₁ w⌉ - 1`; in particular
   reducedness is preserved.
+* `TauCeti.HirzebruchJung.IsReduced.mul`: a product of reduced elements is reduced.
 * `TauCeti.HirzebruchJung.injOn_hjStep`: the step is injective on reduced elements.
 * `TauCeti.HirzebruchJung.exists_isReduced_hjStream`: the stream of a quadratic irrational with
   `v₁ w ≠ v₂ w` is eventually reduced.
@@ -236,6 +237,14 @@ theorem IsReduced.pos_right (h : IsReduced v₁ v₂ w) : 0 < v₂ w :=
 /-- A reduced element is nonzero. -/
 theorem IsReduced.ne_zero (h : IsReduced v₁ v₂ w) : w ≠ 0 :=
   fun h₀ ↦ h.pos_left.ne' (by rw [h₀, map_zero])
+
+/-- A product of reduced elements is reduced. -/
+theorem IsReduced.mul {x y : F} (hx : IsReduced v₁ v₂ x) (hy : IsReduced v₁ v₂ y) :
+    IsReduced v₁ v₂ (x * y) := by
+  obtain ⟨hx₁, hx₂, hx₃⟩ := isReduced_iff.1 hx
+  obtain ⟨hy₁, hy₂, hy₃⟩ := isReduced_iff.1 hy
+  simp only [isReduced_iff, map_mul]
+  exact ⟨by nlinarith, by positivity, by nlinarith⟩
 
 /-- The successor of `w` is reduced exactly when `v₂ w < ⌈v₁ w⌉ - 1`. -/
 theorem isReduced_hjStep_iff : IsReduced v₁ v₂ (hjStep v₁ w) ↔ v₂ w < ⌈v₁ w⌉ - 1 := by

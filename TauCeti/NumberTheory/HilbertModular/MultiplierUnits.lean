@@ -8,14 +8,14 @@ module
 public import TauCeti.Algebra.ContinuedFractions.HirzebruchJung.Multiplier
 public import TauCeti.NumberTheory.NumberField.TotallyPositive
 
-import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
 import TauCeti.NumberTheory.NumberField.Quadratic.InfinitePlace
 
 /-!
 # Totally positive multipliers of a lattice in a real quadratic field
 
 For a `ℤ`-submodule `M` of a field `K`, the group `U_M⁺` of **totally positive multiplier units**
-(`Submodule.multiplierUnits`) consists of the totally positive units `u` of `K` with `u M = M`.
+(`Submodule.multiplierUnits`, defined beside `NumberField.totallyPositiveUnits`) consists of the
+totally positive units `u` of `K` with `u M = M`.
 For a lattice `M` of a real quadratic field, these are the totally positive units of the
 multiplier ring of `M`; the cusps of Hilbert modular surfaces are described by pairs `(M, V)`
 with `V` of finite index in `U_M⁺`, and the resolution cycle of the cusp repeats the period of
@@ -29,10 +29,6 @@ degree two over `ℚ` reduce it to the statement over an arbitrary field with tw
 the expansion of a reduced element is purely periodic
 (`TauCeti.HirzebruchJung.IsReduced.mem_periodicPts_of_finrank_le_two`), and total positivity is
 positivity at the two real embeddings (`NumberField.isTotallyPositive_iff_of_finrank_eq_two`).
-
-## Main definitions
-
-* `Submodule.multiplierUnits`: the totally positive units `u` of `K` with `u M = M`.
 
 ## Main statements
 
@@ -51,30 +47,6 @@ positivity at the two real embeddings (`NumberField.isTotallyPositive_iff_of_fin
 public section
 
 open Module
-open scoped Pointwise
-
-/-! ### The totally positive multiplier units of a submodule -/
-
-namespace Submodule
-
-variable {K : Type*} [Field K]
-
-/-- The **totally positive multiplier units** `U_M⁺` of a `ℤ`-submodule `M` of a field `K`: the
-totally positive units `u` of `K` with `u M = M`. -/
-noncomputable def multiplierUnits (M : Submodule ℤ K) : Subgroup Kˣ :=
-  NumberField.totallyPositiveUnits ⊓ MulAction.stabilizer Kˣ (M : Set K)
-
-/-- A unit `u` lies in `U_M⁺` exactly when it is totally positive and multiplication by `u`
-preserves membership in `M`. -/
-@[simp]
-theorem mem_multiplierUnits {M : Submodule ℤ K} {u : Kˣ} :
-    u ∈ M.multiplierUnits ↔
-      NumberField.IsTotallyPositive (u : K) ∧ ∀ m : K, m ∈ M ↔ (u : K) * m ∈ M := by
-  rw [multiplierUnits, Subgroup.mem_inf, NumberField.mem_totallyPositiveUnits,
-    TauCeti.mem_stabilizer_set_units_iff]
-  simp only [SetLike.mem_coe]
-
-end Submodule
 
 /-! ### The multiplier units of `ℤ + ℤ w` -/
 

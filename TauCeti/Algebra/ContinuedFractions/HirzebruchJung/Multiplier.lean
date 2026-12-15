@@ -9,12 +9,12 @@ public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.LinearAlgebra.Span.Defs
 public import TauCeti.Algebra.ContinuedFractions.HirzebruchJung.Quadratic
 
-import Mathlib.Algebra.Order.Archimedean.Basic
 import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import TauCeti.Algebra.CharZero.RatCast
+import TauCeti.Algebra.Order.Archimedean.Basic
 import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
 
 /-!
@@ -137,14 +137,6 @@ theorem hjMultiplier_mul_mem_span_iff (hw : w ∉ range ((↑) : ℚ → F)) {x 
 
 /-! ### Positivity of the multiplier -/
 
-/-- A product of reduced elements is reduced. -/
-theorem IsReduced.mul {x y : F} (hx : IsReduced v₁ v₂ x) (hy : IsReduced v₁ v₂ y) :
-    IsReduced v₁ v₂ (x * y) := by
-  obtain ⟨hx₁, hx₂, hx₃⟩ := isReduced_iff.1 hx
-  obtain ⟨hy₁, hy₂, hy₃⟩ := isReduced_iff.1 hy
-  simp only [isReduced_iff, map_mul]
-  exact ⟨by nlinarith, by positivity, by nlinarith⟩
-
 /-- The partial products `w₁ ⋯ w_{n+1}` of the complete quotients of a reduced element are
 reduced. -/
 theorem IsReduced.isReduced_prod_hjStream (h : IsReduced v₁ v₂ w) (n : ℕ) :
@@ -262,34 +254,6 @@ theorem IsReduced.eq_of_span_eq {w' : F} (h : IsReduced v₁ v₂ w) (h' : IsRed
 
 /-! ### Every positive multiplier is a power of the multiplier -/
 
-/-- A power of `ε` moves the slope `v₂ u / v₁ u` of a positive `u` into `[1, v₁ ε / v₂ ε)`, when
-`ε` is positive with slope below `1`: there is `k : ℤ` with `v₁ (εᵏ u) ≤ v₂ (εᵏ u)` and
-`v₂ (ε εᵏ u) < v₁ (ε εᵏ u)`. -/
-private theorem exists_zpow_mul_slope {ε u : F} (hε₁ : 0 < v₁ ε) (hε₂ : 0 < v₂ ε)
-    (hε : v₂ ε < v₁ ε) (hu₁ : 0 < v₁ u) (hu₂ : 0 < v₂ u) :
-    ∃ k : ℤ, v₁ (ε ^ k * u) ≤ v₂ (ε ^ k * u) ∧ v₂ (ε * (ε ^ k * u)) < v₁ (ε * (ε ^ k * u)) := by
-  have hε₀ : ε ≠ 0 := fun h₀ ↦ by simp [h₀] at hε₁
-  set σ : F → ℝ := fun x ↦ v₂ x / v₁ x with hσ
-  have hσmul : ∀ x y, σ (x * y) = σ x * σ y := fun x y ↦ by
-    simp only [hσ, map_mul, mul_div_mul_comm]
-  have hσzpow : ∀ n : ℤ, σ (ε ^ n) = σ ε ^ n := fun n ↦ by simp only [hσ, map_zpow₀, div_zpow]
-  have hr₀ : 0 < σ ε := div_pos hε₂ hε₁
-  obtain ⟨k, hk₁, hk₂⟩ := exists_mem_Ico_zpow (x := σ u) (y := (σ ε)⁻¹) (div_pos hu₂ hu₁)
-    (one_lt_inv₀ hr₀ |>.2 ((div_lt_one hε₁).2 hε))
-  have hcancel : ∀ n : ℤ, σ ε ^ n * (σ ε)⁻¹ ^ n = 1 := fun n ↦ by
-    rw [← mul_zpow, mul_inv_cancel₀ hr₀.ne', one_zpow]
-  have hpos : ∀ n : ℤ, 0 < v₁ (ε ^ n * u) := fun n ↦ by
-    rw [map_mul, map_zpow₀]; exact mul_pos (zpow_pos hε₁ n) hu₁
-  have h₀ : 1 ≤ σ (ε ^ k * u) := by
-    rw [hσmul, hσzpow, ← hcancel k]
-    exact mul_le_mul_of_nonneg_left hk₁ (zpow_pos hr₀ k).le
-  have h₁ : σ (ε ^ (1 + k) * u) < 1 := by
-    rw [hσmul, hσzpow, ← hcancel (1 + k), add_comm 1 k]
-    exact mul_lt_mul_of_pos_left hk₂ (zpow_pos hr₀ _)
-  refine ⟨k, (one_le_div (hpos k)).1 h₀, ?_⟩
-  rw [← mul_assoc, ← zpow_one_add₀ hε₀]
-  exact (div_lt_one (hpos _)).1 h₁
-
 /-- **The cone step.** Let `w` be reduced and let `v₁ X ≤ v₂ X`, such that `X w ∈ ℤ + ℤ w` has
 `v₂ (X w) < v₁ (X w)`. Then `X w = p + q w` with `p ≥ 0` and `q > 0`. If
 moreover `X w` is not a sum of two positive elements of `ℤ + ℤ w`, then `p + q = 1`, so `X = 1`. -/
@@ -395,8 +359,8 @@ theorem IsReduced.exists_zpow_hjMultiplier_eq (h : IsReduced v₁ v₂ w)
   set P : ℕ → F := fun n ↦ ∏ j ∈ Finset.range n, hjStream v₁ w (j + 1) with hP
   have hε := h.isReduced_hjMultiplier hper
   -- Step 1: normalise `u` to `u' = εᵏ u`, with slope `v₂ u' / v₁ u'` in `[1, v₁ ε / v₂ ε)`.
-  obtain ⟨k, hslope₀, hslope₁⟩ := exists_zpow_mul_slope hε.pos_left hε.pos_right
-    ((isReduced_iff.1 hε).2.2.trans (isReduced_iff.1 hε).1) hu₁ hu₂
+  obtain ⟨k, hslope₀, hslope₁⟩ := exists_zpow_mul_map_le_map_and_map_lt_map hε.pos_left
+    hε.pos_right ((isReduced_iff.1 hε).2.2.trans (isReduced_iff.1 hε).1) hu₁ hu₂
   set u' := ε ^ k * u with hu'
   have hu'₁ : 0 < v₁ u' := by
     rw [hu', map_mul, map_zpow₀]; exact mul_pos (zpow_pos hε.pos_left k) hu₁
