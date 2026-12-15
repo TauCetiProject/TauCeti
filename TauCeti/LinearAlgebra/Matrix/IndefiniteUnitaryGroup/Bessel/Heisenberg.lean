@@ -185,6 +185,15 @@ def floorHeisenbergElement (hT : T.IsHermitian) {τ : R} (hτ : τ + star τ = 1
     (by rw [star_single_inl_dotProduct_splitGram_mulVec, hv])
     (heisenberg_param_admissible hT hτ hβ v)
 
+/-- Equal parameters yield equal floor Heisenberg elements. -/
+theorem floorHeisenbergElement_congr (hT : T.IsHermitian) {τ : R} (hτ : τ + star τ = 1)
+    (a : Fin ϱ) {v v' : SplitIndex ϱ μ → R} (hv : v (.inr (.inr a)) = 0)
+    (hv' : v' (.inr (.inr a)) = 0) {β β' : R} (hβ : star β = -β) (hβ' : star β' = -β')
+    (hvv' : v = v') (hββ' : β = β') :
+    floorHeisenbergElement hT hτ a hv hβ = floorHeisenbergElement hT hτ a hv' hβ' := by
+  subst hvv' hββ'
+  rfl
+
 /-- Explicit action of `TauCeti.floorHeisenbergElement` on a vector `w`. -/
 theorem floorHeisenbergElement_mulVec (hT : T.IsHermitian) {τ : R} (hτ : τ + star τ = 1)
     (a : Fin ϱ) {v : SplitIndex ϱ μ → R} (hv : v (.inr (.inr a)) = 0) {β : R} (hβ : star β = -β)
