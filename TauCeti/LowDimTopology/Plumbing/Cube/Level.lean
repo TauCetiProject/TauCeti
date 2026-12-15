@@ -8,13 +8,14 @@ module
 public import Mathlib.Algebra.BigOperators.Option
 public import TauCeti.Algebra.BigOperators.Intervals.ZModTwo
 public import TauCeti.LowDimTopology.Plumbing.Cube.Boundary
-public import TauCeti.LowDimTopology.Plumbing.Cube.BlowUp
+public import TauCeti.LowDimTopology.Plumbing.Cube.Option
 import Mathlib.Tactic.Abel
+import TauCeti.Algebra.Module.ZMod.Sign
 import TauCeti.Data.Finset.Option
 import TauCeti.LinearAlgebra.Finsupp.Supported
 
 /-!
-# Cubical sections through prescribed levels of an extra coordinate
+# Forgetting an extra coordinate: cubical sections through prescribed levels
 
 Adjoin a coordinate `none` to a lattice `V → ℤ`, so that the cubes of `Option V → ℤ` lie over the
 cubes of `V → ℤ` under the projection `TauCeti.PlumbingCube.dropNoneChain` forgetting `none`. This
@@ -24,7 +25,14 @@ projection onto it. All maps are on cubical chains over `𝔽₂`, and nothing a
 the point of allowing an arbitrary height function is that a weight filtration may force the height
 over a cube to depend on the cube. This is the case for the blow-up of a plumbing graph along an
 edge (`TauCeti.LowDimTopology.Plumbing.EdgeBlowUp.Invariance`), where no section through a fixed
-affine function of the base point respects the weights.
+affine function of the base point respects the weights. The blow-up of a vertex is the instance
+`ℓ D = D.base v + c` (`TauCeti.LowDimTopology.Plumbing.Cube.BlowUp`).
+
+**The projection** (`TauCeti.PlumbingCube.dropNoneChain`) sends a cube without the direction `none`
+to its projection `TauCeti.PlumbingCube.dropNone`, and kills the cubes spanning the direction
+`none`, which project to lower-dimensional cubes. It is a cubical chain map
+(`TauCeti.PlumbingCube.dropNoneChain_comp_cubicalBoundary`): the two faces of a cube in the
+direction `none` have the same projection, and cancel over `𝔽₂`.
 
 **Constant heights.** A cube `D` lifts to the cube `D.liftAt j` at the height `j` in the coordinate
 `none`, and spans the prism `D.prismAt j` from the height `j` to `j + 1`. Lifting to a constant
@@ -52,6 +60,7 @@ satisfies `∂ H + H ∂ = id + σ π`
 
 ## Main definitions
 
+* `TauCeti.PlumbingCube.dropNoneChain`: the cubical projection forgetting the coordinate `none`.
 * `TauCeti.PlumbingCube.liftAt`, `TauCeti.PlumbingCube.prismAt`: a cube lifted to a height, and
   the prism over a cube from a height to the next one.
 * `TauCeti.PlumbingCube.levelLift`, `TauCeti.PlumbingCube.levelStrip`: lifting to a constant height
@@ -62,6 +71,7 @@ satisfies `∂ H + H ∂ = id + σ π`
 
 ## Main results
 
+* `TauCeti.PlumbingCube.dropNoneChain_comp_cubicalBoundary`: the projection is a cubical chain map.
 * `TauCeti.PlumbingCube.cubicalBoundary_comp_levelSection`,
   `TauCeti.PlumbingCube.dropNoneChain_comp_levelSection`: the section is a cubical chain map and a
   right inverse of the projection.
@@ -202,18 +212,100 @@ theorem mem_vertices_liftAt {D : PlumbingCube V} {j : ℤ} {Y : Option V → ℤ
     | none => exact Or.inl rfl
     | some w => simpa using hy w
 
-/-- A vertex of the prism over a cube from the height `j` lies at the height `j` or `j + 1` over a
-vertex of the cube. -/
-theorem mem_vertices_prismAt {D : PlumbingCube V} {j : ℤ} {Y : Option V → ℤ}
-    (hY : Y ∈ (D.prismAt j).vertices) :
-    (Y none = j ∨ Y none = j + 1) ∧ (fun w => Y (some w)) ∈ D.vertices := by
-  simp only [vertices_def, PlumbingGraph.mem_cubeVertices_iff_forall] at hY ⊢
-  refine ⟨?_, fun w => by simpa using hY (some w)⟩
-  rcases hY none with h | ⟨_, h⟩
-  · exact Or.inl h
-  · exact Or.inr h
+/-- The vertices of the prism over a cube from the height `j` are the points at the height `j` or
+`j + 1` over the vertices of the cube. -/
+theorem mem_vertices_prismAt {D : PlumbingCube V} {j : ℤ} {Y : Option V → ℤ} :
+    Y ∈ (D.prismAt j).vertices ↔
+      (Y none = j ∨ Y none = j + 1) ∧ (fun w => Y (some w)) ∈ D.vertices := by
+  simp only [vertices_def, PlumbingGraph.mem_cubeVertices_iff_forall]
+  constructor
+  · intro hY
+    refine ⟨?_, fun w => by simpa using hY (some w)⟩
+    rcases hY none with h | ⟨_, h⟩
+    · exact Or.inl h
+    · exact Or.inr h
+  · rintro ⟨hnone, hsome⟩ a
+    cases a with
+    | none => simpa using hnone
+    | some w => simpa using hsome w
 
 end Vertices
+
+/-! ### The projection -/
+
+section Projection
+
+variable [DecidableEq V]
+
+-- The projection of a single cube: zero if it spans the direction `none`, its projection
+-- otherwise.
+private noncomputable def dropNoneCube (C : PlumbingCube (Option V)) : PlumbingCube V →₀ ZMod 2 :=
+  if none ∈ C.directions then 0 else Finsupp.single C.dropNone 1
+
+variable (V) in
+/-- The **cubical projection** forgetting the coordinate `none`: it sends a cube without the
+direction `none` to its projection `TauCeti.PlumbingCube.dropNone`, and a cube spanning the
+direction `none`, whose projection has lower dimension, to zero. -/
+noncomputable def dropNoneChain :
+    (PlumbingCube (Option V) →₀ ZMod 2) →ₗ[ZMod 2] PlumbingCube V →₀ ZMod 2 :=
+  Finsupp.linearCombination (ZMod 2) dropNoneCube
+
+/-- The projection of a cube without the direction `none` is its projected cube. -/
+@[simp]
+theorem dropNoneChain_single_of_none_notMem {C : PlumbingCube (Option V)}
+    (h : none ∉ C.directions) (a : ZMod 2) :
+    dropNoneChain V (Finsupp.single C a) = Finsupp.single C.dropNone a := by
+  simp [dropNoneChain, dropNoneCube, h]
+
+/-- The projection of a cube spanning the direction `none` vanishes. -/
+@[simp]
+theorem dropNoneChain_single_of_none_mem {C : PlumbingCube (Option V)}
+    (h : none ∈ C.directions) (a : ZMod 2) :
+    dropNoneChain V (Finsupp.single C a) = 0 := by
+  simp [dropNoneChain, dropNoneCube, h]
+
+/-- **The projection is a cubical chain map.** The two faces of a cube in the direction `none`
+have the same projection and cancel over `𝔽₂`; the faces in the other directions project to the
+faces of the projected cube. -/
+theorem dropNoneChain_comp_cubicalBoundary :
+    dropNoneChain V ∘ₗ cubicalBoundary (Option V) = cubicalBoundary V ∘ₗ dropNoneChain V := by
+  refine Finsupp.lhom_ext' fun C => LinearMap.ext_ring ?_
+  obtain ⟨y, J⟩ := C
+  simp only [LinearMap.comp_apply, Finsupp.lsingle_apply, cubicalBoundary_single, one_smul,
+    faceSum_eq_sum, map_sum, map_add]
+  by_cases h : none ∈ J
+  · rw [dropNoneChain_single_of_none_mem h, map_zero, ← Finset.add_sum_erase _ _ h,
+      Finset.sum_eq_zero fun a ha => ?_, add_zero]
+    · rw [dropNoneChain_single_of_none_notMem (by simp), dropNoneChain_single_of_none_notMem
+        (by simp), dropNone_mk, dropNone_mk]
+      simp [ZModModule.add_self]
+    · have ha' : a ≠ none := (Finset.mem_erase.mp ha).1
+      rw [dropNoneChain_single_of_none_mem (Finset.mem_erase.mpr ⟨ha'.symm, h⟩),
+        dropNoneChain_single_of_none_mem (Finset.mem_erase.mpr ⟨ha'.symm, h⟩), add_zero]
+  · rw [dropNoneChain_single_of_none_notMem h, cubicalBoundary_single, one_smul, faceSum_eq_sum]
+    have hJ : J.eraseNone.map Function.Embedding.some = J := by
+      rw [Finset.map_some_eraseNone, Finset.erase_eq_of_notMem h]
+    refine (Finset.sum_congr hJ.symm fun _ _ => rfl).trans ?_
+    rw [Finset.sum_map, dropNone_directions]
+    refine Finset.sum_congr rfl fun w _ => ?_
+    have hw : none ∉ J.erase (some w) := fun hn => h (Finset.mem_of_mem_erase hn)
+    rw [Function.Embedding.some_apply, dropNoneChain_single_of_none_notMem hw,
+      dropNoneChain_single_of_none_notMem hw, dropNone_mk, dropNone_mk, dropNone_mk,
+      Finset.eraseNone_erase_some]
+    congr 2
+    exact PlumbingCube.ext (funext fun u => by simp [Pi.single_apply]) rfl
+
+/-- The projection preserves the dimension of cubes. -/
+theorem dimension_of_mem_support_dropNoneChain_single {C : PlumbingCube (Option V)}
+    {D : PlumbingCube V} (hD : D ∈ (dropNoneChain V (Finsupp.single C 1)).support) :
+    D.dimension = C.dimension := by
+  by_cases h : none ∈ C.directions
+  · simp [dropNoneChain_single_of_none_mem h] at hD
+  · rw [dropNoneChain_single_of_none_notMem h] at hD
+    rw [Finset.mem_singleton.mp (Finsupp.support_single_subset hD),
+      dimension_dropNone_of_none_notMem C h]
+
+end Projection
 
 /-! ### Lifting to a constant height, prisms and strips -/
 
@@ -406,8 +498,8 @@ theorem cubicalBoundary_comp_levelStripTo (z : ℤ) :
   -- The boundary of the strip over `G`, read off the homotopy formula of strips.
   have h₁ : cubicalBoundary (Option V) (levelStrip V (ℓ G) z (Finsupp.single G 1)) =
       levelLift V (ℓ G) (Finsupp.single G 1) + levelLift V z (Finsupp.single G 1) +
-        levelStrip V (ℓ G) z (cubicalBoundary V (Finsupp.single G 1)) := by
-    rw [← h₀, add_assoc, ZModModule.add_self, add_zero]
+        levelStrip V (ℓ G) z (cubicalBoundary V (Finsupp.single G 1)) :=
+    ZModModule.add_eq_iff_eq_add.mp h₀
   simp only [LinearMap.comp_apply, Finsupp.lsingle_apply, LinearMap.add_apply]
   rw [levelStripTo_single, h₁, hsplit, levelSection_single, levelLift_single,
     cubicalBoundary_single, one_smul]
@@ -497,8 +589,8 @@ theorem cubicalBoundary_comp_levelHomotopy_add :
         cubicalBoundary (Option V) (levelPrism V (C.base none) (Finsupp.single C.dropNone 1)) =
         levelLift V (C.base none) (Finsupp.single C.dropNone 1) +
           levelLift V (C.base none + 1) (Finsupp.single C.dropNone 1) +
-          levelPrism V (C.base none) (cubicalBoundary V (Finsupp.single C.dropNone 1)) := by
-      rw [← hP, add_assoc, ZModModule.add_self, add_zero]
+          levelPrism V (C.base none) (cubicalBoundary V (Finsupp.single C.dropNone 1)) :=
+      ZModModule.add_eq_iff_eq_add.mp hP
     have h₁ := LinearMap.congr_fun (levelHomotopy_comp_levelLift ℓ (C.base none))
       (Finsupp.single C.dropNone 1)
     have h₂ := LinearMap.congr_fun (levelHomotopy_comp_levelLift ℓ (C.base none + 1))

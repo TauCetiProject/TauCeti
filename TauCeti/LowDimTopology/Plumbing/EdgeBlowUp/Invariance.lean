@@ -52,7 +52,13 @@ stays inside each `S_n(P', k')`. Lifting them with `TauCeti.PlumbingGraph.liftCu
 cubical identities `π σ = id` and `∂ H + H ∂ = id + σ π` become a homotopy equivalence of
 `𝔽₂[U]`-lattice complexes.
 
-No negative-definiteness is needed.
+No negative-definiteness is needed. The bipartite hypothesis cannot be dropped: the triangle on
+`u`, `v`, `w` with all framings `-3` is negative definite, and for the characteristic covector
+`(1, 1, 1)` and exceptional value `1` the degree-two lattice homology of its blow-up along `uv` is a
+`U`-torsion `𝔽₂`, while that of the triangle vanishes. There the corners `E_w` below the edge and
+`E_u + E_v` above it, in the unit cube at the origin, both have the maximal weight `1`, so no common
+height exists. This counterexample is a direct computation of the sublevel homology and is not
+formalized here.
 
 ## Main definitions
 
@@ -73,8 +79,10 @@ No negative-definiteness is needed.
 
 * A. Némethi, *Lattice cohomology of normal surface singularities*,
   [arXiv:0709.0841](https://arxiv.org/abs/0709.0841), Proposition 3.4.2 (invariance under the
-  blow-ups of a vertex and of an edge, by projection in the direction of the exceptional class)
-  and Remark 3.4.3(a) (the homological form over `𝔽₂[U]`).
+  blow-up of a vertex, by projection in the direction of the exceptional class, the method followed
+  here) and Remark 3.4.3(a) (the homological form over `𝔽₂[U]`). The source leaves the blow-up of
+  an edge to the reader; the common-height section, the bipartite corner argument and the need for
+  the bipartite hypothesis are new here.
 -/
 
 public section
@@ -110,10 +118,11 @@ private theorem one_le_intersectionForm_ite {σ d : V → ℤ}
       simp only [hd₁_def, hd₂_def]
       split_ifs with hi hj hj
       · simp
-      · rw [hi]
+      · -- `σ i = ±1`, `d j ∈ {-1, 0, 1}` and `d j ≠ -σ i`, so `σ i * d j` is `0` or `1`.
+        rw [hi]
         have hj' : d j ≠ -σ i := by rwa [hσij] at hj
-        rcases hσ₁ i with h₁ | h₁ <;> rcases hd j with h₂ | h₂ | h₂ <;> rw [h₁, h₂] <;>
-          rw [h₁, h₂] at hj' <;> first | exact absurd rfl hj' | norm_num
+        have hdj := hd j
+        rcases hσ₁ i with h₁ | h₁ <;> rw [h₁] at hj' ⊢ <;> omega
       · simp
       · simp
     · exact le_rfl
@@ -333,7 +342,7 @@ private theorem levelStrip_single_mem_sublevelCubeChains {G : PlumbingCube V} {a
   rw [PlumbingCube.characteristicWeight_def]
   refine characteristicCubeWeight_le _ _ fun Y hY => ?_
   have hY' : Y ∈ (G.prismAt j).vertices := by rwa [PlumbingCube.vertices_def]
-  obtain ⟨hnone, hy⟩ := mem_vertices_prismAt hY'
+  obtain ⟨hnone, hy⟩ := mem_vertices_prismAt.mp hY'
   have hlo : min a b ≤ Y none := by rcases hnone with h' | h' <;> omega
   have hhi : Y none ≤ max a b := by rcases hnone with h' | h' <;> omega
   set y : V → ℤ := fun w => Y (some w)

@@ -10,6 +10,7 @@ public import Mathlib.Data.Int.Interval
 public import Mathlib.Data.ZMod.Basic
 import Mathlib.Algebra.Order.Interval.Finset.SuccPred
 import Mathlib.Order.SuccPred.Int
+import TauCeti.Algebra.Module.ZMod.Sign
 
 /-!
 # Sums over integer segments in characteristic two
@@ -65,26 +66,24 @@ theorem sum_Ico_min_max_add_sum_Ico_min_max_add_one_left (g : ℤ → M) (a b : 
   rw [min_comm a, max_comm a, min_comm (a + 1), max_comm (a + 1)]
   exact sum_Ico_min_max_add_sum_Ico_min_max_add_one_right g b a
 
+open TauCeti.ZModModule in
 /-- The unoriented segment sums from `0`: the sum over the segment between `a` and `b` is the sum
 of the sums over the segments from `0` to `a` and from `0` to `b`, in characteristic two. -/
 private theorem sum_Ico_min_max_eq_add_sum_Ico_min_max_zero (g : ℤ → M) (a b : ℤ) :
     ∑ j ∈ Ico (min a b) (max a b), g j =
       ∑ j ∈ Ico (min 0 a) (max 0 a), g j + ∑ j ∈ Ico (min 0 b) (max 0 b), g j := by
-  -- In characteristic two, `x + y = z` gives `x = z + y`.
-  have key : ∀ x y z : M, x + y = z → x = z + y := fun x y z h => by
-    rw [← h, add_assoc, ZModModule.add_self, add_zero]
   induction b using Int.induction_on with
   | zero => rw [min_comm, max_comm, min_self, max_self, Ico_self, sum_empty, add_zero]
   | succ b ih =>
-    rw [key _ _ _ ((add_comm _ _).trans (sum_Ico_min_max_add_sum_Ico_min_max_add_one_right g a b)),
-      key _ _ _ ((add_comm _ _).trans (sum_Ico_min_max_add_sum_Ico_min_max_add_one_right g 0 b)),
-      ih]
+    have h₁ := (add_comm _ _).trans (sum_Ico_min_max_add_sum_Ico_min_max_add_one_right g a b)
+    have h₂ := (add_comm _ _).trans (sum_Ico_min_max_add_sum_Ico_min_max_add_one_right g 0 b)
+    rw [add_eq_iff_eq_add.mp h₁, add_eq_iff_eq_add.mp h₂, ih]
     exact add_left_comm _ _ _
   | pred b ih =>
     have h₁ := sum_Ico_min_max_add_sum_Ico_min_max_add_one_right g a (-(b : ℤ) - 1)
     have h₂ := sum_Ico_min_max_add_sum_Ico_min_max_add_one_right g 0 (-(b : ℤ) - 1)
     rw [sub_add_cancel] at h₁ h₂
-    rw [key _ _ _ h₁, key _ _ _ h₂, ih]
+    rw [add_eq_iff_eq_add.mp h₁, add_eq_iff_eq_add.mp h₂, ih]
     exact add_left_comm _ _ _
 
 /-- **Additivity of unoriented segment sums in characteristic two.** The sums over the segments
