@@ -46,6 +46,8 @@ forms and of non-holomorphic Poincaré series on the upper half-plane.
 * `Complex.whittakerM_eq_integral` — the Euler-type integral representation (DLMF 13.16.1).
 * `Complex.hasDerivAt_exp_mul_cpow_mul` — the derivative of `e^{-w/2} w^p f(w)` on the slit
   plane, the reduction step from Kummer's equation to Whittaker's equation.
+* `Complex.wronskian_exp_mul_cpow_mul` — the Wronskian of `e^{-w/2} w^p f(w)` and
+  `e^{-w/2} w^p g(w)` on the slit plane is `(e^{-z/2} z^p)²` times that of `f` and `g`.
 * `Complex.exp_mul_cpow_mul_whittaker_ode` — Whittaker's equation for `e^{-w/2} w^{1/2 + μ} f(w)`
   whenever `f` solves Kummer's equation with `b = 1 + 2μ`, `a = 1/2 + μ - κ`.
 * `Complex.hasDerivAt_whittakerM` — the derivative of `M_{κ,μ}` on the slit plane.
