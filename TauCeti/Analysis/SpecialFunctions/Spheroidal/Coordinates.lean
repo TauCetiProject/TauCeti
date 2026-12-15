@@ -141,14 +141,14 @@ private theorem eq_of_mul_sqrt_mul_cos_eq {a c ξ η φ ξ' η' φ' : ℝ} (hc :
 
 /-- For `a = -1` (prolate) and `a = 1` (oblate): if `A > 0` and
 `(A + a c²)(A - z²) = q A`, then `c √(((√A / c)² + a)(1 - (z / √A)²)) = √q`. -/
-private theorem mul_sqrt_eq_sqrt_of_mul_eq {a c q z A : ℝ} (hc : 0 < c) (hq : 0 ≤ q)
-    (hA : 0 < A) (hkey : (A + a * c ^ 2) * (A - z ^ 2) = q * A) :
+private theorem mul_sqrt_eq_sqrt_of_mul_eq {a c q z A : ℝ} (hc : 0 < c) (hA : 0 < A)
+    (hkey : (A + a * c ^ 2) * (A - z ^ 2) = q * A) :
     c * √(((√A / c) ^ 2 + a) * (1 - (z / √A) ^ 2)) = √q := by
-  have hsq : ((√A / c) ^ 2 + a) * (1 - (z / √A) ^ 2) = (√q / c) ^ 2 := by
-    rw [div_pow, div_pow, div_pow, sq_sqrt hA.le, sq_sqrt hq]
+  have hsq : ((√A / c) ^ 2 + a) * (1 - (z / √A) ^ 2) = q / c ^ 2 := by
+    rw [div_pow, div_pow, sq_sqrt hA.le]
     field_simp
     linear_combination hkey
-  rw [hsq, sqrt_sq (div_nonneg (sqrt_nonneg _) hc.le), mul_div_cancel₀ _ hc.ne']
+  rw [hsq, sqrt_div' q (sq_nonneg c), sqrt_sq hc.le, mul_div_cancel₀ _ hc.ne']
 
 /-! ### Prolate coordinates -/
 
@@ -204,7 +204,7 @@ private theorem prolateMap_surjOn {c : ℝ} (hc : 0 < c) :
     nlinarith [mul_pos hA0 (by linarith : 0 < c ^ 2 - (q + z ^ 2 + c ^ 2 - A)), pow_pos hc 2]
   have hsA : 0 < √A := Real.sqrt_pos.2 hA0
   have hrad : c * √(((√A / c) ^ 2 + -1) * (1 - (z / √A) ^ 2)) = √q :=
-    mul_sqrt_eq_sqrt_of_mul_eq hc hq.le hA0 (by linear_combination (-1 : ℝ) * hAB)
+    mul_sqrt_eq_sqrt_of_mul_eq hc hA0 (by linear_combination (-1 : ℝ) * hAB)
   have hη : |z / √A| < 1 := by
     rw [abs_div, abs_of_pos hsA, div_lt_one hsA]
     exact Real.lt_sqrt_of_sq_lt (by rwa [sq_abs])
@@ -308,7 +308,7 @@ private theorem oblateMap_surjOn {c : ℝ} (hc : 0 < c) :
     nlinarith [mul_pos hA0 (by linarith : 0 < c ^ 2 - (A - (q + z ^ 2 - c ^ 2))), pow_pos hc 2]
   have hsA : 0 < √A := Real.sqrt_pos.2 hA0
   have hrad : c * √(((√A / c) ^ 2 + 1) * (1 - (z / √A) ^ 2)) = √q :=
-    mul_sqrt_eq_sqrt_of_mul_eq (a := 1) hc hq.le hA0 (by linear_combination hAB)
+    mul_sqrt_eq_sqrt_of_mul_eq (a := 1) hc hA0 (by linear_combination hAB)
   have hη : |z / √A| < 1 := by
     rw [abs_div, abs_of_pos hsA, div_lt_one hsA]
     exact Real.lt_sqrt_of_sq_lt (by rwa [sq_abs])

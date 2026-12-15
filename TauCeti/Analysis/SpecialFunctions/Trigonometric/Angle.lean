@@ -181,15 +181,9 @@ theorem Real.injOn_cos_sin_Ico {a b : ℝ} (hab : b - a ≤ 2 * Real.pi) :
     Set.InjOn (fun φ ↦ (Real.cos φ, Real.sin φ)) (Set.Ico a b) := by
   intro φ hφ ψ hψ h
   simp only [Prod.mk.injEq] at h
-  obtain ⟨k, hk⟩ := Real.Angle.angle_eq_iff_two_pi_dvd_sub.1 (Real.Angle.cos_sin_inj h.1 h.2)
-  have hk₁ : k < 1 := by
-    have : (k : ℝ) < 1 := by nlinarith [pi_pos, hφ.2, hψ.1]
-    exact_mod_cast this
-  have hk₂ : -1 < k := by
-    have : (-1 : ℝ) < k := by nlinarith [pi_pos, hφ.1, hψ.2]
-    exact_mod_cast this
-  obtain rfl : k = 0 := by omega
-  simpa only [Int.cast_zero, mul_zero, sub_eq_zero] using hk
+  have : Fact (0 < 2 * Real.pi) := ⟨Real.two_pi_pos⟩
+  exact (AddCircle.coe_eq_coe_iff_of_mem_Ico (p := 2 * Real.pi) (a := a)
+    ⟨hφ.1, by linarith [hφ.2]⟩ ⟨hψ.1, by linarith [hψ.2]⟩).1 (Real.Angle.cos_sin_inj h.1 h.2)
 
 /-- Polar coordinates `(r, φ) ↦ (r cos φ, r sin φ)` are injective on `(0, ∞) × [a, b)` for each
 interval `[a, b)` of length at most `2π`. -/
