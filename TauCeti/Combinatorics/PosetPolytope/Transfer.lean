@@ -94,6 +94,23 @@ theorem inverseTransfer_apply (g : P → ℝ) (x : P) :
 theorem transfer_apply_of_isMin (f : P → ℝ) {x : P} (hx : IsMin x) : transfer f x = f x := by
   simp [transfer_apply, hx.Iio_eq]
 
+/-- The transfer map is at most the value: `transfer f x ≤ f x`. -/
+theorem transfer_le (f : P → ℝ) (x : P) : transfer f x ≤ f x := by
+  rw [transfer_apply, sub_le_self_iff]
+  exact Real.sSup_nonneg' ⟨0, Set.mem_insert 0 _, le_rfl⟩
+
+/-- The transfer map is injective when `<` is well-founded: `f x` is recovered from
+`transfer f x` and the values of `f` below `x`, by well-founded induction. For finite `P` this is
+also the injectivity of `TauCeti.transferEquiv`. -/
+theorem transfer_injective [WellFoundedLT P] :
+    Function.Injective (transfer : (P → ℝ) → P → ℝ) := by
+  intro f₁ f₂ h
+  funext x
+  induction x using WellFoundedLT.induction with
+  | _ x ih =>
+  have hx := congr_fun h x
+  rwa [transfer_apply, transfer_apply, Set.image_congr fun y hy ↦ ih y hy, sub_left_inj] at hx
+
 /-- A sum of `transfer f` over a finite chain is at most every nonnegative upper bound of `f` on
 the chain, as long as `f` is bounded above below every element: the sum telescopes. -/
 private theorem sum_transfer_le {f : P → ℝ} (hf : ∀ x, BddAbove (f '' Set.Iio x))
@@ -164,6 +181,22 @@ theorem inverseTransfer_mem_orderPolytope {g : P → ℝ} (hg : g ∈ chainPolyt
 section Finite
 
 variable [Finite P]
+
+/-- Below `x`, the transfer map is bounded by differences: `transfer f x ≤ f x - f y` for
+`y < x`. -/
+theorem transfer_le_sub (f : P → ℝ) {x y : P} (h : y < x) : transfer f x ≤ f x - f y := by
+  rw [transfer_apply]
+  gcongr
+  exact le_csSup (Set.toFinite _).bddAbove (Set.mem_insert_of_mem 0 ⟨y, h, rfl⟩)
+
+/-- The maximum in the transfer map is attained: `transfer f x` is `f x` or `f x - f y` for some
+`y < x`. -/
+theorem transfer_eq_or_exists (f : P → ℝ) (x : P) :
+    transfer f x = f x ∨ ∃ y < x, transfer f x = f x - f y := by
+  rw [transfer_apply]
+  rcases (Set.insert_nonempty 0 (f '' Set.Iio x)).csSup_mem (Set.toFinite _) with h | ⟨y, hy, h⟩
+  · exact .inl (by rw [h, sub_zero])
+  · exact .inr ⟨y, hy, by rw [← h]⟩
 
 private theorem finite_chainSums (g : P → ℝ) (x : P) : (chainSums g x).Finite := by
   have : Finite (Finset P) := Finite.of_injective _ coe_injective
