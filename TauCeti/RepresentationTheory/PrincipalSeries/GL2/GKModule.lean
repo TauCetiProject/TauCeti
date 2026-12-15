@@ -150,21 +150,11 @@ theorem hasFiniteMultiplicities_principalSeriesGKModule (ε δ : ZMod 2) (k μ :
 irreducible: a `(𝔤𝔩₂(ℂ), O(2))`-submodule is a Lie submodule stable under the reflection
 `A = diag(1, -1)`, so `TauCeti.eq_bot_or_eq_principalSeries_of_reflection` applies. -/
 private theorem isIrreducible_untwisted (hk : ∀ m : ℤ, (m : ZMod 2) = ε → k = m → m = 1) :
-    (untwisted ε k μ).IsIrreducible := by
-  refine GKModule.IsIrreducible.mk fun N hN ↦ ?_
-  let P := principalSeries ε k μ
-  have hinj := LieSubmodule.map_injective_of_injective (f := P.incl) (LieSubmodule.injective_incl P)
-  have hrefl : ∀ v ∈ N.toLieSubmodule.map P.incl,
-      reflection k μ v ∈ N.toLieSubmodule.map P.incl := by
-    rintro _ ⟨w, hw, rfl⟩
-    refine ⟨(untwisted ε k μ).ρ (orthogonalDiagonalReflection ℝ 1) w, N.apply_mem _ hw, ?_⟩
-    simp only [LieModuleHom.coe_toLinearMap, LieSubmodule.incl_apply, untwisted_ρ_apply_coe,
-      orthogonalRep_orthogonalDiagonalReflection, LinearEquiv.coe_toLinearMap]
-  rcases eq_bot_or_eq_principalSeries_of_reflection hk LieSubmodule.map_incl_le hrefl with h | h
-  · exact absurd (GKSubmodule.toLieSubmodule_injective
-      (hinj (by rw [h, GKSubmodule.toLieSubmodule_bot, LieSubmodule.map_bot]))) hN
-  · exact GKSubmodule.toLieSubmodule_injective
-      (hinj (by rw [h, GKSubmodule.toLieSubmodule_top, LieSubmodule.map_incl_top]))
+    (untwisted ε k μ).IsIrreducible :=
+  haveI : Nontrivial (principalSeriesGKSubmodule ε k μ).toLieSubmodule :=
+    nontrivial_principalSeries ε k μ
+  isIrreducible_submodule_of_reflection fun _ hN hrefl ↦
+    eq_bot_or_eq_principalSeries_of_reflection hk hN hrefl
 
 /-- A Lie submodule `L` of the vectors supported on a symmetric set `S` of weights, containing a
 weight `a` and missing a weight `b` of parity `ε`, cuts out a proper nonzero
