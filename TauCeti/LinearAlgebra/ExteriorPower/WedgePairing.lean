@@ -124,6 +124,13 @@ theorem wedgePairing_apply_eq_of_coe_mul_eq (vol : ⋀[R]^(Module.finrank R M) M
     exact congrArg f (Subtype.ext hw)
   exact key _ _ _ _ (by simpa using h)
 
+/-- In complementary degrees `k + l = finrank R M`, the exterior-algebra product of `x` and `y`
+lies in the top exterior power. -/
+private theorem coe_mul_mem_finrank (hkl : k + l = Module.finrank R M) (x : ⋀[R]^k M)
+    (y : ⋀[R]^l M) : (x : ExteriorAlgebra R M) * y ∈ ⋀[R]^(Module.finrank R M) M := by
+  rw [← hkl]
+  exact SetLike.mul_mem_graded x.property y.property
+
 /-- Rescaling the trivialisation rescales the wedge pairing: if `vol' = α • vol`, then the wedge
 pairing for `vol'` is `α` times the wedge pairing for `vol`. -/
 theorem wedgePairing_apply_of_apply_eq_mul {vol vol' : ⋀[R]^(Module.finrank R M) M ≃ₗ[R] R}
@@ -131,8 +138,7 @@ theorem wedgePairing_apply_of_apply_eq_mul {vol vol' : ⋀[R]^(Module.finrank R 
     (x : ⋀[R]^k M) (y : ⋀[R]^l M) :
     wedgePairing vol' hkl x y = α * wedgePairing vol hkl x y := by
   -- Both pairings are their trivialisation applied to the product `x * y` in the top degree.
-  have hz : (x : ExteriorAlgebra R M) * y ∈ ⋀[R]^(Module.finrank R M) M :=
-    hkl ▸ coe_wedge x y ▸ (wedge R M k l x y).property
+  have hz := coe_mul_mem_finrank hkl x y
   rw [wedgePairing_apply_eq_of_coe_mul_eq vol' hkl x y ⟨_, hz⟩ rfl,
     wedgePairing_apply_eq_of_coe_mul_eq vol hkl x y ⟨_, hz⟩ rfl, h]
 
@@ -143,8 +149,7 @@ theorem wedgePairing_comm (vol : ⋀[R]^(Module.finrank R M) M ≃ₗ[R] R)
     (y : ⋀[R]^l M) :
     wedgePairing vol hlk y x = (-1) ^ (k * l) * wedgePairing vol hkl x y := by
   -- Both pairings are `vol` of a product in the top degree, and `y * x = (-1) ^ (k * l) • (x * y)`.
-  have hz : (x : ExteriorAlgebra R M) * y ∈ ⋀[R]^(Module.finrank R M) M :=
-    hkl ▸ coe_wedge x y ▸ (wedge R M k l x y).property
+  have hz := coe_mul_mem_finrank hkl x y
   rw [wedgePairing_apply_eq_of_coe_mul_eq vol hkl x y ⟨_, hz⟩ rfl,
     wedgePairing_apply_eq_of_coe_mul_eq vol hlk y x ((-1 : R) ^ (k * l) • ⟨_, hz⟩)
       (by rw [SetLike.val_smul, TauCeti.ExteriorAlgebra.mul_eq_neg_one_pow_smul_mul_of_mem
