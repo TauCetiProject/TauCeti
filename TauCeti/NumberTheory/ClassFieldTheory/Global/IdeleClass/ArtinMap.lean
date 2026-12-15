@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.ClassFieldTheory.Formation.FieldArtinMap
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.Reciprocity
 public import TauCeti.NumberTheory.ClassFieldTheory.GlobalExistence.NormLimitation
 import TauCeti.GroupTheory.Abelianization.Basic
+import TauCeti.NumberTheory.NumberField.Global.Ideles.IdentityComponent.Basic
 import TauCeti.Topology.Algebra.Group.Connected
 
 /-!
@@ -20,8 +21,9 @@ topological abelianization of the absolute Galois group. It specializes
 recover `globalArtinMap` and, for abelian extensions, `ideleClassArtinMap`.
 The finite abelian layers separate the points of `G_K^ab`
 (`eq_of_forall_decompositionRestrict_eq`), so the finite restriction equation
-`decompositionRestrict_comp_absoluteGlobalArtinMap` characterizes the map by
-`eq_absoluteGlobalArtinMap_of_forall_decompositionRestrict`.
+`decompositionRestrict_comp_absoluteGlobalArtinMap`
+(with kernel the idele-class norm group, `decompositionRestrict_absoluteGlobalArtinMap_eq_one_iff`)
+characterizes the map by `eq_absoluteGlobalArtinMap_of_forall_decompositionRestrict`.
 `OpenSubgroup.exists_absoluteGlobalArtinMap_mem_iff` identifies open subgroup preimages with
 global norm subgroups using `ClassFormation.exists_absoluteArtinMap_mem_iff`. Its kernel corollary
 `OpenNormalSubgroup.exists_ker_mk'_comp_absoluteGlobalArtinMap_eq` and
@@ -204,6 +206,18 @@ theorem decompositionRestrict_absoluteGlobalArtinMap_apply [IsGalois K L]
   simpa only [AddMonoidHom.comp_apply, MonoidHom.toAdditive_apply_apply, toMul_ofMul] using
     congrArg Additive.toMul
       (DFunLike.congr_fun (decompositionRestrict_comp_absoluteGlobalArtinMap_lift K L) (.ofMul c))
+
+/-- **The kernel of a finite restriction of the absolute global Artin map**: restricted to a finite
+normal (hence Galois) extension `L/K`, the absolute global Artin symbol of `c ∈ C_K` is trivial
+exactly when `c` is a norm from `C_L`. -/
+theorem decompositionRestrict_absoluteGlobalArtinMap_eq_one_iff [Normal K L]
+    (c : IdeleClassGroup (𝓞 K) K) :
+    decompositionRestrict K K L (absoluteGlobalArtinMap K c) = 1 ↔
+      c ∈ (GlobalNumberFields.ideleClassNormMap K L :
+        IdeleClassGroup (𝓞 L) L →* IdeleClassGroup (𝓞 K) K).range := by
+  -- In characteristic zero a normal extension is separable.
+  have : IsGalois K L := ⟨⟩
+  rw [decompositionRestrict_absoluteGlobalArtinMap_apply, toMul_eq_one, globalArtinMap_eq_zero_iff]
 
 /-- Restricting a representative of an absolute global Artin symbol to a finite Galois extension
 gives the finite Artin symbol in the abelianization of its Galois group. -/

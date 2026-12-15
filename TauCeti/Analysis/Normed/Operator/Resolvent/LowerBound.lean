@@ -106,16 +106,16 @@ variable {𝕜 E : Type*} [CommRing 𝕜] [NormedAddCommGroup E] [Module 𝕜 E]
   {A : E →ₗ.[𝕜] E} {z : 𝕜} {c : ℝ}
 
 /-- A surjective shift bounded below by a positive constant has a bounded two-sided inverse. -/
-theorem mem_resolventSet_of_surjective_of_norm_le
+theorem mem_continuousResolventSet_of_surjective_of_norm_le
     (hsurj : Function.Surjective fun x : A.domain => z • (x : E) - A x)
     (hc : 0 < c) (hbound : ∀ x : A.domain, c * ‖(x : E)‖ ≤ ‖z • (x : E) - A x‖) :
-    z ∈ A.resolventSet := by
+    z ∈ A.continuousResolventSet := by
   obtain ⟨J, hJ, hright, hleft⟩ :=
     exists_linearMap_inverse_smul_sub ⟨smul_sub_injective_of_norm_le hc hbound, hsurj⟩
   have hnorm (y : E) : ‖J y‖ ≤ c⁻¹ * ‖y‖ := by
     rw [le_inv_mul_iff₀ hc]
     simpa only [hright] using hbound ⟨J y, hJ y⟩
-  refine IsResolventAt.mem_resolventSet (R := J.mkContinuous c⁻¹ hnorm)
+  refine IsResolventAt.mem_continuousResolventSet (R := J.mkContinuous c⁻¹ hnorm)
     (isResolventAt_iff_surjective_and_apply_smul_sub.mpr ⟨hsurj, fun x => ?_⟩)
   rw [LinearMap.mkContinuous_apply, hleft]
 

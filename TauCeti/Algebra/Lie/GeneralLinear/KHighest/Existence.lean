@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Basic.Complex.Basic
-public import TauCeti.Algebra.Lie.GeneralLinear.KHighest.Basic
+public import TauCeti.Algebra.Lie.GeneralLinear.KHighest
 
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.LinearAlgebra.Eigenspace.Minpoly
