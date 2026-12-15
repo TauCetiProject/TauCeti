@@ -66,21 +66,17 @@ variable {ι : Type*} [LinearOrder ι] {K : AbstractSimplicialComplex ι} {k : �
 variable (y : Realization K)
 
 omit [LinearOrder ι] in
-private theorem support_nonempty : y.val.support.Nonempty := by
-  simpa using K.isRelLowerSet_faces.prop_of_mem (support_mem K y)
-
-omit [LinearOrder ι] in
 private theorem sum_support : ∑ j ∈ y.val.support, y.val j = 1 := by
   rw [← Realization.sum_eq_one K y, Finsupp.sum]
 
 /-- The first vertex `j` of the carrier of `y` at which the coordinate sum of `y` over the
 vertices `≤ j` exceeds `t`, or the last vertex of the carrier if there is none. -/
 private def quantile (t : ℝ) : ι :=
-  (insert (y.val.support.max' (support_nonempty y))
+  (insert (y.val.support.max' (support_nonempty K y))
     {j ∈ y.val.support | t < ∑ j' ∈ y.val.support with j' ≤ j, y.val j'}).min' (insert_nonempty _ _)
 
 private theorem quantile_mem_insert (t : ℝ) :
-    quantile y t ∈ insert (y.val.support.max' (support_nonempty y))
+    quantile y t ∈ insert (y.val.support.max' (support_nonempty K y))
       {j ∈ y.val.support | t < ∑ j' ∈ y.val.support with j' ≤ j, y.val j'} :=
   min'_mem _ _
 
@@ -109,7 +105,7 @@ private theorem quantile_mem_iff {t : ℝ} (h₀ : 0 ≤ t) (h₁ : t < 1) {p : 
   -- The coordinate sum up to `m` exceeds `t`, and that up to any earlier vertex does not.
   have hm : t < ∑ j ∈ σ with j ≤ m, y.val j := by
     rcases mem_insert.mp (quantile_mem_insert y t) with h | h
-    · rw [show m = σ.max' (support_nonempty y) from h,
+    · rw [show m = σ.max' (support_nonempty K y) from h,
         filter_true_of_mem fun j hj => le_max' σ j hj, hsum]
       exact h₁
     · exact (mem_filter.mp h).2

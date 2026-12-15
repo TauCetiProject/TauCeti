@@ -56,7 +56,10 @@ a finite measure whose levels up to time `n` take finitely many values factors, 
 through a measurable map onto some `Fin N`, for the image measure
 (`MeasureTheory.Martingale.exists_fin_factor_of_finite_range`), and for a nonzero finite measure
 also for a probability measure on `Fin N` that scales all `Lᵖ` norms by a common factor
-(`MeasureTheory.Martingale.exists_fin_probability_factor_of_finite_range`).
+(`MeasureTheory.Martingale.exists_fin_probability_factor_of_finite_range`). On a finite
+sample space a finite horizon also admits a martingale in a finite-dimensional subspace,
+with the same filtration and values
+(`MeasureTheory.Martingale.exists_finiteDimensional_martingale_up_to`).
 
 The following results need only a preordered time index. Sampling along a monotone time map
 preserves martingales, supermartingales, and submartingales with respect to the sampled
@@ -703,6 +706,25 @@ theorem Martingale.const_min [SigmaFiniteFiltration μ ℱ] (hX : Martingale X �
         hint]
   · rw [min_eq_right hsw.le]
     exact hX.condExp_ae_eq (le_min hsw.le hst)
+
+/-- On a finite sample space, every finite horizon of a Banach-valued martingale lies
+in a finite-dimensional subspace. The subspace-valued martingale has the original
+filtration and agrees pointwise with the original process through the specified horizon. -/
+theorem Martingale.exists_finiteDimensional_martingale_up_to {𝕜 : Type*} [RCLike 𝕜]
+    [NormedSpace 𝕜 E] [IsScalarTower ℝ 𝕜 E] [Finite Ω]
+    {F : Filtration ℕ mΩ} [SigmaFiniteFiltration μ F] {f : ℕ → Ω → E}
+    (hf : Martingale f F μ) (n : ℕ) :
+    ∃ (S : Submodule 𝕜 E) (_ : FiniteDimensional 𝕜 S) (g : ℕ → Ω → S),
+      Martingale g F μ ∧ ∀ j ≤ n, ∀ ω, (g j ω : E) = f j ω := by
+  let a : Fin (n + 1) × Ω → E := fun z ↦ f z.1 z.2
+  have hfin : (Set.range fun z : ℕ × Ω ↦ f (min n z.1) z.2).Finite := by
+    apply (Set.finite_range a).subset
+    rintro _ ⟨⟨j, ω⟩, rfl⟩
+    exact ⟨(⟨min n j, by omega⟩, ω), rfl⟩
+  let := FiniteDimensional.span_of_finite 𝕜 hfin
+  obtain ⟨S, hS, g, hg, hgf⟩ :=
+    (hf.const_min n).exists_finiteDimensional_martingale (𝕜 := 𝕜)
+  exact ⟨S, hS, g, hg, fun j hj ω ↦ by simpa [min_eq_right hj] using hgf j ω⟩
 
 /-- If a martingale `Y` vanishes up to a date `r`, and `a` is a random variable known at time `r`
 such that every product `a * Y t` is integrable, then `t ↦ a * Y t` is a martingale. -/

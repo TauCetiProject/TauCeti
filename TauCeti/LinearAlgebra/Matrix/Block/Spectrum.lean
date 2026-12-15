@@ -24,6 +24,8 @@ exactly when both diagonal blocks are (`Matrix.isUnit_fromBlocks_zero₂₁`). A
   `fromBlocks A 0 0 D` is the union of the spectra of its blocks.
 * `Matrix.spectrum_blockDiagonal_subset`: the spectrum of a finite block diagonal matrix is
   contained in the union of the spectra of its blocks, also over a noncommutative ring.
+* `Matrix.spectrum_neg_fromBlocks_zero₁₁_zero₂₂`: a block matrix `fromBlocks 0 B C 0` with zero
+  diagonal blocks has the same spectrum as its negative, over any ring.
 -/
 
 public section
@@ -56,5 +58,17 @@ theorem spectrum_blockDiagonal_subset {R S m ι : Type*} [CommSemiring R] [Ring 
   apply hx
   simpa only [blockDiagonalRingHom_apply, Algebra.algebraMap_eq_smul_one, blockDiagonal_sub,
     blockDiagonal_smul, blockDiagonal_one] using hu.map (blockDiagonalRingHom m ι S)
+
+/-- A block matrix with zero diagonal blocks has the same spectrum as its negative: conjugation by
+`fromBlocks 1 0 0 (-1)`, which is its own inverse, negates it. -/
+theorem spectrum_neg_fromBlocks_zero₁₁_zero₂₂ {R S : Type*} [CommSemiring R] [Ring S]
+    [Algebra R S] (B : Matrix n m S) (C : Matrix m n S) :
+    spectrum R (-fromBlocks 0 B C 0) = spectrum R (fromBlocks 0 B C 0) := by
+  have hu : (fromBlocks 1 0 0 (-1) : Matrix (n ⊕ m) (n ⊕ m) S) * fromBlocks 1 0 0 (-1) = 1 := by
+    simp [fromBlocks_multiply]
+  let u : (Matrix (n ⊕ m) (n ⊕ m) S)ˣ := ⟨_, _, hu, hu⟩
+  have h : -fromBlocks 0 B C 0 = u.val * fromBlocks 0 B C 0 * u⁻¹.val := by
+    simp [u, fromBlocks_multiply, fromBlocks_neg]
+  rw [h, spectrum.units_conjugate]
 
 end Matrix
