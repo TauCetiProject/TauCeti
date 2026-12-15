@@ -24,19 +24,16 @@ The weighted Hardy inequalities then control the K-method norm by the two weight
 of a representation with the same exponent. Taking the infimum over representations gives
 the continuous inclusion of the diagonal second mean domain into the K-method domain.
 Together with the reverse bound
-`TauCeti.CompatibleCouple.secondMean_le_one_add_exp_one_mul_kMethodENorm`, the domain of the
-diagonal second mean is the K-method space
-(`TauCeti.CompatibleCouple.secondMeanDomain_eq_kMethod`), and the identity of the sum space is a
-continuous linear isomorphism between the second mean space and the real interpolation space
-(`TauCeti.CompatibleCouple.MeanSpace.equivKMethodSpace`).
+`TauCeti.CompatibleCouple.secondMean_le_one_add_exp_one_mul_kMethodENorm`, the identity of the
+sum space is a continuous linear isomorphism between the diagonal second mean space and the real
+interpolation space (`TauCeti.CompatibleCouple.MeanSpace.equivKMethodSpace`).
 
 For `0 < θ < 1`, the exponents `1 ≤ p₀ ≤ ∞` and `p₁ = ∞`, and `1 / p = (1 - θ) / p₀`, the
 `K`-method norm of `(X₀, X₁)_{θ,p}` is at most `2 max(θ⁻¹, (1 - θ)⁻¹)` times the second mean with
-exponents `p₀` and `∞` (`TauCeti.CompatibleCouple.kMethodENorm_le_secondMean_top`), so elements of
-finite second mean lie in `(X₀, X₁)_{θ,p}`
-(`TauCeti.CompatibleCouple.mem_kMethod_of_secondMean_top_lt_top`). For `p₀ = ∞` this is the
-diagonal case. For finite `p₀`, a representation `u` of `x` with `‖t ^ (1 - θ) u‖_{L^∞(X₁)} ≤ β`
-gives `‖x‖_{θ,p} ≤ 2 (β / (1 - θ)) ^ θ θ ^ (θ - 1) ‖t ^ (-θ) u‖_{L^{p₀}(X₀)} ^ (1 - θ)`
+exponents `p₀` and `∞` (`TauCeti.CompatibleCouple.kMethodENorm_le_secondMean_top`). For
+`p₀ = ∞` this is the diagonal case. For finite `p₀`, a representation `u` of `x` with
+`‖t ^ (1 - θ) u‖_{L^∞(X₁)} ≤ β` gives
+`‖x‖_{θ,p} ≤ 2 (β / (1 - θ)) ^ θ θ ^ (θ - 1) ‖t ^ (-θ) u‖_{L^{p₀}(X₀)} ^ (1 - θ)`
 (`TauCeti.CompatibleCouple.IsMeanRepresentation.kMethodENorm_le_of_meanENormSnd_top_le`).
 
 The construction used here splits the representation at a point depending on `u` and `t`: with
@@ -163,19 +160,6 @@ theorem mem_kMethod_of_secondMean_lt_top (hθ : θ ∈ Ioo 0 1) {p : ℝ≥0∞}
     (hx : C.secondMean θ p p x < ∞) : x ∈ C.kMethod θ p :=
   mem_kMethod_iff.2 ((kMethodENorm_le_secondMean hθ hp x).trans_lt
     (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hx))
-
-/-- For `0 < θ < 1` and `1 ≤ p ≤ ∞`, an element of the sum space has finite diagonal second mean
-exactly when it lies in the real interpolation space `(X₀, X₁)_{θ,p}`. -/
-theorem secondMean_lt_top_iff_mem_kMethod (hθ : θ ∈ Ioo 0 1) {p : ℝ≥0∞} (hp : 1 ≤ p) :
-    C.secondMean θ p p x < ⊤ ↔ x ∈ C.kMethod θ p :=
-  ⟨mem_kMethod_of_secondMean_lt_top hθ hp, secondMean_lt_top_of_mem_kMethod hθ hp⟩
-
-variable (C) in
-/-- For `0 < θ < 1` and `1 ≤ p ≤ ∞`, the domain of the diagonal second mean is the real
-interpolation space `(X₀, X₁)_{θ,p}`. -/
-theorem secondMeanDomain_eq_kMethod (hθ : θ ∈ Ioo 0 1) {p : ℝ≥0∞} (hp : 1 ≤ p) :
-    C.secondMeanDomain θ p p = C.kMethod θ p :=
-  Submodule.ext fun _ ↦ mem_secondMeanDomain_iff.trans (secondMean_lt_top_iff_mem_kMethod hθ hp)
 
 /-! ### An infinite second exponent -/
 
@@ -535,14 +519,6 @@ theorem kMethodENorm_le_secondMean_top {θ : ℝ} (hθ : θ ∈ Ioo 0 1) {p₀ p
         rw [ENNReal.ofReal_mul hm.le, ← ENNReal.ofReal_rpow_of_nonneg hβ hθ0.le,
           ENNReal.ofReal_toReal hBtop]
         ring
-
-/-- For `0 < θ < 1`, `1 ≤ p₀ ≤ ∞` and `1 / p = (1 - θ) / p₀`, an element with finite second
-mean for the exponents `p₀` and `∞` lies in the real interpolation space `(X₀, X₁)_{θ,p}`. -/
-theorem mem_kMethod_of_secondMean_top_lt_top {θ : ℝ} (hθ : θ ∈ Ioo 0 1) {p₀ p : ℝ≥0∞}
-    (hp₀ : 1 ≤ p₀) (hp : (p⁻¹).toReal = (1 - θ) * (p₀⁻¹).toReal)
-    (hx : C.secondMean θ p₀ ⊤ x < ⊤) : x ∈ C.kMethod θ p :=
-  mem_kMethod_iff.2 ((kMethodENorm_le_secondMean_top hθ hp₀ hp x).trans_lt
-    (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hx))
 
 namespace MeanSpace
 
