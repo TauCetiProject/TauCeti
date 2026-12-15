@@ -274,7 +274,7 @@ instance : (forget G X).Faithful where
 isomorphism: the inverse of the underlying morphism intertwines the linearisations. -/
 instance : (forget G X).ReflectsIsomorphisms where
   reflects {A B} f hf := by
-    have : IsIso f.hom := hf
+    have : IsIso f.hom := by rw [forget_map] at hf; exact hf
     exact ⟨⟨homMk (inv f.hom) (comm_inv f.hom f.comm), by ext; simp, by ext; simp⟩⟩
 
 /-- An isomorphism of the underlying sheaves of modules intertwining the linearisations is an
@@ -305,12 +305,18 @@ lemma isoMk_inv_hom {A B : LinearizedModules G X} (e : A.obj ≅ B.obj)
 
 variable (G X) in
 /-- The structure sheaf with its trivial linearisation. -/
+@[expose]
 def trivial : LinearizedModules G X :=
   ⟨𝟙_ X.left.Modules, Linearization.trivial G X⟩
 
 /-- The underlying sheaf of modules of the trivial linearised sheaf is the structure sheaf. -/
 @[simp]
 lemma trivial_obj : (trivial G X).obj = 𝟙_ X.left.Modules :=
+  (rfl)
+
+/-- The linearisation of the trivial linearised sheaf is the trivial linearisation. -/
+@[simp]
+lemma trivial_linearization : (trivial G X).linearization = Linearization.trivial G X :=
   (rfl)
 
 end LinearizedModules
@@ -347,13 +353,12 @@ variable (G X) in
 def forget : LinearizedInvertibleSheaf G X ⥤ AlgebraicGeometry.InvertibleSheaf X.left :=
   ObjectProperty.lift _ (ObjectProperty.ι _ ⋙ LinearizedModules.forget G X) fun A ↦ A.property
 
-instance : (forget G X).Faithful where
-  map_injective h :=
-    ObjectProperty.hom_ext _ (LinearizedModules.hom_ext (congrArg InducedCategory.Hom.hom h :))
+instance : (forget G X).Faithful :=
+  Functor.Faithful.of_comp_iso (ObjectProperty.liftCompιIso _ _ _)
 
 instance : (forget G X).ReflectsIsomorphisms :=
   have : (forget G X ⋙ ObjectProperty.ι _).ReflectsIsomorphisms :=
-    inferInstanceAs (ObjectProperty.ι _ ⋙ LinearizedModules.forget G X).ReflectsIsomorphisms
+    reflectsIsomorphisms_of_iso (ObjectProperty.liftCompιIso _ _ _).symm
   reflectsIsomorphisms_of_comp _ (ObjectProperty.ι _)
 
 end LinearizedInvertibleSheaf
