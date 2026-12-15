@@ -278,9 +278,7 @@ theorem mk_val_mem_of_subset (hN : N.IsTransitive) [N ⊨ Theory.zf] (hMN : M �
     ZFSet.mk (τ.val (P.decode X)) ∈ N := by
   obtain ⟨x, hxM, -, rfl⟩ := mem_groundNames_iff.1 hτ
   -- Only the codes of conditions in `X` matter; they form an element of `N`.
-  have hdecode : P.decode (X ∩ P.carrier) = P.decode X :=
-    Set.ext fun p ↦ by simp [p.mem_carrier]
-  rw [← hdecode]
+  rw [← P.decode_inter_carrier X]
   exact P.mk_val_decodeName_mem hN (hN.inter_mem hXN (hMN P.carrier.prop))
     (fun _ h ↦ (mem_inter.1 h).2) (hMN hxM)
 
