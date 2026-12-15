@@ -10,7 +10,6 @@ import Mathlib.Analysis.Analytic.Uniqueness
 import TauCeti.Algebra.Ring.Parity
 import TauCeti.Analysis.Analytic.Binomial
 import TauCeti.Analysis.Complex.SlitPlane
-import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.GeneralizedHypergeometric.Derivative
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Saalschutz
 import TauCeti.Data.Nat.Choose.Cast
