@@ -22,9 +22,8 @@ martingales in `Lᵖ` on infinite measure spaces even when the levels are outsid
 
 A function measurable for `⨅ i, ℱ i` and σ-integrable at every level is a constant martingale on
 a cover (`TauCeti.MartingaleOnCover.const`). Martingales on a cover are closed under sums,
-finite sums (`TauCeti.MartingaleOnCover.finset_sum`), negatives and constant scalar multiples,
-under restriction of the measure to an event measurable at every time, and under sampling along a
-monotone time map. They pull back along
+negatives and constant scalar multiples, under restriction of the measure to an event measurable
+at every time, and under sampling along a monotone time map. They pull back along
 measure-preserving maps to any filtration whose levels are the pulled-back levels. In particular a
 martingale on a cover stays one after adjoining an independent probability factor to the
 underlying space. On a σ-finite filtration the definition agrees with Mathlib's martingales for
@@ -181,20 +180,6 @@ theorem add (hf : MartingaleOnCover f ℱ μ) (hg : MartingaleOnCover g ℱ μ) 
     fun _ _ hij ↦ (hf.sigmaIntegrable hij).add (hg.sigmaIntegrable hij),
     fun _ _ hij ↦ (hf.isRelativeCondExp hij).add (hg.isRelativeCondExp hij)
       (hf.sigmaIntegrable hij) (hg.sigmaIntegrable hij)⟩
-
-/-- Finite sums of martingales on a cover are martingales on a cover. -/
-theorem finset_sum {κ : Type*} {f : κ → ι → Ω → E} (s : Finset κ)
-    (hf : ∀ k ∈ s, MartingaleOnCover (f k) ℱ μ) :
-    MartingaleOnCover (fun i ω ↦ ∑ k ∈ s, f k i ω) ℱ μ := by
-  classical
-  induction s using Finset.induction_on with
-  | empty =>
-    simp only [Finset.sum_empty]
-    exact martingaleOnCover_zero E ℱ μ
-  | insert k s hk ih =>
-    simp_rw [Finset.sum_insert hk]
-    exact (hf k (Finset.mem_insert_self k s)).add
-      (ih fun k' hk' ↦ hf k' (Finset.mem_insert_of_mem hk'))
 
 /-- Differences of martingales on a cover are martingales on a cover. -/
 theorem sub (hf : MartingaleOnCover f ℱ μ) (hg : MartingaleOnCover g ℱ μ) :

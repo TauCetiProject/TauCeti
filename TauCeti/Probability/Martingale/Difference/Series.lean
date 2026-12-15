@@ -10,6 +10,7 @@ public import Mathlib.Probability.Martingale.Convergence
 import TauCeti.MeasureTheory.Function.ConditionalExpectation
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.Probability.Martingale.Basic
+import TauCeti.Probability.Martingale.Difference.Conditional
 import TauCeti.Probability.Process.Adapted
 
 /-!
@@ -190,21 +191,13 @@ theorem Martingale.sum_map_sub_ae_eq_sum_condExp_sub {F : Type*} [NormedAddCommG
     (φ : ℕ → E →L[ℝ] F) (N : ℕ) :
     (fun ω ↦ ∑ k ∈ range N, φ (k + 1) (g (k + 1) ω - g k ω)) =ᵐ[μ]
       fun ω ↦ ∑ k ∈ range N, (μ[φ (k + 1) ∘ g N | ℱ (k + 1)] ω - μ[φ (k + 1) ∘ g N | ℱ k] ω) := by
-  -- Before the terminal time, conditioning `φ i ∘ g N` reads `φ i` off the martingale.
-  have hcond (k : ℕ) (hk : k ≤ N) (i : ℕ) :
-      μ[φ i ∘ g N | ℱ k] =ᵐ[μ] fun ω ↦ φ i (g k ω) := by
-    filter_upwards [(ContinuousLinearMap.comp_condExp_comm (hg.integrable N) (φ i)).symm,
-      hg.condExp_ae_eq hk] with ω h₁ h₂
-    rw [h₁, Function.comp_apply, h₂]
-  have hall : ∀ᵐ ω ∂μ, ∀ k < N, μ[φ (k + 1) ∘ g N | ℱ (k + 1)] ω = φ (k + 1) (g (k + 1) ω) ∧
-      μ[φ (k + 1) ∘ g N | ℱ k] ω = φ (k + 1) (g k ω) := by
-    refine ae_all_iff.2 fun k ↦ ?_
-    by_cases hk : k < N
-    · filter_upwards [hcond (k + 1) hk (k + 1), hcond k hk.le (k + 1)] with ω h₁ h₂ _
-        using ⟨h₁, h₂⟩
-    · exact .of_forall fun _ h ↦ absurd h hk
-  filter_upwards [hall] with ω hω
-  exact sum_congr rfl fun k hk ↦ by
-    rw [(hω k (mem_range.1 hk)).1, (hω k (mem_range.1 hk)).2, map_sub]
+  -- Each `φ i ∘ g` is a martingale, whose conditional differences are its jumps.
+  filter_upwards [ae_all_iff.2 fun i ↦ ((φ i).martingale_comp hg).ae_condDiff_eq_jumpDiff (n := N)]
+    with ω hω
+  refine sum_congr rfl fun k hk ↦ ?_
+  have h := hω (k + 1) (k + 1) (mem_range.1 hk)
+  rw [TauCeti.condDiff_succ, TauCeti.jumpDiff_succ] at h
+  rw [map_sub]
+  exact h.symm
 
 end MeasureTheory
