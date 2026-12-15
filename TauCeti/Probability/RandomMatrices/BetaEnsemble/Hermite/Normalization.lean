@@ -15,17 +15,16 @@ import TauCeti.Probability.RandomMatrices.BetaEnsemble.Determinantal
 /-!
 # Hermite beta Selberg normalization constant
 
-This file defines the Mehta–Selberg candidate for the normalizing constant of the weight
-`∏_{i<j} |xᵢ - xⱼ| ^ β * exp (-(c / 2) * ∑ᵢ xᵢ²)` on `Fin n → ℝ`. The integral identity is
-not proved in general. The `β = 2` identification is included as a check against the GUE case;
-the GOE (`β = 1`) normalization identity remains open.
+The classical Mehta–Selberg formula evaluates the integral of the weight
+`∏_{i<j} |xᵢ - xⱼ| ^ β * exp (-(c / 2) * ∑ᵢ xᵢ²)` on `Fin n → ℝ`. This file defines the
+formula's right-hand side and formalizes its `β = 2` identity with the existing partition
+function. It does not formalize the integral identity in general.
 
 ## Main results
 
 * `TauCeti.Probability.hermiteBetaSelbergConst`: the explicit Mehta–Selberg formula.
 * `TauCeti.Probability.hermiteBetaPartition_beta_two_eq_hermiteBetaSelbergConst`: the β = 2
-  identification with the existing partition function, for every particle count. This does not
-  establish the corresponding GOE (`β = 1`) normalization identity.
+  identification with the existing partition function, for every particle count.
 
 ## References
 
@@ -42,14 +41,24 @@ namespace Probability
 
 /-! ### Normalization constant -/
 
-/-- The Mehta–Selberg candidate for the normalizing constant of the `n`-particle Hermite beta
+/-- The classical Mehta–Selberg normalizing constant for the weight
 weight `∏_{i<j} |xᵢ - xⱼ| ^ β * exp (-(c / 2) * ∑ᵢ xᵢ²)`:
 `c ^ (-(n / 2 + β * n * (n - 1) / 4)) * (2 * π) ^ (n / 2) *
   ∏ j ∈ Finset.Icc 1 n, (Real.Gamma (1 + j * β / 2) / Real.Gamma (1 + β / 2))`.
-The corresponding integral identity is not proved in general. -/
+This file proves the corresponding integral identity for `β = 2`. -/
 def hermiteBetaSelbergConst (β c : ℝ) (n : ℕ) : ℝ :=
   c ^ (-((n : ℝ) / 2 + β * n * ((n : ℝ) - 1) / 4)) * (2 * Real.pi) ^ ((n : ℝ) / 2) *
     ∏ j ∈ Finset.Icc 1 n, (Real.Gamma (1 + (j : ℝ) * β / 2) / Real.Gamma (1 + β / 2))
+
+/-- Defining formula for `TauCeti.Probability.hermiteBetaSelbergConst`. -/
+theorem hermiteBetaSelbergConst_def (β c : ℝ) (n : ℕ) :
+    hermiteBetaSelbergConst β c n =
+      c ^ (-((n : ℝ) / 2 + β * n * ((n : ℝ) - 1) / 4)) * (2 * Real.pi) ^ ((n : ℝ) / 2) *
+        ∏ j ∈ Finset.Icc 1 n,
+          (Real.Gamma (1 + (j : ℝ) * β / 2) / Real.Gamma (1 + β / 2)) :=
+  by
+    unfold hermiteBetaSelbergConst
+    rfl
 
 /-- The Mehta–Selberg constant is strictly positive for `0 ≤ β` and `c > 0`. -/
 theorem hermiteBetaSelbergConst_pos {β c : ℝ} (hβ : 0 ≤ β) (hc : 0 < c) (n : ℕ) :
