@@ -21,10 +21,10 @@ Fisher information* is
 valued in `[0, ∞]`. For a positive differentiable probability density `h` against `μ`, it is the
 Fisher information of the law `h μ` relative to `μ`, the second moment `∫ ‖∇ log h‖² d(h μ)` of
 the relative score (`MeasureTheory.Measure.relativeFisherInformation_eq_lintegral_gradient_log`).
-It is the right side of the logarithmic Sobolev inequality written in divergence form,
-`KL(h μ ‖ μ) ≤ (C/2) I(h μ ‖ μ)`. For `μ = e^{-V} dx` it is also, under suitable regularity
-assumptions, the rate at which the relative entropy with respect to `μ` decays along the Langevin
-diffusion `dX = -∇V(X) dt + √2 dB` with unit diffusion coefficient.
+For a probability measure `μ`, it is the right side of the logarithmic Sobolev inequality written
+in divergence form, `KL(h μ ‖ μ) ≤ (C/2) I(h μ ‖ μ)`. For `μ = e^{-V} dx` it is also, under
+suitable regularity assumptions, the rate at which the relative entropy with respect to `μ` decays
+along the Langevin diffusion `dX = -∇V(X) dt + √2 dB` with unit diffusion coefficient.
 
 With `μ = volume` the definition is the location Fisher information of a Lebesgue density
 (`MeasureTheory.Measure.relativeFisherInformation_volume`), but for a probability reference it is
@@ -96,8 +96,8 @@ theorem relativeFisherInformation_const (μ : Measure F) (c : ℝ) :
 Fisher information is the second moment of the relative score `∇ log h` against `h μ`:
 `I(h μ ‖ μ) = ∫⁻ ‖∇ log h‖² d(h μ)`. Where `h ≤ 0` both integrands vanish, so no positivity is
 needed. -/
-theorem relativeFisherInformation_eq_lintegral_gradient_log [BorelSpace F] (μ : Measure F)
-    {h : F → ℝ} (hh : Differentiable ℝ h) :
+theorem relativeFisherInformation_eq_lintegral_gradient_log [OpensMeasurableSpace F]
+    (μ : Measure F) {h : F → ℝ} (hh : Differentiable ℝ h) :
     μ.relativeFisherInformation h =
       ∫⁻ x, ‖∇ (fun y ↦ Real.log (h y)) x‖ₑ ^ 2 ∂μ.withDensity fun x ↦ ENNReal.ofReal (h x) := by
   rw [lintegral_withDensity_eq_lintegral_mul_non_measurable _
@@ -117,9 +117,9 @@ theorem relativeFisherInformation_eq_lintegral_gradient_log [BorelSpace F] (μ :
   field_simp
 
 /-- **The relative Fisher information of a square.** If `f` is differentiable and nonzero
-`μ`-almost everywhere, then `I(f² μ ‖ μ) = 4 ∫⁻ ‖∇f‖² dμ`. This is the form in which the
-logarithmic Sobolev inequality `Ent_μ(f²) ≤ 2C ∫ ‖∇f‖² dμ` reads `KL(f² μ ‖ μ) ≤ (C/2) I(f² μ ‖ μ)`
-when `∫ f² dμ = 1`. -/
+`μ`-almost everywhere, then `I(f² μ ‖ μ) = 4 ∫⁻ ‖∇f‖² dμ`. This is the form in which, for a
+probability measure `μ`, the logarithmic Sobolev inequality `Ent_μ(f²) ≤ 2C ∫ ‖∇f‖² dμ` reads
+`KL(f² μ ‖ μ) ≤ (C/2) I(f² μ ‖ μ)` when `∫ f² dμ = 1`. -/
 theorem relativeFisherInformation_sq (μ : Measure F) {f : F → ℝ}
     (hf : ∀ᵐ x ∂μ, DifferentiableAt ℝ f x) (hf0 : ∀ᵐ x ∂μ, f x ≠ 0) :
     μ.relativeFisherInformation (fun x ↦ f x ^ 2) = 4 * ∫⁻ x, ‖∇ f x‖ₑ ^ 2 ∂μ := by
@@ -155,8 +155,8 @@ is the second moment of the score `∇ log p` against the measure with density `
 `J(p) = ∫⁻ ‖∇ log p‖² p`. Where `p ≤ 0` both integrands vanish, so no positivity is needed. This is
 `MeasureTheory.Measure.relativeFisherInformation_eq_lintegral_gradient_log` for the reference
 measure `volume`. -/
-theorem locationFisherInformation_eq_lintegral_gradient_log [MeasureSpace F] [BorelSpace F]
-    {p : F → ℝ} (hp : Differentiable ℝ p) :
+theorem locationFisherInformation_eq_lintegral_gradient_log [MeasureSpace F]
+    [OpensMeasurableSpace F] {p : F → ℝ} (hp : Differentiable ℝ p) :
     locationFisherInformation p =
       ∫⁻ y, ‖∇ (fun y ↦ Real.log (p y)) y‖ₑ ^ 2
         ∂volume.withDensity fun y ↦ ENNReal.ofReal (p y) := by

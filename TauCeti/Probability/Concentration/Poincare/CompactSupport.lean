@@ -48,6 +48,27 @@ open scoped ContDiff Topology
 
 namespace MeasureTheory.Measure
 
+section Smooth
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E]
+  [OpensMeasurableSpace E] {μ : Measure E} [IsFiniteMeasure μ] {C : ℝ}
+
+/-- On a finite measure, the smooth-test logarithmic Sobolev inequality applies to every smooth
+function with compact support: its derivative norm, square and entropy integrand are continuous
+with compact support, hence integrable. -/
+private lemma LogSobolevInequality.apply_of_contDiff_hasCompactSupport
+    (h : LogSobolevInequality μ C) {f : E → ℝ} (hf : ContDiff ℝ ∞ f) (hc : HasCompactSupport f) :
+    entropy μ (fun x ↦ f x ^ 2) ≤ 2 * C * ∫ x, ‖fderiv ℝ f x‖ ^ 2 ∂μ := by
+  have hc2 : HasCompactSupport (fun x ↦ f x ^ 2) := hc.comp_left (zero_pow two_ne_zero)
+  exact h.apply f hf
+    ((hf.continuous_fderiv (by simp)).norm.memLp_of_hasCompactSupport (hc.fderiv ℝ).norm)
+    (memLp_one_iff_integrable.1 <| (hf.continuous.pow 2).memLp_of_hasCompactSupport hc2)
+    (memLp_one_iff_integrable.1 <|
+      (Real.continuous_mul_log.comp (hf.continuous.pow 2)).memLp_of_hasCompactSupport
+        (hc2.comp_left (g := fun t : ℝ ↦ t * log t) (zero_mul _)))
+
+end Smooth
+
 section FiniteDimensional
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -97,14 +118,8 @@ theorem logSobolevInequality_iff_forall_hasCompactSupport :
     LogSobolevInequality μ C ↔
       ∀ f : E → ℝ, ContDiff ℝ ∞ f → HasCompactSupport f →
         entropy μ (fun x ↦ f x ^ 2) ≤ 2 * C * ∫ x, ‖fderiv ℝ f x‖ ^ 2 ∂μ := by
-  refine ⟨fun h f hf hc ↦ ?_, fun h ↦ (LogSobolevInequality_def _ _).2 fun f hf hdf hf2 hf2log ↦ ?_⟩
-  · have hc2 : HasCompactSupport (fun x ↦ f x ^ 2) := hc.comp_left (zero_pow two_ne_zero)
-    exact h.apply f hf
-      ((hf.continuous_fderiv (by simp)).norm.memLp_of_hasCompactSupport (hc.fderiv ℝ).norm)
-      (memLp_one_iff_integrable.1 <| (hf.continuous.pow 2).memLp_of_hasCompactSupport hc2)
-      (memLp_one_iff_integrable.1 <|
-        (Real.continuous_mul_log.comp (hf.continuous.pow 2)).memLp_of_hasCompactSupport
-          (hc2.comp_left (g := fun t : ℝ ↦ t * log t) (zero_mul _)))
+  refine ⟨fun h f hf hc ↦ h.apply_of_contDiff_hasCompactSupport hf hc,
+    fun h ↦ (LogSobolevInequality_def _ _).2 fun f hf hdf hf2 hf2log ↦ ?_⟩
   · have hmem := TauCeti.memLp_iteratedFDeriv_le_one (𝕜 := ℝ)
       ((memLp_two_iff_integrable_sq hf.continuous.aestronglyMeasurable).2 hf2)
       ((memLp_norm_iff (hf.continuous_fderiv (by simp)).aestronglyMeasurable).1 hdf)
@@ -167,15 +182,7 @@ theorem LogSobolevInequality.apply_of_hasCompactSupport {μ : Measure E} [IsFini
   -- The inequality holds for each approximation, and both sides converge by bounded convergence.
   have hLSI (n : ℕ) :
       entropy μ (fun x ↦ φ n x ^ 2) ≤ 2 * C * ∫ x, ‖fderiv ℝ (φ n) x‖ ^ 2 ∂μ :=
-    h.apply _ (φ n).contDiff
-      (MemLp.of_bound (hDφc n).aestronglyMeasurable (M' + 1)
-        (.of_forall fun x ↦ (norm_norm (fderiv ℝ (φ n) x)).trans_le (hDφb n x)))
-      (Continuous.integrable_of_hasCompactSupport (f := fun x ↦ φ n x ^ 2) (by fun_prop)
-        ((φ n).hasCompactSupport.comp_left (g := fun u : ℝ ↦ u ^ 2) (by simp)))
-      (Continuous.integrable_of_hasCompactSupport
-        (f := fun x ↦ φ n x ^ 2 * log (φ n x ^ 2))
-        (Real.continuous_mul_log.comp ((φ n).continuous.pow 2))
-        ((φ n).hasCompactSupport.comp_left (g := fun u : ℝ ↦ u ^ 2 * log (u ^ 2)) (by simp)))
+    h.apply_of_contDiff_hasCompactSupport (φ n).contDiff (φ n).hasCompactSupport
   have hent := tendsto_entropy_of_dominated (μ := μ) (F := fun n x ↦ φ n x ^ 2)
     (f := fun x ↦ f x ^ 2) (fun _ ↦ (M + 1) ^ 2)
     (.of_forall fun n ↦ ((φ n).continuous.pow 2).aestronglyMeasurable)

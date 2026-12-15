@@ -9,12 +9,12 @@ public import TauCeti.InformationTheory.FisherInformation.Relative
 public import TauCeti.Probability.Concentration.Poincare.LogSobolev
 public import Mathlib.InformationTheory.KullbackLeibler.Basic
 import Mathlib.Analysis.SpecialFunctions.Sqrt
-import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Lp
 import TauCeti.Analysis.Sobolev.SmoothCutoff
 import TauCeti.InformationTheory.KullbackLeibler.Basic
 import TauCeti.InformationTheory.KullbackLeibler.LowerSemicontinuous
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Integral.Entropy.RelativeEntropy
 import TauCeti.Probability.Concentration.Poincare.CompactSupport
 
@@ -99,8 +99,7 @@ private lemma LogSobolevInequality.klDiv_withDensity_sq_div_le {μ : Measure E}
           withDensity_mono (.of_forall fun x ↦ ENNReal.ofReal_le_ofReal
             ((Real.le_norm_self _).trans (hM x)))
       _ = M.toNNReal • μ := by
-          rw [withDensity_const, ENNReal.smul_def]
-          rfl
+          rw [withDensity_const, ENNReal.smul_def, ENNReal.ofNNReal_toNNReal]
   rw [← ENNReal.ofReal_toReal hfin]
   refine ENNReal.ofReal_le_ofReal ((le_div_iff₀ hm).2 ?_)
   rw [mul_comm, ← hent]
@@ -200,12 +199,9 @@ theorem LogSobolevInequality.klDiv_withDensity_le_relativeFisherInformation {μ 
       ENNReal.mul_top (ENNReal.ofReal_pos.2 (by linarith)).ne']
     exact le_top
   -- For finite energy, the bounds converge to `2C ∫ ‖∇s‖² dμ = (C/2) I(h μ ‖ μ)`.
-  have hDs : Integrable (fun x ↦ ‖fderiv ℝ s x‖ ^ 2) μ :=
-    ⟨((hs.continuous_fderiv one_ne_zero).norm.pow 2).aestronglyMeasurable,
-      by simpa [HasFiniteIntegral, eNorm_pow] using lt_top_iff_ne_top.2 hfin⟩
-  have hmem := TauCeti.memLp_iteratedFDeriv_le_one (𝕜 := ℝ) hsL
-    ((memLp_two_iff_integrable_sq_norm
-      (hs.continuous_fderiv one_ne_zero).aestronglyMeasurable).2 hDs)
+  have hDs := (hs.continuous_fderiv one_ne_zero).aestronglyMeasurable
+    |>.memLp_two_iff_lintegral_enorm_sq_lt_top.2 (lt_top_iff_ne_top.2 hfin)
+  have hmem := TauCeti.memLp_iteratedFDeriv_le_one (𝕜 := ℝ) hsL hDs
   obtain ⟨g, hg, -, hgL, hlim, hpt⟩ :=
     TauCeti.exists_contDiff_hasCompactSupport_approximation_norm_le (μ := μ)
       ENNReal.ofNat_ne_top hs 1 le_rfl hmem
@@ -218,11 +214,7 @@ theorem LogSobolevInequality.klDiv_withDensity_le_relativeFisherInformation {μ 
   refine (hμ.klDiv_withDensity_le_liminf hsh hint hg hpt hm).trans_eq <|
     ((ENNReal.continuous_ofReal.tendsto _).comp
       ((hnum.const_mul (2 * C)).div hm one_ne_zero)).liminf_eq.trans ?_
-  have hlin : ∫⁻ x, ‖fderiv ℝ s x‖ₑ ^ 2 ∂μ = ENNReal.ofReal (∫ x, ‖fderiv ℝ s x‖ ^ 2 ∂μ) := by
-    rw [ofReal_integral_eq_lintegral_ofReal hDs (.of_forall fun _ ↦ sq_nonneg _)]
-    refine lintegral_congr fun x ↦ ?_
-    rw [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
-  rw [hlin, div_one, ← ENNReal.ofReal_ofNat 4,
+  rw [← hDs.ofReal_integral_norm_sq_eq_lintegral_enorm, div_one, ← ENNReal.ofReal_ofNat 4,
     ← ENNReal.ofReal_mul (by norm_num), ← ENNReal.ofReal_mul (by linarith)]
   congr 1
   ring
