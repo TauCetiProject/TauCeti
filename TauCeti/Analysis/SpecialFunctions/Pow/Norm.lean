@@ -44,6 +44,18 @@ def normCpow (z : ℂ) (x : E) : ℂ := (‖x‖ : ℂ) ^ z
 /-- The defining formula for the complex power of the norm. -/
 theorem normCpow_def (z : ℂ) (x : E) : normCpow z x = (‖x‖ : ℂ) ^ z := (rfl)
 
+/-- For real exponents, the complex norm power is the real norm power. -/
+theorem normCpow_ofReal (r : ℝ) (x : E) :
+    normCpow (r : ℂ) x = ((‖x‖ ^ r : ℝ) : ℂ) := by
+  rw [normCpow_def, ← ofReal_cpow (norm_nonneg x)]
+
+/-- Conjugating a complex norm power conjugates its exponent. -/
+@[simp]
+theorem normCpow_conj (z : ℂ) (x : E) :
+    starRingEnd ℂ (normCpow z x) = normCpow (starRingEnd ℂ z) x := by
+  simp only [normCpow_def, cpow_conj (‖x‖ : ℂ) z
+    (by simp [arg_ofReal_of_nonneg (norm_nonneg x), Real.pi_pos.ne]), conj_ofReal]
+
 /-- The power of order zero is one, including at the origin. -/
 @[simp]
 theorem normCpow_zero (x : E) : normCpow 0 x = 1 := by simp [normCpow_def]
@@ -222,7 +234,8 @@ theorem norm_pow_mul_norm_iteratedFDeriv_normCpow_mul_I_apply_le (s : ℝ) {k : 
         (‖x‖ ^ k * ‖x‖ ^ ((s * I).re - k)) * ∏ j, ‖v j‖ := by ring
     _ = _ := by rw [he, mul_one]
 
-private theorem prod_norm_imaginary_coefficient_le (s : ℝ) (k : ℕ) :
+/-- The product of the imaginary-power derivative coefficients has a polynomial bound. -/
+theorem prod_norm_mul_I_sub_two_mul_natCast_le (s : ℝ) (k : ℕ) :
     (∏ j : Fin k, ‖(s : ℂ) * I - 2 * (j : ℕ)‖) ≤ (|s| + k - 1) ^ k := by
   by_cases hk0 : k = 0
   · simp [hk0]
@@ -258,7 +271,7 @@ theorem norm_pow_mul_norm_iteratedFDeriv_normCpow_mul_I_apply_le_pow (s : ℝ) {
     ‖x‖ ^ k * ‖iteratedFDeriv ℝ k (normCpow (s * I) : E → ℂ) x v‖ ≤
       (|s| + k - 1) ^ k * ∏ j, ‖v j‖ :=
   (norm_pow_mul_norm_iteratedFDeriv_normCpow_mul_I_apply_le s v hv hx).trans
-    (mul_le_mul_of_nonneg_right (prod_norm_imaginary_coefficient_le s k) (by positivity))
+    (mul_le_mul_of_nonneg_right (prod_norm_mul_I_sub_two_mul_natCast_le s k) (by positivity))
 
 /-- The homogeneous mixed-derivative bound for any injective enumeration of coordinates
 in a finite orthonormal family. -/
@@ -309,23 +322,24 @@ theorem sum_norm_pow_mul_norm_iteratedFDeriv_normCpow_mul_I_apply_le
         (Finset.univ : Finset ι)
     _ = _ := by ring
 
+/-- Euler's homogeneity identity for a complex norm power. -/
+theorem fderiv_normCpow_apply_self (z : ℂ) {x : E} (hx : x ≠ 0) :
+    fderiv ℝ (normCpow z) x x = z * normCpow z x := by
+  have hp : normCpow (z - 2) x * (‖x‖ : ℂ) ^ 2 = normCpow z x := by
+    have htwo : normCpow 2 x = (‖x‖ : ℂ) ^ 2 := by
+      simp only [normCpow_def, cpow_two]
+    rw [← htwo, ← normCpow_add _ _ hx, sub_add_cancel]
+  rw [(hasFDerivAt_normCpow z hx).fderiv]
+  simp only [smul_apply, ContinuousLinearMap.comp_apply, coe_innerSL_apply,
+    ofRealCLM_apply, smul_eq_mul, real_inner_self_eq_norm_sq, ofReal_pow]
+  calc
+    _ = z * (normCpow (z - 2) x * (‖x‖ : ℂ) ^ 2) := by ring
+    _ = _ := by rw [hp]
+
 /-- Euler's homogeneity identity for a complex norm power on the real line. -/
 theorem mul_deriv_normCpow (z : ℂ) {x : ℝ} (hx : x ≠ 0) :
     (x : ℂ) * deriv (normCpow z : ℝ → ℂ) x = z * normCpow z x := by
-  have hd : HasDerivAt (normCpow z : ℝ → ℂ)
-      (normCpow (z - 2) x * z * x) x := by
-    simpa only [mul_assoc, smul_apply, ContinuousLinearMap.comp_apply, coe_innerSL_apply,
-      RCLike.inner_apply, conj_trivial, one_mul, ofRealCLM_apply, smul_eq_mul] using
-      (hasFDerivAt_normCpow z hx).hasDerivAt
-  have hp : normCpow (z - 2) x * (x : ℂ) ^ 2 = normCpow z x := by
-    have hb : (‖x‖ : ℂ) ≠ 0 := ofReal_ne_zero.mpr (norm_ne_zero_iff.mpr hx)
-    rw [normCpow_def, normCpow_def, ← ofReal_pow, ← sq_abs x,
-      ← Real.norm_eq_abs, ofReal_pow, ← cpow_natCast, ← cpow_add _ _ hb, Nat.cast_ofNat,
-      sub_add_cancel]
-  rw [hd.deriv]
-  calc
-    _ = z * (normCpow (z - 2) x * (x : ℂ) ^ 2) := by ring
-    _ = _ := by rw [hp]
+  simpa only [fderiv_eq_smul_deriv, real_smul] using fderiv_normCpow_apply_self z hx
 
 /-- On the line, the homogeneous imaginary power has the exact Mihlin derivative size
 `|x m'(x)| = |s|` at every nonzero frequency. -/
