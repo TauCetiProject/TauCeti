@@ -104,7 +104,11 @@ private theorem balancedTor_zero_map_f :
   refine (NatIso.naturality_2 ((asIso (fromBalancedTorZero.{u} R k[ε])).app (.of k[ε]ᵐᵒᵖ k))
     (shortComplex k).f).symm.trans ?_
   have h : ((BalancedTensorProduct.functor R k[ε]).obj (.of k[ε]ᵐᵒᵖ k)).map (shortComplex k).f =
-      0 := tensorHom_dualNumberResidueToFree k R
+      0 := by
+    dsimp only [shortComplex, ShortComplex.moduleCatMk]
+    rw [functor_obj_map]
+    -- The two zero morphisms have the same type up to `functor_obj_obj`, which holds by `rfl`.
+    exact tensorHom_dualNumberResidueToFree k R
   rw [h, zero_comp, comp_zero]
 
 /-- `Tor_0(k, k) = k ⊗_{k[ε]} k ≅ k`. -/
