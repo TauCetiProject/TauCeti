@@ -22,7 +22,8 @@ finite set `P` of finite places. Its conjugate vanishes at every place whose con
 
 ## Provenance
 
-Adapted from `New.residueOverN` in `src/New/UpperBound/Objects/LiftLawsModuloN.lean` of grh-lean
+Adapted from `New.residueOverN` in
+`grh/src/New/UpperBound/Objects/LiftLawsModuloN.lean` of grh-lean
 (https://github.com/lsernau/grh-lean, commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
 Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.ResidueOverN
+public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Residue.OverN
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData
 
 /-!
@@ -34,10 +34,11 @@ acts on their data spaces. Fix a basis vector `i₀` of `X` and `k₀` of `X″`
 ## Provenance
 
 Adapted from `New.Seesaw.poleColumn`, `New.Seesaw.poleRow` and `New.Seesaw.doubleLiftGluing` in
-`src/New/UpperBound/Objects/Columns.lean` of grh-lean (https://github.com/lsernau/grh-lean,
+`grh/src/New/UpperBound/Objects/Columns.lean` of grh-lean (https://github.com/lsernau/grh-lean,
 commit `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC).
-There the spaces are `n ⊕ Unit` with the last vector `Unit`, and the operators act on the finite
-parts; here `i₀` and `k₀` are arbitrary and the operator acts on the whole data spaces.
+There the bases of `X` and `X″` are `n ⊕ Unit` and `m ⊕ Unit`, with the last vector `Unit`, and
+the operators act on the finite parts; here `i₀` and `k₀` are arbitrary and the operator acts on
+the whole data spaces.
 -/
 
 public section

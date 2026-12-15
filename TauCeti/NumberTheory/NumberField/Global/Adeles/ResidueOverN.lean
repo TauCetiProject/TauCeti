@@ -14,7 +14,8 @@ public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
 
 Let `E` be a number field, `P` a finite set of finite places of `E` and `N` a natural number. For
 `y : P → ZMod N` the finite adele `y / N` (`TauCeti.residueOverN`) is `y_w / N` at each place `w`
-of `P` and `0` at the other places, with `y_w` read as an integer in `[0, N)`.
+of `P` and `0` at the other places. For `N > 0`, `y_w` is read as an integer in `[0, N)`; for
+`N = 0` the finite adele `y / N` is `0`, as division by `0` in `E` gives `0`.
 
 ## Main results
 
@@ -23,7 +24,8 @@ of `P` and `0` at the other places, with `y_w` read as an integer in `[0, N)`.
 
 ## Provenance
 
-Adapted from `New.residueOverN` in `src/New/UpperBound/Objects/LiftLawsModuloN.lean` of grh-lean
+Adapted from `New.residueOverN` in
+`grh/src/New/UpperBound/Objects/LiftLawsModuloN.lean` of grh-lean
 (https://github.com/lsernau/grh-lean, commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
 Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
@@ -37,8 +39,9 @@ namespace TauCeti
 
 variable {E : Type*} [Field E] [NumberField E]
 
-/-- The finite adele `y / N` for `y : P → ZMod N`: at each place `w` of `P` it is `y_w / N`, with
-`y_w` read as an integer in `[0, N)`, and at the other places it is `0`. -/
+/-- The finite adele `y / N` for `y : P → ZMod N`: at each place `w` of `P` it is `y_w / N`, and at
+the other places it is `0`. For `N > 0`, `y_w` is read as an integer in `[0, N)`; for `N = 0` the
+finite adele `y / N` is `0`, as division by `0` in `E` gives `0`. -/
 noncomputable def residueOverN (P : Finset (HeightOneSpectrum (𝓞 E))) (N : ℕ) (y : P → ZMod N) :
     𝔸ᶠ[E] :=
   ∑ w : P, single E (w : HeightOneSpectrum (𝓞 E)) (algebraMap E _ (((y w).val : E) / N))
