@@ -210,6 +210,18 @@ theorem primeCounting_le_self (n : ℕ) : primeCounting n ≤ n := by
   rw [← primesLE_card_eq_primeCounting, primesLE_eq_filter_Ioc_zero]
   exact (card_filter_le _ _).trans (by simp)
 
+/-- Counting primes in the two reduced residue classes modulo six gives
+the bound `3 * π n ≤ n + 9`. -/
+theorem three_mul_primeCounting_le_add_nine (n : ℕ) : 3 * primeCounting n ≤ n + 9 := by
+  have hπ : primeCounting 6 = 3 := by decide
+  have hφ : totient 6 = 2 := by decide
+  by_cases hsmall : n ≤ 6
+  · have h := monotone_primeCounting hsmall
+    omega
+  have h := primeCounting_add_le (a := 6) (k := 6) (by decide) le_rfl (n - 6)
+  rw [Nat.add_sub_of_le (by omega : 6 ≤ n), hφ] at h
+  omega
+
 /-- The number of primes in `[l, u]` is `π(u) - π'(l)`, with natural-number subtraction, where
 `π'(l)` is the number of primes less than `l`. For `l > u` the interval is empty and both sides
 are zero. -/

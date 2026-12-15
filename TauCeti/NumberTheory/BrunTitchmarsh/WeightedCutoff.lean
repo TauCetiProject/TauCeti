@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ArithmeticFunction.SquarefreeTotientSum.Abel
-public import Mathlib.NumberTheory.PrimeCounting
+public import TauCeti.NumberTheory.PrimeCounting
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.SpecialFunctions.Log.Monotone
 
@@ -126,16 +126,8 @@ private theorem cutoff_primeCounting_le {Q : ℕ} {x : ℝ} (hx : 20000 ≤ x)
     refine hQ.trans ?_
     rw [sqrt_le_iff, mul_pow, sq_sqrt hx0.le]
     exact ⟨by positivity, by linarith⟩
-  have hp : 3 * Nat.primeCounting Q ≤ Q + 9 := by
-    have hπ : Nat.primeCounting 6 = 3 := by decide
-    have hφ : Nat.totient 6 = 2 := by decide
-    by_cases hsmall : Q ≤ 6
-    · have h := Nat.monotone_primeCounting hsmall
-      omega
-    have h := Nat.primeCounting_add_le (a := 6) (k := 6) (by decide) le_rfl (Q - 6)
-    rw [Nat.add_sub_of_le (by omega : 6 ≤ Q), hφ] at h
-    omega
-  have hp' : 3 * (Nat.primeCounting Q : ℝ) ≤ Q + 9 := by exact_mod_cast hp
+  have hp : 3 * (Nat.primeCounting Q : ℝ) ≤ Q + 9 := by
+    exact_mod_cast Nat.three_mul_primeCounting_le_add_nine Q
   linarith
 
 private theorem cutoff_cost_le {x p : ℝ} (hx : 20000 ≤ x) (hp : p ≤ 0.3 * √x) :
