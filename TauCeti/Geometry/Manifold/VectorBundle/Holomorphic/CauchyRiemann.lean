@@ -32,8 +32,9 @@ used: for a merely smooth complex bundle the formula depends on the trivializati
 
 `∂bar` is a complex linear real Cauchy–Riemann operator on `V` for the almost complex structure of
 `M` (`TauCeti.isRealCauchyRiemannOperator_dbarSection`,
-`TauCeti.isComplexLinearOperator_dbarSection`), whose kernel consists of the holomorphic sections
-(`TauCeti.dbarSection_eq_zero_iff`), and it is smooth
+`TauCeti.isComplexLinearOperator_dbarSection`). At a point where a section is real
+differentiable, `∂bar` vanishes there exactly when the section is complex differentiable there
+(`TauCeti.dbarSection_eq_zero_iff`). `∂bar` is smooth
 (`TauCeti.contMDiffCovariantDerivativeOn_dbarSection`). On sections real differentiable at `x`,
 it is the flat real Cauchy–Riemann operator of any local frame around `x`
 (`TauCeti.dbarSection_eq_frameCauchyRiemannOperator`). On the trivial bundle, for functions real
@@ -200,8 +201,8 @@ theorem isComplexLinearOperator_dbarSection :
   ext v
   simp [(trivializationAt F V x).symmL_apply_smul hx]
 
-/-- **The kernel of `∂bar` consists of the holomorphic sections.** At a point where a section is
-real differentiable, `∂bar` vanishes exactly when the section is holomorphic there. -/
+/-- **The kernel of `∂bar` at a point.** At a point where a section is real differentiable,
+`∂bar` vanishes there exactly when the section is complex differentiable there. -/
 theorem dbarSection_eq_zero_iff
     (hσ : MDifferentiableAt 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, F)) (T% σ) x) :
     dbarSection E F σ x = 0 ↔
@@ -240,9 +241,7 @@ theorem dbarSection_eq_frameCauchyRiemannOperator {ι : Type*} [Fintype ι] (b :
     Manifold.frameCauchyRiemannOperator_eq_symmL_comp_dbarFunction b e hx hσ]
 
 /-- **`∂bar` of a holomorphic vector bundle is smooth**: on a `C^k` holomorphic vector bundle with
-`n + 1 ≤ k`, it sends `C^(n + 1)` sections to `C^n` one-forms. On such sections, which are real
-differentiable, near each point it is the flat real Cauchy–Riemann operator of one local frame
-(`TauCeti.dbarSection_eq_frameCauchyRiemannOperator`), which is smooth. -/
+`n + 1 ≤ k`, it sends `C^(n + 1)` sections to `C^n` one-forms. -/
 theorem contMDiffCovariantDerivativeOn_dbarSection [FiniteDimensional ℂ E] {n k : ℕ∞ω}
     [hV : ContMDiffVectorBundle k F V 𝓘(ℂ, E)] (hn : n + 1 ≤ ∞) (hk : n + 1 ≤ k) :
     ContMDiffCovariantDerivativeOn F n (dbarSection E F (V := V)) univ := by
