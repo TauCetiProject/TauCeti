@@ -15,6 +15,7 @@ import TauCeti.Analysis.Matrix.Eigenvalues.Idempotents
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.Multiplicity
+import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 
 /-!
 # The adjacency, Laplacian and signless Laplacian spectra of a graph
@@ -154,7 +155,8 @@ theorem rank_add_count_adjSpectrum (θ : ℝ) :
   have hker : LinearMap.ker (θ • (1 : Matrix V V ℝ) - G.adjMatrix ℝ).mulVecLin =
       End.eigenspace (G.adjMatrix ℝ).mulVecLin θ := by
     ext v
-    simp [LinearMap.mem_ker, sub_eq_zero, eq_comm]
+    rw [LinearMap.mem_ker, Matrix.mulVecLin_apply, Module.End.mem_eigenspace_iff,
+      Matrix.mulVecLin_apply, smul_one_eq_diagonal, diagonal_const_sub_mulVec_eq_zero_iff]
   rw [G.count_adjSpectrum, toLin'_apply', ← hker, ← finrank_range_mulVecLin,
     LinearMap.finrank_range_add_finrank_ker, Module.finrank_fintype_fun_eq_card]
 

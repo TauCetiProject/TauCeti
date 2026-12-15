@@ -7,6 +7,9 @@ module
 
 public import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
 public import TauCeti.Combinatorics.SimpleGraph.Spectrum
+import TauCeti.Algebra.Algebra.Spectrum
+import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
+import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.LinearAlgebra.Matrix.SchurComplement.Rank
 import TauCeti.LinearAlgebra.Matrix.Symmetric.PrincipalMinor
@@ -45,14 +48,6 @@ theorem isStarSet_def (θ : ℝ) (X : Finset V) :
     G.IsStarSet θ X ↔
       X.card = G.adjSpectrum.count θ ∧ θ ∉ (G.induce (↑Xᶜ : Set V)).adjSpectrum := (Iff.rfl)
 
-omit [Fintype V] in
-/-- A scalar outside the spectrum of a principal adjacency block makes the shifted block
-invertible. -/
-private theorem isUnit_smul_one_sub_adjBlock {θ : ℝ} {Y : Finset V}
-    (h : θ ∉ spectrum ℝ (G.adjBlock ℝ Y Y)) :
-    IsUnit (θ • (1 : Matrix Y Y ℝ) - G.adjBlock ℝ Y Y) := by
-  simpa only [spectrum.notMem_iff, Algebra.algebraMap_eq_smul_one] using h
-
 /-- Reindex the shifted adjacency matrix along the two parts of the vertex set. -/
 private theorem exists_submatrix_smul_one_sub_adjMatrix (θ : ℝ) (X : Finset V) :
     ∃ e : X ⊕ ↥Xᶜ ≃ V, (∀ x : X, e (.inl x) = x) ∧ (∀ x : ↥Xᶜ, e (.inr x) = x) ∧
@@ -85,8 +80,8 @@ theorem exists_isStarSet (θ : ℝ) : ∃ X, G.IsStarSet θ X := by
   · have hr : M.rank + G.adjSpectrum.count θ = Fintype.card V :=
       G.rank_add_count_adjSpectrum θ
     rw [Finset.card_compl, hY, ← hr, Nat.add_sub_cancel_left]
-  · rw [compl_compl, mem_adjSpectrum_iff, ← G.adjBlock_self ℝ, spectrum.notMem_iff,
-      Algebra.algebraMap_eq_smul_one, isUnit_iff_isUnit_det, isUnit_iff_ne_zero]
+  · rw [compl_compl, mem_adjSpectrum_iff, ← G.adjBlock_self ℝ,
+      spectrum.notMem_iff_isUnit_smul_one_sub, isUnit_iff_isUnit_det, isUnit_iff_ne_zero]
     have hshifted : θ • (1 : Matrix Y Y ℝ) - G.adjBlock ℝ Y Y =
         M.submatrix (Subtype.val : Y → V) Subtype.val := by
       simp only [M, adjBlock_def, submatrix_sub, submatrix_smul, Pi.sub_apply, Pi.smul_apply,
@@ -122,7 +117,7 @@ theorem isStarSet_iff (θ : ℝ) (X : Finset V) :
   rw [isStarSet_def, (G.induce (↑Xᶜ : Set V)).mem_adjSpectrum_iff, ← G.adjBlock_self ℝ Xᶜ,
     and_comm (a := X.card = G.adjSpectrum.count θ)]
   refine and_congr_right fun hC ↦ ?_
-  have hu : IsUnit C := G.isUnit_smul_one_sub_adjBlock hC
+  have hu : IsUnit C := spectrum.notMem_iff_isUnit_smul_one_sub.mp hC
   have hd := C.isUnit_iff_isUnit_det.mp hu
   have h₁ : C * C⁻¹ * (-D) = -D := by rw [C.mul_nonsing_inv hd, Matrix.one_mul]
   have h₂ : (-B) * C⁻¹ * C = -B := C.nonsing_inv_mul_cancel_right _ hd
@@ -156,19 +151,15 @@ theorem IsStarSet.mulVec_eq_smul_iff {θ : ℝ} {X : Finset V} (hX : G.IsStarSet
   let B := G.adjBlock ℝ X Xᶜ
   let u : X → ℝ := fun x ↦ v x
   let w : ↥Xᶜ → ℝ := fun x ↦ v x
-  have hd := C.isUnit_iff_isUnit_det.mp (G.isUnit_smul_one_sub_adjBlock hC)
+  have hd := C.isUnit_iff_isUnit_det.mp (spectrum.notMem_iff_isUnit_smul_one_sub.mp hC)
   obtain ⟨e, hinl, hinr, he⟩ := G.exists_submatrix_smul_one_sub_adjMatrix θ X
   let M := θ • (1 : Matrix V V ℝ) - G.adjMatrix ℝ
   have hshift : M *ᵥ v = 0 ↔ G.adjMatrix ℝ *ᵥ v = θ • v := by
-    simp [M, sub_mulVec, smul_mulVec, sub_eq_zero, eq_comm]
+    rw [show M = diagonal (fun _ ↦ θ) - G.adjMatrix ℝ by rw [← smul_one_eq_diagonal]]
+    exact diagonal_const_sub_mulVec_eq_zero_iff (G.adjMatrix ℝ) θ v
   have hcoordinates : M.submatrix e e *ᵥ (v ∘ e) = 0 ↔ M *ᵥ v = 0 := by
     rw [submatrix_mulVec_equiv, Function.comp_assoc, Equiv.self_comp_symm, Function.comp_id]
-    constructor
-    · intro h
-      funext i
-      simpa using congrFun h (e.symm i)
-    · intro h
-      rw [h, Pi.zero_comp]
+    simpa only [Pi.zero_comp] using e.surjective.right_cancellable (g₁ := M *ᵥ v) (g₂ := 0)
   rw [← hshift, ← hcoordinates, he, fromBlocks_mulVec]
   have hleft : (v ∘ e) ∘ Sum.inl = u := funext fun x ↦ congrArg v (hinl x)
   have hright : (v ∘ e) ∘ Sum.inr = w := funext fun x ↦ congrArg v (hinr x)
@@ -179,14 +170,14 @@ theorem IsStarSet.mulVec_eq_smul_iff {θ : ℝ} {X : Finset V} (hX : G.IsStarSet
       funext i
       simpa [C, D, neg_mulVec, neg_add_eq_sub, sub_eq_zero] using congrFun h (Sum.inr i)
     calc
-      w = C⁻¹ *ᵥ C *ᵥ w := by rw [mulVec_mulVec, C.nonsing_inv_mul hd, one_mulVec]
+      w = C⁻¹ *ᵥ C *ᵥ w := (nonsing_inv_mulVec_mulVec hd w).symm
       _ = C⁻¹ *ᵥ D *ᵥ u := by rw [hw]
   · intro h
     have hw : w = C⁻¹ *ᵥ D *ᵥ u := h
     have hl : (B * C⁻¹ * D) *ᵥ u + (-B) *ᵥ w = 0 := by
       rw [hw, neg_mulVec, mulVec_mulVec, mulVec_mulVec, Matrix.mul_assoc, add_neg_cancel]
     have hr : (-D) *ᵥ u + C *ᵥ w = 0 := by
-      simp only [hw, neg_mulVec, mulVec_mulVec, C.mul_nonsing_inv_cancel_left _ hd, neg_add_cancel]
+      rw [hw, mulVec_nonsing_inv_mulVec hd, neg_mulVec, neg_add_cancel]
     rw [hl, hr, Sum.elim_zero_zero]
 
 /-- **Reconstruction from a star complement.** Two graphs with a common star set for `θ`

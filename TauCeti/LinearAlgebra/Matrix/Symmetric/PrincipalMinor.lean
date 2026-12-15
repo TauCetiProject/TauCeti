@@ -32,25 +32,13 @@ theorem IsSymm.exists_finset_card_eq_rank_and_principalMinor_ne_zero (hA : A.IsS
     rw [hprod, ← submatrix_mul_equiv L R r (Equiv.refl _) c, det_mul,
       mul_ne_zero_iff] at hminor
     exact hminor.1
-  -- The rows indexed by `r` have full rank. By symmetry, so do the columns indexed by `r`.
-  have hrows : (A.submatrix r id).rank = k := by
-    apply le_antisymm ((rank_submatrix_le A _ _).trans hk.le)
-    have h := (A.submatrix r id).rank_submatrix_le id c
-    simpa [submatrix_submatrix, rank_of_det_ne_zero hminor] using h
-  have hcols : (A.submatrix id r).rank = k := by
-    calc
-      (A.submatrix id r).rank = (A.submatrix r id).rank := by
-        rw [← rank_transpose (A.submatrix r id), transpose_submatrix, hA.eq]
-      _ = k := hrows
-  have hR : (R.submatrix id r).rank = k := by
-    apply le_antisymm (by simpa using (R.submatrix id r).rank_le_card_width)
-    rw [hprod, ← submatrix_mul_equiv L R id (Equiv.refl _) r, Equiv.coe_refl,
-      submatrix_id_id] at hcols
-    exact hcols.symm.le.trans (rank_mul_le_right L _)
-  have hRdet : (R.submatrix id r).det ≠ 0 :=
-    (isUnit_iff_isUnit_det _ |>.mp
-      (mulVec_injective_iff_isUnit.mp ((rank_eq_card_iff_mulVec_injective _).mp
-        (by simpa using hR)))).ne_zero
+  -- By symmetry the transposed minor `A[c, r]` is nonzero too; its right factor is `R[·, r]`.
+  have hRdet : (R.submatrix id r).det ≠ 0 := by
+    have hminor' : (A.submatrix c r).det ≠ 0 := by
+      rwa [← det_transpose, transpose_submatrix, hA.eq]
+    rw [hprod, ← submatrix_mul_equiv L R c (Equiv.refl _) r, det_mul,
+      mul_ne_zero_iff] at hminor'
+    exact hminor'.2
   have hprincipal : (A.submatrix r r).det ≠ 0 := by
     rw [hprod, ← submatrix_mul_equiv L R r (Equiv.refl _) r, det_mul]
     exact mul_ne_zero hL hRdet
