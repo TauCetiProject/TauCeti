@@ -31,8 +31,8 @@ L(1, χ_L) · ∏_{p ∈ S} (1 - χ_L(p) / p),
 
 a positive real number. The convergence is the ordered Euler product of a nontrivial Dirichlet
 character at `s = 1` (`DirichletCharacter.tendsto_prod_primesLE_filter_notMem_inv_LFunction_one`);
-the positivity holds because `L(1, χ_L) > 0` for a nontrivial quadratic character
-(`DirichletCharacter.LFunction_apply_one_pos`) and every deleted factor is a positive real number.
+the positivity holds because `L(1, χ_L) > 0` for a nontrivial quadratic character and every deleted
+factor is a positive real number (`DirichletCharacter.LFunction_one_mul_prod_one_sub_pos`).
 Consequently, for a ℤ-basis `b` of `L` with Gram matrix `B` and any finite set `S` of primes
 containing those dividing `2 det B`, the ordered partial products of the normalized local densities
 converge:
@@ -77,27 +77,6 @@ private theorem binaryChar_ne_one {hV : finrank ℚ V = 2} [L.IsNondegenerate]
     (hΔ : ¬ IsSquare (L.binaryDiscriminant hV)) : L.binaryChar ℂ hV ≠ 1 := by
   rwa [Ne, binaryChar_eq_one_iff]
 
-/-- The complex character is the real one followed by `ℝ → ℂ`. -/
-private theorem binaryChar_complex_natCast (hV : finrank ℚ V = 2) (n : ℕ) :
-    L.binaryChar ℂ hV n = (L.binaryChar ℝ hV n : ℂ) := by
-  have hC := L.binaryChar_intCast ℂ hV n
-  have hR := L.binaryChar_intCast ℝ hV n
-  push_cast at hC hR
-  rw [hC, hR, Complex.ofReal_intCast]
-
-/-- At `n > 1` the inverse Euler factor `1 - χ_L(n) / n` is a positive real number, since
-`χ_L(n) ∈ {0, 1, -1}`. -/
-private theorem one_sub_binaryChar_div_pos (hV : finrank ℚ V = 2) {n : ℕ} (hn : 1 < n) :
-    0 < 1 - L.binaryChar ℂ hV n / n := by
-  have h1 : (1 : ℝ) < n := by exact_mod_cast hn
-  have hc : |L.binaryChar ℝ hV n| ≤ 1 := by
-    rcases L.binaryChar_isQuadratic ℝ hV n with h | h | h <;> simp [h]
-  rw [L.binaryChar_complex_natCast hV,
-    show (1 : ℂ) - (L.binaryChar ℝ hV n : ℂ) / n = ((1 - L.binaryChar ℝ hV n / n : ℝ) : ℂ) by
-      push_cast; rfl,
-    Complex.zero_lt_real, sub_pos, div_lt_one (by linarith)]
-  linarith [le_abs_self (L.binaryChar ℝ hV n)]
-
 /-- **The ordered Euler product of a binary lattice at `s = 1`.** Let `L` be a nondegenerate
 binary lattice whose primitive discriminant `Δ` is not a square, and `S` a finite set of primes.
 The products of `(1 - χ_L(p) / p)⁻¹` over the primes `p < N` outside `S` converge to
@@ -123,8 +102,8 @@ theorem LFunction_binaryChar_one_mul_prod_one_sub_pos (hV : finrank ℚ V = 2) [
     (hΔ : ¬ IsSquare (L.binaryDiscriminant hV)) {S : Finset ℕ} (hS : ∀ p ∈ S, p.Prime) :
     0 < DirichletCharacter.LFunction (L.binaryChar ℂ hV) 1 *
       ∏ p ∈ S, (1 - L.binaryChar ℂ hV p / p) :=
-  mul_pos (DirichletCharacter.LFunction_apply_one_pos (L.binaryChar_isQuadratic ℂ hV)
-    (L.binaryChar_ne_one hΔ)) (prod_pos fun p hp ↦ L.one_sub_binaryChar_div_pos hV (hS p hp).one_lt)
+  DirichletCharacter.LFunction_one_mul_prod_one_sub_pos (L.binaryChar_isQuadratic ℂ hV)
+    (L.binaryChar_ne_one hΔ) fun p hp ↦ (hS p hp).one_lt
 
 /-- The ordered Euler products of the real character, with the factors at the primes of a finite
 set `S` deleted, converge to `Re L(1, χ_L) ∏_{p ∈ S prime} (1 - χ_L(p) / p)`. -/
@@ -142,7 +121,11 @@ private theorem tendsto_prod_primesBelow_filter_notMem_inv_one_sub_binaryChar_re
       {p ∈ Nat.primesBelow N | p ∉ S} := by
     ext p
     simp +contextual [Nat.mem_primesBelow]
-  simp only [Function.comp_def, hfilter, L.binaryChar_complex_natCast hV] at h
+  -- the complex character is the real one followed by `ℝ → ℂ`
+  have hreal (n : ℕ) : L.binaryChar ℂ hV n = (L.binaryChar ℝ hV n : ℂ) := by
+    rw [← L.binaryChar_ringHomComp hV Complex.ofRealHom, MulChar.ringHomComp_apply,
+      Complex.ofRealHom_eq_coe]
+  simp only [Function.comp_def, hfilter, hreal] at h
   rw [prod_subtype_eq_prod_filter (f := fun p : ℕ ↦ 1 - L.binaryChar ℝ hV p / p)]
   convert h using 2 with N
   · norm_cast
