@@ -7,8 +7,6 @@ module
 
 public import Mathlib.RingTheory.PicardGroup
 public import TauCeti.RingTheory.TensorProduct.Maps
-import TauCeti.Algebra.Algebra.Subalgebra.Span
-import TauCeti.Algebra.Module.Submodule.Pointwise
 import TauCeti.LinearAlgebra.TensorProduct.Submodule
 
 /-!
@@ -117,8 +115,5 @@ theorem Subalgebra.exists_baseChange_eq_smul_of_subsingleton_pic
   obtain ⟨u, hu⟩ := hJ
   have he : span (Λ.baseChange S) {(u : S ⊗[R] A)} = P I.val := congrArg Units.val hu
   refine ⟨u, ?_⟩
-  rw [← hP, ← he]
-  ext x
-  rw [restrictScalars_mem, Subalgebra.mem_span_singleton_iff_inv_mul_mem,
-    ← Subalgebra.mem_toSubmodule]
-  exact (mem_pointwise_smul_iff_inv_smul_mem (g := u)).symm
+  rw [← hP, ← he, ← smul_one_eq_span, ← Subalgebra.restrictScalars_one, Units.smul_def]
+  rfl
