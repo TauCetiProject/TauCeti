@@ -34,7 +34,8 @@ satisfying the parity-determinant identity `det W(g) = (det W(g)|S⁺) ^ 2`, whe
 of even functions. There is exactly one (`LinearMap.existsUnique_isNormalizedWeil`), including
 for `Sp₂(𝔽₃)`. Twice the dimension of `S⁺` exceeds `|X|` by one, so rescaling a projective
 lift `μ` by `det μ(g) / (det μ(g)|S⁺) ^ 2` makes it multiplicative, and no other scalar multiple
-satisfies the identity.
+satisfies the identity: the normalized `W(g)` is this rescaling of any lift `μ(g)`
+(`LinearMap.IsNormalizedWeil.apply_eq_smul`).
 
 The determinant on `S⁺` is written `det (e * W(g) + 1 - e)` for the even projector
 `e = TauCeti.evenPart`; this equals `det (W(g)|S⁺)` because Egorov covariance makes `W(g)` commute
@@ -110,33 +111,55 @@ theorem IsNormalizedWeil.commute_evenPart (hψ : ψ ≠ 1)
     Commute (W g : Module.End K (X → K)) (evenPart K X K) :=
   commute_evenPart_of_schroedinger_intertwines B ψ hψ g (W g) (hW.apply_schroedinger g)
 
+/-- **The normalized Weil representation through any lift.** If `μ` is an automorphism of the
+Schrödinger model with the Egorov covariance of `g`, then the normalized `W(g)` is
+`κ • μ` with `κ = det μ / (det μ|S⁺) ^ 2`. In particular `κ • μ` does not depend on the choice of
+`μ`. -/
+theorem IsNormalizedWeil.apply_eq_smul (hψ : ψ ≠ 1)
+    {W : isometryGroup (B.polarizedForm - B.polarizedForm.flip) →* ((X → K) ≃ₗ[K] (X → K))}
+    (hW : B.IsNormalizedWeil ψ W) (g : isometryGroup (B.polarizedForm - B.polarizedForm.flip))
+    (μ : (X → K) ≃ₗ[K] (X → K))
+    (hμ : ∀ p f, μ (B.schroedinger ψ K p f) =
+      B.schroedinger ψ K ⟨p.left, ofAdd ((g : (X × Y) ≃ₗ[k] (X × Y)) p.right.toAdd)⟩ (μ f))
+    (f : X → K) :
+    W g f = ((μ : Module.End K (X → K)).det /
+      (evenPart K X K * (μ : Module.End K (X → K)) + 1 - evenPart K X K).det ^ 2) • μ f := by
+  have := isIrreducible_schroedinger B ψ hψ
+  -- `μ⁻¹ W(g)` commutes with the Schrödinger representation, so it is a scalar `c`.
+  obtain ⟨c, hc⟩ := Representation.IsIrreducible.exists_forall_apply_eq_smul
+    (ρ := B.schroedinger ψ K) (μ.symm.toLinearMap ∘ₗ (W g).toLinearMap) fun p f ↦ by
+      apply μ.injective
+      simp [hW.apply_schroedinger, hμ]
+  have hc' (f : X → K) : W g f = c • μ f := by
+    simpa using congrArg μ (hc f)
+  have hWc : (W g : Module.End K (X → K)) = c • (μ : Module.End K (X → K)) :=
+    LinearMap.ext hc'
+  have hc0 : c ≠ 0 := by
+    rintro rfl
+    have h1 : W g 1 = W g 0 := by rw [hc', zero_smul, map_zero]
+    simpa using congrFun ((W g).injective h1) 0
+  have hs : (evenPart K X K * (μ : Module.End K (X → K)) + 1 - evenPart K X K).det ≠ 0 :=
+    (isUnit_det_mul_add_one_sub isIdempotentElem_evenPart
+      ((Module.End.isUnit_iff _).2 μ.bijective)
+      (commute_evenPart_of_schroedinger_intertwines B ψ hψ g μ hμ).symm).ne_zero
+  -- The identity for `c • μ` reads `c ^ N * det μ = c ^ N * c * (det μ|S⁺) ^ 2`.
+  have hdet := hW.det_eq_sq g
+  rw [hWc, det_smul, det_mul_smul_add_one_sub_sq isIdempotentElem_evenPart
+    (finrank_add_one_eq_two_mul_finrank_range_evenPart k), mul_assoc] at hdet
+  rw [hc', eq_div_of_mul_eq (pow_ne_zero 2 hs) (mul_left_cancel₀ (pow_ne_zero _ hc0) hdet).symm]
+
 /-- **Uniqueness of the normalized Weil representation.** For a nontrivial `ψ`, two normalized
 Weil representations are equal. Egorov covariance alone determines each `W(g)` only up to a
 nonzero scalar; the parity-determinant identity fixes that scalar. -/
 theorem IsNormalizedWeil.unique (hψ : ψ ≠ 1)
     {W W' : isometryGroup (B.polarizedForm - B.polarizedForm.flip) →* ((X → K) ≃ₗ[K] (X → K))}
     (hW : B.IsNormalizedWeil ψ W) (hW' : B.IsNormalizedWeil ψ W') : W = W' := by
-  have := isIrreducible_schroedinger B ψ hψ
-  refine MonoidHom.ext fun g ↦ ?_
-  -- `W(g)⁻¹ W'(g)` commutes with the Schrödinger representation, so it is a scalar `c`.
-  obtain ⟨c, hc⟩ := Representation.IsIrreducible.exists_forall_apply_eq_smul
-    (ρ := B.schroedinger ψ K) ((W g).symm.toLinearMap ∘ₗ (W' g).toLinearMap) fun p f ↦ by
-      apply (W g).injective
-      simp [hW.apply_schroedinger, hW'.apply_schroedinger]
-  have hc' (f : X → K) : W' g f = c • W g f := by
-    simpa using congrArg (W g) (hc f)
-  have hW'c : (W' g : Module.End K (X → K)) = c • (W g : Module.End K (X → K)) :=
-    LinearMap.ext hc'
-  have hc0 : c ≠ 0 := by
-    rintro rfl
-    have h1 : W' g 1 = W' g 0 := by rw [hc', zero_smul, map_zero]
-    simpa using congrFun ((W' g).injective h1) 0
-  have hc1 : c = 1 := eq_one_of_det_smul_eq_sq isIdempotentElem_evenPart
-    (finrank_add_one_eq_two_mul_finrank_range_evenPart k)
-    (by rw [← LinearEquiv.coe_det]; exact (LinearEquiv.det (W g)).ne_zero) (hW.det_eq_sq g) hc0
-    (by rw [← hW'c]; exact hW'.det_eq_sq g)
-  ext f : 1
-  rw [hc', hc1, one_smul]
+  refine MonoidHom.ext fun g ↦ LinearEquiv.ext fun f ↦ ?_
+  have h0 : (W' g : Module.End K (X → K)).det ≠ 0 := by
+    rw [← LinearEquiv.coe_det]
+    exact (LinearEquiv.det (W' g)).ne_zero
+  rw [hW.apply_eq_smul B ψ hψ g (W' g) (hW'.apply_schroedinger g), ← hW'.det_eq_sq g,
+    div_self h0, one_smul]
 
 /-- **The normalized finite Weil representation.** Over a finite field of characteristic
 different from two, for a perfect pairing `B` and a nontrivial additive character `ψ`, exactly one
