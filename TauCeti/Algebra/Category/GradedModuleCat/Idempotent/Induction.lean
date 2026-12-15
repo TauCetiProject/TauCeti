@@ -457,29 +457,18 @@ def gradedInductionObjSpanSingletonIso :
         (Ideal.isHomogeneous_span_singleton ℬ ⟨0, hg ▸ (he.mem_grading_iff ℬ 0 _).1 (hφ hf₀)⟩) :=
   GradedModuleCat.isoMk (Induction.spanSingletonEquivOfEq he (RingHomClass.toRingHom φ) hf hg)
     fun p x ↦ by
-    constructor
-    · intro hx
-      have h := (he.gradedInductionObj_isHomogeneous_of_tmul he₀ φ hφ _
-        (GradedModuleCat.ofIdeal ℬ (Ideal.span {g}) (Ideal.isHomogeneous_span_singleton ℬ
-          ⟨0, hg ▸ (he.mem_grading_iff ℬ 0 _).1 (hφ hf₀)⟩)).grading.piece
-        (Induction.spanSingletonEquivOfEq he (RingHomClass.toRingHom φ) hf hg).toLinearMap 0
-        fun {p q b n} hb hn ↦ by
-          rw [GradedModuleCat.mem_ofIdeal_piece_iff] at hn
-          rw [GradedModuleCat.mem_ofIdeal_piece_iff, LinearEquiv.coe_toLinearMap,
-            Induction.coe_spanSingletonEquivOfEq_tmul he (RingHomClass.toRingHom φ) hf hg b n,
-            add_zero]
-          exact SetLike.mul_mem_graded hb ((he.mem_grading_iff ℬ q _).1 (hφ hn))).map_mem hx
-      rwa [add_zero] at h
-    · intro hx
-      have h := he.tmul_mem_gradedInductionObj_piece he₀ φ hφ _
-        ((GradedModuleCat.mem_ofIdeal_piece_iff _).1 hx)
-        (n := TauCeti.spanSingletonGenerator f) (q := 0)
-        ((GradedModuleCat.mem_ofIdeal_piece_iff
-          (Ideal.isHomogeneous_span_singleton 𝒜 ⟨0, hf₀⟩)).2
-          ((TauCeti.coe_spanSingletonGenerator f).symm ▸ hf₀))
-      rwa [add_zero,
-        ← Induction.spanSingletonEquivOfEq_symm_apply he (RingHomClass.toRingHom φ) hf hg,
-        LinearEquiv.symm_apply_apply] at h
+    have h := he.gradedInductionObj_isHomogeneous_of_tmul he₀ φ hφ
+      (GradedModuleCat.ofIdeal 𝒜 (Ideal.span {f}) (Ideal.isHomogeneous_span_singleton 𝒜 ⟨0, hf₀⟩))
+      (GradedModuleCat.ofIdeal ℬ (Ideal.span {g}) (Ideal.isHomogeneous_span_singleton ℬ
+        ⟨0, hg ▸ (he.mem_grading_iff ℬ 0 _).1 (hφ hf₀)⟩)).grading.piece
+      (Induction.spanSingletonEquivOfEq he (RingHomClass.toRingHom φ) hf hg).toLinearMap 0
+      fun {p q b n} hb hn ↦ by
+        rw [GradedModuleCat.mem_ofIdeal_piece_iff] at hn
+        rw [GradedModuleCat.mem_ofIdeal_piece_iff, LinearEquiv.coe_toLinearMap,
+          Induction.coe_spanSingletonEquivOfEq_tmul he (RingHomClass.toRingHom φ) hf hg b n,
+          add_zero]
+        exact SetLike.mul_mem_graded hb ((he.mem_grading_iff ℬ q _).1 (hφ hn))
+    exact (h.linearEquiv_mem_piece_iff p x).symm
 
 /-- Graded induction of `Af` sends `be ⊗ x` to `be φ(x)`. -/
 @[simp]

@@ -214,10 +214,13 @@ theorem val_contentInductionMap_single_compress_mkAlgHom_e {j : Fin n → I} (hj
           (mkAlgHom (e (P := P) j)))).val =
       (isIdempotentElem_mkAlgHom_contentIdempotent (Λ := Λ) (β + Finsupp.single i m)).compress
         (mkAlgHom (e (P := P) (Fin.append j fun _ ↦ i))) := by
-  rw [val_contentInductionMap_apply, IsIdempotentElem.compressAlgHom_apply,
-    val_contentInitialBlockMap_apply, val_compress_mkAlgHom_e hj, ← concat_tmul]
+  rw [val_contentInductionMap_compress_mkAlgHom_e hj]
   congr 1
-  rw [contentIdempotent_single_of_eq i (Finsupp.degree_single i m).symm, concat_mkAlgHom_e_tmul_e]
+  generalize hN : (Finsupp.single i m).degree = N
+  rw [Finsupp.degree_single] at hN
+  subst hN
+  simp only [content_eq_single_iff, Finset.filter_eq', Finset.mem_univ, ite_true,
+    Finset.sum_singleton]
 
 end SequenceIdempotents
 
