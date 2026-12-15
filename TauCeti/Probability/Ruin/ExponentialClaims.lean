@@ -79,9 +79,7 @@ theorem lt_of_mgf_sub_eq_one_of_hasLaw_expMeasure {Ω : Type*} {mΩ : Measurable
       (by fun_prop) (by fun_prop) fun h ↦ ?_
     obtain ⟨ω, hω⟩ := h.exists
     exact (exp_pos _).ne' hω
-  rw [← integrable_exp_mul_expMeasure_iff hδ, ← hlaw.map_eq,
-    integrable_map_measure (by fun_prop) hZ.aemeasurable]
-  exact hZint
+  exact (hlaw.integrable_exp_mul_expMeasure_iff hδ R).1 hZint
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {Z W : ℕ → Ω → ℝ} {δ R u : ℝ}
 
