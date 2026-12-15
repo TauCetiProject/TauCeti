@@ -493,6 +493,37 @@ theorem Hom.leftTensorMap_apply (v : Hom R C N N') (u : M →ₗ[R] M') (t : M �
     v.leftTensorMap u t = TensorProduct.map u v.toLinearMap t :=
   (rfl)
 
+/-- The underlying linear map of `v.leftTensorMap u` is `u ⊗ v`. -/
+@[simp]
+theorem Hom.leftTensorMap_toLinearMap (v : Hom R C N N') (u : M →ₗ[R] M') :
+    letI := leftTensor R C M N
+    letI := leftTensor R C M' N'
+    (v.leftTensorMap u).toLinearMap = TensorProduct.map u v.toLinearMap :=
+  (rfl)
+
+/-- `TauCeti.Comodule.Hom.leftTensorMap` preserves identities. It is not `@[simp]`: simp
+normalises `Hom.id` on its left-hand side to an identity morphism of `TauCeti.ComoduleCat`. -/
+theorem Hom.leftTensorMap_id :
+    (Hom.id R C N).leftTensorMap (LinearMap.id : M →ₗ[R] M) =
+      letI := leftTensor R C M N
+      Hom.id R C (M ⊗[R] N) :=
+  letI := leftTensor R C M N
+  Hom.toLinearMap_injective TensorProduct.map_id
+
+/-- `TauCeti.Comodule.Hom.leftTensorMap` preserves composition. -/
+@[simp]
+theorem Hom.leftTensorMap_comp {M'' N'' : Type*} [AddCommMonoid M''] [Module R M'']
+    [AddCommMonoid N''] [Module R N''] [Comodule R C N''] (v' : Hom R C N' N'')
+    (v : Hom R C N N') (u' : M' →ₗ[R] M'') (u : M →ₗ[R] M') :
+    (v'.comp v).leftTensorMap (u' ∘ₗ u) =
+      letI := leftTensor R C M N
+      letI := leftTensor R C M' N'
+      letI := leftTensor R C M'' N''
+      (v'.leftTensorMap u').comp (v.leftTensorMap u) :=
+  letI := leftTensor R C M N
+  letI := leftTensor R C M'' N''
+  Hom.toLinearMap_injective (TensorProduct.map_comp _ _ _ _)
+
 end Comodule
 
 end TauCeti

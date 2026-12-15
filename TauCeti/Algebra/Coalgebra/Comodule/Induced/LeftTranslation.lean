@@ -239,7 +239,7 @@ variable {N : Type y} [AddCommMonoid N] [Module R N] [Comodule R H N]
 `Ind_f M`. -/
 theorem lTensor_antipode_mem_leftInduced_iff {t : M ⊗[R] H} :
     (HopfAlgebra.antipode R).lTensor M t ∈ leftInduced f M ↔ t ∈ induced f M := by
-  rw [mem_leftInduced_iff, TauCeti.HopfAlgebra.lTensor_antipode_lTensor_antipode]
+  rw [mem_leftInduced_iff, TensorProduct.lTensor_antipode_lTensor_antipode]
 
 /-- **Inversion of the argument**, from the induced comodule to its left translation model:
 `F ↦ (id ⊗ S) F`, with `(id ⊗ S) F (g) = F(g⁻¹)`. -/
@@ -405,6 +405,6 @@ theorem mem_leftInduced_iff_forall_pointCochain {t : M ⊗[R] H} :
           endOfPoint M (h⁻¹).ofConv (pointCochain M g.ofConv t) := by
   rw [CoalgHom.mem_leftInduced_iff]
   refine (mem_induced_iff_forall_pointCochain_lTensor_antipode.{u, v, w, x, y} f).trans ?_
-  simp only [TauCeti.HopfAlgebra.lTensor_antipode_lTensor_antipode]
+  simp only [TensorProduct.lTensor_antipode_lTensor_antipode]
 
 end BialgHom

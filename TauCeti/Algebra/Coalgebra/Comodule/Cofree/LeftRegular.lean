@@ -35,7 +35,7 @@ the functoriality `TauCeti.Comodule.Hom.leftTensorCoact_comp_map`, applied to th
 comodule morphism between the regular and the left regular comodule
 (`TauCeti.Comodule.Hom.antipodeOfLeftRegular`, `TauCeti.Comodule.Hom.antipodeToLeftRegular`).
 For commutative `H` its square is the identity
-(`TauCeti.HopfAlgebra.lTensor_antipode_lTensor_antipode`). The two comparisons are comodule
+(`TensorProduct.lTensor_antipode_lTensor_antipode`). The two comparisons are comodule
 morphisms, `TauCeti.Comodule.leftTranslationCofreeAntipode` and
 `TauCeti.Comodule.cofreeLeftTranslationAntipode`. It preserves evaluation at the identity,
 the counit projection `TauCeti.Comodule.cofreeCounit`
@@ -157,6 +157,15 @@ theorem leftTranslationCofreeAntipode_apply (t : M ⊗[R] H) :
     leftTranslationCofreeAntipode R H M t = (HopfAlgebra.antipode R).lTensor M t :=
   (rfl)
 
+/-- The underlying linear map of `leftTranslationCofreeAntipode` is the antipode on the second
+factor. -/
+@[simp]
+theorem leftTranslationCofreeAntipode_toLinearMap :
+    @Hom.toLinearMap R H (M ⊗[R] H) (M ⊗[R] H) _ _ _ _ _ _
+      (leftTranslationCofree R H M) _ _ (cofree R H M) (leftTranslationCofreeAntipode R H M) =
+      (HopfAlgebra.antipode R).lTensor M :=
+  (rfl)
+
 end Coaction
 
 /-- The antipode on the second factor preserves the counit projection: inversion fixes the
@@ -202,6 +211,15 @@ theorem cofreeLeftTranslationAntipode_apply (t : M ⊗[R] H) :
     cofreeLeftTranslationAntipode R H M t = (HopfAlgebra.antipode R).lTensor M t :=
   (rfl)
 
+/-- The underlying linear map of `cofreeLeftTranslationAntipode` is the antipode on the second
+factor. -/
+@[simp]
+theorem cofreeLeftTranslationAntipode_toLinearMap :
+    @Hom.toLinearMap R H (M ⊗[R] H) (M ⊗[R] H) _ _ _ _ _ _ (cofree R H M) _ _
+      (leftTranslationCofree R H M) (cofreeLeftTranslationAntipode R H M) =
+      (HopfAlgebra.antipode R).lTensor M :=
+  (rfl)
+
 end Commutative
 
 end
@@ -231,5 +249,37 @@ theorem leftTranslationCofreeMap_apply (u : M →ₗ[R] M') (t : M ⊗[R] H) :
   let _ := leftRegular R H
   rw [leftTranslationCofreeMap, Hom.leftTensorMap_apply, Hom.id_toLinearMap,
     ← LinearMap.rTensor_def]
+
+/-- The underlying linear map of `u.leftTranslationCofreeMap` is `u ⊗ id`. -/
+@[simp]
+theorem leftTranslationCofreeMap_toLinearMap (u : M →ₗ[R] M') :
+    letI := leftTranslationCofree R H M
+    letI := leftTranslationCofree R H M'
+    (u.leftTranslationCofreeMap (H := H)).toLinearMap = u.rTensor H := by
+  let _ := leftRegular R H
+  rw [leftTranslationCofreeMap, Hom.leftTensorMap_toLinearMap, Hom.id_toLinearMap,
+    ← LinearMap.rTensor_def]
+
+/-- `LinearMap.leftTranslationCofreeMap` preserves identities. -/
+@[simp]
+theorem leftTranslationCofreeMap_id :
+    (LinearMap.id : M →ₗ[R] M).leftTranslationCofreeMap (H := H) =
+      letI := leftTranslationCofree R H M
+      Hom.id R H (M ⊗[R] H) :=
+  letI := leftTranslationCofree R H M
+  Hom.ext fun t ↦ by rw [leftTranslationCofreeMap_apply, LinearMap.rTensor_id_apply]; rfl
+
+/-- `LinearMap.leftTranslationCofreeMap` preserves composition. -/
+@[simp]
+theorem leftTranslationCofreeMap_comp {M'' : Type*} [AddCommMonoid M''] [Module R M'']
+    (u' : M' →ₗ[R] M'') (u : M →ₗ[R] M') :
+    (u' ∘ₗ u).leftTranslationCofreeMap (H := H) =
+      letI := leftTranslationCofree R H M
+      letI := leftTranslationCofree R H M'
+      letI := leftTranslationCofree R H M''
+      (u'.leftTranslationCofreeMap (H := H)).comp (u.leftTranslationCofreeMap (H := H)) :=
+  letI := leftTranslationCofree R H M
+  letI := leftTranslationCofree R H M''
+  Hom.ext fun t ↦ by simp [LinearMap.rTensor_comp]
 
 end LinearMap
