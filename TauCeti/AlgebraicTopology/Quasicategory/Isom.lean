@@ -129,7 +129,6 @@ lemma isom.endpoint_eq (Y : SSet.{u}) (k : Fin 2) :
     isom.endpoint Y k = (isom Y).ι ≫ evalAt (stdSimplex.obj₀Equiv.symm k) Y :=
   (rfl)
 
-@[simp]
 lemma isom.endpoint_app (Y : SSet.{u}) (k : Fin 2) (v : (isom Y : SSet) _⦋0⦌) :
     (isom.endpoint Y k).app _ v = (evalAt (stdSimplex.obj₀Equiv.symm k) Y).app _ v.val :=
   (rfl)
