@@ -37,6 +37,8 @@ feasibility conditions on the parameters are read off from this spectrum.
 
 * `TauCeti.sq_eq_iff_eq_srgEigenvalueR_or_eq_srgEigenvalueS`: for a nonnegative
   discriminant, `r` and `s` are exactly the roots of `x² - (ℓ - μ) x - (k - μ)`.
+* `TauCeti.exists_int_eq_srgEigenvalues_iff_isSquare`: for a nonnegative discriminant, `r` and
+  `s` are integers exactly when the integer `(ℓ - μ)² + 4 (k - μ)` is a perfect square.
 * `SimpleGraph.IsSRGWith.adjMatrix_sub_srgEigenvalueR_mul_sub_srgEigenvalueS`:
   `(A - r I)(A - s I) = μ J`.
 * `SimpleGraph.IsSRGWith.adjMatrix_sub_mul_sub_mul_sub_eq_zero`: `(A - k I)(A - r I)(A - s I) = 0`.
@@ -145,6 +147,54 @@ theorem srgEigenvalueS_lt_srgEigenvalueR (hμk : μ ≤ k) (hℓk : ℓ < k) :
   have := Real.sqrt_pos.2 (srgDiscriminant_pos hμk hℓk)
   rw [srgEigenvalueR_def, srgEigenvalueS_def]
   linarith
+
+/-- The discriminant `srgDiscriminant k ℓ μ` is the cast of the integer `(ℓ - μ)² + 4(k - μ)`. -/
+theorem srgDiscriminant_eq_intCast :
+    srgDiscriminant k ℓ μ = ((((ℓ : ℤ) - μ) ^ 2 + 4 * ((k : ℤ) - μ) : ℤ) : ℝ) := by
+  rw [srgDiscriminant_def]
+  push_cast
+  ring
+
+/-- For a nonnegative discriminant, the two restricted eigenvalues `srgEigenvalueR k ℓ μ` and
+`srgEigenvalueS k ℓ μ` are integers exactly when the integer discriminant `(ℓ - μ)² + 4(k - μ)` is
+a perfect square. -/
+theorem exists_int_eq_srgEigenvalues_iff_isSquare (hΔ : 0 ≤ srgDiscriminant k ℓ μ) :
+    (∃ r s : ℤ, (r : ℝ) = srgEigenvalueR k ℓ μ ∧ (s : ℝ) = srgEigenvalueS k ℓ μ) ↔
+      IsSquare (((ℓ : ℤ) - μ) ^ 2 + 4 * ((k : ℤ) - μ)) := by
+  constructor
+  · rintro ⟨r, s, hr, hs⟩
+    -- `r - s = √Δ`, so `Δ = (r - s)²`.
+    refine ⟨r - s, ?_⟩
+    have hsqrt : ((r - s : ℤ) : ℝ) = √(srgDiscriminant k ℓ μ) := by
+      push_cast
+      rw [hr, hs, srgEigenvalueR_sub_srgEigenvalueS]
+    have hsq := Real.mul_self_sqrt hΔ
+    rw [← hsqrt, srgDiscriminant_eq_intCast] at hsq
+    exact_mod_cast hsq.symm
+  · rintro ⟨m, hm⟩
+    -- Write `d = ℓ - μ`. Since `|m|² - d² = 4(k - μ)` is even, `|m| - d` and `|m| + d` are
+    -- both even, so `r = (d + |m|)/2` and `s = (d - |m|)/2` are integers.
+    set d : ℤ := (ℓ : ℤ) - μ with hd
+    obtain ⟨t, ht⟩ : Even (|m| - d) := by
+      have hprod : (|m| - d) * (|m| + d) = 2 * (2 * ((k : ℤ) - μ)) := by
+        linear_combination abs_mul_abs_self m - hm
+      rcases Int.even_mul.1 (hprod ▸ even_two_mul _) with hev | hev
+      · exact hev
+      · -- `|m| - d` differs from the even number `|m| + d` by the even number `2d`.
+        have hsub : |m| - d = |m| + d - 2 * d := by ring
+        rw [hsub]
+        exact hev.sub (even_two_mul d)
+    have hsqrt : √(srgDiscriminant k ℓ μ) = d + 2 * t := by
+      rw [srgDiscriminant_eq_intCast, hm, Int.cast_mul, Real.sqrt_mul_self_eq_abs,
+        ← Int.cast_abs]
+      exact_mod_cast (by linear_combination ht : |m| = d + 2 * t)
+    refine ⟨d + t, -t, ?_, ?_⟩
+    · rw [srgEigenvalueR_def, hsqrt, hd]
+      push_cast
+      ring
+    · rw [srgEigenvalueS_def, hsqrt, hd]
+      push_cast
+      ring
 
 end TauCeti
 

@@ -22,7 +22,7 @@ multiplicity formulas say `(f - g) √Δ = -(2k + (n - 1)(ℓ - μ))`, where
   parameters `(4μ + 1, 2μ, μ - 1, μ)`. Conversely these parameters give `f = g`, and then
   `f = g = 2μ`.
 * If `f ≠ g`, then `√Δ` is rational, so the integer `Δ` is a perfect square and `r`, `s` are
-  integers.
+  integers by `TauCeti.exists_int_eq_srgEigenvalues_iff_isSquare`.
 
 When `μ = 0` (and `G` is not complete) the multiplicity formulas fail, but the parameter relation
 `k (k - ℓ - 1) = 0` gives `k = 0` or `ℓ = k - 1`, so `Δ` is `ℓ²` or `(k + 1)²` and `r`, `s` are
@@ -34,8 +34,6 @@ input of the Hoffman–Singleton theorem on Moore graphs of diameter two.
 
 ## Main results
 
-* `TauCeti.exists_int_eq_srgEigenvalues_iff_isSquare`: the restricted eigenvalues are integers
-  exactly when the integer `(ℓ - μ)² + 4(k - μ)` is a perfect square (for `0 ≤ Δ`).
 * `IsSRGWith.adjEigenMultiplicity_srgEigenvalueR_eq_adjEigenMultiplicity_srgEigenvalueS_iff`
   (the half case): the two restricted multiplicities agree exactly for conference parameters.
 * `SimpleGraph.IsSRGWith.adjEigenMultiplicity_srgEigenvalueR_eq_two_mul`,
@@ -51,58 +49,6 @@ input of the Hoffman–Singleton theorem on Moore graphs of diameter two.
 -/
 
 public section
-
-namespace TauCeti
-
-variable {k ℓ μ : ℕ}
-
-/-- The discriminant `srgDiscriminant k ℓ μ` is the cast of the integer `(ℓ - μ)² + 4(k - μ)`. -/
-theorem srgDiscriminant_eq_intCast :
-    srgDiscriminant k ℓ μ = ((((ℓ : ℤ) - μ) ^ 2 + 4 * ((k : ℤ) - μ) : ℤ) : ℝ) := by
-  rw [srgDiscriminant_def]
-  push_cast
-  ring
-
-/-- For a nonnegative discriminant, the two restricted eigenvalues `srgEigenvalueR k ℓ μ` and
-`srgEigenvalueS k ℓ μ` are integers exactly when the integer discriminant `(ℓ - μ)² + 4(k - μ)` is
-a perfect square. -/
-theorem exists_int_eq_srgEigenvalues_iff_isSquare (hΔ : 0 ≤ srgDiscriminant k ℓ μ) :
-    (∃ r s : ℤ, (r : ℝ) = srgEigenvalueR k ℓ μ ∧ (s : ℝ) = srgEigenvalueS k ℓ μ) ↔
-      IsSquare (((ℓ : ℤ) - μ) ^ 2 + 4 * ((k : ℤ) - μ)) := by
-  constructor
-  · rintro ⟨r, s, hr, hs⟩
-    -- `r - s = √Δ`, so `Δ = (r - s)²`.
-    refine ⟨r - s, ?_⟩
-    have hsqrt : ((r - s : ℤ) : ℝ) = √(srgDiscriminant k ℓ μ) := by
-      push_cast
-      rw [hr, hs, srgEigenvalueR_sub_srgEigenvalueS]
-    have hsq := Real.mul_self_sqrt hΔ
-    rw [← hsqrt, srgDiscriminant_eq_intCast] at hsq
-    exact_mod_cast hsq.symm
-  · rintro ⟨m, hm⟩
-    -- Write `d = ℓ - μ`. Since `|m|² - d² = 4(k - μ)` is even, `|m| - d` and `|m| + d` are
-    -- both even, so `r = (d + |m|)/2` and `s = (d - |m|)/2` are integers.
-    set d : ℤ := (ℓ : ℤ) - μ with hd
-    obtain ⟨t, ht⟩ : Even (|m| - d) := by
-      have hprod : (|m| - d) * (|m| + d) = 2 * (2 * ((k : ℤ) - μ)) := by
-        linear_combination abs_mul_abs_self m - hm
-      rcases Int.even_mul.1 (hprod ▸ even_two_mul _) with hev | hev
-      · exact hev
-      · rw [show |m| - d = |m| + d - 2 * d by ring]
-        exact hev.sub (even_two_mul d)
-    have hsqrt : √(srgDiscriminant k ℓ μ) = d + 2 * t := by
-      rw [srgDiscriminant_eq_intCast, hm, Int.cast_mul, Real.sqrt_mul_self_eq_abs,
-        ← Int.cast_abs]
-      exact_mod_cast (by linear_combination ht : |m| = d + 2 * t)
-    refine ⟨d + t, -t, ?_, ?_⟩
-    · rw [srgEigenvalueR_def, hsqrt, hd]
-      push_cast
-      ring
-    · rw [srgEigenvalueS_def, hsqrt, hd]
-      push_cast
-      ring
-
-end TauCeti
 
 namespace SimpleGraph.IsSRGWith
 
@@ -177,7 +123,10 @@ private theorem adjEigenMultiplicity_eq_two_mul [Nonempty V] (h : G.IsSRGWith n 
     have hparam := h.param_eq_cast (R := ℤ) (h.card ▸ Fintype.card_pos)
     have hμ' : (μ : ℤ) ≠ 0 := by exact_mod_cast hμ.ne'
     have hx : (μ : ℤ) * ((n : ℤ) - 4 * μ - 1) = 0 := by
-      rw [show (k : ℤ) = 2 * μ by omega, show (ℓ : ℤ) = μ - 1 by omega] at hparam
+      -- Substitute `k = 2μ` and `ℓ = μ - 1` into the integer parameter relation.
+      have hk' : (k : ℤ) = 2 * μ := by omega
+      have hℓ' : (ℓ : ℤ) = μ - 1 := by omega
+      rw [hk', hℓ'] at hparam
       linear_combination -hparam
     have := (mul_eq_zero.1 hx).resolve_left hμ'
     omega
