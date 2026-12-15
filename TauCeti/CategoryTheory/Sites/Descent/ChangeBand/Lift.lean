@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Cat
+public import TauCeti.CategoryTheory.Sites.Descent.BandedMorphism.Basic
 public import TauCeti.CategoryTheory.Sites.Descent.ChangeBand.Prestack
 
 /-!
@@ -42,6 +42,10 @@ In the namespace `CategoryTheory.Pseudofunctor.AbelianBanding`:
 
 ## References
 
+The construction of `changeBandLift` and `toChangeBandPrestackCompChangeBandLiftIso` follows
+`TauCeti.Stack.Prestackification.prestackificationLift` and
+`TauCeti.Stack.Prestackification.toPrestackificationCompLiftIso`.
+
 * [Martin Olsson, *Stacks* (lecture notes, notes by A. Geraschenko et al.)](https://stacky.net/files/written/Stacks/Stacks.pdf),
   Theorem 31.7.
 -/
@@ -55,29 +59,6 @@ open scoped Pseudofunctor.StrongTrans
 
 namespace CategoryTheory.Pseudofunctor
 
-section homAct
-
-variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C}
-  {F G : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{v', u'}} {A B : Sheaf J AddCommGrpCat.{w}}
-
-/-- A transformation compatible with `φ` carries the action of a coefficient `a` on a local
-morphism to the action of `φ a` on its image. -/
-lemma BandCompatible.mapPullHom_homAct {bF : F.AbelianBanding J A} (bG : G.AbelianBanding J B)
-    (φ : A ⟶ B) (η : StrongTrans F G) [BandCompatible φ bF bG η]
-    ⦃X₁ X₂ : C⦄ ⦃M₁ : F.obj (.mk (op X₁))⦄ ⦃M₂ : F.obj (.mk (op X₂))⦄ ⦃Y : C⦄
-    ⦃f₁ : Y ⟶ X₁⦄ ⦃f₂ : Y ⟶ X₂⦄
-    (m : (F.map f₁.op.toLoc).toFunctor.obj M₁ ⟶ (F.map f₂.op.toLoc).toFunctor.obj M₂)
-    (a : Multiplicative (A.obj.obj (op Y))) :
-    η.mapPullHom (bF.homAct m a) =
-      bG.homAct (η.mapPullHom m) (.ofAdd (φ.hom.app (op Y) a.toAdd)) := by
-  rw [StrongTrans.mapPullHom_def, StrongTrans.mapPullHom_def, AbelianBanding.homAct_def,
-    AbelianBanding.homAct_def, Functor.map_comp, BandCompatible.map_mulEquiv_hom bG φ η]
-  simp only [Category.assoc]
-  congr 2
-  exact bG.mulEquiv_hom_comp ((Cat.Hom.toNatIso (η.naturality f₂.op.toLoc)).app M₂) _
-
-end homAct
-
 namespace AbelianBanding
 
 variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C}
@@ -85,49 +66,6 @@ variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C}
   (b : F.AbelianBanding J A) [F.IsGerbe J] (φ : A ⟶ B)
   [∀ U : C, HasWeakSheafify (J.over U) (Type v')]
   [∀ U : C, (J.over U).WEqualsLocallyBijective (Type v')]
-
-namespace ChangeBandFiber
-
-variable {b φ}
-
-/-- The pullback along a composite `g ≫ f = gf` of an arrow of the changed-band fibre is its
-iterated pullback, up to the images of the composition isomorphisms of `F`. -/
-lemma pullbackHom_eq_pullbackHom_pullbackHom {U V W : C} (f : V ⟶ U) (g : W ⟶ V) (gf : W ⟶ U)
-    (h : g ≫ f = gf) {x y : b.ChangeBandFiber φ U} (z : x ⟶ y) :
-    pullbackHom gf z = (b.toChangeBandFiber φ).map ((F.mapComp' f.op.toLoc g.op.toLoc
-        gf.op.toLoc (by rw [← h]; rfl)).hom.toNatTrans.app x.obj) ≫
-      pullbackHom g (pullbackHom f z) ≫ (b.toChangeBandFiber φ).map ((F.mapComp' f.op.toLoc
-        g.op.toLoc gf.op.toLoc (by rw [← h]; rfl)).inv.toNatTrans.app y.obj) := by
-  have e := (pullbackComp b φ f g gf h).hom.naturality z
-  simp only [Functor.comp_map, pullback_map, pullbackComp_hom_app] at e
-  exact ((Iso.eq_comp_inv ((b.toChangeBandFiber φ).mapIso ((Cat.Hom.toNatIso
-    (F.mapComp' f.op.toLoc g.op.toLoc gf.op.toLoc (by rw [← h]; rfl))).app y.obj))).2 e).trans
-      (Category.assoc _ _ _)
-
-/-- An arrow of the changed-band fibre is a translate of the image of any parallel arrow of `F`. -/
-lemma exists_smul_eq {U : C} {x y : b.ChangeBandFiber φ U} (z : x ⟶ y) (p : x.obj ⟶ y.obj) :
-    ∃ a : Multiplicative (B.obj.obj (op U)), a • (b.toChangeBandFiber φ).map p = z :=
-  MulAction.exists_smul_eq (Multiplicative (B.obj.obj (op U)))
-    ((b.toChangeBandFiber φ).map p : x ⟶ y) z
-
-/-- A translate `a • p` of the image of an arrow `p` of `F` restricts along `g` to the translate
-of the image of the restriction of `p` by the restriction of `a`. -/
-lemma pullbackHom_eq_smul_pullHom {U V W : C} (f : V ⟶ U) (g : W ⟶ V) (gf : W ⟶ U)
-    (h : g ≫ f = gf) {x y : b.ChangeBandFiber φ U} (z : x ⟶ y)
-    (p : (F.map f.op.toLoc).toFunctor.obj x.obj ⟶ (F.map f.op.toLoc).toFunctor.obj y.obj)
-    (a : Multiplicative (B.obj.obj (op V)))
-    (hz : pullbackHom f z = a • (b.toChangeBandFiber φ).map p) :
-    pullbackHom gf z = Multiplicative.ofAdd (B.obj.map g.op a.toAdd) •
-      (b.toChangeBandFiber φ).map (pullHom p g gf gf h h) := by
-  refine (pullbackHom_eq_pullbackHom_pullbackHom f g gf h z).trans ?_
-  refine (congrArg (fun t ↦ _ ≫ t ≫ _) ((congrArg (pullbackHom g) hz).trans
-    ((pullbackHom_smul g a _).trans (congrArg _ (pullbackHom_toChangeBandFiber_map g p))))).trans ?_
-  refine ((congrArg (_ ≫ ·) (changeBandFiber_smul_comp b φ _ _ _)).trans
-    (changeBandFiber_comp_smul b φ _ _ _)).trans ?_
-  exact congrArg (_ • ·) (((b.toChangeBandFiber φ).map_comp _ _).trans
-    (congrArg (_ ≫ ·) ((b.toChangeBandFiber φ).map_comp _ _))).symm
-
-end ChangeBandFiber
 
 open ChangeBandFiber
 
@@ -258,10 +196,7 @@ lemma changeBandLiftHom_comp {U : C} {x y z : b.ChangeBandFiber φ U} (s : x ⟶
   · rw [pullbackHom_comp, ← hc, ← hc']
     exact (changeBandFiber_smul_comp_smul b φ _ _ _ _).trans
       (congrArg _ ((b.toChangeBandFiber φ).map_comp p q).symm)
-  · have : IsIso (ψ.mapPullHom q) := by
-      rw [StrongTrans.mapPullHom_def]
-      infer_instance
-    rw [Functor.map_comp, b.map_changeBandLiftHom φ bG ψ s f p c hc.symm,
+  · rw [Functor.map_comp, b.map_changeBandLiftHom φ bG ψ s f p c hc.symm,
       b.map_changeBandLiftHom φ bG ψ t f q c' hc'.symm, ψ.mapPullHom_comp,
       bG.comp_homAct, ← asIso_hom (ψ.mapPullHom q), bG.homAct_comp_hom, ← homAct_mul,
       mul_comm, asIso_hom]
@@ -280,17 +215,8 @@ lemma changeBandLiftHom_pullbackHom {U V : C} (q : V ⟶ U) {x y : b.ChangeBandF
   obtain ⟨c, hc⟩ := exists_smul_eq (b := b) (φ := φ) (pullbackHom (g ≫ q) z) p
   let e := F.mapComp' q.op.toLoc g.op.toLoc (g ≫ q).op.toLoc (by rw [op_comp]; rfl)
   refine ⟨e.inv.toNatTrans.app x.obj ≫ p ≫ e.hom.toNatTrans.app y.obj, c, ?_, ?_⟩
-  · let Ex := (b.toChangeBandFiber φ).mapIso ((Cat.Hom.toNatIso e).app x.obj)
-    let Ey := (b.toChangeBandFiber φ).mapIso ((Cat.Hom.toNatIso e).app y.obj)
-    have h1 : pullbackHom (g ≫ q) z = Ex.hom ≫ pullbackHom g (pullbackHom q z) ≫ Ey.inv :=
-      pullbackHom_eq_pullbackHom_pullbackHom q g (g ≫ q) rfl z
-    have h2 : pullbackHom g (pullbackHom q z) = Ex.inv ≫ pullbackHom (g ≫ q) z ≫ Ey.hom :=
-      ((Iso.comp_inv_eq Ey).1 ((Iso.inv_comp_eq Ex).2 h1).symm).trans (Category.assoc _ _ _)
-    rw [h2, ← hc]
-    exact ((congrArg (_ ≫ ·) (changeBandFiber_smul_comp b φ _ _ _)).trans
-      (changeBandFiber_comp_smul b φ _ _ _)).trans (congrArg (_ • ·)
-        (((b.toChangeBandFiber φ).map_comp _ _).trans
-          (congrArg (_ ≫ ·) ((b.toChangeBandFiber φ).map_comp _ _))).symm)
+  · rw [pullbackHom_pullbackHom_eq_pullbackHom q g (g ≫ q) rfl z, ← hc]
+    exact comp_smul_map_comp _ _ _ _
   · have key {X₀ X₁ X₂ X₃ X₄ X₅ : (G.obj (.mk (op W)))} (u₁ : X₀ ⟶ X₁) (u₂ : X₁ ⟶ X₂)
         (m : X₂ ⟶ X₃) (i₁ : X₃ ≅ X₄) (i₂ : X₄ ≅ X₅) :
         u₁ ≫ u₂ ≫ bG.homAct m c ≫ i₁.hom ≫ i₂.hom =
@@ -434,22 +360,6 @@ lemma toChangeBandPrestackCompChangeBandLiftIso_inv_as_app_toNatTrans_app
     ((b.toChangeBandPrestackCompChangeBandLiftIso φ bG ψ).inv.as.app a).toNatTrans.app x =
       𝟙 _ := (rfl)
 
-/-- The band automorphism of a coefficient `a` is the translate of the identity by `a`, as an
-arrow of the change-of-band prestack. -/
-lemma changeBandPrestackBanding_mulEquiv_asIso_hom {U : C} (x : b.ChangeBandFiber φ U)
-    (a : Multiplicative (B.obj.obj (op U))) :
-    ((b.changeBandPrestackBanding φ).mulEquiv U x a).asIso.hom = a • 𝟙 x :=
-  (congrArg (fun e ↦ (e a).asIso.hom) (b.changeBandPrestackBanding_mulEquiv φ U x)).trans
-    (b.changeBandFiberAutEquiv_apply_asIso_hom φ x a)
-
-/-- The translate `a • s` of an arrow of the change-of-band prestack is the action of `a` for the
-induced banding. -/
-lemma changeBandPrestackBanding_homAct {U : C} {x y : b.ChangeBandFiber φ U} (s : x ⟶ y)
-    (a : Multiplicative (B.obj.obj (op U))) :
-    (b.changeBandPrestackBanding φ).homAct s a = a • s := by
-  erw [homAct_def, b.changeBandPrestackBanding_mulEquiv_asIso_hom φ y a]
-  exact (changeBandFiber_comp_smul b φ a s (𝟙 y)).trans (congrArg (a • ·) (Category.comp_id s))
-
 /-- The extension `changeBandLift ψ` carries the induced banding of the change-of-band prestack
 to the banding of `G`. -/
 instance bandPreserving_changeBandLift :
@@ -459,9 +369,10 @@ instance bandPreserving_changeBandLift :
       (b.changeBandPrestackBanding_mulEquiv_asIso_hom φ x a)).trans ?_
     refine (b.changeBandLiftHom_smul φ bG ψ a (𝟙 x)).trans ?_
     refine (congrArg (bG.homAct · a) (b.changeBandLiftHom_id φ bG ψ x)).trans ?_
+    have ha : Multiplicative.ofAdd ((𝟙 B : B ⟶ B).hom.app (op U) a.toAdd) = a := by simp
     rw [homAct_def, Category.id_comp]
-    simp
-    rfl
+    exact congrArg (fun c ↦ (bG.mulEquiv U ((ψ.app (.mk (op U))).toFunctor.obj x.obj) c).asIso.hom)
+      ha.symm
 
 /-- `changeBandLiftHom` is natural in modifications `Γ : ψ ⟶ ψ'` into a prestack with groupoid
 fibres. -/
@@ -503,7 +414,9 @@ lemma changeBandLiftHom_toChangeBandPrestack_comp (θ : b.changeBandPrestack φ 
       (b.toChangeBandFiber φ).map (hne f hf).some := by
     simp only [StrongTrans.mapPullHom_def, toChangeBandPrestack_naturality_hom_toNatTrans_app,
       toChangeBandPrestack_naturality_inv_toNatTrans_app]
+    -- Composition here is in the changed-band fibre, the value of the prestack at `V`.
     erw [Category.id_comp, Category.comp_id]
+    -- The component functor is `toChangeBandFiber` definitionally, including its object map.
     rfl
   have h := (BandCompatible.mapPullHom_homAct (bF := b.changeBandPrestackBanding φ) bG (𝟙 B) θ
     ((b.toChangeBandFiber φ).map (hne f hf).some) c).symm
@@ -526,7 +439,8 @@ variable (bG) in
 restrictions to `F` of band-preserving transformations `θ θ'` out of the change-of-band prestack,
 into a prestack with groupoid fibres, extends to a modification `θ ⟶ θ'` with the same
 components. -/
--- The body is exposed so that the components are those of `Γ` by definition.
+-- The fullness proof computes the components directly. Stating a separate component formula
+-- with this dependent application exceeds the default elaboration heartbeat limit.
 @[expose] def changeBandPrestackHomMk
     (Γ : b.toChangeBandPrestack φ ≫ θ ⟶ b.toChangeBandPrestack φ ≫ θ') : θ ⟶ θ' where
   as :=
@@ -542,9 +456,9 @@ components. -/
         have h := StrongTrans.app_comp_naturalityObjIso_hom Γ f x.obj
         simp only [StrongTrans.naturalityObjIso_hom, StrongTrans.comp_naturality_hom_app,
           toChangeBandPrestack_naturality_hom_toNatTrans_app] at h
+        -- The identities are arrows of the changed-band fibre, viewed here as a prestack value.
         erw [Functor.map_id, Functor.map_id, Category.id_comp, Category.id_comp] at h
         exact h }
-
 
 end Modification
 

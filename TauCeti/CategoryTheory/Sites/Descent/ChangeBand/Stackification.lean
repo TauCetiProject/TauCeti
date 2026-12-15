@@ -39,6 +39,8 @@ In the namespace `CategoryTheory.Pseudofunctor.AbelianBanding`:
 * `toChangeBand`: the morphism `F ⟶ φ_* F`, with `bandCompatible_toChangeBand`.
 * `isGerbe_changeBand`: the change of band is a gerbe.
 * `changeBandPrecomp`, `changeBandUniversal`: the universal property.
+* `changeBandDesc`: the extension of a compatible transformation, with the restriction isomorphism
+  `toChangeBandCompChangeBandDescIso`.
 
 ## References
 
@@ -68,8 +70,9 @@ variable [HasPullbacks C] {F : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{t, max (t + 1
   [∀ U : C, (J.over U).WEqualsLocallyBijective (Type t)]
 
 /-- **The change of band** `φ_* F` of an `A`-banded gerbe `F` along `φ : A ⟶ B`: the
-stackification of the change-of-band prestack. It is a gerbe (`isGerbe_changeBand`), banded by
-`B` (`changeBandBanding`). -/
+stackification of the change-of-band prestack with its `B`-banding (`changeBandBanding`).
+It is a gerbe when every covering sieve contains a `Type t`-indexed covering family
+(`isGerbe_changeBand`). -/
 -- An abbreviation, so that instances about the stackification, and about its unit, apply.
 abbrev changeBand : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{t, max (t + 1) u v} :=
   TauCeti.Stack.stackification.{t, t, max (t + 1) u v} J (b.changeBandPrestack φ)
@@ -152,7 +155,25 @@ lemma changeBandPrecomp_map_hom {θ θ' : BandedMorphism.HomCategory (b.changeBa
     (m : θ ⟶ θ') :
     ((b.changeBandPrecomp φ bG).map m).hom = b.toChangeBand φ ◁ m.hom := (rfl)
 
-variable [G.IsStack J] [∀ U : C, IsGroupoid (G.obj (.mk (op U)))]
+variable [G.IsStack J]
+
+/-- The extension of a `φ`-compatible transformation `ψ : F ⟶ G` to the change of band,
+obtained by extending to the change-of-band prestack and then to its stackification. -/
+def changeBandDesc (ψ : F ⟶ G) [BandCompatible φ b bG ψ] : b.changeBand φ ⟶ G :=
+  stackificationLift.{t, t, t} J (b.changeBandLift φ bG ψ)
+
+/-- The extension of a compatible transformation to the change of band preserves the bands. -/
+instance bandPreserving_changeBandDesc (ψ : F ⟶ G) [BandCompatible φ b bG ψ] :
+    BandPreserving (b.changeBandBanding φ) bG (b.changeBandDesc φ bG ψ) :=
+  (bandPreserving_stackificationLift_iff _ bG _).2 inferInstance
+
+/-- The extension to the change of band restricts to the original compatible transformation. -/
+def toChangeBandCompChangeBandDescIso (ψ : F ⟶ G) [BandCompatible φ b bG ψ] :
+    b.toChangeBand φ ≫ b.changeBandDesc φ bG ψ ≅ ψ :=
+  α_ _ _ _ ≪≫ whiskerLeftIso _ (toStackificationCompStackificationLiftIso.{t}
+    J (b.changeBandLift φ bG ψ)) ≪≫ b.toChangeBandPrestackCompChangeBandLiftIso φ bG ψ
+
+variable [∀ U : C, IsGroupoid (G.obj (.mk (op U)))]
 
 instance faithful_changeBandPrecomp : (b.changeBandPrecomp φ bG).Faithful :=
   have := StrongTrans.faithful_precomp G (b.toChangeBand φ) J
@@ -178,31 +199,30 @@ instance full_changeBandPrecomp : (b.changeBandPrecomp φ bG).Full where
       b.changeBandPrestackHomMk φ bG Γ
     have h₁ : b.toChangeBandPrestack φ ◁ n₁ = Γ := by
       ext a : 2
-      refine NatTrans.ext (funext fun _ ↦ ?_)
+      -- The two component formulas reduce to the same arrow because the comparison functor
+      -- inserts the changed-band object constructor and the extension projects its input back.
+      refine NatTrans.ext (funext fun x ↦ ?_)
       simp only [StrongTrans.whiskerLeft_as_app, Cat.whiskerLeft_app]
-      rfl
+      exact Eq.refl ((Γ.as.app a).toNatTrans.app x)
     obtain ⟨n, hn⟩ :=
       (precomp G (toStackification.{t, t, t} J (b.changeBandPrestack φ))).map_surjective n₁
+    rw [Bicategory.precomp_map] at hn
     refine ⟨ObjectProperty.homMk n, ObjectProperty.hom_ext _ ?_⟩
-    have h₂ : b.toChangeBandPrestack φ ◁
-        (precomp G (toStackification.{t, t, t} J (b.changeBandPrestack φ))).map n = Γ :=
-      (congrArg (b.toChangeBandPrestack φ ◁ ·) hn).trans h₁
+    have h₂ := (congrArg (b.toChangeBandPrestack φ ◁ ·) hn).trans h₁
+    rw [changeBandPrecomp_map_hom, ObjectProperty.homMk_hom]
+    -- Unfold the unit in the endpoints as well as in the whiskering, so the dependent hom
+    -- types agree when the whiskering is split.
     change (b.toChangeBandPrestack φ ≫ toStackification.{t, t, t} J (b.changeBandPrestack φ)) ◁
       n = m.hom
-    rw [comp_whiskerLeft]
-    erw [h₂]
+    rw [comp_whiskerLeft, h₂]
     simp only [Γ, Category.assoc, Iso.hom_inv_id_assoc]
     exact (Category.assoc _ _ _).trans
       ((congrArg (m.hom ≫ ·) (Iso.hom_inv_id _)).trans (Category.comp_id _))
 
 instance essSurj_changeBandPrecomp : (b.changeBandPrecomp φ bG).EssSurj where
-  mem_essImage ψ := by
-    let θ := stackificationLift.{t, t, t} J (b.changeBandLift φ bG ψ.obj)
-    have : BandPreserving (b.changeBandBanding φ) bG θ :=
-      (bandPreserving_stackificationLift_iff _ bG _).2 inferInstance
-    exact ⟨BandedMorphism.HomCategory.mk θ, ⟨ObjectProperty.isoMk _ <|
-      α_ _ _ _ ≪≫ whiskerLeftIso _ (toStackificationCompStackificationLiftIso.{t} J _) ≪≫
-        b.toChangeBandPrestackCompChangeBandLiftIso φ bG ψ.obj⟩⟩
+  mem_essImage ψ :=
+    ⟨BandedMorphism.HomCategory.mk (b.changeBandDesc φ bG ψ.obj),
+      ⟨ObjectProperty.isoMk _ (b.toChangeBandCompChangeBandDescIso φ bG ψ.obj)⟩⟩
 
 instance isEquivalence_changeBandPrecomp : (b.changeBandPrecomp φ bG).IsEquivalence where
 

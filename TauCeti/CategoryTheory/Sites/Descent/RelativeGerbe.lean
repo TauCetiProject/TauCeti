@@ -14,6 +14,8 @@ public import TauCeti.CategoryTheory.Sites.Descent.LocallyEssSurj
 public import TauCeti.CategoryTheory.Sites.Descent.TwoFiberProduct
 public import TauCeti.CategoryTheory.Sites.Descent.Yoneda
 
+import TauCeti.CategoryTheory.Sites.Descent.Gerbe.MorphismPullback
+
 /-!
 # Relative gerbes
 
@@ -180,12 +182,9 @@ theorem isGerbe_of_isLocallyEssSurj [G.IsStack J] [∀ U : C, IsGroupoid (G.obj 
     obtain ⟨x₁, ⟨e₁⟩⟩ := (η.mem_localImageSieve_iff y₁ f).1 hf₁
     obtain ⟨x₂, ⟨e₂⟩⟩ := (η.mem_localImageSieve_iff y₂ f).1 hf₂
     rw [GerbeLocalCovers.pullback_isomCover, GerbeLocalCovers.isomCover_congr e₁.symm e₂.symm]
-    obtain ⟨S, hS, h⟩ := hiso x₁ x₂
-    refine J.superset_covering (fun W g hg ↦ ?_) hS
-    obtain ⟨e⟩ := h g hg
-    exact (GerbeLocalCovers.mem_isomCover_iff _ _ _).2
-      ⟨(η.naturalityObjIso g.op.toLoc x₁).symm ≪≫ (η.app _).toFunctor.mapIso e ≪≫
-        η.naturalityObjIso g.op.toLoc x₂⟩
+    obtain ⟨S, hS, h⟩ := GerbeMorphismPullback.exists_covering_iso_map η (hiso x₁ x₂)
+    exact J.superset_covering
+      (fun _ g hg ↦ (GerbeLocalCovers.mem_isomCover_iff _ _ _).2 (h g hg)) hS
 
 /-- A strong transformation whose components are equivalences of categories is a relative gerbe,
 for every topology. -/
