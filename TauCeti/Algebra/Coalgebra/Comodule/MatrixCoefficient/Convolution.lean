@@ -27,9 +27,9 @@ then `f` acts by a strictly upper-triangular matrix, hence nilpotently.
 
 ## Main declarations
 
-* `TauCeti.Comodule.toMatrix_convolutionAction`: the matrix of the action of a functional is the
+* `Module.Basis.toMatrix_convolutionAction`: the matrix of the action of a functional is the
   coefficient matrix with the functional applied entrywise.
-* `TauCeti.Comodule.isNilpotent_convolutionAction_of_isUpperUnitriangular`: a functional vanishing
+* `Module.Basis.isNilpotent_convolutionAction_of_isUpperUnitriangular`: a functional vanishing
   at `1` acts nilpotently on a comodule with an upper-unitriangular coefficient matrix.
 -/
 
@@ -52,7 +52,8 @@ variable [Fintype ι] [DecidableEq ι]
 the action of a linear functional `f` on the coalgebra is the coefficient matrix of `b` with `f`
 applied to every entry. -/
 @[simp]
-theorem toMatrix_convolutionAction (b : Basis ι R M) (f : WithConv (C →ₗ[R] R)) :
+theorem _root_.Module.Basis.toMatrix_convolutionAction (b : Basis ι R M)
+    (f : WithConv (C →ₗ[R] R)) :
     LinearMap.toMatrix b b (convolutionAction (R := R) (C := C) (M := M) f) =
       (coefficientMatrix (C := C) b).map f.ofConv := by
   ext i j
@@ -64,7 +65,7 @@ end Matrix
 section Unitriangular
 
 variable {R : Type u} {C : Type v} {M : Type w} {ι : Type x}
-variable [CommSemiring R] [Semiring C] [Algebra R C] [Coalgebra R C]
+variable [CommSemiring R] [AddCommMonoid C] [Module R C] [One C] [Coalgebra R C]
 variable [AddCommMonoid M] [Module R M] [Comodule R C M]
 variable [Finite ι] [LinearOrder ι]
 
@@ -72,13 +73,13 @@ variable [Finite ι] [LinearOrder ι]
 coefficient matrix of a finite basis of a comodule is upper unitriangular, then every linear
 functional `f` on the coalgebra with `f 1 = 0` acts by a strictly upper-triangular matrix in that
 basis, so its action is nilpotent. -/
-theorem isNilpotent_convolutionAction_of_isUpperUnitriangular (b : Basis ι R M)
-    (hb : (coefficientMatrix (C := C) b).IsUpperUnitriangular) {f : WithConv (C →ₗ[R] R)}
-    (hf : f.ofConv 1 = 0) :
+theorem _root_.Module.Basis.isNilpotent_convolutionAction_of_isUpperUnitriangular
+    (b : Basis ι R M) (hb : (coefficientMatrix (C := C) b).IsUpperUnitriangular)
+    {f : WithConv (C →ₗ[R] R)} (hf : f.ofConv 1 = 0) :
     IsNilpotent (convolutionAction (R := R) (C := C) (M := M) f) := by
   classical
   have := Fintype.ofFinite ι
-  rw [← LinearMap.isNilpotent_toMatrix_iff b, toMatrix_convolutionAction]
+  rw [← LinearMap.isNilpotent_toMatrix_iff b, b.toMatrix_convolutionAction]
   refine Matrix.isNilpotent_of_isUpperTriangular_of_diag_eq_zero
     (hb.isUpperTriangular.map f.ofConv) fun i ↦ ?_
   rw [Matrix.map_apply, hb.apply_diag, hf]

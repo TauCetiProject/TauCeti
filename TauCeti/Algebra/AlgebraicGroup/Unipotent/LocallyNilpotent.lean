@@ -31,9 +31,9 @@ Two kinds of functionals vanish at `1`.
   `g` is a locally unipotent automorphism of `H`.
 
 These statements hold in every characteristic, and `G` need not be reduced, connected or of
-finite type. They are the hypotheses under which the polynomial exponential
-`TauCeti.Bialgebra.expPoint` of a tangent vector and the logarithm
-`TauCeti.HopfAlgebra.logPoint` of a point are defined.
+finite type. In characteristic zero they supply the local-nilpotence hypothesis of the polynomial
+exponential `TauCeti.Bialgebra.expPoint` of a tangent vector and the local-unipotence hypothesis
+of the logarithm `TauCeti.HopfAlgebra.logPoint` of a point.
 
 ## Main declarations
 
@@ -80,15 +80,11 @@ theorem exists_pow_convolutionAction_apply_eq_zero {f : WithConv (H →ₗ[k] k)
   obtain ⟨N, hN, hm⟩ := Subcomodule.exists_finite_subcomodule_mem (R := k) (C := H) (M := M) m
   have : FiniteDimensional k N := hN
   obtain ⟨r, b, hb⟩ := exists_basis_coefficientMatrix_isUpperUnitriangular hH (M := N)
-  obtain ⟨n, hn⟩ := isNilpotent_convolutionAction_of_isUpperUnitriangular b hb hf
-  -- The inclusion of the subcomodule intertwines the two actions, and so their powers.
-  have hcomm := Module.End.commute_pow_left_of_commute (f := N.subtype.toLinearMap)
-    (g := convolutionAction (R := k) (C := H) (M := N) f)
-    (g₂ := convolutionAction (R := k) (C := H) (M := M) f)
-    (LinearMap.ext fun x ↦ (N.subtype.map_convolutionAction f x).symm) n
+  obtain ⟨n, hn⟩ := b.isNilpotent_convolutionAction_of_isUpperUnitriangular hb hf
+  -- The inclusion of the subcomodule intertwines the actions of `f ^ n`.
   refine ⟨n, ?_⟩
-  have h := LinearMap.congr_fun hcomm ⟨m, hm⟩
-  rw [hn] at h
+  have h := (N.subtype.map_convolutionAction (f ^ n) ⟨m, hm⟩).symm
+  rw [map_pow, map_pow, hn] at h
   simpa using h
 
 end Representation
