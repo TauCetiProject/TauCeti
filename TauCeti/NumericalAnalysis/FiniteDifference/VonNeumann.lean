@@ -128,9 +128,8 @@ theorem norm_toEuclideanCLM_pow (a b : ℤ →₀ ℂ) (N : ℕ) [NeZero N]
     rw [← Matrix.mul_assoc (diagonal w), diagonal_mul_diagonal, Pi.mul_def]
   have hpow (w : ZMod N → ℂ) (n : ℕ) :
       (F⁻¹ * diagonal w * F) ^ n = F⁻¹ * diagonal (w ^ n) * F := by
-    induction n with
-    | zero => rw [pow_zero, pow_zero, hone]
-    | succ n ih => rw [pow_succ, ih, hmul, pow_succ]
+    rw [← diagonal_pow]
+    exact (nonsingInvUnit F hdet).conj_pow' (diagonal w) n
   have hinv : (F⁻¹ * diagonal sb * F)⁻¹ = F⁻¹ * diagonal sb⁻¹ * F := by
     refine inv_eq_left_inv ?_
     have h1 : sb⁻¹ * sb = 1 := funext fun k ↦ inv_mul_cancel₀ (hb k)
