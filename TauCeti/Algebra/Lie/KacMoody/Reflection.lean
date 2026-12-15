@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.KacMoody.RootSpace
-public import TauCeti.Algebra.Lie.KacMoody.CartanInjective
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Realization.Weyl.RealRoot
 public import TauCeti.Algebra.Lie.InnerAutomorphism
 public import TauCeti.Algebra.Lie.Sl2.Weyl.Automorphism
@@ -47,26 +46,25 @@ variable {I K H : Type*} [Field K] [CharZero K] [AddCommGroup H] [Module K H]
 /-- Rational scalar restriction for exponentiating the locally nilpotent adjoint actions. -/
 noncomputable local instance : LieAlgebra ℚ (PresentedLieAlgebra R) := ratLieAlgebra K _
 
-omit [CharZero K] in
-private theorem locallyNilpotent_positive (i : I) (y : PresentedLieAlgebra R) :
-    ∃ n, (ad K _ (positiveGenerator R i) ^ n) y = 0 :=
-  (LieSubalgebra.mem_engel_iff K _ _).1
-    (engel_positiveGenerator_eq_top R i ▸ LieSubalgebra.mem_top y)
-
-omit [CharZero K] in
-private theorem locallyNilpotent_negative (i : I) (y : PresentedLieAlgebra R) :
-    ∃ n, (ad K _ (negativeGenerator R i) ^ n) y = 0 :=
-  (LieSubalgebra.mem_engel_iff K _ _).1
-    (engel_negativeGenerator_eq_top R i ▸ LieSubalgebra.mem_top y)
-
 /-- Kac's simple Weyl automorphism `exp (ad eᵢ) exp (ad (-fᵢ)) exp (ad eᵢ)` of the algebra on the
 full realization. It is the composite of `TauCeti.weylAut`, but is defined without the `sl₂`
 triple, whose coroot need not be nonzero for a general realization. -/
 noncomputable def weylAut (i : I) : PresentedLieAlgebra R ≃ₗ⁅K⁆ PresentedLieAlgebra R :=
-  (expAd _ (locallyNilpotent_positive R i)).trans
+  (expAd _ (locallyNilpotent_positiveGenerator R i)).trans
     ((expAd (-negativeGenerator R i) fun y ↦
-        (locallyNilpotent_negative R i y).imp fun _ ↦ ad_neg_pow_apply_eq_zero_iff.mpr).trans
-      (expAd _ (locallyNilpotent_positive R i)))
+        (locallyNilpotent_negativeGenerator R i y).imp
+          fun _ ↦ ad_neg_pow_apply_eq_zero_iff.mpr).trans
+      (expAd _ (locallyNilpotent_positiveGenerator R i)))
+
+/-- The simple Weyl automorphism acts by three nested adjoint exponentials. -/
+theorem weylAut_apply (i : I) (y : PresentedLieAlgebra R) :
+    weylAut R i y =
+      expAd _ (locallyNilpotent_positiveGenerator R i)
+        (expAd (-negativeGenerator R i) (fun z ↦
+          (locallyNilpotent_negativeGenerator R i z).imp fun _ ↦ ad_neg_pow_apply_eq_zero_iff.mpr)
+          (expAd _ (locallyNilpotent_positiveGenerator R i) y)) := by
+  rw [weylAut]
+  rfl
 
 /-- Whenever the generators form an `sl₂` triple, Kac's simple Weyl automorphism is the Weyl
 automorphism `TauCeti.weylAut` of that triple, so the `sl₂` API applies to it. -/
@@ -76,7 +74,7 @@ theorem weylAut_eq_weylAut (i : I) {h : PresentedLieAlgebra R}
     (hf : ∀ y, ∃ n, (ad K _ (negativeGenerator R i) ^ n) y = 0) :
     weylAut R i = TauCeti.weylAut t he hf :=
   LieEquiv.ext fun y => by
-    rw [TauCeti.weylAut_apply, weylAut, LieEquiv.trans_apply, LieEquiv.trans_apply]
+    rw [TauCeti.weylAut_apply, weylAut_apply]
 
 variable (hdiag : ∀ i, A i i = 2)
 
@@ -97,7 +95,7 @@ variable (hdiag : ∀ i, A i i = 2)
       have h := lie_cartanElement_negativeGenerator R (R.coroot i) i
       rw [h0, zero_lie, h2, zero_eq_neg] at h
       exact (smul_eq_zero.1 h).resolve_left two_ne_zero
-    rw [h0, smul_zero, sub_zero, weylAut, LieEquiv.trans_apply, LieEquiv.trans_apply,
+    rw [h0, smul_zero, sub_zero, weylAut_apply,
       expAd_apply_of_lie_eq_zero _ (by simp only [he, zero_lie]),
       expAd_apply_of_lie_eq_zero _ (by simp only [hf, neg_zero, zero_lie]),
       expAd_apply_of_lie_eq_zero _ (by simp only [he, zero_lie])]
@@ -108,7 +106,8 @@ variable (hdiag : ∀ i, A i i = 2)
         lie_h_e_nsmul := by rw [lie_cartanElement_positiveGenerator, h2, two_smul, two_nsmul]
         lie_h_f_nsmul := by
           rw [lie_cartanElement_negativeGenerator, h2, two_smul, two_nsmul, neg_add] }
-    rw [weylAut_eq_weylAut R i t (locallyNilpotent_positive R i) (locallyNilpotent_negative R i)]
+    rw [weylAut_eq_weylAut R i t
+      (locallyNilpotent_positiveGenerator R i) (locallyNilpotent_negativeGenerator R i)]
     exact TauCeti.weylAut_apply_of_lie_eq_smul _ _ t (lie_cartanElement_positiveGenerator R x i)
       (lie_cartanElement_negativeGenerator R x i)
 
