@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Complex.Taylor.Basic
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.TranslatedTheta.Basic
 import TauCeti.Analysis.Complex.AppellHumbert.BasePoints
+import TauCeti.Analysis.Complex.AppellHumbert.Isogeny
 import TauCeti.Analysis.Complex.AppellHumbert.LatticeSigma
 import TauCeti.Analysis.Complex.AppellHumbert.Torsion.Translation
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.TranslatedTheta.Division
@@ -27,7 +28,9 @@ For period pairs `L`, `L'`, `t, t', z, u, μ ∈ ℂ`, and `σ : ℂ →+* ℂ`,
   `PeriodPair.IsSectionTransport.ne_zero`, `PeriodPair.IsSectionTransport.mem_lattice_iff`,
   `PeriodPair.IsSectionTransport.taylorSeries_translatedTheta_eq_map`,
   `PeriodPair.IsSectionTransport.two_mul_mem_iff`.
-* Assuming `2 * t ∈ L.lattice`: `PeriodPair.IsSectionTransport.taylorSeries_reducedSigma_eq_map`.
+* Assuming `2 * t ∈ L.lattice`: `PeriodPair.IsSectionTransport.taylorSeries_reducedSigma_eq_map`,
+  `PeriodPair.IsSectionTransport.apply_mul_eq_zero_iff`, and
+  `PeriodPair.IsSectionTransport.mul_mem_lattice_iff`.
 
 ## Provenance
 
@@ -223,6 +226,55 @@ theorem taylorSeries_reducedSigma_eq_map (transport : IsSectionTransport L L' t 
   simp only [map_neg, PowerSeries.coeff_map, L'.coeff_one_taylorSeries_reducedSigma,
     L.coeff_one_taylorSeries_reducedSigma, map_one] at h1
   norm_num at h1
+
+/-- **Zero-preservation under section transport.** Under a section transport from `L` to `L'` along
+`σ` matching `z` with `u`, if `2 * t ∈ L.lattice` and `a Λ ⊆ Λ`, then an entire function `g` whose
+Taylor series at `0` is `σ` applied to that of `f ∈ Θ_m` vanishes at `σ(a) z` if and only if `f`
+vanishes at `a u`. -/
+theorem apply_mul_eq_zero_iff (transport : IsSectionTransport L L' t t' σ z u μ)
+    (h2t : 2 * t ∈ L.lattice) {a : ℂ} (ha : ∀ l ∈ L.lattice, a * l ∈ L.lattice) {m : ℕ}
+    {f g : ℂ → ℂ}
+    (hf : f ∈ (m • (ZLattice.sigmaSignData L.lattice +
+        AppellHumbertData.ofAddChar
+          ((ZLattice.sigmaSignData L.lattice).riemannChar t))).thetaSpace)
+    (hg : Differentiable ℂ g)
+    (hfg : taylorSeries g 0 = PowerSeries.map σ (taylorSeries f 0)) :
+    g (σ a * z) = 0 ↔ f (a * u) = 0 := by
+  obtain ⟨N, hN⟩ := ZLattice.exists_isIsogeny L.lattice
+    (Set.smul_set_subset_iff.mpr fun _ hl ↦ ha _ hl)
+  set D := ZLattice.sigmaSignData L.lattice
+  set Dθ := D + AppellHumbertData.ofAddChar (D.riemannChar t)
+  have h2Dθ : (2 • Dθ).pullback _ hN.mapsTo_lsmul = (2 * N) • Dθ := by
+    rw [L.two_nsmul_sigmaSignData_add_ofAddChar_riemannChar h2t,
+      hN.pullback_two_nsmul_sigmaSignData, mul_comm 2 N, mul_nsmul',
+      ← L.two_nsmul_sigmaSignData_add_ofAddChar_riemannChar h2t, ← mul_nsmul', mul_comm N 2]
+  have hf2 : f ^ 2 ∈ (m • (2 • Dθ)).thetaSpace := by
+    have h := AppellHumbertData.pow_mem_thetaSpace_nsmul hf 2
+    rwa [← mul_nsmul', mul_comm 2 m, mul_nsmul'] at h
+  have hsq : (fun x ↦ (f ^ 2) (a * x)) ∈ ((m * (2 * N)) • Dθ).thetaSpace := by
+    have hpb := AppellHumbertData.comp_mem_thetaSpace_pullback hf2 _ hN.mapsTo_lsmul
+    rw [AppellHumbertData.pullback_nsmul, h2Dθ, ← mul_nsmul'] at hpb
+    simpa only [Function.comp_def, ContinuousLinearMap.lsmul_apply, smul_eq_mul] using hpb
+  have hf_diff := AppellHumbertData.differentiable_of_mem_thetaSpace hf
+  have hval := transport.apply_mul_eq hsq (hg.pow 2) <| by
+    rw [taylorSeries_pow (hg.analyticAt 0) 2, taylorSeries_pow (hf_diff.analyticAt 0) 2, hfg,
+      map_pow]
+  simp only [Pi.pow_apply] at hval
+  simp only [← sq_eq_zero_iff (a := g (σ a * z)), ← sq_eq_zero_iff (a := f (a * u))]
+  rw [hval, mul_eq_zero, pow_eq_zero_iff', map_eq_zero]
+  simp [transport.ne_zero]
+
+/-- Under a section transport from `L` to `L'` along `σ` matching `z` with `u`, if
+`2 * t ∈ L.lattice` and `a Λ ⊆ Λ`, then `σ(a) z ∈ L'.lattice` if and only if `a u ∈ L.lattice`. -/
+theorem mul_mem_lattice_iff (transport : IsSectionTransport L L' t t' σ z u μ)
+    (h2t : 2 * t ∈ L.lattice) {a : ℂ} (ha : ∀ l ∈ L.lattice, a * l ∈ L.lattice) :
+    σ a * z ∈ L'.lattice ↔ a * u ∈ L.lattice := by
+  have hzero := transport.apply_mul_eq_zero_iff h2t ha (L.reducedSigma_sq_mem_thetaSpace h2t)
+    (L'.differentiable_reducedSigma.pow 2) (by
+      rw [taylorSeries_pow (L'.differentiable_reducedSigma.analyticAt 0) 2,
+        taylorSeries_pow (L.differentiable_reducedSigma.analyticAt 0) 2,
+        transport.taylorSeries_reducedSigma_eq_map h2t, map_pow])
+  simpa [L.reducedSigma_eq_zero_iff, L'.reducedSigma_eq_zero_iff] using hzero
 
 end IsSectionTransport
 
