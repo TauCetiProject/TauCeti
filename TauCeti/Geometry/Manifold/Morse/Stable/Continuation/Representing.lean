@@ -34,9 +34,9 @@ continuation chain systems of fundamental classes
 chain systems `S₀` and `S₁` on the trajectory spaces of `X₀` and of `X₁` representing their
 fundamental classes relative to the boundaries, with coefficients in a commutative ring `k` whose
 only unit is `1`, such as `ZMod 2`, the continuation spaces carry fundamental classes relative to
-their boundaries, and some continuation chain system from `S₀` to `S₁` represents them, as soon
-as the boundaries of the continuation spaces of positive dimension are collared manifolds of the
-right dimension; the fundamental classes are then unique
+their boundaries, and some continuation chain system from `S₀` to `S₁` represents them, when
+every continuation space has dimension at most two and the two-dimensional ones have collared
+boundaries; the fundamental classes are then unique
 (`IsMorseSmalePair.existsUnique_isFundamentalClassRel`). Its push-forward along the evaluation
 into Moore paths is the continuation cocycle, and so the continuation map of DG Morse complexes
 comparing the two choices of Morse data
