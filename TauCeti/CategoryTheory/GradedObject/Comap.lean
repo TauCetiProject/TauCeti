@@ -73,6 +73,15 @@ lemma ι_comapTensorObjIso_hom (i j n : I) (h : i + j = n) :
       ιTensorObj X Y (e i) (e j) (e n) (by rw [← h, map_add]) :=
   by simp [comapTensorObjIso]
 
+/-- The inverse comparison `comapTensorObjIso` on the summand of bidegree `(a, b)`: it is the
+summand of bidegree `(e⁻¹ a, e⁻¹ b)` of the pulled back tensor product. -/
+@[reassoc (attr := simp)]
+lemma ι_comapTensorObjIso_inv (a b : J) (n : I) (h : a + b = e n) :
+    ιTensorObj X Y a b (e n) h ≫ (comapTensorObjIso e X Y).inv n =
+      eqToHom (by simp) ≫ ιTensorObj ((comap C e).obj X) ((comap C e).obj Y) (e.symm a)
+        (e.symm b) n (by rw [← map_add, h, AddEquiv.symm_apply_apply]) :=
+  by simp [comapTensorObjIso]
+
 end Tensor
 
 section Triple

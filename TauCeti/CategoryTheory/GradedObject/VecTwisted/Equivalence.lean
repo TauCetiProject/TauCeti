@@ -233,6 +233,21 @@ def comapEquivalenceFunctorObjDeltaIso (x : G) :
   ObjectProperty.isoMk _ (CategoryTheory.GradedObject.isoMk _ _ fun i ↦ eqToIso (by
     simp [delta_obj, CategoryTheory.GradedObject.single, ← Additive.toMul.eq_symm_apply]))
 
+/-- In each degree, `comapEquivalenceFunctorObjDeltaIso` is an identification of modules. -/
+@[simp]
+lemma comapEquivalenceFunctorObjDeltaIso_hom_hom_apply (x : G) (i : Additive G) :
+    (comapEquivalenceFunctorObjDeltaIso f c x).hom.hom i = eqToHom (by
+      simp [delta_obj, CategoryTheory.GradedObject.single, ← Additive.toMul.eq_symm_apply]) :=
+  (rfl)
+
+/-- In each degree, the inverse of `comapEquivalenceFunctorObjDeltaIso` is an identification of
+modules. -/
+@[simp]
+lemma comapEquivalenceFunctorObjDeltaIso_inv_hom_apply (x : G) (i : Additive G) :
+    (comapEquivalenceFunctorObjDeltaIso f c x).inv.hom i = eqToHom (by
+      simp [delta_obj, CategoryTheory.GradedObject.single, ← Additive.toMul.eq_symm_apply]) :=
+  (rfl)
+
 end Comap
 
 section MulEquiv
@@ -339,9 +354,23 @@ lemma ι_equivalenceOfMulEquiv_μ_hom (X Y : VecTwisted R G' c') (i j n : Additi
 /-- The functor of `equivalenceOfMulEquiv` sends `δ_{f x}` to `δ_x`. -/
 def equivalenceOfMulEquivFunctorObjDeltaIso (x : G) :
     (equivalenceOfMulEquiv f g).functor.obj (delta (f x)) ≅ delta x :=
-  (gaugeEquivalence g).functor.mapIso (comapEquivalenceFunctorObjDeltaIso f c' x) ≪≫
-    ObjectProperty.isoMk _
-      (eqToIso (by rw [gaugeEquivalence_functor_obj_obj, delta_obj, delta_obj]))
+  ObjectProperty.isoMk _ (CategoryTheory.GradedObject.isoMk _ _ fun i ↦ eqToIso (by
+    simp [delta_obj, CategoryTheory.GradedObject.single, ← Additive.toMul.eq_symm_apply]))
+
+/-- In each degree, `equivalenceOfMulEquivFunctorObjDeltaIso` is an identification of modules. -/
+@[simp]
+lemma equivalenceOfMulEquivFunctorObjDeltaIso_hom_hom_apply (x : G) (i : Additive G) :
+    (equivalenceOfMulEquivFunctorObjDeltaIso f g x).hom.hom i = eqToHom (by
+      simp [delta_obj, CategoryTheory.GradedObject.single, ← Additive.toMul.eq_symm_apply]) :=
+  (rfl)
+
+/-- In each degree, the inverse of `equivalenceOfMulEquivFunctorObjDeltaIso` is an identification
+of modules. -/
+@[simp]
+lemma equivalenceOfMulEquivFunctorObjDeltaIso_inv_hom_apply (x : G) (i : Additive G) :
+    (equivalenceOfMulEquivFunctorObjDeltaIso f g x).inv.hom i = eqToHom (by
+      simp [delta_obj, CategoryTheory.GradedObject.single, ← Additive.toMul.eq_symm_apply]) :=
+  (rfl)
 
 end MulEquiv
 
