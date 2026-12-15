@@ -11,9 +11,9 @@ public import Mathlib.LinearAlgebra.Dimension.Constructions
 # Independent families modulo the span of a subfamily
 
 Let `v : ι → M` be linearly independent on a set `A` of indices and let `s ⊆ A`. A linear map
-`φ : M → M'` whose kernel is the span of `v '' s`, for instance the quotient map
+`φ : M → M'` whose kernel lies in the span of `v '' s`, for instance the quotient map
 `M → M ⧸ span (v '' s)`, sends the remaining vectors `v j`, `j ∈ A \ s`, to a linearly independent
-family (`LinearIndepOn.comp_sdiff_of_ker_eq_span`). If moreover `v '' A` spans `M` and `φ` is
+family (`LinearIndepOn.comp_sdiff_of_ker_le_span`). If moreover `v '' A` spans `M` and `φ` is
 onto, their images span `M'` (`Submodule.span_image_comp_sdiff_eq_top`). So the images of the
 vectors of a basis outside a subfamily form a basis of the quotient by the span of that subfamily.
 
@@ -22,7 +22,7 @@ with an explicit basis.
 
 ## Main results
 
-* `LinearIndepOn.comp_sdiff_of_ker_eq_span`: the images of the remaining vectors are independent.
+* `LinearIndepOn.comp_sdiff_of_ker_le_span`: the images of the remaining vectors are independent.
 * `Submodule.span_image_comp_sdiff_eq_top`: the images of the remaining vectors span.
 -/
 
@@ -36,17 +36,16 @@ section Ring
 
 variable [Ring R] [AddCommGroup M] [Module R M] [AddCommGroup M'] [Module R M'] {φ : M →ₗ[R] M'}
 
-/-- Let `v` be linearly independent on `A` and `s ⊆ A`. A linear map whose kernel is the span of
-`v '' s` is injective on the span of the remaining vectors: their images `φ (v j)`, `j ∈ A \ s`,
-are linearly independent. -/
-theorem LinearIndepOn.comp_sdiff_of_ker_eq_span (hv : LinearIndepOn R v A) (hsA : s ⊆ A)
-    (hφ : LinearMap.ker φ = span R (v '' s)) : LinearIndepOn R (φ ∘ v) (A \ s) := by
-  -- The remaining vectors are independent modulo the span of `v '' s` ...
-  have hq := ((linearIndepOn_union_iff_quotient (s := s) (t := A \ s) disjoint_sdiff_right).1
-    (by rwa [union_sdiff_cancel hsA])).2
-  -- ... and `φ` factors through that quotient by an injective map.
-  have hinj := hq.map' ((span R (v '' s)).liftQ φ hφ.ge) (ker_liftQ_eq_bot _ _ _ hφ.le)
-  simpa [LinearIndepOn, Function.comp_def] using hinj
+/-- Let `v` be linearly independent on `A` and `s ⊆ A`. A linear map whose kernel lies in the span
+of `v '' s` is injective on the span of the remaining vectors: their images `φ (v j)`,
+`j ∈ A \ s`, are linearly independent. -/
+theorem LinearIndepOn.comp_sdiff_of_ker_le_span (hv : LinearIndepOn R v A) (hsA : s ⊆ A)
+    (hφ : LinearMap.ker φ ≤ span R (v '' s)) : LinearIndepOn R (φ ∘ v) (A \ s) := by
+  -- The remaining vectors are independent, and their span meets the span of `v '' s`, which
+  -- contains the kernel of `φ`, only in `0`.
+  obtain ⟨-, hli, hdj⟩ := (linearIndepOn_union_iff (s := s) (t := A \ s) disjoint_sdiff_right).1
+    (by rwa [union_sdiff_cancel hsA])
+  exact hli.map_injOn φ (LinearMap.injOn_of_disjoint_ker le_rfl (hdj.symm.mono_right hφ))
 
 end Ring
 

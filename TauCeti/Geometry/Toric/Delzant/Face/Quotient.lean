@@ -46,7 +46,7 @@ of `F_s`. Then
 lattice (`TauCeti.Toric.IsDelzant.isIntegralLattice_of_nonempty`). At a vertex `v` of `F_s`, a
 vertex of `Δ`, the normals `u j` of the facets through `v` form a basis of `N` containing the
 normals in `s`, so the images of the others form a basis of `N'`
-(`LinearIndepOn.comp_sdiff_of_ker_eq_span`, `Submodule.span_image_comp_sdiff_eq_top`); these are
+(`LinearIndepOn.comp_sdiff_of_ker_le_span`, `Submodule.span_image_comp_sdiff_eq_top`); these are
 the normals of the facets of `F_s` through `v`. Each facet `m ∉ s` meeting `F_s` has a point lying
 on exactly the facets `s ∪ {m}` of `Δ` (`TauCeti.Toric.IsDelzant.exists_activeSet_eq`), where `m`
 is the only active facet of the quotient presentation.
@@ -288,7 +288,8 @@ private theorem isSmoothVertex_face [Finite ι] [FiniteDimensional ℝ V'] (hΔ 
   · refine LinearIndepOn.comp_of_image (v := fun j ↦ f (u j)) (f := Subtype.val) ?_
       Subtype.val_injective.injOn
     rw [hT]
-    exact hli.comp_sdiff_of_ker_eq_span (φ := f.toIntLinearMap) hxs (ker_toIntLinearMap_eq_span hf)
+    exact hli.comp_sdiff_of_ker_le_span (φ := f.toIntLinearMap) hxs
+      (ker_toIntLinearMap_eq_span hf).le
   · rw [← image_image (fun j ↦ f (u j)) Subtype.val, hT]
     exact Submodule.span_image_comp_sdiff_eq_top (φ := f.toIntLinearMap) hsp hfs hf₀
 
@@ -343,19 +344,14 @@ theorem isIntegralLattice_of_nonempty [Finite ι] (hΔ : IsDelzant i u c)
   have hsA : s ⊆ activeSet (facetPairing i u) c v :=
     fun j hj ↦ hxv (mem_activeSet_facetPairing.2 ((mem_facetFace.1 hxF).2 j hj))
   have hf₀ := map_eq_zero_of_ker_eq_span hf
-  -- The kernel of `g` is the real span of the normals in `s`.
-  have hkerg : LinearMap.ker g.toLinearMap = Submodule.span ℝ ((fun j ↦ i (u j)) '' s) := by
-    refine hg.antisymm (Submodule.span_le.2 ?_)
-    rintro _ ⟨j, hj, rfl⟩
-    simp [hfg, hf₀ j hj]
   -- The normals at `v` outside `s` map to an integral basis of `N'` ...
   obtain ⟨hliZ, hspZ⟩ := isSmoothVertex_iff_linearIndepOn.1 (hΔ.isSmoothVertex v hv)
-  have hb := hliZ.comp_sdiff_of_ker_eq_span (φ := f.toIntLinearMap) hsA
-    (ker_toIntLinearMap_eq_span hf)
+  have hb := hliZ.comp_sdiff_of_ker_le_span (φ := f.toIntLinearMap) hsA
+    (ker_toIntLinearMap_eq_span hf).le
   have hbs := Submodule.span_image_comp_sdiff_eq_top (φ := f.toIntLinearMap) hspZ hfs hf₀
   -- ... and to a real basis of `V'`.
-  have hc := (hΔ.linearIndepOn_real_activeSet hi hv.1).comp_sdiff_of_ker_eq_span
-    (φ := g.toLinearMap) hsA hkerg
+  have hc := (hΔ.linearIndepOn_real_activeSet hi hv.1).comp_sdiff_of_ker_le_span
+    (φ := g.toLinearMap) hsA hg
   have hcs := Submodule.span_image_comp_sdiff_eq_top (s := s) (φ := g.toLinearMap)
     (mem_extremePoints_facetPolyhedron_iff_span_eq_top.1 hv).2 hgs
     fun j hj ↦ by simp [hfg, hf₀ j hj]
