@@ -16,7 +16,7 @@ when the norm comes from an inner product.
 
 ## Main results
 
-* `TauCeti.IsCATZeroSpace.norm_add_sq_add_norm_sub_sq_le`: in a CAT(0) real seminormed space,
+* `TauCeti.IsCATZeroSpace.norm_add_sq_add_norm_sub_sq_le`: in a CAT(0) seminormed group,
   `‖x + y‖² + ‖x - y‖² ≤ 2 ‖x‖² + 2 ‖y‖²`.
 * `TauCeti.isCATZeroSpace_iff_innerProductSpaceable`: a real normed space is CAT(0) if and only if
   it is `InnerProductSpaceable`.
@@ -25,31 +25,37 @@ when the norm comes from an inner product.
 
 * K.-T. Sturm, *Probability measures on metric spaces of nonpositive curvature*, in *Heat Kernels
   and Analysis on Manifolds, Graphs, and Metric Spaces*, Contemp. Math. 338 (2003), 357--390;
-  page numbers are those of the author's preprint on his web page. Prop 3.5 (ii), p. 10.
+  page numbers are those of the author's preprint on his web page. Prop 3.5 (ii), p. 10,
+  for Banach spaces and with its proof on p. 11.
 -/
 
 public section
 
 namespace TauCeti
 
-/-- In a CAT(0) real seminormed space, `‖x + y‖² + ‖x - y‖² ≤ 2 ‖x‖² + 2 ‖y‖²`. -/
+/-- In a CAT(0) seminormed group, `‖x + y‖² + ‖x - y‖² ≤ 2 ‖x‖² + 2 ‖y‖²`. -/
 theorem IsCATZeroSpace.norm_add_sq_add_norm_sub_sq_le {E : Type*} [SeminormedAddCommGroup E]
-    [NormedSpace ℝ E] [IsCATZeroSpace E] (x y : E) :
+    [IsCATZeroSpace E] (x y : E) :
     ‖x + y‖ ^ 2 + ‖x - y‖ ^ 2 ≤ 2 * ‖x‖ ^ 2 + 2 * ‖y‖ ^ 2 := by
-  have h2 : ‖(2 : ℝ)‖⁻¹ = 1 / 2 := by norm_num
-  have hx : dist x (midpoint ℝ x y) = dist x y / 2 := by
-    rw [dist_left_midpoint, h2]
-    ring
-  have hy : dist (midpoint ℝ x y) y = dist x y / 2 := by
-    rw [dist_midpoint_right, h2]
-    ring
-  have hm : ‖midpoint ℝ x y‖ = ‖x + y‖ / 2 := by
-    rw [midpoint_eq_smul_add, norm_smul, invOf_eq_inv, norm_inv, Real.norm_two]
-    ring
-  have h := IsCATZeroSpace.dist_sq_le_of_dist_eq_half hx hy 0
-  rw [dist_comm 0 (midpoint ℝ x y), dist_comm 0 x, dist_comm 0 y, dist_zero_right,
-    dist_zero_right, dist_zero_right, hm, dist_eq_norm] at h
-  linarith
+  obtain ⟨m, hxm, hmy⟩ := IsGeodesicSpace.exists_dist_eq_dist_sub (x := x) (y := y)
+    (r := dist x y / 2) (by positivity) (by linarith [dist_nonneg (x := x) (y := y)])
+  rw [sub_half] at hmy
+  -- The reflection `x + y - m` of `m` is a second midpoint of `x` and `y`.
+  have hxm' : dist x (x + y - m) = dist x y / 2 := by
+    rw [← hmy, dist_eq_norm, dist_eq_norm]
+    congr 1
+    abel
+  have hmy' : dist (x + y - m) y = dist x y / 2 := by
+    rw [← hxm, dist_eq_norm, dist_eq_norm]
+    congr 1
+    abel
+  have h₁ := IsCATZeroSpace.dist_sq_le_of_dist_eq_half hxm hmy 0
+  have h₂ := IsCATZeroSpace.dist_sq_le_of_dist_eq_half hxm' hmy' 0
+  rw [dist_comm 0, dist_comm 0, dist_comm 0, dist_zero_right, dist_zero_right, dist_zero_right,
+    dist_eq_norm] at h₁ h₂
+  have ht : ‖x + y‖ ≤ ‖m‖ + ‖x + y - m‖ := by
+    simpa only [add_sub_cancel] using norm_add_le m (x + y - m)
+  nlinarith [mul_self_le_mul_self (norm_nonneg _) ht, sq_nonneg (‖m‖ - ‖x + y - m‖)]
 
 /-- A real normed space is CAT(0) if and only if its norm satisfies the parallelogram identity. -/
 theorem isCATZeroSpace_iff_innerProductSpaceable {E : Type*} [NormedAddCommGroup E]
