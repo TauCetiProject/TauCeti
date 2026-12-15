@@ -484,9 +484,9 @@ theorem dragLeftN_comp (k : ℕ) {a : ℕ} (f : TLDiagram (a + k) m) (g : TLDiag
       (dragLeftN k f).comp (cast (Nat.add_comm k m) (Nat.add_comm k p) ((id k).tensor g)) := by
   induction k generalizing m p with
   | zero =>
-    simp only [dragLeftN, id_zero_tensor, cast_cast, cast_refl, Equiv.refl_apply]
+    simp only [dragLeftN_zero, id_zero_tensor, cast_cast, cast_refl, Equiv.refl_apply]
   | succ k ih =>
-    simp only [dragLeftN]
+    rw [dragLeftN_succ, dragLeftN_succ]
     rw [dragLeft_comp, ih, ← comp_cast, cast_comp_eq_comp_cast, tensor_cast,
       show (id k).tensor ((id 1).tensor g) =
         cast (Nat.add_assoc k 1 m) (Nat.add_assoc k 1 p) ((id (k + 1)).tensor g) by

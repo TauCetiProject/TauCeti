@@ -292,21 +292,34 @@ def dragLeftN : (k : ℕ) → {a m : ℕ} → TLDiagram (a + k) m → TLDiagram 
   | 0, _, _, x => x
   | k + 1, a, m, x => cast rfl (by omega) (dragLeftN k (dragLeft (a + k) m x))
 
+/-- Dragging no point past the bottom-left corner does nothing. -/
+@[simp]
+theorem dragLeftN_zero {a m : ℕ} (x : TLDiagram (a + 0) m) : dragLeftN 0 x = x := by
+  rw [dragLeftN]
+
+/-- Dragging `k + 1` points past the bottom-left corner drags the first of them first, then the
+other `k`. -/
+theorem dragLeftN_succ {a k m : ℕ} (x : TLDiagram (a + (k + 1)) m) :
+    dragLeftN (k + 1) x = cast rfl (by omega) (dragLeftN k (dragLeft (a + k) m x)) := by
+  rw [dragLeftN]
+
 @[simp]
 theorem circles_dragLeftN (k : ℕ) {a m : ℕ} (x : TLDiagram (a + k) m) :
     (dragLeftN k x).circles = x.circles := by
   induction k generalizing m with
   | zero => rfl
-  | succ k ih => simp [dragLeftN, ih]
+  | succ k ih => simp [dragLeftN_succ, ih]
 
 /-- Dragging `k` points past the bottom-left corner rotates the labels back by `k` steps. -/
+@[simp]
 theorem matching_dragLeftN (k : ℕ) {a m : ℕ} (x : TLDiagram (a + k) m) :
     (dragLeftN k x).matching = PlanarMatching.cast (by omega)
       ((PlanarMatching.rotate (a + k + m) ^ k).symm x.matching) := by
   induction k generalizing m with
-  | zero => exact (PlanarMatching.ext fun i => by simp [dragLeftN, Equiv.Perm.one_def]).symm
+  | zero => exact (PlanarMatching.ext fun i => by simp [Equiv.Perm.one_def]).symm
   | succ k ih =>
-    simp only [dragLeftN, matching_cast, ih, matching_dragLeft, PlanarMatching.cast_rotate_symm]
+    simp only [dragLeftN_succ, matching_cast, ih, matching_dragLeft,
+      PlanarMatching.cast_rotate_symm]
     rw [← Equiv.Perm.mul_apply, ← Equiv.Perm.inv_def, ← Equiv.Perm.inv_def, ← mul_inv_rev]
     -- The two rotations act on the same number `a + k + m + 1` of points, written differently.
     rw [show PlanarMatching.rotate (a + k + m + 1) = PlanarMatching.rotate (a + k + (m + 1)) from
