@@ -56,12 +56,12 @@ namespace TauCeti
 
 /-- The symbol of the stencil `a`: `θ ↦ ∑ₘ aₘ e^{i m θ}`. -/
 noncomputable def stencilSymbol (a : ℤ →₀ ℂ) (θ : ℝ) : ℂ :=
-  a.sum fun m c => c * Complex.exp (m * θ * Complex.I)
+  a.sum fun m c ↦ c * Complex.exp (m * θ * Complex.I)
 
 /-- The matrix of the stencil `a` on `ZMod N`, sending `u` to `j ↦ ∑ₘ aₘ u (j + m)`: the
 circulant matrix whose first column puts `aₘ` in row `-m`. -/
 noncomputable def stencilMatrix (a : ℤ →₀ ℂ) (N : ℕ) : Matrix (ZMod N) (ZMod N) ℂ :=
-  Matrix.circulant fun r => a.sum fun m c => if ((-m : ℤ) : ZMod N) = r then c else 0
+  Matrix.circulant fun r ↦ a.sum fun m c ↦ if ((-m : ℤ) : ZMod N) = r then c else 0
 
 /-- The symbol of the stencil `c δₘ` is `θ ↦ c e^{i m θ}`. -/
 @[simp]
@@ -80,8 +80,8 @@ theorem stencilMatrix_single_zero_one (N : ℕ) : stencilMatrix (Finsupp.single 
 /-- The discrete Fourier transform of the first column of the matrix of the stencil `a` on
 `ZMod N` is the symbol of `a` at the grid frequencies: its value at `k` is `ρ_a (2πk/N)`. -/
 theorem dft_stencilMatrix_col_zero (a : ℤ →₀ ℂ) (N : ℕ) [NeZero N] :
-    ZMod.dft (fun r => stencilMatrix a N r 0) =
-      fun k : ZMod N => stencilSymbol a (2 * π * k.val / N) := by
+    ZMod.dft (fun r ↦ stencilMatrix a N r 0) =
+      fun k : ZMod N ↦ stencilSymbol a (2 * π * k.val / N) := by
   funext k
   simp only [stencilMatrix, circulant_apply, sub_zero, ZMod.dft_apply, smul_eq_mul, stencilSymbol,
     Finsupp.sum, Finset.mul_sum, mul_ite, mul_zero]
@@ -100,8 +100,8 @@ theorem dft_stencilMatrix_col_zero (a : ℤ →₀ ℂ) (N : ℕ) [NeZero N] :
 matrix with the symbol of `a` at the frequency `2πk/N` in place `k`. -/
 theorem stencilMatrix_eq_inv_dftMatrix_mul_diagonal_mul (a : ℤ →₀ ℂ) (N : ℕ) [NeZero N] :
     stencilMatrix a N = (dftMatrix N)⁻¹ *
-      diagonal (fun k : ZMod N => stencilSymbol a (2 * π * k.val / N)) * dftMatrix N := by
-  have hcol : stencilMatrix a N = circulant fun r => stencilMatrix a N r 0 := by
+      diagonal (fun k : ZMod N ↦ stencilSymbol a (2 * π * k.val / N)) * dftMatrix N := by
+  have hcol : stencilMatrix a N = circulant fun r ↦ stencilMatrix a N r 0 := by
     ext i j
     rw [stencilMatrix, circulant_apply, circulant_apply, circulant_apply, sub_zero]
   rw [hcol, circulant_eq_inv_dftMatrix_mul_diagonal_mul, dft_stencilMatrix_col_zero]
@@ -112,13 +112,13 @@ frequencies `2πk/N`. -/
 theorem norm_toEuclideanCLM_pow (a b : ℤ →₀ ℂ) (N : ℕ) [NeZero N]
     (hb : ∀ k : ZMod N, stencilSymbol b (2 * π * k.val / N) ≠ 0) (n : ℕ) :
     ‖Matrix.toEuclideanCLM (𝕜 := ℂ) (((stencilMatrix b N)⁻¹ * stencilMatrix a N) ^ n)‖ =
-      ‖fun k : ZMod N =>
+      ‖fun k : ZMod N ↦
         stencilSymbol a (2 * π * k.val / N) / stencilSymbol b (2 * π * k.val / N)‖ ^ n := by
   rw [stencilMatrix_eq_inv_dftMatrix_mul_diagonal_mul a,
     stencilMatrix_eq_inv_dftMatrix_mul_diagonal_mul b]
   set F := dftMatrix N
-  set sa := fun k : ZMod N => stencilSymbol a (2 * π * k.val / N)
-  set sb := fun k : ZMod N => stencilSymbol b (2 * π * k.val / N)
+  set sa := fun k : ZMod N ↦ stencilSymbol a (2 * π * k.val / N)
+  set sb := fun k : ZMod N ↦ stencilSymbol b (2 * π * k.val / N)
   have hdet : IsUnit F.det := (isUnit_iff_isUnit_det _).mp (isUnit_dftMatrix N)
   have hone : F⁻¹ * diagonal 1 * F = 1 := by
     rw [diagonal_one', Matrix.mul_one, nonsing_inv_mul _ hdet]
@@ -147,7 +147,7 @@ example (N : ℕ) [NeZero N] (n : ℕ) :
     ‖Matrix.toEuclideanCLM (𝕜 := ℂ) (((stencilMatrix (Finsupp.single 0 1) N)⁻¹ *
       stencilMatrix (Finsupp.single 1 1) N) ^ n)‖ = 1 := by
   rw [norm_toEuclideanCLM_pow _ _ N (fun k ↦ by simp) n]
-  obtain ⟨k, hk⟩ := Pi.exists_norm_apply_eq_norm fun k : ZMod N =>
+  obtain ⟨k, hk⟩ := Pi.exists_norm_apply_eq_norm fun k : ZMod N ↦
     stencilSymbol (Finsupp.single 1 1) (2 * π * k.val / N) /
       stencilSymbol (Finsupp.single 0 1) (2 * π * k.val / N)
   rw [← hk]
