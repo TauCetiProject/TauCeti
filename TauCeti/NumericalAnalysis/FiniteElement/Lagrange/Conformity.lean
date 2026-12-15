@@ -12,6 +12,7 @@ public import TauCeti.Analysis.Sobolev.W1p.Restriction
 import TauCeti.Analysis.Sobolev.LipschitzDomain.Trace.Simplex
 import TauCeti.Analysis.Convex.Combination
 import TauCeti.Analysis.Convex.Measure
+import TauCeti.Geometry.Euclidean.Volume.Measure
 
 /-!
 # Sobolev conformity of Lagrange finite element spaces
@@ -336,9 +337,7 @@ theorem eqOn_zero_frontier_of_mem_w1p0Submodule (hp : p ≠ ∞) (hf : f ∈ M.l
   have htrace := (M.cell i).facetTrace_ae_eq_of_continuousOn hF hp j hqc.continuousOn hvalue
   rw [(M.cell i).facetTrace_restrictL_eq_zero_of_mem_w1p0Submodule hF hp j hK hface hu] at htrace
   have hq0 := htrace.symm.trans (Lp.coeFn_zero _ _ _)
-  rw [hF, Measure.euclideanHausdorffMeasure_def, Measure.restrict_smul,
-    Measure.ae_smul_measure_eq (Measure.addHaarScalarFactor_volume_hausdorffMeasure_ne_zero _)]
-    at hq0
+  rw [hF, Measure.ae_restrict_euclideanHausdorffMeasure] at hq0
   have hqF := ((M.cell i).faceOpposite j).eqOn_closedInterior_of_ae_eq_hausdorffMeasure
     hqc.continuousOn continuousOn_const hq0
   rw [hfq ((M.cell i).closedInterior_faceOpposite_subset_closedInterior j hxF)]
