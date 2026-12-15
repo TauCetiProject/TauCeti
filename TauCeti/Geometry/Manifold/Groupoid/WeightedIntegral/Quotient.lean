@@ -115,7 +115,7 @@ theorem integralTopForm_smul_mpullback_eq_inv_natCast_mul
     (hs : IsLocalHomeomorph (Quiver.Total.left : Quiver.Total C → C))
     (ht : Continuous (Quiver.Total.right : Quiver.Total C → C))
     (hπ : IsLocalDiffeomorph I IY n π) (hn : n ≠ 0) (hπs : Surjective π)
-    (hπC : ∀ x y, π x = π y ↔ Nonempty (x ⟶ y)) {m : ℕ} (hm : ∀ x : C, Nat.card (x ⟶ x) = m)
+    (hπC : ∀ x y, π x = π y ↔ Nonempty (x ⟶ y)) {m : ℕ} (hm : ∀ x : C, Nat.card (Aut x) = m)
     {o : Manifold.Orientation I C (Fin k)} {oY : Manifold.Orientation IY Y (Fin k)}
     (hπo : ∀ x, Manifold.Orientation.IsOrientationPreservingAt o oY π x)
     {η : RoughForm IY Y ℝ k} (hη : IsSmoothForm IY 0 η)
@@ -133,8 +133,7 @@ theorem integralTopForm_smul_mpullback_eq_inv_natCast_mul
   have hfib : π ⁻¹' {π x} = {y | Nonempty (x ⟶ y)} := by
     ext y
     exact eq_comm.trans (hπC x y)
-  rw [hfib, hc.finsum_mem_setOf_nonempty_hom_eq_inv hs x, hm x]
-  rfl
+  rw [hfib, hc.finsum_mem_setOf_nonempty_hom_eq_inv hs x, hm x, Pi.smul_apply]
 
 variable {E' H' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
   [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'}
@@ -154,7 +153,7 @@ theorem weightedIntegral_mpullback_eq_inv_natCast_mul
     {o : Manifold.Orientation I C (Fin k)} {oT : Manifold.Orientation J (Quiver.Total C) (Fin k)}
     (hos : ∀ a, Manifold.Orientation.IsOrientationPreservingAt oT o Quiver.Total.left a)
     (hπ : IsLocalDiffeomorph I IY n π) (hπs : Surjective π)
-    (hπC : ∀ x y, π x = π y ↔ Nonempty (x ⟶ y)) {m : ℕ} (hm : ∀ x : C, Nat.card (x ⟶ x) = m)
+    (hπC : ∀ x y, π x = π y ↔ Nonempty (x ⟶ y)) {m : ℕ} (hm : ∀ x : C, Nat.card (Aut x) = m)
     {oY : Manifold.Orientation IY Y (Fin k)}
     (hπo : ∀ x, Manifold.Orientation.IsOrientationPreservingAt o oY π x)
     {η : RoughForm IY Y ℝ k} (hη : IsSmoothForm IY 0 η)
@@ -242,8 +241,7 @@ theorem weightedIntegral_mpullback_eq_inv_natCast_mul {π : X → Y}
     exact hπG x y
   · obtain ⟨x, rfl⟩ := (ActionCategory.objEquiv G X).surjective x
     rw [← hm x]
-    exact (Nat.card_congr ((ActionCategory.stabilizerMulEquivAut G x).toEquiv.trans
-      (Aut.isoEquiv.trans (Groupoid.isoEquivHom _ _)))).symm
+    exact (Nat.card_congr (ActionCategory.stabilizerMulEquivAut G x).toEquiv).symm
 
 end TauCeti.ActionGroupoid
 
