@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.FreeModule.Finite.CardQuotient
 public import TauCeti.LinearAlgebra.IntegralLattice.Discriminant.Group
 public import TauCeti.LinearAlgebra.IntegralLattice.Gram
 import TauCeti.LinearAlgebra.BilinearForm.Dual.Index
+import all TauCeti.LinearAlgebra.IntegralLattice.Basic
 
 /-!
 # Cardinality of an integral lattice's discriminant group
@@ -86,14 +87,8 @@ theorem natCard_discriminantGroup_eq_natAbs_gramDet (L : IntegralLattice V)
     Nat.card L.DiscriminantGroup = (L.gramDet b).natAbs := by
   by_cases h : L.form.Nondegenerate
   · -- The Gram matrix is the matrix of `integralForm`, the pairing of `L` with its dual.
-    have hG : L.gramMatrix b = LinearMap.BilinForm.toMatrix b
-        (L.form.dualSubmoduleToDual L.carrier ∘ₗ Submodule.inclusion L.le_dual) := by
-      ext i j
-      apply Int.cast_injective (α := ℚ)
-      rw [L.intCast_gramMatrix_apply, LinearMap.BilinForm.toMatrix_apply, LinearMap.comp_apply,
-        LinearMap.BilinForm.dualSubmoduleToDual_apply_apply]
-      exact (L.form.dualSubmodulePairing_spec (Submodule.inclusion L.le_dual (b i)) (b j)).symm
-    rw [gramDet_def, hG, ← L.form.relIndex_dualSubmodule_eq_natAbs_det h L.carrier L.le_dual b,
+    rw [gramDet_def, L.gramMatrix_eq_toMatrix b, integralForm,
+      ← L.form.relIndex_dualSubmodule_eq_natAbs_det h L.carrier L.le_dual b,
       ← Submodule.natCard_quotient_submoduleOf, ← carrierInDual_eq_submoduleOf]
     rfl
   · have hinf : Infinite L.DiscriminantGroup :=
