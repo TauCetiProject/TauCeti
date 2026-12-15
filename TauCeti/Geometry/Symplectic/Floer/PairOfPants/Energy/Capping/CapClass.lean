@@ -114,7 +114,7 @@ omit [I.Boundaryless] [T2Space M] in
 /-- **The energy density of the capping family is integrable.** Plumb the negative plane with
 Hamiltonian `H_q` into the input end `q ≠ ∞` of the pair of pants with period-one `C¹` Hamiltonians
 `H`, on a compact manifold with a nondegenerate two-form `ω`, along a neck of length `L > 4`. Let
-`u` be a smooth solution of the Floer equation `(du - X_{K_L})^{0,1} = 0` on `S`, for almost complex
+`u` be a `C¹` solution of the Floer equation `(du - X_{K_L})^{0,1} = 0` on `S`, for almost complex
 structures tamed by `ω`, whose symplectic area density is integrable over `S` and whose loops along
 the three ends converge. Then its energy density is integrable over `S`
 (`integrableOn_floerEnergyDensity_of_isComplexLinearMap`): the capped datum is `C¹` on `S × M` and
@@ -122,7 +122,7 @@ the three ends converge. Then its energy density is integrable over `S`
 theorem integrableOn_floerEnergyDensity_plumbedPerturbation_single_inf_of_tendsto
     (hω : ω.IsNondegenerate) (hq : q ≠ inf) (hH : ∀ r, Periodic (H r) 1)
     (hHs : ∀ r, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H r))) (hL : 4 < L)
-    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I ((⊤ : ℕ∞) : WithTop ℕ∞) u thricePuncturedSphereReal)
+    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u thricePuncturedSphereReal)
     (hA : IntegrableOn (fun z ↦ ω.val (u z)
       ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1)])
       thricePuncturedSphereReal)
@@ -148,7 +148,7 @@ theorem integrableOn_floerEnergyDensity_plumbedPerturbation_single_inf_of_tendst
     (fun w x ↦ contMDiffAt_plumbedPerturbation_single_inf hq hH hHs hL (Or.inr w.property) x)
     (fun r w x hw ↦
       plumbedPerturbation_single_inf_eq_smul_endAngularForm hq (by linarith) r hw x)
-    (forall_update_zero (P := fun f ↦ Periodic f 1) (fun _ ↦ rfl) hH q) (hu.of_le (by simp))
+    (forall_update_zero (P := fun f ↦ Periodic f 1) (fun _ ↦ rfl) hH q) hu
     (by simp_rw [eval₂_mfderiv_stdComplexLine ω]; exact hA)
     (ω.integrableOn_hamiltonianCurvature_plumbedPerturbation_single_inf hq hH hHs hL
       hu.continuousOn)

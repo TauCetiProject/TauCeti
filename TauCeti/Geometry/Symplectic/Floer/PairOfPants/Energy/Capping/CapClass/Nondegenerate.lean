@@ -454,7 +454,7 @@ setIntegral_floerEnergyDensity_plumbedPerturbation_single_inf_zero_le_action_sub
   -- The energy density is integrable: the loops of `u` along the capped end converge to the
   -- constant loop at `u(c_0)`.
   have hE' := (integrableOn_floerEnergyDensity_plumbedPerturbation_single_inf_of_tendsto hω
-    (q := .zero) (by decide) hH hHs hL hu hA hJ hfloer
+    (q := .zero) (by decide) hH hHs hL (hu.of_le (by simp)) hA hJ hfloer
     (tendsto_comp_endChart_of_continuousAt hu₀.continuousAt) hγ₁ hγ).lintegral_lt_top.ne
   -- The other input and the output are cylindrical and nondegenerate beyond `s₀ ≥ L`, where the
   -- capped datum is `H_r(t) dt`.
@@ -834,7 +834,7 @@ setIntegral_floerEnergyDensity_plumbedPerturbation_single_inf_one_le_action_sub_
   -- The energy density is integrable: the loops of `u` along the capped end converge to the
   -- constant loop at `u(c_1)`.
   have hE' := (integrableOn_floerEnergyDensity_plumbedPerturbation_single_inf_of_tendsto hω
-    (q := .one) (by decide) hH hHs hL hu hA hJ hfloer
+    (q := .one) (by decide) hH hHs hL (hu.of_le (by simp)) hA hJ hfloer
     hγ₀ (tendsto_comp_endChart_of_continuousAt hu₁.continuousAt) hγ).lintegral_lt_top.ne
   -- The other input and the output are cylindrical and nondegenerate beyond `s₀ ≥ L`, where the
   -- capped datum is `H_r(t) dt`.
