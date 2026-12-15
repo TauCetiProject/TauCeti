@@ -57,7 +57,8 @@ by at most two `n'`, so `∑_{0 < n' ≤ H} w(|n - n'|) ≤ 2 w(0) + 2 ∑_{1 �
 A sum over `U < m ≤ 2 ^ J U` is the sum of its dyadic blocks `2 ^ j U < m ≤ 2 · 2 ^ j U`,
 `j < J`.
 For `x : ℤ → G` in an additive commutative group, the backward differences `x j - x (j - 1)`
-over `a < j ≤ b` telescope to `x b - x a`.
+over `a < j ≤ b` telescope to `x b - x a`; cut off after time `k`, they telescope to
+`x m - x a` with `m` the clamp of `k` to `[a, b]`.
 Products over the symmetric integer interval `[-N, N]` and over `[1 - N, N]`, which is symmetric
 about `1 / 2`, regroup into the pairs of indices exchanged by the symmetry, in any commutative
 monoid.
@@ -130,6 +131,8 @@ monoid.
 * `Finset.sum_Ioc_ite_forall_Ico_eq_sub`: summing the increments `x j - x (j - 1)` over `(k, n]`
   for as long as a predicate has held since `k` telescopes to `x m - x k`, where `m` is the first
   index at which it fails, or `n`.
+* `Finset.sum_Ioc_ite_le_sub_sub_one`: the increments `x j - x (j - 1)` over `(a, b]`, cut off
+  after time `k`, telescope to `x m - x a`, where `m` is `k` clamped to `[a, b]`.
 * `Finset.prod_Icc_neg_natCast_succ`, `Finset.prod_Icc_one_sub_natCast_succ`: enlarging `N` by one
   multiplies the product over `Icc (-(N : ℤ)) N`, resp. `Icc (1 - (N : ℤ)) N`, by the two new
   factors.
@@ -687,6 +690,18 @@ theorem sum_Ioc_ite_forall_Ico_eq_sub {G : Type*} [AddCommGroup G] (x : ℤ → 
   · refine sum_eq_zero fun j hj ↦ ite_eq_right fun h ↦ ?_
     rw [mem_Ioc] at hj
     exact hPm (by omega) (h m (mem_Ico.2 ⟨hm.1, hj.1⟩))
+
+/-- Summing the backward differences `x j - x (j - 1)` over `a < j ≤ b`, cut off after time `k`,
+telescopes to `x m - x a`, where `m = max a (min k b)` is `k` clamped to `[a, b]` (and `m = a`
+when the interval is empty). -/
+theorem sum_Ioc_ite_le_sub_sub_one {G : Type*} [AddCommGroup G] (x : ℤ → G) (a b k : ℤ) :
+    ∑ j ∈ Ioc a b, (if j ≤ k then x j - x (j - 1) else 0) = x (max a (min k b)) - x a := by
+  rw [← sum_filter]
+  have hfilter : (Ioc a b).filter (· ≤ k) = Ioc a (max a (min k b)) := by
+    ext j
+    simp only [mem_filter, mem_Ioc]
+    omega
+  rw [hfilter, sum_Ioc_sub_sub_one x (le_max_left _ _)]
 
 /-- The product over `Icc (-(N + 1)) (N + 1)` is the product over `Icc (-N) N` times the two new
 factors. This is `Finset.prod_Icc_succ_eq_mul_endpoints` for a commutative monoid. -/

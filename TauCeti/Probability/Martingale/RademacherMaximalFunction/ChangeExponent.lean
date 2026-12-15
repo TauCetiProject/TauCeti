@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Probability.Martingale.RademacherMaximalFunction.Binary
 import TauCeti.Algebra.BigOperators.Intervals
-import TauCeti.MeasureTheory.Function.Lorentz
-import TauCeti.Probability.Martingale.Basic
 import TauCeti.Probability.Martingale.MaximalInequality.Weighted
 import TauCeti.Probability.Martingale.OnCover.Stopping
 import TauCeti.Probability.Martingale.Transform.Maximal.Extrapolation
@@ -66,7 +64,7 @@ open scoped ENNReal NNReal
 namespace TauCeti
 
 variable {𝕜 X : Type*} [NormedField 𝕜] [NormedAddCommGroup X] [NormedSpace ℝ X]
-  [NormedSpace 𝕜 X] [SMulCommClass ℝ 𝕜 X]
+  [NormedSpace 𝕜 X]
 
 section Column
 
@@ -84,11 +82,9 @@ variable (𝕜 X) in
 its norm and its real-linear structure are found without unfolding `lp`. -/
 private def ColumnSpace (N : ℕ) : Type _ := ColumnLp 𝕜 X N
 
-omit [SMulCommClass ℝ 𝕜 X] in
 private instance (N : ℕ) : NormedAddCommGroup (ColumnSpace 𝕜 X N) :=
   inferInstanceAs (NormedAddCommGroup (ColumnLp 𝕜 X N))
 
-omit [SMulCommClass ℝ 𝕜 X] in
 private instance (N : ℕ) : NormedSpace ℝ (ColumnSpace 𝕜 X N) :=
   inferInstanceAs (NormedSpace ℝ (ColumnLp 𝕜 X N))
 
@@ -99,7 +95,6 @@ private def columnFun (N : ℕ) (x : Fin (N + 1) → X)
   WithLp.toLp 2 fun ε ↦
     (√(Fintype.card (Fin (N + 1) → ℤˣ) : ℝ))⁻¹ • ∑ i, ε i • a.val i • x i
 
-omit [SMulCommClass ℝ 𝕜 X] in
 private theorem norm_columnFun (N : ℕ) (x : Fin (N + 1) → X)
     (a : {a : Fin (N + 1) → 𝕜 // ∑ i, ‖a i‖ ^ 2 ≤ 1}) :
     ‖columnFun N x a‖ = rademacherSecondMoment fun i ↦ a.val i • x i := by
@@ -121,6 +116,9 @@ private def columnLpₗ (N : ℕ) : (Fin (N + 1) → X) →ₗ[ℝ] ColumnLp �
     simp only [lp.coeFn_add, Pi.add_apply, WithLp.ofLp_add, columnFun]
     simp [smul_add, sum_add_distrib]
   map_smul' r x := by
+    -- Real scalars commute with the continuous additive maps `c • ·`, `c : 𝕜`.
+    have : SMulCommClass ℝ 𝕜 X := ⟨fun r c y ↦
+      (map_real_smul (DistribSMul.toAddMonoidHom X c) (continuous_const_smul c) r y).symm⟩
     ext a ε
     simp [columnFun, smul_sum, smul_comm r]
 
@@ -128,44 +126,40 @@ variable (𝕜 X) in
 /-- The column map as a real-linear map into `TauCeti.ColumnSpace`. -/
 private def columnₗ (N : ℕ) : (Fin (N + 1) → X) →ₗ[ℝ] ColumnSpace 𝕜 X N := columnLpₗ 𝕜 X N
 
-/-- The column of `x`. -/
-private def column (N : ℕ) (x : Fin (N + 1) → X) : ColumnSpace 𝕜 X N := columnₗ 𝕜 X N x
-
 /-- The norm of the column of `x` is the Rademacher maximal norm of `x`. -/
-private theorem norm_column (N : ℕ) (x : Fin (N + 1) → X) :
-    ‖(column N x : ColumnSpace 𝕜 X N)‖ = rademacherMaximalNorm 𝕜 x := by
+private theorem norm_columnₗ (N : ℕ) (x : Fin (N + 1) → X) :
+    ‖columnₗ 𝕜 X N x‖ = rademacherMaximalNorm 𝕜 x := by
   rw [rademacherMaximalNorm_def]
   exact (lp.norm_eq_ciSup (columnLpₗ 𝕜 X N x)).trans (iSup_congr fun a ↦ norm_columnFun N x a)
 
 /-- The family that is `0` before time `j` and `y` from time `j` on, as a linear map of `y`. -/
-private def stepₗ (N : ℕ) (j : ℤ) : X →ₗ[ℝ] Fin (N + 1) → X where
-  toFun y k := if j ≤ k then y else 0
-  map_add' y y' := by
-    ext k
-    split_ifs <;> simp [*]
-  map_smul' r y := by
-    ext k
-    split_ifs <;> simp [*]
+private def stepₗ (N : ℕ) (j : ℤ) : X →ₗ[ℝ] Fin (N + 1) → X :=
+  LinearMap.pi fun k ↦ if j ≤ (k : ℤ) then LinearMap.id else 0
+
+private theorem stepₗ_apply (N : ℕ) (j : ℤ) (y : X) :
+    stepₗ N j y = fun k : Fin (N + 1) ↦ if j ≤ (k : ℤ) then y else 0 := by
+  ext k
+  simp only [stepₗ, LinearMap.pi_apply]
+  split_ifs <;> simp
 
 /-- The coefficient at time `j`: `y` is sent to the column of the family that is `0` before time
 `j` and `y` from time `j` on. -/
 private def columnStep (N : ℕ) (j : ℤ) : X →L[ℝ] ColumnSpace 𝕜 X N :=
   LinearMap.mkContinuous ((columnₗ 𝕜 X N).comp (stepₗ N j)) (N + 1) fun y ↦ by
-    refine (norm_column N _).trans_le ((rademacherMaximalNorm_le_sum_norm _).trans ?_)
+    rw [LinearMap.comp_apply, norm_columnₗ, stepₗ_apply]
+    refine (rademacherMaximalNorm_le_sum_norm _).trans ?_
     refine (sum_le_sum fun k _ ↦ (?_ : _ ≤ ‖y‖)).trans_eq (by simp)
-    change ‖if j ≤ (k : ℤ) then y else 0‖ ≤ ‖y‖
     split_ifs <;> simp
 
 private theorem columnStep_apply (N : ℕ) (j : ℤ) (y : X) :
-    (columnStep N j y : ColumnSpace 𝕜 X N) = column N fun k ↦ if j ≤ k then y else 0 :=
-  rfl
+    (columnStep N j y : ColumnSpace 𝕜 X N) = columnₗ 𝕜 X N fun k ↦ if j ≤ k then y else 0 := by
+  rw [columnStep, LinearMap.mkContinuous_apply, LinearMap.comp_apply, stepₗ_apply]
 
 /-- A sum of coefficients is the column of the corresponding sums. -/
 private theorem sum_columnStep (N : ℕ) (s : Finset ℤ) (d : ℤ → X) :
     ∑ j ∈ s, (columnStep N j (d j) : ColumnSpace 𝕜 X N) =
-      column N fun k ↦ ∑ j ∈ s, if j ≤ k then d j else 0 := by
+      columnₗ 𝕜 X N fun k ↦ ∑ j ∈ s, if j ≤ k then d j else 0 := by
   simp_rw [columnStep_apply]
-  change ∑ j ∈ s, columnₗ 𝕜 X N _ = columnₗ 𝕜 X N _
   rw [← map_sum]
   congr 1 with k
   simp
@@ -174,7 +168,7 @@ private theorem sum_columnStep (N : ℕ) (s : Finset ℤ) (d : ℤ → X) :
 private theorem norm_columnStep_le (N : ℕ) (j : ℤ) (y : X) :
     ‖(columnStep N j y : ColumnSpace 𝕜 X N)‖ ≤
       rademacherMaximalNorm 𝕜 fun _ : Fin (N + 1) ↦ y := by
-  rw [columnStep_apply, norm_column, rademacherMaximalNorm_le_iff]
+  rw [columnStep_apply, norm_columnₗ, rademacherMaximalNorm_le_iff]
   intro a ha
   have h := rademacherSecondMoment_smul_le_rademacherMaximalNorm (𝕜 := 𝕜)
     (fun _ : Fin (N + 1) ↦ y) (a := fun k ↦ if j ≤ k then a k else 0)
@@ -185,28 +179,16 @@ private theorem norm_columnStep_le (N : ℕ) (j : ℤ) (y : X) :
 
 end Column
 
-/-- Telescoping a sum of differences cut off at time `k`. -/
-private theorem sum_Ioc_ite_sub {E : Type*} [AddCommGroup E] (w : ℤ → E) {a b : ℤ}
-    (hab : a ≤ b) (k : ℤ) :
-    ∑ j ∈ Ioc a b, (if j ≤ k then w j - w (j - 1) else 0) = w (max a (min k b)) - w a := by
-  rw [← sum_filter]
-  have hfilter : (Ioc a b).filter (· ≤ k) = Ioc a (max a (min k b)) := by
-    ext j
-    simp only [mem_filter, mem_Ioc]
-    omega
-  rw [hfilter, sum_Ioc_sub_sub_one w (le_max_left _ _)]
-
 /-- The enorm of the column of `x` is the Rademacher maximal norm of `x`. -/
-private theorem enorm_column (N : ℕ) (x : Fin (N + 1) → X) :
-    ‖(column N x : ColumnSpace 𝕜 X N)‖ₑ = ENNReal.ofReal (rademacherMaximalNorm 𝕜 x) := by
-  rw [← ofReal_norm, norm_column]
+private theorem enorm_columnₗ (N : ℕ) (x : Fin (N + 1) → X) :
+    ‖columnₗ 𝕜 X N x‖ₑ = ENNReal.ofReal (rademacherMaximalNorm 𝕜 x) := by
+  rw [← ofReal_norm, norm_columnₗ]
 
 section ChangeExponent
 
 variable {Ω : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω} [IsFiniteMeasure μ]
   {F : Filtration ℕ m}
 
-omit [SMulCommClass ℝ 𝕜 X] in
 /-- If the bound at exponent `q` holds for all martingales on `F`, the Rademacher maximal norm
 of `N + 1` copies of a vector is at most `C` times its norm, as the constant martingales show. -/
 private theorem rademacherMaximalNorm_const_le [NeZero μ] {N : ℕ} {q : ℝ} (hq : 0 < q) {C : ℝ≥0}
@@ -215,10 +197,13 @@ private theorem rademacherMaximalNorm_const_le [NeZero μ] {N : ℕ} {q : ℝ} (
     (y : X) : rademacherMaximalNorm 𝕜 (fun _ : Fin (N + 1) ↦ y) ≤ C * ‖y‖ := by
   have hq' : ENNReal.ofReal q ≠ 0 := by simpa using hq
   have h' := h _ (martingale_const F μ y)
-  rw [show rademacherMaximalFunction 𝕜 (fun _ _ ↦ y) N =
-      fun _ : Ω ↦ rademacherMaximalNorm 𝕜 (fun _ : Fin (N + 1) ↦ y) from
-        funext fun _ ↦ rademacherMaximalFunction_def _ _ _ _,
-    eLpNorm_const _ hq' (NeZero.ne μ), eLpNorm_const _ hq' (NeZero.ne μ), ← mul_assoc] at h'
+  -- The Rademacher maximal function of the constant martingale is the constant
+  -- `rademacherMaximalNorm 𝕜 (fun _ ↦ y)`.
+  have hconst : rademacherMaximalFunction 𝕜 (fun _ _ ↦ y) N =
+      fun _ : Ω ↦ rademacherMaximalNorm 𝕜 (fun _ : Fin (N + 1) ↦ y) :=
+    funext fun _ ↦ rademacherMaximalFunction_def _ _ _ _
+  rw [hconst, eLpNorm_const _ hq' (NeZero.ne μ), eLpNorm_const _ hq' (NeZero.ne μ),
+    ← mul_assoc] at h'
   have h'' := (ENNReal.mul_le_mul_iff_left
     (by simp [NeZero.ne μ, ENNReal.toReal_ofReal hq.le])
     (ENNReal.rpow_ne_top_of_nonneg (by positivity) (measure_ne_top μ _))).1 h'
@@ -228,31 +213,6 @@ private theorem rademacherMaximalNorm_const_le [NeZero μ] {N : ℕ} {q : ℝ} (
       (rademacherMaximalNorm_nonneg _)] at h''
   exact h''
 
-/-- The filtration `j ↦ F j.toNat` indexed by `ℤ`, constant up to time `0`. -/
-private abbrev toIntFiltration (F : Filtration ℕ m) : Filtration ℤ m :=
-  F.comp fun _ _ h ↦ Int.toNat_le_toNat h
-
-omit [IsFiniteMeasure μ] in
-@[simp]
-private theorem toIntFiltration_apply (F : Filtration ℕ m) (j : ℤ) :
-    toIntFiltration F j = F j.toNat :=
-  Filtration.comp_apply _ _ _
-
-/-- A martingale on a cover for `j ↦ F j.toNat` that is constant from time `b` on, with
-integrable value at `b`, is a martingale for `F` when read at the natural times. -/
-private theorem martingale_natCast_of_martingaleOnCover [CompleteSpace X] {b : ℤ}
-    {u : ℤ → Ω → X} (hu : MartingaleOnCover u (toIntFiltration F) μ)
-    (hub : ∀ j, b ≤ j → u j = u b) (hint : Integrable (u b) μ) :
-    Martingale (fun k : ℕ ↦ u k) F μ := by
-  have hF : (toIntFiltration F).comp (Nat.mono_cast.const_add 0) = F :=
-    Filtration.ext <| funext fun k ↦ by simp
-  have := hu.martingale_min_add_natCast hint 0
-  rw [hF] at this
-  convert this using 2 with k
-  rcases le_total (k : ℤ) b with hk | hk
-  · rw [zero_add, min_eq_left hk]
-  · rw [zero_add, min_eq_right hk, hub _ hk]
-
 omit [IsFiniteMeasure μ] in
 /-- The transform by the column coefficients over a window `(a, b]` of a sequence vanishing up to
 time `a` and constant from time `b` on is the column of its values at times `0, …, N`. -/
@@ -260,11 +220,11 @@ private theorem enorm_sum_columnStep (N : ℕ) {a b : ℤ} (hab : a ≤ b) {u : 
     (hua : ∀ j ≤ a, u j = 0) (hub : ∀ j, b ≤ j → u j = u b) (ω : Ω) :
     ‖∑ j ∈ Ioc a b, (columnStep N j (u j ω - u (j - 1) ω) : ColumnSpace 𝕜 X N)‖ₑ =
       ‖rademacherMaximalFunction 𝕜 (fun k : ℕ ↦ u k) N ω‖ₑ := by
-  rw [sum_columnStep N _ fun j ↦ u j ω - u (j - 1) ω, enorm_column, ← ofReal_norm,
+  rw [sum_columnStep N _ fun j ↦ u j ω - u (j - 1) ω, enorm_columnₗ, ← ofReal_norm,
     Real.norm_of_nonneg (rademacherMaximalFunction_nonneg _ _ _),
     rademacherMaximalFunction_def]
   congr 2 with k
-  rw [sum_Ioc_ite_sub (fun j ↦ u j ω) hab, hua a le_rfl, Pi.zero_apply, sub_zero]
+  rw [sum_Ioc_ite_le_sub_sub_one (fun j ↦ u j ω), hua a le_rfl, Pi.zero_apply, sub_zero]
   rcases le_or_gt (k : ℤ) a with hka | hka
   · rw [max_eq_left ((min_le_left _ _).trans hka), hua a le_rfl, hua _ hka]
   · rcases le_total (k : ℤ) b with hkb | hkb
@@ -279,15 +239,16 @@ private theorem eLorentzNorm_sum_columnStep_le [CompleteSpace X] {N : ℕ} {q : 
     {C : ℝ≥0}
     (h : ∀ u : ℕ → Ω → X, Martingale u F μ →
       eLpNorm (rademacherMaximalFunction 𝕜 u N) (.ofReal q) μ ≤ C * eLpNorm (u N) (.ofReal q) μ)
-    {a b : ℤ} (hab : a ≤ b) {u : ℤ → Ω → X} (hu : MartingaleOnCover u (toIntFiltration F) μ)
+    {τ : ℤ → ℕ} (hτ : Monotone τ) (hτk : ∀ k : ℕ, τ k = k) {a b : ℤ} (hab : a ≤ b)
+    {u : ℤ → Ω → X} (hu : MartingaleOnCover u (F.comp hτ) μ)
     (hua : ∀ j ≤ a, u j = 0) (hub : ∀ j, b ≤ j → u j = u b) (hmem : MemLp (u b) (.ofReal q) μ) :
     eLorentzNorm (fun ω ↦ ∑ j ∈ Ioc a b,
         (columnStep N j (u j ω - u (j - 1) ω) : ColumnSpace 𝕜 X N)) (.ofReal q) ∞ μ ≤
       C * eLpNorm (runningMax u b) (.ofReal q) μ := by
   have hq₁ : 1 ≤ ENNReal.ofReal q := by simpa using ENNReal.ofReal_le_ofReal hq
-  have hu' := martingale_natCast_of_martingaleOnCover hu hub (hmem.integrable hq₁)
+  have hu' := hu.martingale_natCast_of_comp hτ hτk hub (hmem.integrable hq₁)
   have hum (j : ℤ) : StronglyMeasurable (u j) :=
-    (hu.stronglyAdapted j).mono ((toIntFiltration F).le j)
+    (hu.stronglyAdapted j).mono ((F.comp hτ).le j)
   have hnorm := enorm_sum_columnStep (𝕜 := 𝕜) N hab hua hub
   have hmeas : AEStronglyMeasurable (fun ω ↦ ∑ j ∈ Ioc a b,
       (columnStep N j (u j ω - u (j - 1) ω) : ColumnSpace 𝕜 X N)) μ :=
@@ -305,9 +266,8 @@ private theorem eLorentzNorm_sum_columnStep_le [CompleteSpace X] {N : ℕ} {q : 
           (by simp; linarith)
     _ = eLpNorm (rademacherMaximalFunction 𝕜 (fun k : ℕ ↦ u k) N) (.ofReal q) μ := by
         rw [div_self hq', Real.one_rpow, ENNReal.ofReal_one, one_mul, eLorentzNorm_self]
-        exact le_antisymm (eLpNorm_mono_eNorm hmeas fun ω ↦ (hnorm ω).le)
-          (eLpNorm_mono_eNorm (((hu'.stronglyAdapted.rademacherMaximalFunction N).mono
-            (F.le N)).aestronglyMeasurable) fun ω ↦ (hnorm ω).ge)
+        exact eLpNorm_congr_eNorm_ae hmeas (((hu'.stronglyAdapted.rademacherMaximalFunction N).mono
+          (F.le N)).aestronglyMeasurable) (.of_forall hnorm)
     _ ≤ C * eLpNorm (u N) (.ofReal q) μ := h _ hu'
     _ ≤ C * eLpNorm (runningMax u b) (.ofReal q) μ := by
         gcongr
@@ -325,16 +285,13 @@ private theorem enorm_martingaleTransform_columnStep (N : ℕ) (f : ℕ → Ω �
     ‖martingaleTransform (fun _ ↦ columnStep (𝕜 := 𝕜) N 0)
       (fun j _ ↦ columnStep (𝕜 := 𝕜) N j) 0 (fun j ↦ f (min j.toNat N)) N ω‖ₑ =
       ‖rademacherMaximalFunction 𝕜 f N ω‖ₑ := by
-  rw [martingaleTransform_apply, sum_columnStep, columnStep_apply]
-  change ‖columnₗ 𝕜 X N _ + columnₗ 𝕜 X N _‖ₑ = _
-  rw [← map_add]
-  change ‖(column N _ : ColumnSpace 𝕜 X N)‖ₑ = _
-  rw [enorm_column, ← ofReal_norm, Real.norm_of_nonneg (rademacherMaximalFunction_nonneg _ _ _),
+  rw [martingaleTransform_apply, sum_columnStep, columnStep_apply, ← map_add, enorm_columnₗ,
+    ← ofReal_norm, Real.norm_of_nonneg (rademacherMaximalFunction_nonneg _ _ _),
     rademacherMaximalFunction_def]
   congr 2 with k
   have hk : (k : ℤ) ≤ N := by exact_mod_cast Nat.le_of_lt_succ k.isLt
   simp only [Pi.add_apply]
-  rw [sum_Ioc_ite_sub (fun j ↦ f (min j.toNat N) ω) (Int.natCast_nonneg N),
+  rw [sum_Ioc_ite_le_sub_sub_one (fun j ↦ f (min j.toNat N) ω),
     ite_eq_left (Int.natCast_nonneg _), min_eq_left hk, max_eq_right (Int.natCast_nonneg _),
     add_sub_cancel]
   simp [Nat.le_of_lt_succ k.isLt]
@@ -358,16 +315,18 @@ theorem eLpNorm_rademacherMaximalFunction_le_of_forall_martingale [CompleteSpace
   have hcoef (j : ℤ) (y : X) : ‖(columnStep N j y : ColumnSpace 𝕜 X N)‖ ≤ C * ‖y‖ :=
     (norm_columnStep_le N j y).trans (rademacherMaximalNorm_const_le (by linarith) h y)
   -- The martingale `f`, stopped at `N` and read along `Int.toNat`.
-  have hg : MartingaleOnCover (fun j ↦ f (min j.toNat N)) (toIntFiltration F) μ := by
-    have hF : (toIntFiltration F).comp (Nat.mono_cast.const_add 0) = F :=
+  have hτ : Monotone Int.toNat := fun _ _ h ↦ Int.toNat_le_toNat h
+  have hg : MartingaleOnCover (fun j ↦ f (min j.toNat N)) (F.comp hτ) μ := by
+    have hF : (F.comp hτ).comp (Nat.mono_cast.const_add 0) = F :=
       Filtration.ext <| funext fun k ↦ by simp
-    have h0 : StronglyMeasurable[⨅ j, toIntFiltration F j] (f 0) :=
+    have h0 : StronglyMeasurable[⨅ j, F.comp hτ j] (f 0) :=
       (hf.stronglyAdapted 0).mono (le_iInf fun j ↦ by simpa using F.mono (Nat.zero_le _))
     simpa using martingaleOnCover_extend (a := 0) N (by rw [hF]; exact hf) h0
   have hext := hg.eLpNorm_iSup_eNorm_martingaleTransform_le_of_le
     (z := fun _ ↦ columnStep (𝕜 := 𝕜) N 0) (v := fun j _ ↦ columnStep (𝕜 := 𝕜) N j) (L := C)
     (a := 0) (b := N) hq₁ ENNReal.ofReal_ne_top hp₁ ENNReal.ofReal_ne_top
-    (fun _ _ hab _ hu hua hub hmem ↦ eLorentzNorm_sum_columnStep_le hq h hab hu hua hub hmem)
+    (fun _ _ hab _ hu hua hub hmem ↦
+      eLorentzNorm_sum_columnStep_le hq h hτ Int.toNat_natCast hab hu hua hub hmem)
     (le_mul_of_one_le_left C.coe_nonneg (Real.one_le_rpow one_le_two (by positivity)))
     (fun _ ↦ aestronglyMeasurable_const) (fun x ↦ .of_forall fun _ ↦ hcoef 0 x)
     (fun _ _ _ ↦ stronglyMeasurable_const) (fun j _ x ↦ .of_forall fun _ ↦ hcoef j x)
@@ -414,8 +373,7 @@ theorem RMFBound.change_exponent [CompleteSpace X] {q : ℝ} {C : ℝ≥0} (h : 
   intro S _ _ ν _ F f hf N
   refine (eLpNorm_rademacherMaximalFunction_le_of_forall_martingale hq (C := C)
     (fun u hu ↦ h.eLpNorm_le hu N) hf hp).trans_eq ?_
-  rw [ENNReal.coe_mul]
-  rfl
+  rw [ENNReal.coe_mul, ENNReal.ofNNReal_toNNReal]
 
 /-- **Changing the exponent of the RMF bound on binary models.** If a Banach space `X` satisfies
 the RMF bound on binary models (`TauCeti.BinaryRMFBound`) with exponent `1 ≤ q < ∞` and constant
@@ -425,14 +383,19 @@ the RMF bound on binary models (`TauCeti.BinaryRMFBound`) with exponent `1 ≤ q
 Both bounds are tested on the full binary generations of martingales for the dyadic filtration of
 the unit interval (`TauCeti.binaryRMFBound_iff_interval`), which form a martingale for a single
 filtration. -/
-theorem BinaryRMFBound.change_exponent [CompleteSpace X] {q : ℝ} {C : ℝ≥0}
+theorem BinaryRMFBound.change_exponent {q : ℝ} {C : ℝ≥0}
     (h : BinaryRMFBound 𝕜 X q C) (hq : 1 ≤ q) {p : ℝ} (hp : 1 < p) :
     BinaryRMFBound 𝕜 X p ((113 * p * (1 + p / q) * (p / (p - 1))).toNNReal * C) := by
-  rw [binaryRMFBound_iff_interval] at h ⊢
+  rw [binaryRMFBound_iff]
+  -- Every binary model is complete-valued, which the interval characterization needs.
+  intro S _ ν _ M g₀ hg₀
+  have : CompleteSpace X := (binaryModel_iff.1 hg₀).1
+  refine (binaryRMFBound_iff_interval.2 ?_).eLpNorm_le hg₀
+  rw [binaryRMFBound_iff_interval] at h
   intro g hg N
   have hmono : Monotone fun j : ℕ ↦ 2 ^ j := fun _ _ h ↦ Nat.pow_le_pow_right two_pos h
   refine (eLpNorm_rademacherMaximalFunction_le_of_forall_martingale hq (C := C) (fun u hu ↦ ?_)
-    (hg.comp hmono) hp).trans_eq (by rw [ENNReal.coe_mul]; rfl)
+    (hg.comp hmono) hp).trans_eq (by rw [ENNReal.coe_mul, ENNReal.ofNNReal_toNNReal])
   -- A martingale `u` for the full binary generations is, up to time `N`, the sequence of full
   -- binary generations of the dyadic martingale generated by `u N`.
   have hv := h _ (martingale_condExp (u N) unitInterval.dyadicFiltration volume) N
