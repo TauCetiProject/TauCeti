@@ -21,6 +21,9 @@ compares the corresponding restricted mass measures by the same factor. When the
 factors tend to one,
 vague convergence of the reference mass measures implies vague convergence of the varying
 comass mass measures.
+
+Adapted from Riccardo Brasca's
+[ColdingMinicozziTheory varying-comass measure convergence formalization](https://github.com/riccardobrasca/ColdingMinicozziTheory/blob/ba6f65bfe13fcd3a36b3510892e53e6cead49d4f/ForTauCeti/Analysis/Distribution/Mass/VariableComassMeasureConvergence.lean).
 -/
 
 public noncomputable section
@@ -30,14 +33,15 @@ open scoped CompactlySupported ContDiff Distributions ENNReal NNReal Topology
 
 namespace Distribution
 
-variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+variable {E F G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
+  [NormedAddCommGroup G] [NormedSpace ℝ G] [CompleteSpace G]
   {Ω : Opens E} {n : ℕ∞} [MeasurableSpace E] [BorelSpace E]
 
 local notation "Test" => 𝓓^{n}(Ω, F)
 
 private theorem restrict_massMeasures_le_smul_of_isOpen (T : Test →L[ℝ] ℝ)
-    (B : E → F ≃L[ℝ] F)
+    (B : E → F ≃L[ℝ] G)
     (hB' : ContDiffOn ℝ n (fun x ↦ (B x).symm.toContinuousLinearMap) Ω)
     {U : Set E} (hU : IsOpen U) {c : ℝ≥0} (hc : 0 < c)
     (hcomp : ∀ x ∈ U, ∀ v, ‖B x v‖ ≤ (c : ℝ) * ‖v‖ ∧ ‖v‖ ≤ (c : ℝ) * ‖B x v‖) :
@@ -71,7 +75,7 @@ private theorem restrict_massMeasures_le_smul_of_isOpen (T : Test →L[ℝ] ℝ)
       fun V hV hVA ↦ (hVo V hV hVA).2⟩
 
 private theorem restrict_massMeasures_le_smul_of_pos
-    (T : Test →L[ℝ] ℝ) (B : E → F ≃L[ℝ] F)
+    (T : Test →L[ℝ] ℝ) (B : E → F ≃L[ℝ] G)
     (hB' : ContDiffOn ℝ n (fun x ↦ (B x).symm.toContinuousLinearMap) Ω)
     {A : Set Ω} {c : ℝ≥0} (hc : 0 < c)
     (hcomp : ∀ x ∈ A, ∀ v, ‖B x v‖ ≤ (c : ℝ) * ‖v‖ ∧ ‖v‖ ≤ (c : ℝ) * ‖B x v‖) :
@@ -117,7 +121,7 @@ private theorem restrict_massMeasures_le_smul_of_pos
 /-- Two-sided comparison of the comass and reference norm on a set compares the restrictions of
 its mass measures by the same factor. -/
 theorem restrict_massMeasureOfLinearEquivField_le_smul_and_restrict_massMeasure_le_smul
-    (T : Test →L[ℝ] ℝ) (B : E → F ≃L[ℝ] F)
+    (T : Test →L[ℝ] ℝ) (B : E → F ≃L[ℝ] G)
     (hB' : ContDiffOn ℝ n (fun x ↦ (B x).symm.toContinuousLinearMap) Ω)
     {A : Set Ω} {c : ℝ≥0}
     (hcomp : ∀ x ∈ A, ∀ v, ‖B x v‖ ≤ (c : ℝ) * ‖v‖ ∧ ‖v‖ ≤ (c : ℝ) * ‖B x v‖) :
@@ -142,7 +146,7 @@ theorem restrict_massMeasureOfLinearEquivField_le_smul_and_restrict_massMeasure_
 section Convergence
 
 variable {ι : Type*} {l : Filter ι} {T : ι → 𝓓^{n}(Ω, F) →L[ℝ] ℝ} {μ : Measure Ω}
-  {B : ι → E → F ≃L[ℝ] F}
+  {B : ι → E → F ≃L[ℝ] G}
   (hB' : ∀ i, ContDiffOn ℝ n (fun x ↦ (B i x).symm.toContinuousLinearMap) Ω)
   (hcomp : ∀ K : Set E, IsCompact K → K ⊆ (Ω : Set E) →
     ∃ c : ι → ℝ≥0, Tendsto c l (𝓝 1) ∧ ∀ᶠ i in l,
@@ -215,8 +219,8 @@ theorem tendsto_integral_massMeasureOfLinearEquivField_of_tendsto_massMeasure
     have hqν : Integrable (fun x ↦ q x) ν :=
       q.continuous.integrable_of_hasCompactSupport q.hasCompactSupport
     rw [← integral_sub hpν hqν]
-    exact congrArg (fun g : C_c(Ω, ℝ) ↦ ∫ x, g x ∂ν)
-      (CompactlySupportedContinuousMap.nnrealPart_sub_nnrealPart_neg f)
+    simp only [p, q, ← CompactlySupportedContinuousMap.sub_apply,
+      CompactlySupportedContinuousMap.nnrealPart_sub_nnrealPart_neg]
   have h1 := (tendsto_integral_massMeasureOfLinearEquivField_of_tendsto_massMeasure_nonneg
     hB' hcomp hconv p CompactlySupportedContinuousMap.toReal_nonneg).sub (hconv p)
   have h2 := (tendsto_integral_massMeasureOfLinearEquivField_of_tendsto_massMeasure_nonneg
