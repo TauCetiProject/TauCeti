@@ -57,7 +57,8 @@ there this is `TauCeti.hallInner_hsymmPart_msymm`. Applying the isometry `ω` gi
 
 More generally, pairing with `h_μ` reads off the coordinate at `m_μ`, and for any exponent vector
 `a` on an alphabet `Fin d`, pairing with `∏ᵢ h_(aᵢ)` reads off the coefficient of `x^a` in the
-specialization to `Fin d`.
+specialization to `Fin d`. In particular `⟨∏ᵢ h_(aᵢ), ∏ⱼ h_(bⱼ)⟩` counts the matrices of natural
+numbers with row sums `a` and column sums `b`.
 
 The `ℚ`-algebra hypothesis for the `p_μ` is needed: over `ℤ`, `p₁² - p₂ = 2 e₂`, while `e₂` is not
 an integral combination of the `p_μ`.
@@ -124,6 +125,9 @@ an integral combination of the `p_μ`.
   `∏ᵢ h_(aᵢ) = h_μ` with `μ` the partition of the exponents of `a`.
 * `TauCeti.SymmetricFunction.hallInner_prod_of_stableHsymm`: `⟨∏ᵢ h_(aᵢ), x⟩` is the coefficient
   of `x^a` in the specialization of `x` to `Fin d`.
+* `TauCeti.SymmetricFunction.hallInner_prod_of_stableHsymm_prod_of_stableHsymm`:
+  `⟨∏ᵢ h_(aᵢ), ∏ⱼ h_(bⱼ)⟩` is the number of matrices of natural numbers with row sums `a` and column
+  sums `b`.
 
 ## References
 
@@ -371,6 +375,23 @@ theorem hallInner_prod_of_stableHsymm {d : ℕ} (a : Fin d →₀ ℕ) (x : Symm
       (specialization R d x).coeff a := by
   rw [prod_of_stableHsymm R a rfl, hallInner_of_left, stableHallInner_stableHsymmPart_left,
     coeff_specialization, monomialBasis_repr_apply]
+
+/-- **The Hall inner product of two products of complete homogeneous symmetric functions counts
+matrices**: `⟨∏ᵢ h_(aᵢ), ∏ⱼ h_(bⱼ)⟩` is the number of matrices of natural numbers whose `i`-th row
+sums to `aᵢ` (a row in the antidiagonal `Finset.piAntidiag` of `aᵢ`) and whose `j`-th column sums to
+`bⱼ`. It is `0` when the totals of `a` and `b` differ. -/
+theorem hallInner_prod_of_stableHsymm_prod_of_stableHsymm {d e : ℕ} (a : Fin d → ℕ)
+    (b : Fin e → ℕ) :
+    hallInner R (∏ i, (of _ (a i) (stableHsymm R (a i)) : SymmetricFunction R))
+        (∏ j, (of _ (b j) (stableHsymm R (b j)) : SymmetricFunction R)) =
+      (Finset.card {A ∈ Fintype.piFinset fun i => Finset.univ.piAntidiag (a i) |
+        ∀ j, ∑ i, A i j = b j} : ℕ) := by
+  obtain ⟨b, rfl⟩ : ∃ t : Fin e →₀ ℕ, ⇑t = b :=
+    ⟨Finsupp.equivFunOnFinite.symm b, Finsupp.coe_equivFunOnFinite_symm b⟩
+  rw [hallInner_comm, hallInner_prod_of_stableHsymm, map_prod]
+  simp only [specialization_of, coe_stableSymmetricProj_stableHsymm]
+  -- The two sides differ only in the instance deciding `∀ j : Fin e, _`.
+  convert coeff_prod_hsymm (R := R) a b
 
 /-- **`ω(e_μ) = h_μ`.** -/
 @[simp]

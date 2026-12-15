@@ -16,7 +16,9 @@ import TauCeti.Data.Finsupp.Single
 The block index of a position in a composition is monotone, and a position lies in one of
 the first `k` blocks exactly when it precedes their total size. This lets the consecutive
 blocks of an arbitrary composition be used as the level sets of a monotone function,
-and hence as the blocks of a standard parabolic subgroup of a symmetric group.
+and hence as the blocks of a standard parabolic subgroup of a symmetric group. The level set of the
+block index at `i` has as many elements as the size of the `i`-th block
+(`Composition.card_filter_index_eq`).
 
 Compositions of all sizes together are the lists of natural numbers, through
 `Composition.sigmaEquivList`, which lowers every block by one. This identifies the words of a free
@@ -105,6 +107,15 @@ theorem index_lt_iff (c : Composition n) (x : Fin n) (k : ℕ) :
 theorem blocksFinEquiv_apply (c : Composition n)
     (x : Σ i : Fin c.length, Fin (c.blocksFun i)) :
     c.blocksFinEquiv x = c.embedding x.1 x.2 := (rfl)
+
+/-- The `i`-th block of a composition contains `c.blocksFun i` positions. -/
+@[simp]
+theorem card_filter_index_eq (c : Composition n) (i : Fin c.length) :
+    (Finset.univ.filter (c.index · = i)).card = c.blocksFun i := by
+  have h : Finset.univ.filter (c.index · = i) = Finset.univ.map (c.embedding i).toEmbedding := by
+    ext x
+    simpa [eq_comm] using (c.mem_range_embedding_iff' (j := x) (i := i)).symm
+  rw [h, Finset.card_map, Finset.card_univ, Fintype.card_fin]
 
 /-- Compositions of all sizes are the lists of natural numbers: a composition `(a₁, …, a_k)` of
 `n` corresponds to the list `[a₁ - 1, …, a_k - 1]`, and a list `[r₁, …, r_k]` to the composition

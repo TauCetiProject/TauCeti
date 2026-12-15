@@ -27,6 +27,8 @@ are ranked from left to right. It is the inverse of Mathlib's stable sort `Tuple
   `w x < w y` implies `(i x, x) < (i y, y)`.
 * `Tuple.standardize_eq_one_iff`: the standardization of `i` is the identity exactly when `i` is
   monotone.
+* `Tuple.standardize_comp_eq_self_iff`: for a monotone `g`, the standardization of `g ∘ w` is the
+  permutation `w` exactly when `w⁻¹` is increasing on the level sets of `g`.
 * `Tuple.monotone_comp_standardize_inv`: the word `i ∘ (standardize i)⁻¹` is monotone.
 * `Tuple.standardize_comp_of_strictMono`: the standardization depends only on the order of the
   letters.
@@ -78,6 +80,15 @@ theorem standardize_eq_iff {i : Fin n → α} {w : Equiv.Perm (Fin n)} :
 theorem standardize_eq_one_iff {i : Fin n → α} : standardize i = 1 ↔ Monotone i := by
   rw [standardize_def, inv_eq_one]
   exact sort_eq_refl_iff_monotone
+
+/-- For a monotone `g`, a permutation `w` is recovered as the standardization of the word `g ∘ w`
+exactly when its inverse is increasing on every level set of `g`. -/
+theorem standardize_comp_eq_self_iff {g : Fin n → α} (hg : Monotone g) {w : Equiv.Perm (Fin n)} :
+    standardize (g ∘ w) = w ↔ ∀ ⦃a b : Fin n⦄, a < b → g a = g b → w⁻¹ a < w⁻¹ b := by
+  rw [standardize_eq_iff]
+  refine ⟨fun h a b hab hgab ↦ ?_, fun h x y hxy ↦ Prod.Lex.toLex_lt_toLex.2 ?_⟩
+  · simpa [Prod.Lex.toLex_lt_toLex, hgab] using h (w⁻¹ a) (w⁻¹ b) (by simpa using hab)
+  · exact (hg hxy.le).lt_or_eq.imp_right fun heq ↦ ⟨heq, by simpa using h hxy heq⟩
 
 /-- The word `i` read in the order of the inverse of its standardization is monotone. -/
 theorem monotone_comp_standardize_inv (i : Fin n → α) : Monotone (i ∘ ⇑(standardize i)⁻¹) := by

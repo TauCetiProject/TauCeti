@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.Perm.Parabolic
-import Mathlib.Order.Prod.Lex.Basic
+import TauCeti.Order.Prod
 
 /-!
 # Intersections along distinguished parabolic double cosets
@@ -43,15 +43,9 @@ variable {n : ℕ} {α β : Type*} [PartialOrder α] [PartialOrder β]
 Its fibers are the intersections of an `f`-block with the inverse image of a `g`-block. -/
 private theorem monotone_lex_blocks_of_isMinimalCosetRep (hf : Monotone f) (hg : Monotone g)
     (hd : (permCoxeterSystem n).IsMinimalCosetRep (levelParabolicSet f) d) :
-    Monotone (fun x => toLex (f x, g (d x))) := by
-  intro x y hxy
-  apply Prod.Lex.toLex_le_toLex.mpr
-  rcases (hf hxy).lt_or_eq with hlt | heq
-  · exact Or.inl hlt
-  · refine Or.inr ⟨heq, ?_⟩
-    rcases hxy.eq_or_lt with rfl | hlt
-    · exact le_rfl
-    · exact hg ((isMinimalCosetRep_levelParabolicSet_iff hf).mp hd hlt heq).le
+    Monotone (fun x => toLex (f x, g (d x))) :=
+  Prod.Lex.monotone_toLex_mk_iff.2 ⟨hf, fun _ _ hlt heq =>
+    hg ((isMinimalCosetRep_levelParabolicSet_iff hf).mp hd hlt heq).le⟩
 
 /-- **The intersection along a minimal representative is standard parabolic.** Its simple
 indices keep both the original block and the block of the image fixed. The conjugate subgroup
