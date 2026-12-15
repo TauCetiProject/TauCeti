@@ -53,6 +53,8 @@ nonautonomous replacement for the group law of an ordinary `Flow`.
   tangent to a slice `E × {c}` preserves that slice.
 * `TauCeti.timeDependentFlow_snd_mem_Icc`: the flow of a field on `E × ℝ` tangent to the slices
   `E × {a}` and `E × {b}` preserves the band `E × [a, b]`.
+* `TauCeti.bijOn_timeDependentFlow_univ_prod_Icc`: its time maps map that band bijectively onto
+  itself.
 * `TauCeti.timeDependentFlow_freeze`: for a family of fields `v u` depending on a parameter `u`,
   the flow of `(x, u) ↦ (v u t x, 0)` on `E × F` moves `x` by the flow of `v u` and keeps `u`.
 -/
@@ -286,6 +288,17 @@ theorem timeDependentFlow_snd_mem_Icc {v : ℝ → E × ℝ → E × ℝ}
   · obtain ⟨u, -, hu⟩ := intermediate_value_uIcc hz
       (mem_uIcc.2 (Or.inl ⟨hs ▸ hp.2, hlt.le⟩))
     exact hlt.ne' (hline b hb u hu)
+
+/-- The time maps of the time-dependent flow of a field on `E × ℝ` whose second component vanishes
+on the slices `E × {a}` and `E × {b}` map the band `E × [a, b]` bijectively onto itself. -/
+theorem bijOn_timeDependentFlow_univ_prod_Icc {v : ℝ → E × ℝ → E × ℝ}
+    (hv : LipschitzWith K (timeDependentSuspension v))
+    {a b : ℝ} (ha : ∀ t x, (v t (x, a)).2 = 0) (hb : ∀ t x, (v t (x, b)).2 = 0) (s t : ℝ) :
+    BijOn (timeDependentFlow v hv s t) (univ ×ˢ Icc a b) (univ ×ˢ Icc a b) :=
+  InvOn.bijOn ⟨fun p _ ↦ leftInverse_timeDependentFlow v hv s t p,
+      fun p _ ↦ rightInverse_timeDependentFlow v hv s t p⟩
+    (fun _ hp ↦ ⟨trivial, timeDependentFlow_snd_mem_Icc hv ha hb s t hp.2⟩)
+    (fun _ hp ↦ ⟨trivial, timeDependentFlow_snd_mem_Icc hv ha hb t s hp.2⟩)
 
 end Slice
 

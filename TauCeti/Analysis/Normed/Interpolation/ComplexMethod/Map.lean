@@ -604,23 +604,6 @@ theorem norm_ofInter_le_rpow_mul_rpow {θ : ℝ} (hθ : θ ∈ Icc 0 1) (x : C.i
     (ofInter θ e)).trans (mul_le_of_le_one_right (by positivity)
       ((norm_ofInter_le hθ e).trans_eq (by simp [e])))
 
-/-- For `0 ≤ θ < 1`, convergence in `X₀` together with eventually bounded errors in `X₁`
-gives convergence in `[X₀, X₁]_θ`: by `norm_ofInter_le_rpow_mul_rpow`, the `θ`-norm of the error
-is at most `‖x i - y‖_{X₀} ^ (1 - θ) * M ^ θ`. -/
-theorem tendsto_ofInter_of_tendsto_norm_interFst_sub {θ : ℝ} (hθ : θ ∈ Ico 0 1) {ι : Type*}
-    {l : Filter ι} {x : ι → C.inter} {y : C.inter} {M : ℝ}
-    (h₀ : Tendsto (fun i ↦ ‖C.interFst (x i - y)‖) l (𝓝 0))
-    (h₁ : ∀ᶠ i in l, ‖C.interSnd (x i - y)‖ ≤ M) :
-    Tendsto (fun i ↦ ofInter θ (x i)) l (𝓝 (ofInter θ y)) := by
-  rw [tendsto_iff_norm_sub_tendsto_zero]
-  have hpow : Tendsto (fun i ↦ ‖C.interFst (x i - y)‖ ^ (1 - θ) * M ^ θ) l (𝓝 0) := by
-    simpa only [zero_mul] using (h₀.rpow_const_nhds_zero (sub_pos.2 hθ.2)).mul_const _
-  refine squeeze_zero' (Eventually.of_forall fun _ ↦ norm_nonneg _) ?_ hpow
-  filter_upwards [h₁] with i hi
-  rw [← map_sub]
-  exact (norm_ofInter_le_rpow_mul_rpow ⟨hθ.1, hθ.2.le⟩ _).trans
-    (mul_le_mul_of_nonneg_left (Real.rpow_le_rpow (norm_nonneg _) hi hθ.1) (by positivity))
-
 /-- On `X₀ ∩ X₁`, the `[X₀, X₁]_0` norm coincides with the `X₀` norm. -/
 @[simp] theorem norm_ofInter_zero (x : C.inter) : ‖ofInter 0 x‖ = ‖C.interFst x‖ :=
   le_antisymm ((norm_ofInter_le_rpow_mul_rpow ⟨le_rfl, zero_le_one⟩ x).trans_eq (by simp))
