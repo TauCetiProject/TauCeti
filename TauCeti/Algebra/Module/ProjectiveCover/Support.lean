@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Category.ModuleCat.Abelian
 public import TauCeti.Algebra.Module.ProjectiveCover.CompositionFactor
 public import TauCeti.Algebra.Module.ProjectiveCover.LabelledCovers
-public import TauCeti.CategoryTheory.Abelian.Orthogonal
+public import TauCeti.CategoryTheory.Abelian.SerreClass.Orthogonal
 
 /-!
 # Support on a set of simple labels
@@ -41,6 +42,12 @@ theorem supportedOn_iff (s : Set I) (M : ModuleCat.{v} R) :
   rw [supportedOn, rightOrthogonal_ofObj_iff]
   exact ⟨fun h j hj ↦ h ⟨j, hj⟩, fun h j ↦ h j j.property⟩
 
+/-- Every module is supported on the full set of labels. -/
+@[simp]
+theorem supportedOn_univ : D.supportedOn Set.univ = ⊤ := by
+  ext M
+  simp [D.supportedOn_iff]
+
 /-- The support test detects precisely the excluded simple subquotients, with no length bound. -/
 theorem supportedOn_iff_forall_simple_subquotient (s : Set I) (M : ModuleCat.{v} R) :
     D.supportedOn s M ↔
@@ -57,6 +64,20 @@ theorem supportedOn_iff_forall_simple_subquotient (s : Set I) (M : ModuleCat.{v}
     by_contra hf
     exact hj (h ⟨f.hom, fun e ↦ hf (ModuleCat.hom_ext e)⟩)
 
+/-- Only zero modules are supported on the empty set, even without a length bound. -/
+@[simp]
+theorem supportedOn_empty : D.supportedOn ∅ = Limits.IsZero := by
+  ext M
+  constructor
+  · intro h
+    rw [ModuleCat.isZero_iff_subsingleton]
+    by_contra! hM
+    obtain ⟨i, g, hg⟩ := D.exists_range_not_le (⊥ : Submodule R M) bot_ne_top
+    have hz : g = 0 := congrArg ModuleCat.Hom.hom
+      ((D.supportedOn_iff ∅ M).1 h i (Set.notMem_empty i) (ModuleCat.ofHom g))
+    exact hg (by simp [hz])
+  · exact fun h ↦ (D.supportedOn_iff ∅ M).2 fun _ _ f ↦ h.eq_of_tgt f 0
+
 /-- The support test on finite-length modules is a composition-factor criterion. -/
 theorem supportedOn_iff_jordanHolderMultiplicity (s : Set I) (M : ModuleCat.{v} R)
     [IsNoetherian R M] [IsArtinian R M] :
@@ -65,8 +86,7 @@ theorem supportedOn_iff_jordanHolderMultiplicity (s : Set I) (M : ModuleCat.{v} 
   rw [D.supportedOn_iff_forall_simple_subquotient]
   apply forall_congr'
   intro j
-  rw [(D.cover j).exists_surjective_from_submodule_iff_exists_ne_zero,
-    (D.cover j).jordanHolderMultiplicity_ne_zero_iff_exists_ne_zero]
+  rw [jordanHolderMultiplicity_ne_zero_iff_exists_surjective_from_submodule]
 
 /-- The simple objects selected by the support condition recover the given set of labels. -/
 @[simp]

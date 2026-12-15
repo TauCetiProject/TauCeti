@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Module.ProjectiveCover.Basic
+public import TauCeti.Algebra.Module.ProjectiveCover.ModuleCat
 public import TauCeti.RingTheory.CompositionSeries.Additivity
 
 /-!
@@ -30,18 +30,7 @@ theorem jordanHolderMultiplicity_ne_zero_iff_exists_ne_zero {p : P →ₗ[R] S}
     (hp : IsProjectiveCover p) (M : Type*) [AddCommGroup M] [Module R M]
     [IsNoetherian R M] [IsArtinian R M] :
     jordanHolderMultiplicity R M S ≠ 0 ↔ ∃ f : P →ₗ[R] M, f ≠ 0 := by
-  rw [← hp.exists_surjective_from_submodule_iff_exists_ne_zero M]
-  constructor
-  · intro h
-    obtain ⟨N, K, -, ⟨e⟩⟩ :=
-      exists_linearEquiv_subquotient_of_jordanHolderMultiplicity_ne_zero h
-    exact ⟨N, e.toLinearMap ∘ₗ K.mkQ, e.surjective.comp K.mkQ_surjective⟩
-  · rintro ⟨N, q, hq⟩
-    have hle : jordanHolderMultiplicity R S S ≤ jordanHolderMultiplicity R M S :=
-      (jordanHolderMultiplicity_le_of_surjective q hq).trans
-        (jordanHolderMultiplicity_le_of_injective N.subtype N.injective_subtype)
-    rw [jordanHolderMultiplicity_eq_one_of_isSimpleModule_of_linearEquiv S
-      (LinearEquiv.refl R S)] at hle
-    exact Nat.ne_of_gt hle
+  rw [jordanHolderMultiplicity_ne_zero_iff_exists_surjective_from_submodule,
+    hp.exists_surjective_from_submodule_iff_exists_ne_zero]
 
 end TauCeti.IsProjectiveCover

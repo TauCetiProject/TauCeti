@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Module.ProjectiveCover.Support
-public import TauCeti.Algebra.Module.Trace.Reflection
+public import TauCeti.Algebra.Module.Trace.Orthogonal
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.Standard.Basic
 
 /-!
@@ -40,7 +40,7 @@ Simplify before set membership reduces the goal to the general trace-quotient te
 @[simp↓]
 theorem supportedOn_standardQuotient :
     D.supportedOn {j | j ≤ i} (standardQuotient D.P i) :=
-  (D.supportedOn_iff _ _).2 fun j hj ↦ hom_standardQuotient_eq_zero D.P i j hj
+  Module.rightOrthogonal_traceQuotient (fun j : {j // ¬j ≤ i} ↦ D.P j) (D.P i)
 
 /-- An epimorphism presents a quotient supported at labels at most `i` if and only if
 it kills the standard kernel. Here `j ≰ i` also excludes labels incomparable with `i`. -/
@@ -53,6 +53,16 @@ theorem standardKernel_le_ker_iff_supportedOn_range {N : ModuleCat.{v} R} (g : D
     standardKernel D.P i ≤ LinearMap.ker g.hom ↔
       D.supportedOn {j | j ≤ i} (ModuleCat.of R (LinearMap.range g.hom)) :=
   Module.traceFamily_le_ker_iff_rightOrthogonal_range (fun j : {j // ¬j ≤ i} ↦ D.P j) g
+
+/-- A map out of the covering projective factors uniquely through the standard quotient
+exactly when its image is supported on the lower set. The codomain need not be supported. -/
+theorem existsUnique_standardQuotientπ_comp_eq_iff_supportedOn_range {N : ModuleCat.{v} R}
+    (g : D.P i ⟶ N) :
+    (∃! f : standardQuotient D.P i ⟶ N, standardQuotientπ D.P i ≫ f = g) ↔
+      D.supportedOn {j | j ≤ i} (ModuleCat.of R (LinearMap.range g.hom)) := by
+  rw [← standardKernel_le_ker_iff_supportedOn_range, standardKernel_def,
+    Module.traceFamily_le_ker_iff_existsUnique_traceQuotientπ_comp_eq
+      (fun j : {j // ¬j ≤ i} ↦ D.P j), traceQuotientπ_eq_standardQuotientπ]
 
 /-- **Composition-factor characterization of the largest allowed quotient.** A finite-length
 quotient of the covering projective factors through the standard projection exactly when

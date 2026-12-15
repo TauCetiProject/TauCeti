@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.CategoryTheory.Abelian.Projective.Cover
 public import TauCeti.CategoryTheory.Preadditive.Projective.Cover
-import TauCeti.CategoryTheory.Abelian.Projective.Cover
-import TauCeti.CategoryTheory.Abelian.Subobject.Coatom
 
 /-!
 # Endomorphisms of a simple head
@@ -27,24 +26,10 @@ open CategoryTheory Limits
 
 namespace TauCeti.IsEssentialEpi
 
-variable {C : Type*} [Category* C] [Abelian C] {P M S : C} [Simple S]
-
-/-- Every morphism to a simple object annihilates the kernel of an essential epimorphism. -/
-@[reassoc]
-theorem kernel_ι_comp_eq_zero_of_simple {π : P ⟶ M} (hπ : IsEssentialEpi π) (g : P ⟶ S) :
-    kernel.ι π ≫ g = 0 := by
-  by_cases hg : g = 0
-  · simp [hg]
-  have := hπ.epi
-  have := epi_of_ne_zero_to_simple hg
-  have hker := (isEssentialEpi_iff_isSuperfluous_kernelSubobject π).1 hπ
-  exact (kernelSubobject_factors_iff g _).1 (Subobject.factors_of_le _
-    (hker.le_coatom (isCoatom_kernelSubobject g)) (Subobject.mk_factors_self _))
-
-variable {π : P ⟶ S}
+variable {C : Type*} [Category* C] [Abelian C] {P S : C} [Simple S] {π : P ⟶ S}
 
 /-- The action of endomorphisms on a simple head. -/
-noncomputable def simpleHeadEnd (hπ : IsEssentialEpi π) : End P →+* End S :=
+noncomputable def simpleHeadEndHom (hπ : IsEssentialEpi π) : End P →+* End S :=
   letI := hπ.epi
   { toFun f := End.of (Abelian.epiDesc π (f.asHom ≫ π) (hπ.kernel_ι_comp_eq_zero_of_simple _))
     map_zero' := End.ext ((cancel_epi π).1 (by simp))
@@ -55,29 +40,29 @@ noncomputable def simpleHeadEnd (hπ : IsEssentialEpi π) : End P →+* End S :=
 
 /-- Projection to the simple head intertwines the two actions. -/
 @[reassoc (attr := simp)]
-theorem comp_simpleHeadEnd (hπ : IsEssentialEpi π) (f : End P) :
-    π ≫ (hπ.simpleHeadEnd f).asHom = f.asHom ≫ π := by
+theorem comp_simpleHeadEndHom (hπ : IsEssentialEpi π) (f : End P) :
+    π ≫ (hπ.simpleHeadEndHom f).asHom = f.asHom ≫ π := by
   have := hπ.epi
   exact Abelian.comp_epiDesc π _ _
 
 /-- Every endomorphism of the simple head lifts to its projective cover. -/
-theorem simpleHeadEnd_surjective [Projective P] (hπ : IsEssentialEpi π) :
-    Function.Surjective hπ.simpleHeadEnd := by
+theorem simpleHeadEndHom_surjective [Projective P] (hπ : IsEssentialEpi π) :
+    Function.Surjective hπ.simpleHeadEndHom := by
   have := hπ.epi
   intro g
   obtain ⟨f, hf⟩ := Projective.factors (π ≫ g.asHom) π
   refine ⟨End.of f, End.ext ((cancel_epi π).1 ?_)⟩
-  rw [hπ.comp_simpleHeadEnd]
+  rw [hπ.comp_simpleHeadEndHom]
   exact hf
 
 /-- The kernel of the action of a projective cover on its simple head consists of the nonunits. -/
-theorem simpleHeadEnd_eq_zero_iff [Projective P] (hπ : IsEssentialEpi π) (f : End P) :
-    hπ.simpleHeadEnd f = 0 ↔ ¬ IsUnit f := by
+theorem simpleHeadEndHom_eq_zero_iff [Projective P] (hπ : IsEssentialEpi π) (f : End P) :
+    hπ.simpleHeadEndHom f = 0 ↔ ¬ IsUnit f := by
   have := hπ.epi
   calc
-    hπ.simpleHeadEnd f = 0 ↔ π ≫ (hπ.simpleHeadEnd f).asHom = 0 := by
+    hπ.simpleHeadEndHom f = 0 ↔ π ≫ (hπ.simpleHeadEndHom f).asHom = 0 := by
       rw [End.ext_iff, End.zero_asHom, comp_eq_zero_iff_of_epi]
-    _ ↔ f.asHom ≫ π = 0 := by rw [hπ.comp_simpleHeadEnd]
+    _ ↔ f.asHom ≫ π = 0 := by rw [hπ.comp_simpleHeadEndHom]
     _ ↔ ¬ IsUnit f := by rw [isUnit_iff_isIso, hπ.isIso_iff_comp_ne_zero, not_ne_iff]
 
 end TauCeti.IsEssentialEpi

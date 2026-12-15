@@ -15,9 +15,10 @@ import TauCeti.CategoryTheory.Preadditive.Radical.Basic
 # Projective covers and local endomorphism rings
 
 A nonzero epimorphism from a projective object with local endomorphism ring is
-essential. For an epimorphism onto a simple object the converse also holds in the
-presence of equalizers and images. In this case an endomorphism of the projective
-cover is invertible exactly when its composite with the cover is nonzero.
+essential. In a preadditive category with equalizers and images, the converse holds
+for an essential epimorphism from a projective object onto a simple object. In this
+case an endomorphism of the projective cover is invertible exactly when its composite
+with the cover is nonzero.
 
 A finite biproduct of projective covers is a projective cover
 (`TauCeti.isEssentialEpi_biproduct_map`): an endomorphism of the biproduct fixing the biproduct of
@@ -48,8 +49,8 @@ theorem isEssentialEpi_of_isLocalRing_end [Projective P] [IsLocalRing (End P)] [
   · have : IsIso (𝟙 P - u) := (isUnit_iff_isIso _).1 h
     exact (hπ ((cancel_epi (𝟙 P - u)).1 (by simp [Preadditive.sub_comp, hu]))).elim
 
-/-- An epimorphic endomorphism of the source of a projective cover of a simple object is
-invertible. -/
+/-- In a preadditive category with equalizers and images, every epimorphic endomorphism of the
+source of a projective cover of a simple object is invertible. -/
 theorem IsEssentialEpi.isIso_of_epi_end [HasEqualizers C] [HasImages C]
     [Projective P] [Simple M] (hπ : IsEssentialEpi π) (u : P ⟶ P) [Epi u] : IsIso u := by
   obtain ⟨s, hs⟩ := Projective.factors (𝟙 P) u
@@ -70,8 +71,9 @@ theorem IsEssentialEpi.isIso_of_epi_end [HasEqualizers C] [HasImages C]
   have : IsSplitEpi u := .mk' ⟨s, hs⟩
   exact isIso_of_mono_of_isSplitEpi u
 
-/-- An endomorphism of the source of a projective cover of a simple object is invertible
-exactly when its composite with the cover is nonzero. -/
+/-- In a preadditive category with equalizers and images, an endomorphism of the source of a
+projective cover of a simple object is invertible exactly when its composite with the cover
+is nonzero. -/
 theorem IsEssentialEpi.isIso_iff_comp_ne_zero [HasEqualizers C] [HasImages C]
     [Projective P] [Simple M] (hπ : IsEssentialEpi π) (f : P ⟶ P) :
     IsIso f ↔ f ≫ π ≠ 0 := by
@@ -83,7 +85,8 @@ theorem IsEssentialEpi.isIso_iff_comp_ne_zero [HasEqualizers C] [HasImages C]
     have := hπ.epi_of_epi_comp f (epi_of_ne_zero_to_simple h)
     exact hπ.isIso_of_epi_end f
 
-/-- The source of a projective cover of a simple object has local endomorphism ring. -/
+/-- In a preadditive category with equalizers and images, the source of a projective cover of a
+simple object has local endomorphism ring. -/
 theorem IsEssentialEpi.isLocalRing_end_of_simple [HasEqualizers C] [HasImages C]
     [Projective P] [Simple M] (hπ : IsEssentialEpi π) : IsLocalRing (End P) := by
   have := hπ.epi
