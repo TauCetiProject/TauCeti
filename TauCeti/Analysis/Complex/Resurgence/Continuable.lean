@@ -14,8 +14,10 @@ import Mathlib.Analysis.Complex.CauchyIntegral
 A function `ϕ : ℂ → ℂ` is `Ω`-continuable (`TauCeti.IsOmegaContinuable`), for a set `Ω ⊆ ℂ` of
 singular points, when it is holomorphic on a disc `|ξ| < r` that meets `Ω` at most in `0` and
 its germ continues analytically (`TauCeti.ContinuesAlong`) along every continuous path
-`c : [0, 1] → ℂ \ Ω` that starts in that disc. These are the germs of resurgence theory: the
-Borel transforms of resurgent series.
+`c : [0, 1] → ℂ \ Ω` that starts in that disc. When `Ω` is closed and discrete, these are the germs
+of resurgence theory: the Borel transforms of `Ω`-resurgent series. The definition itself puts no
+condition on `Ω`; for a general `Ω`, an `Ω`-continuable germ may have a natural boundary contained
+in `Ω`.
 
 A function holomorphic on an open set containing `ℂ \ Ω` and such a disc is `Ω`-continuable
 (`TauCeti.IsOmegaContinuable.of_differentiableOn`); for instance `1/(1 - ξ)` is
