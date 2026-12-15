@@ -44,12 +44,7 @@ example (w : ℝ) :
 
 /-- **`h(x) = x²`.** The Gaussian mean is `1` and the Stein solution is `w ↦ -w`. -/
 example : ∫ x, x ^ 2 ∂gaussianReal 0 1 = 1 ∧ steinSolution (fun x => x ^ 2) = fun w => -w := by
-  have hm : ∫ x, x ^ 2 ∂gaussianReal 0 1 = 1 := by
-    have h := integral_abs_sub_pow_gaussianReal 0 1 2
-    simp only [sub_zero, sq_abs, NNReal.coe_one, mul_one, Nat.cast_ofNat] at h
-    rw [h, show ((2 : ℝ) + 1) / 2 = 1 / 2 + 1 by norm_num, Gamma_add_one (by norm_num),
-      Gamma_one_half_eq, show (2 : ℝ) / 2 = 1 by norm_num, rpow_one]
-    field_simp
+  have hm : ∫ x, x ^ 2 ∂gaussianReal 0 1 = 1 := by simp [integral_sq_gaussianReal]
   refine ⟨hm, funext fun w => ?_⟩
   -- `-t e^{-t²/2}` is a primitive of `(t² - 1) e^{-t²/2}` that vanishes at `-∞`.
   have hderiv (t : ℝ) : HasDerivAt (fun t : ℝ => -(t * exp (-(t ^ 2 / 2))))

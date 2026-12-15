@@ -91,19 +91,24 @@ private theorem continuous_mul_steinTestFunction : Continuous fun x => x * stein
 private theorem continuous_deriv_steinTestFunction : Continuous (deriv steinTestFunction) :=
   contDiff_steinTestFunction.continuous_deriv le_rfl
 
+private theorem integrable_deriv_steinTestFunction (μ : Measure ℝ) [IsFiniteMeasureOnCompacts μ] :
+    Integrable (deriv steinTestFunction) μ :=
+  continuous_deriv_steinTestFunction.integrable_of_hasCompactSupport
+    hasCompactSupport_steinTestFunction.deriv
+
+private theorem integrable_mul_steinTestFunction (μ : Measure ℝ) [IsFiniteMeasureOnCompacts μ] :
+    Integrable (fun x => x * steinTestFunction x) μ :=
+  continuous_mul_steinTestFunction.integrable_of_hasCompactSupport
+    hasCompactSupport_steinTestFunction.mul_left
+
 /-- **Gaussian integration by parts for the test function**: `E[X f(X)] = v E f′(X)` for
 `X ∼ N(0, v)`. -/
 private theorem integral_mul_steinTestFunction_gaussianReal (v : ℝ≥0) :
     ∫ x, x * steinTestFunction x ∂gaussianReal 0 v =
       v * ∫ x, deriv steinTestFunction x ∂gaussianReal 0 v := by
-  have hxf : Integrable (fun x => (x - 0) * steinTestFunction x) (gaussianReal 0 v) := by
-    simpa using continuous_mul_steinTestFunction
-      |>.integrable_of_hasCompactSupport hasCompactSupport_steinTestFunction.mul_left
-  have hdf : Integrable (deriv steinTestFunction) (gaussianReal 0 v) :=
-    continuous_deriv_steinTestFunction.integrable_of_hasCompactSupport
-      hasCompactSupport_steinTestFunction.deriv
   simpa using integral_sub_mul_eq_mul_integral_deriv_gaussianReal 0 v steinTestFunction
-    (contDiff_steinTestFunction.differentiable one_ne_zero) hxf hdf
+    (contDiff_steinTestFunction.differentiable one_ne_zero)
+    (by simpa using integrable_mul_steinTestFunction _) (integrable_deriv_steinTestFunction _)
 
 /-- Against every centred normal law, `E f′(X) > 0`: at `v = 0` it is `f′(0) = 1`, and for
 `v ≠ 0` it is `E[X f(X)] / v`, the mean of a nonnegative continuous function that is positive at
@@ -130,15 +135,10 @@ example (v : ℝ≥0) :
         (1 - v) * ∫ x, deriv steinTestFunction x ∂gaussianReal 0 v ∧
       SignType.sign (∫ x, (deriv steinTestFunction x - x * steinTestFunction x)
         ∂gaussianReal 0 v) = SignType.sign (1 - (v : ℝ)) := by
-  have hdf : Integrable (deriv steinTestFunction) (gaussianReal 0 v) :=
-    continuous_deriv_steinTestFunction.integrable_of_hasCompactSupport
-      hasCompactSupport_steinTestFunction.deriv
-  have hxf : Integrable (fun x => x * steinTestFunction x) (gaussianReal 0 v) :=
-    continuous_mul_steinTestFunction.integrable_of_hasCompactSupport
-      hasCompactSupport_steinTestFunction.mul_left
   have h : ∫ x, (deriv steinTestFunction x - x * steinTestFunction x) ∂gaussianReal 0 v =
       (1 - v) * ∫ x, deriv steinTestFunction x ∂gaussianReal 0 v := by
-    rw [integral_sub hdf hxf, integral_mul_steinTestFunction_gaussianReal]
+    rw [integral_sub (integrable_deriv_steinTestFunction _) (integrable_mul_steinTestFunction _),
+      integral_mul_steinTestFunction_gaussianReal]
     ring
   refine ⟨h, ?_⟩
   rw [h, sign_mul, sign_pos (integral_deriv_steinTestFunction_pos v), mul_one]
