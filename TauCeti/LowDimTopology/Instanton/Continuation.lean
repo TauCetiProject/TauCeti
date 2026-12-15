@@ -71,8 +71,9 @@ variable {R : Type*} [Ring R] {C C' : ChainComplex (ModuleCat R) (ZMod 8)}
 
 /-- A **morphism of reducible maps** from `D` on `C` to `D'` on `C'`: a chain map `f : C → C'`
 with corrections `Δ : C₀ → R`, `Δ' ∈ C'₅` and a homotopy `K : Cᵢ → C'ᵢ₋₃` such that
-`δ f = δ + Δ d`, `f δ'(1) = δ'(1) + d Δ'` and `ν f - f ν = 2 δ' Δ + 2 Δ' δ + d K + K d`, where
-on the left of each relation `δ`, `δ'`, `ν` are the maps of `D'`. This is the algebraic structure
+`δ f = δ + Δ d`, `f δ'(1) = δ'(1) + d Δ'` and `ν f - f ν = 2 δ' Δ + 2 Δ' δ + d K + K d`. Here
+each of `δ`, `ν`, `δ'(1)` is that of `D` when it is a map out of `C` or an element of `C`, and
+that of `D'` when it is a map out of `C'` or an element of `C'`. This is the algebraic structure
 of the map of a continuation or of a negative definite cobordism between integral homology
 spheres, whose corrections count trajectories on the cobordism with the trivial connection at one
 end. -/
