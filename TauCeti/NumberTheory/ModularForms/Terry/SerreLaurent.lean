@@ -367,19 +367,19 @@ theorem hasSum_e2Term_mul_shiftedLaurentTerm_reindex (h : ℕ+) (r : ℂ) (n₀ 
       (e.tsum_eq _).symm
     _ = ∑' p : {p : ℕ × ℕ //
         p ∈ (fun q ↦ (h : ℕ) * q.1 + q.2) ⁻¹' {t}},
-        e2Term p.1.1 τ * shiftedLaurentTerm h r n₀ a p.1.2 τ := by
+        e2Term p.val.fst τ * shiftedLaurentTerm h r n₀ a p.val.snd τ := by
       apply tsum_congr
       intro p
-      have hp : (h : ℕ) * p.1.1 + p.1.2 = t :=
-        Set.mem_singleton_iff.mp p.2
-      change e2Term p.1.1 τ *
-          shiftedLaurentTerm h r n₀ a (t - (h : ℕ) * p.1.1) τ =
-        e2Term p.1.1 τ * shiftedLaurentTerm h r n₀ a p.1.2 τ
+      have hp : (h : ℕ) * p.val.fst + p.val.snd = t :=
+        Set.mem_singleton_iff.mp p.property
+      change e2Term p.val.fst τ *
+          shiftedLaurentTerm h r n₀ a (t - (h : ℕ) * p.val.fst) τ =
+        e2Term p.val.fst τ * shiftedLaurentTerm h r n₀ a p.val.snd τ
       congr 2
       calc
-        t - (h : ℕ) * p.1.1 =
-            ((h : ℕ) * p.1.1 + p.1.2) - (h : ℕ) * p.1.1 := by rw [hp]
-        _ = p.1.2 := Nat.add_sub_cancel_left _ _
+        t - (h : ℕ) * p.val.fst =
+            ((h : ℕ) * p.val.fst + p.val.snd) - (h : ℕ) * p.val.fst := by rw [hp]
+        _ = p.val.snd := Nat.add_sub_cancel_left _ _
 
 /-- Uniform summable majorants on an open set give the `E₂`--Laurent product at every point of
 that set.  Thus the pointwise Cauchy product above is obtained from normal convergence on a
@@ -488,8 +488,8 @@ theorem serreLaurentCoeff_eq_zero_of_actualExponent_neg (h : ℕ+) (k : ℤ) (r 
   intro m hm
   rw [ha]
   norm_num at hm ⊢
-  have hmpos : 0 < (m : ℝ) := by exact_mod_cast (mem_Icc.mp hm).1
-  have hhpos : 0 < (h : ℝ) := by positivity
+  have _hmpos : 0 < (m : ℝ) := by exact_mod_cast (mem_Icc.mp hm).1
+  have _hhpos : 0 < (h : ℝ) := by positivity
   push_cast
   nlinarith
 
@@ -505,8 +505,8 @@ theorem serreLaurentCoeff_eq_zero_of_actualExponent_nonpos (h : ℕ+) (k : ℤ) 
   intro m hm
   rw [ha]
   norm_num at hm ⊢
-  have hmpos : 0 < (m : ℝ) := by exact_mod_cast (mem_Icc.mp hm).1
-  have hhpos : 0 < (h : ℝ) := by positivity
+  have _hmpos : 0 < (m : ℝ) := by exact_mod_cast (mem_Icc.mp hm).1
+  have _hhpos : 0 < (h : ℝ) := by positivity
   push_cast
   nlinarith
 
