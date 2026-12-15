@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Probability.GaltonWatson.Kernel
 public import TauCeti.MeasureTheory.Measure.Weighted
-public import Mathlib.Probability.ConditionalProbability
 public import Mathlib.Probability.Distributions.Uniform
 
 /-!
@@ -91,12 +90,8 @@ theorem map_fst_spineStepLaw_singleton (ν : Measure ℕ) (k : ℕ) :
   rw [Measure.map_apply measurable_fst (measurableSet_singleton k),
     measure_preimage_fst_singleton_eq_tsum]
   simp only [spineStepLaw_singleton]
-  rw [tsum_eq_sum (s := Finset.Icc 1 k)]
-  · rw [Finset.sum_congr rfl fun j hj ↦ ite_eq_left (Finset.mem_Icc.mp hj)]
-    simp [Nat.card_Icc, nsmul_eq_mul, mul_div_assoc]
-  · intro j hj
-    have hj' : ¬(1 ≤ j ∧ j ≤ k) := by simpa [Finset.mem_Icc] using hj
-    simp [hj']
+  simpa [Set.indicator_apply, Finset.mem_Icc, Nat.card_Icc, nsmul_eq_mul, mul_div_assoc] using
+    (sum_eq_tsum_indicator (fun _ : ℕ ↦ ν {k} / offspringMean ν) (Finset.Icc 1 k)).symm
 
 /-- The first marginal of `spineStepLaw ν` is the size-biased law `ν.weighted (fun k ↦ k)`.
 No probability or nonzero, finite-mean hypothesis is needed: at mean zero or infinity both sides
@@ -176,7 +171,7 @@ theorem map_snd_cond_spineStepLaw (ν : Measure ℕ) (hm : offspringMean ν ≠ 
     ENNReal.inv_mul_cancel_left hden0 hdentop]
 
 /-- The total mass is `m / m`, without any assumption on `ν`. -/
-@[simp]
+@[simp low]
 theorem spineStepLaw_univ (ν : Measure ℕ) :
     spineStepLaw ν Set.univ = offspringMean ν / offspringMean ν := by
   rw [← Measure.fst_univ, Measure.fst, map_fst_spineStepLaw,
@@ -198,10 +193,5 @@ theorem isProbabilityMeasure_spineStepLaw_iff (ν : Measure ℕ) :
   rw [← Measure.isProbabilityMeasure_map_iff (μ := spineStepLaw ν) measurable_fst.aemeasurable,
     map_fst_spineStepLaw, isProbabilityMeasure_weighted_iff]
   simp only [ENNReal.coe_natCast, ← offspringMean_def, pos_iff_ne_zero]
-
-/-- When the offspring mean is positive and finite, `spineStepLaw ν` is a probability measure. -/
-theorem isProbabilityMeasure_spineStepLaw (ν : Measure ℕ) (hm : offspringMean ν ≠ 0)
-    (hm' : offspringMean ν ≠ ⊤) : IsProbabilityMeasure (spineStepLaw ν) :=
-  isProbabilityMeasure_spineStepLaw_iff ν |>.2 ⟨hm, hm'⟩
 
 end MeasureTheory.Measure
