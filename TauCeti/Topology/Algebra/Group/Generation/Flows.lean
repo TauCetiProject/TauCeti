@@ -14,10 +14,10 @@ import Mathlib.Topology.Connected.PathConnected
 
 The closure in the generation condition is algebraic. Every element
 is a finite product of values of the allowed flows and their inverses.
-The generated subgroup is connected.
+If multiplication on the subgroup is continuous, the subgroup is connected.
 -/
 
-@[expose] public section
+public section
 
 open Set
 
@@ -31,6 +31,16 @@ def GeneratedByFlows {G : Type*} [Group G] [TopologicalSpace G]
     Continuous u ∧ u 0 = 1 ∧ (∀ s t, u (s + t) = u s * u t) ∧
     (∀ t, u t ∈ U ∧ P (u t)) ∧ g ∈ range u}
 
+/-- A subgroup has the generation property exactly when it equals the
+algebraic closure of the union of the allowed flows. -/
+theorem generatedByFlows_def {G : Type*} [Group G] [TopologicalSpace G]
+    {U : Subgroup G} {P : G → Prop} :
+    GeneratedByFlows U P ↔
+      U = Subgroup.closure {g : G | ∃ u : ℝ → G,
+        Continuous u ∧ u 0 = 1 ∧ (∀ s t, u (s + t) = u s * u t) ∧
+        (∀ t, u t ∈ U ∧ P (u t)) ∧ g ∈ range u} :=
+  Iff.rfl
+
 namespace GeneratedByFlows
 
 variable {G : Type*} [Group G] [TopologicalSpace G] {U : Subgroup G} {P : G → Prop}
@@ -42,7 +52,7 @@ include h
 theorem le {H : Subgroup G}
     (hH : ∀ u : ℝ → G, Continuous u → u 0 = 1 → (∀ s t, u (s + t) = u s * u t) →
       (∀ t, u t ∈ U ∧ P (u t)) → ∀ t, u t ∈ H) : U ≤ H := by
-  conv_lhs => rw [show U = _ from h]
+  conv_lhs => rw [generatedByFlows_def.mp h]
   apply (Subgroup.closure_le H).mpr
   rintro _ ⟨u, hc, h0, hm, hu, t, rfl⟩
   exact hH u hc h0 hm hu t
@@ -54,7 +64,7 @@ theorem exists_flow (hne : U ≠ ⊥) :
   by_contra! htriv
   exact hne (eq_bot_iff.mpr (h.le htriv))
 
-/-- Connectedness follows from the generation condition. -/
+/-- If multiplication on `U` is continuous, generation by flows implies connectedness. -/
 theorem connectedSpace [ContinuousMul U] : ConnectedSpace U := by
   let H : Subgroup U :=
     { carrier := {x | x ∈ connectedComponent (1 : U) ∧ x⁻¹ ∈ connectedComponent (1 : U)}
@@ -73,13 +83,15 @@ theorem connectedSpace [ContinuousMul U] : ConnectedSpace U := by
         ⟨0, Subtype.ext h0⟩
     have hi : (v t)⁻¹ = v (-t) := by
       apply inv_eq_of_mul_eq_one_right
-      exact Subtype.ext (show u t * u (-t) = 1 by rw [← hm, add_neg_cancel, h0])
+      have he : u t * u (-t) = 1 := by rw [← hm, add_neg_cancel, h0]
+      exact Subtype.ext he
     exact ⟨v t, ⟨hs ⟨t, rfl⟩, hi.symm ▸ hs ⟨-t, rfl⟩⟩, rfl⟩
   rw [connectedSpace_iff_univ]
   convert isConnected_connectedComponent (x := (1 : U)) using 1
   exact (eq_univ_of_forall fun x : U ↦ by
     obtain ⟨y, hy, he⟩ := hU x.property
-    exact (show y = x from Subtype.ext he) ▸ hy.1).symm
+    have hyx : y = x := Subtype.ext he
+    exact hyx ▸ hy.1).symm
 
 end GeneratedByFlows
 
