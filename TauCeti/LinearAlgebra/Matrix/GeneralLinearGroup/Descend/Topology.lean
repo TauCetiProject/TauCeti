@@ -60,9 +60,6 @@ theorem finiteDimensional_entryField_of_countable [TopologicalSpace Γ] [Compact
     (hcount : {E : IntermediateField K L | FiniteDimensional K E}.Countable)
     (hclosed : ∀ E : IntermediateField K L, FiniteDimensional K E → IsClosed (E : Set L))
     {ρ : Γ →* GL ι L} (hρ : Continuous ρ) : FiniteDimensional K (entryField K ρ) := by
-  have hfin (s : Set L) [Finite s] : FiniteDimensional K (IntermediateField.adjoin K s) :=
-    IntermediateField.finiteDimensional_adjoin fun x _ ↦
-      (Algebra.IsAlgebraic.isAlgebraic x).isIntegral
   let S := {E : IntermediateField K L | FiniteDimensional K E}
   have : Countable S := hcount.to_subtype
   let H (E : S) : Subgroup Γ := E.val.toSubfield.toSubring.matrix.toSubmonoid.units.comap ρ
@@ -85,7 +82,7 @@ theorem finiteDimensional_entryField_of_countable [TopologicalSpace Γ] [Compact
     let s : Set L := Set.range fun p : Bool × ι × ι ↦
       ((if p.1 then ρ g else (ρ g)⁻¹ : GL ι L) : Matrix ι ι L) p.2.1 p.2.2
     have : Finite s := Set.finite_range _
-    refine ⟨⟨IntermediateField.adjoin K s, hfin s⟩, hmem.mpr fun i j ↦ ?_⟩
+    refine ⟨⟨IntermediateField.adjoin K s, inferInstance⟩, hmem.mpr fun i j ↦ ?_⟩
     exact ⟨IntermediateField.subset_adjoin K s ⟨(true, i, j), rfl⟩,
       IntermediateField.subset_adjoin K s ⟨(false, i, j), rfl⟩⟩
   -- By Baire category some `H E₀` has nonempty interior, hence is open of finite index.
@@ -96,7 +93,7 @@ theorem finiteDimensional_entryField_of_countable [TopologicalSpace Γ] [Compact
     (ρ (Quotient.out p.1) : Matrix ι ι L) p.2.1 p.2.2
   have : Finite T := Set.finite_range _
   have : FiniteDimensional K E₀.val := E₀.property
-  have := hfin T
+  have : FiniteDimensional K (IntermediateField.adjoin K T) := inferInstance
   let E : IntermediateField K L := E₀.val ⊔ IntermediateField.adjoin K T
   have hle : entryField K ρ ≤ E := (entryField_le_iff ..).mpr fun _ hx ↦ by
     obtain ⟨g, i, j, rfl⟩ := mem_entries_iff.mp hx
@@ -111,8 +108,8 @@ theorem finiteDimensional_entryField_of_countable [TopologicalSpace Γ] [Compact
   exact FiniteDimensional.of_injective (IntermediateField.inclusion hle).toLinearMap
     (IntermediateField.inclusion_injective hle)
 
-/-- **Coefficient-field descent for compact image.** Let `L / K` be an algebraic extension of a
-topological field whose finite intermediate fields are countably many and closed in `L`.
+/-- **Coefficient-field descent for compact image.** Let `L / K` be an algebraic extension, with `L`
+a topological ring, whose finite intermediate fields are countably many and closed in `L`.
 The entries of a `ρ : Γ →* GL ι L` with compact image generate a finite extension of `K`. -/
 theorem finiteDimensional_entryField_of_isCompact [IsTopologicalRing L]
     (hcount : {E : IntermediateField K L | FiniteDimensional K E}.Countable)
