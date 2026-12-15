@@ -71,7 +71,7 @@ public section
 noncomputable section
 
 open MeasureTheory ProbabilityTheory
-open scoped ENNReal RealInnerProductSpace
+open scoped ENNReal
 
 namespace TauCeti.Probability
 
@@ -354,32 +354,6 @@ theorem integral_rankOne_sub_backwardKernel {μ₀ : Measure (EuclideanSpace ℝ
     · have : IsEmpty ι := not_nonempty_iff.1 hι
       simp [sub_eq_zero.2 (Subsingleton.elim _ _)]
 
-/-- The Gaussian likelihood `φ_v(y - m • x)`, as a function of `x`, is a constant multiple of the
-density of `N(m⁻¹ • y, (v / m ^ 2) • 1)`. -/
-private theorem multivariateGaussianPDFReal_sub_smul {m v : ℝ} (hm : m ≠ 0) (hv : 0 < v)
-    (y x : EuclideanSpace ℝ ι) :
-    multivariateGaussianPDFReal 0 (v • 1) (y - m • x) =
-      ((v / m ^ 2) ^ Fintype.card ι / v ^ Fintype.card ι) ^ ((1 : ℝ) / 2) *
-        multivariateGaussianPDFReal (m⁻¹ • y) ((v / m ^ 2) • 1) x := by
-  have hL (z : EuclideanSpace ℝ ι) : (1 : Matrix ι ι ℝ).toEuclideanLin z = z := by simp
-  rw [multivariateGaussianPDFReal_smul, multivariateGaussianPDFReal_smul]
-  simp only [Matrix.det_one, mul_one, inv_one, hL, sub_zero, real_inner_self_eq_norm_sq]
-  have hnorm : ‖y - m • x‖ ^ 2 = m ^ 2 * ‖x - m⁻¹ • y‖ ^ 2 := by
-    rw [show y - m • x = (-m) • (x - m⁻¹ • y) by
-      rw [smul_sub, smul_smul, neg_mul, mul_inv_cancel₀ hm]; module]
-    rw [norm_smul, mul_pow, Real.norm_eq_abs, sq_abs, neg_sq]
-  have hexp : v⁻¹ * (m ^ 2 * ‖x - m⁻¹ • y‖ ^ 2) = (v / m ^ 2)⁻¹ * ‖x - m⁻¹ • y‖ ^ 2 := by
-    field_simp
-  have hconst : ((v / m ^ 2) ^ Fintype.card ι / v ^ Fintype.card ι) ^ ((1 : ℝ) / 2) *
-      ((v / m ^ 2) ^ Fintype.card ι) ^ (-(1 : ℝ) / 2) =
-        (v ^ Fintype.card ι) ^ (-(1 : ℝ) / 2) := by
-    rw [Real.div_rpow (by positivity) (by positivity), div_eq_mul_inv, mul_comm,
-      ← mul_assoc, ← Real.rpow_add (by positivity)]
-    norm_num
-    rw [Real.rpow_neg (by positivity)]
-  rw [hnorm, hexp, ← hconst]
-  ring
-
 /-- **The backward kernel is a tilted Gaussian.** For `c₁ ≠ 0`, `c₂ ≠ 0`, `s₁ ≠ 0` and positive
 transition variance `v = s₂ ^ 2 - (c₂ / c₁) ^ 2 * s₁ ^ 2`, the backward kernel at `y` is the
 Gaussian law `N((c₂ / c₁)⁻¹ • y, (v / (c₂ / c₁) ^ 2) • 1)` tilted by the logarithm of the
@@ -446,9 +420,11 @@ theorem lintegral_lintegral_enorm_sub_smul_sq_backwardKernel
     generalize √(s₂ ^ 2 - (c₂ / c₁) ^ 2 * s₁ ^ 2) = σ
     have hz (z : EuclideanSpace ℝ ι) : ‖x - (c₂ / c₁)⁻¹ • ((c₂ / c₁) • x + σ • z)‖ₑ ^ 2 =
         ENNReal.ofReal ((σ / (c₂ / c₁)) ^ 2) * ‖z‖ₑ ^ 2 := by
-      rw [smul_add, inv_smul_smul₀ hm, sub_add_cancel_left, smul_smul, eNorm_neg, eNorm_smul,
-        mul_pow, ← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _), Real.norm_eq_abs, sq_abs,
-        inv_mul_eq_div]
+      have hvec : x - (c₂ / c₁)⁻¹ • ((c₂ / c₁) • x + σ • z) = -(σ / (c₂ / c₁)) • z := by
+        rw [smul_add, inv_smul_smul₀ hm]
+        module
+      rw [hvec]
+      simp [eNorm_smul, mul_pow, Real.eNorm_eq_ofReal_abs, ← ENNReal.ofReal_pow]
     simp_rw [hz]
     rw [lintegral_const_mul _ (by fun_prop), lintegral_enorm_sq_stdGaussian,
       finrank_euclideanSpace, ← ENNReal.ofReal_natCast, ← ENNReal.ofReal_mul (by positivity),

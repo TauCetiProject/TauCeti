@@ -36,9 +36,9 @@ step of variance `β t / α_t`.
 
 ## Main results
 
-* `TauCeti.Probability.twoTimeLaw_alphaBar`: the two-time law at consecutive levels of the
-  forward chain is the law of two consecutive states.
-* `TauCeti.Probability.forwardMarginal_compProd_backwardKernel`: the exact reverse step
+* `TauCeti.Probability.twoTimeLaw_alphaBar_eq_compProd`: the two-time law at consecutive levels
+  of the forward chain is the law of two consecutive states.
+* `TauCeti.Probability.forwardMarginal_compProd_backwardKernel_eq_map_swap`: the exact reverse step
   disintegrates the law of `(x_t, x_{t-1})` over `q_t`.
 * `TauCeti.Probability.backwardKernel_alphaBar_eq_tilted`: the exact reverse step is a tilted
   Gaussian.
@@ -101,43 +101,50 @@ private theorem alphaBar_levels (hβ : ∀ s, 1 ≤ s → 0 ≤ β s ∧ β s < 
       Real.sq_sqrt (sub_nonneg.2 (alphaBar_le_one hβ' (t - 1))), alphaBar_eq_sub_one_mul (by lia)]
     ring
 
-/-- The marginal of the forward chain at time `t` as the law of the data at the level
-`(√a_t, √(1 - a_t))`, where `a_t = alphaBar β t`. -/
-private theorem forwardMarginal_eq_bind_gaussianKernel (μ₀ : Measure (EuclideanSpace ℝ ι))
-    (hβ : ∀ s, 1 ≤ s → 0 ≤ β s ∧ β s ≤ 1) (t : ℕ) :
-    forwardMarginal μ₀ β t =
-      μ₀.bind (gaussianKernel √(alphaBar β t) (√(1 - alphaBar β t) ^ 2)) := by
-  rw [forwardMarginal_def, noiseKernel_eq_gaussianKernel,
-    Real.sq_sqrt (sub_nonneg.2 (alphaBar_le_one hβ t))]
+/-- The levels of the forward chain at the consecutive times `t - 1` and `t` for a schedule with
+noise levels in `(0, 1)`: in addition to `alphaBar_levels`, the transition variance between them is
+positive. -/
+private theorem alphaBar_levels_of_pos (hβ : ∀ s, 1 ≤ s → 0 < β s ∧ β s < 1) (ht : 1 ≤ t) :
+    √(alphaBar β (t - 1)) ≠ 0 ∧ √(alphaBar β t) ≠ 0 ∧
+      √(alphaBar β t) / √(alphaBar β (t - 1)) = √(1 - β t) ∧
+      √(1 - alphaBar β t) ^ 2 - √(1 - β t) ^ 2 * √(1 - alphaBar β (t - 1)) ^ 2 = β t ∧
+      (√(alphaBar β t) / √(alphaBar β (t - 1))) ^ 2 * √(1 - alphaBar β (t - 1)) ^ 2 <
+        √(1 - alphaBar β t) ^ 2 := by
+  obtain ⟨hc₁, hc₂, hm, hv⟩ := alphaBar_levels (fun s hs ↦ ⟨(hβ s hs).1.le, (hβ s hs).2⟩) ht
+  exact ⟨hc₁, hc₂, hm, hv, by rw [hm, ← sub_pos, hv]; exact (hβ t ht).1⟩
+
+/-- For a schedule with noise levels in `(0, 1)`, the noise scale `√(1 - a_s)` at a time `s ≥ 1`
+is nonzero. -/
+private theorem sqrt_one_sub_alphaBar_ne_zero (hβ : ∀ s, 1 ≤ s → 0 < β s ∧ β s < 1) {s : ℕ}
+    (hs : 1 ≤ s) : √(1 - alphaBar β s) ≠ 0 :=
+  (Real.sqrt_pos.2 (sub_pos.2 (alphaBar_lt_one (fun s hs ↦ ⟨(hβ s hs).1.le, (hβ s hs).2.le⟩) hs
+    (hβ s hs).1))).ne'
 
 /-- The two-time law at the levels of the forward chain at the consecutive times `t - 1` and
 `t` is the law of the states `(x_{t-1}, x_t)`: `x_{t-1}` drawn from the marginal at time
 `t - 1`, followed by one noising step. -/
-theorem twoTimeLaw_alphaBar (μ₀ : Measure (EuclideanSpace ℝ ι))
+theorem twoTimeLaw_alphaBar_eq_compProd (μ₀ : Measure (EuclideanSpace ℝ ι))
     (hβ : ∀ s, 1 ≤ s → 0 ≤ β s ∧ β s < 1) (ht : 1 ≤ t) :
     twoTimeLaw μ₀ √(alphaBar β (t - 1)) √(1 - alphaBar β (t - 1)) √(alphaBar β t)
         √(1 - alphaBar β t) =
       forwardMarginal μ₀ β (t - 1) ⊗ₘ noiseKernel (1 - β t) := by
   obtain ⟨-, -, hm, hv⟩ := alphaBar_levels hβ ht
-  have hβ' (s : ℕ) (hs : 1 ≤ s) : 0 ≤ β s ∧ β s ≤ 1 := ⟨(hβ s hs).1, (hβ s hs).2.le⟩
-  rw [twoTimeLaw_def, hm, hv, forwardMarginal_def, noiseKernel_eq_gaussianKernel,
-    noiseKernel_eq_gaussianKernel, sub_sub_cancel,
-    Real.sq_sqrt (sub_nonneg.2 (alphaBar_le_one hβ' (t - 1)))]
+  rw [twoTimeLaw_def, hm, hv, forwardMarginal_eq_bind_gaussianKernel μ₀
+    (fun s hs ↦ ⟨(hβ s hs).1, (hβ s hs).2.le⟩), noiseKernel_eq_gaussianKernel, sub_sub_cancel]
 
 /-- **The exact reverse step disintegrates the pair law.** Drawing `x_t` from the marginal at
 time `t` and then `x_{t-1}` from the backward kernel between the levels of times `t - 1` and `t`
 gives the law of `(x_t, x_{t-1})` along the forward chain. -/
-theorem forwardMarginal_compProd_backwardKernel (μ₀ : Measure (EuclideanSpace ℝ ι))
+theorem forwardMarginal_compProd_backwardKernel_eq_map_swap (μ₀ : Measure (EuclideanSpace ℝ ι))
     [IsFiniteMeasure μ₀] (hβ : ∀ s, 1 ≤ s → 0 < β s ∧ β s < 1) (ht : 1 ≤ t) :
     forwardMarginal μ₀ β t ⊗ₘ backwardKernel μ₀ √(alphaBar β (t - 1))
         √(1 - alphaBar β (t - 1)) √(alphaBar β t) √(1 - alphaBar β t) =
       (forwardMarginal μ₀ β (t - 1) ⊗ₘ noiseKernel (1 - β t)).map Prod.swap := by
-  have hβ' (s : ℕ) (hs : 1 ≤ s) : 0 ≤ β s ∧ β s < 1 := ⟨(hβ s hs).1.le, (hβ s hs).2⟩
-  have hβ'' (s : ℕ) (hs : 1 ≤ s) : 0 ≤ β s ∧ β s ≤ 1 := ⟨(hβ s hs).1.le, (hβ s hs).2.le⟩
-  obtain ⟨hc₁, -, hm, hv⟩ := alphaBar_levels hβ' ht
-  have h := compProd_backwardKernel_eq_map_swap (μ₀ := μ₀) (s₁ := √(1 - alphaBar β (t - 1)))
-    (s₂ := √(1 - alphaBar β t)) hc₁ (by rw [hm, ← sub_pos, hv]; exact (hβ t ht).1)
-  rwa [twoTimeLaw_alphaBar μ₀ hβ' ht, ← forwardMarginal_eq_bind_gaussianKernel μ₀ hβ''] at h
+  obtain ⟨hc₁, -, -, -, hlt⟩ := alphaBar_levels_of_pos hβ ht
+  have h := compProd_backwardKernel_eq_map_swap (μ₀ := μ₀) hc₁ hlt
+  rwa [twoTimeLaw_alphaBar_eq_compProd μ₀ (fun s hs ↦ ⟨(hβ s hs).1.le, (hβ s hs).2⟩) ht,
+    ← forwardMarginal_eq_bind_gaussianKernel μ₀
+      (fun s hs ↦ ⟨(hβ s hs).1.le, (hβ s hs).2.le⟩)] at h
 
 /-- **The exact reverse step is a tilted Gaussian.** For `t ≥ 2`, the backward kernel between the
 levels of times `t - 1` and `t` at `x` is the Gaussian `N(x / √α_t, (β t / α_t) • 1)`, with
@@ -149,13 +156,9 @@ theorem backwardKernel_alphaBar_eq_tilted (μ₀ : Measure (EuclideanSpace ℝ �
         √(1 - alphaBar β t) x =
       (multivariateGaussian ((√(1 - β t))⁻¹ • x) ((β t / (1 - β t)) • 1)).tilted fun y ↦
         Real.log (smoothedDensity μ₀ √(alphaBar β (t - 1)) √(1 - alphaBar β (t - 1)) y) := by
-  have hβ' (s : ℕ) (hs : 1 ≤ s) : 0 ≤ β s ∧ β s < 1 := ⟨(hβ s hs).1.le, (hβ s hs).2⟩
-  have hβ'' (s : ℕ) (hs : 1 ≤ s) : 0 ≤ β s ∧ β s ≤ 1 := ⟨(hβ s hs).1.le, (hβ s hs).2.le⟩
-  obtain ⟨hc₁, hc₂, hm, hv⟩ := alphaBar_levels hβ' (by lia : 1 ≤ t)
-  have hs₁ : √(1 - alphaBar β (t - 1)) ≠ 0 :=
-    (Real.sqrt_pos.2 (sub_pos.2 (alphaBar_lt_one hβ'' (by lia) (hβ (t - 1) (by lia)).1))).ne'
-  rw [backwardKernel_eq_tilted hc₁ hc₂ hs₁ (by rw [hm, ← sub_pos, hv]; exact (hβ t (by lia)).1),
-    hm, hv, Real.sq_sqrt (sub_nonneg.2 (hβ t (by lia)).2.le)]
+  obtain ⟨hc₁, hc₂, hm, hv, hlt⟩ := alphaBar_levels_of_pos hβ (by lia : 1 ≤ t)
+  rw [backwardKernel_eq_tilted hc₁ hc₂ (sqrt_one_sub_alphaBar_ne_zero hβ (by lia)) hlt, hm, hv,
+    Real.sq_sqrt (sub_nonneg.2 (hβ t (by lia)).2.le)]
 
 /-- **The mean of the exact reverse step.** For `t ≥ 1`, the mean of the backward kernel between
 the levels of times `t - 1` and `t` at `x` is `(1 / √α_t) (x - (β t / √(1 - a_t)) ε*_t(x))`,
@@ -166,13 +169,9 @@ theorem integral_id_backwardKernel_alphaBar (μ₀ : Measure (EuclideanSpace ℝ
     ∫ y, y ∂(backwardKernel μ₀ √(alphaBar β (t - 1)) √(1 - alphaBar β (t - 1))
         √(alphaBar β t) √(1 - alphaBar β t) x) =
       (√(1 - β t))⁻¹ • (x - (β t / √(1 - alphaBar β t)) • scoreNoise μ₀ β t x) := by
-  have hβ' (s : ℕ) (hs : 1 ≤ s) : 0 ≤ β s ∧ β s < 1 := ⟨(hβ s hs).1.le, (hβ s hs).2⟩
-  have hβ'' (s : ℕ) (hs : 1 ≤ s) : 0 ≤ β s ∧ β s ≤ 1 := ⟨(hβ s hs).1.le, (hβ s hs).2.le⟩
-  obtain ⟨hc₁, hc₂, hm, hv⟩ := alphaBar_levels hβ' ht
-  have hs : √(1 - alphaBar β t) ≠ 0 :=
-    (Real.sqrt_pos.2 (sub_pos.2 (alphaBar_lt_one hβ'' ht (hβ t ht).1))).ne'
-  rw [integral_id_backwardKernel hc₁ hc₂ (by rw [hm, ← sub_pos, hv]; exact (hβ t ht).1), hm, hv,
-    scoreNoise_def, smul_smul, mul_neg, neg_smul, sub_neg_eq_add, div_mul_cancel₀ _ hs]
+  obtain ⟨hc₁, hc₂, hm, hv, hlt⟩ := alphaBar_levels_of_pos hβ ht
+  rw [integral_id_backwardKernel hc₁ hc₂ hlt, hm, hv, scoreNoise_def, smul_smul, mul_neg,
+    neg_smul, sub_neg_eq_add, div_mul_cancel₀ _ (sqrt_one_sub_alphaBar_ne_zero hβ ht)]
 
 /-- **The averaged second moment of the exact reverse step.** For `t ≥ 1` and a probability
 measure `μ₀`, the mean squared distance of the backward kernel at `x` to `x / √α_t`, averaged
@@ -185,12 +184,10 @@ theorem lintegral_lintegral_enorm_sub_smul_sq_backwardKernel_alphaBar
         ∂(backwardKernel μ₀ √(alphaBar β (t - 1)) √(1 - alphaBar β (t - 1)) √(alphaBar β t)
           √(1 - alphaBar β t) x) ∂(forwardMarginal μ₀ β t) =
       ENNReal.ofReal (Fintype.card ι * (β t / (1 - β t))) := by
-  have hβ' (s : ℕ) (hs : 1 ≤ s) : 0 ≤ β s ∧ β s < 1 := ⟨(hβ s hs).1.le, (hβ s hs).2⟩
-  have hβ'' (s : ℕ) (hs : 1 ≤ s) : 0 ≤ β s ∧ β s ≤ 1 := ⟨(hβ s hs).1.le, (hβ s hs).2.le⟩
-  obtain ⟨hc₁, hc₂, hm, hv⟩ := alphaBar_levels hβ' ht
-  have h := lintegral_lintegral_enorm_sub_smul_sq_backwardKernel (μ₀ := μ₀) hc₁ hc₂
-    (by rw [hm, ← sub_pos, hv]; exact (hβ t ht).1)
+  obtain ⟨hc₁, hc₂, hm, hv, hlt⟩ := alphaBar_levels_of_pos hβ ht
+  have h := lintegral_lintegral_enorm_sub_smul_sq_backwardKernel (μ₀ := μ₀) hc₁ hc₂ hlt
   rwa [hm, hv, Real.sq_sqrt (sub_nonneg.2 (hβ t ht).2.le), measure_univ, mul_one,
-    ← forwardMarginal_eq_bind_gaussianKernel μ₀ hβ''] at h
+    ← forwardMarginal_eq_bind_gaussianKernel μ₀
+      (fun s hs ↦ ⟨(hβ s hs).1.le, (hβ s hs).2.le⟩)] at h
 
 end TauCeti.Probability

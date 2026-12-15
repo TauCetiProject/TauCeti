@@ -38,6 +38,8 @@ marginals of the path law and for the joint law of the initial and the time-`t` 
 * `TauCeti.Probability.forwardPath_map_eval_zero`: for every `β`, the path law starts from `μ₀`.
 * `TauCeti.Probability.forwardMarginal_succ`: the marginals satisfy the forward recursion.
 * `TauCeti.Probability.forwardMarginal_stdGaussian`: the standard Gaussian law is stationary.
+* `TauCeti.Probability.forwardMarginal_eq_bind_gaussianKernel`: the marginal at time `t` as the
+  law of the data through the Gaussian kernel at the level `(√a_t, √(1 - a_t))`.
 
 ## References
 
@@ -182,6 +184,16 @@ theorem forwardMarginal_stdGaussian {β : ℕ → ℝ} (hβ : ∀ s, 1 ≤ s →
     forwardMarginal (stdGaussian (EuclideanSpace ℝ ι)) β t = stdGaussian (EuclideanSpace ℝ ι) :=
   stdGaussian_bind_noiseKernel (alphaBar_nonneg (fun s hs ↦ (hβ s hs).2) t)
     (alphaBar_le_one hβ t)
+
+/-- For a schedule with noise levels in `[0, 1]`, the marginal of the forward chain at time `t` is
+the law of the data observed through the Gaussian kernel with signal scale `√a_t` and noise scale
+`√(1 - a_t)`, where `a_t = alphaBar β t`. -/
+theorem forwardMarginal_eq_bind_gaussianKernel [DecidableEq ι] (μ₀ : Measure (EuclideanSpace ℝ ι))
+    {β : ℕ → ℝ} (hβ : ∀ s, 1 ≤ s → 0 ≤ β s ∧ β s ≤ 1) (t : ℕ) :
+    forwardMarginal μ₀ β t =
+      μ₀.bind (gaussianKernel √(alphaBar β t) (√(1 - alphaBar β t) ^ 2)) := by
+  rw [forwardMarginal_def, noiseKernel_eq_gaussianKernel,
+    Real.sq_sqrt (sub_nonneg.2 (alphaBar_le_one hβ t))]
 
 /-! ### Marginals of the path law -/
 
