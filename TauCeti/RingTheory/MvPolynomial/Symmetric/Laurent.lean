@@ -7,9 +7,11 @@ module
 
 public import Mathlib.RingTheory.Localization.Basic
 public import Mathlib.RingTheory.MvPolynomial.Symmetric.FundamentalTheorem
+public import TauCeti.Algebra.MvPolynomial.Laurent.Polynomial
 public import TauCeti.RingTheory.Invariant.Localization
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.FundamentalTheorem
 public import TauCeti.RingTheory.MvPolynomial.LocalizationAwayProdX
+public import TauCeti.RingTheory.MvPolynomial.LocalizationRename
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
 
 /-!
@@ -18,7 +20,9 @@ public import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
 Let `S` be a localization of `R[X_σ]` away from the product `∏ i, X i` of all the variables, for
 a finite type `σ`: the ring of Laurent polynomials `R[X_σ^{±1}]`. This product is fixed by every
 permutation of the variables, so renaming the variables extends to `S`
-(`TauCeti.laurentRenameEquiv`). The symmetric Laurent polynomials
+(`TauCeti.laurentRenameEquiv`, a case of `TauCeti.localizationRenameEquiv`). On the Laurent ring
+`TauCeti.LaurentRing R σ` this is the reindexing `TauCeti.LaurentRing.renameEquiv`
+(`TauCeti.laurentRenameEquiv_laurentRing`). The symmetric Laurent polynomials
 `TauCeti.symmetricLaurentSubalgebra σ R S` are the elements fixed by every such permutation.
 
 A Laurent polynomial `x` can be written `x = p / (∏ i, X i) ^ n` with `p` a polynomial. Since
@@ -73,57 +77,31 @@ variable {σ : Type*} [Fintype σ] (R : Type*) [CommSemiring R] (S : Type*) [Com
   [IsLocalization.Away (∏ i, X i : MvPolynomial σ R) S]
 
 /-- A permutation of the variables, extended to the Laurent polynomial ring `S`: the
-localization of `R[X_σ]` away from the product of all the variables. -/
-def laurentRenameEquiv (e : Equiv.Perm σ) : S ≃ₐ[R] S :=
-  IsLocalization.algEquivOfAlgEquiv S S (renameEquiv R e) (map_renameEquiv_powers_prod_X R e)
+localization of `R[X_σ]` away from the product of all the variables. This is
+`TauCeti.localizationRenameEquiv` for the powers of `∏ i, X i`. -/
+abbrev laurentRenameEquiv (e : Equiv.Perm σ) : S ≃ₐ[R] S :=
+  localizationRenameEquiv (Submonoid.powers (∏ i, X i : MvPolynomial σ R)) S
+    (map_renameEquiv_powers_prod_X R) e
 
 variable {R S}
-
-/-- On polynomials, the extended permutation is the renaming of the variables. -/
-@[simp]
-theorem laurentRenameEquiv_algebraMap (e : Equiv.Perm σ) (p : MvPolynomial σ R) :
-    laurentRenameEquiv R S e (algebraMap (MvPolynomial σ R) S p) =
-      algebraMap (MvPolynomial σ R) S (rename e p) :=
-  IsLocalization.algEquivOfAlgEquiv_eq (map_renameEquiv_powers_prod_X R e) p
-
-/-- Two `R`-algebra maps out of the Laurent polynomial ring agree once they agree on
-polynomials. -/
-private theorem algHom_ext_laurent {f g : S →ₐ[R] S}
-    (h : ∀ p : MvPolynomial σ R,
-      f (algebraMap (MvPolynomial σ R) S p) = g (algebraMap (MvPolynomial σ R) S p)) :
-    f = g :=
-  IsLocalization.algHom_ext (Submonoid.powers (∏ i, X i : MvPolynomial σ R)) (AlgHom.ext h)
-
-/-- The identity permutation acts trivially. -/
-@[simp]
-theorem laurentRenameEquiv_one :
-    laurentRenameEquiv R S (1 : Equiv.Perm σ) = AlgEquiv.refl := by
-  apply AlgEquiv.coe_toAlgHom_injective
-  apply algHom_ext_laurent (σ := σ)
-  simp
-
-/-- The action of permutations on Laurent polynomials is multiplicative. -/
-@[simp]
-theorem laurentRenameEquiv_mul (e e' : Equiv.Perm σ) :
-    laurentRenameEquiv R S (e * e') =
-      (laurentRenameEquiv R S e').trans (laurentRenameEquiv R S e) := by
-  apply AlgEquiv.coe_toAlgHom_injective
-  apply algHom_ext_laurent (σ := σ)
-  simp [rename_rename, Equiv.Perm.coe_mul]
-
-/-- The inverse of an extended permutation extends the inverse permutation. -/
-@[simp]
-theorem laurentRenameEquiv_symm (e : Equiv.Perm σ) :
-    (laurentRenameEquiv R S e).symm = laurentRenameEquiv R S e⁻¹ := by
-  ext x
-  rw [AlgEquiv.symm_apply_eq, ← AlgEquiv.trans_apply, ← laurentRenameEquiv_mul]
-  simp
 
 /-- Extended permutations fix the product of all the variables. -/
 theorem laurentRenameEquiv_algebraMap_prod_X (e : Equiv.Perm σ) :
     laurentRenameEquiv R S e (algebraMap (MvPolynomial σ R) S (∏ i, X i)) =
       algebraMap (MvPolynomial σ R) S (∏ i, X i) := by
-  rw [laurentRenameEquiv_algebraMap, isSymmetric_prod_X σ R e]
+  rw [localizationRenameEquiv_algebraMap, isSymmetric_prod_X σ R e]
+
+/-- On the Laurent ring `TauCeti.LaurentRing R σ`, the extended permutation is the reindexing
+`TauCeti.LaurentRing.renameEquiv` of the variables. -/
+theorem laurentRenameEquiv_laurentRing (e : Equiv.Perm σ) :
+    laurentRenameEquiv R (LaurentRing R σ) e = LaurentRing.renameEquiv R e := by
+  apply AlgEquiv.coe_toAlgHom_injective
+  apply IsLocalization.algHom_ext (Submonoid.powers (∏ i, X i : MvPolynomial σ R))
+  refine MvPolynomial.algHom_ext fun i ↦ ?_
+  change laurentRenameEquiv R _ e (algebraMap (MvPolynomial σ R) _ (X i)) =
+    LaurentRing.renameEquiv R e (algebraMap (MvPolynomial σ R) _ (X i))
+  rw [localizationRenameEquiv_algebraMap]
+  simp
 
 variable (σ R S) in
 /-- The symmetric Laurent polynomials: the elements of the Laurent polynomial ring `S` fixed by
@@ -143,7 +121,7 @@ theorem mem_symmetricLaurentSubalgebra {x : S} :
 @[simp]
 theorem algebraMap_mem_symmetricLaurentSubalgebra_iff {p : MvPolynomial σ R} :
     algebraMap (MvPolynomial σ R) S p ∈ symmetricLaurentSubalgebra σ R S ↔ p.IsSymmetric := by
-  simp only [mem_symmetricLaurentSubalgebra, laurentRenameEquiv_algebraMap,
+  simp only [mem_symmetricLaurentSubalgebra, localizationRenameEquiv_algebraMap,
     (algebraMap_injective_of_isLocalizationAway_prod_X S Finset.univ).eq_iff]
   -- `IsSymmetric` is by definition invariance under every renaming by a permutation.
   rfl
@@ -168,7 +146,7 @@ theorem mem_symmetricLaurentSubalgebra_iff_exists {x : S} :
       (S := S)).pow n
     apply hu.mul_left_injective
     have := congrArg (laurentRenameEquiv R S e) hx
-    rwa [map_mul, map_pow, laurentRenameEquiv_algebraMap_prod_X, laurentRenameEquiv_algebraMap,
+    rwa [map_mul, map_pow, laurentRenameEquiv_algebraMap_prod_X, localizationRenameEquiv_algebraMap,
       hp e, ← hx] at this
 
 /-! ### The symmetric Laurent polynomials as a localization -/
@@ -207,7 +185,8 @@ instance isLocalization_symmetricLaurentSubalgebra :
   -- Invariants commute with localization at the invariant element `e_N = ∏ i, X i`.
   refine FixedPoints.isLocalization_of_mem_range_iff (A := MvPolynomial σ R) (S := S)
     (fun e : Equiv.Perm σ ↦ (rename e).toRingHom)
-    (fun e ↦ (laurentRenameEquiv R S e).toRingHom) (fun e p ↦ laurentRenameEquiv_algebraMap e p)
+    (fun e ↦ (laurentRenameEquiv R S e).toRingHom)
+    (fun e p ↦ localizationRenameEquiv_algebraMap _ e p)
     Subtype.val_injective (fun p ↦ ⟨?_, fun hp ↦ ⟨⟨p, hp⟩, rfl⟩⟩) Subtype.val_injective
     (fun x ↦ ⟨?_, fun hx ↦ ⟨⟨x, hx⟩, rfl⟩⟩) fun p ↦ coe_algebraMap_symmetricLaurentSubalgebra p
   · rintro ⟨q, rfl⟩
