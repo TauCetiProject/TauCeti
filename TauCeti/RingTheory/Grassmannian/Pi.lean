@@ -60,6 +60,8 @@ noncomputable def pi (P : ∀ i, G(k i, M i; R)) : G(∑ i, k i, (∀ i, M i); R
       rankAtStalk_pi, finsum_eq_sum_of_fintype]
     simp [rankAtStalk_eq]
 
+/-- The underlying submodule of a finite direct sum of points is the product of their
+submodules. -/
 @[simp]
 theorem toSubmodule_pi (P : ∀ i, G(k i, M i; R)) :
     (pi P).toSubmodule = Submodule.pi Set.univ fun i ↦ (P i).toSubmodule := (rfl)
@@ -94,6 +96,8 @@ noncomputable def piComponent (i : ι) : G(k i, M i; R) where
       (by rw [← Submodule.mapQ_comp]; ext x; simp)
   rankAtStalk_eq := hr i
 
+/-- The underlying submodule of the `i`-th recovered factor is the restriction of the kernel to
+axis `i`. -/
 @[simp]
 theorem toSubmodule_piComponent (i : ι) :
     (piComponent T hs hr i).toSubmodule = T.toSubmodule.comap (LinearMap.single R M i) :=
@@ -155,6 +159,8 @@ theorem mem_piBaseChange_iff {P : ∀ i, G(k i, A ⊗[R] M i; A)}
   simp [toSubmodule_piBaseChange, Submodule.mem_pi, piRight_apply,
     piRightHom_apply_eq_lTensor_proj]
 
+/-- The direct-sum map on test-algebra points is injective: two families have the same
+transported direct sum iff they are equal. -/
 @[simp]
 theorem piBaseChange_inj {P Q : ∀ i, G(k i, A ⊗[R] M i; A)} :
     piBaseChange P = piBaseChange Q ↔ P = Q := by
@@ -187,6 +193,8 @@ noncomputable def piBaseChangeComponent (T : G(∑ i, k i, A ⊗[R] (∀ i, M i)
   let hc := (mem_range_pi_iff _).mp ((mem_range_piBaseChange_iff T).mp h)
   piComponent ((piRight R A A M).grassmannianCongr T) hc.1 hc.2
 
+/-- Taking the direct sum of the factors recovered from a test-algebra point `T` via a proof
+`h` of membership in the direct-sum locus reconstructs `T`. -/
 @[simp]
 theorem piBaseChange_piBaseChangeComponent (T : G(∑ i, k i, A ⊗[R] (∀ i, M i); A))
     (h : T ∈ Set.range (piBaseChange (k := k))) :
@@ -194,6 +202,8 @@ theorem piBaseChange_piBaseChangeComponent (T : G(∑ i, k i, A ⊗[R] (∀ i, M
   simp only [piBaseChangeComponent, piBaseChange, pi_piComponent,
     ← LinearEquiv.grassmannianCongr_symm, Equiv.symm_apply_apply]
 
+/-- Recovering the factors of a direct sum `piBaseChange P` of test-algebra points, given a
+proof `h` of membership in the direct-sum locus, yields `P`. -/
 @[simp]
 theorem piBaseChangeComponent_piBaseChange (P : ∀ i, G(k i, A ⊗[R] M i; A)) (h) :
     piBaseChangeComponent (piBaseChange P) h = P :=
