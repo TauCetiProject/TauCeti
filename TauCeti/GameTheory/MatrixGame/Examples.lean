@@ -40,8 +40,13 @@ theorem iSup_iInf_payoff_matchingPennies :
   have hs : ![1 / 2, 1 / 2] ∈ simplex (Fin 2) := by
     simp only [mem_simplex_iff, Fin.forall_fin_two, Fin.sum_univ_two]
     norm_num
-  rw [iSup_iInf_payoff_eq_payoff _ hs hs] <;> intros <;> simp [payoff_eq_sum, Fin.sum_univ_two]
-  linarith
+  rw [iSup_iInf_payoff_eq_payoff _ hs hs]
+  · simp [payoff_eq_sum, Fin.sum_univ_two]
+  · intro x _
+    simp [payoff_eq_sum, Fin.sum_univ_two]
+  · intro y _
+    simp [payoff_eq_sum, Fin.sum_univ_two]
+    linarith
 
 /-- The game `!![2, 0; 0, 1]` has value `2/3`, attained by both players playing `(1/3, 2/3)`. -/
 theorem iSup_iInf_payoff_diagonal_two_one :

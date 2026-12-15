@@ -35,12 +35,12 @@ and compact, so Sion's theorem `Sion.exists_isSaddlePointOn` gives von Neumann's
 * `Matrix.iSup_iInf_payoff_eq_payoff`, `Matrix.iInf_iSup_payoff_eq_payoff`: this common value,
   the value of the game, is the payoff `payoff M a b` of every mixed Nash equilibrium `(a, b)`.
 
-The names and orientations of `Matrix.payoff`, `Matrix.exists_saddle_point` and
-`Matrix.exists_mixedNash` follow Mathlib pull request 39393, with index types generalized from
-`Fin m` and `Fin n` to arbitrary finite types.
-
 ## References
 
+* J. Scambler, a formalization of von Neumann's minimax theorem for matrix games indexed by
+  `Fin m` and `Fin n`, proposed for Mathlib. The names and orientations of `Matrix.payoff`,
+  `Matrix.exists_saddle_point` and `Matrix.exists_mixedNash` follow it, with the index types
+  generalized to arbitrary finite types.
 * J. von Neumann, *Zur Theorie der Gesellschaftsspiele*, Math. Ann. **100** (1928), 295–320,
   Sections 2 and 3.
 * M. Sion, *On general minimax theorems*, Pacific J. Math. **8** (1958), 171–176.
@@ -71,6 +71,11 @@ theorem payoff_eq_toLinearMap₂' [DecidableEq ι] [DecidableEq κ] (M : Matrix 
     (y : κ → ℝ) :
     M.payoff x y = toLinearMap₂' ℝ M x y :=
   (toLinearMap₂'_apply' M x y).symm
+
+/-- The payoff as the dot product of the row vector `x ᵥ* M` with `y`. -/
+theorem payoff_eq_vecMul_dotProduct (M : Matrix ι κ ℝ) (x : ι → ℝ) (y : κ → ℝ) :
+    M.payoff x y = (x ᵥ* M) ⬝ᵥ y :=
+  dotProduct_mulVec x M y
 
 /-- The payoff as the expected value `∑ i, ∑ j, x i * M i j * y j`. -/
 theorem payoff_eq_sum (M : Matrix ι κ ℝ) (x : ι → ℝ) (y : κ → ℝ) :
@@ -114,6 +119,44 @@ theorem payoff_smul_left (M : Matrix ι κ ℝ) (c : ℝ) (x : ι → ℝ) (y : 
 theorem payoff_smul_right (M : Matrix ι κ ℝ) (c : ℝ) (x : ι → ℝ) (y : κ → ℝ) :
     M.payoff x (c • y) = c * M.payoff x y := by
   simp only [payoff_def, mulVec_smul, dotProduct_smul, smul_eq_mul]
+
+@[simp]
+theorem payoff_zero_left (M : Matrix ι κ ℝ) (y : κ → ℝ) : M.payoff 0 y = 0 :=
+  zero_dotProduct _
+
+@[simp]
+theorem payoff_zero_right (M : Matrix ι κ ℝ) (x : ι → ℝ) : M.payoff x 0 = 0 := by
+  rw [payoff_def, mulVec_zero, dotProduct_zero]
+
+@[simp]
+theorem payoff_neg_left (M : Matrix ι κ ℝ) (x : ι → ℝ) (y : κ → ℝ) :
+    M.payoff (-x) y = -M.payoff x y :=
+  neg_dotProduct _ _
+
+@[simp]
+theorem payoff_neg_right (M : Matrix ι κ ℝ) (x : ι → ℝ) (y : κ → ℝ) :
+    M.payoff x (-y) = -M.payoff x y := by
+  rw [payoff_def, payoff_def, mulVec_neg, dotProduct_neg]
+
+@[simp]
+theorem payoff_sub_left (M : Matrix ι κ ℝ) (x x' : ι → ℝ) (y : κ → ℝ) :
+    M.payoff (x - x') y = M.payoff x y - M.payoff x' y :=
+  sub_dotProduct _ _ _
+
+@[simp]
+theorem payoff_sub_right (M : Matrix ι κ ℝ) (x : ι → ℝ) (y y' : κ → ℝ) :
+    M.payoff x (y - y') = M.payoff x y - M.payoff x y' := by
+  rw [payoff_def, payoff_def, payoff_def, mulVec_sub, dotProduct_sub]
+
+@[simp]
+theorem payoff_sum_left {α : Type*} (M : Matrix ι κ ℝ) (s : Finset α) (x : α → ι → ℝ)
+    (y : κ → ℝ) : M.payoff (∑ a ∈ s, x a) y = ∑ a ∈ s, M.payoff (x a) y :=
+  sum_dotProduct _ _ _
+
+@[simp]
+theorem payoff_sum_right {α : Type*} (M : Matrix ι κ ℝ) (x : ι → ℝ) (s : Finset α)
+    (y : α → κ → ℝ) : M.payoff x (∑ a ∈ s, y a) = ∑ a ∈ s, M.payoff x (y a) := by
+  simp only [payoff_def, mulVec_sum, dotProduct_sum]
 
 /-- The payoff is jointly continuous in the two strategies. -/
 @[fun_prop]
@@ -198,11 +241,9 @@ theorem iSup_iInf_payoff_eq (M : Matrix ι κ ℝ) :
       ⨅ y : simplex κ, ⨆ x : simplex ι, M.payoff x y := by
   -- Without actions, the simplex is empty and both sides are `0`.
   rcases isEmpty_or_nonempty ι with hι | hι
-  · have : IsEmpty (simplex ι) := ⟨fun x ↦ (nonempty_of_mem_simplex x.property).elim hι.false⟩
-    simp only [Real.iSup_of_isEmpty, Real.iInf_const_zero]
+  · simp only [Real.iSup_of_isEmpty, Real.iInf_const_zero]
   rcases isEmpty_or_nonempty κ with hκ | hκ
-  · have : IsEmpty (simplex κ) := ⟨fun y ↦ (nonempty_of_mem_simplex y.property).elim hκ.false⟩
-    simp only [Real.iInf_of_isEmpty, Real.iSup_const_zero]
+  · simp only [Real.iInf_of_isEmpty, Real.iSup_const_zero]
   obtain ⟨a, ha, b, hb, hab, hba⟩ := M.exists_mixedNash
   rw [M.iSup_iInf_payoff_eq_payoff ha hb hab hba, M.iInf_iSup_payoff_eq_payoff ha hb hab hba]
 

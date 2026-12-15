@@ -147,4 +147,8 @@ theorem nonempty_of_mem_simplex {p : ι → ℝ} (hp : p ∈ simplex ι) : Nonem
   rw [simplex_def] at hp
   exact (Set.mem_range.1 hp).choose.nonempty
 
+/-- There is no mixed strategy without actions. -/
+instance isEmpty_simplex [IsEmpty ι] : IsEmpty (simplex ι) :=
+  ⟨fun p ↦ (nonempty_of_mem_simplex p.property).elim IsEmpty.false⟩
+
 end TauCeti
