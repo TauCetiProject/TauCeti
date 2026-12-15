@@ -38,15 +38,21 @@ consequences.
 The file then turns to the largest constituent of `300_x`. Through `A ↦ B(A ·, ·)` the symmetric
 bilinear forms on `ℚ²⁴` are the endomorphisms self-adjoint for `B`, on which `H` acts by
 conjugation. Those annihilating `v` are the symmetric forms on `v^⊥`, and those of trace zero
-among them make up a space `T(v)`, classically of dimension `275 = 23 · 24 / 2 - 1`.
+among them make up a space `T(v)`, of dimension `275 = 23 · 24 / 2 - 1`.
 
 * The space `T(v)` is not zero and `H` acts irreducibly on it: a subspace of `T(v)` preserved by
   conjugation with `H` is `0` or `T(v)`. This is the constituent `275` of the restriction of
   `300_x` to `H` in Lemma 2.1 of Höhn and Seysen.
-
-The dimension of `T(v)` is not computed here, and the decomposition of the self-adjoint
-endomorphisms into the span of `1` and `B(·, v) v`, the endomorphisms `B(·, v) w + B(·, w) v`
-with `w` in `v^⊥`, and `T(v)` is not stated.
+* The self-adjoint endomorphisms have dimension `300`, the orthogonal complement `v^⊥` has
+  dimension `23`, and `T(v)` has dimension `275`. Every self-adjoint endomorphism is in exactly
+  one way a sum `a + b B(v, ·) v + (B(v, ·) w + B(w, ·) v) + T` with `a` and `b` rational, `w`
+  in `v^⊥` and `T` in `T(v)`, and conjugation by an isometry `g` fixing `v` carries this sum to
+  the sum with the same `a` and `b`, with `g w` and with the conjugate of `T`
+  (`LinearMap.BilinForm.prodEquivSelfAdjointSubmodule` and
+  `LinearMap.IsOrthogonal.conj_coe_prodEquivSelfAdjointSubmodule_apply`, which are stated for
+  a general symmetric form and a vector that is not isotropic). So the restriction of `300_x`
+  to `H` is the sum of two trivial constituents, of `v^⊥` and of `T(v)`, of dimensions `1`, `1`,
+  `23` and `275`, as in Lemma 2.1 of Höhn and Seysen.
 
 The stabilizer is not introduced as a subgroup: the statements quantify over the isometries `g`
 of `Λ` with `g v = v`. Its identification with the model `TauCeti.Sporadic.Co2` is not proved
@@ -108,6 +114,10 @@ are opposite.
 * `TauCeti.Sporadic.Co0.eq_bot_or_eq_tracelessSelfAdjointSubmodule_of_forall_conj_mem`: the
   stabilizer of a minimal vector acts irreducibly on them.
 * `TauCeti.Sporadic.Co0.tracelessSelfAdjointSubmodule_ne_bot`: they are not all zero.
+* `TauCeti.Sporadic.Co0.finrank_selfAdjointSubmodule`,
+  `TauCeti.Sporadic.Co0.finrank_orthogonal_span_singleton` and
+  `TauCeti.Sporadic.Co0.finrank_tracelessSelfAdjointSubmodule`: the dimensions `300`, `23` and
+  `275`.
 
 ## References
 
@@ -1150,6 +1160,35 @@ theorem tracelessSelfAdjointSubmodule_ne_bot {v : leechLattice}
     leechLattice.form.tracelessSelfAdjointSubmodule (v : Fin 24 → ℚ) ≠ ⊥ := by
   obtain ⟨L, hLT, hL0, -⟩ := exists_ne_zero_forall_mem hv
   exact (Submodule.ne_bot_iff _).mpr ⟨L, hLT, hL0⟩
+
+/-! ### The dimensions of the constituents of the symmetric square -/
+
+/-- The endomorphisms of the ambient space of the Leech lattice that are self-adjoint for its
+form make up a space of dimension `300 = 24 · 25 / 2`: the symmetric square of the ambient
+space, the representation `300_x` of Höhn and Seysen. -/
+theorem finrank_selfAdjointSubmodule :
+    Module.finrank ℚ leechLattice.form.selfAdjointSubmodule = 300 := by
+  rw [LinearMap.BilinForm.finrank_selfAdjointSubmodule leechLattice.isSymm
+    leechLattice.form_nondegenerate, Module.finrank_fin_fun]
+
+/-- The orthogonal complement of a nonzero vector of the ambient space of the Leech lattice has
+dimension `23`. -/
+theorem finrank_orthogonal_span_singleton {v : Fin 24 → ℚ} (hv : v ≠ 0) :
+    Module.finrank ℚ (leechLattice.form.orthogonal (ℚ ∙ v)) = 23 := by
+  rw [LinearMap.BilinForm.finrank_orthogonal leechLattice.form_nondegenerate,
+    finrank_span_singleton hv, Module.finrank_fin_fun]
+
+/-- **The dimension of the traceless symmetric square of the complement of a vector.** For a
+nonzero vector `v` of the ambient space of the Leech lattice, the traceless self-adjoint
+endomorphisms annihilating `v` make up a space of dimension `275 = 300 - 25`. For a minimal
+vector `v` this space is the constituent `275` of the restriction of `300_x` to the stabilizer
+of `v`, in Lemma 2.1 of Höhn and Seysen. -/
+theorem finrank_tracelessSelfAdjointSubmodule {v : Fin 24 → ℚ} (hv : v ≠ 0) :
+    Module.finrank ℚ (leechLattice.form.tracelessSelfAdjointSubmodule v) = 275 := by
+  rw [LinearMap.BilinForm.finrank_tracelessSelfAdjointSubmodule leechLattice.isSymm
+    leechLattice.form_nondegenerate
+    (leechLattice.isPosDef_iff.mp isPosDef_leechLattice v hv).ne' (by simp),
+    Module.finrank_fin_fun]
 
 end Co0
 
