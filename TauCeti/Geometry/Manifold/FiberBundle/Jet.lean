@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.FiberBundle.Core
 public import TauCeti.Geometry.Manifold.VectorBundle.FirstJet.Basic
 import TauCeti.Geometry.Manifold.ContMDiff.Prod
 import TauCeti.Geometry.Manifold.FiberBundle.CoordChange
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 
 /-!
 # The bundle of `r`-jets of a fibre bundle
@@ -57,8 +58,10 @@ When `V` is a vector bundle, its transition functions are fibre-linear and the t
   in the preferred trivialization (`TauCeti.FiberJetBundle.valueL_jet`), and truncation sends
   `jʳs(x)` to `jʳ's(x)` (`TauCeti.FiberJetBundle.truncate_jet`).
 * `TauCeti.FiberJetBundle.truncate`: the truncation `JʳV → Jʳ'V`, read in every chart as the
-  truncation of symmetric jets (`TauCeti.FiberJetBundle.trivializationAt_truncate`). Truncations
-  compose (`TauCeti.FiberJetBundle.truncate_truncate`).
+  truncation of symmetric jets (`TauCeti.FiberJetBundle.trivializationAt_truncate`). It is onto in
+  every fibre (`TauCeti.FiberJetBundle.truncate_surjective`), a `C^n` map of total spaces for
+  every `n` (`TauCeti.FiberJetBundle.contMDiff_totalSpace_truncate`), and truncations compose
+  (`TauCeti.FiberJetBundle.truncate_truncate`).
 
 ## Implementation notes
 
@@ -552,6 +555,23 @@ theorem trivializationAt_truncate (hr : r' ≤ r) (i x : M) (A : FiberJetBundle 
   (trivializationAt_mk_snd i x (truncate hr x A)).trans
     ((truncate_coordChange hr x i x A).symm.trans
       (congrArg (SymmetricJet.truncate 𝕜 E F hr) (trivializationAt_mk_snd i x A).symm))
+
+/-- **Truncation is onto** in every fibre: every `r'`-jet at `x` is the truncation of an `r`-jet
+at `x`. -/
+theorem truncate_surjective (hr : r' ≤ r) (x : M) :
+    Function.Surjective (truncate (I := I) (F := F) (V := V) hr x) :=
+  SymmetricJet.truncate_surjective hr
+
+/-- **The truncation `JʳV → Jʳ'V` is smooth**: it is a `C^n` map of total spaces for every `n`,
+since in the preferred trivializations at any point it is the constant map
+`SymmetricJet.truncate`. -/
+theorem contMDiff_totalSpace_truncate {n : ℕ∞ω} (hr : r' ≤ r) :
+    ContMDiff (I.prod 𝓘(𝕜, SymmetricJet 𝕜 E F r)) (I.prod 𝓘(𝕜, SymmetricJet 𝕜 E F r')) n
+      (fun p : TotalSpace (SymmetricJet 𝕜 E F r) (FiberJetBundle I F V r) ↦
+        TotalSpace.mk' (SymmetricJet 𝕜 E F r') (E := FiberJetBundle I F V r') p.proj
+          (truncate hr p.proj p.snd)) :=
+  contMDiff_bundleMap_of_constant_coordinates (fun x ↦ truncate hr x)
+    (SymmetricJet.truncate 𝕜 E F hr) fun a x _ A ↦ trivializationAt_truncate hr a x A
 
 /-- **Truncation of jets of sections.** The truncation of the `r`-jet of a section is its
 `r'`-jet. -/
