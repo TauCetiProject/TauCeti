@@ -515,9 +515,9 @@ lemma wangSub_comp_indProj (M : TimesBNat C ⥤ AddCommGrpCat.{w}) :
       _ = ((proj C).whiskerLeft (actionOne M - 𝟙 (incl C ⋙ M))).app p
             ((indProj (incl C ⋙ M)).app p (Finsupp.single k x)) := by
           rw [indProj_app_single]
-          -- The right side is `(γ - 𝟙) x` at `p.fst`: whiskering, differences of natural
-          -- transformations and identities act componentwise and pointwise by definition.
-          rfl
+          simp only [Functor.comp_obj, Prod.fst_obj, Prod.sectL_obj, Functor.whiskerLeft_app,
+            NatTrans.app_sub, actionOne_app, NatTrans.id_app, AddCommGrpCat.hom_sub,
+            AddCommGrpCat.hom_id, AddMonoidHom.sub_apply, AddMonoidHom.id_apply]
 
 /-- A map `φ : M ⟶ proj C ⋙ N` into a functor on which `ℕ` acts trivially factors the second map
 of the Wang sequence through the projection `indProj`: both sides send `single k x` to `φ x`. -/
@@ -533,8 +533,8 @@ lemma wangPow_comp {M : TimesBNat C ⥤ AddCommGrpCat.{w}} {N : C ⥤ AddCommGrp
       _ = ((proj C).whiskerLeft ((incl C).whiskerLeft φ)).app p
             ((indProj (incl C ⋙ M)).app p (Finsupp.single k x)) := by
           rw [indProj_app_single, N.map_id]
-          -- `𝟙` acts as the identity and whiskering acts componentwise, by definition.
-          rfl
+          simp only [Functor.whiskerLeft_app, Prod.fst_obj, Prod.sectL_obj, AddCommGrpCat.hom_id,
+            AddMonoidHom.id_apply]
 
 /-- The Wang short complex `ind (incl ⋙ M) ⟶ ind (incl ⋙ M) ⟶ M`. -/
 noncomputable abbrev wangComplex (M : TimesBNat C ⥤ AddCommGrpCat.{w}) :
