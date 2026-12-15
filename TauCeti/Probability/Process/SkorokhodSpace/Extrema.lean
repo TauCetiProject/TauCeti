@@ -13,6 +13,7 @@ import TauCeti.Probability.Process.SkorokhodSpace.Evaluation
 import TauCeti.Probability.Process.SkorokhodSpace.LogConvergence
 import TauCeti.Probability.Process.SkorokhodSpace.LogSlope.Limit
 import TauCeti.Topology.Order.Cadlag
+import TauCeti.Topology.Order.LeftRightLim
 import Mathlib.Order.Interval.Set.OrderIso
 
 /-!
@@ -77,30 +78,6 @@ private noncomputable def timeChange (x : Cadlag E) (c : ℝ≥0 ≃o ℝ≥0) :
 
 end TimeChange
 
-section LeftLimit
-
-variable [TopologicalSpace E] [R1Space E]
-
-/-- The left limits of a path and its time change correspond up to inseparability. -/
-private theorem inseparable_leftLim_timeChange (x : Cadlag E) (c : ℝ≥0 ≃o ℝ≥0)
-    (t : ℝ≥0) : Inseparable (leftLim (timeChange x c) t) (leftLim x (c t)) := by
-  rcases eq_or_neBot (𝓝[<] t) with ht | ht
-  · have ht0 : t = 0 := by
-      rcases nhdsLT_eq_bot_iff.1 ht with hbot | ⟨b, hb⟩
-      · exact isBot_iff_eq_bot.1 hbot
-      · exact (not_covBy_of_denselyOrdered hb).elim
-    subst t
-    have hc0 : c 0 = 0 := by simpa only [bot_eq_zero'] using c.map_bot
-    rw [leftLim_eq_of_isBot isBot_zero, timeChange_apply, hc0,
-      leftLim_eq_of_isBot isBot_zero]
-  · apply tendsto_nhds_unique_inseparable
-      ((timeChange x c).isCadlag.tendsto_nhdsLT_leftLim t)
-    have hcomp := (x.isCadlag.tendsto_nhdsLT_leftLim (c t)).comp
-      (c.continuous.continuousWithinAt.tendsto_nhdsWithin c.strictMono.mapsTo_Iio)
-    exact hcomp.congr fun s ↦ (timeChange_apply x c s).symm
-
-end LeftLimit
-
 section Jump
 
 variable [PseudoMetricSpace E]
@@ -108,9 +85,9 @@ variable [PseudoMetricSpace E]
 /-- Time change transports the jump at `t` to the jump at `c t`. -/
 private theorem jumpSize_timeChange (x : Cadlag E) (c : ℝ≥0 ≃o ℝ≥0) (t : ℝ≥0) :
     (timeChange x c).jumpSize t = x.jumpSize (c t) := by
-  rw [jumpSize_eq_dist, jumpSize_eq_dist, timeChange_apply]
-  exact ((inseparable_leftLim_timeChange x c t).map
-    (continuous_id.dist continuous_const)).eq
+  have hfun : (timeChange x c : ℝ≥0 → E) = x ∘ c := funext (timeChange_apply x c)
+  rw [jumpSize_eq_dist, jumpSize_eq_dist, timeChange_apply, hfun,
+    OrderIso.leftLim_comp]
 
 /-- The largest jump of a time-changed path up to `c⁻¹ T` is the largest jump up to `T`. -/
 private theorem maxJump_timeChange (x : Cadlag E) (c : ℝ≥0 ≃o ℝ≥0) (T : ℝ≥0) :
