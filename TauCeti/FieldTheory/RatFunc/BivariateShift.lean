@@ -184,11 +184,15 @@ variable {K : Type*} [CommRing K] [IsDomain K]
 noncomputable def shift (s t : ℤ) : RatFunc₂ K →ₐ[K] RatFunc₂ K :=
   IsFractionRing.liftAlgHom (polyShift_injective s t)
 
+/-- The defining formula of `shift`. -/
+theorem shift_def (s t : ℤ) :
+    shift (K := K) s t = IsFractionRing.liftAlgHom (polyShift_injective s t) := (rfl)
+
 /-- The shift of rational functions extends the shift of polynomials. -/
 @[simp]
 theorem shift_algebraMap (s t : ℤ) (P : MvPolynomial (Fin 2) K) :
     shift s t (algebraMap _ (RatFunc₂ K) P) = algebraMap _ (RatFunc₂ K) (polyShift s t P) := by
-  rw [shift, IsFractionRing.coe_liftAlgHom, IsFractionRing.lift_algebraMap,
+  rw [shift_def, IsFractionRing.coe_liftAlgHom, IsFractionRing.lift_algebraMap,
     AlgHom.toRingHom_eq_coe, RingHom.coe_coe, AlgHom.comp_apply, IsScalarTower.coe_toAlgHom']
 
 /-- Shifts of rational functions compose additively. -/
