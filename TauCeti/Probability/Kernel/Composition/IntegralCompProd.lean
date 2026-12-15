@@ -23,7 +23,7 @@ in the fibres of a kernel whose measures give bounded mass to a set `V`.
 * `MeasureTheory.Integrable.integral_measure_compProd`: if `f : α × β → E` is integrable with
   respect to `μ ⊗ₘ κ`, then `a ↦ ∫ b, f (a, b) ∂κ a` is integrable with respect to `μ`.
 * `MeasureTheory.Measure.lintegral_eNorm_integral_kernel_sq_le`: **Cauchy–Schwarz in the fibres**;
-  if `κ a V ≤ M` and `f (a, b) = 0` for `b ∉ V` almost everywhere, then
+  if `‖f‖²` is measurable, `κ a V ≤ M` and `f (a, b) = 0` for `b ∉ V` almost everywhere, then
   `∫ ‖∫ f (a, b) dκ_a(b)‖² dμ(a) ≤ M · ∫ ‖f‖² d(μ ⊗ₘ κ)`.
 * `MeasureTheory.Measure.eNorm_integral_prod_compProd_sq_le`: Cauchy–Schwarz in the first of
   three variables `(y, a, b)` against `(ν × μ) ⊗ₘ η`, for `f` vanishing a.e. unless `y ∈ S`.
@@ -68,15 +68,15 @@ variable {α β E : Type*} [MeasurableSpace α] [MeasurableSpace β] [NormedAddC
   [NormedSpace ℝ E] {μ : Measure α} [SFinite μ] {κ : Kernel α β} [IsSFiniteKernel κ]
   {V : Set β} {M : ℝ≥0∞}
 
-/-- **Cauchy–Schwarz in the fibres** of a kernel. If almost every measure `κ a` gives mass at most
-`M` to `V` and `f (a, b) = 0` for almost every `(a, b)` with `b ∉ V`, then integrating over the
-fibres multiplies the square norm by at most `M`:
+/-- **Cauchy–Schwarz in the fibres** of a kernel. Let `‖f‖²` be measurable. If almost every
+measure `κ a` gives mass at most `M` to `V` and `f (a, b) = 0` for almost every `(a, b)` with
+`b ∉ V`, then integrating over the fibres multiplies the square norm by at most `M`:
 `∫ ‖∫ f (a, b) dκ_a(b)‖² dμ(a) ≤ M · ∫ ‖f‖² d(μ ⊗ₘ κ)`. -/
-theorem lintegral_eNorm_integral_kernel_sq_le {f : α × β → E} (hf : StronglyMeasurable f)
-    (hfV : ∀ᵐ p ∂μ ⊗ₘ κ, p.2 ∉ V → f p = 0) (hκ : ∀ᵐ a ∂μ, κ a V ≤ M) :
+theorem lintegral_eNorm_integral_kernel_sq_le {f : α × β → E}
+    (hf : Measurable fun p ↦ ‖f p‖ₑ ^ 2) (hfV : ∀ᵐ p ∂μ ⊗ₘ κ, p.2 ∉ V → f p = 0)
+    (hκ : ∀ᵐ a ∂μ, κ a V ≤ M) :
     ∫⁻ a, ‖∫ b, f (a, b) ∂κ a‖ₑ ^ 2 ∂μ ≤ M * ∫⁻ p, ‖f p‖ₑ ^ 2 ∂μ ⊗ₘ κ := by
-  have hm : Measurable fun p ↦ ‖f p‖ₑ ^ 2 := hf.eNorm.pow_const 2
-  rw [Measure.lintegral_compProd hm, ← lintegral_const_mul M hm.lintegral_kernel_prod_right']
+  rw [Measure.lintegral_compProd hf, ← lintegral_const_mul M hf.lintegral_kernel_prod_right']
   refine lintegral_mono_ae ?_
   filter_upwards [hκ, Measure.ae_ae_of_ae_compProd hfV] with a hκa hfa
   calc ‖∫ b, f (a, b) ∂κ a‖ₑ ^ 2 ≤ κ a V * ∫⁻ b in V, ‖f (a, b)‖ₑ ^ 2 ∂κ a :=

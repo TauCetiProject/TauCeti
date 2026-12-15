@@ -40,9 +40,9 @@ kernel masses of the vertical sections.
   composition-product to `s ×ˢ univ`.
 * `MeasureTheory.Measure.map_fst_restrict_compProd_eq_withDensity` — restricting `μ ⊗ₘ κ` to `A`
   and projecting onto the first coordinate gives `μ.withDensity (fun x ↦ κ x (Prod.mk x ⁻¹' A))`.
-* `MeasureTheory.Measure.setLIntegral_compProd_comp_fst_le` — if `κ a V ≤ M` for almost every
-  `a ∈ s`, the integral of `F (p.1)` over `s ×ˢ V` against `μ ⊗ₘ κ` is at most `M` times that of
-  `F` over `s`.
+* `MeasureTheory.Measure.setLIntegral_compProd_comp_fst_le` — for measurable sets `s` and `V` and
+  a measurable `F : W → ℝ≥0∞`, if `κ a V ≤ M` for almost every `a ∈ s`, the integral of `F (p.1)`
+  over `s ×ˢ V` against `μ ⊗ₘ κ` is at most `M` times that of `F` over `s`.
 * `MeasureTheory.Measure.quasiMeasurePreserving_fst_compProd` — `Prod.fst` is quasi-measure
   preserving from `μ ⊗ₘ κ` to `μ` without finiteness or Markov hypotheses.
 * `MeasureTheory.Measure.fst_compProd_of_ae_apply_univ` — the first marginal of `μ ⊗ₘ κ` is `μ`
@@ -267,9 +267,9 @@ theorem ae_compProd_of_ae_eq_dirac [MeasurableSingletonClass Z]
   filter_upwards [h, (quasiMeasurePreserving_fst_compProd μ κ).ae hκ] with x hx hκx
   exact hx _ (Set.mem_range_self x.1) (by simp [hκx])
 
-/-- If almost every measure `κ a` with `a ∈ s` gives mass at most `M` to `V`, the integral of a
-function of the first variable over `s ×ˢ V` against `μ ⊗ₘ κ` is at most `M` times its integral
-over `s`. -/
+/-- Let `s` and `V` be measurable sets and `F` a measurable `ℝ≥0∞`-valued function of the first
+variable. If almost every measure `κ a` with `a ∈ s` gives mass at most `M` to `V`, the integral of
+`F (p.1)` over `s ×ˢ V` against `μ ⊗ₘ κ` is at most `M` times the integral of `F` over `s`. -/
 theorem setLIntegral_compProd_comp_fst_le {μ : Measure W} [SFinite μ] {κ : Kernel W Z}
     [IsSFiniteKernel κ] {s : Set W} {V : Set Z} {M : ℝ≥0∞} {F : W → ℝ≥0∞} (hs : MeasurableSet s)
     (hV : MeasurableSet V) (hκ : ∀ᵐ a ∂μ, a ∈ s → κ a V ≤ M) (hF : Measurable F) :

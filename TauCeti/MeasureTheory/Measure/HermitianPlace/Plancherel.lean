@@ -61,7 +61,8 @@ vanishing off `S`. Plancherel's inequality is the case of the identity matrix an
   in `w` for the integral of `g(y, w, z)` over the fibre `z ∼ ζ(y, w)` of a kernel, after the
   Cauchy–Schwarz inequality in `z`.
 * `TauCeti.HermitianPlace.measurable_lintegral_eNorm_integral_kernel`: measurability of the square
-  norm of these partial transforms in the frequency `w'` and a parameter.
+  norm of these partial transforms in the frequency `w'` and a parameter, for a jointly measurable
+  integrand.
 * `TauCeti.HermitianPlace.eNorm_integral_sq_le_of_measurePreserving`: the Cauchy–Schwarz
   inequality in the first variable of `(μ × dw) ⊗ ζ` for the kernel `ψ(ξ · v*Jy)`, when `v*Jy`
   splits along a measure-preserving chart.
@@ -379,27 +380,24 @@ theorem lintegral_lintegral_eNorm_integral_sq_le (η : Aˣ) {Y : Type*} [Measura
   by_cases hy : Integrable fun w ↦ g (y, w)
   · exact P.lintegral_enorm_integral_sq_le η hy
   -- A fibre that is not integrable has transform `0`, as `|ψ| = 1`.
-  have h0 (v : ι → A) : ∫ w, (P.ψ (η * (star v ⬝ᵥ w)) : ℂ) * g (y, w) = 0 := by
-    refine integral_undef fun hi ↦ hy ?_
-    refine (hi.bdd_mul (c := 1) (f := fun w ↦ conj (P.ψ (η * (star v ⬝ᵥ w)) : ℂ))
-      (Complex.continuous_conj.measurable.comp (hψ.comp (f := fun w ↦ ((v, y), w))
-        (by fun_prop))).aestronglyMeasurable (.of_forall fun _ ↦ by simp)).congr
-      (.of_forall fun w ↦ ?_)
-    beta_reduce
-    rw [← mul_assoc, ← Circle.coe_inv_eq_conj, ← Circle.coe_mul, inv_mul_cancel, Circle.coe_one,
-      one_mul]
+  have h0 (v : ι → A) : ∫ w, (P.ψ (η * (star v ⬝ᵥ w)) : ℂ) * g (y, w) = 0 :=
+    integral_undef fun hi ↦ hy <| hi.congr'
+      (hg.comp (measurable_prodMk_left (x := y))).aestronglyMeasurable
+      (.of_forall fun w ↦ by simp)
   simp [h0]
 
 /-! ### Partial transforms of integrals over the fibres of a kernel -/
 
-omit [ContinuousStar A] [BorelSpace A] in
+omit [ContinuousStar A] [SecondCountableTopology A] [BorelSpace A]
+  [(volume : Measure A).IsAddHaarMeasure] in
 /-- **Cauchy–Schwarz in the first of three variables** for the kernel `ψ(ξ · v*Jy)`. Let `x` carry
 `(μ × dw) ⊗ ζ` to `ρ`, let `φ(x(y, w, z))` vanish almost everywhere unless `y ∈ S`, and let
 `v*Jx(y, w, z) = b(y) + w'*w + a(y, w, z)`. The square of `|∫ ψ(ξ · v*Jy) φ(y) dρ(y)|` is at most
 `μ(S)` times the square norm in `y` of the partial transform at `w'` of the integral of
 `ψ(ξ a) φ(x)` over `z`. -/
-theorem eNorm_integral_sq_le_of_measurePreserving {κ : Type*} [Fintype κ] {Y Z : Type*}
-    [MeasurableSpace Y] [MeasurableSpace Z] {μ : Measure Y} [SFinite μ]
+theorem eNorm_integral_sq_le_of_measurePreserving [SFinite (volume : Measure (ι → A))]
+    {κ : Type*} [Fintype κ] {Y Z : Type*} [MeasurableSpace Y] [MeasurableSpace Z]
+    {μ : Measure Y} [SFinite μ]
     {ζ : Kernel (Y × (ι → A)) Z} [IsSFiniteKernel ζ] {ρ : Measure (κ → A)}
     {x : (Y × (ι → A)) × Z → κ → A}
     (h_chart : MeasurePreserving x ((μ.prod volume) ⊗ₘ ζ) ρ) {φ : (κ → A) → ℂ} {S : Set Y}
@@ -419,18 +417,21 @@ theorem eNorm_integral_sq_le_of_measurePreserving {κ : Type*} [Fintype κ] {Y Z
   simp only [h_phase, mul_add, AddChar.map_add_eq_mul, Circle.coe_mul, mul_assoc,
     integral_const_mul, eNorm_mul, Circle.eNorm_coe, one_mul, le_refl]
 
-/-- The square norm in `y` of the partial transform at `w'` of the integral over `z` of `F y'` is
-measurable in `(y', w')`. -/
-theorem measurable_lintegral_eNorm_integral_kernel {Y Y' Z : Type*} [MeasurableSpace Y]
-    [MeasurableSpace Y'] [MeasurableSpace Z] {μ : Measure Y} [SFinite μ]
+omit [(volume : Measure A).IsAddHaarMeasure] in
+/-- If `(y', p) ↦ F y' p` is jointly measurable, the square norm in `y` of the partial transform at
+`w'` of the integral over `z` of `F y'` is measurable in `(y', w')`. -/
+theorem measurable_lintegral_eNorm_integral_kernel [SFinite (volume : Measure (ι → A))]
+    {Y Y' Z : Type*} [MeasurableSpace Y] [MeasurableSpace Y'] [MeasurableSpace Z]
+    {μ : Measure Y} [SFinite μ]
     {ζ : Kernel (Y × (ι → A)) Z} [IsSFiniteKernel ζ] (ξ : A) {F : Y' → (Y × (ι → A)) × Z → ℂ}
     (hF : Measurable fun r : Y' × ((Y × (ι → A)) × Z) ↦ F r.1 r.2) :
     Measurable fun q' : Y' × (ι → A) ↦ ∫⁻ y, ‖∫ w, (P.ψ (ξ * (star q'.2 ⬝ᵥ w)) : ℂ) *
       ∫ z, F q'.1 ((y, w), z) ∂ζ (y, w)‖ₑ ^ 2 ∂μ := by
-  have hG : Measurable fun r : Y' × (Y × (ι → A)) ↦ ∫ z, F r.1 (r.2, z) ∂ζ r.2 :=
-    (StronglyMeasurable.integral_kernel_prod_right' (κ := ζ.prodMkLeft Y')
-      (hF.comp (measurable_fst.fst.prodMk (measurable_fst.snd.prodMk
-        measurable_snd))).stronglyMeasurable).measurable
+  have hG : Measurable fun r : Y' × (Y × (ι → A)) ↦ ∫ z, F r.1 (r.2, z) ∂ζ r.2 := by
+    simpa only [Kernel.prodMkLeft_apply, Function.comp_apply] using
+      (StronglyMeasurable.integral_kernel_prod_right' (κ := ζ.prodMkLeft Y')
+        (hF.comp (measurable_fst.fst.prodMk (measurable_fst.snd.prodMk
+          measurable_snd))).stronglyMeasurable).measurable
   refine Measurable.lintegral_prod_right' (f := fun s : (Y' × (ι → A)) × Y ↦
     ‖∫ w, (P.ψ (ξ * (star s.1.2 ⬝ᵥ w)) : ℂ) * ∫ z, F s.1.1 ((s.2, w), z) ∂ζ (s.2, w)‖ₑ ^ 2)
     (Measurable.pow_const (Measurable.eNorm ?_) 2)
@@ -439,10 +440,10 @@ theorem measurable_lintegral_eNorm_integral_kernel {Y Y' Z : Type*} [MeasurableS
     (hG.comp (measurable_fst.fst.fst.prodMk (measurable_fst.snd.prodMk
       measurable_snd)))).stronglyMeasurable.integral_prod_right' (ν := volume)).measurable
 
-/-- **Plancherel's inequality in `w` after Cauchy–Schwarz in `z`.** Let almost every measure
-`ζ(y, w)` give mass at most `M` to `V`, and let `g(y, w, z)` vanish almost everywhere unless
-`z ∈ V`. The partial transform in `w` of the integral of `g` over `z` has square norm at most
-`(c_A / mod ξ)^|ι| · M` times that of `g`. -/
+/-- **Plancherel's inequality in `w` after Cauchy–Schwarz in `z`.** Let `g` be measurable, let
+almost every measure `ζ(y, w)` give mass at most `M` to `V`, and let `g(y, w, z)` vanish almost
+everywhere unless `z ∈ V`. The partial transform in `w` of the integral of `g` over `z` has
+square norm at most `(c_A / mod ξ)^|ι| · M` times that of `g`. -/
 theorem lintegral_lintegral_eNorm_integral_kernel_sq_le {Y Z : Type*}
     [MeasurableSpace Y] [MeasurableSpace Z] {μ : Measure Y} [SFinite μ]
     {ζ : Kernel (Y × (ι → A)) Z} [IsSFiniteKernel ζ] {V : Set Z} {M : ℝ≥0∞} (ξ : Aˣ)
@@ -455,6 +456,6 @@ theorem lintegral_lintegral_eNorm_integral_kernel_sq_le {Y Z : Type*}
         (M * ∫⁻ p, ‖g p‖ₑ ^ 2 ∂(μ.prod volume) ⊗ₘ ζ) := by
   grw [P.lintegral_lintegral_eNorm_integral_sq_le ξ
       hg.stronglyMeasurable.integral_kernel_prod_right'.measurable,
-    Measure.lintegral_eNorm_integral_kernel_sq_le hg.stronglyMeasurable hgV hζ]
+    Measure.lintegral_eNorm_integral_kernel_sq_le (hg.eNorm.pow_const 2) hgV hζ]
 
 end TauCeti.HermitianPlace

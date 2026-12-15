@@ -18,6 +18,7 @@ import Mathlib.MeasureTheory.Integral.IntegrableOn
 import Mathlib.MeasureTheory.Integral.MeanInequalities
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
+import TauCeti.MeasureTheory.Integral.Bochner.Holder
 
 /-!
 # Variants of Hölder's inequality
@@ -109,9 +110,10 @@ expected products without any independence assumption.
 
 public section
 
+open MeasureTheory
+
 namespace TauCeti
 
-open MeasureTheory
 open scoped ENNReal InnerProductSpace
 
 /-- Weighted Cauchy–Schwarz for extended nonnegative functions. The weight must be positive
@@ -571,19 +573,10 @@ theorem eNorm_integral_sq_le_of_ae_compl_eq_zero {Z E : Type*} [MeasurableSpace 
     {μ : Measure Z} [NormedAddCommGroup E] [NormedSpace ℝ E] {g : Z → E} {S : Set Z}
     (hS : ∀ᵐ x ∂μ, x ∉ S → g x = 0) :
     ‖∫ x, g x ∂μ‖ₑ ^ 2 ≤ μ S * ∫⁻ x in S, ‖g x‖ₑ ^ 2 ∂μ := by
-  by_cases hg : AEStronglyMeasurable g μ
-  swap
-  · simp [integral_undef fun h ↦ hg h.aestronglyMeasurable]
-  have h_eq : g =ᵐ[μ] S.indicator g := hS.mono fun x hx ↦ by by_cases h : x ∈ S <;> simp [h, hx]
-  have h_supp : Function.support (fun x ↦ ‖S.indicator g x‖ₑ) ⊆ S :=
-    fun x hx ↦ by_contra fun h ↦ hx (by simp [h])
-  have h_cs : (∫⁻ x in S, ‖g x‖ₑ ∂μ) ^ 2 ≤ (∫⁻ _ in S, 1 ∂μ) * ∫⁻ x in S, ‖g x‖ₑ ^ 2 ∂μ :=
-    sq_lintegral_le aemeasurable_const (hg.eNorm.pow_const 2).restrict
-      (Filter.Eventually.of_forall fun x ↦ (one_mul (‖g x‖ₑ ^ 2)).ge)
-  have h_eq' : ∀ᵐ x ∂μ.restrict S, ‖S.indicator g x‖ₑ = ‖g x‖ₑ :=
-    ae_restrict_of_ae (h_eq.mono fun x hx ↦ by rw [hx])
-  rw [integral_congr_ae h_eq]
-  grw [eNorm_integral_le_lintegral_eNorm, ← setLIntegral_eq_of_support_subset h_supp,
-    lintegral_congr_ae h_eq', h_cs, setLIntegral_one]
+  rw [← setIntegral_eq_integral_of_ae_compl_eq_zero hS]
+  have h := TauCeti.enorm_integral_rpow_le_measure_univ_rpow_mul (μ := μ.restrict S) g
+    (r := 2) one_le_two
+  norm_num [Measure.restrict_apply_univ, ENNReal.rpow_two] at h
+  exact h
 
 end MeasureTheory
