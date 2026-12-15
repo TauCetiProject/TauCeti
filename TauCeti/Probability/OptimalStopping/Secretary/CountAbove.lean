@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 public import Mathlib.Probability.IdentDistrib
 import Mathlib.Probability.UniformOn
 import TauCeti.Probability.Distributions.OrderStatistic.Ranks
+import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 import TauCeti.Probability.Independence.Pi
 
 /-!
@@ -71,6 +72,27 @@ noncomputable def countAbove (X : ℕ → Ω → α) (s : Finset ℕ) (i : ℕ) 
 theorem countAbove_def (X : ℕ → Ω → α) (s : Finset ℕ) (i : ℕ) (ω : Ω) :
     countAbove X s i ω = #{j ∈ s | X i ω < X j ω} :=
   (rfl)
+
+/-- No index of the empty set is above `X i ω`. -/
+@[simp]
+theorem countAbove_empty (X : ℕ → Ω → α) (i : ℕ) (ω : Ω) : countAbove X ∅ i ω = 0 := by
+  simp [countAbove_def]
+
+/-- Adding a new index `j` to `s` raises `countAbove X s i ω` by one exactly when
+`X i ω < X j ω`. -/
+@[simp]
+theorem countAbove_insert (X : ℕ → Ω → α) {s : Finset ℕ} {j : ℕ} (hj : j ∉ s) (i : ℕ) (ω : Ω) :
+    countAbove X (insert j s) i ω = countAbove X s i ω + if X i ω < X j ω then 1 else 0 := by
+  rw [countAbove_def, countAbove_def, filter_insert]
+  split_ifs with h
+  · exact card_insert_of_notMem fun hj' ↦ hj (mem_filter.1 hj').1
+  · rfl
+
+/-- `countAbove X s i ω = 0` exactly when no `X j ω` with `j ∈ s` exceeds `X i ω`; for
+`s = {0, …, i - 1}` this says that candidate `i` is relatively best. -/
+theorem countAbove_eq_zero_iff {X : ℕ → Ω → α} {s : Finset ℕ} {i : ℕ} {ω : Ω} :
+    countAbove X s i ω = 0 ↔ ∀ j ∈ s, X j ω ≤ X i ω := by
+  simp [countAbove_def, filter_eq_empty_iff]
 
 /-- The relative rank of candidate `i` is at most `i`. -/
 theorem countAbove_range_le (X : ℕ → Ω → α) (i : ℕ) (ω : Ω) :
@@ -154,12 +176,7 @@ theorem isRelativeRanks_countAbove (hX : ∀ i, Measurable (X i))
   have : ∀ i, IsProbabilityMeasure (ν i) := fun i ↦
     isProbabilityMeasure_uniformOn (finite_toSet _) (by simp)
   have hν (i : Fin n) (k : ℕ) : ν i {k} = if k ≤ i then ((i : ℝ≥0∞) + 1)⁻¹ else 0 := by
-    rw [← coe_singleton, uniformOn_apply_finset, card_range]
-    split_ifs with hk
-    · rw [inter_singleton_of_mem (mem_range.2 (Nat.lt_succ_of_le hk)), card_singleton,
-        Nat.cast_one, one_div, Nat.cast_add_one]
-    · rw [inter_singleton_of_notMem (by simpa using hk), card_empty, Nat.cast_zero,
-        ENNReal.zero_div]
+    simpa [ν, Nat.lt_succ_iff] using uniformOn_coe_finset_apply_singleton (range ((i : ℕ) + 1)) k
   -- The vector of relative ranks has law `Measure.pi ν`.
   have hlaw : μ.map R = Measure.pi ν := by
     refine Measure.ext_of_singleton fun r ↦ ?_
