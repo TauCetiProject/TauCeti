@@ -46,6 +46,10 @@ double dual (`TauCeti.RelativeDisplayFrame.Window.toDualDual`, with inverse
 `Q = {x | φ x ∈ I for all φ ∈ Q^∨}`
 (`Submodule.NormalDecomposition.mem_iff_forall_mem_dualFiltration`).
 
+For the frame `(S, I, σ, σ₁)` viewed as a window over itself, `P = S` and `Q = I`, the dual has
+filtration `Q^∨ = P^*` (`Submodule.dualFiltration_eq_top`, which `simp` applies), so duality
+exchanges `P / Q = S / I` and `P / Q = 0`.
+
 ## Main definitions
 
 * `TauCeti.RelativeDisplayFrame.Window.normalFrobenius`: the map `Ψ` of a normal decomposition.
@@ -73,8 +77,6 @@ double dual (`TauCeti.RelativeDisplayFrame.Window.toDualDual`, with inverse
   `(P^*, Q^∨)` whose divided Frobenius satisfies `(F₁^∨ φ) (F₁ x) = σ₁ (φ x)`.
 * `TauCeti.RelativeDisplayFrame.Window.ofDualDual_comp_toDualDual`,
   `TauCeti.RelativeDisplayFrame.Window.toDualDual_comp_ofDualDual`: biduality.
-* `TauCeti.RelativeDisplayFrame.toWindow_dual_submodule`: the dual of the frame, as a window over
-  itself, has filtration `Q^∨ = P^*`.
 
 ## References
 
@@ -512,14 +514,6 @@ theorem toDualDual_comp_ofDualDual : W.toDualDual.comp W.ofDualDual = Hom.id W.d
 end Biduality
 
 end Window
-
-/-- The dual of the frame `(S, I, σ, σ₁)`, as a window over itself, has filtration `Q^∨ = P^*`: a
-functional `φ` on `S` sends `a ∈ I` to `a φ 1 ∈ I`. Duality exchanges `P / Q = S / I` and
-`P / Q = 0`. -/
-theorem toWindow_dual_submodule {O : Type u} [CommRing O] {π : O} {q : ℕ} {S : Type v} [CommRing S]
-    [Algebra O S] {I : Ideal S} (F : RelativeDisplayFrame π q I) :
-    F.toWindow.dual.submodule = ⊤ := by
-  simp
 
 end RelativeDisplayFrame
 
