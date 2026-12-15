@@ -9,6 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Analysis.Convex.Hull
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
 import Mathlib.Analysis.InnerProductSpace.Calculus
+import TauCeti.Analysis.InnerProductSpace.LinearCombination
 import TauCeti.Analysis.Optimization.NonlinearProgramming.ConstraintQualification
 import TauCeti.Analysis.Optimization.NonlinearProgramming.KKTMultiplier
 
@@ -143,25 +144,17 @@ theorem isMarginMultiplier_iff {x : ι → E} {y : ι → ℝ} {p : E × ℝ} {�
       ∑ i, α i * y i = 0 ∧ p.1 = ∑ i, (α i * y i) • x i :=
   Iff.rfl
 
-/-- Pairing a weighted sum of the constraint values with a pair `(v, c)`. -/
-private theorem sum_mul_mul_inner_add (x : ι → E) (y α : ι → ℝ) (v : E) (c : ℝ) :
-    ∑ i, α i * (y i * (inner ℝ v (x i) + c)) =
-      inner ℝ (∑ i, (α i * y i) • x i) v + c * ∑ i, α i * y i := by
-  simp only [sum_inner, real_inner_smul_left, mul_sum, ← sum_add_distrib]
-  refine sum_congr rfl fun i _ ↦ ?_
-  rw [real_inner_comm]
-  ring
-
 /-- A feasible pair with a multiplier vector solves the hard-margin problem. -/
 theorem IsMarginMultiplier.isHardMarginSolution {x : ι → E} {y : ι → ℝ} {p : E × ℝ}
     {α : ι → ℝ} (hα : IsMarginMultiplier x y p α) (hp : p ∈ hardFeasible x y) :
     IsHardMarginSolution x y p := by
   obtain ⟨hα₀, hαm, hαy, hw⟩ := hα
   refine ⟨hp, fun q hq ↦ ?_⟩
-  -- `‖w‖² = ∑ α i` and `∑ α i ≤ ⟪w, w'⟫`, from the margin of `p` and the feasibility of `q`.
-  have h₁ := sum_mul_mul_inner_add x y α p.1 p.2
-  have h₂ := sum_mul_mul_inner_add x y α q.1 q.2
-  rw [← hw, hαy, mul_zero, add_zero] at h₁ h₂
+  -- `‖w‖² = ∑ α i` and `∑ α i ≤ ⟪w', w⟫`, from the margin of `p` and the feasibility of `q`.
+  have h₀ (r : E × ℝ) : ∑ i, α i * (y i * (inner ℝ r.1 (x i) + r.2)) = inner ℝ r.1 p.1 := by
+    simp only [← mul_assoc]
+    rw [sum_mul_inner_add, ← hw, hαy, mul_zero, add_zero]
+  have h₁ := h₀ p
   have hm : ∀ i, α i * (y i * (inner ℝ p.1 (x i) + p.2)) = α i * 1 := fun i ↦ by
     rcases eq_or_ne (α i) 0 with h | h
     · rw [h, zero_mul, zero_mul]
@@ -169,8 +162,8 @@ theorem IsMarginMultiplier.isHardMarginSolution {x : ι → E} {y : ι → ℝ} 
   have hle : ∑ i, α i * 1 ≤ ∑ i, α i * (y i * (inner ℝ q.1 (x i) + q.2)) :=
     sum_le_sum fun i _ ↦ mul_le_mul_of_nonneg_left (hq i) (hα₀ i)
   simp only [hm] at h₁
-  rw [h₁, h₂, real_inner_self_eq_norm_sq] at hle
-  have := hle.trans (real_inner_le_norm p.1 q.1)
+  rw [h₁, h₀ q, real_inner_self_eq_norm_sq] at hle
+  have := hle.trans (real_inner_le_norm q.1 p.1)
   rcases (norm_nonneg p.1).eq_or_lt with h | h
   · rw [← h]
     exact norm_nonneg _
@@ -211,14 +204,17 @@ theorem IsHardMarginSolution.exists_isMarginMultiplier {x : ι → E} {y : ι �
   · have h1 := hst (0, 1)
     simp only [inner_zero_left, inner_zero_right, zero_add, mul_one, mul_zero, zero_sub,
       neg_eq_zero] at h1
-    rw [show ∑ i, μ i / 2 * y i = (∑ i, μ i * y i) / 2 by
-      rw [sum_div]; exact sum_congr rfl fun i _ ↦ by ring, h1, zero_div]
+    have hsum : ∑ i, μ i / 2 * y i = (∑ i, μ i * y i) / 2 := by
+      rw [sum_div]
+      exact sum_congr rfl fun i _ ↦ by ring
+    rw [hsum, h1, zero_div]
   · have hS : ∑ i, (μ i / 2 * y i) • x i = (2⁻¹ : ℝ) • ∑ i, (μ i * y i) • x i := by
       rw [smul_sum]
       exact sum_congr rfl fun i _ ↦ by rw [smul_smul]; ring_nf
     refine ext_inner_right ℝ fun v ↦ ?_
     have h2 := hst (v, 0)
-    rw [sum_mul_mul_inner_add, zero_mul, add_zero] at h2
+    simp only [← mul_assoc] at h2
+    rw [sum_mul_inner_add, zero_mul, add_zero, real_inner_comm _ v] at h2
     rw [hS, real_inner_smul_left]
     linarith
 
