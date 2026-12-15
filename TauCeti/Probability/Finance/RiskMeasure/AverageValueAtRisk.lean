@@ -6,7 +6,7 @@ Authors: Bastiaan J Braams
 module
 
 public import TauCeti.Probability.Finance.RiskMeasure.ValueAtRisk
-import Mathlib.Topology.Bases
+import Mathlib.Probability.HasLaw
 
 /-!
 # Average Value at Risk and the Rockafellar–Uryasev formula
@@ -34,8 +34,6 @@ levels in `(0, t)`. The upper and lower quantiles agree at almost every level
 
 ## Main results
 
-* `MeasureTheory.Measure.upperQuantile_ae_eq_quantile`: the upper and lower quantiles agree at
-  almost every level in `(0, 1)`.
 * `TauCeti.Finance.averageValueAtRisk_eq_neg_setIntegral_quantile`: Average Value at Risk is minus
   the average of the lower quantile over the levels below `t`.
 * `TauCeti.Finance.averageValueAtRisk_one`: `AVaR_1(μ) = -∫ x dμ`.
@@ -57,31 +55,6 @@ public section
 
 open MeasureTheory ProbabilityTheory Set
 
-namespace MeasureTheory.Measure
-
-/-- The upper and lower quantiles of a law on `ℝ` agree at almost every level in `(0, 1)`: the
-levels where they differ index pairwise disjoint nonempty open intervals, so they are countable. -/
-theorem upperQuantile_ae_eq_quantile (μ : Measure ℝ) :
-    μ.upperQuantile =ᵐ[volume.restrict (Ioo (0 : ℝ) 1)] μ.quantile := by
-  set D := {s ∈ Ioo (0 : ℝ) 1 | μ.quantile s < μ.upperQuantile s}
-  have hdisj : ∀ s ∈ D, ∀ s' ∈ D, s < s' →
-      Disjoint (Ioo (μ.quantile s) (μ.upperQuantile s))
-        (Ioo (μ.quantile s') (μ.upperQuantile s')) := fun s hs s' hs' h ↦
-    Set.disjoint_left.2 fun x hx hx' ↦ (hx.2.trans_le
-      (upperQuantile_le_quantile μ hs.1.1 h hs'.1.2)).not_gt hx'.1
-  have hD : D.Countable := by
-    refine Set.PairwiseDisjoint.countable_of_isOpen (s := fun s ↦
-      Ioo (μ.quantile s) (μ.upperQuantile s)) (fun s hs s' hs' hne ↦ ?_)
-      (fun _ _ ↦ isOpen_Ioo) fun s hs ↦ nonempty_Ioo.2 hs.2
-    rcases lt_or_gt_of_ne hne with h | h
-    · exact hdisj s hs s' hs' h
-    · exact (hdisj s' hs' s hs h).symm
-  rw [Filter.EventuallyEq, ae_restrict_iff' measurableSet_Ioo]
-  filter_upwards [hD.ae_notMem volume] with s hs hs01
-  exact le_antisymm (not_lt.1 fun h ↦ hs ⟨hs01, h⟩) (quantile_le_upperQuantile μ hs01.1 hs01.2)
-
-end MeasureTheory.Measure
-
 namespace TauCeti.Finance
 
 /-- **Average Value at Risk** at level `t` of a law `μ` on `ℝ`: the average
@@ -95,6 +68,11 @@ theorem averageValueAtRisk_def (μ : Measure ℝ) (t : ℝ) :
   (rfl)
 
 variable {μ : Measure ℝ} {t z z' : ℝ}
+
+/-- At nonpositive levels the averaging interval is empty, so Average Value at Risk is zero. -/
+theorem averageValueAtRisk_of_nonpos (μ : Measure ℝ) (ht : t ≤ 0) :
+    averageValueAtRisk μ t = 0 := by
+  simp [averageValueAtRisk_def, Ioo_eq_empty ht.not_gt]
 
 /-- Average Value at Risk is minus the average of the lower quantile over the levels `0 < s < t`:
 the upper quantile in the definition may be replaced by the lower one. Above the level `1` both
@@ -178,15 +156,12 @@ private theorem value_at_valueAtRisk [IsProbabilityMeasure μ]
     valueAtRisk μ t + t⁻¹ * ∫ x, max (-x - valueAtRisk μ t) 0 ∂μ = averageValueAtRisk μ t := by
   set Q := μ.upperQuantile t
   set φ : ℝ → ℝ := fun s ↦ max (-μ.quantile s - -Q) 0
-  have hmap := Measure.map_quantile_volume_Ioo μ
   -- Inverse transform sampling turns the integral into an integral over levels.
-  have hint : IntegrableOn φ (Ioo 0 1) := by
-    have := integrable_max_neg_sub hμ (-Q)
-    rw [← hmap] at this
-    exact (integrable_map_measure (by fun_prop) (Measure.measurable_quantile μ).aemeasurable).1 this
-  have htrans : ∫ x, max (-x - -Q) 0 ∂μ = ∫ s in Ioo 0 1, φ s := by
-    conv_lhs => rw [← hmap]
-    exact integral_map (Measure.measurable_quantile μ).aemeasurable (by fun_prop)
+  have hmap := Measure.measurePreserving_quantile μ
+  have hint : IntegrableOn φ (Ioo 0 1) :=
+    hmap.integrable_comp_of_integrable (integrable_max_neg_sub hμ (-Q))
+  have htrans : ∫ x, max (-x - -Q) 0 ∂μ = ∫ s in Ioo 0 1, φ s :=
+    (hmap.hasLaw.integral_comp (integrable_max_neg_sub hμ (-Q)).aestronglyMeasurable).symm
   -- Below the level `t` the integrand is `Q - q⁻(s)`, above it `0`.
   have hbelow : ∀ s ∈ Ioo 0 t, φ s = Q - μ.quantile s := fun s hs ↦ by
     have := (Measure.monotoneOn_quantile μ ⟨hs.1, hs.2.trans h1⟩ ⟨h0, h1⟩ hs.2.le).trans
@@ -201,15 +176,18 @@ private theorem value_at_valueAtRisk [IsProbabilityMeasure μ]
       (hint.mono_set (Ioo_subset_Ioo_right h1.le))).congr_fun (fun s hs ↦ ?_) measurableSet_Ioo
     rw [Pi.sub_apply, hbelow s hs]
     ring
-  have hsplit : ∫ s in Ioo 0 1, φ s = t * Q - ∫ s in Ioo 0 t, μ.quantile s := by
-    rw [← Ioc_union_Ioo_eq_Ioo h0.le h1,
-      setIntegral_union (Ioc_disjoint_Ioi_same.mono_right Ioo_subset_Ioi_self)
+  have hsplit : ∫ s in Ioo 0 1, φ s = (∫ s in Ioc 0 t, φ s) + ∫ s in Ioo t 1, φ s := by
+    rw [← Ioc_union_Ioo_eq_Ioo h0.le h1]
+    exact setIntegral_union (Ioc_disjoint_Ioi_same.mono_right Ioo_subset_Ioi_self)
       measurableSet_Ioo (hint.mono_set (Ioc_subset_Ioo_right h1))
-      (hint.mono_set (Ioo_subset_Ioo_left h0.le)), setIntegral_eq_zero_of_forall_eq_zero habove,
-      add_zero, integral_Ioc_eq_integral_Ioo, setIntegral_congr_fun measurableSet_Ioo hbelow,
-      integral_sub (integrableOn_const (by simp)) hq, setIntegral_const, Real.volume_real_Ioo_of_le
-      h0.le, sub_zero, smul_eq_mul]
-  rw [averageValueAtRisk_eq_neg_setIntegral_quantile μ t, valueAtRisk_def, htrans, hsplit]
+      (hint.mono_set (Ioo_subset_Ioo_left h0.le))
+  have hupper : ∫ s in Ioo t 1, φ s = 0 := setIntegral_eq_zero_of_forall_eq_zero habove
+  have hlower : ∫ s in Ioc 0 t, φ s = t * Q - ∫ s in Ioo 0 t, μ.quantile s := by
+    rw [integral_Ioc_eq_integral_Ioo, setIntegral_congr_fun measurableSet_Ioo hbelow,
+      integral_sub (integrableOn_const (by simp)) hq]
+    simp [Real.volume_real_Ioo_of_le h0.le]
+  rw [averageValueAtRisk_eq_neg_setIntegral_quantile μ t, valueAtRisk_def, htrans, hsplit,
+    hupper, add_zero, hlower]
   field_simp
   ring
 
@@ -218,8 +196,7 @@ private theorem value_at_valueAtRisk [IsProbabilityMeasure μ]
 private theorem le_of_mem_Icc [IsProbabilityMeasure μ] (hμ : Integrable (fun x : ℝ ↦ max (-x) 0) μ)
     (h0 : 0 < t) (h1 : t < 1) {z₀ : ℝ} (hz₀ : z₀ ∈ Icc (valueAtRisk μ t) (-μ.quantile t)) (z : ℝ) :
     z₀ + t⁻¹ * ∫ x, max (-x - z₀) 0 ∂μ ≤ z + t⁻¹ * ∫ x, max (-x - z) 0 ∂μ := by
-  have hQ : μ.real (Iio (-z₀)) ≤ t :=
-    (Measure.le_upperQuantile_iff μ h0 h1).1 (by rw [valueAtRisk_def] at hz₀; linarith [hz₀.1])
+  have hQ := (valueAtRisk_le_iff μ h0 h1).1 hz₀.1
   have hq : t ≤ μ.real (Iic (-z₀)) := by
     rw [← cdf_eq_real, ← Measure.quantile_le_iff μ h0 h1]
     linarith [hz₀.2]
@@ -235,6 +212,12 @@ private theorem le_of_mem_Icc [IsProbabilityMeasure μ] (hμ : Integrable (fun x
       linarith
     nlinarith
 
+/-- Value at Risk belongs to the interval of minimizers. -/
+private theorem valueAtRisk_mem_Icc (μ : Measure ℝ) (h0 : 0 < t) (h1 : t < 1) :
+    valueAtRisk μ t ∈ Icc (valueAtRisk μ t) (-μ.quantile t) := by
+  rw [valueAtRisk_def]
+  exact ⟨le_rfl, neg_le_neg (Measure.quantile_le_upperQuantile μ h0 h1)⟩
+
 /-- The points outside `[VaR_t(μ), -q⁻(t)]` do not minimize the Rockafellar–Uryasev function: its
 value there exceeds its value at `VaR_t(μ)`. -/
 private theorem lt_of_notMem_Icc [IsProbabilityMeasure μ]
@@ -243,24 +226,18 @@ private theorem lt_of_notMem_Icc [IsProbabilityMeasure μ]
     valueAtRisk μ t + t⁻¹ * ∫ x, max (-x - valueAtRisk μ t) 0 ∂μ <
       z + t⁻¹ * ∫ x, max (-x - z) 0 ∂μ := by
   have hle : ∀ y, μ.real (Iio y) ≤ μ.real (Iic y) := fun y ↦ measureReal_mono Iio_subset_Iic_self
-  have hmin := fun z₀ (hz₀ : z₀ ∈ Icc (valueAtRisk μ t) (-μ.quantile t)) ↦
-    le_of_mem_Icc hμ h0 h1 hz₀
-  have hV : valueAtRisk μ t ∈ Icc (valueAtRisk μ t) (-μ.quantile t) := by
-    rw [valueAtRisk_def]
-    exact ⟨le_rfl, neg_le_neg (Measure.quantile_le_upperQuantile μ h0 h1)⟩
+  have hV := valueAtRisk_mem_Icc μ h0 h1
   rcases not_and_or.1 hz with hz | hz <;> push Not at hz
   · -- Left of `VaR_t`: the function decreases on `[z, z₁]` with `z₁` halfway to `VaR_t`.
     set z₁ := (z + valueAtRisk μ t) / 2 with hz₁
-    have hlt : t < μ.real (Iio (-z₁)) := by
-      rw [← Measure.upperQuantile_lt_iff μ h0 h1, hz₁]
-      rw [valueAtRisk_def] at hz ⊢
-      linarith
+    have hlt : t < μ.real (Iio (-z₁)) :=
+      (lt_valueAtRisk_iff μ h0 h1).1 (by rw [hz₁]; linarith)
     have := (increment_bounds hμ h0 (show z ≤ z₁ by rw [hz₁]; linarith)).2
     have : 1 < t⁻¹ * μ.real (Iic (-z₁)) := by
       rw [lt_inv_mul_iff₀ h0]
       linarith [hle (-z₁)]
     have hzz : 0 < z₁ - z := by rw [hz₁]; linarith
-    linarith [hmin _ hV z₁, mul_neg_of_pos_of_neg hzz (by linarith : 1 - t⁻¹ *
+    linarith [le_of_mem_Icc hμ h0 h1 hV z₁, mul_neg_of_pos_of_neg hzz (by linarith : 1 - t⁻¹ *
       μ.real (Iic (-z₁)) < 0)]
   · -- Right of `-q⁻(t)`: the function increases on `[z₁, z]` with `z₁` halfway to `-q⁻(t)`.
     set z₁ := (z + -μ.quantile t) / 2 with hz₁
@@ -272,7 +249,8 @@ private theorem lt_of_notMem_Icc [IsProbabilityMeasure μ]
       rw [inv_mul_lt_iff₀ h0]
       linarith [hle (-z₁)]
     have hzz : 0 < z - z₁ := by rw [hz₁]; linarith
-    linarith [hmin _ hV z₁, mul_pos hzz (by linarith : 0 < 1 - t⁻¹ * μ.real (Iio (-z₁)))]
+    linarith [le_of_mem_Icc hμ h0 h1 hV z₁,
+      mul_pos hzz (by linarith : 0 < 1 - t⁻¹ * μ.real (Iio (-z₁)))]
 
 /-- **The Rockafellar–Uryasev formula.** For a probability law `μ` on `ℝ` whose negative part is
 integrable and a level `0 < t < 1`, Average Value at Risk is the least value of
@@ -283,20 +261,14 @@ theorem isLeast_averageValueAtRisk (μ : Measure ℝ) [IsProbabilityMeasure μ]
     IsLeast (range fun z : ℝ ↦ z + t⁻¹ * ∫ x, max (-x - z) 0 ∂μ) (averageValueAtRisk μ t) ∧
       {z : ℝ | z + t⁻¹ * ∫ x, max (-x - z) 0 ∂μ = averageValueAtRisk μ t} =
         Icc (valueAtRisk μ t) (-μ.quantile t) := by
-  have hmin := fun z₀ (hz₀ : z₀ ∈ Icc (valueAtRisk μ t) (-μ.quantile t)) ↦
-    le_of_mem_Icc hμ h0 h1 hz₀
-  have hstrict := fun z (hz : z ∉ Icc (valueAtRisk μ t) (-μ.quantile t)) ↦
-    lt_of_notMem_Icc hμ h0 h1 hz
-  have hV : valueAtRisk μ t ∈ Icc (valueAtRisk μ t) (-μ.quantile t) := by
-    rw [valueAtRisk_def]
-    exact ⟨le_rfl, neg_le_neg (Measure.quantile_le_upperQuantile μ h0 h1)⟩
+  have hV := valueAtRisk_mem_Icc μ h0 h1
   rw [← value_at_valueAtRisk hμ h0 h1]
   refine ⟨⟨⟨_, rfl⟩, ?_⟩, ?_⟩
   · rintro _ ⟨z, rfl⟩
-    exact hmin _ hV z
+    exact le_of_mem_Icc hμ h0 h1 hV z
   · ext z
-    refine ⟨fun hz ↦ by_contra fun h ↦ (hstrict z h).ne' hz, fun hz ↦ ?_⟩
-    exact le_antisymm (hmin z hz _) (hmin _ hV z)
+    refine ⟨fun hz ↦ by_contra fun h ↦ (lt_of_notMem_Icc hμ h0 h1 h).ne' hz, fun hz ↦ ?_⟩
+    exact le_antisymm (le_of_mem_Icc hμ h0 h1 hz _) (le_of_mem_Icc hμ h0 h1 hV z)
 
 /-- **Value at Risk is at most Average Value at Risk.** For a probability law with integrable
 negative part and a level `0 < t < 1`, `VaR_t(μ) ≤ AVaR_t(μ)`. -/

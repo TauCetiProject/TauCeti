@@ -104,7 +104,8 @@ makes the monotone rearrangement of two real laws a transport plan between them.
 * `MeasureTheory.Measure.quantile_le_upperQuantile` and
   `MeasureTheory.Measure.upperQuantile_le_quantile` — the two quantile functions interleave, and
   `MeasureTheory.Measure.upperQuantile_eq_quantile_of_continuousWithinAt` — they agree where the
-  lower quantile is right continuous;
+  lower quantile is right continuous, hence almost everywhere on `(0, 1)`
+  (`MeasureTheory.Measure.upperQuantile_ae_eq_quantile`);
 * `MeasureTheory.Measure.mem_Icc_quantile_upperQuantile_iff` — a point lies between the lower and
   upper quantiles exactly when the corresponding closed rays carry the prescribed masses;
 * `MeasureTheory.Measure.continuousWithinAt_Iio_quantile` and
@@ -639,6 +640,17 @@ theorem upperQuantile_eq_quantile_of_continuousWithinAt (μ : Measure ℝ)
         filter_upwards [self_mem_nhdsWithin] with s hs
         exact (quantile_of_one_lt μ (h1.trans_lt hs)).symm
       exact tendsto_nhds_unique h0 h
+
+/-- The upper and lower quantiles agree at almost every level in `(0, 1)`, since the lower
+quantile has only countably many discontinuities there. -/
+theorem upperQuantile_ae_eq_quantile (μ : Measure ℝ) :
+    μ.upperQuantile =ᵐ[volume.restrict (Ioo (0 : ℝ) 1)] μ.quantile := by
+  refine (ae_restrict_iff' measurableSet_Ioo).2 ?_
+  filter_upwards [(monotoneOn_quantile μ).countable_not_continuousWithinAt.ae_notMem volume]
+    with t hct ht
+  have hc : ContinuousWithinAt μ.quantile (Ioo 0 1) t := by_contra fun h ↦ hct ⟨ht, h⟩
+  exact upperQuantile_eq_quantile_of_continuousWithinAt μ
+    (hc.continuousAt (Ioo_mem_nhds ht.1 ht.2)).continuousWithinAt
 
 /-- The upper quantile function is monotone on the levels where it is an honest generalized
 inverse. -/
