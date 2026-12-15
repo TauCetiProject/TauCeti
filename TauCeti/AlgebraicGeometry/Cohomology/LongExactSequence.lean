@@ -95,6 +95,14 @@ lemma cohomologyMap_eq {M N : X.Modules} (f : M ⟶ N) (n : ℕ) :
     cohomologyMap f n = CategoryTheory.Sheaf.H.map ((toSheaf X).map f) n :=
   (rfl)
 
+/-- The cohomology map of a composite of coefficient morphisms applies the two maps
+successively. -/
+theorem cohomologyMap_comp_apply {A B C : X.Modules} (n : ℕ)
+    (f : A ⟶ B) (g : B ⟶ C) (x : Cohomology A n) :
+    cohomologyMap (f ≫ g) n x = cohomologyMap g n (cohomologyMap f n x) := by
+  simp only [cohomologyMap_eq, Functor.map_comp]
+  exact CategoryTheory.Sheaf.H.map_comp_apply _ _ x
+
 /-- The identity morphism of a sheaf of modules induces the identity on cohomology. -/
 @[simp]
 lemma _root_.AlgebraicGeometry.Scheme.Modules.cohomologyMap_id (M : X.Modules) (n : ℕ) :
@@ -102,6 +110,13 @@ lemma _root_.AlgebraicGeometry.Scheme.Modules.cohomologyMap_id (M : X.Modules) (
   ext x
   rw [cohomologyMap_eq, CategoryTheory.Functor.map_id]
   exact CategoryTheory.Sheaf.H.map_id_apply x
+
+/-- A split monomorphism of coefficient sheaves induces an injective map in each cohomology
+degree, since functors preserve split monomorphisms. -/
+theorem cohomologyMap_injective_of_isSplitMono {M N : X.Modules} (f : M ⟶ N) [IsSplitMono f]
+    (n : ℕ) : Function.Injective (cohomologyMap f n) :=
+  (AddCommGrpCat.mono_iff_injective
+    ((CategoryTheory.Sheaf.functorH _ n).map ((toSheaf X).map f))).1 inferInstance
 
 @[simp]
 lemma cohomologyFunctor_map {M N : X.Modules} (f : M ⟶ N) (n : ℕ) :
