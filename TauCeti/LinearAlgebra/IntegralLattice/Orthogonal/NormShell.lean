@@ -278,17 +278,19 @@ theorem mem_vectorsOfNorm_orthogonalSum_iff {m : ℚ} (hm : 0 < m)
       simpa [mem_vectorsOfNorm] using hx
     rcases eq_or_ne (orthogonalSumFst L₁ L₂ x) 0 with hf0 | hf0 <;>
       rcases eq_or_ne (orthogonalSumSnd L₁ L₂ x) 0 with hs0 | hs0
-    · simp [hf0, hs0] at hsum; linarith
+    · exfalso
+      exact (ne_of_lt hm) (by simpa only [hf0, hs0, ZeroMemClass.coe_zero, norm_zero,
+        add_zero] using hsum)
     · refine Or.inr ⟨orthogonalSumSnd L₁ L₂ x, ?_, ?_⟩
       · rw [mem_vectorsOfNorm]; simp only [hf0, ZeroMemClass.coe_zero, norm_zero, zero_add] at hsum
         exact hsum
-      · rw [← zero_add (orthogonalSumInr L₁ L₂ _), ← (orthogonalSumInl L₁ L₂).map_zero, ← hf0,
-          orthogonalSumInl_fst_add_inr_snd_eq]
+      · simpa only [hf0, map_zero, zero_add] using
+          (orthogonalSumInl_fst_add_inr_snd_eq L₁ L₂ x).symm
     · refine Or.inl ⟨orthogonalSumFst L₁ L₂ x, ?_, ?_⟩
       · rw [mem_vectorsOfNorm]; simp only [hs0, ZeroMemClass.coe_zero, norm_zero, add_zero] at hsum
         exact hsum
-      · rw [← add_zero (orthogonalSumInl L₁ L₂ _), ← (orthogonalSumInr L₁ L₂).map_zero, ← hs0,
-          orthogonalSumInl_fst_add_inr_snd_eq]
+      · simpa only [hs0, map_zero, add_zero] using
+          (orthogonalSumInl_fst_add_inr_snd_eq L₁ L₂ x).symm
     · have h1 := hmin₁ _ hf0; have h2 := hmin₂ _ hs0; linarith
   · rintro (⟨a, ha, rfl⟩ | ⟨b, hb, rfl⟩)
     · exact orthogonalSumInl_mem_vectorsOfNorm L₁ L₂ ha
