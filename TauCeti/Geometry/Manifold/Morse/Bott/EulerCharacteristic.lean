@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.Bott.TwistedInequalities
 import TauCeti.Algebra.BigOperators.AlternatingSum
-import TauCeti.Geometry.Manifold.MFDeriv.Basic
-import TauCeti.Geometry.Manifold.SmoothEmbedding.NormalSpace.Metric
 
 /-!
 # The Euler characteristic from a Morse–Bott function
@@ -158,19 +156,10 @@ theorem eulerChar_eq_sum_neg_one_pow_index_mul_eulerChar [FiniteCWType M]
     [∀ j, FiniteCWType (S j)] :
     eulerChar M = ∑ j, (-1 : ℤ) ^ h.index j * eulerChar (S j) := by
   have hn : (∞ : ℕ∞ω) ≠ 0 := by simp
-  have (j : ι) : FiniteDimensional ℝ (E' j) :=
-    finiteDimensional_of_injective_mfderiv ((i j).isImmersion.mfderiv_injective hn
-      (h.nonempty j).some)
+  have := h.finiteDimensional_pieceModel
   have hdim (j : ι) := finrank_euclideanSpace_fin (𝕜 := ℝ) (n := finrank ℝ E - finrank ℝ (E' j))
-  let _ (j : ι) := (i j).normalSpaceFiberBundle hn (hdim j)
-  let _ (j : ι) := (i j).normalSpaceVectorBundle hn (hdim j)
   have (j : ι) : CompactSpace (S j) := h.compactSpace_of_range_subset isCompact_univ (subset_univ _)
-  -- Choose smooth fibre metrics on the normal bundles; the negative normal spaces then form
-  -- bundles of rank the indices of the pieces.
-  let g (j : ι) := ((i j).nonempty_contMDiffRiemannianMetric_normalSpace hn (hdim j)).some
-  have hV (j : ι) :=
-    (h.isNondegenerateCriticalSubmanifold j).hasLocalSubbundleFrames_negativeNormalSpace hn
-      h.contMDiff (hdim j) (g j) (h.manifoldMorseIndex_eq_index hn j)
+  obtain ⟨g, hV⟩ := h.exists_normalMetric_hasLocalSubbundleFrames hn hdim
   -- Count dimensions over `ℚ`, lifted to the universe of the manifolds.
   let K := ULift.{u} ℚ
   -- From some degree `N` on, all twisted Betti numbers of all pieces vanish.
