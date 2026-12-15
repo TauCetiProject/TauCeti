@@ -1010,19 +1010,15 @@ theorem frobeniusMulCLM_apply (A : Matrix l m R) (B : Matrix m n R) :
     frobeniusMulCLM 𝕜 A B = A * B :=
   (rfl)
 
-variable {𝕜}
-
 /-- Right multiplication by `X` as a continuous linear map under the Frobenius norm. -/
-def frobeniusMulRightCLM (X : Matrix m n 𝕜) : Matrix l m 𝕜 →L[𝕜] Matrix l n 𝕜 :=
-  ((mulLinearMap 𝕜).flip X).mkContinuous ‖X‖ fun A ↦ by
-    rw [mul_comm]
-    exact frobenius_norm_mul_le A X
+def frobeniusMulRightCLM (X : Matrix m n R) : Matrix l m R →L[𝕜] Matrix l n R :=
+  ContinuousLinearMap.flipₗᵢ' _ _ _ _ _ (frobeniusMulCLM 𝕜) X
 
 /-- The value of `Matrix.frobeniusMulRightCLM`. -/
 @[simp]
-theorem frobeniusMulRightCLM_apply (X : Matrix m n 𝕜) (A : Matrix l m 𝕜) :
-    frobeniusMulRightCLM X A = A * X :=
-  (rfl)
+theorem frobeniusMulRightCLM_apply (X : Matrix m n R) (A : Matrix l m R) :
+    frobeniusMulRightCLM 𝕜 X A = A * X :=
+  frobeniusMulCLM_apply 𝕜 A X
 
 end MulCLM
 

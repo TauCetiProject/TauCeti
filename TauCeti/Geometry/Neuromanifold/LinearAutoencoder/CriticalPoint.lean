@@ -81,17 +81,17 @@ private theorem differentiableAt_linearAutoencoderLoss_and_fderiv (X : Matrix (F
   have hBA := (frobeniusMulCLM ℝ (R := ℝ) (l := Fin n) (m := Fin p) (n := Fin n)
     ).hasFDerivAt_of_bilinear (hasFDerivAt_snd (p := q)) (hasFDerivAt_fst (p := q))
   have hmul (y : Matrix (Fin p) (Fin n) ℝ × Matrix (Fin n) (Fin p) ℝ) :
-      frobeniusMulRightCLM X (frobeniusMulCLM ℝ y.2 y.1) = y.2 * y.1 * X := by
+      frobeniusMulRightCLM ℝ X (frobeniusMulCLM ℝ y.2 y.1) = y.2 * y.1 * X := by
     rw [frobeniusMulCLM_apply, frobeniusMulRightCLM_apply]
-  have h := ((((frobeniusMulRightCLM X).hasFDerivAt.comp q hBA).const_sub X).norm_sq
+  have h := ((((frobeniusMulRightCLM ℝ X).hasFDerivAt.comp q hBA).const_sub X).norm_sq
     ).congr_of_eventuallyEq (Filter.Eventually.of_forall fun y =>
       (linearAutoencoderLoss_eq_frobenius_norm_sq X y).trans
         (congrArg (fun M => ‖X - M‖ ^ 2) (hmul y).symm))
   refine ⟨h.differentiableAt, fun d => (DFunLike.congr_fun h.fderiv d).trans ?_⟩
   -- The derivative is `2 ⟪R, -(B dA + dB A) X⟫` with `R = X - B A X`. The normed instances in
   -- the derivative term block `frobeniusMulCLM_apply`, so `change` restates the term first.
-  change (2 : ℕ) • inner ℝ (X - frobeniusMulRightCLM X (frobeniusMulCLM ℝ q.2 q.1))
-    (-frobeniusMulRightCLM X (frobeniusMulCLM ℝ q.2 d.1 + frobeniusMulCLM ℝ d.2 q.1)) = _
+  change (2 : ℕ) • inner ℝ (X - frobeniusMulRightCLM ℝ X (frobeniusMulCLM ℝ q.2 q.1))
+    (-frobeniusMulRightCLM ℝ X (frobeniusMulCLM ℝ q.2 d.1 + frobeniusMulCLM ℝ d.2 q.1)) = _
   simp only [frobeniusMulCLM_apply, frobeniusMulRightCLM_apply]
   rw [inner_neg_right, frobenius_inner_eq_trace_conjTranspose_mul, trace_mul_comm,
     add_comm (q.2 * d.1), nsmul_eq_mul, Nat.cast_ofNat]
