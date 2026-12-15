@@ -71,14 +71,11 @@ theorem rlp_evalAt_of_rightAnodyneExtensions (p : E ⟶ S) [RightFibration p] (f
   exact (monomorphisms SSet.{u}).rlp.comp_mem _ _
     (rlp_pre_of_rightAnodyneExtensions p f i h) (rlp_of_isIso _ _)
 
-/-- **The right-fibration Yoneda lemma.** Evaluation on the identity of `s` is a
-trivial Kan fibration from the maps over `S` out of the slice to the fibre over `s`
-(cf. Kerodon Proposition 4.2.5.4 and Corollary 4.7.3.22). -/
-theorem rlp_evalAt_sliceModelVertex (p : E ⟶ S) [RightFibration p] (s : S _⦋0⦌) :
-    (monomorphisms SSet.{u}).rlp
-      (evalAt p (sliceModelπ S s) (sliceModelVertex s) (sliceModelπ_app_sliceModelVertex s)) := by
-  apply rlp_evalAt_of_rightAnodyneExtensions
-  rw [yonedaEquiv_symm_zero, rightAnodyneExtensions_eq_llp]
+/-- The contraction of the slice fixes its distinguished vertex, making its inclusion
+right anodyne. -/
+theorem rightAnodyneExtensions_const_sliceModelVertex (s : S _⦋0⦌) :
+    rightAnodyneExtensions (const (sliceModelVertex s) : Δ[0] ⟶ (sliceModel S s : SSet)) := by
+  rw [rightAnodyneExtensions_eq_llp]
   intro X Y q hq
   have : RightFibration q := ⟨hq⟩
   refine ⟨fun {a b} sq ↦ ?_⟩
@@ -101,6 +98,16 @@ theorem rlp_evalAt_sliceModelVertex (p : E ⟶ S) [RightFibration p] (s : S _⦋
               rw [← ι₀_comp_assoc, hiH, ι₀_fst_assoc]
             fac_right := by rw [Category.assoc, hH, ι₀_sliceModelContraction_assoc] }⟩⟩
 
+
+/-- **The right-fibration Yoneda lemma.** Evaluation on the identity of `s` is a
+trivial Kan fibration from the maps over `S` out of the slice to the fibre over `s`
+(cf. Kerodon Proposition 4.2.5.4 and Corollary 4.7.3.22). -/
+theorem rlp_evalAt_sliceModelVertex (p : E ⟶ S) [RightFibration p] (s : S _⦋0⦌) :
+    (monomorphisms SSet.{u}).rlp
+      (evalAt p (sliceModelπ S s) (sliceModelVertex s) (sliceModelπ_app_sliceModelVertex s)) := by
+  apply rlp_evalAt_of_rightAnodyneExtensions
+  rw [yonedaEquiv_symm_zero]
+  exact rightAnodyneExtensions_const_sliceModelVertex s
 end ihomOver
 
 end SSet
