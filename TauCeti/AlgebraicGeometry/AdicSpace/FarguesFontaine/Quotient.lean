@@ -205,7 +205,7 @@ theorem isOpenEmbedding_quotientMap_windowU
     IsOpenEmbedding (fun v : (Subtype.val ⁻¹' windowU p ϖ n : Set (spaY p ϖ)) ↦
       quotientMap hI v.val) :=
   (isOpenQuotientMap_quotientMap hI).isOpenMap.isOpenEmbedding_domRestrict
-    (isOpenQuotientMap_quotientMap hI).continuous (isOpen_val_preimage_windowU hI n)
+    (isOpenQuotientMap_quotientMap hI).continuous.continuousOn (isOpen_val_preimage_windowU hI n)
     (injOn_quotientMap_windowU hI n)
 
 /-- The restriction of the orbit projection to a `V` window is an open embedding. -/
@@ -214,7 +214,7 @@ theorem isOpenEmbedding_quotientMap_windowV
     IsOpenEmbedding (fun v : (Subtype.val ⁻¹' windowV p ϖ n : Set (spaY p ϖ)) ↦
       quotientMap hI v.val) :=
   (isOpenQuotientMap_quotientMap hI).isOpenMap.isOpenEmbedding_domRestrict
-    (isOpenQuotientMap_quotientMap hI).continuous (isOpen_val_preimage_windowV hI n)
+    (isOpenQuotientMap_quotientMap hI).continuous.continuousOn (isOpen_val_preimage_windowV hI n)
     (injOn_quotientMap_windowV hI n)
 
 /-- **Every point of `𝒴` lies in a wandering open**, namely a Frobenius window: an open meeting

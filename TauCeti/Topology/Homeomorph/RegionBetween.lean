@@ -143,6 +143,27 @@ noncomputable def regionBetweenHomeomorph (hφ : ContinuousOn φ s) (hφ' : Cont
     e.toHomeomorphSourceTarget.trans <| Homeomorph.setCongr <|
       (PartialHomeomorph.regionBetween_target ..).trans (regionBetween_const s 0 1)
 
+/- The two lemmas below identify `regionBetweenHomeomorph` and its inverse with the band
+interpolation maps of `PartialHomeomorph.coe_regionBetween` and
+`PartialHomeomorph.coe_regionBetween_symm`. The remaining wrappers in its definition act by their
+underlying maps by definition, as Mathlib records with `rfl` lemmas: `Homeomorph.setCongr` moves
+no point, `PartialHomeomorph.toHomeomorphSourceTarget` restricts the partial homeomorphism, and
+`Homeomorph.toPartialHomeomorphOfImageEq` of `Homeomorph.refl` is `id`. A rewrite chain through
+those lemmas is not available, since the definition passes `ContinuousOn φ s` where continuity on
+the source of the partial homeomorphism is expected, which also holds only by unfolding. -/
+
+private theorem coe_regionBetweenHomeomorph_apply_eq (hφ : ContinuousOn φ s)
+    (hφ' : ContinuousOn φ' s) (h : ∀ x ∈ s, φ x < φ' x) (p : regionBetween φ φ' s) :
+    (regionBetweenHomeomorph hφ hφ' h p : X × ℝ) =
+      regionBetweenMap id φ φ' (Function.const X 0) (Function.const X 1) p :=
+  congrFun (PartialHomeomorph.coe_regionBetween ..) _
+
+private theorem coe_regionBetweenHomeomorph_symm_apply_eq (hφ : ContinuousOn φ s)
+    (hφ' : ContinuousOn φ' s) (h : ∀ x ∈ s, φ x < φ' x) (q : s ×ˢ Ioo (0 : ℝ) 1) :
+    ((regionBetweenHomeomorph hφ hφ' h).symm q : X × ℝ) =
+      regionBetweenMap id (Function.const X 0) (Function.const X 1) φ φ' q :=
+  congrFun (PartialHomeomorph.coe_regionBetween_symm ..) _
+
 /-- The band homeomorphism keeps the base point and records the relative height in the fibre. -/
 @[simp]
 theorem coe_regionBetweenHomeomorph_apply (hφ : ContinuousOn φ s) (hφ' : ContinuousOn φ' s)
@@ -150,9 +171,7 @@ theorem coe_regionBetweenHomeomorph_apply (hφ : ContinuousOn φ s) (hφ' : Cont
     (regionBetweenHomeomorph hφ hφ' h p : X × ℝ) =
       ((p : X × ℝ).1,
         ((p : X × ℝ).2 - φ (p : X × ℝ).1) / (φ' (p : X × ℝ).1 - φ (p : X × ℝ).1)) := by
-  rw [show (regionBetweenHomeomorph hφ hφ' h p : X × ℝ) =
-      regionBetweenMap id φ φ' (Function.const X 0) (Function.const X 1) p from
-    congrFun (PartialHomeomorph.coe_regionBetween ..) _]
+  rw [coe_regionBetweenHomeomorph_apply_eq]
   ext <;> simp
 
 /-- The inverse of the band homeomorphism interpolates affinely between the endpoints. -/
@@ -162,9 +181,7 @@ theorem coe_regionBetweenHomeomorph_symm_apply (hφ : ContinuousOn φ s)
     ((regionBetweenHomeomorph hφ hφ' h).symm q : X × ℝ) =
       ((q : X × ℝ).1,
         φ (q : X × ℝ).1 + (q : X × ℝ).2 * (φ' (q : X × ℝ).1 - φ (q : X × ℝ).1)) := by
-  rw [show ((regionBetweenHomeomorph hφ hφ' h).symm q : X × ℝ) =
-      regionBetweenMap id (Function.const X 0) (Function.const X 1) φ φ' q from
-    congrFun (PartialHomeomorph.coe_regionBetween_symm ..) _]
+  rw [coe_regionBetweenHomeomorph_symm_apply_eq]
   ext <;> simp
 
 end TauCeti

@@ -537,7 +537,8 @@ where its image in the torus overlaps itself. -/
 noncomputable def circleTimesSphereTorusRegionOneHomeomorph (hε : 0 < ε) (hε₁ : ε ≤ 1) :
     circleTimesSphereTorusRegion ε 1 ≃ₜ Ioo (0 : ℝ) (1 / 2) ×ˢ Ioo (0 : ℝ) 1 :=
   ((isOpenMap_torusMk.homeomorphImage (s := regionBetween 0
-      (fun x : ℝ ↦ circleTimesSphereHeight ε x) (Ioo 0 (1 / 2))) continuous_torusMk
+      (fun x : ℝ ↦ circleTimesSphereHeight ε x) (Ioo 0 (1 / 2)))
+    continuous_torusMk.continuousOn
     (isOpen_regionBetween isOpen_Ioo continuous_zero.continuousOn
       (continuous_circleTimesSphereHeight_coe ε).continuousOn)
     (injOn_torusMk_regionBetween_one hε hε₁)).trans
@@ -562,7 +563,8 @@ height of `β` (`TauCeti.coe_circleTimesSphereTorusRegionTwoHomeomorph_symm_appl
 noncomputable def circleTimesSphereTorusRegionTwoHomeomorph (hε : 0 < ε) (hε₁ : ε ≤ 1) :
     circleTimesSphereTorusRegion ε 2 ≃ₜ Ioo (1 / 2 : ℝ) 1 ×ˢ Ioo (0 : ℝ) 1 :=
   ((isOpenMap_torusMk.homeomorphImage (s := regionBetween
-      (fun x : ℝ ↦ circleTimesSphereHeight ε x) 0 (Ioo (1 / 2) 1)) continuous_torusMk
+      (fun x : ℝ ↦ circleTimesSphereHeight ε x) 0 (Ioo (1 / 2) 1))
+    continuous_torusMk.continuousOn
     (isOpen_regionBetween isOpen_Ioo (continuous_circleTimesSphereHeight_coe ε).continuousOn
       continuous_zero.continuousOn)
     (injOn_torusMk_regionBetween_two hε hε₁)).trans
@@ -635,7 +637,8 @@ noncomputable def circleTimesSphereTorusRegionZeroHomeomorph (hε : |ε| < 1) :
   have hh := (circleTimesSphereHeight ε).continuous
   ((isOpenMap_annulusMk.homeomorphImage (s := regionBetween
       (fun θ ↦ max (circleTimesSphereHeight ε θ) 0)
-      (fun θ ↦ 1 + min (circleTimesSphereHeight ε θ) 0) univ) continuous_annulusMk
+      (fun θ ↦ 1 + min (circleTimesSphereHeight ε θ) 0) univ)
+    continuous_annulusMk.continuousOn
     (isOpen_regionBetween isOpen_univ (hh.max continuous_const).continuousOn
       (continuous_const.add (hh.min continuous_const)).continuousOn)
     injOn_annulusMk).trans (Homeomorph.setCongr image_annulusMk_regionBetween)).symm.trans <|

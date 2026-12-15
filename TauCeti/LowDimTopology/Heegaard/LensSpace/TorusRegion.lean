@@ -406,7 +406,7 @@ noncomputable def lensSpaceTorusRegionHomeomorph [NeZero p] (k : ZMod p) :
   ((((lensSpaceSquareHomeomorph (p := p) (m := m) k.val).image _).trans
     (Homeomorph.setCongr (image_lensSpaceSquareHomeomorph _))).trans
       ((UnitAddTorus.isOpenQuotientMap_coe.isOpenMap.homeomorphImage
-        UnitAddTorus.isOpenQuotientMap_coe.continuous
+        UnitAddTorus.isOpenQuotientMap_coe.continuous.continuousOn
         (isOpen_lensSpaceParallelogram _) (injOn_coe_lensSpaceParallelogram _)).trans
         (Homeomorph.setCongr (lensSpaceTorusRegion_eq_image k).symm))).symm
 

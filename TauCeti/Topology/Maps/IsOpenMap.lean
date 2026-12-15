@@ -14,7 +14,7 @@ import TauCeti.Topology.Homeomorph.SetCongr
 Every iterate `f^[n]` of an open map `f` is an open map (`IsOpenMap.iterate`), the open-map
 counterpart of Mathlib's `Continuous.iterate`.
 
-A continuous open map that is injective on an open set `s` is an open embedding on `s`
+An open map that is continuous and injective on an open set `s` is an open embedding on `s`
 (`IsOpenMap.isOpenEmbedding_domRestrict`), so it identifies `s` with its image
 (`IsOpenMap.homeomorphImage`). This is the form in which a covering
 map, such as the quotient map from `ℝⁿ` to a torus, identifies an open set of the cover on which it
@@ -36,29 +36,28 @@ namespace IsOpenMap
 
 variable {f : X → Y} {s : Set X}
 
-/-- The restriction of a continuous open map `f` to an open set `s` on which it is injective is an
-open embedding. -/
-theorem isOpenEmbedding_domRestrict (hf : IsOpenMap f) (hc : Continuous f) (hs : IsOpen s)
+/-- The restriction of an open map `f` to an open set `s` on which it is continuous and injective
+is an open embedding. -/
+theorem isOpenEmbedding_domRestrict (hf : IsOpenMap f) (hc : ContinuousOn f s) (hs : IsOpen s)
     (hinj : InjOn f s) : IsOpenEmbedding (s.domRestrict f) :=
-  .of_continuous_injective_isOpenMap (hc.comp continuous_subtypeVal) hinj.injective
-    (hf.domRestrict hs)
+  .of_continuous_injective_isOpenMap hc.domRestrict hinj.injective (hf.domRestrict hs)
 
-/-- A continuous open map `f` that is injective on an open set `s` restricts to a homeomorphism
-from `s` onto its image `f '' s`. -/
-noncomputable def homeomorphImage (hf : IsOpenMap f) (hc : Continuous f) (hs : IsOpen s)
+/-- An open map `f` that is continuous and injective on an open set `s` restricts to a
+homeomorphism from `s` onto its image `f '' s`. -/
+noncomputable def homeomorphImage (hf : IsOpenMap f) (hc : ContinuousOn f s) (hs : IsOpen s)
     (hinj : InjOn f s) : s ≃ₜ f '' s :=
   (hf.isOpenEmbedding_domRestrict hc hs hinj).isEmbedding.toHomeomorph.trans <|
     .setCongr (range_domRestrict f s)
 
 /-- The homeomorphism `s ≃ₜ f '' s` is `f`. -/
 @[simp]
-theorem coe_homeomorphImage_apply (hf : IsOpenMap f) (hc : Continuous f) (hs : IsOpen s)
+theorem coe_homeomorphImage_apply (hf : IsOpenMap f) (hc : ContinuousOn f s) (hs : IsOpen s)
     (hinj : InjOn f s) (x : s) : (hf.homeomorphImage hc hs hinj x : Y) = f x := by
   rw [homeomorphImage, Homeomorph.trans_apply, Homeomorph.setCongr_apply]
   simp
 
 /-- The inverse of the homeomorphism `s ≃ₜ f '' s` is a right inverse of `f` on `f '' s`. -/
-theorem apply_coe_homeomorphImage_symm_apply (hf : IsOpenMap f) (hc : Continuous f)
+theorem apply_coe_homeomorphImage_symm_apply (hf : IsOpenMap f) (hc : ContinuousOn f s)
     (hs : IsOpen s) (hinj : InjOn f s) (y : f '' s) :
     f ((hf.homeomorphImage hc hs hinj).symm y : X) = y := by
   rw [← coe_homeomorphImage_apply hf hc hs hinj, Homeomorph.apply_symm_apply]

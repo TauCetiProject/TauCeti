@@ -444,7 +444,7 @@ theorem isOpenImmersion_ofRestrict_comp_quotientPresheafedHom (h : (spaYPresheaf
       ((spaYPreAdicSpace P hI).toPresheafedSpace.ofRestrict V.isOpenEmbedding ≫
         quotientPresheafedHom P hI) where
   base_open := (isOpenQuotientMap_quotientMap hI).isOpenMap.isOpenEmbedding_domRestrict
-    (isOpenQuotientMap_quotientMap hI).continuous V.isOpen
+    (isOpenQuotientMap_quotientMap hI).continuous.continuousOn V.isOpen
     (injOn_quotientMap_of_disjoint_preimage_zpow hI hV)
   c_iso W := by
     -- the image of `W` in `𝒴`
