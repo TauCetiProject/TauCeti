@@ -55,8 +55,7 @@ def compression : D →⋆ₙₐ[ℂ] (K →L[ℂ] K) where
     rw [map_mul]
     exact ContinuousLinearMap.compression_mul_of_mapsTo V _ (hV y)
   map_star' x := by
-    simp only [map_star, ContinuousLinearMap.star_eq_adjoint,
-      ContinuousLinearMap.adjoint_compression]
+    simp only [map_star, ContinuousLinearMap.star_compression]
 
 theorem compression_apply (x : D) :
     ρ.compression V hV x = (ρ x).compression V.toContinuousLinearMap :=

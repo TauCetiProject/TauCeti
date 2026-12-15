@@ -337,13 +337,10 @@ theorem compression_mem_unitary {T : E →L[𝕜] E} (hT : T ∈ unitary (E →L
     (hTV : Set.MapsTo T (Set.range V) (Set.range V))
     (hTV' : Set.MapsTo ⇑(star T) (Set.range V) (Set.range V)) :
     T.compression V.toContinuousLinearMap ∈ unitary (F →L[𝕜] F) := by
-  have hstar : star (T.compression V.toContinuousLinearMap) =
-      (star T).compression V.toContinuousLinearMap := by
-    simp only [star_eq_adjoint, adjoint_compression]
   refine Unitary.mem_iff.2 ⟨?_, ?_⟩
-  · rw [hstar, ← compression_mul_of_mapsTo _ _ hTV, Unitary.star_mul_self_of_mem hT,
+  · rw [star_compression, ← compression_mul_of_mapsTo _ _ hTV, Unitary.star_mul_self_of_mem hT,
       compression_one]
-  · rw [hstar, ← compression_mul_of_mapsTo _ _ hTV', Unitary.mul_star_self_of_mem hT,
+  · rw [star_compression, ← compression_mul_of_mapsTo _ _ hTV', Unitary.mul_star_self_of_mem hT,
       compression_one]
 
 end ContinuousLinearMap

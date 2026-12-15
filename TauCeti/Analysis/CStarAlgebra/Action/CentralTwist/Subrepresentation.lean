@@ -111,14 +111,11 @@ def restrict : CentralCovariantPair K α ω where
         rw [coe_restrictUnitary, ContinuousLinearMap.compression_apply,
           LinearIsometry.coe_toContinuousLinearMap, Function.comp_apply]
   covariance s a := by
-    have hstar : star (restrictUnitary hπ hU s : K →L[ℂ] K) =
-        (star (P.unitaryMap s : H →L[ℂ] H)).compression V.toContinuousLinearMap := by
-      rw [coe_restrictUnitary, ContinuousLinearMap.star_eq_adjoint,
-        ContinuousLinearMap.adjoint_compression, ContinuousLinearMap.star_eq_adjoint]
-    rw [hstar, coe_restrictUnitary, NonUnitalStarAlgHom.compression_apply,
-      NonUnitalStarAlgHom.compression_apply, ← ContinuousLinearMap.compression_mul_of_mapsTo _ _
-        (hπ a), ← ContinuousLinearMap.compression_mul_of_mapsTo _ _
-        (mapsTo_star_unitaryMap hπ hU s), P.covariance]
+    rw [coe_restrictUnitary, ContinuousLinearMap.star_compression,
+      NonUnitalStarAlgHom.compression_apply, NonUnitalStarAlgHom.compression_apply,
+      ← ContinuousLinearMap.compression_mul_of_mapsTo _ _ (hπ a),
+      ← ContinuousLinearMap.compression_mul_of_mapsTo _ _ (mapsTo_star_unitaryMap hπ hU s),
+      P.covariance]
   projective s t := by
     rw [coe_restrictUnitary, coe_restrictUnitary, coe_restrictUnitary,
       ← ContinuousLinearMap.compression_mul_of_mapsTo _ _ (hU t), P.projective,
