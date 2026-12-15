@@ -388,11 +388,16 @@ instance [IsNoetherianRing k] [Group.FG G] [Module.Finite k A] : Module.Finite k
   exact Module.Finite.of_injective ev fun f f' h ↦
     cocycles₁_ext_of_closure_eq_top hS fun g hg ↦ congrFun h ⟨g, hg⟩
 
+/-- Every class in `H¹(G, A)` is the class of a one-cocycle: the projection
+`Z¹(G, A) → H¹(G, A)` is surjective. -/
+theorem H1π_surjective (A : Rep.{u} k G) : Function.Surjective (H1π A).hom :=
+  (ModuleCat.epi_iff_surjective _).1 inferInstance
+
 /-- **The first cohomology of a finitely generated group is finite.** For a finite module `A`
 over a Noetherian ring, `H¹(G, A)` is a quotient of the finite module `Z¹(G, A)`. -/
 instance {A : Rep.{u} k G} [IsNoetherianRing k] [Group.FG G] [Module.Finite k A] :
     Module.Finite k (H1 A) :=
-  Module.Finite.of_surjective (H1π A).hom <| (ModuleCat.epi_iff_surjective _).1 inferInstance
+  Module.Finite.of_surjective (H1π A).hom (H1π_surjective A)
 
 /-- A one-cocycle vanishing at every element of a list vanishes at its product. -/
 theorem cocycles₁_list_prod_eq_zero (f : cocycles₁ A) {l : List G} (hl : ∀ x ∈ l, f x = 0) :

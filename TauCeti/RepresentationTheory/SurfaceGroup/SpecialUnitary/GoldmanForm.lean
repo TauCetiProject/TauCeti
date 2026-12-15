@@ -73,13 +73,14 @@ theorem isInvariantForm_reTraceForm_adjointRepresentation (x : relationSet r ζ 
           (specialUnitaryGroupAdjointRepresentation (Fin r) U X)
           (specialUnitaryGroupAdjointRepresentation (Fin r) U Y) =
         (specialUnitaryLieAlgebra (Fin r)).reTraceForm X Y := by
+    -- The adjoint representation of `SU(r)` is the restriction of that of `U(r)`; its definition
+    -- is not exposed to this module, so compare the two on matrices.
     have h : specialUnitaryGroupAdjointRepresentation (Fin r) U =
         specialUnitaryAdjointRepresentation (Fin r)
           (Submonoid.inclusion specialUnitaryGroup_le_unitaryGroup U) :=
       LinearMap.ext fun Z ↦ Subtype.ext <| by
         rw [coe_specialUnitaryGroupAdjointRepresentation_apply,
-          coe_specialUnitaryAdjointRepresentation_apply]
-        rfl
+          coe_specialUnitaryAdjointRepresentation_apply, Submonoid.coe_inclusion]
     rw [h]
     exact (isIsometry_reTraceForm_specialUnitaryAdjointRepresentation _).apply X Y
   rw [Representation.isInvariantForm_iff_of_closure_eq_top (PresentedGroup.closure_range_of _)]
@@ -97,18 +98,20 @@ coefficients in `𝔰𝔲(r)`, for the invariant metric `⟪X, Y⟫ = Re tr(X Y�
 `SurfaceH1 x` by `TauCeti.SpecialUnitaryDeformation.surfaceH1Equiv`.
 
 Normalization: on `𝔰𝔲(r)` the metric is `Re tr(X Yᴴ) = -tr(X Y)`, the basic inner product of
-Wehrheim–Woodward, not the pairing `-tr(X Y) / (4π²)` fixed for the form `Ω`. So this is the
-unnormalized form `ω_WW = 4π² Ω`, not `Ω` itself; the two differ by the positive constant `4π²`,
-which changes neither nondegeneracy nor alternation but does change the class in `c₁ = 2r[Ω]`. -/
+Wehrheim–Woodward (*Floer field theory for coprime rank and degree*, §3), with no factor
+`1 / (4π²)`. Building the form from the rescaled metric `-tr(X Y) / (4π²)` instead divides it by
+the positive constant `4π²`; this changes neither nondegeneracy nor alternation, but it does
+change the cohomology class of the resulting symplectic form. -/
 noncomputable def surfaceGoldmanForm (x : relationSet r ζ g) :
     LinearMap.BilinForm ℝ (SurfaceH1 x) :=
   LinearMap.BilinForm.congr (surfaceH1Equiv x).symm <|
     Representation.orientableH1Pairing (adjointRepresentation x)
       (specialUnitaryLieAlgebra (Fin r)).reTraceForm
-      (isInvariantForm_reTraceForm_adjointRepresentation x) (LieSubalgebra.isSymm_reTraceForm _)
+      (isInvariantForm_reTraceForm_adjointRepresentation x)
 
 /-- On the classes of two deformations, Goldman's form is the cup product pairing of the
 corresponding one-cocycles of the surface group. -/
+@[simp]
 theorem surfaceGoldmanForm_mk_mk (x : relationSet r ζ g) (w w' : surfaceCocycles x) :
     surfaceGoldmanForm x (Submodule.Quotient.mk w) (Submodule.Quotient.mk w') =
       Representation.orientableCocyclesPairing (adjointRepresentation x)
@@ -122,7 +125,7 @@ Poincaré duality for the first cohomology of the surface group. -/
 theorem nondegenerate_surfaceGoldmanForm (x : relationSet r ζ g) :
     (surfaceGoldmanForm x).Nondegenerate :=
   (LinearMap.BilinForm.nondegenerate_congr_iff _).2 <|
-    Representation.nondegenerate_orientableH1Pairing _ _ (LieSubalgebra.nondegenerate_reTraceForm _)
+    Representation.nondegenerate_orientableH1Pairing _ (LieSubalgebra.nondegenerate_reTraceForm _)
 
 /-- **Goldman's form is alternating**, so together with
 `TauCeti.SpecialUnitaryDeformation.nondegenerate_surfaceGoldmanForm` it makes the first
@@ -130,7 +133,7 @@ deformation cohomology a symplectic vector space. -/
 theorem isAlt_surfaceGoldmanForm (x : relationSet r ζ g) : (surfaceGoldmanForm x).IsAlt :=
   fun w ↦ by
     rw [surfaceGoldmanForm, LinearMap.BilinForm.congr_apply]
-    exact Representation.isAlt_orientableH1Pairing _ _ _
+    exact Representation.isAlt_orientableH1Pairing _ (LieSubalgebra.isSymm_reTraceForm _) _
 
 end SpecialUnitaryDeformation
 
