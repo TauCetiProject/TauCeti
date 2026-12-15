@@ -12,6 +12,7 @@ import Mathlib.Algebra.QuadraticDiscriminant
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
 import TauCeti.Combinatorics.SimpleGraph.Density
 import TauCeti.Combinatorics.SimpleGraph.LapMatrix.AlgebraicConnectivity
+import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Basic
 import TauCeti.Combinatorics.SimpleGraph.Spectrum
 import TauCeti.Data.Matrix.DotProduct
 
@@ -89,9 +90,8 @@ theorem dotProduct_mulVec_adjMatrix_le_secondAdjEigenvalue_mul {d : ℕ}
     have hrev : (⟨Fintype.card V - 2, by omega⟩ : Fin (Fintype.card V)).rev = ⟨1, h2⟩ :=
       Fin.ext (by simp only [Fin.val_rev]; omega)
     have hL : x ⬝ᵥ (G.lapMatrix ℝ *ᵥ x) = d * (x ⬝ᵥ x) - x ⬝ᵥ (G.adjMatrix ℝ *ᵥ x) := by
-      rw [lapMatrix, sub_mulVec, dotProduct_sub]
-      congr 1
-      simp [dotProduct, degMatrix_mulVec_apply, hd.degree_eq, mul_sum, mul_left_comm]
+      rw [hd.lapMatrix_eq ℝ, sub_mulVec, natCast_mulVec, dotProduct_sub, dotProduct_smul,
+        smul_eq_mul]
     rw [G.algebraicConnectivity_of_two_le h2, (hd.lapEigenvalues_eq G _).1, hrev, hL] at h
     rw [G.secondAdjEigenvalue_eq h2]
     linarith
