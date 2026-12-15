@@ -14,14 +14,14 @@ import Mathlib.LinearAlgebra.Matrix.BilinearForm
 
 Let `π = S⁺(g, 0) = ⟨a₁, b₁, …, a_g, b_g | r⟩`, `r = [a₁, b₁] ⋯ [a_g, b_g]` with
 `[a, b] = a⁻¹ b⁻¹ a b`, be the fundamental group of the closed orientable surface of genus `g`
-(`TauCeti.SurfaceGroup.Orientable g 0`), let `ρ` be a representation of `π` on a vector space `V`
-over a field `k`, and let `B` be a `π`-invariant bilinear form on `V`. Pairing two one-cocycles
-`u`, `u'` through `B` and evaluating the cup product on the fundamental class of the surface gives
-a bilinear form on `H¹(π, V)`, which for the adjoint representation of a surface group
+(`TauCeti.SurfaceGroup.Orientable g 0`), let `ρ` be a representation of `π` on a module `V` over
+a commutative ring `k`, and let `B` be a `π`-invariant bilinear form on `V`. Pairing two
+one-cocycles `u`, `u'` through `B` and evaluating the cup product on the fundamental class of the
+surface gives a bilinear form on `H¹(π, V)`, which for the adjoint representation of a surface group
 representation into a compact Lie group is Goldman's symplectic form on the tangent space of the
 moduli space of flat connections. This file constructs it and proves Poincaré duality in degree
-one: when `B` is symmetric and nondegenerate and `V` is finite-dimensional, the pairing is
-nondegenerate, and it is alternating.
+one: when `k` is a field, `V` is finite-dimensional and `B` is symmetric and nondegenerate, the
+pairing is nondegenerate, and it is alternating.
 
 ## The formula
 
@@ -54,8 +54,8 @@ nondegeneracy, the annihilator of the cocycles in `V^{2g}` has dimension
 `2g dim V - dim Z¹ = dim V - dim V^π = dim B¹`, so it is exactly the space of coboundaries: a
 cocycle pairing to zero with every cocycle is a coboundary
 (`Representation.forall_orientableCocyclesPairing_eq_zero_iff`). The pairing therefore descends
-to a nondegenerate bilinear form `Representation.orientableH1Pairing` on `H¹(π, V)`, alternating
-in characteristic different from two.
+to a bilinear form `Representation.orientableH1Pairing` on `H¹(π, V)`, nondegenerate, and
+alternating in characteristic different from two.
 
 ## Main definitions
 
@@ -92,7 +92,11 @@ open FreeGroup (of)
 
 namespace Representation
 
-variable {k : Type} [Field k] {g : ℕ} {V : Type} [AddCommGroup V] [Module k V]
+variable {g : ℕ}
+
+section CommRing
+
+variable {k : Type} [CommRing k] {V : Type} [AddCommGroup V] [Module k V]
 
 /-! ### One handle of the cup product, over an arbitrary group -/
 
@@ -382,49 +386,6 @@ private theorem orientableCupPairing_single_b (v : OrientableGenerator g 0 → V
     (by simp)]
   simp
 
-/-- **The cup product pairing on tuples is nondegenerate.** For a nondegenerate invariant form on
-a finite-dimensional `V`, the cup product pairing on `V^{2g}` is nondegenerate: reading off the
-coefficients of the values at `a_i` and `b_i` handle by handle, a tuple pairing to zero with
-every tuple vanishes. -/
-theorem nondegenerate_orientableCupPairing [FiniteDimensional k V]
-    (hB : TauCeti.Representation.IsInvariantForm ρ B) (hB' : B.Nondegenerate) :
-    (orientableCupPairing ρ B).Nondegenerate := by
-  refine LinearMap.BilinForm.Nondegenerate.ofSeparatingLeft fun v hv ↦ ?_
-  set σ := ρ.comp (PresentedGroup.mk {orientableRelator g 0})
-  have hσ := hB.comp (PresentedGroup.mk {orientableRelator g 0})
-  -- A coefficient of the pairing vanishing for every value forces two translated values of the
-  -- free cocycle to agree.
-  have hcoef {p₁ p₂ : FreeGroup (OrientableGenerator g 0)}
-      (h : ∀ y, B (foxMap σ p₂ v) (σ p₂ y) - B (foxMap σ p₁ v) (σ p₁ y) = 0) :
-      σ p₂⁻¹ (foxMap σ p₂ v) = σ p₁⁻¹ (foxMap σ p₁ v) := by
-    refine sub_eq_zero.mp (hB'.1 _ fun y ↦ ?_)
-    rw [map_sub, LinearMap.sub_apply, ← apply_rep_eq hσ, ← apply_rep_eq hσ, h]
-  have key (n : ℕ) (hn : n ≤ g) : foxMap σ (handlePrefix g n) v = 0 ∧
-      ∀ j : Fin g, (j : ℕ) < n → v (.a j) = 0 ∧ v (.b j) = 0 := by
-    induction n with
-    | zero =>
-      exact ⟨by rw [handlePrefix_zero, foxMap_one, LinearMap.zero_apply],
-        fun j hj ↦ absurd hj (Nat.not_lt_zero _)⟩
-    | succ n ih =>
-      obtain ⟨hq, hprev⟩ := ih (by omega)
-      set i : Fin g := ⟨n, by omega⟩
-      have h₁ := hcoef fun y ↦ (orientableCupPairing_single_a v i y).symm.trans (hv _)
-      have h₂ := hcoef fun y ↦ (orientableCupPairing_single_b v i y).symm.trans (hv _)
-      obtain ⟨ha, hb, hnext⟩ := cup_handle_eq_zero (c := fun w ↦ foxMap σ w v)
-        (fun w w' ↦ foxMap_mul σ w w' v) (handlePrefix g i) (of (.a i)) (of (.b i)) hq h₁ h₂
-      refine ⟨?_, fun j hj ↦ ?_⟩
-      · rw [show n + 1 = (i : ℕ) + 1 from rfl, handlePrefix_succ, orientableHandle_def]
-        simpa only [mul_assoc] using hnext
-      · rcases Nat.lt_succ_iff_lt_or_eq.1 hj with hj | hj
-        · exact hprev j hj
-        · obtain rfl : j = i := Fin.ext hj
-          exact ⟨by simpa only [foxMap_of] using ha, by simpa only [foxMap_of] using hb⟩
-  funext x
-  rcases x with j | j | j
-  · exact ((key g le_rfl).2 j j.isLt).1
-  · exact ((key g le_rfl).2 j j.isLt).2
-  · exact j.elim0
-
 /-! ### The cup product pairing on one-cocycles -/
 
 variable (ρ B) in
@@ -481,6 +442,110 @@ private noncomputable def coboundaryCocycle (ρ : Representation k (Orientable g
 private theorem coe_coboundaryCocycle (Y : V) :
     ⇑(coboundaryCocycle ρ Y) = (d₀₁ (Rep.of ρ)).hom Y :=
   (rfl)
+
+/-! ### The cup product pairing on the first cohomology -/
+
+private theorem H1π_surjective : Function.Surjective (H1π (Rep.of ρ)).hom :=
+  (ModuleCat.epi_iff_surjective _).1 inferInstance
+
+private theorem ker_H1π_le_ker (hB : TauCeti.Representation.IsInvariantForm ρ B) :
+    LinearMap.ker (H1π (Rep.of ρ)).hom ≤ LinearMap.ker (orientableCocyclesPairing ρ B) :=
+  fun f hf ↦ LinearMap.ext fun f' ↦
+    orientableCocyclesPairing_eq_zero_of_mem_coboundaries₁ hB ((H1π_eq_zero_iff f).1 hf) f'
+
+private theorem ker_H1π_le_ker_flip (hB : TauCeti.Representation.IsInvariantForm ρ B)
+    (hBs : B.IsSymm) :
+    LinearMap.ker (H1π (Rep.of ρ)).hom ≤ LinearMap.ker (orientableCocyclesPairing ρ B).flip :=
+  fun f hf ↦ LinearMap.ext fun f' ↦ by
+    rw [LinearMap.BilinForm.flip_apply, orientableCocyclesPairing_swap hB hBs,
+      orientableCocyclesPairing_eq_zero_of_mem_coboundaries₁ hB ((H1π_eq_zero_iff f).1 hf),
+      neg_zero, LinearMap.zero_apply]
+
+variable (ρ B) in
+/-- **The cup product pairing on the first cohomology of a closed surface group.** For a
+symmetric invariant form `B`, Goldman's cup product pairing on `Z¹(S⁺(g, 0), V)` kills the
+coboundaries on both sides, so it descends to a bilinear form on `H¹(S⁺(g, 0), V)`. When `B` is
+nondegenerate and `V` finite-dimensional it is nondegenerate
+(`Representation.nondegenerate_orientableH1Pairing`), and it is alternating
+(`Representation.isAlt_orientableH1Pairing`). -/
+noncomputable def orientableH1Pairing (hB : TauCeti.Representation.IsInvariantForm ρ B)
+    (hBs : B.IsSymm) : LinearMap.BilinForm k (H1 (Rep.of ρ)) :=
+  LinearMap.BilinForm.congr (LinearMap.quotKerEquivOfSurjective _ (H1π_surjective (ρ := ρ)))
+    (LinearMap.liftQ₂ _ _ (orientableCocyclesPairing ρ B) (ker_H1π_le_ker hB)
+      (ker_H1π_le_ker_flip hB hBs))
+
+/-- The pairing of the classes of two one-cocycles is their cup product pairing. -/
+@[simp]
+theorem orientableH1Pairing_H1π (hB : TauCeti.Representation.IsInvariantForm ρ B)
+    (hBs : B.IsSymm) (f f' : cocycles₁ (Rep.of ρ)) :
+    orientableH1Pairing ρ B hB hBs (H1π (Rep.of ρ) f) (H1π (Rep.of ρ) f') =
+      orientableCocyclesPairing ρ B f f' := by
+  have h (f : cocycles₁ (Rep.of ρ)) :
+      (LinearMap.quotKerEquivOfSurjective _ (H1π_surjective (ρ := ρ))).symm (H1π (Rep.of ρ) f) =
+        Submodule.Quotient.mk f :=
+    (LinearEquiv.symm_apply_eq _).2 (LinearMap.quotKerEquivOfSurjective_apply_mk _ _ f).symm
+  rw [orientableH1Pairing, LinearMap.BilinForm.congr_apply, h, h]
+  exact LinearMap.liftQ₂_mk _ _ f f'
+
+/-- **The cup product pairing on `H¹` is skew-symmetric.** -/
+theorem orientableH1Pairing_swap (hB : TauCeti.Representation.IsInvariantForm ρ B)
+    (hBs : B.IsSymm) (x y : H1 (Rep.of ρ)) :
+    orientableH1Pairing ρ B hB hBs y x = -orientableH1Pairing ρ B hB hBs x y := by
+  induction x using H1_induction_on with | h f =>
+  induction y using H1_induction_on with | h f' =>
+  rw [orientableH1Pairing_H1π, orientableH1Pairing_H1π, orientableCocyclesPairing_swap hB hBs]
+
+end CommRing
+
+/-! ### Poincaré duality over a field -/
+
+section Field
+
+variable {k : Type} [Field k] {V : Type} [AddCommGroup V] [Module k V]
+  {ρ : Representation k (Orientable g 0) V} {B : LinearMap.BilinForm k V}
+
+/-- **The cup product pairing on tuples is nondegenerate.** For a nondegenerate invariant form on
+a finite-dimensional `V`, the cup product pairing on `V^{2g}` is nondegenerate: reading off the
+coefficients of the values at `a_i` and `b_i` handle by handle, a tuple pairing to zero with
+every tuple vanishes. -/
+theorem nondegenerate_orientableCupPairing [FiniteDimensional k V]
+    (hB : TauCeti.Representation.IsInvariantForm ρ B) (hB' : B.Nondegenerate) :
+    (orientableCupPairing ρ B).Nondegenerate := by
+  refine LinearMap.BilinForm.Nondegenerate.ofSeparatingLeft fun v hv ↦ ?_
+  set σ := ρ.comp (PresentedGroup.mk {orientableRelator g 0})
+  have hσ := hB.comp (PresentedGroup.mk {orientableRelator g 0})
+  -- A coefficient of the pairing vanishing for every value forces two translated values of the
+  -- free cocycle to agree.
+  have hcoef {p₁ p₂ : FreeGroup (OrientableGenerator g 0)}
+      (h : ∀ y, B (foxMap σ p₂ v) (σ p₂ y) - B (foxMap σ p₁ v) (σ p₁ y) = 0) :
+      σ p₂⁻¹ (foxMap σ p₂ v) = σ p₁⁻¹ (foxMap σ p₁ v) := by
+    refine sub_eq_zero.mp (hB'.1 _ fun y ↦ ?_)
+    rw [map_sub, LinearMap.sub_apply, ← apply_rep_eq hσ, ← apply_rep_eq hσ, h]
+  have key (n : ℕ) (hn : n ≤ g) : foxMap σ (handlePrefix g n) v = 0 ∧
+      ∀ j : Fin g, (j : ℕ) < n → v (.a j) = 0 ∧ v (.b j) = 0 := by
+    induction n with
+    | zero =>
+      exact ⟨by rw [handlePrefix_zero, foxMap_one, LinearMap.zero_apply],
+        fun j hj ↦ absurd hj (Nat.not_lt_zero _)⟩
+    | succ n ih =>
+      obtain ⟨hq, hprev⟩ := ih (by omega)
+      set i : Fin g := ⟨n, by omega⟩
+      have h₁ := hcoef fun y ↦ (orientableCupPairing_single_a v i y).symm.trans (hv _)
+      have h₂ := hcoef fun y ↦ (orientableCupPairing_single_b v i y).symm.trans (hv _)
+      obtain ⟨ha, hb, hnext⟩ := cup_handle_eq_zero (c := fun w ↦ foxMap σ w v)
+        (fun w w' ↦ foxMap_mul σ w w' v) (handlePrefix g i) (of (.a i)) (of (.b i)) hq h₁ h₂
+      refine ⟨?_, fun j hj ↦ ?_⟩
+      · rw [show n + 1 = (i : ℕ) + 1 from rfl, handlePrefix_succ, orientableHandle_def]
+        simpa only [mul_assoc] using hnext
+      · rcases Nat.lt_succ_iff_lt_or_eq.1 hj with hj | hj
+        · exact hprev j hj
+        · obtain rfl : j = i := Fin.ext hj
+          exact ⟨by simpa only [foxMap_of] using ha, by simpa only [foxMap_of] using hb⟩
+  funext x
+  rcases x with j | j | j
+  · exact ((key g le_rfl).2 j j.isLt).1
+  · exact ((key g le_rfl).2 j j.isLt).2
+  · exact j.elim0
 
 /-- **The annihilator of the cocycles is the space of coboundaries.** For a nondegenerate
 invariant form on a finite-dimensional `V`, the tuples pairing to zero with the values of every
@@ -542,58 +607,6 @@ theorem forall_orientableCocyclesPairing_eq_zero_iff [FiniteDimensional k V]
   exact ⟨Y, (coe_coboundaryCocycle Y).symm.trans
     (congrArg Subtype.val (cocyclesEvalOf_injective ρ hY))⟩
 
-/-! ### The cup product pairing on the first cohomology -/
-
-private theorem H1π_surjective : Function.Surjective (H1π (Rep.of ρ)).hom :=
-  (ModuleCat.epi_iff_surjective _).1 inferInstance
-
-private theorem ker_H1π_le_ker (hB : TauCeti.Representation.IsInvariantForm ρ B) :
-    LinearMap.ker (H1π (Rep.of ρ)).hom ≤ LinearMap.ker (orientableCocyclesPairing ρ B) :=
-  fun f hf ↦ LinearMap.ext fun f' ↦
-    orientableCocyclesPairing_eq_zero_of_mem_coboundaries₁ hB ((H1π_eq_zero_iff f).1 hf) f'
-
-private theorem ker_H1π_le_ker_flip (hB : TauCeti.Representation.IsInvariantForm ρ B)
-    (hBs : B.IsSymm) :
-    LinearMap.ker (H1π (Rep.of ρ)).hom ≤ LinearMap.ker (orientableCocyclesPairing ρ B).flip :=
-  fun f hf ↦ LinearMap.ext fun f' ↦ by
-    rw [LinearMap.BilinForm.flip_apply, orientableCocyclesPairing_swap hB hBs,
-      orientableCocyclesPairing_eq_zero_of_mem_coboundaries₁ hB ((H1π_eq_zero_iff f).1 hf),
-      neg_zero, LinearMap.zero_apply]
-
-variable (ρ B) in
-/-- **The cup product pairing on the first cohomology of a closed surface group.** For a
-symmetric invariant form `B`, Goldman's cup product pairing on `Z¹(S⁺(g, 0), V)` kills the
-coboundaries on both sides, so it descends to a bilinear form on `H¹(S⁺(g, 0), V)`. When `B` is
-nondegenerate and `V` finite-dimensional it is nondegenerate
-(`Representation.nondegenerate_orientableH1Pairing`), and it is alternating
-(`Representation.isAlt_orientableH1Pairing`). -/
-noncomputable def orientableH1Pairing (hB : TauCeti.Representation.IsInvariantForm ρ B)
-    (hBs : B.IsSymm) : LinearMap.BilinForm k (H1 (Rep.of ρ)) :=
-  LinearMap.BilinForm.congr (LinearMap.quotKerEquivOfSurjective _ (H1π_surjective (ρ := ρ)))
-    (LinearMap.liftQ₂ _ _ (orientableCocyclesPairing ρ B) (ker_H1π_le_ker hB)
-      (ker_H1π_le_ker_flip hB hBs))
-
-/-- The pairing of the classes of two one-cocycles is their cup product pairing. -/
-@[simp]
-theorem orientableH1Pairing_H1π (hB : TauCeti.Representation.IsInvariantForm ρ B)
-    (hBs : B.IsSymm) (f f' : cocycles₁ (Rep.of ρ)) :
-    orientableH1Pairing ρ B hB hBs (H1π (Rep.of ρ) f) (H1π (Rep.of ρ) f') =
-      orientableCocyclesPairing ρ B f f' := by
-  have h (f : cocycles₁ (Rep.of ρ)) :
-      (LinearMap.quotKerEquivOfSurjective _ (H1π_surjective (ρ := ρ))).symm (H1π (Rep.of ρ) f) =
-        Submodule.Quotient.mk f :=
-    (LinearEquiv.symm_apply_eq _).2 (LinearMap.quotKerEquivOfSurjective_apply_mk _ _ f).symm
-  rw [orientableH1Pairing, LinearMap.BilinForm.congr_apply, h, h]
-  exact LinearMap.liftQ₂_mk _ _ f f'
-
-/-- **The cup product pairing on `H¹` is skew-symmetric.** -/
-theorem orientableH1Pairing_swap (hB : TauCeti.Representation.IsInvariantForm ρ B)
-    (hBs : B.IsSymm) (x y : H1 (Rep.of ρ)) :
-    orientableH1Pairing ρ B hB hBs y x = -orientableH1Pairing ρ B hB hBs x y := by
-  induction x using H1_induction_on with | h f =>
-  induction y using H1_induction_on with | h f' =>
-  rw [orientableH1Pairing_H1π, orientableH1Pairing_H1π, orientableCocyclesPairing_swap hB hBs]
-
 /-- **The cup product pairing on `H¹` is alternating** in characteristic different from two, so
 it makes `H¹(S⁺(g, 0), V)` a symplectic vector space when `B` is nondegenerate. -/
 theorem isAlt_orientableH1Pairing [NeZero (2 : k)]
@@ -617,5 +630,7 @@ theorem nondegenerate_orientableH1Pairing [FiniteDimensional k V]
     exact hx _
   refine ⟨hleft, fun y hy ↦ hleft y fun x ↦ ?_⟩
   rw [orientableH1Pairing_swap hB hBs, hy, neg_zero]
+
+end Field
 
 end Representation
