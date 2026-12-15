@@ -337,13 +337,7 @@ theorem baseChange {B : Type*} [CommSemiring B] [Algebra R B] (hM : Module.IsTor
     refine ⟨⟨algebraMap R B a, Submonoid.mem_comap.mp (hR ha)⟩, ?_⟩
     rw [Submonoid.mk_smul] at ham ⊢
     rw [algebraMap_smul, smul_tmul', smul_tmul, ham, tmul_zero]
-  | add x y hx hy =>
-    -- The product of the two annihilators kills the sum.
-    obtain ⟨a, hax⟩ := hx
-    obtain ⟨b, hby⟩ := hy
-    refine ⟨a * b, ?_⟩
-    simp only [Submonoid.smul_def, Submonoid.coe_mul] at hax hby ⊢
-    rw [smul_add, mul_smul, mul_smul, hby, smul_zero, add_zero, smul_comm, hax, smul_zero]
+  | add x y hx hy => exact (Submodule.torsion B (B ⊗[R] M)).add_mem hx hy
 
 end Module.IsTorsion
 
