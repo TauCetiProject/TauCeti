@@ -203,6 +203,11 @@ theorem identityComponentHopfIdeal_tensorProduct :
     HopfIdeal.map_toIdeal, HopfIdeal.map_toIdeal, Ideal.leftTensorIdeal_def,
     Ideal.rightTensorIdeal_def, ← Bialgebra.TensorProduct.includeLeft_toAlgHom,
     ← Bialgebra.TensorProduct.includeRight_toAlgHom]
+  -- Both sides are the same supremum of extended ideals, and `le_rfl` only unfolds how the two
+  -- ring homomorphisms are written: `toBialgHom (includeLeft H K)` reduces through the
+  -- abbreviations `includeLeft`, `ofHom` and `toBialgHom` to `Bialgebra.TensorProduct.includeLeft`
+  -- (as in `toBialgHom_ofHom`), whose coercion to a ring homomorphism is the `toRingHom` of its
+  -- underlying algebra morphism; likewise for `includeRight`.
   exact le_rfl
 
 /-- The idempotent selecting the identity component of a product of affine groups of finite type
