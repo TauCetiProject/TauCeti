@@ -309,35 +309,41 @@ theorem mul_scalarOn_of_mul_eq {A : Matrix n n K} {B : Matrix m m K}
     scalarOn_mulVec_of_mem_maxGenEigenspace hB φ (mulVec_mem_maxGenEigenspace_of_mul_eq hP hv)]
 
 /-- `Matrix.scalarOn` is equivariant under conjugation by `GL n K`. -/
-theorem scalarOn_conj [DecidableEq n] {A : Matrix n n K}
-    (hA : ⨆ μ, maxGenEigenspace A.mulVecLin μ = ⊤) (P : GL n K) (φ : K → R) :
+theorem scalarOn_conj [DecidableEq n] (A : Matrix n n K) (P : GL n K) (φ : K → R) :
     ((P : Matrix n n K) * A * ((P⁻¹ : GL n K) : Matrix n n K)).scalarOn φ =
       (P : Matrix n n K).map (algebraMap K R) * A.scalarOn φ *
         ((P⁻¹ : GL n K) : Matrix n n K).map (algebraMap K R) := by
   let B : Matrix n n K := (P : Matrix n n K) * A * ((P⁻¹ : GL n K) : Matrix n n K)
   have hPB : (P : Matrix n n K) * A = B * (P : Matrix n n K) := by
     simp [B, mul_assoc]
-  have hsurj : Function.Surjective (P : Matrix n n K).mulVecLin :=
-    (Matrix.GeneralLinearGroup.toLin P).toLinearEquiv.surjective
-  have hB : ⨆ μ, maxGenEigenspace B.mulVecLin μ = ⊤ := by
-    have hmap : ∀ μ, (maxGenEigenspace A.mulVecLin μ).map (P : Matrix n n K).mulVecLin =
-        maxGenEigenspace B.mulVecLin μ :=
+  have hconj (X Y : Matrix n n K) (Q : GL n K) (hXY : (Q : Matrix n n K) * X = Y * Q)
+      (hX : ⨆ μ, maxGenEigenspace X.mulVecLin μ = ⊤) :
+      ⨆ μ, maxGenEigenspace Y.mulVecLin μ = ⊤ := by
+    have hsurj : Function.Surjective (Q : Matrix n n K).mulVecLin :=
+      (Matrix.GeneralLinearGroup.toLin Q).toLinearEquiv.surjective
+    have hmap : ∀ μ, (maxGenEigenspace X.mulVecLin μ).map (Q : Matrix n n K).mulVecLin =
+        maxGenEigenspace Y.mulVecLin μ :=
       _root_.TauCeti.map_maxGenEigenspace_eq_of_intertwine hsurj
-        (fun x ↦ by
-          simp only [mulVecLin_apply, mulVec_mulVec]
-          exact congrArg (· *ᵥ x) hPB) hA
-    simp_rw [← hmap, ← Submodule.map_iSup, hA, Submodule.map_top]
+        (fun x ↦ by simp only [mulVecLin_apply, mulVec_mulVec]; exact congrArg (· *ᵥ x) hXY) hX
+    simp_rw [← hmap, ← Submodule.map_iSup, hX, Submodule.map_top]
     exact LinearMap.range_eq_top.mpr hsurj
-  have hmul := mul_scalarOn_of_mul_eq hA hB hPB φ
-  calc
-    B.scalarOn φ = B.scalarOn φ * (1 : Matrix n n R) := by rw [Matrix.mul_one]
-    _ = B.scalarOn φ *
-          ((P : Matrix n n K).map (algebraMap K R) *
-            ((P⁻¹ : GL n K) : Matrix n n K).map (algebraMap K R)) := by
-        rw [← Matrix.map_mul, Units.mul_inv, Matrix.map_one _ (map_zero _) (map_one _)]
-    _ = (P : Matrix n n K).map (algebraMap K R) * A.scalarOn φ *
-          ((P⁻¹ : GL n K) : Matrix n n K).map (algebraMap K R) := by
-        rw [← Matrix.mul_assoc, ← hmul]
+  by_cases hA : ⨆ μ, maxGenEigenspace A.mulVecLin μ = ⊤
+  · have hB := hconj A B P hPB hA
+    have hmul := mul_scalarOn_of_mul_eq hA hB hPB φ
+    calc
+      B.scalarOn φ = B.scalarOn φ * (1 : Matrix n n R) := by rw [Matrix.mul_one]
+      _ = B.scalarOn φ *
+            ((P : Matrix n n K).map (algebraMap K R) *
+              ((P⁻¹ : GL n K) : Matrix n n K).map (algebraMap K R)) := by
+          rw [← Matrix.map_mul, Units.mul_inv, Matrix.map_one _ (map_zero _) (map_one _)]
+      _ = (P : Matrix n n K).map (algebraMap K R) * A.scalarOn φ *
+            ((P⁻¹ : GL n K) : Matrix n n K).map (algebraMap K R) := by
+          rw [← Matrix.mul_assoc, ← hmul]
+  · have hBP : ((P⁻¹ : GL n K) : Matrix n n K) * B = A * ((P⁻¹ : GL n K) : Matrix n n K) := by
+      simp [B, mul_assoc]
+    have hB : ⨆ μ, maxGenEigenspace B.mulVecLin μ ≠ ⊤ := fun hB' ↦ hA (hconj B A P⁻¹ hBP hB')
+    rw [scalarOn_eq_zero hA, scalarOn_eq_zero hB]
+    simp
 
 /-- Any matrix commuting with `A` over `K` commutes with `A.scalarOn φ` over `R`. -/
 theorem commute_map_scalarOn {A P : Matrix n n K} (hP : Commute P A) (φ : K → R) :
@@ -402,33 +408,27 @@ theorem scalarOn_fromBlocks
     _ = _ := by rw [← hmul1, ← hmul2, fromCols_fromRows_eq_fromBlocks]
 
 
-/-- Transposition commutes with `Matrix.scalarOn` when the generalized eigenspaces of both `A`
-and `Aᵀ` span. -/
-theorem scalarOn_transpose {A : Matrix n n K}
-    (hA : ⨆ μ, maxGenEigenspace A.mulVecLin μ = ⊤)
-    (hAT : ⨆ μ, maxGenEigenspace Aᵀ.mulVecLin μ = ⊤) (φ : K → R) :
+/-- Transposition commutes with `Matrix.scalarOn`. -/
+theorem scalarOn_transpose (A : Matrix n n K) (φ : K → R) :
     (A.scalarOn φ)ᵀ = Aᵀ.scalarOn φ := by
   classical
-  rw [eq_scalarOn_iff hAT]
-  intro ν w hw
-  have hrow : of (fun _ : Unit ↦ (A.scalarOn φ)ᵀ *ᵥ (algebraMap K R ∘ w)) =
-      of (fun _ : Unit ↦ φ ν • (algebraMap K R ∘ w)) := by
-    refine eq_of_mulVec_comp_eq_of_iSup_maxGenEigenspace_eq_top hA fun μ u hu ↦ ?_
-    ext _
-    have hdot (z : n → R) :
-        (of (fun _ : Unit ↦ z) *ᵥ (algebraMap K R ∘ u)) () = z ⬝ᵥ (algebraMap K R ∘ u) := by
-      simp [mulVec]
-    rw [hdot, hdot, dotProduct_comm _ (algebraMap K R ∘ u), dotProduct_mulVec, vecMul_transpose,
+  by_cases hA : ⨆ μ, maxGenEigenspace A.mulVecLin μ = ⊤
+  · have hAT := iSup_maxGenEigenspace_transpose_eq_top_iff.mpr hA
+    rw [eq_scalarOn_iff hAT]
+    intro ν w hw
+    refine eq_of_dotProduct_comp_eq_of_iSup_maxGenEigenspace_eq_top hA fun μ u hu ↦ ?_
+    rw [dotProduct_comm _ (algebraMap K R ∘ u), dotProduct_mulVec, vecMul_transpose,
       scalarOn_mulVec_of_mem_maxGenEigenspace hA φ hu,
-      smul_dotProduct, dotProduct_comm, smul_dotProduct, dotProduct_comm (algebraMap K R ∘ w)]
-    have hmap : (algebraMap K R ∘ w) ⬝ᵥ (algebraMap K R ∘ u) = algebraMap K R (w ⬝ᵥ u) := by
-      simp [dotProduct, map_sum, map_mul]
+      smul_dotProduct, smul_dotProduct, dotProduct_comm (algebraMap K R ∘ w)]
     rcases eq_or_ne μ ν with rfl | hμν
     · rfl
-    · rw [dotProduct_comm _ (algebraMap K R ∘ w), hmap, dotProduct_comm w u,
-        dotProduct_eq_zero_of_mem_maxGenEigenspace_transpose hμν hu hw,
+    · have hmap : (algebraMap K R ∘ u) ⬝ᵥ (algebraMap K R ∘ w) = algebraMap K R (u ⬝ᵥ w) := by
+        simp [dotProduct, map_sum, map_mul]
+      rw [hmap, dotProduct_eq_zero_of_mem_maxGenEigenspace_transpose hμν hu hw,
         map_zero, smul_zero, smul_zero]
-  exact congrFun hrow ()
+  · have hAT : ⨆ μ, maxGenEigenspace Aᵀ.mulVecLin μ ≠ ⊤ :=
+      mt iSup_maxGenEigenspace_transpose_eq_top_iff.mp hA
+    rw [scalarOn_eq_zero hA, scalarOn_eq_zero hAT, transpose_zero]
 
 /-- The Kronecker product `A.scalarOn φ ⊗ₖ B.scalarOn ψ` acts on a tensor product of generalized
 eigenvectors of `A` and `B` by `φ μ * ψ ν`. -/
@@ -470,13 +470,16 @@ namespace GeneralLinearGroup
 variable [DecidableEq n]
 
 /-- `Matrix.scalarOn` on `A⁻¹` applies the inverted spectral function `μ ↦ φ μ⁻¹` to `A`. -/
-theorem scalarOn_inv (A : GL n K)
-    (hA : ⨆ μ, maxGenEigenspace (A : Matrix n n K).mulVecLin μ = ⊤) (φ : K → R) :
+theorem scalarOn_inv (A : GL n K) (φ : K → R) :
     ((A⁻¹ : GL n K) : Matrix n n K).scalarOn φ = (A : Matrix n n K).scalarOn (fun μ ↦ φ μ⁻¹) := by
-  have hAinv := A.iSup_maxGenEigenspace_inv_eq_top hA
-  rw [eq_scalarOn_iff hA]
-  intro μ v hv
-  exact scalarOn_mulVec_of_mem_maxGenEigenspace hAinv φ (A.mem_maxGenEigenspace_inv_of_mem hv)
+  by_cases hA : ⨆ μ, maxGenEigenspace (A : Matrix n n K).mulVecLin μ = ⊤
+  · have hAinv := A.iSup_maxGenEigenspace_inv_eq_top hA
+    rw [eq_scalarOn_iff hA]
+    intro μ v hv
+    exact scalarOn_mulVec_of_mem_maxGenEigenspace hAinv φ (A.mem_maxGenEigenspace_inv_of_mem hv)
+  · have hAinv : ⨆ μ, maxGenEigenspace ((A⁻¹ : GL n K) : Matrix n n K).mulVecLin μ ≠ ⊤ :=
+      fun h ↦ hA (by simpa using A⁻¹.iSup_maxGenEigenspace_inv_eq_top h)
+    rw [scalarOn_eq_zero hA, scalarOn_eq_zero hAinv]
 
 end GeneralLinearGroup
 
