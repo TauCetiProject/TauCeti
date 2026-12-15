@@ -81,9 +81,8 @@ theorem _root_.MulChar.IsQuadratic.one_sub_div_pos (hχ : χ.IsQuadratic) {n : �
     rcases hχ n with h | h | h
     exacts [⟨0, zero_le_one, by simp [h]⟩, ⟨1, le_rfl, by simp [h]⟩, ⟨-1, by norm_num, by simp [h]⟩]
   have h1 : (1 : ℝ) < n := by exact_mod_cast hn
-  rw [hχn, ← ofReal_natCast, ← ofReal_div, ← ofReal_one, ← ofReal_sub, zero_lt_real, sub_pos,
-    div_lt_one (by linarith)]
-  linarith
+  rw [hχn]
+  exact_mod_cast (show (0 : ℝ) < 1 - r / n by rw [sub_pos, div_lt_one (by linarith)]; linarith)
 
 variable [NeZero N]
 
