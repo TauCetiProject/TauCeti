@@ -373,7 +373,10 @@ def lineMap : LocallyFiniteMap (ℤ × Bool) where
       right_inv := fun ⟨k, b⟩ ↦ by cases b <;> simp }
   α_involutive := fun ⟨k, b⟩ ↦ by cases b <;> simp
   α_free := fun ⟨k, b⟩ ↦ by cases b <;> simp
-  σ_periodic d := ⟨2, by decide, by rcases d with ⟨k, b⟩; cases b <;> rfl⟩
+  σ_periodic d := ⟨2, by decide, by
+    rw [pow_two, Perm.mul_apply]
+    rcases d with ⟨k, b⟩
+    cases b <;> simp [Equiv.coe_fn_mk]⟩
 
 theorem not_isSimpleFace_lineMap (d : ℤ × Bool) (p : ℕ) : ¬ lineMap.IsSimpleFace d p := by
   have hpow : ∀ k : ℕ, (lineMap.facePerm ^ k) d =
@@ -398,7 +401,7 @@ theorem not_sameCycle_lineMap_facePerm :
     ¬ lineMap.facePerm.SameCycle (0, true) (0, false) := by
   have hdir : ∀ (z : ℤ) (p : ℤ × Bool), ((lineMap.facePerm ^ z) p).2 = p.2 := by
     have h1 : ∀ p : ℤ × Bool, (lineMap.facePerm p).2 = p.2 := fun ⟨k, b⟩ ↦ by
-      cases b <;> rfl
+      cases b <;> simp [facePerm_apply, lineMap]
     have hinv : ∀ p : ℤ × Bool, (lineMap.facePerm⁻¹ p).2 = p.2 := fun p ↦ by
       simpa using (h1 (lineMap.facePerm⁻¹ p)).symm
     intro z

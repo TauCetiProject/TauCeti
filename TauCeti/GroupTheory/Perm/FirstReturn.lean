@@ -215,30 +215,36 @@ theorem firstReturn_periodic {D : Type*} {f : Perm D} {S : Set D}
       (firstReturn_iterate_mem hd (b - a)) hd ?_⟩
   rw [← Function.iterate_add_apply, Nat.add_sub_cancel' hlt.le, hab]
 
+/-- When every element of `S` has a finite `f`-orbit, `f.firstReturn S` maps `S` surjectively
+onto `S`. -/
+theorem firstReturn_surjOn {D : Type*} {f : Perm D} {S : Set D}
+    (hper : ∀ d ∈ S, ∃ k : ℕ, 0 < k ∧ (f ^ k) d = d) :
+    Set.SurjOn (f.firstReturn S) S S := by
+  intro d hd
+  obtain ⟨k, hk, hkd⟩ := firstReturn_periodic hper hd
+  refine ⟨(f.firstReturn S)^[k - 1] d, firstReturn_iterate_mem hd (k - 1), ?_⟩
+  rw [← Function.iterate_succ_apply' (f.firstReturn S) (k - 1) d, Nat.succ_eq_add_one,
+    Nat.sub_add_cancel hk, hkd]
+
+/-- When every element of `S` has a finite `f`-orbit, `f.firstReturn S` is a bijection from `S`
+to `S`. -/
+theorem firstReturn_bijOn {D : Type*} {f : Perm D} {S : Set D}
+    (hper : ∀ d ∈ S, ∃ k : ℕ, 0 < k ∧ (f ^ k) d = d) :
+    Set.BijOn (f.firstReturn S) S S :=
+  have hret := forall_exists_pow_succ_mem_of_periodic hper
+  ⟨fun _ hd ↦ firstReturn_mem (hret _ hd), f.firstReturn_injOn hret, firstReturn_surjOn hper⟩
+
 /-- The first-return permutation on a subset `S` of a permutation `f` whose orbits starting in `S`
 are finite. -/
 noncomputable def firstReturnPerm {D : Type*} (f : Perm D) (S : Set D)
-    (hper : ∀ d ∈ S, ∃ k : ℕ, 0 < k ∧ (f ^ k) d = d) : Perm S := by
-  have hret := forall_exists_pow_succ_mem_of_periodic hper
-  let g : S → S := fun x ↦ ⟨f.firstReturn S x.val, firstReturn_mem (hret x.val x.property)⟩
-  have hginj : Injective g := fun x y hxy ↦
-    Subtype.ext (f.firstReturn_injOn hret x.property y.property (congrArg Subtype.val hxy))
-  have hgsurj : Surjective g := by
-    intro x
-    obtain ⟨k, hk, hgx⟩ := firstReturn_periodic hper x.property
-    refine ⟨⟨(f.firstReturn S)^[k - 1] x.val,
-      firstReturn_iterate_mem x.property (k - 1)⟩, ?_⟩
-    apply Subtype.ext
-    dsimp only [g]
-    rw [← Function.iterate_succ_apply' (f.firstReturn S) (k - 1) x.val,
-      show (k - 1).succ = k by omega, hgx]
-  exact Equiv.ofBijective g ⟨hginj, hgsurj⟩
+    (hper : ∀ d ∈ S, ∃ k : ℕ, 0 < k ∧ (f ^ k) d = d) : Perm S :=
+  (f.firstReturn_bijOn hper).equiv (f.firstReturn S)
 
 @[simp]
 theorem coe_firstReturnPerm_apply {D : Type*} (f : Perm D) (S : Set D)
     (hper : ∀ d ∈ S, ∃ k : ℕ, 0 < k ∧ (f ^ k) d = d) (x : S) :
     (f.firstReturnPerm S hper x : D) = f.firstReturn S x := by
-  rfl
+  simp [firstReturnPerm, Set.BijOn.equiv]
 
 /-- The inverse of `firstReturnPerm f S` is the first return of `f⁻¹` to `S`. -/
 @[simp]
@@ -276,6 +282,11 @@ theorem firstReturnPerm_periodic {D : Type*} (f : Perm D) (S : Set D)
     | succ n ih => simp [pow_succ', Function.iterate_succ_apply', ih]
   rw [hval k, hkx]
 
+/-- Every point has a positive period under a permutation of a finite type. -/
+theorem exists_pos_pow_apply_eq {D : Type*} [Finite D] (f : Perm D) (d : D) :
+    ∃ k, 0 < k ∧ (f ^ k) d = d :=
+  ⟨orderOf f, orderOf_pos f, by simp [pow_orderOf_eq_one]⟩
+
 /-! ### First return to the left summand of a finite sum -/
 
 variable {α β : Type*} [Finite α] [Finite β] (σ : Perm (α ⊕ β))
@@ -284,7 +295,8 @@ variable {α β : Type*} [Finite α] [Finite β] (σ : Perm (α ⊕ β))
 back at the start. -/
 theorem exists_pos_isLeft_pow_apply_inl (a : α) :
     ∃ k, 0 < k ∧ ((σ ^ k) (.inl a)).isLeft :=
-  ⟨orderOf σ, orderOf_pos σ, by simp [pow_orderOf_eq_one]⟩
+  let ⟨k, hk, hka⟩ := σ.exists_pos_pow_apply_eq (.inl a)
+  ⟨k, hk, by simp [hka]⟩
 
 /-- The **first return time** of `a` to the left summand: the least `k > 0` such that
 `σ ^ k` carries `Sum.inl a` into `α`. -/
@@ -313,8 +325,7 @@ of `α` among `σ (inl a), σ² (inl a), …`. Its cycles are those of `σ` with
 skipped. -/
 noncomputable def firstReturnInl : Perm α :=
   (Equiv.ofInjective (Sum.inl (β := β)) Sum.inl_injective).symm.permCongr
-    (σ.firstReturnPerm (Set.range Sum.inl) fun d _ ↦
-      ⟨orderOf σ, orderOf_pos σ, by simp [pow_orderOf_eq_one]⟩)
+    (σ.firstReturnPerm (Set.range Sum.inl) fun d _ ↦ σ.exists_pos_pow_apply_eq d)
 
 /-- `firstReturnInl` agrees with the general `firstReturn` on the left summand. -/
 theorem inl_firstReturnInl_apply_eq_firstReturn (a : α) :
@@ -326,8 +337,7 @@ theorem inl_firstReturnInl_apply (a : α) :
     (Sum.inl (σ.firstReturnInl a) : α ⊕ β) = (σ ^ σ.returnTimeInl a) (.inl a) := by
   classical
   have hret : ∃ k : ℕ, (σ ^ (k + 1)) (.inl a) ∈ Set.range (Sum.inl (β := β)) :=
-    exists_pow_succ_mem_of_periodic ⟨a, rfl⟩
-      ⟨orderOf σ, orderOf_pos σ, by simp [pow_orderOf_eq_one]⟩
+    exists_pow_succ_mem_of_periodic ⟨a, rfl⟩ (σ.exists_pos_pow_apply_eq (.inl a))
   have hfind : Nat.find hret + 1 = σ.returnTimeInl a := by
     have hle₁ : σ.returnTimeInl a ≤ Nat.find hret + 1 := by
       obtain ⟨x, hx⟩ := Nat.find_spec hret
