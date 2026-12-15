@@ -312,16 +312,6 @@ theorem lie_lie_smulRight_flip_of_apply_apply_eq_zero (B : BilinForm R V) (X : M
   ext z
   simp [B.lie_lie_smulRight_flip_apply X hX, hv, two_smul]
 
-/-- The double bracket with the infinitesimal transvection at `v` is a multiple of it. -/
-theorem lie_lie_smulRight_flip_eq_smul {v : V} (hv : B v v = 0) (Y : Module.End R V) :
-    ⁅(B.flip v).smulRight v, ⁅(B.flip v).smulRight v, Y⁆⁆ =
-      (-(2 : R) * B (Y v) v) • (B.flip v).smulRight v := by
-  ext z
-  simp only [LieRing.of_associative_ring_bracket, mul_apply_eq_comp, LinearMap.sub_apply,
-    smulRight_apply, flip_apply, map_sub, map_smul, hv, smul_zero, zero_smul,
-    zero_sub, map_zero, sub_zero, LinearMap.smul_apply]
-  module
-
 /-- If the square of a skew-adjoint operator kills a vector, its double bracket with the
 corresponding generator is twice the generator of the image vector. -/
 theorem IsAlt.lie_lie_transvectionGenerator_of_apply_apply_eq_zero (hB : B.IsAlt)

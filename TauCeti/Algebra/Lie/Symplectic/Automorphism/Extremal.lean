@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.Symplectic.Transvection
+import TauCeti.Algebra.Lie.OfAssociative
+import TauCeti.Algebra.Lie.SkewAdjoint
 import TauCeti.LinearAlgebra.BilinearForm.Basic
 
 /-!
@@ -98,23 +100,10 @@ theorem IsAlt.extremal_iff_exists_smul_transvectionGenerator (hB : B.IsAlt) (hnd
       ∃ (c : K) (u : V), c ≠ 0 ∧ u ≠ 0 ∧ X = c • hB.transvectionGenerator u := by
   constructor
   · intro hX
-    let _ : Invertible (2 : K) := invertibleOfNonzero (NeZero.ne _)
-    have hpair : B.compLeft X.val ≠ 0 := by
-      intro he
-      apply h0
-      apply (LieSubalgebra.coe_zero_iff_zero _ X).mp
-      apply B.compLeft_injective hnd
-      rw [he]
-      ext x y
-      simp [compLeft_apply]
-    obtain ⟨u, hu'⟩ := exists_bilinForm_self_ne_zero hpair (by
-      constructor
-      intro v z
-      simp only [compLeft_apply]
-      rw [(mem_skewAdjointSubmodule (B := B) X.val).mp X.property v z]
-      simpa only [Pi.neg_apply, map_neg, RingHom.id_apply] using hB.neg_eq v (X.val z))
+    obtain ⟨u, hu'⟩ := skewAdjointLieSubalgebra.exists_apply_self_ne_zero X hB hnd
+      (IsRegular.of_ne_zero (NeZero.ne (2 : K))).left h0
     have hu : B u (X.val u) ≠ 0 := by
-      simpa only [compLeft_apply, ← hB.neg_eq (X.val u) u, neg_ne_zero] using hu'
+      rwa [← hB.neg_eq (X.val u) u, neg_ne_zero]
     have h (v : V) := double_bracket_eq_pairing_smul hB X.property v (smul_left_injective K) (by
       obtain ⟨c, hc⟩ := hX (hB.transvectionGenerator v)
       exact ⟨c, by simpa only [LieSubalgebra.coe_bracket, IsAlt.coe_transvectionGenerator,
@@ -130,7 +119,8 @@ theorem IsAlt.extremal_iff_exists_smul_transvectionGenerator (hB : B.IsAlt) (hnd
   · rintro ⟨c, u, -, -, rfl⟩ Y
     refine ⟨c * (-(2 : K) * B (Y.val u) u), Subtype.ext ?_⟩
     simp only [LieSubalgebra.coe_bracket, SetLike.val_smul, IsAlt.coe_transvectionGenerator]
-    simp only [smul_lie, lie_smul, lie_lie_smulRight_flip_eq_smul (hB.self_eq_zero u), smul_smul]
+    simp only [smul_lie, lie_smul, (B.flip u).lie_smulRight_lie_smulRight u
+      (hB.self_eq_zero u), flip_apply, smul_smul]
     congr 1
     ring
 
@@ -153,8 +143,8 @@ theorem IsAlt.exists_map_transvectionGenerator_eq_smul (hB : B.IsAlt) (hC : C.Is
       c • hB.transvectionGenerator v := by
     apply Subtype.ext
     simpa only [LieSubalgebra.coe_bracket, SetLike.val_smul,
-      IsAlt.coe_transvectionGenerator, c] using
-      lie_lie_smulRight_flip_eq_smul (hB.self_eq_zero v) Z.val
+      IsAlt.coe_transvectionGenerator, flip_apply, c] using
+      (B.flip v).lie_smulRight_lie_smulRight v (hB.self_eq_zero v) Z.val
   refine ⟨c, ?_⟩
   simpa only [LieEquiv.map_lie, map_smul, Z, LieEquiv.apply_symm_apply] using congrArg f h
 
