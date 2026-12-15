@@ -8,7 +8,6 @@ module
 public import TauCeti.Probability.Martingale.RademacherMaximalFunction.Binary
 import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.MeasureTheory.Constructions.UnitInterval.BinaryDigit
-import TauCeti.Probability.Martingale.MaximalInequality.Weighted
 import TauCeti.Probability.Martingale.OnCover.Stopping
 import TauCeti.Probability.Martingale.Transform.Maximal.Extrapolation
 import TauCeti.Topology.Instances.RealVectorSpace
@@ -313,9 +312,9 @@ theorem eLpNorm_rademacherMaximalFunction_le_of_forall_martingale [CompleteSpace
     (norm_columnStep_le N j y).trans (rademacherMaximalNorm_const_le (by linarith) h y)
   -- The martingale `f`, stopped at `N` and read along `Int.toNat`.
   have hτ : Monotone Int.toNat := fun _ _ h ↦ Int.toNat_le_toNat h
-  have hg : MartingaleOnCover (fun j ↦ f (min j.toNat N)) (F.comp hτ) μ := by
-    simpa only [min_comm] using ((hf.const_min N).comp hτ).martingaleOnCover
-  have hext := hg.eLpNorm_iSup_eNorm_martingaleTransform_le_of_le
+  have hg : Martingale (fun j ↦ f (min j.toNat N)) (F.comp hτ) μ := by
+    simpa only [min_comm] using (hf.const_min N).comp hτ
+  have hext := hg.martingaleOnCover.eLpNorm_iSup_eNorm_martingaleTransform_le_of_le
     (z := fun _ ↦ columnStep (𝕜 := 𝕜) N 0) (v := fun j _ ↦ columnStep (𝕜 := 𝕜) N j) (L := C)
     (a := 0) (b := N) hq₁ ENNReal.ofReal_ne_top hp₁ ENNReal.ofReal_ne_top
     (fun _ _ hab _ hu hua hub hmem ↦
@@ -340,13 +339,9 @@ theorem eLpNorm_rademacherMaximalFunction_le_of_forall_martingale [CompleteSpace
     _ ≤ ENNReal.ofReal (113 * p * (1 + p / q)) * C *
           (ENNReal.ofReal (p / (p - 1)) * eLpNorm (f N) (.ofReal p) μ) := by
         gcongr
-        have hD := hg.eLpNorm_biSup_eNorm_le hp (n := (N : ℤ))
-        rw [Int.toNat_natCast, min_self] at hD
-        refine le_trans (eLpNorm_mono_eNorm ?_ fun ω ↦ ?_) hD
-        · exact (Measurable.biSup _ (Icc (0 : ℤ) N).countable_toSet fun j _ ↦
-            ((hf.stronglyAdapted _).mono (F.le _)).eNorm).aestronglyMeasurable
-        · simp only [eNorm_eq_self]
-          exact biSup_mono fun j hj ↦ (mem_Icc.1 hj).2
+        have hD := hg.eLpNorm_biSup_eNorm_le (Icc (0 : ℤ) N).countable_toSet
+          (fun j hj ↦ (mem_Icc.1 hj).2) (ENNReal.one_lt_ofReal.2 hp) ENNReal.ofReal_ne_top
+        rwa [Int.toNat_natCast, min_self, ← ENNReal.ofReal_div_sub_one hp] at hD
     _ = _ := by
         rw [ENNReal.ofReal_mul (p := 113 * p * (1 + p / q)) (by positivity)]
         ring
