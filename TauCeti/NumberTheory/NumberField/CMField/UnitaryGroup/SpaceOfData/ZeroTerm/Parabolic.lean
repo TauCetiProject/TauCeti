@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.ParabolicAction
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Adapted.Vacuum
+public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Commutator
 
 /-!
 # The zero term under the parabolic subgroup of a splitting
@@ -29,8 +30,6 @@ for `Z` skew-hermitian, `(ω(n(0, j Z)) f)[ξ] = β_1(ξ, Z ξ) f[ξ]`.
   `ω₀(g₀)`.
 * `TauCeti.IsotropicSplitting.exists_zeroTerm_dataWeilRep_adelicLevi_eq_smul`: the Levi element
   `m(a, g₀)` transforms the zero term by a multiple of `ω₀(g₀)`.
-* `TauCeti.IsotropicSplitting.zeroTerm_dataWeilRep_commutatorElement`: a commutator of elements
-  transforming the zero term by scalars fixes it.
 * `TauCeti.IsotropicSplitting.zeroTerm_dataWeilRep_adelicUnipotent`: the adelic unipotent
   elements fix the zero term.
 * `TauCeti.IsotropicSplitting.slice_dataWeilRep_adelicUnipotent_zero`: the unipotent formula
@@ -142,20 +141,6 @@ private theorem exists_zeroTerm_dataWeilRep_adelicUnipotent_eq_smul
     (fun w ↦ ⟨_, by rw [one_smul, D.adelicUnipotent_smul_coreVec hj]⟩)
   exact ⟨z, fun f ↦ by rw [hz, map_one, one_apply_eq_self]⟩
 
-omit [μ.IsAddRightInvariant] in
-/-- If `g` and `h` transform the zero term by scalars, `ev_D ∘ ω(g) = z_g · ev_D` and
-`ev_D ∘ ω(h) = z_h · ev_D`, then the commutator `⁅g, h⁆` fixes it:
-`ev_D(ω(⁅g, h⁆) f) = ev_D(f)`. This holds for any `θ`, `θ₀` and `μ`, with `E` containing
-primitive fourth and seventh roots of unity. -/
-theorem zeroTerm_dataWeilRep_commutatorElement {g h : adelicUnitaryGroup E s} {zg zh : ℂ}
-    (hg : ∀ f, D.zeroTerm W μ θ θ₀ (W.dataWeilRep s h₄ h₇ g f) = zg • D.zeroTerm W μ θ θ₀ f)
-    (hh : ∀ f, D.zeroTerm W μ θ θ₀ (W.dataWeilRep s h₄ h₇ h f) = zh • D.zeroTerm W μ θ θ₀ f)
-    (f : W.spaceOfData s) :
-    D.zeroTerm W μ θ θ₀ (W.dataWeilRep s h₄ h₇ ⁅g, h⁆ f) = D.zeroTerm W μ θ θ₀ f := by
-  simp only [commutatorElement_def, map_mul, mul_apply_eq_comp, hg, hh]
-  -- `z_g z_h ev(ω(g⁻¹) ω(h⁻¹) f)`: each scalar cancels its inverse
-  rw [smul_comm, ← hg, dataWeilRep_dataWeilRep_inv, ← hh, dataWeilRep_dataWeilRep_inv]
-
 include hθ h₄ h₇ hθ₀ in
 /-- The commutator `⁅m(2, 1), n(c, b)⁆ = n(2c, 4b) n(-c, -b)` fixes the zero term. -/
 private theorem zeroTerm_dataWeilRep_adelicUnipotent_two_mul_neg
@@ -184,7 +169,7 @@ private theorem zeroTerm_dataWeilRep_adelicUnipotent_two_mul_neg
       map_ofNat, map_ofNat]
   obtain ⟨z, hz⟩ := D.exists_zeroTerm_dataWeilRep_adelicUnipotent_eq_smul W μ hθ h₄ h₇ hθ₀ hj c b
   rw [← hcomm]
-  exact D.zeroTerm_dataWeilRep_commutatorElement W μ h₄ h₇ hzm hz f
+  exact (W.dataWeilRep s h₄ h₇).apply_commutatorElement_apply_of_eq_smul hzm hz f
 
 include hθ h₄ h₇ hθ₀ in
 /-- **The unipotent elements fix the zero term**: `ev_D(ω(n(c, b)) f) = ev_D(f)` for all adelic
