@@ -12,6 +12,7 @@ import TauCeti.Data.Int.LinearCongruence
 import TauCeti.NumberTheory.Cyclotomic.Basic
 import TauCeti.NumberTheory.Cyclotomic.DistributionRelation
 import TauCeti.RingTheory.Norm.Basic
+import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
 
 /-!
 # Norms of circular numbers and circular units
@@ -59,14 +60,6 @@ namespace TauCeti
 variable {F K L : Type*} [Field F] [Field K] [Field L] [Algebra F K] [Algebra F L] [Algebra K L]
   [IsScalarTower F K L]
 
-/-- A unit of `K` that is the norm of an element of `L` lying in a subgroup `H` of `Lˣ` lies in
-the image of `H` under the norm. -/
-private theorem mem_map_norm_of_norm_eq [FiniteDimensional K L] {H : Subgroup Lˣ} {x : L}
-    (hx : ∀ v : Lˣ, (v : L) = x → v ∈ H) {u : Kˣ} (hu : Algebra.norm K x = u) :
-    u ∈ H.map (Units.map (Algebra.norm K : L →* K)) := by
-  have hx0 : x ≠ 0 := Algebra.norm_ne_zero_iff.1 (hu ▸ u.ne_zero)
-  exact ⟨Units.mk0 x hx0, hx _ rfl, Units.ext (by simp [hu])⟩
-
 section Dvd
 
 variable {m ℓ : ℕ} [NeZero m] [IsCyclotomicExtension {m} F K] [IsCyclotomicExtension {m * ℓ} F L]
@@ -80,9 +73,9 @@ theorem norm_cyclotomicRatio_of_dvd (hirr : Irreducible (cyclotomic (m * ℓ) F)
     (hb : b.Coprime ℓ) : Algebra.norm K (cyclotomicRatio ζ b) = cyclotomicRatio η b := by
   have : IsCyclotomicExtension {m * ℓ} K L := IsCyclotomicExtension.tower_top F K L
   have := IsCyclotomicExtension.finiteDimensional {m * ℓ} K L
-  rw [cyclotomicRatio_def, cyclotomicRatio_def, ← neg_div_neg_eq, neg_sub, neg_sub,
-    div_eq_mul_inv, map_mul, Algebra.norm_inv, hζ.norm_one_sub_pow_of_dvd hirr hη hdvd hb,
-    hζ.norm_one_sub_of_dvd hirr hη hdvd, ← div_eq_mul_inv, ← neg_div_neg_eq, neg_sub, neg_sub]
+  rw [cyclotomicRatio_eq_one_sub_div, cyclotomicRatio_eq_one_sub_div, div_eq_mul_inv, map_mul,
+    Algebra.norm_inv, hζ.norm_one_sub_pow_of_dvd hirr hη hdvd hb,
+    hζ.norm_one_sub_of_dvd hirr hη hdvd, div_eq_mul_inv]
 
 /-- **The norm of the smoothed circular unit.** For `K = F(μ_m) ⊆ L = F(μ_{mℓ})` with `ℓ ∣ m` and
 `mℓ` odd, a primitive `mℓ`-th root of unity `ζ ∈ L` and `η = ζ ^ ℓ`, the norm of the smoothed
@@ -93,17 +86,14 @@ theorem norm_smoothedCyclotomicUnit_of_dvd (hirr : Irreducible (cyclotomic (m * 
     Algebra.norm K (smoothedCyclotomicUnit ζ (m * ℓ) b) = smoothedCyclotomicUnit η m b := by
   have : IsCyclotomicExtension {m * ℓ} K L := IsCyclotomicExtension.tower_top F K L
   have := IsCyclotomicExtension.finiteDimensional {m * ℓ} K L
-  have hηm : η ^ m = 1 := (algebraMap K L).injective (by
-    rw [map_pow, hη, ← pow_mul, mul_comm, hζ.pow_eq_one, map_one])
+  have : NeZero (m * ℓ) := ⟨hodd.pos.ne'⟩
   have hh := Int.two_mul_add_one_ediv_two_modEq hodd.natCast
   have hhm : 2 * (((m * ℓ : ℕ) + 1) / 2 : ℤ) ≡ 1 [ZMOD m] :=
     Int.ModEq.of_mul_right ℓ (by rwa [Nat.cast_mul] at hh)
   -- The norm of the phase `ζ` is `η`, since `ℓ` is odd.
-  have hnorm : Algebra.norm K ζ = η := by
-    simpa [(Nat.odd_mul.1 hodd).2.add_one.neg_one_pow] using
-      hζ.norm_of_dvd hirr hη hdvd
   rw [smoothedCyclotomicUnit_eq_zpow_mul hζ.pow_eq_one hh,
-    smoothedCyclotomicUnit_eq_zpow_mul hηm hhm, map_mul, Algebra.norm_zpow, hnorm,
+    smoothedCyclotomicUnit_eq_zpow_mul (hζ.of_algebraMap_eq_pow hη).pow_eq_one hhm, map_mul,
+    Algebra.norm_zpow, hζ.norm_of_dvd_of_odd hirr hη hdvd (Nat.odd_mul.1 hodd).2,
     norm_cyclotomicRatio_of_dvd hirr hζ hη hdvd hb]
 
 /-- **The norm maps circular numbers to circular numbers.** For `K = F(μ_m) ⊆ L = F(μ_{mℓ})` with
@@ -117,14 +107,14 @@ theorem map_norm_cyclotomicNumbers_le [hℓ : Fact ℓ.Prime]
   have : IsCyclotomicExtension {m * ℓ} K L := IsCyclotomicExtension.tower_top F K L
   have := IsCyclotomicExtension.finiteDimensional {m * ℓ} K L
   have hfin := IsCyclotomicExtension.finrank_eq_of_dvd K L hirr hdvd
-  have hηm : η ^ m = 1 := (algebraMap K L).injective (by
-    rw [map_pow, hη, ← pow_mul, mul_comm, hζ.pow_eq_one, map_one])
+  have : NeZero ℓ := ⟨(Nat.pos_of_dvd_of_pos hdvd (NeZero.pos m)).ne'⟩
+  have hηm : η ^ m = 1 := (hζ.of_algebraMap_eq_pow hη).pow_eq_one
   have hη0 : η ≠ 0 := fun h ↦ by simp [h, NeZero.ne m] at hηm
   rw [Subgroup.map_le_iff_le_comap]
   refine cyclotomicNumbers_le ?_ (fun u hu ↦ ?_) (fun u b _ _ hu ↦ ?_) <;> rw [Subgroup.mem_comap]
   · -- `N(-1) = (-1) ^ ℓ`.
     rw [show Units.map (Algebra.norm K : L →* K) (-1) = (-1) ^ ℓ from
-      Units.ext (by simp [Algebra.norm_neg, hfin])]
+      Units.ext (by simp [Algebra.norm_neg_one, hfin])]
     exact pow_mem (neg_one_mem_cyclotomicNumbers η m) ℓ
   · -- `N(ζ) = (-1) ^ (ℓ + 1) * η`.
     rw [show Units.map (Algebra.norm K : L →* K) u = (-1) ^ (ℓ + 1) * Units.mk0 η hη0 from
@@ -161,6 +151,36 @@ theorem map_norm_cyclotomicUnits_le [Fact ℓ.Prime]
     ⟨Units.map (algebraMap (𝓞 L) L).toMonoidHom v, mem_cyclotomicUnits_iff.1 hv,
       Units.ext (by simp)⟩
 
+/-- For odd `ℓ ∣ m`, the generators `-1`, `η` and `cyclotomicRatio η c` (`c` prime to `ℓ`) of
+level `m` are the norms of `-1`, `ζ` and `cyclotomicRatio ζ c` of level `mℓ`. This is the shared
+step of `map_norm_cyclotomicNumbers` and `map_norm_cyclotomicUnits`, whose generating sets are
+these. -/
+private theorem closure_le_map_norm_closure (hirr : Irreducible (cyclotomic (m * ℓ) F))
+    (hζ : IsPrimitiveRoot ζ (m * ℓ)) (hη : algebraMap K L η = ζ ^ ℓ) (hdvd : ℓ ∣ m)
+    (hodd : Odd ℓ) :
+    Subgroup.closure {u : Kˣ | (u : K) = -1 ∨ (u : K) = η ∨
+        ∃ c : ℕ, c.Coprime ℓ ∧ (u : K) = cyclotomicRatio η c} ≤
+      (Subgroup.closure {v : Lˣ | (v : L) = -1 ∨ (v : L) = ζ ∨
+        ∃ c : ℕ, c.Coprime ℓ ∧ (v : L) = cyclotomicRatio ζ c}).map
+          (Units.map (Algebra.norm K : L →* K)) := by
+  have : IsCyclotomicExtension {m * ℓ} K L := IsCyclotomicExtension.tower_top F K L
+  have := IsCyclotomicExtension.finiteDimensional {m * ℓ} K L
+  rw [Subgroup.closure_le]
+  rintro u (hu | hu | ⟨c, hc, hu⟩)
+  · -- `-1 = N(-1)`, since `[L : K] = ℓ` is odd.
+    refine Algebra.mem_map_unitsMap_norm_of_norm_eq (x := -1)
+      (fun v hv ↦ Subgroup.subset_closure (Or.inl hv)) ?_
+    rw [Algebra.norm_neg_one, IsCyclotomicExtension.finrank_eq_of_dvd K L hirr hdvd,
+      hodd.neg_one_pow, hu]
+  · -- `η = N(ζ)`.
+    refine Algebra.mem_map_unitsMap_norm_of_norm_eq (x := ζ)
+      (fun v hv ↦ Subgroup.subset_closure (Or.inr (Or.inl hv))) ?_
+    rw [hζ.norm_of_dvd_of_odd hirr hη hdvd hodd, hu]
+  · -- The ratio for `η` is the norm of the ratio for `ζ` with the same exponent.
+    refine Algebra.mem_map_unitsMap_norm_of_norm_eq (x := cyclotomicRatio ζ c)
+      (fun v hv ↦ Subgroup.subset_closure (Or.inr (Or.inr ⟨c, hc, hv⟩))) ?_
+    rw [norm_cyclotomicRatio_of_dvd hirr hζ hη hdvd hc, hu]
+
 end Dvd
 
 section PrimePow
@@ -176,39 +196,23 @@ theorem map_norm_cyclotomicNumbers (hirr : Irreducible (cyclotomic (p ^ (a + 1))
     (ha : a ≠ 0) :
     (cyclotomicNumbers ζ (p ^ (a + 1))).map (Units.map (Algebra.norm K : L →* K)) =
       cyclotomicNumbers η (p ^ a) := by
-  have : NeZero (p ^ a) := ⟨pow_ne_zero _ hp.out.ne_zero⟩
   have : IsCyclotomicExtension {p ^ a * p} F L := by rwa [← pow_succ]
-  rw [pow_succ] at hirr hζ ⊢
   have : IsCyclotomicExtension {p ^ a * p} K L := IsCyclotomicExtension.tower_top F K L
   have := IsCyclotomicExtension.finiteDimensional {p ^ a * p} K L
   have hdvd : p ∣ p ^ a := dvd_pow_self p ha
-  have hodd : Odd p := hp.out.odd_of_ne_two hp2
-  have hηp : IsPrimitiveRoot η (p ^ a) := IsPrimitiveRoot.of_map_of_injective
-    (f := algebraMap K L) (by rw [hη]; exact hζ.pow (NeZero.pos _) (mul_comm _ _))
-    (algebraMap K L).injective
-  refine le_antisymm (map_norm_cyclotomicNumbers_le hirr hζ hη hdvd) ?_
-  rw [cyclotomicNumbers_eq_closure_sup_closure hηp, sup_le_iff, Subgroup.closure_le,
-    Subgroup.closure_le]
-  refine ⟨?_, fun u (hu : (u : K) = 1 - η) ↦ ?_⟩
-  · rintro u (hu | hu | ⟨c, hc, hu⟩)
-    · -- `-1 = N(-1)`, since `[L : K] = p` is odd.
-      refine mem_map_norm_of_norm_eq (x := -1) (fun v hv ↦ ?_) ?_
-      · rw [show v = -1 from Units.ext (by simp [hv])]
-        exact neg_one_mem_cyclotomicNumbers ζ _
-      · rw [Algebra.norm_neg, map_one, IsCyclotomicExtension.finrank_eq_of_dvd K L hirr hdvd,
-          hodd.neg_one_pow, mul_one, hu]
-    · -- `η = N(ζ)`.
-      refine mem_map_norm_of_norm_eq (x := ζ)
-        (fun v hv ↦ mem_cyclotomicNumbers_of_val_eq_pow _ (k := 1) (by simp [hv])) ?_
-      simpa [hodd.add_one.neg_one_pow, hu] using hζ.norm_of_dvd hirr hη hdvd
-    · -- The ratio for `η` is the norm of the ratio for `ζ` with the same exponent.
-      refine mem_map_norm_of_norm_eq (x := cyclotomicRatio ζ c)
-        (fun v hv ↦ mem_cyclotomicNumbers_of_val_eq_cyclotomicRatio hζ.pow_eq_one hv) ?_
-      rw [norm_cyclotomicRatio_of_dvd hirr hζ hη hdvd hc, hu]
-  · -- `1 - η = N(1 - ζ)`.
-    refine mem_map_norm_of_norm_eq (x := 1 - ζ) (fun v hv ↦
-      mem_cyclotomicNumbers_of_val_eq_one_sub_pow hζ.pow_eq_one (b := 1) (by simp [hv])) ?_
-    rw [hζ.norm_one_sub_of_dvd hirr hη hdvd, hu]
+  have hirr' : Irreducible (cyclotomic (p ^ a * p) F) := by rwa [← pow_succ]
+  have hζ' : IsPrimitiveRoot ζ (p ^ a * p) := by rwa [← pow_succ]
+  have hle := map_norm_cyclotomicNumbers_le hirr' hζ' hη hdvd
+  rw [← pow_succ] at hle
+  refine le_antisymm hle ?_
+  rw [cyclotomicNumbers_eq_closure_sup_closure (hζ'.of_algebraMap_eq_pow hη), sup_le_iff,
+    cyclotomicNumbers_eq_closure_sup_closure hζ]
+  refine ⟨(closure_le_map_norm_closure hirr' hζ' hη hdvd (hp.out.odd_of_ne_two hp2)).trans
+    (Subgroup.map_mono le_sup_left), (Subgroup.closure_le _).2 fun u (hu : (u : K) = 1 - η) ↦ ?_⟩
+  -- `1 - η = N(1 - ζ)`.
+  refine Algebra.mem_map_unitsMap_norm_of_norm_eq (x := 1 - ζ) (fun v hv ↦
+    Subgroup.mem_sup_right (Subgroup.subset_closure (by simp [hv]))) ?_
+  rw [hζ'.norm_one_sub_of_dvd hirr' hη hdvd, hu]
 
 /-- **Norm surjectivity onto the circular units of odd prime-power level.** For an odd prime `p`,
 `a ≥ 1`, `K = F(μ_{p ^ a}) ⊆ L = F(μ_{p ^ (a + 1)})` of characteristic zero, a primitive
@@ -221,18 +225,12 @@ theorem map_norm_cyclotomicUnits [CharZero K] (hirr : Irreducible (cyclotomic (p
       cyclotomicUnits K η (p ^ a) := by
   have : CharZero L := charZero_of_injective_algebraMap (algebraMap K L).injective
   have : IsCyclotomicExtension {p ^ a * p} F L := by rwa [← pow_succ]
-  have : IsCyclotomicExtension {p ^ a * p} K L := IsCyclotomicExtension.tower_top F K L
-  have := IsCyclotomicExtension.finiteDimensional {p ^ a * p} K L
   have hdvd : p ∣ p ^ a := dvd_pow_self p ha
-  have hodd : Odd p := hp.out.odd_of_ne_two hp2
   have hirr' : Irreducible (cyclotomic (p ^ a * p) F) := by rwa [← pow_succ]
   have hζ' : IsPrimitiveRoot ζ (p ^ a * p) := by rwa [← pow_succ]
-  have hηp : IsPrimitiveRoot η (p ^ a) := IsPrimitiveRoot.of_map_of_injective
-    (f := algebraMap K L) (by rw [hη]; exact hζ'.pow (NeZero.pos _) (mul_comm _ _))
-    (algebraMap K L).injective
-  have := map_norm_cyclotomicUnits_le hirr' hζ' hη hdvd
-  rw [← pow_succ] at this
-  refine le_antisymm this ?_
+  have hle := map_norm_cyclotomicUnits_le hirr' hζ' hη hdvd
+  rw [← pow_succ] at hle
+  refine le_antisymm hle ?_
   -- Compare values in `K`: the norm on integral units is the field norm on their values.
   let φK : (𝓞 K)ˣ →* Kˣ := Units.map (algebraMap (𝓞 K) K).toMonoidHom
   let φL : (𝓞 L)ˣ →* Lˣ := Units.map (algebraMap (𝓞 L) L).toMonoidHom
@@ -243,19 +241,8 @@ theorem map_norm_cyclotomicUnits [CharZero K] (hirr : Irreducible (cyclotomic (p
     ext; simp [φK, φL]
   rw [← Subgroup.map_le_map_iff_of_injective hφK, Subgroup.map_map, hcomm, ← Subgroup.map_map,
     map_cyclotomicUnits_eq_closure_cyclotomicRatio hζ,
-    map_cyclotomicUnits_eq_closure_cyclotomicRatio hηp, Subgroup.closure_le]
-  rintro u (hu | hu | ⟨c, hc, hu⟩)
-  · -- `-1 = N(-1)`, since `[L : K] = p` is odd.
-    refine mem_map_norm_of_norm_eq (fun v hv ↦ Subgroup.subset_closure (Or.inl hv)) ?_
-    rw [Algebra.norm_neg, map_one, IsCyclotomicExtension.finrank_eq_of_dvd K L hirr' hdvd,
-      hodd.neg_one_pow, mul_one, hu]
-  · -- `η = N(ζ)`.
-    refine mem_map_norm_of_norm_eq (fun v hv ↦ Subgroup.subset_closure (Or.inr (Or.inl hv))) ?_
-    simpa [hodd.add_one.neg_one_pow, hu] using hζ'.norm_of_dvd hirr' hη hdvd
-  · -- The ratio for `η` is the norm of the ratio for `ζ` with the same exponent.
-    refine mem_map_norm_of_norm_eq
-      (fun v hv ↦ Subgroup.subset_closure (Or.inr (Or.inr ⟨c, hc, hv⟩))) ?_
-    rw [norm_cyclotomicRatio_of_dvd hirr' hζ' hη hdvd hc, hu]
+    map_cyclotomicUnits_eq_closure_cyclotomicRatio (hζ'.of_algebraMap_eq_pow hη)]
+  exact closure_le_map_norm_closure hirr' hζ' hη hdvd (hp.out.odd_of_ne_two hp2)
 
 end PrimePow
 

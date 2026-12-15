@@ -63,7 +63,7 @@ primitive `n`-th root of unity over a field where `Φ_n` is irreducible is `Φ_n
   `IsPrimitiveRoot.minpoly_pow_eq_X_pow_sub_C_of_dvd`,
   `IsPrimitiveRoot.norm_algebraMap_sub_pow_of_dvd` and `IsPrimitiveRoot.norm_one_sub_pow_of_dvd`:
   the powers `ζ ^ b` with `b` prime to `ℓ` when `ℓ ∣ m`, and `IsPrimitiveRoot.norm_of_dvd`, the
-  norm of `ζ` itself.
+  norm of `ζ` itself, with `IsPrimitiveRoot.norm_of_dvd_of_odd` for odd `ℓ`.
 * `IsPrimitiveRoot.norm_one_sub_mul_autEquivPow_symm_inv_apply`: the same relation with the
   inverse arithmetic Frobenius given by `IsCyclotomicExtension.autEquivPow`.
 
@@ -372,13 +372,20 @@ theorem norm_of_dvd (hirr : Irreducible (cyclotomic (m * ℓ) F))
     Algebra.norm K ζ = (-1) ^ (ℓ + 1) * η := by
   have : IsCyclotomicExtension {m * ℓ} K L := IsCyclotomicExtension.tower_top F K L
   have := IsCyclotomicExtension.finiteDimensional {m * ℓ} K L
+  -- `N(-ζ) = -η`, and `N(-ζ) = (-1) ^ ℓ * N(ζ)` with `((-1) ^ ℓ) ^ 2 = 1`.
   have h := hζ.norm_algebraMap_sub_pow_of_dvd hirr hη hdvd (Nat.coprime_one_left ℓ) 0
-  rw [map_zero, zero_sub, pow_one, pow_one, Algebra.norm_neg,
+  simp only [map_zero, zero_sub, pow_one, Algebra.norm_neg,
     IsCyclotomicExtension.finrank_eq_of_dvd K L hirr hdvd,
-    zero_pow (Nat.pos_of_dvd_of_pos hdvd (NeZero.pos m)).ne', zero_sub] at h
-  calc Algebra.norm K ζ = (-1) ^ ℓ * ((-1) ^ ℓ * Algebra.norm K ζ) := by
-        rw [← mul_assoc, ← mul_pow, neg_one_mul, neg_neg, one_pow, one_mul]
-    _ = (-1) ^ (ℓ + 1) * η := by rw [h, pow_succ]; ring
+    zero_pow (Nat.pos_of_dvd_of_pos hdvd (NeZero.pos m)).ne'] at h
+  have hsq : ((-1 : K) ^ ℓ) ^ 2 = 1 := by rw [← pow_mul, pow_mul', neg_one_sq, one_pow]
+  linear_combination (-1 : K) ^ ℓ * h - Algebra.norm K ζ * hsq
+
+/-- **The norm of `ζ_{mℓ}` for odd `ℓ ∣ m`**: `N_{L/K}(ζ_{mℓ}) = ζ_m`, where
+`ζ_m = ζ_{mℓ} ^ ℓ`. -/
+theorem norm_of_dvd_of_odd (hirr : Irreducible (cyclotomic (m * ℓ) F))
+    (hζ : IsPrimitiveRoot ζ (m * ℓ)) (hη : algebraMap K L η = ζ ^ ℓ) (hdvd : ℓ ∣ m)
+    (hodd : Odd ℓ) : Algebra.norm K ζ = η := by
+  rw [hζ.norm_of_dvd hirr hη hdvd, hodd.add_one.neg_one_pow, one_mul]
 
 /-- **The distribution relation when `ℓ ∣ m`**: `N_{L/K}(1 - ζ_{mℓ}) = 1 - ζ_m`. -/
 theorem norm_one_sub_of_dvd (hirr : Irreducible (cyclotomic (m * ℓ) F))
