@@ -46,6 +46,18 @@ to the slices, `(i ∘ s)^* σ` on `X`.
   (`isSymplectic_mpullback_of_isLocalDiffeomorph_smul`): it is closed because `σ` is, and
   nondegenerate because the null directions of the level form are exactly the orbit directions of
   `G_c` (`ker_bilinFormAt_mpullback_coe_levelSubMulAction`), to which the slices are transverse.
+* **The reduced form.** The principal bundle `X × G_c` of the slice presentation stands in for
+  the orbit projection `Z → Z / G_c`: it projects to the objects `X`
+  (`TauCeti.sliceBundleProj`) and maps to the level by `(x, t) ↦ t⁻¹ • s x`
+  (`TauCeti.sliceBundleMap`), a local diffeomorphism whose fibres are the orbits of the arrows
+  (`TauCeti.isLocalDiffeomorph_sliceBundleMap`, `TauCeti.sliceBundleMap_eq_sliceBundleMap_iff`).
+  The form `(i ∘ s)^* σ` is the unique two-form on `X` whose pullback along the projection is the
+  pullback of the level form `i^* σ` along the map to the level, and it is symplectic and
+  invariant under the arrows
+  (`existsUnique_isSymplectic_mem_invariantForms_mpullback_sliceBundleProj_eq`). This is the
+  locally free counterpart of the Marsden–Weinstein–Meyer theorem
+  (`existsUnique_isSymplectic_mpullback_quotientMk_eq_mpullback`), whose identity
+  `π^* ω_red = i^* σ` it replaces when `G_c` acts with finite stabilizers.
 
 All declarations are in the namespace `TauCeti.SmoothTwoForm.IsEquivariantMomentMap`. No freeness
 of `G_c` on the level and no quotient manifold is used. A single slice through a locally free
@@ -60,6 +72,9 @@ presentation here glues all such charts at once, through all the arrows between 
 * `mpullback_mem_invariantForms_of_isLocalDiffeomorph_smul`: the level form on the slices is an
   invariant form of the slice presentation.
 * `isSymplectic_mpullback_of_isLocalDiffeomorph_smul`: it is symplectic.
+* `existsUnique_isSymplectic_mem_invariantForms_mpullback_sliceBundleProj_eq`: it is the unique
+  form on the slices whose pullback to the principal bundle of the presentation is the pullback of
+  the level form.
 
 ## References
 
@@ -237,6 +252,73 @@ theorem isSymplectic_mpullback_of_isLocalDiffeomorph_smul [CompleteSpace EX]
   exact SmoothTwoForm.isSymplectic_mpullback_of_isLocalDiffeomorph_smul hemb.contMDiff σ
     hσ.isClosed (fun y ↦ h.ker_bilinFormAt_mpullback_coe_levelSubMulAction hreg hn d y
       (hσ.isNondegenerate.nondegenerate_bilinFormAt (y : M))) hs
+
+/-- **The reduced symplectic form of a locally free level.** Let `σ` be symplectic and preserved by
+`G`, let `c` be a regular value of the equivariant momentum map `μ`, give the coadjoint stabilizer
+`G_c` the Lie group structure `d`, and let `s : X → μ⁻¹(c)` be a map from a boundaryless manifold
+`X` whose slice map `(g, x) ↦ g • s x` is a smooth local diffeomorphism `G_c × X → μ⁻¹(c)`. The
+principal bundle `X × G_c` of the slice presentation projects to the objects `X` and maps to the
+level by `(x, t) ↦ t⁻¹ • s x`. Then there is a unique two-form `η` on `X` whose pullback along the
+projection is the pullback of the level form `i^* σ` along the map to the level, for the inclusion
+`i` of the level, and it is a symplectic form and an invariant form of the slice presentation. It
+is `(i ∘ s)^* σ`. -/
+theorem existsUnique_isSymplectic_mem_invariantForms_mpullback_sliceBundleProj_eq
+    [CompleteSpace EX] [BoundarylessManifold J X] (hσ : σ.IsSymplectic)
+    (hG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
+      (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ) :
+    letI := d.chartedSpace
+    letI := h.levelSubMulActionChartedSpace c hreg hn
+    haveI := d.lieGroup
+    haveI := h.isManifold_levelSubMulAction hreg hn
+    haveI := h.contMDiffSMul_levelSubMulAction d.contMDiff_subtypeVal
+      (h.isSmoothEmbedding_coe_levelSubMulAction hreg hn)
+    haveI := topologicalGroup_of_lieGroup 𝓘(ℝ, F) ∞
+      (G := (Lie.coadjointRepresentation ℝ I G).stabilizer c)
+    ∀ hs : IsLocalDiffeomorph (𝓘(ℝ, F).prod J) 𝓘(ℝ, Fin n → ℝ) ∞
+        (fun p : (Lie.coadjointRepresentation ℝ I G).stabilizer c × X ↦ p.1 • s p.2),
+      letI := (InducedCategory.isLocalHomeomorph_source_of_isLocalHomeomorph_smul
+        hs.isLocalHomeomorph).chartedSpaceComap (H := HX)
+      letI : IsManifold J ∞ (Quiver.Total (InducedCategory
+          (ActionCategory ((Lie.coadjointRepresentation ℝ I G).stabilizer c)
+            (h.levelSubMulAction c)) fun x : X ↦ ActionCategory.objEquiv _ _ (s x))) :=
+        (InducedCategory.isLocalHomeomorph_source_of_isLocalHomeomorph_smul
+          hs.isLocalHomeomorph).isManifold_chartedSpaceComap
+      ∃! η : SmoothTwoForm J X,
+        η.IsSymplectic ∧
+          η ∈ TauCeti.Quiver.invariantForms J J
+            ((InducedCategory.isLocalHomeomorph_source_of_isLocalHomeomorph_smul
+              hs.isLocalHomeomorph).contMDiff_chartedSpaceComap)
+            (InducedCategory.contMDiff_target_of_isLocalDiffeomorph_smul hs) ℝ 2 ∧
+          SmoothForm.mpullback
+              (sliceBundleProj ((Lie.coadjointRepresentation ℝ I G).stabilizer c) s)
+              (contMDiff_sliceBundleProj (I := 𝓘(ℝ, F)) s) η =
+            SmoothForm.mpullback (sliceBundleMap s)
+              (contMDiff_sliceBundleMap (I := 𝓘(ℝ, F))
+                (contMDiff_of_contMDiff_smul_slice hs.contMDiff))
+              (SmoothForm.mpullback (Subtype.val : h.levelSubMulAction c → M)
+                (h.isSmoothEmbedding_coe_levelSubMulAction hreg hn).contMDiff σ) := by
+  let := d.chartedSpace
+  have := d.finiteDimensional
+  have := d.lieGroup
+  let := h.levelSubMulActionChartedSpace c hreg hn
+  have := h.isManifold_levelSubMulAction hreg hn
+  have hemb := h.isSmoothEmbedding_coe_levelSubMulAction hreg hn
+  have := h.contMDiffSMul_levelSubMulAction d.contMDiff_subtypeVal hemb
+  have := topologicalGroup_of_lieGroup 𝓘(ℝ, F) ∞
+    (G := (Lie.coadjointRepresentation ℝ I G).stabilizer c)
+  intro hs
+  have hs' := contMDiff_of_contMDiff_smul_slice hs.contMDiff
+  -- The level form `i^* σ` is `G_c`-invariant and vanishes on the orbit directions of `G_c`, so
+  -- the forms with the required pullback to the principal bundle are exactly `s^* (i^* σ)`, which
+  -- is `(i ∘ s)^* σ`.
+  have key (η : SmoothTwoForm J X) :=
+    SmoothForm.mpullback_sliceBundleProj_eq_mpullback_sliceBundleMap_iff (β := η) hs'
+      (h.mpullback_smul_mpullback_coe_levelSubMulAction hreg hn d hG)
+      (h.mpullback_coe_levelSubMulAction_apply_eq_zero_of_mem_orbitTangent hreg hn d)
+  have hcomp := SmoothForm.mpullback_mpullback s Subtype.val hs' hemb.contMDiff σ
+  exact ⟨_, ⟨h.isSymplectic_mpullback_of_isLocalDiffeomorph_smul hreg hn d hσ hs,
+    h.mpullback_mem_invariantForms_of_isLocalDiffeomorph_smul hreg hn d hG hs,
+    (key _).2 hcomp.symm⟩, fun η hη ↦ ((key η).1 hη.2.2).trans hcomp⟩
 
 end IsEquivariantMomentMap
 

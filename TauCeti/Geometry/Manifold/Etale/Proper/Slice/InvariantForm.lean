@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Lie.FundamentalVectorField
 public import TauCeti.Geometry.Manifold.Category.InvariantForm
-public import TauCeti.Geometry.Manifold.Etale.Proper.Slice
+public import TauCeti.Geometry.Manifold.Etale.Proper.Slice.PrincipalBundle
 import TauCeti.Geometry.Manifold.GroupAction.InvariantForm
 
 /-!
@@ -38,11 +38,28 @@ The labels of the arrows are not constant: an arrow from `x'` to `y'` has a labe
 derivative of `σ` along the source plus orbit directions, which `α` kills, and the translate is
 undone by the invariance of `α` (`TauCeti.RoughForm.mpullback_eq_of_eventually_smul_eq`).
 
+**The principal bundle.** The principal bundle `X × G` of the slice presentation stands in for
+the projection `M → M ⧸ G`: it has a projection `X × G → X` to the objects
+(`TauCeti.sliceBundleProj`) and a map `(x, t) ↦ t⁻¹ • σ x` to `M` (`TauCeti.sliceBundleMap`),
+whose fibres are the orbits of the arrows (`TauCeti.sliceBundleMap_eq_sliceBundleMap_iff`). The
+forms `α` and `σ^* α` correspond to each other through it: for a smooth `σ`, the map to `M` pulls
+`α` back to the pullback of `σ^* α` along the projection
+(`TauCeti.SmoothForm.mpullback_sliceBundleMap_eq_mpullback_sliceBundleProj`), again because `α`
+does not see the varying group element `t⁻¹`. Pullback along the projection is injective, since
+the unit section `x ↦ (x, 1)` is a right inverse, so `σ^* α` is the only form on the objects with
+this property (`TauCeti.SmoothForm.mpullback_sliceBundleProj_eq_mpullback_sliceBundleMap_iff`).
+Neither statement uses that the slice map is a local diffeomorphism.
+
 ## Main results
 
 * `CategoryTheory.InducedCategory.mpullback_mem_invariantForms_of_isLocalDiffeomorph_smul`: the
   pullback along a slice of an invariant form vanishing on the orbit directions is an invariant
   form of the slice presentation.
+* `TauCeti.SmoothForm.mpullback_sliceBundleMap_eq_mpullback_sliceBundleProj`: on the principal
+  bundle, the pullback of such a form along the map to `M` is the pullback of its slice form along
+  the projection.
+* `TauCeti.SmoothForm.mpullback_sliceBundleProj_eq_mpullback_sliceBundleMap_iff`: the slice form is
+  the only form on the objects with this property.
 
 ## References
 
@@ -58,8 +75,6 @@ public section
 open CategoryTheory TauCeti Topology Filter
 open scoped ContDiff Manifold
 
-namespace CategoryTheory.InducedCategory
-
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 
 variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
@@ -72,6 +87,8 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace
   [ContinuousInv G] [TopologicalSpace M] [ChartedSpace H' M] [IsManifold I' ∞ M] [MulAction G M]
   [ContMDiffSMul I I' ∞ G M]
   [TopologicalSpace X] [ChartedSpace K X] [IsManifold J ∞ X] {σ : X → M}
+
+namespace CategoryTheory.InducedCategory
 
 /-- **Invariant forms on the slice presentation.** Let the slice map `(h, y) ↦ h • σ y` be a
 smooth local diffeomorphism `G × X → M`, and give the total arrows of the pullback of `G ⋉ M`
@@ -117,3 +134,56 @@ theorem mpullback_mem_invariantForms_of_isLocalDiffeomorph_smul
     (Eventually.of_forall fun b ↦ ActionCategory.hom_smul b.hom.hom)).symm
 
 end CategoryTheory.InducedCategory
+
+/-! ### Forms through the principal bundle -/
+
+namespace TauCeti.SmoothForm
+
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {k : ℕ}
+
+omit [ContinuousInv G] in
+/-- **Forms on `M` read on the principal bundle of a slice presentation.** Let `σ : X → M` be
+smooth, and let a form `α` on `M` be invariant under every element of `G` and vanish at each point
+`y` as soon as one of its arguments lies in the orbit tangent space `𝔤 · y`. Then the map
+`(x, t) ↦ t⁻¹ • σ x` from the principal bundle `X × G` to `M` pulls `α` back to the pullback of
+`σ^* α` along the projection `X × G → X`. -/
+theorem mpullback_sliceBundleMap_eq_mpullback_sliceBundleProj (hσ : ContMDiff J I' ∞ σ)
+    {α : SmoothForm I' M V k}
+    (hinv : ∀ g : G, mpullback (fun y : M ↦ g • y)
+      (ContMDiffSMul.contMDiff_const_smul (I := I) g) α = α)
+    (hvert : ∀ (y : M) (v : Fin k → TangentSpace I' y) (j : Fin k),
+      v j ∈ (InfinitesimalAction.fundamental I G I' M).orbitTangent y → α.val y v = 0) :
+    mpullback (sliceBundleMap σ) (contMDiff_sliceBundleMap (I := I) hσ) α =
+      mpullback (sliceBundleProj G σ) (contMDiff_sliceBundleProj (I := I) σ)
+        (mpullback σ hσ α) := by
+  have hinv' : ContMDiff (J.prod I) I ∞ fun q : X × G ↦ q.2⁻¹ :=
+    (contMDiff_inv I ∞).comp contMDiff_snd
+  -- The map to `M` moves `σ` of the projection by the varying group element `t⁻¹`, which `α`
+  -- does not see.
+  refine (mpullback_congr _ ((ContMDiffSMul.contMDiff_smul (I := I) (I' := I')).comp
+    (hinv'.prodMk (hσ.comp contMDiff_fst))) (funext sliceBundleMap_apply) α).trans ?_
+  rw [mpullback_mpullback]
+  exact mpullback_smul_eq_mpullback hinv' (hσ.comp contMDiff_fst) hinv hvert
+
+omit [ContinuousInv G] in
+/-- **A form on the objects is determined by its pullback to the principal bundle.** Let
+`σ : X → M` be smooth, and let a form `α` on `M` be invariant under every element of `G` and vanish
+at each point `y` as soon as one of its arguments lies in the orbit tangent space `𝔤 · y`. A form
+`β` on `X` pulls back along the projection `X × G → X` to the pullback of `α` along the map
+`(x, t) ↦ t⁻¹ • σ x` to `M` exactly when `β = σ^* α`. -/
+theorem mpullback_sliceBundleProj_eq_mpullback_sliceBundleMap_iff (hσ : ContMDiff J I' ∞ σ)
+    {α : SmoothForm I' M V k}
+    (hinv : ∀ g : G, mpullback (fun y : M ↦ g • y)
+      (ContMDiffSMul.contMDiff_const_smul (I := I) g) α = α)
+    (hvert : ∀ (y : M) (v : Fin k → TangentSpace I' y) (j : Fin k),
+      v j ∈ (InfinitesimalAction.fundamental I G I' M).orbitTangent y → α.val y v = 0)
+    {β : SmoothForm J X V k} :
+    mpullback (sliceBundleProj G σ) (contMDiff_sliceBundleProj (I := I) σ) β =
+        mpullback (sliceBundleMap σ) (contMDiff_sliceBundleMap (I := I) hσ) α ↔
+      β = mpullback σ hσ α := by
+  rw [mpullback_sliceBundleMap_eq_mpullback_sliceBundleProj hσ hinv hvert]
+  -- The unit section `x ↦ (x, 1)` is a smooth right inverse of the projection.
+  exact (mpullback_injective_of_rightInverse (contMDiff_sliceBundleProj (I := I) σ)
+    (contMDiff_id.prodMk (contMDiff_const (c := (1 : G)))) fun _ ↦ rfl).eq_iff
+
+end TauCeti.SmoothForm
