@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.Fundament
 public import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Corner
 public import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Dense
 import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.Relative.TotallyDisconnected
+import TauCeti.AlgebraicTopology.Singular.LocalHomology.Cubical.Prod
 import TauCeti.Data.Set.Prod
 import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Boundary.Basic
 import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Face.Basic
@@ -493,15 +494,10 @@ private theorem mapsTo_codRestrict_sourceComp
         hX₀.morseContinuationSpaceSourceComp (ContinuousMap.id M) hX₁ hf₁ hc₀ x z y
           (r.1.val, r.2.val))ᶜ := by
   rintro p hp ⟨r, hr⟩
-  -- A point of the boundary of the product is not a pair of unbroken pieces.
   obtain rfl : p = (r.1.val, r.2.val) :=
     (isEmbedding_morseContinuationSpaceSourceComp hc₀ x z (y : M)).injective
       ((ContinuousMap.coe_codRestrict_apply _ _ _ _).symm.trans hr.symm)
-  rcases hp with hp | hp
-  · rw [TopPair.range_ofSubset_map] at hp
-    exact hp (mem_range_self r.1)
-  · rw [TopPair.range_ofSubset_map] at hp
-    exact hp (mem_range_self r.2)
+  exact TopPair.mapsTo_prodSubspace_compl_range_prodMap hp ⟨r, rfl⟩
 
 omit [Countable ι] in
 open MonoidalCategory in
@@ -540,15 +536,10 @@ private theorem mapsTo_codRestrict_targetComp
         hX₀.morseContinuationSpaceTargetComp (ContinuousMap.id M) hX₁ hf₁ hc₁ x w y
           (r.1.val, r.2.val))ᶜ := by
   rintro p hp ⟨r, hr⟩
-  -- A point of the boundary of the product is not a pair of unbroken pieces.
   obtain rfl : p = (r.1.val, r.2.val) :=
     (isEmbedding_morseContinuationSpaceTargetComp hc₁ (x : M) w y).injective
       ((ContinuousMap.coe_codRestrict_apply _ _ _ _).symm.trans hr.symm)
-  rcases hp with hp | hp
-  · rw [TopPair.range_ofSubset_map] at hp
-    exact hp (mem_range_self r.1)
-  · rw [TopPair.range_ofSubset_map] at hp
-    exact hp (mem_range_self r.2)
+  exact TopPair.mapsTo_prodSubspace_compl_range_prodMap hp ⟨r, rfl⟩
 
 include h h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ in
 /-- The existence of representing continuation chain systems, for families of subsets `B₀`, `B₁`
