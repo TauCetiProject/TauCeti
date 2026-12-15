@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
+public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 import Mathlib.Analysis.Complex.LocallyUniformLimit
+import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.FunProp
@@ -165,6 +166,7 @@ namespace TauCeti
 def mittagLeffler (α : ℝ) (β z : ℂ) : ℂ :=
   ∑' k : ℕ, z ^ k / Complex.Gamma (α * k + β)
 
+/-- The defining series of `E_{α,β}(z)`. -/
 theorem mittagLeffler_def (α : ℝ) (β z : ℂ) :
     mittagLeffler α β z = ∑' k : ℕ, z ^ k / Complex.Gamma (α * k + β) := (rfl)
 
