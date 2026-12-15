@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Group.AddSubgroup.PositiveWeights
 public import TauCeti.LowDimTopology.Heegaard.Domain
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.Group.AddSubgroup.ZMultiplesOne
 
 /-!
 # Heegaard triple diagrams: triangle domains and weak admissibility
@@ -599,6 +600,13 @@ theorem IsTriangleDomain.add_isAlphaGammaDomainBetween (hE : T.IsTriangleDomain 
     ext (p | p) <;> simp only [Pi.add_apply, Sum.elim_inl, Sum.elim_inr, Pi.sub_apply,
       Pi.neg_apply, Pi.zero_apply] <;> ring
 
+/-- Adding copies of the whole surface to a triangle domain gives a triangle domain with the same
+corners. -/
+theorem IsTriangleDomain.add_zsmul_one (hD : T.IsTriangleDomain x y w D) (k : ℤ) :
+    T.IsTriangleDomain x y w (D + k • 1) := by
+  simpa only [isTriangleDomain_iff, map_add, map_zsmul, alphaBoundary_one, betaBoundary_one,
+    gammaBoundary_one, smul_zero, map_zero, add_zero] using hD
+
 end Domain
 
 section Periodic
@@ -827,25 +835,9 @@ multiplicity of `D` for `k = n_z(E) - n_z(D)`. -/
 theorem IsTriangleDomain.sub_mem_doublyPeriodicDomains_sup_zmultiples_one [Subsingleton Basepoint]
     (hle : T.triplyPeriodicDomains ≤ T.doublyPeriodicDomains) (hD : T.IsTriangleDomain x y w D)
     (hE : T.IsTriangleDomain x y w E) :
-    E - D ∈ T.doublyPeriodicDomains ⊔ AddSubgroup.zmultiples 1 := by
-  by_cases hB : IsEmpty Basepoint
-  · exact AddSubgroup.mem_sup_left
-      (hD.sub_mem_doublyPeriodicDomains_of_triplyPeriodicDomains_le hle hE hB.elim)
-  obtain ⟨z₀⟩ := not_isEmpty_iff.mp hB
-  set k := E (T.basepoint z₀) - D (T.basepoint z₀)
-  -- The juxtaposition of `k` copies of the whole surface with `D` at the corner `x`.
-  have hk : T.IsAlphaBetaDomainBetween x x (k • 1) := by
-    simp only [isAlphaBetaDomainBetween_iff, map_zsmul, alphaBoundary_one, betaBoundary_one,
-      gammaBoundary_one, smul_zero, map_zero, sub_self, Sum.elim_zero_zero, and_self]
-  have hkD := hk.add_isTriangleDomain hD
-  have hsub := (hkD.sub_mem_doublyPeriodicDomains_of_triplyPeriodicDomains_le hle hE
-    fun z => by
-      rw [Subsingleton.elim z z₀]
-      simp [k])
-  have hE' : E - D = (E - (k • 1 + D)) + k • 1 := by abel
-  rw [hE']
-  exact add_mem (AddSubgroup.mem_sup_left hsub)
-    (AddSubgroup.mem_sup_right (zsmul_mem (AddSubgroup.mem_zmultiples 1) k))
+    E - D ∈ T.doublyPeriodicDomains ⊔ AddSubgroup.zmultiples 1 :=
+  sub_mem_sup_zmultiples_one T.basepoint (fun _ hD k => hD.add_zsmul_one k)
+    (fun _ _ hD hE => hD.sub_mem_doublyPeriodicDomains_of_triplyPeriodicDomains_le hle hE) hD hE
 
 end Periodic
 

@@ -22,6 +22,8 @@ over the infinite adeles of a number field, as needed for Haar measures on these
 
 * `Matrix.unitaryGroupOf.instSecondCountableTopology`: `unitaryGroupOf A` is second countable
   when `GL n R` is.
+* `Matrix.unitaryGroup.instSecondCountableTopology`: the unitary group `unitaryGroup n R` is
+  second countable when `R` is.
 * `Matrix.unitaryGroupOf.instSigmaCompactSpace`: over a Hausdorff topological semiring with
   continuous star, `unitaryGroupOf A` is σ-compact when `GL n R` is.
 -/
@@ -45,3 +47,16 @@ instance instSigmaCompactSpace [IsTopologicalSemiring R] [ContinuousStar R] [T2S
   (isClosed_unitaryGroupOf A).isClosedEmbedding_subtypeVal.sigmaCompactSpace
 
 end Matrix.unitaryGroupOf
+
+namespace Matrix.unitaryGroup
+
+variable {n : Type*} [Fintype n] [DecidableEq n] {R : Type*} [CommRing R] [StarRing R]
+  [TopologicalSpace R]
+
+/-- The unitary group `unitaryGroup n R` is second countable when `R` is. The subtype instance
+is stated for sets, so it is not found for the submonoid directly. -/
+instance instSecondCountableTopology [SecondCountableTopology R] :
+    SecondCountableTopology (unitaryGroup n R) :=
+  inferInstanceAs (SecondCountableTopology (unitaryGroup n R : Set (Matrix n n R)))
+
+end Matrix.unitaryGroup
