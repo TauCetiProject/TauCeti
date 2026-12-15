@@ -9,6 +9,8 @@ public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 
+import Mathlib.Tactic.Ring
+
 /-!
 # Quadratic forms of real matrices on Euclidean space
 
@@ -18,6 +20,9 @@ corresponding bundled `QuadraticForm` on coordinate vectors). This file provides
 formula, its linearity in the matrix and homogeneity in the vector, continuity, measurability, and
 positivity properties. These formulas support centering identities
 for finite samples and Gaussian likelihood calculations.
+
+For a `2 × 2` real matrix `V`, `Matrix.inner_inv_toEuclideanLin_fin_two` writes the form
+`⟪y, V⁻¹ y⟫` of the inverse through the entries of `V` and `det V`.
 
 ## References
 
@@ -130,5 +135,19 @@ theorem PosDef.euclideanQuadForm_pos {A : Matrix d d ℝ} (hA : A.PosDef) {x : E
 theorem PosDef.euclideanQuadForm_eq_zero_iff {A : Matrix d d ℝ} (hA : A.PosDef)
     {x : EuclideanSpace ℝ d} : euclideanQuadForm A x = 0 ↔ x = 0 :=
   ⟨fun h ↦ by_contra fun hx ↦ (hA.euclideanQuadForm_pos hx).ne' h, by rintro rfl; simp⟩
+
+/-- The quadratic form of the inverse of a `2 × 2` real matrix:
+`⟪y, V⁻¹ y⟫ = (y₀² V₁₁ - y₀ y₁ (V₀₁ + V₁₀) + y₁² V₀₀) / det V`. Both sides are `0` when
+`det V = 0`. -/
+theorem inner_inv_toEuclideanLin_fin_two (V : Matrix (Fin 2) (Fin 2) ℝ)
+    (y : EuclideanSpace ℝ (Fin 2)) :
+    ⟪y, (V⁻¹).toEuclideanLin y⟫ =
+      (y 0 ^ 2 * V 1 1 - y 0 * y 1 * (V 0 1 + V 1 0) + y 1 ^ 2 * V 0 0) / V.det := by
+  rw [inv_def, Ring.inverse_eq_inv', adjugate_fin_two]
+  simp only [Fin.isValue, smul_of, smul_cons, smul_eq_mul, mul_neg, smul_empty,
+    EuclideanSpace.inner_eq_star_dotProduct, dotProduct, ofLp_toLpLin, mulVec, of_apply, cons_val',
+    cons_val_fin_one, Fin.sum_univ_two, cons_val_zero, cons_val_one, Pi.star_apply, star_trivial,
+    neg_mul]
+  ring
 
 end Matrix
