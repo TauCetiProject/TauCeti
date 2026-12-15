@@ -180,4 +180,8 @@ theorem wilksLambda_projectedSSCP_toEuclideanLin_add
 example : wilksLambda (p := 1) 2 2 = 1 / 2 := by
   norm_num [wilksLambda, Matrix.det_fin_one, Matrix.ofNat_apply]
 
+/-- For one response, `E = 0` and `H = 0` give Wilks' ratio `0 / 0 = 0`. -/
+example : wilksLambda (p := 1) 0 0 = 0 := by
+  simp [wilksLambda]
+
 end TauCeti
