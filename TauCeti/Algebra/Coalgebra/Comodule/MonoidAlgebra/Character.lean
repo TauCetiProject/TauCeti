@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.TensorProduct.Basis
 public import Mathlib.RingTheory.HopfAlgebra.MonoidAlgebra
 public import TauCeti.Algebra.Coalgebra.Comodule.Corestrict
 public import TauCeti.Algebra.Coalgebra.Comodule.Dual
+public import TauCeti.Algebra.Coalgebra.Comodule.GroupLike
 public import TauCeti.Algebra.Coalgebra.Comodule.MonoidAlgebra.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Product
 public import TauCeti.Algebra.Coalgebra.Comodule.TensorProduct
@@ -78,9 +79,16 @@ weight vectors, `TauCeti.Comodule.mem_weightSpace_dual_iff` and
   the sum of the characters of a subcomodule and of the quotient by it.
 * `TauCeti.Comodule.formalCharacter_corestrict_mapDomainBialgHom`: **restriction along a
   homomorphism of character groups pushes the formal character forward.**
+* `Module.Basis.comoduleFormalCharacter_eq_sum_of_range_eq_span` and
+  `TauCeti.Subcomodule.formalCharacter_of_corestrict_eq_ofWeights`: a comodule embedded onto the
+  span of part of a basis of weight vectors, in particular a subrepresentation spanned by weight
+  vectors of a possibly infinite-dimensional representation, has the sum of their weights as its
+  formal character.
 * `TauCeti.Comodule.formalCharacter_groupLike` and `TauCeti.Comodule.formalCharacter_trivial`:
   the comodule with coaction `v ↦ v ⊗ g` has formal character `dim V · g`; for `g = 1`, the
   trivial comodule, this is `dim V`.
+* `TauCeti.Comodule.formalCharacter_ofWeights`: a diagonal comodule has the sum of its weights as
+  its formal character.
 
 ## References
 
@@ -227,6 +235,34 @@ theorem formalCharacter_congr (f : Hom k (MonoidAlgebra k G) V W) (hf : Function
   rw [b.comoduleFormalCharacter_eq_sum wt hb,
     (b.map (LinearEquiv.ofBijective f.toLinearMap hf)).comoduleFormalCharacter_eq_sum wt
       fun i ↦ by simpa using f.map_mem_weightSpace (hb i)]
+
+omit [FiniteDimensional k V] in
+/-- **The formal character of a comodule embedded on part of a weight basis.** Let `b` be a
+basis of weight vectors of a comodule `V`, which need not be finite-dimensional. If an injective
+comodule morphism `W → V` has range the span of the `b s` with `s` in a finite set `S`, the
+formal character of `W` is the sum of the weights of these vectors. -/
+theorem _root_.Module.Basis.comoduleFormalCharacter_eq_sum_of_range_eq_span {ι : Type*}
+    (b : Basis ι k V) (wt : ι → G) (hb : ∀ i, b i ∈ weightSpace k G V (wt i))
+    (f : Hom k (MonoidAlgebra k G) W V) (hf : Function.Injective f) (S : Finset ι)
+    (hS : LinearMap.range f.toLinearMap = Submodule.span k (b '' S)) :
+    formalCharacter k G W = ∑ s ∈ S, MonoidAlgebra.single (wt s) 1 := by
+  have hli : LinearIndependent k fun s : S ↦ b s :=
+    b.linearIndependent.comp _ Subtype.val_injective
+  have hspan : Submodule.span k (Set.range fun s : S ↦ b s) = LinearMap.range f.toLinearMap := by
+    rw [hS]
+    congr 1
+    ext v
+    simp
+  -- The vectors `b s`, `s ∈ S`, pulled back along `f`, form a basis of weight vectors of `W`.
+  let bW : Basis S k W := (Basis.span hli).map
+    ((LinearEquiv.ofEq _ _ hspan).trans (LinearEquiv.ofInjective f.toLinearMap hf).symm)
+  have hbW (s : S) : f (bW s) = b s := by
+    rw [← Hom.coe_toLinearMap, Basis.map_apply, LinearEquiv.trans_apply,
+      LinearEquiv.ofInjective_symm_apply, LinearEquiv.coe_ofEq_apply, Basis.span_apply]
+  rw [bW.comoduleFormalCharacter_eq_sum (fun s ↦ wt s) fun s ↦ ?_,
+    Finset.sum_coe_sort S fun s ↦ MonoidAlgebra.single (wt s) (1 : ℤ)]
+  rw [f.weightSpace_eq_comap_of_injective hf, Submodule.mem_comap, Hom.coe_toLinearMap, hbW]
+  exact hb s
 
 section Prod
 
@@ -391,6 +427,37 @@ end Restriction
 
 end Character
 
+/-! ### Subcomodules of a representation with a diagonal restriction -/
+
+section Subcomodule
+
+variable {k : Type u} {G : Type v} [Field k]
+variable {C : Type w} [AddCommGroup C] [Module k C] [Coalgebra k C]
+variable {M : Type x} [AddCommGroup M] [Module k M] [Comodule k C M]
+
+/-- **The formal character of a subrepresentation spanned by weight vectors.** Let `M` be a
+comodule over a coalgebra `C` whose restriction along `f : C → k[G]` is diagonal in a basis `b`,
+with weights `wt`; `M` need not be finite-dimensional. If a subcomodule `N` of `M` is spanned by
+the `b s` with `s` in a finite set `S`, the formal character of the restriction of `N` along `f`
+is the sum of the weights `wt s`, `s ∈ S`. -/
+theorem _root_.TauCeti.Subcomodule.formalCharacter_of_corestrict_eq_ofWeights {η : Type*}
+    (f : C →ₗc[k] MonoidAlgebra k G) (b : Basis η k M) (wt : η → G)
+    (hf : Corestrict f = ofWeights b wt) (N : Subcomodule k C M) [FiniteDimensional k N]
+    (S : Finset η) (hN : N.toSubmodule = Submodule.span k (b '' S)) :
+    letI : Comodule k (MonoidAlgebra k G) N := Corestrict (M := N) f
+    formalCharacter k G N = ∑ s ∈ S, MonoidAlgebra.single (wt s) 1 := by
+  let _ : Comodule k (MonoidAlgebra k G) M := Corestrict f
+  let _ : Comodule k (MonoidAlgebra k G) N := Corestrict (M := N) f
+  -- The basis `b` consists of weight vectors for the restricted coaction.
+  have hb (i : η) : b i ∈ weightSpace k G M (wt i) := by
+    have h := basis_mem_weightSpace_ofWeights b wt i
+    rwa [← hf] at h
+  refine b.comoduleFormalCharacter_eq_sum_of_range_eq_span wt hb (corestrictHom f N.subtype)
+    N.subtype_injective S ?_
+  rw [corestrictHom_toLinearMap, N.range_subtype_toLinearMap, hN]
+
+end Subcomodule
+
 /-! ### Group-like and trivial comodules -/
 
 section GroupLike
@@ -410,6 +477,14 @@ theorem formalCharacter_groupLike (g : G) :
   let b := Module.finBasis k V
   rw [b.comoduleFormalCharacter_eq_sum (fun _ ↦ g) fun i ↦ mem_weightSpace.mpr rfl]
   simp
+
+/-- **The formal character of a diagonal comodule** is the sum of the weights of its basis
+vectors. -/
+theorem formalCharacter_ofWeights {η : Type*} [Fintype η] (b : Basis η k V) (wt : η → G) :
+    letI : Comodule k (MonoidAlgebra k G) V := ofWeights b wt
+    formalCharacter k G V = ∑ i, MonoidAlgebra.single (wt i) 1 :=
+  letI : Comodule k (MonoidAlgebra k G) V := ofWeights b wt
+  b.comoduleFormalCharacter_eq_sum wt (basis_mem_weightSpace_ofWeights b wt)
 
 /-- **The formal character of the trivial comodule** is its dimension: every vector has
 weight `1`. Not a simp lemma: `formalCharacter_groupLike` already rewrites the left-hand side,

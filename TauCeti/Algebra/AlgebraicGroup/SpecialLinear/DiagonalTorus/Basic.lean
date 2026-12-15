@@ -76,6 +76,18 @@ theorem diagonalTorusWeight_apply (k : Fin (r + 1)) (i : ULift.{u} (Fin r)) :
     diagonalTorusWeight.{u} r k i = SlStd.weight r k i.down :=
   (rfl)
 
+/-- For `SL₂` the first standard weight `ε₀` is the fundamental weight. -/
+theorem diagonalTorusWeight_one_zero : diagonalTorusWeight.{u} 1 0 = fun _ ↦ 1 := by
+  ext ⟨i⟩
+  fin_cases i
+  simp
+
+/-- For `SL₂` the second standard weight `ε₁` is the negative of the fundamental weight. -/
+theorem diagonalTorusWeight_one_one : diagonalTorusWeight.{u} 1 1 = fun _ ↦ -1 := by
+  ext ⟨i⟩
+  fin_cases i
+  simp
+
 /-- Distinct coordinate lines have distinct standard weights. -/
 theorem diagonalTorusWeight_injective : Function.Injective (diagonalTorusWeight.{u} r) :=
   fun _ _ h ↦ SlStd.weight_injective r <| funext fun i ↦ congrFun h (ULift.up i)
