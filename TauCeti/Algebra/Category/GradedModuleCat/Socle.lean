@@ -73,7 +73,7 @@ theorem socleSubmodule_induction {motive : M → Prop} {x : M} (hx : x ∈ socle
   exact @mem S hS f s
 
 /-- The graded socle is closed under taking homogeneous components. -/
-theorem socleSubmodule_isHomogeneous (M : GradedModuleCat.{v} 𝒜) :
+theorem isHomogeneous_socleSubmodule (M : GradedModuleCat.{v} 𝒜) :
     SetLike.IsHomogeneous M.grading.piece (socleSubmodule M) := by
   intro p x hx
   refine socleSubmodule_induction hx (fun S hS f s ↦ ?_) (by simp)
@@ -99,7 +99,7 @@ theorem socleSubmodule_eq_top (M : GradedModuleCat.{v} 𝒜) [Simple M] :
 /-- The graded socle, equipped with the grading induced from its ambient module. -/
 abbrev socle (M : GradedModuleCat.{v} 𝒜) : GradedModuleCat.{v} 𝒜 where
   carrier := socleSubmodule M
-  grading := M.grading.submodule _ (socleSubmodule_isHomogeneous M)
+  grading := M.grading.submodule _ (isHomogeneous_socleSubmodule M)
   gradedSMul := ⟨fun {_ _} _ _ ha hx ↦ by
     rw [InternalGrading.mem_submodule_piece] at hx ⊢
     exact SetLike.GradedSMul.smul_mem (B := M.grading.piece) ha hx⟩
@@ -107,7 +107,7 @@ abbrev socle (M : GradedModuleCat.{v} 𝒜) : GradedModuleCat.{v} 𝒜 where
 /-- The inclusion of the graded socle in the original module. -/
 def socleι (M : GradedModuleCat.{v} 𝒜) : socle M ⟶ M :=
   ofHom (socleSubmodule M).subtype
-    (M.grading.isHomogeneous_subtype _ (socleSubmodule_isHomogeneous M))
+    (M.grading.isHomogeneous_subtype _ (isHomogeneous_socleSubmodule M))
 
 @[simp]
 theorem hom_socleι (M : GradedModuleCat.{v} 𝒜) :
@@ -117,14 +117,33 @@ theorem hom_socleι (M : GradedModuleCat.{v} 𝒜) :
 instance (M : GradedModuleCat.{v} 𝒜) : Mono (socleι M) :=
   (mono_iff_injective _).2 Subtype.val_injective
 
+/-- A graded morphism whose range lies in the graded socle, viewed as a morphism into the
+socle. -/
+def socleCodRestrict {X : GradedModuleCat.{v} 𝒜} (f : X ⟶ M)
+    (hf : LinearMap.range f.hom ≤ socleSubmodule M) : X ⟶ socle M :=
+  ofHom (LinearMap.codRestrict _ f.hom fun x ↦ hf (LinearMap.mem_range_self _ x))
+    (LinearMap.isHomogeneous_def.2 fun p x hx ↦ by
+      rw [InternalGrading.mem_submodule_piece]
+      simpa only [add_zero, LinearMap.codRestrict_apply] using map_mem f (p := p) hx)
+
+@[simp]
+theorem socleCodRestrict_apply {X : GradedModuleCat.{v} 𝒜} (f : X ⟶ M)
+    (hf : LinearMap.range f.hom ≤ socleSubmodule M) (x : X) :
+    ((socleCodRestrict f hf).hom x : M) = f.hom x :=
+  (rfl)
+
+@[reassoc (attr := simp)]
+theorem socleCodRestrict_comp_socleι {X : GradedModuleCat.{v} 𝒜} (f : X ⟶ M)
+    (hf : LinearMap.range f.hom ≤ socleSubmodule M) :
+    socleCodRestrict f hf ≫ socleι M = f := by
+  ext x
+  rfl
+
 /-- The restriction of a graded morphism to the socles. -/
 def socleMap (f : M ⟶ N) : socle M ⟶ socle N :=
-  ofHom (LinearMap.codRestrict _ (f.hom.comp (socleSubmodule M).subtype)
-    fun x ↦ map_socleSubmodule_le f (Submodule.mem_map_of_mem x.property))
-    (LinearMap.isHomogeneous_def.2 fun p x hx ↦ by
-      rw [InternalGrading.mem_submodule_piece] at hx ⊢
-      simpa only [add_zero, LinearMap.codRestrict_apply, LinearMap.comp_apply,
-        Submodule.subtype_apply] using (map_mem f (p := p) hx))
+  socleCodRestrict (socleι M ≫ f) <| by
+    rintro _ ⟨x, rfl⟩
+    exact map_socleSubmodule_le f (Submodule.mem_map_of_mem x.property)
 
 @[simp]
 theorem socleMap_apply (f : M ⟶ N) (x : socle M) :
@@ -167,12 +186,7 @@ theorem socleInclusion_app (M : GradedModuleCat.{v} 𝒜) :
 
 /-- Every map from a simple graded module factors through the socle. -/
 def socleLift {S : GradedModuleCat.{v} 𝒜} [Simple S] (f : S ⟶ M) : S ⟶ socle M :=
-  ofHom (LinearMap.codRestrict _ f.hom fun s ↦
-    range_le_socleSubmodule f (LinearMap.mem_range_self _ s))
-    (LinearMap.isHomogeneous_def.2 fun p s hs ↦ by
-      rw [InternalGrading.mem_submodule_piece]
-      simpa only [add_zero, LinearMap.codRestrict_apply, LinearMap.comp_apply,
-        Submodule.subtype_apply] using (map_mem f (p := p) hs))
+  socleCodRestrict f (range_le_socleSubmodule f)
 
 @[simp]
 theorem socleLift_apply {S : GradedModuleCat.{v} 𝒜} [Simple S] (f : S ⟶ M) (s : S) :
@@ -221,9 +235,7 @@ variable {k : Type uk} [Field k] {A : Type uA} [Ring A] [Algebra k A]
 /-- A nonzero finite-dimensional graded module has nonzero graded socle. -/
 theorem socleSubmodule_ne_bot (M : GradedModuleCat.{v} 𝒜) [Module.Finite k M]
     (hM : ¬IsZero M) : socleSubmodule M ≠ ⊥ := by
-  obtain ⟨S, i, hS, hi⟩ := exists_simple_submodule M hM
-  have : Simple S := hS
-  have : Mono i := hi
+  obtain ⟨S, i, -, hS, hi⟩ := exists_simple_submodule M hM
   intro h
   have hi₀ := (socleSubmodule_eq_bot_iff M).1 h S i
   exact Simple.not_isZero S (IsZero.of_mono_eq_zero i hi₀)

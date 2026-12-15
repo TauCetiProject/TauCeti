@@ -44,13 +44,13 @@ universe uk uA v
 variable {k : Type uk} [Field k] {A : Type uA} [Ring A] [Algebra k A]
   {𝒜 : ℤ → Submodule k A}
 
-/-- A nonzero finite-dimensional graded module which is not simple has a proper subobject
+/-- A nonzero finite-dimensional graded module which is not simple has a nonzero proper subobject
 and a nonzero cokernel, both finite-dimensional and of strictly smaller dimension. -/
 theorem exists_mono_cokernel_finrank_lt (M : GradedModuleCat.{v} 𝒜) [Module.Finite k M]
     (hM : ¬IsZero M) (hs : ¬Simple M) :
     ∃ (Y : GradedModuleCat.{v} 𝒜) (i : Y ⟶ M),
       Mono i ∧ Module.Finite k Y ∧ Module.Finite k (cokernelObj i) ∧
-        ¬IsZero (cokernelObj i) ∧ Module.finrank k Y < Module.finrank k M ∧
+        ¬IsZero (cokernelObj i) ∧ ¬IsZero Y ∧ Module.finrank k Y < Module.finrank k M ∧
           Module.finrank k (cokernelObj i) < Module.finrank k M := by
   classical
   obtain ⟨Y, i, hi, hi₀, hiiso⟩ := exists_mono_ne_zero_not_isIso_of_not_simple hM hs
@@ -81,7 +81,7 @@ theorem exists_mono_cokernel_finrank_lt (M : GradedModuleCat.{v} 𝒜) [Module.F
   have hQpos := Module.finrank_pos (R := k) (M := Q)
   have hYdim : Module.finrank k Y < Module.finrank k M := by omega
   have hQdim : Module.finrank k Q < Module.finrank k M := by omega
-  exact ⟨Y, i, hi, inferInstance, inferInstance, hQ, hYdim, hQdim⟩
+  exact ⟨Y, i, hi, inferInstance, inferInstance, hQ, fun h ↦ hi₀ (h.eq_of_src _ _), hYdim, hQdim⟩
 
 /-- An extension-closed property holding on zero objects and finite-dimensional simple objects
 holds on every finite-dimensional graded module. Only extensions with finite-dimensional ends
@@ -100,7 +100,7 @@ theorem finite_induction (X : GradedModuleCat.{v} 𝒜) [Module.Finite k X]
     · exact hzero X hX
     by_cases hs : Simple X
     · exact hsimple X inferInstance hs
-    obtain ⟨Z, i, hi, hZ, hQ, _, hdimZ, hdimQ⟩ :=
+    obtain ⟨Z, i, hi, hZ, hQ, _, _, hdimZ, hdimQ⟩ :=
       X.exists_mono_cokernel_finrank_lt hX hs
     have : Module.Finite k Z := hZ
     have : Module.Finite k (cokernelObj i) := hQ
@@ -118,7 +118,7 @@ theorem exists_simple_quotient (M : GradedModuleCat.{v} 𝒜) [Module.Finite k M
   | _ n ih =>
     by_cases hs : Simple M
     · exact ⟨M, 𝟙 M, inferInstance, hs, inferInstance⟩
-    obtain ⟨Y, i, _, _, hQfinite, hQ, _, hdim⟩ :=
+    obtain ⟨Y, i, _, _, hQfinite, hQ, _, _, hdim⟩ :=
       M.exists_mono_cokernel_finrank_lt hM hs
     have : Module.Finite k (cokernelObj i) := hQfinite
     obtain ⟨N, f, hN, hsN, hf⟩ := ih _ (hn ▸ hdim) (cokernelObj i) hQ rfl
@@ -160,26 +160,15 @@ theorem exists_fin_family_iso_of_ne_zero_to_simple (X : GradedModuleCat.{v} 𝒜
 The simple source is finite-dimensional and lies in the same universe as the ambient module. -/
 theorem exists_simple_submodule (M : GradedModuleCat.{v} 𝒜) [Module.Finite k M]
     (hM : ¬IsZero M) :
-    ∃ (S : GradedModuleCat.{v} 𝒜) (i : S ⟶ M), Simple S ∧ Mono i := by
+    ∃ (S : GradedModuleCat.{v} 𝒜) (i : S ⟶ M), Module.Finite k S ∧ Simple S ∧ Mono i := by
   classical
   induction hn : Module.finrank k M using Nat.strong_induction_on generalizing M with
   | _ n ih =>
     by_cases hs : Simple M
-    · exact ⟨M, 𝟙 M, hs, inferInstance⟩
-    obtain ⟨Y, i, hi, hi₀, hiiso⟩ := exists_mono_ne_zero_not_isIso_of_not_simple hM hs
-    have : Mono i := hi
-    have hinj := (mono_iff_injective i).1 hi
-    have : Module.Finite k Y := FiniteDimensional.of_injective (i.hom.restrictScalars k) hinj
-    have hY : ¬IsZero Y := fun h ↦ hi₀ (h.eq_of_src _ _)
-    have hdim : Module.finrank k Y < Module.finrank k M := by
-      refine lt_of_le_of_ne (LinearMap.finrank_le_finrank_of_injective
-        (f := i.hom.restrictScalars k) hinj) ?_
-      intro heq
-      exact hiiso ((isIso_iff_bijective i).2 ⟨hinj,
-        (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
-          (f := i.hom.restrictScalars k) heq).1 hinj⟩)
-    obtain ⟨S, j, hS, hj⟩ := ih _ (hn ▸ hdim) Y hY rfl
-    have : Mono j := hj
-    exact ⟨S, j ≫ i, hS, inferInstance⟩
+    · exact ⟨M, 𝟙 M, inferInstance, hs, inferInstance⟩
+    obtain ⟨Y, i, _, hYfinite, -, -, hY, hdim, -⟩ := M.exists_mono_cokernel_finrank_lt hM hs
+    have : Module.Finite k Y := hYfinite
+    obtain ⟨S, j, hS, hsS, _⟩ := ih _ (hn ▸ hdim) Y hY rfl
+    exact ⟨S, j ≫ i, hS, hsS, inferInstance⟩
 
 end TauCeti.GradedModuleCat
