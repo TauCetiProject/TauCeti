@@ -41,15 +41,10 @@ open TauCeti.Oracle.Single
 
 namespace TauCeti.TypeTwo
 
-/-- The first `m` input entries, newest first, read from the odd addresses of a list of oracle
-answers: the candidate for `PiNat.res x m`. -/
-private def answerPrefix (L : List ℕ) : ℕ → List ℕ
-  | 0 => []
-  | m + 1 => L.getD (2 * m + 1) 0 :: answerPrefix L m
-
-/-- The advice address of the `m`-th prefix read from a list of answers. -/
+/-- The advice address of the `m`-th prefix read from a list of answers: the input entries are
+read from the odd addresses, and their length-`m` prefix is coded as `prefixCode` codes it. -/
 private def adviceAddress (n : ℕ) (L : List ℕ) (m : ℕ) : ℕ :=
-  2 * Nat.pair n (Encodable.encode (answerPrefix L m))
+  2 * Nat.pair n (Encodable.encode (PiNat.res (fun i => L.getD (2 * i + 1) 0) m))
 
 /-- One step of the search: the test at prefix length `m`, given the result `rest` of the search
 from `m + 1`. -/
@@ -69,12 +64,12 @@ private theorem getD_map_range {O : ℕ → ℕ} {k j : ℕ} (hj : j < k) :
     ((List.range k).map O).getD j 0 = O j := by
   simp [List.getD_eq_getElem?_getD, hj]
 
-private theorem answerPrefix_eq_res {L : List ℕ} {x : ℕ → ℕ} :
-    ∀ {m}, (∀ i < m, L.getD (2 * i + 1) 0 = x i) → answerPrefix L m = PiNat.res x m
-  | 0, _ => rfl
-  | m + 1, h => by
-    rw [answerPrefix, PiNat.res_succ, h m (by omega),
-      answerPrefix_eq_res fun i hi => h i (by omega)]
+/-- A prefix code of length `m` is at least `m`, and so is its pairing with any `n`. -/
+private theorem le_pair_prefixCode (n : ℕ) (x : ℕ → ℕ) (m : ℕ) : m ≤ Nat.pair n (prefixCode x m) :=
+  calc m = (PiNat.res x m).length := (PiNat.res_length x m).symm
+    _ ≤ Encodable.encode (PiNat.res x m) := Encodable.length_le_encode _
+    _ = prefixCode x m := (prefixCode_def x m).symm
+    _ ≤ Nat.pair n (prefixCode x m) := Nat.right_le_pair n _
 
 variable {p x : ℕ → ℕ} {n k : ℕ}
 
@@ -82,7 +77,7 @@ variable {p x : ℕ → ℕ} {n k : ℕ}
 the entry there is the advice entry. -/
 private theorem adviceAddress_eq {m : ℕ} (hm : 2 * m ≤ k) :
     adviceAddress n ((List.range k).map (join p x)) m = 2 * Nat.pair n (prefixCode x m) := by
-  rw [adviceAddress, prefixCode_def, answerPrefix_eq_res fun i hi => by
+  rw [adviceAddress, prefixCode_def, PiNat.res_eq_res.2 fun i hi => by
     rw [getD_map_range (by omega), join_two_mul_add_one]]
 
 /-- **Soundness of the bounded search.** A result of the search from `m₀` on the answers of
@@ -119,10 +114,8 @@ private theorem searchFrom_eq_some {m : ℕ} (hpos : 0 < p (Nat.pair n (prefixCo
   | fuel + 1, m₀, h₀, hf => by
     -- the prefix code of length `m₀` is at least `m₀`, so its address bounds `2 * m₀`
     have h2 : 2 * m₀ ≤ k := by
-      have := (PiNat.res_length x m₀).symm.trans_le (Encodable.length_le_encode (PiNat.res x m₀))
-      have := Nat.right_le_pair n (prefixCode x m₀)
+      have := le_pair_prefixCode n x m₀
       have := hA m₀ h₀
-      rw [prefixCode_def] at *
       omega
     rw [searchFrom, searchStep,
       ite_eq_left_of_eq_true _ _ (eq_true ⟨h2, by rw [adviceAddress_eq h2]; exact hA m₀ h₀⟩),
@@ -136,6 +129,10 @@ private theorem searchFrom_eq_some {m : ℕ} (hpos : 0 < p (Nat.pair n (prefixCo
 -/
 private def prefixSearchStep (q : ℕ × ℕ × List ℕ) : Option ℕ :=
   searchFrom q.1 q.2.1 q.2.2 (q.2.1 + 1) 0
+
+private theorem prefixSearchStep_def (n k : ℕ) (L : List ℕ) :
+    prefixSearchStep (n, k, L) = searchFrom n k L (k + 1) 0 :=
+  (rfl)
 
 /-- At each prefix length the first positive entry is unique. -/
 private theorem eq_of_first_pos {E : ℕ → ℕ} {m m' : ℕ} (hm : 0 < E m) (hz : ∀ i < m, E i = 0)
@@ -159,18 +156,16 @@ private theorem rfindOpt_prefixSearchStep_eq_some {m : ℕ}
       (fun _ _ => Nat.zero_le _) (Finset.mem_range.2 (by omega : i < m + 1))
     omega
   have hK : prefixSearchStep (n, K, (List.range K).map (join p x)) =
-      some (p (Nat.pair n (prefixCode x m)) - 1) :=
-    searchFrom_eq_some hpos hzero hA (Nat.zero_le _) (by
-      change m - 0 < K + 1
-      have := hA m le_rfl
-      have := (PiNat.res_length x m).symm.trans_le (Encodable.length_le_encode (PiNat.res x m))
-      have := Nat.right_le_pair n (prefixCode x m)
-      rw [prefixCode_def] at *
-      omega)
+      some (p (Nat.pair n (prefixCode x m)) - 1) := by
+    rw [prefixSearchStep_def]
+    have := le_pair_prefixCode n x m
+    have := hA m le_rfl
+    exact searchFrom_eq_some hpos hzero hA (Nat.zero_le _) (by omega)
   have ha : (Nat.rfindOpt fun k => prefixSearchStep (n, k, (List.range k).map (join p x))).Dom :=
     Nat.rfindOpt_dom.2 ⟨K, _, Option.mem_def.2 hK⟩
   refine Part.eq_some_iff.2 ?_
   obtain ⟨k, hk⟩ := Nat.rfindOpt_spec (Part.get_mem ha)
+  rw [prefixSearchStep_def] at hk
   obtain ⟨m', -, hpos', hzero', hv⟩ := searchFrom_sound hk
   obtain rfl := eq_of_first_pos (E := fun i => p (Nat.pair n (prefixCode x i))) hpos hzero hpos'
     fun i hi => hzero' i (Nat.zero_le _) hi
@@ -181,23 +176,24 @@ private theorem rfindOpt_prefixSearchStep_eq_none (h : ∀ m, p (Nat.pair n (pre
     Nat.rfindOpt (fun k => prefixSearchStep (n, k, (List.range k).map (join p x))) = Part.none :=
   Part.eq_none_iff.2 fun a ha => by
     obtain ⟨k, hk⟩ := Nat.rfindOpt_spec ha
+    rw [prefixSearchStep_def] at hk
     obtain ⟨m, -, hpos, -⟩ := searchFrom_sound hk
     exact hpos.ne' (h m)
 
 /-! ### Primitive recursiveness -/
 
-private theorem answerPrefix_eq_map (L : List ℕ) :
-    ∀ m, answerPrefix L m = (List.range m).reverse.map fun i => L.getD (2 * i + 1) 0
+private theorem res_eq_map (f : ℕ → ℕ) : ∀ m, PiNat.res f m = (List.range m).reverse.map f
   | 0 => rfl
   | m + 1 => by
-    rw [answerPrefix, answerPrefix_eq_map L m, List.range_succ, List.reverse_append]
+    rw [PiNat.res_succ, res_eq_map f m, List.range_succ, List.reverse_append]
     simp
 
-private theorem primrec_answerPrefix : Primrec₂ answerPrefix :=
+private theorem primrec_answerPrefix :
+    Primrec₂ fun (L : List ℕ) (m : ℕ) => PiNat.res (fun i => L.getD (2 * i + 1) 0) m :=
   (Primrec.list_map (Primrec.list_reverse.comp (Primrec.list_range.comp Primrec.snd))
     ((Primrec.list_getD 0).comp (Primrec.fst.comp Primrec.fst)
       (Primrec.succ.comp (Primrec.nat_mul.comp (Primrec.const 2) Primrec.snd))).to₂).of_eq
-    fun a => (answerPrefix_eq_map a.1 a.2).symm
+    fun a => (res_eq_map _ a.2).symm
 
 private theorem primrec_adviceAddress :
     Primrec fun q : ℕ × List ℕ × ℕ => adviceAddress q.1 q.2.1 q.2.2 :=
@@ -228,8 +224,7 @@ private theorem searchBack_eq (n k : ℕ) (L : List ℕ) :
 
 private theorem prefixSearchStep_eq_searchBack (q : ℕ × ℕ × List ℕ) :
     prefixSearchStep q = searchBack q.1 q.2.1 q.2.2 (q.2.1 + 1) := by
-  rw [searchBack_eq _ _ _ _ le_rfl, Nat.sub_self]
-  rfl
+  rw [searchBack_eq _ _ _ _ le_rfl, Nat.sub_self, ← prefixSearchStep_def]
 
 private theorem primrec_searchStep :
     Primrec fun r : (ℕ × ℕ × List ℕ) × ℕ × Option ℕ =>
