@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Series
 public import TauCeti.Analysis.Polynomial.BestApproximation
-import TauCeti.Analysis.SpecialFunctions.Integrals.AbsSin.Basic
 
 /-!
 # Rivlin's lower bound for best approximation by one Chebyshev coefficient
@@ -18,8 +17,8 @@ of degree at most `n` is bounded below by the next Chebyshev coefficient:
 
 The coefficient `a_{n+1}` vanishes on polynomials of degree at most `n`
 (`TauCeti.chebyshevCoeff_eval_eq_zero_of_degree_le`), so `a_{n+1}(f) = a_{n+1}(f - p)` for every
-such `p`, and `|a_{n+1}(g)| ≤ (2/π) ‖g‖ ∫₀^π |cos((n+1)θ)| dθ = (4/π) ‖g‖`, since
-`∫₀^π |cos(kθ)| dθ = 2` for `k ≠ 0` (`TauCeti.integral_abs_cos_natCast_mul`).
+such `p`, and `|a_{n+1}(g)| ≤ (4/π) M` whenever `|g| ≤ M` on `[-1, 1]`
+(`TauCeti.norm_chebyshevCoeff_le_four_div_pi_mul`).
 
 ## References
 
@@ -52,18 +51,10 @@ theorem pi_div_four_mul_abs_chebyshevCoeff_le_bestApproxError {f : ℝ → ℝ}
   have hcoef : chebyshevCoeff f (n + 1) = chebyshevCoeff (f - fun x ↦ p.eval x) (n + 1) := by
     rw [chebyshevCoeff_sub _ (hint hf) (hint p.continuous.continuousOn),
       chebyshevCoeff_eval_eq_zero_of_degree_le (degree_le_of_natDegree_le hp), sub_zero]
-  -- `|a_{n+1}(f - p)| ≤ (2/π) M ∫₀^π |cos((n+1)θ)| dθ = (4/π) M`
-  have hI := intervalIntegral.norm_integral_le_of_norm_le pi_pos.le (μ := volume)
-    (f := fun θ ↦ cos ((n + 1 : ℕ) * θ) • (f - fun x ↦ p.eval x) (cos θ))
-    (g := fun θ ↦ |cos ((n + 1 : ℕ) * θ)| * M) (ae_of_all _ fun θ _ ↦ by
-      rw [norm_smul, norm_eq_abs, norm_eq_abs]
-      exact mul_le_mul_of_nonneg_left (hM _ (hcos θ)) (abs_nonneg _))
-    ((by fun_prop : Continuous fun θ ↦ |cos ((n + 1 : ℕ) * θ)| * M).intervalIntegrable _ _)
-  rw [intervalIntegral.integral_mul_const, integral_abs_cos_natCast_mul (Nat.succ_ne_zero n),
-    norm_eq_abs] at hI
-  rw [hcoef, chebyshevCoeff_of_ne_zero _ (Nat.succ_ne_zero n), smul_eq_mul, abs_mul,
-    abs_of_pos (by positivity : (0 : ℝ) < 2 / π)]
-  calc π / 4 * (2 / π * _) ≤ π / 4 * (2 / π * (2 * M)) := by gcongr
-    _ = M := by field_simp; ring
+  have hbound : ‖chebyshevCoeff (f - fun x ↦ p.eval x) (n + 1)‖ ≤ 4 / π * M :=
+    norm_chebyshevCoeff_le_four_div_pi_mul hM (n + 1)
+  rw [hcoef, ← norm_eq_abs]
+  calc π / 4 * _ ≤ π / 4 * (4 / π * M) := by gcongr
+    _ = M := by field_simp
 
 end TauCeti

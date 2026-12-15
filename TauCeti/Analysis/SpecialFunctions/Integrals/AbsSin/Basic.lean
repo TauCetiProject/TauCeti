@@ -63,7 +63,7 @@ theorem integral_abs_cos : ∫ θ in (0 : ℝ)..π, |cos θ| = 2 := by
   have h : ∫ θ in (0 : ℝ)..π, |cos θ| = ∫ θ in (0 : ℝ)..π, |sin (θ + π / 2)| := by
     simp [sin_add_pi_div_two]
   rw [h, intervalIntegral.integral_comp_add_right (fun θ ↦ |sin θ|), zero_add,
-    show π + π / 2 = π / 2 + π by ring, integral_abs_sin_add_pi]
+    add_comm π (π / 2), integral_abs_sin_add_pi]
 
 /-- `∫₀^π |cos(kθ)| dθ = 2` for every natural number `k ≠ 0`, by periodicity of `|cos|`. -/
 theorem integral_abs_cos_natCast_mul {k : ℕ} (hk : k ≠ 0) :
