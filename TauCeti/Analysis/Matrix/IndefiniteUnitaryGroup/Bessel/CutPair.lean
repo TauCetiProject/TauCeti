@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.BesselFunction
-public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.Length
+public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.CosetNorm
+public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Basic
 public import TauCeti.MeasureTheory.Group.DecayMajorant
 
 /-!
