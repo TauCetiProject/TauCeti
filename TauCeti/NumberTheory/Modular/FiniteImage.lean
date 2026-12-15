@@ -8,11 +8,11 @@ module
 public import Mathlib.Basic.Complex.Basic
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.NumberTheory.ModularForms.CongruenceSubgroups
-import Mathlib.LinearAlgebra.Matrix.FixedDetMatrices
 import Mathlib.RingTheory.RootsOfUnity.Complex
 import TauCeti.Algebra.Group.Hom.Lift
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
+import TauCeti.NumberTheory.Modular.Relations
 import TauCeti.NumberTheory.Modular.SpecialLinearPresentation
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Basic
 
@@ -34,12 +34,12 @@ reduction. Conversely, reduction modulo `L` is surjective, so every `ρ` killing
 through it (`MonoidHom.Gamma_le_ker_iff_exists_map_S_T`).
 
 The forward implications hold. For `L ≠ 0`, a homomorphism killing `Γ(L)` factors through the
-finite group `SL(2, ℤ/L)`, so it has finite image
-(`TauCeti.ModularGroup.finite_range_of_Gamma_le_ker`), and a homomorphism with finite image takes
-values of finite order (`MonoidHom.isOfFinOrder_apply_of_finite_range`). More precisely,
-`T ^ L ∈ Γ(L)`, so `B ^ L = 1` (`TauCeti.ModularGroup.pow_T_eq_one_of_Gamma_le_ker`). For a complex
-representation this makes `B` semisimple (`Module.End.isSemisimple_of_pow_eq_one`), and diagonal
-in some basis with eigenvalues `exp (2πi a_j / L)`, `0 ≤ a_j < L`
+finite group `SL(2, ℤ/L)` (`TauCeti.ModularGroup.exists_comp_map_eq_of_Gamma_le_ker`), so it has
+finite image (`TauCeti.ModularGroup.finite_range_of_Gamma_le_ker`), and a homomorphism with
+finite image takes values of finite order (`MonoidHom.isOfFinOrder_apply_of_finite_range`). More
+precisely, `T ^ L ∈ Γ(L)`, so `B ^ L = 1` (`TauCeti.ModularGroup.pow_T_eq_one_of_Gamma_le_ker`).
+For a complex representation this makes `B` semisimple (`Module.End.isSemisimple_of_pow_eq_one`),
+and diagonal in some basis with eigenvalues `exp (2πi a_j / L)`, `0 ≤ a_j < L`
 (`Module.End.exists_basis_apply_eq_cexp_smul_of_pow_eq_one`).
 
 The converse fails: finite order of `B` does not give finite image. With `ω` a primitive cube
@@ -53,6 +53,8 @@ with `L ≠ 0` lies in the kernel.
 
 * `MonoidHom.Gamma_le_ker_iff_exists_map_S_T`: `Γ(L) ≤ ker ρ` exactly when some homomorphism out
   of `SL(2, ℤ/L)` agrees with `ρ` on the reductions of `S` and `T`.
+* `TauCeti.ModularGroup.exists_comp_map_eq_of_Gamma_le_ker`: if `Γ(L) ≤ ker ρ`, then `ρ` factors
+  through reduction modulo `L`.
 * `TauCeti.ModularGroup.pow_T_eq_one_of_Gamma_le_ker`: if `Γ(L) ≤ ker ρ`, then `ρ T ^ L = 1`.
 * `TauCeti.ModularGroup.finite_range_of_Gamma_le_ker`: if `Γ(L) ≤ ker ρ` with `L ≠ 0`, then `ρ`
   has finite range.
@@ -77,22 +79,16 @@ variable {G : Type*} [Monoid G]
 
 /-- **Congruence containment from a finite-quotient witness.** A homomorphism `ρ` out of
 `SL(2, ℤ)` kills the principal congruence subgroup `Γ(L)` exactly when some homomorphism out of
-`SL(2, ℤ/L)` agrees with `ρ` on the reductions of `S` and `T`. The factorization of `ρ` through
-reduction modulo `L`, which is then unique, is `MonoidHom.existsUnique_comp_eq_iff_ker_le` applied
-to `CongruenceSubgroup.ker_map_intCast_zmod`. -/
+`SL(2, ℤ/L)` agrees with `ρ` on the reductions of `S` and `T`; such a homomorphism `φ` then
+satisfies `φ.comp (SpecialLinearGroup.map (Int.castRingHom (ZMod L))) = ρ`. -/
 theorem Gamma_le_ker_iff_exists_map_S_T (ρ : SL(2, ℤ) →* G) (L : ℕ) :
     Gamma L ≤ ρ.ker ↔ ∃ φ : SL(2, ZMod L) →* G,
       φ (SpecialLinearGroup.map (Int.castRingHom (ZMod L)) S) = ρ S ∧
         φ (SpecialLinearGroup.map (Int.castRingHom (ZMod L)) T) = ρ T := by
-  rw [← ker_map_intCast_zmod]
-  refine ⟨fun h ↦ ?_, fun ⟨φ, hS, hT⟩ ↦ ?_⟩
-  · obtain ⟨φ, hφ, -⟩ := (existsUnique_comp_eq_iff_ker_le ρ _
-      SpecialLinearGroup.map_intCast_zmod_surjective).2 h
-    exact ⟨φ, by rw [← hφ, comp_apply], by rw [← hφ, comp_apply]⟩
-  · have hφ : φ.comp (SpecialLinearGroup.map (Int.castRingHom (ZMod L))) = ρ :=
-      eq_of_eqOn_dense SpecialLinearGroup.SL2Z_generators (by rintro _ (rfl | rfl) <;> assumption)
-    intro g hg
-    rw [mem_ker, ← hφ, comp_apply, (mem_ker).1 hg, map_one]
+  rw [← TauCeti.ModularGroup.existsUnique_comp_eq_iff_exists_map_S_T
+      SpecialLinearGroup.map_intCast_zmod_surjective,
+    existsUnique_comp_eq_iff_ker_le _ _ SpecialLinearGroup.map_intCast_zmod_surjective,
+    ker_map_intCast_zmod]
 
 end MonoidHom
 
@@ -108,13 +104,20 @@ theorem pow_T_eq_one_of_Gamma_le_ker (h : Gamma L ≤ ρ.ker) : ρ T ^ L = 1 := 
   rw [← map_pow]
   exact h hT
 
+/-- **A congruence kernel gives a factorization through `SL(2, ℤ/L)`.** A homomorphism out of
+`SL(2, ℤ)` killing `Γ(L)` is the composite of reduction modulo `L` with a homomorphism out of
+`SL(2, ℤ/L)`. -/
+theorem exists_comp_map_eq_of_Gamma_le_ker (h : Gamma L ≤ ρ.ker) :
+    ∃ φ : SL(2, ZMod L) →* G, φ.comp (SpecialLinearGroup.map (Int.castRingHom (ZMod L))) = ρ := by
+  rw [← ker_map_intCast_zmod] at h
+  exact ((MonoidHom.existsUnique_comp_eq_iff_ker_le ρ _
+    SpecialLinearGroup.map_intCast_zmod_surjective).2 h).exists
+
 /-- **A congruence kernel gives finite image.** For `L ≠ 0`, a homomorphism out of `SL(2, ℤ)`
 killing `Γ(L)` factors through the finite group `SL(2, ℤ/L)`, so it has finitely many values. -/
 theorem finite_range_of_Gamma_le_ker [NeZero L] (h : Gamma L ≤ ρ.ker) : (Set.range ρ).Finite := by
-  rw [← ker_map_intCast_zmod] at h
-  obtain ⟨φ, hφ, -⟩ := (MonoidHom.existsUnique_comp_eq_iff_ker_le ρ _
-    SpecialLinearGroup.map_intCast_zmod_surjective).2 h
-  rw [← hφ, MonoidHom.coe_comp, Set.range_comp]
+  obtain ⟨φ, rfl⟩ := exists_comp_map_eq_of_Gamma_le_ker h
+  rw [MonoidHom.coe_comp, Set.range_comp]
   exact (Set.finite_range φ).subset (Set.image_subset_range _ _)
 
 /-! ### Finite translation order does not give a congruence kernel -/
@@ -162,7 +165,8 @@ theorem exists_pow_T_eq_one_and_infinite_range :
   set w := Complex.exp (2 * Real.pi * Complex.I / 3)
   have hw : w ^ 2 + w + 1 = 0 := by
     have := (Complex.isPrimitiveRoot_exp 3 (by norm_num)).geom_sum_eq_zero (by norm_num)
-    simpa [Finset.sum_range_succ, add_comm, add_left_comm, add_assoc] using this
+    simp only [Finset.sum_range_succ, Finset.sum_range_zero, pow_zero, pow_one, zero_add] at this
+    linear_combination this
   have := pow_three_eq_one hw
   set ρ := slLift matA (matR hw) matA_pow_four (matA_sq_eq_matR_pow_three hw)
   refine ⟨ρ, ?_, ?_⟩

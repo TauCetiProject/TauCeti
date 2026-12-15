@@ -13,7 +13,7 @@ public import Mathlib.GroupTheory.OrderOfElement
 A homomorphism `f` from a group to a monoid with finitely many values takes values of finite
 order: the powers of `f x` are the values `f (x ^ n)`. The target need not be a group, nor
 cancellative; this covers a linear representation `G →* Module.End k V` with finite image, whose
-values are then all annihilated by a positive power.
+values `ρ g` then all satisfy `(ρ g) ^ n = 1` for some `n > 0`.
 -/
 
 public section
