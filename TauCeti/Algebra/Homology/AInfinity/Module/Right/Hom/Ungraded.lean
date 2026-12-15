@@ -51,12 +51,13 @@ a DG algebra in characteristic two they forget to morphisms of this kind
   (`TauCeti.IsUngradedDGRightModule.toUngradedAInfinityRightModuleHom`).
 * **Sums and homotopies.** The relations are linear in the components
   (`TauCeti.UngradedAInfinityRightModuleHom.relation` packages the relation of length `n` of a
-  family as a multilinear map), so morphisms add componentwise. A homotopy between morphisms `f` and
-  `g` (`TauCeti.UngradedAInfinityRightModuleHom.Homotopy`) is a family `h_{n+1}` whose relation of
-  every length sums to `f_{n+1} + g_{n+1}` instead of `0`. Over a ring of characteristic two it
-  gives a morphism `(id, h)` from `M` into the mapping cone of `f + g`
-  (`TauCeti.UngradedAInfinityRightModuleHom.Homotopy.toConeHom`); through this morphism homotopic
-  morphisms induce homotopic maps of box tensor products
+  family as a multilinear map, additive in the family by
+  `TauCeti.UngradedAInfinityRightModuleHom.relation_add`), so morphisms add componentwise. A
+  homotopy between morphisms `f` and `g` (`TauCeti.UngradedAInfinityRightModuleHom.Homotopy`) is
+  a family `h_{n+1}` whose relation of every length sums to `f_{n+1} + g_{n+1}` instead of `0`.
+  Over a ring of characteristic two it gives a morphism `(id, h)` from `M` into the mapping cone of
+  `f + g` (`TauCeti.UngradedAInfinityRightModuleHom.Homotopy.toConeHom`); through this morphism
+  homotopic morphisms induce homotopic maps of box tensor products
   (`TauCeti.LowDimTopology.Bordered.TypeA.Homotopy`).
 * **Composition.** Over a ring of characteristic two, morphisms `f : M → M'` and `g : M' → M''`
   compose (`TauCeti.UngradedAInfinityRightModuleHom.comp`), with components
@@ -503,16 +504,16 @@ theorem relation_apply
     LinearMap.sum_apply, MultilinearMap.compSplit_apply, ungradedStasheffDiffMultilinear_apply,
     ungradedStasheffMulMultilinear_apply]
 
-/-- Every term of the relations is additive in the components, so the relation of `F + G` is the
-sum of those of `F` and `G`. -/
-private theorem relation_add
-    (F G : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] M')) (n : ℕ)
-    (a : Fin n → A) (m : M) :
-    relation Mm Mm' (fun n => F n + G n) n a m =
-      relation Mm Mm' F n a m + relation Mm Mm' G n a m := by
-  simp only [relation_apply, ungradedStasheffDiff_add, ungradedStasheffMul_add, add_apply,
-    LinearMap.add_apply, map_add, sum_add_distrib]
-  abel
+variable (Mm Mm') in
+/-- **The relation is additive in the components**: every term of the relations is additive in
+the components, so the relation of `F + G` is the sum of those of `F` and `G`. -/
+theorem relation_add
+    (F G : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] M')) (n : ℕ) :
+    relation Mm Mm' (fun n => F n + G n) n = relation Mm Mm' F n + relation Mm Mm' G n :=
+  MultilinearMap.ext fun a => LinearMap.ext fun m => by
+    simp only [_root_.add_apply, LinearMap.add_apply, relation_apply, ungradedStasheffDiff_add,
+      ungradedStasheffMul_add, map_add, sum_add_distrib]
+    abel
 
 /-- **The relation of a morphism vanishes**: this is its field
 `TauCeti.UngradedAInfinityRightModuleHom.stasheff`. -/
@@ -528,9 +529,9 @@ those of `f` and `g`. -/
   add f g :=
     { map := fun n => f.map n + g.map n
       stasheff := fun n a m => (relation_apply Mm Mm' _ n a m).symm.trans <|
-        (relation_add f.map g.map n a m).trans <| by
-          rw [relation_eq_zero f, relation_eq_zero g, _root_.zero_apply,
-            LinearMap.zero_apply, add_zero] }
+        congr($(relation_add Mm Mm' f.map g.map n) a m).trans <| by
+          rw [relation_eq_zero f, relation_eq_zero g, add_zero, _root_.zero_apply,
+            LinearMap.zero_apply] }
 
 @[simp]
 theorem add_map (f g : UngradedAInfinityRightModuleHom Mm Mm') (n : ℕ) :
@@ -601,7 +602,7 @@ and `k`, over a ring of characteristic two: its defect is `(f + g) + (g + k) = f
 def trans [CharP R 2] (H : Homotopy f g) (H' : Homotopy g k) : Homotopy f k where
   map n := H.map n + H'.map n
   stasheff n a m := (relation_apply Mm Mm' _ n a m).symm.trans <|
-    (relation_add H.map H'.map n a m).trans <| by
+    congr($(relation_add Mm Mm' H.map H'.map n) a m).trans <| by
       rw [H.relation_eq, H'.relation_eq]
       simp only [_root_.add_apply, LinearMap.add_apply]
       rw [add_assoc, ← add_assoc (g.map n a m), add_self_eq_zero_of_charTwo R, zero_add]
