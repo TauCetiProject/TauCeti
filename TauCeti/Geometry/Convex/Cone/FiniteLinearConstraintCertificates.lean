@@ -6,14 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Convex.Cone.Farkas
-public import Mathlib.Algebra.Group.Action.Basic
+public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.Normed.Group.Defs
 public import Mathlib.Basic.Complex.Basic
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Data.Fintype.Pi
 public import Mathlib.Data.Int.Interval
 public import Mathlib.Data.Matrix.Mul
-public import Mathlib.Analysis.Complex.Basic
+public import Mathlib.Data.Pi.Interval
+public import Mathlib.GroupTheory.GroupAction.DomAct.Basic
 
 /-!
 # Finite rational witnesses, integer boxes, and actual-key coverage
@@ -78,10 +79,6 @@ theorem checkUpper_sound (A : Matrix ρ ι ℚ) (b : ρ → ℚ) (E : Matrix σ 
 /-- Coordinatewise embedding of an integer vector into a rational vector. -/
 def integerCast (z : ι → ℤ) : ι → ℚ := fun j => (z j : ℚ)
 
-/-- The finite product of coordinatewise closed integer intervals. -/
-noncomputable def integerBox [DecidableEq ι] (L U : ι → ℤ) : Finset (ι → ℤ) :=
-  Fintype.piFinset (fun j => Finset.Icc (L j) (U j))
-
 /-- Complete coordinatewise upper and lower witnesses with integer endpoints. -/
 def CompleteBounds [DecidableEq ι] (A : Matrix ρ ι ℚ) (b : ρ → ℚ) (E : Matrix σ ι ℚ)
     (f : σ → ℚ) (L U : ι → ℤ) (lamU lamL : ι → ρ → ℚ)
@@ -89,36 +86,36 @@ def CompleteBounds [DecidableEq ι] (A : Matrix ρ ι ℚ) (b : ρ → ℚ) (E :
   ∀ j, UpperWitness A b E f (Pi.single j 1) (U j : ℚ) (lamU j) (muU j) ∧
     UpperWitness A b E f (-(Pi.single j 1)) (-(L j : ℚ)) (lamL j) (muL j)
 
-/-- Complete witnesses put every integer solution in the product box. -/
+/-- Complete witnesses put every integer solution in the canonical product interval. -/
 theorem integer_solution_mem_box (A : Matrix ρ ι ℚ) (b : ρ → ℚ)
     (E : Matrix σ ι ℚ) (f : σ → ℚ) (L U : ι → ℤ)
     (lamU lamL : ι → ρ → ℚ) (muU muL : ι → σ → ℚ)
     [DecidableEq ι]
     (hb : CompleteBounds A b E f L U lamU lamL muU muL)
     (z : ι → ℤ) (hz : Feasible A b E f (integerCast z)) :
-    z ∈ integerBox L U := by
-  classical
-  simp only [integerBox, Fintype.mem_piFinset, Finset.mem_Icc]
-  intro j
-  obtain ⟨⟨hU0, hU1, hU2⟩, ⟨hL0, hL1, hL2⟩⟩ := hb j
-  have hU := (Matrix.vecMul_add_vecMul_dotProduct_le (muU j) hU0 hz.1 hz.2).trans hU2
-  have hL := (Matrix.vecMul_add_vecMul_dotProduct_le (muL j) hL0 hz.1 hz.2).trans hL2
-  rw [hU1] at hU
-  rw [hL1] at hL
-  have hU' : (z j : ℚ) ≤ U j := by
-    simpa [integerCast, dotProduct, Pi.single_apply] using hU
-  have hL' : (L j : ℚ) ≤ z j := by
-    have : -(z j : ℚ) ≤ -(L j : ℚ) := by
-      simpa [integerCast, dotProduct, Pi.single_apply] using hL
-    linarith
-  exact ⟨by exact_mod_cast hL', by exact_mod_cast hU'⟩
+    z ∈ Finset.Icc L U := by
+  rw [Finset.mem_Icc]
+  constructor
+  · intro j
+    have hL := checkUpper_sound A b E f (-(Pi.single j 1)) (-(L j : ℚ))
+      (lamL j) (muL j) ((checkUpper_iff _ _ _ _ _ _ _ _).mpr (hb j).2) _ hz
+    have hL' : -(z j : ℚ) ≤ -(L j : ℚ) := by
+      simpa only [neg_dotProduct, single_one_dotProduct, integerCast] using hL
+    exact_mod_cast (neg_le_neg_iff.mp hL')
+  · intro j
+    have hU := checkUpper_sound A b E f (Pi.single j 1) (U j : ℚ)
+      (lamU j) (muU j) ((checkUpper_iff _ _ _ _ _ _ _ _).mpr (hb j).1) _ hz
+    have hU' : (z j : ℚ) ≤ U j := by
+      simpa only [single_one_dotProduct, integerCast] using hU
+    exact_mod_cast hU'
 
-/-- The integer box filtered by rational feasibility and an exact auxiliary predicate. -/
-noncomputable def checkedCandidates [DecidableEq ι] (A : Matrix ρ ι ℚ) (b : ρ → ℚ)
+/-- The canonical integer product interval filtered by rational feasibility
+and an exact predicate. -/
+def checkedCandidates [DecidableEq ι] (A : Matrix ρ ι ℚ) (b : ρ → ℚ)
     (E : Matrix σ ι ℚ)
     (f : σ → ℚ) (L U : ι → ℤ) (Q : (ι → ℤ) → Prop) [DecidablePred Q] :
     Finset (ι → ℤ) :=
-  (integerBox L U).filter (fun z => Feasible A b E f (integerCast z) ∧ Q z)
+  (Finset.Icc L U).filter (fun z => Feasible A b E f (integerCast z) ∧ Q z)
 
 /-- Complete bounds make the finite filter exhaustive for all integer solutions satisfying `Q`. -/
 theorem mem_checkedCandidates_iff (A : Matrix ρ ι ℚ) (b : ρ → ℚ)
@@ -148,9 +145,6 @@ theorem actual_key_mem_checked_candidates {X : Type*} (Adm : X → Prop)
   rw [hC, mem_checkedCandidates_iff A b E f L U lamU lamL muU muL hb]
   exact ⟨houter F hF, hQ F hF⟩
 
-/-- Inverse precomposition by a permutation. -/
-def permute (g : Equiv.Perm ι) (z : ι → ℤ) : ι → ℤ := fun j => z (g⁻¹ j)
-
 /-- A finite orbit cover of checked candidates covers every admissible actual key. -/
 theorem actual_key_orbit_covered {X : Type*} (Adm : X → Prop)
     (key : X → ι → ℤ) (A : Matrix ρ ι ℚ) (b : ρ → ℚ)
@@ -162,8 +156,10 @@ theorem actual_key_orbit_covered {X : Type*} (Adm : X → Prop)
     (Q : (ι → ℤ) → Prop) [DecidablePred Q] (hQ : ∀ F, Adm F → Q (key F))
     (C : Finset (ι → ℤ)) (hC : C = checkedCandidates A b E f L U Q)
     (G : Subgroup (Equiv.Perm ι)) (R : Finset (ι → ℤ))
-    (hcover : ∀ z ∈ C, ∃ r ∈ R, ∃ g : G, permute g r = z) :
-    ∀ F, Adm F → ∃ r ∈ R, ∃ g : G, permute g r = key F := by
+    (hcover : ∀ z ∈ C, ∃ r ∈ R, ∃ g : G,
+      (DomMulAct.mk ((g : Equiv.Perm ι)⁻¹)) • r = z) :
+    ∀ F, Adm F → ∃ r ∈ R, ∃ g : G,
+      (DomMulAct.mk ((g : Equiv.Perm ι)⁻¹)) • r = key F := by
   intro F hF
   exact hcover (key F)
     (actual_key_mem_checked_candidates Adm key A b E f L U lamU lamL muU muL hb houter Q hQ C
@@ -174,12 +170,14 @@ theorem checkedCandidates_stable (A : Matrix ρ ι ℚ) (b : ρ → ℚ)
     (E : Matrix σ ι ℚ) (f : σ → ℚ) (L U : ι → ℤ)
     [DecidableEq ι]
     (Q : (ι → ℤ) → Prop) [DecidablePred Q] (G : Subgroup (Equiv.Perm ι))
-    (hB : ∀ g : G, ∀ z ∈ integerBox L U, permute g z ∈ integerBox L U)
-    (hPQ : ∀ g : G, ∀ z ∈ integerBox L U,
+    (hB : ∀ g : G, ∀ z ∈ Finset.Icc L U,
+      (DomMulAct.mk ((g : Equiv.Perm ι)⁻¹)) • z ∈ Finset.Icc L U)
+    (hPQ : ∀ g : G, ∀ z ∈ Finset.Icc L U,
       (Feasible A b E f (integerCast z) ∧ Q z) ↔
-        (Feasible A b E f (integerCast (permute g z)) ∧ Q (permute g z))) :
+        (Feasible A b E f (integerCast ((DomMulAct.mk ((g : Equiv.Perm ι)⁻¹)) • z)) ∧
+          Q ((DomMulAct.mk ((g : Equiv.Perm ι)⁻¹)) • z))) :
     ∀ g : G, ∀ z ∈ checkedCandidates A b E f L U Q,
-      permute g z ∈ checkedCandidates A b E f L U Q := by
+      (DomMulAct.mk ((g : Equiv.Perm ι)⁻¹)) • z ∈ checkedCandidates A b E f L U Q := by
   intro g z hz
   simp only [checkedCandidates, Finset.mem_filter] at hz ⊢
   exact ⟨hB g z hz.1, (hPQ g z hz.1).mp hz.2⟩
@@ -191,15 +189,16 @@ theorem checkedCandidates_stable_of_completeBounds (A : Matrix ρ ι ℚ) (b : �
     [DecidableEq ι]
     (hb : CompleteBounds A b E f L U lamU lamL muU muL)
     (Q : (ι → ℤ) → Prop) [DecidablePred Q] (G : Subgroup (Equiv.Perm ι))
-    (hPQ : ∀ g : G, ∀ z ∈ integerBox L U,
+    (hPQ : ∀ g : G, ∀ z ∈ Finset.Icc L U,
       Feasible A b E f (integerCast z) ∧ Q z →
-        Feasible A b E f (integerCast (permute g z)) ∧ Q (permute g z)) :
+        Feasible A b E f (integerCast ((DomMulAct.mk ((g : Equiv.Perm ι)⁻¹)) • z)) ∧
+          Q ((DomMulAct.mk ((g : Equiv.Perm ι)⁻¹)) • z)) :
     ∀ g : G, ∀ z ∈ checkedCandidates A b E f L U Q,
-      permute g z ∈ checkedCandidates A b E f L U Q := by
+      (DomMulAct.mk ((g : Equiv.Perm ι)⁻¹)) • z ∈ checkedCandidates A b E f L U Q := by
   intro g z hz
-  simp only [checkedCandidates, Finset.mem_filter] at hz ⊢
-  have hpq := hPQ g z hz.1 hz.2
-  exact ⟨integer_solution_mem_box A b E f L U lamU lamL muU muL hb _ hpq.1, hpq⟩
+  have hz' := Finset.mem_filter.mp hz
+  have hpq := hPQ g z hz'.1 hz'.2
+  exact (mem_checkedCandidates_iff A b E f L U lamU lamL muU muL hb _ _).mpr hpq
 
 omit [Fintype ρ] in
 /-- Actual-relative affine estimates give rational outer inequalities for integer keys. -/
@@ -217,9 +216,8 @@ theorem actual_relative_affine_outer {X : Type*} (Adm : X → Prop)
   let es : ℚ := ∑ j, e r j * (key F j : ℚ)
   have hre : (z r F).re - ((qs : ℝ) + (v r : ℝ)) ≤ (delta r : ℝ) + (es : ℝ) := by
     calc
-      _ ≤ |(z r F).re - ((qs : ℝ) + (v r : ℝ))| := le_abs_self _
-      _ = |(z r F - ((((qs : ℝ) + (v r : ℝ)) : ℝ) : ℂ)).re| := by simp
-      _ ≤ ‖z r F - ((((qs : ℝ) + (v r : ℝ)) : ℝ) : ℂ)‖ := Complex.abs_re_le_norm _
+      _ ≤ ‖z r F - (((qs : ℝ) + (v r : ℝ) : ℝ) : ℂ)‖ := by
+        simpa using Complex.re_le_norm (z r F - (((qs : ℝ) + (v r : ℝ) : ℝ) : ℂ))
       _ ≤ _ := by simpa [qs, es] using herr F hF r
   have hsum : -((qs : ℝ) + (es : ℝ)) ≤ (v r : ℝ) + (delta r : ℝ) := by
     linarith [hreal F hF r]
