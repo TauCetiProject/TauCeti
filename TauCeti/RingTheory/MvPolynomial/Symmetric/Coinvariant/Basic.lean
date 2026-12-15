@@ -16,6 +16,7 @@ public import Mathlib.RingTheory.LocalRing.RingHom.Basic
 public import Mathlib.RingTheory.Jacobson.Radical
 public import Mathlib.RingTheory.MvPolynomial.Ideal
 import TauCeti.RingTheory.MvPolynomial.Ideal
+import TauCeti.RingTheory.MvPolynomial.Symmetric.Sum
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Generators
 
 /-!
@@ -53,6 +54,14 @@ The resulting `PolynomialCoinvariant.quotientLastAlgEquiv` removes the last vari
 coinvariant algebra, and the nilHecke action on this quotient is described in
 `TauCeti.Algebra.NilHecke.Restriction.Head`.
 
+Renaming the variables along a bijection gives `PolynomialCoinvariant.renameEquiv`. For a
+disjoint union `σ ⊕ τ` of two finite alphabets, a polynomial symmetric in all the variables is
+symmetric in each alphabet, so `PolynomialCoinvariant.sumTensor` maps the coinvariant algebra of
+`σ ⊕ τ` onto the tensor product of those of `σ` and of `τ`; it is well defined because
+`e_n(x, y) = ∑_{i + j = n} e_i(x) e_j(y)` (`TauCeti.esymm_sum_type`). For the nilHecke algebra
+this is the passage to the head of a parabolic restriction, in
+`TauCeti.Algebra.NilHecke.Restriction.OuterTensor`.
+
 The comparison with the Hilbert ideal of the dual permutation representation is in
 `TauCeti.RepresentationTheory.SymmetricAlgebra.Coinvariant.Permutation`.
 
@@ -62,6 +71,11 @@ The comparison with the Hilbert ideal of the dual permutation representation is 
   when it lies in the Jacobson radical.
 * `PolynomialCoinvariant.isSimpleModule_quotient_jacobson_of_forall_mk_X_mul_mem`: the head is
   simple.
+
+## Main results on two alphabets
+
+* `PolynomialCoinvariant.sumTensor`: the algebra map from the coinvariants of `σ ⊕ τ` to the
+  tensor product of those of `σ` and of `τ`, and `PolynomialCoinvariant.sumTensor_surjective`.
 
 ## References
 
@@ -464,7 +478,7 @@ instance : IsLocalHom (augmentation (R := R) (σ := σ)) where
   map_nonunit q hq := by
     have hnil := isNilpotent_of_augmentation_eq_zero
       (q := q - algebraMap R _ (augmentation q)) (by simp)
-    simpa using hnil.isUnit_add_left_of_commute (hq.map (algebraMap R _)) (Commute.all _ _)
+    simpa using hnil.isUnit_add_left_of_commute (hq.map (algebraMap R _)) (by exact Commute.all _ _)
 
 /-- Over a local coefficient ring, the coinvariant algebra in finitely many variables is a local
 ring. -/
@@ -816,6 +830,151 @@ theorem ker_eraseLast : RingHom.ker (eraseLast R n : PolynomialCoinvariant R (Fi
     Ideal.Quotient.eq_zero_iff_mem]
 
 end LastVariable
+
+end PolynomialCoinvariant
+
+namespace PolynomialCoinvariant
+
+section SumAlphabet
+
+/-! ### Coinvariants of a disjoint union of two alphabets
+
+A polynomial symmetric in the alphabet `σ ⊕ τ` is symmetric in each alphabet separately, so the
+coinvariant algebra of `σ ⊕ τ` maps onto the tensor product of those of `σ` and of `τ`. -/
+
+open scoped TensorProduct
+
+variable {R : Type*} [CommRing R] {σ τ : Type*}
+
+/-- The class of an elementary symmetric polynomial of positive degree is zero. -/
+theorem mk_esymm_eq_zero [Fintype σ] {n : ℕ} (hn : n ≠ 0) : mk R σ (esymm σ R n) = 0 := by
+  simp [mk_of_isSymmetric (esymm_isSymmetric σ R n), hn]
+
+private theorem aeval_sum_elim_rename_inl (p : MvPolynomial σ R) :
+    aeval (Sum.elim (fun i ↦ mk R σ (X i) ⊗ₜ[R] (1 : PolynomialCoinvariant R τ))
+      (fun j ↦ 1 ⊗ₜ mk R τ (X j))) (rename Sum.inl p) = mk R σ p ⊗ₜ 1 := by
+  rw [aeval_rename]
+  exact AlgHom.congr_fun (algHom_ext (A := PolynomialCoinvariant R σ ⊗[R]
+    PolynomialCoinvariant R τ) (f := aeval _)
+    (g := Algebra.TensorProduct.includeLeft.comp (mk R σ)) fun i ↦ by simp) p
+
+private theorem aeval_sum_elim_rename_inr (p : MvPolynomial τ R) :
+    aeval (Sum.elim (fun i ↦ mk R σ (X i) ⊗ₜ[R] (1 : PolynomialCoinvariant R τ))
+      (fun j ↦ 1 ⊗ₜ mk R τ (X j))) (rename Sum.inr p) = 1 ⊗ₜ mk R τ p := by
+  rw [aeval_rename]
+  exact AlgHom.congr_fun (algHom_ext (A := PolynomialCoinvariant R σ ⊗[R]
+    PolynomialCoinvariant R τ) (f := aeval _)
+    (g := Algebra.TensorProduct.includeRight.comp (mk R τ)) fun j ↦ by simp) p
+
+section Rename
+
+private theorem mk_rename_esymm [Fintype σ] (e : σ ≃ τ) (r : ℕ) :
+    ((mk R τ).comp (rename e)) (esymm σ R (r + 1)) = 0 := by
+  let := Fintype.ofEquiv σ e
+  rw [AlgHom.comp_apply, rename_esymm, mk_esymm_eq_zero (Nat.succ_ne_zero r)]
+
+/-- Renaming the variables along `e`, on coinvariants. -/
+private def renameHom [Finite σ] (e : σ ≃ τ) :
+    PolynomialCoinvariant R σ →ₐ[R] PolynomialCoinvariant R τ :=
+  Ideal.Quotient.liftₐ _ ((mk R τ).comp (rename e)) fun _ hp ↦ by
+    let := Fintype.ofFinite σ
+    exact (symmetricAugmentationIdeal_le_ker_iff).mpr (mk_rename_esymm e) hp
+
+private theorem renameHom_mk [Finite σ] (e : σ ≃ τ) (p : MvPolynomial σ R) :
+    renameHom e (mk R σ p) = mk R τ (rename e p) :=
+  (rfl)
+
+variable [Finite σ]
+
+variable (R) in
+/-- **Renaming the variables of the coinvariant algebra** along a bijection `e : σ ≃ τ`. -/
+def renameEquiv (e : σ ≃ τ) : PolynomialCoinvariant R σ ≃ₐ[R] PolynomialCoinvariant R τ :=
+  haveI := Finite.of_equiv σ e
+  AlgEquiv.ofAlgHom (renameHom e) (renameHom e.symm)
+    (by
+      ext q
+      obtain ⟨p, rfl⟩ := mk_surjective q
+      simp [renameHom_mk, rename_rename])
+    (by
+      ext q
+      obtain ⟨p, rfl⟩ := mk_surjective q
+      simp [renameHom_mk, rename_rename])
+
+/-- Renaming coinvariants renames their polynomial representatives. -/
+@[simp]
+theorem renameEquiv_mk (e : σ ≃ τ) (p : MvPolynomial σ R) :
+    renameEquiv R e (mk R σ p) = mk R τ (rename e p) :=
+  (rfl)
+
+end Rename
+
+private theorem aeval_sum_elim_esymm [Fintype σ] [Fintype τ] (r : ℕ) :
+    aeval (Sum.elim (fun i ↦ mk R σ (X i) ⊗ₜ[R] (1 : PolynomialCoinvariant R τ))
+      (fun j ↦ 1 ⊗ₜ mk R τ (X j))) (esymm (σ ⊕ τ) R (r + 1)) = 0 := by
+  rw [esymm_sum_type, map_sum]
+  refine Finset.sum_eq_zero fun p hp ↦ ?_
+  rw [map_mul, aeval_sum_elim_rename_inl, aeval_sum_elim_rename_inr]
+  rcases Nat.eq_zero_or_pos p.1 with h | h
+  · have h2 : p.2 ≠ 0 := by
+      have := Finset.mem_antidiagonal.mp hp
+      omega
+    rw [mk_esymm_eq_zero h2, TensorProduct.tmul_zero]
+    exact mul_zero (M₀ := PolynomialCoinvariant R σ ⊗[R] PolynomialCoinvariant R τ) _
+  · rw [mk_esymm_eq_zero h.ne', TensorProduct.zero_tmul]
+    exact zero_mul (M₀ := PolynomialCoinvariant R σ ⊗[R] PolynomialCoinvariant R τ) _
+
+variable [Finite σ] [Finite τ]
+
+variable (R σ τ)
+
+/-- **Splitting the coinvariants of a disjoint union of alphabets.** The algebra map from the
+coinvariant algebra of `σ ⊕ τ` to the tensor product of those of `σ` and of `τ` sending the class
+of `xᵢ` to `xᵢ ⊗ 1` for `i ∈ σ` and to `1 ⊗ xᵢ` for `i ∈ τ`. -/
+def sumTensor : PolynomialCoinvariant R (σ ⊕ τ) →ₐ[R]
+    PolynomialCoinvariant R σ ⊗[R] PolynomialCoinvariant R τ :=
+  Ideal.Quotient.liftₐ _ (aeval (Sum.elim (fun i ↦ mk R σ (X i) ⊗ₜ[R] 1)
+    (fun j ↦ 1 ⊗ₜ[R] mk R τ (X j))))
+    fun _ hp ↦ by
+      let := Fintype.ofFinite σ
+      let := Fintype.ofFinite τ
+      exact (symmetricAugmentationIdeal_le_ker_iff).mpr aeval_sum_elim_esymm hp
+
+variable {R σ τ}
+
+/-- The splitting map evaluates representatives at `xᵢ ⊗ 1` and `1 ⊗ xᵢ`. -/
+theorem sumTensor_mk (p : MvPolynomial (σ ⊕ τ) R) :
+    sumTensor R σ τ (mk R (σ ⊕ τ) p) =
+      aeval (Sum.elim (fun i ↦ mk R σ (X i) ⊗ₜ[R] 1) (fun j ↦ 1 ⊗ₜ[R] mk R τ (X j))) p :=
+  (rfl)
+
+/-- The splitting map sends a polynomial in the first alphabet to its class in the first
+factor. -/
+@[simp]
+theorem sumTensor_mk_rename_inl (p : MvPolynomial σ R) :
+    sumTensor R σ τ (mk R (σ ⊕ τ) (rename Sum.inl p)) = mk R σ p ⊗ₜ 1 := by
+  rw [sumTensor_mk, aeval_sum_elim_rename_inl]
+
+/-- The splitting map sends a polynomial in the second alphabet to its class in the second
+factor. -/
+@[simp]
+theorem sumTensor_mk_rename_inr (p : MvPolynomial τ R) :
+    sumTensor R σ τ (mk R (σ ⊕ τ) (rename Sum.inr p)) = 1 ⊗ₜ mk R τ p := by
+  rw [sumTensor_mk, aeval_sum_elim_rename_inr]
+
+/-- The splitting map is surjective. -/
+theorem sumTensor_surjective : Function.Surjective (sumTensor R σ τ) := by
+  intro z
+  induction z using TensorProduct.inductionOn with
+  | tmul a b =>
+    obtain ⟨p, rfl⟩ := mk_surjective a
+    obtain ⟨q, rfl⟩ := mk_surjective b
+    exact ⟨mk R (σ ⊕ τ) (rename Sum.inl p * rename Sum.inr q), by simp⟩
+  | add y z hy hz =>
+    obtain ⟨a, rfl⟩ := hy
+    obtain ⟨b, rfl⟩ := hz
+    exact ⟨a + b, map_add _ _ _⟩
+
+end SumAlphabet
 
 end PolynomialCoinvariant
 
