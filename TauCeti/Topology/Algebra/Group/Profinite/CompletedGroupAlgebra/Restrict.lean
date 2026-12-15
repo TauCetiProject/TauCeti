@@ -54,6 +54,8 @@ decompositions are what make `R[[Γ]]` a free `R[[H]]`-module on the coset repre
 * `TauCeti.completedGroupAlgebra.sum_map_restrict_mul_of`,
   `TauCeti.completedGroupAlgebra.sum_of_mul_map_restrict`: the decompositions of an element of
   `R[[Γ]]` along a right, respectively left, transversal of `H`.
+* `TauCeti.completedGroupAlgebra.induction_on_of_mul_map_subtype`: coset induction along an open
+  subgroup of finite index.
 
 ## References
 
@@ -330,6 +332,22 @@ theorem sum_of_mul_map_restrict {S : Set Γ} (hS : Subgroup.IsComplement S (H : 
       simpa only [← QuotientGroup.mk_inv, ← QuotientGroup.mk_mul, mk_mem_range_levelMap H hV,
         SetLike.mem_coe] using
         Subgroup.isComplement_iff_existsUnique_inv_mul_mem.mp hS g
+
+include hH in
+/-- **Coset induction along an open subgroup of finite index.** A predicate on `R[[Γ]]` that
+holds at `0`, is closed under addition, and holds on every element `of R Γ γ * map R H.subtype _ r`
+holds on all of `R[[Γ]]`. -/
+@[elab_as_elim]
+theorem induction_on_of_mul_map_subtype {motive : completedGroupAlgebra R Γ → Prop}
+    (x : completedGroupAlgebra R Γ) (zero : motive 0)
+    (of_mul_map : ∀ (γ : Γ) (r : completedGroupAlgebra R H),
+      motive (of R Γ γ * map R H.subtype H.continuous_subtype r))
+    (add : ∀ a b, motive a → motive b → motive (a + b)) : motive x := by
+  classical
+  obtain ⟨S, hS, -⟩ := H.exists_isComplement_left 1
+  have := hS.finite_left.fintype
+  rw [← sum_of_mul_map_restrict R hH hS x]
+  exact Finset.sum_induction _ _ add zero fun s _ ↦ of_mul_map (s : Γ) _
 
 /-- **Restriction commutes with functorial maps** when the map `e : Γ →* Γ'` restricts to `eH`
 between open subgroups `H` and `H'` of finite index and satisfies `e γ ∈ H' → γ ∈ H`. -/

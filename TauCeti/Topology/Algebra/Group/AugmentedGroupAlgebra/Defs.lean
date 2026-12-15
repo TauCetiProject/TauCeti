@@ -26,6 +26,8 @@ additive lift `liftAddMonoidHom`. The associative `R`-algebra structure and `R`-
 
 * `TauCeti.augmentedGroupAlgebra R U`: the carrier of `R⟨G, U⟩ = R[G] ⊗_{R[U]} R[[U]]`.
 * `TauCeti.augmentedGroupAlgebra.coeff`: the `R[[U]]`-valued coefficient function of an element.
+* `TauCeti.augmentedGroupAlgebra.coeffAddMonoidHom`: coefficient evaluation at a fixed `k : G` as
+  an additive homomorphism.
 * `TauCeti.augmentedGroupAlgebra.cosetSupport`: the finite set of left cosets `g U` where an
   element is nonzero.
 * `TauCeti.augmentedGroupAlgebra.tmul`: the elementary tensor `g ⊗ x` supported on `g U`.
@@ -221,6 +223,19 @@ theorem coeff_sub (f₁ f₂ : augmentedGroupAlgebra R U) (g : G) :
     coeff (f₁ - f₂) g = coeff f₁ g - coeff f₂ g :=
   (rfl)
 
+/-- Evaluation of the coefficient at `k : G` as an additive homomorphism `R⟨G, U⟩ →+ R[[U]]`. -/
+noncomputable def coeffAddMonoidHom (k : G) :
+    augmentedGroupAlgebra R U →+ completedGroupAlgebra R U.toSubgroup where
+  toFun f := coeff f k
+  map_zero' := coeff_zero k
+  map_add' f₁ f₂ := coeff_add f₁ f₂ k
+
+/-- `coeffAddMonoidHom k` evaluates the coefficient at `k`. -/
+@[simp]
+theorem coeffAddMonoidHom_apply (k : G) (f : augmentedGroupAlgebra R U) :
+    coeffAddMonoidHom k f = coeff f k :=
+  (rfl)
+
 /-! ### Elementary tensors -/
 
 variable (R U)
@@ -340,7 +355,7 @@ noncomputable def liftAddMonoidHom {M : Type*} [AddCommMonoid M]
       have hg₂ : g₂ = g₁ * u := by simp [u]
       rw [hg₂, coeff_mul_mem, hφ g₁ u]
       congr 1
-      rw [← mul_assoc, ← map_mul, mul_inv_cancel, map_one, one_mul]
+      simp [← mul_assoc, ← map_mul]
   have hfin (f : augmentedGroupAlgebra R U) :
       HasFiniteSupport (liftAt f) :=
     f.finite_cosetSupport.subset fun q hq ↦ by
@@ -392,26 +407,22 @@ theorem eq_finsum_tmul (f : augmentedGroupAlgebra R U) :
     f = ∑ᶠ q : G ⧸ U.toSubgroup, tmul R U q.out (coeff f q.out) := by
   have hfin := hasFiniteSupport_tmul_out f
   refine ext fun k ↦ ?_
-  let ev : augmentedGroupAlgebra R U →+ completedGroupAlgebra R U.toSubgroup :=
-    { toFun := fun f' ↦ coeff f' k
-      map_zero' := rfl
-      map_add' := fun _ _ ↦ rfl }
-  have hev (f' : augmentedGroupAlgebra R U) : ev f' = coeff f' k := rfl
   -- Use additive evaluation at `k` to commute `coeff · k` with `finsum`.
-  rw [← hev f, ← hev (∑ᶠ q : G ⧸ U.toSubgroup, tmul R U q.out (coeff f q.out)),
-    map_finsum ev hfin, finsum_eq_single _ (k : G ⧸ U.toSubgroup)]
-  · rw [hev, hev]
+  rw [← coeffAddMonoidHom_apply k f,
+    ← coeffAddMonoidHom_apply k (∑ᶠ q : G ⧸ U.toSubgroup, tmul R U q.out (coeff f q.out)),
+    map_finsum (coeffAddMonoidHom k) hfin, finsum_eq_single _ (k : G ⧸ U.toSubgroup)]
+  · rw [coeffAddMonoidHom_apply, coeffAddMonoidHom_apply]
     have hmem : k⁻¹ * (k : G ⧸ U.toSubgroup).out ∈ U.toSubgroup :=
       QuotientGroup.eq.mp (QuotientGroup.out_eq' (k : G ⧸ U.toSubgroup)).symm
     let u : U.toSubgroup := ⟨k⁻¹ * (k : G ⧸ U.toSubgroup).out, hmem⟩
     have hout : (k : G ⧸ U.toSubgroup).out = k * u := by simp [u]
-    rw [hout, tmul_mul_mem, coeff_tmul_self, coeff_mul_mem, ← mul_assoc, ← map_mul,
-      mul_inv_cancel, map_one, one_mul]
+    rw [hout, tmul_mul_mem, coeff_tmul_self, coeff_mul_mem]
+    simp [← mul_assoc, ← map_mul]
   · intro q hq
     have hnot : k⁻¹ * q.out ∉ U := fun hm ↦ hq <| by
       rw [← QuotientGroup.out_eq' q]
       exact (QuotientGroup.eq.mpr hm).symm
-    rw [hev, coeff_tmul_of_notMem hnot]
+    rw [coeffAddMonoidHom_apply, coeff_tmul_of_notMem hnot]
 
 /-- Two additive maps out of `R⟨G, U⟩` are equal if they agree on all elementary tensors
 `tmul R U g x`. -/
@@ -427,12 +438,13 @@ theorem addMonoidHom_ext {M : Type*} [AddCommMonoid M]
 
 /-- Induction principle for `R⟨G, U⟩`: to prove a property closed under `0`, elementary tensors
 `tmul R U g x`, and addition, it suffices to check those generators. -/
-theorem induction_on {P : augmentedGroupAlgebra R U → Prop} (hzero : P 0)
-    (htmul : ∀ g x, P (tmul R U g x)) (hadd : ∀ a b, P a → P b → P (a + b))
-    (f : augmentedGroupAlgebra R U) : P f := by
+@[elab_as_elim]
+theorem induction_on {motive : augmentedGroupAlgebra R U → Prop} (f : augmentedGroupAlgebra R U)
+    (zero : motive 0) (tmul : ∀ g x, motive (tmul R U g x))
+    (add : ∀ a b, motive a → motive b → motive (a + b)) : motive f := by
   classical
   rw [eq_finsum_tmul f, finsum_eq_sum _ (hasFiniteSupport_tmul_out f)]
-  exact Finset.sum_induction _ _ hadd hzero fun q _ ↦ htmul q.out (coeff f q.out)
+  exact Finset.sum_induction _ _ add zero fun q _ ↦ tmul q.out (coeff f q.out)
 
 end Basic
 

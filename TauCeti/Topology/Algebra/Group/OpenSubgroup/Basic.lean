@@ -285,9 +285,8 @@ def conjInter (U : OpenSubgroup G) (g : G) : OpenSubgroup U.toSubgroup :=
 @[simp]
 theorem mem_conjInter {U : OpenSubgroup G} {g : G} {u : U.toSubgroup} :
     u ∈ U.conjInter g ↔ g⁻¹ * (u : G) * g ∈ U := by
-  rw [← mem_toSubgroup, conjInter, Subgroup.mem_subgroupOf,
-    Subgroup.mem_pointwise_smul_iff_inv_smul_mem, ← map_inv, ConjAct.smul_def,
-    ConjAct.ofConjAct_toConjAct, inv_inv, mem_toSubgroup]
+  rw [← mem_toSubgroup, conjInter, Subgroup.mem_subgroupOf]
+  simp [Subgroup.mem_pointwise_smul_iff_inv_smul_mem, ConjAct.smul_def]
 
 /-- Conjugation by `g⁻¹` as a group homomorphism from `U ∩ g U g⁻¹` into `U`. -/
 def conjInterHom (U : OpenSubgroup G) (g : G) : (U.conjInter g).toSubgroup →* U.toSubgroup where

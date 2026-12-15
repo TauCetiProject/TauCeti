@@ -45,8 +45,8 @@ algebras.
   exactly when the level `f⁻¹(V)` of `x` does.
 * `TauCeti.completedGroupAlgebra.map_of`: `map` sends the group element `γ` to the group element
   `f γ`.
-* `TauCeti.completedGroupAlgebra.map_id`, `TauCeti.completedGroupAlgebra.map_comp`: the functor
-  laws.
+* `TauCeti.completedGroupAlgebra.map_id`, `TauCeti.completedGroupAlgebra.map_comp`,
+  `TauCeti.completedGroupAlgebra.map_map_of_comp_eq`: the functor laws.
 * `TauCeti.completedGroupAlgebra.range_map_le_center`: the completed group algebra of a central
   subgroup is central.
 * `TauCeti.completedGroupAlgebra.continuous_map`: `map` is continuous when the open normal
@@ -182,6 +182,15 @@ theorem map_congr {f₁ f₂ : Γ →* Δ} {hf₁ : Continuous f₁} {hf₂ : Co
     (h : ∀ γ, f₁ γ = f₂ γ) : map R f₁ hf₁ = map R f₂ hf₂ := by
   obtain rfl : f₁ = f₂ := MonoidHom.ext h
   rfl
+
+/-- Applying `map R f hf` and then `map R g hg` agrees with `map R k hk` whenever `g (f γ) = k γ`
+for all `γ`. -/
+theorem map_map_of_comp_eq {E : Type*} [Group E] [TopologicalSpace E]
+    (g : Δ →* E) (hg : Continuous g) (k : Γ →* E) (hk : Continuous k)
+    (h : ∀ γ, g (f γ) = k γ) (x : completedGroupAlgebra R Γ) :
+    map R g hg (map R f hf x) = map R k hk x := by
+  rw [map_map]
+  exact AlgHom.congr_fun (map_congr R h) x
 
 /-- **The completed group algebra of a central subgroup is central.** If `f` takes values in the
 centre of `Δ`, the image of `R[[Γ]]` lies in the centre of `R[[Δ]]`: at every level `V` the map

@@ -56,20 +56,20 @@ theorem coeff_mul_ofCompleted (f : augmentedGroupAlgebra R U)
     (y : completedGroupAlgebra R U.toSubgroup) (g : G) :
     coeff (f * ofCompleted R U y) g = coeff f g * y := by
   induction f using induction_on with
-  | hzero => simp
-  | htmul h x =>
+  | zero => simp
+  | tmul h x =>
     classical
     simp only [tmul_mul_ofCompleted, coeff_tmul]
     split_ifs <;> simp [mul_assoc]
-  | hadd a b ha hb => simp [add_mul, ha, hb]
+  | add a b ha hb => simp [add_mul, ha, hb]
 
 @[simp]
 theorem coeff_ofGroup_mul (h : G) (f : augmentedGroupAlgebra R U) (k : G) :
     coeff (ofGroup R U h * f) k = coeff f (h⁻¹ * k) := by
   induction f using induction_on with
-  | hzero => simp
-  | htmul g x => rw [ofGroup_mul_tmul, coeff_tmul_mul_left]
-  | hadd a b ha hb => simp [mul_add, ha, hb]
+  | zero => simp
+  | tmul g x => rw [ofGroup_mul_tmul, coeff_tmul_mul_left]
+  | add a b ha hb => simp [mul_add, ha, hb]
 
 end CoeffMul
 
@@ -107,9 +107,9 @@ private theorem finite_cosetSupport_preimage {S : Set G}
 private noncomputable def coeffFinsupp {S : Set G}
     (hS : Subgroup.IsComplement S (U.toSubgroup : Set G)) (f : augmentedGroupAlgebra R U) :
     S →₀ (completedGroupAlgebra R U.toSubgroup)ᵐᵒᵖ :=
-  Finsupp.onFinset (finite_cosetSupport_preimage R U hS f).toFinset
-    (fun s ↦ MulOpposite.op (coeff f s)) fun s ↦ by
-      simp [MulOpposite.op_eq_zero_iff]
+  Finsupp.ofSupportFinite (fun s ↦ MulOpposite.op (coeff f s))
+    (by simpa [Function.support, MulOpposite.op_eq_zero_iff] using
+      finite_cosetSupport_preimage R U hS f)
 
 omit [SeparatelyContinuousMul G] in
 @[simp]
@@ -121,10 +121,8 @@ private theorem coeffFinsupp_apply {S : Set G}
 private theorem coeff_finsupp_sum {S : Set G}
     (a : S →₀ (completedGroupAlgebra R U.toSubgroup)ᵐᵒᵖ) (k : G) :
     coeff (a.sum fun s c ↦ tmul R U (s : G) c.unop) k =
-      a.sum fun s c ↦ coeff (tmul R U (s : G) c.unop) k := by
-  let ev : augmentedGroupAlgebra R U →+ completedGroupAlgebra R U.toSubgroup :=
-    { toFun f := coeff f k, map_zero' := coeff_zero k, map_add' f₁ f₂ := coeff_add f₁ f₂ k }
-  exact map_finsuppSum ev a _
+      a.sum fun s c ↦ coeff (tmul R U (s : G) c.unop) k :=
+  by simpa only [coeffAddMonoidHom_apply] using map_finsuppSum (coeffAddMonoidHom k) a _
 
 private theorem leftCoordinates_left_inv {S : Set G}
     (hS : Subgroup.IsComplement S (U.toSubgroup : Set G)) (f : augmentedGroupAlgebra R U) :
@@ -243,21 +241,14 @@ private theorem bijective_ofCompleted_of_eq_top (hU : U.toSubgroup = ⊤) :
   rw [hcoeff, ← coeff_mul_mem f 1 u]
   simp [u]
 
-private def topEquivOfEqTop (hU : U.toSubgroup = ⊤) : U.toSubgroup ≃ₜ* G where
-  toFun := Subtype.val
-  invFun g := ⟨g, hU ▸ Subgroup.mem_top g⟩
-  left_inv _ := rfl
-  right_inv _ := rfl
-  map_mul' _ _ := rfl
-  continuous_toFun := continuous_subtypeVal
-  continuous_invFun := continuous_id.subtype_mk _
-
 /-- When `U = ⊤`, `ofCompleted` is bijective, and inverting it and transporting along
 `U ≃ₜ* G` gives an `R`-algebra isomorphism `R⟨G, U⟩ ≃ₐ[R] R[[G]]`. -/
 noncomputable def equivCompletedOfEqTop (hU : U.toSubgroup = ⊤) :
     augmentedGroupAlgebra R U ≃ₐ[R] completedGroupAlgebra R G :=
+  let e : U.toSubgroup ≃ₜ* G :=
+    (ContinuousMulEquiv.subgroupCongr hU).trans Subgroup.topContinuousMulEquiv
   (AlgEquiv.ofBijective (ofCompleted R U) (bijective_ofCompleted_of_eq_top R U hU)).symm.trans
-    (completedGroupAlgebra.domCongr R (topEquivOfEqTop U hU))
+    (completedGroupAlgebra.domCongr R e)
 
 @[simp]
 theorem equivCompletedOfEqTop_ofCompleted (hU : U.toSubgroup = ⊤)
@@ -266,7 +257,9 @@ theorem equivCompletedOfEqTop_ofCompleted (hU : U.toSubgroup = ⊤)
       completedGroupAlgebra.map R U.toSubgroup.subtype U.toSubgroup.continuous_subtype x := by
   rw [equivCompletedOfEqTop, AlgEquiv.trans_apply, AlgEquiv.ofBijective_symm_apply_apply,
     completedGroupAlgebra.coe_domCongr]
-  exact AlgHom.congr_fun (completedGroupAlgebra.map_congr R fun _ ↦ rfl) x
+  exact AlgHom.congr_fun
+    (completedGroupAlgebra.map_congr R (hf₂ := U.toSubgroup.continuous_subtype) fun _ ↦ by simp)
+    x
 
 @[simp]
 theorem equivCompletedOfEqTop_ofGroup (hU : U.toSubgroup = ⊤) (g : G) :
@@ -356,6 +349,17 @@ theorem equivMonoidAlgebra_ofMonoidAlgebra [DiscreteTopology U.toSubgroup]
     equivMonoidAlgebra R U (ofMonoidAlgebra R U a) = a := by
   rw [← equivMonoidAlgebra_symm_apply, AlgEquiv.apply_symm_apply]
 
+/-- Under `equivMonoidAlgebra`, an element of `R[[U]]` maps to the corresponding element of
+`R[U]`, embedded into `R[G]` along `U ↪ G`. -/
+@[simp]
+theorem equivMonoidAlgebra_ofCompleted [DiscreteTopology U.toSubgroup]
+    (x : completedGroupAlgebra R U.toSubgroup) :
+    equivMonoidAlgebra R U (ofCompleted R U x) =
+      MonoidAlgebra.mapDomain U.toSubgroup.subtype
+        (completedGroupAlgebra.equivMonoidAlgebra R U.toSubgroup x) := by
+  rw [ofCompleted_eq_tmul]
+  simp [equivMonoidAlgebra, discreteToMA, toMAAlg, ← MonoidAlgebra.one_def]
+
 /-- When `G` is a subsingleton, `algebraMap R R⟨G, U⟩` is bijective. -/
 theorem algebraMap_bijective_of_subsingleton [Subsingleton G] :
     Function.Bijective (algebraMap R (augmentedGroupAlgebra R U)) := by
@@ -384,6 +388,20 @@ theorem equivBaseRingOfSubsingleton_symm_apply [Subsingleton G] (r : R) :
 theorem equivBaseRingOfSubsingleton_ofGroup [Subsingleton G] (g : G) :
     equivBaseRingOfSubsingleton R U (ofGroup R U g) = 1 := by
   rw [Subsingleton.elim g 1, map_one, map_one]
+
+/-- Under `equivBaseRingOfSubsingleton`, an element of `R[[U]]` maps to its scalar in `R`
+under the canonical isomorphism `R[[U]] ≃ₐ[R] R`. -/
+@[simp]
+theorem equivBaseRingOfSubsingleton_ofCompleted [Subsingleton G]
+    (x : completedGroupAlgebra R U.toSubgroup) :
+    equivBaseRingOfSubsingleton R U (ofCompleted R U x) =
+      (AlgEquiv.ofBijective (Algebra.ofId R (completedGroupAlgebra R U.toSubgroup))
+        (completedGroupAlgebra.algebraMap_bijective_of_subsingleton R U.toSubgroup)).symm x := by
+  obtain ⟨r, hr⟩ :=
+    (completedGroupAlgebra.algebraMap_bijective_of_subsingleton R U.toSubgroup).surjective x
+  rw [← hr, AlgHom.commutes, ← equivBaseRingOfSubsingleton_symm_apply, AlgEquiv.apply_symm_apply]
+  exact (AlgEquiv.ofBijective_symm_apply_apply
+    (Algebra.ofId R (completedGroupAlgebra R U.toSubgroup)) _ r).symm
 
 end SpecialCases
 

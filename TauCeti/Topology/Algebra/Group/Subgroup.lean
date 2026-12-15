@@ -108,6 +108,7 @@ series of a profinite group.
 * `Subgroup.instCompactSpace_of_isClosed`: a closed subgroup of a compact group is compact.
 * `Subgroup.topContinuousMulEquiv`: the top subgroup is isomorphic to the group as a topological
   group.
+* `ContinuousMulEquiv.subgroupCongr`: equal subgroups are isomorphic as topological groups.
 * `Subgroup.piContinuousMulEquiv`: a product `Subgroup.pi Set.univ H` of subgroups, with the
   subspace topology of the product group, is the product of the subgroups `H i` with their
   subspace topologies; `Subgroup.prodContinuousMulEquiv`: likewise, the product `H₁.prod H₂` of
@@ -228,6 +229,31 @@ theorem topContinuousMulEquiv_apply (g : (⊤ : Subgroup G)) :
 element to itself. -/]
 theorem coe_topContinuousMulEquiv_symm_apply (g : G) :
     (topContinuousMulEquiv.symm g : G) = g :=
+  (rfl)
+
+/-- Equal subgroups are isomorphic as topological groups. This is the topological version of
+`MulEquiv.subgroupCongr`. -/
+@[to_additive /-- Equal additive subgroups are isomorphic as topological additive groups. This is
+the topological version of `AddEquiv.addSubgroupCongr`. -/]
+def _root_.ContinuousMulEquiv.subgroupCongr {H K : Subgroup G} (h : H = K) : H ≃ₜ* K where
+  __ := MulEquiv.subgroupCongr h
+  continuous_toFun := continuous_subtypeVal.subtype_mk _
+  continuous_invFun := continuous_subtypeVal.subtype_mk _
+
+/-- `ContinuousMulEquiv.subgroupCongr` preserves the underlying element of the ambient group. -/
+@[to_additive (attr := simp) /-- `ContinuousAddEquiv.addSubgroupCongr` preserves the underlying
+element of the ambient group. -/]
+theorem _root_.ContinuousMulEquiv.coe_subgroupCongr_apply {H K : Subgroup G} (h : H = K) (g : H) :
+    (ContinuousMulEquiv.subgroupCongr h g : G) = g :=
+  (rfl)
+
+/-- The inverse of `ContinuousMulEquiv.subgroupCongr` preserves the underlying element of the
+ambient group. -/
+@[to_additive (attr := simp) /-- The inverse of `ContinuousAddEquiv.addSubgroupCongr` preserves
+the underlying element of the ambient group. -/]
+theorem _root_.ContinuousMulEquiv.coe_subgroupCongr_symm_apply {H K : Subgroup G} (h : H = K)
+    (g : K) :
+    ((ContinuousMulEquiv.subgroupCongr h).symm g : G) = g :=
   (rfl)
 
 /-- A homomorphism of subgroups is continuous if its values are those of a continuous
