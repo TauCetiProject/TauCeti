@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.NilHecke.Restriction.Socle
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Coinvariant.TensorProduct
 public import TauCeti.Algebra.TensorProduct.SimpleModule
+import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 
 /-!
 # The head of a parabolic nilHecke restriction
@@ -154,11 +155,8 @@ is a simple `NHₙ ⊗ NHₘ`-module, because each factor acts through all of it
 endomorphisms. -/
 instance instIsSimpleModuleTensorProductPolynomialCoinvariant :
     IsSimpleModule (NilHeckeAlgebra K n ⊗[K] NilHeckeAlgebra K m)
-      (PolynomialCoinvariant K (Fin n) ⊗[K] PolynomialCoinvariant K (Fin m)) := by
-  have : Nontrivial (PolynomialCoinvariant K (Fin n) ⊗[K] PolynomialCoinvariant K (Fin m)) :=
-    Module.nontrivial_of_finrank_pos (R := K) (by
-      simp [Module.finrank_tensorProduct, finrank_eq_factorial, Nat.factorial_pos])
-  exact isSimpleModule_tensorProduct_of_surjective coinvariantRepresentation_surjective
+      (PolynomialCoinvariant K (Fin n) ⊗[K] PolynomialCoinvariant K (Fin m)) :=
+  isSimpleModule_tensorProduct_of_surjective coinvariantRepresentation_surjective
     coinvariantRepresentation_surjective
 
 /-- **The kernel of the splitting map is the radical.** Over a field, the kernel of the map from
