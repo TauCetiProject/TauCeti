@@ -18,7 +18,7 @@ the jet algebra `TauCeti.JetAlgebra R A m` and the Weil restriction of the scala
 `R[u]/(u^{m+1}) ⊗[R] A` along `R[u]/(u^{m+1})` represent the functor of `T[u]/(u^{m+1})`-points
 of `Spec A` on `R`-algebras `T`: the first by `TauCeti.JetAlgebra.homEquiv`, the second by
 `TauCeti.Algebra.WeilRestriction.tensorHomEquiv` composed with the base change
-`T ⊗[R] R[u]/(u^{m+1}) ≃ T[u]/(u^{m+1})` (`AdjoinRoot.tensorXPowAlgEquiv`). This file builds the
+`T ⊗[R] R[u]/(u^{m+1}) ≃ T[u]/(u^{m+1})` (`AdjoinRoot.tensorXPowAlgEquiv'`). This file builds the
 resulting isomorphism, so that the jet scheme `J_m(Spec A)` is the Weil restriction
 `Res_{R[u]/(u^{m+1})/R} (Spec A × Spec R[u]/(u^{m+1}))`. No finiteness hypothesis on `A` is
 needed. Through it, the jet algebra of an algebra of finite type, resp. of finite presentation,
