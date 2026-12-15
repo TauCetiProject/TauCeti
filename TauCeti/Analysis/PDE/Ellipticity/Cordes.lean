@@ -34,6 +34,7 @@ Laplacian, which is the base of Cordes' theory of strong solutions.
 ## Main statements
 
 * `Matrix.frobSq_eq_trace_mul_transpose`: `|a|² = tr (a aᵀ)`.
+* `Matrix.frobSq_eq_norm_sq`: `|a|² = ‖a‖ ^ 2` for the Frobenius norm of `a`.
 * `Matrix.frobSq_smul_sub_one`: `|γ a - I|² = d - (tr a)² / |a|²` for `γ = tr a / |a|²`.
 * `Matrix.frobenius_smul_sub_one_le`: under Cordes' condition with `ε`, `|γ a - I|² ≤ 1 - ε`.
 * `Matrix.isCordes_one_add_proj_iff`: for `d ≥ 3`, `b > -1` and a unit vector `v`, the matrix
