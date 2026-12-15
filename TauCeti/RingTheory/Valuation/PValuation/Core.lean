@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Order.Group.Discrete
-public import TauCeti.RingTheory.Valuation.Composite.Invariants
+public import TauCeti.Algebra.Order.Group.ConvexSubgroup.Discrete
+public import TauCeti.RingTheory.Valuation.Composite.ResidueField
+public import TauCeti.RingTheory.Valuation.Composite.ValueGroup
 public import TauCeti.RingTheory.Valuation.PValuation.Basic
 import TauCeti.Algebra.CharZero.NatCast
 import TauCeti.RingTheory.Valuation.QuotientCard

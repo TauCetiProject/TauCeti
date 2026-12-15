@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Order.Group.ConvexSubgroup
+public import TauCeti.Algebra.Order.Group.ConvexSubgroup.Basic
 public import Mathlib.Algebra.Order.Monoid.Submonoid
 import Mathlib.GroupTheory.ArchimedeanDensely
-import Mathlib.Order.Interval.Set.Infinite
 
 /-!
 # Discrete convex subgroups
