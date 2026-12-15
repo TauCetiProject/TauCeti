@@ -27,7 +27,10 @@ on the predicate (`Finsupp.mapDomain_subtypeDomain_eq_filter`); for the compleme
 to a set exactly when it is supported there (`Finsupp.mapDomain_subtypeDomain_eq_self_iff`). The
 weight of the push-forward along `f` is the weight for the pulled-back weights
 (`Finsupp.weight_mapDomain`), and pushing forward does not increase a sum with a subadditive
-summand (`Finsupp.sum_mapDomain_index_le`).
+summand (`Finsupp.sum_mapDomain_index_le`). For a function `α` on a finite type, a sum of an
+additive summand over the push-forward along `x` of `α` is the sum of `g (x i) (α i)`
+(`Finsupp.sum_mapDomain_equivFunOnFinite_symm`). Applying this twice gives the corresponding
+identity for quadratic forms (`Finsupp.sum_sum_mapDomain_equivFunOnFinite_symm`).
 
 A finitely supported function on pairs is the diagonal push-forward of `α` exactly when it is
 supported on the diagonal and its push-forward along `Prod.fst` is `α`
@@ -265,5 +268,27 @@ theorem isChain_support_mapDomain {α β M : Type*} [LinearOrder α] [Preorder �
   refine hf.isChain_range.mono fun b hb ↦ ?_
   obtain ⟨a, -, rfl⟩ := Finset.mem_image.1 (mapDomain_support (Finset.mem_coe.1 hb))
   exact Set.mem_range_self a
+
+/-- Summing an additive function over the push-forward along `x` of the finitely supported
+function on a finite type with values `α` is summing over the indices, provided the summand
+`g b` is additive and satisfies `g b 0 = 0`. -/
+theorem sum_mapDomain_equivFunOnFinite_symm {ι β M N : Type*} [Fintype ι] [AddCommMonoid M]
+    [AddCommMonoid N] (α : ι → M) (x : ι → β) {g : β → M → N} (hg0 : ∀ b, g b 0 = 0)
+    (hgadd : ∀ b m₁ m₂, g b (m₁ + m₂) = g b m₁ + g b m₂) :
+    ((equivFunOnFinite.symm α).mapDomain x).sum g = ∑ i, g (x i) (α i) := by
+  rw [sum_mapDomain_index hg0 hgadd, sum_fintype _ _ fun i ↦ hg0 _]
+  simp only [coe_equivFunOnFinite_symm]
+
+/-- The quadratic form of `K` on the push-forward along `x` of a family `α` on a finite type is
+`∑ᵢ ∑ⱼ αᵢ K(xᵢ, xⱼ) αⱼ`. -/
+theorem sum_sum_mapDomain_equivFunOnFinite_symm {ι β R : Type*} [Fintype ι]
+    [NonUnitalNonAssocSemiring R] (α : ι → R) (x : ι → β) (K : β → β → R) :
+    (((equivFunOnFinite.symm α).mapDomain x).sum fun z a ↦
+      ((equivFunOnFinite.symm α).mapDomain x).sum fun w b ↦ a * K z w * b) =
+      ∑ i, ∑ j, α i * K (x i) (x j) * α j := by
+  rw [sum_mapDomain_equivFunOnFinite_symm α x (by simp)
+    fun _ _ _ ↦ by simp only [add_mul, sum_add]]
+  exact Finset.sum_congr rfl fun i _ ↦ sum_mapDomain_equivFunOnFinite_symm α x
+    (g := fun w b ↦ α i * K (x i) w * b) (by simp) fun _ _ _ ↦ mul_add _ _ _
 
 end Finsupp
