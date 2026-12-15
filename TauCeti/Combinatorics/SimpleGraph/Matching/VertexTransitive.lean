@@ -51,9 +51,8 @@ theorem IsVertexTransitive.exists_isMaximumMatching_notMem_verts (hvt : G.IsVert
     ∃ N : G.Subgraph, N.IsMaximumMatching ∧ v ∉ N.verts := by
   obtain ⟨φ, rfl⟩ := isVertexTransitive_iff.1 hvt u v
   refine ⟨M.map φ.toHom, (Iso.isMaximumMatching_map φ M).2 hM, ?_⟩
-  rw [Subgraph.map_verts]
-  change φ.toEquiv u ∉ φ.toEquiv '' M.verts
-  simpa only [Set.mem_image_equiv, Equiv.symm_apply_apply] using hu
+  simpa only [Subgraph.map_verts, Embedding.coe_toHom, RelIso.coe_toRelEmbedding,
+    φ.injective.mem_set_image] using hu
 
 /-- A finite connected vertex-transitive graph in which some maximum matching misses a vertex is
 factor-critical. -/
