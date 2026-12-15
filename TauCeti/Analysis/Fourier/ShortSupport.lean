@@ -17,11 +17,11 @@ import TauCeti.MeasureTheory.Function.Lp.Restriction
 Let `F ∈ L²(ℝ)` vanish off a set `s` of finite measure `|s|`. By Cauchy–Schwarz
 `(∫ ‖F‖)² ≤ |s| ∫ ‖F‖²`, and `‖𝓕 F ξ‖ ≤ ∫ ‖F‖` for every `ξ`, so the frequencies `|ξ| ≤ T`
 carry at most `2T |s| ∫ ‖F‖²` of the `L²` mass of `𝓕 F`
-(`TauCeti.setIntegral_Icc_norm_fourier_sq_le`). By Plancherel's theorem the frequencies
-`|ξ| > T` therefore carry at least `(1 - 2T |s|) ∫ ‖F‖²`. Consequently a weight `w ≥ 0` that is
-at least `c ≥ 0` at all frequencies `|ξ| > T` satisfies
+(`MeasureTheory.MemLp.setIntegral_Icc_norm_fourier_sq_le`). By Plancherel's theorem the
+frequencies `|ξ| > T` therefore carry at least `(1 - 2T |s|) ∫ ‖F‖²`. Consequently a weight
+`w ≥ 0` that is at least `c ≥ 0` at all frequencies `|ξ| > T` satisfies
 `c (1 - 2T |s|) ∫ ‖F‖² ≤ ∫ w ‖𝓕 F‖²`
-(`TauCeti.mul_integral_norm_sq_le_integral_mul_norm_fourier_sq`).
+(`MeasureTheory.MemLp.mul_integral_norm_sq_le_integral_mul_norm_fourier_sq`).
 
 With the weight `log⁺ (2π |ξ|)`, the bound `log K (1 - |s| K / π) ∫ ‖F‖²` that it gives for
 `T = K / (2π)` is the frequency-side estimate in Bombieri's proof of Yoshida's local positivity
@@ -32,12 +32,13 @@ The Fourier transform is Mathlib's `𝓕 F ξ = ∫ e^{-2πi x ξ} F x dx`.
 
 ## Main results
 
-* `TauCeti.integrable_norm_fourier_sq_of_support_subset`: `‖𝓕 F‖²` is integrable.
-* `TauCeti.integral_norm_fourier_sq_of_support_subset`: Plancherel's theorem
+* `MeasureTheory.MemLp.integrable_norm_fourier_sq_of_support_subset`: `‖𝓕 F‖²` is integrable.
+* `MeasureTheory.MemLp.integral_norm_sq_fourier_of_support_subset`: Plancherel's theorem
   `∫ ‖𝓕 F‖² = ∫ ‖F‖²`.
-* `TauCeti.setIntegral_Icc_norm_fourier_sq_le`: `∫_{-T}^{T} ‖𝓕 F‖² ≤ 2T |s| ∫ ‖F‖²`.
-* `TauCeti.mul_integral_norm_sq_le_integral_mul_norm_fourier_sq`: the weighted lower bound
-  `c (1 - 2T |s|) ∫ ‖F‖² ≤ ∫ w ‖𝓕 F‖²`.
+* `MeasureTheory.MemLp.setIntegral_Icc_norm_fourier_sq_le`:
+  `∫_{-T}^{T} ‖𝓕 F‖² ≤ 2T |s| ∫ ‖F‖²`.
+* `MeasureTheory.MemLp.mul_integral_norm_sq_le_integral_mul_norm_fourier_sq`: the weighted lower
+  bound `c (1 - 2T |s|) ∫ ‖F‖² ≤ ∫ w ‖𝓕 F‖²`.
 
 ## References
 
@@ -50,7 +51,7 @@ public section
 open MeasureTheory Set
 open scoped ENNReal FourierTransform
 
-namespace TauCeti
+namespace MeasureTheory.MemLp
 
 variable {E : Type*} [NormedAddCommGroup E] {F : ℝ → E} {s : Set ℝ}
 
@@ -84,7 +85,7 @@ theorem integrable_norm_fourier_sq_of_support_subset [InnerProductSpace ℂ E] [
 
 /-- **Plancherel's theorem for short support.** If `F ∈ L²(ℝ)` vanishes off a set of finite
 measure, then `∫ ‖𝓕 F‖² = ∫ ‖F‖²`. -/
-theorem integral_norm_fourier_sq_of_support_subset [InnerProductSpace ℂ E] [CompleteSpace E]
+theorem integral_norm_sq_fourier_of_support_subset [InnerProductSpace ℂ E] [CompleteSpace E]
     (hF : MemLp F 2) (hFs : Function.support F ⊆ s) (hs : volume s ≠ ∞) :
     ∫ ξ, ‖𝓕 F ξ‖ ^ 2 = ∫ x, ‖F x‖ ^ 2 := by
   refine Integrable.integral_norm_sq_fourier ?_ hF
@@ -99,7 +100,7 @@ theorem mul_integral_norm_sq_le_integral_mul_norm_fourier_sq [InnerProductSpace 
     {w : ℝ → ℝ} {c T : ℝ} (hc : 0 ≤ c) (hT : 0 ≤ T) (hw : ∀ ξ, 0 ≤ w ξ)
     (hwc : ∀ ξ, T < |ξ| → c ≤ w ξ) (hwF : Integrable fun ξ ↦ w ξ * ‖𝓕 F ξ‖ ^ 2) :
     c * (1 - 2 * T * volume.real s) * ∫ x, ‖F x‖ ^ 2 ≤ ∫ ξ, w ξ * ‖𝓕 F ξ‖ ^ 2 := by
-  have hG := integrable_norm_fourier_sq_of_support_subset hF hFs hs
+  have hG := hF.integrable_norm_fourier_sq_of_support_subset hFs hs
   -- Pointwise, `w ≥ c` off `[-T, T]` and `w ≥ 0` on it.
   have hpt (ξ : ℝ) : c * ‖𝓕 F ξ‖ ^ 2 - c * (Icc (-T) T).indicator (fun ξ ↦ ‖𝓕 F ξ‖ ^ 2) ξ ≤
       w ξ * ‖𝓕 F ξ‖ ^ 2 := by
@@ -116,8 +117,8 @@ theorem mul_integral_norm_sq_le_integral_mul_norm_fourier_sq [InnerProductSpace 
     ((hG.const_mul c).sub ((hG.indicator measurableSet_Icc).const_mul c)) hwF hpt
   rw [integral_sub (hG.const_mul c) ((hG.indicator measurableSet_Icc).const_mul c),
     integral_const_mul, integral_const_mul, integral_indicator measurableSet_Icc,
-    integral_norm_fourier_sq_of_support_subset hF hFs hs] at hmono
-  have hlow := mul_le_mul_of_nonneg_left (setIntegral_Icc_norm_fourier_sq_le hF hFs hs hT) hc
+    hF.integral_norm_sq_fourier_of_support_subset hFs hs] at hmono
+  have hlow := mul_le_mul_of_nonneg_left (hF.setIntegral_Icc_norm_fourier_sq_le hFs hs hT) hc
   linarith
 
-end TauCeti
+end MeasureTheory.MemLp

@@ -28,8 +28,8 @@ If `F` vanishes off a set of measure `|s|`, then for every `K ≥ 1`
 This is the content of Bombieri's (12.6)–(12.9) for the frequency term. It combines the bound
 `Re ψ(1/4 + iπξ) ≥ log⁺ (2π |ξ|) - 10`, from the second-order digamma expansion on the right
 half-plane (`Complex.posLog_sub_le_re_digamma_quarter_add_mul_I`), with the uncertainty principle
-for short support (`TauCeti.mul_integral_norm_sq_le_integral_mul_norm_fourier_sq`). For support of
-length `a < log 2` and `K = (1/a) (1 + log (1/a))⁻¹`, the factor is
+for short support (`MeasureTheory.MemLp.mul_integral_norm_sq_le_integral_mul_norm_fourier_sq`).
+For support of length `a < log 2` and `K = (1/a) (1 + log (1/a))⁻¹`, the factor is
 `log (1/a) - log log (1/a) + O(1)`, which tends to infinity as `a → 0`; this growth is the source
 of Yoshida's local positivity of `Re W(g, g)` for short support.
 
@@ -59,7 +59,7 @@ theorem mul_integral_norm_sq_le_integral_re_digamma_mul_norm_fourier_sq (hF : Me
       (digamma (1 / 4 + (Real.pi * ξ : ℝ) * I)).re * ‖𝓕 F ξ‖ ^ 2) :
     (Real.log K * (1 - volume.real s * K / Real.pi) - 10) * ∫ x, ‖F x‖ ^ 2 ≤
       ∫ ξ : ℝ, (digamma (1 / 4 + (Real.pi * ξ : ℝ) * I)).re * ‖𝓕 F ξ‖ ^ 2 := by
-  have hG := integrable_norm_fourier_sq_of_support_subset hF hFs hs
+  have hG := hF.integrable_norm_fourier_sq_of_support_subset hFs hs
   -- `Re ψ(1/4 + iπξ) ≥ log⁺ (2π |ξ|) - 10`.
   have hψ (ξ : ℝ) : Real.posLog (2 * Real.pi * |ξ|) - 10 ≤
       (digamma (1 / 4 + (Real.pi * ξ : ℝ) * I)).re := by
@@ -67,7 +67,7 @@ theorem mul_integral_norm_sq_le_integral_re_digamma_mul_norm_fourier_sq (hF : Me
       posLog_sub_le_re_digamma_quarter_add_mul_I (Real.pi * ξ)
   -- Apply the uncertainty principle to the weight `Re ψ(1/4 + iπξ) + 10 ≥ log⁺ (2π |ξ|)`,
   -- which is at least `log K` beyond the frequency `K / (2π)`.
-  have h := mul_integral_norm_sq_le_integral_mul_norm_fourier_sq hF hFs hs
+  have h := hF.mul_integral_norm_sq_le_integral_mul_norm_fourier_sq hFs hs
     (w := fun ξ ↦ (digamma (1 / 4 + (Real.pi * ξ : ℝ) * I)).re + 10)
     (c := Real.log K) (T := K / (2 * Real.pi)) (Real.log_nonneg hK)
     (by positivity)
@@ -83,7 +83,7 @@ theorem mul_integral_norm_sq_le_integral_re_digamma_mul_norm_fourier_sq (hF : Me
     ((hψF.add (hG.const_mul 10)).congr (.of_forall fun _ ↦ by simp only [Pi.add_apply]; ring))
   simp only [add_mul] at h
   rw [integral_add hψF (hG.const_mul 10), integral_const_mul,
-    integral_norm_fourier_sq_of_support_subset hF hFs hs] at h
+    hF.integral_norm_sq_fourier_of_support_subset hFs hs] at h
   have hK : 2 * (K / (2 * Real.pi)) * volume.real s = volume.real s * K / Real.pi := by
     field_simp
   rw [hK] at h
