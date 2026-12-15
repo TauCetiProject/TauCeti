@@ -58,17 +58,20 @@ theorem SameCycle.mem_range_pow_of_pow_eq {D : Type*} {f : Perm D} {d x : D} {m 
     (hm : 0 < m) (hfm : (f ^ m) d = d) (h : f.SameCycle d x) :
     x ∈ Set.range (fun j : Fin m ↦ (f ^ (j : ℕ)) d) := by
   obtain ⟨i, rfl⟩ := h
-  have hmod_nonneg : 0 ≤ i % (m : ℤ) := Int.emod_nonneg i (Int.natCast_ne_zero.mpr hm.ne')
-  have hmod_lt : (i % (m : ℤ)).toNat < m := by
-    have := Int.emod_lt_of_pos i (Int.natCast_pos.mpr hm)
+  have hp : Function.IsPeriodicPt (f • ·) m d := by
+    simpa [Function.IsPeriodicPt, Function.IsFixedPt, smul_def, iterate_eq_pow] using hfm
+  have hp_pos : 0 < Function.minimalPeriod (f • ·) d :=
+    Function.minimalPeriod_pos_of_mem_periodicPts ⟨m, hm, hp⟩
+  have hmod_nonneg : 0 ≤ i % (Function.minimalPeriod (f • ·) d : ℤ) :=
+    Int.emod_nonneg i (Int.natCast_ne_zero.mpr hp_pos.ne')
+  have hmod_lt : (i % (Function.minimalPeriod (f • ·) d : ℤ)).toNat < m := by
+    have hlt := Int.emod_lt_of_pos i (Int.natCast_pos.mpr hp_pos)
+    have hle := hp.minimalPeriod_le hm
     omega
-  refine ⟨⟨(i % (m : ℤ)).toNat, hmod_lt⟩, ?_⟩
+  refine ⟨⟨(i % (Function.minimalPeriod (f • ·) d : ℤ)).toNat, hmod_lt⟩, ?_⟩
   dsimp only
-  have hq : (f ^ ((m : ℤ) * (i / (m : ℤ)))) d = d := by
-    rw [zpow_mul, zpow_natCast]
-    exact zpow_apply_eq_self_of_apply_eq_self hfm (i / (m : ℤ))
-  conv_rhs => rw [← Int.emod_add_mul_ediv i (m : ℤ), zpow_add, mul_apply, hq]
   rw [← zpow_natCast, Int.toNat_of_nonneg hmod_nonneg]
+  simpa [smul_def] using MulAction.zpow_smul_mod_minimalPeriod f d i
 
 /-- The cycle of a periodic point is finite. -/
 theorem finite_sameCycle_of_pow_eq {D : Type*} {f : Perm D} {d : D} {m : ℕ}

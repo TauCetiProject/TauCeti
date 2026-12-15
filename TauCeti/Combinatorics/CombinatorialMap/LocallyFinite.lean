@@ -241,16 +241,11 @@ theorem IsSubmapOn.existsUnique_equiv {M : LocallyFiniteMap D} {S : Set D}
     (h₁ : M.IsSubmapOn S N₁ e₁) (h₂ : M.IsSubmapOn S N₂ e₂) :
     ∃! φ : E₁ ≃ E₂, (∀ x, e₂ (φ x) = e₁ x) ∧
       ∀ x, φ (N₁.σ x) = N₂.σ (φ x) ∧ φ (N₁.α x) = N₂.α (φ x) := by
-  have hmem₁ : ∀ x : E₁, e₁ x ∈ Set.range e₂ := fun x ↦ by
-    rw [h₂.2.1, ← h₁.2.1]; exact Set.mem_range_self x
-  have hmem₂ : ∀ y : E₂, e₂ y ∈ Set.range e₁ := fun y ↦ by
-    rw [h₁.2.1, ← h₂.2.1]; exact Set.mem_range_self y
-  let φ : E₁ ≃ E₂ :=
-    { toFun := fun x ↦ (hmem₁ x).choose
-      invFun := fun y ↦ (hmem₂ y).choose
-      left_inv := fun x ↦ h₁.1 ((hmem₂ _).choose_spec.trans (hmem₁ x).choose_spec)
-      right_inv := fun y ↦ h₂.1 ((hmem₁ _).choose_spec.trans (hmem₂ y).choose_spec) }
-  have hφe : ∀ x, e₂ (φ x) = e₁ x := fun x ↦ (hmem₁ x).choose_spec
+  let φ : E₁ ≃ E₂ := (Equiv.ofInjective e₁ h₁.1).trans
+    ((Equiv.subtypeEquivRight fun x ↦ by rw [h₁.2.1, h₂.2.1]).trans
+      (Equiv.ofInjective e₂ h₂.1).symm)
+  have hφe : ∀ x, e₂ (φ x) = e₁ x := fun x ↦ by
+    simp [φ, Equiv.apply_ofInjective_symm]
   refine ⟨φ, ⟨hφe, fun x ↦ ⟨?_, ?_⟩⟩, ?_⟩
   · apply h₂.1
     rw [hφe, (h₁.2.2 x).2, (h₂.2.2 (φ x)).2, hφe]
@@ -316,10 +311,6 @@ theorem finite_graph_neighbors (v : M.Vertex) : (M.graph.neighborSet v).Finite :
     exact ⟨d, hdv, hdw⟩
   exact ((M.finite_vertexOf_preimage v).image _).subset hsub
 
-/-- Only finitely many vertices lie in any metric ball of `M.graph`. -/
-theorem finite_ball (v : M.Vertex) (r : ℕ) : (M.graph.ball v r).Finite :=
-  M.graph.finite_ball M.finite_graph_neighbors v r
-
 /-- Every ball `M.ballDarts ρ r` is finite. -/
 theorem finite_ballDarts (ρ : D) (r : ℕ) : (M.ballDarts ρ r).Finite := by
   have hhalf : (M.vertexOf ⁻¹' M.graph.ball (M.vertexOf ρ) r).Finite := by
@@ -328,7 +319,8 @@ theorem finite_ballDarts (ρ : D) (r : ℕ) : (M.ballDarts ρ r).Finite := by
       ext d
       simp
     rw [heq]
-    exact (M.finite_ball (M.vertexOf ρ) r).biUnion fun w _ ↦ M.finite_vertexOf_preimage w
+    exact (M.graph.finite_ball M.finite_graph_neighbors (M.vertexOf ρ) r).biUnion
+      fun w _ ↦ M.finite_vertexOf_preimage w
   have hball : M.ballDarts ρ r =
       (M.vertexOf ⁻¹' M.graph.ball (M.vertexOf ρ) r) ∪
         M.α '' (M.vertexOf ⁻¹' M.graph.ball (M.vertexOf ρ) r) := by
@@ -364,34 +356,60 @@ theorem isSimpleFace_loopMap : loopMap.IsSimpleFace 0 1 := by
   rw [faceDegree_def, hφ]
   exact minimalPeriod_id
 
-/-- The bi-infinite line map on `ℤ` (`σ n = -n`, `α n = -n - 1`), whose face permutation is
-translation by `1`, so every face is infinite. -/
-def lineMap : LocallyFiniteMap ℤ where
-  σ := Equiv.neg ℤ
+/-- The bi-infinite line map on `ℤ` with darts `ℤ × Bool`: each vertex `k` has a rightward dart
+`(k, true)` and a leftward dart `(k, false)` swapped by `σ`, and `α` pairs `(k, true)` with
+`(k + 1, false)`. Its face permutation shifts `(k, true) ↦ (k + 1, true)` and
+`(k, false) ↦ (k - 1, false)`, giving two infinite faces. -/
+def lineMap : LocallyFiniteMap (ℤ × Bool) where
+  σ :=
+    { toFun := fun p ↦ (p.1, !p.2)
+      invFun := fun p ↦ (p.1, !p.2)
+      left_inv := fun ⟨_, b⟩ ↦ by cases b <;> rfl
+      right_inv := fun ⟨_, b⟩ ↦ by cases b <;> rfl }
   α :=
-    { toFun := fun n ↦ -n - 1
-      invFun := fun n ↦ -n - 1
-      left_inv := fun n ↦ by dsimp; omega
-      right_inv := fun n ↦ by dsimp; omega }
-  α_involutive := fun n ↦ by dsimp; omega
-  α_free := fun n ↦ by dsimp; omega
-  σ_periodic d := ⟨2, by decide, by simp [pow_two]⟩
+    { toFun := fun p ↦ if p.2 then (p.1 + 1, false) else (p.1 - 1, true)
+      invFun := fun p ↦ if p.2 then (p.1 + 1, false) else (p.1 - 1, true)
+      left_inv := fun ⟨k, b⟩ ↦ by cases b <;> simp
+      right_inv := fun ⟨k, b⟩ ↦ by cases b <;> simp }
+  α_involutive := fun ⟨k, b⟩ ↦ by cases b <;> simp
+  α_free := fun ⟨k, b⟩ ↦ by cases b <;> simp
+  σ_periodic d := ⟨2, by decide, by rcases d with ⟨k, b⟩; cases b <;> rfl⟩
 
-theorem not_isSimpleFace_lineMap (d : ℤ) (p : ℕ) : ¬ lineMap.IsSimpleFace d p := by
-  have hpow : ∀ k : ℕ, (lineMap.facePerm ^ k) d = d + k := by
+theorem not_isSimpleFace_lineMap (d : ℤ × Bool) (p : ℕ) : ¬ lineMap.IsSimpleFace d p := by
+  have hpow : ∀ k : ℕ, (lineMap.facePerm ^ k) d =
+      (if d.2 then d.1 + k else d.1 - k, d.2) := by
     intro k
     induction k with
-    | zero => simp
+    | zero => rcases d with ⟨n, b⟩; cases b <;> simp
     | succ k ih =>
       rw [pow_succ', Perm.mul_apply, ih]
-      simp only [facePerm_apply, lineMap, Equiv.neg_apply, Equiv.coe_fn_mk]
-      omega
+      rcases d with ⟨n, b⟩
+      cases b <;> simp only [facePerm_apply, lineMap, Equiv.coe_fn_mk, Bool.false_eq_true,
+        ↓reduceIte, Bool.not_true, Bool.not_false, Prod.mk.injEq, and_true] <;> omega
   rintro ⟨hp, hdp, _⟩
   have hfix : (lineMap.facePerm ^ p) d = d := by
     rw [← hdp, faceDegree_def, Perm.coe_pow]
     exact Function.iterate_minimalPeriod
   rw [hpow] at hfix
-  omega
+  rcases d with ⟨n, b⟩
+  cases b <;> simp at hfix <;> omega
+
+theorem not_sameCycle_lineMap_facePerm :
+    ¬ lineMap.facePerm.SameCycle (0, true) (0, false) := by
+  have hdir : ∀ (z : ℤ) (p : ℤ × Bool), ((lineMap.facePerm ^ z) p).2 = p.2 := by
+    have h1 : ∀ p : ℤ × Bool, (lineMap.facePerm p).2 = p.2 := fun ⟨k, b⟩ ↦ by
+      cases b <;> rfl
+    have hinv : ∀ p : ℤ × Bool, (lineMap.facePerm⁻¹ p).2 = p.2 := fun p ↦ by
+      simpa using (h1 (lineMap.facePerm⁻¹ p)).symm
+    intro z
+    induction z using Int.induction_on with
+    | zero => intro p; rfl
+    | succ n ih => intro p; rw [zpow_add_one, Perm.mul_apply, ih, h1]
+    | pred n ih => intro p; rw [zpow_sub_one, Perm.mul_apply, ih, hinv]
+  rintro ⟨z, hz⟩
+  have := congrArg Prod.snd hz
+  rw [hdir z] at this
+  exact Bool.noConfusion this
 
 end LocallyFiniteMap
 

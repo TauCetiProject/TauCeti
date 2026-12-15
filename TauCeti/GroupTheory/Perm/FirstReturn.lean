@@ -308,69 +308,45 @@ theorem returnTimeInl_le {a : α} {k : ℕ} (hk : 0 < k) (h : ((σ ^ k) (.inl a)
     σ.returnTimeInl a ≤ k :=
   Nat.find_min' (σ.exists_pos_isLeft_pow_apply_inl a) ⟨hk, h⟩
 
-/-- The first return of `σ` to the left summand, as a function. -/
-private noncomputable def firstReturnInlFun (a : α) : α :=
-  ((σ ^ σ.returnTimeInl a) (.inl a)).getLeft (σ.isLeft_pow_returnTimeInl_apply a)
+/-- The **first-return permutation** of `σ` on the left summand: it sends `a` to the first point
+of `α` among `σ (inl a), σ² (inl a), …`. Its cycles are those of `σ` with the points of `β`
+skipped. -/
+noncomputable def firstReturnInl : Perm α :=
+  (Equiv.ofInjective (Sum.inl (β := β)) Sum.inl_injective).symm.permCongr
+    (σ.firstReturnPerm (Set.range Sum.inl) fun d _ ↦
+      ⟨orderOf σ, orderOf_pos σ, by simp [pow_orderOf_eq_one]⟩)
 
-private theorem inl_firstReturnInlFun (a : α) :
-    (Sum.inl (σ.firstReturnInlFun a) : α ⊕ β) = (σ ^ σ.returnTimeInl a) (.inl a) :=
-  Sum.inl_getLeft _ _
+/-- `firstReturnInl` agrees with the general `firstReturn` on the left summand. -/
+theorem inl_firstReturnInl_apply_eq_firstReturn (a : α) :
+    (Sum.inl (σ.firstReturnInl a) : α ⊕ β) = σ.firstReturn (Set.range Sum.inl) (.inl a) := by
+  simp [firstReturnInl, Equiv.permCongr_apply, Equiv.apply_ofInjective_symm]
 
-private theorem exists_pow_succ_mem_range_inl (a : α) :
-    ∃ k : ℕ, (σ ^ (k + 1)) (.inl a) ∈ Set.range (Sum.inl (β := β)) :=
-  ⟨orderOf σ - 1, a, by rw [Nat.sub_add_cancel (orderOf_pos σ), pow_orderOf_eq_one, one_apply]⟩
-
-private theorem inl_firstReturnInlFun_eq_firstReturn (a : α) :
-    (Sum.inl (σ.firstReturnInlFun a) : α ⊕ β) = σ.firstReturn (Set.range Sum.inl) (.inl a) := by
+/-- The first return is the iterate of `σ` at the first return time. -/
+theorem inl_firstReturnInl_apply (a : α) :
+    (Sum.inl (σ.firstReturnInl a) : α ⊕ β) = (σ ^ σ.returnTimeInl a) (.inl a) := by
   classical
-  have hret := σ.exists_pow_succ_mem_range_inl a
+  have hret : ∃ k : ℕ, (σ ^ (k + 1)) (.inl a) ∈ Set.range (Sum.inl (β := β)) :=
+    exists_pow_succ_mem_of_periodic ⟨a, rfl⟩
+      ⟨orderOf σ, orderOf_pos σ, by simp [pow_orderOf_eq_one]⟩
   have hfind : Nat.find hret + 1 = σ.returnTimeInl a := by
     have hle₁ : σ.returnTimeInl a ≤ Nat.find hret + 1 := by
       obtain ⟨x, hx⟩ := Nat.find_spec hret
       exact σ.returnTimeInl_le (Nat.succ_pos _) (by rw [← hx]; rfl)
     have hle₂ : Nat.find hret ≤ σ.returnTimeInl a - 1 := by
-      refine Nat.find_min' hret ⟨σ.firstReturnInlFun a, ?_⟩
-      rw [Nat.sub_add_cancel (σ.returnTimeInl_pos a), inl_firstReturnInlFun]
+      refine Nat.find_min' hret ?_
+      rw [Nat.sub_add_cancel (σ.returnTimeInl_pos a)]
+      exact ⟨((σ ^ σ.returnTimeInl a) (.inl a)).getLeft (σ.isLeft_pow_returnTimeInl_apply a),
+        Sum.inl_getLeft _ _⟩
     have hpos := σ.returnTimeInl_pos a
     omega
-  rw [inl_firstReturnInlFun, firstReturn_of_exists hret, hfind]
-
-/-- Two points returning to the same point return after the same number of steps, so they are
-equal. -/
-private theorem firstReturnInlFun_injective : Injective σ.firstReturnInlFun := by
-  intro a b hab
-  have hret : ∀ d ∈ Set.range (Sum.inl (β := β)),
-      ∃ k : ℕ, (σ ^ (k + 1)) d ∈ Set.range (Sum.inl (β := β)) := by
-    rintro _ ⟨x, rfl⟩
-    exact σ.exists_pow_succ_mem_range_inl x
-  have heq := congrArg (Sum.inl (β := β)) hab
-  rw [inl_firstReturnInlFun_eq_firstReturn, inl_firstReturnInlFun_eq_firstReturn] at heq
-  exact Sum.inl_injective (σ.firstReturn_injOn hret ⟨a, rfl⟩ ⟨b, rfl⟩ heq)
-
-/-- The **first-return permutation** of `σ` on the left summand: it sends `a` to the first point
-of `α` among `σ (inl a), σ² (inl a), …`. Its cycles are those of `σ` with the points of `β`
-skipped. -/
-noncomputable def firstReturnInl : Perm α :=
-  Equiv.ofBijective _ (Finite.injective_iff_bijective.mp σ.firstReturnInlFun_injective)
-
-/-- The first return is the iterate of `σ` at the first return time. -/
-theorem inl_firstReturnInl_apply (a : α) :
-    (Sum.inl (σ.firstReturnInl a) : α ⊕ β) = (σ ^ σ.returnTimeInl a) (.inl a) :=
-  σ.inl_firstReturnInlFun a
-
-/-- `firstReturnInl` agrees with the general `firstReturn` on the left summand. -/
-theorem inl_firstReturnInl_apply_eq_firstReturn (a : α) :
-    (Sum.inl (σ.firstReturnInl a) : α ⊕ β) = σ.firstReturn (Set.range Sum.inl) (.inl a) :=
-  σ.inl_firstReturnInlFun_eq_firstReturn a
+  rw [inl_firstReturnInl_apply_eq_firstReturn, firstReturn_of_exists hret, hfind]
 
 /-- When `σ` carries `inl a` to a point of `α`, that point is the first return. -/
 theorem firstReturnInl_apply_of_apply_inl {a b : α} (h : σ (.inl a) = .inl b) :
-    σ.firstReturnInl a = b := by
-  have h1 : σ.returnTimeInl a = 1 :=
-    le_antisymm (σ.returnTimeInl_le one_pos (by simp [h])) (σ.returnTimeInl_pos a)
-  have := σ.inl_firstReturnInl_apply a
-  rw [h1, pow_one, h] at this
-  exact Sum.inl_injective this
+    σ.firstReturnInl a = b :=
+  Sum.inl_injective <| by
+    rw [inl_firstReturnInl_apply_eq_firstReturn,
+      firstReturn_apply_of_mem (S := Set.range Sum.inl) ⟨b, h.symm⟩, h]
 
 /-- When `σ` carries `inl a` to a point `inr b` of `β` and then to a point `inl c` of `α`, the
 first return of `a` is `c`. -/
@@ -395,8 +371,8 @@ theorem firstReturnInl_symm_apply_of_apply_inl {a b : α} (h : σ (.inl b) = .in
 /-- A point and its first return lie on one cycle of `σ`. -/
 theorem sameCycle_inl_firstReturnInl (a : α) :
     σ.SameCycle (.inl a) (.inl (σ.firstReturnInl a)) := by
-  rw [inl_firstReturnInl_apply]
-  exact sameCycle_pow_right.mpr (SameCycle.refl _ _)
+  rw [inl_firstReturnInl_apply_eq_firstReturn]
+  exact σ.sameCycle_firstReturn (Set.range Sum.inl) (.inl a)
 
 /-- **The first-return permutation has the cycles of `σ` on the left summand.** -/
 theorem sameCycle_firstReturnInl_iff {a b : α} :
