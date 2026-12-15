@@ -61,23 +61,6 @@ open HistoryPolicy
 variable {S A : Type*} [MeasurableSpace S] [Countable S] [MeasurableSingletonClass S]
   (M : MDP S A)
 
-/-- Every bounded function on a countable state space with measurable singletons is integrable
-for every finite measure. -/
-private theorem integrable_boundedFn (f : BoundedFn S) (μ : Measure S) [IsFiniteMeasure μ] :
-    Integrable f μ :=
-  .of_bound (measurable_of_countable f).aestronglyMeasurable ‖f‖
-    (ae_of_all _ fun t ↦ lp.norm_apply_le_norm ENNReal.top_ne_zero f t)
-
-/-- The `γ ^ n`-weighted average of a bounded function against a probability measure is at most
-`‖f‖ γ ^ n` in absolute value. -/
-private theorem abs_pow_mul_integral_le {X : Type*} [MeasurableSpace X] (f : BoundedFn X)
-    (μ : Measure X) [IsProbabilityMeasure μ] (γ : ℝ≥0) (n : ℕ) :
-    |(γ : ℝ) ^ n * ∫ t, f t ∂μ| ≤ ‖f‖ * γ ^ n := by
-  rw [abs_mul, abs_of_nonneg (pow_nonneg γ.coe_nonneg n), mul_comm]
-  gcongr
-  simpa using norm_integral_le_of_norm_le_const (μ := μ)
-    (ae_of_all _ fun t ↦ lp.norm_apply_le_norm ENNReal.top_ne_zero f t)
-
 /-! ### The occupancy measure -/
 
 /-- The **discounted occupancy measure** `(1 - γ) ∑ₙ γ ^ n (κ^π) ^ n s` of a randomized stationary
@@ -107,12 +90,19 @@ theorem occupancy_zero (π : S → PMF A) (s : S) : M.occupancy 0 π s = Measure
   rw [occupancy_apply, tsum_eq_single 0 fun n hn ↦ by simp [zero_pow hn]]
   simp
 
+/-- The sum of the laws `(κ^π) ^ n s` weighted by `γ ^ n` has total mass `(1 - γ)⁻¹`. -/
+private theorem sum_pow_smul_stationaryKernel_univ (γ : ℝ≥0) (π : S → PMF A) (s : S) :
+    (Measure.sum fun n ↦ (γ : ℝ≥0∞) ^ n • (M.stationaryKernel π ^ n) s) Set.univ =
+      (1 - (γ : ℝ≥0∞))⁻¹ := by
+  simp only [Measure.sum_apply _ MeasurableSet.univ, FunLike.coe_smul, Pi.smul_apply,
+    measure_univ, smul_eq_mul, mul_one, ENNReal.tsum_geometric]
+
 /-- For `γ < 1` the occupancy measure is a probability measure. -/
 theorem isProbabilityMeasure_occupancy {γ : ℝ≥0} (hγ : γ < 1) (π : S → PMF A) (s : S) :
     IsProbabilityMeasure (M.occupancy γ π s) := by
   constructor
-  rw [occupancy_apply]
-  simp only [measure_univ, mul_one, ENNReal.tsum_geometric]
+  rw [occupancy_def, FunLike.coe_smul, Pi.smul_apply, sum_pow_smul_stationaryKernel_univ,
+    smul_eq_mul]
   refine ENNReal.mul_inv_cancel ?_ (ENNReal.sub_ne_top ENNReal.one_ne_top)
   exact (tsub_pos_of_lt (by exact_mod_cast hγ)).ne'
 
@@ -140,15 +130,11 @@ the laws `(κ^π) ^ n s` with the weights `(1 - γ) γ ^ n`. -/
 theorem integral_occupancy {γ : ℝ≥0} (hγ : γ < 1) (π : S → PMF A) (s : S) (f : BoundedFn S) :
     ∫ t, f t ∂(M.occupancy γ π s) =
       (1 - (γ : ℝ)) * ∑' n, (γ : ℝ) ^ n * ∫ t, f t ∂((M.stationaryKernel π ^ n) s) := by
-  set ν := Measure.sum fun n ↦ (γ : ℝ≥0∞) ^ n • (M.stationaryKernel π ^ n) s
   have hγ' : (γ : ℝ≥0∞) < 1 := by exact_mod_cast hγ
-  have : IsFiniteMeasure ν := by
-    constructor
-    simp only [ν, Measure.sum_apply _ MeasurableSet.univ, FunLike.coe_smul, Pi.smul_apply,
-      measure_univ,
-      smul_eq_mul, mul_one, ENNReal.tsum_geometric]
-    exact ENNReal.inv_lt_top.2 (tsub_pos_of_lt hγ')
-  rw [occupancy_def, integral_smul_measure, integral_sum_measure (integrable_boundedFn f ν),
+  have : IsFiniteMeasure (Measure.sum fun n ↦ (γ : ℝ≥0∞) ^ n • (M.stationaryKernel π ^ n) s) :=
+    ⟨(M.sum_pow_smul_stationaryKernel_univ γ π s).trans_lt
+      (ENNReal.inv_lt_top.2 (tsub_pos_of_lt hγ'))⟩
+  rw [occupancy_def, integral_smul_measure, integral_sum_measure (integrable_boundedFn f _),
     ENNReal.toReal_sub_of_le hγ'.le ENNReal.one_ne_top, smul_eq_mul]
   simp only [integral_smul_measure, smul_eq_mul, ENNReal.toReal_pow, ENNReal.coe_toReal,
     ENNReal.toReal_one]
@@ -173,9 +159,7 @@ theorem occupancy_real_singleton [Fintype S] [Fintype A] [DecidableEq S] {γ : �
     ENNReal.tsum_toReal_eq fun n ↦ ENNReal.mul_ne_top (by simp) (measure_ne_top _ _), smul_eq_mul]
   congr 2
   ext n
-  rw [ENNReal.toReal_mul, ENNReal.toReal_pow, ENNReal.coe_toReal, smul_pow, Matrix.smul_apply,
-    smul_eq_mul, transMatrix_toReal_eq_transitionMatrix, ← Kernel.transitionMatrix_pow,
-    Kernel.transitionMatrix_apply, measureReal_def]
+  simp [smul_pow, ← measureReal_def, stationaryKernel_pow_real_singleton]
 
 /-! ### Values as occupancy averages -/
 
@@ -204,8 +188,8 @@ theorem hasSum_value_sub {γ : ℝ≥0} (hγ : γ < 1) (π : S → PMF A) (v : B
   have hstep : ∀ n, ∫ x, d x ∂((κ ^ n) s) =
       ∫ x, g x ∂((κ ^ n) s) + γ * ∫ x, d x ∂((κ ^ (n + 1)) s) := fun n ↦ by
     have hint : Integrable (fun x ↦ ∫ y, d y ∂(κ x)) ((κ ^ n) s) :=
-      .of_bound (measurable_of_countable _).aestronglyMeasurable ‖d‖ (ae_of_all _ fun x ↦ by
-        simpa using abs_pow_mul_integral_le d (κ x) γ 0)
+      .of_bound (measurable_of_countable _).aestronglyMeasurable ‖d‖ (ae_of_all _ fun x ↦
+        (Real.norm_eq_abs _).trans_le (abs_integral_le_norm d (κ x)))
     -- `κ ^ (n + 1) = κ ∘ₖ κ ^ n`: first `n` steps, then one more.
     rw [pow_succ', Kernel.mul_def, Kernel.integral_comp (integrable_boundedFn d _),
       integral_congr_ae (μ := (κ ^ n) s) (ae_of_all _ hd),
@@ -218,12 +202,16 @@ theorem hasSum_value_sub {γ : ℝ≥0} (hγ : γ < 1) (π : S → PMF A) (v : B
     | succ N ih =>
       rw [sum_range_succ, ih, hstep N, pow_succ]
       ring
+  -- The `n`-th discounted average of a bounded function `f` is at most `‖f‖ γ ^ n`.
+  have hbound (f : BoundedFn S) (n : ℕ) :
+      ‖(γ : ℝ) ^ n * ∫ x, f x ∂((κ ^ n) s)‖ ≤ ‖f‖ * γ ^ n := by
+    rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg (pow_nonneg γ.coe_nonneg n), mul_comm]
+    gcongr
+    exact abs_integral_le_norm f _
   have hsummable : Summable fun n ↦ (γ : ℝ) ^ n * ∫ x, g x ∂((κ ^ n) s) :=
-    .of_norm_bounded ((summable_geometric_of_lt_one γ.coe_nonneg hγ1).mul_left ‖g‖)
-      fun n ↦ (Real.norm_eq_abs _).trans_le (abs_pow_mul_integral_le g _ γ n)
+    .of_norm_bounded ((summable_geometric_of_lt_one γ.coe_nonneg hγ1).mul_left ‖g‖) (hbound g)
   have htail : Tendsto (fun N ↦ (γ : ℝ) ^ N * ∫ x, d x ∂((κ ^ N) s)) atTop (𝓝 0) := by
-    refine squeeze_zero_norm
-      (fun n ↦ (Real.norm_eq_abs _).trans_le (abs_pow_mul_integral_le d _ γ n)) ?_
+    refine squeeze_zero_norm (hbound d) ?_
     simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one γ.coe_nonneg hγ1).const_mul ‖d‖
   have h := hsummable.hasSum_iff_tendsto_nat.2 (by
     simp_rw [hpartial]

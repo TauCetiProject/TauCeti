@@ -90,9 +90,7 @@ theorem stationaryKernel_apply_singleton (π : S → PMF A) (s s' : S) :
 values over the actions drawn from `π s`. -/
 theorem integral_stationaryKernel (π : S → PMF A) (v : BoundedFn S) (s : S) :
     ∫ s', v s' ∂(M.stationaryKernel π s) = ∑ a, (π s a).toReal * M.expect v s a := by
-  have hv : Integrable v (M.stationaryKernel π s) :=
-    Integrable.of_bound (measurable_of_countable v).aestronglyMeasurable ‖v‖
-      (Filter.Eventually.of_forall fun t ↦ lp.norm_apply_le_norm ENNReal.top_ne_zero v t)
+  have hv : Integrable v (M.stationaryKernel π s) := integrable_boundedFn v _
   rw [stationaryKernel_apply, PMF.toMeasure_bind_eq_sum] at hv ⊢
   rw [integral_sum_measure hv, tsum_fintype]
   simp only [integral_smul_measure, smul_eq_mul, expect_eq_integral]
@@ -144,6 +142,15 @@ theorem coe_bellmanEval_eq_meanReward_add_mulVec (γ : ℝ≥0) (π : S → PMF 
   exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by ring
 
 variable [DecidableEq S]
+
+/-- On a finite state space, the probability that `n` steps of the state kernel of `π` lead from
+`s` to `s'` is the entry at `(s, s')` of the `n`-th power of the transition matrix of the weight
+table of `π`. -/
+theorem stationaryKernel_pow_real_singleton (π : S → PMF A) (n : ℕ) (s s' : S) :
+    ((M.stationaryKernel π ^ n) s).real {s'} =
+      (M.transMatrix (fun s a ↦ (π s a).toReal) ^ n) s s' := by
+  rw [transMatrix_toReal_eq_transitionMatrix, ← Kernel.transitionMatrix_pow,
+    Kernel.transitionMatrix_apply]
 
 /-- **The value as a resolvent.** On a finite state space and for `γ < 1`, the value of a
 randomized stationary policy `π` is `V^π = (1 - γ P^π)⁻¹ r^π`, the value `M.policyValue` of the
