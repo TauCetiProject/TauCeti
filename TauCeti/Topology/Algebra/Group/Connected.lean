@@ -224,6 +224,19 @@ theorem _root_.Subgroup.isPreconnected_ambientConnectedComponentOfOne (H : Subgr
   rw [Subgroup.coe_ambientConnectedComponentOfOne]
   exact isPreconnected_connectedComponentIn
 
+instance _root_.Subgroup.connectedSpace_ambientConnectedComponentOfOne (H : Subgroup G) :
+    ConnectedSpace H.ambientConnectedComponentOfOne :=
+  isConnected_iff_connectedSpace.mp
+    ⟨⟨1, H.ambientConnectedComponentOfOne.one_mem⟩,
+      H.isPreconnected_ambientConnectedComponentOfOne⟩
+
+/-- Every connected subgroup of `H` lies in its identity component. -/
+theorem _root_.Subgroup.le_ambientConnectedComponentOfOne {U H : Subgroup G}
+    [ConnectedSpace U] (h : U ≤ H) : U ≤ H.ambientConnectedComponentOfOne := by
+  rw [← SetLike.coe_subset_coe, Subgroup.coe_ambientConnectedComponentOfOne]
+  have hU : IsPreconnected (U : Set G) := isPreconnected_iff_preconnectedSpace.mpr inferInstance
+  exact hU.subset_connectedComponentIn U.one_mem (SetLike.coe_subset_coe.mpr h)
+
 /-- The identity component of a closed subgroup is closed. -/
 theorem _root_.Subgroup.isClosed_ambientConnectedComponentOfOne {H : Subgroup G}
     (hH : IsClosed (H : Set G)) : IsClosed (H.ambientConnectedComponentOfOne : Set G) := by

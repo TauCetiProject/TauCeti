@@ -137,14 +137,17 @@ variable (G μ) in
 noncomputable def smulStabilizer : Subgroup G :=
   (MulAction.stabilizer Gᵈᵐᵃ μ).comap (MulEquiv.inv' G).toMonoidHom
 
+/-- The domain action on a measure is its image under the inverse action. -/
+theorem domSMul_eq_map (g : Gᵈᵐᵃ) (μ : Measure X) :
+    g • μ = μ.map (DomMulAct.mk.symm g⁻¹ • ·) := (rfl)
+
 /-- An element stabilizes a measure exactly when its action preserves that measure. -/
 @[simp]
 theorem mem_smulStabilizer {g : G} :
     g ∈ μ.smulStabilizer G ↔ MeasurePreserving (g • ·) μ μ := by
-  -- The domain action uses an inverse, and the comap supplies the other inverse.
-  -- Unfold both here because the action uses the domain synonym for the opposite group.
-  change μ.map ((g⁻¹)⁻¹ • ·) = μ ↔ _
-  rw [inv_inv]
+  -- The comap by inversion acts on the measure via the domain element represented by `g⁻¹`.
+  change DomMulAct.mk (g⁻¹) • μ = μ ↔ _
+  rw [domSMul_eq_map, DomMulAct.symm_mk_inv, Equiv.symm_apply_apply, inv_inv]
   exact ⟨fun h ↦ ⟨measurable_const_smul g, h⟩, fun h ↦ h.map_eq⟩
 
 /-- A subgroup lies in the stabilizer exactly when it preserves the measure. -/
@@ -177,22 +180,21 @@ theorem mem_connectedSmulStabilizer {g : G} :
       g ∈ connectedComponentIn (μ.smulStabilizer G : Set G) 1 := by
   rw [connectedSmulStabilizer_def, ← SetLike.mem_coe, Subgroup.coe_ambientConnectedComponentOfOne]
 
+/-- The identity component of the stabilizer preserves the measure. -/
+theorem connectedSmulStabilizer_le_smulStabilizer :
+    μ.connectedSmulStabilizer G ≤ μ.smulStabilizer G :=
+  (μ.smulStabilizer G).ambientConnectedComponentOfOne_le
+
 instance : SMulInvariantMeasure (μ.connectedSmulStabilizer G) X μ :=
-  le_smulStabilizer_iff.mp (μ.smulStabilizer G).ambientConnectedComponentOfOne_le
+  le_smulStabilizer_iff.mp connectedSmulStabilizer_le_smulStabilizer
 
 instance : ConnectedSpace (μ.connectedSmulStabilizer G) :=
-  isConnected_iff_connectedSpace.mp
-    ⟨⟨1, (μ.connectedSmulStabilizer G).one_mem⟩,
-      (μ.smulStabilizer G).isPreconnected_ambientConnectedComponentOfOne⟩
+  inferInstanceAs (ConnectedSpace (μ.smulStabilizer G).ambientConnectedComponentOfOne)
 
 /-- A connected subgroup that preserves the measure lies in its connected stabilizer. -/
 theorem le_connectedSmulStabilizer {U : Subgroup G} [ConnectedSpace U]
-    [SMulInvariantMeasure U X μ] : U ≤ μ.connectedSmulStabilizer G := by
-  rw [connectedSmulStabilizer_def, ← SetLike.coe_subset_coe,
-    Subgroup.coe_ambientConnectedComponentOfOne]
-  have hU : IsPreconnected (U : Set G) := isPreconnected_iff_preconnectedSpace.mpr inferInstance
-  exact hU.subset_connectedComponentIn U.one_mem
-    (SetLike.coe_subset_coe.mpr (le_smulStabilizer_iff.mpr inferInstance))
+    [SMulInvariantMeasure U X μ] : U ≤ μ.connectedSmulStabilizer G :=
+  Subgroup.le_ambientConnectedComponentOfOne (le_smulStabilizer_iff.mpr inferInstance)
 
 end Stabilizer
 
@@ -207,5 +209,13 @@ theorem isClosed_smulStabilizer [TopologicalSpace G] [FirstCountableTopology G]
     exact ⟨fun hg ↦ hg.map_eq, fun hg ↦ ⟨(continuous_const_smul g).measurable, hg⟩⟩
   rw [h]
   exact μ.isClosed_setOf_map_smul_eq_self
+
+variable (G μ) in
+/-- The identity component of the stabilizer of a finite measure is closed. -/
+theorem isClosed_connectedSmulStabilizer [TopologicalSpace G] [IsTopologicalGroup G]
+    [FirstCountableTopology G] [TopologicalSpace X] [BorelSpace X] [ContinuousSMul G X]
+    [HasOuterApproxClosed X] [IsFiniteMeasure μ] :
+    IsClosed (μ.connectedSmulStabilizer G : Set G) :=
+  Subgroup.isClosed_ambientConnectedComponentOfOne (μ.isClosed_smulStabilizer G)
 
 end MeasureTheory.Measure

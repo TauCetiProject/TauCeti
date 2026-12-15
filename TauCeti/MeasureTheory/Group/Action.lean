@@ -179,8 +179,8 @@ theorem Measure.orbit_eq_support_of_support_subset_orbit (hUL : U ≤ L)
   rw [← orbit_eq_iff.mpr (hx hy)] at hx
   exact hx.trans (orbit_subgroup_mono hUL y)
 
-/-- If the support has full measure and lies in a single orbit, almost every point
-has the support as its orbit under any larger subgroup of symmetries. -/
+/-- On a hereditarily Lindelöf space, if the support lies in a single orbit, almost every
+point has the support as its orbit under any larger subgroup of symmetries. -/
 theorem Measure.ae_orbit_eq_support_of_support_subset_orbit [HereditarilyLindelofSpace X]
     (hUL : U ≤ L) (hx : μ.support ⊆ orbit U x) : ∀ᵐ y ∂μ, orbit L y = μ.support :=
   Filter.Eventually.mono Measure.support_mem_ae fun _ hy ↦
@@ -236,6 +236,25 @@ theorem eq_measure_univ_smul_map_smul_const [MeasurableSMul₂ G X] [IsProbabili
       rw [lintegral_const, smul_apply, smul_eq_mul, mul_comm]
 
 end OrbitLaw
+
+/-- A nonzero invariant measure on a Lindelöf space gives positive mass
+to every nonempty open set if the scalar maps act transitively. -/
+theorem isOpenPosMeasure_of_isPretransitive {X : Type*} [TopologicalSpace X]
+    [LindelofSpace X] [MeasurableSpace X] (μ : Measure X) [NeZero μ]
+    (G : Type*) [SMul G X] [ContinuousConstSMul G X] [MulAction.IsPretransitive G X]
+    [SMulInvariantMeasure G X μ] : μ.IsOpenPosMeasure := by
+  constructor
+  rintro U ho ⟨y, hy⟩ hzero
+  let V (g : G) := (g • ·) ⁻¹' U
+  have hcov : univ ⊆ ⋃ g, V g := by
+    intro x _
+    obtain ⟨g, rfl⟩ := MulAction.exists_smul_eq G x y
+    exact mem_iUnion.mpr ⟨g, hy⟩
+  obtain ⟨S, hS, hsub⟩ := isLindelof_univ.elim_countable_subcover V
+    (fun g ↦ ho.preimage (continuous_const_smul g)) hcov
+  apply Measure.measure_univ_ne_zero.mpr (NeZero.ne μ)
+  exact measure_mono_null hsub ((measure_biUnion_null_iff hS).mpr
+    fun g _ ↦ measure_preimage_smul_null hzero g)
 
 section Prod
 
