@@ -60,7 +60,8 @@ in such a compositum. When `F` is algebraic over a shared transcendental paramet
   symmetrically, `F` is relatively algebraically closed in a linearly disjoint compositum `F · k'`
   with a regular extension `k' / k`.
 * `TauCeti.linearDisjoint_of_transcendental_of_isDomain`,
-  `TauCeti.linearDisjoint_of_isGeometricallyReduced_of_transcendental`, and
+  `TauCeti.linearDisjoint_of_isGeometricallyReduced_of_transcendental`,
+  `TauCeti.linearDisjoint_of_isDomain_ratFunc`, and
   `TauCeti.linearDisjoint_of_isGeometricallyReduced_ratFunc`: linear disjointness over a shared
   parameter or `RatFunc` tower.
 * `TauCeti.finrank_ratFunc_eq_of_isGeometricallyReduced`: a regular function field over `k(t)`
@@ -307,10 +308,9 @@ section RatFunc
 variable [Algebra (RatFunc k) F] [IsScalarTower k (RatFunc k) F]
   [Algebra (RatFunc k') F'] [IsScalarTower k' (RatFunc k') F']
 
-/-- Linear disjointness in a compatible `RatFunc` tower for `F` algebraic over `k(t)` and regular
-over `k`. -/
-theorem linearDisjoint_of_isGeometricallyReduced_ratFunc
-    (hex : IsIntegrallyClosedIn k F) [Algebra.IsGeometricallyReduced k F]
+/-- Linear disjointness in a compatible `RatFunc` tower for `F` algebraic over `k(t)` with
+`F ⊗[k] k'` a domain. -/
+theorem linearDisjoint_of_isDomain_ratFunc [IsDomain (F ⊗[k] k')]
     [Algebra.IsAlgebraic (RatFunc k) F]
     (hX : algebraMap F F' (algebraMap (RatFunc k) F RatFunc.X) =
       algebraMap (RatFunc k') F' RatFunc.X) :
@@ -328,7 +328,18 @@ theorem linearDisjoint_of_isGeometricallyReduced_ratFunc
         algebraMap (RatFunc k) F := RingHom.ext coe_algEquivOfTranscendental_algebraMap_X_apply
     refine ⟨p.map e.toRingHom, Polynomial.map_ne_zero hp0, ?_⟩
     rw [Polynomial.aeval_def, Polynomial.eval₂_map, hew, ← Polynomial.aeval_def, hp]⟩
-  exact linearDisjoint_of_isGeometricallyReduced_of_transcendental hex hx'
+  exact linearDisjoint_of_transcendental_of_isDomain hx'
+
+/-- Linear disjointness in a compatible `RatFunc` tower for `F` algebraic over `k(t)` and regular
+over `k`. -/
+theorem linearDisjoint_of_isGeometricallyReduced_ratFunc
+    (hex : IsIntegrallyClosedIn k F) [Algebra.IsGeometricallyReduced k F]
+    [Algebra.IsAlgebraic (RatFunc k) F]
+    (hX : algebraMap F F' (algebraMap (RatFunc k) F RatFunc.X) =
+      algebraMap (RatFunc k') F' RatFunc.X) :
+    (IsScalarTower.toAlgHom k k' F').fieldRange.LinearDisjoint F :=
+  have := isDomain_tensorProduct_of_isGeometricallyReduced hex k'
+  linearDisjoint_of_isDomain_ratFunc hX
 
 /-- **A regular function field over `k(t)` keeps its degree under any constant extension.** -/
 theorem finrank_ratFunc_eq_of_isGeometricallyReduced [FiniteDimensional (RatFunc k) F]
