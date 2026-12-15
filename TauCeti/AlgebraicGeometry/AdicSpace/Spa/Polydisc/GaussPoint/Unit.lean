@@ -36,6 +36,8 @@ comparison with `gaussPoint zero_lt_one le_rfl` is in
   `TauCeti.ValuationSpectrum.unitGaussPoint_vle_iff_norm`: comparison rules for `unitGaussPoint`
   in terms of `unitGaussValuation`, `MvPowerSeries.gaussNorm`, and the Gauss norm on
   `restrictedMvPowerSeriesGaussEquiv`.
+* `TauCeti.ValuationSpectrum.unitGaussPoint_valuation_lt_one_iff`: the unit Gauss point takes a
+  value less than `1` exactly where `unitGaussValuation` does.
 * `TauCeti.ValuationSpectrum.supp_unitGaussPoint`: the support of `unitGaussPoint n K` is trivial.
 * `TauCeti.ValuationSpectrum.isUnitGaussPoint_iff_eq_unitGaussPoint`: `unitGaussPoint n K` is the
   unique point satisfying `IsUnitGaussPoint`.
@@ -107,7 +109,7 @@ noncomputable def unitGaussPoint (n : ℕ) (K : Type*) [NormedField K] [IsUltram
       ⟨(isContinuous_ofValuation_iff _).mpr (isContinuous_unitGaussValuation n K),
         fun _ hf ↦ (vle_ofValuation _ _ _).mpr <| by
           rw [map_one]
-          exact unitGaussValuation_le_one_of_mem_powerBoundedSubring hf⟩⟩
+          exact unitGaussValuation_le_one_iff_mem_powerBoundedSubring.mpr hf⟩⟩
 
 /-- The underlying point of `unitGaussPoint n K` in `Spv K⟨T⟩` is the valuation spectrum point of
 the unit Gauss valuation `unitGaussValuation n K`. -/
@@ -122,6 +124,14 @@ theorem unitGaussPoint_vle_iff (n : ℕ)
     (unitGaussPoint n K).val.toValuativeRel.vle f g ↔
       unitGaussValuation n K f ≤ unitGaussValuation n K g := by
   rw [unitGaussPoint_val, vle_ofValuation]
+
+/-- The unit Gauss point takes a value less than `1` at a series exactly when the unit Gauss
+valuation does. -/
+theorem unitGaussPoint_valuation_lt_one_iff (n : ℕ)
+    (f : weightedRestrictedSubring (fun _ : Fin n ↦ ({1} : Set K)) isWeightFamily_one_weight) :
+    (unitGaussPoint n K).val.valuation f < 1 ↔ unitGaussValuation n K f < 1 := by
+  simpa only [not_le, map_one] using
+    ((valuation_le_iff _ 1 f).trans (unitGaussPoint_vle_iff n 1 f)).not
 
 /-- The unit Gauss point compares restricted power series by their unit Gauss norms. -/
 theorem unitGaussPoint_vle_iff_gaussNorm (n : ℕ)

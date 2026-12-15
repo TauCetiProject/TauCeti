@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.Young.RowStandardTableau
+public import TauCeti.Combinatorics.Young.RowStandardTableau.Basic
 public import TauCeti.RepresentationTheory.Symmetric.Specht.Module
 public import TauCeti.RepresentationTheory.Symmetric.YoungSubgroup.Parabolic
 
@@ -183,6 +183,27 @@ theorem minimalCosetRepEquiv_rowSuperstandard (μ : YoungDiagram) :
   rw [minimalCosetRepEquiv_apply_coe, rowSuperstandard_toTableau,
     YoungTableau.rowYoungConjugator_rowSuperstandard]
 
+/-- The Young conjugator carries the row-superstandard tableau to the given row-standard
+tableau. -/
+@[simp]
+theorem rowYoungConjugator_smul_rowSuperstandard (t : RowStandardTableau μ) :
+    YoungTableau.rowYoungConjugator t.toTableau • rowSuperstandard μ = t := by
+  simp only [smul_def, rowSuperstandard_toTableau,
+    YoungTableau.relabel_rowYoungConjugator_rowSuperstandard,
+    YoungTableau.rowStandardize_toTableau]
+
+open YoungTableau in
+/-- Conjugating a permutation `b` by the Young conjugator `d(t)` and letting it act on `t` is
+letting `d(t) b` act on the row superstandard tableau. -/
+theorem rowYoungConjugator_conj_smul (t : RowStandardTableau μ) (b : Equiv.Perm (Fin μ.card)) :
+    (rowYoungConjugator t.toTableau * b * (rowYoungConjugator t.toTableau)⁻¹) • t =
+      (rowYoungConjugator t.toTableau * b) • rowSuperstandard μ := by
+  calc
+    _ = (rowYoungConjugator t.toTableau * b * (rowYoungConjugator t.toTableau)⁻¹) •
+        (rowYoungConjugator t.toTableau • rowSuperstandard μ) :=
+      congrArg _ t.rowYoungConjugator_smul_rowSuperstandard.symm
+    _ = _ := by simp only [← mul_smul, inv_mul_cancel_right]
+
 /-- **Acting on a row-standard tableau sends its Young conjugator to the minimal coset
 representative of the translated conjugator.** -/
 theorem rowYoungConjugator_smul (σ : Equiv.Perm (Fin μ.card)) (t : RowStandardTableau μ) :
@@ -196,6 +217,53 @@ theorem rowYoungConjugator_smul (σ : Equiv.Perm (Fin μ.card)) (t : RowStandard
     ← YoungTableau.rowYoungConjugator_relabel σ t.toTableau,
     ← QuotientGroup.eq, ← YoungTableau.tabloid_def, ← YoungTableau.tabloid_def,
     YoungTableau.tabloid_eq_iff_rowIndex_eq, smul_def, YoungTableau.rowIndex_rowStandardize]
+
+open YoungTableau in
+open StandardYoungTableau in
+/-- Transport of minimal row-coset representatives gives distinct row-standard tableaux.
+The representatives are inverted because tableaux carry a left relabeling action. -/
+theorem rowYoungConjugator_smul_inv_injective (t : RowStandardTableau μ) :
+    Function.Injective (fun w : {w : Equiv.Perm (Fin μ.card) //
+      ∀ k ∈ youngParabolicSet (shapePartition μ),
+        ¬ (permCoxeterSystem μ.card).IsLeftDescent w k} =>
+      (rowYoungConjugator t.toTableau * w.val⁻¹) • rowSuperstandard μ) := by
+  intro w v h
+  have hmin (u : {w : Equiv.Perm (Fin μ.card) //
+      ∀ k ∈ youngParabolicSet (shapePartition μ),
+        ¬ (permCoxeterSystem μ.card).IsLeftDescent w k}) :
+      (permCoxeterSystem μ.card).IsMinimalCosetRep
+        (youngParabolicSet (shapePartition μ)) u.val⁻¹ := by
+    exact (permCoxeterSystem μ.card).isMinimalCosetRep_iff.mpr fun k hk hd =>
+      u.property k hk ((permCoxeterSystem μ.card).isRightDescent_inv_iff.mp hd)
+  dsimp only at h
+  rw [mul_smul, mul_smul] at h
+  have he := congrArg (fun u : RowStandardTableau μ => rowYoungConjugator u.toTableau)
+    (smul_left_cancel (rowYoungConjugator t.toTableau) h)
+  simp only [rowYoungConjugator_smul, rowSuperstandard_toTableau,
+    rowYoungConjugator_rowSuperstandard, mul_one,
+    (hmin w).minimalCosetRep_eq, (hmin v).minimalCosetRep_eq] at he
+  exact Subtype.ext (inv_injective he)
+
+open YoungTableau in
+open StandardYoungTableau in
+/-- The identity is the only minimal row shuffle whose transport fixes `t`. -/
+@[simp]
+theorem rowYoungConjugator_smul_inv_eq_self_iff (t : RowStandardTableau μ)
+    {w : Equiv.Perm (Fin μ.card)}
+    (hw : ∀ k ∈ youngParabolicSet (shapePartition μ),
+      ¬ (permCoxeterSystem μ.card).IsLeftDescent w k) :
+    (rowYoungConjugator t.toTableau * w⁻¹) • rowSuperstandard μ = t ↔ w = 1 := by
+  have hid : (rowYoungConjugator t.toTableau * (1 : Equiv.Perm (Fin μ.card))⁻¹) •
+      rowSuperstandard μ = t := by
+    simp only [inv_one, mul_one, rowYoungConjugator_smul_rowSuperstandard]
+  constructor
+  · intro h
+    exact congrArg Subtype.val (t.rowYoungConjugator_smul_inv_injective
+      (a₁ := ⟨w, hw⟩)
+      (a₂ := ⟨1, fun k _ => (permCoxeterSystem μ.card).not_isLeftDescent_one k⟩)
+      (h.trans hid.symm))
+  · rintro rfl
+    exact hid
 
 /-! ### Equivariant equivalence with tabloids -/
 

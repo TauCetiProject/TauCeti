@@ -9,6 +9,8 @@ public import Mathlib.Analysis.Matrix.PosDef
 public import Mathlib.LinearAlgebra.Matrix.Adjugate
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 import Mathlib.Analysis.InnerProductSpace.Positive
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.Coordinates
+import TauCeti.Analysis.InnerProductSpace.Spectral.Commuting
 import TauCeti.Analysis.Matrix.LDL
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Diagonal
@@ -73,6 +75,10 @@ symmetric matrix by an orthogonal one: `X = O * diagonal d * O⁻¹` with `O⁻�
   determinant is `∏ j, (1 - c * hB.eigenvalues j)`;
 * `Matrix.IsHermitian.trace_pow_eq_sum_eigenvalues_pow` — the trace of `B ^ k` is
   `∑ j, hB.eigenvalues j ^ k` for every natural `k`;
+* `Matrix.PosSemidef.eigenvalues_le_re_trace` — each eigenvalue of a positive-semidefinite `B` is
+  at most `re (tr B)`;
+* `Matrix.PosSemidef.mul_eigenvalues_lt_one` — for a positive-semidefinite `B` and a real `c`
+  with `c * re (tr B) < 1`, every eigenvalue `λ j` satisfies `c * λ j < 1`;
 * `Matrix.IsHermitian.map_eigenvalues_of_charpoly_eq_X_pow_mul` — if
   `A.charpoly = X ^ k * B.charpoly`, the eigenvalue multiset of `A` is that of `B` plus `k`
   zeros;
@@ -83,6 +89,9 @@ symmetric matrix by an orthogonal one: `X = O * diagonal d * O⁻¹` with `O⁻�
 * `Matrix.IsHermitian.eigenvalues_eq_zero_of_inner_ne_zero` — if the kernel of `B` lies in the
   kernel of a Hermitian `A`, an eigenvector of `B` with eigenvalue zero is orthogonal to every
   eigenvector of `A` with nonzero eigenvalue.
+* `Matrix.IsHermitian.eq_of_forall_inner_ne_zero_imp_eigenvalues_eq` — two Hermitian matrices
+  are equal if pairs from their chosen orthonormal eigenbases with nonzero overlap have equal
+  eigenvalues;
 * `Matrix.PosSemidef.eigenvalues_mul_sum_inv_mul_le_one` — if `0 ≤ A ≤ B`, a unit eigenvector `u`
   of `A` with eigenvalue `a` satisfies `a ⟪u, B⁻¹ u⟫ ≤ 1` for the pseudo-inverse of `B`;
 * `Matrix.IsHermitian.star_eigenvectorUnitary_mul_mul_eigenvectorUnitary` — `Uᴴ B U` is the
@@ -109,9 +118,13 @@ symmetric matrix by an orthogonal one: `X = O * diagonal d * O⁻¹` with `O⁻�
   the gaps `λᵢ - λₖ` to the other matrix-indexed eigenvalues have nonzero product;
 * `Matrix.IsHermitian.det_scalar_eigenvalues₀_sub_eq_zero` — every sorted eigenvalue `μ` is a root
   of the characteristic polynomial, so `μ - A` is singular;
+* `Matrix.IsHermitian.aeval_prod_X_sub_C_roots_toFinset_charpoly_eq_zero` — a Hermitian matrix
+  is annihilated by `∏ (X - t)` over the distinct roots `t` of its characteristic polynomial;
 * `Matrix.IsHermitian.prod_comp_eigenvalues` and `Matrix.IsHermitian.sum_comp_eigenvalues` — a
   product or sum of a function over the matrix-indexed eigenvalues is the same over the sorted
   eigenvalues.
+* `Matrix.spectrum_real_diagonal_ofReal`: the real spectrum of the diagonal matrix of real
+  numbers `d i`, read in `𝕜`, is the range of `d`.
 
 ## References
 
@@ -350,6 +363,28 @@ namespace Matrix.IsHermitian
 
 variable {𝕜 : Type*} [RCLike 𝕜] {ι : Type*} [Fintype ι] [DecidableEq ι] {A B : Matrix ι ι 𝕜}
 
+open Function Module.End in
+/-- Two commuting Hermitian matrices share an orthonormal eigenbasis with real eigenvalues. -/
+theorem exists_orthonormalBasis_toEuclideanLin_apply_eq_smul_of_commute
+    (hA : A.IsHermitian) (hB : B.IsHermitian) (hAB : Commute A B) :
+    ∃ (e : OrthonormalBasis ι 𝕜 (EuclideanSpace 𝕜 ι)) (a b : ι → ℝ),
+      (∀ i, toEuclideanLin A (e i) = (a i : 𝕜) • e i) ∧
+      ∀ i, toEuclideanLin B (e i) = (b i : 𝕜) • e i := by
+  let T (k : Bool) : EuclideanSpace 𝕜 ι →ₗ[𝕜] EuclideanSpace 𝕜 ι :=
+    cond k (toEuclideanLin B) (toEuclideanLin A)
+  have hs (k : Bool) : (T k).IsSymmetric := by
+    cases k <;> exact isSymmetric_toEuclideanLin_iff.mpr (by assumption)
+  have hc : Pairwise (Commute on T) :=
+    pairwise_on_bool.mpr (hAB.symm.map (Matrix.toLpLinAlgEquiv 2))
+  obtain ⟨e, d, he⟩ :=
+    LinearMap.IsSymmetric.exists_orthonormalBasis_apply_eq_smul_of_pairwise_commute
+      hs hc finrank_euclideanSpace.symm
+  have hre (k i) : ((RCLike.re (d k i) : ℝ) : 𝕜) = d k i :=
+    RCLike.conj_eq_iff_re.mp <| (hs k).conj_eigenvalue_eq_self <|
+      hasEigenvalue_of_hasEigenvector ⟨mem_eigenspace_iff.mpr (he k i), e.toBasis.ne_zero i⟩
+  exact ⟨e, fun i => RCLike.re (d false i), fun i => RCLike.re (d true i),
+    fun i => by rw [hre]; exact he false i, fun i => by rw [hre]; exact he true i⟩
+
 /-- If the kernel of `B` lies in the kernel of the Hermitian matrix `A`, then an eigenvector of `B`
 with eigenvalue zero is orthogonal to every eigenvector of `A` with nonzero eigenvalue: a nonzero
 overlap forces the eigenvalue of `A` to vanish. -/
@@ -365,6 +400,17 @@ theorem eigenvalues_eq_zero_of_inner_ne_zero (hA : A.IsHermitian) (hB : B.IsHerm
     (hB.eigenvectorBasis j)
   rw [hA.toEuclideanLin_eigenvectorBasis, inner_smul_left] at hsymm
   simpa [toLpLin_apply, hker, hij] using hsymm
+
+/-- Two Hermitian matrices are equal if pairs from their chosen orthonormal eigenbases
+with nonzero overlap have equal eigenvalues. -/
+theorem eq_of_forall_inner_ne_zero_imp_eigenvalues_eq (hA : A.IsHermitian) (hB : B.IsHermitian)
+    (h : ∀ i j, ⟪hA.eigenvectorBasis i, hB.eigenvectorBasis j⟫_𝕜 ≠ 0 →
+      hA.eigenvalues i = hB.eigenvalues j) : A = B := by
+  apply toEuclideanLin.injective
+  exact hA.eigenvectorBasis.linearMap_eq_of_forall_inner_ne_zero_imp_eigenvalues_eq
+    hB.eigenvectorBasis.toBasis hA.toEuclideanLin_eigenvectorBasis
+    hB.toEuclideanLin_eigenvectorBasis
+    fun i j hij ↦ by rw [h i j hij]
 
 end Matrix.IsHermitian
 
@@ -590,6 +636,23 @@ theorem eq_smul_one_of_eigenvalues_eq (hA : A.IsHermitian) {c : ℝ}
   rw [hA.spectral_theorem, hdiag, AlgHomClass.commutes, Algebra.algebraMap_eq_smul_one,
     ← RCLike.real_smul_eq_coe_smul]
 
+open Polynomial in
+/-- A Hermitian matrix is annihilated by `∏ (X - t)` over its distinct eigenvalues `t`, the
+distinct roots of its characteristic polynomial. -/
+theorem aeval_prod_X_sub_C_roots_toFinset_charpoly_eq_zero (hA : A.IsHermitian) :
+    aeval A (∏ t ∈ A.charpoly.roots.toFinset, (X - C t)) = 0 := by
+  set P := ∏ t ∈ A.charpoly.roots.toFinset, (X - C t) with hP
+  have hz : aeval (RCLike.ofReal ∘ hA.eigenvalues : ι → 𝕜) P = 0 := by
+    funext i
+    rw [aeval_pi_apply₂, coe_aeval_eq_eval, hP, eval_prod]
+    refine Finset.prod_eq_zero (i := (hA.eigenvalues i : 𝕜)) ?_ (by simp)
+    simp [hA.roots_charpoly_eq_eigenvalues]
+  have hA' : A = conjStarAlgAut 𝕜 (Matrix ι ι 𝕜) hA.eigenvectorUnitary
+      (diagonalAlgHom 𝕜 (RCLike.ofReal ∘ hA.eigenvalues)) := by
+    simpa only [diagonalAlgHom_apply] using hA.spectral_theorem
+  clear_value P
+  rw [hA', aeval_algHom_apply, aeval_algHom_apply, hz, map_zero, map_zero]
+
 /-- The real part of the determinant of a Hermitian matrix is the product of its eigenvalues. -/
 theorem re_det_eq_prod_eigenvalues (hA : A.IsHermitian) :
     RCLike.re A.det = ∏ i, hA.eigenvalues i := by
@@ -620,6 +683,28 @@ theorem det_scalar_eigenvalues₀_sub_eq_zero (hA : A.IsHermitian)
   rw [← eval_charpoly, ((Polynomial.mem_roots (charpoly_monic _).ne_zero).1 hroot).eq_zero]
 
 end Matrix.IsHermitian
+
+namespace Matrix
+
+open scoped ComplexOrder
+
+variable {𝕜 : Type*} [RCLike 𝕜] {ι : Type*} [Fintype ι] [DecidableEq ι] {B : Matrix ι ι 𝕜}
+
+/-- Each eigenvalue of a positive-semidefinite matrix is at most the real part of its trace. -/
+theorem PosSemidef.eigenvalues_le_re_trace (hB : B.PosSemidef) (j : ι) :
+    hB.isHermitian.eigenvalues j ≤ RCLike.re B.trace := by
+  rw [hB.isHermitian.re_trace_eq_sum_eigenvalues]
+  exact Finset.single_le_sum (fun i _ ↦ hB.eigenvalues_nonneg i) (Finset.mem_univ j)
+
+/-- For a positive-semidefinite matrix `B` and a real `c` with `c * re (tr B) < 1`, every
+eigenvalue `λ j` of `B` satisfies `c * λ j < 1`. -/
+theorem PosSemidef.mul_eigenvalues_lt_one (hB : B.PosSemidef) {c : ℝ}
+    (hc : c * RCLike.re B.trace < 1) (j : ι) : c * hB.isHermitian.eigenvalues j < 1 := by
+  rcases le_or_gt 0 c with hc₀ | hc₀
+  · exact (mul_le_mul_of_nonneg_left (hB.eigenvalues_le_re_trace j) hc₀).trans_lt hc
+  · exact (mul_nonpos_of_nonpos_of_nonneg hc₀.le (hB.eigenvalues_nonneg j)).trans_lt one_pos
+
+end Matrix
 
 namespace Matrix.PosDef
 
@@ -662,3 +747,18 @@ theorem exists_simultaneous_diagonal_real {ι : Type*} [Fintype ι] [DecidableEq
       hOL_mul, hOL]
 
 end Matrix.PosDef
+
+namespace Matrix
+
+variable {𝕜 : Type*} [RCLike 𝕜] {ι : Type*} [Fintype ι] [DecidableEq ι]
+
+/-- The real spectrum of a diagonal matrix with real entries, read in `𝕜`, is the set of its
+diagonal entries. -/
+@[simp]
+theorem spectrum_real_diagonal_ofReal (d : ι → ℝ) :
+    spectrum ℝ (diagonal (RCLike.ofReal ∘ d) : Matrix ι ι 𝕜) = Set.range d := by
+  rw [← spectrum.preimage_algebraMap 𝕜, spectrum_diagonal]
+  ext x
+  simp [RCLike.algebraMap_eq_ofReal]
+
+end Matrix

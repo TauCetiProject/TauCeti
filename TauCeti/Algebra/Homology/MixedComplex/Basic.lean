@@ -1,0 +1,215 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.Homology.QuasiIso
+
+/-!
+# Mixed complexes
+
+A mixed complex in a preadditive category `C` is a `ℤ`-graded object `M` with two operators
+`b : M_n ⟶ M_{n-1}` and `B : M_n ⟶ M_{n+1}` satisfying `b² = 0`, `B² = 0` and `bB + Bb = 0` in
+every integer degree. We record it as a chain complex `(M, b)` indexed by `ℤ` (`b` lowers
+degree), the underlying `b`-complex, together with a family of maps `B i j : M_i ⟶ M_j` which
+vanishes unless `j = i + 1`, in the style of `HomologicalComplex`. Morphisms are chain maps of
+the `b`-complexes commuting with `B`. A morphism is a quasi-isomorphism when it is one of the
+underlying `b`-complexes, that is, when it induces isomorphisms on `b`-homology.
+
+Every chain complex is a mixed complex with `B = 0` (`TauCeti.MixedComplex.ofComplex`), for
+instance a single object in degree `0`, or in a negative degree, which a mixed complex graded by
+`ℕ` could not model.
+
+## Main definitions
+
+* `TauCeti.MixedComplex C`: mixed complexes in `C`, with the category structure
+  `TauCeti.MixedComplex.instCategory`.
+* `TauCeti.MixedComplex.isoMk`: an isomorphism of mixed complexes from an isomorphism of the
+  underlying `b`-complexes commuting with `B`.
+* `TauCeti.MixedComplex.forget`: the faithful functor to the underlying `b`-complex.
+* `TauCeti.MixedComplex.quasiIso`: the quasi-isomorphisms, those morphisms whose underlying chain
+  map is a quasi-isomorphism.
+* `TauCeti.MixedComplex.ofComplex`: a chain complex with `B = 0`, functorially.
+
+## References
+
+* M. Hoyois, *The homotopy fixed points of the circle action on Hochschild homology*,
+  arXiv:1506.07123v2, §2, p. 5.
+-/
+
+@[expose] public section
+
+open CategoryTheory Limits
+
+namespace TauCeti
+
+universe v u
+
+variable (C : Type u) [Category.{v} C] [Preadditive C]
+
+/-- A **mixed complex** in a preadditive category `C`: a chain complex `(M, b)` indexed by `ℤ`, with
+`b : M_i ⟶ M_{i-1}`, together with maps `B i j : M_i ⟶ M_j`, zero unless `j = i + 1`, such that
+`B ∘ B = 0` and `b B + B b = 0` in every degree. -/
+structure MixedComplex where
+  /-- The underlying `b`-complex. -/
+  complex : ChainComplex C ℤ
+  /-- The operator `B`, raising degree by one: `B i j` is zero unless `j = i + 1`. -/
+  B (i j : ℤ) : complex.X i ⟶ complex.X j
+  shape_B (i j : ℤ) (h : i + 1 ≠ j) : B i j = 0 := by cat_disch
+  B_B (i j l : ℤ) : B i j ≫ B j l = 0 := by cat_disch
+  d_B_add_B_d (i : ℤ) :
+    complex.d i (i - 1) ≫ B (i - 1) i + B i (i + 1) ≫ complex.d (i + 1) i = 0 := by cat_disch
+
+namespace MixedComplex
+
+variable {C}
+
+attribute [simp, reassoc] B_B
+
+/-- A morphism of mixed complexes: a chain map of the underlying `b`-complexes commuting with
+`B`. -/
+@[ext]
+structure Hom (M N : MixedComplex C) where
+  /-- The underlying chain map. -/
+  hom : M.complex ⟶ N.complex
+  comm_B (i j : ℤ) : hom.f i ≫ N.B i j = M.B i j ≫ hom.f j := by cat_disch
+
+attribute [reassoc (attr := simp)] Hom.comm_B
+
+instance instCategory : Category (MixedComplex C) where
+  Hom := Hom
+  id M := { hom := 𝟙 M.complex }
+  comp f g :=
+    { hom := f.hom ≫ g.hom
+      comm_B i j := by
+        simp only [HomologicalComplex.comp_f, Category.assoc, g.comm_B, f.comm_B_assoc] }
+
+@[ext]
+lemma hom_ext {M N : MixedComplex C} {f g : M ⟶ N} (h : f.hom = g.hom) : f = g :=
+  Hom.ext h
+
+@[simp]
+lemma id_hom (M : MixedComplex C) : Hom.hom (𝟙 M) = 𝟙 M.complex := rfl
+
+@[simp, reassoc]
+lemma comp_hom {M N P : MixedComplex C} (f : M ⟶ N) (g : N ⟶ P) :
+    (f ≫ g).hom = f.hom ≫ g.hom := rfl
+
+/-- An isomorphism of mixed complexes from an isomorphism of the underlying `b`-complexes
+commuting with `B`. -/
+@[simps]
+def isoMk {M N : MixedComplex C} (e : M.complex ≅ N.complex)
+    (h : ∀ i j, e.hom.f i ≫ N.B i j = M.B i j ≫ e.hom.f j) : M ≅ N where
+  hom := { hom := e.hom, comm_B := h }
+  inv :=
+    { hom := e.inv
+      comm_B i j := by
+        rw [← cancel_mono (e.hom.f j)]
+        simp [← h, ← HomologicalComplex.comp_f_assoc, ← HomologicalComplex.comp_f] }
+  hom_inv_id := by ext : 1; simp
+  inv_hom_id := by ext : 1; simp
+
+variable (C) in
+/-- The underlying `b`-complex of a mixed complex. -/
+def forget : MixedComplex C ⥤ ChainComplex C ℤ where
+  obj M := M.complex
+  map f := f.hom
+
+@[simp]
+lemma forget_obj (M : MixedComplex C) : (forget C).obj M = M.complex := rfl
+
+@[simp]
+lemma forget_map {M N : MixedComplex C} (f : M ⟶ N) : (forget C).map f = f.hom := rfl
+
+instance : (forget C).Faithful where
+  map_injective h := hom_ext h
+
+/-- `b B + B b = 0`, in the form `b ≫ B = -(B ≫ b)`. -/
+lemma d_B (M : MixedComplex C) (i : ℤ) :
+    M.complex.d i (i - 1) ≫ M.B (i - 1) i = -(M.B i (i + 1) ≫ M.complex.d (i + 1) i) :=
+  eq_neg_of_add_eq_zero_left (M.d_B_add_B_d i)
+
+/-- `b B + B b = 0` with the indices given by equations: for `j = i - 1`, `j' = i + 1` and
+`k = i`, the composite `b ≫ B` from `M_i` to `M_k` through `M_j` is minus `B ≫ b` through
+`M_{j'}`. -/
+lemma d_B_add_B_d_of_eq (M : MixedComplex C) {i j j' k : ℤ} (hj : j = i - 1)
+    (hj' : j' = i + 1) (hk : k = i) :
+    M.complex.d i j ≫ M.B j k + M.B i j' ≫ M.complex.d j' k = 0 := by
+  subst hj hj' hk
+  exact M.d_B_add_B_d _
+
+/-- Transporting along an equality of indices commutes with `B`, on the source. -/
+@[reassoc (attr := simp)]
+lemma XIsoOfEq_hom_comp_B (M : MixedComplex C) {i j : ℤ} (h : i = j) (k : ℤ) :
+    (M.complex.XIsoOfEq h).hom ≫ M.B j k = M.B i k := by
+  subst h
+  simp
+
+/-- Transporting along an equality of indices commutes with `B`, on the target. -/
+@[reassoc (attr := simp)]
+lemma B_comp_XIsoOfEq_hom (M : MixedComplex C) (i : ℤ) {j k : ℤ} (h : j = k) :
+    M.B i j ≫ (M.complex.XIsoOfEq h).hom = M.B i k := by
+  subst h
+  simp
+
+section QuasiIso
+
+variable (C) [CategoryWithHomology C]
+
+/-- The quasi-isomorphisms of mixed complexes: the morphisms inducing isomorphisms on the homology
+of the underlying `b`-complexes. -/
+def quasiIso : MorphismProperty (MixedComplex C) :=
+  (HomologicalComplex.quasiIso C (ComplexShape.down ℤ)).inverseImage (forget C)
+
+variable {C}
+
+lemma mem_quasiIso_iff {M N : MixedComplex C} (f : M ⟶ N) : quasiIso C f ↔ QuasiIso f.hom :=
+  Iff.rfl
+
+/-- A morphism of mixed complexes is a quasi-isomorphism exactly when it induces an isomorphism on
+`b`-homology in every degree. -/
+lemma mem_quasiIso_iff_isIso_homologyMap {M N : MixedComplex C} (f : M ⟶ N) :
+    quasiIso C f ↔ ∀ i, IsIso (HomologicalComplex.homologyMap f.hom i) := by
+  exact (quasiIso_iff f.hom).trans
+    (forall_congr' fun i ↦ quasiIsoAt_iff_isIso_homologyMap f.hom i)
+
+instance : (quasiIso C).IsMultiplicative := by
+  dsimp only [quasiIso]
+  infer_instance
+
+end QuasiIso
+
+section OfComplex
+
+variable (C) in
+/-- A chain complex indexed by `ℤ`, as a mixed complex with `B = 0`. -/
+def ofComplex : ChainComplex C ℤ ⥤ MixedComplex C where
+  obj K := { complex := K, B _ _ := 0 }
+  map f := { hom := f }
+
+@[simp]
+lemma ofComplex_obj_complex (K : ChainComplex C ℤ) : ((ofComplex C).obj K).complex = K := rfl
+
+@[simp]
+lemma ofComplex_obj_B (K : ChainComplex C ℤ) (i j : ℤ) : ((ofComplex C).obj K).B i j = 0 := rfl
+
+@[simp]
+lemma ofComplex_map_hom {K L : ChainComplex C ℤ} (f : K ⟶ L) : ((ofComplex C).map f).hom = f :=
+  rfl
+
+/-- `ofComplex` followed by `forget` is the identity. -/
+lemma ofComplex_comp_forget : ofComplex C ⋙ forget C = 𝟭 _ := rfl
+
+instance : (ofComplex C).Full where
+  map_surjective f := ⟨f.hom, rfl⟩
+
+instance : (ofComplex C).Faithful where
+  map_injective h := congrArg Hom.hom h
+
+end OfComplex
+
+end MixedComplex
+
+end TauCeti

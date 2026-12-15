@@ -22,6 +22,7 @@ commutative monoid with one, the count being cast from `ℕ`.
 ## Main results
 
 * `Finsupp.card_toMultiset_eq_degree`: `card (toMultiset e) = e.degree`.
+* `Finsupp.sum_map_toMultiset`: the sum of mapped multiset entries counts their multiplicities.
 * `Finsupp.toMultiset_add_single_one`: `toMultiset (e + single a 1) = a ::ₘ toMultiset e`.
 * `Finsupp.induction_add_single_one`: induction on exponent vectors by unit steps.
 * `Finsupp.toMultiset_sum_single_one`: `toMultiset (∑ i ∈ s, single (p i) 1) = s.val.map p`.
@@ -37,11 +38,15 @@ commutative monoid with one, the count being cast from `ℕ`.
 * `Finsupp.exists_sum_single_eq_iff`: the letter counts of families indexed by a finite type `ι`
   are exactly the exponent vectors of total degree `Fintype.card ι`.
 * `Multiset.toFinsupp_replicate`: `toFinsupp (replicate k i) = single i k`.
+* `Multiset.toFinsupp_prod_ite_eq_one`: weighting single occurrences by `a` and repeated
+  occurrences by zero gives `a ^ s.card` for a multiset without duplicates and zero otherwise.
 
 The same unit steps summed along a list count the occurrences of each letter; in characteristic
 zero these counts determine a constant list.
 
 * `List.sum_map_single_one_apply`: `(l.map fun k ↦ single k 1).sum a = l.count a`.
+* `List.length_eq_degree_of_sum_map_single_one`: a list with sum of unit steps `ν` has length
+  `|ν|`.
 * `List.sum_map_single_one_eq_single_iff`: a list has the letter counts of `m` copies of `i`
   exactly when it is `m` copies of `i`.
 -/
@@ -59,6 +64,14 @@ theorem card_toMultiset_eq_degree {α : Type*} (d : α →₀ ℕ) :
     Multiset.card d.toMultiset = d.degree := by
   rw [card_toMultiset, degree_apply]
   rfl
+
+/-- Summing values over the multiset of a finitely supported multiplicity function weights each
+value by its multiplicity. -/
+theorem sum_map_toMultiset {α A : Type*} [AddCommMonoid A] (s : α →₀ ℕ) (f : α → A) :
+    (s.toMultiset.map f).sum = s.sum (fun a n ↦ n • f a) := by
+  rw [toMultiset_apply, multiset_map_sum, multiset_sum_sum]
+  simp only [Multiset.map_nsmul, Multiset.map_singleton, Multiset.sum_nsmul, Multiset.sum_singleton,
+    Finsupp.sum]
 
 /-- Adding one unit step at `a` to an exponent vector conses `a` onto its multiset. -/
 theorem toMultiset_add_single_one {α : Type*} (e : α →₀ ℕ) (a : α) :
@@ -157,6 +170,22 @@ theorem toFinsupp_replicate {α : Type*} [DecidableEq α] (k : ℕ) (i : α) :
   ext a
   rw [toFinsupp_apply, count_replicate, Finsupp.single_apply]
 
+/-- The product over the support that assigns weight `a` to multiplicity one and zero to
+higher multiplicities is `a ^ s.card` when `s` has no duplicates and zero otherwise. -/
+theorem toFinsupp_prod_ite_eq_one {α R : Type*} [DecidableEq α] [CommMonoidWithZero R]
+    (s : Multiset α) (a : R) :
+    s.toFinsupp.prod (fun _ c ↦ if c = 1 then a else 0) = if s.Nodup then a ^ s.card else 0 := by
+  rw [Finsupp.prod, toFinsupp_support]
+  by_cases h : s.Nodup
+  · rw [ite_eq_left h, ← toFinset_card_of_nodup h, ← Finset.prod_const]
+    refine Finset.prod_congr rfl fun i hi ↦ ?_
+    simp [count_eq_one_of_mem h (mem_toFinset.mp hi)]
+  · rw [ite_eq_right h]
+    obtain ⟨i, hi⟩ : ∃ i, 1 < s.count i := by
+      simpa only [nodup_iff_count_le_one, not_forall, not_le] using h
+    exact Finset.prod_eq_zero (mem_toFinset.mpr (count_pos.mp (zero_lt_one.trans hi)))
+      (by simp [hi.ne'])
+
 end Multiset
 
 namespace List
@@ -193,5 +222,12 @@ theorem sum_map_single_one_eq_single_iff [CharZero R] {l : List α} {i : α} {m 
     exact eq_replicate_iff.2 ⟨hi, hall⟩
   · rintro rfl
     simp [map_replicate, sum_replicate, Finsupp.smul_single]
+
+
+/-- A list whose sum of unit steps in `α →₀ ℕ` is `ν` has length `|ν|`. -/
+theorem length_eq_degree_of_sum_map_single_one {ν : α →₀ ℕ} {l : List α}
+    (hl : (l.map fun k => Finsupp.single k 1).sum = ν) : l.length = ν.degree := by
+  subst hl
+  simp [map_list_sum, map_map, Function.comp_def, Finsupp.degree_single]
 
 end List

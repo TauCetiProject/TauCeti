@@ -117,6 +117,20 @@ theorem exists_iterate_eq_iff_exists_iterate_apply_eq (hxy : x ≠ y) :
   simp only [← mem_forwardOrbit, forwardOrbit_eq_insert f x, Set.mem_insert_iff, hxy.symm,
     false_or]
 
+/-- If every point reaches `y` by iterating `f`, there is a natural-valued height that
+strictly decreases under `f` away from `y`. The point `y` need not be fixed by `f`. -/
+theorem exists_height_of_forall_exists_iterate_eq (h : ∀ x : α, ∃ n : ℕ, f^[n] x = y) :
+    ∃ d : α → ℕ, ∀ x, x ≠ y → d (f x) < d x := by
+  classical
+  let d (x : α) := Nat.find (h x)
+  refine ⟨d, fun x hx ↦ ?_⟩
+  have hpos : 0 < d x := by
+    refine Nat.pos_of_ne_zero fun hzero ↦ hx ?_
+    simpa only [d, hzero, iterate_zero, id_eq] using Nat.find_spec (h x)
+  refine lt_of_le_of_lt (Nat.find_min' (h (f x)) ?_) (Nat.sub_one_lt_of_lt hpos)
+  rw [← iterate_succ_apply, Nat.succ_eq_add_one, Nat.sub_add_cancel hpos]
+  exact Nat.find_spec (h x)
+
 /-- The forward orbit of `x` under an iterate `f^[k]` is contained in its forward orbit under
 `f`. -/
 theorem forwardOrbit_iterate_subset (f : α → α) (x : α) (k : ℕ) :

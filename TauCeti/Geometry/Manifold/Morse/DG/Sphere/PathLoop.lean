@@ -53,7 +53,9 @@ homologous to `a x` for some scalar `a`
 What the hypothesis asks is that `a` be a unit. This compares the evaluated fundamental cycle of the
 trajectory space `L(v, -v) ≅ Sⁿ⁻¹` with the attaching cycle of the top cell: when `θ` is homotopic
 to the identity and `S` represents a fundamental class, both represent, up to sign, the Hurewicz
-image of the adjoint of a map `Sⁿ → Sⁿ` of degree one. That comparison is not made here.
+image of the adjoint of a map `Sⁿ → Sⁿ` of degree one. The comparison is made in
+`TauCeti.Geometry.Manifold.Morse.DG.Sphere.AttachingCoefficient`, where `a` is shown to be a unit
+(`TauCeti.IsAdaptedPseudoGradient.isUnit_of_barraudCorneaCocycle_m_eq_smul_add`).
 
 ## Main results
 
@@ -64,6 +66,8 @@ image of the adjoint of a map `Sⁿ → Sⁿ` of degree one. That comparison is 
   cycle, every cycle of the DG Morse complex of the sphere with coefficients in the chains on its
   Moore loops whose coefficient of the south pole has augmentation zero is a boundary (the
   vanishing half of the homology of a point).
+* `TauCeti.IsAdaptedPseudoGradient.loopChainAugmentation_barraudCorneaCocycle_m_sphereHeight`: the
+  entries of the Barraud–Cornea cocycle ending at the south pole have augmentation zero.
 * `TauCeti.IsAdaptedPseudoGradient.isZero_dgMorseComplex_loopChain_homology_sphereHeight`,
   `TauCeti.IsAdaptedPseudoGradient.dgMorseComplexLoopChainHomologyZeroEquivSphereHeight`: under the
   same hypothesis, the DG Morse homology of the sphere with coefficients in the chains on its Moore
@@ -199,7 +203,7 @@ local notation "𝓛" => DGRightModuleCat.of (IsDGAlgebra.isDGRightModule
 /-- The augmentation kills every entry of the Barraud–Cornea cocycle of the height function ending
 at the south pole: the entry from the north pole is a chain of the loops of positive dimension,
 and the diagonal entry vanishes. -/
-private theorem loopChainAugmentation_barraudCorneaCocycle_m_sphereHeight
+theorem loopChainAugmentation_barraudCorneaCocycle_m_sphereHeight
     (x : criticalPoints (𝓡 (m + 2)) (sphereHeight v)) :
     loopChainAugmentation _ (spherePolePoint h) k
       ((hX.barraudCorneaCocycle (isMorse_sphereHeight v) hdense hθ hc S).m x q) = 0 := by

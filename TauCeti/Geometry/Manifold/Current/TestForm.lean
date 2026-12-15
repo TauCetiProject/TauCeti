@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.DifferentialForm.Basic
 public import TauCeti.Geometry.Manifold.DifferentialForm.TestDual
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.DualDensityTest
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.SmulLeft
+import TauCeti.Geometry.Manifold.DifferentialForm.Regularity
+import TauCeti.Topology.Algebra.Module.Alternating.TopDegree
 import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
@@ -29,6 +32,11 @@ the form `α` with `φ (α x) = s x φ` for every `φ : Aₖ x → D x`. The ide
 isomorphism of topological vector spaces for the test topologies on both sides, and it preserves
 the exact support. It involves no orientation, metric or choice of frame.
 
+Since an alternating `k`-form on `E` vanishes when `k` exceeds the dimension of `E`, every test
+`k`-form and every `k`-current is then zero (`TauCeti.TestForm.eq_zero_of_finrank_lt`,
+`TauCeti.Current.eq_zero_of_finrank_lt`). This is the manifold counterpart of the Euclidean
+`TestFunction.eq_zero_of_finrank_lt` (`TauCeti/Analysis/Distribution/TestFunction/TopDegree.lean`).
+
 ## Main definitions
 
 * `TauCeti.TestForm I M k`: the test `k`-forms, the bundle tests of `Hom(Hom(Λᵏ T*M, |Λ|), |Λ|)`.
@@ -36,6 +44,7 @@ the exact support. It involves no orientation, metric or choice of frame.
 * `TauCeti.TestForm.formEquiv`: the identification of test forms with compactly supported smooth
   `k`-forms, as topological vector spaces. It commutes with multiplication by smooth functions
   (`TauCeti.TestForm.formEquiv_smulLeftCLM`).
+* `TauCeti.TestForm.ofFunction`: the test zero-form of a compactly supported smooth function.
 
 ## References
 
@@ -126,6 +135,21 @@ theorem formEquiv_apply_eq_zero_iff {s : TestForm I M k} {x : M} :
   DualDensityTest.doubleDualEquiv_apply_eq_zero_iff (F := E [⋀^Fin k]→L[ℝ] ℝ)
     (V := fun x : M ↦ TangentSpace I x [⋀^Fin k]→L[ℝ] ℝ)
 
+/-- A test `k`-form is zero when `k` exceeds the dimension. -/
+theorem eq_zero_of_finrank_lt (h : Module.finrank ℝ E < k) (s : TestForm I M k) : s = 0 := by
+  apply formEquiv.injective
+  rw [formEquiv.map_zero]
+  refine BundleTest.ext fun x ↦ ?_
+  rw [BundleTest.zero_apply]
+  -- `TangentSpace I x` is the model space `E` by definition.
+  have hx : Module.finrank ℝ (TangentSpace I x) = Module.finrank ℝ E := rfl
+  exact (formEquiv s x).eq_zero_of_finrank_lt (by simpa [hx] using h)
+
+/-- The test `k`-forms form a subsingleton when `k` exceeds the dimension. -/
+theorem subsingleton_of_finrank_lt (h : Module.finrank ℝ E < k) :
+    Subsingleton (TestForm I M k) :=
+  ⟨fun s t ↦ (eq_zero_of_finrank_lt h s).trans (eq_zero_of_finrank_lt h t).symm⟩
+
 /-- The identification of test forms with compactly supported smooth forms commutes with
 multiplication by smooth functions. -/
 @[simp]
@@ -136,6 +160,59 @@ theorem formEquiv_smulLeftCLM (ρ : C^∞⟮I, M; ℝ⟯) (s : TestForm I M k) :
   rw [ContinuousLinearEquiv.symm_apply_apply, BundleTest.smulLeftCLM_apply, formEquiv_symm_apply,
     BundleTest.smulLeftCLM_apply, map_smul, formDensityDoubleDualEquiv_formEquiv_apply]
 
+/-- The test zero-form of a compactly supported smooth function `χ`: its zero-form at `x` is the
+constant `χ x`. -/
+def ofFunction (χ : C^∞⟮I, M; ℝ⟯) (hχ : HasCompactSupport χ) : TestForm I M 0 :=
+  formEquiv.symm <| BundleTest.ofCompactlySupported I _ _
+    ⟨χ • (SmoothForm.ofFunction (I := I) (1 : C^∞⟮I, M; ℝ⟯)).toContMDiffSection,
+      ContMDiffSection.smul_function_mem_compactlySupported_of_hasCompactSupport χ hχ _⟩
+
+/-- The zero-form of `TauCeti.TestForm.ofFunction χ` at `x` is the constant `χ x`. -/
+theorem formEquiv_ofFunction (χ : C^∞⟮I, M; ℝ⟯) (hχ : HasCompactSupport χ) (x : M) :
+    formEquiv (ofFunction χ hχ) x =
+      χ x • ContinuousAlternatingMap.constOfIsEmpty ℝ (TangentSpace I x) (Fin 0) (1 : ℝ) := by
+  simp only [ofFunction, ContinuousLinearEquiv.apply_symm_apply,
+    BundleTest.coe_ofCompactlySupported, ContMDiffSection.smul_apply,
+    SmoothForm.toContMDiffSection_apply, SmoothForm.coe_ofFunction,
+    RoughForm.ofFunction_apply_eq_constOfIsEmpty]
+  simp only [ContMDiffMap.coe_one, Pi.one_apply]
+
+/-- The zero-form of `TauCeti.TestForm.ofFunction χ` evaluates to `χ`. -/
+@[simp]
+theorem formEquiv_ofFunction_apply (χ : C^∞⟮I, M; ℝ⟯) (hχ : HasCompactSupport χ) (x : M)
+    (v : Fin 0 → TangentSpace I x) : formEquiv (ofFunction χ hχ) x v = χ x := by
+  simp [formEquiv_ofFunction]
+
+/-- The zero-form of `TauCeti.TestForm.ofFunction χ` is the zero-form of the function `χ`. -/
+theorem coe_formEquiv_ofFunction (χ : C^∞⟮I, M; ℝ⟯) (hχ : HasCompactSupport χ) :
+    ⇑(formEquiv (ofFunction χ hχ)) = RoughForm.ofFunction I χ := by
+  funext x
+  ext v
+  rw [formEquiv_ofFunction_apply, RoughForm.ofFunction_apply]
+
+/-- Two test zero-forms of functions agree at a point where the functions agree. -/
+theorem ofFunction_apply_eq {χ ψ : C^∞⟮I, M; ℝ⟯} (hχ : HasCompactSupport χ)
+    (hψ : HasCompactSupport ψ) {x : M} (h : χ x = ψ x) :
+    ofFunction χ hχ x = ofFunction ψ hψ x := by
+  rw [← formDensityDoubleDualEquiv_formEquiv_apply, formEquiv_ofFunction, h,
+    ← formEquiv_ofFunction ψ hψ, formDensityDoubleDualEquiv_formEquiv_apply]
+
 end TestForm
+
+namespace Current
+
+variable {I M k}
+
+/-- A `k`-current is zero when `k` exceeds the dimension. -/
+theorem eq_zero_of_finrank_lt (h : Module.finrank ℝ E < k) (T : Current I M k) : T = 0 := by
+  ext s
+  rw [TestForm.eq_zero_of_finrank_lt h s, map_zero, _root_.zero_apply]
+
+/-- The `k`-currents form a subsingleton when `k` exceeds the dimension. -/
+theorem subsingleton_of_finrank_lt (h : Module.finrank ℝ E < k) :
+    Subsingleton (Current I M k) :=
+  ⟨fun T S ↦ (eq_zero_of_finrank_lt h T).trans (eq_zero_of_finrank_lt h S).symm⟩
+
+end Current
 
 end TauCeti

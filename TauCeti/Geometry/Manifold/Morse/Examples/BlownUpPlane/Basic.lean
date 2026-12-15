@@ -26,9 +26,10 @@ and, for a real parameter `ε`, the function
 
 `f = -(|z₀|² - |z₂|²) / (|z₀|² + |z₁|² + |z₂|²) - ε (|a|² - |b|²) / (|a|² + |b|²)`
 
-is invariant. For `0 < ε`, up to normalization and sign conventions, it is expected to be a moment
-map of this action for the restriction to `B` of the Kähler form `pr₁^* ω_FS + ε pr₂^* ω_FS` of
-`ℂP² × ℂP¹`; that identification is not proved here and plays no role below.
+is invariant. It is the moment map of this action for the restriction to `B` of the form
+`2π (pr₁^* ω_FS + ε pr₂^* ω_FS)` of `ℂP² × ℂP¹`, which is Kähler for `0 < ε`; that identification
+is made in `TauCeti.Geometry.Manifold.Morse.Examples.BlownUpPlane.MomentMap` and plays no role
+below.
 
 This file works in homogeneous coordinates: `B` is the set `TauCeti.blownUpPlane` of pairs of
 nonzero vectors `(z, w) ∈ ℂ³ × ℂ²` with `z₀ w₁ = z₂ w₀`, which is invariant under independent
@@ -76,7 +77,14 @@ and is a connected component of that subgroup's fixed set. So the gradient of an
 function for an invariant metric is tangent to `E`, and the gradient lines inside `E` join two
 critical points of equal index. The fixed points of the action and the fixed set of the subgroup
 of order two are described in `TauCeti.Geometry.Manifold.Morse.Examples.BlownUpPlane.FixedPoints`;
-the global argument, which needs the manifold structure of `B`, is not formalized.
+that argument itself is not formalized.
+
+For `0 < ε` the centre is moreover the only critical point in each chart
+(`TauCeti.fderiv_blownUpPlaneHeight_comp_lowerPoleChart_eq_zero_iff` and its analogues): in each
+chart one partial derivative of `g` never vanishes, and the other does not vanish once the
+corresponding coordinate is zero. Since the four charts cover `B`, the height is a Morse function
+on `B` with exactly these four critical points
+(`TauCeti.Geometry.Manifold.Morse.Examples.BlownUpPlane.Morse`).
 -/
 
 public section
@@ -479,82 +487,169 @@ private theorem contDiffAt_lowerProfile :
       ε * (1 - x.2) / (1 + x.2)) 0 := by
   fun_prop (disch := simp)
 
-private theorem hasDerivAt_lowerProfile_fst :
-    HasDerivAt (fun x : ℝ ↦ -(x - x * 0) / (x + 1 + x * 0) - ε * (1 - 0) / (1 + 0)) (-1) 0 := by
-  simp only [mul_zero, sub_zero, add_zero, div_one, mul_one]
-  have hx := hasDerivAt_id' (0 : ℝ)
-  convert (hx.neg.div (hx.add_const 1) (by norm_num)).sub_const ε using 1
-  norm_num
-
-private theorem hasDerivAt_lowerProfile_snd :
-    HasDerivAt (fun y : ℝ ↦ -(0 - 0 * y) / (0 + 1 + 0 * y) - ε * (1 - y) / (1 + y)) (2 * ε) 0 := by
-  simp only [zero_mul, sub_zero, neg_zero, zero_add, add_zero, zero_div, zero_sub]
-  have hy := hasDerivAt_id' (0 : ℝ)
-  convert (((hy.const_sub 1).const_mul ε).div (hy.const_add 1) (by norm_num)).neg using 1
-  norm_num
-  ring
-
 private theorem contDiffAt_upperProfile :
     ContDiffAt ℝ 2 (fun x : ℝ × ℝ ↦ -(x.1 * x.2 - x.2) / (x.1 * x.2 + 1 + x.2) -
       ε * (x.1 - 1) / (x.1 + 1)) 0 := by
   fun_prop (disch := simp)
-
-private theorem hasDerivAt_upperProfile_fst :
-    HasDerivAt (fun x : ℝ ↦ -(x * 0 - 0) / (x * 0 + 1 + 0) - ε * (x - 1) / (x + 1)) (-2 * ε) 0 := by
-  simp only [mul_zero, sub_zero, neg_zero, zero_add, add_zero, zero_div, zero_sub]
-  have hx := hasDerivAt_id' (0 : ℝ)
-  convert (((hx.sub_const 1).const_mul ε).div (hx.add_const 1) (by norm_num)).neg using 1
-  norm_num
-  ring
-
-private theorem hasDerivAt_upperProfile_snd :
-    HasDerivAt (fun y : ℝ ↦ -(0 * y - y) / (0 * y + 1 + y) - ε * (0 - 1) / (0 + 1)) 1 0 := by
-  simp only [zero_mul, zero_sub, neg_neg, zero_add, div_one, mul_neg, mul_one, sub_neg_eq_add]
-  have hy := hasDerivAt_id' (0 : ℝ)
-  convert (hy.div (hy.const_add 1) (by norm_num)).add_const ε using 1
-  norm_num
 
 private theorem contDiffAt_minProfile :
     ContDiffAt ℝ 2 (fun x : ℝ × ℝ ↦ -(1 - x.2) / (1 + x.1 + x.2) -
       ε * (1 - x.2) / (1 + x.2)) 0 := by
   fun_prop (disch := simp)
 
-private theorem hasDerivAt_minProfile_fst :
-    HasDerivAt (fun x : ℝ ↦ -(1 - 0) / (1 + x + 0) - ε * (1 - 0) / (1 + 0)) 1 0 := by
-  simp only [sub_zero, add_zero, div_one, mul_one]
-  have hx := hasDerivAt_id' (0 : ℝ)
-  convert ((hasDerivAt_const 0 (-1 : ℝ)).div (hx.const_add 1) (by norm_num)).sub_const ε using 1
-  norm_num
-
-private theorem hasDerivAt_minProfile_snd :
-    HasDerivAt (fun y : ℝ ↦ -(1 - y) / (1 + 0 + y) - ε * (1 - y) / (1 + y)) (2 + 2 * ε) 0 := by
-  simp only [add_zero]
-  have hy := (hasDerivAt_id' (0 : ℝ)).const_sub 1
-  have hd := (hasDerivAt_id' (0 : ℝ)).const_add 1
-  convert (hy.neg.div hd (by norm_num)).sub ((hy.const_mul ε).div hd (by norm_num)) using 1
-  norm_num
-  ring
-
 private theorem contDiffAt_maxProfile :
     ContDiffAt ℝ 2 (fun x : ℝ × ℝ ↦ -(x.1 - 1) / (x.1 + x.2 + 1) -
       ε * (x.1 - 1) / (x.1 + 1)) 0 := by
   fun_prop (disch := simp)
 
-private theorem hasDerivAt_maxProfile_fst :
-    HasDerivAt (fun x : ℝ ↦ -(x - 1) / (x + 0 + 1) - ε * (x - 1) / (x + 1)) (-2 - 2 * ε) 0 := by
-  simp only [add_zero]
-  have hx := (hasDerivAt_id' (0 : ℝ)).sub_const 1
-  have hd := (hasDerivAt_id' (0 : ℝ)).add_const 1
-  convert (hx.neg.div hd (by norm_num)).sub ((hx.const_mul ε).div hd (by norm_num)) using 1
-  norm_num
-  ring
+/-! The partial derivatives of the profiles at a point `(a, b)` of squared moduli, `0 ≤ a` and
+`0 ≤ b`, and at the origin. -/
 
-private theorem hasDerivAt_maxProfile_snd :
+section Profile
+
+variable {a b : ℝ}
+
+private theorem hasDerivAt_lowerProfile_fst (ha : 0 ≤ a) (hb : 0 ≤ b) :
+    HasDerivAt (fun x : ℝ ↦ -(x - x * b) / (x + 1 + x * b) - ε * (1 - b) / (1 + b))
+      (-(1 - b) / (a + 1 + a * b) ^ 2) a := by
+  have hx := hasDerivAt_id' a
+  convert ((hx.mul_const (b - 1)).div ((hx.mul_const (1 + b)).add_const 1)
+    (by positivity)).sub_const (ε * (1 - b) / (1 + b)) using 1
+  · ext x
+    simp only [Pi.div_apply]
+    ring
+  · field_simp
+    ring
+
+private theorem hasDerivAt_lowerProfile_snd (ha : 0 ≤ a) (hb : 0 ≤ b) :
+    HasDerivAt (fun y : ℝ ↦ -(a - a * y) / (a + 1 + a * y) - ε * (1 - y) / (1 + y))
+      ((a + 2 * a ^ 2) / (a + 1 + a * b) ^ 2 + 2 * ε / (1 + b) ^ 2) b := by
+  have hD : a + 1 + a * b ≠ 0 := by positivity
+  have hE : 1 + b ≠ 0 := by positivity
+  have hy := hasDerivAt_id' b
+  convert (((hy.const_mul a).sub_const a).div ((hy.const_mul a).const_add (a + 1))
+    (by positivity)).sub (((hy.const_mul ε).const_sub ε).div (hy.const_add 1)
+      (by positivity)) using 1
+  · ext y
+    simp only [Pi.sub_apply, Pi.div_apply]
+    ring
+  · field_simp
+    ring
+
+private theorem hasDerivAt_upperProfile_fst (ha : 0 ≤ a) (hb : 0 ≤ b) :
+    HasDerivAt (fun x : ℝ ↦ -(x * b - b) / (x * b + 1 + b) - ε * (x - 1) / (x + 1))
+      (-((b + 2 * b ^ 2) / (a * b + 1 + b) ^ 2 + 2 * ε / (a + 1) ^ 2)) a := by
+  have hE : a + 1 ≠ 0 := by positivity
+  have hx := hasDerivAt_id' a
+  convert (((hx.mul_const b).const_sub b).div ((hx.mul_const b).add_const (1 + b))
+    (by positivity)).sub (((hx.mul_const ε).sub_const ε).div (hx.add_const 1)
+      (by positivity)) using 1
+  · ext x
+    simp only [Pi.sub_apply, Pi.div_apply]
+    ring
+  · field_simp
+    ring
+
+private theorem hasDerivAt_upperProfile_snd (ha : 0 ≤ a) (hb : 0 ≤ b) :
+    HasDerivAt (fun y : ℝ ↦ -(a * y - y) / (a * y + 1 + y) - ε * (a - 1) / (a + 1))
+      ((1 - a) / (a * b + 1 + b) ^ 2) b := by
+  have hD : a * b + 1 + b ≠ 0 := by positivity
+  have hy := hasDerivAt_id' b
+  convert ((hy.mul_const (1 - a)).div ((hy.mul_const (a + 1)).add_const 1)
+    (by positivity)).sub_const (ε * (a - 1) / (a + 1)) using 1
+  · ext y
+    simp only [Pi.div_apply]
+    ring
+  · field_simp
+    ring
+
+private theorem hasDerivAt_minProfile_fst (ha : 0 ≤ a) (hb : 0 ≤ b) :
+    HasDerivAt (fun x : ℝ ↦ -(1 - b) / (1 + x + b) - ε * (1 - b) / (1 + b))
+      ((1 - b) / (1 + a + b) ^ 2) a := by
+  have hD : 1 + a + b ≠ 0 := by positivity
+  have hx := hasDerivAt_id' a
+  convert ((hasDerivAt_const a (-(1 - b))).div (hx.add_const (1 + b))
+    (by positivity)).sub_const (ε * (1 - b) / (1 + b)) using 1
+  · ext x
+    simp only [Pi.div_apply]
+    ring
+  · field_simp
+    ring
+
+private theorem hasDerivAt_minProfile_snd (ha : 0 ≤ a) (hb : 0 ≤ b) :
+    HasDerivAt (fun y : ℝ ↦ -(1 - y) / (1 + a + y) - ε * (1 - y) / (1 + y))
+      ((2 + a) / (1 + a + b) ^ 2 + 2 * ε / (1 + b) ^ 2) b := by
+  have hD : 1 + a + b ≠ 0 := by positivity
+  have hE : 1 + b ≠ 0 := by positivity
+  have hy := hasDerivAt_id' b
+  convert ((hy.sub_const 1).div (hy.const_add (1 + a)) (by positivity)).sub
+    (((hy.const_mul ε).const_sub ε).div (hy.const_add 1) (by positivity)) using 1
+  · ext y
+    simp only [Pi.sub_apply, Pi.div_apply]
+    ring
+  · field_simp
+    ring
+
+private theorem hasDerivAt_maxProfile_fst (ha : 0 ≤ a) (hb : 0 ≤ b) :
+    HasDerivAt (fun x : ℝ ↦ -(x - 1) / (x + b + 1) - ε * (x - 1) / (x + 1))
+      (-((b + 2) / (a + b + 1) ^ 2 + 2 * ε / (a + 1) ^ 2)) a := by
+  have hD : a + b + 1 ≠ 0 := by positivity
+  have hE : a + 1 ≠ 0 := by positivity
+  have hx := hasDerivAt_id' a
+  convert ((hx.const_sub 1).div (hx.add_const (b + 1)) (by positivity)).sub
+    (((hx.mul_const ε).sub_const ε).div (hx.add_const 1) (by positivity)) using 1
+  · ext x
+    simp only [Pi.sub_apply, Pi.div_apply]
+    ring
+  · field_simp
+    ring
+
+private theorem hasDerivAt_maxProfile_snd (ha : 0 ≤ a) (hb : 0 ≤ b) :
+    HasDerivAt (fun y : ℝ ↦ -(a - 1) / (a + y + 1) - ε * (a - 1) / (a + 1))
+      ((a - 1) / (a + b + 1) ^ 2) b := by
+  have hD : a + b + 1 ≠ 0 := by positivity
+  have hy := hasDerivAt_id' b
+  convert ((hasDerivAt_const b (-(a - 1))).div (hy.const_add (a + 1))
+    (by positivity)).sub_const (ε * (a - 1) / (a + 1)) using 1
+  · ext y
+    simp only [Pi.div_apply]
+    ring
+  · field_simp
+    ring
+
+end Profile
+
+private theorem hasDerivAt_lowerProfile_fst_zero :
+    HasDerivAt (fun x : ℝ ↦ -(x - x * 0) / (x + 1 + x * 0) - ε * (1 - 0) / (1 + 0)) (-1) 0 := by
+  exact (hasDerivAt_lowerProfile_fst (a := 0) (b := 0) le_rfl le_rfl).congr_deriv (by ring)
+
+private theorem hasDerivAt_lowerProfile_snd_zero :
+    HasDerivAt (fun y : ℝ ↦ -(0 - 0 * y) / (0 + 1 + 0 * y) - ε * (1 - y) / (1 + y)) (2 * ε) 0 := by
+  exact (hasDerivAt_lowerProfile_snd (a := 0) (b := 0) le_rfl le_rfl).congr_deriv (by ring)
+
+private theorem hasDerivAt_upperProfile_fst_zero :
+    HasDerivAt (fun x : ℝ ↦ -(x * 0 - 0) / (x * 0 + 1 + 0) - ε * (x - 1) / (x + 1)) (-2 * ε) 0 := by
+  exact (hasDerivAt_upperProfile_fst (a := 0) (b := 0) le_rfl le_rfl).congr_deriv (by ring)
+
+private theorem hasDerivAt_upperProfile_snd_zero :
+    HasDerivAt (fun y : ℝ ↦ -(0 * y - y) / (0 * y + 1 + y) - ε * (0 - 1) / (0 + 1)) 1 0 := by
+  exact (hasDerivAt_upperProfile_snd (a := 0) (b := 0) le_rfl le_rfl).congr_deriv (by ring)
+
+private theorem hasDerivAt_minProfile_fst_zero :
+    HasDerivAt (fun x : ℝ ↦ -(1 - 0) / (1 + x + 0) - ε * (1 - 0) / (1 + 0)) 1 0 := by
+  exact (hasDerivAt_minProfile_fst (a := 0) (b := 0) le_rfl le_rfl).congr_deriv (by ring)
+
+private theorem hasDerivAt_minProfile_snd_zero :
+    HasDerivAt (fun y : ℝ ↦ -(1 - y) / (1 + 0 + y) - ε * (1 - y) / (1 + y)) (2 + 2 * ε) 0 := by
+  exact (hasDerivAt_minProfile_snd (a := 0) (b := 0) le_rfl le_rfl).congr_deriv (by ring)
+
+private theorem hasDerivAt_maxProfile_fst_zero :
+    HasDerivAt (fun x : ℝ ↦ -(x - 1) / (x + 0 + 1) - ε * (x - 1) / (x + 1)) (-2 - 2 * ε) 0 := by
+  exact (hasDerivAt_maxProfile_fst (a := 0) (b := 0) le_rfl le_rfl).congr_deriv (by ring)
+
+private theorem hasDerivAt_maxProfile_snd_zero :
     HasDerivAt (fun y : ℝ ↦ -(0 - 1) / (0 + y + 1) - ε * (0 - 1) / (0 + 1)) (-1) 0 := by
-  simp only [zero_sub, neg_neg, zero_add, div_one, mul_neg, mul_one, sub_neg_eq_add]
-  have hy := hasDerivAt_id' (0 : ℝ)
-  convert ((hasDerivAt_const 0 (1 : ℝ)).div (hy.add_const 1) (by norm_num)).add_const ε using 1
-  norm_num
+  exact (hasDerivAt_maxProfile_snd (a := 0) (b := 0) le_rfl le_rfl).congr_deriv (by ring)
 
 /-! ### Hessians, nondegeneracy and Morse indices at the fixed points -/
 
@@ -564,7 +659,7 @@ theorem hessianQuadraticForm_blownUpPlaneHeight_comp_lowerPoleChart (v : ℂ × 
     hessianQuadraticForm (blownUpPlaneHeight ε ∘ blownUpPlaneLowerPoleChart) 0 v =
       -2 * ‖v.1‖ ^ 2 + 4 * ε * ‖v.2‖ ^ 2 := by
   rw [blownUpPlaneHeight_comp_lowerPoleChart, hessianQuadraticForm_comp_norm_sq_prod_zero
-    contDiffAt_lowerProfile hasDerivAt_lowerProfile_fst hasDerivAt_lowerProfile_snd]
+    contDiffAt_lowerProfile hasDerivAt_lowerProfile_fst_zero hasDerivAt_lowerProfile_snd_zero]
   ring
 
 /-- For `ε ≠ 0`, the lower pole of the exceptional sphere is a nondegenerate critical point of
@@ -573,14 +668,15 @@ theorem isNondegenerateCriticalPoint_blownUpPlaneHeight_comp_lowerPoleChart (hε
     IsNondegenerateCriticalPoint (blownUpPlaneHeight ε ∘ blownUpPlaneLowerPoleChart) 0 := by
   rw [blownUpPlaneHeight_comp_lowerPoleChart]
   exact isNondegenerateCriticalPoint_comp_norm_sq_prod_zero contDiffAt_lowerProfile
-    hasDerivAt_lowerProfile_fst hasDerivAt_lowerProfile_snd (by norm_num) (by simpa using hε)
+    hasDerivAt_lowerProfile_fst_zero hasDerivAt_lowerProfile_snd_zero (by norm_num)
+    (by simpa using hε)
 
 /-- For `0 ≤ ε`, the height has Morse index `2` at the lower pole of the exceptional sphere: it
 decreases normal to the sphere. -/
 theorem morseIndex_blownUpPlaneHeight_comp_lowerPoleChart (hε : 0 ≤ ε) :
     morseIndex (blownUpPlaneHeight ε ∘ blownUpPlaneLowerPoleChart) 0 = 2 := by
   rw [blownUpPlaneHeight_comp_lowerPoleChart, morseIndex_comp_norm_sq_prod_zero
-    contDiffAt_lowerProfile hasDerivAt_lowerProfile_fst hasDerivAt_lowerProfile_snd]
+    contDiffAt_lowerProfile hasDerivAt_lowerProfile_fst_zero hasDerivAt_lowerProfile_snd_zero]
   simp [hε, Complex.finrank_real_complex]
 
 /-- The Hessian of the height at the upper pole of the exceptional sphere, in the upper pole
@@ -589,7 +685,7 @@ theorem hessianQuadraticForm_blownUpPlaneHeight_comp_upperPoleChart (v : ℂ × 
     hessianQuadraticForm (blownUpPlaneHeight ε ∘ blownUpPlaneUpperPoleChart) 0 v =
       -4 * ε * ‖v.1‖ ^ 2 + 2 * ‖v.2‖ ^ 2 := by
   rw [blownUpPlaneHeight_comp_upperPoleChart, hessianQuadraticForm_comp_norm_sq_prod_zero
-    contDiffAt_upperProfile hasDerivAt_upperProfile_fst hasDerivAt_upperProfile_snd]
+    contDiffAt_upperProfile hasDerivAt_upperProfile_fst_zero hasDerivAt_upperProfile_snd_zero]
   ring
 
 /-- For `ε ≠ 0`, the upper pole of the exceptional sphere is a nondegenerate critical point of
@@ -598,14 +694,15 @@ theorem isNondegenerateCriticalPoint_blownUpPlaneHeight_comp_upperPoleChart (hε
     IsNondegenerateCriticalPoint (blownUpPlaneHeight ε ∘ blownUpPlaneUpperPoleChart) 0 := by
   rw [blownUpPlaneHeight_comp_upperPoleChart]
   exact isNondegenerateCriticalPoint_comp_norm_sq_prod_zero contDiffAt_upperProfile
-    hasDerivAt_upperProfile_fst hasDerivAt_upperProfile_snd (by simpa using hε) one_ne_zero
+    hasDerivAt_upperProfile_fst_zero hasDerivAt_upperProfile_snd_zero (by simpa using hε)
+    one_ne_zero
 
 /-- For `0 < ε`, the height has Morse index `2` at the upper pole of the exceptional sphere: it
 decreases along the sphere. -/
 theorem morseIndex_blownUpPlaneHeight_comp_upperPoleChart (hε : 0 < ε) :
     morseIndex (blownUpPlaneHeight ε ∘ blownUpPlaneUpperPoleChart) 0 = 2 := by
   rw [blownUpPlaneHeight_comp_upperPoleChart, morseIndex_comp_norm_sq_prod_zero
-    contDiffAt_upperProfile hasDerivAt_upperProfile_fst hasDerivAt_upperProfile_snd]
+    contDiffAt_upperProfile hasDerivAt_upperProfile_fst_zero hasDerivAt_upperProfile_snd_zero]
   simp [hε, Complex.finrank_real_complex]
 
 /-- The Hessian of the height at `([1 : 0 : 0], [1 : 0])` is `2 ‖v₁‖² + 4 (1 + ε) ‖v₂‖²`. -/
@@ -613,7 +710,7 @@ theorem hessianQuadraticForm_blownUpPlaneHeight_comp_minChart (v : ℂ × ℂ) :
     hessianQuadraticForm (blownUpPlaneHeight ε ∘ blownUpPlaneMinChart) 0 v =
       2 * ‖v.1‖ ^ 2 + 4 * (1 + ε) * ‖v.2‖ ^ 2 := by
   rw [blownUpPlaneHeight_comp_minChart, hessianQuadraticForm_comp_norm_sq_prod_zero
-    contDiffAt_minProfile hasDerivAt_minProfile_fst hasDerivAt_minProfile_snd]
+    contDiffAt_minProfile hasDerivAt_minProfile_fst_zero hasDerivAt_minProfile_snd_zero]
   ring
 
 /-- For `ε ≠ -1`, the point `([1 : 0 : 0], [1 : 0])` is a nondegenerate critical point of the
@@ -622,14 +719,14 @@ theorem isNondegenerateCriticalPoint_blownUpPlaneHeight_comp_minChart (hε : ε 
     IsNondegenerateCriticalPoint (blownUpPlaneHeight ε ∘ blownUpPlaneMinChart) 0 := by
   rw [blownUpPlaneHeight_comp_minChart]
   refine isNondegenerateCriticalPoint_comp_norm_sq_prod_zero contDiffAt_minProfile
-    hasDerivAt_minProfile_fst hasDerivAt_minProfile_snd one_ne_zero fun h ↦ hε ?_
+    hasDerivAt_minProfile_fst_zero hasDerivAt_minProfile_snd_zero one_ne_zero fun h ↦ hε ?_
   linarith
 
 /-- For `-1 ≤ ε`, the height has Morse index `0` at `([1 : 0 : 0], [1 : 0])`. -/
 theorem morseIndex_blownUpPlaneHeight_comp_minChart (hε : -1 ≤ ε) :
     morseIndex (blownUpPlaneHeight ε ∘ blownUpPlaneMinChart) 0 = 0 := by
   rw [blownUpPlaneHeight_comp_minChart, morseIndex_comp_norm_sq_prod_zero
-    contDiffAt_minProfile hasDerivAt_minProfile_fst hasDerivAt_minProfile_snd]
+    contDiffAt_minProfile hasDerivAt_minProfile_fst_zero hasDerivAt_minProfile_snd_zero]
   have : ¬ 2 + 2 * ε < 0 := by linarith
   simp [this]
 
@@ -638,7 +735,7 @@ theorem hessianQuadraticForm_blownUpPlaneHeight_comp_maxChart (v : ℂ × ℂ) :
     hessianQuadraticForm (blownUpPlaneHeight ε ∘ blownUpPlaneMaxChart) 0 v =
       -4 * (1 + ε) * ‖v.1‖ ^ 2 - 2 * ‖v.2‖ ^ 2 := by
   rw [blownUpPlaneHeight_comp_maxChart, hessianQuadraticForm_comp_norm_sq_prod_zero
-    contDiffAt_maxProfile hasDerivAt_maxProfile_fst hasDerivAt_maxProfile_snd]
+    contDiffAt_maxProfile hasDerivAt_maxProfile_fst_zero hasDerivAt_maxProfile_snd_zero]
   ring
 
 /-- For `ε ≠ -1`, the point `([0 : 0 : 1], [0 : 1])` is a nondegenerate critical point of the
@@ -647,15 +744,107 @@ theorem isNondegenerateCriticalPoint_blownUpPlaneHeight_comp_maxChart (hε : ε 
     IsNondegenerateCriticalPoint (blownUpPlaneHeight ε ∘ blownUpPlaneMaxChart) 0 := by
   rw [blownUpPlaneHeight_comp_maxChart]
   refine isNondegenerateCriticalPoint_comp_norm_sq_prod_zero contDiffAt_maxProfile
-    hasDerivAt_maxProfile_fst hasDerivAt_maxProfile_snd (fun h ↦ hε ?_) (by norm_num)
+    hasDerivAt_maxProfile_fst_zero hasDerivAt_maxProfile_snd_zero (fun h ↦ hε ?_) (by norm_num)
   linarith
 
 /-- For `-1 < ε`, the height has Morse index `4` at `([0 : 0 : 1], [0 : 1])`. -/
 theorem morseIndex_blownUpPlaneHeight_comp_maxChart (hε : -1 < ε) :
     morseIndex (blownUpPlaneHeight ε ∘ blownUpPlaneMaxChart) 0 = 4 := by
   rw [blownUpPlaneHeight_comp_maxChart, morseIndex_comp_norm_sq_prod_zero
-    contDiffAt_maxProfile hasDerivAt_maxProfile_fst hasDerivAt_maxProfile_snd]
+    contDiffAt_maxProfile hasDerivAt_maxProfile_fst_zero hasDerivAt_maxProfile_snd_zero]
   have : -2 - 2 * ε < 0 := by linarith
   simp [this, Complex.finrank_real_complex]
+
+/-! ### Critical points in the charts -/
+
+/-- The centre of the lower pole chart is a critical point of the height, for every `ε`. -/
+theorem fderiv_blownUpPlaneHeight_comp_lowerPoleChart_zero :
+    fderiv ℝ (blownUpPlaneHeight ε ∘ blownUpPlaneLowerPoleChart) 0 = 0 := by
+  rw [blownUpPlaneHeight_comp_lowerPoleChart]
+  exact fderiv_comp_norm_sq_prod_zero (contDiffAt_lowerProfile.differentiableAt two_ne_zero)
+
+/-- The centre of the upper pole chart is a critical point of the height, for every `ε`. -/
+theorem fderiv_blownUpPlaneHeight_comp_upperPoleChart_zero :
+    fderiv ℝ (blownUpPlaneHeight ε ∘ blownUpPlaneUpperPoleChart) 0 = 0 := by
+  rw [blownUpPlaneHeight_comp_upperPoleChart]
+  exact fderiv_comp_norm_sq_prod_zero (contDiffAt_upperProfile.differentiableAt two_ne_zero)
+
+/-- The centre of the chart around `([1 : 0 : 0], [1 : 0])` is a critical point of the height, for
+every `ε`. -/
+theorem fderiv_blownUpPlaneHeight_comp_minChart_zero :
+    fderiv ℝ (blownUpPlaneHeight ε ∘ blownUpPlaneMinChart) 0 = 0 := by
+  rw [blownUpPlaneHeight_comp_minChart]
+  exact fderiv_comp_norm_sq_prod_zero (contDiffAt_minProfile.differentiableAt two_ne_zero)
+
+/-- The centre of the chart around `([0 : 0 : 1], [0 : 1])` is a critical point of the height, for
+every `ε`. -/
+theorem fderiv_blownUpPlaneHeight_comp_maxChart_zero :
+    fderiv ℝ (blownUpPlaneHeight ε ∘ blownUpPlaneMaxChart) 0 = 0 := by
+  rw [blownUpPlaneHeight_comp_maxChart]
+  exact fderiv_comp_norm_sq_prod_zero (contDiffAt_maxProfile.differentiableAt two_ne_zero)
+
+/-- For `0 < ε`, the only critical point of the height in the lower pole chart is its centre: the
+height increases along the exceptional sphere `v`, and at `v = 0` it decreases normal to it. -/
+theorem fderiv_blownUpPlaneHeight_comp_lowerPoleChart_eq_zero_iff (hε : 0 < ε) (q : ℂ × ℂ) :
+    fderiv ℝ (blownUpPlaneHeight ε ∘ blownUpPlaneLowerPoleChart) q = 0 ↔ q = 0 := by
+  have ha : (0 : ℝ) ≤ ‖q.1‖ ^ 2 := by positivity
+  have hb : (0 : ℝ) ≤ ‖q.2‖ ^ 2 := by positivity
+  have hga := hasDerivAt_lowerProfile_fst (ε := ε) ha hb
+  have hgb := hasDerivAt_lowerProfile_snd (ε := ε) ha hb
+  rw [blownUpPlaneHeight_comp_lowerPoleChart]
+  refine fderiv_comp_norm_sq_prod_eq_zero_iff_eq_zero (g := fun x : ℝ × ℝ ↦
+    -(x.1 - x.1 * x.2) / (x.1 + 1 + x.1 * x.2) - ε * (1 - x.2) / (1 + x.2))
+    (by fun_prop (disch := positivity)) hga hgb
+    (.inr (by positivity)) (fun h ↦ ?_) fun _ ↦ by positivity
+  rw [h, norm_zero]
+  exact div_ne_zero (by norm_num) (by positivity)
+
+/-- For `0 < ε`, the only critical point of the height in the upper pole chart is its centre: the
+height decreases along the exceptional sphere `s`, and at `s = 0` it increases normal to it. -/
+theorem fderiv_blownUpPlaneHeight_comp_upperPoleChart_eq_zero_iff (hε : 0 < ε) (q : ℂ × ℂ) :
+    fderiv ℝ (blownUpPlaneHeight ε ∘ blownUpPlaneUpperPoleChart) q = 0 ↔ q = 0 := by
+  have ha : (0 : ℝ) ≤ ‖q.1‖ ^ 2 := by positivity
+  have hb : (0 : ℝ) ≤ ‖q.2‖ ^ 2 := by positivity
+  have hga := hasDerivAt_upperProfile_fst (ε := ε) ha hb
+  have hgb := hasDerivAt_upperProfile_snd (ε := ε) ha hb
+  rw [blownUpPlaneHeight_comp_upperPoleChart]
+  refine fderiv_comp_norm_sq_prod_eq_zero_iff_eq_zero (g := fun x : ℝ × ℝ ↦
+    -(x.1 * x.2 - x.2) / (x.1 * x.2 + 1 + x.2) - ε * (x.1 - 1) / (x.1 + 1))
+    (by fun_prop (disch := positivity)) hga hgb
+    (.inl (neg_ne_zero.2 (by positivity))) (fun _ ↦ neg_ne_zero.2 (by positivity)) fun h ↦ ?_
+  rw [h, norm_zero]
+  exact div_ne_zero (by norm_num) (by positivity)
+
+/-- For `0 < ε`, the only critical point of the height in the chart around
+`([1 : 0 : 0], [1 : 0])` is its centre. -/
+theorem fderiv_blownUpPlaneHeight_comp_minChart_eq_zero_iff (hε : 0 < ε) (q : ℂ × ℂ) :
+    fderiv ℝ (blownUpPlaneHeight ε ∘ blownUpPlaneMinChart) q = 0 ↔ q = 0 := by
+  have ha : (0 : ℝ) ≤ ‖q.1‖ ^ 2 := by positivity
+  have hb : (0 : ℝ) ≤ ‖q.2‖ ^ 2 := by positivity
+  have hga := hasDerivAt_minProfile_fst (ε := ε) ha hb
+  have hgb := hasDerivAt_minProfile_snd (ε := ε) ha hb
+  rw [blownUpPlaneHeight_comp_minChart]
+  refine fderiv_comp_norm_sq_prod_eq_zero_iff_eq_zero (g := fun x : ℝ × ℝ ↦
+    -(1 - x.2) / (1 + x.1 + x.2) - ε * (1 - x.2) / (1 + x.2))
+    (by fun_prop (disch := positivity)) hga hgb
+    (.inr (by positivity)) (fun h ↦ ?_) fun _ ↦ by positivity
+  rw [h, norm_zero]
+  exact div_ne_zero (by norm_num) (by positivity)
+
+/-- For `0 < ε`, the only critical point of the height in the chart around
+`([0 : 0 : 1], [0 : 1])` is its centre. -/
+theorem fderiv_blownUpPlaneHeight_comp_maxChart_eq_zero_iff (hε : 0 < ε) (q : ℂ × ℂ) :
+    fderiv ℝ (blownUpPlaneHeight ε ∘ blownUpPlaneMaxChart) q = 0 ↔ q = 0 := by
+  have ha : (0 : ℝ) ≤ ‖q.1‖ ^ 2 := by positivity
+  have hb : (0 : ℝ) ≤ ‖q.2‖ ^ 2 := by positivity
+  have hga := hasDerivAt_maxProfile_fst (ε := ε) ha hb
+  have hgb := hasDerivAt_maxProfile_snd (ε := ε) ha hb
+  rw [blownUpPlaneHeight_comp_maxChart]
+  refine fderiv_comp_norm_sq_prod_eq_zero_iff_eq_zero (g := fun x : ℝ × ℝ ↦
+    -(x.1 - 1) / (x.1 + x.2 + 1) - ε * (x.1 - 1) / (x.1 + 1))
+    (by fun_prop (disch := positivity)) hga hgb
+    (.inl (neg_ne_zero.2 (by positivity))) (fun _ ↦ neg_ne_zero.2 (by positivity)) fun h ↦ ?_
+  rw [h, norm_zero]
+  exact div_ne_zero (by norm_num) (by positivity)
 
 end TauCeti

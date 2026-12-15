@@ -8,13 +8,13 @@ module
 public import TauCeti.AlgebraicGeometry.AdicSpace.Morphisms.Adic
 public import TauCeti.AlgebraicGeometry.AdicSpace.Morphisms.FiniteType.Basic
 public import TauCeti.AlgebraicGeometry.AdicSpace.Morphisms.QuasiCompact
+public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Affinoid.Complete.Open
 public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.LocallyHuberStandard
 public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.LocallyStablySheafy
 public import TauCeti.RingTheory.Huber.TopologicallyFiniteType.Adic
 
 import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Affinoid.Comap
 import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Affinoid.Complete.Chart
-import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Affinoid.Complete.Open
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.StructurePresheaf.StablySheafy
 import TauCeti.RingTheory.Huber.NoetherianType.TopologicallyFiniteType
 import TauCeti.RingTheory.Huber.TopologicallyFiniteType.Cancel
@@ -88,6 +88,9 @@ finite type) to its source.
   topologically of finite type is of weakly finite type.
 * `TauCeti.AdicSpace.LocallyOfWeaklyFiniteType.exists_complete_chart`: morphisms locally of weakly
   finite type admit charts whose target and source rings are both complete and Hausdorff.
+* `TauCeti.AdicSpace.LocallyOfWeaklyFiniteType.exists_completeAffinoidOpen_isStablySheafyRing`: if
+  moreover the source is locally stably sheafy, the source rings of these charts can be taken
+  stably sheafy.
 * `TauCeti.AdicSpace.IsLocallyNoetherian.of_locallyOfWeaklyFiniteType` and
   `TauCeti.AdicSpace.IsLocallyNoetherian.of_locallyOfFiniteType`: locally noetherian structure
   ascends along morphisms locally of weakly finite type and locally of finite type.
@@ -391,6 +394,40 @@ private theorem LocallyOfWeaklyFiniteType.forall_exists_mem_propOpens {f : X ⟶
   have hUmem := (map_hom_base_mem_propOpens_iff Q eU).mpr hRmem
   exact ⟨U.isOpenEmbedding.isOpenMap.functor.obj ((Opens.map eU.hom.base).obj _),
     (mem_propOpens_restrict_iff X.obj U.isOpenEmbedding Q _).mp hUmem, ⟨x, hxU⟩, hxR, rfl⟩
+
+/-- **Charts with stably sheafy source**: if `f : X ⟶ Y` is locally of weakly finite type and `X`
+is locally stably sheafy, every point of `X` lies in a complete affinoid chart `Spa(B, B⁺) ⟶ X`
+with `B` stably sheafy, mapped by `f` into a complete affinoid chart `Spa(A, A⁺) ⟶ Y`, such that
+`f` is induced there by a morphism of Huber pairs `(A, A⁺) → (B, B⁺)` whose ring homomorphism is
+topologically of finite type. -/
+theorem LocallyOfWeaklyFiniteType.exists_completeAffinoidOpen_isStablySheafyRing {f : X ⟶ Y}
+    (hf : LocallyOfWeaklyFiniteType f) (hX : X.IsLocallyStablySheafy) (x : X.obj) :
+    ∃ (CX : CompleteAffinoidOpen X.obj) (CY : CompleteAffinoidOpen Y.obj)
+      (φ : Pair.Hom CY.pair CX.pair), x ∈ Set.range CX.hom.base ∧
+      IsTopologicallyFiniteType φ.toRingHom ∧ IsStablySheafyRing.{u, u} CX.Ring ∧
+      CY.pairComap CX φ ≫ CY.hom = CX.hom ≫ f.hom := by
+  obtain ⟨U, hxU, V, -, A, _, _, _, _, _, _, _, S, P, hP, B, _, _, _, _, _, _, _, T, P', hP',
+    φ, hφ, hsheaf, eU, eV, hfac⟩ := hf.exists_complete_chart x
+  have hsheafA := AdicSpace.isSheaf_of_restrict_iso P hP eV
+  let CX := CompleteAffinoidOpen.ofRestrictIso T P' hP' hsheaf eU
+  let CY := CompleteAffinoidOpen.ofRestrictIso S P hP hsheafA eV
+  -- `φ`, read as a morphism between the pairs of the two charts
+  let φ' : Pair.Hom CY.pair CX.pair := φ
+  have hsq : CY.pairComap CX φ' ≫ CY.hom = CX.hom ≫ f.hom :=
+    CompleteAffinoidOpen.ofRestrictIso_pairComap_comp_hom S P hP hsheafA eV T P' hP' hsheaf eU φ
+      hfac
+  -- the chart is a stably sheafy rational subset of the chart `CX` of `f` around `x`
+  obtain ⟨T₀, s, hT₀, hx₁, hB₁⟩ := hX.exists_rationalLocalization_isStablySheafyRing CX
+    ⟨eU.hom.base ⟨x, hxU⟩, CompleteAffinoidOpen.ofRestrictIso_hom_base T P' hP' hsheaf eU hxU⟩
+  let ι := CX.rationalLocalizationHom T₀ s hT₀
+  refine ⟨CX.rationalLocalization T₀ s hT₀, CY, ι.comp φ', hx₁, ?_, hB₁, ?_⟩
+  · have hι := (CompleteAffinoidOpen.isTopologicallyFiniteType_toRationalLocalizationHom
+      CX.pairOfDefinition CX.le_plus CX.isSheaf CX.hom T₀ s hT₀).isTopologicallyFiniteType_toRingHom
+    rw [Pair.Hom.toRingHom_comp]
+    exact hι.comp hφ
+  · rw [CY.pairComap_comp CX _ φ' ι, Category.assoc, hsq,
+      CompleteAffinoidOpen.ofRationalLocalization_hom, Category.assoc,
+      ← CompleteAffinoidOpen.pairComap_rationalLocalizationHom]
 
 /-- **Locally noetherian structure ascends along morphisms locally of weakly finite type**
 (Huber 1994, §3; Wedhorn, Proposition 6.35 and Definition 8.48): if `f : X ⟶ Y` is locally of

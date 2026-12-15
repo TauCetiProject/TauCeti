@@ -40,7 +40,11 @@ the coefficient of `i` in the differential of `j`, on both sides.
 This file does not prove that the composites agree. The row `q = 0` is compared with the cellular
 differential with coefficients in `H₀(F)` through the fibre-class maps
 (`TauCeti.TopCat.singularHomologyδ_comp_serreFiberClassMap`), which have no analogue in positive
-fibre degree.
+fibre degree. Out of the `1`-cells, the first differential is identified with the cellular
+differential in every fibre degree (`TauCeti.TopCat.singularHomologyδ_comp_serreZeroChainsIso_hom`),
+through an identification `TauCeti.TopCat.serreOneChainsIso` of `E¹_{1,q}` with the cellular
+`1`-chains that is built from the connecting maps of the pairs over the `1`-cells rather than from
+`serreChainsIso`.
 
 ## Main results
 
@@ -108,7 +112,7 @@ theorem singularHomologyδ_comp_serreChainsIso_hom_eq_iff (n q : ℕ) :
   · intro h j i x hx
     exact (congrArg (_ ≫ _ ≫ ·)
       (serreChainsIso_hom_comp_twistedCellularChainLocalization C hp R n q i x hx).symm).trans
-        ((congrArg (_ ≫ ·) (((reassoc_of% h) _).trans (Category.assoc _ _ _))).trans
+        ((congrArg (_ ≫ ·) ((reassoc_of% h) _)).trans
           (singularHomologyMap_cellDiskPullbackPairMap_comp_serreChainsIso_hom_assoc C hp R
             (n + 1) q j _))
   · intro h

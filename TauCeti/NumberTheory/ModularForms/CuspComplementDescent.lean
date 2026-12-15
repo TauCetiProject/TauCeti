@@ -103,6 +103,21 @@ theorem gammaSlashₗ_of_mem_Gamma {γ : SL(2, ℤ)} (hγ : γ ∈ Gamma N)
   rw [coe_gammaSlashₗ]
   exact SlashInvariantFormClass.slash_action_eq f _ (Subgroup.mem_map_of_mem _ hγ)
 
+/-- A form on `Γ(N)` has only finitely many distinct `SL₂(ℤ)` translates: its slash
+depends only on the matrix modulo `N`. -/
+theorem _root_.ModularForm.finite_range_gammaSlashₗ [NeZero N]
+    (f : ModularForm ((Gamma N).map (mapGL ℝ)) k) :
+    (Set.range fun γ : SL(2, ℤ) ↦ gammaSlashₗ γ f).Finite := by
+  have hfactor : (fun γ : SL(2, ℤ) ↦ gammaSlashₗ γ f).FactorsThrough
+      (Matrix.SpecialLinearGroup.map (Int.castRingHom (ZMod N))) := by
+    intro γ δ h
+    have hmem : δ * γ⁻¹ ∈ Gamma N := Gamma_mem'.mpr (by simp [h])
+    have hm := LinearMap.congr_fun (gammaSlashₗ_mul (δ * γ⁻¹) γ) f
+    simpa [gammaSlashₗ_of_mem_Gamma hmem f] using hm.symm
+  obtain ⟨F, hF⟩ := (Function.factorsThrough_iff _).mp hfactor
+  rw [hF]
+  exact (Set.finite_range F).subset (Set.range_comp_subset_range _ _)
+
 /-- Restricted to `Γ(N)`, the diamond operator `⟨d⟩` on `M_k(Γ₁(N))` is slashing by any
 representative `g ∈ Γ₀(N)` of `d`. -/
 theorem restrict_diamondOp_eq_gammaSlashₗ (d : (ZMod N)ˣ) (g : ↥(Gamma0 N))

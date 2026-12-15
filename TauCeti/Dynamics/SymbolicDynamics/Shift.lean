@@ -7,8 +7,14 @@ module
 
 public import Mathlib.Algebra.Group.Action.Basic
 public import Mathlib.Algebra.Group.Action.TypeTags
+public import Mathlib.Algebra.Ring.Periodic
+public import Mathlib.Dynamics.PeriodicPts.Defs
 public import Mathlib.Dynamics.SymbolicDynamics.Basic
 public import Mathlib.GroupTheory.GroupAction.IterateAct
+public import Mathlib.Logic.Equiv.Fin.Rotate
+
+import Mathlib.Data.Nat.Periodic
+import TauCeti.Data.Fin.Basic
 
 /-!
 # Iterates of the shift
@@ -29,6 +35,20 @@ the shift by `g⁻¹`.
   under `mulShift g` is invariant under every `mulShift (g ^ k)` (additively, `shift (k • g)`).
 * `SymbolicDynamics.FullShift.iterateMulAct_shift_smul_eq_comp`: under the action of the iterates
   of `shift g`, `n • x = x ∘ (n • g + ·)`.
+* `SymbolicDynamics.FullShift.isPeriodicPt_shift_iff`: on a commutative additive monoid, the
+  periodic points of period `n` of `shift g` are the configurations periodic with period `n • g`;
+  `SymbolicDynamics.FullShift.isPeriodicPt_shift_one_iff` specialises this to `shift 1` on `ℕ → A`.
+* `SymbolicDynamics.FullShift.wordEquivPeriodicPt`: for `m > 0`, the words of length `m`
+  correspond to the periodic points of period `m` of the one-sided shift `shift 1` on `ℕ → A`.
+* `SymbolicDynamics.FullShift.comp_iterate_finRotate_eq_iff`,
+  `SymbolicDynamics.FullShift.forall_comp_iterate_finRotate_ne_iff`: rotating a word by `e`
+  positions fixes it exactly when its periodic sequence has period `e`, and no nontrivial rotation
+  fixes a word of length `m` exactly when its periodic sequence has minimal period `m`.
+* `SymbolicDynamics.FullShift.wordEquivPeriodicPair`: the words of positive length correspond to
+  the pairs of a positive period `n` and a periodic point of period `n` of the one-sided shift
+  `shift 1` on `ℕ → A`.
+* `SymbolicDynamics.FullShift.finite_setOf_periodicPair_fst_lt`: on a finite alphabet, only
+  finitely many such pairs have period below a given bound.
 * `SymbolicDynamics.FullShift.mulShift_inv_eq`, `SymbolicDynamics.FullShift.shift_neg_eq`: on a
   commutative group, `mulShift g⁻¹ x = (h ↦ x (h / g))` and `shift (-g) x = (h ↦ x (h - g))`.
 * `SymbolicDynamics.FullShift.arrowAction_smul_eq_mulShift`: under `arrowAction`,
@@ -64,6 +84,118 @@ theorem iterateMulAct_shift_smul_eq_comp [AddMonoid G] {g : G}
   obtain ⟨n⟩ := n
   ext k
   simp only [IterateMulAct.mk_smul, shift_iterate, shift_apply, Function.comp_apply]
+
+/-- On a commutative additive monoid, `x` is a periodic point of period `n` of the shift by `g`
+exactly when it is periodic with period `n • g`. -/
+theorem isPeriodicPt_shift_iff [AddCommMonoid G] {g : G} {n : ℕ} {x : G → A} :
+    Function.IsPeriodicPt (shift g) n x ↔ Function.Periodic x (n • g) := by
+  rw [Function.IsPeriodicPt, Function.IsFixedPt, shift_iterate, funext_iff]
+  simp only [shift_apply, Function.Periodic, add_comm (n • g)]
+
+/-- The periodic points of period `n` of the one-sided shift `shift 1` on `ℕ → A` are the
+`n`-periodic sequences. -/
+theorem isPeriodicPt_shift_one_iff {n : ℕ} {x : ℕ → A} :
+    Function.IsPeriodicPt (shift (1 : ℕ)) n x ↔ Function.Periodic x n := by
+  rw [isPeriodicPt_shift_iff, smul_eq_mul, mul_one]
+
+/-- **The words of length `m` are the periodic points of period `m`.** For `m > 0`, repeating a
+word `w` of length `m` gives the sequence `i ↦ w (i % m)`, a periodic point of period `m` of the
+one-sided shift `shift 1` on `ℕ → A`; the inverse reads off the first `m` letters. -/
+def wordEquivPeriodicPt (m : ℕ) [NeZero m] :
+    (Fin m → A) ≃ {x : ℕ → A // Function.IsPeriodicPt (shift (1 : ℕ)) m x} where
+  toFun w := ⟨fun i ↦ w ⟨i % m, Nat.mod_lt _ (NeZero.pos m)⟩,
+    isPeriodicPt_shift_one_iff.2 fun i ↦ by simp only [Nat.add_mod_right]⟩
+  invFun x i := x.val i
+  left_inv w := funext fun i ↦ by simp only [Nat.mod_eq_of_lt i.isLt]
+  right_inv x := Subtype.ext (funext (isPeriodicPt_shift_one_iff.1 x.property).map_mod_nat)
+
+/-- The periodic sequence of a word `w` of length `m` reads `w (i % m)` at `i`. -/
+@[simp]
+theorem wordEquivPeriodicPt_apply_coe (m : ℕ) [NeZero m] (w : Fin m → A) (i : ℕ) :
+    (wordEquivPeriodicPt m w : ℕ → A) i = w ⟨i % m, Nat.mod_lt _ (NeZero.pos m)⟩ :=
+  (rfl)
+
+/-- The word of a periodic point of period `m` consists of its first `m` letters. -/
+@[simp]
+theorem wordEquivPeriodicPt_symm_apply (m : ℕ) [NeZero m]
+    (x : {x : ℕ → A // Function.IsPeriodicPt (shift (1 : ℕ)) m x}) (i : Fin m) :
+    (wordEquivPeriodicPt m).symm x i = x.val i :=
+  (rfl)
+
+/-- Rotating a word of length `m` by `e` positions fixes it exactly when its periodic sequence is
+a periodic point of period `e` of the one-sided shift. -/
+theorem comp_iterate_finRotate_eq_iff {m : ℕ} [NeZero m] {w : Fin m → A} {e : ℕ} :
+    w ∘ (finRotate m)^[e] = w ↔
+      Function.IsPeriodicPt (shift (1 : ℕ)) e (wordEquivPeriodicPt m w).val := by
+  rw [isPeriodicPt_shift_one_iff, funext_iff, Fin.forall_iff_forall_mod]
+  simp only [Function.Periodic, Function.comp_apply, Fin.iterate_finRotate_apply,
+    wordEquivPeriodicPt_apply_coe, Nat.mod_add_mod]
+
+/-- No rotation by `d` with `0 < d < m` fixes a word of length `m` exactly when its periodic
+sequence has minimal period `m` under the one-sided shift. -/
+theorem forall_comp_iterate_finRotate_ne_iff {m : ℕ} [NeZero m] {w : Fin m → A} :
+    (∀ d, 0 < d → d < m → w ∘ (finRotate m)^[d] ≠ w) ↔
+      Function.minimalPeriod (shift (1 : ℕ)) (wordEquivPeriodicPt m w).val = m := by
+  have hm := (wordEquivPeriodicPt m w).property
+  simp only [ne_eq, comp_iterate_finRotate_eq_iff]
+  refine ⟨fun h ↦ ?_, fun h d hd hdm hper ↦ ?_⟩
+  swap
+  · have := hper.minimalPeriod_le hd
+    omega
+  refine (hm.minimalPeriod_le (NeZero.pos m)).antisymm (not_lt.1 fun hlt ↦ ?_)
+  exact h _ (hm.minimalPeriod_pos (NeZero.pos m)) hlt (Function.isPeriodicPt_minimalPeriod _ _)
+
+/-- **The periodic points of the one-sided shift are the words.** A word `w` of length `n + 1`
+gives the period `n + 1` and the sequence `m ↦ w (m % (n + 1))` repeating `w`, a periodic point of
+that period of `shift 1` on `ℕ → A`. This is an equivalence onto the pairs `(n, y)` with `n > 0` and
+`y` a periodic point of period `n`. -/
+noncomputable def wordEquivPeriodicPair :
+    ((n : ℕ) × (Fin (n + 1) → A)) ≃
+      {q : ℕ × (ℕ → A) // 0 < q.1 ∧ Function.IsPeriodicPt (shift (1 : ℕ)) q.1 q.2} where
+  toFun s := ⟨(s.1 + 1, (wordEquivPeriodicPt (s.1 + 1) s.2).val), s.1.succ_pos,
+    (wordEquivPeriodicPt (s.1 + 1) s.2).property⟩
+  invFun q := ⟨q.val.1 - 1, fun i ↦ q.val.2 i⟩
+  left_inv := fun ⟨n, w⟩ ↦
+    have h : n + 1 - 1 + 1 = n + 1 := congrArg (· + 1) (Nat.add_sub_cancel n 1)
+    Sigma.ext (Nat.add_sub_cancel n 1) <| (Fin.heq_fun_iff h).2 fun i ↦
+      congrArg w (Fin.ext (Nat.mod_eq_of_lt (i.isLt.trans_eq h)))
+  right_inv := fun ⟨⟨m, y⟩, hm, hy⟩ ↦ by
+    obtain ⟨n, rfl⟩ : ∃ n, m = n + 1 := ⟨m - 1, by omega⟩
+    exact Subtype.ext (Prod.ext rfl (funext (isPeriodicPt_shift_one_iff.1 hy).map_mod_nat))
+
+/-- The pair that `SymbolicDynamics.FullShift.wordEquivPeriodicPair` assigns to a word `w` of
+length `n + 1` is `(n + 1, m ↦ w (m % (n + 1)))`. -/
+@[simp]
+theorem coe_wordEquivPeriodicPair_apply (s : (n : ℕ) × (Fin (n + 1) → A)) :
+    (wordEquivPeriodicPair s : ℕ × (ℕ → A)) =
+      (s.1 + 1, fun m ↦ s.2 ⟨m % (s.1 + 1), Nat.mod_lt _ s.1.succ_pos⟩) :=
+  (rfl)
+
+/-- The periodic sequence that `SymbolicDynamics.FullShift.wordEquivPeriodicPair` assigns to a
+word `w` reads `w i` at each index `i` of the word. -/
+theorem wordEquivPeriodicPair_apply_snd_coe {n : ℕ} (w : Fin (n + 1) → A) (i : Fin (n + 1)) :
+    (wordEquivPeriodicPair ⟨n, w⟩ : ℕ × (ℕ → A)).2 i = w i := by
+  simp [Nat.mod_eq_of_lt i.isLt]
+
+/-- The word that `SymbolicDynamics.FullShift.wordEquivPeriodicPair` assigns to a pair `(n, y)`
+consists of the first `n` letters of `y`. -/
+@[simp]
+theorem wordEquivPeriodicPair_symm_apply
+    (q : {q : ℕ × (ℕ → A) // 0 < q.1 ∧ Function.IsPeriodicPt (shift (1 : ℕ)) q.1 q.2}) :
+    wordEquivPeriodicPair.symm q = ⟨q.val.1 - 1, fun i ↦ q.val.2 i⟩ :=
+  (rfl)
+
+/-- On a finite alphabet, only finitely many pairs `(n, y)` of a period `n > 0` and a periodic
+point `y` of period `n` of the one-sided shift have `n < M`. -/
+theorem finite_setOf_periodicPair_fst_lt [Finite A] (M : ℕ) :
+    {q : {q : ℕ × (ℕ → A) // 0 < q.1 ∧ Function.IsPeriodicPt (shift (1 : ℕ)) q.1 q.2} |
+      q.val.1 < M}.Finite := by
+  have := Fintype.ofFinite A
+  refine (((Finset.range M).sigma fun _ ↦ Finset.univ).finite_toSet.image
+    wordEquivPeriodicPair).subset fun q hq ↦ ?_
+  obtain ⟨s, rfl⟩ := wordEquivPeriodicPair.surjective q
+  have hq' : s.fst + 1 < M := by simpa using hq
+  exact ⟨s, by simpa using (Nat.lt_succ_self s.fst).trans hq', rfl⟩
 
 section Group
 

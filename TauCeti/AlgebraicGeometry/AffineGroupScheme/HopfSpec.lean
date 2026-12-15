@@ -10,9 +10,11 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Finite
 public import Mathlib.AlgebraicGeometry.Morphisms.FinitePresentation
 public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import Mathlib.AlgebraicGeometry.Morphisms.FlatRank
+public import Mathlib.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 public import TauCeti.Algebra.Coalgebra.Convolution
 public import TauCeti.AlgebraicGeometry.Morphisms.Finite.Basic
 public import TauCeti.RingTheory.Flat.Projective
+import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 
 /-!
 # Infrastructure for Hopf spectra
@@ -38,6 +40,8 @@ same-universe restriction is inherited from Mathlib's current `hopfSpec` constru
 * `TauCeti.hopfSpec_obj_tensor_X_left`: the source of its multiplication.
 * `TauCeti.algSpec_map_left_ofAlgHom`: the underlying spectrum map of an algebra morphism.
 * `TauCeti.hopfSpec_map_hom_hom_left`: the underlying spectrum map of a Hopf-algebra morphism.
+* `CommHopfAlgCat.isSchemeTheoreticallyDominant_hopfSpec_map_iff`: schematic dominance
+  of this map corresponds to injectivity of the Hopf-algebra morphism.
 * `TauCeti.hopfSpec_obj_one_left`, `TauCeti.hopfSpec_obj_mul_left`, and
   `TauCeti.hopfSpec_obj_inv_left`: its three group operations.
 * `CommHopfAlgCat.preimage_unop_comp_eq_of_hopfSpec_map_comp_eq` and
@@ -193,6 +197,17 @@ lemma hopfSpec_map_hom_hom_left {S : CommRingCat.{u}} {A B : _root_.CommHopfAlgC
     ((AlgebraicGeometry.hopfSpec S).map f.op).hom.hom.left =
       Spec.map (CommRingCat.ofHom f.hom.toAlgHom.toRingHom) :=
   rfl
+
+/-- The scheme map of `hopfSpec.map f.op` is schematically dominant exactly when the
+Hopf-algebra morphism `f` is injective. -/
+@[simp↓]
+theorem _root_.CommHopfAlgCat.isSchemeTheoreticallyDominant_hopfSpec_map_iff {S : CommRingCat.{u}}
+    {A B : _root_.CommHopfAlgCat.{u} S} {f : A ⟶ B} :
+    IsSchemeTheoreticallyDominant ((hopfSpec S).map f.op).hom.hom.left ↔
+      Function.Injective f.hom := by
+  rw [hopfSpec_map_hom_hom_left]
+  exact (isSchemeTheoreticallyDominant_SpecMap_iff
+    (CommRingCat.ofHom f.hom.toAlgHom.toRingHom)).trans (by simp)
 
 /-- Mathlib's `hopfSpec` object is the group object on the ordinary spectrum.
 

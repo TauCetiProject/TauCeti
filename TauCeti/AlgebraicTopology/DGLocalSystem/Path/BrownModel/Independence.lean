@@ -38,9 +38,9 @@ Brown's theorem holds for Brown's model of a CW complex
 holds for every Brown model at `b`, whenever `B` has a CW subcomplex `C` containing the path
 component of `b` and the end points of the Moore-path replacement of `p` lie in `C`
 (`TauCeti.BrownModel.exists_coefficientDifferential_eq_and_fibrationComparison_add_eq`), whatever
-the generators of the model, even when they are not the cells of `C`: the twisted complex of every
-Brown model with coefficients in `C_*(F'_b)` computes the homology of `E'`, which is homotopy
-equivalent to `E`.
+the generators of the model and their universe, even when they are not the cells of `C`: the
+twisted complex of every Brown model with coefficients in `C_*(F'_b)` computes the homology of
+`E'`, which is homotopy equivalent to `E`.
 
 ## Main results
 
@@ -71,10 +71,10 @@ open MooreReplacement
 
 namespace BrownModel
 
-universe u uP
+universe u uP uQ
 
 variable {E B : Type u} [TopologicalSpace E] [TopologicalSpace B] {b : B} {H : Type*}
-  {R : Type*} [CommRing R] {P Q : Type uP} {ind : P → ℤ} {indQ : Q → ℤ}
+  {R : Type*} [CommRing R] {P : Type uP} {Q : Type uQ} {ind : P → ℤ} {indQ : Q → ℤ}
 
 /-- **The fibration comparisons of two Brown models are chain homotopic.** For Brown models `M`
 and `M'` at `b` and a map `p : E → B`, there are a homology `η` between their cocycles and a map
@@ -141,7 +141,7 @@ end BrownModel
 open Topology Topology.RelCWComplex
 
 variable {E B : Type} [TopologicalSpace E] [TopologicalSpace B] [T2Space B] {b : B} {C : Set B}
-  [CWComplex C] {H : Type*} {R : Type} [CommRing R] {P : Type} {ind : P → ℤ}
+  [CWComplex C] {H : Type*} {R : Type} [CommRing R] {P : Type uP} {ind : P → ℤ}
 
 /-- **Brown's theorem for every Brown model.** Let `C ⊆ B` be a CW complex containing the path
 component of `b`, with Moore paths `τ` from `b` to the centres of its cells, and `p : E → B` a map

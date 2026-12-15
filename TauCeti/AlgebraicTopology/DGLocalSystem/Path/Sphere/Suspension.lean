@@ -250,7 +250,8 @@ theorem homologyπ_eq_smul_homologyπ_sphereAttachingCycle_iff
             (TopCat.of (MooreLoopSpace Sph (spherePolePoint h)))).homologyπ (m + 1)).hom z) =
         a • (((TopPair.ofSubset ({spherePolePoint h} : Set (TopCat.of Sph))).cubicalChainComplex
           k).homologyπ (m + 2)).hom (sphereCubeCycle h k) := by
-  rw [← cubicalHomologySuspension_homologyπ_sphereAttachingCycle, ← map_smul]
+  rw [← cubicalHomologySuspension_homologyπ_sphereAttachingCycle,
+    ← map_smul (MoorePathFrom.cubicalHomologySuspension Sph (spherePolePoint h) k m).hom]
   exact (bijective_cubicalHomologySuspension_sphere h k).1.eq_iff.symm
 
 /-- **The coefficient on the attaching cycle is the coordinate of the sweep.** For an

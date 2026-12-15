@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Group.Subgroup.Pointwise
 public import Mathlib.GroupTheory.Subgroup.Centralizer
 public import TauCeti.GroupTheory.TrivialIntersection
 public import TauCeti.RepresentationTheory.CharacterTable.ClassFunction.Basic
+import TauCeti.GroupTheory.DoubleCoset.Finite
 import TauCeti.GroupTheory.OrderOfElement.Basic
 import TauCeti.GroupTheory.Subgroup.ConjugatesOfSet
 
@@ -47,6 +48,10 @@ and the complement `H a` is determined by the rest of the data.
   every subgroup of `C_G(a)` of order prime to `|C_L(a)|`, and is the only complement to `C_L(a)`
   in `C_G(a)` of such order.
 * `TauCeti.DadeDatum.conj_eq`: `H (l * a * l⁻¹) = l (H a) l⁻¹` for `l ∈ L` (Peterfalvi (2.4)(a)).
+* `TauCeti.DadeDatum.conj_eq_of_conj_mem`: `H (g * b * g⁻¹) = g (H b) g⁻¹` for every `g ∈ G`
+  with `g * b * g⁻¹ ∈ A`, not only for `g ∈ L` (a strengthening of Peterfalvi (2.4)(a)).
+* `TauCeti.DadeDatum.natCard_centralizer`: `|C_G(a)| = |H a| * |C_L(a)|`.
+* `TauCeti.DadeDatum.natCard_conj_mem`: exactly `|L| * |H b|` elements conjugate `b` into `A`.
 * `TauCeti.DadeDatum.disjoint_conjugatesOfSet_iff`,
   `TauCeti.DadeDatum.conjugatesOfSet_conj_smul`: the Dade supports at `a` and `b` are disjoint
   unless `a` and `b` are `L`-conjugate, in which case they coincide (Peterfalvi (2.4)(b)).
@@ -227,6 +232,77 @@ theorem conj_eq (hD : DadeDatum L A H) (ha : a ∈ A) {l : G} (hl : l ∈ L) :
   have h := hD.conj_smul_le (hD.conj_mem a ha l hl) (L.inv_mem hl)
   rw [show l⁻¹ * (l * a * l⁻¹) * l⁻¹⁻¹ = a by group, map_inv] at h
   exact subset_pointwise_smul_iff.2 h
+
+/-- An element of `C_G(b)` conjugates `H b` into itself. -/
+theorem conj_mem_of_mem_centralizer (hD : DadeDatum L A H) (hb : b ∈ A) {c u : G}
+    (hc : c ∈ centralizer {b}) (hu : u ∈ H b) : c * u * c⁻¹ ∈ H b :=
+  (normal_subgroupOf_iff (hD.le_centralizer b hb)).1 (hD.normal b hb) u c hu hc
+
+/-- Conjugating `b` by `l * c` with `c ∈ C_G(b)` is conjugating it by `l`. -/
+private theorem conj_mul_of_mem_centralizer {c : G} (l : G) (hc : c ∈ centralizer {b}) :
+    l * c * b * (l * c)⁻¹ = l * b * l⁻¹ := by
+  rw [mul_assoc l c b, (mem_centralizer_singleton_iff.1 hc).eq]
+  group
+
+/-- **The elements conjugating `b` into `A`** are those of `L * C_G(b)`: by the fusion clause, a
+conjugate of `b` lying in `A` is already an `L`-conjugate. -/
+theorem conj_mem_iff (hD : DadeDatum L A H) (hb : b ∈ A) {g : G} :
+    g * b * g⁻¹ ∈ A ↔ g ∈ (L : Set G) * centralizer {b} := by
+  constructor
+  · intro hg
+    obtain ⟨l, hl, hlb⟩ := hD.fusion b hb _ hg (isConj_iff.2 ⟨g, rfl⟩)
+    refine Set.mem_mul.2
+      ⟨l, hl, l⁻¹ * g, mem_centralizer_singleton_iff.2 ?_, mul_inv_cancel_left l g⟩
+    calc l⁻¹ * g * b = l⁻¹ * (g * b * g⁻¹) * g := by group
+      _ = b * (l⁻¹ * g) := by rw [← hlb]; group
+  · rintro ⟨l, hl, c, hc, rfl⟩
+    rw [conj_mul_of_mem_centralizer l hc]
+    exact hD.conj_mem b hb l hl
+
+/-- Conjugation by `g` takes `H b` into `H (g * b * g⁻¹)` whenever `g * b * g⁻¹` lies in `A`. -/
+theorem conj_mem_of_conj_mem (hD : DadeDatum L A H) (hb : b ∈ A) {g : G} (hg : g * b * g⁻¹ ∈ A)
+    {u : G} (hu : u ∈ H b) : g * u * g⁻¹ ∈ H (g * b * g⁻¹) := by
+  obtain ⟨l, hl, c, hc, rfl⟩ := (hD.conj_mem_iff hb).1 hg
+  rw [conj_mul_of_mem_centralizer l hc, hD.conj_eq hb hl]
+  refine (mem_smul_pointwise_iff_exists _ _ _).2
+    ⟨_, hD.conj_mem_of_mem_centralizer hb hc hu, ?_⟩
+  simp only [MulAut.smul_def, MulAut.conj_apply]
+  group
+
+/-- **Conjugation transports the complements** (a strengthening of Peterfalvi (2.4)(a)): for
+`b ∈ A` and any `g ∈ G` with `g * b * g⁻¹ ∈ A`, `H (g * b * g⁻¹) = g (H b) g⁻¹`. -/
+theorem conj_eq_of_conj_mem (hD : DadeDatum L A H) (hb : b ∈ A) {g : G} (hg : g * b * g⁻¹ ∈ A) :
+    H (g * b * g⁻¹) = MulAut.conj g • H b := by
+  refine le_antisymm (fun w hw => ?_) fun w hw => ?_
+  · have hb' : g⁻¹ * (g * b * g⁻¹) * g⁻¹⁻¹ = b := by group
+    have h := hD.conj_mem_of_conj_mem hg (hb'.symm ▸ hb) hw
+    rw [hb'] at h
+    exact (mem_smul_pointwise_iff_exists _ _ _).2 ⟨_, h, by simp [mul_assoc]⟩
+  · obtain ⟨u, hu, rfl⟩ := (mem_smul_pointwise_iff_exists _ _ _).1 hw
+    exact hD.conj_mem_of_conj_mem hb hg hu
+
+/-- **The order of `C_G(a)`**: `|C_G(a)| = |H a| * |C_L(a)|`, since `C_G(a) = H a ⋊ C_L(a)`. -/
+theorem natCard_centralizer (hD : DadeDatum L A H) (ha : a ∈ A) :
+    Nat.card (centralizer {a}) = Nat.card (H a) * Nat.card (L ⊓ centralizer {a} : Subgroup G) := by
+  have h := card_mul_mul_card_inf (H a) (L ⊓ centralizer {a})
+  rw [hD.inf_eq_bot a ha, card_bot, mul_one, hD.mul_eq_centralizer a ha] at h
+  exact h
+
+/-- **The number of elements conjugating `b` into `A`** is `|L| * |H b|`. -/
+theorem natCard_conj_mem (hD : DadeDatum L A H) (hb : b ∈ A) :
+    Nat.card {g : G // g * b * g⁻¹ ∈ A} = Nat.card L * Nat.card (H b) := by
+  rcases finite_or_infinite L with hL | hL
+  · have h := card_mul_mul_card_inf L (centralizer {b})
+    rw [hD.natCard_centralizer hb, ← mul_assoc] at h
+    rw [Nat.card_congr (Equiv.subtypeEquivRight fun g => hD.conj_mem_iff hb)]
+    have : Finite (L ⊓ centralizer {b} : Subgroup G) :=
+      Finite.of_injective _ (inclusion_injective (inf_le_left : L ⊓ centralizer {b} ≤ L))
+    exact Nat.eq_of_mul_eq_mul_right Nat.card_pos h
+  · -- Every element of `L` conjugates `b` into `A`, so both sides vanish.
+    have : Infinite {g : G // g * b * g⁻¹ ∈ A} :=
+      Infinite.of_injective (fun l : L => ⟨l, hD.conj_mem b hb l l.property⟩)
+        fun x y h => Subtype.ext (Subtype.mk.inj h)
+    rw [Nat.card_eq_zero_of_infinite, Nat.card_eq_zero_of_infinite (α := L), zero_mul]
 
 /-- Conjugation by `L` moves the Dade support at `a` to the Dade support at `l * a * l⁻¹`
 without changing it: the second half of Peterfalvi (2.4)(b). -/

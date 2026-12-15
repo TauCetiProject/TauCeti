@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Lie.Sl2.ClebschGordan
 public import TauCeti.Algebra.Lie.Sl2.HighestWeight
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Multiplicity
-import TauCeti.Algebra.Lie.HighestWeight.Weyl.Inversion
+import TauCeti.Algebra.Lie.Sl2.Character
 
 /-!
 # Isotypic multiplicities of `sl₂`-modules against their characters
@@ -178,12 +178,9 @@ theorem coeff_formalCharacter_one_tensor_one_prod_zero_mul_weylDenominator (p : 
             AddMonoidAlgebra.single (slTwoWeight ((-2 : ℤ) : K)) 1 := by
     push_cast
     exact formalCharacter_one_tensor_one_prod_zero
-  have hΔ : weylDenominator (IsKilling.rootSystem (slTwoDiagonalCartan K)) (slTwoPositiveBase K) =
-      1 - AddMonoidAlgebra.single (slTwoWeight ((-2 : ℤ) : K)) 1 := by
-    push_cast
-    exact weylDenominator_slTwoPositiveBase
-  rw [hch, hΔ, ← Int.cast_natCast, mul_sub, mul_one, AddMonoidAlgebra.coeff_sub, Finsupp.sub_apply,
-    AddMonoidAlgebra.coeff_mul_single_apply, ← sub_eq_add_neg, ← slTwoWeight_sub, ← Int.cast_sub]
+  rw [coeff_formalCharacter_mul_weylDenominator_slTwoWeight,
+    ← formalCharacter_coeff_slTwoWeight, ← formalCharacter_coeff_slTwoWeight,
+    hch, ← Int.cast_natCast, ← Int.cast_ofNat (R := K) 2, ← Int.cast_add]
   simp only [AddMonoidAlgebra.coeff_add, AddMonoidAlgebra.coeff_single, Finsupp.add_apply,
     Finsupp.single_apply, slTwoWeight_inj, Int.cast_inj]
   grind

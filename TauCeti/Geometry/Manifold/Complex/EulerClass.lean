@@ -86,17 +86,19 @@ theorem complexEulerClass_tangentSpace_eq_eulerClass [IsManifold 𝓘(ℝ, E) 1 
         (finCongr (by rw [hE]; omega))).toVectorBundleOrientation.eulerClass
         (by rw [finrank_real_eq_two_mul_finrank_complex, hE]; ring) := by
   rw [complexEulerClass_def]
-  -- The identity of `E` on fibres, read through the two tangent-space model identifications.
-  let φ (x : M) : TangentSpace 𝓘(ℂ, E) x ≃L[ℝ] TangentSpace 𝓘(ℝ, E) x :=
-    ((tangentSpaceCastModel 𝓘(ℂ, E) x).restrictScalars ℝ).trans
-      (tangentSpaceCastModel 𝓘(ℝ, E) x).symm
+  -- `φ` is the identity of `E` on fibres, read through the two tangent-space model
+  -- identifications.
+  let φ : ∀ x : M, TangentSpace 𝓘(ℂ, E) x ≃L[ℝ] TangentSpace 𝓘(ℝ, E) x :=
+    TangentSpace.complexToRealEquiv
   -- On total spaces `φ` is the scalar-restriction homeomorphism of tangent bundles.
   have hφ : Continuous fun v : TangentBundle 𝓘(ℂ, E) M ↦
       (TotalSpace.mk' E v.proj (φ v.proj v.snd) : TangentBundle 𝓘(ℝ, E) M) := by
     have h : (fun v : TangentBundle 𝓘(ℂ, E) M ↦
         (TotalSpace.mk' E v.proj (φ v.proj v.snd) : TangentBundle 𝓘(ℝ, E) M)) =
           TangentBundle.restrictScalarsHomeomorph ℝ M :=
-      funext fun v ↦ (TangentBundle.restrictScalarsHomeomorph_apply ℝ M v.proj v.snd).symm
+      funext fun v ↦ by
+        rw [TangentSpace.complexToRealEquiv_apply]
+        exact (TangentBundle.restrictScalarsHomeomorph_apply ℝ M v.proj v.snd).symm
     rw [h]
     exact (TangentBundle.restrictScalarsHomeomorph ℝ M).continuous
   refine VectorBundleOrientation.eulerClass_eq_of_fiberwise _ _ _ _ (φ := φ) hφ fun x ↦ ?_
@@ -111,7 +113,8 @@ theorem complexEulerClass_tangentSpace_eq_eulerClass [IsManifold 𝓘(ℝ, E) 1 
   have : IsScalarTower ℝ ℂ (TangentSpace 𝓘(ℝ, E) x) := inferInstanceAs (IsScalarTower ℝ ℂ E)
   have : FiniteDimensional ℂ (TangentSpace 𝓘(ℝ, E) x) := inferInstanceAs (FiniteDimensional ℂ E)
   let ψ : TangentSpace 𝓘(ℂ, E) x ≃ₗ[ℂ] TangentSpace 𝓘(ℝ, E) x := LinearEquiv.refl ℂ E
-  have hψ : (φ x).toLinearEquiv = ψ.restrictScalars ℝ := LinearEquiv.ext fun _ ↦ rfl
+  have hψ : (φ x).toLinearEquiv = ψ.restrictScalars ℝ :=
+    LinearEquiv.ext fun v ↦ TangentSpace.complexToRealEquiv_apply x v
   rw [hψ, LinearEquiv.map_complexOrientation, Orientation.reindex_finCongr_reindex_finCongr]
   -- Both sides reindex the canonical orientation of `E`, seen on the tangent space `T_x M = E`.
   rfl

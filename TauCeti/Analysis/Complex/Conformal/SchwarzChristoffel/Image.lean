@@ -13,7 +13,7 @@ public import TauCeti.Analysis.Normed.Module.FilledHull
 import Mathlib.Analysis.Calculus.FDeriv.Analytic
 import Mathlib.Analysis.Calculus.InverseFunctionTheorem.Deriv
 -- Non-public: the fibre-sum bound is used only to spread integrability off the prevertices.
-import TauCeti.Algebra.BigOperators.Finset.Fiber
+import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
 
 /-!
 # The image of the Schwarz--Christoffel primitive and its boundary

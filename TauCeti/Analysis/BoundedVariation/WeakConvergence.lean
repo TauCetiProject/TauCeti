@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.BoundedVariation.PolarDecomposition
 import TauCeti.Analysis.Distribution.TestFunction.Approximation
-import TauCeti.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.MeasureTheory.Integral.Bochner.Convergence
 
 /-!
 # Weak convergence of BV derivative measures

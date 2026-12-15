@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Lie.Coadjoint.Height
 public import TauCeti.Algebra.Lie.InvariantForm.RootPlane
 import Mathlib.Algebra.Module.Submodule.Union
+import TauCeti.Algebra.Lie.MaximalCommuting
 
 /-!
 # Root-plane decompositions from maximal abelian subspaces

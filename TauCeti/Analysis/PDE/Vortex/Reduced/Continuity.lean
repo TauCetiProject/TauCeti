@@ -545,7 +545,9 @@ private theorem exists_eventually_coefficient_bounds {ι : Type*} {l : Filter ι
       ∀ᶠ i in l, CoefficientBounds (P i) Q (δ i) R := by
   have hQ0 : Q ≠ 0 := by rintro rfl; simp at hQ
   obtain ⟨δ, hδ0, hδ, hab⟩ :=
-    Polynomial.exists_tendsto_eventually_abs_norm_eval_sub_le hQ hdeg hcoeff
+    Polynomial.exists_tendsto_eventually_abs_norm_eval_sub_le hdeg
+      (hdeg.mono fun i hi ↦ by
+        simpa only [Polynomial.natDegree_derivative] using Nat.sub_le_sub_right hi 1) hcoeff
   -- `‖Q‖ ≥ 3` outside a closed disc.
   obtain ⟨R, hR⟩ := Polynomial.exists_forall_le_norm_eval hQ 3
   refine ⟨δ, R, hδ, fun z hz ↦ le_trans (by norm_num) (hR z hz), ?_⟩
@@ -887,7 +889,7 @@ private theorem exists_eventually_abs_laplacian_sub_le_and_tendsto_integral_sq {
   have hB : ∀ᶠ i in l, ‖W1p.value (reducedMinimizer (P i))‖ ≤ B := by
     filter_upwards [(tendsto_order.1 hconv).2 1 one_pos] with i hi
     have h := W1p.norm_value_le (reducedMinimizer (P i) - reducedMinimizer Q)
-    rw [W1p.value_sub] at h
+    rw [map_sub] at h
     have h' := norm_le_norm_add_norm_sub' (W1p.value (reducedMinimizer (P i)))
       (W1p.value (reducedMinimizer Q))
     linarith

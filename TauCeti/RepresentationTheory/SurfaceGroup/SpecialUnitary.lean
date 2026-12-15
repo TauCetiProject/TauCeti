@@ -8,8 +8,8 @@ module
 public import Mathlib.Analysis.Complex.Polynomial.Basic
 public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
+public import TauCeti.GroupTheory.Commutator.Product
 public import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.SpecialUnitary
-import TauCeti.GroupTheory.Commutator
 import TauCeti.GroupTheory.GroupAction.ConjAct
 import TauCeti.LinearAlgebra.Matrix.SpecialUnitaryGroup.Basic
 import TauCeti.RepresentationTheory.Irreducible
@@ -53,9 +53,8 @@ with its commutativity with the `SU(r)` and `PSU(r)` conjugation actions.
 
 ## Main definitions
 
-* `TauCeti.commutatorProduct`: the ordered commutator product
-  `(A₁, B₁, …, A_g, B_g) ↦ [A₁, B₁] ⋯ [A_g, B_g]` valued in `SU(r)`.
-* `TauCeti.relationSet`: the tuples in `SU(r)` whose ordered product of commutators is `ζ • 1`.
+* `TauCeti.relationSet`: the tuples in `SU(r)` whose ordered product of commutators
+  (`TauCeti.commutatorProduct`, defined for any group) is `ζ • 1`.
 * `TauCeti.instMulActionConjActRelationSet`, `TauCeti.instMulActionPSURelationSet`: simultaneous
   `SU(r)`- and `PSU(r)`-conjugation actions on `relationSet r ζ g`.
 * `TauCeti.instMulActionCenterTwistRelationSet`: central-twist action of
@@ -63,14 +62,17 @@ with its commutativity with the `SU(r)` and `PSU(r)` conjugation actions.
 
 ## Main results
 
-* `TauCeti.commutatorProduct_apply`, `TauCeti.commutatorProduct_conjAct_smul`,
-  `TauCeti.commutatorProduct_psu_smul`, `TauCeti.commutatorProduct_center_mul`: evaluation,
-  `SU(r)`/`PSU(r)` equivariance, and central-twist invariance of `commutatorProduct`.
+* `TauCeti.commutatorProduct_psu_smul`: `PSU(r)` equivariance of `commutatorProduct`, from its
+  equivariance under simultaneous conjugation in any group
+  (`TauCeti.commutatorProduct_conjAct_smul`).
 * `TauCeti.mem_relationSet`, `TauCeti.mem_relationSet_zero_iff`,
   `TauCeti.mem_relationSet_one_iff`, `TauCeti.one_mem_relationSet`,
   `TauCeti.conjAct_smul_mem_relationSet`, `TauCeti.psu_smul_mem_relationSet`,
   `TauCeti.center_mul_mem_relationSet`: membership characterizations and symmetries of
   `relationSet`.
+* `TauCeti.snoc_mem_relationSet_iff`: appending a commuting pair (such as the holonomies `(C, 1)`
+  of a one-handle) preserves the relation, since appending a pair multiplies the commutator product
+  by its commutator (`TauCeti.commutatorProduct_snoc`).
 * `TauCeti.relationSet_zero_eq_empty`, `TauCeti.isEmpty_relationSet_zero`,
   `TauCeti.instSubsingletonRelationSet`, `TauCeti.nonempty_relationSet_rank_one`: boundary cases
   in genus zero, subsingleton ranks (`r ≤ 1`), and rank one.
@@ -91,31 +93,6 @@ open scoped commutatorElement
 
 namespace TauCeti
 
-/-- The ordered commutator product `(A₁, B₁, …, A_g, B_g) ↦ [A₁, B₁] ⋯ [A_g, B_g]` valued in
-`SU(r)`. -/
-def commutatorProduct (r g : ℕ)
-    (x : Fin g → Matrix.specialUnitaryGroup (Fin r) ℂ × Matrix.specialUnitaryGroup (Fin r) ℂ) :
-    Matrix.specialUnitaryGroup (Fin r) ℂ :=
-  (List.ofFn fun j => ⁅(x j).1, (x j).2⁆).prod
-
-/-- Evaluation of the ordered commutator product `commutatorProduct r g`. -/
-theorem commutatorProduct_apply {r g : ℕ}
-    (x : Fin g → Matrix.specialUnitaryGroup (Fin r) ℂ × Matrix.specialUnitaryGroup (Fin r) ℂ) :
-    commutatorProduct r g x = (List.ofFn fun j => ⁅(x j).1, (x j).2⁆).prod :=
-  (rfl)
-
-/-- Simultaneous conjugation in `SU(r)` commutes with the ordered commutator product. -/
-@[simp]
-theorem commutatorProduct_conjAct_smul {r g : ℕ}
-    (u : ConjAct (Matrix.specialUnitaryGroup (Fin r) ℂ))
-    (x : Fin g → Matrix.specialUnitaryGroup (Fin r) ℂ × Matrix.specialUnitaryGroup (Fin r) ℂ) :
-    commutatorProduct r g (u • x) = u • commutatorProduct r g x := by
-  set g₀ := ConjAct.ofConjAct u
-  have hmap := map_list_prod (MulAut.conj g₀) (List.ofFn fun j => ⁅(x j).1, (x j).2⁆)
-  rw [List.map_ofFn] at hmap
-  simpa [commutatorProduct, Function.comp_def, MulAut.conj_apply, map_commutatorElement,
-    ConjAct.smul_def, g₀] using hmap.symm
-
 private theorem toPSL_rangeRestrict_smul_tuple {r g : ℕ}
     (u : Matrix.specialUnitaryGroup (Fin r) ℂ)
     (x : Fin g → Matrix.specialUnitaryGroup (Fin r) ℂ × Matrix.specialUnitaryGroup (Fin r) ℂ) :
@@ -131,25 +108,9 @@ theorem commutatorProduct_psu_smul {r g : ℕ}
     (p : (toPSL : Matrix.specialUnitaryGroup (Fin r) ℂ →*
       ProjectiveSpecialLinearGroup (Fin r) ℂ).range)
     (x : Fin g → Matrix.specialUnitaryGroup (Fin r) ℂ × Matrix.specialUnitaryGroup (Fin r) ℂ) :
-    commutatorProduct r g (p • x) = p • commutatorProduct r g x := by
+    commutatorProduct g (p • x) = p • commutatorProduct g x := by
   obtain ⟨u, rfl⟩ := toPSL.rangeRestrict_surjective p
   rw [toPSL_rangeRestrict_smul_tuple, commutatorProduct_conjAct_smul, toPSL_rangeRestrict_smul]
-
-/-- Multiplying the entries of a tuple coordinatewise by central elements of `SU(r)` does not
-change its ordered commutator product. -/
-@[simp]
-theorem commutatorProduct_center_mul {r g : ℕ}
-    (ε : Fin g → Subgroup.center (Matrix.specialUnitaryGroup (Fin r) ℂ) ×
-      Subgroup.center (Matrix.specialUnitaryGroup (Fin r) ℂ))
-    (x : Fin g → Matrix.specialUnitaryGroup (Fin r) ℂ × Matrix.specialUnitaryGroup (Fin r) ℂ) :
-    commutatorProduct r g (fun j => ((ε j).1.val * (x j).1, (ε j).2.val * (x j).2)) =
-      commutatorProduct r g x := by
-  have hcomm (j : Fin g) :
-      ⁅(ε j).1.val * (x j).1, (ε j).2.val * (x j).2⁆ = ⁅(x j).1, (x j).2⁆ := by
-    rw [(Subgroup.mem_center_iff.mp (ε j).1.property (x j).1).symm,
-      (Subgroup.mem_center_iff.mp (ε j).2.property (x j).2).symm]
-    exact TauCeti.commutatorElement_mul_mul_of_mem_center (ε j).1.property (ε j).2.property
-  simp [commutatorProduct_apply, hcomm]
 
 /-- **The twisted relation set.** The tuples `(A₁, B₁, …, A_g, B_g)` in `SU(r)`, recorded as a
 family of pairs indexed by `Fin g`, whose ordered product of group commutators
@@ -158,13 +119,13 @@ relation of the projectively flat rank-`r`, degree-`d` connections on a closed s
 (Wehrheim–Woodward, *Floer field theory for coprime rank and degree*, Remark 3.3.7). -/
 def relationSet (r : ℕ) (ζ : ℂ) (g : ℕ) :
     Set (Fin g → Matrix.specialUnitaryGroup (Fin r) ℂ × Matrix.specialUnitaryGroup (Fin r) ℂ) :=
-  {x | (commutatorProduct r g x : Matrix (Fin r) (Fin r) ℂ) = ζ • 1}
+  {x | (↑(commutatorProduct g x) : Matrix (Fin r) (Fin r) ℂ) = ζ • 1}
 
 /-- Membership in the twisted relation set: the ordered commutator product is `ζ • 1`. -/
 @[simp]
 theorem mem_relationSet {r : ℕ} {ζ : ℂ} {g : ℕ}
     {x : Fin g → Matrix.specialUnitaryGroup (Fin r) ℂ × Matrix.specialUnitaryGroup (Fin r) ℂ} :
-    x ∈ relationSet r ζ g ↔ (commutatorProduct r g x : Matrix (Fin r) (Fin r) ℂ) = ζ • 1 :=
+    x ∈ relationSet r ζ g ↔ (↑(commutatorProduct g x) : Matrix (Fin r) (Fin r) ℂ) = ζ • 1 :=
   Iff.rfl
 
 /-- Membership in the genus-zero twisted relation set reduces to `1 = ζ • 1`. -/
@@ -172,7 +133,7 @@ theorem mem_relationSet {r : ℕ} {ζ : ℂ} {g : ℕ}
 theorem mem_relationSet_zero_iff {r : ℕ} {ζ : ℂ}
     {x : Fin 0 → Matrix.specialUnitaryGroup (Fin r) ℂ × Matrix.specialUnitaryGroup (Fin r) ℂ} :
     x ∈ relationSet r ζ 0 ↔ (1 : Matrix (Fin r) (Fin r) ℂ) = ζ • 1 := by
-  simp [mem_relationSet, commutatorProduct_apply]
+  simp [mem_relationSet]
 
 /-- Membership in the genus-one twisted relation set reduces to `⁅A, B⁆ = ζ • 1`. -/
 @[simp high]
@@ -189,10 +150,7 @@ always a solution. -/
 theorem one_mem_relationSet (r g : ℕ) :
     (1 : Fin g → Matrix.specialUnitaryGroup (Fin r) ℂ ×
       Matrix.specialUnitaryGroup (Fin r) ℂ) ∈ relationSet r 1 g := by
-  rw [mem_relationSet, one_smul]
-  have hprod : commutatorProduct r g 1 = 1 := by
-    simp [commutatorProduct_apply, List.ofFn_const]
-  exact congrArg Subtype.val hprod
+  simp [mem_relationSet]
 
 private theorem coe_conjAct_smul_eq_of_coe_eq {r : ℕ} {ζ : ℂ}
     (u : ConjAct (Matrix.specialUnitaryGroup (Fin r) ℂ))
@@ -243,6 +201,18 @@ theorem center_mul_mem_relationSet {r : ℕ} {ζ : ℂ} {g : ℕ}
     (fun j => ((ε j).1.val * (x j).1, (ε j).2.val * (x j).2)) ∈ relationSet r ζ g := by
   rw [mem_relationSet, commutatorProduct_center_mul]
   exact hx
+
+/-- Appending a commuting pair `(A, B)` to a tuple does not change its ordered commutator
+product, so the extended tuple lies in the twisted relation set of genus `g + 1` exactly when the
+original tuple lies in that of genus `g`. This is the case of the new holonomies `(C, 1)` of a
+one-handle. -/
+theorem snoc_mem_relationSet_iff {r : ℕ} {ζ : ℂ} {g : ℕ}
+    {x : Fin g → Matrix.specialUnitaryGroup (Fin r) ℂ × Matrix.specialUnitaryGroup (Fin r) ℂ}
+    {a : Matrix.specialUnitaryGroup (Fin r) ℂ × Matrix.specialUnitaryGroup (Fin r) ℂ}
+    (ha : Commute a.1 a.2) :
+    (Fin.snoc x a : Fin (g + 1) → _) ∈ relationSet r ζ (g + 1) ↔ x ∈ relationSet r ζ g := by
+  rw [mem_relationSet, mem_relationSet, commutatorProduct_snoc,
+    commutatorElement_eq_one_iff_commute.2 ha, mul_one]
 
 /-- **The sphere relation set.** In genus zero the product of commutators is empty, so for
 `r ≥ 1` the relation `1 = ζ • 1` has no solution unless `ζ = 1`; in particular, for a primitive
@@ -306,7 +276,7 @@ private theorem isIrreducible_entryRep {r : ℕ} {ζ : ℂ} (hζ : IsPrimitiveRo
     obtain ⟨j, rfl⟩ := List.mem_ofFn.1 hy
     exact Subgroup.commutator_mem_commutator (Subgroup.mem_top _) (Subgroup.mem_top _)
   have hzζ : entryRep x z = ζ • 1 := by
-    have hzx : (z : Matrix.specialUnitaryGroup (Fin r) ℂ) = commutatorProduct r g x := by
+    have hzx : (z : Matrix.specialUnitaryGroup (Fin r) ℂ) = commutatorProduct g x := by
       simp [z, commutatorProduct_apply, ← (entrySubgroup x).subtype_apply, List.map_ofFn,
         Function.comp_def, map_commutatorElement]
     simp [entryRep_apply, hzx, mem_relationSet.1 hx, Module.End.one_eq_id]

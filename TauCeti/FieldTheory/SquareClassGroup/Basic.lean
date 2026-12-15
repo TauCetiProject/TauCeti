@@ -32,9 +32,13 @@ square. So linear independence of the classes is the **Finset form** of square-c
 * The multiplicative quotient map `TauCeti.squareClassHom` is developed in
   `TauCeti.FieldTheory.SquareClassGroup.Multiplicative`.
 * `TauCeti.squareClass_eq_iff_isSquare_mul`: equality of square classes read as a square product.
+* `TauCeti.isSquare_div_iff_squareClass_eq`: a quotient `x / y` is a square iff `x` and `y` have
+  the same square class.
 * `TauCeti.SquareClassGroup.two_nsmul_eq_zero`: the square-class group is killed by two.
 * `TauCeti.linearIndependent_squareClass_iff`: the classes of `d : ι → Kˣ` are `ZMod 2`-linearly
   independent iff no nonempty subset product is a square.
+* `TauCeti.squareClass_mem_span_image_iff`: the class of `u` lies in the span of the classes of the
+  `d j` with `j ∈ s` iff `u` times a finite subset product of those `d j` is a square.
 -/
 
 public section
@@ -113,6 +117,15 @@ theorem squareClass_pow (u : Kˣ) (n : ℕ) : squareClass (u ^ n) = n • square
 theorem squareClass_sq_mul (w u : Kˣ) : squareClass (w ^ 2 * u) = squareClass u :=
   (squareClass_eq_iff_isSquare_mul _ _).mpr ⟨w * u, by rw [sq]; ac_rfl⟩
 
+/-- **A quotient is a square exactly when numerator and denominator have the same square class.**
+This is equality in the square-class group read on elements of `K` rather than on units. -/
+theorem isSquare_div_iff_squareClass_eq {x y : K} (hx : x ≠ 0) (hy : y ≠ 0) :
+    IsSquare (x / y) ↔ squareClass (Units.mk0 x hx) = squareClass (Units.mk0 y hy) := by
+  have h : Units.mk0 x hx * Units.mk0 y hy = Units.mk0 y hy ^ 2 * Units.mk0 (x / y) (by simp [*]) :=
+    Units.ext <| by simp [sq, mul_assoc, mul_div_cancel₀ x hy, mul_comm x]
+  rw [squareClass_eq_iff_isSquare_mul, ← squareClass_eq_zero_iff, h, squareClass_sq_mul,
+    squareClass_eq_zero_iff, ← Units.isSquare_coe_iff, Units.val_mk0]
+
 /-- A `ZMod 2`-linear combination of square classes is the class of the corresponding subset
 product (the subset where the coefficient is `1`). -/
 private theorem sum_smul_squareClass {ι : Type*} (S : Finset ι)
@@ -156,5 +169,23 @@ theorem linearIndependent_squareClass_iff {ι : Type*} (d : ι → Kˣ) :
         simp [g]
       rwa [sum_smul_squareClass, hS, squareClass_eq_zero_iff]
     · grind only
+
+/-- **Membership in a span of square classes.** The class of `u` lies in the `ZMod 2`-span of the
+classes of the `d j` with `j ∈ s` exactly when `u` times a finite subset product of those `d j` is a
+square. -/
+theorem squareClass_mem_span_image_iff {ι : Type*} {d : ι → Kˣ} {s : Set ι} {u : Kˣ} :
+    squareClass u ∈ Submodule.span (ZMod 2) ((fun j ↦ squareClass (d j)) '' s) ↔
+      ∃ T : Finset ι, ↑T ⊆ s ∧ IsSquare (u * ∏ j ∈ T, d j) := by
+  classical
+  constructor
+  · intro h
+    obtain ⟨c, hc, hsum⟩ := (Finsupp.mem_span_image_iff_linearCombination (ZMod 2)).1 h
+    refine ⟨c.support.filter (c · = 1), fun j hj ↦ (Finsupp.mem_supported _ c).1 hc
+      (Finset.mem_filter.1 hj).1, ?_⟩
+    rw [← squareClass_eq_iff_isSquare_mul, ← sum_smul_squareClass, ← hsum,
+      Finsupp.linearCombination_apply, Finsupp.sum]
+  · rintro ⟨T, hT, hsq⟩
+    rw [(squareClass_eq_iff_isSquare_mul _ _).2 hsq, squareClass_prod]
+    exact Submodule.sum_mem _ fun j hj ↦ Submodule.subset_span ⟨j, hT hj, rfl⟩
 
 end TauCeti

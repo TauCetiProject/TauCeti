@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.BigOperators.Expect
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+public import Mathlib.Algebra.Group.Subgroup.Actions
 public import Mathlib.Algebra.Group.Subgroup.Ker
 public import Mathlib.SetTheory.Cardinal.Finite
 -- Proof-only: `smulAddHom`, the `n • ·` homomorphism the zsmul case is read through.
@@ -43,6 +44,9 @@ and the reindexing results therefore take a point in the fiber as an argument.
 * `AddMonoidHom.subtypeFiberEquivKer` (and `MonoidHom.subtypeFiberEquivKer`): the fiber over an
   attained value, as a subtype, is equivalent to the kernel, translating by `-a` and its inverse
   by `a`.
+* `AddMonoidHom.apply_eq_apply_iff_exists_vadd_eq` (and
+  `MonoidHom.apply_eq_apply_iff_exists_smul_eq`): the fibers are the orbits of the kernel, acting
+  by translation.
 * `AddMonoidHom.card_fiber_eq_card_ker` (and `MonoidHom.card_fiber_eq_card_ker`): a nonempty
   fiber has as many elements as the kernel.
 * `AddMonoidHom.natCard_fiber_eq_ite` (and `MonoidHom.natCard_fiber_eq_ite`): the fiber over `b`
@@ -117,6 +121,18 @@ theorem MonoidHom.subtypeFiberEquivKer_symm_apply {G H : Type*} [Group G] [MulOn
     (f : G →* H) {b : H} {a : G} (ha : f a = b) (t : f.ker) :
     (((f.subtypeFiberEquivKer ha).symm t : {x : G // f x = b}) : G) = a * (t : G) := by
   simp [MonoidHom.subtypeFiberEquivKer]
+
+/-- **The fibers are the orbits of the kernel**, acting by left multiplication: `f x = f y`
+exactly when `y = k * x` for some `k` in the kernel. -/
+@[to_additive
+/-- **The fibers are the orbits of the kernel**, acting by left translation: `f x = f y`
+exactly when `y = k + x` for some `k` in the kernel. -/]
+theorem MonoidHom.apply_eq_apply_iff_exists_smul_eq {G H : Type*} [Group G] [MulOneClass H]
+    (f : G →* H) (x y : G) : f x = f y ↔ ∃ k : f.ker, k • x = y := by
+  refine ⟨fun h ↦ ⟨⟨y * x⁻¹, ?_⟩, ?_⟩, fun ⟨k, hk⟩ ↦ ?_⟩
+  · rw [MonoidHom.mem_ker, map_mul, ← h, ← map_mul, mul_inv_cancel, map_one]
+  · rw [Subgroup.mk_smul, smul_eq_mul, inv_mul_cancel_right]
+  · rw [← hk, Subgroup.smul_def, smul_eq_mul, map_mul, MonoidHom.mem_ker.1 k.property, one_mul]
 
 /-- **A nonempty fiber has as many elements as the kernel.** -/
 @[to_additive

@@ -19,6 +19,10 @@ Over a complete nontrivially normed field `𝕜`, finite dimensionality of `E` m
 `E ⊗[𝕜] F` are definite norms, and `TauCeti.ProjectiveTensor.toOperator 𝕜 E F` upgrades to a
 continuous linear equivalence `TauCeti.ProjectiveTensor.toOperatorEquiv`.
 
+When `E` and `F` are both finite-dimensional, the projective tensor product `E* ⊗ F` is the dual
+of `E ⊗ F*`: the pairing `⟨φ ⊗ w, v ⊗ ℓ⟩ = φ v * ℓ w` is a continuous linear equivalence
+(`TauCeti.ProjectiveTensor.dualTensorEquivDualTensorDual`).
+
 Bases `b` of `E` and `c` of `F` give the basis `b i ⊗ c j` of `ProjectiveTensor 𝕜 E F`
 (`TauCeti.ProjectiveTensor.basis`).
 
@@ -217,6 +221,42 @@ theorem toOperatorEquiv_tmul (f : StrongDual 𝕜 E) (y : F) :
   (toOperatorEquiv 𝕜 E F).symm_apply_eq.2 (toOperatorEquiv_tmul f y).symm
 
 end ToOperatorEquiv
+
+section DualTensorEquiv
+
+variable (𝕜 E F : Type*) [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
+  [NormedAddCommGroup E] [NormedSpace 𝕜 E] [FiniteDimensional 𝕜 E]
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F] [FiniteDimensional 𝕜 F]
+
+/-- **The dual of `E ⊗ F*` is `E* ⊗ F`.** For finite-dimensional normed spaces, `φ ⊗ w` pairs
+with `v ⊗ ℓ` to `φ v * ℓ w`
+(`TauCeti.ProjectiveTensor.dualTensorEquivDualTensorDual_tmul_tmul`). It is Mathlib's algebraic
+`TensorProduct.dualDistribEquiv`, `E* ⊗ F** ≃ (E ⊗ F*)*`, composed with the evaluation
+`F ≃ F**`, all of whose duals are continuous duals by finite-dimensionality. -/
+noncomputable def dualTensorEquivDualTensorDual :
+    ProjectiveTensor 𝕜 (StrongDual 𝕜 E) F ≃L[𝕜]
+      StrongDual 𝕜 (ProjectiveTensor 𝕜 E (StrongDual 𝕜 F)) :=
+  -- The projective tensor seminorms are norms here, so both sides are Hausdorff.
+  let := (inferInstance : NormedAddCommGroup (ProjectiveTensor 𝕜 (StrongDual 𝕜 E) F))
+  let := (inferInstance : NormedAddCommGroup (ProjectiveTensor 𝕜 E (StrongDual 𝕜 F)))
+  (linearEquiv 𝕜 _ _ ≪≫ₗ
+    _root_.TensorProduct.congr LinearMap.toContinuousLinearMap.symm
+      ((Module.evalEquiv 𝕜 F).trans
+        (LinearMap.toContinuousLinearMap (𝕜 := 𝕜) (E := F) (F' := 𝕜)).dualMap.symm) ≪≫ₗ
+    _root_.TensorProduct.dualDistribEquiv 𝕜 E (StrongDual 𝕜 F) ≪≫ₗ
+    (linearEquiv 𝕜 E (StrongDual 𝕜 F)).dualMap ≪≫ₗ
+    LinearMap.toContinuousLinearMap).toContinuousLinearEquiv
+
+variable {𝕜 E F}
+
+/-- The pairing of `φ ⊗ w` with `v ⊗ ℓ` is `φ v * ℓ w`. -/
+@[simp]
+theorem dualTensorEquivDualTensorDual_tmul_tmul (φ : StrongDual 𝕜 E) (w : F) (v : E)
+    (ℓ : StrongDual 𝕜 F) :
+    dualTensorEquivDualTensorDual 𝕜 E F (mk (φ ⊗ₜ w)) (mk (v ⊗ₜ ℓ)) = φ v * ℓ w := by
+  simp [dualTensorEquivDualTensorDual, mul_comm]
+
+end DualTensorEquiv
 
 end ProjectiveTensor
 

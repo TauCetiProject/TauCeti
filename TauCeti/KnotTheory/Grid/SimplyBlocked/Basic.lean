@@ -660,6 +660,16 @@ theorem simplyBlockedCoefficient_eq_sum (i : Fin n) (x y : GridState n) :
       exact hri (Finset.mem_filter.mpr ⟨hr, hi⟩)
     exact G.killCompl_OMonomial_eq_zero_of_mem R hi
 
+/-- Setting `V_i = 0` in a coefficient of `GC⁻` gives the simply blocked coefficient.
+
+Not a `simp` lemma: `TauCeti.simplyBlockedRingHom_apply` rewrites the left-hand side to the
+`MvPolynomial.killCompl` form, which is `TauCeti.GridDiagram.simplyBlockedCoefficient` by
+definition. -/
+theorem simplyBlockedRingHom_unblockedCoefficient (i : Fin n) (x y : GridState n) :
+    simplyBlockedRingHom R i (G.unblockedCoefficient R x y) =
+      G.simplyBlockedCoefficient R i x y := by
+  rw [simplyBlockedRingHom_apply, simplyBlockedCoefficient]
+
 /-- The simply blocked map has no diagonal matrix coefficient. -/
 @[simp]
 theorem simplyBlockedCoefficient_self (i : Fin n) (x : GridState n) :

@@ -19,8 +19,12 @@ canonical additive character of `F` to that of `E` (`TauCeti.FiniteField.liftTra
 
 Lifting is compatible with the group structure of the characters and with shifts, and it is
 transitive in a tower of finite free extensions, by the transitivity of the trace
-(`Algebra.trace_trace`). For a finite separable extension of fields the trace is surjective
-(`Algebra.trace_surjective`), so lifting is injective and preserves primitivity.
+(`Algebra.trace_trace`). On the image of `F` in a free extension of rank `n`, the trace is
+multiplication by `n` (`Algebra.trace_algebraMap`), so the lift restricts to `ψⁿ`: for an
+extension `𝔽_{q^n}/𝔽_q` the canonical character of `𝔽_{q^n}` restricts to the `n`-th power of
+that of `𝔽_q`, which is trivial exactly when the characteristic divides `n`. For a finite
+separable extension of fields the trace is surjective (`Algebra.trace_surjective`), so lifting is
+injective and preserves primitivity.
 
 ## Main definitions
 
@@ -31,6 +35,8 @@ transitive in a tower of finite free extensions, by the transitivity of the trac
 * `AddChar.liftTrace_mulShift`: the lift of the shift of `ψ` by `a ∈ F` is the shift of the lift
   by the image of `a` in `E`.
 * `AddChar.liftTrace_liftTrace`: lifting is transitive in a tower `F ⊆ E ⊆ K`.
+* `AddChar.liftTrace_algebraMap`: for a free extension of rank `n`, the lift restricts to `F` as
+  the `n`-th power `ψⁿ`.
 * `AddChar.liftTrace_injective`: for a finite separable extension of fields, lifting is injective.
 * `AddChar.IsPrimitive.liftTrace`: for a finite separable extension of fields, the lift of a
   primitive character is primitive.
@@ -99,6 +105,13 @@ theorem liftTrace_liftTrace (K : Type*) [CommRing K] [Algebra F K] [Algebra E K]
     (ψ.liftTrace E).liftTrace K = ψ.liftTrace K := by
   ext x
   simp only [liftTrace_apply, Algebra.trace_trace]
+
+/-- On the image of `F`, the lift of `ψ` to a free extension `E` of rank `n` is `ψⁿ`, as
+`Tr_{E/F}(a) = n a` for `a ∈ F`. In particular the restriction of the lift to `F` is trivial when
+`n` kills `F`. -/
+theorem liftTrace_algebraMap [StrongRankCondition F] [Module.Free F E] (ψ : AddChar F R) (a : F) :
+    ψ.liftTrace E (algebraMap F E a) = ψ a ^ Module.finrank F E := by
+  rw [liftTrace_apply, Algebra.trace_algebraMap, map_nsmul_eq_pow]
 
 end CommRing
 

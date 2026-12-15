@@ -95,7 +95,7 @@ slice of the big fppf site of `S` over `T`, transported to the big fppf site of 
 `Over.iteratedSliceEquiv`, is the sheaf of points of the base change `G_T = G ×_S T`: over a
 scheme `W` over `T`, a morphism `W ⟶ G` over `S` is a morphism `W ⟶ G_T` over `T`. -/
 noncomputable def uliftYonedaGrpOverIso :
-    (T.iteratedSliceEquiv.inverse.sheafPushforwardContinuous GrpCat.{max u w}
+    (T.iteratedSliceBackward.sheafPushforwardContinuous GrpCat.{max u w}
         (Scheme.fppfTopology.over T.left) ((Scheme.fppfTopology.over S).over T)).obj
           (((Scheme.fppfTopology.over S).uliftYonedaGrp.{w}.obj G).over T) ≅
       (Scheme.fppfTopology.over T.left).uliftYonedaGrp.{w}.obj
@@ -212,7 +212,6 @@ private lemma uliftYonedaGrpOverIso_inv_uliftYonedaGrpOverMapIso_inv (W : (Over 
     ext
     -- Both sides reduce to the identity of `W.left`, the second through `Over.mapComp`.
     simp
-    rfl
   -- The remaining sides are restrictions of the same section of the sheaf of points of `G`, by
   -- definition of the restriction maps of `h_G.over T` and of `sheafPushforwardContinuousIso`.
   refine (hα _).trans ?_

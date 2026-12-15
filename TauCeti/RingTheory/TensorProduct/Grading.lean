@@ -9,9 +9,11 @@ public import Mathlib.Algebra.Algebra.Operations
 public import Mathlib.Algebra.Group.Subgroup.ZPowers.Basic
 public import Mathlib.GroupTheory.Subgroup.Center
 public import Mathlib.RingTheory.TensorProduct.Basic
+public import Mathlib.RingTheory.TensorProduct.Free
 public import TauCeti.Algebra.Homology.DG.Ungraded
 public import TauCeti.Algebra.Matrix.Grading
 public import TauCeti.LinearAlgebra.TensorProduct.Submodule
+import TauCeti.LinearAlgebra.Multilinear.Span
 
 /-!
 # Tensor products of algebras graded by groups with distinguished elements
@@ -47,21 +49,32 @@ trivially.
   homogeneous matrices over `A` and `B` is homogeneous of the product degree, for gradings of its
   rows and columns paired equivariantly into a `G_A × G_B`-set
   (`TauCeti.kroneckerTMul_mem_homogeneousMatrices`).
+* **Tensor products with modules.** Gradings `Bg` of `B` over `G_B` and `Mg` of a module `M` over
+  a set `S`, with a map `ρ : S → G_B → W`, grade `B ⊗ M` by `W`, the pure tensor `b ⊗ m` with
+  `b ∈ Bg h` and `m ∈ Mg s` having degree `ρ s h` (`TauCeti.lTensorGradedPart`). When `M` is
+  graded by the spans of the vectors of a basis `(e_x)`, the coordinate at `e_x`, in the basis
+  `1 ⊗ e_x` of `B ⊗ M` over `B`, of an element of degree `w` lies in the sum of the parts `Bg h`
+  with `ρ (gr_M x) h = w` (`TauCeti.basis_repr_mem_of_mem_lTensorGradedPart`).
 
 ## Main definitions
 
 * `TauCeti.tensorGradedPart Ag Bg l_A l_B`: the grading of `A ⊗ B` by `G_A × G_B` in which
   `(l_A, 1)` and `(1, l_B)` are identified.
+* `TauCeti.lTensorGradedPart Bg Mg ρ`: the grading of `B ⊗ M` induced by gradings of `B` and `M`.
 
 ## Main results
 
 * `TauCeti.tensorGradedPart_eq_of_mul_inv_mem_zpowers`: the parts are constant on the classes of
   `G_A ×_λ G_B`.
+* `MultilinearMap.map_mem_of_mem_tensorGradedPart`: a multilinear map on inputs of given degrees is
+  controlled by its values on pure tensors of homogeneous elements.
 * `TauCeti.mul_mem_tensorGradedPart`: the grading is multiplicative.
 * `TauCeti.ungradedTensorDifferential_mem_tensorGradedPart`: `d_A ⊗ 1 + 1 ⊗ d_B` has degree
   `(l_A, 1)`.
 * `TauCeti.kroneckerTMul_mem_homogeneousMatrices`: degrees of Kronecker products of homogeneous
   matrices.
+* `TauCeti.basis_repr_mem_of_mem_lTensorGradedPart`: the coordinates of homogeneous elements of
+  `B ⊗ M` in a homogeneous basis of `M`.
 
 ## References
 
@@ -253,4 +266,101 @@ theorem ungradedTensorDifferential_mem_tensorGradedPart {dA : A →ₗ[R] A} {dB
 
 end Differential
 
+section LTensor
+
+variable {R B M : Type*} [CommSemiring R] [AddCommMonoid B] [Module R B] [AddCommMonoid M]
+  [Module R M] {S GB W : Type*}
+
+/-- The part of degree `w` of the grading of `B ⊗ M` induced by a grading `Bg` of `B` over `G_B`, a
+grading `Mg` of `M` over `S` and a map `ρ : S → G_B → W`: the span of the pure tensors `b ⊗ m` with
+`b ∈ Bg h`, `m ∈ Mg s` and `ρ s h = w`. -/
+def lTensorGradedPart (Bg : GB → Submodule R B) (Mg : S → Submodule R M) (ρ : S → GB → W)
+    (w : W) : Submodule R (B ⊗[R] M) :=
+  ⨆ p : {p : S × GB // ρ p.1 p.2 = w},
+    Submodule.map₂ (TensorProduct.mk R B M) (Bg p.val.2) (Mg p.val.1)
+
+variable {Bg : GB → Submodule R B} {Mg : S → Submodule R M} {ρ : S → GB → W}
+
+theorem lTensorGradedPart_def (w : W) :
+    lTensorGradedPart Bg Mg ρ w =
+      ⨆ p : {p : S × GB // ρ p.1 p.2 = w},
+        Submodule.map₂ (TensorProduct.mk R B M) (Bg p.val.2) (Mg p.val.1) :=
+  (rfl)
+
+/-- A pure tensor `b ⊗ m` with `b ∈ Bg h` and `m ∈ Mg s` has degree `ρ s h`. -/
+theorem tmul_mem_lTensorGradedPart {s : S} {h : GB} {b : B} {m : M} (hb : b ∈ Bg h)
+    (hm : m ∈ Mg s) : b ⊗ₜ[R] m ∈ lTensorGradedPart Bg Mg ρ (ρ s h) :=
+  Submodule.mem_iSup_of_mem ⟨(s, h), rfl⟩ (Submodule.apply_mem_map₂ _ hb hm)
+
+/-- A submodule contains the part of degree `w` exactly when it contains the pure tensors spanning
+it. -/
+theorem lTensorGradedPart_le_iff {w : W} {p : Submodule R (B ⊗[R] M)} :
+    lTensorGradedPart Bg Mg ρ w ≤ p ↔
+      ∀ s h, ρ s h = w → ∀ b ∈ Bg h, ∀ m ∈ Mg s, b ⊗ₜ[R] m ∈ p := by
+  simp only [lTensorGradedPart_def, iSup_le_iff, Submodule.map₂_le, TensorProduct.mk_apply,
+    Subtype.forall, Prod.forall]
+
+end LTensor
+
+section LTensorBasis
+
+variable {R B M : Type*} [CommSemiring R] [Semiring B] [Algebra R B] [AddCommMonoid M]
+  [Module R M] {S GB W : Type*} {Bg : GB → Submodule R B}
+
+/-- **Coordinates of homogeneous elements of `B ⊗ M`.** Let `M` have a basis `(e_x)` and be graded
+by the spans of the basis vectors of each degree, `e_x` having degree `gr_M x`. Then the
+coordinate at `e_x`, in the basis `1 ⊗ e_x` of `B ⊗ M` over `B`, of an element of degree `w` lies
+in the sum of the parts `Bg h` with `ρ (gr_M x) h = w`. -/
+theorem basis_repr_mem_of_mem_lTensorGradedPart {X : Type*} {bM : Module.Basis X R M}
+    {grM : X → S} {ρ : S → GB → W} {w : W} {y : B ⊗[R] M}
+    (hy : y ∈ lTensorGradedPart Bg (fun s ↦ Submodule.span R (bM '' (grM ⁻¹' {s}))) ρ w)
+    (x : X) :
+    (Algebra.TensorProduct.basis B bM).repr y x ∈ ⨆ h : {h : GB // ρ (grM x) h = w}, Bg h := by
+  refine Submodule.mem_comap.mp ((lTensorGradedPart_le_iff (p := Submodule.comap
+    (((Algebra.TensorProduct.basis B bM).coord x).restrictScalars R) _)).2
+    (fun s h hsh b hb m hm ↦ ?_) hy)
+  simp only [Submodule.mem_comap, LinearMap.restrictScalars_apply, Module.Basis.coord_apply,
+    Algebra.TensorProduct.basis_repr_tmul, Finsupp.smul_apply, Finsupp.mapRange_apply,
+    smul_eq_mul]
+  by_cases hs : grM x = s
+  · subst hs
+    refine Submodule.mem_iSup_of_mem ⟨h, hsh⟩ ?_
+    rw [← Algebra.commutes, ← Algebra.smul_def]
+    exact Submodule.smul_mem _ _ hb
+  · -- The coordinates of `m` vanish away from the basis vectors of degree `s`.
+    rw [Finsupp.notMem_support_iff.mp fun hmem ↦ hs ((bM.mem_span_image.mp hm) hmem), map_zero,
+      mul_zero]
+    exact zero_mem _
+
+end LTensorBasis
+
 end TauCeti
+
+open TauCeti
+
+/-- **Multilinear expressions in inputs of given degrees in `A ⊗ B`.** A multilinear map `f`
+sends inputs `x i` of degrees `g i` for `TauCeti.tensorGradedPart Ag Bg l_A l_B` into a submodule
+`p` as soon as it sends there every family of pure tensors `a i ⊗ b i` with
+`a i ∈ Ag (l_A ^ m i * (g i).1)` and `b i ∈ Bg (l_B ^ (-m i) * (g i).2)`. -/
+theorem MultilinearMap.map_mem_of_mem_tensorGradedPart {R A B N : Type*} [CommSemiring R]
+    [AddCommMonoid A] [Module R A] [AddCommMonoid B] [Module R B] [AddCommMonoid N] [Module R N]
+    {GA GB : Type*} [Group GA] [Group GB] {Ag : GA → Submodule R A} {Bg : GB → Submodule R B}
+    {lA : GA} {lB : GB} {ι : Type*} [Finite ι]
+    (f : MultilinearMap (RingHom.id R) (fun _ : ι ↦ A ⊗[R] B) N) {p : Submodule R N}
+    {g : ι → GA × GB}
+    (h : ∀ (m : ι → ℤ) (a : ι → A) (b : ι → B), (∀ i, a i ∈ Ag (lA ^ m i * (g i).1)) →
+      (∀ i, b i ∈ Bg (lB ^ (-m i) * (g i).2)) → f (fun i ↦ a i ⊗ₜ[R] b i) ∈ p)
+    {x : ι → A ⊗[R] B} (hx : ∀ i, x i ∈ tensorGradedPart Ag Bg lA lB (g i)) : f x ∈ p := by
+  -- The parts of `A ⊗ B` are spanned by pure tensors of homogeneous elements; by multilinearity it
+  -- suffices to treat inputs which are such pure tensors.
+  let D (i : ι) : Set (A ⊗[R] B) := {y | ∃ (m : ℤ) (a : A) (b : B),
+    a ∈ Ag (lA ^ m * (g i).1) ∧ b ∈ Bg (lB ^ (-m) * (g i).2) ∧ a ⊗ₜ[R] b = y}
+  have hspan (i : ι) : x i ∈ Submodule.span R (D i) :=
+    (tensorGradedPart_le_iff (p := Submodule.span R (D i))).2
+      (fun m a ha b hb ↦ Submodule.subset_span ⟨m, a, b, ha, hb, rfl⟩) (hx i)
+  refine Submodule.span_le.mpr ?_ (f.map_mem_span_image_pi D hspan)
+  rintro _ ⟨y, hy, rfl⟩
+  simp only [Set.mem_pi, Set.mem_univ, true_implies, D, Set.mem_ofPred_eq] at hy
+  choose m a b ha hb hy using hy
+  obtain rfl : y = fun i ↦ a i ⊗ₜ[R] b i := funext fun i ↦ (hy i).symm
+  exact h m a b ha hb

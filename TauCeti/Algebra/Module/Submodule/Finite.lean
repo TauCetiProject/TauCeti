@@ -32,6 +32,7 @@ scalar-restriction version of Mathlib's `Module.Finite.of_submodule_quotient`.
 Finitely generated submodules can be lifted and split: one inside the range of a linear map is
 the image of a finitely generated submodule, one inside `B ⊔ C` lies in `B ⊔ C'` for a finitely
 generated `C' ≤ C`, and one inside `I • N` lies in `I • W` for a finitely generated `W ≤ N`.
+One below the supremum of a directed family of submodules lies below a single member.
 
 ## Main declarations
 
@@ -47,6 +48,8 @@ generated `C' ≤ C`, and one inside `I • N` lies in `I • W` for a finitely 
 * `Submodule.FG.exists_fg_map_eq_of_le_range`, `Submodule.FG.exists_fg_le_sup`,
   `Submodule.FG.exists_fg_le_smul`: a finitely generated submodule of a range, a supremum or an
   ideal multiple is controlled by a finitely generated submodule of the relevant piece.
+* `Submodule.FG.exists_le_of_le_iSup`: a finitely generated submodule below a directed supremum
+  lies below one member.
 * `TauCeti.instModuleFiniteToAddSubgroup`: a finitely generated `ℤ`-submodule stays finitely
   generated when read as an additive subgroup.
 -/
@@ -160,6 +163,16 @@ theorem FG.exists_fg_le_sup {A B C : Submodule R M} (hA : A.FG) (h : A ≤ B ⊔
     exact ⟨C₁ ⊔ C₂, hC₁.sup hC₂, sup_le hC₁C hC₂C,
       sup_le (hA₁.trans (sup_le_sup_left le_sup_left _))
         (hA₂.trans (sup_le_sup_left le_sup_right _))⟩
+
+/-- A finitely generated submodule below the supremum of a nonempty directed family of submodules
+lies below one member of the family: it is a compact element of the lattice of submodules. -/
+theorem FG.exists_le_of_le_iSup {ι : Type*} [Nonempty ι] {N : ι → Submodule R M}
+    (hN : Directed (· ≤ ·) N) {A : Submodule R M} (hA : A.FG) (h : A ≤ ⨆ i, N i) :
+    ∃ i, A ≤ N i := by
+  obtain ⟨_, ⟨i, rfl⟩, hi⟩ := (isCompactElement_iff_le_of_directed_sSup_le _).1
+    ((fg_iff_compact A).1 hA) (Set.range N) (Set.range_nonempty N) hN.directedOn_range
+    (by rwa [sSup_range])
+  exact ⟨i, hi⟩
 
 end Semiring
 

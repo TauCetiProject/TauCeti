@@ -19,24 +19,32 @@ matrix `A`, the degree matrix `D` and the Laplacian `L = D - A` are sums over th
 
 * `uᵀ A u = 2 ∑_{xy ∈ E} u_x u_y` over a commutative semiring,
 * `uᵀ D u = ∑_{xy ∈ E} (u_x² + u_y²)` over a semiring,
-* `uᵀ L u = ∑_{xy ∈ E} (u_x - u_y)²` over a ring.
+* `uᵀ L w = ∑_{xy ∈ E} (u_x - u_y) (w_x - w_y)` and `uᵀ L u = ∑_{xy ∈ E} (u_x - u_y)²` over a
+  ring.
 
 Each edge is counted once. Mathlib's `SimpleGraph.lapMatrix_toLinearMap₂'` gives the Laplacian
 form over a field of characteristic zero as half of a double sum over the ordered adjacent pairs;
 the form here holds over every ring. At the indicator vector of a vertex set `S` the Laplacian
-form counts the edges from `S` to its complement.
+form counts the edges from `S` to its complement. At an entrywise product `a ψ` over a commutative
+ring the Laplacian form is `∑_v a_v² ψ_v (L ψ)_v + ∑_{xy ∈ E} (a_x - a_y)² ψ_x ψ_y`; for an
+eigenvector `ψ` the second sum is the deviation of the form from the eigenvalue, the remainder
+in the proofs of the discrete nodal domain theorems of Davies, Leydold and Stadler.
 
 ## Main results
 
 * `SimpleGraph.dotProduct_mulVec_adjMatrix_self`: the quadratic form of `A`.
 * `SimpleGraph.dotProduct_mulVec_degMatrix_self`: the quadratic form of `D`.
+* `SimpleGraph.dotProduct_mulVec_lapMatrix`: the bilinear form of `L`.
 * `SimpleGraph.dotProduct_mulVec_lapMatrix_self`: the quadratic form of `L`.
+* `SimpleGraph.mul_dotProduct_mulVec_lapMatrix_mul`: the quadratic form of `L` at a product.
 * `SimpleGraph.dotProduct_mulVec_lapMatrix_indicator`: the quadratic form of `L` at the
   indicator vector of `S` is the number of edges from `S` to its complement.
 
 ## References
 
 * A. E. Brouwer and W. H. Haemers, *Spectra of Graphs*, Springer Universitext (2012), §1.1.
+* E. B. Davies, J. Leydold and P. F. Stadler, *Discrete nodal domain theorems*, Linear Algebra
+  Appl. 336 (2001), 51–60, Lemma 1 (the form at a product).
 -/
 
 public section
@@ -67,15 +75,43 @@ theorem dotProduct_mulVec_degMatrix_self {R : Type*} [Semiring R] (u : V → R) 
   refine sum_congr rfl fun j _ ↦ ?_
   split_ifs <;> simp [sq]
 
+/-- The bilinear form of the Laplacian: `uᵀ L w = ∑_{xy ∈ E} (u_x - u_y) (w_x - w_y)`. -/
+theorem dotProduct_mulVec_lapMatrix {R : Type*} [Ring R] (u w : V → R) :
+    u ⬝ᵥ (G.lapMatrix R *ᵥ w) =
+      ∑ e ∈ G.edgeFinset, Sym2.lift ⟨fun x y ↦ (u x - u y) * (w x - w y),
+        fun _ _ ↦ by dsimp only; noncomm_ring⟩ e := by
+  -- Row `x` of `L w` sums `w x - w y` over the neighbours `y` of `x`; each edge `xy` then
+  -- collects `u x (w x - w y) + u y (w y - w x)`.
+  calc u ⬝ᵥ (G.lapMatrix R *ᵥ w)
+      = ∑ x, ∑ y, if G.Adj x y then u x * (w x - w y) else 0 := by
+        simp only [dotProduct, lapMatrix_mulVec_apply', mul_sum, neighborFinset_eq_filter,
+          sum_filter, mul_ite, mul_zero]
+    _ = _ := by
+        rw [sum_sum_ite_adj_eq_sum_edgeFinset]
+        refine sum_congr rfl fun e _ ↦ ?_
+        induction e using Sym2.ind with | _ x y => simp only [Sym2.lift_mk]; noncomm_ring
+
 /-- The quadratic form of the Laplacian: `uᵀ L u = ∑_{xy ∈ E} (u_x - u_y)²`. -/
 theorem dotProduct_mulVec_lapMatrix_self {R : Type*} [Ring R] (u : V → R) :
     u ⬝ᵥ (G.lapMatrix R *ᵥ u) =
       ∑ e ∈ G.edgeFinset, Sym2.lift ⟨fun x y ↦ (u x - u y) ^ 2,
         fun _ _ ↦ by dsimp only; rw [← neg_sub, neg_sq]⟩ e := by
-  rw [lapMatrix, sub_mulVec, dotProduct_sub, dotProduct_mulVec_degMatrix_self,
-    dotProduct_mulVec_adjMatrix, sum_sum_ite_adj_eq_sum_edgeFinset, ← sum_sub_distrib]
+  rw [dotProduct_mulVec_lapMatrix]
   refine sum_congr rfl fun e _ ↦ ?_
-  induction e using Sym2.ind with | _ x y => simp only [Sym2.lift_mk]; noncomm_ring
+  induction e using Sym2.ind with | _ x y => simp only [Sym2.lift_mk, sq]
+
+/-- **The Laplacian form of a product.** For vectors `a` and `ψ` over a commutative ring, the
+Laplacian form at their entrywise product `a ψ` is the form `∑_v a_v² ψ_v (L ψ)_v` plus
+`∑_{xy ∈ E} (a_x - a_y)² ψ_x ψ_y`. When `L ψ = θ ψ` the first term is `θ ∑_v (a_v ψ_v)²`, so the
+second is the difference between the form at `a ψ` and `θ` times its squared norm. -/
+theorem mul_dotProduct_mulVec_lapMatrix_mul {R : Type*} [CommRing R] (a ψ : V → R) :
+    (a * ψ) ⬝ᵥ (G.lapMatrix R *ᵥ (a * ψ)) =
+      (a * a * ψ) ⬝ᵥ (G.lapMatrix R *ᵥ ψ) +
+        ∑ e ∈ G.edgeFinset, Sym2.lift ⟨fun x y ↦ (a x - a y) ^ 2 * (ψ x * ψ y),
+          fun _ _ ↦ by dsimp only; ring⟩ e := by
+  rw [dotProduct_mulVec_lapMatrix, dotProduct_mulVec_lapMatrix, ← sum_add_distrib]
+  refine sum_congr rfl fun e _ ↦ ?_
+  induction e using Sym2.ind with | _ x y => simp only [Sym2.lift_mk, Pi.mul_apply]; ring
 
 /-- **The Laplacian quadratic form counts a cut.** Over any ring, the quadratic form of the
 Laplacian at the indicator vector of a vertex set `S` is the number of edges from `S` to its

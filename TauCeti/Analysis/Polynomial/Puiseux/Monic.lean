@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Polynomial.Puiseux.Branches
 public import TauCeti.Analysis.Polynomial.Puiseux.Extension
 public import TauCeti.Analysis.Polynomial.Puiseux.RootDifference.Global
+import Mathlib.Analysis.Convex.Contractible
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 
 /-!
@@ -21,11 +22,14 @@ dimensional complex normed space, in particular a polydisc.
 
 `exists_analyticOnNhd_prod_X_sub_C_powerSubstitution_ball` gives the full-disc splitting
 under the weaker assumption of separability off the hyperplane, for any nonzero multiple
-of `d!` and any substituted radius that fits. The discriminant form of the result is
-`exists_analyticOnNhd_prod_X_sub_C_of_discr_eq_pow_mul`; it chooses a positive substituted
-radius and also gives a global power-times-unit form of every difference of distinct
-root labels. Each difference has one parameter-independent natural exponent and one analytic
-unit nowhere zero on the full product, including the hyperplane. The degree-zero case is included.
+of `d!` and any substituted radius that fits. Its version without parameters,
+`exists_analyticOnNhd_prod_X_sub_C_add_pow`, splits a monic family on a disc around a point `c`
+after the substitution `y = c + ζ ^ n`. The
+discriminant form of the result is `exists_analyticOnNhd_prod_X_sub_C_of_discr_eq_pow_mul`;
+it chooses a positive substituted radius and also gives a global power-times-unit form of
+every difference of distinct root labels. Each difference has one parameter-independent
+natural exponent and one analytic unit nowhere zero on the full product, including the
+hyperplane. The degree-zero case is included.
 
 The splitting uses the punctured root covering and monodromy theorem
 `exists_analyticOnNhd_eq_prod_X_sub_C_powerSubstitution`, followed by the joint analytic
@@ -141,5 +145,40 @@ theorem exists_analyticOnNhd_prod_X_sub_C_of_discr_eq_pow_mul
     (fun b hb ↦ by
       simpa only [Q, Function.comp_apply, sub_zero, ← pow_mul] using hdiscr _ (hQmem hb)) hij
   exact ⟨m, v, hv, hv0, by simpa only [sub_zero] using heq⟩
+
+/-- **Analytic root branches through a collision.** Let `F y` be monic polynomials of degree `d`
+for `y` in the disc `ball c R`, with lower coefficients analytic on the disc and separable except
+possibly at the centre `c`. After the substitution `y = c + ζ ^ n`, with `d ! ∣ n` and the disc
+`ball 0 R'` mapped into `ball c R`, the family splits on the whole disc `ball 0 R'` into `d`
+linear factors `X - u_i(ζ)` with analytic roots `u_i`, pairwise distinct for `ζ ≠ 0`. For families
+with a constant number of distinct roots off the centre, continuous root functions with
+multiplicities are given by
+`TauCeti.Polynomial.exists_continuousOn_roots_add_pow_eq_sum_nsmul`. -/
+theorem exists_analyticOnNhd_prod_X_sub_C_add_pow {F : ℂ → ℂ[X]} {c : ℂ}
+    (hF : ∀ i < d, AnalyticOnNhd ℂ (fun y ↦ (F y).coeff i) (ball c R))
+    (hmonic : ∀ y ∈ ball c R, (F y).Monic) (hdeg : ∀ y ∈ ball c R, (F y).natDegree = d)
+    (hsep : ∀ y ∈ ball c R, y ≠ c → (F y).Separable) (hn : n ≠ 0) (hR : R' ^ n ≤ R)
+    (hdvd : d.factorial ∣ n) :
+    ∃ u : Fin d → ℂ → ℂ, (∀ i, AnalyticOnNhd ℂ (u i) (ball 0 R')) ∧
+      (∀ ζ ∈ ball (0 : ℂ) R', F (c + ζ ^ n) = ∏ i, (X - C (u i ζ))) ∧
+      ∀ ζ ∈ ball (0 : ℂ) R', ζ ≠ 0 → Injective fun i ↦ u i ζ := by
+  -- Apply the parametric version with the trivial parameter domain `univ : Set ℂ`.
+  have : ContractibleSpace (univ : Set ℂ) := convex_univ.contractibleSpace univ_nonempty
+  have hshift (x : ℂ) (hx : x ∈ ball (0 : ℂ) R) : c + x ∈ ball c R := by
+    simpa [mem_ball, dist_eq_norm] using hx
+  have hco (i : ℕ) (hi : i < d) : AnalyticOnNhd ℂ (fun b : ℂ × ℂ ↦ (F (c + b.2)).coeff i)
+      (univ ×ˢ ball 0 R) := fun b hb ↦
+    (hF i hi _ (hshift b.2 hb.2)).comp (f := fun b : ℂ × ℂ ↦ c + b.2)
+      (analyticAt_const.add analyticAt_snd)
+  obtain ⟨u, hu, hfac, hinj⟩ := exists_analyticOnNhd_prod_X_sub_C_powerSubstitution_ball
+    (U := univ) (F := fun b ↦ F (c + b.2)) isOpen_univ
+    (fun i hi ↦ (hco i hi).mono (prod_mono subset_rfl sdiff_subset))
+    (fun i hi ↦ (hco i hi).continuousOn) (fun b hb ↦ hmonic _ (hshift b.2 hb.2))
+    (fun b hb ↦ hdeg _ (hshift b.2 hb.2))
+    (fun b hb ↦ hsep _ (hshift b.2 hb.2.1) fun h ↦ hb.2.2 (by simpa using h)) hn hR hdvd
+  exact ⟨fun i ζ ↦ u i (0, ζ),
+    fun i ζ hζ ↦ (hu i (0, ζ) ⟨mem_univ _, hζ⟩).comp (analyticAt_const.prod analyticAt_id),
+    fun ζ hζ ↦ hfac (0, ζ) ⟨mem_univ _, hζ⟩,
+    fun ζ hζ hζ0 ↦ hinj (0, ζ) ⟨mem_univ _, hζ, hζ0⟩⟩
 
 end TauCeti.Polynomial

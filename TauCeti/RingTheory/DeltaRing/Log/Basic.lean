@@ -465,9 +465,9 @@ theorem wittSection_eq_teichmuller_mul_wittLog (D : DeltaLogStructure p α) (m :
 
 /-- The ghost component of index one of `w_log` is the correction factor `1 + p * δ_log`. -/
 @[simp]
-theorem ghostComponentOne_wittLog (D : DeltaLogStructure p α) (m : M) :
-    ghostComponentOne (D.wittLog m) = D.correction m := by
-  simp [ghostComponentOne_apply]
+theorem ghostComponent_one_wittLog (D : DeltaLogStructure p α) (m : M) :
+    ghostComponent 1 (D.wittLog m) = D.correction m := by
+  simp [ghostComponent_one]
 
 /-- `δ_log`-structures on `α` are equivalent to monoid homomorphisms `w_log : M →* W₂(A)` with
 zeroth coordinate `1` and `w (α m) = [α m] * w_log m` for the Witt section `w` of the

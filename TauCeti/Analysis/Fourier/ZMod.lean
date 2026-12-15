@@ -8,11 +8,22 @@ module
 public import Mathlib.Analysis.Fourier.ZMod
 public import Mathlib.Analysis.Fourier.AddCircle
 public import Mathlib.Analysis.SpecialFunctions.Complex.CircleAddChar
+public import Mathlib.Topology.Algebra.InfiniteSum.DiscreteConvolution
 import TauCeti.Analysis.SpecialFunctions.Complex.CircleAddChar
 import TauCeti.Data.ZMod.Count
+import TauCeti.Topology.Algebra.InfiniteSum.DiscreteConvolution
 
 /-!
-# The discrete Fourier transform on `ZMod N`: bounds, reductions and integrality
+# The discrete Fourier transform on `ZMod N`: Parseval, convolution, bounds and reductions
+
+The unnormalized transform `𝓕 Φ k = ∑ⱼ e(-j k / N) Φ j` satisfies Parseval's identity
+`∑ₖ ⟪𝓕 Φ k, 𝓕 Ψ k⟫ = N ∑ⱼ ⟪Φ j, Ψ j⟫`, the factor `N` reflecting the normalization, and it turns
+the cyclic convolution `(Φ ⋆ Ψ) x = ∑ₐ Φ a Ψ (x - a)` into the pointwise product. These are the
+basic identities of discrete Fourier analysis on the cyclic group. They are stated for Mathlib's
+`ZMod.dft` and Mathlib's discrete convolution, with vector values. For scalar values, the finite
+Fourier transform on the dual of a module, `AddChar.fourierTransform`, has its own convolution
+identity `AddChar.fourierTransform_convolution`, and `AddChar.fourierTransform_stdAddChar_mul`
+compares it with `ZMod.dft` up to `k ↦ -k`.
 
 For `v ∣ N`, a function `f` on `ZMod v` pulls back to `ZMod N` along the reduction
 `j ↦ (j.val : ZMod v)`. Its discrete Fourier transform modulo `N` is supported on the multiples
@@ -30,6 +41,14 @@ function with values in a subring `R ⊆ ℂ` containing them again has its valu
 
 ## Main results
 
+* `ZMod.dft_comp_linearMap`: applying a complex-linear map to a signal commutes with its DFT.
+* `ZMod.sum_inner_dft_dft`: **Parseval's identity** `∑ₖ ⟪𝓕 Φ k, 𝓕 Ψ k⟫ = N ∑ⱼ ⟪Φ j, Ψ j⟫` for
+  functions with values in a complex inner product space, and `ZMod.sum_norm_sq_dft`, its form
+  `∑ₖ ‖𝓕 Φ k‖ ^ 2 = N ∑ⱼ ‖Φ j‖ ^ 2`.
+* `ZMod.dft_addConvolution`: **the cyclic convolution theorem** for the discrete convolution
+  through a bilinear map `L`, `𝓕 (Φ ⋆₊[L] Ψ) k = L (𝓕 Φ k) (𝓕 Ψ k)`, and
+  `ZMod.dft_addRingConvolution`, its form `𝓕 (Φ ⋆ᵣ₊ Ψ) = 𝓕 Φ * 𝓕 Ψ` for functions with values in
+  a `ℂ`-algebra, such as `ℂ` itself.
 * `DirichletCharacter.IsPrimitive.invDFT_apply` evaluates the normalized inverse transform
   by Mathlib’s primitive Gauss-sum formula.
 * `ZMod.norm_invDFT_le_of_forall_norm_le`: a pointwise bound on a function also bounds every
@@ -39,16 +58,40 @@ function with values in a subring `R ⊆ ℂ` containing them again has its valu
   `[0, 1]`.
 * `ZMod.stdAddChar_mul_intCast`: the same identity read from the character,
   `stdAddChar (j * n) = e(n * (j.val / N))` with `e = Real.fourierChar`.
+* `ZMod.fourier_mul_val_div_eq_stdAddChar`: the same identity on `AddCircle T` at the node
+  `T * j.val / N`.
+* `ZMod.sum_inv_mul_stdAddChar_mul`: the averaged orthogonality of the characters, which keeps
+  exactly the terms with `l ≡ k (mod N)`.
 * `ZMod.dft_comp_natCast_val`: the transform of a function of the reduction modulo `v ∣ N`.
 * `ZMod.dft_apply_mem`: the transform of an `R`-valued function is `R`-valued when `R` contains
   the `N`-th roots of unity.
 * `ZMod.map_dft_of_comp_unitMul`: a cyclotomic coefficient map `σ` sends `𝓕 Φ k` to `𝓕 Ψ k`
   when `Ψ (d * j) = σ (Φ j)`.
+* `ZMod.sum_stdAddChar_symplectic_mul`: the symplectic characters
+  `x ↦ stdAddChar (a₁ x₀ - a₀ x₁)` of `(ZMod N)²` are orthogonal.
+* `ZMod.dft_stdAddChar_mul`: the transform of the character `j ↦ stdAddChar (b * j)` is `N`
+  times the indicator function of `b`.
+
+## References
+
+* M. Vetterli, J. Kovačević, V. K. Goyal, *Foundations of Signal Processing*, Cambridge
+  University Press, 2014: equation (3.171), p. 257, the circular convolution property, and
+  equation (3.179), p. 258, Parseval's equality.
 -/
 
 public section
 
+open scoped InnerProductSpace DiscreteConvolution
+
 namespace ZMod
+
+/-- Applying a complex-linear map to the values of a signal commutes with the discrete Fourier
+transform. -/
+theorem dft_comp_linearMap {N : ℕ} [NeZero N] {E F : Type*}
+    [AddCommGroup E] [Module ℂ E] [AddCommGroup F] [Module ℂ F]
+    (φ : E →ₗ[ℂ] F) (f : ZMod N → E) : 𝓕 (φ ∘ f) = φ ∘ 𝓕 f := by
+  funext k
+  simp only [dft_apply, Function.comp_apply, map_sum, LinearMap.map_smul]
 
 /-- The normalized inverse discrete Fourier transform preserves uniform norm bounds. -/
 theorem norm_invDFT_le_of_forall_norm_le {N : ℕ} [NeZero N] {E : Type*}
@@ -94,6 +137,35 @@ theorem stdAddChar_mul_intCast (j : ZMod N) (n : ℤ) :
 theorem val_div_natCast_mem_Icc (j : ZMod N) : (j.val / (N : ℝ) : ℝ) ∈ Set.Icc 0 1 :=
   ⟨div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _),
     (div_le_one (Nat.cast_pos.mpr (NeZero.pos N))).mpr (by exact_mod_cast (val_lt j).le)⟩
+
+/-- The Fourier mode `n` on `AddCircle T`, `T ≠ 0`, at the node `T * j.val / N` is the standard
+additive character at `j * n`. This is `fourier_val_div_eq_stdAddChar` rescaled from the unit
+circle. -/
+theorem fourier_mul_val_div_eq_stdAddChar {T : ℝ} (hT : T ≠ 0) (j : ZMod N) (n : ℤ) :
+    AddCircle.fourier n ((T * j.val / N : ℝ) : AddCircle T) = stdAddChar (j * (n : ZMod N)) := by
+  rw [← fourier_val_div_eq_stdAddChar, AddCircle.fourier_coe_apply, AddCircle.fourier_coe_apply]
+  congr 1
+  push_cast
+  field_simp
+
+/-- **Orthogonality of the characters, averaged.** Summing `N⁻¹ w^{-jk} w^{jl} c` over
+`j : ZMod N`, with `w^{jm} = stdAddChar (j * m)`, gives `c` if `l ≡ k (mod N)` and `0`
+otherwise. -/
+theorem sum_inv_mul_stdAddChar_mul (k l : ℤ) (c : ℂ) :
+    ∑ j : ZMod N, (N : ℂ)⁻¹ * (stdAddChar (-(j * (k : ZMod N))) *
+      (stdAddChar (j * (l : ZMod N)) * c)) =
+      if ((l - k : ℤ) : ZMod N) = 0 then c else 0 := by
+  have h (j : ZMod N) :
+      stdAddChar (-(j * (k : ZMod N))) * (stdAddChar (j * (l : ZMod N)) * c) =
+      stdAddChar (j * ((l - k : ℤ) : ZMod N)) * c := by
+    rw [← mul_assoc, ← AddChar.map_add_eq_mul]
+    push_cast
+    ring_nf
+  simp_rw [h, ← Finset.mul_sum, ← Finset.sum_mul,
+    AddChar.sum_mulShift _ (isPrimitive_stdAddChar N), card]
+  split_ifs
+  · exact inv_mul_cancel_left₀ ((Nat.cast_ne_zero (R := ℂ)).2 (NeZero.ne N)) c
+  · simp
 
 /-- **The Fourier transform of a function of the reduction modulo a divisor.** For `v ∣ N` and
 `L = N / v`, the discrete Fourier transform modulo `N` of `j ↦ f (j mod v)` is `L • 𝓕 f m` at
@@ -169,6 +241,105 @@ theorem map_dft_of_comp_unitMul {σ : ℂ →+* ℂ} {d : (ZMod N)ˣ}
     refine Finset.sum_congr rfl fun j _ ↦ ?_
     rw [mul_neg, mul_left_comm]
   simp only [hmap, ← hΦ, dft_comp_unitMul, Units.inv_mul_cancel_left]
+
+/-- The symplectic characters of `(ZMod N)²` are orthogonal: summed over `x`, the product of
+`stdAddChar (a₁ x₀ - a₀ x₁)` and `stdAddChar (x₁ y₀ - x₀ y₁)` is `N²` if `y = a` and `0`
+otherwise. -/
+theorem sum_stdAddChar_symplectic_mul (a y : Fin 2 → ZMod N) :
+    ∑ x : Fin 2 → ZMod N,
+      stdAddChar (a 1 * x 0 - a 0 * x 1) * stdAddChar (x 1 * y 0 - x 0 * y 1) =
+        if y = a then (N : ℂ) ^ 2 else 0 := by
+  have hsplit (x : Fin 2 → ZMod N) :
+      stdAddChar (a 1 * x 0 - a 0 * x 1) * stdAddChar (x 1 * y 0 - x 0 * y 1) =
+        stdAddChar (x 0 * (a 1 - y 1)) * stdAddChar (x 1 * (y 0 - a 0)) := by
+    rw [← AddChar.map_add_eq_mul, ← AddChar.map_add_eq_mul]
+    ring_nf
+  have hψ := isPrimitive_stdAddChar N
+  simp_rw [hsplit]
+  rw [← (piFinTwoEquiv fun _ ↦ ZMod N).symm.sum_comp, Fintype.sum_prod_type]
+  simp only [piFinTwoEquiv_symm_apply, Fin.cons_zero, Fin.cons_one]
+  rw [← Finset.sum_mul_sum, AddChar.sum_mulShift _ hψ, AddChar.sum_mulShift _ hψ, card]
+  have hya : y = a ↔ a 1 - y 1 = 0 ∧ y 0 - a 0 = 0 := by
+    simp only [sub_eq_zero]
+    refine ⟨by rintro rfl; simp, fun ⟨h1, h0⟩ ↦ ?_⟩
+    ext i
+    fin_cases i <;> simp [h0, h1]
+  by_cases h1 : a 1 - y 1 = 0 <;> by_cases h0 : y 0 - a 0 = 0 <;> simp [hya, h0, h1, sq]
+
+omit [NeZero v] in
+/-- The discrete Fourier transform of the additive character `j ↦ e^{2πi b j / N}` is `N` times
+the indicator function of `b`. -/
+theorem dft_stdAddChar_mul (b : ZMod N) :
+    𝓕 (fun j ↦ stdAddChar (b * j)) = fun k ↦ if k = b then (N : ℂ) else 0 := by
+  ext k
+  rw [dft_apply]
+  simp only [smul_eq_mul, ← AddChar.map_add_eq_mul]
+  rw [Finset.sum_congr rfl fun j _ ↦ by rw [show -(j * k) + b * j = j * (b - k) by ring],
+    AddChar.sum_mulShift _ (isPrimitive_stdAddChar N), card]
+  simp only [sub_eq_zero, eq_comm, Nat.cast_ite, Nat.cast_zero]
+
+section Parseval
+
+variable {H : Type*} [SeminormedAddCommGroup H] [InnerProductSpace ℂ H]
+
+/-- **Parseval's identity** for the unnormalized discrete Fourier transform on `ZMod N`:
+`∑ₖ ⟪𝓕 Φ k, 𝓕 Ψ k⟫ = N ∑ⱼ ⟪Φ j, Ψ j⟫`. For `H = ℂ`, where `⟪a, b⟫ = conj a * b`, this is
+`∑ₖ conj (𝓕 Φ k) * 𝓕 Ψ k = N ∑ⱼ conj (Φ j) * Ψ j`. -/
+theorem sum_inner_dft_dft (Φ Ψ : ZMod N → H) :
+    ∑ k, ⟪𝓕 Φ k, 𝓕 Ψ k⟫_ℂ = N * ∑ j, ⟪Φ j, Ψ j⟫_ℂ := by
+  -- expanding the left transform and summing over `k` first gives the double transform of `Φ`
+  have h (j : ZMod N) :
+      ⟪𝓕 (𝓕 Φ) (-j), Ψ j⟫_ℂ = ∑ k, stdAddChar (-(j * k)) * ⟪𝓕 Φ k, Ψ j⟫_ℂ := by
+    simp [dft_apply (𝓕 Φ), sum_inner, inner_smul_left, ← AddChar.map_neg_eq_conj, mul_comm]
+  simp_rw [dft_dft, neg_neg, inner_smul_left, Complex.conj_natCast] at h
+  simp_rw [Finset.mul_sum, h, dft_apply Ψ, inner_sum, inner_smul_right]
+  exact Finset.sum_comm
+
+/-- **Parseval's identity** in norm form: `∑ₖ ‖𝓕 Φ k‖ ^ 2 = N ∑ⱼ ‖Φ j‖ ^ 2`. -/
+theorem sum_norm_sq_dft (Φ : ZMod N → H) : ∑ k, ‖𝓕 Φ k‖ ^ 2 = N * ∑ j, ‖Φ j‖ ^ 2 := by
+  have h := sum_inner_dft_dft Φ Φ
+  simp only [inner_self_eq_norm_sq_to_K, RCLike.ofReal_eq_complex_ofReal] at h
+  exact_mod_cast h
+
+end Parseval
+
+section Convolution
+
+open DiscreteConvolution
+
+variable {E' F : Type*} [AddCommGroup E'] [Module ℂ E'] [AddCommGroup F] [Module ℂ F]
+  [TopologicalSpace F]
+
+/-- **The cyclic convolution theorem.** The discrete Fourier transform of the convolution
+`(Φ ⋆₊[L] Ψ) x = ∑ₐ L (Φ a) (Ψ (x - a))` on `ZMod N` through a `ℂ`-bilinear map `L` is
+`k ↦ L (𝓕 Φ k) (𝓕 Ψ k)`. -/
+@[simp]
+theorem dft_addConvolution (L : E →ₗ[ℂ] E' →ₗ[ℂ] F) (Φ : ZMod N → E) (Ψ : ZMod N → E') :
+    𝓕 (Φ ⋆₊[L] Ψ) = fun k ↦ L (𝓕 Φ k) (𝓕 Ψ k) := by
+  ext k
+  simp only [dft_apply, addConvolution_eq_tsum_sub, tsum_fintype, map_sum, LinearMap.map_smul₂,
+    LinearMap.sum_apply, Finset.smul_sum]
+  rw [Finset.sum_comm]
+  -- for fixed `y`, substitute `x = d + y` and split `e(-(d + y) k / N) = e(-d k / N) e(-y k / N)`
+  refine Finset.sum_congr rfl fun y _ ↦
+    (Fintype.sum_equiv (Equiv.addRight y) _ _ fun d ↦ ?_).symm
+  rw [Equiv.coe_addRight, add_sub_cancel_right, add_mul, neg_add, AddChar.map_add_eq_mul, mul_smul,
+    LinearMap.map_smul]
+
+/-- **The cyclic convolution theorem** for functions with values in a `ℂ`-algebra, not necessarily
+unital or associative: the discrete Fourier transform of `(Φ ⋆ᵣ₊ Ψ) x = ∑ₐ Φ a * Ψ (x - a)` on
+`ZMod N` is the pointwise product `𝓕 Φ * 𝓕 Ψ`. -/
+@[simp]
+theorem dft_addRingConvolution {R : Type*} [NonUnitalNonAssocRing R] [Module ℂ R]
+    [SMulCommClass ℂ R R] [IsScalarTower ℂ R R] [TopologicalSpace R] (Φ Ψ : ZMod N → R) :
+    𝓕 (Φ ⋆ᵣ₊ Ψ) = 𝓕 Φ * 𝓕 Ψ := by
+  have h : Φ ⋆ᵣ₊ Ψ = Φ ⋆₊[LinearMap.mul ℂ R] Ψ := by
+    ext x
+    simp only [addRingConvolution_eq_tsum_sub, addConvolution_eq_tsum_sub, LinearMap.mul_apply']
+  ext k
+  simp only [h, dft_addConvolution, LinearMap.mul_apply', Pi.mul_apply]
+
+end Convolution
 
 end ZMod
 

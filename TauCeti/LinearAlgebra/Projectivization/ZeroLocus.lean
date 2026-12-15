@@ -11,6 +11,8 @@ public import Mathlib.LinearAlgebra.Projectivization.Cardinality
 public import TauCeti.LinearAlgebra.Projectivization.AffineChart
 public import TauCeti.LinearAlgebra.Projectivization.Basic
 public import TauCeti.RingTheory.MvPolynomial.Dehomogenization
+public import TauCeti.RingTheory.MvPolynomial.Jacobian.Basic
+public import TauCeti.RingTheory.MvPolynomial.ZeroLocus
 
 /-!
 # Zero loci of polynomial families in complex projective space
@@ -44,6 +46,8 @@ under the induced map of projective spaces.
   vector `v` lies in the zero locus exactly when every `p i` vanishes at `v`.
 * `TauCeti.mem_complexProjectiveZeroLocus_replicateRow_toMvPolynomial_iff`: a point lies on the
   hyperplane cut out by a linear form `ℓ` exactly when `ℓ` vanishes on its representative.
+* `TauCeti.complexProjectiveZeroLocus_X`: the coordinate hyperplane `X i = 0` is the complement of
+  the standard affine open where the `i`-th coordinate is nonzero.
 * `TauCeti.complexProjectiveZeroLocus_mk_iff_dehomogenize` and
   `TauCeti.complexProjectiveZeroLocus_mk_insertNth_iff` and
   `TauCeti.mem_complexProjectiveZeroLocus_iff_eval_affineChart`: the equations of the zero locus
@@ -59,6 +63,10 @@ under the induced map of projective spaces.
 * `TauCeti.preimage_map_complexProjectiveZeroLocus`: the preimage of a zero locus under the
   projective map induced by an injective linear map is the zero locus of the pulled-back
   equations.
+* `TauCeti.mulVec_surjective_jacobiMatrixAt_rep_of_sumElim`: smoothness of `X` off a section
+  `X ∩ Z(q)` transverse to `X` makes `X` smooth.
+* `TauCeti.mulVec_surjective_jacobiMatrixAt_dehomogenize`: the affine part of a smooth projective
+  zero locus in each standard chart is a smooth affine complete intersection.
 -/
 
 public section
@@ -120,6 +128,16 @@ theorem mem_complexProjectiveZeroLocus_replicateRow_toMvPolynomial_iff (ℓ : Fi
   rw [mem_complexProjectiveZeroLocus_iff_eval_rep
     (fun _ ↦ Matrix.toMvPolynomial_isHomogeneous _ _)]
   simp [Matrix.toMvPolynomial_eval_eq_apply, Matrix.replicateRow_mulVec_eq_const]
+
+/-- The coordinate hyperplane `X i = 0` is the complement of the standard affine open where the
+`i`-th homogeneous coordinate is nonzero. -/
+@[simp]
+theorem complexProjectiveZeroLocus_X (i : Fin N) :
+    complexProjectiveZeroLocus (fun _ : Unit ↦ (X i : MvPolynomial (Fin N) ℂ)) =
+      (Projectivization.affineOpen i)ᶜ := by
+  ext L
+  rw [mem_complexProjectiveZeroLocus_iff_eval_rep fun _ ↦ isHomogeneous_X ℂ i]
+  simp [Projectivization.mem_affineOpen_iff]
 
 /-- **Chart equations.** In the standard affine chart where coordinate `i` is nonzero, a
 homogeneous family cuts out the zero locus of its dehomogenizations: the class of `v` with
@@ -267,5 +285,44 @@ theorem preimage_map_complexProjectiveZeroLocus {M : ℕ} (f : (Fin N → ℂ) �
       comp_aeval_apply (LinearMap.toMatrix' f).toMvPolynomial (aeval v) (q i)
   simp only [Set.mem_preimage, mem_complexProjectiveZeroLocus, Projectivization.submodule_map,
     Submodule.mem_map, forall_exists_index, and_imp, forall_apply_eq_imp_iff₂, hpull]
+
+/-! ### Smoothness
+
+Full rank of the cone Jacobian `TauCeti.jacobiMatrixAt p L.rep` at every point `L` of the zero
+locus is the smoothness condition on a projective zero locus. -/
+
+/-- **Smoothness of a zero locus along a transverse section.** If the cone Jacobian of `p` is
+onto at every point of its zero locus `X` off the zero locus `Z(q)` of a family `q`, and `Z(q)` is
+transverse to `X`, that is the joined family `Sum.elim p q` has onto cone Jacobian at every point
+of `X ∩ Z(q)`, then the cone Jacobian of `p` is onto at every point of `X`. -/
+theorem mulVec_surjective_jacobiMatrixAt_rep_of_sumElim {κ : Type*}
+    {p : ι → MvPolynomial (Fin N) ℂ} {q : κ → MvPolynomial (Fin N) ℂ}
+    (hX : ∀ L ∈ complexProjectiveZeroLocus p, L ∉ complexProjectiveZeroLocus q →
+      (jacobiMatrixAt p L.rep).mulVec.Surjective)
+    (htrans : ∀ L ∈ complexProjectiveZeroLocus (Sum.elim p q),
+      (jacobiMatrixAt (Sum.elim p q) L.rep).mulVec.Surjective)
+    {L : ℙ ℂ (Fin N → ℂ)} (hL : L ∈ complexProjectiveZeroLocus p) :
+    (jacobiMatrixAt p L.rep).mulVec.Surjective := by
+  by_cases hq : L ∈ complexProjectiveZeroLocus q
+  · refine mulVec_surjective_jacobiMatrixAt_of_sumElim (htrans L ?_)
+    rw [complexProjectiveZeroLocus_sumElim]
+    exact ⟨hL, hq⟩
+  · exact hX L hL hq
+
+/-- **The affine part of a smooth projective zero locus is smooth.** If the cone Jacobian of a
+homogeneous family `p` is onto at every point of its projective zero locus, then in each standard
+affine chart `i` the Jacobian of the dehomogenized equations is onto at every point of their affine
+zero locus. -/
+theorem mulVec_surjective_jacobiMatrixAt_dehomogenize {n : ℕ}
+    {p : ι → MvPolynomial (Fin (n + 1)) ℂ} {d : ι → ℕ} (hp : ∀ k, (p k).IsHomogeneous (d k))
+    (hrank : ∀ L ∈ complexProjectiveZeroLocus p, (jacobiMatrixAt p L.rep).mulVec.Surjective)
+    (i : Fin (n + 1)) {a : Fin n → ℂ} (ha : a ∈ affineZeroLocus fun k ↦ dehomogenize i (p k)) :
+    (jacobiMatrixAt (fun k ↦ dehomogenize i (p k)) a).mulVec.Surjective := by
+  rw [mem_affineZeroLocus] at ha
+  rw [mulVec_surjective_jacobiMatrixAt_dehomogenize_iff i hp ha]
+  -- `insertNth i 1 a` represents a point of the projective zero locus.
+  exact (mulVec_surjective_jacobiMatrixAt_iff_of_mk_eq_mk hp (Projectivization.rep_ne_zero _)
+    (Fin.insertNth_one_ne_zero i a) (Projectivization.mk_rep _)).1
+    (hrank _ ((complexProjectiveZeroLocus_mk_insertNth_iff hp i a).2 ha))
 
 end TauCeti

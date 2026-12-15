@@ -7,6 +7,10 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+import Mathlib.Analysis.SpecialFunctions.Sqrt
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.LebesgueDifferentiationThm
+import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Analysis.ODE.Gronwall.Integrable
 
 /-!
@@ -26,6 +30,16 @@ For `ψ = 0` the inequality goes back to Ou-Iang, and for `K ≠ 0` to Dafermos.
 bound for `φ` by differentiating the right-hand side. The proof here bounds the linear term by the
 maximum of `φ`, applies the linear Grönwall inequality and absorbs the maximum. The dissipation
 `ψ` occurs only on the left, so nothing but its nonnegativity is needed.
+
+For `K = 0` this file also proves Ou-Iang's sharp form. Let `c ≥ 0` and let `h ≤ G φ` almost
+everywhere, with `G ≥ 0` and `h` integrable. If `φ(s)² + ψ(s) ≤ c² + 2 ∫ₐˢ h` on `[a, t]`, then
+
+`φ(t)² + ψ(t) ≤ (c + ∫ₐᵗ G)²`
+
+(`TauCeti.sq_add_le_add_integral_sq_of_sq_add_le`), and in particular `φ(t) ≤ c + ∫ₐᵗ G`.
+Here `φ` need be neither continuous nor measurable, which is the situation of a norm along a
+weakly continuous solution of an evolution equation, and the forcing enters through any
+integrable `h` dominated by `G φ`, such as a pairing of the forcing with the solution.
 
 ## References
 
@@ -109,5 +123,61 @@ theorem sq_add_le_of_sq_add_le_add_integral {φ ψ G : ℝ → ℝ} {a t K X : �
   -- At the maximum this bounds `M`, because `2 E M Γ ≤ M² / 2 + 2 (E Γ)²`.
   nlinarith [hgr t (right_mem_Icc.2 hat), hgr s₀ hs₀, hψ0 s₀ hs₀,
     sq_nonneg (φ s₀ - 2 * (E * Γ))]
+
+/-- **Ou-Iang's inequality**, with a dissipation term. Let `c ≥ 0`, let `G` be integrable and
+almost everywhere nonnegative on `[a, t]`, and let `h` be integrable on `[a, t]` with `h ≤ G φ`
+almost everywhere there. If `φ(s)² + ψ(s) ≤ c² + 2 ∫ₐˢ h` with `ψ(s) ≥ 0` for every `s ∈ [a, t]`,
+then `φ(t)² + ψ(t) ≤ (c + ∫ₐᵗ G)²`. Neither `φ` nor `ψ` need be measurable. -/
+theorem sq_add_le_add_integral_sq_of_sq_add_le {φ ψ G h : ℝ → ℝ} {a t c : ℝ} (hat : a ≤ t)
+    (hc : 0 ≤ c) (hψ0 : ∀ s ∈ Icc a t, 0 ≤ ψ s) (hG : IntervalIntegrable G volume a t)
+    (hG0 : ∀ᵐ r ∂volume.restrict (Ioc a t), 0 ≤ G r) (hh : IntervalIntegrable h volume a t)
+    (hhG : ∀ᵐ r ∂volume.restrict (Ioc a t), h r ≤ G r * φ r)
+    (H : ∀ s ∈ Icc a t, φ s ^ 2 + ψ s ≤ c ^ 2 + 2 * ∫ r in a..s, h r) :
+    φ t ^ 2 + ψ t ≤ (c + ∫ r in a..t, G r) ^ 2 := by
+  -- `R s = c² + 2 ∫ₐˢ h` dominates `φ s ^ 2` on `[a, t]`.
+  set R : ℝ → ℝ := fun s ↦ c ^ 2 + 2 * ∫ r in a..s, h r with hRdef
+  have hφR (s : ℝ) (hs : s ∈ Icc a t) : φ s ^ 2 ≤ R s := by linarith [H s hs, hψ0 s hs]
+  have hR0 (s : ℝ) (hs : s ∈ Icc a t) : 0 ≤ R s := (sq_nonneg _).trans (hφR s hs)
+  have huIcc : uIcc a t = Icc a t := uIcc_of_le hat
+  -- For `ε > 0`, `√(R + ε)` is absolutely continuous with derivative `h / √(R + ε) ≤ G`.
+  have key (ε : ℝ) (hε : 0 < ε) : √(R t + ε) ≤ √(c ^ 2 + ε) + ∫ r in a..t, G r := by
+    have hP := hh.absolutelyContinuousOnInterval_intervalIntegral (c := a) left_mem_uIcc
+    have hRac : AbsolutelyContinuousOnInterval (fun s ↦ R s + ε) a t :=
+      ((contDiffOn_const (c := c ^ 2)).absolutelyContinuousOnInterval.add
+        (hP.const_mul 2)).add contDiffOn_const.absolutelyContinuousOnInterval
+    have hFac : AbsolutelyContinuousOnInterval (fun s ↦ √(R s + ε)) a t :=
+      (Real.lipschitzOnWith_sqrt_Ici hε).comp_absolutelyContinuousOnInterval
+        (fun s hs ↦ by
+          rw [huIcc] at hs
+          simpa using hR0 s hs) hRac
+    have hderiv : ∀ᵐ r ∂volume.restrict (Ioc a t), deriv (fun s ↦ √(R s + ε)) r ≤ G r := by
+      filter_upwards [ae_restrict_mem measurableSet_Ioc, hG0, hhG,
+        ae_restrict_of_ae hh.ae_hasDerivAt_integral] with r hr hGr hhr hdr
+      have hrI : r ∈ Icc a t := Ioc_subset_Icc_self hr
+      have hpos : 0 < R r + ε := by linarith [hR0 r hrI]
+      have hd : HasDerivAt (fun s ↦ R s + ε) (2 * h r) r :=
+        (((hdr (huIcc ▸ hrI) a left_mem_uIcc).const_mul 2).const_add _).add_const ε
+      rw [(hd.sqrt hpos.ne').deriv, mul_div_mul_left _ _ two_ne_zero,
+        div_le_iff₀ (Real.sqrt_pos.2 hpos)]
+      have hφ : φ r ≤ √(R r + ε) := (le_abs_self _).trans
+        (Real.abs_le_sqrt ((hφR r hrI).trans (le_add_of_nonneg_right hε.le)))
+      exact hhr.trans (mul_le_mul_of_nonneg_left hφ hGr)
+    have hle : ∫ r in a..t, deriv (fun s ↦ √(R s + ε)) r ≤ ∫ r in a..t, G r := by
+      rw [intervalIntegral.integral_of_le hat, intervalIntegral.integral_of_le hat]
+      exact setIntegral_mono_ae_restrict hFac.intervalIntegrable_deriv.1 hG.1 hderiv
+    rw [hFac.integral_deriv_eq_sub] at hle
+    simp only [hRdef, intervalIntegral.integral_same, mul_zero, add_zero] at hle
+    linarith
+  -- Letting `ε → 0` gives `√(R t) ≤ c + ∫ₐᵗ G`.
+  have hsqrt : √(R t) ≤ c + ∫ r in a..t, G r := by
+    refine le_of_forall_pos_le_add fun δ hδ ↦ ?_
+    have hk := key (δ ^ 2) (by positivity)
+    have hc' : √(c ^ 2 + δ ^ 2) ≤ c + δ :=
+      Real.sqrt_le_iff.2 ⟨by positivity, by nlinarith⟩
+    linarith [Real.sqrt_le_sqrt (le_add_of_nonneg_right (sq_nonneg δ) : R t ≤ R t + δ ^ 2)]
+  have htI : t ∈ Icc a t := right_mem_Icc.2 hat
+  calc φ t ^ 2 + ψ t ≤ R t := H t htI
+    _ = √(R t) ^ 2 := (Real.sq_sqrt (hR0 t htI)).symm
+    _ ≤ (c + ∫ r in a..t, G r) ^ 2 := pow_le_pow_left₀ (Real.sqrt_nonneg _) hsqrt 2
 
 end TauCeti

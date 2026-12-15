@@ -13,6 +13,7 @@ import TauCeti.Analysis.Distribution.TestFunction.Approximation
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Coordinates
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.MeasureTheory.Integral.Bochner.Convergence
 
 /-!
 # Weak integration by parts against `C¹` and operator-valued test fields
@@ -23,7 +24,9 @@ Extends weak integration by parts from `𝓓(Ω, ℝ)` to compactly supported `C
 (`TauCeti.HasWeakLineDerivOn.integral_bilin_fderiv_eq_neg`), operator-valued fields
 (`TauCeti.HasWeakLineDerivOn.integral_fderiv_apply_eq_neg`), and adjoint weak Fréchet derivatives
 (`TauCeti.HasWeakFDerivOn.setIntegral_clm_apply_eq_neg_sum_fderiv_orthonormalBasis`), providing the
-single-step weak integration-by-parts identities iterated on `W^{k,p}`.
+single-step weak integration-by-parts identities iterated on `W^{k,p}`. The defining identity
+against a test function is also restated over `Ω` with real products
+(`TauCeti.HasWeakLineDerivOn.setIntegral_lineDeriv_mul_eq_neg`).
 
 ## References
 
@@ -178,6 +181,24 @@ theorem HasWeakLineDerivOn.setIntegral_fderiv_mul_eq_neg {u u' : E → ℝ}
     (hφc : HasCompactSupport φ) (hφs : tsupport φ ⊆ Ω) :
     ∫ x in Ω, fderiv ℝ φ x v * u x ∂μ = -∫ x in Ω, φ x * u' x ∂μ := by
   simpa only [smul_eq_mul] using h.setIntegral_fderiv_smul_eq_neg_setIntegral_smul hφ hφc hφs
+
+omit [OpensMeasurableSpace E] in
+/-- Set-integral product form of the identity defining a weak derivative, against a test function:
+`∫_Ω (∂ᵥφ) u = -∫_Ω φ u'`. -/
+theorem HasWeakLineDerivOn.setIntegral_lineDeriv_mul_eq_neg {u u' : E → ℝ}
+    (h : HasWeakLineDerivOn μ Ω u u' v) (φ : 𝓓(Ω, ℝ)) :
+    ∫ x in Ω, lineDeriv ℝ (φ : E → ℝ) x v * u x ∂μ = -∫ x in Ω, (φ : E → ℝ) x * u' x ∂μ := by
+  have h' := h.integral_lineDeriv_smul_eq_neg_integral_smul φ
+  rw [← setIntegral_lineDeriv_smul_eq_integral_lineDeriv_smul,
+    ← setIntegral_smul_eq_integral_smul] at h'
+  simpa only [smul_eq_mul] using h'
+
+/-- A test function on `Ω` times a weak derivative on `Ω` is integrable on `Ω`: the integrability
+of the right-hand side of `TauCeti.HasWeakLineDerivOn.setIntegral_lineDeriv_mul_eq_neg`. -/
+theorem HasWeakLineDerivOn.integrableOn_mul {u u' : E → ℝ}
+    (h : HasWeakLineDerivOn μ Ω u u' v) (φ : 𝓓(Ω, ℝ)) :
+    IntegrableOn (fun x => (φ : E → ℝ) x * u' x) Ω μ :=
+  (φ.integrable_smul h.locallyIntegrableOn_deriv).integrableOn
 
 /-- **Operator-valued weak integration by parts.** -/
 theorem HasWeakLineDerivOn.integral_fderiv_apply_eq_neg [FiniteDimensional ℝ F]

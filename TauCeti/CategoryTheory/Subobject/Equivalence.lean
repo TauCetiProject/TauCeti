@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Subobject.Basic
+public import Mathlib.CategoryTheory.Subobject.NoetherianObject
 
 /-!
 # Subobject lattices along an equivalence of categories
@@ -24,15 +25,29 @@ transported along equivalences.
 
 ## Main results
 
+* `CategoryTheory.isNoetherianObject_iff_of_orderIso`: an object is Noetherian iff any partial
+  order isomorphic to its subobject lattice satisfies the ascending chain condition.
 * `CategoryTheory.Equivalence.subobjectOrderIso_mk`: it sends the subobject represented by a
   monomorphism `f` to the one represented by `e.functor.map f`.
+* `CategoryTheory.Equivalence.isNoetherianObject_functor_obj_iff`: an equivalence preserves and
+  reflects Noetherian objects.
 -/
 
 public section
 
-namespace CategoryTheory.Equivalence
+namespace CategoryTheory
 
-universe v₁ v₂ u₁ u₂
+universe v₁ v₂ u₁ u₂ w
+
+/-- An object is Noetherian iff any partial order isomorphic to its subobject lattice satisfies the
+ascending chain condition. -/
+theorem isNoetherianObject_iff_of_orderIso {C : Type u₁} [Category.{v₁} C] {X : C}
+    {α : Type w} [PartialOrder α] (e : Subobject X ≃o α) :
+    IsNoetherianObject X ↔ WellFoundedGT α := by
+  rw [IsNoetherianObject, ObjectProperty.is_iff, isNoetherianObject]
+  exact ⟨fun _ ↦ e.symm.strictMono.wellFoundedGT, fun _ ↦ e.strictMono.wellFoundedGT⟩
+
+namespace Equivalence
 
 variable {C : Type u₁} [Category.{v₁} C] {D : Type u₂} [Category.{v₂} D] (e : C ≌ D) (X : C)
 
@@ -55,4 +70,13 @@ theorem subobjectOrderIso_mk {Y : C} (f : Y ⟶ X) [Mono f] :
   -- `Over.post` image, which is why `rfl` closes the goal.
   (rfl)
 
-end CategoryTheory.Equivalence
+/-- An equivalence of categories preserves and reflects Noetherian objects, since it identifies
+their subobject lattices. -/
+theorem isNoetherianObject_functor_obj_iff :
+    IsNoetherianObject (e.functor.obj X) ↔ IsNoetherianObject X := by
+  rw [isNoetherianObject_iff_of_orderIso (e.subobjectOrderIso X).symm,
+    isNoetherianObject_iff_of_orderIso (OrderIso.refl (Subobject X))]
+
+end Equivalence
+
+end CategoryTheory

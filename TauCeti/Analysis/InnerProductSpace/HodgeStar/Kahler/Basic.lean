@@ -62,7 +62,8 @@ In the namespace `TauCeti.AlmostComplexStructure`:
 * `coe_kahlerForm`: `ω = (1/2) ∑ᵢ bᵢ ∧ J bᵢ` in the exterior algebra, for every orthonormal
   basis `b`.
 * `inner_apply_left`: an orthogonal `J` is skew-adjoint.
-* `inner_kahlerForm_ιMulti`: `⟪ω, u ∧ w⟫ = ⟪J u, w⟫`.
+* `inner_kahlerForm_ιMulti`: `⟪ω, u ∧ w⟫ = ⟪J u, w⟫`, so `⟪ω, v ∧ J v⟫ = ‖v‖²`
+  (`inner_kahlerForm_ιMulti_self`).
 * `twoVectorContraction_kahlerForm`: the contraction by `ω` is `J`, `v ⌟ ω = J v`.
 * `inner_kahlerForm_self`: `⟪ω, ω⟫ = dim V / 2`, so `‖ω‖² = 2` in dimension four
   (`norm_kahlerForm_sq_eq_two`) and `ω ≠ 0` on a nonzero space (`kahlerForm_ne_zero`).
@@ -225,6 +226,12 @@ theorem inner_kahlerForm_ιMulti (u w : V) :
     ⟪J.kahlerForm, ιMulti ℝ 2 ![u, w]⟫ = ⟪J u, w⟫ := by
   rw [kahlerForm, real_inner_smul_left, inner_sum_ιMulti_apply hJ]
   ring
+
+/-- **The Kähler two-vector tames an orthogonal almost complex structure** with constant `1`:
+`⟪ω, v ∧ J v⟫ = ‖v‖²`. -/
+theorem inner_kahlerForm_ιMulti_self (v : V) :
+    ⟪J.kahlerForm, ιMulti ℝ 2 ![v, J v]⟫ = ‖v‖ ^ 2 := by
+  rw [inner_kahlerForm_ιMulti hJ, hJ, real_inner_self_eq_norm_sq]
 
 /-- **The contraction by the Kähler two-vector is `J`**: `v ⌟ ω = J v`. -/
 @[simp]

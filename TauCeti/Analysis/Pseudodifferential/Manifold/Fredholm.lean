@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Fredholm.CompactPerturbation
 public import TauCeti.Analysis.Fredholm.Regularity
 public import TauCeti.Analysis.Pseudodifferential.Manifold.Parametrix
-public import TauCeti.Analysis.Pseudodifferential.Manifold.Sobolev
+public import TauCeti.Analysis.Pseudodifferential.Manifold.Sobolev.Basic
 import TauCeti.Analysis.Fredholm.OrthogonalSplitting
 import TauCeti.Geometry.Manifold.Sobolev.Smooth
 

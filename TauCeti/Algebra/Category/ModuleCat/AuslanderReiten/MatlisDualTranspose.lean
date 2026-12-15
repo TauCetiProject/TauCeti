@@ -147,4 +147,11 @@ theorem matlisDualOp_map_comp_matlisDualOpTransposeIso_hom (ht₁ : t₀ ∘ₗ 
     (AuslanderReitenTranspose.map t₀ t₁ ht₁ τ)
   exact h₁.trans (h₂.trans (h₃.symm.trans (matlisDualTransposeMap_apply R E P P' ht₁ _ τ).symm))
 
+/-- The translate `τX = D Tr X` is zero when the Matlis dual `Hom_R(Tr X, E)` is zero. This holds
+when the transpose `Tr X` is zero, for instance for the presentation `0 → X → X` of a finitely
+generated projective module, which has no relations. -/
+instance [Subsingleton (MatlisDual R E (AuslanderReitenTranspose P.p))] :
+    Subsingleton (matlisDualTranspose R E P) :=
+  (matlisDualTransposeEquiv R E P).toEquiv.symm.subsingleton
+
 end ModuleCat

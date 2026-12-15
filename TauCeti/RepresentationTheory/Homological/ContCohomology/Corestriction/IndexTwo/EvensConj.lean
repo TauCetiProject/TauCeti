@@ -69,7 +69,7 @@ variable {G : Type u} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [CompactSpace G] [TotallyDisconnectedSpace G] (U : OpenSubgroup G)
   (hU : U.toSubgroup.index = 2)
 
-attribute [local instance] TopRep.distribMulAction TopRep.smulCommClass continuousSMul_trivialF2
+attribute [local instance] TopRep.distribMulAction TopRep.smulCommClass
 
 /-- **The conjugation of the nontrivial coset on `Hⁿ(U, 𝔽₂)`**, for an open subgroup `U` of index
 two, defined choice-free as `res ∘ cor - id`. At index two `res ∘ cor` is `1 + s` for every

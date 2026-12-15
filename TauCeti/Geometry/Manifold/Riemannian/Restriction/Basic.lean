@@ -317,6 +317,17 @@ theorem inner_tangentSpace_open_vectorSpace
   -- `NormedSpace.fromTangentSpace`.
   rfl
 
+/-- On an open subset of Euclidean space, the tangent inner product inherited from the ambient
+space is the dot product of the coordinates. -/
+theorem inner_tangentSpace_open_euclideanSpace {ι : Type*} [Fintype ι]
+    (U : Opens (EuclideanSpace ℝ ι)) (y : U)
+    (v w : TangentSpace 𝓘(ℝ, EuclideanSpace ℝ ι) y) :
+    letI := instRiemannianBundleOpen (I := 𝓘(ℝ, EuclideanSpace ℝ ι)) U
+    inner ℝ v w = (v : EuclideanSpace ℝ ι).ofLp ⬝ᵥ (w : EuclideanSpace ℝ ι).ofLp := by
+  rw [inner_tangentSpace_open_vectorSpace, mvfderiv_subtype_val_apply, mvfderiv_subtype_val_apply]
+  refine (EuclideanSpace.inner_eq_star_dotProduct (v : EuclideanSpace ℝ ι) w).trans ?_
+  rw [star_trivial, dotProduct_comm]
+
 /-- The norm installed on an open submanifold is the ambient Riemannian norm under the canonical
 tangent-space identification. -/
 @[simp]

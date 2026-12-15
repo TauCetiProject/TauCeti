@@ -49,6 +49,8 @@ used.
   reciprocal.
 * `VectorFourier.fourierIntegral_fourierIntegral_of_periodic`: under the same duality and volume
   hypotheses, Fourier inversion `𝓕 (𝓕 f) v = f (-v)` for every integrable `U`-periodic `f`.
+* `VectorFourier.fourierIntegral_inv_dotProductBilin`: on `R^ι` with the dot product, the
+  transform for `ψ⁻¹` has the positive kernel `ψ (x · y)`.
 * `Fourier.fourierIntegral_eq_vectorFourierIntegral`: the transform `Fourier.fourierIntegral` on
   the ring `R` itself is the case `L = LinearMap.mul R R`, so the results above apply to it.
 
@@ -256,6 +258,19 @@ theorem fourierIntegral_fourierIntegral_of_periodic (hψ : Continuous ψ)
     measure_preimage_add_right, ← measureReal_def, smul_smul, hvol, one_smul]
 
 end Inversion
+
+section DotProduct
+
+variable {ι : Type*} [Fintype ι] [MeasurableSpace R]
+
+/-- **The positive Fourier kernel on `R^ι`.** For the character `ψ⁻¹` and the dot product, the
+Fourier transform has kernel `ψ (x · y)`: `f^ (x) = ∫ ψ (x · y) f y dy`. -/
+theorem fourierIntegral_inv_dotProductBilin (μ : Measure (ι → R)) (f : (ι → R) → E) (x : ι → R) :
+    fourierIntegral ψ⁻¹ μ (dotProductBilin R R) f x = ∫ y, ψ (x ⬝ᵥ y) • f y ∂μ := by
+  simp only [fourierIntegral, dotProductBilin_apply_apply, AddChar.inv_apply, neg_neg,
+    dotProduct_comm x]
+
+end DotProduct
 
 end VectorFourier
 

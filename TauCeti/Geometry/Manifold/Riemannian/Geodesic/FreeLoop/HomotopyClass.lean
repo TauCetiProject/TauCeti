@@ -43,8 +43,11 @@ broken-geodesic approximation with the free loop space.
 
 The homotopy groups at a broken geodesic `geoⁿ(q)` are seen as well, which makes the map
 `colimₙ 𝓛ⁿM → 𝓛M` induced by the broken geodesics a weak homotopy equivalence, read on homotopy
-groups and without putting a topology on the colimit. Write `ι` for the maps of the sequence of
-distance cuts.
+groups and without putting a topology on the colimit. With the final topology of the colimit in
+`TopCat`, the map is a weak homotopy equivalence in the topological sense
+(`TauCeti.Manifold.isWeakHomotopyEquivalence_desc_cyclicDistanceCutCocone`, in
+`TauCeti.Geometry.Manifold.Riemannian.Geodesic.FreeLoop.Colimit`). Write `ι` for the maps of the
+sequence of distance cuts.
 
 * Every class of `π_N(𝓛M, geoⁿ(q))` is the image under `geoᵏ` of a class of `π_N(𝓛ᵏM, ι(q))`
   for some `k ≥ n`
@@ -294,8 +297,8 @@ theorem exists_homotopyGroupMap_restrictPreimage_cyclicDistanceCutCocone_ι_app_
         k).hom (ConcreteCategory.congr_hom
           (((cyclicDistanceCutCocone hr hlt hpos.le hδ).restrictPreimage S).w (homOfLE hnk)) q)
         y = x := by
-  obtain ⟨k, f, y, hy⟩ := (isCoherentCompactApprox_restrictPreimage_cyclicDistanceCutCocone hr hS
-    hpos hlt hδ).exists_homotopyGroupMap_ι_app_eq q x
+  obtain ⟨k, f, y, hy⟩ := ((isCoherentCompactApprox_cyclicDistanceCutCocone hr hpos hlt
+    hδ).restrictPreimage hS).exists_homotopyGroupMap_ι_app_eq q x
   -- Morphisms of `ℕ` are inequalities: `f` is `homOfLE (leOfHom f)`.
   exact ⟨k, leOfHom f, y, hy⟩
 
@@ -319,8 +322,8 @@ theorem exists_homotopyGroupMap_preimageFunctor_map_eq (hS : ∀ γ ∈ S, pathC
         HomotopyGroup.map (((cyclicDistanceCutCocone hr hlt hpos.le hδ).preimageFunctor S).map
           (homOfLE hnk)).hom rfl b := by
   obtain ⟨k, f, hf⟩ := exists_homotopyGroupMap_map_eq_of_homotopyGroupMap_ι_app_eq
-    (isCoherentCompactApprox_restrictPreimage_cyclicDistanceCutCocone hr hS hpos hlt
-      hδ).exists_comp_ι_app_homotopic_map h
+    ((isCoherentCompactApprox_cyclicDistanceCutCocone hr hpos hlt hδ).restrictPreimage
+      hS).exists_comp_ι_app_homotopic_map h
   -- Morphisms of `ℕ` are inequalities: `f` is `homOfLE (leOfHom f)`.
   exact ⟨k, leOfHom f, hf⟩
 

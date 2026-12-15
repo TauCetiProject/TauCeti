@@ -23,7 +23,9 @@ The square formulas for `b = 0` and `b = 1` specialize `omega_pow_two_eq_add`, a
 
 Over any commutative semiring `R`, every `R`-algebra map `σ : QuadraticAlgebra R a b →ₐ[R] A` is
 determined in coordinates by its value on the generator: `σ z = algebraMap R A z.re + z.im • σ ω`
-(`QuadraticAlgebra.algHom_apply`).
+(`QuadraticAlgebra.algHom_apply`). The universal lift evaluates on the generator by
+`TauCeti.QuadraticAlgebra.lift_omega`. The base change map agrees with the structure map
+for `QuadraticAlgebra.algebra` by `QuadraticAlgebra.baseChange_apply_eq_algebraMap`.
 
 Over any semiring `R` and arbitrary parameters `a b : R`, `QuadraticAlgebra.famCoords` bundles
 the `R`-linear coordinate equivalence `(κ → QuadraticAlgebra R a b) ≃ₗ[R] (κ × Fin 2 → R)`.
@@ -94,6 +96,16 @@ theorem algHom_apply {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A] {
   conv_lhs => rw [← z.mk_eta, mk_eq_add_smul_omega]
   rw [map_add, map_smul, AlgHom.commutes]
 
+attribute [local instance] QuadraticAlgebra.algebra in
+/-- For the algebra structure induced by base change along `R → S`, applying `baseChange`
+agrees definitionally with applying the structure map of the quadratic algebras. -/
+theorem baseChange_apply_eq_algebraMap {R : Type*} (S : Type*) [CommSemiring R] [CommSemiring S]
+    [Algebra R S] {a b : R} (x : QuadraticAlgebra R a b) :
+    baseChange S a b x =
+      algebraMap (QuadraticAlgebra R a b)
+        (QuadraticAlgebra S (algebraMap R S a) (algebraMap R S b)) x :=
+  rfl
+
 /-- Bundled `R`-linear coordinate equivalence
 `(κ → QuadraticAlgebra R a b) ≃ₗ[R] (κ × Fin 2 → R)`, sending `v` to `(k, 0) ↦ (v k).re` and
 `(k, 1) ↦ (v k).im`, with inverse `f ↦ fun k ↦ ⟨f (k, 0), f (k, 1)⟩`. -/
@@ -125,3 +137,17 @@ theorem famCoords_symm_apply {R : Type*} [Semiring R] (a b : R) {κ : Type*}
   simp [famCoords, linearEquivTuple_symm_apply]
 
 end QuadraticAlgebra
+
+namespace TauCeti.QuadraticAlgebra
+
+open _root_.QuadraticAlgebra
+
+/-- The universal map from a quadratic algebra sends `ω` to the chosen root. -/
+@[simp high] -- Prefer the generator formula to the general coordinate formula.
+theorem lift_omega {R A : Type*} [CommSemiring R] [Ring A] [Algebra R A] {a b : R}
+    (u : {x : A // x * x = a • 1 + b • x}) :
+    lift u (ω : _root_.QuadraticAlgebra R a b) = (u : A) := by
+  rw [lift_apply_apply]
+  simp
+
+end TauCeti.QuadraticAlgebra

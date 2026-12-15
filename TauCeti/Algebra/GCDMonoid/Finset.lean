@@ -11,6 +11,7 @@ public import Mathlib.Algebra.GCDMonoid.Nat
 public import Mathlib.Data.Int.Cast.Basic
 -- Proof-only: Bézout's identity for `Finset.gcd` over the Euclidean domain `ℤ`.
 import Mathlib.Algebra.EuclideanDomain.Int
+import Mathlib.GroupTheory.OrderOfElement
 import Mathlib.RingTheory.PrincipalIdealDomain
 
 /-!
@@ -21,10 +22,16 @@ integer combination of them is `1`. Mathlib's `Finset.gcd_eq_sum_mul` gives the 
 for the gcd computed in `ℤ`; this file transfers it to the gcd in `ℕ`, where the hypothesis is
 usually established, for instance by `Finset.gcd_div_eq_one`.
 
+An element of a monoid has power one for the greatest common divisor of `f i`, `i ∈ s`, exactly
+when it has power one for every `f i` (`Finset.pow_gcd_eq_one`), the finite form of Mathlib's
+`pow_gcd_eq_one` for two exponents.
+
 ## Main results
 
 * `Finset.gcd_eq_one_iff_exists_sum_natCast_mul_eq_one`: `s.gcd f = 1` in `ℕ` if and only if
   `∑ i ∈ s, f i * c i = 1` for some `c : ι → ℤ`.
+* `Finset.natCast_gcd`: the gcd in `ℕ` of natural numbers, cast to `ℤ`, is their gcd in `ℤ`.
+* `Finset.pow_gcd_eq_one`: `a ^ s.gcd f = 1` if and only if `a ^ f i = 1` for every `i ∈ s`.
 -/
 
 public section
@@ -45,5 +52,20 @@ theorem gcd_eq_one_iff_exists_sum_natCast_mul_eq_one {ι : Type*} {s : Finset ι
     refine Nat.dvd_one.1 <| Int.natCast_dvd_natCast.1 ?_
     rw [Nat.cast_one, ← hc]
     exact Finset.dvd_sum fun i hi => (Int.natCast_dvd_natCast.2 (Finset.gcd_dvd hi)).mul_right _
+
+/-- The greatest common divisor in `ℕ` of natural numbers `f i`, `i ∈ s`, cast to `ℤ`, is their
+greatest common divisor in `ℤ`. -/
+@[simp, norm_cast]
+theorem natCast_gcd {ι : Type*} {s : Finset ι} {f : ι → ℕ} :
+    ((s.gcd f : ℕ) : ℤ) = s.gcd (fun i ↦ (f i : ℤ)) :=
+  Int.dvd_antisymm (Int.natCast_nonneg _) Int.finsetGcd_nonneg
+    (Finset.dvd_gcd fun _ hi ↦ Int.natCast_dvd_natCast.2 (Finset.gcd_dvd hi))
+    (Int.dvd_natCast.2 <| Finset.dvd_gcd fun _ hi ↦ Int.dvd_natCast.1 (Finset.gcd_dvd hi))
+
+/-- An element of a monoid has power one for the greatest common divisor of the exponents `f i`,
+`i ∈ s`, exactly when it has power one for each of them. -/
+theorem pow_gcd_eq_one {M ι : Type*} [Monoid M] (a : M) {s : Finset ι} {f : ι → ℕ} :
+    a ^ s.gcd f = 1 ↔ ∀ i ∈ s, a ^ f i = 1 := by
+  simp only [← orderOf_dvd_iff_pow_eq_one, Finset.dvd_gcd_iff]
 
 end Finset

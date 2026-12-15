@@ -259,8 +259,7 @@ theorem periodCharacter_parametricIntegral_torusClassHom [I.Boundaryless] {u : �
   have hμK : MeasureTheory.volume (Icc (0 : ℝ) 1) ≠ ⊤ := by simp
   -- Each `θ_t` is a closed `C¹` form, and so is their time average.
   have hθt' (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) : IsSmoothForm I 1 (θt t) :=
-    (isSmoothForm_def _ _).mpr fun x ↦
-      (hθt x t ht).comp x (contMDiffAt_const.prodMk contMDiffAt_id)
+    isSmoothForm_of_contMDiffAt_family fun x ↦ hθt x t ht
   have hθ : IsSmoothForm I 1 (RoughForm.parametricIntegral
       (MeasureTheory.volume.restrict (Icc 0 1)) θt) :=
     RoughForm.isSmoothForm_parametricIntegral (n := 1) hK hμK hθt

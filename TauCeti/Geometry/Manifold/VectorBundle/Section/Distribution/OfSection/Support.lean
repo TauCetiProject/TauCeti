@@ -1,0 +1,127 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.OfSection.ChartComponent
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.Support
+import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
+import TauCeti.Topology.VectorBundle.Section
+
+/-!
+# The support of the distributional section of a section
+
+Let `u` be a section of a smooth vector bundle `W → M`, and
+`TauCeti.BundleDistribution.ofSection I G u` its distributional section, the functional
+`φ ↦ ∫ φ (u)` on the dual-density tests. Its support (`TauCeti.BundleTest.dsupport`) lies in the
+closed support of `u`
+(`TauCeti.BundleDistribution.dsupport_ofSection_subset_tsupport`): a test supported where `u`
+vanishes pairs with `u` to a zero density. For a continuous section the two supports agree
+(`TauCeti.BundleDistribution.dsupport_ofSection`), so `u` vanishes at every point outside the
+support of its distributional section
+(`TauCeti.BundleDistribution.eq_zero_of_notMem_dsupport_ofSection`). Indeed, if `ofSection u`
+vanishes on an open set `U` containing `x`, then for a cutoff `ρ` supported in `U` and equal to
+`1` near `x` the distributional section of `ρ u` is zero, since `∫ φ (ρ u) = ∫ (ρ φ) (u)`. As
+`ofSection` is injective on continuous sections
+(`TauCeti.BundleDistribution.ofSection_injective_of_continuous`), `ρ u = 0`, so `u x = 0`.
+
+This is the bundle form of the scalar statements `Distribution.dsupport_ofFun_subset_tsupport`
+and `Distribution.ae_eq_zero_of_notMem_dsupport_ofFun`. It turns statements about the support of a
+distributional section into pointwise statements about a continuous section, for instance for the
+outputs of an operator described by its Schwartz kernel.
+-/
+
+public section
+
+noncomputable section
+
+open Bundle Set
+open scoped Manifold ContDiff
+
+namespace TauCeti.BundleDistribution
+
+section NormedSpace
+
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
+  [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M] [T2Space M] [SigmaCompactSpace M]
+  {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [FiniteDimensional ℝ G]
+  {W : M → Type*} [∀ x, AddCommGroup (W x)] [∀ x, Module ℝ (W x)]
+  [∀ x, TopologicalSpace (W x)] [TopologicalSpace (TotalSpace G W)]
+  [FiberBundle G W] [VectorBundle ℝ G W] [ContMDiffVectorBundle ∞ G W I]
+  {u : (x : M) → W x}
+
+omit [FiniteDimensional ℝ G] in
+/-- The distributional section of a section `u` is supported in the closed support of `u`. -/
+theorem dsupport_ofSection_subset_tsupport (u : (x : M) → W x) :
+    BundleTest.dsupport (ofSection I G u) ⊆ closure {x | u x ≠ 0} := by
+  by_cases hu : LocallyIntegrableSection I G u
+  · intro x hx
+    by_contra hxu
+    refine BundleTest.notMem_dsupport_iff.2 ⟨(closure {x | u x ≠ 0})ᶜ,
+      isClosed_closure.isOpen_compl, hxu, BundleTest.isVanishingOn_iff.2 fun φ hφ ↦ ?_⟩ hx
+    -- The paired density `y ↦ φ y (u y)` vanishes everywhere.
+    have h0 : (fun y ↦ φ y (u y)) = 0 := by
+      funext y
+      by_cases hy : φ y = 0
+      · simp [hy]
+      · have : u y = 0 := not_not.1 fun h ↦ hφ (subset_closure hy) (subset_closure h)
+        simp [this]
+    rw [ofSection_apply hu, h0, integralDensity_zero]
+  · simp [ofSection_eq_zero_of_not_locallyIntegrableSection hu]
+
+end NormedSpace
+
+section InnerProductSpace
+
+variable {E H M : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
+  [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M] [T2Space M] [SigmaCompactSpace M]
+  {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [FiniteDimensional ℝ G]
+  {W : M → Type*} [∀ x, AddCommGroup (W x)] [∀ x, Module ℝ (W x)]
+  [∀ x, TopologicalSpace (W x)] [TopologicalSpace (TotalSpace G W)]
+  [FiberBundle G W] [VectorBundle ℝ G W] [ContMDiffVectorBundle ∞ G W I]
+  {u : (x : M) → W x}
+
+/-- A continuous section vanishes at every point outside the support of its distributional
+section. -/
+theorem eq_zero_of_notMem_dsupport_ofSection (hu : Continuous fun x ↦ TotalSpace.mk' G x (u x))
+    {x : M} (hx : x ∉ BundleTest.dsupport (ofSection I G u)) : u x = 0 := by
+  obtain ⟨U, hU, hxU, hUu⟩ := BundleTest.notMem_dsupport_iff.1 hx
+  obtain ⟨ρ, hρ, hρ1, -, hρU, -⟩ :=
+    isCompact_singleton.exists_contMDiff_one_nhds_tsupport_subset I hU (singleton_subset_iff.2 hxU)
+  let ρ' : C^∞⟮I, M; ℝ⟯ := ⟨ρ, hρ⟩
+  have hρu : Continuous fun y ↦ TotalSpace.mk' G y (ρ y • u y) :=
+    continuous_iff_continuousAt.2 fun y ↦
+      hρ.continuous.continuousAt.smul_section (𝕜 := ℝ) hu.continuousAt
+  -- The distributional section of `ρ u` is zero: `∫ φ (ρ u) = ∫ (ρ φ) (u)` and `ρ φ` is a test
+  -- supported in `U`.
+  have h0 : ofSection I G (fun y ↦ ρ y • u y) = ofSection I G (fun y ↦ (0 : W y)) := by
+    ext φ
+    rw [ofSection_zero, zero_apply,
+      ofSection_apply (hρu.locallyIntegrableSection I)]
+    have hφ := BundleTest.isVanishingOn_iff.1 hUu (BundleTest.smulLeftCLM ρ' φ)
+      (((BundleTest.tsupport_smulLeftCLM_subset ρ' φ).trans inter_subset_left).trans hρU)
+    rw [ofSection_apply (hu.locallyIntegrableSection I)] at hφ
+    convert hφ using 2
+    funext y
+    rw [BundleTest.smulLeftCLM_apply, map_smul, smul_apply, ContMDiffMap.coeFn_mk]
+  have h := congrFun (ofSection_injective_of_continuous hρu
+    (Trivialization.continuous_zeroSection ℝ) h0) x
+  simpa [hρ1.self_of_nhdsSet x rfl] using h
+
+/-- **The support of the distributional section of a continuous section** is the closed support of
+the section. -/
+theorem dsupport_ofSection (hu : Continuous fun x ↦ TotalSpace.mk' G x (u x)) :
+    BundleTest.dsupport (ofSection I G u) = closure {x | u x ≠ 0} :=
+  (dsupport_ofSection_subset_tsupport u).antisymm <| closure_minimal
+    (fun _ hx ↦ not_not.1 fun hx' ↦ hx (eq_zero_of_notMem_dsupport_ofSection hu hx'))
+    (BundleTest.isClosed_dsupport _)
+
+end InnerProductSpace
+
+end TauCeti.BundleDistribution

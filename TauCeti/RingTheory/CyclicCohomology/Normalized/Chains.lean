@@ -18,7 +18,8 @@ import Mathlib.Algebra.Module.BigOperators
 Normalized chains are the quotient of the tensor power of `A` by the span of tensors
 having a unit in a noninitial slot. Their universal property identifies linear maps out
 of them with normalized multilinear cochains, with arbitrary module coefficients.
-In particular normalization does not kill degree-zero scalar chains.
+In particular normalization does not kill degree-zero scalar chains. On the ground ring
+every normalized chain of positive degree vanishes.
 
 The Hochschild boundary `b` and Connes' boundary `B` descend to this quotient. Their
 transposes are exactly the existing normalized cochain operators, so the cochain identities
@@ -237,6 +238,19 @@ theorem B_B (n : ℕ) : B R A (n + 1) ∘ₗ B R A n = 0 := by
 end normalizedHochschildChains
 
 end Quotient
+
+section GroundRing
+
+variable (R : Type*) [CommRing R]
+
+/-- On the ground ring the normalized chains vanish in positive degrees: for `n ≥ 1`,
+`a₀ ⊗ a₁ ⊗ ⋯ ⊗ aₙ = a₁ • (a₀ ⊗ 1 ⊗ a₂ ⊗ ⋯ ⊗ aₙ)` is degenerate. -/
+instance (n : ℕ) : Subsingleton (normalizedHochschildChains R R (n + 1)) :=
+  have h : (LinearMap.id : normalizedHochschildChains R R (n + 1) →ₗ[R] _) = 0 :=
+    (normalizedHochschildChains.cochainEquiv R R _ (n + 1)).injective (Subsingleton.elim _ _)
+  ⟨fun x y ↦ (LinearMap.congr_fun h x).trans (LinearMap.congr_fun h y).symm⟩
+
+end GroundRing
 
 namespace normalizedHochschildChains
 

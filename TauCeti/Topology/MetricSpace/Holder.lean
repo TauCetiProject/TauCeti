@@ -23,8 +23,9 @@ A Hölder bound stated with `dist` is equivalent to `HolderOnWith`, which Mathli
 is Hölder, which turns Hölder bounds on the pieces of a cover into one on the whole set, and is
 Hölder with every smaller exponent, with a constant depending on the scale; in particular, so is a
 function which is Lipschitz between nearby points, and a locally Lipschitz function is Hölder of
-every exponent at most one on each compact subset of its domain. Local Hölder bounds around the
-points of a compact set are uniform on a thickening of the set.
+every exponent at most one on each compact subset of its domain. On a compact interval
+`[a, b]`, lowering the exponent from `r` to `s` multiplies the constant by `(b - a) ^ (r - s)`.
+Local Hölder bounds around the points of a compact set are uniform on a thickening of the set.
 
 A function which is Hölder continuous on a dense subset `s` of a pseudo-emetric space and takes
 values in a complete emetric space extends to a function which is Hölder continuous on the whole
@@ -43,7 +44,8 @@ of full measure for a measure that is positive on open sets is dense.
 Sums, differences and finite sums of Hölder functions, also with natural multiplicities, are
 Hölder, with the sum of the constants, so a sum over a finite type with a common constant `C` is
 Hölder with constant `card ι * C`; a scalar multiple `a • f` is Hölder with the constant
-multiplied by `‖a‖₊`; the reciprocal of a Hölder function bounded away from zero is Hölder; the
+multiplied by `‖a‖₊`, so dividing by `λ > 0` turns a bound `X s ≤ M λ` on the constant into
+the bound `M`; the reciprocal of a Hölder function bounded away from zero is Hölder; the
 second differences `f (x + h) + f (x - h) - 2 f x` of a Hölder function on a normed group are
 bounded by twice its constant times `‖h‖ ^ r`; and a pointwise limit of Hölder functions with a
 common constant is Hölder with that constant.
@@ -53,7 +55,8 @@ Littlewood–Paley series.
 Postcomposition with an isometry keeps the constant and the exponent, and postcomposition with a
 `K`-Lipschitz map keeps the exponent and multiplies the constant by `K`; precomposition with a
 `K`-Lipschitz map keeps the exponent `r` and multiplies the constant by `K ^ r`. A function bounded
-by `M` is Hölder of exponent zero with constant `2 M`.
+by `M` is Hölder of exponent zero with constant `2 M`. A function that is Hölder on the closure of a
+bounded set is bounded there by its bound on the frontier plus its constant times `(diam s) ^ r`.
 
 Finally, on a metric space the infimum defining Mathlib's extended Hölder seminorm `eHolderNorm r f`
 is attained, so the seminorm is the best constant in the Hölder inequality. Equivalently, it is the
@@ -66,7 +69,7 @@ particular by an isometric star), and satisfies the Leibniz estimate
 `[f g]_r ≤ ‖f‖_∞ [g]_r + ‖g‖_∞ [f]_r` for products of bounded maps into a seminormed ring.
 
 By subadditivity of `t ↦ t ^ α`, the cusp `x ↦ ‖x‖ ^ α` is `α`-Hölder with constant `1` for
-`α ≤ 1`.
+`α ≤ 1`, and so is its truncation `x ↦ min (‖x‖ ^ α) 1`.
 
 For an `α`-Hölder `f` and a `β`-Hölder `g` between pseudo-extended metric spaces, the
 `α β`-Hölder seminorm of `f ∘ g` is at most the seminorm of `f` times the `α`-th power of the
@@ -82,6 +85,8 @@ every compact subset of an open subset of a locally compact space is continuous 
 
 * `HolderOnWith.of_dist_le`: a Hölder bound stated with `dist` gives `HolderOnWith`; the converse
   is Mathlib's `HolderOnWith.dist_le`.
+* `HolderOnWith.edist_toReal_le`: the real extended-distance bound for a Hölder map on a
+  pseudometric domain.
 * `HolderOnWith.sub`: differences preserve the exponent and add the Hölder constants.
 * `MemHolder.sub`: the difference of two `r`-Hölder functions is `r`-Hölder.
 * `HolderOnWith.norm_mul_increment_sub_le`: the product increment differs from the sum of the
@@ -92,7 +97,9 @@ every compact subset of an open subset of a locally compact space is continuous 
   distance less than `δ > 0`, with values within distance `D` of each other, is `γ`-Hölder for
   `γ ≤ β`, with constant `K δ^(β - γ) + D δ^(-γ)`.
 * `LipschitzOnWith.holderOnWith_of_norm_le`: a bounded `L`-Lipschitz function with norm bound
-  `M` is Hölder of any exponent at most one with constant `L + 2 M`.
+  `M` is Hölder of any exponent at most one with constant `L + 2 M`;
+  `TauCeti.holderWith_of_norm_le_of_norm_sub_le` is the same bound for a function on a subset of
+  a seminormed group, with real constants and the Lipschitz bound stated with norms.
 * `LocallyLipschitzOn.exists_holderOnWith_of_isCompact`: a function locally Lipschitz on `s` is
   Hölder of any exponent at most one on each compact subset of `s`.
 * `HolderOnWith.of_dist_lt_of_dist_le`: a function satisfying a Hölder bound with constant `K`
@@ -147,6 +154,8 @@ every compact subset of an open subset of a locally compact space is continuous 
   every point of `k` has a neighbourhood `T` with `f` Hölder on `T ∩ s`, then `f` is Hölder on `s`;
   the points of `k` need not lie in `s`, so Hölder bounds up to the frontier of an open set with
   compact closure patch to a Hölder bound on the set.
+* `IsCompact.exists_holderOnWith_of_eventuallyEq`: a function that is constant near each point of
+  a compact set `K` is Hölder of every exponent on `K`.
 * `le_mul_edist_rpow_iff`: between distinct points, a bound by a multiple of `edist x y ^ r` is a
   bound on the difference quotient.
 * `eHolderNorm_le_iff`: `eHolderNorm r f ≤ C` if and only if the Hölder inequality holds with the
@@ -170,8 +179,8 @@ every compact subset of an open subset of a locally compact space is continuous 
 * `TauCeti.eHolderNorm_mul_le`: the Leibniz estimate for the Hölder seminorm of a product.
 * `TauCeti.holderWith_norm_rpow`: the cusp `x ↦ ‖x‖ ^ α` is `α`-Hölder with constant `1` for
   `α ≤ 1`.
-* `TauCeti.holderWith_min_norm_rpow_smul`: so is the cusp truncated at height `1` and taken along
-  a unit vector.
+* `TauCeti.holderWith_min_norm_rpow_one`: so is the truncated cusp `x ↦ min (‖x‖ ^ α) 1`.
+* `TauCeti.holderWith_min_norm_rpow_smul`: so is the truncated cusp taken along a unit vector.
 -/
 
 public section
@@ -356,6 +365,15 @@ theorem HolderOnWith.of_le_of_dist_le {X Y : Type*} [PseudoMetricSpace X] [Pseud
         sub_add_cancel]
     _ ≤ K * (δ : ℝ) ^ ((β : ℝ) - γ) * dist x y ^ (γ : ℝ) := by gcongr
 
+/-- A function that is `r`-Hölder on a compact interval `[a, b]` is `s`-Hölder there for every
+`s ≤ r`, with the constant multiplied by `(b - a) ^ (r - s)`. This is Mathlib's
+`HolderOnWith.of_le` with the diameter of `[a, b]` as the bound on distances. -/
+theorem HolderOnWith.of_le_Icc {Y : Type*} [PseudoEMetricSpace Y] {C r s : ℝ≥0} {f : ℝ → Y}
+    {a b : ℝ} (hf : HolderOnWith C r f (Set.Icc a b)) (hsr : s ≤ r) :
+    HolderOnWith (C * (b - a).toNNReal ^ (r - s : ℝ)) s f (Set.Icc a b) :=
+  hf.of_le (fun _ hx _ hy => (Metric.edist_le_ediam_of_mem hx hy).trans_eq (Real.ediam_Icc a b))
+    hsr
+
 /-- A function that is `β`-Hölder on `s` with constant `K` and bounded in norm by `D` there is
 `γ`-Hölder on `s` for every `γ ≤ β`, with constant `K δ^(β - γ) + 2 D δ^(-γ)` for every scale
 `δ > 0`. This is `HolderOnWith.of_le_of_dist_le` with the oscillation bounded by `2 D`. -/
@@ -384,6 +402,24 @@ theorem HolderOnWith.dist_le_mul_rpow_of_mem_ball {X Y : Type*} [PseudoMetricSpa
   hf.dist_le_of_le hx (Metric.mem_ball_self (dist_nonneg.trans_lt (Metric.mem_ball.1 hx)))
     (Metric.mem_ball.1 hx).le
 
+/-- A function that is Hölder continuous with constant `C` and exponent `r` on the closure of a
+bounded set `s` with nonempty frontier, and bounded in norm by `K` on the frontier, is bounded by
+`K + C (diam s) ^ r` on the closure: every point of the closure is within `diam s` of a frontier
+point. -/
+theorem HolderOnWith.norm_le_add_mul_diam_rpow {X Y : Type*} [PseudoMetricSpace X]
+    [SeminormedAddCommGroup Y] {C r : ℝ≥0} {f : X → Y} {s : Set X} {K : ℝ}
+    (hf : HolderOnWith C r f (closure s)) (hs : Bornology.IsBounded s)
+    (hne : (frontier s).Nonempty) (hK : ∀ z ∈ frontier s, ‖f z‖ ≤ K) {x : X}
+    (hx : x ∈ closure s) : ‖f x‖ ≤ K + C * Metric.diam s ^ (r : ℝ) := by
+  obtain ⟨z, hz⟩ := hne
+  have hzc := frontier_subset_closure hz
+  have hxz : dist x z ^ (r : ℝ) ≤ Metric.diam s ^ (r : ℝ) :=
+    Real.rpow_le_rpow dist_nonneg ((Metric.dist_le_diam_of_mem hs.closure hx hzc).trans_eq
+      (Metric.diam_closure s)) r.coe_nonneg
+  have hfxz := hf.dist_le hx hzc
+  rw [dist_eq_norm] at hfxz
+  nlinarith [norm_le_norm_add_norm_sub' (f x) (f z), hK z hz, C.coe_nonneg]
+
 /-- A bounded Lipschitz map is Hölder for every exponent at most one, without a bounded-domain
 assumption. The scale-one estimate uses the Lipschitz constant plus twice the value bound. -/
 theorem LipschitzOnWith.holderOnWith_of_norm_le {X F : Type*}
@@ -398,6 +434,22 @@ theorem LipschitzOnWith.holderOnWith_of_norm_le {X F : Type*}
   simpa using HolderOnWith.of_le_of_dist_le (K := L) (β := 1)
     (fun x hx y hy _ => by simpa using h.dist_le_mul x hx y hy) hdiam hα
     (by norm_num : (0 : ℝ≥0) < 1)
+
+namespace TauCeti
+
+/-- A function on a subset of a seminormed group, bounded by `M` and with
+`‖φ z - φ w‖ ≤ L ‖z - w‖`, is Hölder for every exponent at most one with constant `L + 2 M`. -/
+theorem holderWith_of_norm_le_of_norm_sub_le {V E : Type*} [SeminormedAddCommGroup V]
+    [SeminormedAddCommGroup E] {s : Set V} {φ : s → E} {L M : ℝ} {α : ℝ≥0} (hα : α ≤ 1)
+    (hM : ∀ z, ‖φ z‖ ≤ M) (hL : ∀ z w, ‖φ z - φ w‖ ≤ L * ‖(z : V) - w‖) :
+    HolderWith (L.toNNReal + 2 * M.toNNReal) α φ := by
+  have hLip : LipschitzWith L.toNNReal φ := LipschitzWith.of_dist_le_mul fun z w ↦ by
+    rw [dist_eq_norm, Subtype.dist_eq, dist_eq_norm]
+    exact (hL z w).trans (by gcongr; exact Real.le_coe_toNNReal L)
+  exact holderOnWith_univ.mp (hLip.lipschitzOnWith.holderOnWith_of_norm_le
+    (fun z _ ↦ (hM z).trans (Real.le_coe_toNNReal M)) hα)
+
+end TauCeti
 
 /-- A function locally Lipschitz on `s` is `α`-Hölder on each compact subset of `s`, for every
 `α ≤ 1`. -/
@@ -524,6 +576,12 @@ theorem HolderOnWith.smul {X Y 𝕜 : Type*} [PseudoMetricSpace X] [SeminormedAd
     [SeminormedAddCommGroup 𝕜] [SMulZeroClass 𝕜 Y] [IsBoundedSMul 𝕜 Y] {C r : ℝ≥0} {f : X → Y}
     {s : Set X} (a : 𝕜) (hf : HolderOnWith C r f s) : HolderOnWith (C * ‖a‖₊) r (a • f) s :=
   HolderWith.restrict_iff.1 (hf.holderWith.smul a)
+
+/-- Dividing a function by `λ > 0` multiplies its constant `X` by `‖λ⁻¹‖₊` (`HolderOnWith.smul`),
+so a bound `X s ≤ M λ` on a quantity `X s` becomes the bound `M` for the new constant. -/
+theorem TauCeti.coe_mul_nnnorm_inv_mul_le_of_le_mul {X : ℝ≥0} {s M lam : ℝ} (hlam : 0 < lam)
+    (h : X * s ≤ M * lam) : ((X * ‖lam⁻¹‖₊ : ℝ≥0) : ℝ) * s ≤ M := by
+  simpa [abs_of_pos hlam, mul_right_comm _ lam⁻¹, mul_inv_le_iff₀ hlam] using h
 
 /-- The product `fun x ↦ f x • v` of a scalar function that is Hölder on `s` with a fixed vector `v`
 is Hölder on `s`, with the constant multiplied by `‖v‖₊`. -/
@@ -810,6 +868,16 @@ theorem IsCompact.exists_holderOnWith_of_forall_mem_nhds_inter {X Y : Type*}
   gcongr
   exact_mod_cast Finset.single_le_sum (fun _ _ => zero_le) hzt
 
+/-- A function that is constant near each point of a compact set `K` is `α`-Hölder on `K` for every
+exponent `α`, with no upper bound on `α`. Compare
+`LocallyLipschitzOn.exists_holderOnWith_of_isCompact`, which needs `α ≤ 1`. -/
+theorem IsCompact.exists_holderOnWith_of_eventuallyEq {X Y : Type*} [PseudoMetricSpace X]
+    [PseudoMetricSpace Y] {K : Set X} {f : X → Y} (hK : IsCompact K)
+    (hf : ∀ x ∈ K, f =ᶠ[𝓝 x] fun _ ↦ f x) (α : ℝ≥0) : ∃ C, HolderOnWith C α f K :=
+  -- Near each point `x`, `f` is `0`-Hölder on the level set of `f x`.
+  hK.exists_holderOnWith_of_forall_mem_nhds_inter subset_rfl fun x hx ↦
+    ⟨_, hf x hx, 0, fun y hy z hz ↦ by simp [hy.1.out, hz.1.out]⟩
+
 namespace TauCeti
 
 /-- **Dyadic sums of smooth pieces are Hölder.** For `0 < α < 1` there is `C` such that, if the
@@ -1038,6 +1106,17 @@ theorem eHolderNorm_mul_le {X R : Type*} [MetricSpace X] [NonUnitalSeminormedRin
 
 end TauCeti
 
+/-- A Hölder bound on a pseudometric domain controls the real value of the extended target
+distance. -/
+theorem HolderOnWith.edist_toReal_le {X Y : Type*} [PseudoMetricSpace X] [PseudoEMetricSpace Y]
+    {C r : ℝ≥0} {f : X → Y} {s : Set X} {x y : X}
+    (hf : HolderOnWith C r f s) (hx : x ∈ s) (hy : y ∈ s) :
+    (edist (f x) (f y)).toReal ≤ (C : ℝ) * dist x y ^ (r : ℝ) := by
+  apply ENNReal.toReal_le_of_le_ofReal (by positivity)
+  rw [ENNReal.ofReal_mul C.coe_nonneg, ENNReal.ofReal_coe_nnreal,
+    ← ENNReal.ofReal_rpow_of_nonneg dist_nonneg r.coe_nonneg, ← edist_dist]
+  exact hf.edist_le hx hy
+
 /-- A curve on a set `S` of times with `d(u s, u t)² ≤ c |s - t|` is `1/2`-Hölder continuous on `S`
 with constant `c ^ (1 / 2)`. -/
 theorem HolderOnWith.of_edist_sq_le {X : Type*} [PseudoEMetricSpace X] {u : ℝ → X} {S : Set ℝ}
@@ -1083,13 +1162,18 @@ theorem holderWith_norm_rpow {E : Type*} [SeminormedAddCommGroup E] {α : ℝ≥
     rw [abs_sub_comm] at hxy
     exact (le_abs_self _).trans hxy
 
+/-- For `α ≤ 1`, the truncated cusp `x ↦ min (‖x‖ ^ α) 1` is `α`-Hölder with constant `1`. -/
+theorem holderWith_min_norm_rpow_one {E : Type*} [SeminormedAddCommGroup E] {α : ℝ≥0}
+    (hα : α ≤ 1) : HolderWith 1 α (fun x : E ↦ min (‖x‖ ^ (α : ℝ)) 1) := by
+  simpa [Function.comp_def] using
+    (LipschitzWith.id.min_const 1).comp_holderWith (holderWith_norm_rpow (E := E) hα)
+
 /-- Along a unit vector `v`, the cusp `x ↦ ‖x‖ ^ α`, `α ≤ 1`, truncated at height `1` is
 `α`-Hölder with constant `1`. -/
 theorem holderWith_min_norm_rpow_smul {E Y : Type*} [SeminormedAddCommGroup E]
     [SeminormedAddCommGroup Y] [NormedSpace ℝ Y] {α : ℝ≥0} (hα : α ≤ 1) {v : Y} (hv : ‖v‖ = 1) :
     HolderWith 1 α fun x : E ↦ min (‖x‖ ^ (α : ℝ)) 1 • v := by
-  have h := (LipschitzWith.id.min_const 1).holderWith.comp (holderWith_norm_rpow (E := E) hα)
-  rw [NNReal.one_rpow, mul_one, one_mul] at h
+  have h := holderWith_min_norm_rpow_one (E := E) hα
   have hv' : ‖v‖₊ = 1 := NNReal.coe_injective hv
   have h' := holderOnWith_univ.1 ((holderOnWith_univ.2 h).smul_const v)
   rwa [hv', mul_one] at h'

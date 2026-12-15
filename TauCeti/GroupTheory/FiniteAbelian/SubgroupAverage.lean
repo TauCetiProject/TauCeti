@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.BigOperators.Expect
 public import Mathlib.Algebra.Group.Subgroup.Basic
+public import Mathlib.GroupTheory.QuotientGroup.Defs
 import Mathlib.RingTheory.IntegralDomain
 
 /-!
@@ -22,6 +23,11 @@ group is required.
 For conjugated complex character sums, compose the characters with complex conjugation; this
 leaves the condition of being trivial on the subgroup unchanged. This is the form used to average
 the thick-place contribution in Levent Alpöge's `Deduction.CharacterBalanceMoves.core`.
+
+Summing instead over representatives of the cosets of `N` in a subgroup `K` of a commutative
+group, for a character trivial on `N`, gives the index `[K : N]` or zero according as the character
+is trivial on `K` or not (`MonoidHom.sum_quotient_subgroupOf_out`). This is the character sum of
+finite Fourier inversion over a subquotient `K / N`.
 -/
 
 public section
@@ -67,3 +73,29 @@ theorem expect_sum_sum_mul_apply_mul_eq_card_mul_sum_filter {G 𝕜 ι : Type*} 
   rw [Finset.sum_const, nsmul_eq_mul]
 
 end Subgroup
+
+namespace MonoidHom
+
+/-- **Character sums over a subquotient.** For a character `χ` of a commutative group trivial on
+`N`, the sum of `χ` over representatives of the cosets of `N` in `K` is `[K : N]` when `χ` is
+trivial on `K`, and `0` otherwise. -/
+theorem sum_quotient_subgroupOf_out {G 𝕜 : Type*} [CommGroup G] [CommRing 𝕜] [IsDomain 𝕜]
+    (χ : G →* 𝕜) {K N : Subgroup G} [Fintype (K ⧸ N.subgroupOf K)] (hN : ∀ g ∈ N, χ g = 1)
+    [Decidable (∀ g ∈ K, χ g = 1)] :
+    ∑ b : K ⧸ N.subgroupOf K, χ (b.out : G) =
+      if ∀ g ∈ K, χ g = 1 then (Fintype.card (K ⧸ N.subgroupOf K) : 𝕜) else 0 := by
+  -- `χ` descends to a character of the finite group `K / N`.
+  have hN' : N.subgroupOf K ≤ (χ.comp K.subtype).ker := fun g hg ↦
+    MonoidHom.mem_ker.2 (hN g (Subgroup.mem_subgroupOf.1 hg))
+  have hχ' (b : K ⧸ N.subgroupOf K) : QuotientGroup.lift _ _ hN' b = χ (b.out : G) := by
+    conv_lhs => rw [← QuotientGroup.out_eq' b]
+    rw [QuotientGroup.lift_mk, MonoidHom.comp_apply, Subgroup.coe_subtype]
+  simp_rw [← hχ']
+  split_ifs with hK
+  · have h1 (b : K ⧸ N.subgroupOf K) : QuotientGroup.lift _ _ hN' b = 1 := by
+      rw [hχ']; exact hK _ b.out.property
+    simp [h1]
+  · refine sum_hom_units_eq_zero _ fun hχ1 ↦ hK fun g hg ↦ ?_
+    exact (QuotientGroup.lift_mk _ _ (⟨g, hg⟩ : K)).symm.trans (DFunLike.congr_fun hχ1 _)
+
+end MonoidHom

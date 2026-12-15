@@ -209,9 +209,7 @@ private theorem iteratedGradient_one_ae_eq_of_value_firstOrder
   have hlow : W1p.value (lowerOrder 1 u) =ᵐ[volume.restrict (Ioo a b)] v := by
     rw [← value_one, ← value_succ]
     exact hu
-  have hval : HasWeakLineDerivOn volume ⟨Ioo a b, isOpen_Ioo⟩
-      (W1p.value (lowerOrder 1 u)) (W1p.gradient (lowerOrder 1 u)) 1 := by
-    simpa using (W1p.hasWeakFDerivOn (lowerOrder 1 u)).hasWeakLineDerivOn (1 : ℝ)
+  have hval := W1p.hasWeakLineDerivOn_one (lowerOrder 1 u)
   exact ((hasWeakLineDerivOn_gradient_lowerOrder u).congr_ae
     ((hval.congr_ae hlow).ae_eq hdv)).ae_eq hdw
 
@@ -295,9 +293,7 @@ private theorem exists_hasDerivAt_preciseRepresentative_Ioo (hab : a < b)
   have hGi : IntegrableOn G (Ioo a b) := hGc.integrableOn_Icc.mono_set Ioo_subset_Icc_self
   -- So `u` has weak derivative `G`, and is a constant `c` plus the primitive `U` of `G`.
   have hv : HasWeakLineDerivOn volume ⟨Ioo a b, isOpen_Ioo⟩ (value 2 u) G 1 := by
-    have h : HasWeakLineDerivOn volume ⟨Ioo a b, isOpen_Ioo⟩ (W1p.value (lowerOrder 1 u))
-        (W1p.gradient (lowerOrder 1 u)) 1 := by
-      simpa using (W1p.hasWeakFDerivOn (lowerOrder 1 u)).hasWeakLineDerivOn (1 : ℝ)
+    have h := W1p.hasWeakLineDerivOn_one (lowerOrder 1 u)
     rw [value_lowerOrder_one] at h
     exact h.congr_ae_deriv hk
   obtain ⟨c, hc⟩ := hv.exists_ae_eq_add_intervalIntegral_left hGi

@@ -63,10 +63,22 @@ its Dirac row is `h D_B ψ`. Its gauge row is the normal-model row of `(h² b', 
   of increments `t ↦ (t b', t ζ)` the section is a quadratic polynomial in `t`
   (`flatPhysicalSection_smul`), so its derivative at `(0, 0)` is the linear part
   (`hasDerivAt_flatPhysicalSection_smul`).
+* **The derivative at every increment.** The section is exactly quadratic in the increments, so
+  it has the same expansion about every increment `(b₀, ζ₀)`, with the quadratic remainders
+  unchanged and the linear part replaced by its derivative there
+  (`TauCeti.SeibergWitten.flatPhysicalSectionDeriv`, `flatPhysicalSection_add`,
+  `flatPhysicalSection_add_smul`, `hasDerivAt_flatPhysicalSection_add_smul`). The derivative is
+  made of the rows of the normal model at the moved pair `(b + b₀, χ + ζ₀)`, except the gauge row,
+  which keeps the reference spinor `χ`: the section holds its reference gauge operator fixed in
+  all increments. It is linear in the direction (`flatPhysicalSectionDeriv_smul`,
+  `flatPhysicalSectionDeriv_add`), and moving the increment by `(δb, δζ)` changes it only through
+  the quadratic terms of the equations, by `(0, q'(δζ, w) / 2, i c(h δb) w + i c(h v) δζ)` in the
+  direction `(v, w)` (`flatPhysicalSectionDeriv_add_sub`).
 
 ## Main definitions
 
 * `TauCeti.SeibergWitten.flatPhysicalSection`: Taubes's physical section at scale `h`.
+* `TauCeti.SeibergWitten.flatPhysicalSectionDeriv`: its derivative at an increment.
 
 ## Main results
 
@@ -76,6 +88,11 @@ its Dirac row is `h D_B ψ`. Its gauge row is the normal-model row of `(h² b', 
 * `TauCeti.SeibergWitten.flatPhysicalSection_eq_add`: its exact expansion.
 * `TauCeti.SeibergWitten.hasDerivAt_flatPhysicalSection_smul`: its linear part is its first
   variation.
+* `TauCeti.SeibergWitten.flatPhysicalSection_add`,
+  `TauCeti.SeibergWitten.hasDerivAt_flatPhysicalSection_add_smul`: its exact expansion about
+  every increment, whose linear part is the first variation there.
+* `TauCeti.SeibergWitten.flatPhysicalSectionDeriv_add_sub`: the change of the derivative between
+  two increments.
 
 ## References
 
@@ -260,6 +277,147 @@ theorem flatPhysicalSection_comp_add_smul (hh : h ≠ 0) (x₀ : V) :
   · have hd := flatDirac_comp_add_smul ρ x₀ h (b + b') (fun w ↦ ((χ + ζ) w : W)) y
     rw [snd_snd_flatPhysicalSection, Complex.coe_smul, ← hd]
 
+/-! ### The derivative of the physical section -/
+
+variable (e o ρ) in
+/-- **The derivative of the physical section** at scale `h` near `(b, χ)`, at the increment
+`(b₀, ζ₀)`, in the direction `(v, w)`. Its rows are those of the flat normal model at the moved pair
+`(b + b₀, χ + ζ₀)`, except the gauge row, which keeps the reference spinor `χ`:
+
+* gauge: `d₀*(h² v, w) = h² div v + Re⟪i χ, w⟫ / 4`, the gauge row at `χ`;
+* curvature: `F'_(χ + ζ₀)(h² v, w) = h² (F' + ⋆F') + q'(χ + ζ₀, w) / 2`, with `F' = -dv`;
+* Dirac: `h D'_{(b + b₀, χ + ζ₀)}(v, w) = h (D_(b + b₀) w + i c(v) (χ + ζ₀))`.
+
+The section holds its reference gauge operator fixed, so its gauge row is linear in the increment
+and contributes the same row at every increment. Along a line of increments through `(b₀, ζ₀)` the
+section is a quadratic polynomial whose linear coefficient is this derivative
+(`flatPhysicalSection_add_smul`, `hasDerivAt_flatPhysicalSection_add_smul`). At `(0, 0)` it is
+the linear part of the section (`flatPhysicalSectionDeriv_zero_zero`). -/
+def flatPhysicalSectionDeriv (h : ℝ) (b : V → V [⋀^Fin 1]→L[ℝ] ℝ)
+    (χ : V → positiveHalfSpinors o ρ) (b₀ : V → V [⋀^Fin 1]→L[ℝ] ℝ)
+    (ζ₀ : V → positiveHalfSpinors o ρ) (v : V → V [⋀^Fin 1]→L[ℝ] ℝ)
+    (w : V → positiveHalfSpinors o ρ) (y : V) : ℝ × ⋀[ℝ]^2 V × W :=
+  (flatDeformationGauge e (h ^ 2 • v) χ w y,
+    flatDeformationCurvature o ρ hkl (h ^ 2 • v) (χ + ζ₀) w y,
+    (h : ℂ) • flatDeformationDirac e (b + b₀) v (χ + ζ₀) w y)
+
+variable {b₀ v : V → V [⋀^Fin 1]→L[ℝ] ℝ} {ζ₀ w : V → positiveHalfSpinors o ρ}
+
+theorem flatPhysicalSectionDeriv_def :
+    flatPhysicalSectionDeriv o ρ e hkl h b χ b₀ ζ₀ v w y =
+      (flatDeformationGauge e (h ^ 2 • v) χ w y,
+        flatDeformationCurvature o ρ hkl (h ^ 2 • v) (χ + ζ₀) w y,
+        (h : ℂ) • flatDeformationDirac e (b + b₀) v (χ + ζ₀) w y) :=
+  (rfl)
+
+/-- **The derivative of the physical section at `(0, 0)`** is its linear part: the gauge and
+curvature rows of the flat normal model at `(h² v, w)` and `h` times its Dirac row
+`D'_{(b, χ)}(v, w)`. -/
+@[simp]
+theorem flatPhysicalSectionDeriv_zero_zero :
+    flatPhysicalSectionDeriv o ρ e hkl h b χ 0 0 v w y =
+      (flatDeformationGauge e (h ^ 2 • v) χ w y,
+        flatDeformationCurvature o ρ hkl (h ^ 2 • v) χ w y,
+        (h : ℂ) • flatDeformationDirac e b v χ w y) := by
+  rw [flatPhysicalSectionDeriv_def, add_zero, add_zero]
+
+/-- The derivative of the physical section is linear in the direction: scaling the direction
+`(v, w)` by `t` scales the derivative by `t`. -/
+theorem flatPhysicalSectionDeriv_smul (t : ℝ) :
+    flatPhysicalSectionDeriv o ρ e hkl h b χ b₀ ζ₀ (t • v) (t • w) y =
+      t • flatPhysicalSectionDeriv o ρ e hkl h b χ b₀ ζ₀ v w y := by
+  have hg : flatDeformationGauge e (h ^ 2 • t • v) χ (t • w) y =
+      t * flatDeformationGauge e (h ^ 2 • v) χ w y := by
+    rw [smul_comm, ← flatCoupledDeformationGauge_one, flatCoupledDeformationGauge_smul]
+  rw [flatPhysicalSectionDeriv_def, flatPhysicalSectionDeriv_def, hg, smul_comm (h ^ 2) t v,
+    flatDeformationCurvature_smul, flatDeformationDirac_smul, smul_comm (h : ℂ) t, Prod.smul_mk,
+    Prod.smul_mk, smul_eq_mul]
+
+/-- The derivative of the physical section is additive in the direction, for directions
+differentiable at the point. -/
+theorem flatPhysicalSectionDeriv_add {v₁ v₂ : V → V [⋀^Fin 1]→L[ℝ] ℝ}
+    {w₁ w₂ : V → positiveHalfSpinors o ρ} (hv₁ : DifferentiableAt ℝ v₁ y)
+    (hv₂ : DifferentiableAt ℝ v₂ y) (hw₁ : DifferentiableAt ℝ (fun y' ↦ (w₁ y' : W)) y)
+    (hw₂ : DifferentiableAt ℝ (fun y' ↦ (w₂ y' : W)) y) :
+    flatPhysicalSectionDeriv o ρ e hkl h b χ b₀ ζ₀ (v₁ + v₂) (w₁ + w₂) y =
+      flatPhysicalSectionDeriv o ρ e hkl h b χ b₀ ζ₀ v₁ w₁ y +
+        flatPhysicalSectionDeriv o ρ e hkl h b χ b₀ ζ₀ v₂ w₂ y := by
+  rw [flatPhysicalSectionDeriv_def, flatPhysicalSectionDeriv_def, flatPhysicalSectionDeriv_def,
+    smul_add, ← flatCoupledDeformationGauge_one,
+    flatCoupledDeformationGauge_add 1 χ (hv₁.const_smul _) (hv₂.const_smul _),
+    flatDeformationCurvature_add hkl (hv₁.const_smul _) (hv₂.const_smul _),
+    flatDeformationDirac_add hw₁ hw₂, smul_add, flatCoupledDeformationGauge_one, Prod.mk_add_mk,
+    Prod.mk_add_mk]
+
+/-- **The physical section along a line of increments.** For `h ≠ 0`, connection forms `b₀`,
+`b + b₀` and `v` differentiable at `y` and spinor fields `χ + ζ₀` and `w` differentiable at `y`, the
+physical section at scale `h` near `(b, χ)` at the increments `(b₀ + t v, ζ₀ + t w)` is a quadratic
+polynomial in `t`: its value at `(b₀, ζ₀)`, plus `t` times its derivative at `(b₀, ζ₀)` in the
+direction `(v, w)`, plus `t²` times the quadratic remainders `(0, q(w) / 2, h i c(v) w)`, which do
+not depend on `(b₀, ζ₀)`. -/
+theorem flatPhysicalSection_add_smul (hh : h ≠ 0) (hb₀ : DifferentiableAt ℝ b₀ y)
+    (hbb₀ : DifferentiableAt ℝ (b + b₀) y) (hv : DifferentiableAt ℝ v y)
+    (hχζ₀ : DifferentiableAt ℝ (fun y' ↦ ((χ + ζ₀) y' : W)) y)
+    (hw : DifferentiableAt ℝ (fun y' ↦ (w y' : W)) y) (t : ℝ) :
+    flatPhysicalSection o ρ e hkl h ω η b χ (b₀ + t • v) (ζ₀ + t • w) y =
+      flatPhysicalSection o ρ e hkl h ω η b χ b₀ ζ₀ y +
+        t • flatPhysicalSectionDeriv o ρ e hkl h b χ b₀ ζ₀ v w y +
+        t ^ 2 • ((0 : ℝ), (2⁻¹ : ℝ) • (quadraticTwoForm o ρ hkl (w y) : ⋀[ℝ]^2 V),
+          (h : ℂ) • flatDirac ρ v (fun _ ↦ (w y : W)) y) := by
+  have hψ : χ + (ζ₀ + t • w) = (χ + ζ₀) + t • w := (add_assoc _ _ _).symm
+  refine Prod.ext ?_ (Prod.ext ?_ ?_)
+  · -- The gauge row is linear in the increment.
+    have hg : flatDeformationGauge e (h ^ 2 • (b₀ + t • v)) χ (ζ₀ + t • w) y =
+        flatDeformationGauge e (h ^ 2 • b₀) χ ζ₀ y +
+          t * flatDeformationGauge e (h ^ 2 • v) χ w y := by
+      rw [smul_add, smul_comm (h ^ 2) t v, ← flatCoupledDeformationGauge_one,
+        flatCoupledDeformationGauge_add 1 χ (hb₀.const_smul _) ((hv.const_smul _).const_smul t),
+        flatCoupledDeformationGauge_smul]
+    simp only [Prod.fst_add, Prod.smul_fst, fst_flatPhysicalSection hkl hh, hg,
+      flatPhysicalSectionDeriv_def, smul_eq_mul, mul_zero, add_zero]
+  · have hB : h ^ 2 • (b + (b₀ + t • v)) = h ^ 2 • (b + b₀) + t • (h ^ 2 • v) := by
+      rw [← add_assoc, smul_add (h ^ 2) (b + b₀), smul_comm (h ^ 2) t v]
+    rw [flatPhysicalSection_def, flatPhysicalSection_def, hB, hψ,
+      flatCurvature_add_smul hkl (hbb₀.const_smul _) (hv.const_smul _) t,
+      flatPhysicalSectionDeriv_def]
+    simp only [Prod.snd_add, Prod.fst_add, Prod.smul_snd, Prod.smul_fst]
+    abel
+  · have hB : b + (b₀ + t • v) = (b + b₀) + t • v := (add_assoc _ _ _).symm
+    simp only [Prod.snd_add, Prod.smul_snd, snd_snd_flatPhysicalSection,
+      flatPhysicalSectionDeriv_def]
+    rw [hB, hψ, flatDirac_add_smul e hχζ₀ hw t]
+    simp only [smul_add, smul_comm (h : ℂ) t, smul_comm (h : ℂ) (t ^ 2)]
+
+/-- **The exact expansion of the physical section at an increment.** Under the hypotheses of
+`flatPhysicalSection_add_smul`,
+
+`S(b₀ + v, ζ₀ + w) = S(b₀, ζ₀) + S'_{(b₀, ζ₀)}(v, w) + (0, q(w) / 2, h i c(v) w)`,
+
+where `S'_{(b₀, ζ₀)}` is the derivative of the section at `(b₀, ζ₀)`
+(`flatPhysicalSectionDeriv`). -/
+theorem flatPhysicalSection_add (hh : h ≠ 0) (hb₀ : DifferentiableAt ℝ b₀ y)
+    (hbb₀ : DifferentiableAt ℝ (b + b₀) y) (hv : DifferentiableAt ℝ v y)
+    (hχζ₀ : DifferentiableAt ℝ (fun y' ↦ ((χ + ζ₀) y' : W)) y)
+    (hw : DifferentiableAt ℝ (fun y' ↦ (w y' : W)) y) :
+    flatPhysicalSection o ρ e hkl h ω η b χ (b₀ + v) (ζ₀ + w) y =
+      flatPhysicalSection o ρ e hkl h ω η b χ b₀ ζ₀ y +
+        flatPhysicalSectionDeriv o ρ e hkl h b χ b₀ ζ₀ v w y +
+        ((0 : ℝ), (2⁻¹ : ℝ) • (quadraticTwoForm o ρ hkl (w y) : ⋀[ℝ]^2 V),
+          (h : ℂ) • flatDirac ρ v (fun _ ↦ (w y : W)) y) := by
+  simpa only [one_smul, one_pow] using flatPhysicalSection_add_smul hkl hh hb₀ hbb₀ hv hχζ₀ hw 1
+
+/-- **The derivative of the physical section is its first variation**: under the hypotheses of
+`flatPhysicalSection_add_smul`, the derivative of `t ↦ S(b₀ + t v, ζ₀ + t w)` at `t = 0` is the
+derivative `S'_{(b₀, ζ₀)}(v, w)` of the section at `(b₀, ζ₀)` (`flatPhysicalSectionDeriv`). -/
+theorem hasDerivAt_flatPhysicalSection_add_smul (hh : h ≠ 0) (hb₀ : DifferentiableAt ℝ b₀ y)
+    (hbb₀ : DifferentiableAt ℝ (b + b₀) y) (hv : DifferentiableAt ℝ v y)
+    (hχζ₀ : DifferentiableAt ℝ (fun y' ↦ ((χ + ζ₀) y' : W)) y)
+    (hw : DifferentiableAt ℝ (fun y' ↦ (w y' : W)) y) :
+    HasDerivAt (fun t : ℝ ↦ flatPhysicalSection o ρ e hkl h ω η b χ (b₀ + t • v) (ζ₀ + t • w) y)
+      (flatPhysicalSectionDeriv o ρ e hkl h b χ b₀ ζ₀ v w y) 0 := by
+  simp_rw [flatPhysicalSection_add_smul hkl hh hb₀ hbb₀ hv hχζ₀ hw]
+  exact hasDerivAt_add_smul_add_sq_smul _ _ _
+
 /-- **The exact expansion of the physical section.** For `h ≠ 0`, connection forms `b` and `b'`
 differentiable at `y` and spinor fields `χ` and `ζ` differentiable at `y`, the physical section at
 scale `h` near `(b, χ)` applied to the increments `(b', ζ)` is its value at `(0, 0)`, plus the gauge
@@ -270,7 +428,7 @@ and curvature rows of the flat normal model at `(h² b', ζ)` and `h` times its 
 `  + (0, q(ζ) / 2, h i c(b') ζ)`.
 
 The value `S(0, 0)` has vanishing gauge row and is the error of the approximate solution
-(`flatPhysicalSection_zero_zero`). -/
+(`flatPhysicalSection_zero_zero`). This is `flatPhysicalSection_add` at the increment `(0, 0)`. -/
 theorem flatPhysicalSection_eq_add (hh : h ≠ 0) (hb : DifferentiableAt ℝ b y)
     (hb' : DifferentiableAt ℝ b' y) (hχ : DifferentiableAt ℝ (fun y' ↦ (χ y' : W)) y)
     (hζ : DifferentiableAt ℝ (fun y' ↦ (ζ y' : W)) y) :
@@ -281,17 +439,14 @@ theorem flatPhysicalSection_eq_add (hh : h ≠ 0) (hb : DifferentiableAt ℝ b y
           (h : ℂ) • flatDeformationDirac e b b' χ ζ y) +
         (0, (2⁻¹ : ℝ) • (quadraticTwoForm o ρ hkl (ζ y) : ⋀[ℝ]^2 V),
           (h : ℂ) • flatDirac ρ b' (fun _ ↦ (ζ y : W)) y) := by
-  refine Prod.ext ?_ (Prod.ext ?_ ?_)
-  · simp [fst_flatPhysicalSection hkl hh, flatDeformationGauge_def]
-  · simp only [Prod.snd_add, Prod.fst_add, flatPhysicalSection_def, add_zero, smul_add,
-      flatCurvature_add hkl (hb.const_smul (h ^ 2)) (hb'.const_smul (h ^ 2))]
-    abel
-  · simp only [Prod.snd_add, snd_snd_flatPhysicalSection, add_zero,
-      flatDirac_add_eq_add_flatDeformationDirac_add e hχ hζ, smul_add]
+  simpa only [zero_add, flatPhysicalSectionDeriv_zero_zero] using
+    flatPhysicalSection_add (e := e) (ω := ω) (η := η) (b₀ := 0) (ζ₀ := 0) hkl hh
+      (differentiableAt_const _) (by simpa using hb) hb' (by simpa using hχ) hζ
 
 /-- **The physical section along a line of increments.** Under the hypotheses of
 `flatPhysicalSection_eq_add`, the section at `(t b', t ζ)` is a quadratic polynomial in `t`: its
-value at `(0, 0)`, plus `t` times its linear part, plus `t²` times its quadratic part. -/
+value at `(0, 0)`, plus `t` times its linear part, plus `t²` times its quadratic part. This is
+`flatPhysicalSection_add_smul` at the increment `(0, 0)`. -/
 theorem flatPhysicalSection_smul (hh : h ≠ 0) (hb : DifferentiableAt ℝ b y)
     (hb' : DifferentiableAt ℝ b' y) (hχ : DifferentiableAt ℝ (fun y' ↦ (χ y' : W)) y)
     (hζ : DifferentiableAt ℝ (fun y' ↦ (ζ y' : W)) y) (t : ℝ) :
@@ -302,19 +457,9 @@ theorem flatPhysicalSection_smul (hh : h ≠ 0) (hb : DifferentiableAt ℝ b y)
           (h : ℂ) • flatDeformationDirac e b b' χ ζ y) +
         t ^ 2 • ((0 : ℝ), (2⁻¹ : ℝ) • (quadraticTwoForm o ρ hkl (ζ y) : ⋀[ℝ]^2 V),
           (h : ℂ) • flatDirac ρ b' (fun _ ↦ (ζ y : W)) y) := by
-  have hg : flatDeformationGauge e (h ^ 2 • t • b') χ (t • ζ) y =
-      t * flatDeformationGauge e (h ^ 2 • b') χ ζ y := by
-    rw [smul_comm, ← flatCoupledDeformationGauge_one, flatCoupledDeformationGauge_smul]
-  rw [flatPhysicalSection_zero_zero]
-  refine Prod.ext ?_ (Prod.ext ?_ ?_)
-  · simp [fst_flatPhysicalSection hkl hh, hg]
-  · rw [flatPhysicalSection_def, smul_add (h ^ 2) b, smul_comm (h ^ 2) t b',
-      flatCurvature_add_smul hkl (hb.const_smul _) (hb'.const_smul _) t]
-    simp only [Prod.snd_add, Prod.fst_add, Prod.smul_snd, Prod.smul_fst]
-    abel
-  · rw [snd_snd_flatPhysicalSection, flatDirac_add_smul e hχ hζ t]
-    simp only [Prod.snd_add, Prod.smul_snd, smul_add, smul_comm (h : ℂ) t,
-      smul_comm (h : ℂ) (t ^ 2)]
+  simpa only [zero_add, flatPhysicalSectionDeriv_zero_zero] using
+    flatPhysicalSection_add_smul (e := e) (ω := ω) (η := η) (b₀ := 0) (ζ₀ := 0) hkl hh
+      (differentiableAt_const _) (by simpa using hb) hb' (by simpa using hχ) hζ t
 
 /-- **The linear part of the physical section is its first variation**: under the hypotheses of
 `flatPhysicalSection_eq_add`, the derivative of `t ↦ S(t b', t ζ)` at `t = 0` is the linear part
@@ -327,8 +472,43 @@ theorem hasDerivAt_flatPhysicalSection_smul (hh : h ≠ 0) (hb : DifferentiableA
       (flatDeformationGauge e (h ^ 2 • b') χ ζ y,
         flatDeformationCurvature o ρ hkl (h ^ 2 • b') χ ζ y,
         (h : ℂ) • flatDeformationDirac e b b' χ ζ y) 0 := by
-  simp_rw [flatPhysicalSection_smul hkl hh hb hb' hχ hζ]
-  exact hasDerivAt_add_smul_add_sq_smul _ _ _
+  simpa only [zero_add, flatPhysicalSectionDeriv_zero_zero] using
+    hasDerivAt_flatPhysicalSection_add_smul (e := e) (ω := ω) (η := η) (b₀ := 0) (ζ₀ := 0) hkl hh
+      (differentiableAt_const _) (by simpa using hb) hb' (by simpa using hχ) hζ
+
+/-- **The derivative of the physical section at two increments.** Moving the increment from
+`(b₀, ζ₀)` to `(b₀ + δb, ζ₀ + δζ)` changes the derivative in the direction `(v, w)` only through the
+quadratic terms of the equations: the gauge row does not change, the curvature row changes by
+`q'(δζ, w) / 2` and the Dirac row by `i c(h δb) w + i c(h v) δζ`. No differentiability is
+needed. -/
+theorem flatPhysicalSectionDeriv_add_sub (δb : V → V [⋀^Fin 1]→L[ℝ] ℝ)
+    (δζ : V → positiveHalfSpinors o ρ) :
+    flatPhysicalSectionDeriv o ρ e hkl h b χ (b₀ + δb) (ζ₀ + δζ) v w y -
+        flatPhysicalSectionDeriv o ρ e hkl h b χ b₀ ζ₀ v w y =
+      ((0 : ℝ), (2⁻¹ : ℝ) • quadraticTwoFormPolarL o ρ hkl (δζ y) (w y),
+        cliffordMulL o ρ ((h • δb) y) (w y) + cliffordMulL o ρ ((h • v) y) (δζ y)) := by
+  refine Prod.ext ?_ (Prod.ext ?_ ?_)
+  · simp [flatPhysicalSectionDeriv_def]
+  · have hq : quadraticTwoFormPolar o ρ hkl ((χ + (ζ₀ + δζ)) y) (w y) =
+        quadraticTwoFormPolar o ρ hkl ((χ + ζ₀) y) (w y) +
+          quadraticTwoFormPolar o ρ hkl (δζ y) (w y) := by
+      rw [← add_assoc, Pi.add_apply (χ + ζ₀), map_add, add_apply]
+    simp only [flatPhysicalSectionDeriv_def, Prod.snd_sub, Prod.fst_sub,
+      flatDeformationCurvature_def, hq, Submodule.coe_add, smul_add, quadraticTwoFormPolarL_apply]
+    abel
+  · -- `D'_{(B, ψ)}(v, w) = D_B w + i c(v) ψ`, and `D_(B + δb) w = D_B w + i c(δb) w`.
+    have hD : flatDirac ρ (b + (b₀ + δb)) (fun y' ↦ (w y' : W)) y =
+        flatDirac ρ (b + b₀) (fun y' ↦ (w y' : W)) y + cliffordMulL o ρ (δb y) (w y) := by
+      rw [← add_assoc, flatDirac_add_connection, flatDirac_const_eq_cliffordMulL]
+    have hc : cliffordMulL o ρ (v y) ((χ + (ζ₀ + δζ)) y) =
+        cliffordMulL o ρ (v y) ((χ + ζ₀) y) + cliffordMulL o ρ (v y) (δζ y) := by
+      rw [← add_assoc, Pi.add_apply (χ + ζ₀), map_add]
+    simp only [flatPhysicalSectionDeriv_def, Prod.snd_sub,
+      flatDeformationDirac_eq_flatDirac_add_flatDirac ρ, flatDirac_const_eq_cliffordMulL, hD, hc,
+      Pi.smul_apply, map_smul, smul_apply, ← Complex.coe_smul, ← smul_sub,
+      ← smul_add]
+    congr 1
+    abel
 
 end Section
 

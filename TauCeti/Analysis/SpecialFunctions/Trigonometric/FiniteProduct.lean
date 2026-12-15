@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.RootsOfUnity.Complex
 public import Mathlib.RingTheory.RootsOfUnity.Lemmas
 import Mathlib.Algebra.BigOperators.Field
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.ExpForm
 
 /-!
 # The finite product of `sin(πk/m)`
@@ -17,7 +18,6 @@ the nontrivial `m`-th roots of unity `μ`.
 
 ## Main results
 
-* `Complex.one_sub_exp_mul_I`: `1 − e^{iθ} = −2i e^{iθ/2} sin(θ/2)`.
 * `Complex.prod_one_sub_exp_two_pi_mul_I_div_pow`: `∏_{k=1}^{m-1} (1 − e^{2πik/m}) = m`.
 * `Real.prod_sin_pi_mul_div`: `∏_{k=1}^{m-1} sin(π k / m) = m / 2^{m-1}`.
 
@@ -36,32 +36,6 @@ open Finset
 open scoped Real
 
 namespace Complex
-
-/-- `1 − e^{iθ} = −2i e^{iθ/2} sin(θ/2)`. -/
-theorem one_sub_exp_mul_I (θ : ℂ) :
-    1 - exp (I * θ) = -2 * I * exp (I * θ / 2) * sin (θ / 2) := by
-  convert_to 1 - exp (2 * I * (θ / 2)) = -2 * I * exp (I * (θ / 2)) * sin (θ / 2)
-  · congr 1; ring_nf
-  · ring_nf
-  generalize θ / 2 = ω
-  have h0 : exp (I * ω) * exp (-I * ω) = 1 := by
-    rw [← exp_add, ← exp_zero]
-    congr 1
-    ring
-  have h1 : exp (I * ω) * exp (I * ω) = exp (2 * I * ω) := by
-    rw [← exp_add]
-    congr 1
-    ring
-  have hL : -2 * I * exp (I * ω) * sin ω = -I * exp (I * ω) * (2 * sin ω) := by ring
-  rw [hL, two_sin]
-  have hneg : -ω * I = -I * ω := by ring
-  have hpos : ω * I = I * ω := mul_comm _ _
-  simp_rw [hneg, hpos]
-  have hR : -I * exp (I * ω) * ((exp (-I * ω) - exp (I * ω)) * I) =
-      -(I * I) * (exp (I * ω) * exp (-I * ω) - exp (I * ω) * exp (I * ω)) := by
-    ring
-  rw [hR, I_mul_I, h0, h1]
-  ring
 
 /-- The product of `1 − μ` over the nontrivial `m`-th roots of unity `μ = e^{2πik/m}`,
 `1 ≤ k ≤ m − 1`, is `m`. -/

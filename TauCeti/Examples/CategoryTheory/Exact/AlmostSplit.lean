@@ -38,7 +38,7 @@ section Examples
 with `ℤ/pℤ` the residue field of `ℤ/p²ℤ` and first map multiplication by `p`. -/
 theorem isAlmostSplit_zmod (p : ℕ) [Fact p.Prime] :
     (residueSequence (ZMod.maximalIdeal_prime_pow_eq_span p 2)
-      (by rw [← sq]; exact ZMod.natCast_pow_eq_zero_of_le p le_rfl) :
+      (ZMod.natCast_mul_self_eq_zero p) :
         ShortComplex (FGModuleCat (ZMod (p ^ 2)))).IsAlmostSplit :=
   isAlmostSplit_residueSequence _ _
     (ZMod.natCast_self_pow_ne_zero (Fact.out : p.Prime).one_lt one_lt_two)

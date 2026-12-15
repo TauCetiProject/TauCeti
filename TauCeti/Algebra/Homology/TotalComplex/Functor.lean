@@ -118,12 +118,8 @@ noncomputable def Functor.shiftIsoTotalComplexOfIsZero (c : ℤ)
     (hG : ∀ j p, p ≠ c → IsZero ((G.obj j).X p)) :
     (G ⋙ HomologicalComplex.eval _ _ c) ⋙ shiftFunctor (CochainComplex C ℤ) (-c) ≅
       G.totalComplex (ComplexShape.up ℤ) :=
-  NatIso.ofComponents (fun j ↦ (G.obj j).shiftIsoTotalOfIsZero c (hG j)) fun f ↦ by
-    ext n
-    rw [HomologicalComplex.comp_f, HomologicalComplex.comp_f]
-    simp only [HomologicalComplex₂.shiftIsoTotalOfIsZero_hom_f]
-    -- the shift of `(G.map f).f c` is `(G.map f).f c` in degree `n + -c`
-    exact (HomologicalComplex₂.ιTotal_map ..).symm
+  NatIso.ofComponents (fun j ↦ (G.obj j).shiftIsoTotalOfIsZero c (hG j)) fun f ↦
+    HomologicalComplex₂.shiftIsoTotalOfIsZero_hom_naturality _ c (hG _) (hG _) (G.map f)
 
 @[simp]
 theorem Functor.shiftIsoTotalComplexOfIsZero_hom_app (c : ℤ)

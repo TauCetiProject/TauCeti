@@ -11,6 +11,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.AlgebraicGeometry.Noetherian
 public import TauCeti.AlgebraicGeometry.Fibers
 import TauCeti.AlgebraicGeometry.Noetherian
+import TauCeti.CategoryTheory.EqToHom
 
 /-!
 # Models over discrete valuation rings
@@ -77,38 +78,6 @@ theorem isNoetherian_total (M : Model R K C toK) : AlgebraicGeometry.IsNoetheria
 abbrev IsProper (M : Model R K C toK) : Prop :=
   AlgebraicGeometry.IsProper M.toBase
 
-/-- The morphism on generic fibres induced by a morphism over the base. -/
-def baseChangeHom (M : Model R K C toK) {N : Model R K C toK} (f : M.total ⟶ N.total)
-    (overBase : f ≫ N.toBase = M.toBase) :
-    (genericFiber R K M.toBase).left ⟶ (genericFiber R K N.toBase).left :=
-  ((Over.pullback (Spec.map (CommRingCat.ofHom (algebraMap R K)))).map
-    (Over.homMk f overBase)).left
-
-/-- The generic-fibre map is the underlying map obtained by applying the pullback functor. -/
-lemma baseChangeHom_def (M : Model R K C toK) {N : Model R K C toK}
-    (f : M.total ⟶ N.total) (overBase : f ≫ N.toBase = M.toBase) :
-    M.baseChangeHom f overBase =
-      ((Over.pullback (Spec.map (CommRingCat.ofHom (algebraMap R K)))).map
-        (Over.homMk f overBase)).left :=
-  (rfl)
-
-/-- The induced generic-fibre morphism commutes with the projections to the total spaces. -/
-@[reassoc (attr := simp)]
-lemma baseChangeHom_genericFiberι (M : Model R K C toK) {N : Model R K C toK}
-    (f : M.total ⟶ N.total) (overBase : f ≫ N.toBase = M.toBase) :
-    M.baseChangeHom f overBase ≫ genericFiberι R K N.toBase =
-      genericFiberι R K M.toBase ≫ f := by
-  exact pullback.lift_fst _ _ _
-
-/-- The induced generic-fibre morphism commutes with the structure maps to `Spec K`. -/
-@[reassoc (attr := simp)]
-lemma baseChangeHom_toSpec (M : Model R K C toK) {N : Model R K C toK}
-    (f : M.total ⟶ N.total) (overBase : f ≫ N.toBase = M.toBase) :
-    M.baseChangeHom f overBase ≫
-        pullback.snd N.toBase (Spec.map (CommRingCat.ofHom (algebraMap R K))) =
-      pullback.snd M.toBase (Spec.map (CommRingCat.ofHom (algebraMap R K))) := by
-  exact pullback.lift_snd _ _ _
-
 /-- A morphism of models is a morphism over the DVR that respects the chosen identification of
 the generic fibre. -/
 structure Hom (M N : Model R K C toK) where
@@ -118,7 +87,8 @@ structure Hom (M N : Model R K C toK) where
   overBase : hom ≫ N.toBase = M.toBase
   /-- On generic fibres, the morphism respects the chosen identifications with `C`. -/
   genericFiber :
-    M.baseChangeHom hom overBase ≫ N.genericFiberIso.hom.left = M.genericFiberIso.hom.left
+    genericFiberMapOfHom R K hom overBase ≫ N.genericFiberIso.hom.left =
+      M.genericFiberIso.hom.left
 
 attribute [reassoc (attr := simp)] Hom.overBase Hom.genericFiber
 
@@ -130,56 +100,18 @@ lemma Hom.ext {M N : Model R K C toK} {f g : Hom M N} (h : f.hom = g.hom) : f = 
   cases h
   rfl
 
-/-- Base change carries the identity of a model's total space to the identity. -/
-@[simp]
-lemma baseChangeHom_id (M : Model R K C toK) :
-    M.baseChangeHom (𝟙 M.total) (by simp) = 𝟙 _ := by
-  dsimp only [baseChangeHom]
-  have h : (Over.homMk (𝟙 M.total) (by simp) : Over.mk M.toBase ⟶ Over.mk M.toBase) = 𝟙 _ := by
-    ext
-    simp
-  rw [h,
-    congrArg Over.Hom.left
-      ((Over.pullback (Spec.map (CommRingCat.ofHom (algebraMap R K)))).map_id
-        (Over.mk M.toBase)),
-    Over.id_left]
-
-/-- Base change carries a composite of maps over the DVR to the composite of their base changes. -/
-@[simp]
-lemma baseChangeHom_comp {M N P : Model R K C toK}
-    (f : M.total ⟶ N.total) (g : N.total ⟶ P.total)
-    (hf : f ≫ N.toBase = M.toBase) (hg : g ≫ P.toBase = N.toBase) :
-    M.baseChangeHom (f ≫ g) (by rw [Category.assoc, hg, hf]) =
-      M.baseChangeHom f hf ≫ N.baseChangeHom g hg := by
-  dsimp only [baseChangeHom]
-  have hcomp : (f ≫ g) ≫ P.toBase = M.toBase := by
-    rw [Category.assoc, hg, hf]
-  have h :
-      (Over.homMk (f ≫ g) hcomp :
-          Over.mk M.toBase ⟶ Over.mk P.toBase) =
-        (Over.homMk f hf : Over.mk M.toBase ⟶ Over.mk N.toBase) ≫
-          (Over.homMk g hg : Over.mk N.toBase ⟶ Over.mk P.toBase) := by
-    ext
-    rfl
-  rw [h,
-    congrArg Over.Hom.left
-      ((Over.pullback (Spec.map (CommRingCat.ofHom (algebraMap R K)))).map_comp
-      (Over.homMk f hf : Over.mk M.toBase ⟶ Over.mk N.toBase)
-      (Over.homMk g hg : Over.mk N.toBase ⟶ Over.mk P.toBase)),
-  Over.comp_left]
-
 /-- Models of a fixed scheme over the fraction field form a category. -/
 instance : Category (Model R K C toK) where
   Hom := Hom
   id M :=
     { hom := 𝟙 M.total
       overBase := by simp
-      genericFiber := by rw [baseChangeHom_id, Category.id_comp] }
+      genericFiber := by rw [genericFiberMapOfHom_id, Category.id_comp] }
   comp f g :=
     { hom := f.hom ≫ g.hom
       overBase := by rw [Category.assoc, g.overBase, f.overBase]
       genericFiber := by
-        rw [baseChangeHom_comp f.hom g.hom f.overBase g.overBase, Category.assoc,
+        rw [genericFiberMapOfHom_comp R K g.hom g.overBase f.hom f.overBase, Category.assoc,
           g.genericFiber, f.genericFiber] }
   id_comp f := by ext; simp
   comp_id f := by ext; simp
@@ -216,9 +148,7 @@ lemma forget_map {M N : Model R K C toK} (f : M ⟶ N) :
 
 instance : (forget (R := R) (K := K) (C := C) (toK := toK)).Faithful where
   map_injective {M N} _ _ h := Hom.ext (by
-    rw [← cancel_epi (eqToHom (forget_obj M)),
-      ← cancel_mono (eqToHom (forget_obj N).symm)]
-    simpa only [Category.assoc, forget_map] using h)
+    simpa only [forget_map, eqToHom_conjugate_inj] using h)
 
 end Model
 

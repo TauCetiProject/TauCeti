@@ -77,6 +77,14 @@ theorem AEStronglyMeasurable.rankOne (hy : AEStronglyMeasurable y μ)
   ext v
   simp
 
+/-- A rank-one field `t ↦ |x(t)⟩⟨x(t)|` is integrable exactly when the squared norm of `x`
+is integrable. -/
+theorem AEStronglyMeasurable.integrable_rankOne_self_iff (hx : AEStronglyMeasurable x μ) :
+    Integrable (fun t ↦ InnerProductSpace.rankOne 𝕜 (x t) (x t)) μ ↔
+      Integrable (fun t ↦ ‖x t‖ ^ 2) μ := by
+  rw [← integrable_norm_iff (hx.rankOne hx)]
+  simp only [norm_rankOne, pow_two]
+
 /-- On a finite measure space, an almost everywhere norm bound on `x` makes its centered
 rank-one operator integrable for every center `m`. -/
 theorem AEStronglyMeasurable.integrable_rankOne_sub_of_ae_norm_le [IsFiniteMeasure μ]

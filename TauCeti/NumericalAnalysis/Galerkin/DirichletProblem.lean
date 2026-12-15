@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.DirichletProblem
+public import TauCeti.Analysis.Sobolev.Wkp.Seminorm
+import TauCeti.Analysis.PDE.EnergyForm.Poincare
 import Mathlib.LinearAlgebra.Matrix.BilinearForm
 import TauCeti.Analysis.Normed.Operator.Coercive
+import TauCeti.Analysis.PDE.EnergyForm.Garding
 
 /-!
 # Galerkin approximation of the Dirichlet problem
@@ -21,8 +24,8 @@ For a finite-dimensional `V_h`, such as a Lagrange finite element space, this is
 system, and the conforming finite element method is the case where `V_h` is a space of continuous
 piecewise polynomials.
 
-This file proves that the discrete problem is well posed and that its solution is quasi-optimal in
-the gradient seminorm:
+This file proves that the discrete problem is well posed, that its solution is quasi-optimal in
+the gradient seminorm, and that its error in `L²(Ω)` is controlled by duality:
 
 * for a uniformly elliptic principal part with no drift and a bounded nonnegative mass coefficient,
   the Galerkin problem has exactly one solution in every finite-dimensional `V_h`, on any open
@@ -33,7 +36,16 @@ the gradient seminorm:
 * **Céa's lemma**: for `-div(a ∇u) = f`, the error satisfies
   `‖∇(u - u_h)‖ ≤ (Λ / λ) ‖∇(u - v)‖` for every `v ∈ V_h`, where `λ` and `Λ` are the
   ellipticity and boundedness constants of `a`. The form is coercive with constant `λ` and bounded
-  by `Λ` in the gradient seminorm, and the error is `a`-orthogonal to `V_h`.
+  by `Λ` in the gradient seminorm, and the error is `a`-orthogonal to `V_h`;
+* **the Aubin–Nitsche duality estimate**: for `-div(a ∇u) = f` with `a` bounded by `Λ`, the error
+  in `L²(Ω)` is bounded by the error in the gradient seminorm times how well `V_h` approximates
+  the solutions of the adjoint problem `-div(aᵀ ∇z) = g`. If for every `g ∈ L²(Ω)` such a
+  solution `z` is within `δ ‖g‖` of `V_h` in the gradient seminorm, then
+  `‖u - u_h‖_{L²} ≤ Λ δ ‖∇(u - u_h)‖`. Under `H²` regularity of the adjoint problem with constant
+  `C_reg`, an approximation bound `ε |w|_{H²}` for the elements of `H²(Ω)` whose first-order part
+  lies in `H¹₀(Ω)` gives `δ = ε C_reg`. For Lagrange finite elements on shape-regular meshes `ε`
+  is of the order of the mesh size `h` (Brenner–Scott, Section 4.8), which is how the `L²` error
+  gains a power of `h` over the energy error.
 
 ## Main definitions and results
 
@@ -52,15 +64,36 @@ the gradient seminorm:
   any `V_h`.
 * `TauCeti.norm_gradient_sub_le_div_mul_norm_gradient_sub`: Céa's lemma in the gradient
   seminorm.
+* `TauCeti.IsGalerkinSolution.norm_value_sub_sq_le`: the duality bound behind the Aubin–Nitsche
+  estimate, `‖u - u_h‖²_{L²} ≤ Λ ‖∇(u - u_h)‖ ‖∇(z - w)‖` for a solution `z` of the adjoint problem
+  with data `u - u_h` and every `w ∈ V_h`.
+* `TauCeti.IsGalerkinSolution.norm_value_sub_le_of_dualApproximation`: the Aubin–Nitsche estimate
+  `‖u - u_h‖_{L²} ≤ Λ δ ‖∇(u - u_h)‖`.
+* `TauCeti.HasAdjointH2Regularity`: `H²` regularity of the adjoint Dirichlet problem, with
+  `TauCeti.hasAdjointH2Regularity_iff` and monotonicity in the constant
+  (`TauCeti.HasAdjointH2Regularity.mono`).
+* `TauCeti.IsGalerkinSolution.norm_value_sub_le_of_hasAdjointH2Regularity`: the Aubin–Nitsche
+  estimate under `H²` regularity of the adjoint problem.
 
 ## References
 
 * A. Ern and J.-L. Guermond, *Finite Elements II: Galerkin Approximation, Elliptic and Mixed
-  PDEs*, Springer, 2021: Lemma 26.3 and Theorem 32.2.
+  PDEs*, Springer, 2021: Lemma 26.3, Theorem 32.2, and Lemma 32.11 with the smoothing property
+  (32.18) for the duality estimate.
 * S. C. Brenner and L. R. Scott, *The Mathematical Theory of Finite Element Methods*, 3rd ed.,
-  Springer, 2008: (2.8.1).
+  Springer, 2008: (2.8.1), and (5.4.7)–(5.4.8) for the duality estimate.
 * J. Céa, *Approximation variationnelle des problèmes aux limites*, Ann. Inst. Fourier 14 (1964),
   345–444.
+* J.-P. Aubin, *Behavior of the error of the approximate solutions of boundary value problems
+  for linear elliptic operators by Galerkin's and finite difference methods*, Ann. Scuola Norm.
+  Sup. Pisa (3) 21 (1967), 599–637.
+* J. Nitsche, *Ein Kriterium für die Quasi-Optimalität des Ritzschen Verfahrens*, Numer. Math. 11
+  (1968), 346–348.
+* Prior formalization of the abstract duality argument:
+  [lean-NASC](https://github.com/bjbraams/lean-NASC), commit `8efdbf7`, `NASC/Galerkin.lean`,
+  `NASC.norm_weak_galerkinError_le_of_dualApproximation`; in Tau Ceti it is
+  `ContinuousLinearMap.norm_le_of_dualApproximation`. The proofs here were written independently
+  from the textbook arguments above.
 -/
 
 public section
@@ -68,6 +101,7 @@ public section
 namespace TauCeti
 
 open MeasureTheory TopologicalSpace PDE
+open scoped Matrix
 
 section Domain
 
@@ -251,6 +285,149 @@ theorem norm_gradient_sub_le_div_mul_norm_gradient_sub
         exact huh.energyFormH1_sub_eq_zero hcoeff hu hy)
 
 end Elliptic
+
+section Duality
+
+variable {Lam delta : ℝ}
+
+/-- **The duality bound behind the Aubin–Nitsche estimate.** Let the principal coefficient `a` be
+measurable on `Ω` with `|ηᵀ a(x) ξ| ≤ Λ ‖η‖ ‖ξ‖` there, let `u ∈ H¹₀(Ω)` be a weak solution of
+`-div(a ∇u) = f` and `u_h` a Galerkin solution in a subspace `V_h`. Let `z ∈ H¹₀(Ω)` be a weak
+solution of the adjoint problem `-div(aᵀ ∇z) = u - u_h`. Then for every `w ∈ V_h`,
+
+`‖u - u_h‖²_{L²} ≤ Λ ‖∇(u - u_h)‖ ‖∇(z - w)‖`.
+
+Neither ellipticity nor symmetry of `a` nor finite dimension of `V_h` is assumed. -/
+theorem IsGalerkinSolution.norm_value_sub_sq_le (hLam : 0 ≤ Lam)
+    (ha : AEStronglyMeasurable a (mu.restrict Omega))
+    (ha_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ∀ eta xi : EuclideanSpace ℝ ι,
+      |eta ⬝ᵥ (a x *ᵥ xi)| ≤ Lam * ‖eta‖ * ‖xi‖)
+    (hu : IsWeakSolutionDirichlet a 0 0 f u) (huh : IsGalerkinSolution a 0 0 f Vh uh)
+    {z : W1p0 mu Omega 2}
+    (hz : IsWeakSolutionDirichlet (fun x => (a x)ᵀ) 0 0
+      (W1p.value ((u : W1p mu Omega 2) - (uh : W1p mu Omega 2))) z)
+    {w : W1p0 mu Omega 2} (hw : w ∈ Vh) :
+    ‖W1p.value ((u : W1p mu Omega 2) - (uh : W1p mu Omega 2))‖ ^ 2 ≤
+      Lam * (‖W1p.gradient ((u : W1p mu Omega 2) - (uh : W1p mu Omega 2))‖ *
+        ‖W1p.gradient ((z : W1p mu Omega 2) - (w : W1p mu Omega 2))‖) := by
+  have hcoeff : MemLp (fun x => energyIntegrand (a x)
+      ((0 : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι) x) ((0 : EuclideanSpace ℝ ι → ℝ) x)) ⊤
+      (mu.restrict Omega) :=
+    memLp_energyIntegrand_of_bounds (beta := 0) (gamma := 0) hLam ha aestronglyMeasurable_const
+      aestronglyMeasurable_const ha_bound (fun _ _ => by simp) (fun _ _ => by simp)
+  -- Testing the adjoint problem with the error `e = u - u_h ∈ H¹₀(Ω)` gives `‖e‖² = a(e, z)`.
+  have hez := hz.energyFormH1_eq_dirichletForcing (u - uh)
+  rw [dirichletForcing_apply, Submodule.coe_sub, real_inner_self_eq_norm_sq,
+    energyFormH1_zero_drift_transpose_apply] at hez
+  -- Galerkin orthogonality `a(e, w) = 0` turns this into `‖e‖² = a(e, z - w)`.
+  rw [← hez, ← sub_zero (energyFormH1 a 0 0 _ _), ← huh.energyFormH1_sub_eq_zero hcoeff hu hw,
+    ← energyFormH1_sub_right hcoeff]
+  exact (le_abs_self _).trans (abs_energyFormH1_zero_zero_le_of_bounds hLam
+    (ae_restrict_of_forall_mem Omega.isOpen.measurableSet ha_bound) _ _)
+
+/-- **The Aubin–Nitsche estimate for the Dirichlet problem.** Let the principal coefficient `a`
+be measurable on `Ω` with `|ηᵀ a(x) ξ| ≤ Λ ‖η‖ ‖ξ‖` there, let `u ∈ H¹₀(Ω)` be a weak solution of
+`-div(a ∇u) = f` and `u_h` a Galerkin solution in a subspace `V_h`. Suppose that `δ ≥ 0` and
+that for every `g ∈ L²(Ω)` the adjoint problem `-div(aᵀ ∇z) = g` has a weak solution
+`z ∈ H¹₀(Ω)` and some `w ∈ V_h` with `‖∇(z - w)‖ ≤ δ ‖g‖`. Then
+
+`‖u - u_h‖_{L²} ≤ Λ δ ‖∇(u - u_h)‖`.
+
+This is the duality argument of `ContinuousLinearMap.norm_le_of_dualApproximation` with the
+error measured in the gradient seminorm, in which the energy form is bounded by `Λ`.
+Brenner–Scott (5.4.8); Ern–Guermond II, Lemma 32.11. -/
+theorem IsGalerkinSolution.norm_value_sub_le_of_dualApproximation (hLam : 0 ≤ Lam)
+    (ha : AEStronglyMeasurable a (mu.restrict Omega))
+    (ha_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ∀ eta xi : EuclideanSpace ℝ ι,
+      |eta ⬝ᵥ (a x *ᵥ xi)| ≤ Lam * ‖eta‖ * ‖xi‖)
+    (hu : IsWeakSolutionDirichlet a 0 0 f u) (huh : IsGalerkinSolution a 0 0 f Vh uh)
+    (hdelta : 0 ≤ delta)
+    (hdual : ∀ g : Lp ℝ 2 (mu.restrict Omega), ∃ z : W1p0 mu Omega 2,
+      IsWeakSolutionDirichlet (fun x => (a x)ᵀ) 0 0 g z ∧
+        ∃ w ∈ Vh, ‖W1p.gradient ((z : W1p mu Omega 2) - (w : W1p mu Omega 2))‖ ≤ delta * ‖g‖) :
+    ‖W1p.value ((u : W1p mu Omega 2) - (uh : W1p mu Omega 2))‖ ≤
+      Lam * delta * ‖W1p.gradient ((u : W1p mu Omega 2) - (uh : W1p mu Omega 2))‖ := by
+  obtain ⟨z, hz, w, hw, hzw⟩ :=
+    hdual (W1p.value ((u : W1p mu Omega 2) - (uh : W1p mu Omega 2)))
+  have hsq := huh.norm_value_sub_sq_le hLam ha ha_bound hu hz hw
+  rcases (norm_nonneg (W1p.value ((u : W1p mu Omega 2) - (uh : W1p mu Omega 2)))).eq_or_lt
+    with h0 | hpos
+  · rw [← h0]
+    exact mul_nonneg (mul_nonneg hLam hdelta) (norm_nonneg _)
+  · -- `‖e‖² ≤ Λ ‖∇e‖ δ ‖e‖` with `‖e‖ > 0`.
+    refine le_of_mul_le_mul_right ?_ hpos
+    rw [← sq]
+    refine hsq.trans ?_
+    calc Lam * (‖W1p.gradient ((u : W1p mu Omega 2) - (uh : W1p mu Omega 2))‖ *
+          ‖W1p.gradient ((z : W1p mu Omega 2) - (w : W1p mu Omega 2))‖)
+        ≤ Lam * (‖W1p.gradient ((u : W1p mu Omega 2) - (uh : W1p mu Omega 2))‖ *
+          (delta * ‖W1p.value ((u : W1p mu Omega 2) - (uh : W1p mu Omega 2))‖)) := by gcongr
+      _ = _ := by ring
+
+variable (mu Omega a) in
+/-- **`H²` regularity of the adjoint Dirichlet problem** with constant `C_reg`: for every
+`g ∈ L²(Ω)` the adjoint problem `-div(aᵀ ∇z) = g` has a weak solution `z ∈ H¹₀(Ω)` that is the
+first-order part of some `w ∈ H²(Ω)` with `|w|_{H²(Ω)} ≤ C_reg ‖g‖_{L²(Ω)}`, where `|·|_{H²(Ω)}`
+is the `L²` norm of the second weak derivative. For uniformly elliptic `a` with Lipschitz
+coefficients on a convex bounded domain this is a theorem of elliptic regularity, not proved in
+Tau Ceti; for the Laplacian it fails on nonconvex polygons such as the L-shaped domain. The
+Galerkin error analysis takes it as a hypothesis
+(`TauCeti.IsGalerkinSolution.norm_value_sub_le_of_hasAdjointH2Regularity`). -/
+def HasAdjointH2Regularity (Creg : ℝ) : Prop :=
+  ∀ g : Lp ℝ 2 (mu.restrict Omega), ∃ z : W1p0 mu Omega 2,
+    IsWeakSolutionDirichlet (fun x => (a x)ᵀ) 0 0 g z ∧
+      ∃ w : Wkp mu Omega 2 2, Wkp.firstOrder 1 w = (z : W1p mu Omega 2) ∧
+        Wkp.seminorm 2 2 le_rfl w ≤ Creg * ‖g‖
+
+/-- `H²` regularity of the adjoint Dirichlet problem, written out. -/
+theorem hasAdjointH2Regularity_iff {Creg : ℝ} :
+    HasAdjointH2Regularity mu Omega a Creg ↔
+      ∀ g : Lp ℝ 2 (mu.restrict Omega), ∃ z : W1p0 mu Omega 2,
+        IsWeakSolutionDirichlet (fun x => (a x)ᵀ) 0 0 g z ∧
+          ∃ w : Wkp mu Omega 2 2, Wkp.firstOrder 1 w = (z : W1p mu Omega 2) ∧
+            Wkp.seminorm 2 2 le_rfl w ≤ Creg * ‖g‖ :=
+  Iff.rfl
+
+/-- `H²` regularity of the adjoint problem with constant `C_reg` holds with every larger
+constant. -/
+theorem HasAdjointH2Regularity.mono {Creg Creg' : ℝ} (h : HasAdjointH2Regularity mu Omega a Creg)
+    (hle : Creg ≤ Creg') : HasAdjointH2Regularity mu Omega a Creg' :=
+  hasAdjointH2Regularity_iff.2 fun g => by
+    obtain ⟨z, hz, w, hwz, hw⟩ := hasAdjointH2Regularity_iff.1 h g
+    exact ⟨z, hz, w, hwz, hw.trans (mul_le_mul_of_nonneg_right hle (norm_nonneg g))⟩
+
+/-- **The Aubin–Nitsche estimate under `H²` regularity of the adjoint problem.** Let the principal
+coefficient `a` be measurable on `Ω` with `|ηᵀ a(x) ξ| ≤ Λ ‖η‖ ‖ξ‖` there, and let the adjoint
+problem have `H²` regularity with constant `C_reg ≥ 0`. Let `u ∈ H¹₀(Ω)` be a weak solution of
+`-div(a ∇u) = f` and `u_h` a Galerkin solution in a subspace `V_h`. Suppose that `ε ≥ 0` and that
+for every `w ∈ H²(Ω)` whose first-order part `z` lies in `H¹₀(Ω)` some `v ∈ V_h` has
+`‖∇(z - v)‖ ≤ ε |w|_{H²(Ω)}`. Then
+
+`‖u - u_h‖_{L²} ≤ Λ ε C_reg ‖∇(u - u_h)‖`.
+
+Brenner–Scott (5.4.7)–(5.4.8); Ern–Guermond II, Lemma 32.11 with (32.18). -/
+theorem IsGalerkinSolution.norm_value_sub_le_of_hasAdjointH2Regularity (hLam : 0 ≤ Lam)
+    (ha : AEStronglyMeasurable a (mu.restrict Omega))
+    (ha_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ∀ eta xi : EuclideanSpace ℝ ι,
+      |eta ⬝ᵥ (a x *ᵥ xi)| ≤ Lam * ‖eta‖ * ‖xi‖)
+    (hu : IsWeakSolutionDirichlet a 0 0 f u) (huh : IsGalerkinSolution a 0 0 f Vh uh)
+    {Creg eps : ℝ} (hCreg : 0 ≤ Creg) (heps : 0 ≤ eps)
+    (hreg : HasAdjointH2Regularity mu Omega a Creg)
+    (happrox : ∀ (w : Wkp mu Omega 2 2) (z : W1p0 mu Omega 2),
+      Wkp.firstOrder 1 w = (z : W1p mu Omega 2) →
+        ∃ v ∈ Vh, ‖W1p.gradient ((z : W1p mu Omega 2) - (v : W1p mu Omega 2))‖ ≤
+          eps * Wkp.seminorm 2 2 le_rfl w) :
+    ‖W1p.value ((u : W1p mu Omega 2) - (uh : W1p mu Omega 2))‖ ≤
+      Lam * (eps * Creg) * ‖W1p.gradient ((u : W1p mu Omega 2) - (uh : W1p mu Omega 2))‖ :=
+  huh.norm_value_sub_le_of_dualApproximation hLam ha ha_bound hu (mul_nonneg heps hCreg)
+    fun g => by
+      obtain ⟨z, hz, w, hwz, hw⟩ := hasAdjointH2Regularity_iff.1 hreg g
+      obtain ⟨v, hv, hzv⟩ := happrox w z hwz
+      refine ⟨z, hz, v, hv, hzv.trans ?_⟩
+      rw [mul_assoc]
+      exact mul_le_mul_of_nonneg_left hw heps
+
+end Duality
 
 end Domain
 

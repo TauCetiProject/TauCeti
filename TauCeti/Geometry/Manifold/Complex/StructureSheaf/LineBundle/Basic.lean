@@ -12,6 +12,9 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Prod
 public import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Opens
 import TauCeti.Geometry.Manifold.VectorBundle.MaximalAtlas
+import TauCeti.Geometry.Manifold.VectorBundle.Section.Support
+import TauCeti.Topology.ContinuousOn.PuncturedNhds
+import TauCeti.Topology.FiberBundle.Separation
 
 /-!
 # The sheaf of holomorphic sections of a holomorphic vector bundle
@@ -64,6 +67,11 @@ vector spaces has exactly this underlying presheaf of types, which gives its she
   overlaps glue uniquely; restriction is `TauCeti.holomorphicSectionSheaf.map_apply`.
   `TauCeti.holomorphicSectionSheaf.exists_gluing_of_le` restricts the glued section to any open
   set covered by the family.
+* `TauCeti.holomorphicSectionSheaf.ext_nhdsNE`, `TauCeti.holomorphicSectionSheaf.eq_of_forall_ne`:
+  over a base without isolated points, sections over an open set that agree on a punctured
+  neighbourhood of every point, or off one point, are equal.
+* `Bundle.Trivialization.sectionEval_surjective`: in a holomorphic frame, sections over an open
+  set in the frame domain take every value in each fibre.
 * `TauCeti.holomorphicSectionSheaf.sum_hom_app_apply` and
   `TauCeti.holomorphicSectionSheaf.comp_hom_app_apply`: finite sums and composites of morphisms of
   sheaves of holomorphic sections act pointwise on values.
@@ -83,7 +91,7 @@ vector spaces has exactly this underlying presheaf of types, which gives its she
 public noncomputable section
 
 open Bundle CategoryTheory CategoryTheory.Limits Opposite TopologicalSpace
-open scoped ContDiff Manifold
+open scoped ContDiff Manifold Topology
 
 universe u v
 
@@ -234,6 +242,35 @@ theorem ext {U : (Opens (TopCat.of X))ᵒᵖ} {s t : (holomorphicSectionSheaf I 
 theorem contMDiff {U : (Opens (TopCat.of X))ᵒᵖ} (s : (holomorphicSectionSheaf I F V).obj.obj U) :
     ContMDiff I (I.prod 𝓘(ℂ, F)) ω (fun x : ↥(unop U) ↦ TotalSpace.mk' F (x : X) (s x)) :=
   s.property
+
+/-- Over a base without isolated points, two sections of the sheaf over an open set which agree on
+a punctured neighbourhood of every point of the set are equal: at each point both values are limits
+along the punctured neighbourhood (`Bundle.apply_eq_of_eventually_nhdsNE`). -/
+theorem ext_nhdsNE [PerfectSpace X] {U : (Opens (TopCat.of X))ᵒᵖ}
+    {s t : (holomorphicSectionSheaf I F V).obj.obj U}
+    (h : ∀ x : ↥(unop U), ∀ᶠ y in 𝓝[≠] x, s y = t y) : s = t :=
+  ext fun z ↦ by
+    -- the open embedding of `U` carries punctured neighbourhoods to punctured neighbourhoods
+    have hz : ∀ᶠ y in 𝓝[≠] (z : X), extendSectionByZero ⇑s y = extendSectionByZero ⇑t y := by
+      rw [← (unop U).isOpen.isOpenEmbedding_subtypeVal.map_nhdsNE_eq, Filter.eventually_map]
+      filter_upwards [h z] with y hy
+      rw [extendSectionByZero_apply_coe, extendSectionByZero_apply_coe, hy]
+    simpa only [extendSectionByZero_apply_coe] using Bundle.apply_eq_of_eventually_nhdsNE
+      ((contMDiff_mk_iff_extendSection _).1 (contMDiff s) z).continuousAt
+      ((contMDiff_mk_iff_extendSection _).1 (contMDiff t) z).continuousAt hz
+
+/-- Over a base without isolated points, two sections of the sheaf over an open set that agree
+off a point are equal. This is the sheaf analogue of `ContMDiffSection.eq_of_forall_ne`: as the
+base is `T1`, the sections agree on a punctured neighbourhood of every point
+(`TauCeti.holomorphicSectionSheaf.ext_nhdsNE`). -/
+theorem eq_of_forall_ne [PerfectSpace X] {U : (Opens (TopCat.of X))ᵒᵖ}
+    {s t : (holomorphicSectionSheaf I F V).obj.obj U} {x : X}
+    (h : ∀ z : ↥(unop U), (z : X) ≠ x → s z = t z) : s = t := by
+  have := I.t1Space X
+  refine ext_nhdsNE fun z ↦ ?_
+  filter_upwards [(tendsto_subtype_val_nhdsNE z).eventually
+    ((Filter.eventually_cofinite_ne x).filter_mono (nhdsNE_le_cofinite _))] with y hy
+  exact h y hy
 
 /-- A section of `V` over `U` whose bundled map is complex analytic, as a section of the sheaf. -/
 def ofContMDiff {U : Opens X} (s : (x : U) → V x)
@@ -405,6 +442,25 @@ theorem _root_.Bundle.Trivialization.holomorphicSectionLinearEquiv_restrict
     Trivialization.holomorphicSectionLinearEquiv_apply, map_apply]
 
 end LocalCoordinates
+
+/-- In a holomorphic frame, sections over any open in the frame domain take every value in
+each fibre. -/
+theorem _root_.Bundle.Trivialization.sectionEval_surjective [ContMDiffVectorBundle ω F V I]
+    (τ : Trivialization F (π F V)) [MemTrivializationAtlas τ] {U : Opens X}
+    (hU : (U : Set X) ⊆ τ.baseSet) (p : X) (hp : p ∈ U) :
+    Function.Surjective (sectionEval I F V U p hp) := by
+  intro v
+  let c := (τ ⟨p, v⟩).2
+  refine ⟨ofContMDiff (fun y ↦ τ.symm y c) ?_, ?_⟩
+  · intro y
+    rw [contMDiffAt_mk_subtype_iff _ (fun z ↦ τ.symm z c) (fun _ ↦ rfl)]
+    rw [τ.contMDiffAt_section_iff (hU y.property)]
+    refine (contMDiffAt_const (c := c)).congr_of_eventuallyEq ?_
+    filter_upwards [τ.open_baseSet.mem_nhds (hU y.property)] with z hz
+    rw [τ.apply_mk_symm hz]
+  · -- `rw` cannot see through the carrier `obj (op U)` to apply `ofContMDiff_apply`.
+    rw [sectionEval_apply]
+    exact (ofContMDiff_apply _ _ _).trans (τ.symm_apply_apply_mk (hU hp) v)
 
 variable {F₁ : Type*} [NormedAddCommGroup F₁] [NormedSpace ℂ F₁]
   {V₁ : X → Type v} [TopologicalSpace (TotalSpace F₁ V₁)] [∀ x, TopologicalSpace (V₁ x)]

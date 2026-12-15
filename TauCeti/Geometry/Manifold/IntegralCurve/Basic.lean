@@ -46,9 +46,13 @@ the field.
 * `TauCeti.isMIntegralCurve_congr_vectorField`: being an integral curve only depends on the values
   of the vector field along the curve.
 * `TauCeti.isMIntegralCurveOn_iff_isIntegralCurveOn`: in a vector space, integral curves of a
-  vector field are the solutions of the autonomous differential equation it defines.
+  vector field are the solutions of the autonomous differential equation it defines;
+  `TauCeti.isMIntegralCurve_iff_isIntegralCurve` is its global form.
 * `IsIntegralCurve.eq_of_contDiff`: two solutions of the autonomous differential equation of a
   continuously differentiable vector field on a vector space which agree at one time are equal.
+* `IsIntegralCurve.exists_ne_zero`: a solution of the autonomous differential equation of a vector
+  field which tends to distinct limits at `-∞` and `+∞` passes through a point where the field
+  does not vanish.
 * `IsMIntegralCurveOn.of_extChartAt_symm_of_hasDerivWithinAt`: a coordinate solution on an
   arbitrary set of times, which may meet the boundary of the model, gives a manifold integral
   curve. `IsMIntegralCurveAt.of_extChartAt_symm` is its form on a neighbourhood of a time.
@@ -259,6 +263,15 @@ theorem isMIntegralCurveOn_iff_isIntegralCurveOn {γ : ℝ → E}
   exact forall₂_congr fun t _ ↦ hasMFDerivWithinAt_iff_hasFDerivWithinAt.trans
     (hasDerivWithinAt_iff_hasFDerivWithinAt (f := γ) (f' := (v (γ t) : E))).symm
 
+/-- **Global integral curves in a vector space.** For the model `𝓘(ℝ, E)` of `E` on itself, a
+curve is an integral curve of a vector field exactly when it solves the autonomous differential
+equation `γ' = v ∘ γ` in the sense of Mathlib's `IsIntegralCurve`. -/
+theorem isMIntegralCurve_iff_isIntegralCurve {γ : ℝ → E}
+    {v : (x : E) → TangentSpace 𝓘(ℝ, E) x} :
+    IsMIntegralCurve γ v ↔ IsIntegralCurve γ (fun _ x ↦ v x) :=
+  isMIntegralCurve_iff_isMIntegralCurveOn.trans <|
+    isMIntegralCurveOn_iff_isIntegralCurveOn.trans isIntegralCurveOn_univ
+
 end TauCeti
 
 /-- **Uniqueness of integral curves of a `C¹` autonomous field.** Two solutions of the autonomous
@@ -275,6 +288,21 @@ theorem IsIntegralCurve.eq_of_contDiff {v : E → E} (hv : ContDiff ℝ 1 v) {γ
       (TauCeti.isMIntegralCurveOn_iff_isIntegralCurveOn.2 (hc.isIntegralCurveOn _))
   exact isMIntegralCurve_Ioo_eq_of_contMDiff_boundaryless (contMDiff_vectorSpace_iff_contDiff.2 hv)
     (hM γ hγ) (hM γ' hγ') h
+
+/-- **An integral curve between distinct limits is not stationary.** If a solution of the
+autonomous differential equation `γ' = v ∘ γ` on a vector space tends to different limits at
+`-∞` and `+∞`, then the field `v` does not vanish identically along it. -/
+theorem IsIntegralCurve.exists_ne_zero {v : E → E} {γ : ℝ → E}
+    (hγ : IsIntegralCurve γ (fun _ ↦ v)) {p q : E} (hbot : Filter.Tendsto γ Filter.atBot (𝓝 p))
+    (htop : Filter.Tendsto γ Filter.atTop (𝓝 q)) (hpq : p ≠ q) :
+    ∃ t, v (γ t) ≠ 0 := by
+  by_contra! h
+  have hconst : γ = fun _ ↦ γ 0 :=
+    funext fun t ↦ is_const_of_deriv_eq_zero (fun t ↦ (hγ t).differentiableAt)
+      (fun t ↦ by simp only [(hγ t).deriv, h t]) t 0
+  rw [hconst] at hbot htop
+  exact hpq ((tendsto_nhds_unique tendsto_const_nhds hbot).symm.trans
+    (tendsto_nhds_unique tendsto_const_nhds htop))
 
 /-- A curve in the extended chart at `x₀` that stays in the chart target on a set `s` of times and
 whose derivative within `s` is the coordinate expression of a vector field is an integral curve of

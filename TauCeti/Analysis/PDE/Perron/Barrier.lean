@@ -42,6 +42,7 @@ A ball `ball c r` satisfies the exterior sphere condition at each `ξ ∈ sphere
 
 * `TauCeti.IsBarrier`: a barrier at a point relative to `Ω`.
 * `TauCeti.IsBarrier.mono`: a barrier relative to `Ω` is a barrier relative to every subset.
+* `TauCeti.isBarrier_ite_of_notMem_closure`: a point outside `closure Ω` admits a barrier.
 * `TauCeti.tendsto_perronSolution_of_isBarrier`: at a point with a barrier where the boundary
   data is continuous, the Perron solution tends to the boundary value.
 * `TauCeti.perronSolution_eq_of_isBarrier`: there the Perron solution equals the boundary value.
@@ -92,6 +93,19 @@ structure IsBarrier (Ω : Set E) (ξ : E) (w : E → ℝ) : Prop where
 theorem IsBarrier.mono {Ω' : Set E} (hw : IsBarrier Ω ξ w) (h : Ω' ⊆ Ω) : IsBarrier Ω' ξ w :=
   ⟨hw.subharmonicOn_neg.mono h, hw.continuousOn.mono (closure_mono h), hw.apply_self,
     fun x hx ↦ hw.pos x (closure_mono h hx)⟩
+
+open scoped Classical in
+/-- **A point away from `closure Ω` admits a barrier.** At a point outside `closure Ω`, the
+function equal to `0` there and to `1` elsewhere is a barrier relative to the open set `Ω`. -/
+theorem isBarrier_ite_of_notMem_closure (hΩ : IsOpen Ω)
+    (hξ : ξ ∉ closure Ω) : IsBarrier Ω ξ fun x ↦ if x = ξ then 0 else 1 := by
+  have hne : ∀ x ∈ closure Ω, x ≠ ξ := fun x hx h ↦ hξ (h ▸ hx)
+  have h1 : SubharmonicOn (fun _ : E ↦ (-1 : ℝ)) Ω := (harmonicOnNhd_const (-1 : ℝ)).subharmonicOn
+  have h2 : ContinuousOn (fun _ : E ↦ (1 : ℝ)) (closure Ω) := continuousOn_const
+  refine ⟨h1.congr hΩ fun x hx ↦ ?_, h2.congr fun x hx ↦ ?_, by simp, fun x hx _ ↦ ?_⟩
+  · simp [hne x (subset_closure hx)]
+  · simp [hne x hx]
+  · simp [hne x hx]
 
 /-- The function `c + k w`, for `k ≥ 0` and a barrier `w`, is superharmonic on the open set
 `Ω`. -/

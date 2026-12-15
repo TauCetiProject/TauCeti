@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Analysis.PDE.Incompressible.LinearStokes
 import TauCeti.Analysis.PDE.Incompressible.Convective.Basic
+import TauCeti.Data.ENNReal.Holder
+import TauCeti.MeasureTheory.Function.Holder
 
 /-!
 # The convective functional of a bounded field
@@ -24,7 +26,9 @@ equations, `TauCeti.SolenoidalW1p.lerayConvectiveL`.
 
 * `TauCeti.SolenoidalW1p.convectiveL`: the functional `div (b ⊗ a)` on `H¹_σ(E)`, bilinear in
   `a ∈ L^∞` and `b ∈ L²`, with norm at most `‖a‖_∞ ‖b‖₂`
-  (`TauCeti.SolenoidalW1p.norm_convectiveL_apply_le`).
+  (`TauCeti.SolenoidalW1p.norm_convectiveL_apply_le`). If `a` and `b` also lie in `L⁴`, its norm
+  is at most `‖a‖₄ ‖b‖₄` (`TauCeti.SolenoidalW1p.norm_convectiveL_apply_le_of_memLp`), a bound
+  that does not see `‖a‖_∞`.
 * `TauCeti.SolenoidalW1p.convectiveL_apply_toLpL_apply`: for solenoidal `a` and `b ∈ H¹_σ(E)` it is
   the weak form of `(a · ∇) b`, and `TauCeti.SolenoidalW1p.convectiveL_apply_toLpL_apply_self` is
   the cancellation `∫ ⟪(a · ∇) v, v⟫ = 0`.
@@ -104,6 +108,29 @@ theorem norm_convectiveL_apply_le (a : Lp E ∞ μ) (b : Lp E 2 μ) :
   calc ‖⟪b, G⟫_ℝ‖ ≤ ‖b‖ * ‖G‖ := norm_inner_le_norm _ _
     _ ≤ ‖b‖ * (‖v‖ * ‖a‖) := by gcongr
     _ = ‖a‖ * ‖b‖ * ‖v‖ := by ring
+
+/-- **The convective functional in `L⁴`.** If the bounded field `a` and the field `b` also lie in
+`L⁴`, then the convective functional of `a` on `b` has norm at most `‖a‖₄ ‖b‖₄`, by Hölder's
+inequality `|∫ ⟪b, (a · ∇) v⟫| ≤ ‖b‖₄ ‖∇v‖₂ ‖a‖₄`. -/
+theorem norm_convectiveL_apply_le_of_memLp {a : Lp E ∞ μ} {b : Lp E 2 μ} (ha : MemLp a 4 μ)
+    (hb : MemLp b 4 μ) :
+    ‖convectiveL μ a b‖ ≤ (eLpNorm a 4 μ).toReal * (eLpNorm b 4 μ).toReal := by
+  refine opNorm_le_bound _ (by positivity) fun v ↦ ?_
+  have hV : MemLp (weakFDerivL E 2 μ v) 2 μ := Lp.memLp _
+  rw [convectiveL_apply_apply_apply, norm_neg]
+  calc ‖∫ x, ⟪b x, weakFDerivL E 2 μ v x (a x)⟫_ℝ ∂μ‖
+      ≤ ∫ x, ‖b x‖ * (‖weakFDerivL E 2 μ v x‖ * ‖a x‖) ∂μ :=
+        norm_integral_le_of_norm_le (hb.integrable_norm_mul_norm_mul_norm (s := 2) hV ha)
+          (ae_of_all _ fun x ↦ (norm_inner_le_norm _ _).trans
+            (mul_le_mul_of_nonneg_left (le_opNorm _ _) (norm_nonneg _)))
+    _ ≤ (eLpNorm b 4 μ).toReal *
+          ((eLpNorm (weakFDerivL E 2 μ v) 2 μ).toReal * (eLpNorm a 4 μ).toReal) :=
+        integral_norm_mul_norm_mul_norm_le (s := 2) hb hV ha
+    _ ≤ (eLpNorm b 4 μ).toReal * (‖v‖ * (eLpNorm a 4 μ).toReal) := by
+        gcongr
+        rw [← Lp.norm_def]
+        exact norm_weakFDerivL_apply_le v
+    _ = (eLpNorm a 4 μ).toReal * (eLpNorm b 4 μ).toReal * ‖v‖ := by ring
 
 /-- **The convective functional is the convective term.** If `a ∈ L^∞` is solenoidal and
 `w ∈ H¹_σ(E)`, then the convective functional of `a` on `w` sends `v` to `∫ ⟪(a · ∇) w, v⟫`. -/

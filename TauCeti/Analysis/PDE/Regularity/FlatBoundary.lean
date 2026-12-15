@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.Regularity.HalfSpace.HigherOrder
+public import TauCeti.Analysis.PDE.Regularity.HalfSpace.HigherOrder.Basic
 public import TauCeti.Analysis.PDE.Regularity.Interior.Localization
+public import TauCeti.Analysis.Sobolev.Wkp.Restriction
 import TauCeti.Analysis.InnerProductSpace.HalfSpace
+import TauCeti.Analysis.PDE.Ellipticity.Extension
+import TauCeti.Analysis.PDE.EnergyForm.Restriction
 import TauCeti.Analysis.Sobolev.W1p.Localization
 
 /-!
@@ -81,6 +84,10 @@ by induction on `m`, with two changes.
 * `TauCeti.PDE.exists_isWeakSolutionDirichlet_ae_eq_on_of_inter_eq`: near a compact set, a
   solution vanishing on a flat part of the boundary agrees with a solution of a Dirichlet problem
   on the whole flat domain.
+* `TauCeti.PDE.norm_coe_le_of_value_ae_eq_indicator`: a function in `H¹₀(H)` whose value is
+  `ψ u` extended by zero has norm at most `2 N ‖u‖` when `|ψ|, ‖∇ψ‖ ≤ N`.
+* `TauCeti.PDE.value_restrictL_eq_value_restrictL_of_eqOn_one`: conversely, a Sobolev function on
+  the whole flat domain whose value is `ψ u` extended by zero restricts to `u` where `ψ = 1`.
 * `TauCeti.PDE.UniformlyEllipticOn.exists_lowerOrder_eq_restrictL_of_mapsTo`: local `H²`
   regularity near a part of the boundary along which `Ω` agrees with a domain invariant under
   the translations parallel to a hyperplane.
@@ -162,17 +169,11 @@ theorem exists_isWeakSolutionDirichlet_ae_eq_on_of_inter_eq {M : ℝ}
     hS.exists_contDiff_cutoff_with_bounds W.isOpen hSW
   have hψS : ∀ x ∈ S, ψ =ᶠ[nhds x] fun _ => (1 : ℝ) := fun x hx =>
     mem_interior_iff_mem_nhds.1 (hψ1 hx)
-  obtain ⟨v, hv⟩ := W1p.exists_w1p0_value_ae_eq_mul_restrictL hWU hu0 hψ hψc hψs
-  have hψu : W1p.contDiffSMul ψ hψ hN (fun x _ => hψN x) (fun x _ => hgradN x)
-      (W1p.restrictL hΩ₁ u) = (v : W1p mu Ω₁ 2) := by
-    refine W1p.ext_value (Lp.ext ?_)
-    filter_upwards [W1p.value_contDiffSMul_ae hψ hN (fun x _ => hψN x) (fun x _ => hgradN x)
-      (W1p.restrictL hΩ₁ u), hv] with x h1 h2
-    rw [h1, h2, smul_eq_mul]
+  have hmem := W1p.contDiffSMul_restrictL_mem_w1p0Submodule hWU hu0 hψ hψc hψs hN hψN hgradN
   -- Extended by zero, `ψ u` solves an equation on all of `H`.
   obtain ⟨w, g, hw, hg, hwv, hwg⟩ :=
     exists_isWeakSolutionDirichlet_extendByZeroL_contDiffSMul_of_mem hM hK hΩ₁H hu hψ hψc
-      (fun x hx => hHW ⟨hx.2, hψs hx.1⟩) hN _ _ (hψu ▸ v.property)
+      (fun x hx => hHW ⟨hx.2, hψs hx.1⟩) hN _ _ hmem
   -- On `S ∩ H ⊆ Ω ∩ W`, where `ψ` is one nearby, `ψ u` and its forcing are `u` and `f`.
   refine ⟨w, g, hw, ?_, ?_, ?_⟩
   · filter_upwards [hwv, ae_restrict_of_ae (ae_imp_of_ae_restrict (W1p.value_restrictL_ae hΩ₁ u)),
@@ -278,6 +279,25 @@ theorem UniformlyEllipticOn.exists_lowerOrder_eq_restrictL_of_halfSpace (hν : �
   ha.exists_lowerOrder_eq_restrictL_of_mapsTo hν
     (fun _ hτ => TauCeti.mapsTo_add_smul_of_halfSpace hH hτ) hΩU hK hb hc hu hu0 hV hVU
 
+omit [DecidableEq ι] in
+/-- **The norm of a cutoff extended by zero.** If `Ω ≤ H` and `w ∈ H¹₀(H)` agrees almost
+everywhere on `H` with `ψ u` extended by zero, where `u ∈ H¹(Ω)`, `ψ u ∈ H¹₀(Ω)` and
+`|ψ|, ‖∇ψ‖ ≤ N` on `Ω`, then `‖w‖ ≤ 2 N ‖u‖`. -/
+theorem norm_coe_le_of_value_ae_eq_indicator (hΩH : Omega ≤ H) {ψ : EuclideanSpace ℝ ι → ℝ}
+    (hψ : ContDiff ℝ ∞ ψ) {N : ℝ} (hN : 0 ≤ N) (hψN : ∀ x ∈ Omega, |ψ x| ≤ N)
+    (hgradN : ∀ x ∈ Omega, ‖∇ ψ x‖ ≤ N) {u : W1p mu Omega 2}
+    (hmem : W1p.contDiffSMul ψ hψ hN hψN hgradN u ∈ w1p0Submodule mu Omega 2) {w : W1p0 mu H 2}
+    (hwv : W1p.value (w : W1p mu H 2) =ᵐ[mu.restrict H]
+      (Omega : Set (EuclideanSpace ℝ ι)).indicator fun x => ψ x * W1p.value u x) :
+    ‖(w : W1p mu H 2)‖ ≤ 2 * N * ‖u‖ := by
+  have hweq : w = W1p0.extendByZeroL hΩH ⟨_, hmem⟩ := by
+    refine Subtype.ext (W1p.ext_value (Lp.ext ?_))
+    filter_upwards [hwv, W1p.value_extendByZeroL_contDiffSMul_ae hΩH hψ hN _ _ _ hmem]
+      with x h₁ h₂
+    exact h₁.trans h₂.symm
+  rw [Submodule.norm_coe, hweq, W1p0.norm_extendByZeroL]
+  exact W1p.norm_contDiffSMul_le hψ hN _ _ _
+
 /-! ### `H^{m+2}` regularity near a flat part of the boundary -/
 
 section HigherOrder
@@ -319,16 +339,16 @@ private theorem exists_wkp_value_ae_eq_indicator_of_bddDerivOn (hν : ν ≠ 0)
 omit [DecidableEq ι] in
 /-- **Back from the whole flat domain.** Let `Ω₁ ⊆ Ω ∩ H` and let `w ∈ W^{k,2}(H)` agree almost
 everywhere with `ψ u` on `Ω₁` and with `0` off `Ω₁`. If `Ω ∩ V ⊆ Ω₁` and `ψ = 1` on `V`, then the
-restriction of `u` to `Ω ∩ V` is the value of an element of `W^{k,2}(Ω ∩ V)`. -/
-private theorem exists_value_eq_value_restrictL_of_eqOn_one {Ω₁ : Opens (EuclideanSpace ℝ ι)}
+restriction of `w` to `Ω ∩ V` has the value of the restriction of `u`. -/
+theorem value_restrictL_eq_value_restrictL_of_eqOn_one {Ω₁ : Opens (EuclideanSpace ℝ ι)}
     (hΩ₁ : Ω₁ ≤ Omega) (hΩ₁H : Ω₁ ≤ H) (hVΩ₁ : Omega ⊓ V ≤ Ω₁) {ψ : EuclideanSpace ℝ ι → ℝ}
     (hψV : ∀ x ∈ V, ψ x = 1) {u : W1p mu Omega 2} {k : ℕ} {w : Wkp mu H 2 k}
     (hw : ∀ᵐ x ∂mu.restrict H, Wkp.value k w x = (Ω₁ : Set (EuclideanSpace ℝ ι)).indicator
       (fun y => ψ y * W1p.value (W1p.restrictL hΩ₁ u) y) x) :
-    ∃ W : Wkp mu (Omega ⊓ V) 2 k,
-      Wkp.value k W = W1p.value (W1p.restrictL (inf_le_left : Omega ⊓ V ≤ Omega) u) := by
+    Wkp.value k (Wkp.restrictL (hVΩ₁.trans hΩ₁H) k w) =
+      W1p.value (W1p.restrictL (inf_le_left : Omega ⊓ V ≤ Omega) u) := by
   have hVH : Omega ⊓ V ≤ H := hVΩ₁.trans hΩ₁H
-  refine ⟨Wkp.restrictL hVH k w, Lp.ext ?_⟩
+  refine Lp.ext ?_
   filter_upwards [Wkp.value_restrictL_ae hVH k w,
     ae_restrict_of_ae_restrict_of_subset (SetLike.coe_subset_coe.mpr hVH) hw,
     ae_restrict_of_ae_restrict_of_subset (SetLike.coe_subset_coe.mpr hVΩ₁)
@@ -396,22 +416,17 @@ private theorem exists_value_eq_value_restrictL_of_bddDerivOn (hν : ν ≠ 0)
     -- A cutoff `ψ` equal to one near `closure V` and supported in `W`; then `ψ u ∈ H¹₀(Ω₁)`.
     obtain ⟨ψ, N, hψ, -, hψ1, hψc, hψs, hN, hψN, hgradN⟩ :=
       hV.exists_contDiff_cutoff_with_bounds hWo hVW
-    obtain ⟨v, hv⟩ := W1p.exists_w1p0_value_ae_eq_mul_restrictL hWU' hu0 hψ hψc hψs
-    have hψu : W1p.contDiffSMul ψ hψ hN (fun x _ => hψN x) (fun x _ => hgradN x)
-        (Wkp.firstOrder (m + 1) U2) = (v : W1p mu Ω₁ 2) := by
-      refine W1p.ext_value (Lp.ext ?_)
-      filter_upwards [W1p.value_contDiffSMul_ae hψ hN (fun x _ => hψN x) (fun x _ => hgradN x)
-        (Wkp.firstOrder (m + 1) U2), hv] with x h1 h2
-      rw [h1, hU2, h2, smul_eq_mul]
+    have hmem := W1p.contDiffSMul_restrictL_mem_w1p0Submodule hWU' hu0
+      hψ hψc hψs hN hψN hgradN
     -- `ψ u` extends to a Dirichlet solution on `H` with `W^{m+1,2}` forcing, so it is
     -- `W^{m+3,2}` there; on `Ω ∩ V`, where `ψ = 1`, it is `u`.
     have hΩ₁H : Ω₁ ≤ H := fun x hx => (hΩH x (hWU' hx.2)).1 hx.1
     obtain ⟨W3, hW3⟩ := exists_wkp_value_ae_eq_indicator_of_bddDerivOn hν hHc hH ha hK hM
       hΩ₁H (m + 1) hbd hu₁ hψ hψc (fun x hx => ⟨(hΩH x (hWU' (hψs hx.1))).2 hx.2, hψs hx.1⟩) hN _ _
-      (hψu ▸ v.property)
-    exact exists_value_eq_value_restrictL_of_eqOn_one hΩ₁ hΩ₁H
+      (hU2 ▸ hmem)
+    exact ⟨_, value_restrictL_eq_value_restrictL_of_eqOn_one hΩ₁ hΩ₁H
       (fun x hx => ⟨hx.1, subset_closure.trans hVW hx.2⟩)
-      (fun x hx => interior_subset (hψ1 (subset_closure hx))) (hU2 ▸ hW3)
+      (fun x hx => interior_subset (hψ1 (subset_closure hx))) (hU2 ▸ hW3)⟩
 
 /-- **Local `H^{m+2}` regularity near a flat part of the boundary.** Let `ν ≠ 0`, and let `H` be a
 convex open set mapped into itself by every translation orthogonal to `ν`, as a half-space

@@ -11,7 +11,7 @@ import TauCeti.Analysis.InnerProductSpace.Adjoint
 import TauCeti.Analysis.ODE.Caratheodory
 import TauCeti.Analysis.ODE.DysonSeries
 import TauCeti.Analysis.ODE.ScalarLinear
-import TauCeti.Analysis.Normed.Group.Basic
+import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 
 /-!
 # Half-line solutions and the surjectivity of the trajectory operator
@@ -345,9 +345,8 @@ private theorem finrank_sub_finrank_leftCap (hA : Continuous A) {C Aplus S : E �
   have hBbot := tendsto_leftCap_atBot (A := A) C
   have hBtop := tendsto_leftCap_atTop htop C
   -- A continuous family with limits at both ends is bounded, so it has an `L∞` class.
-  obtain ⟨M, hM⟩ := exists_forall_norm_le_of_tendsto hB hBbot hBtop
-  set BL := (memLp_top_of_bound (μ := volume.restrict ((⊤ : Opens ℝ) : Set ℝ))
-    hB.aestronglyMeasurable M (.of_forall hM)).toLp (leftCap A C)
+  set BL := (hB.memLp_top_of_tendsto hBbot hBtop
+    (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))).toLp (leftCap A C)
   have hBL : BL =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)] leftCap A C := MemLp.coeFn_toLp _
   rw [← index_trajectoryOperator_eq_finrank_sub_finrank_of_hasLyapunovForm hB
       (ContinuousLinearMap.hasLyapunovForm_iff.2 ⟨C, hC, 1, one_pos, hCC⟩)

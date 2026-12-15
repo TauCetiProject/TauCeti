@@ -189,10 +189,12 @@ lemma mapDerivedTensorComparison_unique (γ : derivedTensorOfMap F ⟶ mapDerive
   ext K L
   exact (hγ K L).trans (F.mapDerivedTensorComparison_fac_app_app χ K L).symm
 
-/-- Where the source tensor counit is invertible, the comparison is the supplied map to the
-cochain tensor followed by the inverse of the image of that counit. -/
-lemma mapDerivedTensorComparison_app_app_of_isIso_derivedTensorCounit
-    (K L : CochainComplex C ℤ) [IsIso (((TauCeti.derivedTensorCounit C).app K).app L)] :
+/-- Where the image under `F.mapDerivedCategory` of the source tensor counit is invertible, the
+comparison is the supplied map to the cochain tensor followed by the inverse of that image. This
+holds in particular when the source tensor counit itself is invertible. -/
+lemma mapDerivedTensorComparison_app_app_of_isIso_map_derivedTensorCounit
+    (K L : CochainComplex C ℤ)
+    [IsIso (F.mapDerivedCategory.map (((TauCeti.derivedTensorCounit C).app K).app L))] :
     ((F.mapDerivedTensorComparison χ).app (DerivedCategory.Q.obj K)).app
       (DerivedCategory.Q.obj L) =
       ((derivedTensorOfMapToCochain F χ).app K).app L ≫
@@ -216,22 +218,23 @@ lemma mapDerivedTensorComparison_app_app_of_isKFlat_left_of_isKFlat_map
         DerivedCategory.Q.map ((χ.app K).app L) ≫
         F.mapDerivedCategoryFactors.inv.app (K ⊗ L) ≫
         (F.mapDerivedCategory.mapIso (CochainComplex.derivedTensorKFlatLeftIso K L)).inv := by
-  rw [mapDerivedTensorComparison_app_app_of_isIso_derivedTensorCounit]
+  rw [mapDerivedTensorComparison_app_app_of_isIso_map_derivedTensorCounit]
   simp [Category.assoc]
 
-/-- If the component map of `χ` is a quasi-isomorphism and the source and target tensor counits
-are invertible, then the canonical component is invertible. The counit instances for K-flat
-complexes supply the last two hypotheses when either factor is K-flat before applying `F` and
-either factor, possibly the other one, is K-flat after applying `F`. -/
+/-- If the component map of `χ` is a quasi-isomorphism, the image under `F.mapDerivedCategory`
+of the source tensor counit is invertible and the target tensor counit is invertible, then the
+canonical component is invertible. The counit instances for K-flat complexes supply the last two
+hypotheses when either factor is K-flat before applying `F` and either factor, possibly the other
+one, is K-flat after applying `F`. -/
 instance isIso_mapDerivedTensorComparison_app_app
     (K L : CochainComplex C ℤ) [QuasiIso ((χ.app K).app L)]
-    [IsIso (((TauCeti.derivedTensorCounit C).app K).app L)]
+    [IsIso (F.mapDerivedCategory.map (((TauCeti.derivedTensorCounit C).app K).app L))]
     [IsIso (((TauCeti.derivedTensorCounit D).app
       ((F.mapHomologicalComplex (.up ℤ)).obj K)).app
         ((F.mapHomologicalComplex (.up ℤ)).obj L))] :
     IsIso (((F.mapDerivedTensorComparison χ).app (DerivedCategory.Q.obj K)).app
       (DerivedCategory.Q.obj L)) := by
-  rw [mapDerivedTensorComparison_app_app_of_isIso_derivedTensorCounit,
+  rw [mapDerivedTensorComparison_app_app_of_isIso_map_derivedTensorCounit,
     derivedTensorOfMapToCochain_app_app]
   infer_instance
 

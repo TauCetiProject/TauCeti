@@ -10,8 +10,10 @@ public import Mathlib.AlgebraicGeometry.Sites.Proetale
 public import Mathlib.CategoryTheory.Comma.Over.Pullback
 public import Mathlib.CategoryTheory.Sites.Over
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Subcanonical
+public import TauCeti.AlgebraicGeometry.Sites.Fppf.Covering
 public import TauCeti.CategoryTheory.Sites.ComparableTopologies
 public import TauCeti.CategoryTheory.Sites.Over.Basic
+import Mathlib.AlgebraicGeometry.Sites.QuasiCompact
 
 /-!
 # Covering sieves of the fppf topology, and fppf and fpqc sheaves are étale sheaves
@@ -55,12 +57,17 @@ namespace AlgebraicGeometry.Scheme
 
 universe v u
 
+/-- Fpqc covering families admit small refinements. -/
+instance fpqcPrecoverage_small : Precoverage.Small.{u} fpqcPrecoverage.{u} := by
+  -- Use the smallness instance for the precoverage associated to flat morphisms.
+  change Precoverage.Small.{u} (propQCPrecoverage (show MorphismProperty Scheme.{u} from @Flat))
+  infer_instance
+
 /-- **Fppf covers are jointly surjective.** Every point of a scheme lies in the image of some
 member of any fppf covering sieve. -/
 theorem exists_mem_range_of_mem_fppfTopology {T : Scheme.{u}} {S : Sieve T}
     (hS : S ∈ fppfTopology T) (t : T) :
     ∃ (Y : Scheme.{u}) (g : Y ⟶ T), S g ∧ t ∈ Set.range g := by
-  have : fppfPrecoverage.HasIsos := ⟨fun f _ ↦ f.singleton_mem_fppfPrecoverage⟩
   rw [Precoverage.mem_toGrothendieck_iff_of_isStableUnderComposition] at hS
   obtain ⟨R, ⟨hsurj, -⟩, hRS⟩ := hS
   obtain ⟨_, _, hg, ht⟩ := hsurj t

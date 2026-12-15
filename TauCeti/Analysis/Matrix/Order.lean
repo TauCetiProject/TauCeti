@@ -24,12 +24,18 @@ This is the compactness behind fixed-point arguments on sets of matrices such as
 `{S | α • 1 ≤ S ≤ β • 1}`, which are also convex.
 
 Reindexing rows and columns along one equivalence preserves and reflects the Loewner order.
+Congruence by a rectangular matrix preserves the Loewner order. If the spectra of two Hermitian
+matrices lie in an interval `[a, b]`, then both lie between `a • 1` and `b • 1`, hence so does each
+convex combination of them, whose spectrum therefore lies in `[a, b]` as well.
 
 ## Main statements
 
 * `Matrix.instCompactIccSpace`: the Loewner order on `Matrix n n 𝕜` has compact closed intervals.
 * `Matrix.submatrix_le_submatrix_iff`: `A.submatrix e e ≤ B.submatrix e e ↔ A ≤ B` for an
   equivalence `e`.
+* `Matrix.conjTranspose_mul_mul_le_conjTranspose_mul_mul`: rectangular congruence is monotone.
+* `Matrix.IsHermitian.spectrum_one_sub_smul_add_smul_subset`: the real spectrum of a convex
+  combination of Hermitian matrices whose spectra lie in an interval lies in that interval.
 -/
 
 public section
@@ -37,6 +43,13 @@ public section
 open scoped MatrixOrder ComplexOrder
 
 namespace Matrix
+
+/-- Congruence by a fixed rectangular matrix preserves the Loewner order. -/
+theorem conjTranspose_mul_mul_le_conjTranspose_mul_mul {m n 𝕜 : Type*} [RCLike 𝕜] [Fintype m]
+    (V : Matrix m n 𝕜) {A B : Matrix m m 𝕜} (h : A ≤ B) :
+    Vᴴ * A * V ≤ Vᴴ * B * V := by
+  simpa only [le_iff, Matrix.mul_sub, Matrix.sub_mul] using
+    (le_iff.mp h).conjTranspose_mul_mul_same V
 
 variable {n 𝕜 : Type*} [RCLike 𝕜] [Finite n]
 
@@ -76,5 +89,47 @@ theorem submatrix_le_submatrix_iff {m : Type*} (e : m ≃ n) {A B : Matrix n n �
     rw [submatrix_sub, Pi.sub_apply, Pi.sub_apply]
   rw [le_iff, le_iff, ← h]
   exact posSemidef_submatrix_equiv e
+
+omit [Finite n] in
+/-- The real spectrum of a convex combination of Hermitian matrices whose real spectra lie in an
+interval `I` (an order-connected set) lies in `I`. -/
+theorem IsHermitian.spectrum_one_sub_smul_add_smul_subset [Fintype n] [DecidableEq n]
+    {A B : Matrix n n 𝕜} (hA : A.IsHermitian) (hB : B.IsHermitian) {I : Set ℝ} (hI : I.OrdConnected)
+    (hAI : spectrum ℝ A ⊆ I) (hBI : spectrum ℝ B ⊆ I) {t : ℝ} (ht : t ∈ Set.Icc (0 : ℝ) 1) :
+    spectrum ℝ ((1 - t) • A + t • B) ⊆ I := by
+  set C := (1 - t) • A + t • B
+  have hC : C.IsHermitian :=
+    (hA.smul (IsSelfAdjoint.all _)).add (hB.smul (IsSelfAdjoint.all _))
+  intro x hx
+  -- The spectra of `A` and `B` together have a least element `a` and a greatest element `b`.
+  have hne : (spectrum ℝ A ∪ spectrum ℝ B).Nonempty := by
+    obtain ⟨i, -⟩ := (hC.spectrum_real_eq_range_eigenvalues ▸ hx :)
+    exact ⟨_, Or.inl (hA.eigenvalues_mem_spectrum_real i)⟩
+  have hfin : (spectrum ℝ A ∪ spectrum ℝ B).Finite :=
+    A.finite_real_spectrum.union B.finite_real_spectrum
+  obtain ⟨a, ha, hamin⟩ := Set.exists_min_image _ id hfin hne
+  obtain ⟨b, hb, hbmax⟩ := Set.exists_max_image _ id hfin hne
+  -- Squeeze `C` between `a • 1` and `b • 1`.
+  have hconv (c : ℝ) : algebraMap ℝ (Matrix n n 𝕜) c =
+      (1 - t) • algebraMap ℝ (Matrix n n 𝕜) c + t • algebraMap ℝ (Matrix n n 𝕜) c := by
+    rw [← add_smul, sub_add_cancel, one_smul]
+  have hlo : algebraMap ℝ (Matrix n n 𝕜) a ≤ C := by
+    rw [hconv]
+    exact add_le_add
+      (smul_le_smul_of_nonneg_left (algebraMap_le_of_le_spectrum
+        (fun y hy ↦ hamin y (Or.inl hy)) hA.isSelfAdjoint) (sub_nonneg.2 ht.2))
+      (smul_le_smul_of_nonneg_left (algebraMap_le_of_le_spectrum
+        (fun y hy ↦ hamin y (Or.inr hy)) hB.isSelfAdjoint) ht.1)
+  have hhi : C ≤ algebraMap ℝ (Matrix n n 𝕜) b := by
+    rw [hconv]
+    exact add_le_add
+      (smul_le_smul_of_nonneg_left (le_algebraMap_of_spectrum_le
+        (fun y hy ↦ hbmax y (Or.inl hy)) hA.isSelfAdjoint) (sub_nonneg.2 ht.2))
+      (smul_le_smul_of_nonneg_left (le_algebraMap_of_spectrum_le
+        (fun y hy ↦ hbmax y (Or.inr hy)) hB.isSelfAdjoint) ht.1)
+  have hs : ∀ y ∈ spectrum ℝ A ∪ spectrum ℝ B, y ∈ I := fun y hy ↦ hy.elim (@hAI y) (@hBI y)
+  exact hI.out (hs a ha) (hs b hb)
+    ⟨(algebraMap_le_iff_le_spectrum (ha := hC.isSelfAdjoint)).1 hlo x hx,
+      (le_algebraMap_iff_spectrum_le (ha := hC.isSelfAdjoint)).1 hhi x hx⟩
 
 end Matrix

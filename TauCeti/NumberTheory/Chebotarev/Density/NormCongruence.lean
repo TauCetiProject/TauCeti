@@ -8,25 +8,44 @@ module
 public import TauCeti.NumberTheory.Chebotarev.Density.Chebotarev
 public import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
 import TauCeti.Algebra.Group.Conj
+import TauCeti.FieldTheory.Galois.Restriction
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.DirichletDensity.Negligible
 import TauCeti.NumberTheory.Chebotarev.Crossing.CompositumFrobenius
+import TauCeti.NumberTheory.Cyclotomic.Aut
 
 /-!
 # Frobenius fibres with a prescribed norm residue
 
-Let `L / K` be a finite Galois extension of number fields, let `σ ∈ Gal(L/K)`, and let `m` be a
-positive integer coprime to the discriminant of `L`. For every unit `τ` modulo `m`, the primes `𝔭`
-of `𝓞 K` whose Artin class in `L` is that of `σ` and whose absolute norm is congruent to `τ`
-modulo `m` have Dirichlet density `#[σ] / (#Gal(L/K) · φ(m))`; in particular there are infinitely
-many of them. So the Frobenius class in `L` and the norm residue modulo `m` are independent.
+Let `L / K` be a finite Galois extension of number fields, let `σ ∈ Gal(L/K)`, let `m` be a
+positive integer and `τ` a unit modulo `m`. This file computes the Dirichlet density of the primes
+`𝔭` of `𝓞 K` whose Artin class in `L` is that of `σ` and whose absolute norm is congruent to `τ`
+modulo `m`.
 
-The proof crosses with `M = L(μ_m)`. Since `m` is coprime to the discriminant of `L`, restriction
-and the cyclotomic character identify `Gal(M/K)` with `Gal(L/K) × (ZMod m)ˣ`
-(`IsCyclotomicExtension.galEquivProd`), and away from the primes dividing `m` the set above is the
-Frobenius fibre of the class of `(σ, τ)` over `M`
-(`NumberField.Chebotarev.mem_frobeniusPrimeSet_galEquivProd_symm_iff`). That class has the size of
-the class of `σ`, because the second factor is commutative, so the Chebotarev density theorem over
-`M` gives the density.
+The proof crosses with `M = L(μ_m)`. Away from the primes dividing `m` and those ramified in `M`,
+the Artin class of `𝔭` in `M` is read off from two coordinates, its restriction to `L` and the
+cyclotomic character `𝔑𝔭 mod m`
+(`NumberField.Chebotarev.mem_frobeniusPrimeSet_mk_iff_restrictNormal_autToPow`). So the set above
+is, up to finitely many primes, the set of primes whose Frobenius in `M` lies in the
+conjugation-stable set of automorphisms `ρ` of `M` with `ρ|_L` conjugate to `σ` and cyclotomic
+character `τ`, and the Chebotarev density theorem over `M` gives its density: the proportion of
+such `ρ` in `Gal(M/K)`.
+
+No disjointness of `L` from `K(μ_m)` is assumed. The density is then positive exactly when some
+such `ρ` exists, and that can fail: for `L = ℚ(i)`, `m = 4` and `σ = 1`, every prime splitting in
+`ℚ(i)` is `≡ 1 (mod 4)`, so no prime `≡ 3 (mod 4)` has trivial Frobenius in `L`. When `Φ_m` is
+irreducible over `K`, a sufficient condition is that `σ` lie in the commutator subgroup and `τ` be
+an `n`-th power, for an `n` whose powers in `Gal(L/K)` lie in the commutator subgroup: then `σ` and
+the restriction to `L` of an automorphism with cyclotomic character `τ` agree modulo commutators,
+so they agree on the part of `L` abelian over `K`, which contains `L ∩ K(μ_m)`
+(`IsCyclotomicExtension.exists_restrictNormal_eq_and_autToPow_eq`). This is how the
+Chebotarev choice of auxiliary primes for a mod `p` representation with non-solvable projective
+image goes, where the projective field may meet the cyclotomic field in a quadratic field and
+`n = 2`.
+
+When `m` is coprime to the discriminant of `L`, restriction and the cyclotomic character identify
+`Gal(M/K)` with `Gal(L/K) × (ZMod m)ˣ` (`IsCyclotomicExtension.galEquivProd`), and the density is
+`#[σ] / (#Gal(L/K) · φ(m))`; in particular there are infinitely many such primes. So the Frobenius
+class in `L` and the norm residue modulo `m` are independent.
 
 Over `ℚ` the norm of a prime is the rational prime below it, and the statement becomes one about
 rational primes `r ≡ a (mod m)`: infinitely many of them have every arithmetic Frobenius, at every
@@ -38,14 +57,21 @@ modulo `p`, as in the choice of auxiliary level in Calegari–Geraghty, §3.
 
 ## Main results
 
-* `NumberField.Chebotarev.hasDirichletDensity_frobeniusPrimeSet_inter_setOf_natCast_absNorm_eq`:
-  the primes with Artin class `[σ]` in `L` and norm `≡ τ (mod m)` have Dirichlet density
-  `#[σ] / (#Gal(L/K) · φ(m))`.
-* `NumberField.Chebotarev.infinite_frobeniusPrimeSet_inter_setOf_natCast_absNorm_eq`: there are
+* `hasDirichletDensity_frobeniusPrimeSet_inter_setOf_natCast_absNorm_eq`: for any `M = L(μ_m)`,
+  the primes with Artin class `[σ]` in `L` and norm `≡ τ (mod m)` have Dirichlet density the
+  proportion of `ρ ∈ Gal(M/K)` with `ρ|_L` conjugate to `σ` and cyclotomic character `τ`.
+* `exists_pos_hasDirichletDensity_frobeniusPrimeSet_inter_setOf_natCast_absNorm_eq_pow`: when
+  `Φ_m` is irreducible over `K`, `σ` lies in the commutator subgroup and the residue is an `n`-th
+  power as above, that density is positive.
+* `hasDirichletDensity_frobeniusPrimeSet_inter_setOf_natCast_absNorm_eq_of_coprime`: when `m` is
+  coprime to the discriminant of `L`, the density is `#[σ] / (#Gal(L/K) · φ(m))`.
+* `infinite_frobeniusPrimeSet_inter_setOf_natCast_absNorm_eq_of_coprime`: there are then
   infinitely many such primes.
-* `NumberField.Chebotarev.infinite_setOf_prime_natCast_eq_forall_isArithFrobAt_isConj`: over `ℚ`,
-  infinitely many rational primes `r ≡ a (mod m)` have all their arithmetic Frobenius elements in
-  `L` conjugate to `σ`.
+* `infinite_setOf_prime_natCast_eq_forall_isArithFrobAt_isConj`: over `ℚ`, infinitely many
+  rational primes `r ≡ a (mod m)` have all their arithmetic Frobenius elements in `L` conjugate
+  to `σ`.
+
+All of these are in the namespace `NumberField.Chebotarev`.
 
 ## References
 
@@ -53,6 +79,8 @@ modulo `p`, as in the choice of auxiliary level in Calegari–Geraghty, §3.
   Frobenius elements in a cyclotomic compositum.
 * F. Calegari and D. Geraghty, *Modularity lifting beyond the Taylor–Wiles method*, Invent. Math.
   211 (2018), 297–433, §3, for the choice of the auxiliary prime.
+* C. Khare and J.-P. Wintenberger, *Serre's modularity conjecture (I)*, Invent. Math. 178 (2009),
+  485–504, proof of Lemma 8.2, for the commutator criterion in a non-disjoint compositum.
 -/
 
 public section
@@ -66,32 +94,122 @@ namespace NumberField.Chebotarev
 variable {K L : Type*} [Field K] [NumberField K] [Field L] [NumberField L] [Algebra K L]
   [IsGalois K L] {m : ℕ} [NeZero m]
 
+section Compositum
+
+variable {M : Type*} [Field M] [NumberField M] [Algebra K M] [Algebra L M] [IsScalarTower K L M]
+  [IsCyclotomicExtension {m} L M]
+
 /-- Away from the primes dividing `m` and those ramified in `M = L(μ_m)`, a prime has Artin class
-`[σ]` in `L` and norm `≡ τ (mod m)` exactly when it lies in the Frobenius fibre of `(σ, τ)` over
-`M`. So the two sets differ in finitely many primes. -/
-private theorem finite_symmDiff_frobeniusPrimeSet_inter_setOf_natCast_absNorm_eq {M : Type*}
-    [Field M] [NumberField M] [Algebra K M] [Algebra L M] [IsScalarTower K L M] [IsGalois K M]
-    [IsCyclotomicExtension {m} L M] (hcop : (discr L).natAbs.Coprime m) {ζ : M}
-    (hζ : IsPrimitiveRoot ζ m) (σ : Gal(L/K)) (τ : (ZMod m)ˣ) :
+`[σ]` in `L` and norm `≡ τ (mod m)` exactly when its Frobenius in `M` lies in the set `X` of
+automorphisms restricting into `[σ]` with cyclotomic character `τ`. So the two sets differ in
+finitely many primes. -/
+private theorem finite_symmDiff_frobeniusPrimeSet_inter_setOf_natCast_absNorm_eq_biUnion
+    [IsGalois K M] {ζ : M} (hζ : IsPrimitiveRoot ζ m) (σ : Gal(L/K)) (τ : (ZMod m)ˣ)
+    {X : Set Gal(M/K)}
+    (hX : ∀ ρ, ρ ∈ X ↔ IsConj (ρ.restrictNormal L) σ ∧ hζ.autToPow K ρ = τ)
+    (hXc : ∀ ρ ∈ X, ∀ ρ', IsConj ρ ρ' → ρ' ∈ X) :
     ((frobeniusPrimeSet K L (ConjClasses.mk σ) ∩ {𝔭 | (Ideal.absNorm 𝔭.asIdeal : ZMod m) = τ}) ∆
-      frobeniusPrimeSet K M
-        (ConjClasses.mk ((galEquivProd K L M m hcop hζ).symm (σ, τ)))).Finite := by
-  have hm : Ideal.span {(m : 𝓞 K)} ≠ ⊥ := by simpa using NeZero.ne (m : 𝓞 K)
-  refine ((Ideal.finite_factors hm).union (ramifiedPrimes K M).finite_toSet).subset
-    fun 𝔭 h𝔭 ↦ ?_
-  rw [Set.mem_union, Set.mem_ofPred_eq, Ideal.dvd_span_singleton, Finset.mem_coe]
+      ⋃ ρ ∈ X, frobeniusPrimeSet K M (ConjClasses.mk ρ)).Finite := by
+  refine ((TauCeti.finite_setOf_mem_asIdeal (NeZero.ne (m : 𝓞 K))).union
+    (ramifiedPrimes K M).finite_toSet).subset fun 𝔭 h𝔭 ↦ ?_
+  rw [Set.mem_union, Set.mem_ofPred_eq, Finset.mem_coe]
   by_contra! h
   have hur := not_not.mp ((mem_ramifiedPrimes_iff 𝔭).not.mp h.2)
-  rw [Set.mem_symmDiff, mem_frobeniusPrimeSet_galEquivProd_symm_iff hcop h.1 hur hζ,
-    Set.mem_inter_iff, Set.mem_ofPred_eq, eq_comm (a := (τ : ZMod m))] at h𝔭
+  -- `𝔭` has a Frobenius class `[ρ]` in `M`; both sets contain `𝔭` exactly when `ρ ∈ X`.
+  obtain ⟨C, hC, hCu⟩ := existsUnique_mem_frobeniusPrimeSet h.2
+  obtain ⟨ρ, rfl⟩ := ConjClasses.mk_surjective C
+  obtain ⟨hL, hτ⟩ :=
+    (mem_frobeniusPrimeSet_mk_iff_restrictNormal_autToPow (L := L) h.1 hur hζ ρ).mp hC
+  have hS : 𝔭 ∈ frobeniusPrimeSet K L (ConjClasses.mk σ) ∩
+      {𝔭 | (Ideal.absNorm 𝔭.asIdeal : ZMod m) = τ} ↔ ρ ∈ X := by
+    rw [hX, Set.mem_inter_iff, ← ConjClasses.mk_eq_mk_iff_isConj]
+    refine and_congr ⟨fun hσ ↦ ?_, fun h ↦ h ▸ hL⟩
+      ⟨fun h ↦ Units.ext (hτ.trans h), fun h ↦ hτ.symm.trans (congrArg Units.val h)⟩
+    by_contra hne
+    exact Set.disjoint_left.mp (disjoint_frobeniusPrimeSet hne) hL hσ
+  have hT : 𝔭 ∈ ⋃ ρ ∈ X, frobeniusPrimeSet K M (ConjClasses.mk ρ) ↔ ρ ∈ X := by
+    simp only [Set.mem_iUnion, exists_prop]
+    refine ⟨fun ⟨ρ', hρ', h'⟩ ↦ ?_, fun h ↦ ⟨ρ, h, hC⟩⟩
+    exact hXc ρ' hρ' ρ (ConjClasses.mk_eq_mk_iff_isConj.mp ((hCu _ h').trans (hCu _ hC).symm))
+  rw [Set.mem_symmDiff, hS, hT] at h𝔭
   tauto
+
+/-- **Chebotarev density with a norm congruence, in any cyclotomic compositum.** Let `L / K` be a
+finite Galois extension of number fields, `M = L(μ_m)`, and `ζ ∈ M` a primitive `m`-th root of
+unity. For `σ ∈ Gal(L/K)` and a unit `τ` modulo `m`, the primes of `𝓞 K` with Artin class `[σ]` in
+`L` and absolute norm congruent to `τ` modulo `m` have Dirichlet density the proportion of
+automorphisms `ρ` of `M` over `K` whose restriction to `L` is conjugate to `σ` and whose cyclotomic
+character is `τ`.
+
+No disjointness of `L` and `K(μ_m)` is assumed; the density is then zero exactly when no such `ρ`
+exists. -/
+theorem hasDirichletDensity_frobeniusPrimeSet_inter_setOf_natCast_absNorm_eq
+    {ζ : M} (hζ : IsPrimitiveRoot ζ m) (σ : Gal(L/K)) (τ : (ZMod m)ˣ) :
+    NumberField.Set.HasDirichletDensity
+      (frobeniusPrimeSet K L (ConjClasses.mk σ) ∩ {𝔭 | (Ideal.absNorm 𝔭.asIdeal : ZMod m) = τ})
+      ((Nat.card {ρ : Gal(M/K) | IsConj (ρ.restrictNormal L) σ ∧ hζ.autToPow K ρ = τ} : ℝ) /
+        (Nat.card Gal(M/K) : ℝ)) := by
+  have := IsCyclotomicExtension.isGalois_of_isGalois_of_isCyclotomicExtension K L M {m}
+  -- The set of such `ρ` is closed under conjugation: restriction is a homomorphism, and the
+  -- cyclotomic character lands in a commutative group.
+  have hXc : ∀ ρ ∈ {ρ : Gal(M/K) | IsConj (ρ.restrictNormal L) σ ∧ hζ.autToPow K ρ = τ},
+      ∀ ρ', IsConj ρ ρ' → IsConj (ρ'.restrictNormal L) σ ∧ hζ.autToPow K ρ' = τ := by
+    intro ρ hρ ρ' hc
+    refine ⟨((AlgEquiv.restrictNormalHom L).map_isConj hc).symm.trans ?_, ?_⟩
+    · rw [AlgEquiv.restrictNormalHom_apply_eq_restrictNormal K L M]
+      exact hρ.1
+    · rw [← isConj_iff_eq.mp ((hζ.autToPow K).map_isConj hc), hρ.2]
+  exact (hasDirichletDensity_biUnion_frobeniusPrimeSet_mk hXc).of_finite_symmDiff
+    (finite_symmDiff_frobeniusPrimeSet_inter_setOf_natCast_absNorm_eq_biUnion hζ σ τ
+      (fun _ ↦ .rfl) hXc)
+
+end Compositum
+
+variable (K L) in
+/-- **Positive density for a commutator Frobenius and an `n`-th power residue.** Let `L / K` be a
+finite Galois extension of number fields and let `m` be a positive integer with `Φ_m` irreducible
+over `K`, for instance any `m` when `K = ℚ`. Let `σ` lie in the commutator subgroup of
+`Gal(L/K)`, and let `n` be such that every `n`-th power in `Gal(L/K)` lies in the commutator
+subgroup. Then for every unit `b` modulo `m` the primes of `𝓞 K` with Artin class `[σ]` in `L` and
+absolute norm congruent to `b ^ n` modulo `m` have positive Dirichlet density.
+
+`L` need not be disjoint from `K(μ_m)`: `σ` and every `n`-th power in `Gal(L/K)` act trivially
+on the part of `L` abelian over `K`, which contains `L ∩ K(μ_m)`, so the two conditions are
+compatible there. -/
+theorem exists_pos_hasDirichletDensity_frobeniusPrimeSet_inter_setOf_natCast_absNorm_eq_pow
+    (hirr : Irreducible (Polynomial.cyclotomic m K)) {σ : Gal(L/K)}
+    (hσ : σ ∈ commutator Gal(L/K)) {n : ℕ} (hn : ∀ g : Gal(L/K), g ^ n ∈ commutator Gal(L/K))
+    (b : (ZMod m)ˣ) :
+    ∃ δ : ℝ, 0 < δ ∧ NumberField.Set.HasDirichletDensity
+      (frobeniusPrimeSet K L (ConjClasses.mk σ) ∩
+        {𝔭 | (Ideal.absNorm 𝔭.asIdeal : ZMod m) = b ^ n}) δ := by
+  let M := CyclotomicField m L
+  have hζ := IsCyclotomicExtension.zeta_spec m L M
+  have := IsCyclotomicExtension.isGalois_of_isGalois_of_isCyclotomicExtension K L M {m}
+  -- Realise `b` as a cyclotomic character of some `ρ₀`; the restriction of `ρ₀ ^ n` to `L` lies
+  -- in the commutator subgroup, as `σ` does, so `(σ, b ^ n)` are the coordinates of some `ρ`.
+  obtain ⟨ρ₀, rfl⟩ := hζ.autToPow_surjective hirr b
+  have hσ' : σ * ((ρ₀ ^ n).restrictNormal L)⁻¹ ∈ commutator Gal(L/K) := by
+    have hpow : (ρ₀ ^ n).restrictNormal L = ρ₀.restrictNormal L ^ n := by
+      rw [← AlgEquiv.restrictNormalHom_apply_eq_restrictNormal K L M, map_pow,
+        AlgEquiv.restrictNormalHom_apply_eq_restrictNormal]
+    rw [hpow]
+    exact mul_mem hσ (inv_mem (hn _))
+  obtain ⟨ρ, hρL, hρ⟩ :=
+    IsCyclotomicExtension.exists_restrictNormal_eq_and_autToPow_eq K L M m hζ (ρ₀ ^ n) hσ'
+  refine ⟨_, ?_, hasDirichletDensity_frobeniusPrimeSet_inter_setOf_natCast_absNorm_eq hζ σ
+    (hζ.autToPow K ρ₀ ^ n)⟩
+  have : Nonempty
+      {ρ : Gal(M/K) | IsConj (ρ.restrictNormal L) σ ∧ hζ.autToPow K ρ = hζ.autToPow K ρ₀ ^ n} :=
+    ⟨⟨ρ, hρL ▸ IsConj.refl _, hρ.trans (map_pow _ _ _)⟩⟩
+  exact div_pos (Nat.cast_pos.mpr Nat.card_pos) (Nat.cast_pos.mpr Nat.card_pos)
 
 variable (K L) in
 /-- **Chebotarev density with a norm congruence.** Let `L / K` be a finite Galois extension of
 number fields and `m` a positive integer coprime to the discriminant of `L`. For `σ ∈ Gal(L/K)`
 and a unit `τ` modulo `m`, the primes of `𝓞 K` with Artin class `[σ]` in `L` and absolute norm
 congruent to `τ` modulo `m` have Dirichlet density `#[σ] / (#Gal(L/K) · φ(m))`. -/
-theorem hasDirichletDensity_frobeniusPrimeSet_inter_setOf_natCast_absNorm_eq
+theorem hasDirichletDensity_frobeniusPrimeSet_inter_setOf_natCast_absNorm_eq_of_coprime
     (hcop : (discr L).natAbs.Coprime m) (σ : Gal(L/K)) (τ : (ZMod m)ˣ) :
     NumberField.Set.HasDirichletDensity
       (frobeniusPrimeSet K L (ConjClasses.mk σ) ∩ {𝔭 | (Ideal.absNorm 𝔭.asIdeal : ZMod m) = τ})
@@ -99,39 +217,42 @@ theorem hasDirichletDensity_frobeniusPrimeSet_inter_setOf_natCast_absNorm_eq
         ((Nat.card Gal(L/K) : ℝ) * (Nat.totient m : ℝ))) := by
   let M := CyclotomicField m L
   have hζ := IsCyclotomicExtension.zeta_spec m L M
-  have : IsGalois K M :=
-    IsCyclotomicExtension.isGalois_of_isGalois_of_isCyclotomicExtension K L M {m}
   set e := galEquivProd K L M m hcop hζ
-  refine (hasDirichletDensity_iff_of_finite_symmDiff_frobeniusPrimeSet
-    (finite_symmDiff_frobeniusPrimeSet_inter_setOf_natCast_absNorm_eq hcop hζ σ τ)).mpr ?_
-  -- In `Gal(L/K) × (ZMod m)ˣ` the class of `(σ, τ)` has the size of the class of `σ`, since `τ`
-  -- is central; `e.symm` carries it onto the class of `e.symm (σ, τ)`.
-  have hprod : Nat.card (ConjClasses.mk (σ, τ)).carrier = Nat.card (ConjClasses.mk σ).carrier := by
-    rw [ConjClasses.card_carrier_mk_prod, Nat.card_coe_set_eq (ConjClasses.mk τ).carrier,
-      ConjClasses.ncard_carrier_mk_of_mem_center
-        (Submonoid.mem_center_iff.mpr fun _ ↦ mul_comm _ _), mul_one]
-  have hclass : Nat.card (ConjClasses.mk (e.symm (σ, τ))).carrier =
-      Nat.card (ConjClasses.mk σ).carrier := by
-    rw [MulEquiv.card_carrier_mk_apply, hprod]
+  -- Through `e`, the automorphisms counted by the general density are the pairs `(x, τ)` with `x`
+  -- in the class of `σ`.
+  have hX : {ρ : Gal(M/K) | IsConj (ρ.restrictNormal L) σ ∧ hζ.autToPow K ρ = τ} ≃
+      (ConjClasses.mk σ).carrier :=
+    { toFun ρ := ⟨ρ.val.restrictNormal L,
+        ConjClasses.mem_carrier_iff_mk_eq.mpr (ConjClasses.mk_eq_mk_iff_isConj.mpr ρ.property.1)⟩
+      invFun x := ⟨e.symm (x.val, τ), by
+        rw [Set.mem_ofPred_eq, IsCyclotomicExtension.restrictNormal_galEquivProd_symm,
+          IsCyclotomicExtension.autToPow_galEquivProd_symm]
+        exact ⟨ConjClasses.mk_eq_mk_iff_isConj.mp
+          (ConjClasses.mem_carrier_iff_mk_eq.mp x.property), rfl⟩⟩
+      left_inv ρ := Subtype.ext <| e.symm_apply_eq.mpr <| by
+        rw [IsCyclotomicExtension.galEquivProd_apply, ρ.property.2]
+      right_inv x := Subtype.ext <| IsCyclotomicExtension.restrictNormal_galEquivProd_symm .. }
   have hcard : Nat.card Gal(M/K) = Nat.card Gal(L/K) * Nat.totient m := by
     rw [Nat.card_congr e.toEquiv, Nat.card_prod, Nat.card_eq_fintype_card (α := (ZMod m)ˣ),
       ZMod.card_units_eq_totient]
-  rw [hclass, hcard, Nat.cast_mul]
+  have h := hasDirichletDensity_frobeniusPrimeSet_inter_setOf_natCast_absNorm_eq hζ σ τ
+  rwa [Nat.card_congr hX, hcard, Nat.cast_mul] at h
 
 variable (K L) in
 /-- **Infinitely many primes with a prescribed Frobenius class and norm residue.** Under the
-hypotheses of `hasDirichletDensity_frobeniusPrimeSet_inter_setOf_natCast_absNorm_eq`, infinitely
-many primes of `𝓞 K` have Artin class `[σ]` in `L` and absolute norm congruent to `τ` modulo
-`m`. -/
-theorem infinite_frobeniusPrimeSet_inter_setOf_natCast_absNorm_eq
+hypotheses of `hasDirichletDensity_frobeniusPrimeSet_inter_setOf_natCast_absNorm_eq_of_coprime`,
+infinitely many primes of `𝓞 K` have Artin class `[σ]` in `L` and absolute norm congruent to `τ`
+modulo `m`. -/
+theorem infinite_frobeniusPrimeSet_inter_setOf_natCast_absNorm_eq_of_coprime
     (hcop : (discr L).natAbs.Coprime m) (σ : Gal(L/K)) (τ : (ZMod m)ˣ) :
     (frobeniusPrimeSet K L (ConjClasses.mk σ) ∩
       {𝔭 | (Ideal.absNorm 𝔭.asIdeal : ZMod m) = τ}).Infinite := by
   have hG : (Nat.card Gal(L/K) : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr Nat.card_pos.ne'
   have hφ : (Nat.totient m : ℝ) ≠ 0 :=
     Nat.cast_ne_zero.mpr (Nat.totient_pos.mpr (NeZero.pos m)).ne'
-  exact (hasDirichletDensity_frobeniusPrimeSet_inter_setOf_natCast_absNorm_eq K L hcop σ τ).infinite
-    (div_ne_zero ((ConjClasses.mk σ).card_carrier_cast_ne_zero hG) (mul_ne_zero hG hφ))
+  exact (hasDirichletDensity_frobeniusPrimeSet_inter_setOf_natCast_absNorm_eq_of_coprime K L hcop
+    σ τ).infinite
+      (div_ne_zero ((ConjClasses.mk σ).card_carrier_cast_ne_zero hG) (mul_ne_zero hG hφ))
 
 variable (L) in
 /-- **Rational primes in a residue class with prescribed Frobenius.** Let `L / ℚ` be a finite
@@ -147,8 +268,8 @@ theorem infinite_setOf_prime_natCast_eq_forall_isArithFrobAt_isConj [IsGalois �
     {r : ℕ | r.Prime ∧ (r : ZMod m) = a ∧
       ∀ (Q : Ideal (𝓞 L)) [Q.IsPrime] [Q.LiesOver (Ideal.span {(r : ℤ)})] (g : Gal(L/ℚ)),
         IsArithFrobAt ℤ g Q → IsConj g σ}.Infinite := by
-  refine ((infinite_frobeniusPrimeSet_inter_setOf_natCast_absNorm_eq ℚ L hcop σ a).image
-    Rat.HeightOneSpectrum.absNorm_asIdeal_injective.injOn).mono ?_
+  refine ((infinite_frobeniusPrimeSet_inter_setOf_natCast_absNorm_eq_of_coprime ℚ L hcop σ
+    a).image Rat.HeightOneSpectrum.absNorm_asIdeal_injective.injOn).mono ?_
   rintro _ ⟨𝔭, ⟨h𝔭, hnorm⟩, rfl⟩
   refine ⟨Rat.HeightOneSpectrum.prime_absNorm_asIdeal 𝔭, hnorm, fun Q _ _ g hg ↦ ?_⟩
   have := Rat.HeightOneSpectrum.liesOver_of_liesOver_span_absNorm 𝔭 Q

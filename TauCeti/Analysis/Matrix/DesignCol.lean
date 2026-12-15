@@ -1,0 +1,104 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.Matrix.EuclideanLin
+
+/-!
+# The columns of a matrix as Euclidean vectors
+
+For a matrix `X : Matrix m ι 𝕜`, read as a design with rows indexed by observations `m` and
+columns indexed by covariates `ι`, the `j`-th column `Matrix.col X j` is a vector of
+`EuclideanSpace 𝕜 m`. This file names that vector and records its entries, its squared norm and
+its inner products.
+
+## Main definitions
+
+* `Matrix.designCol X j`: the `j`-th column `Matrix.col X j` of `X`, as a vector of
+  `EuclideanSpace 𝕜 m`.
+
+## Main results
+
+* `Matrix.designCol_apply`, `Matrix.norm_designCol_sq`, `Matrix.inner_designCol`: entries, squared
+  norm and inner products of a column; `⟪X_j, ε⟫` is the `j`-th coordinate of `Xᵀε`.
+* `Matrix.toEuclideanLin_apply_single`: `X eⱼ = X_j`.
+* `Matrix.toEuclideanLin_eq_zero_of_inner_designCol`: a linear combination of columns that is
+  orthogonal to those columns vanishes.
+-/
+
+public section
+
+noncomputable section
+
+open scoped RealInnerProductSpace Matrix
+
+namespace Matrix
+
+variable {𝕜 m ι : Type*}
+
+/-- The `j`-th column `Matrix.col X j` of a design `X`, as a vector of `EuclideanSpace 𝕜 m`. -/
+def designCol (X : Matrix m ι 𝕜) (j : ι) : EuclideanSpace 𝕜 m :=
+  WithLp.toLp 2 (X.col j)
+
+/-- The `j`-th column of `X` is the column function `X.col j`, as a Euclidean vector. -/
+theorem designCol_def (X : Matrix m ι 𝕜) (j : ι) : X.designCol j = WithLp.toLp 2 (X.col j) := by
+  rfl
+
+/-- The `i`-th entry of the `j`-th column of `X` is `X i j`. -/
+@[simp]
+theorem designCol_apply (X : Matrix m ι 𝕜) (j : ι) (i : m) : X.designCol j i = X i j := by
+  rw [designCol_def, WithLp.ofLp_toLp, col_apply]
+
+variable [Fintype m]
+
+/-- The squared norm of a column is the sum of the squares of its entries. -/
+theorem norm_designCol_sq (X : Matrix m ι ℝ) (j : ι) : ‖X.designCol j‖ ^ 2 = ∑ i, X i j ^ 2 := by
+  rw [EuclideanSpace.real_norm_sq_eq]
+  simp
+
+/-- A diagonal entry of the scaled Gram matrix is the scaled squared column norm. -/
+theorem smul_transpose_mul_self_apply_same (X : Matrix m ι ℝ) (a : ℝ) (j : ι) :
+    (a • (Xᵀ * X)) j j = a * ‖X.designCol j‖ ^ 2 := by
+  rw [norm_designCol_sq]
+  simp [Matrix.mul_apply, sq]
+
+/-- The inner product of the `j`-th column of `X` with `ε` is the `j`-th coordinate of `Xᵀε`. -/
+theorem inner_designCol [DecidableEq m] (X : Matrix m ι ℝ) (j : ι) (ε : EuclideanSpace ℝ m) :
+    ⟪X.designCol j, ε⟫ = toEuclideanLin Xᵀ ε j := by
+  simp [PiLp.inner_apply, mulVec, dotProduct, mul_comm]
+
+/-- Correlations with the columns of `X * B` are obtained by applying `Bᵀ` to the
+correlations with the columns of `X`. -/
+theorem inner_designCol_mul {κ : Type*} [Fintype ι] (X : Matrix m ι ℝ) (B : Matrix ι κ ℝ)
+    (j : κ) (e : EuclideanSpace ℝ m) :
+    ⟪(X * B).designCol j, e⟫ = (Bᵀ *ᵥ fun l ↦ ⟪X.designCol l, e⟫) j := by
+  classical
+  simp only [inner_designCol, toLpLin_apply, WithLp.ofLp_toLp, transpose_mul, mulVec_mulVec]
+
+variable [Fintype ι] [DecidableEq ι]
+
+omit [Fintype m] in
+/-- The image of the `j`-th standard basis vector under `X` is the `j`-th column of `X`. -/
+@[simp]
+theorem toEuclideanLin_apply_single [RCLike 𝕜] (X : Matrix m ι 𝕜) (j : ι) :
+    toEuclideanLin X (EuclideanSpace.single j 1) = X.designCol j := by
+  ext i
+  simp [mulVec_single]
+
+/-- If `z` is supported on `S` and `Az` is orthogonal to the columns `a_j`, `j ∈ S`, then
+`Az = 0`. -/
+theorem toEuclideanLin_eq_zero_of_inner_designCol {A : Matrix m ι ℝ} {S : Finset ι}
+    {z : EuclideanSpace ℝ ι} (hz : ∀ l ∉ S, z l = 0)
+    (h : ∀ j ∈ S, ⟪A.designCol j, toEuclideanLin A z⟫ = 0) : toEuclideanLin A z = 0 := by
+  classical
+  rw [← inner_self_eq_zero (𝕜 := ℝ), inner_toEuclideanLin_eq_sum]
+  simp_rw [← inner_designCol]
+  refine Finset.sum_eq_zero fun l _ ↦ ?_
+  by_cases hl : l ∈ S
+  · rw [h l hl, zero_mul]
+  · rw [hz l hl, mul_zero]
+
+end Matrix

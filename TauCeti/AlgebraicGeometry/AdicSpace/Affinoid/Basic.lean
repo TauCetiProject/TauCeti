@@ -53,6 +53,8 @@ that it is fully faithful on complete Hausdorff sheafy Huber pairs
 
 ## Main results
 
+* `TauCeti.AdicSpace.exists_restrict_iso_ofPair`: a complete affinoid open of an adic space is an
+  `ofPair` chart on its image.
 * `TauCeti.AdicSpace.isAnalytic_ofPair_iff` and `TauCeti.AdicSpace.IsAnalytic.ofPair`: analyticity
   criterion for `ofPair` and automatic analyticity over Tate rings.
 * `TauCeti.AdicSpace.isOpenImmersion_comapOfPair_toCompletionLocHom` and
@@ -511,6 +513,26 @@ theorem comapOfPair_iff_comapOfPresentation (W : MorphismProperty AdicSpace.{u})
     ← ofPairIsoOfPresentation_hom_comapOfPresentation hS hT P hP P' hP' φ,
     MorphismProperty.cancel_left_of_respectsIso W]
 
+/-- **Complete affinoid opens as `ofPair` charts.** A complete affinoid open `Spa(B, B⁺) ⟶ X` of an
+adic space identifies the open subspace of `X` on its image with `ofPair (B, B⁺)`, compatibly with
+the open immersion. -/
+theorem exists_restrict_iso_ofPair {X : AdicSpace.{u}} (C : CompleteAffinoidOpen X.obj) :
+    ∃ e : X.restrict ⟨Set.range C.hom.base, C.hom.isOpenEmbedding.isOpen_range⟩ ≅
+        ofPair C.pair C.isSheafyForEveryPresentation,
+      e.inv ≫ X.ofRestrict _ =
+        (ofPairIsoOfPresentation C.pair C.isSheafyForEveryPresentation C.pairOfDefinition
+          C.le_plus).hom ≫ ObjectProperty.homMk C.hom := by
+  refine ⟨(ObjectProperty.isoMk PreAdicSpace.isAdic
+    (IsOpenImmersion.isoRestrictOfRangeEq C.hom rfl)).symm ≪≫
+      (ofPairIsoOfPresentation C.pair C.isSheafyForEveryPresentation C.pairOfDefinition
+        C.le_plus).symm, ?_⟩
+  rw [Iso.trans_inv, Iso.symm_inv, Iso.symm_inv, Category.assoc]
+  congr 1
+  ext1
+  simp only [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.isoMk_hom, ofRestrict_hom,
+    ObjectProperty.homMk_hom]
+  exact IsOpenImmersion.isoRestrictOfRangeEq_hom_ofRestrict C.hom rfl
+
 /-- For complete Hausdorff `B`, `comapOfPair` is adic if and only if the underlying ring
 homomorphism is adic. -/
 theorem isAdic_comapOfPair_iff {B : Type u} [CommRing B] [UniformSpace B]
@@ -532,6 +554,14 @@ theorem locallyOfWeaklyFiniteType_comapOfPair {B : Type u} [CommRing B] [Uniform
     LocallyOfWeaklyFiniteType (comapOfPair hS hT φ) :=
   locallyOfWeaklyFiniteType_comapOfPresentation S _ _ hS.exists_compatible_isSheaf.choose_spec.2
     T _ _ hT.exists_compatible_isSheaf.choose_spec.2 φ hφ
+
+/-- `AdicSpace.ofPair T hT` is locally stably sheafy when its coefficient ring is stably
+sheafy. -/
+theorem isLocallyStablySheafy_ofPair {B : Type u} [CommRing B] [UniformSpace B]
+    [IsUniformAddGroup B] [IsTopologicalRing B] [IsHuberRing B] {T : Pair B}
+    (hT : IsSheafyForEveryPresentation T.plus) (hB : IsStablySheafyRing.{u, u} B) :
+    (ofPair T hT).IsLocallyStablySheafy :=
+  IsLocallyStablySheafy.spa hB T _ hT.exists_compatible_isSheaf.choose_spec.1
 
 /-- **`AdicSpace.ofPair S hS` is analytic if and only if `spaAnalytic S.plus = spa S.plus`.** -/
 theorem isAnalytic_ofPair_iff (S : Pair A) (hS : IsSheafyForEveryPresentation S.plus) :

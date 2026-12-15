@@ -78,7 +78,7 @@ of all pairs `(x, h) ∈ H × H` for which some `u : V` satisfies `j u = x` and
   `ContinuousLinearMap.closedFormOperator_formSolutionOperator_shiftedForm`,
   `ContinuousLinearMap.formSolutionOperator_shiftedForm_apply_add_smul`,
   `ContinuousLinearMap.isResolventAt_closedFormOperator_neg_ofReal`,
-  `ContinuousLinearMap.neg_ofReal_mem_resolventSet_closedFormOperator`,
+  `ContinuousLinearMap.neg_ofReal_mem_continuousResolventSet_closedFormOperator`,
   `ContinuousLinearMap.resolvent_closedFormOperator_neg_ofReal`,
   `ContinuousLinearMap.norm_resolvent_closedFormOperator_neg_ofReal_le`,
   `ContinuousLinearMap.isClosed_closedFormOperator`,
@@ -444,15 +444,20 @@ section ScalarForm
 
 variable {𝕜 H : Type*} [RCLike 𝕜] [NormedAddCommGroup H] [InnerProductSpace 𝕜 H]
 
-/-- **The represented operator of a scalar form.** Along `j = a • id` with `a ≠ 0`, the form
-`q(u, v) = b ⟪u, v⟫_𝕜` represents the everywhere defined operator `(conj b / ‖a‖ ^ 2) • id`: for
-`x = a u` the representative `h` must satisfy `b ⟪u, v⟫ = ⟪h, a v⟫` for all `v`, so
-`h = conj (b / a) • u = (conj b / ‖a‖ ^ 2) • x`. -/
-theorem closedFormOperator_smul_id_smul_innerSL {a : 𝕜} (ha : a ≠ 0) (b : 𝕜)
+/-- **The represented operator of a scalar form.** Along `j = a • id`, which is injective only for
+`a ≠ 0` unless `H` is trivial, the form `q(u, v) = b ⟪u, v⟫_𝕜` represents the everywhere defined
+operator `(conj b / ‖a‖ ^ 2) • id`: for `x = a u` the representative `h` must satisfy
+`b ⟪u, v⟫ = ⟪h, a v⟫` for all `v`, so `h = conj (b / a) • u = (conj b / ‖a‖ ^ 2) • x`. -/
+theorem closedFormOperator_smul_id_smul_innerSL {a : 𝕜} (b : 𝕜)
     (hj : Function.Injective (a • ContinuousLinearMap.id 𝕜 H))
     (hdense : DenseRange (a • ContinuousLinearMap.id 𝕜 H)) :
     closedFormOperator (a • ContinuousLinearMap.id 𝕜 H) hj hdense (b • innerSL 𝕜) =
       ((starRingEnd 𝕜 b / ((‖a‖ ^ 2 : ℝ) : 𝕜)) • LinearMap.id).toPMap ⊤ := by
+  by_cases ha : a = 0
+  · -- `a • id` is injective, so `H` is trivial and the two operators agree.
+    subst ha
+    have : Subsingleton H := ⟨fun x y ↦ hj (by simp)⟩
+    exact LinearPMap.ext (Subsingleton.elim _ _) fun _ _ _ ↦ Subsingleton.elim _ _
   have ha' : starRingEnd 𝕜 a ≠ 0 := (map_ne_zero _).2 ha
   have hnorm : ((‖a‖ ^ 2 : ℝ) : 𝕜) = starRingEnd 𝕜 a * a := by
     rw [RCLike.conj_mul, RCLike.ofReal_pow]
@@ -591,11 +596,11 @@ theorem isResolventAt_closedFormOperator_neg_ofReal (j : V →L[𝕜] H) (hj : F
 
 /-- Whenever `shiftedForm j q α` has invertible Fréchet--Riesz operator, `-(α : 𝕜)` lies in the
 resolvent set of `closedFormOperator`. -/
-theorem neg_ofReal_mem_resolventSet_closedFormOperator (j : V →L[𝕜] H) (hj : Function.Injective j)
-    (hdense : DenseRange j) (q : V →L⋆[𝕜] V →L[𝕜] 𝕜) {α : ℝ}
+theorem neg_ofReal_mem_continuousResolventSet_closedFormOperator (j : V →L[𝕜] H)
+    (hj : Function.Injective j) (hdense : DenseRange j) (q : V →L⋆[𝕜] V →L[𝕜] 𝕜) {α : ℝ}
     (hunit : IsUnit (InnerProductSpace.continuousLinearMapOfBilin (shiftedForm j q α))) :
-    (-(α : 𝕜)) ∈ (closedFormOperator j hj hdense q).resolventSet :=
-  (isResolventAt_closedFormOperator_neg_ofReal j hj hdense q hunit).mem_resolventSet
+    (-(α : 𝕜)) ∈ (closedFormOperator j hj hdense q).continuousResolventSet :=
+  (isResolventAt_closedFormOperator_neg_ofReal j hj hdense q hunit).mem_continuousResolventSet
 
 /-- Formula for the resolvent of `closedFormOperator` at `-(α : 𝕜)`. -/
 theorem resolvent_closedFormOperator_neg_ofReal (j : V →L[𝕜] H) (hj : Function.Injective j)
@@ -624,8 +629,8 @@ theorem isClosed_closedFormOperator (j : V →L[𝕜] H) (hj : Function.Injectiv
     (hdense : DenseRange j) (q : V →L⋆[𝕜] V →L[𝕜] 𝕜) {α : ℝ}
     (hunit : IsUnit (InnerProductSpace.continuousLinearMapOfBilin (shiftedForm j q α))) :
     (closedFormOperator j hj hdense q).IsClosed :=
-  LinearPMap.isClosed_of_mem_resolventSet
-    (neg_ofReal_mem_resolventSet_closedFormOperator j hj hdense q hunit)
+  LinearPMap.isClosed_of_mem_continuousResolventSet
+    (neg_ofReal_mem_continuousResolventSet_closedFormOperator j hj hdense q hunit)
 
 /-- **Compact resolvent.** If the inclusion `j : V →L[𝕜] H` is a compact operator and some real
 shift `shiftedForm j q α` has invertible Fréchet--Riesz operator, `closedFormOperator` has compact
@@ -635,7 +640,7 @@ theorem hasCompactResolvent_closedFormOperator (j : V →L[𝕜] H) (hj : Functi
     {α : ℝ} (hunit : IsUnit (InnerProductSpace.continuousLinearMapOfBilin (shiftedForm j q α))) :
     (closedFormOperator j hj hdense q).HasCompactResolvent := by
   refine LinearPMap.HasCompactResolvent.of_isCompactOperator_resolvent
-    (neg_ofReal_mem_resolventSet_closedFormOperator j hj hdense q hunit) ?_
+    (neg_ofReal_mem_continuousResolventSet_closedFormOperator j hj hdense q hunit) ?_
   rw [resolvent_closedFormOperator_neg_ofReal j hj hdense q hunit]
   exact (InnerProductSpace.isCompactOperator_formSolutionOperator _ hunit hcompact).neg
 

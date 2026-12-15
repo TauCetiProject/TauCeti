@@ -13,7 +13,8 @@ The two finite Dirac Hermite–Biehler functions, divided by the free
 exponential, have modulus between the exponentials of minus and plus the
 integrated norm of the potential throughout the closed upper half-plane.
 These estimates give the denominator comparison with the free Dirac
-de Branges space.
+de Branges space, and bound the quotients `E~ / E` and `E / E~` by
+`exp (2 ∫₀ᵗ |q|)` there.
 
 ## References
 
@@ -79,5 +80,26 @@ theorem norm_diracHermiteBiehlerDirichlet_div_exp_bounds
     (uIcc_of_le ht ▸ hq), mul_right_comm, mul_div_cancel_right₀ _ (exp_ne_zero _),
     norm_mul, norm_neg, norm_I, one_mul, sub_eq_add_neg]
   exact norm_diracScatteringA_add_signedB_bounds hq ht hz _ (norm_neg _)
+
+/-- On the closed upper half-plane, `‖E~(t, z) / E(t, z)‖ ≤ exp (2 ∫₀ᵗ |q|)`. -/
+theorem norm_diracHermiteBiehlerDirichlet_div_diracHermiteBiehler_le
+    (hq : IntegrableOn q (Icc 0 t)) (ht : 0 ≤ t) (hz : 0 ≤ z.im) :
+    ‖diracHermiteBiehlerDirichlet q t z / diracHermiteBiehler q t z‖ ≤
+      Real.exp (2 * ∫ s in (0 : ℝ)..t, ‖q s‖) := by
+  rw [← div_div_div_cancel_right₀ (exp_ne_zero (-I * (t * z))), norm_div, two_mul,
+    ← sub_neg_eq_add, Real.exp_sub]
+  exact div_le_div₀ (Real.exp_nonneg _)
+    (norm_diracHermiteBiehlerDirichlet_div_exp_bounds hq ht hz).2 (Real.exp_pos _)
+    (norm_diracHermiteBiehler_div_exp_bounds hq ht hz).1
+
+/-- On the closed upper half-plane, `‖E(t, z) / E~(t, z)‖ ≤ exp (2 ∫₀ᵗ |q|)`. -/
+theorem norm_diracHermiteBiehler_div_diracHermiteBiehlerDirichlet_le
+    (hq : IntegrableOn q (Icc 0 t)) (ht : 0 ≤ t) (hz : 0 ≤ z.im) :
+    ‖diracHermiteBiehler q t z / diracHermiteBiehlerDirichlet q t z‖ ≤
+      Real.exp (2 * ∫ s in (0 : ℝ)..t, ‖q s‖) := by
+  rw [← div_div_div_cancel_right₀ (exp_ne_zero (-I * (t * z))), norm_div, two_mul,
+    ← sub_neg_eq_add, Real.exp_sub]
+  exact div_le_div₀ (Real.exp_nonneg _) (norm_diracHermiteBiehler_div_exp_bounds hq ht hz).2
+    (Real.exp_pos _) (norm_diracHermiteBiehlerDirichlet_div_exp_bounds hq ht hz).1
 
 end TauCeti

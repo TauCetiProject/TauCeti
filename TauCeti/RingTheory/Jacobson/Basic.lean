@@ -33,9 +33,17 @@ mechanism behind the left-right symmetry of the radical, proved in
 * `TauCeti.Ring.isUnit_add_iff_of_mem_jacobson`: adding an element of the radical does not change
   whether an element is a unit.
 * `TauCeti.Ring.isUnit_one_sub_of_mem_jacobson`: `1 - x` is a unit for `x` in the radical.
+* `TauCeti.Ring.isUnit_natCast_of_coprime_of_mem_jacobson`: if a natural number `n` lies in the
+  Jacobson radical, every natural number coprime to `n` is a unit.
 * `TauCeti.Ring.mem_jacobson_of_forall_isNilpotent_mul`: an element all of whose left multiples
   are nilpotent lies in the radical.
+* `TauCeti.Ring.isLocalHom_of_ker_le_jacobson`: a surjective ring homomorphism whose kernel lies
+  in the Jacobson radical is local.
+* `TauCeti.Ring.ker_le_jacobson_of_isLocalHom`: conversely, the kernel of a local ring
+  homomorphism lies in the Jacobson radical.
 * `TauCeti.Ring.isLocalHom_mk_jacobson`: units lift modulo the Jacobson radical.
+* `TauCeti.Ring.comap_jacobson_of_ker_le`: along a surjection whose kernel lies in the radical,
+  the radical is the preimage of the radical of the target.
 * `TauCeti.Ring.instNontrivialQuotientJacobson`: the quotient of a nontrivial ring by its Jacobson
   radical is nontrivial.
 * `Ideal.subsingleton_of_le_jacobson`: a commutative ring is trivial if its quotient by some
@@ -130,6 +138,20 @@ theorem isUnit_one_sub_of_mem_jacobson {x : R} (hx : x ∈ Ring.jacobson R) : Is
   rw [sub_eq_add_neg]
   exact (isUnit_add_iff_of_mem_jacobson (neg_mem hx)).2 isUnit_one
 
+/-- If a natural number `n` lies in the Jacobson radical of a ring `R`, then every natural number
+`m` coprime to `n` is a unit in `R`. -/
+theorem isUnit_natCast_of_coprime_of_mem_jacobson {n m : ℕ}
+    (hn : (n : R) ∈ Ring.jacobson R) (hm : n.Coprime m) : IsUnit (m : R) := by
+  have hbez := congrArg (Int.cast : ℤ → R) (Nat.gcd_eq_gcd_ab n m)
+  rw [hm.gcd_eq_one] at hbez
+  push_cast at hbez
+  have hunit : IsUnit ((m : R) * (Nat.gcdB n m : R)) := by
+    have hmul : (m : R) * (Nat.gcdB n m : R) = 1 + (n : R) * -(Nat.gcdA n m : R) := by
+      rw [mul_neg, eq_add_neg_iff_add_eq, add_comm, ← hbez]
+    rw [hmul]
+    exact mem_jacobson_iff_isUnit_one_add_mul_right.mp hn _
+  exact ((Nat.cast_commute m _).isUnit_mul_iff.mp hunit).left
+
 variable (R) in
 /-- The quotient of a nontrivial ring by its Jacobson radical is nontrivial, the radical being
 proper by `Ring.jacobson_lt_top`. -/
@@ -137,22 +159,49 @@ instance instNontrivialQuotientJacobson [Nontrivial R] :
     Nontrivial (R ⧸ Ring.jacobson R) :=
   Ideal.Quotient.nontrivial_iff.mpr (Ring.jacobson_lt_top R).ne
 
-variable (R) in
-/-- **Units lift modulo the Jacobson radical**: the quotient map `R → R ⧸ J(R)` is a local
-homomorphism. If `ab ≡ 1` and `ba ≡ 1` modulo the radical, then `ab` and `ba` are units, so `a` has
-a right and a left inverse. -/
-instance isLocalHom_mk_jacobson : IsLocalHom (Ideal.Quotient.mk (Ring.jacobson R)) where
+/-- **Units lift along a surjection whose kernel lies in the Jacobson radical**: such a ring
+homomorphism `f : R →+* S` is local. If `f (a * b) = 1` and `f (b * a) = 1`, then `a * b` and
+`b * a` differ from `1` by elements of the radical, so they are units and `a` has a right and a left
+inverse. Mathlib's `RingHom.isLocalHom_iff_ker_le_jacobson` is the commutative case. -/
+theorem isLocalHom_of_ker_le_jacobson {S : Type*} [Ring S] {f : R →+* S}
+    (hf : Function.Surjective f) (h : RingHom.ker f ≤ Ring.jacobson R) : IsLocalHom f where
   map_nonunit a ha := by
-    obtain ⟨b, hb⟩ := Ideal.Quotient.mk_surjective (↑ha.unit⁻¹ : R ⧸ Ring.jacobson R)
-    have hunit {x : R} (hx : Ideal.Quotient.mk (Ring.jacobson R) x = 1) : IsUnit x := by
-      have hmem : x - 1 ∈ Ring.jacobson R := by
-        rw [← Ideal.Quotient.eq_zero_iff_mem, map_sub, hx, map_one, sub_self]
-      simpa using (mem_jacobson_iff_isUnit_one_add_mul_left.1 hmem) 1
+    obtain ⟨b, hb⟩ := hf ↑ha.unit⁻¹
+    have hunit {x : R} (hx : f x = 1) : IsUnit x := by
+      have hmem : x - 1 ∈ Ring.jacobson R := h (by simp [RingHom.mem_ker, hx])
+      simpa using (isUnit_add_iff_of_mem_jacobson hmem).2 (isUnit_one (M := R))
     obtain ⟨u, hu⟩ := hunit (x := a * b) (by simp [hb])
     obtain ⟨v, hv⟩ := hunit (x := b * a) (by simp [hb])
     have hr : a * (b * ↑u⁻¹) = 1 := by rw [← mul_assoc, ← hu, Units.mul_inv]
     have hl : (↑v⁻¹ * b) * a = 1 := by rw [mul_assoc, ← hv, Units.inv_mul]
     exact isUnit_iff_exists_and_exists.mpr ⟨⟨_, hr⟩, ⟨_, hl⟩⟩
+
+/-- The kernel of a local ring homomorphism lies in the Jacobson radical: for `x` in the kernel,
+each `1 + y * x` maps to `1`, so it is a unit. Mathlib's `RingHom.ker_le_jacobson_of_isLocalHom`
+is the commutative case. -/
+theorem ker_le_jacobson_of_isLocalHom {S : Type*} [Ring S] (f : R →+* S) [IsLocalHom f] :
+    RingHom.ker f ≤ Ring.jacobson R := fun x hx =>
+  mem_jacobson_iff_isUnit_one_add_mul_left.2 fun y =>
+    (isUnit_map_iff f _).1 (by simp [(RingHom.mem_ker).1 hx])
+
+variable (R) in
+/-- **Units lift modulo the Jacobson radical**: the quotient map `R → R ⧸ J(R)` is a local
+homomorphism. -/
+instance isLocalHom_mk_jacobson : IsLocalHom (Ideal.Quotient.mk (Ring.jacobson R)) :=
+  isLocalHom_of_ker_le_jacobson Ideal.Quotient.mk_surjective (Ideal.mk_ker).le
+
+/-- **The radical is the preimage of the radical along a surjection with radical kernel.** If
+`f : R →+* S` is surjective and its kernel lies in the Jacobson radical of `R`, then the Jacobson
+radical of `R` is the preimage of that of `S`. Mathlib's `Ring.map_jacobson_of_ker_le` is the
+statement for the image. -/
+theorem comap_jacobson_of_ker_le {S : Type*} [Ring S] {f : R →+* S}
+    (hf : Function.Surjective f) (h : RingHom.ker f ≤ Ring.jacobson R) :
+    (Ring.jacobson S).comap f = Ring.jacobson R := by
+  have : RingHomSurjective f := ⟨hf⟩
+  -- Transfer Mathlib's module-level statement along `f.toSemilinearMap` membership-wise.
+  ext x
+  rw [Ideal.mem_comap, ← RingHom.coe_toSemilinearMap, ← Submodule.mem_comap,
+    Module.comap_jacobson_of_ker_le hf h]
 
 end Ring
 

@@ -1,18 +1,21 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
 public import Mathlib.RingTheory.TensorProduct.Quotient
-public import TauCeti.Algebra.Module.Submodule.LinearMap
+public import TauCeti.Algebra.Module.Submodule.LinearMap.Basic
 public import TauCeti.LinearAlgebra.TensorProduct.Kernel
 public import TauCeti.LinearAlgebra.TensorProduct.Submodule
 public import TauCeti.LinearAlgebra.TensorProduct.Torsion
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.RingTheory.PicardGroup
+public import TauCeti.RingTheory.Ideal.Maps
 
+import Mathlib.RingTheory.TensorProduct.DirectLimitFG
+import TauCeti.LinearAlgebra.TensorProduct.Quotient
 import TauCeti.RingTheory.Ideal.Operations
 
 /-!
@@ -25,7 +28,8 @@ A two-sided ideal with flat quotient is recovered by contracting its scalar exte
 injective scalar map (`Ideal.comap_map_includeRight_of_flat_quotient_of_injective`). In particular,
 a flat closed subscheme over a domain is the schematic closure of its generic fibre.
 Contraction of a two-sided ideal to the coefficients commutes with flat scalar extension
-(`Ideal.map_comap_algebraMap_eq_of_flat`).
+(`Ideal.map_comap_algebraMap_eq_of_flat`). The base change of a nilpotent ideal to a commutative
+algebra consists of nilpotent elements (`Ideal.isNilpotent_of_mem_baseChange`).
 The extension of a module annihilator is contained in its annihilator after arbitrary
 scalar extension, without a flatness hypothesis. The coefficient algebra `S` need not be
 commutative; extended ideals are left ideals.
@@ -53,6 +57,13 @@ setups of almost mathematics base change (Gabber–Ramero, *Almost ring theory*,
 For a flat ideal `I`, the elements of `I` killed by a scalar form the product of `I` with the
 annihilator of that scalar (`Ideal.inf_ker_mulLeft_eq_mul_of_flat`).
 
+If the image of a tensor in `M ⊗[R] I` vanishes in `M ⊗[R] I.map (algebraMap R A)`,
+then its image vanishes in `M ⊗[R] I.map (algebraMap R B)` for every `R`-subalgebra `B`
+containing a suitable finite set of coefficients (`Ideal.exists_finset_lTensor_idealMap_eq_zero`).
+If the inclusion of the extended ideal into `A` stays injective after tensoring with `M` over `R`,
+it suffices that the original inclusion `I → R` kills the tensor after tensoring with `M`
+(`Ideal.exists_finset_lTensor_idealMap_eq_zero_of_injective`).
+
 For an ideal `J` of `S` with `R → S ⧸ J` surjective, every element of `S ⊗[R] M` is `1 ⊗ m` modulo
 `J (S ⊗[R] M)` (`TensorProduct.exists_sub_one_tmul_mem_smul_top`). For an ideal `J` of `R`,
 `m ∈ J M` gives `1 ⊗ m ∈ (J S) (S ⊗[R] M)` (`TensorProduct.one_tmul_mem_map_smul_top`).
@@ -62,11 +73,33 @@ if every element of `I` factors as `s * k` with `k ∈ I` and `s ∈ √(t)`, th
 `I ⊗[R] S` (`Ideal.isSMulRegular_tensorProduct_of_isReduced`); when this holds for every regular
 `t`, `I ⊗[R] S` is torsion-free over `R` (`Ideal.isTorsionFree_tensorProduct_of_isReduced`).
 
+When `algebraMap S A t` is radical in `A` and `(Ideal.span {t}).radical • ⊤ = ⊤` on an
+`S`-module `M` annihilated by `t : S`, the entire tensor product `A ⊗[S] M` is subsingleton
+(`TauCeti.subsingleton_tensorProduct_of_isRadical`). For an `R`-module `Q`
+with `K • ⊤ = ⊤`, the extended ideal satisfies `K S • ⊤ = ⊤` on `D ⊗[R] Q`
+(`Ideal.smul_top_eq_top_tensorProduct`), and if `K ≤ (Ideal.span {t}).radical` then the radical of
+`(algebraMap R S t)` generates `D ⊗[R] Q` (`Ideal.radical_smul_top_eq_top_tensorProduct`).
+Combining these for an idempotent ideal `K : Ideal R` with `K ≤ (Ideal.span {t}).radical` and an
+`R`-module `N` annihilated by `t`, the quotient map `A → A ⧸ I` induces a bijection after
+tensoring with `D ⊗[R] (N ⊗[R] K)` whenever `I ⊆ (algebraMap R A t)` or `algebraMap R A t` is
+radical in `A` (`Ideal.rTensor_mkQ_bijective_of_isIdempotentElem`).
+
 ## References
 
+* [Stacks Project, Lemma 10.128.3](https://stacks.math.columbia.edu/tag/00R6) for the
+  finite-coefficient step in spreading kernel-tensor vanishing.
 * `grh-lean`, https://github.com/lsernau/grh-lean (at commit `647eeedb4f0a`, Apache 2.0,
   Copyright 2026 Anthropic, PBC), file `src/Lib/PadicComparison/Descent/AlmostDescent.lean`
   (`New.Variety.MaxIdealTensor.isTorsionFree_of_isReduced`).
+* [ShortProof]: `grh-lean`,
+  https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207,
+  file `src/Lib/PadicComparison/Descent/AlmostDescent.lean`
+  (`New.Variety.rTensor_ideal_subtype_eq_zero`, `New.Variety.tensorPush_quotient_ne_zero`);
+  Apache 2.0, Copyright 2026 Anthropic, PBC. Source of the generalized radical-vanishing,
+  ideal-generation, and quotient-bijectivity theorems
+  `TauCeti.subsingleton_tensorProduct_of_isRadical`, `Ideal.smul_top_eq_top_tensorProduct`,
+  `Ideal.radical_smul_top_eq_top_tensorProduct`, and
+  `Ideal.rTensor_mkQ_bijective_of_isIdempotentElem`.
 -/
 
 public section
@@ -75,6 +108,64 @@ open TensorProduct
 open scoped Pointwise
 
 namespace Ideal
+
+section FiniteCoefficients
+
+open LinearMap
+
+variable {R A M : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
+  [AddCommMonoid M] [Module R M]
+
+/-- If the image of a tensor vanishes in `M ⊗[R] I.map (algebraMap R A)`, a finite coefficient
+set ensures that its image vanishes in `M ⊗[R] I.map (algebraMap R B)` for every `R`-subalgebra
+`B` that contains the set. -/
+theorem exists_finset_lTensor_idealMap_eq_zero (I : Ideal R)
+    {t : M ⊗[R] I} (ht : (Algebra.idealMap A I).lTensor M t = 0) :
+    ∃ s : Finset A, ∀ B : Subalgebra R A, (↑s : Set A) ⊆ B →
+      (Algebra.idealMap B I).lTensor M t = 0 := by
+  obtain ⟨D, hD, w, hw⟩ := TensorProduct.exists_of_fg (TensorProduct.comm R M I t)
+  let f := Algebra.idealMap A I ∘ₗ D.subtype
+  let P := LinearMap.range f
+  have hP : P.FG := by
+    simpa only [P, f, LinearMap.range_comp, Submodule.range_subtype] using
+      hD.map (Algebra.idealMap A I)
+  let u := f.rangeRestrict.rTensor M w
+  have hu : P.subtype.rTensor M u = 0 := by
+    have h := congrArg (fun k ↦ LinearMap.rTensor M k w) f.subtype_comp_rangeRestrict
+    simpa only [rTensor_comp_apply, f, hw, rTensor_comm, ht, map_zero, u] using h
+  obtain ⟨Q, hPQ, hQ, hvanish⟩ := TensorProduct.eq_zero_of_fg_of_subtype_eq_zero hP hu
+  obtain ⟨s, hs⟩ := I.exists_finset_le_range_idealMap Q hQ
+  refine ⟨s, fun B hB ↦ ?_⟩
+  let g := B.val.idealMap I
+  have hg : Function.Injective g := B.val.idealMap_injective I Subtype.val_injective
+  let liftQ := Q.subtype.codRestrictOfInjective g hg (fun x ↦ hs B hB x.property)
+  have hcomp :
+      liftQ ∘ₗ Submodule.inclusion hPQ ∘ₗ f.rangeRestrict = Algebra.idealMap B I ∘ₗ D.subtype := by
+    apply (LinearMap.cancel_left hg).mp
+    simp only [← LinearMap.comp_assoc, liftQ, LinearMap.codRestrictOfInjective_comp,
+      Submodule.subtype_comp_inclusion, P, LinearMap.subtype_comp_rangeRestrict, g,
+      AlgHom.idealMap_comp_idealMap, f]
+  have h := congrArg (fun k ↦ LinearMap.rTensor M k w) hcomp
+  have hEval : liftQ.rTensor M ((Submodule.inclusion hPQ).rTensor M u) =
+      TensorProduct.comm R M _ ((Algebra.idealMap B I).lTensor M t) := by
+    simpa only [rTensor_comp_apply, hw, rTensor_comm, u] using h
+  exact (TensorProduct.comm R M _).map_eq_zero_iff.mp (hEval.symm.trans (by rw [hvanish, map_zero]))
+
+/-- If the extended ideal inclusion into `A` stays injective after tensoring with `M` over `R`,
+a tensor killed by the original ideal inclusion has zero image in `M ⊗[R] I.map (algebraMap R B)`
+for every `R`-subalgebra `B` containing a suitable finite set of coefficients. -/
+theorem exists_finset_lTensor_idealMap_eq_zero_of_injective (I : Ideal R)
+    (hA : Function.Injective
+      (((I.map (algebraMap R A)).subtype.restrictScalars R).lTensor M))
+    {t : M ⊗[R] I} (ht : I.subtype.lTensor M t = 0) :
+    ∃ s : Finset A, ∀ B : Subalgebra R A, (↑s : Set A) ⊆ B →
+      (Algebra.idealMap B I).lTensor M t = 0 := by
+  apply I.exists_finset_lTensor_idealMap_eq_zero
+  apply hA
+  have h := congrArg (fun k ↦ LinearMap.lTensor M k t) (I.map_subtype_comp_idealMap (A := A))
+  simpa only [lTensor_comp_apply, ht, map_zero] using h
+
+end FiniteCoefficients
 
 variable {R S : Type*} [CommSemiring R] [Semiring S] [Algebra R S]
 
@@ -94,10 +185,10 @@ theorem comap_map_includeRight_of_flat_quotient_of_injective {R A B : Type*} [Co
     [Ring A] [Ring B] [Algebra R A] [Algebra R B] (I : Ideal B) [I.IsTwoSided]
     [Module.Flat R (B ⧸ I)] (h : Function.Injective (algebraMap R A)) :
     (I.map (Algebra.TensorProduct.includeRight : B →ₐ[R] A ⊗[R] B)).comap
-      (Algebra.TensorProduct.includeRight : B →ₐ[R] A ⊗[R] B) = I := by
+      ((Algebra.TensorProduct.includeRight : B →ₐ[R] A ⊗[R] B) : B →+* A ⊗[R] B) = I := by
   have hker := Algebra.TensorProduct.lTensor_ker (A := A) (Ideal.Quotient.mkₐ R I)
     (Ideal.Quotient.mkₐ_surjective R I)
-  rw [← RingHom.ker_coe_toRingHom (Ideal.Quotient.mkₐ R I), Ideal.Quotient.mkₐ_ker] at hker
+  rw [Ideal.Quotient.mkₐ_ker] at hker
   refine le_antisymm ?_ Ideal.le_comap_map
   intro b hb
   have hb' : Algebra.TensorProduct.map (AlgHom.id R A) (Ideal.Quotient.mkₐ R I)
@@ -108,6 +199,16 @@ theorem comap_map_includeRight_of_flat_quotient_of_injective {R A B : Type*} [Co
     simpa only [Algebra.TensorProduct.includeRight_apply, Algebra.TensorProduct.map_tmul,
       AlgHom.id_apply, Ideal.Quotient.mkₐ_eq_mk, TensorProduct.tmul_zero] using hb'
   exact Ideal.Quotient.eq_zero_iff_mem.mp hzero
+
+/-- For a nilpotent ideal `I` of an `R`-algebra `A` and a commutative `R`-algebra `S`, every element
+of the base change `S ⊗[R] I` is nilpotent. -/
+theorem isNilpotent_of_mem_baseChange {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
+    (S : Type*) [CommSemiring S] [Algebra R S] {I : Ideal A} (hI : IsNilpotent I)
+    {x : S ⊗[R] A} (hx : x ∈ (I.restrictScalars R).baseChange S) : IsNilpotent x := by
+  obtain ⟨n, hn⟩ := hI
+  have hx' := Submodule.pow_mem_pow _ hx (n + 1)
+  rw [← Submodule.baseChange_pow, ← Submodule.restrictScalars_pow n.succ_ne_zero] at hx'
+  exact ⟨n + 1, by simpa [Submodule.pow_succ, hn] using hx'⟩
 
 end Ideal
 
@@ -135,20 +236,22 @@ contracted along the left tensor inclusion. -/
 theorem map_comap_algebraMap_eq_of_flat [Module.Flat R S] (I : Ideal T) [I.IsTwoSided] :
     (I.comap (algebraMap R T)).map (algebraMap R S) =
       (I.map (Algebra.TensorProduct.includeRight : T →ₐ[R] S ⊗[R] T)).comap
-        (Algebra.TensorProduct.includeLeft : S →ₐ[R] S ⊗[R] T) := by
+        ((Algebra.TensorProduct.includeLeft : S →ₐ[R] S ⊗[R] T) : S →+* S ⊗[R] T) := by
   let f := (Algebra.ofId R (T ⧸ I)).toLinearMap
   have hf : LinearMap.ker f = I.comap (algebraMap R T) := by
     ext r
     rw [LinearMap.mem_ker, Ideal.mem_comap]
     exact Ideal.Quotient.eq_zero_iff_mem
   let q := Ideal.Quotient.mkₐ R I
-  have hq : RingHom.ker (Algebra.TensorProduct.map (AlgHom.id R S) q) =
-      I.map (Algebra.TensorProduct.includeRight : T →ₐ[R] S ⊗[R] T) := by
-    simpa only [q, AlgHom.ker_coe, Ideal.Quotient.mkₐ_ker] using
-      Algebra.TensorProduct.lTensor_ker (A := S) q (Ideal.Quotient.mkₐ_surjective R I)
+  have hq : RingHom.ker
+      (Algebra.TensorProduct.map (AlgHom.id R S) q : S ⊗[R] T →+* S ⊗[R] (T ⧸ I)) =
+      I.map ((Algebra.TensorProduct.includeRight : T →ₐ[R] S ⊗[R] T) : T →+* S ⊗[R] T) := by
+    have h := Algebra.TensorProduct.lTensor_ker (A := S) q (Ideal.Quotient.mkₐ_surjective R I)
+    rw [Ideal.Quotient.mkₐ_ker] at h
+    exact h
   ext s
   simp only [← hf, LinearMap.mem_map_ker_iff_of_flat, Ideal.mem_comap, ← hq,
-    RingHom.mem_ker, LinearMap.baseChange_tmul,
+    RingHom.mem_ker, RingHom.coe_coe, LinearMap.baseChange_tmul,
     Algebra.TensorProduct.includeLeft_apply, Algebra.TensorProduct.map_tmul, AlgHom.id_apply,
     f, AlgHom.toLinearMap_apply, map_one]
 
@@ -264,6 +367,28 @@ end Ideal
 
 namespace Ideal
 
+variable {R S D Q : Type*} [CommSemiring R] [Semiring S] [Algebra R S]
+  [AddCommMonoid D] [Module R D] [Module S D] [IsScalarTower R S D]
+  [AddCommMonoid Q] [Module R Q]
+
+/-- If `K • ⊤ = ⊤` on an `R`-module `Q`, then `K.map (algebraMap R S) • ⊤ = ⊤` on `D ⊗[R] Q`. -/
+theorem smul_top_eq_top_tensorProduct (K : Ideal R) (hQ : K • (⊤ : Submodule R Q) = ⊤) :
+    K.map (algebraMap R S) • (⊤ : Submodule S (D ⊗[R] Q)) = ⊤ := by
+  refine top_unique fun z _ ↦ ?_
+  induction z with
+  | add _ _ hz₁ hz₂ => exact add_mem (hz₁ Submodule.mem_top) (hz₂ Submodule.mem_top)
+  | tmul w q =>
+    have hq : q ∈ K • (⊤ : Submodule R Q) := hQ.symm ▸ Submodule.mem_top
+    refine Submodule.smul_induction_on
+      (p := fun q : Q ↦ w ⊗ₜ[R] q ∈ K.map (algebraMap R S) • (⊤ : Submodule S (D ⊗[R] Q)))
+      hq (fun s hs q' _ ↦ ?_) fun _ _ h₁ h₂ ↦ by rw [tmul_add]; exact add_mem h₁ h₂
+    rw [tmul_smul, ← algebraMap_smul S s (w ⊗ₜ[R] q')]
+    exact Submodule.smul_mem_smul (Ideal.mem_map_of_mem _ hs) Submodule.mem_top
+
+end Ideal
+
+namespace Ideal
+
 variable {R : Type*} (S : Type*) [CommSemiring R] [CommSemiring S] [Algebra R S] (I : Ideal R)
 
 /-- The map `S ⊗[R] I → I S` induced by `I → I S` is surjective. -/
@@ -315,17 +440,8 @@ variable {I}
 
 /-- For an idempotent ideal `I`, `I S • (S ⊗[R] I) = S ⊗[R] I`. -/
 theorem smul_top_baseChange_eq_top (hI : IsIdempotentElem I) :
-    I.map (algebraMap R S) • (⊤ : Submodule S (S ⊗[R] I)) = ⊤ := by
-  refine Submodule.eq_top_iff'.mpr fun x ↦ ?_
-  induction x using TensorProduct.inductionOn with
-  | tmul w a =>
-    have ha : a ∈ I • (⊤ : Submodule R I) := by
-      rw [smul_top_eq_top_of_isIdempotentElem hI]; exact Submodule.mem_top
-    refine Submodule.smul_induction_on (p := fun a ↦ w ⊗ₜ[R] a ∈ _) ha (fun r hr y _ ↦ ?_)
-      fun _ _ h₁ h₂ ↦ by rw [TensorProduct.tmul_add]; exact add_mem h₁ h₂
-    rw [← TensorProduct.smul_tmul, Algebra.smul_def, ← smul_eq_mul, ← TensorProduct.smul_tmul']
-    exact Submodule.smul_mem_smul (Ideal.mem_map_of_mem _ hr) Submodule.mem_top
-  | add x y hx hy => exact add_mem hx hy
+    I.map (algebraMap R S) • (⊤ : Submodule S (S ⊗[R] I)) = ⊤ :=
+  I.smul_top_eq_top_tensorProduct (smul_top_eq_top_of_isIdempotentElem hI)
 
 end Ideal
 
@@ -566,5 +682,95 @@ theorem isTorsionFree_tensorProduct_of_isReduced (I : Ideal R) [Module.Flat R I]
   ⟨fun t ht ↦ I.isSMulRegular_tensorProduct_of_isReduced (hI t ht)⟩
 
 end Reduced
+
+end Ideal
+
+namespace TauCeti
+
+section RadicalVanishing
+
+variable {S A M : Type*} [CommSemiring S] [Semiring A] [Algebra S A]
+  [AddCommMonoid M] [Module S M]
+
+/-- If `t : S` annihilates `M`, `(Ideal.span {t}).radical • ⊤ = ⊤` on `M`, and
+`algebraMap S A t` is radical in `A`, then `A ⊗[S] M` is subsingleton. -/
+theorem subsingleton_tensorProduct_of_isRadical {t : S}
+    (htM : ∀ z : M, t • z = 0) (hM : (Ideal.span {t}).radical • (⊤ : Submodule S M) = ⊤)
+    (htA : IsRadical (algebraMap S A t)) :
+    Subsingleton (A ⊗[S] M) := by
+  refine subsingleton_of_forall_eq 0 fun x ↦ ?_
+  induction x with
+  | add _ _ hx hy => rw [hx, hy, add_zero]
+  | tmul y z =>
+    have hz : z ∈ (Ideal.span {t}).radical • (⊤ : Submodule S M) := hM.symm ▸ Submodule.mem_top
+    refine Submodule.smul_induction_on hz (fun s hs z' _ ↦ ?_) fun _ _ h₁ h₂ ↦ by
+      rw [tmul_add, h₁, h₂, add_zero]
+    obtain ⟨n, hn⟩ := hs
+    have hdvd : algebraMap S A t ∣ algebraMap S A s := htA n (algebraMap S A s) <| by
+      rw [← map_pow]
+      exact map_dvd (algebraMap S A) (Ideal.mem_span_singleton.mp hn)
+    obtain ⟨y', hy'⟩ := hdvd.mul_right y
+    calc
+      y ⊗ₜ[S] (s • z') = (algebraMap S A s * y) ⊗ₜ[S] z' := by rw [← smul_tmul, Algebra.smul_def]
+      _ = (t • y') ⊗ₜ[S] z' := by rw [hy', Algebra.smul_def]
+      _ = y' ⊗ₜ[S] (t • z') := smul_tmul t y' z'
+      _ = 0 := by rw [htM z', tmul_zero]
+
+end RadicalVanishing
+
+end TauCeti
+
+namespace Ideal
+
+section RadicalQuotientInvariance
+
+variable {R S D Q : Type*} [CommSemiring R] [CommSemiring S] [Algebra R S]
+  [AddCommMonoid D] [Module R D] [Module S D] [IsScalarTower R S D]
+  [AddCommMonoid Q] [Module R Q]
+
+/-- If `K • ⊤ = ⊤` on an `R`-module `Q` and `K ≤ (Ideal.span {t}).radical`, then
+`(Ideal.span {algebraMap R S t}).radical • ⊤ = ⊤` on `D ⊗[R] Q`. -/
+theorem radical_smul_top_eq_top_tensorProduct (K : Ideal R)
+    (hQ : K • (⊤ : Submodule R Q) = ⊤) {t : R} (hKt : K ≤ (Ideal.span {t}).radical) :
+    (Ideal.span {algebraMap R S t}).radical • (⊤ : Submodule S (D ⊗[R] Q)) = ⊤ := by
+  refine top_unique <| (K.smul_top_eq_top_tensorProduct (S := S) (D := D) hQ).symm.trans_le ?_
+  refine Submodule.smul_mono_left ((Ideal.map_mono hKt).trans ?_)
+  simpa [Ideal.map_span] using Ideal.map_radical_le (f := algebraMap R S) (I := Ideal.span {t})
+
+end RadicalQuotientInvariance
+
+section QuotientInvariance
+
+variable {R S D N : Type*} [CommRing R] [CommRing S] [Algebra R S]
+  [AddCommGroup D] [Module R D] [Module S D] [IsScalarTower R S D]
+  [AddCommGroup N] [Module R N]
+
+/-- Quotient invariance for tensor products with an idempotent ideal: for an ideal `I : Ideal A`,
+an idempotent ideal `K : Ideal R` with `K ≤ (Ideal.span {t}).radical`, and an `R`-module `N`
+killed by `t`, if `I` is either contained in `(algebraMap R A t)` or `algebraMap R A t` is radical
+in `A`, then the quotient map `A → A ⧸ I` induces a bijection
+`A ⊗[S] (D ⊗[R] (N ⊗[R] K)) → (A ⧸ I) ⊗[S] (D ⊗[R] (N ⊗[R] K))`. -/
+theorem rTensor_mkQ_bijective_of_isIdempotentElem {A : Type*} [Ring A] [Algebra R A]
+    [Algebra S A] [IsScalarTower R S A] (I : Ideal A) (K : Ideal R) (hK : IsIdempotentElem K)
+    {t : R} (hKt : K ≤ (Ideal.span {t}).radical) (hN : ∀ x : N, t • x = 0)
+    (hI : (∀ y ∈ I, algebraMap R A t ∣ y) ∨ _root_.IsRadical (algebraMap R A t)) :
+    Function.Bijective ((I.restrictScalars S).mkQ.rTensor (D ⊗[R] (N ⊗[R] K))) := by
+  refine Submodule.rTensor_mkQ_bijective ?_
+  have htM : ∀ z : D ⊗[R] (N ⊗[R] K), algebraMap R S t • z = 0 := fun z ↦ by
+    rw [algebraMap_smul]
+    exact TauCeti.isTorsionBy_tensorProduct_right
+      (TauCeti.isTorsionBy_tensorProduct_left (fun {x} ↦ hN x)) (x := z)
+  rw [IsScalarTower.algebraMap_eq R S A] at hI
+  rcases hI with h_dvd | h_rad
+  · exact (I.restrictScalars S).rTensor_subtype_eq_zero_of_dvd htM h_dvd
+  · have hNK : K • (⊤ : Submodule R (N ⊗[R] K)) = ⊤ := by
+      simpa [Ideal.map_id] using K.smul_top_eq_top_tensorProduct (S := R) (D := N)
+        (smul_top_eq_top_of_isIdempotentElem hK)
+    have : Subsingleton (A ⊗[S] (D ⊗[R] (N ⊗[R] K))) :=
+      TauCeti.subsingleton_tensorProduct_of_isRadical htM
+        (K.radical_smul_top_eq_top_tensorProduct hNK hKt) h_rad
+    exact Subsingleton.elim _ _
+
+end QuotientInvariance
 
 end Ideal

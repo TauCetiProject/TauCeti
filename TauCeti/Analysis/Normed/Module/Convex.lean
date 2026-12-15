@@ -17,6 +17,8 @@ Taking the closed convex hull of a set in a real seminormed space preserves both
 diameter. These are the closed-hull counterparts of `isBounded_convexHull` and `convexHull_diam`.
 A norm bound `‖T x‖ ≤ r` for a continuous linear map on a set extends to its closed real convex
 hull (`ContinuousLinearMap.norm_le_of_mem_closure_convexHull`).
+If a point `p` is within `δ` of a point `q` of a set `s`, the segment from `p` to `q` lies in the
+closed `δ`-thickening of `s` (`TauCeti.add_smul_sub_mem_cthickening`).
 
 A set that is star-convex with respect to every point of `ball x r` sends every point `y` of its
 closure into its interior along the segment toward `x`: the ball of radius `(1 - t) * r` about
@@ -41,6 +43,11 @@ Similarly, in a proper real normed space, if a set `Ω` is star-convex about eve
 convex hull `closure (convexHull ℝ (insert x (Metric.closedBall x₀ r)))` is contained in `Ω`
 (`TauCeti.closure_convexHull_insert_closedBall_subset_of_forall_starConvex`).
 
+A function compared at nearby points of a closed ball is compared at any two of its points: if
+`φ w ≤ C * φ w'` for `w, w' ∈ closedBall x₀ r` at distance at most `2 r / m`, then
+`φ z ≤ C ^ m * φ z'` for all `z, z' ∈ closedBall x₀ r`, by convexity of the ball
+(`TauCeti.le_pow_mul_of_forall_mem_closedBall`).
+
 In a nontrivial real seminormed space a punctured ball `ball c r \ {c}`, `r > 0`, is not convex
 (`TauCeti.not_convex_ball_sdiff_singleton`), so it is neither an open nor a closed ball
 (`TauCeti.ball_sdiff_singleton_ne_ball`, `TauCeti.ball_sdiff_singleton_ne_closedBall`), although it
@@ -64,6 +71,15 @@ theorem isBounded_closedConvexHull : IsBounded (closedConvexHull ℝ K) ↔ IsBo
 @[simp]
 theorem diam_closedConvexHull : diam (closedConvexHull ℝ K) = diam K := by
   rw [closedConvexHull_eq_closure_convexHull, diam_closure, convexHull_diam]
+
+/-- A point of the segment from `p` towards a point `q` of `s` lies in the closed `δ`-thickening
+of `s` if `p` is within `δ` of `q`. -/
+theorem add_smul_sub_mem_cthickening {s : Set E} {p q : E} {δ c : ℝ} (hq : q ∈ s)
+    (hp : ‖p - q‖ ≤ δ) (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1) : p + c • (q - p) ∈ cthickening δ s := by
+  refine mem_cthickening_of_dist_le _ q _ _ hq ?_
+  have : p + c • (q - p) - q = (1 - c) • (p - q) := by module
+  rw [dist_eq_norm, this, norm_smul, Real.norm_of_nonneg (by linarith)]
+  nlinarith [norm_nonneg (p - q)]
 
 /-- If `s` is star-convex with respect to every point of `ball x r`, then for every
 `y ∈ closure s` and `0 ≤ t ≤ 1` the ball of radius `(1 - t) * r` about `x + t • (y - x)` lies in
@@ -157,8 +173,46 @@ theorem closure_convexHull_insert_closedBall_subset_of_forall_starConvex
     {Ω : Set E} {x x₀ : E} {r ρ : ℝ} (hr : r < ρ) (hx : x ∈ Ω)
     (hstar : ∀ y ∈ ball x₀ ρ, StarConvex ℝ y Ω) :
     closure (convexHull ℝ (insert x (closedBall x₀ r))) ⊆ Ω :=
-  (isCompact_closedBall x₀ r).closure_convexHull_insert_subset_of_forall_starConvex
-    (convex_closedBall x₀ r) Subset.rfl hx fun y hy ↦ hstar y (closedBall_subset_ball hr hy)
+  ((convex_closedBall x₀ r).convexHull_eq.symm ▸ isCompact_closedBall x₀ r)
+    |>.closure_convexHull_insert_subset_of_forall_starConvex (subset_convexHull ℝ _) hx
+      fun y hy ↦ hstar y (closedBall_subset_ball hr hy)
+
+/-- **Chains of points in a ball.** In a real seminormed space, let `C ≥ 0` and `m > 0`, and
+suppose that `φ w ≤ C * φ w'` for all `w, w' ∈ closedBall x₀ r` at distance at most `2 r / m`.
+Then `φ z ≤ C ^ m * φ z'` for all `z, z' ∈ closedBall x₀ r`: the segment from `z` to `z'` is a
+chain of `m` steps of length at most `2 r / m`. -/
+theorem le_pow_mul_of_forall_mem_closedBall {φ : E → ℝ} {x₀ : E} {r C : ℝ} {m : ℕ} (hC : 0 ≤ C)
+    (hm : 0 < m)
+    (h : ∀ w ∈ closedBall x₀ r, ∀ w' ∈ closedBall x₀ r, dist w w' ≤ 2 * r / m → φ w ≤ C * φ w')
+    {z z' : E} (hz : z ∈ closedBall x₀ r) (hz' : z' ∈ closedBall x₀ r) :
+    φ z ≤ C ^ m * φ z' := by
+  have hm' : (0 : ℝ) < m := by exact_mod_cast hm
+  have hmem : ∀ j : ℕ, j ≤ m → AffineMap.lineMap z z' ((j : ℝ) / m) ∈ closedBall x₀ r :=
+    fun j hj => (convex_closedBall x₀ r).lineMap_mem hz hz'
+      ⟨by positivity, div_le_one_of_le₀ (by exact_mod_cast hj) hm'.le⟩
+  have hzz : dist z z' ≤ 2 * r := (dist_triangle_right z z' x₀).trans
+    (by linarith [mem_closedBall.1 hz, mem_closedBall.1 hz'])
+  -- Along the segment, `φ z ≤ C ^ j * φ (lineMap z z' (j / m))` for `j ≤ m`.
+  have key : ∀ j : ℕ, j ≤ m → φ z ≤ C ^ j * φ (AffineMap.lineMap z z' ((j : ℝ) / m)) := by
+    intro j
+    induction j with
+    | zero => intro _; simp
+    | succ j ih =>
+      intro hj
+      have hstep : (j : ℝ) / m - (j + 1) / m = -(1 / m) := by field_simp; ring
+      have hdist : dist (AffineMap.lineMap z z' ((j : ℝ) / m))
+          (AffineMap.lineMap z z' (((j + 1 : ℕ) : ℝ) / m)) ≤ 2 * r / m := by
+        rw [dist_lineMap_lineMap, Real.dist_eq, Nat.cast_succ, hstep, abs_neg,
+          abs_of_pos (by positivity)]
+        calc 1 / m * dist z z' ≤ 1 / m * (2 * r) := by gcongr
+          _ = 2 * r / m := by ring
+      calc φ z ≤ C ^ j * φ (AffineMap.lineMap z z' ((j : ℝ) / m)) := ih (by omega)
+        _ ≤ C ^ j * (C * φ (AffineMap.lineMap z z' (((j + 1 : ℕ) : ℝ) / m))) :=
+            mul_le_mul_of_nonneg_left (h _ (hmem j (by omega)) _ (hmem (j + 1) hj) hdist)
+              (pow_nonneg hC j)
+        _ = C ^ (j + 1) * φ (AffineMap.lineMap z z' (((j + 1 : ℕ) : ℝ) / m)) := by ring
+  have := key m le_rfl
+  rwa [div_self hm'.ne', AffineMap.lineMap_apply_one] at this
 
 end TauCeti
 

@@ -9,15 +9,33 @@ public import Mathlib.Algebra.Order.Floor.Ring
 public import Mathlib.Algebra.Order.Interval.Finset.Basic
 public import Mathlib.Data.Finset.SymmDiff
 public import Mathlib.Data.Int.Interval
+public import Mathlib.Data.Int.ModEq
 public import Mathlib.Data.Set.Card
+public import Mathlib.Order.Lattice.Nat
+import Mathlib.Algebra.Order.Interval.Finset.SuccPred
 import Mathlib.Algebra.Order.Group.Defs
 import Mathlib.Algebra.Order.Group.Int
 import Mathlib.Data.Finset.Max
+import Mathlib.Order.SuccPred.Int
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.Positivity
 
 /-!
 # Integer intervals: translation boundaries and absolute-value balls
 
-The symmetric interval `[-n, n]` has `2 n + 1` elements (`Int.card_Icc_neg_natCast_natCast`).
+The symmetric interval `[-n, n]` has `2 n + 1` elements (`Int.card_Icc_neg_natCast_natCast`), and
+every member `k` of `[c - n, c + n]` satisfies `|k| ≤ |c| + n` (`Int.natAbs_le_of_mem_Icc_sub_add`).
+Likewise the window `[k - L, k + L)` has `2 L` elements (`Int.card_Ico_sub_add`), each at distance
+at most `L` from `k` (`Int.abs_sub_le_of_mem_Ico`).
+A property holding at `a` and at every `j ∈ (a, n]` also holds at each predecessor `j - 1`
+(`TauCeti.forall_mem_Ioc_sub_one`).
+For `0 < n`, reduction modulo `n` lands in `[0, n)` (`Int.mapsTo_emod_Ico`). For `k ≤ n` and a
+predicate `P`, some `m ∈ [k, n]` is the first index from `k` on at which `P` fails, or `n` if `P`
+holds on all of `[k, n)` (`Int.exists_forall_Ico_and_not`). For `0 < d`, the
+indices `k : ℕ` of the terms `x - k d` of a descending progression that lie in a set bounded below
+have a greatest element whenever there is one (`Int.isGreatest_sSup_sub_mul_mem`), and the term
+with that greatest index is the least element of the set in its residue class modulo `d`
+(`Int.isLeast_sub_sSup_mul_mem`).
 Translating a finite integer interval by `k` changes at most `2 * k.natAbs` of its elements.
 This bound is independent of the endpoints, including when the interval is empty. It gives
 vanishing relative boundary for intervals whose lengths tend to infinity.
@@ -28,7 +46,8 @@ A function invariant under adjacent integer steps on an interval is constant the
 
 `Finset.cast_card_le_of_forall_sub_le` bounds the cardinality of a finite integer set by one
 plus an upper bound on its diameter, including when that bound is measured in an ordered
-additive group with an integer cast.
+additive group with an integer cast. If distinct elements are moreover at least `A > 0` apart,
+`Finset.cast_card_le_div_add_one_of_le_sub` divides the diameter bound by `A`.
 
 For a cutoff `Y` in an ordered ring with a floor, the integers `c` with `|c| < Y` form the
 interval `(-⌈Y⌉, ⌈Y⌉)` (`TauCeti.setOf_abs_intCast_lt_eq_Ioo`, with the membership form
@@ -82,6 +101,87 @@ theorem card_Icc_neg_natCast_natCast (n : ℕ) : #(Icc (-(n : ℤ)) n) = 2 * n +
   rw [card_Icc]
   omega
 
+/-- A member `k` of `Finset.Icc (c - n) (c + n)` satisfies `(k.natAbs : ℤ) ≤ |c| + n`. -/
+theorem natAbs_le_of_mem_Icc_sub_add {n : ℕ} {c k : ℤ}
+    (hk : k ∈ Finset.Icc (c - n) (c + n)) : (k.natAbs : ℤ) ≤ |c| + n := by
+  obtain ⟨hlo, hhi⟩ := Finset.mem_Icc.1 hk
+  have h₁ := neg_abs_le c
+  have h₂ := le_abs_self c
+  omega
+
+/-- The window `[k - L, k + L)` of integers has `2 L` elements. -/
+theorem card_Ico_sub_add (k : ℤ) (L : ℕ) : #(Ico (k - L) (k + L)) = 2 * L := by
+  rw [card_Ico]
+  omega
+
+/-- A member `j` of `Finset.Ico (k - L) (k + L)` satisfies `|j - k| ≤ L`. -/
+theorem abs_sub_le_of_mem_Ico {L : ℕ} {k j : ℤ} (hj : j ∈ Ico (k - L) (k + L)) :
+    |j - k| ≤ L := by
+  rw [mem_Ico] at hj
+  rw [abs_sub_le_iff]
+  omega
+
+/-- For a positive modulus `n`, reduction modulo `n` maps every set of integers into the interval
+`[0, n)` of canonical representatives. -/
+theorem mapsTo_emod_Ico {n : ℤ} (hn : 0 < n) (s : Set ℤ) : Set.MapsTo (· % n) s (Set.Ico 0 n) :=
+  fun b _ => ⟨emod_nonneg b hn.ne', emod_lt_of_pos b hn⟩
+
+/-- For `0 < d` and a set `A` of integers bounded below, if some term `x - k d` with `k : ℕ` lies
+in `A`, then the supremum of these `k` is the greatest of them. -/
+theorem isGreatest_sSup_sub_mul_mem {A : Set ℤ} {d x : ℤ} (hd : 0 < d) (hbdd : BddBelow A)
+    (hne : {k : ℕ | x - k * d ∈ A}.Nonempty) :
+    IsGreatest {k : ℕ | x - k * d ∈ A} (sSup {k : ℕ | x - k * d ∈ A}) := by
+  obtain ⟨L, hL⟩ := hbdd
+  have hbdd' : BddAbove {k : ℕ | x - k * d ∈ A} := by
+    refine ⟨(x - L).toNat, fun k hk => ?_⟩
+    have h1 := hL hk
+    have h2 : (k : ℤ) ≤ k * d := le_mul_of_one_le_right (by positivity) hd
+    omega
+  exact ⟨Nat.sSup_mem hne hbdd', fun _ hk => le_csSup hbdd' hk⟩
+
+/-- For `0 < d` and a set `A` of integers bounded below, if some term `x - k d` with `k : ℕ` lies
+in `A`, then the term with the greatest such `k` is the least element of `A` in its residue class
+modulo `d`. -/
+theorem isLeast_sub_sSup_mul_mem {A : Set ℤ} {d x : ℤ} (hd : 0 < d) (hbdd : BddBelow A)
+    (hne : {k : ℕ | x - k * d ∈ A}.Nonempty) :
+    IsLeast {y ∈ A | y ≡ x - sSup {k : ℕ | x - k * d ∈ A} * d [ZMOD d]}
+      (x - sSup {k : ℕ | x - k * d ∈ A} * d) := by
+  obtain ⟨hk, hmax⟩ := isGreatest_sSup_sub_mul_mem hd hbdd hne
+  set k := sSup {k : ℕ | x - k * d ∈ A}
+  refine ⟨⟨hk, ModEq.rfl⟩, fun y ⟨hy, hmod⟩ => ?_⟩
+  -- An element of `A` below `x - k d` in its class would be `x - (k + j) d` with `0 < j`.
+  by_contra! hlt
+  obtain ⟨j, hj⟩ := modEq_iff_dvd.mp hmod
+  have hj0 : 0 < j := pos_of_mul_pos_right (hj ▸ sub_pos.mpr hlt) hd.le
+  have hy' : x - ((k + j.toNat : ℕ) : ℤ) * d = y := by
+    push_cast
+    rw [toNat_of_nonneg hj0.le]
+    linear_combination hj
+  have hjk : k + j.toNat ∈ {k : ℕ | x - k * d ∈ A} := by
+    simpa only [Set.mem_ofPred_eq, hy'] using hy
+  have := hmax hjk
+  omega
+
+/-- Some `m ∈ [k, n]` is the first index from `k` on at which `P` fails, or `n` if `P` holds on
+all of `[k, n)`. -/
+theorem exists_forall_Ico_and_not (P : ℤ → Prop) {k n : ℤ} (hkn : k ≤ n) :
+    ∃ m ∈ Icc k n, (∀ i ∈ Ico k m, P i) ∧ (m < n → ¬ P m) := by
+  induction hkn using Succ.rec with
+  | rfl => exact ⟨k, by simp, by simp, by simp⟩
+  | succ n hkn ih =>
+    obtain ⟨m, hm, hPm, hmn⟩ := ih
+    rw [mem_Icc] at hm
+    rw [Order.succ_eq_add_one]
+    by_cases hlt : m < n
+    · exact ⟨m, mem_Icc.2 ⟨hm.1, by omega⟩, hPm, fun _ ↦ hmn hlt⟩
+    obtain rfl : m = n := by omega
+    by_cases hP : P m
+    · refine ⟨m + 1, mem_Icc.2 ⟨by omega, le_rfl⟩, fun i hi ↦ ?_, by omega⟩
+      rcases lt_or_eq_of_le (Int.lt_add_one_iff.1 (mem_Ico.1 hi).2) with h | rfl
+      · exact hPm i (mem_Ico.2 ⟨(mem_Ico.1 hi).1, h⟩)
+      · exact hP
+    · exact ⟨m, mem_Icc.2 ⟨hm.1, by omega⟩, hPm, fun _ ↦ hP⟩
+
 end Int
 
 /-- A finite set of integers whose pairwise differences are at most `d` has at most `d + 1`
@@ -108,7 +208,60 @@ theorem Finset.cast_card_le_of_forall_sub_le {R : Type*} [AddCommGroupWithOne R]
     _ = (s.max' hs : R) - s.min' hs + 1 := add_sub_right_comm ..
     _ ≤ d + 1 := add_le_add_left hspan 1
 
+/-- A finite set of integers whose distinct elements are at least `A > 0` apart and whose
+pairwise differences are at most `D`, where `-A ≤ D` (automatic when `s` is nonempty), has at
+most `D / A + 1` elements. -/
+theorem Finset.cast_card_le_div_add_one_of_le_sub {K : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] [FloorSemiring K] (s : Finset ℤ) {A D : K} (hA : 0 < A)
+    (hD : -A ≤ D) (hsep : ∀ m ∈ s, ∀ n ∈ s, m < n → A ≤ (n : K) - m)
+    (h : ∀ m ∈ s, ∀ n ∈ s, m ≤ n → (n : K) - m ≤ D) : (#s : K) ≤ D / A + 1 := by
+  obtain rfl | hs := s.eq_empty_or_nonempty
+  · have : -1 ≤ D / A := by rw [le_div_iff₀ hA]; linarith
+    simp only [card_empty, Nat.cast_zero]
+    linarith
+  have hlo := s.isLeast_min' hs
+  -- The scaled distance to the least element, rounded down, labels the elements injectively.
+  let r (n : ℤ) : ℕ := ⌊((n : K) - s.min' hs) / A⌋₊
+  have hnonneg (n : ℤ) (hn : n ∈ s) : 0 ≤ ((n : K) - s.min' hs) / A :=
+    div_nonneg (sub_nonneg.mpr (Int.cast_le.mpr (hlo.2 hn))) hA.le
+  have hDA : 0 ≤ D / A := div_nonneg (by simpa using h _ hlo.1 _ hlo.1 le_rfl) hA.le
+  have hlt (m : ℤ) (hm : m ∈ s) (n : ℤ) (hn : n ∈ s) (hmn : m < n) : r m < r n := by
+    have hstep : ((m : K) - s.min' hs) / A + 1 ≤ ((n : K) - s.min' hs) / A := by
+      rw [div_add_one hA.ne', div_le_div_iff_of_pos_right hA]
+      linarith [hsep m hm n hn hmn]
+    have hfloor := Nat.floor_mono hstep
+    rw [Nat.floor_add_one (hnonneg m hm)] at hfloor
+    exact hfloor
+  have hcard : #s ≤ #(range (⌊D / A⌋₊ + 1)) := by
+    refine card_le_card_of_injOn r (fun n hn ↦ ?_) fun m hm n hn hmn ↦ ?_
+    · exact mem_range.mpr (Nat.lt_succ_of_le (Nat.floor_mono
+        (div_le_div_of_nonneg_right (h _ hlo.1 n hn (hlo.2 hn)) hA.le)))
+    · rcases lt_trichotomy m n with hlt' | rfl | hlt'
+      · exact absurd hmn (hlt m hm n hn hlt').ne
+      · rfl
+      · exact absurd hmn (hlt n hn m hm hlt').ne'
+  rw [card_range] at hcard
+  calc (#s : K) ≤ (⌊D / A⌋₊ : K) + 1 := by exact_mod_cast hcard
+    _ ≤ D / A + 1 := add_le_add_left (Nat.floor_le hDA) 1
+
 namespace TauCeti
+
+/-- The predecessor of an integer in `(a, n]` lies in `[a, n]`. -/
+theorem sub_one_mem_Icc_of_mem_Ioc {a n j : ℤ} (hj : j ∈ Ioc a n) :
+    j - 1 ∈ Icc a n :=
+  mem_Icc.2 ⟨Int.le_sub_one_of_lt (mem_Ioc.1 hj).1,
+    (Order.sub_one_wcovBy j).le.trans (mem_Ioc.1 hj).2⟩
+
+/-- If `P` holds at `a` and at every `j ∈ (a, n]`, then it holds at `j - 1` for every
+`j ∈ (a, n]`. -/
+theorem forall_mem_Ioc_sub_one {P : ℤ → Prop} {a n : ℤ} (ha : P a) (h : ∀ j ∈ Ioc a n, P j) :
+    ∀ j ∈ Ioc a n, P (j - 1) := by
+  intro j hj
+  have hP : ∀ k ∈ Icc a n, P k := by
+    rw [← Ioc_sub_one_left_eq_Icc, ← insert_Ioc_left_eq_Ioc_sub_one
+      ((mem_Ioc.1 hj).1.le.trans (mem_Ioc.1 hj).2)]
+    simpa only [forall_mem_insert] using And.intro ha h
+  exact hP _ (sub_one_mem_Icc_of_mem_Ioc hj)
 
 /-- A function on the integers which is invariant under the step `a ↦ a + 1` throughout the
 window `[lo, hi]` is constant on that window. -/
