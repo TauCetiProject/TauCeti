@@ -28,13 +28,18 @@ total dimension is the dimension of `M`.
   of the bidegree-`g` piece.
 * `TauCeti.InternalGrading.totalDim_poincareSeries`: the total dimension of the series is the
   dimension of the space.
+* `TauCeti.InternalGrading.poincareSeries_eq_of_finrank_piece_eq`: gradings whose pieces have the
+  same dimensions have the same series.
+* `TauCeti.InternalGrading.poincareSeries_eq_of_isHomogeneous`: gradings related by a degree-zero
+  homogeneous linear equivalence have the same series.
 -/
 
 public section
 
 namespace TauCeti.InternalGrading
 
-variable {K M : Type*} [DivisionRing K] [AddCommGroup M] [Module K M] [Module.Finite K M]
+variable {K M M' : Type*} [DivisionRing K] [AddCommGroup M] [Module K M] [Module.Finite K M]
+  [AddCommGroup M'] [Module K M'] [Module.Finite K M']
 
 /-- Only finitely many pieces of an internal grading of a finite-dimensional vector space have
 nonzero dimension. -/
@@ -64,5 +69,22 @@ theorem totalDim_poincareSeries (G : InternalGrading K M (ℤ × ℤ)) :
     fun g hg => ?_]
   · simp only [Finsupp.sum, coeff_poincareSeries]
   · rwa [Finset.mem_coe, Finsupp.mem_support_iff, coeff_poincareSeries]
+
+/-- Two internal bigradings whose pieces have the same dimension in every bidegree have the same
+Poincaré series. -/
+theorem poincareSeries_eq_of_finrank_piece_eq {G : InternalGrading K M (ℤ × ℤ)}
+    {G' : InternalGrading K M' (ℤ × ℤ)}
+    (h : ∀ g, Module.finrank K (G.piece g) = Module.finrank K (G'.piece g)) :
+    G.poincareSeries = G'.poincareSeries :=
+  AddMonoidAlgebra.coeff_injective <| Finsupp.ext fun g => by
+    rw [coeff_poincareSeries, coeff_poincareSeries, h]
+
+/-- Internal bigradings related by a degree-zero homogeneous linear equivalence have the same
+Poincaré series. -/
+theorem poincareSeries_eq_of_isHomogeneous {G : InternalGrading K M (ℤ × ℤ)}
+    {G' : InternalGrading K M' (ℤ × ℤ)} {e : M ≃ₗ[K] M'}
+    (he : LinearMap.IsHomogeneous e.toLinearMap G.piece G'.piece 0) :
+    G.poincareSeries = G'.poincareSeries :=
+  poincareSeries_eq_of_finrank_piece_eq fun g => (he.pieceEquiv g).finrank_eq
 
 end TauCeti.InternalGrading

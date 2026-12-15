@@ -175,9 +175,10 @@ theorem collapsedBigradedPartiallyBlockedHomologyPoincareSeries_eq_of_bijOn
     (hS' : Set.BijOn G.componentOfColumn S' Set.univ) :
     G.collapsedBigradedPartiallyBlockedHomologyPoincareSeries hS.surjOn =
       G.collapsedBigradedPartiallyBlockedHomologyPoincareSeries hS'.surjOn :=
-  AddMonoidAlgebra.coeff_injective (Finsupp.ext fun g => by
-    simp only [coeff_collapsedBigradedPartiallyBlockedHomologyPoincareSeries,
-      G.finrank_collapsedBigradedPartiallyBlockedHomologyGrading_piece_eq_of_bijOn hS hS' g])
+  have := G.finite_partiallyBlockedHomology_of_surjOn hS.surjOn
+  have := G.finite_partiallyBlockedHomology_of_surjOn hS'.surjOn
+  InternalGrading.poincareSeries_eq_of_finrank_piece_eq
+    (G.finrank_collapsedBigradedPartiallyBlockedHomologyGrading_piece_eq_of_bijOn hS hS')
 
 end TauCeti.GridDiagram
 
