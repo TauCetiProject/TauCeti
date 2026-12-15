@@ -107,10 +107,9 @@ theorem sectionsEquiv_vectorFieldPullbackLieEquiv_apply (h : M ≃ₘ⟮I, J⟯ 
 @[simp]
 theorem vectorFieldPullbackLieEquiv_symm (h : M ≃ₘ⟮I, J⟯ N) :
     h.vectorFieldPullbackLieEquiv.symm = h.symm.vectorFieldPullbackLieEquiv :=
-  LieEquiv.ext fun X ↦ (TauCeti.LieAlgebroid.tangent J N).sectionsEquiv.injective <|
-    ContMDiffSection.ext fun y ↦ by
-      rw [sectionsEquiv_vectorFieldPullbackLieEquiv_apply]
-      simp [vectorFieldPullbackLieEquiv]
+  LieEquiv.ext fun X ↦ (LieEquiv.symm_apply_eq _).2 <|
+    (TauCeti.LieAlgebroid.tangent I M).sectionsEquiv.injective <| ContMDiffSection.ext fun x ↦ by
+      simp [mpullback_mpullback_symm]
 
 /-- Pulling a smooth vector field back along `h⁻¹` and then along `h` returns it. -/
 @[simp]

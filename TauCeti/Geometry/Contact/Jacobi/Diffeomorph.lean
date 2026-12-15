@@ -96,8 +96,7 @@ pullback `h^* X_s` of the contact vector field `X_s` of `s`. -/
 theorem contactVectorFieldLieEquiv_jacobiLieAlgebraPullbackLieEquiv (s : hD'.JacobiLieAlgebra) :
     hD.contactVectorFieldLieEquiv (h.jacobiLieAlgebraPullbackLieEquiv hD hD' hDD' s) =
       h.preservesDistributionLieEquiv hDD' (hD'.contactVectorFieldLieEquiv s) := by
-  rw [jacobiLieAlgebraPullbackLieEquiv, LieEquiv.trans_apply, LieEquiv.apply_symm_apply,
-    LieEquiv.trans_apply]
+  simp only [jacobiLieAlgebraPullbackLieEquiv, LieEquiv.trans_apply, LieEquiv.apply_symm_apply]
 
 /-- **The pullback of the class of a vector field is the class of its pullback**:
 `h^* [V] = [h^* V]` for every smooth vector field `V` on `N`. -/
@@ -105,13 +104,12 @@ theorem contactVectorFieldLieEquiv_jacobiLieAlgebraPullbackLieEquiv (s : hD'.Jac
 theorem jacobiLieAlgebraPullbackLieEquiv_mkQ (V : (LieAlgebroid.tangent J N).Sections) :
     h.jacobiLieAlgebraPullbackLieEquiv hD hD' hDD' (hD'.mkQ V) =
       hD.mkQ (h.vectorFieldPullbackLieEquiv V) := by
-  rw [jacobiLieAlgebraPullbackLieEquiv, LieEquiv.trans_apply, LieEquiv.trans_apply,
+  simp only [jacobiLieAlgebraPullbackLieEquiv, LieEquiv.trans_apply,
     IsContactDistribution.contactVectorFieldLieEquiv_symm_apply,
     IsContactDistribution.mkQ_eq_mkQ_iff]
   intro x
-  rw [coe_sectionsEquiv_preservesDistributionLieEquiv,
-    coe_sectionsEquiv_vectorFieldPullbackLieEquiv,
-    VectorField.mpullback_apply, VectorField.mpullback_apply, ← map_sub]
+  simp only [coe_sectionsEquiv_preservesDistributionLieEquiv,
+    coe_sectionsEquiv_vectorFieldPullbackLieEquiv, VectorField.mpullback_apply, ← map_sub]
   -- The contact vector field `X_V` of `[V]` is congruent to `V` modulo `ξ'`.
   exact h.inverse_mfderiv_apply_mem (by simp) hDD'
     (hD'.mkQ_eq_mkQ_iff.1 (hD'.mkQ_contactVectorFieldLieEquiv (hD'.mkQ V)) (h x))
@@ -135,8 +133,7 @@ theorem jacobiLieAlgebraPullbackLieEquiv_refl
     (Diffeomorph.refl I M ∞).jacobiLieAlgebraPullbackLieEquiv hD hD hDD = LieEquiv.refl := by
   ext s : 1
   obtain ⟨V, rfl⟩ := hD.mkQ_surjective s
-  rw [jacobiLieAlgebraPullbackLieEquiv_mkQ, vectorFieldPullbackLieEquiv_refl, LieEquiv.refl_apply,
-    LieEquiv.refl_apply]
+  simp
 
 /-- Pulling sections of the contact line back along a composite of contactomorphisms is pulling
 back along the second and then along the first. -/
@@ -152,9 +149,7 @@ theorem jacobiLieAlgebraPullbackLieEquiv_trans {E'' H'' P : Type*} [NormedAddCom
         (h.jacobiLieAlgebraPullbackLieEquiv hD hD' hDD') := by
   ext s : 1
   obtain ⟨V, rfl⟩ := hD''.mkQ_surjective s
-  rw [LieEquiv.trans_apply, jacobiLieAlgebraPullbackLieEquiv_mkQ,
-    jacobiLieAlgebraPullbackLieEquiv_mkQ, jacobiLieAlgebraPullbackLieEquiv_mkQ,
-    vectorFieldPullbackLieEquiv_trans, LieEquiv.trans_apply]
+  simp [vectorFieldPullbackLieEquiv_trans]
 
 /-- The inverse of the pullback of sections of the contact line along a contactomorphism `h` is
 the pullback along `h⁻¹`. -/
@@ -164,9 +159,7 @@ theorem jacobiLieAlgebraPullbackLieEquiv_symm
       h.symm.jacobiLieAlgebraPullbackLieEquiv hD' hD hD'D := by
   ext t : 1
   obtain ⟨V, rfl⟩ := hD.mkQ_surjective t
-  rw [LieEquiv.symm_apply_eq, jacobiLieAlgebraPullbackLieEquiv_mkQ,
-    jacobiLieAlgebraPullbackLieEquiv_mkQ,
-    vectorFieldPullbackLieEquiv_vectorFieldPullbackLieEquiv_symm]
+  simp [LieEquiv.symm_apply_eq]
 
 /-- **Contact Hamiltonians under contactomorphisms.** Let `α` and `α'` be contact forms defining
 `ξ` and `ξ'`, and let `h^* α' = g α`. If a section `s` of the contact line of `ξ'` has contact
