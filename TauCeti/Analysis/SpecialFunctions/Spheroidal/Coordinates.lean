@@ -47,8 +47,11 @@ For `c > 0` and `ρ² = x² + y²`, the value `A = c² ξ²` is the larger root 
 
 ## References
 
-* DLMF 30.13.1, 30.13.2, 30.14.1, 30.14.2.
-* N. N. Lebedev, *Special Functions and Their Applications*, (8.6.1), (8.6.2), (8.6.8), (8.6.9).
+* NIST *Digital Library of Mathematical Functions*, Release 1.2.8 (2026-09-15), Chapter 30
+  (H. Volkmer), <https://dlmf.nist.gov/30>: 30.13.1, 30.13.2, 30.14.1, 30.14.2.
+* N. N. Lebedev, *Special Functions and Their Applications*, revised English edition, translated
+  and edited by R. A. Silverman, Prentice-Hall, 1965, §8.6, pp. 213-215: (8.6.1), (8.6.2),
+  (8.6.8), (8.6.9).
 -/
 
 public section
