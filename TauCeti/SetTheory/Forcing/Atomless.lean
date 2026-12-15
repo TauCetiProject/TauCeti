@@ -29,13 +29,17 @@ Atomlessness is invariant under the constructions that do not change the forcing
   isomorphisms;
 * `P` is atomless exactly when its restriction `Set.Iic p` below every condition `p` is.
 
-An atomless preorder has no minimal condition. The converse fails: in the tails preorder `ℕᵒᵈ`,
+Equivalently, the pairs of incompatible conditions are dense in `P × P`; in product forcing this
+dense set keeps the two coordinates of a generic filter apart. An atomless preorder has no minimal
+condition. The converse fails: in the tails preorder `ℕᵒᵈ`,
 with larger numbers stronger, no condition is minimal, yet any two conditions are compatible.
 
 ## Main declarations
 
 * `TauCeti.Forcing.IsAtomless`: every condition has two incompatible strengthenings.
 * `TauCeti.Forcing.IsAtomless.noMinOrder`: an atomless preorder has no minimal condition.
+* `TauCeti.Forcing.isAtomless_iff_isCoinitial_setOf_not_compatible`: atomlessness as density of
+  the incompatible pairs in `P × P`.
 * `TauCeti.Forcing.isAtomless_iff_of_isCoinitial_range`, `OrderIso.isAtomless_iff`: invariance
   under dense maps and order isomorphisms.
 * `TauCeti.Forcing.isAtomless_Iic_iff`, `TauCeti.Forcing.isAtomless_iff_forall_isAtomless_Iic`:
@@ -70,12 +74,30 @@ module. -/
 theorem isAtomless_iff : IsAtomless P ↔ ∀ p : P, ∃ q ≤ p, ∃ r ≤ p, ¬∃ s, s ≤ q ∧ s ≤ r :=
   Iff.rfl
 
-/-- An atomless preorder has no minimal condition. The converse fails for the tails preorder
+/-- Equivalently, the pairs of incompatible conditions are dense in `P × P`; in product forcing this
+dense set keeps the two coordinates of a generic filter apart. An atomless preorder has no minimal
+condition. The converse fails for the tails preorder
 `ℕᵒᵈ`, in which any two conditions are compatible. -/
 theorem IsAtomless.noMinOrder (h : IsAtomless P) : NoMinOrder P where
   exists_lt p := by
     obtain ⟨q, hqp, r, hrp, hqr⟩ := h p
     exact ⟨q, lt_of_le_not_ge hqp fun hpq ↦ hqr ⟨r, hrp.trans hpq, le_rfl⟩⟩
+
+/-- A preorder is atomless exactly when the pairs of incompatible conditions are dense in `P × P`.
+A pair `(q, r)` of incompatible strengthenings of `p` lies below `(p, p)`; conversely, below any
+pair, two incompatible strengthenings of a common strengthening of its coordinates form an
+incompatible pair. In product forcing this dense set separates the two coordinates
+(`Order.PFilter.not_isGeneric_prod_self`). -/
+theorem isAtomless_iff_isCoinitial_setOf_not_compatible :
+    IsAtomless P ↔ IsCoinitial {x : P × P | ¬∃ r, r ≤ x.1 ∧ r ≤ x.2} := by
+  refine ⟨fun h x ↦ ?_, fun h p ↦ ?_⟩
+  · by_cases hx : ∃ r, r ≤ x.1 ∧ r ≤ x.2
+    · obtain ⟨r, hr₁, hr₂⟩ := hx
+      obtain ⟨q, hqr, q', hq'r, hqq'⟩ := h r
+      exact ⟨(q, q'), hqq', hqr.trans hr₁, hq'r.trans hr₂⟩
+    · exact ⟨x, hx, le_rfl⟩
+  · obtain ⟨x, hx, hx₁, hx₂⟩ := h (p, p)
+    exact ⟨x.1, hx₁, x.2, hx₂, hx⟩
 
 /-! ### Invariance -/
 

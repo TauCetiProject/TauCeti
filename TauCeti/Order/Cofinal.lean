@@ -24,9 +24,13 @@ conditions whose image lies below a member of a coinitial set form a coinitial s
 reflects the order and has coinitial range. Composites of monotone maps with coinitial range have
 coinitial range. If `s` is coinitial, then for every `q` the elements that lie in `s` and
 below `q`, or have no common lower bound with `q`, form a coinitial set: a filter meeting these
-sets has, below each of its members, a member lying in `s`. Finally, the downward closure of a set
-`t` is coinitial exactly when every element has a common lower bound with a member of `t`: in
-forcing, a set of conditions is predense exactly when its downward closure is dense.
+sets has, below each of its members, a member lying in `s`. In a product `α × β`, the preimage of
+a coinitial set under either projection is coinitial, and for a coinitial `D ⊆ α × β` and each
+`b : β`, the first coordinates of the members of `D` with second coordinate below `b` form a
+coinitial set; these are the tests that product forcing puts on its first factor. Finally, the
+downward closure of a set `t` is coinitial exactly when every element has a common lower bound with
+a member of `t`: in forcing, a set of conditions is predense exactly when its downward closure is
+dense.
 
 ## Main results
 
@@ -38,6 +42,8 @@ forcing, a set of conditions is predense exactly when its downward closure is de
   with coinitial range.
 * `IsCoinitial.isCoinitial_setOf_mem_and_le_or_not_compatible`: the localized tests of a
   coinitial set are coinitial.
+* `IsCoinitial.preimage_fst`, `IsCoinitial.preimage_snd`,
+  `IsCoinitial.isCoinitial_setOf_exists_le_mk_mem_left`: coinitial sets of a product of preorders.
 * `TauCeti.isCoinitial_lowerClosure_iff`, `TauCeti.isCoinitialFor_lowerClosure_iff`: coinitiality
   of a downward closure, that is, predensity.
 -/
@@ -99,6 +105,37 @@ theorem IsCoinitial.isCoinitial_setOf_mem_and_le_or_not_compatible {s : Set α}
     obtain ⟨r, hr, hrt⟩ := hs t
     exact ⟨r, .inl ⟨hr, hrt.trans htq⟩, hrt.trans hta⟩
   · exact ⟨a, .inr h, le_rfl⟩
+
+/-! ### Products -/
+
+/-- The elements of `α × β` whose first coordinate lies in a coinitial set `s` form a coinitial
+set. -/
+theorem IsCoinitial.preimage_fst {s : Set α} (hs : IsCoinitial s) :
+    IsCoinitial (Prod.fst ⁻¹' s : Set (α × β)) := fun x ↦
+  let ⟨a, ha, hax⟩ := hs x.1
+  ⟨(a, x.2), ha, hax, le_rfl⟩
+
+/-- The elements of `α × β` whose second coordinate lies in a coinitial set `t` form a coinitial
+set. -/
+theorem IsCoinitial.preimage_snd {t : Set β} (ht : IsCoinitial t) :
+    IsCoinitial (Prod.snd ⁻¹' t : Set (α × β)) := fun x ↦
+  let ⟨b, hb, hbx⟩ := ht x.2
+  ⟨(x.1, b), hb, le_rfl, hbx⟩
+
+/-- If `D` is coinitial in `α × β`, then for every `b`, the first coordinates of the members of `D`
+whose second coordinate lies below `b` form a coinitial set of `α`. In product forcing these are
+the tests on the first factor that make the second-coordinate sections of `D` dense. -/
+theorem IsCoinitial.isCoinitial_setOf_exists_le_mk_mem_left {D : Set (α × β)} (hD : IsCoinitial D)
+    (b : β) : IsCoinitial {a | ∃ b' ≤ b, (a, b') ∈ D} := fun a ↦
+  let ⟨x, hx, hxa, hxb⟩ := hD (a, b)
+  ⟨x.1, ⟨x.2, hxb, hx⟩, hxa⟩
+
+/-- If `D` is coinitial in `α × β`, then for every `a`, the second coordinates of the members of
+`D` whose first coordinate lies below `a` form a coinitial set of `β`. -/
+theorem IsCoinitial.isCoinitial_setOf_exists_le_mk_mem_right {D : Set (α × β)} (hD : IsCoinitial D)
+    (a : α) : IsCoinitial {b | ∃ a' ≤ a, (a', b) ∈ D} := fun b ↦
+  let ⟨x, hx, hxa, hxb⟩ := hD (a, b)
+  ⟨x.2, ⟨x.1, hxa, hx⟩, hxb⟩
 
 namespace TauCeti
 
