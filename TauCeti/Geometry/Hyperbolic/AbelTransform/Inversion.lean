@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Calculus.WeylFractionalIntegral
 public import TauCeti.Geometry.Hyperbolic.AbelTransform.Basic
+import TauCeti.Algebra.Ring.Parity
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 import TauCeti.Geometry.Euclidean.Volume.Sphere
 
@@ -69,16 +70,14 @@ theorem abelTransform_eq_weylFractionalIntegral {m : ℕ} (hm : m ≠ 0) (F : �
   rw [mul_rpow zero_le_two pi_pos.le, rpow_sub zero_lt_two, rpow_one]
   field_simp
 
-omit [NormedSpace ℝ E] in
 /-- `G(u) = F(arcosh u)` is continuous on `[1, ∞)` for `F` continuous on `[0, ∞)`. -/
-private theorem continuousOn_comp_arcosh {F : ℝ → E} (hF : ContinuousOn F (Ici 0)) :
-    ContinuousOn (fun u ↦ F (arcosh u)) (Ici 1) :=
+private theorem continuousOn_comp_arcosh {X : Type*} [TopologicalSpace X] {F : ℝ → X}
+    (hF : ContinuousOn F (Ici 0)) : ContinuousOn (fun u ↦ F (arcosh u)) (Ici 1) :=
   hF.comp continuousOn_arcosh fun _ hu ↦ arcosh_nonneg hu
 
-omit [NormedSpace ℝ E] in
 /-- `G(u) = F(arcosh u)` vanishes beyond `cosh R` when `F` vanishes beyond `R`. -/
-private theorem comp_arcosh_eq_zero {F : ℝ → E} {R : ℝ} (hFR : ∀ t, R < t → F t = 0) (w : ℝ)
-    (hw : cosh R < w) : F (arcosh w) = 0 :=
+private theorem comp_arcosh_eq_zero {X : Type*} [Zero X] {F : ℝ → X} {R : ℝ}
+    (hFR : ∀ t, R < t → F t = 0) (w : ℝ) (hw : cosh R < w) : F (arcosh w) = 0 :=
   hFR _ ((le_abs_self R).trans_lt ((abs_lt_arcosh_iff ((one_le_cosh R).trans hw.le)).2 hw))
 
 /-- On `[1, ∞)`, the Abel transform read in `u = cosh s` is `(2π)^{m/2} W^{m/2} G`. -/
@@ -88,11 +87,11 @@ private theorem eqOn_abelTransform_arcosh {m : ℕ} (hm : m ≠ 0) (F : ℝ → 
       (Ici 1) := fun u hu ↦ by
   simp only [Pi.smul_apply, abelTransform_eq_weylFractionalIntegral hm, cosh_arcosh hu]
 
+/-- The scalar factors of the Abel transform and of its inversion cancel:
+`(-1)^n (2π)^{-a} (2π)^a (-1)^n = 1`. -/
 private theorem abelTransform_inversion_factor (n : ℕ) (a : ℝ) :
     (-1 : ℝ) ^ n * (2 * π) ^ (-a) * (2 * π) ^ a * (-1) ^ n = 1 := by
-  rw [mul_assoc _ _ ((2 * π) ^ a), ← rpow_add (by positivity), neg_add_cancel, rpow_zero,
-    mul_one, ← mul_pow]
-  norm_num
+  rw [rpow_neg (by positivity), inv_mul_cancel_right₀ (by positivity), neg_one_pow_mul_neg_one_pow]
 
 /-- **Inversion of the Abel transform in odd dimension** `n = m + 1 = 2k + 1` (even `m = 2k`):
 for `F` continuous on `[0, ∞)` and vanishing beyond some `R`,
@@ -110,8 +109,8 @@ theorem abelTransform_inversion_even [CompleteSpace E] (k : ℕ) {F : ℝ → E}
     (eqOn_abelTransform_arcosh (by omega : 2 * k ≠ 0) F) hc
   rw [h, hk2, iteratedDerivWithin_const_smul_field,
     iteratedDerivWithin_weylFractionalIntegral_natCast hk (continuousOn_comp_arcosh hF)
-      (comp_arcosh_eq_zero hFR) hc, arcosh_cosh ht, smul_smul, smul_smul]
-  rw [abelTransform_inversion_factor, one_smul]
+      (comp_arcosh_eq_zero hFR) hc, arcosh_cosh ht, smul_smul, smul_smul,
+    abelTransform_inversion_factor, one_smul]
 
 /-- **Inversion of the Abel transform in even dimension** `n = m + 1 = 2k + 2` (odd
 `m = 2k + 1`): for `F` continuous on `[0, ∞)` and vanishing beyond some `R`, one further Weyl
@@ -130,9 +129,8 @@ theorem abelTransform_inversion_odd [CompleteSpace E] (k : ℕ) {F : ℝ → E} 
   have hW : EqOn (weylFractionalIntegral (1 / 2) fun u ↦ abelTransform m F (arcosh u))
       ((2 * π) ^ ((m : ℝ) / 2) • weylFractionalIntegral ((k + 1 : ℕ) : ℝ)
         (fun u ↦ F (arcosh u))) (Ici 1) := fun c hc' ↦ by
-    have hcongr := weylFractionalIntegral_congr (c := c)
-      (fun w hw ↦ eqOn_abelTransform_arcosh (by omega : m ≠ 0) F
-        (mem_Ici.2 ((mem_Ici.1 hc').trans hw.le))) (1 / 2)
+    have hcongr := weylFractionalIntegral_congr
+      ((eqOn_abelTransform_arcosh (by omega : m ≠ 0) F).mono (Ioi_subset_Ici hc')) (1 / 2)
     rw [hcongr, weylFractionalIntegral_smul, weylFractionalIntegral_weylFractionalIntegral
       (by norm_num) (by positivity) hG hGM hc', Pi.smul_apply]
     congr 2
@@ -141,7 +139,6 @@ theorem abelTransform_inversion_odd [CompleteSpace E] (k : ℕ) {F : ℝ → E} 
     ring
   rw [iteratedDerivWithin_congr hW hc, iteratedDerivWithin_const_smul_field,
     iteratedDerivWithin_weylFractionalIntegral_natCast (Nat.succ_ne_zero k) hG hGM hc,
-    arcosh_cosh ht, smul_smul, smul_smul]
-  rw [abelTransform_inversion_factor, one_smul]
+    arcosh_cosh ht, smul_smul, smul_smul, abelTransform_inversion_factor, one_smul]
 
 end TauCeti
