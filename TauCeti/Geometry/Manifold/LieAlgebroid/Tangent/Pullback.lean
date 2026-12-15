@@ -130,9 +130,7 @@ theorem vectorFieldPullbackLieEquiv_symm_vectorFieldPullbackLieEquiv (h : M ≃�
 theorem vectorFieldPullbackLieEquiv_refl :
     (Diffeomorph.refl I M ∞).vectorFieldPullbackLieEquiv = LieEquiv.refl :=
   LieEquiv.ext fun X ↦ (TauCeti.LieAlgebroid.tangent I M).sectionsEquiv.injective <|
-    ContMDiffSection.ext fun x ↦ by
-      rw [sectionsEquiv_vectorFieldPullbackLieEquiv_apply, coe_refl, mpullback_id,
-        LieEquiv.refl_apply]
+    ContMDiffSection.ext fun x ↦ by simp
 
 /-- Pulling smooth vector fields back along a composite of diffeomorphisms is pulling back along
 the second and then along the first. -/
@@ -143,11 +141,6 @@ theorem vectorFieldPullbackLieEquiv_trans {E'' H'' P : Type*} [NormedAddCommGrou
     (h.trans h').vectorFieldPullbackLieEquiv =
       h'.vectorFieldPullbackLieEquiv.trans h.vectorFieldPullbackLieEquiv :=
   LieEquiv.ext fun X ↦ (TauCeti.LieAlgebroid.tangent I M).sectionsEquiv.injective <|
-    ContMDiffSection.ext fun x ↦ by
-      rw [LieEquiv.trans_apply, sectionsEquiv_vectorFieldPullbackLieEquiv_apply,
-        sectionsEquiv_vectorFieldPullbackLieEquiv_apply, mpullback_trans _ _ (by simp)]
-      congr 1
-      ext y
-      exact (sectionsEquiv_vectorFieldPullbackLieEquiv_apply h' X y).symm
+    ContMDiffSection.ext fun x ↦ by simp [-coe_trans, mpullback_trans]
 
 end Diffeomorph

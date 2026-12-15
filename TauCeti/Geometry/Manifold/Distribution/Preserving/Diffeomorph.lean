@@ -121,16 +121,13 @@ theorem _root_.Diffeomorph.map_preservesDistributionLieSubalgebra (h : M ≃ₘ�
   ext X
   rw [LieSubalgebra.mem_map]
   refine ⟨fun ⟨Y, hY, hYX⟩ ↦ ?_, fun hX ↦ ⟨h.symm.vectorFieldPullbackLieEquiv X, ?_, by simp⟩⟩
-  · rw [← hYX, LieEquiv.coe_toLieHom, mem_preservesDistributionLieSubalgebra_iff,
-      Diffeomorph.coe_sectionsEquiv_vectorFieldPullbackLieEquiv]
-    exact (mem_preservesDistributionLieSubalgebra_iff.1 hY).mpullback
-      ((LieAlgebroid.tangent J N).sectionsEquiv Y).mdifferentiable h hDD'
-  · rw [mem_preservesDistributionLieSubalgebra_iff,
-      ← h.preservesDistribution_mpullback_iff hDD'
-        ((LieAlgebroid.tangent J N).sectionsEquiv _).mdifferentiable,
-      ← Diffeomorph.coe_sectionsEquiv_vectorFieldPullbackLieEquiv,
-      Diffeomorph.vectorFieldPullbackLieEquiv_vectorFieldPullbackLieEquiv_symm]
-    exact mem_preservesDistributionLieSubalgebra_iff.1 hX
+  · subst hYX
+    simpa [mem_preservesDistributionLieSubalgebra_iff,
+      h.preservesDistribution_mpullback_iff hDD'
+        ((LieAlgebroid.tangent J N).sectionsEquiv Y).mdifferentiable] using hY
+  · rw [mem_preservesDistributionLieSubalgebra_iff, ← h.preservesDistribution_mpullback_iff hDD'
+      ((LieAlgebroid.tangent J N).sectionsEquiv _).mdifferentiable]
+    simpa [mem_preservesDistributionLieSubalgebra_iff] using hX
 
 /-- **Transport of the vector fields preserving a distribution.** If the differential of a
 diffeomorphism `h : M → N` carries `D` onto `D'`, the pullback `X ↦ h^* X` is an isomorphism from
@@ -148,7 +145,6 @@ theorem _root_.Diffeomorph.coe_sectionsEquiv_preservesDistributionLieEquiv (h : 
     (X : preservesDistributionLieSubalgebra J D') :
     ⇑((LieAlgebroid.tangent I M).sectionsEquiv (h.preservesDistributionLieEquiv hDD' X)) =
       VectorField.mpullback I J h ((LieAlgebroid.tangent J N).sectionsEquiv X) := by
-  rw [Diffeomorph.preservesDistributionLieEquiv, LieEquiv.ofSubalgebras_apply,
-    Diffeomorph.coe_sectionsEquiv_vectorFieldPullbackLieEquiv]
+  simp [Diffeomorph.preservesDistributionLieEquiv]
 
 end TauCeti
