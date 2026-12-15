@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GameTheory.Regret.Basic
+import TauCeti.Data.Finset.Update
 import TauCeti.Data.Matrix.DotProduct
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Tactic.Linarith
@@ -170,24 +171,6 @@ theorem empiricalDistribution_mem_simplex [∀ i, Finite (A i)] {σ : ℕ → �
 section Deviation
 
 variable [∀ i, DecidableEq (A i)]
-
-/-- Changing the action of player `i` from `c` to `d` maps the profiles with `a i = c`
-bijectively onto those with `a i = d`. -/
-@[to_additive /-- Changing the action of player `i` from `c` to `d` maps the profiles with
-`a i = c` bijectively onto those with `a i = d`. -/]
-theorem prod_filter_apply_eq_update {M : Type*} [CommMonoid M] (f : (∀ j, A j) → M) (i : N)
-    (c d : A i) : ∏ a with a i = c, f (update a i d) = ∏ a with a i = d, f a := by
-  refine prod_nbij' (update · i d) (update · i c) ?_ ?_ ?_ ?_ fun _ _ ↦ rfl
-  · intro a _
-    simp
-  · intro a _
-    simp
-  · intro a ha
-    rw [mem_filter] at ha
-    rw [update_idem, ← ha.2, update_eq_self]
-  · intro a ha
-    rw [mem_filter] at ha
-    rw [update_idem, ← ha.2, update_eq_self]
 
 /-- The expected utility of player `i` when it plays the pure strategy `d` against the mixed
 profile `σ` of the other players. -/
