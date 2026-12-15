@@ -38,8 +38,8 @@ namespace Metric
 
 variable {X : Type*} {s t : Set X}
 
-/-- Two sets have extended diameters differing by at most twice their Hausdorff edistance. Neither
-boundedness nor nonemptiness is needed. -/
+/-- The extended diameter of `s` is at most that of `t` plus twice their Hausdorff edistance.
+Neither boundedness nor nonemptiness is needed. -/
 theorem ediam_le_ediam_add_two_mul_hausdorffEDist [PseudoEMetricSpace X] :
     ediam s ≤ ediam t + 2 * hausdorffEDist s t := by
   refine ENNReal.le_of_forall_pos_le_add fun ε hε hbtop ↦ ?_
@@ -75,24 +75,19 @@ theorem abs_diam_sub_diam_le_two_mul_hausdorffDist [PseudoMetricSpace X]
   have hfin : 2 * hausdorffEDist s t ≠ ∞ :=
     ENNReal.mul_ne_top ENNReal.ofNat_ne_top fin
   have hfin' : 2 * hausdorffEDist t s ≠ ∞ := by rwa [hausdorffEDist_comm]
-  have hst_top : ediam t = ∞ → ediam s = ∞ := by
-    intro ht
-    by_contra hs
-    have hne : ediam s + 2 * hausdorffEDist t s ≠ ∞ :=
-      ENNReal.add_ne_top.2 ⟨hs, hfin'⟩
-    exact hne (top_unique (ht ▸ hts))
-  have hts_top : ediam s = ∞ → ediam t = ∞ := by
-    intro hs
-    by_contra ht
-    have hne : ediam t + 2 * hausdorffEDist s t ≠ ∞ :=
-      ENNReal.add_ne_top.2 ⟨ht, hfin⟩
-    exact hne (top_unique (hs ▸ hst))
-  have hreal_st := ENNReal.toReal_le_add_of_top_imp_top hst hst_top (flip absurd hfin)
-  have hreal_ts := ENNReal.toReal_le_add_of_top_imp_top hts hts_top (flip absurd hfin')
+  have htop {a b : Set X} (h : ediam a ≤ ediam b + 2 * hausdorffEDist a b)
+      (hf : 2 * hausdorffEDist a b ≠ ∞) : ediam a = ∞ → ediam b = ∞ := by
+    intro ha
+    by_contra hb
+    have hne : ediam b + 2 * hausdorffEDist a b ≠ ∞ := ENNReal.add_ne_top.2 ⟨hb, hf⟩
+    exact hne (top_unique (ha ▸ h))
+  have hreal_st := ENNReal.toReal_le_add_of_top_imp_top hst (htop hts hfin') (flip absurd hfin)
+  have hreal_ts := ENNReal.toReal_le_add_of_top_imp_top hts (htop hst hfin) (flip absurd hfin')
   rw [ENNReal.toReal_mul] at hreal_st hreal_ts
   norm_num at hreal_st hreal_ts
   rw [hausdorffEDist_comm] at hreal_ts
   rw [abs_le]
-  constructor <;> simp only [diam, hausdorffDist] <;> linarith
+  constructor <;> simp only [Metric.diam.eq_def, Metric.hausdorffDist.eq_def] <;>
+    linarith
 
 end Metric
