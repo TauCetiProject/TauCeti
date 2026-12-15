@@ -11,9 +11,9 @@ import Mathlib.Analysis.Complex.Exponential
 /-!
 # The sequence `(1 - 1/n)ⁿ`
 
-The sequence `(1 - 1/n)ⁿ` increases in `n ≥ 1` (`TauCeti.monotoneOn_one_sub_one_div_pow`), is at
-most `e⁻¹` (`TauCeti.one_sub_one_div_pow_le_exp_neg_one`) and tends to `e⁻¹`
-(`TauCeti.tendsto_one_sub_one_div_pow`). The monotonicity step `(1 - 1/n)ⁿ ≤ (1 - 1/(n+1))ⁿ⁺¹`
+The sequence `(1 - 1/n)ⁿ` increases in `n ≥ 1` (`TauCeti.monotoneOn_one_sub_one_div_pow`) and
+tends to `e⁻¹` (`TauCeti.tendsto_one_sub_one_div_pow`); Mathlib's `Real.one_sub_div_pow_le_exp_neg`
+bounds it by `e⁻¹`. The monotonicity step `(1 - 1/n)ⁿ ≤ (1 - 1/(n+1))ⁿ⁺¹`
 follows from Bernoulli's inequality applied to the ratio `n² / (n² - 1)`.
 -/
 
@@ -65,17 +65,5 @@ theorem monotoneOn_one_sub_one_div_pow :
 theorem tendsto_one_sub_one_div_pow :
     Tendsto (fun n : ℕ ↦ (1 - 1 / (n : ℝ)) ^ n) atTop (𝓝 (Real.exp (-1))) :=
   (Real.tendsto_one_add_div_pow_exp (-1)).congr fun _ ↦ by rw [neg_div, ← sub_eq_add_neg]
-
-/-- For `n ≥ 1`, `(1 - 1/n)ⁿ ≤ e⁻¹`. -/
-theorem one_sub_one_div_pow_le_exp_neg_one {n : ℕ} (hn : n ≠ 0) :
-    (1 - 1 / (n : ℝ)) ^ n ≤ Real.exp (-1) := by
-  have hn' : (0 : ℝ) < n := by exact_mod_cast Nat.pos_of_ne_zero hn
-  have h0 : 0 ≤ 1 - 1 / (n : ℝ) := by
-    rw [sub_nonneg, div_le_one hn']
-    exact_mod_cast Nat.one_le_iff_ne_zero.2 hn
-  have hle : 1 - 1 / (n : ℝ) ≤ Real.exp (-(1 / n)) := by
-    linarith [Real.add_one_le_exp (-(1 / (n : ℝ)))]
-  calc (1 - 1 / (n : ℝ)) ^ n ≤ Real.exp (-(1 / n)) ^ n := by gcongr
-    _ = Real.exp (-1) := by rw [← Real.exp_natCast_mul]; field_simp
 
 end TauCeti

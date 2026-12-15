@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Statistics.Resampling.Bootstrap
+public import TauCeti.Statistics.Resampling.Bootstrap.Basic
 public import TauCeti.Probability.Cdf.KolmogorovDist
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 import TauCeti.Order.ConditionallyCompleteLattice.Finite
@@ -20,10 +20,11 @@ with probability `1 - (1 - 1/n)ⁿ` (`TauCeti.bootstrapKernel_iSup_eq`). This nu
 `n ≥ 1` to `1 - e⁻¹` (`TauCeti.monotoneOn_one_sub_one_div_pow`,
 `TauCeti.tendsto_one_sub_one_div_pow`). Consequently the bootstrap law of `b (X₍ₙ₎ - X*₍ₙ₎)` has
 an atom of mass at least `1 - (1 - 1/n)ⁿ` at `0`. By the jump bound of the Kolmogorov distance it
-is at distance at least `(1 - (1 - 1/n)ⁿ)/2 ≥ (1 - e⁻¹)/2` from every law with a continuous
-distribution function, so the bootstrap of the maximum is inconsistent. A sample with distinct
-values has a unique maximum (`TauCeti.existsUnique_eq_iSup_of_injective`), which is the almost
-sure situation for a continuous distribution function.
+is at distance at least `(1 - (1 - 1/n)ⁿ)/2 ≥ (1 - e⁻¹)/2` from every law whose distribution
+function is continuous at `0`, in particular from every law with a continuous distribution
+function, so the bootstrap of the maximum is inconsistent. A sample with distinct values has a
+unique maximum (`TauCeti.existsUnique_eq_iSup_of_injective`), which is the almost sure situation
+for a continuous distribution function.
 
 ## Main results
 
@@ -48,9 +49,9 @@ namespace TauCeti
 /-- **The bootstrap atom of the maximum** (Shao–Tu, (3.79)): if the maximum of `x : Fin n → ℝ`
 is attained at exactly one index, then the resample maximum equals the sample maximum with
 probability `1 - (1 - 1/n)ⁿ`, one minus the probability that this index is never drawn. -/
-theorem bootstrapKernel_iSup_eq (n : ℕ) (hn : n ≠ 0) (x : Fin n → ℝ)
-    (huniq : ∃! i, x i = ⨆ j, x j) :
+theorem bootstrapKernel_iSup_eq {n : ℕ} (x : Fin n → ℝ) (huniq : ∃! i, x i = ⨆ j, x j) :
     (bootstrapKernel n n x).real {y | ⨆ j, y j = ⨆ j, x j} = 1 - (1 - 1 / (n : ℝ)) ^ n := by
+  have hn : n ≠ 0 := fun h ↦ (h ▸ huniq.exists.choose).elim0
   have : NeZero n := ⟨hn⟩
   obtain ⟨i, hi0, hi⟩ := huniq
   have hiff (j : Fin n) : x j = ⨆ l, x l ↔ j = i := ⟨hi j, fun h ↦ h ▸ hi0⟩
@@ -74,10 +75,10 @@ theorem bootstrapKernel_iSup_eq (n : ℕ) (hn : n ≠ 0) (x : Fin n → ℝ)
 
 /-- **Inconsistency of the bootstrap of the maximum** (Shao–Tu, Example 3.9): if the maximum of
 the sample `x : Fin n → ℝ` is attained at exactly one index, then for every normalization `b`
-and every law `G` with a continuous distribution function, the bootstrap law of
+and every law `G` whose distribution function is continuous at `0`, the bootstrap law of
 `b (X₍ₙ₎ - X*₍ₙ₎)` is at Kolmogorov distance at least `(1 - (1 - 1/n)ⁿ)/2` from `G`. -/
 theorem le_kolmogorovDist_bootstrapLaw_max {n : ℕ} (x : Fin n → ℝ)
-    (huniq : ∃! i, x i = ⨆ j, x j) (b : ℝ) (G : Measure ℝ) (hG : Continuous (cdf G)) :
+    (huniq : ∃! i, x i = ⨆ j, x j) (b : ℝ) (G : Measure ℝ) (hG : ContinuousAt (cdf G) 0) :
     (1 - (1 - 1 / (n : ℝ)) ^ n) / 2 ≤
       kolmogorovDist (bootstrapLaw n n (fun x y ↦ b * ((⨆ j, x j) - ⨆ j, y j)) x) G := by
   have hn : n ≠ 0 := fun h ↦ (h ▸ huniq.exists.choose).elim0
@@ -87,24 +88,25 @@ theorem le_kolmogorovDist_bootstrapLaw_max {n : ℕ} (x : Fin n → ℝ)
       (bootstrapLaw n n (fun x y ↦ b * ((⨆ j, x j) - ⨆ j, y j)) x) := by
     rw [bootstrapLaw_def]
     exact (Measure.isProbabilityMeasure_map_iff hR).2 inferInstance
-  refine le_trans ?_ (measureReal_singleton_div_two_le_kolmogorovDist _ _ (x := 0) hG.continuousAt)
+  refine le_trans ?_ (measureReal_singleton_div_two_le_kolmogorovDist _ _ (x := 0) hG)
   gcongr
-  rw [← bootstrapKernel_iSup_eq n hn x huniq, bootstrapLaw_def,
+  rw [← bootstrapKernel_iSup_eq x huniq, bootstrapLaw_def,
     map_measureReal_apply_of_aemeasurable hR (measurableSet_singleton 0)]
   refine measureReal_mono fun y hy ↦ ?_
   simp only [Set.mem_ofPred_eq] at hy
   simp [hy]
 
 /-- At a sample with distinct values, for every `n ≥ 1`, every normalization `b` and every law `G`
-with a continuous distribution function, the bootstrap law of `b (X₍ₙ₎ - X*₍ₙ₎)` is at
+whose distribution function is continuous at `0`, the bootstrap law of `b (X₍ₙ₎ - X*₍ₙ₎)` is at
 Kolmogorov distance at least `(1 - e⁻¹)/2` from `G`. -/
 theorem le_kolmogorovDist_bootstrapLaw_max_of_injective {n : ℕ} (hn : n ≠ 0) (x : Fin n → ℝ)
-    (hx : Function.Injective x) (b : ℝ) (G : Measure ℝ) (hG : Continuous (cdf G)) :
+    (hx : Function.Injective x) (b : ℝ) (G : Measure ℝ) (hG : ContinuousAt (cdf G) 0) :
     (1 - Real.exp (-1)) / 2 ≤
       kolmogorovDist (bootstrapLaw n n (fun x y ↦ b * ((⨆ j, x j) - ⨆ j, y j)) x) G := by
   have : NeZero n := ⟨hn⟩
   refine le_trans ?_ (le_kolmogorovDist_bootstrapLaw_max x
     (existsUnique_eq_iSup_of_injective hx) b G hG)
-  linarith [one_sub_one_div_pow_le_exp_neg_one hn]
+  linarith [Real.one_sub_div_pow_le_exp_neg (n := n) (t := 1)
+    (by exact_mod_cast Nat.one_le_iff_ne_zero.2 hn)]
 
 end TauCeti
