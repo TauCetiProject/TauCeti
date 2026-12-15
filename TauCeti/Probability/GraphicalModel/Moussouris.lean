@@ -115,19 +115,6 @@ theorem filter_moussourisLaw_eq_one : univ.filter (fun x => moussourisLaw x = 1)
   revert x
   decide
 
-/-- To prove `A ⊥ B | S` for Moussouris' law, it suffices to treat the case of a vertex of `A` and
-a vertex of `B` outside `S`. -/
-private theorem condIndep_moussourisLaw_of_forall {A B S : Finset (Fin 4)}
-    (h : ∀ a ∈ A, a ∉ S → ∀ b ∈ B, b ∉ S → CondIndep moussourisLaw A B S) :
-    CondIndep moussourisLaw A B S := by
-  by_cases hA : A ⊆ S
-  · exact condIndep_of_subset hA
-  by_cases hB : B ⊆ S
-  · exact (condIndep_of_subset hB).symm
-  obtain ⟨a, ha, haS⟩ := not_subset.1 hA
-  obtain ⟨b, hb, hbS⟩ := not_subset.1 hB
-  exact h a ha haS b hb hbS
-
 /-- Given `x 1` and `x 3`, Moussouris' law is the product of a function of `x 0`, `x 1`, `x 3`
 and a function of `x 1`, `x 2`, `x 3`. -/
 private theorem condIndep_moussourisLaw_zero_two {A B S : Finset (Fin 4)}
@@ -162,7 +149,7 @@ private theorem condIndep_moussourisLaw_one_three {A B S : Finset (Fin 4)}
 `{0} ⊥ {2} | {1, 3}`. -/
 theorem condIndep_moussourisLaw_of_one_mem_of_three_mem {A B S : Finset (Fin 4)}
     (hAB : A ∩ B ⊆ S) (h1 : 1 ∈ S) (h3 : 3 ∈ S) : CondIndep moussourisLaw A B S := by
-  refine condIndep_moussourisLaw_of_forall fun a ha haS b hb hbS => ?_
+  refine condIndep_of_forall_notMem fun a ha haS b hb hbS => ?_
   have hBA : B ∩ A ⊆ S := by rwa [inter_comm]
   have hab : a ≠ b := fun hab => haS (hAB (mem_inter.2 ⟨ha, hab ▸ hb⟩))
   -- Both `a` and `b` lie in `{0, 2}`, and they are distinct.
@@ -177,7 +164,7 @@ theorem condIndep_moussourisLaw_of_one_mem_of_three_mem {A B S : Finset (Fin 4)}
 `{1} ⊥ {3} | {0, 2}`. -/
 theorem condIndep_moussourisLaw_of_zero_mem_of_two_mem {A B S : Finset (Fin 4)}
     (hAB : A ∩ B ⊆ S) (h0 : 0 ∈ S) (h2 : 2 ∈ S) : CondIndep moussourisLaw A B S := by
-  refine condIndep_moussourisLaw_of_forall fun a ha haS b hb hbS => ?_
+  refine condIndep_of_forall_notMem fun a ha haS b hb hbS => ?_
   have hBA : B ∩ A ⊆ S := by rwa [inter_comm]
   have hab : a ≠ b := fun hab => haS (hAB (mem_inter.2 ⟨ha, hab ▸ hb⟩))
   -- Both `a` and `b` lie in `{1, 3}`, and they are distinct.
@@ -191,7 +178,7 @@ theorem condIndep_moussourisLaw_of_zero_mem_of_two_mem {A B S : Finset (Fin 4)}
 /-- Moussouris' law is globally Markov for the four-cycle. -/
 theorem isGlobalMarkov_moussourisLaw :
     IsGlobalMarkov (SimpleGraph.cycleGraph 4) moussourisLaw := by
-  refine isGlobalMarkov_def.2 fun A B S hsep => condIndep_moussourisLaw_of_forall
+  refine isGlobalMarkov_def.2 fun A B S hsep => condIndep_of_forall_notMem
     fun a ha haS b hb hbS => ?_
   -- The two neighbours `a + 1` and `a + 3` of `a` lie in `S`.
   obtain ⟨-, h1, h3⟩ := hsep.eq_add_two_and_mem_of_cycleGraph_four (mem_coe.2 ha)
