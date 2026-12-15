@@ -124,16 +124,6 @@ theorem tendsto_sis {β γ : ℝ} (hβ : 0 < β) {i : ℝ → ℝ}
   · have hK : 1 - γ / β < 0 := sub_neg.2 ((one_lt_div hβ).2 hβγ)
     rw [max_eq_left hK.le]
     rw [sisField_eq_logisticField hβ.ne' hβγ.ne] at hi
-    -- For `t ≥ 0` the denominator `i 0 (1 - e) + (1 - γ / β) e` with `e ≥ 1` is negative.
-    have hD : ∀ t ∈ Ici (0 : ℝ), i 0 + (1 - γ / β - i 0) * Real.exp (-((β - γ) * t)) ≠ 0 := by
-      intro t ht
-      have he : 1 ≤ Real.exp (-((β - γ) * t)) := Real.one_le_exp
-        (neg_nonneg.2 (mul_nonpos_of_nonpos_of_nonneg (sub_nonpos.2 hβγ.le) (mem_Ici.1 ht)))
-      have h1 := mul_nonneg h0.le (sub_nonneg.2 he)
-      have h2 := mul_neg_of_neg_of_pos hK (one_pos.trans_le he)
-      exact (by nlinarith : i 0 + (1 - γ / β - i 0) * Real.exp (-((β - γ) * t)) < 0).ne
-    have h := (isIntegralCurveOn_logisticField_iff_of_denom_ne_zero hD).1 hi
-    exact (tendsto_logisticSolution_atTop_zero_of_neg (sub_neg.2 hβγ) (hK.trans h0).ne).congr'
-      (eventually_ge_atTop 0 |>.mono fun _ ht ↦ (h ht).symm)
+    exact tendsto_atTop_zero_of_isIntegralCurveOn_logisticField (sub_neg.2 hβγ) hK hi h0.le
 
 end TauCeti
