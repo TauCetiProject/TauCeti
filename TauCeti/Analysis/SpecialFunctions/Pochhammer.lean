@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.Normed.Ring.Basic
 public import Mathlib.RingTheory.Polynomial.Pochhammer
 
+import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Data.Nat.Choose.Bounds
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
@@ -20,7 +21,8 @@ import Mathlib.Tactic.Ring
 This file complements `Mathlib.Analysis.SpecialFunctions.Pochhammer` with norm bounds for the
 evaluated ascending Pochhammer polynomial `(ascPochhammer R n).eval x = x (x + 1) ⋯ (x + n - 1)`
 in a seminormed ring satisfying `‖(1 : R)‖ = 1`. It also bounds the two endpoint factors on a
-complex vertical line by the evaluated ascending Pochhammer polynomial.
+complex vertical line by the evaluated ascending Pochhammer polynomial, and shows that the rising
+factorial `(x + n)ₖ` is asymptotic to `nᵏ` as `n → ∞`.
 
 ## Main results
 
@@ -41,6 +43,8 @@ complex vertical line by the evaluated ascending Pochhammer polynomial.
   `a (n + 1)! ≤ (ascPochhammer ℝ (n + 1)).eval a`.
 * `TauCeti.mul_factorial_le_norm_ascPochhammer_eval`: the same lower bound for the norm after
   mapping to a normed real algebra with `‖1‖ = 1`.
+* `TauCeti.tendsto_ascPochhammer_eval_add_natCast_div_pow`: over `ℝ`, `ℂ` or any topological
+  field of characteristic zero with continuous `ℚ≥0`-action, `(x + n)ₖ / nᵏ → 1` as `n → ∞`.
 
 The two norm lower bounds and their real-valued prerequisite are adapted from the Pochhammer
 bounds in the lean-DLMF project (<https://github.com/bjbraams/lean-DLMF>), file
@@ -169,5 +173,25 @@ theorem mul_factorial_le_norm_ascPochhammer_eval {R : Type*} [SeminormedRing R]
   rw [ascPochhammer_eval₂ (algebraMap ℝ R), Polynomial.eval₂_at_apply, norm_algebraMap',
     Real.norm_eq_abs, abs_of_nonneg (ascPochhammer_pos _ _ (zero_lt_one.trans_le ha)).le]
   exact mul_factorial_le_ascPochhammer_eval ha n
+
+open Filter Topology in
+/-- In a topological field of characteristic zero in which `1 / n → 0` (such as `ℝ` or `ℂ`), the
+rising factorial `(x + n)ₖ = (x + n) (x + n + 1) ⋯ (x + n + k - 1)` is asymptotic to `nᵏ`:
+`(x + n)ₖ / nᵏ → 1` as `n → ∞`, for every fixed `x` and `k`. -/
+theorem tendsto_ascPochhammer_eval_add_natCast_div_pow {𝕜 : Type*} [Field 𝕜] [CharZero 𝕜]
+    [TopologicalSpace 𝕜] [IsTopologicalSemiring 𝕜] [ContinuousSMul ℚ≥0 𝕜] (x : 𝕜) (k : ℕ) :
+    Tendsto (fun n : ℕ ↦ (ascPochhammer 𝕜 k).eval (x + n) / (n : 𝕜) ^ k) atTop (𝓝 1) := by
+  induction k with
+  | zero => simpa using tendsto_const_nhds
+  | succ k ih =>
+    -- `(x + n)ₖ₊₁ / nᵏ⁺¹ = ((x + n)ₖ / nᵏ) (1 + (x + k) / n)`
+    have h := ((tendsto_inv_atTop_nhds_zero_nat (𝕜 := 𝕜)).const_mul (x + k)).const_add 1
+    rw [mul_zero, add_zero] at h
+    refine (mul_one (1 : 𝕜) ▸ ih.mul h).congr' ?_
+    filter_upwards [eventually_ne_atTop 0] with n hn
+    have hn' : (n : 𝕜) ≠ 0 := Nat.cast_ne_zero.2 hn
+    rw [ascPochhammer_succ_eval, pow_succ]
+    field_simp
+    ring
 
 end TauCeti

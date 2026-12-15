@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.DSlope
-public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
+public import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 public import Mathlib.LinearAlgebra.Lagrange
 import TauCeti.LinearAlgebra.Lagrange
 
@@ -34,6 +34,11 @@ difference of `f` is `f' 0`, and the nodal weights vanish.
 
 ## Main results
 
+* `TauCeti.dividedDifference_eq_iteratedDeriv_of_forall_eq`: on a single repeated node `c`, the
+  divided difference is `f⁽ⁿ⁾(c) / n!`.
+* `TauCeti.dividedDifference_const`, `TauCeti.dividedDifference_add`,
+  `TauCeti.dividedDifference_const_mul`: the divided difference is linear in the function, for
+  functions that are `n` times continuously differentiable at the nodes.
 * `TauCeti.dividedDifference_one`: with two nodes, the divided difference is `dslope`.
 * `TauCeti.dividedDifference_eq_sum_nodalWeight`: the explicit formula on distinct nodes.
 * `TauCeti.dividedDifference_eq_coeff_interpolate`: on distinct nodes, the divided difference is
@@ -108,6 +113,59 @@ theorem dividedDifference_succ_of_ne {n : ℕ} {x : Fin (n + 2) → 𝕜}
       (dividedDifference f n (Fin.tail x) - dividedDifference f n (Fin.init x)) /
         (x (Fin.last (n + 1)) - x 0) := by
   simp only [dividedDifference_succ, h, ↓reduceIte]
+
+/-- On a single repeated node `c` the divided difference is the normalized derivative
+`f⁽ⁿ⁾(c) / n!`. -/
+theorem dividedDifference_eq_iteratedDeriv_of_forall_eq {n : ℕ} {x : Fin (n + 1) → 𝕜} {c : 𝕜}
+    (h : ∀ i, x i = c) : dividedDifference f n x = iteratedDeriv n f c / n.factorial := by
+  cases n with
+  | zero => simp [h]
+  | succ n => rw [dividedDifference_succ_of_eq f (by rw [h, h]), h]
+
+/-- The divided difference of a constant function is the constant on one node and `0` on more
+nodes. -/
+@[simp]
+theorem dividedDifference_const (c : 𝕜) (n : ℕ) (x : Fin (n + 1) → 𝕜) :
+    dividedDifference (fun _ ↦ c) n x = if n = 0 then c else 0 := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    by_cases h : x 0 = x (Fin.last (n + 1))
+    · simp [dividedDifference_succ_of_eq _ h, iteratedDeriv_const]
+    · simp [dividedDifference_succ_of_ne _ h, ih]
+
+/-- The divided difference is additive in the function, provided both functions are `n` times
+continuously differentiable at the nodes. The differentiability matters only at repeated nodes,
+where the divided difference is a derivative. -/
+theorem dividedDifference_add {g : 𝕜 → 𝕜} {n : ℕ} {x : Fin (n + 1) → 𝕜}
+    (hf : ∀ i, ContDiffAt 𝕜 n f (x i)) (hg : ∀ i, ContDiffAt 𝕜 n g (x i)) :
+    dividedDifference (fun y ↦ f y + g y) n x =
+      dividedDifference f n x + dividedDifference g n x := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    have hle : ((n : ℕ) : WithTop ℕ∞) ≤ ((n + 1 : ℕ) : WithTop ℕ∞) := by exact_mod_cast n.le_succ
+    by_cases h : x 0 = x (Fin.last (n + 1))
+    · rw [dividedDifference_succ_of_eq _ h, dividedDifference_succ_of_eq _ h,
+        dividedDifference_succ_of_eq _ h, iteratedDeriv_fun_add (hf 0) (hg 0), add_div]
+    · rw [dividedDifference_succ_of_ne _ h, dividedDifference_succ_of_ne _ h,
+        dividedDifference_succ_of_ne _ h,
+        ih (x := Fin.tail x) (fun i ↦ (hf _).of_le hle) (fun i ↦ (hg _).of_le hle),
+        ih (x := Fin.init x) (fun i ↦ (hf _).of_le hle) (fun i ↦ (hg _).of_le hle)]
+      ring
+
+/-- The divided difference commutes with multiplication of the function by a constant. -/
+@[simp]
+theorem dividedDifference_const_mul (c : 𝕜) (n : ℕ) (x : Fin (n + 1) → 𝕜) :
+    dividedDifference (fun y ↦ c * f y) n x = c * dividedDifference f n x := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    by_cases h : x 0 = x (Fin.last (n + 1))
+    · rw [dividedDifference_succ_of_eq _ h, dividedDifference_succ_of_eq _ h,
+        iteratedDeriv_const_mul_field, mul_div_assoc]
+    · rw [dividedDifference_succ_of_ne _ h, dividedDifference_succ_of_ne _ h, ih, ih]
+      ring
 
 /-- The divided difference on two nodes is Mathlib's `dslope`: the slope for distinct nodes and
 the derivative for equal ones. -/
