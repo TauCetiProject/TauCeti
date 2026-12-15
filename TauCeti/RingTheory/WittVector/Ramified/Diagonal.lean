@@ -148,7 +148,7 @@ theorem coeff_zero_diagonal (x : W A) : (diagonal x).coeff 0 = x := by
 
 /-- The first coordinate of `Δ x` is the divided difference `(F x - x ^ q) / π`, expressed without
 division by `π`. -/
-theorem algebraMap_mul_coeff_one_diagonal (x : W A) :
+theorem mul_coeff_one_diagonal (x : W A) :
     algebraMap O (W A) π * (diagonal x).coeff 1 = frobenius x - x ^ q := by
   have h := ghostComponent_diagonal (π := π) 1 x
   rw [ghostComponent_apply, ramifiedGhost_one, coeff_zero_diagonal, pow_one] at h
