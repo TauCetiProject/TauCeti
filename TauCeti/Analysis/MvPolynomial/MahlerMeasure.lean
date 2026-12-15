@@ -6,12 +6,12 @@ Authors: Bastiaan J Braams
 module
 
 public import Mathlib.Analysis.Polynomial.MahlerMeasure
-public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 public import Mathlib.MeasureTheory.Integral.Prod
 public import Mathlib.MeasureTheory.Integral.TorusIntegral
 public import Mathlib.Topology.Algebra.MvPolynomial
 import TauCeti.Algebra.MvPolynomial.Equiv
 import TauCeti.Analysis.Polynomial.MahlerMeasure.Circle
+import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
 
@@ -116,9 +116,8 @@ theorem torusPoint_update_add_intCast [DecidableEq σ] (t : σ → ℝ) (i : σ)
     torusPoint (Function.update t i (t i + k)) = torusPoint t := by
   funext j
   rcases eq_or_ne j i with rfl | hj
-  · rw [torusPoint_apply, torusPoint_apply, Function.update_self, Complex.ofReal_add, mul_add,
-      Complex.exp_add, Complex.ofReal_intCast, mul_comm _ (k : ℂ), Complex.exp_int_mul_two_pi_mul_I,
-      mul_one]
+  · rw [torusPoint_apply, torusPoint_apply, Function.update_self, Complex.ofReal_add,
+      Complex.ofReal_intCast, Complex.exp_two_pi_mul_I_mul_add_intCast]
   · rw [torusPoint_apply, torusPoint_apply, Function.update_of_ne hj]
 
 /-- The torus point has period `1` in each angle. -/
@@ -130,19 +129,15 @@ theorem torusPoint_update_add_one [DecidableEq σ] (t : σ → ℝ) (i : σ) :
 powers `kⱼ`. -/
 theorem torusPoint_natCast_mul_apply (k : σ → ℕ) (t : σ → ℝ) (i : σ) :
     torusPoint (fun j ↦ k j * t j) i = torusPoint t i ^ k i := by
-  rw [torusPoint_apply, torusPoint_apply, ← Complex.exp_natCast_mul]
-  congr 1
+  rw [torusPoint_apply, torusPoint_apply, Complex.exp_two_pi_mul_I_mul_pow]
   push_cast
-  ring
+  ring_nf
 
 /-- Every coordinate of `torusPoint t` lies on the unit circle. -/
 @[simp]
 theorem norm_torusPoint_apply (t : σ → ℝ) (i : σ) : ‖torusPoint t i‖ = 1 := by
-  have h : (2 * Real.pi * Complex.I * t i : ℂ) = ((2 * Real.pi * t i : ℝ) : ℂ) * Complex.I := by
-    push_cast
-    ring
-  rw [torusPoint_apply, h]
-  exact Complex.norm_exp_ofReal_mul_I _
+  rw [torusPoint_apply]
+  exact Complex.norm_exp_two_pi_mul_I_mul_ofReal (t i)
 
 /-- The torus point depends continuously on `t`. -/
 theorem continuous_torusPoint : Continuous (torusPoint : (σ → ℝ) → σ → ℂ) :=
