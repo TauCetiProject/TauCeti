@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.Module.ZLattice.Haar
 public import TauCeti.MeasureTheory.Measure.Haar.Prod.Splitting
 import TauCeti.Algebra.Module.ZLattice.Basic
+import TauCeti.LinearAlgebra.Determinant.Basic
+import TauCeti.LinearAlgebra.Matrix.ToLin
 
 /-!
 # Covolumes and the determinant of a splitting
@@ -71,19 +73,15 @@ theorem addHaarSplittingCoeff_eq_abs_det_mul_div (μ : Measure E) (ν : Measure 
           (covolume (span ℤ (Set.range b)) ν * covolume (span ℤ (Set.range c)) ρ) := by
   extract_lets
   by_cases h : IsCompl p q
-  · let d := (b.prod c).map (p.prodEquivOfIsCompl q h)
-    have hd : a.toMatrix d = LinearMap.toMatrix (b.prod c) a (p.subtype.coprod q.subtype) := by
-      ext
-      simp [d, Basis.toMatrix_apply, LinearMap.toMatrix_apply]
-    rw [eq_div_iff (mul_ne_zero (covolume_ne_zero _ ν) (covolume_ne_zero _ ρ)),
+  · rw [eq_div_iff (mul_ne_zero (covolume_ne_zero _ ν) (covolume_ne_zero _ ρ)),
       ← covolume_span_prodEquivOfIsCompl μ ν ρ h b c,
-      covolume_span_eq_abs_det_mul a d μ, Basis.det_apply, hd]
+      covolume_span_eq_abs_det_mul a _ μ, Basis.det_map_eq_det_toMatrix, coe_prodEquivOfIsCompl]
   · have hz := (p.addHaarSplittingCoeff_eq_zero_iff q μ ν ρ).mpr h
     have hdet : (LinearMap.toMatrix (b.prod c) a (p.subtype.coprod q.subtype)).det = 0 := by
       by_contra hn
       apply (p.addHaarSplittingCoeff_ne_zero_iff_bijective q μ ν ρ).mpr _ hz
-      rw [← LinearEquiv.coe_ofIsUnitDet (isUnit_iff_ne_zero.mpr hn)]
-      exact (LinearEquiv.ofIsUnitDet _).bijective
+      exact (LinearMap.isUnit_det_toMatrix_iff_bijective (b.prod c) a _).mp
+        (isUnit_iff_ne_zero.mpr hn)
     simp [hz, hdet]
 
 /-- With the Haar measures normalized by the bases, the coefficient is precisely the

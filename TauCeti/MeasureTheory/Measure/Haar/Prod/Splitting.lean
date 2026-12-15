@@ -119,9 +119,8 @@ theorem addHaarSplittingCoeff_comm :
         (ρ.prod ν).map (q.prodEquivOfIsCompl p h.symm) := by
       rw [← Measure.prod_swap (μ := ρ) (ν := ν),
         Measure.map_map (p.measurableEmbedding_prodEquivOfIsCompl q h).measurable measurable_swap]
-      congr 1
-      ext x
-      simp [add_comm]
+      exact congrArg (fun e : (q × p) ≃ₗ[ℝ] E ↦ (ρ.prod ν).map e)
+        (p.prodComm_trans_prodEquivOfIsCompl q h)
     rw [hswap]
     exact q.eq_addHaarSplittingCoeff_smul_map p μ ρ ν h.symm
   · simp [h, mt IsCompl.symm h]

@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Algebra.Module.ZLattice.Covolume
 public import Mathlib.MeasureTheory.Measure.Haar.Unique
+import TauCeti.Algebra.Module.ZLattice.Basic
+import TauCeti.Analysis.Convex.Measure
 
 /-!
 # Basis Haar measures and lattice covolumes
@@ -67,22 +69,15 @@ theorem covolume_span_eq_abs_det_mul [DecidableEq ι] (c : Basis ι ℝ E) (μ :
     refine (congrArg ENNReal.toReal hvol).trans ?_
     by_contra h
     have : NeZero μ := ⟨by rintro rfl; simp at h⟩
-    -- The centre of the half-open parallelepiped is an interior point.
-    have hi : (interior (fundamentalDomain a)).Nonempty := by
-      refine ⟨a.equivFun.symm (fun _ ↦ 1 / 2), mem_interior_iff_mem_nhds.mpr ?_⟩
-      simp only [← Filter.eventually_mem_set, mem_fundamentalDomain, Filter.eventually_all,
-        ← Basis.equivFun_apply]
-      intro i
-      apply ((continuous_apply i).comp (continuous_equivFun_basis a)).continuousAt
-      rw [Function.comp_apply, LinearEquiv.apply_symm_apply]
-      exact Ico_mem_nhds (by norm_num) (by norm_num)
+    have hi := ((convex_fundamentalDomain a).addHaar_pos_iff_interior_nonempty
+      (μ := a.addHaar)).mp (pos_iff_ne_zero.mpr (measure_fundamentalDomain_ne_zero a))
     have : IsFiniteMeasureOnCompacts μ := ⟨fun _ hK ↦
       measure_lt_top_of_isCompact_of_isAddLeftInvariant' hi (ENNReal.toReal_ne_zero.mp h).2 hK⟩
     exact hμ .mk
   rw [hz, hz, mul_zero]
 
-/-- Measuring the integer span of a second basis in the first basis Haar measure gives
-the absolute determinant of the change of basis. -/
+/-- The covolume of the integer span of `c` with respect to the Haar measure of `b`
+is the absolute determinant of the change of basis. -/
 theorem covolume_span_addHaar_eq_abs_det [DecidableEq ι] (c : Basis ι ℝ E) :
     covolume (span ℤ (Set.range c)) b.addHaar = |b.det c| := by
   simpa using covolume_span_eq_abs_det_mul b c b.addHaar
