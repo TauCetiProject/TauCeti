@@ -93,17 +93,16 @@ theorem applySteps_cons_delete : applySteps F (.delete C :: π) = applySteps (F.
 theorem applySteps_append (F : CNF V) (π₁ π₂ : List (ProofStep V)) :
     applySteps F (π₁ ++ π₂) = applySteps (applySteps F π₁) π₂ := by
   induction π₁ generalizing F with
-  | nil => rfl
-  | cons s π ih => cases s <;> exact ih _
+  | nil => rw [List.nil_append, applySteps_nil]
+  | cons s π ih =>
+    cases s <;> simp only [List.cons_append, applySteps_cons_add, applySteps_cons_delete, ih]
 
 /-- A list of `add` steps adds its clauses to the formula. -/
 theorem applySteps_map_add (F : CNF V) (L : List (Clause V)) :
     applySteps F (L.map .add) = F ∪ L.toFinset := by
   induction L generalizing F with
-  | nil => rw [List.map_nil, applySteps_nil, List.toFinset_nil, Finset.union_empty]
-  | cons D L ih =>
-    rw [List.map_cons, applySteps_cons_add, ih, List.toFinset_cons, Finset.insert_union,
-      Finset.union_insert]
+  | nil => simp
+  | cons D L ih => simp [ih, Finset.insert_union]
 
 /-- The empty list is a DRAT proof. -/
 @[simp]
@@ -142,10 +141,10 @@ theorem isDRATProof_map_add {L : List (Clause V)}
     (h : ∀ L₁ C L₂, L = L₁ ++ C :: L₂ → IsRUP (applySteps F (L₁.map .add) : Set (Clause V)) C) :
     IsDRATProof F (L.map .add) := by
   induction L generalizing F with
-  | nil => exact isDRATProof_nil F
+  | nil => simp
   | cons D L ih =>
     refine isDRATProof_cons_add.2 ⟨.inl (h [] D L rfl), ih fun L₁ C L₂ hL ↦ ?_⟩
-    exact h (D :: L₁) C L₂ (by rw [hL, List.cons_append])
+    simpa using h (D :: L₁) C L₂ (by rw [hL, List.cons_append])
 
 /-- **Soundness of DRAT.** A DRAT proof from a satisfiable formula leads to a satisfiable
 formula. -/
@@ -153,7 +152,7 @@ theorem satisfiable_applySteps {F : CNF V} {π : List (ProofStep V)} (h : IsDRAT
     (hF : Satisfiable (F : Set (Clause V))) :
     Satisfiable (applySteps F π : Set (Clause V)) := by
   induction π generalizing F with
-  | nil => exact hF
+  | nil => rwa [applySteps_nil]
   | cons s π ih =>
     cases s with
     | add D =>
@@ -183,9 +182,8 @@ theorem IsDerivation.isRUP_reverse {S : Set (Clause V)} {L : List (Clause V)}
       IsRUP (applySteps F (L₁.map .add) : Set (Clause V)) C := by
   have hmem : ∀ {L : List (Clause V)} {D}, D ∈ F ∨ D ∈ L →
       D ∈ (applySteps F (L.reverse.map .add) : Set (Clause V)) := fun hD ↦ by
-    rw [Finset.mem_coe, applySteps_map_add, Finset.mem_union, List.mem_toFinset,
-      List.mem_reverse]
-    exact hD
+    rw [Finset.mem_coe, applySteps_map_add]
+    simpa using hD
   have step : ∀ {L : List (Clause V)} {D},
       (∀ L₁ C L₂, L.reverse = L₁ ++ C :: L₂ →
         IsRUP (applySteps F (L₁.map .add) : Set (Clause V)) C) →
@@ -241,6 +239,22 @@ example : IsDRATProof ({{(0, true), (1, true)}} : CNF (Fin 2)) [.add {(0, false)
     simp only [Finset.mem_insert, Finset.mem_singleton] at hl
     rcases hl with rfl | rfl <;> simp at hτ
 
+/-- The erasure of `{x, y}` from `{{x, y}, {¬x, y}, {x, ¬y}, {¬x, ¬y}}` leaves a satisfiable
+formula: the assignment with `x` and `y` false is a model. Here `x` is `0` and `y` is `1`. -/
+example :
+    let F : CNF (Fin 2) := {{(0, true), (1, true)}, {(0, false), (1, true)},
+      {(0, true), (1, false)}, {(0, false), (1, false)}}
+    Satisfiable (applySteps F [.delete {(0, true), (1, true)}] : Set (Clause (Fin 2))) := by
+  refine Models.satisfiable (τ := fun _ ↦ false) (models_iff.2 fun C hC ↦ ?_)
+  rw [Finset.mem_coe, applySteps_cons_delete, applySteps_nil, Finset.mem_erase] at hC
+  obtain ⟨hne, hC⟩ := hC
+  simp only [Finset.mem_insert, Finset.mem_singleton] at hC
+  rcases hC with rfl | rfl | rfl | rfl
+  · exact absurd rfl hne
+  · exact satisfies_of_mem (l := (0, false)) (by simp) rfl
+  · exact satisfies_of_mem (l := (1, false)) (by simp) rfl
+  · exact satisfies_of_mem (l := (0, false)) (by simp) rfl
+
 /-- The list `[add {y}, add ∅]` refutes `{{x, y}, {¬x, y}, {x, ¬y}, {¬x, ¬y}}` with two RUP steps.
 Here `x` is the variable `0` and `y` is the variable `1`. -/
 example :
@@ -253,10 +267,12 @@ example :
     have hx := hu.unit (.of_mem hp) (by cases b <;> decide)
     have hnx := hu.unit (.of_mem hn) (by cases b <;> decide)
     rw [Std.Sat.Literal.negate_mk] at hx hnx
-    rw [show ({(0, true), (1, !b)} : Clause (Fin 2)).erase (1, !b) = {(0, true)} by
-      cases b <;> decide] at hx
-    rw [show ({(0, false), (1, !b)} : Clause (Fin 2)).erase (1, !b) = {(0, false)} by
-      cases b <;> decide] at hnx
+    have hp : ({(0, true), (1, !b)} : Clause (Fin 2)).erase (1, !b) = {(0, true)} := by
+      cases b <;> decide
+    have hn : ({(0, false), (1, !b)} : Clause (Fin 2)).erase (1, !b) = {(0, false)} := by
+      cases b <;> decide
+    rw [hp] at hx
+    rw [hn] at hnx
     simpa using hx.unit hnx (by decide)
   refine ⟨isDRATProof_cons_add.2 ⟨.inl ?_, isDRATProof_cons_add.2 ⟨.inl ?_, trivial⟩⟩, by simp⟩
   · refine (isRUP_def _ _).2 (key _ false (.of_mem (.inr ⟨(1, true), by simp, rfl⟩)) ?_ ?_) <;>
