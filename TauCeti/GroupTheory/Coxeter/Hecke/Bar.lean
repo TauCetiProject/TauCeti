@@ -90,7 +90,7 @@ variable (σ : R →+* R)
 
 /-- The algebra structure on the Hecke algebra in which a scalar `r` acts as `σ r`. -/
 private noncomputable abbrev barAlgebra : Algebra R (M.HeckeAlgebra c) :=
-  ((algebraMap R (M.HeckeAlgebra c)).comp σ).toAlgebra' fun r x ↦ Algebra.commutes (σ r) x
+  Algebra.compHom (M.HeckeAlgebra c) σ
 
 variable {σ} (hc : σ c = -c)
 
@@ -100,15 +100,16 @@ private noncomputable def barAlgHom :
   @lift B M R _ c (M.HeckeAlgebra c) _ (barAlgebra σ)
     (fun i ↦ ((unitT M c i)⁻¹ : (M.HeckeAlgebra c)ˣ).val)
     (fun i ↦ by
-      rw [RingHom.smul_toAlgebra', RingHom.comp_apply, hc]
+      rw [Algebra.compHom_smul_def, hc, Algebra.smul_def]
       exact inv_unitT_mul_self i)
     prod_map_inv_unitT_braidWord
 
 variable (σ) in
-/-- **The bar involution** of the Hecke algebra `M.HeckeAlgebra c`, for a ring endomorphism `σ`
+/-- **The bar map** of the Hecke algebra `M.HeckeAlgebra c`, for a ring endomorphism `σ`
 of the scalars with `σ c = -c`: the `σ`-semilinear ring endomorphism sending each generator
-`T i` to its inverse `T i - c`. Over `ℤ[v, v⁻¹]` with `c = v - v⁻¹` and `σ v = v⁻¹` it is the
-bar involution of Kazhdan and Lusztig. -/
+`T i` to its inverse `T i - c`. It is an involution when `σ` is (`bar_bar`). Over
+`ℤ[v, v⁻¹]` with `c = v - v⁻¹` and `σ v = v⁻¹` it is the bar involution of Kazhdan and
+Lusztig. -/
 noncomputable def bar : M.HeckeAlgebra c →+* M.HeckeAlgebra c :=
   @AlgHom.toRingHom _ _ _ _ _ _ _ (barAlgebra σ) (barAlgHom hc)
 

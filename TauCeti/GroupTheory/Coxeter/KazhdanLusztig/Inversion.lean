@@ -8,6 +8,7 @@ module
 public import TauCeti.GroupTheory.Coxeter.KazhdanLusztig.Reciprocity
 public import TauCeti.GroupTheory.Coxeter.Hecke.Bar
 public import Mathlib.Combinatorics.Enumerative.IncidenceAlgebra
+public import TauCeti.Algebra.Polynomial.Laurent.Basic
 import TauCeti.Algebra.Polynomial.Laurent.Polynomial
 
 /-!
@@ -49,15 +50,6 @@ function of Bruhat order is `μ(u, v) = (-1) ^ (ℓ(v) - ℓ(u))` (`CoxeterSyste
 public section
 
 open Polynomial
-
-namespace LaurentPolynomial
-
-/-- The inversion `T n ↦ T (-n)` negates the normalized Hecke parameter `v - v⁻¹`. -/
-theorem invert_T_one_sub_T_neg_one {R : Type*} [CommRing R] :
-    (invert (R := R) : R[T;T⁻¹] →+* R[T;T⁻¹]) (T 1 - T (-1)) = -(T 1 - T (-1)) := by
-  simp
-
-end LaurentPolynomial
 
 namespace CoxeterSystem
 
