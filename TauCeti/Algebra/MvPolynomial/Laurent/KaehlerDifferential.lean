@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Kaehler.Basic
 public import TauCeti.Algebra.MvPolynomial.Laurent.EulerDerivation
+public import TauCeti.RingTheory.Derivation.LogDeriv
 public import TauCeti.RingTheory.KoszulComplex.ExteriorAlgebra
 
 import TauCeti.RingTheory.Derivation.Pi
@@ -19,12 +20,13 @@ torus `T = G_m^K`, are units, so they have logarithmic differentials
 `dlog x_i = x_i⁻¹ dx_i ∈ Ω[L⁄R]` (`TauCeti.LaurentRing.dlog`). A derivation `δ` of `L` is
 determined by its values on the variables: on a monomial it is
 `δ(x^m) = x^m ∑_i m_i x_i⁻¹ δ(x_i)` (`TauCeti.LaurentRing.derivation_single`), because
-`m ↦ x^{-m} δ(x^m)` is additive in the exponent. For the universal derivation this says
-`d(x^m) = x^m ∑_i m_i dlog x_i`, and the module of Kähler differentials `Ω[L⁄R]` is free on the
-`dlog x_i` (`TauCeti.LaurentRing.dlogBasis`), the coordinates of `d f` being the Euler derivatives
-`θ_i f = x_i ∂f/∂x_i`: `d f = ∑_i θ_i(f) dlog x_i`
-(`TauCeti.LaurentRing.D_eq_sum_eulerDerivation_smul_dlog`). This is the polynomial-ring statement
-`KaehlerDifferential.mvPolynomialBasis` with `dx_i` replaced by `dlog x_i`.
+the logarithmic derivative `u ↦ u⁻¹ δ(u)` of units (`Derivation.logDeriv`) is additive. For the
+universal derivation this says `d(x^m) = x^m ∑_i m_i dlog x_i`, and the module of Kähler
+differentials `Ω[L⁄R]` is free on the `dlog x_i` (`TauCeti.LaurentRing.dlogBasis`), the
+coordinates of `d f` being the Euler derivatives `θ_i f = x_i ∂f/∂x_i`:
+`d f = ∑_i θ_i(f) dlog x_i` (`TauCeti.LaurentRing.D_eq_sum_eulerDerivation_smul_dlog`). This is
+the polynomial-ring statement `KaehlerDifferential.mvPolynomialBasis` with `dx_i` replaced by
+`dlog x_i`.
 
 Consequently, for finitely many variables, the exterior algebra of `Ω[L⁄R]` over `L`, the
 algebraic differential forms on `T`, has the basis
@@ -79,46 +81,19 @@ section Derivation
 variable [CommSemiring R] {M : Type*} [AddCommGroup M] [Module (LaurentRing R K) M] [Module R M]
   [IsScalarTower R (LaurentRing R K) M]
 
-/-- The logarithmic derivative `m ↦ x^{-m} δ(x^m)` of the monomials along a derivation `δ`, an
-additive map on the exponents. -/
-private noncomputable def logDerivMonomial (δ : Derivation R (LaurentRing R K) M) :
-    (K →₀ ℤ) →+ M where
-  toFun m := (single (-m) 1 : LaurentRing R K) • δ (single m 1)
-  map_zero' := by
-    rw [← one_def, Derivation.map_one_eq_zero, smul_zero]
-  map_add' m m' := by
-    have h : (single (m + m') 1 : LaurentRing R K) = single m 1 * single m' 1 := by
-      rw [single_mul_single, one_mul]
-    have h₁ : -(m + m') + m = -m' := by abel
-    have h₂ : -(m + m') + m' = -m := by abel
-    rw [h, Derivation.leibniz, smul_add, smul_smul, smul_smul, single_mul_single,
-      single_mul_single, one_mul, h₁, h₂, add_comm]
-
-omit [IsScalarTower R (LaurentRing R K) M] in
-private theorem logDerivMonomial_eq_sum (δ : Derivation R (LaurentRing R K) M) (m : K →₀ ℤ) :
-    logDerivMonomial δ m =
-      m.sum fun i k ↦ k • ((((unitX i)⁻¹ : (LaurentRing R K)ˣ) : LaurentRing R K) • δ (X i)) := by
-  -- Both sides are additive in `m`, so it suffices to compare them on the basis vectors.
-  let G : (K →₀ ℤ) →+ M := Finsupp.liftAddHom fun i ↦
-    zmultiplesHom M ((((unitX i)⁻¹ : (LaurentRing R K)ˣ) : LaurentRing R K) • δ (X i))
-  have hG : logDerivMonomial δ = G := by
-    refine Finsupp.addHom_ext' fun i ↦ AddMonoidHom.ext_int ?_
-    simp [G, logDerivMonomial, X_def, Finsupp.single_neg]
-  rw [hG, Finsupp.liftAddHom_apply]
-  exact Finsupp.sum_congr fun i _ ↦ zmultiplesHom_apply _ _ _
-
 /-- **A derivation on a monomial.** For a derivation `δ` of the Laurent ring,
 `δ(r x^m) = r x^m ∑_i m_i x_i⁻¹ δ(x_i)`. -/
 theorem derivation_single (δ : Derivation R (LaurentRing R K) M) (m : K →₀ ℤ) (r : R) :
     δ (single m r) =
       single m r • m.sum fun i k ↦
         k • ((((unitX i)⁻¹ : (LaurentRing R K)ˣ) : LaurentRing R K) • δ (X i)) := by
-  have h : (single m r : LaurentRing R K) = r • single m 1 := by rw [smul_single', mul_one]
-  have h₁ : (single m 1 : LaurentRing R K) * single (-m) 1 = 1 := by
-    rw [single_mul_single, add_neg_cancel, one_mul, one_def]
-  rw [← logDerivMonomial_eq_sum, h, δ.map_smul, smul_assoc]
-  congr 1
-  rw [logDerivMonomial, AddMonoidHom.coe_mk, ZeroHom.coe_mk, smul_smul, h₁, one_smul]
+  -- The monomial is `r` times the unit `u = ∏_i x_i^{m_i}`, and the logarithmic derivative
+  -- `u⁻¹ δ(u)` is additive in `u`.
+  set u : (LaurentRing R K)ˣ := m.prod fun i n ↦ unitX i ^ n
+  have hu : δ.logDeriv (.ofMul u) =
+      m.sum fun i k ↦ k • ((((unitX i)⁻¹ : (LaurentRing R K)ˣ) : LaurentRing R K) • δ (X i)) := by
+    simp [u, Finsupp.prod, Finsupp.sum, ofMul_prod, ofMul_zpow]
+  rw [← hu, single_eq_smul_prod, δ.map_smul, ← δ.val_smul_logDeriv, smul_assoc]
 
 /-- **Derivations of a Laurent ring are determined by their values on the variables.** -/
 @[ext]
@@ -137,26 +112,32 @@ end Derivation
 variable [CommRing R]
 
 /-- The **logarithmic differential** `dlog x_i = x_i⁻¹ dx_i` of the variable `x_i`, a Kähler
-differential of the Laurent ring. The `dlog x_i` form a basis of the Kähler differentials
+differential of the Laurent ring: the logarithmic derivative `Derivation.logDeriv` of the
+universal derivation at the unit `x_i`. The `dlog x_i` form a basis of the Kähler differentials
 (`TauCeti.LaurentRing.dlogBasis`). -/
 noncomputable def dlog (i : K) : Ω[LaurentRing R K⁄R] :=
-  (((unitX i)⁻¹ : (LaurentRing R K)ˣ) : LaurentRing R K) • D R (LaurentRing R K) (X i)
+  (D R (LaurentRing R K)).logDeriv (.ofMul (unitX i))
+
+/-- `dlog x_i` is the logarithmic derivative of the universal derivation at the unit `x_i`. -/
+theorem dlog_eq_logDeriv (i : K) :
+    (dlog i : Ω[LaurentRing R K⁄R]) = (D R (LaurentRing R K)).logDeriv (.ofMul (unitX i)) :=
+  (rfl)
 
 /-- The defining equation `dlog x_i = x_i⁻¹ dx_i`. -/
 theorem dlog_def (i : K) : (dlog i : Ω[LaurentRing R K⁄R]) =
-    (((unitX i)⁻¹ : (LaurentRing R K)ˣ) : LaurentRing R K) • D R (LaurentRing R K) (X i) :=
-  (rfl)
+    (((unitX i)⁻¹ : (LaurentRing R K)ˣ) : LaurentRing R K) • D R (LaurentRing R K) (X i) := by
+  rw [dlog_eq_logDeriv, Derivation.logDeriv_apply, val_unitX]
 
 /-- `x_i dlog x_i = dx_i`. -/
 @[simp]
 theorem X_smul_dlog (i : K) : (X i : LaurentRing R K) • (dlog i : Ω[LaurentRing R K⁄R]) =
     D R (LaurentRing R K) (X i) := by
-  rw [dlog_def, smul_smul, ← val_unitX, Units.mul_inv, one_smul]
+  rw [dlog_eq_logDeriv, ← val_unitX, Derivation.val_smul_logDeriv]
 
 /-- **The differential of a monomial**: `d(r x^m) = r x^m ∑_i m_i dlog x_i`. -/
 theorem D_single (m : K →₀ ℤ) (r : R) :
-    D R (LaurentRing R K) (single m r) = single m r • m.sum fun i k ↦ k • dlog i :=
-  derivation_single _ m r
+    D R (LaurentRing R K) (single m r) = single m r • m.sum fun i k ↦ k • dlog i := by
+  simp only [derivation_single, dlog_def]
 
 private theorem liftKaehlerDifferential_pi_eulerDerivation_dlog [DecidableEq K] (i : K) :
     (Derivation.pi (eulerDerivation (R := R) (K := K))).liftKaehlerDifferential (dlog i) =
