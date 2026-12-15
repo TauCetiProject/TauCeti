@@ -233,6 +233,36 @@ theorem mapHomFunctor_obj (a b : D) (m : LooseHom a b) :
 theorem mapHomFunctor_map {a b : D} {m n : LooseHom a b} (α : m ⟶ n) :
     (F.mapHomFunctor a b).map α = F.mapGlobular α := (rfl)
 
+/-- If `F.mapLooseArrow` is faithful, then `F.mapHomFunctor a b` is faithful on each globular
+hom-category. -/
+theorem faithful_mapHomFunctor [F.mapLooseArrow.Faithful] (a b : D) :
+    (F.mapHomFunctor a b).Faithful where
+  map_injective {m n} {α β} h := by
+    rw [mapHomFunctor_map, mapHomFunctor_map] at h
+    have hmap : F.mapLooseArrow.map (⟨𝟙 a, 𝟙 b, α⟩ : (⟨a, b, m⟩ : LooseArrow D) ⟶ ⟨a, b, n⟩) =
+        F.mapLooseArrow.map ⟨𝟙 a, 𝟙 b, β⟩ :=
+      LooseArrow.Hom.ext' rfl rfl (by
+        rw [mapLooseArrow_map, mapLooseArrow_map, F.mapCell_globular, F.mapCell_globular, h])
+    exact eq_of_heq (congr_arg_heq LooseArrow.Hom.cell (F.mapLooseArrow.map_injective hmap))
+
+/-- If `F.toFunctor` is faithful and `F.mapLooseArrow` is full, then `F.mapHomFunctor a b` is
+full on each globular hom-category. -/
+theorem full_mapHomFunctor [F.toFunctor.Faithful] [F.mapLooseArrow.Full] (a b : D) :
+    (F.mapHomFunctor a b).Full where
+  map_surjective {m n} γ := by
+    let ψ : F.mapLooseArrow.obj ⟨a, b, m⟩ ⟶ F.mapLooseArrow.obj ⟨a, b, n⟩ :=
+      ⟨F.map (𝟙 a), F.map (𝟙 b), γ.cast (F.map_id a).symm (F.map_id b).symm⟩
+    obtain ⟨φ, hφ⟩ := F.mapLooseArrow.map_surjective ψ
+    have hl : φ.left = 𝟙 a := F.toFunctor.map_injective (congrArg LooseArrow.Hom.left hφ)
+    have hr : φ.right = 𝟙 b := F.toFunctor.map_injective (congrArg LooseArrow.Hom.right hφ)
+    refine ⟨φ.cell.cast hl hr, ?_⟩
+    rw [mapHomFunctor_map, mapGlobular_def, F.mapCell_cast]
+    have h1 : (F.mapCell φ.cell).cast (congrArg F.map hl) (congrArg F.map hr) ≍ F.mapCell φ.cell :=
+      Cell.cast_heq _ _ _
+    have h2 : F.mapCell φ.cell ≍ γ :=
+      (congr_arg_heq LooseArrow.Hom.cell hφ).trans (Cell.cast_heq γ _ _)
+    exact eq_of_heq ((Cell.cast_heq _ _ _).trans (h1.trans h2))
+
 /-- A prelax double functor preserves invertible cells. -/
 def mapCellIso {a b c d : D} {m : Loose a b} {n : Loose c d} {e₁ : a ≅ c} {e₂ : b ≅ d}
     (α : CellIso m n e₁ e₂) :
