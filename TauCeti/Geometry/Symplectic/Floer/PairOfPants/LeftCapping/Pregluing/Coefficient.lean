@@ -60,15 +60,10 @@ The statement reduces to the gluing of a Floer cylinder at an end of the pair of
   near every point for `R > 1`, so there the coefficient fields of `D_{w_R}` and of `D_u` are
   equal.
 
-The two weight comparisons are stated generally, and the recentred output end uses them too (in
-the namespace `TauCeti.SymplecticForm`).
-`memLp_floerConformalJetCoeff_cylindricalWeight_of_cappedCylindricalWeight` turns an essential
-bound for `ρ_c` on the capped surface into one for `ρ` on the pair of pants, for the coefficient
-field along any `C¹` map; it involves no pre-glued map.
-`ae_floerConformalJetCoeff_cappedCylindricalWeight_of_cylindricalWeight` transfers essential
-bounds from `ρ` on the pair of pants to `ρ_c` on the capped surface for any map whose coefficient
-field for `ρ_c` agrees with that of `u` on the disc of radius `1/2` about `0`, such as a map
-pre-glued at an end of the capped surface that is `u` on that disc.
+The two weight comparisons are general statements about the capped surface, shared with its
+recentred output end, in `TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping.Sobolev`
+(`TauCeti.SymplecticForm.memLp_floerConformalJetCoeff_cylindricalWeight_of_cappedCylindricalWeight`,
+`TauCeti.SymplecticForm.ae_floerConformalJetCoeff_cappedCylindricalWeight_of_cylindricalWeight`).
 
 Fed into the linear gluing theorems, this gives the linear input of the Newton iteration that
 glues the broken configuration: if `D_u` and `D_v` have bounded right inverses, then for every
@@ -140,78 +135,6 @@ private theorem floerConformalJetCoeff_cappedCylindricalWeight_comp_transferCoef
   rw [ω.floerConformalJetCoeff_congr_weight J Ks Kt f
     (cappedCylindricalWeight_positiveEndChart (by decide) hζ),
     transferCoeff_cappedBandChart_eq_positiveEndBandChart hζ]
-
-/-- **The bound on `D_u` for the weight of the pair of pants.** On the pair of pants, the
-coefficient field on the conformal jets of its cylindrical weight, of a `C¹` map along `C¹` data,
-is essentially bounded if that of the cylindrical weight of the capped surface is essentially
-bounded on the capped surface. -/
-theorem memLp_floerConformalJetCoeff_cylindricalWeight_of_cappedCylindricalWeight
-    (ω : SymplecticForm V) {J : ℝ × ℝ → V → V →L[ℝ] V} {Ks Kt : ℝ × ℝ → V → ℝ} {u : ℝ × ℝ → V}
-    (hJ : ∀ z ∈ thricePuncturedSphereReal, ContDiffAt ℝ 1 (uncurry J) (z, u z))
-    (hKs : ∀ z ∈ thricePuncturedSphereReal, ContDiffAt ℝ 2 (uncurry Ks) (z, u z))
-    (hKt : ∀ z ∈ thricePuncturedSphereReal, ContDiffAt ℝ 2 (uncurry Kt) (z, u z))
-    (hu : ContDiffOn ℝ 1 u thricePuncturedSphereReal)
-    (hM : MemLp (ω.floerConformalJetCoeff cappedCylindricalWeight J Ks Kt u) ∞
-      (volume.restrict cappedDomain)) :
-    MemLp (ω.floerConformalJetCoeff cylindricalWeight J Ks Kt u) ∞
-      (volume.restrict thricePuncturedSphereReal) := by
-  have hS := isOpen_thricePuncturedSphereReal.measurableSet
-  have hSU := thricePuncturedSphereReal_subset_cappedDomain
-  refine memLp_top_of_bound ((ω.continuousOn_floerConformalJetCoeff isWeight_cylindricalWeight hJ
-    hKs hKt hu).aestronglyMeasurable hS)
-    (lpNorm (ω.floerConformalJetCoeff cappedCylindricalWeight J Ks Kt u) ∞
-      (volume.restrict cappedDomain)) ?_
-  filter_upwards [ae_restrict_mem hS, ae_restrict_of_ae_restrict_of_subset hSU
-    (ae_le_lpNorm_exponent_top hM)] with z hz hzM
-  exact (ω.norm_floerConformalJetCoeff_le_of_weight_le J Ks Kt u
-    (isWeight_cappedCylindricalWeight.pos z (mem_cappedDomain.1 (hSU hz)))
-    (cappedCylindricalWeight_le_cylindricalWeight (mem_thricePuncturedSphereReal_iff.1 hz).1)).trans
-    hzM
-
-/-- **From the weight of the pair of pants to that of the capped surface.** Let `M'` and `M` be
-the coefficient fields on conformal jets along maps `w` and `u`, and suppose that `M' = M` at the
-points `z` of the capped surface in the disc `|z| < 1/2` (reading `z` in `ℂ`) for the cylindrical
-weight of the capped surface. Essential bounds on the pair of pants, for its cylindrical weight, on
-`M'` and on `M' - M` where a condition `P` holds, together with an essential bound on `M` for the
-cylindrical weight of the capped surface, give the same bounds on the capped surface for its
-cylindrical weight. Off the disc `|z| < 1/2` the two weights agree. This applies to a map `w`
-pre-glued at an end of the capped surface, which is `u` on that disc. -/
-theorem ae_floerConformalJetCoeff_cappedCylindricalWeight_of_cylindricalWeight
-    (ω : SymplecticForm V) (J : ℝ × ℝ → V → V →L[ℝ] V) (Ks Kt : ℝ × ℝ → V → ℝ) {u w : ℝ × ℝ → V}
-    (P : ℝ × ℝ → Prop) {B BM δ : ℝ} (hδ : 0 ≤ δ)
-    (hw : ∀ z ∈ cappedDomain, ‖Complex.equivRealProdCLM.symm z‖ < 1 / 2 →
-      ω.floerConformalJetCoeff cappedCylindricalWeight J Ks Kt w z =
-        ω.floerConformalJetCoeff cappedCylindricalWeight J Ks Kt u z)
-    (hB : ∀ᵐ z ∂volume.restrict thricePuncturedSphereReal,
-      ‖ω.floerConformalJetCoeff cylindricalWeight J Ks Kt w z‖ ≤ B)
-    (hclose : ∀ᵐ z ∂volume.restrict thricePuncturedSphereReal, P z →
-      ‖ω.floerConformalJetCoeff cylindricalWeight J Ks Kt w z -
-        ω.floerConformalJetCoeff cylindricalWeight J Ks Kt u z‖ ≤ δ)
-    (hM : ∀ᵐ z ∂volume.restrict cappedDomain,
-      ‖ω.floerConformalJetCoeff cappedCylindricalWeight J Ks Kt u z‖ ≤ BM) :
-    (∀ᵐ z ∂volume.restrict cappedDomain,
-      ‖ω.floerConformalJetCoeff cappedCylindricalWeight J Ks Kt w z‖ ≤ max B BM) ∧
-    (∀ᵐ z ∂volume.restrict cappedDomain, P z →
-      ‖ω.floerConformalJetCoeff cappedCylindricalWeight J Ks Kt w z -
-        ω.floerConformalJetCoeff cappedCylindricalWeight J Ks Kt u z‖ ≤ δ) := by
-  have hS := isOpen_thricePuncturedSphereReal.measurableSet
-  have hU := isOpen_cappedDomain.measurableSet
-  -- Both statements hold at almost every point of the capped surface, which lies in `S`.
-  have hpt : ∀ᵐ z, z ∈ cappedDomain →
-      ‖ω.floerConformalJetCoeff cappedCylindricalWeight J Ks Kt w z‖ ≤ max B BM ∧
-      (P z → ‖ω.floerConformalJetCoeff cappedCylindricalWeight J Ks Kt w z -
-          ω.floerConformalJetCoeff cappedCylindricalWeight J Ks Kt u z‖ ≤ δ) := by
-    filter_upwards [(ae_restrict_iff' hS).1 hB, (ae_restrict_iff' hS).1 hclose,
-      (ae_restrict_iff' hU).1 hM, ae_mem_thricePuncturedSphereReal] with z hzB hzc hzM hzS hz
-    rcases le_or_gt (1 / 2) ‖Complex.equivRealProdCLM.symm z‖ with h | h
-    · have hρ := cappedCylindricalWeight_eq_cylindricalWeight h
-      rw [ω.floerConformalJetCoeff_congr_weight J Ks Kt _ hρ,
-        ω.floerConformalJetCoeff_congr_weight J Ks Kt u hρ]
-      exact ⟨(hzB hzS).trans (le_max_left _ _), hzc hzS⟩
-    · rw [hw z hz h, sub_self, norm_zero]
-      exact ⟨(hzM hz).trans (le_max_right _ _), fun _ ↦ hδ⟩
-  refine ⟨?_, ?_⟩ <;> filter_upwards [ae_restrict_mem hU, ae_restrict_of_ae hpt] with z hz hzp
-  exacts [(hzp hz).1, (hzp hz).2]
 
 /-! ### The glued coefficient field -/
 

@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Exchange.Pregluing.Linearization
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping.OutputEnd
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Exchange.Pregluing
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping.Pregluing.Coefficient
 
 /-!
 # The coefficient field on the capped surface pre-glued at its recentred output end
@@ -52,7 +51,7 @@ namespace `TauCeti.SymplecticForm`, as are the two lemmas named below).
   The two weights agree off the disc `|w| < 1/2`. The part of the recentred output end beyond the
   height `0` lies outside this disc, so there the coefficient fields and the jet coefficients of the
   transfer of the two weights agree
-  (`TauCeti.Floer.transferCoeff_cappedOutputBandChart_eq_translate`).
+  (`TauCeti.Floer.transferCoeff_cappedOutputBandChart_eq_positiveEndBandChart_translate`).
 * **The disc `|w| < 1/2`.** Its points are within `3/2` of the recentred centre `c`, below the
   height `0` of the recentred output end, where `w_R` is `u` near every point for `R > 1`, so there
   the coefficient fields of `D_{w_R}` and of `D_u` are equal. The bounds for `ρ` on `S` therefore
@@ -136,7 +135,7 @@ private theorem floerConformalJetCoeff_cappedCylindricalWeight_comp_transferCoef
   rw [ConformalBandChart.translate_chart, positiveEndBandChart_chart,
     ω.floerConformalJetCoeff_congr_weight J Ks Kt f
       (cappedCylindricalWeight_positiveEndChart_inf_add hc₀ hc₁ hζ),
-    transferCoeff_cappedOutputBandChart_eq_translate hc₀ hc₁ hζ]
+    transferCoeff_cappedOutputBandChart_eq_positiveEndBandChart_translate hc₀ hc₁ hζ]
 
 /-! ### The glued coefficient field -/
 

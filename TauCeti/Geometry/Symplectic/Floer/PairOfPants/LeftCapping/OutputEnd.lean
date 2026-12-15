@@ -316,8 +316,8 @@ theorem coe_cappedOutputFarEndTransfer (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1) (x : 
 transfer along the recentred chart of the capped surface, for its cylindrical weight, is that along
 the recentred output end chart of the pair of pants, for the cylindrical weight of the pair of
 pants. -/
-theorem transferCoeff_cappedOutputBandChart_eq_translate (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1)
-    {ζ : ℝ × ℝ} (hζ : 0 ≤ ζ.1) (β : ℝ × ℝ → ℝ) :
+theorem transferCoeff_cappedOutputBandChart_eq_positiveEndBandChart_translate (hc₀ : 0 ≤ c)
+    (hc₁ : c ≤ 1) {ζ : ℝ × ℝ} (hζ : 0 ≤ ζ.1) (β : ℝ × ℝ → ℝ) :
     (cappedOutputBandChart c).transferCoeff (V := V) cappedCylindricalWeight β ζ =
       ((positiveEndBandChart inf).translate (c, 0)).transferCoeff cylindricalWeight β ζ := by
   -- The two charts are the same map; only the weights differ, and they agree beyond the height `0`.
