@@ -59,6 +59,11 @@ noncomputable def doublingSplitting :
 theorem doublingSplitting_k : (V.doublingSplitting hc).k = fromRows 1 1 := by
   simp [doublingSplitting]
 
+/-- The core embedding of the diagonal splitting of `V ⊕ V⁻` is zero, the core being empty. -/
+@[simp]
+theorem doublingSplitting_ι : (V.doublingSplitting hc).ι = 0 :=
+  Subsingleton.elim _ _
+
 /-- The frame `l` of the diagonal splitting of `V ⊕ V⁻` is the antidiagonal `½ (J⁻¹; −J⁻¹)`. -/
 @[simp]
 theorem doublingSplitting_l :
