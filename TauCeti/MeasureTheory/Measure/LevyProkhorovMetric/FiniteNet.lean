@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Measure.LevyProkhorovMetric
 import TauCeti.MeasureTheory.MeasurableSpace.Metric
+import TauCeti.MeasureTheory.Function.MeasurableSelection
 
 /-!
 # Discretization of measures on finite nets
@@ -19,7 +20,7 @@ the subtype of net points without any measurability assumption on open sets.
 The first construction uses a nearest-point map, obtained from
 `TauCeti.exists_measurable_edist_eq_infEDist`, which is built on Mathlib's
 `MeasureTheory.SimpleFunc.nearestPt`. The probability construction uses measurable hulls of the
-net's distance bounds.
+closed `ε`-balls `Metric.closedEBall` about the net points.
 
 ## Main results
 
@@ -78,104 +79,69 @@ end TauCeti
 
 namespace MeasureTheory.Measure
 
-/-- Forward inequality for an almost-everywhere measurable map which picks an enumerated net
-point through a measurable hull of its distance bound. -/
+/-- Forward inequality for a measurable selector into a finite net through measurable hulls of
+its closed balls. -/
 private theorem map_apply_le_thickening_of_net (μ : Measure X) {s : Finset X} {ε : ℝ≥0∞}
-    {T : X → X} (hT : AEMeasurable T μ) {g : ℕ → s} {k : X → ℕ}
-    (hTg : ∀ x, T x = (g (k x) : X)) (B : ℕ → Set X)
-    (hB : ∀ n x, x ∈ B n ↔ edist x (g n : X) ≤ ε)
-    (hk : ∀ x, x ∈ toMeasurable μ (B (k x))) {A : Set X} {r : ℝ≥0∞}
-    (hεr : ε < r) (hr : r < ∞) (hA : MeasurableSet A) :
-    (μ.map T) A ≤ μ (Metric.thickening r.toReal A) := by
-  have hpre : T ⁻¹' A ⊆ ⋃ n ∈ {n : ℕ | (g n : X) ∈ A}, toMeasurable μ (B n) := by
+    {q : X → s} (hqm : Measurable q)
+    (hq : ∀ x, x ∈ toMeasurable μ (Metric.closedEBall (q x : X) ε))
+    {A : Set X} {r : ℝ≥0∞} (hεr : ε < r) (hr : r < ∞) (hA : MeasurableSet A) :
+    (μ.map (((↑) : s → X) ∘ q)) A ≤ μ (Metric.thickening r.toReal A) := by
+  have hpre : (((↑) : s → X) ∘ q) ⁻¹' A ⊆
+      ⋃ i ∈ {i : s | (i : X) ∈ A}, toMeasurable μ (Metric.closedEBall (i : X) ε) := by
     intro x hx
-    refine Set.mem_iUnion₂.2 ⟨k x, ?_, hk x⟩
-    have hxA : (g (k x) : X) ∈ A := by
-      rw [← hTg x]
-      exact hx
-    exact hxA
-  have hcount : {n : ℕ | (g n : X) ∈ A}.Countable := Set.to_countable _
-  rw [Measure.map_apply_of_aemeasurable hT hA]
+    refine Set.mem_iUnion₂.2 ⟨q x, ?_, hq x⟩
+    simpa only [Set.mem_preimage, Function.comp_apply, Set.mem_ofPred_eq] using hx
+  rw [Measure.map_apply (measurable_subtypeVal.comp hqm) hA]
   calc
-    μ (T ⁻¹' A) ≤ μ (⋃ n ∈ {n : ℕ | (g n : X) ∈ A}, toMeasurable μ (B n)) :=
+    μ ((((↑) : s → X) ∘ q) ⁻¹' A) ≤
+        μ (⋃ i ∈ {i : s | (i : X) ∈ A}, toMeasurable μ (Metric.closedEBall (i : X) ε)) :=
       measure_mono hpre
-    _ = μ (⋃ n ∈ {n : ℕ | (g n : X) ∈ A}, B n) := measure_biUnion_toMeasurable hcount B
+    _ = μ (⋃ i ∈ {i : s | (i : X) ∈ A}, Metric.closedEBall (i : X) ε) :=
+      measure_biUnion_toMeasurable (Set.to_countable _) _
     _ ≤ μ (Metric.thickening r.toReal A) := measure_mono fun x hx ↦ by
-      obtain ⟨n, hn, hx⟩ := Set.mem_iUnion₂.1 hx
+      obtain ⟨i, hi, hx⟩ := Set.mem_iUnion₂.1 hx
       rw [Metric.mem_thickening_iff_exists_edist_lt]
-      refine ⟨g n, hn, ((hB n x).1 hx).trans_lt ?_⟩
+      refine ⟨i, hi, ((Metric.mem_closedEBall).1 hx).trans_lt ?_⟩
       rwa [ENNReal.ofReal_toReal hr.ne]
 
-/-- Reverse inequality for the same hull selector, up to a null set. -/
-private theorem le_map_thickening_of_net (μ : Measure X) [IsFiniteMeasure μ] {s : Finset X}
-    {ε : ℝ≥0∞} {T : X → X} (hT : AEMeasurable T μ) {g : ℕ → s} {k : X → ℕ}
-    (hTg : ∀ x, T x = (g (k x) : X)) (B : ℕ → Set X)
-    (hB : ∀ n x, x ∈ B n ↔ edist x (g n : X) ≤ ε)
-    (hk : ∀ x, x ∈ toMeasurable μ (B (k x))) {A : Set X} {r : ℝ≥0∞}
-    (hεr : ε < r) (hr : r < ∞) (hA : MeasurableSet A) :
-    μ A ≤ (μ.map T) (Metric.thickening r.toReal A) := by
-  have hnull (n : ℕ) (hn : (g n : X) ∉ Metric.thickening r.toReal A) :
-      μ (toMeasurable μ (B n) ∩ A) = 0 := by
-    rw [Measure.measure_toMeasurable_inter hA (measure_ne_top _ _)]
-    have hBA : B n ∩ A = ∅ := by
-      apply Set.eq_empty_iff_forall_notMem.2
-      intro x hx
-      apply hn
-      rw [Metric.mem_thickening_iff_exists_edist_lt]
-      have hxlt : edist (g n : X) x < ENNReal.ofReal r.toReal := by
-        rw [edist_comm]
-        exact ((hB n x).1 hx.1).trans_lt (hεr.trans_le (by rw [ENNReal.ofReal_toReal hr.ne]))
-      exact ⟨x, hx.2, hxlt⟩
-    rw [hBA, measure_empty]
-  have hcount : {n : ℕ | (g n : X) ∉ Metric.thickening r.toReal A}.Countable := Set.to_countable _
-  have hnulls : μ (⋃ n ∈ {n : ℕ | (g n : X) ∉ Metric.thickening r.toReal A},
-      toMeasurable μ (B n) ∩ A) = 0 :=
-    measure_biUnion_null_iff hcount |>.2 fun n hn ↦ hnull n hn
-  have hbad : μ (A \ (T ⁻¹' Metric.thickening r.toReal A)) = 0 := by
-    refine measure_mono_null ?_ hnulls
-    intro x hx
-    refine Set.mem_iUnion₂.2 ⟨k x, ?_, hk x, hx.1⟩
-    intro hn
-    have hxT : T x ∈ Metric.thickening r.toReal A := by rwa [hTg x]
-    exact hx.2 hxT
-  calc
-    μ A ≤ μ (T ⁻¹' Metric.thickening r.toReal A) := measure_mono_ae (ae_subset.mpr hbad)
-    _ ≤ (μ.map T) (Metric.thickening r.toReal A) := Measure.le_map_apply hT _
-
 /-- Every probability measure has a probability measure on a finite `ε`-net whose pushforward to
-the carrier is within Lévy–Prokhorov edistance `ε` of the original measure. The measure constructed
-here is the image under a measurable map into the net. The net need not be assumed nonempty, and
-some of its points may receive mass `0`. -/
+the carrier is within Lévy–Prokhorov edistance `ε` of the original measure. The net need not be
+assumed nonempty, and some of its points may receive mass `0`. -/
 theorem exists_probabilityMeasure_levyProkhorovEDist_map_le
     (μ : Measure X) [IsProbabilityMeasure μ] {s : Finset X} {ε : ℝ≥0∞}
     (hε : ∀ x, ∃ y ∈ s, edist x y ≤ ε) :
     ∃ ν : ProbabilityMeasure s, levyProkhorovEDist ((ν : Measure s).map ((↑) : s → X)) μ ≤ ε := by
   classical
-  obtain ⟨x₀⟩ := nonempty_of_isProbabilityMeasure μ
-  obtain ⟨y₀, hy₀, -⟩ := hε x₀
-  have : Nonempty s := ⟨⟨y₀, hy₀⟩⟩
-  obtain ⟨g, hg⟩ := exists_surjective_nat s
-  let B : ℕ → Set X := fun n ↦ {x | edist x (g n : X) ≤ ε}
-  -- This local membership equation passes the distance condition to both helper lemmas.
-  have hB (n : ℕ) (x : X) : x ∈ B n ↔ edist x (g n : X) ≤ ε := Iff.rfl
-  have hcover (x : X) : ∃ n, x ∈ toMeasurable μ (B n) := by
-    obtain ⟨y, hy, hxy⟩ := hε x
-    obtain ⟨n, hn⟩ := hg ⟨y, hy⟩
-    refine ⟨n, subset_toMeasurable μ (B n) ((hB n x).2 ?_)⟩
-    rwa [congrArg Subtype.val hn]
-  let k : X → ℕ := fun x ↦ Nat.find (hcover x)
-  have hk : Measurable k :=
-    measurable_find hcover fun n ↦ measurableSet_toMeasurable μ (B n)
-  have hF : Measurable (g ∘ k) := measurable_from_nat.comp hk
-  have hT : Measurable (((↑) : s → X) ∘ (g ∘ k)) := measurable_subtypeVal.comp hF
-  -- The helper interface needs this definitional equation for the selected net point.
-  have hTF (x : X) : (((↑) : s → X) ∘ (g ∘ k)) x = (g (k x) : X) := rfl
-  refine ⟨(μ.map (g ∘ k)).toProbabilityMeasure, ?_⟩
-  rw [Measure.coe_toProbabilityMeasure, Measure.map_map measurable_subtypeVal hF]
-  apply MeasureTheory.levyProkhorovEDist_le_of_forall (μ.map (((↑) : s → X) ∘ (g ∘ k))) μ ε
+  let e := (Fintype.equivFin s).symm
+  obtain ⟨a, ham, hac⟩ := exists_measurable_mem_fin_cover
+    (fun i ↦ measurableSet_toMeasurable μ (Metric.closedEBall (e i : X) ε)) (fun x ↦ by
+      obtain ⟨y, hy, hxy⟩ := hε x
+      refine ⟨e.symm ⟨y, hy⟩, subset_toMeasurable μ _ ?_⟩
+      simpa only [e, Equiv.apply_symm_apply, Metric.mem_closedEBall] using hxy)
+  let q : X → s := e ∘ a
+  have hqm : Measurable q := measurable_from_top.comp ham
+  have hq (x : X) : x ∈ toMeasurable μ (Metric.closedEBall (q x : X) ε) := by
+    simpa only [q, Function.comp_apply, Equiv.apply_symm_apply] using hac x
+  refine ⟨(μ.map q).toProbabilityMeasure, ?_⟩
+  rw [Measure.coe_toProbabilityMeasure, Measure.map_map measurable_subtypeVal hqm]
+  apply MeasureTheory.levyProkhorovEDist_le_of_forall _ _ ε
   intro r A hεr hr hA
-  have hfirst (x : X) : x ∈ toMeasurable μ (B (k x)) := Nat.find_spec (hcover x)
-  exact ⟨le_add_right (map_apply_le_thickening_of_net μ hT.aemeasurable hTF B hB hfirst hεr hr hA),
-    le_add_right (le_map_thickening_of_net μ hT.aemeasurable hTF B hB hfirst hεr hr hA)⟩
+  refine ⟨le_add_right (map_apply_le_thickening_of_net μ hqm hq hεr hr hA), ?_⟩
+  let ρ := μ.map (((↑) : s → X) ∘ q)
+  let C := toMeasurable ρ (Metric.thickening r.toReal A)
+  have hCm : MeasurableSet C := measurableSet_toMeasurable _ _
+  have hρC : ρ Cᶜ ≤ μ Aᶜ := by
+    refine (map_apply_le_thickening_of_net μ hqm hq hεr hr hCm.compl).trans ?_
+    apply measure_mono
+    exact (Metric.thickening_subset_of_subset r.toReal
+      (Set.compl_subset_compl.2 (subset_toMeasurable ρ _))).trans
+      (Metric.thickening_compl_thickening_self_subset_compl _ _)
+  have hadd : μ A + ρ Cᶜ ≤ ρ C + ρ Cᶜ := by
+    calc
+      μ A + ρ Cᶜ ≤ μ A + μ Aᶜ := add_le_add_right hρC _
+      _ = 1 := prob_add_prob_compl hA
+      _ = ρ C + ρ Cᶜ := (prob_add_prob_compl hCm).symm
+  have hμρ : μ A ≤ ρ C := ENNReal.le_of_add_le_add_right (measure_ne_top ρ _) hadd
+  exact le_add_right (hμρ.trans_eq (measure_toMeasurable _))
 
 end MeasureTheory.Measure
