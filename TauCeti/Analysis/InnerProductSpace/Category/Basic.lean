@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Category.ModuleCat.Basic
 public import Mathlib.Analysis.CStarAlgebra.ContinuousLinearMap
 public import Mathlib.Analysis.InnerProductSpace.StarOrder
-public import Mathlib.CategoryTheory.ConcreteCategory.Basic
 public import TauCeti.Analysis.CStarAlgebra.Category.Basic
 public import TauCeti.Analysis.CStarAlgebra.Category.Subcategory
 public import TauCeti.CategoryTheory.Dagger.Functor
@@ -32,7 +32,9 @@ The full subcategory `TauCeti.FDHilbertCat 𝕜` of finite-dimensional spaces in
 dagger structure with finite-dimensional Banach Hom spaces, and over `ℂ` automatically inherits its
 `TauCeti.CStarCategory` structure via
 `CategoryTheory.ObjectProperty.instCStarCategoryFullSubcategory`, with explicit zero-object
-(`PUnit`, `‖𝟙 _‖ = 0`) and nontrivial (`ℂ`, `‖𝟙 _‖ = 1`) behavior.
+(`PUnit`, `‖𝟙 _‖ = 0`) and nontrivial (`ℂ`, `‖𝟙 _‖ = 1`) behavior. The faithful linear functor
+`TauCeti.FDHilbertCat.forgetToModule` forgets to `ModuleCat 𝕜`, and a linear isometric
+equivalence gives the unitary isomorphism `LinearIsometryEquiv.toFDHilbertCatIso`.
 -/
 
 public section
@@ -560,6 +562,64 @@ example : ‖(𝟙 (FDHilbertCat.of ℂ PUnit.{v + 1}))‖ = 0 :=
 example : ‖(𝟙 (FDHilbertCat.of ℂ ℂ))‖ = 1 :=
   CStarCategory.norm_id (not_isZero_of_nontrivial (FDHilbertCat.of ℂ ℂ))
 
+/-! ### The forgetful functor to modules -/
+
+/-- The forgetful functor from finite-dimensional Hilbert spaces to `𝕜`-modules. -/
+@[expose] def forgetToModule : FDHilbertCat.{u, v} 𝕜 ⥤ ModuleCat.{v} 𝕜 where
+  obj X := ModuleCat.of 𝕜 X
+  map f := ModuleCat.ofHom (f.hom : _ →L[𝕜] _).toLinearMap
+
+/-- The forgetful functor sends a Hilbert space to its underlying module. -/
+@[simp] theorem forgetToModule_obj (X : FDHilbertCat.{u, v} 𝕜) :
+    forgetToModule.obj X = ModuleCat.of 𝕜 X := (rfl)
+
+/-- The forgetful functor sends an arrow to its underlying linear map. -/
+@[simp] theorem forgetToModule_map {X Y : FDHilbertCat.{u, v} 𝕜} (f : X ⟶ Y) :
+    forgetToModule.map f = ModuleCat.ofHom (f.hom : X →L[𝕜] Y).toLinearMap := (rfl)
+
+instance : (forgetToModule (𝕜 := 𝕜) : FDHilbertCat.{u, v} 𝕜 ⥤ _).Faithful where
+  map_injective {_ _} _ _ h := by
+    ext x
+    exact congrArg (fun g ↦ g.hom x) h
+
+instance : (forgetToModule (𝕜 := 𝕜) : FDHilbertCat.{u, v} 𝕜 ⥤ _).Additive where
+  map_add := rfl
+
+instance : (forgetToModule (𝕜 := 𝕜) : FDHilbertCat.{u, v} 𝕜 ⥤ _).Linear 𝕜 where
+  map_smul _ _ := rfl
+
 end FDHilbertCat
 
 end TauCeti
+
+/-! ### Isomorphisms from linear isometric equivalences -/
+
+namespace LinearIsometryEquiv
+
+open TauCeti
+
+variable {𝕜 : Type u} [RCLike 𝕜] {X Y : FDHilbertCat.{u, v} 𝕜}
+
+/-- The isomorphism of finite-dimensional Hilbert spaces given by a linear isometric
+equivalence. -/
+def toFDHilbertCatIso (e : X ≃ₗᵢ[𝕜] Y) : X ≅ Y where
+  hom := ObjectProperty.homMk (e : X →L[𝕜] Y)
+  inv := ObjectProperty.homMk (e.symm : Y →L[𝕜] X)
+  hom_inv_id := by ext x; exact e.symm_apply_apply x
+  inv_hom_id := by ext x; exact e.apply_symm_apply x
+
+/-- The forward arrow of `LinearIsometryEquiv.toFDHilbertCatIso` is the equivalence. -/
+@[simp] theorem toFDHilbertCatIso_hom_hom (e : X ≃ₗᵢ[𝕜] Y) :
+    e.toFDHilbertCatIso.hom.hom = (e : X →L[𝕜] Y) := (rfl)
+
+/-- The inverse arrow of `LinearIsometryEquiv.toFDHilbertCatIso` is the inverse equivalence. -/
+@[simp] theorem toFDHilbertCatIso_inv_hom (e : X ≃ₗᵢ[𝕜] Y) :
+    e.toFDHilbertCatIso.inv.hom = (e.symm : Y →L[𝕜] X) := (rfl)
+
+/-- The isomorphism of a linear isometric equivalence is unitary. -/
+@[simp] theorem isUnitary_toFDHilbertCatIso_hom (e : X ≃ₗᵢ[𝕜] Y) :
+    IsUnitary e.toFDHilbertCatIso.hom :=
+  (Functor.isUnitary_map_iff (HilbertCat.isFiniteDimensional.{u, v} 𝕜).ι _).1
+    (HilbertCat.isUnitary_linearIsometryEquiv (X := X.obj) (Y := Y.obj) e)
+
+end LinearIsometryEquiv
