@@ -49,8 +49,8 @@ For a finite index type `d`, the integer vectors `d → ℤ` are the standard la
 * `ZSpan.convex_fundamentalDomain`: the fundamental domain of a real basis is convex.
 * `ZSpan.eq_of_sub_mem_fundamentalDomain`: two integer-span translates placing a point in the
   fundamental domain are equal.
-* `ZSpan.fundamentalDomain_pi_basis`: the fundamental domain of a product basis is the product of
-  the fundamental domains.
+* `ZSpan.fundamentalDomain_prod`, `ZSpan.fundamentalDomain_pi_basis`: the fundamental domain of a
+  product basis is the product of the fundamental domains.
 * `Module.Basis.addHaar_eq_measure_fundamentalDomain_mul_volume_image`: `μ s` is the measure of
   the fundamental domain of `b` times the Lebesgue measure of the coordinate image of `s`.
 * `TauCeti.exists_isAddFundamentalDomain_convex_le_measure`: a finite-dimensional real space is
@@ -156,6 +156,16 @@ theorem _root_.Module.Basis.addHaar_eq_measure_fundamentalDomain_mul_volume_imag
     simp
   rw [hμ s, hμ, hF, Real.volume_pi_Ico]
   simp
+
+/-- The half-open fundamental domain of a product basis is the product of the two
+half-open fundamental domains. -/
+@[simp] theorem _root_.ZSpan.fundamentalDomain_prod {ι κ E F : Type*}
+    [NormedAddCommGroup E] [NormedAddCommGroup F] {K : Type*} [NormedField K] [LinearOrder K]
+    [NormedSpace K E] [NormedSpace K F] (b : Basis ι K E) (c : Basis κ K F) :
+    ZSpan.fundamentalDomain (b.prod c) =
+      ZSpan.fundamentalDomain b ×ˢ ZSpan.fundamentalDomain c := by
+  ext
+  simp [Sum.forall]
 
 /-- The fundamental domain of a product basis `Pi.basis b` is the product of the fundamental
 domains of the factors `b i`. -/

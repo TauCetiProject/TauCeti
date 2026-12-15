@@ -29,6 +29,8 @@ about these partial sums.
   `TauCeti.Probability.partialSum_sub`: partial sums are additive in the sequence.
 * `TauCeti.Probability.partialSum_sub_partialSum`: the increment between two partial sums as a
   sum over `Finset.Ico`.
+* `TauCeti.Probability.exists_tendsto_partialSum_congr`: changing finitely many terms on a path
+  preserves convergence of the partial sums on that path.
 * `TauCeti.Probability.partialSum_reflect`: a partial sum of the reversed sequence is an increment
   between two partial sums.
 * `TauCeti.Probability.forall_partialSum_pos_of_forall_ne_zero`: integer partial sums with steps
@@ -98,6 +100,28 @@ index in `[k, n)`. -/
 theorem partialSum_sub_partialSum (X : ℕ → Ω → β) {k n : ℕ} (hkn : k ≤ n) (ω : Ω) :
     partialSum X n ω - partialSum X k ω = ∑ i ∈ Ico k n, X i ω :=
   (sum_Ico_eq_sub (X · ω) hkn).symm
+
+open Filter Topology in
+/-- Changing finitely many terms along one path preserves convergence of its partial sums.
+The exceptional indices may depend on the path. -/
+theorem exists_tendsto_partialSum_congr [TopologicalSpace β] [SeparatelyContinuousAdd β]
+    {X Y : ℕ → Ω → β} {ω : Ω} (h : ∀ᶠ i in atTop, X i ω = Y i ω) :
+    (∃ l, Tendsto (fun n ↦ partialSum X n ω) atTop (𝓝 l)) ↔
+      ∃ l, Tendsto (fun n ↦ partialSum Y n ω) atTop (𝓝 l) := by
+  have hd : EventuallyConst (fun n ↦ partialSum Y n ω - partialSum X n ω) atTop := by
+    apply eventuallyConst_atTop_nat.mpr
+    obtain ⟨N, hN⟩ := eventually_atTop.mp h
+    exact ⟨N, fun n hn ↦ by simp only [partialSum_succ, hN n hn, add_sub_add_right_eq_sub]⟩
+  obtain ⟨d, hd⟩ := hd.eventuallyEq_const
+  constructor
+  · rintro ⟨l, hl⟩
+    refine ⟨l + d, (hl.add_const d).congr' ?_⟩
+    filter_upwards [hd] with n hn
+    rw [← hn, add_sub_cancel]
+  · rintro ⟨l, hl⟩
+    refine ⟨l + -d, (hl.add_const (-d)).congr' ?_⟩
+    filter_upwards [hd] with n hn
+    rw [← hn, ← sub_eq_add_neg, sub_sub_cancel]
 
 /-- For `s ≤ n`, the partial sum of the first `s` terms of the reversed sequence
 `X (n - 1), X (n - 2), ...` is the increment `partialSum X n ω - partialSum X (n - s) ω`. -/

@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.Matrix.Kronecker.Pi
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Product
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Product.Rep
 import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.LinearAlgebra.Matrix.Range
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
 
 /-!
@@ -33,6 +34,10 @@ of a family `a` of invertible matrices and of its transpose agree.
 
 * `TauCeti.DualWeylModule.conjTranspose_schurMatrix_mul_gramMatrix`: single-place matrix
   contravariance `S_μ(g)ᴴ * G = G * S_μ(gᴴ)`.
+* `TauCeti.DualWeylModule.schurMatrix_mul_of_gramMatrix_mul_eq_conjTranspose_mul`: over any
+  commutative star ring where `(gramMatrix R N ν).mulVec` is injective, a Gram-adjoint `C`
+  (`G_ν * C = Tᴴ * G_μ`) of an intertwiner `T` intertwines the corresponding Schur matrices with
+  conjugate scalar `star a`.
 * `TauCeti.DualWeylModule.star_dotProduct_gramMatrix_mulVec_schurMatrix_conjTranspose` and
   `TauCeti.DualWeylModule.star_dotProduct_prodGramMatrix_mulVec_schurMatrix_conjTranspose`:
   single- and multi-place Hermitian adjointness `⟨S(g)ξ, η⟩_G = ⟨ξ, S(gᴴ)η⟩_G`.
@@ -90,6 +95,34 @@ theorem conjTranspose_schurMatrix_mul_gramMatrix (g : Matrix (Fin N) (Fin N) R) 
   have h := conjTranspose_schurMatrix_mul_gramMatrix_mul_schurMatrix (R := R) (μ := μ) g
     (1 : Matrix (Fin N) (Fin N) R)
   simpa only [schurMatrix_one, Matrix.mul_one] using h
+
+/-- **Intertwining of a Gram-adjoint matrix.** Over any commutative star ring `R`, if
+`(gramMatrix R N ν).mulVec` is injective, `G_ν * C = Tᴴ * G_μ`, and
+`T * S_ν(Aᴴ) = a • (S_μ(Bᴴ) * T)`, then the Gram-adjoint `C` intertwines `S_ν(A)` and `S_μ(B)`
+with conjugate scalar `star a`. -/
+theorem schurMatrix_mul_of_gramMatrix_mul_eq_conjTranspose_mul
+    {ν : YoungDiagram} {T : Matrix (BoundedSSYT N' μ) (BoundedSSYT N ν) R}
+    {C : Matrix (BoundedSSYT N ν) (BoundedSSYT N' μ) R}
+    {A : Matrix (Fin N) (Fin N) R} {B : Matrix (Fin N') (Fin N') R} {a : R}
+    (hG : Function.Injective (gramMatrix R N ν).mulVec)
+    (hGC : gramMatrix R N ν * C = Tᴴ * gramMatrix R N' μ)
+    (hT : T * schurMatrix ν Aᴴ = a • (schurMatrix μ Bᴴ * T)) :
+    schurMatrix ν A * C = star a • (C * schurMatrix μ B) := by
+  have hGC_adj : gramMatrix R N ν * (schurMatrix ν A * C) =
+      gramMatrix R N ν * (star a • (C * schurMatrix μ B)) := calc
+    gramMatrix R N ν * (schurMatrix ν A * C)
+      = (T * schurMatrix ν Aᴴ)ᴴ * gramMatrix R N' μ := by
+        rw [← Matrix.mul_assoc, ← conjTranspose_conjTranspose A,
+          ← conjTranspose_schurMatrix_mul_gramMatrix (R := R) (μ := ν) Aᴴ, Matrix.mul_assoc, hGC]
+        simp [conjTranspose_mul, Matrix.mul_assoc]
+    _ = star a • (Tᴴ * (gramMatrix R N' μ * schurMatrix μ B)) := by
+        rw [hT]
+        simp only [conjTranspose_smul, conjTranspose_mul, Matrix.smul_mul, Matrix.mul_assoc,
+          conjTranspose_schurMatrix_mul_gramMatrix (R := R) (μ := μ) Bᴴ,
+          conjTranspose_conjTranspose]
+    _ = gramMatrix R N ν * (star a • (C * schurMatrix μ B)) := by
+        rw [← Matrix.mul_assoc, ← hGC, Matrix.mul_smul, Matrix.mul_assoc]
+  exact Matrix.mul_left_cancel_of_mulVec_injective hG hGC_adj
 
 /-- **Single-place contravariance of the Hermitian Weyl Gram form:** for every square matrix `g`
 over a commutative star ring `R`, `⟨S_μ(g) ξ, η⟩_G = ⟨ξ, S_μ(gᴴ) η⟩_G`. -/
