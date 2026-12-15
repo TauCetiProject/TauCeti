@@ -119,7 +119,7 @@ theorem counit_comp_factor {a b : O} (h : a ∣ b) :
 `F[a b]` to `F[a]`. It is well defined because `[a]([b]) = [a b]`. -/
 def actMap (a b : O) : ρ.TorsionAlgebra a →ₐ[R] ρ.TorsionAlgebra (a * b) :=
   Ideal.quotientMapₐ _ (substAlgHom (ρ.act b).hasSubst) <| by
-    rw [Ideal.span_singleton_le_iff_mem, Ideal.mem_comap, coe_substAlgHom,
+    rw [Ideal.span_singleton_le_iff_mem, Ideal.mem_comap, RingHom.coe_coe, coe_substAlgHom,
       ← act_mul_toPowerSeries]
     exact Ideal.mem_span_singleton_self _
 
@@ -158,7 +158,7 @@ variable {ρ} {τ : FormalModule O G} {υ : FormalModule O H}
 defined because `[a]_G(f) = f([a]_F)`. -/
 def torsionAlgebraMap (f : ρ.Hom τ) (a : O) : τ.TorsionAlgebra a →ₐ[R] ρ.TorsionAlgebra a :=
   Ideal.quotientMapₐ _ (substAlgHom f.hasSubst) <| by
-    rw [Ideal.span_singleton_le_iff_mem, Ideal.mem_comap, coe_substAlgHom,
+    rw [Ideal.span_singleton_le_iff_mem, Ideal.mem_comap, RingHom.coe_coe, coe_substAlgHom,
       Ideal.mem_span_singleton, ← f.comp_act_toPowerSeries]
     exact dvd_subst_of_constantCoeff_eq_zero (ρ.act a).hasSubst f.zero_constantCoeff
 

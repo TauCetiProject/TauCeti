@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.GroupAlgebra.BlockRows
-public import TauCeti.RepresentationTheory.GroupAlgebra.CharacterRows
+public import TauCeti.RepresentationTheory.GroupAlgebra.Character.Rows
 public import TauCeti.RepresentationTheory.GroupAlgebra.Ribet.Element
 import TauCeti.Algebra.Algebra.Hom
 import TauCeti.Algebra.Algebra.Hom.Interpolation
