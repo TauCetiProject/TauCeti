@@ -12,6 +12,7 @@ public import Mathlib.FieldTheory.PurelyInseparable.Basic
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.NumberTheory.NumberField.InfinitePlace.Embeddings
+import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
 
 /-!
 # Kaplansky's lemma on radical field extensions
@@ -116,9 +117,8 @@ private theorem isOfFinOrder_and_eq (c : K) :
 roots of unity `ε` and `η`. -/
 private theorem add_algebraMap_mem_algebraicClosure (P : Type*) [Field P] [Algebra P Ω] (c : K) :
     x + algebraMap K Ω c ∈ algebraicClosure P Ω := by
-  have hS : ∀ w : Ω, IsOfFinOrder w → w ∈ algebraicClosure P Ω := fun w hw ↦ by
-    obtain ⟨r, hr, hw⟩ := isOfFinOrder_iff_pow_eq_one.1 hw
-    exact mem_algebraicClosure_iff.2 (IsIntegral.of_pow hr (hw ▸ isIntegral_one)).isAlgebraic
+  have hS : ∀ w : Ω, IsOfFinOrder w → w ∈ algebraicClosure P Ω := fun w hw ↦
+    mem_algebraicClosure_iff.2 hw.isIntegral.tower_top.isAlgebraic
   obtain ⟨hε, hη, he⟩ := isOfFinOrder_and_eq hx h hxz hconj c
   rw [he]
   exact div_mem (sub_mem (one_mem _) (hS _ hη)) (sub_mem (hS _ hη) (hS _ hε))
@@ -138,10 +138,9 @@ private theorem false_of_charZero [CharZero Ω] : False := by
     simpa using add_algebraMap_mem_algebraicClosure hx h hxz hconj ℚ 0
   have hzQ : z ∈ algebraicClosure ℚ Ω := by
     obtain ⟨hε, -, -⟩ := isOfFinOrder_and_eq hx h hxz hconj 0
-    obtain ⟨r, hr, hε⟩ := isOfFinOrder_iff_pow_eq_one.1 hε
     simp only [map_zero, add_zero] at hε
     have hε' : z / x ∈ algebraicClosure ℚ Ω :=
-      mem_algebraicClosure_iff.2 (IsIntegral.of_pow hr (hε ▸ isIntegral_one)).isAlgebraic
+      mem_algebraicClosure_iff.2 hε.isIntegral.tower_top.isAlgebraic
     have hx0 : x ≠ 0 := fun h0 ↦ hx ⟨0, by rw [map_zero, h0]⟩
     simpa [hx0] using mul_mem hε' hxQ
   let F := IntermediateField.adjoin ℚ ({x, z} : Set Ω)
@@ -154,9 +153,9 @@ private theorem false_of_charZero [CharZero Ω] : False := by
   -- all of whose conjugates have absolute value at most `1`.
   have hfin : {w : F | IsOfFinOrder w}.Finite :=
     (NumberField.Embeddings.finite_of_norm_le F ℂ 1).subset fun w hw ↦ by
-      obtain ⟨r, hr, hw⟩ := isOfFinOrder_iff_pow_eq_one.1 hw
-      exact ⟨IsIntegral.of_pow hr (hw ▸ isIntegral_one), fun φ ↦
-        (Complex.norm_eq_one_of_pow_eq_one (by rw [← map_pow, hw, map_one]) hr.ne').le⟩
+      obtain ⟨r, hr, hr1⟩ := isOfFinOrder_iff_pow_eq_one.1 hw
+      exact ⟨hw.isIntegral, fun φ ↦
+        (Complex.norm_eq_one_of_pow_eq_one (by rw [← map_pow, hr1, map_one]) hr.ne').le⟩
   have hT := (hfin.image ((↑) : F → Ω)).prod (hfin.image ((↑) : F → Ω))
   have hF : ∀ i : ℤ, algebraMap K Ω i ∈ F := fun i ↦ by
     rw [map_intCast]
