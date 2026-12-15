@@ -125,8 +125,7 @@ noncomputable def invariantsHecke (D : HeckeCoset Δ Γ₁ Γ₂)
       have hv : (v : V) ∈ weightSpace (ρ.comp Γ₂.subtype) 1 := by
         simpa only [weightSpace_one] using v.property
       rw [← weightSpace_one (ρ.comp Γ₁.subtype)]
-      exact heckeOperator_apply_mem_weightSpace hright
-        ((Subgroup.isCosetSystem_out_mul Γ₁ Γ₂ (D.rep : G)).finite_support_indicator 1) hleft hv
+      exact heckeOperator_apply_mem_weightSpace hright hleft hv
 
 /-- Coercing `invariantsHecke` to the representation space gives the underlying Hecke operator. -/
 @[simp] theorem coe_invariantsHecke (D : HeckeCoset Δ Γ₁ Γ₂)
