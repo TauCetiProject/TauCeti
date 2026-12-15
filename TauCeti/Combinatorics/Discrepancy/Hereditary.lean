@@ -8,7 +8,7 @@ module
 public import TauCeti.Combinatorics.Discrepancy.Basic
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
-import TauCeti.Algebra.BigOperators.Finset.Pairing
+import TauCeti.Algebra.BigOperators.Ring.Int
 
 /-!
 # Hereditary discrepancy of a real matrix

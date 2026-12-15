@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
-public import Mathlib.Algebra.Ring.Int.Units
 
 /-!
 # Finite products and sums with injectively indexed partners
@@ -29,8 +28,6 @@ then the two finsets have the same product.
   with trivial combined contribution.
 * `Finset.prod_bij_of_rel`, `Finset.sum_bij_of_rel`: equality of products or sums over two
   finsets matched one-to-one by a relation.
-* `Finset.exists_sum_units_eq_card_mod_two`: signs `±1` on a finite set that cancel in pairs, so
-  that their sum is the parity of the cardinality.
 -/
 
 public section
@@ -85,25 +82,5 @@ theorem prod_bij_of_rel {κ : Type*} [CommMonoid M] {s : Finset α} {t : Finset 
     (fun b hb => ?_) hfg
   obtain ⟨a, ha, hab⟩ := hsurj b hb
   exact ⟨a, ha, hright a ha _ (hi a ha) b hb (hr a ha) hab⟩
-
-
-omit [DecidableEq α] in
-/-- Every finite set carries a sign function whose sum over the set is the parity of its
-cardinality. -/
-theorem exists_sum_units_eq_card_mod_two (s : Finset α) :
-    ∃ ε : α → ℤˣ, ∑ a ∈ s, (ε a : ℤ) = (s.card % 2 : ℕ) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => exact ⟨1, by simp⟩
-  | insert a s ha ih =>
-    obtain ⟨ε, hε⟩ := ih
-    refine ⟨Function.update ε a (if s.card % 2 = 0 then 1 else -1), ?_⟩
-    have hs : ∑ b ∈ s, (Function.update ε a (if s.card % 2 = 0 then 1 else -1) b : ℤ) =
-        (s.card % 2 : ℕ) := by
-      rw [← hε]
-      refine Finset.sum_congr rfl fun b hb ↦ ?_
-      rw [Function.update_of_ne (by rintro rfl; exact ha hb)]
-    rw [Finset.sum_insert ha, Finset.card_insert_of_notMem ha, Function.update_self, hs]
-    rcases Nat.mod_two_eq_zero_or_one s.card with h | h <;> simp [h, Nat.add_mod]
 
 end Finset
