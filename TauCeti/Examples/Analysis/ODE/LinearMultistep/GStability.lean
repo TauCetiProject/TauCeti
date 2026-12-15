@@ -70,7 +70,7 @@ theorem posDef_bdf2G : bdf2G.PosDef := by
     nlinarith [sq_nonneg (9 * x 0 - 20 * x 1)]
 
 /-- The two-step backward differentiation formula is G-stable with `G = (1/2, -1; -1, 5/2)`. -/
-theorem bdf2_isGStableWith : (bdf 2).IsGStableWith bdf2G := by
+theorem bdf_two_isGStableWith : (bdf 2).IsGStableWith bdf2G := by
   rw [bdf_two]
   refine ⟨posDef_bdf2G, fun y ↦ ?_⟩
   simp [bdf2G, Fin.sum_univ_succ]

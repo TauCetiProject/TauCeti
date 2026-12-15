@@ -145,12 +145,12 @@ theorem bdf_two : bdf 2 = ⟨![1 / 2, -2, 3 / 2], ![0, 0, 1]⟩ := by
     derivative_X_pow, eval_mul, eval_C, Fin.val_zero, Fin.val_one, Fin.val_two, Nat.cast_zero,
     Nat.cast_one, Nat.cast_ofNat, mul_zero, zero_add, Nat.reduceSub, pow_one] at h1 hX hX2
   refine LinearMultistepMethod.ext (funext fun j ↦ ?_) (funext fun j ↦ ?_) <;> fin_cases j
-  · change (bdf 2).α 0 = 1 / 2
+  · simp only [Fin.zero_eta, Fin.isValue, Matrix.cons_val_zero]
     linear_combination h1 - 3 / 2 * hX + 1 / 2 * hX2
-  · change (bdf 2).α 1 = -2
+  · simp only [Fin.mk_one, Fin.isValue, Matrix.cons_val_zero, Matrix.cons_val_one]
     linear_combination 2 * hX - hX2
-  · change (bdf 2).α 2 = 3 / 2
+  · simp only [Fin.reduceFinMk, Fin.isValue, Matrix.cons_val]
     linear_combination (hX2 - hX) / 2
-  all_goals rfl
+  all_goals simp
 
 end TauCeti
