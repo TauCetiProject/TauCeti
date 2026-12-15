@@ -6,10 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Integral.MaximalFunction.Doubling.Basic
-import TauCeti.Analysis.SpecialFunctions.Beta.Basic
-import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
-import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
-import TauCeti.MeasureTheory.Integral.Marcinkiewicz.Quantitative
+import TauCeti.MeasureTheory.Integral.MaximalFunction.Uncentered.StrongType
 
 /-!
 # The strong type bound of the maximal function for doubling measures
@@ -20,14 +17,10 @@ uncentred maximal function `M_u f` (`TauCeti.uncenteredMaximalFunction`) is boun
 
 `‖M_u f‖_p ≤ D ^ (2 / p) p / (p - 1) ‖f‖_p` for `1 < p < ∞`, and `‖M_u f‖_∞ ≤ ‖f‖_∞`.
 
-The bound for finite `p` interpolates, by the Marcinkiewicz theorem with an `L^∞` endpoint
-(`TauCeti.lintegral_rpow_le_div_rpow_of_le_eLpNormEssSup_of_memLp`), between the weak type
-`(1, 1)` bound `t μ({M_u f > t}) ≤ D² ‖f‖₁` (`TauCeti.mul_meas_lt_uncenteredMaximalFunction_le`)
-and the bound `M_u f ≤ ‖f‖_∞`. No hypothesis is needed on `f`, and none on `μ` beyond doubling.
-
-The interpolation argument adapts `TauCeti.eLpNorm_uncenteredMaximalFunction_withDensity_le`
-and its supporting proof `lintegral_rpow_uncenteredMaximalFunction_withDensity_le` in
-`TauCeti.MeasureTheory.Integral.MaximalFunction.WeightedUncentered`.
+The bound for finite `p` interpolates, by
+`TauCeti.eLpNorm_uncenteredMaximalFunction_le_of_weakType`, between the weak type `(1, 1)` bound
+`t μ({M_u f > t}) ≤ D² ‖f‖₁` (`TauCeti.mul_meas_lt_uncenteredMaximalFunction_le`) and the bound
+`M_u f ≤ ‖f‖_∞`. No hypothesis is needed on `f`, and none on `μ` beyond doubling.
 
 ## Main results
 
@@ -57,46 +50,6 @@ variable {X F : Type*} [PseudoMetricSpace X] [MeasurableSpace X] {μ : Measure X
 
 variable [TopologicalSpace F] [ContinuousENorm F] [OpensMeasurableSpace X]
 
-/-- The strong type bound for `q`-th powers,
-`∫⁻ (M_u f) ^ q dμ ≤ D² (q / (q - 1)) ^ q ∫⁻ ‖f‖ₑ ^ q dμ`, for `f ∈ L^q`. -/
-private theorem lintegral_rpow_uncenteredMaximalFunction_le (hD : IsDoubling μ D) (f : X → F)
-    {q : ℝ} (hq : 1 < q) (hf : MemLp f (ENNReal.ofReal q) μ) :
-    ∫⁻ x, uncenteredMaximalFunction μ f x ^ q ∂μ ≤
-      ENNReal.ofReal ((D : ℝ) ^ 2 * (q / (q - 1)) ^ q) * ∫⁻ x, ‖f x‖ₑ ^ q ∂μ := by
-  have hq₀ : 0 < q := zero_lt_one.trans hq
-  -- The Marcinkiewicz theorem applies to the real-valued `v = ‖f‖ₑ.toReal`, which agrees with `f`
-  -- in norm almost everywhere.
-  set v : X → ℝ := fun x => (‖f x‖ₑ).toReal
-  have hfv : ∀ᵐ x ∂μ, ‖v x‖ₑ = ‖f x‖ₑ :=
-    (hf.ae_enorm_lt_top (ENNReal.ofReal_pos.2 hq₀).ne').mono fun x hx => by
-      rw [Real.eNorm_of_nonneg ENNReal.toReal_nonneg, ENNReal.ofReal_toReal hx.ne]
-  have hv : MemLp v (ENNReal.ofReal q) μ :=
-    hf.congr_eNorm hf.aestronglyMeasurable.eNorm.ennreal_toReal.aestronglyMeasurable
-      (hfv.mono fun _ hx => hx.symm)
-  have hT : uncenteredMaximalFunction μ v = uncenteredMaximalFunction μ f :=
-    funext fun _ => uncenteredMaximalFunction_congr_ae hfv
-  have hq' : 0 < 1 - q⁻¹ := sub_pos.2 (inv_lt_one_of_one_lt₀ hq)
-  have key := lintegral_rpow_le_div_rpow_of_le_eLpNormEssSup_of_memLp
-    (T := fun g : X → ℝ => uncenteredMaximalFunction μ g) (ν := μ)
-    (A₀ := (D : ℝ≥0∞) ^ 2) (B := 1) (d := q⁻¹) (e := 1 - q⁻¹)
-    (fun g h hg _ => .of_forall fun y =>
-      uncenteredMaximalFunction_add_le hg.aestronglyMeasurable.eNorm y)
-    (fun g _ c => by
-      simp only [ENNReal.rpow_one]
-      exact mul_meas_lt_uncenteredMaximalFunction_le hD g c)
-    (fun g _ => .of_forall fun y => by
-      rw [ENNReal.ofReal_one, one_mul]
-      exact uncenteredMaximalFunction_le_eLpNormEssSup μ g y)
-    hv one_pos hq zero_le_one (inv_pos.2 hq₀) hq' (by linarith)
-    (ENNReal.pow_ne_top ENNReal.coe_ne_top)
-  rw [hT, lintegral_congr_ae (f := fun x => ‖v x‖ₑ ^ q) (g := fun x => ‖f x‖ₑ ^ q)
-    (hfv.mono fun x hx => congrArg (· ^ q) hx)] at key
-  refine key.trans_eq ?_
-  congr 1
-  rw [mul_left_comm, ← ENNReal.ofReal_mul' (by positivity), gamma_mul_rpow_mul_inv_rpow_neg_one hq,
-    ← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_pow D.coe_nonneg,
-    ← ENNReal.ofReal_mul (by positivity)]
-
 /-- **The strong type bound of the uncentred maximal function for doubling measures.** For a
 doubling measure `μ` with constant `D` and `1 < p < ∞`,
 
@@ -107,29 +60,14 @@ theorem eLpNorm_uncenteredMaximalFunction_le_of_isDoubling (hD : IsDoubling μ D
     {p : ℝ≥0∞} (hp : 1 < p) (hp_top : p ≠ ∞) :
     eLpNorm (uncenteredMaximalFunction μ f) p μ ≤
       ENNReal.ofReal ((D : ℝ) ^ (2 / p.toReal) * (p.toReal / (p.toReal - 1))) * eLpNorm f p μ := by
-  have hq : 1 < p.toReal := by
-    simpa using (ENNReal.toReal_lt_toReal ENNReal.one_ne_top hp_top).2 hp
-  have hp₀ : 0 < p.toReal := zero_lt_one.trans hq
-  have hr : 0 < p.toReal / (p.toReal - 1) := div_pos hp₀ (sub_pos.2 hq)
   rcases eq_or_ne D 0 with rfl | hD0
   · simp [uncenteredMaximalFunction_eq_zero_of_isDoubling_zero hD f]
-  -- If `f ∉ Lᵖ`, the right-hand side is infinite.
-  by_cases hfin : eLpNorm f p μ = ∞
-  · have hDp : 0 < (D : ℝ) ^ (2 / p.toReal) :=
-      Real.rpow_pos_of_pos (NNReal.coe_pos.2 (pos_iff_ne_zero.2 hD0)) _
-    rw [hfin, ENNReal.mul_top (ENNReal.ofReal_pos.2 (mul_pos hDp hr)).ne']
-    exact le_top
-  have hf : MemLp f (ENNReal.ofReal p.toReal) μ := by
-    rw [ENNReal.ofReal_toReal hp_top]
-    exact (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans hp).ne').2 (lt_top_iff_ne_top.2 hfin)
-  have hc : ((D : ℝ) ^ (2 / p.toReal) * (p.toReal / (p.toReal - 1))) ^ p.toReal =
-      (D : ℝ) ^ 2 * (p.toReal / (p.toReal - 1)) ^ p.toReal := by
-    rw [Real.mul_rpow (by positivity) hr.le, ← Real.rpow_mul D.coe_nonneg,
-      div_mul_cancel₀ _ hp₀.ne', Real.rpow_two]
-  refine eLpNorm_le_eLpNorm_of_lintegral_rpow_le (by positivity) hp_top
-    (measurable_uncenteredMaximalFunction μ f).aestronglyMeasurable ?_
-  simpa only [eNorm_eq_self, hc] using
-    lintegral_rpow_uncenteredMaximalFunction_le hD f hq hf
+  convert eLpNorm_uncenteredMaximalFunction_le_of_weakType (A := D ^ 2)
+    Measure.AbsolutelyContinuous.rfl (pow_ne_zero 2 hD0) (fun g _ c => ?_) f hp
+    hp_top using 4
+  · rw [NNReal.coe_pow, ← Real.rpow_natCast, ← Real.rpow_mul D.coe_nonneg, Nat.cast_ofNat,
+      mul_one_div]
+  · simpa using mul_meas_lt_uncenteredMaximalFunction_le hD g c
 
 /-- **The strong type bound** for `1 < p ≤ ∞`: for every `D` there is a constant `C(D, p)` with
 `‖M_u f‖_p ≤ C(D, p) ‖f‖_p` for every doubling measure with constant `D` on every metric space

@@ -800,20 +800,6 @@ theorem gamma_one_add_one_mul_gamma_sub_one_div_gamma {p : ℝ} (hp : 1 < p) :
   rw [one_add_one_eq_two, Real.Gamma_two, one_mul, hΓ]
   field_simp [(Real.Gamma_pos_of_pos (sub_pos.2 hp)).ne']
 
-/-- For `1 < q`,
-`Γ(2) Γ(q - 1) / Γ(q) (1 / (1 - 1 / q)) ^ (q - 1) (1 / q) ^ (-1) = (q / (q - 1)) ^ q`. It
-simplifies the constants of the strong type bounds of maximal functions obtained by Marcinkiewicz
-interpolation. -/
-theorem gamma_mul_rpow_mul_inv_rpow_neg_one {q : ℝ} (hq : 1 < q) :
-    Real.Gamma (1 + 1) * Real.Gamma (q - 1) / Real.Gamma q * (1 / (1 - q⁻¹)) ^ (q - 1) *
-      q⁻¹ ^ (-1 : ℝ) = (q / (q - 1)) ^ q := by
-  have hq1 : q - 1 ≠ 0 := sub_ne_zero.2 hq.ne'
-  have hr : 1 / (1 - q⁻¹) = q / (q - 1) := by
-    field_simp
-  rw [gamma_one_add_one_mul_gamma_sub_one_div_gamma hq, hr, Real.rpow_neg_one, inv_inv,
-    Real.rpow_sub_one (div_pos (by linarith) (sub_pos.2 hq)).ne']
-  field_simp
-
 end TauCeti
 
 namespace BoundedContinuousFunction
