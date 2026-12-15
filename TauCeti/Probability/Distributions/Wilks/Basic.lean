@@ -115,6 +115,7 @@ theorem wilksMeasure_one_left (ν q : ℕ) :
 
 /-- If the dimension exceeds the error degrees of freedom, Wilks' law is the zero measure: the
 factor of index `ν` has first shape `0`. -/
+@[simp]
 theorem wilksMeasure_of_lt (h : ν < p) : wilksMeasure p ν q = 0 := by
   rw [wilksMeasure_def]
   convert Measure.map_zero _
@@ -123,6 +124,7 @@ theorem wilksMeasure_of_lt (h : ν < p) : wilksMeasure p ν q = 0 := by
 
 /-- With no hypothesis degrees of freedom and positive dimension, Wilks' law is the zero
 measure: every factor has second shape `0`. -/
+@[simp]
 theorem wilksMeasure_zero_right (hp : 0 < p) : wilksMeasure p ν 0 = 0 := by
   rw [wilksMeasure_def]
   convert Measure.map_zero _
@@ -142,6 +144,7 @@ theorem isProbabilityMeasure_wilksMeasure (hp : p ≤ ν) (hq : 1 ≤ q) :
 /-- Wilks' law is a probability measure exactly in dimension zero, or when `p ≤ ν` and
 `1 ≤ q`. Outside this range it is the zero measure (`wilksMeasure_of_lt`,
 `wilksMeasure_zero_right`). -/
+@[simp]
 theorem isProbabilityMeasure_wilksMeasure_iff :
     IsProbabilityMeasure (wilksMeasure p ν q) ↔ p = 0 ∨ p ≤ ν ∧ 1 ≤ q := by
   refine ⟨fun h ↦ ?_, ?_⟩
