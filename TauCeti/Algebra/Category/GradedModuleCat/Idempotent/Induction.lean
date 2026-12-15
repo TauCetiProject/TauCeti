@@ -47,7 +47,8 @@ The shift comparison and its component lemmas are adapted from
 * `IsIdempotentElem.gradedInductionFunctorCompToModuleCatIso`: forgetting the grading gives
   ungraded induction.
 * `IsIdempotentElem.gradedInductionShiftIso`: graded induction commutes with the grading shifts.
-* `IsIdempotentElem.gradedInductionSpanSingletonIso`: `Be ⊗_A Af ≅ B φ(f)` as graded modules.
+* `IsIdempotentElem.gradedInductionObjSpanSingletonIso`: graded induction sends the graded left
+  ideal `Af` of an idempotent `f` of degree zero to the graded left ideal `Bφ(f)`.
 
 ## Main results
 
@@ -471,60 +472,62 @@ end Adjunction
 
 end IsIdempotentElem
 
+/-! ### Graded induction of principal idempotent ideals -/
+
 namespace IsIdempotentElem
 
+section SpanSingleton
+
+-- The algebras share a universe so that the graded induced module and the target left ideal
+-- live in the same category of graded modules.
 variable {k : Type uk} {A B : Type uA} [CommRing k] [Ring A] [Ring B]
   [Algebra k A] [Algebra k B] {𝒜 : ℤ → Submodule k A} {ℬ : ℤ → Submodule k B}
   [GradedAlgebra 𝒜] [GradedAlgebra ℬ]
   {e : B} (he : IsIdempotentElem e) (he₀ : e ∈ ℬ 0)
   (φ : A →ₐ[k] he.Corner) (hφ : ∀ ⦃i : ℤ⦄ ⦃a : A⦄, a ∈ 𝒜 i → φ a ∈ he.grading ℬ i)
+  {f : A} (hf : IsIdempotentElem f) (hf₀ : f ∈ 𝒜 0) {g : B} (hg : (φ f).val = g)
 
 attribute [local instance] Induction.baseModule Induction.baseModule_isScalarTower
 
-/-! ### Induction of the graded projectives `Af` -/
+/-- **Graded induction of a principal idempotent ideal.** Along a degree-preserving homomorphism
+`φ : A → eBe`, the graded module `Be ⊗_A Af` induced from the left ideal of an idempotent `f` of
+degree zero is the graded left ideal `Bg` of `g = φ(f)`, by `be ⊗ x ↦ be φ(x)`, with no shift.
+This is the graded form of `IsIdempotentElem.Induction.spanSingletonEquiv`. The value `g` of
+`φ(f)` in `B` is a parameter, so that the target can be written in its natural form. -/
+def gradedInductionObjSpanSingletonIso :
+    he.gradedInductionObj he₀ φ hφ (GradedModuleCat.ofIdeal 𝒜 (Ideal.span {f})
+        (Ideal.isHomogeneous_span_singleton 𝒜 ⟨0, hf₀⟩)) ≅
+      GradedModuleCat.ofIdeal ℬ (Ideal.span {g})
+        (Ideal.isHomogeneous_span_singleton ℬ ⟨0, hg ▸ (he.mem_grading_iff ℬ 0 _).1 (hφ hf₀)⟩) :=
+  GradedModuleCat.isoMk (Induction.spanSingletonEquivOfEq he (RingHomClass.toRingHom φ) hf hg)
+    fun p x ↦ by
+    have h := he.gradedInductionObj_isHomogeneous_of_tmul he₀ φ hφ
+      (GradedModuleCat.ofIdeal 𝒜 (Ideal.span {f}) (Ideal.isHomogeneous_span_singleton 𝒜 ⟨0, hf₀⟩))
+      (GradedModuleCat.ofIdeal ℬ (Ideal.span {g}) (Ideal.isHomogeneous_span_singleton ℬ
+        ⟨0, hg ▸ (he.mem_grading_iff ℬ 0 _).1 (hφ hf₀)⟩)).grading.piece
+      (Induction.spanSingletonEquivOfEq he (RingHomClass.toRingHom φ) hf hg).toLinearMap 0
+      fun {p q b n} hb hn ↦ by
+        rw [GradedModuleCat.mem_ofIdeal_piece_iff] at hn
+        rw [GradedModuleCat.mem_ofIdeal_piece_iff, LinearEquiv.coe_toLinearMap,
+          Induction.coe_spanSingletonEquivOfEq_tmul he (RingHomClass.toRingHom φ) hf hg b n,
+          add_zero]
+        exact SetLike.mul_mem_graded hb ((he.mem_grading_iff ℬ q _).1 (hφ hn))
+    exact (h.linearEquiv_mem_piece_iff p x).symm
 
-section SpanSingleton
-
-variable {f : A} (hf : IsIdempotentElem f) (hf₀ : f ∈ 𝒜 0)
-
-/-- **Graded induction of a principal idempotent ideal.** For an idempotent `f` of degree zero,
-the graded module `Be ⊗_A Af` induced from the left ideal `Af` is the graded left ideal `B φ(f)`,
-by `be ⊗ x ↦ be φ(x)`. -/
-def gradedInductionSpanSingletonIso :
-    he.gradedInductionObj he₀ φ hφ
-        (ofIdeal 𝒜 (Ideal.span {f}) (Ideal.isHomogeneous_span_singleton 𝒜 ⟨0, hf₀⟩)) ≅
-      ofIdeal ℬ (Ideal.span {(φ f).val})
-        (Ideal.isHomogeneous_span_singleton ℬ ⟨0, (he.mem_grading_iff ℬ 0 _).1 (hφ hf₀)⟩) :=
-  isoMk (Induction.spanSingletonEquiv he (RingHomClass.toRingHom φ) hf) fun p z ↦ by
-    have hfwd := he.gradedInductionObj_isHomogeneous_of_tmul he₀ φ hφ
-      (ofIdeal 𝒜 (Ideal.span {f}) (Ideal.isHomogeneous_span_singleton 𝒜 ⟨0, hf₀⟩))
-      (ofIdeal ℬ (Ideal.span {(φ f).val})
-        (Ideal.isHomogeneous_span_singleton ℬ
-          ⟨0, (he.mem_grading_iff ℬ 0 _).1 (hφ hf₀)⟩)).grading.piece
-      (Induction.spanSingletonEquiv he (RingHomClass.toRingHom φ) hf).toLinearMap 0
-      fun {p q b x} hb hx ↦ by
-        rw [mem_ofIdeal_piece_iff] at hx
-        rw [mem_ofIdeal_piece_iff, add_zero]
-        exact (congrArg (· ∈ ℬ (p + q)) (Induction.coe_spanSingletonEquiv_tmul
-          (φ := RingHomClass.toRingHom φ) hf b x)).mpr
-          (SetLike.mul_mem_graded hb ((he.mem_grading_iff ℬ _ _).1 (hφ hx)))
-    exact (hfwd.linearEquiv_mem_piece_iff p z).symm
-
-/-- The isomorphism `IsIdempotentElem.gradedInductionSpanSingletonIso` sends `be ⊗ x` to
-`be φ(x)`. -/
+/-- Graded induction of `Af` sends `be ⊗ x` to `be φ(x)`. -/
 @[simp]
-theorem coe_gradedInductionSpanSingletonIso_hom_tmul (b : B) (x : (Ideal.span {f} : Ideal A)) :
-    ((he.gradedInductionSpanSingletonIso he₀ φ hφ hf hf₀).hom.hom
+theorem coe_gradedInductionObjSpanSingletonIso_hom_tmul (b : B)
+    (x : (Ideal.span {f} : Ideal A)) :
+    ((he.gradedInductionObjSpanSingletonIso he₀ φ hφ hf hf₀ hg).hom.hom
         (Induction.tmul he (RingHomClass.toRingHom φ) b x) : B) = b * (φ x.val).val :=
-  Induction.coe_spanSingletonEquiv_tmul hf b x
+  Induction.coe_spanSingletonEquivOfEq_tmul he (RingHomClass.toRingHom φ) hf hg b x
 
-/-- The inverse principal-ideal isomorphism sends `y` to `y ⊗ f`. -/
+/-- The inverse of graded induction of `Af` sends `y ∈ Bg` to `y ⊗ f`. -/
 @[simp]
-theorem gradedInductionSpanSingletonIso_inv_apply
-    (y : (Ideal.span {(φ f).val} : Ideal B)) :
-    (he.gradedInductionSpanSingletonIso he₀ φ hφ hf hf₀).inv.hom y =
+theorem gradedInductionObjSpanSingletonIso_inv_hom_apply (y : (Ideal.span {g} : Ideal B)) :
+    (he.gradedInductionObjSpanSingletonIso he₀ φ hφ hf hf₀ hg).inv.hom y =
       Induction.tmul he (RingHomClass.toRingHom φ) y.val (TauCeti.spanSingletonGenerator f) :=
-  Induction.spanSingletonEquiv_symm_apply hf y
+  Induction.spanSingletonEquivOfEq_symm_apply he (RingHomClass.toRingHom φ) hf hg y
 
 end SpanSingleton
 

@@ -25,7 +25,7 @@ K₀^gr(proj A) → K₀^gr(proj B),   [P] ↦ [Be ⊗_A P].
 
 On the graded projective `Af` of an idempotent `f` of degree zero it is `[Af] ↦ [B φ(f)]`
 (`IsIdempotentElem.gradedFiniteProjectiveModulesK0Induction_gradedIdempotentProjective`), since
-`Be ⊗_A Af ≅ B φ(f)` as graded modules (`IsIdempotentElem.gradedInductionSpanSingletonIso`).
+`Be ⊗_A Af ≅ B φ(f)` as graded modules (`IsIdempotentElem.gradedInductionObjSpanSingletonIso`).
 
 For `e = 1` and a graded algebra map `f : A → B`, read in the corner of `B` at `1`
 (`GradedAlgHom.toCornerOne`), this is graded extension of scalars on projective `K₀`,
@@ -203,7 +203,7 @@ theorem gradedFiniteProjectiveModulesK0Induction_gradedIdempotentProjective {f :
           ((he.mem_grading_iff ℬ 0 _).1 (hφ hf₀))) := by
   rw [gradedFiniteProjectiveModulesK0Induction_of]
   exact LaurentK0.of_congr _ ((gradedFiniteProjectiveModules ℬ).isoMk
-    (he.gradedInductionSpanSingletonIso he₀ φ hφ hf hf₀))
+    (he.gradedInductionObjSpanSingletonIso he₀ φ hφ hf hf₀ rfl))
 
 end IsIdempotentElem
 
