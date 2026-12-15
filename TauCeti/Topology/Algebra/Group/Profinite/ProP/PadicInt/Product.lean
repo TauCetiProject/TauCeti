@@ -119,31 +119,23 @@ noncomputable def padicIntPiPowSubgroup : Subgroup (Multiplicative (ι → ℤ_[
 theorem padicIntPiPowSubgroup_eq_ker :
     padicIntPiPowSubgroup p ι n = (padicIntPiToZModPow p ι n).toMonoidHom.ker := (rfl)
 
-/-- The uniform level `p ^ n` is the range of the coordinatewise `p ^ n`-power map. -/
-theorem padicIntPiPowSubgroup_eq_range :
-    padicIntPiPowSubgroup p ι n =
-      (powMonoidHom (p ^ n) : Multiplicative (ι → ℤ_[p]) →* _).range := by
-  ext x
-  have hker : padicIntPiToZModPow p ι n x = 1 ↔ x.toAdd ∈ (padicVectorReduction ι p n).ker := by
-    rw [← toAdd_eq_zero, LinearMap.mem_ker, funext_iff, funext_iff]
-    simp only [padicIntPiToZModPow_apply, padicVectorReduction_apply]
-  rw [padicIntPiPowSubgroup_eq_ker, MonoidHom.mem_ker, ContinuousMonoidHom.coe_toMonoidHom,
-    MonoidHom.coe_ofClass, hker, mem_ker_padicVectorReduction_iff, MonoidHom.mem_range,
-    Multiplicative.exists]
-  simp only [powMonoidHom_apply, ← toAdd.injective.eq_iff, toAdd_pow, toAdd_ofAdd,
-    ← Nat.cast_pow, Nat.cast_smul_eq_nsmul ℤ_[p]]
-  exact exists_congr fun y ↦ eq_comm
-
 /-- The uniform level `p ^ n` consists of the vectors whose coordinates are divisible by
 `p ^ n`. -/
 @[simp]
 theorem mem_padicIntPiPowSubgroup_iff {x : Multiplicative (ι → ℤ_[p])} :
     x ∈ padicIntPiPowSubgroup p ι n ↔ ∀ i, (p : ℤ_[p]) ^ n ∣ x.toAdd i := by
-  rw [padicIntPiPowSubgroup_eq_range, MonoidHom.mem_range,
-    Multiplicative.exists, ← pi_dvd_iff (x := fun _ : ι ↦ (p : ℤ_[p]) ^ n)]
-  simp only [dvd_def, powMonoidHom_apply, ← toAdd.injective.eq_iff, toAdd_pow, toAdd_ofAdd,
-    ← Nat.cast_smul_eq_nsmul ℤ_[p], Nat.cast_pow]
-  exact exists_congr fun y ↦ eq_comm
+  rw [padicIntPiPowSubgroup_eq_ker, MonoidHom.mem_ker, ContinuousMonoidHom.coe_toMonoidHom,
+    MonoidHom.coe_ofClass, ← toAdd_eq_zero, funext_iff]
+  simp [PadicInt.toZModPow_eq_zero_iff_dvd]
+
+/-- The uniform level `p ^ n` is the range of the coordinatewise `p ^ n`-power map. -/
+theorem padicIntPiPowSubgroup_eq_range :
+    padicIntPiPowSubgroup p ι n =
+      (powMonoidHom (p ^ n) : Multiplicative (ι → ℤ_[p]) →* _).range := by
+  ext x
+  rw [mem_padicIntPiPowSubgroup_iff, ← pi_dvd_iff (x := fun _ : ι ↦ (p : ℤ_[p]) ^ n),
+    dvd_def, MonoidHom.mem_range, Multiplicative.exists]
+  simp [← toAdd.injective.eq_iff, funext_iff, nsmul_eq_mul, eq_comm]
 
 /-- **The coordinatewise `p ^ n`-power map identifies `ℤ_[p] ^ ι` with the uniform level
 `p ^ n`**, as topological groups. It is injective because `ℤ_[p]` has no zero divisors, and its
@@ -309,11 +301,8 @@ theorem mem_padicIntPiCongruenceSubgroup_iff {s : Finset ι}
     {x : Multiplicative (ι → ℤ_[p])} :
     x ∈ padicIntPiCongruenceSubgroup p ι n s ↔ ∀ i : s, (p : ℤ_[p]) ^ n ∣ x.toAdd (i : ι) := by
   rw [padicIntPiCongruenceSubgroup, OpenNormalSubgroup.mem_comap, OpenNormalSubgroup.mem_bot,
-    ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass]
-  simp only [padicIntPiCongruenceHom, ContinuousMonoidHom.coe_comp, Function.comp_apply,
-    ContinuousAddMonoidHom.toMultiplicative_apply_apply]
-  exact MonoidHom.mem_ker.symm.trans <| mem_padicIntPiPowSubgroup_iff p s n
-    (x := ofAdd (LinearMap.funLeft ℤ_[p] ℤ_[p] (Subtype.val : s → ι) x.toAdd))
+    ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass, ← toAdd_eq_zero, funext_iff]
+  simp [PadicInt.toZModPow_eq_zero_iff_dvd]
 
 /-- A uniform level is contained in every congruence subgroup with the same `n`. -/
 theorem padicIntPiPowSubgroup_le_congruenceSubgroup (s : Finset ι) :
