@@ -206,13 +206,9 @@ connected. -/
 example (a : (6 : ℕ).primeFactors → ℕ) :
     IsCycloAdjConnected (Localization.Away (6 : ℤ)) (valuationOrders 6 a) ∧
       ¬IsCycloAdjConnected ℚ (valuationOrders 6 0) := by
-  have : IsDomain (Localization.Away (6 : ℤ)) := Localization.Away.isDomain (by norm_num)
-  refine ⟨(isCycloAdjConnected_valuationOrders_iff (by norm_num) a).2 fun p hp hp6 ↦ ?_,
-    fun h ↦ ?_⟩
-  · rw [isHausdorff_span_singleton_iff_not_isUnit,
-      isUnit_natCast_localizationAway_iff (by norm_num) hp]
-    exact fun h ↦ hp6 (Nat.dvd_of_mem_primeFactors h)
-  · exact ((isCycloAdjConnected_valuationOrders_iff (by norm_num) 0).1 h 5 Nat.prime_five
+  refine ⟨(isCycloAdjConnected_valuationOrders_iff (by norm_num) a).2 fun p hp ↦
+    (isHausdorff_span_natCast_localizationAway_iff (by norm_num) hp).2, fun h ↦ ?_⟩
+  exact ((isCycloAdjConnected_valuationOrders_iff (by norm_num) 0).1 h 5 Nat.prime_five
       (by norm_num)).not_isUnit_of_span_singleton (isUnit_iff_ne_zero.2 (by norm_num))
 
 /-- Over `ℤ[1/2]`, restriction from the positive orders to the powers of `2` is injective, as they
@@ -229,11 +225,9 @@ example : Function.Injective (restrict (Localization.Away (2 : ℤ)) (S := {n | 
   have h2uniq (p : (2 : ℕ).primeFactors) : p = ⟨2, h2mem⟩ := Subtype.ext <|
     (Nat.prime_dvd_prime_iff_eq (Nat.prime_of_mem_primeFactors p.property) Nat.prime_two).1
       (Nat.dvd_of_mem_primeFactors p.property)
-  refine ⟨restrict_injective_of_forall_inter_nonempty h2 (fun p hp hp2 ↦ ?_) _ fun a ↦ ?_,
+  refine ⟨restrict_injective_of_forall_inter_nonempty h2
+    (fun p hp ↦ (isHausdorff_span_natCast_localizationAway_iff (by norm_num) hp).2) _ fun a ↦ ?_,
     restrict_not_injective_of_disjoint h2 _ (a := fun _ ↦ 1) ?_⟩
-  · rw [isHausdorff_span_singleton_iff_not_isUnit,
-      isUnit_natCast_localizationAway_iff (by norm_num) hp]
-    exact fun h ↦ hp2 (Nat.dvd_of_mem_primeFactors h)
   · refine ⟨2 ^ a ⟨2, h2mem⟩, ⟨_, rfl⟩, mem_valuationOrders.2 ⟨Nat.two_pow_pos _, fun p ↦ ?_⟩⟩
     obtain rfl := h2uniq p
     rw [Nat.prime_two.factorization_pow, Finsupp.single_eq_same]
@@ -248,9 +242,7 @@ example {Δ : ℕ} (hΔ : Δ ≠ 0) {T : Set ℕ} (hT : T ⊆ {n | 0 < n}) :
     Function.Injective (restrict (Localization.Away (Δ : ℤ)) hT) ↔
       ∀ a, (T ∩ valuationOrders Δ a).Nonempty := by
   have : IsDomain (Localization.Away (Δ : ℤ)) := Localization.Away.isDomain (by exact_mod_cast hΔ)
-  refine restrict_injective_iff_forall_inter_nonempty (isUnit_natCast_localizationAway_self Δ)
-    (fun p hp hpΔ ↦ ?_) hT
-  rw [isHausdorff_span_singleton_iff_not_isUnit, isUnit_natCast_localizationAway_iff hΔ hp]
-  exact fun h ↦ hpΔ (Nat.dvd_of_mem_primeFactors h)
+  exact restrict_injective_iff_forall_inter_nonempty (isUnit_natCast_localizationAway_self Δ)
+    (fun _ hp ↦ (isHausdorff_span_natCast_localizationAway_iff hΔ hp).2) hT
 
 end TauCeti.Examples
