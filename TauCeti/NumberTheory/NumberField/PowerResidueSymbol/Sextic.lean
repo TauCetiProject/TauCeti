@@ -93,15 +93,15 @@ theorem sexticResidueSymbol_sq_right_pow_three : sexticResidueSymbol (𝔞 ^ 2) 
   rw [sexticResidueSymbol_def, MulChar.ringHomComp_pow,
     powerResidueSymbolIdeal_pow_right_pow_eq_one (by decide : 6 ∣ 2 * 3), MulChar.ringHomComp_one]
 
-/-- The square of the sextic character is the cubic character. -/
+/-- When `N 𝔞` is prime to six, the square of the sextic character is the cubic character. -/
 theorem sexticResidueSymbol_sq (h𝔞 : (absNorm 𝔞).Coprime 6) :
-    have := HasEnoughRootsOfUnity.of_dvd (𝓞 K) (by decide : 3 ∣ 6)
+    haveI := HasEnoughRootsOfUnity.of_dvd (𝓞 K) (by decide : 3 ∣ 6)
     sexticResidueSymbol 𝔞 ι ^ 2 = (powerResidueSymbolIdeal 𝔞 3).ringHomComp ι := by
-  intro
+  have := HasEnoughRootsOfUnity.of_dvd (𝓞 K) (by decide : 3 ∣ 6)
   rw [sexticResidueSymbol_def, MulChar.ringHomComp_pow]
   exact congrArg (MulChar.ringHomComp · ι) (powerResidueSymbolIdeal_pow_div h𝔞 (by decide : 3 ∣ 6))
 
-/-- The cube of the sextic character is the quadratic character. -/
+/-- When `N 𝔞` is prime to six, the cube of the sextic character is the quadratic character. -/
 theorem sexticResidueSymbol_pow_three (h𝔞 : (absNorm 𝔞).Coprime 6) :
     sexticResidueSymbol 𝔞 ι ^ 3 = (powerResidueSymbolIdeal 𝔞 2).ringHomComp ι := by
   rw [sexticResidueSymbol_def, MulChar.ringHomComp_pow]
