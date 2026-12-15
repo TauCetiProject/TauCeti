@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Complex.UpperHalfPlane.FunctionsBoundedAtInfty
 public import Mathlib.Analysis.Complex.UpperHalfPlane.Metric
 import TauCeti.Analysis.Complex.UpperHalfPlane.Bisector.Basic
 import Mathlib.Algebra.Order.Round
@@ -26,8 +25,6 @@ distance constraints near a parabolic fixed point to a bounded horizontal range.
 
 ## Main results
 
-* `UpperHalfPlane.tendsto_vadd_atImInfty`: real translations preserve the filter `atImInfty` at
-  `i∞`.
 * `UpperHalfPlane.sinh_half_dist_vadd`: the hyperbolic displacement of a real translation.
 * `UpperHalfPlane.normSq_coe_vadd_of_re_eq`, `UpperHalfPlane.norm_coe_vadd_of_re_eq`: on the
   line `re = -r / 2`, translation by `r` preserves the squared norm and the norm.
@@ -55,14 +52,6 @@ lemma normSq_coe_vadd_of_re_eq {r : ℝ} {p : ℍ} (hre : p.re = -r / 2) :
 lemma norm_coe_vadd_of_re_eq {r : ℝ} {p : ℍ} (hre : p.re = -r / 2) :
     ‖((r +ᵥ p : ℍ) : ℂ)‖ = ‖(p : ℂ)‖ := by
   rw [Complex.norm_def, Complex.norm_def, normSq_coe_vadd_of_re_eq hre]
-
-/-- Real translations preserve the filter `atImInfty` at `i∞`: translation by `r` is the Möbius
-action of the upper triangular matrix `[1, r; 0, 1]`. -/
-theorem tendsto_vadd_atImInfty (r : ℝ) :
-    Filter.Tendsto (fun τ : ℍ ↦ r +ᵥ τ) atImInfty atImInfty := by
-  simpa only [upperRightHom_smul] using
-    tendsto_smul_atImInfty (g := Matrix.GeneralLinearGroup.upperRightHom r)
-      (by simp [Matrix.GeneralLinearGroup.upperRightHom_apply])
 
 /-- A real translation by `r` moves `z` a hyperbolic distance `d` with
 `sinh (d / 2) = |r| / (2 * z.im)`. -/

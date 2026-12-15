@@ -11,7 +11,7 @@ import Mathlib.NumberTheory.Modular
 import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 import TauCeti.Analysis.Complex.Periodic.Basic
 import TauCeti.Analysis.Complex.UpperHalfPlane.MoebiusAction
-import TauCeti.Analysis.Complex.UpperHalfPlane.Translation
+import TauCeti.Analysis.Complex.UpperHalfPlane.Growth
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.GammaTwo
 import TauCeti.NumberTheory.ModularForms.DedekindEta.Transformation
 import TauCeti.NumberTheory.ModularForms.SiegelFunction.Eta

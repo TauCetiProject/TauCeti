@@ -48,6 +48,9 @@ The image of a submodule `P` under left multiplication by `c` is the product `sp
 * `Submodule.pow_eq_pow_of_pow_succ_eq_pow`: `M ^ (n + 1) = M ^ n` propagates to all `k ≥ n`.
 * `Submodule.span_pow_succ_le_span_of_forall_mul_mem`: `span R s ^ (t + 1) ≤ span R (W t)` if
   `s ⊆ span R (W 0)` and right multiplication by `s` maps each `W t` into `span R (W (t + 1))`.
+* `Submodule.mul_mem_span_of_forall_mul_mem`: if the products of elements of `s` and `t` lie in
+  `span R u`, so do the products of elements of `span R s` and `span R t`. For `s = t = u` this
+  says that the span of a multiplicatively closed set is closed under multiplication.
 * `Submodule.map_pow_le_pow` and `AlgHom.apply_mem_pow_of_mem_pow`: an algebra homomorphism
   mapping `M` into `N` maps `M ^ n` into `N ^ n`.
 * `Submodule.sup_pow_add_add_one_le`: `(X ⊔ Y) ^ (i + j + 1)` is contained in
@@ -95,6 +98,16 @@ theorem span_pow_succ_le_span_of_forall_mul_mem {s : Set A} {W : ℕ → Set A}
     rw [span_mul_span, span_le]
     rintro _ ⟨b, hb, c, hc, rfl⟩
     exact hS t b hb c hc
+
+/-- If the products of elements of `s` and `t` lie in `span R u`, so do the products of elements of
+`span R s` and `span R t`. In particular, the span of a set closed under multiplication is closed
+under multiplication. -/
+theorem mul_mem_span_of_forall_mul_mem {s t u : Set A}
+    (h : ∀ x ∈ s, ∀ y ∈ t, x * y ∈ span R u) {x y : A} (hx : x ∈ span R s) (hy : y ∈ span R t) :
+    x * y ∈ span R u := by
+  have hxy := mul_mem_mul hx hy
+  rw [span_mul_span] at hxy
+  exact span_le.mpr (Set.mul_subset_iff.mpr h) hxy
 
 /-- An algebra homomorphism mapping a submodule `M` into `N` maps `M ^ n` into `N ^ n`. -/
 protected theorem map_pow_le_pow {B : Type*} [Semiring B] [Algebra R B]

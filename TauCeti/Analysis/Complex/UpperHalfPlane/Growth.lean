@@ -30,11 +30,22 @@ For `c ≥ 0` every constant is `O(exp (c Im z))`
 `0 < c`, times one that is `O((Im z)ⁿ)` tends to `0`
 (`TauCeti.UpperHalfPlane.tendsto_mul_of_isBigO_exp`).
 
+Real translations preserve the filter at `i∞` (`UpperHalfPlane.tendsto_vadd_atImInfty`), so growth
+bounds at `i∞` can be translated.
+
 -/
 
 public section
 
 open Asymptotics Filter Set UpperHalfPlane
+
+/-- Real translations preserve the filter `atImInfty` at `i∞`: translation by `r` is the Möbius
+action of the upper triangular matrix `[1, r; 0, 1]`. -/
+theorem UpperHalfPlane.tendsto_vadd_atImInfty (r : ℝ) :
+    Tendsto (fun τ : ℍ ↦ r +ᵥ τ) atImInfty atImInfty := by
+  simpa only [upperRightHom_smul] using
+    tendsto_smul_atImInfty (g := Matrix.GeneralLinearGroup.upperRightHom r)
+      (by simp [Matrix.GeneralLinearGroup.upperRightHom_apply])
 
 namespace TauCeti.UpperHalfPlane
 

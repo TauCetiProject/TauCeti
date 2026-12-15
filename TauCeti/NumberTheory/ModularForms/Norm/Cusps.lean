@@ -8,7 +8,7 @@ module
 public import Mathlib.Data.ZMod.QuotientGroup
 public import TauCeti.NumberTheory.ModularForms.Norm.Trace
 public import TauCeti.NumberTheory.ModularForms.Norm.Valence
-import TauCeti.Analysis.Complex.UpperHalfPlane.Translation
+import TauCeti.Analysis.Complex.UpperHalfPlane.Growth
 import TauCeti.GroupTheory.GroupAction.Period
 import TauCeti.NumberTheory.ModularForms.QExpansion.BigO
 

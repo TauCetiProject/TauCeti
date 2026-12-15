@@ -18,8 +18,8 @@ semilinear horizontal maps, `f` sends the kernel of `d` into the kernel of `e`; 
 this is how a chain map acts on cycles. If moreover `e ∘ e' = 0` and `f'` is injective, then
 `e' c = f a` forces `d a = 0`. In a commuting square `g ∘ e₁ = e₂ ∘ f` whose source side `e₁`
 is surjective and whose target side `e₂` is injective, `e₁` carries the kernel of `f` onto the
-kernel of `g`. The restriction of an injective linear map to submodules is injective. If a linear
-form `φ` takes the value `1` at `w`, the projection `z ↦ φ z • w` has the same kernel as `φ`.
+kernel of `g`. The restriction of an injective semilinear map to submodules is injective. If a
+linear form `φ` takes the value `1` at `w`, the projection `z ↦ φ z • w` has the same kernel as `φ`.
 The kernels of finitely many nonzero semilinear maps are finitely many proper submodules covering
 every point at which one of the maps vanishes. Scaling a semilinear map by a unit preserves its
 kernel (`LinearMap.ker_units_smul`).
@@ -69,8 +69,9 @@ theorem map_ker_eq_ker_of_comp_eq (f : M →ₗ[R] N) {g : M' →ₗ[R] N'} {e�
   rw [← ker_comp_of_ker_eq_bot f (ker_eq_bot_of_injective he₂), ← h, ker_comp,
     Submodule.map_comap_eq_of_surjective he₁]
 
-/-- The restriction of an injective linear map to submodules is injective. -/
-theorem injective_restrict {f : M →ₗ[R] N} {p : Submodule R M} {q : Submodule R N}
+/-- The restriction of an injective semilinear map to submodules is injective. -/
+theorem injective_restrict {R₂ M₂ : Type*} [Semiring R₂] [AddCommMonoid M₂] [Module R₂ M₂]
+    {σ : R →+* R₂} {f : M →ₛₗ[σ] M₂} {p : Submodule R M} {q : Submodule R₂ M₂}
     (hf : Function.Injective f) (h : ∀ x ∈ p, f x ∈ q) : Function.Injective (f.restrict h) :=
   fun _ _ hxy ↦ Subtype.ext (hf (congrArg Subtype.val hxy))
 

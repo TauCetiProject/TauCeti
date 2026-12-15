@@ -18,9 +18,11 @@ Each generator of the congruence span `M₂N` (`TauCeti.ModularForm.congruenceSp
 weight-zero weak form on `Γ(2 N)`, so it descends to a meromorphic function on the compactified
 modular curve `X(2 N)` (`TauCeti.IsWeakForm.meromorphicFunction`) with the same Laurent expansion
 at the cusp `∞` of width `2 N`, read in the identity scaling. Its coefficients are rational, so
-it lies in the subfield `Subgroup.CompactifiedQuotient.coeffSubfield D ℚ` of the function field.
-The image of this subfield under the Laurent expansion is a field containing the expansion of
-`λ`, hence `ℚ(λ)`, and the expansions of all generators. So it contains `M₂N`.
+it lies in the subfield `Subgroup.CompactifiedQuotient.coeffSubfield D (algebraMap ℚ ℂ).fieldRange`
+of the function field, where `D` is the cusp datum at `∞`: the functions whose expansion at `D` has
+coefficients in the copy of `ℚ` in `ℂ`. The image of this subfield under the Laurent expansion is
+a field containing the expansion of `λ`, hence `ℚ(λ)`, and the expansions of all generators. So it
+contains `M₂N`.
 
 ## Main results
 
@@ -59,13 +61,16 @@ theorem mem_map_coeffSubfield_of_mem_congruenceSpan {x : LaurentSeries ℂ}
       congr 1
       funext τ
       exact hf.isWeakForm.finitePart_meromorphicFunction_ofQuotient_mk τ
-    refine ⟨hf.isWeakForm.meromorphicFunction, (mem_coeffSubfield D).mpr fun n ↦ ?_, hexp⟩
+    refine Subfield.mem_map.mpr
+      ⟨hf.isWeakForm.meromorphicFunction, (mem_coeffSubfield D).mpr fun n ↦ ?_, hexp⟩
     rw [hexp]
     exact RingHom.mem_fieldRange.mpr (RingHom.mem_range.mp (hf.coeff_mem_range n))
   have hlam : lambdaField N ≤ S :=
     lambdaField_le_iff.mpr (hgen _ (isCongruenceGenerator_modularLambda N))
   let K : IntermediateField (lambdaField N) (LaurentSeries ℂ) :=
-    S.toIntermediateField fun c ↦ hlam c.property
+    S.toIntermediateField fun c ↦ by
+      rw [Subfield.algebraMap_ofSubfield, Subfield.subtype_apply]
+      exact hlam c.property
   have hmem {y : LaurentSeries ℂ} : y ∈ K.toSubalgebra.toSubmodule ↔ y ∈ S := by
     rw [Subalgebra.mem_toSubmodule, IntermediateField.mem_toSubalgebra, ← SetLike.mem_coe,
       Subfield.coe_toIntermediateField, SetLike.mem_coe]

@@ -61,7 +61,7 @@ hypothesis on `-1 ∈ Γ` or on the regularity of the cusps is needed.
   `TauCeti.isWeakForm_iff_meromorphicAt_cuspFunction`: weak forms are the holomorphic invariant
   functions with meromorphic cusp germs. At a single cusp `g ∞`, any positive `m` with
   `g T ^ m g⁻¹ ∈ Γ` is a period of `f ∣[k] g`, and its cusp germ in `exp (2 π i τ / m)` is
-  meromorphic (`TauCeti.periodic_slash_comp_ofComplex_of_conj_mem`,
+  meromorphic (`TauCeti.periodic_slash_comp_ofComplex_of_slash_conj_eq`,
   `TauCeti.IsWeakForm.meromorphicAt_cuspFunction_slash_of_conj_mem`).
 * `TauCeti.IsWeakForm.inv`, `TauCeti.IsWeakForm.div`: inverses of and quotients by weak forms
   without zeros on `ℍ`.
@@ -201,30 +201,30 @@ end IsWeakForm
 
 /-! ### Translates by `SL₂(ℤ)` and periodicity -/
 
-/-- If `f` is invariant under the weight-`k` slash action of `Γ` and `g T ^ m g⁻¹ ∈ Γ` for some
-`g ∈ SL₂(ℤ)`, then the translate `f ∣[k] g` is periodic with period `m`: `m` is a period of `f`
-at the cusp `g ∞`. -/
-theorem periodic_slash_comp_ofComplex_of_conj_mem (hf : ∀ γ ∈ Γ, f ∣[k] γ = f) {g : SL(2, ℤ)}
-    {m : ℕ} (hm : g * ModularGroup.T ^ m * g⁻¹ ∈ Γ) :
+/-- If `f` is invariant under the weight-`k` slash action of the single element `g T ^ m g⁻¹`, for
+some `g ∈ SL₂(ℤ)`, then the translate `f ∣[k] g` is periodic with period `m`: `m` is a period of
+`f` at the cusp `g ∞`. -/
+theorem periodic_slash_comp_ofComplex_of_slash_conj_eq {g : SL(2, ℤ)} {m : ℕ}
+    (hf : f ∣[k] (g * ModularGroup.T ^ m * g⁻¹) = f) :
     Periodic ((f ∣[k] g) ∘ ofComplex) m :=
   UpperHalfPlane.periodic_comp_ofComplex fun τ ↦ by
     have hT := ModularForm.slash_T_zpow_apply k m (f ∣[k] g) τ
     rw [zpow_natCast, Int.cast_natCast] at hT
     rw [← hT, ← SlashAction.slash_mul, ← inv_mul_cancel_right (g * ModularGroup.T ^ m) g,
-      SlashAction.slash_mul, hf _ hm]
+      SlashAction.slash_mul, hf]
 
 /-- If `f` is invariant under the weight-`k` slash action of `Γ`, then every translate
 `f ∣[k] g`, `g ∈ SL₂(ℤ)`, is periodic with period the strict level of `Γ`. -/
 theorem periodic_slash_comp_ofComplex (hf : ∀ γ ∈ Γ, f ∣[k] γ = f) (g : SL(2, ℤ)) :
     Periodic ((f ∣[k] g) ∘ ofComplex) Γ.strictLevel :=
-  periodic_slash_comp_ofComplex_of_conj_mem hf (Γ.conj_T_pow_strictLevel_mem g)
+  periodic_slash_comp_ofComplex_of_slash_conj_eq (hf _ (Γ.conj_T_pow_strictLevel_mem g))
 
 /-- A function invariant under the weight-`k` slash action of `Γ` has period every multiple of
 the strict level of `Γ`. -/
 theorem periodic_comp_ofComplex_of_strictLevel_dvd (hf : ∀ γ ∈ Γ, f ∣[k] γ = f)
     {m : ℕ} (hdvd : Γ.strictLevel ∣ m) : Function.Periodic (f ∘ ofComplex) m := by
   simpa only [SlashAction.slash_one] using
-    periodic_slash_comp_ofComplex_of_conj_mem hf (Subgroup.strictLevel_dvd_iff.mp hdvd 1)
+    periodic_slash_comp_ofComplex_of_slash_conj_eq (hf _ (Subgroup.strictLevel_dvd_iff.mp hdvd 1))
 
 namespace IsWeakForm
 
@@ -257,7 +257,7 @@ theorem meromorphicAt_cuspFunction_slash_of_conj_mem (hf : IsWeakForm Γ k f) {g
     MeromorphicAt (cuspFunction m (f ∣[k] g)) 0 := by
   obtain ⟨C, hC⟩ := hf.exists_isBigO_exp g
   refine UpperHalfPlane.meromorphicAt_cuspFunction_of_isBigO_exp
-    (by exact_mod_cast hm₀) (periodic_slash_comp_ofComplex_of_conj_mem hf.slash_eq hm)
+    (by exact_mod_cast hm₀) (periodic_slash_comp_ofComplex_of_slash_conj_eq (hf.slash_eq _ hm))
     (.of_forall fun τ ↦ ?_) hC
   rw [SL_slash]
   exact hf.mdifferentiable.slash k _ τ

@@ -176,7 +176,7 @@ theorem HasBoundedDenominators.coeff_mem_range {x : K⟦Γ⟧} (hx : x.HasBounde
     (g : Γ) : x.coeff g ∈ (algebraMap ℚ K).range := by
   obtain ⟨D, hD, hDz⟩ := hasBoundedDenominators_int_iff.mp hx
   obtain ⟨z, hz⟩ := hDz g
-  refine ⟨(z : ℚ) / D, ?_⟩
+  refine RingHom.mem_range.mpr ⟨(z : ℚ) / D, ?_⟩
   have hD' : (D : K) ≠ 0 := by exact_mod_cast hD.ne'
   rw [map_div₀, map_intCast, map_natCast, ← hz, mul_div_cancel_left₀ _ hD']
 

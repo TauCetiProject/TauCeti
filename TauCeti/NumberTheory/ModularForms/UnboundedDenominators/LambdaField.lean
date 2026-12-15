@@ -46,7 +46,8 @@ Rational constants are the only constants because the field is generated over `�
   `TauCeti.NumberTheory.ModularForms.ModularLambda.QExpansion`).
 * `TauCeti.ModularForm.map_expand_lambdaField`: the substitution `t ↦ t ^ d` maps
   `lambdaField N` onto `lambdaField (d N)`, and `TauCeti.ModularForm.lambdaFieldExpandEquiv` is
-  the resulting isomorphism.
+  the resulting isomorphism. `TauCeti.ModularForm.expandSemilinearMap` is the substitution on all
+  Laurent series, as a map semilinear over this isomorphism.
 
 ## References
 
@@ -158,8 +159,8 @@ theorem lambdaField_le_fieldRange (N : ℕ+) :
       LaurentSeries ℚ →+* LaurentSeries ℂ).fieldRange := by
   rw [lambdaField_le_iff, HahnSeries.mem_fieldRange_mapRingHom_iff]
   intro n
-  obtain ⟨z, hz⟩ := coeff_laurentQExpansion_modularLambda_mem_range N n
-  exact ⟨z, by rw [← hz, eq_intCast, map_intCast]⟩
+  obtain ⟨z, hz⟩ := RingHom.mem_range.mp (coeff_laurentQExpansion_modularLambda_mem_range N n)
+  exact RingHom.mem_range.mpr ⟨z, by rw [← hz, eq_intCast, map_intCast]⟩
 
 /-- The elements of `lambdaField N` are the quotients `p(λ) / q(λ)` of polynomials with rational
 coefficients in the expansion of `λ` at period `2 N`, with `q ≠ 0`. -/
@@ -218,5 +219,28 @@ theorem coe_lambdaFieldExpandEquiv_apply (N d : ℕ+) (x : lambdaField N) :
     (lambdaFieldExpandEquiv N d x : LaurentSeries ℂ) = LaurentSeries.expand ℂ d x :=
   (RingEquiv.coe_subfieldCongr_apply (map_expand_lambdaField N d) _).trans
     (Subring.coe_equivMapOfInjective_apply _ _ (LaurentSeries.expand_injective d) x)
+
+/-- The substitution `t ↦ t ^ d` on Laurent series, as a map semilinear over the isomorphism
+`TauCeti.ModularForm.lambdaFieldExpandEquiv N d` from `ℚ(λ)` at level `2 N` to `ℚ(λ)` at level
+`2 d N`. -/
+def expandSemilinearMap (N d : ℕ+) :
+    LaurentSeries ℂ →ₛₗ[RingEquiv.toRingHom (S := lambdaField ((d * N : ℕ+) : ℕ))
+      (lambdaFieldExpandEquiv N d)] LaurentSeries ℂ where
+  toFun := LaurentSeries.expand ℂ d
+  map_add' := map_add _
+  map_smul' c x := by
+    simp only [Subfield.smul_def, smul_eq_mul, map_mul]
+    exact congrArg (· * _) (coe_lambdaFieldExpandEquiv_apply N d c).symm
+
+/-- `expandSemilinearMap N d` substitutes `t ^ d` for `t`. -/
+@[simp]
+theorem expandSemilinearMap_apply (N d : ℕ+) (x : LaurentSeries ℂ) :
+    expandSemilinearMap N d x = LaurentSeries.expand ℂ d x :=
+  (rfl)
+
+/-- The substitution `t ↦ t ^ d` is injective on Laurent series. -/
+theorem expandSemilinearMap_injective (N d : ℕ+) :
+    Function.Injective (expandSemilinearMap N d) := fun x y hxy ↦
+  LaurentSeries.expand_injective d (by simpa only [expandSemilinearMap_apply] using hxy)
 
 end TauCeti.ModularForm

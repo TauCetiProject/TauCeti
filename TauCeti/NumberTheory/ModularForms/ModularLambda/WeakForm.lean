@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.ModularLambda.Basic
 public import TauCeti.NumberTheory.ModularForms.WeakForm
-import TauCeti.Analysis.Complex.UpperHalfPlane.Translation
+import TauCeti.Analysis.Complex.UpperHalfPlane.Growth
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.GammaTwo
 
 /-!
@@ -40,9 +40,8 @@ private theorem isBigO_inv_modularLambda :
   have hexp : (fun τ : ℍ ↦ (cexp (π * I * τ))⁻¹) =O[UpperHalfPlane.atImInfty]
       fun τ ↦ Real.exp (π * τ.im) :=
     isBigO_of_le _ fun τ ↦ by
-      rw [TauCeti.Periodic.exp_pi_mul_I_mul_eq_qParam_two, norm_inv, Function.Periodic.norm_qParam,
-        ← Real.exp_neg, Real.norm_of_nonneg (Real.exp_pos _).le, UpperHalfPlane.coe_im]
-      exact le_of_eq (by ring_nf)
+      rw [norm_inv, TauCeti.Periodic.norm_exp_pi_mul_I_mul, ← Real.exp_neg, neg_neg,
+        Real.norm_of_nonneg (Real.exp_pos _).le, UpperHalfPlane.coe_im]
   have hlim : Tendsto (fun τ : ℍ ↦ modularLambda τ / cexp (π * I * τ))
       UpperHalfPlane.atImInfty (𝓝 16) :=
     tendsto_modularLambda_div_exp.comp UpperHalfPlane.tendsto_coe_atImInfty
