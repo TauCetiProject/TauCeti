@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.ArithmeticFunction.Defs
-import TauCeti.Data.Nat.Factorization.PrimePowerProd.Basic
+import TauCeti.Data.Nat.Factorization.Basic
 
 /-!
 # Casts, zero divisors and supports of arithmetic functions

@@ -51,8 +51,6 @@ previous paragraph can use it. Only the `Finsupp.prod` comparison needs the full
   that each block of `n` commutes with the blocks of `m` at larger primes.
 * `TauCeti.Nat.primePowerProd_eq_factorization_prod`: in a `CommMonoid` it is
   `n.factorization.prod f`.
-* `TauCeti.Nat.factorization_prod_mul_of_coprime`: in a `CommMonoid`,
-  `n.factorization.prod f` is multiplicative on coprime arguments.
 
 ## Implementation notes
 
@@ -334,13 +332,6 @@ theorem primePowerProd_eq_factorization_prod (f : ℕ → ℕ → M) (n : ℕ) :
         _ = n.factorization.prod f :=
             Finsupp.mul_prod_erase _ _ _ (by simpa only [Nat.support_factorization] using hmin)
     · rcases Nat.le_one_iff_eq_zero_or_eq_one.1 (not_lt.1 h1) with rfl | rfl <;> simp
-
-/-- **A factorization product splits over coprime arguments**: for coprime `m` and `n`, the
-product of the blocks `f p (v_p(m n))` is the product over `m` times the product over `n`. -/
-theorem factorization_prod_mul_of_coprime (f : ℕ → ℕ → M) {m n : ℕ} (hmn : m.Coprime n) :
-    (m * n).factorization.prod f = m.factorization.prod f * n.factorization.prod f := by
-  simpa only [primePowerProd_eq_factorization_prod] using
-    primePowerProd_mul_of_coprime f hmn fun _ _ _ _ _ ↦ Commute.all _ _
 
 /-- **Splitting the assembly at a prime-power part**: `primePowerProd f m` is its `p`-block
 `primePowerProd f (p ^ v_p(m))` times the assembly over `ordCompl[p] m`. At `m = 0` all three

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.ArithmeticFunction.Defs
-import Mathlib.Data.Nat.Factorization.Basic
 import TauCeti.NumberTheory.ArithmeticFunction.Defs
 
 /-!

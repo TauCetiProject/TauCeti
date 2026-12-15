@@ -48,6 +48,10 @@ set `S`, the nonzero `n` all of whose prime factors lie in `S` (the `S`-factored
 nonzero `n` when `S` contains every prime, only `1` when `S = ∅`, and the `n` coprime to `q` when
 `S = {p | ¬ p ∣ q}`.
 
+In a commutative monoid, a product `n.factorization.prod f` over the factorization splits over
+coprime factors, because their factorizations have disjoint supports
+(`TauCeti.Nat.factorization_prod_mul_of_coprime`).
+
 ## Provenance
 
 `Nat.coprime_prod_primeFactors_right_iff` restates `coprime_prod_primeFactors_iff_coprime` of
@@ -305,5 +309,13 @@ theorem finsuppProd_natCast_prime_pow_injective {R ι : Type*} [CommSemiring R] 
   exact Finsupp.mapRange_injective (m * ·) (mul_zero m) (mul_right_injective₀ hm)
     (finsuppProd_prime_pow_injective hp hinj
       (Nat.cast_injective ((hcast d₁).symm.trans (h.trans (hcast d₂)))))
+
+/-- **A factorization product splits over coprime arguments**: for coprime `m` and `n`, the
+product of the blocks `f p (v_p(m n))` is the product over `m` times the product over `n`. -/
+theorem Nat.factorization_prod_mul_of_coprime {M : Type*} [CommMonoid M] (f : ℕ → ℕ → M)
+    {m n : ℕ} (hmn : m.Coprime n) :
+    (m * n).factorization.prod f = m.factorization.prod f * n.factorization.prod f := by
+  rw [Nat.factorization_mul_of_coprime hmn,
+    Finsupp.prod_add_index_of_disjoint hmn.disjoint_primeFactors]
 
 end TauCeti
