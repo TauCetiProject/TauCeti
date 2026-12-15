@@ -42,6 +42,8 @@ torsion-free quotient `R ⧸ TauCeti.scalarTorsionIdeal ℤ R` (Carmeli, Schlank
   `TauCeti.mem_unitDenSubring_iff_forall_prime` describing it through the primes invertible in `R`.
 * `TauCeti.unitDenSubringHom R`: the ring homomorphism `ℤ[S⁻¹] →+* R`, unique since there is at
   most one ring homomorphism from `ℤ[S⁻¹]` to any ring.
+* `AddMonoidHom.map_eq_unitDenSubringHom_mul`: an additive map `ℤ[S⁻¹] →+ R` is multiplication
+  by its value at `1`.
 * `TauCeti.rationalSubring R`: the rational elements of `R`, characterized by
   `TauCeti.mem_rationalSubring_iff`.
 * `TauCeti.rationalSubring_le_iff` says that a subring contains all rational elements exactly
@@ -205,6 +207,18 @@ theorem comp_unitDenSubringHom {A : Type*} [CommRing A] (f : R →+* A) :
     f.comp (unitDenSubringHom R) =
       (unitDenSubringHom A).comp (Subring.inclusion (unitDenSubring_le_of_ringHom f)) :=
   Subsingleton.elim _ _
+
+/-- An additive map from `ℤ[S⁻¹]` to `R` is multiplication by its value at `1`, since every
+denominator is invertible in `R`. -/
+theorem _root_.AddMonoidHom.map_eq_unitDenSubringHom_mul (f : unitDenSubring R →+ R)
+    (q : unitDenSubring R) : f q = unitDenSubringHom R q * f 1 := by
+  refine (mem_unitDenSubring_iff.mp q.property).mul_left_cancel ?_
+  -- Apply `f` to `q.den • q = q.num • 1` and compare with `q.den * q = q.num` in `R`.
+  have hnum : (q : ℚ).den • q = (q : ℚ).num • (1 : unitDenSubring R) :=
+    Subtype.ext (by simp [mul_comm, Rat.mul_den_eq_num])
+  have hf := congrArg f hnum
+  rw [map_nsmul, map_zsmul, nsmul_eq_mul, zsmul_eq_mul] at hf
+  rw [hf, ← mul_assoc, den_mul_unitDenSubringHom]
 
 variable (R) in
 /-- The *rational elements* of a commutative ring `R`: the image of the subring `ℤ[S⁻¹]` of `ℚ`,

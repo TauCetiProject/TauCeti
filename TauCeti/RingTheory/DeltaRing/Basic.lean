@@ -123,6 +123,17 @@ theorem addCorrection_comm (x y : A) : addCorrection p x y = addCorrection p y x
   rw [Nat.sub_sub_self hi.2.le, Nat.choose_symm hi.2.le]
   ring
 
+/-- `addCorrection` is homogeneous of degree `p`: scaling both arguments by `z` scales it by
+`z ^ p`. -/
+theorem addCorrection_mul_right (x y z : A) :
+    addCorrection p (x * z) (y * z) = addCorrection p x y * z ^ p := by
+  rw [addCorrection_def, addCorrection_def, neg_mul, Finset.sum_mul]
+  congr 1
+  refine Finset.sum_congr rfl fun i hi => ?_
+  have hip : i + (p - i) = p := Nat.add_sub_cancel' (Finset.mem_Ioo.mp hi).2.le
+  rw [mul_pow, mul_pow, show z ^ p = z ^ i * z ^ (p - i) by rw [← pow_add, hip]]
+  ring
+
 /-- For `p = 2` the addition correction is `-x * y`. -/
 @[simp]
 theorem addCorrection_two (x y : A) : addCorrection 2 x y = -(x * y) := by
