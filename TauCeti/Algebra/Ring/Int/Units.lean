@@ -43,6 +43,10 @@ arbitrary universe must lie in that universe.
   four points take every pair of signs.
 * `Int.lt_units_mul_iff`: `(d : ℤ) < w * y` holds iff `(d : ℤ) < |y|` and `w`
   matches the sign of `y`.
+* `Int.units_coe_mul_eq_ite`: the product of two signs, read in `ℤ`, is `1` when they agree and
+  `-1` otherwise.
+* `Int.units_mul_sign_add_eq_of_pos`, `Int.units_mul_sign_add_eq_zero_of_abs_lt`: identities
+  between products of signs and the sign of a difference `b - a` of integers.
 * `TauCeti.uliftIntUnitsSign_apply`: the sign character sends `g` to the image of `g.down` in `k`.
 * `MonoidHom.map_prod_comp_eq_top_of_apply_ne`,
   `MonoidHom.exists_mul_mem_ker_and_comp_of_apply_ne`: if `σ, φ σ ∈ H` with `φ (φ σ) = σ` and
@@ -55,6 +59,11 @@ arbitrary universe must lie in that universe.
   `MonoidHom.exists_mul_mem_ker_and_comp_of_apply_ne` are adapted from
   `exists_mul_mem_ker_symmetrise_inf_ker` in `src/Lib/GaloisRep/Main/QuadraticStep.lean` of
   `grh-lean` (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC).
+* `Int.units_coe_mul_eq_ite` (there stated for signs given as Booleans),
+  `Int.units_mul_sign_add_eq_of_pos` and `Int.units_mul_sign_add_eq_zero_of_abs_lt` are adapted
+  from the closed Tau Ceti pull request
+  [#56122](https://github.com/TauCetiProject/TauCeti/pull/56122) by tauceti-ai-for-science, the last
+  two from the summand lemmas of `IsMatching.fockRelWeight_eq`.
 -/
 
 public section
@@ -130,6 +139,38 @@ theorem lt_units_mul_iff {d : ℕ} {w : ℤˣ} {y : ℤ} :
     (d : ℤ) < w * y ↔
       (d : ℤ) < |y| ∧ (0 < y → w = 1) ∧ (y < 0 → w = -1) := by
   rcases Int.units_eq_one_or w with rfl | rfl <;> simp [lt_abs, Units.ext_iff] <;> omega
+
+/-- The product of two signs `e e' : ℤˣ`, read in `ℤ`, is `1` when they agree and `-1`
+otherwise. -/
+theorem units_coe_mul_eq_ite (e e' : ℤˣ) : (e : ℤ) * e' = if e = e' then 1 else -1 := by
+  rcases units_eq_one_or e with rfl | rfl <;> rcases units_eq_one_or e' with rfl | rfl <;>
+    decide
+
+/-- Let `e₁ e₂ e₃ e₄` be signs and `a b` integers such that `e₁ e₃ a` and `e₂ e₄ b` are positive.
+Then `e₃ e₄ sign (b - a) + e₁ e₄ = e₁ e₂ sign (b - a) + e₃ e₂`. These are the summands of
+`TauCeti.DiscreteSeries.IsMatching.fockRelWeight_eq` at matched pairs `(r, c)`, `(j, d)` with
+signs `e₁`, `e₃`, resp. `e₂`, `e₄`, and common shifted entries `a`, resp. `b`. -/
+theorem units_mul_sign_add_eq_of_pos (e₁ e₂ e₃ e₄ : ℤˣ) {a b : ℤ}
+    (ha : 0 < (e₁ * e₃ : ℤˣ) * a)
+    (hb : 0 < (e₂ * e₄ : ℤˣ) * b) :
+    (e₃ : ℤ) * e₄ * (b - a).sign + e₁ * e₄ = e₁ * e₂ * (b - a).sign + e₃ * e₂ := by
+  rcases lt_trichotomy (b - a) 0 with h | h | h <;>
+    simp only [Int.sign_eq_neg_one_of_neg, Int.sign_eq_one_of_pos, h, Int.sign_zero] <;>
+    obtain rfl | rfl := units_eq_one_or e₁ <;> obtain rfl | rfl := units_eq_one_or e₂ <;>
+    obtain rfl | rfl := units_eq_one_or e₃ <;> obtain rfl | rfl := units_eq_one_or e₄ <;>
+    simp at ha hb ⊢ <;> omega
+
+/-- Let `e₁ e₂ e₃` be signs and `a b` integers with `|b| < e₁ e₃ a`. Then
+`e₁ e₂ sign (b - a) + e₃ e₂ = 0`. This is the summand of
+`TauCeti.DiscreteSeries.IsMatching.fockRelWeight_eq` at a central index of sign `e₂` and shifted
+entry `b`. -/
+theorem units_mul_sign_add_eq_zero_of_abs_lt (e₁ e₂ e₃ : ℤˣ) {a b : ℤ}
+    (hb : |b| < (e₁ * e₃ : ℤˣ) * a) : (e₁ : ℤ) * e₂ * (b - a).sign + e₃ * e₂ = 0 := by
+  rw [abs_lt] at hb
+  rcases lt_trichotomy (b - a) 0 with h | h | h <;>
+    simp only [Int.sign_eq_neg_one_of_neg, Int.sign_eq_one_of_pos, h, Int.sign_zero] <;>
+    obtain rfl | rfl := units_eq_one_or e₁ <;> obtain rfl | rfl := units_eq_one_or e₂ <;>
+    obtain rfl | rfl := units_eq_one_or e₃ <;> simp at hb ⊢ <;> omega
 
 end Int
 

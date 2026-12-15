@@ -372,6 +372,50 @@ theorem k_mul_kCoord_mul_add_ι_mul_ιCoord_mul_add_l_mul_lCoord_mul {m : Type*}
   simp only [← Matrix.mul_assoc, ← Matrix.add_mul, k_mul_kCoord_add_ι_mul_ιCoord_add_l_mul_lCoord,
     Matrix.one_mul]
 
+/-- **The frames span, after a change of frame**: for a ring map `φ : R →+* S` and invertible `x`
+on `n` and `x₀` on `n₀` over `S`, every matrix `Y` with `n` columns over `S` is
+`(Y x⁻¹ k)(kCoord x) + (Y x⁻¹ ι x₀)(x₀⁻¹ ιCoord x) + (Y x⁻¹ l)(lCoord x)`, the frames and
+coordinates mapped by `φ`. -/
+theorem eq_mul_k_mul_kCoord_add_mul_ι_mul_ιCoord_add_mul_l_mul_lCoord {S : Type*} [CommRing S]
+    (φ : R →+* S) (x : GL n S) (x₀ : GL n₀ S) {m : Type*} (Y : Matrix m n S) :
+    Y = Y * ((x : Matrix n n S)⁻¹ * D.k.map φ) * (D.kCoord.map φ * (x : Matrix n n S)) +
+      Y * ((x : Matrix n n S)⁻¹ * (D.ι.map φ * (x₀ : Matrix n₀ n₀ S))) *
+        ((x₀ : Matrix n₀ n₀ S)⁻¹ * D.ιCoord.map φ * (x : Matrix n n S)) +
+      Y * ((x : Matrix n n S)⁻¹ * D.l.map φ) * (D.lCoord.map φ * (x : Matrix n n S)) := by
+  have h_sum : D.k.map φ * D.kCoord.map φ + D.ι.map φ * D.ιCoord.map φ +
+      D.l.map φ * D.lCoord.map φ = 1 := by
+    rw [← Matrix.map_mul, ← Matrix.map_mul, ← Matrix.map_mul, ← Matrix.map_add _ (map_add φ),
+      ← Matrix.map_add _ (map_add φ), D.k_mul_kCoord_add_ι_mul_ιCoord_add_l_mul_lCoord,
+      Matrix.map_one _ (map_zero φ) (map_one φ)]
+  -- Factor the right side as `Y x⁻¹ (k kCoord + ι ιCoord + l lCoord) x`.
+  calc Y = Y * ((x : Matrix n n S)⁻¹ * ((D.k.map φ * D.kCoord.map φ +
+        D.ι.map φ * D.ιCoord.map φ + D.l.map φ * D.lCoord.map φ) * (x : Matrix n n S))) := by
+        rw [h_sum, Matrix.one_mul, nonsing_inv_mul _ ((isUnit_iff_isUnit_det _).mp x.isUnit),
+          Matrix.mul_one]
+    _ = _ := by
+        simp only [Matrix.add_mul, Matrix.mul_add, Matrix.mul_assoc,
+          mul_nonsing_inv_cancel_left _ _ ((isUnit_iff_isUnit_det _).mp x₀.isUnit)]
+
+omit [DecidableEq n] in
+/-- Every vector `y` is `k (kCoord y) + ι (ιCoord y) + l (lCoord y)`. -/
+theorem k_mulVec_kCoord_mulVec_add_ι_mulVec_ιCoord_mulVec_add_l_mulVec_lCoord_mulVec
+    (y : n → R) : D.k *ᵥ (D.kCoord *ᵥ y) + D.ι *ᵥ (D.ιCoord *ᵥ y) + D.l *ᵥ (D.lCoord *ᵥ y) = y := by
+  classical
+  simp only [mulVec_mulVec, ← add_mulVec, k_mul_kCoord_add_ι_mul_ιCoord_add_l_mul_lCoord,
+    one_mulVec]
+
+omit [DecidableEq n] in
+/-- If a second splitting `D'` of `A` over `A₀` along `q` has the same core embedding `ι` as `D`
+and a frame `k'` orthogonal to `k` (`kᴴ A k' = 0`), then `k'` lies in the span of `k`:
+`k' = k (kCoord k')`. -/
+theorem k_mul_kCoord_mul_eq_of_ι_eq {q : Type*} [Fintype q] [DecidableEq q]
+    {D' : IsotropicSplitting A A₀ q} (hι : D'.ι = D.ι) (hk : D.kᴴ * A * D'.k = 0) :
+    D.k * (D.kCoord * D'.k) = D'.k := by
+  have hι_k : D.ιCoord * D'.k = 0 := by
+    rw [ιCoord_mul, ← hι, D'.gram_ιk, Matrix.mul_zero]
+  have hl_k : D.lCoord * D'.k = 0 := by rw [lCoord_def, hk]
+  simpa [hι_k, hl_k] using D.k_mul_kCoord_mul_add_ι_mul_ιCoord_mul_add_l_mul_lCoord_mul D'.k
+
 /-- **The frames span when the core is trivial**: for an empty `n₀`, `k kCoord + l lCoord = 1`,
 that is every vector is `y = l a + k b` with `a = lCoord y` and `b = kCoord y`. -/
 theorem k_mul_kCoord_add_l_mul_lCoord [IsEmpty n₀] : D.k * D.kCoord + D.l * D.lCoord = 1 := by
