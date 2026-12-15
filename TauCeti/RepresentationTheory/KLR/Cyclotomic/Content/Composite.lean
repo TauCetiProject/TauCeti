@@ -50,6 +50,23 @@ public section
 
 noncomputable section
 
+namespace TauCeti.SymmetrizableDatum
+
+variable {I : Type*} (A : SymmetrizableDatum I)
+
+/-- The shifts `dᵢ(m(1 - ⟨hᵢ, Λ - β⟩) + 2 binom(m, 2))` are additive along `β`: the shift for
+`β + mαᵢ` and `1`, plus the shift for `β` and `m`, is the shift for `β` and `m + 1`. -/
+theorem symmetrizer_mul_add_symmetrizer_mul (Λ : I → ℕ) (β : I →₀ ℕ) (i : I) (m : ℕ) :
+    (A.symmetrizer i : ℤ) * (1 - A.corootPairing Λ (β + Finsupp.single i m) i) +
+        (A.symmetrizer i : ℤ) * (m * (1 - A.corootPairing Λ β i) + 2 * m.choose 2) =
+      (A.symmetrizer i : ℤ) *
+        (((m + 1 : ℕ) : ℤ) * (1 - A.corootPairing Λ β i) + 2 * (m + 1).choose 2) := by
+  rw [corootPairing_add_single, cartan_apply_self, Nat.choose_succ_succ', Nat.choose_one_right]
+  push_cast
+  ring
+
+end TauCeti.SymmetrizableDatum
+
 open CategoryTheory
 
 namespace TauCeti.KLR
