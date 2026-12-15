@@ -13,12 +13,12 @@ import TauCeti.Analysis.Matrix.Eigenvalues.HermitianDilation
 # Simple bipartite graphs and the second singular value
 
 Let `G` be a simple graph on `U ⊕ V` with no edge inside `U` and none inside `V`, whose adjacency
-between a left vertex `u` and a right vertex `v` is the entry `biadjMatrix R u v` of the
-biadjacency matrix of a bipartite multigraph `R : V × P → U × P`. Then the adjacency matrix of
+between a left vertex `u` and a right vertex `v` is the entry `B u v` of the biadjacency matrix
+`B = biadjMatrix R` of a bipartite multigraph `R : V × P → U × P`. Then the adjacency matrix of
 `G` is the block matrix `[[0, B], [Bᵀ, 0]]`, whose sorted spectrum consists of the singular values
 of `B`, zeros, and the negated singular values. With at least two left vertices, the second
 largest adjacency eigenvalue is therefore the second singular value
-(`TauCeti.secondSingularValue_eq_adjEigenvalues`). This is the symmetry of the bipartite spectrum.
+(`TauCeti.secondSingularValue_eq_adjEigenvalues`).
 
 ## References
 

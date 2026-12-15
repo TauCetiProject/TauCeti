@@ -18,8 +18,8 @@ import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 For a rectangular matrix `B : Matrix m n 𝕜`, the Hermitian block matrix `[[0, B], [Bᴴ, 0]]`
 indexed by `m ⊕ n` is the Hermitian dilation of `B`, read in the standard basis. Its decreasingly
 ordered eigenvalues are the singular values of `B`, then zeros, then the negated singular values
-in increasing order (`Matrix.IsHermitian.eigenvalues₀_fromBlocks_zero`). In particular the
-spectrum of a bipartite graph is symmetric about `0`.
+in increasing order (`Matrix.IsHermitian.eigenvalues₀_fromBlocks_zero`), so the spectrum of
+`[[0, B], [Bᴴ, 0]]` is symmetric about `0`.
 
 ## References
 
