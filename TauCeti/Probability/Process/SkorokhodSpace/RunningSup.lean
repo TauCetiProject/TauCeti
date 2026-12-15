@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Process.SkorokhodSpace.Basic
+public import TauCeti.Probability.Process.SkorokhodSpace.TimeChange
 public import Mathlib.Topology.Semicontinuity.Basic
 import TauCeti.Topology.Order.Cadlag
 import TauCeti.Data.Real.Supremum
@@ -19,8 +19,10 @@ and at every time it is the larger of its own left limit and the current value o
 (`TauCeti.Cadlag.runningSup_eq_max_leftLim`).
 
 The uniform path distance bounds the distance between running suprema
-(`TauCeti.Cadlag.dist_runningSup_le`), and the path `x.runningSup` is continuous in its time
-variable wherever `x` is continuous (`TauCeti.Cadlag.continuousAt_runningSup`).
+(`TauCeti.Cadlag.dist_runningSup_le`), including in extended distance
+(`TauCeti.Cadlag.edist_runningSup_le`), and running suprema commute with evaluation after a time
+change (`TauCeti.Cadlag.runningSup_timeChange_apply`). The path `x.runningSup` is continuous in
+its time variable wherever `x` is continuous (`TauCeti.Cadlag.continuousAt_runningSup`).
 
 The difference `S - x` is the *drawdown* of `x`, the distance of the path below its running
 supremum. When `x` has no negative jumps (`x (u-) ≤ x u` for every `u`), the drawdown is lower
@@ -46,7 +48,7 @@ Without the hypothesis on the jumps the zero set need not be closed: for
 public section
 
 open Filter Function Set
-open scoped NNReal Topology
+open scoped ENNReal NNReal Topology
 
 namespace TauCeti
 
@@ -164,6 +166,32 @@ theorem dist_runningSup_le {x y : Cadlag ℝ} {t : ℝ≥0} {C : ℝ}
   apply Real.abs_sSup_image_sub_sSup_image_le_of_abs_le (dist_nonneg.trans (h 0 bot_le))
   intro u hu
   simpa only [Real.dist_eq] using h u hu
+
+/-- The extended distance between running suprema is bounded by the uniform extended path
+distance on the same initial segment. -/
+theorem edist_runningSup_le (x y : Cadlag ℝ) (t : ℝ≥0) :
+    edist (x.runningSup t) (y.runningSup t) ≤ ⨆ s, ⨆ (_ : s ≤ t), edist (x s) (y s) := by
+  by_cases htop : (⨆ s, ⨆ (_ : s ≤ t), edist (x s) (y s)) = ∞
+  · rw [htop]
+    exact le_top
+  rw [edist_dist, ENNReal.ofReal_le_iff_le_toReal htop]
+  apply dist_runningSup_le
+  intro s hs
+  apply (ENNReal.ofReal_le_iff_le_toReal htop).1
+  simpa only [edist_dist] using
+    (le_iSup₂_of_le s hs le_rfl : edist (x s) (y s) ≤ ⨆ s, ⨆ (_ : s ≤ t), edist (x s) (y s))
+
+/-- Running suprema commute with evaluation after a time order isomorphism. -/
+@[simp] theorem runningSup_timeChange_apply (x : Cadlag ℝ) (c : ℝ≥0 ≃o ℝ≥0) (t : ℝ≥0) :
+    (x.timeChange c).runningSup t = x.runningSup (c t) := by
+  simp only [runningSup_apply, coe_timeChange, Set.image_comp, c.image_Iic]
+
+/-- Running suprema commute with time order isomorphisms. -/
+theorem runningSup_timeChange (x : Cadlag ℝ) (c : ℝ≥0 ≃o ℝ≥0) :
+    (x.timeChange c).runningSup = x.runningSup.timeChange c := by
+  apply Cadlag.ext
+  intro t
+  exact (runningSup_timeChange_apply x c t).trans (timeChange_apply x.runningSup c t).symm
 
 /-- The path `x.runningSup`, considered in its time variable, is continuous at every continuity
 time of `x`. -/

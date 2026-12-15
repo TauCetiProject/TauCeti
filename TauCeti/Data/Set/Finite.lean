@@ -92,6 +92,8 @@ variable {β γ : Type*}
 
 /-- If only finitely many points `x` with `p x` have `f x` below a cutoff `C`, then `f` is bounded
 below on these points. -/
+@[to_dual bddAbove_image_of_setOf_gt /-- If only finitely many points `x` with `p x`
+have `f x` above a cutoff `C`, then `f` is bounded above on these points. -/]
 theorem bddBelow_image_of_setOf_lt [LinearOrder γ] {p : α → Prop} {f : α → γ} {C : γ}
     (hf : {x | p x ∧ f x < C}.Finite) : BddBelow (f '' {x | p x}) := by
   have : Nonempty γ := ⟨C⟩
@@ -101,18 +103,6 @@ theorem bddBelow_image_of_setOf_lt [LinearOrder γ] {p : α → Prop} {f : α �
   rcases lt_or_ge (f x) C with hC | hC
   · exact (min_le_left _ _).trans (hm ⟨x, ⟨hx, hC⟩, rfl⟩)
   · exact (min_le_right _ _).trans hC
-
-/-- If only finitely many points `x` with `p x` have `f x` above a cutoff `C`, then `f` is bounded
-above on these points. -/
-theorem bddAbove_image_of_setOf_gt [LinearOrder γ] {p : α → Prop} {f : α → γ} {C : γ}
-    (hf : {x | p x ∧ C < f x}.Finite) : BddAbove (f '' {x | p x}) := by
-  have : Nonempty γ := ⟨C⟩
-  obtain ⟨m, hm⟩ := (hf.image f).bddAbove
-  refine ⟨max m C, ?_⟩
-  rintro _ ⟨x, hx, rfl⟩
-  rcases lt_or_ge C (f x) with hC | hC
-  · exact (hm ⟨x, ⟨hx, hC⟩, rfl⟩).trans (le_max_left _ _)
-  · exact hC.trans (le_max_right _ _)
 
 /-- If `f` and `g` have only finitely many values below each cutoff on the points satisfying `p`
 and `q`, then so does `f x + g y` on the pairs `(x, y)` satisfying both. -/

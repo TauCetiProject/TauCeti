@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Topology.Algebra.Group.Order
 public import Mathlib.Topology.Order.LeftRightLim
-public import Mathlib.Topology.Order.MonotoneContinuity
+import Mathlib.Topology.Order.MonotoneContinuity
 
 /-!
 # One-sided limits under homeomorphisms, reflection, and right convergence
@@ -40,40 +40,36 @@ public section
 
 open Filter Topology Function
 
-variable {α β γ : Type*} [LinearOrder α] [TopologicalSpace α] [OrderTopology α]
-  [TopologicalSpace β] [TopologicalSpace γ]
+variable {α β γ : Type*}
 
 namespace OrderIso
 
-variable [LinearOrder β] [OrderTopology β]
+variable [LinearOrder α] [LinearOrder β] [TopologicalSpace γ]
 
 /-- **The left limit commutes with precomposition by an order isomorphism**:
 `leftLim (f ∘ e) a = leftLim f (e a)`. -/
+@[to_dual /-- **The right limit commutes with precomposition by an order isomorphism**:
+`rightLim (f ∘ e) a = rightLim f (e a)`. -/]
 theorem leftLim_comp (e : α ≃o β) (f : β → γ) (a : α) :
     leftLim (f ∘ e) a = leftLim f (e a) := by
   classical
+  let _ : TopologicalSpace α := Preorder.topology α
+  have : OrderTopology α := ⟨rfl⟩
+  let _ : TopologicalSpace β := Preorder.topology β
+  have : OrderTopology β := ⟨rfl⟩
   have hmap : map e (𝓝[<] a) = 𝓝[<] (e a) := by
     simpa only [OrderIso.coe_toHomeomorph, e.image_Iio] using
       e.toHomeomorph.isEmbedding.map_nhdsWithin_eq (Set.Iio a) a
+  -- `Function.leftLim` installs `Preorder.topology α`; expose that topology before unfolding it.
   rw [‹OrderTopology α›.topology_eq_generate_intervals,
     ‹OrderTopology β›.topology_eq_generate_intervals] at hmap
   simp only [Function.leftLim, ← hmap, Filter.limUnder, map_map,
     Function.comp_def, tendsto_map'_iff, map_eq_bot_iff]
 
-/-- **The right limit commutes with precomposition by an order isomorphism**:
-`rightLim (f ∘ e) a = rightLim f (e a)`. -/
-theorem rightLim_comp (e : α ≃o β) (f : β → γ) (a : α) :
-    rightLim (f ∘ e) a = rightLim f (e a) := by
-  classical
-  have hmap : map e (𝓝[>] a) = 𝓝[>] (e a) := by
-    simpa only [OrderIso.coe_toHomeomorph, e.image_Ioi] using
-      e.toHomeomorph.isEmbedding.map_nhdsWithin_eq (Set.Ioi a) a
-  rw [‹OrderTopology α›.topology_eq_generate_intervals,
-    ‹OrderTopology β›.topology_eq_generate_intervals] at hmap
-  simp only [Function.rightLim, ← hmap, Filter.limUnder, map_map,
-    Function.comp_def, tendsto_map'_iff, map_eq_bot_iff]
-
 end OrderIso
+
+variable [LinearOrder α] [TopologicalSpace α] [OrderTopology α]
+  [TopologicalSpace β] [TopologicalSpace γ]
 
 namespace Homeomorph
 

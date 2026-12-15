@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Process.SkorokhodSpace.Basic
+public import TauCeti.Probability.Process.SkorokhodSpace.TimeChange
 
 import TauCeti.Data.Real.Supremum
 import TauCeti.Data.Set.Finite
@@ -18,7 +18,8 @@ module characterizes that supremum, proves that it is attained, and shows that i
 zero at the initial horizon, nondecreasing and right-continuous in the horizon. It is continuous
 in its horizon at every continuity time of `x`.
 
-A uniform path-distance bound on `[0, T]` controls the distance between largest jumps, with a
+A time order isomorphism transports the largest jump (`TauCeti.Cadlag.maxJump_timeChange`), and
+a uniform path-distance bound on `[0, T]` controls the distance between largest jumps, with a
 factor two (`TauCeti.Cadlag.dist_maxJump_le`). The largest jump is the functional through which J1
 limits control jumps; it is J1-continuous at paths continuous at the horizon
 (`TauCeti.Cadlag.continuousAt_maxJump_apply`, in `Extrema`).
@@ -26,7 +27,8 @@ limits control jumps; it is J1-continuous at paths continuous at the horizon
 ## References
 
 * P. Billingsley, *Convergence of Probability Measures*, 2nd ed., Wiley, 1999, Example 12.1,
-  p. 125, for the largest jump on `[0, 1]` and its bound by twice the uniform distance.
+  p. 125, for the largest jump on `[0, 1]`, its invariance under time changes and its bound by
+  twice the uniform distance.
 -/
 
 public section
@@ -45,6 +47,19 @@ noncomputable def maxJump (x : Cadlag E) (T : ℝ≥0) : ℝ :=
 /-- The largest jump is the indexed supremum of the jump sizes up to the horizon. -/
 theorem maxJump_def (x : Cadlag E) (T : ℝ≥0) :
     x.maxJump T = ⨆ t : Set.Iic T, x.jumpSize t := (rfl)
+
+/-- Time change transports the largest jump at `T` to the largest jump at `c T`. -/
+@[simp] theorem maxJump_timeChange (x : Cadlag E) (c : ℝ≥0 ≃o ℝ≥0) (T : ℝ≥0) :
+    (x.timeChange c).maxJump T = x.maxJump (c T) := by
+  have hfun : (x.timeChange c).jumpSize = x.jumpSize ∘ c :=
+    funext (jumpSize_timeChange x c)
+  calc
+    (x.timeChange c).maxJump T = sSup ((x.timeChange c).jumpSize '' Iic T) := by
+      rw [maxJump_def, sSup_image']
+    _ = sSup ((x.jumpSize ∘ c) '' Iic T) := by rw [← hfun]
+    _ = sSup (x.jumpSize '' (c '' Iic T)) := by rw [Set.image_comp]
+    _ = sSup (x.jumpSize '' Iic (c T)) := by rw [c.image_Iic]
+    _ = x.maxJump (c T) := by rw [maxJump_def, sSup_image']
 
 /-- The jump sizes on a bounded initial segment are bounded above. -/
 private theorem bddAbove_jumpSize (x : Cadlag E) (T : ℝ≥0) :
@@ -105,19 +120,6 @@ theorem exists_jumpSize_eq_maxJump (x : Cadlag E) (T : ℝ≥0) :
   obtain ⟨u, huT, hu⟩ := hgreatest.csSup_mem
   refine ⟨u, huT, ?_⟩
   simpa only [maxJump_def, ← sSup_image'] using hu
-
-/-- A uniform path-distance bound also bounds the distance between corresponding left limits. -/
-private theorem dist_leftLim_le {x y : Cadlag E} {T : ℝ≥0} {C : ℝ}
-    (h : ∀ s ≤ T, dist (x s) (y s) ≤ C) {t : ℝ≥0} (ht : t ≤ T) :
-    dist (leftLim x t) (leftLim y t) ≤ C := by
-  rcases eq_or_neBot (𝓝[<] t) with hbot | hbot
-  · rw [leftLim_eq_of_eq_bot _ hbot, leftLim_eq_of_eq_bot _ hbot]
-    exact h t ht
-  · apply le_of_tendsto_of_tendsto
-      ((x.isCadlag.tendsto_nhdsLT_leftLim t).dist (y.isCadlag.tendsto_nhdsLT_leftLim t))
-      tendsto_const_nhds
-    filter_upwards [self_mem_nhdsWithin] with s hs
-    exact h s (hs.le.trans ht)
 
 /-- A uniform path-distance bound controls the distance between largest jumps, with the factor
 two from Billingsley's Example 12.1. -/

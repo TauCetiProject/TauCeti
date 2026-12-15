@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Process.SkorokhodSpace.Topology
 
 import TauCeti.Probability.Process.SkorokhodSpace.LogConvergence
+import TauCeti.Probability.Process.SkorokhodSpace.TimeChange
 import TauCeti.Probability.Process.SkorokhodSpace.LogSlope.Limit
 import TauCeti.Topology.Order.Cadlag
 
@@ -105,21 +106,19 @@ private theorem exists_dilated_tendsto (x : Cadlag E) (t : ℝ≥0) :
   · subst t
     exact ⟨fun _ ↦ x, by simp⟩
   have ht : 0 < t := pos_of_ne_zero ht0
-  have hc (s : ℝ≥0) : IsCadlag (x ∘ dilation t ht s) :=
-    x.isCadlag.comp_strictMono (dilation t ht s).strictMono (dilation t ht s).continuous
-  let p : ℝ≥0 → Cadlag E := fun s ↦ ⟨x ∘ dilation t ht s, hc s⟩
+  let p : ℝ≥0 → Cadlag E := fun s ↦ x.timeChange (dilation t ht s)
   have hp : Tendsto p (𝓝[<] t) (𝓝 x) := by
     apply tendsto_iff_exists_logSlope.2
     refine ⟨fun s ↦ (dilation t ht s).symm, ?_, fun T ↦ ?_⟩
     · simpa only [OrderIso.logSlope_symm] using tendsto_logSlope_dilation ht
     · have hcancel (s u : ℝ≥0) : p s ((dilation t ht s).symm u) = x u := by
-        simp only [p, Cadlag.coe_mk, Function.comp_apply, OrderIso.apply_symm_apply]
+        simp only [p, timeChange_apply, OrderIso.apply_symm_apply]
       simpa only [hcancel, edist_self, ENNReal.iSup_zero] using (tendsto_const_nhds :
         Tendsto (fun _ : ℝ≥0 ↦ (0 : ℝ≥0∞)) (𝓝[<] t) (𝓝 0))
   refine ⟨p, hp, ?_⟩
   filter_upwards [eventually_dilation_ratio t] with s hs
   have heval : p s t = x (s / t * t) := by
-    simp only [p, dilation, Cadlag.coe_mk, Function.comp_apply, OrderIso.mulLeft₀_apply, hs]
+    simp only [p, timeChange_apply, dilation, OrderIso.mulLeft₀_apply, hs]
   rw [heval, div_mul_cancel₀ _ ht.ne']
 
 /-- Continuity of evaluation at any time forces the reference path to be continuous there. -/

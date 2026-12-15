@@ -12,9 +12,6 @@ public import TauCeti.Probability.Process.SkorokhodSpace.MaxJump
 import TauCeti.Probability.Process.SkorokhodSpace.Evaluation
 import TauCeti.Probability.Process.SkorokhodSpace.LogConvergence
 import TauCeti.Probability.Process.SkorokhodSpace.LogSlope.Limit
-import TauCeti.Topology.Order.Cadlag
-import TauCeti.Topology.Order.LeftRightLim
-import Mathlib.Order.Interval.Set.OrderIso
 
 /-!
 # J1 continuity of running suprema and largest jumps
@@ -38,8 +35,7 @@ continuity of the path `x.runningSup` are in `RunningSup`.
 ## References
 
 * P. Billingsley, *Convergence of Probability Measures*, 2nd ed., Wiley, 1999, Example 12.1,
-  p. 125: the largest jump on `[0, 1]`, its invariance under time changes and its bound by twice
-  the uniform distance, adapted here to the half-line.
+  p. 125, whose route to J1-continuity of the largest jump is followed here.
 -/
 
 public section
@@ -49,67 +45,6 @@ open scoped ENNReal NNReal Topology
 
 namespace TauCeti.Cadlag
 
-variable {E : Type*}
-
-/-- The extended distance between running suprema is bounded by the uniform extended path
-distance on the same initial segment. -/
-private theorem edist_runningSup_le (x y : Cadlag ℝ) (t : ℝ≥0) :
-    edist (x.runningSup t) (y.runningSup t) ≤ ⨆ s, ⨆ (_ : s ≤ t), edist (x s) (y s) := by
-  by_cases htop : (⨆ s, ⨆ (_ : s ≤ t), edist (x s) (y s)) = ∞
-  · rw [htop]
-    exact le_top
-  rw [edist_dist, ENNReal.ofReal_le_iff_le_toReal htop]
-  apply dist_runningSup_le
-  intro s hs
-  apply (ENNReal.ofReal_le_iff_le_toReal htop).1
-  simpa only [edist_dist] using
-    (le_iSup₂_of_le s hs le_rfl : edist (x s) (y s) ≤ ⨆ s, ⨆ (_ : s ≤ t), edist (x s) (y s))
-
-section TimeChange
-
-variable [TopologicalSpace E]
-
-/-- The càdlàg path obtained by precomposing `x` with a time order isomorphism `c`. -/
-private noncomputable def timeChange (x : Cadlag E) (c : ℝ≥0 ≃o ℝ≥0) : Cadlag E :=
-  ⟨fun t ↦ x (c t), x.isCadlag.comp_strictMono c.strictMono c.continuous⟩
-
-@[simp] private theorem timeChange_apply (x : Cadlag E) (c : ℝ≥0 ≃o ℝ≥0) (t : ℝ≥0) :
-    timeChange x c t = x (c t) := rfl
-
-end TimeChange
-
-section Jump
-
-variable [PseudoMetricSpace E]
-
-/-- Time change transports the jump at `t` to the jump at `c t`. -/
-private theorem jumpSize_timeChange (x : Cadlag E) (c : ℝ≥0 ≃o ℝ≥0) (t : ℝ≥0) :
-    (timeChange x c).jumpSize t = x.jumpSize (c t) := by
-  have hfun : (timeChange x c : ℝ≥0 → E) = x ∘ c := funext (timeChange_apply x c)
-  rw [jumpSize_eq_dist, jumpSize_eq_dist, timeChange_apply, hfun,
-    OrderIso.leftLim_comp]
-
-/-- The largest jump of a time-changed path up to `c⁻¹ T` is the largest jump up to `T`. -/
-private theorem maxJump_timeChange (x : Cadlag E) (c : ℝ≥0 ≃o ℝ≥0) (T : ℝ≥0) :
-    (timeChange x c).maxJump (c.symm T) = x.maxJump T := by
-  have hfun : (timeChange x c).jumpSize = x.jumpSize ∘ c :=
-    funext (jumpSize_timeChange x c)
-  calc
-    (timeChange x c).maxJump (c.symm T) =
-        sSup ((timeChange x c).jumpSize '' Iic (c.symm T)) := by
-      rw [maxJump_def, sSup_image']
-    _ = sSup ((x.jumpSize ∘ c) '' Iic (c.symm T)) := by rw [← hfun]
-    _ = sSup (x.jumpSize '' (c '' Iic (c.symm T))) := by rw [Set.image_comp]
-    _ = sSup (x.jumpSize '' Iic T) := by rw [c.image_Iic, c.apply_symm_apply]
-    _ = x.maxJump T := by rw [maxJump_def, sSup_image']
-
-end Jump
-
-/-- Running suprema commute with evaluation after a time order isomorphism. -/
-private theorem runningSup_timeChange_apply (x : Cadlag ℝ) (c : ℝ≥0 ≃o ℝ≥0) (t : ℝ≥0) :
-    (timeChange x c).runningSup t = x.runningSup (c t) := by
-  have hfun : (timeChange x c : ℝ≥0 → ℝ) = x ∘ c := funext (timeChange_apply x c)
-  simp only [runningSup_apply, hfun, Set.image_comp, c.image_Iic]
 
 /-- The running-supremum operator is continuous for the J1 topology. -/
 theorem continuous_runningSup : Continuous (runningSup : Cadlag ℝ → Cadlag ℝ) := by
@@ -164,7 +99,7 @@ theorem continuousAt_maxJump_apply {E : Type*} [PseudoMetricSpace E]
     rw [timeChange_apply]
     exact (edist_lt_ofReal.mp hd).le
   have hfirst := dist_maxJump_le hpoint
-  rw [maxJump_timeChange] at hfirst
+  rw [maxJump_timeChange, OrderIso.apply_symm_apply] at hfirst
   calc dist (y.maxJump t) (x.maxJump t)
       ≤ dist (y.maxJump t) (x.maxJump ((clocks y).symm t)) +
         dist (x.maxJump ((clocks y).symm t)) (x.maxJump t) := dist_triangle _ _ _
