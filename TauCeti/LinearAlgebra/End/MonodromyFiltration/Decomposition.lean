@@ -19,8 +19,8 @@ one class in each degree `c + r, c + r - 2, …, c - r`. The **primitive decompo
 (Deligne, *Weil II*, 1.6.4) says that every graded piece is the direct sum of the pieces of these
 strings that it contains:
 `gr_i = ⊕_{r - 2 a = i - c} N ^ a (N ^ r)⁻¹ P_{c - r}`.
-The summands with `a > r` vanish, so the nonzero summands are indexed by the `r ≥ |i - c|` with
-`r ≡ i - c` modulo `2`, and for `c = 0` this is the decomposition
+The summands with `a > r` vanish, so the summands that can be nonzero are those with
+`r ≥ |i - c|` and `r ≡ i - c` modulo `2`, and for `c = 0` this is the decomposition
 `gr_i = ⊕_{j ≥ |i|, j ≡ i mod 2} N ^ ((j - i) / 2) (N ^ j)⁻¹ P_{-j}`.
 
 The decomposition is the linear algebra that organizes the graded pieces of a monodromy
@@ -45,9 +45,10 @@ associated graded whose lowering operator is induced by `N`.
 Both the spanning and the independence are proved by descending induction on the degree, from
 the recursive decomposition `Module.End.IsMonodromyFiltration.inf_comap_pow_sup_map`,
 `Module.End.IsMonodromyFiltration.inf_comap_pow_inf_map_sup` and
-`Module.End.IsMonodromyFiltration.map_sup_of_lt`. At and just below the centre, `N` is injective
-on the graded piece two steps above, which carries independence one step down; further below
-the centre the isomorphism `N ^ r : gr_{c + r} ≅ gr_{c - r}` transports it from above.
+`Module.End.IsMonodromyFiltration.map_sup_of_lt`. In degrees `i ≥ c - 1`, `N` is injective on
+`gr_{i + 2}` (as `i + 2 > c`), which carries independence from the degree `i + 2` down to `i`;
+further below the centre the isomorphism `N ^ r : gr_{c + r} ≅ gr_{c - r}` transports it from
+above.
 Everything holds for modules over an arbitrary ring.
 
 ## References
@@ -119,6 +120,18 @@ namespace IsMonodromyFiltration
 
 variable {c : ℤ}
 
+/-- Descending induction on the degree: a property of the degrees that holds wherever
+`F (i - 1)` is everything, and descends from the degree `i + 2` to `i`, holds in every degree. -/
+private theorem descending_induction (hF : N.IsMonodromyFiltration c F) {P : ℤ → Prop}
+    (top : ∀ i, F (i - 1) = ⊤ → P i) (step : ∀ i, P (i + 2) → P i) (i : ℤ) : P i := by
+  obtain ⟨B, hB⟩ := hF.exists_eq_top_and_eq_bot
+  suffices H : ∀ m : ℕ, ∀ i : ℤ, c + B + 1 ≤ i + 2 * m → P i from
+    H (B + 1 + (c - i).toNat) i (by omega)
+  intro m
+  induction m with
+  | zero => exact fun i hi => top i ((hB _).1 (by omega))
+  | succ m ih => exact fun i _ => step i (ih (i + 2) (by omega))
+
 /-- If `N` maps `F (i + 2)` into the span of the summands of the primitive decomposition of
 `F (i + 2)`, it maps it into the span of those of `F i`. -/
 private theorem map_le_iSup_sup (hF : N.IsMonodromyFiltration c F) {i : ℤ}
@@ -144,21 +157,13 @@ theorem iSup_map_pow_inf_comap_pow_sup (hF : N.IsMonodromyFiltration c F) (i : �
         F (i - 1) = F i := by
   refine le_antisymm (sup_le (iSup_le fun p => map_le_iff_le_comap.2 (inf_le_left.trans
     (hF.le_comap_pow (by linarith [p.property])))) (hF.monotone (by omega))) ?_
-  obtain ⟨B, hB⟩ := hF.exists_eq_top_and_eq_bot
   -- Descending induction on `i`, from the steps where `F (i - 1)` is everything.
-  suffices H : ∀ m : ℕ, ∀ i : ℤ, c + B + 1 ≤ i + 2 * m → F i ≤
-      (⨆ p : {p : ℕ × ℕ // (p.1 : ℤ) - 2 * p.2 = i - c},
-        (F (c + p.val.1) ⊓ (F (c - p.val.1 - 3)).comap (N ^ (p.val.1 + 1))).map (N ^ p.val.2)) ⊔
-          F (i - 1) from H (B + 1 + (c - i).toNat) i (by omega)
-  intro m
-  induction m with
-  | zero =>
-    intro i hi
-    rw [(hB (i - 1)).1 (by omega)]
+  induction i using hF.descending_induction with
+  | top i hi =>
+    rw [hi]
     exact le_sup_of_le_right le_top
-  | succ m ih =>
-    intro i hi
-    have hN := hF.map_le_iSup_sup (ih (i + 2) (by omega))
+  | step i ih =>
+    have hN := hF.map_le_iSup_sup ih
     rcases lt_or_ge i c with hic | hic
     · -- Below the centre, `gr_i` is the image of `gr_{i + 2}` under `N`.
       rw [← hF.map_sup_of_lt hic]
@@ -194,26 +199,37 @@ private theorem pow_apply_mem_of_isSummandFamily (hF : N.IsMonodromyFiltration c
   · simp [h]
   · exact hF.le_comap_pow (by omega) hy
 
-/-- The inductive step of the independence: at or just below the centre it descends from the
-degree `i + 2` to the degree `i`, since `N` is injective on `gr_{i + 2}`. -/
+/-- Shifting a summand family: the vectors `y (k + a)` of a family of degree `i` form a family
+of degree `i + 2 k`. -/
+private theorem IsSummandFamily.shift {c i j : ℤ} {m : ℕ} {y : ℕ → V}
+    (hy : IsSummandFamily N F c i m y) {k n : ℕ} (hkn : k + n ≤ m) (hj : i + 2 * k = j) :
+    IsSummandFamily N F c j n fun a => y (k + a) := fun a ha => by
+  obtain h | ⟨r, hr, hy⟩ := hy (k + a) (by omega)
+  · exact Or.inl h
+  · exact Or.inr ⟨r, by push_cast at hr; omega, hy⟩
+
+/-- The sum of the images `N ^ a (y a)` of a summand family of the degree `i` lies in `F i`. -/
+private theorem sum_pow_apply_mem_of_isSummandFamily (hF : N.IsMonodromyFiltration c F)
+    {i : ℤ} {n : ℕ} {y : ℕ → V} (hy : IsSummandFamily N F c i n y) :
+    ∑ a ∈ Finset.range n, (N ^ a) (y a) ∈ F i :=
+  sum_mem fun _ ha => hF.pow_apply_mem_of_isSummandFamily hy (Finset.mem_range.1 ha)
+
+/-- The inductive step of the independence: in degrees `i ≥ c - 1` it descends from the degree
+`i + 2` to the degree `i`, since `N` is injective on `gr_{i + 2}` (as `i + 2 > c`). -/
 private theorem indepAt_of_indepAt_add_two (hF : N.IsMonodromyFiltration c F) {i : ℤ}
     (hi : c - 1 ≤ i) (ih : IndepAt N F c (i + 2)) : IndepAt N F c i := by
   rintro (_ | n) y hy hsum a ha
   · omega
-  rw [Finset.sum_range_succ'] at hsum
+  rw [Nat.add_comm, Finset.sum_range_add, Finset.sum_range_one] at hsum
   -- Split off `y 0` and write the rest of the sum as `N z`.
-  set z := ∑ a ∈ Finset.range n, (N ^ a) (y (a + 1)) with hz
-  have hNz : N z = ∑ a ∈ Finset.range n, (N ^ (a + 1)) (y (a + 1)) := by
-    simp [hz, map_sum, pow_succ', _root_.mul_apply_eq_comp]
-  have hy' : IsSummandFamily N F c (i + 2) n fun a => y (a + 1) := fun a ha => by
-    obtain h | ⟨r, hr, hy⟩ := hy (a + 1) (by omega)
-    · exact Or.inl h
-    · exact Or.inr ⟨r, by push_cast at hr; omega, hy⟩
-  have hzF : z ∈ F (i + 2) :=
-    sum_mem fun a ha => hF.pow_apply_mem_of_isSummandFamily hy' (Finset.mem_range.1 ha)
+  set z := ∑ a ∈ Finset.range n, (N ^ a) (y (1 + a)) with hz
+  have hNz : N z = ∑ a ∈ Finset.range n, (N ^ (1 + a)) (y (1 + a)) := by
+    simp [hz, map_sum, pow_add, _root_.mul_apply_eq_comp]
+  have hy' : IsSummandFamily N F c (i + 2) n fun a => y (1 + a) := hy.shift (by omega) (by ring)
+  have hzF : z ∈ F (i + 2) := hF.sum_pow_apply_mem_of_isSummandFamily hy'
   -- The vector `y 0` lies in `F (i - 1)`, by the directness of the recursive decomposition.
   have hsum' : N z + y 0 ∈ F (i - 1) := by
-    rw [hNz]
+    rw [hNz, add_comm]
     simpa using hsum
   have hy0 : y 0 ∈ F (i - 1) := by
     obtain h | ⟨r, hr, hy0⟩ := hy 0 (by omega)
@@ -230,24 +246,18 @@ private theorem indepAt_of_indepAt_add_two (hF : N.IsMonodromyFiltration c F) {i
   obtain _ | a := a
   · simpa using hy0
   have := ih n _ hy' hz1 a (by omega)
-  rw [pow_succ', _root_.mul_apply_eq_comp]
+  rw [pow_succ', _root_.mul_apply_eq_comp, Nat.add_comm a 1]
   exact hF.monotone (by omega) (hF.map_le _ (mem_map_of_mem this))
 
 /-- Independence at and above the degree `c - 1`, by descending induction. -/
 private theorem indepAt_of_le (hF : N.IsMonodromyFiltration c F) {i : ℤ} (hi : c - 1 ≤ i) :
     IndepAt N F c i := by
-  obtain ⟨B, hB⟩ := hF.exists_eq_top_and_eq_bot
-  suffices H : ∀ m : ℕ, ∀ i : ℤ, c + B + 1 ≤ i + 2 * m → c - 1 ≤ i → IndepAt N F c i from
-    H (B + 1 + (c - i).toNat) i (by omega) hi
-  intro m
-  induction m with
-  | zero =>
-    intro i hi _ n y _ _ a _
-    rw [(hB _).1 (by omega)]
+  induction i using hF.descending_induction with
+  | top i htop =>
+    intro _ _ _ _ _ _
+    rw [htop]
     exact mem_top
-  | succ m ih =>
-    intro i hi hci
-    exact hF.indepAt_of_indepAt_add_two hci (ih (i + 2) (by omega) (by omega))
+  | step i ih => exact hF.indepAt_of_indepAt_add_two hi (ih (by omega))
 
 /-- Independence in every degree: below `c - 1`, the summands `(r, a)` with `a < c - i` vanish,
 and `N ^ (c - i)` carries the others injectively from the degree `2 c - i`. -/
@@ -267,12 +277,8 @@ private theorem indepAt (hF : N.IsMonodromyFiltration c F) (i : ℤ) : IndepAt N
   rw [Finset.sum_range_add] at hsum
   -- The other summands are the images under `N ^ s` of those of the degree `c + s`.
   set z := ∑ a ∈ Finset.range m, (N ^ a) (y (s + a)) with hz
-  have hy' : IsSummandFamily N F c (c + s) m fun a => y (s + a) := fun a ha => by
-    obtain h | ⟨r, hr, hy⟩ := hy (s + a) (by omega)
-    · exact Or.inl h
-    · exact Or.inr ⟨r, by push_cast at hr; omega, hy⟩
-  have hzF : z ∈ F (c + s) :=
-    sum_mem fun a ha => hF.pow_apply_mem_of_isSummandFamily hy' (Finset.mem_range.1 ha)
+  have hy' : IsSummandFamily N F c (c + s) m fun a => y (s + a) := hy.shift le_rfl (by ring)
+  have hzF : z ∈ F (c + s) := hF.sum_pow_apply_mem_of_isSummandFamily hy'
   have hNz : (N ^ s) z ∈ F (c - s - 1) := by
     have hlow' : ∑ a ∈ Finset.range s, (N ^ a) (y a) ∈ F (c - s - 1) :=
       sum_mem fun a ha => hlow a (by simp at ha; omega) (Finset.mem_range.1 ha)

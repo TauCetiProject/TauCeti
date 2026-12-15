@@ -60,7 +60,7 @@ Jordan-chain basis.
 * `Module.End.gradedPiecePowMap`: the map `gr_a → gr_{a - 2 k}` induced by `N ^ k`, and
   `Module.End.comap_gradedPiecePowMap_primitivePart`: the preimage of the primitive part
   `P_{a - 2 k}` under it is the kernel of `N ^ (k + 1) : gr_a → gr_{a - 2 k - 2}`.
-* `Module.End.IsMonodromyFiltration.gradedPiece_mapOfLE_pow_bijective`: `N ^ r` induces a
+* `Module.End.IsMonodromyFiltration.gradedPiecePowMap_bijective`: `N ^ r` induces a
   bijection `gr_{c + r} → gr_{c - r}`.
 * `Module.End.IsMonodromyFiltration.inf_comap_pow_of_le` and
   `Module.End.IsMonodromyFiltration.inf_comap_of_lt`: `N ^ k` is injective on `gr_i` for
@@ -215,18 +215,26 @@ theorem gradedPiecePowMap_mk (k : ℕ) {a b : ℤ} (hab : a - 2 * k = b) (x : F 
   unfold gradedPiecePowMap
   exact GradedPiece.mapOfLE_mk _ _ _ x
 
+/-- The map induced on graded pieces by `N ^ 0` is the identity. -/
+@[simp]
+theorem gradedPiecePowMap_zero {a : ℤ} :
+    N.gradedPiecePowMap hF 0 (a := a) (b := a) (by simp) = LinearMap.id := by
+  refine LinearMap.ext fun z => ?_
+  induction z using Submodule.Quotient.induction_on with | _ x
+  simp
+
 /-- The map induced on graded pieces by `N ^ 1` is the map induced by `N`. -/
-theorem gradedPiecePowMap_one {a : ℤ} (hab : a - 2 * ((1 : ℕ) : ℤ) = a - 2) :
-    N.gradedPiecePowMap hF 1 hab = N.gradedPieceMap hF a := by
+theorem gradedPiecePowMap_one {a : ℤ} :
+    N.gradedPiecePowMap hF 1 (a := a) (b := a - 2) (by simp) = N.gradedPieceMap hF a := by
   refine LinearMap.ext fun z => ?_
   induction z using Submodule.Quotient.induction_on with | _ x
   simp
 
 /-- The maps induced on graded pieces by powers of `N` compose as the powers do. -/
 theorem gradedPiecePowMap_comp (k l : ℕ) {a b d : ℤ} (hab : a - 2 * k = b)
-    (hbd : b - 2 * l = d) (had : a - 2 * ((l + k : ℕ) : ℤ) = d) :
+    (hbd : b - 2 * l = d) :
     (N.gradedPiecePowMap hF l hbd).comp (N.gradedPiecePowMap hF k hab) =
-      N.gradedPiecePowMap hF (l + k) had := by
+      N.gradedPiecePowMap hF (l + k) (by rw [← hbd, ← hab]; push_cast; ring) := by
   refine LinearMap.ext fun z => ?_
   induction z using Submodule.Quotient.induction_on with | _ x
   simp [pow_add, _root_.mul_apply_eq_comp]
@@ -235,10 +243,10 @@ theorem gradedPiecePowMap_comp (k l : ℕ) {a b d : ℤ} (hab : a - 2 * k = b)
 the kernel of the map `gr_a → gr_{b - 2}` induced by `N ^ (k + 1)`. For a monodromy filtration
 centred at `c` and `a = c + k`, this identifies the classes at the top of the `N`-strings of
 length `k + 1`, `(N ^ k)⁻¹ P_{c - k}`, with the kernel of `N ^ (k + 1)` on `gr_{c + k}`. -/
-theorem comap_gradedPiecePowMap_primitivePart (k : ℕ) {a b : ℤ} (hab : a - 2 * k = b)
-    (hab' : a - 2 * ((k + 1 : ℕ) : ℤ) = b - 2) :
+theorem comap_gradedPiecePowMap_primitivePart (k : ℕ) {a b : ℤ} (hab : a - 2 * k = b) :
     (N.primitivePart hF b).comap (N.gradedPiecePowMap hF k hab) =
-      LinearMap.ker (N.gradedPiecePowMap hF (k + 1) hab') := by
+      LinearMap.ker
+        (N.gradedPiecePowMap hF (k + 1) (b := b - 2) (by rw [← hab]; push_cast; ring)) := by
   ext z
   induction z using Submodule.Quotient.induction_on with | _ x
   rw [mem_comap, gradedPiecePowMap_mk, mk_mem_primitivePart_iff, LinearMap.mem_ker,
@@ -456,10 +464,10 @@ theorem primitivePart_eq_bot_of_lt (hF : N.IsMonodromyFiltration c F) {a : ℤ} 
 open TauCeti in
 /-- For a monodromy filtration centred at `c`, the map `gr_{c + r} → gr_{c - r}` induced by
 `N ^ r` is bijective. -/
-theorem gradedPiece_mapOfLE_pow_bijective (hF : N.IsMonodromyFiltration c F) (r : ℕ)
-    (h : F (c + r) ≤ (F (c - r)).comap (N ^ r))
-    (h' : F (c + r - 1) ≤ (F (c - r - 1)).comap (N ^ r)) :
-    Function.Bijective (GradedPiece.mapOfLE (N ^ r) h h') := by
+theorem gradedPiecePowMap_bijective (hF : N.IsMonodromyFiltration c F) (r : ℕ) :
+    Function.Bijective
+      (N.gradedPiecePowMap hF.map_le r (a := c + r) (b := c - r) (by ring)) := by
+  unfold gradedPiecePowMap
   rw [Function.Bijective, GradedPiece.mapOfLE_injective_iff, GradedPiece.mapOfLE_surjective_iff,
     hF.inf_comap_pow, hF.map_pow_sup]
   exact ⟨le_rfl, le_rfl⟩
