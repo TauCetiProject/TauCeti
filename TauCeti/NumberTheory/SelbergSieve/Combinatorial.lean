@@ -52,7 +52,7 @@ prime factors, which is how `TauCeti.IsBrunAdmissible` states them.
 * `BoundingSieve.sum_brunCoeff_zero_mul_multSum_le_siftedSum` and
   `BoundingSieve.siftedSum_le_sum_brunCoeff_one_mul_multSum`: the sieve bounds
   `∑_{d ∣ P} λ⁻(d) A_d ≤ S ≤ ∑_{d ∣ P} λ⁺(d) A_d`; the upper one goes through
-  `BoundingSieve.isUpperMoebius_brunCoeff_one` and Mathlib's upper Möbius sieve.
+  `TauCeti.isUpperMoebius_brunCoeff_one` (for squarefree `P`) and Mathlib's upper Möbius sieve.
 * `BoundingSieve.totalMass_mul_mainSum_brunCoeff_zero_sub_sum_abs_rem_le_siftedSum` and
   `BoundingSieve.siftedSum_le_totalMass_mul_mainSum_brunCoeff_one_add_sum_abs_rem`: the bounds
   with the remainders `R_d` of the divisors `d < y` as the only error,
@@ -350,34 +350,35 @@ theorem le_sum_divisors_brunCoeff_one {r : ℕ} (hP : Squarefree P) (hr : r ∣ 
   rw [hμ, heven.neg_one_pow]
   norm_num
 
+/-- For squarefree `P`, Brun's upper coefficients `λ⁺ = brunCoeff P y β 1` are upper Möbius
+coefficients, so Mathlib's `BoundingSieve.siftedSum_le_sum_of_upperMoebius` gives
+`S ≤ ∑_{d ∣ P} λ⁺(d) A_d` for every sieve with `P` as its product of primes. -/
+theorem isUpperMoebius_brunCoeff_one (hP : Squarefree P) (y β : ℝ) :
+    BoundingSieve.IsUpperMoebius (brunCoeff P y β 1) := by
+  intro n
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp
+  have hsum : ∑ d ∈ n.divisors, brunCoeff P y β 1 d =
+      ∑ d ∈ (n.gcd P).divisors, brunCoeff P y β 1 d := by
+    refine (sum_subset (Nat.divisors_subset_of_dvd hn (Nat.gcd_dvd_left _ _))
+      fun d hd hd' ↦ brunCoeff_eq_zero_of_notMem_divisors fun hdP ↦ hd' ?_).symm
+    exact Nat.mem_divisors.2 ⟨Nat.dvd_gcd (Nat.dvd_of_mem_divisors hd)
+      (Nat.dvd_of_mem_divisors hdP), Nat.gcd_ne_zero_left hn⟩
+  rw [hsum]
+  refine le_trans ?_ (le_sum_divisors_brunCoeff_one hP
+    (Nat.gcd_dvd_right _ _) y β)
+  split_ifs with h₁ h₂ <;> simp_all
+
 end TauCeti
 
 namespace BoundingSieve
 
 open TauCeti
 
-/-- Brun's upper coefficients `λ⁺` are upper Möbius coefficients for every sieve, so Mathlib's
-`BoundingSieve.siftedSum_le_sum_of_upperMoebius` gives `S ≤ ∑_{d ∣ P} λ⁺(d) A_d`. -/
-theorem isUpperMoebius_brunCoeff_one (s : BoundingSieve) (y β : ℝ) :
-    IsUpperMoebius (brunCoeff s.prodPrimes y β 1) := by
-  intro n
-  rcases eq_or_ne n 0 with rfl | hn
-  · simp
-  have hsum : ∑ d ∈ n.divisors, brunCoeff s.prodPrimes y β 1 d =
-      ∑ d ∈ (n.gcd s.prodPrimes).divisors, brunCoeff s.prodPrimes y β 1 d := by
-    refine (sum_subset (Nat.divisors_subset_of_dvd hn (Nat.gcd_dvd_left _ _))
-      fun d hd hd' ↦ brunCoeff_eq_zero_of_notMem_divisors fun hdP ↦ hd' ?_).symm
-    exact Nat.mem_divisors.2 ⟨Nat.dvd_gcd (Nat.dvd_of_mem_divisors hd)
-      (Nat.dvd_of_mem_divisors hdP), Nat.gcd_ne_zero_left hn⟩
-  rw [hsum]
-  refine le_trans ?_ (le_sum_divisors_brunCoeff_one s.prodPrimes_squarefree
-    (Nat.gcd_dvd_right _ _) y β)
-  split_ifs with h₁ h₂ <;> simp_all
-
 /-- **Brun's upper sieve bound.** `S ≤ ∑_{d ∣ P} λ⁺(d) A_d`. -/
 theorem siftedSum_le_sum_brunCoeff_one_mul_multSum (s : BoundingSieve) (y β : ℝ) :
     s.siftedSum ≤ ∑ d ∈ s.prodPrimes.divisors, brunCoeff s.prodPrimes y β 1 d * s.multSum d :=
-  s.siftedSum_le_sum_of_upperMoebius _ (s.isUpperMoebius_brunCoeff_one y β)
+  s.siftedSum_le_sum_of_upperMoebius _ (isUpperMoebius_brunCoeff_one s.prodPrimes_squarefree y β)
 
 /-- **Brun's lower sieve bound.** `∑_{d ∣ P} λ⁻(d) A_d ≤ S`. -/
 theorem sum_brunCoeff_zero_mul_multSum_le_siftedSum (s : BoundingSieve) (y β : ℝ) :
@@ -413,7 +414,7 @@ theorem siftedSum_le_totalMass_mul_mainSum_brunCoeff_one_add_sum_abs_rem (s : Bo
     s.siftedSum ≤ s.totalMass * s.mainSum (brunCoeff s.prodPrimes y β 1) +
       ∑ d ∈ s.prodPrimes.divisors.filter (fun d : ℕ ↦ (d : ℝ) < y), |s.rem d| := by
   refine (s.siftedSum_le_mainSum_errSum_of_upperMoebius _
-    (s.isUpperMoebius_brunCoeff_one y β)).trans ?_
+    (isUpperMoebius_brunCoeff_one s.prodPrimes_squarefree y β)).trans ?_
   linarith [s.errSum_brunCoeff_le_sum_abs_rem 1 hy hβ hP]
 
 end BoundingSieve
