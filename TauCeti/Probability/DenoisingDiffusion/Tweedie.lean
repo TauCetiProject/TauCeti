@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Probability.Kernel.CondDistrib
 public import Mathlib.Probability.Kernel.Posterior
-public import TauCeti.Probability.ScoreBasedDiffusion.Denoiser
+public import TauCeti.Probability.ScoreBasedDiffusion.Denoiser.Basic
 public import TauCeti.Probability.Distributions.Gaussian.Conditional.BayesUpdate
 
 import Mathlib.Probability.Distributions.Gaussian.Fernique
@@ -29,7 +29,7 @@ This file proves that this kernel is the Bayesian posterior of the Gaussian obse
 `gaussianKernel c (s ^ 2)` for the prior `μ₀`, and the conditional distribution of `X` given `Y`.
 No moment assumption on `μ₀` is needed. Conditional expectations given `Y` of integrable
 functions of `(Y, X)` are therefore integrals against it, and the mean of the posterior is the
-denoiser of `TauCeti.Probability.ScoreBasedDiffusion.Denoiser`. Combined with the pointwise
+denoiser of `TauCeti.Probability.ScoreBasedDiffusion.Denoiser.Basic`. Combined with the pointwise
 formulas there, this gives Tweedie's formula as an almost sure identity of conditional
 expectations:
 
