@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 public import TauCeti.LinearAlgebra.BilinearForm.CentralBaseChange
 public import TauCeti.LinearAlgebra.BilinearForm.Transfer
 public import TauCeti.RingTheory.Etale.Discriminant
 public import TauCeti.RingTheory.Trace.BaseChange
+public import TauCeti.RingTheory.Trace.Projective
 
 /-!
 # Orthogonality under trace transfer
@@ -19,9 +19,10 @@ pairing is nondegenerate, then the orthogonal of an `E`-submodule for the transf
 `Tr ∘ B` is the same as for `B`. Indeed, vanishing of `Tr(B(x, y))` on all `x` in
 the submodule gives vanishing of `Tr(e * B(x, y))` for every `e` in `E`.
 
-For an étale algebra over a field this comparison persists after extension to any
-commutative algebra, including those with nilpotents. Thus on stable submodules the
-isotropy equations for the trace transfer lose no information about the extended form.
+For a finite projective étale algebra this comparison persists after extension to any
+commutative algebra, including those with nilpotents. We use the projective trace, which
+requires no global basis. Thus on stable submodules the trace-isotropy equations lose no
+information about the extended form.
 -/
 
 public section
@@ -32,37 +33,26 @@ attribute [local instance low] TauCeti.CentralBaseChange.module
 
 namespace LinearMap.BilinForm
 
+section Semiring
+
+variable (R A : Type*) {E M : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
+  [CommSemiring E] [Algebra R E] [Module.Finite R E] [Module.Projective R E]
+  [AddCommMonoid M] [Module R M] [Module E M] [IsScalarTower R E M]
+
+/-- The projective trace transfer commutes with central base change even when the
+coefficient algebra has no global basis. -/
+theorem projectiveTrace_compBilinForm_centralBaseChange (B : LinearMap.BilinForm E M) :
+    (Algebra.projectiveTrace A (A ⊗[R] E)).compBilinForm (B.centralBaseChange R A) =
+      ((Algebra.projectiveTrace R E).compBilinForm B).baseChange A := by
+  ext x y
+  simp [Algebra.smul_def, mul_comm]
+
+end Semiring
+
 section Transfer
 
 variable {R E M : Type*} [CommRing R] [CommRing E] [Algebra R E]
   [AddCommMonoid M] [Module R M] [Module E M] [IsScalarTower R E M]
-
-/-- Trace transfer preserves orthogonals of submodules over the larger algebra. -/
-theorem orthogonal_trace_compBilinForm (h : (Algebra.traceForm R E).Nondegenerate)
-    (B : LinearMap.BilinForm E M) (W : Submodule E M) :
-    ((Algebra.trace R E).compBilinForm B).orthogonal (W.restrictScalars R) =
-      (B.orthogonal W).restrictScalars R := by
-  ext y
-  rw [mem_orthogonal_iff, Submodule.restrictScalars_mem, mem_orthogonal_iff]
-  refine ⟨fun hy x hx ↦ h.2 _ fun e ↦ ?_, fun hy x hx ↦ by simp [hy x hx]⟩
-  simpa [Algebra.traceForm_apply] using hy (e • x) (W.smul_mem e hx)
-
-/-- Nondegeneracy is unchanged by trace transfer when the trace form is nondegenerate. -/
-theorem nondegenerate_trace_compBilinForm_iff_of_traceForm
-    (h : (Algebra.traceForm R E).Nondegenerate) (B : LinearMap.BilinForm E M) :
-    ((Algebra.trace R E).compBilinForm B).Nondegenerate ↔ B.Nondegenerate := by
-  constructor
-  · intro hB
-    exact ⟨fun x hx ↦ hB.1 x fun y ↦ by simp [hx y],
-      fun y hy ↦ hB.2 y fun x ↦ by simp [hy x]⟩
-  · intro hB
-    constructor
-    · intro x hx
-      refine hB.1 x fun y ↦ h.2 _ fun e ↦ ?_
-      simpa [Algebra.traceForm_apply] using hx (e • y)
-    · intro y hy
-      refine hB.2 y fun x ↦ h.2 _ fun e ↦ ?_
-      simpa [Algebra.traceForm_apply] using hy (e • x)
 
 variable (R) (A : Type*) [CommRing A] [Algebra R A] in
 /-- Central base change followed by trace transfer agrees with base change of the transfer. -/
@@ -72,21 +62,38 @@ theorem trace_compBilinForm_centralBaseChange [Module.Free R E] (B : LinearMap.B
   ext x y
   simp [Algebra.smul_def, mul_comm]
 
+variable (R) (A : Type*) [CommRing A] [Algebra R A] [Module.Finite R E] [Module.Projective R E]
+
+/-- Over a finite projective étale algebra, the projective trace pairing detects
+orthogonality of stable submodules after arbitrary scalar extension. -/
+theorem orthogonal_baseChange_projectiveTrace_compBilinForm [Algebra.Etale R E]
+    (B : LinearMap.BilinForm E M) (W : Submodule (A ⊗[R] E) (A ⊗[R] M)) :
+    (((Algebra.projectiveTrace R E).compBilinForm B).baseChange A).orthogonal
+        (W.restrictScalars A) =
+      ((B.centralBaseChange R A).orthogonal W).restrictScalars A := by
+  rw [← projectiveTrace_compBilinForm_centralBaseChange]
+  have h := (Algebra.etale_iff_projectiveTraceForm_bijective
+    (R := A) (S := A ⊗[R] E)).mp inferInstance
+  ext y
+  rw [mem_orthogonal_iff, Submodule.restrictScalars_mem, mem_orthogonal_iff]
+  refine ⟨fun hy x hx ↦ h.injective ?_, fun hy x hx ↦ by simp [hy x hx]⟩
+  refine LinearMap.ext fun e ↦ ?_
+  simpa [mul_comm] using hy (e • x) (W.smul_mem e hx)
+
 end Transfer
 
-variable (K A : Type*) {E M : Type*} [Field K] [CommRing A] [Algebra K A]
-  [CommRing E] [Algebra K E] [Algebra.Etale K E]
-  [AddCommMonoid M] [Module K M] [Module E M] [IsScalarTower K E M]
+variable (R A : Type*) {E M : Type*} [CommRing R] [CommRing A] [Algebra R A]
+  [CommRing E] [Algebra R E] [Module.Free R E] [Algebra.Etale R E]
+  [AddCommMonoid M] [Module R M] [Module E M] [IsScalarTower R E M]
 
-/-- After arbitrary scalar extension, the orthogonal of a submodule over the extended
-étale algebra can be computed using the base change of the original trace transfer. -/
+/-- For a free étale coefficient algebra, the ordinary trace pairing detects
+orthogonality of stable submodules after arbitrary scalar extension. -/
 theorem orthogonal_baseChange_trace_compBilinForm (B : LinearMap.BilinForm E M)
-    (W : Submodule (A ⊗[K] E) (A ⊗[K] M)) :
-    (((Algebra.trace K E).compBilinForm B).baseChange A).orthogonal (W.restrictScalars A) =
-      ((B.centralBaseChange K A).orthogonal W).restrictScalars A := by
-  rw [← trace_compBilinForm_centralBaseChange]
-  apply orthogonal_trace_compBilinForm
-  rw [TauCeti.Algebra.traceForm_baseChange]
-  exact ((TauCeti.Algebra.etale_iff_traceForm_nondegenerate K E).mp inferInstance).baseChange A
+    (W : Submodule (A ⊗[R] E) (A ⊗[R] M)) :
+    (((Algebra.trace R E).compBilinForm B).baseChange A).orthogonal (W.restrictScalars A) =
+      ((B.centralBaseChange R A).orthogonal W).restrictScalars A := by
+  have := Algebra.FormallyUnramified.finite_of_free R E
+  simpa only [Algebra.projectiveTrace_eq_trace] using
+    orthogonal_baseChange_projectiveTrace_compBilinForm R A B W
 
 end LinearMap.BilinForm

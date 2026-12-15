@@ -12,12 +12,13 @@ public import TauCeti.RingTheory.Grassmannian.StableLocus
 /-!
 # Stable isotropic submodules of a scalar extension
 
-Let `M` be a module over a commutative `R`-algebra `E`, with an `E`-valued pairing `B`.
+Let `M` be a module over a finite projective `R`-algebra `E`, with an `E`-valued pairing `B`.
 On the Grassmannian of `M` over `R`, impose stability under multiplication by every
-element of `E` and isotropy for the trace transfer of `B`.
+element of `E` and isotropy for the projective trace transfer of `B`. The projective trace
+does not require a global basis. On finite free algebras it agrees with `Algebra.trace`.
 
 After extension to an `R`-algebra `A`, stability is exactly the condition of coming from
-an `A ⊗[R] E`-submodule. If `E` is étale over a field, vanishing of the combined ideal
+an `A ⊗[R] E`-submodule. If `E` is étale, vanishing of the combined ideal
 is equivalent to coming from a submodule isotropic for the extended `E`-valued form.
 The point of the Grassmannian specifies the rank of the quotient over `A`.
 -/
@@ -30,53 +31,28 @@ open TensorProduct TauCeti.CentralBaseChange
 
 attribute [local instance low] TauCeti.CentralBaseChange.module
 
-namespace TauCeti.CentralBaseChange
-
-variable {R : Type*} [CommSemiring R] {A : Type*} [CommSemiring A] [Algebra R A]
-  {E : Type*} [Semiring E] [Algebra R E]
-  {M : Type*} [AddCommMonoid M] [Module R M] [Module E M] [IsScalarTower R E M]
-
-variable (E) in
-/-- An `A`-submodule comes from an `A ⊗[R] E`-submodule iff it is stable under every
-endomorphism obtained by extending multiplication by an element of `E`. -/
-theorem exists_restrictScalars_eq_iff (N : Submodule A (A ⊗[R] M)) :
-    (∃ W : Submodule (A ⊗[R] E) (A ⊗[R] M), W.restrictScalars A = N) ↔
-      ∀ e : E, N ∈ Module.End.invtSubmodule ((Algebra.lsmul R R M e).baseChange A) := by
-  simp only [Module.End.mem_invtSubmodule]
-  constructor
-  · rintro ⟨W, rfl⟩ e x hx
-    change (Algebra.lsmul R R M e).baseChange A x ∈ W
-    simpa [smul_def, lsmul_tmul] using W.smul_mem ((1 : A) ⊗ₜ[R] e) (show x ∈ W from hx)
-  · intro h
-    refine ⟨{ N.toAddSubmonoid with smul_mem' := ?_ }, rfl⟩
-    intro t x hx
-    induction t using TensorProduct.inductionOn with
-    | add t u ht hu =>
-      rw [add_smul]
-      exact N.add_mem ht hu
-    | tmul a e =>
-      rw [smul_def, lsmul_tmul]
-      exact N.smul_mem a (h e hx)
-
-end TauCeti.CentralBaseChange
-
 namespace Module.Grassmannian
 
 variable {R : Type u} [CommRing R] {E : Type*} [CommRing E] [Algebra R E]
+  [Module.Finite R E]
   {M : Type v} [AddCommGroup M] [Module R M] [Module E M] [IsScalarTower R E M]
   {k : ℕ} {A S : Type w} [CommRing A] [Algebra R A] [CommRing S] [Algebra R S]
 
-/-- The sum of the trace-isotropy ideal and the stability ideals for all multiplications by
-elements of `E`. -/
+section Projective
+
+variable [Module.Projective R E]
+
+/-- The sum of the projective trace-isotropy ideal and the stability ideals for
+multiplication by elements of `E`. -/
 noncomputable def stableIsotropicLocus (N : G(k, A ⊗[R] M; A)) (B : LinearMap.BilinForm E M) :
     Ideal A :=
-  N.isotropicLocus ((Algebra.trace R E).compBilinForm B) ⊔
+  N.isotropicLocus ((Algebra.projectiveTrace R E).compBilinForm B) ⊔
     ⨆ e : E, N.stableLocus (Algebra.lsmul R R M e)
 
 /-- The trace-isotropy equations are among the equations for stable isotropic submodules. -/
 theorem isotropicLocus_le_stableIsotropicLocus (N : G(k, A ⊗[R] M; A))
     (B : LinearMap.BilinForm E M) :
-    N.isotropicLocus ((Algebra.trace R E).compBilinForm B) ≤ N.stableIsotropicLocus B :=
+    N.isotropicLocus ((Algebra.projectiveTrace R E).compBilinForm B) ≤ N.stableIsotropicLocus B :=
   le_sup_left
 
 /-- The combined ideal commutes with arbitrary scalar extension of the test algebra. -/
@@ -91,7 +67,7 @@ In particular, a finite algebra needs only a finite family of endomorphisms. -/
 theorem stableIsotropicLocus_eq_of_span_eq_top (N : G(k, A ⊗[R] M; A))
     (B : LinearMap.BilinForm E M) {ι : Type*} (e : ι → E)
     (he : Submodule.span R (Set.range e) = ⊤) :
-    N.stableIsotropicLocus B = N.isotropicLocus ((Algebra.trace R E).compBilinForm B) ⊔
+    N.stableIsotropicLocus B = N.isotropicLocus ((Algebra.projectiveTrace R E).compBilinForm B) ⊔
       ⨆ i, N.stableLocus (Algebra.lsmul R R M (e i)) := by
   unfold stableIsotropicLocus
   congr 1
@@ -121,42 +97,52 @@ theorem stableIsotropicLocus_self (N : G(k, A ⊗[R] M; A)) (B : LinearMap.Bilin
     N.stableIsotropicLocus B = N.isotropicLocus B := by
   have h (r : R) : N.stableLocus (Algebra.lsmul R R M r) = ⊥ := by
     rw [stableLocus_eq_bot_iff, Module.End.mem_invtSubmodule,
-      show Algebra.lsmul R R M r = r • (LinearMap.id : M →ₗ[R] M) from rfl,
+      Algebra.lsmul_eq_smul_one, Module.End.one_eq_id,
       LinearMap.baseChange_smul, LinearMap.baseChange_id]
     intro x hx
     exact N.toSubmodule.smul_of_tower_mem r hx
-  simp only [stableIsotropicLocus, Algebra.trace_self, LinearMap.id_compBilinForm, h,
-    iSup_bot, sup_bot_eq]
+  simp only [stableIsotropicLocus, Algebra.projectiveTrace_self,
+    LinearMap.id_compBilinForm, h, iSup_bot, sup_bot_eq]
 
 /-- Vanishing of the combined ideal means the point underlies a submodule over the extended
-algebra which is isotropic for the trace pairing. -/
-theorem stableIsotropicLocus_eq_bot_iff_trace (N : G(k, A ⊗[R] M; A))
+algebra which is isotropic for the projective trace pairing. -/
+theorem stableIsotropicLocus_eq_bot_iff_projectiveTrace (N : G(k, A ⊗[R] M; A))
     (B : LinearMap.BilinForm E M) :
     N.stableIsotropicLocus B = ⊥ ↔
       (∃ W : Submodule (A ⊗[R] E) (A ⊗[R] M), W.restrictScalars A = N.toSubmodule) ∧
-        N.toSubmodule ≤ (((Algebra.trace R E).compBilinForm B).baseChange A).orthogonal
+        N.toSubmodule ≤ (((Algebra.projectiveTrace R E).compBilinForm B).baseChange A).orthogonal
           N.toSubmodule := by
   simp only [stableIsotropicLocus, sup_eq_bot_iff, iSup_eq_bot, stableLocus_eq_bot_iff,
     isotropicLocus_eq_bot_iff, exists_restrictScalars_eq_iff]
   exact and_comm
 
-/-- For an étale algebra over a field, vanishing of the combined ideal detects exactly
-the submodules isotropic for the extended algebra-valued form. -/
-theorem stableIsotropicLocus_eq_bot_iff {K : Type u} [Field K] [Algebra K E]
-    [Algebra.Etale K E] [Module K M] [IsScalarTower K E M] [Algebra K A]
-    (N : G(k, A ⊗[K] M; A)) (B : LinearMap.BilinForm E M) :
+end Projective
+
+/-- Over a finite free algebra the vanishing criterion uses the ordinary trace pairing. -/
+theorem stableIsotropicLocus_eq_bot_iff_trace [Module.Free R E] (N : G(k, A ⊗[R] M; A))
+    (B : LinearMap.BilinForm E M) :
     N.stableIsotropicLocus B = ⊥ ↔
-      ∃ W : Submodule (A ⊗[K] E) (A ⊗[K] M), W.restrictScalars A = N.toSubmodule ∧
-        W ≤ (B.centralBaseChange K A).orthogonal W := by
-  rw [stableIsotropicLocus_eq_bot_iff_trace]
+      (∃ W : Submodule (A ⊗[R] E) (A ⊗[R] M), W.restrictScalars A = N.toSubmodule) ∧
+        N.toSubmodule ≤ (((Algebra.trace R E).compBilinForm B).baseChange A).orthogonal
+          N.toSubmodule := by
+  rw [stableIsotropicLocus_eq_bot_iff_projectiveTrace, Algebra.projectiveTrace_eq_trace]
+
+/-- For a finite projective étale algebra, vanishing of the combined ideal detects exactly
+the submodules isotropic for the extended algebra-valued form. -/
+theorem stableIsotropicLocus_eq_bot_iff [Module.Projective R E] [Algebra.Etale R E]
+    (N : G(k, A ⊗[R] M; A)) (B : LinearMap.BilinForm E M) :
+    N.stableIsotropicLocus B = ⊥ ↔
+      ∃ W : Submodule (A ⊗[R] E) (A ⊗[R] M), W.restrictScalars A = N.toSubmodule ∧
+        W ≤ (B.centralBaseChange R A).orthogonal W := by
+  rw [stableIsotropicLocus_eq_bot_iff_projectiveTrace]
   constructor
   · rintro ⟨⟨W, hW⟩, h⟩
     refine ⟨W, hW, ?_⟩
-    rwa [← hW, LinearMap.BilinForm.orthogonal_baseChange_trace_compBilinForm,
+    rwa [← hW, LinearMap.BilinForm.orthogonal_baseChange_projectiveTrace_compBilinForm,
       Submodule.restrictScalars_le] at h
   · rintro ⟨W, hW, h⟩
     refine ⟨⟨W, hW⟩, ?_⟩
-    rwa [← hW, LinearMap.BilinForm.orthogonal_baseChange_trace_compBilinForm,
+    rwa [← hW, LinearMap.BilinForm.orthogonal_baseChange_projectiveTrace_compBilinForm,
       Submodule.restrictScalars_le]
 
 end Module.Grassmannian

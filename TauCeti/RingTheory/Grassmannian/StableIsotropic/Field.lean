@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Grassmannian.StableIsotropic
+public import TauCeti.RingTheory.Grassmannian.StableIsotropic.Basic
 import TauCeti.LinearAlgebra.BilinearForm.Isotropic
 import TauCeti.LinearAlgebra.BilinearForm.SemisimpleRank
 
@@ -77,8 +77,9 @@ noncomputable def restrictScalarsIsotropicEquiv (hB : B.Nondegenerate)
   have := Module.Finite.equiv (e.symm.restrictScalars K)
   refine Equiv.ofBijective (fun W ↦ ⟨⟨W.val.restrictScalars K, inferInstance, inferInstance,
     fun p ↦ ?_⟩, W.val, rfl, W.property.2⟩) ?_
-  · rw [rankAtStalk_eq_finrank_of_free, finrank_quotient_restrictScalars e W.property.1, hk]
-    rfl
+  · simp only [rankAtStalk_eq_finrank_of_free, Pi.natCast_apply, Nat.cast_id,
+      finrank_quotient_restrictScalars e W.property.1,
+      hk]
   · constructor
     · intro U V h
       exact Subtype.ext (Submodule.restrictScalars_injective K E M

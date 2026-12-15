@@ -66,6 +66,25 @@ namespace LinearMap.BilinForm
 open LinearMap (BilinForm)
 open Module Submodule
 
+/-- A free line is isotropic for an alternating pairing. -/
+theorem IsAlt.le_orthogonal_of_linearEquiv_fin_one {R M : Type*} [CommSemiring R]
+    [AddCommMonoid M] [Module R M] {B : BilinForm R M} (hB : B.IsAlt)
+    {W : Submodule R M} (f : W ≃ₗ[R] (Fin 1 → R)) : W ≤ B.orthogonal W := by
+  let v : W := f.symm 1
+  have hv (x : M) (hx : x ∈ W) : ∃ t : R, x = t • v.val := by
+    let t := f ⟨x, hx⟩ 0
+    refine ⟨t, congrArg Subtype.val (show (⟨x, hx⟩ : W) = t • v from ?_)⟩
+    apply f.injective
+    ext i
+    rw [map_smul, show f v = 1 from f.apply_symm_apply _, Fin.eq_zero i]
+    simp [t]
+  intro x hx
+  rw [mem_orthogonal_iff]
+  intro y hy
+  obtain ⟨a, rfl⟩ := hv x hx
+  obtain ⟨b, rfl⟩ := hv y hy
+  simp [hB.self_eq_zero v.val]
+
 section CommRing
 
 variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] {B : BilinForm R M}
