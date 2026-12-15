@@ -336,29 +336,13 @@ theorem mul_standardMonomial_eq_zero
   rw [(smul_eq_iff_eq_inv_smul _).1 (mul_standardMonomial hy i g).symm, mul_smul_comm,
     ← mul_assoc, hi, zero_mul, smul_zero]
 
-/-- A standard monomial vanishes if a generator with square zero occurs at least twice. -/
-theorem standardMonomial_eq_zero_of_two_le
-    (hy : ∀ i j, y i * y j = ((deg i : ℤ) * deg j).negOnePow • (y j * y i))
-    {i : ι} (hi : y i * y i = 0) {f : ι →₀ ℕ} (hf : 2 ≤ f i) :
-    standardMonomial y f = 0 := by
-  classical
-  obtain ⟨g, rfl⟩ : ∃ g, f = g + single i 1 :=
-    ⟨f - single i 1,
-      (tsub_add_cancel_of_le (single_le_iff.2 (by omega))).symm⟩
-  have hg : g i ≠ 0 := by
-    simp only [Finsupp.add_apply, single_eq_same] at hf
-    omega
-  have hm := mul_standardMonomial_eq_zero hy hi hg
-  rw [mul_standardMonomial hy] at hm
-  simpa only [smul_zero] using (smul_eq_iff_eq_inv_smul _).1 hm
-
 /-- Two standard monomials have zero product if they share a generator with square zero. -/
 theorem standardMonomial_mul_standardMonomial_eq_zero
     (hy : ∀ i j, y i * y j = ((deg i : ℤ) * deg j).negOnePow • (y j * y i))
     {i : ι} (hi : y i * y i = 0) {f g : ι →₀ ℕ} (hf : f i ≠ 0) (hg : g i ≠ 0) :
     standardMonomial y f * standardMonomial y g = 0 := by
   rw [standardMonomial_mul_standardMonomial hy,
-    standardMonomial_eq_zero_of_two_le hy hi (by simp only [Finsupp.add_apply]; omega), smul_zero]
+    standardMonomial_eq_zero_of_two_le y hi (by simp only [Finsupp.add_apply]; omega), smul_zero]
 
 
 end Ring

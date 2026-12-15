@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.BigOperators.Group.List.Basic
 public import Mathlib.Algebra.GroupWithZero.Defs
-public import TauCeti.Data.List.Sort
 
 /-!
 # Products of sorted lists in monoids with zero
