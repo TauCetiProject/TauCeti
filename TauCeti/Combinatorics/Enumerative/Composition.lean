@@ -251,6 +251,7 @@ def blockStart (c : Composition n) (k : Fin c.length) : Fin n :=
   c.embedding k ⟨0, c.one_le_blocksFun k⟩
 
 /-- The block `k` of a composition starts after the first `k` blocks. -/
+@[simp]
 theorem val_blockStart (c : Composition n) (k : Fin c.length) :
     (c.blockStart k : ℕ) = c.sizeUpTo k := by
   simp only [blockStart, coe_embedding, add_zero]
