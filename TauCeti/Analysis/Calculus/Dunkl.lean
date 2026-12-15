@@ -70,7 +70,7 @@ theorem swapDividedDiff_self (i : ι) (f : (ι → 𝕜) → 𝕜) : swapDivided
   simp [swapDividedDiff]
 
 /-- Interchanging the indices negates the divided difference, even at a collision. -/
-theorem swapDividedDiff_comm (i j : ι) (f : (ι → 𝕜) → 𝕜) (x : ι → 𝕜) :
+theorem swapDividedDiff_anticomm (i j : ι) (f : (ι → 𝕜) → 𝕜) (x : ι → 𝕜) :
     swapDividedDiff j i f x = -swapDividedDiff i j f x := by
   by_cases h : x i = x j
   · rw [swapDividedDiff_of_eq h.symm, swapDividedDiff_of_eq h, ← neg_sub, map_neg]
@@ -290,8 +290,8 @@ theorem _root_.ContDiffOn.dunklFun {m : ℕ∞} {U : Set (ι → ℝ)} {F : (ι 
   exact (hd.clm_apply contDiffOn_const).add (contDiffOn_const.mul
     (ContDiffOn.sum fun j _ ↦ hf.swapDividedDiff hU (hs j)))
 
-/-- The Dunkl operator preserves analyticity on a permutation-invariant set, in particular
-holomorphy on an invariant complex open set. -/
+/-- The Dunkl operator in coordinate `i` preserves analyticity on any set `U` mapped
+into itself by every transposition `(i j)`. The set `U` need not be open. -/
 theorem _root_.AnalyticOnNhd.dunklFun {K : Type*} [RCLike K] {U : Set (ι → K)}
     {F : (ι → K) → K} (hf : AnalyticOnNhd K F U) (k : K) (i : ι)
     (hs : ∀ j, MapsTo (fun y ↦ y ∘ Equiv.swap i j) U U) :
