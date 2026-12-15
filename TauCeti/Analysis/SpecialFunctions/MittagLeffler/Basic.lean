@@ -22,7 +22,9 @@ import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 # The two-parameter Mittag-Leffler function
 
 This file defines the two-parameter Mittag-Leffler function
-`E_{α,β}(z) = ∑_{k ≥ 0} z ^ k / Γ(α k + β)` for real `α` and complex `β`, `z`. For `0 < α` the
+`E_{α,β}(z) = ∑_{k ≥ 0} z ^ k / Γ(α k + β)` for real `α` and complex `β`, `z`, as a `tsum`. The
+`tsum` equals the sum of the series only when the series converges, and it is `0` otherwise.
+`TauCeti.hasSum_mittagLeffler` shows the convergence for all `z` when `0 < α`. For `0 < α` the
 series converges absolutely at every `z`, the function is entire, and it satisfies the two
 recurrences `E_{α,β}(z) = 1 / Γ(β) + z E_{α,α+β}(z)` and
 `E_{α,β}(z) = β E_{α,β+1}(z) + α z E'_{α,β+1}(z)`. The second recurrence gives the derivative
@@ -42,10 +44,11 @@ bound `Complex.norm_inv_Gamma_add_natCast_mul_factorial_le` gives
 * `TauCeti.hasSum_mittagLeffler`, `TauCeti.differentiable_mittagLeffler`: for `0 < α` the series
   has the sum `E_{α,β}(z)` at every `z`, and `E_{α,β}` is entire.
 * `TauCeti.mittagLeffler_one_one`: `E_{1,1} = exp`.
-* `TauCeti.mittagLeffler_eq_inv_Gamma_add_mul`: `E_{α,β}(z) = 1 / Γ(β) + z E_{α,α+β}(z)`.
-* `TauCeti.mittagLeffler_eq_mul_add_mul_deriv`:
+* `TauCeti.mittagLeffler_eq_inv_Gamma_add_mul`: for `0 < α`,
+  `E_{α,β}(z) = 1 / Γ(β) + z E_{α,α+β}(z)`.
+* `TauCeti.mittagLeffler_eq_mul_add_mul_deriv`: for `0 < α`,
   `E_{α,β}(z) = β E_{α,β+1}(z) + α z E'_{α,β+1}(z)`.
-* `TauCeti.hasDerivAt_rpow_mul_mittagLeffler`: for `t > 0`,
+* `TauCeti.hasDerivAt_rpow_mul_mittagLeffler`: for `0 < α` and `t > 0`,
   `d/dt [t ^ (β - 1) E_{α,β}(c t ^ α)] = t ^ (β - 2) E_{α,β-1}(c t ^ α)`.
 
 ## References
@@ -124,11 +127,15 @@ end Complex
 
 namespace TauCeti
 
-/-- The two-parameter Mittag-Leffler function `E_{α,β}(z) = ∑_{k ≥ 0} z ^ k / Γ(α k + β)`. -/
+/-- The two-parameter Mittag-Leffler function `E_{α,β}(z)`, the `tsum` of `z ^ k / Γ(α k + β)`.
+The `tsum` equals the sum of the series only when the series converges. `hasSum_mittagLeffler`
+shows this for all `z` when `0 < α`. When the series does not converge, the value is `0`. -/
 def mittagLeffler (α : ℝ) (β z : ℂ) : ℂ :=
   ∑' k : ℕ, z ^ k / Complex.Gamma (α * k + β)
 
-/-- The defining series of `E_{α,β}(z)`. -/
+/-- `E_{α,β}(z)` is the `tsum` of `z ^ k / Γ(α k + β)`. This is the sum of the series only when
+the series converges. `hasSum_mittagLeffler` shows this for all `z` when `0 < α`. When the series
+does not converge, the value is `0`. -/
 theorem mittagLeffler_def (α : ℝ) (β z : ℂ) :
     mittagLeffler α β z = ∑' k : ℕ, z ^ k / Complex.Gamma (α * k + β) := (rfl)
 
@@ -181,7 +188,7 @@ theorem hasSum_deriv_mittagLeffler {α : ℝ} (hα : 0 < α) (β z : ℂ) :
     (mem_ball_zero_iff.2 (lt_add_one _))).congr_fun fun k ↦
       ((hasDerivAt_pow k z).div_const _).deriv.symm
 
-/-- The first recurrence: `E_{α,β}(z) = 1 / Γ(β) + z E_{α,α+β}(z)`. -/
+/-- For `0 < α`, the first recurrence: `E_{α,β}(z) = 1 / Γ(β) + z E_{α,α+β}(z)`. -/
 theorem mittagLeffler_eq_inv_Gamma_add_mul {α : ℝ} (hα : 0 < α) (β z : ℂ) :
     mittagLeffler α β z = (Complex.Gamma β)⁻¹ + z * mittagLeffler α (α + β) z := by
   have h : HasSum (fun k : ℕ ↦ z ^ (k + 1) / Complex.Gamma (α * ((k + 1 : ℕ) : ℂ) + β))
@@ -192,7 +199,7 @@ theorem mittagLeffler_eq_inv_Gamma_add_mul {α : ℝ} (hα : 0 < α) (β z : ℂ
     (HasSum.zero_add (f := fun k : ℕ ↦ z ^ k / Complex.Gamma (α * k + β)) h)]
   simp only [pow_zero, Nat.cast_zero, mul_zero, zero_add, one_div]
 
-/-- The second recurrence: `E_{α,β}(z) = β E_{α,β+1}(z) + α z E'_{α,β+1}(z)`. -/
+/-- For `0 < α`, the second recurrence: `E_{α,β}(z) = β E_{α,β+1}(z) + α z E'_{α,β+1}(z)`. -/
 theorem mittagLeffler_eq_mul_add_mul_deriv {α : ℝ} (hα : 0 < α) (β z : ℂ) :
     mittagLeffler α β z =
       β * mittagLeffler α (β + 1) z + α * z * deriv (mittagLeffler α (β + 1)) z := by
@@ -208,7 +215,7 @@ theorem mittagLeffler_eq_mul_add_mul_deriv {α : ℝ} (hα : 0 < α) (β z : ℂ
       ring
   linear_combination z ^ k * h₁ - α * (Complex.Gamma (α * k + (β + 1)))⁻¹ * h₂
 
-/-- The derivative of the scaled function: for `t > 0`,
+/-- The derivative of the scaled function: for `0 < α` and `t > 0`,
 `d/dt [t ^ (β - 1) E_{α,β}(c t ^ α)] = t ^ (β - 2) E_{α,β-1}(c t ^ α)`. -/
 theorem hasDerivAt_rpow_mul_mittagLeffler {α : ℝ} (hα : 0 < α) (β c : ℂ) {t : ℝ} (ht : 0 < t) :
     HasDerivAt (fun t : ℝ ↦ (t : ℂ) ^ (β - 1) * mittagLeffler α β (c * ((t ^ α : ℝ) : ℂ)))
