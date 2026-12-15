@@ -43,7 +43,10 @@ On a σ-finite filtration indexed by `ℤ`, a single difference `D` revealed at 
 `E[D | ℱ (j - 1)] = 0`, is a martingale on a cover (`TauCeti.martingaleOnCover_ite`), and a
 martingale for the shifted filtration `k ↦ ℱ (a + k)` indexed by `ℕ` whose initial value is
 measurable for the tail σ-algebra extends to a martingale on a cover that is constant up to time
-`a` and after a window (`TauCeti.martingaleOnCover_extend`).
+`a` and after a window (`TauCeti.martingaleOnCover_extend`). In particular a martingale indexed
+by `ℕ` and stopped at a time `n`, read along `Int.toNat`, is a martingale on a cover for the
+filtration `j ↦ F j.toNat` (`MeasureTheory.Filtration.compToNat`,
+`MeasureTheory.Martingale.martingaleOnCover_min_toNat`).
 
 ## References
 
@@ -414,6 +417,33 @@ theorem martingaleOnCover_extend {ℱ : Filtration ℤ m} [SigmaFiniteFiltration
     have heq : min (i + 1 - a).toNat n = min (i - a).toNat n := by omega
     rw [heq]
     exact (hg.integrable _).sigmaIntegrable.isRelativeCondExp_self (had i).aestronglyMeasurable
+
+/-- The filtration `j ↦ F j.toNat` indexed by `ℤ` read from a filtration `F` indexed by `ℕ`. It
+is constant, equal to `F 0`, up to time `0`. -/
+abbrev _root_.MeasureTheory.Filtration.compToNat (F : Filtration ℕ m) : Filtration ℤ m :=
+  F.comp fun _ _ h ↦ Int.toNat_le_toNat h
+
+@[simp]
+theorem _root_.MeasureTheory.Filtration.compToNat_apply (F : Filtration ℕ m) (j : ℤ) :
+    F.compToNat j = F j.toNat :=
+  Filtration.comp_apply _ _ _
+
+/-- Reading a σ-finite filtration indexed by `ℕ` along `Int.toNat` keeps it σ-finite. -/
+instance _root_.MeasureTheory.Filtration.sigmaFiniteFiltration_compToNat (F : Filtration ℕ m)
+    [SigmaFiniteFiltration μ F] : SigmaFiniteFiltration μ F.compToNat :=
+  Filtration.instSigmaFiniteFiltrationComp F _
+
+/-- A martingale `f` indexed by `ℕ` on a σ-finite filtration `F`, stopped at time `n` and read along
+`Int.toNat`, is a martingale on a cover for the filtration `j ↦ F j.toNat`. This is the case
+`a = 0` of `TauCeti.martingaleOnCover_extend`. -/
+theorem _root_.MeasureTheory.Martingale.martingaleOnCover_min_toNat {F : Filtration ℕ m}
+    [SigmaFiniteFiltration μ F] {f : ℕ → Ω → E} (hf : Martingale f F μ) (n : ℕ) :
+    MartingaleOnCover (fun j ↦ f (min j.toNat n)) F.compToNat μ := by
+  have hF : F.compToNat.comp (Nat.mono_cast.const_add 0) = F :=
+    Filtration.ext <| funext fun k ↦ by simp
+  have h0 : StronglyMeasurable[⨅ j, F.compToNat j] (f 0) :=
+    (hf.stronglyAdapted 0).mono (le_iInf fun j ↦ by simpa using F.mono (Nat.zero_le _))
+  simpa using martingaleOnCover_extend (a := 0) n (by rw [hF]; exact hf) h0
 
 /-- **Transform by predictable events.** Let `f` be a martingale on a cover indexed by `ℤ` and let
 `k : ℤ`. If each event `C j` with `k < j` is `ℱ (j - 1)`-measurable, the sums
