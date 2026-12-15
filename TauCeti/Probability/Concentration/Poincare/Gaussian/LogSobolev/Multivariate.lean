@@ -39,7 +39,7 @@ marginal, which is the one-dimensional standard Gaussian, so it is at least `1` 
   constant `C` is admissible iff `1 ≤ C`.
 * `TauCeti.Probability.measureReal_abs_sub_integral_ge_le_of_lipschitzWith_stdGaussian`:
   Gaussian concentration of Lipschitz functions about their mean.
-* `TauCeti.Probability.measureReal_abs_sub_integral_ge_le_of_lipschitzWith_of_hasLaw_pi`:
+* `ProbabilityTheory.HasLaw.measureReal_abs_sub_integral_ge_le_of_lipschitzWith_pi`:
   the same concentration for a Lipschitz function of an array with independent standard Gaussian
   coordinates (a `HasLaw` to `Measure.pi fun _ ↦ gaussianReal 0 1`), transported along
   `map_pi_eq_stdGaussian`.
@@ -99,11 +99,17 @@ theorem measureReal_abs_sub_integral_ge_le_of_lipschitzWith_stdGaussian {f : E �
   simpa only [one_mul] using
     (logSobolevInequality_stdGaussian E).measureReal_abs_sub_integral_ge_le_of_lipschitzWith hf ht
 
+end TauCeti.Probability
+
+namespace ProbabilityTheory.HasLaw
+
+open TauCeti.Probability
+
 /-- **Gaussian concentration for an array of independent standard Gaussians.** If `G` has
 independent standard Gaussian coordinates indexed by a finite type `ι`, then a function `F` that
 is `K`-Lipschitz for the Euclidean norm, evaluated at `G`, deviates from its mean by at least
 `t ≥ 0` with probability at most `2 exp (-t² / (2 K²))`, whatever the number of coordinates. -/
-theorem measureReal_abs_sub_integral_ge_le_of_lipschitzWith_of_hasLaw_pi {ι Ω : Type*}
+theorem measureReal_abs_sub_integral_ge_le_of_lipschitzWith_pi {ι Ω : Type*}
     [Fintype ι] [MeasurableSpace Ω] {P : Measure Ω} {G : Ω → ι → ℝ}
     (hG : HasLaw G (Measure.pi fun _ ↦ gaussianReal 0 1) P) {F : EuclideanSpace ℝ ι → ℝ}
     {K : ℝ≥0} (hF : LipschitzWith K F) {t : ℝ} (ht : 0 ≤ t) :
@@ -120,6 +126,10 @@ theorem measureReal_abs_sub_integral_ge_le_of_lipschitzWith_of_hasLaw_pi {ι Ω 
   rw [hmean]
   exact (hY.measureReal_eq hS).le.trans
     (measureReal_abs_sub_integral_ge_le_of_lipschitzWith_stdGaussian _ hF ht)
+
+end ProbabilityTheory.HasLaw
+
+namespace TauCeti.Probability
 
 section multivariateGaussian
 
