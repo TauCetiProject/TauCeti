@@ -26,7 +26,7 @@ symmetric `p × p` matrix of sums of squares and products of the columns project
 ## Main definitions
 
 * `TauCeti.wilksLambda E H`: Wilks' ratio `det E / det (E + H)`. It is `0` when
-  `det (E + H) = 0`, by the convention `x / 0 = 0`.
+  `det (E + H) = 0`, by the convention `x / 0 = 0` (`TauCeti.wilksLambda_def`).
 * `TauCeti.projectedSSCP K Y`: the Gram matrix of the columns of `Y` projected onto `K`, as an
   element of the subspace of symmetric matrices.
 
@@ -67,6 +67,11 @@ When `det (E + H) = 0` it is `0` by Lean's division convention. -/
 def wilksLambda (E H : Matrix (Fin p) (Fin p) ℝ) : ℝ :=
   E.det / (E + H).det
 
+/-- The defining formula of Wilks' ratio. -/
+theorem wilksLambda_def (E H : Matrix (Fin p) (Fin p) ℝ) :
+    wilksLambda E H = E.det / (E + H).det := by
+  rw [wilksLambda]
+
 /-- The matrix of sums of squares and products of the columns of a sample projected onto a
 subspace `K` of the observation space: its `(j, k)` entry is `⟪P_K yⱼ, P_K yₖ⟫` for the columns
 `yⱼ = (r ↦ Y r j)`. -/
@@ -80,7 +85,7 @@ def projectedSSCP {ι : Type*} [Fintype ι] (K : Submodule ℝ (EuclideanSpace �
 theorem wilksLambda_mul_mul_transpose {C : Matrix (Fin p) (Fin p) ℝ} (hC : C.det ≠ 0)
     (E H : Matrix (Fin p) (Fin p) ℝ) :
     wilksLambda (C * E * C.transpose) (C * H * C.transpose) = wilksLambda E H := by
-  rw [wilksLambda, wilksLambda, ← add_mul, ← mul_add]
+  rw [wilksLambda_def, wilksLambda_def, ← add_mul, ← mul_add]
   simp only [Matrix.det_mul, Matrix.det_transpose]
   rw [mul_div_mul_right _ _ hC, mul_div_mul_left _ _ hC]
 
@@ -178,10 +183,10 @@ theorem wilksLambda_projectedSSCP_toEuclideanLin_add
 
 /-- For one response, `E = 2` and `H = 2` give Wilks' ratio `1 / 2`. -/
 example : wilksLambda (p := 1) 2 2 = 1 / 2 := by
-  norm_num [wilksLambda, Matrix.det_fin_one, Matrix.ofNat_apply]
+  norm_num [wilksLambda_def, Matrix.det_fin_one, Matrix.ofNat_apply]
 
 /-- For one response, `E = 0` and `H = 0` give Wilks' ratio `0 / 0 = 0`. -/
 example : wilksLambda (p := 1) 0 0 = 0 := by
-  simp [wilksLambda]
+  simp [wilksLambda_def]
 
 end TauCeti
