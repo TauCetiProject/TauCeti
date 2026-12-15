@@ -610,14 +610,10 @@ theorem bijective_dgMorseMaxComponent_signLocalSystem_neg_projectiveMomentFuncti
       (hy : manifoldMorseIndex 𝓘(ℝ, Fin 2 → ℝ) (-projectiveMomentFunction ℝ w) y =
         Module.finrank ℝ (Fin 2 → ℝ)) :
       (y : ℙ ℝ (Fin 3 → ℝ)) ∈ {x | mfderiv 𝓘(ℝ, Fin 2 → ℝ) 𝓘(ℝ) (projectiveMomentFunction ℝ w) x =
-        0 ∧ manifoldMorseIndex 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w) x = 0} := by
-    have h : manifoldMorseIndex 𝓘(ℝ, Fin 2 → ℝ) (-projectiveMomentFunction ℝ w) y +
-        manifoldMorseIndex 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w) y =
-          Module.finrank ℝ (Fin 2 → ℝ) :=
-      (hf.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints (Set.equivOfEq
-        criticalPoints_neg y).property).manifoldMorseIndex_neg_add_manifoldMorseIndex_eq_finrank
-    exact ⟨mem_criticalPoints_iff_mfderiv_eq_zero.1 (Set.equivOfEq criticalPoints_neg y).property,
-      by omega⟩
+        0 ∧ manifoldMorseIndex 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w) x = 0} :=
+    ⟨mem_criticalPoints_iff_mfderiv_eq_zero.1 (Set.equivOfEq criticalPoints_neg y).property,
+      (hf.manifoldMorseIndex_neg_eq_iff (Set.equivOfEq criticalPoints_neg y).property
+        (add_zero _)).1 hy⟩
   exact Subtype.ext (subsingleton_setOf_manifoldMorseIndex_projectiveMomentFunction_real hw 0
     (hmin x hx) (hmin xmax hmax))
 

@@ -826,7 +826,7 @@ theorem surjective_dgMorseMaxComponent_classical {k : ℤ} (hk : k + finrank ℝ
   have hg : (hX.dgMorseComplex hf hdense hθ hc S (classicalDGLocalSystem y₀ L)).d
       (-(finrank ℝ E : ℤ)) (-(finrank ℝ E : ℤ) + 1) (e.symm ⟨_, hz⟩) = 0 := by
     rw [hd]
-    rfl
+    exact (LinearMap.congr_fun ModuleCat.hom_zero _).trans (LinearMap.zero_apply _)
   refine ⟨(hX.dgMorseComplex hf hdense hθ hc S (classicalDGLocalSystem y₀ L)).homologyπ _
     ((hX.dgMorseComplex hf hdense hθ hc S (classicalDGLocalSystem y₀ L)).moduleCatCyclesMk _ _
       (by simp) hg), Subtype.ext ?_⟩
