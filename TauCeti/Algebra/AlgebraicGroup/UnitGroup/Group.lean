@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.UnitGroup.Functor
 public import TauCeti.Algebra.AlgebraicGroup.UnitGroup.Points
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Yoneda
+import TauCeti.Algebra.Coalgebra.Convolution
+import TauCeti.CategoryTheory.Yoneda
 
 /-!
 # The affine group of units of a finite free algebra
@@ -15,11 +18,13 @@ The functor `S ↦ (A ⊗[R] S)ˣ` takes values in groups, including when `A` is
 For `A` finite free over `R`, its underlying set-valued functor is corepresented by the
 localization of a polynomial ring at the generic determinant of left multiplication.
 
-Applying the group-valued Yoneda theorem gives a commutative Hopf algebra with this functor
-of points. Uniqueness of corepresenting objects identifies the underlying algebra with the
+The group-valued Yoneda theorem `TauCeti.CommHopfAlgCat.essImage_pointsFunctor` upgrades this
+set-valued corepresentation to a group-valued one by a commutative Hopf algebra.
+Uniqueness of corepresenting objects identifies the underlying algebra with the
 coordinate ring of the principal open, for any choice of finite basis.
-The final theorem checks that the isomorphism recovers the explicit point correspondence
-of `TauCeti.UnitGroup.pointsEquiv`.
+The comparison recovers the explicit point correspondence of `TauCeti.UnitGroup.pointsEquiv`.
+In coordinates, multiplication is given by the structure constants of the basis, the identity
+by the coefficients of one, and inversion by the coefficients of the inverse universal unit.
 -/
 
 public section
@@ -33,47 +38,36 @@ namespace TauCeti.UnitGroup
 
 universe u
 
-section Functor
-
-variable (R A : Type u) [CommRing R] [Semiring A] [Algebra R A]
-
-/-- The group-valued functor of units of an associative algebra after extension of scalars. -/
-@[expose]
-def functor : CommAlgCat.{u} R ⥤ GrpCat.{u} where
-  obj S := GrpCat.of (A ⊗[R] S)ˣ
-  map {S T} g := GrpCat.ofHom (Units.map
-    (Algebra.TensorProduct.map (AlgHom.id R A) g.hom : A ⊗[R] S →* A ⊗[R] T))
-  map_id S := by
-    apply GrpCat.hom_ext
-    change Units.map (Algebra.TensorProduct.map (AlgHom.id R A) (AlgHom.id R S) :
-      A ⊗[R] S →* A ⊗[R] S) = MonoidHom.id _
-    rw [Algebra.TensorProduct.map_id]
-    exact Units.map_id _
-  map_comp {S T U} f g := by
-    apply GrpCat.hom_ext
-    change Units.map (Algebra.TensorProduct.map (AlgHom.id R A) (g.hom.comp f.hom) :
-      A ⊗[R] S →* A ⊗[R] U) = _
-    rw [← AlgHom.id_comp (AlgHom.id R A), Algebra.TensorProduct.map_comp]
-    exact Units.map_comp
-      (Algebra.TensorProduct.map (AlgHom.id R A) f.hom : A ⊗[R] S →* A ⊗[R] T)
-      (Algebra.TensorProduct.map (AlgHom.id R A) g.hom : A ⊗[R] T →* A ⊗[R] U)
-
-end Functor
+section FiniteIndex
 
 variable {R A : Type u} [CommRing R] [Ring A] [Algebra R A]
-    {ι : Type u} [Fintype ι] (b : Module.Basis ι R A)
+    {ι : Type u} [Finite ι] (b : Module.Basis ι R A)
 
 /-- The principal open defined by the norm corepresents the underlying functor of points. -/
 def corepresentableBy :
-    (functor R A ⋙ forget GrpCat.{u}).CorepresentableBy (CommAlgCat.of R (CoordinateRing b)) where
-  homEquiv {S} := ConcreteCategory.homEquiv.trans (pointsEquiv b S)
-  homEquiv_comp g f := by exact pointsEquiv_comp b g.hom f.hom
+    (functor.{u,u,u} R A ⋙ forget GrpCat.{u}).CorepresentableBy
+      (CommAlgCat.of R (CoordinateRing b)) where
+  homEquiv {S} := ConcreteCategory.homEquiv.trans
+    ((pointsEquiv b S).trans (functorObjEquiv R A S).symm.toEquiv)
+  homEquiv_comp {S T} g f := by
+    apply (functorObjEquiv R A T).injective
+    refine ((functorObjEquiv R A T).apply_symm_apply _).trans ?_
+    refine (pointsEquiv_comp b g.hom f.hom).trans ?_
+    exact ((functorObjEquiv_map R A g
+      ((functorObjEquiv R A S).symm (pointsEquiv b S f.hom))).trans
+      (congrArg (Units.map _) ((functorObjEquiv R A S).apply_symm_apply _))).symm
+
+/-- The classifying map in the basis coordinates is the point correspondence. -/
+theorem corepresentableBy_homEquiv_apply {S : CommAlgCat.{u} R}
+    (f : CommAlgCat.of R (CoordinateRing b) ⟶ S) :
+    functorObjEquiv R A S ((corepresentableBy b).homEquiv f) = pointsEquiv b S f.hom := by
+  exact (functorObjEquiv R A S).apply_symm_apply _
 
 variable (R A) [Module.Finite R A] [Module.Free R A]
 
 /-- The group of units of a finite free algebra is an affine group scheme. -/
 theorem mem_essImage_pointsFunctor :
-    (CommHopfAlgCat.pointsFunctor (R := R)).essImage (functor R A) := by
+    (CommHopfAlgCat.pointsFunctor (R := R)).essImage (functor.{u,u,u} R A) := by
   rw [CommHopfAlgCat.essImage_pointsFunctor]
   exact (corepresentableBy (Module.Free.chooseBasis R A)).isCorepresentable
 
@@ -83,13 +77,14 @@ def coordinateHopfAlgebra : _root_.CommHopfAlgCat.{u} R :=
 
 /-- The identification with units is an isomorphism of *group*-valued functors. -/
 def pointsFunctorIso :
-    CommHopfAlgCat.pointsFunctor.obj (op (coordinateHopfAlgebra R A)) ≅ functor R A :=
+    CommHopfAlgCat.pointsFunctor.obj (op (coordinateHopfAlgebra R A)) ≅ functor.{u,u,u} R A :=
   (mem_essImage_pointsFunctor R A).choose_spec.some
 
 /-- The convolution group of points is multiplicatively equivalent to the units. -/
 def pointsMulEquiv (S : Type u) [CommRing S] [Algebra R S] :
     WithConv (coordinateHopfAlgebra R A →ₐ[R] S) ≃* (A ⊗[R] S)ˣ :=
-  ((pointsFunctorIso R A).app (CommAlgCat.of R S)).groupIsoToMulEquiv
+  ((pointsFunctorIso R A).app (CommAlgCat.of R S)).groupIsoToMulEquiv.trans
+    (functorObjEquiv R A (CommAlgCat.of R S))
 
 /-- On base points the convolution law recovers the original multiplication of units. -/
 def basePointsMulEquiv : WithConv (coordinateHopfAlgebra R A →ₐ[R] R) ≃* Aˣ :=
@@ -103,19 +98,25 @@ theorem pointsMulEquiv_mapValue {S T : Type u} [CommRing S] [CommRing T] [Algebr
     pointsMulEquiv R A T (AlgHom.mapValue g f) = Units.map
       (Algebra.TensorProduct.map (AlgHom.id R A) g : A ⊗[R] S →* A ⊗[R] T)
       (pointsMulEquiv R A S f) := by
-  exact (pointsFunctorIso R A).hom.naturality_apply (CommAlgCat.ofHom g) f
+  exact (congrArg (functorObjEquiv R A (CommAlgCat.of R T))
+    ((pointsFunctorIso R A).hom.naturality_apply (CommAlgCat.ofHom g) f)).trans
+      (functorObjEquiv_map R A (CommAlgCat.ofHom g) _)
 
 /-- The corepresentation by the Hopf algebra with its prescribed group isomorphism on points.
 Keeping the point map explicit lets us compare it with polynomial coordinates. -/
-private def hopfCorepresentableBy :
-    (functor R A ⋙ forget GrpCat.{u}).CorepresentableBy
-      (CommAlgCat.of R (coordinateHopfAlgebra R A)) where
-  homEquiv {S} := ConcreteCategory.homEquiv.trans
-    ((WithConv.equiv _).symm.trans (pointsMulEquiv R A S).toEquiv)
-  homEquiv_comp g f := by
-    have h := pointsMulEquiv_mapValue g.hom (WithConv.toConv f.hom)
-    rw [AlgHom.mapValue_apply, WithConv.ofConv_toConv] at h
-    exact h
+def hopfCorepresentableBy :
+    (functor.{u,u,u} R A ⋙ forget GrpCat.{u}).CorepresentableBy
+      (CommAlgCat.of R (coordinateHopfAlgebra R A)) :=
+  (HopfAlgebra.pointsCorepresentableBy (R := R) (coordinateHopfAlgebra R A)).ofIso
+    (Functor.isoWhiskerRight (pointsFunctorIso R A) (forget GrpCat))
+
+/-- The classifying map in Hopf coordinates sends the convolution point to its unit. -/
+theorem hopfCorepresentableBy_homEquiv_apply {S : CommAlgCat.{u} R}
+    (f : CommAlgCat.of R (coordinateHopfAlgebra R A) ⟶ S) :
+    functorObjEquiv R A S (hopfCorepresentableBy.homEquiv f) =
+      pointsMulEquiv R A S (WithConv.toConv f.hom) := by
+  exact congrArg (fun p ↦ functorObjEquiv R A S ((pointsFunctorIso R A).hom.app S p))
+    (HopfAlgebra.pointsCorepresentableBy_homEquiv_apply (coordinateHopfAlgebra R A) f)
 
 /-- The underlying algebra of the representing Hopf algebra in coordinates. -/
 def coordinateHopfAlgebraAlgEquiv : coordinateHopfAlgebra R A ≃ₐ[R] CoordinateRing b :=
@@ -130,16 +131,90 @@ theorem pointsMulEquiv_comp_coordinateHopfAlgebraAlgEquiv
   let e := hopfCorepresentableBy (R := R) (A := A)
   have hc : f.comp (coordinateHopfAlgebraAlgEquiv b).toAlgHom =
       ((e.uniqueUpToIso (corepresentableBy b)).hom ≫ CommAlgCat.ofHom f).hom := by
+    rw [CommAlgCat.hom_comp, CommAlgCat.hom_ofHom]
     ext x
-    change f (CommAlgCat.algEquivOfIso (e.uniqueUpToIso (corepresentableBy b)) x) = _
-    rw [CommAlgCat.algEquivOfIso_apply]
-    rfl
+    rw [AlgHom.comp_apply, AlgHom.comp_apply, AlgEquiv.toAlgHom_apply,
+      coordinateHopfAlgebraAlgEquiv, CommAlgCat.algEquivOfIso_apply]
   rw [hc]
-  change e.homEquiv ((e.uniqueUpToIso (corepresentableBy b)).hom ≫ CommAlgCat.ofHom f) =
-    (corepresentableBy b).homEquiv (CommAlgCat.ofHom f)
-  have h : e.homEquiv (e.uniqueUpToIso (corepresentableBy b)).hom =
-      (corepresentableBy b).homEquiv (𝟙 _) :=
-    e.homEquiv.apply_symm_apply _
-  rw [e.homEquiv_comp, h, ← Functor.CorepresentableBy.homEquiv_comp, Category.id_comp]
+  refine (hopfCorepresentableBy_homEquiv_apply
+    ((e.uniqueUpToIso (corepresentableBy b)).hom ≫ CommAlgCat.ofHom f)).symm.trans ?_
+  exact (congrArg (functorObjEquiv R A (CommAlgCat.of R S))
+    (e.homEquiv_uniqueUpToIso_hom_comp (corepresentableBy b) (CommAlgCat.ofHom f))).trans
+      (corepresentableBy_homEquiv_apply b (CommAlgCat.ofHom f))
+
+section Coordinates
+
+open MvPolynomial WithConv
+
+local notation "H" => coordinateHopfAlgebra R A
+local notation "x" => fun i ↦ AlgEquiv.symm (coordinateHopfAlgebraAlgEquiv b)
+  (algebraMap (MvPolynomial ι R) (CoordinateRing b) (X i))
+
+variable {S : Type u} [CommRing S] [Algebra R S]
+
+/-- Passing from Hopf coordinates to the principal open preserves the classified unit. -/
+theorem pointsMulEquiv_toConv (f : H →ₐ[R] S) :
+    pointsMulEquiv R A S (toConv f) =
+      pointsEquiv b S (f.comp (coordinateHopfAlgebraAlgEquiv b).symm.toAlgHom) := by
+  rw [← pointsMulEquiv_comp_coordinateHopfAlgebraAlgEquiv]
+  simp [AlgHom.comp_assoc]
+
+/-- Evaluating a coordinate amounts to extracting the corresponding coefficient from the
+unit in the scalar extension. -/
+theorem apply_coordinate (f : H →ₐ[R] S) (i : ι) :
+    f (x i) = (Algebra.TensorProduct.basis S b).repr
+      (Algebra.TensorProduct.comm R A S (pointsMulEquiv R A S (toConv f) : A ⊗[R] S)) i := by
+  rw [pointsMulEquiv_toConv b, ← pointsEquiv_symm_apply_X, Equiv.symm_apply_apply,
+    AlgHom.comp_apply, AlgEquiv.toAlgHom_apply]
+
+/-- The counit gives the coordinates of the identity element of the algebra. -/
+theorem counitAlgHom_coordinate (i : ι) :
+    _root_.Bialgebra.counitAlgHom R H (x i) = b.repr 1 i := by
+  rw [apply_coordinate b, Bialgebra.toConv_counitAlgHom, map_one (pointsMulEquiv R A R),
+    Units.val_one, map_one (Algebra.TensorProduct.comm R A R)]
+  rw [Algebra.TensorProduct.one_def]
+  simp [Algebra.TensorProduct.basis_repr_tmul]
+
+/-- The antipode gives the coefficients of the inverse universal unit. -/
+theorem antipodeAlgHom_coordinate (i : ι) :
+    _root_.HopfAlgebra.antipodeAlgHom R H (x i) =
+      (Algebra.TensorProduct.basis H b).repr (Algebra.TensorProduct.comm R A H
+        ((pointsMulEquiv R A H (toConv (AlgHom.id R H)))⁻¹ : (A ⊗[R] H)ˣ)) i := by
+  rw [apply_coordinate b, eq_inv_of_mul_eq_one_left (AlgHom.antipode_id_cancel (R := R) (A := H)),
+    map_inv (pointsMulEquiv R A H)]
+
+end Coordinates
+
+end FiniteIndex
+
+section Coordinates
+
+open MvPolynomial WithConv
+
+variable {R A ι : Type u} [CommRing R] [Ring A] [Algebra R A] [Fintype ι]
+    (b : Module.Basis ι R A) [Module.Finite R A] [Module.Free R A]
+    {S : Type u} [CommRing S] [Algebra R S]
+
+local notation "H" => coordinateHopfAlgebra R A
+local notation "x" => fun i ↦ AlgEquiv.symm (coordinateHopfAlgebraAlgEquiv b)
+  (algebraMap (MvPolynomial ι R) (CoordinateRing b) (X i))
+
+/-- The underlying tensor of a convolution point in the chosen coordinates. -/
+theorem coe_pointsMulEquiv (f : H →ₐ[R] S) :
+    (pointsMulEquiv R A S (toConv f) : A ⊗[R] S) = ∑ i, b i ⊗ₜ[R] f (x i) := by
+  rw [pointsMulEquiv_toConv b, coe_pointsEquiv]
+  simp
+
+/-- Comultiplication expresses multiplication in the basis via its structure constants. -/
+theorem comulAlgHom_coordinate (i : ι) :
+    _root_.Bialgebra.comulAlgHom R H (x i) =
+      ∑ j, ∑ k, b.repr (b j * b k) i • (x j ⊗ₜ[R] x k) := by
+  rw [apply_coordinate b, Bialgebra.comulPoint_eq_include_mul,
+    map_mul (pointsMulEquiv R A (H ⊗[R] H)), Units.val_mul,
+    coe_pointsMulEquiv b, coe_pointsMulEquiv b, Finset.sum_mul]
+  simp [Finset.mul_sum, Algebra.TensorProduct.tmul_mul_tmul, Algebra.TensorProduct.basis_repr_tmul,
+    Finsupp.finsetSum_apply, Algebra.smul_def, mul_comm]
+
+end Coordinates
 
 end TauCeti.UnitGroup
