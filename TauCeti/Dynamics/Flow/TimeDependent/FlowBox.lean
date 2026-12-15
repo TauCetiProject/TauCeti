@@ -126,7 +126,7 @@ theorem contDiff_timeDependentFlowBox (n : ℕ)
       fun p : ℝ × E ↦ (p.1, timeDependentFlow v hv τ₀ p.1 p.2) :=
     funext (timeDependentFlowBox_apply hv τ₀)
   rw [h]
-  exact contDiff_fst.prodMk <| (contDiff_timeDependentFlow hv n hvs).comp
+  exact contDiff_fst.prodMk <| (contDiff_succ_timeDependentFlow hv n hvs).comp
     (by fun_prop : ContDiff ℝ (n + 1) fun p : ℝ × E ↦ ((τ₀, p.1), p.2))
 
 /-- The inverse of the flow box of a jointly `C^(n+1)` time-dependent field is `C^(n+1)`. -/
@@ -137,7 +137,7 @@ theorem contDiff_timeDependentFlowBox_symm (n : ℕ)
       fun p : ℝ × E ↦ (p.1, timeDependentFlow v hv p.1 τ₀ p.2) :=
     funext (timeDependentFlowBox_symm_apply hv τ₀)
   rw [h]
-  exact contDiff_fst.prodMk <| (contDiff_timeDependentFlow hv n hvs).comp
+  exact contDiff_fst.prodMk <| (contDiff_succ_timeDependentFlow hv n hvs).comp
     (by fun_prop : ContDiff ℝ (n + 1) fun p : ℝ × E ↦ ((p.1, τ₀), p.2))
 
 /-- The flow box of a jointly `C^(n+1)` time-dependent field, as a `C^(n+1)` diffeomorphism of
@@ -210,7 +210,7 @@ theorem contDiff_timeDependentFlowBoxPushforward (n : ℕ) {w : ℝ → E → E}
     (hvs : ContDiff ℝ (n + 1) fun p : ℝ × E ↦ v p.1 p.2)
     (hws : ContDiff ℝ n fun p : ℝ × E ↦ w p.1 p.2) :
     ContDiff ℝ n fun p : ℝ × E ↦ timeDependentFlowBoxPushforward hv τ₀ w p.1 p.2 := by
-  have hφ := contDiff_timeDependentFlow hv n hvs
+  have hφ := contDiff_succ_timeDependentFlow hv n hvs
   -- The flow-box coordinate `z = φ(τ, τ₀) y` and the derivative `Dφ(τ₀, τ)` there.
   have hz : ContDiff ℝ n fun p : ℝ × E ↦ timeDependentFlow v hv p.1 τ₀ p.2 :=
     (hφ.comp (by fun_prop : ContDiff ℝ (n + 1) fun p : ℝ × E ↦ ((p.1, τ₀), p.2))).of_le
@@ -238,7 +238,7 @@ theorem fderiv_timeDependentFlowBox_timeDependentSuspension
   -- The second component `F (t, x) = φ(τ₀, t) x` of the flow box is differentiable.
   set F : ℝ × E → E := fun q ↦ timeDependentFlow v hv τ₀ q.1 q.2
   have hF : DifferentiableAt ℝ F (τ, z) :=
-    ((contDiff_timeDependentFlow hv 0 (by simpa using hvs)).comp
+    ((contDiff_succ_timeDependentFlow hv 0 (by simpa using hvs)).comp
       (by fun_prop : ContDiff ℝ 1 fun q : ℝ × E ↦ ((τ₀, q.1), q.2))).differentiable
       one_ne_zero _
   -- Its partial derivative in time is the field, ...

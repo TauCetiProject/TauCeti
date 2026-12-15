@@ -39,6 +39,16 @@ scalars along the induction map agree (`gradedCornerFunctorCompRestrictScalarsIs
 identification holds for all parameters. Forgetting the grading recovers ungraded induction by
 the generic `IsIdempotentElem.gradedInductionFunctorCompToModuleCatIso`.
 
+Induction along `mαᵢ` sends sequence projectives to sequence projectives. The induction map
+sends the compressed idempotent `e(j)` of a sequence of content `β` to `e(j) ⊗ 1`, the sum of the
+`e(jl)` over the sequences `l` of content `ν`, so for general `ν` the induced module is a sum of
+sequence projectives. For `ν = mαᵢ` this is the single idempotent `e(j iᵐ)`, so
+`Ind_{β,mαᵢ} R^Λ(β)e(j) ≅ R^Λ(β + mαᵢ)e(j iᵐ)` (`inductionSequenceEquiv`), graded with no shift
+for homogeneous parameters (`gradedInductionSequenceIso`). For `m = 1` this is
+`Fᵢ(R^Λ(β)e(j)) ≅ R^Λ(β + αᵢ)e(j i)`, the cyclotomic counterpart of
+`TauCeti.KLR.QuiverHeckeAlgebra.inductionSequenceEquiv`: by induction on the length of `j`,
+`R^Λ(β)e(j)` is obtained from `R^Λ(0)` by applying the functors `F_{j₁}, …, F_{jₙ}` in turn.
+
 ## References
 
 * S.-J. Kang and M. Kashiwara, *Categorification of highest weight modules via
@@ -181,5 +191,156 @@ theorem gradedInductionAdjunction_homEquiv_symm_apply_tmul
 end Reciprocity
 
 end Graded
+
+/-! ### Induction of sequence projectives -/
+
+section Projectives
+
+open QuiverHeckeAlgebra
+
+variable {P Λ β ν} {n m : ℕ}
+
+/-- **`Ind_{β,mαᵢ} P(j) ≅ P(j iᵐ)`.** For a sequence `j` of content `β`, cyclotomic induction
+along `mαᵢ` sends the projective `R^Λ(β)e(j)` to the projective `R^Λ(β + mαᵢ)e(j iᵐ)` of the
+sequence extended by `m` strands of colour `i`, by `b ⊗ x ↦ b x`. For `m = 1` this is
+`Fᵢ(R^Λ(β)e(j)) ≅ R^Λ(β + αᵢ)e(j i)`. -/
+def inductionSequenceEquiv {j : Fin n → I} (hj : content j = β) (i : I) (m : ℕ) :
+    IsIdempotentElem.Induction
+        (isIdempotentElem_contentConcatIdempotent P Λ n (Finsupp.single i m).degree β
+          (Finsupp.single i m))
+        (RingHomClass.toRingHom (contentInductionMap P Λ n (Finsupp.single i m).degree β
+          (Finsupp.single i m)))
+        (Ideal.span {((isIdempotentElem_mkAlgHom_contentIdempotent (Λ := Λ) β).compress
+          (mkAlgHom (e (P := P) j)))}) ≃ₗ[
+          (isIdempotentElem_mkAlgHom_contentIdempotent (P := P)
+            (n := n + (Finsupp.single i m).degree) (Λ := Λ)
+            (β + Finsupp.single i m)).Corner]
+      (Ideal.span {((isIdempotentElem_mkAlgHom_contentIdempotent (Λ := Λ)
+          (β + Finsupp.single i m)).compress (mkAlgHom (e (P := P) (Fin.append j fun _ ↦ i))))} :
+        Ideal (isIdempotentElem_mkAlgHom_contentIdempotent (P := P)
+          (n := n + (Finsupp.single i m).degree) (Λ := Λ)
+          (β + Finsupp.single i m)).Corner) :=
+  IsIdempotentElem.Induction.spanSingletonEquivOfEq _ _
+    (isIdempotentElem_compress_mkAlgHom_e β j)
+    (val_contentInductionMap_single_compress_mkAlgHom_e hj i m)
+
+/-- `Ind_{β,mαᵢ} P(j) ≅ P(j iᵐ)` sends `b ⊗ x` to `b` times the image of `x`. -/
+@[simp]
+theorem coe_inductionSequenceEquiv_tmul {j : Fin n → I} (hj : content j = β) (i : I)
+    (m : ℕ)
+    (b : (isIdempotentElem_mkAlgHom_contentIdempotent (P := P)
+      (n := n + (Finsupp.single i m).degree) (Λ := Λ) (β + Finsupp.single i m)).Corner)
+    (x : (Ideal.span {((isIdempotentElem_mkAlgHom_contentIdempotent (Λ := Λ) β).compress
+      (mkAlgHom (e (P := P) j)))} : Ideal (isIdempotentElem_mkAlgHom_contentIdempotent
+        (P := P) (n := n) (Λ := Λ) β).Corner)) :
+    (inductionSequenceEquiv hj i m (IsIdempotentElem.Induction.tmul _ _ b x) :
+        (isIdempotentElem_mkAlgHom_contentIdempotent (P := P)
+          (n := n + (Finsupp.single i m).degree) (Λ := Λ)
+          (β + Finsupp.single i m)).Corner) =
+      b * (contentInductionMap P Λ n (Finsupp.single i m).degree β
+        (Finsupp.single i m) x.val).val := by
+  exact IsIdempotentElem.Induction.coe_spanSingletonEquivOfEq_tmul _ _ _ _ b x
+
+/-- `Ind_{β,mαᵢ} P(j) ≅ P(j iᵐ)` sends `b ⊗ e(j)` to `b e(j iᵐ)`. Its priority is above that of
+`coe_inductionSequenceEquiv_tmul`, so `simp` evaluates the generator all the way to `b e(j iᵐ)`. -/
+@[simp high]
+theorem coe_inductionSequenceEquiv_tmul_spanSingletonGenerator {j : Fin n → I}
+    (hj : content j = β) (i : I) (m : ℕ)
+    (b : (isIdempotentElem_mkAlgHom_contentIdempotent (P := P)
+      (n := n + (Finsupp.single i m).degree) (Λ := Λ) (β + Finsupp.single i m)).Corner) :
+    (inductionSequenceEquiv hj i m
+        (IsIdempotentElem.Induction.tmul _ _ b (spanSingletonGenerator _)) :
+        (isIdempotentElem_mkAlgHom_contentIdempotent (P := P)
+          (n := n + (Finsupp.single i m).degree) (Λ := Λ)
+          (β + Finsupp.single i m)).Corner) =
+      b * (isIdempotentElem_mkAlgHom_contentIdempotent (Λ := Λ) (β + Finsupp.single i m)).compress
+        (mkAlgHom (e (P := P) (Fin.append j fun _ ↦ i))) := by
+  rw [coe_inductionSequenceEquiv_tmul, coe_spanSingletonGenerator]
+  exact congrArg (b * ·) (val_contentInductionMap_single_compress_mkAlgHom_e hj i m)
+
+/-- The inverse of `Ind_{β,mαᵢ} P(j) ≅ P(j iᵐ)` sends `y` to `y ⊗ e(j)`. -/
+@[simp]
+theorem inductionSequenceEquiv_symm_apply {j : Fin n → I} (hj : content j = β) (i : I)
+    (m : ℕ)
+    (y : (Ideal.span {((isIdempotentElem_mkAlgHom_contentIdempotent (Λ := Λ)
+      (β + Finsupp.single i m)).compress (mkAlgHom (e (P := P) (Fin.append j fun _ ↦ i))))} :
+        Ideal (isIdempotentElem_mkAlgHom_contentIdempotent (P := P)
+          (n := n + (Finsupp.single i m).degree) (Λ := Λ)
+          (β + Finsupp.single i m)).Corner)) :
+    (inductionSequenceEquiv hj i m).symm y =
+      IsIdempotentElem.Induction.tmul _ _ y.val (spanSingletonGenerator _) := by
+  exact IsIdempotentElem.Induction.spanSingletonEquivOfEq_symm_apply _ _ _ _ y
+
+/-- **Graded `Ind_{β,mαᵢ} P(j) ≅ P(j iᵐ)`.** For homogeneous parameters and a sequence `j` of
+content `β`, graded cyclotomic induction along `mαᵢ` sends the graded projective `R^Λ(β)e(j)` to
+the graded projective `R^Λ(β + mαᵢ)e(j iᵐ)`, with no shift. For `m = 1` this is the graded
+`Fᵢ(R^Λ(β)e(j)) ≅ R^Λ(β + αᵢ)e(j i)`, the step `[R^Λ(β + αᵢ)e(j i)] = [Fᵢ][R^Λ(β)e(j)]` on
+classes of projectives. -/
+def gradedInductionSequenceIso [Fact P.IsHomogeneous] {j : Fin β.degree → I}
+    (hj : content j = β) (i : I) (m : ℕ) :
+    (gradedInductionFunctor.{u₁, u₂, max u₁ u₂} P Λ β (Finsupp.single i m)).obj
+        (GradedModuleCat.ofIdeal (contentGradedPiece P Λ β)
+          (Ideal.span {((isIdempotentElem_mkAlgHom_contentIdempotent (Λ := Λ) β).compress
+            (mkAlgHom (e (P := P) j)))})
+          (Ideal.isHomogeneous_span_singleton _
+            ⟨0, compress_mkAlgHom_e_mem_contentGradedPiece P Λ β j⟩)) ≅
+      GradedModuleCat.ofIdeal (contentGradedPiece P Λ (β + Finsupp.single i m))
+        (Ideal.span {((isIdempotentElem_mkAlgHom_contentIdempotent (Λ := Λ)
+          (β + Finsupp.single i m)).compress (mkAlgHom (e (P := P) (Fin.append j fun _ ↦ i))))})
+        (Ideal.isHomogeneous_span_singleton _
+          ⟨0, compress_mkAlgHom_e_mem_contentGradedPiece P Λ _ _⟩) :=
+  IsIdempotentElem.gradedInductionSpanSingletonIso _ _ _ _
+    (isIdempotentElem_compress_mkAlgHom_e β j) (compress_mkAlgHom_e_mem_contentGradedPiece P Λ β j)
+    (val_contentInductionMap_single_compress_mkAlgHom_e hj i m)
+
+/-- Graded `Ind_{β,mαᵢ} P(j) ≅ P(j iᵐ)` sends `b ⊗ x` to `b` times the image of `x`. -/
+@[simp]
+theorem coe_gradedInductionSequenceIso_hom_hom_tmul [Fact P.IsHomogeneous]
+    {j : Fin β.degree → I} (hj : content j = β) (i : I) (m : ℕ)
+    (b : (isIdempotentElem_mkAlgHom_contentIdempotent (P := P)
+      (n := β.degree + (Finsupp.single i m).degree) (Λ := Λ) (β + Finsupp.single i m)).Corner)
+    (x : (Ideal.span {((isIdempotentElem_mkAlgHom_contentIdempotent (Λ := Λ) β).compress
+      (mkAlgHom (e (P := P) j)))} : Ideal (isIdempotentElem_mkAlgHom_contentIdempotent
+        (P := P) (n := β.degree) (Λ := Λ) β).Corner)) :
+    ((gradedInductionSequenceIso hj i m).hom.hom (IsIdempotentElem.Induction.tmul _ _ b x) :
+        (isIdempotentElem_mkAlgHom_contentIdempotent (P := P)
+          (n := β.degree + (Finsupp.single i m).degree) (Λ := Λ)
+          (β + Finsupp.single i m)).Corner) =
+      b * (contentInductionMap P Λ β.degree (Finsupp.single i m).degree β
+        (Finsupp.single i m) x.val).val :=
+  IsIdempotentElem.coe_gradedInductionSpanSingletonIso_hom_tmul _ _ _ _ _ _ _ b x
+
+/-- Graded `Ind_{β,mαᵢ} P(j) ≅ P(j iᵐ)` sends `b ⊗ e(j)` to `b e(j iᵐ)`. Its priority is above
+that of `coe_gradedInductionSequenceIso_hom_hom_tmul`, so `simp` evaluates the generator all the
+way to `b e(j iᵐ)`. -/
+@[simp high]
+theorem coe_gradedInductionSequenceIso_hom_hom_tmul_spanSingletonGenerator [Fact P.IsHomogeneous]
+    {j : Fin β.degree → I} (hj : content j = β) (i : I) (m : ℕ)
+    (b : (isIdempotentElem_mkAlgHom_contentIdempotent (P := P)
+      (n := β.degree + (Finsupp.single i m).degree) (Λ := Λ) (β + Finsupp.single i m)).Corner) :
+    ((gradedInductionSequenceIso hj i m).hom.hom
+        (IsIdempotentElem.Induction.tmul _ _ b (spanSingletonGenerator _)) :
+        (isIdempotentElem_mkAlgHom_contentIdempotent (P := P)
+          (n := β.degree + (Finsupp.single i m).degree) (Λ := Λ)
+          (β + Finsupp.single i m)).Corner) =
+      b * (isIdempotentElem_mkAlgHom_contentIdempotent (Λ := Λ) (β + Finsupp.single i m)).compress
+        (mkAlgHom (e (P := P) (Fin.append j fun _ ↦ i))) := by
+  rw [coe_gradedInductionSequenceIso_hom_hom_tmul, coe_spanSingletonGenerator]
+  exact congrArg (b * ·) (val_contentInductionMap_single_compress_mkAlgHom_e hj i m)
+
+/-- The inverse of graded `Ind_{β,mαᵢ} P(j) ≅ P(j iᵐ)` sends `y` to `y ⊗ e(j)`. -/
+@[simp]
+theorem gradedInductionSequenceIso_inv_hom_apply [Fact P.IsHomogeneous]
+    {j : Fin β.degree → I} (hj : content j = β) (i : I) (m : ℕ)
+    (y : (Ideal.span {((isIdempotentElem_mkAlgHom_contentIdempotent (Λ := Λ)
+      (β + Finsupp.single i m)).compress (mkAlgHom (e (P := P) (Fin.append j fun _ ↦ i))))} :
+        Ideal (isIdempotentElem_mkAlgHom_contentIdempotent (P := P)
+          (n := β.degree + (Finsupp.single i m).degree) (Λ := Λ)
+          (β + Finsupp.single i m)).Corner)) :
+    (gradedInductionSequenceIso hj i m).inv.hom y =
+      IsIdempotentElem.Induction.tmul _ _ y.val (spanSingletonGenerator _) :=
+  IsIdempotentElem.gradedInductionSpanSingletonIso_inv_apply _ _ _ _ _ _ _ y
+
+end Projectives
 
 end TauCeti.KLR.CyclotomicQuiverHeckeAlgebra
