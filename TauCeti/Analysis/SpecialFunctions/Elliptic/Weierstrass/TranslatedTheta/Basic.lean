@@ -228,6 +228,17 @@ theorem translatedTheta_even (h2t : 2 * t ∈ L.lattice) : (L.translatedTheta t)
   have harg : -z + t = -(z + -t) := by abel
   rw [harg, L.reducedSigma_neg, mul_neg]
 
+/-- `L.translatedTheta t` is even if and only if `t` is a half-period (`2 * t ∈ L.lattice`). -/
+theorem two_mul_mem_iff_even_translatedTheta :
+    2 * t ∈ L.lattice ↔ (L.translatedTheta t).Even := by
+  by_cases ht : t ∈ L.lattice
+  · have h2t : 2 * t ∈ L.lattice := by simpa [two_mul] using add_mem ht ht
+    exact iff_of_true h2t (L.translatedTheta_even h2t)
+  · exact ⟨L.translatedTheta_even, fun heven ↦ by
+      rw [two_mul, ← L.translatedTheta_eq_zero_iff ht, ← heven t,
+        L.translatedTheta_eq_zero_iff ht]
+      simp⟩
+
 /-- At a half-period `2 * t ∈ L.lattice`, the translated-theta semicharacter takes values in
 `{±1}`, i.e. its square is `1`. -/
 theorem semichar_translatedTheta_sq_eq_one (h2t : 2 * t ∈ L.lattice) (l : L.lattice) :
@@ -253,6 +264,15 @@ theorem two_nsmul_sigmaSignData_add_ofAddChar_riemannChar (h2t : 2 * t ∈ L.lat
   · ext l
     simp only [AppellHumbertData.semichar_nsmul, Pi.pow_apply,
       L.semichar_translatedTheta_sq_eq_one h2t l, ZLattice.semichar_sigmaSignData_sq]
+
+/-- At a half-period `2 * t ∈ L.lattice`, `L.reducedSigma ^ 2` lies in the degree-two theta space
+for `L.translatedTheta t`. -/
+theorem reducedSigma_sq_mem_thetaSpace (h2t : 2 * t ∈ L.lattice) :
+    L.reducedSigma ^ 2 ∈ (2 • (ZLattice.sigmaSignData L.lattice +
+      AppellHumbertData.ofAddChar
+        ((ZLattice.sigmaSignData L.lattice).riemannChar t))).thetaSpace := by
+  rw [L.two_nsmul_sigmaSignData_add_ofAddChar_riemannChar h2t]
+  exact AppellHumbertData.pow_mem_thetaSpace_nsmul L.reducedSigma_mem_thetaSpace_sigmaSignData 2
 
 /-- Every dilation quotient of translated theta is meromorphic. -/
 theorem meromorphic_translatedTheta_comp_mul_div_pow (t a : ℂ) (q : ℕ) :
