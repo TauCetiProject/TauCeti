@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Cluster.ExchangeMatrix.Word.Basic
 public import TauCeti.LinearAlgebra.RootSystem.FiniteType.Basic
 
 import TauCeti.Algebra.Cluster.ExchangeMatrix.Diagram.Orientation
+import TauCeti.Algebra.Cluster.ExchangeMatrix.Mutation.Class
 
 /-!
 # Reaching a finite-type Cartan companion within a mutation class
@@ -53,9 +54,8 @@ theorem exists_isFiniteType_cartanCompanion_matrixMutationWord_matrixMutationWor
         (matrixMutationWord (Function.Embedding.refl K) B u) w).cartanCompanion) ↔
       ∃ w : List K, IsFiniteType
         (matrixMutationWord (Function.Embedding.refl K) B w).cartanCompanion := by
-  refine ⟨fun ⟨w, hw⟩ ↦ ⟨u ++ w, by rwa [matrixMutationWord_append]⟩, fun ⟨w, hw⟩ ↦
-    ⟨u.reverse ++ w, ?_⟩⟩
-  rwa [matrixMutationWord_append, matrixMutationWord_matrixMutationWord_reverse]
+  rw [← Set.exists_range_iff (p := fun M : Matrix K K ℤ ↦ IsFiniteType M.cartanCompanion),
+    range_matrixMutationWord_matrixMutationWord, Set.exists_range_iff]
 
 /-- Some matrix in the mutation class of a simultaneous relabelling of `B` has a finite-type Cartan
 companion iff some matrix in the mutation class of `B` has one. -/
@@ -65,15 +65,19 @@ theorem exists_isFiniteType_cartanCompanion_matrixMutationWord_submatrix_iff (e 
         (matrixMutationWord (Function.Embedding.refl K₁) (B.submatrix e e) w).cartanCompanion) ↔
       ∃ w : List K₂, IsFiniteType
         (matrixMutationWord (Function.Embedding.refl K₂) B w).cartanCompanion := by
-  refine ⟨fun ⟨w, hw⟩ ↦ ⟨w.map e, ?_⟩, fun ⟨w, hw⟩ ↦ ⟨w.map e.symm, ?_⟩⟩
-  · rw [matrixMutationWord_refl_submatrix_equiv, cartanCompanion_submatrix _ e.injective] at hw
-    simpa [Matrix.submatrix_submatrix, Equiv.self_comp_symm] using hw.submatrix e.symm.injective
-  · rw [matrixMutationWord_refl_submatrix_equiv_map_symm, cartanCompanion_submatrix _ e.injective]
-    exact hw.submatrix e.injective
+  rw [← Set.exists_range_iff (p := fun M : Matrix K₁ K₁ ℤ ↦ IsFiniteType M.cartanCompanion),
+    range_matrixMutationWord_refl_submatrix_equiv, Set.exists_mem_image, Set.exists_range_iff]
+  refine exists_congr fun w ↦ ?_
+  rw [cartanCompanion_submatrix _ e.injective]
+  constructor
+  · intro h
+    simpa [Matrix.submatrix_submatrix, Equiv.self_comp_symm] using h.submatrix e.symm.injective
+  · exact fun h ↦ h.submatrix e.injective
 
-/-- **A finite-type Cartan companion determines the relabelled mutation class.** If the Cartan
-companion of `B₁` is of finite type and equals the Cartan companion of `B₂` after the simultaneous
-relabelling `e`, then `B₁` is the relabelling along `e` of a mutation of `B₂`. -/
+/-- **A finite-type Cartan companion determines the relabelled mutation class of skew-symmetrizable
+matrices.** If `B₁` and `B₂` are skew-symmetrizable, and the Cartan companion of `B₁` is of finite
+type and equals the Cartan companion of `B₂` after the simultaneous relabelling `e`, then `B₁` is
+the relabelling along `e` of a mutation of `B₂`. -/
 theorem exists_matrixMutationWord_submatrix_eq_of_cartanCompanion_eq {B₁ : Matrix K₁ K₁ ℤ}
     {B₂ : Matrix K₂ K₂ ℤ} {s₁ : K₁ → ℤ} {s₂ : K₂ → ℤ} (h₁ : B₁.IsSkewSymmetrizer s₁)
     (h₂ : B₂.IsSkewSymmetrizer s₂) (e : K₁ ≃ K₂)
