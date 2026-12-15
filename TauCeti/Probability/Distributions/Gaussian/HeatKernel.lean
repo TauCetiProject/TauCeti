@@ -10,6 +10,7 @@ public import TauCeti.Analysis.PDE.HeatKernel.Basic
 public import TauCeti.Probability.Distributions.Gaussian.Density
 
 import TauCeti.Analysis.PDE.HeatKernel.Bounds
+import TauCeti.Analysis.PDE.HeatKernel.Derivatives
 
 /-!
 # The isotropic Gaussian density is the heat kernel
@@ -34,6 +35,10 @@ so the score of `N(m, v • 1)` is `-(y - m) / v`.
 * `TauCeti.Probability.contDiff_multivariateGaussianPDFReal_smul_one` and
   `TauCeti.Probability.exists_norm_iteratedFDeriv_multivariateGaussianPDFReal_smul_one_le`: the
   density of `N(m, v • 1)` is smooth and all of its derivatives are bounded.
+* `TauCeti.Probability.exists_eventually_norm_multivariateGaussianPDFReal_sq_smul_one_le` and
+  `TauCeti.Probability.continuousAt_multivariateGaussianPDFReal_sq_smul_one`: near a noise level
+  `s₀ ≠ 0` the densities `φ_{s²}` of `N(0, s² • 1)` are uniformly bounded, and
+  `(s, z) ↦ φ_{s²}(z)` is jointly continuous there.
 * `TauCeti.Probability.exists_one_add_norm_pow_mul_multivariateGaussianPDFReal_smul_one_le`: the
   density of `N(0, v • 1)` absorbs every polynomial weight `(1 + ‖z‖)^k`.
 * `TauCeti.Probability.integrable_multivariateGaussianPDFReal_sub_smul` and
@@ -52,7 +57,7 @@ so the score of `N(m, v • 1)` is `-(y - m) / v`.
 
 public section
 
-open MeasureTheory ProbabilityTheory Real
+open Filter MeasureTheory ProbabilityTheory Real Topology
 open scoped Convolution RealInnerProductSpace
 
 namespace TauCeti.Probability
@@ -103,6 +108,37 @@ theorem exists_norm_iteratedFDeriv_multivariateGaussianPDFReal_smul_one_le {v : 
   refine ⟨C, fun y ↦ ?_⟩
   rw [funext (multivariateGaussianPDFReal_smul_one hv m), iteratedFDeriv_comp_sub]
   exact hC _
+
+/-- Near a noise level `s₀ ≠ 0`, the densities `φ_{s²}` of the centred isotropic Gaussian laws
+`N(0, s² • 1)` are bounded uniformly in space. -/
+theorem exists_eventually_norm_multivariateGaussianPDFReal_sq_smul_one_le {s₀ : ℝ}
+    (hs₀ : s₀ ≠ 0) :
+    ∃ C : ℝ, ∀ᶠ s in 𝓝 s₀, ∀ z : EuclideanSpace ℝ ι,
+      ‖multivariateGaussianPDFReal 0 (s ^ 2 • 1) z‖ ≤ C := by
+  have ht₀ : 0 < s₀ ^ 2 / 2 := by positivity
+  obtain ⟨B, -, hB⟩ :=
+    exists_norm_iteratedFDeriv_heatKernel_le_Ioc (E := EuclideanSpace ℝ ι) ht₀ 0
+  have htime : ContinuousAt (fun s : ℝ ↦ s ^ 2 / 2) s₀ := by fun_prop
+  refine ⟨B, ?_⟩
+  filter_upwards [htime.eventually (lt_mem_nhds (half_lt_self ht₀)),
+    htime.eventually (ge_mem_nhds (by linarith : s₀ ^ 2 / 2 < 2 * (s₀ ^ 2 / 2))),
+    eventually_ne_nhds hs₀] with s h₁ h₂ hs z
+  rw [multivariateGaussianPDFReal_zero_smul_one (by positivity)]
+  simpa only [norm_iteratedFDeriv_zero] using hB _ h₁ h₂ z
+
+/-- The density `φ_{s²}(z)` of the centred isotropic Gaussian law `N(0, s² • 1)` is jointly
+continuous in `(s, z)` at every point with `s ≠ 0`. -/
+theorem continuousAt_multivariateGaussianPDFReal_sq_smul_one {q : ℝ × EuclideanSpace ℝ ι}
+    (hq : q.1 ≠ 0) :
+    ContinuousAt (fun q : ℝ × EuclideanSpace ℝ ι ↦
+      multivariateGaussianPDFReal 0 (q.1 ^ 2 • 1) q.2) q := by
+  have hcont : ContinuousAt (fun q : ℝ × EuclideanSpace ℝ ι ↦ heatKernel (q.1 ^ 2 / 2) q.2) q :=
+    (differentiableAt_heatKernel_uncurry
+      (p := (q.1 ^ 2 / 2, q.2)) (by positivity)).continuousAt.comp (f :=
+        fun q : ℝ × EuclideanSpace ℝ ι ↦ (q.1 ^ 2 / 2, q.2)) (by fun_prop)
+  refine hcont.congr ?_
+  filter_upwards [continuousAt_fst.eventually_ne hq] with r hr
+  rw [multivariateGaussianPDFReal_zero_smul_one (by positivity)]
 
 /-- For `v > 0`, the density of the centred isotropic Gaussian law `N(0, v • 1)` decays fast enough
 to absorb every polynomial weight: `(1 + ‖z‖)^k φ(z)` is bounded. -/

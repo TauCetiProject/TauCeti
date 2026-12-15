@@ -68,10 +68,6 @@ denoising score matching, which express it as a conditional expectation of the n
 * `TauCeti.Probability.hasGradientAt_smoothedDensity`: the gradient formula for `p`.
 * `TauCeti.Probability.exists_bound_smoothedDensity_Ioc`: uniform bounds on `p`, its gradient and
   its Laplacian when the noise level stays in a window away from zero.
-* `TauCeti.Probability.exists_eventually_norm_multivariateGaussianPDFReal_sq_smul_one_le` and
-  `TauCeti.Probability.continuousAt_multivariateGaussianPDFReal_sq_smul_one`: near a noise level
-  `s₀ ≠ 0` the densities `φ_{s²}` are uniformly bounded, and `(s, z) ↦ φ_{s²}(z)` is jointly
-  continuous there.
 * `TauCeti.Probability.continuousOn_smoothedDensity`: for a finite `μ₀`, `p` is jointly continuous
   in the signal level, the noise level and the point where the noise level is nonzero.
 * `TauCeti.Probability.measurable_noisyScore`: the score is measurable.
@@ -483,36 +479,6 @@ theorem exists_bound_smoothedDensity_Ioc (μ₀ : Measure (EuclideanSpace ℝ ι
 end Smoothness
 
 /-! ### Joint continuity -/
-
-/-- Near a noise level `s₀ ≠ 0`, the Gaussian densities `φ_{s²}` are bounded uniformly in space. -/
-theorem exists_eventually_norm_multivariateGaussianPDFReal_sq_smul_one_le {s₀ : ℝ}
-    (hs₀ : s₀ ≠ 0) :
-    ∃ C : ℝ, ∀ᶠ s in 𝓝 s₀, ∀ z : EuclideanSpace ℝ ι,
-      ‖multivariateGaussianPDFReal 0 (s ^ 2 • 1) z‖ ≤ C := by
-  have ht₀ : 0 < s₀ ^ 2 / 2 := by positivity
-  obtain ⟨B, -, hB⟩ :=
-    exists_norm_iteratedFDeriv_heatKernel_le_Ioc (E := EuclideanSpace ℝ ι) ht₀ 0
-  have htime : ContinuousAt (fun s : ℝ ↦ s ^ 2 / 2) s₀ := by fun_prop
-  refine ⟨B, ?_⟩
-  filter_upwards [htime.eventually (lt_mem_nhds (half_lt_self ht₀)),
-    htime.eventually (ge_mem_nhds (by linarith : s₀ ^ 2 / 2 < 2 * (s₀ ^ 2 / 2))),
-    eventually_ne_nhds hs₀] with s h₁ h₂ hs z
-  rw [multivariateGaussianPDFReal_zero_smul_one (by positivity)]
-  simpa only [norm_iteratedFDeriv_zero] using hB _ h₁ h₂ z
-
-/-- The Gaussian density `φ_{s²}(z)` is jointly continuous in `(s, z)` at every point with
-`s ≠ 0`. -/
-theorem continuousAt_multivariateGaussianPDFReal_sq_smul_one {q : ℝ × EuclideanSpace ℝ ι}
-    (hq : q.1 ≠ 0) :
-    ContinuousAt (fun q : ℝ × EuclideanSpace ℝ ι ↦
-      multivariateGaussianPDFReal 0 (q.1 ^ 2 • 1) q.2) q := by
-  have hcont : ContinuousAt (fun q : ℝ × EuclideanSpace ℝ ι ↦ heatKernel (q.1 ^ 2 / 2) q.2) q :=
-    (differentiableAt_heatKernel_uncurry
-      (p := (q.1 ^ 2 / 2, q.2)) (by positivity)).continuousAt.comp (f :=
-        fun q : ℝ × EuclideanSpace ℝ ι ↦ (q.1 ^ 2 / 2, q.2)) (by fun_prop)
-  refine hcont.congr ?_
-  filter_upwards [continuousAt_fst.eventually_ne hq] with r hr
-  rw [multivariateGaussianPDFReal_zero_smul_one (by positivity)]
 
 /-- **Joint continuity of the smoothed density.** For a finite data measure, the smoothed density
 `p(c, s, y) = ∫ φ_{s²}(y - c • x) dμ₀(x)` is jointly continuous in `(c, s, y)` on `{s ≠ 0}`. -/
