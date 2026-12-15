@@ -9,6 +9,8 @@ public import TauCeti.RingTheory.Morita.Corner.Basic
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Actions
 public import TauCeti.RingTheory.Idempotents.Primitive.Basic
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
+public import TauCeti.RingTheory.Morita.Corner.Exact
+public import TauCeti.Algebra.Module.Projective.Semilinear
 
 /-!
 # Induction along a ring homomorphism into a corner ring
@@ -47,6 +49,12 @@ non-unital homomorphisms. For `e = 1` it recovers extension of scalars
   `algebraMap k B`, for a `k`-algebra `B`.
 * `IsIdempotentElem.Induction.spanSingletonEquiv he φ hf`: the module induced from the left
   ideal `Af` of an idempotent `f` is the left ideal `B φ(f)`.
+
+## Main results
+
+* `IsIdempotentElem.Induction.finite` and `IsIdempotentElem.Induction.projective`: induction
+  preserves finitely generated modules and projective modules. Projectivity follows by lifting
+  maps through surjections on corners and applying the universal property of induction.
 
 ## References
 
@@ -364,6 +372,51 @@ theorem map_add (g g' : N →ₗ[A] N') : map he φ (g + g') = map he φ g + map
 
 end Map
 
+section MapCorner
+
+variable {f : B} {hf : IsIdempotentElem f} {ψ : A →+* hf.Corner}
+
+variable (he φ hf ψ) in
+/-- The `B`-linear map `Be ⊗_A N → Bf ⊗_A N`, `be ⊗ n ↦ bez ⊗ n`, given by right multiplication
+by an element `z` intertwining `φ` and `ψ`. -/
+def mapCorner (z : B) (hz : ∀ a, (φ a).val * z = z * (ψ a).val) :
+    he.Induction φ N →ₗ[B] hf.Induction ψ N :=
+  lift
+    { toFun n := ⟨tmul hf ψ z n, he.mem_smul_top_iff_smul_eq_self.2 (by
+        -- `ez = zf` by the intertwining identity at `1`, and `f` is absorbed in `Bf`.
+        have h1 : e * z = z * f := by simpa using hz 1
+        rw [smul_tmul, h1, tmul_mul_self])⟩
+      map_add' n n' := Subtype.ext (tmul_add z n n')
+      map_smul' a n := Subtype.ext (by
+        simp only [IsIdempotentElem.Corner.coe_smul, tmul_smul, smul_tmul, hz a]) }
+
+/-- The map attached to an intertwiner `z` sends `be ⊗ n` to `bzf ⊗ n` (equivalently
+`bez ⊗ n`); here `tmul hf ψ (b * z) n` denotes `bzf ⊗ n`. -/
+@[simp]
+theorem mapCorner_tmul (z : B) (hz : ∀ a, (φ a).val * z = z * (ψ a).val) (b : B) (n : N) :
+    mapCorner he φ hf ψ z hz (tmul he φ b n) = tmul hf ψ (b * z) n := by
+  simp [mapCorner, smul_tmul]
+
+variable {N' : Type*} [AddCommGroup N'] [Module A N']
+
+/-- Right multiplication by an intertwiner commutes with the induced map of modules. -/
+@[simp]
+theorem mapCorner_comp_map (z : B) (hz : ∀ a, (φ a).val * z = z * (ψ a).val)
+    (u : N →ₗ[A] N') :
+    mapCorner he φ hf ψ z hz ∘ₗ map he φ u =
+      map hf ψ u ∘ₗ mapCorner he φ hf ψ z hz :=
+  hom_ext fun n ↦ by simp
+
+/-- Right multiplication by an intertwiner commutes with the induced map on each element. -/
+@[simp]
+theorem mapCorner_map (z : B) (hz : ∀ a, (φ a).val * z = z * (ψ a).val)
+    (u : N →ₗ[A] N') (x : he.Induction φ N) :
+    mapCorner he φ hf ψ z hz (map he φ u x) =
+      map hf ψ u (mapCorner he φ hf ψ z hz x) :=
+  LinearMap.congr_fun (mapCorner_comp_map z hz u) x
+
+end MapCorner
+
 /-! ### Induction as a functor, and Frobenius reciprocity -/
 
 variable (he φ)
@@ -533,7 +586,76 @@ theorem spanSingletonEquiv_symm_apply (y : (Ideal.span {(φ f).val} : Ideal B)) 
     LinearMap.comp_apply, Submodule.subtype_apply, LinearMap.toSpanSingleton_apply, smul_tmul,
     mul_one]
 
+variable (he φ) {g : B} (hg : (φ f).val = g)
+
+/-- Induction of the principal ideal `Af`, with the image of `f` identified with `g`:
+`Be ⊗_A Af ≅ Bg`. -/
+noncomputable def spanSingletonEquivOfEq :
+    he.Induction φ (Ideal.span {f} : Ideal A) ≃ₗ[B] (Ideal.span {g} : Ideal B) :=
+  (spanSingletonEquiv he φ hf).trans
+    (LinearEquiv.ofEq _ _ (by rw [← hg]))
+
+/-- Induction of `Af` with image generator `g` sends `be ⊗ x` to `be φ(x)`. -/
+@[simp]
+theorem coe_spanSingletonEquivOfEq_tmul (b : B) (x : (Ideal.span {f} : Ideal A)) :
+    (spanSingletonEquivOfEq he φ hf hg (tmul he φ b x) : B) = b * (φ x.val).val := by
+  rw [spanSingletonEquivOfEq, LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply,
+    coe_spanSingletonEquiv_tmul]
+
+/-- The inverse of induction of `Af` with image generator `g` sends `y ∈ Bg` to `y ⊗ f`. -/
+@[simp]
+theorem spanSingletonEquivOfEq_symm_apply (y : (Ideal.span {g} : Ideal B)) :
+    (spanSingletonEquivOfEq he φ hf hg).symm y =
+      tmul he φ y.val (TauCeti.spanSingletonGenerator f) := by
+  rw [spanSingletonEquivOfEq, LinearEquiv.symm_trans_apply, LinearEquiv.ofEq_symm,
+    spanSingletonEquiv_symm_apply, LinearEquiv.coe_ofEq_apply]
+
 end SpanSingleton
+
+section FiniteProjective
+
+variable {he φ} {N : Type v} [AddCommGroup N] [Module A N]
+
+/-- Induction preserves finite generation: `Be ⊗_A N` is generated over `B` by the tensors
+`e ⊗ n` for `n` running over generators of `N`. -/
+instance finite [Module.Finite A N] : Module.Finite B (he.Induction φ N) := by
+  classical
+  obtain ⟨S, hS⟩ := Module.Finite.fg_top (R := A) (M := N)
+  refine ⟨⟨S.image (tmul he φ 1), Submodule.eq_top_iff'.2 fun x ↦ ?_⟩⟩
+  induction x using induction_on with
+  | tmul b n =>
+    rw [tmul_eq_smul_one_tmul]
+    refine Submodule.smul_mem _ b ?_
+    have hn : n ∈ Submodule.span A (S : Set N) := hS ▸ Submodule.mem_top
+    induction hn using Submodule.span_induction with
+    | mem x hx => exact Submodule.subset_span (by simpa using ⟨x, hx, rfl⟩)
+    | zero => simp
+    | add x y _ _ hx hy => rw [tmul_add]; exact add_mem hx hy
+    | smul a x _ hx => rw [one_tmul_smul]; exact Submodule.smul_mem _ _ hx
+  | add x y hx hy => exact add_mem hx hy
+
+/-- Induction preserves projectivity: lift the unit map through the surjection on corners,
+then extend the lift by the universal property of induction. -/
+instance projective [Module.Projective A N] : Module.Projective B (he.Induction φ N) := by
+  apply Module.Projective.of_lifting_property''
+  intro f hf
+  let F : ↥(e • (⊤ : Submodule ℤ (he.Induction φ N →₀ B))) →ₗ[he.Corner]
+      ↥(e • (⊤ : Submodule ℤ (he.Induction φ N))) :=
+    (he.cornerFunctor.map (ModuleCat.ofHom f)).hom
+  have hF_apply (x) : (F x).val = f x.val :=
+    he.coe_cornerFunctor_map_hom_apply (ModuleCat.ofHom f) x
+  have : CategoryTheory.Epi (ModuleCat.ofHom f) :=
+    (ModuleCat.epi_iff_surjective _).2 hf
+  have hF : Function.Surjective F :=
+    (ModuleCat.epi_iff_surjective _).1
+      (CategoryTheory.Functor.map_epi he.cornerFunctor (ModuleCat.ofHom f))
+  obtain ⟨g, hg⟩ := Module.projective_lifting_property_semilinear F hF (includeRight he φ N)
+  refine ⟨lift g, hom_ext fun n ↦ ?_⟩
+  rw [LinearMap.comp_apply, LinearMap.id_apply, lift_tmul, one_smul]
+  simpa only [LinearMap.comp_apply, hF_apply, coe_includeRight_apply] using
+    congrArg Subtype.val (LinearMap.congr_fun hg n)
+
+end FiniteProjective
 
 end Induction
 

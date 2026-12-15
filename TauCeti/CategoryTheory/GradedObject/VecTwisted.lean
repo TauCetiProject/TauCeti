@@ -119,6 +119,11 @@ instance instMonoidalCategory : MonoidalCategory (VecTwisted R G c) := by
   infer_instance
 
 variable {c} in
+/-- The underlying graded map of a tensor product is the convolution of the two graded maps. -/
+theorem tensorHom_hom {X₁ X₂ Y₁ Y₂ : VecTwisted R G c} (f : X₁ ⟶ X₂) (g : Y₁ ⟶ Y₂) :
+    (f ⊗ₘ g).hom = GradedObject.Monoidal.tensorHom f.hom g.hom := (rfl)
+
+variable {c} in
 /-- The tensor product of two morphisms of `Vec^ω_G` on the summand `X₁ i ⊗ Y₁ j` of the
 component of `X₁ ⊗ Y₁` in degree `i + j`. -/
 @[reassoc]

@@ -9,8 +9,6 @@ public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.MeasureTheory.Measure.WithDensity
 public import TauCeti.MeasureTheory.Integral.Dilation
 
-import Mathlib.Analysis.SpecialFunctions.Log.Deriv
-
 /-!
 # The Fisher information of a density
 
@@ -39,9 +37,6 @@ power inequality.
 
 ## Main results
 
-* `TauCeti.locationFisherInformation_eq_lintegral_gradient_log`: for a differentiable `p`, the
-  Fisher information is the second moment `∫⁻ ‖∇ log p‖²` of the score against the measure with
-  density `p`.
 * `TauCeti.locationFisherInformation_const_mul`: `J(k p) = k J(p)` for `k ≥ 0`.
 * `TauCeti.locationFisherInformation_comp_smul`: `J(p(a • ·)) = a² |a|⁻ⁿ J(p)` on a space of
   dimension `n` with an additive Haar measure.
@@ -68,7 +63,8 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [CompleteS
 
 /-- The **location Fisher information** `J(p) = ∫⁻ ‖∇p(y)‖² / p(y) dy` of a function `p`, in
 `[0, ∞]`. It is meant for positive differentiable densities, for which it is the second moment of
-the score `∇ log p` (`TauCeti.locationFisherInformation_eq_lintegral_gradient_log`); on other
+the score `∇ log p` (`TauCeti.locationFisherInformation_eq_lintegral_gradient_log` in
+`TauCeti.InformationTheory.FisherInformation.Relative`); on other
 functions the junk values of `gradient` and of division make it meaningless. -/
 def locationFisherInformation (p : F → ℝ) : ℝ≥0∞ :=
   ∫⁻ y, ENNReal.ofReal (‖∇ p y‖ ^ 2 / p y)
@@ -77,30 +73,6 @@ def locationFisherInformation (p : F → ℝ) : ℝ≥0∞ :=
 theorem locationFisherInformation_def (p : F → ℝ) :
     locationFisherInformation p = ∫⁻ y, ENNReal.ofReal (‖∇ p y‖ ^ 2 / p y) :=
   (rfl)
-
-/-- **The score form of the Fisher information.** For a differentiable `p`, the Fisher information
-is the second moment of the score `∇ log p` against the measure with density `p`:
-`J(p) = ∫⁻ ‖∇ log p‖² p`. Where `p ≤ 0` both integrands vanish, so no positivity is needed. -/
-theorem locationFisherInformation_eq_lintegral_gradient_log [BorelSpace F] {p : F → ℝ}
-    (hp : Differentiable ℝ p) :
-    locationFisherInformation p =
-      ∫⁻ y, ‖∇ (fun y ↦ Real.log (p y)) y‖ₑ ^ 2
-        ∂volume.withDensity fun y ↦ ENNReal.ofReal (p y) := by
-  rw [lintegral_withDensity_eq_lintegral_mul_non_measurable _
-    hp.continuous.measurable.ennreal_ofReal (.of_forall fun _ ↦ ENNReal.ofReal_lt_top),
-    locationFisherInformation_def]
-  refine lintegral_congr fun y ↦ ?_
-  rw [Pi.mul_apply]
-  rcases le_or_gt (p y) 0 with hy | hy
-  · rw [ENNReal.ofReal_of_nonpos hy, zero_mul,
-      ENNReal.ofReal_of_nonpos (div_nonpos_of_nonneg_of_nonpos (sq_nonneg _) hy)]
-  have hlog : HasGradientAt (fun y ↦ Real.log (p y)) ((p y)⁻¹ • ∇ p y) y := by
-    rw [hasGradientAt_iff_hasFDerivAt, map_smul]
-    exact (hp y).hasGradientAt.hasFDerivAt.log hy.ne'
-  rw [hlog.gradient, ← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _),
-    ← ENNReal.ofReal_mul hy.le, norm_smul, norm_inv, Real.norm_of_nonneg hy.le]
-  congr 1
-  field_simp
 
 /-- **Homogeneity of the Fisher information:** `J(k p) = k J(p)` for `k ≥ 0`. -/
 theorem locationFisherInformation_const_mul {k : ℝ} (hk : 0 ≤ k) (p : F → ℝ) :
