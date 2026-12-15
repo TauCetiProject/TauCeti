@@ -12,6 +12,8 @@ import TauCeti.Probability.Distributions.Gaussian.Basic
 import TauCeti.Probability.Distributions.Gaussian.Transforms
 public import Mathlib.Probability.Distributions.Gaussian.Real
 import Mathlib.Probability.Moments.SubGaussian
+import TauCeti.Probability.Concentration.Poincare.Gaussian.LogSobolev.Basic
+import TauCeti.Probability.Concentration.Poincare.Transport
 
 /-!
 # Sharpness of the Gaussian logarithmic Sobolev constant
@@ -20,6 +22,10 @@ For the standard Gaussian and `f x = exp (a * x / 2)`, this file computes both t
 of `f²` and twice its gradient energy. Both are `(a² / 2) exp (a² / 2)`. Consequently no
 logarithmic Sobolev inequality can hold for the standard Gaussian with constant less than `1`.
 This is the sharpness check, not a proof of the Gaussian logarithmic Sobolev inequality.
+Together with that inequality (`TauCeti.Probability.logSobolevInequality_gaussianReal`), and
+after rescaling to the standard Gaussian, it shows that the Gaussian with mean `m` and variance
+`v` has log-Sobolev constant `C` exactly when `v ≤ C`
+(`TauCeti.Probability.logSobolevInequality_gaussianReal_iff`).
 -/
 
 public section
@@ -115,5 +121,37 @@ theorem not_logSobolevInequality_gaussianReal {C : ℝ} (hC : C < 1) :
     ¬ (gaussianReal 0 1).LogSobolevInequality C := by
   intro h
   exact (not_le_of_gt hC) (one_le_of_logSobolevInequality_gaussianReal h)
+
+/-- The Gaussian on `ℝ` with mean `m` and variance `v` has logarithmic Sobolev constant `C`
+exactly when `v ≤ C`. For `v = 0` it is the Dirac mass at `m`, whose admissible constants are
+the nonnegative ones. -/
+theorem logSobolevInequality_gaussianReal_iff (m : ℝ) (v : ℝ≥0) {C : ℝ} :
+    (gaussianReal m v).LogSobolevInequality C ↔ (v : ℝ) ≤ C := by
+  refine ⟨fun h ↦ ?_, fun h ↦ (logSobolevInequality_gaussianReal m v).mono h⟩
+  rcases eq_or_ne v 0 with rfl | hv
+  · -- Under the Dirac mass, the test function `x ↦ x - m` has zero entropy and unit energy.
+    rw [gaussianReal_zero_var] at h
+    have hd (x : ℝ) : ‖fderiv ℝ (fun y : ℝ ↦ y - m) x‖ = 1 := by
+      rw [fderiv_sub_const, fderiv_fun_id, ContinuousLinearMap.norm_id]
+    have hdirac := h.apply (fun x ↦ x - m) (by fun_prop)
+      (by simp only [hd]; exact memLp_const 1) (integrable_dirac (by simp))
+      (integrable_dirac (by simp))
+    simp only [hd, Measure.entropy_def, integral_dirac, sub_self] at hdirac
+    norm_num at hdirac
+    rw [NNReal.coe_zero]
+    linarith
+  have hv' : 0 < (v : ℝ) := NNReal.coe_pos.2 (pos_iff_ne_zero.2 hv)
+  have hstd := (h.map_add_right (-m)).map_smul (a := (√(v : ℝ))⁻¹)
+  have hmap : ((gaussianReal m v).map (· + -m)).map (fun x ↦ (√(v : ℝ))⁻¹ • x) =
+      gaussianReal 0 1 := by
+    simp only [smul_eq_mul, gaussianReal_map_add_const, gaussianReal_map_const_mul,
+      add_neg_cancel, mul_zero]
+    congr 1
+    refine NNReal.eq ?_
+    push_cast
+    rw [inv_pow, Real.sq_sqrt hv'.le]
+    field_simp
+  rw [hmap, inv_pow, Real.sq_sqrt hv'.le] at hstd
+  exact (one_le_inv_mul₀ hv').1 (one_le_of_logSobolevInequality_gaussianReal hstd)
 
 end TauCeti.Probability
