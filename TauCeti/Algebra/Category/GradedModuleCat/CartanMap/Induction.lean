@@ -245,7 +245,7 @@ theorem gradedHomShiftCoordinate_gradedFiniteProjectiveModulesK0Induction
   refine LinearMap.congr_fun (LaurentK0.hom_ext _ fun P ↦ ?_) x
   rw [LinearMap.comp_apply, gradedFiniteProjectiveModulesK0Induction_of,
     gradedHomShiftCoordinate_of, gradedHomShiftCoordinate_of]
-  exact gradedDimension_congr _ _ fun j ↦ LinearEquiv.finrank_eq <|
+  exact gradedDimension_equiv _ fun j ↦
     ((he.gradedInductionAdjunction he₀ φ hφ).homLinearEquiv k P.obj (N.shiftObj j)).trans <|
       Linear.homCongr k (Iso.refl P.obj) <|
         (restrictScalars φ hφ).mapIso ((he.gradedCornerShiftIso he₀ j).app N) ≪≫

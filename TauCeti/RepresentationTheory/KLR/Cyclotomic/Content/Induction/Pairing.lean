@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Content.Induction
+public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Content.Induction.Basic
 public import TauCeti.Algebra.Category.GradedModuleCat.CartanMap.Induction
 public import TauCeti.Algebra.Category.GradedModuleCat.CartanMap.ExtEuler.Basic
 
@@ -98,7 +98,7 @@ theorem gradedHomShiftCoordinate_gradedInductionK0
     gradedHomShiftCoordinate N (gradedInductionK0 P Λ β ν x) =
       gradedHomShiftCoordinate ((gradedRestriction P Λ β ν).obj N) x := by
   rw [IsIdempotentElem.gradedHomShiftCoordinate_gradedFiniteProjectiveModulesK0Induction]
-  exact LinearMap.congr_fun (gradedHomShiftCoordinate_congr
+  exact LinearMap.congr_fun (Iso.gradedHomShiftCoordinate_congr
     (M := (GradedModuleCat.restrictScalars _ _).obj
       ((IsIdempotentElem.gradedCornerFunctor _ _).obj N))
     ((gradedCornerFunctorCompRestrictScalarsIso P Λ β ν).app N)) x
@@ -118,8 +118,9 @@ theorem gradedProjectiveExtEulerTarget_gradedInductionK0
 
 variable (i : I)
 
-/-- Frobenius reciprocity for `Fᵢ ⊣ Eᵢ` on graded Hom dimensions: the shift
-`⟨dᵢ(1 - ⟨hᵢ, Λ - β⟩)⟩` of `Eᵢ` appears as the factor `q^(dᵢ(1 - ⟨hᵢ, Λ - β⟩))`. -/
+/-- Frobenius reciprocity for `Fᵢ` and the normalized `Eᵢ` on graded Hom dimensions. The right
+adjoint of `Fᵢ` is the unshifted restriction `e(β,i)`; the normalized `Eᵢ` is its shift by
+`⟨dᵢ(1 - ⟨hᵢ, Λ - β⟩)⟩`, which appears as the factor `q^(dᵢ(1 - ⟨hᵢ, Λ - β⟩))`. -/
 theorem gradedHomShiftCoordinate_gradedInductionK0_single
     (N : GradedModuleCat.{max u₁ u₂} (contentGradedPiece P Λ
       (n := β.degree + (Finsupp.single i 1).degree) (β + Finsupp.single i 1))) [Module.Finite k N]
