@@ -72,6 +72,8 @@ namespace WithLp
 
 universe u v
 
+/-- The product pairing preserves the norm when both factors lie in one universe,
+so they can form the fibres of a single `lp` family. -/
 private theorem norm_prodDualPairing_sameUniverse
     (𝕜 : Type*) (E F : Type u) [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
     [NormedAddCommGroup F] [NormedSpace 𝕜 F]
@@ -79,6 +81,7 @@ private theorem norm_prodDualPairing_sameUniverse
     (a : WithLp p (StrongDual 𝕜 E × StrongDual 𝕜 F)) :
     ‖(a.fst.coprod a.snd).comp (prodContinuousLinearEquiv q 𝕜 E F).toContinuousLinearMap‖ =
       ‖a‖ := by
+  -- Pattern matching makes each fibre and its instances reduce to the corresponding factor.
   let V : Fin 2 → Type u := fun i ↦ match i with
     | ⟨0, _⟩ => E
     | ⟨_ + 1, _⟩ => F
@@ -113,6 +116,8 @@ def prodDualPairing :
   map_add' a b := by ext x; simp
   map_smul' c a := by ext x; simp [mul_add]
   norm_map' a := by
+    -- `lp` requires fibres in one universe. Lift both factors to a common universe
+    -- to apply the same-universe calculation without restricting the public pairing.
     let eE : ULift.{v} E ≃ₗᵢ[𝕜] E := LinearIsometryEquiv.ulift 𝕜 _
     let eF : ULift.{u} F ≃ₗᵢ[𝕜] F := LinearIsometryEquiv.ulift 𝕜 _
     let e := eE.withLpProdCongr q eF
@@ -128,7 +133,7 @@ def prodDualPairing :
     have hT : T.comp e.toContinuousLinearEquiv.toContinuousLinearMap = (b.fst.coprod b.snd).comp
         (prodContinuousLinearEquiv q 𝕜 (ULift.{v} E) (ULift.{u} F)).toContinuousLinearMap := by
       ext x
-      rfl
+      simp [T, e, b, LinearIsometryEquiv.withLpProdCongr_apply]
     exact (ContinuousLinearMap.opNorm_comp_linearIsometryEquiv T e).symm.trans
       ((congrArg norm hT).trans ((norm_prodDualPairing_sameUniverse 𝕜 _ _ p q b).trans hb))
 
