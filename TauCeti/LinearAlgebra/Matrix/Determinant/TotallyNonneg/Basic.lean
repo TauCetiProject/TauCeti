@@ -52,6 +52,15 @@ public section
 
 namespace Matrix
 
+/-- The determinant of a finite square totally nonnegative matrix is nonnegative. -/
+protected lemma IsTotallyNonneg.det_nonneg {ι R : Type*} [Fintype ι] [DecidableEq ι]
+    [LinearOrder ι] [CommRing R] [PartialOrder R] {M : Matrix ι ι R}
+    (hM : M.IsTotallyNonneg) : 0 ≤ M.det := by
+  let e := Fintype.orderIsoFinOfCardEq ι rfl
+  have h := hM e.strictMono e.strictMono
+  rw [← det_submatrix_equiv_self e.toEquiv M]
+  simpa using h
+
 variable {R : Type*} [CommRing R] [PartialOrder R] [IsOrderedRing R]
 
 /-- A product of totally nonnegative matrices is totally nonnegative. -/

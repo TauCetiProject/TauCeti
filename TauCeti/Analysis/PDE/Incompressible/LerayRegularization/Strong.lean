@@ -145,7 +145,7 @@ theorem two_mul_abs_inner_lerayConvection_le_of_finrank_eq_two (hE : finrank ℝ
     (eLpNorm_lerayVelocityL_apply_le ρ _ (by norm_num)).trans
       (mul_le_of_le_one_left (by positivity) hρ)
   have hbm : MemLp (lerayVelocityL ρ (toLpL E 2 volume w : Lp E 2 (volume : Measure E))) 4
-      volume := hb4.trans_lt hu4.lt_top
+      volume := (memLp_iff_eLpNorm_of_ne_zero (by norm_num)).2 (hb4.trans_lt hu4.lt_top)
   have key := two_mul_abs_integral_inner_apply_le_of_finrank_eq_two hE hν hu hUV (Lp.memLp _) hV2
     hbm (stdOrthonormalBasis ℝ E)
   rw [eLpNorm_congr_ae (htr _), ← Lp.norm_def, ← Lp.norm_def (weakFDerivL E 2 volume w)] at key

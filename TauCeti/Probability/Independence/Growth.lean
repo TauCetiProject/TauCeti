@@ -11,7 +11,7 @@ public import Mathlib.Probability.Independence.Basic
 import Mathlib.Probability.BorelCantelli
 import TauCeti.MeasureTheory.Function.L1Space.HasFiniteIntegral
 import TauCeti.MeasureTheory.Integral.Lebesgue.Encard
-import TauCeti.Probability.IdentDistrib
+import TauCeti.Probability.IdentDistrib.Basic
 import TauCeti.Probability.Independence.Basic
 
 /-!

@@ -113,7 +113,8 @@ all entries of the first block and its other character on all entries of the sec
 theorem blockDetCharacters_apply_diagGL
     (χ : (Additive Kˣ →+ E) × (Additive Kˣ →+ E))
     (x : m → Kˣ) (y : n → Kˣ) :
-    blockDetCharacters K R E m n χ (Additive.ofMul (diagGL x, diagGL y)) =
+    blockDetCharacters K R E m n χ (Additive.ofMul (Matrix.GeneralLinearGroup.diagonal x,
+        Matrix.GeneralLinearGroup.diagonal y)) =
       (∑ i, χ.1 (Additive.ofMul (x i))) + ∑ i, χ.2 (Additive.ofMul (y i)) := by
   simp [ofMul_prod, map_sum]
 

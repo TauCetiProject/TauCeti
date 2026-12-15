@@ -71,7 +71,7 @@ the unit ideal of `B`. -/
 def IsOpenSubfunctor (G : Subfunctor F) : Prop :=
   ∀ (A : CommAlgCat.{u} R) (x : F.obj (op (op A))), ∃ I : Ideal A,
     ∀ (B : CommAlgCat.{u} R) (φ : A ⟶ B),
-      F.map φ.op.op x ∈ G.obj (op (op B)) ↔ I.map φ.hom = ⊤
+      F.map φ.op.op x ∈ G.obj (op (op B)) ↔ I.map (φ.hom : A →+* B) = ⊤
 
 /-- A subfunctor `G ⊆ F` is closed when, for every point `x ∈ F(A)`, there is an ideal `I` of
 `A` such that `x` lands in `G` along `φ : A ⟶ B` exactly when `φ` kills `I`. -/
@@ -84,7 +84,7 @@ def IsClosedSubfunctor (G : Subfunctor F) : Prop :=
 theorem isOpenSubfunctor_iff (G : Subfunctor F) :
     IsOpenSubfunctor G ↔ ∀ (A : CommAlgCat.{u} R) (x : F.obj (op (op A))), ∃ I : Ideal A,
       ∀ (B : CommAlgCat.{u} R) (φ : A ⟶ B),
-        F.map φ.op.op x ∈ G.obj (op (op B)) ↔ I.map φ.hom = ⊤ :=
+        F.map φ.op.op x ∈ G.obj (op (op B)) ↔ I.map (φ.hom : A →+* B) = ⊤ :=
   Iff.rfl
 
 /-- Unfolds `TauCeti.FunctorOfPoints.IsClosedSubfunctor`. -/
@@ -119,7 +119,7 @@ theorem isClosedSubfunctor_iff_preimage (G : Subfunctor F) :
 
 /-- The whole functor is an open subfunctor. -/
 theorem isOpenSubfunctor_top : IsOpenSubfunctor (⊤ : Subfunctor F) :=
-  fun _ _ ↦ ⟨⊤, fun _ φ ↦ iff_of_true trivial (Ideal.map_top φ.hom)⟩
+  fun _ _ ↦ ⟨⊤, fun _ _ ↦ iff_of_true trivial (Ideal.map_top _)⟩
 
 /-- The whole functor is a closed subfunctor. -/
 theorem isClosedSubfunctor_top : IsClosedSubfunctor (⊤ : Subfunctor F) :=
@@ -169,14 +169,14 @@ theorem isOpenSubfunctor_openSubfunctor (A : CommAlgCat.{u} R) (I : Ideal A) :
     IsOpenSubfunctor (openSubfunctor A I) := by
   rw [isOpenSubfunctor_iff_preimage]
   intro A' ψ
-  exact ⟨I.map ψ.unop.hom, preimage_openSubfunctor ψ.unop I⟩
+  exact ⟨I.map (ψ.unop.hom : A →+* A'), preimage_openSubfunctor ψ.unop I⟩
 
 /-- The affine closed `V(I)` is a closed subfunctor of `h_A`. -/
 theorem isClosedSubfunctor_closedSubfunctor (A : CommAlgCat.{u} R) (I : Ideal A) :
     IsClosedSubfunctor (closedSubfunctor A I) := by
   rw [isClosedSubfunctor_iff_preimage]
   intro A' ψ
-  exact ⟨I.map ψ.unop.hom, preimage_closedSubfunctor ψ.unop I⟩
+  exact ⟨I.map (ψ.unop.hom : A →+* A'), preimage_closedSubfunctor ψ.unop I⟩
 
 /-! ### Immersions and Zariski-jointly surjective families -/
 
@@ -317,7 +317,7 @@ theorem mem_nilpotentSubfunctor_iff {A : CommAlgCat.{u} R} (a : A) :
 theorem isOpenSubfunctor_unitsSubfunctor : IsOpenSubfunctor (unitsSubfunctor R) :=
   fun _ a ↦ ⟨Ideal.span {a}, fun _ φ ↦ by
     rw [affineLine_map_op_op, mem_unitsSubfunctor_iff, Ideal.map_span, Set.image_singleton,
-      Ideal.span_singleton_eq_top]⟩
+      Ideal.span_singleton_eq_top, RingHom.coe_coe]⟩
 
 /-- `{0}` is a closed subfunctor of the affine line: at `a ∈ A` it is `V(a)`. -/
 theorem isClosedSubfunctor_zeroSubfunctor : IsClosedSubfunctor (zeroSubfunctor R) :=
@@ -362,27 +362,27 @@ theorem not_isOpenSubfunctor_nilpotentSubfunctor [Nontrivial R] :
   let A := of R (Polynomial R)
   obtain ⟨I, hI⟩ := h A (Polynomial.X : Polynomial R)
   have hI' (B : CommAlgCat.{u} R) (φ : A ⟶ B) :
-      IsNilpotent (φ.hom Polynomial.X) ↔ I.map φ.hom = ⊤ := by
+      IsNilpotent (φ.hom Polynomial.X) ↔ I.map (φ.hom : A →+* B) = ⊤ := by
     rw [← hI, affineLine_map_op_op, mem_nilpotentSubfunctor_iff]
   -- Evaluating at `0` kills `X`, so `I` maps onto `R`, and contains some `a` with `a(0) = 1`.
   let ev : A ⟶ of R R := ofHom (Polynomial.aeval (0 : R))
   have hev := (hI' _ ev).1 ⟨1, by rw [pow_one]; exact Polynomial.aeval_X (0 : R)⟩
   have hsurj : Function.Surjective ev.hom := fun r ↦ ⟨Polynomial.C r, by
     rw [hom_ofHom, Polynomial.aeval_C, Algebra.algebraMap_self_apply]⟩
-  obtain ⟨a, haI, ha⟩ := (Ideal.mem_map_iff_of_surjective _ hsurj).1 (hev ▸ Submodule.mem_top :
-    (1 : R) ∈ I.map ev.hom)
+  obtain ⟨a, haI, ha⟩ := (Ideal.mem_map_iff_of_surjective (ev.hom : A →+* of R R) hsurj).1
+    (hev ▸ Submodule.mem_top : (1 : R) ∈ I.map (ev.hom : A →+* of R R))
   -- Along `R[X] ⟶ R[X][1/a]` the ideal `I` becomes the unit ideal, so `X` would be nilpotent
   -- there: `aᵐ Xⁿ = 0` in `R[X]`, which is impossible as `a(0) = 1`.
   have hloc := (hI' _ (principalLocalizationMap A a)).2 <|
     Ideal.eq_top_of_isUnit_mem _ (Ideal.mem_map_of_mem _ haI) <| by
-      rw [principalLocalizationMap_hom_apply]
+      rw [RingHom.coe_coe, principalLocalizationMap_hom_apply]
       exact IsLocalization.Away.algebraMap_isUnit (S := Localization.Away a) a
   obtain ⟨n, hn⟩ := hloc
   rw [← map_pow, principalLocalizationMap_hom_apply,
     IsLocalization.map_eq_zero_iff (Submonoid.powers a)] at hn
   obtain ⟨⟨_, m, rfl⟩, hm⟩ := hn
   have ha0 : Polynomial.eval 0 (a : Polynomial R) = 1 := by
-    rw [hom_ofHom] at ha
+    rw [RingHom.coe_coe, hom_ofHom] at ha
     rw [← Polynomial.coeff_zero_eq_eval_zero, Polynomial.coeff_zero_eq_aeval_zero, ha]
   have := congrArg (Polynomial.eval 0) (Polynomial.mul_X_pow_eq_zero hm)
   rw [Polynomial.eval_pow, ha0, one_pow, Polynomial.eval_zero] at this

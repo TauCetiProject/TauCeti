@@ -54,11 +54,13 @@ variable {Ω E : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω} [NormedAddCom
 `a * μ s` plus the lower limit of the integrated norms of `f` over `s`. -/
 theorem setLIntegral_iSup_eNorm_stoppedProcess_hittingAfter_le [SigmaFiniteFiltration μ ℱ]
     (hf : Martingale f ℱ μ) (a : ℝ≥0∞) {s : Set Ω} (hs : MeasurableSet[ℱ 0] s) :
-    ∫⁻ ω in s, ⨆ n, ‖stoppedProcess f (hittingAfter (fun n ω ↦ ‖f n ω‖ₑ) (Ioi a) 0) n ω‖ₑ ∂μ ≤
+    ∫⁻ ω in s, ⨆ n, ‖stoppedProcess f
+        (fun ω ↦ Function.hittingAfter (fun n ↦ ‖f n ω‖ₑ) (Ioi a) 0) n ω‖ₑ ∂μ ≤
       a * μ s + liminf (fun n ↦ ∫⁻ ω in s, ‖f n ω‖ₑ ∂μ) atTop := by
-  set τ := hittingAfter (fun n ω ↦ ‖f n ω‖ₑ) (Ioi a) 0
+  set τ := fun ω ↦ Function.hittingAfter (fun n ↦ ‖f n ω‖ₑ) (Ioi a) 0
   have hτ : IsStoppingTime ℱ τ :=
-    Adapted.isStoppingTime_hittingAfter (fun n ↦ (hf.stronglyAdapted n).eNorm) measurableSet_Ioi
+    Adapted.isStoppingTime_hittingAfter (u := fun n ω ↦ ‖f n ω‖ₑ)
+      (fun n ↦ (hf.stronglyAdapted n).eNorm) measurableSet_Ioi
   have hmeas (N : ℕ) : Measurable fun ω ↦ ‖stoppedProcess f τ N ω‖ₑ :=
     (hf.stronglyAdapted.stronglyMeasurable_stoppedProcess_of_discrete hτ N).eNorm
   -- Optional sampling at the bounded stopping time `min N τ`, whose σ-algebra contains `ℱ 0`.

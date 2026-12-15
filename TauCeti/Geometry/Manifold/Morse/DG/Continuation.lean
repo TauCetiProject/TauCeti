@@ -342,6 +342,25 @@ theorem dgMorseComplexContinuationHom_naturality
     dgMorseComplexContinuationHom_def]
   exact (ContinuationCocycle.continuationHom_twistedCochainComplexMap _ _ _ ψ).symm
 
+/-- **The continuation map along `φ`, read from a map `ψ` equal to `θ ∘ φ`**: the continuation map
+of DG Morse complexes along `φ`, preceded by the equality of the DG Morse complexes of `S₀` for `ψ`
+and for `θ ∘ φ`, is the continuation map of the continuation cocycle along `φ` whose source
+Barraud–Cornea cocycle is evaluated through `ψ`. -/
+theorem eqToHom_comp_dgMorseComplexContinuationHom {ψ : C(M, Y)} (hφ : ∀ x, θ (φ x) = ψ x)
+    (T : ContinuationChainSystem
+      (fun (x y : criticalPoints 𝓘(ℝ, E) f₀) (z : criticalPoints 𝓘(ℝ, E') f₁) ↦
+        hX₀.morseContinuationSpaceSourceComp φ hX₁ hf₁ hc₀ x y z)
+      (fun (x : criticalPoints 𝓘(ℝ, E) f₀) (y z : criticalPoints 𝓘(ℝ, E') f₁) ↦
+        hX₀.morseContinuationSpaceTargetComp φ hX₁ hf₁ hc₁ x y z) S₀ S₁)
+    (𝓕 : DGLocalSystem Y y₀ R) :
+    eqToHom (hX₀.dgMorseComplex_congr hf₀ hdense₀ (fun x ↦ (hφ x).symm.trans (hθ₀ x)) hc₀
+        (θ' := θ.comp φ) (ContinuousMap.ext fun x ↦ by rw [ContinuousMap.comp_apply, hφ]) hθ₀ 𝓕) ≫
+      hX₀.dgMorseComplexContinuationHom φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθ₁ T 𝓕 =
+    (hX₀.morseContinuationCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθ₁ ψ hφ
+      T).continuationHom 𝓕.isDGRightModule := by
+  obtain rfl : θ.comp φ = ψ := ContinuousMap.ext hφ
+  rw [eqToHom_refl, Category.id_comp, dgMorseComplexContinuationHom_def]
+
 end Complex
 
 end IsAdaptedPseudoGradient

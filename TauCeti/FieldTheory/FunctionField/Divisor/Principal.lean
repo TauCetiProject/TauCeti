@@ -47,6 +47,8 @@ the places themselves.
 
 ## Main results
 
+* `TauCeti.Divisor.degree_principal_eq_finsum`: `deg(div z) = Σ_P ord_P(z) deg(P)`, the sum over
+  all places, of which only finitely many contribute.
 * `TauCeti.Divisor.zeros_sub_poles`: `div z = (z)₀ - (z)_∞`, with both parts effective.
 * `TauCeti.Divisor.poles_pow`: `(zⁿ)_∞ = n (z)_∞`.
 * `TauCeti.Divisor.poles_eq_natCast_zsmul_ofPoint_of_ord_eq_neg`: a function with a single pole,
@@ -156,6 +158,12 @@ theorem coeff_principal (hF : IsFunctionField k F) (z : Fˣ) (P : Place k F) :
 theorem mem_support_principal_iff (hF : IsFunctionField k F) {z : Fˣ} {P : Place k F} :
     P ∈ (principal hF z).support ↔ P.ord (z : F) ≠ 0 := by
   rw [WeilDivisor.mem_support_iff, coeff_principal]
+
+/-- The degree of `div z` is `Σ_P ord_P(z) deg(P)`, the sum over all places `P`, of which only the
+finitely many in the support of `div z` contribute. -/
+theorem degree_principal_eq_finsum (hF : IsFunctionField k F) (z : Fˣ) :
+    degree (principal hF z) = ∑ᶠ P : Place k F, P.ord (z : F) * P.degree := by
+  simp only [degree_eq_finsum, coeff_principal]
 
 @[simp]
 theorem principal_one (hF : IsFunctionField k F) : principal hF (1 : Fˣ) = 0 :=

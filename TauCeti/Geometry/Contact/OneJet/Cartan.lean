@@ -124,8 +124,7 @@ private theorem hasFDerivAt_firstJetContactFormFun_apply (v : Fin 1 → E × (�
     funext q
     simp [firstJetContactFormFun_apply]
   rw [h]
-  exact ((hasFDerivAt_const _ p).sub (ContinuousLinearMap.hasFDerivAt _)).congr_fderiv
-    (zero_sub _)
+  exact (ContinuousLinearMap.hasFDerivAt _).const_sub _
 
 /-- The flat exterior derivative of the first-jet contact form. -/
 private theorem extDeriv_firstJetContactFormFun_apply (p : E × (ℝ × (E →L[ℝ] ℝ)))
@@ -214,7 +213,8 @@ theorem eventually_cartanDistribution_eq_comap_kerDistribution
   ext v
   rw [cartanDistribution_eq_comap_mvfderiv_extChartAt hj' hκ]
   simp only [Submodule.mem_comap, ContinuousLinearMap.coe_coe,
-    mem_kerDistribution_firstJetContactForm, mvfderiv_apply_eq_mfderiv_apply]
+    mem_kerDistribution_firstJetContactForm, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+    NormedSpace.fromTangentSpace_apply]
   exact LinearMap.mem_ker.trans ((Eq.congr_left (coordCartanForm_apply _ _)).trans sub_eq_zero)
 
 variable [FiniteDimensional ℝ E] [I.Boundaryless]
