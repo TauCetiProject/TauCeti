@@ -44,9 +44,10 @@ definition does not centre `X`: statements about fluctuations apply it to `X - E
 * `ProbabilityTheory.HasSubgaussianMGF.hasSubgammaMGF` and
   `MeasureTheory.MemLp.hasSubgammaMGF_of_ae_le`: sub-Gaussian variables, and centred square
   integrable variables bounded above by `b`, are sub-gamma (the latter with scale `b / 3`);
-* `TauCeti.hasSubgammaMGF_sub_integral_div`: for `0 ≤ g ≤ b` with `∫ g dμ ≤ m` and `s > 0`, the
-  centred variables `± (g - ∫ g dμ) / s` are sub-gamma with variance factor `b m / s²` and scale
-  `b / (3 s)`;
+* `TauCeti.hasSubgammaMGF_sub_integral`: for `0 ≤ g ≤ b` with `∫ g dμ ≤ m`, the centred variables
+  `± (g - ∫ g dμ)` are sub-gamma with variance factor `b m` and scale `b / 3`;
+* `TauCeti.HasSubgammaMGF.const_mul`: scaling by `r ≥ 0` multiplies the variance factor by `r²`
+  and the scale by `r`;
 * `TauCeti.hasSubgaussianMGF_iff_hasSubgammaMGF`: a variable is sub-Gaussian exactly when it and
   its negative are sub-gamma with scale parameter `0`;
 * `TauCeti.hasSubgammaMGF_zero_measure` and `TauCeti.hasSubgammaMGF_zero_iff`: `@[simp]` normal
@@ -129,6 +130,19 @@ lemma congr (h : HasSubgammaMGF X v c μ) (h' : X =ᵐ[μ] Y) : HasSubgammaMGF Y
 lemma _root_.TauCeti.hasSubgammaMGF_congr (h' : X =ᵐ[μ] Y) :
     HasSubgammaMGF X v c μ ↔ HasSubgammaMGF Y v c μ :=
   ⟨fun h ↦ h.congr h', fun h ↦ h.congr h'.symm⟩
+
+/-- Multiplication by a nonnegative constant scales the variance factor quadratically and
+the scale parameter linearly. -/
+lemma const_mul (h : HasSubgammaMGF X v c μ) (r : ℝ≥0) :
+    HasSubgammaMGF (fun ω ↦ r * X ω) (r ^ 2 * v) (r * c) μ := by
+  refine hasSubgammaMGF_iff.mpr fun t ht hct ↦ ?_
+  rw [NNReal.coe_mul, mul_comm (r : ℝ), mul_assoc] at hct
+  obtain ⟨hi, hm⟩ := hasSubgammaMGF_iff.mp h _ (mul_nonneg r.coe_nonneg ht) hct
+  refine ⟨?_, ?_⟩
+  · simpa only [mul_comm (r : ℝ) t, mul_assoc] using hi
+  · rw [mgf_const_mul]
+    push_cast
+    exact hm.trans_eq (by ring_nf)
 
 /-- The sub-gamma condition is monotone in both parameters. -/
 lemma mono {v' c' : ℝ≥0} (h : HasSubgammaMGF X v c μ) (hv : v ≤ v') (hc : c ≤ c') :
@@ -433,16 +447,13 @@ theorem _root_.MeasureTheory.MemLp.hasSubgammaMGF_of_ae_le [IsProbabilityMeasure
 
 variable (μ) in
 /-- **Bernstein's condition for a bounded function.** If `0 ≤ g ≤ b` almost everywhere and
-`∫ g dμ ≤ m` for a probability law `μ`, then for every `s > 0` the centred variables
-`(g - ∫ g dμ) / s` and `(∫ g dμ - g) / s` are sub-gamma with variance factor `b m / s²` and scale
-`b / (3 s)`. -/
-theorem hasSubgammaMGF_sub_integral_div [IsProbabilityMeasure μ] {g : Ω → ℝ} {b : ℝ}
+`∫ g dμ ≤ m` for a probability law `μ`, then the centred variables `± (g - ∫ g dμ)` are sub-gamma
+with variance factor `b m` and scale `b / 3`. -/
+theorem hasSubgammaMGF_sub_integral [IsProbabilityMeasure μ] {g : Ω → ℝ} {b : ℝ}
     (hgm : AEStronglyMeasurable g μ) (hg : ∀ᵐ u ∂μ, g u ∈ Set.Icc 0 b) {m : ℝ}
-    (hm : ∫ u, g u ∂μ ≤ m) {s : ℝ} (hs : 0 < s) :
-    HasSubgammaMGF (fun u ↦ (g u - ∫ u, g u ∂μ) / s) (b * m / s ^ 2).toNNReal
-        ((b / s).toNNReal / 3) μ ∧
-      HasSubgammaMGF (fun u ↦ (∫ u, g u ∂μ - g u) / s) (b * m / s ^ 2).toNNReal
-        ((b / s).toNNReal / 3) μ := by
+    (hm : ∫ u, g u ∂μ ≤ m) :
+    HasSubgammaMGF (fun u ↦ g u - ∫ u, g u ∂μ) (b * m).toNNReal (b.toNNReal / 3) μ ∧
+      HasSubgammaMGF (fun u ↦ ∫ u, g u ∂μ - g u) (b * m).toNNReal (b.toNNReal / 3) μ := by
   set μg := ∫ u, g u ∂μ
   have hb : 0 ≤ b := by obtain ⟨u, hu⟩ := hg.exists; exact hu.1.trans hu.2
   have hμ0 : 0 ≤ μg := integral_nonneg_of_ae (hg.mono fun _ hu ↦ hu.1)
@@ -450,33 +461,22 @@ theorem hasSubgammaMGF_sub_integral_div [IsProbabilityMeasure μ] {g : Ω → �
   have hgint : Integrable g μ := hL2.integrable one_le_two
   have hμb : μg ≤ b := (integral_mono_ae hgint (integrable_const b) (hg.mono fun _ hu ↦ hu.2)).trans
     (by simp)
-  have hbs : ((b / s).toNNReal : ℝ) = b / s := Real.coe_toNNReal _ (div_nonneg hb hs.le)
-  -- The second moment: `∫ (g - ∫ g)² = Var g ≤ b ∫ g ≤ b m`.
-  have hvar : ∫ u, ((g u - μg) / s) ^ 2 ∂μ ≤ (b * m / s ^ 2).toNNReal := by
-    have h : ∫ u, (g u - μg) ^ 2 ∂μ ≤ b * m := by
-      rw [← variance_eq_integral hgm.aemeasurable]
-      exact (variance_le_mul_integral_of_ae_mem_Icc hg hgm.aemeasurable).trans
-        (mul_le_mul_of_nonneg_left hm hb)
-    simp only [div_pow, integral_div]
-    exact (div_le_div_of_nonneg_right h (sq_nonneg s)).trans (Real.le_coe_toNNReal _)
-  have hX : MemLp (fun u ↦ (g u - μg) / s) 2 μ := by
-    simpa only [div_eq_mul_inv, Pi.sub_apply] using (hL2.sub (memLp_const μg)).mul_const s⁻¹
-  have hX' : MemLp (fun u ↦ (μg - g u) / s) 2 μ := by
-    simpa only [div_eq_mul_inv, Pi.sub_apply] using ((memLp_const μg).sub hL2).mul_const s⁻¹
+  have hvar : ∫ u, (g u - μg) ^ 2 ∂μ ≤ (b * m).toNNReal := by
+    rw [← variance_eq_integral hgm.aemeasurable]
+    exact (variance_le_mul_integral_of_ae_mem_Icc hg hgm.aemeasurable).trans
+      ((mul_le_mul_of_nonneg_left hm hb).trans (Real.le_coe_toNNReal _))
+  have hX : MemLp (fun u ↦ g u - μg) 2 μ := hL2.sub (memLp_const μg)
+  have hX' : MemLp (fun u ↦ μg - g u) 2 μ := (memLp_const μg).sub hL2
   constructor
-  · refine hX.hasSubgammaMGF_of_ae_le ?_
-      (hg.mono fun u hu ↦ ?_) hvar
-    · rw [integral_div, integral_sub hgint (integrable_const _)]
+  · refine hX.hasSubgammaMGF_of_ae_le ?_ (hg.mono fun u hu ↦ ?_) hvar
+    · rw [integral_sub hgint (integrable_const _)]
       simp [μg]
-    · rw [hbs]
-      exact div_le_div_of_nonneg_right (by linarith [hu.2]) hs.le
-  · refine hX'.hasSubgammaMGF_of_ae_le ?_
-      (hg.mono fun u hu ↦ ?_) ?_
-    · rw [integral_div, integral_sub (integrable_const _) hgint]
+    · exact (sub_le_self _ hμ0).trans (hu.2.trans (Real.le_coe_toNNReal _))
+  · refine hX'.hasSubgammaMGF_of_ae_le ?_ (hg.mono fun u hu ↦ ?_) ?_
+    · rw [integral_sub (integrable_const _) hgint]
       simp [μg]
-    · rw [hbs]
-      exact div_le_div_of_nonneg_right (by linarith [hu.1]) hs.le
-    · simpa only [← neg_sub (g _) μg, neg_div, neg_sq] using hvar
+    · exact (sub_le_self _ hu.1).trans (hμb.trans (Real.le_coe_toNNReal _))
+    · simpa only [← neg_sub (g _) μg, neg_sq] using hvar
 
 /-- Any real random variable is sub-gamma on the right under the zero measure. -/
 @[simp]

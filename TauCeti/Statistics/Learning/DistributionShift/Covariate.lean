@@ -206,10 +206,7 @@ theorem importanceWeighted_risk_spec {Y : Type*} [MeasurableSpace Y] (PS : Measu
   have hgB : ∀ᵐ u ∂PS, g u ≤ B := by
     filter_upwards [hgw, hwB] with u h1 h2 using h1.trans h2.2
   have hgIcc : ∀ᵐ u ∂PS, g u ∈ Icc 0 B := hg0.and hgB
-  have hB1 : 1 ≤ B := by
-    calc 1 = ∫ z, w z.1 ∂PS := hw1.symm
-      _ ≤ ∫ _, B ∂PS := integral_mono_ae hwint (integrable_const B) (hwB.mono fun _ hu ↦ hu.2)
-      _ = B := by simp
+  have hB : 0 ≤ B := by obtain ⟨u, hu⟩ := hwB.exists; exact hu.1.trans hu.2
   have hgint : Integrable g PS := hwint.mono' hgm (by
     filter_upwards [hg0, hgw] with u h0 h1; rw [Real.norm_eq_abs, abs_of_nonneg h0]; exact h1)
   have hR1 : ∫ u, g u ∂PS ≤ 1 := hw1 ▸ integral_mono_ae hgint hwint hgw
@@ -226,8 +223,17 @@ theorem importanceWeighted_risk_spec {Y : Type*} [MeasurableSpace Y] (PS : Measu
     rw [hvar, inv_mul_eq_div]
     gcongr
     exact (variance_le_mul_integral_of_ae_mem_Icc hgIcc hgm.aemeasurable).trans
-      (mul_le_of_le_one_right (by linarith) hR1)
+      (mul_le_of_le_one_right hB hR1)
   · intro δ hδ
-    simpa only [mul_one] using measureReal_lt_abs_empiricalMean_sub_le PS hgm hgIcc hR1 hδ
+    rcases le_or_gt 1 δ with hδ1 | hδ1
+    · exact measureReal_le_one.trans hδ1
+    have hℓ : 0 ≤ Real.log (2 / δ) := Real.log_nonneg (by rw [le_div_iff₀ hδ]; linarith)
+    refine (measureReal_mono ?_).trans
+      (measureReal_lt_abs_empiricalMean_sub_le (n := n) PS hgm hgIcc hR1 hδ)
+    intro z hz
+    simp only [mem_ofPred_eq, mul_one] at hz ⊢
+    refine lt_of_le_of_lt ?_ hz
+    gcongr
+    linarith
 
 end TauCeti
