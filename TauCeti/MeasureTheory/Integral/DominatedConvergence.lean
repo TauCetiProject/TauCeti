@@ -31,17 +31,18 @@ at boundary points of `s` (such as the endpoints of a closed interval), where Ma
 on the whole space. Finally, an almost-everywhere pointwise sum of integrable functions whose
 integrated norms are summable is integrable, and the integrals of a series whose partial sums
 of norms are dominated, paired with a field of continuous linear maps, sum to the integral of
-the paired sum. The truncations `φ (max x a)` of a function `φ` integrable under a finite measure
-on the real line are integrable, and for nondecreasing `φ` their integrals
+the paired sum. The truncations `φ (max x a)` of a function `φ` integrable under a measure on the
+real line that is finite on `(-∞, a)` are integrable, and for nondecreasing `φ` their integrals
 converge to the integral of `φ` as `a → -∞`.
 
 ## Main declarations
 
 * `MeasureTheory.Integrable.comp_max`: the truncation `φ (max x a)` of a function `φ`
-  integrable under a finite measure on `ℝ` is integrable.
+  integrable under a measure on `ℝ` with finite mass on `(-∞, a)` is integrable.
 * `Monotone.integral_comp_max_eq`, `Monotone.tendsto_integral_comp_max_atBot`: for an integrable
-  nondecreasing `φ`, the integral of `φ (max x a)` as `φ a` plus a lower integral, and its
-  convergence to `∫ φ` as `a → -∞`.
+  nondecreasing `φ`, the integral of `φ (max x a)` under a finite measure as its total mass times
+  `φ a` plus a lower integral, and the convergence of the integral of `φ (max x a)` to `∫ φ` as
+  `a → -∞` for a measure finite on some `(-∞, b)`.
 * `TauCeti.tendsto_integral_mul_of_dominated_away`: dominated convergence for a family multiplied
   by a fixed weight, with domination and convergence away from a null point.
 * `TauCeti.tendsto_integral_mul_of_bounded_cutoff`: multiplying an integrable function by bounded
@@ -604,12 +605,12 @@ theorem TendstoUniformlyOn.tendsto_intervalIntegral_comp {ι β E : Type*} [Unif
     |>.comp_tendstoUniformlyOn (g := uncurry g) (fun _ _ ↦ hg.continuousAt)
       ((TauCeti.tendstoUniformlyOn_const id l _).prodMk_same h)
 
-open MeasureTheory in
-/-- For `φ` integrable under a finite measure `ρ` on `ℝ` and every `a`, the truncation
+open MeasureTheory Set in
+/-- For `φ` integrable under a measure `ρ` on `ℝ` with finite mass on `(-∞, a)`, the truncation
 `x ↦ φ (max x a)` is integrable. -/
 theorem MeasureTheory.Integrable.comp_max {E : Type*} [NormedAddCommGroup E]
-    {ρ : Measure ℝ} {φ : ℝ → E} [IsFiniteMeasure ρ]
-    (hφρ : Integrable φ ρ) (a : ℝ) : Integrable (fun x ↦ φ (max x a)) ρ := by
+    {ρ : Measure ℝ} {φ : ℝ → E} (hφρ : Integrable φ ρ) {a : ℝ} (ha : ρ (Iio a) ≠ ⊤) :
+    Integrable (fun x ↦ φ (max x a)) ρ := by
   have hmax : Measurable fun x : ℝ ↦ max x a := measurable_id.max measurable_const
   -- The law of `max x a` lives on the support of `ρ` and the point `a`.
   have hac : ρ.map (fun x ↦ max x a) ≪ ρ + Measure.dirac a := by
@@ -623,51 +624,51 @@ theorem MeasureTheory.Integrable.comp_max {E : Type*} [NormedAddCommGroup E]
       simp [Measure.dirac_apply' _ hs, hx] at h0
   have hm : AEStronglyMeasurable φ (ρ.map fun x ↦ max x a) :=
     (hφρ.aestronglyMeasurable.add_measure aestronglyMeasurable_dirac).mono_ac hac
-  refine (hφρ.norm.add (integrable_const ‖φ a‖)).mono' (hm.comp_aemeasurable hmax.aemeasurable)
+  have hb : Integrable ((Iio a).indicator fun _ ↦ ‖φ a‖) ρ :=
+    (integrableOn_const ha).integrable_indicator measurableSet_Iio
+  refine (hφρ.norm.add hb).mono' (hm.comp_aemeasurable hmax.aemeasurable)
     (ae_of_all _ fun x ↦ ?_)
   rw [Pi.add_apply]
-  rcases le_total x a with hxa | hxa
-  · rw [max_eq_right hxa]
+  rcases lt_or_ge x a with hxa | hxa
+  · rw [max_eq_right hxa.le, indicator_of_mem (mem_Iio.2 hxa)]
     exact le_add_of_nonneg_left (norm_nonneg _)
-  · rw [max_eq_left hxa]
-    exact le_add_of_nonneg_right (norm_nonneg _)
+  · rw [max_eq_left hxa, indicator_of_notMem (by simpa using hxa), add_zero]
 
 namespace Monotone
 
-open Filter MeasureTheory Topology
+open Filter MeasureTheory Set Topology
 
 variable {ρ : Measure ℝ} {φ : ℝ → ℝ}
 
-/-- For a nondecreasing `φ` integrable under a probability measure `ρ` and every `a`,
-`∫ φ (max x a) dρ = φ a + ∫⁻ (φ (max x a) - φ a) dρ`. -/
-theorem integral_comp_max_eq [IsProbabilityMeasure ρ] (hφ : Monotone φ) (hφρ : Integrable φ ρ)
-    (a : ℝ) : ∫ x, φ (max x a) ∂ρ = φ a + (∫⁻ x, ENNReal.ofReal (φ (max x a) - φ a) ∂ρ).toReal := by
+/-- For a nondecreasing `φ` integrable under a finite measure `ρ` and every `a`,
+`∫ φ (max x a) dρ = ρ(ℝ) φ a + ∫⁻ (φ (max x a) - φ a) dρ`. -/
+theorem integral_comp_max_eq [IsFiniteMeasure ρ] (hφ : Monotone φ) (hφρ : Integrable φ ρ)
+    (a : ℝ) : ∫ x, φ (max x a) ∂ρ =
+      ρ.real univ * φ a + (∫⁻ x, ENNReal.ofReal (φ (max x a) - φ a) ∂ρ).toReal := by
   rw [← integral_eq_lintegral_of_nonneg_ae
     (ae_of_all _ fun x ↦ sub_nonneg.2 (hφ (le_max_right x a)))
     ((hφ.measurable.comp (measurable_id.max measurable_const)).aestronglyMeasurable.sub
       aestronglyMeasurable_const),
-    integral_sub (hφρ.comp_max a) (integrable_const _), integral_const,
-    probReal_univ, one_smul, add_sub_cancel]
+    integral_sub (hφρ.comp_max (measure_ne_top _ _)) (integrable_const _), integral_const,
+    smul_eq_mul, add_sub_cancel]
 
-/-- For a nondecreasing `φ` integrable under a finite measure `ρ`,
+/-- For a nondecreasing `φ` integrable under a measure `ρ` with finite mass on some `(-∞, b)`,
 `∫ φ (max x a) dρ → ∫ φ dρ` as `a → -∞`. -/
-theorem tendsto_integral_comp_max_atBot [IsFiniteMeasure ρ] (hφ : Monotone φ)
-    (hφρ : Integrable φ ρ) :
+theorem tendsto_integral_comp_max_atBot (hφ : Monotone φ) (hφρ : Integrable φ ρ) {b : ℝ}
+    (hb : ρ (Iio b) ≠ ⊤) :
     Tendsto (fun a : ℝ ↦ ∫ x, φ (max x a) ∂ρ) atBot (𝓝 (∫ x, φ x ∂ρ)) := by
-  -- Dominated convergence with the bound `|φ x| + |φ 0|`.
-  refine tendsto_integral_filter_of_dominated_convergence (fun x ↦ |φ x| + |φ 0|)
+  -- Dominated convergence with the bound `|φ x| + |φ (max x b)|`.
+  refine tendsto_integral_filter_of_dominated_convergence (fun x ↦ |φ x| + |φ (max x b)|)
     (.of_forall fun a ↦
       (hφ.measurable.comp (measurable_id.max measurable_const)).aestronglyMeasurable)
-    ((eventually_le_atBot 0).mono fun a ha ↦ ae_of_all _ fun x ↦ ?_)
-    (hφρ.abs.add (integrable_const _))
+    ((eventually_le_atBot b).mono fun a ha ↦ ae_of_all _ fun x ↦ ?_)
+    (hφρ.abs.add (hφρ.comp_max hb).abs)
     (ae_of_all _ fun x ↦ tendsto_const_nhds.congr' ?_)
   · rw [Real.norm_eq_abs, abs_le]
-    have hup : φ (max x a) ≤ φ (max x 0) := hφ (max_le_max le_rfl ha)
+    have hup : φ (max x a) ≤ φ (max x b) := hφ (max_le_max le_rfl ha)
     constructor
-    · linarith [neg_abs_le (φ x), abs_nonneg (φ 0), hφ (le_max_left x a)]
-    · rcases le_total x 0 with hx | hx
-      · rw [max_eq_right hx] at hup; linarith [abs_nonneg (φ x), le_abs_self (φ 0)]
-      · rw [max_eq_left hx] at hup; linarith [abs_nonneg (φ 0), le_abs_self (φ x)]
+    · linarith [neg_abs_le (φ x), abs_nonneg (φ (max x b)), hφ (le_max_left x a)]
+    · linarith [abs_nonneg (φ x), le_abs_self (φ (max x b))]
   · filter_upwards [eventually_le_atBot x] with a ha
     rw [max_eq_left ha]
 

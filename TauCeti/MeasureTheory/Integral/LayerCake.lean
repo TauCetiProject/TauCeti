@@ -1304,10 +1304,7 @@ theorem integrableOn_measureReal_Ioi_add {ρ : Measure ℝ} {t : ℝ}
     (hf : Integrable (fun x ↦ max (x - t) 0) ρ) :
     IntegrableOn (fun s ↦ ρ.real (Ioi (t + s))) (Ioi 0) := by
   have hfin : ∫⁻ s in Ioi 0, ρ (Ioi (t + s)) < ∞ := by
-    rw [← setLIntegral_congr_fun (f := fun s ↦ ρ {x | s < max (x - t) 0}) measurableSet_Ioi
-      fun s (hs : 0 < s) ↦ by dsimp only; rw [TauCeti.setOf_lt_max_sub_zero hs.le],
-      ← lintegral_eq_lintegral_meas_lt (f := fun x ↦ max (x - t) 0) ρ
-      (ae_of_all _ fun _ ↦ le_max_right _ _) hf.aemeasurable]
+    rw [← TauCeti.lintegral_max_sub_zero_eq_lintegral_measure_Ioi]
     exact hf.lintegral_lt_top
   have hm : Measurable fun s ↦ ρ (Ioi (t + s)) :=
     Antitone.measurable fun a b hab ↦ measure_mono (Ioi_subset_Ioi (by linarith))

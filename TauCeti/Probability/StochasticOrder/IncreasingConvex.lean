@@ -47,6 +47,9 @@ form, `∫_(p,1) Q ≤ (1 - p) t + ∫ (x - t)⁺` for `p ∈ [0, 1]` and all `t
   `TauCeti.integral_max_sub_eq_setIntegral_quantile_cdf_sub`: the upper quantile integral
   `∫_(p,1) Q ≤ (1 - p) t + ∫ (x - t)⁺` for `p ∈ [0, 1]`, with equality at `t = Q(p)` for
   `p ∈ (0, 1)` and at `p = F(t)`.
+* `TauCeti.IncreasingConvexOrderLE.integrable_of_integrable_right`: a nondecreasing convex
+  function integrable under the larger measure is integrable under the smaller one, if that is
+  finite.
 * `TauCeti.increasingConvexOrderLE_refl`, `TauCeti.IncreasingConvexOrderLE.trans`.
 
 ## References
@@ -101,18 +104,37 @@ theorem IncreasingConvexOrderLE.integral_le (h : IncreasingConvexOrderLE μ ν) 
 theorem increasingConvexOrderLE_refl (hμ : Integrable id μ) : IncreasingConvexOrderLE μ μ :=
   ⟨hμ, hμ, fun _ _ _ _ _ ↦ le_rfl⟩
 
-/-- If the larger measure is finite, the increasing convex order compares the stop-loss
-transforms `t ↦ ∫ (x - t)⁺`. -/
-theorem IncreasingConvexOrderLE.integral_max_sub_le [IsFiniteMeasure ν]
-    (h : IncreasingConvexOrderLE μ ν) (t : ℝ) :
+/-- The increasing convex order compares the stop-loss transforms `∫ (x - t)⁺` at every `t` at
+which `(x - t)⁺` is integrable under the larger measure. -/
+theorem IncreasingConvexOrderLE.integral_max_sub_le_of_integrable
+    (h : IncreasingConvexOrderLE μ ν) {t : ℝ} (hν : Integrable (fun x ↦ max (x - t) 0) ν) :
     ∫ x, max (x - t) 0 ∂μ ≤ ∫ x, max (x - t) 0 ∂ν := by
-  by_cases hi : Integrable (fun x ↦ max (x - t) 0) μ
+  by_cases hμ : Integrable (fun x ↦ max (x - t) 0) μ
   · exact h.integral_le (fun _ _ hxy ↦ max_le_max (sub_le_sub_right hxy t) le_rfl)
       (ConvexOn.sup (f := fun x ↦ x - t) ((convexOn_id convex_univ).sub
-        (concaveOn_const t convex_univ)) (convexOn_const 0 convex_univ))
-      hi (h.integrable_right.max_sub_zero (measure_ne_top _ _))
-  · rw [integral_undef hi]
+        (concaveOn_const t convex_univ)) (convexOn_const 0 convex_univ)) hμ hν
+  · rw [integral_undef hμ]
     exact integral_nonneg fun _ ↦ le_max_right _ _
+
+/-- The increasing convex order compares the stop-loss transforms `∫ (x - t)⁺` at every `t`
+beyond which the larger measure has finite mass. -/
+theorem IncreasingConvexOrderLE.integral_max_sub_le (h : IncreasingConvexOrderLE μ ν) {t : ℝ}
+    (ht : ν (Ioi t) ≠ ∞) : ∫ x, max (x - t) 0 ∂μ ≤ ∫ x, max (x - t) 0 ∂ν :=
+  h.integral_max_sub_le_of_integrable (h.integrable_right.max_sub_zero ht)
+
+/-- The increasing convex order compares the stop-loss transforms `∫⁻ (x - t)⁺`, in `ℝ≥0∞`, at
+every `t` beyond which the smaller measure has finite mass. -/
+theorem IncreasingConvexOrderLE.lintegral_max_sub_le (h : IncreasingConvexOrderLE μ ν) {t : ℝ}
+    (ht : μ (Ioi t) ≠ ∞) :
+    ∫⁻ x, ENNReal.ofReal (max (x - t) 0) ∂μ ≤ ∫⁻ x, ENNReal.ofReal (max (x - t) 0) ∂ν := by
+  have hμ := h.integrable_left.max_sub_zero ht
+  have h0 (ρ : Measure ℝ) : 0 ≤ᵐ[ρ] fun x ↦ max (x - t) 0 := ae_of_all _ fun _ ↦ le_max_right _ _
+  by_cases hν : Integrable (fun x ↦ max (x - t) 0) ν
+  · rw [← ofReal_integral_eq_lintegral_ofReal hμ (h0 μ),
+      ← ofReal_integral_eq_lintegral_ofReal hν (h0 ν)]
+    exact ENNReal.ofReal_le_ofReal (h.integral_max_sub_le_of_integrable hν)
+  · rw [← lintegral_ofReal_ne_top_iff_integrable (by fun_prop) (h0 ν), not_not] at hν
+    exact hν ▸ le_top
 
 end Basic
 
@@ -214,15 +236,65 @@ theorem lintegral_comp_max_sub_le_of_lintegral_max_sub_le {μ ν : Measure ℝ}
   rw [hlc, hlc]
   exact setLIntegral_measure_Ioi_mul_le h hg a
 
-section Probability
+section Finite
 
 variable {μ ν ρ : Measure ℝ}
 
-/-- Between probability measures with finite first moment, comparison of the stop-loss transforms
-`t ↦ ∫ (x - t)⁺` implies the increasing convex order. -/
-theorem increasingConvexOrderLE_of_integral_max_sub_le [IsProbabilityMeasure μ]
-    [IsProbabilityMeasure ν] (hμ : Integrable id μ) (hν : Integrable id ν)
+/-- If `μ` is finite and below `ν` in the increasing convex order, then every nondecreasing convex
+`φ` integrable under `ν` is integrable under `μ`. -/
+theorem IncreasingConvexOrderLE.integrable_of_integrable_right [IsFiniteMeasure μ]
+    (h : IncreasingConvexOrderLE μ ν) {φ : ℝ → ℝ} (hφ : Monotone φ) (hφc : ConvexOn ℝ univ φ)
+    (hφν : Integrable φ ν) : Integrable φ μ := by
+  -- Below, `φ` is bounded by an affine function of `|x|`.
+  have hlow (x : ℝ) : φ 0 - (φ 1 - φ 0) * |x| ≤ φ x := by
+    have h01 : φ 0 ≤ φ 1 := hφ zero_le_one
+    rcases lt_or_ge x 0 with hx | hx
+    · have := hφc.slope_mono_adjacent (mem_univ x) (mem_univ 1) hx one_pos
+      rw [sub_zero, div_one, zero_sub, div_le_iff₀ (neg_pos.2 hx)] at this
+      rw [abs_of_neg hx]
+      linarith
+    · nlinarith [hφ hx, abs_nonneg x]
+  have hlowi : Integrable (fun x ↦ φ 0 - (φ 1 - φ 0) * |x|) μ :=
+    (integrable_const _).sub (h.integrable_left.abs.const_mul _)
+  -- Above, it is bounded by `0` or by a truncation.
+  by_cases ha : ∃ a, 0 ≤ φ a
+  · obtain ⟨a, ha⟩ := ha
+    have hm : Measurable fun x ↦ φ (max x a) - φ a :=
+      (hφ.measurable.comp (measurable_id.max measurable_const)).sub_const _
+    have h0 (x : ℝ) : 0 ≤ φ (max x a) - φ a := sub_nonneg.2 (hφ (le_max_right x a))
+    have hν : Integrable (fun x ↦ φ (max x a) - φ a) ν := by
+      refine hφν.norm.mono' hm.aestronglyMeasurable (ae_of_all _ fun x ↦ ?_)
+      rw [Real.norm_of_nonneg (h0 x)]
+      rcases le_total x a with hx | hx
+      · simp [max_eq_right hx]
+      · rw [max_eq_left hx, Real.norm_eq_abs]
+        linarith [le_abs_self (φ x)]
+    have hμ : Integrable (fun x ↦ φ (max x a) - φ a) μ := by
+      refine (lintegral_ofReal_ne_top_iff_integrable hm.aestronglyMeasurable (ae_of_all _ h0)).1
+        (ne_top_of_le_ne_top hν.lintegral_lt_top.ne ?_)
+      exact lintegral_comp_max_sub_le_of_lintegral_max_sub_le
+        (fun _ ↦ h.lintegral_max_sub_le (measure_ne_top _ _)) hφ hφc a
+    exact integrable_of_le_of_le hφ.measurable.aestronglyMeasurable (ae_of_all _ hlow)
+      (ae_of_all _ fun x ↦ by simpa using hφ (le_max_left x a)) hlowi
+      (hμ.add (integrable_const (φ a)))
+  · push Not at ha
+    exact integrable_of_le_of_le hφ.measurable.aestronglyMeasurable (ae_of_all _ hlow)
+      (ae_of_all _ fun x ↦ (ha x).le) hlowi (integrable_zero _ _ _)
+
+/-- **Transitivity of the increasing convex order**, for a finite middle measure. -/
+theorem IncreasingConvexOrderLE.trans [IsFiniteMeasure ν] (h₁ : IncreasingConvexOrderLE μ ν)
+    (h₂ : IncreasingConvexOrderLE ν ρ) : IncreasingConvexOrderLE μ ρ :=
+  ⟨h₁.integrable_left, h₂.integrable_right, fun _ hφ hφc hφμ hφρ ↦
+    have hφν := h₂.integrable_of_integrable_right hφ hφc hφρ
+    (h₁.integral_le hφ hφc hφμ hφν).trans (h₂.integral_le hφ hφc hφν hφρ)⟩
+
+/-- Between finite measures with the same total mass and finite first moment, comparison of the
+stop-loss transforms `t ↦ ∫ (x - t)⁺` implies the increasing convex order. -/
+theorem increasingConvexOrderLE_of_integral_max_sub_le [IsFiniteMeasure ν]
+    (hmass : μ univ = ν univ) (hμ : Integrable id μ) (hν : Integrable id ν)
     (h : ∀ t, ∫ x, max (x - t) 0 ∂μ ≤ ∫ x, max (x - t) 0 ∂ν) : IncreasingConvexOrderLE μ ν := by
+  have : IsFiniteMeasure μ := ⟨hmass ▸ measure_lt_top ν univ⟩
+  have hreal : μ.real univ = ν.real univ := by simp only [measureReal_def, hmass]
   refine ⟨hμ, hν, fun φ hφ hφc hφμ hφν ↦ ?_⟩
   have hlin (t : ℝ) : ∫⁻ x, ENNReal.ofReal (max (x - t) 0) ∂μ ≤
       ∫⁻ x, ENNReal.ofReal (max (x - t) 0) ∂ν := by
@@ -230,13 +302,20 @@ theorem increasingConvexOrderLE_of_integral_max_sub_le [IsProbabilityMeasure μ]
       (ae_of_all _ fun _ ↦ le_max_right _ _), ← ofReal_integral_eq_lintegral_ofReal
       (hν.max_sub_zero (measure_ne_top _ _)) (ae_of_all _ fun _ ↦ le_max_right _ _)]
     exact ENNReal.ofReal_le_ofReal (h t)
-  refine le_of_tendsto_of_tendsto' (hφ.tendsto_integral_comp_max_atBot hφμ)
-    (hφ.tendsto_integral_comp_max_atBot hφν) fun a ↦ ?_
+  refine le_of_tendsto_of_tendsto' 
+    (hφ.tendsto_integral_comp_max_atBot hφμ (measure_ne_top _ (Iio 0)))
+    (hφ.tendsto_integral_comp_max_atBot hφν (measure_ne_top _ (Iio 0))) fun a ↦ ?_
   have hfin : ∫⁻ x, ENNReal.ofReal (φ (max x a) - φ a) ∂ν ≠ ∞ :=
-    ((hφν.comp_max _).sub (integrable_const _)).lintegral_lt_top.ne
-  rw [hφ.integral_comp_max_eq hφμ, hφ.integral_comp_max_eq hφν]
+    ((hφν.comp_max (measure_ne_top _ _)).sub (integrable_const _)).lintegral_lt_top.ne
+  rw [hφ.integral_comp_max_eq hφμ, hφ.integral_comp_max_eq hφν, hreal]
   exact (add_le_add_iff_left _).2 (ENNReal.toReal_mono hfin
     (lintegral_comp_max_sub_le_of_lintegral_max_sub_le hlin hφ hφc _))
+
+end Finite
+
+section Probability
+
+variable {μ ν : Measure ℝ}
 
 /-- **The stop-loss characterization of the increasing convex order.** For probability measures,
 `μ ≤icx ν` exactly when both have a finite first moment and `∫ (x - t)⁺ dμ ≤ ∫ (x - t)⁺ dν` for
@@ -244,15 +323,9 @@ every `t`. -/
 theorem increasingConvexOrderLE_iff_stopLoss [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] :
     IncreasingConvexOrderLE μ ν ↔ Integrable id μ ∧ Integrable id ν ∧
       ∀ t : ℝ, ∫ x, max (x - t) 0 ∂μ ≤ ∫ x, max (x - t) 0 ∂ν :=
-  ⟨fun h ↦ ⟨h.integrable_left, h.integrable_right, h.integral_max_sub_le⟩,
-    fun ⟨hμ, hν, h⟩ ↦ increasingConvexOrderLE_of_integral_max_sub_le hμ hν h⟩
-
-/-- The increasing convex order is transitive on probability measures. -/
-theorem IncreasingConvexOrderLE.trans [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
-    [IsProbabilityMeasure ρ] (h₁ : IncreasingConvexOrderLE μ ν)
-    (h₂ : IncreasingConvexOrderLE ν ρ) : IncreasingConvexOrderLE μ ρ :=
-  increasingConvexOrderLE_of_integral_max_sub_le h₁.integrable_left h₂.integrable_right
-    fun t ↦ (h₁.integral_max_sub_le t).trans (h₂.integral_max_sub_le t)
+  ⟨fun h ↦ ⟨h.integrable_left, h.integrable_right,
+      fun _ ↦ h.integral_max_sub_le (measure_ne_top _ _)⟩,
+    fun ⟨hμ, hν, h⟩ ↦ increasingConvexOrderLE_of_integral_max_sub_le (by simp) hμ hν h⟩
 
 /-- For a probability measure with finite first moment, `∫_(p,1) Q ≤ (1 - p) t + ∫ (x - t)⁺`
 for every `p ∈ [0, 1]` and every `t`, where `Q` is the lower quantile function. Equality holds at
@@ -336,7 +409,7 @@ theorem increasingConvexOrderLE_iff_quantile [IsProbabilityMeasure μ] [IsProbab
   · rcases hp.1.eq_or_lt with rfl | hp0
     · -- At `p = 0` both sides are the means.
       rw [Measure.setIntegral_quantile_eq_integral, Measure.setIntegral_quantile_eq_integral]
-      exact (increasingConvexOrderLE_of_integral_max_sub_le hμ hν h).integral_le monotone_id
+      exact ((increasingConvexOrderLE_iff_stopLoss).2 ⟨hμ, hν, h⟩).integral_le monotone_id
         (convexOn_id convex_univ) hμ hν
     rcases hp.2.eq_or_lt with rfl | hp1
     · simp
