@@ -12,12 +12,14 @@ public import Mathlib.LinearAlgebra.Dimension.DivisionRing
 public import Mathlib.CategoryTheory.Preadditive.Schur
 
 /-!
-# Simple quotients of finite graded modules
+# Simple submodules and quotients of finite graded modules
 
 A nonzero graded module finite-dimensional over its scalar field admits a graded surjection
 onto a simple object. No finite-dimensionality or positivity assumption on the algebra is
 needed. These quotients detect nonzero finite graded modules, in particular the degree
-quotients of terms of minimal resolutions.
+quotients of terms of minimal resolutions. Dually, every nonzero finite-dimensional graded
+module contains a simple graded submodule (`TauCeti.GradedModuleCat.exists_simple_submodule`),
+which detects nonvanishing of its graded socle.
 
 A finite-dimensional graded module `X` also has only finitely many simple quotients up to
 isomorphism: there is a finite family of finite-dimensional simple graded modules such that every
@@ -153,5 +155,31 @@ theorem exists_fin_family_iso_of_ne_zero_to_simple (X : GradedModuleCat.{v} 𝒜
     exact ⟨Fin.natAdd r₁ i, by simpa using hi⟩
   · obtain ⟨i, hi⟩ := H₁ N (S.f ≫ f) h
     exact ⟨Fin.castAdd r₂ i, by simpa using hi⟩
+
+/-- Every nonzero finite-dimensional graded module contains a simple graded submodule.
+The simple source is finite-dimensional and lies in the same universe as the ambient module. -/
+theorem exists_simple_submodule (M : GradedModuleCat.{v} 𝒜) [Module.Finite k M]
+    (hM : ¬IsZero M) :
+    ∃ (S : GradedModuleCat.{v} 𝒜) (i : S ⟶ M), Simple S ∧ Mono i := by
+  classical
+  induction hn : Module.finrank k M using Nat.strong_induction_on generalizing M with
+  | _ n ih =>
+    by_cases hs : Simple M
+    · exact ⟨M, 𝟙 M, hs, inferInstance⟩
+    obtain ⟨Y, i, hi, hi₀, hiiso⟩ := exists_mono_ne_zero_not_isIso_of_not_simple hM hs
+    have : Mono i := hi
+    have hinj := (mono_iff_injective i).1 hi
+    have : Module.Finite k Y := FiniteDimensional.of_injective (i.hom.restrictScalars k) hinj
+    have hY : ¬IsZero Y := fun h ↦ hi₀ (h.eq_of_src _ _)
+    have hdim : Module.finrank k Y < Module.finrank k M := by
+      refine lt_of_le_of_ne (LinearMap.finrank_le_finrank_of_injective
+        (f := i.hom.restrictScalars k) hinj) ?_
+      intro heq
+      exact hiiso ((isIso_iff_bijective i).2 ⟨hinj,
+        (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
+          (f := i.hom.restrictScalars k) heq).1 hinj⟩)
+    obtain ⟨S, j, hS, hj⟩ := ih _ (hn ▸ hdim) Y hY rfl
+    have : Mono j := hj
+    exact ⟨S, j ≫ i, hS, inferInstance⟩
 
 end TauCeti.GradedModuleCat
