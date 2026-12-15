@@ -112,6 +112,7 @@ theorem map_orientationAt_restrict (o : Orientation I M ι) (U : Opens M) (x : U
 
 /-- The tangent orientation of the restriction of `o` to `U` at `x` is the tangent orientation of
 `o` at `x`, both tangent spaces being read as `E`. -/
+@[simp]
 theorem orientationAt_restrict (o : Orientation I M ι) (U : Opens M) (x : U) :
     (o.restrict U).orientationAt x = o.orientationAt x := by
   rw [← map_orientationAt_restrict o U x]
@@ -160,7 +161,8 @@ theorem isOrientationPreservingAt_restrict_comp_subtype_val_iff (o : Orientation
     rw [ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.trans_apply,
       tangentSpaceOpenEquiv_symm_apply]
     exact (congrArg (· v) he).trans (mfderiv_comp_subtype_val_apply (x := x) v)
-  · simpa [_root_.Orientation.map_trans, ← map_orientationAt_restrict o U x] using hmap
+  · simpa [_root_.Orientation.map_trans, ← map_orientationAt_restrict o U x,
+      -orientationAt_restrict] using hmap
 
 /-- A map into an open subset `V` of a manifold preserves orientation at a point, for the
 restricted orientation of `V`, exactly when its composition with the inclusion of `V` does. -/
