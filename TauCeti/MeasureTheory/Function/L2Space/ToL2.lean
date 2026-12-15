@@ -33,7 +33,8 @@ its square integrability is proved, as in the closed span of a family of random 
 * `TauCeti.toL2_const`: on a finite measure space the class of a constant function is
   `MeasureTheory.Lp.const`.
 * `MeasureTheory.MemLp.inner_toL2`: the inner product of two classes is the integral of the
-  pointwise inner product.
+  pointwise inner product; `MeasureTheory.MemLp.inner_toL2_left`: the same for the inner product
+  of a class with an element of `Lp E 2 P`.
 -/
 
 public section
@@ -165,3 +166,17 @@ theorem toL2_coeFn (F : Lp E 2 P) : TauCeti.toL2 P (F : Ω → E) = F := by
   rw [(Lp.memLp F).toL2_eq_toLp, Lp.toLp_coeFn]
 
 end MeasureTheory.Lp
+
+namespace MeasureTheory.MemLp
+
+open TauCeti
+
+variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {E : Type*} [NormedAddCommGroup E]
+
+/-- The inner product of the class of a square-integrable function with an element of `L²` is the
+integral of their pointwise inner product. -/
+theorem inner_toL2_left {𝕜 : Type*} [RCLike 𝕜] [InnerProductSpace 𝕜 E] {f : Ω → E}
+    (hf : MemLp f 2 P) (y : Lp E 2 P) : ⟪toL2 P f, y⟫_𝕜 = ∫ ω, ⟪f ω, y ω⟫_𝕜 ∂P := by
+  simpa only [Lp.toL2_coeFn] using hf.inner_toL2 (𝕜 := 𝕜) (Lp.memLp y)
+
+end MeasureTheory.MemLp

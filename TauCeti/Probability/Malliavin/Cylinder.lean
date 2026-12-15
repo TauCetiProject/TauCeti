@@ -36,6 +36,8 @@ the class `C_p^∞` of Nualart. Its Malliavin derivative is the `H`-valued rando
 * `TauCeti.IsIsonormal.memLp_comp_wVec`: a function of polynomial growth of `wVec W h` has
   moments of every finite order; `TauCeti.IsIsonormal.integrable_fderiv_apply_wVec` applies it
   to the directional derivatives of `f`.
+* `TauCeti.IsIsonormal.memLp_comp_wVec_mul`, `TauCeti.IsIsonormal.memLp_cylinderGrad`: `F W h` and
+  the gradient `DF` of a smooth cylinder functional `F` have moments of every finite order.
 * `TauCeti.IsIsonormal.integral_mul_comp_wVec`: Gaussian integration by parts in coordinates,
   `E[W h f (W k₁, …, W kₙ)] = ∑ᵢ ⟪h, kᵢ⟫ E[∂ᵢ f (W k₁, …, W kₙ)]`.
 * `TauCeti.IsIsonormal.integral_inner_cylinderGrad_of_differentiable`: Gaussian integration by
@@ -246,6 +248,36 @@ theorem memLp_inner_cylinderGrad [Fintype ι] [DecidableEq ι] (hW : IsIsonormal
     {p : ℝ≥0∞} (hp : p ≠ ∞) : MemLp (fun ω ↦ ⟪cylinderGrad W k f ω, h⟫) p P := by
   simp only [inner_cylinderGrad_eq_fderiv]
   exact hW.memLp_comp_wVec_of_hasTemperateGrowth k (hf.fderiv_apply _) hp
+
+/-- For a smooth cylinder functional `G` and `h`, the product `G W h` has moments of every finite
+order. -/
+theorem memLp_comp_wVec_mul [Fintype ι] (hW : IsIsonormal W P) (l : ι → H)
+    {g : EuclideanSpace ℝ ι → ℝ} (hg : g.HasTemperateGrowth) (h : H) {p : ℝ≥0∞}
+    (hp : p ≠ ∞) : MemLp (fun ω ↦ g (wVec W l ω) * W h ω) p P := by
+  classical
+  let s : Option ι → H := fun o ↦ o.elim h l
+  let e : EuclideanSpace ℝ (Option ι) →L[ℝ] EuclideanSpace ℝ ι :=
+    (EuclideanSpace.equiv ι ℝ).symm.toContinuousLinearMap.comp
+      ((ContinuousLinearMap.pi fun i ↦ ContinuousLinearMap.proj (some i)).comp
+        (EuclideanSpace.equiv (Option ι) ℝ).toContinuousLinearMap)
+  let π : EuclideanSpace ℝ (Option ι) →L[ℝ] ℝ :=
+    (ContinuousLinearMap.proj none).comp (EuclideanSpace.equiv (Option ι) ℝ).toContinuousLinearMap
+  have hq : (fun x ↦ g (e x) * π x).HasTemperateGrowth :=
+    (hg.comp e.hasTemperateGrowth).mul π.hasTemperateGrowth
+  have he (ω : Ω) : e (wVec W s ω) = wVec W l ω := by
+    ext i; simp [e, s, wVec_apply]
+  have hπ (ω : Ω) : π (wVec W s ω) = W h ω := by
+    simp [π, s, wVec_apply]
+  simpa only [he, hπ] using hW.memLp_comp_wVec_of_hasTemperateGrowth s hq hp
+
+/-- The gradient of a smooth cylinder functional has moments of every finite order. -/
+theorem memLp_cylinderGrad [Fintype ι] [DecidableEq ι] (hW : IsIsonormal W P)
+    (k : ι → H) {f : EuclideanSpace ℝ ι → ℝ} (hf : f.HasTemperateGrowth) {p : ℝ≥0∞}
+    (hp : p ≠ ∞) : MemLp (cylinderGrad W k f) p P := by
+  rw [funext (cylinderGrad_def W k f)]
+  exact memLp_finsetSum _ fun i _ ↦ hW.memLp_comp_wVec_of_hasTemperateGrowth k
+    (f := fun y ↦ fderiv ℝ f y (EuclideanSpace.single i 1) • k i)
+    ((hf.fderiv_apply _).smul (Function.HasTemperateGrowth.const (k i))) hp
 
 /-- **Product integration by parts.** For smooth cylinder functionals `F` and `G` of an isonormal
 process `W`, with profiles of temperate growth, `E[G ⟪DF, h⟫] = E[-F ⟪DG, h⟫ + FG W h]`.
