@@ -114,8 +114,9 @@ def polynomialsDegLE (m : ℕ) : Submodule ℝ (EuclideanSpace ℝ ι → ℝ) :
 
 /-- The polynomial function space is the image of formal bounded-degree polynomials. -/
 theorem polynomialsDegLE_def (m : ℕ) :
-    polynomialsDegLE ι m = (restrictTotalDegree ι ℝ m).map (polynomialEvalₗ ι) :=
-  (rfl)
+    polynomialsDegLE ι m = (restrictTotalDegree ι ℝ m).map (polynomialEvalₗ ι) := by
+  rw [polynomialsDegLE, polynomialsDegLEOn_def]
+  rfl
 
 /-- Membership is precisely representability by a polynomial of bounded total degree. -/
 theorem mem_polynomialsDegLE_iff {m : ℕ} {f : EuclideanSpace ℝ ι → ℝ} :
@@ -142,7 +143,8 @@ theorem polynomialsDegLE_mono : Monotone (polynomialsDegLE ι) :=
 equivalent. -/
 def restrictTotalDegreeEquivPolynomialsDegLE (m : ℕ) :
     restrictTotalDegree ι ℝ m ≃ₗ[ℝ] polynomialsDegLE ι m :=
-  Submodule.equivMapOfInjective (polynomialEvalₗ ι) (polynomialEvalₗ_injective ι) _
+  (Submodule.equivMapOfInjective (polynomialEvalₗ ι) (polynomialEvalₗ_injective ι) _).trans
+    (LinearEquiv.ofEq _ _ (polynomialsDegLE_def ι m).symm)
 
 @[simp]
 theorem coe_restrictTotalDegreeEquivPolynomialsDegLE (m : ℕ) (p : restrictTotalDegree ι ℝ m) :
@@ -153,8 +155,8 @@ theorem coe_restrictTotalDegreeEquivPolynomialsDegLE (m : ℕ) (p : restrictTota
 @[simp]
 theorem polynomialEvalₗ_restrictTotalDegreeEquivPolynomialsDegLE_symm (m : ℕ)
     (f : polynomialsDegLE ι m) :
-    polynomialEvalₗ ι ((restrictTotalDegreeEquivPolynomialsDegLE ι m).symm f) = f :=
-  Submodule.map_equivMapOfInjective_symm_apply _ _ _ _
+    polynomialEvalₗ ι ((restrictTotalDegreeEquivPolynomialsDegLE ι m).symm f) = f := by
+  rw [← coe_restrictTotalDegreeEquivPolynomialsDegLE, LinearEquiv.apply_symm_apply]
 
 @[simp]
 theorem polynomialEvalₗ_C (c : ℝ) :
@@ -289,8 +291,9 @@ theorem pow_mem_polynomialsDegLE {m : ℕ} {f : EuclideanSpace ℝ ι → ℝ}
 end Operations
 
 /-- Bounded-degree polynomial functions form a finite-dimensional space. -/
-instance [Finite ι] (m : ℕ) : FiniteDimensional ℝ (polynomialsDegLE ι m) :=
-  inferInstanceAs (Module.Finite ℝ ((restrictTotalDegree ι ℝ m).map (polynomialEvalₗ ι)))
+instance [Finite ι] (m : ℕ) : FiniteDimensional ℝ (polynomialsDegLE ι m) := by
+  rw [polynomialsDegLE_def]
+  infer_instance
 
 /-- The dimension of polynomial functions of total degree at most `m` is the number of
 monomials of that degree or less. -/

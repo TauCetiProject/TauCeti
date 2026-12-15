@@ -63,6 +63,9 @@ is used anywhere.
   principal coefficients where `∇u` does not vanish.
 * `TauCeti.PDE.energyFormH1_eq_of_ae_jetField_eq`: the energy form only sees its second argument
   through its jet where the coefficients do not all vanish.
+* `TauCeti.PDE.energyFormH1_smul_coefficients_eq_of_eq`: multiplying the coefficients `a, b, c`
+  and the data `f, G` of the weak equation for `energyFormH1 a b c` with right-hand side
+  `f - div G` by a scalar preserves its weak solutions.
 * `TauCeti.PDE.aestronglyMeasurable_energyFormH1`: for coefficients jointly measurable in a
   parameter and in space, the energy form is a.e. strongly measurable in the parameter.
 * `TauCeti.PDE.energyFormH1_zero_zero_eq_setIntegral`,
@@ -514,6 +517,23 @@ theorem energyFormH1_smul_coefficients (a : EuclideanSpace ℝ ι → Matrix ι 
     (u v : W1p mu Omega 2) :
     energyFormH1 (r • a) (r • b) (r • c) u v = r * energyFormH1 a b c u v :=
   energyFormIntegral_smul _ _ _ _ _ _ r
+
+open scoped Gradient in
+/-- Multiplying the coefficients `a`, `b`, `c` and the data `f`, `G` of the weak equation for the
+energy form `energyFormH1 a b c` with right-hand side `f - div G` by the same scalar `t` preserves
+its weak solutions. -/
+theorem energyFormH1_smul_coefficients_eq_of_eq {u : W1p mu Omega 2}
+    {b G : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {c f : EuclideanSpace ℝ ι → ℝ}
+    {φ : 𝓓(Omega, ℝ)} (t : ℝ)
+    (hu : energyFormH1 a b c u (W1p.ofTestFunctionₗ mu Omega 2 φ) =
+      (∫ x in Omega, ⟪G x, ∇ (φ : EuclideanSpace ℝ ι → ℝ) x⟫_ℝ ∂mu) +
+        ∫ x in Omega, f x * φ x ∂mu) :
+    energyFormH1 (t • a) (t • b) (t • c) u (W1p.ofTestFunctionₗ mu Omega 2 φ) =
+      (∫ x in Omega, ⟪(t • G) x, ∇ (φ : EuclideanSpace ℝ ι → ℝ) x⟫_ℝ ∂mu) +
+        ∫ x in Omega, (t • f) x * φ x ∂mu := by
+  rw [energyFormH1_smul_coefficients, hu]
+  simp only [Pi.smul_apply, smul_eq_mul, real_inner_smul_left, mul_assoc, integral_const_mul,
+    mul_add]
 
 /-- **Measurability of the energy form in a parameter.** If the coefficients of a divergence-form
 operator depend on a parameter `t` and are jointly a.e. strongly measurable in `(t, x)`, then for

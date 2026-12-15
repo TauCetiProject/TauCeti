@@ -12,7 +12,8 @@ public import Mathlib.LinearAlgebra.Determinant
 
 Restrict an endomorphism to a submodule and project the result back to the submodule.
 Right composition by an endomorphism that preserves the submodule multiplies this
-determinant by the determinant of the restriction.
+determinant by the determinant of the restriction. The same formula holds for left
+composition if the endomorphism also commutes with the projection.
 -/
 
 public section
@@ -30,6 +31,8 @@ theorem blockDet_def (A : Module.End 𝕜 E) :
     π.blockDet A = LinearMap.det (π.comp (A.comp D.subtype)) := (rfl)
 
 include hπ in
+/-- For a retraction onto `D` and an endomorphism that preserves `D`, the block
+determinant is the determinant of the restriction to `D`. -/
 theorem blockDet_restrict {A : Module.End 𝕜 E} (ha : ∀ v ∈ D, A v ∈ D) :
     π.blockDet A = LinearMap.det (A.restrict ha) := by
   have h := LinearMap.subtype_comp_restrict ha
@@ -40,6 +43,8 @@ include hπ in
 @[simp] theorem blockDet_one : π.blockDet 1 = 1 := by
   rw [blockDet_def, Module.End.one_eq_id, LinearMap.id_comp, hπ, LinearMap.det_id]
 
+/-- Right composition by `B` that preserves `D` multiplies the block determinant by
+`det (B.restrict hb)`. -/
 theorem blockDet_comp (A : Module.End 𝕜 E) {B : Module.End 𝕜 E} (hb : ∀ v ∈ D, B v ∈ D) :
     π.blockDet (A.comp B) = LinearMap.det (B.restrict hb) * π.blockDet A := by
   have h := LinearMap.subtype_comp_restrict hb
@@ -47,6 +52,8 @@ theorem blockDet_comp (A : Module.End 𝕜 E) {B : Module.End 𝕜 E} (hb : ∀ 
   rw [mul_comm, blockDet_def, blockDet_def, ← LinearMap.det_comp]
   simp only [LinearMap.comp_assoc, h]
 
+/-- Left composition by `A` that preserves `D` and commutes with `π` multiplies the
+block determinant by `det (A.restrict ha)`. -/
 theorem blockDet_comp_left {A : Module.End 𝕜 E} (ha : ∀ v ∈ D, A v ∈ D)
     (h : ∀ v, π (A v) = A.restrict ha (π v)) (B : Module.End 𝕜 E) :
     π.blockDet (A.comp B) = LinearMap.det (A.restrict ha) * π.blockDet B := by

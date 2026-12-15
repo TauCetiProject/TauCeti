@@ -152,24 +152,15 @@ end Submodule
 
 end LinearIndependent
 
-/-- In a finite-dimensional space, extract an indexed basis from a spanning family
+/-- In a vector space, extract an indexed basis from a spanning family
 while retaining any prescribed linearly independent subset of its indices. -/
 theorem LinearIndepOn.exists_basis_of_span_range_eq_top {ι K V : Type*} [DivisionRing K]
-    [AddCommGroup V] [Module K V] [Module.Finite K V] {v : ι → V} {s : Set ι}
+    [AddCommGroup V] [Module K V] {v : ι → V} {s : Set ι}
     (hi : LinearIndepOn K v s) (hv : Submodule.span K (Set.range v) = ⊤) :
-    ∃ (d : ℕ) (x : Fin d → ι) (b : Module.Basis (Fin d) K V),
-      s ⊆ Set.range x ∧ ∀ i, v (x i) = b i := by
+    ∃ (t : Set ι) (b : Module.Basis t K V), s ⊆ t ∧ ∀ i : t, v i = b i := by
   classical
-  let S := hi.extend (Set.subset_univ s)
-  let b : Module.Basis S K V :=
+  let t := hi.extend (Set.subset_univ s)
+  let b : Module.Basis t K V :=
     Module.Basis.mk (hi.linearIndepOn_extend (Set.subset_univ s)).linearIndependent_restrict
       (by rw [Set.range_domRestrict, hi.span_image_extend_eq_span_image, Set.image_univ, hv])
-  have : Finite S := b.linearIndependent.finite
-  let _ := Fintype.ofFinite S
-  let e := Fintype.equivFin S
-  refine ⟨_, fun i ↦ (e.symm i).val, b.reindex e, ?_, ?_⟩
-  · intro i hi'
-    refine ⟨e ⟨i, hi.subset_extend (Set.subset_univ s) hi'⟩, ?_⟩
-    exact congrArg Subtype.val (e.symm_apply_apply ⟨i, hi.subset_extend (Set.subset_univ s) hi'⟩)
-  · intro i
-    simp [b, Module.Basis.reindex_apply]
+  exact ⟨t, b, hi.subset_extend (Set.subset_univ s), fun i ↦ by simp [b]⟩

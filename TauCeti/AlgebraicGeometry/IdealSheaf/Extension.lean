@@ -134,6 +134,16 @@ lemma comapSubschemeIso_hom_subschemeι (h : (J.support : Set Y) ⊆ Set.range j
   simp only [comapSubschemeIso, Iso.trans_hom, asIso_hom, Category.assoc, ← pullback.condition,
     comapIso_hom_fst_assoc]
 
+/-- The map from the inverse image of a closed subscheme along an open immersion is an
+isomorphism when the open immersion contains its support. -/
+lemma isIso_subschemeMap_of_comap_eq {I : X.IdealSheafData} (hcomap : J.comap j = I)
+    (h : (J.support : Set Y) ⊆ Set.range j) :
+    IsIso (subschemeMap I J j (le_map_iff_comap_le.mpr hcomap.le)) := by
+  subst I
+  rw [← comapIso_hom_snd J j]
+  have := J.isIso_pullback_snd_of_support_subset_range j h
+  infer_instance
+
 /-- Restricting to an open containing the support and then extending recovers the original
 ideal sheaf. -/
 lemma map_comap_of_support_subset_range (h : (J.support : Set Y) ⊆ Set.range j) :

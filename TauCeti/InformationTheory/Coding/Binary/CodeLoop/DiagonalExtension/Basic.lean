@@ -46,6 +46,15 @@ quotient: for `x` above `d` and `y` above `e`,
 * `(x, δ) ^ 2 = x_{±1}` with sign `(-1) ^ (|d| / 4 + δ(d))`,
 * `(x, δ)` and `(y, ε)` commute up to the sign `(-1) ^ (δ(e) + ε(d) + |d ∩ e| / 2)`.
 
+The standard automorphisms of the loop (`TauCeti.BinaryCode.CodeLoop.standardAut`), the
+automorphisms above a coordinate permutation preserving the code, act on the group: an
+automorphism `f` above the permutation `e` carries `x_d` to `x_{f d}` and `x_δ` to
+`x_{δ ∘ e⁻¹}`. The diagonal automorphism of a linear form `δ` acts as conjugation by `x_δ`, and
+when the coordinate permutations preserving the code act faithfully on the codewords, the
+diagonal automorphisms are the only standard automorphisms acting by inner automorphisms. For the
+Parker loop this is the action on `Q_x` of the group `2 ^ 12 . M₂₄` of its standard
+automorphisms.
+
 ## Main definitions
 
 * `TauCeti.BinaryCode.CodeLoop.DiagonalExtension`: the group on `CodeLoop θ × C*` above.
@@ -63,6 +72,10 @@ The following are in the namespace `TauCeti.BinaryCode.CodeLoop.DiagonalExtensio
 * `mem_center_iff`, `center_eq_zpowers`, `natCard_center`: the centre consists of the two signs.
 * `natCard`: the group has `2 * |C| ^ 2` elements.
 * `isExtraspecial`: the group is extraspecial when the code is not zero.
+* `instMulDistribMulActionStandardAut`, `smul_ofLoop`, `smul_ofForm`: the standard automorphisms
+  of the loop act on the group by group automorphisms.
+* `diagonalStandardAut_smul`, `exists_forall_smul_eq_mul_mul_inv_iff`: the standard automorphisms
+  acting by inner automorphisms are the diagonal automorphisms.
 
 ## References
 
@@ -367,6 +380,106 @@ theorem isExtraspecial (θ : LoopFactorSet C) (hC : C ≠ ⊥) :
     obtain ⟨d, hd, hd0⟩ := (Submodule.ne_bot_iff C).mp hC
     have hmem : ofLoop (⟨0, d, hd⟩ : CodeLoop θ) ∈ center (DiagonalExtension θ) := h ▸ mem_top _
     exact hd0 (congrArg Subtype.val (mem_center_iff.mp hmem).1)
+
+/-! ### The action of the standard automorphisms -/
+
+/-- The standard automorphisms of a code loop act on its diagonal extension: the pair of an
+automorphism `f` of the loop and the coordinate permutation `e` below it carries `(x, δ)` to
+`(f x, δ ∘ e⁻¹)`. -/
+instance instSMulStandardAut : SMul (standardAut θ) (DiagonalExtension θ) where
+  smul p x := ⟨p.val.1 x.loop, x.form ∘ₗ DistribSMul.toLinearMap (ZMod 2) C p.val.2⁻¹⟩
+
+/-- A standard automorphism acts on the loop component of an element of the diagonal extension by
+its automorphism of the loop. -/
+@[simp]
+theorem smul_loop (p : standardAut θ) (x : DiagonalExtension θ) :
+    (p • x).loop = p.val.1 x.loop := rfl
+
+/-- A standard automorphism above the coordinate permutation `e` acts on the linear form of an
+element of the diagonal extension by composition with `e⁻¹`. -/
+@[simp]
+theorem smul_form (p : standardAut θ) (x : DiagonalExtension θ) :
+    (p • x).form = x.form ∘ₗ DistribSMul.toLinearMap (ZMod 2) C p.val.2⁻¹ := rfl
+
+/-- **The standard automorphisms of a code loop act on its diagonal extension by group
+automorphisms.** A standard automorphism `f` above the coordinate permutation `e` carries the
+element `x_d` to `x_{f d}` and the element `x_δ` to `x_{δ ∘ e⁻¹}`; this respects Conway's
+relations because `f` fixes the signs and the associator form is invariant under `e`. For the
+Parker loop these are the automorphisms of Conway's group `Q_x` induced by the group
+`2 ^ 12 . M₂₄` of standard automorphisms. -/
+instance instMulDistribMulActionStandardAut :
+    MulDistribMulAction (standardAut θ) (DiagonalExtension θ) where
+  one_smul x := by
+    ext : 1
+    · simp
+    · ext c
+      simp
+  mul_smul p q x := by
+    ext : 1
+    · simp
+    · ext c
+      simp [mul_smul]
+  smul_mul p x y := by
+    ext : 1
+    · simp [-CodeLoop.diagonalAut_apply, CodeLoop.diagonalAut_apply_eq_ofSign_mul]
+    · ext c
+      simp [-associatorForm_apply, associatorForm_smul_smul_apply]
+  smul_one p := by ext : 1 <;> simp
+
+/-- A standard automorphism `f` of a code loop carries the element `x_d` of the diagonal
+extension to `x_{f d}`. -/
+@[simp]
+theorem smul_ofLoop (p : standardAut θ) (x : CodeLoop θ) : p • ofLoop x = ofLoop (p.val.1 x) := by
+  ext : 1
+  · simp
+  · ext c
+    simp
+
+/-- A standard automorphism of a code loop above the coordinate permutation `e` carries the
+element `x_δ` of the diagonal extension to `x_{δ ∘ e⁻¹}`. -/
+@[simp]
+theorem smul_ofForm (p : standardAut θ) (χ : Multiplicative (Module.Dual (ZMod 2) C)) :
+    p • ofForm θ χ =
+      ofForm θ (.ofAdd (χ.toAdd ∘ₗ DistribSMul.toLinearMap (ZMod 2) C p.val.2⁻¹)) := by
+  ext : 1
+  · simp
+  · ext c
+    simp
+
+/-- **The diagonal automorphisms act on the diagonal extension by inner automorphisms**: the
+diagonal automorphism of a linear form `δ` acts as conjugation by the element `x_δ`. -/
+theorem diagonalStandardAut_smul (χ : Multiplicative (Module.Dual (ZMod 2) C))
+    (x : DiagonalExtension θ) :
+    diagonalStandardAut θ χ • x = ofForm θ χ * x * (ofForm θ χ)⁻¹ := by
+  have h2 : ∀ a b : ZMod 2, a + b + a = b := by decide
+  ext : 1
+  · ext : 1 <;> simp
+  · ext c
+    simp [h2]
+
+/-- When the coordinate permutations preserving a code act faithfully on its codewords, the
+standard automorphisms of a code loop act faithfully on its diagonal extension. -/
+instance instFaithfulSMulStandardAut [FaithfulSMul (permutationAut C) C] :
+    FaithfulSMul (standardAut θ) (DiagonalExtension θ) where
+  eq_of_smul_eq_smul {p q} h := standardAutToMulAut_injective <| MulEquiv.ext fun x ↦ by
+    simpa using congrArg loop (h (ofLoop x))
+
+/-- **The standard automorphisms acting on the diagonal extension by inner automorphisms are the
+diagonal automorphisms**, when the coordinate permutations preserving the code act faithfully on
+its codewords: conjugation in the diagonal extension does not move the codeword below an
+element. -/
+theorem exists_forall_smul_eq_mul_mul_inv_iff [FaithfulSMul (permutationAut C) C]
+    {p : standardAut θ} :
+    (∃ y : DiagonalExtension θ, ∀ x, p • x = y * x * y⁻¹) ↔
+      p ∈ (diagonalStandardAut θ).range := by
+  refine ⟨fun ⟨y, hy⟩ ↦ ?_, ?_⟩
+  · rw [range_diagonalStandardAut, MonoidHom.mem_ker, standardAutToPermutationAut_apply]
+    refine FaithfulSMul.eq_of_smul_eq_smul fun d : C ↦ ?_
+    have h : p.val.2 • d = y.loop.word + d + y.loop.word := by
+      simpa using congrArg (fun z ↦ z.loop.word) (hy (ofLoop ⟨0, d⟩))
+    rw [h, one_smul, add_right_comm, ZModModule.add_self, zero_add]
+  · rintro ⟨χ, rfl⟩
+    exact ⟨ofForm θ χ, diagonalStandardAut_smul χ⟩
 
 end DiagonalExtension
 

@@ -14,6 +14,7 @@ public import TauCeti.Analysis.Calculus.DifferentialForm.TwistedDifferential
 public import TauCeti.LinearAlgebra.Complex.LinearPart
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.MeasureTheory.Integral.CircleIntegral
 import Mathlib.Analysis.Analytic.IsolatedZeros
 import Mathlib.Analysis.SpecialFunctions.NonIntegrable
@@ -77,7 +78,9 @@ Given an almost complex structure `J`, the cutoff phase form also has a modulus 
 
 (`cutoffPhaseForm_eq_twistedDifferential_add`). The primitive with `H(1) = 0` is
 `TauCeti.SeibergWitten.modulusPotential χ` when `χ` is continuous and vanishes near `0`
-(`hasDerivAt_modulusPotential`). If `χ` vanishes on `[0, c)` and `|χ| ≤ 1`, then
+(`hasDerivAt_modulusPotential`); it is `Cⁿ⁺¹` for a `Cⁿ` cutoff
+(`contDiff_modulusPotential_of_contDiff`), and it is `log s` above a threshold `c < 1` beyond which
+`χ = 1` (`modulusPotential_eq_log`). If `χ` vanishes on `[0, c)` and `|χ| ≤ 1`, then
 `|H(s)| ≤ |s - 1| / c` and `‖E‖ ≤ (2 / √c) ‖∂bar_a α‖` pointwise
 (`abs_modulusPotential_le`, `norm_cutoffDBarForm_le`). Since `Θ - i F_a = d(χ(s) τ)`, its pairing
 with a test form `ζ` is the pairing of `χ(s) τ = d^c_J H(s) + E` with `dζ`; after an integration
@@ -706,14 +709,34 @@ theorem hasDerivAt_modulusPotential (hχ : Continuous χ) (hχ₀ : χ =ᶠ[𝓝
   intervalIntegral.integral_hasDerivAt_right (hcont.intervalIntegrable _ _)
     hcont.aestronglyMeasurable.stronglyMeasurableAtFilter hcont.continuousAt
 
+/-- The modulus potential of a `Cⁿ` cutoff vanishing near `0` is `Cⁿ⁺¹`, since its derivative
+`χ(s) / s` is `Cⁿ`. -/
+theorem contDiff_modulusPotential_of_contDiff {n : ℕ∞} (hχ : ContDiff ℝ n χ)
+    (hχ₀ : χ =ᶠ[𝓝 0] 0) : ContDiff ℝ (n + 1) (modulusPotential χ) := by
+  have hH := hasDerivAt_modulusPotential hχ.continuous hχ₀
+  -- `χ(s) / s` vanishes near `0` and is a quotient by a nonvanishing function elsewhere.
+  have hq : ContDiff ℝ n fun t ↦ χ t / t := by
+    refine contDiff_iff_contDiffAt.2 fun t ↦ ?_
+    rcases eq_or_ne t 0 with rfl | ht
+    · exact (contDiffAt_const (c := (0 : ℝ))).congr_of_eventuallyEq
+        (hχ₀.mono fun s hs ↦ by simp [hs.trans (Pi.zero_apply s)])
+    · exact hχ.contDiffAt.div contDiffAt_id ht
+  refine contDiff_succ_iff_deriv.2 ⟨fun t ↦ (hH t).differentiableAt, by simp, ?_⟩
+  rwa [show deriv (modulusPotential χ) = fun t ↦ χ t / t from funext fun t ↦ (hH t).deriv]
+
 /-- The modulus potential of a continuous cutoff vanishing near `0` is `C¹`. -/
 theorem contDiff_modulusPotential (hχ : Continuous χ) (hχ₀ : χ =ᶠ[𝓝 0] 0) :
     ContDiff ℝ 1 (modulusPotential χ) := by
-  refine contDiff_one_iff_deriv.2
-    ⟨fun t ↦ (hasDerivAt_modulusPotential hχ hχ₀ t).differentiableAt, ?_⟩
-  rw [show deriv (modulusPotential χ) = fun t ↦ χ t / t from
-    funext fun t ↦ (hasDerivAt_modulusPotential hχ hχ₀ t).deriv]
-  exact hχ.div_id_of_eventuallyEq_zero hχ₀
+  simpa using contDiff_modulusPotential_of_contDiff (n := 0) (contDiff_zero.2 hχ) hχ₀
+
+/-- **The modulus potential above the threshold.** If `c < 1` and `χ = 1` on `(c, ∞)`, then
+`H(s) = log s` for every `s > max c 0`. -/
+theorem modulusPotential_eq_log {c s : ℝ} (hc : c < 1) (hχ : EqOn χ 1 (Ioi c)) (hs : c < s)
+    (hs₀ : 0 < s) : modulusPotential χ s = Real.log s := by
+  -- Every point between `1` and `s` lies above `c`, where `χ = 1`.
+  have h₁ (t : ℝ) (ht : t ∈ uIcc 1 s) : c < t := (lt_min hc hs).trans_le ht.1
+  rw [modulusPotential, intervalIntegral.integral_congr (g := fun t ↦ t⁻¹) fun t ht ↦ by
+    simp [hχ (h₁ t ht)], _root_.integral_inv_of_pos one_pos hs₀, div_one]
 
 /-- The modulus potential is constant near `0`, for a cutoff vanishing near `0`. -/
 theorem modulusPotential_eventuallyEq (hχ₀ : χ =ᶠ[𝓝 0] 0) :

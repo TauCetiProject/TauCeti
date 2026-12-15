@@ -20,7 +20,7 @@ public section
 
 open Module
 
-namespace TauCeti.BoundedPolynomial
+namespace TauCeti.IsPolynomialDegLE
 
 variable {E G I 𝕜 : Type*} [CommRing 𝕜] [AddCommGroup E] [Module 𝕜 E]
 
@@ -28,19 +28,19 @@ variable {E G I 𝕜 : Type*} [CommRing 𝕜] [AddCommGroup E] [Module 𝕜 E]
 by at most the rank of `D` when taking the determinant. -/
 theorem blockDet {D : Submodule 𝕜 E} (π : E →ₗ[𝕜] D)
     {c : G → I → 𝕜} {d : ℕ} {A : G → Module.End 𝕜 E}
-    (h : ∀ (v : E) (l : E →ₗ[𝕜] 𝕜), BoundedPolynomial c d (fun g ↦ l (A g v))) :
-    BoundedPolynomial c (finrank 𝕜 D * d) (fun g ↦ π.blockDet (A g)) := by
+    (h : ∀ v ∈ D, ∀ l : D →ₗ[𝕜] 𝕜, IsPolynomialDegLE c d (fun g ↦ l (π (A g v)))) :
+    IsPolynomialDegLE c (finrank 𝕜 D * d) (fun g ↦ π.blockDet (A g)) := by
   classical
   cases subsingleton_or_nontrivial 𝕜
-  · exact boundedPolynomial_iff.mpr ⟨0, by simp, fun _ ↦ Subsingleton.elim _ _⟩
+  · exact isPolynomialDegLE_iff.mpr ⟨0, by simp, fun _ ↦ Subsingleton.elim _ _⟩
   by_cases hb : ∃ s : Finset D, Nonempty (Basis s 𝕜 D)
   · obtain ⟨s, ⟨b⟩⟩ := hb
     simp only [LinearMap.blockDet_def, ← LinearMap.det_toMatrix b, finrank_eq_card_basis b]
     apply det
     intro i j
     simp only [LinearMap.toMatrix_apply]
-    exact h (b j).val ((b.coord i).comp π)
+    exact h _ (b j).property (b.coord i)
   · simp only [LinearMap.blockDet_def, LinearMap.coe_det, dite_eq_right hb]
     exact (const 1).mono (Nat.zero_le _)
 
-end TauCeti.BoundedPolynomial
+end TauCeti.IsPolynomialDegLE
