@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.DedekindDomain.AdicValuation.RamificationIndex
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 import TauCeti.NumberTheory.NumberField.Ideal.Norm
 import TauCeti.NumberTheory.Padics.HeightOneSpectrum
+import TauCeti.NumberTheory.RamificationInertia.NumberField
 
 /-!
 # Completions at a special inert prime
@@ -126,12 +127,9 @@ theorem finrank_adicCompletion_of_isPrime_map {K F : Type*} [Field K]
     finrank (v.adicCompletion K) (w.adicCompletion F) = finrank K F := by
   have : Finite (𝓞 K ⧸ v.asIdeal) := Ring.HasFiniteQuotients.finiteQuotient v.ne_bot
   have : Finite (𝓞 F ⧸ w.asIdeal) := Ring.HasFiniteQuotients.finiteQuotient w.ne_bot
-  have h := Ideal.absNorm_pow_inertiaDeg v.asIdeal w.asIdeal
-  rw [v.asIdeal_eq_map_of_isPrime_map w, Ideal.absNorm_algebraMap_ringOfIntegers] at h
   rw [finrank_adicCompletion v w, v.ramificationIdx_eq_one_of_isPrime_map w, one_mul,
     v.asIdeal_eq_map_of_isPrime_map w]
-  exact Nat.pow_right_injective (Nat.one_lt_iff_ne_zero_and_ne_one.2
-    ⟨(Ideal.absNorm_ne_zero_iff _).2 ‹_›, Ideal.absNorm_eq_one_iff.not.2 v.isPrime.ne_top⟩) h
+  exact Ideal.inertiaDeg_map_of_isPrime_map v.asIdeal
 
 /-- **An inert prime is locally unramified.** For an extension `B / R` of Dedekind domains with
 fraction fields `L / K` and a height-one prime `v` of `R` that stays prime in `B`, with `w` the
