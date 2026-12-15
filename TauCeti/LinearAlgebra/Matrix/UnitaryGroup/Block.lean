@@ -60,6 +60,8 @@ conjugates `diag(1, 0)` to `diag(vv⋆, 1 - v⋆v)`
 * `Matrix.fromBlocks_zero_zero_mem_unitary_iff`,
   `Matrix.reindex_fromBlocks_zero_zero_mem_unitary_iff`: `diag(A, B)`, possibly reindexed,
   is unitary exactly when both `A` and `B` are.
+* `Matrix.blockDiagonal_mem_unitary_iff`: the block-diagonal matrix of a family of square blocks
+  is unitary exactly when every block is.
 * `IsStarPartialIsometry.fromBlocks_mem_unitary`,
   `IsStarPartialIsometry.fromBlocks_mul_fromBlocks_mul_star`: the unitary dilation
   `[[v, 1 - vv⋆], [1 - v⋆v, v⋆]]` of a partial isometry `v` conjugates `diag(1, 0)` to
@@ -81,6 +83,23 @@ open Fin
 namespace Matrix
 
 section Unitary
+
+section Semiring
+
+variable {α : Type*} [Semiring α] [StarRing α]
+
+/-- The block-diagonal matrix `diag(M k)` of a family of square blocks is unitary exactly when
+every block `M k` is unitary. -/
+@[simp]
+theorem blockDiagonal_mem_unitary_iff {m o : Type*} [Fintype m] [DecidableEq m] [Fintype o]
+    [DecidableEq o] {M : o → Matrix m m α} :
+    blockDiagonal M ∈ unitary (Matrix (m × o) (m × o) α) ↔
+      ∀ k, M k ∈ unitary (Matrix m m α) := by
+  simp only [Unitary.mem_iff, star_eq_conjTranspose, blockDiagonal_conjTranspose,
+    ← blockDiagonal_mul, ← blockDiagonal_one, blockDiagonal_inj, funext_iff, Pi.one_apply,
+    forall_and]
+
+end Semiring
 
 section Ring
 
