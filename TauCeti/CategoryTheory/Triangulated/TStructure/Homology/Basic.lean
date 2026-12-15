@@ -134,27 +134,32 @@ lemma isZero_homologyZero_obj_iff (X : C) :
   exact ⟨t.heart.ι.map_isZero,
     IsZero.of_full_of_faithful_of_isZero t.heart.ι _⟩
 
-/-- Restricted to the heart, zeroth cohomology is naturally the identity. -/
+/-- Restricted to the heart, zeroth cohomology is naturally the identity: on an object `X` of
+the heart, it is `τ_{≥0}` of the invertible truncation map `τ_{≤0} X ⟶ X`, followed by the inverse
+of the invertible truncation map `X ⟶ τ_{≥0} X`. -/
 noncomputable def heartιCompHomologyZeroIso :
-    t.heart.ι ⋙ t.homologyZero ≅ 𝟭 t.heart.FullSubcategory := by
-  have : IsIso (Functor.whiskerLeft t.heart.ι (t.truncLEι 0)) := by
-    apply (NatTrans.isIso_iff_isIso_app _).mpr
-    intro X
+    t.heart.ι ⋙ t.homologyZero ≅ 𝟭 t.heart.FullSubcategory :=
+  NatIso.ofComponents (fun X ↦
     have := ((t.mem_heart_iff X.obj).1 X.property).1
-    exact inferInstanceAs (IsIso ((t.truncLEι 0).app X.obj))
-  have : IsIso (Functor.whiskerLeft t.heart.ι (t.truncGEπ 0)) := by
-    apply (NatTrans.isIso_iff_isIso_app _).mpr
-    intro X
     have := ((t.mem_heart_iff X.obj).1 X.property).2
-    exact inferInstanceAs (IsIso ((t.truncGEπ 0).app X.obj))
-  let eLE : t.heart.ι ⋙ t.truncLE 0 ≅ t.heart.ι :=
-    asIso (Functor.whiskerLeft t.heart.ι (t.truncLEι 0)) ≪≫ t.heart.ι.rightUnitor
-  let eGE : t.heart.ι ⋙ t.truncGE 0 ≅ t.heart.ι :=
-    (asIso (Functor.whiskerLeft t.heart.ι (t.truncGEπ 0))).symm ≪≫ t.heart.ι.rightUnitor
-  exact (t.heart.fullyFaithfulι.whiskeringRight _).preimageIso
-    (Functor.associator _ _ _ ≪≫ Functor.isoWhiskerLeft t.heart.ι
-      t.homologyZeroCompHeartιIso ≪≫ (Functor.associator _ _ _).symm ≪≫
-      Functor.isoWhiskerRight eLE (t.truncGE 0) ≪≫ eGE ≪≫ t.heart.ι.leftUnitor.symm)
+    ObjectProperty.isoMk _ (eqToIso (t.homologyZero_obj_obj X.obj) ≪≫
+      (t.truncGE 0).mapIso (asIso ((t.truncLEι 0).app X.obj)) ≪≫
+      (asIso ((t.truncGEπ 0).app X.obj)).symm))
+    fun {X Y} f ↦ ObjectProperty.hom_ext _ (by
+      have := ((t.mem_heart_iff X.obj).1 X.property).2
+      have := ((t.mem_heart_iff Y.obj).1 Y.property).2
+      simp only [Functor.comp_map, ObjectProperty.ι_map, Functor.id_map, ObjectProperty.isoMk_hom,
+        ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.homMk_hom, Iso.trans_hom,
+        eqToIso.hom, Functor.mapIso_hom, asIso_hom, Iso.symm_hom, asIso_inv, homologyZero_map_hom,
+        Category.assoc, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
+      have e₁ : (t.truncLE 0).map f.hom ≫ (t.truncLEι 0).app Y.obj =
+          (t.truncLEι 0).app X.obj ≫ f.hom :=
+        (t.truncLEι 0).naturality f.hom
+      have e₂ : (t.truncGE 0).map f.hom ≫ inv ((t.truncGEπ 0).app Y.obj) =
+          inv ((t.truncGEπ 0).app X.obj) ≫ f.hom := by
+        rw [IsIso.eq_inv_comp, ← Category.assoc, IsIso.comp_inv_eq]
+        exact ((t.truncGEπ 0).naturality f.hom).symm
+      rw [← Functor.map_comp_assoc, e₁, Functor.map_comp_assoc, e₂])
 
 /-- The identification with the identity on the heart is induced by the truncation maps,
 transported along the underlying-object equality for zeroth cohomology. -/
@@ -164,7 +169,9 @@ lemma heartιCompHomologyZeroIso_hom_app_hom_comp (X : t.heart.FullSubcategory) 
       eqToHom (t.homologyZero_obj_obj X.obj) ≫
         (t.truncGE 0).map ((t.truncLEι 0).app X.obj) := by
   have := ((t.mem_heart_iff X.obj).1 X.property).2
-  simp [heartιCompHomologyZeroIso]
+  simp only [heartιCompHomologyZeroIso, NatIso.ofComponents_hom_app, ObjectProperty.isoMk_hom,
+    ObjectProperty.homMk_hom, Iso.trans_hom, Functor.mapIso_hom, Iso.symm_hom, asIso_hom,
+    asIso_inv, eqToIso.hom, Category.assoc, IsIso.inv_hom_id, Category.comp_id]
 
 section Homological
 

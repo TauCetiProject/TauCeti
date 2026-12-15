@@ -43,11 +43,16 @@ variable {C : Type*} [Category C] [Preadditive C] [HasZeroObject C] [HasShift C 
 instance homologyZeroShiftSequence : t.homologyZero.ShiftSequence ℤ :=
   Functor.ShiftSequence.tautological _ _
 
+/-- Cohomology in degree `n` vanishes exactly when the composite truncation `t.truncGELE 0 0`
+of the shifted object `X⟦n⟧` does. -/
+lemma isZero_homologyZero_shift_obj_iff (X : C) (n : ℤ) :
+    IsZero ((t.homologyZero.shift n).obj X) ↔ IsZero ((t.truncGELE 0 0).obj (X⟦n⟧)) :=
+  ((t.homologyZero.isoShift n).app X).isZero_iff.symm.trans (t.isZero_homologyZero_obj_iff _)
+
 /-- Above an upper t-bound, cohomology vanishes. -/
 lemma isZero_homologyZero_shift_obj_of_isLE (X : C) (a n : ℤ) [t.IsLE X a]
     (h : a < n) : IsZero ((t.homologyZero.shift n).obj X) := by
-  apply ((t.homologyZero.isoShift n).app X).isZero_iff.mp
-  rw [Functor.comp_obj, isZero_homologyZero_obj_iff]
+  rw [isZero_homologyZero_shift_obj_iff]
   have : t.IsLE X (n - 1) := t.isLE_of_le X a (n - 1) (by omega)
   have : t.IsLE (X⟦n⟧) (-1) := t.isLE_shift X (n - 1) n (-1)
   exact t.isZero_truncGE_obj_of_isLE (-1) 0 (by omega) _
@@ -64,8 +69,7 @@ lemma isZero_homologyZero_shift_obj_of_isGE (X : C) (a n : ℤ) [t.IsGE X a]
 lemma isLE_of_isZero_homologyZero_shift_obj (X : C) (n : ℤ) [t.IsLE X n]
     (h : IsZero ((t.homologyZero.shift n).obj X)) : t.IsLE X (n - 1) := by
   have : t.IsLE (X⟦n⟧) 0 := t.isLE_shift X n n 0
-  have hz := (t.isZero_homologyZero_obj_iff _).mp
-    (((t.homologyZero.isoShift n).app X).isZero_iff.mpr h)
+  have hz := (t.isZero_homologyZero_shift_obj_iff X n).mp h
   have hz' : IsZero ((t.truncGE 0).obj (X⟦n⟧)) := hz.of_iso
     ((t.truncGE 0).mapIso (asIso ((t.truncLEι 0).app (X⟦n⟧)))).symm
   have := (t.isLE_iff_isZero_truncGE_obj (-1) 0 (by omega) _).mpr hz'
@@ -75,8 +79,7 @@ lemma isLE_of_isZero_homologyZero_shift_obj (X : C) (n : ℤ) [t.IsLE X n]
 lemma isGE_of_isZero_homologyZero_shift_obj (X : C) (n : ℤ) [t.IsGE X n]
     (h : IsZero ((t.homologyZero.shift n).obj X)) : t.IsGE X (n + 1) := by
   have hY : t.IsGE (X⟦n⟧) 0 := t.isGE_shift X n n 0
-  have hz := (t.isZero_homologyZero_obj_iff _).mp
-    (((t.homologyZero.isoShift n).app X).isZero_iff.mpr h)
+  have hz := (t.isZero_homologyZero_shift_obj_iff X n).mp h
   -- The truncation triangle `τ_{≤0} Y ⟶ Y ⟶ τ_{≥1} Y` puts `τ_{≤0} Y` in `t.ge 0`.
   have : t.IsGE ((t.truncLE 0).obj (X⟦n⟧)) 0 :=
     t.isGE₁ _ (t.triangleLEGE_distinguished 0 1 (by omega) (X⟦n⟧)) 0 hY
