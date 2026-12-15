@@ -58,7 +58,7 @@ private theorem prod_map_inv_unitT (l : List B) :
       ↑((l.reverse.map (unitT M c)).prod)⁻¹ := by
   rw [List.prod_inv_reverse, List.map_map, List.map_reverse, List.reverse_reverse,
     ← Units.coeHom_apply, map_list_prod, List.map_map]
-  rfl
+  simp only [Function.comp_def, Units.coeHom_apply]
 
 /-- The inverses of the generators satisfy the braid relations. -/
 private theorem prod_map_inv_unitT_braidWord (i j : B) :

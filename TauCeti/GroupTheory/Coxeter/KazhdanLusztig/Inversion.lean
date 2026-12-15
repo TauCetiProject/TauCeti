@@ -127,11 +127,12 @@ private theorem sum_invert_barCoeff_mul [DecidableEq W] (u v : W) :
   -- The summands vanish off the interval and off the support respectively.
   refine Finset.sum_congr_of_eq_on_inter (fun a _ ha ↦ ?_) (fun a _ ha ↦ ?_) fun a _ _ ↦ ?_
   · rw [Finsupp.notMem_support_iff] at ha
-    simp [show barCoeff cs a v = 0 from (basisTw_repr_bar_Tw a v).symm.trans ha]
+    rw [basisTw_repr_bar_Tw] at ha
+    simp [barCoeff, ha]
   · rw [Set.Finite.mem_toFinset, Set.mem_ofPred_eq, not_and_or] at ha
     rw [basisTw_repr_bar_Tw]
     rcases ha with ha | ha <;> simp [rPolynomial_eq_zero_iff.mpr ha]
-  · rw [basisTw_repr_bar_Tw]; rfl
+  · simp only [basisTw_repr_bar_Tw, barCoeff]
 
 variable [DecidableEq W] in
 /-- **The inversion formula for R-polynomials**:
