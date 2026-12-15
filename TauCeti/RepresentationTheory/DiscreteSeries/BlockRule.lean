@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Data.Fintype.Card
 public import Mathlib.Data.Int.Order.Units
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import TauCeti.Algebra.Ring.Int.Units
 import TauCeti.Data.Finset.Card
 
@@ -25,7 +27,7 @@ matching, its symmetries, and its recentered and floor/ceiling character-weight 
 
 * `TauCeti.DiscreteSeries.doubledBlock`, `TauCeti.DiscreteSeries.centeredBlock`,
   `TauCeti.DiscreteSeries.shiftedEntry`: doubled symmetric/centered blocks and shifted parameter
-  entries.
+  entries; `TauCeti.DiscreteSeries.shiftedEntry_sub_shiftedEntry`: shifting preserves differences.
 * `TauCeti.DiscreteSeries.mem_centeredBlock_iff_exists_lt`: the entries of `centeredBlock e d`
   are `2 e + d - 1 - 2 b` for the positions `b < d`.
 * `TauCeti.DiscreteSeries.right_matched_or_central_and_left_matched_of_image_eq_union` and
@@ -45,6 +47,8 @@ matching, its symmetries, and its recentered and floor/ceiling character-weight 
 * `TauCeti.DiscreteSeries.IsMatchedPair`: the pairs of entries that a signed matching matches;
   `.symm`, `.abs_lt`, and `.left_eq_of_isMatchedPair`, `.right_eq_of_isMatchedPair`: matched
   partners are unique.
+* `TauCeti.DiscreteSeries.IsMatching.sum_le_sum`: comparison of a sum over the first space with a
+  sum over the second along a matching.
 
 ## References
 
@@ -62,6 +66,11 @@ matching, its symmetries, and its recentered and floor/ceiling character-weight 
   `New.FockDualPair.IsMatchedPair` and `New.FockDualPair.IsMatchedPair.swap`, and file
   `grh/src/Lib/DiscreteSeries/Theta/FockJointHarmonics.lean`, declarations
   `New.IsMatch.col_eq_of_isMatchedPair` and `New.IsMatch.row_eq_of_isMatchedPair`.
+* `TauCeti.DiscreteSeries.IsMatching.sum_le_sum` is adapted from grh-lean (same commit, license and
+  copyright), file `grh/src/Lib/DiscreteSeries/Theta/FockJointHarmonics.lean`, declaration
+  `New.IsMatch.sum_cols_le_sum_rows`. It and `TauCeti.DiscreteSeries.shiftedEntry_sub_shiftedEntry`
+  are also adapted from the closed Tau Ceti pull request
+  [#56122](https://github.com/TauCetiProject/TauCeti/pull/56122) by tauceti-ai-for-science.
 -/
 
 public section
@@ -152,6 +161,12 @@ theorem mem_centeredBlock_iff_exists_lt {e : ℤ} {d : ℕ} {y : ℤ} :
 @[simp] theorem shiftedEntry_add {ι : Type*} (γ v : ℤ) (m : ℕ) (l : ι → ℤ) :
     shiftedEntry (γ + v) m (fun i ↦ l i + 2 * v) = shiftedEntry γ m l :=
   funext fun i ↦ by simp only [shiftedEntry_def]; omega
+
+/-- Shifting preserves differences of entries. -/
+@[simp]
+theorem shiftedEntry_sub_shiftedEntry {ι : Type*} (γ : ℤ) (m : ℕ) (l : ι → ℤ) (i j : ι) :
+    shiftedEntry γ m l i - shiftedEntry γ m l j = l i - l j := by
+  simp only [shiftedEntry_def]; omega
 
 /-- Shifting preserves injectivity. -/
 theorem shiftedEntry_injective {ι : Type*} {γ : ℤ} {m : ℕ} {l : ι → ℤ} (hl : l.Injective) :
@@ -506,6 +521,37 @@ theorem IsMatchedPair.left_eq_of_isMatchedPair (hl : l.Injective) {c d : ι₁} 
 theorem IsMatchedPair.right_eq_of_isMatchedPair (hl' : l'.Injective) {c : ι₁} {r r' : ι₂}
     (hr : IsMatchedPair s t γ γ' l l' c r) (hr' : IsMatchedPair s t γ γ' l l' c r') : r = r' :=
   shiftedEntry_injective hl' (hr.1.trans hr'.1.symm)
+
+/-- **Comparison of sums along a matching.** `∑ c, G c ≤ ∑ r, F r` provided that `G c ≤ F r`
+for every matched pair `(c, r)`, that `0 ≤ F r` for every central `r` and that `G c ≤ 0` for
+every central `c`. -/
+theorem IsMatching.sum_le_sum {gap : ℕ} (hm : IsMatching gap s t γ γ' l l') (F : ι₂ → ℤ)
+    (G : ι₁ → ℤ) (h_matched : ∀ c r, IsMatchedPair s t γ γ' l l' c r → G c ≤ F r)
+    (h_right : ∀ r, |shiftedEntry γ (card ι₁) l' r| < (card ι₂ : ℤ) - card ι₁ → 0 ≤ F r)
+    (h_left : ∀ c, |shiftedEntry γ' (card ι₂) l c| < (card ι₁ : ℤ) - card ι₂ → G c ≤ 0) :
+    ∑ c, G c ≤ ∑ r, F r := by
+  classical
+  -- Compare both sides with the sum of `F r` over the matched pairs `(c, r)`.
+  calc ∑ c, G c ≤ ∑ c, ∑ r, if IsMatchedPair s t γ γ' l l' c r then F r else 0 := by
+        gcongr with c
+        obtain ⟨r, hr⟩ | hc := hm.left_matched_or_central c
+        · rw [sum_eq_single_of_mem r (mem_univ r) fun r' _ hne ↦ ite_eq_right fun h ↦
+            hne (hr.right_eq_of_isMatchedPair hm.right.injective h).symm, ite_eq_left hr]
+          exact h_matched c r hr
+        · rw [Finset.sum_eq_zero fun r _ ↦ ite_eq_right fun h ↦ ?_]
+          · exact h_left c hc
+          have := h.abs_lt
+          rw [(isMatchedPair_iff.1 h).1, abs_sub_comm] at this
+          exact (hc.trans_le ((le_abs_self _).trans this.le)).false
+    _ = ∑ r, ∑ c, if IsMatchedPair s t γ γ' l l' c r then F r else 0 := sum_comm
+    _ ≤ ∑ r, F r := by
+        gcongr with r
+        obtain ⟨c, hc⟩ | hr := hm.right_matched_or_central r
+        · rw [sum_eq_single_of_mem c (mem_univ c) fun c' _ hne ↦ ite_eq_right fun h ↦
+            hne (h.left_eq_of_isMatchedPair hm.left.injective hc), ite_eq_left hc]
+        · rw [Finset.sum_eq_zero fun c _ ↦ ite_eq_right fun h ↦
+            (hr.trans_le ((le_abs_self _).trans h.abs_lt.le)).false]
+          exact h_right r hr
 
 end Matched
 

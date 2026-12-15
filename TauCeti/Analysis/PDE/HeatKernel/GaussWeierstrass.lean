@@ -229,7 +229,7 @@ private theorem isOpen_setOf_fst_pos : IsOpen {q : ℝ × ℝ | 0 < q.1} :=
   isOpen_lt continuous_const continuous_fst
 
 /-- The open region `0 < t`, `4ct < 1` of space-time. -/
-private theorem isOpen_setOf_pos_and_lt :
+theorem isOpen_setOf_fst_pos_and_mul_fst_lt_one :
     IsOpen {p : ℝ × ℝ | 0 < p.1 ∧ 4 * c * p.1 < 1} :=
   isOpen_setOf_fst_pos.inter
     (isOpen_lt (continuous_const.mul continuous_fst) continuous_const)
@@ -474,7 +474,8 @@ theorem integrable_iteratedFDeriv_heatKernel_sub
 private theorem contDiffAt_gaussWeierstrass (hν : Integrable (fun y ↦ exp (-c * y ^ 2)) ν)
     {t : ℝ} (ht : 0 < t) (hct : 4 * c * t < 1) (x : ℝ) :
     ContDiffAt ℝ ∞ (Function.uncurry (gaussWeierstrass ν)) (t, x) :=
-  (contDiffOn_gaussWeierstrass hν).contDiffAt (isOpen_setOf_pos_and_lt.mem_nhds ⟨ht, hct⟩)
+  (contDiffOn_gaussWeierstrass hν).contDiffAt
+    (isOpen_setOf_fst_pos_and_mul_fst_lt_one.mem_nhds ⟨ht, hct⟩)
 
 /-- Evaluated on vectors, each derivative of the Gauss–Weierstrass integral at a point with `0 < t`,
 `4ct < 1` is the integral of the corresponding derivative of the kernel. -/

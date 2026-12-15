@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Theta.Conjugate.Theta
+public import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.TranslatedTheta.Transport
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.TranslatedTheta.TranslateCongruence
-import TauCeti.RingTheory.PowerSeries.Basic
 
 /-!
 # Conjugate translates of the theta function of a CM lattice
@@ -20,9 +20,10 @@ applied to its coefficients, and `Θ_m`, `Θ'_m` for the theta functions of degr
 
 ## Main results
 
-* `PeriodPair.IsCMLattice.exists_conjugate_section_eq_map`: for every `z` there are `u` and
-  `μ ≠ 0` such that every `f ∈ Θ_m` has a `g ∈ Θ'_m` with Taylor series `σ(f)` at `0` and
-  `g(z) = μ ^ m σ(f(u))`.
+* `PeriodPair.IsCMLattice.exists_conjugate_section_eq_map`: for every `z` there are `u` and `μ`
+  giving a section transport (`PeriodPair.IsSectionTransport`) from `(L, t)` to `(L', t')` along
+  `σ` at `(z, u)` with scalar `μ` (nonzero by `PeriodPair.IsSectionTransport.ne_zero`), and with
+  `u = t` whenever `θ'(z) = 0`.
 * `PeriodPair.IsCMPoint.exists_forall_apply_mul_eq_pow_mul`: in this situation, if `σ a = a` and
   `a Λ ⊆ Λ`, there is `N` such that every entire `g` whose Taylor series is `σ(f)` for some
   `f ∈ Θ_m` satisfies `g(a z) = μ ^ (m N) σ(f(a u))`.
@@ -64,27 +65,18 @@ namespace PeriodPair.IsCMLattice
 variable {L L' : PeriodPair} {d : ℕ} {t t' a₁ : ℂ}
 
 /-- **Conjugate sections of CM lattices.** Let `(L, t, a₁)` and `(L', t', σ a₁)` be CM lattices
-for `d ≡ 7 mod 8`, where `σ ω = ω`. For every `z` there are `u` and `μ ≠ 0`, with `u = t` if
-`θ'(z) = 0`, such that every theta function `f` of degree `m` of `L` has a theta function `g` of
-degree `m` of `L'` whose Taylor series at `0` is `σ` applied to that of `f`, with
-`g(z) = μ ^ m σ(f(u))`. -/
+for `d ≡ 7 mod 8`, where `σ ω = ω`. For every `z` there are `u` and `μ`, with `u = t` if
+`θ'(z) = 0`, giving a section transport `PeriodPair.IsSectionTransport L L' t t' σ z u μ`. -/
 theorem exists_conjugate_section_eq_map (hC : L.IsCMLattice d t a₁) (hd : d % 8 = 7)
     (σ : ℂ ≃+* ℂ) (hσ : σ (cmOmega d) = cmOmega d) (hC' : L'.IsCMLattice d t' (σ a₁)) (z : ℂ) :
-    ∃ u : ℂ, ∃ μ ≠ (0 : ℂ), (L'.translatedTheta t' z = 0 → u = t) ∧
-      ∀ {m : ℕ} {f : ℂ → ℂ}, f ∈ (m • (ZLattice.sigmaSignData L.lattice +
-          AppellHumbertData.ofAddChar
-            ((ZLattice.sigmaSignData L.lattice).riemannChar t))).thetaSpace →
-        ∃ g ∈ (m • (ZLattice.sigmaSignData L'.lattice +
-            AppellHumbertData.ofAddChar
-              ((ZLattice.sigmaSignData L'.lattice).riemannChar t'))).thetaSpace,
-          taylorSeries g 0 = PowerSeries.map (σ : ℂ →+* ℂ) (taylorSeries f 0) ∧
-            g z = μ ^ m * σ (f u) := by
-  obtain ⟨u, μ, hμ, hu, h⟩ :=
+    ∃ u μ : ℂ, (L'.translatedTheta t' z = 0 → u = t) ∧
+      IsSectionTransport L L' t t' (σ : ℂ →+* ℂ) z u μ := by
+  obtain ⟨u, μ, -, hu, h⟩ :=
     hC.isNormalizedPointed.exists_conjugate_section σ hC'.isNormalizedPointed z
   rw [hC.taylorSeries_translatedTheta_eq_map hd σ hσ hC', mul_comm,
     L.inv_map_taylorSeries_translatedTheta_mul_cancel hC.isNormalizedPointed.notMem] at h
   simp only [one_pow, one_mul] at h
-  exact ⟨u, μ, hμ, hu, h⟩
+  exact ⟨u, μ, hu, isSectionTransport_iff.mpr h⟩
 
 end PeriodPair.IsCMLattice
 
@@ -99,36 +91,20 @@ suppose that every theta function `f` of degree `m` of `L` has a theta function 
 `σ a = a` and `a Λ ⊆ Λ`, there is `N` such that every entire `g` whose Taylor series at `0` is
 `σ` applied to that of such an `f` satisfies `g(a z) = μ ^ (m N) σ(f(a u))`. -/
 theorem exists_forall_apply_mul_eq_pow_mul (hC : L.IsCMPoint d t) (hd : d % 8 = 7)
-    {σ : ℂ ≃+* ℂ} {z u μ a : ℂ}
-    (transport : ∀ {m : ℕ} {f : ℂ → ℂ}, f ∈ (m • (ZLattice.sigmaSignData L.lattice +
-        AppellHumbertData.ofAddChar
-          ((ZLattice.sigmaSignData L.lattice).riemannChar t))).thetaSpace →
-      ∃ g ∈ (m • (ZLattice.sigmaSignData L'.lattice +
-          AppellHumbertData.ofAddChar
-            ((ZLattice.sigmaSignData L'.lattice).riemannChar t'))).thetaSpace,
-        taylorSeries g 0 = PowerSeries.map (σ : ℂ →+* ℂ) (taylorSeries f 0) ∧
-          g z = μ ^ m * σ (f u))
+    {σ : ℂ →+* ℂ} {z u μ a : ℂ}
+    (transport : IsSectionTransport L L' t t' σ z u μ)
     (hσa : σ a = a) (ha : ∀ l ∈ L.lattice, a * l ∈ L.lattice) :
     ∃ N : ℕ, ∀ {m : ℕ} {f g : ℂ → ℂ}, f ∈ (m • (ZLattice.sigmaSignData L.lattice +
         AppellHumbertData.ofAddChar
           ((ZLattice.sigmaSignData L.lattice).riemannChar t))).thetaSpace →
-      Differentiable ℂ g → taylorSeries g 0 = PowerSeries.map (σ : ℂ →+* ℂ) (taylorSeries f 0) →
+      Differentiable ℂ g → taylorSeries g 0 = PowerSeries.map σ (taylorSeries f 0) →
         g (a * z) = μ ^ (m * N) * σ (f (a * u)) := by
   obtain ⟨N, hN⟩ := ZLattice.exists_isIsogeny L.lattice (a := a) fun x hx ↦ by
     obtain ⟨l, hl, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).1 hx
     exact ha l hl
   refine ⟨N, fun {m f g} hf hg hfg ↦ ?_⟩
-  obtain ⟨G, hG, hG_ser, hG_val⟩ := transport (hC.comp_mul_mem_thetaSpace_of_isIsogeny hC hd hN hf)
-  -- The transport of `x ↦ f(a x)` and `x ↦ g(a x)` are entire with the same Taylor series.
-  obtain rfl : G = fun x ↦ g (a * x) := by
-    refine AnalyticOnNhd.eq_of_taylorSeries_eq (a := 0)
-      (fun x _ ↦ (AppellHumbertData.differentiable_of_mem_thetaSpace hG).analyticAt x)
-      (fun x _ ↦ (hg.comp (differentiable_id.const_mul a)).analyticAt x) ?_
-    rw [hG_ser, taylorSeries_comp_mul_left_zero
-        ((AppellHumbertData.differentiable_of_mem_thetaSpace hf).analyticAt 0),
-      taylorSeries_comp_mul_left_zero (hg.analyticAt 0), hfg, ← PowerSeries.rescale_map,
-      RingHom.coe_coe, hσa]
-  exact hG_val
+  simpa [hσa] using transport.apply_mul_eq
+    (hC.comp_mul_mem_thetaSpace_of_isIsogeny hC hd hN hf) hg hfg
 
 end PeriodPair.IsCMPoint
 
@@ -137,22 +113,16 @@ namespace PeriodPair.IsCMLattice
 variable {L L' : PeriodPair} {d : ℕ} {t t' a₁ : ℂ}
 
 /-- **The constant factor is `1`.** Let `(L, t, a₁)` and `(L', t', σ a₁)` be CM lattices for
-`d ≡ 7 mod 8`, where `σ ω = ω`, and let `z`, `u`, `μ ≠ 0` be as in
-`PeriodPair.IsCMLattice.exists_conjugate_section_eq_map`. Let `n : ℤ` and `s` with
+`d ≡ 7 mod 8`, where `σ ω = ω`, and let `z`, `u`, `μ` give a section transport
+(`PeriodPair.IsSectionTransport`, as in `PeriodPair.IsCMLattice.exists_conjugate_section_eq_map`).
+Let `n : ℤ` and `s` with
 `n s Λ ⊆ Λ`, `σ(n s) = n s` and `2 n² u ∈ Λ`. If the Taylor series at `0` of
 `x ↦ c T'_{s (2 n² z)} θ'(n x)` is `σ` applied to that of `x ↦ T_{s (2 n² u)} θ(n x)`, where
 `T`, `T'` are the twisted translations of `L`, `L'`, then `c = 1`. -/
 theorem eq_one_of_taylorSeries_twistedTranslate_eq_map (hC : L.IsCMLattice d t a₁)
     (hd : d % 8 = 7) (σ : ℂ ≃+* ℂ) (hσ : σ (cmOmega d) = cmOmega d)
-    (hC' : L'.IsCMLattice d t' (σ a₁)) {n : ℤ} {s z u c μ : ℂ} (hμ : μ ≠ 0)
-    (transport : ∀ {m : ℕ} {f : ℂ → ℂ}, f ∈ (m • (ZLattice.sigmaSignData L.lattice +
-        AppellHumbertData.ofAddChar
-          ((ZLattice.sigmaSignData L.lattice).riemannChar t))).thetaSpace →
-      ∃ g ∈ (m • (ZLattice.sigmaSignData L'.lattice +
-          AppellHumbertData.ofAddChar
-            ((ZLattice.sigmaSignData L'.lattice).riemannChar t'))).thetaSpace,
-        taylorSeries g 0 = PowerSeries.map (σ : ℂ →+* ℂ) (taylorSeries f 0) ∧
-          g z = μ ^ m * σ (f u))
+    (hC' : L'.IsCMLattice d t' (σ a₁)) {n : ℤ} {s z u c μ : ℂ}
+    (transport : IsSectionTransport L L' t t' (σ : ℂ →+* ℂ) z u μ)
     (hs : ∀ l ∈ L.lattice, n * s * l ∈ L.lattice) (hσs : σ (n * s) = n * s)
     (hu : 2 * n ^ 2 * u ∈ L.lattice)
     (hser : taylorSeries (fun x ↦ c * (ZLattice.sigmaSignData L'.lattice).twistedTranslate
@@ -163,7 +133,8 @@ theorem eq_one_of_taylorSeries_twistedTranslate_eq_map (hC : L.IsCMLattice d t a
     c = 1 := by
   have h2t := hC.isNormalizedPointed.two_mul_mem
   obtain ⟨N, hN⟩ := hC.isCMPoint.exists_forall_apply_mul_eq_pow_mul hd transport
-    (a := -(n * s)) (by rw [map_neg, hσs]) fun l hl ↦ by simpa using neg_mem (hs l hl)
+    (a := -(n * s)) (by simp [hσs])
+    fun l hl ↦ by simpa using neg_mem (hs l hl)
   -- The translates by `2 p`, `p = n² s u`, at `-p`, and `θ(n x)`, transported.
   have h_shift := hN (L.twistedTranslate_translatedTheta_comp_intCast_mul_mem_thetaSpace h2t
     (by simpa [mul_assoc, mul_left_comm] using hs _ hu))
@@ -178,8 +149,8 @@ theorem eq_one_of_taylorSeries_twistedTranslate_eq_map (hC : L.IsCMLattice d t a
       taylorSeries_comp_mul_left_zero ((L.differentiable_translatedTheta t).analyticAt 0),
       hC.taylorSeries_translatedTheta_eq_map hd σ hσ hC',
       ← PowerSeries.rescale_map, map_intCast])
-  have h_origin := congrArg PowerSeries.constantCoeff hser
-  simp only [PowerSeries.constantCoeff_map, constantCoeff_taylorSeries, mul_zero] at h_origin
+  have h_origin := apply_eq_of_taylorSeries_eq_map hser
+  simp only [mul_zero] at h_origin
   have h_double (v : ℂ) : s * (2 * n ^ 2 * v) = n * (n * s * v) + n * (n * s * v) := by ring
   have h_neg (v : ℂ) : n * (-(n * s) * v) = -(n * (n * s * v)) := by ring
   simp only [h_double, h_neg, Function.comp_apply,
@@ -193,6 +164,6 @@ theorem eq_one_of_taylorSeries_twistedTranslate_eq_map (hC : L.IsCMLattice d t a
         hC'.isNormalizedPointed.two_mul_mem hq] at h_origin
     simpa using h_origin
   · rw [← h_plain] at h_shift
-    exact (mul_eq_right₀ (by rw [h_plain]; simp [hμ, hp])).1 h_shift
+    exact (mul_eq_right₀ (by rw [h_plain]; simp [transport.ne_zero, hp])).1 h_shift
 
 end PeriodPair.IsCMLattice

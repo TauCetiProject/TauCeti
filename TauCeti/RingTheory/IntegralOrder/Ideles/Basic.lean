@@ -32,8 +32,8 @@ To a finite idele `α` we attach the `A`-submodule `I(α) = B ∩ ∏_v α_v Λ_
 (`TauCeti.OrderIdeles.lattice`), a right `Λ`-module glued from the local lattices `α_v Λ_v` with
 `TauCeti.glueCompletions`. Since `Λ` spans `B`, `I(α)` spans `B` over `F`, its completion at every
 `v` is exactly `α_v Λ_v`, `I(α) = I(β)` exactly when `α U_f(Λ) = β U_f(Λ)`, and left multiplication
-by a unit `b` of `B` carries `I(α)` onto `I(bα)`. When `A` is not a field, `I(1) = Λ`; if moreover
-`Λ` is an order, so finitely generated over `A`, then every `I(α)` is finitely generated and hence a
+by a unit `b` of `B` carries `I(α)` onto `I(bα)`. When `A` is not a field, `I(1) = Λ`.
+Whenever `Λ` is an order, every `I(α)` is finitely generated over `A` and hence a
 full `A`-lattice in `B`. Restricted ideles thus act on full lattices by prescribing all their
 completions; this is the input for describing locally free lattices over an order by idele double
 cosets.
@@ -72,8 +72,8 @@ its finite part, so `U(Λ)` is exactly the stabiliser of the lattices: `I(α) = 
   place and to `1` elsewhere has lattice `b Λ`, provided `b` is a unit of `Λ_v` at every other
   place.
 * `TauCeti.OrderIdeles.mul_mem_lattice`: `I(α)` is a right `Λ`-module.
-* `TauCeti.OrderIdeles.isFullLattice_lattice`: when `Λ` is an order and `A` is not a field,
-  `I(α)` is an `A`-lattice in `B`.
+* `TauCeti.OrderIdeles.isFullLattice_lattice`: when `Λ` is an order, `I(α)` is a full
+  `A`-lattice in `B`.
 * `TauCeti.OrderIdeles.map_op_leftLattice`: the left lattice of `α`, carried to `Bᵐᵒᵖ`, is the
   right `Λᵒᵖ`-lattice `I(α)`.
 * `TauCeti.OrderIdeles.mul_mem_leftLattice`, `TauCeti.OrderIdeles.isFullLattice_leftLattice`: it
@@ -262,11 +262,18 @@ theorem lattice_mulSingle_principal [DecidableEq (HeightOneSpectrum A)]
   · rw [RestrictedProduct.mulSingle_eq_of_ne _ _ hv, inv_one, one_mul]
     exact hb v hv
 
-/-- **`I(α)` is a full lattice.** When `Λ` is an `A`-order in `B` and `A` is not a field, `I(α)` is
-an `A`-lattice in `B`: finitely generated and spanning `B` over `F`. -/
-theorem isFullLattice_lattice (hA : ¬IsField A) (hΛ : IntegralOrder.IsOrder F Λ)
+/-- **`I(α)` is a full lattice.** When `Λ` is an `A`-order in `B`, `I(α)` is finitely generated
+over `A` and spans `B` over `F`. -/
+theorem isFullLattice_lattice (hΛ : IntegralOrder.IsOrder F Λ)
     (α : FiniteIdeles F Λ) : (lattice F Λ α).IsFullLattice F := by
   refine { toIsLattice := IsLattice.of_fg F ?_, span_eq_top := span_lattice hΛ.span_eq_top α }
+  have hfg := (IntegralOrder.isOrder_iff_isFullLattice.1 hΛ).fg
+  by_cases hA : IsField A
+  · -- Over a field the spanning order already contains every element of B.
+    refine hfg.of_le fun x _ ↦ ?_
+    obtain ⟨a, ha, hx⟩ := IsLattice.exists_ne_zero_smul_mem F Λ.toSubmodule hΛ.span_eq_top x
+    have hu : IsUnit a := isUnit_iff_exists_inv.mpr (hA.mul_inv_cancel ha)
+    exact (Λ.toSubmodule.smul_mem_iff_of_isUnit hu).mp hx
   -- Some nonzero `a ∈ A` makes every `a • α_v` integral, so that `a • I(α) ⊆ I(1) = Λ`.
   obtain ⟨a, ha, hav⟩ := exists_ne_zero_forall_smul_inv_mem_baseChange hΛ.span_eq_top α⁻¹
   have ha' : algebraMap A F a ≠ 0 := (map_ne_zero_iff _ (IsFractionRing.injective A F)).2 ha
@@ -275,8 +282,7 @@ theorem isFullLattice_lattice (hA : ¬IsField A) (hΛ : IntegralOrder.IsOrder F 
     rw [LinearMap.lsmul_apply, LinearMap.lsmul_apply, ← algebraMap_smul F a x,
       ← algebraMap_smul F a y] at hxy
     exact smul_right_injective B ha' hxy
-  refine fg_of_fg_map_injective _ hinj
-    (FG.of_le (IntegralOrder.isOrder_iff_isFullLattice.1 hΛ).fg ?_)
+  refine fg_of_fg_map_injective _ hinj (hfg.of_le ?_)
   rw [← lattice_one (F := F) hA]
   rintro _ ⟨x, hx, rfl⟩
   refine mem_lattice_iff.2 fun v ↦ ?_
@@ -325,12 +331,12 @@ theorem leftLattice_one (hA : ¬IsField A) : leftLattice F Λ 1 = Subalgebra.toS
   ext x
   simp [lattice_one hA]
 
-/-- **The left lattice is a full lattice.** When `Λ` is an `A`-order in `B` and `A` is not a field,
-the left lattice of every finite idele of `Λᵒᵖ` is an `A`-lattice in `B`. -/
-theorem isFullLattice_leftLattice [Algebra F B] [IsScalarTower A F B] (hA : ¬IsField A)
+/-- **The left lattice is a full lattice.** When `Λ` is an `A`-order in `B`, the left lattice of
+every finite idele of `Λᵒᵖ` is a full `A`-lattice in `B`. -/
+theorem isFullLattice_leftLattice [Algebra F B] [IsScalarTower A F B]
     (hΛ : IntegralOrder.IsOrder F Λ) (α : FiniteIdeles F Λ.op) :
     (leftLattice F Λ α).IsFullLattice F := by
-  have := isFullLattice_lattice hA (IntegralOrder.isOrder_op_iff.2 hΛ) α
+  have := isFullLattice_lattice (IntegralOrder.isOrder_op_iff.2 hΛ) α
   convert Submodule.isFullLattice_map (lattice F Λ.op α)
     (MulOpposite.opLinearEquiv F : B ≃ₗ[F] Bᵐᵒᵖ).symm.toLinearMap
     (MulOpposite.opLinearEquiv F).symm.surjective

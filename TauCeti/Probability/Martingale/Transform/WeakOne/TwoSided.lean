@@ -37,6 +37,11 @@ weak `(1, 1)` estimate for the terminal transform that Hytönen, van Neerven, Ve
 deduce from Gundy's decomposition. No bound on the coefficients is assumed, and no separability of
 `E`: the coefficients enter through the transform alone.
 
+For arbitrary exponents `p` and `r`, an `L^{p,r}` bound `‖T g‖_{p,r} ≤ K ‖g b‖_p` on the finite
+tests `g` on `[a, b]` extends with the same constant to every martingale on a cover that is almost
+everywhere constant up to time `a`
+(`TauCeti.MartingaleOnCover.eLorentzNorm_transform_le_of_ae_eq`).
+
 ## Implementation notes
 
 The coefficients are first replaced by the normalized fields of
@@ -186,6 +191,35 @@ private theorem eLorentzNorm_shift_transform_le {z : Ω → E →L[ℝ] Y} {v v'
           (ENNReal.ofReal q) ∞ μ := eLorentzNorm_congr_ae (transform_ae_eq hv'v hG a b)
     _ ≤ K * eLpNorm (G b) (ENNReal.ofReal q) μ := hK hab hG hGa hGb' (hGb ▸ hgn)
     _ = K * eLpNorm (g n) (ENNReal.ofReal q) μ := by rw [hGb]
+
+/-- For arbitrary exponents `p` and `r`, an `L^{p,r}` bound `‖T g‖_{p,r} ≤ K ‖g b‖_p` for the
+transform on the finite tests `g` on the window `[a, b]` extends with the same constant `K` to
+every martingale on a cover `f` that is almost everywhere constant up to time `a`, with
+`f b ∈ Lᵖ`. -/
+theorem eLorentzNorm_transform_le_of_ae_eq {f : ℤ → Ω → E} (hf : MartingaleOnCover f ℱ μ)
+    {a b : ℤ} (hab : a ≤ b) (hfa : ∀ j ≤ a, f j =ᵐ[μ] f a) {p r : ℝ≥0∞} (hfb : MemLp (f b) p μ)
+    {z : Ω → E →L[ℝ] Y} {v : ℤ → Ω → E →L[ℝ] Y} {K : ℝ≥0}
+    (hK : ∀ ⦃g : ℤ → Ω → E⦄, MartingaleOnCover g ℱ μ → (∀ j ≤ a, g j = g a) →
+      (∀ j, b ≤ j → g j = g b) → MemLp (g b) p μ →
+      eLorentzNorm (fun ω ↦ z ω (g a ω) + ∑ j ∈ Ioc a b, v j ω (g j ω - g (j - 1) ω)) p r μ ≤
+        K * eLpNorm (g b) p μ) :
+    eLorentzNorm (fun ω ↦ z ω (f a ω) + ∑ j ∈ Ioc a b, v j ω (f j ω - f (j - 1) ω)) p r μ ≤
+      K * eLpNorm (f b) p μ := by
+  -- The finite test `G` agrees with `f` a.e. on `[a, b]`, so it has a.e. the same transform and
+  -- terminal value.
+  obtain ⟨G, hG, hGa, hGb, hfG⟩ := exists_ae_eq_window hf hab hfa
+  calc eLorentzNorm (fun ω ↦ z ω (f a ω) + ∑ j ∈ Ioc a b, v j ω (f j ω - f (j - 1) ω)) p r μ
+      = eLorentzNorm (fun ω ↦ z ω (G a ω) + ∑ j ∈ Ioc a b, v j ω (G j ω - G (j - 1) ω)) p r μ := by
+        refine eLorentzNorm_congr_ae ?_
+        have hfG' : ∀ᵐ ω ∂μ, ∀ j ∈ Icc a b, f j ω = G j ω :=
+          (eventually_all_finset (Icc a b)).2 fun j hj ↦ hfG j (mem_Icc.1 hj).1 (mem_Icc.1 hj).2
+        filter_upwards [hfG'] with ω hω
+        rw [hω a (left_mem_Icc.2 hab)]
+        refine congrArg _ (sum_congr rfl fun j hj ↦ ?_)
+        obtain ⟨haj, hjb⟩ := mem_Ioc.1 hj
+        rw [hω j (mem_Icc.2 ⟨haj.le, hjb⟩), hω (j - 1) (mem_Icc.2 ⟨by omega, by omega⟩)]
+    _ ≤ K * eLpNorm (G b) p μ := hK hG hGa hGb (hfb.ae_eq (hfG b hab le_rfl))
+    _ = K * eLpNorm (f b) p μ := by rw [eLpNorm_congr_ae (hfG b hab le_rfl)]
 
 /-- **Weak `L¹` bound for martingale transforms on a window of `ℤ`.** Let `ℱ` be a filtration
 indexed by `ℤ` with σ-finite levels, let `z` be a coefficient field with a.e. strongly measurable

@@ -96,6 +96,35 @@ namespace TwoAdicSymbol
 
 variable {S T : TwoAdicSymbol}
 
+/-- The symbol with the ranks and types of `S`, and with the signs `s` and the oddities `t`. -/
+def withSignOddity (S : TwoAdicSymbol) (s : ℕ → Bool) (t : ℕ → ZMod (2 ^ 3))
+    (hs : ∀ i, S.ranks i = 0 → s i = false) (ht : ∀ i, i ∉ S.typeI → t i = 0) :
+    TwoAdicSymbol where
+  toDyadicJordanProfile := S.toDyadicJordanProfile
+  sign := s
+  oddity := t
+  sign_eq_false_of_ranks_eq_zero := hs
+  oddity_eq_zero_of_notMem_typeI := ht
+
+/-- Changing signs and oddities preserves the profile. -/
+@[simp]
+theorem withSignOddity_toDyadicJordanProfile (S : TwoAdicSymbol) (s : ℕ → Bool)
+    (t : ℕ → ZMod (2 ^ 3))
+    (hs : ∀ i, S.ranks i = 0 → s i = false) (ht : ∀ i, i ∉ S.typeI → t i = 0) :
+    (S.withSignOddity s t hs ht).toDyadicJordanProfile = S.toDyadicJordanProfile := (rfl)
+
+/-- The signs of a symbol with prescribed signs and oddities. -/
+@[simp]
+theorem withSignOddity_sign (S : TwoAdicSymbol) (s : ℕ → Bool) (t : ℕ → ZMod (2 ^ 3))
+    (hs : ∀ i, S.ranks i = 0 → s i = false) (ht : ∀ i, i ∉ S.typeI → t i = 0) :
+    (S.withSignOddity s t hs ht).sign = s := (rfl)
+
+/-- The oddities of a symbol with prescribed signs and oddities. -/
+@[simp]
+theorem withSignOddity_oddity (S : TwoAdicSymbol) (s : ℕ → Bool) (t : ℕ → ZMod (2 ^ 3))
+    (hs : ∀ i, S.ranks i = 0 → s i = false) (ht : ∀ i, i ∉ S.typeI → t i = 0) :
+    (S.withSignOddity s t hs ht).oddity = t := (rfl)
+
 /-- The partial signed oddity at scale `2 ^ j`: the sum of the oddities `tᵢ` with `i ≤ j`,
 shifted by `4` for each `i ≤ j` with sign `-1` and `j + 1 - i` odd. When the constituent of scale
 `2 ^ (j + 1)` is of type II, this is an invariant of the symbol under oddity fusion and sign
@@ -312,7 +341,7 @@ private theorem move_fuse (S : TwoAdicSymbol) (k : ℕ) (a : ZMod (2 ^ 3)) (hk :
     (by simp only [fuse, ite_eq_left, ite_eq_right (Nat.succ_ne_self k)]; ring)
 
 /-- Sign walking between `2 ^ k` and `2 ^ l`, the oddity changing by `4` on the scales in `u`. -/
-private def walk (S : TwoAdicSymbol) (k l : ℕ) (u : Finset ℕ) (hk : S.ranks k ≠ 0)
+def walk (S : TwoAdicSymbol) (k l : ℕ) (u : Finset ℕ) (hk : S.ranks k ≠ 0)
     (hl : S.ranks l ≠ 0) (hu : u ⊆ S.typeI) : TwoAdicSymbol where
   toDyadicJordanProfile := S.toDyadicJordanProfile
   sign i := if i = k ∨ i = l then !S.sign i else S.sign i
@@ -323,6 +352,24 @@ private def walk (S : TwoAdicSymbol) (k l : ℕ) (u : Finset ℕ) (hk : S.ranks 
   oddity_eq_zero_of_notMem_typeI i hi := by
     rw [ite_eq_right fun h ↦ hi (hu h), add_zero]
     exact S.oddity_eq_zero_of_notMem_typeI i hi
+
+/-- Sign walking preserves the profile. -/
+@[simp]
+theorem walk_toDyadicJordanProfile (S : TwoAdicSymbol) (k l : ℕ) (u : Finset ℕ) (hk : S.ranks k ≠ 0)
+    (hl : S.ranks l ≠ 0) (hu : u ⊆ S.typeI) :
+    (S.walk k l u hk hl hu).toDyadicJordanProfile = S.toDyadicJordanProfile := (rfl)
+
+/-- Sign walking flips the two specified signs. -/
+@[simp]
+theorem walk_sign (S : TwoAdicSymbol) (k l : ℕ) (u : Finset ℕ) (hk : S.ranks k ≠ 0)
+    (hl : S.ranks l ≠ 0) (hu : u ⊆ S.typeI) :
+    (S.walk k l u hk hl hu).sign = fun i ↦ if i = k ∨ i = l then !S.sign i else S.sign i := (rfl)
+
+/-- Sign walking adds `4` to the specified oddities. -/
+@[simp]
+theorem walk_oddity (S : TwoAdicSymbol) (k l : ℕ) (u : Finset ℕ) (hk : S.ranks k ≠ 0)
+    (hl : S.ranks l ≠ 0) (hu : u ⊆ S.typeI) :
+    (S.walk k l u hk hl hu).oddity = fun i ↦ S.oddity i + if i ∈ u then 4 else 0 := (rfl)
 
 /-- The partial signed oddities at `2 ^ k` of two symbols agreeing below `2 ^ k` differ by the
 contributions of their constituents of scale `2 ^ k`. -/
@@ -507,6 +554,24 @@ theorem eqvGen_move_iff :
     · exact (hall i).1
     · exact (hall i).2
   exact Relation.reflTransGen_le_eqvGen Move _ _ h
+
+/-- Symbols with the same ranks, types and signs are related by oddity fusion when their oddities
+differ only on a set `s` of scales that no scale `2 ^ (j + 1)` not of type I separates, and have
+the same sum on `s`. -/
+theorem eqvGen_move_of_sum_oddity_eq {s : Finset ℕ}
+    (hprofile : T.toDyadicJordanProfile = S.toDyadicJordanProfile) (hsign : T.sign = S.sign)
+    (hs : ∀ j, j + 1 ∉ S.typeI → (∀ i ∈ s, i ≤ j) ∨ ∀ i ∈ s, j < i)
+    (hout : ∀ i ∉ s, T.oddity i = S.oddity i)
+    (hsum : ∑ i ∈ s, T.oddity i = ∑ i ∈ s, S.oddity i) : Relation.EqvGen Move S T := by
+  refine eqvGen_move_iff.mpr ⟨hprofile.symm, fun j hj ↦ ?_⟩
+  rw [← sub_eq_zero, partialSignedOddity_def, partialSignedOddity_def, hsign,
+    ← Finset.sum_sub_distrib]
+  simp only [add_sub_add_right_eq_sub]
+  rcases hs j hj with h | h
+  · rw [← Finset.sum_subset (fun i hi ↦ Finset.mem_Iic.mpr (h i hi))
+      fun i _ hi ↦ by rw [hout i hi, sub_self], Finset.sum_sub_distrib, hsum, sub_self]
+  · refine Finset.sum_eq_zero fun i hi ↦ ?_
+    rw [hout i fun his ↦ absurd (h i his) (not_lt.mpr (Finset.mem_Iic.mp hi)), sub_self]
 
 end TwoAdicSymbol
 

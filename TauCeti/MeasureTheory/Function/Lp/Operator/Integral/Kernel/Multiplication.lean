@@ -27,6 +27,8 @@ this computes the kernel of `D_f A D_g` for a Hilbert–Schmidt operator `A`:
   `MeasureTheory.Lp.norm_multiplicationOperator_prodMul_apply_le`: the function
   `(x, y) ↦ f x * K (x, y) * g y` in `Lᵖ(μ ⊗ ν)`, written as `D_{f ⊗ g} K` with
   `f ⊗ g = MeasureTheory.Lp.prodMul f g`.
+* `MeasureTheory.Lp.swapKernel_multiplicationOperator`: flipping the kernel `M · K` gives
+  `Mᵗ · Kᵗ`, where `Mᵗ (y, x) = M (x, y)`.
 * `TauCeti.integralOperatorL2_multiplicationOperator_prodMul`: `T_{f ⊗ g · K} = D_f T_K D_g`.
 * `TauCeti.SchattenClass.kernel_eq_multiplicationOperator_prodMul`,
   `TauCeti.SchattenClass.kernel_ae_eq_mul_mul`: the kernel of `D_f A D_g`.
@@ -70,6 +72,22 @@ theorem norm_multiplicationOperator_prodMul_apply_le (f : Lp 𝕜 ∞ μ) (g : L
     (mul_le_mul_of_nonneg_right (norm_prodMul_le f g) (norm_nonneg K))
 
 end NormedField
+
+section RCLike
+
+variable {𝕜 : Type*} [RCLike 𝕜]
+
+/-- **Flipping a product kernel**: the flip of `M · K` is `Mᵗ · Kᵗ`, where
+`Mᵗ (y, x) = M (x, y)`. -/
+@[simp]
+theorem swapKernel_multiplicationOperator [SFinite μ] [SFinite ν] {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    (M : Lp 𝕜 ∞ (μ.prod ν)) (K : Lp 𝕜 p (μ.prod ν)) :
+    swapKernel (multiplicationOperator M K) =
+      multiplicationOperator (swapKernel M) (swapKernel K) := by
+  rw [swapKernel_eq_compMeasurePreserving, swapKernel_eq_compMeasurePreserving,
+    swapKernel_eq_compMeasurePreserving, compMeasurePreserving_multiplicationOperator_apply]
+
+end RCLike
 
 end MeasureTheory.Lp
 
