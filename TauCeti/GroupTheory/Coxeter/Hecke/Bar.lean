@@ -66,24 +66,16 @@ private theorem prod_map_inv_unitT_braidWord (i j : B) :
       ((braidWord M j i).map fun k ↦ ((unitT M c k)⁻¹ : (M.HeckeAlgebra c)ˣ).val).prod := by
   rw [prod_map_inv_unitT, prod_map_inv_unitT]
   congr 2
-  -- The two reversed alternating products agree, being the reversals of the two sides of a
-  -- braid relation.
-  have h (l : List B) : ((l.reverse.map (unitT M c)).prod : M.HeckeAlgebra c) =
-      reverse M c (l.map (T M c)).prod := by
-    rw [← Units.coeHom_apply, map_list_prod, reverse_list_prod, List.map_map, List.map_map,
-      List.map_reverse]
-    simp only [Function.comp_def, Units.coeHom_apply, val_unitT, reverse_T]
-  exact Units.ext <| by rw [h, h, prod_map_T_braidWord]
+  exact Units.ext <| by
+    rw [← Units.coeHom_apply, ← Units.coeHom_apply, map_list_prod, map_list_prod]
+    simpa [Function.comp_def, val_unitT] using prod_map_T_reverse_braidWord M c i j
 
 /-- The inverse of a generator satisfies the quadratic relation with parameter `-c`. -/
 private theorem inv_unitT_mul_self (i : B) :
     ((unitT M c i)⁻¹ : (M.HeckeAlgebra c)ˣ).val * ((unitT M c i)⁻¹ : (M.HeckeAlgebra c)ˣ).val =
       algebraMap R _ (-c) * ((unitT M c i)⁻¹ : (M.HeckeAlgebra c)ˣ).val + 1 := by
-  have hT : T M c i * T M c i = algebraMap R _ c * T M c i + 1 := by
-    rw [T_mul_self, Algebra.smul_def]
-  have hcomm : T M c i * algebraMap R _ c = algebraMap R _ c * T M c i :=
-    (Algebra.commutes c _).symm
-  simp only [val_inv_unitT, sub_mul, mul_sub, hT, hcomm, map_neg, neg_mul]
+  nth_rw 1 [val_inv_unitT]
+  rw [sub_mul, ← val_unitT, Units.mul_inv, map_neg, neg_mul]
   abel
 
 variable (σ : R →+* R)

@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.Polynomial.Expand
 public import Mathlib.Algebra.Polynomial.Inductions
-public import Mathlib.Algebra.Polynomial.Reverse
 public import Mathlib.Algebra.Polynomial.Laurent
 public import Mathlib.Algebra.Algebra.Subalgebra.Basic
 public import Mathlib.Algebra.Module.Submodule.Range
@@ -129,16 +128,11 @@ times `T ^ (-k N)`, for `N` at least the degree of `p`. This is the substitution
 theorem invert_toLaurent_expand {p : R[X]} {N : ℕ} (hp : p.natDegree ≤ N) (k : ℕ) :
     invert (toLaurent (expand R k p)) = toLaurent (expand R k (reflect N p)) * T (-k) ^ N := by
   -- Both sides are evaluations of polynomials, at `T k` and at `T (-k)`.
-  have h₁ (q : R[X]) : toLaurent (expand R k q) = q.eval₂ C (T k) := by
-    have h : (toLaurent : R[X] →+* R[T;T⁻¹]).comp (expand R k : R[X] →+* R[X]) =
-        eval₂RingHom C (T k) :=
-      ringHom_ext (fun a ↦ by simp) (by simp)
-    exact DFunLike.congr_fun h q
-  have h₂ : invert (toLaurent (expand R k p)) = p.eval₂ C (T (-k)) := by
-    have h : ((invert (R := R) : R[T;T⁻¹] →+* R[T;T⁻¹]).comp (toLaurent : R[X] →+* R[T;T⁻¹])).comp
-        (expand R k : R[X] →+* R[X]) = eval₂RingHom C (T (-k)) :=
-      ringHom_ext (fun a ↦ by simp) (by simp)
-    exact DFunLike.congr_fun h p
+  have h₁ (q : R[X]) : toLaurent (expand R k q) = q.eval₂ (algebraMap R R[T;T⁻¹]) (T k) := by
+    simpa using eval_unique ((toLaurentAlg (R := R)).comp (expand R k)) q
+  have h₂ : invert (toLaurent (expand R k p)) = p.eval₂ (algebraMap R R[T;T⁻¹]) (T (-k)) := by
+    simpa using eval_unique
+      ((invert (R := R)).toAlgHom.comp ((toLaurentAlg (R := R)).comp (expand R k))) p
   rw [h₂, h₁, ← eval₂_reflect_mul_pow _ _ N p hp, invOf_T, neg_neg]
 
 end CommSemiring
