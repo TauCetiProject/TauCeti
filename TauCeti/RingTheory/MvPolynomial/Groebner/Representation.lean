@@ -154,28 +154,6 @@ theorem isRemainder_zero_iff_hasTRepresentation :
     rw [toWithBotSyn_withBotDegree_add_le_iff hb0 hqb hf, ← map_add]
     exact hdeg b hqb
 
-end CommSemiring
-
-section CommRing
-
-variable [CommRing R]
-
-/-- The S-polynomial of `g₁` and `g₂` is `0` or has a `t`-representation with respect to `G` for
-some `t` strictly below `deg g₁ ⊔ deg g₂`, the lcm of the leading monomials. -/
-def HasRepresentationBelowLcm (G : Set (MvPolynomial σ R)) (g₁ g₂ : MvPolynomial σ R) : Prop :=
-  m.sPolynomial g₁ g₂ = 0 ∨
-    ∃ t, m.toSyn t < m.toSyn (m.degree g₁ ⊔ m.degree g₂) ∧
-      HasTRepresentation m G t (m.sPolynomial g₁ g₂)
-
-variable {m} {G : Set (MvPolynomial σ R)}
-
-/-- Unfolding lemma for `MonomialOrder.HasRepresentationBelowLcm`. -/
-theorem hasRepresentationBelowLcm_iff {g₁ g₂ : MvPolynomial σ R} :
-    HasRepresentationBelowLcm m G g₁ g₂ ↔ m.sPolynomial g₁ g₂ = 0 ∨
-      ∃ t, m.toSyn t < m.toSyn (m.degree g₁ ⊔ m.degree g₂) ∧
-        HasTRepresentation m G t (m.sPolynomial g₁ g₂) :=
-  Iff.rfl
-
 /-- If `f` is `0` or has a `t`-representation with `t < L`, then `c X^a * f` is `0` or has a
 `t`-representation with `t < a + L`. -/
 theorem eq_zero_or_hasTRepresentation_monomial_mul {L : σ →₀ ℕ} {f : MvPolynomial σ R}
@@ -201,6 +179,28 @@ theorem eq_zero_or_hasTRepresentation_add {L : σ →₀ ℕ} {f₁ f₂ : MvPol
   rcases le_total (m.toSyn t₁) (m.toSyn t₂) with h | h
   · exact Or.inr ⟨t₂, ht₂, (h₁.mono h).add h₂⟩
   · exact Or.inr ⟨t₁, ht₁, h₁.add (h₂.mono h)⟩
+
+end CommSemiring
+
+section CommRing
+
+variable [CommRing R]
+
+/-- The S-polynomial of `g₁` and `g₂` is `0` or has a `t`-representation with respect to `G` for
+some `t` strictly below `deg g₁ ⊔ deg g₂`, the lcm of the leading monomials. -/
+def HasRepresentationBelowLcm (G : Set (MvPolynomial σ R)) (g₁ g₂ : MvPolynomial σ R) : Prop :=
+  m.sPolynomial g₁ g₂ = 0 ∨
+    ∃ t, m.toSyn t < m.toSyn (m.degree g₁ ⊔ m.degree g₂) ∧
+      HasTRepresentation m G t (m.sPolynomial g₁ g₂)
+
+variable {m} {G : Set (MvPolynomial σ R)}
+
+/-- Unfolding lemma for `MonomialOrder.HasRepresentationBelowLcm`. -/
+theorem hasRepresentationBelowLcm_iff {g₁ g₂ : MvPolynomial σ R} :
+    HasRepresentationBelowLcm m G g₁ g₂ ↔ m.sPolynomial g₁ g₂ = 0 ∨
+      ∃ t, m.toSyn t < m.toSyn (m.degree g₁ ⊔ m.degree g₂) ∧
+        HasTRepresentation m G t (m.sPolynomial g₁ g₂) :=
+  Iff.rfl
 
 /-- **Buchberger's second criterion.** If the leading coefficient of `p` is a unit, its leading
 monomial divides `lcm(lm g₁, lm g₂)`, and `S(g₁, p)` and `S(p, g₂)` have representations below
