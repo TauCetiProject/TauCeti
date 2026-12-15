@@ -139,6 +139,8 @@ makes the monotone rearrangement of two real laws a transport plan between them.
   `MeasureTheory.Measure.integrableOn_quantile_iff`;
 * `MeasureTheory.Measure.setIntegral_comp_quantile` — more generally, integrals through the
   quantile function: `∫_(0,1) f (Q(u)) du = ∫ f dμ` for a real probability law `μ`;
+* `MeasureTheory.Measure.integrableOn_max_quantile_sub` — if the lower quantile `Q` is integrable
+  on `(p, 1)` for some `p < 1`, then `(Q - t)⁺` is integrable on `(0, 1)` for every `t`;
 * `MeasureTheory.Measure.quantile_map_volume_Ioo_ae` — conversely, the law of a monotone function
   of a uniform variable has that function as its quantile function, almost everywhere;
 * `MeasureTheory.Measure.cdf_map_eq_volume_restrict` — the probability integral transform for an
@@ -1154,6 +1156,25 @@ theorem integrableOn_quantile_iff (μ : Measure ℝ) [IsZeroOrProbabilityMeasure
   · have h0 : (0 : Measure ℝ).quantile = fun _ ↦ 0 := funext Measure.quantile_zero
     simp [IntegrableOn, h0]
   exact (measurePreserving_quantile μ).integrable_comp aestronglyMeasurable_id
+
+/-- If the lower quantile function `Q` is integrable on `(p, 1)`, with `p < 1`, then every
+`(Q - t)⁺` is integrable on `(0, 1)`, since `Q` is bounded above on `(0, p]`. -/
+theorem integrableOn_max_quantile_sub (μ : Measure ℝ) {p : ℝ} (hp1 : p < 1)
+    (hQ : IntegrableOn μ.quantile (Ioo p 1)) (t : ℝ) :
+    IntegrableOn (fun u ↦ max (μ.quantile u - t) 0) (Ioo 0 1) := by
+  obtain ⟨q, hpq, hq1⟩ := exists_between hp1
+  have hbig : IntegrableOn (fun u ↦ max (μ.quantile u - t) 0) (Ioo p 1) :=
+    (hQ.sub (integrableOn_const (by simp))).pos_part
+  have hsmall : IntegrableOn (fun u ↦ max (μ.quantile u - t) 0) (Ioc 0 p) := by
+    refine Integrable.mono' (g := fun _ ↦ max (μ.quantile q - t) 0) (integrableOn_const (by simp))
+      (((measurable_quantile μ).sub_const t).max measurable_const).aestronglyMeasurable ?_
+    filter_upwards [ae_restrict_mem measurableSet_Ioc] with u hu
+    rw [Real.norm_of_nonneg (le_max_right _ _)]
+    have huq : u ≤ q := hu.2.trans hpq.le
+    exact max_le_max (sub_le_sub_right (monotoneOn_quantile μ
+      ⟨hu.1, hu.2.trans_lt hp1⟩ ⟨hu.1.trans_le huq, hq1⟩ huq) t) le_rfl
+  refine (hsmall.union hbig).mono_set fun u hu ↦ ?_
+  exact (le_or_gt u p).imp (fun h ↦ ⟨hu.1, h⟩) fun h ↦ ⟨h, hu.2⟩
 
 /-- **Integrals through the quantile function.** For a real probability law `μ` and a function `f`
 measurable with respect to `μ`, `∫_(0,1) f (Q(u)) du = ∫ f dμ`, where `Q` is the lower quantile

@@ -333,25 +333,6 @@ theorem increasingConvexOrderLE_iff_stopLoss [IsProbabilityMeasure μ] [IsProbab
       fun _ ↦ h.integral_max_sub_le (measure_ne_top _ _)⟩,
     fun ⟨hμ, hν, h⟩ ↦ increasingConvexOrderLE_of_integral_max_sub_le (by simp) hμ hν h⟩
 
-/-- If the lower quantile function `Q` is integrable on `(p, 1)`, with `p < 1`, then every
-`(Q - t)⁺` is integrable on `(0, 1)`, since `Q` is bounded above on `(0, p]`. -/
-private theorem integrableOn_max_quantile_sub {p : ℝ} (hp1 : p < 1)
-    (hQ : IntegrableOn μ.quantile (Ioo p 1)) (t : ℝ) :
-    IntegrableOn (fun u ↦ max (μ.quantile u - t) 0) (Ioo 0 1) := by
-  obtain ⟨q, hpq, hq1⟩ := exists_between hp1
-  have hbig : IntegrableOn (fun u ↦ max (μ.quantile u - t) 0) (Ioo p 1) :=
-    (hQ.sub (integrableOn_const (by simp))).pos_part
-  have hsmall : IntegrableOn (fun u ↦ max (μ.quantile u - t) 0) (Ioc 0 p) := by
-    refine Integrable.mono' (g := fun _ ↦ max (μ.quantile q - t) 0) (integrableOn_const (by simp))
-      (((Measure.measurable_quantile μ).sub_const t).max measurable_const).aestronglyMeasurable ?_
-    filter_upwards [ae_restrict_mem measurableSet_Ioc] with u hu
-    rw [Real.norm_of_nonneg (le_max_right _ _)]
-    have huq : u ≤ q := hu.2.trans hpq.le
-    exact max_le_max (sub_le_sub_right (Measure.monotoneOn_quantile μ
-      ⟨hu.1, hu.2.trans_lt hp1⟩ ⟨hu.1.trans_le huq, hq1⟩ huq) t) le_rfl
-  refine (hsmall.union hbig).mono_set fun u hu ↦ ?_
-  exact (le_or_gt u p).imp (fun h ↦ ⟨hu.1, h⟩) fun h ↦ ⟨h, hu.2⟩
-
 /-- For a probability measure and `p ∈ [0, 1]` such that the lower quantile function `Q` is
 integrable on `(p, 1)`, `∫_(p,1) Q ≤ (1 - p) t + ∫ (x - t)⁺` for every `t`. Equality holds at
 `t = Q(p)` for `p ∈ (0, 1)` (`TauCeti.integral_max_sub_quantile_eq`). -/
@@ -361,7 +342,7 @@ theorem setIntegral_quantile_le_add_integral_max_sub [IsProbabilityMeasure μ]
   rcases hp.2.eq_or_lt with rfl | hp1
   · simpa using integral_nonneg fun x ↦ le_max_right (x - t) 0
   have hsub : Ioo p 1 ⊆ Ioo 0 1 := Ioo_subset_Ioo_left hp.1
-  have hM := integrableOn_max_quantile_sub hp1 hQ t
+  have hM := μ.integrableOn_max_quantile_sub hp1 hQ t
   calc ∫ u in Ioo p 1, μ.quantile u ≤ ∫ u in Ioo p 1, (t + max (μ.quantile u - t) 0) :=
         setIntegral_mono_on hQ
           ((integrableOn_const (by simp)).add (hM.mono_set hsub)) measurableSet_Ioo
