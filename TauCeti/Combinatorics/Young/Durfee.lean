@@ -23,6 +23,13 @@ The equivalence computes both the area and the difference of the first row and c
 * `YoungDiagram.card_cells_eq_durfeeDissection` and
   `YoungDiagram.rowLen_zero_sub_colLen_zero_eq_durfeeDissection`: transport of the area and rank
   along the equivalence.
+* `YoungDiagram.card_durfeeDissection_symm`: the area of the diagram glued from a square and two
+  residual diagrams.
+* `YoungDiagram.transpose_durfeeDissection_symm`: transposing a glued diagram swaps its two
+  residual diagrams.
+* `YoungDiagram.durfeeDissection_right_eq_below` and
+  `YoungDiagram.card_eq_durfeeSize_sq_add_two_mul`: for a symmetric diagram, the transposed right
+  part is the lower part `ν`, and the area is `d² + 2|ν|`.
 
 The dissection used here is the one in [Garvan, *New combinatorial interpretations of
 Ramanujan's partition congruences mod 5, 7 and 11*][Garvan1988], §7, pp. 66–67.
@@ -317,6 +324,13 @@ theorem card_cells_eq_durfeeDissection (μ : YoungDiagram) :
   conv_lhs => rw [← durfeeDissection.symm_apply_apply μ, durfeeDissection_symm_apply]
   exact card_durfeeGlue _ _
 
+/-- The diagram glued from a square of side `d` and two residual diagrams `a`, `b` has
+`d² + |a| + |b|` cells. -/
+@[simp]
+theorem card_durfeeDissection_symm (d : ℕ) (a b : {a : YoungDiagram // a.rowLen 0 ≤ d}) :
+    (durfeeDissection.symm ⟨d, a, b⟩).card = d ^ 2 + a.val.card + b.val.card := by
+  rw [YoungDiagram.card, card_cells_eq_durfeeDissection, Equiv.apply_symm_apply]
+
 private theorem durfeeGlue_transpose {d : ℕ} {a b : YoungDiagram}
     (ha : a.rowLen 0 ≤ d) (hb : b.rowLen 0 ≤ d) :
     (durfeeGlue d a b ha hb).transpose = durfeeGlue d b a hb ha := by
@@ -324,6 +338,29 @@ private theorem durfeeGlue_transpose {d : ℕ} {a b : YoungDiagram}
   rintro ⟨i, j⟩
   simp only [mem_transpose, Prod.swap_prod_mk, mem_durfeeGlue]
   tauto
+
+/-- Transposing the diagram glued from a square and two residual diagrams swaps the two residual
+diagrams. -/
+@[simp]
+theorem transpose_durfeeDissection_symm (d : ℕ) (a b : {a : YoungDiagram // a.rowLen 0 ≤ d}) :
+    (durfeeDissection.symm ⟨d, a, b⟩).transpose = durfeeDissection.symm ⟨d, b, a⟩ := by
+  rw [durfeeDissection_symm_apply, durfeeDissection_symm_apply, durfeeGlue_transpose]
+
+/-- The part of a symmetric diagram to the right of its Durfee square, transposed, is the part
+below the square. -/
+theorem durfeeDissection_right_eq_below {μ : YoungDiagram} (hμ : μ.transpose = μ) :
+    (durfeeDissection μ).2.1.val = (durfeeDissection μ).2.2.val := by
+  refine SetLike.ext fun ⟨i, j⟩ ↦ ?_
+  have key (c : ℕ × ℕ) : c.swap ∈ μ ↔ c ∈ μ := by rw [← mem_transpose, hμ]
+  rw [mem_durfeeDissection_right_iff, mem_durfeeDissection_below_iff, ← key, Prod.swap_prod_mk]
+
+/-- A symmetric diagram has `d² + 2|ν|` cells, where `d` is the side of its Durfee square and `ν`
+the part below the square. -/
+theorem card_eq_durfeeSize_sq_add_two_mul {μ : YoungDiagram} (hμ : μ.transpose = μ) :
+    μ.card = μ.durfeeSize ^ 2 + 2 * (durfeeDissection μ).2.2.val.card := by
+  rw [YoungDiagram.card, card_cells_eq_durfeeDissection, durfeeDissection_right_eq_below hμ,
+    ← durfeeDissection_fst μ]
+  ring
 
 private theorem rowLen_zero_durfeeGlue {d : ℕ} {a b : YoungDiagram}
     (ha : a.rowLen 0 ≤ d) (hb : b.rowLen 0 ≤ d) :

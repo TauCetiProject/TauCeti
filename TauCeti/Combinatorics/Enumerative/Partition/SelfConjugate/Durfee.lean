@@ -6,25 +6,23 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.Enumerative.Partition.Basic
-public import TauCeti.Combinatorics.Enumerative.Partition.SelfConjugate
+public import TauCeti.Combinatorics.Enumerative.Partition.SelfConjugate.Basic
 public import TauCeti.Combinatorics.Young.Durfee
 import TauCeti.Combinatorics.Young.Partitions
 
 /-!
 # Durfee squares of self-conjugate partitions
 
-Removing the `k × k` Durfee square of a symmetric Young diagram leaves the part to its right and
-its mirror image below. Both are the same diagram `ν`, with first row of length at most `k`, so
-the diagram has `k² + 2|ν|` cells. Conversely every such `ν` and its mirror image glue to a
-symmetric diagram with Durfee square of side `k`. Hence the self-conjugate partitions of `n` with
-Durfee square of side `k` are counted by the partitions of `(n - k²) / 2` into parts at most `k`
-when `k² ≤ n` and `n - k²` is even, and there are none otherwise.
+Removing the `k × k` Durfee square of a symmetric Young diagram leaves a piece to its right and a
+piece `ν` below it. The first row of `ν` has length at most `k`, and the right piece is the
+transpose of `ν`, so the diagram has `k² + 2|ν|` cells. Conversely, for every diagram `ν` with
+first row of length at most `k`, the square with `ν` below it and the transpose of `ν` to its right
+is a symmetric diagram with Durfee square of side `k`. Hence the self-conjugate partitions of `n`
+with Durfee square of side `k` are counted by the partitions of `(n - k²) / 2` into parts at most
+`k` when `k² ≤ n` and `n - k²` is even, and there are none otherwise.
 
 ## Main results
 
-* `YoungDiagram.transpose_durfeeDissection_symm`: transposing a glued diagram swaps its two
-  pieces.
-* `YoungDiagram.durfeeDissection_right_eq_below`: the two pieces of a symmetric diagram agree.
 * `Nat.Partition.card_selfConjugates_durfeeSize`: the self-conjugate partitions of `n` with
   Durfee square of side `k` are equinumerous with the partitions of `(n - k²) / 2` into parts at
   most `k` when `k² ≤ n` and `n - k²` is even, and there are none otherwise.
@@ -38,47 +36,6 @@ when `k² ≤ n` and `n - k²` is even, and there are none otherwise.
 public section
 
 open Finset
-
-namespace YoungDiagram
-
-/-- Transposing the diagram glued from a square and two pieces swaps the two pieces. -/
-theorem transpose_durfeeDissection_symm (d : ℕ) (a b : {a : YoungDiagram // a.rowLen 0 ≤ d}) :
-    (durfeeDissection.symm ⟨d, a, b⟩).transpose = durfeeDissection.symm ⟨d, b, a⟩ := by
-  refine SetLike.ext fun ⟨i, j⟩ ↦ ?_
-  simp only [mem_transpose, Prod.swap_prod_mk, mem_durfeeDissection_symm]
-  tauto
-
-/-- The piece to the right of the Durfee square of a symmetric diagram, transposed, is the piece
-below it. -/
-theorem durfeeDissection_right_eq_below {μ : YoungDiagram} (hμ : μ.transpose = μ) :
-    (durfeeDissection μ).2.1.val = (durfeeDissection μ).2.2.val := by
-  refine SetLike.ext fun ⟨i, j⟩ ↦ ?_
-  have key (c : ℕ × ℕ) : c.swap ∈ μ ↔ c ∈ μ := by rw [← mem_transpose, hμ]
-  rw [mem_durfeeDissection_right_iff, mem_durfeeDissection_below_iff]
-  exact key (_ + i, j)
-
-/-- A symmetric diagram has `d² + 2|ν|` cells, where `d` is the side of its Durfee square and `ν`
-the piece below the square. -/
-theorem card_eq_durfeeSize_sq_add_two_mul {μ : YoungDiagram} (hμ : μ.transpose = μ) :
-    μ.card = μ.durfeeSize ^ 2 + 2 * (durfeeDissection μ).2.2.val.card := by
-  rw [YoungDiagram.card, card_cells_eq_durfeeDissection, durfeeDissection_right_eq_below hμ,
-    ← durfeeDissection_fst μ]
-  ring
-
-/-- The diagram glued from a square of side `d` and two pieces has
-`d² + |a| + |b|` cells. -/
-theorem card_durfeeDissection_symm (d : ℕ) (a b : {a : YoungDiagram // a.rowLen 0 ≤ d}) :
-    (durfeeDissection.symm ⟨d, a, b⟩).card = d ^ 2 + a.val.card + b.val.card := by
-  rw [YoungDiagram.card, card_cells_eq_durfeeDissection, Equiv.apply_symm_apply]
-
-/-- The piece below the square of the diagram glued from a square and two pieces is the second
-piece. -/
-theorem durfeeDissection_below_durfeeDissection_symm (d : ℕ)
-    (a b : {a : YoungDiagram // a.rowLen 0 ≤ d}) :
-    (durfeeDissection (durfeeDissection.symm ⟨d, a, b⟩)).2.2.val = b.val := by
-  rw [Equiv.apply_symm_apply]
-
-end YoungDiagram
 
 namespace Nat.Partition
 
@@ -131,7 +88,6 @@ theorem card_selfConjugates_durfeeSize (n k : ℕ) :
     simp only [mem_durfeeDissection_symm, ofPartition_toPartition,
       durfeeDissection_fst, hk, durfeeDissection_right_eq_below hs]
   · refine ofPartition_injective ?_
-    rw [ofPartition_toPartition, ofPartition_toPartition,
-      durfeeDissection_below_durfeeDissection_symm]
+    rw [ofPartition_toPartition, ofPartition_toPartition, Equiv.apply_symm_apply]
 
 end Nat.Partition
