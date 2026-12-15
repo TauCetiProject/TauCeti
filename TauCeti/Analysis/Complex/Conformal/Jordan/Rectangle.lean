@@ -177,23 +177,18 @@ theorem exists_eqOn_add_of_mapsTo_frontier_diff {Ω F A B : Set ℂ} (hΩo : IsO
       z ∈ (frontier Ω \ F) \ B ∨ z ∈ (frontier Ω \ F) \ A :=
     by_contra fun h => hz.2 <| hAB ⟨hz.1, not_not.mp fun hA => h (.inr ⟨hz, hA⟩),
       not_not.mp fun hB => h (.inl ⟨hz, hB⟩)⟩
-  refine exists_eqOn_add_of_mapsTo_strip hΩo hΩc hΩb hF hu hv huc hvc huΩ hvΩ fun z hz => ?_
-  -- the opposite labellings would exchange the boundary lines, which the ends forbid
-  rcases hu' with ⟨hu₁, hu₂⟩ | ⟨hu₁, hu₂⟩ <;> rcases hv' with ⟨hv₁, hv₂⟩ | ⟨hv₁, hv₂⟩
-  · rcases hside z hz with h | h
-    exacts [(hu₁ h).trans (hv₁ h).symm, (hu₂ h).trans (hv₂ h).symm]
-  · refine (not_forall_mem_frontier_im_add_im_eq_one hΩo hΩc hΩb hF hu hv huc hvc huΩ hvΩ hx
-      hux hvx fun w hw => ?_).elim
-    rcases hside w hw with h | h
-    · rw [hu₁ h, hv₁ h]; norm_num
-    · rw [hu₂ h, hv₂ h]; norm_num
-  · refine (not_forall_mem_frontier_im_add_im_eq_one hΩo hΩc hΩb hF hu hv huc hvc huΩ hvΩ hx
-      hux hvx fun w hw => ?_).elim
-    rcases hside w hw with h | h
-    · rw [hu₁ h, hv₁ h]; norm_num
-    · rw [hu₂ h, hv₂ h]; norm_num
-  · rcases hside z hz with h | h
-    exacts [(hu₁ h).trans (hv₁ h).symm, (hu₂ h).trans (hv₂ h).symm]
+  -- the labellings are either the same or swapped
+  have hlab : (∀ z ∈ frontier Ω \ F, (u z).im = (v z).im) ∨
+      ∀ z ∈ frontier Ω \ F, (u z).im + (v z).im = 1 := by
+    rcases hu' with ⟨hu₁, hu₂⟩ | ⟨hu₁, hu₂⟩ <;> rcases hv' with ⟨hv₁, hv₂⟩ | ⟨hv₁, hv₂⟩ <;>
+      [left; right; right; left] <;>
+      · intro z hz
+        rcases hside z hz with h | h
+        · norm_num [mem_ofPred_eq.mp (hu₁ h), mem_ofPred_eq.mp (hv₁ h)]
+        · norm_num [mem_ofPred_eq.mp (hu₂ h), mem_ofPred_eq.mp (hv₂ h)]
+  -- swapped labellings would exchange the boundary lines, which the ends forbid
+  exact exists_eqOn_add_of_mapsTo_strip hΩo hΩc hΩb hF hu hv huc hvc huΩ hvΩ <| hlab.resolve_right
+    (not_forall_mem_frontier_im_add_im_eq_one hΩo hΩc hΩb hF hu hv huc hvc huΩ hvΩ hx hux hvx)
 
 /-! ### Existence -/
 
@@ -568,11 +563,10 @@ private theorem mapsTo_or_of_caratheodory {Ω A B : Set ℂ} {f : ℂ → ℂ} {
       by rw [hcorners, hfa₁, hfc₁, hfa₂], hfc', hfR', hφc, hφR, hfφ, fun t => hφf t (by simp)⟩
     exact hD.mapsTo_or (hu a₁ a₂ fun _ => rfl) (halt' a₁ a₂ (by rw [hfa₁, hfc₁, hfa₂]))
   · have hD : SideData Ω A B f φ y₂ a₂ c a₁ := ⟨by linarith, by linarith, hA, hB, hAB,
-      by rw [hcorners, hfa₁, hfc₁, hfa₂, insert_comm x₁ y₁, insert_comm x₁ x₂, insert_comm y₁ x₂],
+      by rw [hcorners, hfa₁, hfc₁, hfa₂]; ext; simp only [mem_insert_iff, mem_singleton_iff]; tauto,
       hfc', hfR', hφc, hφR, hfφ, fun t => hφf t (by simp)⟩
-    exact hD.mapsTo_or (hu a₂ a₁ fun t => mul_comm _ _)
-      (halt' a₂ a₁ (by
-        rw [hfa₁, hfc₁, hfa₂, insert_comm x₂ y₁, pair_comm x₂ x₁, insert_comm y₁ x₁]))
+    exact hD.mapsTo_or (hu a₂ a₁ fun t => mul_comm _ _) (halt' a₂ a₁ (by
+      rw [hfa₁, hfc₁, hfa₂]; ext; simp only [mem_insert_iff, mem_singleton_iff]; tauto))
 
 /-- The construction behind
 `TauCeti.exists_mapsTo_strip_ncard_inter_preimage_of_isJordanCurve_frontier` and

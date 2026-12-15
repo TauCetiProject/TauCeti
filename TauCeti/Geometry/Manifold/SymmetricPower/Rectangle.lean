@@ -50,10 +50,11 @@ to the pairs of corners (`TauCeti.tendsto_comap_re_atBot_of_mem_iff` and
   conformal double cover `u` of the strip by `Ω` and such a map `v`.
 
 Which two sides of the rectangle carry the two boundary lines of the strip is settled for the
-double cover `u` in `TauCeti.exists_mapsTo_frontier_diff_setOf_im_eq_of_isJordanCurve_frontier`,
-together with its uniqueness up to translation (`TauCeti.exists_eqOn_add_of_mapsTo_frontier_diff`).
-The continuous extension of `v` to the closed strip with boundary on the tori `T_α` and `T_β` is
-not addressed here.
+double cover `u` in `TauCeti.exists_mapsTo_frontier_diff_setOf_im_eq_of_isJordanCurve_frontier`.
+The double cover `u` is unique up to translation among strip maps of `Ω` with the same side
+labelling and the same negative corner (`TauCeti.exists_eqOn_add_of_mapsTo_frontier_diff`). The
+continuous extension of `v` to the closed strip with boundary on the tori `T_α` and `T_β`, and the
+uniqueness of `v` up to translation among discs of its class, are not addressed here.
 
 ## References
 
