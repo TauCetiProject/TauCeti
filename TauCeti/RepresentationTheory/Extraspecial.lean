@@ -13,11 +13,12 @@ import TauCeti.RepresentationTheory.Irreducible
 # Representations of extraspecial groups
 
 Let `G` be an extraspecial group for the prime `p` (`TauCeti.IsExtraspecial p G`), so that its
-centre `Z(G)` has order `p` and contains every commutator. The representations of `G` on which the
-centre does not act trivially are governed by the scalar by which one central element acts. Fix a
-central element `z` and a scalar `ζ ≠ 1` of a field `k`, and consider the representations of `G`
-over `k` on which `z` acts as multiplication by `ζ`. On a nonzero such representation `z ≠ 1`, so
-`z` generates the centre and `ζ` is a `p`-th root of unity other than `1`. Then:
+centre `Z(G)` has order `p` and contains every commutator. This file treats the representations of
+`G` on which the centre acts by scalars, through a nontrivial character; they are governed by the
+scalar by which one central element acts. Fix a central element `z` and a scalar `ζ ≠ 1` of a field
+`k`, and consider the representations of `G` over `k` on which `z` acts as multiplication by `ζ`.
+On a nonzero such representation `z ≠ 1`, so `z` generates the centre, `ζ` is a `p`-th root of
+unity other than `1`, and the whole centre acts through the character with value `ζ` at `z`. Then:
 
 * the character of such a representation vanishes outside the centre;
 * for finite `G` and `k` of characteristic zero, any two irreducible such representations are
@@ -28,12 +29,15 @@ over `k` on which `z` acts as multiplication by `ζ`. On a nonzero such represen
   representation has dimension `d` times the dimension of its space of intertwiners from the
   irreducible one.
 
-The equivalences with the twists are implementing operators for the automorphisms, of the kind
-that `TauCeti.exists_isProjectiveRep_of_nonempty_equiv` assembles into a projective
-representation of a group of automorphisms. For an extraspecial `2`-group the scalar is `ζ = -1`
-and `z` is the central involution. This is how automorphisms of the extraspecial group `2^{1+24}`
-are made to act, up to scalars, on its representation of degree `4096` in Conway's construction of
-the Monster.
+The equivalences with the twists are implementing operators for the automorphisms. When moreover
+every equivariant endomorphism of the representation is a scalar, as Schur's lemma gives for an
+irreducible representation of a finite group over an algebraically closed field,
+`TauCeti.exists_isProjectiveRep_of_nonempty_equiv` assembles such operators into a projective
+representation of a group of automorphisms; irreducibility over a field of characteristic zero
+alone does not make the equivariant endomorphisms scalars. For an extraspecial `2`-group the
+scalar is `ζ = -1` and `z` is the central involution. This is how automorphisms of the extraspecial
+group `2^{1+24}` are made to act, up to scalars, on its representation of degree `4096` in Conway's
+construction of the Monster.
 
 All statements are the fully ramified theorem for the centre of `G`, from the module
 `TauCeti.RepresentationTheory.Character.FullyRamified`: a nontrivial character of the centre is
@@ -44,17 +48,23 @@ one exists by `Representation.exists_subrepresentation_isIrreducible_forall_appl
 
 ## Main results
 
+In the following, `z` is a central element acting by a scalar `ζ ≠ 1`.
+
 * `TauCeti.IsExtraspecial.isFullyRamified`: a nontrivial character of the centre of an
   extraspecial group is fully ramified.
-* `TauCeti.IsExtraspecial.character_eq_zero_of_notMem_center`: the character vanishes outside the
-  centre.
-* `TauCeti.IsExtraspecial.nonempty_equiv`: two irreducible representations on which `z` acts by
-  the same scalar `ζ ≠ 1` are equivalent.
-* `TauCeti.IsExtraspecial.nonempty_equiv_comp`: such a representation is equivalent to its twist
-  by an automorphism fixing `z`.
-* `TauCeti.IsExtraspecial.finrank_sq_eq_index_center`: `d² = [G : Z(G)]`.
-* `TauCeti.IsExtraspecial.finrank_eq_finrank_mul_finrank_intertwiningMap`: isotypy in dimension
-  form.
+* `TauCeti.IsExtraspecial.character_eq_zero_of_notMem_center`: the character of a representation
+  on which `z` acts by `ζ` vanishes outside the centre.
+* `TauCeti.IsExtraspecial.nonempty_equiv`: for finite `G` in characteristic zero, two irreducible
+  representations on which `z` acts by `ζ` are equivalent.
+* `TauCeti.IsExtraspecial.nonempty_equiv_comp`: for finite `G` in characteristic zero, an
+  irreducible representation on which `z` acts by `ζ` is equivalent to its twist by an
+  automorphism fixing `z`.
+* `TauCeti.IsExtraspecial.finrank_sq_eq_index_center`: for finite `G` over an algebraically closed
+  field of characteristic zero, the dimension `d` of an irreducible representation on which `z`
+  acts by `ζ` satisfies `d² = [G : Z(G)]`.
+* `TauCeti.IsExtraspecial.finrank_eq_finrank_mul_finrank_intertwiningMap`: under the same
+  hypotheses, a finite-dimensional representation on which `z` acts by `ζ` has dimension `d` times
+  that of its space of intertwiners from the irreducible one.
 
 ## References
 
@@ -138,9 +148,9 @@ private theorem exists_isFullyRamified (h : IsExtraspecial p G) {z : G} (hz : z 
   refine ⟨θ, h.isFullyRamified fun h1 ↦ hζ ?_, hz1, by rw [hθz, hu]⟩
   rw [← hu, ← hθz, h1, MonoidHom.one_apply, Units.val_one]
 
-/-- **The character of an extraspecial group vanishes outside the centre.** In a representation of
-an extraspecial group on which a central element `z` acts by a scalar `ζ ≠ 1`, the character is
-`0` at every noncentral element. Neither the group nor the representation need be finite. -/
+/-- **Characters with a nontrivial central scalar vanish outside the centre.** In a representation
+of an extraspecial group on which a central element `z` acts by a scalar `ζ ≠ 1`, the character
+is `0` at every noncentral element. Neither the group nor the representation need be finite. -/
 theorem character_eq_zero_of_notMem_center (h : IsExtraspecial p G) {z : G} (hz : z ∈ center G)
     {ζ : k} (hζ : ζ ≠ 1) (ρ : Representation k G V) (hρ : ∀ ξ, ρ z ξ = ζ • ξ) {g : G}
     (hg : g ∉ center G) : ρ.character g = 0 := by
