@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.OrientedC
 public import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Boundary.Orientation
 public import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Face.Basic
 public import TauCeti.Geometry.Manifold.Morse.Stable.Broken.RigidOrientation
+import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.ChainSystem.Coefficients
 import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.Relative.TotallyDisconnected
 import TauCeti.Data.Set.Prod
 import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Collar
@@ -99,7 +100,10 @@ the trajectory spaces relative to their boundaries, and its `0`-chains are the s
 rigid trajectories (`IsMorseSmale.exists_isRepresenting_of_morseOrientation`), the hypothesis
 under which the Barraud–Cornea cocycle acts in degree zero as the integral Morse boundary
 (`IsMorseSmale.classicalAction_barraudCorneaCocycle_m_eq_twistedMorseBoundaryMap`, in
-`TauCeti.Geometry.Manifold.Morse.DG.Classical`).
+`TauCeti.Geometry.Manifold.Morse.DG.Classical`). Changing its coefficients along `ℤ →+* R`
+(`TauCeti.TwistingChainSystem.mapRingHom`) gives, over every commutative ring `R`, a twisting chain
+system whose `0`-chains are the same signed counts
+(`IsMorseSmale.exists_twistingChainSystem_zeroEquiv_chain_eq_trajectorySign`).
 
 In index difference one the trajectory space is the finite discrete set of rigid trajectories
 (`IsMorseSmale.discreteTopology_morseBrokenTrajectorySpace`), and a `0`-chain whose class generates
@@ -131,6 +135,9 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`:
 * `exists_isRepresenting_of_morseOrientation`: in index differences at most two, integral
   fundamental classes relative to the boundaries are represented by a twisting chain system with
   integral coefficients whose `0`-chains are the signed counts of the rigid trajectories.
+* `exists_twistingChainSystem_zeroEquiv_chain_eq_trajectorySign`: in index differences at most
+  two, over every commutative ring some twisting chain system has the signed counts of the rigid
+  trajectories as its `0`-chains.
 
 ## References
 
@@ -917,6 +924,33 @@ theorem exists_isRepresenting_of_morseOrientation [Fintype (criticalPoints 𝓘(
               (h.morseBrokenTrajectorySpaceEquivSlice hf (hdense x y) hxy w) :=
   h.exists_isRepresenting_of_morseOrientation_compl_range hf hc hdense 𝔬 hind
     (compl_range_subtypeVal_compl_morseBrokenTrajectorySpaceBoundary (hX := hX) (c := c))
+
+/-- **Twisting chain systems with the signed counts over every commutative ring, in index
+difference at most two.** Under the hypotheses of `exists_isRepresenting_of_morseOrientation`,
+and for every commutative ring `R`, some twisting chain system on the trajectory spaces with
+coefficients in `R` gives every trajectory `w` between critical points of consecutive index its
+sign `ε(w)` for `𝔬`: change the coefficients of the integral representing chain system along
+`ℤ →+* R`. -/
+theorem exists_twistingChainSystem_zeroEquiv_chain_eq_trajectorySign
+    [Fintype (criticalPoints 𝓘(ℝ, E) f)]
+    (hind : ∀ x y : criticalPoints 𝓘(ℝ, E) f,
+      manifoldMorseIndex 𝓘(ℝ, E) f x ≤ manifoldMorseIndex 𝓘(ℝ, E) f y + 2)
+    (R : Type*) [CommRing R] :
+    ∃ S : TwistingChainSystem
+        (M := fun x y : criticalPoints 𝓘(ℝ, E) f ↦
+          TopCat.of (hX.morseBrokenTrajectorySpace c x y))
+        (fun x : criticalPoints 𝓘(ℝ, E) f ↦ (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ))
+        (hX.morseBrokenTrajectorySpaceComp hc) R,
+      ∀ (x y : criticalPoints 𝓘(ℝ, E) f)
+        (hxy : manifoldMorseIndex 𝓘(ℝ, E) f x = manifoldMorseIndex 𝓘(ℝ, E) f y + 1)
+        (w : hX.morseBrokenTrajectorySpace c x y),
+        NormalizedCubicalChain.zeroEquiv _ R (S.chain x y 0) w =
+          hX.trajectorySign (𝔬.chart x) (𝔬.chart y) (𝔬.orientation x) (𝔬.orientation y) hxy
+            (h.morseBrokenTrajectorySpaceEquivSlice hf (hdense x y) hxy w) := by
+  obtain ⟨-, -, S, -, hS⟩ := h.exists_isRepresenting_of_morseOrientation hf hc hdense 𝔬 hind
+  refine ⟨S.mapRingHom (Int.castRingHom R), fun x y hxy w ↦ ?_⟩
+  rw [TwistingChainSystem.mapRingHom_chain, cubicalChainSumMapRingHom_apply,
+    NormalizedCubicalChain.zeroEquiv_mapRingHom, Finsupp.mapRange_apply, hS, eq_intCast]
 
 end Integral
 
