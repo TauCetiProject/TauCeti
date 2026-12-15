@@ -5,15 +5,20 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Fredholm.CompactPerturbation
+public import TauCeti.Analysis.Fredholm.Regularity
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.BesselPotential
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.KernelProjection.SobolevSection
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Wkp
+import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Analysis.Sobolev.BesselPotential.Inclusion
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.SmoothDensity
 import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.Cutoff
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Hermitian
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Density
+import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Rellich
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CriticalEmbedding.Infinity
+import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CriticalEmbedding.Smooth
 import TauCeti.Topology.VectorBundle.Trivialization
 
 /-!
@@ -69,7 +74,19 @@ and the second lies in `W^{k+r,q}(E)` for every `r`. For `r = n` the critical So
 `W^{n+k,1}(E) ⊆ W^{k,∞}(E)` (`TauCeti.SobolevSection.exists_continuousLinearMap_top_of_finrank_le`)
 places it in `W^{k,∞}(E) ⊆ W^{k,p}(E)` for every `p`, on the compact manifold `M`.
 Iterating these statements is the bootstrap of nonlinear elliptic equations, in which `P_k u` is a
-nonlinear expression in `u` whose regularity improves with that of `u`.
+nonlinear expression in `u` whose regularity improves with that of `u`. Iterated in the number of
+derivatives, they show that a solution with smooth `P_k u` is smooth.
+
+The same parametrix makes `P_k` a **Fredholm operator**. The composite `Q_l ∘ P_k - 1` is the
+extension of `R`, which maps `W^{k,p}(E)` into `W^{k+1,p}(E)`, followed by the inclusion
+`W^{k+1,p}(E) ⊆ W^{k,p}(E)`, which is compact by Rellich's theorem
+(`TauCeti.SobolevSection.isCompactOperator_lowerOrdersL`); likewise for `P_k ∘ Q_l - 1`, and
+Atkinson's criterion (`ContinuousLinearMap.IsFredholm.of_isCompactOperator_comp_sub_one`) applies.
+Its index is that of `P` on smooth sections, read over `ℝ`: the smooth sections include densely into
+the Sobolev spaces, compatibly with `P` and `P_k`, and a solution of `P_k u = f` with `f` smooth is
+smooth, so the kernels and the cokernels correspond (`LinearMap.index_eq_of_regularity`). As the
+Sobolev spaces are real Banach spaces, the index of `P_k` is `2 * P.index`, whatever `k`, `p` and
+the atlases.
 
 ## Main results
 
@@ -87,6 +104,11 @@ nonlinear expression in `u` whose regularity improves with that of `u`.
 * `exists_ofExponentLEL_eq_of_sectionWkpExtension_eq_ofExponentLEL`, in the namespace
   `TauCeti.IsSectionClassicalElliptic`: if `u ∈ W^{k,q}(E)` and `P_k u ∈ W^{l,p}(F)` for
   `1 < q ≤ p < ∞`, then `u ∈ W^{k,p}(E)`.
+* `exists_ofContMDiffSection_eq_of_sectionWkpExtension_eq_ofContMDiffSection`, in the namespace
+  `TauCeti.IsSectionClassicalElliptic`: if `P_k u` is smooth, then so is `u`.
+* `TauCeti.IsSectionClassicalElliptic.isFredholm_sectionWkpExtension`: `P_k` is Fredholm.
+* `TauCeti.IsSectionClassicalElliptic.index_sectionWkpExtension`: the index of `P_k` is
+  `2 * P.index`, twice the complex index of `P` on smooth sections.
 
 ## References
 
@@ -96,6 +118,9 @@ nonlinear expression in `u` whose regularity improves with that of `u`.
   (the elliptic estimate on the orthogonal complement of the kernel on a compact manifold).
 * M. Taylor, *Pseudodifferential Operators: Four Lectures at MSRI* (2008), Lecture II,
   (5.1)–(5.8) (the parametrix bootstrap of regularity for nonlinear elliptic equations).
+* M. F. Atiyah and I. M. Singer, *The index of elliptic operators: I*, Ann. of Math. 87 (1968),
+  484–530, §6, pp. 517–519 (the Fredholm property from a two-sided parametrix, and the
+  independence of the index from the Sobolev order).
 -/
 
 public section
@@ -422,5 +447,109 @@ theorem exists_ofExponentLEL_eq_of_sectionWkpExtension_eq_ofExponentLEL
     exact sectionWkpExtension_sub_lowerOrdersL_eq A B hP hQ n hR hq hq_top hkl u
   refine ⟨_, hu', SectionChartData.ofExponentLEL_injective (C := B.sectionChartData) hqp ?_⟩
   rw [ofExponentLEL_sectionWkpExtension_apply A B hP hq hp_top hqp hkl.le, hu', hu]
+
+/-- **Smooth data give smooth solutions on `W^{k,p}`.** On a compact manifold, let
+`P : Γ(E) → Γ(F)` be an elliptic classical pseudodifferential operator of order `m`, let
+`1 < p < ∞`, and let `l + m = k` for natural numbers `k`, `l`. If `u ∈ W^{k,p}(E)` and
+`P_k u ∈ W^{l,p}(F)` is the Sobolev class of a smooth section `f` of `F`, then `u` is the Sobolev
+class of a smooth section of `E`. Here `P_k` is the extension of `P`
+(`TauCeti.sectionWkpExtension`). -/
+theorem exists_ofContMDiffSection_eq_of_sectionWkpExtension_eq_ofContMDiffSection
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hPe : IsSectionClassicalElliptic m P)
+    (hp : 1 < p) (hp_top : p ≠ ⊤) {k l : ℕ} (hkl : l + m = k) {u : SobolevSection A volume p k}
+    {f : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
+    (hu : sectionWkpExtension A B P k l u = SobolevSection.ofContMDiffSection B volume p l
+      (ContMDiffSection.ofLE (𝕜 := ℝ) ENat.LEInfty.out f)) :
+    ∃ s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯,
+      SobolevSection.ofContMDiffSection A volume p k
+        (ContMDiffSection.ofLE (𝕜 := ℝ) ENat.LEInfty.out s) = u := by
+  -- `u` lifts to every order `k + d`, since `P_k u` lifts to every order `l + d`.
+  obtain ⟨s, hs⟩ := (SobolevSection.exists_eq_ofContMDiffSection_iff_forall_exists_lowerOrdersL_eq
+    u).2 fun d ↦ by
+      obtain ⟨u', hu', -⟩ := exists_lowerOrdersL_eq_of_sectionWkpExtension_eq_lowerOrdersL A B hP
+        hPe hp hp_top hkl (u := u) d (g := SobolevSection.ofContMDiffSection B volume p (l + d)
+          (ContMDiffSection.ofLE (𝕜 := ℝ) ENat.LEInfty.out f)) (by
+        rw [hu]
+        simp only [ContMDiffSection.ofLE_eq_mk, SobolevSection.lowerOrdersL_ofContMDiffSection,
+          ContMDiffSection.coeFn_mk])
+      exact ⟨u', hu'⟩
+  exact ⟨s, by rw [ContMDiffSection.ofLE_eq_mk, hs]⟩
+
+/-! ### The Fredholm property on `W^{k,p}` -/
+
+/-- **A parametrix inverts the `W^{k,p}` extension up to a compact operator.** Let
+`Q : Γ(F) → Γ(E)` be a classical pseudodifferential operator of order `-m` with `Q ∘ P - 1` of
+order `-∞`. On a compact manifold, for `1 < p < ∞` and `l + m = k`, the composite
+`Q_l ∘ P_k - 1` of the extensions is a compact operator on `W^{k,p}(E)`: it is the extension
+`W^{k,p}(E) → W^{k+1,p}(E)` of `Q ∘ P - 1` followed by the inclusion `W^{k+1,p}(E) ⊆ W^{k,p}(E)`,
+which is compact by Rellich's theorem. -/
+private theorem isCompactOperator_sectionWkpExtension_comp_sub_one
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    {Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
+    (hQ : Q ∈ sectionClassicalPseudodifferentialOperators (-m))
+    (hQP : Q ∘ₗ P - LinearMap.id ∈ sectionSmoothingPseudodifferentialOperators)
+    (hp : 1 < p) (hp_top : p ≠ ⊤) {k l : ℕ} (hkl : l + m = k) :
+    IsCompactOperator ((sectionWkpExtension B A Q l k).comp (sectionWkpExtension A B P k l) - 1 :
+      SobolevSection A volume p k →L[ℝ] SobolevSection A volume p k) := by
+  have := A.compactSpace
+  have hR :=
+    sectionSmoothingPseudodifferentialOperators_le_sectionClassicalPseudodifferentialOperators
+      (-((1 : ℕ) : ℝ)) hQP
+  convert (SobolevSection.isCompactOperator_lowerOrdersL A volume p k 0).comp_clm
+    (sectionWkpExtension A A (Q ∘ₗ P - LinearMap.id) k (k + 1)) using 1
+  funext u
+  -- The parametrix identity `u = Q_l (P_k u) - (Q ∘ P - 1)_k u`.
+  have h := sectionWkpExtension_sub_lowerOrdersL_eq A B hP hQ 1 hR hp hp_top hkl u
+  simp only [sub_apply, ContinuousLinearMap.comp_apply, one_apply_eq_self,
+    Function.comp_apply]
+  rw [sub_eq_iff_eq_add]
+  exact (sub_eq_iff_eq_add.1 h).trans (add_comm _ _)
+
+/-- **Elliptic operators between bundles are Fredholm on `W^{k,p}`.** On a compact manifold, let
+`P : Γ(E) → Γ(F)` be an elliptic classical pseudodifferential operator of order `m`, and let
+`1 < p < ∞`. For natural numbers `k`, `l` with `l + m = k`, the extension
+`P_k : W^{k,p}(E) → W^{l,p}(F)` of `P` (`TauCeti.sectionWkpExtension`) is a Fredholm operator. -/
+theorem isFredholm_sectionWkpExtension
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hPe : IsSectionClassicalElliptic m P)
+    (hp : 1 < p) (hp_top : p ≠ ⊤) {k l : ℕ} (hkl : l + m = k) :
+    (sectionWkpExtension A B P k l (p := p)).IsFredholm := by
+  have := A.compactSpace
+  -- A parametrix `Q` of order `-m`, inverting `P` on both sides up to operators of order `-∞`.
+  obtain ⟨Q, hQ, hPQ, hQP⟩ :=
+    hPe.exists_comp_sub_id_mem_sectionSmoothingPseudodifferentialOperators hP
+  exact .of_isCompactOperator_comp_sub_one
+    (isCompactOperator_sectionWkpExtension_comp_sub_one A B hP hQ hQP hp hp_top hkl)
+    (isCompactOperator_sectionWkpExtension_comp_sub_one B A hQ (by rwa [neg_neg]) hPQ hp hp_top
+      (by linarith))
+
+/-- **The index of an elliptic operator on `W^{k,p}`.** On a compact manifold, let
+`P : Γ(E) → Γ(F)` be an elliptic classical pseudodifferential operator of order `m`, let
+`1 < p < ∞`, and let `l + m = k` for natural numbers `k`, `l`. The index of the extension
+`P_k : W^{k,p}(E) → W^{l,p}(F)` of `P` (`TauCeti.sectionWkpExtension`) is twice the index
+`dim ker P - dim (Γ(F) ⧸ P Γ(E))` of `P` acting on smooth sections. The factor `2` is
+`dim_ℝ ℂ`: the Sobolev spaces are real Banach spaces, so the index of `P_k` counts real
+dimensions, while `P.index` counts complex ones. In particular the index of `P_k` does not depend
+on `k`, on `p`, nor on the bundle atlases. -/
+theorem index_sectionWkpExtension
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hPe : IsSectionClassicalElliptic m P)
+    (hp : 1 < p) (hp_top : p ≠ ⊤) {k l : ℕ} (hkl : l + m = k) :
+    (sectionWkpExtension A B P k l (p := p)).index = 2 * P.index := by
+  rw [ContinuousLinearMap.index_def, ← Nat.cast_two (R := ℤ), ← Complex.finrank_real_complex,
+    ← LinearMap.index_restrictScalars ℝ P]
+  -- The smooth sections include into the Sobolev spaces, compatibly with `P` and `P_k`; a solution
+  -- of `P_k u = f` with `f` smooth is smooth, and the range of the Fredholm operator `P_k` and the
+  -- dense smooth sections together span `W^{l,p}(F)`.
+  exact (LinearMap.index_eq_of_regularity
+    (i := (SobolevSection.ofContMDiffSection A volume p k).comp
+      (ContMDiffSection.ofLE (𝕜 := ℝ) ENat.LEInfty.out))
+    (j := (SobolevSection.ofContMDiffSection B volume p l).comp
+      (ContMDiffSection.ofLE (𝕜 := ℝ) ENat.LEInfty.out))
+    (sectionWkpExtension_ofContMDiffSection A B hP hp hp_top hkl.le)
+    (SobolevSection.ofContMDiffSection_comp_ofLE_injective A volume p k)
+    (SobolevSection.ofContMDiffSection_comp_ofLE_injective B volume p l)
+    (fun _ _ h ↦ exists_ofContMDiffSection_eq_of_sectionWkpExtension_eq_ofContMDiffSection A B hP
+      hPe hp hp_top hkl h)
+    ((isFredholm_sectionWkpExtension A B hP hPe hp hp_top hkl).range_sup_range_eq_top
+      (SobolevSection.denseRange_ofContMDiffSection_comp_ofLE B volume p l hp_top))).symm
 
 end TauCeti.IsSectionClassicalElliptic
