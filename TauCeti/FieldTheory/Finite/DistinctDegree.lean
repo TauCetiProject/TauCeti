@@ -68,6 +68,11 @@ namespace Polynomial
 
 variable {K : Type*} [Field K] [DecidableEq K]
 
+/-- The gcd formula of a unique factorization monoid, for polynomials over a field. -/
+example {f : K[X]} (hsq : Squarefree f) (P : K[X]) [DecidablePred (· ∣ P)] :
+    gcd P f = ((normalizedFactors f).filter (· ∣ P)).prod :=
+  gcd_eq_prod_filter_normalizedFactors hsq P
+
 section Gcd
 
 variable [Finite K]
