@@ -47,7 +47,6 @@ def filtration : ℕ →o X.Subcomplex where
   monotone' _ _ h := Subcomplex.preimage_monotone p ((skeletonOfMono i).monotone h)
 
 /-- Each stage is the preimage of the corresponding relative skeleton. -/
-@[simp]
 lemma filtration_apply : filtration p i d = (skeletonOfMono i d).preimage p := rfl
 
 /-- The initial stage is the preimage of the range of `i`. -/
@@ -110,13 +109,13 @@ def characteristic : G ⊗ sigmaStdSimplex i d ⟶ filtration p i (d + 1) :=
     rw [Category.assoc, ← h.w, whiskerLeft_snd_assoc, lifts_proj, Category.assoc])
 
 /-- The characteristic map in the total space is given by the chosen translates. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 lemma characteristic_ι :
     characteristic p a i d h ≫ (filtration p i (d + 1)).ι = G ◁ lifts p i d ≫ a :=
   IsPullback.lift_fst _ _ _ _
 
 /-- Each characteristic map projects to the corresponding map of base cells. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 lemma characteristic_projection :
     characteristic p a i d h ≫ projection p i (d + 1) = snd _ _ ≫ b i d :=
   IsPullback.lift_snd _ _ _ _
@@ -136,13 +135,13 @@ def attaching : G ⊗ sigmaBoundary i d ⟶ filtration p i d :=
       rw [Category.assoc, characteristic_projection, whiskerLeft_snd_assoc, Category.assoc, w])
 
 /-- The boundary of each translated simplex lies in the preceding stage. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 lemma attaching_inclusion :
     attaching p a i d h ≫ inclusion p i d = G ◁ l i d ≫ characteristic p a i d h :=
   IsPullback.lift_fst _ _ _ _
 
 /-- The boundary maps project to those of the relative skeletal filtration. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 lemma attaching_projection :
     attaching p a i d h ≫ projection p i d = snd _ _ ≫ t i d :=
   IsPullback.lift_snd _ _ _ _
@@ -210,7 +209,7 @@ def relativeCellComplex (S : Y.Subcomplex) :
     RelativeCellComplex.{u} (fun (n : ℕ) (_ : Unit) ↦ G ◁ ∂Δ[n].ι)
       (S.preimage p).ι where
   F := (filtration p S.ι).monotone.functor ⋙ Subcomplex.toSSetFunctor
-  isoBot := Subcomplex.eqToIso (by simp)
+  isoBot := Subcomplex.eqToIso (by simp [filtration_zero])
   incl.app _ := Subcomplex.ι _
   isColimit := IsColimit.ofIsoColimit
     (isColimitOfPreserves Subcomplex.toSSetFunctor
@@ -254,6 +253,7 @@ lemma cellsEquiv_ι (S : Y.Subcomplex) (c : (relativeCellComplex p a h S).Cells)
 lemma isPullback_cell (S : Y.Subcomplex) (c : (relativeCellComplex p a h S).Cells) :
     IsPullback c.ι (snd G Δ[c.j]) p ((cellsEquiv p a h S c).ι) := by
   rw [relativeCellComplex_cell_ι, cellsEquiv_ι]
+  -- The index of the relative cell unfolds to the base simplex in degree `c.j`.
   erw [← cellLift_proj p S.ι (show Cell S.ι c.j from c.k)]
   exact isPullback_translate p a h _
 

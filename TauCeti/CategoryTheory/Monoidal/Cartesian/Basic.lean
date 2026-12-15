@@ -9,13 +9,18 @@ public import Mathlib.CategoryTheory.Monoidal.Cartesian.Basic
 public import Mathlib.CategoryTheory.Limits.Shapes.KernelPair
 
 /-!
-# The product comparison map, lifts and the braiding
+# Product comparisons, braidings and pullbacks along projections
 
 For a functor `F` between cartesian monoidal categories, the comparison map
 `CartesianMonoidalCategory.prodComparison F A B : F (A ⊗ B) ⟶ F A ⊗ F B` sends the image of a
 lift `lift f g` to the lift of the images `lift (F.map f) (F.map g)`, and it commutes with the
 braidings, which swap the factors.  The latter is the analogue for chosen finite products of
 Mathlib's `CategoryTheory.Limits.map_braiding_hom_comp_prodComparison`.
+
+Whiskering a map on the left by `G` gives a pullback square over the second projections.
+If the second projection and an action on `X` form the kernel pair of `p : X ⟶ Y`, translating
+a lift `Z ⟶ X` identifies `G ⊗ Z` with the pullback of `p` along the composite `Z ⟶ X ⟶ Y`.
+This gives the local trivializations used for principal bundles.
 -/
 
 public section
