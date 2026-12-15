@@ -142,7 +142,7 @@ noncomputable def lowerUnipotent (C : Matrix (Fin m) (Fin m) R) (hC : C.IsSymm) 
     GLSymplecticFin m R :=
   (mulEquivGLSymplectic m R).symm
     ((GLSymplectic.mulEquivSymplecticGroup (Fin m) R).symm
-      ⟨Matrix.fromBlocks 1 0 C 1, SymplecticGroup.fromBlocks_lower_mem hC.eq⟩)
+      ⟨Matrix.fromBlocks 1 0 C 1, SymplecticGroup.fromBlocks_lower_mem_iff.mpr hC.eq⟩)
 
 /-- In sum coordinates, `upperUnipotent B` is `TauCeti.GLSymplectic.upperUnipotent B`, the block
 matrix `[1 B; 0 1]`. -/
@@ -161,7 +161,7 @@ theorem coe_mulEquivGLSymplectic_lowerUnipotent (C : Matrix (Fin m) (Fin m) R)
     Equiv.reindexGL finSumFinEquiv.symm R
         ((lowerUnipotent C hC : GLSymplecticFin m R) : GL (Fin (m + m)) R) =
       GLSymplectic.ofSymplecticGroup (Fin m) R
-        ⟨Matrix.fromBlocks 1 0 C 1, SymplecticGroup.fromBlocks_lower_mem hC.eq⟩ := by
+        ⟨Matrix.fromBlocks 1 0 C 1, SymplecticGroup.fromBlocks_lower_mem_iff.mpr hC.eq⟩ := by
   rw [← coe_mulEquivGLSymplectic]
   apply Matrix.GeneralLinearGroup.ext
   intro i j

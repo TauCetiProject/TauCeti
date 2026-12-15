@@ -700,6 +700,13 @@ theorem transpose_apply (t : YoungTableau μ) (c : ↥μ.transpose.cells) :
     transpose t c = Fin.cast (YoungDiagram.card_transpose μ).symm (t (μ.transposeCellsEquiv c)) :=
   (rfl)
 
+/-- Two entries of the transpose compare as the entries in the reflected cells. -/
+theorem transpose_apply_lt_transpose_apply_iff (t : YoungTableau μ) {c d : ↥μ.transpose.cells} :
+    transpose t c < transpose t d ↔
+      t ⟨c.val.swap, YoungDiagram.mem_transpose.mp c.property⟩ <
+        t ⟨d.val.swap, YoungDiagram.mem_transpose.mp d.property⟩ := by
+  simp only [transpose_apply, YoungDiagram.transposeCellsEquiv_apply, Fin.cast_lt_cast]
+
 @[simp]
 theorem transpose_symm_apply (t : YoungTableau μ) (k : Fin μ.transpose.card) :
     (transpose t).symm k =

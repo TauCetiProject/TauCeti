@@ -6,6 +6,7 @@ Authors: Claude
 module
 
 public import Mathlib.Analysis.Analytic.Binomial
+public import Mathlib.Analysis.Calculus.DSlope
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import TauCeti.Analysis.Complex.SingularityAnalysis.DeltaDomain
 

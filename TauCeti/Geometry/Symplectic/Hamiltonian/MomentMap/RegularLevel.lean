@@ -71,7 +71,8 @@ theorem mfderiv_components_apply (h : σ.IsMomentMap a μ) (b : ι → 𝔤) (x 
     mfderiv I 𝓘(ℝ, ι → ℝ) (fun y i ↦ μ y (b i)) x v i = h.differential x v (b i) := by
   have := congrArg (fun L ↦ L v) (mvfderiv_apply (h.mdifferentiableAt_components b x) i)
   simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.proj_apply] at this
-  rw [h.differential_apply, this, mvfderiv_apply_eq_mfderiv_apply]
+  rw [h.differential_apply, this, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+    NormedSpace.fromTangentSpace_apply]
 
 variable {V : Type*} [AddCommGroup V] [Module ℝ V]
 

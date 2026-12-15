@@ -13,8 +13,6 @@ import TauCeti.GroupTheory.DoubleCoset.Basic
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitPlace.Integrality
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitPlace.Similitude
 import TauCeti.RepresentationTheory.HeckeOperator.Retraction
-import TauCeti.Topology.Algebra.Group.DoubleCoset
-import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.ValuationSubring
 
 /-!
 # The Hecke elements `τ_{w,j}` at split places
@@ -66,6 +64,8 @@ Hecke operator of `η_j` (`HeckeRing.GLn.minusculeDiag`) that they use.
   the place of `K₀` below `w` is split.
 * `TauCeti.tauHecke_eq_zero_of_lt`: `τ_{w,j} = 0` for `j > n`.
 * `TauCeti.tauHecke_mem_supported_unitarySimilitudesPlus`: `τ_{w,j}` is supported on `GU⁺`.
+* `Representation.asAlgebraHom_tauHecke_apply_eq_sum`: `τ_{w,j}` acts as the sum of the actions
+  of its summands.
 * `Representation.asAlgebraHom_tauHecke_apply`: the action of `τ_{w,j}` on `K(𝔑)`-fixed vectors
   when `𝔑 ⊄ w` and `𝔑 ⊄ conj w`.
 * `TauCeti.tauHecke_mem_universalLevelAlgebra`: `τ_{w,j}` lies in the universal level algebra of
@@ -270,6 +270,21 @@ open TauCeti
 variable {S : Type*} [CommSemiring S] {V : Type*} [AddCommMonoid V] [Module S V] {n : ℕ}
   {w : HeightOneSpectrum (𝓞 E)}
 
+/-- **`τ_{w,j}` acts as the sum of its summands.** For a representation `ρ` of `GL_n(𝔸_f)`,
+`ρ(τ_{w,j}) v = ∑_{dim U = j} ρ(c_w^{-j} j_w(γ_Uᵀ)) v`. -/
+theorem asAlgebraHom_tauHecke_apply_eq_sum {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (ρ : Representation S (GL ι 𝔸ᶠ[E]) V) (hw : w.conjPlace ≠ w) (π : (w.adicCompletion E)ˣ)
+    (j : ℕ)
+    (γ : Submodule (ResidueField (w.adicCompletionIntegers E))
+      (ι → ResidueField (w.adicCompletionIntegers E)) → GL ι (w.adicCompletion E)) (v : V) :
+    ρ.asAlgebraHom (tauHecke K₀ hw S π j γ) v =
+      ∑ U ∈ (Set.toFinite {U : Submodule (ResidueField (w.adicCompletionIntegers E))
+          (ι → ResidueField (w.adicCompletionIntegers E)) |
+          finrank (ResidueField (w.adicCompletionIntegers E)) U = j}).toFinset,
+        ρ (heckeElement K₀ hw π j (γ U)) v := by
+  rw [tauHecke_def, map_sum, LinearMap.sum_apply]
+  simp only [asAlgebraHom_of]
+
 /-- **The action of `τ_{w,j}` on `K(𝔑)`-fixed vectors.** Let `𝔑` be contained in neither `w`
 nor `conj w`, `ϖ` a uniformizer of `𝒪_w` with image `π'`, `j ≤ n`, and for each `j`-dimensional
 subspace `U` of `k_wⁿ` let `γ_U` be the image of an integral `A` with `A B = ϖ 1` for an integral
@@ -357,9 +372,6 @@ theorem tauHecke_mem_universalLevelAlgebra (hw : w.conjPlace ≠ w) {𝔑 : Idea
     (fun _ hκ ↦ inverseTranspose_map_proj_mem_range_of_mem_similitudePrincipalLevel hκ)
     (fun h k hk ↦ DoubleCoset.indicator_doubleCoset_mul_right _ h hk)
     (fun k hk h ↦ DoubleCoset.indicator_doubleCoset_mul_left _ h hk)
-    (QuotientGroup.finite_support_indicator_doubleCoset
-      (Valued.isOpen_range_generalLinearGroup_map_valuationSubring _)
-      (Valued.isCompact_range_generalLinearGroup_map_valuationSubring _) _)
     (fun h _ κ hκ ↦ commute_dualOfSplitPlace_of_mem_ker_inf hw
       (inf_le_inf_left _ (similitudePrincipalLevel_le 𝔑) hκ) h) hv
 

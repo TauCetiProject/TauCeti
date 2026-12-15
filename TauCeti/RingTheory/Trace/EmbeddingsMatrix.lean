@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Matrix.ColumnRowPartitioned
+public import Mathlib.FieldTheory.PrimitiveElement
 public import Mathlib.LinearAlgebra.Matrix.Basis
 public import Mathlib.RingTheory.Trace.Basic
+import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.LinearAlgebra.Basis.VectorSpace
 import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 
@@ -36,7 +39,11 @@ For a number field `K` and `Ω = ℂ` this says that `ℚ`-linearly independent 
 general position of conjugate linear forms in the theory of norm form equations.
 
 Over any commutative ring, the embeddings matrix of a family factors through its coordinate
-matrix in a basis and the embeddings matrix of that basis.
+matrix in a basis and the embeddings matrix of that basis. It is additive in the family, and a
+family indexed by a sum gives the stacked matrix. For a basis `b` of a finite separable extension
+and embeddings `σ`, `τ` into any field, `∑ i, σ (b i) * τ (b.traceDual i) = δ_{στ}`; for an
+algebraically closed target, where the matrices are square, this says that the embeddings matrices
+of `b` and of its trace dual are inverse to each other up to transposition.
 
 ## Main results
 
@@ -45,6 +52,10 @@ matrix in a basis and the embeddings matrix of that basis.
 * `Algebra.linearIndependent_embeddingsMatrix_row_iff`: the converse also holds.
 * `Module.Basis.embeddingsMatrix_eq_transpose_mul`: the embeddings matrix of `y` is the transposed
   coordinate matrix of `y` in a basis `b` times the embeddings matrix of `b`.
+* `Algebra.embeddingsMatrix_add`, `Algebra.embeddingsMatrix_sumElim`: the embeddings matrix of a
+  sum of families, and of a family indexed by a sum.
+* `Module.Basis.sum_apply_mul_apply_traceDual`: the duality of embeddings for a basis and its
+  trace dual.
 
 ## References
 
@@ -111,6 +122,26 @@ theorem linearIndependent_embeddingsMatrix_row_iff [IsDomain Ω] [FiniteDimensio
   -- The rows are the images of `α` under the `F`-linear map `x ↦ (σ x)_σ`.
   exact (h.restrict_scalars' F).of_comp (LinearMap.pi fun σ : K →ₐ[F] Ω ↦ σ.toLinearMap)
 
+section Families
+
+variable {A B C ι κ : Type*} [CommRing A] [CommRing B] [Algebra A B] [CommRing C] [Algebra A C]
+
+/-- The embeddings matrix of a sum of two families is the sum of their embeddings matrices. -/
+@[simp]
+theorem embeddingsMatrix_add (u w : ι → B) :
+    embeddingsMatrix A C (u + w) = embeddingsMatrix A C u + embeddingsMatrix A C w := by
+  ext i σ
+  simp
+
+/-- The embeddings matrix of a family indexed by a sum stacks the two embeddings matrices. -/
+@[simp]
+theorem embeddingsMatrix_sumElim (u : ι → B) (v : κ → B) :
+    embeddingsMatrix A C (Sum.elim u v) =
+      Matrix.fromRows (embeddingsMatrix A C u) (embeddingsMatrix A C v) := by
+  ext (i | i) σ <;> simp
+
+end Families
+
 end Algebra
 
 namespace Module.Basis
@@ -129,5 +160,51 @@ theorem embeddingsMatrix_eq_transpose_mul [Fintype ι] {A B : Type*} (C : Type*)
   ext a σ
   conv_lhs => rw [Algebra.embeddingsMatrix_apply, ← b.sum_repr (y a)]
   simp [Matrix.mul_apply, toMatrix_apply, Algebra.smul_def]
+
+section TraceDual
+
+variable {K E ι : Type*} [Field K] [Field E] [Algebra K E] [FiniteDimensional K E]
+  [Algebra.IsSeparable K E] [Fintype ι] [DecidableEq ι]
+
+/-- The duality of embeddings `sum_apply_mul_apply_traceDual` into an algebraically closed field,
+where the embeddings are as many as the basis vectors. -/
+private theorem sum_apply_mul_apply_traceDual_of_isAlgClosed {C : Type*} [Field C]
+    [IsAlgClosed C] [Algebra K C] [DecidableEq (E →ₐ[K] C)] (b : Basis ι K E) (σ τ : E →ₐ[K] C) :
+    ∑ i, σ (b i) * τ (b.traceDual i) = if σ = τ then 1 else 0 := by
+  have hcard : Fintype.card ι = Fintype.card (E →ₐ[K] C) := by
+    rw [AlgHom.card, Module.finrank_eq_card_basis b]
+  -- `M Nᵀ` is the trace matrix of `b` against its dual, which is the identity.
+  have hMN : Algebra.embeddingsMatrix K C b * (Algebra.embeddingsMatrix K C b.traceDual)ᵀ = 1 := by
+    ext i j
+    rw [Matrix.mul_apply, Matrix.one_apply]
+    simp only [Matrix.transpose_apply, Algebra.embeddingsMatrix_apply, ← map_mul,
+      ← trace_eq_sum_embeddings, Basis.trace_mul_traceDual]
+    split_ifs <;> simp
+  have h := congrFun (congrFun
+    ((Matrix.mul_eq_one_comm_of_equiv (Fintype.equivOfCardEq hcard)).1 hMN) τ) σ
+  rw [Matrix.mul_apply, Matrix.one_apply] at h
+  simp only [Matrix.transpose_apply, Algebra.embeddingsMatrix_apply] at h
+  simp_rw [mul_comm (τ _)] at h
+  simpa only [eq_comm (a := τ)] using h
+
+/-- **Duality of embeddings** for a basis `b` of a finite separable extension and its trace dual:
+for embeddings `σ`, `τ` into a field, `∑ i, σ (b i) * τ (b.traceDual i)` is `1` when `σ = τ` and
+`0` otherwise. -/
+theorem sum_apply_mul_apply_traceDual {C : Type*} [Field C] [Algebra K C]
+    [DecidableEq (E →ₐ[K] C)] (b : Basis ι K E) (σ τ : E →ₐ[K] C) :
+    ∑ i, σ (b i) * τ (b.traceDual i) = if σ = τ then 1 else 0 := by
+  classical
+  -- Compose with the embedding of `C` into its algebraic closure, which is injective.
+  let ι' := IsScalarTower.toAlgHom K C (AlgebraicClosure C)
+  have hinj : Function.Injective ι' := (algebraMap C (AlgebraicClosure C)).injective
+  have hcomp : ι'.comp σ = ι'.comp τ ↔ σ = τ :=
+    ⟨fun h ↦ AlgHom.ext fun x ↦ hinj (DFunLike.congr_fun h x), fun h ↦ h ▸ rfl⟩
+  apply hinj
+  have h := sum_apply_mul_apply_traceDual_of_isAlgClosed b (ι'.comp σ) (ι'.comp τ)
+  simp only [AlgHom.comp_apply, ← map_mul, ← map_sum, hcomp] at h
+  rw [h]
+  split_ifs <;> simp
+
+end TraceDual
 
 end Module.Basis

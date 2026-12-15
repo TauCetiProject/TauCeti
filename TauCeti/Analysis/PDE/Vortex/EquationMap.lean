@@ -666,7 +666,7 @@ theorem coeFn_inclusionLp_sobolevReferenceDefect_ae_eq (i : Fin 3) :
     ⇑(inclusionLp (k.cast_nonneg : (0 : ℝ) ≤ k) (sobolevReferenceDefect f m k i)) =ᵐ[volume]
       fun z ↦ (equation (referenceField f m) z i : ℂ) := by
   rw [sobolevReferenceDefect, inclusionLp_toBesselPotentialSpaceCLM]
-  exact SchwartzMap.coeFn_toLp _ 2 volume
+  exact SchwartzMap.coeFn_toLp _ two_ne_zero volume
 
 /-- If the coordinates of `u` are almost everywhere those of the real field `y`, then
 `fieldMulOrderPreservingCLM f m hk u a v` is almost everywhere the product of `(x_m + y)_a` with the

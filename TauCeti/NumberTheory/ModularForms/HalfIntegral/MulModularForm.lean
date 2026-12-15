@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.DiamondOperators
 public import TauCeti.NumberTheory.ModularForms.HalfIntegral.DiamondOperators
+public import TauCeti.NumberTheory.ModularForms.HalfIntegral.QExpansion
 import TauCeti.NumberTheory.DirichletCharacter.Basic
 
 /-!
@@ -44,6 +45,8 @@ With nebentypus, for `4 ∣ N`, `f ∈ M_{k+1/2}(N, χ)` and `g ∈ M_l(Γ₁(N)
 * `TauCeti.HalfIntegralForm.χ₄_pow_eq_one_of_le_Gamma1`,
   `TauCeti.HalfIntegralForm.χ₄_pow_eq_one_of_even`: the character `χ₄(d)^l` is trivial on
   `Γ ≤ Γ₁(4)`, and on `Γ ≤ Γ₀(4)` for even `l`.
+* `TauCeti.HalfIntegralForm.qExpansion_mulModularForm`: on `Γ ∋ T`, the `q`-expansion of `f g` is
+  the product of the `q`-expansions.
 * `TauCeti.HalfIntegralForm.mulModularForm_mem_charSpace`: the product of forms with nebentypus
   `χ` and `ξ` has nebentypus `χ ξ χ₄^l`.
 
@@ -207,6 +210,17 @@ theorem zero_mulModularForm (g : ModularForm (Γ.map (mapGL ℝ)) l) :
 theorem mulModularForm_zero (f : HalfIntegralForm k Γ) :
     mulModularForm hΓ hχ f (0 : ModularForm (Γ.map (mapGL ℝ)) l) = 0 :=
   ext fun z ↦ mul_zero (f z)
+
+/-- **The `q`-expansion of a product** of a form of half-integral weight and an integral-weight
+modular form on a group `Γ ∋ T` is the product of their `q`-expansions. -/
+theorem qExpansion_mulModularForm (hT : ModularGroup.T ∈ Γ) (f : HalfIntegralForm k Γ)
+    (g : ModularForm (Γ.map (mapGL ℝ)) l) :
+    qExpansion 1 (mulModularForm hΓ hχ f g) = qExpansion 1 f * qExpansion 1 g := by
+  have h1 := (Γ.map (mapGL ℝ)).strictWidthInfty_mem_strictPeriods
+  rw [Subgroup.strictWidthInfty_eq_one_of_T_mem hT] at h1
+  rw [coe_mulModularForm]
+  exact qExpansion_mul (f.analyticAt_cuspFunction_zero hT)
+    (ModularFormClass.analyticAt_cuspFunction_zero g one_pos h1)
 
 /-! ### Nebentypus -/
 

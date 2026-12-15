@@ -5,17 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Matrix.Action
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Univ
-public import Mathlib.LinearAlgebra.Matrix.Kronecker
-public import Mathlib.LinearAlgebra.Matrix.SesquilinearForm
 public import Mathlib.LinearAlgebra.Vandermonde
-public import Mathlib.Topology.Algebra.GroupWithZero
 public import Mathlib.Topology.Algebra.MvPolynomial
-public import Mathlib.Topology.Instances.Matrix
-public import Mathlib.Topology.MetricSpace.Pseudo.Defs
 public import Mathlib.Topology.UniformSpace.Matrix
-public import Mathlib.Topology.Metrizable.Basic
 public import TauCeti.LinearAlgebra.Matrix.TensorProduct
 public import TauCeti.LinearAlgebra.Matrix.Trace.Partial
 public import TauCeti.LinearAlgebra.Pi
@@ -33,8 +26,8 @@ matrix norm.
 
 Matrices with countably many rows and columns are second countable when their entries are, and
 matrices with finitely many rows and columns are σ-compact, respectively locally compact, when
-their entries are. Matrices over a compact space are compact, and matrices over a totally
-disconnected space are totally disconnected.
+their entries are. Matrices over a compact space are compact, matrices over an `R1Space` form an
+`R1Space`, and matrices over a totally disconnected space are totally disconnected.
 
 Square matrices act jointly continuously on column vectors by `Matrix.mulVec`, the action of
 `Mathlib.LinearAlgebra.Matrix.Action`; through the unit group, so does `GL n R`
@@ -67,7 +60,8 @@ Each characteristic coefficient is continuous over a commutative topological rin
 (`Matrix.continuous_charpoly_coeff`). The proof uses Mathlib's universal characteristic polynomial
 `Matrix.charpoly.univ`, whose coefficients are multivariate polynomials in the matrix entries;
 so is each coefficient of the reversed characteristic polynomial `det (1 - X A)`
-(`Matrix.continuous_charpolyRev_coeff`).
+(`Matrix.continuous_charpolyRev_coeff`), and over a Hausdorff ring the matrices with a given
+characteristic polynomial form a closed set (`Matrix.isClosed_setOf_charpoly_eq`).
 Hence two continuous maps `ρ ρ' : Γ → Mₙ(A)` into a Hausdorff topological ring whose
 characteristic polynomials agree on a dense subset of `Γ` have the same characteristic polynomial
 everywhere (`Matrix.charpoly_eq_of_dense`). In size two the characteristic polynomial is
@@ -144,6 +138,10 @@ instance {m n α : Type*} [Finite m] [Finite n] [TopologicalSpace α] [LocallyCo
 instance {m n α : Type*} [TopologicalSpace α] [CompactSpace α] :
     CompactSpace (Matrix m n α) :=
   inferInstanceAs (CompactSpace (m → n → α))
+
+/-- Matrices over an `R1Space` form an `R1Space`. -/
+instance {m n α : Type*} [TopologicalSpace α] [R1Space α] : R1Space (Matrix m n α) :=
+  inferInstanceAs (R1Space (m → n → α))
 
 /-- Matrices over a totally disconnected space form a totally disconnected space. -/
 instance {m n α : Type*} [TopologicalSpace α] [TotallyDisconnectedSpace α] :
@@ -334,6 +332,16 @@ theorem continuous_charpoly_coeff (k : ℕ) :
       (continuous_pi fun ij => continuous_id.matrix_elem ij.1 ij.2)
   simpa only [MvPolynomial.eval, charpoly.univ_coeff_eval₂Hom, Function.curry_uncurry,
     Equiv.apply_symm_apply] using h
+
+/-- Over a Hausdorff topological ring, the matrices with a given characteristic polynomial form a
+closed set. Adapted from `New.isClosed_setOf_charpoly_eq` in grh-lean
+(https://github.com/lsernau/grh-lean at commit 72fead102f663d5c7a407964a13dc0cf9d977207,
+Apache 2.0, Copyright 2026 Anthropic, PBC), file
+`grh/src/Lib/Adelic/TraceFormula/CoprimeFactors.lean`. -/
+theorem isClosed_setOf_charpoly_eq [T2Space R] (P : Polynomial R) :
+    IsClosed {A : Matrix n n R | A.charpoly = P} := by
+  simp only [AddMonoidAlgebra.ext_iff, DFunLike.ext_iff, Set.ofPred_forall]
+  exact isClosed_iInter fun k ↦ isClosed_eq (continuous_charpoly_coeff k) continuous_const
 
 /-- Every coefficient of the reversed characteristic polynomial `det (1 - X A)` is continuous for
 the entrywise matrix topology. -/

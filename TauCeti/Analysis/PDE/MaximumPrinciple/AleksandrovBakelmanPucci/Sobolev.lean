@@ -65,6 +65,9 @@ limit:
 * at a point that lies in the contact sets of infinitely many `vₖ`, with gradient of norm less
   than `r`, the function `ū` is touched from above by an affine function with slope of norm at
   most `r` (`TauCeti.PDE.exists_mem_forall_le_add_inner_of_frequently`);
+* the gradients of the `vₖ` are the mollified weak gradients, which converge to `∇u` in `Lⁿ(Ω)`,
+  hence almost everywhere along a subsequence, so at such a point the weak gradient has
+  norm `‖∇u‖ ≤ r` as well;
 * at such a point the negated Hessians of the `vₖ` are positive
   (`TauCeti.PDE.isPositive_neg_hessianOperator_of_mem_upperContactSet`), hence so is their limit
   `-D²u`, since the positive operators form a closed set.
@@ -92,7 +95,9 @@ slope has norm at most `s`, and these are contact points on `Ω`
   estimate for `W^{2,n}` functions, for any additive Haar measure, and
   `TauCeti.PDE.addHaar_ball_le_lintegral_abs_det_iteratedGradient_of_le`: its form for the slopes
   in a ball of radius `r ≤ (ū x - m) / diam Ω`, which bounds `μ (ball 0 r)` by the integral over
-  the contact points with supporting slope of norm at most `r`.
+  the contact points with supporting slope of norm at most `r` at which the weak gradient has
+  norm at most `r`. This is the input of the estimate with a drift, which needs no differentiable
+  representative of `u`.
 * `TauCeti.PDE.volume_ball_le_setLIntegral_upperContactSet_of_wkp`: the measure form for strong
   subsolutions of `∑ᵢⱼ aⁱʲ ∂ᵢ∂ⱼu ≥ f`, `|B(0, (ū x - m) / diam Ω)| ≤ ∫_{Γ⁺} (f⁻ / n)ⁿ / det a`.
 * `TauCeti.PDE.le_add_mul_eLpNorm_negPart_div_det_rpow_of_wkp`: **the Aleksandrov–Bakelman–Pucci
@@ -127,21 +132,23 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 
 /-- **The pointwise limit of the contact integrands.** Let `C²` functions `v k` converge to
 `u` uniformly on open sets `U k ⊆ Ω` which eventually contain a ball around each point of `Ω`,
-with `|u| ≤ M` on `Ω`, and let `y ∈ Ω` be a point at which the Hessians of the `v k` converge to
-`H`. Then the upper limit of `|det D²(v k)(y)|` restricted to the contact points of `v k` with
-gradient in `ball 0 r` is at most `|det H|`, restricted to the points where `u` is touched from
-above on `Ω` by an affine function with slope in `closedBall 0 r` and where `H` is symmetric and
-nonpositive. -/
+with `|u| ≤ M` on `Ω`, and let `y ∈ Ω` be a point at which the gradients of the `v k` converge to
+`Du` and their Hessians to `H`. Then the upper limit of `|det D²(v k)(y)|` restricted to the
+contact points of `v k` with gradient in `ball 0 r` is at most `|det H|`, restricted to the points
+where `u` is touched from above on `Ω` by an affine function with slope in `closedBall 0 r`, where
+`‖Du‖ ≤ r` and where `H` is symmetric and nonpositive. -/
 private theorem limsup_indicator_upperContactSet_le {U : ℕ → Set E} {v : ℕ → E → ℝ}
     {H : E → E →L[ℝ] E} {M r : ℝ} (hu : ∀ z ∈ Ω, |u z| ≤ M) (hUo : ∀ k, IsOpen (U k))
     (hUΩ : ∀ k, U k ⊆ Ω) (hUball : ∀ z ∈ Ω, ∃ r > 0, ∀ᶠ k in atTop, closedBall z r ⊆ U k)
     (hv : ∀ k, ContDiff ℝ 2 (v k))
     (hvu : ∀ ε > 0, ∀ᶠ k in atTop, ∀ z ∈ U k, |v k z - u z| ≤ ε)
+    {Du : E → E} (hDu : y ∈ Ω → Tendsto (fun k => ∇ (v k) y) atTop (𝓝 (Du y)))
     (hT : y ∈ Ω → Tendsto (fun k => hessianOperator (v k) y) atTop (𝓝 (H y))) :
     limsup (fun k => (upperContactSet (v k) (U k) ∩ ∇ (v k) ⁻¹' ball 0 r).indicator
       (fun y => ENNReal.ofReal |(hessianOperator (v k) y).det|) y) atTop ≤
-    ({y | y ∈ Ω ∧ ∃ p ∈ closedBall (0 : E) r, ∀ z ∈ Ω, u z ≤ u y + ⟪p, z - y⟫} ∩
-      {y | (-H y).IsPositive}).indicator (fun y => ENNReal.ofReal |(H y).det|) y := by
+    (({y | y ∈ Ω ∧ ∃ p ∈ closedBall (0 : E) r, ∀ z ∈ Ω, u z ≤ u y + ⟪p, z - y⟫} ∩
+      {y | ‖Du y‖ ≤ r}) ∩ {y | (-H y).IsPositive}).indicator
+      (fun y => ENNReal.ofReal |(H y).det|) y := by
   by_cases hfreq : ∃ᶠ k in atTop, y ∈ upperContactSet (v k) (U k) ∩ ∇ (v k) ⁻¹' ball 0 r
   · obtain ⟨k₀, hk₀⟩ := hfreq.exists
     have hyΩ : y ∈ Ω := hUΩ k₀ (upperContactSet_subset hk₀.1)
@@ -165,6 +172,11 @@ private theorem limsup_indicator_upperContactSet_le {U : ℕ → Set E} {v : ℕ
       hconv hyΩ (hfreq.mono fun k hk => ⟨∇ (v k) y, ball_subset_closedBall hk.2,
         ((mem_upperContactSet_iff_gradient (hUo k)
           ((hv k).differentiable two_ne_zero).differentiableOn).1 hk.1).2⟩)
+    -- The gradients of the `v k` lie in `ball 0 r` infinitely often, so their limit has norm at
+    -- most `r`.
+    have hDur : ‖Du y‖ ≤ r := mem_closedBall_zero_iff.1 <|
+      isClosed_closedBall.mem_of_frequently_of_tendsto
+        (hfreq.mono fun k hk => ball_subset_closedBall hk.2) (hDu hyΩ)
     have hT := hT hyΩ
     have hHN : H y ∈ {T : E →L[ℝ] E | (-T).IsPositive} :=
       ((ContinuousLinearMapWOT.isClosed_setOf_isPositive.preimage
@@ -172,8 +184,8 @@ private theorem limsup_indicator_upperContactSet_le {U : ℕ → Set E} {v : ℕ
           continuous_neg).mem_of_frequently_of_tendsto
         (hfreq.mono fun k hk => isPositive_neg_hessianOperator_of_mem_upperContactSet (hUo k)
           (hv k).contDiffOn hk.1) hT
-    have hy : y ∈ {y | y ∈ Ω ∧ ∃ p ∈ closedBall (0 : E) r, ∀ z ∈ Ω, u z ≤ u y + ⟪p, z - y⟫} ∩
-        {y | (-H y).IsPositive} := ⟨⟨hyΩ, hyΓ⟩, hHN⟩
+    have hy : y ∈ ({y | y ∈ Ω ∧ ∃ p ∈ closedBall (0 : E) r, ∀ z ∈ Ω, u z ≤ u y + ⟪p, z - y⟫} ∩
+        {y | ‖Du y‖ ≤ r}) ∩ {y | (-H y).IsPositive} := ⟨⟨⟨hyΩ, hyΓ⟩, hDur⟩, hHN⟩
     rw [indicator_of_mem hy]
     refine (limsup_le_limsup (Eventually.of_forall fun k => indicator_le_self _ _ y)).trans
       (le_of_eq ?_)
@@ -213,10 +225,11 @@ private theorem addHaar_ball_sub_le_lintegral [Nontrivial E] (hΩb : Bornology.I
 /-- **The Aleksandrov measure estimate under `C²` approximation.** Let `Ω` be bounded and open,
 `|u| ≤ M` on `Ω`, and `x ∈ Ω`. Let `U k ⊆ Ω` be open sets which eventually contain a ball
 around each point of `Ω`, and let `v k` be `C²` functions with `v k → u` uniformly on `U k`,
-`v k ≤ m + o(1)` on the frontier of `U k`, and Hessians converging to `H` in `Lⁿ`, where
-`‖H‖ ∈ Lⁿ(Ω)` and `n` is the dimension. Then for `r ≤ (u x - m) / diam Ω`,
-`μ (ball 0 r) ≤ ∫ |det H|` over the points at which `u` is touched from above on `Ω` by an affine
-function with slope in `closedBall 0 r` and at which `H` is symmetric and nonpositive. -/
+`v k ≤ m + o(1)` on the frontier of `U k`, gradients converging to `Du` almost everywhere on `Ω`
+and Hessians converging to `H` in `Lⁿ`, where `‖H‖ ∈ Lⁿ(Ω)` and `n` is the dimension. Then for
+`r ≤ (u x - m) / diam Ω`, `μ (ball 0 r) ≤ ∫ |det H|` over the points at which `u` is touched from
+above on `Ω` by an affine function with slope in `closedBall 0 r` and `‖Du‖ ≤ r`, and at which `H`
+is symmetric and nonpositive. -/
 private theorem addHaar_ball_le_of_tendsto [Nontrivial E] (hΩb : Bornology.IsBounded Ω)
     (hΩ : IsOpen Ω) {M : ℝ} (hu : ∀ z ∈ Ω, |u z| ≤ M) (hx : x ∈ Ω) {r : ℝ}
     (hr : r ≤ (u x - m) / diam Ω)
@@ -225,12 +238,14 @@ private theorem addHaar_ball_le_of_tendsto [Nontrivial E] (hΩb : Bornology.IsBo
     {v : ℕ → E → ℝ} (hv : ∀ k, ContDiff ℝ 2 (v k))
     (hvu : ∀ ε > 0, ∀ᶠ k in atTop, ∀ z ∈ U k, |v k z - u z| ≤ ε)
     (hvm : ∀ ε > 0, ∀ᶠ k in atTop, ∀ z ∈ frontier (U k), v k z ≤ m + ε)
+    {Du : E → E} (hvDu : ∀ᵐ y ∂μ, y ∈ Ω → Tendsto (fun k => ∇ (v k) y) atTop (𝓝 (Du y)))
     {H : E → E →L[ℝ] E} (hHm : AEStronglyMeasurable H (μ.restrict Ω))
     (hH : ∫⁻ y in Ω, ‖H y‖ₑ ^ finrank ℝ E ∂μ ≠ ∞)
     (hvH : Tendsto (fun k => ∫⁻ y in U k, ‖hessianOperator (v k) y - H y‖ₑ ^ finrank ℝ E ∂μ)
       atTop (𝓝 0)) :
     μ (ball 0 r) ≤
-      ∫⁻ y in {y | y ∈ Ω ∧ ∃ p ∈ closedBall (0 : E) r, ∀ z ∈ Ω, u z ≤ u y + ⟪p, z - y⟫},
+      ∫⁻ y in {y | y ∈ Ω ∧ ∃ p ∈ closedBall (0 : E) r, ∀ z ∈ Ω, u z ≤ u y + ⟪p, z - y⟫} ∩
+          {y | ‖Du y‖ ≤ r},
         {y | (-H y).IsPositive}.indicator
           (fun y => ENNReal.ofReal |(H y).det|) y ∂μ := by
   have hmeas (k : ℕ) : Measurable (hessianOperator (v k)) := by
@@ -263,14 +278,15 @@ private theorem addHaar_ball_le_of_tendsto [Nontrivial E] (hΩb : Bornology.IsBo
       exact zero_le
   -- Their upper limit is the contact integrand of `u`.
   have hlim : ∀ᵐ y ∂μ, limsup (fun j => g j y) atTop ≤
-      ({y | y ∈ Ω ∧ ∃ p ∈ closedBall (0 : E) r, ∀ z ∈ Ω, u z ≤ u y + ⟪p, z - y⟫} ∩
-        {y | (-H y).IsPositive}).indicator
+      (({y | y ∈ Ω ∧ ∃ p ∈ closedBall (0 : E) r, ∀ z ∈ Ω, u z ≤ u y + ⟪p, z - y⟫} ∩
+        {y | ‖Du y‖ ≤ r}) ∩ {y | (-H y).IsPositive}).indicator
         (fun y => ENNReal.ofReal |(H y).det|) y := by
-    filter_upwards [hconv] with y hy
+    filter_upwards [hconv, hvDu] with y hy hyDu
     exact limsup_indicator_upperContactSet_le (U := fun j => U (φ j)) (v := fun j => v (φ j))
       hu (fun _ => hUo _) (fun _ => hUΩ _)
       (fun z hz => (hUball z hz).imp fun r ⟨hr, h⟩ => ⟨hr, hφt.eventually h⟩)
-      (fun _ => hv _) (fun ε hε => hφt.eventually (hvu ε hε)) hy
+      (fun _ => hv _) (fun ε hε => hφt.eventually (hvu ε hε))
+      (fun hyΩ => (hyDu hyΩ).comp hφt) hy
   -- Each approximant satisfies the `C²` estimate with boundary value `m + ε`, over its contact
   -- points with gradient of norm less than `s < r`; let `ε → 0`.
   refine Measure.measure_ball_le_of_forall_lt μ fun s hs => ?_
@@ -338,15 +354,17 @@ a bounded open subset of a real inner product space of dimension `n ≥ 1`, let 
 have a representative `ū` continuous on `closure Ω`, and let `m` bound `ū` on `frontier Ω`. Then
 for `x ∈ Ω`, `r ≤ (ū x - m) / diam Ω` and every additive Haar measure `μ`,
 `μ (ball 0 r) ≤ ∫ |det D²u|`, the integral taken over the points at which `ū` is touched from
-above on `Ω` by an affine function with slope in `closedBall 0 r` and at which the weak Hessian
-`D²u` is symmetric and nonpositive. -/
+above on `Ω` by an affine function with slope in `closedBall 0 r`, at which the weak gradient has
+norm `‖∇u‖ ≤ r`, and at which the weak Hessian `D²u` is symmetric and nonpositive. No
+differentiability of `ū` is assumed: the gradient bound is that of the weak gradient. -/
 theorem addHaar_ball_le_lintegral_abs_det_iteratedGradient_of_le {p : ℝ≥0∞}
     [Fact (1 ≤ p)] (hΩb : Bornology.IsBounded (Ω : Set E)) (hp : p = finrank ℝ E)
     (u : Wkp μ Ω p 2) (hcont : ContinuousOn ū (closure Ω))
     (hū : (Wkp.value 2 u : E → ℝ) =ᵐ[μ.restrict Ω] ū) (hm : ∀ z ∈ frontier (Ω : Set E), ū z ≤ m)
     (hx : x ∈ Ω) {r : ℝ} (hr : r ≤ (ū x - m) / diam (Ω : Set E)) :
     μ (ball 0 r) ≤
-      ∫⁻ y in {y | y ∈ Ω ∧ ∃ q ∈ closedBall (0 : E) r, ∀ z ∈ Ω, ū z ≤ ū y + ⟪q, z - y⟫},
+      ∫⁻ y in {y | y ∈ Ω ∧ ∃ q ∈ closedBall (0 : E) r, ∀ z ∈ Ω, ū z ≤ ū y + ⟪q, z - y⟫} ∩
+          {y | ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u) y‖ ≤ r},
         {y | (-(Wkp.iteratedGradient 1 u y : E →L[ℝ] E)).IsPositive}.indicator
         (fun y => ENNReal.ofReal |(Wkp.iteratedGradient 1 u y : E →L[ℝ] E).det|) y ∂μ := by
   subst hp
@@ -370,16 +388,8 @@ theorem addHaar_ball_le_lintegral_abs_det_iteratedGradient_of_le {p : ℝ≥0∞
     ball_infDist_compl_subset (mem_ball_self ((hδ k).trans hy))
   -- Uniform convergence of the mollifications, and their values on the frontier of `U k`,
   -- where `dist(·, Ωᶜ) = δ k`.
-  have hclose : ∀ ε > 0, ∀ᶠ k in atTop, ∀ y, closedBall y (φ k).rOut ⊆ Ω → |v k y - ū y| ≤ ε := by
-    intro ε hε
-    obtain ⟨ρ, hρ, h⟩ := Metric.uniformContinuousOn_iff.1
-      (hΩb.isCompact_closure.uniformContinuousOn_of_continuous hcont) ε hε
-    filter_upwards [hφ0.eventually (gt_mem_nhds hρ)] with k hk y hy
-    have hyΩ : y ∈ (Ω : Set E) := hy (mem_closedBall_self (φ k).rOut_pos.le)
-    rw [← Real.dist_eq]
-    exact Wkp.dist_smoothField_le (φ k) hū (ball_subset_closedBall.trans hy) fun z hz =>
-      (h z (subset_closure (hy (ball_subset_closedBall hz))) y (subset_closure hyΩ)
-        (hz.trans hk)).le
+  have hclose : ∀ ε > 0, ∀ᶠ k in atTop, ∀ y, closedBall y (φ k).rOut ⊆ Ω → |v k y - ū y| ≤ ε :=
+    fun _ => by simpa only [Real.dist_eq] using Wkp.eventually_dist_smoothField_le hΩb hū hcont hφ0
   have hvm : ∀ ε > 0, ∀ᶠ k in atTop, ∀ z ∈ frontier (U k), v k z ≤ m + ε := by
     intro ε hε
     obtain ⟨d, hd, hdm⟩ := Ω.isOpen.exists_pos_forall_lt_add_of_infDist_lt hΩb
@@ -394,16 +404,24 @@ theorem addHaar_ball_le_lintegral_abs_det_iteratedGradient_of_le {p : ℝ≥0∞
     rw [lintegral_enorm_pow_eq_eLpNorm_pow (Nat.one_le_iff_ne_zero.1 hn1)
       (Lp.aestronglyMeasurable _)]
     exact ENNReal.pow_ne_top (Lp.eLpNorm_lt_top _).ne
+  -- Along a subsequence `ψ`, the gradients of the mollifications converge to the weak gradient
+  -- almost everywhere on `Ω`.
+  obtain ⟨ψ, hψm, hvDu⟩ := Wkp.exists_strictMono_ae_tendsto_gradient_smoothField
+    (ENNReal.natCast_ne_top _) (Wkp.lowerOrder 1 u) hφ0
+  rw [← Wkp.value_succ] at hvDu
+  have hψt := hψm.tendsto_atTop
   obtain ⟨C, hC⟩ := hΩb.isCompact_closure.exists_bound_of_continuousOn hcont
   exact addHaar_ball_le_of_tendsto μ hΩb Ω.isOpen
-    (fun z hz => Real.norm_eq_abs (ū z) ▸ hC z (subset_closure hz)) hx hr hUo hUΩ
-    (fun z hz => Ω.isOpen.exists_eventually_closedBall_subset_setOf_lt_infDist
-      (nonempty_of_mem hΩb.compl) hδ0 hz)
-    (fun k => contDiff_infty.1 (Wkp.contDiff_smoothField _ _) 2)
-    (fun ε hε => (hclose ε hε).mono fun k hk y hy => hk y (hball k (le_of_lt hy)))
-    hvm (Lp.aestronglyMeasurable _) hH
-    (tendsto_setLIntegral_hessianOperator_smoothField_sub hn1 u hUo hUΩ hφ0
-      fun k y hy => hball k hy.le)
+    (fun z hz => Real.norm_eq_abs (ū z) ▸ hC z (subset_closure hz)) hx hr (fun j => hUo (ψ j))
+    (fun j => hUΩ (ψ j))
+    (fun z hz => (Ω.isOpen.exists_eventually_closedBall_subset_setOf_lt_infDist
+      (nonempty_of_mem hΩb.compl) hδ0 hz).imp fun ρ ⟨hρ, h⟩ => ⟨hρ, hψt.eventually h⟩)
+    (fun j => contDiff_infty.1 (Wkp.contDiff_smoothField _ _) 2)
+    (fun ε hε => hψt.eventually <|
+      (hclose ε hε).mono fun k hk y hy => hk y (hball k (le_of_lt hy)))
+    (fun ε hε => hψt.eventually (hvm ε hε)) hvDu (Lp.aestronglyMeasurable _) hH
+    ((tendsto_setLIntegral_hessianOperator_smoothField_sub hn1 u hUo hUΩ hφ0
+      fun k y hy => hball k hy.le).comp hψt)
 
 /-- **The Aleksandrov measure estimate for `W^{2,n}` functions** (Gilbarg–Trudinger, Lemma 9.2
 for strong solutions). Let `Ω` be a bounded open subset of a real inner product space of
@@ -421,7 +439,7 @@ theorem addHaar_ball_le_lintegral_abs_det_iteratedGradient {p : ℝ≥0∞} [Fac
         {y | (-(Wkp.iteratedGradient 1 u y : E →L[ℝ] E)).IsPositive}.indicator
         (fun y => ENNReal.ofReal |(Wkp.iteratedGradient 1 u y : E →L[ℝ] E).det|) y ∂μ :=
   (addHaar_ball_le_lintegral_abs_det_iteratedGradient_of_le hΩb hp u hcont hū hm hx le_rfl).trans
-    (lintegral_mono_set fun _ hy => mem_upperContactSet.2 ⟨hy.1, hy.2.imp fun _ hq => hq.2⟩)
+    (lintegral_mono_set fun _ hy => mem_upperContactSet.2 ⟨hy.1.1, hy.1.2.imp fun _ hq => hq.2⟩)
 
 end Sobolev
 
@@ -526,9 +544,10 @@ theorem volume_ball_le_setLIntegral_upperContactSet_of_wkpLoc
   refine (addHaar_ball_le_lintegral_abs_det_iteratedGradient_of_le
     (hΩb.subset inter_subset_left) (by rw [hp, finrank_euclideanSpace]) w
     (hcont.mono (closure_mono inter_subset_left)) hwū hmS hxS hsS).trans
-    ((setLIntegral_indicator_abs_det_le (ae_restrict_of_ae_restrict_of_subset
-      (hΓ.trans inter_subset_left) ha) ?_).trans
-        (lintegral_mono_set (hΓ.trans inter_subset_left)))
+    ((lintegral_mono_set inter_subset_left).trans <|
+      (setLIntegral_indicator_abs_det_le (ae_restrict_of_ae_restrict_of_subset
+        (hΓ.trans inter_subset_left) ha) ?_).trans
+          (lintegral_mono_set (hΓ.trans inter_subset_left)))
   filter_upwards [ae_restrict_of_ae_restrict_of_subset (hΓ.trans (inter_subset_inter_right _ hSV))
     hvf, ae_restrict_of_ae_restrict_of_subset (hΓ.trans inter_subset_right)
       (Wkp.iteratedGradient_restrictL_ae hSV 1 v)] with y hfy hwv

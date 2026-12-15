@@ -24,6 +24,7 @@ or `A j i ≠ 0`. Symmetric elimination on `A` is modelled by elimination on thi
 
 * `Matrix.matrixGraph_adj`: the adjacency of the graph of a matrix.
 * `Matrix.matrixGraph_transpose`: a matrix and its transpose have the same graph.
+* `Matrix.matrixGraph_map`: an injective zero-preserving map of the entries keeps the graph.
 
 ## References
 
@@ -60,5 +61,12 @@ theorem matrixGraph_transpose (A : Matrix ι ι R) : matrixGraph Aᵀ = matrixGr
   ext i j
   simp only [matrixGraph_adj, transpose_apply]
   tauto
+
+/-- An injective zero-preserving map of the entries does not change the graph of a matrix. -/
+@[simp]
+theorem matrixGraph_map {S F : Type*} [Zero S] [FunLike F R S] [ZeroHomClass F R S] {f : F}
+    (hf : Function.Injective f) (A : Matrix ι ι R) : matrixGraph (A.map f) = matrixGraph A := by
+  ext i j
+  simp only [matrixGraph_adj, map_apply, map_ne_zero_iff f hf]
 
 end Matrix

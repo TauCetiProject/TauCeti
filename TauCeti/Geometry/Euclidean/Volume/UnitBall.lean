@@ -67,7 +67,7 @@ volume `1`. -/
 @[simp]
 theorem unitBallVolume_zero : unitBallVolume 0 = 1 := by
   let b := EuclideanSpace.basisFun (Fin 0) ℝ
-  have hb : (parallelepiped b).Nonempty :=
+  have hb : (parallelepiped ℝ b).Nonempty :=
     ⟨_, (mem_parallelepiped_iff _ _).2 ⟨0, ⟨le_rfl, zero_le_one⟩, rfl⟩⟩
   rw [unitBallVolume_def, (nonempty_ball.2 one_pos).eq_univ, ← hb.eq_univ,
     b.volume_parallelepiped]

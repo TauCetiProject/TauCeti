@@ -17,10 +17,10 @@ import TauCeti.Geometry.Lie.Submersion
 Let `N` be a closed normal subgroup of a Lie group `G`. Both act on the cotangent bundle `T*G` by
 the cotangent lift of left multiplication, with the moment map `⟨μ(g, p), ξ⟩ = p(ξ_G(g))`
 (`TauCeti.CotangentBundle.momentMap`). Reduction in stages at zero
-(`IsEquivariantMomentMap.exists_diffeomorph_quotientMk_eq_and_mpullback_eq_subtypeLevel`, in the
-namespace `TauCeti.SmoothTwoForm`) first reduces `T*G` by `N`, with the restricted moment map
-`μ_N = μ ∘ dι`, and then reduces the first stage `μ_N⁻¹(0) / N` by the residual group `G ⧸ N`.
-This file computes both stages:
+(`NormalSecondStageData.exists_diffeomorph_quotientMk_eq_and_mpullback_eq_subtypeLevel`, in the
+namespace `TauCeti.SmoothTwoForm.IsEquivariantMomentMap`) first reduces `T*G` by `N`, with the
+restricted moment map `μ_N = μ ∘ dι`, and then reduces the first stage `μ_N⁻¹(0) / N` by the
+residual group `G ⧸ N`. This file computes both stages:
 
 `T*G ⟶ T*(G ⧸ N) ⟶ point`.
 

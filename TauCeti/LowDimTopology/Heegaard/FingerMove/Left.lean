@@ -354,6 +354,21 @@ theorem isDomainBetween_leftFingerMove_iff {D : Region ⊕ Fin 2 → ℤ} :
     (H.reverseBeta.isDomainBetween_fingerMove_iff).trans <| and_congr_right' <|
       isDomainBetween_reverseBeta _
 
+variable {hP} in
+/-- The `α`- and `β`-parts of the boundary of a domain of the new diagram are cycles exactly when
+the domain is the transport of its restriction to the old regions and the parts of that restriction
+are cycles in the old diagram. -/
+theorem arcBoundary_leftFingerMove_eq_zero_iff {Q : Region ⊕ Fin 2 → ℤ} :
+    ((H.leftFingerMove hP).alphaArcBoundary ((H.leftFingerMove hP).alphaBoundary Q) = 0 ∧
+        (H.leftFingerMove hP).betaArcBoundary ((H.leftFingerMove hP).betaBoundary Q) = 0) ↔
+      Q = H.reverseBeta.fingerMoveDomain P (Q ∘ Sum.inl) ∧
+        H.alphaArcBoundary (H.alphaBoundary (Q ∘ Sum.inl)) = 0 ∧
+          H.betaArcBoundary (H.betaBoundary (Q ∘ Sum.inl)) = 0 := by
+  rw [leftFingerMove_def, alphaBoundary_reverseBeta, alphaArcBoundary_reverseBeta,
+    betaArcBoundary_reverseBeta_betaBoundary, H.reverseBeta.arcBoundary_fingerMove_eq_zero_iff,
+    alphaBoundary_reverseBeta, alphaArcBoundary_reverseBeta,
+    betaArcBoundary_reverseBeta_betaBoundary]
+
 /-- The new diagram has the periodic domains of the finger move of the reversed diagram. -/
 @[simp]
 theorem periodicDomains_leftFingerMove :

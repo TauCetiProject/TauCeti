@@ -112,6 +112,11 @@ theorem IsHillSolution.eq (hw : IsHillSolution Q lam w) (x : ℝ) :
     deriv (deriv w) x + (lam + Q x) * w x = 0 :=
   hw.2 x
 
+/-- A solution at `μ` for the potential `Q` is a solution at `μ + c` for `Q − c`. -/
+theorem IsHillSolution.sub_potential {μ : ℂ} {w : ℝ → ℂ} (hw : IsHillSolution Q μ w)
+    (c : ℝ) : IsHillSolution (fun x ↦ Q x - c) (μ + c) w :=
+  isHillSolution_iff.2 ⟨hw.contDiff, fun x ↦ by push_cast; linear_combination hw.eq x⟩
+
 /-- A Hill solution is differentiable with derivative `deriv w`. -/
 theorem IsHillSolution.hasDerivAt (hw : IsHillSolution Q lam w) (x : ℝ) :
     HasDerivAt w (deriv w x) x :=
@@ -345,6 +350,22 @@ theorem IsHillSolution.wronskian_eq (hu : IsHillSolution Q lam u)
   exact wronskian_eq_of_iteratedDeriv_eq_mul (𝕜 := ℝ) (𝔸 := ℂ) isOpen_univ
     isPreconnected_univ huq.1.contDiffOn (fun t _ ↦ by simpa [neg_mul] using huq.2 t)
     hwq.1.contDiffOn (fun t _ ↦ by simpa [neg_mul] using hwq.2 t) (mem_univ x) (mem_univ y)
+
+/-- **The Wronskian of solutions at two values of `λ`.** For a solution `u` of Hill's equation at
+`λ` and a solution `w` at `μ`, `(u w′ − u′ w)′ = (λ − μ) u w`, so
+`[u w′ − u′ w]ₐᵇ = (λ − μ) ∫ₐᵇ u w`. No regularity of `Q` is needed. -/
+theorem IsHillSolution.wronskian_sub_wronskian_eq_integral {lam μ : ℂ} {u w : ℝ → ℂ}
+    (hu : IsHillSolution Q lam u) (hw : IsHillSolution Q μ w) (a b : ℝ) :
+    u b * deriv w b - deriv u b * w b - (u a * deriv w a - deriv u a * w a) =
+      (lam - μ) * ∫ x in a..b, u x * w x := by
+  rw [← intervalIntegral.integral_const_mul]
+  refine (intervalIntegral.integral_eq_sub_of_hasDerivAt
+    (f := fun x ↦ u x * deriv w x - deriv u x * w x) (fun x _ ↦ ?_)
+    (Continuous.intervalIntegrable (u := fun x ↦ (lam - μ) * (u x * w x))
+      (continuous_const.mul (hu.continuous.mul hw.continuous)) _ _)).symm
+  convert ((hu.hasDerivAt x).mul (hw.hasDerivAt_deriv x)).sub
+    ((hu.hasDerivAt_deriv x).mul (hw.hasDerivAt x)) using 1
+  ring
 
 end ExistenceUniqueness
 
