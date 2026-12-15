@@ -110,6 +110,51 @@ theorem dropLast_lt {α : Type*} [LT α] {l : List α} (hl : l ≠ []) : l.dropL
   conv_rhs => rw [← dropLast_append_getLast hl]
   exact lt_append_of_ne_nil _ (by simp)
 
+/-- Padding two lists on the right with a letter `c` below all their entries keeps their
+lexicographic comparison. -/
+theorem rightpad_lt_rightpad_iff {α : Type*} [LT α] [Std.Asymm (α := α) (· < ·)]
+    {s t : List α} {n : ℕ} {c : α} (hs : ∀ x ∈ s, c < x) (ht : ∀ x ∈ t, c < x) :
+    s.rightpad n c < t.rightpad n c ↔ s < t := by
+  have hnil : ∀ e : ℕ, ([] : List α).rightpad (e + 1) c = c :: [].rightpad e c := fun e => by
+    simp [rightpad, replicate_succ]
+  have hcons : ∀ (e : ℕ) (x : α) (l : List α),
+      (x :: l).rightpad (e + 1) c = x :: l.rightpad e c := fun e x l => by
+    simp [rightpad]
+  induction s generalizing t n with
+  | nil =>
+    cases t with
+    | nil =>
+      have : Std.Irrefl (α := α) (· < ·) := ⟨fun a h => Std.Asymm.asymm a a h h⟩
+      exact iff_of_false (List.lt_irrefl _) (List.lt_irrefl _)
+    | cons y t =>
+      refine iff_of_true ?_ (nil_lt_cons _ _)
+      cases n with
+      | zero => simp [rightpad]
+      | succ n =>
+        rw [hnil, hcons]
+        exact cons_lt_cons_iff.mpr (Or.inl (ht y mem_cons_self))
+  | cons x s ih =>
+    cases t with
+    | nil =>
+      refine iff_of_false ?_ (not_lt_nil _)
+      cases n with
+      | zero => simp [rightpad]
+      | succ n =>
+        have hx := hs x mem_cons_self
+        rw [hcons, hnil, cons_lt_cons_iff]
+        rintro (h | ⟨h, -⟩)
+        · exact Std.Asymm.asymm _ _ hx h
+        · rw [h] at hx
+          exact Std.Asymm.asymm _ _ hx hx
+    | cons y t =>
+      cases n with
+      | zero => simp [rightpad]
+      | succ n =>
+        rw [hcons, hcons, cons_lt_cons_iff, cons_lt_cons_iff]
+        have hs' : ∀ z ∈ s, c < z := fun z hz => hs z (mem_cons_of_mem x hz)
+        have ht' : ∀ z ∈ t, c < z := fun z hz => ht z (mem_cons_of_mem y hz)
+        exact or_congr_right (and_congr_right fun _ => ih (n := n) hs' ht')
+
 section LinearOrder
 
 variable {α : Type*} [LinearOrder α]
@@ -213,47 +258,6 @@ theorem eq_dropLast_iff {l p : List α} (hl : l ≠ []) :
       rw [length_dropLast] at this
       omega
     · exact h
-
-/-- Padding two lists on the right with a letter `c` below all their entries keeps their
-lexicographic comparison. -/
-theorem rightpad_lt_rightpad_iff {s t : List α} {n : ℕ} {c : α} (hs : ∀ x ∈ s, c < x)
-    (ht : ∀ x ∈ t, c < x) : s.rightpad n c < t.rightpad n c ↔ s < t := by
-  have hnil : ∀ e : ℕ, ([] : List α).rightpad (e + 1) c = c :: [].rightpad e c := fun e => by
-    simp [rightpad, replicate_succ]
-  have hcons : ∀ (e : ℕ) (x : α) (l : List α),
-      (x :: l).rightpad (e + 1) c = x :: l.rightpad e c := fun e x l => by
-    simp [rightpad]
-  induction s generalizing t n with
-  | nil =>
-    cases t with
-    | nil => exact iff_of_false (lt_irrefl _) (lt_irrefl _)
-    | cons y t =>
-      refine iff_of_true ?_ (nil_lt_cons _ _)
-      cases n with
-      | zero => simp [rightpad]
-      | succ n =>
-        rw [hnil, hcons]
-        exact cons_lt_cons_iff.mpr (Or.inl (ht y mem_cons_self))
-  | cons x s ih =>
-    cases t with
-    | nil =>
-      refine iff_of_false ?_ (not_lt_nil _)
-      cases n with
-      | zero => simp [rightpad]
-      | succ n =>
-        have hx := hs x mem_cons_self
-        rw [hcons, hnil, cons_lt_cons_iff]
-        rintro (h | ⟨h, -⟩)
-        · exact lt_asymm hx h
-        · exact hx.ne' h
-    | cons y t =>
-      cases n with
-      | zero => simp [rightpad]
-      | succ n =>
-        rw [hcons, hcons, cons_lt_cons_iff, cons_lt_cons_iff]
-        have hs' : ∀ z ∈ s, c < z := fun z hz => hs z (mem_cons_of_mem x hz)
-        have ht' : ∀ z ∈ t, c < z := fun z hz => ht z (mem_cons_of_mem y hz)
-        exact or_congr_right (and_congr_right fun _ => ih (n := n) hs' ht')
 
 section OrderTop
 
