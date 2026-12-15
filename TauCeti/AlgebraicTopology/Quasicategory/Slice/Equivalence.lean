@@ -57,16 +57,12 @@ lemma underDiagramFunctor_obj_obj (K : SSet.{u}) (p : UnderDiagram K) :
     ((underDiagramFunctor K).obj p).obj = slice p.hom := by
   rfl
 
-/-- After identifying the endpoints, a morphism of diagrams acts on slices by
+/-- A morphism of diagrams acts on slices by
 postcomposition with its underlying map. -/
 @[simp]
 lemma underDiagramFunctor_map_hom (K : SSet.{u}) {p q : UnderDiagram K} (f : p ⟶ q) :
     ((underDiagramFunctor K).map f).hom =
-      eqToHom (underDiagramFunctor_obj_obj K p) ≫
-        map (𝟙 K) f.right.hom (by rw [Category.id_comp]; exact StructuredArrow.w f) ≫
-          eqToHom (underDiagramFunctor_obj_obj K q).symm := by
-  -- The endpoint identifications hold by definition, so both transports are identities.
-  exact ((Category.id_comp _).trans (Category.comp_id _)).symm
+      map (𝟙 K) f.right.hom (by rw [Category.id_comp]; exact StructuredArrow.w f) := (rfl)
 
 /-- Postcomposition by a categorical equivalence of quasicategories induces
 a categorical equivalence on slices over every fixed diagram (HTT Proposition 1.2.9.3). -/
@@ -84,8 +80,7 @@ theorem isCategoricalEquivalence_postcomp {X Y : QCat.{u}} (p : K ⟶ X.obj) (f 
     (underDiagramFunctor K) ?_
     (StructuredArrow.homMk' a f) hf
   intro u v g hg
-  rw [underDiagramFunctor_map_hom, cancel_left_of_respectsIso (monomorphisms SSet.{u}).rlp,
-    cancel_right_of_respectsIso (monomorphisms SSet.{u}).rlp]
+  rw [underDiagramFunctor_map_hom]
   exact rlp_postcomp _ _ hg _
 
 end slice
@@ -115,16 +110,12 @@ lemma underDiagramFunctor_obj_obj (K : SSet.{u}) (p : UnderDiagram K) :
     ((underDiagramFunctor K).obj p).obj = coslice p.hom := by
   rfl
 
-/-- After identifying the endpoints, a morphism of diagrams acts on coslices by
+/-- A morphism of diagrams acts on coslices by
 postcomposition with its underlying map. -/
 @[simp]
 lemma underDiagramFunctor_map_hom (K : SSet.{u}) {p q : UnderDiagram K} (f : p ⟶ q) :
     ((underDiagramFunctor K).map f).hom =
-      eqToHom (underDiagramFunctor_obj_obj K p) ≫
-        map (𝟙 K) f.right.hom (by rw [Category.id_comp]; exact StructuredArrow.w f) ≫
-          eqToHom (underDiagramFunctor_obj_obj K q).symm := by
-  -- The endpoint identifications hold by definition, so both transports are identities.
-  exact ((Category.id_comp _).trans (Category.comp_id _)).symm
+      map (𝟙 K) f.right.hom (by rw [Category.id_comp]; exact StructuredArrow.w f) := (rfl)
 
 /-- Postcomposition by a categorical equivalence of quasicategories induces
 a categorical equivalence on coslices over every fixed diagram (HTT Proposition 1.2.9.3). -/
@@ -142,8 +133,7 @@ theorem isCategoricalEquivalence_postcomp {X Y : QCat.{u}} (p : K ⟶ X.obj) (f 
     (underDiagramFunctor K) ?_
     (StructuredArrow.homMk' a f) hf
   intro u v g hg
-  rw [underDiagramFunctor_map_hom, cancel_left_of_respectsIso (monomorphisms SSet.{u}).rlp,
-    cancel_right_of_respectsIso (monomorphisms SSet.{u}).rlp]
+  rw [underDiagramFunctor_map_hom]
   exact rlp_postcomp _ _ hg _
 
 end coslice
