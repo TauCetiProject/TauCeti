@@ -74,13 +74,16 @@ private theorem exists_reduced_overgroup {P B : HopfIdeal k G}
   refine ⟨K, hPK, hKB, (q.isReduced_quotient_comapOfSurjective_iff hq N).mpr inferInstance, ?_⟩
   rw [quotientSpecMapOfLe_def, hopfSpec_map_hom_hom_left]
   constructor
-  -- The underlying map of spectra is the prime-ideal comap of the coordinate quotient.
-  change Function.Surjective
-    (PrimeSpectrum.comap (quotientMapOfLe G.obj hPK).hom.toAlgHom.toRingHom)
-  rw [← Set.range_eq_univ, range_comap_of_surjective _ _
-    (quotientMapOfLe_surjective G.obj hPK), quotientMapOfLe_ker G.obj hPK]
-  have hKmap : K.map q.hom = N := map_comapOfSurjective N q.hom hq
-  rw [hKmap, reduction_toIdeal, PrimeSpectrum.zeroLocus_nilradical]
+  -- By `Spec.map_apply`, the underlying map of spectra is the prime-ideal comap of the
+  -- coordinate quotient.
+  have hcomap : Function.Surjective
+      (PrimeSpectrum.comap (quotientMapOfLe G.obj hPK).hom.toAlgHom.toRingHom) := by
+    rw [← Set.range_eq_univ, range_comap_of_surjective _ _
+      (quotientMapOfLe_surjective G.obj hPK), quotientMapOfLe_ker G.obj hPK,
+      map_comapOfSurjective N q.hom hq, reduction_toIdeal, PrimeSpectrum.zeroLocus_nilradical]
+  intro x
+  obtain ⟨y, hy⟩ := hcomap x
+  exact ⟨y, (Spec.map_apply (CommRingCat.ofHom _) y).trans hy⟩
 
 /-- A proper closed stabilizer in a nonsolvable group gives a proper quotient by a closed
 overgroup of a conjugate of the Borel. -/

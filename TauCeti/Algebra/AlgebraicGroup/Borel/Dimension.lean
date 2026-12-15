@@ -31,9 +31,11 @@ Hopf-algebra isomorphism.
 Combined with the dimension formula for projective orbits, the bound gives a closedness criterion
 for orbits: if every line of a closed set `Z` of projective space has a stabilizer with solvable
 rational points, then the orbit in `Z` of a line whose stabilizer contains a Borel subgroup has
-minimal dimension among the orbits in `Z`, so it is closed and its orbit scheme is proper. This is
-the dimension count in the proof that `G/B` is complete, where `Z` is the variety of full flags of
-a representation.
+minimal dimension among the orbits in `Z`, so it is closed and its orbit scheme is proper.
+Applied with `Z` the whole projective space, the criterion shows that for a solvable group `G` the
+quotient by a closed subgroup containing a Borel subgroup is proper
+(`IsBorelOverAlgClosed.isProper_projectiveOrbitToSpec_of_le_of_isSolvable`). This is the solvable
+base case of the completeness of `G/B` (`IsBorelOverAlgClosed.isProper_hom`).
 
 ## Main declarations
 

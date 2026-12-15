@@ -50,10 +50,10 @@ is equivalent to parabolicity.
   in characteristic zero, a closed subgroup with proper homogeneous quotient is parabolic.
 * `TauCeti.HopfIdeal.IsBorelOverAlgClosed.isProper_projectiveOrbitToSpec_of_le`: a closed
   subgroup containing a Borel has proper homogeneous quotient.
-* `TauCeti.HopfIdeal.IsBorelOverAlgClosed.isProper_projectiveOrbitToSpec_iff_exists_le`:
+* `TauCeti.HopfIdeal.isProper_projectiveOrbitToSpec_iff_exists_le_isBorelOverAlgClosed`:
   properness is equivalent to containing a Borel subgroup.
-* `HopfIdeal.IsBorelOverAlgClosed.isProper_projectiveOrbitToSpec_iff_isParabolicOverAlgClosed`:
-  for a smooth subgroup, properness is equivalent to parabolicity.
+* `TauCeti.HopfIdeal.isProper_projectiveOrbitToSpec_iff_isParabolicOverAlgClosed`: for a smooth
+  subgroup, properness is equivalent to parabolicity.
 
 ## References
 
@@ -157,9 +157,11 @@ theorem isProper_projectiveOrbitToSpec_of_le {B I : HopfIdeal k G}
   have : IsProper (Comodule.projectiveOrbitToSpec (H := G) v hv) := hB.isProper_hom eB
   exact Comodule.isProper_projectiveOrbitToSpec_of_le hIB eB e
 
+end IsBorelOverAlgClosed
+
 /-- A closed subgroup of a reduced finite-type affine group over an algebraically closed field
 has proper homogeneous quotient exactly when it contains a Borel subgroup. -/
-theorem isProper_projectiveOrbitToSpec_iff_exists_le
+theorem isProper_projectiveOrbitToSpec_iff_exists_le_isBorelOverAlgClosed [IsReduced G]
     (I : HopfIdeal k G) {m : M} {hm : Module.IsUnimodular k m}
     (e : CommHopfAlgCat.fppfHomogeneousQuotient G.obj I ≅
       Comodule.projectiveOrbitPointsSheaf (H := G.obj) m hm) :
@@ -170,7 +172,7 @@ theorem isProper_projectiveOrbitToSpec_iff_exists_le
 
 /-- A smooth closed subgroup of a reduced finite-type affine group over an algebraically closed
 field is parabolic exactly when its homogeneous quotient is proper. -/
-theorem isProper_projectiveOrbitToSpec_iff_isParabolicOverAlgClosed
+theorem isProper_projectiveOrbitToSpec_iff_isParabolicOverAlgClosed [IsReduced G]
     (I : HopfIdeal k G)
     (hI : smoothCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient G I).obj)
     {m : M} {hm : Module.IsUnimodular k m}
@@ -178,9 +180,8 @@ theorem isProper_projectiveOrbitToSpec_iff_isParabolicOverAlgClosed
       Comodule.projectiveOrbitPointsSheaf (H := G.obj) m hm) :
     IsProper (Comodule.projectiveOrbitToSpec (H := G) m hm) ↔
       IsParabolicOverAlgClosed k G I := by
-  rw [isProper_projectiveOrbitToSpec_iff_exists_le I e, isParabolicOverAlgClosed_iff]
+  rw [isProper_projectiveOrbitToSpec_iff_exists_le_isBorelOverAlgClosed I e,
+    isParabolicOverAlgClosed_iff]
   exact ⟨fun h ↦ ⟨inferInstance, hI, h⟩, fun h ↦ h.2.2⟩
-
-end IsBorelOverAlgClosed
 
 end TauCeti.HopfIdeal

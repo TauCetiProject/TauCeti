@@ -79,7 +79,7 @@ theorem isProper_projectiveOrbitToSpec_iff_eq_bot_of_solvableRadicalDefiningIdea
   obtain ⟨-, hsmooth, -⟩ :=
     (FiniteTypeCommHopfAlgCat.solvableRadicalDefiningIdeal_eq_bot_iff G).mp hG
   have : IsReduced G := isReduced_of_smooth k G
-  rw [IsBorelOverAlgClosed.isProper_projectiveOrbitToSpec_iff_exists_le I e]
+  rw [isProper_projectiveOrbitToSpec_iff_exists_le_isBorelOverAlgClosed I e]
   simp only [isBorelOverAlgClosed_iff_eq_bot_of_solvableRadicalDefiningIdeal_eq_bot hG]
   exact ⟨fun ⟨_, ⟨_, hB⟩, h⟩ ↦ le_bot_iff.mp (hB ▸ h),
     fun h ↦ ⟨⊥, ⟨inferInstance, rfl⟩, h.le⟩⟩

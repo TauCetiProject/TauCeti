@@ -70,7 +70,9 @@ private theorem specMap_comp_representedQuotientProjection
     (representedQuotientRightAction_comp_representedQuotientProjection H J eJ)
   dsimp only [p] at h
   rw [lift_comp_representedQuotientRightAction_assoc, Category.id_comp, _root_.one_mul] at h
-  erw [lift_fst_assoc] at h
+  -- `P` is the quotient object of the action, whose coordinate ring `H ⧸ J` is the carrier of
+  -- `quotient H J`; naming it lets `lift_fst_assoc` match.
+  rw [lift_fst_assoc (Y := P)] at h
   rw [Hom.one_def, Category.assoc] at h
   exact h
 
@@ -101,6 +103,19 @@ private theorem exists_surjective_pullback_from_torsor (hJI : J ≤ I)
   exact ⟨v, MorphismProperty.of_isPullback (P := @Surjective)
     ((h.map (Over.forget _)).flip) (inferInstanceAs (Surjective qI.left)), hfst, hsnd⟩
 
+/-- For the regular action of `G` on itself, morphisms into `G` act by multiplication. -/
+private theorem regular_smul_eq_mul {W : Over (Spec (.of R))}
+    (a b : W ⟶ (Spec (.of H)).asOver (Spec (.of R))) : a • b = a * b := by
+  rw [Hom.smul_def, ModObj.smul_eq_mul, ← Hom.mul_def]
+
+/-- An equivariant map `q` out of `G` satisfies `g • q(1) = q(g)`. -/
+private theorem smul_toUnit_comp_one_comp {W : Over (Spec (.of R))}
+    [ModObj ((Spec (.of H)).asOver (Spec (.of R))) Y] (q : (Spec (.of H)).asOver (Spec (.of R)) ⟶ Y)
+    [IsModHom ((Spec (.of H)).asOver (Spec (.of R))) q]
+    (g : W ⟶ (Spec (.of H)).asOver (Spec (.of R))) :
+    g • (toUnit W ≫ η[(Spec (.of H)).asOver (Spec (.of R))] ≫ q) = g ≫ q := by
+  rw [← Category.assoc, ← Hom.one_def, ← IsModHom.map_smul, regular_smul_eq_mul, _root_.mul_one]
+
 private theorem exists_lift_to_quotient_pullback
     (eJ : fppfHomogeneousQuotient H J ≅ CommAlgCat.pointsSheaf Y)
     [ModObj ((Spec (.of H)).asOver (Spec (.of R))) X]
@@ -118,9 +133,7 @@ private theorem exists_lift_to_quotient_pullback
   let qJ := representedQuotientProjection H J eJ
   have h : fst G Z ≫ qJ = (fst G Z • (snd G Z ≫ j)) ≫ f := by
     rw [IsModHom.map_smul, Category.assoc, hbase, ← Category.assoc (snd G Z),
-      toUnit_unique (snd G Z ≫ toUnit Z) (toUnit (G ⊗ Z)),
-      ← Category.assoc (toUnit _), ← Hom.one_def,
-      ← IsModHom.map_smul, Hom.smul_def, ModObj.smul_eq_mul, ← Hom.mul_def, _root_.mul_one]
+      toUnit_unique (snd G Z ≫ toUnit Z) (toUnit (G ⊗ Z)), smul_toUnit_comp_one_comp]
   exact ⟨pullback.lift _ _ h, pullback.lift_fst _ _ _, pullback.lift_snd _ _ _⟩
 
 private theorem exists_surjective_quotient_pullback
@@ -175,8 +188,7 @@ private theorem exists_surjective_quotient_pullback
       exact (whiskerLeft_fst G qZ).trans (whiskerLeft_fst G i).symm
     · rw [Category.assoc, hwsnd, Category.assoc, hvsnd, ← Category.assoc (G ◁ i),
         hact, ModObj.comp_smul, whiskerLeft_fst, whiskerLeft_snd_assoc, hj',
-        ← Category.assoc (snd G P'), ← IsModHom.map_smul qI, Hom.smul_def, ModObj.smul_eq_mul,
-        ← Hom.mul_def]
+        ← Category.assoc (snd G P'), ← IsModHom.map_smul qI, regular_smul_eq_mul]
   have hiG : Surjective (G ◁ i).left :=
     MorphismProperty.of_isPullback (Over.isPullback_whiskerLeft G i)
       (inferInstanceAs (Surjective (quotientSpecMapOfLe H hJK).hom.hom.left))

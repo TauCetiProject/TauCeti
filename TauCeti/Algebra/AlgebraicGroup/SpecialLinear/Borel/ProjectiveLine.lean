@@ -29,12 +29,13 @@ homogeneous quotient `SL₂/B` and is the whole projective line `ℙ¹ = P(k²)`
 (`SpecialLinear.Borel.isIso_projectiveOrbitι_single`), so `SL₂/B` is isomorphic, as an fppf sheaf,
 to the sheaf of points of `ℙ¹` (`SpecialLinear.Borel.fppfHomogeneousQuotientIsoProjectiveLine`).
 In particular `SL₂/B` is proper over `k`.
-The general properness criterion specializes to `SL₂`: a closed subgroup `H` has proper
+The general properness criteria apply to `SL₂`: a closed subgroup `H` has proper
 homogeneous quotient `SL₂/H` exactly when `H` contains a Borel subgroup
-(`SpecialLinear.Borel.isProper_projectiveOrbitToSpec_iff_exists_le`), and a smooth `H` has proper
-homogeneous quotient exactly when it is parabolic
-(`SpecialLinear.Borel.isProper_projectiveOrbitToSpec_iff_isParabolicOverAlgClosed`). In
-characteristic zero the smoothness hypothesis is not needed.
+(`HopfIdeal.isProper_projectiveOrbitToSpec_iff_exists_le_isBorelOverAlgClosed`), and a smooth `H`
+has proper homogeneous quotient exactly when it is parabolic
+(`HopfIdeal.isProper_projectiveOrbitToSpec_iff_isParabolicOverAlgClosed`). In characteristic zero
+the smoothness hypothesis is not needed
+(`SpecialLinear.Borel.isProper_projectiveOrbitToSpec_iff_isParabolicOverAlgClosed_of_charZero`).
 
 ## Main declarations
 
@@ -52,12 +53,9 @@ All declarations below are in the `TauCeti.SpecialLinear.Borel` namespace.
   describing it on cosets.
 * `isProper_projectiveOrbitToSpec_of_le_definingHopfIdeal`: `SL₂/H` is proper for every closed
   subgroup `H` containing `B`.
-* `isProper_projectiveOrbitToSpec_iff_exists_le`: `SL₂/H` is proper exactly when `H` contains a
-  Borel subgroup.
-* `isProper_projectiveOrbitToSpec_iff_isParabolicOverAlgClosed`: a smooth closed subgroup `H` of
-  `SL₂` has proper homogeneous quotient exactly when it is parabolic.
-* `isProper_projectiveOrbitToSpec_iff_isParabolicOverAlgClosed_of_charZero`: the same for every
-  closed subgroup in characteristic zero.
+* `isProper_projectiveOrbitToSpec_iff_isParabolicOverAlgClosed_of_charZero`: in characteristic
+  zero, a closed subgroup `H` of `SL₂` has proper homogeneous quotient exactly when it is
+  parabolic.
 
 ## References
 
@@ -226,41 +224,6 @@ theorem isProper_projectiveOrbitToSpec_of_le_definingHopfIdeal
     (exists_span_basePointsRepresentation_single_eq k)
     (hI.trans (stabilizerHopfIdeal_span_single_eq_definingHopfIdeal k).ge) e
 
-/-- **Proper is containing a Borel subgroup, for `SL₂`.** Over an algebraically closed field, a
-projective orbit scheme representing `SL₂/H` is proper over the base field exactly when the
-closed subgroup `H` cut out by `I` contains a Borel subgroup. No smoothness of `H` is needed. -/
-theorem isProper_projectiveOrbitToSpec_iff_exists_le
-    (I : HopfIdeal k (SpecialLinear.coordinateHopfAlgebra k 2))
-    {m : M} {hm : IsUnimodular k m}
-    (e : CommHopfAlgCat.fppfHomogeneousQuotient (SpecialLinear.coordinateHopfAlgebra k 2) I ≅
-      Comodule.projectiveOrbitPointsSheaf (H := SpecialLinear.coordinateHopfAlgebra k 2) m hm) :
-    IsProper (Comodule.projectiveOrbitToSpec (H := SpecialLinear.coordinateHopfAlgebra k 2)
-        m hm) ↔
-      ∃ B : HopfIdeal k (SpecialLinear.coordinateHopfAlgebra k 2),
-        HopfIdeal.IsBorelOverAlgClosed k
-          (FiniteTypeCommHopfAlgCat.of k (SpecialLinear.coordinateHopfAlgebra k 2)) B ∧ I ≤ B :=
-  HopfIdeal.IsBorelOverAlgClosed.isProper_projectiveOrbitToSpec_iff_exists_le
-    (G := FiniteTypeCommHopfAlgCat.of k (SpecialLinear.coordinateHopfAlgebra k 2))
-    I (m := m) (hm := hm) e
-
-/-- **Proper is parabolic for `SL₂`.** Over an algebraically closed field, a smooth closed
-subgroup `H` of `SL₂` has a proper homogeneous quotient `SL₂/H`, represented by a projective orbit
-scheme, exactly when `H` is parabolic. -/
-theorem isProper_projectiveOrbitToSpec_iff_isParabolicOverAlgClosed
-    (I : HopfIdeal k (SpecialLinear.coordinateHopfAlgebra k 2))
-    (hI : smoothCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient
-      (FiniteTypeCommHopfAlgCat.of k (SpecialLinear.coordinateHopfAlgebra k 2)) I).obj)
-    {m : M} {hm : IsUnimodular k m}
-    (e : CommHopfAlgCat.fppfHomogeneousQuotient (SpecialLinear.coordinateHopfAlgebra k 2) I ≅
-      Comodule.projectiveOrbitPointsSheaf (H := SpecialLinear.coordinateHopfAlgebra k 2) m hm) :
-    IsProper (Comodule.projectiveOrbitToSpec (H := SpecialLinear.coordinateHopfAlgebra k 2)
-        m hm) ↔
-      HopfIdeal.IsParabolicOverAlgClosed k
-        (FiniteTypeCommHopfAlgCat.of k (SpecialLinear.coordinateHopfAlgebra k 2)) I :=
-  HopfIdeal.IsBorelOverAlgClosed.isProper_projectiveOrbitToSpec_iff_isParabolicOverAlgClosed
-    (G := FiniteTypeCommHopfAlgCat.of k (SpecialLinear.coordinateHopfAlgebra k 2))
-    I hI (m := m) (hm := hm) e
-
 /-- **Proper is parabolic for `SL₂` in characteristic zero.** Over an algebraically closed field
 of characteristic zero, a closed subgroup `H` of `SL₂` has a proper homogeneous quotient `SL₂/H`
 exactly when it is parabolic. Cartier's theorem supplies the smoothness of `H`. -/
@@ -273,8 +236,9 @@ theorem isProper_projectiveOrbitToSpec_iff_isParabolicOverAlgClosed_of_charZero 
         m hm) ↔
       HopfIdeal.IsParabolicOverAlgClosed k
         (FiniteTypeCommHopfAlgCat.of k (SpecialLinear.coordinateHopfAlgebra k 2)) I :=
-  isProper_projectiveOrbitToSpec_iff_isParabolicOverAlgClosed I
-    (smoothCommHopfAlgProperty_of_charZero k _) e
+  HopfIdeal.isProper_projectiveOrbitToSpec_iff_isParabolicOverAlgClosed
+    (G := FiniteTypeCommHopfAlgCat.of k (SpecialLinear.coordinateHopfAlgebra k 2))
+    I (smoothCommHopfAlgProperty_of_charZero k _) e
 
 end AlgClosed
 

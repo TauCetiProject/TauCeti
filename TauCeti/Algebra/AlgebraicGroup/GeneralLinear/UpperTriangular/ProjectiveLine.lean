@@ -132,7 +132,7 @@ theorem isProper_overHom_iff_isParabolicOverAlgClosed
   obtain ⟨M, _, _, _, _, m, hm, ⟨e'⟩⟩ :=
     I.exists_fppfHomogeneousQuotient_iso_projectiveOrbitPoints
   have h :=
-    HopfIdeal.IsBorelOverAlgClosed.isProper_projectiveOrbitToSpec_iff_isParabolicOverAlgClosed
+    HopfIdeal.isProper_projectiveOrbitToSpec_iff_isParabolicOverAlgClosed
       (G := FiniteTypeCommHopfAlgCat.of k (GeneralLinear.coordinateHopfAlgebra k 2))
       I hI (m := m) (hm := hm) e'
   exact (CommHopfAlgCat.isProper_overHom_iff_of_fppfHomogeneousQuotient_iso _ I e e').trans h
