@@ -155,6 +155,20 @@ theorem antisymmetrizeTwo_ιMulti (u v : M) :
     toTensorPower_ιMulti_two, map_sub, TauCeti.tensorProductEquivTensorSquare_symm_tprod,
     Equiv.swap_apply_left, Equiv.swap_apply_right, Matrix.cons_val_zero, Matrix.cons_val_one]
 
+/-- Projecting the antisymmetrized tensor back to the exterior square doubles the wedge. -/
+@[simp]
+theorem wedgeTwo_comp_antisymmetrizeTwo :
+    wedgeTwo ∘ₗ antisymmetrizeTwo = (2 : ℕ) • (LinearMap.id : ⋀[R]^2 M →ₗ[R] _) := by
+  apply linearMap_ext_ιMulti_two
+  intro u v
+  simp only [LinearMap.comp_apply, antisymmetrizeTwo_ιMulti, map_sub, wedgeTwo_tmul,
+    ιMulti_two_swap u v, sub_neg_eq_add, two_smul, LinearMap.add_apply, LinearMap.id_apply]
+
+/-- Antisymmetrization after wedge projection subtracts the transposed tensor. -/
+theorem antisymmetrizeTwo_comp_wedgeTwo :
+    antisymmetrizeTwo ∘ₗ wedgeTwo = LinearMap.id - (TensorProduct.comm R M M).toLinearMap :=
+  TensorProduct.ext' fun u v ↦ by simp
+
 /-- Binary antisymmetrization is natural in the coefficient module. -/
 theorem antisymmetrizeTwo_comp_map {N : Type*} [AddCommGroup N] [Module R N]
     (f : M →ₗ[R] N) :

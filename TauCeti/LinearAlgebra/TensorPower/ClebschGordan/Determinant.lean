@@ -7,7 +7,6 @@ module
 
 public import TauCeti.LinearAlgebra.ExteriorPower.Square
 public import TauCeti.LinearAlgebra.TensorPower.IndependentInvariants
-public import TauCeti.LinearAlgebra.PiTensorProduct.TensorProduct
 
 /-!
 # Determinant insertion on symmetric tensors
@@ -122,8 +121,7 @@ private theorem map_subtype_symmetricDeterminantInsertion_of_subsingleton [Subsi
 
 /-- The empty tensor maps to the tensor product of the two empty tensors. -/
 @[simp]
-theorem symmetricDeterminantInsertion_zero
-    [Module.Flat R (⨂[R]^0 M)] [Module.Flat R (symmetricTensors R M 0)] :
+theorem symmetricDeterminantInsertion_zero :
     symmetricDeterminantInsertion 0
         ((symmetricTensorsZeroEquiv R (⋀[R]^2 M)).symm 1) =
       (symmetricTensorsZeroEquiv R M).symm 1 ⊗ₜ[R] (symmetricTensorsZeroEquiv R M).symm 1 := by
@@ -139,8 +137,7 @@ theorem symmetricDeterminantInsertion_zero
 /-- In degree one, determinant insertion is binary antisymmetrization under the
 degree-one identifications. -/
 @[simp]
-theorem symmetricDeterminantInsertion_one
-    [Module.Flat R (⨂[R]^1 M)] [Module.Flat R (symmetricTensors R M 1)] (w : ⋀[R]^2 M) :
+theorem symmetricDeterminantInsertion_one [Module.Flat R M] (w : ⋀[R]^2 M) :
     TensorProduct.congr (symmetricTensorsOneEquiv R M) (symmetricTensorsOneEquiv R M)
       (symmetricDeterminantInsertion 1 ((symmetricTensorsOneEquiv R (⋀[R]^2 M)).symm w)) =
         antisymmetrizeTwo w := by
@@ -148,18 +145,9 @@ theorem symmetricDeterminantInsertion_one
   have he : (symmetricTensorsOneEquiv R M).toLinearMap =
       e ∘ₗ (symmetricTensors R M 1).subtype :=
     LinearMap.ext fun x ↦ symmetricTensorsOneEquiv_apply x
-  have hd (z : ⨂[R]^1 (M ⊗[R] M)) :
-      TensorProduct.map e e (tensorDistribEquiv R (fun _ : Fin 1 ↦ M) (fun _ ↦ M) z) =
-        TauCeti.TensorPower.oneEquiv R (M ⊗[R] M) z := by
-    refine LinearMap.congr_fun (g := (TauCeti.TensorPower.oneEquiv R (M ⊗[R] M)).toLinearMap)
-      (f := TensorProduct.map e e ∘ₗ
-        (tensorDistribEquiv R (fun _ : Fin 1 ↦ M) (fun _ ↦ M)).toLinearMap) ?_ z
-    apply PiTensorProduct.ext_tprod_tmul
-    intro x y
-    simp [e]
   rw [← LinearEquiv.coe_toLinearMap, TensorProduct.toLinearMap_congr, he, TensorProduct.map_comp,
     LinearMap.comp_apply, map_subtype_symmetricDeterminantInsertion_of_subsingleton]
-  simp [hd]
+  simp [e]
 
 omit [Module.Flat R (⨂[R]^n M)] [Module.Flat R (symmetricTensors R M n)] in
 private theorem regroupAntisymmetrization_map (f : M →ₗ[R] N)
@@ -210,25 +198,11 @@ theorem repr_symmetricDeterminantInsertion_tprod_wedge {ι : Type*}
   classical
   rw [map_subtype_symmetricDeterminantInsertion, map_sum, Finsupp.finsetSum_apply]
   refine Finset.sum_congr rfl fun σ _ ↦ ?_
-  let B := (Basis.piTensorProduct fun _ : Fin n ↦ b).tensorProduct
-    (Basis.piTensorProduct fun _ : Fin n ↦ b)
-  let C := Basis.piTensorProduct fun _ : Fin n ↦ b.tensorProduct b
-  have h : B.coord (s, t) ∘ₗ (reindex R (fun _ ↦ M) σ).toLinearMap.lTensor _ ∘ₗ
-        (tensorDistribEquiv R (fun _ : Fin n ↦ M) (fun _ ↦ M)).toLinearMap =
-      C.coord (fun i ↦ (s i, t (σ i))) := by
-    apply PiTensorProduct.ext_tprod_tmul
-    intro x y
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, tensorDistribEquiv_tprod,
-      lTensor_tmul, Basis.coord_apply, Basis.tensorProduct_repr_tmul_apply,
-      Basis.piTensorProduct_repr_reindex, Basis.piTensorProduct_repr_tprod_apply,
-      Function.comp_apply, smul_eq_mul, B, C, Finset.prod_mul_distrib]
-  rw [PiTensorProduct.map_tprod]
-  have hw := LinearMap.congr_fun h
-    (tprod R fun _ : Fin n ↦ antisymmetrizeTwo (exteriorPower.ιMulti R 2 ![u, v]))
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Basis.coord_apply,
-    exteriorPower.antisymmetrizeTwo_ιMulti, C, Basis.piTensorProduct_repr_tprod_apply, map_sub,
-    Finsupp.sub_apply, Basis.tensorProduct_repr_tmul_apply, smul_eq_mul] at hw
-  simpa only [B, exteriorPower.antisymmetrizeTwo_ιMulti, mul_comm] using hw
+  rw [Basis.tensorProduct_repr_lTensor_reindex, Basis.tensorProduct_repr_tensorDistribEquiv,
+    PiTensorProduct.map_tprod]
+  simp only [exteriorPower.antisymmetrizeTwo_ιMulti, Basis.piTensorProduct_repr_tprod_apply,
+    map_sub, Finsupp.sub_apply, Basis.tensorProduct_repr_tmul_apply, smul_eq_mul,
+    Function.comp_apply, mul_comm]
 
 /-- For distinct basis vectors, the coordinate at the two ordered constant words in the
 insertion of their wedge power is the factorial of the degree. -/

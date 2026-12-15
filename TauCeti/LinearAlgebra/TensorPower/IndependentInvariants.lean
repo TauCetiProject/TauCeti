@@ -26,6 +26,25 @@ open PiTensorProduct LinearMap
 
 namespace TensorPower
 
+section
+
+variable {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
+
+/-- The zeroth tensor power is flat since it is the scalar ring. -/
+instance flat_zero : Module.Flat R (⨂[R]^0 M) :=
+  Module.Flat.of_linearEquiv algebraMap₀.symm
+
+/-- The degree-zero symmetric tensors are flat over the scalar ring. -/
+instance flat_symmetricTensors_zero : Module.Flat R (symmetricTensors R M 0) :=
+  Module.Flat.of_linearEquiv (symmetricTensorsZeroEquiv R M)
+
+/-- The first symmetric power of a flat module is flat. -/
+instance flat_symmetricTensors_one [Module.Flat R M] :
+    Module.Flat R (symmetricTensors R M 1) :=
+  Module.Flat.of_linearEquiv (symmetricTensorsOneEquiv R M)
+
+end
+
 /-- Symmetric tensors of a free module are flat, since their inclusion into the tensor
 power splits. -/
 instance flat_symmetricTensors {R M : Type*} [CommSemiring R] [AddCommMonoid M]
@@ -37,8 +56,10 @@ instance flat_symmetricTensors {R M : Type*} [CommSemiring R] [AddCommMonoid M]
 variable {R A M N : Type*} [CommRing R] [AddCommGroup A] [Module R A]
   [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
 
+-- Give both criteria priority over the generic existential description of range membership.
 /-- If the left factor is flat, fixedness under permutations in the right block is
 equivalent to belonging to the tensor product with the right symmetric submodule. -/
+@[simp high]
 theorem mem_range_lTensor_symmetricTensors_subtype_iff [Module.Flat R A]
     {n : ℕ} (x : A ⊗[R] (⨂[R]^n M)) :
     x ∈ range ((symmetricTensors R M n).subtype.lTensor A) ↔
@@ -57,6 +78,7 @@ theorem mem_range_lTensor_symmetricTensors_subtype_iff [Module.Flat R A]
 
 /-- A tensor is in the image of the tensor product of the symmetric submodules if and only if
 it is fixed by independent permutations of the two blocks. -/
+@[simp high]
 theorem mem_range_map_symmetricTensors_subtype_iff {m n : ℕ}
     [Module.Flat R (⨂[R]^m M)] [Module.Flat R (symmetricTensors R N n)]
     (x : (⨂[R]^m M) ⊗[R] (⨂[R]^n N)) :
