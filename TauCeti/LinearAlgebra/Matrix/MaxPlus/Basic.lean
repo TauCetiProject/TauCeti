@@ -219,6 +219,13 @@ theorem mpPow_add (A : Matrix n n (WithBot R)) (k l : ℕ) :
   | zero => rw [Nat.add_zero, mpPow_zero, mpMul_mpOne]
   | succ l ih => rw [← Nat.add_assoc, mpPow_succ, ih, mpMul_assoc, ← mpPow_succ]
 
+/-- Concatenating two walks through `u` gives a lower bound for the maximum weight at
+the sum of their lengths. -/
+theorem mpPow_apply_add_mpPow_apply_le (A : Matrix n n (WithBot R)) (a b : ℕ) (i u j : n) :
+    A.mpPow a i u + A.mpPow b u j ≤ A.mpPow (a + b) i j := by
+  rw [mpPow_add, mpMul_apply]
+  exact le_sup_of_le (mem_univ u) le_rfl
+
 /-- The recursion `A ^ (k + 1) = A ⊗ A ^ k` for max-plus powers. -/
 theorem mpPow_succ' (A : Matrix n n (WithBot R)) (k : ℕ) :
     mpPow A (k + 1) = mpMul A (mpPow A k) := by

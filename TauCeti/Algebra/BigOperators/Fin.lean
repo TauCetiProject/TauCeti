@@ -111,6 +111,13 @@ public section
 
 namespace Fin
 
+/-- A sum over a closed initial interval in `Fin n` is a sum over a natural range. -/
+theorem sum_Iic_eq_sum_range {M : Type*} [AddCommMonoid M] {n : ℕ}
+    (f : ℕ → M) (k : Fin n) :
+    ∑ j ∈ Finset.Iic k, f j = ∑ j ∈ Finset.range (k + 1), f j := by
+  rw [Nat.range_succ_eq_Iic, ← Fin.map_valEmbedding_Iic, Finset.sum_map]
+  rfl
+
 /-- Split a finite power sum into its constant term and its tail multiplied by `x`. -/
 theorem sum_univ_mul_pow_succ {R : Type*} [Semiring R] {n : ℕ}
     (a : Fin (n + 1) → R) (x : R) :
@@ -792,5 +799,15 @@ theorem prod_card_filter_castSucc_lt_insert_max {M : Type*} [CommMonoid M]
   · refine Finset.prod_congr rfl fun a ha ↦ ?_
     rw [j.card_filter_castSucc_lt_insert_max_of_le t (Nat.lt_succ_iff.mp (Finset.mem_range.mp ha))]
   · rw [j.card_filter_castSucc_lt_insert_max_last]
+
+end Fin
+
+namespace Fin
+
+/-- A sum over subsets of a one-element index set has the empty and singleton terms. -/
+theorem sum_univ_finset_one {A : Type*} [AddCommMonoid A] (f : Finset (Fin 1) → A) :
+    ∑ s, f s = f ∅ + f {0} := by
+  have h : (Finset.univ : Finset (Finset (Fin 1))) = {∅, {0}} := by decide
+  rw [h, Finset.sum_pair (by simp)]
 
 end Fin

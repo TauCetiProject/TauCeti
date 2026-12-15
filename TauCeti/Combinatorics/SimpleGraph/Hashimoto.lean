@@ -83,6 +83,13 @@ point. -/
 noncomputable def closedNonBacktrackingCount (G : SimpleGraph V) (m : ℕ) : ℕ :=
   Nat.card {c : Σ u : V, G.Walk u u // c.2.length = m ∧ c.2.IsNonBacktrackingCycle}
 
+/-- `N_m` is the number of closed non-backtracking walks of length `m`, each with its starting
+vertex. -/
+theorem closedNonBacktrackingCount_def (G : SimpleGraph V) (m : ℕ) :
+    G.closedNonBacktrackingCount m =
+      Nat.card {c : Σ u : V, G.Walk u u // c.2.length = m ∧ c.2.IsNonBacktrackingCycle} :=
+  (rfl)
+
 /-- The closed walks of length zero are the walks `nil`, one at each vertex. -/
 theorem closedNonBacktrackingCount_zero (G : SimpleGraph V) :
     G.closedNonBacktrackingCount 0 = Nat.card V :=
