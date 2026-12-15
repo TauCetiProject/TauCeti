@@ -51,6 +51,8 @@ at its primes.
   `ℤ` agree.
 * `Ideal.isArithFrobAt_ringOfIntegers_rat_iff`: the Frobenius conditions over `𝓞 ℚ` and over `ℤ`
   agree.
+* `Ideal.isUnramifiedAt_ringOfIntegers_rat_iff`: a prime is unramified over `𝓞 ℚ` exactly when
+  it is unramified over `ℤ`.
 * `Ideal.inertiaDeg_eq_orderOf` and
   `Ideal.ncard_primesOver_mul_inertiaDeg_eq_finrank_of_isUnramifiedAt`:
   the unramified Frobenius order and prime-count formulas over `ℤ`.
@@ -194,6 +196,15 @@ theorem inertiaDeg_ringOfIntegers_rat_eq_int (P : Ideal S) :
 theorem ramificationIdx_ringOfIntegers_rat_eq_int (P : Ideal S) :
     P.ramificationIdx (𝓞 ℚ) = P.ramificationIdx ℤ :=
   ramificationIdx_eq_of_surjective Rat.algebraMap_int_ringOfIntegers_bijective.surjective P
+
+/-- **Unramifiedness over `𝓞 ℚ` is unramifiedness over `ℤ`.** A prime `P` is unramified over
+`𝓞 ℚ` exactly when it is unramified over `ℤ`, since `ℤ → 𝓞 ℚ` is surjective, hence formally
+unramified. -/
+@[simp]
+theorem isUnramifiedAt_ringOfIntegers_rat_iff (P : Ideal S) [P.IsPrime] :
+    Algebra.IsUnramifiedAt (𝓞 ℚ) P ↔ Algebra.IsUnramifiedAt ℤ P :=
+  ⟨fun _ ↦ Algebra.FormallyUnramified.comp ℤ (𝓞 ℚ) _,
+    fun _ ↦ Algebra.FormallyUnramified.of_restrictScalars ℤ (𝓞 ℚ) _⟩
 
 end CommRing
 
