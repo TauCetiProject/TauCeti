@@ -426,7 +426,7 @@ theorem sobolevLinearizedEquation_comp_sobolevGaugeDirection_eq_zero (hk : 1 ≤
     have hv : ⇑(inclusionLp (by positivity) (SchwartzMap.toBesselPotentialSpaceCLM
         ((k : ℝ) + 1 + 1) 2 (ψ.postcompCLM ofRealCLM))) =ᵐ[volume] fun z ↦ (ψ z : ℂ) := by
       rw [inclusionLp_toBesselPotentialSpaceCLM]
-      filter_upwards [SchwartzMap.coeFn_toLp (ψ.postcompCLM ofRealCLM) 2] with z hz
+      filter_upwards [SchwartzMap.coeFn_toLp (ψ.postcompCLM ofRealCLM) two_ne_zero] with z hz
       simp [hz]
     funext i
     refine inclusionLp_injective (k.cast_nonneg : (0 : ℝ) ≤ k) (Lp.ext ?_)

@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.HasLaw
 public import Mathlib.Probability.Independence.Basic
 public import Mathlib.Probability.UniformOn
+public import TauCeti.InformationTheory.LabelEntropy
 
 /-!
 # Shannon ciphers and perfect secrecy
@@ -49,6 +50,11 @@ perfect secrecy, stated for an arbitrary key law rather than only for the unifor
   `TauCeti.ShannonCipher.natCard_le_natCard_of_isPerfectlySecure` deduces
   `Nat.card M ≤ Nat.card K` when `K` is finite. For the zero measure every cipher is perfectly
   secure, so the nonzero assumption cannot be dropped.
+* `TauCeti.ShannonCipher.labelEntropy_le_labelEntropy_of_indepFun`: Shannon's bound in entropy
+  form. For finite key, message and ciphertext types, if the message is independent of the
+  ciphertext, then the entropy of the message is at most that of the key;
+  `TauCeti.ShannonCipher.labelEntropy_le_labelEntropy_of_isPerfectlySecure` derives the
+  hypothesis from perfect security for the law of a key independent of the message.
 
 ## References
 
@@ -346,6 +352,54 @@ theorem natCard_le_natCard_of_isPerfectlySecure [Finite K] {E : ShannonCipher K 
     Nat.card M ≤ Nat.card K := by
   obtain ⟨f, hf, -⟩ := exists_injective_of_isPerfectlySecure hE
   exact Nat.card_le_card_of_injective f hf
+
+/-- **Shannon's bound**, entropy form. Let `E` be a cipher with finitely many keys, messages and
+ciphertexts, and `Kv`, `Mv` measurable key and message labels. If the message is independent of
+the ciphertext `E.enc Kv Mv`, then `H(Mv) ≤ H(Kv)`. No independence of key and message is
+assumed; for a key independent of the message, `indepFun_enc_of_isPerfectlySecure` supplies the
+hypothesis from perfect security. -/
+theorem labelEntropy_le_labelEntropy_of_indepFun [Fintype K] [MeasurableSingletonClass K]
+    [Fintype M] [MeasurableSpace M] [MeasurableSingletonClass M] [Finite C] [MeasurableSpace C]
+    [MeasurableSingletonClass C] {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+    [IsZeroOrProbabilityMeasure μ] (E : ShannonCipher K M C) {Kv : Ω → K} {Mv : Ω → M}
+    (hKv : Measurable Kv) (hMv : Measurable Mv)
+    (h : IndepFun Mv (fun ω => E.enc (Kv ω) (Mv ω)) μ) :
+    labelEntropy μ Mv ≤ labelEntropy μ Kv := by
+  have := Fintype.ofFinite C
+  set Cv := fun ω => E.enc (Kv ω) (Mv ω)
+  have hCv : Measurable Cv :=
+    (measurable_of_countable fun p : K × M => E.enc p.1 p.2).comp (hKv.prodMk hMv)
+  obtain rfl | _ := eq_zero_or_isProbabilityMeasure (μ := μ)
+  · simp
+  -- `H(Mv) + H(Cv) = H((Mv, Cv))`, by independence.
+  have hMC := labelEntropy_pair_of_indepFun hMv hCv h
+  -- `H((Mv, Cv)) ≤ H((Kv, (Mv, Cv))) = H((Kv, Cv))`, since `Mv = E.dec Kv Cv`.
+  have hle := labelEntropy_le_labelEntropy_pair (μ := μ)
+    (fun k => hKv (measurableSet_singleton k)) fun ω => (Mv ω, Cv ω)
+  have heq : labelEntropy μ (fun ω => (Kv ω, (Mv ω, Cv ω))) =
+      labelEntropy μ (fun ω => (Kv ω, Cv ω)) := by
+    have := labelEntropy_comp_of_injective (μ := μ) (fun ω => (Kv ω, Cv ω))
+      (e := fun p : K × C => (p.1, (E.dec p.1 p.2, p.2)))
+      fun p q hpq => by
+        simp only [Prod.mk.injEq] at hpq
+        exact Prod.ext hpq.1 hpq.2.2
+    simpa [Function.comp_def, Cv] using this
+  -- `H((Kv, Cv)) ≤ H(Kv) + H(Cv)`, by subadditivity.
+  have hKC := labelEntropy_pair_le_add (μ := μ) hKv hCv
+  linarith
+
+/-- **Shannon's bound**, entropy form for a perfectly secure cipher. Let `E` be a cipher with
+finitely many keys, messages and ciphertexts, and `Kv`, `Mv` independent measurable key and
+message labels. If `E` is perfectly secure for the law of `Kv`, then `H(Mv) ≤ H(Kv)`. -/
+theorem labelEntropy_le_labelEntropy_of_isPerfectlySecure [Fintype K] [MeasurableSingletonClass K]
+    [Fintype M] [MeasurableSpace M] [MeasurableSingletonClass M] [Finite C] [MeasurableSpace C]
+    [MeasurableSingletonClass C] {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+    [IsZeroOrProbabilityMeasure μ] {E : ShannonCipher K M C} {Kv : Ω → K} {Mv : Ω → M}
+    (hE : E.IsPerfectlySecure (μ.map Kv)) (hKv : Measurable Kv) (hMv : Measurable Mv)
+    (hKM : IndepFun Kv Mv μ) :
+    labelEntropy μ Mv ≤ labelEntropy μ Kv :=
+  E.labelEntropy_le_labelEntropy_of_indepFun hKv hMv
+    (indepFun_enc_of_isPerfectlySecure hE (hasLaw_map hKv.aemeasurable) hMv hKM)
 
 end ShannonBound
 

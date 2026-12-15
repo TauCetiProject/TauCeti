@@ -53,7 +53,7 @@ such eigenvectors the semigroup is therefore the diagonal operator
   (`IsCoercive.formGenerator_domain`). Its graph is described variationally by
   `IsCoercive.mem_graph_formGenerator_iff`, `IsCoercive.mem_formGenerator_domain_iff` (the domain)
   and `IsCoercive.formGenerator_apply_eq_neg_iff` (the action on the domain), and `0` is a
-  resolvent point with resolvent `S` (`IsCoercive.zero_mem_resolventSet_formGenerator`,
+  resolvent point with resolvent `S` (`IsCoercive.zero_mem_continuousResolventSet_formGenerator`,
   `IsCoercive.isResolventAt_formGenerator_zero`).
 * `IsCoercive.isMDissipative_formGenerator`, `IsCoercive.dense_formGenerator_domain`: the
   hypotheses of the Lumer–Phillips theorem.
@@ -213,15 +213,15 @@ theorem isResolventAt_formGenerator_zero (hJ : DenseRange J) :
   -- The resolvent of `S⁻¹` at `0` is `-S`; negate the operator and its resolvent.
   have hS := hB.formSolutionOperator_injective hJ
   have h := LinearPMap.isResolventAt_resolvent
-    (ContinuousLinearMap.zero_mem_resolventSet_inverse_toPMap_top _ hS)
+    (ContinuousLinearMap.zero_mem_continuousResolventSet_inverse_toPMap_top _ hS)
   rw [ContinuousLinearMap.resolvent_inverse_toPMap_top_zero _ hS] at h
   rw [formGenerator_def]
   simpa only [neg_zero] using LinearPMap.isResolventAt_neg_iff.2 h
 
 /-- When `J` has dense range, `0` is a resolvent point of the generator. -/
-theorem zero_mem_resolventSet_formGenerator (hJ : DenseRange J) :
-    (0 : ℝ) ∈ (hB.formGenerator J).resolventSet :=
-  (hB.isResolventAt_formGenerator_zero hJ).mem_resolventSet
+theorem zero_mem_continuousResolventSet_formGenerator (hJ : DenseRange J) :
+    (0 : ℝ) ∈ (hB.formGenerator J).continuousResolventSet :=
+  (hB.isResolventAt_formGenerator_zero hJ).mem_continuousResolventSet
 
 /-- The resolvent of the generator at `0` is the solution operator. -/
 @[simp]
@@ -246,9 +246,9 @@ theorem isDissipative_formGenerator (hJ : DenseRange J) :
 theorem isMDissipative_formGenerator [CompleteSpace H] (hJ : DenseRange J) :
     IsMDissipative (hB.formGenerator J) := by
   -- The range condition at `1`: `1` is a resolvent point of `-S⁻¹` because `I + S` is invertible.
-  have h1 : (1 : ℝ) ∈ (hB.formGenerator J).resolventSet := by
-    rw [formGenerator_def, ← neg_neg (1 : ℝ), LinearPMap.mem_resolventSet_neg_iff,
-      ContinuousLinearMap.mem_resolventSet_inverse_toPMap_top_iff _
+  have h1 : (1 : ℝ) ∈ (hB.formGenerator J).continuousResolventSet := by
+    rw [formGenerator_def, ← neg_neg (1 : ℝ), LinearPMap.mem_continuousResolventSet_neg_iff,
+      ContinuousLinearMap.mem_continuousResolventSet_inverse_toPMap_top_iff _
         (hB.formSolutionOperator_injective hJ), neg_smul, one_smul, sub_neg_eq_add]
     exact hB.isUnit_one_add_formSolutionOperator J
   exact (hB.isDissipative_formGenerator hJ).isMDissipative one_pos

@@ -40,6 +40,8 @@ eigenvalues, since conjugation does not change eigenvalues.
 
 ## Main results
 
+* `TauCeti.Probability.re_trace_mul_matrixBrownian`: `Re tr (X H(t))` as a constant plus a
+  linear combination of the coordinates.
 * `TauCeti.Probability.isHermitian_matrixBrownian`: it is Hermitian when `H₀` is.
 * `TauCeti.Probability.continuous_matrixBrownian` and
   `TauCeti.Probability.ae_continuous_matrixBrownian`: continuity of the paths.
@@ -101,6 +103,17 @@ variable {β n : ℕ} {H₀ : Matrix (Fin n) (Fin n) ℂ} {B : Fin n × Fin n �
 /-- Unfolding `matrixBrownian`: the start plus the Gaussian ensemble of the coordinates. -/
 theorem matrixBrownian_def (t : ℝ≥0) (ω : Ω) :
     matrixBrownian β n H₀ B t ω = H₀ + gaussianEnsemble β n (fun ij ↦ B ij t ω) := (rfl)
+
+/-- The real part of the trace of `X` times matrix Brownian motion is its value at the start
+plus the combination of the coordinates `B ab` with the coefficients `Re tr (X E ab)`, for the
+coordinate directions `E ab = gaussianEnsemble β n (Pi.single ab 1)`. -/
+theorem re_trace_mul_matrixBrownian (X : Matrix (Fin n) (Fin n) ℂ) (t : ℝ≥0) (ω : Ω) :
+    (X * matrixBrownian β n H₀ B t ω).trace.re = (X * H₀).trace.re +
+      ∑ ab, (X * gaussianEnsemble β n (Pi.single ab 1)).trace.re * B ab t ω := by
+  rw [matrixBrownian_def, gaussianEnsemble_eq_sum_smul_single, Matrix.mul_add, trace_add,
+    Complex.add_re, Matrix.mul_sum, trace_sum, Complex.re_sum]
+  refine congrArg _ (Finset.sum_congr rfl fun ab _ ↦ ?_)
+  rw [Matrix.mul_smul, trace_smul, Complex.smul_re, smul_eq_mul, mul_comm]
 
 /-- Matrix Brownian motion started at a Hermitian matrix is Hermitian at every time and for
 every path. -/

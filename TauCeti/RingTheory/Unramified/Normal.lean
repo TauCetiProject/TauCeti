@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Etale.Locus
+public import Mathlib.RingTheory.Ideal.GoingDown
 public import Mathlib.RingTheory.Ideal.Height
 public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 import Mathlib.RingTheory.Ideal.KrullsHeightTheorem
@@ -50,6 +51,8 @@ the same dimension is injective (`RingHom.injective_iff_ringKrullDim_le_of_surje
 
 * `Algebra.IsEtaleAt.of_isUnramifiedAt_of_height_le`: an algebra of finite type over a Noetherian
   ring, unramified at `q` over `p` with `R_p` a normal domain and `ht p ≤ ht q`, is étale at `q`.
+* `Algebra.IsEtaleAt.of_isUnramifiedAt_of_hasGoingDown`: an integral algebra of finite type with
+  going down over a Noetherian integrally closed domain is étale wherever it is unramified.
 * `Algebra.IsUnramifiedAt.of_forall_height_eq_one`: over a Noetherian integrally closed domain
   which is not a field, an integral torsion-free algebra unramified at every prime of height one
   is unramified at every prime of height at most one.
@@ -90,7 +93,7 @@ theorem IsEtaleAt.of_isUnramifiedAt_of_height_le [IsNoetherianRing R] [FiniteTyp
     obtain ⟨a, ha⟩ := hφ (algebraMap S _ s)
     exact ⟨a, by simp [ψ, ha, IsLocalization.lift_eq]⟩
   -- The prime `Q` of `P.Ring` under the maximal ideal of `S_q` lies over `p`.
-  let Q := (maximalIdeal T).comap ψ
+  let Q := (maximalIdeal T).comap (ψ : P.Ring →+* T)
   have : (maximalIdeal T).LiesOver p := .trans _ q p
   have : Q.LiesOver p := inferInstance
   obtain rfl := Q.over_def p
@@ -104,7 +107,7 @@ theorem IsEtaleAt.of_isUnramifiedAt_of_height_le [IsNoetherianRing R] [FiniteTyp
     obtain ⟨a, ha⟩ := hψ s
     obtain ⟨b, hb⟩ := hψ t
     have hbQ : b ∈ Q.primeCompl := by
-      rw [Ideal.mem_primeCompl_iff, Ideal.mem_comap, hb]
+      rw [Ideal.mem_primeCompl_iff, Ideal.mem_comap, RingHom.coe_coe, hb]
       exact notMem_maximalIdeal.mpr (IsLocalization.map_units T t)
     refine ⟨IsLocalization.mk' D a ⟨b, hbQ⟩, ?_⟩
     simp only [θ, IsLocalization.coe_liftAlgHom]
@@ -121,6 +124,17 @@ theorem IsEtaleAt.of_isUnramifiedAt_of_height_le [IsNoetherianRing R] [FiniteTyp
   have hinj : Function.Injective θ :=
     (θ.toRingHom.injective_iff_ringKrullDim_le_of_surjective hsurj).2 hD
   exact FormallyEtale.of_equiv (AlgEquiv.ofBijective θ ⟨hinj, hsurj⟩)
+
+/-- Let `S` be a finite type, integral algebra with going down over a Noetherian integrally closed
+domain `R`. If `S` is unramified over `R` at a prime `q`, then `S` is étale over `R` at `q`: going
+down makes the height of `q` equal to that of the prime below it. -/
+theorem IsEtaleAt.of_isUnramifiedAt_of_hasGoingDown [IsNoetherianRing R] [IsDomain R]
+    [IsIntegrallyClosed R] [FiniteType R S] [Algebra.IsIntegral R S] [HasGoingDown R S]
+    (q : Ideal S) [q.IsPrime] [IsUnramifiedAt R q] : IsEtaleAt R q := by
+  have : IsIntegrallyClosed (Localization.AtPrime (q.under R)) :=
+    isIntegrallyClosed_of_isLocalization _ _ (q.under R).primeCompl_le_nonZeroDivisors
+  exact IsEtaleAt.of_isUnramifiedAt_of_height_le (q.under R) q
+    (q.height_eq_height_under_of_isIntegral_of_hasGoingDown (R := R)).ge
 
 /-- Let `S` be an integral, torsion-free algebra of essentially finite type over a Noetherian
 integrally closed domain `R` which is not a field. If `S` is unramified over `R` at every prime of

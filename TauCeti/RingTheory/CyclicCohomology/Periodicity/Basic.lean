@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RingTheory.CyclicCohomology.Bicomplex
 public import TauCeti.RingTheory.CyclicCohomology.Hochschild
-public import TauCeti.Algebra.Homology.Embedding.UpNatAdd
+public import TauCeti.Algebra.Homology.Embedding.UpAdd
 public import TauCeti.Algebra.Homology.ModuleCat.Extend
 
 /-!
@@ -316,13 +316,13 @@ variable (R : Type*) (A : Type u) (M : Type*) [CommRing R] [NonUnitalSemiring A]
 up to the total complex. In degree `m + 2` it is the periodicity map `Tot^m → Tot^(m+2)`; the
 shifted complex vanishes in degrees zero and one. -/
 def cyclicTotalComplexPeriodicity :
-    (cyclicTotalComplex R A M).extend (ComplexShape.embeddingUpNatAdd 2) ⟶
+    (cyclicTotalComplex R A M).extend (ComplexShape.embeddingUpAdd 2) ⟶
       cyclicTotalComplex R A M where
   f
     | 0 => 0
     | 1 => 0
     | m + 2 =>
-      ((cyclicTotalComplex R A M).extendXIso _ (ComplexShape.embeddingUpNatAdd_f 2 m)).hom ≫
+      ((cyclicTotalComplex R A M).extendXIso _ (ComplexShape.embeddingUpAdd_f 2 m)).hom ≫
         (cyclicTotalComplexXIso R A M m).hom ≫ ModuleCat.ofHom (cyclicTotalPeriodicity R A M m) ≫
           (cyclicTotalComplexXIso R A M (m + 2)).inv
   comm' := by
@@ -334,7 +334,7 @@ def cyclicTotalComplexPeriodicity :
       exact (HomologicalComplex.isZero_extend_X _ _ 1 fun _ ↦ by simp).eq_of_src _ _
     | m + 2 =>
       rw [Nat.add_right_comm m 2 1, HomologicalComplex.extend_d_eq _ _
-        (ComplexShape.embeddingUpNatAdd_f 2 m) (ComplexShape.embeddingUpNatAdd_f 2 (m + 1))]
+        (ComplexShape.embeddingUpAdd_f 2 m) (ComplexShape.embeddingUpAdd_f 2 (m + 1))]
       dsimp only
       refine ModuleCat.hom_ext (LinearMap.ext fun x ↦ ?_)
       apply (ModuleCat.mono_iff_injective (cyclicTotalComplexXIso R A M (m + 3)).hom).1
@@ -349,7 +349,7 @@ map is the periodicity map in degree `m + 2`. -/
 theorem cyclicTotalComplexPeriodicity_f (m : ℕ) :
     (cyclicTotalComplexPeriodicity R A M).f (m + 2) ≫
         (cyclicTotalComplexXIso R A M (m + 2)).hom =
-      ((cyclicTotalComplex R A M).extendXIso _ (ComplexShape.embeddingUpNatAdd_f 2 m)).hom ≫
+      ((cyclicTotalComplex R A M).extendXIso _ (ComplexShape.embeddingUpAdd_f 2 m)).hom ≫
         (cyclicTotalComplexXIso R A M m).hom ≫
           ModuleCat.ofHom (cyclicTotalPeriodicity R A M m) := by
   simp [cyclicTotalComplexPeriodicity]
@@ -357,8 +357,8 @@ theorem cyclicTotalComplexPeriodicity_f (m : ℕ) :
 /-- The periodicity map `S : H^m(Tot) → H^(m+2)(Tot)` of the cyclic bicomplex. -/
 def cyclicTotalHomologyPeriodicity (m : ℕ) :
     (cyclicTotalComplex R A M).homology m ⟶ (cyclicTotalComplex R A M).homology (m + 2) :=
-  ((cyclicTotalComplex R A M).extendHomologyIso (ComplexShape.embeddingUpNatAdd 2)
-      (ComplexShape.embeddingUpNatAdd_f 2 m)).inv ≫
+  ((cyclicTotalComplex R A M).extendHomologyIso (ComplexShape.embeddingUpAdd 2)
+      (ComplexShape.embeddingUpAdd_f 2 m)).inv ≫
     HomologicalComplex.homologyMap (cyclicTotalComplexPeriodicity R A M) (m + 2)
 
 /-- The cochain map from the total complex to the Hochschild cochain complex projecting a total
@@ -406,9 +406,9 @@ theorem cyclicTotalComplexPeriodicity_comp_cyclicTotalComplexToHochschild :
     cyclicTotalComplexPeriodicity R A M ≫ cyclicTotalComplexToHochschild R A M = 0 := by
   refine HomologicalComplex.hom_ext _ _ fun i ↦ ?_
   match i with
-  | 0 => exact (HomologicalComplex.isZero_extend_X _ (ComplexShape.embeddingUpNatAdd 2) 0
+  | 0 => exact (HomologicalComplex.isZero_extend_X _ (ComplexShape.embeddingUpAdd 2) 0
       fun _ ↦ by simp).eq_of_src _ _
-  | 1 => exact (HomologicalComplex.isZero_extend_X _ (ComplexShape.embeddingUpNatAdd 2) 1
+  | 1 => exact (HomologicalComplex.isZero_extend_X _ (ComplexShape.embeddingUpAdd 2) 1
       fun _ ↦ by simp).eq_of_src _ _
   | m + 2 =>
     refine ModuleCat.hom_ext (LinearMap.ext fun x ↦ ?_)
@@ -437,8 +437,8 @@ theorem cyclicTotalHomologyPeriodicity_homologyπ (m : ℕ) (x : (cyclicTotalCom
   rw [cyclicTotalHomologyPeriodicity, ModuleCat.comp_apply,
     HomologicalComplex.extendHomologyIso_inv_homologyπ_moduleCatCyclesMk _ _ _ _ _ _ hx (m + 3)
       (by simp) (by
-        rw [HomologicalComplex.extend_d_eq _ _ (ComplexShape.embeddingUpNatAdd_f 2 m)
-          (ComplexShape.embeddingUpNatAdd_f 2 (m + 1)), ModuleCat.comp_apply, ModuleCat.comp_apply,
+        rw [HomologicalComplex.extend_d_eq _ _ (ComplexShape.embeddingUpAdd_f 2 m)
+          (ComplexShape.embeddingUpAdd_f 2 (m + 1)), ModuleCat.comp_apply, ModuleCat.comp_apply,
           Iso.inv_hom_id_apply, hx, map_zero]),
     HomologicalComplex.homologyMap_homologyπ_moduleCatCyclesMk]
   congr 2

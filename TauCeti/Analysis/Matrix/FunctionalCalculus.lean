@@ -96,6 +96,8 @@ with a measurable random matrix `ω ↦ A ω` gives measurability of `ω ↦ cfc
 * `Matrix.IsHermitian.trace_cfc`, `Matrix.IsHermitian.trace_cfc_eq_sum_eigenvalues₀`,
   `Matrix.IsHermitian.trace_cfc_mul_cfc` and `Matrix.IsHermitian.re_trace_cfc_mul_cfc` — the
   traces of `cfc f A` and of `cfc f A * cfc g B` in terms of eigenvalues and eigenvector overlaps;
+* `TauCeti.re_trace_sum_cfc_mul_cfc_nonneg` — scalar inequalities on pairs of spectral points
+  lift to nonnegative traces of sums of products of functional calculi;
 * `Matrix.IsHermitian.frobenius_norm_cfc_sq`,
   `Matrix.IsHermitian.frobenius_norm_cfc_sq_eq_sum_roots` and
   `Matrix.IsHermitian.frobenius_norm_cfc_eq_of_charpoly_eq` — the Frobenius norm of `cfc f A` in
@@ -104,6 +106,8 @@ with a measurable random matrix `ω ↦ A ω` gives measurability of `ω ↦ cfc
   Hermitian matrices;
 * `TauCeti.tendsto_matrix_cfc_fun` — pointwise convergence of functions gives convergence of
   their functional calculi at every matrix;
+* `TauCeti.tendsto_matrix_cfc_smul_nhds_one` — for `f` continuous at the nonzero eigenvalues of
+  `A`, `cfc f (c • A) → cfc f A` as `c → 1`;
 * `TauCeti.measurable_matrix_cfc` — for continuous `f`, `A ↦ cfc f A` is measurable;
 * `TauCeti.measurable_matrix_cfc_of_tendsto` — the same for pointwise limits of continuous `f`;
 * `TauCeti.measurable_matrix_cfc_indicator` — for closed `Ω`, the spectral projector
@@ -450,6 +454,34 @@ namespace TauCeti
 
 variable {n 𝕜 : Type*} [RCLike 𝕜] [Fintype n] [DecidableEq n]
 
+open Matrix
+open scoped InnerProductSpace
+
+/-- **The generalized Klein inequality.** If `∑ i ∈ s, fᵢ(a) gᵢ(h) ≥ 0` for all
+`a ∈ spectrum ℝ A` and `h ∈ spectrum ℝ B`, then `Tr (∑ i ∈ s, fᵢ(A) gᵢ(B)) ≥ 0`.
+If `A` or `B` is not Hermitian, the functional calculus of it is `0` by convention and the
+trace is `0`.
+
+See J. A. Tropp, *An Introduction to Matrix Concentration Inequalities*, Proposition 8.3.4
+(p. 182). -/
+theorem re_trace_sum_cfc_mul_cfc_nonneg {κ : Type*} {s : Finset κ} {f g : κ → ℝ → ℝ}
+    {A B : Matrix n n 𝕜}
+    (hfg : ∀ a ∈ spectrum ℝ A, ∀ h ∈ spectrum ℝ B, 0 ≤ ∑ i ∈ s, f i a * g i h) :
+    0 ≤ RCLike.re (∑ i ∈ s, cfc (f i) A * cfc (g i) B).trace := by
+  by_cases hA : A.IsHermitian
+  swap
+  · simp [cfc_apply_of_not_predicate A (mt isHermitian_iff_isSelfAdjoint.2 hA)]
+  by_cases hB : B.IsHermitian
+  swap
+  · simp [cfc_apply_of_not_predicate B (mt isHermitian_iff_isSelfAdjoint.2 hB)]
+  simp only [trace_sum, map_sum, hA.re_trace_cfc_mul_cfc hB]
+  rw [← Finset.sum_comm_cycle]
+  refine Finset.sum_nonneg fun j _ ↦ ?_
+  refine Finset.sum_nonneg fun k _ ↦ ?_
+  rw [← Finset.sum_mul]
+  exact mul_nonneg (hfg _ (hA.eigenvalues_mem_spectrum_real j) _
+    (hB.eigenvalues_mem_spectrum_real k)) (by positivity)
+
 /-- **Continuity of the Hermitian functional calculus.** For a continuous `f : ℝ → ℝ`, the map
 `A ↦ cfc f A` is continuous on the Hermitian matrices. -/
 theorem continuousOn_matrix_cfc {f : ℝ → ℝ} (hf : Continuous f) :
@@ -469,6 +501,14 @@ theorem tendsto_matrix_cfc_fun {ι : Type*} {l : Filter ι} {F : ι → ℝ → 
     (hFf : ∀ t, Tendsto (fun k ↦ F k t) l (𝓝 (f t))) (A : Matrix n n 𝕜) :
     Tendsto (fun k ↦ cfc (F k) A) l (𝓝 (cfc f A)) :=
   tendsto_cfc_fun_of_finite_spectrum Matrix.finite_real_spectrum fun t _ ↦ hFf t
+
+/-- If `f` is continuous at every nonzero real eigenvalue of a square matrix `A`, then
+`cfc f (c • A) → cfc f A` as `c → 1`. No continuity at `0` is needed, since scaling fixes the
+eigenvalue `0`. (For a non-Hermitian `A` both sides are the junk value `0` near `c = 1`.) -/
+theorem tendsto_matrix_cfc_smul_nhds_one {f : ℝ → ℝ} {A : Matrix n n 𝕜}
+    (hf : ∀ t ∈ spectrum ℝ A, t ≠ 0 → ContinuousAt f t) :
+    Tendsto (fun c : ℝ ↦ cfc f (c • A)) (𝓝 1) (𝓝 (cfc f A)) :=
+  tendsto_cfc_smul_nhds_one_of_finite_spectrum A.finite_real_spectrum hf
 
 /-- **Measurability of the Hermitian functional calculus.** For a continuous `f : ℝ → ℝ`, the
 map `A ↦ cfc f A` is Borel measurable on `Matrix n n 𝕜`. It is continuous on the closed set of

@@ -5,7 +5,7 @@ Authors: Codex, Claude
 -/
 module
 
-public import TauCeti.Algebra.PositiveDegrees.Scale
+public import TauCeti.Algebra.PositiveDegrees.Scale.Basic
 public import Mathlib.Tactic.Linarith
 
 /-!

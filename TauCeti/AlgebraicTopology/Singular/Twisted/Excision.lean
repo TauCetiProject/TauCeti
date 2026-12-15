@@ -453,8 +453,7 @@ private lemma twistedHomologyCoefficientMap_interPairInclusion {U' : Set X} (hUU
   -- `TopPair.ofSubset`. So the goal is not type-correct at the transparency used by `rw` and
   -- `simp`, and the components are rewritten with `erw`. Then both sides are `e.hom` at the image
   -- of `y` between `eqToHom`s and identities of definitionally equal fibres, identified by `rfl`.
-  erw [NatTrans.comp_app, NatTrans.comp_app, NatTrans.comp_app, NatTrans.comp_app, he,
-    fstPullbackCompIso_inv_app, fstPullbackCompIso_inv_app]
+  erw [he, fstPullbackCompIso_inv_app, fstPullbackCompIso_inv_app]
   rfl
 
 /-- **Changing the coefficients near a set does not depend on the neighbourhood.** Let `U' ⊆ U` be

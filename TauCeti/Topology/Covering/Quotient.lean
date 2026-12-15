@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Module.ULift
 public import Mathlib.Algebra.Ring.Int.Units
 public import Mathlib.SetTheory.Cardinal.Finite
 public import Mathlib.Topology.Covering.Quotient
+public import TauCeti.Topology.Covering.IsFiniteCover
 import TauCeti.Topology.Covering.Proper
 
 /-!
@@ -63,6 +64,8 @@ Neither normality nor a separation axiom is needed.
   the quotient by the whole group is a covering map.
 * `IsQuotientCoveringMap.finite_fiber`, `IsAddQuotientCoveringMap.finite_fiber`: the quotient
   covering map of a finite group has finite fibres.
+* `IsQuotientCoveringMap.isFiniteCover`, `IsAddQuotientCoveringMap.isFiniteCover`: the quotient
+  covering map of a finite group is a finite cover.
 * `IsQuotientCoveringMap.compactSpace`, `IsAddQuotientCoveringMap.compactSpace`: the covering
   space of a finite-group quotient covering over a compact base is compact.
 * `IsQuotientCoveringMap.natCard_fiber`: every fibre of the quotient covering map has as many
@@ -316,6 +319,15 @@ theorem _root_.IsQuotientCoveringMap.finite_fiber [Finite G] (hq : IsQuotientCov
     (x : X) : Finite ↥(q ⁻¹' {x}) := by
   obtain ⟨e, rfl⟩ := hq.surjective x
   exact Finite.of_equiv G (hq.fiberEquivGroup ⟨e, rfl⟩).symm
+
+/-- The quotient covering map of a finite group is a finite cover. -/
+@[to_additive
+/-- The additive quotient covering map of a finite additive group is a finite cover. -/]
+theorem _root_.IsQuotientCoveringMap.isFiniteCover [Finite G] (hq : IsQuotientCoveringMap q G) :
+    IsFiniteCover q where
+  isCoveringMap := hq.isCoveringMap
+  surjective := hq.surjective
+  finite_fiber := hq.finite_fiber
 
 /-- Every fibre of the quotient covering map has as many points as the acting group, each fibre
 being an orbit of the free action. -/

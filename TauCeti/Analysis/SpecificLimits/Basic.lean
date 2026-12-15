@@ -19,11 +19,18 @@ below, with the summability of `ρ^(n²) / (1 - ρ)^n` for `0 ≤ ρ < 1`, with 
 `θ k⁻ᵐ ≤ (k + 1)⁻ᵐ` for `θ < 1`, with the eventual positivity at `+∞` of a power series whose
 coefficients are nonnegative from some index `m` onward and whose coefficient at `m` is
 positive, with rescaling a convergent sequence `(n : ℝ)⁻¹ • u n` along Euclidean division
-`n / m`, and with the bound `c / (1 - q)` on the limsup of a sequence with eventual
+`n / m`, with the bound `c / (1 - q)` on the limsup of a sequence with eventual
 `aᵢ₊₁ ≤ q aᵢ + c` and `0 ≤ q < 1`, provided some real `L` satisfies `L ≤ aᵢ` for arbitrarily
-large `i`.
+large `i`, with series dominated by a geometric sequence `b / x ^ e`, with the decay of the
+inverse powers `((n + 1) ^ k)⁻¹` in an Archimedean ordered semifield, with the stability of a
+limit under the correction `d / (n + 1)`, with the equality of the averaged limits `n⁻¹ b n`
+and `n⁻¹ a n` of two real sequences with `a (n + 1) - b n` bounded, and with the limit of `C / n`
+from above for `0 < C`.
 
 ## Main results
+
+* `TauCeti.eventually_natCast_lt_two_mul`: a natural sequence asymptotic to its index is
+  eventually less than twice the index.
 
 * `TauCeti.tendsto_atTop_of_eventually_geom_le`: if `1 < c`, `c * v m ≤ v (m + 1)` eventually,
   and `0 < v m` frequently, then `v n → +∞`.
@@ -45,6 +52,15 @@ large `i`.
 * `TauCeti.limsup_le_div_one_sub_of_le_mul_add`: a sequence with eventual `aᵢ₊₁ ≤ q aᵢ + c`
   and `0 ≤ q < 1` has `limsup aᵢ ≤ c / (1 - q)` if some real `L` satisfies `L ≤ aᵢ` for
   arbitrarily large `i`.
+* `TauCeti.summable_of_le_div_pow`: a nonnegative series with terms at most `b / x ^ e`, where
+  `1 < x`, is summable.
+* `TauCeti.tsum_nat_add_le_of_le_div_pow`: its tail from `n` is at most
+  `(1 - x⁻¹)⁻¹ b / x ^ n`.
+* `TauCeti.tendsto_inv_natCast_add_one_pow_atTop_nhds_zero`: for `k ≠ 0`, `((n + 1) ^ k)⁻¹ → 0`
+  in an Archimedean linearly ordered semifield with the order topology.
+* `Filter.Tendsto.add_div_natCast_add_one`: if `r n → t`, then `r n + d / (n + 1) → t`.
+* `TauCeti.tendsto_const_div_atTop_nhdsGT_zero_nat`: `C / n → 0+` for `0 < C`. This refines
+  `tendsto_const_div_atTop_nhds_zero_nat`, which gives the limit in `𝓝 0`.
 
 The limsup bound follows `limsup_le_div_one_sub_of_le_mul_add` in B. Braams, `lean-NASC`,
 <https://github.com/bjbraams/lean-NASC>, file `NASC/DirectMethods/QR.lean`.
@@ -55,6 +71,13 @@ public section
 open Filter
 
 namespace TauCeti
+
+/-- A sequence of natural numbers asymptotic to `l` is eventually less than `2 l`. -/
+theorem eventually_natCast_lt_two_mul {k : ℕ → ℕ}
+    (hk : Tendsto (fun l ↦ (k l : ℝ) / l) atTop (nhds 1)) :
+    ∀ᶠ l : ℕ in atTop, (k l : ℝ) < 2 * l := by
+  filter_upwards [(tendsto_order.1 hk).2 2 one_lt_two, eventually_gt_atTop 0] with l h hl
+  exact (div_lt_iff₀ (Nat.cast_pos.2 hl)).1 h
 
 /-- If `1 < c`, `c * v m ≤ v (m + 1)` eventually, and `0 < v m` frequently, then `v n → +∞` as
 `n → ∞`. -/
@@ -223,5 +246,84 @@ theorem limsup_le_div_one_sub_of_le_mul_add {a : ℕ → ℝ}
     filter_upwards [eventually_ge_atTop N] with i hNi
     simpa only [Nat.add_sub_of_le hNi] using hbound (i - N)
   exact (limsup_le_limsup hcmp ha hlim.isBoundedUnder_le).trans_eq hlim.limsup_eq
+
+/-- A nonnegative series whose terms are at most `b / x ^ e`, where `x > 1`, is summable. -/
+theorem summable_of_le_div_pow {x b : ℝ} (hx : 1 < x) {t : ℕ → ℝ} (ht : ∀ e, 0 ≤ t e)
+    (htb : ∀ e, t e ≤ b / x ^ e) : Summable t :=
+  ((summable_geometric_of_lt_one (by positivity) (inv_lt_one_of_one_lt₀ hx)).mul_left
+    b).of_nonneg_of_le ht fun e ↦ by simpa [div_eq_mul_inv] using htb e
+
+/-- If the terms of a nonnegative series are at most `b / x ^ e`, where `x > 1`, then its tail
+from `n` adds up to at most `(1 - x⁻¹)⁻¹ b / x ^ n`. -/
+theorem tsum_nat_add_le_of_le_div_pow {x b : ℝ} (hx : 1 < x) {t : ℕ → ℝ}
+    (ht : ∀ e, 0 ≤ t e) (htb : ∀ e, t e ≤ b / x ^ e) (n : ℕ) :
+    ∑' e, t (e + n) ≤ (1 - x⁻¹)⁻¹ * b / x ^ n := by
+  have hx' : x⁻¹ < 1 := inv_lt_one_of_one_lt₀ hx
+  have h_geom (e : ℕ) : t (e + n) ≤ b / x ^ n * x⁻¹ ^ e :=
+    (htb _).trans_eq <| by rw [pow_add, inv_pow, mul_comm, ← div_div, div_eq_mul_inv _ (x ^ e)]
+  calc ∑' e, t (e + n) ≤ ∑' e, b / x ^ n * x⁻¹ ^ e :=
+        ((summable_nat_add_iff n).2 (summable_of_le_div_pow hx ht htb)).tsum_le_tsum
+          h_geom ((summable_geometric_of_lt_one (by positivity) hx').mul_left _)
+    _ = (1 - x⁻¹)⁻¹ * b / x ^ n := by
+        rw [tsum_mul_left, tsum_geometric_of_lt_one (by positivity) hx']; ring
+
+/-- For `k ≠ 0`, the inverse powers `((n + 1) ^ k)⁻¹` of the shifted natural numbers tend to `0`
+in an Archimedean linearly ordered semifield with the order topology, such as `ℝ` or `ℝ≥0`. -/
+theorem tendsto_inv_natCast_add_one_pow_atTop_nhds_zero {𝕜 : Type*} [Semifield 𝕜]
+    [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [Archimedean 𝕜] [TopologicalSpace 𝕜]
+    [OrderTopology 𝕜] {k : ℕ} (hk : k ≠ 0) :
+    Tendsto (fun n : ℕ ↦ (((n : 𝕜) + 1) ^ k)⁻¹) atTop (nhds 0) :=
+  tendsto_inv_atTop_zero.comp ((tendsto_pow_atTop hk).comp
+    (tendsto_atTop_mono (fun _ ↦ le_add_of_nonneg_right zero_le_one) tendsto_natCast_atTop_atTop))
+
+/-- A sequence keeps its limit after the correction `d / (n + 1)` is added. -/
+theorem _root_.Filter.Tendsto.add_div_natCast_add_one {𝕜 : Type*} [DivisionSemiring 𝕜]
+    [CharZero 𝕜] [TopologicalSpace 𝕜] [ContinuousSMul ℚ≥0 𝕜] [ContinuousMul 𝕜] [ContinuousAdd 𝕜]
+    {r : ℕ → 𝕜} {t : 𝕜} (hr : Tendsto r atTop (nhds t)) (d : 𝕜) :
+    Tendsto (fun n : ℕ ↦ r n + d / ((n + 1 : ℕ) : 𝕜)) atTop (nhds t) := by
+  simpa only [add_zero, Function.comp_def] using
+    hr.add ((tendsto_const_div_atTop_nhds_zero_nat d).comp (tendsto_add_atTop_nat 1))
+
+/-- Two real sequences `b n` and `a (n + 1)` whose difference is bounded have the same averaged
+limits: `b n / n → l` exactly when `a n / n → l`. -/
+theorem tendsto_inv_mul_iff_of_abs_sub_succ_le {a b : ℕ → ℝ} {C : ℝ}
+    (h : ∀ n, |a (n + 1) - b n| ≤ C) {l : ℝ} :
+    Tendsto (fun n : ℕ ↦ (n : ℝ)⁻¹ * b n) atTop (nhds l) ↔
+      Tendsto (fun n : ℕ ↦ (n : ℝ)⁻¹ * a n) atTop (nhds l) := by
+  -- `(1 / n) b n` and `(1 / n) a (n + 1)` have distance at most `C / n`.
+  have hdist : Tendsto (fun n : ℕ ↦ dist ((n : ℝ)⁻¹ * b n) ((n : ℝ)⁻¹ * a (n + 1))) atTop
+      (nhds 0) := by
+    refine squeeze_zero (fun _ ↦ dist_nonneg) (fun n ↦ ?_) (tendsto_const_div_atTop_nhds_zero_nat C)
+    rw [Real.dist_eq, ← mul_sub, abs_mul, abs_inv, Nat.abs_cast, abs_sub_comm, div_eq_inv_mul]
+    exact mul_le_mul_of_nonneg_left (h n) (by positivity)
+  -- Then `1 / n` may be replaced by `1 / (n + 1)`, their ratio tending to `1`, and the
+  -- sequence `a` shifted by one step.
+  have hratio : Tendsto (fun n : ℕ ↦ ((n : ℝ) + 1) / n) atTop (nhds 1) := by
+    simpa using (tendsto_natCast_div_add_atTop (1 : ℝ)).inv₀ one_ne_zero
+  have hmul := Filter.tendsto_mul_iff_of_ne_zero (x := l) (f := fun n : ℕ ↦
+    ((n + 1 : ℕ) : ℝ)⁻¹ * a (n + 1)) hratio one_ne_zero
+  rw [mul_one] at hmul
+  rw [tendsto_iff_of_dist hdist, ← tendsto_add_atTop_iff_nat 1
+    (f := fun n : ℕ ↦ (n : ℝ)⁻¹ * a n), ← hmul]
+  refine iff_of_eq (congrArg (Tendsto · atTop (nhds l)) (funext fun n ↦ ?_))
+  rw [Nat.cast_succ, mul_right_comm, div_eq_mul_inv,
+    inv_mul_cancel_left₀ (Nat.cast_add_one_ne_zero n)]
+
+open Topology in
+/-- For `0 < C`, `C / n` tends to `0` from above as the natural number `n` tends to infinity.
+
+The topology of `𝕜` must make the scalar action of `ℚ≥0` continuous. -/
+theorem tendsto_const_div_atTop_nhdsGT_zero_nat {𝕜 : Type*} [DivisionSemiring 𝕜] [LinearOrder 𝕜]
+    [IsStrictOrderedRing 𝕜] [TopologicalSpace 𝕜] [ContinuousSMul ℚ≥0 𝕜]
+    {C : 𝕜} (hC : 0 < C) :
+    Tendsto (fun n : ℕ ↦ C / n) atTop (𝓝[>] 0) := by
+  have h0 : Tendsto (fun n : ℕ ↦ C / n) atTop (𝓝 0) := by
+    have h := (tendsto_inv_atTop_nhds_zero_nat (𝕜 := ℚ≥0)).smul_const C
+    rw [zero_smul] at h
+    refine h.congr fun n ↦ ?_
+    rw [NNRat.smul_def, NNRat.cast_inv, NNRat.cast_natCast, div_eq_mul_inv]
+    exact (Nat.cast_commute n C).inv_left₀.eq
+  exact tendsto_nhdsWithin_iff.2 ⟨h0,
+    (eventually_gt_atTop 0).mono fun _ hn ↦ div_pos hC (Nat.cast_pos.2 hn)⟩
 
 end TauCeti

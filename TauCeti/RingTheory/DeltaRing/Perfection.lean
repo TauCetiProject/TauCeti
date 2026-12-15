@@ -153,7 +153,7 @@ perfect `δ`-ring. -/
 private noncomputable def liftRingHom (g : P →+* A) (hg : IsDeltaMap p g) :
     P →+* limPerfection p A :=
   (RingHom.pi fun n ↦ g.comp ((hP.frobeniusEquiv.symm : P →+* P) ^ n)).codRestrict _ fun x n ↦ by
-    simp only [RingHom.pi_apply, RingHom.comp_apply, RingHom.coe_pow, RingEquiv.coe_toRingHom,
+    simp only [RingHom.pi_apply, RingHom.comp_apply, RingHom.coe_pow, RingHom.coe_coe,
       Function.iterate_succ_apply', ← hg.map_frobenius, IsPerfect.frobenius_frobeniusEquiv_symm]
 
 private theorem coeff_liftRingHom (g : P →+* A) (hg : IsDeltaMap p g) (x : P) (n : ℕ) :
@@ -163,7 +163,7 @@ private theorem coeff_liftRingHom (g : P →+* A) (hg : IsDeltaMap p g) (x : P) 
 private theorem isDeltaMap_liftRingHom (g : P →+* A) (hg : IsDeltaMap p g) :
     IsDeltaMap p (liftRingHom hP g hg) :=
   IsDeltaMap.codRestrict _ _ (IsDeltaMap.pi fun n ↦ hg.comp ⟨fun x ↦ by
-    rw [RingHom.coe_pow, RingEquiv.coe_toRingHom,
+    rw [RingHom.coe_pow, RingHom.coe_coe,
       Function.Commute.iterate_right (f := delta p) hP.delta_frobeniusEquiv_symm n x]⟩) _
 
 /-- The coefficients of a `δ`-map `f : P → lim_φ A` out of a perfect `δ`-ring are determined by

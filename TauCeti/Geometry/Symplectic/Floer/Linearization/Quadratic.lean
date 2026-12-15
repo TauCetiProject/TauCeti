@@ -20,14 +20,22 @@ model operators of the pair of pants and of the spheres with moving input ends l
 equation along the constant map `0`, for Hamiltonian perturbations whose two components at each
 point are multiples `p ‖y‖²` and `q ‖y‖²` of the squared norm.
 
-* **The coefficient.** For the complex structure `i`, the zeroth-order part of the linearized
-  operator along `0` at such a point is `v ↦ -(2 q v - 2 p i v)`
-  (`TauCeti.SymplecticForm.floerLinearizationCoeff_mul_norm_sq`).
+* **The coefficient.** For the complex structure `i`, the Hamiltonian vector fields `-2 p i y` and
+  `-2 q i y` are complex linear, so the zeroth-order part of the linearized operator at such a
+  point is `v ↦ -(2 q v - 2 p i v)`, along every map
+  (`TauCeti.SymplecticForm.floerLinearizationCoeff_mul_norm_sq`). The quadratic model operators
+  on the plane, on the pair of pants and on spheres with moving input ends are computed from it.
 * **The conjugated cokernel equation.** If the zeroth-order part is `-(σ(1) v + σ(i) i v)` for a
   real covector `σ` of `ℂ`, the derivative of an exponent `g`, then a covector field annihilated
   by the formal adjoint satisfies `∂s η + (∂t η) ∘ i + σ(1) η + σ(i) η ∘ i = 0`: the weighted field
   `e^g η` satisfies the Cauchy–Riemann equation
   (`TauCeti.SymplecticForm.cauchyRiemann_of_floerLinearizationAdjoint_eq_zero`).
+
+## References
+
+* S. Piunikhin, D. Salamon and M. Schwarz, *Symplectic Floer–Donaldson theory and quantum
+  cohomology*, in *Contact and symplectic geometry*, Publ. Newton Inst. 8 (1996), 171–200, where
+  the linearized operators of quadratic Hamiltonians serve as models for the index.
 -/
 
 public section
@@ -40,14 +48,15 @@ namespace TauCeti.SymplecticForm
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDimensional ℂ F]
 
-/-- **The zeroth-order coefficient for quadratic Hamiltonians.** Along the constant map `0`, for
-the complex structure `i` and Hamiltonians whose components at `z` are `p ‖y‖²` and `q ‖y‖²`, the
+/-- **The zeroth-order coefficient for quadratic Hamiltonians.** Along any map `u`, for the
+complex structure `i` and Hamiltonians whose components at `z` are `p ‖y‖²` and `q ‖y‖²`, the
 zeroth-order part of the linearized operator at `z` is `v ↦ -(2 q v - 2 p i v)`. -/
-theorem floerLinearizationCoeff_mul_norm_sq {Ks Kt : ℝ × ℝ → F → ℝ} {z : ℝ × ℝ} {p q : ℝ}
+theorem floerLinearizationCoeff_mul_norm_sq {Ks Kt : ℝ × ℝ → F → ℝ} {u : ℝ × ℝ → F}
+    {z : ℝ × ℝ} {p q : ℝ}
     (hKs : Ks z = fun y ↦ p * ‖y‖ ^ 2) (hKt : Kt z = fun y ↦ q * ‖y‖ ^ 2) (v : F) :
     (imInnerSymplecticForm F).floerLinearizationCoeff
         (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
-        Ks Kt (fun _ ↦ 0) z v =
+        Ks Kt u z v =
       -((2 * q) • v - (2 * p) • (I • v)) := by
   rw [floerLinearizationCoeff_apply, hKs, hKt,
     hamiltonianVectorField_imInnerSymplecticForm_mul_norm_sq,

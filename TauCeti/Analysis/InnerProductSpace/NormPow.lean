@@ -17,6 +17,7 @@ import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 import TauCeti.Analysis.Calculus.FDeriv.Norm
 import TauCeti.Analysis.Calculus.Gradient
+import TauCeti.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
 import TauCeti.Analysis.InnerProductSpace.Harmonic.Isometry
 
@@ -56,6 +57,10 @@ whenever `k < p`, including the behavior at the origin, on arbitrary real inner-
 * `gradient_norm_rpow_of_ne`: the corresponding gradient `p ‖x‖ ^ (p - 2) x`.
 * `hasFDerivAt_norm_rpow_smul_self`: for `r ≥ 0` the map `y ↦ ‖y‖ ^ r • y` is differentiable
   everywhere, including at the origin.
+* `norm_fderiv_norm_rpow_smul_self_le`, `norm_norm_rpow_smul_self_sub_le`,
+  `contDiff_norm_rpow_smul_self`: for `r ≥ 0` the radial field has derivative bounded by
+  `(1 + r) ‖x‖ ^ r`, a difference bound using the maximum of the two norms, and global `C¹`
+  regularity.
 * `hasFDerivAt_norm_of_ne`: the derivative of the norm itself away from zero.
 * `hasFDerivAt_norm_rpow_smul_self_of_ne`, `fderiv_norm_rpow_smul_self_of_ne`,
   `norm_rpow_smul_id_add_smulRight_le`, `trace_rpow_smul_id_add_smulRight`: the derivative of the
@@ -478,6 +483,47 @@ theorem hasFDerivAt_norm_rpow_smul_self {r : ℝ} (hr : 0 ≤ r) (y : E) :
           ((continuous_norm (E := E)).rpow_const (fun _ ↦ Or.inr hr.le)).tendsto 0
       simpa using h1.smul_isBigO (Asymptotics.isBigO_refl (fun z : E ↦ z) (𝓝 0))
   · exact hasFDerivAt_norm_rpow_smul_self_of_ne r hy
+
+/-- For `r ≥ 0` the derivative of the radial field `x ↦ ‖x‖ ^ r • x` is bounded by
+`(1 + r) ‖x‖ ^ r`, including at the origin. -/
+theorem norm_fderiv_norm_rpow_smul_self_le {r : ℝ} (hr : 0 ≤ r) (x : E) :
+    ‖fderiv ℝ (fun y : E ↦ ‖y‖ ^ r • y) x‖ ≤ (1 + r) * ‖x‖ ^ r := by
+  rw [(hasFDerivAt_norm_rpow_smul_self hr x).fderiv]
+  simpa only [abs_of_nonneg hr] using norm_rpow_smul_id_add_smulRight_le r x
+
+/-- For `r ≥ 0` the radial field `x ↦ ‖x‖ ^ r • x` satisfies a difference bound with the
+maximum of the two input norms. -/
+theorem norm_norm_rpow_smul_self_sub_le {r : ℝ} (hr : 0 ≤ r) (a b : E) :
+    ‖‖a‖ ^ r • a - ‖b‖ ^ r • b‖ ≤ (1 + r) * max ‖a‖ ‖b‖ ^ r * ‖a - b‖ := by
+  have hbound (x : E) (hx : x ∈ Metric.closedBall (0 : E) (max ‖a‖ ‖b‖)) :
+      ‖fderiv ℝ (fun y : E ↦ ‖y‖ ^ r • y) x‖ ≤ (1 + r) * max ‖a‖ ‖b‖ ^ r := by
+    refine (norm_fderiv_norm_rpow_smul_self_le hr x).trans ?_
+    gcongr
+    simpa using hx
+  exact (convex_closedBall (0 : E) (max ‖a‖ ‖b‖)).norm_image_sub_le_of_norm_fderiv_le
+    (fun x _ ↦ (hasFDerivAt_norm_rpow_smul_self hr x).differentiableAt)
+    hbound (by simp) (by simp)
+
+/-- For `r ≥ 0` the radial field `x ↦ ‖x‖ ^ r • x` is continuously differentiable everywhere,
+including at the origin. -/
+theorem contDiff_norm_rpow_smul_self {r : ℝ} (hr : 0 ≤ r) :
+    ContDiff ℝ 1 (fun x : E ↦ ‖x‖ ^ r • x) := by
+  rcases hr.eq_or_lt with rfl | hr
+  · simp only [Real.rpow_zero, one_smul]
+    exact contDiff_id
+  refine contDiff_one_iff_fderiv.2
+    ⟨fun x ↦ (hasFDerivAt_norm_rpow_smul_self hr.le x).differentiableAt,
+      continuous_iff_continuousAt.2 fun x ↦ ?_⟩
+  rcases eq_or_ne x 0 with rfl | hx
+  · have hzero : fderiv ℝ (fun y : E ↦ ‖y‖ ^ r • y) 0 = 0 := by
+      rw [(hasFDerivAt_norm_rpow_smul_self hr.le 0).fderiv]
+      simp [Real.zero_rpow hr.ne']
+    rw [ContinuousAt, hzero]
+    refine squeeze_zero_norm (norm_fderiv_norm_rpow_smul_self_le hr.le) ?_
+    simpa [Real.zero_rpow hr.ne'] using
+      ((continuous_norm.rpow_const (fun _ ↦ Or.inr hr.le)).const_mul (1 + r)).tendsto (0 : E)
+  · exact ((contDiffAt_norm_rpow_of_ne (n := 2) r hx).smul contDiffAt_id).continuousAt_fderiv
+      (by norm_num)
 
 /-- Away from the origin, the derivative of `x ↦ log ‖x‖` is `‖x‖⁻² ⟨x, ·⟩`. -/
 theorem hasFDerivAt_log_norm_of_ne {x : E} (hx : x ≠ 0) :
@@ -1123,8 +1169,8 @@ theorem laplacian_log_norm_of_ne {x : E} (hx : x ≠ 0) :
     simp
   rw [hcomp, ContDiffAt.laplacian_comp (q := fun y : E ↦ ‖y‖ ^ 2)
     ((Real.contDiffAt_log.2 ht).div_const _) (contDiff_norm_sq ℝ).contDiffAt, laplacian_norm_sq,
-    hlog, norm_gradient_eq_norm_fderiv]
-  simp [fderiv_norm_sq_apply, RCLike.norm_nsmul ℝ, innerSL_apply_norm]
+    hlog, norm_gradient_eq_norm_fderiv, norm_fderiv_norm_sq]
+  simp
   field_simp
   ring
 

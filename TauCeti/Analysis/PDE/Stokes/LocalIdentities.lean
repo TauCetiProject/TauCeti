@@ -71,8 +71,11 @@ identities; `TauCeti.Stokes.differentiableAt_stress_mulVec` and
 `TauCeti.Stokes.differentiableAt_reciprocalFlux` are their pointwise differentiable counterparts.
 `TauCeti.Stokes.continuousOn_velocityGradient`, `TauCeti.Stokes.continuousOn_stress` and
 `TauCeti.Stokes.continuousOn_stress_mulVec` give continuity of the gradient, stress and work
-flux on a set. `TauCeti.Stokes.stress_mulVec_dotProduct` pairs the work flux with an arbitrary
-normal to give the work of the traction.
+flux on a set. `TauCeti.Stokes.fderiv_velocityGradient_apply` computes the derivatives of the
+entries of the velocity gradient as second derivatives of the velocity.
+`TauCeti.Stokes.stress_mulVec_dotProduct` pairs the work flux with an arbitrary normal to give
+the work of the traction. `TauCeti.Stokes.dotProduct_stressDivergence` reads the component
+`a · Div σ` of the row divergence along a constant vector `a` as the divergence of `σᵀ a`.
 
 ## References
 
@@ -95,6 +98,9 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 derivative `fderiv ℝ u x` in the standard basis. Its trace is the divergence `div u`. -/
 noncomputable def velocityGradient (u : (ι → ℝ) → ι → ℝ) (x : ι → ℝ) : Matrix ι ι ℝ :=
   LinearMap.toMatrix' (fderiv ℝ u x : (ι → ℝ) →ₗ[ℝ] ι → ℝ)
+
+theorem velocityGradient_def (u : (ι → ℝ) → ι → ℝ) (x : ι → ℝ) :
+    velocityGradient u x = LinearMap.toMatrix' (fderiv ℝ u x : (ι → ℝ) →ₗ[ℝ] ι → ℝ) := (rfl)
 
 @[simp]
 theorem velocityGradient_apply (u : (ι → ℝ) → ι → ℝ) (x : ι → ℝ) (i j : ι) :
@@ -358,6 +364,18 @@ theorem differentiableAt_velocityGradient_apply {u : (ι → ℝ) → ι → ℝ
   simp only [velocityGradient_apply]
   exact differentiableAt_pi.1 (hu.clm_apply (differentiableAt_const _)) i
 
+/-- The derivative of the entry `∂ⱼ uᵢ` of the velocity gradient in a direction `v` is the
+second derivative `D²u x (v, eⱼ)` in the `i`-th component, for a velocity twice differentiable at
+`x`. -/
+theorem fderiv_velocityGradient_apply {u : (ι → ℝ) → ι → ℝ} {x : ι → ℝ}
+    (hu : DifferentiableAt ℝ (fderiv ℝ u) x) (i j : ι) (v : ι → ℝ) :
+    fderiv ℝ (fun y => velocityGradient u y i j) x v =
+      fderiv ℝ (fderiv ℝ u) x v (Pi.single j 1) i := by
+  simp only [velocityGradient_apply]
+  rw [fderiv_apply (hu.clm_apply (differentiableAt_const _)) i,
+    fderiv_clm_apply hu (differentiableAt_const _)]
+  simp
+
 /-- The entries of the stress are differentiable at `x` when the velocity is twice differentiable
 and the pressure is differentiable at `x`. -/
 theorem differentiableAt_stress_apply (μ : ℝ) {u : (ι → ℝ) → ι → ℝ} {p : (ι → ℝ) → ℝ}
@@ -455,6 +473,19 @@ theorem trace_velocityGradient_mulVec {A : (ι → ℝ) → Matrix ι ι ℝ} {v
   simp only [diag_apply, velocityGradient_apply_of_differentiableAt hAv]
   rw [h]
   simp only [dotProduct, stressDivergence_apply, transpose_apply]
+
+/-- The row divergence paired with a constant vector `a` is the divergence of `σᵀ a`:
+`a · Div σ = div (σᵀ a)`, for a matrix field `σ` whose entries are differentiable at `x`. -/
+theorem dotProduct_stressDivergence {σ : (ι → ℝ) → Matrix ι ι ℝ} {x : ι → ℝ}
+    (hσ : ∀ i j, DifferentiableAt ℝ (fun y => σ y i j) x) (a : ι → ℝ) :
+    a ⬝ᵥ stressDivergence σ x = (velocityGradient (fun y => (σ y)ᵀ *ᵥ a) x).trace := by
+  have h := trace_velocityGradient_mulVec (A := fun y => (σ y)ᵀ) (fun i j => hσ j i)
+    (differentiableAt_const a)
+  have h0 : velocityGradient (fun _ : ι → ℝ => a) x = 0 := by
+    ext i j
+    simp [velocityGradient_apply]
+  simp only [h0, Matrix.mul_zero, trace_zero, zero_add, transpose_transpose] at h
+  exact h.symm
 
 /-! ### The pairing identity for the work flux -/
 

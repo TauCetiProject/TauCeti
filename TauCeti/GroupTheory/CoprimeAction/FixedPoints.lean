@@ -8,11 +8,11 @@ module
 public import Mathlib.GroupTheory.SemidirectProduct
 public import Mathlib.GroupTheory.Solvable
 public import TauCeti.Algebra.Group.Conj
+import TauCeti.Algebra.Group.End
 import TauCeti.Algebra.Group.Subgroup.Pointwise
 import TauCeti.GroupTheory.Complement.Conjugacy
 import TauCeti.GroupTheory.Complement.Supplement
 import TauCeti.GroupTheory.SemidirectProduct
-import TauCeti.GroupTheory.SemidirectProduct.Action
 
 /-!
 # Fixed points of coprime actions
@@ -36,10 +36,12 @@ normalizes `S`, which for an element of `X` means that it is fixed by `S`.
 Applied to `Γ ⋊ S` acting on `Γ`, with `Γ` acting by conjugation, this compares the conjugacy
 classes of `Γ` with those of `C = C_Γ(S)`: two elements of `C` conjugate in `Γ` are conjugate in
 `C`, and every `S`-invariant class of `Γ` meets `C`, so that `t ↦` (the class of `t` in `Γ`) is a
-bijection from the classes of `C` onto the `S`-invariant classes of `Γ`. Applied to the action of
-`Γ ⋊ S` on subsets of `Γ` by left translation and through `S`, it shows that an `S`-invariant left
-coset `g H` of an `S`-invariant subgroup `H` meets `C`. These counts are what compare the
-`S`-invariant characters of `Γ` with the characters of `C`.
+bijection from the classes of `C` onto the `S`-invariant classes of `Γ`. Applied to `H ⋊ S`
+acting on `Γ`, for an `S`-invariant subgroup `H`, with `H` acting by right multiplication with the
+inverse, it shows that an `S`-invariant left coset `g H`, the `H`-orbit of `g`, meets `C`; this
+needs only `|H|` coprime to `|S|` and `S` or `H` solvable. Passing to the largest `S`-invariant
+subgroup of `H`, so does every coset `g H` of any subgroup `H` with `s • g ∈ g H` for all `s`.
+These counts are what compare the `S`-invariant characters of `Γ` with the characters of `C`.
 
 ## Main results
 
@@ -51,8 +53,9 @@ coset `g H` of an `S`-invariant subgroup `H` meets `C`. These counts are what co
   `Γ` are conjugate in `C_Γ(S)`.
 * `TauCeti.exists_mem_fixedPoints_subgroup_isConj_of_coprime`: an `S`-invariant conjugacy class
   of `Γ` meets `C_Γ(S)`.
-* `TauCeti.exists_mem_fixedPoints_subgroup_inv_mul_mem_of_coprime`: an `S`-invariant left coset of
-  an `S`-invariant subgroup meets `C_Γ(S)`.
+* `TauCeti.exists_mem_fixedPoints_subgroup_inv_mul_mem_of_coprime`: a left coset `g H` of a
+  subgroup of order coprime to `|S|` with `s • g ∈ g H` for all `s` (for `S`-invariant `H`, an
+  `S`-invariant coset) meets `C_Γ(S)`.
 * `TauCeti.bijOn_conjClasses_map_subtype_fixedPoints_subgroup_of_coprime` and
   `TauCeti.natCard_conjClasses_fixedPoints_subgroup_eq_natCard_invariant_conjClasses_of_coprime`:
   the conjugacy classes of `C_Γ(S)` correspond to the `S`-invariant conjugacy classes of `Γ`.
@@ -205,12 +208,10 @@ theorem exists_mem_fixedPoints_subgroup_isConj_of_coprime
     (hsolv : Group.IsSolvable S ∨ Group.IsSolvable Γ) {g : Γ} (hg : ∀ s : S, IsConj (s • g) g) :
     ∃ t ∈ FixedPoints.subgroup S Γ, IsConj t g := by
   obtain ⟨x, hx⟩ := exists_forall_inr_smul_inl_smul_eq_of_coprime hcop hsolv (ω := g) fun s => by
-    obtain ⟨c, hc⟩ := isConj_iff.1 (hg s)
-    refine ⟨c⁻¹, ?_⟩
-    rw [inr_smul_eq_smul, inl_smul_eq_conj, inv_inv]
-    conv_rhs => rw [← hc]
-    group
-  refine ⟨x * g * x⁻¹, (FixedPoints.mem_subgroup S Γ _).2 fun s => ?_, isConj_iff.2 ⟨x⁻¹, by group⟩⟩
+    obtain ⟨c, hc⟩ := isConj_iff.1 (hg s).symm
+    exact ⟨c, by rw [inr_smul_eq_smul, inl_smul_eq_conj, hc]⟩
+  refine ⟨x * g * x⁻¹, (FixedPoints.mem_subgroup S Γ _).2 fun s => ?_,
+    (isConj_iff.2 ⟨x, rfl⟩).symm⟩
   rw [← inl_smul_eq_conj (S := S), ← inr_smul_eq_smul (Γ := Γ)]
   exact hx s
 
@@ -252,40 +253,66 @@ end Conjugation
 
 section Translation
 
-open scoped SemidirectProduct.AffineAction
+/-- The invariant case of `exists_mem_fixedPoints_subgroup_inv_mul_mem_of_coprime`: if `K` is an
+`S`-invariant subgroup of order coprime to `|S|`, with `S` or `K` solvable, and
+`g⁻¹ * (s • g) ∈ K` for every `s`, then `g K` contains an element fixed by `S`. This is Glauberman's
+lemma for `K ⋊ S` acting on `Γ`, `K` by right multiplication with the inverse and `S` through its
+action: the `K`-orbit of `g` is the coset `g K`. -/
+private theorem exists_mem_fixedPoints_subgroup_inv_mul_mem_of_coprime_of_smul_mem
+    {K : Subgroup Γ} (hK : ∀ s : S, ∀ h ∈ K, s • h ∈ K)
+    (hcop : Nat.Coprime (Nat.card S) (Nat.card K))
+    (hsolv : Group.IsSolvable S ∨ Group.IsSolvable K) {g : Γ} (hg : ∀ s : S, g⁻¹ * (s • g) ∈ K) :
+    ∃ c ∈ FixedPoints.subgroup S Γ, g⁻¹ * c ∈ K := by
+  -- `S` acts on `K` by automorphisms.
+  let φ : S →* MulAut K :=
+    (MulDistribMulAction.toMulAut S Γ).restrictMulAut K fun s _ hx => hK s _ hx
+  have hφ (s : S) (h : K) : ((φ s h : K) : Γ) = s • (h : Γ) :=
+    MonoidHom.restrictMulAut_apply_coe _ _ _ s h
+  -- `K ⋊ S` acts on `Γ`, `K` by right multiplication with the inverse and `S` through its action.
+  let f₁ : K →* Equiv.Perm Γ :=
+    (MulAction.toPermHom Γᵐᵒᵖ Γ).comp ((MulEquiv.inv' Γ).toMonoidHom.comp K.subtype)
+  let f₂ : S →* Equiv.Perm Γ := MulAction.toPermHom S Γ
+  have hf (s : S) : f₁.comp (φ s).toMonoidHom = (MulAut.conj (f₂ s)).toMonoidHom.comp f₁ := by
+    ext h z
+    simp [f₁, f₂, hφ, smul_mul', smul_inv']
+  let _ : MulAction (K ⋊[φ] S) Γ := MulAction.compHom Γ (SemidirectProduct.lift f₁ f₂ hf)
+  have hinl (h : K) (z : Γ) : (inl h : K ⋊[φ] S) • z = z * (h : Γ)⁻¹ := by
+    simp [MulAction.compHom_smul_def, f₁]
+  have hinr (s : S) (z : Γ) : (inr s : K ⋊[φ] S) • z = s • z := by
+    simp [MulAction.compHom_smul_def, f₂]
+  obtain ⟨x, hx⟩ := exists_forall_inr_smul_inl_smul_eq_of_coprime (φ := φ) hcop hsolv (ω := g)
+    fun s => ⟨⟨_, K.inv_mem (hg s)⟩, by simp [hinl, hinr]⟩
+  refine ⟨g * (x : Γ)⁻¹, (FixedPoints.mem_subgroup S Γ _).2 fun s => ?_, by simp⟩
+  simpa [hinl, hinr] using hx s
 
-private theorem inl_smul_set (x : Γ) (A : Set Γ) :
-    (inl x : Γ ⋊[MulDistribMulAction.toMulAut S Γ] S) • A = x • A := by
-  ext
-  simp [Set.mem_smul_set]
-
-private theorem inr_smul_set (s : S) (A : Set Γ) :
-    (inr s : Γ ⋊[MulDistribMulAction.toMulAut S Γ] S) • A = s • A := by
-  ext
-  simp [Set.mem_smul_set]
-
-/-- **An `S`-invariant left coset of an `S`-invariant subgroup meets `C_Γ(S)`**, for an action of
-`S` on `Γ` of coprime order with `S` or `Γ` solvable. Here `H` is `S`-invariant, and the coset
-`g H` is `S`-invariant exactly when `g⁻¹ * (s • g) ∈ H` for every `s`; the conclusion says that
-`g H` contains an element fixed by `S`. -/
-theorem exists_mem_fixedPoints_subgroup_inv_mul_mem_of_coprime
-    (hcop : Nat.Coprime (Nat.card S) (Nat.card Γ))
-    (hsolv : Group.IsSolvable S ∨ Group.IsSolvable Γ) {H : Subgroup Γ}
-    (hH : ∀ s : S, ∀ h ∈ H, s • h ∈ H) {g : Γ} (hg : ∀ s : S, g⁻¹ * (s • g) ∈ H) :
+/-- **A coset `g H` with `s • g ∈ g H` for all `s` meets `C_Γ(S)`**, for an action of `S` on `Γ` and
+a subgroup `H` of order coprime to `|S|`, with `S` or `H` solvable: if `g⁻¹ * (s • g) ∈ H` for every
+`s`, then `g H` contains an element fixed by `S`. For `S`-invariant `H` the hypothesis says exactly
+that the coset `g H` is `S`-invariant; in general `H` need not be `S`-invariant, since the
+hypothesis passes to the largest `S`-invariant subgroup of `H`. Nothing is assumed about the order
+of `Γ`. -/
+theorem exists_mem_fixedPoints_subgroup_inv_mul_mem_of_coprime {H : Subgroup Γ}
+    (hcop : Nat.Coprime (Nat.card S) (Nat.card H))
+    (hsolv : Group.IsSolvable S ∨ Group.IsSolvable H)
+    {g : Γ} (hg : ∀ s : S, g⁻¹ * (s • g) ∈ H) :
     ∃ c ∈ FixedPoints.subgroup S Γ, g⁻¹ * c ∈ H := by
-  -- `S` fixes `H` and `g H` in the action of `Γ ⋊ S` on subsets of `Γ`.
-  have hω (s : S) :
-      (inr s : Γ ⋊[MulDistribMulAction.toMulAut S Γ] S) • (H : Set Γ) = H := by
-    rw [inr_smul_set]
-    refine Set.Subset.antisymm (Set.smul_set_subset_iff.2 fun h hh => hH s h hh) fun h hh => ?_
-    exact Set.mem_smul_set.2 ⟨s⁻¹ • h, hH s⁻¹ h hh, smul_inv_smul s h⟩
-  obtain ⟨c, hc, hcg⟩ := exists_forall_apply_eq_and_inl_smul_eq_of_coprime hcop hsolv hω
-    (x := g) fun s => by
-      rw [← mul_smul, inr_mul_inl, mul_smul, hω, inl_smul_set, inl_smul_set, leftCoset_eq_iff]
-      simpa using H.inv_mem (hg s)
-  refine ⟨c, (FixedPoints.mem_subgroup S Γ c).2 hc, ?_⟩
-  rw [inl_smul_set, inl_smul_set] at hcg
-  exact (leftCoset_eq_iff H).1 hcg.symm
+  -- Replace `H` by its largest `S`-invariant subgroup `H₀`, which still contains every
+  -- `g⁻¹ * (s • g)`.
+  let H₀ : Subgroup Γ := ⨅ s : S, H.comap (MulDistribMulAction.toMonoidHom Γ s)
+  have hmem {h : Γ} : h ∈ H₀ ↔ ∀ s : S, s • h ∈ H := by simp [H₀]
+  have hle : H₀ ≤ H := fun h hh => by simpa using hmem.1 hh 1
+  have hg₀ (s : S) : g⁻¹ * (s • g) ∈ H₀ := hmem.2 fun t => by
+    have : t • (g⁻¹ * s • g) = (g⁻¹ * t • g)⁻¹ * (g⁻¹ * (t * s) • g) := by
+      simp [smul_mul', smul_inv', mul_smul, mul_assoc]
+    rw [this]
+    exact H.mul_mem (H.inv_mem (hg t)) (hg (t * s))
+  obtain ⟨c, hc, hgc⟩ := exists_mem_fixedPoints_subgroup_inv_mul_mem_of_coprime_of_smul_mem
+    (K := H₀) (fun s h hh => hmem.2 fun t => by rw [← mul_smul]; exact hmem.1 hh _)
+    (hcop.coprime_dvd_right (Subgroup.card_dvd_of_le hle))
+    (hsolv.imp_right fun (_ : Group.IsSolvable H) =>
+      Group.isSolvable_of_isSolvable_injective (Subgroup.inclusion_injective hle))
+    hg₀
+  exact ⟨c, hc, hle hgc⟩
 
 end Translation
 

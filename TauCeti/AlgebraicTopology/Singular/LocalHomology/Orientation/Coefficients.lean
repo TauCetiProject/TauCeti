@@ -9,7 +9,7 @@ public import Mathlib.LinearAlgebra.TensorProduct.Basic
 public import TauCeti.Algebra.Category.ModuleCat.SpanSingleton
 public import TauCeti.AlgebraicTopology.Singular.Coefficients.Sphere
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.FundamentalClass
-public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Linear
+public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Linear.Basic
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.System
 
 /-!

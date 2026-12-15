@@ -6,15 +6,19 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Discrete.Basic
+public import Mathlib.CategoryTheory.Limits.IsLimit
 
 /-!
 # Discrete categories
 
 Basic facts about the class `CategoryTheory.IsDiscrete` of categories with at most one morphism
-between two objects, which then are equal.
+between two objects, which then are equal. For diagrams `Discrete.functor F`, we also
+compute the components of the limit and colimit Hom equivalences.
 
 ## Main declarations
 
+* `CategoryTheory.IsDiscrete.homRec`: dependent elimination of morphisms of a discrete
+  category to identities.
 * `CategoryTheory.IsDiscrete.nonempty_hom_iff`: in a discrete category there is a morphism
   between two objects if and only if they are equal.
 * `CategoryTheory.Functor.map_eq_eqToHom_of_isDiscrete`: a functor out of a discrete category
@@ -27,6 +31,12 @@ between two objects, which then are equal.
   bijection with a type `α` is equivalent to `Discrete α`.
 * `CategoryTheory.isDiscrete_ulift`: lifting the objects of a discrete category to a larger
   universe gives a discrete category.
+* `CategoryTheory.piEquivalenceFunctorDiscrete_homEquiv_symm_apply`: the inverse of
+  the discrete-diagram Hom equivalence gives the components of a natural transformation.
+* `CategoryTheory.Limits.IsLimit.piEquivalenceFunctorDiscrete_homEquiv_apply`: the limit
+  Hom equivalence gives the composites with the cone projections.
+* `CategoryTheory.Limits.IsColimit.piEquivalenceFunctorDiscrete_homEquiv_apply`: the colimit
+  Hom equivalence gives the composites with the cocone inclusions.
 -/
 
 public section
@@ -34,6 +44,56 @@ public section
 universe w' w v
 
 namespace CategoryTheory
+
+open Limits
+
+/-- Taking the preimage of a natural transformation under the discrete-diagram equivalence
+recovers its components. -/
+lemma piEquivalenceFunctorDiscrete_homEquiv_symm_apply {J C : Type*} [Category* C]
+    {F G : J → C}
+    (η : (piEquivalenceFunctorDiscrete J C).functor.obj F ⟶
+      (piEquivalenceFunctorDiscrete J C).functor.obj G) (j : J) :
+    (piEquivalenceFunctorDiscrete J C).fullyFaithfulFunctor.homEquiv.symm η j = η.app ⟨j⟩ := by
+  -- The forward functor turns a family of morphisms into a natural transformation with
+  -- those same components, so evaluation at `⟨j⟩` computes the `j`th morphism.
+  exact NatTrans.congr_app
+    ((piEquivalenceFunctorDiscrete J C).fullyFaithfulFunctor.homEquiv.apply_symm_apply η) ⟨j⟩
+
+/-- The limit Hom equivalence for a discrete diagram gives the composites with its projections. -/
+lemma Limits.IsLimit.piEquivalenceFunctorDiscrete_homEquiv_apply {J C : Type*} [Category* C]
+    {F : J → C} {c : Cone (Discrete.functor F)} (hc : IsLimit c) {X : C}
+    (f : X ⟶ c.pt) (j : J) :
+    (hc.homEquiv.trans ((piEquivalenceFunctorDiscrete J C).fullyFaithfulFunctor.homEquiv
+      (X := fun _ ↦ X) (Y := F)).symm) f j = f ≫ c.π.app ⟨j⟩ := by
+  exact (piEquivalenceFunctorDiscrete_homEquiv_symm_apply (F := fun _ ↦ X) (G := F)
+    (hc.homEquiv f) j).trans (by
+      simpa only [Equiv.symm_apply_apply] using (hc.homEquiv_symm_π_app (hc.homEquiv f) ⟨j⟩).symm)
+
+/-- The colimit Hom equivalence for a discrete diagram gives the composites with its inclusions. -/
+lemma Limits.IsColimit.piEquivalenceFunctorDiscrete_homEquiv_apply {J C : Type*} [Category* C]
+    {F : J → C} {c : Cocone (Discrete.functor F)} (hc : IsColimit c) {X : C}
+    (f : c.pt ⟶ X) (j : J) :
+    (hc.homEquiv.trans ((piEquivalenceFunctorDiscrete J C).fullyFaithfulFunctor.homEquiv
+      (X := F) (Y := fun _ ↦ X)).symm) f j = c.ι.app ⟨j⟩ ≫ f := by
+  exact (piEquivalenceFunctorDiscrete_homEquiv_symm_apply (F := F) (G := fun _ ↦ X)
+    (hc.homEquiv f) j).trans (by
+      simpa only [Equiv.symm_apply_apply] using (hc.ι_app_homEquiv_symm (hc.homEquiv f) ⟨j⟩).symm)
+
+/-- Dependent elimination for morphisms in a discrete category: every morphism has equal
+endpoints and equals the identity. The body is exposed so it computes definitionally at
+identities in dependent types. -/
+@[expose, elab_as_elim]
+def IsDiscrete.homRec {C : Type*} [Category* C] [IsDiscrete C]
+    {motive : ∀ {a b : C}, (a ⟶ b) → Sort*}
+    (id : ∀ a : C, motive (𝟙 a)) {a b : C} (f : a ⟶ b) : motive f := by
+  cases IsDiscrete.eq_of_hom f
+  exact (Subsingleton.elim (𝟙 a) f) ▸ id a
+
+@[simp]
+theorem IsDiscrete.homRec_id {C : Type*} [Category* C] [IsDiscrete C]
+    {motive : ∀ {a b : C}, (a ⟶ b) → Sort*}
+    (id : ∀ a : C, motive (𝟙 a)) (a : C) :
+    @IsDiscrete.homRec C _ _ motive id a a (𝟙 a) = id a := (rfl)
 
 /-- In a discrete category there is a morphism between two objects if and only if they are
 equal. -/

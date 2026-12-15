@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Complex.Circle
 public import Mathlib.Analysis.Normed.Group.AddCircle
+public import Mathlib.Analysis.SpecialFunctions.Complex.CircleAddChar
 public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 import TauCeti.Algebra.BigOperators.Intervals
@@ -83,6 +84,14 @@ theorem expTwoPiI_eq_fourierChar (α : ℝ) : expTwoPiI α = (Real.fourierChar �
   congr 1
   push_cast
   ring
+
+/-- At a rational `m / q`, the additive character `e` is the standard additive character
+`ZMod.toCircle` of `ZMod q` at the residue of `m`. -/
+theorem expTwoPiI_intCast_div (q : ℕ) [NeZero q] (m : ℤ) :
+    expTwoPiI (m / q) = ZMod.toCircle (m : ZMod q) := by
+  rw [ZMod.toCircle_intCast, expTwoPiI_def]
+  push_cast
+  ring_nf
 
 @[simp]
 theorem expTwoPiI_zero : expTwoPiI 0 = 1 := by

@@ -58,7 +58,7 @@ theorem trace_mul_complexConj_mem_of_differentIdeal_le (I : Ideal (𝓞 E))
     obtain ⟨r, hr⟩ := (mem_one_iff _).mp
       ((mem_inv_iff hi).mp hy a (mem_coeIdeal_of_mem _ ha))
     exact (mem_one_iff _).mpr ⟨ringOfIntegersComplexConj E r, by
-      simpa [map_mul] using congrArg (complexConj E) hr⟩
+      have h := congrArg (complexConj E) hr; rw [map_mul] at h; exact h⟩
   have hdual := (inv_le_inv₀ hp hD).mpr hprod
   rw [mul_inv, inv_inv] at hdual
   have hmem := hdual (FractionalIdeal.mul_mem_mul hx hconj)

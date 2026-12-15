@@ -68,7 +68,8 @@ and `TauCeti/Probability/Distributions/StudentT/Basic.lean` normalizes its densi
 * `TauCeti.mul_beta_sub_add_one`, `TauCeti.mul_beta_sub` — the coefficient identities
   `p Β(p - s, s + 1) = Γ(s + 1) Γ(p - s) / Γ(p) = s Β(s, p - s)`;
 * `TauCeti.gamma_add_one_mul_gamma_sub_div_gamma_pos` — positivity of that coefficient for
-  `0 < s < p`;
+  `0 < s < p`, and `TauCeti.gamma_one_add_one_mul_gamma_sub_one_div_gamma` — its value
+  `(p - 1)⁻¹` at `s = 1`;
 * `TauCeti.intervalIntegrable_one_sub_rpow_rpow` and `TauCeti.integral_one_sub_rpow_rpow` — the
   power-substituted form `∫ t in 0..1, (1 - t ^ p) ^ (b - 1) = Β(p⁻¹, b) / p` of the beta
   integral, obtained by substituting `u = t ^ p`;
@@ -88,12 +89,15 @@ and `TauCeti/Probability/Distributions/StudentT/Basic.lean` normalizes its densi
   `TauCeti.integrable_one_add_sq_div_rpow`, and `TauCeti.integral_one_add_sq_div_rpow` — the
   Cauchy-type kernel `(1 + x ^ 2 / ν) ^ (-s)` is integrable on the line for `0 < ν` and
   `1 / 2 < s`, with total mass `√ν * Β(1 / 2, s - 1 / 2)`;
+* `TauCeti.lintegral_ofReal_one_add_sq_rpow` and `TauCeti.lintegral_ofReal_one_add_sq_rpow_lt_top`
+  — for `1 / 2 < s` the lower integral of `(1 + x ^ 2) ^ (-s)` is the finite value of its integral;
 * `TauCeti.integrable_sq_add_sq_rpow` and `TauCeti.integral_sq_add_sq_rpow` — the Cauchy-type
   kernel `(x ^ 2 + b ^ 2) ^ (-s)` is integrable on the line for `b ≠ 0` and `1 / 2 < s`, with
   total mass `|b| ^ (1 - 2 s) * Β(1 / 2, s - 1 / 2)`;
 * `ProbabilityTheory.beta_comm` — symmetry of `Β`;
 * `ProbabilityTheory.beta_one_half_left_eq_two_rpow_mul_beta_self` — Legendre's duplication
   formula as a relation between `Β(1/2, a)` and `Β(a, a)`;
+* `ProbabilityTheory.beta_one_half_one_half` — the value `Β(1/2, 1/2) = π`;
 * `ProbabilityTheory.beta_one_half_mul_beta_sub_one` — by the duplication formula,
   `Β(1/2, s - 1/2) Β(s - 1, s) = π / ((s - 1) 4 ^ (s - 1))` for `s > 1`;
 * `ProbabilityTheory.beta_one_right_of_forall_ne`, `ProbabilityTheory.beta_one_left_of_forall_ne`
@@ -687,6 +691,19 @@ theorem integrable_one_add_sq_rpow (hs : 1 / 2 < s) :
   simp only [Real.norm_eq_abs, sq_abs]
   ring_nf
 
+/-- For `1 / 2 < s` the lower integral of the Cauchy-type kernel `(1 + x ^ 2) ^ (-s)` is the
+finite value `ENNReal.ofReal (∫ x, (1 + x ^ 2) ^ (-s))`. -/
+theorem lintegral_ofReal_one_add_sq_rpow (hs : 1 / 2 < s) :
+    ∫⁻ x : ℝ, ENNReal.ofReal ((1 + x ^ 2) ^ (-s)) = ENNReal.ofReal (∫ x : ℝ, (1 + x ^ 2) ^ (-s)) :=
+  (ofReal_integral_eq_lintegral_ofReal (integrable_one_add_sq_rpow hs)
+    (.of_forall fun _ => by positivity)).symm
+
+/-- For `1 / 2 < s` the lower integral of the Cauchy-type kernel `(1 + x ^ 2) ^ (-s)` is finite. -/
+theorem lintegral_ofReal_one_add_sq_rpow_lt_top (hs : 1 / 2 < s) :
+    ∫⁻ x : ℝ, ENNReal.ofReal ((1 + x ^ 2) ^ (-s)) < ⊤ := by
+  rw [lintegral_ofReal_one_add_sq_rpow hs]
+  exact ENNReal.ofReal_lt_top
+
 /-- The total mass of the Cauchy-type kernel `(1 + x ^ 2) ^ (-s)` is `Β(1/2, s - 1/2)`. -/
 theorem integral_one_add_sq_rpow (hs : 1 / 2 < s) :
     ∫ x : ℝ, (1 + x ^ 2) ^ (-s) = beta (1 / 2) (s - 1 / 2) := by
@@ -790,6 +807,14 @@ theorem gamma_add_one_mul_gamma_sub_div_gamma_pos {s p : ℝ} (hs : 0 < s) (hsp 
   div_pos (mul_pos (Real.Gamma_pos_of_pos (by linarith)) (Real.Gamma_pos_of_pos (by linarith)))
     (Real.Gamma_pos_of_pos (hs.trans hsp))
 
+/-- For `1 < p`, the coefficient `Γ(s + 1) Γ(p - s) / Γ(p)` at `s = 1` is `(p - 1)⁻¹`. -/
+theorem gamma_one_add_one_mul_gamma_sub_one_div_gamma {p : ℝ} (hp : 1 < p) :
+    Real.Gamma (1 + 1) * Real.Gamma (p - 1) / Real.Gamma p = (p - 1)⁻¹ := by
+  have hΓ : Real.Gamma p = (p - 1) * Real.Gamma (p - 1) := by
+    simpa only [sub_add_cancel] using Real.Gamma_add_one (sub_ne_zero.2 hp.ne')
+  rw [one_add_one_eq_two, Real.Gamma_two, one_mul, hΓ]
+  field_simp [(Real.Gamma_pos_of_pos (sub_pos.2 hp)).ne']
+
 end TauCeti
 
 namespace BoundedContinuousFunction
@@ -887,6 +912,10 @@ theorem beta_one_half_left_eq_two_rpow_mul_beta_self :
     rw [beta, beta, Real.Gamma_one_half_eq, add_comm (1 / 2) a, ← two_mul a]
     rw [← mul_div_assoc, div_eq_div_iff hΓh hΓ₂]
     linear_combination Real.Gamma a * hdup'
+
+/-- The symmetric beta integral at shape one half is `π`: `Β(1/2, 1/2) = Γ(1/2)² = π`. -/
+theorem beta_one_half_one_half : beta (1 / 2) (1 / 2) = Real.pi := by
+  norm_num [beta, Real.Gamma_one_half_eq, Real.mul_self_sqrt Real.pi_pos.le]
 
 /-- **A beta product evaluated by Legendre's duplication formula**:
 `Β(1/2, s - 1/2) Β(s - 1, s) = π / ((s - 1) 4 ^ (s - 1))` for real `s > 1`, written with

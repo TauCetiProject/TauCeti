@@ -27,7 +27,11 @@ is zero. No theta series, sphere-packing bound, or uniqueness theorem is used.
 ## Main declarations
 
 * `TauCeti.mem_leechLattice_carrier_iff_exists`: the congruence model of the Leech lattice.
+* `TauCeti.intCast_div_two_mem_leechLattice_carrier_iff`: the congruence model, for the half of an
+  integer vector.
 * `TauCeti.leechLattice_norm_intCast_div_two`: the norm `∑ aᵢ² / 8` in congruence coordinates.
+* `TauCeti.mem_vectorsOfNorm_leechLattice_iff`: the vectors of norm `n / 8` are the `a / 2` with
+  `∑ aᵢ² = n`.
 * `TauCeti.four_le_norm_leechLattice`: every nonzero vector of the Leech lattice has norm `≥ 4`.
 * `TauCeti.minimum_leechLattice`: the minimum of the Leech lattice is `4`.
 * `TauCeti.vectorsOfNorm_two_leechLattice` and `TauCeti.span_vectorsOfNorm_two_leechLattice`:
@@ -137,14 +141,52 @@ theorem mem_leechLattice_carrier_iff_exists (x : Fin 24 → ℚ) :
     · exact Or.inl ((even_mem_constructionBLattice_carrier_iff b).mpr ⟨hb, hsum⟩)
     · exact Or.inr ((odd_sub_leechShift_mem_constructionBLattice_carrier_iff b).mpr ⟨hb, hsum⟩)
 
-/-- **The norm in congruence coordinates**: the Leech lattice norm of `a / 2` is `∑ aᵢ² / 8`. -/
-theorem leechLattice_norm_intCast_div_two (a : Fin 24 → ℤ) :
-    leechLattice.norm (fun i ↦ (a i : ℚ) / 2) = ((∑ i, a i ^ 2 : ℤ) : ℚ) / 8 := by
-  rw [norm_apply, leechLattice_form, ConstructionA.form_apply, dotProduct]
+/-- **The congruence model for integer vectors**: the half `a / 2` of an integer vector `a` lies
+in the Leech lattice exactly when `a = 2b + m 𝟙` with `m ∈ {0, 1}`, `b` reducing to a Golay
+codeword modulo two, and `∑ aᵢ ≡ 4m (mod 8)`. -/
+theorem intCast_div_two_mem_leechLattice_carrier_iff (a : Fin 24 → ℤ) :
+    (fun i ↦ (a i : ℚ) / 2) ∈ leechLattice.carrier ↔
+      ∃ m : ℤ, (m = 0 ∨ m = 1) ∧ ∃ b : Fin 24 → ℤ,
+        (fun i ↦ (b i : ZMod 2)) ∈ TauCeti.BinaryGolay.code ∧
+        ∑ i, (2 * b i + m) ≡ 4 * m [ZMOD 8] ∧ a = fun i ↦ 2 * b i + m := by
+  rw [mem_leechLattice_carrier_iff_exists]
+  refine exists_congr fun m ↦ and_congr_right fun _ ↦ exists_congr fun b ↦
+    and_congr_right fun _ ↦ and_congr_right fun _ ↦ ?_
+  simp only [funext_iff]
+  refine forall_congr' fun i ↦ ?_
+  rw [div_left_inj₀ two_ne_zero]
+  exact Int.cast_inj
+
+/-- **The form in congruence coordinates**: the Leech lattice pairing of `a / 2` and `b / 2` is
+`∑ aᵢ bᵢ / 8`. -/
+theorem leechLattice_form_intCast_div_two (a b : Fin 24 → ℤ) :
+    leechLattice.form (fun i ↦ (a i : ℚ) / 2) (fun i ↦ (b i : ℚ) / 2) =
+      ((∑ i, a i * b i : ℤ) : ℚ) / 8 := by
+  rw [leechLattice_form, ConstructionA.form_apply, dotProduct]
   push_cast
   rw [Finset.sum_div, Finset.sum_div]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   ring
+
+/-- **The norm in congruence coordinates**: the Leech lattice norm of `a / 2` is `∑ aᵢ² / 8`. -/
+theorem leechLattice_norm_intCast_div_two (a : Fin 24 → ℤ) :
+    leechLattice.norm (fun i ↦ (a i : ℚ) / 2) = ((∑ i, a i ^ 2 : ℤ) : ℚ) / 8 := by
+  simp only [norm_apply, leechLattice_form_intCast_div_two, sq]
+
+/-- **The norm shells in congruence coordinates**: a vector `x` of the Leech lattice has norm
+`n / 8` exactly when `x = a / 2` for an integer vector `a` with `∑ aᵢ² = n`. -/
+theorem mem_vectorsOfNorm_leechLattice_iff (x : leechLattice) (n : ℤ) :
+    x ∈ leechLattice.vectorsOfNorm ((n : ℚ) / 8) ↔
+      ∃ a : Fin 24 → ℤ, ∑ i, a i ^ 2 = n ∧ (x : Fin 24 → ℚ) = fun i ↦ (a i : ℚ) / 2 := by
+  rw [mem_vectorsOfNorm]
+  constructor
+  · intro hx
+    obtain ⟨m, -, b, -, -, hxb⟩ := (mem_leechLattice_carrier_iff_exists _).1 x.property
+    refine ⟨fun i ↦ 2 * b i + m, ?_, hxb⟩
+    rw [hxb, leechLattice_norm_intCast_div_two] at hx
+    exact_mod_cast (div_left_inj₀ (by norm_num : (8 : ℚ) ≠ 0)).mp hx
+  · rintro ⟨a, ha, hxa⟩
+    rw [hxa, leechLattice_norm_intCast_div_two, ha]
 
 /-- **Every nonzero vector of the Leech lattice has norm at least four.** In congruence
 coordinates `x = a / 2` this is the four-case bound `∑ aᵢ² ≥ 32`. -/

@@ -823,6 +823,20 @@ theorem changeBottom_cast (e : D.HorizontalIso q q') (hp : p = p') (hl : l = l')
     D.changeBottom e (α.cast hp rfl hl hr) = (D.changeBottom e α).cast hp rfl hl hr :=
   D.appendBottom_cast e.hom hp hl hr α
 
+/-- Changing the left boundary commutes with equality transport of the other boundaries. -/
+@[simp]
+theorem changeLeft_cast (e : D.VerticalIso l l') (hp : p = p') (hq : q = q') (hr : r = r')
+    (α : D.Cell p q l r) :
+    D.changeLeft e (α.cast hp hq rfl hr) = (D.changeLeft e α).cast hp hq rfl hr :=
+  D.prependLeft_cast e.inv hp hq hr α
+
+/-- Changing the right boundary commutes with equality transport of the other boundaries. -/
+@[simp]
+theorem changeRight_cast (e : D.VerticalIso r r') (hp : p = p') (hq : q = q') (hl : l = l')
+    (α : D.Cell p q l r) :
+    D.changeRight e (α.cast hp hq hl rfl) = (D.changeRight e α).cast hp hq hl rfl :=
+  D.appendRight_cast e.hom hp hq hl α
+
 /-- Changing the left boundary along the globular isomorphism induced by an equality of edges
 transports the cell along that equality. -/
 @[simp]

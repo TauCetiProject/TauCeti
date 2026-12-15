@@ -421,7 +421,7 @@ theorem hatHomologyIterateAddBasepointEquiv_symm_mk_tmul (hr₀ : r₀ ∈ Set.r
         LinearMap.map_mem_ker_of_comp_eq (H.iterateAddBasepointProdEquiv r₀ k).symm.toLinearMap
           (H.hatDifferential_comp_iterateAddBasepointProdEquiv_symm hr₀ k).symm
           (LinearMap.tmul_mem_ker_rTensor z.property t)⟩ := by
-  simp [hatHomologyIterateAddBasepointEquiv, LinearEquiv.symm_apply_eq]
+  simp [hatHomologyIterateAddBasepointEquiv]
 
 /-- **The hat homology of the diagram with `k` added basepoints**, each in a region containing a
 basepoint, has `2 ^ k` times the dimension of that of the original diagram. -/

@@ -105,10 +105,15 @@ induced by complex conjugation, `IsDedekindDomain.HeightOneSpectrum.conjPlace`.
   `w = conj w`), for `2n < M`, uniformisers, and `E` containing roots of `X² + X + 1` and `X² + 1`.
 * `IsDedekindDomain.HeightOneSpectrum.summable_stepWeight`: the step weights are summable over
   the finite places, for `2n < M` and uniformisers `ϖ_w`.
+* `IsDedekindDomain.HeightOneSpectrum.induction_on_stepWeight`: induction over sets `A` of places,
+  from step weight at most `1/3` on `A ∪ conj A` and unions with `A₂` apart from `A₁ ∪ conj A₁`.
 * `IsDedekindDomain.HeightOneSpectrum.placeSign_of_conjPlace_eq`,
   `IsDedekindDomain.HeightOneSpectrum.placeSign_conjPlace_of_ne`: the two laws of the place signs,
   and `IsDedekindDomain.HeightOneSpectrum.prod_one_sub_placeSign_mul_rpow`: the Euler factor of a
   split pair.
+* `IsDedekindDomain.HeightOneSpectrum.prod_one_sub_placeSign_mul`: the split pair identity
+  `(1 − ε_w x)(1 − ε_{conj w} x) = 1 − x²` for a value `x` shared by `w` and `conj w`, in any
+  commutative ring.
 
 ## References
 
@@ -118,7 +123,8 @@ induced by complex conjugation, `IsDedekindDomain.HeightOneSpectrum.conjPlace`.
 * `grh-lean`, https://github.com/lsernau/grh-lean, files `src/Lib/SiegelWeil/NeighbourLattices.lean`
   (`New.SiegelWeil.neighbourResidues`, `New.SiegelWeil.card_neighbourResidues_sq_le`),
   `src/Lib/SiegelWeil/UnramifiedSeries/VacuumCoefficients.lean` (`New.SiegelWeil.stepWeight`,
-  `New.SiegelWeil.summable_stepWeight`) and `src/Lib/SiegelWeil/RallisInner/SharpData.lean`
+  `New.SiegelWeil.summable_stepWeight`), `src/Lib/SiegelWeil/UnramifiedSeries/RallisSeries.lean`
+  (`New.SiegelWeil.induction_on_stepWeight`) and `src/Lib/SiegelWeil/RallisInner/SharpData.lean`
   (`New.placeSign`); Apache 2.0, Copyright 2026 Anthropic, PBC. The definitions and the route of
   the bounds (the injection `(r, r′) ↦ r + y r′`, the count of lines, `q_w ≥ 4` from roots of
   `X² + X + 1` and `X² + 1`) follow the method of those declarations; the summability is reduced
@@ -534,11 +540,9 @@ theorem sum_stepWeight_pair_le [DecidableEq (HeightOneSpectrum (𝓞 E))] {M : �
         linarith [hq u]
       gcongr
       nlinarith [hq u]
-    have hw : conjPlace (conjPlace w) ≠ conjPlace w := by
-      rw [conjPlace_conjPlace]
-      exact Ne.symm h
     rw [Finset.sum_pair (Ne.symm h)]
-    linarith [hsplit w h (hϖ w (by simp)), hsplit _ hw (hϖ _ (by simp))]
+    linarith [hsplit w h (hϖ w (by simp)),
+      hsplit _ (conjPlace_conjPlace_ne h) (hϖ _ (by simp))]
 
 /-- The step weight at a place `u` with `y − conj y ∉ u`, for `2n < M` (`n = Nat.card ι`) and a
 uniformiser `ϖ`, is at most `2 q_u^{−3/2}`, plus `2 q_u^{−1}` if `u` has residue degree at least
@@ -602,6 +606,55 @@ theorem summable_stepWeight {M : ℕ} (hM : 2 * Nat.card ι < M)
   rw [Real.norm_of_nonneg (stepWeight_nonneg u ι M (ϖ u))]
   exact stepWeight_le_two_mul ι hM (hϖ u) hyu
 
+/-- **Induction over sets of places by step weight.** Let `2n < M`, the `ϖ u` uniformisers, and
+`E` contain roots of `X² + X + 1` and `X² + 1`. A property `motive` of sets of finite places holds
+for `A` if it holds whenever the step weights over `A ∪ conj A` add up to at most `1/3`, and
+passes to `A₁ ∪ A₂` from `A₁` and `A₂` whenever `A₂` is disjoint from `A₁ ∪ conj A₁`. -/
+theorem induction_on_stepWeight (A : Set (HeightOneSpectrum (𝓞 E))) {M : ℕ}
+    (hM : 2 * Nat.card ι < M)
+    {ϖ : (u : HeightOneSpectrum (𝓞 E)) → u.adicCompletion E}
+    (hϖ : ∀ u, Valued.v (ϖ u) = WithZero.exp (-1 : ℤ)) {ω i : 𝓞 E} (hω : ω ^ 2 + ω + 1 = 0)
+    (hi : i ^ 2 + 1 = 0) {motive : Set (HeightOneSpectrum (𝓞 E)) → Prop}
+    (h_small : ∀ A, ∑' u : ↥(A ∪ conjPlace ⁻¹' A),
+      ENNReal.ofReal ((u : HeightOneSpectrum (𝓞 E)).stepWeight ι M (ϖ u)) ≤ 1 / 3 → motive A)
+    (h_union : ∀ A₁ A₂, Disjoint (A₁ ∪ conjPlace ⁻¹' A₁) A₂ → motive A₁ → motive A₂ →
+      motive (A₁ ∪ A₂)) : motive A := by
+  classical
+  set weight : HeightOneSpectrum (𝓞 E) → ENNReal := fun u ↦ ENNReal.ofReal (u.stepWeight ι M (ϖ u))
+  -- The weights off a finite set `T` add up to at most `1/3`; split off `T` one pair at a time.
+  suffices h_ind : ∀ (T : Finset (HeightOneSpectrum (𝓞 E))) (A : Set (HeightOneSpectrum (𝓞 E))),
+      ∑' u : ↥((A ∪ conjPlace ⁻¹' A) \ T), weight u ≤ 1 / 3 → motive A by
+    obtain ⟨T, hT⟩ : ∃ T : Finset (HeightOneSpectrum (𝓞 E)),
+        ∑' u : ↥((T : Set (HeightOneSpectrum (𝓞 E)))ᶜ), weight u ≤ 1 / 3 :=
+      ((ENNReal.tendsto_tsum_compl_atTop_zero
+        (summable_stepWeight ι hM hϖ).tsum_ofReal_ne_top).eventually
+          (ge_mem_nhds (by norm_num))).exists
+    exact h_ind T A ((tsum_mono_subtype weight (Set.sdiff_subset_compl _ _)).trans hT)
+  intro T
+  induction T using Finset.induction_on with
+  | empty => exact fun A hA ↦ h_small A (by rwa [Finset.coe_empty, Set.sdiff_empty] at hA)
+  | insert w T _ ih =>
+    intro A hA
+    set W : Set (HeightOneSpectrum (𝓞 E)) := ↑({w, conjPlace w} : Finset (HeightOneSpectrum (𝓞 E)))
+    have hW : conjPlace ⁻¹' W = W := by
+      ext u; simp [W]
+    have h_left : (A ∩ W) ∪ conjPlace ⁻¹' (A ∩ W) ⊆ W :=
+      Set.union_subset Set.inter_subset_right fun u hu ↦ by rw [← hW]; exact hu.2
+    have h_right : ((A \ W) ∪ conjPlace ⁻¹' (A \ W)) \ T ⊆
+        (A ∪ conjPlace ⁻¹' A) \ ↑(insert w T) := by
+      rw [Set.preimage_sdiff, hW, ← Set.union_sdiff_distrib, Set.sdiff_sdiff]
+      exact Set.sdiff_subset_sdiff_right (by simp [W, Set.insert_subset_iff])
+    -- The pair `{w, conj w}` has step weight at most `1/3`.
+    have h_pair : ∑' u : ↥W, weight u ≤ 1 / 3 := by
+      rw [Finset.tsum_subtype' _ weight,
+        ← ENNReal.ofReal_sum_of_nonneg fun u _ ↦ stepWeight_nonneg u ι M (ϖ u)]
+      refine (ENNReal.ofReal_le_ofReal (sum_stepWeight_pair_le ι hM hω hi fun u _ ↦ hϖ u)).trans ?_
+      rw [ENNReal.ofReal_div_of_pos (by norm_num)]; simp
+    rw [← Set.inter_union_sdiff A W]
+    exact h_union _ _ (Set.disjoint_sdiff_right.mono_left h_left)
+      (h_small _ ((tsum_mono_subtype weight h_left).trans h_pair))
+      (ih _ ((tsum_mono_subtype weight h_right).trans hA))
+
 end Weights
 
 /-! ### The place signs -/
@@ -640,6 +693,18 @@ theorem placeSign_mul_self : w.placeSign * w.placeSign = 1 := by
   unfold placeSign
   split_ifs <;> rfl
 
+/-- **The split pair identity of the place signs.** At a split place `w`, for values `f u` in a
+commutative ring with `f (conj w) = f w`,
+`(1 − ε_w f(w)) (1 − ε_{conj w} f(conj w)) = 1 − f(w)²`. -/
+theorem prod_one_sub_placeSign_mul {R : Type*} [CommRing R]
+    [DecidableEq (HeightOneSpectrum (𝓞 E))] (h : conjPlace w ≠ w)
+    {f : HeightOneSpectrum (𝓞 E) → R} (hf : f (conjPlace w) = f w) :
+    ∏ u ∈ {w, conjPlace w}, (1 - u.placeSign * f u) = 1 - f w ^ 2 := by
+  rw [Finset.prod_pair (Ne.symm h), placeSign_conjPlace_of_ne h, hf]
+  have := congrArg (Int.cast : ℤ → R) (placeSign_mul_self (w := w))
+  push_cast at this ⊢
+  linear_combination -f w ^ 2 * this
+
 /-- **The Euler factor of a split pair.** At a split place, with `q_{conj w} = q_w`,
 `(1 − ε_w q_w^{−s}) (1 − ε_{conj w} q_{conj w}^{−s}) = 1 − q_w^{−2s}`. -/
 theorem prod_one_sub_placeSign_mul_rpow [DecidableEq (HeightOneSpectrum (𝓞 E))]
@@ -647,10 +712,8 @@ theorem prod_one_sub_placeSign_mul_rpow [DecidableEq (HeightOneSpectrum (𝓞 E)
     ∏ u ∈ {w, conjPlace w}, (1 - u.placeSign * (Ideal.absNorm u.asIdeal : ℝ) ^ (-s)) =
       1 - (Ideal.absNorm w.asIdeal : ℝ) ^ (-(2 * s)) := by
   have e : -(2 * s) = -s * 2 := by ring
-  rw [Finset.prod_pair (Ne.symm h), placeSign_conjPlace_of_ne h, absNorm_asIdeal_conjPlace, e,
-    Real.rpow_mul (Nat.cast_nonneg _), Real.rpow_two]
-  have := congrArg (Int.cast : ℤ → ℝ) (placeSign_mul_self (w := w))
-  push_cast at this ⊢
-  linear_combination -((Ideal.absNorm w.asIdeal : ℝ) ^ (-s)) ^ 2 * this
+  rw [e, Real.rpow_mul (Nat.cast_nonneg _), Real.rpow_two]
+  exact prod_one_sub_placeSign_mul h (f := fun u ↦ (Ideal.absNorm u.asIdeal : ℝ) ^ (-s))
+    (by rw [absNorm_asIdeal_conjPlace])
 
 end IsDedekindDomain.HeightOneSpectrum

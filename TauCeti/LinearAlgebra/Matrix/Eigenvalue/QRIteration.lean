@@ -50,6 +50,8 @@ needs commutative entries.
   `B k = star (P k) * B 0 * P k` by the accumulated product.
 * `TauCeti.shiftedQRStep_eq_conjTranspose_mul_mul`: a shifted QR step `R * Q + s • 1` from
   `H - s • 1 = Q * R` with unitary `Q` is the unitary similarity `Qᴴ * H * Q`.
+* `TauCeti.shiftedQRStep_eq_mul_mul_inv`: with nonsingular `R`, the shifted step is
+  `R * (H - s • 1) * R⁻¹ + s • 1`, without a unitarity assumption.
 * `Matrix.IsHermitian.shiftedQRStep`: a shifted QR step with unitary `Q` of a Hermitian matrix is
   Hermitian.
 * `TauCeti.IsShiftedQRIteration.eq_conjTranspose_mul_mul`: `B k = (P k)ᴴ * A * P k`.
@@ -159,7 +161,16 @@ variable {n α : Type*} [Fintype n] [DecidableEq n]
 
 section Step
 
-variable [CommRing α] [StarRing α]
+variable [CommRing α]
+
+/-- A shifted QR step with nonsingular `R` is a similarity by `R`: if `H - s • 1 = Q * R`,
+then `R * Q + s • 1 = R * (H - s • 1) * R⁻¹ + s • 1`. No triangularity or unitarity is needed. -/
+theorem shiftedQRStep_eq_mul_mul_inv {H Q R : Matrix n n α} (s : α)
+    (hQR : H - s • 1 = Q * R) (hdet : IsUnit R.det) :
+    R * Q + s • 1 = R * (H - s • 1) * R⁻¹ + s • 1 := by
+  rw [Matrix.mul_assoc, hQR, mul_nonsing_inv_cancel_right _ _ hdet]
+
+variable [StarRing α]
 
 /-- A shifted QR step is a unitary similarity: if `H - s • 1 = Q * R` with `Q` unitary, then
 `R * Q + s • 1 = Qᴴ * H * Q`. No triangularity of `R` is needed. -/
