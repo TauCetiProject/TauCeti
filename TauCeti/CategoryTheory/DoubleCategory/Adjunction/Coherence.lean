@@ -77,7 +77,9 @@ theorem horizontalEvaluation_rightReductionIso {a b c d : B}
       ((horizontalEvaluation B a d).mapIso
           ((horizontalRepresentation B).rightReductionIso f g h)).hom =
         (α_ f g h).hom ≫
-          eqToHom (by rw [horizontalEvaluation_obj, Path.eval_toPath]; rfl) :=
+          eqToHom (by
+            rw [horizontalEvaluation_obj, Path.eval_toPath, horizontalRepresentation_mul,
+              horizontalRepresentation_mul]) :=
     congrArg Iso.hom ((horizontalPathEvaluation B).map_rightReductionIso f g h)
   exact eq_of_heq ((heq_of_eq he).trans (comp_eqToHom_heq (α_ f g h).hom _))
 
@@ -91,6 +93,7 @@ theorem cellEquiv_horizontalAssociator_hom {a b c d : B}
           (@CategoryTheory.Bicategory.associator
             (horizontalRepresentation B).GeneratorBicategory _ ⟨a⟩ ⟨b⟩ ⟨c⟩ ⟨d⟩ f g h).hom).cell =
       (ρ_ ((f ≫ g) ≫ h)).hom ≫ (α_ f g h).hom ≫ (λ_ (f ≫ g ≫ h)).inv :=
+  -- The singleton path evaluates to its generating 1-cell on both endpoints.
   (cellEquiv_horizontalGlobular _).trans
     (congrArg (fun σ ↦ (ρ_ _).hom ≫ σ ≫ (λ_ _).inv)
       (horizontalEvaluation_map_associator_hom f g h))
@@ -107,6 +110,7 @@ theorem cellEquiv_changeTop_rightReductionIso {a b c d e g : B}
           ((horizontalRepresentation B).rightReductionIso f k h) α) =
       (α_ f k h).inv ▷ r.evalAdjunction.l ≫
         cellEquiv ((f.toPath.cons k).cons h) q l r α :=
+  -- The chosen horizontal composite is ambient composition, so its singleton boundary computes.
   (cellEquiv_changeTop _ _).trans
     (congrArg (fun σ ↦ σ ▷ r.evalAdjunction.l ≫ _)
       (congrArg Iso.inv (horizontalEvaluation_rightReductionIso f k h)))
@@ -122,6 +126,7 @@ theorem cellEquiv_changeBottom_rightReductionIso {a b c d e g : B}
           ((horizontalRepresentation B).rightReductionIso f k h) α) =
       cellEquiv p ((f.toPath.cons k).cons h) l r α ≫
         l.evalAdjunction.l ◁ (α_ f k h).hom :=
+  -- The chosen horizontal composite is ambient composition, so its singleton boundary computes.
   (cellEquiv_changeBottom _ _).trans
     (congrArg (fun σ ↦ _ ≫ l.evalAdjunction.l ◁ σ)
       (congrArg Iso.hom (horizontalEvaluation_rightReductionIso f k h)))
@@ -417,6 +422,7 @@ theorem mates_map_changeTop_rightReductionIso {a b c d e g : B}
         ((leftAdjointDoubleCategory B).changeTop
           ((leftAdjointDoubleCategory.horizontalRepresentation B).rightReductionIso f k h) α) =
       l.evalAdjunction.r ◁ (α_ f k h).inv ≫ (matesDoubleIso B).hom.map α :=
+  -- The chosen horizontal composite is ambient composition, so its singleton boundary computes.
   (mates_map_changeTop _ _).trans
     (congrArg (fun σ ↦ l.evalAdjunction.r ◁ σ ≫ _)
       (congrArg Iso.inv (leftAdjointDoubleCategory.horizontalEvaluation_rightReductionIso f k h)))
@@ -430,6 +436,7 @@ theorem mates_map_changeBottom_rightReductionIso {a b c d e g : B}
         ((leftAdjointDoubleCategory B).changeBottom
           ((leftAdjointDoubleCategory.horizontalRepresentation B).rightReductionIso f k h) α) =
       (matesDoubleIso B).hom.map α ≫ (α_ f k h).hom ▷ r.evalAdjunction.r :=
+  -- The chosen horizontal composite is ambient composition, so its singleton boundary computes.
   (mates_map_changeBottom _ _).trans
     (congrArg (fun σ ↦ _ ≫ σ ▷ r.evalAdjunction.r)
       (congrArg Iso.hom (leftAdjointDoubleCategory.horizontalEvaluation_rightReductionIso f k h)))
@@ -449,6 +456,7 @@ theorem mates_map_changeTop_rebracketHorizontalIso {a b : FreeBicategory B} {c d
           (leftAdjointDoubleCategory.rebracketHorizontalIso hf) α) =
       l.evalAdjunction.r ◁ (Prefunctor.rebracketIso (Prefunctor.id B) hf).inv ≫
         (matesDoubleIso B).hom.map α :=
+  -- Evaluation of the singleton path is its liftHom generator.
   (mates_map_changeTop _ _).trans
     (congrArg (fun σ ↦ l.evalAdjunction.r ◁ σ ≫ _)
       (congrArg Iso.inv (leftAdjointDoubleCategory.horizontalEvaluation_rebracketHorizontalIso hf)))
@@ -467,6 +475,7 @@ theorem mates_map_changeBottom_rebracketHorizontalIso {a b : B} {c d : FreeBicat
           (leftAdjointDoubleCategory.rebracketHorizontalIso hg) α) =
       (matesDoubleIso B).hom.map α ≫
         (Prefunctor.rebracketIso (Prefunctor.id B) hg).hom ▷ r.evalAdjunction.r :=
+  -- Evaluation of the singleton path is its liftHom generator.
   (mates_map_changeBottom _ _).trans
     (congrArg (fun σ ↦ _ ≫ σ ▷ r.evalAdjunction.r)
       (congrArg Iso.hom (leftAdjointDoubleCategory.horizontalEvaluation_rebracketHorizontalIso hg)))
@@ -491,6 +500,7 @@ theorem mates_map_changeBottom_changeTop_rebracketHorizontalIso
       l.evalAdjunction.r ◁ (Prefunctor.rebracketIso (Prefunctor.id B) hf).inv ≫
         (matesDoubleIso B).hom.map α ≫
           (Prefunctor.rebracketIso (Prefunctor.id B) hg).hom ▷ r.evalAdjunction.r :=
+  -- Evaluation of each singleton boundary is its liftHom generator.
   (mates_map_changeBottom_rebracketHorizontalIso hg _).trans
     ((congrArg (· ≫ _) (mates_map_changeTop_rebracketHorizontalIso hf α)).trans
       (Category.assoc _ _ _))
@@ -779,6 +789,12 @@ theorem cellEquiv_mates_inv_map_changeBottom_changeTop_rebracketHorizontalIso
 
 end rightAdjointDoubleCategory
 
+/-- `Quiver.Hom.unop` respects heterogeneous equality of morphisms between equal objects. -/
+private theorem unop_heq_unop {C : Type*} [Category C] {X₁ Y₁ X₂ Y₂ : Cᵒᵖ} (hX : X₁ = X₂)
+    (hY : Y₁ = Y₂) {φ : X₁ ⟶ Y₁} {ψ : X₂ ⟶ Y₂} (h : φ ≍ ψ) : φ.unop ≍ ψ.unop := by
+  subst hX hY
+  rw [eq_of_heq h]
+
 /-! ### Length-three vertical reductions, adjunction associator, and mates -/
 
 namespace leftAdjointDoubleCategory
@@ -797,10 +813,8 @@ theorem verticalEvaluation_repIso_triple {a b c d : B}
               (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ F₁) F₂) F₃)) =
       Iso.refl (Opposite.op ((F₁ ≫ F₂) ≫ F₃ : (⟨a⟩ : Adj B) ⟶ ⟨d⟩)) := by
   apply Iso.ext
-  have hid : ∀ {X Y : ((⟨a⟩ : Adj B) ⟶ ⟨d⟩)ᵒᵖ} (h : X = Y), eqToHom h ≍ 𝟙 Y :=
-    fun h ↦ by subst h; simp
   exact eq_of_heq ((heq_of_eq (Functor.mapIso_hom _ _)).trans
-    ((heq_of_eq (verticalRepresentation_repIso_hom _)).trans (hid _)))
+    ((heq_of_eq (verticalRepresentation_repIso_hom _)).trans (eqToHom_heq_id_cod _ _ _)))
 
 /-- Evaluating the right-associated reduction of a length-three vertical path of specified
 adjunctions gives the reversed adjunction associator in the 2-cell dual. -/
@@ -828,15 +842,11 @@ theorem verticalEvaluation_rightReductionIso {a b c d : B}
           (verticalRepresentation B).GeneratorBicategory _
           ⟨a⟩ ⟨b⟩ ⟨c⟩ ⟨d⟩ F₁ F₂ F₃).hom))).unop =
       (@CategoryTheory.Bicategory.associator (Adj B) _ ⟨a⟩ ⟨b⟩ ⟨c⟩ ⟨d⟩ F₁ F₂ F₃).inv :=
-    (congrArg Quiver.Hom.unop (verticalEvaluation_map_associator_hom F₁ F₂ F₃)).trans rfl
-  have hu : ∀ {X₁ Y₁ X₂ Y₂ : ((⟨a⟩ : Adj B) ⟶ ⟨d⟩)ᵒᵖ},
-      X₁ = X₂ → Y₁ = Y₂ → ∀ {φ : X₁ ⟶ Y₁} {ψ : X₂ ⟶ Y₂}, φ ≍ ψ → φ.unop ≍ ψ.unop := by
-    rintro _ _ _ _ rfl rfl φ ψ h
-    obtain rfl := eq_of_heq h
-    rfl
+    (congrArg Quiver.Hom.unop (verticalEvaluation_map_associator_hom F₁ F₂ F₃)).trans
+      (Co.unop_associator_hom _ _ _)
   apply Iso.ext
   apply Quiver.Hom.unop_inj
-  exact eq_of_heq ((hu rfl rfl he).trans (heq_of_eq hassoc))
+  exact eq_of_heq ((unop_heq_unop rfl rfl he).trans (heq_of_eq hassoc))
 
 /-- The reversed left component of the vertical associator cell of `L(B)` on three
 specified adjunctions is the inverse ambient associator on their left adjoints. -/
@@ -857,7 +867,8 @@ theorem verticalCellEquiv_verticalAssociator_hom {a b c d : B}
       (verticalEvaluation_map_τl B α).symm
   have hc : ((verticalEvaluation B a d).map α).unop =
       (@CategoryTheory.Bicategory.associator (Adj B) _ ⟨a⟩ ⟨b⟩ ⟨c⟩ ⟨d⟩ F₁ F₂ F₃).inv :=
-    (congrArg Quiver.Hom.unop (verticalEvaluation_map_associator_hom F₁ F₂ F₃)).trans rfl
+    (congrArg Quiver.Hom.unop (verticalEvaluation_map_associator_hom F₁ F₂ F₃)).trans
+      (Co.unop_associator_hom _ _ _)
   exact hcell.trans ((congrArg (fun σ ↦ σ.τl) hc).trans (Adj.associator_inv_τl F₁ F₂ F₃))
 
 end leftAdjointDoubleCategory
@@ -939,7 +950,7 @@ theorem verticalAssociator_hom_eq {a b c d : B}
           ⟨a⟩ ⟨b⟩ ⟨c⟩ ⟨d⟩ F₁ F₂ F₃).hom)).unop.τr = (α_ F₃.r F₂.r F₁.r).inv := by
     have h1 := (congrArg Quiver.Hom.unop
       (hm.trans (leftAdjointDoubleCategory.verticalEvaluation_map_associator_hom F₁ F₂ F₃))).trans
-      rfl
+      (Co.unop_associator_hom _ _ _)
     exact (congrArg Adj.Hom₂.τr h1).trans (Adj.associator_inv_τr F₁ F₂ F₃)
   exact hc.trans (congrArg (fun σ ↦ (ρ_ _).hom ≫ σ ≫ (λ_ _).inv) hτ)
 
@@ -961,17 +972,11 @@ theorem mates_map_changeLeft_verticalRightReductionIso {a b c k e g : B}
       ((leftAdjointDoubleCategory.verticalRepresentation B).rightReductionIso
         F₁ F₂ F₃)).inv.unop.τr =
       (α_ F₃.r F₂.r F₁.r).hom := by
-    have hl : ∀ {X Y : ((⟨a⟩ : Adj B) ⟶ ⟨e⟩)ᵒᵖ},
-        X = Opposite.op ((F₁ ≫ F₂) ≫ F₃ : (⟨a⟩ : Adj B) ⟶ ⟨e⟩) →
-        Y = Opposite.op (F₁ ≫ (F₂ ≫ F₃) : (⟨a⟩ : Adj B) ⟶ ⟨e⟩) →
-        ∀ (i : X ≅ Y),
-        i ≍ (@CategoryTheory.Bicategory.associator (Adj B) _ ⟨a⟩ ⟨c⟩ ⟨k⟩ ⟨e⟩ F₁ F₂ F₃).symm.op →
-        i.inv.unop.τr ≍ (α_ F₃.r F₂.r F₁.r).hom := by
-      rintro _ _ rfl rfl i hi
-      obtain rfl := eq_of_heq hi
-      exact heq_of_eq (Adj.associator_hom_τr F₁ F₂ F₃)
-    exact eq_of_heq (hl rfl rfl _
-      (heq_of_eq (leftAdjointDoubleCategory.verticalEvaluation_rightReductionIso F₁ F₂ F₃)))
+    -- `(α_ F₁ F₂ F₃).symm.op.inv.unop` unfolds to `(α_ F₁ F₂ F₃).hom` (`Iso.op_inv`,
+    -- `Iso.symm_inv`, `Quiver.Hom.unop_op`; all `rfl`), so `Adj.associator_hom_τr` applies.
+    exact (congrArg (fun i ↦ i.inv.unop.τr)
+      (leftAdjointDoubleCategory.verticalEvaluation_rightReductionIso F₁ F₂ F₃)).trans
+        (Adj.associator_hom_τr F₁ F₂ F₃)
   exact (mates_map_changeLeft _ _).trans (congrArg (fun σ ↦ σ ▷ p.eval ≫ _) hinv)
 
 /-- Changing a length-three right adjunction path via `verticalRepresentation.rightReductionIso`
@@ -992,17 +997,11 @@ theorem mates_map_changeRight_verticalRightReductionIso {a b c k e g : B}
       ((leftAdjointDoubleCategory.verticalRepresentation B).rightReductionIso
         F₁ F₂ F₃)).hom.unop.τr =
       (α_ F₃.r F₂.r F₁.r).inv := by
-    have hl : ∀ {X Y : ((⟨b⟩ : Adj B) ⟶ ⟨g⟩)ᵒᵖ},
-        X = Opposite.op ((F₁ ≫ F₂) ≫ F₃ : (⟨b⟩ : Adj B) ⟶ ⟨g⟩) →
-        Y = Opposite.op (F₁ ≫ (F₂ ≫ F₃) : (⟨b⟩ : Adj B) ⟶ ⟨g⟩) →
-        ∀ (i : X ≅ Y),
-        i ≍ (@CategoryTheory.Bicategory.associator (Adj B) _ ⟨b⟩ ⟨c⟩ ⟨k⟩ ⟨g⟩ F₁ F₂ F₃).symm.op →
-        i.hom.unop.τr ≍ (α_ F₃.r F₂.r F₁.r).inv := by
-      rintro _ _ rfl rfl i hi
-      obtain rfl := eq_of_heq hi
-      exact heq_of_eq (Adj.associator_inv_τr F₁ F₂ F₃)
-    exact eq_of_heq (hl rfl rfl _
-      (heq_of_eq (leftAdjointDoubleCategory.verticalEvaluation_rightReductionIso F₁ F₂ F₃)))
+    -- `(α_ F₁ F₂ F₃).symm.op.hom.unop` unfolds to `(α_ F₁ F₂ F₃).inv` (`Iso.op_hom`,
+    -- `Iso.symm_hom`, `Quiver.Hom.unop_op`; all `rfl`), so `Adj.associator_inv_τr` applies.
+    exact (congrArg (fun i ↦ i.hom.unop.τr)
+      (leftAdjointDoubleCategory.verticalEvaluation_rightReductionIso F₁ F₂ F₃)).trans
+        (Adj.associator_inv_τr F₁ F₂ F₃)
   exact (mates_map_changeRight _ _).trans (congrArg (fun σ ↦ _ ≫ q.eval ◁ σ) hhom)
 
 end rightAdjointDoubleCategory

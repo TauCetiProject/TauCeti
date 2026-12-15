@@ -37,6 +37,26 @@ open CategoryTheory CategoryTheory.Bicategory Quiver StrictDoubleCategory
 
 variable {B : Type u} [CategoryTheory.Bicategory.{w, v} B]
 
+/-- Whiskered comparisons that are identities up to their boundary equalities disappear
+around a horizontal-pasting cell. -/
+private theorem whiskerRight_comp_comp_whiskerLeft_heq {a b c d : B} {g : b ⟶ d} {f : a ⟶ c}
+    {X X' : a ⟶ b} {Z Z' : c ⟶ d} (hX : X = X') (hZ : Z = Z') (φ₁ : X ⟶ X') (φ₂ : Z ⟶ Z')
+    (γ : X' ≫ g ⟶ f ≫ Z) (h₁ : φ₁ ≍ 𝟙 X') (h₂ : φ₂ ≍ 𝟙 Z) : φ₁ ▷ g ≫ γ ≫ f ◁ φ₂ ≍ γ := by
+  subst hX hZ
+  obtain rfl := eq_of_heq h₁
+  obtain rfl := eq_of_heq h₂
+  simp
+
+/-- Whiskered comparisons that are identities up to their boundary equalities disappear
+around a vertical-pasting cell. -/
+private theorem whiskerLeft_comp_comp_whiskerRight_heq {a b c d : B} {f : a ⟶ b} {g : c ⟶ d}
+    {X X' : b ⟶ d} {Y Y' : a ⟶ c} (hX : X = X') (hY : Y = Y') (φ₁ : X ⟶ X') (φ₂ : Y ⟶ Y')
+    (γ : f ≫ X' ⟶ Y ≫ g) (h₁ : φ₁ ≍ 𝟙 X') (h₂ : φ₂ ≍ 𝟙 Y') : f ◁ φ₁ ≫ γ ≫ φ₂ ▷ g ≍ γ := by
+  subst hX hY
+  obtain rfl := eq_of_heq h₁
+  obtain rfl := eq_of_heq h₂
+  simp
+
 private theorem cellEquiv_changeTop_heq_of_inv_heq {a b c d : B} {p p' : Path a b}
     {q : Path c d} {l : @Path B (adjunctionQuiver B) a c}
     {r : @Path B (adjunctionQuiver B) b d}
@@ -49,9 +69,8 @@ private theorem cellEquiv_changeTop_heq_of_inv_heq {a b c d : B} {p p' : Path a 
   rw [cellEquiv_changeTop]
   have hp' : (horizontalEvaluation B a b).obj ⟨p'⟩ = (horizontalEvaluation B a b).obj ⟨p⟩ := by
     rw [horizontalEvaluation_obj, horizontalEvaluation_obj, hp]
-  have hid : ∀ {X Y : a ⟶ b} (h : X = Y), 𝟙 Y ≍ eqToHom h := fun h ↦ by subst h; simp
   have he' : (horizontalEvaluation B a b).map e.inv = eqToHom hp' :=
-    eq_of_heq (he.trans (hid hp'))
+    eq_of_heq (he.trans (eqToHom_heq_id_cod _ _ hp').symm)
   rw [he', eqToHom_whiskerRight]
   exact eqToHom_comp_heq _ _
 
@@ -66,12 +85,10 @@ private theorem cellEquiv_changeBottom_heq_of_hom_heq {a b c d : B} {p : Path a 
       cellEquiv p q l r α := by
   rw [cellEquiv_changeBottom]
   have hq' : (horizontalEvaluation B c d).obj ⟨q'⟩ = q.eval := by rw [horizontalEvaluation_obj, hq]
-  have hid : ∀ {X : c ⟶ d}, X = q.eval → ∀ (φ : q.eval ⟶ X),
-      φ ≍ 𝟙 q.eval → cellEquiv p q l r α ≫ l.evalAdjunction.l ◁ φ ≍ cellEquiv p q l r α := by
-    rintro X rfl φ hφ
-    obtain rfl : φ = 𝟙 q.eval := eq_of_heq hφ
-    simp
-  exact hid hq' _ he
+  have he' : (horizontalEvaluation B c d).map e.hom = eqToHom hq'.symm :=
+    eq_of_heq (he.trans (eqToHom_heq_id_dom _ _ hq'.symm).symm)
+  rw [he', whiskerLeft_eqToHom]
+  exact comp_eqToHom_heq _ _
 
 private theorem cellEquiv_changeLeft_heq_of_inv_eq {a b c d : B} {p : Path a b}
     {q : Path c d} {l l' : @Path B (adjunctionQuiver B) a c}
@@ -159,21 +176,9 @@ theorem cellEquiv_representation_hComp {a b c d e f : B} {p : a ⟶ b} {q : b �
     (heq_of_eq (horizontalRepresentation_mulIso_inv p q)) _).trans ?_
   have hc := cellEquiv_hComp α β
   rw [Path.evalComp_toPath_toPath, Path.evalComp_toPath_toPath] at hc
-  have hw : ∀ {X : a ⟶ c} {Z : d ⟶ f}, X = p ≫ q → Z = r ≫ t →
-      ∀ (φ₁ : X ⟶ p ≫ q) (φ₂ : r ≫ t ⟶ Z)
-      (γ : (p ≫ q) ≫ (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ n).evalAdjunction.l ⟶
-        (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ l).evalAdjunction.l ≫ (r ≫ t)),
-      φ₁ ≍ 𝟙 (p ≫ q) → φ₂ ≍ 𝟙 (r ≫ t) →
-      φ₁ ▷ (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ n).evalAdjunction.l ≫ γ ≫
-        (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ l).evalAdjunction.l ◁ φ₂ ≍ γ := by
-    rintro X Z rfl rfl φ₁ φ₂ γ h₁ h₂
-    obtain rfl : φ₁ = 𝟙 (p ≫ q) := eq_of_heq h₁
-    obtain rfl : φ₂ = 𝟙 (r ≫ t) := eq_of_heq h₂
-    simp only [id_whiskerRight, whiskerLeft_id, Category.id_comp, Category.comp_id]
-    exact HEq.rfl
-  refine (heq_of_eq hc).trans (hw rfl rfl _ _ _ ?_ ?_)
-  · rw [Iso.refl_hom]
-  · rw [Iso.refl_inv]
+  refine (heq_of_eq hc).trans
+    (whiskerRight_comp_comp_whiskerLeft_heq rfl rfl _ _ _ (heq_of_eq (Iso.refl_hom _))
+      (heq_of_eq (Iso.refl_inv _)))
 
 /-- Represented vertical pasting evaluates to the usual pasting with the full specified
 composite adjunctions on its vertical boundaries. -/
@@ -200,17 +205,11 @@ theorem cellEquiv_representation_vComp {a b c d e f : B} {p : a ⟶ b} {q : c �
     ((verticalRepresentation_mulIso_inv (B := B) l n).trans (eqToHom_refl _ rfl).symm) _).trans ?_
   have hc := cellEquiv_vComp α β
   rw [Path.evalAdjunctionComp_toPath_toPath, Path.evalAdjunctionComp_toPath_toPath] at hc
-  have hw : ∀ {X₁ X₂ : b ⟶ f} {Y₁ Y₂ : a ⟶ e}, X₁ = X₂ → Y₁ = Y₂ →
-      ∀ (φ₁ : X₁ ⟶ X₂) (φ₂ : Y₁ ⟶ Y₂) (γ : p.toPath.eval ≫ X₂ ⟶ Y₁ ≫ r.toPath.eval),
-      φ₁ ≍ 𝟙 X₂ → φ₂ ≍ 𝟙 Y₁ → p.toPath.eval ◁ φ₁ ≫ γ ≫ φ₂ ▷ r.toPath.eval ≍ γ := by
-    rintro _ _ _ _ rfl rfl φ₁ φ₂ γ h₁ h₂
-    obtain rfl : φ₁ = 𝟙 _ := eq_of_heq h₁
-    obtain rfl : φ₂ = 𝟙 _ := eq_of_heq h₂
-    simp only [whiskerLeft_id, id_whiskerRight, Category.id_comp, Category.comp_id]
-    exact HEq.rfl
-  refine (heq_of_eq hc).trans (hw rfl rfl _ _ _ ?_ ?_)
-  · simp [Adj.lIso]
-  · simp only [Adj.lIso, Iso.refl_inv, Adj.id_τl]; exact HEq.rfl
+  -- The left boundary `(l.toPath.comp n.toPath).evalAdjunction.l` is `l.l ≫ n.l` by
+  -- `Path.evalAdjunction_toPath_comp_toPath` (`rfl`), so the final `rfl` closes it.
+  refine (heq_of_eq hc).trans
+    (whiskerLeft_comp_comp_whiskerRight_heq rfl rfl _ _ _ (heq_of_eq (by simp [Adj.lIso]))
+      (heq_of_eq (by simp [Adj.lIso]; rfl)))
 
 end TauCeti.Bicategory.leftAdjointDoubleCategory
 
@@ -238,8 +237,11 @@ private theorem mates_map_singleton_eq {a b c d : B}
         (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ l)
         (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ r)) α = σ) :
     (matesDoubleIso B).hom.map α = mateEquiv l.adj r.adj σ := by
-  rw [← hσ, mates_map]
-  rfl
+  subst hσ
+  -- `mates_map` is stated for the evaluated singleton boundaries, which are `l` and `r` by
+  -- `Path.evalAdjunction_toPath` (`rfl`); `rw` cannot use that lemma because the type of the
+  -- cell depends on these boundaries, so `exact` matches them up to this unfolding.
+  exact mates_map α
 
 /-- The represented right-adjoint horizontal identity has the usual unitor formula. -/
 @[simp]
