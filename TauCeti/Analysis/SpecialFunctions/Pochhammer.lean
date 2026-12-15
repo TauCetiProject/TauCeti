@@ -34,6 +34,8 @@ factorial `(x + n)ₖ` is asymptotic to `nᵏ` as `n → ∞`.
   `‖(ascPochhammer R n).eval x‖ ≤ M.ascFactorial n`.
 * `TauCeti.norm_ascPochhammer_eval_le_factorial_mul_pow`: if `‖x‖ ≤ M` for `M : ℕ`, then
   `‖(ascPochhammer R n).eval x‖ ≤ n! (M + n) ^ M`.
+* `TauCeti.norm_ascPochhammer_eval_le_pow`: if `‖x + j‖ ≤ M` for all `j < k`, then
+  `‖(ascPochhammer R k).eval x‖ ≤ Mᵏ`.
 * `TauCeti.norm_endpoints_le_norm_ascPochhammer_eval`: the first and last factor norms are
   bounded by the polynomial norm when every intermediate real factor has absolute value at
   least one.
@@ -102,6 +104,19 @@ theorem norm_ascPochhammer_eval_le_factorial_mul_pow {R : Type*} [SeminormedRing
   calc ‖(ascPochhammer R n).eval x‖ ≤ ((n ! * (M + n).choose n : ℕ) : ℝ) := h
     _ ≤ ((n ! * (M + n) ^ M : ℕ) : ℝ) := by exact_mod_cast Nat.mul_le_mul_left _ hc
     _ = n ! * ((M : ℝ) + n) ^ M := by push_cast; ring
+
+/-- A rising factorial is bounded by the `k`th power of a bound for its factors: if
+`‖x + j‖ ≤ M` for all `j < k`, then `‖(x)ₖ‖ ≤ Mᵏ`. -/
+theorem norm_ascPochhammer_eval_le_pow {R : Type*} [SeminormedRing R] [NormOneClass R]
+    {x : R} {M : ℝ} {k : ℕ} (h : ∀ j < k, ‖x + j‖ ≤ M) :
+    ‖(ascPochhammer R k).eval x‖ ≤ M ^ k := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    have hk := h k k.lt_succ_self
+    rw [ascPochhammer_succ_eval, pow_succ]
+    exact (norm_mul_le _ _).trans (mul_le_mul (ih fun j hj => h j (hj.trans k.lt_succ_self)) hk
+      (norm_nonneg _) (pow_nonneg ((norm_nonneg _).trans hk) _))
 
 /-- If the intermediate real factors have absolute value at least one, the norm of the
 ascending Pochhammer polynomial bounds the product of its first and last factor norms on a

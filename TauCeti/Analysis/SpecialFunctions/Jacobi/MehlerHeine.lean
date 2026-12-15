@@ -8,15 +8,12 @@ module
 public import Mathlib.Analysis.SpecialFunctions.RegularizedHypergeometric
 public import Mathlib.Topology.UniformSpace.LocallyUniformConvergence
 public import TauCeti.RingTheory.Polynomial.Jacobi.Basic
-import Mathlib.Analysis.Calculus.DSlope
 import Mathlib.Analysis.Normed.Group.Tannery
-import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
-import Mathlib.Analysis.SpecificLimits.Normed
 import TauCeti.Analysis.Normed.Ring.InfiniteProd.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
+import TauCeti.Analysis.SpecialFunctions.Pochhammer
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
-import TauCeti.RingTheory.Polynomial.Pochhammer
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Limits
 
 /-!
 # The Mehler–Heine limit of the Jacobi polynomials
@@ -46,8 +43,6 @@ theorem gives the limit jointly in `n` and `z`, which is locally uniform converg
 ## Main results
 
 * `TauCeti.tendstoLocallyUniformly_jacobi_mehlerHeine`: the Mehler–Heine limit for real `α, β`.
-* `TauCeti.norm_ascPochhammer_eval_le_pow`: `‖(x)ₖ‖ ≤ Mᵏ` when `‖x + j‖ ≤ M` for `j < k`.
-* `Complex.tendsto_natCast_mul_sin_div_natCast`: `n sin (z / n) → z₀` as `n → ∞`, `z → z₀`.
 
 ## References
 
@@ -69,19 +64,6 @@ open Filter Finset Polynomial Topology
 open scoped Nat
 
 namespace TauCeti
-
-/-- A rising factorial is bounded by the `k`th power of a bound for its factors: if
-`‖x + j‖ ≤ M` for all `j < k`, then `‖(x)ₖ‖ ≤ Mᵏ`. -/
-theorem norm_ascPochhammer_eval_le_pow {R : Type*} [SeminormedRing R] [NormOneClass R]
-    {x : R} {M : ℝ} {k : ℕ} (h : ∀ j < k, ‖x + j‖ ≤ M) :
-    ‖(ascPochhammer R k).eval x‖ ≤ M ^ k := by
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    have hk := h k k.lt_succ_self
-    rw [ascPochhammer_succ_eval, pow_succ]
-    exact (norm_mul_le _ _).trans (mul_le_mul (ih fun j hj => h j (hj.trans k.lt_succ_self)) hk
-      (norm_nonneg _) (pow_nonneg ((norm_nonneg _).trans hk) _))
 
 /-- The middle factor `n^{-α} (α + i + 1)_{n-i} / ((n - i)! nⁱ)` of the terms of the
 Mehler–Heine sum. -/
@@ -142,7 +124,7 @@ private theorem add_mul_mhCoeff_succ (α : ℝ) {n i : ℕ} (hi : i < n) :
   simp only [mhCoeff, hk, hk', ascPochhammer_succ_left, eval_mul, eval_X, eval_comp, eval_add,
     eval_one, Nat.factorial_succ, Nat.cast_mul, Nat.cast_add, Nat.cast_one, pow_succ]
   field_simp
-  rw [show (α : ℂ) + ((i : ℂ) + 1) + 1 = (α : ℂ) + i + 1 + 1 by ring]
+  ring_nf
 
 /-- The middle factor is bounded uniformly in `i ≤ n`, for all large `n`. -/
 private theorem exists_eventually_norm_mhCoeff_le (α : ℝ) :
@@ -187,34 +169,6 @@ private theorem exists_eventually_norm_mhCoeff_le (α : ℝ) :
   · exact hle i (mem_range.2 (by omega))
   · obtain ⟨k, rfl⟩ : ∃ k, i = i₀ + k := ⟨i - i₀, by omega⟩
     exact (hstep k hi).trans (hle i₀ (mem_range.2 (by omega)))
-
-end TauCeti
-
-namespace Complex
-
-/-- `n sin (z / n) → z₀` as `n → ∞` and `z → z₀`, jointly. -/
-theorem tendsto_natCast_mul_sin_div_natCast (z₀ : ℂ) :
-    Tendsto (fun p : ℕ × ℂ => (p.1 : ℂ) * sin (p.2 / p.1)) (atTop ×ˢ 𝓝 z₀) (𝓝 z₀) := by
-  have hw : Tendsto (fun p : ℕ × ℂ => p.2 / p.1) (atTop ×ˢ 𝓝 z₀) (𝓝 0) := by
-    have h := (tendsto_snd (f := atTop (α := ℕ)) (g := 𝓝 z₀)).mul
-      ((tendsto_const_div_atTop_nhds_zero_nat (1 : ℂ)).comp tendsto_fst)
-    rw [mul_zero] at h
-    exact h.congr fun p => mul_one_div _ _
-  -- `sin w = w · dslope sin 0 w`, and `dslope sin 0` is continuous at `0` with value `cos 0 = 1`
-  have hd : ContinuousAt (dslope sin 0) 0 := continuousAt_dslope_same.2 (differentiable_sin 0)
-  have h := (tendsto_snd (f := atTop (α := ℕ)) (g := 𝓝 z₀)).mul (hd.tendsto.comp hw)
-  rw [Function.comp_def, dslope_same, deriv_sin, cos_zero, mul_one] at h
-  refine h.congr' ?_
-  filter_upwards [tendsto_fst.eventually (eventually_ne_atTop 0)] with p hp
-  have hp' : (p.1 : ℂ) ≠ 0 := Nat.cast_ne_zero.2 hp
-  have hs := sub_smul_dslope sin 0 (p.2 / p.1)
-  rw [sub_zero, sin_zero, sub_zero, smul_eq_mul] at hs
-  rw [← hs]
-  field_simp
-
-end Complex
-
-namespace TauCeti
 
 /-- `n sin (z / 2n)` is eventually bounded by `‖z₀‖ / 2 + 1` as `n → ∞` and `z → z₀`. -/
 private theorem eventually_norm_natCast_mul_sin_le (z₀ : ℂ) :
@@ -304,20 +258,10 @@ private theorem norm_ascPochhammer_eval_div_pow_le (β : ℝ) {n i : ℕ} (hi : 
 private theorem tendsto_ascPochhammer_eval_natCast_sub_div_pow (β : ℝ) (i : ℕ) :
     Tendsto (fun n : ℕ => (ascPochhammer ℂ i).eval ((β : ℂ) + (n - i : ℕ) + 1) / (n : ℂ) ^ i)
       atTop (𝓝 1) := by
-  have h : Tendsto (fun n : ℕ => ∏ j ∈ range i, (1 + ((β : ℂ) - i + 1 + j) / n)) atTop
-      (𝓝 1) := by
-    simpa using tendsto_finsetProd (range i) fun j _ =>
-      (tendsto_const_div_atTop_nhds_zero_nat ((β : ℂ) - i + 1 + j)).const_add 1
-  refine h.congr' ?_
-  filter_upwards [eventually_ge_atTop i, eventually_ne_atTop 0] with n hi hn
-  have hn' : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.2 hn
-  -- `(x)ᵢ / nⁱ = ∏_{j < i} (x + j) / n`
-  rw [ascPochhammer_eval_eq_prod_range, show (n : ℂ) ^ i = ∏ _j ∈ range i, (n : ℂ) by simp,
-    ← prod_div_distrib]
-  refine prod_congr rfl fun j _ => ?_
-  rw [Nat.cast_sub hi]
-  field_simp
-  ring
+  refine (tendsto_ascPochhammer_eval_add_natCast_div_pow ((β : ℂ) - i + 1) i).congr' ?_
+  filter_upwards [eventually_ge_atTop i] with n hi
+  have hx : (β : ℂ) - i + 1 + n = β + (n - i : ℕ) + 1 := by rw [Nat.cast_sub hi]; ring
+  rw [hx]
 
 /-- Each Mehler–Heine term tends to the corresponding term of `₀𝐅₁(; α + 1; -z₀² / 4)` as
 `n → ∞` and `z → z₀`. -/
@@ -346,8 +290,8 @@ private theorem tendsto_mhTerm (α β : ℝ) (z₀ : ℂ) (i : ℕ) :
     (((hv.pow 2).neg.pow i).div_const (i ! : ℂ))).mul hW
   rw [Complex.regularizedHGFunCoeff_zero_singleton]
   convert h.congr' ?_ using 2
-  · rw [one_mul, mul_one, add_right_comm, mul_inv, div_eq_mul_inv]
-    ring
+  · rw [one_mul, mul_one]
+    ring_nf
   · filter_upwards [hfst] with p hp
     simp only [mhTerm, (by omega : i ≤ p.1), ↓reduceIte, Function.comp_apply]
 
