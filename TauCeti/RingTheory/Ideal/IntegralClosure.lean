@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Polynomial.IsIntegral
 public import Mathlib.RingTheory.ReesAlgebra
 
 import TauCeti.Algebra.Polynomial.Bivariate.Basic
+import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
 import TauCeti.RingTheory.Polynomial.IsIntegral
 
 /-!
@@ -251,9 +252,7 @@ theorem mem_integralClosure_reesAlgebra_iff (I : Ideal R) (f : R[X]) :
       ∀ n, f.coeff n ∈ (I ^ n).integralClosure := by
   simp only [_root_.mem_integralClosure_iff, mem_integralClosure_pow_iff_isIntegral_monomial]
   refine ⟨fun hf n ↦ ?_, fun hf ↦ ?_⟩
-  · cases subsingleton_or_nontrivial R
-    · exact Subsingleton.elim (0 : R[X]) (monomial n (f.coeff n)) ▸ isIntegral_zero
-    -- Substitute `t ↦ t Y`: `f (t Y) = ∑ fₙ tⁿ Yⁿ` is integral over `R[It][Y]`, so each of its
+  · -- Substitute `t ↦ t Y`: `f (t Y) = ∑ fₙ tⁿ Yⁿ` is integral over `R[It][Y]`, so each of its
     -- coefficients `fₙ tⁿ` is integral over `R[It]`.
     let φ : R[X] →ₐ[R] R[X][X] := aeval (C X * X)
     let ψ : reesAlgebra I →+* R[X][X] := (φ : R[X] →+* R[X][X]).comp (algebraMap _ _)
@@ -263,15 +262,10 @@ theorem mem_integralClosure_reesAlgebra_iff (I : Ideal R) (f : R[X]) :
           ⟨⟨_, reesAlgebra.monomial_coeff_mem a n⟩, (coeff_aeval_C_X_mul_Y _ n).symm⟩
       rw [← hb]
       exact isIntegral_algebraMap
-    obtain ⟨q, hq, hqf⟩ := hf
-    have heval : (q.map ψ).eval (φ f) = 0 := by
-      rw [eval_map]
-      exact (hom_eval₂ q _ (φ : R[X] →+* R[X][X]) f).symm.trans (by rw [hqf, map_zero])
+    -- Pass `ψ.toAlgebra` explicitly: the instance on `R[X][X]` found by synthesis is through `C`.
     have hφf : IsIntegral (reesAlgebra I)[X] (φ f) :=
-      IsIntegral.of_aeval_monic_of_isIntegral_coeff (hq.map ψ)
-        (natDegree_pos_of_eval₂_root (hq.map ψ).ne_zero (RingHom.id _) heval
-          fun _ h ↦ h).ne' (heval ▸ isIntegral_zero)
-        fun i ↦ by simpa only [coeff_map] using hψ (q.coeff i)
+      @TauCeti.isIntegral_trans_common _ _ _ _ _ _ _ ψ.toAlgebra hψ _
+        (RingHom.IsIntegralElem.map hf φ.toRingHom)
     simpa [φ] using isIntegral_iff_isIntegral_coeff.mp hφf n
   · rw [← f.sum_monomial_eq, Polynomial.sum_def]
     exact IsIntegral.sum _ fun n _ ↦ hf n
