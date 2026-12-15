@@ -9,7 +9,6 @@ public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Sinc
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Analysis.Calculus.DSlope
-import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 
@@ -42,9 +41,7 @@ degenerate frequency `0`. Together with `t ↦ cos (ω t)` it satisfies the subt
 `sin` and `cos` (`Real.sub_mul_sinc_sub_mul`, `Real.cos_sub_mul`), again for every `ω`.
 
 For each frequency `a`, the function `t ↦ sin (a * t) / t` is interval-integrable because
-it agrees almost everywhere with `t ↦ a * sinc (a * t)`. Integrating the complex exponential
-`exp (2πitu)` from `-T` to `T` gives `2 T sinc (2πTu)` for all real `T` and `u`
-(`TauCeti.intervalIntegral_exp_two_pi_mul_I_eq_sinc`).
+it agrees almost everywhere with `t ↦ a * sinc (a * t)`.
 -/
 
 public section
@@ -212,21 +209,5 @@ open Real
 theorem le_sinc_of_abs_le_half {x : ℝ} (hx : |x| ≤ 1 / 2) : 23 / 24 ≤ sinc x := by
   have hsq : x ^ 2 ≤ (1 / 2) ^ 2 := sq_le_sq.2 (hx.trans (le_abs_self _))
   linarith [(abs_le.1 (abs_sinc_sub_one_le x)).1]
-
-open Complex in
-/-- The integral of the Fourier exponential over the symmetric interval from `-T` to `T`
-is `2 * T` times a sinc function. The formula includes zero frequency and either orientation. -/
-theorem intervalIntegral_exp_two_pi_mul_I_eq_sinc (T u : ℝ) :
-    (∫ t in -T..T, Complex.exp (((2 * π * t * u : ℝ) : ℂ) * I)) =
-      (2 * T * Real.sinc (2 * π * T * u) : ℂ) := by
-  have phase (t : ℝ) : 2 * π * t * u = t * (2 * π * u) := by ring
-  simp_rw [phase]
-  by_cases h : 2 * π * u = 0
-  · simp [h]
-    ring
-  have hc : ((2 * π * u : ℝ) : ℂ) ≠ 0 := ofReal_ne_zero.mpr h
-  rw [intervalIntegral.integral_comp_mul_right (fun t : ℝ ↦ Complex.exp ((t : ℂ) * I)) h,
-    neg_mul, integral_exp_mul_I_eq_sinc, Complex.real_smul, ofReal_inv, ofReal_mul T]
-  field_simp
 
 end TauCeti
