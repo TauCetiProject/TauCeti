@@ -109,6 +109,11 @@ lemma mem_decalageSubmodule_of_d_eq_zero {n : ℤ} {x : C.X n} (hx : C.d n (n + 
     x ∈ C.decalageSubmodule f n :=
   mem_decalageSubmodule_of_smul_eq (y := 0) (by rw [smul_zero, hx])
 
+variable {C} in
+/-- Every multiple of `f` lies in `E_f(C)`, since `d (f • x) = f • d x`. -/
+lemma smul_mem_decalageSubmodule {n : ℤ} (x : C.X n) : f • x ∈ C.decalageSubmodule f n :=
+  mem_decalageSubmodule_of_smul_eq (y := C.d n (n + 1) x) (map_smul _ f x).symm
+
 /-- For `f = 0`, `E_f(C)ⁿ` consists of the cocycles. -/
 @[simp]
 lemma decalageSubmodule_zero (n : ℤ) :
