@@ -70,25 +70,18 @@ private theorem splitGen_mul_comm (i j : ι) :
     splitGen (𝒜 := 𝒜) (x := x) S i * splitGen S j =
       ((deg i : ℤ) * deg j).negOnePow • (splitGen S j * splitGen S i) := by
   classical
-  have hcomm (T : Set ι) (u v : T) :
-      Algebra.adjoinImageGen K x T u * Algebra.adjoinImageGen K x T v =
-        ((deg u : ℤ) * deg v).negOnePow •
-          (Algebra.adjoinImageGen K x T v * Algebra.adjoinImageGen K x T u) :=
-    Subtype.ext (by simpa using hx.mul_comm u v)
-  have hmem (T : Set ι) (u : T) : Algebra.adjoinImageGen K x T u ∈
-      (Algebra.adjoin K (x '' T)).grading 𝒜 (deg u) :=
-    (Subalgebra.mem_grading_iff _ 𝒜).2 (by simpa using hx.mem u)
   by_cases hi : i ∈ S <;> by_cases hj : j ∈ S <;> simp only [splitGen, hi, hj, dite_true,
     dite_false]
-  · rw [← map_mul, hcomm, AlgHom.map_smul_of_tower, map_mul]
+  · rw [← map_mul, hx.adjoinImageGen_mul_comm, AlgHom.map_smul_of_tower, map_mul]
   · rw [GradedTensorProduct.includeLeft_apply, GradedTensorProduct.includeRight_apply,
       Int.negOnePow_def]
-    exact gradedTensor_tmul_one_mul_one_tmul_comm (hmem S ⟨i, hi⟩) (hmem Sᶜ ⟨j, hj⟩)
+    exact gradedTensor_tmul_one_mul_one_tmul_comm (hx.adjoinImageGen_mem S ⟨i, hi⟩)
+      (hx.adjoinImageGen_mem Sᶜ ⟨j, hj⟩)
   · rw [GradedTensorProduct.includeLeft_apply, GradedTensorProduct.includeRight_apply,
-      gradedTensor_tmul_one_mul_one_tmul_comm (hmem S ⟨j, hj⟩) (hmem Sᶜ ⟨i, hi⟩),
-      _root_.mul_comm (deg j : ℤ) (deg i), ← Int.negOnePow_def, smul_smul, Int.units_mul_self,
-      one_smul]
-  · rw [← map_mul, hcomm, AlgHom.map_smul_of_tower, map_mul]
+      Int.negOnePow_def]
+    exact gradedTensor_one_tmul_mul_tmul_one_comm (hx.adjoinImageGen_mem Sᶜ ⟨i, hi⟩)
+      (hx.adjoinImageGen_mem S ⟨j, hj⟩)
+  · rw [← map_mul, hx.adjoinImageGen_mul_comm, AlgHom.map_smul_of_tower, map_mul]
 
 omit [GradedAlgebra 𝒜] [LinearOrder ι] in
 private theorem splitGen_mul_self (i : ι) (hsq : x i * x i = 0) :
