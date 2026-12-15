@@ -10,10 +10,11 @@ public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Basic
 /-!
 # Hyperbolic bases of the floors
 
-Let `A` be a ring with involution and `T` a matrix on a finite type `μ`. A **hyperbolic basis**
-of `A^μ` for `T` (`TauCeti.HyperbolicBasis`) is a matrix `F` with as many columns as rows whose
-columns have the Gram matrix `splitGram 1 (splitGram m 1)`: a first hyperbolic pair, `m` more
-pairs and an orthonormal part indexed by `ι`. It is an `TauCeti.IsotropicSplitting` of `T` over
+Let `A` be a commutative ring with involution and `T` a matrix on a finite type `μ`. A
+**hyperbolic basis** of `A^μ` for `T` (`TauCeti.HyperbolicBasis`) is a matrix `F` with as many
+columns as rows whose columns have the Gram matrix `splitGram 1 (splitGram m 1)`: a first
+hyperbolic pair, `m` more pairs and an orthonormal part indexed by `ι`. It carries the data of a
+`TauCeti.IsotropicSplitting` of `T` over
 the identity, with its columns in the order of `TauCeti.splitGram`, and without assuming `T`
 hermitian; this order is the one in which the Gram matrix of `floorBasis` below comes out.
 
@@ -61,9 +62,11 @@ open Matrix Function
 
 namespace TauCeti
 
-variable {A : Type*} [Semiring A] [StarRing A]
-
 /-! ### Standard basis vectors and reindexing -/
+
+section Gram
+
+variable {A : Type*} [Semiring A] [StarRing A]
 
 /-- The Gram matrix of the standard basis vectors `e_(g j)` for `J` is the submatrix of `J` on
 the indices `g j`. -/
@@ -82,11 +85,17 @@ private theorem gram_mul {k l c : Type*} [Fintype k] [Fintype l] (X : Matrix k l
     (J : Matrix k k A) (Y : Matrix l c A) : (X * Y)ᴴ * J * (X * Y) = Yᴴ * (Xᴴ * J * X) * Y := by
   simp [Matrix.mul_assoc]
 
+end Gram
+
 /-! ### Hyperbolic bases -/
+
+variable {A : Type*} [CommRing A] [StarRing A]
 
 /-- A **hyperbolic basis** of `A^μ` for the Gram matrix `T`: a matrix with as many columns as
 rows (`card_eq`) whose columns have Gram matrix `splitGram 1 (splitGram m 1)`, that is a first
-hyperbolic pair, `m` more pairs and an orthonormal part indexed by `ι`. -/
+hyperbolic pair, `m` more pairs and an orthonormal part indexed by `ι`. As this Gram matrix is
+invertible, `basisMatrix` has a left inverse; as `A` is commutative and `card_eq` holds, it is
+invertible, so its columns are a basis. -/
 structure HyperbolicBasis {μ : Type*} [Fintype μ] (T : Matrix μ μ A) (ι : Type*) [Fintype ι]
     [DecidableEq ι] (m : ℕ) where
   /-- The matrix whose columns are the basis vectors. -/
