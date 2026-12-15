@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Colimit.Ring.Basic
 public import TauCeti.RingTheory.TensorProduct.DirectLimit
 import Mathlib.Data.Fintype.Order
 import TauCeti.Algebra.Category.Ring.DirectLimit
+import TauCeti.Algebra.Colimit.DirectLimit
 import TauCeti.Algebra.Colimit.Ring.Cofinal
 
 /-!
@@ -124,15 +125,13 @@ theorem exists_eq_comp_of_finiteType (hf : ∀ i j h, Function.Injective (f i j 
     ∃ i, ∃ ψ : S →ₐ[A] B i, φ = (of B f i).comp ψ := by
   -- The images of finitely many generators of `S` come from a common stage `i`.
   obtain ⟨s, hs⟩ := Algebra.FiniteType.out (R := A) (A := S)
-  choose j x hx using fun y : s ↦ DirectLimit.exists_eq_mk _ (φ y)
-  obtain ⟨i, hi⟩ := Finite.exists_le j
+  obtain ⟨i, x, hx⟩ := TauCeti.DirectLimit.Algebra.exists_lift fun y : s ↦ φ y
   have hrange : φ.range ≤ (of B f i).range := by
     rw [← Algebra.map_top, ← hs, AlgHom.map_adjoin, Algebra.adjoin_le_iff]
     rintro _ ⟨y, hy, rfl⟩
-    exact ⟨f _ i (hi ⟨y, hy⟩) (x ⟨y, hy⟩), (_root_.DirectLimit.Algebra.of_f _ _).trans
-      (hx ⟨y, hy⟩).symm⟩
+    exact ⟨x ⟨y, hy⟩, hx ⟨y, hy⟩⟩
   -- As the transition maps are injective, so is `B i → colim B`, and `φ` lifts along it.
-  let e := AlgEquiv.ofInjective (of B f i) (DirectLimit.mk_injective (f · · ·) hf i)
+  let e := AlgEquiv.ofInjective (of B f i) (of_injective hf i)
   refine ⟨i, e.symm.toAlgHom.comp (φ.codRestrict _ fun y ↦ hrange ⟨y, rfl⟩),
     AlgHom.ext fun y ↦ (congrArg Subtype.val (e.apply_symm_apply ⟨φ y, hrange ⟨y, rfl⟩⟩)).symm⟩
 

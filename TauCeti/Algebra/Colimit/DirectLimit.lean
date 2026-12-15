@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Colimit.DirectLimit
 public import Mathlib.Data.Set.Finite.Lattice
+import Mathlib.Data.Fintype.Order
 
 /-!
 # Directed colimits of monoids, rings and algebras
@@ -39,6 +40,11 @@ many elements at a time pass to direct limits.
 * `TauCeti.DirectLimit.Algebra.of_comp_f`: the canonical maps into a direct limit of algebras are
   compatible with the transition maps. This is the algebra version of
   `TauCeti.Ring.DirectLimit.of_comp_f` in `TauCeti/Algebra/Colimit/Ring/Basic.lean`.
+* `TauCeti.DirectLimit.Algebra.of_eq_zero_iff`, `TauCeti.DirectLimit.Algebra.of_injective`: an
+  element of a stage vanishes in the direct limit of algebras if and only if it vanishes at a later
+  stage, and the canonical maps are injective when the transition maps are.
+* `TauCeti.DirectLimit.Algebra.exists_lift`: finitely many elements of a direct limit of algebras
+  come from a common stage.
 * `TauCeti.DirectLimit.Ring.of_comp_f`: the same compatibility for Mathlib's generic direct limit
   of rings, with canonical maps `DirectLimit.Ring.of`.
 * `TauCeti.DirectedSystem.ringHom_self`, `TauCeti.DirectedSystem.ringHom_comp`: the axioms of a
@@ -130,6 +136,27 @@ maps. -/
 @[simp]
 theorem of_comp_f {i j : ι} (hij : i ≤ j) : (of B f j).comp (f i j hij) = of B f i :=
   AlgHom.ext fun _ ↦ of_f _ _
+
+/-- An element of a stage vanishes in a direct limit of algebras if and only if it vanishes at
+some later stage. -/
+theorem of_eq_zero_iff {i : ι} (x : B i) : of B f i x = 0 ↔ ∃ j, ∃ h : i ≤ j, f i j h x = 0 := by
+  rw [of_apply]
+  exact _root_.DirectLimit.exists_eq_zero ⟨i, x⟩
+
+/-- If the transition maps of a directed system of algebras are injective, then so are the
+canonical maps into its direct limit. -/
+theorem of_injective (hf : ∀ i j h, Function.Injective (f i j h)) (i : ι) :
+    Function.Injective (of B f i) := by
+  intro x y hxy
+  rw [of_apply, of_apply] at hxy
+  exact _root_.DirectLimit.mk_injective (f · · ·) hf i hxy
+
+/-- Finitely many elements of a direct limit of algebras come from a common stage. -/
+theorem exists_lift {κ : Type*} [Finite κ] (x : κ → _root_.DirectLimit B f) :
+    ∃ i, ∃ y : κ → B i, ∀ k, of B f i (y k) = x k := by
+  choose j y hy using fun k ↦ _root_.DirectLimit.exists_eq_mk _ (x k)
+  obtain ⟨i, hi⟩ := Finite.exists_le j
+  exact ⟨i, fun k ↦ f _ i (hi k) (y k), fun k ↦ by rw [of_f, of_apply, hy k]⟩
 
 end DirectLimit.Algebra
 

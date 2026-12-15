@@ -10,8 +10,6 @@ public import TauCeti.Algebra.Category.CommAlgCat.DirectLimit
 import Mathlib.CategoryTheory.Category.ULift
 import TauCeti.Algebra.Category.CommAlgCat.BaseChange
 import TauCeti.Algebra.Category.CommAlgCat.FilteredColimits
-import Mathlib.Data.Fintype.Order
-import Mathlib.RingTheory.Flat.EquationalCriterion
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
 import TauCeti.Algebra.Colimit.Ring.Ideal
 import TauCeti.RingTheory.Flat.Colimit
@@ -24,10 +22,9 @@ faithfully flat commutative algebras is faithfully flat. Flatness follows from
 `RingHom.Flat.of_isColimit_codomain`.
 For each maximal ideal of the base, extension of scalars to the residue field preserves
 the colimit, and `CommRingCat.FilteredColimits.nontrivial` gives a nonzero fibre.
-`TauCeti.Module.Flat.directLimit` and `TauCeti.Module.FaithfullyFlat.directLimit` prove the same
-for the algebraic `DirectLimit`, with stages in an arbitrary universe, by the equational criterion
-for flatness and by lifting the relation `1 ∈ I · colim B i`, for an ideal `I` of the base, to a
-stage.
+`TauCeti.Module.FaithfullyFlat.directLimit` proves the same for the algebraic `DirectLimit`, with
+stages in an arbitrary universe: it is flat by `TauCeti.Module.Flat.directLimit`, and the relation
+`1 ∈ I · colim B i`, for an ideal `I` of the base, lifts to a stage.
 -/
 
 public section
@@ -99,39 +96,6 @@ end CategoryTheory.Limits.IsColimit
 
 namespace TauCeti.Module
 
-section Ring
-
-variable {R ι : Type*} [CommRing R] [Preorder ι] [Nonempty ι] [IsDirectedOrder ι]
-  (B : ι → Type*) [∀ i, Ring (B i)] [∀ i, Algebra R (B i)]
-  (f : ∀ i j, i ≤ j → B i →ₐ[R] B j) [DirectedSystem B (f · · ·)]
-
-open _root_.DirectLimit.Algebra in
-/-- The direct limit of a nonempty directed system of flat `R`-algebras is flat over `R`: a
-relation with coefficients in `R` among finitely many elements of the direct limit already holds
-at some stage, where it is trivial by the equational criterion for flatness. -/
-theorem Flat.directLimit [∀ i, _root_.Module.Flat R (B i)] :
-    _root_.Module.Flat R (_root_.DirectLimit B f) := by
-  refine _root_.Module.Flat.of_forall_isTrivialRelation fun {l c x} hcx ↦ ?_
-  -- Lift the finitely many elements `x k` to a common stage `i`.
-  choose j y hy using fun k ↦ _root_.DirectLimit.exists_eq_mk _ (x k)
-  obtain ⟨i, hi⟩ := Finite.exists_le j
-  have hz (k : Fin l) : of B f i (f _ i (hi k) (y k)) = x k :=
-    (of_f _ _).trans (hy k).symm
-  -- The relation, lifted to stage `i`, holds at some later stage `m`, where it is trivial.
-  obtain ⟨m, him, hm⟩ := (_root_.DirectLimit.exists_eq_zero (f := (f · · ·))
-    ⟨i, ∑ k, c k • f _ i (hi k) (y k)⟩).mp <| by
-      change of B f i _ = 0
-      simpa only [map_sum, map_smul, hz] using hcx
-  have him' : i ≤ m := him
-  have hm' : ∑ k, c k • f i m him' (f _ i (hi k) (y k)) = 0 := by
-    simpa only [map_sum, map_smul] using hm
-  obtain ⟨n, a, w, hw, ha⟩ := _root_.Module.Flat.isTrivialRelation_of_sum_smul_eq_zero hm'
-  refine ⟨n, a, fun p ↦ of B f m (w p), fun k ↦ ?_, ha⟩
-  rw [← hz, ← of_f (hij := him'), show f i m him' _ = _ from hw k, map_sum]
-  simp only [map_smul]
-
-end Ring
-
 section CommRing
 
 variable {R ι : Type*} [CommRing R] [Preorder ι] [Nonempty ι] [IsDirectedOrder ι]
@@ -139,11 +103,11 @@ variable {R ι : Type*} [CommRing R] [Preorder ι] [Nonempty ι] [IsDirectedOrde
   (f : ∀ i j, i ≤ j → B i →ₐ[R] B j) [DirectedSystem B (f · · ·)]
 
 /-- The direct limit of a nonempty directed system of faithfully flat `R`-algebras is faithfully
-flat over `R`. It is flat by `TauCeti.Module.Flat.directLimit`. If an ideal `I` of `R` generates
-the unit ideal of the direct limit, then it already generates the unit ideal of some stage, so
-`I = R`. -/
+flat over `R`. The stages may live in any universe. -/
 theorem FaithfullyFlat.directLimit [∀ i, _root_.Module.FaithfullyFlat R (B i)] :
     _root_.Module.FaithfullyFlat R (_root_.DirectLimit B f) := by
+  -- It is flat by `Flat.directLimit`. If an ideal `I` of `R` generates the unit ideal of the
+  -- direct limit, then it already generates the unit ideal of some stage, so `I = R`.
   refine (_root_.Module.FaithfullyFlat.iff_flat_and_ideal_smul_eq_top R _).mpr
     ⟨Flat.directLimit B f, fun I hI ↦ ?_⟩
   rw [Ideal.smul_top_eq_map, Submodule.restrictScalars_eq_top_iff] at hI
