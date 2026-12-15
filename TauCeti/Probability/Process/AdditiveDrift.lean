@@ -113,14 +113,14 @@ theorem additiveDrift_upper (hτ : IsStoppingTime ℱ τ) (hint : ∀ t, Integra
   rw [lintegral_enat_eq_tsum _ (f := τ) (fun t ↦ ℱ.le t _ (hτ.measurableSet_gt t)),
     ENNReal.tsum_eq_iSup_nat]
   refine iSup_le fun n ↦ ?_
-  have hinit := hpos ⊥
-  rw [stoppedProcess_bot X τ, Nat.bot_eq_zero] at hinit
+  have hinit := hpos 0
+  rw [stoppedProcess_zero X τ] at hinit
   rw [ENNReal.le_ofReal_iff_toReal_le (ENNReal.sum_ne_top.mpr fun _ _ ↦ measure_ne_top _ _)
     (div_nonneg hinit hδ.le), ENNReal.toReal_sum (fun _ _ ↦ measure_ne_top _ _),
     le_div_iff₀ hδ, Finset.sum_mul]
   refine (Finset.sum_le_sum fun t _ ↦ hstep t).trans ?_
   rw [Finset.sum_range_sub' (fun t ↦ ∫ ω in A, stoppedProcess X τ t ω ∂μ),
-    ← Nat.bot_eq_zero, stoppedProcess_bot X τ, Nat.bot_eq_zero]
+    stoppedProcess_zero X τ]
   exact sub_le_self _ (hpos n)
 
 /-- If the conditional expected step length is at most `c` before stopping, the integral of
@@ -186,7 +186,7 @@ theorem additiveDrift_lower (hτ : IsStoppingTime ℱ τ) (hint : ∀ t, Integra
     refine ⟨summable_of_ne_finset_zero hz, ?_⟩
     rw [tsum_eq_sum hz]
     simp only [D, Pi.sub_apply, Finset.sum_range_sub' (fun t ↦ stoppedProcess X τ t ω),
-      stoppedProcess_eq_of_le (i := n) hn.le, ← Nat.bot_eq_zero, stoppedProcess_bot X τ]
+      stoppedProcess_eq_of_le (i := n) hn.le, stoppedProcess_zero X τ]
     exact le_sub_iff_add_le.mpr (add_le_of_nonpos_right (hstopω n hn.symm))
   have hi := TauCeti.integrable_of_hasSum_of_summable_integral_norm hD hnorm
     (hpath.mono fun _ h ↦ h.1.hasSum)

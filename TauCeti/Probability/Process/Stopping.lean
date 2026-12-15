@@ -273,6 +273,14 @@ theorem stoppedProcess_bot {ι Ω E : Type*} [LinearOrder ι] [OrderBot ι]
   ext ω
   exact stoppedProcess_eq_of_le (by simp)
 
+/-- When time starts at zero, stopping preserves the value at zero. -/
+@[simp]
+theorem stoppedProcess_zero {ι Ω E : Type*} [LinearOrder ι] [Zero ι] [IsBotZeroClass ι]
+    (u : ι → Ω → E) (τ : Ω → WithTop ι) :
+    stoppedProcess u τ 0 = u 0 := by
+  let := IsBotZeroClass.toOrderBot ι
+  exact stoppedProcess_bot u τ
+
 /-- The increment of a stopped process from `i` to `Order.succ i` is the increment of the process
 on the event `{i < τ}` that the process has not stopped by time `i`, and zero elsewhere. -/
 theorem stoppedProcess_succ_sub_stoppedProcess {ι Ω β : Type*} [LinearOrder ι] [SuccOrder ι]
