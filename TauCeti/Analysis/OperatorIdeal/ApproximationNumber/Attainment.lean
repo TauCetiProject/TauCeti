@@ -164,7 +164,6 @@ private theorem exists_projection_approximation (T : E →L[𝕜] F) (s : Finset
     ∃ P : E →L[𝕜] E, (T ∘L P).rank ≤ n ∧ (∀ x, ‖P x‖ ≤ ‖x‖) ∧
       ∀ x ∈ s, ‖T x - T (P x)‖₊ ≤ c * ‖x‖₊ := by
   let W := Submodule.span 𝕜 (s : Set E)
-  have : FiniteDimensional 𝕜 W := FiniteDimensional.span_of_finite 𝕜 s.finite_toSet
   let S := T ∘L W.subtypeL
   have hS : S.singularValue n < c :=
     ((T.singularValue_comp_le_right W.subtypeL n).trans
@@ -172,8 +171,6 @@ private theorem exists_projection_approximation (T : E →L[𝕜] F) (s : Finset
   rw [S.singularValue_eq_iInf_nnnorm_comp_orthogonal] at hS
   have : Nonempty {V : Submodule 𝕜 W // Module.rank 𝕜 V ≤ n} := ⟨⟨⊥, by simp⟩⟩
   obtain ⟨⟨V, hV⟩, h⟩ := exists_lt_of_ciInf_lt hS
-  have : FiniteDimensional 𝕜 V :=
-    Module.rank_lt_aleph0_iff.mp (hV.trans_lt Cardinal.natCast_lt_aleph0)
   refine ⟨W.subtypeL ∘L V.starProjection ∘L W.orthogonalProjectionOnto, ?_, ?_, ?_⟩
   · rw [← ContinuousLinearMap.comp_assoc, ← ContinuousLinearMap.comp_assoc,
       ContinuousLinearMap.toLinearMap_comp]
@@ -192,14 +189,9 @@ private theorem exists_projection_approximation (T : E →L[𝕜] F) (s : Finset
 private theorem exists_approximation_of_normed {T : E →L[𝕜] F}
     (hT : IsCompactOperator T) (n : ℕ) :
     ∃ R : E →L[𝕜] F, R.rank ≤ n ∧ ‖T - R‖₊ = T.singularValue n := by
-  classical
-  let c (k : ℕ) := T.singularValue n + 1 / ((k : ℝ≥0) + 1)
-  have hc : Tendsto c atTop (𝓝 (T.singularValue n)) := by
-    simpa [c] using tendsto_const_nhds (x := T.singularValue n) |>.add
-      tendsto_one_div_add_atTop_nhds_zero_nat
+  obtain ⟨c, -, hlt, hc⟩ := exists_seq_strictAnti_tendsto (T.singularValue n)
   choose P hP hnorm herr using fun i : Finset E × ℕ ↦
-    exists_projection_approximation T i.1 (n := n) (c := c i.2)
-      (lt_add_of_pos_right _ (by positivity))
+    exists_projection_approximation T i.1 (hlt i.2)
   let A (i : Finset E × ℕ) := T ∘L P i
   -- One ultrafilter lets all test vectors converge along the same indices.
   let u := Ultrafilter.of (atTop ×ˢ atTop : Filter (Finset E × ℕ))
@@ -226,7 +218,7 @@ private theorem exists_approximation_of_normed {T : E →L[𝕜] F}
     ((tendsto_const_nhds (x := T x)).sub (hR x)).nnNorm
     ((hc.comp (tendsto_snd.mono_left (Ultrafilter.of_le _))).mul_const ‖x‖₊)
     (((tendsto_fst.mono_left (Ultrafilter.of_le _)).eventually
-      (eventually_ge_atTop ({x} : Finset E))).mono fun i hi ↦ herr i x (hi (by simp)))
+      (eventually_finset_mem_atTop x)).mono fun i hi ↦ herr i x hi)
 
 variable {G : Type*} [SeminormedAddCommGroup G] [NormedSpace 𝕜 G]
 
