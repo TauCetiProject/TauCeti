@@ -29,6 +29,8 @@ about these partial sums.
   `TauCeti.Probability.partialSum_sub`: partial sums are additive in the sequence.
 * `TauCeti.Probability.partialSum_sub_partialSum`: the increment between two partial sums as a
   sum over `Finset.Ico`.
+* `TauCeti.Probability.partialSum_shift`: the partial sums of a shifted sequence are increments
+  of the partial sums.
 * `TauCeti.Probability.exists_tendsto_partialSum_congr`: changing finitely many terms on a path
   preserves convergence of the partial sums on that path.
 * `TauCeti.Probability.partialSum_reflect`: a partial sum of the reversed sequence is an increment
@@ -100,6 +102,13 @@ index in `[k, n)`. -/
 theorem partialSum_sub_partialSum (X : ℕ → Ω → β) {k n : ℕ} (hkn : k ≤ n) (ω : Ω) :
     partialSum X n ω - partialSum X k ω = ∑ i ∈ Ico k n, X i ω :=
   (sum_Ico_eq_sub (X · ω) hkn).symm
+
+/-- The partial sums of the shifted sequence `X m, X (m + 1), …` are the increments
+`partialSum X (m + k) ω - partialSum X m ω` of the partial sums of `X`. -/
+theorem partialSum_shift (X : ℕ → Ω → β) (m k : ℕ) (ω : Ω) :
+    partialSum (fun i ↦ X (m + i)) k ω = partialSum X (m + k) ω - partialSum X m ω := by
+  rw [partialSum_sub_partialSum X (Nat.le_add_right m k), sum_Ico_eq_sum_range,
+    Nat.add_sub_cancel_left, partialSum_apply]
 
 open Filter Topology in
 /-- Changing finitely many terms along one path preserves convergence of its partial sums.

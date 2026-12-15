@@ -130,6 +130,8 @@ with families converging in measure
   when the domain and measure are fixed.
 * `MeasureTheory.TendstoInMeasure.prodMk`: convergence in measure of paired functions,
   for arbitrary measures and filters, without measurability assumptions.
+* `MeasureTheory.TendstoInMeasure.tendsto_measure_dist_ge_prod`: a family converging in measure
+  is Cauchy in measure.
 * `MeasureTheory.TendstoInMeasure.continuous_comp`: continuous unary transformations on
   finite measure spaces along arbitrary filters.
 * `MeasureTheory.TendstoInMeasure.continuous_comp₂`: the corresponding binary transformation
@@ -349,6 +351,22 @@ theorem prodMk {α ι E₁ E₂ : Type*} [MeasurableSpace α] {μ : Measure α}
     (fun _ ↦ zero_le) fun i ↦ ?_
   simpa only [Prod.edist_eq, le_max_iff, Set.ofPred_or] using
     measure_union_le {x | ε ≤ edist (f₁ i x) (g₁ x)} {x | ε ≤ edist (f₂ i x) (g₂ x)}
+
+/-- A family converging in measure is Cauchy in measure: for every `ε > 0`, the measure of the
+set where two of its members are at least `ε` apart tends to `0` as both indices tend along `l`.
+No measurability or finiteness assumption is needed. -/
+theorem tendsto_measure_dist_ge_prod {α ι E : Type*} [MeasurableSpace α] {μ : Measure α}
+    [PseudoMetricSpace E] {l : Filter ι} {f : ι → α → E} {g : α → E}
+    (h : TendstoInMeasure μ f l g) {ε : ℝ} (hε : 0 < ε) :
+    Tendsto (fun p : ι × ι ↦ μ {x | ε ≤ dist (f p.1 x) (f p.2 x)}) (l ×ˢ l) (𝓝 0) := by
+  have h' := tendstoInMeasure_iff_dist.1 h (ε / 2) (half_pos hε)
+  have hsum := (h'.comp tendsto_fst).add (h'.comp tendsto_snd)
+  rw [zero_add] at hsum
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hsum
+    (fun _ ↦ zero_le) fun p ↦ (measure_mono fun x hx ↦ ?_).trans (measure_union_le _ _)
+  simp only [Set.mem_ofPred_eq, Set.mem_union] at hx ⊢
+  by_contra! hc
+  linarith [dist_triangle_right (f p.1 x) (f p.2 x) (g x)]
 
 /-- A continuous transformation preserves convergence in measure on a finite measure space
 along an arbitrary filter, provided the transformed functions are eventually almost everywhere
