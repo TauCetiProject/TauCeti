@@ -68,9 +68,12 @@ function with values in a subring `R ⊆ ℂ` containing them again has its valu
 * `ZMod.map_dft_of_comp_unitMul`: a cyclotomic coefficient map `σ` sends `𝓕 Φ k` to `𝓕 Ψ k`
   when `Ψ (d * j) = σ (Φ j)`.
 * `ZMod.sum_stdAddChar_symplectic_mul`: the symplectic characters
-  `x ↦ stdAddChar (a₁ x₀ - a₀ x₁)` of `(ZMod N)²` are orthogonal.
+  `x ↦ stdAddChar (a₁ x₀ - a₀ x₁)` of `(ZMod N)²` are orthogonal, and
+  `ZMod.sum_stdAddChar_symplectic`: each sums to zero unless `a = 0`.
 * `ZMod.dft_stdAddChar_mul`: the transform of the character `j ↦ stdAddChar (b * j)` is `N`
   times the indicator function of `b`.
+* `ZMod.dft_const`: the transform of a constant function `c` is `N c` times the indicator
+  function of `0`.
 
 ## References
 
@@ -267,6 +270,14 @@ theorem sum_stdAddChar_symplectic_mul (a y : Fin 2 → ZMod N) :
   by_cases h1 : a 1 - y 1 = 0 <;> by_cases h0 : y 0 - a 0 = 0 <;> simp [hya, h0, h1, sq]
 
 omit [NeZero v] in
+/-- The symplectic character `x ↦ stdAddChar (a₁ x₀ - a₀ x₁)` of `(ZMod N)²` sums to `N²` if
+`a = 0` and to `0` otherwise. -/
+theorem sum_stdAddChar_symplectic (a : Fin 2 → ZMod N) :
+    ∑ x : Fin 2 → ZMod N, stdAddChar (a 1 * x 0 - a 0 * x 1) =
+      if a = 0 then (N : ℂ) ^ 2 else 0 := by
+  simpa [eq_comm] using sum_stdAddChar_symplectic_mul a 0
+
+omit [NeZero v] in
 /-- The discrete Fourier transform of the additive character `j ↦ e^{2πi b j / N}` is `N` times
 the indicator function of `b`. -/
 theorem dft_stdAddChar_mul (b : ZMod N) :
@@ -277,6 +288,18 @@ theorem dft_stdAddChar_mul (b : ZMod N) :
   rw [Finset.sum_congr rfl fun j _ ↦ by rw [show -(j * k) + b * j = j * (b - k) by ring],
     AddChar.sum_mulShift _ (isPrimitive_stdAddChar N), card]
   simp only [sub_eq_zero, eq_comm, Nat.cast_ite, Nat.cast_zero]
+
+omit [NeZero v] in
+/-- The discrete Fourier transform of the constant function `c` is `N c` times the indicator
+function of `0`. -/
+theorem dft_const (c : ℂ) :
+    𝓕 (fun _ : ZMod N ↦ c) = fun k ↦ if k = 0 then (N : ℂ) * c else 0 := by
+  ext k
+  have h := congr_fun (dft_stdAddChar_mul (N := N) 0) k
+  simp only [zero_mul, AddChar.map_zero_eq_one] at h
+  rw [show (fun _ : ZMod N ↦ c) = fun _ ↦ c * 1 by simp, dft_const_mul]
+  simp only [h]
+  split_ifs <;> ring
 
 section Parseval
 
