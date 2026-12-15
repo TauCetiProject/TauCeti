@@ -25,6 +25,13 @@ transported coordinate (`IsDedekindDomain.HeightOneSpectrum.complexConj_smul_ofA
 If `conj w = w`, then `w` is the only place above the place `v` of `E⁺` below it, so an idele of
 `E⁺` concentrated at `v` extends to an idele concentrated at `w`
 (`TauCeti.GlobalNumberFields.ideleExtension_ofAdicCompletion_under`).
+
+Complex conjugation acts on finite ideles and on infinite adeles by `star`
+(`TauCeti.GlobalNumberFields.units_map_finiteAdeleGaloisAction_complexConj`,
+`TauCeti.GlobalNumberFields.infiniteAdeleGaloisAction_complexConj_apply`), so the ideles with one
+component `conj a` and the other `1` are the conjugates of those with component `a`
+(`TauCeti.GlobalNumberFields.ofFiniteIdele_star`,
+`TauCeti.GlobalNumberFields.ofInfiniteIdele_star`).
 -/
 
 public section
@@ -111,5 +118,46 @@ theorem ideleExtension_ofAdicCompletion_under {w : HeightOneSpectrum (𝓞 E)}
   rw [ideleExtension_ofAdicCompletion, finprod_unique]
   -- the unique place above `v` is `w` by construction
   rfl
+
+/-! ### Conjugation of finite and infinite ideles -/
+
+/-- Complex conjugation acts on the finite ideles of a CM field by `star`. -/
+@[simp]
+theorem units_map_finiteAdeleGaloisAction_complexConj (a : (FiniteAdeleRing (𝓞 E) E)ˣ) :
+    Units.map (finiteAdeleGaloisAction (maximalRealSubfield E) E (complexConj E) : _ →* _) a =
+      star a := by
+  ext1
+  simp [finiteAdeleGaloisAction_apply, ← finiteAdeleConj_def]
+
+/-- The idele with finite part `conj a` and infinite part `1` is the complex conjugate of the idele
+with finite part `a` and infinite part `1`. -/
+@[simp]
+theorem ofFiniteIdele_star (a : (FiniteAdeleRing (𝓞 E) E)ˣ) :
+    IdeleGroup.ofFiniteIdele (𝓞 E) E (star a) =
+      complexConj E • IdeleGroup.ofFiniteIdele (𝓞 E) E a := by
+  rw [← units_map_finiteAdeleGaloisAction_complexConj, ofFiniteIdele_map_finiteAdeleGaloisAction]
+
+/-- Complex conjugation acts on the infinite adeles of a CM field by `star`. -/
+@[simp]
+theorem infiniteAdeleGaloisAction_complexConj_apply (a : InfiniteAdeleRing E) :
+    infiniteAdeleGaloisAction (maximalRealSubfield E) E (complexConj E) a = star a := by
+  simp [infiniteAdeleGaloisAction_apply, ← infiniteAdeleConj_def]
+
+/-- Complex conjugation acts on the infinite ideles of a CM field by `star`. -/
+@[simp]
+theorem units_map_infiniteAdeleGaloisAction_complexConj (a : (InfiniteAdeleRing E)ˣ) :
+    Units.map (infiniteAdeleGaloisAction (maximalRealSubfield E) E (complexConj E) : _ →* _) a =
+      star a := by
+  ext1
+  simp
+
+/-- The idele with infinite part `conj a` and finite part `1` is the complex conjugate of the
+idele with infinite part `a` and finite part `1`. -/
+@[simp]
+theorem ofInfiniteIdele_star (a : (InfiniteAdeleRing E)ˣ) :
+    IdeleGroup.ofInfiniteIdele (𝓞 E) E (star a) =
+      complexConj E • IdeleGroup.ofInfiniteIdele (𝓞 E) E a := by
+  rw [← units_map_infiniteAdeleGaloisAction_complexConj,
+    ofInfiniteIdele_map_infiniteAdeleGaloisAction]
 
 end TauCeti.GlobalNumberFields
