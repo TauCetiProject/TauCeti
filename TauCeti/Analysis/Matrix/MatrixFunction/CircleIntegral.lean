@@ -73,14 +73,12 @@ theorem matrixFunction_eq_circleIntegral (A : Matrix n n ℂ) {f : ℂ → ℂ} 
           (2 * π * I / j.factorial) • iteratedDeriv j f μ := by
     have hμ' : μ ∈ ball c R := hA (by simpa [s] using hμ)
     have hR : 0 < R := pos_of_mem_ball hμ'
-    refine ⟨ContinuousOn.circleIntegrable hR.le ?_, hf.circleIntegral_one_div_sub_pow_smul j hμ'⟩
-    refine ContinuousOn.smul (continuousOn_const.div
-      ((continuous_id.sub continuous_const).pow (j + 1)).continuousOn fun z hz ↦
-        pow_ne_zero (j + 1) (sub_ne_zero.2 ?_)) (hf.continuousOn.mono ?_)
-    · rintro rfl
-      exact (mem_sphere.1 hz).not_lt (mem_ball.1 hμ') |>.elim
-    · rw [closure_ball c hR.ne']
-      exact sphere_subset_closedBall
+    refine ⟨?_, hf.circleIntegral_one_div_sub_pow_smul j hμ'⟩
+    -- Mathlib's `CircleIntegrable.sub_zpow_smul`, at the exponent `-(j + 1)`.
+    have hfi := (hf.continuousOn.mono (closure_ball c hR.ne' ▸ sphere_subset_closedBall)
+      |>.circleIntegrable hR.le).sub_zpow_smul (w := μ) (-(j + 1 : ℕ))
+      fun h ↦ (mem_ball.1 hμ').ne (by simpa [abs_of_pos hR] using mem_sphere.1 h)
+    simpa only [_root_.zpow_neg, zpow_natCast, one_div] using hfi
   ext i k
   -- The matrix is nonempty, so it has an eigenvalue in the disc and the radius is positive.
   have : Nonempty n := ⟨i⟩
