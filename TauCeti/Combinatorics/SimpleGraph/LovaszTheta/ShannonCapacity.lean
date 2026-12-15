@@ -37,7 +37,7 @@ The index `k = 0` is excluded from the supremum: `G^⊠0` has one vertex, and th
 ## Main statements
 
 * `SimpleGraph.tendsto_shannonCapacity`: on a finite vertex type, `α(G^⊠k)^(1/k)` tends to
-  `Θ(G)` as `k → ∞` (Fekete's lemma, applied to the submultiplicative sequence `α(G^⊠k)⁻¹`).
+  `Θ(G)` as `k → ∞`.
 * `SimpleGraph.indepNum_le_shannonCapacity_le_lovaszTheta`: Lovász's bound
   `α(G) ≤ Θ(G) ≤ ϑ(G)` on a finite vertex type, with the two halves
   `SimpleGraph.indepNum_le_shannonCapacity` and `SimpleGraph.shannonCapacity_le_lovaszTheta`.
@@ -49,10 +49,10 @@ The index `k = 0` is excluded from the supremum: `G^⊠0` has one vertex, and th
 
 ## References
 
-* L. Lovász, *On the Shannon capacity of a graph*, IEEE Trans. Inform. Theory 25 (1979), 1-7.
+* L. Lovász, *On the Shannon capacity of a graph*, IEEE Trans. Inform. Theory 25 (1979).
 * D. E. Knuth, *The sandwich theorem*, Electron. J. Combin. 1 (1994), #A1.
 * C. E. Shannon, *The zero error capacity of a noisy channel*, IRE Trans. Inform. Theory 2
-  (1956), 8-19.
+  (1956).
 -/
 
 public section
@@ -111,9 +111,7 @@ private theorem tendsto_shannonCapacity_of_isEmpty [IsEmpty V] :
   exact tendsto_const_nhds.congr' (eventually_atTop.2
     ⟨1, fun k hk => (G.indepNum_strongPow_rpow_of_isEmpty (by omega)).symm⟩)
 
-/-- On a nonempty vertex type, `α(G^⊠k)⁻¹` is submultiplicative and positive, so by Fekete's
-lemma its `k`-th roots converge to a positive limit `L`, and `α(G^⊠k)^(1/k)` tends to
-`L⁻¹ = Θ(G)`. -/
+/-- On a finite nonempty vertex type, `α(G^⊠k)^(1/k)` tends to `Θ(G)` as `k → ∞`. -/
 private theorem tendsto_shannonCapacity_of_nonempty [Finite V] [Nonempty V] :
     Tendsto (fun k : ℕ => ((G.strongPow k).indepNum : ℝ) ^ ((1 : ℝ) / k)) atTop
       (𝓝 G.shannonCapacity) := by
