@@ -65,6 +65,10 @@ residues.
   `TauCeti.unop_modularFunctionActionZMod_frickeMeromorphicFunction`: `γ` sends `f_a` to `f_{aγ}`.
 * `TauCeti.frickeMeromorphicFunction_eq_iff`: `f_a = f_b` exactly when `a = ± b`, for nonzero
   `a`, `b`.
+* `TauCeti.forall_frickeFunction_vecMul_apply_eq_iff`: at a point `τ` with `j(τ) ≠ 0, 1728`,
+  `g ∈ GL(2, ℤ/Nℤ)` fixes every value `f_a(τ)`, `a ≠ 0`, exactly when `g = ± 1`; where
+  `j(τ) ∈ {0, 1728}` every Fricke value vanishes
+  (`TauCeti.frickeFunction_apply_eq_zero_of_E₄_mul_E₆_eq_zero`).
 * `TauCeti.forall_unop_modularFunctionActionZMod_frickeMeromorphicFunction_eq_iff`: `g` fixes
   every `f_a`, `a ≠ 0`, exactly when `g = ± 1`, with the level-two form
   `TauCeti.forall_unop_modularFunctionActionZMod_frickeMeromorphicFunction_eq_iff_level_two`.
@@ -203,6 +207,26 @@ theorem unop_modularFunctionActionZMod_frickeMeromorphicFunction (g : SL(2, ZMod
 
 /-! ### Separation and generation -/
 
+/-- At a point `τ` where neither `E₄` nor `E₆` vanishes, that is where `j(τ) ≠ 0, 1728`, the
+factor `E₄ E₆ / Δ` is nonzero, so the values of the Fricke functions at `τ` are proportional to the
+division values. -/
+theorem frickeFunction_apply_eq_iff {τ : ℍ} (h₄ : ModularForm.E₄ τ ≠ 0)
+    (h₆ : ModularForm.E₆ τ ≠ 0) (a b : Fin 2 → ZMod N) :
+    frickeFunction a τ = frickeFunction b τ ↔
+      EisensteinSeries.weightedG2 (Pi.single a 1) τ =
+        EisensteinSeries.weightedG2 (Pi.single b 1) τ := by
+  have hc : ModularForm.E₄ τ * ModularForm.E₆ τ / _root_.ModularForm.discriminant τ ≠ 0 :=
+    div_ne_zero (mul_ne_zero h₄ h₆) (_root_.ModularForm.discriminant_ne_zero τ)
+  have hπ : ((2 * π * Complex.I) ^ 2 : ℂ) ≠ 0 := by simp [Real.pi_ne_zero]
+  rw [frickeFunction_def, frickeFunction_def, div_left_inj₀ hπ, mul_right_inj' hc]
+
+/-- At a point `τ` where `E₄` or `E₆` vanishes, that is where `j(τ) = 0` or `j(τ) = 1728`, every
+Fricke function vanishes. -/
+theorem frickeFunction_apply_eq_zero_of_E₄_mul_E₆_eq_zero {τ : ℍ}
+    (h : ModularForm.E₄ τ * ModularForm.E₆ τ = 0) (a : Fin 2 → ZMod N) :
+    frickeFunction a τ = 0 := by
+  rw [frickeFunction_def, h, zero_div, zero_mul, zero_div]
+
 /-- At some point of the upper half-plane the factor `E₄ E₆ / Δ` does not vanish, so the values
 of the Fricke functions there are proportional to the division values. -/
 private theorem exists_frickeFunction_eq_iff :
@@ -212,11 +236,7 @@ private theorem exists_frickeFunction_eq_iff :
   obtain ⟨τ, h₄, h₆⟩ := (((EisensteinSeries.tendsto_E_atImInfty (k := 4)).eventually_ne
     one_ne_zero).and ((EisensteinSeries.tendsto_E_atImInfty (k := 6)).eventually_ne
     one_ne_zero)).exists
-  refine ⟨τ, fun a b ↦ ?_⟩
-  have hc : ModularForm.E₄ τ * ModularForm.E₆ τ / _root_.ModularForm.discriminant τ ≠ 0 :=
-    div_ne_zero (mul_ne_zero h₄ h₆) (_root_.ModularForm.discriminant_ne_zero τ)
-  have hπ : ((2 * π * Complex.I) ^ 2 : ℂ) ≠ 0 := by simp [Real.pi_ne_zero]
-  rw [frickeFunction_def, frickeFunction_def, div_left_inj₀ hπ, mul_right_inj' hc]
+  exact ⟨τ, frickeFunction_apply_eq_iff h₄ h₆⟩
 
 /-- Opposite residues give the same Fricke function. -/
 @[simp]
@@ -240,6 +260,20 @@ theorem frickeMeromorphicFunction_eq_iff {a b : Fin 2 → ZMod N} (ha : a ≠ 0)
     simp only [frickeMeromorphicFunction_ofQuotient_mk, OnePoint.coe_eq_coe] at h'
     exact (EisensteinSeries.weightedG2_single_apply_eq_iff ha hb τ).mp ((hτ a b).mp h')
   · rintro (rfl | rfl) <;> simp
+
+/-- **The common stabilizer of the Fricke values at a point.** At a point `τ` where neither `E₄`
+nor `E₆` vanishes, that is where `j(τ) ≠ 0, 1728`, an element `g ∈ GL(2, ℤ/Nℤ)` satisfies
+`f_{a g}(τ) = f_a(τ)` for every `a ≠ 0` exactly when `g = ± 1`. At a point where `E₄ E₆`
+vanishes all these values are `0`
+(`TauCeti.frickeFunction_apply_eq_zero_of_E₄_mul_E₆_eq_zero`), and every `g` satisfies the
+condition. -/
+theorem forall_frickeFunction_vecMul_apply_eq_iff {τ : ℍ} (h₄ : ModularForm.E₄ τ ≠ 0)
+    (h₆ : ModularForm.E₆ τ ≠ 0) (g : GL (Fin 2) (ZMod N)) :
+    (∀ a : Fin 2 → ZMod N, a ≠ 0 →
+      frickeFunction (a ᵥ* (g : Matrix (Fin 2) (Fin 2) (ZMod N))) τ = frickeFunction a τ) ↔
+      g = 1 ∨ g = -1 := by
+  simp only [frickeFunction_apply_eq_iff h₄ h₆]
+  exact Matrix.GeneralLinearGroup.forall_weightedG2_single_vecMul_apply_eq_iff g τ
 
 /-- **The common stabilizer of the Fricke functions is `±1`.** An element `g ∈ SL(2, ℤ/Nℤ)` fixes
 every Fricke function `f_a`, `a ≠ 0`, exactly when `g = ± 1`. -/
