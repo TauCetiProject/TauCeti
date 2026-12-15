@@ -53,7 +53,7 @@ Hurwitz move at the reversed index `i.rev` on the tuple `s`.
 
 ## References
 
-* J. Birman, *Braids, links and mapping class groups*.
+* Birman, *Braids, links and mapping class groups*.
 -/
 
 public section
@@ -90,7 +90,7 @@ theorem halfTwistHom_of_strandSucc (i : Fin (n - 1)) :
 
 /-- The half twist fixes the generators other than `x_i` and `x_(i+1)`. -/
 @[simp]
-theorem halfTwistHom_of_of_ne (i : Fin (n - 1)) {j : Fin n} (h₁ : j ≠ strand i)
+theorem halfTwistHom_of_ne (i : Fin (n - 1)) {j : Fin n} (h₁ : j ≠ strand i)
     (h₂ : j ≠ strandSucc i) : halfTwistHom i (FreeGroup.of j) = FreeGroup.of j := by
   have h₁' : (j : ℕ) ≠ i := fun h ↦ h₁ (Fin.ext (by rw [h, val_strand]))
   have h₂' : (j : ℕ) ≠ i + 1 := fun h ↦ h₂ (Fin.ext (by rw [h, val_strandSucc]))
@@ -144,7 +144,7 @@ theorem halfTwistEquiv_symm_of_strandSucc (i : Fin (n - 1)) :
 
 /-- The inverse half twist fixes the generators other than `x_i` and `x_(i+1)`. -/
 @[simp]
-theorem halfTwistEquiv_symm_of_of_ne (i : Fin (n - 1)) {j : Fin n} (h₁ : j ≠ strand i)
+theorem halfTwistEquiv_symm_of_ne (i : Fin (n - 1)) {j : Fin n} (h₁ : j ≠ strand i)
     (h₂ : j ≠ strandSucc i) : (halfTwistEquiv i).symm (FreeGroup.of j) = FreeGroup.of j := by
   simp [halfTwistEquiv, h₁, h₂]
 
