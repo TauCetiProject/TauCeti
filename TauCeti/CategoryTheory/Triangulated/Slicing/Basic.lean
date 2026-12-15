@@ -139,9 +139,12 @@ lemma isZero_of_n_eq_zero (F : HNFiltration P E) (hF : F.n = 0) : IsZero E := by
 lemma exists_n_eq_zero_iff : (∃ F : HNFiltration P E, F.n = 0) ↔ IsZero E :=
   ⟨fun ⟨F, hF⟩ ↦ F.isZero_of_n_eq_zero hF, fun hE ↦ ⟨ofIsZero hE, rfl⟩⟩
 
+-- Only `n` is generated: the rewrite rules for the other fields (`single_obj`, `single_mor`,
+-- `single_isoTop`, `single_factor`, `single_phase`) are stated at the indices of the filtration
+-- `single hA hA'`, which `@[simps]` would state at `Fin 2` and `Fin 1`
 /-- The Harder–Narasimhan filtration `0 → A` of a nonzero object `A` of `P φ`, with the single
 factor `A` of phase `φ`. -/
-@[simps]
+@[simps n]
 noncomputable def single {φ : ℝ} {A : C} (hA : P φ A) (hA' : ¬ IsZero A) : HNFiltration P A where
   n := 1
   obj := ![0, A]
@@ -160,9 +163,48 @@ noncomputable def single {φ : ℝ} {A : C} (hA : P φ A) (hA' : ¬ IsZero A) : 
   not_isZero_factor _ := hA'
   mem_factor _ := hA
 
+section single
+
+variable {φ : ℝ} (hA : P φ A) (hA' : ¬ IsZero A)
+
+/-- The steps of `single hA hA'` at its own indices: the step at
+`j : Fin ((single hA hA').n + 1)` is the entry of `![0, A]` at `j`, with `j` carried to `Fin 2`
+along `HNFiltration.single_n`. -/
+@[simp]
+lemma single_obj (j : Fin ((single hA hA').n + 1)) :
+    (single hA hA').obj j = ![0, A] (j.cast (congrArg (· + 1) (single_n hA hA'))) :=
+  -- the steps of `single hA hA'` are `![0, A]`, by definition, with `n := 1`
+  (rfl)
+
+/-- The map `E₀ → E₁` of `single hA hA'` at its own index is zero. -/
+@[simp]
+lemma single_mor (j : Fin (single hA hA').n) : (single hA hA').mor j = 0 :=
+  -- the maps of `single hA hA'` are zero, by definition, with `n := 1`
+  (rfl)
+
+/-- The isomorphism `E₁ ≅ A` of `single hA hA'` is the identity of `A`, with the top step of
+`single hA hA'` identified with `A` by `HNFiltration.single_obj`. -/
+@[simp]
+lemma single_isoTop : (single hA hA').isoTop = eqToIso (by simp) :=
+  -- the `eqToIso` is the identity and `(single hA hA').isoTop` is `Iso.refl A`, by definition of
+  -- `single`, whose top step `![0, A] (Fin.last 1)` is `A` with `n := 1`
+  (rfl)
+
+/-- The factor of `single hA hA'` at its own index is `A`. -/
+@[simp]
+lemma single_factor (j : Fin (single hA hA').n) : (single hA hA').factor j = A :=
+  (rfl)
+
+/-- The phase of `single hA hA'` at its own index is `φ`. -/
+@[simp]
+lemma single_phase (j : Fin (single hA hA').n) : (single hA hA').phase j = φ :=
+  (rfl)
+
 /-- The one-factor filtration of a nonzero object has a factor. -/
-instance {φ : ℝ} {A : C} (hA : P φ A) (hA' : ¬ IsZero A) : NeZero (single hA hA').n :=
+instance : NeZero (single hA hA').n :=
   ⟨by simp⟩
+
+end single
 
 /-- The step `E₁` of a Harder–Narasimhan filtration with a factor is isomorphic to the first
 factor `A₀`. -/
