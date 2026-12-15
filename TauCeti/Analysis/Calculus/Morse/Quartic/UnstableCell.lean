@@ -29,21 +29,21 @@ and the time separations with which they arrived. The arrival is measured by the
 
 The **compactified unstable cell** `TauCeti.quarticCompactifiedCell ι` is the closure of the graph
 of `y ↦ separationMatrix (ψ ∘ y)` over the open cell, in `(ι → ℝ) × (ι → ι → EReal)`. Its points
-are described by `TauCeti.mem_quarticCompactifiedCell_iff`: a pair `(y, D)` lies in it exactly
-when `y` lies in the closed cube, the restriction of `D` to the coordinates `{i // |y i| = 1}`
-that have arrived is an extended separation matrix (`TauCeti.IsSeparationMatrix`), and the other
-entries of `D` are the differences `ψ(yᵢ) - ψ(yⱼ)` of the extended arrival times
-(`TauCeti.quarticCellTimeEReal`, equal to `⊤` at `±1`). So:
+are described by `TauCeti.mem_quarticCompactifiedCell_iff`: when finitely many coordinates of `y`
+are at `±1`, a pair `(y, D)` lies in it exactly when `y` lies in the closed cube, the restriction
+of `D` to the coordinates `{i // |y i| = 1}` that have arrived is an extended separation matrix
+(`TauCeti.IsSeparationMatrix`), and the other entries of `D` are the differences `ψ(yᵢ) - ψ(yⱼ)`
+of the extended arrival times (`TauCeti.quarticCellTimeEReal`, equal to `⊤` at `±1`). So:
 
 * **Compactness.** The compactified cell is compact
   (`TauCeti.isCompact_quarticCompactifiedCell`) and projects onto the closed cube
   (`TauCeti.image_fst_quarticCompactifiedCell`).
 * **The open cell.** The graph map `TauCeti.quarticCellPoint` is an embedding of the open cell
   (`TauCeti.isEmbedding_quarticCellPoint`) onto the part of the compactified cell over the open
-  cube, which is open in it (`TauCeti.image_quarticCellPoint_eq_inter`), and dense in it
-  (`TauCeti.denseRange_quarticCellPoint`).
-* **The fibres.** Over a point `y` of the closed cube, the compactified cell is homeomorphic to the
-  extended separation matrices of the arrived coordinates
+  cube (`TauCeti.image_quarticCellPoint_eq_inter`), which is dense in it
+  (`TauCeti.denseRange_quarticCellPoint`) and, for finite `ι`, open in it.
+* **The fibres.** Over a point `y` of the closed cube with finitely many coordinates at `±1`, the
+  compactified cell is homeomorphic to the extended separation matrices of the arrived coordinates
   (`TauCeti.quarticCompactifiedCellFiberHomeomorph`). Let `r` be the critical point with
   `r i = y i` when `|y i| = 1` and `r i = 0` otherwise, so that `y` lies in the unstable cell of
   `r`. The arrived coordinates are the moving coordinates of the trajectories from the origin to
@@ -86,7 +86,7 @@ combinatorics is `TauCeti.Analysis.Calculus.Morse.Quartic.Faces`.
 * `TauCeti.isCompact_quarticCompactifiedCell`, `TauCeti.image_fst_quarticCompactifiedCell`,
   `TauCeti.isEmbedding_quarticCellPoint`, `TauCeti.image_quarticCellPoint_eq_inter`,
   `TauCeti.denseRange_quarticCellPoint`: the compactified cell is compact, lies over the closed cube
-  and contains the open cell as an open dense subset.
+  and contains the open cell as a dense subset, which is open for finite `ι`.
 * `TauCeti.tendsto_intervalBaseTimeCoordinate_sub_of_tendsto_quarticCellPoint`: convergence in the
   compactified cell implies convergence of the time separations of the arriving coordinates.
 * `TauCeti.existsUnique_mem_quarticCompactifiedCell`,
@@ -151,11 +151,6 @@ theorem quarticCellTime_mul_sqrt {c : ℝ} (hc : |c| = 1) {s : ℝ} (hs : 0 ≤ 
   rw [quarticCellTime_apply, mul_pow, hc₂, one_mul, Real.sq_sqrt h₀, sub_sub_cancel,
     Real.log_exp]
   ring
-
-private theorem abs_mul_sqrt_lt_one {c : ℝ} (hc : |c| = 1) (s : ℝ) :
-    |c * √(1 - Real.exp (-(2 * s)))| < 1 := by
-  rw [abs_mul, hc, one_mul, abs_of_nonneg (Real.sqrt_nonneg _), Real.sqrt_lt' one_pos]
-  linarith [Real.exp_pos (-(2 * s))]
 
 /-- The **extended arrival time**: the arrival time `ψ(x)` as an extended real on `(-1, 1)`, and
 `⊤` at `±1`, where the coordinate has arrived. It is continuous on `[-1, 1]`
@@ -376,7 +371,9 @@ private theorem quarticCellApprox_mem {y : ι → ℝ} (hy : y ∈ Icc (-1) 1)
   fun k _ ↦ by
     by_cases h : |y k| = 1
     · rw [quarticCellApprox, dite_eq_left h]
-      exact abs_lt.1 (abs_mul_sqrt_lt_one h _)
+      refine abs_lt.1 ?_
+      rw [abs_mul, h, one_mul, abs_of_nonneg (Real.sqrt_nonneg _), Real.sqrt_lt' one_pos]
+      linarith [Real.exp_pos (-(2 * s ⟨k, h⟩))]
     · rw [quarticCellApprox, dite_eq_right h]
       exact abs_lt.1 (lt_of_le_of_ne (abs_le.2 ⟨hy.1 k, hy.2 k⟩) h)
 
@@ -398,8 +395,9 @@ private theorem tendsto_quarticCellApprox {y : ι → ℝ} {s : ℕ → {i // |y
 
 /-- Every extended separation matrix of the coordinates of `y` at `±1` is the limit of the
 separation matrices of arrival times of points of the open cell converging to `y`. -/
-private theorem quarticCellExtend_mem_quarticCompactifiedCell [Finite ι] {y : ι → ℝ}
-    (hy : y ∈ Icc (-1) 1) {E : {i // |y i| = 1} → {i // |y i| = 1} → EReal}
+private theorem quarticCellExtend_mem_quarticCompactifiedCell {y : ι → ℝ}
+    [Finite {i // |y i| = 1}] (hy : y ∈ Icc (-1) 1)
+    {E : {i // |y i| = 1} → {i // |y i| = 1} → EReal}
     (hE : IsSeparationMatrix E) : (y, quarticCellExtend y E) ∈ quarticCompactifiedCell ι := by
   have := Fintype.ofFinite {i // |y i| = 1}
   obtain ⟨τ, hτ⟩ := hE.exists_tendsto
@@ -435,10 +433,12 @@ private theorem quarticCellExtend_mem_quarticCompactifiedCell [Finite ι] {y : �
     (.of_forall fun n ↦ mem_image_of_mem quarticCellPoint (quarticCellApprox_mem hy _))
 
 /-- **The points of the compactified unstable cell.** A pair `(y, D)` lies in the compactified
-cell exactly when `y` lies in the closed cube, the entries of `D` between the coordinates at `±1`
+cell, when finitely many coordinates of `y` are at `±1`, exactly when `y` lies in the closed
+cube, the entries of `D` between the coordinates at `±1`
 form an extended separation matrix, and the other entries are differences of extended arrival
 times. -/
-theorem mem_quarticCompactifiedCell_iff [Finite ι] {y : ι → ℝ} {D : ι → ι → EReal} :
+theorem mem_quarticCompactifiedCell_iff {y : ι → ℝ} [Finite {i // |y i| = 1}]
+    {D : ι → ι → EReal} :
     (y, D) ∈ quarticCompactifiedCell ι ↔
       y ∈ Icc (-1) 1 ∧
         (∀ i j, (|y i| ≠ 1 ∨ |y j| ≠ 1) →
@@ -454,16 +454,25 @@ theorem isCompact_quarticCompactifiedCell : IsCompact (quarticCompactifiedCell �
     ⟨mem_Icc_of_mem_quarticCompactifiedCell (y := x.1) (D := x.2) hx, trivial⟩
 
 /-- The compactified unstable cell lies over the closed cube, and over each of its points. -/
-theorem image_fst_quarticCompactifiedCell [Finite ι] :
+theorem image_fst_quarticCompactifiedCell :
     Prod.fst '' quarticCompactifiedCell ι = Icc (-1) 1 := by
-  refine Subset.antisymm ?_ fun y hy ↦ ?_
+  refine Subset.antisymm ?_ ?_
   · rintro _ ⟨x, hx, rfl⟩
     exact mem_Icc_of_mem_quarticCompactifiedCell (y := x.1) (D := x.2) hx
-  · exact ⟨_, quarticCellExtend_mem_quarticCompactifiedCell hy
-      (isSeparationMatrix_separationMatrix 0), rfl⟩
+  · -- The projection is closed, being the image of a compact set, and contains the open cube.
+    have hcl : IsClosed (Prod.fst '' quarticCompactifiedCell ι) :=
+      (isCompact_quarticCompactifiedCell.image continuous_fst).isClosed
+    have hIcc : Icc (-1 : ι → ℝ) 1 = closure (univ.pi fun _ ↦ Ioo (-1 : ℝ) 1) := by
+      rw [closure_pi_set, ← pi_univ_Icc]
+      simp_rw [closure_Ioo (by norm_num : (-1 : ℝ) ≠ 1)]
+      rfl
+    rw [hIcc]
+    refine closure_minimal (fun y hy ↦ ?_) hcl
+    exact ⟨_, quarticCellPoint_mem_quarticCompactifiedCell hy, rfl⟩
 
-/-- **The open cell is open in the compactified cell**: its points are the points of the
-compactified cell over the open cube. -/
+/-- **The open cell in the compactified cell**: its points are the points of the compactified cell
+over the open cube. For finite `ι` the open cube is open, so the open cell is open in the
+compactified cell. -/
 theorem image_quarticCellPoint_eq_inter :
     quarticCellPoint '' (univ.pi fun _ ↦ Ioo (-1 : ℝ) 1) =
       quarticCompactifiedCell ι ∩ Prod.fst ⁻¹' univ.pi fun _ ↦ Ioo (-1 : ℝ) 1 := by
@@ -525,7 +534,8 @@ theorem tendsto_intervalBaseTimeCoordinate_sub_of_tendsto_quarticCellPoint {α :
 /-- **The fibre of the compactified unstable cell over a point `y` of the cube** is homeomorphic
 to the extended separation matrices of the coordinates of `y` at `±1`, the compactified space of
 trajectories from the origin to the critical point that `y` flows backward to. -/
-def quarticCompactifiedCellFiberHomeomorph [Finite ι] {y : ι → ℝ} (hy : y ∈ Icc (-1) 1) :
+def quarticCompactifiedCellFiberHomeomorph {y : ι → ℝ} [Finite {i // |y i| = 1}]
+    (hy : y ∈ Icc (-1) 1) :
     {D : ι → ι → EReal // (y, D) ∈ quarticCompactifiedCell ι} ≃ₜ
       {E : {i // |y i| = 1} → {i // |y i| = 1} → EReal // IsSeparationMatrix E} where
   toFun D := ⟨fun i j ↦ D.val i j, isSeparationMatrix_of_mem_quarticCompactifiedCell D.property⟩
@@ -545,8 +555,9 @@ def quarticCompactifiedCellFiberHomeomorph [Finite ι] {y : ι → ℝ} (hy : y 
       exact continuous_const).subtype_mk _
 
 @[simp]
-theorem quarticCompactifiedCellFiberHomeomorph_apply_coe [Finite ι] {y : ι → ℝ}
-    (hy : y ∈ Icc (-1) 1) (D : {D : ι → ι → EReal // (y, D) ∈ quarticCompactifiedCell ι})
+theorem quarticCompactifiedCellFiberHomeomorph_apply_coe {y : ι → ℝ}
+    [Finite {i // |y i| = 1}] (hy : y ∈ Icc (-1) 1)
+    (D : {D : ι → ι → EReal // (y, D) ∈ quarticCompactifiedCell ι})
     (i j : {i // |y i| = 1}) :
     (quarticCompactifiedCellFiberHomeomorph hy D : _ → _ → EReal) i j = D.val i j :=
   (rfl)
@@ -554,8 +565,8 @@ theorem quarticCompactifiedCellFiberHomeomorph_apply_coe [Finite ι] {y : ι →
 /-- The point of the fibre given by an extended separation matrix `E` of the coordinates at `±1`
 has the entries of `E` between these coordinates. -/
 @[simp]
-theorem quarticCompactifiedCellFiberHomeomorph_symm_apply_coe_of_abs_eq_one [Finite ι]
-    {y : ι → ℝ} (hy : y ∈ Icc (-1) 1)
+theorem quarticCompactifiedCellFiberHomeomorph_symm_apply_coe_of_abs_eq_one
+    {y : ι → ℝ} [Finite {i // |y i| = 1}] (hy : y ∈ Icc (-1) 1)
     (E : {E : {i // |y i| = 1} → {i // |y i| = 1} → EReal // IsSeparationMatrix E}) {i j : ι}
     (hi : |y i| = 1) (hj : |y j| = 1) :
     ((quarticCompactifiedCellFiberHomeomorph hy).symm E : ι → ι → EReal) i j =
@@ -565,8 +576,8 @@ theorem quarticCompactifiedCellFiberHomeomorph_symm_apply_coe_of_abs_eq_one [Fin
 /-- The point of the fibre given by an extended separation matrix has, between coordinates not
 both at `±1`, the differences of extended arrival times. -/
 @[simp]
-theorem quarticCompactifiedCellFiberHomeomorph_symm_apply_coe_of_abs_ne_one [Finite ι]
-    {y : ι → ℝ} (hy : y ∈ Icc (-1) 1)
+theorem quarticCompactifiedCellFiberHomeomorph_symm_apply_coe_of_abs_ne_one
+    {y : ι → ℝ} [Finite {i // |y i| = 1}] (hy : y ∈ Icc (-1) 1)
     (E : {E : {i // |y i| = 1} → {i // |y i| = 1} → EReal // IsSeparationMatrix E}) {i j : ι}
     (h : |y i| ≠ 1 ∨ |y j| ≠ 1) :
     ((quarticCompactifiedCellFiberHomeomorph hy).symm E : ι → ι → EReal) i j =
@@ -575,8 +586,9 @@ theorem quarticCompactifiedCellFiberHomeomorph_symm_apply_coe_of_abs_ne_one [Fin
 
 /-- Over a point of the cube with at most one coordinate at `±1`, the compactified unstable cell
 has a single point. -/
-theorem existsUnique_mem_quarticCompactifiedCell [Finite ι] {y : ι → ℝ} (hy : y ∈ Icc (-1) 1)
+theorem existsUnique_mem_quarticCompactifiedCell {y : ι → ℝ} (hy : y ∈ Icc (-1) 1)
     (hs : Subsingleton {i // |y i| = 1}) : ∃! D, (y, D) ∈ quarticCompactifiedCell ι := by
+  have := hs
   obtain ⟨D, hD⟩ := (quarticCompactifiedCellFiberHomeomorph hy).symm
     ⟨separationMatrix 0, isSeparationMatrix_separationMatrix 0⟩
   refine ⟨D, hD, fun D' hD' ↦ congrArg Subtype.val
@@ -585,22 +597,29 @@ theorem existsUnique_mem_quarticCompactifiedCell [Finite ι] {y : ι → ℝ} (h
   exact (isSeparationMatrix_of_mem_quarticCompactifiedCell hD').eq_zero.trans
     (isSeparationMatrix_of_mem_quarticCompactifiedCell hD).eq_zero.symm
 
+private theorem finite_of_forall_abs_eq_one_iff {y : ι → ℝ} {i j : ι}
+    (hA : ∀ k, |y k| = 1 ↔ k = i ∨ k = j) : Finite {k // |y k| = 1} :=
+  Set.Finite.to_subtype (s := {k | |y k| = 1}) <|
+    (Set.toFinite {i, j}).subset fun k hk ↦ (hA k).1 hk
+
 /-- **Over a point of the cube with exactly two coordinates `i ≠ j` at `±1`**, such as a vertex of
 the square, the entry `D i j` is a homeomorphism from the fibre of the compactified unstable cell
 onto the closed interval `EReal = [-∞, ∞]`. -/
-def quarticCompactifiedCellFiberHomeomorphEReal [Finite ι] {y : ι → ℝ} (hy : y ∈ Icc (-1) 1)
+def quarticCompactifiedCellFiberHomeomorphEReal {y : ι → ℝ} (hy : y ∈ Icc (-1) 1)
     {i j : ι} (hij : i ≠ j) (hA : ∀ k, |y k| = 1 ↔ k = i ∨ k = j) :
     {D : ι → ι → EReal // (y, D) ∈ quarticCompactifiedCell ι} ≃ₜ EReal :=
+  have := finite_of_forall_abs_eq_one_iff hA
   (quarticCompactifiedCellFiberHomeomorph hy).trans <|
     isSeparationMatrixHomeomorphEReal (i := ⟨i, (hA i).2 (.inl rfl)⟩)
       (j := ⟨j, (hA j).2 (.inr rfl)⟩) (fun h ↦ hij (congrArg Subtype.val h)) fun k ↦
         ((hA k).1 k.property).imp Subtype.ext Subtype.ext
 
 @[simp]
-theorem quarticCompactifiedCellFiberHomeomorphEReal_apply [Finite ι] {y : ι → ℝ}
+theorem quarticCompactifiedCellFiberHomeomorphEReal_apply {y : ι → ℝ}
     (hy : y ∈ Icc (-1) 1) {i j : ι} (hij : i ≠ j) (hA : ∀ k, |y k| = 1 ↔ k = i ∨ k = j)
     (D : {D : ι → ι → EReal // (y, D) ∈ quarticCompactifiedCell ι}) :
     quarticCompactifiedCellFiberHomeomorphEReal hy hij hA D = D.val i j := by
+  have := finite_of_forall_abs_eq_one_iff hA
   rw [quarticCompactifiedCellFiberHomeomorphEReal, Homeomorph.trans_apply,
     isSeparationMatrixHomeomorphEReal_apply, quarticCompactifiedCellFiberHomeomorph_apply_coe]
 
