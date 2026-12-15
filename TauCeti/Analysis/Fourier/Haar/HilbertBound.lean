@@ -99,15 +99,28 @@ theorem integral_inv_smul_convolution_petermichlCorrelation {a b : ℝ}
   rw [integral_integral_swap (integrable_petermichl_scale_pair ha hf x)]
   simp_rw [integral_smul_const, intervalIntegral.integral_of_le hab]
 
+omit [CompleteSpace X] in
 /-- The integrated Petermichl kernel can be convolved at every point with a locally integrable
-Banach-valued input. -/
+normed-space-valued input. -/
 theorem convolutionExistsAt_integral_dilate_petermichlCorrelation {a b : ℝ}
     (ha : 0 < a) (hab : a ≤ b) {f : ℝ → X} (hf : LocallyIntegrable f) (x : ℝ) :
     ConvolutionExistsAt (fun y ↦ ∫ r in a..b, petermichlCorrelation (y / r) / r ^ 2)
       f x (lsmul ℝ ℝ) volume := by
-  have hi := (integrable_petermichl_scale_pair (b := b) ha hf x).integral_prod_right
-  simpa only [ConvolutionExistsAt, lsmul_apply, integral_smul_const,
-    intervalIntegral.integral_of_le hab] using hi
+  have hi :=
+    (integrable_petermichl_scale_pair (b := b) ha (fun y ↦ (hf y).norm) x).integral_prod_right
+  have hm : StronglyMeasurable (fun z : ℝ × ℝ ↦
+      petermichlCorrelation (z.2 / z.1) / z.1 ^ 2) :=
+    ((continuous_petermichlCorrelation.measurable.comp
+      (measurable_snd.div measurable_fst)).div (measurable_fst.pow_const 2)).stronglyMeasurable
+  have hn : ConvolutionExistsAt
+      (fun y ↦ ‖∫ r in a..b, petermichlCorrelation (y / r) / r ^ 2‖)
+      (fun y ↦ ‖f y‖) x (mul ℝ ℝ) volume := by
+    simpa only [ConvolutionExistsAt, mul_apply', lsmul_apply, integral_smul_const,
+      intervalIntegral.integral_of_le hab, norm_smul, Real.norm_eq_abs,
+      abs_of_nonneg (norm_nonneg _), smul_eq_mul, integral_mul_const, abs_mul] using hi.norm
+  apply hn.of_norm (lsmul ℝ ℝ) _ hf.aestronglyMeasurable
+  simpa only [intervalIntegral.integral_of_le hab] using
+    (hm.integral_prod_left' (μ := volume.restrict (Ioc a b))).aestronglyMeasurable
 
 omit [CompleteSpace X] in
 private theorem petermichl_annular_correction {a b : ℝ} (ha : 0 < a)
@@ -146,10 +159,12 @@ theorem integral_inv_smul_convolution_petermichlCorrelation_add_hilbert {a b : �
       if a ≤ |y| ∧ |y| < b then 1 / (8 * y) else 0) ⋆[lsmul ℝ ℝ] f) x := by
   rw [integral_inv_smul_convolution_petermichlCorrelation ha hab hf]
   obtain ⟨hi, hI⟩ := petermichl_annular_correction ha hf x
-  rw [← hI, convolution_def, convolution_def]
-  simp_rw [lsmul_apply, add_smul]
-  exact (integral_add
-    (convolutionExistsAt_integral_dilate_petermichlCorrelation ha hab hf x) hi).symm
+  rw [← hI]
+  have hc : ConvolutionExistsAt (fun y ↦ if a ≤ |y| ∧ |y| < b then 1 / (8 * y) else 0)
+      f x (lsmul ℝ ℝ) volume := by
+    simpa only [ConvolutionExistsAt, lsmul_apply] using hi
+  exact ((convolutionExistsAt_integral_dilate_petermichlCorrelation ha hab hf x).add_distrib
+    hc).symm
 
 end Real
 
@@ -157,17 +172,39 @@ variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X] [CompleteSpace X
   {p : ℝ≥0∞}
 
 /-- On the full inverse Fourier core in finite-exponent `Lᵖ`, the continuous Petermichl
-averages converge almost everywhere to `-π/8` times the Hilbert multiplier, with independent
+averages converge at every point to `-π/8` times the Hilbert multiplier, with independent
 scale cutoffs. No UMD assumption is needed for this identification. -/
-theorem ae_tendsto_integral_inv_smul_convolution_petermichlCorrelation_fourierInv
+theorem tendsto_integral_inv_smul_convolution_petermichlCorrelation_fourierInv
     (hp : 1 ≤ p) (hp_top : p ≠ ∞) {a : ℝ → X} (ha : Integrable a)
-    (hap : MemLp (𝓕⁻ a) p volume) :
-    ∀ᵐ x, Tendsto (fun q : ℝ × ℝ ↦ ∫ r in q.1..q.2, r⁻¹ •
+    (hap : MemLp (𝓕⁻ a) p volume) (x : ℝ) :
+    Tendsto (fun q : ℝ × ℝ ↦ ∫ r in q.1..q.2, r⁻¹ •
       ((fun y ↦ r⁻¹ * petermichlCorrelation (r⁻¹ * y)) ⋆[lsmul ℝ ℝ] 𝓕⁻ a) x)
       (𝓝[>] 0 ×ˢ atTop) (𝓝 (-(Real.pi / 8) •
         𝓕⁻ (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • a ξ) x)) := by
-  filter_upwards [ae_tendsto_convolution_integral_dilate_petermichlCorrelation_add hp hp_top hap]
-    with x hx
+  have hv : Tendsto (fun r ↦ ⨍ y in Metric.ball x r, ‖𝓕⁻ a y - 𝓕⁻ a x‖)
+      (𝓝[>] 0) (𝓝 0) := by
+    apply Metric.tendsto_nhds.mpr
+    intro ε hε
+    obtain ⟨δ, hδ, hcont⟩ := Metric.continuousAt_iff.mp
+      ha.continuous_fourierInv.continuousAt (ε / 2) (half_pos hε)
+    filter_upwards [Ioo_mem_nhdsGT hδ] with r hr
+    rw [dist_zero_right, setAverage_eq, norm_smul]
+    have hb := norm_setIntegral_le_of_norm_le_const (μ := volume)
+      (s := Metric.ball x r) (f := fun y ↦ ‖𝓕⁻ a y - 𝓕⁻ a x‖) (C := ε / 2) (by finiteness)
+      (fun y hy ↦ by simpa only [norm_norm, dist_eq_norm]
+        using (hcont ((Metric.mem_ball.mp hy).trans hr.2)).le)
+    calc
+      _ ≤ ‖(volume.real (Metric.ball x r))⁻¹‖ *
+          ((ε / 2) * volume.real (Metric.ball x r)) := mul_le_mul_of_nonneg_left hb (norm_nonneg _)
+      _ = ε / 2 := by
+        have hμ : volume.real (Metric.ball x r) ≠ 0 := by
+          have hr' : 0 < 2 * r := mul_pos (by norm_num) hr.1
+          rw [measureReal_def, Real.volume_ball, ENNReal.toReal_ofReal hr'.le]
+          exact hr'.ne'
+        rw [norm_inv, Real.norm_of_nonneg (by positivity)]
+        field_simp
+      _ < ε := half_lt_self hε
+  have hx := tendsto_convolution_integral_dilate_petermichlCorrelation_add hp hp_top hap hv
   have hH := ((tendstoUniformly_integral_hilbertKernel_fourierInv ha).tendsto_at x).const_smul
     (Real.pi / 8)
   have ht := hx.sub hH
@@ -181,6 +218,7 @@ theorem ae_tendsto_integral_inv_smul_convolution_petermichlCorrelation_fourierIn
 
 variable [Fact (1 ≤ p)]
 
+open MeasureTheory.Integrable in
 private theorem eLpNorm_hilbert_fourierInv_le_of_petermichl_dyadic_sum_le
     (hp : p ≠ ∞) {C : ℝ≥0}
     (hC : ∀ (f : Lp X p (volume : Measure ℝ)) (m n : ℤ) (r : ℝ), r ∈ Ico 1 2 →
@@ -202,35 +240,22 @@ private theorem eLpNorm_hilbert_fourierInv_le_of_petermichl_dyadic_sum_le
     dsimp [u]
     have hn : (1 : ℝ) ≤ n + 1 := by nlinarith [Nat.cast_nonneg (α := ℝ) n]
     exact (inv_le_one_of_one_le₀ hn).trans hn
-  let F : ℕ → Lp X p (volume : Measure ℝ) := fun n ↦ ∫ r in (u n).1..(u n).2,
-    r⁻¹ • Lp.addConvolutionL volume p
-      ((integrable_petermichlCorrelation.inv_pow_finrank_smul_comp_inv_smul r).toL1 _)
-        (hap.toLp (𝓕⁻ a))
-  have hbound (n : ℕ) : ‖F n‖ ≤ Real.log 2 * C * ‖hap.toLp (𝓕⁻ a)‖ := by
-    simpa only [mul_assoc] using
-      integrable_petermichlCorrelation.norm_integral_inv_smul_addConvolutionL_le_of_dyadic_sum_le
-        hp (hpos n) (hle n) (hap.toLp (𝓕⁻ a)) (hC (hap.toLp (𝓕⁻ a)))
-  have heq : ∀ᵐ x, ∀ n : ℕ, F n x = ∫ r in (u n).1..(u n).2, r⁻¹ •
-      ((fun y ↦ r⁻¹ * petermichlCorrelation (r⁻¹ * y)) ⋆[lsmul ℝ ℝ] 𝓕⁻ a) x := by
-    apply ae_all_iff.2
-    intro n
-    simpa only [F, Module.finrank_self, pow_one, smul_eq_mul, Filter.EventuallyEq] using
-      (integrable_petermichlCorrelation.ae_integrableOn_and_coeFn_integral_inv_smul_addConvolutionL
-        (𝕜 := ℝ) hp (hpos n) (hle n) hap).2
+  have havg (n : ℕ) :=
+    memLp_and_eLpNorm_integral_inv_smul_convolution_le_of_dyadic_sum_le
+      integrable_petermichlCorrelation hp (hpos n) (hle n) hap (hC (hap.toLp (𝓕⁻ a)))
+  simp only [Module.finrank_self, pow_one, smul_eq_mul] at havg
   have hi : Integrable (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • a ξ) :=
     ha.smul_of_top_right (memLp_rieszSymbol (1 : ℝ) volume)
-  refine Lp.eLpNorm_le_of_ae_tendsto (u := atTop) ?_ (fun n ↦ Lp.aestronglyMeasurable (F n))
+  refine Lp.eLpNorm_le_of_ae_tendsto (u := atTop) ?_
+    (fun n ↦ (havg n).1.aestronglyMeasurable)
     (hi.continuous_fourierInv.const_smul _).aestronglyMeasurable ?_
   · apply Eventually.of_forall
     intro n
-    rw [← Lp.eNorm_def, ← ofReal_norm]
-    have hb := ENNReal.ofReal_le_ofReal (hbound n)
-    simpa only [ENNReal.ofReal_mul (by positivity : 0 ≤ Real.log 2 * (C : ℝ)),
-      ofReal_norm, Lp.eNorm_toLp] using hb
-  · filter_upwards [heq,
-      ae_tendsto_integral_inv_smul_convolution_petermichlCorrelation_fourierInv Fact.out hp ha hap]
-      with x hx hlim
-    exact (hlim.comp hu).congr (fun n ↦ (hx n).symm)
+    simpa only [← mul_assoc, ENNReal.ofReal_mul
+      (by positivity : 0 ≤ Real.log 2 * (C : ℝ)), ofReal_norm, Lp.eNorm_toLp] using (havg n).2
+  · exact .of_forall fun x ↦
+      (tendsto_integral_inv_smul_convolution_petermichlCorrelation_fourierInv
+        Fact.out hp ha hap x).comp hu
 
 /-- A uniform consecutive dyadic Petermichl convolution bound gives a full-core Hilbert
 multiplier bound with the exact averaging factor `8 * log 2 / π`. This holds for every
