@@ -5,28 +5,29 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.LargeDeviations.Chernoff
+public import TauCeti.Probability.LargeDeviations.LegendreRate
 import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLogExp
 import TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.Basic
 import TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.LargestTerm
-import TauCeti.Data.EReal.Operations
+import TauCeti.Probability.LargeDeviations.Chernoff
 
 /-!
 # The upper bound in Cramér's theorem on the real line
 
 Let `ν` be a probability law on `ℝ`, with no moment assumption, and let `M_n` be the mean of
-`n + 1` independent observations from `ν`, with law `ν.sampleMeanLaw n`. Write
-`I = legendreRate ν.logMGF` for the Cramér rate. This file proves the upper half of Cramér's
+`n + 1` independent observations from `ν`, with law `ν.sampleMeanLaw n`. For an arbitrary, possibly
+nonmeasurable, set `F`, the value `ν.sampleMeanLaw n F` is the outer probability that `M_n ∈ F`.
+Write `I = legendreRate ν.logMGF` for the Cramér rate. This file proves the upper half of Cramér's
 theorem: every set `F`, in particular every closed one, satisfies
-`limsup (n + 1)⁻¹ log P(M_n ∈ F) ≤ -inf_F I`,
+`limsup (n + 1)⁻¹ log (ν.sampleMeanLaw n F) ≤ -inf_F I`,
 in the form of the closed-set bound of `TauCeti.Probability.HasLDP` at the inverse speed
-`(n + 1)⁻¹`. It comes from a bound valid for every `n`: if `I > c` on `F`, then
-`P(M_n ∈ F) ≤ 2 exp (-(n + 1) c)`.
+`(n + 1)⁻¹`. It comes from a bound valid for every `n`: if `I ≥ c` on `F`, then
+`ν.sampleMeanLaw n F ≤ 2 exp (-(n + 1) c)`.
 
 ## Main results
 
-* `MeasureTheory.Measure.sampleMeanLaw_le_two_mul_ofReal_exp`: if the Cramér rate exceeds `c` on
-  a set `F`, then `P(M_n ∈ F) ≤ 2 exp (-(n + 1) c)` for every `n`.
+* `MeasureTheory.Measure.sampleMeanLaw_le_two_mul_ofReal_exp`: if the Cramér rate is at least `c`
+  on a set `F`, then `ν.sampleMeanLaw n F ≤ 2 exp (-(n + 1) c)` for every `n`.
 * `MeasureTheory.Measure.limsup_coe_mul_log_sampleMeanLaw_le`: the upper bound of Cramér's
   theorem, for every set and so in particular for closed sets.
 
@@ -38,7 +39,8 @@ undefined. Instead, for `c > 0`, each point `x` with `I x > c` has a slope `t` w
 with a slope `t ≤ 0` an open set `V`, so `F ⊆ U ∪ V`. By inner regularity, the probability of `U`
 is the supremum of those of its compact subsets; a nonempty one lies above its least point, which
 is in `U`, so Chernoff's bound beyond that point gives probability at most `exp (-(n + 1) c)`.
-Symmetrically for `V`, using greatest points.
+Symmetrically for `V`, using greatest points. If the rate is only at least `c` on `F`, this bound
+holds at every level below `c`, and so at `c` by continuity.
 
 ## References
 
@@ -73,13 +75,15 @@ private theorem isOpen_slopeSet (S : Set ℝ) : IsOpen (slopeSet ν c S) := by
     (by fun_prop)
 
 /-- Chernoff's bound beyond a point of `slopeSet`: if `q ∈ slopeSet ν c S` and every point of `A`
-lies beyond `q` for all slopes in `S`, then `P(M_n ∈ A) ≤ exp (-(n + 1) c)`. -/
+lies beyond `q` for all slopes in `S`, then the outer probability `ν.sampleMeanLaw n A` that
+`M_n ∈ A` is at most `exp (-(n + 1) c)`. -/
 private theorem sampleMeanLaw_le_of_mem_slopeSet {S : Set ℝ} {q : ℝ} (hq : q ∈ slopeSet ν c S)
     {A : Set ℝ} (hA : ∀ t ∈ S, ∀ y ∈ A, t * q ≤ t * y) (n : ℕ) :
     ν.sampleMeanLaw n A ≤ ENNReal.ofReal (Real.exp (-((n + 1 : ℕ) * c))) := by
   obtain ⟨t, ht, r, hr, hc⟩ := hq
   rw [← EReal.exp_coe, ← ENNReal.log_le_log_iff, EReal.log_exp]
-  refine (log_sampleMeanLaw_le_of_logMGF_le ν hr (hA t ht) n).trans (EReal.coe_le_coe_iff.2 ?_)
+  refine (log_sampleMeanLaw_le_of_logMGF_le ν hr (a := t * q)
+    (fun y hy ↦ by rw [Real.inner_apply]; exact hA t ht y hy) n).trans (EReal.coe_le_coe_iff.2 ?_)
   have hn : (0 : ℝ) ≤ (n + 1 : ℕ) := by positivity
   nlinarith [mul_nonpos_of_nonneg_of_nonpos hn (by linarith : r - t * q + c ≤ 0)]
 
@@ -92,7 +96,7 @@ private theorem mem_slopeSet_union (hc : 0 ≤ c) {x : ℝ}
   obtain ⟨t, ht⟩ : ∃ t, (c : EReal) < (⟪t, x⟫ : EReal) - ν.logMGF t := by
     by_contra! h
     exact hx.not_ge (coe_legendreRate_le_iff.2 ⟨EReal.coe_nonneg.2 hc, h⟩)
-  rw [RCLike.inner_apply, conj_trivial, lt_iff_lt_of_le_iff_le EReal.coe_sub_le_comm,
+  rw [Real.inner_apply, lt_iff_lt_of_le_iff_le EReal.coe_sub_le_comm,
     ← EReal.coe_sub] at ht
   obtain ⟨r, hr, hrx⟩ := EReal.exists_between_coe_real ht
   have hmem (S : Set ℝ) (htS : t ∈ S) : x ∈ slopeSet ν c S :=
@@ -116,11 +120,8 @@ private theorem sampleMeanLaw_slopeSet_le {S : Set ℝ}
   obtain ⟨q, hq, hqK⟩ := hS K hK hne
   exact sampleMeanLaw_le_of_mem_slopeSet (hKS hq) hqK n
 
-/-- **Cramér's bound for every `n`.** If the Cramér rate `legendreRate ν.logMGF` exceeds `c` at
-every point of a set `F`, then for every `n` the mean `M_n` of `n + 1` independent observations
-from `ν` satisfies `P(M_n ∈ F) ≤ 2 exp (-(n + 1) c)`. No moment assumption on `ν`, and no
-topological assumption on `F`, is needed. -/
-theorem sampleMeanLaw_le_two_mul_ofReal_exp {F : Set ℝ}
+/-- Cramér's bound for every `n` when the rate exceeds `c` at every point of `F`. -/
+private theorem sampleMeanLaw_le_two_mul_ofReal_exp_of_lt {F : Set ℝ}
     (hFc : ∀ x ∈ F, (c : EReal) < legendreRate ν.logMGF x) (n : ℕ) :
     ν.sampleMeanLaw n F ≤ 2 * ENNReal.ofReal (Real.exp (-((n + 1 : ℕ) * c))) := by
   rcases le_or_gt c 0 with hc | hc
@@ -146,10 +147,29 @@ theorem sampleMeanLaw_le_two_mul_ofReal_exp {F : Set ℝ}
           ⟨q, hq, fun _ ht _ hy ↦ mul_le_mul_of_nonpos_left (hqK hy) ht⟩) n)
     _ = 2 * e := (two_mul e).symm
 
+/-- **Cramér's bound for every `n`.** If the Cramér rate `legendreRate ν.logMGF` is at least `c`
+at every point of a set `F`, not necessarily measurable, then for every `n` the outer probability
+`ν.sampleMeanLaw n F` that the mean `M_n` of `n + 1` independent observations from `ν` lies in `F`
+is at most `2 exp (-(n + 1) c)`. No moment assumption on `ν`, and no topological assumption on
+`F`, is needed. -/
+theorem sampleMeanLaw_le_two_mul_ofReal_exp {F : Set ℝ}
+    (hFc : ∀ x ∈ F, (c : EReal) ≤ legendreRate ν.logMGF x) (n : ℕ) :
+    ν.sampleMeanLaw n F ≤ 2 * ENNReal.ofReal (Real.exp (-((n + 1 : ℕ) * c))) := by
+  -- The bound holds at every level `c' < c`, and its right side is continuous in the level.
+  have hcont : Continuous fun c' : ℝ ↦ 2 * ENNReal.ofReal (Real.exp (-((n + 1 : ℕ) * c'))) :=
+    (ENNReal.continuous_const_mul ENNReal.ofNat_ne_top).comp
+      (ENNReal.continuous_ofReal.comp (by fun_prop))
+  refine ge_of_tendsto (((hcont.tendsto c).mono_left nhdsWithin_le_nhds :
+    Tendsto _ (𝓝[<] c) _)) (eventually_nhdsWithin_of_forall fun c' (hc' : c' < c) ↦ ?_)
+  exact sampleMeanLaw_le_two_mul_ofReal_exp_of_lt
+    (fun x hx ↦ (EReal.coe_lt_coe_iff.2 hc').trans_le (hFc x hx)) n
+
 /-- **The upper bound of Cramér's theorem on `ℝ`.** For every probability law `ν` on `ℝ`, with no
-moment assumption, and every set `F`, the mean `M_n` of `n + 1` independent observations from `ν`
-satisfies `limsup (n + 1)⁻¹ log P(M_n ∈ F) ≤ -inf_F legendreRate ν.logMGF`. For closed `F` this is
-the closed-set bound of a large deviation principle at the inverse speed `(n + 1)⁻¹`. -/
+moment assumption, and every set `F`, not necessarily measurable, the outer probabilities
+`ν.sampleMeanLaw n F` that the mean `M_n` of `n + 1` independent observations from `ν` lies in `F`
+satisfy `limsup (n + 1)⁻¹ log (ν.sampleMeanLaw n F) ≤ -inf_F legendreRate ν.logMGF`. For closed
+`F` this is the closed-set bound of a large deviation principle at the inverse speed `(n + 1)⁻¹`.
+-/
 theorem limsup_coe_mul_log_sampleMeanLaw_le (ν : Measure ℝ) [IsProbabilityMeasure ν]
     (F : Set ℝ) :
     limsup (fun n : ℕ ↦ ((((n + 1 : ℕ) : ℝ≥0)⁻¹ : ℝ≥0) : ℝ) * ENNReal.log (ν.sampleMeanLaw n F))
@@ -167,7 +187,7 @@ theorem limsup_coe_mul_log_sampleMeanLaw_le (ν : Measure ℝ) [IsProbabilityMea
       ≤ limsup (fun n : ℕ ↦ ((((n + 1 : ℕ) : ℝ≥0)⁻¹ : ℝ≥0) : ℝ) *
           ENNReal.log (2 * ENNReal.ofReal (Real.exp (-((n + 1 : ℕ) * -z))))) atTop :=
         TauCeti.ENNReal.limsup_coe_mul_log_mono
-          (.of_forall (sampleMeanLaw_le_two_mul_ofReal_exp hFc))
+          (.of_forall (sampleMeanLaw_le_two_mul_ofReal_exp fun x hx ↦ (hFc x hx).le))
     _ = limsup (fun n : ℕ ↦ ((((n + 1 : ℕ) : ℝ≥0)⁻¹ : ℝ≥0) : ℝ) *
           ENNReal.log (ENNReal.ofReal (Real.exp (-((n + 1 : ℕ) * -z))))) atTop :=
         TauCeti.ENNReal.limsup_coe_mul_log_const_mul hε two_ne_zero ENNReal.ofNat_ne_top _
