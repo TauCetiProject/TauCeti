@@ -14,10 +14,13 @@ public import TauCeti.CategoryTheory.Triangulated.TStructure.Homology.Basic
 We equip `t.homologyZero` with Mathlib's tautological shift sequence. Thus
 `t.homologyZero.shift n` is the heart-valued cohomology in degree `n`, computed on `X`
 as zeroth cohomology of `X⟦n⟧`. The generic `Functor.shiftIso` supplies the coherent shift
-isomorphisms, and `Functor.homologySequenceδ` and `Functor.homologySequence_exact₁`,
+isomorphisms. When `C` also satisfies the octahedral axiom (`[IsTriangulated C]`), the heart is
+abelian and `t.homologyZero` is homological (`TStructure.isHomological_homologyZero`); then
+`Functor.homologySequenceδ` and `Functor.homologySequence_exact₁`,
 `Functor.homologySequence_exact₂`, `Functor.homologySequence_exact₃` supply the connecting maps
 and long exact sequence, without a second implementation.
 
+The vanishing and detection results proved here hold for any pretriangulated `C`.
 Cohomology vanishes outside the t-bounds of an object. Conversely, for an object bounded above,
 vanishing in degrees above `n` characterizes the aisle `t.le n`; the dual statement holds for
 objects bounded below. In particular, cohomology detects zero objects among bounded objects.
