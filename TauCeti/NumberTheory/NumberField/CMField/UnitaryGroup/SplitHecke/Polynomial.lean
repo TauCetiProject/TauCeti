@@ -8,6 +8,7 @@ module
 public import Mathlib.Order.Filter.Cofinite
 public import TauCeti.NumberTheory.HeckeRing.GLn.HeckePolynomial.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitHecke.Basic
+import TauCeti.NumberTheory.NumberField.CMField.FinitePlace
 
 /-!
 # Split-place Hecke polynomials and eigenforms for the finite adelic unitary group
@@ -70,6 +71,8 @@ is fixed by the elements of `K₀` trivial on `S`, and `v` has Hecke polynomial 
   `Representation.IsSphericalOff.hasSplitHeckePolynomialAt`,
   `Representation.IsSphericalOff.mono`: characteristic API and monotonicity in `S` for
   `IsSphericalOff`.
+* `Representation.IsSphericalOff.isSplitHeckeEigenform`: a vector spherical off a finite set is a
+  split Hecke eigenform.
 
 ## Attribution
 
@@ -314,6 +317,18 @@ theorem IsSphericalOff.mono (hS : S ⊆ S') (hP : ρ.IsSphericalOff S v P) :
       hg.right⟩,
     fun _ hw hw' hwc' ↦ hP.hasSplitHeckePolynomialAt hw (fun h ↦ hw' (hS h))
       (fun h ↦ hwc' (hS h))⟩
+
+/-- A vector spherical off a finite set `S` with Hecke polynomials `P` is a split Hecke eigenform
+for `P`. -/
+theorem IsSphericalOff.isSplitHeckeEigenform (hS : S.Finite) (hv : ρ.IsSphericalOff S v P) :
+    ρ.IsSplitHeckeEigenform v P := by
+  refine isSplitHeckeEigenform_iff.mpr ⟨hv.ne_zero, ?_⟩
+  filter_upwards [hS.union_preimage_conjPlace.compl_mem_cofinite,
+    (TauCeti.NumberField.IsCMField.finite_prime_absNorm_and_conjPlace_eq E).compl_mem_cofinite]
+    with w hw hsplit hq
+  have hs : w.conjPlace ≠ w := fun heq ↦
+    hsplit ⟨by rwa [Ideal.absNorm_apply, Submodule.cardQuot_apply], heq⟩
+  exact ⟨hs, hv.hasSplitHeckePolynomialAt hs (fun h ↦ hw (.inl h)) fun h ↦ hw (.inr h)⟩
 
 end IsSphericalOff
 
