@@ -40,7 +40,7 @@ instantiate this structure to obtain their skewness theorems.
 ## References
 
 * R. D. Schafer, *An Introduction to Nonassociative Algebras*, Ch. III, §8, pp. 79–80
-  (Lemma 3.4: derivations of a composition algebra are skew for the norm form).
+  (derivations of a composition algebra are skew for the norm form).
   The generic `DegreeTwoAlgebraData` here assumes the degree-two equation, the polar
   identity, separation and faithfulness explicitly — multiplicativity and nondegeneracy
   of the norm are unnecessary. The separation and faithfulness axioms are
