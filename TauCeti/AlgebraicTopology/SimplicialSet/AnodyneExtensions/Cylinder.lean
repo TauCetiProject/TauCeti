@@ -189,4 +189,42 @@ theorem exists_lift_cylinder_ι₁_of_mono {A B X Y : SSet.{u}} (i : A ⟶ B) [M
       (by simpa only [cylinderEnd_one] using hg)
       hL (by simpa only [cylinderEnd_one] using hgL)
 
+/-- A deformation from the identity to a retraction fixing the subobject
+makes the inclusion right anodyne. -/
+theorem rightAnodyneExtensions_of_deformationRetract {A B : SSet.{u}} (i : A ⟶ B) [Mono i]
+    (r : B ⟶ A) (hr : i ≫ r = 𝟙 A) (H : B ⊗ Δ[1] ⟶ B)
+    (hid : ι₀ ≫ H = 𝟙 B) (hret : ι₁ ≫ H = r ≫ i) (hi : i ▷ Δ[1] ≫ H = fst _ _ ≫ i) :
+    rightAnodyneExtensions i := by
+  rw [rightAnodyneExtensions_eq_llp]
+  intro X Y q hq
+  have : RightFibration q := ⟨hq⟩
+  refine ⟨fun {a b} sq ↦ ?_⟩
+  obtain ⟨L, _, hL, hqL⟩ :=
+    exists_lift_cylinder_ι₁_of_mono i q (H ≫ b) (r ≫ a) (fst _ _ ≫ a)
+      (by rw [Category.assoc, sq.w, reassoc_of% hret])
+      (by rw [Category.assoc, sq.w, reassoc_of% hi])
+      (by rw [← Category.assoc, hr, Category.id_comp, ι₁_fst_assoc])
+  exact ⟨⟨{ l := ι₀ ≫ L
+            fac_left := by rw [← ι₀_comp_assoc, hL, ι₀_fst_assoc]
+            fac_right := by rw [Category.assoc, hqL, reassoc_of% hid, Category.id_comp] }⟩⟩
+
+/-- A deformation from a retraction to the identity fixing the subobject
+makes the inclusion left anodyne. -/
+theorem leftAnodyneExtensions_of_deformationRetract {A B : SSet.{u}} (i : A ⟶ B) [Mono i]
+    (r : B ⟶ A) (hr : i ≫ r = 𝟙 A) (H : B ⊗ Δ[1] ⟶ B)
+    (hid : ι₁ ≫ H = 𝟙 B) (hret : ι₀ ≫ H = r ≫ i) (hi : i ▷ Δ[1] ≫ H = fst _ _ ≫ i) :
+    leftAnodyneExtensions i := by
+  rw [leftAnodyneExtensions_eq_llp]
+  intro X Y q hq
+  have : LeftFibration q := ⟨hq⟩
+  refine ⟨fun {a b} sq ↦ ?_⟩
+  obtain ⟨L, _, hL, hqL⟩ :=
+    exists_lift_cylinder_ι₀_of_mono i q (H ≫ b) (r ≫ a) (fst _ _ ≫ a)
+      (by rw [Category.assoc, sq.w, reassoc_of% hret])
+      (by rw [Category.assoc, sq.w, reassoc_of% hi])
+      (by rw [← Category.assoc, hr, Category.id_comp, ι₀_fst_assoc])
+  exact ⟨⟨{ l := ι₁ ≫ L
+            fac_left := by rw [← ι₁_comp_assoc, hL, ι₁_fst_assoc]
+            fac_right := by rw [Category.assoc, hqL, reassoc_of% hid, Category.id_comp] }⟩⟩
+
 end SSet

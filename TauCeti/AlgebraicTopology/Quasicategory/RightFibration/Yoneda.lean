@@ -75,28 +75,15 @@ theorem rlp_evalAt_of_rightAnodyneExtensions (p : E ⟶ S) [RightFibration p] (f
 right anodyne. -/
 theorem rightAnodyneExtensions_const_sliceModelVertex (s : S _⦋0⦌) :
     rightAnodyneExtensions (const (sliceModelVertex s) : Δ[0] ⟶ (sliceModel S s : SSet)) := by
-  rw [rightAnodyneExtensions_eq_llp]
-  intro X Y q hq
-  have : RightFibration q := ⟨hq⟩
-  refine ⟨fun {a b} sq ↦ ?_⟩
   let i : Δ[0] ⟶ (sliceModel S s : SSet) := const (sliceModelVertex s)
   let r := stdSimplex.isTerminalObj₀.from (sliceModel S s : SSet)
   have hi : i ▷ Δ[1] ≫ sliceModelContraction s = fst _ _ ≫ i := by
     have e : i ▷ Δ[1] = lift (const (sliceModelVertex s)) (snd Δ[0] Δ[1]) := by
       ext : 1 <;> simp [i]
     rw [e, lift_const_sliceModelVertex_sliceModelContraction, comp_const]
-  obtain ⟨H, _, hiH, hH⟩ :=
-    exists_lift_cylinder_ι₁_of_mono i q (sliceModelContraction s ≫ b) (r ≫ a) (fst _ _ ≫ a)
-      (by rw [Category.assoc, sq.w, ι₁_sliceModelContraction_assoc, ← Category.assoc, comp_const])
-      (by rw [Category.assoc, sq.w, reassoc_of% hi])
-      (by rw [← Category.assoc, stdSimplex.isTerminalObj₀.hom_ext (i ≫ r) (𝟙 _),
-        Category.id_comp, ι₁_fst_assoc])
-  exact ⟨⟨{ l := ι₀ ≫ H
-            fac_left := by
-              -- The left map of the lifting square is the vertex inclusion named i above.
-              change i ≫ ι₀ ≫ H = _
-              rw [← ι₀_comp_assoc, hiH, ι₀_fst_assoc]
-            fac_right := by rw [Category.assoc, hH, ι₀_sliceModelContraction_assoc] }⟩⟩
+  exact rightAnodyneExtensions_of_deformationRetract i r
+    (stdSimplex.isTerminalObj₀.hom_ext _ _) (sliceModelContraction s)
+    (by rw [ι₀_sliceModelContraction]) (by simp only [ι₁_sliceModelContraction, i, comp_const]) hi
 
 
 /-- **The right-fibration Yoneda lemma.** Evaluation on the identity of `s` is a
