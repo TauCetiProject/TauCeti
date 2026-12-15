@@ -11,8 +11,8 @@ public import Mathlib.RingTheory.DividedPowers.SubDPIdeal
 # Sub-dp-ideals
 
 This file supplements `Mathlib.RingTheory.DividedPowers.SubDPIdeal` with stability of positive
-ordinary powers of a divided power ideal and a span-induction criterion for divided powers in
-multiplicative ideal families.
+ordinary powers of a divided power ideal, a span-induction criterion for divided powers in
+multiplicative ideal families, and divided power morphisms into a sub-dp-ideal.
 
 ## Main results
 
@@ -21,6 +21,9 @@ multiplicative ideal families.
 * `DividedPowers.dpow_mem_of_mem_span_of_mul_le`: if `A : ℕ → Ideal R` satisfies `A 0 = ⊤` and
   `A i * A j ≤ A (i + j)`, and `hI.dpow k s ∈ A k` on a generating set `S ⊆ I`, then
   `hI.dpow k x ∈ A k` for all `x ∈ Ideal.span S`.
+* `DividedPowers.IsSubDPIdeal.isDPMorphism_dividedPowers_iff`: a ring map with image in a
+  sub-dp-ideal `J` of `(I, hI)` is a divided power morphism into `J` exactly when it is one into
+  `I`.
 -/
 
 public section
@@ -84,5 +87,17 @@ theorem dpow_mem_of_mem_span_of_mul_le {R : Type*} [CommSemiring R] {I : Ideal R
   · intro c a ha iha k
     rw [smul_eq_mul, hI.dpow_mul (hspanI ha)]
     exact (A k).mul_mem_left (c ^ k) (iha k)
+
+/-- Let `J` be a sub-dp-ideal of `(I, hI)`. A ring map `f` sending `K` into `J` is a divided power
+morphism into `J`, with the divided powers restricted from `hI`, if and only if it is one into
+`(I, hI)`. -/
+theorem IsSubDPIdeal.isDPMorphism_dividedPowers_iff {A B : Type*} [CommSemiring A]
+    [CommSemiring B] {I J : Ideal B} (hI : DividedPowers I) (hJ : hI.IsSubDPIdeal J)
+    [∀ x, Decidable (x ∈ J)] {K : Ideal A} {hK : DividedPowers K} {f : A →+* B}
+    (hKJ : K.map f ≤ J) :
+    IsDPMorphism hK (hJ.dividedPowers hI) f ↔ IsDPMorphism hK hI f := by
+  refine ⟨fun hf ↦ by simpa using (IsSubDPIdeal.isDPMorphism hI hJ).comp hI hf,
+    fun hf ↦ ⟨hKJ, fun a ha ↦ ?_⟩⟩
+  rw [IsSubDPIdeal.dpow_eq_of_mem hI hJ (hKJ (Ideal.mem_map_of_mem f ha)), hf.dpow_comp a ha]
 
 end DividedPowers
