@@ -152,12 +152,9 @@ theorem transposeCoordinateAlgEquiv_X (i j : Fin n) :
 @[simp]
 theorem transposeCoordinateAlgEquiv_apply_apply (a : coordinateHopfAlgebra R n) :
     transposeCoordinateAlgEquiv R n (transposeCoordinateAlgEquiv R n a) = a := by
-  have h (x : coordinateHopfAlgebra R n) : (inverseTransposeCoordinateIso R n).hom.hom
-      ((inverseTransposeCoordinateIso R n).hom.hom x) = x :=
-    congrArg (fun φ : coordinateHopfAlgebra R n ⟶ coordinateHopfAlgebra R n ↦ φ.hom x)
-      (inverseTransposeCoordinateIso_hom_comp_self (R := R) (n := n))
   rw [transposeCoordinateAlgEquiv_apply, transposeCoordinateAlgEquiv_apply,
-    BialgHomClass.map_antipode, h, TauCeti.HopfAlgebra.antipode_antipode]
+    BialgHomClass.map_antipode, inverseTransposeCoordinateIso_hom_hom_apply_apply,
+    TauCeti.HopfAlgebra.antipode_antipode]
 
 variable (R n) in
 /-- **Transposition is an involution of `GLₙ`**, in coordinates. -/
@@ -183,24 +180,27 @@ theorem transposeCoordinateAlgEquiv_antipode (a : coordinateHopfAlgebra R n) :
       (inverseTransposeCoordinateIso R n).hom.hom a := by
   rw [transposeCoordinateAlgEquiv_apply, TauCeti.HopfAlgebra.antipode_antipode]
 
+/-- **Transposition fixes the diagonal torus**, as an equality of algebra maps. The coordinate map
+of the diagonal torus of `GLₙ` is unchanged by precomposition with the coordinate map of
+transposition. -/
+theorem diagonalTorusCoordinateMap_comp_transposeCoordinateAlgEquiv :
+    (diagonalTorusCoordinateMap (R := R) (N := n)).hom.toAlgHom.comp
+        (transposeCoordinateAlgEquiv R n : coordinateHopfAlgebra R n →ₐ[R] _) =
+      (diagonalTorusCoordinateMap (R := R) (N := n)).hom.toAlgHom :=
+  coordinateHopfAlgebra_algHom_ext R n fun i j ↦ by
+    rw [AlgHom.comp_apply, BialgHom.coe_toAlgHom, AlgEquiv.toAlgHom_apply,
+      transposeCoordinateAlgEquiv_X, diagonalTorusCoordinateMap_X, diagonalTorusCoordinateMap_X]
+    rcases eq_or_ne i j with rfl | hij
+    · rfl
+    · simp only [hij, hij.symm, ite_false]
+
 /-- **Transposition fixes the diagonal torus.** The coordinate map of the diagonal torus of `GLₙ`
 is unchanged by precomposition with the coordinate map of transposition. -/
 @[simp]
 theorem diagonalTorusCoordinateMap_transposeCoordinateAlgEquiv (a : coordinateHopfAlgebra R n) :
     (diagonalTorusCoordinateMap (R := R) (N := n)).hom (transposeCoordinateAlgEquiv R n a) =
-      (diagonalTorusCoordinateMap (R := R) (N := n)).hom a := by
-  refine DFunLike.congr_fun (coordinateHopfAlgebra_algHom_ext R n
-    (f := ((diagonalTorusCoordinateMap (R := R) (N := n)).hom : coordinateHopfAlgebra R n →ₐ[R]
-        MonoidAlgebra R (Multiplicative (ULift.{u} (Fin n) →₀ ℤ))).comp
-      (transposeCoordinateAlgEquiv R n : coordinateHopfAlgebra R n →ₐ[R] _))
-    (g := ((diagonalTorusCoordinateMap (R := R) (N := n)).hom : coordinateHopfAlgebra R n →ₐ[R]
-        MonoidAlgebra R (Multiplicative (ULift.{u} (Fin n) →₀ ℤ))))
-    fun i j ↦ ?_) a
-  rw [AlgHom.comp_apply, BialgHom.coe_toAlgHom, AlgEquiv.toAlgHom_apply,
-    transposeCoordinateAlgEquiv_X, diagonalTorusCoordinateMap_X, diagonalTorusCoordinateMap_X]
-  rcases eq_or_ne i j with rfl | hij
-  · rfl
-  · simp only [hij, hij.symm, ite_false]
+      (diagonalTorusCoordinateMap (R := R) (N := n)).hom a :=
+  DFunLike.congr_fun diagonalTorusCoordinateMap_comp_transposeCoordinateAlgEquiv a
 
 /-- **Transposition fixes the points of the diagonal torus**: the transpose of an invertible
 diagonal matrix is itself. -/
@@ -216,6 +216,19 @@ theorem toConv_diagonalPoint_comp_transposeCoordinateAlgEquiv {A : Type v} [Comm
     inverseTranspose_diagGL]
   simp only [Pi.inv_apply, inv_inv]
 
+/-- **Transposition exchanges opposite root subgroups**, as an equality of algebra maps. The
+coordinate map of the root subgroup `xᵢⱼ` precomposed with the coordinate map of transposition is
+the coordinate map of the opposite root subgroup `xⱼᵢ`. -/
+theorem rootSubgroupCoordinateMap_comp_transposeCoordinateAlgEquiv {i j : Fin n} (hij : i ≠ j) :
+    (rootSubgroupCoordinateMap (R := R) hij).hom.toAlgHom.comp
+        (transposeCoordinateAlgEquiv R n : coordinateHopfAlgebra R n →ₐ[R] _) =
+      (rootSubgroupCoordinateMap (R := R) hij.symm).hom.toAlgHom :=
+  coordinateHopfAlgebra_algHom_ext R n fun k l ↦ by
+    rw [AlgHom.comp_apply, BialgHom.coe_toAlgHom, AlgEquiv.toAlgHom_apply,
+      transposeCoordinateAlgEquiv_X, rootSubgroupCoordinateMap_apply_X, BialgHom.coe_toAlgHom,
+      rootSubgroupCoordinateMap_apply_X]
+    simp only [Matrix.one_apply, Matrix.single_apply, eq_comm, and_comm]
+
 /-- **Transposition exchanges opposite root subgroups**, in coordinates. The coordinate map of
 the root subgroup `xᵢⱼ` precomposed with the coordinate map of transposition is the coordinate
 map of the opposite root subgroup `xⱼᵢ`, with the same parameter. -/
@@ -223,18 +236,8 @@ map of the opposite root subgroup `xⱼᵢ`, with the same parameter. -/
 theorem rootSubgroupCoordinateMap_transposeCoordinateAlgEquiv {i j : Fin n} (hij : i ≠ j)
     (a : coordinateHopfAlgebra R n) :
     (rootSubgroupCoordinateMap (R := R) hij).hom (transposeCoordinateAlgEquiv R n a) =
-      (rootSubgroupCoordinateMap (R := R) hij.symm).hom a := by
-  refine DFunLike.congr_fun (coordinateHopfAlgebra_algHom_ext R n
-    (f := ((rootSubgroupCoordinateMap (R := R) hij).hom : coordinateHopfAlgebra R n →ₐ[R]
-        AdditiveGroup.coordinateHopfAlgebra R).comp
-      (transposeCoordinateAlgEquiv R n : coordinateHopfAlgebra R n →ₐ[R] _))
-    (g := ((rootSubgroupCoordinateMap (R := R) hij.symm).hom : coordinateHopfAlgebra R n →ₐ[R]
-        AdditiveGroup.coordinateHopfAlgebra R))
-    fun k l ↦ ?_) a
-  rw [AlgHom.comp_apply, BialgHom.coe_toAlgHom, AlgEquiv.toAlgHom_apply,
-    transposeCoordinateAlgEquiv_X, rootSubgroupCoordinateMap_apply_X, BialgHom.coe_toAlgHom,
-    rootSubgroupCoordinateMap_apply_X]
-  simp only [Matrix.one_apply, Matrix.single_apply, eq_comm, and_comm]
+      (rootSubgroupCoordinateMap (R := R) hij.symm).hom a :=
+  DFunLike.congr_fun (rootSubgroupCoordinateMap_comp_transposeCoordinateAlgEquiv hij) a
 
 /-- **Transposition exchanges opposite root subgroups.** It carries the elementary matrix
 `xᵢⱼ(a)` to `xⱼᵢ(a)`, with the same parameter `a`. -/
