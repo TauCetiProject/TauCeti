@@ -100,4 +100,66 @@ theorem card_le_choose_of_isUnit_hadamard_self [Fintype m] [DecidableEq m] {A : 
 
 end Field
 
+section Injective
+
+open Finset
+
+variable {m n K : Type*} [Finite m] [Fintype n] [DecidableEq n] [Field K]
+
+/-- **The rank bound for an injective congruence by diagonal matrices.** If `α ↦ A diag(α) Aᵀ`
+is injective, then `2 |n| ≤ rk A (rk A + 1)`. The proof applies
+`Matrix.two_mul_rank_hadamard_self_le` to the matrix of sums of two rows of `A`, whose
+entrywise square recovers `A diag(α) Aᵀ` after division by `2`; this is why `2 ≠ 0` is assumed,
+and the finiteness of `m` makes that matrix a product with `A`. -/
+theorem two_mul_card_le_rank_mul_of_mul_diagonal_mul_transpose (A : Matrix m n K)
+    (h2 : (2 : K) ≠ 0) (h : ∀ α : n → K, A * diagonal α * Aᵀ = 0 → α = 0) :
+    2 * Fintype.card n ≤ A.rank * (A.rank + 1) := by
+  classical
+  have := Fintype.ofFinite m
+  let B : Matrix (m × m) n K := of fun p u ↦ A p.1 u + A p.2 u
+  have hBA : B.rank ≤ A.rank := by
+    have : B = (of fun (p : m × m) k ↦
+        (if k = p.1 then (1 : K) else 0) + if k = p.2 then 1 else 0) * A := by
+      ext p u
+      simp [B, Matrix.mul_apply, add_mul, sum_add_distrib]
+    rw [this]
+    exact rank_mul_le_right _ _
+  have hN : ∀ (α : n → K) i j, (A * diagonal α * Aᵀ) i j = ∑ u, A i u * α u * A j u := by
+    intro α i j
+    simp only [Matrix.mul_apply (M := A * diagonal α), mul_diagonal, transpose_apply]
+  have hBB : ∀ (α : n → K) i j, ((B ⊙ B) *ᵥ α) (i, j) = (A * diagonal α * Aᵀ) i i +
+      2 * (A * diagonal α * Aᵀ) i j + (A * diagonal α * Aᵀ) j j := by
+    intro α i j
+    simp only [hN, mulVec, dotProduct, hadamard_apply, B, of_apply, mul_sum, ← sum_add_distrib]
+    exact sum_congr rfl fun u _ ↦ by ring
+  have hinj : Function.Injective (B ⊙ B).mulVec := by
+    intro x y hxy
+    rw [← sub_eq_zero]
+    apply h
+    have h0 : ∀ i j, ((B ⊙ B) *ᵥ (x - y)) (i, j) = 0 := by
+      intro i j
+      rw [mulVec_sub, hxy, sub_self, Pi.zero_apply]
+    have hd : ∀ i, (A * diagonal (x - y) * Aᵀ) i i = 0 := by
+      intro i
+      have := h0 i i
+      rw [hBB] at this
+      have h4 : (4 : K) ≠ 0 := by
+        rw [show (4 : K) = 2 * 2 by norm_num]
+        exact mul_ne_zero h2 h2
+      refine (mul_eq_zero.1 ?_).resolve_left h4
+      rw [← this]
+      ring
+    ext i j
+    have := h0 i j
+    rw [hBB, hd, hd] at this
+    refine (mul_eq_zero.1 ?_).resolve_left h2
+    rw [← this]
+    ring
+  have hrank := (rank_eq_card_iff_mulVec_injective (B ⊙ B)).2 hinj
+  calc 2 * Fintype.card n = 2 * (B ⊙ B).rank := by rw [hrank]
+    _ ≤ B.rank * (B.rank + 1) := two_mul_rank_hadamard_self_le B
+    _ ≤ A.rank * (A.rank + 1) := Nat.mul_le_mul hBA (by omega)
+
+end Injective
+
 end Matrix
