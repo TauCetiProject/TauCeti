@@ -82,6 +82,12 @@ theorem wendlandTruncatedPower_of_one_le {ℓ : ℕ} (hℓ : ℓ ≠ 0) {r : ℝ
     wendlandTruncatedPower ℓ r = 0 := by
   rw [wendlandTruncatedPower_def, max_eq_right (sub_nonpos.2 hr), zero_pow hℓ]
 
+/-- The truncated power is nonnegative. -/
+@[bound]
+theorem wendlandTruncatedPower_nonneg (ℓ : ℕ) (r : ℝ) : 0 ≤ wendlandTruncatedPower ℓ r := by
+  rw [wendlandTruncatedPower_def]
+  exact pow_nonneg (le_max_right _ _) ℓ
+
 /-- The truncated power is continuous. -/
 @[fun_prop]
 theorem continuous_wendlandTruncatedPower (ℓ : ℕ) : Continuous (wendlandTruncatedPower ℓ) := by
@@ -218,6 +224,7 @@ theorem wendland_def (d k : ℕ) :
   rw [wendland]
 
 /-- `φ_{d,0}` is the truncated power `(1 - r)₊^{⌊d/2⌋ + 1}`. -/
+@[simp]
 theorem wendland_zero (d : ℕ) : wendland d 0 = wendlandTruncatedPower (d / 2 + 1) := by
   rw [wendland_def, Function.iterate_zero, id, Nat.add_zero]
 
