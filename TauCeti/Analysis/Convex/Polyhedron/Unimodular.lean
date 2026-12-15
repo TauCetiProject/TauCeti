@@ -115,19 +115,19 @@ theorem integral_of_mem_extremePoints_partitionPolyhedron {A : Matrix (Fin r) ι
     obtain ⟨s, hs⟩ := hA e e.injective
     rw [Int.isUnit_iff]
     rcases s with _ | _ | _ <;> simp [← hs] at hdet' ⊢
-  -- On the columns `e` the vector `x` solves the square system, so it is integral.
+  -- The vector `x` is the basic solution of the columns `e`, so it is integral.
   have hsupp : ∀ j ∉ range e, x j = 0 := fun j hj ↦ by
     by_contra h
     exact hj (hse h)
-  have hext : (⇑e).extend (x ∘ e) 0 = x := extend_comp_eq_of_forall_notMem_range hsupp
-  have hBx : (A.submatrix id e).map ((↑) : ℤ → ℝ) *ᵥ (x ∘ e) = fun i ↦ (b i : ℝ) := by
-    rw [← hAx, ← hext, mulVec_extend_zero e.injective, hext]
-    rfl
-  have hxe := (map_intCast_mulVec_eq_intCast_iff hunit).1 hBx
+  let E : A.ColumnBasis := ⟨e, hdet'⟩
+  have hxE : x = E.basicSolution fun i ↦ (b i : ℝ) := (E.eq_basicSolution_iff hsupp).2 hAx
   intro j
   by_cases hj : j ∈ range e
   · obtain ⟨k, rfl⟩ := hj
-    exact ⟨_, congrFun hxe k⟩
+    refine ⟨((A.submatrix id e)⁻¹ *ᵥ b) k, ?_⟩
+    rw [hxE]
+    exact (E.basicSolution_apply_self _ k).trans
+      (congrFun (E.basisCoordinates_intCast_of_isUnit hunit b) k)
   · exact ⟨0, by simp [hsupp j hj]⟩
 
 /-- A nonnegative vector `z`, extended by zero off the columns `e` of a nonzero maximal minor
