@@ -22,7 +22,7 @@ set of such starts in `[a, b]` is
 
 For `u = 1 + d` with `0 ≤ d`, a nonempty set of this form has `p / (1 + d) ≤ b`, so its length is
 at most `p - p / (1 + d) = d * (p / (1 + d)) ≤ d * b`. Summing the indicators over a finite family
-of pairs and integrating gives at most `d * b` times the number of pairs.
+of pairs and integrating gives at most `ENNReal.ofReal (d * b)` times the number of pairs.
 
 ## Main definitions
 
@@ -33,9 +33,10 @@ of pairs and integrating gives at most `d * b` times the number of pairs.
 * `TauCeti.mem_pairStarts`: for `0 < u`, `0 < q` and `0 < t`, `t ∈ pairStarts x a b u p q` if
   and only if `t ∈ [a, b]`, `t < p ≤ u * t` and `x / t < q ≤ u * x / t`.
 * `TauCeti.volume_pairStarts_le`: for `0 ≤ d`, the set `pairStarts x a b (1 + d) p q` has
-  Lebesgue measure at most `d * b`.
+  Lebesgue measure at most `ENNReal.ofReal (d * b)`.
 * `TauCeti.lintegral_sum_indicator_pairStarts_le`: for `0 ≤ d`, the integral of the sum of the
-  indicators of `pairStarts x a b (1 + d) (p i) (q i)` over `i ∈ s` is at most `#s * (d * b)`.
+  indicators of `pairStarts x a b (1 + d) (p i) (q i)` over `i ∈ s` is at most
+  `#s * ENNReal.ofReal (d * b)`.
 
 ## References
 
@@ -51,14 +52,23 @@ open scoped ENNReal
 
 namespace TauCeti
 
-/-- The starts `t ∈ [a, b]` at which `p` and `q` occupy the two moving windows `(t, u * t]` and
-`(x / t, u * x / t]`, written as `[a, b] ∩ [p / u, p) ∩ (x / q, u * x / q]`. -/
+/-- The set `[a, b] ∩ [p / u, p) ∩ (x / q, u * x / q]`. For `0 < u`, `0 < q` and `0 < t`, a start
+`t` lies in it if and only if `t ∈ [a, b]` and `p` and `q` occupy the two moving windows
+`(t, u * t]` and `(x / t, u * x / t]`. -/
 noncomputable def pairStarts (x a b u p q : ℝ) : Set ℝ :=
   Icc a b ∩ Ico (p / u) p ∩ Ioc (x / q) (u * x / q)
 
 /-- `pairStarts x a b u p q` is `[a, b] ∩ [p / u, p) ∩ (x / q, u * x / q]`. -/
 theorem pairStarts_def (x a b u p q : ℝ) :
     pairStarts x a b u p q = Icc a b ∩ Ico (p / u) p ∩ Ioc (x / q) (u * x / q) := (rfl)
+
+/-- The start `t` lies in `pairStarts x a b u p q` if and only if `a ≤ t ≤ b`, `p / u ≤ t < p`
+and `x / q < t ≤ u * x / q`. -/
+@[simp, grind =]
+theorem mem_pairStarts_iff_endpoints {x a b u p q t : ℝ} :
+    t ∈ pairStarts x a b u p q ↔
+      a ≤ t ∧ t ≤ b ∧ p / u ≤ t ∧ t < p ∧ x / q < t ∧ t ≤ u * x / q := by
+  simp only [pairStarts_def, mem_inter_iff, mem_Icc, mem_Ico, mem_Ioc, and_assoc]
 
 /-- For `0 < u`, `0 < q` and `0 < t`, the start `t` lies in `pairStarts x a b u p q` if and only
 if `t ∈ [a, b]`, `t < p ≤ u * t` and `x / t < q ≤ u * x / t`. -/
@@ -74,7 +84,8 @@ theorem mem_pairStarts {x a b u p q t : ℝ} (hu : 0 < u) (hq : 0 < q) (ht : 0 <
 theorem measurableSet_pairStarts (x a b u p q : ℝ) : MeasurableSet (pairStarts x a b u p q) :=
   (measurableSet_Icc.inter measurableSet_Ico).inter measurableSet_Ioc
 
-/-- For `0 ≤ d`, the set `pairStarts x a b (1 + d) p q` has Lebesgue measure at most `d * b`. -/
+/-- For `0 ≤ d`, the set `pairStarts x a b (1 + d) p q` has Lebesgue measure at most
+`ENNReal.ofReal (d * b)`. -/
 theorem volume_pairStarts_le (x a b d p q : ℝ) (hd : 0 ≤ d) :
     volume (pairStarts x a b (1 + d) p q) ≤ ENNReal.ofReal (d * b) := by
   rcases (pairStarts x a b (1 + d) p q).eq_empty_or_nonempty with h |
@@ -93,17 +104,16 @@ theorem volume_pairStarts_le (x a b d p q : ℝ) (hd : 0 ≤ d) :
 
 /-- For `0 ≤ d` and a finite family of pairs `(p i, q i)`, `i ∈ s`, the integral over the starts
 of the sum of the indicators of `pairStarts x a b (1 + d) (p i) (q i)` is at most
-`#s * (d * b)`. -/
+`#s * ENNReal.ofReal (d * b)`. -/
 theorem lintegral_sum_indicator_pairStarts_le (x a b d : ℝ) {ι : Type*} (s : Finset ι)
     (p q : ι → ℝ) (hd : 0 ≤ d) :
     ∫⁻ t, ∑ i ∈ s, (pairStarts x a b (1 + d) (p i) (q i)).indicator 1 t ≤
       s.card * ENNReal.ofReal (d * b) := by
-  rw [lintegral_finsetSum _ fun i _ ↦ measurable_one.indicator (measurableSet_pairStarts ..)]
-  calc ∑ i ∈ s, ∫⁻ t, (pairStarts x a b (1 + d) (p i) (q i)).indicator 1 t
-      ≤ ∑ _i ∈ s, ENNReal.ofReal (d * b) := Finset.sum_le_sum fun i _ ↦
-        (lintegral_indicator_one (measurableSet_pairStarts ..)).trans_le
-          (volume_pairStarts_le x a b d _ _ hd)
-    _ = s.card * ENNReal.ofReal (d * b) := by rw [Finset.sum_const, nsmul_eq_mul]
+  rw [lintegral_finsetSum _ fun i _ ↦ measurable_one.indicator (measurableSet_pairStarts ..),
+    ← nsmul_eq_mul]
+  refine Finset.sum_le_card_nsmul _ _ _ fun i _ ↦ ?_
+  exact (lintegral_indicator_one (measurableSet_pairStarts ..)).trans_le
+    (volume_pairStarts_le x a b d _ _ hd)
 
 /-! ### The endpoint check at `x = 35`, `u = 2`, `p = 7` and `[a, b] = [3, 8]` -/
 
