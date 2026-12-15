@@ -147,15 +147,9 @@ private theorem exists_isotropic_dual_of_ortho_frame {ϱ : ℕ}
     exact horth fun h ↦ by
       have := b.isLt; have h' := congrArg Fin.val h; dsimp at h'; omega
   have hViso : Vᴴ * gradedGram X (2 * ϱ + 1) (1 : 𝕜) * V = 0 := by
-    have h := conjTranspose_submatrix_mul_gradedGram_mul_submatrix_eq_zero z⁻¹
-    dsimp only at h
     dsimp only [V, A]
-    rw [← Subgroup.coe_inv, Matrix.conjTranspose_submatrix_id_mul_mul_submatrix_id]
-    rw [Matrix.conjTranspose_submatrix_id_mul_mul_submatrix_id] at h
-    ext a b
-    exact (Matrix.submatrix_apply ..).trans
-      ((Matrix.submatrix_apply ..).symm.trans
-        (congrFun (congrFun h ⟨a, by omega⟩) ⟨b, by omega⟩))
+    rw [← Subgroup.coe_inv]
+    exact conjTranspose_submatrix_mul_gradedGram_mul_submatrix_eq_zero (k := ϱ) (by omega) z⁻¹
   obtain ⟨W, hVJW, hWJW, hZJW, hWnorm⟩ :=
     (isHermitian_gradedGram (X := X) (s := 2 * ϱ + 1)
       (star_one (R := 𝕜))).exists_isotropic_dual_with_norm_eq_inv

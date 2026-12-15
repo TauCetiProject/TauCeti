@@ -110,7 +110,8 @@ of the two factors (the group orders for finite images, with `Nat.card` zero for
   `TauCeti.gradedInclusion_mul_mul_inv_mem_gradedUnipotentFiltration`: conjugation by isometries
   raising the grade by at least `0`, and by `U(X)`, preserves the filtration.
 * `TauCeti.conjTranspose_submatrix_mul_gradedGram_mul_submatrix_eq_zero`: for any isometry `g` of
-  `gradedGram X s N`, the first `s / 2` string columns of `g` form a totally isotropic family.
+  `gradedGram X s N` and `2 * k ≤ s`, the first `k` string columns of `g` form a totally isotropic
+  family.
 * `TauCeti.exists_gradedUnipotent_fixing_frame_dual_eq`: for a left-regular `N`, an isotropic
   family `W` dual to the first `ϱ` frame columns of `z⁻¹` and orthogonal to its middle column is
   realized as the dual columns of `(q⁻¹ * z)⁻¹` for a unipotent element `q` fixing the frame.
@@ -900,11 +901,11 @@ section Ring
 
 variable {R X : Type*} [Ring R] [StarRing R] [Fintype X] [DecidableEq X]
 
-/-- The first `s / 2` string columns of any isometry of `gradedGram X s N` form a totally
-isotropic family for `gradedGram X s N`. -/
-theorem conjTranspose_submatrix_mul_gradedGram_mul_submatrix_eq_zero {s : ℕ} {N : R}
-    (g : unitaryGroupOf (gradedGram X s N)) :
-    let V := (g : GL (X ⊕ Fin s) R).val.submatrix id (fun a : Fin (s / 2) ↦ .inr ⟨a, by omega⟩)
+/-- The first `k` string columns of any isometry of `gradedGram X s N` form a totally isotropic
+family for `gradedGram X s N` whenever `2 * k ≤ s`. -/
+theorem conjTranspose_submatrix_mul_gradedGram_mul_submatrix_eq_zero {s k : ℕ} (hk : 2 * k ≤ s)
+    {N : R} (g : unitaryGroupOf (gradedGram X s N)) :
+    let V := (g : GL (X ⊕ Fin s) R).val.submatrix id (fun a : Fin k ↦ .inr ⟨a, by omega⟩)
     Vᴴ * gradedGram X s N * V = 0 := by
   intro V
   let J := gradedGram X s N
