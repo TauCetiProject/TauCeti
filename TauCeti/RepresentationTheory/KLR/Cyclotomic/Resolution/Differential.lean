@@ -35,8 +35,11 @@ cyclotomic induction module.
 
 ## Main results
 
+* `TauCeti.KLR.QuiverHeckeAlgebra.crossingPrefix`: the prefixes `ψ₁ ⋯ ψᵣ` of the crossing word.
 * `TauCeti.KLR.QuiverHeckeAlgebra.blockMap_shift_mul_sub_mul_blockMap_mem`: the element
   `a^Λ(y₁) ψ₁ ⋯ ψₙ` intertwines the two placements of `Rₙ` modulo the initial-block relations.
+* `TauCeti.KLR.QuiverHeckeAlgebra.exists_cyclotomicFactor_mul_eq_add`: modulo the initial-block
+  relations, `a^Λ(y₁) b` is `a^Λ(y₁) ψ₁ ⋯ ψₙ` times an element of the image of `Rₙ ⊗ R₁`.
 * `TauCeti.KLR.BlockCyclotomicModule.resolutionDifferential`: the differential `K₁ → K₀`.
 * `TauCeti.KLR.BlockCyclotomicModule.resolutionDifferential_op_smul`: it is linear for the right
   actions of `R^Λₙ`.
@@ -78,17 +81,34 @@ variable (P n) in
 theorem resolutionCrossingWord_def :
     resolutionCrossingWord P n = ((List.finRange (n + 1 - 1)).map psi).prod := (rfl)
 
-/-- The first `r` letters `ψ₁ ⋯ ψᵣ` of the crossing word. -/
-private def headWord (P : Parameters A k) (n r : ℕ) : QuiverHeckeAlgebra P (n + 1) :=
+variable (P) in
+/-- The crossing word on a single strand is the identity. -/
+@[simp]
+theorem resolutionCrossingWord_zero : resolutionCrossingWord P 0 = 1 := by
+  simp [resolutionCrossingWord_def]
+
+/-- The product `ψ₁ ⋯ ψᵣ` of the first `r` crossings on `n + 1` strands: the first `r` letters
+of the crossing word. -/
+def crossingPrefix (P : Parameters A k) (n r : ℕ) : QuiverHeckeAlgebra P (n + 1) :=
   (((List.finRange (n + 1 - 1)).take r).map psi).prod
+
+variable (P n) in
+/-- Unfolds the crossing prefix to its defining product. -/
+theorem crossingPrefix_def (r : ℕ) :
+    crossingPrefix P n r = (((List.finRange (n + 1 - 1)).take r).map psi).prod := (rfl)
+
+/-- A crossing prefix at least as long as the crossing word is the whole crossing word. -/
+theorem crossingPrefix_of_le (r : ℕ) (hr : n ≤ r) :
+    crossingPrefix P n r = resolutionCrossingWord P n := by
+  rw [crossingPrefix, resolutionCrossingWord, List.take_of_length_le (by simp; omega)]
 
 /-- The crossing word after its first `r` letters, `ψᵣ₊₁ ⋯ ψₙ`. -/
 private def tailWord (P : Parameters A k) (n r : ℕ) : QuiverHeckeAlgebra P (n + 1) :=
   (((List.finRange (n + 1 - 1)).drop r).map psi).prod
 
-private theorem headWord_mul_tailWord (r : ℕ) :
-    headWord P n r * tailWord P n r = resolutionCrossingWord P n := by
-  rw [resolutionCrossingWord, headWord, tailWord, ← List.prod_append, ← List.map_append,
+private theorem crossingPrefix_mul_tailWord (r : ℕ) :
+    crossingPrefix P n r * tailWord P n r = resolutionCrossingWord P n := by
+  rw [resolutionCrossingWord, crossingPrefix, tailWord, ← List.prod_append, ← List.map_append,
     List.take_append_drop]
 
 private theorem tailWord_eq (r : ℕ) (hr : r < n) :
@@ -96,9 +116,10 @@ private theorem tailWord_eq (r : ℕ) (hr : r < n) :
   rw [tailWord, tailWord, List.drop_eq_getElem_cons (by simp; omega), List.map_cons,
     List.prod_cons, List.getElem_finRange, Fin.cast_mk]
 
-private theorem headWord_succ (r : ℕ) (hr : r < n) :
-    headWord P n (r + 1) = headWord P n r * psi ⟨r, by omega⟩ := by
-  rw [headWord, headWord, List.take_add_one, List.getElem?_eq_getElem (by simp; omega),
+/-- Adding a letter to the crossing prefix multiplies it by the next crossing on the right. -/
+theorem crossingPrefix_succ (r : ℕ) (hr : r < n) :
+    crossingPrefix P n (r + 1) = crossingPrefix P n r * psi ⟨r, by omega⟩ := by
+  rw [crossingPrefix, crossingPrefix, List.take_add_one, List.getElem?_eq_getElem (by simp; omega),
     Option.toList_some, List.map_append, List.prod_append, List.map_singleton,
     List.prod_singleton, List.getElem_finRange, Fin.cast_mk]
 
@@ -106,17 +127,22 @@ private theorem tailWord_self : tailWord P n n = 1 := by
   rw [tailWord, List.drop_of_length_le (by simp)]
   simp
 
-private theorem headWord_zero : headWord P n 0 = 1 := by
-  simp [headWord]
+/-- The empty crossing prefix is the identity. -/
+@[simp]
+theorem crossingPrefix_zero : crossingPrefix P n 0 = 1 := by
+  simp [crossingPrefix]
 
-private theorem headWord_self : headWord P n n = resolutionCrossingWord P n := by
-  rw [← headWord_mul_tailWord n, tailWord_self, mul_one]
+/-- The crossing prefix of full length is the crossing word. -/
+@[simp]
+theorem crossingPrefix_self : crossingPrefix P n n = resolutionCrossingWord P n :=
+  crossingPrefix_of_le n le_rfl
 
 private theorem tailWord_zero : tailWord P n 0 = resolutionCrossingWord P n := by
-  rw [← headWord_mul_tailWord 0, headWord_zero, one_mul]
+  rw [← crossingPrefix_mul_tailWord 0, crossingPrefix_zero, one_mul]
 
-private theorem commute_y_headWord (r : ℕ) (s : Fin (n + 1)) (hs : r < (s : ℕ)) :
-    Commute (y s) (headWord P n r) :=
+/-- A dot to the right of the crossing prefix commutes with it. -/
+theorem commute_y_crossingPrefix (r : ℕ) (s : Fin (n + 1)) (hs : r < (s : ℕ)) :
+    Commute (y s) (crossingPrefix P n r) :=
   commute_psi_prod fun j hj ↦ by
     have := List.val_lt_of_mem_take_finRange hj
     exact (commute_psi_y j s (by omega) (by omega)).symm
@@ -127,8 +153,9 @@ private theorem commute_y_tailWord (r : ℕ) (s : Fin (n + 1)) (hs : (s : ℕ) <
     have := List.le_val_of_mem_drop_finRange hj
     exact (commute_psi_y j s (by omega) (by omega)).symm
 
-private theorem commute_psi_headWord (r : ℕ) (s : Fin (n + 1 - 1)) (hs : r < (s : ℕ)) :
-    Commute (psi s) (headWord P n r) :=
+/-- A crossing to the right of the crossing prefix commutes with it. -/
+theorem commute_psi_crossingPrefix (r : ℕ) (s : Fin (n + 1 - 1)) (hs : r < (s : ℕ)) :
+    Commute (psi s) (crossingPrefix P n r) :=
   commute_psi_prod fun j hj ↦ by
     have := List.val_lt_of_mem_take_finRange hj
     exact commute_psi (.inr (by omega))
@@ -139,8 +166,8 @@ private theorem commute_psi_tailWord (r : ℕ) (s : Fin (n + 1 - 1)) (hs : (s : 
     have := List.le_val_of_mem_drop_finRange hj
     exact commute_psi (.inl (by omega))
 
-private theorem commute_headWord_tailWord (r t : ℕ) (hrt : r + 1 ≤ t) :
-    Commute (headWord P n r) (tailWord P n t) :=
+private theorem commute_crossingPrefix_tailWord (r t : ℕ) (hrt : r + 1 ≤ t) :
+    Commute (crossingPrefix P n r) (tailWord P n t) :=
   Commute.list_prod_left _ _ fun _ hz ↦ by
     obtain ⟨j, hj, rfl⟩ := List.mem_map.mp hz
     have := List.val_lt_of_mem_take_finRange hj
@@ -152,8 +179,8 @@ private theorem commute_cyclotomicFactor_tailWord (r : ℕ) (hr : 0 < r) :
     have := List.le_val_of_mem_drop_finRange hj
     exact commute_cyclotomicFactor_psi j (by omega)
 
-private theorem headWord_mem_range_concat (r : ℕ) (hr : r < n) :
-    headWord P n r ∈ (concat P n 1).range :=
+private theorem crossingPrefix_mem_range_concat (r : ℕ) (hr : r < n) :
+    crossingPrefix P n r ∈ (concat P n 1).range :=
   Subalgebra.list_prod_mem _ fun _ hz ↦ by
     obtain ⟨j, hj, rfl⟩ := List.mem_map.mp hz
     have := List.val_lt_of_mem_take_finRange hj
@@ -184,7 +211,7 @@ private theorem exists_diagonal_mul_tailWord (r : ℕ) (f : (Fin (n + 1) → I) 
   ⟨_, diagonal_mul_psi_prod f _⟩
 
 /-- Block idempotents move through the crossing word when the rotation matches the blocks. -/
-private theorem blockMap_e_mul_resolutionCrossingWord {a b l : ℕ} (ha : a + l ≤ n + 1)
+theorem blockMap_e_mul_resolutionCrossingWord {a b l : ℕ} (ha : a + l ≤ n + 1)
     (hb : b + l ≤ n + 1) (i : Fin l → I)
     (hab : ∀ r : Fin l, finRotate (n + 1) ⟨b + r, by omega⟩ = ⟨a + r, by omega⟩) :
     blockMap P a l (n + 1) ha (e i) * resolutionCrossingWord P n =
@@ -197,6 +224,24 @@ private theorem blockMap_e_mul_resolutionCrossingWord {a b l : ℕ} (ha : a + l 
     simp only [Function.comp_apply, hab r]
   rw [hj]
   split_ifs <;> simp [e_mul_resolutionCrossingWord]
+
+/-- The first-strand idempotent moves through the crossing word to the last strand. -/
+theorem blockMap_first_e_mul_resolutionCrossingWord (i : Fin 1 → I) :
+    blockMap P 0 1 (n + 1) (by omega) (e i) * resolutionCrossingWord P n =
+      resolutionCrossingWord P n * blockMap P n 1 (n + 1) (by omega) (e i) :=
+  blockMap_e_mul_resolutionCrossingWord (by omega) (by omega) i fun r ↦ by
+    rw [Fin.fin_one_eq_zero r]
+    exact finRotate_last'
+
+open MulOpposite in
+/-- The last-strand idempotent moves through the reflected crossing word to the first strand. -/
+theorem blockMap_last_e_mul_reflect_resolutionCrossingWord (i : Fin 1 → I) :
+    blockMap P n 1 (n + 1) (by omega) (e i) *
+        unop (reverseOpEquiv P (n + 1) (resolutionCrossingWord P n)) =
+      unop (reverseOpEquiv P (n + 1) (resolutionCrossingWord P n)) *
+        blockMap P 0 1 (n + 1) (by omega) (e i) := by
+  simpa using (congrArg (fun t ↦ unop (reverseOpEquiv P (n + 1) t))
+    (blockMap_first_e_mul_resolutionCrossingWord (P := P) (n := n) i)).symm
 
 end Transport
 
@@ -214,28 +259,31 @@ private theorem cyclotomicFactor_mul_mul_mem (hn : 0 < n) {u v : QuiverHeckeAlge
     (cyclotomicFactor_mem_blockCyclotomicRelations P Λ hn) x)
 
 /-- The correction term of moving a dot through the crossing word. -/
-private theorem cyclotomicFactor_mul_headWord_mul_sameColorIdempotent_mem (r : ℕ) (hr : r < n) :
-    cyclotomicFactor P Λ n * (headWord P n r * sameColorIdempotent P ⟨r, by omega⟩ *
+private theorem cyclotomicFactor_mul_crossingPrefix_mul_sameColorIdempotent_mem (r : ℕ)
+    (hr : r < n) :
+    cyclotomicFactor P Λ n * (crossingPrefix P n r * sameColorIdempotent P ⟨r, by omega⟩ *
       tailWord P n (r + 1)) ∈ blockCyclotomicRelations P Λ 0 n (n + 1) (by omega) := by
   obtain ⟨g, hg⟩ := exists_diagonal_mul_tailWord (P := P) (n := n) (r + 1)
     (fun i ↦ if i ⟨r, by omega⟩ = i ⟨r + 1, by omega⟩ then 1 else 0)
-  rw [sameColorIdempotent_eq_diagonal, mul_assoc (headWord P n r), hg,
-    ← mul_assoc (headWord P n r), (commute_headWord_tailWord r (r + 1) le_rfl).eq, mul_assoc]
+  rw [sameColorIdempotent_eq_diagonal, mul_assoc (crossingPrefix P n r), hg,
+    ← mul_assoc (crossingPrefix P n r), (commute_crossingPrefix_tailWord r (r + 1) le_rfl).eq,
+    mul_assoc]
   exact cyclotomicFactor_mul_mul_mem (by omega) (commute_cyclotomicFactor_tailWord _ (by omega))
-    (mul_mem (headWord_mem_range_concat r hr) (diagonal_mem_range_concat g))
+    (mul_mem (crossingPrefix_mem_range_concat r hr) (diagonal_mem_range_concat g))
 
 /-- Moving a dot of the shifted block through the crossing word. -/
 private theorem y_succ_mul_resolutionCrossingWord (r : ℕ) (hr : r < n) :
     y ⟨r + 1, by omega⟩ * resolutionCrossingWord P n =
       resolutionCrossingWord P n * y ⟨r, by omega⟩ +
-        headWord P n r * sameColorIdempotent P ⟨r, by omega⟩ * tailWord P n (r + 1) := by
+        crossingPrefix P n r * sameColorIdempotent P ⟨r, by omega⟩ * tailWord P n (r + 1) := by
   have h := y_succ_mul_psi (P := P) (n := n + 1) ⟨r, by omega⟩
   dsimp only at h
-  have hU := (commute_y_headWord (P := P) (n := n) r ⟨r + 1, by omega⟩ (by simp)).eq
+  have hU := (commute_y_crossingPrefix (P := P) (n := n) r ⟨r + 1, by omega⟩ (by simp)).eq
   have hV := (commute_y_tailWord (P := P) (n := n) (r + 1) ⟨r, by omega⟩ (by simp)).eq
-  rw [← headWord_mul_tailWord r, tailWord_eq r hr]
-  calc y ⟨r + 1, by omega⟩ * (headWord P n r * (psi ⟨r, by omega⟩ * tailWord P n (r + 1)))
-      = headWord P n r * (y ⟨r + 1, by omega⟩ * psi ⟨r, by omega⟩) * tailWord P n (r + 1) := by
+  rw [← crossingPrefix_mul_tailWord r, tailWord_eq r hr]
+  calc y ⟨r + 1, by omega⟩ * (crossingPrefix P n r * (psi ⟨r, by omega⟩ * tailWord P n (r + 1)))
+      = crossingPrefix P n r * (y ⟨r + 1, by omega⟩ * psi ⟨r, by omega⟩) *
+          tailWord P n (r + 1) := by
         rw [← mul_assoc, hU]
         simp only [mul_assoc]
     _ = _ := by
@@ -245,16 +293,17 @@ private theorem y_succ_mul_resolutionCrossingWord (r : ℕ) (hr : r < n) :
         simp only [mul_assoc]
 
 /-- Consecutive positions of a dot along the crossing word differ by a correction term. -/
-private theorem headWord_mul_y_mul_tailWord_sub (r : ℕ) (hr : r < n) :
-    headWord P n (r + 1) * y ⟨r + 1, by omega⟩ * tailWord P n (r + 1) -
-        headWord P n r * y ⟨r, by omega⟩ * tailWord P n r =
-      headWord P n r * sameColorIdempotent P ⟨r, by omega⟩ * tailWord P n (r + 1) := by
+private theorem crossingPrefix_mul_y_mul_tailWord_sub (r : ℕ) (hr : r < n) :
+    crossingPrefix P n (r + 1) * y ⟨r + 1, by omega⟩ * tailWord P n (r + 1) -
+        crossingPrefix P n r * y ⟨r, by omega⟩ * tailWord P n r =
+      crossingPrefix P n r * sameColorIdempotent P ⟨r, by omega⟩ * tailWord P n (r + 1) := by
   have h := y_mul_psi_eq_sub (P := P) (n := n + 1) ⟨r, by omega⟩
   dsimp only at h
-  have hassoc : headWord P n r * y ⟨r, by omega⟩ * (psi ⟨r, by omega⟩ * tailWord P n (r + 1)) =
-      headWord P n r * (y ⟨r, by omega⟩ * psi ⟨r, by omega⟩) * tailWord P n (r + 1) := by
+  have hassoc : crossingPrefix P n r * y ⟨r, by omega⟩ *
+      (psi ⟨r, by omega⟩ * tailWord P n (r + 1)) =
+      crossingPrefix P n r * (y ⟨r, by omega⟩ * psi ⟨r, by omega⟩) * tailWord P n (r + 1) := by
     simp only [mul_assoc]
-  rw [headWord_succ r hr, tailWord_eq r hr, hassoc, h]
+  rw [crossingPrefix_succ r hr, tailWord_eq r hr, hassoc, h]
   noncomm_ring
 
 /-- Moving the first dot through the crossing word to the last strand. -/
@@ -263,41 +312,41 @@ private theorem cyclotomicFactor_mul_sub_mem :
       y 0 * resolutionCrossingWord P n) ∈
         blockCyclotomicRelations P Λ 0 n (n + 1) (by omega) := by
   have key : ∀ r (hr : r ≤ n), cyclotomicFactor P Λ n *
-      (headWord P n r * y ⟨r, by omega⟩ * tailWord P n r -
-        headWord P n 0 * y 0 * tailWord P n 0) ∈
+      (crossingPrefix P n r * y ⟨r, by omega⟩ * tailWord P n r -
+        crossingPrefix P n 0 * y 0 * tailWord P n 0) ∈
           blockCyclotomicRelations P Λ 0 n (n + 1) (by omega) := by
     intro r hr
     induction r with
     | zero => simp
     | succ r ih =>
-      rw [← sub_add_sub_cancel _ (headWord P n r * y ⟨r, by omega⟩ * tailWord P n r),
-        headWord_mul_y_mul_tailWord_sub r (by omega), mul_add]
-      exact add_mem (cyclotomicFactor_mul_headWord_mul_sameColorIdempotent_mem r (by omega))
+      rw [← sub_add_sub_cancel _ (crossingPrefix P n r * y ⟨r, by omega⟩ * tailWord P n r),
+        crossingPrefix_mul_y_mul_tailWord_sub r (by omega), mul_add]
+      exact add_mem (cyclotomicFactor_mul_crossingPrefix_mul_sameColorIdempotent_mem r (by omega))
         (ih (by omega))
   have h := key n le_rfl
   have hlast : (⟨n, by omega⟩ : Fin (n + 1)) = Fin.last n := Fin.ext (Fin.val_last n).symm
-  rwa [headWord_zero, tailWord_self, one_mul, mul_one, headWord_self, tailWord_zero,
+  rwa [crossingPrefix_zero, tailWord_self, one_mul, mul_one, crossingPrefix_self, tailWord_zero,
     hlast] at h
 
 /-- Moving a crossing of the shifted block through the crossing word leaves a braid defect. -/
 private theorem psi_succ_mul_resolutionCrossingWord_sub (r : ℕ) (hr : r + 1 < n) :
     psi ⟨r + 1, by omega⟩ * resolutionCrossingWord P n -
         resolutionCrossingWord P n * psi ⟨r, by omega⟩ =
-      headWord P n r * ((psi ⟨r + 1, by omega⟩ * psi ⟨r, by omega⟩ * psi ⟨r + 1, by omega⟩ -
+      crossingPrefix P n r * ((psi ⟨r + 1, by omega⟩ * psi ⟨r, by omega⟩ * psi ⟨r + 1, by omega⟩ -
         psi ⟨r, by omega⟩ * psi ⟨r + 1, by omega⟩ * psi ⟨r, by omega⟩) *
           tailWord P n (r + 1 + 1)) := by
-  have hU := (commute_psi_headWord (P := P) (n := n) r ⟨r + 1, by omega⟩ (by simp)).eq
+  have hU := (commute_psi_crossingPrefix (P := P) (n := n) r ⟨r + 1, by omega⟩ (by simp)).eq
   have hV := (commute_psi_tailWord (P := P) (n := n) (r + 1 + 1) ⟨r, by omega⟩ (by simp)).eq
-  rw [← headWord_mul_tailWord r, tailWord_eq r (by omega), tailWord_eq (r + 1) hr]
-  have h₁ : psi ⟨r + 1, by omega⟩ * (headWord P n r * (psi ⟨r, by omega⟩ *
+  rw [← crossingPrefix_mul_tailWord r, tailWord_eq r (by omega), tailWord_eq (r + 1) hr]
+  have h₁ : psi ⟨r + 1, by omega⟩ * (crossingPrefix P n r * (psi ⟨r, by omega⟩ *
       (psi ⟨r + 1, by omega⟩ * tailWord P n (r + 1 + 1)))) =
-        headWord P n r * (psi ⟨r + 1, by omega⟩ * psi ⟨r, by omega⟩ * psi ⟨r + 1, by omega⟩ *
+        crossingPrefix P n r * (psi ⟨r + 1, by omega⟩ * psi ⟨r, by omega⟩ * psi ⟨r + 1, by omega⟩ *
           tailWord P n (r + 1 + 1)) := by
     rw [← mul_assoc, hU]
     simp only [mul_assoc]
-  have h₂ : headWord P n r * (psi ⟨r, by omega⟩ *
+  have h₂ : crossingPrefix P n r * (psi ⟨r, by omega⟩ *
       (psi ⟨r + 1, by omega⟩ * tailWord P n (r + 1 + 1))) * psi ⟨r, by omega⟩ =
-        headWord P n r * (psi ⟨r, by omega⟩ * psi ⟨r + 1, by omega⟩ * psi ⟨r, by omega⟩ *
+        crossingPrefix P n r * (psi ⟨r, by omega⟩ * psi ⟨r + 1, by omega⟩ * psi ⟨r, by omega⟩ *
           tailWord P n (r + 1 + 1)) := by
     simp only [mul_assoc, ← hV]
   rw [h₁, h₂, ← mul_sub, ← sub_mul]
@@ -306,7 +355,7 @@ private theorem psi_succ_mul_resolutionCrossingWord_sub (r : ℕ) (hr : r + 1 < 
 word, gives an initial-block relation. -/
 private theorem cyclotomicFactor_mul_orderedProdEval_mem (r : ℕ) (hr : r + 1 < n)
     (q : MvPolynomial (Fin 3) k) (i : Fin (n + 1) → I) :
-    cyclotomicFactor P Λ n * (headWord P n r *
+    cyclotomicFactor P Λ n * (crossingPrefix P n r *
       (orderedProdEval ![y ⟨r, by omega⟩, y ⟨r + 1 + 1, by omega⟩, y ⟨r + 1, by omega⟩] q *
         e i * tailWord P n (r + 1 + 1))) ∈
       blockCyclotomicRelations P Λ 0 n (n + 1) (by omega) := by
@@ -316,7 +365,7 @@ private theorem cyclotomicFactor_mul_orderedProdEval_mem (r : ℕ) (hr : r + 1 <
     exact add_mem hp hq
   | monomial d a =>
     obtain ⟨j, hj⟩ := e_mul_tailWord (P := P) (n := n) (r + 1 + 1) i
-    have hU := ((commute_y_headWord (P := P) (n := n) r ⟨r + 1 + 1, by omega⟩
+    have hU := ((commute_y_crossingPrefix (P := P) (n := n) r ⟨r + 1 + 1, by omega⟩
       (by simp)).pow_left (d 1)).eq
     have hc := ((commute_cyclotomicFactor_y (P := P) (Λ := Λ) (n := n)
       ⟨r + 1 + 1, by omega⟩).pow_right (d 1)).eq
@@ -332,7 +381,7 @@ private theorem cyclotomicFactor_mul_orderedProdEval_mem (r : ℕ) (hr : r + 1 <
     set Y₀ := y (P := P) (n := n + 1) ⟨r, by omega⟩ ^ d 0
     set Y₁ := y (P := P) (n := n + 1) ⟨r + 1, by omega⟩ ^ d 2
     set Y₂ := y (P := P) (n := n + 1) ⟨r + 1 + 1, by omega⟩ ^ d 1
-    set U := headWord P n r
+    set U := crossingPrefix P n r
     set V := tailWord P n (r + 1 + 1)
     set c := cyclotomicFactor P Λ n
     have key : c * (U * (a • (Y₀ * (Y₂ * Y₁)) * e i * V)) =
@@ -344,12 +393,12 @@ private theorem cyclotomicFactor_mul_orderedProdEval_mem (r : ℕ) (hr : r + 1 <
             rw [hj, ← mul_assoc (Y₀ * Y₁) V, hV, mul_assoc]
         _ = _ := by
             rw [← mul_assoc U Y₂, ← hU, mul_assoc, ← mul_assoc c Y₂, hc, mul_assoc,
-              ← mul_assoc U V, (commute_headWord_tailWord r (r + 1 + 1) (by omega)).eq,
+              ← mul_assoc U V, (commute_crossingPrefix_tailWord r (r + 1 + 1) (by omega)).eq,
               mul_assoc]
     rw [key]
     refine Submodule.smul_of_tower_mem _ a (Submodule.smul_mem _ _ ?_)
     refine cyclotomicFactor_mul_mul_mem (by omega) (commute_cyclotomicFactor_tailWord _ (by omega))
-      (mul_mem (headWord_mem_range_concat r (by omega)) (mul_mem (mul_mem ?_ ?_) ?_))
+      (mul_mem (crossingPrefix_mem_range_concat r (by omega)) (mul_mem (mul_mem ?_ ?_) ?_))
     · exact pow_mem (y_mem_range_concat _) _
     · exact pow_mem (y_mem_range_concat _) _
     · exact e_mem_range_concat j
@@ -357,7 +406,7 @@ private theorem cyclotomicFactor_mul_orderedProdEval_mem (r : ℕ) (hr : r + 1 <
 /-- The braid defect of moving a crossing through the crossing word is an initial-block
 relation after multiplication by the cyclotomic factor. -/
 private theorem cyclotomicFactor_mul_braid_mem (r : ℕ) (hr : r + 1 < n) :
-    cyclotomicFactor P Λ n * (headWord P n r *
+    cyclotomicFactor P Λ n * (crossingPrefix P n r *
       ((psi ⟨r + 1, by omega⟩ * psi ⟨r, by omega⟩ * psi ⟨r + 1, by omega⟩ -
         psi ⟨r, by omega⟩ * psi ⟨r + 1, by omega⟩ * psi ⟨r, by omega⟩) *
           tailWord P n (r + 1 + 1))) ∈
@@ -409,11 +458,6 @@ private theorem mul_sub_mul_mem_of_generators {l : ℕ}
     rw [map_mul, map_mul, hsplit]
     exact add_mem (Submodule.smul_mem _ _ hb) (hg _ ha b)
 
-private theorem commute_cyclotomicFactor_blockMap_e {a l : ℕ} (h : a + l ≤ n + 1)
-    (i : Fin l → I) : Commute (cyclotomicFactor P Λ n) (blockMap P a l (n + 1) h (e i)) := by
-  rw [blockMap_e]
-  exact Commute.sum_right _ _ _ fun j _ ↦ commute_cyclotomicFactor_e j
-
 variable (P Λ n) in
 /-- **The crossing word intertwines the two block placements.** Modulo the relations imposed
 on the initial block, right multiplication by `a^Λ(y₁) ψ₁ ⋯ ψₙ` turns the placement of `Rₙ` on
@@ -439,7 +483,7 @@ theorem blockMap_shift_mul_sub_mul_blockMap_mem (z : QuiverHeckeAlgebra P n) :
     rw [blockMap_y, blockMap_y, h₁, h₀, ← mul_assoc, ← (commute_cyclotomicFactor_y _).eq,
       mul_assoc, mul_assoc, ← mul_sub, y_succ_mul_resolutionCrossingWord r r.isLt,
       add_sub_cancel_left]
-    exact cyclotomicFactor_mul_headWord_mul_sameColorIdempotent_mem r r.isLt
+    exact cyclotomicFactor_mul_crossingPrefix_mul_sameColorIdempotent_mem r r.isLt
   · have h₁ : psi (P := P) (⟨1 + r, by omega⟩ : Fin (n + 1 - 1)) = psi ⟨(r : ℕ) + 1, by omega⟩ :=
       congrArg psi (Fin.ext (Nat.add_comm _ _))
     have h₀ : psi (P := P) (⟨0 + r, by omega⟩ : Fin (n + 1 - 1)) = psi ⟨r, by omega⟩ :=
@@ -478,6 +522,76 @@ theorem blockMap_first_mul_sub_mul_blockMap_last_mem (z : QuiverHeckeAlgebra P 1
     exact neg_mem cyclotomicFactor_mul_sub_mem
 
 end Intertwining
+
+section Shuffle
+
+variable (Λ) in
+/-- **Moving the cyclotomic factor to the last strand.** Modulo the relations imposed on the
+initial block, the cyclotomic factor times any element of `Rₙ₊₁` equals `a^Λ(y₁) ψ₁ ⋯ ψₙ` times an
+element of the image of `Rₙ ⊗ R₁`. Expand the element over the `(n, 1)`-shuffles: the
+cyclotomic factor commutes with every shuffle except the one moving the last strand to the front,
+whose crossing word is `ψ₁ ⋯ ψₙ`. -/
+theorem exists_cyclotomicFactor_mul_eq_add (b : QuiverHeckeAlgebra P (n + 1)) :
+    ∃ l ∈ blockCyclotomicRelations P Λ 0 n (n + 1) (by omega), ∃ c ∈ (concat P n 1).range,
+      cyclotomicFactor P Λ n * b = l + cyclotomicFactor P Λ n * resolutionCrossingWord P n * c := by
+  classical
+  set cs := permCoxeterSystem (n + 1)
+  let ω : Equiv.Perm (Fin (n + 1)) → List (Fin (n + 1 - 1)) := fun u ↦
+    if u = finRotate (n + 1) then List.finRange (n + 1 - 1)
+    else if h : u ∈ cs.parabolic {i | 1 ≤ (i : ℕ) ∧ (i : ℕ) + 1 ≤ n} then
+      (cs.exists_isReduced_wordProd_eq_of_mem_parabolic h).choose
+    else []
+  have hω (u) (hu : cs.IsMinimalCosetRep (blockParabolicSet n 1) u) (hne : u ≠ finRotate (n + 1)) :
+      cs.IsReduced (ω u) ∧ (∀ i ∈ ω u, 1 ≤ (i : ℕ) ∧ (i : ℕ) + 1 ≤ n) ∧
+        cs.wordProd (ω u) = u := by
+    have hJ := (mem_parabolic_of_isMinimalCosetRep_blockParabolicSet hu hne).2
+    simp only [ω, hne, ↓reduceIte]
+    rw [dite_eq_left_of_eq_true (eq_true hJ)]
+    exact (cs.exists_isReduced_wordProd_eq_of_mem_parabolic hJ).choose_spec
+  obtain ⟨x, hx⟩ := exists_sum_psi_mul_concat_eq (P := P) (n := n) (m := 1) ω
+    (fun u hu ↦ by
+      by_cases hne : u = finRotate (n + 1)
+      · simpa [ω, hne] using permCoxeterSystem_isReduced_finRange (n := n + 1)
+      · exact (hω u hu hne).1)
+    (fun u hu ↦ by
+      by_cases hne : u = finRotate (n + 1)
+      · simpa [ω, hne] using permCoxeterSystem_wordProd_finRange (n := n + 1)
+      · exact (hω u hu hne).2.2) b
+  rw [← hx, Finset.mul_sum]
+  refine Finset.sum_induction _ (fun t ↦ ∃ l ∈ blockCyclotomicRelations P Λ 0 n (n + 1) _,
+      ∃ c ∈ (concat P n 1).range, t = l + cyclotomicFactor P Λ n * resolutionCrossingWord P n * c)
+    (fun _ _ ⟨l, hl, c, hc, ht⟩ ⟨l', hl', c', hc', ht'⟩ ↦
+      ⟨l + l', add_mem hl hl', c + c', add_mem hc hc', by rw [ht, ht', mul_add]; abel⟩)
+    ⟨0, zero_mem _, 0, zero_mem _, by simp⟩ fun u _ ↦ ?_
+  by_cases hne : u.val = finRotate (n + 1)
+  · have hω' : ω u = List.finRange (n + 1 - 1) := by simp [ω, hne]
+    refine ⟨0, zero_mem _, _, AlgHom.mem_range_self _ (x u), ?_⟩
+    rw [hω', ← resolutionCrossingWord, zero_add, mul_assoc]
+  · obtain ⟨-, hJ, -⟩ := hω u u.property hne
+    have hn := (mem_parabolic_of_isMinimalCosetRep_blockParabolicSet u.property hne).1
+    have hc : Commute (cyclotomicFactor P Λ n) ((ω u).map psi).prod :=
+      commute_psi_prod fun j hj ↦ commute_cyclotomicFactor_psi j (hJ j hj).1
+    exact ⟨_, cyclotomicFactor_mul_mul_mem hn hc (AlgHom.mem_range_self _ (x u)), 0, zero_mem _,
+      by simp⟩
+
+open MulOpposite in
+variable (Λ) in
+/-- **Moving the cyclotomic factor to the first strand.** Modulo the right ideal generated by
+the cyclotomic ideal of the first `n` strands, any element of `Rₙ₊₁` times the cyclotomic factor
+equals an element of the image of `Rₙ ⊗ R₁` times `ψₙ ⋯ ψ₁ a^Λ(y₁)`, where `ψₙ ⋯ ψ₁` is the
+reflection of the crossing word `ψ₁ ⋯ ψₙ`. -/
+theorem exists_mul_cyclotomicFactor_eq_add (b : QuiverHeckeAlgebra P (n + 1)) :
+    ∃ r ∈ blockCyclotomicRightRelations P Λ 0 n (n + 1) (by omega), ∃ c ∈ (concat P n 1).range,
+      b * cyclotomicFactor P Λ n =
+        r + c * unop (reverseOpEquiv P (n + 1) (resolutionCrossingWord P n)) *
+          cyclotomicFactor P Λ n := by
+  obtain ⟨l, hl, c, hc, hb⟩ :=
+    exists_cyclotomicFactor_mul_eq_add Λ (unop (reverseOpEquiv P (n + 1) b))
+  refine ⟨_, unop_reverseOpEquiv_mem_blockCyclotomicRightRelations hl, _,
+    unop_reverseOpEquiv_mem_range_concat hc, ?_⟩
+  simpa [mul_assoc] using congrArg (fun t ↦ unop (reverseOpEquiv P (n + 1) t)) hb
+
+end Shuffle
 
 end TauCeti.KLR.QuiverHeckeAlgebra
 
@@ -579,42 +693,9 @@ private theorem mk_mul_concat_mem_range (x : QuiverHeckeAlgebra P n ⊗[k] Quive
 private theorem mk_cyclotomicFactor_mul_mem_range (b : QuiverHeckeAlgebra P (n + 1)) :
     mk P Λ 0 n (n + 1) _ (cyclotomicFactor P Λ n * b) ∈
       LinearMap.range (resolutionDifferential P Λ n) := by
-  classical
-  set cs := permCoxeterSystem (n + 1)
-  let ω : Equiv.Perm (Fin (n + 1)) → List (Fin (n + 1 - 1)) := fun u ↦
-    if u = finRotate (n + 1) then List.finRange (n + 1 - 1)
-    else if h : u ∈ cs.parabolic {i | 1 ≤ (i : ℕ) ∧ (i : ℕ) + 1 ≤ n} then
-      (cs.exists_isReduced_wordProd_eq_of_mem_parabolic h).choose
-    else []
-  have hω (u) (hu : cs.IsMinimalCosetRep (blockParabolicSet n 1) u) (hne : u ≠ finRotate (n + 1)) :
-      cs.IsReduced (ω u) ∧ (∀ i ∈ ω u, 1 ≤ (i : ℕ) ∧ (i : ℕ) + 1 ≤ n) ∧
-        cs.wordProd (ω u) = u := by
-    have hJ := (mem_parabolic_of_isMinimalCosetRep_blockParabolicSet hu hne).2
-    simp only [ω, hne, ↓reduceIte]
-    rw [dite_eq_left_of_eq_true (eq_true hJ)]
-    exact (cs.exists_isReduced_wordProd_eq_of_mem_parabolic hJ).choose_spec
-  obtain ⟨x, hx⟩ := exists_sum_psi_mul_concat_eq (P := P) (n := n) (m := 1) ω
-    (fun u hu ↦ by
-      by_cases hne : u = finRotate (n + 1)
-      · simpa [ω, hne] using permCoxeterSystem_isReduced_finRange (n := n + 1)
-      · exact (hω u hu hne).1)
-    (fun u hu ↦ by
-      by_cases hne : u = finRotate (n + 1)
-      · simpa [ω, hne] using permCoxeterSystem_wordProd_finRange (n := n + 1)
-      · exact (hω u hu hne).2.2) b
-  rw [← hx, Finset.mul_sum, map_sum]
-  refine Submodule.sum_mem _ fun u _ ↦ ?_
-  by_cases hne : u.val = finRotate (n + 1)
-  · have hω' : ω u = List.finRange (n + 1 - 1) := by simp [ω, hne]
-    rw [hω', ← resolutionCrossingWord, ← mul_assoc]
-    exact mk_mul_concat_mem_range P Λ n _
-  · obtain ⟨-, hJ, -⟩ := hω u u.property hne
-    have hn := (mem_parabolic_of_isMinimalCosetRep_blockParabolicSet u.property hne).1
-    have hc : Commute (cyclotomicFactor P Λ n) ((ω u).map psi).prod :=
-      commute_psi_prod fun j hj ↦ commute_cyclotomicFactor_psi j (hJ j hj).1
-    rw [(mk_eq_zero_iff _ _ _ _ _ _ _).mpr
-      (cyclotomicFactor_mul_mul_mem hn hc (AlgHom.mem_range_self _ (x u)))]
-    exact zero_mem _
+  obtain ⟨l, hl, c, ⟨x, rfl⟩, hb⟩ := exists_cyclotomicFactor_mul_eq_add (Λ := Λ) b
+  rw [hb, map_add, (mk_eq_zero_iff _ _ _ _ _ _ _).mpr hl, zero_add]
+  exact mk_mul_concat_mem_range P Λ n x
 
 /-- **The cokernel of the resolution differential is the cyclotomic quotient.** The image of
 `K₁ → K₀` is exactly the kernel of the projection `K₀ → R^Λₙ₊₁`, so

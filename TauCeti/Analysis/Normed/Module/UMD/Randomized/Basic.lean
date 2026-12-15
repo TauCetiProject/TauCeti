@@ -19,7 +19,8 @@ probability space has arbitrary atom masses; these tests are distinct from the o
 dyadic tests. Each bound passes separately to finitely representable spaces with exactly the
 same constant, without assuming the other direction of the comparison.
 
-Real linear finite representability suffices, so the results also apply to the underlying
+On a nonzero space, a one-step test forces either bound to be at least one at every nonzero
+exponent. Real linear finite representability suffices, so the results also apply to the underlying
 real spaces of complex Banach spaces. These are finite-probability tests; no transfer to
 arbitrary filtrations is asserted here.
 
@@ -67,6 +68,50 @@ theorem RandomBound.mono {upper : Bool} {p C D : ℝ≥0∞}
   have htest := h N μ F n d hd
   cases upper <;> simp only [Bool.false_eq_true, ↓reduceIte] at htest ⊢ <;>
     exact htest.trans (mul_le_mul_left hCD _)
+
+/-- A nonzero one-step difference forces either randomized bound to be at least one, at any
+nonzero exponent. -/
+theorem RandomBound.one_le [Nontrivial E] {upper : Bool} {p K : ℝ≥0∞}
+    (h : RandomBound E upper p K) (hp : p ≠ 0) : 1 ≤ K := by
+  obtain ⟨x, hx⟩ := exists_ne (0 : E)
+  let μ : Measure (Fin 2) := uniformOn Set.univ
+  let F : Filtration ℕ (inferInstance : MeasurableSpace (Fin 2)) :=
+    { seq := fun k ↦ if k = 0 then ⊥ else inferInstance
+      mono' := by
+        intro i j hij
+        by_cases hi : i = 0
+        · simp [hi]
+        · have hj : j ≠ 0 := by omega
+          simp [hi, hj]
+      le' := fun k ↦ by split <;> simp }
+  have hF (k : ℕ) : F k = if k = 0 then ⊥ else
+      (inferInstance : MeasurableSpace (Fin 2)) := (rfl)
+  let f : Fin 2 → E := fun ω ↦ if ω = 0 then x else -x
+  have hd : LpDifferences μ F p (fun _ : Fin 1 ↦ f) := by
+    rw [lpDifferences_iff]
+    intro i
+    have hi : i.val = 0 := by omega
+    refine ⟨?_, .of_discrete, fun A hA _ ↦ ⟨IntegrableOn.of_finite (Set.toFinite _), ?_⟩⟩
+    · rw [hi, hF, ite_eq_right (by omega)]
+      exact .of_discrete
+    · have hA' : MeasurableSet[⊥] A := by rwa [hi, hF, ite_eq_left rfl] at hA
+      rcases MeasurableSpace.measurableSet_bot_iff.mp hA' with rfl | rfl
+      · simp
+      · simp [μ, Probability.integral_uniformOn_univ, f, Fin.sum_univ_two]
+  have hnorm : eLpNorm f p μ = (‖x‖₊ : ℝ≥0∞) := by
+    have heq : eLpNorm f p μ = eLpNorm (fun _ : Fin 2 ↦ x) p μ :=
+      eLpNorm_congr_norm_ae .of_discrete .of_discrete
+        (.of_forall fun ω ↦ by simp only [f]; split_ifs <;> simp)
+    rw [heq]
+    simp [eLpNorm_const, hp, μ, eNorm_eq_nnNorm]
+  have htest := (randomBound_iff upper p K).mp h 2 μ F 1 (fun _ ↦ f) hd
+  have hrandom : rademacherELpNorm (fun _ : Fin 1 ↦ f) p μ = eLpNorm f p μ :=
+    rademacherELpNorm_of_unique _ _ _ .of_discrete
+  cases upper <;> simp only [Bool.false_eq_true, ↓reduceIte, hrandom,
+    Fin.sum_univ_one, hnorm] at htest
+  all_goals
+    exact (ENNReal.mul_le_mul_iff_left (by simpa using hx) ENNReal.coe_ne_top).mp
+      (by simpa using htest : (1 : ℝ≥0∞) * ‖x‖₊ ≤ K * ‖x‖₊)
 
 /-- Each finite-probability randomized bound passes to real finitely representable spaces,
 with the same constant. This applies separately to the upper and lower bounds. -/

@@ -34,6 +34,12 @@ whose integrals converge.
   limit of measures each of which is eventually invariant under every kernel `γ_Λ` is Gibbs.
 * `TauCeti.Specification.isGibbs_of_tendsto_bind`: a local limit of measures `ν i γ_{Λ i}`,
   with `Λ i` tending to `I`, is Gibbs (Georgii, Theorem (4.17)).
+* `TauCeti.Specification.isGibbs_of_mapClusterPt_bind`: for probability measures `ν i`, every
+  cluster point of the resampled measures `ν i γ_{Λ i}` for local convergence is Gibbs. Its
+  weak-topology counterpart `TauCeti.Specification.isGibbs_of_mapClusterPt` holds on any subshift
+  with countable `I` over a countable discrete spin space, under the weaker hypothesis that `γ` is
+  quasilocal, but only for the finite-volume Gibbs measures `γ_{Λ i}(· | ω)` with one fixed
+  boundary condition `ω`.
 * `TauCeti.Specification.isClosed_gibbsSet`: for a uniformly quasilocal specification the Gibbs
   set is closed for local convergence.
 
@@ -145,6 +151,27 @@ theorem isGibbs_of_tendsto_bind (γ : Specification (⊤ : Subshift Γ I S))
   -- Once `Δ ⊆ Λ i`, consistency gives `ν_i γ_{Λ_i} γ_Δ = ν_i γ_{Λ_i}`.
   isGibbs_of_tendsto hq (fun Δ ↦ (hΛ.eventually (eventually_ge_atTop Δ)).mono fun _ hi ↦
     γ.bind_bind_kernel_of_subset hi _) h
+
+/-- **Cluster points of resampled measures are Gibbs** (Georgii, Theorem (4.17)). Let `γ` be a
+uniformly quasilocal specification on the full shift, `ν i` probability measures and `Λ i` finite
+volumes tending to `I` along a filter. Every cluster point, for local convergence, of the
+resampled measures `ν_i γ_{Λ_i}` is Gibbs. -/
+theorem isGibbs_of_mapClusterPt_bind (hγ : γ.IsUniformlyQuasilocal) {ι : Type*} {l : Filter ι}
+    {Λ : ι → Finset I} (hΛ : Tendsto Λ l atTop) (ν : ι → Measure (⊤ : Subshift Γ I S))
+    [∀ i, IsProbabilityMeasure (ν i)] {μ : ProbabilityMeasure (⊤ : Subshift Γ I S)}
+    (hμ : @MapClusterPt _ (localConvergence ((⊤ : Subshift Γ I S) : Set (I → S))) _ μ l
+      fun i ↦ ((ν i).bind (γ.kernel (Λ i))).toProbabilityMeasure) :
+    γ.IsGibbs (μ : Measure (⊤ : Subshift Γ I S)) := by
+  let _ := localConvergence ((⊤ : Subshift Γ I S) : Set (I → S))
+  -- Along an ultrafilter finer than `l`, the resampled measures converge locally to `μ`.
+  obtain ⟨U, hUl, hU⟩ := mapClusterPt_iff_ultrafilter.1 hμ
+  refine isGibbs_of_tendsto_bind γ hγ (hΛ.mono_left hUl) ν μ fun A hA ↦ ?_
+  have := ENNReal.tendsto_coe.2 (tendsto_localConvergence_iff.1 hU A hA)
+  simp only [ProbabilityMeasure.ennreal_coeFn_eq_coeFn_toMeasure,
+    Measure.coe_toProbabilityMeasure] at this
+  -- `tendsto_localConvergence_iff` restricts `A` along `Subtype.val` on `↥(↑⊤ : Set (I → S))`,
+  -- whose predicate unfolds to the subshift's `· ∈ ⊤`; the two sides agree up to defeq.
+  exact this
 
 /-- For a uniformly quasilocal specification on the full shift, the Gibbs set is closed for the
 topology of local convergence. -/

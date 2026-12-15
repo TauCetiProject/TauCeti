@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Measure.Decomposition.Exhaustion
 public import TauCeti.Probability.Martingale.OnCover
+import TauCeti.MeasureTheory.Measure.Typeclasses.SFinite
 -- `TauCeti.Probability.Martingale.MaximalInequality.Weighted` is imported privately: it supplies
 -- Doob's first-crossing inequality `TauCeti.mul_measure_lt_iSup_le_setLIntegral`, used only in a
 -- proof.
@@ -20,18 +22,27 @@ space whose measure is σ-finite on every level (`MeasureTheory.SigmaFiniteFiltr
 `ℱ₋ = ⨅ j, ℱ j` be its tail σ-algebra. The measure need not be σ-finite on `ℱ₋`. A set `S` is
 *purely infinite for the tail* if every `ℱ₋`-measurable set has `μ.restrict S`-measure `0` or `∞`,
 as for the complement of Mathlib's `MeasureTheory.Measure.sigmaFiniteSet` of `μ` trimmed to
-`ℱ₋` (`MeasureTheory.restrict_compl_sigmaFiniteSet_eq_zero_or_top`). On such a set backward
+`ℱ₋` (`MeasureTheory.restrict_compl_sigmaFiniteSet_eq_zero_or_top`); this trim is s-finite when
+the measure is σ-finite on the levels (`TauCeti.sFinite_trim_iInf` and
+`TauCeti.restrict_compl_sigmaFiniteSet_trim_iInf_eq_zero_or_top`). On such a set backward
 martingale limits vanish:
 
 * `TauCeti.MartingaleOnCover.ae_restrict_tendsto_atBot_zero`: if one level of a martingale on a
   cover lies in `Lᵖ`, `1 ≤ p < ∞`, then the martingale tends to `0` almost everywhere on `S` as
-  time tends to `-∞`.
+  time tends to `-∞`. In particular a level up to which the martingale is constant vanishes almost
+  everywhere on `S` (`TauCeti.MartingaleOnCover.ae_eq_restrict_zero_of_forall_le_ae_eq`).
 * `TauCeti.MartingaleOnCover.tendsto_eLpNorm_restrict_atBot_zero`: if moreover `1 < p`, it tends to
   `0` in `Lᵖ(S)`.
 * `TauCeti.MartingaleOnCover.not_tendsto_eLpNorm_sub_atBot_of_integral_ne_zero`: if the whole
   space is purely infinite for the tail, a martingale with a level of nonzero integral has no
   `L¹` limit as time tends to `-∞`, so `1 < p` is needed in the preceding statement. This needs
   no σ-finiteness of the levels.
+* `TauCeti.MartingaleOnCover.integral_eq_zero_of_forall_le_ae_eq`: in the same situation, a
+  martingale on a cover that is almost everywhere constant up to some time, a finite test of
+  martingale transforms, has integral zero at every time. So the `L¹` closure of these levels
+  consists of functions of integral zero
+  (`TauCeti.closure_setOf_ae_eq_subset_setOf_integral_eq_zero`), and these finite tests are not
+  dense in `L¹` as soon as some integrable function has nonzero integral.
 
 The mechanism is general. If the running maximum up to a time `n` of an adapted process
 `u ≥ 0` exceeds each height `t > 0` only on a set of finite measure, then the event that `u`
@@ -61,7 +72,8 @@ whose atoms `(0, k δ]` grow instead of the dyadic intervals.
 ## References
 
 * T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces*, Volume I,
-  Springer, 2016, Section 3.3 (pp. 202–207) and Appendix A.1.
+  Springer, 2016, Section 3.3 (pp. 202–207), Section 3.5, 3.5.4–3.5.5 and 3.5.9
+  (pp. 223–226), and Appendix A.1.
 -/
 
 public section
@@ -134,6 +146,28 @@ theorem ae_restrict_tendsto_atBot_zero (hu : ∀ j, Measurable[ℱ j] (u j))
   filter_upwards [eventually_le_atBot k] with j hj
   exact ((le_iSup₂ (f := fun j (_ : j ≤ k) ↦ u j ω) j hj).trans hk).trans hN.le
 
+omit [Countable ι] in
+/-- If the measure is σ-finite on every level of `ℱ`, its trim to the tail σ-algebra `⨅ j, ℱ j`
+is s-finite, as a trim of the σ-finite trim to any level. -/
+theorem sFinite_trim_iInf [Nonempty ι] [SigmaFiniteFiltration μ ℱ] (hle : ⨅ j, ℱ j ≤ m0) :
+    SFinite (μ.trim hle) := by
+  obtain ⟨i⟩ := ‹Nonempty ι›
+  have : SFinite ((μ.trim (ℱ.le i)).trim (iInf_le (fun j ↦ ℱ j) i)) := inferInstance
+  rwa [trim_trim] at this
+
+omit [Countable ι] in
+/-- **The purely infinite part of the tail.** If the measure is σ-finite on every level of `ℱ`, the
+complement of the σ-finite part `(μ.trim hle).sigmaFiniteSet` of the tail is purely infinite for the
+tail: every tail event has measure `0` or `∞` for `μ` restricted to it. -/
+theorem restrict_compl_sigmaFiniteSet_trim_iInf_eq_zero_or_top [Nonempty ι]
+    [SigmaFiniteFiltration μ ℱ] (hle : ⨅ j, ℱ j ≤ m0) (A : Set Ω)
+    (hA : MeasurableSet[⨅ j, ℱ j] A) :
+    μ.restrict (μ.trim hle).sigmaFiniteSetᶜ A = 0 ∨
+      μ.restrict (μ.trim hle).sigmaFiniteSetᶜ A = ∞ := by
+  have := sFinite_trim_iInf (μ := μ) hle
+  have h := restrict_compl_sigmaFiniteSet_eq_zero_or_top (μ.trim hle) A
+  rwa [restrict_trim hle μ measurableSet_sigmaFiniteSet.compl, trim_measurableSet_eq hle hA] at h
+
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] {f : ι → Ω → E}
 
 namespace MartingaleOnCover
@@ -175,6 +209,27 @@ theorem ae_restrict_tendsto_atBot_zero [SigmaFiniteFiltration μ ℱ]
   have h := ((ENNReal.continuous_rpow_const (y := p.toReal⁻¹)).tendsto 0).comp hω
   simpa [ENNReal.rpow_rpow_inv hp0.ne', ENNReal.zero_rpow_of_pos (inv_pos.2 hp0),
     Function.comp_def] using h
+
+/-- **Initial values vanish on the purely infinite part of the tail.** Let the measure be σ-finite
+on every level of `ℱ`, and let `S` be purely infinite for the tail of `ℱ`: every tail event has
+`μ.restrict S`-measure `0` or `∞`. If one level of a martingale on a cover lies in `Lᵖ`,
+`1 ≤ p < ∞`, and the martingale is almost everywhere constant up to time `a`, then `f a = 0`
+almost everywhere on `S`. -/
+theorem ae_eq_restrict_zero_of_forall_le_ae_eq [SigmaFiniteFiltration μ ℱ]
+    (hf : MartingaleOnCover f ℱ μ)
+    (hS : ∀ A, MeasurableSet[⨅ j, ℱ j] A → μ.restrict S A = 0 ∨ μ.restrict S A = ∞)
+    {p : ℝ≥0∞} (hp : 1 ≤ p) (hp_top : p ≠ ∞) {n : ι} (hn : MemLp (f n) p μ) {a : ι}
+    (ha : ∀ j ≤ a, f j =ᵐ[μ] f a) : f a =ᵐ[μ.restrict S] 0 := by
+  have hconst : ∀ᵐ ω ∂μ, ∀ j ≤ a, f j ω = f a ω :=
+    ae_all_iff.2 fun j ↦ by
+      by_cases hj : j ≤ a
+      · filter_upwards [ha j hj] with ω hω using fun _ ↦ hω
+      · exact Eventually.of_forall fun _ h ↦ absurd h hj
+  filter_upwards [hf.ae_restrict_tendsto_atBot_zero hS hp hp_top hn, ae_restrict_of_ae hconst]
+    with ω hω hωc
+  have : Nonempty ι := ⟨a⟩
+  exact tendsto_nhds_unique
+    (tendsto_const_nhds.congr' ((eventually_le_atBot a).mono fun j hj ↦ (hωc j hj).symm)) hω
 
 end MartingaleOnCover
 
@@ -348,6 +403,32 @@ theorem not_tendsto_eLpNorm_sub_atBot_of_integral_ne_zero (hf : MartingaleOnCove
   simp only [Pi.zero_apply, integral_zero] at h
   exact hn0 (tendsto_nhds_unique (tendsto_const_nhds.congr' (hint.mono fun _ h ↦ h.symm)) h)
 
+/-- **Finite tests have integral zero on a purely infinite tail.** If every tail event has measure
+`0` or `∞`, a martingale on a cover that is almost everywhere constant up to some time `a` has
+integral zero at every time. (A level that is not integrable has integral zero by convention.) -/
+theorem integral_eq_zero_of_forall_le_ae_eq (hf : MartingaleOnCover f ℱ μ)
+    (hS : ∀ A, MeasurableSet[⨅ j, ℱ j] A → μ A = 0 ∨ μ A = ∞) {a : ι}
+    (ha : ∀ j ≤ a, f j =ᵐ[μ] f a) (n : ι) :
+    ∫ ω, f n ω ∂μ = 0 := by
+  by_contra hn0
+  refine hf.not_tendsto_eLpNorm_sub_atBot_of_integral_ne_zero hS hn0 (f a) <|
+    tendsto_const_nhds.congr' ?_
+  filter_upwards [eventually_le_atBot a] with j hj
+  rw [eLpNorm_congr_ae ((ha j hj).sub EventuallyEq.rfl), sub_self, eLpNorm_zero]
+
 end MartingaleOnCover
+
+/-- **The `L¹` closure of finite tests has integral zero on a purely infinite tail.** If every
+tail event has measure `0` or `∞`, every element of the `L¹` closure of the levels of martingales
+on a cover that are almost everywhere constant up to some time has integral zero. Hence these
+tests are not dense in `L¹` as soon as some `L¹` function has nonzero integral. -/
+theorem closure_setOf_ae_eq_subset_setOf_integral_eq_zero
+    (hS : ∀ A, MeasurableSet[⨅ j, ℱ j] A → μ A = 0 ∨ μ A = ∞) :
+    closure {u : Lp E 1 μ | ∃ (f : ι → Ω → E) (a n : ι), MartingaleOnCover f ℱ μ ∧
+        (∀ j ≤ a, f j =ᵐ[μ] f a) ∧ u =ᵐ[μ] f n} ⊆
+      {u : Lp E 1 μ | ∫ ω, u ω ∂μ = 0} := by
+  refine closure_minimal ?_ (isClosed_eq continuous_integral continuous_const)
+  rintro u ⟨f, a, n, hf, ha, hu⟩
+  rw [Set.mem_ofPred_eq, integral_congr_ae hu, hf.integral_eq_zero_of_forall_le_ae_eq hS ha n]
 
 end TauCeti

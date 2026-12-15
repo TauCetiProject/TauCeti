@@ -94,14 +94,7 @@ The object map is exposed so structure maps and homomorphisms need no dependent 
 @[expose, implicit_reducible]
 noncomputable def fromAffine :
     FiniteLocallyFreeCommAffineGroupSchemeCat R ⥤ FiniteFlatCommGroupScheme (Spec R) where
-  obj G :=
-    { carrier := G.obj.obj.X.left
-      structureMap := G.obj.obj.X.hom
-      grp := inferInstanceAs (GrpObj G.obj.obj.X)
-      comm := inferInstanceAs (IsCommMonObj G.obj.obj.X)
-      finite := inferInstance
-      flat := inferInstance
-      locallyOfFinitePresentation := inferInstance }
+  obj G := ofGrp G.obj.obj
   map f := homMk f.hom.hom
 
 /-- Forgetting the affine bundling retains the carrier scheme. -/
