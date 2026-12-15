@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.Cohomology.Spec
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 import TauCeti.AlgebraicGeometry.Cohomology.QuasiSeparated
 import TauCeti.RingTheory.Length
+import TauCeti.RingTheory.Length.Free
 
 /-!
 # The length Euler characteristic of a sheaf of modules on a scheme
@@ -22,10 +23,10 @@ the alternating sum
 `χ_R(X, M) = ∑ᵢ (-1)ⁱ ℓ_R Hⁱ(X, M)`
 
 is an integer. Over a field this is the usual Euler characteristic, the alternating sum of
-dimensions (`Scheme.Modules.eulerCharBelow`). Over a ring such as a complete discrete valuation
-ring `A`, it is the Euler degree of a scheme proper over `Spf A`: the cohomology of a coherent
-module on such a scheme is killed by a power of the maximal ideal and so has finite length,
-although the scheme need not lie over a field.
+dimensions `Scheme.Modules.eulerCharBelow` (`Scheme.Modules.lengthEulerChar_eq_eulerCharBelow`).
+Over a ring such as a complete discrete valuation ring `A`, it is the Euler degree of a scheme
+proper over `Spf A`: the cohomology of a coherent module on such a scheme is killed by a power of
+the maximal ideal and so has finite length, although the scheme need not lie over a field.
 
 This file defines `Scheme.Modules.lengthEulerChar R M` as the `finsum` of the terms
 `(-1)ⁱ ℓ_R Hⁱ(X, M)`, and proves that it is additive on short exact sequences
@@ -51,6 +52,8 @@ infinitely many terms are nonzero the `finsum` is `0`. The statements that read
 
 * `Scheme.Modules.lengthEulerChar R M`: the Euler characteristic `∑ᵢ (-1)ⁱ ℓ_R Hⁱ(X, M)`.
 * `Scheme.Modules.lengthEulerChar_eq_add`: additivity on short exact sequences.
+* `Scheme.Modules.lengthEulerChar_eq_eulerCharBelow`: over a field, the alternating sum of
+  dimensions.
 * `Scheme.Modules.lengthEulerChar_trivial_spec`: the structure sheaf of `Spec B` has Euler
   characteristic `ℓ_R B`; over a discrete valuation ring `A` with maximal ideal `𝔪`, the structure
   sheaf of `Spec (A ⧸ 𝔪 ^ n)` has Euler characteristic `n`
@@ -101,6 +104,14 @@ theorem lengthEulerChar_eq_sum_range (M : X.Modules) {n : ℕ}
   by_contra hn
   have := h i (by simpa using hn)
   simp [Module.length_eq_zero] at hi
+
+/-- Over a field `k`, the length Euler characteristic of a sheaf of modules whose cohomology
+vanishes in degrees `≥ n` is the alternating sum of dimensions `Scheme.Modules.eulerCharBelow`
+truncated at `n`, since over a field length is dimension. -/
+theorem lengthEulerChar_eq_eulerCharBelow (k : Type u) [Field k] [X.Over (Spec (.of k))]
+    (M : X.Modules) {n : ℕ} (h : ∀ i, n ≤ i → Subsingleton (Cohomology M i)) :
+    lengthEulerChar k M = eulerCharBelow k X M n := by
+  simp [lengthEulerChar_eq_sum_range k M h, eulerCharBelow_def, Module.toNat_length_eq_finrank]
 
 /-- On a quasi-compact and quasi-separated scheme there is a degree `N` such that the length Euler
 characteristic of every quasi-coherent module is the alternating sum of the lengths of its

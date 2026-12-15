@@ -9,7 +9,9 @@ public import TauCeti.AlgebraicGeometry.Cohomology.LongExactSequence
 public import Mathlib.Algebra.Exact.Basic
 public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 public import Mathlib.RingTheory.Length
+import TauCeti.RingTheory.Artinian.FiniteLength
 import TauCeti.RingTheory.Length
+import TauCeti.RingTheory.Length.Free
 
 /-!
 # The Euler characteristic of a sheaf of modules on a scheme
@@ -309,16 +311,10 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.eulerCharBelow_sub_sub (n : ℕ)
         eulerCharBelow k X S.X₃ (n + 1) =
       (-1) ^ (n + 1) *
         (finrank k (LinearMap.range (cohomologyδBaseLinear k X hS n (n + 1) rfl)) : ℤ) := by
-  -- Over a field, the dimension of a vector space is its length, finite or not.
-  have hd : ∀ (V : Type u) [AddCommGroup V] [Module k V],
-      (finrank k V : ℤ) = ((Module.length k V).toNat : ℤ) := fun V _ _ ↦ by
-    simp [Module.length_eq_rank, Module.finrank]
-  have hfl : ∀ (V : Type u) [AddCommGroup V] [Module k V], FiniteDimensional k V →
-      IsFiniteLength k V := fun V _ _ _ ↦ by
-    rw [← Module.length_ne_top_iff, Module.length_eq_finrank]
-    exact ENat.natCast_ne_top _
-  simpa only [eulerCharBelow_def, hd] using sum_range_length_cohomology_sub_sub k hS n
-    (fun i hi hi₀ ↦ hfl _ (h₁ i hi hi₀)) (fun i hi ↦ hfl _ (h₂ i hi)) (hfl _ h₃)
+  simpa only [eulerCharBelow_def, Module.toNat_length_eq_finrank] using
+    sum_range_length_cohomology_sub_sub k hS n
+      (fun i hi hi₀ ↦ have := h₁ i hi hi₀; isFiniteLength_of_finite k _)
+      (fun i hi ↦ have := h₂ i hi; isFiniteLength_of_finite k _) (isFiniteLength_of_finite k _)
 
 /-- **Additivity of the Euler characteristic.** If `0 ⟶ M₁ ⟶ M₂ ⟶ M₃ ⟶ 0` is a short exact
 sequence of sheaves of modules whose first two terms have finite-dimensional cohomology in the
