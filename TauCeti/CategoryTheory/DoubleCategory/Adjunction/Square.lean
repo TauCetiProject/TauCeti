@@ -37,18 +37,18 @@ open CategoryTheory CategoryTheory.Bicategory Quiver StrictDoubleCategory
 
 variable {B : Type u} [CategoryTheory.Bicategory.{w, v} B]
 
-/-- Whiskered identity comparisons disappear around a horizontal-pasting cell. Stated with
-explicit `φ₁`, `φ₂` so that `exact` can match the boundaries up to unfolding, which `simp`
-cannot. -/
+/-- Whiskered identity comparisons disappear around a horizontal-pasting cell. -/
+-- The comparisons `φ₁`, `φ₂` are left general so that `exact` can match the boundaries up to
+-- unfolding, which `simp` cannot.
 private theorem whiskerRight_comp_comp_whiskerLeft_eq {a b c d : B} {g : b ⟶ d} {f : a ⟶ c}
     {X : a ⟶ b} {Z : c ⟶ d} {φ₁ : X ⟶ X} {φ₂ : Z ⟶ Z} (γ : X ≫ g ⟶ f ≫ Z)
     (h₁ : φ₁ = 𝟙 X) (h₂ : φ₂ = 𝟙 Z) : φ₁ ▷ g ≫ γ ≫ f ◁ φ₂ = γ := by
   subst h₁ h₂
   simp
 
-/-- Whiskered identity comparisons disappear around a vertical-pasting cell. Stated with
-explicit `φ₁`, `φ₂` so that `exact` can match the boundaries up to unfolding, which `simp`
-cannot. -/
+/-- Whiskered identity comparisons disappear around a vertical-pasting cell. -/
+-- The comparisons `φ₁`, `φ₂` are left general so that `exact` can match the boundaries up to
+-- unfolding, which `simp` cannot.
 private theorem whiskerLeft_comp_comp_whiskerRight_eq {a b c d : B} {f : a ⟶ b} {g : c ⟶ d}
     {X : b ⟶ d} {Y : a ⟶ c} {φ₁ : X ⟶ X} {φ₂ : Y ⟶ Y} (γ : f ≫ X ⟶ Y ≫ g)
     (h₁ : φ₁ = 𝟙 X) (h₂ : φ₂ = 𝟙 Y) : f ◁ φ₁ ≫ γ ≫ φ₂ ▷ g = γ := by
@@ -176,6 +176,8 @@ theorem cellEquiv_representation_hComp {a b c d e f : B} {p : a ⟶ b} {q : b �
     (heq_of_eq (horizontalRepresentation_mulIso_inv p q)) _).trans ?_
   have hc := cellEquiv_hComp α β
   rw [Path.evalComp_toPath_toPath, Path.evalComp_toPath_toPath] at hc
+  -- The boundaries of `hc` are `p ≫ q` and `r ≫ t` up to `Path.evalComp_toPath_toPath` (`rfl`),
+  -- which `exact` unfolds.
   exact (heq_of_eq hc).trans (heq_of_eq
     (whiskerRight_comp_comp_whiskerLeft_eq _ (Iso.refl_hom _) (Iso.refl_inv _)))
 
@@ -274,7 +276,7 @@ theorem representation_vId {a b : B} (p : a ⟶ b) :
       (λ_ p).hom ≫ (ρ_ p).inv := by
     simpa only [Category.id_comp] using mateEquiv_adjunction_id (𝟙 p)
   -- `mateEquiv` above is on `(Adj.Hom.mk (Adjunction.id a)).adj`, which is `Adjunction.id a`
-  -- by the structure eta rule, so `hid` applies as stated.
+  -- since `Adj.Hom.adj` projects out of the constructor (`rfl`), so `hid` applies as stated.
   exact heq_of_eq hid
 
 /-- Taking mates preserves represented horizontal pasting of singleton squares. -/
