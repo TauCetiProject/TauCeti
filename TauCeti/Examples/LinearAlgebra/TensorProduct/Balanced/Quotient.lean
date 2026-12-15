@@ -43,7 +43,7 @@ private theorem toAddSubgroup_span_sup_span (m n : ℤ) :
 
 /-- **Tensor product of cyclic abelian groups.** For all integers `m` and `n`,
 `ℤ ⧸ m ⊗_ℤ ℤ ⧸ n` is cyclic of order `gcd(m, n)`, the class of `1 ⊗ 1` corresponding to `1`. -/
-theorem nonempty_balancedTensorProductIntQuotientEquiv (m n : ℤ) :
+theorem exists_balancedTensorProductIntQuotientEquiv_tmul_one_one (m n : ℤ) :
     ∃ e : BalancedTensorProduct ℤ ℤ (ℤ ⧸ Submodule.span ℤᵐᵒᵖ {m}) (ℤ ⧸ Ideal.span {n}) ≃+
         ZMod (m.gcd n),
       e (tmul ℤ ℤ (Submodule.Quotient.mk 1) (Submodule.Quotient.mk 1)) = 1 := by
@@ -54,9 +54,8 @@ theorem nonempty_balancedTensorProductIntQuotientEquiv (m n : ℤ) :
   refine ⟨e₁.trans (Int.quotientZMultiplesNatEquivZMod _), ?_⟩
   have h : e₁ (tmul ℤ ℤ (Submodule.Quotient.mk 1) (Submodule.Quotient.mk 1)) =
       ((1 : ℤ) : ℤ ⧸ AddSubgroup.zmultiples (m.gcd n : ℤ)) := by
-    simp only [e₁, AddEquiv.trans_apply, quotTensorQuotEquivQuotSup_tmul, mul_one]
-    -- `quotientAddEquivOfEq` sends the class of `1` to the class of `1`.
-    rfl
+    simp only [e₁, AddEquiv.trans_apply, quotTensorQuotEquivQuotSup_tmul, mul_one,
+      QuotientAddGroup.quotientAddEquivOfEq_mk]
   rw [AddEquiv.trans_apply, h]
   exact Int.cast_one
 
