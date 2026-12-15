@@ -103,18 +103,20 @@ theorem star_dualPoint_dotProduct_splitGram_mulVec [StarRing R] [Fintype μ]
           splitGram ϱ T *ᵥ Function.extend Subtype.val v 0 := by
   have h3 : star (Function.extend Subtype.val v 0) ⬝ᵥ
       splitGram ϱ T *ᵥ Pi.single (.inl a) c = 0 := by
-    rw [dotProduct_mulVec, dotProduct_single, vecMul_splitGram_apply_inl, Pi.star_apply,
-      extend_floor_apply_eStar, star_zero, zero_mul]
+    rw [dotProduct_mulVec]
+    simp
   have h4 : star (Function.extend Subtype.val v 0) ⬝ᵥ
       splitGram ϱ T *ᵥ Pi.single (.inr (.inr a)) (1 : R) = 0 := by
-    rw [dotProduct_mulVec, dotProduct_single_one, vecMul_splitGram_apply_eStar, Pi.star_apply,
-      extend_floor_apply_e, star_zero]
-  nth_rw 1 [dualPoint_def]
-  rw [Pi.smul_single_one, star_add, star_add, add_dotProduct, add_dotProduct,
-    star_single_eStar_dotProduct_splitGram_mulVec, dualPoint_inl_self,
-    Pi.star_single, single_dotProduct, splitGram_mulVec_apply_inl, dualPoint_eStar_self, mul_one]
-  rw [dualPoint_def, Pi.smul_single_one, mulVec_add, mulVec_add, dotProduct_add, dotProduct_add,
-    h3, h4, add_zero, zero_add]
+    rw [dotProduct_mulVec]
+    simp
+  have hleft (w : SplitIndex ϱ μ → R) :
+      star (dualPoint a (c, v)) ⬝ᵥ splitGram ϱ T *ᵥ w =
+        w (.inl a) + star (Function.extend Subtype.val v 0) ⬝ᵥ splitGram ϱ T *ᵥ w +
+          star c * w (.inr (.inr a)) := by
+    simp [dualPoint_def, Pi.smul_single_one, add_dotProduct, single_dotProduct,
+      splitGram_mulVec_apply_inl]
+  rw [hleft, dualPoint_inl_self, dualPoint_eStar_self, mul_one, dualPoint_def, Pi.smul_single_one]
+  simp only [mulVec_add, dotProduct_add, h3, h4, add_zero, zero_add]
   ac_rfl
 
 end TauCeti
