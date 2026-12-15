@@ -11,7 +11,6 @@ import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Dynamic.Weight.Basic
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.DiagonalTorus.Coroot
 import Mathlib.Tactic.FinCases
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Bruhat
-import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ModularGroup
 
 /-!
 # Dynamic big-cell examples
@@ -44,7 +43,7 @@ example (l : H →ₐc[R] LaurentPolynomial R)
   have hp : parabolic A l.oppositeCocharacter = ⊤ := by
     rw [← levi_oppositeCocharacter (A := A) l] at hz
     exact top_unique ((le_of_eq hz.symm).trans levi_le_parabolic)
-  have hdisjoint := l.disjoint_unipotent_parabolic_opposite A
+  have hdisjoint := disjoint_unipotent_parabolic_oppositeCocharacter (A := A) l
   rw [disjoint_iff, hp, inf_top_eq] at hdisjoint
   exact ⟨hdisjoint, hp⟩
 
@@ -126,49 +125,15 @@ private theorem sl2OppositeCoroot_mem_parabolic
   · norm_num
   · norm_num
 
-private theorem sl2_matrix_factorization (M : Matrix.SpecialLinearGroup (Fin 2) A) :
-    (∃ (b : A) (P : Matrix.SpecialLinearGroup (Fin 2) A),
-        P.val 0 1 = 0 ∧ !![1, b; 0, 1] * P.val = M.val) ↔ IsUnit (M.val 1 1) := by
-  constructor
-  · rintro ⟨b, P, hP, h⟩
-    have h₁₁ : P.val 1 1 = M.val 1 1 := by
-      simpa [Matrix.mul_apply, Fin.sum_univ_two] using congrFun (congrFun h 1) 1
-    have hdet := P.property
-    rw [Matrix.det_fin_two, hP, zero_mul, sub_zero] at hdet
-    exact h₁₁ ▸ IsUnit.of_mul_eq_one_right _ hdet
-  · intro hM
-    -- Right multiplication by the Weyl representative moves the lower right entry into
-    -- the lower left position, where the normalized Bruhat factorization applies.
-    let w : Matrix.SpecialLinearGroup (Fin 2) A := (ModularGroup.S : _)
-    have hw : w.val = !![0, -1; 1, 0] :=
-      TauCeti.Matrix.SpecialLinearGroup.coe_modularGroup_S
-    have hwInv : (w⁻¹).val = !![0, 1; -1, 0] := by
-      rw [Matrix.SpecialLinearGroup.coe_inv, hw, Matrix.adjugate_fin_two_of]
-      simp
-    have hwM : (M * w).val 1 0 = M.val 1 1 := by
-      simp [Matrix.SpecialLinearGroup.coe_mul, hw, Matrix.mul_apply, Fin.sum_univ_two]
-    obtain ⟨⟨b, B⟩, hb⟩ := (SL2Borel.exists_bruhat_iff (M * w)).mpr (hwM.symm ▸ hM)
-    let P := w * (B : Matrix.SpecialLinearGroup (Fin 2) A) * w⁻¹
-    have hB : ((B : Matrix.SpecialLinearGroup (Fin 2) A).val) 1 0 = 0 :=
-      SL2Borel.mem_iff.mp B.property
-    refine ⟨b, P, ?_, ?_⟩
-    · simp [P, Matrix.SpecialLinearGroup.coe_mul, hw, hwInv, Matrix.mul_apply,
-        Matrix.vecMul_apply_eq_sum, Fin.sum_univ_two, hB]
-    · have hfactor : (SL2Borel.mk 1 b : Matrix.SpecialLinearGroup (Fin 2) A) * P = M := by
-        apply mul_right_cancel (b := w)
-        simpa [P, mul_assoc, SL2Borel.bruhat_def, w] using hb
-      simpa [Matrix.SpecialLinearGroup.coe_mul, SL2Borel.coe_mk] using
-        congrArg Subtype.val hfactor
-
 /-- For the simple coroot of `SL₂`, a point is in the product of the dynamic unipotent
 subgroup and the opposite parabolic exactly when its lower right entry is a unit. -/
-theorem exists_unipotent_mul_opposite_parabolic_eq_iff_isUnit_lowerRight
+theorem exists_unipotent_mul_parabolic_oppositeCocharacter_eq_iff_isUnit_lowerRight
     (g : WithConv (SpecialLinear.coordinateHopfAlgebra R 2 →ₐ[R] A)) :
     (∃ u ∈ unipotent A (SpecialLinear.simpleCorootCocharacter 1 R 0),
         ∃ p ∈ parabolic A (SpecialLinear.simpleCorootCocharacter 1 R 0).oppositeCocharacter,
           u * p = g) ↔
       IsUnit ((SpecialLinear.pointsMulEquiv (R := R) (A := A) 2 g).val 1 1) := by
-  rw [← sl2_matrix_factorization]
+  rw [← SL2Borel.exists_upperUnipotent_mul_lowerTriangular_eq_iff_isUnit]
   constructor
   · rintro ⟨u, hu, p, hp, rfl⟩
     obtain ⟨b, hb⟩ := (sl2Coroot_mem_unipotent u).mp hu

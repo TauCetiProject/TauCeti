@@ -20,6 +20,7 @@ import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
 import TauCeti.RingTheory.KrullDimension.FiniteType
 import TauCeti.RingTheory.Spectrum.Prime.Topology
 import TauCeti.Topology.Constructible.Basic
+import TauCeti.Topology.Irreducible
 
 /-!
 # The dynamic big cell
@@ -46,57 +47,8 @@ namespace BialgHom
 
 open TauCeti TauCeti.Cocharacter TauCeti.AlgebraicGeometry
 
-/-- The dynamic unipotent subgroup and the opposite dynamic parabolic have trivial
-intersection on points over every base algebra. -/
-theorem disjoint_unipotent_parabolic_opposite {R H : Type*} [CommRing R] [CommRing H]
-    [HopfAlgebra R H] (l : H →ₐc[R] LaurentPolynomial R) (A : Type*) [CommRing A] [Algebra R A] :
-    Disjoint (unipotent A l) (parabolic A l.oppositeCocharacter) := by
-  rw [disjoint_iff, ← unipotent_inf_levi (A := A) (l := l),
-    ← parabolic_inf_oppositeCocharacter (A := A) l]
-  rw [← inf_assoc, inf_eq_left.mpr (unipotent_le_parabolic)]
-
 variable {R H : Type u} [CommRing R] [CommRing H] [HopfAlgebra R H]
 variable (l : H →ₐc[R] LaurentPolynomial R)
-
-/-- The Lie algebras of the dynamic unipotent subgroup and the opposite dynamic parabolic
-are complementary submodules of the ambient Lie algebra. -/
-theorem isCompl_lieSubalgebra_unipotent_parabolic_opposite
-    [Module.Finite R (Bialgebra.CotangentSpace R H)]
-    [Module.Projective R (Bialgebra.CotangentSpace R H)] :
-    IsCompl (l.unipotentDefiningHopfIdeal.lieSubalgebra (B := R)).toSubmodule
-      ((parabolicDefiningHopfIdeal l.oppositeCocharacter).lieSubalgebra (B := R)).toSubmodule := by
-  rw [lieSubalgebra_unipotentDefiningHopfIdeal_toSubmodule,
-    lieSubalgebra_parabolicDefiningHopfIdeal_toSubmodule]
-  apply Submodule.isCompl_map
-  simp only [adjointWeightSpace_oppositeCocharacter]
-  let π := (AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).toBialgHom.comp l
-  let W := Derivation.adjointWeightSpace π
-  have hneg :
-      (⨆ n : ℤ, ⨆ (_ : 0 ≤ n), W (Multiplicative.ofAdd (-n))) =
-        ⨆ n : ℤ, ⨆ (_ : n ≤ 0), W (Multiplicative.ofAdd n) := by
-    refine le_antisymm (iSup₂_le fun n hn ↦ ?_) (iSup₂_le fun n hn ↦ ?_)
-    · exact le_iSup₂_of_le (-n) (neg_nonpos.mpr hn) le_rfl
-    · simpa only [neg_neg] using
-        (le_iSup₂_of_le (-n) (neg_nonneg.mpr hn) le_rfl :
-          W (Multiplicative.ofAdd (-(-n))) ≤ ⨆ i : ℤ, ⨆ (_ : 0 ≤ i), W (Multiplicative.ofAdd (-i)))
-  -- The right summand uses nonpositive weights after negating the index.
-  change IsCompl (⨆ n : ℤ, ⨆ (_ : 0 < n), W (Multiplicative.ofAdd n)) _
-  rw [hneg]
-  let : DecidableEq (Multiplicative ℤ) := Classical.decEq _
-  have hW := Derivation.isInternal_adjointWeightSpace π
-  refine ⟨?_, codisjoint_iff.mpr ?_⟩
-  · apply hW.submodule_iSupIndep.disjoint_biSup_biSup
-      (s := {i : Multiplicative ℤ | 0 < i.toAdd})
-      (t := {i : Multiplicative ℤ | i.toAdd ≤ 0})
-    refine Set.disjoint_left.mpr fun i hpos hnonpos ↦ ?_
-    simp only [Set.mem_ofPred_eq] at hpos hnonpos
-    exact (not_lt_of_ge hnonpos) hpos
-  · apply top_unique
-    rw [← hW.submodule_iSup_eq_top]
-    refine iSup_le fun i ↦ ?_
-    by_cases hi : 0 < i.toAdd
-    · exact le_sup_of_le_left (le_iSup₂_of_le i.toAdd hi le_rfl)
-    · exact le_sup_of_le_right (le_iSup₂_of_le i.toAdd (le_of_not_gt hi) le_rfl)
 
 /-- The coordinate morphism for multiplication of the dynamic unipotent subgroup by
 the opposite dynamic parabolic. -/
@@ -112,8 +64,22 @@ theorem bigCellCoordinateMap_toLinearMap :
       TensorProduct.map (Ideal.Quotient.mkₐ R _).toLinearMap
         (Ideal.Quotient.mkₐ R _).toLinearMap ∘ₗ Coalgebra.comul := (rfl)
 
-private theorem comp_bigCellCoordinateMap_injective
-    (A : Type*) [CommRing A] [Algebra R A] :
+/-- Composing a point of the product with the coordinate morphism multiplies, in the point group
+of the ambient group, its unipotent factor by its opposite-parabolic factor. -/
+theorem toConv_comp_bigCellCoordinateMap {A : Type*} [CommRing A] [Algebra R A]
+    (f : (H ⧸ l.unipotentDefiningHopfIdeal.toIdeal) ⊗[R]
+      (H ⧸ (parabolicDefiningHopfIdeal l.oppositeCocharacter).toIdeal) →ₐ[R] A) :
+    toConv (f.comp l.bigCellCoordinateMap) =
+      toConv ((f.comp Algebra.TensorProduct.includeLeft).comp (Ideal.Quotient.mkₐ R _)) *
+        toConv ((f.comp Algebra.TensorProduct.includeRight).comp (Ideal.Quotient.mkₐ R _)) := by
+  rw [bigCellCoordinateMap, ← AlgHom.comp_assoc, AlgHom.toConv_comp_comulAlgHom]
+  simp only [AlgHom.comp_assoc, Algebra.TensorProduct.map_comp_includeLeft,
+    Algebra.TensorProduct.map_comp_includeRight]
+
+/-- Points of the product of the dynamic unipotent subgroup and the opposite dynamic parabolic
+are determined by their composites with the coordinate morphism: the factors of a product are
+unique. -/
+theorem comp_bigCellCoordinateMap_injective (A : Type*) [CommRing A] [Algebra R A] :
     Function.Injective fun f : _ →ₐ[R] A ↦ f.comp l.bigCellCoordinateMap := by
   let I := l.unipotentDefiningHopfIdeal
   let J := parabolicDefiningHopfIdeal l.oppositeCocharacter
@@ -133,9 +99,7 @@ private theorem comp_bigCellCoordinateMap_injective
     exact CommHopfAlgCat.quotientPointsHom_mem_quotientPointsSubgroup G J S _
   have hprod (f) : (u f * p f).ofConv = f.comp l.bigCellCoordinateMap := by
     apply toConv_injective
-    rw [toConv_ofConv, bigCellCoordinateMap, ← AlgHom.comp_assoc, AlgHom.toConv_comp_comulAlgHom]
-    simp only [AlgHom.comp_assoc, Algebra.TensorProduct.map_comp_includeLeft,
-      Algebra.TensorProduct.map_comp_includeRight]
+    rw [toConv_ofConv, toConv_comp_bigCellCoordinateMap]
     apply congrArg₂ (· * ·)
     · apply ofConv_injective
       exact AlgHom.ext (CommHopfAlgCat.quotientPointsHom_apply_apply G I S (toConv (left f)))
@@ -146,7 +110,7 @@ private theorem comp_bigCellCoordinateMap_injective
     ofConv_injective ((hprod f).trans (h.trans (hprod g).symm))
   have hpair : (⟨u f, hu f⟩, ⟨p f, hp f⟩) =
       ((⟨u g, hu g⟩, ⟨p g, hp g⟩) : unipotent A l × parabolic A l.oppositeCocharacter) :=
-    Subgroup.mul_injective_of_disjoint (l.disjoint_unipotent_parabolic_opposite A) heq
+    Subgroup.mul_injective_of_disjoint (disjoint_unipotent_parabolic_oppositeCocharacter l) heq
   apply Algebra.TensorProduct.ext
   · exact toConv_injective (CommHopfAlgCat.quotientPointsHom_injective G I S
       (congrArg (fun z ↦ z.1.val) hpair))
@@ -195,7 +159,7 @@ private theorem ringKrullDim_bigCell [Algebra.Smooth k H] :
     J.ringKrullDim_quotient_eq_finrank_lieSubalgebra_of_smooth, ← Nat.cast_add]
   exact (congrArg (fun n : ℕ ↦ (n : WithBot ℕ∞))
     (Submodule.finrank_add_eq_of_isCompl
-      l.isCompl_lieSubalgebra_unipotent_parabolic_opposite)).trans
+      l.isCompl_lieSubalgebra_unipotent_parabolic_oppositeCocharacter)).trans
     (HopfAlgebra.smooth_iff_finrank_lie_eq_ringKrullDim.mp ‹Algebra.Smooth k H›)
 
 private theorem locallyOfFiniteType_specMap_bigCellCoordinateMap [Algebra.FiniteType k H] :
@@ -223,7 +187,7 @@ theorem isDominant_specMap_bigCellCoordinateMap [Algebra.Smooth k H]
 
 /-- The coordinate map of multiplication of the dynamic unipotent subgroup with the opposite
 dynamic parabolic is injective for a smooth connected affine group of finite type. -/
-theorem injective_map_unipotent_parabolic_opposite_comp_comul [Algebra.Smooth k H]
+theorem injective_map_unipotent_parabolic_oppositeCocharacter_comp_comul [Algebra.Smooth k H]
     [ConnectedSpace (PrimeSpectrum H)] :
     Function.Injective
       (TensorProduct.map
@@ -237,7 +201,7 @@ theorem injective_map_unipotent_parabolic_opposite_comp_comul [Algebra.Smooth k 
     l.isDominant_specMap_bigCellCoordinateMap.denseRange
 
 /-- The product with the opposite dynamic parabolic first is also schematically dominant. -/
-theorem injective_map_parabolic_opposite_unipotent_comp_comul [Algebra.Smooth k H]
+theorem injective_map_parabolic_oppositeCocharacter_unipotent_comp_comul [Algebra.Smooth k H]
     [ConnectedSpace (PrimeSpectrum H)] :
     Function.Injective
       (TensorProduct.map
@@ -247,24 +211,30 @@ theorem injective_map_parabolic_opposite_unipotent_comp_comul [Algebra.Smooth k 
         Coalgebra.comul) := by
   let P := H ⧸ (parabolicDefiningHopfIdeal l.oppositeCocharacter).toIdeal
   let U := H ⧸ l.unipotentDefiningHopfIdeal.toIdeal
-  let f : H →ₐ[k] P := Ideal.Quotient.mkₐ _ _
-  let g : H →ₐ[k] U := Ideal.Quotient.mkₐ _ _
   let e := (Algebra.TensorProduct.congr (HopfAlgebra.antipodeAlgEquiv (R := k) (A := U))
       (HopfAlgebra.antipodeAlgEquiv (R := k) (A := P))).trans (Algebra.TensorProduct.comm k U P)
   have h (x : H) :
       e (l.bigCellCoordinateMap (HopfAlgebra.antipode k x)) =
-        (TensorProduct.map f.toLinearMap g.toLinearMap ∘ₗ Coalgebra.comul) x := by
+        (TensorProduct.map
+          (Ideal.Quotient.mkₐ k
+            (parabolicDefiningHopfIdeal l.oppositeCocharacter).toIdeal).toLinearMap
+          (Ideal.Quotient.mkₐ k l.unipotentDefiningHopfIdeal.toIdeal).toLinearMap ∘ₗ
+          Coalgebra.comul) x := by
     -- Inversion on the factors cancels inversion on the ambient group, reversing their order.
     rw [LinearMap.comp_apply, bigCellCoordinateMap, AlgHom.comp_apply,
       Bialgebra.comulAlgHom_apply, HopfAlgebra.antipode_comul_antidistrib_apply]
     generalize Coalgebra.comul (R := k) x = z
     induction z using TensorProduct.inductionOn with
     | tmul x y =>
-      simp [e, f, g, ← HopfAlgebra.Quotient.antipode_mk, HopfAlgebra.antipode_antipode]
-      rfl
+      simp only [e, AlgEquiv.trans_apply, Algebra.TensorProduct.congr_apply,
+        TensorProduct.comm_tmul, TensorProduct.map_tmul, Algebra.TensorProduct.map_tmul,
+        AlgHom.toLinearMap_apply, HopfAlgebra.antipodeAlgEquiv_toAlgHom,
+        HopfAlgebra.antipodeAlgHom_apply, Ideal.Quotient.coe_mkₐ, Ideal.Quotient.mk_eq_mk,
+        ← HopfAlgebra.Quotient.antipode_mk, HopfAlgebra.antipode_antipode,
+        Algebra.TensorProduct.comm_tmul]
     | add x y hx hy => simp only [map_add, hx, hy]
   intro x y hxy
-  have hinj := l.injective_map_unipotent_parabolic_opposite_comp_comul
+  have hinj := l.injective_map_unipotent_parabolic_oppositeCocharacter_comp_comul
   rw [← l.bigCellCoordinateMap_toLinearMap] at hinj
   exact (HopfAlgebra.antipodeAlgEquiv (R := k) (A := H)).injective
     (by
@@ -318,7 +288,7 @@ theorem dense_interior_image_specMap_bigCellCoordinateMap
   rw [← hrange]
   exact hdom.denseRange
 
-private theorem connectedSpace_opposite_parabolic_of_isAlgClosed
+private theorem connectedSpace_parabolic_oppositeCocharacter_of_isAlgClosed
     [IsAlgClosed k] [Algebra.Smooth k H] [ConnectedSpace (PrimeSpectrum H)] :
     ConnectedSpace
       (PrimeSpectrum (H ⧸ (parabolicDefiningHopfIdeal l.oppositeCocharacter).toIdeal)) := by
@@ -330,17 +300,11 @@ private theorem connectedSpace_opposite_parabolic_of_isAlgClosed
   let : Nontrivial U := Bialgebra.nontrivial (A := U) k
   let : Nontrivial H := Bialgebra.nontrivial (A := H) k
   let : Nontrivial (U ⊗[k] P) := Bialgebra.nontrivial (A := U ⊗[k] P) k
-  let : IrreducibleSpace X := by
-    refine { toNonempty := inferInstanceAs (Nonempty (Spec (CommRingCat.of (U ⊗[k] P))))
-             isPreirreducible_univ := ?_ }
-    intro V W hV hW hVne hWne
-    simp only [Set.univ_inter] at hVne hWne ⊢
-    have dV := l.dense_interior_image_specMap_bigCellCoordinateMap ⟨V, hV⟩ hVne
-    have dW := l.dense_interior_image_specMap_bigCellCoordinateMap ⟨W, hW⟩ hWne
-    obtain ⟨y, hyV, hyW⟩ := dW.inter_open_nonempty _ isOpen_interior dV.nonempty
-    obtain ⟨x, hx, rfl⟩ := interior_subset hyV
-    obtain ⟨x', hx', hxx'⟩ := interior_subset hyW
-    exact ⟨x, hx, m.injective hxx' ▸ hx'⟩
+  let : IrreducibleSpace X :=
+    { toNonempty := inferInstanceAs (Nonempty (Spec (CommRingCat.of (U ⊗[k] P))))
+      isPreirreducible_univ := isPreirreducible_univ_of_injective_of_dense_interior_image
+        m.injective fun V hV hVne ↦
+          l.dense_interior_image_specMap_bigCellCoordinateMap ⟨V, hV⟩ hVne }
   let : ConnectedSpace (PrimeSpectrum (U ⊗[k] P)) := inferInstanceAs (ConnectedSpace X)
   exact RingHom.connectedSpace_primeSpectrum_of_injective
     (Algebra.TensorProduct.includeRight : P →ₐ[k] U ⊗[k] P).toRingHom
@@ -361,7 +325,7 @@ theorem geometricallyConnectedCommHopfAlgProperty_quotient_parabolicDefiningHopf
   let : ConnectedSpace (PrimeSpectrum (K ⊗[k] H)) :=
     ((geometricallyConnectedCommHopfAlgProperty.of_connectedSpace k G).baseChange k K G)
       |>.connectedSpace
-  have hc := lK.oppositeCocharacter.connectedSpace_opposite_parabolic_of_isAlgClosed
+  have hc := lK.oppositeCocharacter.connectedSpace_parabolic_oppositeCocharacter_of_isAlgClosed
   rw [oppositeCocharacter_oppositeCocharacter] at hc
   let e := _root_.CommHopfAlgCat.ofIso
     (CommHopfAlgCat.quotientBaseChangeIso (H := G) (K := K) (parabolicDefiningHopfIdeal l))

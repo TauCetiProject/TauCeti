@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Order.CompactlyGenerated.Basic
 public import Mathlib.Order.CompleteSublattice
 public import Mathlib.Order.SupIndep
 import Mathlib.Data.Fintype.Sigma
@@ -23,6 +24,8 @@ individual members.
   bounded lattice is complemented by the supremum of the other members.
 * `iSupIndep.isCompl_biSup_ne`: a member of an independent family spanning a complete lattice is
   complemented by the supremum of the other members.
+* `iSupIndep.isCompl_biSup_biSup_compl`: in a compactly generated modular lattice, the suprema of
+  an independent spanning family over a set of indices and over its complement are complementary.
 * `iSupIndep.sum_elim`: in a modular lattice, two independent families with disjoint suprema
   combine into an independent family indexed by the sum type.
 * `iSupIndep.sigma`: in a modular lattice, independent finite families whose suprema form an
@@ -50,6 +53,15 @@ theorem iSupIndep.isCompl_biSup_ne {ι L : Type*} [CompleteLattice L] {f : ι �
   disjoint := hind i
   codisjoint := codisjoint_iff.2 <| by
     rw [← iSup_split_single, htop]
+
+/-- In a compactly generated modular lattice, the suprema of an independent family whose supremum
+is `⊤` over a set of indices and over its complement are complementary. -/
+theorem iSupIndep.isCompl_biSup_biSup_compl {ι L : Type*} [CompleteLattice L]
+    [IsModularLattice L] [IsCompactlyGenerated L] {f : ι → L} (hind : iSupIndep f)
+    (htop : ⨆ i, f i = ⊤) (s : Set ι) : IsCompl (⨆ i ∈ s, f i) (⨆ i ∈ sᶜ, f i) where
+  disjoint := hind.disjoint_biSup_biSup disjoint_compl_right
+  codisjoint := codisjoint_iff.2 <| by
+    rw [← iSup_union, Set.union_compl_self, iSup_univ, htop]
 
 /-- In a complete modular lattice, two independent families whose suprema are disjoint combine into
 an independent family indexed by the sum of their index types. -/

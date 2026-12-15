@@ -33,7 +33,9 @@ A map sending components onto components by closure of image induces a map
 vertex maps compose when the outer map is continuous.
 
 Under a map with discrete fibres, a preirreducible set is a single point at most exactly when its
-image is (`IsPreirreducible.subsingleton_image_iff`).
+image is (`IsPreirreducible.subsingleton_image_iff`). A space is preirreducible when it injects
+into a space in which the image of every nonempty open set has dense interior
+(`isPreirreducible_univ_of_injective_of_dense_interior_image`).
 -/
 
 public section
@@ -247,3 +249,17 @@ theorem IsPreirreducible.subsingleton_image_iff {f : X → Y} {s : Set X} (hs : 
   · exact subsingleton_empty
   exact ((hf (f a)).mono fun b hb ↦
     h (mem_image_of_mem f hb) (mem_image_of_mem f ha)).subsingleton_of_isPreirreducible hs
+
+/-- A space is preirreducible when it injects into a space in which the image of every nonempty
+open set has dense interior: the images of two nonempty open sets then meet. -/
+theorem isPreirreducible_univ_of_injective_of_dense_interior_image {f : X → Y}
+    (hf : Function.Injective f)
+    (h : ∀ V : Set X, IsOpen V → V.Nonempty → Dense (interior (f '' V))) :
+    IsPreirreducible (univ : Set X) := by
+  intro V W hV hW hVne hWne
+  simp only [univ_inter] at hVne hWne ⊢
+  obtain ⟨y, hyV, hyW⟩ := (h W hW hWne).inter_open_nonempty _ isOpen_interior
+    ((h V hV hVne).nonempty_iff.mpr ⟨f hVne.some⟩)
+  obtain ⟨x, hx, rfl⟩ := interior_subset hyV
+  obtain ⟨x', hx', hxx'⟩ := interior_subset hyW
+  exact ⟨x, hx, hf hxx' ▸ hx'⟩
