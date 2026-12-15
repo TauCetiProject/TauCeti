@@ -24,7 +24,10 @@ the associated bundles it is the model map `L` itself
 (`TauCeti.AssociatedBundle.trivializationAt_continuousLinearMap_snd`,
 `TauCeti.AssociatedBundle.inCoordinates_continuousLinearMap`), so it preserves continuous families
 (`Continuous.associatedBundleContinuousLinearMap`) and is a continuous section of the Hom bundle
-(`TauCeti.AssociatedBundle.continuous_continuousLinearMap`).
+(`TauCeti.AssociatedBundle.continuous_continuousLinearMap`). By functoriality, an equivariant
+continuous linear equivalence descends to a continuous linear equivalence of the fibres
+(`TauCeti.AssociatedBundle.continuousLinearEquiv`), given with its inverse in a frame by
+`TauCeti.AssociatedBundle.continuousLinearEquiv_symm_mk`.
 
 This is the one-variable counterpart of `TauCeti.AssociatedBundle.bilinearMap`. It descends
 fibrewise operators built from the frames of a principal bundle, such as the Hodge star of the
@@ -119,6 +122,46 @@ theorem trivializationAt_continuousLinearMap_snd {b b' : B}
   rw [totalSpaceMap_mk] at h
   rw [continuousLinearMap_mk]
   exact h
+
+/-- The continuous linear equivalence on associated fibres induced by an equivariant continuous
+linear equivalence `e` of the models, `[p, v] ↦ [p, e v]`: the descended maps of `e` and `e⁻¹` are
+mutually inverse by functoriality of descent. -/
+def continuousLinearEquiv (e : F₁ ≃L[𝕜] F₂) (he : ∀ (g : G) v, e (g • v) = g • e v) (b : B) :
+    AssociatedBundle G P F₁ b ≃L[𝕜] AssociatedBundle G P F₂ b :=
+  have he' : ∀ (g : G) v, (e : F₁ →L[𝕜] F₂) (g • v) = g • (e : F₁ →L[𝕜] F₂) v := he
+  have he'' : ∀ (g : G) w, (e.symm : F₂ →L[𝕜] F₁) (g • w) = g • (e.symm : F₂ →L[𝕜] F₁) w :=
+    fun g w ↦ by rw [ContinuousLinearEquiv.coe_coe, e.symm_apply_eq, he, e.apply_symm_apply]
+  .ofContinuousLinearMap (continuousLinearMap _ he' b) (continuousLinearMap _ he'' b)
+    (by
+      rw [← continuousLinearMap_comp]
+      simp only [ContinuousLinearEquiv.coe_comp_coe_symm, continuousLinearMap_id])
+    (by
+      rw [← continuousLinearMap_comp]
+      simp only [ContinuousLinearEquiv.coe_symm_comp_coe, continuousLinearMap_id])
+
+/-- The descended equivalence is the descended linear map of the underlying linear map. -/
+@[simp]
+theorem coe_continuousLinearEquiv (e : F₁ ≃L[𝕜] F₂) (he : ∀ (g : G) v, e (g • v) = g • e v)
+    (b : B) :
+    (continuousLinearEquiv (P := P) e he b : AssociatedBundle G P F₁ b →L[𝕜] _) =
+      continuousLinearMap (e : F₁ →L[𝕜] F₂) he b :=
+  (rfl)
+
+/-- **The descended equivalence in a frame**: `[p, v] ↦ [p, e v]` for every point `p` of the
+principal fibre. -/
+@[simp]
+theorem continuousLinearEquiv_mk (e : F₁ ≃L[𝕜] F₂) (he : ∀ (g : G) v, e (g • v) = g • e v)
+    {b : B} (p : P b) (v : F₁) :
+    continuousLinearEquiv e he b (mk G p v) = mk G p (e v) :=
+  continuousLinearMap_mk (e : F₁ →L[𝕜] F₂) he p v
+
+/-- **The inverse of the descended equivalence in a frame**: `[p, w] ↦ [p, e⁻¹ w]` for every
+point `p` of the principal fibre. -/
+@[simp]
+theorem continuousLinearEquiv_symm_mk (e : F₁ ≃L[𝕜] F₂) (he : ∀ (g : G) v, e (g • v) = g • e v)
+    {b : B} (p : P b) (w : F₂) :
+    (continuousLinearEquiv e he b).symm (mk G p w) = mk G p (e.symm w) :=
+  continuousLinearMap_mk (e.symm : F₂ →L[𝕜] F₁) _ p w
 
 section Hom
 
