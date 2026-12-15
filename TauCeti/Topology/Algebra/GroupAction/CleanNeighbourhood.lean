@@ -59,8 +59,8 @@ set `U`, means that `U` is disjoint from its translates by the elements not fixi
   under the stabiliser keeps it clean (`TauCeti.MulAction.IsGClean.inter_of_isOpen`).
 * `TauCeti.MulAction.IsGClean.preimage`: clean neighbourhoods pull back along continuous
   equivariant maps that do not enlarge the stabiliser of `x`.
-* `TauCeti.MulAction.IsGClean.preimage_inter`: clean neighbourhoods of a point and of its closure
-  from a clean neighbourhood of its image under a continuous equivariant map to a `T1` space.
+* `TauCeti.MulAction.IsGClean.preimage_inter`: the intersection of such a preimage with an open
+  neighbourhood stable under the stabiliser of `x` is a clean neighbourhood of `x`.
 * `TauCeti.MulAction.injective_cleanContractedMap_iff`: `[g, u] ↦ g • u` is injective exactly when
   `U` is disjoint from its translates by the elements not fixing `x`.
 * `TauCeti.MulAction.isGClean_iff_injective`: the injectivity criterion through the contracted
@@ -143,22 +143,16 @@ theorem preimage {Y : Type*} [TopologicalSpace Y] [MulAction G Y] {W : Set Y} (f
     rw [← Group.preimage_smul_set]
     exact (hW.disjoint_smul g (mt (hstab g) hg)).preimage f
 
-/-- **Clean neighbourhoods of a point and of its closure.** Let `f : X → Y` be a continuous
-equivariant map to a `T1` space such that every element of `G` fixing `f x` fixes `x`, let `W` be a
-`G`-clean neighbourhood of `f x`, and let `V` be an open set stable under the stabiliser of `x` and
-containing the closure of `{x}`. Then `f ⁻¹' W ∩ V` is a `G`-clean neighbourhood of `x` containing
-the closure of `{x}` (Hansen–Johansson, proof of Theorem 5.3, where `f` is the projection to a
-maximal Hausdorff quotient). -/
-theorem preimage_inter {Y : Type*} [TopologicalSpace Y] [T1Space Y] [MulAction G Y]
-    {W : Set Y} (f : X →[G] Y) (hf : Continuous f)
-    (hstab : ∀ g : G, g • f x = f x → g • x = x) (hW : IsGClean G (f x) W) (hV : IsOpen V)
-    (hVs : ∀ g : G, g • x = x → g • V = V) (hxV : closure {x} ⊆ V) :
-    IsGClean G x (f ⁻¹' W ∩ V) ∧ closure {x} ⊆ f ⁻¹' W ∩ V := by
-  refine ⟨(hW.preimage f hf hstab).inter_of_isOpen hV (hxV (subset_closure rfl)) hVs,
-    subset_inter ?_ hxV⟩
-  -- The closure of `{x}` maps into the closure of `{f x}`, which is `{f x}` in a `T1` space.
-  exact (closure_minimal (singleton_subset_iff.mpr rfl) (isClosed_singleton.preimage hf)).trans
-    (preimage_mono (singleton_subset_iff.mpr hW.mem))
+/-- Let `f : X → Y` be a continuous equivariant map such that every element of `G` fixing `f x`
+fixes `x`, let `W` be a `G`-clean neighbourhood of `f x`, and let `V` be an open neighbourhood of
+`x` stable under the stabiliser of `x`. Then `f ⁻¹' W ∩ V` is a `G`-clean neighbourhood of `x`
+(Hansen–Johansson, proof of Theorem 5.3, where `f` is the projection to a maximal Hausdorff
+quotient). -/
+theorem preimage_inter {Y : Type*} [TopologicalSpace Y] [MulAction G Y] {W : Set Y}
+    (f : X →[G] Y) (hf : Continuous f) (hstab : ∀ g : G, g • f x = f x → g • x = x)
+    (hW : IsGClean G (f x) W) (hV : IsOpen V) (hxV : x ∈ V)
+    (hVs : ∀ g : G, g • x = x → g • V = V) : IsGClean G x (f ⁻¹' W ∩ V) :=
+  (hW.preimage f hf hstab).inter_of_isOpen hV hxV hVs
 
 /-- Translating a `G`-clean neighbourhood of `x` by `g` gives a `G`-clean neighbourhood of
 `g • x`: the stabiliser of `g • x` is the conjugate `g H_x g⁻¹`. -/

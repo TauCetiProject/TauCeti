@@ -95,9 +95,7 @@ namespace IsGClean
 /-- A `G`-clean neighbourhood of `x`, as a subset invariant under the stabiliser of `x`. -/
 def subMulAction (hW : IsGClean G x W) : SubMulAction (stabilizer G x) X where
   carrier := W
-  smul_mem' h y hy := by
-    have := smul_mem_smul_set (a := (h : G)) hy
-    rwa [hW.smul_eq _ h.property] at this
+  smul_mem' h _ hy := (hW.smul_mem_iff hy).mpr h.property
 
 @[simp, norm_cast]
 theorem coe_subMulAction (hW : IsGClean G x W) : (hW.subMulAction : Set X) = W :=
@@ -163,10 +161,10 @@ stabiliser of `f x`. -/
 def preimageInter (hU : IsGClean G (f x) U) (V : SubMulAction (stabilizer G (f x)) X) :
     SubMulAction (stabilizer G (f x)) X where
   carrier := f ⁻¹' U ∩ V
-  smul_mem' h y hy := by
-    have := smul_mem_smul_set (a := (h : G)) (show f y ∈ U from hy.1)
-    rw [hU.smul_eq _ h.property, ← map_smul] at this
-    exact ⟨this, V.smul_mem h hy.2⟩
+  smul_mem' h _ hy := by
+    refine ⟨?_, V.smul_mem h hy.2⟩
+    rw [mem_preimage, Subgroup.smul_def, map_smul]
+    exact (hU.smul_mem_iff hy.1).mpr h.property
 
 omit [TopologicalSpace X] in
 @[simp, norm_cast]
