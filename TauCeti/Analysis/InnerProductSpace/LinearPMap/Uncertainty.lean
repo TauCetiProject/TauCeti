@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.LinearPMap
 public import TauCeti.Analysis.InnerProductSpace.Complex.Basic
-public import TauCeti.Analysis.InnerProductSpace.Gram.Pair
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.SelfAdjoint
 import TauCeti.LinearAlgebra.LinearPMap.Basic
 
@@ -38,9 +37,9 @@ on a complex inner-product space. The exclusion uses
   for formally self-adjoint `A, B : E →ₗ.[ℂ] E` and a unit vector `ψ` (`‖ψ‖ = 1`) in
   `D(AB) ∩ D(BA)`, the squared commutator and covariance terms are bounded by
   `(stddev A ψ hψA hψ * stddev B ψ hψB hψ) ^ 2`.
-- `LinearPMap.IsFormalAdjoint.uncertainty_form_eq_iff_exists_im_smul` and
-  `LinearPMap.IsFormalAdjoint.abs_im_lt_of_real_smul` :
-  saturation criterion for nonzero standard deviations (`u = (μ * I) • v` for real `μ ≠ 0`).
+
+The saturation case `|Im ⟪u, v⟫_ℂ| = ‖u‖ * ‖v‖` for the centered vectors is
+`TauCeti.abs_im_inner_eq_norm_iff`, applied to `centeredApply A ψ` and `centeredApply B ψ`.
 
 ## iii. References
 
@@ -53,7 +52,6 @@ on a complex inner-product space. The exclusion uses
 -/
 
 open Complex InnerProductSpace
-open scoped Matrix
 
 section ComplexSpace
 
@@ -163,23 +161,11 @@ public noncomputable def stddev (A : E →ₗ.[ℂ] E) (ψ : E)
 
 private lemma im_sq_add_re_sq_le_norm_sq_mul_norm_sq (u v : E) :
     (⟪u, v⟫_ℂ).im ^ 2 + (⟪u, v⟫_ℂ).re ^ 2 ≤ (‖u‖ * ‖v‖) ^ 2 := by
-  have hcs : ‖⟪u, v⟫_ℂ‖ ≤ ‖u‖ * ‖v‖ := norm_inner_le_norm u v
-  have hnsq : ‖⟪u, v⟫_ℂ‖ ^ 2 ≤ ‖u‖ ^ 2 * ‖v‖ ^ 2 := by
-    have := mul_le_mul hcs hcs (norm_nonneg _) (by positivity)
-    linarith [pow_two ‖⟪u, v⟫_ℂ‖, pow_two ‖u‖, pow_two ‖v‖]
-  have hdet : 0 ≤ (Matrix.gram ℂ ![u, v]).det.re := by
-    rw [TauCeti.rclike_det_gram_fin_two]
-    change 0 ≤ (↑(‖u‖ ^ 2 * ‖v‖ ^ 2 - ‖⟪u, v⟫_ℂ‖ ^ 2) : ℂ).re
-    rw [Complex.ofReal_re]
-    linarith
-  rw [TauCeti.rclike_det_gram_fin_two] at hdet
-  change 0 ≤ (↑(‖u‖ ^ 2 * ‖v‖ ^ 2 - ‖⟪u, v⟫_ℂ‖ ^ 2) : ℂ).re at hdet
-  rw [Complex.ofReal_re] at hdet
-  have hnorm : ‖⟪u, v⟫_ℂ‖ ^ 2 = (⟪u, v⟫_ℂ).re ^ 2 + (⟪u, v⟫_ℂ).im ^ 2 := by
+  have hnorm : ‖⟪u, v⟫_ℂ‖ ^ 2 = (⟪u, v⟫_ℂ).im ^ 2 + (⟪u, v⟫_ℂ).re ^ 2 := by
     rw [Complex.sq_norm, Complex.normSq_apply]
     ring
-  rw [mul_pow]
-  linarith
+  rw [← hnorm]
+  exact pow_le_pow_left₀ (norm_nonneg _) (norm_inner_le_norm u v) 2
 
 /-- **Robertson–Schrödinger uncertainty inequality** on exact operator domains: for formally
 self-adjoint `A, B : E →ₗ.[ℂ] E` and a unit vector `ψ` (`‖ψ‖ = 1`) in `D(AB) ∩ D(BA)`,
@@ -212,115 +198,6 @@ public theorem robertson_schrodinger_le {A B : E →ₗ.[ℂ] E}
   rw [hsq]
   exact im_sq_add_re_sq_le_norm_sq_mul_norm_sq
     (centeredApply A ψ hψA hψ) (centeredApply B ψ hψB hψ)
-
-/-- **Saturation criterion for the form uncertainty inequality**: when both standard deviations
-are nonzero, equality `|Im ⟪u, v⟫_ℂ| = ‖u‖ * ‖v‖` holds if and only if `u = (μ * I) • v` for
-some nonzero real number `μ` (imaginary proportionality). -/
-public theorem uncertainty_form_eq_iff_exists_im_smul {A B : E →ₗ.[ℂ] E} {ψ : E}
-    (hψ : ‖ψ‖ = 1) (hψA : ψ ∈ A.domain) (hψB : ψ ∈ B.domain)
-    (hA0 : stddev A ψ hψA hψ ≠ 0) (hB0 : stddev B ψ hψB hψ ≠ 0) :
-    |(⟪centeredApply A ψ hψA hψ, centeredApply B ψ hψB hψ⟫_ℂ).im| =
-        stddev A ψ hψA hψ * stddev B ψ hψB hψ ↔
-      ∃ μ : ℝ, μ ≠ 0 ∧
-        centeredApply A ψ hψA hψ = (μ * Complex.I : ℂ) • centeredApply B ψ hψB hψ := by
-  set u := centeredApply A ψ hψA hψ
-  set v := centeredApply B ψ hψB hψ
-  have hu : ‖u‖ ≠ 0 := hA0
-  have hv : ‖v‖ ≠ 0 := hB0
-  constructor
-  · intro heq
-    have hcs_le : ‖⟪u, v⟫_ℂ‖ ≤ ‖u‖ * ‖v‖ := norm_inner_le_norm u v
-    have him_le : |(⟪u, v⟫_ℂ).im| ≤ ‖⟪u, v⟫_ℂ‖ := Complex.abs_im_le_norm _
-    have hnorm_eq : ‖⟪u, v⟫_ℂ‖ = ‖u‖ * ‖v‖ := le_antisymm hcs_le (heq ▸ him_le)
-    have hre0 : (⟪u, v⟫_ℂ).re = 0 := by
-      have hsq : (⟪u, v⟫_ℂ).re ^ 2 + (⟪u, v⟫_ℂ).im ^ 2 = ‖⟪u, v⟫_ℂ‖ ^ 2 := by
-        rw [Complex.sq_norm, Complex.normSq_apply]
-        ring
-      have hsq2 : (⟪u, v⟫_ℂ).im ^ 2 = ‖⟪u, v⟫_ℂ‖ ^ 2 := by
-        rw [← sq_abs, heq]
-        change (‖u‖ * ‖v‖) ^ 2 = ‖⟪u, v⟫_ℂ‖ ^ 2
-        rw [← hnorm_eq]
-      nlinarith
-    have hdet0 : (Matrix.gram ℂ ![u, v]).det = 0 := by
-      rw [TauCeti.rclike_det_gram_fin_two]
-      have : ‖u‖ ^ 2 * ‖v‖ ^ 2 - ‖⟪u, v⟫_ℂ‖ ^ 2 = 0 := by
-        rw [hnorm_eq, mul_pow, sub_self]
-      rw [this]
-      simp
-    have hnot_li : ¬ LinearIndependent ℂ ![u, v] := by
-      intro hli
-      exact ((Matrix.det_gram_ne_zero_iff_linearIndependent (𝕜 := ℂ)).2 hli) hdet0
-    have hlin : ∃ c : ℂ, c • v = u := by
-      rw [Fintype.not_linearIndependent_iff] at hnot_li
-      obtain ⟨g, hsum, i, hgi⟩ := hnot_li
-      rw [Fin.sum_univ_two] at hsum
-      simp only [Matrix.cons_val_zero, Matrix.cons_val_one] at hsum
-      have hg0 : g 0 ≠ 0 := by
-        intro hg0
-        rw [hg0, zero_smul, zero_add] at hsum
-        have hv_ne : v ≠ 0 := norm_ne_zero_iff.mp hv
-        have hg1 : g 1 = 0 := (smul_eq_zero.mp hsum).resolve_right hv_ne
-        fin_cases i
-        · exact hgi hg0
-        · exact hgi hg1
-      refine ⟨-(g 0)⁻¹ * g 1, ?_⟩
-      have h1 : g 0 • u = -(g 1 • v) := eq_neg_of_add_eq_zero_left hsum
-      have := congrArg (fun x ↦ (g 0)⁻¹ • x) h1
-      simpa [smul_smul, hg0, mul_neg, neg_smul] using this.symm
-    obtain ⟨c, hc⟩ := hlin
-    have hinner : ⟪u, v⟫_ℂ = starRingEnd ℂ c * ((‖v‖ ^ 2 : ℝ) : ℂ) := by
-      rw [← hc, inner_smul_left, inner_self_eq_norm_sq_to_K]
-      norm_cast
-    have hcre : c.re = 0 := by
-      have : (⟪u, v⟫_ℂ).re = c.re * ‖v‖ ^ 2 := by
-        rw [hinner]
-        rw [Complex.mul_re, Complex.conj_re, Complex.conj_im, Complex.ofReal_re, Complex.ofReal_im]
-        ring
-      rw [hre0] at this
-      have hv2 : ‖v‖ ^ 2 ≠ 0 := pow_ne_zero 2 hv
-      exact (mul_eq_zero.mp this.symm).resolve_right hv2
-    refine ⟨c.im, ?_, ?_⟩
-    · intro him0
-      have hc0 : c = 0 := Complex.ext hcre him0
-      rw [hc0, zero_smul] at hc
-      exact hu (by rw [← hc, norm_zero])
-    · rw [← hc]
-      congr 1
-      exact Complex.ext (by simp [hcre]) (by simp)
-  · rintro ⟨μ, -, hEq⟩
-    change |(⟪u, v⟫_ℂ).im| = ‖u‖ * ‖v‖
-    rw [hEq, inner_smul_left, norm_smul, Complex.norm_mul, Complex.norm_I, mul_one,
-      Complex.norm_real, Real.norm_eq_abs]
-    have hself : ⟪v, v⟫_ℂ = ((‖v‖ ^ 2 : ℝ) : ℂ) := by
-      rw [inner_self_eq_norm_sq_to_K]
-      norm_cast
-    rw [hself, map_mul, Complex.conj_ofReal, Complex.conj_I]
-    have him : ((μ : ℂ) * -Complex.I * ((‖v‖ ^ 2 : ℝ) : ℂ)).im = -(μ * ‖v‖ ^ 2) := by
-      simp only [mul_neg, ofReal_pow, neg_mul, neg_im, mul_im, mul_re, ofReal_re, I_re, mul_zero,
-        ofReal_im, I_im, mul_one, sub_self, zero_mul, add_zero, zero_add, neg_inj,
-        mul_eq_mul_left_iff]
-      left; norm_cast
-    rw [him, abs_neg, abs_mul, abs_of_nonneg (sq_nonneg ‖v‖)]
-    ring
-
-/-- **Real proportionality does not saturate the form inequality** when both standard deviations
-are nonzero: if `u = (μ : ℂ) • v` for real `μ`, then `Im ⟪u, v⟫_ℂ = 0 < ‖u‖ * ‖v‖`. -/
-public theorem abs_im_lt_of_real_smul {A B : E →ₗ.[ℂ] E} {ψ : E}
-    (hψ : ‖ψ‖ = 1) (hψA : ψ ∈ A.domain) (hψB : ψ ∈ B.domain) {μ : ℝ}
-    (hA0 : stddev A ψ hψA hψ ≠ 0) (hB0 : stddev B ψ hψB hψ ≠ 0)
-    (hEq : centeredApply A ψ hψA hψ = (μ : ℂ) • centeredApply B ψ hψB hψ) :
-    |(⟪centeredApply A ψ hψA hψ, centeredApply B ψ hψB hψ⟫_ℂ).im| <
-      stddev A ψ hψA hψ * stddev B ψ hψB hψ := by
-  have him : (⟪centeredApply A ψ hψA hψ, centeredApply B ψ hψB hψ⟫_ℂ).im = 0 := by
-    rw [hEq, inner_smul_left]
-    have hself : ⟪centeredApply B ψ hψB hψ, centeredApply B ψ hψB hψ⟫_ℂ =
-        ((‖centeredApply B ψ hψB hψ‖ ^ 2 : ℝ) : ℂ) := by
-      rw [inner_self_eq_norm_sq_to_K]
-      norm_cast
-    rw [hself, Complex.conj_ofReal, ← Complex.ofReal_mul, Complex.ofReal_im]
-  rw [him, abs_zero]
-  exact mul_pos (lt_of_le_of_ne (norm_nonneg _) hA0.symm)
-    (lt_of_le_of_ne (norm_nonneg _) hB0.symm)
 
 end LinearPMap.IsFormalAdjoint
 
