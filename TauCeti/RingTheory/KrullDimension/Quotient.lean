@@ -527,9 +527,9 @@ theorem height_add_ringKrullDim_quotient_le (p : Ideal R) :
         rw [ringKrullDim, Order.krullDim_eq_iSup_height_add_coheight_of_nonempty]
         exact_mod_cast le_iSup (fun a : PrimeSpectrum R ↦ Order.height a + Order.coheight a) P
 
-/-- **Two relatively prime elements cut out codimension two.** In a unique factorization domain
-`R`, relatively prime `x` and `y` satisfy `dim (R ⧸ (x, y)) + 2 ≤ dim R`. When `(x, y)` is the unit
-ideal the quotient is the zero ring, of dimension `⊥`. -/
+/-- **Two relatively prime elements cut out codimension at least two.** In a unique factorization
+domain `R`, relatively prime `x` and `y` satisfy `dim (R ⧸ (x, y)) + 2 ≤ dim R`. When `(x, y)` is
+the unit ideal the quotient is the zero ring, of dimension `⊥`. -/
 theorem ringKrullDim_quotient_span_pair_add_two_le_of_isRelPrime [IsDomain R]
     [UniqueFactorizationMonoid R] {x y : R} (h : IsRelPrime x y) :
     ringKrullDim (R ⧸ span {x, y}) + 2 ≤ ringKrullDim R :=

@@ -9,8 +9,6 @@ public import Mathlib.Algebra.MvPolynomial.PDeriv
 public import Mathlib.Data.Set.Card
 public import Mathlib.Data.ZMod.Defs
 public import TauCeti.NumberTheory.BinaryQuartic.DiscriminantLocus
-import Mathlib.Algebra.Field.ZMod
-import Mathlib.Data.ZMod.Basic
 import Mathlib.RingTheory.KrullDimension.Field
 import Mathlib.RingTheory.KrullDimension.Polynomial
 import Mathlib.RingTheory.Polynomial.UniqueFactorization
@@ -76,60 +74,6 @@ namespace TauCeti.GeometricSieve
 
 variable {σ : Type*}
 
-section ZModSq
-
-variable {p : ℕ} [Fact p.Prime]
-
-/-- **Zeros modulo `p²` from zeros modulo `p`.** For every prime `p` and every variable `i`, the
-zeros of `f` in `(ℤ ⧸ p²)ⁿ` number at most `pⁿ` times the common zeros of `f` and `∂ᵢf` in
-`(ℤ ⧸ p)ⁿ`, plus `pⁿ⁻¹` times the zeros of `f` in `(ℤ ⧸ p)ⁿ`: sorted by their reductions modulo
-`p`, they are the zero lifts `MvPolynomial.zeroLifts f p 1` of the zeros modulo `p`, of which a
-smooth zero has `pⁿ⁻¹` (`MvPolynomial.natCard_zeroLifts_of_not_isSingularMod`) and a singular
-zero, a common zero of `f` and `∂ᵢf`, at most `pⁿ`
-(`MvPolynomial.natCard_zeroLifts_of_isSingularMod`). -/
-private theorem ncard_zmod_sq_points_le [Finite σ] (f : MvPolynomial σ ℤ) (i : σ) :
-    {v : σ → ZMod (p ^ 2) | aeval v f = 0}.ncard ≤
-      {a : σ → ZMod p | aeval a f = 0 ∧ aeval a (pderiv i f) = 0}.ncard * p ^ Nat.card σ +
-        {a : σ → ZMod p | aeval a f = 0}.ncard * p ^ (Nat.card σ - 1) := by
-  classical
-  let := Fintype.ofFinite σ
-  have : NeZero p := ⟨(Fact.out : p.Prime).ne_zero⟩
-  -- Count modulo `p ^ (1 + 1)` and `p ^ 1`, the moduli of `MvPolynomial.zeroLifts f p 1`.
-  have key : {v : σ → ZMod (p ^ (1 + 1)) | aeval v f = 0}.ncard ≤
-      {a : σ → ZMod (p ^ 1) | aeval a f = 0 ∧
-        aeval (fun j ↦ ((a j).cast : ZMod p)) (pderiv i f) = 0}.ncard * p ^ Fintype.card σ +
-        {a : σ → ZMod (p ^ 1) | aeval a f = 0}.ncard * p ^ (Fintype.card σ - 1) := by
-    have : NeZero (p ^ 1) := ⟨pow_ne_zero 1 (NeZero.ne p)⟩
-    have : NeZero (p ^ (1 + 1)) := ⟨pow_ne_zero _ (NeZero.ne p)⟩
-    simp only [Set.ncard_eq_toFinset_card', Set.toFinset_ofPred, Finset.card_filter,
-      Finset.sum_mul, ite_mul, one_mul, zero_mul, ← Finset.sum_add_distrib]
-    rw [← Finset.card_filter, Finset.card_eq_sum_card_fiberwise (t := Finset.univ)
-      (f := (ZMod.castHom (Dvd.intro_left p (pow_succ' p 1).symm) (ZMod (p ^ 1)) ∘ ·))
-      fun _ _ ↦ Finset.mem_univ _]
-    refine Finset.sum_le_sum fun x _ ↦ ?_
-    have hfib : #{v ∈ {v : σ → ZMod (p ^ (1 + 1)) | aeval v f = 0} |
-        ZMod.castHom (Dvd.intro_left p (pow_succ' p 1).symm) (ZMod (p ^ 1)) ∘ v = x} =
-        Nat.card (f.zeroLifts p 1 x) := by
-      rw [Nat.card_coe_set_eq, Set.ncard_eq_toFinset_card']
-      congr 1
-      ext y
-      simp [and_comm]
-    rw [hfib]
-    rcases (f.zeroLifts p 1 x).eq_empty_or_nonempty with h | h
-    · simp [h]
-    have hx := f.aeval_eq_zero_of_mem_zeroLifts h.some_mem
-    by_cases hs : f.IsSingularMod p x
-    · rw [f.natCard_zeroLifts_of_isSingularMod one_ne_zero hs h,
-        ite_eq_left ⟨hx, (f.isSingularMod_iff.mp hs) i⟩]
-      exact Nat.le_add_right _ _
-    · rw [f.natCard_zeroLifts_of_not_isSingularMod one_ne_zero hx hs, ite_eq_left hx]
-      exact Nat.le_add_left _ _
-  rw [pow_one] at key
-  simp only [ZMod.cast_id] at key
-  rwa [Nat.card_eq_fintype_card]
-
-end ZModSq
-
 /-- The point counts modulo `p` behind the local density: if `f` is coprime over `ℚ` to `∂ᵢf`,
 the common zeros of `f` and `∂ᵢf` in `(ℤ ⧸ p)ⁿ` number `O(p ^ (n - 2))` and the zeros of `f`
 number `O(p ^ (n - 1))`, for all large primes `p`. -/
@@ -141,12 +85,12 @@ private theorem exists_ncard_zmod_points_mul_le [Finite σ] {f : MvPolynomial σ
       {a : σ → ZMod p | aeval a f = 0}.ncard * p ^ 1 ≤ K * p ^ Nat.card σ := by
   have hdim : ringKrullDim (MvPolynomial σ ℚ) = Nat.card σ := by
     simp [ringKrullDim_eq_zero_of_field]
-  -- `V(f, ∂ᵢf)` has codimension two over `ℚ`.
+  -- `V(f, ∂ᵢf)` has codimension at least two over `ℚ`.
   obtain ⟨K₂, M₂, hK₂⟩ := exists_ncard_zmod_points_mul_pow_le_of_ringKrullDim_map_add_le
     (Ideal.span {f, pderiv i f}) (k := 2) (n := Nat.card σ) (by
       rw [Ideal.map_span, Set.image_pair, ← pderiv_map, ← hdim]
       exact Ideal.ringKrullDim_quotient_span_pair_add_two_le_of_isRelPrime hf)
-  -- `V(f)` has codimension one over `ℚ`, as `f ≠ 0`.
+  -- `V(f)` has codimension at least one over `ℚ`, as `f ≠ 0`.
   have hf0 : map (Int.castRingHom ℚ) f ≠ 0 := fun h ↦
     not_isRelPrime_zero_zero (by rwa [h, map_zero] at hf)
   obtain ⟨K₁, M₁, hK₁⟩ := exists_ncard_zmod_points_mul_pow_le_of_ringKrullDim_map_add_le
@@ -167,7 +111,8 @@ private theorem exists_ncard_zmod_points_mul_le [Finite σ] {f : MvPolynomial σ
       (fun a ha g hg ↦ ?_) (Set.toFinite _))) ((hK₁ p hp ((le_max_left _ _).trans_lt hpM)).trans
         (Nat.mul_le_mul_right _ (le_max_left _ _)))
     obtain ⟨u, rfl⟩ := Ideal.mem_span_singleton'.mp hg
-    simp [show aeval a f = 0 from ha]
+    rw [Set.mem_ofPred_eq] at ha
+    simp [ha]
 
 /-- **Local density of values divisible by `p²`.** Let `f ∈ ℤ[σ]`, with `σ` finite of cardinality
 `n`, be coprime over `ℚ` to its partial derivative `∂ᵢf` in some variable `i`. Then there is a
@@ -191,7 +136,7 @@ theorem exists_sq_mul_ncard_zmod_sq_points_le [Finite σ] (f : MvPolynomial σ �
     calc p ^ 2 * N
         ≤ p ^ 2 * ({a : σ → ZMod p | aeval a f = 0 ∧ aeval a (pderiv i f) = 0}.ncard *
             p ^ Nat.card σ + {a : σ → ZMod p | aeval a f = 0}.ncard * p ^ (Nat.card σ - 1)) :=
-          Nat.mul_le_mul_left _ (ncard_zmod_sq_points_le f i)
+          Nat.mul_le_mul_left _ (f.ncard_zmod_sq_points_le i)
       _ = {a : σ → ZMod p | aeval a f = 0 ∧ aeval a (pderiv i f) = 0}.ncard * p ^ 2 *
             p ^ Nat.card σ + {a : σ → ZMod p | aeval a f = 0}.ncard * p ^ 1 * p ^ Nat.card σ := by
           rw [hpn]

@@ -173,9 +173,10 @@ theorem exists_ncard_zmod_points_le_of_ringKrullDim_map_le [Finite ι]
 /-- **Points modulo large primes, weighted by the codimension of the generic fibre.** Let `I` be
 an ideal of `ℤ[ι]` whose generic fibre `ℚ[ι] ⧸ I ℚ[ι]` has Krull dimension `D` with `D + k ≤ n`.
 Then there are constants `K` and `M₀` such that `#Y(𝔽_p) · p ^ k ≤ K · p ^ n` for every prime
-`p > M₀`, where `Y = Spec (ℤ[ι] ⧸ I)`. Unlike
-`TauCeti.GeometricSieve.exists_ncard_zmod_points_le_of_ringKrullDim_map_le`, this covers an empty
-generic fibre, `D = ⊥`, for which `Y(𝔽_p)` is empty for all large `p`. -/
+`p > M₀`, where `Y = Spec (ℤ[ι] ⧸ I)`. For an empty generic fibre, `D = ⊥`,
+`TauCeti.GeometricSieve.exists_ncard_zmod_points_le_of_ringKrullDim_map_le` with `d = 0` only
+bounds `#Y(𝔽_p)` by a constant; this weighted bound additionally captures that `Y(𝔽_p)` is empty
+for all large `p`, so it holds for every `k`, including `k > n`. -/
 theorem exists_ncard_zmod_points_mul_pow_le_of_ringKrullDim_map_add_le [Finite ι]
     (I : Ideal (MvPolynomial ι ℤ)) {k n : ℕ}
     (hd : ringKrullDim (MvPolynomial ι ℚ ⧸ I.map (map (Int.castRingHom ℚ))) + k ≤ n) :
