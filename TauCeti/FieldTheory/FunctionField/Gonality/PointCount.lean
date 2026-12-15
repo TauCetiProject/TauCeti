@@ -235,7 +235,7 @@ theorem card_degree_eq_one_le_of_constantCompositum_eq_top [Finite k] [Algebra.I
     have hlt := valuation_apply_sub_pow_lt_one
       (Place.degree_eq_one_of_degree_eq_one_of_integers_comap_eq H h P.property (hℓ P)) hτℓ hτq
       (hreg P (ℓ P) P.property (hℓ P))
-    rwa [(ℓ P).valuation_eq_exp_neg_ord hy0, WithZero.exp_lt_one_iff, neg_lt_zero] at hlt
+    exact ((ℓ P).valuation_lt_one_iff_ord_pos hy0).mp hlt
   -- Count the zeros of `y`.
   have hyt : Transcendental k' (τ w - w ^ Fintype.card k) := fun halg ↦
     (hzero P₀).ne' ((ℓ P₀).ord_eq_zero_of_isAlgebraic halg)
