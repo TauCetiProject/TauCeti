@@ -120,11 +120,8 @@ theorem principalSeriesGKModule_ρ_apply_coe (g : orthogonalGroup (Fin 2) ℝ)
     (v : principalSeries ε k μ) :
     ((principalSeriesGKModule ε δ k μ).ρ g v : CompactWeightModule k μ) =
       ((orthogonalSign g : ℂ) ^ δ.val) • orthogonalRep k μ g v := by
-  have h : (principalSeriesGKModule ε δ k μ).ρ g v =
-      (orthogonalSignChar δ g : ℂ) • (untwisted ε k μ).ρ g v :=
-    (congrArg (fun ρ ↦ ρ g v) (GKModule.charTwist_ρ (untwisted ε k μ) (orthogonalSignChar δ))).trans
-      (charTwist_apply_apply _ _ _ _)
-  rw [h, LieSubmodule.coe_smul, untwisted_ρ_apply_coe, coe_orthogonalSignChar_apply]
+  rw [principalSeriesGKModule, GKModule.charTwist_ρ, charTwist_apply_apply, LieSubmodule.coe_smul,
+    untwisted_ρ_apply_coe, coe_orthogonalSignChar_apply]
 
 /-- **The reflection `A = diag(1, -1)` sends `v_ℓ` to `(-1) ^ δ v_{-ℓ}`** in the principal
 series. -/
