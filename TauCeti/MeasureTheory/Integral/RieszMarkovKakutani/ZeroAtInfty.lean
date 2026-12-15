@@ -61,7 +61,6 @@ private theorem exists_measure_from_onePoint [Nonempty X]
   have hreg : (ρ.variation.map e.invFun).Regular := by
     rw [hmap]
     exact Measure.Regular.comap' ν.variation OnePoint.isOpenEmbedding_coe
-  have := hreg
   have hle : μ.variation ≤ ρ.variation.map e.invFun := variation_map_le
   have hμreg : μ.variation.Regular := hle.absolutelyContinuous.regular
   refine ⟨μ, hμreg, ?_, ?_⟩
@@ -102,7 +101,6 @@ private theorem exists_vectorMeasure_zeroAtInfty_le (φ : StrongDual 𝕜 C₀(X
     (ZeroAtInftyContinuousMap.toOnePointLinearMap X 𝕜 𝕜) (norm_nonneg φ)
     (fun f ↦ by simpa using φ.le_opNorm f)
   obtain ⟨ν, ⟨hν, hνL⟩, -⟩ := L.exists_unique_vectorMeasure_regular
-  have := hν
   have hνnorm : ν.variation.real univ ≤ ‖φ‖ := by
     rw [← norm_integralContinuousMap ν]
     have heq : ν.integralContinuousMap = L := by
@@ -140,8 +138,6 @@ theorem exists_unique_vectorMeasure_zeroAtInfty (φ : StrongDual 𝕜 C₀(X, �
     gcongr
     exact mul_le_of_le_one_right (norm_nonneg f) (opNorm_mul_le ℝ 𝕜)
   · rintro κ ⟨hκ, -, hκtest⟩
-    have := hμ
-    have := hκ
     apply ext_of_integral_eq_on_compactlySupported
     intro f
     let g : C₀(X, 𝕜) :=
