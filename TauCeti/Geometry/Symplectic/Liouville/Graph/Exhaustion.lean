@@ -170,10 +170,9 @@ variable (Z W ι f) in
 open scoped Classical in
 /-- The core of the exhaustion function: the profile of `t - log f(s)` at the point `φ_t(ι s)` of
 the flow-out, the constant `a` at the other points of `W` and the cap `2` elsewhere. -/
-private noncomputable def graphCore (a b : ℝ) (x : M) : ℝ :=
-  if hx : x ∈ range (fun p : ℝ × S ↦ flowOf Z p.1 (ι p.2)) then
-    graphProfile a b (hx.choose.1 - Real.log (f hx.choose.2))
-  else if x ∈ W then a else 2
+private noncomputable def graphCore (a b : ℝ) : M → ℝ :=
+  Function.extend (fun p : ℝ × S ↦ flowOf Z p.1 (ι p.2))
+    (fun p ↦ graphProfile a b (p.1 - Real.log (f p.2))) (fun x ↦ if x ∈ W then a else 2)
 
 section Core
 
@@ -182,22 +181,19 @@ variable {a b : ℝ}
 /-- Evaluating the core in flow coordinates requires only injectivity of the flow-out. -/
 private theorem graphCore_flowOf
     (hΦ : Injective (fun p : ℝ × S ↦ flowOf Z p.1 (ι p.2))) (t : ℝ) (s : S) :
-    graphCore Z W ι f a b (flowOf Z t (ι s)) = graphProfile a b (t - Real.log (f s)) := by
-  have hx : flowOf Z t (ι s) ∈ range (fun p : ℝ × S ↦ flowOf Z p.1 (ι p.2)) := ⟨(t, s), rfl⟩
-  rw [graphCore, dite_eq_left hx, @hΦ hx.choose (t, s) hx.choose_spec]
+    graphCore Z W ι f a b (flowOf Z t (ι s)) = graphProfile a b (t - Real.log (f s)) :=
+  hΦ.extend_apply _ _ (t, s)
 
 /-- To reason from a value of the core, any preimage chosen in its definition suffices. -/
 private theorem graphCore_cases (P : M → ℝ → Prop)
     (hΦ : ∀ t s, P (flowOf Z t (ι s)) (graphProfile a b (t - Real.log (f s))))
     (hW : ∀ x ∈ W, P x a) (h2 : ∀ x ∉ W, P x 2) (x : M) :
     P x (graphCore Z W ι f a b x) := by
-  rw [graphCore]
+  classical
+  rw [graphCore, Function.extend_def]
   split_ifs with hx hxW
   · have hp := hΦ hx.choose.1 hx.choose.2
-    -- Expand the flow-out at the chosen pair so the rewrite matches the coordinates in `hp`.
-    have he := hx.choose_spec
-    dsimp only at he
-    rwa [he] at hp
+    rwa [hx.choose_spec] at hp
   · exact hW x hxW
   · exact h2 x hxW
 
