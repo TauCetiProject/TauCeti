@@ -143,6 +143,7 @@ the left dual chosen by `instRigidCategory` using the braiding. -/
 theorem leftDual_eq_of_commSemiring {H : Type v} [CommSemiring H] [HopfAlgebra k H]
     (M : FGComoduleCat.{u, v, u} k H) :
     leftDual (Function.Involutive.bijective HopfAlgebra.antipode_antipode) M = ᘁM := by
+  rw [instRigidCategory_leftDual]
   exact congrArg (fun c : Comodule k H (Module.Dual k M) ↦
     letI := c
     of (R := k) (C := H) (Module.Dual k M))

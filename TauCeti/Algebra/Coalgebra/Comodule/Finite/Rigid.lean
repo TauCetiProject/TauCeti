@@ -48,4 +48,12 @@ noncomputable instance instRigidCategory :
     RigidCategory (FGComoduleCat.{u, v, u} k H) :=
   BraidedCategory.rigidCategoryOfRightRigidCategory
 
+/-- The braided rigid structure chooses the antipode-twisted dual as its left dual. -/
+@[simp]
+theorem instRigidCategory_leftDual (M : FGComoduleCat.{u, v, u} k H) :
+    (ᘁM) = dual k H M :=
+  -- `BraidedCategory.hasLeftDualOfHasRightDual` uses `Mᘁ`, which `instHasRightDual`
+  -- defines as `dual k H M`.
+  (rfl)
+
 end TauCeti.FGComoduleCat
