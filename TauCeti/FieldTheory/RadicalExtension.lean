@@ -67,6 +67,11 @@ private theorem eq_one_sub_div_sub {F : Type*} [Field F] {y z : F} (hyz : y ≠ 
   field_simp
   ring
 
+/-- A root of unity in a field `Ω` is algebraic over every field `P` with `Ω` a `P`-algebra. -/
+private theorem mem_algebraicClosure_of_isOfFinOrder {Ω : Type*} [Field Ω] (P : Type*) [Field P]
+    [Algebra P Ω] {w : Ω} (hw : IsOfFinOrder w) : w ∈ algebraicClosure P Ω :=
+  mem_algebraicClosure_iff.2 hw.isIntegral.tower_top.isAlgebraic
+
 section Conjugate
 
 /-! In this section `x ∉ K` lies in a field `Ω` over `K`, every `x + c` with `c : K` has a positive
@@ -117,11 +122,11 @@ private theorem isOfFinOrder_and_eq (c : K) :
 roots of unity `ε` and `η`. -/
 private theorem add_algebraMap_mem_algebraicClosure (P : Type*) [Field P] [Algebra P Ω] (c : K) :
     x + algebraMap K Ω c ∈ algebraicClosure P Ω := by
-  have hS : ∀ w : Ω, IsOfFinOrder w → w ∈ algebraicClosure P Ω := fun w hw ↦
-    mem_algebraicClosure_iff.2 hw.isIntegral.tower_top.isAlgebraic
   obtain ⟨hε, hη, he⟩ := isOfFinOrder_and_eq hx h hxz hconj c
   rw [he]
-  exact div_mem (sub_mem (one_mem _) (hS _ hη)) (sub_mem (hS _ hη) (hS _ hε))
+  have hε' := mem_algebraicClosure_of_isOfFinOrder P hε
+  have hη' := mem_algebraicClosure_of_isOfFinOrder P hη
+  exact div_mem (sub_mem (one_mem _) hη') (sub_mem hη' hε')
 
 /-- Every element of `K` is algebraic over every field `P`. -/
 private theorem algebraMap_mem_algebraicClosure (P : Type*) [Field P] [Algebra P Ω] (c : K) :
@@ -139,10 +144,8 @@ private theorem false_of_charZero [CharZero Ω] : False := by
   have hzQ : z ∈ algebraicClosure ℚ Ω := by
     obtain ⟨hε, -, -⟩ := isOfFinOrder_and_eq hx h hxz hconj 0
     simp only [map_zero, add_zero] at hε
-    have hε' : z / x ∈ algebraicClosure ℚ Ω :=
-      mem_algebraicClosure_iff.2 hε.isIntegral.tower_top.isAlgebraic
     have hx0 : x ≠ 0 := fun h0 ↦ hx ⟨0, by rw [map_zero, h0]⟩
-    simpa [hx0] using mul_mem hε' hxQ
+    simpa [hx0] using mul_mem (mem_algebraicClosure_of_isOfFinOrder ℚ hε) hxQ
   let F := IntermediateField.adjoin ℚ ({x, z} : Set Ω)
   have : FiniteDimensional ℚ F := IntermediateField.finiteDimensional_adjoin <| by
     rintro w (rfl | rfl)
@@ -175,8 +178,8 @@ private theorem false_of_charZero [CharZero Ω] : False := by
   obtain ⟨-, -, ha⟩ := isOfFinOrder_and_eq hx h hxz hconj (a : K)
   obtain ⟨-, -, hb⟩ := isOfFinOrder_and_eq hx h hxz hconj (b : K)
   simp only [Prod.mk.injEq] at he
-  rw [he.1, he.2, ← hb, add_right_inj, map_intCast, map_intCast, Int.cast_inj] at ha
-  exact hab ha
+  rw [he.1, he.2, ← hb] at ha
+  exact hab (by simpa using ha)
 
 end Conjugate
 
