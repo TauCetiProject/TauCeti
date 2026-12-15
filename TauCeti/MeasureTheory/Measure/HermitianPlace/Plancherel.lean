@@ -430,15 +430,15 @@ theorem measurable_lintegral_eNorm_integral_kernel [SFinite (volume : Measure (�
   have hG : Measurable fun r : Y' × (Y × (ι → A)) ↦ ∫ z, F r.1 (r.2, z) ∂ζ r.2 := by
     simpa only [Kernel.prodMkLeft_apply, Function.comp_apply] using
       (StronglyMeasurable.integral_kernel_prod_right' (κ := ζ.prodMkLeft Y')
-        (hF.comp (measurable_fst.fst.prodMk (measurable_fst.snd.prodMk
-          measurable_snd))).stronglyMeasurable).measurable
+        (hF.comp (f := fun r : (Y' × (Y × (ι → A))) × Z ↦ (r.1.1, r.1.2, r.2))
+          (by fun_prop)).stronglyMeasurable).measurable
   refine Measurable.lintegral_prod_right' (f := fun s : (Y' × (ι → A)) × Y ↦
     ‖∫ w, (P.ψ (ξ * (star s.1.2 ⬝ᵥ w)) : ℂ) * ∫ z, F s.1.1 ((s.2, w), z) ∂ζ (s.2, w)‖ₑ ^ 2)
     (Measurable.pow_const (Measurable.eNorm ?_) 2)
   exact ((((P.continuous_ψ_mul_dotProduct ξ).measurable.comp
-    (measurable_fst.fst.snd.prodMk measurable_snd)).fun_mul
-    (hG.comp (measurable_fst.fst.fst.prodMk (measurable_fst.snd.prodMk
-      measurable_snd)))).stronglyMeasurable.integral_prod_right' (ν := volume)).measurable
+    (f := fun r : ((Y' × (ι → A)) × Y) × (ι → A) ↦ (r.1.1.2, r.2)) (by fun_prop)).fun_mul
+    (hG.comp (f := fun r : ((Y' × (ι → A)) × Y) × (ι → A) ↦ (r.1.1.1, r.1.2, r.2))
+      (by fun_prop))).stronglyMeasurable.integral_prod_right' (ν := volume)).measurable
 
 /-- **Plancherel's inequality in `w` after Cauchy–Schwarz in `z`.** Let `g` be measurable, let
 almost every measure `ζ(y, w)` give mass at most `M` to `V`, and let `g(y, w, z)` vanish almost

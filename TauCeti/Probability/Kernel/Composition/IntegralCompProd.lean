@@ -80,7 +80,7 @@ theorem lintegral_eNorm_integral_kernel_sq_le {f : α × β → E}
   refine lintegral_mono_ae ?_
   filter_upwards [hκ, Measure.ae_ae_of_ae_compProd hfV] with a hκa hfa
   calc ‖∫ b, f (a, b) ∂κ a‖ₑ ^ 2 ≤ κ a V * ∫⁻ b in V, ‖f (a, b)‖ₑ ^ 2 ∂κ a :=
-        eNorm_integral_sq_le_of_ae_compl_eq_zero hfa
+        TauCeti.MeasureTheory.eNorm_integral_sq_le_of_ae_compl_eq_zero hfa
     _ ≤ M * ∫⁻ b, ‖f (a, b)‖ₑ ^ 2 ∂κ a := mul_le_mul' hκa (setLIntegral_le_lintegral _ _)
 
 /-- **Cauchy–Schwarz in the first of three variables** `(y, a, b)`. If `f` vanishes almost
@@ -99,6 +99,7 @@ theorem eNorm_integral_prod_compProd_sq_le {γ : Type*} [MeasurableSpace γ] {ν
     exact integral_eq_zero_of_ae (hy.mono fun a ha ↦ integral_eq_zero_of_ae
       (ha.mono fun b hb ↦ hb hyS))
   rw [Measure.integral_compProd hf, integral_prod _ hf.integral_measure_compProd]
-  grw [eNorm_integral_sq_le_of_ae_compl_eq_zero h_supp, setLIntegral_le_lintegral]
+  grw [TauCeti.MeasureTheory.eNorm_integral_sq_le_of_ae_compl_eq_zero h_supp,
+    setLIntegral_le_lintegral]
 
 end MeasureTheory.Measure
