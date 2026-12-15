@@ -10,7 +10,6 @@ public import TauCeti.Dynamics.Ergodic.GaussMap.Basic
 import Mathlib.Algebra.ContinuedFractions.Computation.Approximations
 import TauCeti.Algebra.ContinuedFractions.Euclidean
 public import TauCeti.NumberTheory.DiophantineApproximation.ContinuedFractions.Convergents
-import TauCeti.NumberTheory.Real.Irrational
 
 /-!
 # The digits of the Gauss map

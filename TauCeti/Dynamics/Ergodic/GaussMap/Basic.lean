@@ -10,7 +10,6 @@ public import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 public import Mathlib.MeasureTheory.Function.Floor
 public import Mathlib.MeasureTheory.Measure.WithDensity
 public import Mathlib.NumberTheory.Real.Irrational
-import TauCeti.NumberTheory.Real.Irrational
 
 /-!
 # The Gauss map and the Gauss measure
@@ -91,7 +90,8 @@ theorem measurable_gaussMap : Measurable gaussMap :=
 /-- The Gauss map sends irrational numbers to irrational numbers. -/
 theorem _root_.Irrational.gaussMap {x : ℝ} (hx : Irrational x) :
     Irrational (TauCeti.gaussMap x) := by
-  simpa only [TauCeti.gaussMap_apply] using hx.inv.fract
+  rw [TauCeti.gaussMap_apply, ← Int.self_sub_floor]
+  exact irrational_sub_intCast_iff.2 hx.inv
 
 /-! ### The Gauss measure -/
 
