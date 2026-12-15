@@ -215,6 +215,7 @@ variable {Ω α : Type*} [MeasurableSpace Ω] [MeasurableSpace α]
 
 /-- The exponential-integrability domain of an observable depends only on the law of the random
 variable. -/
+@[to_fun integrableExpSet_fun_comp]
 theorem integrableExpSet_comp (hX : HasLaw X μ P) (hf : AEMeasurable f μ) :
     integrableExpSet (f ∘ X) P = integrableExpSet f μ := by
   ext t

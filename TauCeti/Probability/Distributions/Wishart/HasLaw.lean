@@ -27,7 +27,8 @@ For a random matrix `X` with a Wishart law of degree `n` and scale `S`:
 * a symmetric trace statistic `trace (Θ * X)` has mean `n * trace (Θ * S)`, variance
   `2 * n * trace (Θ * S * Θ * S)`, and covariance `2 * n * trace (Θ * S * Φ * S)` with
   `trace (Φ * X)`;
-* the exponential-integrability domain of `trace (Θ * X)` is the set of `t` where the pencil
+* at a positive degree (for the Gaussian-Gram family; at degree zero the domain is all of `ℝ`),
+  the exponential-integrability domain of `trace (Θ * X)` is the set of `t` where the pencil
   `1 - (2 * t) • (√S * Θ * √S)` is positive definite, and there its moment- and
   cumulant-generating functions are `det (1 - (2 * t) • (Θ * S)) ^ (-n / 2)` and
   `-n / 2 * log det (1 - (2 * t) • (Θ * S))`;
@@ -115,11 +116,9 @@ theorem integral_wishartGramMeasure (hX : HasLaw X (wishartGramMeasure ν S) P)
 /-- The entrywise mean of a random Gaussian-Gram Wishart matrix is `ν * S i j`. -/
 theorem integral_coe_apply_wishartGramMeasure (hX : HasLaw X (wishartGramMeasure ν S) P)
     (hS : S.PosSemidef) (i j : Fin p) :
-    ∫ ω, (X ω : Matrix (Fin p) (Fin p) ℝ) i j ∂P = (ν : ℝ) * S i j := by
-  rw [← Function.comp_def (f := fun A : selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℝ) ↦
-      (A : Matrix (Fin p) (Fin p) ℝ) i j),
-    hX.integral_comp (selfAdjoint.measurable_coe_apply i j).aestronglyMeasurable,
-    TauCeti.Probability.integral_coe_apply_wishartGramMeasure hS ν i j]
+    ∫ ω, (X ω : Matrix (Fin p) (Fin p) ℝ) i j ∂P = (ν : ℝ) * S i j :=
+  (hX.integral_comp (selfAdjoint.measurable_coe_apply i j).aestronglyMeasurable).trans
+    (TauCeti.Probability.integral_coe_apply_wishartGramMeasure hS ν i j)
 
 /-- **The entrywise covariance of a random Gaussian-Gram Wishart matrix** is
 `ν * (S i k * S j l + S i l * S j k)`. -/
@@ -141,11 +140,9 @@ theorem covariance_coe_apply_wishartGramMeasure (hX : HasLaw X (wishartGramMeasu
 theorem integral_trace_mul_wishartGramMeasure (hX : HasLaw X (wishartGramMeasure ν S) P)
     (hS : S.PosSemidef) (Θ : selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℝ)) :
     ∫ ω, ((Θ : Matrix (Fin p) (Fin p) ℝ) * (X ω : Matrix (Fin p) (Fin p) ℝ)).trace ∂P =
-      (ν : ℝ) * ((Θ : Matrix (Fin p) (Fin p) ℝ) * S).trace := by
-  rw [← Function.comp_def (f := fun A : selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℝ) ↦
-      ((Θ : Matrix (Fin p) (Fin p) ℝ) * (A : Matrix (Fin p) (Fin p) ℝ)).trace),
-    hX.integral_comp (selfAdjoint.continuous_trace_mul_coe Θ).aestronglyMeasurable,
-    TauCeti.Probability.integral_trace_mul_wishartGramMeasure hS Θ ν]
+      (ν : ℝ) * ((Θ : Matrix (Fin p) (Fin p) ℝ) * S).trace :=
+  (hX.integral_comp (selfAdjoint.continuous_trace_mul_coe Θ).aestronglyMeasurable).trans
+    (TauCeti.Probability.integral_trace_mul_wishartGramMeasure hS Θ ν)
 
 /-- The variance of a symmetric trace statistic of a random Gaussian-Gram Wishart matrix is
 `2 * ν * trace (Θ * S * Θ * S)`. -/
@@ -154,10 +151,8 @@ theorem variance_trace_mul_wishartGramMeasure (hX : HasLaw X (wishartGramMeasure
     Var[fun ω ↦ ((Θ : Matrix (Fin p) (Fin p) ℝ) * (X ω : Matrix (Fin p) (Fin p) ℝ)).trace; P] =
       2 * (ν : ℝ) *
         (((Θ : Matrix (Fin p) (Fin p) ℝ) * S * (Θ : Matrix (Fin p) (Fin p) ℝ) * S).trace) := by
-  rw [← Function.comp_def (f := fun A : selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℝ) ↦
-      ((Θ : Matrix (Fin p) (Fin p) ℝ) * (A : Matrix (Fin p) (Fin p) ℝ)).trace),
-    ← variance_map (by rw [hX.map_eq]; exact (selfAdjoint.continuous_trace_mul_coe Θ).aemeasurable)
-      hX.aemeasurable, hX.map_eq, TauCeti.Probability.variance_trace_mul_wishartGramMeasure hS Θ ν]
+  rw [hX.variance_fun_comp (selfAdjoint.continuous_trace_mul_coe Θ).aemeasurable,
+    TauCeti.Probability.variance_trace_mul_wishartGramMeasure hS Θ ν]
 
 /-- The covariance of two symmetric trace statistics of a random Gaussian-Gram Wishart matrix is
 `2 * ν * trace (Θ * S * Φ * S)`. -/
@@ -184,9 +179,7 @@ theorem mem_integrableExpSet_trace_mul_wishartGramMeasure_iff
     t ∈ integrableExpSet
         (fun ω ↦ ((Θ : Matrix (Fin p) (Fin p) ℝ) * (X ω : Matrix (Fin p) (Fin p) ℝ)).trace) P ↔
       (1 - (2 * t) • (CFC.sqrt S * (Θ : Matrix (Fin p) (Fin p) ℝ) * CFC.sqrt S)).PosDef := by
-  rw [← Function.comp_def (f := fun A : selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℝ) ↦
-      ((Θ : Matrix (Fin p) (Fin p) ℝ) * (A : Matrix (Fin p) (Fin p) ℝ)).trace),
-    hX.integrableExpSet_comp (selfAdjoint.continuous_trace_mul_coe Θ).aemeasurable,
+  rw [hX.integrableExpSet_fun_comp (selfAdjoint.continuous_trace_mul_coe Θ).aemeasurable,
     TauCeti.Probability.mem_integrableExpSet_trace_mul_wishartGramMeasure_iff hν]
 
 /-- At degree zero every trace statistic of a random Gaussian-Gram Wishart matrix has finite
@@ -197,9 +190,7 @@ theorem integrableExpSet_trace_mul_wishartGramMeasure_zero
     integrableExpSet
         (fun ω ↦ ((Θ : Matrix (Fin p) (Fin p) ℝ) * (X ω : Matrix (Fin p) (Fin p) ℝ)).trace) P =
       Set.univ := by
-  rw [← Function.comp_def (f := fun A : selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℝ) ↦
-      ((Θ : Matrix (Fin p) (Fin p) ℝ) * (A : Matrix (Fin p) (Fin p) ℝ)).trace),
-    hX.integrableExpSet_comp (selfAdjoint.continuous_trace_mul_coe Θ).aemeasurable,
+  rw [hX.integrableExpSet_fun_comp (selfAdjoint.continuous_trace_mul_coe Θ).aemeasurable,
     TauCeti.Probability.integrableExpSet_trace_mul_wishartGramMeasure_zero]
 
 /-- **The moment-generating function of a trace statistic of a random Gaussian-Gram Wishart
@@ -229,12 +220,9 @@ theorem integral_exp_neg_trace_mul_wishartGramMeasure (hX : HasLaw X (wishartGra
     (hΘ : (Θ : Matrix (Fin p) (Fin p) ℝ).PosSemidef) :
     ∫ ω, Real.exp (-((Θ : Matrix (Fin p) (Fin p) ℝ) * (X ω : Matrix (Fin p) (Fin p) ℝ)).trace)
         ∂P =
-      (1 + (2 : ℝ) • ((Θ : Matrix (Fin p) (Fin p) ℝ) * S)).det ^ (-(ν : ℝ) / 2 : ℝ) := by
-  rw [← Function.comp_def (f := fun A : selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℝ) ↦
-      Real.exp (-((Θ : Matrix (Fin p) (Fin p) ℝ) * (A : Matrix (Fin p) (Fin p) ℝ)).trace)),
-    hX.integral_comp
-      (by exact (selfAdjoint.continuous_trace_mul_coe Θ).neg.rexp.aestronglyMeasurable),
-    TauCeti.Probability.integral_exp_neg_trace_mul_wishartGramMeasure ν hS hΘ]
+      (1 + (2 : ℝ) • ((Θ : Matrix (Fin p) (Fin p) ℝ) * S)).det ^ (-(ν : ℝ) / 2 : ℝ) :=
+  (hX.integral_comp (selfAdjoint.continuous_trace_mul_coe Θ).neg.rexp.aestronglyMeasurable).trans
+    (TauCeti.Probability.integral_exp_neg_trace_mul_wishartGramMeasure ν hS hΘ)
 
 end WishartGram
 
@@ -278,11 +266,9 @@ theorem integral_nonsingularWishartMeasure (hX : HasLaw X (nonsingularWishartMea
 theorem integral_coe_apply_nonsingularWishartMeasure
     (hX : HasLaw X (nonsingularWishartMeasure n S) P) (hS : S.PosDef) (hn : (p : ℝ) - 1 < n)
     (i j : Fin p) :
-    ∫ ω, (X ω : Matrix (Fin p) (Fin p) ℝ) i j ∂P = n * S i j := by
-  rw [← Function.comp_def (f := fun A : selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℝ) ↦
-      (A : Matrix (Fin p) (Fin p) ℝ) i j),
-    hX.integral_comp (selfAdjoint.measurable_coe_apply i j).aestronglyMeasurable,
-    TauCeti.Probability.integral_coe_apply_nonsingularWishartMeasure hS hn i j]
+    ∫ ω, (X ω : Matrix (Fin p) (Fin p) ℝ) i j ∂P = n * S i j :=
+  (hX.integral_comp (selfAdjoint.measurable_coe_apply i j).aestronglyMeasurable).trans
+    (TauCeti.Probability.integral_coe_apply_nonsingularWishartMeasure hS hn i j)
 
 /-- **The entrywise covariance of a random nonsingular Wishart matrix** is
 `n * (S i k * S j l + S i l * S j k)`. -/
@@ -306,11 +292,9 @@ theorem integral_trace_mul_nonsingularWishartMeasure
     (hX : HasLaw X (nonsingularWishartMeasure n S) P) (hS : S.PosDef) (hn : (p : ℝ) - 1 < n)
     (Θ : selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℝ)) :
     ∫ ω, ((Θ : Matrix (Fin p) (Fin p) ℝ) * (X ω : Matrix (Fin p) (Fin p) ℝ)).trace ∂P =
-      n * ((Θ : Matrix (Fin p) (Fin p) ℝ) * S).trace := by
-  rw [← Function.comp_def (f := fun A : selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℝ) ↦
-      ((Θ : Matrix (Fin p) (Fin p) ℝ) * (A : Matrix (Fin p) (Fin p) ℝ)).trace),
-    hX.integral_comp (selfAdjoint.continuous_trace_mul_coe Θ).aestronglyMeasurable,
-    TauCeti.Probability.integral_trace_mul_nonsingularWishartMeasure hS hn Θ]
+      n * ((Θ : Matrix (Fin p) (Fin p) ℝ) * S).trace :=
+  (hX.integral_comp (selfAdjoint.continuous_trace_mul_coe Θ).aestronglyMeasurable).trans
+    (TauCeti.Probability.integral_trace_mul_nonsingularWishartMeasure hS hn Θ)
 
 /-- The variance of a symmetric trace statistic of a random nonsingular Wishart matrix is
 `2 * n * trace (Θ * S * Θ * S)`. -/
@@ -320,10 +304,7 @@ theorem variance_trace_mul_nonsingularWishartMeasure
     Var[fun ω ↦ ((Θ : Matrix (Fin p) (Fin p) ℝ) * (X ω : Matrix (Fin p) (Fin p) ℝ)).trace; P] =
       2 * n *
         (((Θ : Matrix (Fin p) (Fin p) ℝ) * S * (Θ : Matrix (Fin p) (Fin p) ℝ) * S).trace) := by
-  rw [← Function.comp_def (f := fun A : selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℝ) ↦
-      ((Θ : Matrix (Fin p) (Fin p) ℝ) * (A : Matrix (Fin p) (Fin p) ℝ)).trace),
-    ← variance_map (by rw [hX.map_eq]; exact (selfAdjoint.continuous_trace_mul_coe Θ).aemeasurable)
-      hX.aemeasurable, hX.map_eq,
+  rw [hX.variance_fun_comp (selfAdjoint.continuous_trace_mul_coe Θ).aemeasurable,
     TauCeti.Probability.variance_trace_mul_nonsingularWishartMeasure hS hn Θ]
 
 /-- The covariance of two symmetric trace statistics of a random nonsingular Wishart matrix is
@@ -352,9 +333,7 @@ theorem mem_integrableExpSet_trace_mul_nonsingularWishartMeasure_iff
     t ∈ integrableExpSet
         (fun ω ↦ ((Θ : Matrix (Fin p) (Fin p) ℝ) * (X ω : Matrix (Fin p) (Fin p) ℝ)).trace) P ↔
       (1 - (2 * t) • (CFC.sqrt S * (Θ : Matrix (Fin p) (Fin p) ℝ) * CFC.sqrt S)).PosDef := by
-  rw [← Function.comp_def (f := fun A : selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℝ) ↦
-      ((Θ : Matrix (Fin p) (Fin p) ℝ) * (A : Matrix (Fin p) (Fin p) ℝ)).trace),
-    hX.integrableExpSet_comp (selfAdjoint.continuous_trace_mul_coe Θ).aemeasurable,
+  rw [hX.integrableExpSet_fun_comp (selfAdjoint.continuous_trace_mul_coe Θ).aemeasurable,
     TauCeti.Probability.mem_integrableExpSet_trace_mul_nonsingularWishartMeasure_iff hS hn]
 
 /-- **The moment-generating function of a trace statistic of a random nonsingular Wishart
@@ -387,12 +366,9 @@ theorem integral_exp_neg_trace_mul_nonsingularWishartMeasure
     (hΘ : (Θ : Matrix (Fin p) (Fin p) ℝ).PosSemidef) :
     ∫ ω, Real.exp (-((Θ : Matrix (Fin p) (Fin p) ℝ) * (X ω : Matrix (Fin p) (Fin p) ℝ)).trace)
         ∂P =
-      (1 + (2 : ℝ) • ((Θ : Matrix (Fin p) (Fin p) ℝ) * S)).det ^ (-n / 2 : ℝ) := by
-  rw [← Function.comp_def (f := fun A : selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℝ) ↦
-      Real.exp (-((Θ : Matrix (Fin p) (Fin p) ℝ) * (A : Matrix (Fin p) (Fin p) ℝ)).trace)),
-    hX.integral_comp
-      (by exact (selfAdjoint.continuous_trace_mul_coe Θ).neg.rexp.aestronglyMeasurable),
-    TauCeti.Probability.integral_exp_neg_trace_mul_nonsingularWishartMeasure hS hn hΘ]
+      (1 + (2 : ℝ) • ((Θ : Matrix (Fin p) (Fin p) ℝ) * S)).det ^ (-n / 2 : ℝ) :=
+  (hX.integral_comp (selfAdjoint.continuous_trace_mul_coe Θ).neg.rexp.aestronglyMeasurable).trans
+    (TauCeti.Probability.integral_exp_neg_trace_mul_nonsingularWishartMeasure hS hn hΘ)
 
 /-- **Sharp determinant moments of a random nonsingular Wishart matrix.** In positive dimension,
 `det X ^ q` is integrable exactly when `-((n - p + 1) / 2) < q`. -/
@@ -400,12 +376,9 @@ theorem integrable_rpow_det_nonsingularWishartMeasure_iff
     (hX : HasLaw X (nonsingularWishartMeasure n S) P) (hp : 0 < p) (hS : S.PosDef)
     (hn : (p : ℝ) - 1 < n) (q : ℝ) :
     Integrable (fun ω ↦ (X ω : Matrix (Fin p) (Fin p) ℝ).det ^ q) P ↔
-      -((n - p + 1) / 2) < q := by
-  simpa only [Function.comp_def] using
-    (hX.integrable_comp_iff (f := fun A : selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℝ) ↦
-      (A : Matrix (Fin p) (Fin p) ℝ).det ^ q)
-      (Measurable.pow_const (by fun_prop) q).aestronglyMeasurable).trans
-      (TauCeti.Probability.integrable_rpow_det_nonsingularWishartMeasure_iff hp hS hn q)
+      -((n - p + 1) / 2) < q :=
+  (hX.integrable_comp_iff (Measurable.pow_const (by fun_prop) q).aestronglyMeasurable).trans
+    (TauCeti.Probability.integrable_rpow_det_nonsingularWishartMeasure_iff hp hS hn q)
 
 /-- The real-power determinant moment of a random nonsingular Wishart matrix on its exact
 integrability domain: `E[det X ^ q] = 2 ^ (p * q) * det S ^ q * Γₚ (n / 2 + q) / Γₚ (n / 2)`. -/
@@ -414,11 +387,9 @@ theorem integral_rpow_det_nonsingularWishartMeasure
     {q : ℝ} (hq : -((n - p + 1) / 2) < q) :
     ∫ ω, (X ω : Matrix (Fin p) (Fin p) ℝ).det ^ q ∂P =
       2 ^ ((p : ℝ) * q) * S.det ^ q *
-        multivariateGamma p (n / 2 + q) / multivariateGamma p (n / 2) := by
-  rw [← Function.comp_def (f := fun A : selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℝ) ↦
-      (A : Matrix (Fin p) (Fin p) ℝ).det ^ q),
-    hX.integral_comp (Measurable.pow_const (by fun_prop) q).aestronglyMeasurable,
-    TauCeti.Probability.integral_rpow_det_nonsingularWishartMeasure hS hn hq]
+        multivariateGamma p (n / 2 + q) / multivariateGamma p (n / 2) :=
+  (hX.integral_comp (Measurable.pow_const (by fun_prop) q).aestronglyMeasurable).trans
+    (TauCeti.Probability.integral_rpow_det_nonsingularWishartMeasure hS hn hq)
 
 end Nonsingular
 
