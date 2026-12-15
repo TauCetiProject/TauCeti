@@ -38,7 +38,7 @@ meromorphic order to every point of `closedBall c R`.
   forces nonnegative meromorphic order.
 * `exists_meromorphicOrderAt_eq_neg_succ_of_lt_zero`: a negative meromorphic order is `-(m + 1)`
   for some `m : ℕ`.
-* `not_analyticAt_of_meromorphicOrderAt_neg`: a function is not analytic at a pole.
+* `TauCeti.not_analyticAt_of_meromorphicOrderAt_neg`: a function is not analytic at a pole.
 * `AnalyticOnNhd.meromorphicOrderAt_ne_top_of_exists_ne_zero`: a nonzero value on a connected
   set rules out infinite order throughout the set.
 * `AnalyticAt.meromorphicOrderAt_pos_iff_eq_zero`: an analytic function at `x` has positive
@@ -216,7 +216,7 @@ theorem exists_meromorphicOrderAt_eq_neg_succ_of_lt_zero (h : meromorphicOrderAt
   exact ⟨m, by simpa [Int.negSucc_eq] using hn.symm⟩
 
 /-- A function with a pole at `x` (negative meromorphic order) is not analytic at `x`. -/
-theorem not_analyticAt_of_meromorphicOrderAt_neg (h : meromorphicOrderAt g x < 0) :
+theorem TauCeti.not_analyticAt_of_meromorphicOrderAt_neg (h : meromorphicOrderAt g x < 0) :
     ¬ AnalyticAt 𝕜 g x := fun han ↦ han.meromorphicOrderAt_nonneg.not_gt h
 
 end Bounded

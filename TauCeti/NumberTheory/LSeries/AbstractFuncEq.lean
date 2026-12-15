@@ -82,7 +82,7 @@ theorem analyticAt_Λ_iff (s : ℂ) : AnalyticAt ℂ P.Λ s ↔
   · intro h
     have hnot (a : ℂ) (ha : meromorphicOrderAt P.Λ a = (-1 : ℤ)) :
         ¬ AnalyticAt ℂ P.Λ a :=
-      not_analyticAt_of_meromorphicOrderAt_neg (ha.trans_lt (by decide))
+      TauCeti.not_analyticAt_of_meromorphicOrderAt_neg (ha.trans_lt (by decide))
     constructor
     · by_cases hs : s = 0
       · right

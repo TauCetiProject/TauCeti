@@ -175,8 +175,7 @@ private theorem norm_kroneckerThetaTerm_le_of_le (hh : ∀ i, 0 ≤ h i) {a t : 
 /-- The Eisenstein–Kronecker theta function is continuous on `t > 0`. -/
 theorem continuousOn_kroneckerTheta [DiscreteTopology Λ] [IsZLattice ℝ Λ] (hh : ∀ i, 0 < h i) :
     ContinuousOn (kroneckerTheta h Λ ν z w) (Set.Ioi 0) := by
-  rw [show kroneckerTheta h Λ ν z w = fun t ↦ ∑' l : Λ, kroneckerThetaTerm h ν z w t l from
-    funext (kroneckerTheta_eq_tsum h Λ ν z w)]
+  rw [funext (kroneckerTheta_eq_tsum h Λ ν z w)]
   intro t ht
   -- On `[t / 2, ∞)` the summands are dominated by their norms at `t / 2`.
   have hcont : ContinuousOn (fun t ↦ ∑' l : Λ, kroneckerThetaTerm h ν z w t l)

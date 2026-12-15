@@ -493,8 +493,7 @@ theorem kroneckerContinuation_zero_residue_card (hw : w ∈ alternatingDual h Λ
       (by simpa only [one_div] using differentiable_one_div_Gamma d)).continuousAt
   have hres := completedKroneckerContinuation_zero_residue_card hh Λ z w hw
   have hlim := (hc.tendsto.mono_left nhdsWithin_le_nhds).mul hres
-  rw [show (Real.pi : ℂ) ^ d * (Gamma d)⁻¹ * (metricCovolume h Λ : ℂ)⁻¹ =
-    (Real.pi : ℂ) ^ d / (Gamma d * metricCovolume h Λ) by ring] at hlim
+  rw [mul_assoc, ← mul_inv, ← div_eq_mul_inv] at hlim
   refine hlim.congr' ?_
   filter_upwards [self_mem_nhdsWithin, (eventually_ne_nhds hd0).filter_mono nhdsWithin_le_nhds,
     completedKroneckerContinuation_zero_eventuallyEq_nhdsNE hh Λ z w d]
