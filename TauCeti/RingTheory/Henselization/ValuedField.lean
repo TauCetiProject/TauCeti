@@ -11,7 +11,6 @@ public import TauCeti.RingTheory.Valuation.ValuationSubring
 import TauCeti.RingTheory.Henselian.Quotient
 import TauCeti.RingTheory.Henselization.IndEtale
 import TauCeti.RingTheory.Henselization.Local
-import TauCeti.RingTheory.Henselization.Map
 
 /-!
 # The henselization of a valued field
@@ -166,8 +165,7 @@ theorem natCard_quotient_span_natCast_henselization (n : ℕ) :
 
 /-- The henselization `Vʰ`, as a valuation subring of `Kʰ`, is a henselian local ring. -/
 instance henselianLocalRing_henselization : HenselianLocalRing V.henselization :=
-  (V.henselizationEquiv : TauCeti.Henselization.algebra (maximalIdeal V) →+* V.henselization)
-    |>.henselianLocalRing_of_surjective V.henselizationEquiv.surjective
+  V.henselizationEquiv.henselianLocalRing
 
 /-- The henselization `Kʰ` of `(K, V)` is algebraic over `K`. -/
 instance isAlgebraic_henselizationField : Algebra.IsAlgebraic K V.HenselizationField :=
@@ -188,14 +186,13 @@ private noncomputable abbrev restrictComap : V →+* W :=
 henselization of the local ring `V`. -/
 private noncomputable def liftInt : TauCeti.Henselization.algebra (maximalIdeal V) →+* W :=
   have := isLocalHom_restrict W f hf.symm
-  (TauCeti.Henselization.algEquivOfHenselianRing (maximalIdeal W)).toRingHom.comp
-    (TauCeti.Henselization.map (restrictComap f hf) (map_maximalIdeal_le _))
+  letI := (restrictComap f hf).toAlgebra
+  (TauCeti.Henselization.lift (J := maximalIdeal W) (map_maximalIdeal_le _)).toRingHom
 
 private theorem liftInt_algebraMap (v : V) :
-    liftInt f hf (algebraMap V _ v) = restrictComap f hf v := by
-  simp only [liftInt, RingHom.coe_comp, Function.comp_apply, TauCeti.Henselization.map_algebraMap]
-  rw [← TauCeti.Henselization.algEquivOfHenselianRing_symm_apply]
-  exact AlgEquiv.apply_symm_apply _ _
+    liftInt f hf (algebraMap V _ v) = restrictComap f hf v :=
+  letI := (restrictComap f hf).toAlgebra
+  AlgHom.commutes _ v
 
 private theorem coe_liftInt_algebraMap (v : V) :
     (liftInt f hf (algebraMap V _ v) : M) = f v := by
@@ -228,9 +225,8 @@ theorem henselizationLift_algebraMap (x : K) :
   have h : (henselizationLift f hf).comp (algebraMap K V.HenselizationField) = f :=
     IsLocalization.ringHom_ext (nonZeroDivisors V) <| RingHom.ext fun v ↦ by
       rw [RingHom.comp_apply, RingHom.comp_apply, ← IsScalarTower.algebraMap_apply,
-        IsScalarTower.algebraMap_apply V (TauCeti.Henselization.algebra (maximalIdeal V)),
-        henselizationLift, IsFractionRing.lift_algebraMap, RingHom.comp_apply,
-        coe_subtype, coe_liftInt_algebraMap, RingHom.comp_apply, algebraMap_apply]
+        IsScalarTower.algebraMap_apply V (TauCeti.Henselization.algebra (maximalIdeal V))]
+      simp [henselizationLift, IsFractionRing.lift_algebraMap, coe_liftInt_algebraMap]
   exact DFunLike.congr_fun h x
 
 /-- `henselizationLift f hf` extends `f`, as an equality of ring maps. -/
@@ -250,11 +246,9 @@ private theorem map_maximalIdeal_liftInt_le :
     (maximalIdeal (TauCeti.Henselization.algebra (maximalIdeal V))).map (liftInt f hf) ≤
       maximalIdeal W := by
   have := isLocalHom_restrict W f hf.symm
-  have h : (liftInt f hf).comp (algebraMap V _) = restrictComap f hf :=
-    RingHom.ext (liftInt_algebraMap f hf)
-  rw [TauCeti.Henselization.maximalIdeal_eq_extended, TauCeti.Henselization.extended,
-    Ideal.map_map, h]
-  exact map_maximalIdeal_le _
+  let := (restrictComap f hf).toAlgebra
+  rw [TauCeti.Henselization.maximalIdeal_eq_extended]
+  exact (TauCeti.Henselization.map_extended _ _).trans_le (map_maximalIdeal_le _)
 
 /-- `henselizationLift f hf` pulls `W` back to `Vʰ`: it is an extension of valued fields from
 `(Kʰ, Vʰ)` to `(M, W)`. -/
@@ -360,8 +354,8 @@ theorem henselianLocalRing_iff_bijective_algebraMap :
     exact ⟨r x, DFunLike.congr_fun hr x⟩
   · let e := RingEquiv.ofBijective (algebraMap K V.HenselizationField) h
     let e' := (e.valuationSubringComap V.henselization).symm
-    have := e'.toRingHom.henselianLocalRing_of_surjective e'.surjective
-    rwa [show (e : K →+* V.HenselizationField) = algebraMap K _ from rfl,
-      comap_henselization] at this
+    have := e'.henselianLocalRing
+    rwa [show (e : K →+* V.HenselizationField) = algebraMap K _ from
+      RingHom.ext (RingEquiv.ofBijective_apply _ h), comap_henselization] at this
 
 end ValuationSubring
