@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Computability.TypeTwo.Computable
 import TauCeti.Computability.SingleOracle.Substitution.Basic
+import TauCeti.Data.PFun.Basic
 
 /-!
 # Composition with joined advice
@@ -49,24 +50,17 @@ open TauCeti.Oracle.Single
 
 namespace TauCeti.TypeTwo
 
-/-- A program computing `g`, followed by a query: on input `n` it returns the oracle at `g n`. -/
-private theorem eval_comp_oracle {O : ℕ →. ℕ} {c : Code} {g : ℕ → ℕ}
-    (hc : ∀ n, Code.eval O c n = Part.some (g n)) (n : ℕ) :
-    Code.eval O (.comp .oracle c) n = O (g n) := by
-  rw [Code.eval_comp, hc, Code.eval_oracle]
-  exact Part.bind_some _ _
-
 /-- The relocated queries read `join p x` inside `join (join p q) x`: address `2 j` moves to
 `4 j`, and address `2 j + 1` stays. -/
 private theorem eval_relocate {r : Code}
     (hr : ∀ O n, Code.eval O r n = Part.some (if n % 2 = 0 then 2 * n else n)) (p q x : ℕ → ℕ) :
     Code.eval (join (join p q) x : ℕ →. ℕ) (.comp .oracle r) = (join p x : ℕ →. ℕ) := by
   funext z
-  rw [eval_comp_oracle (hr _), PFun.coe_val, PFun.coe_val, Part.some_inj]
+  rw [Code.eval_comp_oracle (hr _ z), PFun.coe_val, PFun.coe_val, Part.some_inj]
   obtain ⟨k, rfl | rfl⟩ := Nat.even_or_odd' z
-  · rw [ite_eq_left (Nat.mul_mod_right 2 k), ← mul_assoc, show 2 * 2 * k = 2 * (2 * k) by ring,
-      join_two_mul, join_two_mul, join_two_mul]
-  · rw [ite_eq_right (by omega), join_two_mul_add_one, join_two_mul_add_one]
+  · rw [ite_eq_left (Nat.mul_mod_right 2 k), join_two_mul, join_two_mul, join_two_mul]
+  · have hodd : (2 * k + 1) % 2 ≠ 0 := by omega
+    rw [ite_eq_right hodd, join_two_mul_add_one, join_two_mul_add_one]
 
 /-- The substituted queries of `eG` read `join q (F x)` inside `join (join p q) x`: an even address
 `2 k` reads `q k` at `4 k + 2`, and an odd address `2 k + 1` runs the relocated program `R` for `F`
@@ -82,20 +76,22 @@ private theorem eval_query {a h s R : Code} {p q x : ℕ → ℕ} {F : (ℕ → 
       (join q (F x) : ℕ →. ℕ) := by
   funext z
   have h1 : Code.eval (join (join p q) x : ℕ →. ℕ) (.comp R h) z = Part.some (F x (z / 2)) := by
-    rw [Code.eval_comp, hh]
-    exact (Part.bind_some _ _).trans (hR _)
+    rw [Code.eval_comp, hh, PFun.some_bind, hR]
   rw [Code.eval_comp, Code.eval_pair_of_left_eq_some (Code.eval_pair_left_right z),
     Code.eval_pair_of_left_eq_some
-      (eval_comp_oracle (O := (join (join p q) x : ℕ →. ℕ)) (ha _) z), PFun.coe_val, h1,
-    Part.map_some, Part.map_some]
-  refine (Part.bind_some _ _).trans ?_
-  rw [hs]
-  refine Part.some_inj.2 ?_
-  simp only [Nat.unpair_pair]
+      (Code.eval_comp_oracle (O := (join (join p q) x : ℕ →. ℕ)) (ha _ z)),
+    PFun.coe_val, h1, Part.map_some, Part.map_some, PFun.some_bind, hs,
+    Part.some_inj, Nat.unpair_pair, Nat.unpair_pair]
   obtain ⟨k, rfl | rfl⟩ := Nat.even_or_odd' z
-  · rw [ite_eq_left (Nat.mul_mod_right 2 k), Nat.mul_div_cancel_left k two_pos,
-      show 4 * k + 2 = 2 * (2 * k + 1) by ring, join_two_mul, join_two_mul_add_one, join_two_mul]
-  · rw [ite_eq_right (by omega), show (2 * k + 1) / 2 = k by omega, join_two_mul_add_one]
+  · -- the even address `2 k` reads `q k` at `4 k + 2`
+    have hdiv : 2 * k / 2 = k := by omega
+    have haddr : 4 * k + 2 = 2 * (2 * k + 1) := by omega
+    rw [ite_eq_left (Nat.mul_mod_right 2 k), hdiv, haddr, join_two_mul, join_two_mul_add_one,
+      join_two_mul]
+  · -- the odd address `2 k + 1` reads `F x k`
+    have hodd : (2 * k + 1) % 2 ≠ 0 := by omega
+    have hdiv : (2 * k + 1) / 2 = k := by omega
+    rw [ite_eq_right hodd, hdiv, join_two_mul_add_one]
 
 /-- **Composition with joined advice.** One primitive recursive operation on programs composes a
 computation relative to `p` and one relative to `q` into a computation of the composite relative

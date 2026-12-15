@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 import TauCeti.Computability.TypeTwo.Composition
+import TauCeti.Examples.Computability.TypeTwo.Computable
 
 /-!
 # Regression examples: composition with joined advice
@@ -27,11 +28,5 @@ example : ∃ c : Code → Code → Code, ∃ e : Code, ∀ p q : ℕ → ℕ,
 
 -- Composing the constants at `a` and at `b` gives the outer constant `b`, relative to `join a b`.
 example (a b : ℕ → ℕ) : Type2ComputableIn (join a b) fun _ => b := by
-  -- the constant map at `a` is computable relative to `a`, by the program that queries `2 n`
-  have hconst (a : ℕ → ℕ) : Type2ComputableIn a fun _ => a := by
-    obtain ⟨c, hc⟩ := Code.exists_code_of_computable (g := fun z => 2 * z)
-      (Primrec.nat_mul.comp (Primrec.const 2) Primrec.id).to_comp
-    refine type2ComputableIn_iff.2 ⟨.comp .oracle c, computesIn_iff.2 fun x n => ?_⟩
-    rw [Code.eval_comp, hc]
-    exact (Part.bind_some _ _).trans (by rw [Code.eval_oracle, PFun.coe_val, join_two_mul])
-  exact (hconst a).comp (hconst b)
+  obtain ⟨e, he⟩ := TauCeti.Examples.TypeTwo.exists_forall_computesIn_const
+  exact (type2ComputableIn_iff.2 ⟨e, he a⟩).comp (type2ComputableIn_iff.2 ⟨e, he b⟩)
