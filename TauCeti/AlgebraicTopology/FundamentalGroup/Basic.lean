@@ -392,6 +392,15 @@ theorem simplyConnectedSpace_of_subsingleton_fundamentalGroup [PathConnectedSpac
       (PathConnectedSpace.somePath x y)).symm.injective.subsingleton
   exact subsingleton_fundamentalGroup_iff.1 this γ
 
+/-- **A path-connected space that is not simply connected has a nontrivial fundamental group at
+every basepoint.** -/
+theorem nontrivial_fundamentalGroup_of_not_simplyConnected {X : Type*} [TopologicalSpace X]
+    [PathConnectedSpace X] (h : ¬ SimplyConnectedSpace X) (x : X) :
+    Nontrivial (_root_.FundamentalGroup X x) := by
+  have hns : ¬ Subsingleton (_root_.FundamentalGroup X x) := fun hs =>
+    h (simplyConnectedSpace_of_subsingleton_fundamentalGroup x)
+  exact not_subsingleton_iff_nontrivial.mp hns
+
 variable {K : Type*} [Monoid K]
 
 /-- A homomorphism out of the fundamental group of a path connected space extends to a functor

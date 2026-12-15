@@ -68,7 +68,7 @@ theorem ContinuousMap.lowerSemicontinuous_eVariationOn
     (fun x _ => (continuous_eval_const x).continuousAt) hv
 
 open Filter Set
-open scoped ENNReal
+open scoped ENNReal NNReal
 
 namespace TauCeti
 
@@ -113,6 +113,130 @@ theorem eVariationOn_subtypeVal_unitInterval : eVariationOn (Subtype.val : I →
 /-- The identity of the unit interval has total variation `1`. -/
 theorem eVariationOn_id_unitInterval : eVariationOn (id : I → I) univ = 1 := by
   rw [eVariationOn_subtypeVal_comp, Function.comp_id, eVariationOn_subtypeVal_unitInterval]
+
+/-- The identity of the unit interval has total variation `t - s` on `[s, t]`. -/
+theorem eVariationOn_id_Icc_unitInterval (a b : I) :
+    eVariationOn (id : I → I) (Icc a b) = ENNReal.ofReal ((b : ℝ) - (a : ℝ)) := by
+  have himage : (Subtype.val : I → ℝ) '' Icc a b = Icc (a : ℝ) (b : ℝ) := by
+    ext x
+    constructor
+    · rintro ⟨u, hu, rfl⟩
+      exact ⟨hu.1, hu.2⟩
+    · intro hx
+      have hx0 : 0 ≤ x := le_trans a.property.1 hx.1
+      have hx1 : x ≤ 1 := le_trans hx.2 b.property.2
+      refine ⟨⟨x, hx0, hx1⟩, ?_, rfl⟩
+      exact ⟨hx.1, hx.2⟩
+  calc eVariationOn (id : I → I) (Icc a b)
+      = eVariationOn (Subtype.val : I → ℝ) (Icc a b) := by
+        rw [eVariationOn_subtypeVal_comp (f := (id : I → I)) (t := Icc a b),
+          Function.comp_id]
+    _ = eVariationOn ((id : ℝ → ℝ) ∘ (Subtype.val : I → ℝ)) (Icc a b) := rfl
+    _ = eVariationOn (id : ℝ → ℝ) ((Subtype.val : I → ℝ) '' Icc a b) :=
+        eVariationOn.comp_eq_of_monotoneOn (id : ℝ → ℝ) (Subtype.val : I → ℝ)
+          ((Subtype.val_monotone _).monotoneOn (Icc a b))
+    _ = eVariationOn (id : ℝ → ℝ) (Icc (a : ℝ) (b : ℝ)) := by rw [himage]
+    _ = ENNReal.ofReal ((b : ℝ) - (a : ℝ)) := eVariationOn_id_Icc (a : ℝ) (b : ℝ)
+
+/-- A unit-interval path `q` that is `L`-Lipschitz has total variation at most `L * (b - a)` on
+every subinterval `[a, b]`. -/
+theorem eVariationOn_Icc_le_of_lipschitz {M : Type*} [MetricSpace M] {q : C(I, M)} {L : ℝ}
+    (hL : 0 ≤ L) (hlip : LipschitzOnWith (NNReal.mk L hL) q univ) (a b : I) :
+    eVariationOn q (Icc a b) ≤ ENNReal.ofReal (L * ((b : ℝ) - (a : ℝ))) := by
+  have h := hlip.comp_eVariationOn_le (g := id) (s := Icc a b)
+    (by intro x _; exact mem_univ x)
+  have h' : eVariationOn q (Icc a b) ≤
+      (NNReal.mk L hL : ℝ≥0) * eVariationOn (id : I → I) (Icc a b) := by
+    simpa [Function.comp_def] using h
+  rw [eVariationOn_id_Icc_unitInterval a b] at h'
+  have hK : ((NNReal.mk L hL : ℝ≥0) : ℝ≥0∞) = ENNReal.ofReal L :=
+    ENNReal.coe_nnreal_eq (NNReal.mk L hL)
+  rw [hK] at h'
+  have hcast : ENNReal.ofReal L * ENNReal.ofReal ((b : ℝ) - (a : ℝ)) =
+      ENNReal.ofReal (L * ((b : ℝ) - (a : ℝ))) := by
+    rw [← ENNReal.ofReal_mul hL]
+  rwa [hcast] at h'
+
+/-- For `s ≤ t`, the variation on the unit interval splits at `s` and `t`. -/
+theorem eVariationOn_Icc_add_Icc_eq {M : Type*} [MetricSpace M] {q : C(I, M)} {s t : I}
+    (hst : s ≤ t) :
+    eVariationOn q (Icc (0 : I) s) + eVariationOn q (Icc s t) +
+      eVariationOn q (Icc t 1) = eVariationOn q univ := by
+  have h0s : (0 : I) ≤ s := unitInterval.nonneg'
+  have ht1 : t ≤ 1 := unitInterval.le_one'
+  have hadd1 : eVariationOn q (Icc (0 : I) s) + eVariationOn q (Icc s t) =
+      eVariationOn q (Icc (0 : I) t) := by
+    have := eVariationOn.Icc_add_Icc (f := q) (s := univ) (a := (0 : I)) (b := s)
+      (c := t) h0s hst (mem_univ s)
+    simpa using this
+  have hadd2 : eVariationOn q (Icc (0 : I) t) + eVariationOn q (Icc t 1) =
+      eVariationOn q univ := by
+    have := eVariationOn.Icc_add_Icc (f := q) (s := univ) (a := (0 : I)) (b := t)
+      (c := 1) unitInterval.nonneg' ht1 (mem_univ t)
+    simpa [unitInterval.univ_eq_Icc.symm] using this
+  rw [hadd1, hadd2]
+
+/-- If `0 ≤ L`, `0 ≤ a`, `0 ≤ c`, a sum of three extended reals equals `L`, the first and last
+terms are bounded by `L * a` and `L * c`, the middle term is bounded by `L * b`, and
+`L * a + L * b + L * c = L`, then the middle term equals `L * b`. -/
+private lemma eq_of_add_eq_and_le {V0 V1 V2 : ℝ≥0∞} {L a b c : ℝ}
+    (hL : 0 ≤ L) (ha : 0 ≤ a) (hc : 0 ≤ c)
+    (hsum : V0 + V1 + V2 = ENNReal.ofReal L)
+    (hV0 : V0 ≤ ENNReal.ofReal (L * a)) (hV1 : V1 ≤ ENNReal.ofReal (L * b))
+    (hV2 : V2 ≤ ENNReal.ofReal (L * c))
+    (habc : L * a + L * b + L * c = L) :
+    V1 = ENNReal.ofReal (L * b) := by
+  have hV0top : V0 ≠ ⊤ := ne_top_of_le_ne_top ENNReal.ofReal_lt_top.ne hV0
+  have hV1top : V1 ≠ ⊤ := ne_top_of_le_ne_top ENNReal.ofReal_lt_top.ne hV1
+  have hV2top : V2 ≠ ⊤ := ne_top_of_le_ne_top ENNReal.ofReal_lt_top.ne hV2
+  have hV01top : V0 + V1 ≠ ⊤ := ENNReal.add_ne_top.mpr ⟨hV0top, hV1top⟩
+  have hsum_real : V0.toReal + V1.toReal + V2.toReal = L := by
+    have h := congrArg ENNReal.toReal hsum
+    rw [ENNReal.toReal_add hV01top hV2top, ENNReal.toReal_add hV0top hV1top,
+      ENNReal.toReal_ofReal hL] at h
+    linarith
+  have hV0le : V0.toReal ≤ L * a := by
+    have h := ENNReal.toReal_mono ENNReal.ofReal_lt_top.ne hV0
+    rwa [ENNReal.toReal_ofReal (mul_nonneg hL ha)] at h
+  have hV2le : V2.toReal ≤ L * c := by
+    have h := ENNReal.toReal_mono ENNReal.ofReal_lt_top.ne hV2
+    rwa [ENNReal.toReal_ofReal (mul_nonneg hL hc)] at h
+  have hV1ge : L * b ≤ V1.toReal := by
+    linarith
+  have hV1ge' : ENNReal.ofReal (L * b) ≤ V1 := by
+    have h := ENNReal.ofReal_le_ofReal hV1ge
+    rwa [ENNReal.ofReal_toReal hV1top] at h
+  exact le_antisymm hV1 hV1ge'
+
+/-- A unit-interval path `q : C(I, M)` of total variation `L` that is `L`-Lipschitz has total
+variation `L * (t - s)` on every subinterval `[s, t]`. -/
+theorem eVariationOn_Icc_eq_of_lipschitz {M : Type*} [MetricSpace M] {q : C(I, M)} {L : ℝ}
+    (hL : 0 ≤ L)
+    (hlip : LipschitzOnWith (NNReal.mk L hL) q univ)
+    (htotal : eVariationOn q univ = ENNReal.ofReal L) :
+    ∀ s t : I, s ≤ t →
+      eVariationOn q (Icc s t) = ENNReal.ofReal (L * ((t : ℝ) - (s : ℝ))) := by
+  intro s t hst
+  have hsum : eVariationOn q (Icc (0 : I) s) + eVariationOn q (Icc s t) +
+      eVariationOn q (Icc t 1) = ENNReal.ofReal L := by
+    rw [eVariationOn_Icc_add_Icc_eq (q := q) hst, htotal]
+  have hle0 : eVariationOn q (Icc (0 : I) s) ≤
+      ENNReal.ofReal (L * ((s : ℝ) - (0 : ℝ))) :=
+    eVariationOn_Icc_le_of_lipschitz hL hlip 0 s
+  have hle1 : eVariationOn q (Icc s t) ≤
+      ENNReal.ofReal (L * ((t : ℝ) - (s : ℝ))) :=
+    eVariationOn_Icc_le_of_lipschitz hL hlip s t
+  have hle2 : eVariationOn q (Icc t 1) ≤
+      ENNReal.ofReal (L * ((1 : ℝ) - (t : ℝ))) :=
+    eVariationOn_Icc_le_of_lipschitz hL hlip t 1
+  have ha : 0 ≤ (s : ℝ) - (0 : ℝ) := by
+    simpa using unitInterval.nonneg s
+  have hc : 0 ≤ (1 : ℝ) - (t : ℝ) := by
+    linarith [unitInterval.le_one t]
+  have hring : L * ((s : ℝ) - (0 : ℝ)) + L * ((t : ℝ) - (s : ℝ)) +
+      L * ((1 : ℝ) - (t : ℝ)) = L := by
+    ring
+  exact eq_of_add_eq_and_le hL ha hc hsum hle0 hle1 hle2 hring
 
 end TauCeti
 

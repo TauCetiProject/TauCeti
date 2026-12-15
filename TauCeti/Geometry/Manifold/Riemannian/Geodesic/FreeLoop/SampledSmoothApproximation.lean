@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 public import Mathlib.Topology.ContinuousMap.Compact
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.SmoothPolygon
+public import TauCeti.Topology.Homotopy.Homotopic.With
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Normal.Segment.Homotopy
 import TauCeti.Geometry.Manifold.Riemannian.PiecewisePath
 import TauCeti.Topology.Circle.AddCircle
@@ -311,6 +312,30 @@ theorem exists_finite_smoothLoop_net [CompactSpace M] [CompactSpace X] {ε : ℝ
     exact ⟨c, hc, (dist_triangle _ (g x) _).trans_lt (by
       rw [dist_comm (f x)]
       linarith [hclose x, mem_ball.1 hdist])⟩
+
+/-- Every free loop on a compact Riemannian manifold is freely homotopic to a smooth loop. -/
+theorem exists_smooth_loop_joined [CompactSpace M] (γ : C(Circle, M)) :
+    ∃ γ' : C(Circle, M), ContMDiff 𝓘(ℝ) I ∞ (γ' ∘ Circle.exp) ∧ Joined γ γ' := by
+  let F : C(Unit, C(Circle, M)) := ContinuousMap.const Unit γ
+  obtain ⟨N, -, hfamily⟩ :=
+    exists_smoothLoopFamily_dist_lt_homotopicRel (I := I) (M := M) (f := F) (ε := 1) one_pos
+  obtain ⟨g, hgsmooth, -, -, -, hghom⟩ := hfamily N le_rfl
+  -- Precompose the uncurried homotopy with the section `z ↦ ((), z)`.
+  let e : C(Circle, Unit × Circle) :=
+    ContinuousMap.prodMk (ContinuousMap.const Circle ()) (ContinuousMap.id Circle)
+  have hF : F.uncurry.comp e = γ := by
+    ext z
+    simp [F, e]
+  have hg : g.uncurry.comp e = g () := by
+    ext z
+    simp [e]
+  have hhom : γ.Homotopic (g ()) := by
+    obtain ⟨H⟩ := hghom.homotopic
+    have H' : (F.uncurry.comp e).Homotopic (g.uncurry.comp e) :=
+      ⟨H.compContinuousMap e⟩
+    simpa [hF, hg] using H'
+  have hjoined : Joined γ (g ()) := (ContinuousMap.homotopic_iff_joined).1 hhom
+  exact ⟨g (), hgsmooth (), hjoined⟩
 
 end
 
