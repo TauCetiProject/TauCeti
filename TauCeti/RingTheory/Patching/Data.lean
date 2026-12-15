@@ -168,18 +168,11 @@ theorem isIso_of_bijective {D E : PatchingData R R₁ R₂ L} (f : D ⟶ E)
     (h₁ : Function.Bijective (Hom.left f)) (h₂ : Function.Bijective (Hom.right f)) : IsIso f := by
   let e₁ := LinearEquiv.ofBijective _ h₁
   let e₂ := LinearEquiv.ofBijective _ h₂
-  -- Over the overlap, `e₂⁻¹` undoes the second component of `f`.
-  have he₂ : e₂.symm.toLinearMap.baseChange L ∘ₗ (Hom.right f).baseChange L = LinearMap.id := by
-    rw [← LinearMap.baseChange_comp, ← LinearMap.baseChange_id]
-    congr 1
-    ext x
-    exact e₂.symm_apply_apply x
+  have he₂ : e₂.symm.toLinearMap ∘ₗ Hom.right f = .id := LinearMap.ext fun y ↦ by simp [e₂]
   refine ⟨⟨⟨e₁.symm.toLinearMap, e₂.symm.toLinearMap, fun x ↦ ?_⟩, ?_, ?_⟩⟩
-  · obtain ⟨y, rfl⟩ := e₁.surjective x
-    calc D.transition (1 ⊗ₜ e₁.symm (e₁ y))
-        = (e₂.symm.toLinearMap.baseChange L ∘ₗ (Hom.right f).baseChange L)
-            (D.transition (1 ⊗ₜ y)) := by simp [he₂]
-      _ = e₂.symm.toLinearMap.baseChange L (E.transition (1 ⊗ₜ e₁ y)) := by simp [e₁, f.comm]
+  · -- Over the overlap, the base change of `e₂⁻¹` undoes that of the second component of `f`.
+    obtain ⟨y, rfl⟩ := e₁.surjective x
+    simpa [e₁, f.comm] using (LinearMap.baseChange_leftInverse (A := L) he₂ _).symm
   · ext x
     · exact e₁.symm_apply_apply x
     · exact e₂.symm_apply_apply x

@@ -115,8 +115,8 @@ omit [IsScalarTower R R' L] [IsLocalization.Away f R₂] in
 /-- A scalar from `R` moves from the overlap to the second piece. -/
 private theorem mul_algebraMap_tmul (l : L) (c : R) (y : D.right) :
     (l * algebraMap R L c) ⊗ₜ[R₂] y = l ⊗ₜ (c • y) := by
-  rw [IsScalarTower.algebraMap_apply R R₂ L, mul_comm, ← Algebra.smul_def, smul_tmul,
-    algebraMap_smul]
+  simp [IsScalarTower.algebraMap_apply R R₂ L, mul_comm _ (algebraMap R₂ L _), ← Algebra.smul_def,
+    smul_tmul]
 
 omit [IsScalarTower R R' L] [IsLocalization.Away f R₂] in
 private theorem algebraMap_tmul (c : R) (y : D.right) :
@@ -127,7 +127,7 @@ omit [Algebra R L] [IsScalarTower R R' L] [IsScalarTower R R₂ L] [IsLocalizati
 /-- A scalar from `R'` moves from the first piece into the overlap. -/
 private theorem transition_tmul_smul (b : R') (x : D.left) :
     D.transition (1 ⊗ₜ (b • x)) = algebraMap R' L b • D.transition (1 ⊗ₜ x) := by
-  rw [← smul_tmul, Algebra.smul_def, mul_one, ← map_smul, smul_tmul', smul_eq_mul, mul_one]
+  simp [← map_smul, smul_tmul']
 
 variable [IsLocalization.Away (algebraMap R R' f) L]
 
@@ -172,8 +172,7 @@ private theorem exists_eq_transition_compareLeft_add
     have hf : algebraMap R' L (algebraMap R R' f) = algebraMap R L f :=
       (IsScalarTower.algebraMap_apply R R' L f).symm
     have hy : y = f ^ n • u ^ n • y := by
-      rw [← algebraMap_smul R₂, smul_smul, map_pow, ← mul_pow,
-        IsLocalization.Away.mul_invSelf, one_pow, one_smul]
+      simp [u, ← algebraMap_smul R₂ (f ^ n), smul_smul, ← mul_pow]
     have hbL := congr(algebraMap R' L $hb)
     simp only [map_mul, map_sub, map_pow, hf, ← IsScalarTower.algebraMap_apply] at hr hbL
     -- Both sides are `r' ⊗ f⁻ⁿ y`.
@@ -186,8 +185,8 @@ private theorem exists_eq_transition_compareLeft_add
       _ = algebraMap R' L b ⊗ₜ (f ^ k • u ^ n • y) + 1 ⊗ₜ (a • u ^ n • y) := by
           rw [add_tmul, ← map_pow, D.mul_algebraMap_tmul, D.algebraMap_tmul]
       _ = _ := by
-          rw [compareLeft_tmul, transition_tmul_smul, (D.mem_sections_iff _).mp hx, smul_tmul',
-            smul_eq_mul, mul_one]
+          simp only [compareLeft_tmul, transition_tmul_smul, (D.mem_sections_iff _).mp hx,
+            smul_tmul', smul_eq_mul, mul_one]
 
 /-- If `R` is dense in `R'` modulo every power of `f`, the first comparison map
 `R' ⊗[R] sections D → M'` is surjective. -/
@@ -276,11 +275,8 @@ theorem bijective_compareLeft (D : PatchingData R R' R₂ L) : Function.Bijectiv
     PatchingData.compareHom_right] at hc
   have hinj : Function.Injective (D.compareRight.baseChange L) := by
     let e := LinearEquiv.ofBijective _ (D.bijective_compareRight f)
-    have he : D.compareRight.baseChange L = e.baseChange R₂ L _ _ := by
-      ext
-      simp [e]
-    rw [he]
-    exact (e.baseChange R₂ L _ _).injective
+    exact (LinearMap.baseChange_leftInverse (f := e.symm.toLinearMap)
+      (LinearMap.ext fun t ↦ by simp [e])).injective
   have h1 : TensorProduct.mk R' L _ 1 t = TensorProduct.mk R' L _ 1 0 := by
     rw [map_zero, TensorProduct.mk_apply,
       ← LinearEquiv.map_eq_zero_iff (PatchingData.can R R' R₂ L _).transition]
