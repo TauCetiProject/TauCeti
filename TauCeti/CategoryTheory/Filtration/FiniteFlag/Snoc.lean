@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.ComposableArrows.Basic
 public import TauCeti.CategoryTheory.Filtration.FiniteFlag.Basic
 import TauCeti.CategoryTheory.ComposableArrows.Basic
 import TauCeti.CategoryTheory.Exact.Split
@@ -166,9 +167,20 @@ noncomputable def single (E : TauCeti.ExactStructure C) (hX : P X) : FiniteFlag 
   obtain rfl := Subsingleton.elim i 0
   exact E.conflation_mk_of_eq (E.conflation_zero_id X) (F.flagStep_def 0).symm rfl
 
+/-- The one-step flag consists of the zero and identity monomorphisms into `X`. -/
+@[simp]
+lemma filtration_single (E : TauCeti.ExactStructure C) (hX : P X) :
+    (single E hX).filtration =
+      ⟨ComposableArrows.mk₁ (MonoOver.homMk (f := MonoOver.mk (0 : (0 : C) ⟶ X))
+        (g := MonoOver.mk (𝟙 X)) 0 (Category.comp_id _))⟩ := (rfl)
+
 @[simp]
 lemma piece_single (E : TauCeti.ExactStructure C) (hX : P X) (i : Fin 1) :
     (single E hX).piece i = X := (rfl)
+
+/-- The quotient projection of the one-step flag is the identity on `X`. -/
+lemma π_single (E : TauCeti.ExactStructure C) (hX : P X) :
+    (single E hX).π 0 ≍ 𝟙 X := (HEq.rfl)
 
 @[simp]
 lemma nonempty_one_iff [P.IsClosedUnderIsomorphisms] : Nonempty (FiniteFlag E P X 1) ↔ P X :=

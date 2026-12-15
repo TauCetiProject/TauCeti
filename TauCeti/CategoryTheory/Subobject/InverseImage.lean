@@ -43,6 +43,28 @@ theorem pullbackAlong_mk {A B : C} {i : A ⟶ Y} [Mono i] {j : B ⟶ X} {g : B �
       (by simp) (by simp) (by simp) (by simp)
   exact (mk_eq_mk_of_comm _ _ h.isoPullback h.isoPullback_hom_fst).symm
 
+/-- A morphism factors through the inverse image exactly when its composite factors through the
+original subobject. -/
+@[simp]
+theorem pullbackAlong_factors_iff {Z : C} (S : Subobject Y) (g : Z ⟶ X) :
+    (pullbackAlong f hf S).Factors g ↔ S.Factors (g ≫ f) := by
+  have := hf S.arrow
+  simp only [pullbackAlong, mk_factors_iff, MonoOver.Factors, MonoOver.mk_coe, MonoOver.mk_arrow]
+  constructor
+  · rintro ⟨u, hu⟩
+    rw [← hu, Category.assoc, pullback.condition, ← Category.assoc]
+    exact factors_comp_arrow _
+  · intro hg
+    exact ⟨pullback.lift g (S.factorThru _ hg) (S.factorThru_arrow _ hg).symm,
+      pullback.lift_fst _ _ _⟩
+
+/-- Taking inverse images preserves inclusion of subobjects. -/
+theorem pullbackAlong_monotone : Monotone (pullbackAlong f hf) := by
+  intro S T hST
+  apply le_of_factors
+  rw [pullbackAlong_factors_iff]
+  exact factors_of_le _ hST ((pullbackAlong_factors_iff hf S _).mp (factors_self _))
+
 /-- The inverse image of the whole object is the whole object. -/
 @[simp]
 theorem pullbackAlong_top : pullbackAlong f hf ⊤ = ⊤ :=

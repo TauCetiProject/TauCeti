@@ -129,6 +129,16 @@ theorem isClosedUnderIsomorphisms (hP : E.IsExtensionClosed P) [P.ContainsZero] 
       (E.conflation_of_splitting (ShortComplex.Splitting.ofIsIsoOfIsZero _ inferInstance hZ))
       hX hPZ
 
+/-- An extension-closed class containing a zero object is closed under finite coproducts. -/
+theorem isClosedUnderFiniteCoproducts (hP : E.IsExtensionClosed P) [P.ContainsZero] :
+    P.IsClosedUnderFiniteCoproducts := by
+  have := hP.isClosedUnderIsomorphisms
+  have := hP.isClosedUnderBinaryProducts
+  have : P.IsClosedUnderBinaryCoproducts :=
+    P.isClosedUnderColimitsOfShape_of_preservesColimitsOfShape_ι (Discrete WalkingPair)
+  have := hasFiniteCoproducts_of_has_binary_and_initial (C := C)
+  exact .mk'
+
 end IsExtensionClosed
 
 /-- For the split exact structure, extension closure is exactly closure under binary biproducts.

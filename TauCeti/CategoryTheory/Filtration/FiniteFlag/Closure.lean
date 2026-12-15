@@ -7,7 +7,6 @@ module
 
 public import TauCeti.CategoryTheory.Filtration.FiniteFlag.Extension
 public import TauCeti.CategoryTheory.Exact.ExtensionClosed
-import Mathlib.CategoryTheory.Limits.Constructions.FiniteProductsOfBinaryProducts
 
 /-!
 # Objects with finite flags
@@ -47,18 +46,12 @@ lemma prop_hasFiniteFlag_iff (E : ExactStructure C) (P : ObjectProperty C) (X : 
 instance (E : ExactStructure C) (P : ObjectProperty C) : (P.hasFiniteFlag E).ContainsZero where
   exists_zero := ⟨0, isZero_zero C, (FiniteFlag.nil E P (isZero_zero C)).hasFiniteFlag⟩
 
-instance (E : ExactStructure C) (P : ObjectProperty C) :
-    (P.hasFiniteFlag E).IsClosedUnderIsomorphisms where
-  of_iso := by
-    rintro X Y e ⟨n, ⟨F⟩⟩
-    exact (F.ofIso e).hasFiniteFlag
-
 /-- Enlarging the class of allowed factors preserves the existence of a flag. -/
 lemma hasFiniteFlag_monotone (h : P ≤ Q) : P.hasFiniteFlag E ≤ Q.hasFiniteFlag E := by
   rintro X ⟨n, ⟨F⟩⟩
   exact (F.mono h).hasFiniteFlag
 
-/-- A one-step flag realizes every allowed factor. -/
+/-- Extensivity of `hasFiniteFlag`. For the one-step flag itself, see `FiniteFlag.single`. -/
 @[simp]
 lemma le_hasFiniteFlag (E : ExactStructure C) (P : ObjectProperty C) :
     P ≤ P.hasFiniteFlag E :=
@@ -81,17 +74,26 @@ lemma hasFiniteFlag.induction_on {motive : C → Prop} (hX : P.hasFiniteFlag E X
   exact F.induction_on (motive := fun _ ↦ motive) zero (fun hS ↦ step hS)
 
 /-- Objects admitting flags with factors in `P` are closed under extensions for `E`. -/
-lemma hasFiniteFlag_isExtensionClosed (E : ExactStructure C) (P : ObjectProperty C) :
+lemma isExtensionClosed_hasFiniteFlag (E : ExactStructure C) (P : ObjectProperty C) :
     E.IsExtensionClosed (P.hasFiniteFlag E) where
   prop_X₂ := by
     rintro S hS ⟨m, ⟨F⟩⟩ ⟨n, ⟨G⟩⟩
     exact (F.append hS G).hasFiniteFlag
 
+instance (E : ExactStructure C) (P : ObjectProperty C) :
+    (P.hasFiniteFlag E).IsClosedUnderIsomorphisms :=
+  (P.isExtensionClosed_hasFiniteFlag E).isClosedUnderIsomorphisms
+
 /-- This closure supplies the binary biproducts for the induced exact structure on
 the full subcategory of filtered objects. -/
 instance (E : ExactStructure C) (P : ObjectProperty C) :
     (P.hasFiniteFlag E).IsClosedUnderBinaryProducts :=
-  (P.hasFiniteFlag_isExtensionClosed E).isClosedUnderBinaryProducts
+  (P.isExtensionClosed_hasFiniteFlag E).isClosedUnderBinaryProducts
+
+/-- Finite coproducts of filtered objects are filtered. -/
+instance (E : ExactStructure C) (P : ObjectProperty C) :
+    (P.hasFiniteFlag E).IsClosedUnderFiniteCoproducts :=
+  (P.isExtensionClosed_hasFiniteFlag E).isClosedUnderFiniteCoproducts
 
 section Abelian
 
@@ -118,24 +120,9 @@ theorem FiniteFlag.nonempty_abelian_iff {P : ObjectProperty A} [P.IsClosedUnderI
 /-- The usual short exact sequences preserve existence of flags in an abelian category. -/
 instance (P : ObjectProperty A) :
     (P.hasFiniteFlag (ExactStructure.abelian A)).IsClosedUnderExtensions :=
-  (ExactStructure.isExtensionClosed_abelian_iff _).mp (P.hasFiniteFlag_isExtensionClosed _)
+  (ExactStructure.isExtensionClosed_abelian_iff _).mp (P.isExtensionClosed_hasFiniteFlag _)
 
 end Abelian
-
-/-- Finite coproducts of filtered objects are filtered. -/
-instance (E : ExactStructure C) (P : ObjectProperty C) :
-    (P.hasFiniteFlag E).IsClosedUnderFiniteCoproducts := by
-  let Q := P.hasFiniteFlag E
-  have : Q.IsClosedUnderBinaryCoproducts := by
-    refine ⟨?_⟩
-    rintro X ⟨p⟩
-    refine Q.prop_of_iso ?_
-      ((P.hasFiniteFlag_isExtensionClosed E).prop_biprod
-        (p.prop_diag_obj (.mk .left)) (p.prop_diag_obj (.mk .right)))
-    exact (BinaryBiproduct.isColimit _ _).coconePointsIsoOfNatIso p.isColimit
-      (diagramIsoPair p.diag).symm
-  have := hasFiniteCoproducts_of_has_binary_and_initial (C := C)
-  exact .mk'
 
 /-- Every extension-closed class containing zero and the allowed factors contains
 all objects filtered by those factors. -/
@@ -156,10 +143,11 @@ lemma hasFiniteFlag_eq_self (P : ObjectProperty C) [P.ContainsZero]
     (hP : E.IsExtensionClosed P) : P.hasFiniteFlag E = P :=
   le_antisymm (hasFiniteFlag_le hP le_rfl) (P.le_hasFiniteFlag E)
 
-/-- A flag by objects filtered by `P` can be refined to a flag by `P`. -/
+/-- Idempotence of `hasFiniteFlag`. For refinement of a given flag with specified flags
+on its factors, see `FiniteFlag.refinement`. -/
 @[simp]
 lemma hasFiniteFlag_hasFiniteFlag (E : ExactStructure C) (P : ObjectProperty C) :
     (P.hasFiniteFlag E).hasFiniteFlag E = P.hasFiniteFlag E :=
-  (P.hasFiniteFlag E).hasFiniteFlag_eq_self (P.hasFiniteFlag_isExtensionClosed E)
+  (P.hasFiniteFlag E).hasFiniteFlag_eq_self (P.isExtensionClosed_hasFiniteFlag E)
 
 end CategoryTheory.ObjectProperty

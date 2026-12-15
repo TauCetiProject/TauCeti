@@ -5,10 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Filtration.Basic
-public import Mathlib.CategoryTheory.Skeletal
-public import Mathlib.CategoryTheory.Subobject.Lattice
-public import Mathlib.Data.List.OfFn
+public import TauCeti.CategoryTheory.Filtration.Basic
 public import TauCeti.CategoryTheory.Exact.ExactStructure
 
 /-!
@@ -34,22 +31,6 @@ namespace CategoryTheory
 open Limits TauCeti
 
 variable {C : Type*} [Category* C] {X Y : C} {n : ℕ}
-
-/-- The inclusion from stage `i` to stage `i + 1` of a finite filtration. -/
-def Filtration.flagStep (F : Filtration X (Fin (n + 1))) (i : Fin n) :
-    F.obj i.castSucc ⟶ F.obj i.succ :=
-  F.diagram.map (homOfLE (Fin.castSucc_le_succ i))
-
-lemma Filtration.flagStep_def (F : Filtration X (Fin (n + 1))) (i : Fin n) :
-    F.flagStep i = F.diagram.map (homOfLE (Fin.castSucc_le_succ i)) := (rfl)
-
-@[reassoc (attr := simp)]
-lemma Filtration.flagStep_ι (F : Filtration X (Fin (n + 1))) (i : Fin n) :
-    F.flagStep i ≫ F.ι.app i.succ = F.ι.app i.castSucc :=
-  MonoOver.w (F.toMonoOver.map (homOfLE (Fin.castSucc_le_succ i)))
-
-instance (F : Filtration X (Fin (n + 1))) (i : Fin n) : Mono (F.flagStep i) :=
-  mono_of_mono_fac (F.flagStep_ι i)
 
 namespace ObjectProperty
 
@@ -200,8 +181,9 @@ def ofIso (F : FiniteFlag E P X n) (e : X ≅ Y) : FiniteFlag E P Y n where
     exact inferInstanceAs (IsIso (F.filtration.ι.app (Fin.last n) ≫ e.hom))
   piece := F.piece
   π := F.π
-  zero := F.zero
-  conflation := F.conflation
+  zero i := (congrArg (fun f ↦ f ≫ F.π i) (F.filtration.flagStep_map e.hom i)).trans (F.zero i)
+  conflation i := E.conflation_mk_of_eq (F.conflation i)
+    (F.filtration.flagStep_map e.hom i).symm rfl
   factor := F.factor
 
 @[simp]
