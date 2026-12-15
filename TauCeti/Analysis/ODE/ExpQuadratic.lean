@@ -48,13 +48,14 @@ private lemma hasDerivAt_mul_add_mul_sq_div_two (b c : ℂ) (s : ℝ) :
 
 /-- On an open preconnected set `U` where `f` does not vanish and
 `f'' * f - f' ^ 2 = c * f ^ 2`, a solution that agrees to first order with
-`exp (b t + c t ^ 2 / 2)` at one point of `U` agrees with it on all of `U`. -/
+`exp (b t + c t ^ 2 / 2)` at one point of `U` agrees with it on all of `U`, and so does its
+derivative with that of `exp (b t + c t ^ 2 / 2)`. -/
 theorem eqOn_cexp_of_mul_sub_sq_eq_mul_sq {f f' f'' : ℝ → ℂ} {b c : ℂ} {U : Set ℝ}
     (hU : IsOpen U) (hU' : IsPreconnected U) (hf : ∀ t ∈ U, HasDerivAt f (f' t) t)
     (hf' : ∀ t ∈ U, HasDerivAt f' (f'' t) t) (hne : ∀ t ∈ U, f t ≠ 0)
     (h : ∀ t ∈ U, f'' t * f t - f' t ^ 2 = c * f t ^ 2) {s : ℝ} (hs : s ∈ U)
-    (h0 : f s = cexp (b * s + c * s ^ 2 / 2)) (h0' : f' s = (b + c * s) * f s) {u : ℝ}
-    (hu : u ∈ U) : f u = cexp (b * u + c * u ^ 2 / 2) ∧ f' u = (b + c * u) * f u := by
+    (h0 : f s = cexp (b * s + c * s ^ 2 / 2)) (h0' : f' s = (b + c * s) * f s) :
+    EqOn f (fun t ↦ cexp (b * t + c * t ^ 2 / 2)) U ∧ EqOn f' (fun t ↦ (b + c * t) * f t) U := by
   -- On `U`, `f' / f` and `b + c ·` have the same derivative and agree at `s`.
   have hlog : EqOn (fun v ↦ f' v / f v) (fun v ↦ b + c * v) U := by
     have hd (v : ℝ) (hv : v ∈ U) : HasDerivAt (fun v ↦ f' v / f v) c v := by
@@ -81,13 +82,12 @@ theorem eqOn_cexp_of_mul_sub_sq_eq_mul_sq {f f' f'' : ℝ → ℂ} {b c : ℂ} {
     refine hU.eqOn_of_deriv_eq hU' (fun v hv ↦ (hd v hv).differentiableAt.differentiableWithinAt)
       (differentiableOn_const 1) (fun v hv ↦ by rw [(hd v hv).deriv, deriv_const]) hs ?_
     rw [h0, ← Complex.exp_add, add_neg_cancel, Complex.exp_zero]
-  have hfu : f u = cexp (b * u + c * u ^ 2 / 2) := by
-    have := hratio hu
-    simp only at this
-    calc f u = f u * cexp (-(b * u + c * u ^ 2 / 2)) * cexp (b * u + c * u ^ 2 / 2) := by
-          rw [mul_assoc, ← Complex.exp_add, neg_add_cancel, Complex.exp_zero, mul_one]
-      _ = _ := by rw [this, one_mul]
-  exact ⟨hfu, hf'eq u hu⟩
+  refine ⟨fun u hu ↦ ?_, hf'eq⟩
+  have := hratio hu
+  simp only at this
+  calc f u = f u * cexp (-(b * u + c * u ^ 2 / 2)) * cexp (b * u + c * u ^ 2 / 2) := by
+        rw [mul_assoc, ← Complex.exp_add, neg_add_cancel, Complex.exp_zero, mul_one]
+    _ = _ := by rw [this, one_mul]
 
 /-- If `f : ℝ → ℂ` is twice differentiable with `f 0 = 1`, `f' 0 = b` and
 `f'' t * f t - f' t ^ 2 = c * f t ^ 2` wherever `f t ≠ 0`, then `f t = exp (b t + c t ^ 2 / 2)`
@@ -108,10 +108,10 @@ theorem eq_cexp_of_mul_sub_sq_eq_mul_sq {f f' f'' : ℝ → ℂ} {b c : ℂ}
     obtain ⟨ε, hε, hball⟩ : ∃ ε > 0, ball s ε ⊆ {u | f u ≠ 0} :=
       Metric.isOpen_iff.1 (isOpen_ne_fun hfc continuous_const) s
         (by rw [mem_ofPred_eq, hs.1]; exact Complex.exp_ne_zero _)
-    exact Filter.mem_of_superset (ball_mem_nhds s hε) fun u hu ↦
-      eqOn_cexp_of_mul_sub_sq_eq_mul_sq isOpen_ball (convex_ball s ε).isPreconnected
-        (fun v _ ↦ hf v) (fun v _ ↦ hf' v)
-        (fun v hv ↦ hball hv) (fun v hv ↦ h v (hball hv)) (mem_ball_self hε) hs.1 hs.2 hu
+    have hball' := eqOn_cexp_of_mul_sub_sq_eq_mul_sq isOpen_ball
+      (convex_ball s ε).isPreconnected (fun v _ ↦ hf v) (fun v _ ↦ hf' v) (fun v hv ↦ hball hv)
+      (fun v hv ↦ h v (hball hv)) (mem_ball_self hε) hs.1 hs.2
+    exact Filter.mem_of_superset (ball_mem_nhds s hε) fun u hu ↦ ⟨hball'.1 hu, hball'.2 hu⟩
   have h0E : (0 : ℝ) ∈ E := ⟨by simp [h0], by simp [h0, h0']⟩
   have hE : E = univ := IsClopen.eq_univ ⟨hclosed, hopen⟩ ⟨0, h0E⟩
   exact (hE ▸ mem_univ t : t ∈ E).1

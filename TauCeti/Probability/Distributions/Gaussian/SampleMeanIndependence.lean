@@ -10,7 +10,6 @@ public import Mathlib.Probability.IdentDistrib
 public import TauCeti.Analysis.Convex.FiniteMean
 import Mathlib.MeasureTheory.Measure.CharacteristicFunction.TaylorExpansion
 import Mathlib.Probability.Independence.Integration
-import Mathlib.Probability.Moments.Variance
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.Probability.Distributions.Gaussian.CharFun
 import TauCeti.Probability.Moments.Tail.Recursion
