@@ -412,15 +412,14 @@ of the row differs from the label `g j` of the column, then `P⁻¹` has vanishi
 whenever `g i ≠ f j`. For an index type `X` of degrees, this says that the inverse of a change of
 basis between two homogeneous bases of a graded module is again homogeneous of degree zero.
 Unlike `Matrix.inv_apply_eq_zero_of_notMem_of_mem`, rows and columns carry different labellings,
-the labels need not be ordered and the entries need not commute. The proof compares the diagonal
-indicator matrices `E_f` and `E_g` of a single label: the hypothesis says `E_f P = P E_g`, so
-`P⁻¹ E_f = E_g P⁻¹`. -/
+the labels need not be ordered and the entries need not commute. -/
 public theorem units_inv_apply_eq_zero_of_apply_eq_zero {X : Type*} [Fintype m] [DecidableEq m]
     [Semiring R] {P : (Matrix m m R)ˣ} {f g : m → X}
     (hP : ∀ i j, f i ≠ g j → (P : Matrix m m R) i j = 0) {i j : m} (hij : g i ≠ f j) :
     (↑P⁻¹ : Matrix m m R) i j = 0 := by
   classical
-  -- The diagonal indicator matrices of the label `f j` for the two labellings.
+  -- The diagonal indicator matrices `Ef` and `Eg` of the label `f j` for the two labellings:
+  -- the hypothesis says `Ef * P = P * Eg`, so `P⁻¹ * Ef = Eg * P⁻¹`.
   set Ef : Matrix m m R := diagonal fun k ↦ if f k = f j then 1 else 0
   set Eg : Matrix m m R := diagonal fun k ↦ if g k = f j then 1 else 0
   have hfg : Ef * (P : Matrix m m R) = P * Eg := by
