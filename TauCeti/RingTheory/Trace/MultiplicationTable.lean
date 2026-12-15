@@ -89,9 +89,7 @@ theorem weightedHermiteMatrix_eq_toMatrix (b : Module.Basis ι K A) (h : A) :
     weightedHermiteMatrix b h =
       LinearMap.BilinForm.toMatrix b ((Algebra.traceForm K A).compl₂ (Algebra.lmul K A h)) := by
   ext i j
-  rw [weightedHermiteMatrix_apply, LinearMap.BilinForm.toMatrix_apply, LinearMap.compl₂_apply,
-    Algebra.traceForm_apply, Algebra.coe_lmul_eq_mul, LinearMap.mul_apply', mul_left_comm,
-    mul_assoc]
+  simp [mul_left_comm, mul_assoc]
 
 /-- The weighted Hermite matrix is symmetric. -/
 theorem weightedHermiteMatrix_isSymm (b : Module.Basis ι K A) (h : A) :
@@ -134,6 +132,7 @@ theorem weightedHermiteMatrix_mul_basis_toMatrix {ι' : Type*} [Fintype ι'] [De
 end WeightedHermiteMatrix
 
 /-- Coordinates of the unit and of the products of basis vectors indexed by `Fin n`. -/
+@[ext]
 structure MultiplicationTable (K : Type*) (n : ℕ) where
   /-- The coordinates of the unit. -/
   unit : Fin n → K
@@ -171,6 +170,13 @@ theorem Represents.product_eq (ht : t.Represents b) (i j k : Fin n) :
     t.product i j k = b.repr (b i * b j) k :=
   (represents_iff.1 ht).2 i j k
 
+/-- Two tables that represent the same basis are equal. -/
+theorem Represents.eq {t₁ t₂ : MultiplicationTable K n} (h₁ : t₁.Represents b)
+    (h₂ : t₂.Represents b) : t₁ = t₂ :=
+  MultiplicationTable.ext (h₁.unit_eq.trans h₂.unit_eq.symm)
+    (funext fun i => funext fun j => funext fun k =>
+      (h₁.product_eq i j k).trans (h₂.product_eq i j k).symm)
+
 end Represents
 
 /-- The product of two coordinate vectors by bilinear expansion in the table. -/
@@ -189,7 +195,6 @@ def leftMulMatrix [NonUnitalNonAssocSemiring K] (t : MultiplicationTable K n) (v
   Matrix.of fun k j => ∑ i, v i * t.product i j k
 
 /-- The `(k, j)` entry of the table multiplication matrix. -/
-@[simp]
 theorem leftMulMatrix_apply [NonUnitalNonAssocSemiring K] (t : MultiplicationTable K n)
     (v : Fin n → K) (k j : Fin n) : t.leftMulMatrix v k j = ∑ i, v i * t.product i j k :=
   (rfl)
