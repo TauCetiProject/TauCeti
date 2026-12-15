@@ -15,7 +15,7 @@ Let `μ` be a measure on a finite group `G` whose masses `μ(g) = μ.real {g}` a
 conjugacy classes. For an irreducible complex character `χ` write
 `μ̂(χ) = ∑_g μ(g) χ(g)` and `r_χ = μ̂(χ) / χ(1)`. The element `∑_g μ(g) g` of the group algebra is
 central, so it acts on an irreducible representation affording `χ` by the scalar `r_χ`
-(`TauCeti.Representation.sum_mul_character_mul_mul_character_one`). Two consequences are proved
+(`Representation.sum_mul_character_mul_mul_character_one`). Two consequences are proved
 here.
 
 * Convolution multiplies these scalars: `∑_g (ν ∗ₘ μ)(g) χ(g) · χ(1) = ν̂(χ) μ̂(χ)`
@@ -67,8 +67,8 @@ private theorem sum_measureReal_mul_irreducibleCharacter_mul {ν : Measure G}
         TauCeti.irreducibleCharacter ℂ i x := by
   have hf : (fun g => (ν.real {g} : ℂ)) ∈ TauCeti.ClassFunction ℂ G :=
     TauCeti.ClassFunction.mem_iff.2 fun g h => by simp only [measureReal_def, hν]
-  simpa using TauCeti.Representation.sum_mul_character_mul_mul_character_one
-    (TauCeti.irreducibleRepresentation ℂ i) ⟨_, hf⟩ x
+  simpa using (TauCeti.irreducibleRepresentation ℂ i).sum_mul_character_mul_mul_character_one
+    ⟨_, hf⟩ x
 
 /-- **The Plancherel sum of a measure constant on conjugacy classes**: the term of each nontrivial
 irreducible character `χ` is `|ν̂(χ)|²`, where `ν̂(χ) = ∑_g ν(g) χ(g)`. -/

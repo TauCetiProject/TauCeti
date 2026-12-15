@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Group.Convolution.Power
-import Mathlib.MeasureTheory.Measure.WithDensity
 
 /-!
 # Convolution of measures on a countable group
@@ -31,6 +30,15 @@ constant on conjugacy classes is analysed through the characters of the group fo
 * L. Saloff-Coste, *Random walks on finite groups*, in H. Kesten (ed.), *Probability on discrete
   structures*, Encyclopaedia Math. Sci. 110, Springer, 2004, pp. 263–346: the convolution of
   probabilities on p. 266 and central measures on p. 325.
+
+## Attribution
+
+The names, statements and file path of `mconv_apply_singleton` and `measureReal_mconv_singleton`
+follow the countable-group convolution formulas of the unmerged Tau Ceti pull request
+https://github.com/TauCetiProject/TauCeti/pull/49467 (feat: add finite-group random walks and
+convergence to the uniform law) by chrisflav. The proof of `measureReal_mconv_singleton` is adapted
+from it; the proof of `mconv_apply_singleton` and the conjugation-invariance results were written
+independently.
 -/
 
 public section
