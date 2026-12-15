@@ -125,9 +125,9 @@ theorem ratModelMap_ratModelOrthSumEquiv_symm (L : Submodule ℤ E) (M : Submodu
     (p : (ℚ ⊗[ℤ] L) × (ℚ ⊗[ℤ] M)) :
     ratModelMap (orthSum L M) ((ratModelOrthSumEquiv L M).symm p) =
       toLp 2 (ratModelMap L p.1, ratModelMap M p.2) := by
-  conv_rhs => rw [← (ratModelOrthSumEquiv L M).apply_symm_apply p]
-  rw [ratModelMap_ratModelOrthSumEquiv_fst, ratModelMap_ratModelOrthSumEquiv_snd]
-  rfl
+  refine WithLp.ofLp_injective 2 (Prod.ext ?_ ?_)
+  · rw [ofLp_fst, ← ratModelMap_ratModelOrthSumEquiv_fst, LinearEquiv.apply_symm_apply, ofLp_toLp]
+  · rw [ofLp_snd, ← ratModelMap_ratModelOrthSumEquiv_snd, LinearEquiv.apply_symm_apply, ofLp_toLp]
 
 /-! ### The isometry of rational models -/
 
