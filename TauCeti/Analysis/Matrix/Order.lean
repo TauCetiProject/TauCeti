@@ -34,6 +34,9 @@ convex combination of them, whose spectrum therefore lies in `[a, b]` as well.
 * `Matrix.submatrix_le_submatrix_iff`: `A.submatrix e e ≤ B.submatrix e e ↔ A ≤ B` for an
   equivalence `e`.
 * `Matrix.conjTranspose_mul_mul_le_conjTranspose_mul_mul`: rectangular congruence is monotone.
+* `Matrix.IsHermitian.le_of_re_star_dotProduct_mulVec_le`: a Hermitian matrix `A` is at most `B`
+  in the Loewner order when `RCLike.re (star x ⬝ᵥ A *ᵥ x) ≤ RCLike.re (star x ⬝ᵥ B *ᵥ x)` for all
+  vectors `x`.
 * `Matrix.IsHermitian.spectrum_one_sub_smul_add_smul_subset`: the real spectrum of a convex
   combination of Hermitian matrices whose spectra lie in an interval lies in that interval.
 -/
@@ -50,6 +53,20 @@ theorem conjTranspose_mul_mul_le_conjTranspose_mul_mul {m n 𝕜 : Type*} [RCLik
     Vᴴ * A * V ≤ Vᴴ * B * V := by
   simpa only [le_iff, Matrix.mul_sub, Matrix.sub_mul] using
     (le_iff.mp h).conjTranspose_mul_mul_same V
+
+/-- Two Hermitian matrices over `𝕜` satisfy `A ≤ B` in the Loewner order if the real part of the
+quadratic form of `A` is bounded by that of `B` on every vector. -/
+theorem IsHermitian.le_of_re_star_dotProduct_mulVec_le {n 𝕜 : Type*} [RCLike 𝕜] [Fintype n]
+    {A B : Matrix n n 𝕜} (hA : A.IsHermitian) (hB : B.IsHermitian)
+    (h : ∀ x : n → 𝕜, RCLike.re (star x ⬝ᵥ A *ᵥ x) ≤ RCLike.re (star x ⬝ᵥ B *ᵥ x)) :
+    A ≤ B := by
+  have hH : (B - A).IsHermitian := hB.sub hA
+  refine Matrix.le_iff.mpr (Matrix.PosSemidef.of_dotProduct_mulVec_nonneg hH fun x ↦ ?_)
+  have hself : starRingEnd 𝕜 (star x ⬝ᵥ (B - A) *ᵥ x) = star x ⬝ᵥ (B - A) *ᵥ x := by
+    conv_lhs => rw [← RCLike.star_def, star_dotProduct, star_mulVec, hH.eq, star_star,
+      ← dotProduct_mulVec]
+  rw [← RCLike.conj_eq_iff_re.mp hself, RCLike.ofReal_nonneg]
+  simpa only [Matrix.sub_mulVec, dotProduct_sub, map_sub, sub_nonneg] using h x
 
 variable {n 𝕜 : Type*} [RCLike 𝕜] [Finite n]
 
