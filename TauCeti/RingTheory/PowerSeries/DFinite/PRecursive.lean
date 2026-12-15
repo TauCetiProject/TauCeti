@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.PowerSeries.DFinite.Basic
-import Mathlib.FieldTheory.Finite.Basic
+import Mathlib.Algebra.CharP.Lemmas
+import Mathlib.Algebra.Polynomial.Taylor
+import Mathlib.RingTheory.Polynomial.Pochhammer
 import TauCeti.LinearAlgebra.LinearIndependent.FiniteSpan
 
 /-!
@@ -23,10 +25,12 @@ P-recursive sequences are closed under shifts in both directions, under changes 
 terms, under partial sums and under termwise products. In characteristic `p` every sequence is
 P-recursive, by the recurrence `(nᵖ - n) a(n) = 0`.
 
-Termwise products use Stanley's germ argument, in module form: let `k[X]` act on sequences by
-`(p • u)(n) = p(n) u(n)`. If `a` is P-recursive of order `r`, nonzero multiples of all its shifts
-lie in the `k[X]`-span of its first `r` shifts; so nonzero multiples of all shifts of `a b` lie in
-the span of finitely many products, and infinitely many of these shifts are linearly dependent.
+For termwise products we use Stanley's germ argument in module form. Let `k[X]` act on sequences
+by `(p • u)(n) = p(n) u(n)`. If `a` is P-recursive of order `r`, each shift of `a` can be multiplied
+by a nonzero polynomial to land in the span of its first `r` shifts. If `b` is P-recursive too,
+multiplying the corresponding polynomials for `a` and `b` gives a nonzero polynomial for each
+shift of `a * b` that sends it into the span of finitely many products. Thus the shifts of
+`a * b` are linearly dependent.
 
 ## Main results
 
@@ -66,9 +70,7 @@ theorem isPRecursive_of_charP (p : ℕ) [Fact p.Prime] [CharP k p] (a : ℕ → 
     IsPRecursive k a := by
   refine isPRecursive_iff.2
     ⟨0, fun _ ↦ X ^ p - X, X_pow_sub_X_ne_zero (Fact.out : p.Prime).one_lt, fun n ↦ ?_⟩
-  have h : (n : k) ^ p = n := by
-    have h := congrArg (ZMod.castHom (dvd_refl p) k) (ZMod.pow_card (n : ZMod p))
-    rwa [map_pow, map_natCast] at h
+  have h : (n : k) ^ p = n := map_natCast (frobenius k p) n
   simp [h]
 
 /-- **Tails**: a sequence that agrees with a P-recursive sequence from some index on is
@@ -77,14 +79,12 @@ theorem IsPRecursive.congr_eventuallyEq {a b : ℕ → K} (ha : IsPRecursive k a
     (hab : a =ᶠ[Filter.atTop] b) : IsPRecursive k b := by
   obtain ⟨r, q, hq, h⟩ := isPRecursive_iff.1 ha
   obtain ⟨N, hN⟩ := Filter.eventually_atTop.1 hab
-  set P : k[X] := ∏ j ∈ range N, (X - C (j : k))
-  have hP : P ≠ 0 := prod_ne_zero_iff.2 fun j _ ↦ X_sub_C_ne_zero _
+  set P := descPochhammer k N
+  have hP : P ≠ 0 := (_root_.monic_descPochhammer k N).ne_zero
   refine isPRecursive_iff.2 ⟨r, fun i ↦ P * q i, mul_ne_zero hP hq, fun n ↦ ?_⟩
   simp only [eval_mul, mul_smul]
   rcases lt_or_ge n N with hn | hn
-  · have h0 : P.eval (n : k) = 0 := by
-      simp only [P, eval_prod, eval_sub, eval_X, eval_C]
-      exact prod_eq_zero (mem_range.2 hn) (sub_self _)
+  · have h0 : P.eval (n : k) = 0 := descPochhammer_eval_natCast_of_lt hn
     simp [h0]
   · rw [← smul_sum]
     convert smul_zero (P.eval (n : k)) using 2
@@ -113,19 +113,22 @@ variable {k K : Type*} [Field k] [CommRing K] [Algebra k K]
 /-- The sum of two P-recursive sequences is P-recursive. -/
 theorem IsPRecursive.add {a b : ℕ → K} (ha : IsPRecursive k a) (hb : IsPRecursive k b) :
     IsPRecursive k (a + b) := by
-  rw [← PowerSeries.isDFinite_mk_iff_isPRecursive] at ha hb ⊢
-  exact ha.add hb
+  rw [← PowerSeries.isDFinite_mk_iff_isPRecursive] at ha hb
+  simpa only [map_add, PowerSeries.coeff_mk, Pi.add_def] using
+    PowerSeries.isDFinite_iff_isPRecursive.mp (ha.add hb)
 
 /-- The negation of a P-recursive sequence is P-recursive. -/
 theorem IsPRecursive.neg {a : ℕ → K} (ha : IsPRecursive k a) : IsPRecursive k (-a) := by
-  rw [← PowerSeries.isDFinite_mk_iff_isPRecursive] at ha ⊢
-  exact ha.neg
+  rw [← PowerSeries.isDFinite_mk_iff_isPRecursive] at ha
+  simpa only [map_neg, PowerSeries.coeff_mk, Pi.neg_def] using
+    PowerSeries.isDFinite_iff_isPRecursive.mp (ha.neg)
 
 /-- Multiplication by a scalar in the coefficient algebra preserves P-recursiveness. -/
 theorem IsPRecursive.smul {a : ℕ → K} (ha : IsPRecursive k a) (c : K) :
     IsPRecursive k (c • a) := by
-  rw [← PowerSeries.isDFinite_mk_iff_isPRecursive] at ha ⊢
-  exact ha.smul c
+  rw [← PowerSeries.isDFinite_mk_iff_isPRecursive] at ha
+  simpa only [map_smul, PowerSeries.coeff_mk, Pi.smul_def] using
+    PowerSeries.isDFinite_iff_isPRecursive.mp (ha.smul c)
 
 /-- **Shifts**: a sequence is P-recursive exactly when its shift `n ↦ a(n + 1)` is. -/
 @[simp]
@@ -168,8 +171,8 @@ private theorem shift_smul (p : k[X]) (u : ℕ → K) :
   funext n
   simp only [seq_smul_apply, taylor_eval, Nat.cast_add, Nat.cast_one]
 
-/-- Nonzero multiples of all shifts of a P-recursive sequence of order `r` lie in the `k[X]`-span
-of its first `r` shifts. -/
+/-- Each shift of a P-recursive sequence of order `r` can be multiplied by a nonzero polynomial
+to lie in the `k[X]`-span of its first `r` shifts. -/
 private theorem exists_finset_of_isPRecursive {a : ℕ → K} (ha : IsPRecursive k a) :
     ∃ s : Finset (ℕ → K), ∀ m, ∃ ρ : k[X], ρ ≠ 0 ∧
       ρ • (fun n ↦ a (n + m)) ∈ Submodule.span k[X] (s : Set (ℕ → K)) := by
@@ -221,8 +224,8 @@ private theorem exists_finset_of_isPRecursive {a : ℕ → K} (ha : IsPRecursive
     have := hS _ hm
     rwa [shift_smul, smul_smul, hσ] at this
 
-/-- If nonzero multiples of all shifts of a sequence lie in a finitely generated
-`k[X]`-submodule, the sequence is P-recursive. -/
+/-- A sequence is P-recursive if there is a finitely generated `k[X]`-submodule into which
+each shift can be moved by multiplication by a nonzero polynomial. -/
 private theorem isPRecursive_of_exists_finset {a : ℕ → K} (s : Finset (ℕ → K))
     (hs : ∀ m, ∃ ρ : k[X], ρ ≠ 0 ∧
       ρ • (fun n ↦ a (n + m)) ∈ Submodule.span k[X] (s : Set (ℕ → K))) :
