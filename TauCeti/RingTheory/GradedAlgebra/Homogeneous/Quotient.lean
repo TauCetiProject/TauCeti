@@ -38,71 +38,44 @@ public section
 
 open scoped DirectSum
 
+/-- Push a grading forward along a surjective ring hom `f` with homogeneous kernel: the images of
+the graded pieces, here any additive subobjects `𝓝 i` with `y ∈ 𝓝 i ↔ ∃ x ∈ 𝒜 i, f x = y`, form
+an internal direct sum. -/
+theorem TauCeti.DirectSum.isInternal_map_of_isHomogeneous_ker {ι A B S T : Type*}
+    [DecidableEq ι] [AddMonoid ι] [Ring A] [Semiring B] [SetLike S A] [AddSubmonoidClass S A]
+    (𝒜 : ι → S) [GradedRing 𝒜] [SetLike T B] [AddSubmonoidClass T B] (𝓝 : ι → T)
+    (f : A →+* B) (hf : Function.Surjective f)
+    (hmem : ∀ i y, y ∈ 𝓝 i ↔ ∃ x ∈ 𝒜 i, f x = y) (hker : (RingHom.ker f).IsHomogeneous 𝒜) :
+    DirectSum.IsInternal 𝓝 := by
+  refine TauCeti.DirectSum.isInternal_map 𝒜 𝓝 f hf hmem fun x y hxy i => ?_
+  -- Representatives with the same image differ by an element of the homogeneous kernel; `B` is
+  -- only a semiring, so subtraction is carried out in `A`.
+  have h0 : x - y ∈ RingHom.ker f := by
+    rw [RingHom.mem_ker, sub_eq_add_neg, map_add, hxy, ← map_add]
+    simp
+  have hi := RingHom.mem_ker.mp (hker i h0)
+  rw [← sub_add_cancel x y]
+  simp [-sub_add_cancel, hi]
+
 namespace TauCeti.GradedAlgebra
 
 variable {ι R A : Type*} [DecidableEq ι] [AddMonoid ι] [CommSemiring R] [Ring A] [Algebra R A]
   (𝒜 : ι → Submodule R A) [GradedAlgebra 𝒜] (I : Ideal A) [I.IsTwoSided]
 
-/-- The quotient by a homogeneous ideal is the internal direct sum of its descended pieces. -/
-theorem isInternal_quotientPiece (hI : I.IsHomogeneous 𝒜) :
-    DirectSum.IsInternal (quotientPiece 𝒜 I) := by
-  -- Homogeneity lets each additive projection descend to the quotient.
-  let p (i : ι) : A ⧸ I →+ A ⧸ I :=
-    QuotientAddGroup.map I.toAddSubgroup I.toAddSubgroup (GradedRing.proj 𝒜 i)
-      (fun x hx => hI.mem_iff.mp hx i)
-  have hp_mk (i : ι) (a : A) :
-      p i (Ideal.Quotient.mk I a) = Ideal.Quotient.mk I (GradedRing.proj 𝒜 i a) :=
-    QuotientAddGroup.map_mk I.toAddSubgroup I.toAddSubgroup (GradedRing.proj 𝒜 i) _ a
-  have hp (i j : ι) (x : quotientPiece 𝒜 I j) :
-      p i x = if i = j then (x : A ⧸ I) else 0 := by
-    obtain ⟨a, ha, hqa⟩ := (mem_quotientPiece_iff 𝒜 I).mp x.property
-    rw [← hqa, hp_mk, GradedRing.proj_apply, DirectSum.decompose_of_mem 𝒜 ha]
-    split_ifs with hij
-    · subst j
-      simp
-    · simp [DirectSum.of_eq_of_ne _ _ _ hij]
-  -- These descended projections recover every coordinate of the direct sum.
-  have hleft (x : ⨁ i, quotientPiece 𝒜 I i) (i : ι) :
-      p i (DirectSum.coeAddMonoidHom (quotientPiece 𝒜 I) x) = (x i : A ⧸ I) := by
-    induction x using DirectSum.induction_on with
-    | zero => simp
-    | of j x =>
-      rw [DirectSum.coeAddMonoidHom_of, hp]
-      split_ifs with hij
-      · subst j
-        simp
-      · simp [DirectSum.of_eq_of_ne _ _ _ hij]
-    | add x y hx hy => simpa using congrArg₂ (· + ·) hx hy
-  constructor
-  · intro x y hxy
-    ext i
-    rw [← hleft x i, ← hleft y i, hxy]
-  · exact (LinearMap.range_eq_top).mp (DirectSum.range_coeLinearMap.trans
-      (iSup_quotientPiece_eq_top 𝒜 I (DirectSum.Decomposition.isInternal 𝒜).submodule_iSup_eq_top))
-
 /-- A surjective algebra map with homogeneous kernel descends the internal grading to the
 images of the graded pieces. -/
 theorem isInternal_map {B : Type*} [Semiring B] [Algebra R B] (f : A →ₐ[R] B)
     (hf : Function.Surjective f) (hker : (RingHom.ker (f : A →+* B)).IsHomogeneous 𝒜) :
-    DirectSum.IsInternal (fun i => (𝒜 i).map f.toLinearMap) := by
-  let I := RingHom.ker (f : A →+* B)
-  let e := Ideal.quotientKerAlgEquivOfSurjective hf
-  have hcomp : e.toLinearEquiv.toLinearMap ∘ₗ (Ideal.Quotient.mkₐ R I).toLinearMap =
-      f.toLinearMap := by
-    ext x
-    -- The linear-map wrappers evaluate to the algebra equivalence and quotient map.
-    exact Ideal.quotientKerAlgEquivOfSurjective_mk hf x
-  have hp : (fun i => (quotientPiece 𝒜 I i).map e.toLinearEquiv.toLinearMap) =
-      fun i => (𝒜 i).map f.toLinearMap := by
-    funext i
-    rw [quotientPiece_def, ← Submodule.map_comp, hcomp]
-  rw [← hp]
-  let : DirectSum.Decomposition (quotientPiece 𝒜 I) :=
-    (isInternal_quotientPiece 𝒜 I hker).chooseDecomposition
-  -- Transport via the inverse equivalence, using the existing restriction theorem.
-  refine TauCeti.DirectSum.isInternal_comap (quotientPiece 𝒜 I) _
-    e.symm.toLinearMap e.symm.injective (fun i x => ?_) fun i x => e.symm.surjective _
-  exact Submodule.mem_map_equiv (quotientPiece 𝒜 I i)
+    DirectSum.IsInternal (fun i => (𝒜 i).map f.toLinearMap) :=
+  TauCeti.DirectSum.isInternal_map_of_isHomogeneous_ker 𝒜 _ (f : A →+* B) hf
+    (fun _ _ => Submodule.mem_map) hker
+
+/-- The quotient by a homogeneous ideal is the internal direct sum of its descended pieces. -/
+theorem isInternal_quotientPiece (hI : I.IsHomogeneous 𝒜) :
+    DirectSum.IsInternal (quotientPiece 𝒜 I) :=
+  TauCeti.DirectSum.isInternal_map_of_isHomogeneous_ker 𝒜 _ (Ideal.Quotient.mk I)
+    Ideal.Quotient.mk_surjective (fun _ _ => mem_quotientPiece_iff 𝒜 I)
+    (by rwa [Ideal.mk_ker])
 
 /-- The images of the graded pieces are independent modulo a homogeneous ideal. -/
 theorem iSupIndep_quotientPiece (hI : I.IsHomogeneous 𝒜) : iSupIndep (quotientPiece 𝒜 I) :=

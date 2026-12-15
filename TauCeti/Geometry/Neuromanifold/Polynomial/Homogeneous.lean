@@ -156,9 +156,9 @@ realize the same function exactly when they have the same homogeneous coefficien
 theorem polynomialHomogeneousCoefficientMap_eq_iff (P : J → MvPolynomial (W ⊕ X) K)
     (hP : ∀ j, (inputPolynomial P j).IsHomogeneous d) {w v : W → K} :
     polynomialHomogeneousCoefficientMap P hP w = polynomialHomogeneousCoefficientMap P hP v ↔
-      polynomialRealization P w = polynomialRealization P v :=
-  apply_eq_apply_iff_of_injective (tupleEvaluation_injective _)
-    (congrFun (tupleEvaluation_comp_polynomialHomogeneousCoefficientMap P hP))
+      polynomialRealization P w = polynomialRealization P v := by
+  simp only [← tupleEvaluation_comp_polynomialHomogeneousCoefficientMap P hP, Function.comp_apply,
+    (tupleEvaluation_injective _).eq_iff]
 
 /-- Over an infinite integral domain, the realization fibre of a model with homogeneous input
 polynomials over the evaluation of `q` is the homogeneous coefficient fibre over `q`. -/

@@ -5,8 +5,13 @@ Authors: Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Constructions.Polish.Basic
+public import TauCeti.MeasureTheory.Measure.Decomposition.Atomic
 public import TauCeti.Probability.PointProcess.Poisson.Basic
 public import TauCeti.Probability.RandomMeasure.LaplaceFunctional
+import TauCeti.MeasureTheory.Measure.IntegerValued.Atomic
+import TauCeti.Probability.PointProcess.Poisson.IntegerValued
+import TauCeti.Probability.PointProcess.Poisson.Independence
 import TauCeti.Probability.Distributions.Poisson.Laplace
 import TauCeti.Data.ENNReal.Inv
 import Mathlib.Probability.Independence.Integration
@@ -18,7 +23,12 @@ The independent-count definition implies the exponential Laplace formula for eve
 extended nonnegative test. Infinite test integrals and atoms of the intensity are allowed.
 The formula identifies the functionals used to assemble Poisson laws from independent pieces.
 At the infinite indicator test of a measurable set `A` it gives the void probability
-`P {N A = 0} = exp (-Λ A)`, which vanishes when `Λ A = ∞`.
+`P {N A = 0} = exp (-Λ A)`, which vanishes when `Λ A = ∞`. On a standard Borel space with
+σ-finite intensity, this is also the probability that `A` contains no atom of `N`
+(`IsPoissonRandomMeasure.measure_setOf_disjoint_positiveSingletons`). Combined with the
+independence of restrictions to disjoint sets, it shows that among infinitely many disjoint sets
+of uniformly bounded intensity some set receives no point, almost surely
+(`IsPoissonRandomMeasure.ae_exists_eq_zero`).
 
 The argument follows G. Last and M. Penrose, *Lectures on the Poisson Process*, Cambridge
 University Press, 2018, Theorem 3.9: first use disjoint level sets, then monotone approximation
@@ -186,5 +196,57 @@ theorem IsPoissonRandomMeasure.measureReal_apply_eq_zero_eq_exp
   lift Λ A to ℝ≥0 using hfin with a ha
   rw [measureReal_def, h.measure_apply_eq_zero_eq_expNeg hA, ← ha, ENNReal.expNeg_coe]
   simp [Real.exp_nonneg]
+
+/-- **Void probability through atoms.** On a standard Borel space, a Poisson random measure with
+σ-finite intensity `Λ` has no atom in a measurable set `A` with probability `exp(-Λ(A))`; this is
+`0` when `Λ(A) = ∞`. -/
+theorem IsPoissonRandomMeasure.measure_setOf_disjoint_positiveSingletons [StandardBorelSpace X]
+    [SigmaFinite Λ] (h : IsPoissonRandomMeasure P N Λ) {A : Set X} (hA : MeasurableSet A) :
+    P {ω | Disjoint A (N ω).positiveSingletons} = ENNReal.expNeg (Λ A) := by
+  rw [← h.measure_apply_eq_zero_eq_expNeg hA]
+  -- Almost surely `N ω` is σ-finite and integer-valued, so it vanishes on `A` exactly when `A`
+  -- contains none of its atoms.
+  refine measure_congr (Filter.eventuallyEqSet_iff.2 ?_)
+  filter_upwards [h.ae_isIntegerValued, h.ae_sigmaFinite] with ω hint _
+  exact hint.measure_eq_zero_iff_disjoint_positiveSingletons.symm
+
+open Set in
+/-- **An infinite family of disjoint sets of bounded intensity has an empty member.** For a
+Poisson random measure and a pairwise disjoint sequence of measurable sets whose intensities are
+bounded by some `a < ∞`, almost surely some set of the sequence receives no point: the first `n`
+sets are all occupied with probability at most `(1 - e^{-a})^n`. -/
+theorem IsPoissonRandomMeasure.ae_exists_eq_zero (h : IsPoissonRandomMeasure P N Λ)
+    {A : ℕ → Set X} (hA : ∀ n, MeasurableSet (A n)) (hd : Pairwise (Disjoint on A)) {a : ℝ≥0∞}
+    (ha : a ≠ ∞) (hΛ : ∀ n, Λ (A n) ≤ a) : ∀ᵐ ω ∂P, ∃ n, N ω (A n) = 0 := by
+  have := h.isProbabilityMeasure
+  have hind := h.iIndepFun_restrict hA hd
+  set p : ℝ≥0∞ := (ENNReal.expNeg a : ℝ≥0∞)
+  have hp : p ≠ 0 := by simpa [p] using ha
+  have hT : MeasurableSet {μ : Measure X | μ univ ≠ 0} :=
+    (Measure.measurable_coe MeasurableSet.univ) (measurableSet_singleton 0).compl
+  -- Each set is occupied with probability at most `1 - p`.
+  have hstep (n : ℕ) :
+      P ((fun ω ↦ (N ω).restrict (A n)) ⁻¹' {μ | μ univ ≠ 0}) ≤ 1 - p := by
+    have hm : MeasurableSet {ω | N ω (A n) = 0} :=
+      ((Measure.measurable_coe (hA n)).comp h.measurable) (measurableSet_singleton 0)
+    have hpre : (fun ω ↦ (N ω).restrict (A n)) ⁻¹' {μ | μ univ ≠ 0} = {ω | N ω (A n) = 0}ᶜ := by
+      ext ω
+      simp
+    rw [hpre, prob_compl_eq_one_sub hm, h.measure_apply_eq_zero_eq_expNeg (hA n)]
+    exact tsub_le_tsub_left (ENNReal.coe_le_coe.2 (ENNReal.antitone_expNeg (hΛ n))) 1
+  rw [ae_iff]
+  simp only [not_exists]
+  refine le_antisymm (ge_of_tendsto' (ENNReal.tendsto_pow_atTop_nhds_zero_of_lt_one
+    (ENNReal.sub_lt_self ENNReal.one_ne_top one_ne_zero hp)) fun n ↦ ?_) zero_le
+  calc P {ω | ∀ n, N ω (A n) ≠ 0}
+      ≤ P (⋂ i ∈ Finset.range n, (fun ω ↦ (N ω).restrict (A i)) ⁻¹' {μ | μ univ ≠ 0}) := by
+        refine measure_mono fun ω hω ↦ ?_
+        simp only [mem_iInter, mem_preimage, mem_ofPred_eq, Measure.restrict_apply_univ]
+        exact fun i _ ↦ hω i
+    _ = ∏ i ∈ Finset.range n,
+        P ((fun ω ↦ (N ω).restrict (A i)) ⁻¹' {μ | μ univ ≠ 0}) :=
+      hind.measure_inter_preimage_eq_mul _ fun _ _ ↦ hT
+    _ ≤ (1 - p) ^ n := by
+      simpa using Finset.prod_le_pow_card (Finset.range n) _ _ fun i _ ↦ hstep i
 
 end TauCeti.Probability

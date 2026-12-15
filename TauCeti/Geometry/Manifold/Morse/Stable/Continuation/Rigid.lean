@@ -49,6 +49,21 @@ spaces `N(p, r)` of dimension zero are the spaces of lowest dimension of a conti
 system along `φ` (`TauCeti.ContinuationChainSystem`), whose push-forward is the continuation map
 of DG Morse complexes along `φ` (`TauCeti.IsAdaptedPseudoGradient.dgMorseComplexContinuationHom`).
 
+In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleMap`, a configuration from `p` to
+`r` forces `ind r ≤ ind p` (`manifoldMorseIndex_le_of_nonempty_morseContinuationSpace`). From a
+critical point `p` of index `0` of `f₀`, whose unstable manifold is `{p}`, every continuation
+space is a copy of `{p} ∩ φ⁻¹ W^s_{X₁}(r)`
+(`exists_homeomorph_morseContinuationSpace_of_manifoldMorseIndex_eq_zero`). So it has at most one
+point
+(`subsingleton_morseContinuationSpace_of_manifoldMorseIndex_eq_zero`), and it has one exactly when
+`φ p` lies in the stable manifold of `r`
+(`nonempty_morseContinuationSpace_iff_of_manifoldMorseIndex_eq_zero`). Since `φ p` lies in the
+stable manifold of exactly one critical point, exactly one continuation space from `p` is
+nonempty, and it is a single point
+(`existsUnique_nonempty_morseContinuationSpace_of_manifoldMorseIndex_eq_zero`): from a minimum `p`
+there is exactly one rigid continuation trajectory, and it ends at the minimum whose basin of
+attraction contains `φ p`.
+
 For `M' = M` and `φ` the identity, a Morse–Smale map is a Morse–Smale pair
 (`TauCeti.IsAdaptedPseudoGradient.isMorseSmaleMap_id_iff`), and these are the continuation spaces
 comparing two choices of Morse data on `M`.
@@ -95,6 +110,15 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleMap`:
   spaces of dimension at most zero are discrete and finite.
 * `finite_unstableSet_inter_preimage_stableSet`: there are finitely many rigid continuation
   trajectories along `φ`.
+* `manifoldMorseIndex_le_of_nonempty_morseContinuationSpace`: a nonempty continuation space from
+  `p` to `r` has `ind r ≤ ind p`.
+* `exists_homeomorph_morseContinuationSpace_of_manifoldMorseIndex_eq_zero`: from a critical point
+  `p` of index `0`, the continuation space to `r` is a copy of `{p} ∩ φ⁻¹ W^s_{X₁}(r)`.
+* `subsingleton_morseContinuationSpace_of_manifoldMorseIndex_eq_zero`,
+  `nonempty_morseContinuationSpace_iff_of_manifoldMorseIndex_eq_zero`,
+  `existsUnique_nonempty_morseContinuationSpace_of_manifoldMorseIndex_eq_zero`: from a critical
+  point `p` of index `0`, the continuation spaces have at most one point, and exactly one of them,
+  the one ending at the critical point whose stable manifold contains `φ p`, is nonempty.
 * `unstableSet_inter_preimage_stableSet_eq_preimage_singleton`: the continuation trajectories from
   the only critical point of top index into a critical point `r` of top index are the fibre
   `φ⁻¹ {r}`.
@@ -267,6 +291,73 @@ theorem finite_morseContinuationSpace (hφ : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E'
   have hfin := Set.finite_coe_iff.1 (Finite.of_equiv _ Φ.symm.toEquiv)
   rw [h.morseContinuationSpaceBoundary_eq_empty h₀ h₁ hf₀ hind, compl_empty] at hfin
   exact Set.finite_univ_iff.1 hfin
+
+/-! ### Continuation trajectories from a critical point of index zero -/
+
+/-- **A configuration from a nonempty continuation space does not raise the index.** If there is a
+configuration from `p` to `r` along `φ`, then `ind r ≤ ind p`. -/
+theorem manifoldMorseIndex_le_of_nonempty_morseContinuationSpace
+    (hne : Nonempty (hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ p r)) :
+    manifoldMorseIndex 𝓘(ℝ, E') f₁ r ≤ manifoldMorseIndex 𝓘(ℝ, E) f₀ p :=
+  not_lt.1 fun hind ↦ (h.isEmpty_morseContinuationSpace h₀ h₁ hf₀ hind).false hne.some
+
+/-- **The continuation space from a critical point of index `0`.** The unstable manifold of a
+critical point `p` of index `0` of `f₀` is `{p}`, and no configuration from `p` breaks, so the
+continuation space `N(p, r)` along `φ`, on any levels, is a copy of `{p} ∩ φ⁻¹ W^s_{X₁}(r)`,
+through the end of the half-trajectory of `X₀`. -/
+theorem exists_homeomorph_morseContinuationSpace_of_manifoldMorseIndex_eq_zero
+    (hp : manifoldMorseIndex 𝓘(ℝ, E) f₀ p = 0) :
+    ∃ Φ : hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ p r ≃ₜ
+        ↥({(p : M)} ∩ φ ⁻¹' hX₁.flow.stableSet r),
+      ∀ uv, (Φ uv : M) = (uv.val.1 : M × (c₀ ⁻¹' Iio (f₀ p) → M)).1 := by
+  obtain ⟨Φ, hΦ⟩ := exists_homeomorph_compl_morseContinuationSpaceBoundary (hX₀ := hX₀) (φ := φ)
+    (hX₁ := hX₁) (hf₁ := hf₁) (c₀ := c₀) (c₁ := c₁) p r
+  have hb : (hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ p r)ᶜ = univ := by
+    rw [h.morseContinuationSpaceBoundary_eq_empty h₀ h₁ hf₀ (by omega), compl_empty]
+  have hW := hX₀.unstableSet_eq_singleton_of_manifoldMorseIndex_eq_zero hf₀
+    (mem_criticalPoints_iff_mfderiv_eq_zero.1 p.property) hp
+  refine ⟨(((Homeomorph.Set.univ _).symm.trans (Homeomorph.setCongr hb.symm)).trans Φ).trans
+    (Homeomorph.setCongr (by rw [hW])), fun uv ↦ ?_⟩
+  -- `Homeomorph.Set.univ` and `Homeomorph.setCongr` do not move points, so the composite reads
+  -- off the end exactly as `Φ` does.
+  exact hΦ _
+
+/-- **The continuation spaces from a critical point of index `0` have at most one point.** Every
+configuration from a critical point `p` of index `0` to `r` along `φ` is the constant
+half-trajectory at `p` followed by the half-trajectory of `X₁` from `φ p` to `r`. -/
+theorem subsingleton_morseContinuationSpace_of_manifoldMorseIndex_eq_zero
+    (hp : manifoldMorseIndex 𝓘(ℝ, E) f₀ p = 0) :
+    Subsingleton (hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ p r) := by
+  obtain ⟨Φ, -⟩ := h.exists_homeomorph_morseContinuationSpace_of_manifoldMorseIndex_eq_zero h₀ h₁
+    hf₀ (hf₁ := hf₁) (c₀ := c₀) (c₁ := c₁) (r := r) hp
+  have := (subsingleton_singleton.anti (inter_subset_left (s := {(p : M)})
+    (t := φ ⁻¹' hX₁.flow.stableSet r))).coe_sort
+  exact Φ.toEquiv.subsingleton
+
+/-- **Continuation trajectories from a critical point of index `0`.** For a critical point `p` of
+index `0` of `f₀`, there is a configuration from `p` to `r` along `φ` exactly when `φ p` lies in
+the stable manifold of `r` for `X₁`. -/
+theorem nonempty_morseContinuationSpace_iff_of_manifoldMorseIndex_eq_zero
+    (hp : manifoldMorseIndex 𝓘(ℝ, E) f₀ p = 0) :
+    Nonempty (hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ p r) ↔
+      φ p ∈ hX₁.flow.stableSet r := by
+  obtain ⟨Φ, -⟩ := h.exists_homeomorph_morseContinuationSpace_of_manifoldMorseIndex_eq_zero h₀ h₁
+    hf₀ (hf₁ := hf₁) (c₀ := c₀) (c₁ := c₁) (r := r) hp
+  rw [Φ.toEquiv.nonempty_congr, nonempty_coe_sort, singleton_inter_nonempty, mem_preimage]
+
+/-- **A critical point of index `0` has continuation trajectories to exactly one critical point.**
+For a critical point `p` of index `0` of `f₀`, the point `φ p` lies in the stable manifold of
+exactly one critical point `r` of `f₁`, and the continuation space from `p` to `r` along `φ` is
+the only nonempty one from `p`. -/
+theorem existsUnique_nonempty_morseContinuationSpace_of_manifoldMorseIndex_eq_zero
+    (hp : manifoldMorseIndex 𝓘(ℝ, E) f₀ p = 0) :
+    ∃! r : criticalPoints 𝓘(ℝ, E') f₁,
+      Nonempty (hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ p r) := by
+  simp_rw [h.nonempty_morseContinuationSpace_iff_of_manifoldMorseIndex_eq_zero h₀ h₁ hf₀ hp]
+  obtain ⟨c, hc, hpc⟩ := hX₁.exists_mem_stableSet (φ p)
+  refine ⟨⟨c, mem_criticalPoints_iff_mfderiv_eq_zero.2 hc⟩, hpc, fun r hr ↦ Subtype.ext ?_⟩
+  by_contra hne
+  exact disjoint_left.1 (Flow.disjoint_stableSet hne) hr hpc
 
 end IsMorseSmaleMap
 

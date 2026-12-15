@@ -11,11 +11,13 @@ import Mathlib.RingTheory.Fintype
 import TauCeti.RingTheory.AdjoinRoot.Basic
 
 /-!
-# Counting classes modulo a polynomial with unit constant coefficient
+# Counting classes modulo a polynomial
 
-Over a finite commutative ring of size `q`, the quotient by a polynomial of degree `m` with
-unit constant coefficient has at most `q ^ m` elements. Its leading coefficient need not be
-a unit. The inverse root satisfies a monic relation, and its powers include the root itself.
+The quotient by a monic polynomial of degree `m` has cardinality `q ^ m` over a ring
+of cardinality `q`. Over a finite commutative ring of size `q`, a polynomial of degree `m`
+with unit constant coefficient gives a quotient with at most `q ^ m` elements. The
+leading coefficient need not be a unit. The inverse root satisfies a monic relation, and its powers
+include the root itself.
 -/
 
 public section
@@ -24,7 +26,16 @@ open Polynomial
 
 namespace AdjoinRoot
 
-variable {R : Type*} [CommRing R] [Finite R] {f : R[X]}
+variable {R : Type*} [CommRing R] {f : R[X]}
+
+/-- The cardinality of the quotient by a monic polynomial is the cardinality of the coefficient
+ring raised to the polynomial's degree. Here infinite rings have natural cardinality zero. -/
+theorem natCard_eq_pow_natDegree_of_monic (hf : f.Monic) :
+    Nat.card (AdjoinRoot f) = Nat.card R ^ f.natDegree := by
+  rw [Nat.card_congr (AdjoinRoot.powerBasis' hf).basis.equivFun.toEquiv, Nat.card_fun,
+    Nat.card_fin, AdjoinRoot.powerBasis'_dim]
+
+variable [Finite R]
 
 /-- Over a finite ring, adjoining a root of a polynomial with unit constant term gives a
 finite quotient of size at most the size of the ring raised to the polynomial's degree. -/
@@ -64,8 +75,7 @@ theorem finite_and_card_le_of_isUnit_coeff_zero (hc : IsUnit (f.coeff 0)) :
     rw [AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, map_pow, hroot]
     rwa [pow_succ', invOf_mul_eq_iff_eq_mul_left, mul_one] at hki
   refine ⟨Finite.of_surjective φ hsurj, (Nat.card_le_card_of_surjective φ hsurj).trans ?_⟩
-  rw [Nat.card_congr (AdjoinRoot.powerBasis' hg).basis.equivFun.toEquiv, Nat.card_fun,
-    Nat.card_fin, AdjoinRoot.powerBasis'_dim]
+  rw [natCard_eq_pow_natDegree_of_monic hg]
   exact Nat.pow_le_pow_right Nat.card_pos ((natDegree_mul_C_le _ _).trans f.reverse_natDegree_le)
 
 end AdjoinRoot

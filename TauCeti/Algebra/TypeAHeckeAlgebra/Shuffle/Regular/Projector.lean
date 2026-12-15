@@ -252,10 +252,10 @@ theorem regularShuffleYoungProjector_mul (k : ℕ) {Q : ℝ} (hQ : 0 < Q)
       if Λ = Λ' then regularShuffleYoungProjector k Q Λ else 0 := by
   classical
   simp only [regularShuffleYoungProjector_of_pos _ hQ, ← map_mul]
-  by_cases h : Λ = Λ'
+  split_ifs with h
   · subst Λ'
-    simp [Finset.sum_mul, Finset.mul_sum, seminormalPathIdempotent_mul]
-  · simp [Finset.sum_mul, Finset.mul_sum, seminormalPathIdempotent_mul, h]
+    simp
+  · simp [h]
 
 /-- The Young projectors resolve the identity at every positive parameter. -/
 @[simp]
