@@ -97,19 +97,6 @@ public def transformCoefficients {κ ι : Type*} [Fintype κ] (U : Matrix κ κ 
     (a : κ → ι → ℂ) : κ → ι → ℂ :=
   U * Matrix.of a
 
-/-- Identity of a selected coefficient minor forces the selected positions to be distinct. -/
-lemma coefficientMinor_eq_one_injective {n : ℕ} {ι : Type*} (a : Fin n → ι → ℂ)
-    (p : Fin n → ι) (h : coefficientMinor a p = 1) : Function.Injective p := by
-  intro i j hp
-  by_contra hij
-  have hi : a i (p i) = 1 := by
-    simpa [coefficientMinor] using congrArg (fun A : Matrix (Fin n) (Fin n) ℂ ↦ A i i) h
-  have hj : a i (p j) = 0 := by
-    simpa [coefficientMinor, Ne.symm hij] using
-      congrArg (fun A : Matrix (Fin n) (Fin n) ℂ ↦ A j i) h
-  rw [← hp] at hj
-  exact one_ne_zero (hi.symm.trans hj)
-
 /-- In standard coordinates, a coefficient evaluation is its coefficient row. -/
 lemma dualBasis_equivFun_coefficientEval {n : ℕ} {ι : Type*} (a : Fin n → ι → ℂ) (k : ι) :
     (Pi.basisFun ℂ (Fin n)).dualBasis.equivFun (coefficientEval a k) = fun i ↦ a i k := by
@@ -214,38 +201,6 @@ theorem exists_integer_separating_window {n : ℕ} (a : Fin n → ℤ → ℂ) (
     intro i _hi
     rw [hbelow i k (lt_of_not_ge hbk)]
     simp
-
-/-- On a separating integer window, one can choose the normalized invertible minor entirely inside
-that window. -/
-theorem exists_normalized_integer_window {n : ℕ} (a : Fin n → ℤ → ℂ) (b N : ℤ)
-    (hwindow : ∀ x : Fin n → ℂ,
-      (∀ k, b ≤ k → k ≤ N → coefficientEval a k x = 0) → x = 0) :
-    ∃ (p : Fin n → ℤ) (U : Matrix (Fin n) (Fin n) ℂ),
-      (∀ i, b ≤ p i ∧ p i ≤ N) ∧ U.det ≠ 0 ∧
-        coefficientMinor (transformCoefficients U a) p = 1 := by
-  classical
-  let aw : Fin n → ↥(Icc b N) → ℂ := fun i k ↦ a i k
-  have hsepw : ∀ x : Fin n → ℂ, (∀ k, coefficientEval aw k x = 0) → x = 0 := by
-    intro x hx
-    apply hwindow x
-    intro k hbk hkN
-    exact hx ⟨k, mem_Icc.mpr ⟨hbk, hkN⟩⟩
-  let X : Set (Fin n → ℂ) := Set.range fun k i ↦ aw i k
-  have hsepX : ∀ x : Fin n → ℂ, (∀ y ∈ X, x ⬝ᵥ y = 0) → x = 0 := by
-    intro x hx
-    apply hsepw x
-    intro k
-    simpa [X, coefficientEval_apply, dotProduct] using hx _ ⟨k, rfl⟩
-  obtain ⟨M, hM, hrows⟩ := Matrix.exists_det_ne_zero_of_forall_dotProduct_eq_zero X hsepX
-  choose p hp using hrows
-  have hMp : M = coefficientMinor aw p := by
-    ext i j
-    simpa [coefficientMinor] using (congrFun (hp i) j).symm
-  rw [hMp] at hM
-  obtain ⟨U, hU, hminor⟩ := exists_normalizing_rowChange aw p hM
-  refine ⟨fun i ↦ p i, U, fun i ↦ mem_Icc.mp (p i).property, hU, ?_⟩
-  change coefficientMinor (transformCoefficients U aw) p = 1
-  exact hminor
 
 /-- A separating integer window contains an ordered greedy basis of coefficient evaluations.
 Every evaluation at `k` is spanned by the chosen evaluations at positions no later than `k`. -/
@@ -420,16 +375,6 @@ theorem exists_exact_coefficient_echelon_with_leading {n : ℕ} (a : Fin n → �
     simpa [c, coefficientMinor] using hii
   exact ⟨p, U, c, hp, hpwin, hU, fun _ => rfl,
     fun i => (hc_one i).symm ▸ one_ne_zero, hzero⟩
-
-/-- The positions in a normalized separating window are pairwise distinct. -/
-theorem exists_normalized_integer_window_injective {n : ℕ} (a : Fin n → ℤ → ℂ) (b N : ℤ)
-    (hwindow : ∀ x : Fin n → ℂ,
-      (∀ k, b ≤ k → k ≤ N → coefficientEval a k x = 0) → x = 0) :
-    ∃ (p : Fin n → ℤ) (U : Matrix (Fin n) (Fin n) ℂ),
-      Function.Injective p ∧ (∀ i, b ≤ p i ∧ p i ≤ N) ∧ U.det ≠ 0 ∧
-        coefficientMinor (transformCoefficients U a) p = 1 := by
-  obtain ⟨p, U, hp, hU, hminor⟩ := exists_normalized_integer_window a b N hwindow
-  exact ⟨p, U, coefficientMinor_eq_one_injective _ _ hminor, hp, hU, hminor⟩
 
 /-- The finite window supplied above is equivalently an injective finite-dimensional evaluation
 map.  This is the input needed by the subsequent echelon-basis construction. -/

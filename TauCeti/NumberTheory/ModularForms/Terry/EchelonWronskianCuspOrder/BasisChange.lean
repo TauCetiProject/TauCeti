@@ -115,12 +115,8 @@ theorem period_one_shiftedOrder_integral_of_actual_period {X : Type*}
     (hshift : ∀ x, W (T x) =
       Complex.exp ((2 * Real.pi * Complex.I) * shiftedOrder) * W x) :
     shiftedOrder ∈ Set.range (fun r : ℤ => (r : ℂ)) := by
-  obtain ⟨x, hx⟩ := hnonzero
-  have hexp : Complex.exp ((2 * Real.pi * Complex.I) * shiftedOrder) = 1 := by
-    apply mul_right_cancel₀ hx
-    simpa using (hshift x).symm.trans (hperiod x)
-  obtain ⟨r, hr⟩ := Complex.exp_two_pi_mul_I_mul_eq_one_iff.mp hexp
-  exact ⟨r, hr.symm⟩
+  simpa using multiplier_killing_power_integral_of_actual_multiplier W T (1 : ℂ)
+    shiftedOrder 1 hnonzero (by simpa using hperiod) hshift (by simp)
 
 /-- Changing an integer lift and compensating the complex shift leaves the actual shifted order
 unchanged. -/
