@@ -48,6 +48,22 @@ theorem normCpow_def (z : ℂ) (x : E) : normCpow z x = (‖x‖ : ℂ) ^ z := (
 @[simp]
 theorem normCpow_zero (x : E) : normCpow 0 x = 1 := by simp [normCpow_def]
 
+/-- At the origin, a complex norm power with nonzero exponent vanishes. -/
+@[simp]
+theorem normCpow_zero_right {z : ℂ} (hz : z ≠ 0) : normCpow z (0 : E) = 0 := by
+  simp [normCpow_def, zero_cpow hz]
+
+/-- Adding exponents multiplies the complex norm powers away from the origin. -/
+theorem normCpow_add (z w : ℂ) {x : E} (hx : x ≠ 0) :
+    normCpow (z + w) x = normCpow z x * normCpow w x := by
+  simp only [normCpow_def, cpow_add _ _ (ofReal_ne_zero.mpr (norm_ne_zero_iff.mpr hx))]
+
+/-- A complex norm power scales by the same complex power of the scalar's norm. -/
+theorem normCpow_smul {𝕜 : Type*} [NormedField 𝕜] [NormedSpace 𝕜 E]
+    (z : ℂ) (c : 𝕜) (x : E) :
+    normCpow z (c • x) = (‖c‖ : ℂ) ^ z * normCpow z x := by
+  simp only [normCpow_def, norm_smul, ofReal_mul, ofReal_mul_cpow (norm_nonneg c)]
+
 /-- Complex powers of the norm are even. -/
 @[simp]
 theorem normCpow_neg_right (z : ℂ) (x : E) : normCpow z (-x) = normCpow z x := by
@@ -102,7 +118,10 @@ theorem hasFDerivAt_normCpow (z : ℂ) {x : E} (hx : x ≠ 0) :
   refine hg.congr_fderiv ?_
   ext v
   have hz : (z - 2) / 2 = z / 2 - 1 := by ring
-  simp [normCpow_eq_norm_sq_cpow, hz]
+  simp only [ofReal_pow, ContinuousLinearMap.comp_smul, smul_apply,
+    ContinuousLinearMap.comp_apply, coe_innerSL_apply, ofRealCLM_apply,
+    ContinuousLinearMap.coe_restrictScalars', ContinuousLinearMap.toSpanSingleton_apply,
+    smul_eq_mul, nsmul_eq_mul, Nat.cast_ofNat, normCpow_eq_norm_sq_cpow, hz]
   ring
 
 private theorem fderiv_normCpow_mul_prod_inner_apply {k : ℕ} (c z : ℂ)
@@ -119,12 +138,14 @@ private theorem fderiv_normCpow_mul_prod_inner_apply {k : ℕ} (c z : ℂ)
   simp only [Pi.mul_def] at hd
   rw [hd]
   have hw' (i : Fin k) : ⟪v i, w⟫ = 0 := by rw [real_inner_comm]; exact hw i
-  simp [ContinuousLinearMap.comp_apply, innerSL_apply_apply, hw']
+  simp only [add_apply, smul_apply, sum_apply, ContinuousLinearMap.comp_apply,
+    innerSL_apply_apply, hw', ofRealCLM_apply, ofReal_zero, smul_eq_mul, mul_zero,
+    Finset.sum_const_zero, zero_add]
   ring
 
 /-- In pairwise orthogonal directions, the iterated derivative of a complex norm power
 has just the radial term. The directions need not be unit vectors or nonzero. -/
-theorem iteratedFDeriv_normCpow_orthogonal (z : ℂ) {k : ℕ} (v : Fin k → E)
+theorem iteratedFDeriv_normCpow_apply_orthogonal (z : ℂ) {k : ℕ} (v : Fin k → E)
     (hv : Pairwise fun i j ↦ ⟪v i, v j⟫ = 0) {x : E} (hx : x ≠ 0) :
     iteratedFDeriv ℝ k (normCpow z : E → ℂ) x v =
       (∏ j : Fin k, (z - 2 * (j : ℕ))) * normCpow (z - 2 * k) x *
@@ -153,17 +174,15 @@ theorem iteratedFDeriv_normCpow_orthogonal (z : ℂ) {k : ℕ} (v : Fin k → E)
 
 /-- A mixed derivative in orthogonal directions satisfies the homogeneous symbol bound.
 The coefficient retains its exact dependence on the exponent and derivative order. -/
-theorem norm_iteratedFDeriv_normCpow_orthogonal_le (z : ℂ) {k : ℕ} (v : Fin k → E)
+theorem norm_iteratedFDeriv_normCpow_apply_orthogonal_le (z : ℂ) {k : ℕ} (v : Fin k → E)
     (hv : Pairwise fun i j ↦ ⟪v i, v j⟫ = 0) {x : E} (hx : x ≠ 0) :
     ‖iteratedFDeriv ℝ k (normCpow z : E → ℂ) x v‖ ≤
       (∏ j : Fin k, ‖z - 2 * (j : ℕ)‖) * ‖x‖ ^ (z.re - k) * ∏ j, ‖v j‖ := by
   have hr : 0 < ‖x‖ := norm_pos_iff.mpr hx
-  rw [iteratedFDeriv_normCpow_orthogonal z v hv hx, norm_mul, norm_mul,
+  rw [iteratedFDeriv_normCpow_apply_orthogonal z v hv hx, norm_mul, norm_mul,
     norm_prod, norm_prod, norm_normCpow _ hx]
   simp only [sub_re, mul_re, natCast_re, natCast_im, mul_zero,
-    sub_zero, Complex.norm_real]
-  have htwo : (2 : ℂ).re = (2 : ℝ) := Complex.ofReal_re 2
-  rw [htwo]
+    sub_zero, Complex.norm_real, Complex.re_ofNat]
   have hp : (∏ j, ‖⟪x, v j⟫‖) ≤ ‖x‖ ^ k * ∏ j, ‖v j‖ := by
     calc
       _ ≤ ∏ j, (‖x‖ * ‖v j‖) := Finset.prod_le_prod₀
@@ -184,16 +203,24 @@ theorem norm_iteratedFDeriv_normCpow_orthogonal_le (z : ℂ) {k : ℕ} (v : Fin 
 
 /-- Orthogonal mixed derivatives of a homogeneous imaginary power have a scale invariant
 bound, including derivative order zero and zero directions. -/
-theorem norm_pow_mul_norm_iteratedFDeriv_normCpow_mul_I_le (s : ℝ) {k : ℕ}
+theorem norm_pow_mul_norm_iteratedFDeriv_normCpow_mul_I_apply_le (s : ℝ) {k : ℕ}
     (v : Fin k → E) (hv : Pairwise fun i j ↦ ⟪v i, v j⟫ = 0)
     {x : E} (hx : x ≠ 0) :
     ‖x‖ ^ k * ‖iteratedFDeriv ℝ k (normCpow (s * I) : E → ℂ) x v‖ ≤
       (∏ j : Fin k, ‖(s : ℂ) * I - 2 * (j : ℕ)‖) * ∏ j, ‖v j‖ := by
   have hr : 0 < ‖x‖ := norm_pos_iff.mpr hx
   have h := mul_le_mul_of_nonneg_left
-    (norm_iteratedFDeriv_normCpow_orthogonal_le (s * I) v hv hx) (pow_nonneg hr.le k)
-  simpa [Real.rpow_neg, Real.rpow_natCast, mul_assoc, mul_left_comm,
-    mul_comm, pow_ne_zero k hr.ne'] using h
+    (norm_iteratedFDeriv_normCpow_apply_orthogonal_le (s * I) v hv hx) (pow_nonneg hr.le k)
+  have he : ‖x‖ ^ k * ‖x‖ ^ ((s * I).re - k) = 1 := by
+    simp only [mul_re, ofReal_re, I_re, mul_zero, ofReal_im, I_im, mul_one,
+      sub_self, zero_sub]
+    rw [Real.rpow_neg hr.le, Real.rpow_natCast, mul_inv_cancel₀ (pow_ne_zero k hr.ne')]
+  calc
+    _ ≤ ‖x‖ ^ k * ((∏ j : Fin k, ‖(s : ℂ) * I - 2 * (j : ℕ)‖) *
+        ‖x‖ ^ ((s * I).re - k) * ∏ j, ‖v j‖) := h
+    _ = (∏ j : Fin k, ‖(s : ℂ) * I - 2 * (j : ℕ)‖) *
+        (‖x‖ ^ k * ‖x‖ ^ ((s * I).re - k)) * ∏ j, ‖v j‖ := by ring
+    _ = _ := by rw [he, mul_one]
 
 private theorem prod_norm_imaginary_coefficient_le (s : ℝ) (k : ℕ) :
     (∏ j : Fin k, ‖(s : ℂ) * I - 2 * (j : ℕ)‖) ≤ (|s| + k - 1) ^ k := by
@@ -225,19 +252,42 @@ private theorem prod_norm_imaginary_coefficient_le (s : ℝ) (k : ℕ) :
 /-- A polynomial bound for each orthogonal mixed derivative of a homogeneous imaginary
 power. Summing this bound over coordinate subsets gives the dimension-dependent Mihlin
 constant. -/
-theorem norm_pow_mul_norm_iteratedFDeriv_normCpow_mul_I_le_pow (s : ℝ) {k : ℕ}
+theorem norm_pow_mul_norm_iteratedFDeriv_normCpow_mul_I_apply_le_pow (s : ℝ) {k : ℕ}
     (v : Fin k → E) (hv : Pairwise fun i j ↦ ⟪v i, v j⟫ = 0)
     {x : E} (hx : x ≠ 0) :
     ‖x‖ ^ k * ‖iteratedFDeriv ℝ k (normCpow (s * I) : E → ℂ) x v‖ ≤
       (|s| + k - 1) ^ k * ∏ j, ‖v j‖ :=
-  (norm_pow_mul_norm_iteratedFDeriv_normCpow_mul_I_le s v hv hx).trans
+  (norm_pow_mul_norm_iteratedFDeriv_normCpow_mul_I_apply_le s v hv hx).trans
     (mul_le_mul_of_nonneg_right (prod_norm_imaginary_coefficient_le s k) (by positivity))
+
+/-- The homogeneous mixed-derivative bound for any injective enumeration of coordinates
+in a finite orthonormal family. -/
+theorem norm_pow_mul_norm_iteratedFDeriv_normCpow_mul_I_apply_comp_le
+    {ι : Type*} [Fintype ι] (s : ℝ) (e : ι → E) (he : Orthonormal ℝ e)
+    {k : ℕ} (f : Fin k → ι) (hf : Function.Injective f) {x : E} (hx : x ≠ 0) :
+    ‖x‖ ^ k * ‖iteratedFDeriv ℝ k (normCpow (s * I) : E → ℂ) x (e ∘ f)‖ ≤
+      (|s| + Fintype.card ι - 1) ^ k := by
+  have hv : Pairwise fun i j : Fin k ↦ ⟪e (f i), e (f j)⟫ = 0 :=
+    fun i j hij ↦ he.inner_eq_zero (fun h ↦ hij (hf h))
+  have h := norm_pow_mul_norm_iteratedFDeriv_normCpow_mul_I_apply_le_pow s
+    (e ∘ f) hv hx
+  simp only [Function.comp_apply, he.norm_eq_one, Finset.prod_const_one, mul_one] at h
+  refine h.trans ?_
+  by_cases hk : k = 0
+  · simp [hk]
+  apply pow_le_pow_left₀
+  · have hpos : (1 : ℝ) ≤ k := by exact_mod_cast Nat.one_le_iff_ne_zero.mpr hk
+    linarith [abs_nonneg s]
+  · have hcard : (k : ℝ) ≤ Fintype.card ι := by
+      exact_mod_cast (Fintype.card_fin k ▸ Fintype.card_le_of_injective f hf)
+    linarith
 
 /-- The sum of the homogeneous mixed-derivative bounds over a finite orthonormal family
 is at most `(|s| + d)^d`, where `d` is the size of that family. Each subset is enumerated
-by `Finset.equivFin`; the formula for orthogonal derivatives makes the value independent
-of this enumeration. The empty subset contributes the modulus of the symbol itself. -/
-theorem sum_norm_pow_mul_norm_iteratedFDeriv_normCpow_mul_I_le {ι : Type*} [Fintype ι]
+by `Finset.equivFin`; each summand is bounded for any injective coordinate enumeration.
+The empty subset contributes the modulus of the symbol itself. -/
+theorem sum_norm_pow_mul_norm_iteratedFDeriv_normCpow_mul_I_apply_le
+    {ι : Type*} [Fintype ι]
     (s : ℝ) (e : ι → E) (he : Orthonormal ℝ e) {x : E} (hx : x ≠ 0) :
     ∑ A : Finset ι, ‖x‖ ^ A.card *
       ‖iteratedFDeriv ℝ A.card (normCpow (s * I) : E → ℂ) x
@@ -247,23 +297,10 @@ theorem sum_norm_pow_mul_norm_iteratedFDeriv_normCpow_mul_I_le {ι : Type*} [Fin
   have hb (A : Finset ι) : ‖x‖ ^ A.card *
       ‖iteratedFDeriv ℝ A.card (normCpow (s * I) : E → ℂ) x
         (fun j ↦ e (A.equivFin.symm j))‖ ≤
-      (|s| + Fintype.card ι - 1) ^ A.card := by
-    have hf : Function.Injective (fun j : Fin A.card ↦ (A.equivFin.symm j : ι)) :=
-      Subtype.val_injective.comp A.equivFin.symm.injective
-    have hv : Pairwise fun i j : Fin A.card ↦
-        ⟪e (A.equivFin.symm i), e (A.equivFin.symm j)⟫ = 0 :=
-      fun i j hij ↦ he.inner_eq_zero (fun h ↦ hij (hf h))
-    have h := norm_pow_mul_norm_iteratedFDeriv_normCpow_mul_I_le_pow s
-      (fun j ↦ e (A.equivFin.symm j)) hv hx
-    simp only [he.norm_eq_one, Finset.prod_const_one, mul_one] at h
-    refine h.trans ?_
-    by_cases hA : A.card = 0
-    · simp [hA]
-    apply pow_le_pow_left₀
-    · have hpos : (1 : ℝ) ≤ A.card := by exact_mod_cast Nat.one_le_iff_ne_zero.mpr hA
-      linarith [abs_nonneg s]
-    · have hcard : (A.card : ℝ) ≤ Fintype.card ι := Nat.cast_le.mpr A.card_le_univ
-      linarith
+      (|s| + Fintype.card ι - 1) ^ A.card :=
+    norm_pow_mul_norm_iteratedFDeriv_normCpow_mul_I_apply_comp_le s e he
+      (fun j ↦ (A.equivFin.symm j : ι))
+      (Subtype.val_injective.comp A.equivFin.symm.injective) hx
   calc
     _ ≤ ∑ A : Finset ι, (|s| + Fintype.card ι - 1) ^ A.card :=
       Finset.sum_le_sum fun A _ ↦ hb A
@@ -272,16 +309,29 @@ theorem sum_norm_pow_mul_norm_iteratedFDeriv_normCpow_mul_I_le {ι : Type*} [Fin
         (Finset.univ : Finset ι)
     _ = _ := by ring
 
+/-- Euler's homogeneity identity for a complex norm power on the real line. -/
+theorem mul_deriv_normCpow (z : ℂ) {x : ℝ} (hx : x ≠ 0) :
+    (x : ℂ) * deriv (normCpow z : ℝ → ℂ) x = z * normCpow z x := by
+  have hd : HasDerivAt (normCpow z : ℝ → ℂ)
+      (normCpow (z - 2) x * z * x) x := by
+    simpa only [mul_assoc, smul_apply, ContinuousLinearMap.comp_apply, coe_innerSL_apply,
+      RCLike.inner_apply, conj_trivial, one_mul, ofRealCLM_apply, smul_eq_mul] using
+      (hasFDerivAt_normCpow z hx).hasDerivAt
+  have hp : normCpow (z - 2) x * (x : ℂ) ^ 2 = normCpow z x := by
+    have hb : (‖x‖ : ℂ) ≠ 0 := ofReal_ne_zero.mpr (norm_ne_zero_iff.mpr hx)
+    rw [normCpow_def, normCpow_def, ← ofReal_pow, ← sq_abs x,
+      ← Real.norm_eq_abs, ofReal_pow, ← cpow_natCast, ← cpow_add _ _ hb, Nat.cast_ofNat,
+      sub_add_cancel]
+  rw [hd.deriv]
+  calc
+    _ = z * (normCpow (z - 2) x * (x : ℂ) ^ 2) := by ring
+    _ = _ := by rw [hp]
+
 /-- On the line, the homogeneous imaginary power has the exact Mihlin derivative size
 `|x m'(x)| = |s|` at every nonzero frequency. -/
 theorem norm_mul_deriv_normCpow_mul_I (s : ℝ) {x : ℝ} (hx : x ≠ 0) :
     ‖(x : ℂ) * deriv (normCpow (s * I) : ℝ → ℂ) x‖ = |s| := by
-  have hd : HasDerivAt (normCpow (s * I) : ℝ → ℂ)
-      (normCpow (s * I - 2) x * (s * I) * x) x := by
-    simpa [mul_assoc] using (hasFDerivAt_normCpow (s * I) hx).hasDerivAt
-  rw [hd.deriv, norm_mul, norm_mul, norm_mul, norm_normCpow _ hx]
-  suffices |s| * (|x| * (|x| * (x ^ 2)⁻¹)) = |s| by
-    simpa [mul_comm, mul_left_comm] using this
-  rw [← mul_assoc |x|, ← pow_two, sq_abs, mul_inv_cancel₀ (pow_ne_zero 2 hx), mul_one]
+  rw [mul_deriv_normCpow _ hx, norm_mul, norm_normCpow _ hx]
+  simp
 
 end TauCeti
