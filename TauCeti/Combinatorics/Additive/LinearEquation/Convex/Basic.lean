@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
-import TauCeti.Analysis.SpecialFunctions.Log.MulExpNegSqrtLog
+import TauCeti.Analysis.SpecialFunctions.Log.MulExpLtOne
 import TauCeti.Combinatorics.Additive.AP.Three.Behrend
 import TauCeti.Combinatorics.Additive.LinearEquation.Convex.Bound
 
