@@ -15,7 +15,7 @@ public import TauCeti.Algebra.Category.FrobeniusModuleCat.GaloisDescent.Basic
 
 This file establishes the compatibility of finite Galois descent for difference modules
 (`TauCeti.FrobeniusModuleCat.GaloisDescentData`) with the symmetric monoidal structure,
-exact sequences, and root-change twists:
+exact sequences, and twists of the Frobenius operator by central Galois elements:
 
 * **Monoidal compatibility**: `unit` and `tensorObj` equip the unit module and tensor products
   with descent data, and over a finite Galois field extension `descendUnitIso` and
@@ -26,6 +26,16 @@ exact sequences, and root-change twists:
   only if the original sequence is short exact.
 * **Twists**: twisting a difference module by a central group element `g₀` (`Φ ↦ D_{g₀} ∘ Φ`)
   yields an isomorphic descended module (`descendTwistIso`).
+
+## References
+
+The finite descent and ramification setting for the twist comparison is discussed in
+
+* M. van der Put and M. Reversat, *Galois theory of q-difference equations*, Proposition 1.9.
+* J.-P. Ramis, J. Sauloy, and C. Zhang, *Local analytic classification of q-difference equations*,
+  Theorem 2.2.1(iv).
+* J. Sauloy, *Classification analytique locale des équations aux q-différences de pentes
+  arbitraires*, §§1.4 and 2.3.2.
 -/
 
 public noncomputable section
@@ -36,51 +46,6 @@ open scoped ChangeOfRings TensorProduct
 universe u
 
 namespace TauCeti.FrobeniusModuleCat.GaloisDescentData
-
-section Semilinear
-
-variable {K L : Type u} [CommRing K] [CommRing L] [Algebra K L]
-  {G : Type*} [Group G] [MulSemiringAction G L] {τ : L ≃+* L}
-  {M : FrobeniusModuleCat (τ : L →+* L)} (D : GaloisDescentData G K M)
-
-/-- The `g`-semilinear automorphism of `M` induced by Galois descent data. -/
-@[expose]
-def semilinearMap (g : G) :
-    M.carrier →ₛₗ[MulSemiringAction.toRingHom G L g] M.carrier where
-  toFun v := D.representation g v
-  map_add' v w := (D.representation g).map_add v w
-  map_smul' a v := D.map_smul g a v
-
-/-- The semilinear action agrees with `D.representation` on elements. -/
-@[simp]
-theorem semilinearMap_apply (g : G) (v : M.carrier) :
-    D.semilinearMap g v = D.representation g v :=
-  (rfl)
-
-/-- The identity element acts as the identity semilinear map. -/
-theorem semilinearMap_one (v : M.carrier) : D.semilinearMap 1 v = v := by
-  change D.representation 1 (v : ((ModuleCat.restrictScalars (algebraMap K L)).obj M.carrier)) = v
-  rw [map_one]
-  rfl
-
-/-- Semilinear maps compose according to multiplication in `G`. -/
-theorem semilinearMap_mul (g h : G) (v : M.carrier) :
-    D.semilinearMap (g * h) v = D.semilinearMap g (D.semilinearMap h v) := by
-  change D.representation (g * h)
-      (v : ((ModuleCat.restrictScalars (algebraMap K L)).obj M.carrier)) =
-    D.representation g (D.representation h v)
-  rw [map_mul]
-  rfl
-
-/-- Each semilinear action operator is bijective, with inverse given by `g⁻¹`. -/
-theorem semilinearMap_bijective (g : G) : Function.Bijective (D.semilinearMap g) :=
-  ⟨fun v w hvw ↦ by
-    have h' := congrArg (D.semilinearMap g⁻¹) hvw
-    rwa [← semilinearMap_mul, ← semilinearMap_mul, inv_mul_cancel, semilinearMap_one,
-      semilinearMap_one] at h',
-   fun v ↦ ⟨D.semilinearMap g⁻¹ v, by rw [← semilinearMap_mul, mul_inv_cancel, semilinearMap_one]⟩⟩
-
-end Semilinear
 
 section Monoidal
 
@@ -141,60 +106,62 @@ private def tensorRepMap (D : GaloisDescentData G K M) (E : GaloisDescentData G 
       (congrArg (· • D.tensorSemilinear E g (x : (M ⊗ N).carrier))
         ((MulSemiringAction.toRingHom_apply G L g _).trans (smul_algebraMap g c)))
 
+private theorem tensorRepMap_tmul (D : GaloisDescentData G K M)
+    (E : GaloisDescentData G K N) (g : G) (m : M.carrier) (n : N.carrier) :
+    D.tensorRepMap E g (m ⊗ₜ[L] n) = D.semilinearMap g m ⊗ₜ[L] E.semilinearMap g n :=
+  TensorProduct.map_tmul _ _ _ _
+
 /-- The tensor product of two Galois descent data on difference modules over `L`. -/
 def tensorObj (D : GaloisDescentData G K M) (E : GaloisDescentData G K N) :
     GaloisDescentData G K (M ⊗ N) where
   representation :=
     { toFun := D.tensorRepMap E
       map_one' := LinearMap.ext fun (x : M.carrier ⊗[L] N.carrier) ↦ by
+        -- The unit endomorphism over the base ring acts by the identity on the tensor carrier.
+        change D.tensorRepMap E 1 x = x
         induction x using TensorProduct.inductionOn with
         | tmul m n =>
-          exact (TensorProduct.map_tmul (D.semilinearMap 1) (E.semilinearMap 1) m n).trans
-            (congrArg₂ (· ⊗ₜ[L] ·) (D.semilinearMap_one m) (E.semilinearMap_one n))
-        | add x y hx hy => exact (map_add (D.tensorRepMap E 1) x y).trans (congrArg₂ (· + ·) hx hy)
-      map_mul' g h := LinearMap.ext fun (x : M.carrier ⊗[L] N.carrier) ↦ by
-        induction x using TensorProduct.inductionOn with
-        | tmul m n =>
-          exact (TensorProduct.map_tmul (D.semilinearMap (g * h)) (E.semilinearMap (g * h))
-              m n).trans <|
-            (congrArg₂ (· ⊗ₜ[L] ·) (D.semilinearMap_mul g h m)
-              (E.semilinearMap_mul g h n)).trans
-              ((TensorProduct.map_tmul (D.semilinearMap g) (E.semilinearMap g) _ _).symm.trans
-                (congrArg (D.tensorRepMap E g)
-                  (TensorProduct.map_tmul (D.semilinearMap h) (E.semilinearMap h) m n).symm))
+          simp only [tensorRepMap_tmul, semilinearMap_one]
+          rfl
         | add x y hx hy =>
-          exact (map_add (D.tensorRepMap E (g * h)) x y).trans
-            ((congrArg₂ (· + ·) hx hy).trans (map_add (D.tensorRepMap E g * D.tensorRepMap E h)
-              x y).symm) }
+          erw [map_add (D.tensorRepMap E 1)]
+          exact congrArg₂ (· + ·) hx hy
+      map_mul' g h := LinearMap.ext fun (x : M.carrier ⊗[L] N.carrier) ↦ by
+        -- Multiplication of endomorphisms over the base ring is composition on this carrier.
+        change D.tensorRepMap E (g * h) x = D.tensorRepMap E g (D.tensorRepMap E h x)
+        induction x using TensorProduct.inductionOn with
+        | tmul m n =>
+          simp only [tensorRepMap_tmul, semilinearMap_mul]
+          rfl
+        | add x y hx hy =>
+          erw [map_add (D.tensorRepMap E (g * h)), map_add (D.tensorRepMap E h),
+            map_add (D.tensorRepMap E g)]
+          exact congrArg₂ (· + ·) hx hy }
   map_smul g a v := (D.tensorSemilinear E g).map_smulₛₗ a v
   commute_frobenius g (v : M.carrier ⊗[L] N.carrier) := by
+    -- The representation field is the tensor action viewed as a linear map over the base ring.
+    change D.tensorRepMap E g ((M ⊗ N).frobenius v) =
+      (M ⊗ N).frobenius (D.tensorRepMap E g v)
     induction v using TensorProduct.inductionOn with
     | tmul m n =>
-      refine (congrArg (D.tensorSemilinear E g) (tensor_frobenius_tmul M N m n)).trans ?_
-      refine (TensorProduct.map_tmul (D.semilinearMap g) (E.semilinearMap g) _ _).trans ?_
-      refine (congrArg₂ (fun (a : M.carrier) (b : N.carrier) ↦ a ⊗ₜ[L] b)
-        (D.commute_frobenius g m) (E.commute_frobenius g n)).trans ?_
-      exact (tensor_frobenius_tmul M N _ _).symm.trans
-        (congrArg (M ⊗ N).frobenius
-          (TensorProduct.map_tmul (D.semilinearMap g) (E.semilinearMap g) m n).symm)
+      simp only [tensor_frobenius_tmul, tensorRepMap_tmul, semilinearMap_apply]
+      erw [tensor_frobenius_tmul M N (D.representation g m) (E.representation g n),
+        D.commute_frobenius g m, E.commute_frobenius g n]
     | add x y hx hy =>
-      let f := D.tensorRepMap E g
-      let x' : (M ⊗ N).carrier := x
-      let y' : (M ⊗ N).carrier := y
-      change f ((M ⊗ N).frobenius x') = (M ⊗ N).frobenius (f x') at hx
-      change f ((M ⊗ N).frobenius y') = (M ⊗ N).frobenius (f y') at hy
-      change f ((M ⊗ N).frobenius (x' + y')) = (M ⊗ N).frobenius (f (x' + y'))
-      exact (congrArg f (map_add _ x' y')).trans <| (map_add f _ _).trans <|
-        (congrArg₂ (· + ·) hx hy).trans <| (map_add (M ⊗ N).frobenius (f x') (f y')).symm.trans
-          (congrArg (M ⊗ N).frobenius (map_add f x' y').symm)
+      erw [map_add (M ⊗ N).frobenius, map_add (D.tensorRepMap E g),
+        map_add (D.tensorRepMap E g), map_add (M ⊗ N).frobenius]
+      exact congrArg₂ (· + ·) hx hy
 
 /-- On pure tensors, the tensor descent action acts factorwise. -/
 @[simp]
 theorem tensorObj_representation_tmul (D : GaloisDescentData G K M)
     (E : GaloisDescentData G K N) (g : G) (m : M.carrier) (n : N.carrier) :
     (D.tensorObj E).representation g (m ⊗ₜ[L] n) =
-      (D.representation g m) ⊗ₜ[L] (E.representation g n) :=
-  (rfl)
+      (D.representation g m) ⊗ₜ[L] (E.representation g n) := by
+  -- The representation field is defined by this base-ring linear map.
+  change D.tensorRepMap E g (m ⊗ₜ[L] n) = _
+  erw [D.tensorRepMap_tmul E g m n, D.semilinearMap_apply g m, E.semilinearMap_apply g n]
+  rfl
 
 /-- The tensor product of two equivariant horizontal maps is equivariant. -/
 theorem IsEquivariant.tensorHom {D : GaloisDescentData G K M} {E : GaloisDescentData G K N}
@@ -206,18 +173,16 @@ theorem IsEquivariant.tensorHom {D : GaloisDescentData G K M} {E : GaloisDescent
   rw [tensorHom_hom_f]
   induction v using TensorProduct.inductionOn with
   | tmul m n =>
-    refine (congrArg ((D'.tensorObj E').representation γ)
-      (ModuleCat.MonoidalCategory.tensorHom_tmul f.hom.f g.hom.f m n)).trans ?_
-    refine (tensorObj_representation_tmul D' E' γ (f.hom.f m) (g.hom.f n)).trans ?_
-    refine (congrArg₂ (· ⊗ₜ[L] ·) (hf γ m) (hg γ n)).trans ?_
-    exact (ModuleCat.MonoidalCategory.tensorHom_tmul f.hom.f g.hom.f _ _).symm
+    erw [ModuleCat.MonoidalCategory.tensorHom_tmul f.hom.f g.hom.f m n,
+      D'.tensorObj_representation_tmul E' γ (f.hom.f m) (g.hom.f n),
+      D.tensorObj_representation_tmul E γ m n,
+      ModuleCat.MonoidalCategory.tensorHom_tmul f.hom.f g.hom.f
+        (D.representation γ m) (E.representation γ n)]
+    exact congrArg₂ (· ⊗ₜ[L] ·) (hf γ m) (hg γ n)
   | add x y hx hy =>
-    refine (congrArg ((D'.tensorObj E').representation γ)
-      (map_add (f.hom.f ⊗ₘ g.hom.f).hom x y)).trans ?_
-    refine (map_add ((D'.tensorObj E').representation γ) _ _).trans ?_
-    exact (congrArg₂ (· + ·) hx hy).trans
-      ((map_add (f.hom.f ⊗ₘ g.hom.f).hom _ _).symm.trans
-        (congrArg (f.hom.f ⊗ₘ g.hom.f).hom (map_add ((D.tensorObj E).representation γ) x y).symm))
+    erw [map_add (f.hom.f ⊗ₘ g.hom.f).hom, map_add ((D'.tensorObj E').representation γ),
+      map_add ((D.tensorObj E).representation γ), map_add (f.hom.f ⊗ₘ g.hom.f).hom]
+    exact congrArg₂ (· + ·) hx hy
 
 end CommRing
 
@@ -297,15 +262,9 @@ theorem extendScalars_map_descendUnitIso_comp_descendIso
   apply ModuleCat.hom_ext
   refine LinearMap.ext_ring (R := L) ?_
   simp only [comp_hom_f, id_hom_f, extendScalarsεIso_hom_hom_f, extendScalars_map_hom_f]
-  refine (ModuleCat.comp_apply _ _ _).trans <| (ModuleCat.comp_apply _ _ _).trans ?_
-  refine (congrArg (((unit G K τ hτ).descendIso h).hom.hom.f ∘
-    ((ModuleCat.extendScalars (algebraMap K L)).map (descendUnitIso G h hτ).hom.hom.f))
-      (ModuleCat.extendScalars_ε_apply (algebraMap K L) (1 : L))).trans ?_
-  refine (congrArg ((unit G K τ hτ).descendIso h).hom.hom.f
-    (ModuleCat.ExtendScalars.map_tmul (algebraMap K L)
-      (descendUnitIso G h hτ).hom.hom.f (1 : L) (1 : K))).trans ?_
-  refine ((unit G K τ hτ).descendIso_hom_tmul h (1 : L) _).trans ?_
-  rw [descendUnitIso_hom_apply_val, map_one]
+  erw [ModuleCat.comp_apply, ModuleCat.comp_apply, ModuleCat.extendScalars_ε_apply,
+    ModuleCat.ExtendScalars.map_tmul, descendIso_hom_tmul,
+    descendUnitIso_hom_apply_val, map_one]
   exact one_smul L (1 : L)
 
 end Unit
@@ -324,10 +283,10 @@ private def descendTensorBilin :
       ((D.tensorObj E).descend h).carrier where
   toFun v :=
     { toFun w := ⟨(v.val : M.carrier) ⊗ₜ[L] (w.val : N.carrier), fun g ↦ by
-        change (D.representation g v.val) ⊗ₜ[L] (E.representation g w.val) = v.val ⊗ₜ[L] w.val
-        exact congrArg₂ (· ⊗ₜ[L] ·)
-          ((D.representation.mem_invariants _).mp v.property g)
-          ((E.representation.mem_invariants _).mp w.property g)⟩
+        erw [D.tensorObj_representation_tmul E g v.val w.val,
+          (D.representation.mem_invariants _).mp v.property g,
+          (E.representation.mem_invariants _).mp w.property g]
+        rfl⟩
       map_add' w₁ w₂ := Subtype.ext (TensorProduct.tmul_add _ _ _)
       map_smul' c w := Subtype.ext (TensorProduct.tmul_smul (algebraMap K L c) _ _) }
   map_add' v₁ v₂ := LinearMap.ext fun w ↦ Subtype.ext (TensorProduct.add_tmul _ _ _)
@@ -341,33 +300,24 @@ private def descendTensorCarrierHom :
 private def descendTensorHom :
     (D.descend h) ⊗ (E.descend h) ⟶ (D.tensorObj E).descend h :=
   homMkOfFrobenius (D.descendTensorCarrierHom h E) fun x ↦ by
-    change TensorProduct.lift (D.descendTensorBilin h E)
-        ((D.descend h ⊗ E.descend h).frobenius x) =
-      ((D.tensorObj E).descend h).frobenius (TensorProduct.lift (D.descendTensorBilin h E) x)
+    let φ := TensorProduct.lift (D.descendTensorBilin h E)
+    -- The carrier map is the linear lift of the bilinear pairing on invariant vectors.
+    change φ ((D.descend h ⊗ E.descend h).frobenius x) =
+      ((D.tensorObj E).descend h).frobenius (φ x)
     induction x using TensorProduct.inductionOn with
     | tmul v w =>
       apply Subtype.ext
-      rw [tensor_frobenius_tmul (D.descend h) (E.descend h) v w, TensorProduct.lift.tmul]
+      erw [tensor_frobenius_tmul (D.descend h) (E.descend h) v w,
+        TensorProduct.lift.tmul, TensorProduct.lift.tmul, descend_frobenius_val]
+      -- Evaluation of the pairing forgets the invariance proof in each component.
       change ((D.descend h).frobenius v).val ⊗ₜ[L] ((E.descend h).frobenius w).val =
-        (((D.tensorObj E).descend h).frobenius ⟨v.val ⊗ₜ[L] w.val, _⟩).val
-      refine (congrArg₂ (· ⊗ₜ[L] ·)
-        (D.descend_frobenius_val h v) (E.descend_frobenius_val h w)).trans ?_
-      refine (tensor_frobenius_tmul M N v.val w.val).symm.trans ?_
-      exact ((D.tensorObj E).descend_frobenius_val h ⟨v.val ⊗ₜ[L] w.val, _⟩).symm
+        (M ⊗ N).frobenius (v.val ⊗ₜ[L] w.val)
+      erw [descend_frobenius_val, descend_frobenius_val, tensor_frobenius_tmul]
+      rfl
     | add x y hx hy =>
-      let φ := TensorProduct.lift (D.descendTensorBilin h E)
-      let x' : ((D.descend h) ⊗ (E.descend h)).carrier := x
-      let y' : ((D.descend h) ⊗ (E.descend h)).carrier := y
-      change φ ((D.descend h ⊗ E.descend h).frobenius x') =
-        ((D.tensorObj E).descend h).frobenius (φ x') at hx
-      change φ ((D.descend h ⊗ E.descend h).frobenius y') =
-        ((D.tensorObj E).descend h).frobenius (φ y') at hy
-      change φ ((D.descend h ⊗ E.descend h).frobenius (x' + y')) =
-        ((D.tensorObj E).descend h).frobenius (φ (x' + y'))
-      exact (congrArg φ (map_add _ x' y')).trans <| (map_add φ _ _).trans <|
-        (congrArg₂ (· + ·) hx hy).trans <|
-          (map_add ((D.tensorObj E).descend h).frobenius _ _).symm.trans
-            (congrArg ((D.tensorObj E).descend h).frobenius (map_add φ x' y').symm)
+      erw [map_add (D.descend h ⊗ E.descend h).frobenius, map_add φ, map_add φ,
+        map_add ((D.tensorObj E).descend h).frobenius]
+      rw [hx, hy]
 
 omit [Finite G] in
 private theorem descendTensorHom_tmul_val (v : (D.descend h).carrier)
@@ -388,26 +338,10 @@ private theorem extendScalars_map_descendTensorHom_tmul
       ((D.descendIso h).hom.hom.f ⊗ₘ (E.descendIso h).hom.hom.f)
         ((a ⊗ₜ[K, algebraMap K L] v) ⊗ₜ[L] (b ⊗ₜ[K, algebraMap K L] w)) := by
   simp only [comp_hom_f, extendScalarsμIso_hom_hom_f, extendScalars_map_hom_f]
-  refine (ModuleCat.comp_apply _ _ _).trans <| (ModuleCat.comp_apply _ _ _).trans ?_
-  refine (congrArg (((D.tensorObj E).descendIso h).hom.hom.f ∘
-    ((ModuleCat.extendScalars (algebraMap K L)).map (D.descendTensorHom h E).hom.f))
-      (ModuleCat.extendScalars_μ_tmul (algebraMap K L) (D.descend h).carrier
-        (E.descend h).carrier a b v w)).trans ?_
-  refine (congrArg ((D.tensorObj E).descendIso h).hom.hom.f
-    (ModuleCat.ExtendScalars.map_tmul (algebraMap K L)
-      (D.descendTensorHom h E).hom.f (a * b) (v ⊗ₜ[K] w))).trans ?_
-  refine ((D.tensorObj E).descendIso_hom_tmul h (a * b) _).trans ?_
-  refine (congrArg ((a * b) • ·) (D.descendTensorHom_tmul_val h E v w)).trans ?_
-  refine Eq.trans ?_ (ModuleCat.MonoidalCategory.tensorHom_tmul (D.descendIso h).hom.hom.f
-    (E.descendIso h).hom.hom.f (a ⊗ₜ[K, algebraMap K L] v) (b ⊗ₜ[K, algebraMap K L] w)).symm
-  rw [D.descendIso_hom_tmul h a v, E.descendIso_hom_tmul h b w]
-  let v0 : M.carrier := v.val
-  let w0 : N.carrier := w.val
-  change (a * b) • (v0 ⊗ₜ[L] w0) = (a • v0) ⊗ₜ[L] (b • w0)
-  calc (a * b) • (v0 ⊗ₜ[L] w0)
-      = a • (b • (v0 ⊗ₜ[L] w0)) := mul_smul a b (v0 ⊗ₜ[L] w0)
-    _ = a • (v0 ⊗ₜ[L] (b • w0)) := congrArg (a • ·) (TensorProduct.tmul_smul b v0 w0).symm
-    _ = (a • v0) ⊗ₜ[L] (b • w0) := (TensorProduct.smul_tmul' a v0 (b • w0)).symm
+  erw [ModuleCat.comp_apply, ModuleCat.comp_apply, ModuleCat.extendScalars_μ_tmul,
+    ModuleCat.ExtendScalars.map_tmul, descendIso_hom_tmul, descendTensorHom_tmul_val,
+    ModuleCat.MonoidalCategory.tensorHom_tmul, descendIso_hom_tmul, descendIso_hom_tmul]
+  exact (TensorProduct.smul_tmul_smul a b (v.val : M.carrier) (w.val : N.carrier)).symm
 
 private theorem extendScalars_map_descendTensorHom_comp_descendIso :
     (extendScalarsμIso (algebraMap K L) h (D.descend h) (E.descend h)).hom ≫
@@ -416,15 +350,6 @@ private theorem extendScalars_map_descendTensorHom_comp_descendIso :
       (D.descendIso h).hom ⊗ₘ (E.descendIso h).hom := by
   apply hom_ext
   rw [tensorHom_hom_f]
-  let lhs : ((extendScalars (algebraMap K L) h).obj (D.descend h)).carrier ⊗
-      ((extendScalars (algebraMap K L) h).obj (E.descend h)).carrier ⟶ (M ⊗ N).carrier :=
-    ((extendScalarsμIso (algebraMap K L) h (D.descend h) (E.descend h)).hom ≫
-      (extendScalars (algebraMap K L) h).map (D.descendTensorHom h E) ≫
-        ((D.tensorObj E).descendIso h).hom).hom.f
-  let rhs : ((extendScalars (algebraMap K L) h).obj (D.descend h)).carrier ⊗
-      ((extendScalars (algebraMap K L) h).obj (E.descend h)).carrier ⟶ (M ⊗ N).carrier :=
-    (D.descendIso h).hom.hom.f ⊗ₘ (E.descendIso h).hom.hom.f
-  change lhs = rhs
   apply ModuleCat.MonoidalCategory.tensor_ext
   intro x y
   induction x using TensorProduct.inductionOn with
@@ -432,18 +357,10 @@ private theorem extendScalars_map_descendTensorHom_comp_descendIso :
     induction y using TensorProduct.inductionOn with
     | tmul b w => exact D.extendScalars_map_descendTensorHom_tmul h E a b v w
     | add y₁ y₂ hy₁ hy₂ =>
-      let y₁' : ((extendScalars (algebraMap K L) h).obj (E.descend h)).carrier := y₁
-      let y₂' : ((extendScalars (algebraMap K L) h).obj (E.descend h)).carrier := y₂
-      let x₀ : ((extendScalars (algebraMap K L) h).obj (D.descend h)).carrier :=
-        (a : L) ⊗ₜ[K, algebraMap K L] v
-      change lhs (x₀ ⊗ₜ[L] (y₁' + y₂')) = rhs (x₀ ⊗ₜ[L] (y₁' + y₂'))
-      rw [TensorProduct.tmul_add, map_add, map_add]
+      erw [TensorProduct.tmul_add, LinearMap.map_add, LinearMap.map_add]
       exact congrArg₂ (· + ·) hy₁ hy₂
   | add x₁ x₂ hx₁ hx₂ =>
-    let x₁' : ((extendScalars (algebraMap K L) h).obj (D.descend h)).carrier := x₁
-    let x₂' : ((extendScalars (algebraMap K L) h).obj (D.descend h)).carrier := x₂
-    change lhs ((x₁' + x₂') ⊗ₜ[L] y) = rhs ((x₁' + x₂') ⊗ₜ[L] y)
-    rw [TensorProduct.add_tmul, map_add, map_add]
+    erw [TensorProduct.add_tmul, LinearMap.map_add, LinearMap.map_add]
     exact congrArg₂ (· + ·) hx₁ hx₂
 
 private instance isIso_descendTensorHom : IsIso (D.descendTensorHom h E) := by
@@ -458,7 +375,7 @@ private instance isIso_descendTensorHom : IsIso (D.descendTensorHom h E) := by
       (extendScalarsμIso (algebraMap K L) h (D.descend h) (E.descend h)).hom _
   have h2 : IsIso ((extendScalars (algebraMap K L) h).map (D.descendTensorHom h E)) :=
     IsIso.of_isIso_comp_right _ ((D.tensorObj E).descendIso h).hom
-  have := extendScalars_reflectsIsomorphisms_of_faithfullyFlat (algebraMap K L) h
+  have := reflectsIsomorphisms_extendScalars_of_faithfullyFlat (algebraMap K L) h
     (RingHom.faithfullyFlat_algebraMap_iff.mpr inferInstance)
   exact isIso_of_reflects_iso (D.descendTensorHom h E) (extendScalars (algebraMap K L) h)
 
@@ -497,16 +414,10 @@ theorem descendTensorIso_hom_naturality {D' : GaloisDescentData G K M'}
   intro v w
   apply Subtype.ext
   simp only [comp_hom_f, tensorHom_hom_f]
-  refine (congrArg (fun x ↦ ((D'.descendTensorIso h E').hom.hom.f x).val)
-    (ModuleCat.MonoidalCategory.tensorHom_tmul (D.descendMap h D' f hf).hom.f
-      (E.descendMap h E' g hg).hom.f v w)).trans ?_
-  rw [descendTensorIso_hom_tmul_val, descendMap_val, descendMap_val]
-  refine Eq.trans ?_ (congrArg Subtype.val
-    (ModuleCat.comp_apply (D.descendTensorIso h E).hom.hom.f
-      ((D.tensorObj E).descendMap h (D'.tensorObj E') (f ⊗ₘ g)
-        (IsEquivariant.tensorHom hf hg)).hom.f (v ⊗ₜ[K] w))).symm
-  rw [descendMap_val, descendTensorIso_hom_tmul_val, tensorHom_hom_f]
-  exact (ModuleCat.MonoidalCategory.tensorHom_tmul f.hom.f g.hom.f v.val w.val).symm
+  erw [ModuleCat.comp_apply, ModuleCat.comp_apply, ModuleCat.MonoidalCategory.tensorHom_tmul,
+    descendTensorIso_hom_tmul_val, descendMap_val, descendMap_val, descendMap_val,
+    descendTensorIso_hom_tmul_val, tensorHom_hom_f, ModuleCat.MonoidalCategory.tensorHom_tmul]
+  rfl
 
 end Tensor
 
@@ -523,54 +434,6 @@ variable {K L : Type u} [CommRing K] [CommRing L] [Algebra K L]
   {σ : K ≃+* K} (h : (algebraMap K L).comp (σ : K →+* K) = (τ : L →+* L).comp (algebraMap K L))
   {M N : FrobeniusModuleCat (τ : L →+* L)}
   (D : GaloisDescentData G K M) (E : GaloisDescentData G K N)
-
-/-- The zero horizontal map is equivariant for any Galois descent data. -/
-@[simp]
-theorem isEquivariant_zero : D.IsEquivariant E (0 : M ⟶ N) := by
-  rw [isEquivariant_iff]
-  intro g v
-  simp only [zero_hom_f]
-  exact (map_zero (E.representation g)).trans rfl
-
-/-- Descending the zero horizontal map yields the zero map. -/
-@[simp]
-theorem descendMap_zero : D.descendMap h E 0 (D.isEquivariant_zero E) = 0 := by
-  apply hom_ext
-  apply ModuleCat.hom_ext
-  ext v
-  apply Subtype.ext
-  rw [descendMap_val, zero_hom_f]
-  rfl
-
-/-- The inverse of an equivariant horizontal isomorphism is equivariant. -/
-theorem isEquivariant_inv {f : M ⟶ N} [IsIso f] (hf : D.IsEquivariant E f) :
-    E.IsEquivariant D (inv f) := by
-  rw [isEquivariant_iff] at hf ⊢
-  intro g v
-  have : IsIso f.hom.f := Functor.map_isIso (forget _) f
-  apply (ConcreteCategory.isIso_iff_bijective f.hom.f).mp inferInstance |>.injective
-  have hinv (y : N.carrier) : f.hom.f ((inv f).hom.f y) = y :=
-    congrArg (fun u : N ⟶ N ↦ u.hom.f y) (IsIso.inv_hom_id f)
-  exact (hf g ((inv f).hom.f v)).symm.trans
-    ((congrArg (E.representation g) (hinv v)).trans (hinv _).symm)
-
-/-- Descend an equivariant horizontal isomorphism to an isomorphism of the descended modules. -/
-def descendIsoOfEquiv (e : M ≅ N) (he : D.IsEquivariant E e.hom) :
-    D.descend h ≅ E.descend h where
-  hom := D.descendMap h E e.hom he
-  inv := E.descendMap h D e.inv (by
-    rw [← IsIso.inv_eq_of_hom_inv_id e.hom_inv_id]
-    exact D.isEquivariant_inv E he)
-  hom_inv_id := by
-    rw [descendMap_comp]
-    apply hom_ext; apply ModuleCat.hom_ext; ext v; apply Subtype.ext
-    rw [descendMap_val, id_hom_f]
-    exact congrArg (fun u : M ⟶ M ↦ u.hom.f v.val) e.hom_inv_id
-  inv_hom_id := by
-    rw [descendMap_comp]
-    apply hom_ext; apply ModuleCat.hom_ext; ext v; apply Subtype.ext
-    rw [descendMap_val, id_hom_f]
-    exact congrArg (fun u : N ⟶ N ↦ u.hom.f v.val) e.inv_hom_id
 
 /-- Descend a short complex of difference modules equipped with equivariant descent data. -/
 def descendShortComplex (S : ShortComplex (FrobeniusModuleCat (τ : L →+* L)))
@@ -591,6 +454,59 @@ def descendShortComplex (S : ShortComplex (FrobeniusModuleCat (τ : L →+* L)))
     apply Subtype.ext
     rw [descendMap_val, zero_hom_f]
     exact congrArg (fun u : S.X₁ ⟶ S.X₃ ↦ u.hom.f v.val) S.zero
+
+/-- The first object of a descended short complex is the descent of the original first object. -/
+@[simp]
+theorem descendShortComplex_X₁ (S : ShortComplex (FrobeniusModuleCat (τ : L →+* L)))
+    (D₁ : GaloisDescentData G K S.X₁) (D₂ : GaloisDescentData G K S.X₂)
+    (D₃ : GaloisDescentData G K S.X₃) (hf : D₁.IsEquivariant D₂ S.f)
+    (hg : D₂.IsEquivariant D₃ S.g) :
+    (descendShortComplex h S D₁ D₂ D₃ hf hg).X₁ = D₁.descend h :=
+  (rfl)
+
+/-- The middle object of a descended short complex is the descent of the original middle object. -/
+@[simp]
+theorem descendShortComplex_X₂ (S : ShortComplex (FrobeniusModuleCat (τ : L →+* L)))
+    (D₁ : GaloisDescentData G K S.X₁) (D₂ : GaloisDescentData G K S.X₂)
+    (D₃ : GaloisDescentData G K S.X₃) (hf : D₁.IsEquivariant D₂ S.f)
+    (hg : D₂.IsEquivariant D₃ S.g) :
+    (descendShortComplex h S D₁ D₂ D₃ hf hg).X₂ = D₂.descend h :=
+  (rfl)
+
+/-- The last object of a descended short complex is the descent of the original last object. -/
+@[simp]
+theorem descendShortComplex_X₃ (S : ShortComplex (FrobeniusModuleCat (τ : L →+* L)))
+    (D₁ : GaloisDescentData G K S.X₁) (D₂ : GaloisDescentData G K S.X₂)
+    (D₃ : GaloisDescentData G K S.X₃) (hf : D₁.IsEquivariant D₂ S.f)
+    (hg : D₂.IsEquivariant D₃ S.g) :
+    (descendShortComplex h S D₁ D₂ D₃ hf hg).X₃ = D₃.descend h :=
+  (rfl)
+
+/-- The first map of a descended short complex is the descent of the original first map. -/
+@[simp]
+theorem descendShortComplex_f (S : ShortComplex (FrobeniusModuleCat (τ : L →+* L)))
+    (D₁ : GaloisDescentData G K S.X₁) (D₂ : GaloisDescentData G K S.X₂)
+    (D₃ : GaloisDescentData G K S.X₃) (hf : D₁.IsEquivariant D₂ S.f)
+    (hg : D₂.IsEquivariant D₃ S.g) :
+    (descendShortComplex h S D₁ D₂ D₃ hf hg).f =
+      eqToHom (descendShortComplex_X₁ h S D₁ D₂ D₃ hf hg) ≫ D₁.descendMap h D₂ S.f hf ≫
+        eqToHom (descendShortComplex_X₂ h S D₁ D₂ D₃ hf hg).symm := by
+  -- The object projections agree definitionally with the descended objects in this module.
+  change D₁.descendMap h D₂ S.f hf = 𝟙 _ ≫ D₁.descendMap h D₂ S.f hf ≫ 𝟙 _
+  simp only [Category.comp_id, Category.id_comp]
+
+/-- The second map of a descended short complex is the descent of the original second map. -/
+@[simp]
+theorem descendShortComplex_g (S : ShortComplex (FrobeniusModuleCat (τ : L →+* L)))
+    (D₁ : GaloisDescentData G K S.X₁) (D₂ : GaloisDescentData G K S.X₂)
+    (D₃ : GaloisDescentData G K S.X₃) (hf : D₁.IsEquivariant D₂ S.f)
+    (hg : D₂.IsEquivariant D₃ S.g) :
+    (descendShortComplex h S D₁ D₂ D₃ hf hg).g =
+      eqToHom (descendShortComplex_X₂ h S D₁ D₂ D₃ hf hg) ≫ D₂.descendMap h D₃ S.g hg ≫
+        eqToHom (descendShortComplex_X₃ h S D₁ D₂ D₃ hf hg).symm := by
+  -- The object projections agree definitionally with the descended objects in this module.
+  change D₂.descendMap h D₃ S.g hg = 𝟙 _ ≫ D₂.descendMap h D₃ S.g hg ≫ 𝟙 _
+  simp only [Category.comp_id, Category.id_comp]
 
 end CommRing
 
@@ -646,7 +562,7 @@ theorem descendMap_isIso_iff (f : M ⟶ N) (hf : D.IsEquivariant E f) :
     have : IsIso (f ≫ (E.descendIso h).inv) :=
       IsIso.of_isIso_comp_left (D.descendIso h).hom (f ≫ (E.descendIso h).inv)
     exact IsIso.of_isIso_comp_right f (E.descendIso h).inv
-  have := extendScalars_reflectsIsomorphisms_of_faithfullyFlat (algebraMap K L) h
+  have := reflectsIsomorphisms_extendScalars_of_faithfullyFlat (algebraMap K L) h
     (RingHom.faithfullyFlat_algebraMap_iff.mpr inferInstance)
   exact ⟨fun _ ↦ hiff.mp inferInstance, fun hfiso ↦ by
     have : IsIso ((extendScalars (algebraMap K L) h).map (D.descendMap h E f hf)) :=
@@ -664,7 +580,7 @@ theorem descendMap_mono_iff (f : M ⟶ N) (hf : D.IsEquivariant E f) :
   have : PreservesFiniteLimits (ModuleCat.extendScalars.{u, u, u} (algebraMap K L)) :=
     ModuleCat.preservesFiniteLimits_extendScalars_algebraMap
   have : (extendScalars (algebraMap K L) h).Faithful :=
-    extendScalars_faithful_of_faithfullyFlat (algebraMap K L) h
+    faithful_extendScalars_of_faithfullyFlat (algebraMap K L) h
       (RingHom.faithfullyFlat_algebraMap_iff.mpr inferInstance)
   have hiff : Mono ((extendScalars (algebraMap K L) h).map (D.descendMap h E f hf)) ↔ Mono f := by
     rw [D.extendScalars_map_descendMap h E f hf]
@@ -683,7 +599,7 @@ epimorphism. -/
 theorem descendMap_epi_iff (f : M ⟶ N) (hf : D.IsEquivariant E f) :
     Epi (D.descendMap h E f hf) ↔ Epi f := by
   have : (extendScalars (algebraMap K L) h).Faithful :=
-    extendScalars_faithful_of_faithfullyFlat (algebraMap K L) h
+    faithful_extendScalars_of_faithfullyFlat (algebraMap K L) h
       (RingHom.faithfullyFlat_algebraMap_iff.mpr inferInstance)
   have hiff : Epi ((extendScalars (algebraMap K L) h).map (D.descendMap h E f hf)) ↔ Epi f := by
     rw [D.extendScalars_map_descendMap h E f hf]
@@ -714,13 +630,13 @@ semilinear operator is `D_{g₀} ∘ Φ_M`, which is semilinear over `a ↦ g₀
 def twistModule (g₀ : G) {τ' : L ≃+* L} (hτ' : ∀ a, τ' a = g₀ • τ a) :
     FrobeniusModuleCat (τ' : L →+* L) :=
   let ϕ : M.carrier →ₛₗ[(τ' : L →+* L)] M.carrier :=
-    { toFun := fun v ↦ D.representation g₀ (M.frobenius v)
-      map_add' := fun v w ↦ (congrArg (D.representation g₀) (map_add M.frobenius v w)).trans
-        (map_add (D.representation g₀) _ _)
-      map_smul' := fun a v ↦
-        (congrArg (D.representation g₀) (M.frobenius.map_smulₛₗ a v)).trans
-          ((D.map_smul g₀ (τ a) (M.frobenius v)).trans
-            (congrArg (· • D.representation g₀ (M.frobenius v)) (hτ' a).symm)) }
+    { toFun := fun v ↦ D.semilinearMap g₀ (M.frobenius v)
+      map_add' := fun v w ↦ by simp only [map_add]
+      map_smul' := fun a v ↦ by
+        rw [M.frobenius.map_smulₛₗ, (D.semilinearMap g₀).map_smulₛₗ,
+          MulSemiringAction.toRingHom_apply]
+        erw [hτ' a]
+        rfl }
   let hbij : Function.Bijective ϕ := (D.semilinearMap_bijective g₀).comp M.frobenius_bijective
   letI := (ModuleCat.isIso_extendScalarsHomEquivSemilinearMap_symm_iff τ'
     (M := M.carrier) (N := M.carrier) ϕ).mpr hbij
@@ -738,7 +654,7 @@ theorem twistModule_frobenius_apply (g₀ : G) {τ' : L ≃+* L} (hτ' : ∀ a, 
     (D.twistModule g₀ hτ').frobenius v = D.representation g₀ (M.frobenius v) := by
   unfold twistModule
   rw [frobenius_ofFrobenius]
-  rfl
+  exact D.semilinearMap_apply g₀ (M.frobenius v)
 
 /-- When `g₀` is central in `G`, the Galois descent data transfers to the twisted difference
 module `D.twistModule g₀ hτ'`. -/
@@ -748,14 +664,10 @@ def twist (g₀ : G) {τ' : L ≃+* L} (hτ' : ∀ a, τ' a = g₀ • τ a)
   representation := D.representation
   map_smul := D.map_smul
   commute_frobenius g v := by
-    refine (congrArg (D.representation g) (D.twistModule_frobenius_apply g₀ hτ' v)).trans ?_
-    have hmul : D.representation g (D.representation g₀ (M.frobenius v)) =
-        D.representation g₀ (D.representation g (M.frobenius v)) := by
-      change (D.representation g * D.representation g₀) (M.frobenius v) =
-        (D.representation g₀ * D.representation g) (M.frobenius v)
-      rw [← map_mul, ← map_mul, (hcomm g).eq]
-    exact hmul.trans ((congrArg (D.representation g₀) (D.commute_frobenius g v)).trans
-      (D.twistModule_frobenius_apply g₀ hτ' (D.representation g v)).symm)
+    let w : M.carrier := v
+    erw [D.twistModule_frobenius_apply g₀ hτ' w,
+      D.twistModule_frobenius_apply g₀ hτ' (D.representation g w), ← D.commute_frobenius g w]
+    exact DFunLike.congr_fun ((hcomm g).map D.representation).eq.symm (M.frobenius w)
 
 /-- The twisted Galois descent data has the same underlying representation. -/
 @[simp]
@@ -774,12 +686,13 @@ def twistMap (g₀ : G) {τ' : L ≃+* L} (hτ' : ∀ a, τ' a = g₀ • τ a)
     (f : M ⟶ N) (hf : D.IsEquivariant E f) :
     D.twistModule g₀ hτ' ⟶ E.twistModule g₀ hτ' :=
   homMkOfFrobenius (D.twistCarrierHom E g₀ hτ' f) fun v ↦ by
-    let v' : M.carrier := v
-    change f.hom.f ((D.twistModule g₀ hτ').frobenius v') =
-      (E.twistModule g₀ hτ').frobenius (f.hom.f v')
-    rw [D.twistModule_frobenius_apply g₀ hτ' v', E.twistModule_frobenius_apply g₀ hτ' (f.hom.f v')]
-    exact (((D.isEquivariant_iff E f).mp hf g₀ (M.frobenius v')).symm).trans
-      (congrArg (fun x : N.carrier ↦ E.representation g₀ x) (map_frobenius f v'))
+    let w : M.carrier := v
+    -- The carrier map is `f.hom.f` on the original carriers, which the twist retains.
+    change f.hom.f ((D.twistModule g₀ hτ').frobenius w) =
+      (E.twistModule g₀ hτ').frobenius (f.hom.f w)
+    erw [D.twistModule_frobenius_apply g₀ hτ' w,
+      E.twistModule_frobenius_apply g₀ hτ' (f.hom.f w),
+      ← (D.isEquivariant_iff E f).mp hf g₀ (M.frobenius w), map_frobenius]
 
 /-- The twisted map acts on the underlying module by `f.hom.f`. -/
 @[simp]
@@ -789,20 +702,22 @@ theorem twistMap_hom_f_apply (g₀ : G) {τ' : L ≃+* L} (hτ' : ∀ a, τ' a =
   rw [twistMap, homMkOfFrobenius_hom_f]
   rfl
 
+variable {D E} in
 /-- A twisted equivariant map remains equivariant for the twisted descent data. -/
-theorem isEquivariant_twistMap (g₀ : G) {τ' : L ≃+* L} (hτ' : ∀ a, τ' a = g₀ • τ a)
-    (hcomm : ∀ g : G, Commute g₀ g) (f : M ⟶ N) (hf : D.IsEquivariant E f) :
+theorem IsEquivariant.twistMap (g₀ : G) {τ' : L ≃+* L} (hτ' : ∀ a, τ' a = g₀ • τ a)
+    (hcomm : ∀ g : G, Commute g₀ g) {f : M ⟶ N} (hf : D.IsEquivariant E f) :
     (D.twist g₀ hτ' hcomm).IsEquivariant (E.twist g₀ hτ' hcomm)
       (D.twistMap E g₀ hτ' f hf) := by
-  have hf' := (D.isEquivariant_iff E f).mp hf
   rw [isEquivariant_iff]
   intro g v
-  let v' : M.carrier := v
-  let w' : M.carrier := D.representation g v'
-  change (E.representation g) ((D.twistMap E g₀ hτ' f hf).hom.f v') =
-    (D.twistMap E g₀ hτ' f hf).hom.f w'
-  rw [D.twistMap_hom_f_apply E g₀ hτ' f hf v', D.twistMap_hom_f_apply E g₀ hτ' f hf w']
-  exact hf' g v'
+  -- Type the vector on the original carrier so that the pointwise twist lemmas match.
+  let w : M.carrier := v
+  change (E.twist g₀ hτ' hcomm).representation g ((D.twistMap E g₀ hτ' f hf).hom.f w) =
+    (D.twistMap E g₀ hτ' f hf).hom.f ((D.twist g₀ hτ' hcomm).representation g w)
+  erw [E.twist_representation g₀ hτ' hcomm, D.twist_representation g₀ hτ' hcomm,
+    D.twistMap_hom_f_apply E g₀ hτ' f hf w,
+    D.twistMap_hom_f_apply E g₀ hτ' f hf (D.representation g w)]
+  exact (D.isEquivariant_iff E f).mp hf g w
 
 section Intertwine
 
@@ -815,9 +730,9 @@ theorem twist_intertwines
     (algebraMap K L).comp (σ : K →+* K) = (τ' : L →+* L).comp (algebraMap K L) := by
   apply RingHom.ext
   intro c
-  change algebraMap K L (σ c) = τ' (algebraMap K L c)
+  simp only [RingHom.comp_apply]
   have hc : algebraMap K L (σ c) = τ (algebraMap K L c) := RingHom.congr_fun h c
-  rw [hτ', ← hc]
+  erw [hτ' (algebraMap K L c), ← hc]
   exact (smul_algebraMap g₀ (σ c)).symm
 
 variable (h : (algebraMap K L).comp (σ : K →+* K) = (τ : L →+* L).comp (algebraMap K L))
@@ -862,9 +777,9 @@ theorem descendTwistIso_hom_val (g₀ : G) {τ' : L ≃+* L} (hτ' : ∀ a, τ' 
 /-- The twist descent isomorphism is natural in equivariant horizontal maps. -/
 @[reassoc]
 theorem descendTwistIso_hom_naturality (g₀ : G) {τ' : L ≃+* L} (hτ' : ∀ a, τ' a = g₀ • τ a)
-    (hcomm : ∀ g : G, Commute g₀ g) (f : M ⟶ N) (hf : D.IsEquivariant E f) :
+    (hcomm : ∀ g : G, Commute g₀ g) {f : M ⟶ N} (hf : D.IsEquivariant E f) :
     (D.twist g₀ hτ' hcomm).descendMap (twist_intertwines h g₀ hτ') (E.twist g₀ hτ' hcomm)
-        (D.twistMap E g₀ hτ' f hf) (D.isEquivariant_twistMap E g₀ hτ' hcomm f hf) ≫
+        (D.twistMap E g₀ hτ' f hf) (hf.twistMap g₀ hτ' hcomm) ≫
         (E.descendTwistIso h g₀ hτ' hcomm).hom =
       (D.descendTwistIso h g₀ hτ' hcomm).hom ≫ D.descendMap h E f hf := by
   apply hom_ext
