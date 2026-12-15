@@ -51,7 +51,6 @@ def filtration : ℕ →o X.Subcomplex where
 lemma filtration_apply : filtration p i d = (skeletonOfMono i d).preimage p := rfl
 
 /-- The initial stage is the preimage of the range of `i`. -/
-@[simp]
 lemma filtration_zero : filtration p i 0 = (Subcomplex.range i).preimage p := by
   rw [filtration_apply, skeletonOfMono_zero]
 
