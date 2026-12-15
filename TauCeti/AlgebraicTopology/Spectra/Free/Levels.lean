@@ -95,7 +95,7 @@ lemma tensorFreeShuffleι_comp_whiskerLeft (X : SymmetricSequence.{0}) {Y : Symm
   have leg : (DayFunctor.shuffleCofan X ((free n).obj K) (mk m)).inj S ≫
       (X ◁ g).natTrans.app (mk m) = X.functor.obj (mk S.card) ◁ g.natTrans.app (mk Sᶜ.card) ≫
         (DayFunctor.shuffleCofan X Y (mk m)).inj S := by
-    erw [DayFunctor.shuffleCofan_inj, DayFunctor.shuffleCofan_inj]
+    dsimp only [DayFunctor.shuffleCofan_inj, DayFunctor.shuffleCofan_pt]
     exact h
   -- The shuffle cofan point reduces to the corresponding Day convolution level.
   erw [tensorFreeShuffleι_def, Category.assoc, leg, ← whiskerLeft_comp_assoc,
