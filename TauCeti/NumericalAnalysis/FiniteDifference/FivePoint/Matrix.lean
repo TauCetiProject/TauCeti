@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import TauCeti.Analysis.Matrix.TridiagonalToeplitz
 public import TauCeti.Analysis.Normed.Ring.StableSequence
 import Mathlib.Algebra.Order.Star.Real
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
 
 /-!
@@ -38,6 +39,8 @@ entries.
 
 ## Main results
 
+* `TauCeti.fivePointMatrix_apply`: the entries of `fivePointMatrix N`: `4 N²` on the diagonal,
+  `-N²` between nearest neighbours, and `0` elsewhere.
 * `TauCeti.fivePointMatrix_mulVec_gridSine`: the grid sines are orthonormal eigenvectors.
 * `TauCeti.fivePointMatrix_posDef_and_norm`: positive definiteness, the spectral norms of the
   matrix and its inverse, and the condition number `cot² (π h / 2)`.
@@ -71,6 +74,28 @@ theorem fivePointMatrix_def (N : ℕ) :
       kronecker 1 (tridiagonalToeplitz (N - 1) 2 (-1))) :=
   (rfl)
 
+/-- The entries of the five-point matrix: `4 N²` on the diagonal, `-N²` between nearest neighbours
+on the grid (points with one coordinate equal and the other differing by `1`), and `0` between
+all other points. -/
+theorem fivePointMatrix_apply (N : ℕ) (p q : Fin (N - 1) × Fin (N - 1)) :
+    fivePointMatrix N p q = if p = q then 4 * (N : ℝ) ^ 2 else
+      if p.1 = q.1 ∧ (p.2.val + 1 = q.2.val ∨ q.2.val + 1 = p.2.val) ∨
+        p.2 = q.2 ∧ (p.1.val + 1 = q.1.val ∨ q.1.val + 1 = p.1.val) then -(N : ℝ) ^ 2 else 0 := by
+  simp only [fivePointMatrix_def, kronecker, Matrix.smul_apply, Matrix.add_apply,
+    kroneckerMap_apply, tridiagonalToeplitz_apply, Matrix.one_apply, smul_eq_mul, Prod.ext_iff]
+  by_cases h₁ : p.1 = q.1 <;> by_cases h₂ : p.2 = q.2
+  · simp only [h₁, h₂, and_self, ite_true]
+    ring
+  · simp [h₁, h₂]
+  · simp [h₁, h₂]
+  · simp [h₁, h₂]
+
+/-- The diagonal entries of the five-point matrix are `4 N²`. -/
+@[simp]
+theorem fivePointMatrix_apply_self (N : ℕ) (p : Fin (N - 1) × Fin (N - 1)) :
+    fivePointMatrix N p p = 4 * (N : ℝ) ^ 2 := by
+  rw [fivePointMatrix_apply, ite_eq_left rfl]
+
 /-- The grid sine `2h sin ((j + 1) π x) sin ((k + 1) π y)` at the interior points
 `(x, y) = ((p + 1) h, (q + 1) h)` of the unit square, `h = 1 / N`, indexed from `0`. -/
 def gridSine (N : ℕ) (jk : Fin (N - 1) × Fin (N - 1)) : Fin (N - 1) × Fin (N - 1) → ℝ :=
@@ -93,17 +118,6 @@ theorem gridSine_eq (N : ℕ) (jk pq : Fin (N - 1) × Fin (N - 1)) :
     gridSine N jk pq = 2 / N * sineVector (N - 1) jk.1 pq.1 * sineVector (N - 1) jk.2 pq.2 := by
   rw [gridSine_apply, sineVector_apply, sineVector_apply, cast_sub_one_add_one jk.1]
 
-/-- The eigenvalue `4 sin² (π (j + 1) / (2N))` of `tridiag(-1, 2, -1)` of order `N - 1` at
-`sineVector (N - 1) j`. -/
-private theorem tridiagonalToeplitz_mulVec_sineVector' {N : ℕ} (j : Fin (N - 1)) :
-    tridiagonalToeplitz (N - 1) 2 (-1) *ᵥ sineVector (N - 1) j =
-      (4 * sin (π * ((j : ℝ) + 1) / (2 * N)) ^ 2) • sineVector (N - 1) j := by
-  rw [(tridiagonalToeplitz_mulVec_sineVector (N - 1) 2 (-1) j).2, cast_sub_one_add_one j]
-  congr 1
-  rw [show π * ((j : ℝ) + 1) / N = 2 * (π * ((j : ℝ) + 1) / (2 * N)) by ring, cos_two_mul',
-    cos_sq']
-  ring
-
 /-- The eigenvalue of the five-point matrix at the grid sine `gridSine N (j, k)`. -/
 private def fivePointEigenvalue (N : ℕ) (jk : Fin (N - 1) × Fin (N - 1)) : ℝ :=
   4 * (N : ℝ) ^ 2 * (sin (π * ((jk.1 : ℝ) + 1) / (2 * N)) ^ 2 +
@@ -124,7 +138,7 @@ theorem fivePointMatrix_mulVec_gridSine (N : ℕ) (jk : Fin (N - 1) × Fin (N - 
   refine ⟨?_, fun jk' ↦ ?_⟩
   · rw [hg, fivePointMatrix_def]
     simp only [mulVec_smul, smul_mulVec, add_mulVec, kronecker, kronecker_mulVec_mul,
-      one_mulVec, tridiagonalToeplitz_mulVec_sineVector']
+      one_mulVec, tridiagonalToeplitz_two_neg_one_mulVec_sineVector, cast_sub_one_add_one jk.1]
     funext rs
     simp only [Pi.smul_apply, Pi.add_apply, smul_eq_mul]
     ring
@@ -143,14 +157,13 @@ theorem fivePointMatrix_mulVec_gridSine (N : ℕ) (jk : Fin (N - 1) × Fin (N - 
     rw [key, sineVector_dotProduct, sineVector_dotProduct, cast_sub_one_add_one jk.1]
     by_cases h : jk = jk'
     · subst h
+      simp only [ite_true]
       field_simp
-      simp only [↓reduceIte]
-      ring
+      norm_num
     · have h' : jk.1 ≠ jk'.1 ∨ jk.2 ≠ jk'.2 := by
         rw [Prod.ext_iff] at h
         tauto
       rcases h' with h' | h' <;> simp [h, h']
-
 
 section Norm
 
@@ -169,12 +182,15 @@ private theorem transpose_gridSineMatrix_mul (N : ℕ) :
     dotProduct]
   simp only [transpose_apply, gridSineMatrix, of_apply]
 
+/-- The grid sines form an orthonormal basis: `V Vᵀ = 1`. -/
+private theorem gridSineMatrix_mul_transpose (N : ℕ) :
+    gridSineMatrix N * (gridSineMatrix N)ᵀ = 1 :=
+  mul_eq_one_comm.1 (transpose_gridSineMatrix_mul N)
+
 /-- The grid sines diagonalize the five-point matrix: `A = V D Vᵀ`. -/
 private theorem fivePointMatrix_eq (N : ℕ) :
     fivePointMatrix N =
       gridSineMatrix N * diagonal (fivePointEigenvalue N) * (gridSineMatrix N)ᵀ := by
-  have hV : gridSineMatrix N * (gridSineMatrix N)ᵀ = 1 :=
-    mul_eq_one_comm.1 (transpose_gridSineMatrix_mul N)
   have hAV : fivePointMatrix N * gridSineMatrix N =
       gridSineMatrix N * diagonal (fivePointEigenvalue N) := by
     ext pq jk
@@ -183,48 +199,43 @@ private theorem fivePointMatrix_eq (N : ℕ) :
     rw [mul_diagonal, Matrix.mul_apply]
     simp only [gridSineMatrix, of_apply]
     rw [h, fivePointEigenvalue, mul_comm]
-  rw [← hAV, Matrix.mul_assoc, hV, Matrix.mul_one]
+  rw [← hAV, Matrix.mul_assoc, gridSineMatrix_mul_transpose, Matrix.mul_one]
 
 /-- The matrix of grid sines is orthogonal, a unitary element of the real matrices. -/
 private theorem gridSineMatrix_mem_unitary (N : ℕ) :
     gridSineMatrix N ∈
       unitary (Matrix (Fin (N - 1) × Fin (N - 1)) (Fin (N - 1) × Fin (N - 1)) ℝ) := by
   rw [Unitary.mem_iff, star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial]
-  exact ⟨transpose_gridSineMatrix_mul N, mul_eq_one_comm.1 (transpose_gridSineMatrix_mul N)⟩
+  exact ⟨transpose_gridSineMatrix_mul N, gridSineMatrix_mul_transpose N⟩
 
 /-- Conjugation by the orthogonal matrix of grid sines preserves the spectral norm. -/
 private theorem norm_gridSineMatrix_mul_mul (N : ℕ)
     (D : Matrix (Fin (N - 1) × Fin (N - 1)) (Fin (N - 1) × Fin (N - 1)) ℝ) :
     ‖gridSineMatrix N * D * (gridSineMatrix N)ᵀ‖ = ‖D‖ := by
-  set U : unitary _ := ⟨gridSineMatrix N, gridSineMatrix_mem_unitary N⟩
-  have hU : (gridSineMatrix N)ᵀ = ((star U : unitary _) : Matrix _ _ ℝ) := by
-    rw [Unitary.coe_star, star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial]
-  rw [hU, CStarRing.norm_mul_coe_unitary, show gridSineMatrix N = (U : Matrix _ _ ℝ) from rfl,
-    CStarRing.norm_coe_unitary_mul]
+  have hU := gridSineMatrix_mem_unitary N
+  have hU' := Unitary.star_mem hU
+  rw [star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial] at hU'
+  rw [CStarRing.norm_mul_mem_unitary _ hU', CStarRing.norm_mem_unitary_mul _ hU]
 
-/-- The sines `sin ((j + 1) π / (2N))` lie between `sin (π / (2N)) > 0` and `cos (π / (2N))`. -/
+/-- The spectral norm of `V diag(e) Vᵀ`, for a nonnegative vector `e` with largest entry `c`,
+is `c`. -/
+private theorem norm_gridSineMatrix_mul_diagonal_mul {N : ℕ}
+    {e : Fin (N - 1) × Fin (N - 1) → ℝ} {c : ℝ} (he : ∀ jk, 0 ≤ e jk)
+    (hc : IsGreatest (Set.range e) c) :
+    ‖gridSineMatrix N * diagonal e * (gridSineMatrix N)ᵀ‖ = c := by
+  obtain ⟨⟨jk₀, h₀⟩, hle⟩ := hc
+  have : Nonempty (Fin (N - 1) × Fin (N - 1)) := ⟨jk₀⟩
+  rw [norm_gridSineMatrix_mul_mul, l2_opNorm_diagonal]
+  refine (IsGreatest.pi_norm e).unique ⟨⟨jk₀, (Real.norm_of_nonneg (he jk₀)).trans h₀⟩, ?_⟩
+  rintro _ ⟨jk, rfl⟩
+  exact (Real.norm_of_nonneg (he jk)).trans_le (hle ⟨jk, rfl⟩)
+
+/-- The sines `sin ((j + 1) π / (2N))` lie between `sin (π / (2N))` and `cos (π / (2N))`. -/
 private theorem sin_mem_Icc {N : ℕ} (j : Fin (N - 1)) :
-    0 < sin (π / (2 * N)) ∧ sin (π / (2 * N)) ≤ sin (π * ((j : ℝ) + 1) / (2 * N)) ∧
-      sin (π * ((j : ℝ) + 1) / (2 * N)) ≤ cos (π / (2 * N)) := by
-  have hN : (2 : ℝ) ≤ N := by
-    have := j.isLt
-    exact_mod_cast (show 2 ≤ N by omega)
-  have hj : (j : ℝ) + 1 ≤ N - 1 := by
-    rw [← eq_sub_of_add_eq (cast_sub_one_add_one j)]
-    exact_mod_cast Nat.succ_le_of_lt j.isLt
-  have hpos : 0 < π / (2 * N) := by positivity
-  have h1 : π / (2 * N) ≤ π * ((j : ℝ) + 1) / (2 * N) :=
-    div_le_div_of_nonneg_right (by nlinarith [pi_pos, (j : ℕ).cast_nonneg (α := ℝ)])
-      (by positivity)
-  have h2 : π * ((j : ℝ) + 1) / (2 * N) ≤ π / 2 - π / (2 * N) := by
-    rw [div_sub_div _ _ two_ne_zero (by positivity), div_le_div_iff₀ (by positivity)
-      (by positivity)]
-    have := mul_nonneg (mul_nonneg pi_pos.le (by linarith : (0 : ℝ) ≤ N)) (sub_nonneg.2 hj)
-    nlinarith
-  refine ⟨sin_pos_of_pos_of_lt_pi hpos (by linarith [pi_pos]),
-    sin_le_sin_of_le_of_le_pi_div_two (by linarith [pi_pos]) (by linarith) h1, ?_⟩
-  rw [← sin_pi_div_two_sub]
-  exact sin_le_sin_of_le_of_le_pi_div_two (by linarith [pi_pos]) (by linarith) h2
+    sin (π * ((j : ℝ) + 1) / (2 * N)) ∈ Set.Icc (sin (π / (2 * N))) (cos (π / (2 * N))) := by
+  refine sin_pi_mul_div_two_mul_mem_Icc (by simp) ?_
+  have hj : ((j : ℕ) : ℝ) + 1 ≤ (N - 1 : ℕ) := by exact_mod_cast Nat.succ_le_of_lt j.isLt
+  linarith [cast_sub_one_add_one j]
 
 /-- The eigenvalues of the five-point matrix lie between `8h⁻² sin² (π h / 2) > 0` and
 `8h⁻² cos² (π h / 2)`. -/
@@ -232,11 +243,13 @@ private theorem fivePointEigenvalue_mem_Icc {N : ℕ} (jk : Fin (N - 1) × Fin (
     0 < 8 * (N : ℝ) ^ 2 * sin (π / (2 * N)) ^ 2 ∧
       8 * (N : ℝ) ^ 2 * sin (π / (2 * N)) ^ 2 ≤ fivePointEigenvalue N jk ∧
       fivePointEigenvalue N jk ≤ 8 * (N : ℝ) ^ 2 * cos (π / (2 * N)) ^ 2 := by
-  obtain ⟨h0, h1, h2⟩ := sin_mem_Icc jk.1
-  obtain ⟨-, h3, h4⟩ := sin_mem_Icc jk.2
-  have hN : (0 : ℝ) < N ^ 2 := by
+  obtain ⟨h1, h2⟩ := sin_mem_Icc jk.1
+  obtain ⟨h3, h4⟩ := sin_mem_Icc jk.2
+  have hN₁ : (1 : ℝ) ≤ N := by
     rw [← cast_sub_one_add_one jk.1]
-    positivity
+    simp
+  have h0 : 0 < sin (π / (2 * N)) := sin_pi_div_pos (by linarith)
+  have hN : (0 : ℝ) < N ^ 2 := by positivity
   have ha := pow_le_pow_left₀ h0.le h1 2
   have hb := pow_le_pow_left₀ h0.le h3 2
   have hc := pow_le_pow_left₀ (h0.le.trans h1) h2 2
@@ -269,7 +282,7 @@ theorem fivePointMatrix_posDef_and_norm (N : ℕ) (hN : 2 ≤ N) :
   set V := gridSineMatrix N
   set d := fivePointEigenvalue N
   have hA : fivePointMatrix N = V * diagonal d * Vᵀ := fivePointMatrix_eq N
-  have hV : V * Vᵀ = 1 := mul_eq_one_comm.1 (transpose_gridSineMatrix_mul N)
+  have hV : V * Vᵀ = 1 := gridSineMatrix_mul_transpose N
   have hpos (jk) : 0 < d jk :=
     (fivePointEigenvalue_mem_Icc jk).1.trans_le (fivePointEigenvalue_mem_Icc jk).2.1
   let i₀ : Fin (N - 1) := ⟨0, by omega⟩
@@ -289,20 +302,17 @@ theorem fivePointMatrix_posDef_and_norm (N : ℕ) (hN : 2 ≤ N) :
         = V * (diagonal d * (Vᵀ * V) * diagonal d⁻¹) * Vᵀ := by
           simp only [hA, Matrix.mul_assoc]
       _ = 1 := by rw [transpose_gridSineMatrix_mul, Matrix.mul_one, hD, Matrix.mul_one, hV]
-  have : Nonempty (Fin (N - 1)) := ⟨i₀⟩
   have hnorm : ‖fivePointMatrix N‖ = 8 * (N : ℝ) ^ 2 * cos (π / (2 * N)) ^ 2 := by
-    rw [hA, norm_gridSineMatrix_mul_mul, l2_opNorm_diagonal]
-    refine (IsGreatest.pi_norm d).unique ⟨⟨(i₁, i₁), ?_⟩, ?_⟩
-    · exact (Real.norm_of_nonneg (hpos _).le).trans hd₁
+    rw [hA]
+    refine norm_gridSineMatrix_mul_diagonal_mul (fun jk ↦ (hpos jk).le) ⟨⟨_, hd₁⟩, ?_⟩
     rintro _ ⟨jk, rfl⟩
-    exact (Real.norm_of_nonneg (hpos jk).le).trans_le (fivePointEigenvalue_mem_Icc jk).2.2
+    exact (fivePointEigenvalue_mem_Icc jk).2.2
   have hnorm' : ‖(fivePointMatrix N)⁻¹‖ = 1 / (8 * (N : ℝ) ^ 2 * sin (π / (2 * N)) ^ 2) := by
-    rw [hinv, norm_gridSineMatrix_mul_mul, l2_opNorm_diagonal]
-    refine (IsGreatest.pi_norm d⁻¹).unique ⟨⟨(i₀, i₀), ?_⟩, ?_⟩
-    · exact (Real.norm_of_nonneg (inv_nonneg.2 (hpos (i₀, i₀)).le)).trans (by rw [hd₀, one_div])
+    rw [hinv]
+    refine norm_gridSineMatrix_mul_diagonal_mul (fun jk ↦ inv_nonneg.2 (hpos jk).le)
+      ⟨⟨(i₀, i₀), by rw [Pi.inv_apply, hd₀, one_div]⟩, ?_⟩
     rintro _ ⟨jk, rfl⟩
-    refine (Real.norm_of_nonneg (inv_nonneg.2 (hpos jk).le)).trans_le ?_
-    rw [← one_div]
+    rw [Pi.inv_apply, ← one_div]
     exact one_div_le_one_div_of_le (fivePointEigenvalue_mem_Icc jk).1
       (fivePointEigenvalue_mem_Icc jk).2.1
   refine ⟨?_, hnorm, hnorm', ?_⟩
