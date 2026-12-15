@@ -12,10 +12,9 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.OpenPos
 public import Mathlib.Topology.ContinuousMap.Compact
 public import Mathlib.Topology.ContinuousMap.Ordered
-import Mathlib.MeasureTheory.Function.Holder
+public import TauCeti.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.MeasureTheory.Function.LocallyIntegrable
 import Mathlib.Topology.ContinuousMap.ContinuousSqrt
-import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.MeasureTheory.Integral.Bochner.Set
 
 /-!
@@ -177,7 +176,7 @@ theorem MeasureTheory.Measure.lipschitzWith_integral_continuousMap (μ : Measure
     [IsFiniteMeasure μ] : LipschitzWith (μ univ).toNNReal fun f : C(X, E) ↦ ∫ x, f x ∂μ :=
   LipschitzWith.of_dist_le_mul fun f g ↦ by
     simpa only [dist_eq_norm, ← integral_sub (f.integrable μ) (g.integrable μ),
-      ContinuousMap.sub_apply, mul_comm, measureReal_def, ENNReal.coe_toNNReal_eq_toReal] using
+      sub_apply, mul_comm, measureReal_def, ENNReal.coe_toNNReal_eq_toReal] using
       norm_integral_le_of_norm_le_const (ae_of_all μ fun x ↦ (f - g).norm_coe_le_norm x)
 
 /-- On a compact space whose measurable sets include the open sets, integration against a finite
@@ -235,40 +234,22 @@ variable [NormedSpace ℝ G] [SMulCommClass ℝ 𝕜 G]
 integral to be zero, so this operator is zero as well. -/
 noncomputable def continuousMapIntegralCLM (B : E →L[𝕜] F →L[𝕜] G) {g : X → F}
     (hg : Integrable g μ) : C(X, E) →L[𝕜] G :=
-  LinearMap.mkContinuous
-    { toFun f := ∫ x, B (f x) (g x) ∂μ
-      map_add' f₁ f₂ := by
-        simp only [ContinuousMap.add_apply, map_add, add_apply]
-        exact integral_add (B.integrable_bilin_continuousMap_left f₁ hg)
-          (B.integrable_bilin_continuousMap_left f₂ hg)
-      map_smul' c f := by
-        simp only [ContinuousMap.smul_apply, map_smul, smul_apply, RingHom.id_apply]
-        exact integral_smul c _ }
-    (‖B‖ * ∫ x, ‖g x‖ ∂μ) fun f ↦ by
-      calc ‖∫ x, B (f x) (g x) ∂μ‖
-        _ ≤ ∫ x, (‖B‖ * ‖f‖) * ‖g x‖ ∂μ :=
-            norm_integral_le_of_norm_le (hg.norm.const_mul (‖B‖ * ‖f‖)) <|
-              Eventually.of_forall fun x ↦ (B.le_opNorm₂ (f x) (g x)).trans <| by
-                gcongr
-                exact f.norm_coe_le_norm x
-        _ = (‖B‖ * ∫ x, ‖g x‖ ∂μ) * ‖f‖ := by
-            rw [integral_const_mul]
-            ring
+  B.integralBilinCLM (ContinuousMap.evalCLM 𝕜)
+    (fun f ↦ f.norm_coe_le_norm)
+    (fun f ↦ f.continuous.aestronglyMeasurable_of_compactSpace) hg
 
 /-- Applying `B.continuousMapIntegralCLM hg` to `f` evaluates `∫ x, B (f x) (g x) ∂μ`. -/
 @[simp]
 theorem continuousMapIntegralCLM_apply (B : E →L[𝕜] F →L[𝕜] G) {g : X → F}
     (hg : Integrable g μ) (f : C(X, E)) :
     B.continuousMapIntegralCLM hg f = ∫ x, B (f x) (g x) ∂μ := by
-  simp only [continuousMapIntegralCLM, LinearMap.mkContinuous_apply, LinearMap.coe_mk,
-    AddHom.coe_mk]
+  exact B.integralBilinCLM_apply (ContinuousMap.evalCLM 𝕜) _ _ hg f
 
 /-- The operator norm of `B.continuousMapIntegralCLM hg` is bounded by `‖B‖ * ∫ x, ‖g x‖ ∂μ`. -/
 theorem norm_continuousMapIntegralCLM_le (B : E →L[𝕜] F →L[𝕜] G) {g : X → F}
     (hg : Integrable g μ) :
     ‖B.continuousMapIntegralCLM hg‖ ≤ ‖B‖ * ∫ x, ‖g x‖ ∂μ :=
-  LinearMap.mkContinuous_norm_le _
-    (mul_nonneg (norm_nonneg B) (integral_nonneg fun _ ↦ norm_nonneg _)) _
+  B.norm_integralBilinCLM_le _ _ _ hg
 
 /-- Pairing through the zero bilinear map induces the zero integration operator. -/
 @[simp]

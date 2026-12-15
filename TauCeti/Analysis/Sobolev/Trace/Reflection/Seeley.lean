@@ -356,7 +356,7 @@ theorem tsum_seeleyCoeff_smul_compContinuousLinearMap_timeScale [CompleteSpace F
     .of_norm_bounded ((summable_abs_seeleyCoeff_mul_pow m).mul_right ‖A‖)
       (norm_seeleyCoeff_smul_compContinuousLinearMap_le A)
   ext v
-  rw [ContinuousMultilinearMap.tsum_eval hsum]
+  rw [tsum_apply hsum]
   simp only [smul_apply, ContinuousMultilinearMap.compContinuousLinearMap_apply]
   simp_rw [map_timeScale_eq_sum_pow_card_smul, Finset.smul_sum, smul_smul]
   rw [Summable.tsum_finsetSum fun s _ ↦ (summable_seeleyCoeff_mul_neg_pow s.card).smul_const _]
