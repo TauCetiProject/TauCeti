@@ -218,6 +218,33 @@ theorem exists_groundField_nonspecial_twist (K : Type u) [Field K] [Algebra k K]
   exact (Nat.sub_add_cancel (by omega : 1 ≤ finrank K (Cohomology
     (tensorProduct L ((pullback (Limits.pullback.snd _ _)).obj M)).obj 0))).symm
 
+/-- A smooth proper geometrically connected curve over a separably closed field has a line
+bundle with one independent global section and vanishing first cohomology. -/
+theorem exists_nonspecial_finrank_cohomology_zero_eq_one :
+    ∃ L : InvertibleSheaf X,
+      finrank k (Cohomology L.obj 0) = 1 ∧ Subsingleton (Cohomology L.obj 1) := by
+  -- Apply the twisting theorem to the trivial bundle after extending k over itself.
+  let f := X ↘ Spec (.of k)
+  let g := Spec.map (CommRingCat.ofHom (algebraMap k k))
+  let Y := Limits.pullback g f
+  let _ : Y.Over (Spec (.of k)) := ⟨Limits.pullback.fst g f⟩
+  have : CompactSpace X := QuasiCompact.compactSpace_of_compactSpace f
+  have : QuasiSeparatedSpace X := quasiSeparatedSpace_of_quasiSeparated f
+  obtain ⟨L, hzero, hone⟩ := exists_groundField_nonspecial_twist k (trivial Y)
+  let p := Limits.pullback.snd g f
+  let L' := (pullback p).obj L
+  let e := tensorTrivialLeftIsoSheaf L'
+  have hzero' : finrank k (Cohomology L'.obj 0) = 1 :=
+    (finrank_cohomology_congr k e 0).symm.trans hzero
+  have hone' : Subsingleton (Cohomology L'.obj 1) :=
+    (Scheme.Modules.subsingleton_cohomology_congr e 1).mp hone
+  have hp : L'.obj = (Scheme.Modules.pullback p).obj L.obj :=
+    InvertibleSheaf.pullback_obj_obj p L
+  rw [hp] at hzero' hone'
+  have hsquare : IsPullback p (Y ↘ Spec (.of k)) f g := (IsPullback.of_hasPullback g f).flip
+  exact ⟨L, (finrank_cohomology_pullback_eq_of_isPullback hsquare L.obj 0).symm.trans hzero',
+    (subsingleton_cohomology_pullback_iff_of_isPullback hsquare L.obj 1).mp hone'⟩
+
 end
 
 end TauCeti.AlgebraicGeometry.InvertibleSheaf
