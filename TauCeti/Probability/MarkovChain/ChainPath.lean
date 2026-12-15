@@ -60,8 +60,8 @@ theorem reverseIndex_symm (T : ℕ) : (reverseIndex (E := E) T).symm = reverseIn
 /-- Reversing time twice gives back the path, in applied form. -/
 @[simp]
 theorem reverseIndex_reverseIndex (T : ℕ) (x : Iic T → E) :
-    reverseIndex T (reverseIndex T x) = x :=
-  (reverseIndex T).symm_apply_apply x
+    reverseIndex T (reverseIndex T x) = x := by
+  simpa only [reverseIndex_symm] using (reverseIndex T).symm_apply_apply x
 
 /-- Evaluating the reversed path at time `t` evaluates the original path at time `T - t`. -/
 theorem pathEval_reverseIndex {T t : ℕ} (ht : t ≤ T) (x : Iic T → E) :
