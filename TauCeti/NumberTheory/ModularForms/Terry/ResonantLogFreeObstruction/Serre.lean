@@ -7,6 +7,7 @@ module
 public import TauCeti.NumberTheory.ModularForms.Terry.ResonantLogFreeObstruction.Analytic
 public import Mathlib.NumberTheory.ModularForms.Derivative
 
+/-! ### Strict-width cusp coordinates -/
 @[expose] public noncomputable section
 
 open Complex Finset Polynomial Set
@@ -14,8 +15,6 @@ open scoped BigOperators
 
 namespace TauCeti
 namespace ResonantLogFree
-
-/-! ### Strict-width cusp coordinates -/
 
 /-- The logarithmic coordinate associated to the strict-width parameter
 `q_w = exp (2πiτ / w)`. -/
@@ -112,7 +111,7 @@ theorem strictWidthEquation_of_formalSolution {s : ℕ} (hs : 1 ≤ s)
       congr 1
       · rw [← mul_assoc, hcancel, one_mul]
       · apply Finset.sum_congr rfl
-        intro j hj
+        intro j _hj
         rw [mul_assoc (U j _) ((w : ℂ) ^ (j : ℕ)),
           ← mul_assoc ((w : ℂ) ^ (j : ℕ)) ((w : ℂ)⁻¹ ^ (j : ℕ)),
           hcancel, one_mul]
@@ -170,7 +169,7 @@ theorem analyticIndicialPolynomial_eq {s : ℕ} {R : ℝ}
   unfold analyticIndicialPolynomial indicialPolynomial
   congr 1
   apply Finset.sum_congr rfl
-  intro j hj
+  intro j _hj
   rw [value_zero_eq_coefficient_zero hU]
 
 /-- Every compatible finite head therefore gives an actual strict-width Serre solution. -/
@@ -217,16 +216,16 @@ theorem normalizedHead_strictWidthSerre_endpoint {s : ℕ} (hs : 1 ≤ s)
     (head : NormalizedHead s u ρ (resonanceCutoff s u ρ hρ))
     (τ : UpperHalfPlane)
     (hτ : Complex.exp (strictWidthLogCoordinate w (τ : ℂ)) ∈ Metric.ball (0 : ℂ) R) :
-    let c := (resonantFormalEquiv u ρ hρ).symm head.1
+    let c := (resonantFormalEquiv u ρ hρ).symm head.val
     serreMLDEValue k s A (strictWidthSolutionOnH w ρ (c : ℕ → ℂ)) τ = 0 ∧
       strictWidthGaugeCoefficient (c : ℕ → ℂ) 0 = 1 ∧
       (∀ n : ℤ, n < 0 → strictWidthGaugeCoefficient (c : ℕ → ℂ) n = 0) ∧
       (analyticIndicialPolynomial s U).eval ρ = 0 := by
-  let c := (resonantFormalEquiv u ρ hρ).symm head.1
+  let c := (resonantFormalEquiv u ρ hρ).symm head.val
   have hsolve : serreMLDEValue k s A
       (strictWidthSolutionOnH w ρ (c : ℕ → ℂ)) τ = 0 :=
-    serreMLDEValue_compatibleHead_eq_zero hs hρ hw hU transport head.1 τ hτ
-  have hlead := actualGaugeLeadingCoefficient_compatibleHead hs hU hρ head.1
+    serreMLDEValue_compatibleHead_eq_zero hs hρ hw hU transport head.val τ hτ
+  have hlead := actualGaugeLeadingCoefficient_compatibleHead hs hU hρ head.val
   rw [compatibleHeadEquivActualGaugeSolution, LinearEquiv.trans_apply,
     actualGaugeLeadingCoefficient_realization] at hlead
   have hc0 : (c : ℕ → ℂ) 0 = 1 := by

@@ -6,12 +6,12 @@ Authors: The Tau Ceti contributors
 module
 public import TauCeti.NumberTheory.ModularForms.Terry.ResonantLogFreeObstruction
 public import Mathlib.Analysis.Analytic.Uniqueness
+/-! ### Analytic coefficient data and realization -/
 @[expose] public noncomputable section
 open Asymptotics Complex Finset Polynomial Set
 open scoped BigOperators ENNReal
 namespace TauCeti
 namespace ResonantLogFree
-/-! ### Analytic coefficient data and realization -/
 /-- An actual analytic coefficient family on a disc, together with its exact Taylor
 coefficients. -/
 def HasExactTaylorCoefficients {s : ℕ} (R : ℝ) (U : Fin s → ℂ → ℂ)
@@ -36,9 +36,9 @@ theorem coefficientSeries_summable_norm {s : ℕ} {R : ℝ} {U : Fin s → ℂ �
     {r : NNReal} (hr : (r : ℝ) < R) :
     Summable (fun n : ℕ ↦ ‖u j n‖ * (r : ℝ) ^ n) := by
   have hrmem : (r : ℂ) ∈ Metric.ball (0 : ℂ) R := by
-    simpa [Metric.mem_ball, Complex.norm_real, abs_of_nonneg r.2] using hr
+    simpa [Metric.mem_ball, Complex.norm_real, abs_of_nonneg r.property] using hr
   let : FiniteDimensional ℝ ℂ := basisOneI.finiteDimensional_of_finite
-  simpa [norm_mul, norm_pow, Complex.norm_real, abs_of_nonneg r.2] using
+  simpa [norm_mul, norm_pow, Complex.norm_real, abs_of_nonneg r.property] using
     ((hU.2 j).2 (r : ℂ) hrmem).summable.norm
 /-- Hence every coefficient series has radius at least each nonnegative radius strictly below the
 analytic disc. -/
@@ -202,9 +202,9 @@ theorem shiftedEulerSeries_le_radius {s : ℕ} (hs : 1 ≤ s) {R : ℝ}
     (r : ENNReal) ≤ (shiftedEulerSeries ρ j c).radius := by
   apply FormalMultilinearSeries.le_radius_of_summable_norm
   have hrmem : (r : ℂ) ∈ Metric.ball (0 : ℂ) R := by
-    simpa [Metric.mem_ball, Complex.norm_real, abs_of_nonneg r.2] using hr
+    simpa [Metric.mem_ball, Complex.norm_real, abs_of_nonneg r.property] using hr
   simpa [shiftedEulerSeries, FormalMultilinearSeries.ofScalars_norm, norm_mul, norm_pow,
-    Complex.norm_real, abs_of_nonneg r.2] using
+    Complex.norm_real, abs_of_nonneg r.property] using
       formalSolution_weighted_summable hs hU hrmem c j
 /-- The convergent derivative series of a shifted Euler value. -/
 def shiftedEulerDerivativeValue (ρ : ℂ) (j : ℕ) (c : ℕ → ℂ) (q : ℂ) : ℂ :=
@@ -321,7 +321,7 @@ theorem shiftedEulerOperator_hasFPowerSeriesOnBall {ρ : ℂ} {f : ℂ → ℂ} 
     let : FiniteDimensional ℝ ℂ := basisOneI.finiteDimensional_of_finite
     have hx' : ‖(x : ℂ)‖ₑ < r := by simpa [eNorm_eq_nnNorm] using hx
     simpa [FormalMultilinearSeries.ofScalars_norm, Complex.norm_real,
-      abs_of_nonneg x.2] using (hsum hx').summable.norm
+      abs_of_nonneg x.property] using (hsum hx').summable.norm
   intro q hq
   simpa only [zero_add, FormalMultilinearSeries.ofScalars_apply_eq, smul_eq_mul] using
     hsum (mem_eball_zero_iff.mp hq)
@@ -403,7 +403,7 @@ theorem shiftedEulerEquation_of_formalSolution {s : ℕ} (hs : 1 ≤ s) {R : ℝ
   rw [show (∑ j : Fin s, shiftedEulerValue ρ (j : ℕ) c q * U j q) =
       ∑ j : Fin s, U j q * shiftedEulerValue ρ (j : ℕ) c q by
         apply sum_congr rfl
-        intro j hj
+        intro j _hj
         ring] at htotal
   exact htotal.unique <| (hasSum_zero).congr_fun fun n ↦ by
     have hn := fullCoefficientEquation_of_coefficientEquation
@@ -488,7 +488,7 @@ theorem logarithmicEquation_of_formalSolution {s : ℕ} (hs : 1 ≤ s) {R : ℝ}
       rw [mul_add, Finset.mul_sum]
       congr 1
       apply Finset.sum_congr rfl
-      intro j hj
+      intro j _hj
       ring
     _ = 0 := by rw [heq, mul_zero]
 @[simp]
@@ -581,7 +581,7 @@ theorem IntrinsicGaugeGerm.coefficients_mem_formalSolution {s : ℕ}
             ∑ j : Fin s, U j q * shiftedEulerIterate ρ (j : ℕ) g.value q := by
           congr 1
           apply sum_congr rfl
-          intro j hj
+          intro j _hj
           ring
         _ = 0 := g.equation q hq
     rw [hvalue] at htotal'
@@ -591,9 +591,10 @@ theorem IntrinsicGaugeGerm.coefficients_mem_formalSolution {s : ℕ}
     refine ENNReal.le_of_forall_nnreal_lt fun r hr ↦ ?_
     apply FormalMultilinearSeries.le_radius_of_summable_norm
     let : FiniteDimensional ℝ ℂ := basisOneI.finiteDimensional_of_finite
-    have hr' : ‖(r : ℂ)‖ < g.radius := by simpa [Complex.norm_real, abs_of_nonneg r.2] using hr
+    have hr' : ‖(r : ℂ)‖ < g.radius := by
+      simpa [Complex.norm_real, abs_of_nonneg r.property] using hr
     simpa [FormalMultilinearSeries.ofScalars_norm, Complex.norm_real,
-      abs_of_nonneg r.2] using (hsum (r : ℂ) hr').summable.norm
+      abs_of_nonneg r.property] using (hsum (r : ℂ) hr').summable.norm
   have ha_series : HasFPowerSeriesOnBall (fun _ : ℂ ↦ 0)
       (FormalMultilinearSeries.ofScalars ℂ a) 0 g.radius := by
     refine ⟨ha_radius, ENNReal.coe_pos.mpr g.radius_pos, ?_⟩
@@ -605,7 +606,7 @@ theorem IntrinsicGaugeGerm.coefficients_mem_formalSolution {s : ℕ}
   have hzero : HasFPowerSeriesOnBall (fun _ : ℂ ↦ 0)
       (0 : FormalMultilinearSeries ℂ ℂ ℂ) 0 g.radius := by
     refine ⟨by simp, ENNReal.coe_pos.mpr g.radius_pos, ?_⟩
-    intro q hq
+    intro q _hq
     simp
   have hseries := ha_series.hasFPowerSeriesAt.eq_formalMultilinearSeries
     hzero.hasFPowerSeriesAt
@@ -650,7 +651,7 @@ def GaugeDisc (R : ℝ) := {q : ℂ // q ∈ Metric.ball (0 : ℂ) R}
 private theorem gaugeFunction_series_summable {s : ℕ} (hs : 1 ≤ s) {R : ℝ}
     {U : Fin s → ℂ → ℂ} {u : Fin s → ℕ → ℂ} {ρ : ℂ}
     (hU : HasExactTaylorCoefficients R U u) (c : FormalSolution s u ρ)
-    (q : GaugeDisc R) : Summable (fun n : ℕ ↦ (c : ℕ → ℂ) n * q.1 ^ n) := by
+    (q : GaugeDisc R) : Summable (fun n : ℕ ↦ (c : ℕ → ℂ) n * q.val ^ n) := by
   simpa using (formalSolution_weighted_summable hs hU q.property c 0).of_norm
 /-- Realization of every formal solution as its actual holomorphic gauge function on the full
 coefficient disc. -/
@@ -658,7 +659,7 @@ def gaugeRealizationLinearMap {s : ℕ} (hs : 1 ≤ s) {R : ℝ}
     {U : Fin s → ℂ → ℂ} {u : Fin s → ℕ → ℂ} {ρ : ℂ}
     (hU : HasExactTaylorCoefficients R U u) :
     FormalSolution s u ρ →ₗ[ℂ] (GaugeDisc R → ℂ) where
-  toFun c q := gaugeFunction (c : ℕ → ℂ) q.1
+  toFun c q := gaugeFunction (c : ℕ → ℂ) q.val
   map_add' c d := by
     funext q
     simp only [Pi.add_apply]
@@ -667,22 +668,22 @@ def gaugeRealizationLinearMap {s : ℕ} (hs : 1 ≤ s) {R : ℝ}
         (gaugeFunction_series_summable hs hU d q)]
     apply tsum_congr
     intro n
-    change ((c : ℕ → ℂ) n + (d : ℕ → ℂ) n) * q.1 ^ n =
-      (c : ℕ → ℂ) n * q.1 ^ n + (d : ℕ → ℂ) n * q.1 ^ n
+    change ((c : ℕ → ℂ) n + (d : ℕ → ℂ) n) * q.val ^ n =
+      (c : ℕ → ℂ) n * q.val ^ n + (d : ℕ → ℂ) n * q.val ^ n
     ring
   map_smul' a c := by
     funext q
     simp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply]
     rw [gaugeFunction_eq_tsum, gaugeFunction_eq_tsum]
-    change (∑' n : ℕ, (a * (c : ℕ → ℂ) n) * q.1 ^ n) =
-      a * ∑' n : ℕ, (c : ℕ → ℂ) n * q.1 ^ n
+    change (∑' n : ℕ, (a * (c : ℕ → ℂ) n) * q.val ^ n) =
+      a * ∑' n : ℕ, (c : ℕ → ℂ) n * q.val ^ n
     calc
-      (∑' n : ℕ, (a * (c : ℕ → ℂ) n) * q.1 ^ n) =
-          ∑' n : ℕ, a * ((c : ℕ → ℂ) n * q.1 ^ n) := by
+      (∑' n : ℕ, (a * (c : ℕ → ℂ) n) * q.val ^ n) =
+          ∑' n : ℕ, a * ((c : ℕ → ℂ) n * q.val ^ n) := by
         apply tsum_congr
         intro n
         ring
-      _ = a * ∑' n : ℕ, (c : ℕ → ℂ) n * q.1 ^ n :=
+      _ = a * ∑' n : ℕ, (c : ℕ → ℂ) n * q.val ^ n :=
         (gaugeFunction_series_summable hs hU c q).tsum_mul_left a
 /-- A radius lower bound realizes the formal gauge series as one analytic function on the full
 open disc. -/
@@ -759,7 +760,7 @@ theorem IntrinsicGaugeGerm.fullDiscExtension_equation {s : ℕ} (hs : 1 ≤ s)
       rw [hs']
       congr 1
       apply Finset.sum_congr rfl
-      intro j hjmem
+      intro j _hjmem
       rw [hj j]
     _ = 0 := heq
 
@@ -793,8 +794,8 @@ def normalizedIntrinsicGaugeGermToHead {s : ℕ} {R : ℝ}
     (hρ : (indicialPolynomial s u).eval ρ = 0) :
     NormalizedIntrinsicGaugeGerm (R := R) U ρ →
       NormalizedHead s u ρ (resonanceCutoff s u ρ hρ) := fun g ↦
-  ⟨g.1.compatibleHead hU hρ, by
-    rw [g.1.leadingCoefficient_compatibleHead hU hρ, g.2]⟩
+  ⟨g.val.compatibleHead hU hρ, by
+    rw [g.val.leadingCoefficient_compatibleHead hU hρ, g.property]⟩
 
 /-- If the finite normalized obstruction is empty, no arbitrary intrinsic normalized analytic
 solution germ of the actual ODE can exist. -/
@@ -909,19 +910,19 @@ def normalizedHeadEquivActualGaugeSolution {s : ℕ} (hs : 1 ≤ s) {R : ℝ}
     (hρ : (indicialPolynomial s u).eval ρ = 0) :
     NormalizedHead s u ρ (resonanceCutoff s u ρ hρ) ≃
       NormalizedActualGaugeSolution (ρ := ρ) hs hU where
-  toFun head := ⟨compatibleHeadEquivActualGaugeSolution hs hU hρ head.1, by
+  toFun head := ⟨compatibleHeadEquivActualGaugeSolution hs hU hρ head.val, by
     rw [actualGaugeLeadingCoefficient_compatibleHead, head.property]⟩
-  invFun f := ⟨(compatibleHeadEquivActualGaugeSolution hs hU hρ).symm f.1, by
+  invFun f := ⟨(compatibleHeadEquivActualGaugeSolution hs hU hρ).symm f.val, by
     have h := actualGaugeLeadingCoefficient_compatibleHead hs hU hρ
-      ((compatibleHeadEquivActualGaugeSolution hs hU hρ).symm f.1)
+      ((compatibleHeadEquivActualGaugeSolution hs hU hρ).symm f.val)
     rw [LinearEquiv.apply_symm_apply, f.property] at h
     exact h.symm⟩
   left_inv head := by
     apply Subtype.ext
-    exact (compatibleHeadEquivActualGaugeSolution hs hU hρ).symm_apply_apply head.1
+    exact (compatibleHeadEquivActualGaugeSolution hs hU hρ).symm_apply_apply head.val
   right_inv f := by
     apply Subtype.ext
-    exact (compatibleHeadEquivActualGaugeSolution hs hU hρ).apply_symm_apply f.1
+    exact (compatibleHeadEquivActualGaugeSolution hs hU hρ).apply_symm_apply f.val
 /-- Consequently the finite obstruction is solvable precisely when an actual normalized gauge
 solution exists on the full coefficient disc. -/
 theorem nonempty_normalizedHead_iff_actualGaugeSolution {s : ℕ} (hs : 1 ≤ s) {R : ℝ}
@@ -939,9 +940,9 @@ def LogCover (R : ℝ) := {z : ℂ // Complex.exp z ∈ Metric.ball (0 : ℂ) R}
 
 /-- One deck translation preserves the logarithm-cover domain. -/
 def logCoverDeck {R : ℝ} (z : LogCover R) : LogCover R :=
-  ⟨z.1 + 2 * (Real.pi : ℂ) * I, by
+  ⟨z.val + 2 * (Real.pi : ℂ) * I, by
     rw [Complex.exp_periodic]
-    exact z.2⟩
+    exact z.property⟩
 
 /-- The unique complete coefficient sequence underlying an actual full-disc gauge solution. -/
 def actualGaugeCoefficients {s : ℕ} (hs : 1 ≤ s) {R : ℝ}
@@ -956,7 +957,7 @@ def actualLogFreeValue {s : ℕ} (hs : 1 ≤ s) {R : ℝ}
     {U : Fin s → ℂ → ℂ} {u : Fin s → ℕ → ℂ} {ρ : ℂ}
     (hU : HasExactTaylorCoefficients R U u)
     (f : ActualGaugeSolution (ρ := ρ) hs hU) (z : LogCover R) : ℂ :=
-  Complex.exp (ρ * z.1) * (f : GaugeDisc R → ℂ) ⟨Complex.exp z.1, z.2⟩
+  Complex.exp (ρ * z.val) * (f : GaugeDisc R → ℂ) ⟨Complex.exp z.val, z.property⟩
 
 /-- The intrinsic cover value is exactly the convergent logarithmic realization of its unique
 coefficient sequence. -/
@@ -965,11 +966,11 @@ theorem actualLogFreeValue_eq_logarithmicSolution {s : ℕ} (hs : 1 ≤ s) {R : 
     (hU : HasExactTaylorCoefficients R U u)
     (f : ActualGaugeSolution (ρ := ρ) hs hU) (z : LogCover R) :
     actualLogFreeValue hs hU f z =
-      logarithmicSolution ρ (actualGaugeCoefficients hs hU f : ℕ → ℂ) z.1 := by
+      logarithmicSolution ρ (actualGaugeCoefficients hs hU f : ℕ → ℂ) z.val := by
   let e := formalSolutionEquivActualGaugeSolution (ρ := ρ) hs hU
-  let q : GaugeDisc R := ⟨Complex.exp z.1, z.2⟩
-  change Complex.exp (ρ * z.1) * (f : GaugeDisc R → ℂ) q =
-    Complex.exp (ρ * z.1) * ((e (e.symm f) : ActualGaugeSolution hs hU) :
+  let q : GaugeDisc R := ⟨Complex.exp z.val, z.property⟩
+  change Complex.exp (ρ * z.val) * (f : GaugeDisc R → ℂ) q =
+    Complex.exp (ρ * z.val) * ((e (e.symm f) : ActualGaugeSolution hs hU) :
       GaugeDisc R → ℂ) q
   rw [e.apply_symm_apply]
 
@@ -979,11 +980,11 @@ theorem actualLogFreeEquation {s : ℕ} (hs : 1 ≤ s) {R : ℝ}
     {U : Fin s → ℂ → ℂ} {u : Fin s → ℕ → ℂ} {ρ : ℂ}
     (hU : HasExactTaylorCoefficients R U u)
     (f : ActualGaugeSolution (ρ := ρ) hs hU) (z : LogCover R) :
-    logarithmicDerivativeValue ρ s (actualGaugeCoefficients hs hU f : ℕ → ℂ) z.1 +
-      ∑ j : Fin s, U j (Complex.exp z.1) *
+    logarithmicDerivativeValue ρ s (actualGaugeCoefficients hs hU f : ℕ → ℂ) z.val +
+      ∑ j : Fin s, U j (Complex.exp z.val) *
         logarithmicDerivativeValue ρ (j : ℕ)
-          (actualGaugeCoefficients hs hU f : ℕ → ℂ) z.1 = 0 :=
-  logarithmicEquation_of_formalSolution hs hU z.2 (actualGaugeCoefficients hs hU f)
+          (actualGaugeCoefficients hs hU f : ℕ → ℂ) z.val = 0 :=
+  logarithmicEquation_of_formalSolution hs hU z.property (actualGaugeCoefficients hs hU f)
 
 /-- Every actual solution has precisely the expected scalar deck law. -/
 theorem actualLogFreeValue_deck {s : ℕ} (hs : 1 ≤ s) {R : ℝ}
@@ -995,9 +996,9 @@ theorem actualLogFreeValue_deck {s : ℕ} (hs : 1 ≤ s) {R : ℝ}
   rw [actualLogFreeValue_eq_logarithmicSolution,
     actualLogFreeValue_eq_logarithmicSolution]
   change logarithmicSolution ρ (actualGaugeCoefficients hs hU f : ℕ → ℂ)
-      (z.1 + 2 * (Real.pi : ℂ) * I) = _
+      (z.val + 2 * (Real.pi : ℂ) * I) = _
   exact logarithmicSolution_add_two_pi_mul_I ρ
-    (actualGaugeCoefficients hs hU f : ℕ → ℂ) z.1
+    (actualGaugeCoefficients hs hU f : ℕ → ℂ) z.val
 
 @[simp]
 theorem logarithmicDerivativeValue_zero (ρ : ℂ) (c : ℕ → ℂ) (z : ℂ) :
@@ -1031,9 +1032,9 @@ theorem actualLogFreeValue_analyticAt {s : ℕ} (hs : 1 ≤ s) {R : ℝ}
     {U : Fin s → ℂ → ℂ} {u : Fin s → ℕ → ℂ} {ρ : ℂ}
     (hU : HasExactTaylorCoefficients R U u)
     (f : ActualGaugeSolution (ρ := ρ) hs hU) (z : LogCover R)
-    {r : NNReal} (hr : (r : ℝ) < R) (hz : ‖Complex.exp z.1‖ₑ < (r : ENNReal)) :
+    {r : NNReal} (hr : (r : ℝ) < R) (hz : ‖Complex.exp z.val‖ₑ < (r : ENNReal)) :
     AnalyticAt ℂ (logarithmicSolution ρ
-      (actualGaugeCoefficients hs hU f : ℕ → ℂ)) z.1 :=
+      (actualGaugeCoefficients hs hU f : ℕ → ℂ)) z.val :=
   logarithmicSolution_analyticAt hs hU (actualGaugeCoefficients hs hU f) hr hz
 /-- On every strictly smaller radius, the gauge series converges normally.  This quantitative
 statement is the input for termwise differentiation of every order. -/

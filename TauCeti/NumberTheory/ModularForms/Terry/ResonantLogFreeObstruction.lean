@@ -682,7 +682,7 @@ theorem nonempty_normalizedHead_iff {s : ℕ} {u : Fin s → ℕ → ℂ} {ρ : 
       ∃ c : CompatibleHead s u ρ N, leadingCoefficient s u ρ N c ≠ 0 := by
   constructor
   · rintro ⟨c⟩
-    exact ⟨c.1, by rw [c.property]; exact one_ne_zero⟩
+    exact ⟨c.val, by rw [c.property]; exact one_ne_zero⟩
   · rintro ⟨c, hc⟩
     let a := (leadingCoefficient s u ρ N c)⁻¹
     refine ⟨⟨a • c, ?_⟩⟩
@@ -693,27 +693,27 @@ of the leading-coefficient functional. -/
 def normalizedHeadEquivHomogeneous {s : ℕ} {u : Fin s → ℕ → ℂ} {ρ : ℂ} {N : ℕ}
     (base : NormalizedHead s u ρ N) :
     NormalizedHead s u ρ N ≃ HomogeneousHead s u ρ N where
-  toFun c := ⟨c.1 - base.1, by
+  toFun c := ⟨c.val - base.val, by
     rw [HomogeneousHead, LinearMap.mem_ker, map_sub, c.property, base.property, sub_self]⟩
-  invFun d := ⟨base.1 + d.1, by
+  invFun d := ⟨base.val + d.val, by
     have hd : leadingCoefficient s u ρ N d = 0 := d.property
     rw [map_add, base.property, hd, add_zero]⟩
   left_inv c := by
     apply Subtype.ext
-    change base.1 + (c.1 - base.1) = c.1
+    change base.val + (c.val - base.val) = c.val
     abel
   right_inv d := by
     apply Subtype.ext
-    change base.1 + d.1 - base.1 = d.1
+    change base.val + d.val - base.val = d.val
     abel
 /-- The finite normalized conditions are precisely the matrix equations together with `c₀ = 1`. -/
 theorem mem_normalizedHead_iff {s : ℕ} {u : Fin s → ℕ → ℂ} {ρ : ℂ} {N : ℕ}
     (c : Fin (N + 1) → ℂ) :
-    (∃ x : NormalizedHead s u ρ N, (x.1 : Fin (N + 1) → ℂ) = c) ↔
+    (∃ x : NormalizedHead s u ρ N, (x.val : Fin (N + 1) → ℂ) = c) ↔
       obstructionMap s u ρ N c = 0 ∧ c 0 = 1 := by
   constructor
   · rintro ⟨x, rfl⟩
-    exact ⟨x.1.property, x.property⟩
+    exact ⟨x.val.property, x.property⟩
   · rintro ⟨hc, h0⟩
     have hmem : c ∈ CompatibleHead s u ρ N := by
       rw [CompatibleHead, LinearMap.mem_ker]
