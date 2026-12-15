@@ -112,6 +112,10 @@ the class of `u` to its energy, is computed in
   clamp annuli, and beyond the middle circle they take the values of `u` on it. In particular the
   receiving half is `u` at the points of the pair of pants of height at most `0` on the end `q`
   (`TauCeti.Floer.plumbedReceivingMap_eq_of_fst_positiveEndCoord_nonpos`).
+* `TauCeti.Floer.plumbedInsertedMap_eq_comp`, `TauCeti.Floer.plumbedInsertedMap_zero`,
+  `TauCeti.Floer.norm_symm_plumbedInsertedMap_id_sub_le`: the inserted half is `u` composed with
+  the clamped plumbing map, which sends the pole to the center `c_q` and takes values in the
+  closed disc of the middle circle about `c_q`.
 * `SphericalCapClass.vsub_glue₃_plumbedSphereHomLeft_eq_productClass_add_productClass`,
   `SphericalCapClass.vsub_glue₃_plumbedSphereHomRight_eq_productClass_add_productClass`:
   the class of the map is the sum of the classes of its two halves.
@@ -240,6 +244,33 @@ theorem plumbedInsertedMap_endChart_inf (q : Puncture) (L : ℝ) (u : ℝ × ℝ
     equivRealProdCLM_symm_endChart, ← cylindricalEndLift_add_ofReal,
     radialClamp_cylindricalEndLift_clampHeight (q.endRadius_pos _), endChart_mk]
   simp [Complex.equivRealProdCLM_symm_apply, neg_add_eq_sub]
+
+omit [TopologicalSpace X] in
+/-- The inserted half of a map is the map composed with the clamped plumbing map, the inserted half
+of the identity. -/
+theorem plumbedInsertedMap_eq_comp (u : ℝ × ℝ → X) :
+    plumbedInsertedMap q L u = u ∘ plumbedInsertedMap q L id := by
+  ext z
+  rw [plumbedInsertedMap_apply, Function.comp_apply, plumbedInsertedMap_apply, id]
+
+omit [TopologicalSpace X] in
+/-- **The inserted half at the pole**: the clamped plumbing map sends the pole of the inserted pair
+of pants to the center `c_q`, so the inserted half takes there the value of `u` at `c_q`. -/
+theorem plumbedInsertedMap_zero :
+    plumbedInsertedMap q L u 0 = u (Complex.equivRealProdCLM q.endCenter) := by
+  rw [plumbedInsertedMap_apply, TauCeti.Complex.realChart_apply, Function.comp_apply, map_zero,
+    plumbingMap_zero, radialClamp_self]
+
+/-- **The clamped plumbing map lies in the disc of the middle circle**: the inserted half of the
+identity takes values in the closed disc of radius that of the middle circle `s_q = L/2` of the
+neck about the center `c_q`. -/
+theorem norm_symm_plumbedInsertedMap_id_sub_le (w : ℝ × ℝ) :
+    ‖Complex.equivRealProdCLM.symm (plumbedInsertedMap q L id w) - q.endCenter‖ ≤
+      q.endRadius (L / 2) := by
+  have hab := (q.endRadius_lt_endRadius_iff (x := L / 2 + 1) (y := L / 2)).2 (by linarith)
+  rw [plumbedInsertedMap_apply, id, TauCeti.Complex.equivRealProdCLM_symm_realChart,
+    Function.comp_apply]
+  exact norm_radialClamp_sub_le (q.endRadius_pos _) hab.le _
 
 omit [TopologicalSpace X] in
 /-- **The inserted half beyond the middle circle**: at the height `s ≤ -L/2` of the output end of

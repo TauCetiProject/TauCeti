@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitHecke.P
 import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.NumberTheory.HeckeRing.GLn.HeckePolynomial.GaussianBinomial
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
+import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
 
 /-!
 # Hecke polynomials of determinant characters at split places
@@ -112,11 +113,11 @@ theorem hasSplitHeckePolynomialAt_of_fixed
     τ.HasSplitHeckePolynomialAt w hw v
       (∏ i ∈ Finset.range n,
         (Polynomial.X - Polynomial.C ((Nat.card (𝓞 E ⧸ w.asIdeal) : B) ^ i))) := by
-  obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible (w.adicCompletionIntegers E)
-  let π := Units.mk0 (algebraMap _ (w.adicCompletion E) ϖ)
-    ((IsFractionRing.injective _ _).ne hϖ.ne_zero)
+  obtain ⟨ϖ, π, hϖ, hπ⟩ :=
+    IsDiscreteValuationRing.exists_irreducible_algebraMap_eq_unit
+      (w.adicCompletionIntegers E) (w.adicCompletion E)
   simpa using τ.hasSplitHeckePolynomialAt_of_det_character (1 : (w.adicCompletion E)ˣ →* B)
-    (fun _ ↦ by simp) (fun g ↦ by simpa using hv g) hϖ (π := π) rfl
+    (fun _ ↦ by simp) (fun g ↦ by simpa using hv g) hϖ hπ
 
 end Polynomial
 

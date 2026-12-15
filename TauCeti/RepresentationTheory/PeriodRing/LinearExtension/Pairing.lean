@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.PeriodRing.LinearExtension.Ops
 import TauCeti.LinearAlgebra.BilinearMap.Adjoint
 import TauCeti.LinearAlgebra.BilinearMap.BaseChange
+import TauCeti.RepresentationTheory.PeriodRing.Filter.Bilinear
 
 /-!
 # Adjointness and annihilating polynomials of linear extensions under pairings
@@ -90,9 +91,8 @@ theorem liftBaseChange_periodLinearExt_adjoint (x : B ⊗[F] V₁) (y : B ⊗[F]
         ((LinearMap.baseChangeHom F B V₂ V₃ ∘ₗ Φ).liftBaseChange B).compl₁₂ LinearMap.id
           (ρ₂.periodLinearExt B E hbij₂ (ρ₂.periodInvariantsEnd B E φ f₂ hφE hmem₂)) from
     congrArg (fun M ↦ M x y) h
-  -- We cannot apply `liftBaseChange_comp_periodLinearExt` directly because `(φ, f₁)` is not
-  -- assumed to preserve `ρ₁.periodInvariants B E`; instead we reduce on period invariants using
-  -- `hβ₃` and the shared `liftBaseChange_tensorMap` identity.
+  -- Because `(φ, f₁)` is not assumed to preserve `ρ₁.periodInvariants B E`, we reduce on period
+  -- invariants using `hβ₃` and the shared `liftBaseChange_tensorMap` identity.
   refine ρ₁.ext_of_periodComparison_surjective hbij₁.surjective fun x₁ ↦ ?_
   refine ρ₂.ext_of_periodComparison_surjective hbij₂.surjective fun x₂ ↦ ?_
   simp only [LinearMap.compl₁₂_apply, LinearMap.id_apply, periodLinearExt_apply_coe]
@@ -101,10 +101,17 @@ theorem liftBaseChange_periodLinearExt_adjoint (x : B ⊗[F] V₁) (y : B ⊗[F]
   have hfix : (LinearMap.baseChangeHom F B V₂ V₃ ∘ₗ Φ).liftBaseChange B (u : B ⊗[F] V₁) x₂ =
       TensorProduct.map φ.toLinearMap f₃
         ((LinearMap.baseChangeHom F B V₂ V₃ ∘ₗ Φ).liftBaseChange B (u : B ⊗[F] V₁) x₂) := by
-    have h3 := congrArg (fun M ↦ M ((periodInvariants.bilinearMap B E Φ hΦ u x₂ :
-      ρ₃.periodInvariants B E) : B ⊗[F] V₃)) hβ₃
-    simp only [periodLinearExt_apply_coe, periodInvariantsEnd_apply_coe, one_apply_eq_self] at h3
-    simpa only [periodInvariants.coe_bilinearMap] using h3.symm
+    have hmem : (LinearMap.baseChangeHom F B V₂ V₃ ∘ₗ Φ).liftBaseChange B (u : B ⊗[F] V₁) x₂ ∈
+        ρ₃.periodInvariants B E := by
+      rw [← periodInvariantsFilter_top]
+      exact liftBaseChange_mem_periodInvariantsFilter B E ⊤ Φ hΦ
+        (by rw [periodInvariantsFilter_top]; exact u.property)
+        (by rw [periodInvariantsFilter_top]; exact x₂.property)
+    let w : ρ₃.periodInvariants B E := ⟨_, hmem⟩
+    have h3 := congrArg (fun M ↦ M (w : B ⊗[F] V₃)) hβ₃
+    rw [ρ₃.periodLinearExt_apply_coe hbij₃ _ w, periodInvariantsEnd_apply_coe,
+      one_apply_eq_self] at h3
+    exact h3.symm
   have hinv : TensorProduct.map φ.toLinearMap f₁ (u : B ⊗[F] V₁) = x₁ := by
     dsimp only [u]
     rw [periodInvariantsEnd_apply_coe, ← LinearMap.comp_apply, ← TensorProduct.map_comp,

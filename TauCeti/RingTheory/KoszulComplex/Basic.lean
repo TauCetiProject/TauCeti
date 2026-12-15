@@ -135,6 +135,12 @@ def koszulDifferentialₗ (n : ℕ) : Module.Dual R M →ₗ[R] ⋀[R]^(n + 1) M
 theorem koszulDifferentialₗ_apply (n : ℕ) : koszulDifferentialₗ R M n φ = koszulDifferential φ n :=
   (rfl)
 
+/-- The Koszul differential of `-φ` is the negative of that of `φ`. -/
+@[simp]
+theorem koszulDifferential_neg (n : ℕ) :
+    koszulDifferential (-φ) n = -koszulDifferential φ n :=
+  map_neg (koszulDifferentialₗ R M n) φ
+
 /-- **The first Koszul differential is `φ`**: under the identifications `⋀⁰ M ≅ R` and
 `⋀¹ M ≅ M`, the differential `⋀¹ M → ⋀⁰ M` is `φ`. -/
 theorem zeroEquiv_comp_koszulDifferential_zero :
