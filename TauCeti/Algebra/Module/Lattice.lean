@@ -15,6 +15,7 @@ public import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
 import Mathlib.Algebra.Module.LocalizedModule.Int
 import Mathlib.LinearAlgebra.Charpoly.BaseChange
 import Mathlib.RingTheory.Localization.Finiteness
+import Mathlib.RingTheory.Finiteness.Subalgebra
 import Mathlib.RingTheory.Localization.Submodule
 import TauCeti.Algebra.Module.LocalizedModule.Submodule
 import TauCeti.Algebra.Module.Submodule.Pointwise
@@ -74,6 +75,9 @@ of `L`.
   maps linear over both scalar rings moves (full) lattices to (full) lattices.
 * `Submodule.IsFullLattice.pi`: the product of a finite family of full lattices is a full lattice.
 * `Submodule.IsFullLattice.prod`: the product of two full lattices is a full lattice.
+* `Submodule.IsFullLattice.mul`: in an algebra over the fraction field, the product `M N` of two
+  full lattices is a full lattice; `Submodule.IsFullLattice.span_singleton_mul` and
+  `Submodule.IsFullLattice.mul_span_singleton` multiply a full lattice by a unit on either side.
 * `Submodule.IsFullLattice.map`: a linear equivalence sends a full lattice to a full lattice.
 * `LinearEquiv.extendOfIsFullLattice`: extension of an `R`-linear equivalence between
   full submodules to their ambient `K`-modules.
@@ -738,6 +742,53 @@ instance IsFullLattice.prod (M : Submodule R V) (N : Submodule R W) [M.IsFullLat
       Submodule.prod_top]
 
 end Prod
+
+section Mul
+
+open scoped Pointwise
+
+section Units
+
+variable {R F E : Type*} [CommRing R] [CommRing F] [Ring E] [Algebra R F] [Algebra F E]
+  [Algebra R E] [IsScalarTower R F E]
+
+/-- Multiplying a full lattice on the left by a unit of `E` gives a full lattice. -/
+instance IsFullLattice.span_singleton_mul (M : Submodule R E) [M.IsFullLattice F] (u : Eˣ) :
+    (span R {(u : E)} * M).IsFullLattice F := by
+  rw [Submodule.span_singleton_mul]
+  exact IsFullLattice.pointwise_smul M u
+
+/-- Multiplying a full lattice on the right by a unit of `E` gives a full lattice. -/
+instance IsFullLattice.mul_span_singleton (M : Submodule R E) [M.IsFullLattice F] (u : Eˣ) :
+    (M * span R {(u : E)}).IsFullLattice F := by
+  have : M * span R {(u : E)} =
+      M.map ((u.mulRightLinearEquiv F : E →ₗ[F] E).restrictScalars R) := by
+    ext x
+    simp [mem_mul_span_singleton]
+  rw [this]
+  infer_instance
+
+end Units
+
+section FractionRing
+
+variable {R F E : Type*} [CommRing R] [Field F] [Ring E] [Algebra R F] [IsFractionRing R F]
+  [Algebra F E] [Algebra R E] [IsScalarTower R F E]
+
+/-- **Products of lattices are lattices.** Over a fraction field `F` of `R`, the product of two
+full `R`-lattices in an `F`-algebra is a full `R`-lattice. -/
+instance IsFullLattice.mul (M N : Submodule R E) [M.IsFullLattice F] [N.IsFullLattice F] :
+    (M * N).IsFullLattice F where
+  __ := IsLattice.of_fg F ((IsLattice.fg F M).mul (IsLattice.fg F N))
+  span_eq_top := by
+    -- `x = x * 1` lies in `span F M * span F N = span F (M * N)`
+    refine eq_top_iff.2 fun x _ => span_mono (mul_subset_mul (M := M) (N := N)) ?_
+    rw [← span_mul_span, IsFullLattice.span_eq_top, IsFullLattice.span_eq_top, ← mul_one x]
+    exact mul_mem_mul mem_top mem_top
+
+end FractionRing
+
+end Mul
 
 section Span
 
