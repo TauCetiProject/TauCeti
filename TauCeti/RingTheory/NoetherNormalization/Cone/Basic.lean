@@ -282,7 +282,7 @@ private theorem exists_linear_forms [Infinite k] (g : ι → L) :
       (d = 0 → ∀ i, g i = 0) := by
   classical
   set x : ι → L[X] := fun i ↦ Polynomial.C (g i) * Polynomial.X
-  set I := RingHom.ker (aeval (R := k) x)
+  set I := RingHom.ker (aeval (R := k) x : MvPolynomial ι k →+* L[X])
   have : Nontrivial (MvPolynomial ι k ⧸ I) :=
     Ideal.Quotient.nontrivial_iff.mpr (RingHom.ker_ne_top _)
   have hk (P : MvPolynomial ι k) :

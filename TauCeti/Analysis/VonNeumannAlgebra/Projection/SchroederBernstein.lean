@@ -121,7 +121,7 @@ theorem ProjectionEquivalent.of_le_of_le {p e f : H →L[ℂ] H} (h : Projection
   have he := h.isStarProjection_right
   have hpM := h.mem_left
   obtain ⟨u, huM, hu, hup, hue⟩ := projectionEquivalent_iff.1 h
-  have huPI := ContinuousLinearMap.isPartialIsometry_iff_starMul.1 hu
+  have huPI := ContinuousLinearMap.isPartialIsometry_iff_isStarPartialIsometry.1 hu
   -- `u` maps into `e`, hence into `f` and `p`.
   have heu : e * u = u := hue ▸ huPI.mul_star_mul_self
   have hfu : f * u = u := by rw [← heu, ← mul_assoc, (he.le_iff_mul_eq_right hf).1 hef]

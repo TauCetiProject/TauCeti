@@ -40,6 +40,12 @@ variable {O₁ : Type u₁} {H₁ : Quiver.{h₁} O₁} {V₁ : Quiver.{v₁} O�
   {R₁ : D₁.HorizontalRepresentation} {R₂ : D₂.HorizontalRepresentation}
   (hF : F.PreservesHorizontalRepresentation R₁ R₂)
 
+/-- Mapping a singleton generator commutes with a representation-preserving double functor. -/
+theorem map_singletonPseudofunctor_map {a b : R₁.GeneratorBicategory} (f : a ⟶ b) :
+    F.toStrictDoubleFunctor.mapHorizontalBicategory.map (R₁.singletonPseudofunctor.map f) =
+      R₂.singletonPseudofunctor.map (hF.generatorPseudofunctor.map f) :=
+  HorizontalGlobular.ext (F.hMap_toPath f)
+
 private theorem singleton_naturality_pre :
     (R₁.singletonPseudofunctor.comp
         F.toStrictDoubleFunctor.mapHorizontalBicategory.toPseudofunctor).toPrelaxFunctor =
@@ -49,15 +55,15 @@ private theorem singleton_naturality_pre :
   apply PrelaxFunctor.hext
   · intro a; rfl
   · intro a b f
-    exact heq_of_eq (HorizontalGlobular.ext (F.hMap_toPath f))
+    exact heq_of_eq (hF.map_singletonPseudofunctor_map f)
   · intro a b f g α
     -- Express the composite prelax `map₂` on both sides as nested `map₂` applications.
     change F.toStrictDoubleFunctor.mapHorizontalBicategory.map₂
         (R₁.singletonPseudofunctor.map₂ α) ≍
       R₂.singletonPseudofunctor.map₂ (hF.generatorPseudofunctor.map₂ α)
     refine (F.toStrictDoubleFunctor.mapHorizontalBicategory_map₂_heq_iff ?_ ?_).2 ?_
-    · exact HorizontalGlobular.ext (F.hMap_toPath f)
-    · exact HorizontalGlobular.ext (F.hMap_toPath g)
+    · exact hF.map_singletonPseudofunctor_map f
+    · exact hF.map_singletonPseudofunctor_map g
     simp only [BicategoryInductionData.inclusion_map₂, generatorPseudofunctor_map₂_cell]
     exact (Cell.cast_heq ..).symm
 
@@ -98,7 +104,7 @@ private theorem singleton_naturality_mapId (a : R₁.GeneratorBicategory) :
     (hF.generatorPseudofunctor.toPseudofunctor.mapId a)
     (StrictlyUnitaryPseudofunctor.mapId_eq_eqToIso _ _)
     (R₂.singletonPseudofunctor.mapId (hF.generatorPseudofunctor.obj a))
-    (HorizontalGlobular.ext (F.hMap_toPath (R₁.unit a.obj))) rfl
+    (hF.map_singletonPseudofunctor_map (𝟙 a)) rfl
     (hF.map_unitIso_inv_heq a.obj)
 
 private theorem singleton_naturality_mapComp {a b c : R₁.GeneratorBicategory}
@@ -115,9 +121,9 @@ private theorem singleton_naturality_mapComp {a b c : R₁.GeneratorBicategory}
     (hF.generatorPseudofunctor.toPseudofunctor.mapComp f g)
     (StrictPseudofunctor.mapComp_eq_eqToIso _ _ _)
     (R₂.singletonPseudofunctor.mapComp _ _)
-    (HorizontalGlobular.ext (F.hMap_toPath (R₁.mul f g)))
-    (congrArg₂ (· ≫ ·) (HorizontalGlobular.ext (F.hMap_toPath f))
-      (HorizontalGlobular.ext (F.hMap_toPath g)))
+    (hF.map_singletonPseudofunctor_map (f ≫ g))
+    (congrArg₂ (· ≫ ·) (hF.map_singletonPseudofunctor_map f)
+      (hF.map_singletonPseudofunctor_map g))
     (hF.map_mulIso_inv_heq f g)
 
 /-- Singleton inclusion commutes with a representation-preserving double functor,
