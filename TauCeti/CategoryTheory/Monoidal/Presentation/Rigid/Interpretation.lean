@@ -164,6 +164,12 @@ theorem liftRestrictionIso_hom_hom_iso (I : RigidModel R D) (a : S.Obj) :
     (liftRestrictionIso R D I).hom.hom.iso a = Iso.refl (I.obj.obj a) := by
   -- The component is that of the quotient lift's comparison followed by the unit's inverse; both
   -- are identities by their computation lemmas.
+  -- `liftRestrictionIso` is built from isomorphisms typed at the restriction of the precomposed
+  -- quotient lift, which matches the endpoints stated here only after unfolding
+  -- `PresentedRigid.restriction` and `ObjectProperty.lift`. Hence `simp [liftRestrictionIso]`
+  -- cannot split the composite with `Iso.trans_hom` (nor can `rw`, whose motive is then
+  -- ill-typed), and the computation lemmas are applied up to that definitional equality through
+  -- `congrArg` and `Eq.trans`.
   ext
   refine (congrArg (_ ≫ ·) (congrArg Iso.hom (unitIso_inv_app_iso I.obj a))).trans ?_
   exact (Category.comp_id _).trans (CategoryTheory.Quotient.lift.isLift_hom _ _ _ _)
@@ -174,6 +180,12 @@ theorem liftRestrictionIso_inv_hom_iso (I : RigidModel R D) (a : S.Obj) :
     (liftRestrictionIso R D I).inv.hom.iso a = Iso.refl (I.obj.obj a) := by
   -- The component is the unit followed by the inverse of the quotient lift's comparison; both
   -- are identities by their computation lemmas.
+  -- `liftRestrictionIso` is built from isomorphisms typed at the restriction of the precomposed
+  -- quotient lift, which matches the endpoints stated here only after unfolding
+  -- `PresentedRigid.restriction` and `ObjectProperty.lift`. Hence `simp [liftRestrictionIso]`
+  -- cannot split the composite with `Iso.trans_hom` (nor can `rw`, whose motive is then
+  -- ill-typed), and the computation lemmas are applied up to that definitional equality through
+  -- `congrArg` and `Eq.trans`.
   ext
   refine (congrArg (· ≫ _) (congrArg Iso.hom (unitIso_hom_app_iso I.obj a))).trans ?_
   exact (Category.id_comp _).trans (CategoryTheory.Quotient.lift.isLift_inv _ _ _ _)

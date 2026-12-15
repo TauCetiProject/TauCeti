@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Monoidal.Free.TensorSignature.Basic
 public import TauCeti.CategoryTheory.Quotient.Monoidal
+import TauCeti.CategoryTheory.Functor.Basic
 
 /-!
 # Monoidal categories presented by generators and relations
@@ -154,8 +155,7 @@ theorem exists_monoidal_quotientFunctor_comp_iso_lift_iff (R : HomRel S.FreeMono
         (FreeMonoidal.lift fo fc).map f = (FreeMonoidal.lift fo fc).map g := by
   constructor
   · rintro ⟨G, _, e, _⟩ X Y f g hfg
-    rw [← cancel_epi (e.hom.app X), ← e.hom.naturality, ← e.hom.naturality,
-      Functor.comp_map, Functor.comp_map, sound hfg]
+    exact (Functor.map_eq_map_iff_of_iso e).mp (by simp only [Functor.comp_map, sound hfg])
   · intro hR
     exact ⟨lift fo fc hR, inferInstance,
       CategoryTheory.Quotient.lift.isLift _ (FreeMonoidal.lift fo fc) _,
