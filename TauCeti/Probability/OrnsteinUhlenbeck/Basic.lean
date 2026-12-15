@@ -96,10 +96,6 @@ instance (t : ℝ) : IsMarkovKernel (ouKernel (ι := ι) t) := by
   rw [ouKernel_eq_noiseKernel]
   infer_instance
 
-/-- For `t > 0` the noise variance `1 - e^(-2t)` of `ouKernel t x` is positive. -/
-theorem one_sub_exp_neg_two_mul_pos {t : ℝ} (ht : 0 < t) : 0 < 1 - Real.exp (-2 * t) :=
-  sub_pos.2 (Real.exp_lt_one_iff.2 (by linarith))
-
 /-- Along the Mehler path `e^(-s) • x + √(1 - e^(-2s)) • z`, a polynomial weight in the point is a
 polynomial weight in `z`, once the signal level `e^(-s)` is at most `R`. -/
 theorem one_add_norm_exp_neg_smul_add_sqrt_smul_le {E : Type*} [SeminormedAddCommGroup E]

@@ -13,7 +13,7 @@ import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import TauCeti.Analysis.Calculus.MeanValue.PolynomialGrowth
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
-import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
+import TauCeti.Analysis.SpecialFunctions.Exp.Half
 import TauCeti.Probability.Distributions.Gaussian.Integrable
 import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Multivariate
 
@@ -67,7 +67,7 @@ private theorem hasDerivAt_mehlerPath {E : Type*} [NormedAddCommGroup E] [Normed
     (x z : E) {s : ℝ} (hs : 0 < s) :
     HasDerivAt (fun s ↦ Real.exp (-s) • x + √(1 - Real.exp (-2 * s)) • z)
       ((-Real.exp (-s)) • x + (Real.exp (-2 * s) / √(1 - Real.exp (-2 * s))) • z) s := by
-  have hne : 1 - Real.exp (-2 * s) ≠ 0 := (one_sub_exp_neg_two_mul_pos hs).ne'
+  have hne : 1 - Real.exp (-2 * s) ≠ 0 := (Real.one_sub_exp_neg_two_mul_pos hs).ne'
   have hρ : HasDerivAt (fun s ↦ Real.exp (-s)) (-Real.exp (-s)) s := by
     simpa using (hasDerivAt_neg s).exp
   have hσ : HasDerivAt (fun s ↦ √(1 - Real.exp (-2 * s)))
@@ -83,7 +83,7 @@ private theorem norm_mehlerVelocity_le {E : Type*} [NormedAddCommGroup E] [Norme
     ‖(-Real.exp (-s)) • x + (Real.exp (-2 * s) / √(1 - Real.exp (-2 * s))) • z‖ ≤
       (‖x‖ + (√(1 - Real.exp (-2 * (t / 2))))⁻¹) * (1 + ‖z‖) := by
   set κ := √(1 - Real.exp (-2 * (t / 2)))
-  have hκ : 0 < κ := Real.sqrt_pos.2 (one_sub_exp_neg_two_mul_pos (half_pos ht))
+  have hκ : 0 < κ := Real.sqrt_pos.2 (Real.one_sub_exp_neg_two_mul_pos (half_pos ht))
   refine (norm_add_le _ _).trans ?_
   rw [norm_smul, norm_smul, Real.norm_eq_abs, Real.norm_eq_abs, abs_neg]
   have h₁ : |Real.exp (-2 * s) / √(1 - Real.exp (-2 * s))| ≤ κ⁻¹ := by
@@ -162,7 +162,7 @@ private theorem integral_ouKernel_fderiv_eq_ouSemigroup_ouGenerator {f : Euclide
   set ρ := Real.exp (-t)
   set e := Real.exp (-2 * t)
   set v := 1 - e
-  have hv : 0 < v := one_sub_exp_neg_two_mul_pos ht
+  have hv : 0 < v := Real.one_sub_exp_neg_two_mul_pos ht
   set N := multivariateGaussian (ρ • x) (v • (1 : Matrix ι ι ℝ))
   have hN : ouKernel t x = N := ouKernel_apply t x
   have hDf : Continuous (fderiv ℝ f) := hf.continuous_fderiv two_ne_zero
@@ -220,7 +220,7 @@ private theorem integral_fderiv_mehler_eq_ouSemigroup_ouGenerator {f : Euclidean
   set e := Real.exp (-2 * t)
   set v := 1 - e
   set σ := √v
-  have hv : 0 < v := one_sub_exp_neg_two_mul_pos ht
+  have hv : 0 < v := Real.one_sub_exp_neg_two_mul_pos ht
   have hσ : σ ^ 2 = v := Real.sq_sqrt hv.le
   have hσ0 : σ ≠ 0 := (Real.sqrt_pos.2 hv).ne'
   -- The integrand is `H (ρ • x + σ • z)` for `H y = -ρ Df(y) x + (e / v) Df(y) (y - ρ • x)`,

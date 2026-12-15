@@ -78,7 +78,7 @@ theorem mehlerKernel_comm (t : ℝ) (x y : EuclideanSpace ℝ ι) :
 /-- For `t > 0` Mehler's kernel is positive. -/
 theorem mehlerKernel_pos {t : ℝ} (ht : 0 < t) (x y : EuclideanSpace ℝ ι) :
     0 < mehlerKernel t x y := by
-  have hv : 0 < 1 - Real.exp (-2 * t) := one_sub_exp_neg_two_mul_pos ht
+  have hv : 0 < 1 - Real.exp (-2 * t) := Real.one_sub_exp_neg_two_mul_pos ht
   rw [mehlerKernel_def]
   positivity
 
@@ -94,7 +94,7 @@ Mehler's kernel `mehlerKernel t x`. -/
 theorem ouKernel_apply_eq_withDensity {t : ℝ} (ht : 0 < t) (x : EuclideanSpace ℝ ι) :
     ouKernel t x = (stdGaussian (EuclideanSpace ℝ ι)).withDensity
       fun y ↦ ENNReal.ofReal (mehlerKernel t x y) := by
-  have hv : 0 < 1 - Real.exp (-2 * t) := one_sub_exp_neg_two_mul_pos ht
+  have hv : 0 < 1 - Real.exp (-2 * t) := Real.one_sub_exp_neg_two_mul_pos ht
   set σ := √(1 - Real.exp (-2 * t))
   have hσ : σ ≠ 0 := (Real.sqrt_pos.2 hv).ne'
   have hσ2 : σ ^ 2 = 1 - Real.exp (-2 * t) := Real.sq_sqrt hv.le
