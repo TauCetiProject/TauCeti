@@ -141,7 +141,8 @@ theorem IsCartesian.of_compStruct_of_isCartesian (hg : g.IsCartesian p)
     (by rw [IsPushout.inl_desc_assoc, v.fac_right, horn.ι_ι_assoc])
     (by rw [IsPushout.inr_desc_assoc, w.fac_right, horn.ι_ι_assoc])⟩
   have := hg.hasLift_horn_last_coslice (m := 1) τ u (by
-    rw [stdSimplex.yonedaEquiv_symm_lastEdge_two, tri.fac_right, stdSimplex.δ_comp_yonedaEquiv_symm, c.d₀])
+    rw [stdSimplex.yonedaEquiv_symm_lastEdge_two, tri.fac_right,
+      stdSimplex.δ_comp_yonedaEquiv_symm, c.d₀])
   refine ⟨⟨⟨stdSimplex.δ 2 ≫ u.lift, ?_, by rw [Category.assoc, u.fac_right, tri.fac_left]⟩⟩⟩
   rw [dsimp% stdSimplex.δ_comp_δ_assoc (i := (0 : Fin 2)) (j := 1) (by decide),
     ← horn.ι_ι_assoc (n := 1) 2 0 (by decide), u.fac_left, IsPushout.inr_desc, w.fac_left]
