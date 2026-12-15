@@ -163,14 +163,8 @@ theorem span_singleton_eq_iInf_comap_map (h : SatisfiesSerreS 2 R R) {b : R} (hb
   refine le_antisymm (le_iInf₂ fun _ _ ↦ le_comap_map) fun a ha ↦ ?_
   refine h.mem_span_singleton_of_forall_height_eq_one hb fun P hP hP1 ↦ ?_
   simp only [mem_iInf, mem_comap] at ha
-  -- `a / 1 = x / s` in `R_P` with `x ∈ (b)`, so `c * s * a = c * x` for some `c ∉ P`
-  obtain ⟨⟨⟨x, hx⟩, s⟩, hxs⟩ := (IsLocalization.mem_map_algebraMap_iff P.primeCompl _).mp
-    (ha ⟨P, hP⟩ hP1)
-  rw [← map_mul, IsLocalization.eq_iff_exists P.primeCompl] at hxs
-  obtain ⟨c, hc⟩ := hxs
-  refine ⟨c * s, P.primeCompl.mul_mem c.property s.property, ?_⟩
-  rw [mul_assoc, mul_comm (s : R), hc]
-  exact mul_mem_left _ _ hx
+  exact (IsLocalization.algebraMap_mem_map_algebraMap_iff P.primeCompl
+    (Localization.AtPrime P) _ _).mp (ha ⟨P, hP⟩ hP1)
 
 end Module.SatisfiesSerreS
 
