@@ -44,8 +44,8 @@ and the joint law of finitely many of them is the product `Measure.pi (fun _ ↦
 * `TauCeti.isIndependentIdenticallyDistributed_eval_pi`,
   `TauCeti.isIndependentIdenticallyDistributed_eval_infinitePi`: the coordinates of a product
   probability measure are i.i.d.
-* `TauCeti.IsIndependentIdenticallyDistributed.measure_eq_zero_or_one_of_eq`: if two distinct
-  members coincide, the law takes only the values `0` and `1`.
+* `TauCeti.IsIndependentIdenticallyDistributed.measure_eq_zero_or_one_of_ae_eq`: if two distinct
+  members coincide almost surely, the law takes only the values `0` and `1`.
 
 ## References
 
@@ -133,19 +133,18 @@ theorem map_fin {X : ℕ → Ω → E} (h : IsIndependentIdenticallyDistributed 
     μ.map (fun ω (i : Fin n) ↦ X i ω) = Measure.pi fun _ : Fin n ↦ P :=
   (h.precomp Fin.val_injective).map_pi
 
-/-- If two distinct members of an i.i.d. family coincide, then, being independent of itself, each
-of them takes values in any measurable set with probability `0` or `1`: the common law takes
-only the values `0` and `1`, also on sets that are not measurable. -/
-theorem measure_eq_zero_or_one_of_eq (h : IsIndependentIdenticallyDistributed μ X P) {i j : ι}
-    (hij : i ≠ j) (hX : X i = X j) (s : Set E) : P s = 0 ∨ P s = 1 := by
+/-- If two distinct members of an i.i.d. family agree almost surely, then their common law
+takes only the values `0` and `1`, even on nonmeasurable sets. -/
+theorem measure_eq_zero_or_one_of_ae_eq (h : IsIndependentIdenticallyDistributed μ X P) {i j : ι}
+    (hij : i ≠ j) (hX : X i =ᵐ[μ] X j) (s : Set E) : P s = 0 ∨ P s = 1 := by
   have := h.iIndepFun.isProbabilityMeasure
   -- `s` has the measure of its measurable hull.
   have hs := measurableSet_toMeasurable P s
   have hmap := Measure.map_apply (μ := μ) (h.measurable i) hs
   rw [h.map_eq, measure_toMeasurable] at hmap
   rw [hmap]
-  have hind := h.indepFun hij
-  rw [← hX, IndepFun_iff_Indep] at hind
+  have hind := (h.indepFun hij).congr Filter.EventuallyEq.rfl hX.symm
+  rw [IndepFun_iff_Indep] at hind
   exact measure_eq_zero_or_one_of_indep_self hind (comap_measurable (X i) hs)
 
 end IsIndependentIdenticallyDistributed
