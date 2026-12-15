@@ -8,7 +8,7 @@ module
 public import TauCeti.LinearAlgebra.BilinearForm.Isometry.Transvection
 public import Mathlib.LinearAlgebra.Quotient.Bilinear
 public import Mathlib.GroupTheory.GroupExtension.Basic
-import TauCeti.LinearAlgebra.Dual.Lemmas
+public import TauCeti.LinearAlgebra.Dual.Line
 
 /-!
 # Isometries fixing a vector in the radical
@@ -25,13 +25,20 @@ For the integral homology of a surface with two boundary circles, take
 `b` to be a boundary class. To generate its symplectic stabilizer, it suffices
 to reach every quotient isometry and these paired transvections for a family
 of directions spanning the quotient.
+
+## References
+
+The kernel, paired transvections and action on normalized covectors generalize
+the algebraic argument in Brian Lawrence and Akshay Venkatesh,
+*Diophantine problems and p-adic period mappings*, Invent. Math. 221 (2020),
+§8.4, Lemma 8.4.
 -/
 
 public section
 
 open Module Submodule Multiplicative
 
-namespace LinearMap.BilinForm
+namespace LinearMap.IsRefl
 
 variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
 variable {B : LinearMap.BilinForm R M} {b : M}
@@ -69,14 +76,6 @@ noncomputable def radicalLineReduction :
       Submodule.Quotient.mk (g.val.val x) :=
   (rfl)
 
-private theorem class_b : (Submodule.Quotient.mk b : M ⧸ R ∙ b) = 0 :=
-  (Submodule.Quotient.mk_eq_zero _).mpr (Submodule.mem_span_singleton_self b)
-
-/-- Adding any multiple of a radical vector to a vector leaves its quotient class unchanged. -/
-private theorem class_add (x : M) (r : R) :
-    (Submodule.Quotient.mk (x + r • b) : M ⧸ R ∙ b) = Submodule.Quotient.mk x := by
-  rw [Submodule.Quotient.mk_add, Submodule.Quotient.mk_smul, class_b, smul_zero, add_zero]
-
 private theorem iso_of_reduction (A : M ≃ₗ[R] M)
     (u : (LinearMap.IsRefl.liftQ₂ B (R ∙ b) hB hb).isometryGroup)
     (hu : ∀ x, (Submodule.Quotient.mk (A x) : M ⧸ R ∙ b) = u.val (Submodule.Quotient.mk x)) :
@@ -93,24 +92,19 @@ noncomputable def radicalLineShear :
     Multiplicative (Dual R (M ⧸ R ∙ b)) →* MulAction.stabilizer B.isometryGroup b where
   toFun μ := by
     let l := μ.toAdd ∘ₗ (R ∙ b).mkQ
-    have hl : l b = 0 := by simp [l, class_b]
+    have hl : l b = 0 := by simp [l]
     refine ⟨⟨LinearEquiv.transvection hl, ?_⟩, ?_⟩
     · apply iso_of_reduction hB hb _ 1
       intro x
       rw [LinearEquiv.transvection.apply]
-      exact class_add _ _
-    change LinearEquiv.transvection hl b = b
-    rw [LinearEquiv.transvection.apply, hl, zero_smul, add_zero]
-  map_one' := by
-    refine Subtype.ext (Subtype.ext (LinearEquiv.ext fun x ↦ ?_))
-    change x + (0 : Dual R (M ⧸ R ∙ b)) (Submodule.Quotient.mk x) • b = x
-    simp
+      simp
+    exact (LinearEquiv.transvection.apply hl b).trans (by simp [hl])
+  map_one' := Subtype.ext (Subtype.ext (LinearEquiv.transvection.of_left_eq_zero b))
   map_mul' μ ν := by
-    refine Subtype.ext (Subtype.ext (LinearEquiv.ext fun x ↦ ?_))
-    change x + (μ.toAdd + ν.toAdd) (Submodule.Quotient.mk x) • b =
-      x + ν.toAdd (Submodule.Quotient.mk x) • b +
-        μ.toAdd (Submodule.Quotient.mk (x + ν.toAdd (Submodule.Quotient.mk x) • b)) • b
-    rw [class_add, LinearMap.add_apply, add_comm (μ.toAdd _), add_smul, add_assoc]
+    have hz (η : Multiplicative (Dual R (M ⧸ R ∙ b))) :
+        (η.toAdd ∘ₗ (R ∙ b).mkQ) b = 0 := by simp
+    exact Subtype.ext (Subtype.ext
+      (LinearEquiv.transvection.trans_of_right_eq (hz μ) (hz ν) (by simp)).symm)
 
 /-- The shear adds the value of the functional times the fixed vector. -/
 @[simp] theorem radicalLineShear_apply (μ : Multiplicative (Dual R (M ⧸ R ∙ b))) (x : M) :
@@ -140,8 +134,7 @@ theorem range_radicalLineShear (hf : f b = 1) :
     refine Subtype.ext (LinearEquiv.ext fun x ↦ ?_)
     induction x using Submodule.Quotient.induction_on with
     | _ x =>
-      rw [radicalLineReduction_apply_mk, radicalLineShear_apply, class_add]
-      rfl
+      simp
   intro hg
   let l := f ∘ₗ (g.val.val.toLinearMap - LinearMap.id)
   have he : g.val.val b = b := g.property
@@ -154,64 +147,22 @@ theorem range_radicalLineShear (hf : f b = 1) :
     exact sub_self _
   obtain ⟨r, hr⟩ := Submodule.mem_span_singleton.mp hx
   rw [radicalLineShear_apply, toAdd_ofAdd, Submodule.liftQ_apply]
-  change x + f (g.val.val x - x) • b = _
-  rw [← hr, map_smul, hf, smul_eq_mul, mul_one, hr, add_sub_cancel]
-
-private noncomputable def lineSection (hf : f b = 1) : (M ⧸ R ∙ b) →ₗ[R] M :=
-  (R ∙ b).liftQ (LinearMap.id - f.smulRight b) (f.ker_id_sub_smulRight hf).symm.le
-
-private theorem lineSection_mk (hf : f b = 1) (x : M) :
-    lineSection hf (Submodule.Quotient.mk x) = x - f x • b :=
-  rfl
-
-private theorem class_lineSection (hf : f b = 1) (x : M ⧸ R ∙ b) :
-    Submodule.Quotient.mk (lineSection hf x) = x := by
-  induction x using Submodule.Quotient.induction_on with
-  | _ x =>
-    rw [lineSection_mk, Submodule.Quotient.mk_sub, Submodule.Quotient.mk_smul,
-      class_b, smul_zero, sub_zero]
-
-private theorem eval_lineSection (hf : f b = 1) (x : M ⧸ R ∙ b) : f (lineSection hf x) = 0 := by
-  induction x using Submodule.Quotient.induction_on with
-  | _ x => simp [lineSection_mk, hf]
-
-private noncomputable def lineCoords (hf : f b = 1) : M ≃ₗ[R] ((M ⧸ R ∙ b) × R) :=
-  LinearEquiv.ofLinearMap ((R ∙ b).mkQ.prod f) ((lineSection hf).coprod (LinearMap.id.smulRight b))
-    (LinearMap.ext fun x ↦ by simp [class_b, class_lineSection, eval_lineSection, hf])
-    (LinearMap.ext fun x ↦ by simp [lineSection_mk])
-
-private noncomputable def lineLift (hf : f b = 1) (g : (M ⧸ R ∙ b) ≃ₗ[R] (M ⧸ R ∙ b)) :
-    M ≃ₗ[R] M :=
-  (lineCoords hf).trans ((g.prodCongr (LinearEquiv.refl R R)).trans (lineCoords hf).symm)
-
-private theorem lineLift_apply (hf : f b = 1) (g : (M ⧸ R ∙ b) ≃ₗ[R] (M ⧸ R ∙ b))
-    (x : M) :
-    lineLift hf g x = lineSection hf (g (Submodule.Quotient.mk x)) + f x • b :=
-  rfl
-
-private theorem class_lineLift (hf : f b = 1) (g : (M ⧸ R ∙ b) ≃ₗ[R] (M ⧸ R ∙ b))
-    (x : M) :
-    (Submodule.Quotient.mk (lineLift hf g x) : M ⧸ R ∙ b) =
-      g (Submodule.Quotient.mk x) := by
-  rw [lineLift_apply, class_add, class_lineSection]
+  simp only [l, LinearMap.comp_apply, LinearMap.sub_apply, LinearEquiv.coe_toLinearMap,
+    LinearMap.id_apply]
+  have hparam : f (g.val.val x - x) = r := by
+    rw [← hr]
+    simp [hf]
+  rw [hparam, hr, add_sub_cancel]
 
 /-- Lift an isometry of the quotient by fixing the radical vector and preserving
 the chosen functional. This is a section of reduction. -/
 noncomputable def radicalLineSection (hf : f b = 1) :
     (LinearMap.IsRefl.liftQ₂ B (R ∙ b) hB hb).isometryGroup →*
       MulAction.stabilizer B.isometryGroup b where
-  toFun g := ⟨⟨lineLift hf g.val, iso_of_reduction hB hb _ g (class_lineLift hf g.val)⟩, by
-    change lineLift hf g.val b = b
-    simp [lineLift_apply, class_b, hf]⟩
-  map_one' := by
-    refine Subtype.ext (Subtype.ext (LinearEquiv.ext fun x ↦ ?_))
-    change lineLift hf 1 x = x
-    simp [lineLift_apply, lineSection_mk]
-  map_mul' g h := by
-    refine Subtype.ext (Subtype.ext (LinearEquiv.ext fun x ↦ ?_))
-    change lineLift hf (g.val * h.val) x = lineLift hf g.val (lineLift hf h.val x)
-    rw [lineLift_apply, lineLift_apply, class_lineLift, lineLift_apply]
-    simp [eval_lineSection, hf]
+  toFun g := ⟨⟨f.lineLift hf g.val, iso_of_reduction hB hb _ g (f.mk_lineLift hf g.val)⟩,
+    f.lineLift_self hf g.val⟩
+  map_one' := Subtype.ext (Subtype.ext (map_one (f.lineLift hf)))
+  map_mul' g h := Subtype.ext (Subtype.ext (map_mul (f.lineLift hf) g.val h.val))
 
 /-- Reducing the lift recovers the original quotient isometry. -/
 @[simp] theorem radicalLineReduction_section (hf : f b = 1)
@@ -221,14 +172,13 @@ noncomputable def radicalLineSection (hf : f b = 1) :
   induction x using Submodule.Quotient.induction_on with
   | _ x =>
     rw [radicalLineReduction_apply_mk]
-    exact class_lineLift hf g.val x
+    exact f.mk_lineLift hf g.val x
 
 /-- The lift fixes the chosen functional under precomposition. -/
 @[simp] theorem apply_radicalLineSection (hf : f b = 1)
     (g : (LinearMap.IsRefl.liftQ₂ B (R ∙ b) hB hb).isometryGroup) (x : M) :
-    f ((radicalLineSection hB hb hf g).val.val x) = f x := by
-  change f (lineLift hf g.val x) = _
-  simp [lineLift_apply, eval_lineSection, hf]
+    f ((radicalLineSection hB hb hf g).val.val x) = f x :=
+  f.apply_lineLift hf g.val x
 
 /-- The extension of the isometry group of the quotient by its additive dual.
 The fixed radical vector identifies the scalar ring with its span. -/
@@ -279,15 +229,23 @@ theorem existsUnique_radicalLineShear_comp {f' : Dual R M} (hf : f b = 1) (hf' :
     rw [toAdd_ofAdd, Submodule.liftQ_apply, LinearMap.sub_apply, ← h x]
     simp [hf]
 
+end LinearMap.IsRefl
+
+namespace LinearMap.BilinForm.IsAlt
+
+-- The bilinear-form predicate `B.IsRefl` is defined in terms of `LinearMap.IsRefl B`.
+-- The `erw` steps let the quotient lemmas recognize the proof `hω.isRefl` across that definition.
 section Alternating
 
-variable (hω : B.IsAlt)
+variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+  {B : LinearMap.BilinForm R M} {b : M}
+  (hω : B.IsAlt) (hb : R ∙ b ≤ LinearMap.ker B)
 
 /-- Sliding a transvection direction along the radical vector adds exactly a
 shear. We use the convention `T_v(x) = x + B(v,x) • v`. -/
 theorem symplecticTransvection_add_radical_mul_inv (v : M) (r : R) :
     hω.symplecticTransvection (v + b) r * (hω.symplecticTransvection v r)⁻¹ =
-      (radicalLineShear hω.isRefl hb
+      (hω.isRefl.radicalLineShear hb
         (ofAdd (r • (LinearMap.IsRefl.liftQ₂ B (R ∙ b) hω.isRefl hb)
           (Submodule.Quotient.mk v)))).val := by
   have hz : B b = 0 := (Submodule.span_singleton_le_iff_mem ..).mp hb
@@ -295,15 +253,20 @@ theorem symplecticTransvection_add_radical_mul_inv (v : M) (r : R) :
   refine Subtype.ext (LinearEquiv.ext fun x ↦ ?_)
   rw [Subgroup.coe_mul, mul_apply_eq_comp, hω.symplecticTransvection_apply,
     hω.symplecticTransvection_apply]
-  erw [radicalLineShear_apply]
-  change _ = (x + (r * B v x) • v) + (r * B v (x + (r * B v x) • v)) • b
-  simp [hz, hω.self_eq_zero, smul_add, add_assoc]
+  erw [hω.isRefl.radicalLineShear_apply]
+  simp [LinearMap.IsRefl.liftQ₂, hz, hω.self_eq_zero, smul_add, add_assoc]
 
-/-- Every transvection along the radical is trivial. -/
-theorem symplecticTransvection_eq_one_of_mem_ker (hz : b ∈ LinearMap.ker B) (r : R) :
-    hω.symplecticTransvection b r = 1 := by
-  refine Subtype.ext (LinearEquiv.ext fun x ↦ ?_)
-  simp [LinearMap.mem_ker.mp hz]
+include hb in
+/-- Each signed power of the transvection pair translates along the radical
+vector by the pairing multiplied by the exponent. -/
+theorem zpow_symplecticTransvection_add_radical_mul_inv_apply (v x : M) (n : ℤ) :
+    (((hω.symplecticTransvection (v + b) 1 * (hω.symplecticTransvection v 1)⁻¹) ^ n :
+      B.isometryGroup).val x) = x + (n • B v x) • b := by
+  rw [hω.symplecticTransvection_add_radical_mul_inv hb, one_smul,
+    ← Subgroup.coe_zpow, ← map_zpow]
+  erw [hω.isRefl.radicalLineShear_apply]
+  simp only [toAdd_zpow, toAdd_ofAdd, LinearMap.smul_apply, LinearMap.IsRefl.liftQ₂,
+    LinearMap.liftQ₂_mk]
 
 end Alternating
 
@@ -312,30 +275,18 @@ section Integral
 variable {V : Type*} [AddCommGroup V] {ω : LinearMap.BilinForm ℤ V} {u : V}
   (hω : ω.IsAlt) (hu : ℤ ∙ u ≤ LinearMap.ker ω)
 
-include hu in
-/-- Powers of the transvection pair translate an integral class along the
-radical by its signed intersection number times the exponent. -/
-theorem zpow_symplecticTransvection_add_radical_mul_inv_apply (v x : V) (n : ℤ) :
-    (((hω.symplecticTransvection (v + u) 1 * (hω.symplecticTransvection v 1)⁻¹) ^ n :
-      ω.isometryGroup).val x) = x + (n * ω v x) • u := by
-  rw [symplecticTransvection_add_radical_mul_inv hu hω, one_smul,
-    ← Subgroup.coe_zpow, ← map_zpow]
-  erw [radicalLineShear_apply]
-  rw [toAdd_zpow, toAdd_ofAdd, LinearMap.smul_apply]
-  rfl
-
 private theorem shear_span
     (H : Subgroup (MulAction.stabilizer ω.isometryGroup u)) (S : Set V)
     (hpair : ∀ v ∈ S, ∃ g ∈ H,
       g.val = hω.symplecticTransvection (v + u) 1 * (hω.symplecticTransvection v 1)⁻¹)
     (x : V ⧸ ℤ ∙ u) (hx : x ∈ Submodule.span ℤ ((ℤ ∙ u).mkQ '' S)) :
-    radicalLineShear hω.isRefl hu
+    hω.isRefl.radicalLineShear hu
       (ofAdd (LinearMap.IsRefl.liftQ₂ ω (ℤ ∙ u) hω.isRefl hu x)) ∈ H := by
   induction hx using Submodule.span_induction with
   | mem y hy =>
     obtain ⟨v, hv, rfl⟩ := hy
     obtain ⟨g, hg, he⟩ := hpair v hv
-    rw [symplecticTransvection_add_radical_mul_inv hu hω, one_smul] at he
+    rw [hω.symplecticTransvection_add_radical_mul_inv hu, one_smul] at he
     exact (Subtype.ext he : g = _) ▸ hg
   | zero => rw [map_zero, ofAdd_zero, map_one]; exact H.one_mem
   | add y z _ _ hy hz =>
@@ -353,13 +304,13 @@ theorem eq_top_of_map_radicalLineReduction_of_transvections
     {l : Dual ℤ V} (hl : l u = 1)
     (hpairing : Function.Surjective (LinearMap.IsRefl.liftQ₂ ω (ℤ ∙ u) hω.isRefl hu))
     (H : Subgroup (MulAction.stabilizer ω.isometryGroup u))
-    (hsurj : H.map (radicalLineReduction hω.isRefl hu) = ⊤)
+    (hsurj : H.map (hω.isRefl.radicalLineReduction hu) = ⊤)
     (S : Set V) (hspan : Submodule.span ℤ ((ℤ ∙ u).mkQ '' S) = ⊤)
     (hpair : ∀ v ∈ S, ∃ g ∈ H,
       g.val = hω.symplecticTransvection (v + u) 1 * (hω.symplecticTransvection v 1)⁻¹) :
     H = ⊤ := by
-  have hk : (radicalLineReduction hω.isRefl hu).ker ≤ H := by
-    erw [← range_radicalLineShear hω.isRefl hu hl]
+  have hk : (hω.isRefl.radicalLineReduction hu).ker ≤ H := by
+    erw [← hω.isRefl.range_radicalLineShear hu hl]
     intro g hg
     obtain ⟨μ, rfl⟩ := MonoidHom.mem_range.mp hg
     obtain ⟨x, hx⟩ := hpairing μ.toAdd
@@ -370,4 +321,4 @@ theorem eq_top_of_map_radicalLineReduction_of_transvections
 
 end Integral
 
-end LinearMap.BilinForm
+end LinearMap.BilinForm.IsAlt
