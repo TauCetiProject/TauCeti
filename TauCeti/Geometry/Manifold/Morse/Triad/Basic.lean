@@ -55,8 +55,9 @@ positive, respectively negative, on a common vector, and so is every convex comb
 * `TauCeti.IsTriadFunction.isCompact_criticalPoints`,
   `TauCeti.IsTriadFunction.criticalPoints_subset_interior`: the critical set lies in the interior
   and, on a compact manifold, is compact.
-* `TauCeti.isTriadFunction_iff_mapsTo_criticalPoints_Ioo`: on a compact manifold with fixed
-  boundary values, the critical values characterize triad functions.
+* `TauCeti.isTriadFunction_iff_mapsTo_criticalPoints_Ioo`: on a compact manifold with boundary
+  `V₀ ∪ V₁`, a smooth function equal to `0` on `V₀` and `1` on `V₁` is a triad function exactly
+  when all its critical values lie in `(0, 1)`.
 * `TauCeti.IsExcellent.finite_criticalPoints`: on a compact manifold, an excellent triad function
   has finitely many critical points.
 * `TauCeti.convex_setOf_isTriadFunction`: triad functions form a convex set.
@@ -179,8 +180,9 @@ theorem isCompact_criticalPoints [CompactSpace M] : IsCompact (criticalPoints I 
 
 end IsTriadFunction
 
-/-- On a compact manifold with the prescribed boundary values, being a triad function is
-equivalent to having all critical values in `(0, 1)`. Either end may be empty. -/
+/-- Suppose `M` is compact with boundary `V₀ ∪ V₁` and `f` is smooth, equal to `0` on `V₀`
+and `1` on `V₁`. Then `f` is a triad function if and only if all its critical values lie in
+`(0, 1)`. Either end may be empty. -/
 theorem isTriadFunction_iff_mapsTo_criticalPoints_Ioo [CompactSpace M]
     (hV : I.boundary M = V₀ ∪ V₁) (hf : ContMDiff I 𝓘(ℝ) ∞ f)
     (h₀ : ∀ x ∈ V₀, f x = 0) (h₁ : ∀ x ∈ V₁, f x = 1) :
