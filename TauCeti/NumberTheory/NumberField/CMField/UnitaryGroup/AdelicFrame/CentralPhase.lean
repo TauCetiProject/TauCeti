@@ -63,14 +63,6 @@ theorem centralFramePhase_def [IsCMField E] [Fintype p] (s : ι → ℤˣ) (j : 
         (algebraMap E 𝔸[E] (2⁻¹ : E) * ((algebraMap E 𝔸[E] (-j * 2) • M) * G).trace) := by
   simp only [centralFramePhase]
 
-omit [Fintype ι] [DecidableEq ι] in
-/-- Splitting the entrywise image of a rational matrix in the adelic matrices into its
-archimedean and finite components. -/
-theorem GlobalNumberFields.prodEquiv_map_algebraMap (A : Matrix ι p E) :
-    Matrix.prodEquiv ι p (InfiniteAdeleRing E) 𝔸ᶠ[E] (A.map (algebraMap E 𝔸[E])) =
-      (A.map (algebraMap E (InfiniteAdeleRing E)), A.map (algebraMap E 𝔸ᶠ[E])) :=
-  Prod.ext rfl rfl
-
 namespace FramedHermitianSpace
 
 variable [IsCMField E] {s : ι → ℤˣ} (V : FramedHermitianSpace E s)
