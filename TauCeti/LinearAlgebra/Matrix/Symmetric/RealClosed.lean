@@ -11,6 +11,7 @@ public import Mathlib.FieldTheory.IsRealClosed.Basic
 import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
 import TauCeti.Algebra.QuadraticAlgebra.Matrix
 import TauCeti.Algebra.Order.Ring.Ordering.Semireal
+import TauCeti.Data.Matrix.DotProduct
 import TauCeti.FieldTheory.RealClosure.AlgebraicClosed
 import TauCeti.LinearAlgebra.Matrix.SpecialOrthogonalGroup.Reflection
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Block
@@ -59,13 +60,12 @@ private theorem IsSymm.eq_zero_of_mulVec_eq_sub_of_mulVec_eq_add [LinearOrder R]
     b = 0 := by
   have hsymm : x ⬝ᵥ (H *ᵥ y) = y ⬝ᵥ (H *ᵥ x) := hH.dotProduct_mulVec_comm
   have hpos : 0 < x ⬝ᵥ x + y ⬝ᵥ y := by
-    have h₁ : 0 ≤ x ⬝ᵥ x := Finset.sum_nonneg fun j _ ↦ mul_self_nonneg (x j)
-    have h₂ : 0 ≤ y ⬝ᵥ y := Finset.sum_nonneg fun j _ ↦ mul_self_nonneg (y j)
     rcases hxy with h | h
-    · have := lt_of_le_of_ne h₁ (Ne.symm (mt dotProduct_self_eq_zero.1 h))
-      linarith
-    · have := lt_of_le_of_ne h₂ (Ne.symm (mt dotProduct_self_eq_zero.1 h))
-      linarith
+    · exact add_pos_of_pos_of_nonneg
+        ((dotProduct_self_nonneg x).lt_of_ne' (mt dotProduct_self_eq_zero.1 h))
+        (dotProduct_self_nonneg y)
+    · exact add_pos_of_nonneg_of_pos (dotProduct_self_nonneg x)
+        ((dotProduct_self_nonneg y).lt_of_ne' (mt dotProduct_self_eq_zero.1 h))
   rw [hx, hy] at hsymm
   simp only [dotProduct_add, dotProduct_sub, dotProduct_smul, smul_eq_mul,
     dotProduct_comm y x] at hsymm
@@ -121,7 +121,7 @@ private theorem IsSymm.exists_mem_orthogonalGroup_mul_mul_transpose_apply_zero {
   obtain ⟨_, _⟩ := IsSemireal.exists_linearOrder (K := R)
   obtain ⟨μ, v, hv, hHv⟩ := hH.exists_mulVec_eq_smul
   obtain ⟨s, hs⟩ : IsSquare (v ⬝ᵥ v) :=
-    IsRealClosed.nonneg_iff_isSquare.1 (Finset.sum_nonneg fun j _ ↦ mul_self_nonneg (v j))
+    IsRealClosed.nonneg_iff_isSquare.1 (dotProduct_self_nonneg v)
   have hs0 : s ≠ 0 := by
     rintro rfl
     exact hv (dotProduct_self_eq_zero.1 (by simpa using hs))
