@@ -144,7 +144,7 @@ theorem jsWhite_induction_on {P : PlaneTree α → Prop} (t : PlaneTree α)
   | case2 a => exact nil a
   | case3 b ws bs a hw hb => exact cons a b ws bs hw hb
 
--- Use cancellation, size and degree counts before expanding a known child list
+-- Use cancellation and size before expanding a known child list
 -- and after simplifying an application of jsEquiv to jsWhite.
 /-- Expanding the Janson–Stefánsson image recovers the original alternating tree. -/
 @[simp, simp↓] theorem jsExpand_jsWhite (t : PlaneTree α) : t.jsWhite.jsExpand = t := by
@@ -254,7 +254,7 @@ theorem degrees_jsWhite_perm (t : PlaneTree α) :
         (l₂ := bs.flatMap fun b ↦ jsDegrees b 1))
 
 /-- The leaves of the transformed tree are as numerous as the even-depth vertices. -/
-@[simp, simp↓] theorem count_zero_degrees_jsWhite (t : PlaneTree α) :
+@[simp] theorem count_zero_degrees_jsWhite (t : PlaneTree α) :
     t.jsWhite.degrees.count 0 = (t.vertices.filter fun u ↦ u.length % 2 = 0).length := by
   rw [t.degrees_jsWhite_perm.count_eq, List.count_eq_countP, List.countP_map,
     ← List.countP_eq_length_filter]
@@ -264,7 +264,7 @@ theorem degrees_jsWhite_perm (t : PlaneTree α) :
 
 /-- Vertices with `k + 1` children correspond in number to odd-depth vertices with
 `k` children in the original tree. -/
-@[simp, simp↓] theorem count_succ_degrees_jsWhite (t : PlaneTree α) (k : ℕ) :
+@[simp] theorem count_succ_degrees_jsWhite (t : PlaneTree α) (k : ℕ) :
     t.jsWhite.degrees.count (k + 1) =
       ((t.vertices.filter fun u ↦ u.length % 2 = 1).map t.degreeAt).count k := by
   rw [t.degrees_jsWhite_perm.count_eq]
