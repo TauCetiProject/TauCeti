@@ -301,6 +301,18 @@ theorem isTerminalVertex_iff_of_isStrictSegal [X.IsStrictSegal] (x : X _⦋0⦌)
     · exact c.d₂.symm
   | n + 2 => exact IsStrictSegal.exists_boundary_extension σ₀
 
+/-- A terminal vertex of the larger simplicial set lying in the section
+is terminal in the retract. -/
+theorem IsTerminalVertex.of_retract {X Y : SSet.{u}} {x : X _⦋0⦌}
+    (f : X ⟶ Y) (r : Y ⟶ X) (w : f ≫ r = 𝟙 X)
+    (h : Y.IsTerminalVertex (f.app _ x)) : X.IsTerminalVertex x := by
+  rw [isTerminalVertex_iff_last_vertex] at h ⊢
+  intro n σ₀ hσ₀
+  obtain ⟨σ, hσ⟩ := h (σ₀ ≫ f) (by
+    rw [NatTrans.comp_app, ConcreteCategory.comp_apply, hσ₀])
+  refine ⟨σ ≫ r, ?_⟩
+  rw [← Category.assoc, ← hσ, Category.assoc, w, Category.comp_id]
+
 end SSet
 
 namespace CategoryTheory.nerve

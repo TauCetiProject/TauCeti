@@ -78,14 +78,6 @@ theorem exists_lift_pre_boundary_of_isInitialVertex
 
 end
 
-/-- Exchanging simplex and parameter turns a family of fillers into a filler
-for the original boundary of diagrams. -/
-private lemma boundary_ihomSwapEquiv_eq {n : ℕ} {σ₀ : (∂Δ[n + 1] : SSet) ⟶ (ihom K).obj C}
-    {l : K ⟶ (ihom Δ[n + 1]).obj C}
-    (hl : l ≫ (pre ∂Δ[n + 1].ι).app C = ihomSwapEquiv _ _ _ σ₀) :
-    ∂Δ[n + 1].ι ≫ ihomSwapEquiv _ _ _ l = σ₀ := by
-  rw [← ihomSwapEquiv_comp_pre_app, hl, ← ihomSwapEquiv_symm, Equiv.symm_apply_apply]
-
 variable {F : ((ihom K).obj C) _⦋0⦌}
 
 /-- A pointwise terminal diagram is terminal in the functor simplicial set. -/
@@ -100,7 +92,7 @@ theorem isTerminalVertex_of_forall_evalAt
       rw [ihomObj₀Equiv_ihomSwapEquiv_app, NatTrans.comp_app, ConcreteCategory.comp_apply]
       rw [hlast]
       exact h k
-  exact ⟨ihomSwapEquiv _ _ _ l, (boundary_ihomSwapEquiv_eq (σ₀ := σ₀) hl).symm⟩
+  exact ⟨ihomSwapEquiv _ _ _ l, (comp_ihomSwapEquiv_eq_of_comp_pre ∂Δ[n + 1].ι (g := σ₀) hl).symm⟩
 
 /-- A pointwise initial diagram is initial in the functor simplicial set. -/
 theorem isInitialVertex_of_forall_evalAt
@@ -113,7 +105,7 @@ theorem isInitialVertex_of_forall_evalAt
     (initial.to K) (initial.to _) b (initial.hom_ext _ _) fun k ↦ by
       rw [ihomObj₀Equiv_ihomSwapEquiv_app, NatTrans.comp_app, ConcreteCategory.comp_apply, hσ₀]
       exact h k
-  exact ⟨ihomSwapEquiv _ _ _ l, (boundary_ihomSwapEquiv_eq (σ₀ := σ₀) hl).symm⟩
+  exact ⟨ihomSwapEquiv _ _ _ l, (comp_ihomSwapEquiv_eq_of_comp_pre ∂Δ[n + 1].ι (g := σ₀) hl).symm⟩
 
 /-- A pointwise zero diagram is a zero object in the functor simplicial set. -/
 theorem isZeroVertex_of_forall_evalAt
@@ -153,7 +145,7 @@ private lemma extends_fiber_pre {n : ℕ} (D : (fiber ((pre i).app C) G : SSet) 
       Equiv.symm_apply_apply, const_comp, fiber.app_coe_obj₀]
   refine ⟨fiber.lift _ _ _ he, ?_⟩
   rw [← cancel_mono (fiber _ G).ι, Category.assoc, fiber.lift_ι]
-  exact (boundary_ihomSwapEquiv_eq hl).symm
+  exact (comp_ihomSwapEquiv_eq_of_comp_pre ∂Δ[n + 1].ι hl).symm
 
 variable {D : (fiber ((pre i).app C) G : SSet) _⦋0⦌}
 
@@ -202,12 +194,7 @@ theorem isTerminalVertex_constMaps_iff (K : SSet.{u}) (x : C _⦋0⦌) :
       (K.Nonempty → C.IsTerminalVertex x) := by
   constructor
   · rintro h ⟨k⟩
-    rw [isTerminalVertex_iff_last_vertex] at h ⊢
-    intro n σ₀ hσ₀
-    obtain ⟨σ, hσ⟩ := h (σ₀ ≫ constMaps K C) (by
-      rw [NatTrans.comp_app, ConcreteCategory.comp_apply, hσ₀])
-    refine ⟨σ ≫ evalAt k C, ?_⟩
-    rw [← Category.assoc, ← hσ, Category.assoc, constMaps_evalAt, Category.comp_id]
+    exact IsTerminalVertex.of_retract (constMaps K C) (evalAt k C) (constMaps_evalAt K k C) h
   · intro h
     refine isTerminalVertex_of_forall_evalAt fun k ↦ ?_
     rw [← ConcreteCategory.comp_apply, ← NatTrans.comp_app, constMaps_evalAt]
@@ -220,12 +207,7 @@ theorem isInitialVertex_constMaps_iff (K : SSet.{u}) (x : C _⦋0⦌) :
       (K.Nonempty → C.IsInitialVertex x) := by
   constructor
   · rintro h ⟨k⟩
-    rw [isInitialVertex_iff] at h ⊢
-    intro n σ₀ hσ₀
-    obtain ⟨σ, hσ⟩ := h (σ₀ ≫ constMaps K C) (by
-      rw [NatTrans.comp_app, ConcreteCategory.comp_apply, hσ₀])
-    refine ⟨σ ≫ evalAt k C, ?_⟩
-    rw [← Category.assoc, ← hσ, Category.assoc, constMaps_evalAt, Category.comp_id]
+    exact IsInitialVertex.of_retract (constMaps K C) (evalAt k C) (constMaps_evalAt K k C) h
   · intro h
     refine isInitialVertex_of_forall_evalAt fun k ↦ ?_
     rw [← ConcreteCategory.comp_apply, ← NatTrans.comp_app, constMaps_evalAt]

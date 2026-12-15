@@ -256,6 +256,18 @@ theorem rlp_lift_map_horn₂₀ {s : (Λ[2, 0] : SSet.{u}) ⟶ Y}
 
 end coslice
 
+/-- A initial vertex of the larger simplicial set lying in the section
+is initial in the retract. -/
+theorem IsInitialVertex.of_retract {X Y : SSet.{u}} {x : X _⦋0⦌}
+    (f : X ⟶ Y) (r : Y ⟶ X) (w : f ≫ r = 𝟙 X)
+    (h : Y.IsInitialVertex (f.app _ x)) : X.IsInitialVertex x := by
+  rw [isInitialVertex_iff] at h ⊢
+  intro n σ₀ hσ₀
+  obtain ⟨σ, hσ⟩ := h (σ₀ ≫ f) (by
+    rw [NatTrans.comp_app, ConcreteCategory.comp_apply, hσ₀])
+  refine ⟨σ ≫ r, ?_⟩
+  rw [← Category.assoc, ← hσ, Category.assoc, w, Category.comp_id]
+
 end SSet
 
 namespace CategoryTheory.nerve
