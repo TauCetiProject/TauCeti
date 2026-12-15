@@ -15,8 +15,8 @@ import TauCeti.MeasureTheory.Measure.Portmanteau
 
 Weakly convergent pushforwards approximate every point of the support of their weak limit by
 images of the moving source supports, provided each source support carries its measure. This
-condition makes positive-measure sets meet the support and makes the support of a nonzero
-probability measure nonempty. The resulting `Metric.infDist` limit is therefore an actual
+condition makes positive-measure sets meet the support and makes the support of a probability
+measure nonempty. The resulting `Metric.infDist` limit is therefore an actual
 approximation, rather than the convention `Metric.infDist x ∅ = 0`. Hereditarily Lindelöf spaces,
 including compact metric spaces, satisfy the support condition automatically.
 
