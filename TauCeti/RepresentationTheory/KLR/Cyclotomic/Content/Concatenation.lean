@@ -285,7 +285,6 @@ theorem val_contentCastAlgEquiv_apply {n m : ℕ} (h : n = m) {γ γ' : I →₀
   rw [contentCastAlgEquiv, IsIdempotentElem.val_cornerAlgEquiv_apply, castAlgEquiv_apply]
 
 /-- The inverse of `contentCastAlgEquiv` is the transport in the other direction. -/
-@[simp]
 theorem contentCastAlgEquiv_symm {n m : ℕ} (h : n = m) {γ γ' : I →₀ ℕ} (hγ : γ = γ') :
     (contentCastAlgEquiv P Λ h hγ).symm = contentCastAlgEquiv P Λ h.symm hγ.symm :=
   AlgEquiv.ext fun x ↦ Subtype.ext <| by
@@ -320,17 +319,12 @@ theorem initialBlockMap_concatIdempotent_mul_concatIdempotent (hM : n₁ + n₂ 
         concatIdempotent P Λ M n₃ (β + ν) μ =
       initialBlockMap P Λ (n₁ + L) (M + n₃) (by omega)
         (concatIdempotent P Λ n₁ L β ρ) := by
-  subst hM hL hρ
-  simp only [concatIdempotent_def, finalBlockMap_apply, initialBlockMap_mkAlgHom, map_mul,
-    blockMap_blockMap, ← mul_assoc]
-  simp only [← map_mul]
-  congr 1
-  refine eq_of_forall_e_mul_eq fun l ↦ ?_
-  simp only [← mul_assoc, e_mul_blockMap_contentIdempotent, ite_mul, zero_mul, Nat.zero_add,
-    ← ite_and]
-  refine if_congr ?_ rfl rfl
-  rw [← content_blocks_iff β ν μ hνμ l]
-  tauto
+  have h := congrArg (mkAlgHom (P := P) (Λ := Λ))
+    (QuiverHeckeAlgebra.blockMap_concatIdempotent_mul_concatIdempotent
+      β ν μ hνμ hM hL hρ)
+  simpa only [concatIdempotent_def, QuiverHeckeAlgebra.concatIdempotent_def,
+    QuiverHeckeAlgebra.concat_tmul, map_mul, initialBlockMap_mkAlgHom,
+    finalBlockMap_apply] using h
 
 /-- `e(β, ν) e(μ) e(β + ν, μ) = e(β, ρ)`, `ρ = ν + μ`, with `e(β, ν)` and `e(μ)` placed on the
 initial and final blocks, provided every sequence of content `ν + μ` starts with one of
