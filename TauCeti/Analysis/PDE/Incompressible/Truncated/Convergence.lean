@@ -238,7 +238,7 @@ theorem exists_re_inner_inclusionLp_sub_truncatedNavierStokesField_le
     exact mul_nonpos_of_nonneg_of_nonpos hν
       (re_inner_inclusionLp_laplacianTruncationCLM_self_nonpos h0 _ _)
   have h₁ := hconv hu hv
-  have h₂ := abs_re_inner_inclusionLp_sub_truncationCLM_convectiveCLM_le hs0 h0 hN u v
+  have h₂ := abs_re_inner_inclusionLp_sub_truncationCLM_convectiveCLM_le hs0 h0 hN u u v
   rw [hF, map_add, inner_add_right, Complex.add_re,
     inner_inclusionLp_neg_truncationCLM_add_truncationCLM h0 hNN' hu hv, Complex.sub_re,
     Complex.neg_re]

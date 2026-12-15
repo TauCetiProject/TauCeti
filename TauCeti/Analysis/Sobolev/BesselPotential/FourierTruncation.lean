@@ -23,7 +23,9 @@ and `Hʳ` onto `L²`, is a bounded operator `Hˢ → Hʳ`
 transform `⟨ξ⟩ ^ s û(ξ)` of `u ∈ Hˢ`, an `L²` function, by `m ξ`; so on the tempered
 distributions of `Hˢ` (not on arbitrary ones) it multiplies the function `û` by
 `m ξ ⟨ξ⟩ ^ (s - r)`. It commutes with every operator-valued Fourier multiplier, such as the Leray
-projection, and with the conjugation of the values when `m (-ξ) = conj (m ξ)`.
+projection, with the inclusions `Hˢ ⊆ Hʳ` when it preserves the order
+(`BesselPotentialSpace.inclusion_fourierMultiplierLinftyCLM`), and with the conjugation of the
+values when `m (-ξ) = conj (m ξ)`.
 
 The **Fourier truncation** `P_N` to the frequencies `‖ξ‖ ≤ N` has the symbol
 `1_{‖ξ‖ ≤ N} ⟨ξ⟩ ^ (r - s)` on the weighted `L²` Fourier representatives, from `Hˢ` to `Hʳ`
@@ -155,6 +157,17 @@ theorem fourierOperatorMultiplierCLM_fourierMultiplierLinftyCLM
     coeFn_fourier_toLp_fourierMultiplierLinftyCLM m (fourierOperatorMultiplierCLM s p u),
     coeFn_fourier_toLp_fourierOperatorMultiplierCLM p u] with ξ h₁ h₂ h₃ h₄
   rw [h₁, h₂, h₃, h₄, map_smul]
+
+/-- **Scalar multipliers commute with the inclusions** `Hˢ ⊆ Hʳ`, `r ≤ s`. -/
+theorem inclusion_fourierMultiplierLinftyCLM (h : r ≤ s) (u : H^{s}(E, F)) :
+    inclusion h (fourierMultiplierLinftyCLM s s m u) =
+      fourierMultiplierLinftyCLM r r m (inclusion h u) := by
+  refine ext_of_fourier_toLp_ae_eq ?_
+  filter_upwards [coeFn_fourier_toLp_inclusion h (fourierMultiplierLinftyCLM s s m u),
+    coeFn_fourier_toLp_fourierMultiplierLinftyCLM (r := s) m u,
+    coeFn_fourier_toLp_fourierMultiplierLinftyCLM (r := r) m (inclusion h u),
+    coeFn_fourier_toLp_inclusion h u] with ξ h₁ h₂ h₃ h₄
+  rw [h₁, h₂, h₃, h₄, smul_comm]
 
 /-- **Conjugation.** If `m (-ξ) = conj (m ξ)`, the scalar multiplier with symbol `m` commutes with
 a conjugate-linear map applied to the values. -/
@@ -631,12 +644,8 @@ theorem laplacianTruncationCLM_truncationCLM_of_le {N M : ℝ} (h : N ≤ M) (u 
 /-- **The truncated Laplacian commutes with the inclusions** `Hˢ ⊆ Hʳ`, `r ≤ s`. -/
 theorem inclusion_laplacianTruncationCLM (h : r ≤ s) (N : ℝ) (u : H^{s}(E, F)) :
     inclusion h (laplacianTruncationCLM N s u) = laplacianTruncationCLM N r (inclusion h u) := by
-  refine ext_of_fourier_toLp_ae_eq ?_
-  filter_upwards [coeFn_fourier_toLp_inclusion h (laplacianTruncationCLM N s u),
-    coeFn_fourier_toLp_laplacianTruncationCLM N u,
-    coeFn_fourier_toLp_laplacianTruncationCLM N (inclusion h u),
-    coeFn_fourier_toLp_inclusion h u] with ξ h₁ h₂ h₃ h₄
-  rw [h₁, h₂, h₃, h₄, smul_comm]
+  simp only [laplacianTruncationCLM_def, neg_apply, ContinuousLinearMap.comp_apply, map_neg,
+    sqrtNegLaplacianTruncationCLM_def, inclusion_fourierMultiplierLinftyCLM]
 
 /-- For `0 ≤ s`, the truncated Laplacian on `Hˢ` is dissipative for the `L²` inner product. -/
 theorem re_inner_inclusionLp_laplacianTruncationCLM_self_nonpos (hs : 0 ≤ s) (N : ℝ)
