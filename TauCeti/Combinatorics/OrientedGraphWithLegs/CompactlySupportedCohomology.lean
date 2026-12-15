@@ -215,6 +215,13 @@ theorem dualCoboundary_apply_eq_sum [Fintype G.Edge] (φ : G.Edge → M) (v : G.
       ∑ e, ((if G.src? e = some v then φ e else 0) - if G.tgt? e = some v then φ e else 0) :=
   G.dualCoboundary_apply_eq_sum_of_subset R M h φ v _ (by simp)
 
+/-- The dual coboundary does not depend on the scalars: it agrees with the dual coboundary over
+`ℤ`. -/
+theorem dualCoboundary_eq_int (φ : G.Edge → M) :
+    G.dualCoboundary R M h φ = G.dualCoboundary ℤ M h φ := by
+  ext v
+  simp
+
 /-- The dual `H1cDual` of compactly supported first cohomology is the kernel of the dual
 coboundary: the edge cochains with zero divergence at every vertex. For a commutative ring `R`,
 `H1cDualEquivLinearMap` identifies it with the `R`-linear maps from `H1c R R h` to `M`. -/

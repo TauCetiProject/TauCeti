@@ -214,14 +214,7 @@ theorem dualCoboundary_mapDomain (φ : G.Edge → M) :
     G'.dualCoboundary R M h' (mapDomain f.edge φ) =
       mapDomain f.vertex (G.dualCoboundary R M h φ) := by
   -- The dual coboundaries do not depend on the scalars, so we may work over `ℤ`.
-  have hG : G.dualCoboundary R M h φ = G.dualCoboundary ℤ M h φ := by
-    ext v
-    simp
-  have hG' : G'.dualCoboundary R M h' (mapDomain f.edge φ) =
-      G'.dualCoboundary ℤ M h' (mapDomain f.edge φ) := by
-    ext v'
-    simp
-  rw [hG, hG']
+  rw [G.dualCoboundary_eq_int, G'.dualCoboundary_eq_int]
   ext v'
   -- Both sides are pairings with the basis cochain at `v'`. The pushforward is the transpose of
   -- the pullback, the dual coboundaries are minus the transposes of the compactly supported
