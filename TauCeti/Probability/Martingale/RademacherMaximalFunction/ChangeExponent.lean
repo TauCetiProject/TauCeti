@@ -244,16 +244,14 @@ private theorem eLorentzNorm_sum_columnStep_le [CompleteSpace X] {N : ℕ} {q : 
       C * eLpNorm (runningMax u b) (.ofReal q) μ := by
   have hq₁ : 1 ≤ ENNReal.ofReal q := by simpa using ENNReal.ofReal_le_ofReal hq
   have hF : (F.comp hτ).comp Nat.mono_cast = F := Filtration.ext <| funext fun k ↦ by simp [hτk]
-  have hu' := hu.martingale_natCast (fun j hj ↦ (hub j hj).eventuallyEq) (hmem.integrable hq₁)
+  have hu' := (hu.martingale_of_forall_exists_le_integrable fun j ↦ ⟨max j b, le_max_left _ _,
+    hub _ (le_max_right _ _) ▸ hmem.integrable hq₁⟩).comp Nat.mono_cast
   rw [hF] at hu'
-  have hum (j : ℤ) : StronglyMeasurable (u j) :=
-    (hu.stronglyAdapted j).mono ((F.comp hτ).le j)
   have hnorm := enorm_sum_columnStep (𝕜 := 𝕜) N hab hua hub
   have hmeas : AEStronglyMeasurable (fun ω ↦ ∑ j ∈ Ioc a b,
       (columnStep N j (u j ω - u (j - 1) ω) : ColumnSpace 𝕜 X N)) μ :=
-    (Finset.stronglyMeasurable_fun_sum _ fun j _ ↦
-      (columnStep N j).continuous.comp_stronglyMeasurable
-        ((hum j).sub (hum (j - 1)))).aestronglyMeasurable
+    Finset.aestronglyMeasurable_fun_sum _ fun j _ ↦
+      (columnStep N j).continuous.comp_aestronglyMeasurable (hu.aestronglyMeasurable_sub j (j - 1))
   have hq' : (ENNReal.ofReal q).toReal ≠ 0 := by
     rw [ENNReal.toReal_ofReal (by linarith)]
     positivity
@@ -270,7 +268,7 @@ private theorem eLorentzNorm_sum_columnStep_le [CompleteSpace X] {N : ℕ} {q : 
     _ ≤ C * eLpNorm (u N) (.ofReal q) μ := h _ hu'
     _ ≤ C * eLpNorm (runningMax u b) (.ofReal q) μ := by
         gcongr
-        refine eLpNorm_mono_eNorm (hum _).aestronglyMeasurable fun ω ↦ ?_
+        refine eLpNorm_mono_eNorm (hu'.integrable N).aestronglyMeasurable fun ω ↦ ?_
         rw [eNorm_eq_self]
         rcases le_total (N : ℤ) b with hNb | hNb
         · exact eNorm_le_runningMax hNb
@@ -316,11 +314,7 @@ theorem eLpNorm_rademacherMaximalFunction_le_of_forall_martingale [CompleteSpace
   -- The martingale `f`, stopped at `N` and read along `Int.toNat`.
   have hτ : Monotone Int.toNat := fun _ _ h ↦ Int.toNat_le_toNat h
   have hg : MartingaleOnCover (fun j ↦ f (min j.toNat N)) (F.comp hτ) μ := by
-    have hF : (F.comp hτ).comp (Nat.mono_cast.const_add 0) = F :=
-      Filtration.ext <| funext fun k ↦ by simp
-    have h0 : StronglyMeasurable[⨅ j, F.comp hτ j] (f 0) :=
-      (hf.stronglyAdapted 0).mono (le_iInf fun j ↦ by simpa using F.mono (Nat.zero_le _))
-    simpa using martingaleOnCover_extend (a := 0) N (by rw [hF]; exact hf) h0
+    simpa only [min_comm] using ((hf.const_min N).comp hτ).martingaleOnCover
   have hext := hg.eLpNorm_iSup_eNorm_martingaleTransform_le_of_le
     (z := fun _ ↦ columnStep (𝕜 := 𝕜) N 0) (v := fun j _ ↦ columnStep (𝕜 := 𝕜) N j) (L := C)
     (a := 0) (b := N) hq₁ ENNReal.ofReal_ne_top hp₁ ENNReal.ofReal_ne_top
