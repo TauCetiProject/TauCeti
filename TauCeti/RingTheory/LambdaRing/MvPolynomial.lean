@@ -122,7 +122,7 @@ theorem isLine_mvPolynomial_one : (mvPolynomial σ).IsLine 1 := by
 structure on the monoid algebra of the monomials. -/
 theorem isSpecial_mvPolynomial : (mvPolynomial σ).IsSpecial := by
   rw [mvPolynomial]
-  refine (isSpecial_lineMonomial _).of_surjective (mapHom _ _) ?_
+  refine (isSpecial_lineMonomial_binomial_int _).of_surjective (mapHom _ _) ?_
   rw [coe_mapHom]
   exact RingEquiv.surjective _
 
