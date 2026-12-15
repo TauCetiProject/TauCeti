@@ -9,7 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Bessel
 public import TauCeti.RepresentationTheory.SU2.WignerSmallD.Jacobi
 import Mathlib.Analysis.Normed.Group.Tannery
 import Mathlib.Analysis.SpecificLimits.Normed
-import TauCeti.Analysis.SpecialFunctions.Bessel.J
+import TauCeti.Analysis.SpecialFunctions.Bessel.J.Basic
 import TauCeti.Analysis.SpecialFunctions.Choose
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Limits
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Sinc

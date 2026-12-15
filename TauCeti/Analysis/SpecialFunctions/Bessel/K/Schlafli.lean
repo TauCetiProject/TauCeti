@@ -5,7 +5,6 @@ Authors: Bastiaan J Braams
 -/
 module
 
-public import TauCeti.Analysis.SpecialFunctions.Bessel.J
 public import TauCeti.Analysis.SpecialFunctions.Bessel.K.Basic
 public import TauCeti.Analysis.SpecialFunctions.Bessel.PositiveAxisK
 import Mathlib.Analysis.Complex.Convex
@@ -14,10 +13,10 @@ import TauCeti.Analysis.Complex.RealIdentity
 import TauCeti.Analysis.SpecialFunctions.Bessel.K.Equation
 import TauCeti.Analysis.SpecialFunctions.Bessel.K.Integral
 import TauCeti.Analysis.SpecialFunctions.MacdonaldIntegral
-import TauCeti.Analysis.SpecialFunctions.Struve.AngerWeber.Series
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
 /-!
-# Schläfli's integral for `K_ν` and Bessel's integral for `J_n`
+# Schläfli's integral for `K_ν`
 
 For `x > 0` and `0 < p < 1`, the integral `∫₀^∞ s^{p−1} e^{−s − x²/(4s)} ds` is the combination
 `(π / sin pπ)(𝐅(1 − p, x²/4) − (x²/4)^p 𝐅(1 + p, x²/4))` of `₀F₁` series
@@ -26,31 +25,24 @@ into `2 (x/2)^p ∫₀^∞ e^{−x cosh t} cosh(pt) dt` (`Complex.integral_exp_n
 So the modified Bessel function `K_p(x) = ½π (I_{−p}(x) − I_p(x))/sin pπ` (DLMF 10.27.4) agrees
 with the positive-axis kernel `Complex.positiveAxisBesselK p x`. Both sides are entire in the
 order, so they agree for every `ν` (identity theorem); and since Schläfli's integral is
-holomorphic on the right half-plane, `K_ν(z) = ∫₀^∞ e^{−z cosh t} cosh(νt) dt` for `|ph z| < π/2`
-(DLMF 10.32.9).
-
-At integer order the Anger function equals the Bessel function (`Complex.angerJ_intCast`).
-Evenness of cosine turns its defining integral into Bessel's integral
-`J_n(z) = π⁻¹ ∫₀^π cos(z sin θ − nθ) dθ` (DLMF 10.9.2).
+holomorphic on the right half-plane, `K_ν(z) = ∫₀^∞ e^{−z cosh t} cosh(νt) dt` for `z ≠ 0`
+and `|ph z| < π/2` (DLMF 10.32.9).
 
 ## Main results
 
 * `Complex.besselK_ofReal_eq_positiveAxisBesselK`: `K_ν(x) = Complex.positiveAxisBesselK ν x`
   for `x > 0` and every complex `ν`.
 * `Complex.besselK_eq_integral`: DLMF 10.32.9.
-* `Complex.besselJ_int_eq_integral`: DLMF 10.9.2.
 
 ## References
 
 * G. N. Watson, *A Treatise on the Theory of Bessel Functions*, 2nd ed., Cambridge University
-  Press, 1944, §2.2 and §6.22.
-* NIST *Digital Library of Mathematical Functions*, 10.9.2 and 10.32.9,
-  <https://dlmf.nist.gov/10.9.E2>, <https://dlmf.nist.gov/10.32.E9>.
+  Press, 1944, §6.22.
+* NIST *Digital Library of Mathematical Functions*, 10.32.9, <https://dlmf.nist.gov/10.32.E9>.
 
-Adapted from B. Braams, `lean-DLMF` (<https://github.com/bjbraams/lean-DLMF>), files
-`DLMF/Bessel/KIntegralRep.lean` (`besselK_eq_integral_cosh`) and `DLMF/Bessel/BesselIntegral.lean`
-(`besselJ_int_eq_integral_cos`), here derived from Tau Ceti's Macdonald integrals, the identity
-theorem and the Anger function.
+Adapted from B. Braams, `lean-DLMF` (<https://github.com/bjbraams/lean-DLMF>),
+`DLMF/Bessel/KIntegralRep.lean` (`besselK_eq_integral_cosh`), here derived from Tau Ceti's
+Macdonald integrals and the identity theorem.
 -/
 
 public section
@@ -74,15 +66,13 @@ private theorem besselK_ofReal_eq_positiveAxisBesselK_of_mem_Ioo {p x : ℝ} (hp
   have hX : (x : ℂ) / 2 = ((x / 2 : ℝ) : ℂ) := by push_cast; ring
   have hY : ((x ^ 2 / 4 : ℝ) : ℂ) = ((x / 2 : ℝ) : ℂ) ^ 2 := by push_cast; ring
   have hX0 : ((x / 2 : ℝ) : ℂ) ≠ 0 := ofReal_ne_zero.mpr (by positivity)
-  have harg : arg ((x / 2 : ℝ) : ℂ) = 0 := arg_ofReal_of_nonneg hx2
   have hpow : ((x / 2 : ℝ) : ℂ) ^ (-(p : ℂ)) * (((x / 2 : ℝ) : ℂ) ^ 2) ^ (p : ℂ) =
       ((x / 2 : ℝ) : ℂ) ^ (p : ℂ) := by
-    rw [← cpow_nat_mul' (by rw [harg, mul_zero]; exact neg_lt_zero.mpr Real.pi_pos)
-      (by rw [harg, mul_zero]; exact Real.pi_pos.le), ← cpow_add _ _ hX0]
+    rw [TauCeti.ofReal_pow_cpow hx2, ← cpow_add _ _ hX0]
     congr 1
     push_cast
     ring
-  rw [hX, ← hY, show -(p : ℂ) + 1 = 1 - p by ring, show (p : ℂ) + 1 = 1 + p by ring, hY]
+  rw [hX, ← hY, neg_add_eq_sub, add_comm (p : ℂ) 1, hY]
   push_cast at hpow ⊢
   rw [mul_comm (π : ℂ) p]
   linear_combination
@@ -101,7 +91,7 @@ theorem besselK_ofReal_eq_positiveAxisBesselK (ν : ℂ) {x : ℝ} (hx : 0 < x) 
     (differentiable_positiveAxisBesselK x) h) ν
 
 /-- **Schläfli's integral for `K_ν`** (DLMF 10.32.9): `K_ν(z) = ∫₀^∞ e^{−z cosh t} cosh(νt) dt`
-for every complex order `ν` and `|ph z| < π/2`. -/
+for every complex order `ν` and every `z ≠ 0` with `|ph z| < π/2`. -/
 theorem besselK_eq_integral (ν : ℂ) {z : ℂ} (hz : |arg z| < π / 2) (hz₀ : z ≠ 0) :
     besselK ν z = ∫ t in Ioi (0 : ℝ), cexp (-z * Real.cosh t) * cosh (ν * t) := by
   have hre : 0 < z.re := (abs_arg_lt_pi_div_two_iff.mp hz).resolve_right hz₀
@@ -117,15 +107,5 @@ theorem besselK_eq_integral (ν : ℂ) {z : ℂ} (hz : |arg z| < π / 2) (hz₀ 
   exact hK.eqOn_of_frequently_ofReal_eq (differentiableOn_integral_exp_neg_mul_cosh_mul_cosh_Ioi ν)
     (isOpen_lt continuous_const continuous_re) (convex_halfSpace_re_gt 0).isPreconnected
     (by simp) h hre
-
-/-- **Bessel's integral** (DLMF 10.9.2): `J_n(z) = π⁻¹ ∫₀^π cos(z sin θ − nθ) dθ` for every integer
-`n` and every complex `z`. -/
-theorem besselJ_int_eq_integral (n : ℤ) (z : ℂ) :
-    besselJ n z = (π : ℂ)⁻¹ * ∫ θ in (0 : ℝ)..π, cos (z * Real.sin θ - n * θ) := by
-  rw [← angerJ_intCast n z, angerJ_def]
-  refine congrArg ((π : ℂ)⁻¹ * ·) (intervalIntegral.integral_congr ?_)
-  intro θ _
-  dsimp only
-  rw [← cos_neg, neg_sub]
 
 end Complex
