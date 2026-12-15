@@ -105,11 +105,8 @@ noncomputable def leafCount (t : ButcherTree) : ℕ := orderedLeaves t.out
 /-- The leaf count of `[t₁, ..., t_m]` is one for `m = 0` and `L(t₁) + ⋯ + L(t_m)` otherwise. -/
 @[simp] theorem leafCount_node (s : Multiset ButcherTree) :
     (node s).leafCount = if s = 0 then 1 else (s.map leafCount).sum := by
-  obtain ⟨⟨m, ch⟩, h⟩ := mk_surjective (node s)
-  obtain rfl : s = (List.ofFn fun i ↦ mk (ch i) : Multiset ButcherTree) := by
-    rw [← children_node s, ← h, children_mk, childMultiset_node]
-  rw [← h, leafCount_mk]
-  simp [Finset.sum_eq_multiset_sum, comp_def]
+  obtain ⟨m, ch, rfl⟩ := exists_eq_childMultiset s
+  simp [← mk_node, Finset.sum_eq_multiset_sum, comp_def]
 
 /-- The single vertex has one leaf. -/
 theorem leafCount_node_zero : (node 0).leafCount = 1 := by
