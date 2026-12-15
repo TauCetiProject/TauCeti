@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Adapted.Vacuum
 import TauCeti.MeasureTheory.Group.LIntegral
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdaptedPoint.WeilData
 import TauCeti.Topology.Algebra.GroupAction.Quotient
 
 /-!
@@ -30,6 +31,8 @@ the Heisenberg operators of `V`, so it is a multiple of `⟨f, f'⟩`.
   integrable.
 * `TauCeti.IsotropicSplitting.IsMixedLaw.exists_integral_innerSL_apply_eq_mul`: there is `C` with
   `∫ ⟨T_ξ f, T_ξ f'⟩ dν(ξ) = C ⟨f, f'⟩` for all `f, f'`.
+* `TauCeti.IsotropicSplitting.IsMixedLaw.exists_pos_integral_innerSL_apply_eq_mul`: if `T_0 ≠ 0`,
+  then `C > 0`.
 
 ## References
 
@@ -37,9 +40,10 @@ Ported from `New.Space.Splitting.continuous_slice`, `New.Space.Splitting.integra
 `New.Space.Splitting.integrable_dataInner_slice` and
 `New.Space.Splitting.integral_dataInner_slice` in `src/Lib/Weil/MixedModel/ThetaInvariance.lean`
 of https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
-descended from https://github.com/lsernau/grh-lean). The source states these for the slices and
-the Haar measure of `𝔸^p`; here they hold for every family with the mixed law and every Haar
-measure.
+descended from https://github.com/lsernau/grh-lean), and the positivity of `C` from the private
+`New.Space.Splitting.exists_norm_sq_and_phase_of_zeroTerm_omega_levi` there. The source states
+these for the slices and the Haar measure of `𝔸^p`; here they hold for every family with the
+mixed law and every Haar measure.
 -/
 
 public section
@@ -144,6 +148,47 @@ theorem IsMixedLaw.exists_integral_innerSL_apply_eq_mul (hT : D.IsMixedLaw W T) 
   simp only [ContinuousLinearMap.bilinearComp_apply]
   exact (integral_congr_ae (.of_forall h_pt)).trans
     (integral_add_right_eq_self (fun ξ ↦ innerSL (T ξ f) (T ξ f')) a)
+
+include h₄ h₇ in
+/-- **The form of a nonzero mixed law is a positive multiple of the scalar product.** Let `E`
+contain primitive fourth and seventh roots of unity and let `T` have the mixed law of `D` with
+`T_0 ≠ 0`, for instance the slices of a nonzero zero term. For every Haar measure `ν` on `𝔸^p`
+there is `C > 0` with `∫ ⟨T_ξ f, T_ξ f'⟩ dν(ξ) = C ⟨f, f'⟩` for all `f, f' ∈ 𝒮(V)`. -/
+theorem IsMixedLaw.exists_pos_integral_innerSL_apply_eq_mul (hT : D.IsMixedLaw W T)
+    (hT0 : T 0 ≠ 0) :
+    ∃ C : ℝ, 0 < C ∧ ∀ f f' : W.spaceOfData s,
+      ∫ ξ, innerSL (T ξ f) (T ξ f') ∂ν = C * innerSL f f' := by
+  obtain ⟨C, hC⟩ := hT.exists_integral_innerSL_apply_eq_mul W h₄ h₇ ν
+  -- `C` is the form of `u = ω(γ) vac` for `γ` adapted to `1`, whose values are `w φ(ξ) vac₀`
+  -- with `w ≠ 0` and `φ(ξ) = |vac(ξ)|²`, so `C = |w|² ∫ φ²`.
+  obtain ⟨-, -, -, -, -, -, γ, hγ, -⟩ := D.exists_isAdapted_of_isPrimitiveRoot W h₄ h₇ 1
+  set u := W.dataWeilRep s h₄ h₇ γ (W.dataVacuum s)
+  set φ : (p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E]) → ℝ := fun ξ ↦ ‖W.adelicVacuum p ξ‖ ^ 2
+  obtain ⟨w, hw, hu⟩ : ∃ w ≠ (0 : ℂ), ∀ ξ, T ξ u = (w * φ ξ) • W.dataVacuum s₀ := by
+    obtain ⟨w, hu⟩ := hγ.exists_apply_dataWeilRep_dataVacuum_of_isMixedLaw W h₄ h₇ hT
+    exact ⟨w, hT.ne_zero_of_apply_dataWeilRep_dataVacuum W h₄ h₇ hT0 hu,
+      fun ξ ↦ by simpa [φ] using hu ξ⟩
+  have hvac₀ : innerSL (W.dataVacuum s₀) (W.dataVacuum s₀) = 1 := by
+    simp [(W.isVacuum_adelicVacuum s₀).apply_zero]
+  have h_uu (ξ) : innerSL (T ξ u) (T ξ u) = ((‖w‖ ^ 2 * (φ ξ * φ ξ) : ℝ) : ℂ) := by
+    rw [Complex.ofReal_mul, Complex.ofReal_pow, ← Complex.conj_mul']
+    simp [hu, hvac₀]
+    ring
+  have hφφ : Integrable (fun ξ ↦ φ ξ * φ ξ) ν := by
+    refine ((hT.integrable_innerSL_apply W h₄ h₇ ν u u).norm.const_mul (‖w‖ ^ 2)⁻¹).congr
+      (.of_forall fun ξ ↦ ?_)
+    simp only [h_uu, Complex.norm_real, Real.norm_eq_abs]
+    rw [abs_of_nonneg (by positivity), inv_mul_cancel_left₀ (by simpa using hw)]
+  have hφc : Continuous φ := ((W.isVacuum_adelicVacuum (1 : p → ℤˣ)).continuous).norm.pow 2
+  have hI : 0 < ∫ ξ, φ ξ * φ ξ ∂ν := by
+    refine integral_pos_of_integrable_nonneg_ne_zero (x := 0) (hφc.mul hφc) hφφ
+      (fun ξ ↦ by positivity) ?_
+    simp [φ, (W.isVacuum_adelicVacuum (1 : p → ℤˣ)).apply_zero]
+  have hCu : C = ((‖w‖ ^ 2 * ∫ ξ, φ ξ * φ ξ ∂ν : ℝ) : ℂ) := by
+    have h := hC u u
+    rw [integral_congr_ae (.of_forall h_uu), integral_complex_ofReal, integral_const_mul] at h
+    simpa [u, innerSL_dataWeilRep, (W.isVacuum_adelicVacuum s).apply_zero] using h.symm
+  exact ⟨‖w‖ ^ 2 * ∫ ξ, φ ξ * φ ξ ∂ν, by positivity, fun f f' ↦ by rw [hC, hCu]⟩
 
 end IsotropicSplitting
 
