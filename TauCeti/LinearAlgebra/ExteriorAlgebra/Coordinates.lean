@@ -88,8 +88,8 @@ theorem exteriorAlgebra_repr_ι_mul (i : I) (x : _root_.ExteriorAlgebra R M) (s 
     rw [← b.ExteriorAlgebra.linearCombination_repr x, Finsupp.linearCombination_apply,
       Finsupp.sum, Finset.mul_sum]
   simp only [Algebra.mul_smul_comm, map_sum, map_smul, TauCeti.ExteriorAlgebra.ι_mul_basis,
-    apply_ite, map_zero, map_zsmul_unit, Basis.repr_self, Finset.sum_apply',
-    Finsupp.coe_smul, smul_zero]
+    apply_ite, map_zero, map_zsmul_unit, Basis.repr_self, _root_.sum_apply,
+    FunLike.coe_smul, smul_zero]
   split_ifs with hi
   · rw [Finset.sum_eq_single (s.erase i)]
     · simp [Finset.insert_erase hi]

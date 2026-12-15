@@ -60,7 +60,7 @@ theorem exists_limit_of_isTiltedBound_succ {K : Type*} [Ring K]
       have hM := hN (n + 1) (Nat.le_succ_of_le hn)
       rw [nsmul_eq_mul, id_eq, sub_le_iff_le_add'] at hM
       have hs := (hstep n).le i
-      rw [coeff_sub, Finsupp.sub_apply] at hs
+      rw [coeff_sub, sub_apply] at hs
       exact le_trans (WithTop.coe_le_coe.mpr (by linarith)) hs
   choose lim hlim using hlim
   let L : SkewMonoidAlgebra K (Multiplicative ℤ) :=
@@ -75,7 +75,7 @@ theorem exists_limit_of_isTiltedBound_succ {K : Type*} [Ring K]
       rw [hL_coeff, ite_eq_right fun h ↦ by simp [Finset.mem_Icc] at h; omega], fun M ↦ ?_⟩
   choose N hN using fun i : ℤ ↦ hlim i (M + γ * i)
   refine ⟨Finset.sup (Finset.Icc a b) N, fun n hn ↦ isTiltedBound_iff.mpr fun i ↦ ?_⟩
-  rw [coeff_sub, Finsupp.sub_apply, hL_coeff]
+  rw [coeff_sub, sub_apply, hL_coeff]
   split_ifs with hi
   · exact hN i n (le_trans (Finset.le_sup hi) hn)
   · rw [hsupp n i (by simp [Finset.mem_Icc] at hi; omega), sub_zero, v.map_zero]
@@ -163,11 +163,11 @@ private theorem henselStep_supp
     have h2 : (henselStep P d (m + 1)).2 = R + E.filter (fun a ↦ a.toAdd < d) :=
       henselStep_succ_snd P d m
     have hEs : ∀ i : ℤ, i < a ∨ b < i → E.coeff (ofAdd i) = 0 := fun i hi ↦ by
-      rw [coeff_sub, Finsupp.sub_apply, hsupp i hi, coeff_mul_eq_zero_outside hQs hRs (by omega),
+      rw [coeff_sub, sub_apply, hsupp i hi, coeff_mul_eq_zero_outside hQs hRs (by omega),
         sub_zero]
     refine ⟨fun i hi ↦ ?_, fun i hi ↦ ?_, ?_⟩
     · rw [h1]
-      simp only [coeff_add, Finsupp.add_apply, hQs i hi, zero_add, coeff_mul_single_ofAdd,
+      simp only [coeff_add, add_apply, hQs i hi, zero_add, coeff_mul_single_ofAdd,
         toAdd_inv, toAdd_ofAdd, sub_neg_eq_add, smul_one, mul_one, coeff_filter]
       split_ifs with hdi
       · exact hEs (i + d) (by omega)
@@ -266,13 +266,13 @@ private theorem exists_mul_of_newtonFace_eq_singleton_normalized
     intro M
     obtain ⟨N, hN⟩ := hRlim (M - γ * d)
     have h1 := (hN N le_rfl).le d
-    rw [coeff_sub, Finsupp.sub_apply, (hsup N).2.2] at h1
+    rw [coeff_sub, sub_apply, (hsup N).2.2] at h1
     simpa only [sub_add_cancel] using h1
   exact ⟨Q, R, hQR, fun i hi ↦ hQs i (Or.inl hi),
     (newtonFace_eq_singleton_zero_of_isTiltedBound_sub_one hε hQb).1,
     fun i hi ↦ hRs i (Or.inr hi), hRd,
     newtonFace_eq_singleton_of_isTiltedBound_val_zero hε (by simp [hRd]) fun i hid ↦ by
-      have hbi := hRb.le i; rwa [coeff_sub, Finsupp.sub_apply, coeff_single_apply,
+      have hbi := hRb.le i; rwa [coeff_sub, sub_apply, coeff_single_apply,
         ite_eq_right fun h ↦ hid (ofAdd.injective h).symm, sub_zero] at hbi⟩
 
 omit [MulSemiringAction (Multiplicative ℤ) K] in
@@ -335,19 +335,19 @@ private theorem eq_of_mul_eq_of_isTiltedBound_one
   rcases hmin with ⟨i, hi, hvi⟩ | ⟨j, hj, hvj⟩
   · have hi0 : 0 ≤ i := not_lt.mp fun h ↦ hi (by simp [hQ₁s _ h, hQ₂s _ h])
     have hdr0 : dR.coeff (ofAdd (i + d)) = 0 := by
-      dsimp only [dR]; rw [coeff_sub, Finsupp.sub_apply]
+      dsimp only [dR]; rw [coeff_sub, sub_apply]
       have hle : d ≤ i + d := by omega
       rcases eq_or_lt_of_le hle with he | hgt
       exacts [by rw [← he, hR₁d, hR₂d, sub_self], by rw [hR₁s _ hgt, hR₂s _ hgt, sub_self]]
     have hbi := hbound.le (i + d)
-    simp only [coeff_sub, Finsupp.sub_apply, coeff_mul_single_ofAdd, toAdd_ofAdd,
+    simp only [coeff_sub, sub_apply, coeff_mul_single_ofAdd, toAdd_ofAdd,
       add_sub_cancel_right, smul_one, mul_one, hdr0, sub_zero] at hbi
     rw [hvi, WithTop.coe_le_coe] at hbi; push_cast at hbi; linarith
   · have hjd : j < d := by_contra fun hge ↦ by
       rcases lt_or_eq_of_le (not_lt.mp hge) with hgt | rfl
       exacts [hj (by simp [hR₁s _ hgt, hR₂s _ hgt]), hj (by simp [hR₁d, hR₂d])]
     have hbi := hbound.le j
-    simp only [coeff_sub, Finsupp.sub_apply, coeff_mul_single_ofAdd, toAdd_ofAdd, smul_one,
+    simp only [coeff_sub, sub_apply, coeff_mul_single_ofAdd, toAdd_ofAdd, smul_one,
       mul_one, dQ, hQ₁s _ (by omega : j - d < 0), hQ₂s _ (by omega : j - d < 0), sub_self,
       zero_sub, v.map_neg] at hbi
     rw [hvj, WithTop.coe_le_coe] at hbi; linarith

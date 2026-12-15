@@ -292,7 +292,7 @@ theorem toSpanSingleton_polytabloid_injective (t : YoungTableau μ) :
     Function.Injective (LinearMap.toSpanSingleton R _ (polytabloid (R := R) t)) := by
   refine Function.LeftInverse.injective (g := fun v => MonoidAlgebra.coeff v (tabloid t))
     fun r => ?_
-  simp only [LinearMap.toSpanSingleton_apply, MonoidAlgebra.coeff_smul, Finsupp.smul_apply,
+  simp only [LinearMap.toSpanSingleton_apply, MonoidAlgebra.coeff_smul, smul_apply,
     polytabloid_coeff_tabloid, smul_eq_mul, mul_one]
 
 /-- Only the tabloids reachable from `{t}` by a column permutation occur in the polytabloid
