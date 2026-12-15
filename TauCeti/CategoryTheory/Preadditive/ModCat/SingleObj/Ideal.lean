@@ -187,6 +187,7 @@ theorem map_mkQ_comp_moduleCatMulOppositeEquivModCatOpQuotientIso_hom (I : Submo
 
 /-- The comparison `I.moduleCatMulOppositeEquivModCatOpQuotientIso` sends the class of `a` in
 `A ⧸ I` to the class of the arrow `op a`. -/
+@[simp↓]
 theorem moduleCatMulOppositeEquivModCatOpQuotientIso_hom_hom_app_mk (I : Submodule Aᵐᵒᵖ A)
     (X : (SingleObj Aᵐᵒᵖ)ᵒᵖᵒᵖ) (a : A) :
     AddCommGrpCat.Hom.hom (X := AddCommGrpCat.of (A ⧸ I))
@@ -229,6 +230,7 @@ theorem map_mkQ_comp_moduleCatEquivModCatQuotientIso_hom (K : Ideal A) :
 
 /-- The comparison `K.moduleCatEquivModCatQuotientIso` sends the class of `a` in `A ⧸ K` to the
 class of the arrow `op a`. -/
+@[simp↓]
 theorem moduleCatEquivModCatQuotientIso_hom_hom_app_mk (K : Ideal A) (X : (SingleObj Aᵐᵒᵖ)ᵒᵖ)
     (a : A) :
     AddCommGrpCat.Hom.hom (X := AddCommGrpCat.of (A ⧸ K))

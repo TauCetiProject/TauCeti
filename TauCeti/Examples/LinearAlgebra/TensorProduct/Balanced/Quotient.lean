@@ -12,6 +12,7 @@ public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Quotient
 import Mathlib.Algebra.Group.Subgroup.ZPowers.Lemmas
 import Mathlib.LinearAlgebra.Quotient.Basic
 import Mathlib.LinearAlgebra.Span.Basic
+import TauCeti.Data.ZMod.Quotient.Group
 import TauCeti.RingTheory.Ideal.Span.Basic
 
 /-!
@@ -56,8 +57,7 @@ theorem exists_balancedTensorProductIntQuotientEquiv_tmul_one_one (m n : ℤ) :
       ((1 : ℤ) : ℤ ⧸ AddSubgroup.zmultiples (m.gcd n : ℤ)) := by
     simp only [e₁, AddEquiv.trans_apply, quotTensorQuotEquivQuotSup_tmul, mul_one,
       QuotientAddGroup.quotientAddEquivOfEq_mk]
-  rw [AddEquiv.trans_apply, h]
-  exact Int.cast_one
+  rw [AddEquiv.trans_apply, h, Int.quotientZMultiplesNatEquivZMod_mk, Int.cast_one]
 
 /-- **Tensoring with `ℤ ⧸ 2` kills the inclusion `2ℤ → ℤ`**: every `x ⊗ 2d` is `2x ⊗ d = 0`. -/
 theorem lTensor_span_two_subtype_eq_zero :
