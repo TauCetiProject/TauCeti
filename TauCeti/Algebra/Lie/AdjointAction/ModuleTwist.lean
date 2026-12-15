@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.AdjointAction.InnerAutomorphismGroup
+import TauCeti.RingTheory.Nilpotent.Exp.Basic
 
 /-!
 # Twisting a module by an inner automorphism
@@ -35,6 +36,9 @@ filtrations of `sl₂` triples, invariant under `Int(L)`-conjugacy.
 
 ## Main results
 
+* `TauCeti.toEnd_expAd_apply`: the action of `exp (ad x) y` on `M` is the action of `y` conjugated
+  by `exp ρ(x)`.
+* `TauCeti.exp_toEnd_apply_lie`: `exp ρ(x)` intertwines `exp (ad x)` with the identity of `M`.
 * `TauCeti.exists_intertwiner_of_mem_intLieAlgebra`: an inner automorphism `g` of `L` is
   intertwined with the identity of `M` by some linear automorphism `T` of `M`, that is,
   `T ⁅x, m⁆ = ⁅g x, T m⁆`.
@@ -60,28 +64,40 @@ variable {K L M : Type*} [CommRing K] [Algebra ℚ K] [LieRing L] [LieAlgebra K 
 -- Endomorphism algebras carry the associative commutator bracket locally.
 attribute [local instance 100] LieRing.ofAssociativeRing
 
-/-- For an element `x` with nilpotent adjoint action acting nilpotently on `M`, the exponential of
-its action intertwines `exp (ad x)` with the identity of `M`. -/
-private theorem exists_intertwiner_expAd {x : L} (hx : IsNilpotent (ad K L x))
-    (hxM : IsNilpotent (toEnd K L M x)) :
-    ∃ T : M ≃ₗ[K] M, ∀ (y : L) (m : M),
-      T ⁅y, m⁆ = ⁅expAd x hx.exists_pow_apply_eq_zero y, T m⁆ := by
-  -- the exponential series in `End(M)` divides by factorials through `algebraMap ℚ K`
-  let : Algebra ℚ (Module.End K M) := Algebra.compHom _ (algebraMap ℚ K)
-  have hinv := IsNilpotent.exp_neg_mul_exp_self hxM
-  refine ⟨.ofLinearMap (IsNilpotent.exp (toEnd K L M x)) (IsNilpotent.exp (-toEnd K L M x))
-    (IsNilpotent.exp_mul_exp_neg_self hxM) hinv, fun y m ↦ ?_⟩
-  -- `ρ (exp (ad x) y) = exp (ad ρ(x)) ρ(y) = exp ρ(x) * ρ(y) * exp (-ρ(x))`
-  have hρ : toEnd K L M (expAd x hx.exists_pow_apply_eq_zero y) =
+section Generator
+
+-- The exponential series in `End(M)` uses `ℚ`-scalars on `M`. An additive group carries at most one
+-- `ℚ`-module structure, and over a `ℚ`-algebra `K` one is `Module.compHom M (algebraMap ℚ K)`.
+variable [Module ℚ M]
+
+/-- **A representation carries `exp (ad x)` to conjugation by `exp ρ(x)`.** If `x` is ad-nilpotent
+and acts nilpotently on `M`, then the action of `exp (ad x) y` on `M` is the action of `y`
+conjugated by the exponential of the action of `x`. -/
+theorem toEnd_expAd_apply {x : L} (hx : IsNilpotent (ad K L x))
+    (hxM : IsNilpotent (toEnd K L M x)) (y : L) :
+    toEnd K L M (expAd x hx.exists_pow_apply_eq_zero y) =
       IsNilpotent.exp (toEnd K L M x) * toEnd K L M y * IsNilpotent.exp (-toEnd K L M x) := by
-    rw [(toEnd K L M).map_expAd hx.exists_pow_apply_eq_zero
-      (ad_nilpotent_of_nilpotent (R := K) hxM).exists_pow_apply_eq_zero,
-      expAd_apply_eq_exp_mul_exp_neg (K := K) hxM]
-  -- so `ρ (exp (ad x) y) (exp ρ(x) m) = exp ρ(x) (ρ(y) m)`, as `exp (-ρ(x)) * exp ρ(x) = 1`
-  have key := congrArg (fun A : Module.End K M ↦ A (IsNilpotent.exp (toEnd K L M x) m)) hρ
+  -- `ρ (exp (ad x) y) = exp (ad ρ(x)) ρ(y)`, which is conjugation by `exp ρ(x)` in `End(M)`
+  rw [(toEnd K L M).map_expAd hx.exists_pow_apply_eq_zero
+    (ad_nilpotent_of_nilpotent (R := K) hxM).exists_pow_apply_eq_zero,
+    expAd_apply_eq_exp_mul_exp_neg (K := K) hxM]
+
+/-- **The exponential of the action of `x` intertwines `exp (ad x)`.** If `x` is ad-nilpotent and
+acts nilpotently on `M`, then `exp ρ(x) ⁅y, m⁆ = ⁅exp (ad x) y, exp ρ(x) m⁆`, so `exp ρ(x)` is an
+isomorphism of Lie modules from `M` to its twist by `exp (ad x)`. -/
+theorem exp_toEnd_apply_lie {x : L} (hx : IsNilpotent (ad K L x))
+    (hxM : IsNilpotent (toEnd K L M x)) (y : L) (m : M) :
+    IsNilpotent.exp (toEnd K L M x) ⁅y, m⁆ =
+      ⁅expAd x hx.exists_pow_apply_eq_zero y, IsNilpotent.exp (toEnd K L M x) m⁆ := by
+  -- apply `toEnd_expAd_apply` to `exp ρ(x) m` and cancel `exp (-ρ(x)) * exp ρ(x) = 1`
+  have key := congrArg (fun A : Module.End K M ↦ A (IsNilpotent.exp (toEnd K L M x) m))
+    (toEnd_expAd_apply hx hxM y)
   simp only [toEnd_apply_apply, mul_apply_eq_comp] at key
-  rw [← mul_apply_eq_comp (IsNilpotent.exp _), hinv, one_apply_eq_self] at key
-  simpa only [LinearEquiv.coe_ofLinearMap] using key.symm
+  rw [← mul_apply_eq_comp (IsNilpotent.exp _), ← coe_inv_nilpotentExpUnit hxM,
+    ← coe_nilpotentExpUnit hxM, Units.inv_mul, one_apply_eq_self, coe_nilpotentExpUnit] at key
+  exact key.symm
+
+end Generator
 
 /-- **Inner automorphisms are realised on modules.** If every ad-nilpotent element of `L` acts
 nilpotently on `M`, then for every `g ∈ Int(L)` some linear automorphism `T` of `M` intertwines `g`
@@ -104,7 +120,9 @@ theorem exists_intertwiner_of_mem_intLieAlgebra
         rw [LinearEquiv.symm_apply_eq, hT, smul_inv_smul, LinearEquiv.apply_symm_apply]⟩ }
   -- and it contains every generator `exp (ad x)` of `Int(L)`
   refine (intLieAlgebra_le_iff (G := G)).mpr (fun x hx ↦ ?_) hg
-  obtain ⟨T, hT⟩ := exists_intertwiner_expAd hx (hM x hx)
-  exact ⟨T, fun y m ↦ by simpa using hT y m⟩
+  -- for a generator the intertwiner is the unit `exp ρ(x)`, which needs `ℚ`-scalars on `M`
+  let : Module ℚ M := Module.compHom M (algebraMap ℚ K)
+  exact ⟨LinearMap.GeneralLinearGroup.toLinearEquiv (nilpotentExpUnit (hM x hx)),
+    fun y m ↦ by simpa using exp_toEnd_apply_lie hx (hM x hx) y m⟩
 
 end TauCeti
