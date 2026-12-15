@@ -20,42 +20,41 @@ import TauCeti.Analysis.PDE.Harnack.Basic
 # Harmonic functions on a punctured ball: spherical means and Harnack ratios
 
 Let `E` be a finite-dimensional real inner product space of dimension `n` with an additive Haar
-measure `μ`, and let `u` be harmonic on the punctured ball `B_R ∖ {0}`. This file proves the two
-lemmas on such functions that lead to Bôcher's theorem on isolated singularities of positive
+measure `μ`, and let `u` be harmonic on the punctured ball `B_R(x₀) ∖ {x₀}`. This file proves the
+two lemmas on such functions that lead to Bôcher's theorem on isolated singularities of positive
 harmonic functions.
 
-* **Spherical means.** For `n ≠ 2` the integral of `u` over the sphere of radius `s`, against the
-  surface measure `μ.toSphere` of the unit sphere `S`, has the form `α + β s ^ (2 - n)` for
-  `0 < s < R` (`InnerProductSpace.HarmonicOnNhd.exists_integral_toSphere_eq_add_mul_rpow`).
+* **Spherical means.** For `n ≠ 2` the integral of `u` over the sphere of radius `s` about `x₀`,
+  against the surface measure `μ.toSphere` of the unit sphere `S`, has the form `α + β s ^ (2 - n)`
+  for `0 < s < R` (`InnerProductSpace.HarmonicOnNhd.exists_integral_toSphere_eq_add_mul_rpow`).
 * **Harnack ratios on spheres.** If `n ≥ 2`, there is `c > 0`, depending only on `E`, such that
-  every nonnegative harmonic `u` on `B_R ∖ {0}` satisfies `c u(y) ≤ u(x)` whenever
-  `0 < ‖x‖ = ‖y‖ ≤ R / 2` (`TauCeti.exists_pos_forall_mul_le_of_norm_eq`).
+  every nonnegative harmonic `u` on `B_R(x₀) ∖ {x₀}` satisfies `c u(y) ≤ u(x)` whenever
+  `0 < ‖x - x₀‖ = ‖y - x₀‖ ≤ R / 2`
+  (`TauCeti.harnack_inequality_sphere_of_harmonicOnNhd_ball_sdiff_singleton`).
 
 ## The argument
 
-The source differentiates the spherical mean in the radius; here no derivative in the radius is
-taken. A `C¹` vector field `V` that is divergence free on `B_R ∖ {0}` has the same flux
-`Φ_V(s) = s ^ (n - 1) ∫_{θ ∈ S} ⟪V (s θ), θ⟫` through all the spheres `‖x‖ = s`, `0 < s < R`, by
-the divergence theorem on spherical shells (`TauCeti.flux_sphere_eq_of_trace_fderiv_eq_zero`).
+Let `x₀ = 0`; the general case follows by translation. The source differentiates the spherical mean
+in the radius; here no derivative in the radius is taken. A `C¹` vector field `V` that is divergence
+free on `B_R ∖ {0}` has the same flux `Φ_V(s) = s ^ (n - 1) ∫_{θ ∈ S} ⟪V (s θ), θ⟫` through all the
+spheres `‖x‖ = s`, `0 < s < R` (`TauCeti.flux_sphere_eq_of_trace_fderiv_eq_zero`).
 Apply this to the two fields of Green's second identity, `∇u` and
 `u ∇g - g ∇u` with `g(x) = ‖x‖ ^ (2 - n)`, which are divergence free because `Δu = 0` and
 `Δg = 0` away from the origin. With `F(s) = ∫_{θ ∈ S} u (s θ)`, the second flux is
 `(2 - n) F(s) - s ^ (2 - n) Φ_{∇u}(s)`; both fluxes are constant, so
 `F(s) = α + β s ^ (2 - n)`.
 
-For the Harnack ratio, Harnack's inequality on the compact sphere `‖x‖ = R / 2` inside the
-connected punctured ball (`IsCompact.harnack_inequality`) gives a constant `C` valid for all
-nonnegative harmonic functions; it applies to the dilates `u (t x)`, `0 < t ≤ 1`, which carries it
-to every sphere `‖x‖ = t R / 2`.
+For the Harnack ratio, Harnack's inequality on the compact sphere `‖x‖ = 1 / 2` inside the
+connected punctured unit ball (`IsCompact.harnack_inequality`) gives a constant `C` valid for all
+nonnegative harmonic functions; it applies to the functions `z ↦ u (x₀ + l z)`, `0 < l ≤ R`, which
+carries it to every sphere `‖x - x₀‖ = l / 2`.
 
 ## Main results
 
-* `TauCeti.flux_sphere_eq_of_trace_fderiv_eq_zero`: a divergence-free field on a punctured ball
-  has the same flux through all spheres about the centre.
 * `InnerProductSpace.HarmonicOnNhd.exists_integral_toSphere_eq_add_mul_rpow`: the spherical
   integrals of a function harmonic on a punctured ball are `α + β s ^ (2 - n)`.
-* `TauCeti.exists_pos_forall_mul_le_of_norm_eq`: Harnack's inequality on the spheres about the
-  puncture.
+* `TauCeti.harnack_inequality_sphere_of_harmonicOnNhd_ball_sdiff_singleton`: Harnack's inequality
+  on the spheres about the puncture.
 
 ## References
 
@@ -72,14 +71,25 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 
 namespace TauCeti
 
-/-- The divergence of the field `u ∇g - g ∇u` of Green's second identity, for `g = ‖x‖ ^ (2 - n)`,
-written as `(2 - n) u(x) ‖x‖ ^ (-n) x - ‖x‖ ^ (2 - n) ∇u(x)`, vanishes where `u` is `C²` with
-`Δu = 0`, away from the origin. -/
-private theorem trace_fderiv_green_eq_zero {u : E → ℝ} {x : E} (hx : x ≠ 0)
+/-- The field `u ∇g - g ∇u` of Green's second identity for `g = ‖x‖ ^ (2 - n)`, written as
+`(2 - n) u(x) ‖x‖ ^ (-n) x - ‖x‖ ^ (2 - n) ∇u(x)`, where `n` is the dimension of `E`. -/
+private noncomputable def greenField (u : E → ℝ) (x : E) : E :=
+  ((2 - finrank ℝ E : ℝ) * u x) • (‖x‖ ^ (-(finrank ℝ E : ℝ)) • x) -
+    ‖x‖ ^ (2 - (finrank ℝ E : ℝ)) • ∇ u x
+
+/-- Away from the origin, the Green field of a `C²` function is `C¹`. -/
+private theorem contDiffAt_greenField {u : E → ℝ} {x : E} (hx : x ≠ 0) (hu : ContDiffAt ℝ 2 u x) :
+    ContDiffAt ℝ 1 (greenField u) x := by
+  unfold greenField
+  exact ((contDiffAt_const.mul (hu.of_le one_le_two)).smul
+    ((contDiffAt_norm_rpow_of_ne _ hx).smul contDiffAt_id)).sub
+      ((contDiffAt_norm_rpow_of_ne _ hx).smul (hu.gradient_right (m := 1) le_rfl))
+
+/-- The Green field of `u` is divergence free where `u` is `C²` with `Δu = 0`, away from the
+origin. -/
+private theorem trace_fderiv_greenField_eq_zero {u : E → ℝ} {x : E} (hx : x ≠ 0)
     (hu : ContDiffAt ℝ 2 u x) (hΔ : Δ u x = 0) :
-    LinearMap.trace ℝ E (fderiv ℝ (fun y ↦ ((2 - finrank ℝ E : ℝ) * u y) •
-      (‖y‖ ^ (-(finrank ℝ E : ℝ)) • y) - ‖y‖ ^ (2 - (finrank ℝ E : ℝ)) • ∇ u y) x
-        : E →ₗ[ℝ] E) = 0 := by
+    LinearMap.trace ℝ E (fderiv ℝ (greenField u) x : E →ₗ[ℝ] E) = 0 := by
   have hdu : DifferentiableAt ℝ u x := hu.differentiableAt (by simp)
   have hχ : DifferentiableAt ℝ (fun y ↦ (2 - (finrank ℝ E : ℝ)) * u y) x := hdu.const_mul _
   have hφ : DifferentiableAt ℝ (fun y : E ↦ ‖y‖ ^ (-(finrank ℝ E : ℝ)) • y) x :=
@@ -88,22 +98,37 @@ private theorem trace_fderiv_green_eq_zero {u : E → ℝ} {x : E} (hx : x ≠ 0
     (hasFDerivAt_norm_rpow_of_ne _ hx).differentiableAt
   have hgu : DifferentiableAt ℝ (∇ u) x :=
     (hu.gradient_right (m := 1) le_rfl).differentiableAt one_ne_zero
+  -- The field `‖y‖ ^ (-n) y` is divergence free, so only the derivative of `u` contributes.
+  have hdiv : LinearMap.trace ℝ E
+      (fderiv ℝ (fun y : E ↦ ‖y‖ ^ (-(finrank ℝ E : ℝ)) • y) x : E →ₗ[ℝ] E) = 0 := by
+    rw [fderiv_norm_rpow_smul_self_of_ne _ hx, trace_rpow_smul_id_add_smulRight]
+    ring
+  have h₁ : LinearMap.trace ℝ E (fderiv ℝ (fun y ↦ ((2 - finrank ℝ E : ℝ) * u y) •
+      (‖y‖ ^ (-(finrank ℝ E : ℝ)) • y)) x : E →ₗ[ℝ] E) =
+        (2 - finrank ℝ E : ℝ) * ‖x‖ ^ (-(finrank ℝ E : ℝ)) * ⟪∇ u x, x⟫ := by
+    rw [trace_fderiv_smul hχ hφ, hdiv, fderiv_const_mul hdu]
+    simp only [smul_apply, map_smul, inner_gradient_left, smul_eq_mul]
+    ring
+  -- The field `∇u` is divergence free, so only the derivative of `‖y‖ ^ (2 - n)` contributes.
+  have h₂ : LinearMap.trace ℝ E
+      (fderiv ℝ (fun y ↦ ‖y‖ ^ (2 - (finrank ℝ E : ℝ)) • ∇ u y) x : E →ₗ[ℝ] E) =
+        (2 - finrank ℝ E : ℝ) * ‖x‖ ^ (-(finrank ℝ E : ℝ)) * ⟪∇ u x, x⟫ := by
+    rw [trace_fderiv_smul hg hgu, ← laplacian_eq_trace_fderiv_gradient, hΔ,
+      fderiv_norm_rpow_of_ne _ hx]
+    simp only [smul_apply, innerSL_apply_apply, smul_eq_mul, sub_sub_cancel_left, mul_zero,
+      zero_add, real_inner_comm]
+  unfold greenField
   rw [fderiv_fun_sub (hχ.fun_smul hφ) (hg.fun_smul hgu), ContinuousLinearMap.toLinearMap_sub,
-    map_sub, trace_fderiv_smul hχ hφ, trace_fderiv_smul hg hgu,
-    ← laplacian_eq_trace_fderiv_gradient, hΔ, fderiv_norm_rpow_smul_self_of_ne _ hx,
-    trace_rpow_smul_id_add_smulRight, fderiv_norm_rpow_of_ne _ hx, fderiv_const_mul hdu]
-  simp only [smul_apply, innerSL_apply_apply, map_smul, smul_eq_mul]
-  rw [real_inner_comm (∇ u x) x, inner_gradient_left, sub_sub_cancel_left]
-  ring
+    map_sub, h₁, h₂, sub_self]
 
 /-- **Harnack's inequality on the spheres about a puncture.** Let `E` have dimension at least `2`.
-There is a constant `c > 0`, depending only on `E`, such that every function `u` harmonic and
-nonnegative on `ball 0 R \ {0}` satisfies `c u(y) ≤ u(x)` whenever `0 < ‖x‖ = ‖y‖` and
-`2 ‖x‖ ≤ R`. -/
-theorem exists_pos_forall_mul_le_of_norm_eq (hE : 1 < finrank ℝ E) :
-    ∃ c > 0, ∀ {R : ℝ} {u : E → ℝ}, HarmonicOnNhd u (ball 0 R \ {0}) →
-      (∀ z ∈ ball (0 : E) R \ {0}, 0 ≤ u z) →
-        ∀ {x y : E}, x ≠ 0 → ‖x‖ = ‖y‖ → 2 * ‖x‖ ≤ R → c * u y ≤ u x := by
+There is a constant `c > 0`, depending only on `E`, such that for every centre `x₀` and radius `R`,
+every function `u` harmonic and nonnegative on `ball x₀ R \ {x₀}` satisfies `c u(y) ≤ u(x)`
+whenever `0 < ‖x - x₀‖ = ‖y - x₀‖` and `2 ‖x - x₀‖ ≤ R`. -/
+theorem harnack_inequality_sphere_of_harmonicOnNhd_ball_sdiff_singleton (hE : 1 < finrank ℝ E) :
+    ∃ c > 0, ∀ {x₀ : E} {R : ℝ} {u : E → ℝ}, HarmonicOnNhd u (ball x₀ R \ {x₀}) →
+      (∀ z ∈ ball x₀ R \ {x₀}, 0 ≤ u z) →
+        ∀ {x y : E}, x ≠ x₀ → ‖x - x₀‖ = ‖y - x₀‖ → 2 * ‖x - x₀‖ ≤ R → c * u y ≤ u x := by
   have hU : IsOpen (ball (0 : E) 1 \ {0}) := isOpen_ball.sdiff isClosed_singleton
   have hK : sphere (0 : E) 2⁻¹ ⊆ ball 0 1 \ {0} := fun z hz ↦
     ⟨sphere_subset_ball (by norm_num) hz, fun h ↦ by
@@ -111,59 +136,49 @@ theorem exists_pos_forall_mul_le_of_norm_eq (hE : 1 < finrank ℝ E) :
   obtain ⟨C, hC, h⟩ := (isCompact_sphere (0 : E) 2⁻¹).harnack_inequality hU
     (isConnected_ball_sdiff_singleton (Module.lt_rank_of_lt_finrank hE) 0 one_pos).isPreconnected
     hK
-  refine ⟨(C + 1)⁻¹, by positivity, fun {R u} hu hu0 {x y} hx hxy hxR ↦ ?_⟩
-  -- the dilate `w z = u (λ z)`, `λ = 2 ‖x‖`, is harmonic and nonnegative on `ball 0 1 \ {0}`
-  set l : ℝ := 2 * ‖x‖ with hl
+  refine ⟨(C + 1)⁻¹, by positivity, fun {x₀ R u} hu hu0 {x y} hx hxy hxR ↦ ?_⟩
+  have hx0 : 0 < ‖x - x₀‖ := norm_pos_iff.2 (sub_ne_zero.2 hx)
+  -- `w z = u (x₀ + l z)`, `l = 2 ‖x - x₀‖`, is harmonic and nonnegative on `ball 0 1 \ {0}`
+  set l : ℝ := 2 * ‖x - x₀‖ with hl
   have hl0 : 0 < l := by positivity
-  have hsub {z : E} (hz : z ∈ ball (0 : E) 1 \ {0}) : l • z ∈ ball (0 : E) R \ {0} := by
-    refine ⟨mem_ball_zero_iff.2 ?_, fun h ↦ hz.2 ?_⟩
-    · rw [norm_smul, Real.norm_of_nonneg hl0.le]
+  have hsub {z : E} (hz : z ∈ ball (0 : E) 1 \ {0}) : x₀ + l • z ∈ ball x₀ R \ {x₀} := by
+    refine ⟨?_, fun h ↦ hz.2 ?_⟩
+    · rw [mem_ball_iff_norm, add_sub_cancel_left, norm_smul, Real.norm_of_nonneg hl0.le]
       exact (mul_lt_of_lt_one_right hl0 (mem_ball_zero_iff.1 hz.1)).trans_le hxR
-    · exact (smul_eq_zero.1 (mem_singleton_iff.1 h)).resolve_left hl0.ne'
-  have hw : HarmonicOnNhd (fun z ↦ u (l • z)) (ball 0 1 \ {0}) :=
-    ((harmonicOnNhd_comp_smul_right_iff l hl0.ne').2 hu).mono fun z hz ↦ hsub hz
-  have hmem {z : E} (hz : ‖z‖ = ‖x‖) : l⁻¹ • z ∈ sphere (0 : E) 2⁻¹ := by
+    · exact (smul_eq_zero.1 (add_eq_left.1 (mem_singleton_iff.1 h))).resolve_left hl0.ne'
+  have hw : HarmonicOnNhd (fun z ↦ u (x₀ + l • z)) (ball 0 1 \ {0}) :=
+    ((harmonicOnNhd_comp_const_add_smul_iff x₀ hl0.ne').2 hu).mono fun z hz ↦ hsub hz
+  have hmem {z : E} (hz : ‖z - x₀‖ = ‖x - x₀‖) : l⁻¹ • (z - x₀) ∈ sphere (0 : E) 2⁻¹ := by
     rw [mem_sphere_zero_iff_norm, norm_smul, hz, norm_inv, Real.norm_of_nonneg hl0.le, hl]
-    field_simp [norm_ne_zero_iff.2 hx]
+    field_simp
   have key := h _ hw (fun z hz ↦ hu0 _ (hsub hz)) _ (hmem hxy.symm) _ (hmem rfl)
-  simp only [smul_smul, mul_inv_cancel₀ hl0.ne', one_smul] at key
+  simp only [smul_smul, mul_inv_cancel₀ hl0.ne', one_smul, add_sub_cancel] at key
   rw [inv_mul_le_iff₀ (by positivity)]
-  nlinarith [hu0 x ⟨mem_ball_zero_iff.2 (by linarith [norm_pos_iff.2 hx]), hx⟩]
+  nlinarith [hu0 x ⟨mem_ball_iff_norm.2 (by linarith), hx⟩]
 
 variable [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
 
-/-- **Flux conservation on a punctured ball.** A vector field `V` that is `C¹` and divergence free
-on `ball c R \ {c}` has the same flux `s ^ (n - 1) ∫_{θ ∈ S} ⟪V (c + s θ), θ⟫ dμ.toSphere`
-through every sphere `‖x - c‖ = s`, `0 < s < R`, where `n` is the dimension of `E`. -/
-theorem flux_sphere_eq_of_trace_fderiv_eq_zero (c : E) {R : ℝ} {V : E → E}
-    (hV : ∀ x ∈ ball c R \ {c}, ContDiffAt ℝ 1 V x)
-    (hdiv : ∀ x ∈ ball c R \ {c}, LinearMap.trace ℝ E (fderiv ℝ V x : E →ₗ[ℝ] E) = 0)
-    {s t : ℝ} (hs : s ∈ Ioo 0 R) (ht : t ∈ Ioo 0 R) :
-    s ^ (finrank ℝ E - 1) * ∫ θ : sphere (0 : E) 1, ⟪V (c + s • (θ : E)), θ⟫ ∂μ.toSphere =
-      t ^ (finrank ℝ E - 1) * ∫ θ : sphere (0 : E) 1, ⟪V (c + t • (θ : E)), θ⟫ ∂μ.toSphere := by
-  wlog hst : s ≤ t generalizing s t
-  · exact (this ht hs (le_of_not_ge hst)).symm
-  have hsub {x : E} (hx : s ≤ dist x c) (hxt : dist x c < R) : x ∈ ball c R \ {c} :=
-    ⟨hxt, fun h ↦ (hs.1.trans_le hx).ne' (by rw [mem_singleton_iff.1 h, dist_self])⟩
-  have h := setIntegral_ball_sdiff_closedBall_trace_fderiv (μ := μ) c hs.1.le hst
-    fun x hx ↦ hV x (hsub (not_lt.1 hx.2) ((mem_closedBall.1 hx.1).trans_lt ht.2))
-  rw [setIntegral_eq_zero_of_forall_eq_zero fun x (hx : x ∈ ball c t \ closedBall c s) ↦ hdiv x
-    (hsub (not_le.1 hx.2).le ((mem_ball.1 hx.1).trans ht.2))] at h
-  linarith
+/-- The flux `s ^ (n - 1) ∫_{θ ∈ S} ⟪V (s θ), θ⟫ dμ.toSphere` of the field `V` through the sphere
+of radius `s` about the origin, where `n` is the dimension of `E` and `S` is the unit sphere. -/
+private noncomputable def sphereFlux (μ : Measure E) (V : E → E) (s : ℝ) : ℝ :=
+  s ^ (finrank ℝ E - 1) * ∫ θ : sphere (0 : E) 1, ⟪V (s • (θ : E)), θ⟫ ∂μ.toSphere
 
-/-- The flux of the Green field `u ∇g - g ∇u`, `g = ‖x‖ ^ (2 - n)`, through the sphere of radius
-`s > 0` is `(2 - n)` times the spherical integral of `u` minus `s ^ (2 - n)` times the flux of
-`∇u`. -/
-private theorem flux_green_eq [Nontrivial E] {u : E → ℝ} {s : ℝ} (hs : 0 < s)
+/-- `TauCeti.flux_sphere_eq_of_trace_fderiv_eq_zero` at the origin, in terms of `sphereFlux`. -/
+private theorem sphereFlux_eq_of_trace_fderiv_eq_zero {R : ℝ} {V : E → E}
+    (hV : ∀ x ∈ ball (0 : E) R \ {0}, ContDiffAt ℝ 1 V x)
+    (hdiv : ∀ x ∈ ball (0 : E) R \ {0}, LinearMap.trace ℝ E (fderiv ℝ V x : E →ₗ[ℝ] E) = 0)
+    {s t : ℝ} (hs : s ∈ Ioo 0 R) (ht : t ∈ Ioo 0 R) : sphereFlux μ V s = sphereFlux μ V t := by
+  simpa only [sphereFlux, zero_add] using
+    flux_sphere_eq_of_trace_fderiv_eq_zero (μ := μ) 0 hV hdiv hs ht
+
+/-- The flux of the Green field of `u` through the sphere of radius `s > 0` is `(2 - n)` times the
+spherical integral of `u` minus `s ^ (2 - n)` times the flux of `∇u`. -/
+private theorem sphereFlux_greenField [Nontrivial E] {u : E → ℝ} {s : ℝ} (hs : 0 < s)
     (hu : ∀ θ : sphere (0 : E) 1, ContinuousAt u (s • (θ : E)))
     (hgu : ∀ θ : sphere (0 : E) 1, ContinuousAt (∇ u) (s • (θ : E))) :
-    s ^ (finrank ℝ E - 1) * ∫ θ : sphere (0 : E) 1,
-      ⟪((2 - finrank ℝ E : ℝ) * u (s • (θ : E))) •
-        (‖s • (θ : E)‖ ^ (-(finrank ℝ E : ℝ)) • s • (θ : E)) -
-        ‖s • (θ : E)‖ ^ (2 - (finrank ℝ E : ℝ)) • ∇ u (s • (θ : E)), θ⟫ ∂μ.toSphere =
+    sphereFlux μ (greenField u) s =
       (2 - finrank ℝ E : ℝ) * ∫ θ : sphere (0 : E) 1, u (s • (θ : E)) ∂μ.toSphere -
-        s ^ (2 - (finrank ℝ E : ℝ)) * (s ^ (finrank ℝ E - 1) *
-          ∫ θ : sphere (0 : E) 1, ⟪∇ u (s • (θ : E)), θ⟫ ∂μ.toSphere) := by
+        s ^ (2 - (finrank ℝ E : ℝ)) * sphereFlux μ (∇ u) s := by
   have hf : Continuous fun θ : sphere (0 : E) 1 ↦ s • (θ : E) :=
     continuous_const.smul continuous_subtypeVal
   have i₁ : Integrable (fun θ : sphere (0 : E) 1 ↦ u (s • (θ : E))) μ.toSphere :=
@@ -177,19 +192,16 @@ private theorem flux_green_eq [Nontrivial E] {u : E → ℝ} {s : ℝ} (hs : 0 <
   have hs1 : s ^ (finrank ℝ E - 1) * s ^ (-(finrank ℝ E : ℝ)) * s = 1 := by
     rw [mul_right_comm, ← pow_succ, Nat.sub_add_cancel Module.finrank_pos, Real.rpow_neg hs.le,
       Real.rpow_natCast, mul_inv_cancel₀ (pow_pos hs _).ne']
-  simp only [norm_smul_of_mem_sphere hs.le, inner_sub_left, real_inner_smul_left,
-    real_inner_self_eq_norm_sq, norm_eq_of_mem_sphere, one_pow, mul_one]
+  simp only [sphereFlux, greenField, norm_smul_of_mem_sphere hs.le, inner_sub_left,
+    real_inner_smul_left, real_inner_self_eq_norm_sq, norm_eq_of_mem_sphere, one_pow, mul_one]
   rw [integral_sub ((i₁.const_mul _).mul_const _) (i₂.const_mul _), integral_mul_const,
     integral_const_mul, integral_const_mul]
   linear_combination (2 - finrank ℝ E : ℝ) *
     (∫ θ : sphere (0 : E) 1, u (s • (θ : E)) ∂μ.toSphere) * hs1
 
-/-- **Spherical integrals on a punctured ball.** Let `E` have dimension `n ≠ 2`. If `u` is harmonic
-on `ball 0 R \ {0}`, there are reals `α`, `β` with
-`∫_{θ ∈ S} u (s θ) dμ.toSphere = α + β s ^ (2 - n)` for every `0 < s < R`, where `S` is the unit
-sphere with the surface measure `μ.toSphere`. -/
-theorem _root_.InnerProductSpace.HarmonicOnNhd.exists_integral_toSphere_eq_add_mul_rpow
-    (hn : finrank ℝ E ≠ 2) {u : E → ℝ} {R : ℝ} (hu : HarmonicOnNhd u (ball (0 : E) R \ {0})) :
+/-- The case `x₀ = 0` of `exists_integral_toSphere_eq_add_mul_rpow`. -/
+private theorem exists_integral_toSphere_eq_add_mul_rpow_zero (hn : finrank ℝ E ≠ 2)
+    {u : E → ℝ} {R : ℝ} (hu : HarmonicOnNhd u (ball (0 : E) R \ {0})) :
     ∃ α β : ℝ, ∀ s ∈ Ioo 0 R,
       ∫ θ : sphere (0 : E) 1, u (s • (θ : E)) ∂μ.toSphere =
         α + β * s ^ (2 - (finrank ℝ E : ℝ)) := by
@@ -204,34 +216,39 @@ theorem _root_.InnerProductSpace.HarmonicOnNhd.exists_integral_toSphere_eq_add_m
     · have := norm_smul_of_mem_sphere hs.1.le θ
       rw [mem_singleton_iff.1 h, norm_zero] at this
       exact hs.1.ne this
-  have hne {x : E} (hx : x ∈ ball (0 : E) R \ {0}) : x ≠ 0 := hx.2
   have hR2 : R / 2 ∈ Ioo 0 R := ⟨half_pos hR, half_lt_self hR⟩
-  -- the fluxes of `∇u` and of the Green field `u ∇g - g ∇u`, `g = ‖x‖ ^ (2 - n)`, are constant
-  have hV₁ (x : E) (hx : x ∈ ball (0 : E) R \ {0}) : ContDiffAt ℝ 1 (∇ u) x :=
+  have hgrad (x : E) (hx : x ∈ ball (0 : E) R \ {0}) : ContDiffAt ℝ 1 (∇ u) x :=
     (hu x hx).1.gradient_right (m := 1) le_rfl
-  have e₁ {s : ℝ} (hs : s ∈ Ioo 0 R) := flux_sphere_eq_of_trace_fderiv_eq_zero (μ := μ) 0 hV₁
-    (fun x hx ↦ by rw [← laplacian_eq_trace_fderiv_gradient]; exact (hu x hx).2.self_of_nhds)
-    hs hR2
-  have e₂ {s : ℝ} (hs : s ∈ Ioo 0 R) := flux_sphere_eq_of_trace_fderiv_eq_zero (μ := μ) 0
-    (V := fun y ↦ ((2 - finrank ℝ E : ℝ) * u y) • (‖y‖ ^ (-(finrank ℝ E : ℝ)) • y) -
-      ‖y‖ ^ (2 - (finrank ℝ E : ℝ)) • ∇ u y)
-    (fun x hx ↦ ((contDiffAt_const.mul ((hu x hx).1.of_le one_le_two)).smul
-      ((contDiffAt_norm_rpow_of_ne _ (hne hx)).smul contDiffAt_id)).sub
-        ((contDiffAt_norm_rpow_of_ne _ (hne hx)).smul (hV₁ x hx)))
-    (fun x hx ↦ trace_fderiv_green_eq_zero (hne hx) (hu x hx).1 (hu x hx).2.self_of_nhds) hs hR2
-  simp only [zero_add] at e₁ e₂
-  have hflux {s : ℝ} (hs : s ∈ Ioo 0 R) := flux_green_eq (μ := μ) hs.1
-    (fun θ ↦ (hu _ (hmem hs θ)).1.continuousAt) fun θ ↦ (hV₁ _ (hmem hs θ)).continuousAt
-  refine ⟨((R / 2) ^ (finrank ℝ E - 1) * ∫ θ : sphere (0 : E) 1,
-        ⟪((2 - finrank ℝ E : ℝ) * u ((R / 2) • (θ : E))) •
-          (‖(R / 2) • (θ : E)‖ ^ (-(finrank ℝ E : ℝ)) • (R / 2) • (θ : E)) -
-          ‖(R / 2) • (θ : E)‖ ^ (2 - (finrank ℝ E : ℝ)) • ∇ u ((R / 2) • (θ : E)), θ⟫
-            ∂μ.toSphere) / (2 - finrank ℝ E : ℝ),
-    ((R / 2) ^ (finrank ℝ E - 1) * ∫ θ : sphere (0 : E) 1, ⟪∇ u ((R / 2) • (θ : E)), θ⟫
-      ∂μ.toSphere) / (2 - finrank ℝ E : ℝ), fun s hs ↦ ?_⟩
-  have h := (hflux hs).symm.trans (e₂ hs)
-  rw [e₁ hs] at h
+  -- the fluxes of `∇u` and of the Green field are constant
+  refine ⟨sphereFlux μ (greenField u) (R / 2) / (2 - finrank ℝ E : ℝ),
+    sphereFlux μ (∇ u) (R / 2) / (2 - finrank ℝ E : ℝ), fun s hs ↦ ?_⟩
+  have e₁ : sphereFlux μ (∇ u) s = sphereFlux μ (∇ u) (R / 2) :=
+    sphereFlux_eq_of_trace_fderiv_eq_zero hgrad (fun x hx ↦ by
+      rw [← laplacian_eq_trace_fderiv_gradient]; exact (hu x hx).2.self_of_nhds) hs hR2
+  have e₂ : sphereFlux μ (greenField u) s = sphereFlux μ (greenField u) (R / 2) :=
+    sphereFlux_eq_of_trace_fderiv_eq_zero (fun x hx ↦ contDiffAt_greenField hx.2 (hu x hx).1)
+      (fun x hx ↦ trace_fderiv_greenField_eq_zero hx.2 (hu x hx).1 (hu x hx).2.self_of_nhds) hs hR2
+  have h := sphereFlux_greenField (μ := μ) hs.1
+    (fun θ ↦ (hu _ (hmem hs θ)).1.continuousAt) fun θ ↦ (hgrad _ (hmem hs θ)).continuousAt
+  rw [e₁, e₂] at h
   field_simp
-  linear_combination h
+  linear_combination -h
+
+/-- **Spherical integrals on a punctured ball.** Let `E` have dimension `n ≠ 2`. If `u` is harmonic
+on `ball x₀ R \ {x₀}`, there are reals `α`, `β` with
+`∫_{θ ∈ S} u (x₀ + s θ) dμ.toSphere = α + β s ^ (2 - n)` for every `0 < s < R`, where `S` is the
+unit sphere with the surface measure `μ.toSphere`. -/
+theorem _root_.InnerProductSpace.HarmonicOnNhd.exists_integral_toSphere_eq_add_mul_rpow
+    (hn : finrank ℝ E ≠ 2) {u : E → ℝ} {x₀ : E} {R : ℝ}
+    (hu : HarmonicOnNhd u (ball x₀ R \ {x₀})) :
+    ∃ α β : ℝ, ∀ s ∈ Ioo 0 R,
+      ∫ θ : sphere (0 : E) 1, u (x₀ + s • (θ : E)) ∂μ.toSphere =
+        α + β * s ^ (2 - (finrank ℝ E : ℝ)) := by
+  have hpre : (· + x₀) ⁻¹' (ball x₀ R \ {x₀}) = ball (0 : E) R \ {0} := by
+    ext y
+    simp
+  have h := exists_integral_toSphere_eq_add_mul_rpow_zero (μ := μ) hn
+    (hpre ▸ (harmonicOnNhd_comp_add_right_iff x₀).2 hu)
+  simpa only [add_comm x₀] using h
 
 end TauCeti
