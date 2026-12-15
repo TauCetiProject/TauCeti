@@ -261,13 +261,13 @@ namespace ProbabilityTheory
 
 open unitInterval
 
-variable {ι : Type*} [Countable ι] {u : Set ι} {S T : Set (Set ι)}
+variable {ι : Type*} [Countable ι] {S T : Set (Set ι)}
 
 /-- **Harris's inequality for Bernoulli random sets.** For a countable type `ι`, `u : Set ι` and
 `p ∈ [0, 1]`, two measurable increasing families of subsets of `ι` are positively correlated under
 `setBer(u, p)`: `setBer(u, p) S * setBer(u, p) T ≤ setBer(u, p) (S ∩ T)`. -/
-theorem setBernoulli_mul_le_of_isUpperSet (p : I) (hS : MeasurableSet S) (hT : MeasurableSet T)
-    (hSu : IsUpperSet S) (hTu : IsUpperSet T) :
+theorem setBernoulli_mul_le_of_isUpperSet (u : Set ι) (p : I) (hS : MeasurableSet S)
+    (hT : MeasurableSet T) (hSu : IsUpperSet S) (hTu : IsUpperSet T) :
     setBer(u, p) S * setBer(u, p) T ≤ setBer(u, p) (S ∩ T) := by
   have hmono : Monotone fun P : ι → Prop ↦ {i | P i} := fun _ _ h i hi ↦ h i hi
   have hm : Measurable fun P : ι → Prop ↦ {i | P i} := MeasurableEquiv.setOfPred.measurable
@@ -277,10 +277,10 @@ theorem setBernoulli_mul_le_of_isUpperSet (p : I) (hS : MeasurableSet S) (hT : M
     (hTu.preimage hmono)
 
 /-- **Harris's inequality for Bernoulli random sets**, for the real values of the measure. -/
-theorem setBernoulli_real_mul_le_of_isUpperSet (p : I) (hS : MeasurableSet S)
+theorem setBernoulli_real_mul_le_of_isUpperSet (u : Set ι) (p : I) (hS : MeasurableSet S)
     (hT : MeasurableSet T) (hSu : IsUpperSet S) (hTu : IsUpperSet T) :
     setBer(u, p).real S * setBer(u, p).real T ≤ setBer(u, p).real (S ∩ T) := by
   rw [measureReal_def, measureReal_def, measureReal_def, ← ENNReal.toReal_mul]
-  exact ENNReal.toReal_mono (by finiteness) (setBernoulli_mul_le_of_isUpperSet p hS hT hSu hTu)
+  exact ENNReal.toReal_mono (by finiteness) (setBernoulli_mul_le_of_isUpperSet u p hS hT hSu hTu)
 
 end ProbabilityTheory
