@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.ODE.NonlinearCaratheodory.Basic
 import TauCeti.Analysis.Normed.Module.Ball.Retraction
-import TauCeti.Topology.Order.Interval.Basic
 
 /-!
 # The nonlinear Carathéodory theorem on a ball
@@ -230,19 +229,31 @@ theorem mapsTo_closedBall_of_forall_mem_Icc_eq_picard
   obtain ⟨t₁, ht₁, ht₁B⟩ := not_forall₂.1 hc
   have ht₀ : t₀ ∈ Icc t₀ T := left_mem_Icc.2 (ht₁.1.trans ht₁.2)
   have hr₀ : 0 < r := (integral_mul_exp_integral_nonneg hm hFm hL (ht₁.1.trans ht₁.2)).trans_lt hr
-  have hx₀ : x t₀ = x₀ := by rw [h t₀ ht₀]; simp [ODE.picard_apply]
-  -- The first time `b` at which `x` leaves the open ball, which puts it on the sphere.
-  obtain ⟨b, ⟨-, hbt₁⟩, htb, hbB, hbcl, hlt⟩ :=
-    isOpen_ball.exists_first_exit (hx.mono (Icc_subset_Icc_right ht₁.2))
-      (hx₀ ▸ mem_ball_self hr₀) ⟨t₁, ⟨ht₁.1, le_rfl⟩, fun h' ↦ ht₁B (ball_subset_closedBall h')⟩
-  have hbI : b ∈ Icc t₀ T := ⟨htb.le, hbt₁.trans ht₁.2⟩
-  have hbr : r ≤ dist (x b) x₀ := not_lt.1 (mt mem_ball.2 hbB)
+  -- The first time `b` at which `x` reaches the sphere.
+  set S := Icc t₀ T ∩ x ⁻¹' {y | r ≤ dist y x₀}
+  have hSc : IsClosed S := hx.preimage_isClosed_of_isClosed isClosed_Icc
+    (isClosed_le continuous_const (continuous_id.dist continuous_const))
+  have ht₁S : t₁ ∈ S := ⟨ht₁, (not_le.1 fun h' ↦ ht₁B (mem_closedBall.2 h')).le⟩
+  set b := sInf S
+  have hbdd : BddBelow S := ⟨t₀, fun u hu ↦ hu.1.1⟩
+  have hbS : b ∈ S := hSc.csInf_mem ⟨t₁, ht₁S⟩ hbdd
+  have hbI : b ∈ Icc t₀ T := hbS.1
+  have hbr : r ≤ dist (x b) x₀ := hbS.2
+  have hlt : ∀ s ∈ Ico t₀ b, dist (x s) x₀ < r := fun s hs ↦ not_le.1 fun h' ↦
+    (csInf_le hbdd ⟨⟨hs.1, hs.2.le.trans hbI.2⟩, h'⟩).not_gt hs.2
+  have htb : t₀ < b := lt_of_le_of_ne hbI.1 fun he ↦ by
+    have hx₀ : x t₀ = x₀ := by rw [h t₀ ht₀]; simp [ODE.picard_apply]
+    rw [← he, hx₀, dist_self] at hbr
+    exact hbr.not_gt hr₀
   -- On `[t₀, b]` the curve stays in the ball.
   have hsub : Icc t₀ b ⊆ Icc t₀ T := Icc_subset_Icc_right hbI.2
   have hBb : MapsTo x (Icc t₀ b) (closedBall x₀ r) := fun s hs ↦ by
-    rcases hs.2.lt_or_eq with hs' | rfl
-    · exact ball_subset_closedBall (hlt s ⟨hs.1, hs'⟩)
-    · exact closure_ball_subset_closedBall hbcl
+    have hcl : s ∈ closure (Ico t₀ b) := (closure_Ico htb.ne).symm ▸ hs
+    have hcw : ContinuousWithinAt x (Ico t₀ b) s :=
+      (hx s (hsub hs)).mono (Ico_subset_Icc_self.trans hsub)
+    refine isClosed_closedBall.closure_subset_iff.2 ?_ (hcw.mem_closure_image hcl)
+    rintro _ ⟨u, hu, rfl⟩
+    exact mem_closedBall.2 (hlt u hu).le
   have htb' : t₀ ∈ Icc t₀ b := left_mem_Icc.2 htb.le
   have hbound := norm_sub_le_of_forall_mem_Icc_eq_picard_comp_centeredRadialRetraction hr₀.le
     htb' (hL.mono_set hsub) (ae_restrict_of_ae_restrict_of_subset hsub hLip) (hm.mono_set hsub)
