@@ -55,7 +55,7 @@ well-founded, monotone and stable strict order.
   results in proof theory*, Annals of Pure and Applied Logic 53 (1991), 199-260: Definitions 11.7
   and 11.9, Lemma 11.10.
 * N. Dershowitz, *Termination of rewriting*, Journal of Symbolic Computation 3 (1987), 69-116:
-  Theorem 5 and its Corollary, Theorem 6, Definition 9.
+  Lemma 2, Theorem 5 and its Corollary, Theorem 6, Definition 9.
 -/
 
 public section
@@ -197,7 +197,7 @@ theorem Rewrites.varFinset_subset [DecidableEq α]
     · simpa [hji] using hj
 
 /-- In a stable strict order with the subterm property, a term below another has no variable
-outside the other. -/
+outside the other (Dershowitz 1987, Lemma 2). -/
 theorem IsStableTermRel.varFinset_subset_of_rel [DecidableEq α] [IsStrictOrder (L.Term α) r]
     (hstab : IsStableTermRel r) (hsub : HasSubtermProperty r) {s t : L.Term α} (h : r s t) :
     s.varFinset ⊆ t.varFinset := by

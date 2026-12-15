@@ -166,10 +166,8 @@ theorem wellFounded_rewrites_of_isSimplification {R : L.Term α → L.Term α �
     hstab.varFinset_subset_of_rel hsub (hdec l r' h)
   -- The function symbols of the right sides of the rules form a finite set `F`.
   let F := ⋃ (l) (r') (_ : R l r'), r'.functionsIn
-  have hF : F.Finite := (hR.biUnion fun p _ => p.2.functionsIn_finite).subset <|
-    Set.iUnion₂_subset fun l r' => Set.iUnion_subset fun h =>
-      Set.subset_biUnion_of_mem (u := fun p : L.Term α × L.Term α => p.2.functionsIn)
-        (show (l, r') ∈ {p : L.Term α × L.Term α | R p.1 p.2} from h)
+  have hF : F.Finite :=
+    (hR.biUnion fun p _ => p.2.functionsIn_finite).subset fun _ => by simp [F]
   -- Every label along the sequence lies in the finite set `S`: a variable of `t 0`, or a function
   -- symbol of `t 0` or of the right side of a rule.
   let S : Set ((Σ n, L.Functions n) ⊕ α) :=
