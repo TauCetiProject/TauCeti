@@ -13,7 +13,7 @@ public import TauCeti.RepresentationTheory.Tensor.Power
 # Tensor powers of a discrete `G`-module as cup-product coefficients
 
 Let `M` be an abelian group on which a monoid `G` acts by additive maps, and let
-`TauCeti.DiagonalTensorPower M h` be its `h`-th tensor power `M^{⊗h} = M ⊗_ℤ ⋯ ⊗_ℤ M` with the
+`TauCeti.DiagonalTensorPower G M h` be its `h`-th tensor power `M^{⊗h} = M ⊗_ℤ ⋯ ⊗_ℤ M` with the
 diagonal action `g • (x₀ ⊗ ⋯ ⊗ x_{h-1}) = g • x₀ ⊗ ⋯ ⊗ g • x_{h-1}`. For `M = μₙ`, the `n`-th
 roots of unity in a separable closure of a field, this is the Galois module `μₙ^{⊗h}`, the
 coefficients of the cohomological symbol on Milnor `K`-theory; for `h ≥ 1` it is the Tate twist
@@ -72,26 +72,27 @@ variable {M : Type u} [AddCommGroup M] {h : ℕ}
 
 section Topology
 
-instance : TopologicalSpace (DiagonalTensorPower M h) := ⊥
+variable {G : Type*} [Monoid G] [DistribMulAction G M]
 
-instance : DiscreteTopology (DiagonalTensorPower M h) := ⟨rfl⟩
+instance : TopologicalSpace (DiagonalTensorPower G M h) := ⊥
 
-variable {G : Type*} [Monoid G] [TopologicalSpace G] [DistribMulAction G M]
-  [TopologicalSpace M] [DiscreteTopology M] [ContinuousSMul G M]
+instance : DiscreteTopology (DiagonalTensorPower G M h) := ⟨rfl⟩
+
+variable [TopologicalSpace G] [TopologicalSpace M] [DiscreteTopology M] [ContinuousSMul G M]
 
 /-- **The tensor powers of a discrete `G`-module are discrete `G`-modules**: the diagonal action on
 `M^{⊗h}` is continuous when the action on the discrete module `M` is. An element is a finite sum
 of integer multiples of pure tensors, and `g ↦ g • (x₀ ⊗ ⋯ ⊗ x_{h-1})` factors through the
 continuous map `g ↦ (g • x₀, …, g • x_{h-1})` to the discrete space `M^h`. -/
-instance continuousSMul : ContinuousSMul G (DiagonalTensorPower M h) := by
+instance continuousSMul : ContinuousSMul G (DiagonalTensorPower G M h) := by
   refine ⟨continuous_prod_of_discrete_right.2 fun t ↦ ?_⟩
   -- the action is that of the tensor product of `h` copies of the action on `M`
   have ht := Representation.isLocallyConstant_piTensorProduct_apply
     (fun _ : Fin h ↦ DistribMulAction.toModuleEnd ℤ (S := G) M)
-    (fun _ _ ↦ continuous_id.smul continuous_const) ((equiv M h).symm t)
+    (fun _ _ ↦ continuous_id.smul continuous_const) ((equiv G M h).symm t)
   simp only [Representation.piTensorProduct_apply] at ht
   simp only [smul_def]
-  exact (ht.comp (equiv M h)).continuous
+  exact (ht.comp (equiv G M h)).continuous
 
 end Topology
 
@@ -105,15 +106,16 @@ variable (M) in
 /-- Concatenation, `M^{⊗i} × M^{⊗j} → M^{⊗(i + j)}`, as a coefficient pairing of discrete
 `G`-modules. -/
 noncomputable def mulTopPairing (i j : ℕ) :
-    TopPairing (ofDiscreteModule ℤ G (DiagonalTensorPower M i))
-      (ofDiscreteModule ℤ G (DiagonalTensorPower M j))
-      (ofDiscreteModule ℤ G (DiagonalTensorPower M (i + j))) :=
-  ofDiscreteModulePairing (mulPairing M i j) smul_mulPairing
+    TopPairing (ofDiscreteModule ℤ G (DiagonalTensorPower G M i))
+      (ofDiscreteModule ℤ G (DiagonalTensorPower G M j))
+      (ofDiscreteModule ℤ G (DiagonalTensorPower G M (i + j))) :=
+  ofDiscreteModulePairing (mulPairing G M i j) smul_mulPairing
 
 variable {G} in
 @[simp]
-theorem mulTopPairing_bil {i j : ℕ} (s : DiagonalTensorPower M i) (t : DiagonalTensorPower M j) :
-    (mulTopPairing M G i j).bil s t = mulPairing M i j s t :=
+theorem mulTopPairing_bil {i j : ℕ} (s : DiagonalTensorPower G M i)
+    (t : DiagonalTensorPower G M j) :
+    (mulTopPairing M G i j).bil s t = mulPairing G M i j s t :=
   ofDiscreteModulePairing_bil_apply _ _ s t
 
 variable [TopologicalSpace M] [DiscreteTopology M]
@@ -122,31 +124,31 @@ variable (M) in
 /-- Appending a factor, `M^{⊗h} × M → M^{⊗(h + 1)}`, as a coefficient pairing of discrete
 `G`-modules. -/
 noncomputable def snocTopPairing (h : ℕ) :
-    TopPairing (ofDiscreteModule ℤ G (DiagonalTensorPower M h)) (ofDiscreteModule ℤ G M)
-      (ofDiscreteModule ℤ G (DiagonalTensorPower M (h + 1))) :=
-  ofDiscreteModulePairing (snocPairing M h) smul_snocPairing
+    TopPairing (ofDiscreteModule ℤ G (DiagonalTensorPower G M h)) (ofDiscreteModule ℤ G M)
+      (ofDiscreteModule ℤ G (DiagonalTensorPower G M (h + 1))) :=
+  ofDiscreteModulePairing (snocPairing G M h) smul_snocPairing
 
 variable (M) in
 /-- The tensor product `M × M → M^{⊗2}`, `(x, y) ↦ x ⊗ y`, as a coefficient pairing of discrete
 `G`-modules. -/
 noncomputable def tmulTopPairing :
     TopPairing (ofDiscreteModule ℤ G M) (ofDiscreteModule ℤ G M)
-      (ofDiscreteModule ℤ G (DiagonalTensorPower M 2)) :=
-  ofDiscreteModulePairing (tmulPairing M) smul_tmulPairing
+      (ofDiscreteModule ℤ G (DiagonalTensorPower G M 2)) :=
+  ofDiscreteModulePairing (tmulPairing G M) smul_tmulPairing
 
 variable {G}
 
 @[simp]
-theorem snocTopPairing_bil (t : DiagonalTensorPower M h) (x : M) :
-    (snocTopPairing M G h).bil t x = snocPairing M h t x :=
+theorem snocTopPairing_bil (t : DiagonalTensorPower G M h) (x : M) :
+    (snocTopPairing M G h).bil t x = snocPairing G M h t x :=
   ofDiscreteModulePairing_bil_apply _ _ t x
 
 @[simp]
-theorem tmulTopPairing_bil (x y : M) : (tmulTopPairing M G).bil x y = tmulPairing M x y :=
+theorem tmulTopPairing_bil (x y : M) : (tmulTopPairing M G).bil x y = tmulPairing G M x y :=
   ofDiscreteModulePairing_bil_apply _ _ x y
 
 theorem tmulTopPairing_def :
-    tmulTopPairing M G = ofDiscreteModulePairing (tmulPairing M) smul_tmulPairing :=
+    tmulTopPairing M G = ofDiscreteModulePairing (tmulPairing G M) smul_tmulPairing :=
   (rfl)
 
 end Cup
@@ -160,12 +162,12 @@ variable {G : Type u} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [Dis
 `x ∈ Hᵐ(G, M^{⊗h})` and `y, z ∈ H¹(G, M)`, `(x ⌣ y) ⌣ z = x ⌣ (y ⌣ z)`, where `y ⌣ z` lives in
 `H²(G, M^{⊗2})` and the right-hand side is transported from degree `m + (1 + 1)` to `m + 1 + 1`. -/
 theorem cup_snocTopPairing_snocTopPairing (m : ℕ)
-    (x : continuousCohomology m (ofDiscreteModule ℤ G (DiagonalTensorPower M h)))
+    (x : continuousCohomology m (ofDiscreteModule ℤ G (DiagonalTensorPower G M h)))
     (y z : continuousCohomology 1 (ofDiscreteModule ℤ G M)) :
     (snocTopPairing M G (h + 1)).cup (m + 1) 1 ((snocTopPairing M G h).cup m 1 x y) z =
       (ContinuousCohomology.degreeCast _ (Nat.add_assoc m 1 1).symm).hom
         ((mulTopPairing M G h 2).cup m (1 + 1) x ((tmulTopPairing M G).cup 1 1 y z)) :=
-  TopPairing.cup_assoc _ _ _ _ (fun (t : DiagonalTensorPower M h) (x y : M) ↦ by
+  TopPairing.cup_assoc _ _ _ _ (fun (t : DiagonalTensorPower G M h) (x y : M) ↦ by
     simp only [snocTopPairing_bil, mulTopPairing_bil, tmulTopPairing_bil]
     exact snocPairing_snocPairing t x y) m 1 1 x y z
 

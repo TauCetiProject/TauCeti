@@ -84,7 +84,8 @@ variable (K : Type u) [Field K] (n : ℕ)
 /-- The coefficient object `μₙ^{⊗h}`, the `h`-th tensor power of the roots of unity with the
 diagonal action of `G_K`. -/
 local notation "μ⊗" h =>
-  ofDiscreteModule ℤ (AbsoluteGaloisGroup K) (DiagonalTensorPower (KummerCoeff K n) h)
+  ofDiscreteModule ℤ (AbsoluteGaloisGroup K)
+    (DiagonalTensorPower (AbsoluteGaloisGroup K) (KummerCoeff K n) h)
 
 /-- **The ordered cup product of Kummer classes** `(a₀) ⌣ (a₁) ⌣ ⋯ ⌣ (a_{h-1}) ∈ Hʰ(G_K, μₙ^{⊗h})`
 of an `h`-tuple of units of `K`, parenthesized from the left: the empty product is the class of
@@ -103,7 +104,8 @@ variable {K n} (hn : IsUnit (n : K))
 /-- The empty cup product of Kummer classes is the class of `1 ∈ μₙ^{⊗0} = ℤ`. -/
 theorem kummerCupProduct_zero (a : Fin 0 → Kˣ) :
     kummerCupProduct K n hn a =
-      ContinuousCohomology.degreeZeroClass (μ⊗ 0) (DiagonalTensorPower.tprod Fin.elim0)
+      ContinuousCohomology.degreeZeroClass (μ⊗ 0)
+        (DiagonalTensorPower.tprod (G := AbsoluteGaloisGroup K) Fin.elim0)
     fun g ↦ by rw [ofDiscreteModule_ρ_apply_apply, smul_tprod_elim0] :=
   (rfl)
 
@@ -163,7 +165,8 @@ theorem kummerCupProduct_two (a : Fin 2 → Kˣ) :
       (tmulTopPairing (KummerCoeff K n) (AbsoluteGaloisGroup K)).cup 1 1
         (kummerMapCanonical K n hn (a 0)).toAdd (kummerMapCanonical K n hn (a 1)).toAdd := by
   -- concatenation with the empty tensor is the identity of `μₙ^{⊗2}`
-  have hunit : mulPairing (KummerCoeff K n) 0 2 (DiagonalTensorPower.tprod Fin.elim0) =
+  have hunit : mulPairing (AbsoluteGaloisGroup K) (KummerCoeff K n) 0 2
+      (DiagonalTensorPower.tprod Fin.elim0) =
       AddMonoidHom.id _ := by
     ext y
     rw [AddMonoidHom.id_apply, mulPairing_tprod_tprod, Fin.elim0_append]
@@ -171,10 +174,11 @@ theorem kummerCupProduct_two (a : Fin 2 → Kˣ) :
     rfl
   rw [kummerCupProduct_succ, kummerCupProduct_succ, kummerCupProduct_zero]
   refine (cup_snocTopPairing_snocTopPairing 0 _ _ _).trans ?_
-  -- `erw`: the empty tensor has type `DiagonalTensorPower _ 0`, while the unit argument of
+  -- `erw`: the empty tensor has type `DiagonalTensorPower _ _ 0`, while the unit argument of
   -- `TopPairing.cup_one_left` is typed by the carrier of `ofDiscreteModule`, so the pattern only
   -- matches up to unfolding that carrier
-  erw [TopPairing.cup_one_left _ _ fun (t : DiagonalTensorPower (KummerCoeff K n) 2) ↦
+  erw [TopPairing.cup_one_left _ _
+    fun (t : DiagonalTensorPower (AbsoluteGaloisGroup K) (KummerCoeff K n) 2) ↦
     (mulTopPairing_bil (DiagonalTensorPower.tprod Fin.elim0) t).trans (DFunLike.congr_fun hunit t)]
   -- the two transports are along equalities of the literal degree `2`
   exact eq_of_heq ((ContinuousCohomology.degreeCast_hom_apply_heq _ _).trans
@@ -185,7 +189,10 @@ theorem kummerCupProduct_two (a : Fin 2 → Kˣ) :
 /-- **The Galois symbol** `h_K : K_hᴹ(K) → Hʰ(G_K, μₙ^{⊗h})` (the norm-residue homomorphism): the
 additive map sending the Milnor symbol `{a₀, …, a_{h-1}}` to the ordered cup product
 `(a₀) ⌣ ⋯ ⌣ (a_{h-1})` of the Kummer classes (`TauCeti.galoisSymbol_symbol`). -/
-noncomputable def galoisSymbol (h : ℕ) : MilnorK.degree K h →+ continuousCohomology h (μ⊗ h) :=
+noncomputable def galoisSymbol (h : ℕ) :
+    -- the universe of the coefficients is fixed, so that the instance search for the additive
+    -- structure of the cohomology group does not run while it is still a metavariable
+    MilnorK.degree K h →+ continuousCohomology.{0, u, u} h (μ⊗ h) :=
   (MilnorK.degreeLift (kummerCupProduct K n hn) (kummerCupProduct_update_mul hn)
     (kummerCupProduct_eq_zero_of_add_eq_one hn)).toAddMonoidHom
 
@@ -211,10 +218,10 @@ theorem nsmul_galoisSymbol_eq_zero {h : ℕ} (hh : h ≠ 0) (x : MilnorK.degree 
 `TauCeti.galoisSymbol`, which vanishes on `n • K_hᴹ(K)`, through the reduction
 `K_hᴹ(K) → K_hᴹ(K)/n`. -/
 noncomputable def galoisSymbolMod {h : ℕ} (hh : h ≠ 0) :
-    QuotSMulTop (n : ℤ) (MilnorK.degree K h) →+ continuousCohomology h (μ⊗ h) :=
+    QuotSMulTop (n : ℤ) (MilnorK.degree K h) →+ continuousCohomology.{0, u, u} h (μ⊗ h) :=
   -- continuous cohomology carries the `ℤ`-module structure of `TopModuleCat ℤ`, while
   -- `AddMonoidHom.toIntLinearMap` is linear for the `ℤ`-module structure of the additive group
-  letI : Module ℤ (continuousCohomology h (μ⊗ h)) := AddCommGroup.toIntModule _
+  letI : Module ℤ (continuousCohomology.{0, u, u} h (μ⊗ h)) := AddCommGroup.toIntModule _
   (Submodule.liftQ _ (galoisSymbol hn h).toIntLinearMap (by
     intro x hx
     obtain ⟨y, -, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).1 hx

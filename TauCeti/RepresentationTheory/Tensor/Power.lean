@@ -21,9 +21,10 @@ equivalence of representations, so the character of a tensor power is the corres
 the character.
 
 For an abelian group `M` on which a monoid `G` acts by additive maps, the type synonym
-`TauCeti.DiagonalTensorPower M h` of `⨂[ℤ]^h M` carries this diagonal action as a scalar action,
+`TauCeti.DiagonalTensorPower G M h` of `⨂[ℤ]^h M` carries this diagonal action as a scalar action,
 `g • (x₀ ⊗ ⋯ ⊗ x_{h-1}) = g • x₀ ⊗ ⋯ ⊗ g • x_{h-1}`; on `⨂[ℤ]^h M` itself a scalar action is the
-action through the base ring. For `M = μₙ`, the `n`-th roots of unity in a separable closure of a
+action through the base ring. The synonym records `G`, so that `ℕ` and `ℤ` keep acting on it
+through its additive group. For `M = μₙ`, the `n`-th roots of unity in a separable closure of a
 field, this is the Galois module `μₙ^{⊗h}`. Concatenation of tensors is equivariant, and gives
 the coefficient pairings along which cup products into tensor powers are taken.
 
@@ -33,8 +34,8 @@ the coefficient pairings along which cup products into tensor powers are taken.
 * `FDRep.tensorPower` is its bundled finite-dimensional form.
 * `Representation.tensorPowerAddEquiv` identifies the tensor product of the `d`-th and `e`-th
   tensor-power representations with the `(d + e)`-th one.
-* `TauCeti.DiagonalTensorPower M h`: the tensor power `M^{⊗h}` over `ℤ`, with the diagonal action
-  of every monoid acting on `M`.
+* `TauCeti.DiagonalTensorPower G M h`: the tensor power `M^{⊗h}` over `ℤ`, with the diagonal
+  action of `G`.
 * `TauCeti.DiagonalTensorPower.tprod`: the pure tensor `x₀ ⊗ ⋯ ⊗ x_{h-1}`.
 * `TauCeti.DiagonalTensorPower.mulPairing`: concatenation `M^{⊗i} × M^{⊗j} → M^{⊗(i + j)}`.
 * `TauCeti.DiagonalTensorPower.snocPairing`: appending a factor, `M^{⊗h} × M → M^{⊗(h + 1)}`.
@@ -154,71 +155,75 @@ namespace TauCeti
 
 open TensorProduct
 
-variable (M) [AddCommGroup M]
+variable (G M) [Monoid G] [AddCommGroup M] [DistribMulAction G M]
 
 /-- **The tensor power `M^{⊗h}` with the diagonal action**: the `h`-th tensor power `⨂[ℤ]^h M`
-of an abelian group `M`, on which every monoid acting on `M` acts diagonally,
+of an abelian group `M` with an action of a monoid `G`, on which `G` acts diagonally,
 `g • (x₀ ⊗ ⋯ ⊗ x_{h-1}) = g • x₀ ⊗ ⋯ ⊗ g • x_{h-1}` (`TauCeti.DiagonalTensorPower.smul_tprod`).
-It is a type synonym because on `⨂[ℤ]^h M` itself a scalar action is the action through the base
-ring. -/
-@[expose] def DiagonalTensorPower (h : ℕ) : Type w := ⨂[ℤ]^h M
+It is the module `Representation.asModule` of the tensor-power representation
+`Representation.tensorPower`. It is a type synonym because on `⨂[ℤ]^h M` itself a scalar action is
+the action through the base ring, and it records `G` so that the diagonal action is an instance
+only for `G`: the scalar actions of `ℕ` and `ℤ` on `DiagonalTensorPower G M h` are those of its
+additive group. -/
+@[expose] def DiagonalTensorPower (h : ℕ) : Type w :=
+  (Representation.tensorPower (DistribMulAction.toModuleEnd ℤ (S := G) M) h).asModule
 
 namespace DiagonalTensorPower
 
 variable (h : ℕ)
 
-instance : AddCommGroup (DiagonalTensorPower M h) :=
+instance : AddCommGroup (DiagonalTensorPower G M h) :=
   inferInstanceAs (AddCommGroup (⨂[ℤ]^h M))
 
-/-- The identification of the tensor power `⨂[ℤ]^h M` with `DiagonalTensorPower M h`. -/
-def equiv : (⨂[ℤ]^h M) ≃+ DiagonalTensorPower M h := AddEquiv.refl _
+/-- The identification of the tensor power `⨂[ℤ]^h M` with `DiagonalTensorPower G M h`. -/
+def equiv : (⨂[ℤ]^h M) ≃+ DiagonalTensorPower G M h := AddEquiv.refl _
 
-variable {M h}
+variable {G M h}
 
 /-- The pure tensor `x₀ ⊗ ⋯ ⊗ x_{h-1}` of `M^{⊗h}`. -/
-def tprod (x : Fin h → M) : DiagonalTensorPower M h :=
-  equiv M h (PiTensorProduct.tprod ℤ x)
+def tprod (x : Fin h → M) : DiagonalTensorPower G M h :=
+  equiv G M h (PiTensorProduct.tprod ℤ x)
 
-theorem equiv_tprod (x : Fin h → M) : equiv M h (PiTensorProduct.tprod ℤ x) = tprod x := (rfl)
+theorem equiv_tprod (x : Fin h → M) : equiv G M h (PiTensorProduct.tprod ℤ x) = tprod x := (rfl)
 
 /-- **Additive maps out of `M^{⊗h}` are determined by their values on pure tensors.** -/
 @[ext]
-theorem addMonoidHom_ext {N : Type*} [AddCommGroup N] {φ ψ : DiagonalTensorPower M h →+ N}
+theorem addMonoidHom_ext {N : Type*} [AddCommGroup N] {φ ψ : DiagonalTensorPower G M h →+ N}
     (H : ∀ x, φ (tprod x) = ψ (tprod x)) : φ = ψ := by
-  have hφψ : (φ.comp (equiv M h).toAddMonoidHom).toIntLinearMap =
-      (ψ.comp (equiv M h).toAddMonoidHom).toIntLinearMap :=
+  have hφψ : (φ.comp (equiv G M h).toAddMonoidHom).toIntLinearMap =
+      (ψ.comp (equiv G M h).toAddMonoidHom).toIntLinearMap :=
     PiTensorProduct.ext (MultilinearMap.ext H)
   ext t
-  obtain ⟨t, rfl⟩ := (equiv M h).surjective t
+  obtain ⟨t, rfl⟩ := (equiv G M h).surjective t
   exact LinearMap.congr_fun hφψ t
 
 /-! ### The diagonal action -/
 
 section Action
 
-variable [Monoid G] [DistribMulAction G M]
-
-/-- **The diagonal action** of a monoid acting on `M` on its tensor power `M^{⊗h}`: the
-tensor-power representation `Representation.tensorPower` of the action on `M`. -/
-noncomputable instance : DistribMulAction G (DiagonalTensorPower M h) :=
+/-- **The diagonal action** of `G` on the tensor power `M^{⊗h}`: the tensor-power representation
+`Representation.tensorPower` of the action on `M`. -/
+noncomputable instance : DistribMulAction G (DiagonalTensorPower G M h) :=
   DistribMulAction.compHom (⨂[ℤ]^h M)
     (Representation.tensorPower (DistribMulAction.toModuleEnd ℤ M) h)
 
 /-- The action of `g` on `M^{⊗h}` is `PiTensorProduct.map` of its action on every factor. -/
-theorem smul_def (g : G) (t : DiagonalTensorPower M h) :
-    g • t = equiv M h (PiTensorProduct.map (fun _ ↦ DistribMulAction.toModuleEnd ℤ M g)
-      ((equiv M h).symm t)) := by
+theorem smul_def (g : G) (t : DiagonalTensorPower G M h) :
+    g • t = equiv G M h (PiTensorProduct.map (fun _ ↦ DistribMulAction.toModuleEnd ℤ M g)
+      ((equiv G M h).symm t)) := by
   rw [← Representation.tensorPower_apply]
   -- the instance is `DistribMulAction.compHom` of the tensor-power representation
   rfl
 
 /-- **The action on `M^{⊗h}` is diagonal**: `g • (x₀ ⊗ ⋯ ⊗ x_{h-1}) = g • x₀ ⊗ ⋯ ⊗ g • x_{h-1}`. -/
 @[simp]
-theorem smul_tprod (g : G) (x : Fin h → M) : g • tprod x = tprod (g • x) := by
+theorem smul_tprod (g : G) (x : Fin h → M) :
+    g • (tprod x : DiagonalTensorPower G M h) = tprod (g • x) := by
   simp [smul_def, ← equiv_tprod, Pi.smul_def]
 
 /-- **The empty tensor `1 ∈ M^{⊗0} = ℤ` is invariant.** -/
-theorem smul_tprod_elim0 (g : G) : g • tprod (Fin.elim0 : Fin 0 → M) = tprod Fin.elim0 := by
+theorem smul_tprod_elim0 (g : G) :
+    g • (tprod Fin.elim0 : DiagonalTensorPower G M 0) = tprod Fin.elim0 := by
   rw [smul_tprod]
   exact congrArg tprod (Subsingleton.elim _ _)
 
@@ -228,71 +233,69 @@ end Action
 
 section Pairings
 
-variable [Monoid G] [DistribMulAction G M]
-
-variable (M) in
+variable (G M) in
 /-- **Concatenation of tensors**, `M^{⊗i} × M^{⊗j} → M^{⊗(i + j)}`,
 `(x₀ ⊗ ⋯ ⊗ x_{i-1}, y₀ ⊗ ⋯ ⊗ y_{j-1}) ↦ x₀ ⊗ ⋯ ⊗ x_{i-1} ⊗ y₀ ⊗ ⋯ ⊗ y_{j-1}`: the graded
 multiplication of the tensor algebra. -/
 noncomputable def mulPairing (i j : ℕ) :
-    DiagonalTensorPower M i →+ DiagonalTensorPower M j →+ DiagonalTensorPower M (i + j) :=
+    DiagonalTensorPower G M i →+ DiagonalTensorPower G M j →+ DiagonalTensorPower G M (i + j) :=
   LinearMap.toAddMonoidHom'.comp
     ((TensorProduct.mk ℤ (⨂[ℤ]^i M) (⨂[ℤ]^j M)).compr₂
       TensorPower.mulEquiv.toLinearMap).toAddMonoidHom
 
 @[simp]
 theorem mulPairing_tprod_tprod {i j : ℕ} (x : Fin i → M) (y : Fin j → M) :
-    mulPairing M i j (tprod x) (tprod y) = tprod (Fin.append x y) :=
+    mulPairing G M i j (tprod x) (tprod y) = tprod (Fin.append x y) :=
   TensorPower.tprod_mul_tprod ℤ x y
 
 /-- **Concatenation is equivariant** for the diagonal actions. -/
-theorem smul_mulPairing {i j : ℕ} (g : G) (s : DiagonalTensorPower M i)
-    (t : DiagonalTensorPower M j) :
-    mulPairing M i j (g • s) (g • t) = g • mulPairing M i j s t := by
+theorem smul_mulPairing {i j : ℕ} (g : G) (s : DiagonalTensorPower G M i)
+    (t : DiagonalTensorPower G M j) :
+    mulPairing G M i j (g • s) (g • t) = g • mulPairing G M i j s t := by
   -- concatenation is `TensorPower.mulEquiv`, which commutes with applying the action of `g` in
   -- every factor
   rw [smul_def, smul_def, smul_def]
   exact LinearMap.congr_fun (TauCeti.TensorPower.mulEquiv_comp_map_const i j
     (DistribMulAction.toModuleEnd ℤ M g)) (s ⊗ₜ t)
 
-variable (M) in
+variable (G M) in
 /-- **Appending a factor**, `M^{⊗h} × M → M^{⊗(h + 1)}`,
 `(x₀ ⊗ ⋯ ⊗ x_{h-1}, y) ↦ x₀ ⊗ ⋯ ⊗ x_{h-1} ⊗ y`: the equivalence
 `PiTensorProduct.finSnocEquiv` appending a last factor. -/
 noncomputable def snocPairing (h : ℕ) :
-    DiagonalTensorPower M h →+ M →+ DiagonalTensorPower M (h + 1) :=
+    DiagonalTensorPower G M h →+ M →+ DiagonalTensorPower G M (h + 1) :=
   LinearMap.toAddMonoidHom'.comp ((TensorProduct.mk ℤ (⨂[ℤ]^h M) M).compr₂
     (PiTensorProduct.finSnocEquiv ℤ fun _ : Fin (h + 1) ↦ M).toLinearMap).toAddMonoidHom
 
 @[simp]
 theorem snocPairing_tprod (x : Fin h → M) (y : M) :
-    snocPairing M h (tprod x) y = tprod (Fin.snoc x y) :=
+    snocPairing G M h (tprod x) y = tprod (Fin.snoc x y) :=
   PiTensorProduct.finSnocEquiv_tmul ℤ (fun _ : Fin (h + 1) ↦ M) x y
 
 /-- **Appending a factor is equivariant** for the diagonal actions. -/
-theorem smul_snocPairing (g : G) (t : DiagonalTensorPower M h) (y : M) :
-    snocPairing M h (g • t) (g • y) = g • snocPairing M h t y := by
+theorem smul_snocPairing (g : G) (t : DiagonalTensorPower G M h) (y : M) :
+    snocPairing G M h (g • t) (g • y) = g • snocPairing G M h t y := by
   -- appending a factor is `PiTensorProduct.finSnocEquiv`, which commutes with applying the
   -- action of `g` in every factor
   have hmap := PiTensorProduct.map_finSnocEquiv ℤ
-    (fun _ : Fin (h + 1) ↦ DistribMulAction.toModuleEnd ℤ M g) ((equiv M h).symm t ⊗ₜ y)
+    (fun _ : Fin (h + 1) ↦ DistribMulAction.toModuleEnd ℤ M g) ((equiv G M h).symm t ⊗ₜ y)
   rw [TensorProduct.map_tmul] at hmap
   rw [smul_def, smul_def]
   exact hmap.symm
 
-variable (M) in
+variable (G M) in
 /-- **The tensor product of two factors**, `M × M → M^{⊗2}`, `(x, y) ↦ x ⊗ y`. -/
-noncomputable def tmulPairing : M →+ M →+ DiagonalTensorPower M 2 :=
-  (snocPairing M 1).comp
-    ((equiv M 1).toAddMonoidHom.comp (TauCeti.TensorPower.oneEquiv ℤ M).symm.toAddMonoidHom)
+noncomputable def tmulPairing : M →+ M →+ DiagonalTensorPower G M 2 :=
+  (snocPairing G M 1).comp
+    ((equiv G M 1).toAddMonoidHom.comp (TauCeti.TensorPower.oneEquiv ℤ M).symm.toAddMonoidHom)
 
 @[simp]
-theorem tmulPairing_apply (x y : M) : tmulPairing M x y = tprod ![x, y] := by
+theorem tmulPairing_apply (x y : M) : tmulPairing G M x y = tprod ![x, y] := by
   simp [tmulPairing, equiv_tprod, ← Matrix.vec_single_eq_const]
 
 /-- **The tensor product of two factors is equivariant** for the diagonal action. -/
 theorem smul_tmulPairing (g : G) (x y : M) :
-    tmulPairing M (g • x) (g • y) = g • tmulPairing M x y := by
+    tmulPairing G M (g • x) (g • y) = g • tmulPairing G M x y := by
   have hxy : g • ![x, y] = ![g • x, g • y] := by
     funext k
     fin_cases k <;> rfl
@@ -301,10 +304,11 @@ theorem smul_tmulPairing (g : G) (x y : M) :
 /-- **Appending two factors one at a time is concatenation with their tensor product**:
 `(t ⊗ x) ⊗ y = t ⊗ (x ⊗ y)` in `M^{⊗(h + 2)}`. This is the coefficient identity behind the
 associativity of the corresponding cup products. -/
-theorem snocPairing_snocPairing (t : DiagonalTensorPower M h) (x y : M) :
-    snocPairing M (h + 1) (snocPairing M h t x) y = mulPairing M h 2 t (tmulPairing M x y) := by
-  have hmaps : ((snocPairing M (h + 1)).flip y).comp ((snocPairing M h).flip x) =
-      ((mulPairing M h 2).flip (tmulPairing M x y)) := by
+theorem snocPairing_snocPairing (t : DiagonalTensorPower G M h) (x y : M) :
+    snocPairing G M (h + 1) (snocPairing G M h t x) y =
+      mulPairing G M h 2 t (tmulPairing G M x y) := by
+  have hmaps : ((snocPairing G M (h + 1)).flip y).comp ((snocPairing G M h).flip x) =
+      ((mulPairing G M h 2).flip (tmulPairing G M x y)) := by
     ext z
     have hz : Fin.append z ![x, y] =
         Fin.snoc (α := fun _ ↦ M) (Fin.snoc (α := fun _ ↦ M) z x) y := by
