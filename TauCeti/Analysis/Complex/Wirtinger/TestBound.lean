@@ -129,38 +129,24 @@ theorem exists_enorm_integral_lineDeriv_smul_le_of_integral_conjWirtingerDeriv_e
           C * ‖v‖ₑ * (eLpNorm f p (volume.restrict U) + eLpNorm u p (volume.restrict U)) *
             eLpNorm (φ : ℂ → ℝ) q volume := by
   have : Fact (1 ≤ p) := ⟨hp.le⟩
-  obtain ⟨R, hR, hRU⟩ := hK.exists_cthickening_subset_open U.isOpen hKU
-  let δ := R / 4
-  have hδ : 0 < δ := by positivity
-  let V : Opens ℂ := ⟨thickening δ K, isOpen_thickening⟩
-  let Q := cthickening δ K
-  let W : Opens ℂ := ⟨thickening (2 * δ) K, isOpen_thickening⟩
-  have hVQ : (V : Set ℂ) ⊆ Q := thickening_subset_cthickening δ K
-  have hQU : Q ⊆ U := (cthickening_mono (by dsimp [δ]; linarith) K).trans hRU
-  have hQW : Q ⊆ W := cthickening_subset_thickening' (by positivity) (by linarith) K
-  have hWc : IsCompact (closure (W : Set ℂ)) :=
-    hK.cthickening.of_isClosed_subset isClosed_closure
-      (closure_thickening_subset_cthickening (2 * δ) K)
-  have hWU : closure (W : Set ℂ) ⊆ U :=
-    (closure_thickening_subset_cthickening (2 * δ) K).trans
-      ((cthickening_mono (by dsimp [δ]; linarith) K).trans hRU)
-  obtain ⟨ρ, hρ, hshift⟩ := ContDiffBump.exists_seq_sub_tsupport_subset (μ := volume) hWc hWU
+  obtain ⟨W, hWo, hKW, hWU, hWc⟩ := exists_open_between_and_isCompact_closure hK U.isOpen hKU
+  obtain ⟨V₀, hVo, hKV, hVW, hVc⟩ := exists_open_between_and_isCompact_closure hK hWo hKW
+  let V : Opens ℂ := ⟨V₀, hVo⟩
+  have hVU : closure V₀ ⊆ U := hVW.trans (subset_closure.trans hWU)
+  obtain ⟨ρ, hρ, hshift⟩ :=
+    ContDiffBump.exists_seq_sub_tsupport_subset (μ := volume) hWc (U.isOpen.mem_nhdsSet.2 hWU)
   obtain ⟨C, hC⟩ :=
     exists_eLpNorm_fderiv_le_eLpNorm_conjWirtingerDeriv_add_eLpNorm (F := F) hp hp_top
-      (U := W) (K := Q) isOpen_thickening hK.cthickening hQW
-  refine ⟨V, self_subset_thickening hδ K,
-    hK.cthickening.of_isClosed_subset isClosed_closure
-      (closure_thickening_subset_cthickening δ K),
-    (closure_thickening_subset_cthickening δ K).trans hQU, C, ?_⟩
-  intro u f hu hf h φ v
+      (U := W) (K := closure V₀) hWo hVc hVW
+  refine ⟨V, hKV, hVc, hVU, C, fun u f hu hf h φ v => ?_⟩
   let u₀ := (U : Set ℂ).indicator u
   have hu₀ : MemLp u₀ p volume :=
     (memLp_indicator_iff_restrict U.isOpen.measurableSet.nullMeasurableSet).2 hu
   let uε : ℕ → ℂ → F := fun n => (ρ n).normed volume ⋆[lsmul ℝ ℝ] u₀
-  have hbound (n : ℕ) : eLpNorm (fderiv ℝ (uε n)) p (volume.restrict Q) ≤
+  have hbound (n : ℕ) : eLpNorm (fderiv ℝ (uε n)) p (volume.restrict (closure V₀)) ≤
       C * (eLpNorm f p (volume.restrict U) + eLpNorm u p (volume.restrict U)) :=
     eLpNorm_fderiv_indicator_convolution_le hp_top hC hu hf h (ρ n)
-      isOpen_thickening.measurableSet (hshift n)
+      hWo.measurableSet (fun x hx ↦ hshift n x (subset_closure hx))
   have hsmooth (n : ℕ) : ContDiff ℝ ∞ (uε n) :=
     (ρ n).contDiff_normed_convolution (hu₀.locallyIntegrable Fact.out)
   have htest (n : ℕ) : ‖∫ z, lineDeriv ℝ (φ : ℂ → ℝ) z v • uε n z‖ₑ ≤
@@ -173,26 +159,24 @@ theorem exists_enorm_integral_lineDeriv_smul_le_of_integral_conjWirtingerDeriv_e
       _ ≤ eLpNorm (φ : ℂ → ℝ) q volume * ‖v‖ₑ *
           (C * (eLpNorm f p (volume.restrict U) + eLpNorm u p (volume.restrict U))) := by
             gcongr
-            exact (eLpNorm_mono_measure _ (Measure.restrict_mono hVQ le_rfl)).trans (hbound n)
+            exact (eLpNorm_mono_measure _ (Measure.restrict_mono subset_closure le_rfl)).trans
+              (hbound n)
       _ = _ := by ring
   have hψ : MemLp (fun z => lineDeriv ℝ (φ : ℂ → ℝ) z v) q volume := by
     let ψ : 𝓓(V, ℝ) := TestFunction.lineDerivCLM ℝ v φ
     have hψ := ψ.continuous.memLp_of_hasCompactSupport ψ.hasCompactSupport
       (p := q) (μ := (volume : Measure ℂ))
     simpa only [ψ, TestFunction.coe_lineDerivCLM _ le_top] using hψ
-  have hlim := tendsto_integral_smul_normed_convolution hρ hψ hu₀
-  have hnormlim := (continuous_eNorm.tendsto _).comp hlim
-  have hfinal := le_of_tendsto hnormlim (Filter.Eventually.of_forall htest)
+  have hlim := (tendsto_integral_smul_normed_convolution hρ hψ hu₀).eNorm
+  have hfinal := le_of_tendsto hlim (.of_forall htest)
   have heq : (∫ z, lineDeriv ℝ (φ : ℂ → ℝ) z v • u₀ z) =
       ∫ z, lineDeriv ℝ (φ : ℂ → ℝ) z v • u z := by
-    apply integral_congr_ae
-    filter_upwards with z
-    by_cases hz : z ∈ (U : Set ℂ)
-    · simp [u₀, hz]
-    · have hzφ : z ∉ tsupport (φ : ℂ → ℝ) :=
-        fun hmem => hz (hQU (hVQ (φ.tsupport_subset hmem)))
-      rw [lineDeriv_of_notMem_tsupport hzφ v]
-      simp
+    simp only [u₀, ← indicator_smul_apply (U : Set ℂ)
+      (fun z => lineDeriv ℝ (φ : ℂ → ℝ) z v) u]
+    rw [integral_indicator U.isOpen.measurableSet]
+    exact setIntegral_eq_integral_of_forall_compl_eq_zero fun z hz => by
+      rw [lineDeriv_of_notMem_tsupport (fun hm => hz (hVU (subset_closure
+        (φ.tsupport_subset hm)))) v, zero_smul]
   rwa [heq] at hfinal
 
 /-- On any outer domain, the solution remainder may be measured in any larger `Lʳ` exponent.

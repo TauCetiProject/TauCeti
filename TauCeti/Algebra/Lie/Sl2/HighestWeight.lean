@@ -64,6 +64,14 @@ namespace TauCeti
 
 attribute [local instance 100] LieRing.ofAssociativeRing
 
+/-- Every natural-number weight is dominant integral for the standard positive base of `sl₂`. -/
+theorem isDominantIntegral_slTwoWeight_natCast {K : Type*} [Field K] [CharZero K] (n : ℕ) :
+    IsDominantIntegral (slTwoPositiveBase K) (slTwoWeight (n : K)) := by
+  rw [isDominantIntegral_iff_forall_coroot', slTwoPositiveBase_support]
+  rintro i hi
+  rw [Finset.mem_singleton.mp hi, coroot'_slTwoRootIndex, slTwoWeight_slTwoCartanGenerator]
+  exact ⟨n, rfl⟩
+
 namespace Sl2Std
 
 /-! ### The weights of `V(n)` -/

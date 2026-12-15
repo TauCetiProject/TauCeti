@@ -461,6 +461,14 @@ theorem isIso_iff {F G : OplaxDoubleFunctor D E} (τ : F ⟶ G) :
       ∀ {a b : D} (m : Loose a b), IsIsoCell (τ.appLoose m) :=
   (isIso_toPrelaxTightTrans_iff τ).symm.trans (PrelaxTightTrans.isIso_iff τ.toPrelaxTightTrans)
 
+/-- An oplax tight transformation between normal oplax double functors commutes with the inverse
+unit comparison isomorphisms. -/
+theorem mapUnitIso_inv_vcomp_appLoose_looseId {F G : OplaxDoubleFunctor D E}
+    [F.IsNormal] [G.IsNormal] (τ : OplaxTightTrans F G) (a : D) :
+    vcomp (F.mapUnitIso a).inv (τ.appLoose (looseId a)) (Category.id_comp _) (Category.id_comp _) =
+      vcomp (unitCell (τ.app a)) (G.mapUnitIso a).inv (Category.comp_id _) (Category.comp_id _) :=
+  (GlobularIso.inv_naturality (F.mapUnitIso a) (G.mapUnitIso a) _ _ (by simp)).symm
+
 end
 
 end OplaxTightTrans

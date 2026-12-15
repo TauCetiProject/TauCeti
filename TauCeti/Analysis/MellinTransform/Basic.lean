@@ -35,7 +35,8 @@ substitution rescales the parameter, and multiplying the kernel by a complex pow
 
 * `HasMellin.finsetSum`: finite sums preserve absolute convergence and transform term by term.
 * `HasMellin.comp_rpow`, `HasMellin.cpow_smul`: power substitutions and power weights transport
-  both convergence and the value of the transform.
+  both convergence and the value of the transform; `HasMellin.comp_sq` is the substitution
+  `t ↦ t ^ 2`.
 * `TauCeti.hasMellin_congr_ae`, `TauCeti.hasMellin_congr`: functions agreeing almost everywhere
   or pointwise on `(0, ∞)` have the same Mellin transform and convergence.
 * `TauCeti.mellinConvergent_indicator_Ioi_iff`: convergence of the Mellin transform of an
@@ -80,6 +81,10 @@ substitution rescales the parameter, and multiplying the kernel by a complex pow
   `TauCeti.differentiableAt_integral_Ioc_cpow_smul_of_isBigO`,
   `TauCeti.differentiableAt_integral_Ioi_cpow_smul_of_isBigO`: absolute convergence and
   holomorphy of the Mellin integrals over `(0, 1]` and `(1, ∞)` from power bounds.
+* `TauCeti.mellinConvergent_indicator_Ioc_of_isBigO`,
+  `TauCeti.mellinConvergent_indicator_Ioi_of_isBigO`: the half-planes of convergence of the
+  Mellin transforms of the truncations `(Ioc 0 1).indicator f` and `(Ioi 1).indicator f` (DLMF
+  Table 2.5.1).
 * `TauCeti.integrableOn_Ioc_cpow_smul_of_le`, `TauCeti.continuousOn_integral_Ioc_cpow_smul`:
   absolute convergence and continuity of the Mellin integral over `(0, 1]` on a closed half-plane
   `σ ≤ Re z` where `t ^ (σ - 1) g(t)` is integrable.
@@ -130,6 +135,14 @@ theorem HasMellin.comp_rpow {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ 
     {f : ℝ → E} {s : ℂ} {a : ℝ} {m : E} (h : HasMellin f (s / a) m) (ha : a ≠ 0) :
     HasMellin (fun t ↦ f (t ^ a)) s (|a|⁻¹ • m) :=
   ⟨(MellinConvergent.comp_rpow ha).mpr h.1, (mellin_comp_rpow f s a).trans (congrArg _ h.2)⟩
+
+/-- Substituting `t ^ 2` for `t` transports an absolutely convergent Mellin transform at `s / 2`
+to one at `s`, with its value halved. -/
+theorem HasMellin.comp_sq {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    {f : ℝ → E} {s : ℂ} {m : E} (h : HasMellin f (s / 2) m) :
+    HasMellin (fun t ↦ f (t ^ 2)) s ((2⁻¹ : ℝ) • m) := by
+  have h2 : HasMellin f (s / ((2 : ℝ) : ℂ)) m := by rwa [ofReal_ofNat]
+  simpa only [Real.rpow_two, abs_two] using h2.comp_rpow two_ne_zero
 
 /-- Weighting a kernel by `t ^ a` shifts its absolutely convergent Mellin transform from
 `s + a` to `s`, without changing its value. -/
@@ -526,6 +539,24 @@ theorem integrableOn_Ioi_cpow_smul_of_isBigO (hg : LocallyIntegrableOn g (Ioi 0)
   obtain ⟨h₁, h₂, h₃⟩ := indicator_Ioi_mellin_hyp hg hg1 (z.re - 1)
   exact (mellinConvergent_indicator_iff_of_subset_Ioi measurableSet_Ioi
     (Ioi_subset_Ioi zero_le_one)).mp (mellinConvergent_of_isBigO_rpow h₁ h₂ hz h₃ (sub_one_lt _))
+
+/-- **DLMF Table 2.5.1, first row.** If `f` is locally integrable on `(0, ∞)` and
+`f(t) = O(t^α)` as `t → 0+`, the Mellin transform of the truncation `f₁ = (Ioc 0 1).indicator f`
+converges absolutely on `Re z > -α`. -/
+theorem mellinConvergent_indicator_Ioc_of_isBigO {f : ℝ → E} (hf : LocallyIntegrableOn f (Ioi 0))
+    {α : ℝ} (hf0 : f =O[𝓝[>] 0] (· ^ α)) {z : ℂ} (hz : -α < z.re) :
+    MellinConvergent ((Ioc 0 1).indicator f) z :=
+  (mellinConvergent_indicator_iff_of_subset_Ioi measurableSet_Ioc Ioc_subset_Ioi_self).mpr
+    (integrableOn_Ioc_cpow_smul_of_isBigO hf (by rwa [neg_neg]) hz)
+
+/-- **DLMF Table 2.5.1, second row.** If `f` is locally integrable on `(0, ∞)` and
+`f(t) = O(t^{-b})` as `t → +∞`, the Mellin transform of the truncation
+`f₂ = (Ioi 1).indicator f` converges absolutely on `Re z < b`. -/
+theorem mellinConvergent_indicator_Ioi_of_isBigO {f : ℝ → E} (hf : LocallyIntegrableOn f (Ioi 0))
+    {b : ℝ} (hf1 : f =O[atTop] (· ^ (-b))) {z : ℂ} (hz : z.re < b) :
+    MellinConvergent ((Ioi 1).indicator f) z :=
+  (mellinConvergent_indicator_Ioi_iff zero_le_one).mpr
+    (integrableOn_Ioi_cpow_smul_of_isBigO hf hf1 hz)
 
 /-- The Mellin integral over `(0, 1]` is holomorphic on `b < Re z` when the function is locally
 integrable on `(0, ∞)` and `O(t^{-b})` as `t → 0+`. -/

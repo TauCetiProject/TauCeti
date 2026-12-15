@@ -23,7 +23,8 @@ positive, with rescaling a convergent sequence `(n : ℝ)⁻¹ • u n` along Eu
 `aᵢ₊₁ ≤ q aᵢ + c` and `0 ≤ q < 1`, provided some real `L` satisfies `L ≤ aᵢ` for arbitrarily
 large `i`, with series dominated by a geometric sequence `b / x ^ e`, with the decay of the
 inverse powers `((n + 1) ^ k)⁻¹` in an Archimedean ordered semifield, and with the stability of a
-limit under the correction `d / (n + 1)`.
+limit under the correction `d / (n + 1)`, and with the equality of the averaged limits `n⁻¹ b n`
+and `n⁻¹ a n` of two real sequences with `a (n + 1) - b n` bounded.
 
 ## Main results
 
@@ -279,5 +280,30 @@ theorem _root_.Filter.Tendsto.add_div_natCast_add_one {𝕜 : Type*} [DivisionSe
     Tendsto (fun n : ℕ ↦ r n + d / ((n + 1 : ℕ) : 𝕜)) atTop (nhds t) := by
   simpa only [add_zero, Function.comp_def] using
     hr.add ((tendsto_const_div_atTop_nhds_zero_nat d).comp (tendsto_add_atTop_nat 1))
+
+/-- Two real sequences `b n` and `a (n + 1)` whose difference is bounded have the same averaged
+limits: `b n / n → l` exactly when `a n / n → l`. -/
+theorem tendsto_inv_mul_iff_of_abs_sub_succ_le {a b : ℕ → ℝ} {C : ℝ}
+    (h : ∀ n, |a (n + 1) - b n| ≤ C) {l : ℝ} :
+    Tendsto (fun n : ℕ ↦ (n : ℝ)⁻¹ * b n) atTop (nhds l) ↔
+      Tendsto (fun n : ℕ ↦ (n : ℝ)⁻¹ * a n) atTop (nhds l) := by
+  -- `(1 / n) b n` and `(1 / n) a (n + 1)` have distance at most `C / n`.
+  have hdist : Tendsto (fun n : ℕ ↦ dist ((n : ℝ)⁻¹ * b n) ((n : ℝ)⁻¹ * a (n + 1))) atTop
+      (nhds 0) := by
+    refine squeeze_zero (fun _ ↦ dist_nonneg) (fun n ↦ ?_) (tendsto_const_div_atTop_nhds_zero_nat C)
+    rw [Real.dist_eq, ← mul_sub, abs_mul, abs_inv, Nat.abs_cast, abs_sub_comm, div_eq_inv_mul]
+    exact mul_le_mul_of_nonneg_left (h n) (by positivity)
+  -- Then `1 / n` may be replaced by `1 / (n + 1)`, their ratio tending to `1`, and the
+  -- sequence `a` shifted by one step.
+  have hratio : Tendsto (fun n : ℕ ↦ ((n : ℝ) + 1) / n) atTop (nhds 1) := by
+    simpa using (tendsto_natCast_div_add_atTop (1 : ℝ)).inv₀ one_ne_zero
+  have hmul := Filter.tendsto_mul_iff_of_ne_zero (x := l) (f := fun n : ℕ ↦
+    ((n + 1 : ℕ) : ℝ)⁻¹ * a (n + 1)) hratio one_ne_zero
+  rw [mul_one] at hmul
+  rw [tendsto_iff_of_dist hdist, ← tendsto_add_atTop_iff_nat 1
+    (f := fun n : ℕ ↦ (n : ℝ)⁻¹ * a n), ← hmul]
+  refine iff_of_eq (congrArg (Tendsto · atTop (nhds l)) (funext fun n ↦ ?_))
+  rw [Nat.cast_succ, mul_right_comm, div_eq_mul_inv,
+    inv_mul_cancel_left₀ (Nat.cast_add_one_ne_zero n)]
 
 end TauCeti

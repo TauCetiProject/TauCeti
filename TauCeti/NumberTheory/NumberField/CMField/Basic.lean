@@ -88,8 +88,9 @@ Hilbert's Theorem 90, and then `x / bⁿ` is fixed by complex conjugation.
   `x * conj x = 1` satisfy the same identity.
 * `NumberField.IsCMField.mul_ringOfIntegersComplexConj_eq_one_of_pow_eq_one`: a root of unity `ζ`
   in the ring of integers satisfies `ζ * conj ζ = 1`.
-* `NumberField.IsCMField.ringOfIntegersComplexConj_eq_neg_of_sq_eq_neg_one`: conjugation sends a
-  square root `i` of `-1` to `-i`.
+* `NumberField.IsCMField.ringOfIntegersComplexConj_eq_neg_of_sq_eq_neg_one`,
+  `NumberField.IsCMField.ringOfIntegersComplexConj_eq_neg_one_sub_of_sq_add_add_one`: conjugation
+  sends a square root `i` of `-1` to `-i`, and a root `ω` of `X² + X + 1` to `-1 - ω`.
 * `NumberField.IsCMField.exists_mem_maximalRealSubfield_div_eq_pow_iff`: a unit `x` of a CM field
   is a totally real unit times an `n`-th power if and only if `x / conj x` is an `n`-th power.
 * `NumberField.IsCMField.exists_ringOfIntegersComplexConj_ne`: complex conjugation moves some
@@ -326,6 +327,13 @@ theorem ringOfIntegersComplexConj_eq_neg_of_sq_eq_neg_one {i : 𝓞 K} (hi : i ^
   have h := mul_ringOfIntegersComplexConj_eq_one_of_pow_eq_one four_ne_zero
     (by linear_combination (i ^ 2 - 1) * hi)
   linear_combination (-i) * h + ringOfIntegersComplexConj K i * hi
+
+/-- Complex conjugation sends a root `ω` of `X² + X + 1` in `𝓞 K` to `-1 - ω`. -/
+theorem ringOfIntegersComplexConj_eq_neg_one_sub_of_sq_add_add_one {ω : 𝓞 K}
+    (hω : ω ^ 2 + ω + 1 = 0) : ringOfIntegersComplexConj K ω = -1 - ω := by
+  have h := mul_ringOfIntegersComplexConj_eq_one_of_pow_eq_one three_ne_zero
+    (by linear_combination (ω - 1) * hω)
+  linear_combination ω ^ 2 * h - (ω - 1) * ringOfIntegersComplexConj K ω * hω + hω
 
 /-- **Real-times-power decomposition in a CM field.** A unit `x` of a CM field is a totally real
 unit times an `n`-th power if and only if `x / conj x` is an `n`-th power. -/

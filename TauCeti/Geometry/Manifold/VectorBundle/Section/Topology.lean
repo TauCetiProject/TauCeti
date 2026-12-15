@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Gluing
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Evaluation
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.CLMApply
+import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.ManifoldFamily
 public import Mathlib.Topology.ContinuousMap.LocallyConvex
 public import Mathlib.Topology.UniformSpace.CompactConvergence
 
@@ -26,6 +27,14 @@ of tuples satisfying the actual bundle transition law, as proved in `Section.Glu
 Thus this topology retains the gluing equations when taking coefficient limits.
 Point evaluation is continuous, and the section space is Hausdorff. When the source model is
 locally compact, evaluation is jointly continuous in the section and base point.
+
+A family of sections indexed by a manifold `P` which is jointly `C^n` on `P × M`, as a map into
+the total space, is continuous into this topology
+(`ContMDiffSection.continuous_frameTopology_of_contMDiff`): its frame coefficients form a jointly
+`C^n` family of vector-valued maps on each frame domain, and such families are continuous for the
+weak Whitney topology (`ContMDiff.continuous_manifoldWeakWhitney`). This is how the sections built
+by smooth constructions with parameters, such as cutoff interpolations, become continuous paths and
+homotopies of sections.
 
 The topology is supplied explicitly, rather than installed globally, since the frame domains
 are parameters. The results here concern a specified family of frame domains. Cover comparison
@@ -346,6 +355,35 @@ theorem continuous_totalSpace_eval (hcover : ∀ x, ∃ i, x ∈ U i) :
   exact (hlocal i).continuousAt
 
 end Evaluation
+
+section Family
+
+variable {E' : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
+  {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners 𝕜 E' H'}
+  {P : Type*} [TopologicalSpace P] [ChartedSpace H' P] [IsManifold I' n P]
+
+/-- **Jointly `C^n` families of sections are continuous.** A family `s p` of `C^n` sections,
+indexed by a `C^n` manifold `P`, such that `(p, x) ↦ s p x` is `C^n` on `P × M` as a map into the
+total space, depends continuously on `p` for the compact derivative topology of any frame system.
+No covering assumption on the frame domains, and no compactness or boundarylessness of `P` or `M`,
+is required. -/
+theorem continuous_frameTopology_of_contMDiff {s : P → Cₛ^n⟮I; F, V⟯}
+    (hs : ContMDiff (I'.prod I) (I.prod 𝓘(𝕜, F)) n
+      fun z : P × M ↦ TotalSpace.mk' F z.2 (s z.1 z.2)) :
+    let _ := frameTopology (I := I) (n := n) e U hU
+    Continuous s := by
+  let _ := frameTopology (I := I) (n := n) e U hU
+  refine (continuous_frameTopology_iff_frameCoordinates e U hU).2 fun i ↦
+    ContMDiff.continuous_manifoldWeakWhitney (I' := I') (J := 𝓘(𝕜, F)) ?_
+  -- On `P × U i` the family stays in the source of `e i`, where its fibre component in `e i` is
+  -- the family of frame coefficients.
+  have h : ContMDiff (I'.prod I) (I.prod 𝓘(𝕜, F)) n
+      fun z : P × U i ↦ TotalSpace.mk' F (z.2 : M) (s z.1 z.2) :=
+    hs.comp (contMDiff_fst.prodMk (contMDiff_subtypeVal.comp contMDiff_snd))
+  simpa only [Trivialization.frameCoordinates_apply] using
+    (((e i).contMDiff_iff fun z ↦ (e i).mem_source.2 (hU i z.2.property)).1 h).2
+
+end Family
 
 end Coefficients
 
