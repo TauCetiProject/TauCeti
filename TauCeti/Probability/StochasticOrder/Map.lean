@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 public import TauCeti.Probability.StochasticOrder.HazardRate
+import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
+import TauCeti.MeasureTheory.Measure.Interval
 
 /-!
 # Monotone maps preserve the likelihood ratio and hazard rate orders
@@ -98,24 +99,11 @@ private theorem isUpperSet_real_cases {U : Set ℝ} (hU : IsUpperSet U) :
     obtain ⟨y, hy, hyx⟩ := not_bddBelow_iff.1 hb x
     exact hU hyx.le hy
 
-/-- The masses of the rays `Ioi (b - 1 / (n + 1))` tend to the mass of `Ici b`. -/
-private theorem tendsto_measureReal_Ioi_sub_one_div (ρ : Measure ℝ) [IsFiniteMeasure ρ] (b : ℝ) :
-    Tendsto (fun n : ℕ ↦ ρ.real (Ioi (b - 1 / ((n : ℝ) + 1)))) atTop (𝓝 (ρ.real (Ici b))) := by
-  have hm : Antitone fun n : ℕ ↦ Ioi (b - 1 / ((n : ℝ) + 1)) := fun m n hmn ↦
-    Ioi_subset_Ioi (sub_le_sub_left
-      (one_div_le_one_div_of_le (by positivity) (by exact_mod_cast Nat.add_le_add_right hmn 1)) b)
-  have hI : ⋂ n : ℕ, Ioi (b - 1 / ((n : ℝ) + 1)) = Ici b := by
-    ext y
-    simp only [mem_iInter, mem_Ioi, mem_Ici]
-    refine ⟨fun hy ↦ le_of_forall_pos_lt_add fun ε hε ↦ ?_, fun hy n ↦ ?_⟩
-    · obtain ⟨n, hn⟩ := exists_nat_one_div_lt hε
-      linarith [hy n]
-    · have : (0 : ℝ) < 1 / ((n : ℝ) + 1) := by positivity
-      linarith [hy]
-  have := tendsto_measure_iInter_atTop (μ := ρ) (fun _ ↦ measurableSet_Ioi.nullMeasurableSet) hm
-    ⟨0, measure_ne_top ρ _⟩
-  rw [hI] at this
-  exact (ENNReal.tendsto_toReal (measure_ne_top ρ _)).comp this
+/-- The masses of the rays `Ioi w` tend to the mass of `Ici b` as `w → b⁻`. -/
+private theorem tendsto_measureReal_Ioi_nhdsLT (ρ : Measure ℝ) [IsFiniteMeasure ρ] (b : ℝ) :
+    Tendsto (fun w ↦ ρ.real (Ioi w)) (𝓝[<] b) (𝓝 (ρ.real (Ici b))) := by
+  have : @IsFiniteMeasure ℝᵒᵈ _ ρ := ‹IsFiniteMeasure ρ›
+  exact tendsto_measureReal_Iio_nhdsGT (α := ℝᵒᵈ) (μ := ρ) b
 
 /-- The masses of the rays `Ioi (-n)` tend to the mass of `ℝ`. -/
 private theorem tendsto_measureReal_Ioi_neg_natCast (ρ : Measure ℝ) [IsFiniteMeasure ρ] :
@@ -139,14 +127,10 @@ private theorem HazardRateLE.measureReal_mul_le_of_subset_Ioi (h : HazardRateLE 
   · exact absurd (hVx (mem_univ x)) (lt_irrefl x)
   · exact hazardRateLE_def.1 h x b (Ioi_subset_Ioi_iff.1 hVx)
   · have hxb : x < b := hVx (mem_Ici.2 le_rfl)
-    refine le_of_tendsto_of_tendsto ((tendsto_measureReal_Ioi_sub_one_div μ b).mul_const _)
-      ((tendsto_measureReal_Ioi_sub_one_div ν b).const_mul _) ?_
-    obtain ⟨n, hn⟩ := exists_nat_one_div_lt (sub_pos.2 hxb)
-    filter_upwards [eventually_ge_atTop n] with m hm
-    refine hazardRateLE_def.1 h x _ ?_
-    have : 1 / ((m : ℝ) + 1) ≤ 1 / ((n : ℝ) + 1) :=
-      one_div_le_one_div_of_le (by positivity) (by exact_mod_cast Nat.add_le_add_right hm 1)
-    linarith
+    refine le_of_tendsto_of_tendsto ((tendsto_measureReal_Ioi_nhdsLT μ b).mul_const _)
+      ((tendsto_measureReal_Ioi_nhdsLT ν b).const_mul _) ?_
+    filter_upwards [Ioo_mem_nhdsLT hxb] with w hw
+    exact hazardRateLE_def.1 h x w hw.1.le
 
 /-- The hazard rate inequality holds for all upper sets `V ⊆ U` of `ℝ`, not only for the rays
 `Ioi y ⊆ Ioi x`. -/
@@ -169,12 +153,11 @@ theorem HazardRateLE.measureReal_mul_le_of_isUpperSet (h : HazardRateLE μ ν) {
     simp only [mem_Ioi]
     linarith
   · exact h.measureReal_mul_le_of_subset_Ioi hV hVU
-  · refine le_of_tendsto_of_tendsto ((tendsto_measureReal_Ioi_sub_one_div ν a).const_mul _)
-      ((tendsto_measureReal_Ioi_sub_one_div μ a).mul_const _) (Eventually.of_forall fun n ↦ ?_)
-    refine h.measureReal_mul_le_of_subset_Ioi hV (hVU.trans fun z hz ↦ ?_)
-    have : (0 : ℝ) < 1 / ((n : ℝ) + 1) := by positivity
-    simp only [mem_Ioi, mem_Ici] at hz ⊢
-    linarith
+  · refine le_of_tendsto_of_tendsto ((tendsto_measureReal_Ioi_nhdsLT ν a).const_mul _)
+      ((tendsto_measureReal_Ioi_nhdsLT μ a).mul_const _) ?_
+    filter_upwards [self_mem_nhdsWithin] with w (hw : w < a)
+    exact h.measureReal_mul_le_of_subset_Ioi hV
+      (hVU.trans fun z (hz : a ≤ z) ↦ (lt_of_lt_of_le hw hz : w < z))
 
 /-- Nondecreasing maps preserve the hazard rate order. -/
 theorem HazardRateLE.map (h : HazardRateLE μ ν) {φ : ℝ → ℝ} (hφ : Monotone φ) :
