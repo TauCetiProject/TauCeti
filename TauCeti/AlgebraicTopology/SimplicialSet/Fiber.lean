@@ -451,7 +451,6 @@ lemma mapOfCommSq_ι (sq : CommSq g p q f) (x : S _⦋0⦌) :
   fiber.lift_ι _ _ _ _
 
 /-- The induced fibre map acts on simplices by the top map of the square. -/
-@[simp]
 lemma mapOfCommSq_apply (sq : CommSq g p q f) {n : SimplexCategoryᵒᵖ}
     (a : (fiber p x : SSet).obj n) :
     ((mapOfCommSq sq x).app _ a).val = g.app _ a.val :=
