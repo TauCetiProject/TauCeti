@@ -75,8 +75,9 @@ termination_by y
 decreasing_by exact z.property
 
 /-- The valuation step: the set of `b` with `⟨σ, b⟩ ∈ D` for some pair `⟨σ, q⟩ ∈ y` with
-`q ∈ X`. When `D` contains the graph of the valuation on the first entries of `y`, this is the
-valuation of the name coded by `y`. -/
+`q ∈ X`. Suppose that `X ⊆ P.carrier` and that, for each pair `⟨σ, q⟩ ∈ y`, the only pair in `D`
+with first entry `σ` is `⟨σ, val σ⟩`, with `val σ` the valuation at `P.decode X` of the name coded
+by `σ`. Then this is the valuation of the name coded by `y` (`valGraph_eq_valGraphStep`). -/
 private noncomputable def valStep (X D y : ZFSet.{u}) : ZFSet.{u} :=
   (⋃₀ ⋃₀ D).sep fun b ↦ ∃ σ, ∃ q ∈ X, pair σ q ∈ y ∧ pair σ b ∈ D
 
@@ -151,42 +152,18 @@ section Model
 variable (hN : N.IsTransitive) (hXN : X ∈ N)
 include hN hXN
 
-/-- The condition defining the valuation step is definable over `N`, with the set `X` as a
-parameter. -/
-private theorem definable_exists_pair_mem_and_pair_mem {α : Type*} (i j k : α) :
-    (Set.univ : Set N).Definable Language.set {v : α → N | ∃ σ q : N,
-      (q : ZFSet.{u}) ∈ X ∧ pair (σ : ZFSet.{u}) q ∈ (v i : ZFSet.{u}) ∧
-        pair (σ : ZFSet.{u}) (v j) ∈ (v k : ZFSet.{u})} := by
-  refine Set.Definable.ofPred_const (L := Language.set) (p := fun (v : α → N) (Y : N) ↦
-    ∃ σ q : N, (q : ZFSet.{u}) ∈ (Y : ZFSet.{u}) ∧ pair (σ : ZFSet.{u}) q ∈ (v i : ZFSet.{u}) ∧
-      pair (σ : ZFSet.{u}) (v j) ∈ (v k : ZFSet.{u})) ?_ (Set.mem_univ ⟨X, hXN⟩)
-  refine Set.Definable.ofPred_exists (L := Language.set) (Set.Definable.ofPred_exists ?_)
-  exact (definable_mem Set.univ _ _).inter ((hN.definable_pair_mem Set.univ _ _ _).inter
-    (hN.definable_pair_mem Set.univ _ _ _))
-
-/-- The pairs `⟨σ, q⟩` and `⟨σ, b⟩` quantified over in the valuation step have entries in `N`. -/
-private theorem exists_pair_mem_and_pair_mem_iff {D y b : ZFSet.{u}} (hD : D ∈ N) :
-    (∃ σ, ∃ q ∈ X, pair σ q ∈ y ∧ pair σ b ∈ D) ↔
-      ∃ σ q : N, (q : ZFSet.{u}) ∈ X ∧ pair (σ : ZFSet.{u}) q ∈ y ∧ pair (σ : ZFSet.{u}) b ∈ D :=
-  ⟨fun ⟨σ, q, hq, hσ, hb⟩ ↦ ⟨⟨σ, hN.mem_of_pair_mem_left (hN.mem_trans hb hD)⟩,
-    ⟨q, hN.mem_trans hq hXN⟩, hq, hσ, hb⟩, fun ⟨σ, q, hq, hσ, hb⟩ ↦ ⟨σ, q, hq, hσ, hb⟩⟩
-
 variable [N ⊨ Theory.zf]
 
 /-- `N` is closed under the valuation step. -/
 private theorem valStep_mem {D y : ZFSet.{u}} (hD : D ∈ N) (hy : y ∈ N) : valStep X D y ∈ N := by
   refine hN.sep_mem_of_definable ?_ (hN.sUnion_mem (hN.sUnion_mem hD))
-  have h := Set.Definable.ofPred_const (L := Language.set) (p := fun (v : Fin 1 → N) (Y : N) ↦
-      ∃ σ q : N, (q : ZFSet.{u}) ∈ X ∧ pair (σ : ZFSet.{u}) q ∈ (Y : ZFSet.{u}) ∧
-        pair (σ : ZFSet.{u}) (v 0) ∈ D)
+  exact Set.Definable.ofPred_const (L := Language.set) (p := fun (v : Fin 1 → N) (Y : N) ↦
+      ∃ σ, ∃ q ∈ X, pair σ q ∈ (Y : ZFSet.{u}) ∧ pair σ (v 0 : ZFSet.{u}) ∈ D)
     (Set.Definable.ofPred_const (L := Language.set) (p := fun (w : Fin 1 ⊕ Unit → N) (Z : N) ↦
-        ∃ σ q : N, (q : ZFSet.{u}) ∈ X ∧ pair (σ : ZFSet.{u}) q ∈ (w (Sum.inr ()) : ZFSet.{u}) ∧
-          pair (σ : ZFSet.{u}) (w (Sum.inl 0)) ∈ (Z : ZFSet.{u}))
-      (definable_exists_pair_mem_and_pair_mem hN hXN _ _ _) (Set.mem_univ ⟨D, hD⟩))
+        ∃ σ, ∃ q ∈ X, pair σ q ∈ (w (Sum.inr ()) : ZFSet.{u}) ∧
+          pair σ (w (Sum.inl 0) : ZFSet.{u}) ∈ (Z : ZFSet.{u}))
+      (hN.definable_exists_pair_mem_and_pair_mem hXN _ _ _) (Set.mem_univ ⟨D, hD⟩))
     (Set.mem_univ ⟨y, hy⟩)
-  convert h using 1
-  ext v
-  exact exists_pair_mem_and_pair_mem_iff hN hXN hD
 
 /-- `N` is closed under the recursion step of the graph of the valuation. -/
 private theorem valGraphStep_mem {y C : ZFSet.{u}} (hy : y ∈ N) (hC : C ∈ N) :
@@ -201,8 +178,8 @@ private theorem definable_eq_valGraphStep :
   have hdef : (Set.univ : Set N).Definable Language.set {v : Fin 3 → N | ∃ U : N,
       (∀ t : N, (t : ZFSet.{u}) ∈ (U : ZFSet.{u}) ↔
         ∃ c : N, (c : ZFSet.{u}) ∈ (v 1 : ZFSet.{u}) ∧ (t : ZFSet.{u}) ∈ (c : ZFSet.{u})) ∧
-      ∃ V : N, (∀ b : N, (b : ZFSet.{u}) ∈ (V : ZFSet.{u}) ↔ ∃ σ q : N, (q : ZFSet.{u}) ∈ X ∧
-          pair (σ : ZFSet.{u}) q ∈ (v 0 : ZFSet.{u}) ∧ pair (σ : ZFSet.{u}) b ∈ (U : ZFSet.{u})) ∧
+      ∃ V : N, (∀ b : N, (b : ZFSet.{u}) ∈ (V : ZFSet.{u}) ↔ ∃ σ, ∃ q ∈ X,
+          pair σ q ∈ (v 0 : ZFSet.{u}) ∧ pair σ (b : ZFSet.{u}) ∈ (U : ZFSet.{u})) ∧
         ∀ t : N, (t : ZFSet.{u}) ∈ (v 2 : ZFSet.{u}) ↔
           (t : ZFSet.{u}) = pair (v 0 : ZFSet.{u}) V ∨ (t : ZFSet.{u}) ∈ (U : ZFSet.{u})} := by
     refine Set.Definable.ofPred_exists (L := Language.set) ?_
@@ -214,7 +191,7 @@ private theorem definable_eq_valGraphStep :
     · rw [Set.ofPred_and]
       refine Set.Definable.inter ?_ ?_
       · exact Set.Definable.ofPred_forall ((definable_mem Set.univ _ _).ofPred_iff
-          (definable_exists_pair_mem_and_pair_mem hN hXN _ _ _))
+          (hN.definable_exists_pair_mem_and_pair_mem hXN _ _ _))
       · exact Set.Definable.ofPred_forall ((definable_mem Set.univ _ _).ofPred_iff
           ((hN.definable_eq_pair Set.univ _ _ _).union (definable_mem Set.univ _ _)))
   convert hdef using 1
@@ -227,7 +204,7 @@ private theorem definable_eq_valGraphStep :
     refine ⟨⟨_, hU⟩, fun t ↦ ?_, ⟨_, hV⟩, fun b ↦ ?_, fun t ↦ ?_⟩
     · simp only [mem_sUnion, Subtype.exists, exists_prop,
         hN.exists_mem_and_iff_exists_mem (v 1).prop]
-    · rw [mem_valStep, exists_pair_mem_and_pair_mem_iff hN hXN hU]
+    · rw [mem_valStep]
     · rw [h, valGraphStep, mem_insert_iff]
   · rintro ⟨U, hUeq, V, hVeq, hw⟩
     have hU' : (U : ZFSet.{u}) = ⋃₀ (v 1 : ZFSet.{u}) := by
@@ -238,7 +215,7 @@ private theorem definable_eq_valGraphStep :
     have hV' : (V : ZFSet.{u}) = valStep X (⋃₀ (v 1 : ZFSet.{u})) (v 0) := by
       rw [hN.coe_eq_iff_forall_mem V (hN.subset_of_mem hV)]
       intro b
-      rw [hVeq, mem_valStep, exists_pair_mem_and_pair_mem_iff hN hXN hU, hU']
+      rw [hVeq, mem_valStep, hU']
     rw [hN.coe_eq_iff_forall_mem _ (hN.subset_of_mem (valGraphStep_mem hN hXN (v 0).prop
       (v 1).prop))]
     intro t
@@ -252,6 +229,7 @@ private theorem valGraph_mem {y : ZFSet.{u}} (hy : y ∈ N) : valGraph P X y ∈
   hN.apply_mem_of_recursion (valGraph_eq_valGraphStep hX) (definable_eq_valGraphStep hN hXN)
     (fun _ hy _ hC ↦ valGraphStep_mem hN hXN hy hC) hy
 
+variable (P) in
 /-- **Valuations inside a transitive model of ZF.** Let `X` be a set of codes of conditions that
 belongs to a transitive model `N` of ZF. For every element `x` of `N`, the valuation at
 `P.decode X` of the name coded by `x` is an element of `N`. -/
@@ -259,6 +237,7 @@ theorem mk_val_decodeName_mem {x : ZFSet.{u}} (hx : x ∈ N) :
     ZFSet.mk ((P.decodeName x).val (P.decode X)) ∈ N :=
   hN.mem_of_pair_mem_right (hN.mem_trans (pair_mem_valGraph x) (valGraph_mem hN hXN hX hx))
 
+variable (P) in
 /-- **Definability of valuations.** Let `X` be a set of codes of conditions that belongs to a
 transitive model `N` of ZF. The graph of the map sending an element `x` of `N` to the valuation at
 `P.decode X` of the name coded by `x` is definable over `N`. -/
@@ -289,6 +268,7 @@ end Model
 
 /-! ### Minimality of the generic extension -/
 
+variable (P) in
 /-- **Minimality of the generic extension.** Let `N` be a transitive model of ZF that includes the
 ground model `M` and contains a set `X`, for instance the set of codes of the members of a filter
 of conditions. Then `N` contains the valuation at `P.decode X` of every ground name: the generic
@@ -301,7 +281,7 @@ theorem mk_val_mem_of_subset (hN : N.IsTransitive) [N ⊨ Theory.zf] (hMN : M �
   have hdecode : P.decode (X ∩ P.carrier) = P.decode X :=
     Set.ext fun p ↦ by simp [p.mem_carrier]
   rw [← hdecode]
-  exact mk_val_decodeName_mem hN (hN.inter_mem hXN (hMN P.carrier.prop))
+  exact P.mk_val_decodeName_mem hN (hN.inter_mem hXN (hMN P.carrier.prop))
     (fun _ h ↦ (mem_inter.1 h).2) (hMN hxM)
 
 end TauCeti.Forcing.CodedPreorder

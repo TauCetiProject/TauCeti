@@ -7,6 +7,7 @@ module
 
 public import TauCeti.ModelTheory.Definability.Basic
 public import TauCeti.ModelTheory.SetTheory.Pair
+import TauCeti.SetTheory.ZFC.Basic
 
 /-!
 # Closure of a transitive model of ZF under definable operations
@@ -41,6 +42,8 @@ its result.
 * `ZFSet.IsTransitive.definable_eq_pair_const`: the graph of `x ↦ ⟨x, o⟩` is definable.
 * `ZFSet.IsTransitive.definable_exists_mem`: quantifiers bounded by an element of `M` preserve
   definability over `M`.
+* `ZFSet.IsTransitive.definable_exists_pair_mem_and_pair_mem`: the condition that `⟨σ, b⟩ ∈ D` for
+  some `⟨σ, q⟩ ∈ y` with `q` in a fixed element `X` of `M` is definable over `M`.
 * `ZFSet.IsTransitive.sep_mem_of_definable`: closure under definable separation.
 * `ZFSet.IsTransitive.range_mem_of_definable`: closure under the range of a definable function.
 * `ZFSet.IsTransitive.sUnion_mem`, `ZFSet.IsTransitive.pair_mem`: closure under unions and
@@ -119,6 +122,25 @@ theorem IsTransitive.definable_exists_mem (hM : M.IsTransitive) {X : ZFSet.{u}} 
   ext v
   simp only [Set.mem_ofPred_eq]
   exact ⟨fun ⟨z, hz, h⟩ ↦ ⟨⟨z, hM.mem_trans hz hX⟩, hz, h⟩, fun ⟨z, hz, h⟩ ↦ ⟨z, hz, h⟩⟩
+
+/-- In a transitive set `M`, with a fixed element `X` of `M` as parameter, the condition that
+`⟨σ, b⟩ ∈ D` for some pair `⟨σ, q⟩ ∈ y` with `q ∈ X`, between entries `y`, `b`, `D` of a tuple of
+elements of `M`, is definable over `M`. The quantified sets range over all sets: the witnesses lie
+in `M` by transitivity. -/
+theorem IsTransitive.definable_exists_pair_mem_and_pair_mem (hM : M.IsTransitive) {X : ZFSet.{u}}
+    (hX : X ∈ M) (i j k : α) :
+    (Set.univ : Set M).Definable Language.set {v : α → M | ∃ σ, ∃ q ∈ X,
+      pair σ q ∈ (v i : ZFSet.{u}) ∧ pair σ (v j : ZFSet.{u}) ∈ (v k : ZFSet.{u})} := by
+  have h := Set.Definable.ofPred_const (L := Language.set) (p := fun (v : α → M) (Y : M) ↦
+    ∃ σ q : M, (q : ZFSet.{u}) ∈ (Y : ZFSet.{u}) ∧ pair (σ : ZFSet.{u}) q ∈ (v i : ZFSet.{u}) ∧
+      pair (σ : ZFSet.{u}) (v j) ∈ (v k : ZFSet.{u}))
+    (Set.Definable.ofPred_exists (L := Language.set) (Set.Definable.ofPred_exists
+      ((definable_mem Set.univ _ _).inter ((hM.definable_pair_mem Set.univ _ _ _).inter
+        (hM.definable_pair_mem Set.univ _ _ _))))) (Set.mem_univ ⟨X, hX⟩)
+  convert h using 1
+  ext v
+  exact ⟨fun ⟨σ, q, hq, hσ, hb⟩ ↦ ⟨⟨σ, hM.mem_of_pair_mem_left (hM.mem_trans hb (v k).prop)⟩,
+    ⟨q, hM.mem_trans hq hX⟩, hq, hσ, hb⟩, fun ⟨σ, q, hq, hσ, hb⟩ ↦ ⟨σ, q, hq, hσ, hb⟩⟩
 
 /-! ### Closure under definable operations -/
 
