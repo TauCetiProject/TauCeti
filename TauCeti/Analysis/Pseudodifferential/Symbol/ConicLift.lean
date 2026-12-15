@@ -648,7 +648,9 @@ theorem exists_eLpNorm_smul_fourier_smul_quantizeSchwartzValue_sub_conicLift_smu
           𝓕 (SchwartzMap.smulLeftCLM V θ u) ξ) 2 volume ≤
         ENNReal.ofReal C₂ *
           eLpNorm (fun ξ ↦ (((1 + ‖ξ‖ ^ 2) ^ (s / 2) : ℝ) : ℂ) • 𝓕 u ξ) 2 volume := by
+    have hθ' : ⇑θ' = fun x ↦ (θ x : ℂ) := funext (HasCompactSupport.toSchwartzMap_toFun _ _)
     rw [← SchwartzMap.smulLeftCLM_ofReal ℂ (hθc.hasTemperateGrowth hθ)]
+    simp_rw [RCLike.ofReal_eq_complex_ofReal, ← hθ']
     exact SchwartzMap.eLpNorm_rpow_smul_fourier_smulLeftCLM_le s θ' u
   refine ⟨C₁ * C₂, mul_nonneg hC₁ hC₂, fun χ φ ε R hε hR₁ hR u ↦ ?_⟩
   calc _ ≤ ENNReal.ofReal (C₁ * ε ^ m) * _ := h₁ χ φ hε hR₁ hR _
