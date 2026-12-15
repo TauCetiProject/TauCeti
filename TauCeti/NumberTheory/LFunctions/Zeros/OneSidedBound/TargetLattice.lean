@@ -24,11 +24,9 @@ lift on the determinant of that diagonal block, with the class-sum inner product
 coordinates of the values at the class representatives. A twist is allowed at a prime exactly when
 the norm of its modulus is prime to it.
 
-The hermitian space, the representation and the lifts are **parameters**. The last space of a
-chain of theta lifts, the target forms and the chains of lifts themselves are not available, so
-this file does not build the lattice of the chains of lifts of the target forms; it builds the
-level, its character and the twisted lattice of an arbitrary family of lifts into the forms of
-those levels.
+The hermitian space, the representation and the family of lifts are **parameters**: this file
+builds the level, its character and the twisted lattice of an arbitrary family of lifts into the
+forms of those levels, not the lattice of the chains of lifts of the target forms.
 
 ## Main definitions
 
@@ -86,6 +84,13 @@ of `ξ`. -/
 def chainTamePart (ξ : Twists) (j : ℕ) (w : HeightOneSpectrum (𝓞 E)) :
     (IsLocalRing.ResidueField (w.adicCompletionIntegers E))ˣ →* Circle :=
   D.completedAuxiliaryResidueChar w ^ j * ξ.toTameCharacter.residueCharacterAt w ^ j
+
+/-- The tame part of index `j` is the product of the `j`th powers of the auxiliary residue character
+and of the residue character of the twist. -/
+theorem chainTamePart_def (ξ : Twists) (j : ℕ) (w : HeightOneSpectrum (𝓞 E)) :
+    D.chainTamePart ξ j w =
+      D.completedAuxiliaryResidueChar w ^ j * ξ.toTameCharacter.residueCharacterAt w ^ j :=
+  (rfl)
 
 /-- The tame part of index `0` is trivial. -/
 @[simp] theorem chainTamePart_zero (ξ : Twists) (w : HeightOneSpectrum (𝓞 E)) :
