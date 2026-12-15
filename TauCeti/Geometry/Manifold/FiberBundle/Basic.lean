@@ -942,6 +942,13 @@ theorem diffeomorphProd_symm_apply (n : ℕ∞ω) {B F : Type*} [TopologicalSpac
     (diffeomorphProd n B F IB IF).symm p = homeomorph F (Bundle.Trivial B F) ⟨p.1, p.2⟩ :=
   (rfl)
 
+/-- The base point of `(diffeomorphProd n B F IB IF).symm p` is `p.1`. -/
+theorem proj_diffeomorphProd_symm (n : ℕ∞ω) {B F : Type*} [TopologicalSpace B]
+    [ChartedSpace HB B] [TopologicalSpace F] [ChartedSpace HF F]
+    (IB : ModelWithCorners 𝕜 EB HB) (IF : ModelWithCorners 𝕜 EF HF) (p : B × F) :
+    proj F (Bundle.Trivial B F) ((diffeomorphProd n B F IB IF).symm p) = p.1 :=
+  proj_homeomorph (E := Bundle.Trivial B F) F p.1 p.2
+
 end Trivial
 
 end TauCeti.ManifoldTotalSpace
