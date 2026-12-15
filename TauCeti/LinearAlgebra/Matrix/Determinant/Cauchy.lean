@@ -8,6 +8,8 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 
 import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.NormNum
+import Mathlib.Tactic.Ring
 
 /-!
 # Cauchy's determinant
@@ -65,11 +67,8 @@ theorem det_cauchy_succ {K : Type*} [Field K] {n : ℕ} (a b : Fin (n + 1) → K
       (a i.succ - a 0) / (a i.succ + b 0) *
         ((b j.succ - b 0) / (a 0 + b j.succ) * (a i.succ + b j.succ)⁻¹) := by
     ext i j
-    have := h i.succ j.succ
-    have := h i.succ 0
-    have := h 0 j.succ
     simp only [submatrix_apply, of_apply, B, c, Fin.cons_succ]
-    field_simp
+    field_simp [h i.succ j.succ, h i.succ 0, h 0 j.succ]
     ring
   have h1 := det_mul_column (fun i : Fin n ↦ (a i.succ - a 0) / (a i.succ + b 0))
     (of fun i j : Fin n ↦ (b j.succ - b 0) / (a 0 + b j.succ) * (a i.succ + b j.succ)⁻¹)
