@@ -87,9 +87,9 @@ section Finiteness
 
 variable {k : Type*} [Field k] {σ : Type*} [Finite σ] {I : Ideal (MvPolynomial σ k)}
 
-/-- **The finiteness theorem.** Over an algebraically closed field `K` over `k`, the quotient of
-`k[X_σ]` by an ideal `I` is finite-dimensional exactly when `I` has finitely many points in
-`K^σ`. -/
+/-- For finitely many variables, finite dimension and finitely many points are equivalent: over
+an algebraically closed field `K` over `k`, the quotient of `k[X_σ]` by an ideal `I` is
+finite-dimensional exactly when `I` has finitely many points in `K^σ`. -/
 theorem moduleFinite_quotient_iff_finite_zeroLocus (K : Type*) [Field K] [IsAlgClosed K]
     [Algebra k K] (I : Ideal (MvPolynomial σ k)) :
     Module.Finite k (MvPolynomial σ k ⧸ I) ↔ (zeroLocus K I).Finite := by

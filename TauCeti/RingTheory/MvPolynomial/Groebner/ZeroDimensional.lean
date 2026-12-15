@@ -59,8 +59,8 @@ theorem finrank_quotient_eq_nat_card_standardMonomials {σ k : Type*} [Field k]
   Module.finrank_eq_nat_card_basis
     ((m.isGroebnerBasis_self I).basisQuotient fun _ _ hg => (m.isUnit_leadingCoeff).2 hg)
 
-/-- An ideal has finitely many standard monomials exactly when for every variable some pure power
-of it is the leading monomial of a nonzero member of the ideal. -/
+/-- For finitely many variables, an ideal has finitely many standard monomials exactly when for
+every variable some pure power of it is the leading monomial of a nonzero member of the ideal. -/
 theorem finite_standardMonomials_iff_forall_exists_degree_eq_single {σ R : Type*} [CommSemiring R]
     (m : MonomialOrder σ) (I : Ideal (MvPolynomial σ R)) [Finite σ] :
     (m.standardMonomials I).Finite ↔
