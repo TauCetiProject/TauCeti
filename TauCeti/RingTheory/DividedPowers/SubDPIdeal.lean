@@ -12,10 +12,13 @@ public import Mathlib.RingTheory.DividedPowers.SubDPIdeal
 
 This file supplements `Mathlib.RingTheory.DividedPowers.SubDPIdeal` with stability of positive
 ordinary powers of a divided power ideal and a span-induction criterion for divided powers in
-multiplicative ideal families.
+multiplicative ideal families. It also shows how to factor divided power morphisms through
+sub-dp-ideals.
 
 ## Main results
 
+* `DividedPowers.IsDPMorphism.codRestrict`: a divided power morphism factors through any
+  sub-dp-ideal of the target containing the image of the source ideal.
 * `DividedPowers.isSubDPIdeal_pow`: every positive power `I ^ e` (`e ≠ 0`) of a divided power
   ideal `(I, hI)` is a sub-dp-ideal of `(I, hI)`.
 * `DividedPowers.dpow_mem_of_mem_span_of_mul_le`: if `A : ℕ → Ideal R` satisfies `A 0 = ⊤` and

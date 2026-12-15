@@ -15,7 +15,8 @@ import TauCeti.RingTheory.DividedPowers.Glue
 
 For a ring map `f : A →+* B`, the divided power ideal `J` of a thickening over `A` need not
 contain the image of the base ideal `I`. Compatibility asks for common divided powers on
-`J + IB`, leaving the quotient by `J` unchanged. The common structure is unique.
+`J + IB` making both `f` from `I` and the identity of `B` from `J` divided power morphisms.
+`DividedPowers.IsCompatibleWith.dividedPowers` gives this unique common structure.
 
 Following the Stacks Project, Definition 60.4.1 (Tag 07HK) and the discussion in Tag 07HJ,
 `DividedPowers.isCompatibleWith_iff_extends_agree` separates two obstructions: extending the
@@ -55,6 +56,47 @@ theorem IsCompatibleWith.existsUnique (h : δ.IsCompatibleWith γ f) :
     simpa using le_equalizer_of_isDPMorphism δ _ hid.ideal_comp θ' θ hid' hid
   ext n x hx
   exact ((mem_dpEqualizer_iff θ' θ).mp (heq hx)).2 n
+
+/-- The unique common divided powers on `J + IB` supplied by compatibility. -/
+noncomputable def IsCompatibleWith.dividedPowers (h : δ.IsCompatibleWith γ f) :
+    DividedPowers (J ⊔ I.map f) :=
+  (isCompatibleWith_def.mp h).choose
+
+/-- The base map preserves divided powers into the common structure. -/
+theorem IsCompatibleWith.isDPMorphism_base (h : δ.IsCompatibleWith γ f) :
+    IsDPMorphism γ h.dividedPowers f :=
+  (isCompatibleWith_def.mp h).choose_spec.1
+
+/-- The identity on `B` preserves divided powers from `J` into the common structure. -/
+theorem IsCompatibleWith.isDPMorphism_self (h : δ.IsCompatibleWith γ f) :
+    IsDPMorphism δ h.dividedPowers (RingHom.id B) :=
+  (isCompatibleWith_def.mp h).choose_spec.2
+
+/-- Any divided powers on `J + IB` extending both structures are the common powers. -/
+theorem IsCompatibleWith.eq_dividedPowers (h : δ.IsCompatibleWith γ f)
+    {θ : DividedPowers (J ⊔ I.map f)} (hf : IsDPMorphism γ θ f)
+    (hid : IsDPMorphism δ θ (RingHom.id B)) : θ = h.dividedPowers :=
+  h.existsUnique.unique ⟨hf, hid⟩ ⟨h.isDPMorphism_base, h.isDPMorphism_self⟩
+
+/-- On `J`, the common divided powers agree with `δ`. -/
+@[simp]
+theorem IsCompatibleWith.dividedPowers_dpow_of_mem (h : δ.IsCompatibleWith γ f)
+    (n : ℕ) {x : B} (hx : x ∈ J) : h.dividedPowers.dpow n x = δ.dpow n x :=
+  h.isDPMorphism_self.dpow_comp x hx
+
+/-- On the image of a base element, the common divided powers are the images of its powers. -/
+@[simp]
+theorem IsCompatibleWith.dividedPowers_dpow_map (h : δ.IsCompatibleWith γ f)
+    (n : ℕ) {a : A} (ha : a ∈ I) : h.dividedPowers.dpow n (f a) = f (γ.dpow n a) :=
+  h.isDPMorphism_base.dpow_comp a ha
+
+/-- On all of `IB`, the common divided powers agree with any extension of `γ` to `IB`. -/
+theorem IsCompatibleWith.dividedPowers_dpow_of_mem_map (h : δ.IsCompatibleWith γ f)
+    {ε : DividedPowers (I.map f)} (hf : IsDPMorphism γ ε f) (n : ℕ) {x : B}
+    (hx : x ∈ I.map f) : h.dividedPowers.dpow n x = ε.dpow n x := by
+  have hid := (isDPMorphism_comp_iff_of_map γ hf h.dividedPowers (RingHom.id B)).mpr
+    (by simpa using h.isDPMorphism_base)
+  exact hid.dpow_comp x hx
 
 /-- It suffices to have a common extension on any larger ideal: the sum itself is
 stable under these divided powers. -/

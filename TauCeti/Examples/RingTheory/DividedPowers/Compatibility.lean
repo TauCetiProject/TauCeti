@@ -11,10 +11,11 @@ import TauCeti.RingTheory.DividedPowers.Extension
 import TauCeti.RingTheory.DividedPowers.Padic.Canonical.Comparison
 
 /-!
-# Compatibility over a 2-local base
+# Compatibility over a base in which odd natural numbers are units
 
-For a map from a 2-local ring to `ℤ/4ℤ`, the two familiar divided power structures on `(2)`
-have different compatibility behavior. The canonical structure has `γ₂(2) = 2`, whereas
+Let `A` be a commutative semiring in which every odd natural number is a unit. For a map
+`A →+* ℤ/4ℤ`, the two familiar divided power structures on `(2)` have different compatibility
+behavior. The canonical structure has `γ₂(2) = 2`, whereas
 the square-zero structure has `γ₂(2) = 0`. The zero ideal, on the other hand, is compatible
 even though it does not contain the image of the base ideal.
 -/
