@@ -41,13 +41,34 @@ members of concrete families of distributions.
   (`MeasureTheory.Measure.sigmaFinite_of_integrable_exp`).
 * `TauCeti.pi_tilted_eq_withDensity`: the product of tilted measures has the
   product of their normalized exponential weights as its density.
+
+## The tilted law of a weight sequence
+
+For weights `w : ℕ → ℝ≥0∞` and `t ∈ [0, ∞]`, let `Φ(t) = ∑ w_k t^k`. The *tilted law*
+`TauCeti.Probability.tiltedLaw w t` is the measure on `ℕ` with mass `w_k t^k / Φ(t)` at `k`; it is
+the zero measure when `Φ(t)` is `0` or `∞`.
+
+* `TauCeti.Probability.tiltedLaw_def`: the defining sum-of-Dirac-masses formula.
+* `TauCeti.Probability.tiltedLaw_singleton`: the mass of the law at a singleton.
+* `TauCeti.Probability.isProbabilityMeasure_tiltedLaw`: for `0 < Φ(t) < ∞` it is a probability
+  measure.
+* `TauCeti.Probability.tiltedLaw_eq_tilted`: for finite weights and `t > 0`, it is the
+  exponential tilt `Measure.tilted` of the weight measure `∑ w_k δ_k` by `k ↦ k log t`.
+
+## References
+
+* S. Janson, *Simply generated trees, conditioned Galton–Watson trees, random allocations and
+  condensation*, Probability Surveys 9 (2012), (3.6), Lemmas 4.1 and 4.2, pp. 7–11.
+* The tilted law of a weight sequence is ported in part from random-trees-lean v1.0.1
+  (I. Kortchemski), modules `BGW.Probability.WeightedFinite` (laws of normalized weights) and
+  `BGW.Probability.BridgeConvergence.TiltedA2` (exponentially tilted step laws).
 -/
 
 public section
 
 open MeasureTheory ProbabilityTheory Real
 
-open scoped ENNReal
+open scoped ENNReal NNReal
 
 namespace TauCeti
 
@@ -223,3 +244,85 @@ theorem sigmaFinite_of_integrable_exp {α : Type*} [MeasurableSpace α] {μ : Me
   infer_instance
 
 end MeasureTheory.Measure
+
+/-! ### The tilted law of a weight sequence -/
+
+namespace TauCeti.Probability
+
+/-- The tilted law of the weights `w` at `t`: the measure on `ℕ` with mass `w_k t^k / Φ(t)` at
+`k`, where `Φ(t) = ∑ w_j t^j`. It is the zero measure when `Φ(t)` is `0` or `∞`. -/
+noncomputable def tiltedLaw (w : ℕ → ℝ≥0∞) (t : ℝ≥0∞) : Measure ℕ :=
+  Measure.sum fun k ↦ (w k * t ^ k / ∑' j, w j * t ^ j) • Measure.dirac k
+
+/-- The defining formula of `tiltedLaw`. -/
+theorem tiltedLaw_def (w : ℕ → ℝ≥0∞) (t : ℝ≥0∞) :
+    tiltedLaw w t =
+      Measure.sum fun k ↦ (w k * t ^ k / ∑' j, w j * t ^ j) • Measure.dirac k := (rfl)
+
+/-- The mass of the tilted law at `k` is `w_k t^k / Φ(t)`. -/
+@[simp]
+theorem tiltedLaw_singleton (w : ℕ → ℝ≥0∞) (t : ℝ≥0∞) (k : ℕ) :
+    tiltedLaw w t {k} = w k * t ^ k / ∑' j, w j * t ^ j := by
+  rw [tiltedLaw_def, Measure.sum_smul_dirac_singleton]
+
+/-- When `0 < Φ(t) < ∞`, the tilted law is a probability measure. -/
+theorem isProbabilityMeasure_tiltedLaw (w : ℕ → ℝ≥0∞) {t : ℝ≥0∞}
+    (hΦ : ∑' k, w k * t ^ k ≠ 0) (hΦ' : ∑' k, w k * t ^ k ≠ ∞) :
+    IsProbabilityMeasure (tiltedLaw w t) := by
+  apply HasSum.isProbabilityMeasure_sum_dirac_ennreal
+  apply CompleteLattice.summable.hasSum_iff.2
+  simp only [div_eq_mul_inv]
+  rw [ENNReal.tsum_mul_right, ENNReal.mul_inv_cancel hΦ hΦ']
+
+/-- For finite weights and `t > 0`, the tilted law is Mathlib's exponential tilt of the weight
+measure `∑ w_k δ_k` by `k ↦ k log t`. When `Φ(t) = ∞` both sides are the zero measure. -/
+theorem tiltedLaw_eq_tilted (w : ℕ → ℝ≥0) {t : ℝ} (ht : 0 < t) :
+    tiltedLaw (fun k ↦ w k) (ENNReal.ofReal t) =
+      (Measure.sum fun k ↦ (w k : ℝ≥0∞) • Measure.dirac k).tilted
+        fun k ↦ (k : ℝ) * Real.log t := by
+  apply Measure.ext_of_singleton
+  intro k
+  rw [tiltedLaw_singleton, TauCeti.tilted_singleton, Measure.sum_smul_dirac_singleton]
+  have hpow (j : ℕ) : Real.exp ((j : ℝ) * Real.log t) = t ^ j := by
+    rw [Real.exp_natCast_mul, Real.exp_log ht]
+  have hint : ∫ x, Real.exp ((x : ℝ) * Real.log t) ∂
+      (Measure.sum fun k ↦ (w k : ℝ≥0∞) • Measure.dirac k) =
+      ∑' k, (w k : ℝ) * t ^ k := by
+    rw [integral_sum_dirac (fun _ ↦ ENNReal.coe_ne_top)]
+    apply tsum_congr
+    intro j
+    simp only [ENNReal.coe_toReal, hpow, smul_eq_mul]
+  have hofReal (j : ℕ) : ENNReal.ofReal ((w j : ℝ) * t ^ j) =
+      (w j : ℝ≥0∞) * ENNReal.ofReal t ^ j := by
+    rw [ENNReal.ofReal_mul (NNReal.coe_nonneg _), ENNReal.ofReal_pow ht.le,
+      ENNReal.ofReal_coe_nnreal]
+  rw [hpow k, hint]
+  by_cases hs : Summable fun j ↦ (w j : ℝ) * t ^ j
+  · have hΦ : ∑' j, (w j : ℝ≥0∞) * ENNReal.ofReal t ^ j =
+        ENNReal.ofReal (∑' j, (w j : ℝ) * t ^ j) := by
+      rw [ENNReal.ofReal_tsum_of_nonneg (fun j ↦ by positivity) hs]
+      exact tsum_congr fun j ↦ (hofReal j).symm
+    rw [hΦ]
+    by_cases hzero : ∑' j, (w j : ℝ) * t ^ j = 0
+    · have hk : (w k : ℝ≥0∞) * ENNReal.ofReal t ^ k = 0 := by
+        apply tsum_eq_zero_iff.mp ?_ k
+        rw [hΦ, hzero, ENNReal.ofReal_zero]
+      rw [hk, hzero]
+      simp
+    · have hpos : 0 < ∑' j, (w j : ℝ) * t ^ j :=
+        lt_of_le_of_ne (tsum_nonneg fun j ↦ by positivity) (Ne.symm hzero)
+      rw [← hofReal k, ← ENNReal.ofReal_div_of_pos hpos, ← ENNReal.ofReal_coe_nnreal,
+        ← ENNReal.ofReal_mul (by positivity)]
+      congr 1
+      ring
+  · let f : ℕ → ℝ≥0 := fun j ↦ w j * Real.toNNReal t ^ j
+    have hs' : ¬Summable fun j ↦ (f j : ℝ) := by
+      simpa [f, Real.coe_toNNReal _ ht.le] using hs
+    have htop : ∑' j, (f j : ℝ≥0∞) = ∞ :=
+      ENNReal.tsum_coe_eq_top_iff_not_summable_coe.mpr hs'
+    have hΦ : ∑' j, (w j : ℝ≥0∞) * ENNReal.ofReal t ^ j = ∞ := by
+      simpa [f, ← ENNReal.ofNNReal_toNNReal, ENNReal.coe_mul, ENNReal.coe_pow] using htop
+    rw [hΦ, tsum_eq_zero_of_not_summable hs]
+    simp
+
+end TauCeti.Probability

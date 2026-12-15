@@ -86,6 +86,8 @@ is at most `2 b`. Finally, an upper bound `x ≤ y` may be checked against the f
   `L^(p * c)` is `p`, for `c` finite and nonzero.
 * `ENNReal.le_of_forall_nnreal_gt`: `x ≤ y` follows from `x ≤ r` for every finite `r > y`, the
   dual of Mathlib's `ENNReal.le_of_forall_nnreal_lt`.
+* `ENNReal.ofReal_zpow_natCast_sub_one`: for `0 < t`, the integer-power weight `t ^ (k - 1)` is
+  the quotient `t ^ k / t` in `ℝ≥0∞`.
 * `ENNReal.exists_pow_lt_le_pow_succ`: a finite `t > 1` lies between consecutive natural powers
   of `N > 1`, the natural-exponent form of Mathlib's `ENNReal.exists_mem_Ioc_zpow`.
 -/
@@ -466,6 +468,11 @@ theorem le_of_forall_nnreal_gt {x y : ℝ≥0∞} (h : ∀ r : ℝ≥0, y < r �
   le_of_forall_gt_imp_ge_of_dense fun b hb ↦ by
     obtain ⟨r, hyr, hrb⟩ := lt_iff_exists_nnreal_btwn.1 hb
     exact (h r hyr).trans hrb.le
+
+/-- For `0 < t`, the weight `t ^ (k - 1)`, with an integer exponent, as a quotient in `ℝ≥0∞`. -/
+theorem ofReal_zpow_natCast_sub_one {t : ℝ} (ht : 0 < t) (k : ℕ) :
+    ENNReal.ofReal (t ^ ((k : ℤ) - 1)) = ENNReal.ofReal t ^ k / ENNReal.ofReal t := by
+  rw [zpow_natCast_sub_one₀ ht.ne', ENNReal.ofReal_div_of_pos ht, ENNReal.ofReal_pow ht.le]
 
 /-- A finite `t > 1` lies between consecutive natural powers of `N > 1`:
 `Nᵏ < t ≤ N^{k+1}` for some `k : ℕ`. This is the natural-exponent form of

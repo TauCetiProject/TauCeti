@@ -52,9 +52,9 @@ This file proves it in the following forms.
   (`MeasureTheory.Measure.markovChainLaw_restrict_map_shift_iterate`).
 * `k` steps ahead, for an s-finite initial measure: the joint law of the prefix `(X 0, …, X n)` and
   of the state `X (n + k)` is the prefix law extended by the kernel power `κ ^ k` out of the last
-  coordinate (`MeasureTheory.Measure.markovChainLaw_map_prefix_eval_add_eq_compProd`), and, as an
-  identity of probabilities, for an event `B` of the history up to time `n`,
-  `ℙ(B ∩ {X (n + k) ∈ C}) = ∫_B (κ ^ k) (X n) C`
+  coordinate (`MeasureTheory.Measure.markovChainLaw_map_prefix_eval_add_eq_compProd`). As an
+  identity of measures of events, for an arbitrary initial measure and an event `B` of the history
+  up to time `n`, `ℙ(B ∩ {X (n + k) ∈ C}) = ∫_B (κ ^ k) (X n) C`
   (`MeasureTheory.Measure.markovChainLaw_inter_preimage_eval_add`; take `k = 1` for one step).
 * As a consequence, a measurable function `f` of a chain whose transition laws depend on the
   current state only through its value under `f` is again a chain
@@ -62,10 +62,11 @@ This file proves it in the following forms.
   `ProbabilityTheory.Kernel.markovChainKernel_map_comp`,
   `MeasureTheory.Measure.markovChainLaw_map_comp`).
 
-The proof restricts the path law to an event of the history and identifies the law of the future
-path on it by the uniqueness theorem `MeasureTheory.Measure.eq_markovChainLaw`: the prefix
-recursion of the future follows from the one-step Markov property
-`markovChainLaw_map_prefix_succ_eq_compProd` at the later times `n + m`.
+For a finite initial measure, the proof restricts the path law to an event of the history and
+identifies the law of the future path on it by the uniqueness theorem
+`MeasureTheory.Measure.eq_markovChainLaw`: the prefix recursion of the future follows from the
+one-step Markov property `markovChainLaw_map_prefix_succ_eq_compProd` at the later times `n + m`.
+The event identities for an arbitrary initial measure follow by integrating over the starting state.
 
 ## References
 
@@ -83,10 +84,8 @@ namespace TauCeti.Probability
 
 variable {α : Type*} [MeasurableSpace α] (ν : Measure α) (κ : Kernel α α) [IsMarkovKernel κ]
 
-/-- **The future path on an event of the history.** Restricted to an event `{(X 0, …, X n) ∈ A}`,
-the law of the future path `(shift α)^[n] X` is the path law of the chain whose initial measure is
-the law of `X n` restricted to the same event. -/
-theorem _root_.MeasureTheory.Measure.markovChainLaw_restrict_map_shift_iterate [IsFiniteMeasure ν]
+/-- The future path on an event of the history, for a finite initial measure. -/
+private theorem markovChainLaw_restrict_map_shift_iterate_of_isFiniteMeasure [IsFiniteMeasure ν]
     (n : ℕ) {A : Set (Fin (n + 1) → α)} (hA : MeasurableSet A) :
     ((markovChainLaw ν κ).restrict ((fun x (i : Fin (n + 1)) => x i.val) ⁻¹' A)).map
         (shift α)^[n] =
@@ -96,16 +95,13 @@ theorem _root_.MeasureTheory.Measure.markovChainLaw_restrict_map_shift_iterate [
   set H := (fun (x : ℕ → α) (i : Fin (n + 1)) => x i.val) ⁻¹' A
   refine Measure.eq_markovChainLaw _ κ ?_ fun m => ?_
   · rw [Measure.map_map (measurable_pi_apply 0) (measurable_shift_iterate n)]
-    congr 1
-    funext x
-    simp
+    simp [Function.comp_def]
   -- The prefix recursion of the future path at step `m` is the Markov property of the chain at
   -- time `n + m`, restricted to the event `H` and read off the coordinates `n, …, n + m`.
   let π : (Fin (n + m + 1) → α) → (Fin (n + 1) → α) := fun w i => w (Fin.castLE (by omega) i)
   let ρ : (Fin (n + m + 1) → α) → (Fin (m + 1) → α) := fun w i => w ⟨i + n, by omega⟩
-  have hπ : Measurable π := by fun_prop
   have hρ : Measurable ρ := by fun_prop
-  have hπA : MeasurableSet (π ⁻¹' A) := hA.preimage hπ
+  have hπA : MeasurableSet (π ⁻¹' A) := hA.preimage (by fun_prop)
   have hpre : Measurable fun x : ℕ → α => fun i : Fin (n + m + 1) => x i.val := by fun_prop
   have hpair : Measurable fun x : ℕ → α => ((fun i : Fin (n + m + 1) => x i.val), x (n + m + 1)) :=
     by fun_prop
@@ -145,10 +141,72 @@ theorem _root_.MeasureTheory.Measure.markovChainLaw_restrict_map_shift_iterate [
   rw [hL, hR, markovChainLaw_map_prefix_succ_eq_compProd, ← Measure.compProd_restrict_left _ _ hπA,
     hκ, Measure.map_prodMap_compProd_comap]
 
-/-- **The future path is a chain started from the time-`n` law.** For a finite initial measure,
-the path `(X (n + k))ₖ` seen from time `n` has law `markovChainLaw ((κ ^ n) ∘ₘ ν) κ`. -/
-theorem _root_.MeasureTheory.Measure.markovChainLaw_map_shift_iterate [IsFiniteMeasure ν]
-    (n : ℕ) :
+/-- The Markov property at time `n` for events, for a finite initial measure. -/
+private theorem markovChainLaw_inter_preimage_shift_iterate_of_isFiniteMeasure [IsFiniteMeasure ν]
+    (n : ℕ) {A : Set (Fin (n + 1) → α)} (hA : MeasurableSet A) {B : Set (ℕ → α)}
+    (hB : MeasurableSet B) :
+    markovChainLaw ν κ ((fun x (i : Fin (n + 1)) => x i.val) ⁻¹' A ∩ (shift α)^[n] ⁻¹' B) =
+      ∫⁻ x in (fun x (i : Fin (n + 1)) => x i.val) ⁻¹' A, κ.markovChainKernel (x n) B
+        ∂markovChainLaw ν κ := by
+  set P := markovChainLaw ν κ
+  set H := (fun (x : ℕ → α) (i : Fin (n + 1)) => x i.val) ⁻¹' A
+  calc P (H ∩ (shift α)^[n] ⁻¹' B)
+      = ((P.restrict H).map (shift α)^[n]) B := by
+        rw [Measure.map_apply (measurable_shift_iterate n) hB,
+          Measure.restrict_apply (hB.preimage (measurable_shift_iterate n)), Set.inter_comm]
+    _ = markovChainLaw ((P.restrict H).map fun x => x n) κ B := by
+        rw [markovChainLaw_restrict_map_shift_iterate_of_isFiniteMeasure ν κ n hA]
+    _ = ∫⁻ a, κ.markovChainKernel a B ∂(P.restrict H).map fun x => x n := by
+        rw [Measure.markovChainLaw_eq_comp, Measure.bind_apply hB (Kernel.aemeasurable _)]
+    _ = ∫⁻ x in H, κ.markovChainKernel (x n) B ∂P :=
+        lintegral_map (Kernel.measurable_coe _ hB) (measurable_pi_apply n)
+
+/-- **The Markov property at time `n`, for events.** For an event `A` of the history `X 0, …, X n`
+and a measurable set `B` of paths, the probability that `A` occurs and that the future path
+`(X (n + k))ₖ` lies in `B` is `∫_A ℙ_{X n}(B)`. This holds for every initial measure `ν`. -/
+theorem _root_.MeasureTheory.Measure.markovChainLaw_inter_preimage_shift_iterate (n : ℕ)
+    {A : Set (ℕ → α)} (hA : MeasurableSet[Filtration.piLE n] A) {B : Set (ℕ → α)}
+    (hB : MeasurableSet B) :
+    markovChainLaw ν κ (A ∩ (shift α)^[n] ⁻¹' B) =
+      ∫⁻ x in A, κ.markovChainKernel (x n) B ∂markovChainLaw ν κ := by
+  have hA' : MeasurableSet A := Filtration.piLE.le n _ hA
+  have hf : Measurable (A.indicator fun x => κ.markovChainKernel (x n) B) :=
+    ((κ.markovChainKernel.measurable_coe hB).comp (measurable_pi_apply n)).indicator hA'
+  -- both sides are integrals against `ν` of their values for the chains started at fixed states
+  rw [← lintegral_indicator hA', Measure.markovChainLaw_eq_comp,
+    Measure.bind_apply (hA'.inter (measurable_shift_iterate n hB)) (Kernel.aemeasurable _),
+    Measure.lintegral_bind (Kernel.aemeasurable _) hf.aemeasurable]
+  refine lintegral_congr fun x => ?_
+  rw [lintegral_indicator hA', Kernel.markovChainKernel_apply]
+  rw [Filtration.piLE_eq_comap_prefix] at hA
+  obtain ⟨A, hA, rfl⟩ := hA
+  exact markovChainLaw_inter_preimage_shift_iterate_of_isFiniteMeasure _ κ n hA hB
+
+/-- **The future path on an event of the history.** Restricted to an event `{(X 0, …, X n) ∈ A}`,
+the law of the future path `(shift α)^[n] X` is the path law of the chain whose initial measure is
+the law of `X n` restricted to the same event. This holds for every initial measure `ν`. -/
+theorem _root_.MeasureTheory.Measure.markovChainLaw_restrict_map_shift_iterate
+    (n : ℕ) {A : Set (Fin (n + 1) → α)} (hA : MeasurableSet A) :
+    ((markovChainLaw ν κ).restrict ((fun x (i : Fin (n + 1)) => x i.val) ⁻¹' A)).map
+        (shift α)^[n] =
+      markovChainLaw (((markovChainLaw ν κ).restrict
+        ((fun x (i : Fin (n + 1)) => x i.val) ⁻¹' A)).map fun x => x n) κ := by
+  have hH : MeasurableSet[Filtration.piLE n]
+      ((fun (x : ℕ → α) (i : Fin (n + 1)) => x i.val) ⁻¹' A) := by
+    rw [Filtration.piLE_eq_comap_prefix]
+    exact ⟨A, hA, rfl⟩
+  ext B hB
+  rw [Measure.map_apply (measurable_shift_iterate n) hB,
+    Measure.restrict_apply (hB.preimage (measurable_shift_iterate n)), Set.inter_comm,
+    Measure.markovChainLaw_inter_preimage_shift_iterate ν κ n hH hB,
+    Measure.markovChainLaw_eq_comp (((markovChainLaw ν κ).restrict _).map _),
+    Measure.bind_apply hB (Kernel.aemeasurable _),
+    lintegral_map (Kernel.measurable_coe _ hB) (measurable_pi_apply n)]
+
+/-- **The future path is a chain started from the time-`n` law.** The path
+`(X (n + k))ₖ` seen from time `n` has law `markovChainLaw ((κ ^ n) ∘ₘ ν) κ`. This holds for every
+initial measure `ν`. -/
+theorem _root_.MeasureTheory.Measure.markovChainLaw_map_shift_iterate (n : ℕ) :
     (markovChainLaw ν κ).map (shift α)^[n] = markovChainLaw ((κ ^ n : Kernel α α) ∘ₘ ν) κ := by
   simpa [Measure.markovChainLaw_map_eval] using
     Measure.markovChainLaw_restrict_map_shift_iterate ν κ n MeasurableSet.univ
@@ -183,40 +241,6 @@ theorem markovChainLaw_dirac_preimage_shift_iterate (n : ℕ) {E : Set (ℕ → 
   rw [← Measure.map_apply (measurable_shift_iterate n) hE,
     markovChainLaw_dirac_map_shift_iterate, Measure.bind_apply hE (Kernel.aemeasurable _)]
   simp only [Kernel.markovChainKernel_apply]
-
-/-- The Markov property at time `n` for events, for a finite initial measure. -/
-private theorem markovChainLaw_inter_preimage_shift_iterate_of_isFiniteMeasure [IsFiniteMeasure ν]
-    (n : ℕ) {A : Set (Fin (n + 1) → α)} (hA : MeasurableSet A) {B : Set (ℕ → α)}
-    (hB : MeasurableSet B) :
-    markovChainLaw ν κ ((fun x (i : Fin (n + 1)) => x i.val) ⁻¹' A ∩ (shift α)^[n] ⁻¹' B) =
-      ∫⁻ x in (fun x (i : Fin (n + 1)) => x i.val) ⁻¹' A, κ.markovChainKernel (x n) B
-        ∂markovChainLaw ν κ := by
-  rw [Set.inter_comm, ← Measure.restrict_apply (hB.preimage (measurable_shift_iterate n)),
-    ← Measure.map_apply (measurable_shift_iterate n) hB,
-    Measure.markovChainLaw_restrict_map_shift_iterate ν κ n hA, Measure.markovChainLaw_eq_comp,
-    Measure.bind_apply hB (Kernel.aemeasurable _),
-    lintegral_map (Kernel.measurable_coe _ hB) (measurable_pi_apply n)]
-
-/-- **The Markov property at time `n`, for events.** For an event `A` of the history `X 0, …, X n`
-and a measurable set `B` of paths, the probability that `A` occurs and that the future path
-`(X (n + k))ₖ` lies in `B` is `∫_A ℙ_{X n}(B)`. This holds for every initial measure `ν`. -/
-theorem _root_.MeasureTheory.Measure.markovChainLaw_inter_preimage_shift_iterate (n : ℕ)
-    {A : Set (ℕ → α)} (hA : MeasurableSet[Filtration.piLE n] A) {B : Set (ℕ → α)}
-    (hB : MeasurableSet B) :
-    markovChainLaw ν κ (A ∩ (shift α)^[n] ⁻¹' B) =
-      ∫⁻ x in A, κ.markovChainKernel (x n) B ∂markovChainLaw ν κ := by
-  have hA' : MeasurableSet A := Filtration.piLE.le n _ hA
-  have hf : Measurable (A.indicator fun x => κ.markovChainKernel (x n) B) :=
-    ((κ.markovChainKernel.measurable_coe hB).comp (measurable_pi_apply n)).indicator hA'
-  -- both sides are integrals against `ν` of their values for the chains started at fixed states
-  rw [← lintegral_indicator hA', Measure.markovChainLaw_eq_comp,
-    Measure.bind_apply (hA'.inter (measurable_shift_iterate n hB)) (Kernel.aemeasurable _),
-    Measure.lintegral_bind (Kernel.aemeasurable _) hf.aemeasurable]
-  refine lintegral_congr fun x => ?_
-  rw [lintegral_indicator hA', Kernel.markovChainKernel_apply]
-  rw [Filtration.piLE_eq_comap_prefix] at hA
-  obtain ⟨A, hA, rfl⟩ := hA
-  exact markovChainLaw_inter_preimage_shift_iterate_of_isFiniteMeasure _ κ n hA hB
 
 /-- The Markov property at time `n`, as a joint law, for a finite initial measure. -/
 private theorem markovChainLaw_map_prefix_shift_iterate_of_isFiniteMeasure
@@ -291,23 +315,24 @@ theorem _root_.MeasureTheory.Measure.markovChainLaw_map_prefix_eval_add_eq_compP
     ← Kernel.comap_map_comm _ _ (measurable_pi_apply k), Kernel.markovChainKernel_map_eval]
 
 /-- **The `k`-step Markov property, for events.** For an event `B` of the history `X 0, …, X n`
-and a measurable set `C` of states, `ℙ(B ∩ {X (n + k) ∈ C}) = ∫_B (κ ^ k) (X n) C`. -/
-theorem _root_.MeasureTheory.Measure.markovChainLaw_inter_preimage_eval_add [SFinite ν]
+and a measurable set `C` of states, `ℙ(B ∩ {X (n + k) ∈ C}) = ∫_B (κ ^ k) (X n) C`. This holds for
+every initial measure `ν`. -/
+theorem _root_.MeasureTheory.Measure.markovChainLaw_inter_preimage_eval_add
     (n k : ℕ) {B : Set (ℕ → α)} (hB : MeasurableSet[Filtration.piLE n] B) {C : Set α}
     (hC : MeasurableSet C) :
     markovChainLaw ν κ (B ∩ (fun x => x (n + k)) ⁻¹' C) =
       ∫⁻ x in B, (κ ^ k) (x n) C ∂markovChainLaw ν κ := by
-  rw [Filtration.piLE_eq_comap_prefix] at hB
-  obtain ⟨A, hA, rfl⟩ := hB
-  have hpre : Measurable fun x : ℕ → α => fun i : Fin (n + 1) => x i.val := by fun_prop
-  have hfib : (fun (x : ℕ → α) (i : Fin (n + 1)) => x i.val) ⁻¹' A ∩
-      (fun x : ℕ → α => x (n + k)) ⁻¹' C =
-      (fun x : ℕ → α => ((fun i : Fin (n + 1) => x i.val), x (n + k))) ⁻¹' (A ×ˢ C) :=
-    (Set.mk_preimage_prod _ _).symm
-  rw [hfib, ← Measure.map_apply (hpre.prodMk (measurable_pi_apply _)) (hA.prod hC),
-    Measure.markovChainLaw_map_prefix_eval_add_eq_compProd, Measure.compProd_apply_prod hA hC,
-    setLIntegral_map hA (Kernel.measurable_coe _ hC) hpre]
-  simp [Kernel.comap_apply]
+  -- the state at time `n + k` is the state at time `k` of the future path
+  have hfut : (fun x : ℕ → α => x (n + k)) ⁻¹' C =
+      (shift α)^[n] ⁻¹' ((fun x : ℕ → α => x k) ⁻¹' C) := by
+    ext x
+    simp [Nat.add_comm n k]
+  have hstep (a : α) :
+      κ.markovChainKernel a ((fun x : ℕ → α => x k) ⁻¹' C) = (κ ^ k) a C := by
+    rw [← Kernel.markovChainKernel_map_eval κ k, Kernel.map_apply' _ (measurable_pi_apply k) _ hC]
+  rw [hfut, Measure.markovChainLaw_inter_preimage_shift_iterate ν κ n hB
+    (measurable_pi_apply k hC)]
+  simp only [hstep]
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
 
@@ -468,7 +493,7 @@ variable {ν κ} {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {X : ℕ �
 /-- **The Markov property at time `n` for a process with the law of a chain.** If the path of `X`
 has law `markovChainLaw ν κ`, then the history `(X 0, …, X n)` and the future path
 `processShift X n` have joint law `prefixLaw μ X (n + 1) ⊗ₘ (u ↦ ℙ_{u n})`. -/
-theorem _root_.ProbabilityTheory.HasLaw.prefix_processShift_markovChainLaw [IsFiniteMeasure ν]
+theorem _root_.ProbabilityTheory.HasLaw.prefix_processShift_markovChainLaw [SFinite ν]
     (h : HasLaw (fun ω n => X n ω) (markovChainLaw ν κ) μ) (n : ℕ) :
     HasLaw (fun ω => ((fun i : Fin (n + 1) => X i ω), processShift X n ω))
       (prefixLaw μ X (n + 1) ⊗ₘ κ.markovChainKernel.comap
@@ -492,7 +517,7 @@ theorem _root_.ProbabilityTheory.HasLaw.prefix_processShift_markovChainLaw [IsFi
 /-- On an event determined by the history through `n`, the future of a realization has the
 chain law started from its time-`n` distribution restricted to that event. -/
 theorem _root_.ProbabilityTheory.HasLaw.markovChainLaw_restrict_map_processShift
-    [IsFiniteMeasure ν] (hX : HasLaw (fun ω n => X n ω) (markovChainLaw ν κ) μ)
+    (hX : HasLaw (fun ω n => X n ω) (markovChainLaw ν κ) μ)
     (hXm : ∀ n, Measurable (X n)) (n : ℕ) {A : Set Ω}
     (hA : MeasurableSet[MeasurableSpace.comap
       (fun ω (i : Fin (n + 1)) => X i ω) inferInstance] A) :

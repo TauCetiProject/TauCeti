@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.GaltonWatson.Extinction
-public import TauCeti.Probability.GaltonWatson.TiltedLaw
+public import TauCeti.Probability.Distributions.Poisson.Tilted
 import TauCeti.Algebra.BigOperators.Fin
+import TauCeti.Data.ENNReal.Inv
 import TauCeti.Probability.Distributions.Poisson.Basic
 import TauCeti.Probability.Distributions.Poisson.SizeBias
 import TauCeti.Probability.HasLaw
@@ -74,11 +75,6 @@ noncomputable section
 open Filter MeasureTheory Set ProbabilityTheory TauCeti.Probability
 open scoped ENNReal NNReal
 
-/-- The weight `t ^ (k - 1)`, with an integer exponent, as a quotient in `ℝ≥0∞`. -/
-private theorem ofReal_zpow_natCast_sub_one {t : ℝ} (ht : 0 < t) (k : ℕ) :
-    ENNReal.ofReal (t ^ ((k : ℤ) - 1)) = ENNReal.ofReal t ^ k / ENNReal.ofReal t := by
-  rw [zpow_natCast_sub_one₀ ht.ne', ENNReal.ofReal_div_of_pos ht, ENNReal.ofReal_pow ht.le]
-
 namespace MeasureTheory.Measure
 
 /-- **The duality principle, on path space.** Let `q = ν.extinctionProb > 0` and let `ν'` be a
@@ -96,7 +92,8 @@ theorem markovChainLaw_gwKernel_cond_extinct (ν : Measure ℕ) [IsProbabilityMe
   have hQj : Q ^ j ≠ 0 := pow_ne_zero _ (by simpa [Q] using hq)
   -- the masses of `ν'` in multiplicative form, `q ν'{k} = q ^ k ν{k}`
   have hmass (k : ℕ) : Q * ν' {k} = Q ^ k * ν {k} := by
-    calc Q * ν' {k} = Q * (ν {k} * (Q ^ k / Q)) := by rw [hν', ofReal_zpow_natCast_sub_one hq]
+    calc Q * ν' {k} = Q * (ν {k} * (Q ^ k / Q)) := by
+          rw [hν', ENNReal.ofReal_zpow_natCast_sub_one hq]
       _ = ν {k} * (Q * (Q ^ k / Q)) := mul_left_comm _ _ _
       _ = ν {k} * Q ^ k := by
         rw [ENNReal.mul_div_cancel (by simpa [Q] using hq) ENNReal.ofReal_ne_top]
@@ -181,15 +178,15 @@ the mass at `0` is `ν{0} / q`), as required by the duality principle
 theorem tiltedLaw_extinctionProb_singleton (hq : 0 < ν.extinctionProb) (k : ℕ) :
     tiltedLaw (fun k => ν {k}) (ENNReal.ofReal ν.extinctionProb) {k} =
       ν {k} * ENNReal.ofReal (ν.extinctionProb ^ ((k : ℤ) - 1)) := by
-  rw [tiltedLaw_singleton, ν.tsum_mul_ofReal_extinctionProb_pow, ofReal_zpow_natCast_sub_one hq,
-    mul_div_assoc]
+  rw [tiltedLaw_singleton, ν.tsum_mul_ofReal_extinctionProb_pow,
+    ENNReal.ofReal_zpow_natCast_sub_one hq, mul_div_assoc]
 
 /-! ### Poisson offspring -/
 
 /-- A Galton–Watson process with Poisson offspring dies out with positive probability. -/
 theorem extinctionProb_poissonMeasure_pos (c : ℝ≥0) : 0 < (poissonMeasure c).extinctionProb := by
-  rw [← Measure.pgf_extinctionProb, pgf_poissonMeasure]
-  exact Real.exp_pos _
+  rw [Measure.extinctionProb_pos_iff, poissonMeasure_singleton]
+  simpa using Real.exp_pos _
 
 /-- **The dual of a Poisson law is Poisson.** If `q` is the extinction probability for the
 offspring law `Poisson(c)`, the dual offspring law is `Poisson(c q)`. -/
@@ -212,14 +209,14 @@ theorem mul_extinctionProb_poissonMeasure_mem_Ioo {c : ℝ≥0} (hc : 1 < c) :
     rwa [Measure.offspringMean_def, lintegral_natCast_poissonMeasure, ENNReal.coe_le_one_iff]
       at hmean
   refine ⟨mul_pos (zero_lt_one.trans hc) (Real.toNNReal_pos.2 hq0), ?_⟩
-  -- `q = e^(c (q - 1))`, so `q⁻¹ = e^(c (1 - q)) > 1 + c (1 - q)`
+  -- `q = e^(c (q - 1))`, so `1 - c (q - 1) < e^(-c (q - 1)) = q⁻¹`
   have hfix : Real.exp (c * (q - 1)) = q := by
     rw [← pgf_poissonMeasure, hq, Measure.pgf_extinctionProb]
   have hc0 : (0 : ℝ) < c := NNReal.coe_pos.2 (zero_lt_one.trans hc)
-  have hexp : c * (1 - q) + 1 < q⁻¹ := by
-    rw [← hfix, ← Real.exp_neg, hfix, ← mul_neg, neg_sub]
-    exact Real.add_one_lt_exp (mul_pos hc0 (sub_pos.2 hq1)).ne'
-  have hmul : q * (c * (1 - q) + 1) < 1 := by
+  have hexp : 1 - c * (q - 1) < q⁻¹ := by
+    simpa only [Real.exp_neg, hfix] using
+      Real.one_sub_lt_exp_neg (mul_neg_of_pos_of_neg hc0 (sub_neg.2 hq1)).ne
+  have hmul : q * (1 - c * (q - 1)) < 1 := by
     simpa [hq0.ne'] using mul_lt_mul_of_pos_left hexp hq0
   rw [← NNReal.coe_lt_coe, NNReal.coe_mul, Real.coe_toNNReal _ hq0.le, NNReal.coe_one]
   exact lt_of_mul_lt_mul_right (by linarith) (sub_pos.2 hq1).le

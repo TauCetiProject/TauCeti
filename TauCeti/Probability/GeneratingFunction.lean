@@ -59,7 +59,7 @@ consequently a law on `ℕ` is determined by its generating function near `0`.
   multiplication under the natural integrability hypotheses, and for finite measures on
   `[-1, 1]`; `Measure.pgf_convolutionPower_of_abs_le_one` is the version for convolution powers.
 * `TauCeti.Probability.hasSum_pgf` and `TauCeti.Probability.pgf_eq_tsum` — the power-series
-  expansion in the singleton masses, valid on `[-1, 1]`; `TauCeti.Probability.ofReal_pgf_eq_tsum`
+  expansion in the singleton masses, valid on `[-1, 1]`; `MeasureTheory.Measure.ofReal_pgf_eq_tsum`
   is the expansion on `[0, 1]` as a series in `ℝ≥0∞`.
 * `TauCeti.Probability.hasFPowerSeriesOnBall_pgf` and `TauCeti.Probability.analyticOnNhd_pgf` —
   analyticity on the open unit ball.
@@ -394,8 +394,8 @@ theorem pgf_eq_tsum (ν : Measure ℕ) [IsFiniteMeasure ν] {t : ℝ} (ht : |t| 
 
 /-- The power-series expansion of the probability-generating function of a measure on `ℕ` at
 `t ≥ 0`, as a series of masses in `ℝ≥0∞`, if the monomial integrand is integrable. -/
-theorem ofReal_pgf_eq_tsum_of_integrable (ν : Measure ℕ) {t : ℝ} (ht0 : 0 ≤ t)
-    (ht : Integrable (fun n : ℕ => t ^ n) ν) :
+theorem _root_.MeasureTheory.Measure.ofReal_pgf_eq_tsum_of_integrable (ν : Measure ℕ) {t : ℝ}
+    (ht0 : 0 ≤ t) (ht : Integrable (fun n : ℕ => t ^ n) ν) :
     ENNReal.ofReal (pgf id ν t) = ∑' n : ℕ, ν {n} * ENNReal.ofReal t ^ n := by
   rw [pgf_def]
   simp only [id_eq]
@@ -405,10 +405,10 @@ theorem ofReal_pgf_eq_tsum_of_integrable (ν : Measure ℕ) {t : ℝ} (ht0 : 0 �
 
 /-- The power-series expansion of the probability-generating function of a finite measure on `ℕ`
 on `[0, 1]`, as a series of masses in `ℝ≥0∞`. -/
-theorem ofReal_pgf_eq_tsum (ν : Measure ℕ) [IsFiniteMeasure ν] {t : ℝ} (ht0 : 0 ≤ t)
-    (ht1 : t ≤ 1) :
+theorem _root_.MeasureTheory.Measure.ofReal_pgf_eq_tsum (ν : Measure ℕ) [IsFiniteMeasure ν]
+    {t : ℝ} (ht0 : 0 ≤ t) (ht1 : t ≤ 1) :
     ENNReal.ofReal (pgf id ν t) = ∑' n : ℕ, ν {n} * ENNReal.ofReal t ^ n :=
-  ofReal_pgf_eq_tsum_of_integrable ν ht0
+  ν.ofReal_pgf_eq_tsum_of_integrable ht0
     (integrable_pow_of_abs_le_one aemeasurable_id (by rwa [abs_of_nonneg ht0]))
 
 /-- An exponential moment extends the power-series representation of a

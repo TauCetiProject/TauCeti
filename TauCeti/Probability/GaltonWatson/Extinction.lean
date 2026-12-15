@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Probability.GaltonWatson.FixedPoint
 public import TauCeti.Probability.GaltonWatson.Process
+import TauCeti.Probability.MarkovChain.ClosedClass
 import TauCeti.Probability.MarkovChain.MarkovProperty
-import TauCeti.Probability.MarkovChain.Reachability
 
 /-!
 # The extinction probability of a Galton–Watson process
@@ -45,6 +45,7 @@ individuals, the chain dies out with probability `q ^ j`, where `q` is the extin
   `[0, 1]`; in particular `0 ≤ q ≤ 1` and `f q = q` (`extinctionProb_nonneg`,
   `extinctionProb_le_one`, `pgf_extinctionProb`). In `ℝ≥0∞`, `f q = q` reads
   `∑ ν{k} q ^ k = q` (`tsum_mul_ofReal_extinctionProb_pow`).
+* `MeasureTheory.Measure.extinctionProb_pos_iff`: `q > 0` if and only if `ν {0} > 0`.
 * `MeasureTheory.Measure.extinctionProb_eq_one_iff`: `q = 1` if and only if `m ≤ 1` and
   `ν {1} ≠ 1`.
 * `TauCeti.Probability.tendsto_iterate_pgf_zero_nhdsLT_one`: if `0 < m ≤ 1` and `ν` is not the
@@ -163,7 +164,17 @@ masses in `ℝ≥0∞`: `∑ ν{k} q ^ k = q`. -/
 @[simp]
 theorem tsum_mul_ofReal_extinctionProb_pow (ν : Measure ℕ) [IsProbabilityMeasure ν] :
     ∑' k, ν {k} * ENNReal.ofReal ν.extinctionProb ^ k = ENNReal.ofReal ν.extinctionProb := by
-  rw [← ofReal_pgf_eq_tsum ν extinctionProb_nonneg extinctionProb_le_one, pgf_extinctionProb]
+  rw [← ν.ofReal_pgf_eq_tsum extinctionProb_nonneg extinctionProb_le_one, pgf_extinctionProb]
+
+/-- The extinction probability is positive if and only if an individual has no child with positive
+probability. -/
+theorem extinctionProb_pos_iff : 0 < ν.extinctionProb ↔ 0 < ν {0} := by
+  have h0 : pgf id ν 0 = 0 ↔ ν {0} = 0 := by
+    rw [pgf_zero, measureReal_eq_zero_iff]
+  rw [extinctionProb_nonneg.lt_iff_ne', pos_iff_ne_zero, not_iff_not, ← h0]
+  refine ⟨fun h => ?_, fun h => ?_⟩
+  · simpa only [h] using pgf_extinctionProb (ν := ν)
+  · exact (isLeast_extinctionProb.2 ⟨le_rfl, zero_le_one, h⟩).antisymm extinctionProb_nonneg
 
 /-- **Extinction after a finite path.** For a Galton–Watson chain with an arbitrary initial
 measure, the mass of the paths that follow `w 0, …, w n` and eventually reach `0` is the mass of

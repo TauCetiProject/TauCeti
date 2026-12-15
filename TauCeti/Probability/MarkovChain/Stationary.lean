@@ -11,7 +11,7 @@ public import TauCeti.Probability.MarkovChain.MarkovProperty
 /-!
 # Stationary Markov path laws
 
-A homogeneous chain started from a finite invariant measure has a shift-invariant path law.
+A homogeneous chain started from an invariant measure has a shift-invariant path law.
 Conversely, shift invariance of its path law forces invariance of the initial measure, by
 comparing the time-zero and time-one marginals. Thus kernel invariance characterizes
 stationarity of the entire process, not just equality of its one-time marginals.
@@ -19,8 +19,8 @@ stationarity of the entire process, not just equality of its one-time marginals.
 The result transfers to any realization of the chain: shifting its random path by any
 number of steps preserves its law. Together with invariance of product measures for parallel
 kernels, this gives stationary independent product chains. Stationarity here does not assert
-convergence to equilibrium. No countability, irreducibility, aperiodicity, or probability
-normalization is required.
+convergence to equilibrium. No countability, irreducibility, aperiodicity, or finiteness of the
+invariant measure is required.
 
 ## References
 
@@ -34,9 +34,8 @@ open MeasureTheory ProbabilityTheory TauCeti.Probability
 namespace ProbabilityTheory.Kernel
 
 variable {α : Type*} [MeasurableSpace α] {κ : Kernel α α} [IsMarkovKernel κ]
-  {ν : Measure α} [IsFiniteMeasure ν]
+  {ν : Measure α}
 
-omit [IsFiniteMeasure ν] in
 /-- Every coordinate of a homogeneous chain started from an invariant measure has that law. -/
 theorem Invariant.markovChainLaw_map_eval_of_stationary (hν : κ.Invariant ν) (n : ℕ) :
     (markovChainLaw ν κ).map (fun x ↦ x n) = ν := by
@@ -44,8 +43,8 @@ theorem Invariant.markovChainLaw_map_eval_of_stationary (hν : κ.Invariant ν) 
   | zero => exact markovChainLaw_map_eval_zero _ _
   | succ n ih => rw [markovChainLaw_map_eval_succ, ih, hν.def]
 
-/-- Starting a homogeneous chain from an invariant finite measure makes the one-sided
-path shift measure preserving. -/
+/-- Starting a homogeneous chain from an invariant measure makes the one-sided path
+shift measure preserving. -/
 theorem Invariant.measurePreserving_shift_markovChainLaw (hν : κ.Invariant ν) :
     MeasurePreserving (shift α) (markovChainLaw ν κ) (markovChainLaw ν κ) := by
   refine ⟨measurable_shift, ?_⟩
@@ -58,10 +57,10 @@ namespace MeasureTheory.Measure
 
 variable {α : Type*} [MeasurableSpace α]
 
-/-- The path law of a homogeneous chain with a finite initial measure is stationary exactly
-when that initial measure is invariant for the transition kernel. -/
-theorem measurePreserving_shift_markovChainLaw_iff (ν : Measure α) [IsFiniteMeasure ν]
-    (κ : Kernel α α) [IsMarkovKernel κ] :
+/-- The path law of a homogeneous chain is stationary exactly when its initial measure is invariant
+for the transition kernel. -/
+theorem measurePreserving_shift_markovChainLaw_iff (ν : Measure α) (κ : Kernel α α)
+    [IsMarkovKernel κ] :
     MeasurePreserving (shift α) (markovChainLaw ν κ) (markovChainLaw ν κ) ↔ κ.Invariant ν := by
   refine ⟨fun h => ?_, Kernel.Invariant.measurePreserving_shift_markovChainLaw⟩
   have hzero := congrArg (fun ρ : Measure (ℕ → α) => ρ.map (fun x => x 0)) h.map_eq
@@ -75,11 +74,11 @@ end MeasureTheory.Measure
 namespace ProbabilityTheory.HasLaw
 
 variable {α Ω : Type*} [MeasurableSpace α] [MeasurableSpace Ω]
-  {κ : Kernel α α} [IsMarkovKernel κ] {ν : Measure α} [IsFiniteMeasure ν]
+  {κ : Kernel α α} [IsMarkovKernel κ] {ν : Measure α}
   {P : Measure Ω} {X : ℕ → Ω → α}
 
-/-- Every time shift of an arbitrary realization of a chain started from an invariant finite
-measure has the original full path law. -/
+/-- Every time shift of an arbitrary realization of a chain started from an invariant measure
+has the original full path law. -/
 theorem processShift_markovChainLaw
     (hX : HasLaw (fun ω n => X n ω) (markovChainLaw ν κ) P)
     (hν : κ.Invariant ν) (n : ℕ) :

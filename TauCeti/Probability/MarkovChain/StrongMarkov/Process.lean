@@ -41,7 +41,7 @@ open MeasureTheory TauCeti.Probability TopologicalSpace
 namespace ProbabilityTheory.HasLaw
 
 variable {α Ω : Type*} [MeasurableSpace α] [MeasurableSpace Ω]
-  {P : Measure Ω} {ν : Measure α} [IsFiniteMeasure ν]
+  {P : Measure Ω} {ν : Measure α}
   {κ : Kernel α α} [IsMarkovKernel κ] {X : ℕ → Ω → α}
 
 /-- **Strong Markov law on an arbitrary sample space.** If the filtration is contained in the

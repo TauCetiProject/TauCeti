@@ -716,10 +716,12 @@ theorem mul_prod_ofFn_eq_prod_ofFn_mul {M : Type*} [Monoid M] {n : ℕ}
   | zero => simp
   | succ n ih =>
     -- the intertwining relation at the first factor, and the identity for the remaining ones
-    have hhead : u 0 * a 0 = b 0 * u (Fin.succ 0) := h 0
+    have hhead : u 0 * a 0 = b 0 * u (Fin.succ 0) := by
+      simpa only [Fin.castSucc_zero] using h 0
     have htail : u (Fin.succ 0) * (List.ofFn fun i ↦ a i.succ).prod =
-        (List.ofFn fun i ↦ b i.succ).prod * u (Fin.last (n + 1)) :=
-      ih (u := fun i ↦ u i.succ) fun i ↦ h i.succ
+        (List.ofFn fun i ↦ b i.succ).prod * u (Fin.last (n + 1)) := by
+      simpa only [Fin.succ_last] using
+        ih (u := fun i ↦ u i.succ) fun i ↦ by simpa only [Fin.succ_castSucc] using h i.succ
     simp only [List.ofFn_succ, List.prod_cons]
     calc u 0 * (a 0 * (List.ofFn fun i ↦ a i.succ).prod)
         = b 0 * (u (Fin.succ 0) * (List.ofFn fun i ↦ a i.succ).prod) := by
