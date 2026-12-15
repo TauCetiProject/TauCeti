@@ -131,8 +131,8 @@ private theorem exists_fderiv_symm_apply_snd_pos {ψ : OpenPartialHomeomorph (E 
       ((hψsymm.continuousOn_fderiv_of_isOpen ψ.open_target (by simp)).clm_apply
         continuousOn_const)
   obtain ⟨U, V, hU, hy₀U, hV, h0V, hUV⟩ := mem_nhds_prod_iff'.mp
-    ((hDc.isOpen_inter_preimage ψ.open_target isOpen_Ioi).mem_nhds
-      ⟨h0t, show (0 : ℝ) < (fderiv ℝ ψ.symm (y₀, 0) (0, 1)).2 by simp [hd.fderiv]⟩)
+    ((hDc.isOpen_inter_preimage ψ.open_target (isOpen_Ioi (a := 0))).mem_nhds
+      ⟨h0t, by simp [hd.fderiv]⟩)
   obtain ⟨δ, hδ, hδV⟩ := Metric.isOpen_iff.mp hV 0 h0V
   have hIoo : Ioo (-δ) δ ⊆ V := by simpa [Real.ball_eq_Ioo] using hδV
   exact ⟨δ, U, hδ, hU, hy₀U, fun y hy u hu ↦ hUV ⟨hy, hIoo hu⟩⟩
