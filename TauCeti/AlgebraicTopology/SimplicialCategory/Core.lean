@@ -52,13 +52,13 @@ noncomputable instance coreFunctor.monoidal : coreFunctor.{u}.Monoidal := by
 open Functor.LaxMonoidal
 
 /-- On the unit object the core comparison is inverse to the inclusion. -/
-@[simp, reassoc]
+@[reassoc (attr := simp)]
 lemma coreFunctor.ε_ι : ε coreFunctor.{u} ≫ (𝟙_ SSet.{u}).core.ι = 𝟙 _ :=
   toUnit_unique _ _
 
 /-- The tensor comparison identifies a pair of simplices in the cores with the
 corresponding simplex of the product. -/
-@[simp, reassoc]
+@[reassoc (attr := simp)]
 lemma coreFunctor.μ_ι (X Y : SSet.{u}) :
     μ coreFunctor X Y ≫ (X ⊗ Y).core.ι = X.core.ι ⊗ₘ Y.core.ι := by
   -- After projection the comparison uses the definitional equality between
