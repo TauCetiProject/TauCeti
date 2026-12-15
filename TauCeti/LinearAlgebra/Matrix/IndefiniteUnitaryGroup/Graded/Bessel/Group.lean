@@ -13,6 +13,7 @@ public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.Basic
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.Grading
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Block
 import TauCeti.Data.Fin.Rev
+import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 
 /-!
 # The unipotent group of the grades, the Bessel group and its projection to `U(X)`
@@ -909,11 +910,10 @@ theorem conjTranspose_submatrix_mul_gradedGram_mul_submatrix_eq_zero {s : ℕ} {
   let J := gradedGram X s N
   have hgram : (g : GL (X ⊕ Fin s) R).valᴴ * J * (g : GL (X ⊕ Fin s) R).val = J := by
     simpa only [J, Matrix.star_eq_conjTranspose] using mem_unitaryGroupOf_iff.mp g.property
+  rw [Matrix.conjTranspose_submatrix_id_mul_mul_submatrix_id, hgram]
   ext a b
-  have h := (congrFun (congrFun hgram (.inr ⟨a, by omega⟩)) (.inr ⟨b, by omega⟩)).trans
-    (gradedGram_inr_inr_eq_zero_of_val_add_ne N (by dsimp; omega))
-  simpa only [V, J, Matrix.mul_apply, Matrix.conjTranspose_apply, Matrix.submatrix_apply,
-    id_eq, Matrix.zero_apply] using h
+  rw [Matrix.submatrix_apply, Matrix.zero_apply]
+  exact gradedGram_inr_inr_eq_zero_of_val_add_ne N (by dsimp; omega)
 
 private theorem dualCols_eq_besselDualCols {ϱ : ℕ} {N : R} (hN : IsLeftRegular N)
     (z : unitaryGroupOf (gradedGram X (2 * ϱ + 1) N))
@@ -941,8 +941,8 @@ private theorem dualCols_eq_besselDualCols {ϱ : ℕ} {N : R} (hN : IsLeftRegula
     rw [gradedGram_mul_apply_inr, gradedGram_inr_inr, Fin.rev_mid] at h1
     simp only [↓reduceIte] at h1
     have hrhs : (Aᴴ * J * W) (.inr ⟨ϱ, by omega⟩) b = 0 := by
-      simpa only [A, J, Matrix.mul_apply, Matrix.conjTranspose_apply, Matrix.submatrix_apply,
-        id_eq, Matrix.zero_apply] using congrFun (congrFun hZJW ()) b
+      rw [Matrix.conjTranspose_submatrix_id_mul_mul] at hZJW
+      exact (Matrix.submatrix_apply ..).symm.trans (congrFun (congrFun hZJW ()) b)
     rw [hrhs, neg_mul, neg_eq_zero] at h1
     have h0 := hN (h1.trans (mul_zero N).symm)
     simpa [C, Matrix.besselDualCols_def, gradedSplitEquiv_symm_inr_inl_inr] using h0
@@ -954,8 +954,8 @@ private theorem dualCols_eq_besselDualCols {ϱ : ℕ} {N : R} (hN : IsLeftRegula
     rw [gradedGram_mul_apply_inr, gradedGram_inr_inr, hrev] at h1
     simp only [↓reduceIte, hne, one_mul] at h1
     have hrhs : (Aᴴ * J * W) (.inr ⟨a, by omega⟩) b = (1 : Matrix (Fin ϱ) (Fin ϱ) R) a b := by
-      simpa only [A, J, Matrix.mul_apply, Matrix.conjTranspose_apply, Matrix.submatrix_apply,
-        id_eq] using congrFun (congrFun hVJW a) b
+      rw [Matrix.conjTranspose_submatrix_id_mul_mul] at hVJW
+      exact (Matrix.submatrix_apply ..).symm.trans (congrFun (congrFun hVJW a) b)
     simpa [C, Matrix.besselDualCols_def, gradedSplitEquiv_symm_inr_inr] using h1.trans hrhs
 
 private theorem dualCols_eichler_cond {ϱ : ℕ} {N : R}

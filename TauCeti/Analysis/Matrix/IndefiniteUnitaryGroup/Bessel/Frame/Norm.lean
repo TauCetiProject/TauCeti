@@ -14,6 +14,7 @@ import TauCeti.Analysis.Matrix.Hermitian.IsotropicFrame
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.Frame.Bounds
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Graded
 import TauCeti.Data.Fin.Rev
+import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 
 /-!
 # Gram–Schmidt residual norm bounds for Bessel frames
@@ -146,11 +147,15 @@ private theorem exists_isotropic_dual_of_ortho_frame {ϱ : ℕ}
     exact horth fun h ↦ by
       have := b.isLt; have h' := congrArg Fin.val h; dsimp at h'; omega
   have hViso : Vᴴ * gradedGram X (2 * ϱ + 1) (1 : 𝕜) * V = 0 := by
+    have h := conjTranspose_submatrix_mul_gradedGram_mul_submatrix_eq_zero z⁻¹
+    dsimp only at h
+    dsimp only [V, A]
+    rw [← Subgroup.coe_inv, Matrix.conjTranspose_submatrix_id_mul_mul_submatrix_id]
+    rw [Matrix.conjTranspose_submatrix_id_mul_mul_submatrix_id] at h
     ext a b
-    simpa only [V, A, Subgroup.coe_inv, Matrix.mul_apply, Matrix.submatrix_apply,
-      Matrix.conjTranspose_apply, id_eq, Matrix.zero_apply] using
-      congrFun (congrFun (conjTranspose_submatrix_mul_gradedGram_mul_submatrix_eq_zero z⁻¹)
-        ⟨a, by omega⟩) ⟨b, by omega⟩
+    exact (Matrix.submatrix_apply ..).trans
+      ((Matrix.submatrix_apply ..).symm.trans
+        (congrFun (congrFun h ⟨a, by omega⟩) ⟨b, by omega⟩))
   obtain ⟨W, hVJW, hWJW, hZJW, hWnorm⟩ :=
     (isHermitian_gradedGram (X := X) (s := 2 * ϱ + 1)
       (star_one (R := 𝕜))).exists_isotropic_dual_with_norm_eq_inv
@@ -218,17 +223,9 @@ theorem besselLength_le_of_antidiagonal_pairing {ϱ : ℕ}
   have hle : ϱ + 1 ≤ 2 * ϱ + 1 := by omega
   have hmid (b : Fin (ϱ + 1)) :
       ⟪V ϱ, J.toEuclideanLin (V b.val)⟫_𝕜 = J (.inr ⟨ϱ, hϱ⟩) (.inr (Fin.castLE hle b)) := by
-    let Y := (y⁻¹ : GL (X ⊕ Fin (2 * ϱ + 1)) 𝕜).val
-    have hYgram : Yᴴ * (J * Y) = J := by
-      rw [← Matrix.mul_assoc]; exact mem_unitaryGroupOf_iff.mp (inv_mem y.property)
-    have h1 : V ϱ = WithLp.toLp 2 (Y.col (.inr ⟨ϱ, hϱ⟩)) :=
-      (hV ⟨ϱ, by omega⟩).symm.trans (gradedBesselFrameVector_mk y ϱ (by omega))
-    have h2 :
-        J.toEuclideanLin (V b.val) = WithLp.toLp 2 ((J * Y).col (.inr (Fin.castLE hle b))) := by
-      rw [← hV ⟨b.val, by omega⟩, gradedBesselFrameVector_mk, Matrix.toLpLin_apply,
-        Matrix.col_mul_eq_mulVec_col]
-      simp only [Y, Fin.castLE]
-    rw [h1, h2, Matrix.inner_toLp_col_col, hYgram]
+    rw [← hV ⟨ϱ, by omega⟩, ← hV ⟨b.val, by omega⟩,
+      inner_gradedBesselFrameVector_toEuclideanLin_gradedGram]
+    simp only [J, gradedBesselFrameIndex_apply, Fin.castLE]
   refine besselLength_le_of_norm_gramSchmidt y fun i ↦ ?_
   have hcast : (2 * ϱ + 1 + 1) / 2 = ϱ + 1 := by omega
   have hfun : gradedBesselFrameVector y =

@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.Bessel.
 import Mathlib.Topology.Algebra.Group.Units
 import TauCeti.Analysis.InnerProductSpace.GramSchmidt.Ortho
 import TauCeti.Analysis.InnerProductSpace.GramSchmidt.Unitriangular
+import TauCeti.Analysis.Matrix.Hermitian.IsotropicFrame
 import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Inclusion
 
@@ -73,6 +74,21 @@ theorem gradedBesselFrameVector_mk (y : G) (a : ℕ) (ha : a < (s + 1) / 2) :
           (.inr ⟨a, by omega⟩)) := by
   rw [gradedBesselFrameVector_eq_toLp_col]
   simp only [gradedBesselFrameIndex_apply, Fin.castLE_mk]
+
+/-- The `gradedGram`-pairing of two Bessel frame vectors of `y` equals the corresponding
+entry of `gradedGram`. -/
+theorem inner_gradedBesselFrameVector_toEuclideanLin_gradedGram (y : G)
+    (i j : Fin ((s + 1) / 2)) :
+    ⟪gradedBesselFrameVector y i,
+      (gradedGram X s N).toEuclideanLin (gradedBesselFrameVector y j)⟫_𝕜 =
+      gradedGram X s N (gradedBesselFrameIndex X s i) (gradedBesselFrameIndex X s j) := by
+  let Y := ((y⁻¹ : GL (X ⊕ Fin s) 𝕜) : Matrix (X ⊕ Fin s) (X ⊕ Fin s) 𝕜)
+  have hY : Yᴴ * (gradedGram X s N * Y) = gradedGram X s N := by
+    rw [← Matrix.mul_assoc]
+    simpa only [Y, Matrix.star_eq_conjTranspose] using
+      mem_unitaryGroupOf_iff.mp (inv_mem y.property)
+  rw [gradedBesselFrameVector_eq_toLp_col, gradedBesselFrameVector_eq_toLp_col,
+    Matrix.toLpLin_apply, ← Matrix.col_mul_eq_mulVec_col, Matrix.inner_toLp_col_col, hY]
 
 /-- The inverse columns of the Bessel frame are linearly independent. -/
 theorem linearIndependent_gradedBesselFrameVector (y : G) :
