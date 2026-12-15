@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import Mathlib.Algebra.Order.Ring.Rat
+import Mathlib.Data.Real.Basic
 import Mathlib.Tactic.NormNum
 import TauCeti.Data.Nat.Choose.BinomialMode
 
@@ -15,7 +17,8 @@ At the boundary rates the binomial law is a point mass: at `p = 0` all trials fa
 all succeed, so the probability at the mode is `1`. With no trials the only outcome has probability
 `1` at every rate. The bound applies at modes whose mean `n p` is not an integer: `Bin(4, 1/3)` has
 mean `4/3` and mode `1`, of probability `32 / 81 ≥ 1 / 5`. At `n = 4` and `p = 1/2` the mode `2` has
-probability `6 / 16 ≥ 1 / 5`.
+probability `6 / 16 ≥ 1 / 5`. The bound holds in any ordered commutative ring, for instance at
+the rational rate `1/3`.
 -/
 
 open TauCeti
@@ -38,4 +41,8 @@ example : 1 ≤ (((4 : ℕ) : ℝ) + 1) * ((1 / 3 : ℝ) ^ 1 * (1 - 1 / 3) ^ (4 
 
 -- At `n = 4` and `p = 1/2` the mode `2` has probability `6 / 16 ≥ 1 / 5`.
 example : 1 ≤ (((4 : ℕ) : ℝ) + 1) * ((1 / 2 : ℝ) ^ 2 * (1 - 1 / 2) ^ (4 - 2) * (4 : ℕ).choose 2) :=
+  one_le_add_one_mul_binomial_of_mem_Icc (by norm_num) (by norm_num)
+
+-- Over `ℚ`, without casting to `ℝ`: `Bin(4, 1/3)` has mode `1`.
+example : 1 ≤ (((4 : ℕ) : ℚ) + 1) * ((1 / 3 : ℚ) ^ 1 * (1 - 1 / 3) ^ (4 - 1) * (4 : ℕ).choose 1) :=
   one_le_add_one_mul_binomial_of_mem_Icc (by norm_num) (by norm_num)
