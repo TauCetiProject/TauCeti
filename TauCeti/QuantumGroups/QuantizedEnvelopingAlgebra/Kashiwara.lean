@@ -103,6 +103,7 @@ theorem normalized_induction {P : U → Prop}
   | mul a b ha hb => simpa using mul _ _ ha hb
 
 /-- Algebra maps are determined by the normalized root generators and the torus. -/
+@[ext]
 theorem hom_ext_normalized {A : Type*} [Semiring A] [Algebra K A] {φ ψ : U →ₐ[K] A}
     (he : ∀ i, φ (normalizedE D q i) = ψ (normalizedE D q i))
     (hf : ∀ i, φ (normalizedF D q i) = ψ (normalizedF D q i))
@@ -233,7 +234,7 @@ def kashiwaraPhi : U ≃ₐ[K] Uᵐᵒᵖ :=
   rw [AlgEquiv.symm_apply_eq, kashiwaraPhi_unop_kashiwaraPhi, op_unop]
 
 /-- The anti-involutions `*` and `φ` commute on the entire algebra. -/
-theorem kashiwaraStar_unop_kashiwaraPhi (x : U) :
+@[simp] theorem kashiwaraStar_unop_kashiwaraPhi (x : U) :
     kashiwaraStar D q (unop (kashiwaraPhi D q x)) =
       kashiwaraPhi D q (unop (kashiwaraStar D q x)) := by
   induction x using normalized_induction D q <;> simp_all [Algebra.algebraMap_eq_smul_one]
