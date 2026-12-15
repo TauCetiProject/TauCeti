@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Laplacian
 public import TauCeti.Analysis.SpecialFunctions.Bessel.Hankel
+import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.InnerProductSpace.NormPow
 import TauCeti.Analysis.SpecialFunctions.Bessel.HalfOrder
 
@@ -119,17 +120,11 @@ private theorem helmholtzKernel_eq_mul_cpow {k : ℝ} (hk : 0 ≤ k) {x : V} (hx
     div_eq_mul_inv _ (‖x‖ ^ _), ← Real.rpow_neg hr.le, ofReal_mul, ofReal_cpow hr.le, ofReal_neg]
   ring
 
-/-- For `k, r > 0`, the argument `kr` of the radial profile lies in the slit plane. -/
-private theorem ofReal_mul_mem_slitPlane {k r : ℝ} (hk : 0 < k) (hr : 0 < r) :
-    (k : ℂ) * r ∈ slitPlane := by
-  rw [← ofReal_mul]
-  exact ofReal_mem_slitPlane.2 (mul_pos hk hr)
-
 /-- The radial profile `z ↦ z^{−ν} H⁽¹⁾_ν(kz)` is holomorphic at every positive real. -/
 private theorem analyticAt_radialProfile (ν : ℂ) {k r : ℝ} (hk : 0 < k) (hr : 0 < r) :
     AnalyticAt ℂ (fun w : ℂ ↦ w ^ (-ν) * hankelH1 ν (k * w)) r :=
   analyticAt_cpow_neg_mul_hankelH1_const_mul ν (ofReal_mem_slitPlane.2 hr)
-    (ofReal_mul_mem_slitPlane hk hr)
+    (ofReal_mul_mem_slitPlane hk (ofReal_mem_slitPlane.2 hr))
 
 /-- On the positive reals, the radial profile `s ↦ s^{−ν} H⁽¹⁾_ν(ks)` is `Cⁿ` for every `n`. -/
 private theorem contDiffAt_radialProfile (ν : ℂ) {k r : ℝ} (hk : 0 < k) (hr : 0 < r)
@@ -173,7 +168,7 @@ theorem laplacian_helmholtzKernel {k : ℝ} (hk : 0 < k) {x : V} (hx : x ≠ 0) 
   have hG : ContDiffAt ℝ 2 (fun s : ℝ ↦ c * w s) ‖x‖ :=
     contDiffAt_const.mul (contDiffAt_radialProfile ν hk hr)
   have hode := cpow_neg_mul_hankelH1_const_mul_ode ν (ofReal_mem_slitPlane.2 hr)
-    (ofReal_mul_mem_slitPlane hk hr)
+    (ofReal_mul_mem_slitPlane hk (ofReal_mem_slitPlane.2 hr))
   have hcoef : (((finrank ℝ V : ℝ) - 1) / ‖x‖ : ℝ) = ((2 * ν + 1) / ‖x‖ : ℂ) := by
     rw [← two_mul_besselIndex_add_one]
     push_cast [ν]
