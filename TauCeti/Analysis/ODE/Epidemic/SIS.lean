@@ -124,6 +124,6 @@ theorem tendsto_sis {β γ : ℝ} (hβ : 0 < β) {i : ℝ → ℝ}
   · have hK : 1 - γ / β < 0 := sub_neg.2 ((one_lt_div hβ).2 hβγ)
     rw [max_eq_left hK.le]
     rw [sisField_eq_logisticField hβ.ne' hβγ.ne] at hi
-    exact tendsto_atTop_zero_of_isIntegralCurveOn_logisticField (sub_neg.2 hβγ) hK hi h0.le
+    exact tendsto_atTop_zero_of_isIntegralCurveOn_logisticField (sub_neg.2 hβγ) hK hi (hK.trans h0)
 
 end TauCeti
