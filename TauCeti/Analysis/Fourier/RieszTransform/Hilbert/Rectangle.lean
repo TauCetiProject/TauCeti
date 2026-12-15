@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Interval
 public import TauCeti.Analysis.Fourier.Multiplier.Prod
-public import TauCeti.Analysis.Fourier.Multiplier.FiniteProduct
 import Mathlib.Algebra.BigOperators.Ring.Finset
 
 /-!
@@ -76,11 +75,8 @@ theorem rectangleProjectionSymbol_eq_prod [Fintype d] (a b : d → ℝ)
       (∏ i, (intervalProjectionSymbol ℂ (a i) (b i) (ξ i)) 1) •
         ContinuousLinearMap.id ℂ X := by
   classical
-  have hi (i : d) : (intervalProjectionSymbol ℂ (a i) (b i) (ξ i)) 1 =
-      if a i < ξ i ∧ ξ i < b i then 1 else 0 := by
-    rw [intervalProjectionSymbol_apply]
-    split_ifs <;> simp
-  simp only [hi, Fintype.prod_boole, rectangleProjectionSymbol_apply]
+  simp only [intervalProjectionSymbol_apply_one, Fintype.prod_boole,
+    rectangleProjectionSymbol_apply]
   split_ifs <;> simp
 
 /-- The rectangle symbol is strongly measurable in operator norm. -/
@@ -156,15 +152,9 @@ theorem FourierMultiplierBound.rectangleProjection_of_hilbert
       (fourierMultiplierBound_comp_inner_iff
         ((zero_lt_one.trans_le hp).ne') hv (intervalProjectionSymbol X (a i) (b i))).mpr
           (h.intervalProjection_of_hilbert hp (a i) (b i))
-  have hs (i : d) : (fun ξ : EuclideanSpace ℝ d ↦
-      (intervalProjectionSymbol ℂ (a i) (b i) (ξ i)) 1 • ContinuousLinearMap.id ℂ X) =
-      (fun ξ ↦ intervalProjectionSymbol X (a i) (b i) (ξ i)) := by
-    funext ξ
-    simp only [intervalProjectionSymbol_apply]
-    split_ifs <;> simp
   have hb := fourierMultiplierBound_finsetProd (s := Finset.univ)
     (m := fun i (ξ : EuclideanSpace ℝ d) ↦ (intervalProjectionSymbol ℂ (a i) (b i) (ξ i)) 1)
-    (C := fun _ ↦ C) (fun i _ ↦ by rw [hs]; exact hi i)
+    (C := fun _ ↦ C) (fun i _ ↦ by simpa only [intervalProjectionSymbol_one_smul_id] using hi i)
   simpa only [← rectangleProjectionSymbol_eq_prod, Finset.prod_const,
     Finset.card_univ] using hb
 
@@ -177,12 +167,9 @@ theorem fourierMultiplierNorm_rectangleProjectionSymbol_le_hilbert_pow
         (fun ξ : ℝ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ X) ^ Fintype.card d := by
   cases isEmpty_or_nonempty d with
   | inl hd =>
-    have hnorm : (‖ContinuousLinearMap.id ℂ X‖₊ : ℝ≥0∞) ≤ 1 := by
-      exact_mod_cast (ContinuousLinearMap.norm_id_le (𝕜 := ℂ) (E := X))
     rw [rectangleProjectionSymbol_of_isEmpty]
-    simpa only [Fintype.card_of_isEmpty, pow_zero] using
-      ((ContinuousLinearMap.id ℂ X).fourierMultiplierBound_const
-        (V := EuclideanSpace ℝ d) (p := p)).norm_le.trans hnorm
+    simpa only [Fintype.card_of_isEmpty, pow_zero, ENNReal.coe_one] using
+      (fourierMultiplierBound_id (V := EuclideanSpace ℝ d) (X := X) (p := p)).norm_le
   | inr hd =>
     by_cases hfin : fourierMultiplierNorm p
         (fun ξ : ℝ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ X) = ∞
