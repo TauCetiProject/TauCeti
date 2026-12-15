@@ -54,7 +54,8 @@ The cup power `aᵈ` of a class `a` of degree `m` is recorded in any degree `n` 
 of `d * m = n` (`TopCat.singularCohomologyPow`), as the component of degree `n` of the power of
 `a` in the cohomology ring: that power has degree `d • m`, which is `n` only up to a rewriting
 (`DirectSum.of_pow_eq_of_apply`); for a class of degree one, `aᵈ` thus lies in degree `d` itself.
-It satisfies `a⁰ = 1`, `a¹ = a` and `aᵈ⁺¹ = aᵈ ⌣ a`, and pullback commutes with cup powers
+It satisfies `a⁰ = 1`, `a¹ = a`, `aᵈ⁺¹ = aᵈ ⌣ a` and `(c • a)ᵈ = cᵈ • aᵈ`, in particular
+`(-a)ᵈ = (-1)ᵈ • aᵈ`, and pullback commutes with cup powers
 (`TopCat.singularCohomologyMap_singularCohomologyPow`).
 
 ## Main definitions
@@ -79,6 +80,8 @@ It satisfies `a⁰ = 1`, `a¹ = a` and `aᵈ⁺¹ = aᵈ ⌣ a`, and pullback co
   the cup power `aᵈ` is the power of `a` in the cohomology ring, and pullback commutes with it.
 * `TopCat.singularCohomologyPow_zero`, `TopCat.singularCohomologyPow_one`,
   `TopCat.singularCohomologyPow_succ`: `a⁰ = 1`, `a¹ = a` and `aᵈ⁺¹ = aᵈ ⌣ a`.
+* `TopCat.singularCohomologyPow_smul`, `TopCat.singularCohomologyPow_neg`: `(c • a)ᵈ = cᵈ • aᵈ`
+  and `(-a)ᵈ = (-1)ᵈ • aᵈ`.
 
 ## References
 
@@ -546,6 +549,23 @@ theorem singularCohomologyPow_succ {m : ℕ}
     (𝟙_ (ModuleCat.{w} k)) n : Type w)) (n + m)
   rw [of_singularCohomologyPow, ← of_mul_of_singularCohomology, of_singularCohomologyPow,
     pow_succ]
+
+/-- The cup power of a multiple is the multiple of the cup power: `(c • a)ᵈ = cᵈ • aᵈ`. -/
+theorem singularCohomologyPow_smul {m : ℕ} (c : k)
+    (a : X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) m) (d : ℕ) {n : ℕ}
+    (h : d * m = n) :
+    singularCohomologyPow (c • a) d h = c ^ d • singularCohomologyPow a d h := by
+  apply DirectSum.of_injective (β := fun n ↦ (X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k
+    (𝟙_ (ModuleCat.{w} k)) n : Type w)) n
+  rw [of_singularCohomologyPow, DirectSum.of_smul, DirectSum.of_smul, of_singularCohomologyPow,
+    smul_pow]
+
+/-- **The cup power of the negative**: `(-a)ᵈ = (-1)ᵈ • aᵈ`. -/
+theorem singularCohomologyPow_neg {m : ℕ}
+    (a : X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) m) (d : ℕ) {n : ℕ}
+    (h : d * m = n) :
+    singularCohomologyPow (-a) d h = (-1 : k) ^ d • singularCohomologyPow a d h := by
+  rw [← singularCohomologyPow_smul, neg_one_smul]
 
 end Pow
 
