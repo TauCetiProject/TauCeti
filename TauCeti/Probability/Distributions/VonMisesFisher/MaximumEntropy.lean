@@ -109,17 +109,19 @@ theorem vonMisesFisherMeasure_eq_tilted (m : sphere (0 : E) 1) {κ : ℝ} (hκ :
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 /-- For `κ ≥ 0` and a point `x` of the unit sphere, `κ (1 - ⟪m, x⟫)` is nonnegative. -/
-theorem mul_one_sub_inner_nonneg (m x : sphere (0 : E) 1) {κ : ℝ} (hκ : 0 ≤ κ) :
+private theorem mul_one_sub_inner_nonneg (m x : sphere (0 : E) 1) {κ : ℝ} (hκ : 0 ≤ κ) :
     0 ≤ κ * (1 - ⟪(m : E), (x : E)⟫) :=
   mul_nonneg hκ (sub_nonneg.2 (real_inner_le_one_of_norm_eq_one (norm_eq_of_mem_sphere m)
     (norm_eq_of_mem_sphere x)))
 
 /-- The energy `∫ κ (1 - ⟪m, x⟫) dQ` of a probability law `Q` on the unit sphere, with the
 integrand cut at zero, is `κ (1 - ⟪m, ∫ x dQ⟫)` cut at zero. -/
-theorem lintegral_ofReal_mul_one_sub_inner (m : sphere (0 : E) 1) (κ : ℝ)
+private theorem lintegral_ofReal_mul_one_sub_inner (m : sphere (0 : E) 1) (κ : ℝ)
     (Q : Measure (sphere (0 : E) 1)) [IsProbabilityMeasure Q] :
     ∫⁻ x, ENNReal.ofReal (κ * (1 - ⟪(m : E), (x : E)⟫)) ∂Q =
       ENNReal.ofReal (κ * (1 - ⟪(m : E), ∫ x, (x : E) ∂Q⟫)) := by
+  have h1 (x : sphere (0 : E) 1) : ⟪(m : E), (x : E)⟫ ≤ 1 :=
+    real_inner_le_one_of_norm_eq_one (norm_eq_of_mem_sphere m) (norm_eq_of_mem_sphere x)
   have hc : Continuous fun x : sphere (0 : E) 1 ↦ ⟪(m : E), (x : E)⟫ := by fun_prop
   have hi : Integrable (fun x : sphere (0 : E) 1 ↦ ⟪(m : E), (x : E)⟫) Q :=
     hc.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
@@ -134,12 +136,10 @@ theorem lintegral_ofReal_mul_one_sub_inner (m : sphere (0 : E) 1) (κ : ℝ)
     simp
   · have hle : ⟪(m : E), ∫ x, (x : E) ∂Q⟫ ≤ 1 := by
       rw [← integral_inner hx]
-      refine (integral_mono hi (integrable_const 1) fun x ↦ ?_).trans_eq (by simp)
-      exact real_inner_le_one_of_norm_eq_one (norm_eq_of_mem_sphere m) (norm_eq_of_mem_sphere x)
+      exact (integral_mono hi (integrable_const 1) h1).trans_eq (by simp)
     rw [ENNReal.ofReal_of_nonpos (mul_nonpos_iff.2 (Or.inr ⟨hκ.le, sub_nonneg.2 hle⟩))]
     refine (lintegral_congr fun x ↦ ENNReal.ofReal_of_nonpos ?_).trans lintegral_zero
-    exact mul_nonpos_iff.2 (Or.inr ⟨hκ.le, sub_nonneg.2 (real_inner_le_one_of_norm_eq_one
-      (norm_eq_of_mem_sphere m) (norm_eq_of_mem_sphere x))⟩)
+    exact mul_nonpos_iff.2 (Or.inr ⟨hκ.le, sub_nonneg.2 (h1 x)⟩)
 
 /-- The von Mises--Fisher law with natural parameter `η` has finite relative entropy with respect
 to the uniform sphere law. -/
@@ -222,7 +222,7 @@ theorem klDiv_vonMisesFisherMeasure_le (hd : 2 ≤ Module.finrank ℝ E) (m : sp
     klDiv_eq_klDiv_vonMisesFisherMeasure_iff m hκ P hP⟩
 
 /-- At zero concentration, a centred probability law on the sphere has zero relative entropy with
-respect to the uniform law only if it is the uniform law. -/
+respect to the uniform law if and only if it is the uniform law. -/
 example (hd : 2 ≤ Module.finrank ℝ E) (m : sphere (0 : E) 1) (P : Measure (sphere (0 : E) 1))
     [IsProbabilityMeasure P] (hP : ∫ x, (x : E) ∂P = 0) :
     klDiv P (uniformSphereMeasure E) = 0 ↔ P = uniformSphereMeasure E := by
