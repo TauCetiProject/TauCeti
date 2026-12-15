@@ -359,22 +359,26 @@ private theorem inverseWishartMeasure_eq_map_symmetricCongruence
         (Matrix.GeneralLinearGroup.symmetricCongruence C) := by
   rw [map_symmetricCongruence_inverseWishartMeasure, Matrix.mul_one, hC]
 
-/-- **An inverse-Wishart matrix is integrable above the degree threshold `p + 1`.** -/
-theorem integrable_id_inverseWishartMeasure (hS : S.PosDef) (hn : (p : ℝ) + 1 < n) :
+/-- **An inverse-Wishart matrix is integrable above the degree threshold `p + 1`.** No
+hypothesis on the scale is needed: off the positive-definite scales the law is zero. -/
+theorem integrable_id_inverseWishartMeasure (hn : (p : ℝ) + 1 < n) :
     Integrable (fun B : selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℝ) ↦ B)
       (inverseWishartMeasure n S) := by
-  obtain ⟨C, hC⟩ := hS.exists_generalLinearGroup_mul_transpose_eq
-  have hmeasC : Measurable (Matrix.GeneralLinearGroup.symmetricCongruence C) :=
-    (Matrix.GeneralLinearGroup.symmetricCongruence C).continuous.measurable
-  have hiff := integrable_map_measure
-    (μ := inverseWishartMeasure n (1 : Matrix (Fin p) (Fin p) ℝ))
-    (g := fun B : selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℝ) ↦ B)
-    (f := Matrix.GeneralLinearGroup.symmetricCongruence C)
-    aestronglyMeasurable_id hmeasC.aemeasurable
-  rw [inverseWishartMeasure_eq_map_symmetricCongruence hC, hiff]
-  exact (Matrix.GeneralLinearGroup.symmetricCongruence C).toContinuousLinearMap.integrable_comp
-    (integrable_iff_integrable_coe_apply.2
-      fun i j ↦ integrable_coe_apply_inverseWishartMeasure_one hn i j)
+  by_cases hS : S.PosDef
+  · obtain ⟨C, hC⟩ := hS.exists_generalLinearGroup_mul_transpose_eq
+    have hmeasC : Measurable (Matrix.GeneralLinearGroup.symmetricCongruence C) :=
+      (Matrix.GeneralLinearGroup.symmetricCongruence C).continuous.measurable
+    have hiff := integrable_map_measure
+      (μ := inverseWishartMeasure n (1 : Matrix (Fin p) (Fin p) ℝ))
+      (g := fun B : selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℝ) ↦ B)
+      (f := Matrix.GeneralLinearGroup.symmetricCongruence C)
+      aestronglyMeasurable_id hmeasC.aemeasurable
+    rw [inverseWishartMeasure_eq_map_symmetricCongruence hC, hiff]
+    exact (Matrix.GeneralLinearGroup.symmetricCongruence C).toContinuousLinearMap.integrable_comp
+      (integrable_iff_integrable_coe_apply.2
+        fun i j ↦ integrable_coe_apply_inverseWishartMeasure_one hn i j)
+  rw [inverseWishartMeasure_of_not_posDef n hS]
+  exact integrable_zero_measure
 
 /-- **The mean of an inverse-Wishart law** of degree `n` and positive-definite scale `S` is
 `(n - p - 1)⁻¹ • S`, for a degree above the threshold `p + 1`; in positive dimension, at a valid
@@ -459,11 +463,8 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {p : ℕ} {n : ℝ}
 /-- A random inverse-Wishart matrix is integrable above the degree threshold `p + 1`. No
 hypothesis on the scale is needed: off the positive-definite scales the law is zero. -/
 theorem integrable_inverseWishartMeasure (hX : HasLaw X (inverseWishartMeasure n S) P)
-    (hn : (p : ℝ) + 1 < n) : Integrable X P := by
-  by_cases hS : S.PosDef
-  · exact hX.integrable (TauCeti.Probability.integrable_id_inverseWishartMeasure hS hn)
-  · rw [inverseWishartMeasure_of_not_posDef n hS] at hX
-    exact hX.integrable integrable_zero_measure
+    (hn : (p : ℝ) + 1 < n) : Integrable X P :=
+  hX.integrable (TauCeti.Probability.integrable_id_inverseWishartMeasure hn)
 
 /-- **The mean of a random inverse-Wishart matrix** of degree `n` above the threshold `p + 1` and
 positive-definite scale `S` is `(n - p - 1)⁻¹ • S`. -/
