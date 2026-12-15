@@ -18,7 +18,9 @@ In a real inner product space `E`, the truncated cone `cone x ξ θ r` with
 apex `x`, axis `ξ`, angle `θ` and radius `r` is the set of the points `x + t • y` with
 `t ∈ [0, r]`, `‖y‖ = 1` and `Real.cos θ ≤ ⟪y, ξ⟫_ℝ`. A set `Ω` satisfies the interior cone
 condition `InteriorConeCondition Ω θ r` if `θ ∈ (0, π / 2)`, `0 < r`, and each point of `Ω` is
-the apex of such a cone with a unit axis that lies in `Ω`.
+the apex of such a cone with a unit axis that lies in `Ω`. The interior cone condition is the
+domain hypothesis for local polynomial reproduction and the fill-distance error estimates
+(Wendland, Ch. 3 and 11).
 
 ## Main definitions
 
@@ -35,7 +37,8 @@ the apex of such a cone with a unit axis that lies in `Ω`.
   satisfies the interior cone condition with angle `π / 3` and each radius `r ∈ (0, δ)`.
 * `TauCeti.InteriorConeCondition.infinite`: a nonempty set that satisfies an interior cone
   condition is infinite.
-* `TauCeti.interiorConeCondition_empty`: the empty set satisfies each interior cone condition.
+* `TauCeti.interiorConeCondition_empty`: the empty set satisfies the interior cone condition
+  exactly for admissible parameters `θ ∈ (0, π / 2)`, `0 < r`.
 
 ## References
 
