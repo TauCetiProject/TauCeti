@@ -9,7 +9,8 @@ public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import Mathlib.MeasureTheory.Measure.WithDensity
 public import TauCeti.Statistics.ExponentialFamily.Basic
 import Mathlib.Analysis.Convex.Continuous
-import Mathlib.MeasureTheory.Measure.Haar.Unique
+import TauCeti.Analysis.Convex.Integral
+import TauCeti.Analysis.Convex.Measure
 
 /-!
 # Conjugate priors for natural exponential families
@@ -23,8 +24,8 @@ n₀ x₀` is Lebesgue measure with the density
 
 on `Θ` and `0` off `Θ`. When its total mass is positive and finite, the normalized measure is the
 conjugate prior of Diaconis and Ylvisaker. If `Θ = E` and `E` has positive dimension, a finite
-conjugate measure has `n₀ > 0`: for `n₀ ≤ 0` the exponent is a convex function on `E`, so
-`f(θ) + f(-θ) ≥ f(0)`, and the reflection invariance of Lebesgue measure makes the mass infinite.
+conjugate measure has `n₀ > 0`: for `n₀ ≤ 0` the exponent is a convex function on `E`, and the
+exponential of a convex function has infinite integral (`ConvexOn.lintegral_exp_eq_top`).
 
 ## Main definitions
 
@@ -32,8 +33,8 @@ conjugate measure has `n₀ > 0`: for `n₀ ≤ 0` the exponent is a convex func
 
 ## Main results
 
-* `TauCeti.lintegral_exp_eq_top_of_convexOn`: for a convex function `g` on a finite-dimensional
-  real space of positive dimension, `∫⁻ exp (g θ) dθ = ∞` under any additive Haar measure.
+* `TauCeti.conjugatePriorMeasure_apply`, `TauCeti.lintegral_conjugatePriorMeasure`: the conjugate
+  measure of a set, and integrals against it, as integrals over `Θ` for Lebesgue measure.
 * `TauCeti.pos_of_conjugatePriorMeasure_lt_top`: if `Θ = E` and `ι` is nonempty, a finite
   conjugate measure has `n₀ > 0`.
 
@@ -51,43 +52,6 @@ open MeasureTheory Real Set
 open scoped ENNReal RealInnerProductSpace
 
 namespace TauCeti
-
-/-- For a convex function `g` on a finite-dimensional real space of positive dimension, the
-exponential `exp ∘ g` has infinite Lebesgue integral under every additive Haar measure: since
-`max (g θ) (g (-θ)) ≥ g 0`, the function `exp (g θ) + exp (g (-θ))` is bounded below by the
-positive constant `exp (g 0)`, and the reflection `θ ↦ -θ` preserves the measure. -/
-theorem lintegral_exp_eq_top_of_convexOn {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [FiniteDimensional ℝ E] [Nontrivial E] [MeasurableSpace E] [BorelSpace E] (μ : Measure E)
-    [μ.IsAddHaarMeasure] {g : E → ℝ} (hg : ConvexOn ℝ univ g) :
-    ∫⁻ θ, ENNReal.ofReal (exp (g θ)) ∂μ = ∞ := by
-  have hm : Measurable fun θ ↦ ENNReal.ofReal (exp (g θ)) :=
-    ENNReal.measurable_ofReal.comp (measurable_exp.comp
-      (continuousOn_univ.1 (hg.continuousOn isOpen_univ)).measurable)
-  -- `g 0 ≤ (g θ + g (-θ)) / 2`, so `exp (g 0) ≤ exp (g θ) + exp (g (-θ))`.
-  have hle (θ : E) : ENNReal.ofReal (exp (g 0)) ≤
-      ENNReal.ofReal (exp (g θ)) + ENNReal.ofReal (exp (g (-θ))) := by
-    have hmid := hg.2 (mem_univ θ) (mem_univ (-θ)) (by norm_num : (0 : ℝ) ≤ 1 / 2)
-      (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num)
-    rw [smul_neg, add_neg_cancel, smul_eq_mul, smul_eq_mul] at hmid
-    rw [← ENNReal.ofReal_add (exp_pos _).le (exp_pos _).le]
-    refine ENNReal.ofReal_le_ofReal ?_
-    rcases le_total (g (-θ)) (g θ) with h | h
-    · nlinarith [exp_le_exp.2 (show g 0 ≤ g θ by linarith), exp_pos (g (-θ))]
-    · nlinarith [exp_le_exp.2 (show g 0 ≤ g (-θ) by linarith), exp_pos (g θ)]
-  have htop : ∫⁻ _θ, ENNReal.ofReal (exp (g 0)) ∂μ = ∞ := by
-    rw [lintegral_const, measure_univ_of_isAddLeftInvariant, ENNReal.mul_top]
-    exact (ENNReal.ofReal_pos.2 (exp_pos _)).ne'
-  have h2 : ∫⁻ _θ, ENNReal.ofReal (exp (g 0)) ∂μ ≤
-      2 * ∫⁻ θ, ENNReal.ofReal (exp (g θ)) ∂μ := by
-    calc ∫⁻ _θ, ENNReal.ofReal (exp (g 0)) ∂μ
-        ≤ ∫⁻ θ, (ENNReal.ofReal (exp (g θ)) + ENNReal.ofReal (exp (g (-θ)))) ∂μ :=
-          lintegral_mono hle
-      _ = ∫⁻ θ, ENNReal.ofReal (exp (g θ)) ∂μ + ∫⁻ θ, ENNReal.ofReal (exp (g (-θ))) ∂μ :=
-          lintegral_add_left hm _
-      _ = 2 * ∫⁻ θ, ENNReal.ofReal (exp (g θ)) ∂μ := by
-          rw [lintegral_neg_eq_self (fun θ ↦ ENNReal.ofReal (exp (g θ))), two_mul]
-  rw [htop, top_le_iff, ENNReal.mul_eq_top] at h2
-  simpa using h2
 
 variable {ι : Type*} [Fintype ι]
 
@@ -115,6 +79,44 @@ theorem conjugatePriorMeasure_absolutelyContinuous :
     conjugatePriorMeasure ν n₀ x₀ ≪ volume :=
   withDensity_absolutelyContinuous _ _
 
+/-- The conjugate measure is Lebesgue measure on the natural parameter space with the density
+`exp (n₀ ⟪x₀, θ⟫ - n₀ M(θ))`. -/
+theorem conjugatePriorMeasure_eq_withDensity_restrict :
+    conjugatePriorMeasure ν n₀ x₀ =
+      (volume.restrict (naturalParameterSpace ν id)).withDensity fun θ ↦
+        ENNReal.ofReal (exp (n₀ * ⟪x₀, θ⟫ - n₀ * logPartition ν id θ)) := by
+  have hΘ := (convex_naturalParameterSpace ν id).nullMeasurableSet volume
+  ext s hs
+  rw [conjugatePriorMeasure_def, withDensity_apply _ hs, withDensity_apply _ hs,
+    lintegral_indicator₀ (hΘ.mono_ac Measure.restrict_le_self.absolutelyContinuous),
+    Measure.restrict_restrict₀ (hΘ.mono_ac Measure.restrict_le_self.absolutelyContinuous),
+    Measure.restrict_restrict hs, inter_comm]
+
+/-- The conjugate measure of a set `s` is the Lebesgue integral of `exp (n₀ ⟪x₀, θ⟫ - n₀ M(θ))`
+over the part of `s` in the natural parameter space. The set `s` need not be measurable. -/
+@[simp]
+theorem conjugatePriorMeasure_apply (s : Set (EuclideanSpace ℝ ι)) :
+    conjugatePriorMeasure ν n₀ x₀ s = ∫⁻ θ in s ∩ naturalParameterSpace ν id,
+      ENNReal.ofReal (exp (n₀ * ⟪x₀, θ⟫ - n₀ * logPartition ν id θ)) := by
+  have hΘ := (convex_naturalParameterSpace ν id).nullMeasurableSet volume
+  rw [conjugatePriorMeasure_eq_withDensity_restrict, withDensity_apply',
+    Measure.restrict_restrict₀' hΘ]
+
+/-- An integral against the conjugate measure is an integral over the natural parameter space for
+Lebesgue measure, weighted by `exp (n₀ ⟪x₀, θ⟫ - n₀ M(θ))`. The integrand `f` need not be
+measurable. -/
+theorem lintegral_conjugatePriorMeasure (f : EuclideanSpace ℝ ι → ℝ≥0∞) :
+    ∫⁻ θ, f θ ∂conjugatePriorMeasure ν n₀ x₀ = ∫⁻ θ in naturalParameterSpace ν id,
+      ENNReal.ofReal (exp (n₀ * ⟪x₀, θ⟫ - n₀ * logPartition ν id θ)) * f θ := by
+  -- `M` is convex on `Θ`, hence continuous on its interior, which has full measure in `Θ`.
+  have hM : AEMeasurable (logPartition ν id) (volume.restrict (naturalParameterSpace ν id)) := by
+    rw [(convex_naturalParameterSpace ν id).restrict_eq_restrict_interior volume]
+    exact (convexOn_logPartition ν id).continuousOn_interior.aemeasurable
+      isOpen_interior.measurableSet
+  rw [conjugatePriorMeasure_eq_withDensity_restrict,
+    lintegral_withDensity_eq_lintegral_mul_non_measurable₀ _ (by fun_prop) (by simp)]
+  simp only [Pi.mul_apply]
+
 /-- When the natural parameter space is the whole space, the conjugate measure is Lebesgue measure
 with the density `exp (n₀ ⟪x₀, θ⟫ - n₀ M(θ))`. -/
 theorem conjugatePriorMeasure_of_naturalParameterSpace_eq_univ
@@ -135,9 +137,8 @@ theorem pos_of_conjugatePriorMeasure_lt_top [Nonempty ι] (hΘ : naturalParamete
     (((n₀ • innerₛₗ ℝ x₀).convexOn convex_univ).add (hM.smul (neg_nonneg.2 hn₀))).congr
       fun θ _ ↦ by simp only [Pi.add_apply, LinearMap.smul_apply,
         innerₛₗ_apply_apply, smul_eq_mul]; ring
-  rw [conjugatePriorMeasure_of_naturalParameterSpace_eq_univ hΘ,
-    withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ,
-    lintegral_exp_eq_top_of_convexOn volume hg] at h
+  rw [conjugatePriorMeasure_apply, hΘ, inter_univ, Measure.restrict_univ,
+    hg.lintegral_exp_eq_top volume] at h
   exact lt_irrefl _ h
 
 end TauCeti
