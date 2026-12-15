@@ -1,0 +1,36 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.RingTheory.Jacobson.Ring
+public import TauCeti.RingTheory.Jacobson.DimensionLEOne
+
+import Mathlib.RingTheory.Ideal.Quotient.HasFiniteQuotients.Basic
+import Mathlib.RingTheory.KrullDimension.PID
+import TauCeti.RingTheory.Jacobson.FiniteType
+
+/-!
+# Residue fields of finite-type algebras over the integers
+
+The integers are a Jacobson ring (`Int.instIsJacobsonRing`). Consequently, maximal ideals of
+finitely generated algebras over the integers have finite residue fields.
+-/
+
+public section
+
+/-- The residue field at a maximal ideal of a finite-type `ℤ`-algebra is finite. -/
+theorem Ideal.finite_quotient_of_isMaximal_of_finiteType_int {A : Type*} [CommRing A]
+    [inst : Algebra ℤ A] [Algebra.FiniteType ℤ A] (P : Ideal A) [P.IsMaximal] :
+    Finite (A ⧸ P) := by
+  -- Use the canonical integer action when passing between the quotient modules.
+  cases Subsingleton.elim inst (Ring.toIntAlgebra A)
+  let := Ideal.Quotient.field P
+  have hP : (P.under ℤ).IsMaximal := P.isMaximal_under_of_finiteType ℤ
+  have : Finite (ℤ ⧸ P.under ℤ) := Ring.HasFiniteQuotients.finiteQuotient
+    (Ring.ne_bot_of_isMaximal_of_not_isField hP Int.not_isField)
+  have : Module.Finite ℤ (A ⧸ P) := finite_of_finite_type_of_isJacobsonRing ℤ (A ⧸ P)
+  have : Module.Finite (ℤ ⧸ P.under ℤ) (A ⧸ P) := .of_restrictScalars_finite ℤ _ _
+  exact Module.finite_of_finite (ℤ ⧸ P.under ℤ)

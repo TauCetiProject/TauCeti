@@ -29,7 +29,7 @@ Each element acts by an affine map whose linear part is the complex-linear shear
 `(x, y, z) ↦ (x, y, z + a y)` (`TauCeti.IwasawaManifold.Cover.shear`), so `H(ℂ)` acts by
 holomorphic maps. The deck group `Γ = H(ℤ[i])` (`TauCeti.IwasawaManifold.DeckGroup`) acts through
 the inclusion `H(ℤ[i]) → H(ℂ)`, freely and properly discontinuously, so
-`TauCeti.instIsManifoldQuotient` makes the orbit space `TauCeti.IwasawaManifold` a complex
+`MulAction.instIsManifoldQuotient` makes the orbit space `TauCeti.IwasawaManifold` a complex
 manifold modelled on `ℂ³`, and the projection `TauCeti.IwasawaManifold.mk` is a holomorphic local
 diffeomorphism. The orbit space is Hausdorff, second countable, connected and compact: every orbit
 meets the product of three half-open unit squares

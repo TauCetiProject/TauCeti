@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Complex.Periodic
+public import TauCeti.Analysis.Complex.Periodic.Basic
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
 public import TauCeti.NumberTheory.ModularForms.HeckeSlash.UpperTri.Holomorphic
 public import TauCeti.NumberTheory.ModularForms.HeckeSlash.UpperTri.Infty
@@ -259,7 +259,7 @@ theorem qExpansion_coeff_heckeSlashUpperTri (hp : 0 < p) {f : ℍ → ℂ}
     (qExpansion 1 (heckeSlashUpperTri k p f)).coeff m = (qExpansion 1 f).coeff (p * m) := by
   have hfper' : Periodic (f ∘ ofComplex) 1 := by
     simpa only [Periodic, comp_apply] using hfper
-  exact (TauCeti.UpperHalfPlane.qExpansion_coeff_unique one_pos
+  exact (UpperHalfPlane.qExpansion_coeff_unique one_pos
     (analyticAt_cuspFunction_heckeSlashUpperTri k p hfper' hfhol hfbdd)
     (hasSum_qExpansion_heckeSlashUpperTri k p hp hfper' hfhol hfbdd) m).symm
 

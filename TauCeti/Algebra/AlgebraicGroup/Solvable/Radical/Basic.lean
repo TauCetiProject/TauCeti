@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Central.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Solvable
 
@@ -33,6 +34,8 @@ scheme-theoretic multiplication images. That closure is
   subgroup in coordinate-Hopf-algebra form.
 * `TauCeti.HopfIdeal.IsUnipotentRadicalCandidate.isSolvableRadicalCandidate`: every
   unipotent-radical candidate is a solvable-radical candidate.
+* `TauCeti.HopfIdeal.IsCentral.isSolvableRadicalCandidate`: every smooth geometrically
+  connected central closed subgroup is a solvable-radical candidate.
 * `TauCeti.HopfIdeal.isSolvableRadicalCandidate_augmentation`: the identity subgroup is a
   candidate.
 * `TauCeti.HopfIdeal.exists_isSolvableRadicalCandidate_maximal_finrank_quotientLie`: existence of
@@ -127,6 +130,23 @@ theorem isSolvableRadicalCandidate (hI : IsUnipotentRadicalCandidate H I) :
     (geometricallyUnipotentPointsCommHopfAlgProperty.geometricallySolvable hU')
 
 end IsUnipotentRadicalCandidate
+
+namespace IsCentral
+
+variable {H : FiniteTypeCommHopfAlgCat.{u, u} k} {I : HopfIdeal k H}
+
+/-- A smooth geometrically connected central closed subgroup is a solvable-radical candidate.
+A central subgroup is normal and commutative, and a commutative group is solvable. -/
+theorem isSolvableRadicalCandidate (hI : I.IsCentral)
+    (h_connected : geometricallyConnectedCommHopfAlgProperty k
+      (FiniteTypeCommHopfAlgCat.quotient H I).obj)
+    (h_smooth : Algebra.Smooth k (FiniteTypeCommHopfAlgCat.quotient H I)) :
+    IsSolvableRadicalCandidate H I :=
+  let _ : Coalgebra.IsCocomm k (FiniteTypeCommHopfAlgCat.quotient H I) := hI.isCocomm_quotient
+  .mk hI.isNormal h_connected h_smooth
+    (geometricallySolvablePointsCommHopfAlgProperty_of_isCocomm k _)
+
+end IsCentral
 
 /-- The augmentation ideal cuts out the identity subgroup, hence is a solvable-radical
 candidate. This makes the family of candidates nonempty without any hypothesis on the ambient

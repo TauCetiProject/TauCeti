@@ -32,12 +32,29 @@ in `W`.
 Compactness of `U` cannot be dropped: over `ℝ` with `ψ x = exp (2πix)` the annihilator of `ℤ`
 is `ℤ`, which is closed but not open.
 
+A compact open subgroup `U` is *character-reflexive* when its annihilator is again compact open
+and `U` is the annihilator of its annihilator. These are the subgroups in perfect Pontryagin
+duality under the pairing, such as the lattices of a nondegenerate pairing of finite-dimensional
+spaces over a nonarchimedean local field, and a supply of them is the duality input of the
+smooth Stone–von Neumann theorem.
+
+## Main definitions
+
+* `AddSubgroup.IsCharacterReflexive`: `U` and its annihilator are compact open, and `U` is the
+  annihilator of its annihilator.
+* `LinearMap.HasCharacterReflexiveSubgroups`: character-reflexive subgroups exist inside every
+  neighbourhood of `0`, with annihilator inside every neighbourhood of `0`, and with annihilator
+  containing any compact set.
+
 ## Main results
 
 * `AddSubgroup.isClosed_characterAnnihilator`: the annihilator is closed.
 * `AddSubgroup.isOpen_setOf_sub_mem_characterAnnihilator`: for compact `U`, each coset of the
   annihilator is open.
 * `AddSubgroup.isOpen_characterAnnihilator`: for compact `U`, the annihilator is open.
+* `LinearMap.HasCharacterReflexiveSubgroups.eq_zero_of_forall_apply_eq_one`: with enough
+  character-reflexive subgroups, the characters `v ↦ ψ (L v w)` separate the points of a T1
+  space `V`.
 -/
 
 public section
@@ -107,3 +124,52 @@ theorem isOpen_characterAnnihilator (hU : IsCompact (U : Set V))
   simpa [coe_characterAnnihilator] using isOpen_setOf_sub_mem_characterAnnihilator hU hψL 0
 
 end AddSubgroup
+
+/-! ### Character-reflexive subgroups -/
+
+namespace AddSubgroup
+
+variable [TopologicalSpace V] [TopologicalSpace W] {M : Type*} [Monoid M]
+
+/-- A subgroup `U` of `V` is **character-reflexive** for the pairing `(v, w) ↦ ψ (L v w)` when `U`
+and its annihilator `U.characterAnnihilator ψ L` in `W` are compact open subgroups and `U` is in
+turn the annihilator of `U.characterAnnihilator ψ L` for the transposed pairing `L.flip`. -/
+structure IsCharacterReflexive (U : AddSubgroup V) (ψ : AddChar R M) (L : V →ₗ[R] W →ₗ[R] R) :
+    Prop where
+  isCompact : IsCompact (U : Set V)
+  isOpen : IsOpen (U : Set V)
+  isCompact_characterAnnihilator : IsCompact (U.characterAnnihilator ψ L : Set W)
+  isOpen_characterAnnihilator : IsOpen (U.characterAnnihilator ψ L : Set W)
+  characterAnnihilator_characterAnnihilator_flip :
+    (U.characterAnnihilator ψ L).characterAnnihilator ψ L.flip = U
+
+end AddSubgroup
+
+namespace LinearMap
+
+variable [TopologicalSpace V] [TopologicalSpace W] {M : Type*} [Monoid M]
+
+/-- The pairing `(v, w) ↦ ψ (L v w)` has **enough character-reflexive subgroups** when
+character-reflexive subgroups `U ≤ V` (`AddSubgroup.IsCharacterReflexive`) exist inside every
+neighbourhood of `0` in `V`, with annihilator inside every neighbourhood of `0` in `W`, and with
+annihilator containing any compact subset of `W`. -/
+structure HasCharacterReflexiveSubgroups (L : V →ₗ[R] W →ₗ[R] R) (ψ : AddChar R M) : Prop where
+  exists_subset_of_mem_nhds {N : Set V} (hN : N ∈ nhds 0) :
+    ∃ U : AddSubgroup V, U.IsCharacterReflexive ψ L ∧ (U : Set V) ⊆ N
+  exists_characterAnnihilator_subset_of_mem_nhds {N : Set W} (hN : N ∈ nhds 0) :
+    ∃ U : AddSubgroup V, U.IsCharacterReflexive ψ L ∧ (U.characterAnnihilator ψ L : Set W) ⊆ N
+  exists_subset_characterAnnihilator_of_isCompact {K : Set W} (hK : IsCompact K) :
+    ∃ U : AddSubgroup V, U.IsCharacterReflexive ψ L ∧ K ⊆ U.characterAnnihilator ψ L
+
+/-- With enough character-reflexive subgroups in a T1 space `V`, the characters `v ↦ ψ (L v w)`
+separate the points of `V`: a vector `v` with `ψ (L v w) = 1` for every `w` is `0`. -/
+theorem HasCharacterReflexiveSubgroups.eq_zero_of_forall_apply_eq_one [T1Space V]
+    {L : V →ₗ[R] W →ₗ[R] R} {ψ : AddChar R M} (hL : L.HasCharacterReflexiveSubgroups ψ) {v : V}
+    (hv : ∀ w, ψ (L v w) = 1) : v = 0 := by
+  by_contra h
+  obtain ⟨U, hU, hUv⟩ := hL.exists_subset_of_mem_nhds (isOpen_compl_singleton.mem_nhds (Ne.symm h))
+  refine hUv ?_ rfl
+  rw [← hU.characterAnnihilator_characterAnnihilator_flip]
+  exact AddSubgroup.mem_characterAnnihilator.2 fun w _ ↦ hv w
+
+end LinearMap

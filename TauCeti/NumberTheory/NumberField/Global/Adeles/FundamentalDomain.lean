@@ -56,16 +56,32 @@ The explicit domain for `K = ℚ`, with `[0, 1)` in place of `F`, is
   translation-invariant measure, every fundamental domain of `K` has the measure of `F × Ô`.
 * `TauCeti.GlobalNumberFields.isCompact_closure_adeleFundamentalDomain`: `F × Ô` is relatively
   compact.
+* `TauCeti.GlobalNumberFields.exists_forall_exists_norm_fst_sub_algebraMap_le`: every adele has
+  a translate by `K` with infinite components of norm at most some `R` and integral finite part.
 * `TauCeti.GlobalNumberFields.measure_adeleFundamentalDomain`,
   `TauCeti.GlobalNumberFields.measure_adeleFundamentalDomain_eq_one`: the measure of `F × Ô`, and
   its value one for the self-dual normalization of `Ô`.
 * `TauCeti.GlobalNumberFields.isAddFundamentalDomain_pi_adeleFundamentalDomain`,
   `TauCeti.GlobalNumberFields.measure_pi_adeleFundamentalDomain`: the same for `K^ι ⊂ 𝔸_K^ι`.
+* `TauCeti.GlobalNumberFields.measurableSet_setOf_ringEquiv_mixedSpace_mem_and_snd_mem`,
+  `TauCeti.GlobalNumberFields.measure_pi_setOf_ringEquiv_mixedSpace_mem_and_snd_mem`: the vectors
+  in `𝔸_K^ι` with infinite components in `A` and finite components in `B` form a measurable set,
+  of measure `vol(A) · μ_f(B) ^ #ι`.
 
 ## References
 
 * J. Tate, *Fourier analysis in number fields and Hecke's zeta-functions*, Theorem 4.1.4.
 * J. W. S. Cassels and A. Fröhlich, eds., *Algebraic Number Theory*, Chapter II, §14.
+
+## Provenance
+
+`TauCeti.GlobalNumberFields.exists_forall_exists_norm_fst_sub_algebraMap_le` is adapted from
+`New.exists_toAdele_add_eq_nsmul` in the community Riemann Hypothesis repository
+(https://github.com/leanprover-community/riemann-hypothesis, revision `bc0e48a9c6`, Apache 2.0,
+descended from https://github.com/lsernau/grh-lean), file
+`src/Lib/Weil/DualPair/ShortIsotropicVectors.lean`, lines 275-288. There every adele is reduced
+modulo `E` to `M` times a bounded adele with integral finite part, for a nonzero natural number
+`M`; here the bounded representative itself is stated, and the scaling is left to the caller.
 -/
 
 public section
@@ -227,7 +243,7 @@ theorem isCompact_closure_adeleFundamentalDomain :
     IsCompact (closure (adeleFundamentalDomain K)) := by
   classical
   let e := InfiniteAdeleRing.ringEquiv_mixedSpace K
-  let C : Set 𝔸[K] := (e.symm '' parallelepiped (mixedEmbedding.latticeBasis K)) ×ˢ
+  let C : Set 𝔸[K] := (e.symm '' parallelepiped ℝ (mixedEmbedding.latticeBasis K)) ×ˢ
     (FiniteAdeleRing.integralAdeles (𝓞 K) K : Set 𝔸ᶠ[K])
   have hC : IsCompact C :=
     ((mixedEmbedding.latticeBasis K).parallelepiped.isCompact.image
@@ -239,6 +255,21 @@ theorem isCompact_closure_adeleFundamentalDomain :
     refine Set.mem_prod.mpr ⟨⟨e a.1, ?_, e.symm_apply_apply _⟩, ha.2⟩
     exact ZSpan.fundamentalDomain_subset_parallelepiped _ ha.1
   exact hC.of_isClosed_subset isClosed_closure (closure_minimal hDC hC.isClosed)
+
+/-- **Bounded representatives of `𝔸_K / K`**: there is `R ≥ 0` such that every adele has a
+translate by an element of `K` whose components at the infinite places have norm at most `R` and
+whose finite part is integral. -/
+theorem exists_forall_exists_norm_fst_sub_algebraMap_le :
+    ∃ R : ℝ, 0 ≤ R ∧ ∀ a : 𝔸[K], ∃ x : K, (∀ w, ‖(a - algebraMap K 𝔸[K] x).1 w‖ ≤ R) ∧
+      (a - algebraMap K 𝔸[K] x).2 ∈ FiniteAdeleRing.integralAdeles (𝓞 K) K := by
+  -- The sup norm of the components is bounded on the compact closure of `F × Ô`.
+  obtain ⟨R, hR⟩ := ((isCompact_closure_adeleFundamentalDomain K).image
+    (f := fun a : 𝔸[K] ↦ (fun w ↦ a.1 w : (w : InfinitePlace K) → w.Completion))
+    (continuous_pi fun w ↦ (continuous_apply w).comp continuous_fst)).isBounded.exists_norm_le
+  refine ⟨max R 0, le_max_right _ _, fun a ↦ ?_⟩
+  obtain ⟨x, hx, -⟩ := existsUnique_sub_algebraMap_mem_adeleFundamentalDomain K a
+  exact ⟨x, fun w ↦ le_max_of_le_left ((norm_le_pi_norm _ w).trans
+    (hR _ ⟨_, subset_closure hx, rfl⟩)), (mem_adeleFundamentalDomain_iff.1 hx).2⟩
 
 /-! ### The measure of the fundamental domain -/
 
@@ -304,5 +335,56 @@ theorem measure_pi_adeleFundamentalDomain [Fintype ι] (μ : Measure 𝔸ᶠ[K])
       ((2 : ℝ≥0∞)⁻¹ ^ InfinitePlace.nrComplexPlaces K * NNReal.sqrt ‖discr K‖₊ *
         μ (FiniteAdeleRing.integralAdeles (𝓞 K) K)) ^ Fintype.card ι := by
   rw [Measure.pi_pi, measure_adeleFundamentalDomain, Finset.prod_const, Finset.card_univ]
+
+variable {K} in
+open Classical InfiniteAdeleRing in
+/-- The vectors of `𝔸_K^ι` whose infinite components, read in the mixed space, lie in a measurable
+set `A` and whose finite components lie in a measurable set `B` form a measurable set. -/
+theorem measurableSet_setOf_ringEquiv_mixedSpace_mem_and_snd_mem [Finite ι]
+    {A : Set (ι → mixedEmbedding.mixedSpace K)} (hA : MeasurableSet A) {B : Set 𝔸ᶠ[K]}
+    (hB : MeasurableSet B) :
+    MeasurableSet {x : ι → 𝔸[K] | (fun i ↦ ringEquiv_mixedSpace K (x i).1) ∈ A ∧
+      ∀ i, (x i).2 ∈ B} := by
+  simp only [Set.ofPred_and, Set.ofPred_forall]
+  refine .inter (hA.preimage (f := fun x : ι → 𝔸[K] ↦ fun i ↦ ringEquiv_mixedSpace K (x i).1)
+    (by fun_prop)) ?_
+  exact .iInter fun i ↦ hB.preimage (f := fun x : ι → 𝔸[K] ↦ (x i).2) (by fun_prop)
+
+variable {K} in
+open Classical InfiniteAdeleRing mixedEmbedding in
+/-- **The measure of a product set in `𝔸_K^ι`.** For Lebesgue measure at the infinite places,
+transported from the mixed space, and a σ-finite measure `μf` on the finite adeles, the vectors
+`x ∈ 𝔸_K^ι` whose infinite components, read in the mixed space, lie in a set `A` and whose finite
+components lie in `B` form a set of measure `vol(A) · μf(B) ^ #ι`. -/
+theorem measure_pi_setOf_ringEquiv_mixedSpace_mem_and_snd_mem [Fintype ι] (μf : Measure 𝔸ᶠ[K])
+    [SigmaFinite μf] (A : Set (ι → mixedSpace K)) (B : Set 𝔸ᶠ[K]) :
+    Measure.pi (fun _ : ι ↦ (volume.map (ringEquiv_mixedSpace K).symm).prod μf)
+        {x | (fun i ↦ ringEquiv_mixedSpace K (x i).1) ∈ A ∧ ∀ i, (x i).2 ∈ B} =
+      volume A * μf B ^ Fintype.card ι := by
+  set μi : Measure K∞ := volume.map (ringEquiv_mixedSpace K).symm
+  -- the coordinatewise measurable equivalence `K∞^ι ≃ (ℝ^{r₁} × ℂ^{r₂})^ι`
+  let e : (ι → K∞) ≃ᵐ (ι → mixedSpace K) := .piCongrRight fun _ ↦
+    ⟨(ringEquiv_mixedSpace K).toEquiv, (continuous_ringEquiv_mixedSpace K).measurable,
+      (continuous_ringEquiv_mixedSpace_symm K).measurable⟩
+  have hmix : MeasurePreserving e (Measure.pi fun _ ↦ μi) volume :=
+    measurePreserving_pi _ _ fun _ ↦ ⟨(continuous_ringEquiv_mixedSpace K).measurable, by
+      rw [Measure.map_map (continuous_ringEquiv_mixedSpace K).measurable
+        (continuous_ringEquiv_mixedSpace_symm K).measurable]
+      simp only [Function.comp_def, RingEquiv.apply_symm_apply, Measure.map_id']⟩
+  -- `arrowProdEquivProdArrow` splits a vector of adeles into its infinite and finite parts
+  have hS : {x : ι → 𝔸[K] | (fun i ↦ ringEquiv_mixedSpace K (x i).1) ∈ A ∧ ∀ i, (x i).2 ∈ B} =
+      MeasurableEquiv.arrowProdEquivProdArrow K∞ 𝔸ᶠ[K] ι ⁻¹'
+        ((e ⁻¹' A) ×ˢ Set.univ.pi fun _ ↦ B) := by
+    ext x
+    simp only [Set.mem_ofPred_eq, Set.mem_preimage, Set.mem_prod, Set.mem_univ_pi, e,
+      MeasurableEquiv.arrowProdEquivProdArrow, MeasurableEquiv.piCongrRight,
+      MeasurableEquiv.coe_mk, Equiv.arrowProdEquivProdArrow_apply, Equiv.piCongrRight,
+      Equiv.coe_fn_mk]
+    refine and_congr_left' (Iff.of_eq (congrArg (· ∈ A) (funext fun i ↦ ?_)))
+    simp only [Pi.map_apply, RingEquiv.toEquiv_eq_coe, EquivLike.coe_coe]
+  refine (congrArg (Measure.pi fun _ : ι ↦ (μi.prod μf : Measure 𝔸[K])) hS).trans ?_
+  rw [(measurePreserving_arrowProdEquivProdArrow K∞ 𝔸ᶠ[K] ι (fun _ ↦ μi)
+    (fun _ ↦ μf)).measure_preimage_equiv, Measure.prod_prod, hmix.measure_preimage_equiv A,
+    Measure.pi_pi, Finset.prod_const, Finset.card_univ]
 
 end TauCeti.GlobalNumberFields

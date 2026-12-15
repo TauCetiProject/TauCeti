@@ -24,6 +24,8 @@ This file adds to Mathlib's API for graphs of functions over a set and for the f
   in exactly one point.
 * `Set.preimage_prodMk_singleton`: the fibre of `x ↦ (f x, g x)` over `(b, c)` is the
   intersection of the fibres of `f` over `b` and of `g` over `c`.
+* `Set.range_restrict_prod`: the values of `f` on pairs of points of `s` and `t` form the image of
+  `s ×ˢ t`.
 * `Function.Pullback.ext`: a point of the fibre product is determined by its two coordinates.
 * `Function.Pullback.fst_mk`, `Function.Pullback.snd_mk`: the projections of a point given by its
   coordinates.
@@ -80,6 +82,13 @@ theorem Set.range_prodMk_const_inter_range_const_prodMk {α α' β γ : Type*} {
 theorem Set.preimage_prodMk_singleton {α β γ : Type*} (f : α → β) (g : α → γ) (b : β) (c : γ) :
     (fun x ↦ (f x, g x)) ⁻¹' {(b, c)} = f ⁻¹' {b} ∩ g ⁻¹' {c} := by
   rw [← Set.singleton_prod_singleton, Set.mk_preimage_prod]
+
+/-- The values of `f` on the pairs of a point of `s` and a point of `t` form the image of
+`s ×ˢ t`. -/
+theorem Set.range_restrict_prod {α β γ : Type*} (f : α × β → γ) (s : Set α) (t : Set β) :
+    Set.range (fun q : s × t ↦ f (q.1, q.2)) = f '' (s ×ˢ t) :=
+  (Set.range_comp f (Prod.map Subtype.val Subtype.val)).trans
+    (by rw [Set.range_prodMap, Subtype.range_val, Subtype.range_val])
 
 variable {X Y Z : Type*} {f : X → Y} {g : Z → Y}
 

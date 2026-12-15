@@ -10,6 +10,7 @@ public import Mathlib.Analysis.FunctionalSpaces.SobolevInequality
 public import TauCeti.Analysis.FunctionalSpaces.SobolevInequality
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
+import TauCeti.Data.ENNReal.Inv
 import TauCeti.MeasureTheory.Function.Lp.IntermediateExponent
 
 /-!
@@ -61,10 +62,12 @@ is exactly what rules this out, and it is carried as an explicit hypothesis thro
   Sobolev inequality.
 * `TauCeti.toReal_inv_add_inv_eq_inv`: the exponent relation `1/p⋆ + 1/n = 1/p` of `W^{1,p}`
   read in `ℝ`, with converse `TauCeti.inv_add_inv_eq_inv_of_toReal_inv_add_inv_eq_inv`. The
-  relation forces `n ≠ 0` (`TauCeti.ne_zero_of_inv_add_inv_eq_inv`), `n ≥ 2`
-  when `p ≥ 1` and `p⋆` is finite (`TauCeti.two_le_of_inv_add_inv_eq_inv`) and `p ≠ ∞`
-  (`TauCeti.ne_top_of_inv_add_inv_eq_inv`), and
-  multiplying by `n` gives `n/p⋆ + 1 = n/p`
+  relation forces `n ≠ 0` (`TauCeti.ne_zero_of_inv_add_inv_eq_inv`) and `p ≠ ∞`
+  (`TauCeti.ne_top_of_inv_add_inv_eq_inv`). For finite `p⋆` it gives `p < n`
+  (`TauCeti.lt_of_inv_add_inv_eq_inv`), hence `n ≥ 2` when `p ≥ 1`
+  (`TauCeti.two_le_of_inv_add_inv_eq_inv`) and `n > 2` when `p = 2`
+  (`TauCeti.two_lt_of_inv_add_inv_eq_inv_two`).
+  Multiplying by `n` gives `n/p⋆ + 1 = n/p`
   (`TauCeti.natCast_div_toReal_add_one_of_inv_add_inv_eq_inv`), so that the conditions
   `(s - 1) p > -n` and `s p⋆ > -n` agree when `p⋆` is finite
   (`TauCeti.neg_natCast_lt_sub_one_mul_iff_of_inv_add_inv_eq_inv`); a space of dimension `n`
@@ -357,19 +360,27 @@ theorem ne_zero_of_inv_add_inv_eq_inv {n : ℕ} (hp : p ≠ 0)
   Nat.cast_ne_zero.1 <| ENNReal.inv_ne_top.1 <|
     ne_top_of_le_ne_top (ENNReal.inv_ne_top.2 hp) (hexp ▸ le_add_self)
 
+variable {p pstar : ENNReal} in
+/-- A finite Sobolev conjugate of a nonzero exponent forces that exponent to be strictly
+below the dimension. -/
+theorem lt_of_inv_add_inv_eq_inv {n : ℕ} (hp : p ≠ 0) (hpstar : pstar ≠ ∞)
+    (hexp : pstar⁻¹ + (n : ℝ≥0∞)⁻¹ = p⁻¹) : p < n := by
+  rw [← ENNReal.inv_lt_inv, ← hexp]
+  exact ENNReal.inv_lt_inv_add_inv_of_le le_rfl
+    (Nat.cast_ne_zero.2 (ne_zero_of_inv_add_inv_eq_inv hp hexp)) hpstar
+
+/-- A finite Sobolev conjugate of `2` exists only in dimension greater than two. -/
+theorem two_lt_of_inv_add_inv_eq_inv_two {n : ℕ} {pstar : ENNReal} (hpstar : pstar ≠ ∞)
+    (hexp : pstar⁻¹ + (n : ℝ≥0∞)⁻¹ = 2⁻¹) : 2 < n := by
+  exact_mod_cast lt_of_inv_add_inv_eq_inv two_ne_zero hpstar hexp
+
 variable {p : ENNReal} [Fact (1 ≤ p)] {pstar : ENNReal} in
 /-- A finite Sobolev exponent `p⋆` with `1/p⋆ + 1/n = 1/p` and `p ≥ 1` exists only in dimension
 `n ≥ 2`. -/
 theorem two_le_of_inv_add_inv_eq_inv {n : ℕ} (hpstar : pstar ≠ ∞)
     (hexp : pstar⁻¹ + (n : ℝ≥0∞)⁻¹ = p⁻¹) : 2 ≤ n := by
   have hp1 : (1 : ℝ≥0∞) ≤ p := Fact.out
-  have hn0 := ne_zero_of_inv_add_inv_eq_inv (zero_lt_one.trans_le hp1).ne' hexp
-  have h : (n : ℝ≥0∞)⁻¹ < 1 :=
-    calc (n : ℝ≥0∞)⁻¹ < pstar⁻¹ + (n : ℝ≥0∞)⁻¹ := add_comm (n : ℝ≥0∞)⁻¹ pstar⁻¹ ▸
-          ENNReal.lt_add_right (by simpa using hn0) (ENNReal.inv_ne_zero.2 hpstar)
-      _ = p⁻¹ := hexp
-      _ ≤ 1 := ENNReal.inv_le_one.2 hp1
-  rw [ENNReal.inv_lt_one] at h
+  have h := hp1.trans_lt (lt_of_inv_add_inv_eq_inv (zero_lt_one.trans_le hp1).ne' hpstar hexp)
   exact_mod_cast h
 
 variable {p pstar : ENNReal} in
@@ -568,7 +579,8 @@ theorem W1p.memLp_value_of_mem_w1p0Submodule (hpstar : pstar ≠ ∞)
     (hexp : pstar⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = p⁻¹)
     {u : W1p mu Omega p} (hu : u ∈ w1p0Submodule mu Omega p) :
     MemLp (W1p.value u : E → ℝ) pstar (mu.restrict Omega) :=
-  lt_of_le_of_lt (W1p.eLpNorm_value_le_mul_enorm_gradient hpstar hexp hu) (by finiteness)
+  (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le (one_le_of_inv_add_eq_inv hexp)).ne').2 <|
+    lt_of_le_of_lt (W1p.eLpNorm_value_le_mul_enorm_gradient hpstar hexp hu) (by finiteness)
 
 /-- The `p⋆`-integrability of an element of `W^{1,p}_0(Ω)`, packaged for the subtype. -/
 theorem W1p0.memLp_value (hpstar : pstar ≠ ∞)
@@ -614,7 +626,9 @@ def W1p0.toLpL {r : ℝ≥0∞} [Fact (1 ≤ r)] {C : ℝ≥0}
       eLpNorm (W1p.value (u : W1p mu Omega p) : E → ℝ) r (mu.restrict Omega) ≤
         C * ‖(u : W1p mu Omega p)‖ₑ) :
     W1p0 mu Omega p →L[ℝ] Lp ℝ r (mu.restrict Omega) :=
-  (W1p0.toLpₗ fun u => memLp_iff.2 ((h u).trans_lt (by finiteness))).mkContinuous C fun u => by
+  (W1p0.toLpₗ fun u => (memLp_iff_eLpNorm_of_ne_zero
+      (zero_lt_one.trans_le (Fact.out : 1 ≤ r)).ne').2
+        ((h u).trans_lt (by finiteness))).mkContinuous C fun u => by
     rw [W1p0.toLpₗ_apply, Lp.norm_toLp]
     simpa only [ENNReal.toReal_mul, ENNReal.coe_toReal, toReal_eNorm, Submodule.norm_coe] using
       ENNReal.toReal_mono (by finiteness) (h u)
@@ -763,7 +777,8 @@ theorem W1p.memLp_value_of_mem_w1p0Submodule_of_mem_Icc (hpstar : pstar ≠ ∞)
     (hexp : pstar⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = p⁻¹) {q : ℝ≥0∞} (hq : q ∈ Icc p pstar)
     {u : W1p (volume : Measure E) Omega p} (hu : u ∈ w1p0Submodule volume Omega p) :
     MemLp (W1p.value u : E → ℝ) q (volume.restrict Omega) :=
-  lt_of_le_of_lt (W1p.eLpNorm_value_le_max_mul_enorm hpstar hexp hq hu) (by finiteness)
+  (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le ((Fact.out : 1 ≤ p).trans hq.1)).ne').2 <|
+    lt_of_le_of_lt (W1p.eLpNorm_value_le_max_mul_enorm hpstar hexp hq hu) (by finiteness)
 
 /-- **The Sobolev embedding `W^{1,p}_0(Ω) → L^q(Ω)`** for the Lebesgue measure and
 `p ≤ q ≤ p⋆`, where `1 ≤ p` and the Sobolev conjugate `p⋆ < ∞` satisfies `1/p⋆ + 1/n = 1/p`, as a

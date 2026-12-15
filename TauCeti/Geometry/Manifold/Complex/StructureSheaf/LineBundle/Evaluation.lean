@@ -8,10 +8,10 @@ module
 public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.LineBundle.Basic
 public import Mathlib.Topology.Sheaves.Abelian
 public import Mathlib.Algebra.Category.ModuleCat.FilteredColimits
+public import TauCeti.Topology.Sheaves.Skyscraper
 import Mathlib.Topology.Sheaves.LocallySurjective
 import Mathlib.Algebra.Category.ModuleCat.Abelian
 import Mathlib.CategoryTheory.ConcreteCategory.EpiMono
-import TauCeti.Topology.Sheaves.Skyscraper
 
 /-!
 # Evaluation of holomorphic bundle sections
@@ -85,6 +85,15 @@ theorem evaluationToSkyscraper_app_of_mem (U : Opens X) (hp : p ∈ U) :
     StalkSkyscraperPresheafAdjunctionAuxs.toSkyscraperPresheaf_app,
     ← Category.assoc, germ_stalkEval]
   exact dite_eq_left hp
+
+/-- On global sections, skyscraper evaluation followed by the identification of the global
+sections of the skyscraper with the fibre is evaluation at `p`. -/
+theorem evaluationToSkyscraper_app_top_comp_skyscraperSheafGlobalSectionsIso_hom :
+    (evaluationToSkyscraper I F V p).hom.app (op ⊤) ≫
+        (Topology.skyscraperSheafGlobalSectionsIso (X := TopCat.of X) p _).hom =
+      ModuleCat.ofHom (sectionEval I F V ⊤ p (Opens.mem_top p)) := by
+  rw [evaluationToSkyscraper_app_of_mem _ _ _ _ _ (Opens.mem_top p)]
+  simp [Topology.skyscraperSheafGlobalSectionsIso_hom]
 
 /-- The kernel of skyscraper evaluation consists exactly of the sections vanishing at `p`
 when their domain contains `p`. -/

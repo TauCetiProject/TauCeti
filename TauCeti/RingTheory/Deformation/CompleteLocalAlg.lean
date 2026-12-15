@@ -120,7 +120,7 @@ theorem augmentation_surjective (A : CompleteLocalAlg Λ k) :
 
 /-- The kernel of the augmentation of an object of `\hat{C}_Λ` is its maximal ideal. -/
 theorem ker_augmentation (A : CompleteLocalAlg Λ k) :
-    RingHom.ker A.augmentation = maximalIdeal A.obj.left :=
+    RingHom.ker (A.augmentation : A.obj.left →+* k) = maximalIdeal A.obj.left :=
   ker_eq_maximalIdeal _ A.augmentation_surjective
 
 /-- An element of an object of `\hat{C}_Λ` has augmentation zero exactly when it lies in the maximal
@@ -128,7 +128,7 @@ ideal. -/
 @[simp]
 theorem augmentation_eq_zero_iff {A : CompleteLocalAlg Λ k} {a : A.obj.left} :
     A.augmentation a = 0 ↔ a ∈ maximalIdeal A.obj.left := by
-  rw [← RingHom.mem_ker, ker_augmentation]
+  rw [← ker_augmentation, RingHom.mem_ker, RingHom.coe_coe]
 
 /-- An element of an object of `\hat{C}_Λ` is a unit exactly when its augmentation is nonzero. -/
 theorem isUnit_iff_augmentation_ne_zero {A : CompleteLocalAlg Λ k} {a : A.obj.left} :
@@ -467,7 +467,8 @@ section Factorization
 `A`: it is local, and the maximal ideal of the Artinian target is nilpotent. -/
 theorem exists_maximalIdeal_pow_le_ker {B : ArtinLocalAlg Λ k}
     (f : A ⟶ (toCompleteLocalAlg Λ k).obj B) :
-    ∃ n, maximalIdeal A.obj.left ^ (n + 1) ≤ RingHom.ker f.hom.left.hom :=
+    ∃ n, maximalIdeal A.obj.left ^ (n + 1) ≤
+      RingHom.ker (f.hom.left.hom : A.obj.left →+* ((toCompleteLocalAlg Λ k).obj B).obj.left) :=
   have : IsArtinianRing ((toCompleteLocalAlg Λ k).obj B).obj.left := B.property.isArtinianRing
   TauCeti.IsLocalRing.exists_maximalIdeal_pow_le_ker
     (f.hom.left.hom : A.obj.left →+* ((toCompleteLocalAlg Λ k).obj B).obj.left)

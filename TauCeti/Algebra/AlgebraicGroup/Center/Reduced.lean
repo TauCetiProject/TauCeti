@@ -36,6 +36,8 @@ thickening controls the original center.
   radical of the center ideal.
 * `TauCeti.CommHopfAlgCat.quotientReducedCenterIso`: the ambient and iterated quotient models
   agree.
+* `CommHopfAlgCat.reducedCenterDefiningIdeal_eq_centerDefiningIdeal`: a center that is already
+  reduced is its own reduction.
 * `TauCeti.CommHopfAlgCat.smooth_reducedCenterCoordinateHopfAlgebra`: over an algebraically closed
   field, a finite-type reduced center is smooth.
 
@@ -168,6 +170,15 @@ theorem reducedCenterDefiningIdeal_le_of_centerDefiningIdeal_le_of_isReduced_quo
   rw [← HopfIdeal.toIdeal_le_toIdeal, reducedCenterDefiningIdeal_toIdeal]
   exact ((Ideal.isRadical_iff_quotient_reduced I.toIdeal).mpr inferInstance).radical_le_iff.mpr
     (HopfIdeal.toIdeal_le_toIdeal.mpr hcenter)
+
+/-- When the center is already reduced, the reduced center is the whole center. -/
+@[simp]
+theorem _root_.CommHopfAlgCat.reducedCenterDefiningIdeal_eq_centerDefiningIdeal
+    [IsReduced (centerCoordinateHopfAlgebra H)] :
+    reducedCenterDefiningIdeal H = centerDefiningIdeal H :=
+  le_antisymm
+    (reducedCenterDefiningIdeal_le_of_centerDefiningIdeal_le_of_isReduced_quotient H _ le_rfl)
+    (centerDefiningIdeal_le_reducedCenterDefiningIdeal H)
 
 section Smooth
 

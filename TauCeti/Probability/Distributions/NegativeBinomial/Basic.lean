@@ -11,6 +11,7 @@ public import Mathlib.Probability.Distributions.Geometric
 public import TauCeti.Analysis.Analytic.Binomial
 public import TauCeti.Probability.GeneratingFunction
 import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
+import TauCeti.RingTheory.Binomial
 
 /-!
 # The negative-binomial distribution
@@ -273,13 +274,7 @@ theorem negativeBinomialMeasure_real_singleton_natCast {p : ℝ} (hp : 0 < p) (h
       ((n + k - 1).choose k : ℝ) * p ^ n * (1 - p) ^ k := by
   rw [negativeBinomialMeasure_real_singleton n.cast_nonneg hp hp1,
     negativeBinomialWeightReal_eq_coeff n.cast_nonneg, Real.rpow_eq_pow, Real.rpow_natCast]
-  rcases n with _ | n
-  · cases k <;> simp
-  · have hcast : ((n + 1 : ℕ) : ℝ) + k - 1 = ((n + 1 + k - 1 : ℕ) : ℝ) := by
-      rw [Nat.cast_sub (by omega)]
-      push_cast
-      ring
-    rw [Ring.multichoose_eq, hcast, Ring.choose_natCast]
+  rw [TauCeti.Ring.multichoose_natCast, Nat.multichoose_eq]
 
 /-- A valid negative-binomial law puts all its mass at zero exactly at the Dirac boundaries
 `r = 0` and `p = 1`. -/

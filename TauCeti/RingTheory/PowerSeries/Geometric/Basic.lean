@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.Derivative
+public import Mathlib.Algebra.Polynomial.Reverse
 public import Mathlib.RingTheory.PowerSeries.Derivative
 public import Mathlib.RingTheory.PowerSeries.WellKnown
 import TauCeti.Algebra.BigOperators.Finset.Range
+import TauCeti.Algebra.Polynomial.Derivative
 
 /-!
 # The geometric series in `a X`
@@ -25,10 +27,19 @@ Its square `(∑ Xⁿ) ^ 2 = ∑ (n + 1) Xⁿ` inverts `(1 - X) ^ 2`. Dividing a
 Lefschetz zeta function `det (1 - t P) / (1 - t) ^ 2` of an orientation-preserving map of a closed
 connected oriented surface acting by `P` on its first cohomology.
 
+Below the degree of `p` the coefficients are no longer affine in `n`, but when `p` is
+self-reciprocal of degree `N`, `X ^ N p (1 / X) = p (X)`, the coefficients in the degrees `a` and
+`b` with `a + b + 2 = N` differ by the same affine function: `c_a - c_b = (a + 1) p (1) - p' (1)`.
+For the Lefschetz zeta function of a surface map of degree one, whose numerator
+`det (1 - t P)` is self-reciprocal of degree `2 g`, this relates the coefficients in the degrees
+`a` and `2 g - 2 - a`.
+
 ## Main results
 
 * `TauCeti.powerSeries_mk_pow_mul_one_sub_C_mul_X_eq_one`:
   `(∑ aⁿ Xⁿ) * (1 - a X) = 1`.
+* `TauCeti.powerSeries_eq_mk_pow_mul_mk_pow_of_mul_eq_one`: an inverse of `(1 - a X) * (1 - b X)`
+  is `(∑ aⁿ Xⁿ) * (∑ bⁿ Xⁿ)`.
 * `TauCeti.powerSeries_X_mul_derivative_mk_pow`: the logarithmic derivative of the geometric
   series, `X g' = g · a X g` for `g = ∑ aⁿ Xⁿ`.
 * `TauCeti.powerSeries_one_sub_C_mul_X_mul_mk_sum_smul_pow`,
@@ -37,8 +48,13 @@ connected oriented surface acting by `P` on its first cohomology.
   `∑ k ∈ range (m + 1), c k • a ^ (m - k)` by `1 - a X`, on either side, gives `∑ c k Xᵏ`.
   This series is the product of `∑ c k Xᵏ` with the geometric series `∑ aⁿ Xⁿ`.
 * `PowerSeries.mk_one_sq`: `(∑ Xⁿ) ^ 2 = ∑ (n + 1) Xⁿ`.
+* `Polynomial.coeff_coe_mul_mk_one_sq_eq_sum_range`: the `a`-th coefficient of `p / (1 - X) ^ 2`
+  is `∑ pᵢ (a + 1 - i)₊`.
 * `Polynomial.coeff_coe_mul_mk_one_sq`: the `a`-th coefficient of `p / (1 - X) ^ 2` is
   `(a + 1) p (1) - p' (1)` once `p` has degree at most `a + 1`.
+* `Polynomial.coeff_coe_mul_mk_one_sq_sub_coeff_coe_mul_mk_one_sq_of_reflect_eq`: for `p`
+  self-reciprocal of degree `a + b + 2`, the coefficients of `p / (1 - X) ^ 2` in the degrees `a`
+  and `b` differ by `(a + 1) p (1) - p' (1)`.
 -/
 
 public section
@@ -55,6 +71,19 @@ theorem powerSeries_mk_pow_mul_one_sub_C_mul_X_eq_one {R : Type*} [Ring R] (a : 
   cases n with
   | zero => simp
   | succ n => simp [pow_succ]
+
+/-- **Inverting a product of two linear factors.** A power series `f` with
+`f * ((1 - a X) * (1 - b X)) = 1` is the product `(∑ aⁿ Xⁿ) * (∑ bⁿ Xⁿ)` of the two geometric
+series; its `n`-th coefficient is therefore `∑_{i + j = n} aⁱ bʲ`. -/
+theorem powerSeries_eq_mk_pow_mul_mk_pow_of_mul_eq_one {R : Type*} [CommRing R]
+    {f : PowerSeries R} {a b : R}
+    (h : f * ((1 - PowerSeries.C a * PowerSeries.X) * (1 - PowerSeries.C b * PowerSeries.X)) = 1) :
+    f = PowerSeries.mk (fun n => a ^ n) * PowerSeries.mk (fun n => b ^ n) := by
+  have hab : PowerSeries.mk (fun n => a ^ n) * PowerSeries.mk (fun n => b ^ n) *
+      ((1 - PowerSeries.C a * PowerSeries.X) * (1 - PowerSeries.C b * PowerSeries.X)) = 1 := by
+    rw [mul_mul_mul_comm, powerSeries_mk_pow_mul_one_sub_C_mul_X_eq_one,
+      powerSeries_mk_pow_mul_one_sub_C_mul_X_eq_one, one_mul]
+  exact left_inv_eq_right_inv h ((mul_comm _ _).trans hab)
 
 /-- **The logarithmic derivative of the geometric series** `g = ∑ aⁿ Xⁿ = (1 - a X)⁻¹`:
 `X g' = g · a X g`, that is `X g' / g = a X / (1 - a X)`. -/
@@ -115,21 +144,69 @@ theorem _root_.PowerSeries.mk_one_sq (R : Type*) [CommRing R] :
   simp [add_comm]
 
 open Polynomial in
+/-- The `a`-th coefficient of `p / (1 - X) ^ 2 = p * (∑ Xⁿ) ^ 2` is `∑ pᵢ (a + 1 - i)₊`, the sum
+taken over the degrees `i < n` for any `n > a`. -/
+theorem _root_.Polynomial.coeff_coe_mul_mk_one_sq_eq_sum_range {R : Type*} [CommRing R] (p : R[X])
+    {a n : ℕ} (ha : a < n) :
+    PowerSeries.coeff a ((p : PowerSeries R) * PowerSeries.mk 1 ^ 2) =
+      ∑ i ∈ Finset.range n, p.coeff i * ((a + 1 - i : ℕ) : R) := by
+  rw [PowerSeries.mk_one_sq, PowerSeries.coeff_mul,
+    Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
+  -- The weight `(a + 1 - i)₊` vanishes in the degrees `a < i < n`.
+  rw [← Finset.sum_subset (Finset.range_subset_range.2 ha) fun i _ hi ↦ by
+    rw [Finset.mem_range, not_lt] at hi
+    simp [Nat.sub_eq_zero_of_le hi]]
+  refine Finset.sum_congr rfl fun i hi ↦ ?_
+  simp [Nat.succ_sub (Nat.lt_succ_iff.1 (Finset.mem_range.1 hi))]
+
+open Polynomial in
 /-- The `a`-th coefficient of `p / (1 - X) ^ 2 = p * (∑ Xⁿ) ^ 2` is `(a + 1) p (1) - p' (1)`
 whenever the polynomial `p` has degree at most `a + 1`. -/
 theorem _root_.Polynomial.coeff_coe_mul_mk_one_sq {R : Type*} [CommRing R] (p : R[X]) {a : ℕ}
     (hp : p.natDegree ≤ a + 1) :
     PowerSeries.coeff a ((p : PowerSeries R) * PowerSeries.mk 1 ^ 2) =
       (a + 1) * p.eval 1 - p.derivative.eval 1 := by
-  have hlt : p.natDegree < a + 2 := by omega
-  have h (i : ℕ) (hi : i ∈ Finset.range (a + 1)) :
-      p.coeff i * ((a - i : ℕ) + 1) = (a + 1) * p.coeff i - p.coeff i * i := by
-    rw [Nat.cast_sub (Finset.mem_range_succ_iff.1 hi)]
-    ring
-  rw [derivative_eval, sum_over_range' _ (fun _ ↦ by simp) _ hlt, eval_eq_sum_range' hlt]
-  simp [PowerSeries.mk_one_sq, PowerSeries.coeff_mul,
-    Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk, Finset.sum_range_succ _ (a + 1),
-    Finset.sum_congr rfl h, Finset.sum_sub_distrib, ← Finset.mul_sum]
+  rw [p.coeff_coe_mul_mk_one_sq_eq_sum_range (n := a + 2) (by omega), mul_comm (_ + 1),
+    ← sum_range_coeff_mul_sub_natCast (by omega : p.natDegree < a + 2)]
+  refine Finset.sum_congr rfl fun i hi ↦ ?_
+  rw [Nat.cast_sub (Nat.lt_succ_iff.1 (Finset.mem_range.1 hi))]
+  push_cast
   ring
+
+open Polynomial in
+/-- **Reflected coefficients of `p / (1 - X) ^ 2`.** If the polynomial `p` is self-reciprocal of
+degree `a + b + 2`, that is `X ^ (a + b + 2) p (1 / X) = p (X)`, then the coefficients of
+`p / (1 - X) ^ 2 = p * (∑ Xⁿ) ^ 2` in the degrees `a` and `b` differ by
+`(a + 1) p (1) - p' (1)`. -/
+theorem _root_.Polynomial.coeff_coe_mul_mk_one_sq_sub_coeff_coe_mul_mk_one_sq_of_reflect_eq
+    {R : Type*} [CommRing R] {p : R[X]} {a b : ℕ} (hp : p.natDegree ≤ a + b + 2)
+    (h : p.reflect (a + b + 2) = p) :
+    PowerSeries.coeff a ((p : PowerSeries R) * PowerSeries.mk 1 ^ 2) -
+        PowerSeries.coeff b ((p : PowerSeries R) * PowerSeries.mk 1 ^ 2) =
+      (a + 1) * p.eval 1 - p.derivative.eval 1 := by
+  set N := a + b + 2
+  -- Write both coefficients as sums over the degrees `i ≤ N`, and reflect the second one by
+  -- `i ↦ N - i`, which keeps the coefficients of `p`. The weights become `(a + 1 - i)₊` and
+  -- `(i - (a + 1))₊`, whose difference is `a + 1 - i`.
+  rw [p.coeff_coe_mul_mk_one_sq_eq_sum_range (n := N + 1) (by omega),
+    p.coeff_coe_mul_mk_one_sq_eq_sum_range (n := N + 1) (by omega),
+    ← Finset.sum_range_reflect (fun i ↦ p.coeff i * ((b + 1 - i : ℕ) : R)) (N + 1),
+    ← Finset.sum_sub_distrib, mul_comm (_ + 1),
+    ← sum_range_coeff_mul_sub_natCast (Nat.lt_succ_of_le hp)]
+  refine Finset.sum_congr rfl fun i hi ↦ ?_
+  have hi : i ≤ N := Nat.lt_succ_iff.1 (Finset.mem_range.1 hi)
+  have hc : p.coeff (N + 1 - 1 - i) = p.coeff i := by
+    conv_rhs => rw [← h]
+    rw [coeff_reflect, revAt_le hi, Nat.add_sub_cancel]
+  rw [hc, ← mul_sub]
+  congr 1
+  rcases le_total i (a + 1) with hia | hia
+  · rw [Nat.cast_sub hia, Nat.sub_eq_zero_of_le (by omega)]
+    push_cast
+    ring
+  · rw [Nat.sub_eq_zero_of_le hia, show b + 1 - (N + 1 - 1 - i) = i - (a + 1) by omega,
+      Nat.cast_sub hia]
+    push_cast
+    ring
 
 end TauCeti
