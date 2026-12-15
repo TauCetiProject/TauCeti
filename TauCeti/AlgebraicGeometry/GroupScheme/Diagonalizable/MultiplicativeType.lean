@@ -40,6 +40,11 @@ fppf cover to `S` by `CategoryTheory.MorphismProperty.of_pullback_snd_of_fppfCov
 group scheme, a group of multiplicative type is also surjective over the base
 (`TauCeti.GroupScheme.surjective_hom_of_monObj`), hence faithfully flat.
 
+More precisely, a group of multiplicative type is smooth exactly when, on a cover splitting it as
+`G_{Uᵢ} ≅ D_{Uᵢ}(Mᵢ)`, the order of the torsion of each `Mᵢ` is invertible on `Uᵢ`; this does not
+depend on the splitting cover. Smoothness is fppf-local on the base, so this reduces to the
+smoothness criterion `TauCeti.GroupScheme.smooth_diagonalizable_iff` for `D_{Uᵢ}(Mᵢ)`.
+
 ## Main declarations
 
 * `TauCeti.GroupScheme.IsDiagonalizable`, `TauCeti.GroupScheme.IsSplitTorus`,
@@ -54,6 +59,9 @@ group scheme, a group of multiplicative type is also surjective over the base
   `IsMultiplicativeType.locallyOfFinitePresentation`: the structure morphism of a group of
   multiplicative type is affine, flat and locally of finite presentation.
 * `TauCeti.GroupScheme.IsTorus.smooth`: a torus is smooth over the base.
+* `TauCeti.GroupScheme.smooth_iff_forall_isInvertibleOn_of_cover`: a group split by an fppf cover
+  as `G_{Uᵢ} ≅ D_{Uᵢ}(Mᵢ)` is smooth exactly when the order of the torsion of each `Mᵢ` is
+  invertible on `Uᵢ`.
 * `TauCeti.GroupScheme.IsDiagonalizable.isCommMonObj`: a diagonalizable group is commutative.
 
 ## References
@@ -373,5 +381,28 @@ theorem IsTorus.smooth (hG : IsTorus G) : Smooth G.X.hom :=
     @Smooth.{u}
   hom_mem_of_exists_cover (P := @Smooth) (R := IsSplitTorus) IsSplitTorus.smooth
     (isTorus_iff.mp hG)
+
+/-- **Smoothness of a group of multiplicative type** (SGA 3, Exp. IX, 2.1 e)). Let `G` be split by
+an fppf cover `{Uᵢ ⟶ S}`, as `G_{Uᵢ} ≅ D_{Uᵢ}(Mᵢ)`. Then `G` is smooth over `S` exactly when, for
+every `i`, the order of the torsion subgroup of `Mᵢ` is invertible on `Uᵢ`. So the condition on
+one splitting cover implies it on every other. For instance `μ_p = D(ℤ/p)` over `𝔽_p` is not
+smooth, while every `D_S(ℤⁿ)` is. -/
+theorem smooth_iff_forall_isInvertibleOn_of_cover (𝒰 : Scheme.Cover.{u} Scheme.fppfPrecoverage S)
+    (M : 𝒰.I₀ → Type u) [∀ i, AddCommGroup (M i)] [∀ i, AddGroup.FG (M i)]
+    (e : ∀ i, (Over.pullback (𝒰.f i)).mapGrp.obj G ≅ diagonalizable (𝒰.X i) (M i)) :
+    Smooth G.X.hom ↔ ∀ i, (𝒰.X i).IsInvertibleOn (Nat.card (AddCommGroup.torsion (M i))) := by
+  have : IsZariskiLocalAtTarget @Smooth.{u} :=
+    HasRingHomProperty.instIsZariskiLocalAtTarget @Smooth
+  have : MorphismProperty.RespectsIso @Smooth.{u} := this.toRespects
+  have := MorphismProperty.descendsAlong_surjective_inf_flat_inf_locallyOfFinitePresentation
+    @Smooth.{u}
+  -- The base change of `G` to `Uᵢ`, which is `D_{Uᵢ}(Mᵢ)`, has structure morphism
+  -- `pullback.snd G.X.hom (𝒰.f i)` by the definition of `Over.pullback` (`Over.pullback_obj_hom`).
+  have key (i : 𝒰.I₀) : Smooth (pullback.snd G.X.hom (𝒰.f i)) ↔
+      (𝒰.X i).IsInvertibleOn (Nat.card (AddCommGroup.torsion (M i))) :=
+    (MorphismProperty.over_iso_iff @Smooth ((Grp.forget _).mapIso (e i))).trans
+      (smooth_diagonalizable_iff (M i))
+  simp_rw [← key]
+  exact ⟨fun _ _ ↦ inferInstance, MorphismProperty.of_pullback_snd_of_fppfCover G.X.hom 𝒰⟩
 
 end TauCeti.GroupScheme

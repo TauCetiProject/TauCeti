@@ -45,10 +45,6 @@ variables with diverging variance are the basic example.
 
 * `MeasureTheory.MemLp.norm_charFun_sub_one_sub_le`: the truncation estimate
   `‖φ_X t - (1 - t² E[X²] / 2)‖ ≤ |t|³ ε E[X²] / 6 + t² E[X²; ε ≤ |X|]` for a centred `X ∈ L²`.
-* `MeasureTheory.norm_charFun_le_one_sub_of_abs_le`: for a centred `X` bounded by `K` and
-  `|t| K ≤ 1`, `‖φ_X t‖ ≤ 1 - t² E[X²] / 6`.
-* `MeasureTheory.norm_charFun_le_exp_neg_sq_mul_variance_div_six`: for `X` within `K` of its
-  mean and `|t| K ≤ 1`, `‖φ_X t‖ ≤ exp (-(t² Var X / 6))`.
 * `TauCeti.Probability.norm_prod_charFun_sub_exp_le`: the product of the characteristic
   functions of one row with variance sum `V` is close to `exp (-t² V / 2)`, with an explicit error.
 * `ProbabilityTheory.HasLaw.tendstoInDistribution_sum_of_lindeberg`: the Lindeberg–Feller theorem
@@ -159,81 +155,6 @@ theorem MemLp.norm_charFun_sub_one_sub_le (hX : MemLp X 2 P) (h0 : P[X] = 0) (t 
     rw [abs_mul, mul_pow]
     have ht3 : 0 ≤ |t| ^ 3 := by positivity
     nlinarith [mul_le_mul_of_nonneg_left hX3 ht3]
-
-/-- A centred real random variable bounded by `K` has a characteristic function with
-`‖φ_X t‖ ≤ 1 - t² E[X²] / 6` on `|t| K ≤ 1`. -/
-theorem norm_charFun_le_one_sub_of_abs_le (hX : AEMeasurable X P) (h0 : P[X] = 0) {K t : ℝ}
-    (hK : ∀ᵐ ω ∂P, |X ω| ≤ K) (ht : |t| * K ≤ 1) :
-    ‖charFun (P.map X) t‖ ≤ 1 - t ^ 2 * (∫ ω, X ω ^ 2 ∂P) / 6 := by
-  have hL2 : MemLp X 2 P :=
-    MemLp.of_bound hX.aestronglyMeasurable K (by simpa only [Real.norm_eq_abs] using hK)
-  have hK0 : 0 ≤ K := by
-    obtain ⟨ω, hω⟩ := hK.exists
-    exact (abs_nonneg _).trans hω
-  -- The truncated second moment above `2 K` vanishes.
-  have hind : ∫ ω, ({ω | 2 * K ≤ |X ω|}.indicator fun ω ↦ X ω ^ 2) ω ∂P = 0 := by
-    refine integral_eq_zero_of_ae ?_
-    filter_upwards [hK] with ω hω
-    by_cases h : 2 * K ≤ |X ω|
-    · have : X ω = 0 := abs_nonpos_iff.1 (by linarith)
-      simp [this]
-    · simp [h]
-  set σ := ∫ ω, X ω ^ 2 ∂P
-  have hσK : σ ≤ K ^ 2 := by
-    have : ∫ ω, X ω ^ 2 ∂P ≤ ∫ _ω, K ^ 2 ∂P := by
-      refine integral_mono_ae hL2.integrable_sq (integrable_const _) ?_
-      filter_upwards [hK] with ω hω
-      rw [← sq_abs]
-      exact pow_le_pow_left₀ (abs_nonneg _) hω 2
-    simpa using this
-  have htσ : t ^ 2 * σ ≤ 1 := by
-    calc t ^ 2 * σ ≤ t ^ 2 * K ^ 2 := by gcongr
-      _ = (|t| * K) ^ 2 := by rw [mul_pow, sq_abs]
-      _ ≤ 1 := (sq_le_one_iff₀ (by positivity)).2 ht
-  have hE := hL2.norm_charFun_sub_one_sub_le h0 t (ε := 2 * K) (by positivity)
-  rw [hind, mul_zero, add_zero] at hE
-  have hnorm : ‖(1 - (t : ℂ) ^ 2 * (σ : ℂ) / 2)‖ = 1 - t ^ 2 * σ / 2 := by
-    rw [show (1 - (t : ℂ) ^ 2 * (σ : ℂ) / 2) = ((1 - t ^ 2 * σ / 2 : ℝ) : ℂ) by push_cast; ring]
-    exact Complex.norm_of_nonneg (by linarith)
-  -- The cubic error term is at most a third of the quadratic term.
-  have hcube : |t| ^ 3 * (2 * K) / 6 * σ ≤ t ^ 2 * σ / 3 := by
-    have : |t| ^ 3 * (2 * K) / 6 * σ = (|t| * K) * (t ^ 2 * σ) / 3 := by
-      rw [show |t| ^ 3 = |t| * t ^ 2 by rw [← sq_abs t]; ring]
-      ring
-    rw [this]
-    have : 0 ≤ t ^ 2 * σ := by positivity
-    nlinarith
-  calc ‖charFun (P.map X) t‖
-      ≤ ‖(1 - (t : ℂ) ^ 2 * (σ : ℂ) / 2)‖ + ‖charFun (P.map X) t - (1 - t ^ 2 * σ / 2)‖ :=
-        norm_le_norm_add_norm_sub' _ _
-    _ ≤ 1 - t ^ 2 * σ / 6 := by rw [hnorm]; linarith
-
-/-- A real random variable within `K` of its mean has a characteristic function bounded by a
-Gaussian factor on `|t| K ≤ 1`: `‖φ_X t‖ ≤ exp (-(t² Var X / 6))`. -/
-theorem norm_charFun_le_exp_neg_sq_mul_variance_div_six (hX : AEMeasurable X P) {K t : ℝ}
-    (hK : ∀ᵐ ω ∂P, |X ω - P[X]| ≤ K) (ht : |t| * K ≤ 1) :
-    ‖charFun (P.map X) t‖ ≤ Real.exp (-(t ^ 2 * variance X P / 6)) := by
-  set m := P[X]
-  set Z : Ω → ℝ := fun ω ↦ X ω - m
-  have hZm : AEMeasurable Z P := hX.sub_const m
-  have hXint : Integrable X P := by
-    have hZ : Integrable Z P :=
-      Integrable.of_bound hZm.aestronglyMeasurable K (by simpa only [Real.norm_eq_abs] using hK)
-    refine (hZ.add (integrable_const m)).congr (ae_of_all _ fun ω ↦ ?_)
-    simp [Z]
-  have h0 : P[Z] = 0 := by
-    simp [Z, integral_sub hXint (integrable_const m), m]
-  -- `X` and its centred version `Z` have characteristic functions of the same modulus.
-  have hφ : ‖charFun (P.map X) t‖ = ‖charFun (P.map Z) t‖ := by
-    have hmap : P.map X = (P.map Z).map (· + m) := by
-      rw [AEMeasurable.map_map_of_aemeasurable (by fun_prop) hZm]
-      congr 1
-      ext ω
-      simp [Z]
-    rw [hmap, charFun_map_add_const, norm_mul, Complex.norm_exp_ofReal_mul_I, mul_one]
-  rw [hφ, variance_eq_integral hX]
-  refine (norm_charFun_le_one_sub_of_abs_le hZm h0 hK ht).trans ?_
-  linarith [Real.add_one_le_exp (-(t ^ 2 * (∫ ω, Z ω ^ 2 ∂P) / 6))]
 
 end MeasureTheory
 

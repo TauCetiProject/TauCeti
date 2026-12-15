@@ -19,6 +19,8 @@ of the Riemannian Jacobian. Its Dirichlet energy density is half the squared Fro
 norm of its manifold derivative. In dimension two area is at most energy. Area only depends on
 the germs of the map at almost every point of the carrier, vanishes for constant maps, and is
 invariant under linear changes of parameters.
+The estimate `parametricAreaOn_le_mul_volume_of_directional_bound` bounds area in domain
+dimension `n + 1` by a directional bound times a uniform bound to the power `n` times volume.
 
 ## References
 
@@ -173,45 +175,50 @@ theorem parametricAreaOn_congr_ae {f g : F → M} {s : Set F}
     riemannianJacobian_eq_zero_of_mfderiv_eq_zero _ mfderiv_const
   simp [parametricAreaOn, hJ]
 
-/-- Parametric area is invariant under linear changes of parameters: precomposing with a
-continuous linear automorphism `A` of the source and pulling the carrier back along `A` gives the
-same area. -/
-theorem parametricAreaOn_comp_continuousLinearEquiv (A : F ≃L[ℝ] F) (f : F → M) (s : Set F) :
+/-- Parametric area is invariant under a continuous linear equivalence of parameter spaces
+when the carrier is pulled back along the equivalence. -/
+theorem parametricAreaOn_comp_continuousLinearEquiv {G : Type*}
+    [NormedAddCommGroup G] [InnerProductSpace ℝ G] [FiniteDimensional ℝ G]
+    [MeasurableSpace G] [BorelSpace G] (A : G ≃L[ℝ] F) (f : F → M) (s : Set F) :
     parametricAreaOn I (f ∘ A) (A ⁻¹' s) = parametricAreaOn I f s := by
-  let b := (stdOrthonormalBasis ℝ F).toBasis
+  classical
+  let e := (stdOrthonormalBasis ℝ F).reindex (finCongr A.toLinearEquiv.finrank_eq.symm)
+  let b := e.toBasis
+  let d := (stdOrthonormalBasis ℝ G).toBasis
   let c := b.map A.symm.toLinearEquiv
   have hcb : c.map A.toLinearEquiv = b := by
     ext i
     simp [c, Module.Basis.map_apply]
-  have hJ (x : F) :
+  have hJ (x : G) :
       riemannianJacobian (I := I) c (f ∘ A) x = riemannianJacobian (I := I) b f (A x) := by
     by_cases hf : MDifferentiableAt 𝓘(ℝ, F) I f (A x)
     · rw [riemannianJacobian_comp_continuousLinearEquiv A c hf, hcb]
     · -- Both differentials vanish, since `f = (f ∘ A) ∘ A.symm` is not differentiable at `A x`.
-      have hfA : ¬MDifferentiableAt 𝓘(ℝ, F) I (f ∘ A) x := fun h ↦ hf <| by
-        have h' : MDifferentiableAt 𝓘(ℝ, F) I (f ∘ A) (A.symm (A x)) := by
+      have hfA : ¬MDifferentiableAt 𝓘(ℝ, G) I (f ∘ A) x := fun h ↦ hf <| by
+        have h' : MDifferentiableAt 𝓘(ℝ, G) I (f ∘ A) (A.symm (A x)) := by
           rwa [A.symm_apply_apply]
         simpa [Function.comp_def] using h'.comp (A x) A.symm.differentiableAt.mdifferentiableAt
-      rcases isEmpty_or_nonempty (Fin (Module.finrank ℝ F)) with hF | hF
+      rcases isEmpty_or_nonempty (Fin (Module.finrank ℝ G)) with hF | hF
       · simp [riemannianJacobian_eq_sqrt_det_gram]
       · rw [riemannianJacobian_eq_zero_of_not_mdifferentiableAt c hfA,
           riemannianJacobian_eq_zero_of_not_mdifferentiableAt b hf]
   have hpres : MeasurePreserving A c.addHaar b.addHaar :=
     ⟨A.continuous.measurable, by rw [Module.Basis.map_addHaar, hcb]⟩
-  have hvol : (volume : Measure F) = b.addHaar := (stdOrthonormalBasis ℝ F).addHaar_eq_volume.symm
+  have hvol : (volume : Measure G) = d.addHaar := (stdOrthonormalBasis ℝ G).addHaar_eq_volume.symm
   calc parametricAreaOn I (f ∘ A) (A ⁻¹' s)
-      = ∫⁻ x in A ⁻¹' s, ENNReal.ofReal (riemannianJacobian (I := I) b (f ∘ A) x) * 1
-          ∂b.addHaar := by
-        simp only [parametricAreaOn, mul_one, ← hvol, b]
+      = ∫⁻ x in A ⁻¹' s, ENNReal.ofReal (riemannianJacobian (I := I) d (f ∘ A) x) * 1
+          ∂d.addHaar := by
+        simp only [parametricAreaOn, mul_one, ← hvol, d]
     _ = ∫⁻ x in A ⁻¹' s, ENNReal.ofReal (riemannianJacobian (I := I) c (f ∘ A) x) * 1
           ∂c.addHaar :=
-        setLIntegral_riemannianJacobian_changeBasis b c _ _ _
+        setLIntegral_riemannianJacobian_changeBasis d c _ _ _
     _ = ∫⁻ y in s, ENNReal.ofReal (riemannianJacobian (I := I) b f y) ∂b.addHaar := by
         simp only [mul_one, hJ]
         exact hpres.setLIntegral_comp_preimage_emb A.toHomeomorph.measurableEmbedding
           (fun y ↦ ENNReal.ofReal (riemannianJacobian (I := I) b f y)) s
     _ = parametricAreaOn I f s := by
-        simp only [parametricAreaOn, ← hvol, b]
+        rw [parametricAreaOn_eq_lintegral e f s, e.addHaar_eq_volume]
+        simp only [b, riemannianJacobian_eq_normDet]
 
 /-- Parametric area is invariant under dilation of the parameters: precomposing with `x ↦ c • x`
 for `c ≠ 0` and pulling the carrier back along it gives the same area. -/
@@ -223,7 +230,7 @@ theorem parametricAreaOn_comp_smul {c : ℝ} (hc : c ≠ 0) (f : F → M) (s : S
 area by the directional bound times the full bound to the power of the remaining
 dimension, multiplied by the volume of the parameter set. -/
 theorem parametricAreaOn_le_mul_volume_of_directional_bound
-    {n : ℕ} (hdim : Module.finrank ℝ F = n + 1) (f : F → M) {s : Set F} (hs : MeasurableSet s)
+    {n : ℕ} (hdim : Module.finrank ℝ F = n + 1) (f : F → M) {s : Set F}
     {A B : ℝ≥0} (hf : ∀ x ∈ s, ∃ v : F, ‖v‖ = 1 ∧
       ‖mfderiv 𝓘(ℝ, F) I f x v‖ ≤ (A : ℝ) ∧
       ∀ w : F, ‖w‖ = 1 → ‖mfderiv 𝓘(ℝ, F) I f x w‖ ≤ (B : ℝ)) :
@@ -232,7 +239,7 @@ theorem parametricAreaOn_le_mul_volume_of_directional_bound
   simp only [parametricAreaOn_eq_lintegral b, riemannianJacobian_eq_normDet]
   calc
     _ ≤ ∫⁻ _ in s, (A : ℝ≥0∞) * (B : ℝ≥0∞) ^ n := by
-      refine setLIntegral_mono' hs fun x hx ↦ ?_
+      refine setLIntegral_mono measurable_const fun x hx ↦ ?_
       obtain ⟨v, hv, hA, hB⟩ := hf x hx
       let D : F →ₗ[ℝ] TangentSpace I (f x) := (mfderiv 𝓘(ℝ, F) I f x).toLinearMap
       have hD : D.normDet ≤ (A : ℝ) * (B : ℝ) ^ n :=

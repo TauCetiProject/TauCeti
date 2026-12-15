@@ -187,6 +187,11 @@ namespace AdicCompletion
 
 open Submodule
 
+/-- The canonical map from a ring to its adic completion sends one to one. -/
+@[simp]
+theorem of_one : of I R 1 = 1 :=
+  (rfl)
+
 /-- The kernel of the map from a module to its `I`-adic completion is `⋂ₙ Iⁿ M`. -/
 @[simp]
 theorem ker_of (M : Type*) [AddCommGroup M] [Module R M] :

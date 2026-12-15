@@ -457,7 +457,7 @@ variable (R : Type w) [Ring R] (X : Type u) [TopologicalSpace X] (M : Type v) [A
 /-- A locally constant function `ψ : X → M` as an Alexander–Spanier `0`-cochain. -/
 def locallyConstantToCochains : LocallyConstant X M →ₗ[R] (cochainComplex R X M).X 0 :=
   cochainClass R X M 0 ∘ₗ LinearMap.funLeft R M (fun y : Fin 1 → X ↦ y 0) ∘ₗ
-    LocallyConstant.coeFnₗ R
+    FunLike.coeLinearMap R (LocallyConstant X M)
 
 variable {R X M}
 

@@ -15,7 +15,7 @@ import TauCeti.Analysis.SpecialFunctions.Integrals.ExponentialSqrt
 import TauCeti.Analysis.SpecialFunctions.Log.Deriv
 import TauCeti.NumberTheory.Chebyshev.DeLaValleePoussin
 import TauCeti.NumberTheory.LSeries.Deriv
-import TauCeti.NumberTheory.LSeries.CompensatedSummatoryMellin
+import TauCeti.NumberTheory.LSeries.Summatory.CompensatedMellin
 import TauCeti.NumberTheory.LSeries.RiemannZeta.LogDeriv.Taylor
 import TauCeti.NumberTheory.LSeries.Twist
 

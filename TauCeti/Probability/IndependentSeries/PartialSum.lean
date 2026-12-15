@@ -29,8 +29,8 @@ about these partial sums.
   `TauCeti.Probability.partialSum_sub`: partial sums are additive in the sequence.
 * `TauCeti.Probability.partialSum_sub_partialSum`: the increment between two partial sums as a
   sum over `Finset.Ico`.
-* `TauCeti.Probability.exists_tendsto_partialSum_iff_of_eventually_eq`: changing finitely many
-  terms does not affect the convergence of the partial sums.
+* `TauCeti.Probability.exists_tendsto_partialSum_congr`: changing finitely many terms on a path
+  preserves convergence of the partial sums on that path.
 * `TauCeti.Probability.partialSum_reflect`: a partial sum of the reversed sequence is an increment
   between two partial sums.
 * `TauCeti.Probability.forall_partialSum_pos_of_forall_ne_zero`: integer partial sums with steps
@@ -44,7 +44,7 @@ about these partial sums.
 
 public section
 
-open Finset MeasureTheory Filter Topology
+open Finset MeasureTheory
 
 namespace TauCeti.Probability
 
@@ -101,24 +101,27 @@ theorem partialSum_sub_partialSum (X : ℕ → Ω → β) {k n : ℕ} (hkn : k �
     partialSum X n ω - partialSum X k ω = ∑ i ∈ Ico k n, X i ω :=
   (sum_Ico_eq_sub (X · ω) hkn).symm
 
-/-- Changing finitely many terms does not affect whether a series converges: if `X i ω = Y i ω`
-for all large `i`, the partial sums of `X` converge at `ω` if and only if those of `Y` do. -/
-theorem exists_tendsto_partialSum_iff_of_eventually_eq [TopologicalSpace β]
-    [ContinuousAdd β] {X Y : ℕ → Ω → β} {ω : Ω} (h : ∀ᶠ i in atTop, X i ω = Y i ω) :
+open Filter Topology in
+/-- Changing finitely many terms along one path preserves convergence of its partial sums.
+The exceptional indices may depend on the path. -/
+theorem exists_tendsto_partialSum_congr [TopologicalSpace β] [SeparatelyContinuousAdd β]
+    {X Y : ℕ → Ω → β} {ω : Ω} (h : ∀ᶠ i in atTop, X i ω = Y i ω) :
     (∃ l, Tendsto (fun n ↦ partialSum X n ω) atTop (𝓝 l)) ↔
       ∃ l, Tendsto (fun n ↦ partialSum Y n ω) atTop (𝓝 l) := by
-  suffices key : ∀ {X Y : ℕ → Ω → β}, (∀ᶠ i in atTop, X i ω = Y i ω) →
-      (∃ l, Tendsto (fun n ↦ partialSum X n ω) atTop (𝓝 l)) →
-        ∃ l, Tendsto (fun n ↦ partialSum Y n ω) atTop (𝓝 l) from
-    ⟨key h, key (h.mono fun _ hi ↦ hi.symm)⟩
-  rintro X Y h ⟨l, hl⟩
-  obtain ⟨N, hN⟩ := eventually_atTop.1 h
-  refine ⟨l + -(partialSum X N ω - partialSum Y N ω), (hl.add_const _).congr' ?_⟩
-  filter_upwards [eventually_ge_atTop N] with n hn
-  have hXY : partialSum X n ω - partialSum X N ω = partialSum Y n ω - partialSum Y N ω := by
-    rw [partialSum_sub_partialSum X hn, partialSum_sub_partialSum Y hn]
-    exact sum_congr rfl fun i hi ↦ hN i (mem_Ico.1 hi).1
-  rw [← sub_eq_add_neg, ← sub_add, hXY, sub_add_cancel]
+  have hd : EventuallyConst (fun n ↦ partialSum Y n ω - partialSum X n ω) atTop := by
+    apply eventuallyConst_atTop_nat.mpr
+    obtain ⟨N, hN⟩ := eventually_atTop.mp h
+    exact ⟨N, fun n hn ↦ by simp only [partialSum_succ, hN n hn, add_sub_add_right_eq_sub]⟩
+  obtain ⟨d, hd⟩ := hd.eventuallyEq_const
+  constructor
+  · rintro ⟨l, hl⟩
+    refine ⟨l + d, (hl.add_const d).congr' ?_⟩
+    filter_upwards [hd] with n hn
+    rw [← hn, add_sub_cancel]
+  · rintro ⟨l, hl⟩
+    refine ⟨l + -d, (hl.add_const (-d)).congr' ?_⟩
+    filter_upwards [hd] with n hn
+    rw [← hn, ← sub_eq_add_neg, sub_sub_cancel]
 
 /-- For `s ≤ n`, the partial sum of the first `s` terms of the reversed sequence
 `X (n - 1), X (n - 2), ...` is the increment `partialSum X n ω - partialSum X (n - s) ω`. -/

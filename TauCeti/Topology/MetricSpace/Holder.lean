@@ -23,8 +23,9 @@ A Hölder bound stated with `dist` is equivalent to `HolderOnWith`, which Mathli
 is Hölder, which turns Hölder bounds on the pieces of a cover into one on the whole set, and is
 Hölder with every smaller exponent, with a constant depending on the scale; in particular, so is a
 function which is Lipschitz between nearby points, and a locally Lipschitz function is Hölder of
-every exponent at most one on each compact subset of its domain. Local Hölder bounds around the
-points of a compact set are uniform on a thickening of the set.
+every exponent at most one on each compact subset of its domain. On a compact interval
+`[a, b]`, lowering the exponent from `r` to `s` multiplies the constant by `(b - a) ^ (r - s)`.
+Local Hölder bounds around the points of a compact set are uniform on a thickening of the set.
 
 A function which is Hölder continuous on a dense subset `s` of a pseudo-emetric space and takes
 values in a complete emetric space extends to a function which is Hölder continuous on the whole
@@ -43,7 +44,8 @@ of full measure for a measure that is positive on open sets is dense.
 Sums, differences and finite sums of Hölder functions, also with natural multiplicities, are
 Hölder, with the sum of the constants, so a sum over a finite type with a common constant `C` is
 Hölder with constant `card ι * C`; a scalar multiple `a • f` is Hölder with the constant
-multiplied by `‖a‖₊`; the reciprocal of a Hölder function bounded away from zero is Hölder; the
+multiplied by `‖a‖₊`, so dividing by `λ > 0` turns a bound `X s ≤ M λ` on the constant into
+the bound `M`; the reciprocal of a Hölder function bounded away from zero is Hölder; the
 second differences `f (x + h) + f (x - h) - 2 f x` of a Hölder function on a normed group are
 bounded by twice its constant times `‖h‖ ^ r`; and a pointwise limit of Hölder functions with a
 common constant is Hölder with that constant.
@@ -363,6 +365,15 @@ theorem HolderOnWith.of_le_of_dist_le {X Y : Type*} [PseudoMetricSpace X] [Pseud
         sub_add_cancel]
     _ ≤ K * (δ : ℝ) ^ ((β : ℝ) - γ) * dist x y ^ (γ : ℝ) := by gcongr
 
+/-- A function that is `r`-Hölder on a compact interval `[a, b]` is `s`-Hölder there for every
+`s ≤ r`, with the constant multiplied by `(b - a) ^ (r - s)`. This is Mathlib's
+`HolderOnWith.of_le` with the diameter of `[a, b]` as the bound on distances. -/
+theorem HolderOnWith.of_le_Icc {Y : Type*} [PseudoEMetricSpace Y] {C r s : ℝ≥0} {f : ℝ → Y}
+    {a b : ℝ} (hf : HolderOnWith C r f (Set.Icc a b)) (hsr : s ≤ r) :
+    HolderOnWith (C * (b - a).toNNReal ^ (r - s : ℝ)) s f (Set.Icc a b) :=
+  hf.of_le (fun _ hx _ hy => (Metric.edist_le_ediam_of_mem hx hy).trans_eq (Real.ediam_Icc a b))
+    hsr
+
 /-- A function that is `β`-Hölder on `s` with constant `K` and bounded in norm by `D` there is
 `γ`-Hölder on `s` for every `γ ≤ β`, with constant `K δ^(β - γ) + 2 D δ^(-γ)` for every scale
 `δ > 0`. This is `HolderOnWith.of_le_of_dist_le` with the oscillation bounded by `2 D`. -/
@@ -565,6 +576,12 @@ theorem HolderOnWith.smul {X Y 𝕜 : Type*} [PseudoMetricSpace X] [SeminormedAd
     [SeminormedAddCommGroup 𝕜] [SMulZeroClass 𝕜 Y] [IsBoundedSMul 𝕜 Y] {C r : ℝ≥0} {f : X → Y}
     {s : Set X} (a : 𝕜) (hf : HolderOnWith C r f s) : HolderOnWith (C * ‖a‖₊) r (a • f) s :=
   HolderWith.restrict_iff.1 (hf.holderWith.smul a)
+
+/-- Dividing a function by `λ > 0` multiplies its constant `X` by `‖λ⁻¹‖₊` (`HolderOnWith.smul`),
+so a bound `X s ≤ M λ` on a quantity `X s` becomes the bound `M` for the new constant. -/
+theorem TauCeti.coe_mul_nnnorm_inv_mul_le_of_le_mul {X : ℝ≥0} {s M lam : ℝ} (hlam : 0 < lam)
+    (h : X * s ≤ M * lam) : ((X * ‖lam⁻¹‖₊ : ℝ≥0) : ℝ) * s ≤ M := by
+  simpa [abs_of_pos hlam, mul_right_comm _ lam⁻¹, mul_inv_le_iff₀ hlam] using h
 
 /-- The product `fun x ↦ f x • v` of a scalar function that is Hölder on `s` with a fixed vector `v`
 is Hölder on `s`, with the constant multiplied by `‖v‖₊`. -/
