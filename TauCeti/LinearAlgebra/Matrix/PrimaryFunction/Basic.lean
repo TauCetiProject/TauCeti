@@ -278,12 +278,16 @@ theorem primaryFunction_smul (A : Matrix n n K) (c : K) (jet : K → ℕ → K) 
   rw [primaryFunction_eq_aeval (hr.smul c), primaryFunction_eq_aeval hr, map_smul]
 
 /-- The primary function `jet ↦ f(A)` of `A`, as a `K`-linear map in the jet. -/
-@[expose, simps]
 noncomputable def primaryFunctionLinearMap (A : Matrix n n K) :
     (K → ℕ → K) →ₗ[K] Matrix n n K where
   toFun := primaryFunction A
   map_add' := primaryFunction_add A
   map_smul' := primaryFunction_smul A
+
+/-- The linear map `primaryFunctionLinearMap A` sends a jet to its primary function. -/
+@[simp]
+theorem primaryFunctionLinearMap_apply (A : Matrix n n K) (jet : K → ℕ → K) :
+    primaryFunctionLinearMap A jet = primaryFunction A jet := (rfl)
 
 /-- The primary function of the zero jet is `0`. -/
 @[simp]
