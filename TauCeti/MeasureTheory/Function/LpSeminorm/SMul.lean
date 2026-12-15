@@ -13,7 +13,9 @@ import Mathlib.MeasureTheory.Function.StronglyMeasurable.Lemmas
 # Scalar multiplication and `Lᵖ` seminorms
 
 Constant scalar multiplication factors out of the `Lᵖ` seminorm by its extended norm,
-also for extended-seminormed additive monoids (`MeasureTheory.eLpNorm_const_smul'`).
+also for extended-seminormed additive monoids (`MeasureTheory.eLpNorm_const_smul'`). In
+particular, dividing a function by a real `λ > 0` divides its real `Lᵖ` norm by `λ`
+(`MeasureTheory.toReal_eLpNorm_inv_smul`).
 
 For a scalar function `f` and a nonzero vector `c`, the function `x ↦ f x • c` lies in `Lᵖ(μ)`
 exactly when `f` does (`MeasureTheory.memLp_smul_const_iff`). This is the `Lᵖ` analogue of
@@ -42,6 +44,14 @@ theorem eLpNorm_const_smul' {𝕜 E : Type*} [NormedDivisionRing 𝕜]
   refine le_antisymm eLpNorm_const_smul_le' <| ENNReal.mul_le_of_le_div' ?_
   simpa [eNorm_inv, hc, ENNReal.div_eq_inv_mul]
     using (eLpNorm_const_smul_le' (c := c⁻¹) (f := c • f) (p := p) (μ := μ))
+
+/-- Dividing a function by a real `λ > 0` divides its real `Lᵖ` norm by `λ`. -/
+theorem toReal_eLpNorm_inv_smul {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {f : α → E} {lam : ℝ} (hlam : 0 < lam) :
+    (eLpNorm (lam⁻¹ • f) p μ).toReal = (eLpNorm f p μ).toReal / lam := by
+  simp only [eLpNorm_const_smul, ENNReal.toReal_mul, toReal_eNorm, norm_inv,
+    Real.norm_of_nonneg hlam.le]
+  ring
 
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
   {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]

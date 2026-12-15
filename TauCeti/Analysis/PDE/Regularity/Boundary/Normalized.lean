@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.Regularity.Boundary.GeneralData
 public import TauCeti.Analysis.PDE.Regularity.Boundary.ScalarDivergence
+import TauCeti.MeasureTheory.Function.LpSeminorm.SMul
 
 /-!
 # The global Hölder estimates for the Dirichlet problem, normalized by `λ`
@@ -84,14 +85,6 @@ private theorem normalized_coefficients {Omega : Opens (EuclideanSpace ℝ ι)}
       ∀ u v : W1p mu Omega 2, energyFormH1 (lam⁻¹ • a) 0 0 u v = lam⁻¹ * energyFormH1 a 0 0 u v :=
   ⟨h.inv_smul_of_le_mul hratio, ha.const_smul lam⁻¹, fun u v => by
     simpa only [smul_zero] using energyFormH1_smul_coefficients a 0 0 lam⁻¹ u v⟩
-
-/-- Dividing a datum by `λ > 0` divides its `Lᵖ` norm by `λ`. -/
-private theorem toReal_eLpNorm_inv_smul {α E : Type*} {m : MeasurableSpace α}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] {f : α → E} {p : ℝ≥0∞} {μ : Measure α} {lam : ℝ}
-    (hlam : 0 < lam) : (eLpNorm (lam⁻¹ • f) p μ).toReal = (eLpNorm f p μ).toReal / lam := by
-  simp only [eLpNorm_const_smul, ENNReal.toReal_mul, toReal_eNorm, norm_inv,
-    Real.norm_of_nonneg hlam.le]
-  ring
 
 /-- **The global Hölder estimate for the Dirichlet problem under an exterior density condition,
 normalized by the ellipticity constant.** Let `n ≥ 1` be the dimension, fix a bound `ratio` for the
