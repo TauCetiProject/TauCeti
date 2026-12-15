@@ -82,6 +82,7 @@ private theorem phase_ideleInfiniteCoord_ideleNormMap (v : InfinitePlace E)
 
 /-- **The phase of a norm.** The phase `∏_v Φ_v(y_v) / |y_v|` of the norm `y = N_{L/E}(x)` is the
 phase `∏_w Ψ_w(x_w) / |x_w|` of `x` for the CM type `Ψ` of `L` induced by `Φ`. -/
+@[simp]
 theorem idelePhase_ideleNormMap (x : IdeleGroup (𝓞 L) L) :
     Φ.idelePhase (ideleNormMap E L x) = (Φ.induced (algebraMap E L)).idelePhase x := by
   classical
