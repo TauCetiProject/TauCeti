@@ -279,22 +279,14 @@ theorem _root_.Matrix.PosSemidef.exists_tendsto_riccatiMap_iterate_zero_iff
     obtain ⟨u, hu⟩ := (isLeast_lqrCostInf hQ hR h x).1
     exact ⟨u, hu ▸ ENNReal.ofReal_ne_top⟩
   intro h
-  let V := fun j => (riccatiMap Aᵀ Bᵀ Q R)^[j] 0
-  have hex (x : n → ℝ) : ∃ c, Tendsto (fun j => x ⬝ᵥ V j *ᵥ x) atTop (𝓝 c) := by
-    have hm : Monotone (fun j => x ⬝ᵥ V j *ᵥ x) := by
-      refine monotone_nat_of_le_succ fun j => ?_
-      have hj : (V (j + 1) - V j).PosSemidef :=
-        riccatiMap_iterate_zero_succ_sub_posSemidef hQ hR j
-      simpa only [star_trivial] using hj.dotProduct_mulVec_le_of_sub x
-    obtain ⟨u, hu⟩ := h x
-    refine ⟨_, tendsto_atTop_ciSup hm ⟨(lqrCostInf A B Q R x u).toReal, ?_⟩⟩
-    rintro _ ⟨j, rfl⟩
-    exact (ENNReal.ofReal_le_iff_le_toReal hu).mp
-      (hQ.ofReal_riccatiMap_iterate_zero_le_lqrCostInf hR x u j)
-  have hv (k : ℕ) : (V k).IsSymm :=
-    (PosSemidef.zero.riccatiMap_iterate hQ hR.posSemidef Aᵀ Bᵀ k).isHermitian.isSymm
-  exact exists_tendsto_of_forall_tendsto_dotProduct_mulVec (by norm_num)
-    (Eventually.of_forall hv) hex
+  refine exists_tendsto_of_posSemidef_succ_sub
+    (V := fun j => (riccatiMap Aᵀ Bᵀ Q R)^[j] 0)
+    (riccatiMap_iterate_zero_succ_sub_posSemidef hQ hR) fun x => ?_
+  obtain ⟨u, hu⟩ := h x
+  refine ⟨(lqrCostInf A B Q R x u).toReal, ?_⟩
+  rintro _ ⟨j, rfl⟩
+  exact (ENNReal.ofReal_le_iff_le_toReal hu).mp
+    (hQ.ofReal_riccatiMap_iterate_zero_le_lqrCostInf hR x u j)
 
 /-- **Convergence of value iteration under stabilizability.** It suffices to have one
 feedback gain for which the powers of the closed-loop state matrix tend to zero. -/

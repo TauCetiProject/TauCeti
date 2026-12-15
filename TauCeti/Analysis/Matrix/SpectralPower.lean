@@ -14,6 +14,7 @@ import Mathlib.Analysis.Normed.Algebra.GelfandFormula
 import Mathlib.LinearAlgebra.Eigenspace.Minpoly
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 import TauCeti.Analysis.Normed.Algebra.GelfandRadius
+import TauCeti.Analysis.Normed.Algebra.Spectrum
 import TauCeti.LinearAlgebra.Matrix.OfReal
 
 /-!
@@ -132,13 +133,9 @@ theorem isTopologicallyNilpotent_iff_spectralRadius_map_lt_one (G : Matrix ι ι
 disk contains its spectrum. This also holds for the empty matrix. -/
 theorem isTopologicallyNilpotent_iff_forall_mem_spectrum_norm_lt_one (G : Matrix ι ι ℂ) :
     IsTopologicallyNilpotent G ↔ ∀ μ ∈ spectrum ℂ G, ‖μ‖ < 1 := by
-  classical
-  rw [isTopologicallyNilpotent_iff_spectralRadius_lt_one, spectralRadius_eq_of_unital]
-  let s := G.finite_spectrum.toFinset
-  have hs : (s : Set ℂ) = spectrum ℂ G := Set.Finite.coe_toFinset _
-  rw [← hs]
-  simp only [Finset.mem_coe, ← Finset.sup_eq_iSup, Finset.sup_lt_iff (by simp : (⊥ : ℝ≥0∞) < 1),
-    ← ofReal_norm, ENNReal.ofReal_lt_one]
+  rw [isTopologicallyNilpotent_iff_spectralRadius_lt_one,
+    TauCeti.spectralRadius_lt_iff_of_isCompact one_pos (finite_spectrum _).isCompact]
+  simp [← ofReal_norm]
 
 /-- Complexification preserves and reflects convergence of matrix powers to zero. -/
 @[simp]
