@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Fredholm.DeterminantLine.DirectSum
+public import TauCeti.Analysis.Fredholm.Stabilization
 public import TauCeti.LinearAlgebra.Determinant.Comp.Basic
 import TauCeti.Algebra.Ring.Parity
 import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.LinearAlgebra.LinearIndependent.Fin
 import TauCeti.RingTheory.PicardGroup.Contraction
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Coprod
 
 /-!
 # Composition of Fredholm determinant lines in kernel charts
@@ -44,16 +46,8 @@ the product of the readings times `(-1) ^ (dim Λ₁ * (dim G₂ + dim Λ₂))`
 charts. The normalization is needed because `r`, `t` and the cokernel dimensions jump along a
 family of operators.
 
-## Main definitions
-
-* `ContinuousLinearMap.compKerCoord`: the kernel coordinate of the composite of two kernel charts.
-
 ## Main results
 
-* `ContinuousLinearMap.IsInvertible.prod_coprod_compKerCoord`: the composite of kernel charts is a
-  kernel chart.
-* `ContinuousLinearMap.continuousWithinAt_compKerCoord`: the composite coordinate depends
-  continuously on the first operator.
 * `ContinuousLinearMap.detLineChartEquiv_detLineCompEquiv_symm`: the composite chart reads the
   composition law as the product of the readings, up to sign.
 * `ContinuousLinearMap.detLineChartEquiv_neg_one_pow_smul_comp`: after normalization the sign
@@ -74,93 +68,6 @@ open Module TensorProduct
 
 namespace ContinuousLinearMap
 
-section Coordinate
-
-/-! ### The composite kernel coordinate -/
-
-variable {𝕜 E F P Λ₁ Λ₂ G₁ G₂ : Type*} [Semiring 𝕜] [AddCommMonoid E] [Module 𝕜 E]
-  [TopologicalSpace E] [AddCommMonoid F] [Module 𝕜 F] [TopologicalSpace F] [ContinuousAdd F]
-  [AddCommMonoid P] [Module 𝕜 P] [TopologicalSpace P] [ContinuousAdd P] [AddCommMonoid Λ₁]
-  [Module 𝕜 Λ₁] [TopologicalSpace Λ₁] [AddCommMonoid Λ₂] [Module 𝕜 Λ₂] [TopologicalSpace Λ₂]
-  [AddCommMonoid G₁] [Module 𝕜 G₁] [TopologicalSpace G₁] [AddCommMonoid G₂] [Module 𝕜 G₂]
-  [TopologicalSpace G₂]
-  {f : E →L[𝕜] F} {D₁ : Λ₁ →L[𝕜] F} {q₁ : E × Λ₁ →L[𝕜] G₁}
-  {g : F →L[𝕜] P} {D₂ : Λ₂ →L[𝕜] P} {q₂ : F × Λ₂ →L[𝕜] G₂}
-
-variable (f D₁ q₁ q₂) in
-/-- **The kernel coordinate of a composite of kernel charts.** Kernel coordinates
-`q₁ : E × Λ₁ → G₁` and `q₂ : F × Λ₂ → G₂` of stabilizations of `f` by `D₁` and of `g` by `D₂`
-give the coordinate `(x, (l₁, l₂)) ↦ (q₁ (x, l₁), q₂ (f x + D₁ l₁, l₂))` of the stabilization of
-`g ∘ f` by `(l₁, l₂) ↦ g (D₁ l₁) + D₂ l₂`. -/
-def compKerCoord : E × (Λ₁ × Λ₂) →L[𝕜] G₁ × G₂ :=
-  (q₁ ∘L (ContinuousLinearMap.id 𝕜 E).prodMap (fst 𝕜 Λ₁ Λ₂)).prod
-    (q₂ ∘L ((f.coprod D₁ ∘L (ContinuousLinearMap.id 𝕜 E).prodMap (fst 𝕜 Λ₁ Λ₂)).prod
-      (snd 𝕜 Λ₁ Λ₂ ∘L snd 𝕜 E (Λ₁ × Λ₂))))
-
-@[simp]
-theorem compKerCoord_apply (x : E) (l : Λ₁ × Λ₂) :
-    compKerCoord f D₁ q₁ q₂ (x, l) = (q₁ (x, l.1), q₂ (f x + D₁ l.1, l.2)) :=
-  (rfl)
-
-/-- **The composite of kernel charts is a kernel chart.** If `(D₁, q₁)` is a kernel chart of `f`
-and `(D₂, q₂)` one of `g`, then the stabilizer `(l₁, l₂) ↦ g (D₁ l₁) + D₂ l₂` with the coordinate
-`ContinuousLinearMap.compKerCoord f D₁ q₁ q₂` is a kernel chart of `g ∘ f`: up to reordering the
-factors, its pair is the pair of `g` applied after the pair of `f`. -/
-theorem IsInvertible.prod_coprod_compKerCoord (h₁ : ((f.coprod D₁).prod q₁).IsInvertible)
-    (h₂ : ((g.coprod D₂).prod q₂).IsInvertible) :
-    (((g ∘L f).coprod ((g ∘L D₁).coprod D₂)).prod (compKerCoord f D₁ q₁ q₂)).IsInvertible := by
-  obtain ⟨e₁, he₁⟩ := h₁
-  obtain ⟨e₂, he₂⟩ := h₂
-  -- Apply the first chart, then place its coordinate last so the second chart can act.
-  let first := (ContinuousLinearEquiv.prodAssoc 𝕜 E Λ₁ Λ₂).symm.trans
-    (e₁.prodCongr (ContinuousLinearEquiv.refl 𝕜 Λ₂))
-  let reorder := (ContinuousLinearEquiv.prodAssoc 𝕜 F G₁ Λ₂).trans
-    (((ContinuousLinearEquiv.refl 𝕜 F).prodCongr (ContinuousLinearEquiv.prodComm 𝕜 G₁ Λ₂)).trans
-      (ContinuousLinearEquiv.prodAssoc 𝕜 F Λ₂ G₁).symm)
-  let second := e₂.prodCongr (ContinuousLinearEquiv.refl 𝕜 G₁)
-  let finish := (ContinuousLinearEquiv.prodAssoc 𝕜 P G₂ G₁).trans
-    ((ContinuousLinearEquiv.refl 𝕜 P).prodCongr (ContinuousLinearEquiv.prodComm 𝕜 G₂ G₁))
-  refine ⟨first.trans (reorder.trans (second.trans finish)), ?_⟩
-  refine ContinuousLinearMap.ext fun ⟨x, ⟨l₁, l₂⟩⟩ ↦ ?_
-  have h₁ := DFunLike.congr_fun he₁ (x, l₁)
-  simp only [ContinuousLinearEquiv.coe_coe] at h₁
-  have h₂ := DFunLike.congr_fun he₂ (f x + D₁ l₁, l₂)
-  simp only [ContinuousLinearEquiv.coe_coe] at h₂
-  simp [first, reorder, second, finish, h₁, h₂, map_add, add_assoc]
-
-end Coordinate
-
-section Continuity
-
-/-! ### Continuity of the composite coordinate -/
-
-variable {𝕜 X E F Λ₁ Λ₂ G₁ G₂ : Type*} [NontriviallyNormedField 𝕜] [TopologicalSpace X]
-  [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
-  [SeminormedAddCommGroup Λ₁] [NormedSpace 𝕜 Λ₁] [SeminormedAddCommGroup Λ₂] [NormedSpace 𝕜 Λ₂]
-  [SeminormedAddCommGroup G₁] [NormedSpace 𝕜 G₁] [SeminormedAddCommGroup G₂] [NormedSpace 𝕜 G₂]
-
-/-- **The composite kernel coordinate depends continuously on the first operator.** For a family
-`f x` of operators, `ContinuousLinearMap.compKerCoord (f x) D₁ q₁ q₂` is a constant plus
-`(y, l) ↦ (0, q₂ (f x y, 0))`. -/
-theorem continuousWithinAt_compKerCoord {f : X → E →L[𝕜] F} {s : Set X} {x₀ : X}
-    {D₁ : Λ₁ →L[𝕜] F} {q₁ : E × Λ₁ →L[𝕜] G₁} {q₂ : F × Λ₂ →L[𝕜] G₂}
-    (hf : ContinuousWithinAt f s x₀) :
-    ContinuousWithinAt (fun x ↦ compKerCoord (f x) D₁ q₁ q₂) s x₀ := by
-  have heq : (fun x ↦ compKerCoord (f x) D₁ q₁ q₂) = fun x ↦ compKerCoord 0 D₁ q₁ q₂ +
-      (inr 𝕜 G₁ G₂ ∘L q₂ ∘L inl 𝕜 F Λ₂ ∘L f x) ∘L fst 𝕜 E (Λ₁ × Λ₂) := by
-    funext x
-    refine ContinuousLinearMap.ext fun ⟨y, l⟩ ↦ Prod.ext ?_ ?_
-    · simp
-    · simp only [compKerCoord_apply, add_apply, comp_apply, inl_apply, inr_apply, coe_fst',
-        Prod.snd_add, zero_apply, zero_add]
-      rw [← map_add, Prod.mk_add_mk, add_comm, add_zero]
-  rw [heq]
-  exact continuousWithinAt_const.add ((continuousWithinAt_const.clm_comp
-    (continuousWithinAt_const.clm_comp (continuousWithinAt_const.clm_comp hf))).clm_comp
-      continuousWithinAt_const)
-
-end Continuity
-
 section Chart
 
 variable {𝕜 E F P Λ₁ Λ₂ G₁ G₂ : Type*} [Field 𝕜] [AddCommGroup E] [Module 𝕜 E]
@@ -178,13 +85,12 @@ attribute [local instance] finiteDimensional_ker_coprod
 /-! ### Adapted families -/
 
 variable (f D₁ g D₂) in
-/-- Families of vectors adapted at once to the stabilization sequences of `f` by `D₁` and of `g` by
-`D₂` and to the kernel–cokernel sequence of the composition `g ∘ f`: vectors `v` of `ker (g ∘ f)`,
-`w` of `ker g` and `x` of `coker f` completing bases along that sequence, parameters `zw` and `zx`
-whose stabilizing directions represent the classes of `w` and `x` in `coker f`, stabilized kernel
-vectors `v₁` and `v₂` whose parameters form bases of the ranges of the parameter projections,
-parameters `z₂` whose classes form a basis of `coker g`, and lifts `ew` and `e₂` through
-`f.coprod D₁`. -/
+/-- Families adapted to both stabilizations and to the kernel–cokernel sequence of `g ∘ f`.
+The families `v` in `ker (g ∘ f)`, `w` in `ker g` and `x` in `coker f` each have linearly
+independent images under the next map. The parameters `zw` and `zx` represent the classes
+of `w` and `x` in `coker f`. The stabilized kernel vectors `v₁` and `v₂` have independent
+parameter projections, and the parameters `z₂` have independent classes in `coker g`.
+The families `ew` and `e₂` give lifts through `f.coprod D₁`. -/
 private structure CompData where
   v : Fin (finrank 𝕜 (LinearMap.range ((f : E →ₗ[𝕜] F).kerCompToKer (g : F →ₗ[𝕜] P)))) →
     LinearMap.ker ((g : F →ₗ[𝕜] P) ∘ₗ (f : E →ₗ[𝕜] F))
@@ -210,19 +116,9 @@ private structure CompData where
   he₂ : ∀ j, f (e₂ j).1 + D₁ (e₂ j).2 = (v₂ j : F × Λ₂).1
 
 variable [FiniteDimensional 𝕜 Λ₁] [FiniteDimensional 𝕜 Λ₂] [FiniteDimensional 𝕜 g.ker] in
-/-- Surjective stabilizations give adapted families of the right lengths for the exterior
-products in `ker g`, `Λ₁` and `Λ₂`. -/
-private theorem compData_and_finranks (hf : Function.Surjective (f.coprod D₁))
-    (hg : Function.Surjective (g.coprod D₂)) :
-    Nonempty (CompData f D₁ g D₂) ∧
-    finrank 𝕜 g.ker =
-      finrank 𝕜 (LinearMap.range ((f : E →ₗ[𝕜] F).kerCompToKer (g : F →ₗ[𝕜] P))) +
-      finrank 𝕜 (LinearMap.range ((f : E →ₗ[𝕜] F).kerToCoker (g : F →ₗ[𝕜] P))) ∧
-    finrank 𝕜 Λ₁ = finrank 𝕜 (parameterProj f D₁).range + finrank 𝕜 (F ⧸ f.range) ∧
-    finrank 𝕜 Λ₂ = finrank 𝕜 (parameterProj g D₂).range + finrank 𝕜 (P ⧸ g.range) := by
-  refine ⟨?_, (f : E →ₗ[𝕜] F).finrank_ker_eq_finrank_range_kerCompToKer_add (g : F →ₗ[𝕜] P),
-    (finrank_range_parameterProj_add_finrank_quotient_range f D₁ hf).symm,
-    (finrank_range_parameterProj_add_finrank_quotient_range g D₂ hg).symm⟩
+/-- Surjective stabilizations admit adapted families. -/
+private theorem nonempty_compData (hf : Function.Surjective (f.coprod D₁))
+    (hg : Function.Surjective (g.coprod D₂)) : Nonempty (CompData f D₁ g D₂) := by
   have hf' := (parameterToCoker_surjective_iff_coprod_surjective f D₁).2 hf
   have hg' := (parameterToCoker_surjective_iff_coprod_surjective g D₂).2 hg
   have := Module.Finite.of_surjective _ hf'
@@ -256,20 +152,11 @@ private theorem compData_and_finranks (hf : Function.Surjective (f.coprod D₁))
 
 /-! ### The stabilized kernel of the composite -/
 
-omit [ContinuousAdd F] in
-/-- A point `(x, (l₁, l₂))` lies in the stabilized kernel of `g ∘ f` as soon as `g` kills
-`f x + D₁ l₁` and `D₂ l₂` together. -/
-private theorem mem_ker_coprod_comp {x : E} {l₁ : Λ₁} {l₂ : Λ₂}
-    (h : g (f x + D₁ l₁) + D₂ l₂ = 0) :
-    ((x, (l₁, l₂)) : E × (Λ₁ × Λ₂)) ∈ ((g ∘L f).coprod ((g ∘L D₁).coprod D₂)).ker := by
-  rw [LinearMap.mem_ker, ← h]
-  simp [map_add, add_assoc]
-
 /-- The stabilized kernel vectors of `f` placed in the stabilized kernel of `g ∘ f`, with zero
 `Λ₂`-parameter. -/
 private def CompData.ι₁ (d : CompData f D₁ g D₂) (i : Fin (finrank 𝕜 (parameterProj f D₁).range)) :
     ((g ∘L f).coprod ((g ∘L D₁).coprod D₂)).ker :=
-  ⟨((d.v₁ i : E × Λ₁).1, ((d.v₁ i : E × Λ₁).2, 0)), mem_ker_coprod_comp (by
+  ⟨((d.v₁ i : E × Λ₁).1, ((d.v₁ i : E × Λ₁).2, 0)), mem_ker_coprod_comp_iff.2 (by
     have h := LinearMap.mem_ker.1 (d.v₁ i).property
     rw [coe_coe, coprod_apply] at h
     rw [h, map_zero, map_zero, add_zero])⟩
@@ -278,7 +165,7 @@ private def CompData.ι₁ (d : CompData f D₁ g D₂) (i : Fin (finrank 𝕜 (
 private def CompData.σw (d : CompData f D₁ g D₂)
     (i : Fin (finrank 𝕜 (LinearMap.range ((f : E →ₗ[𝕜] F).kerToCoker (g : F →ₗ[𝕜] P))))) :
     ((g ∘L f).coprod ((g ∘L D₁).coprod D₂)).ker :=
-  ⟨(d.ew i, (d.zw i, 0)), mem_ker_coprod_comp (by
+  ⟨(d.ew i, (d.zw i, 0)), mem_ker_coprod_comp_iff.2 (by
     rw [d.hew i, map_zero, add_zero]
     exact LinearMap.mem_ker.1 (d.w i).property)⟩
 
@@ -286,13 +173,13 @@ private def CompData.σw (d : CompData f D₁ g D₂)
 private def CompData.σv₂ (d : CompData f D₁ g D₂)
     (j : Fin (finrank 𝕜 (parameterProj g D₂).range)) :
     ((g ∘L f).coprod ((g ∘L D₁).coprod D₂)).ker :=
-  ⟨((d.e₂ j).1, ((d.e₂ j).2, (d.v₂ j : F × Λ₂).2)), mem_ker_coprod_comp (by
+  ⟨((d.e₂ j).1, ((d.e₂ j).2, (d.v₂ j : F × Λ₂).2)), mem_ker_coprod_comp_iff.2 (by
     have h := LinearMap.mem_ker.1 (d.v₂ j).property
     rw [coe_coe, coprod_apply] at h
     rw [d.he₂ j, h])⟩
 
 /-- The classes in `coker (g ∘ f)` of the stabilizing directions `D₂ ∘ z₂`; their images in
-`coker g` form a basis. -/
+`coker g` are linearly independent. -/
 private def CompData.y (d : CompData f D₁ g D₂) (j : Fin (finrank 𝕜 (P ⧸ g.range))) :
     P ⧸ LinearMap.range ((g : F →ₗ[𝕜] P) ∘ₗ (f : E →ₗ[𝕜] F)) :=
   Submodule.Quotient.mk (D₂ (d.z₂ j))
@@ -350,7 +237,7 @@ private theorem CompData.linearIndependent_cokerToCokerComp_append (d : CompData
       (g : F →ₗ[𝕜] P)).apply_apply_eq_zero _) (by rw [d.factor_comp_y]; exact d.li_z₂)
 
 variable [FiniteDimensional 𝕜 f.ker] in
-/-- The family spanning the stabilized kernel of `f` is linearly independent. -/
+/-- The adapted family in the stabilized kernel of `f` is linearly independent. -/
 private theorem CompData.linearIndependent_κ₁ (d : CompData f D₁ g D₂) :
     LinearIndependent 𝕜 (Fin.append (kerCoprodHom f D₁ ∘ Module.finBasis 𝕜 f.ker) d.v₁) :=
   ((Module.finBasis 𝕜 f.ker).linearIndependent.map' _
@@ -358,7 +245,7 @@ private theorem CompData.linearIndependent_κ₁ (d : CompData f D₁ g D₂) :
     (parameterProj f D₁ : (f.coprod D₁).ker →ₗ[𝕜] Λ₁)
     (fun _ ↦ (exact_kerCoprodHom_parameterProj f D₁).apply_apply_eq_zero _) d.li_v₁
 
-/-- The family spanning the stabilized kernel of `g` is linearly independent. -/
+/-- The adapted family in the stabilized kernel of `g` is linearly independent. -/
 private theorem CompData.linearIndependent_κ₂ (d : CompData f D₁ g D₂) :
     LinearIndependent 𝕜 (Fin.append (Fin.append (kerCoprodHom g D₂ ∘
       (f : E →ₗ[𝕜] F).kerCompToKer (g : F →ₗ[𝕜] P) ∘ d.v) (kerCoprodHom g D₂ ∘ d.w)) d.v₂) := by
@@ -654,25 +541,17 @@ private theorem stab_comp (d : CompData f D₁ g D₂)
   congr 1
   ring
 
-/-- Two factors of `(-1) ^ b` and `(-1) ^ c` are absorbed by the sign `(-1) ^ (a + b + c)`. -/
-private theorem neg_one_pow_mul_mul_eq {𝕜 : Type*} [Monoid 𝕜] [HasDistribNeg 𝕜]
-    {a b c : ℕ} (x y : 𝕜) :
-    (-1 : 𝕜) ^ a * (x * y) = (-1) ^ (a + b + c) * ((-1) ^ b * x) * ((-1) ^ c * y) := by
-  rw [add_assoc, pow_add, mul_assoc, mul_assoc, mul_assoc, TauCeti.mul_neg_one_pow_mul x,
-    ← mul_assoc ((-1 : 𝕜) ^ b), ← pow_add, TauCeti.neg_one_pow_mul_neg_one_pow_mul]
-
 variable [FiniteDimensional 𝕜 f.ker] [FiniteDimensional 𝕜 g.ker]
   [FiniteDimensional 𝕜 (F ⧸ f.range)] [FiniteDimensional 𝕜 (P ⧸ g.range)] in
 /-- Choose adapted families with exterior products `κ₁`, `κ₂` and `β` for the stabilized
 kernels of `f`, `g` and `g ∘ f`. Stabilizing `β` tensored with the product of `φ₁` and `φ₂`
 corresponds under the composition law to the product of the normalized stabilizations of
 `κ₁ ⊗ φ₁` and `κ₂ ⊗ φ₂`, up to sign. -/
-private theorem exists_comp_stab (hf : Function.Surjective (f.coprod D₁))
+private theorem exists_comp_stab (d : CompData f D₁ g D₂) (hf : Function.Surjective (f.coprod D₁))
     (hg : Function.Surjective (g.coprod D₂))
     (hh : Function.Surjective ((g ∘L f).coprod ((g ∘L D₁).coprod D₂)))
     [FiniteDimensional 𝕜 (g ∘L f).ker] :
-    ∃ (d : CompData f D₁ g D₂)
-      (κ₁ : TauCeti.detLine 𝕜 (f.coprod D₁).ker) (η₁ : Dual 𝕜 (TauCeti.detLine 𝕜 (f.coprod D₁).ker))
+    ∃ (κ₁ : TauCeti.detLine 𝕜 (f.coprod D₁).ker) (η₁ : Dual 𝕜 (TauCeti.detLine 𝕜 (f.coprod D₁).ker))
       (κ₂ : TauCeti.detLine 𝕜 (g.coprod D₂).ker) (η₂ : Dual 𝕜 (TauCeti.detLine 𝕜 (g.coprod D₂).ker))
       (β : TauCeti.detLine 𝕜 ((g ∘L f).coprod ((g ∘L D₁).coprod D₂)).ker),
       (κ₁ : ExteriorAlgebra 𝕜 (f.coprod D₁).ker) = ExteriorAlgebra.ιMulti 𝕜 _
@@ -695,7 +574,9 @@ private theorem exists_comp_stab (hf : Function.Surjective (f.coprod D₁))
             finrank 𝕜 (F ⧸ f.range) * finrank 𝕜 Λ₁ + finrank 𝕜 (P ⧸ g.range) * finrank 𝕜 Λ₂) •
             (detLineStabilizationEquiv f D₁ hf (κ₁ ⊗ₜ φ₁) ⊗ₜ
               detLineStabilizationEquiv g D₂ hg (κ₂ ⊗ₜ φ₂)) := by
-  obtain ⟨⟨d⟩, hc, hl₁, hl₂⟩ := compData_and_finranks hf hg
+  have hl₁ := (finrank_range_parameterProj_add_finrank_quotient_range f D₁ hf).symm
+  have hl₂ := (finrank_range_parameterProj_add_finrank_quotient_range g D₂ hg).symm
+  have hc := (f : E →ₗ[𝕜] F).finrank_ker_eq_finrank_range_kerCompToKer_add (g : F →ₗ[𝕜] P)
   have := Module.Finite.ker_comp (f : E →ₗ[𝕜] F) (g : F →ₗ[𝕜] P)
   have := Module.Finite.quotient_range_comp (f : E →ₗ[𝕜] F) (g : F →ₗ[𝕜] P)
   have hk := (f : E →ₗ[𝕜] F).finrank_ker_comp_eq_finrank_ker_add (g : F →ₗ[𝕜] P)
@@ -709,16 +590,17 @@ private theorem exists_comp_stab (hf : Function.Surjective (f.coprod D₁))
   conv_lhs at hk => rw [← toLinearMap_comp]
   have hd := hdL
   conv_lhs at hd => rw [← toLinearMap_comp]
-  -- Construct the three stabilized products first, then evaluate the six-term formula.
-  obtain ⟨κ₁, η₁, hκ₁, hη₁⟩ :=
-    TauCeti.exists_detLine_coe_eq_ιMulti_and_apply_eq_one
-      (finrank_ker_add_finrank_range_parameterProj f D₁).symm d.linearIndependent_κ₁
-  obtain ⟨κ₂, η₂, hκ₂, hη₂⟩ :=
-    TauCeti.exists_detLine_coe_eq_ιMulti_and_apply_eq_one
-      (by rw [← finrank_ker_add_finrank_range_parameterProj, hc]) d.linearIndependent_κ₂
+  have hV : finrank 𝕜 (parameterProj (g ∘L f) ((g ∘L D₁).coprod D₂)).range =
+      finrank 𝕜 (parameterProj f D₁).range +
+        (finrank 𝕜 (LinearMap.range ((f : E →ₗ[𝕜] F).kerToCoker (g : F →ₗ[𝕜] P))) +
+          finrank 𝕜 (parameterProj g D₂).range) := by omega
+  obtain ⟨κ₁, η₁, hκ₁, hη₁⟩ := TauCeti.exists_detLine_coe_eq_ιMulti_and_apply_eq_one
+    (finrank_ker_add_finrank_range_parameterProj f D₁).symm d.linearIndependent_κ₁
+  obtain ⟨κ₂, η₂, hκ₂, hη₂⟩ := TauCeti.exists_detLine_coe_eq_ιMulti_and_apply_eq_one
+    (by rw [← finrank_ker_add_finrank_range_parameterProj, hc]) d.linearIndependent_κ₂
   obtain ⟨β, hβ⟩ := TauCeti.exists_detLine_coe_eq_ιMulti (R := 𝕜)
-    (by rw [← finrank_ker_add_finrank_range_parameterProj]; omega) d.stabilizedVectors
-  refine ⟨d, κ₁, η₁, κ₂, η₂, β, hκ₁, hη₁, hκ₂, hη₂, hβ, fun φ₁ φ₂ ↦ ?_⟩
+    (by rw [← finrank_ker_add_finrank_range_parameterProj, hk, hV]; ac_rfl) d.stabilizedVectors
+  refine ⟨κ₁, η₁, κ₂, η₂, β, hκ₁, hη₁, hκ₂, hη₂, hβ, fun φ₁ φ₂ ↦ ?_⟩
   obtain ⟨α, hα⟩ := TauCeti.exists_detLine_coe_eq_ιMulti (R := 𝕜) (V := (g ∘L f).ker) hk
     (Fin.append (Submodule.inclusion (LinearMap.ker_le_ker_comp (f : E →ₗ[𝕜] F)
       (g : F →ₗ[𝕜] P)) ∘ Module.finBasis 𝕜 f.ker) d.v)
@@ -731,7 +613,7 @@ private theorem exists_comp_stab (hf : Function.Surjective (f.coprod D₁))
   obtain ⟨χ, hχ⟩ := Projective.exists_dual_eq_one 𝕜
     ((exteriorPower.ιMulti_ne_zero_iff _).2 d.li_z₂)
   obtain ⟨c₁, c₂, hc₁, hc₂, hγ⟩ := d.exists_parameters (by rw [hl₁, hb]) hl₂
-  refine (congrArg _ (stab_comp d hh hk hd (by omega) hβ hγ hα hε hξ _)).trans
+  refine (congrArg _ (stab_comp d hh hk hd hV hβ hγ hα hε hξ _)).trans
     ((LinearEquiv.map_smul _ _ _).trans ((congrArg (_ • ·) (LinearMap.detLineCompEquiv_tmul
       (f : E →ₗ[𝕜] F) (g : F →ₗ[𝕜] P) _ d.v d.w d.x d.y hα hγg hδ hε ξ hψ
       (by rw [d.factor_comp_y]; exact hχ))).trans ?_))
@@ -739,7 +621,7 @@ private theorem exists_comp_stab (hf : Function.Surjective (f.coprod D₁))
     TauCeti.detLineDualProdEquiv_tmul_apply, ← TensorProduct.smul_tmul', TensorProduct.tmul_smul,
     smul_smul, smul_smul]
   congr 1
-  exact neg_one_pow_mul_mul_eq (𝕜 := 𝕜) _ _
+  exact TauCeti.neg_one_pow_mul_mul_eq (α := 𝕜) _ _
 
 end Stabilization
 
@@ -769,8 +651,10 @@ private theorem snd_detLineCongr_compKerCoord (d : CompData f D₁ g D₂)
     funext i
     simp only [Function.comp_apply, he, he₂, ContinuousLinearEquiv.coe_symm_toLinearEquiv,
       kerEquivOfProd_symm_apply]
-    have hv := kerCoprodHom_apply (g ∘L f) ((g ∘L D₁).coprod D₂) (d.v i)
-    erw [hv]
+    -- The family lives in the linear composite kernel, the inclusion uses the continuous one.
+    have hv : ((kerCoprodHom (g ∘L f) ((g ∘L D₁).coprod D₂) ∘ d.v) i : E × (Λ₁ × Λ₂)) =
+        ((d.v i : E), 0) := kerCoprodHom_apply (g ∘L f) ((g ∘L D₁).coprod D₂) (d.v i)
+    rw [hv]
     simp
   have hb₄ : LinearMap.snd 𝕜 G₁ G₂ ∘ e ∘ d.σw = e₂ ∘ (kerCoprodHom g D₂ ∘ d.w) := by
     funext i
@@ -882,9 +766,11 @@ theorem detLineChartEquiv_detLineCompEquiv_symm (h₁ : ((f.coprod D₁).prod q�
   have hf := surjective_of_isInvertible_prod h₁
   have hg := surjective_of_isInvertible_prod h₂
   have hh := surjective_of_isInvertible_prod (h₁.prod_coprod_compKerCoord h₂)
-  have : FiniteDimensional 𝕜 (g ∘L f).ker :=
-    Module.Finite.ker_comp (f : E →ₗ[𝕜] F) (g : F →ₗ[𝕜] P)
-  obtain ⟨d, κ₁, η₁, κ₂, η₂, β, hκ₁, hη₁, hκ₂, hη₂, hβ, hcomp⟩ := exists_comp_stab hf hg hh
+  have : FiniteDimensional 𝕜 (g ∘L f).ker := by
+    rw [toLinearMap_comp]
+    exact Module.Finite.ker_comp (f : E →ₗ[𝕜] F) (g : F →ₗ[𝕜] P)
+  obtain ⟨d⟩ := nonempty_compData hf hg
+  obtain ⟨κ₁, η₁, κ₂, η₂, β, hκ₁, hη₁, hκ₂, hη₂, hβ, hcomp⟩ := exists_comp_stab d hf hg hh
   obtain ⟨y₁, rfl⟩ := (detLineStabilizationEquiv f D₁ hf).surjective v
   obtain ⟨y₂, rfl⟩ := (detLineStabilizationEquiv g D₂ hg).surjective w
   obtain ⟨φ₁, rfl⟩ := Module.Invertible.exists_eq_tmul_of_apply_eq_one hη₁ y₁
@@ -964,6 +850,7 @@ theorem detLineChartEquiv_neg_one_pow_smul_comp (h₁ : ((f.coprod D₁).prod q�
     Module.Finite.quotient_range_comp (f : E →ₗ[𝕜] F) (g : F →ₗ[𝕜] P)
   have hbh := (f : E →ₗ[𝕜] F).finrank_quotient_range_comp_eq_finrank_range_cokerToCokerComp_add
     (g : F →ₗ[𝕜] P)
+  conv_lhs at hbh => rw [← toLinearMap_comp]
   rw [Module.finrank_prod]
   exact neg_one_pow_comp_sign hb hbh hl₁ hl₂ (by omega)
 
