@@ -49,14 +49,9 @@ theorem maxJump_def (x : Cadlag E) (T : ℝ≥0) :
 /-- The jump sizes on a bounded initial segment are bounded above. -/
 private theorem bddAbove_jumpSize (x : Cadlag E) (T : ℝ≥0) :
     BddAbove (x.jumpSize '' Iic T) := by
-  have hb : BddBelow ((fun t ↦ OrderDual.toDual (x.jumpSize t)) '' Iic T : Set ℝᵒᵈ) :=
-    Set.Finite.bddBelow_image_of_setOf_lt (γ := ℝᵒᵈ)
-      (p := fun t : ℝ≥0 ↦ t ≤ T) (f := fun t ↦ OrderDual.toDual (x.jumpSize t))
-      (C := (1 : ℝᵒᵈ)) (x.finite_setOf_jumpSize_gt T zero_lt_one).1
-  obtain ⟨a, ha⟩ := hb
-  refine ⟨OrderDual.ofDual a, ?_⟩
-  rintro _ ⟨t, ht, rfl⟩
-  exact OrderDual.ofDual_le_ofDual.2 (ha ⟨t, ht, rfl⟩)
+  exact Set.Finite.bddAbove_image_of_setOf_gt
+    (p := fun t : ℝ≥0 ↦ t ≤ T) (f := x.jumpSize) (C := 1)
+    (x.finite_setOf_jumpSize_gt T zero_lt_one).1
 
 /-- The largest jump is bounded by `a` exactly when every jump up to the horizon is. -/
 theorem maxJump_le_iff {x : Cadlag E} {T : ℝ≥0} {a : ℝ} :

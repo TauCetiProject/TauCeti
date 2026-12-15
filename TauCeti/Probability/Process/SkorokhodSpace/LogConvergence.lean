@@ -26,6 +26,9 @@ hypothesis on the index filter nor a metrizability hypothesis on the state space
 
 ## Main declarations
 
+* `OrderIso.tendsto_apply_of_tendsto_logSlope` and
+  `OrderIso.tendsto_symm_apply_of_tendsto_logSlope`: time changes and their inverses converge
+  pointwise when their log-slopes tend to zero.
 * `TauCeti.Cadlag.tendsto_iff_exists_logSlope`: the log-slope and bounded-horizon criterion.
 
 ## References
@@ -39,6 +42,24 @@ public section
 
 open Filter MeasureTheory Set
 open scoped ENNReal NNReal Topology
+
+/-- Time changes whose log-slopes tend to `0` converge at every fixed time. -/
+theorem OrderIso.tendsto_apply_of_tendsto_logSlope {ι : Type*} {l : Filter ι}
+    {clocks : ι → ℝ≥0 ≃o ℝ≥0} (hlog : Tendsto (fun i ↦ (clocks i).logSlope) l (𝓝 0)) (s : ℝ≥0) :
+    Tendsto (fun i ↦ clocks i s) l (𝓝 s) := by
+  rw [tendsto_iff_forall_eventually_mem]
+  intro U hU
+  obtain ⟨c, hc, hcU⟩ := OrderIso.exists_forall_logSlope_lt_apply_mem s hU
+  filter_upwards [hlog.eventually_lt_const hc] with i hi
+  exact hcU (clocks i) hi
+
+/-- The inverses of time changes whose log-slopes tend to `0` converge at every fixed time. -/
+theorem OrderIso.tendsto_symm_apply_of_tendsto_logSlope {ι : Type*} {l : Filter ι}
+    {clocks : ι → ℝ≥0 ≃o ℝ≥0} (hlog : Tendsto (fun i ↦ (clocks i).logSlope) l (𝓝 0)) (s : ℝ≥0) :
+    Tendsto (fun i ↦ (clocks i).symm s) l (𝓝 s) := by
+  have hsymm : Tendsto (fun i ↦ ((clocks i).symm).logSlope) l (𝓝 0) := by
+    simpa only [OrderIso.logSlope_symm] using hlog
+  exact OrderIso.tendsto_apply_of_tendsto_logSlope hsymm s
 
 namespace TauCeti.Cadlag
 
@@ -59,10 +80,8 @@ private theorem tendsto_stoppedEDist_of_continuousAt [PseudoEMetricSpace E]
       (hu.preimage_mem_nhds (Metric.eball_mem_nhds _ hthird))
       (Iio_mem_nhds (lt_add_one u))) fun _ hr ↦ ⟨Metric.mem_eball.1 hr.1, hr.2⟩
   obtain ⟨a, b, huab, hab_nhds, habU⟩ := exists_Icc_mem_subset_of_mem_nhds hU
-  obtain ⟨c, hc, hcU⟩ := OrderIso.exists_forall_logSlope_lt_apply_mem u hab_nhds
-  have hevent_log : ∀ᶠ i in l, (clocks i).symm u ∈ Icc a b := by
-    filter_upwards [hlog.eventually_lt_const hc] with i hi
-    exact hcU (clocks i).symm (by simpa using hi)
+  have hevent_log : ∀ᶠ i in l, (clocks i).symm u ∈ Icc a b :=
+    (OrderIso.tendsto_symm_apply_of_tendsto_logSlope hlog u).eventually_mem hab_nhds
   have hevent_state : ∀ᶠ i in l,
       (⨆ t ∈ Iic (u + 1), edist (x i (clocks i t)) (y t)) < ε / 3 :=
     (hstate (u + 1)).eventually_lt_const hthird
@@ -189,11 +208,9 @@ private theorem exists_logSlope_of_tendsto [PseudoEMetricSpace E]
   refine ⟨clocks, hlogs, fun T ↦ ?_⟩
   rw [ENNReal.tendsto_nhds_zero]
   intro ε hε
-  obtain ⟨c, hc, hcU⟩ := OrderIso.exists_forall_logSlope_lt_apply_mem T
-    (Iio_mem_nhds (lt_add_one T))
-  have hclock : ∀ᶠ i in l, clocks i T < T + 1 := by
-    filter_upwards [hlogs.eventually_lt_const hc] with i hi
-    exact hcU (clocks i) hi
+  have hclock : ∀ᶠ i in l, clocks i T < T + 1 :=
+    (OrderIso.tendsto_apply_of_tendsto_logSlope hlogs T).eventually_mem
+      (Iio_mem_nhds (lt_add_one T))
   have hweight : 0 < ENNReal.ofReal (Real.exp (-((T : ℝ) + 1))) * min 1 ε :=
     ENNReal.mul_pos (ENNReal.ofReal_pos.2 (Real.exp_pos _)).ne' (lt_min one_pos hε).ne'
   filter_upwards [hclock, hsum.eventually_lt_const hweight] with i hclocki hinti

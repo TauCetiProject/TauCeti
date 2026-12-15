@@ -164,12 +164,8 @@ theorem continuousAt_maxJump_apply {E : Type*} [PseudoMetricSpace E]
     ContinuousAt (fun y : Cadlag E ↦ y.maxJump t) x := by
   obtain ⟨clocks, hlog, hstate⟩ := tendsto_iff_exists_logSlope.1
     (tendsto_id : Tendsto (id : Cadlag E → Cadlag E) (𝓝 x) (𝓝 x))
-  have hclock : Tendsto (fun y : Cadlag E ↦ (clocks y).symm t) (𝓝 x) (𝓝 t) := by
-    rw [tendsto_iff_forall_eventually_mem]
-    intro U hU
-    obtain ⟨c, hc, hcU⟩ := OrderIso.exists_forall_logSlope_lt_apply_mem t hU
-    filter_upwards [hlog.eventually_lt_const hc] with y hy
-    exact hcU (clocks y).symm (by simpa only [OrderIso.logSlope_symm] using hy)
+  have hclock : Tendsto (fun y : Cadlag E ↦ (clocks y).symm t) (𝓝 x) (𝓝 t) :=
+    OrderIso.tendsto_symm_apply_of_tendsto_logSlope hlog t
   rw [ContinuousAt, Metric.tendsto_nhds]
   intro ε hε
   have hε4 : 0 < ENNReal.ofReal (ε / 4) := ENNReal.ofReal_pos.2 (by positivity)

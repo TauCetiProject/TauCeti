@@ -30,8 +30,9 @@ A map from a finite type with the same range as an injective map is injective
 (`Function.Injective.of_range_eq`).
 
 If only finitely many points of a set have values of `f` below some cutoff, then `f` is bounded
-below on that set (`Set.Finite.bddBelow_image_of_setOf_lt`). If this holds for every cutoff and
-for two functions `f` and `g`, it also holds for `f x + g y` on pairs
+below on that set (`Set.Finite.bddBelow_image_of_setOf_lt`); the dual statement bounds `f` above
+(`Set.Finite.bddAbove_image_of_setOf_gt`). If this holds for every cutoff and for two functions
+`f` and `g`, it also holds for `f x + g y` on pairs
 (`Set.Finite.setOf_and_add_lt`).
 
 Finitely many upward-closed predicates on a nonempty directed preorder, each holding somewhere,
@@ -100,6 +101,18 @@ theorem bddBelow_image_of_setOf_lt [LinearOrder γ] {p : α → Prop} {f : α �
   rcases lt_or_ge (f x) C with hC | hC
   · exact (min_le_left _ _).trans (hm ⟨x, ⟨hx, hC⟩, rfl⟩)
   · exact (min_le_right _ _).trans hC
+
+/-- If only finitely many points `x` with `p x` have `f x` above a cutoff `C`, then `f` is bounded
+above on these points. -/
+theorem bddAbove_image_of_setOf_gt [LinearOrder γ] {p : α → Prop} {f : α → γ} {C : γ}
+    (hf : {x | p x ∧ C < f x}.Finite) : BddAbove (f '' {x | p x}) := by
+  have : Nonempty γ := ⟨C⟩
+  obtain ⟨m, hm⟩ := (hf.image f).bddAbove
+  refine ⟨max m C, ?_⟩
+  rintro _ ⟨x, hx, rfl⟩
+  rcases lt_or_ge C (f x) with hC | hC
+  · exact (hm ⟨x, ⟨hx, hC⟩, rfl⟩).trans (le_max_left _ _)
+  · exact hC.trans (le_max_right _ _)
 
 /-- If `f` and `g` have only finitely many values below each cutoff on the points satisfying `p`
 and `q`, then so does `f x + g y` on the pairs `(x, y)` satisfying both. -/

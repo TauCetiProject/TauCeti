@@ -50,12 +50,8 @@ private theorem continuousAt_eval_of_continuousAt (hx : ContinuousAt x t) :
   obtain ⟨clocks, hlog, hstate⟩ := tendsto_iff_exists_logSlope.1
     (tendsto_id : Tendsto (id : Cadlag E → Cadlag E) (𝓝 x) (𝓝 x))
   rw [ContinuousAt]
-  have hclock : Tendsto (fun y : Cadlag E ↦ (clocks y).symm t) (𝓝 x) (𝓝 t) := by
-    rw [tendsto_iff_forall_eventually_mem]
-    intro U hU
-    obtain ⟨c, hc, hcU⟩ := OrderIso.exists_forall_logSlope_lt_apply_mem t hU
-    filter_upwards [hlog.eventually_lt_const hc] with y hy
-    exact hcU (clocks y).symm (by simpa only [OrderIso.logSlope_symm] using hy)
+  have hclock : Tendsto (fun y : Cadlag E ↦ (clocks y).symm t) (𝓝 x) (𝓝 t) :=
+    OrderIso.tendsto_symm_apply_of_tendsto_logSlope hlog t
   have hclockWithin : Tendsto (fun y : Cadlag E ↦ (clocks y).symm t)
       (𝓝 x) (𝓝[Iic (t + 1)] t) := tendsto_nhdsWithin_iff.mpr
     ⟨hclock, hclock.eventually (Iic_mem_nhds (lt_add_one t))⟩
