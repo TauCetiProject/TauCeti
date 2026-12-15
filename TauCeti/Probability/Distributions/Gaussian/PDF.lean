@@ -17,6 +17,10 @@ over it (`measureReal_gaussianReal_eq_setIntegral`), and shows that a weighted g
 two Gaussian densities of a common variance is a multiple of a Gaussian density
 (`gaussianPDFReal_rpow_mul_rpow_one_sub`, `gaussianPDF_rpow_mul_rpow_one_sub`), as is the geometric
 mean of two Gaussian densities of arbitrary variances (`sqrt_gaussianPDFReal_mul_gaussianPDFReal`).
+For `w ≠ 0` it also shows that the law `N(m, v)` weighted by `p_w(x, y) / p_{v+w}(m, y)`, with
+`p_t(x, y)` the Gaussian density of mean `x` and variance `t` at `y`, is the Gaussian law of mean
+`(w m + v y) / (v + w)` and variance `v w / (v + w)`
+(`withDensity_gaussianPDFReal_div_gaussianReal`).
 -/
 public section
 noncomputable section
@@ -134,48 +138,46 @@ theorem sqrt_gaussianPDFReal_mul_gaussianPDFReal (a b : ℝ) (v w : ℝ≥0) (x 
   linear_combination rexp (-(x - a) ^ 2 / (2 * V)) * rexp (-(x - b) ^ 2 / (2 * W)) * hconst +
     (√(2 * √(V * W) / (V + W)) * (√(2 * π * U))⁻¹) ^ 2 * hexp
 
-/-- **The bridge marginal as a weighted Brownian marginal.** For `0 ≤ a < 1`, the Gaussian law
-`N(0, a)` with density `x ↦ p_{1-a}(x, 0) / p_1(0, 0)` is `N(0, a (1 - a))`: the law at time `a`
-of Brownian motion conditioned on `B 1 = 0`. Here `p_t(x, y)` is `gaussianPDFReal x t y`. -/
-theorem withDensity_gaussianReal_eq_gaussianReal_mul_one_sub {a : ℝ} (ha₀ : 0 ≤ a)
-    (ha₁ : a < 1) :
-    (gaussianReal 0 a.toNNReal).withDensity
-        (fun x ↦ ENNReal.ofReal (gaussianPDFReal x (1 - a).toNNReal 0 / gaussianPDFReal 0 1 0)) =
-      gaussianReal 0 (a * (1 - a)).toNNReal := by
-  have h1 : 0 < gaussianPDFReal 0 1 0 := gaussianPDFReal_pos _ _ _ one_ne_zero
-  rcases ha₀.eq_or_lt with rfl | ha
-  · simp only [Real.toNNReal_zero, zero_mul, gaussianReal_zero_var, sub_zero, Real.toNNReal_one]
-    rw [withDensity_congr_ae (g := 1) ?_, withDensity_one]
-    rw [Filter.EventuallyEq, ae_dirac_eq, Filter.eventually_pure]
-    simp [h1.ne']
-  have hv : a.toNNReal ≠ 0 := by simpa using ha
-  have hu : (a * (1 - a)).toNNReal ≠ 0 := by simpa using mul_pos ha (sub_pos.2 ha₁)
+/-- **Completing the square for Gaussian laws.** For `w ≠ 0`, the Gaussian law `N(m, v)` with
+density `x ↦ p_w(x, y) / p_{v+w}(m, y)` is `N((w m + v y) / (v + w), v w / (v + w))`, where
+`p_t(x, y)` is `gaussianPDFReal x t y`. This is the law of a Gaussian variable `X` of law `N(m, v)`
+given that `X + Z = y`, for an independent `Z` of law `N(0, w)`. The variance `v = 0` is included:
+both sides are the Dirac law at `m`. -/
+theorem withDensity_gaussianPDFReal_div_gaussianReal (m y : ℝ) (v : ℝ≥0) {w : ℝ≥0} (hw : w ≠ 0) :
+    (gaussianReal m v).withDensity
+        (fun x ↦ ENNReal.ofReal (gaussianPDFReal x w y / gaussianPDFReal m (v + w) y)) =
+      gaussianReal ((w * m + v * y) / (v + w)) (v * w / (v + w)) := by
+  rcases eq_or_ne v 0 with rfl | hv
+  · have h : gaussianPDFReal m w y ≠ 0 := (gaussianPDFReal_pos m w y hw).ne'
+    have hd : (fun x ↦ ENNReal.ofReal (gaussianPDFReal x w y / gaussianPDFReal m (0 + w) y))
+        =ᵐ[Measure.dirac m] 1 := by
+      rw [ae_dirac_eq, Filter.EventuallyEq, Filter.eventually_pure]
+      simp [h]
+    rw [gaussianReal_zero_var, withDensity_congr_ae hd, withDensity_one]
+    simp [hw]
+  have hu : v * w / (v + w) ≠ 0 := by positivity
   rw [gaussianReal_of_var_ne_zero _ hv, gaussianReal_of_var_ne_zero _ hu,
     ← withDensity_mul _ (measurable_gaussianPDF _ _) (by fun_prop)]
   refine withDensity_congr_ae (Filter.Eventually.of_forall fun x ↦ ?_)
   rw [Pi.mul_apply, gaussianPDF, gaussianPDF,
     ← ENNReal.ofReal_mul (gaussianPDFReal_nonneg _ _ _)]
   congr 1
-  have hb : 0 < 1 - a := sub_pos.2 ha₁
-  simp only [gaussianPDFReal, Real.coe_toNNReal _ ha₀, Real.coe_toNNReal _ hb.le,
-    Real.coe_toNNReal _ (mul_pos ha hb).le, NNReal.coe_one, sub_zero, zero_sub, sub_self, neg_sq]
-  have he : Real.exp (-x ^ 2 / (2 * a)) * Real.exp (-x ^ 2 / (2 * (1 - a))) =
-      Real.exp (-x ^ 2 / (2 * (a * (1 - a)))) := by
-    rw [← Real.exp_add]
+  rw [mul_div_assoc', div_eq_iff (gaussianPDFReal_pos _ _ _ (by positivity)).ne']
+  simp only [gaussianPDFReal, NNReal.coe_div, NNReal.coe_mul, NNReal.coe_add]
+  -- The normalizing constants match.
+  have hconst : (√(2 * π * v))⁻¹ * (√(2 * π * w))⁻¹ =
+      (√(2 * π * (v * w / (v + w))))⁻¹ * (√(2 * π * (v + w)))⁻¹ := by
+    rw [← mul_inv, ← mul_inv, ← Real.sqrt_mul (by positivity), ← Real.sqrt_mul (by positivity)]
+    congr 2
+    field_simp
+  -- The exponents match after completing the square.
+  have hexp : rexp (-(x - m) ^ 2 / (2 * v)) * rexp (-(y - x) ^ 2 / (2 * w)) =
+      rexp (-(x - (w * m + v * y) / (v + w)) ^ 2 / (2 * (v * w / (v + w)))) *
+        rexp (-(y - m) ^ 2 / (2 * (v + w))) := by
+    rw [← Real.exp_add, ← Real.exp_add]
     congr 1
     field_simp
     ring
-  have hs : √(2 * Real.pi * a) * √(2 * Real.pi * (1 - a)) =
-      √(2 * Real.pi * 1) * √(2 * Real.pi * (a * (1 - a))) := by
-    rw [← Real.sqrt_mul (by positivity), ← Real.sqrt_mul (by positivity)]
-    ring_nf
-  have hD : √(2 * Real.pi * (a * (1 - a))) =
-      √(2 * Real.pi * a) * √(2 * Real.pi * (1 - a)) / √(2 * Real.pi * 1) := by
-    rw [hs]
-    field_simp
-  rw [← he, hD]
-  simp only [ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, neg_zero, zero_div,
-    Real.exp_zero, mul_one]
-  field_simp
+  rw [mul_mul_mul_comm, hconst, hexp, mul_mul_mul_comm]
 
 end TauCeti.Probability
