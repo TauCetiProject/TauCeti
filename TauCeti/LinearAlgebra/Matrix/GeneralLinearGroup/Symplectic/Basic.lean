@@ -671,8 +671,8 @@ theorem coe_symJ_inv :
 theorem map_symJ {S : Type*} [CommRing S] (f : R →+* S) :
     GLSymplecticFin.map m R f (symJ m R) = symJ m S := by
   refine Subtype.ext (Units.ext (Matrix.ext fun i j => ?_))
-  rw [coe_map, Matrix.GeneralLinearGroup.map_apply, coe_symJ, coe_symJ, ← JFin_map m f]
-  rfl
+  rw [coe_map, Matrix.GeneralLinearGroup.map_apply, coe_symJ, coe_symJ, ← JFin_map m f,
+    Matrix.map_apply]
 
 end GLSymplecticFin
 

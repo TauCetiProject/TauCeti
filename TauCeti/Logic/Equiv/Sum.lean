@@ -39,6 +39,9 @@ Mathlib's `Equiv.sumAssoc` and `Equiv.sumComm`; it is its own inverse up to swap
 `Equiv.sumInterleave` regroups four pairs of summands into the sum of their left and right
 components, using Mathlib’s four-way commutations. Its application lemmas compute the image of
 each summand.
+
+`Equiv.sumElim_comp_symm` recovers a function out of `γ` from its restrictions along the two
+summands of `e : α ⊕ β ≃ γ`.
 -/
 
 public section
@@ -221,5 +224,12 @@ variable (α₁ α₂ β₁ β₂ γ₁ γ₂ δ₁ δ₂ : Type*)
       .inr (.inr (.inr (.inr d))) := (rfl)
 
 end SumInterleave
+
+/-- Restricting a function `f : γ → δ` along the two summands of `e : α ⊕ β ≃ γ` and recombining
+via `Sum.elim` after `e.symm` recovers `f`. -/
+theorem sumElim_comp_symm {α β γ : Type*} {δ : Sort*} (e : α ⊕ β ≃ γ) (f : γ → δ) :
+    Sum.elim (f ∘ e ∘ Sum.inl) (f ∘ e ∘ Sum.inr) ∘ e.symm = f := by
+  rw [← Function.comp_assoc, ← Function.comp_assoc, Sum.elim_comp_inl_inr, Function.comp_assoc,
+    Equiv.self_comp_symm, Function.comp_id]
 
 end Equiv

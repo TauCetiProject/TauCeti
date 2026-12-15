@@ -8,9 +8,11 @@ module
 public import TauCeti.FieldTheory.RatFunc.CompletionAtInfty
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.CoefficientLattice
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
+public import TauCeti.RingTheory.Valuation.SupVec
 import Mathlib.Algebra.Polynomial.Degree.Units
 import Mathlib.Data.Fin.Tuple.Sort
 import Mathlib.RingTheory.Valuation.ValuationSubring
+import TauCeti.Algebra.BigOperators.WithZero
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
@@ -31,14 +33,13 @@ the fractional-part valuation `TauCeti.inftyNegVecVal v = max_i |negPart (v_i)|`
 
 ## Main definitions
 
-* `TauCeti.inftyVecVal`: the supremum valuation `max_i |v_i|` on `ι → RatFunc.CompletionAtInfty k`.
+* `TauCeti.inftyVecVal`: the supremum valuation `max_i |v_i|` on `ι → RatFunc.CompletionAtInfty k`,
+  defined as `Valuation.supVec Valued.v`.
 * `TauCeti.inftyNegVecVal`: the supremum valuation `max_i |negPart (v_i)|` of the strictly negative
   Laurent parts.
 
 ## Main results
 
-* `TauCeti.inftyVecVal_map_valuationSubring_mulVec`: left multiplication by `GL_ι(𝒪_∞)` preserves
-  `inftyVecVal`.
 * `TauCeti.exists_orthogonal_factorization`: every `M ∈ GL_N(K_∞)` factors as
   `U · diag(T^e) · γ` with `U ∈ GL_N(𝒪_∞)`, `Monotone e`, and `γ ∈ GL_N(k[T])`.
 
@@ -60,134 +61,22 @@ section VecVal
 variable {k ι : Type*} [Field k] [DecidableEq (RatFunc k)] [Fintype ι]
 
 /-- The supremum of the valuations at infinity of the coordinates of `v`. -/
-noncomputable def inftyVecVal (v : ι → RatFunc.CompletionAtInfty k) : ℤᵐ⁰ :=
-  Finset.univ.sup fun i => Valued.v (v i)
-
-@[simp]
-theorem inftyVecVal_zero : inftyVecVal (0 : ι → RatFunc.CompletionAtInfty k) = 0 := by
-  simp [inftyVecVal]
-
-theorem inftyVecVal_le_iff {v : ι → RatFunc.CompletionAtInfty k} {r : ℤᵐ⁰} :
-    inftyVecVal v ≤ r ↔ ∀ i, Valued.v (v i) ≤ r := by
-  simp [inftyVecVal, Finset.sup_le_iff]
-
-theorem inftyVecVal_lt_iff {v : ι → RatFunc.CompletionAtInfty k} {r : ℤᵐ⁰} (hr : 0 < r) :
-    inftyVecVal v < r ↔ ∀ i, Valued.v (v i) < r := by
-  simpa [inftyVecVal] using Finset.sup_lt_iff (α := ℤᵐ⁰) (s := Finset.univ)
-    (f := fun i => Valued.v (v i)) hr
-
-theorem inftyVecVal_lt_exp_iff {v : ι → RatFunc.CompletionAtInfty k} {d : ℤ} :
-    inftyVecVal v < WithZero.exp d ↔ ∀ i, Valued.v (v i) < WithZero.exp d :=
-  inftyVecVal_lt_iff WithZero.exp_pos
-
-@[simp]
-theorem inftyVecVal_eq_zero_iff {v : ι → RatFunc.CompletionAtInfty k} :
-    inftyVecVal v = 0 ↔ v = 0 := by
-  rw [← nonpos_iff_eq_zero, inftyVecVal_le_iff]
-  simp [funext_iff]
-
-theorem inftyVecVal_add_le (u v : ι → RatFunc.CompletionAtInfty k) :
-    inftyVecVal (u + v) ≤ max (inftyVecVal u) (inftyVecVal v) := by
-  rw [inftyVecVal_le_iff]
-  intro i
-  exact (Valuation.map_add _ _ _).trans
-    (max_le_max (inftyVecVal_le_iff.mp le_rfl i) (inftyVecVal_le_iff.mp le_rfl i))
-
-@[simp]
-theorem inftyVecVal_neg (v : ι → RatFunc.CompletionAtInfty k) :
-    inftyVecVal (-v) = inftyVecVal v := by
-  simp [inftyVecVal]
-
-theorem inftyVecVal_smul (c : RatFunc.CompletionAtInfty k)
-    (v : ι → RatFunc.CompletionAtInfty k) :
-    inftyVecVal (c • v) = Valued.v c * inftyVecVal v := by
-  rcases eq_or_ne c 0 with rfl | hc
-  · simp
-  · refine le_antisymm ?_ ?_
-    · rw [inftyVecVal_le_iff]
-      intro i
-      rw [Pi.smul_apply, smul_eq_mul, map_mul]
-      exact mul_le_mul_right (inftyVecVal_le_iff.mp le_rfl i) (Valued.v c)
-    · have hvinv : inftyVecVal v ≤ (Valued.v c)⁻¹ * inftyVecVal (c • v) := by
-        rw [inftyVecVal_le_iff]
-        intro i
-        have hvc : c⁻¹ * (c * v i) = v i := inv_mul_cancel_left₀ hc (v i)
-        have hi : Valued.v (v i) = (Valued.v c)⁻¹ * Valued.v ((c • v) i) := by
-          rw [← map_inv₀, ← map_mul, Pi.smul_apply, smul_eq_mul, hvc]
-        rw [hi]
-        exact mul_le_mul_of_nonneg_left (inftyVecVal_le_iff.mp le_rfl i) zero_le
-      calc Valued.v c * inftyVecVal v
-          ≤ Valued.v c * ((Valued.v c)⁻¹ * inftyVecVal (c • v)) :=
-            mul_le_mul_of_nonneg_left hvinv zero_le
-        _ = inftyVecVal (c • v) := by
-            rw [← mul_assoc, mul_inv_cancel₀ ((Valuation.ne_zero_iff _).mpr hc), one_mul]
-
-theorem inftyVecVal_mulVec_le_of_val_le_one
-    {A : Matrix ι ι (RatFunc.CompletionAtInfty k)}
-    (hA : ∀ i j, Valued.v (A i j) ≤ 1) (v : ι → RatFunc.CompletionAtInfty k) :
-    inftyVecVal (A *ᵥ v) ≤ inftyVecVal v := by
-  rw [inftyVecVal_le_iff]
-  intro i
-  rw [Matrix.mulVec, dotProduct]
-  refine Valuation.map_sum_le (v := Valued.v) fun j _ => ?_
-  rw [map_mul]
-  calc Valued.v (A i j) * Valued.v (v j) ≤ 1 * inftyVecVal v :=
-        mul_le_mul' (hA i j) (inftyVecVal_le_iff.mp le_rfl j)
-    _ = inftyVecVal v := one_mul _
-
-/-- Left multiplication by an invertible matrix over the valuation subring `𝒪_∞` preserves
-`inftyVecVal`. -/
-theorem inftyVecVal_map_valuationSubring_mulVec [DecidableEq ι]
-    (U : GL ι (Valued.v : Valuation (RatFunc.CompletionAtInfty k) ℤᵐ⁰).valuationSubring)
-    (v : ι → RatFunc.CompletionAtInfty k) :
-    inftyVecVal ((GeneralLinearGroup.map (algebraMap _ (RatFunc.CompletionAtInfty k)) U :
-        Matrix ι ι (RatFunc.CompletionAtInfty k)) *ᵥ v) =
-      inftyVecVal v := by
-  have hle (V : GL ι (Valued.v : Valuation (RatFunc.CompletionAtInfty k) ℤᵐ⁰).valuationSubring)
-      (w : ι → RatFunc.CompletionAtInfty k) :
-      inftyVecVal ((GeneralLinearGroup.map (algebraMap _ (RatFunc.CompletionAtInfty k)) V :
-          Matrix ι ι (RatFunc.CompletionAtInfty k)) *ᵥ w) ≤ inftyVecVal w := by
-    refine inftyVecVal_mulVec_le_of_val_le_one (fun i j => ?_) w
-    rw [GeneralLinearGroup.map_apply]
-    exact ((V : Matrix ι ι (Valued.v :
-      Valuation (RatFunc.CompletionAtInfty k) ℤᵐ⁰).valuationSubring) i j).property
-  refine le_antisymm (hle U v) ?_
-  have hinv : v = (GeneralLinearGroup.map (algebraMap _ (RatFunc.CompletionAtInfty k)) U⁻¹ :
-        Matrix ι ι (RatFunc.CompletionAtInfty k)) *ᵥ
-        ((GeneralLinearGroup.map (algebraMap _ (RatFunc.CompletionAtInfty k)) U :
-          Matrix ι ι (RatFunc.CompletionAtInfty k)) *ᵥ v) := by
-    rw [Matrix.mulVec_mulVec, ← Units.val_mul, ← map_mul, inv_mul_cancel, map_one,
-      Units.val_one, Matrix.one_mulVec]
-  conv_lhs => rw [hinv]
-  exact hle U⁻¹ _
+noncomputable abbrev inftyVecVal (v : ι → RatFunc.CompletionAtInfty k) : ℤᵐ⁰ :=
+  Valuation.supVec Valued.v v
 
 theorem inftyVecVal_diagGL_unitX_zpow_mulVec [DecidableEq ι] (e : ι → ℤ)
     (v : ι → RatFunc.CompletionAtInfty k) :
     inftyVecVal ((diagGL (fun i => unitX k ^ e i) :
         Matrix ι ι (RatFunc.CompletionAtInfty k)) *ᵥ v) =
       Finset.univ.sup fun i => WithZero.exp (e i) * Valued.v (v i) := by
-  simp only [inftyVecVal, diagGL_coe, Matrix.mulVec_diagonal, map_mul, valuation_unitX_zpow]
+  simp only [inftyVecVal, Valuation.supVec_def, diagGL_coe, Matrix.mulVec_diagonal, map_mul,
+    valuation_unitX_zpow]
 
 theorem inftyVecVal_unitX_zpow_smul (j : ℤ) (v : ι → RatFunc.CompletionAtInfty k) :
     inftyVecVal (((unitX k ^ j : (RatFunc.CompletionAtInfty k)ˣ) :
         RatFunc.CompletionAtInfty k) • v) =
       WithZero.exp j * inftyVecVal v := by
-  rw [inftyVecVal_smul, valuation_unitX_zpow]
-
-theorem valuation_det_le_prod_inftyVecVal [DecidableEq ι]
-    (A : Matrix ι ι (RatFunc.CompletionAtInfty k)) :
-    Valued.v A.det ≤ ∏ j : ι, inftyVecVal (fun i => A i j) := by
-  rw [Matrix.det_apply']
-  refine Valuation.map_sum_le (v := Valued.v) fun σ _ => ?_
-  rw [map_mul, map_prod]
-  have hsign : Valued.v ((Equiv.Perm.sign σ : ℤ) : RatFunc.CompletionAtInfty k) ≤ 1 := by
-    rcases Int.units_eq_one_or (Equiv.Perm.sign σ) with h | h <;> simp [h]
-  calc Valued.v ((Equiv.Perm.sign σ : ℤ) : RatFunc.CompletionAtInfty k) *
-        ∏ j : ι, Valued.v (A (σ j) j)
-      ≤ 1 * ∏ j : ι, inftyVecVal (fun i => A i j) :=
-        mul_le_mul' hsign (Finset.prod_le_prod fun j _ =>
-          Finset.le_sup (f := fun i => Valued.v (A i j)) (Finset.mem_univ (σ j)))
-    _ = ∏ j : ι, inftyVecVal (fun i => A i j) := one_mul _
+  rw [inftyVecVal, Valuation.supVec_smul, valuation_unitX_zpow]
 
 /-- The supremum valuation of the strictly negative Laurent parts of the coordinates of `v`. -/
 noncomputable def inftyNegVecVal (v : ι → RatFunc.CompletionAtInfty k) : ℤᵐ⁰ :=
@@ -197,18 +86,18 @@ noncomputable def inftyNegVecVal (v : ι → RatFunc.CompletionAtInfty k) : ℤ�
 theorem inftyNegVecVal_zero : inftyNegVecVal (0 : ι → RatFunc.CompletionAtInfty k) = 0 := by
   rw [inftyNegVecVal]
   simp only [Pi.zero_apply, RatFunc.CompletionAtInfty.negPart_zero]
-  exact inftyVecVal_zero
+  exact Valuation.supVec_zero _
 
 /-- `inftyNegVecVal v ≤ r` holds iff every coordinate's negative Laurent part has valuation
 at most `r`. -/
 theorem inftyNegVecVal_le_iff {v : ι → RatFunc.CompletionAtInfty k} {r : ℤᵐ⁰} :
     inftyNegVecVal v ≤ r ↔ ∀ i, Valued.v (negPart (v i)) ≤ r :=
-  inftyVecVal_le_iff
+  Valuation.supVec_le_iff _
 
 /-- Every vector `v` has strictly sub-unit fractional-part valuation `inftyNegVecVal v < 1`. -/
 theorem inftyNegVecVal_lt_one (v : ι → RatFunc.CompletionAtInfty k) :
     inftyNegVecVal v < 1 :=
-  (inftyVecVal_lt_iff one_pos).mpr fun i => valuation_negPart_lt_one (v i)
+  (Valuation.supVec_lt_iff _ one_pos).mpr fun i => valuation_negPart_lt_one (v i)
 
 /-- Ultrametric inequality for `inftyNegVecVal`. -/
 theorem inftyNegVecVal_add_le (u v : ι → RatFunc.CompletionAtInfty k) :
@@ -223,21 +112,23 @@ theorem inftyNegVecVal_add_le (u v : ι → RatFunc.CompletionAtInfty k) :
 @[simp]
 theorem inftyNegVecVal_neg (v : ι → RatFunc.CompletionAtInfty k) :
     inftyNegVecVal (-v) = inftyNegVecVal v := by
-  simp [inftyNegVecVal, inftyVecVal]
+  simp [inftyNegVecVal, inftyVecVal, Valuation.supVec_def]
 
 /-- Adding a polynomial vector does not change `inftyNegVecVal`. -/
 @[simp]
 theorem inftyNegVecVal_add_algebraMap (v : ι → RatFunc.CompletionAtInfty k) (y : ι → k[X]) :
     inftyNegVecVal (v + algebraMap k[X] (RatFunc.CompletionAtInfty k) ∘ y) =
       inftyNegVecVal v := by
-  simp [inftyNegVecVal]
+  simp [inftyNegVecVal, inftyVecVal, Valuation.supVec_def]
 
 theorem inftyNegVecVal_lt_exp_iff {v : ι → RatFunc.CompletionAtInfty k} {c : ℤ} (hc : 0 ≤ c) :
     inftyNegVecVal v < WithZero.exp (-c) ↔
       ∃ y : ι → k[X], inftyVecVal (v + algebraMap k[X] (RatFunc.CompletionAtInfty k) ∘ y) <
         WithZero.exp (-c) := by
-  simp only [inftyNegVecVal, inftyVecVal_lt_exp_iff, Pi.add_apply, Function.comp_apply,
-    valuation_negPart_lt_exp_iff hc]
+  simp only [inftyNegVecVal, inftyVecVal,
+    Valuation.supVec_lt_iff (Valued.v : Valuation (RatFunc.CompletionAtInfty k) ℤᵐ⁰)
+      WithZero.exp_pos,
+    Pi.add_apply, Function.comp_apply, valuation_negPart_lt_exp_iff hc]
   exact Classical.skolem
 
 theorem eq_neg_polyPart_of_inftyVecVal_add_lt {v : ι → RatFunc.CompletionAtInfty k}
@@ -246,7 +137,9 @@ theorem eq_neg_polyPart_of_inftyVecVal_add_lt {v : ι → RatFunc.CompletionAtIn
       WithZero.exp (-c)) :
     y = fun i => -polyPart (v i) := by
   funext i
-  exact eq_neg_polyPart_of_valuation_add_lt hc (inftyVecVal_lt_exp_iff.mp h i)
+  exact eq_neg_polyPart_of_valuation_add_lt hc
+    ((Valuation.supVec_lt_iff (Valued.v : Valuation (RatFunc.CompletionAtInfty k) ℤᵐ⁰)
+      WithZero.exp_pos).mp h i)
 
 end VecVal
 
@@ -268,8 +161,9 @@ theorem valuation_det_map_polynomial_eq_one (γ : GL (Fin N) k[X]) :
     have hmap : (GeneralLinearGroup.map (algebraMap k[X] (RatFunc.CompletionAtInfty k)) γ :
         Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) =
         (algebraMap k[X] (RatFunc.CompletionAtInfty k)).mapMatrix
-          (γ : Matrix (Fin N) (Fin N) k[X]) :=
-      rfl
+          (γ : Matrix (Fin N) (Fin N) k[X]) := by
+      ext i j
+      rw [GeneralLinearGroup.map_apply, RingHom.mapMatrix_apply, Matrix.map_apply]
     rw [hmap, ← RingHom.map_det, ← hCr, algebraMap_polynomial_C]
   rw [hdet]
   exact valuation_algebraMap_base hr.ne_zero
@@ -279,10 +173,19 @@ private theorem inftyVecVal_col_ne_zero (B : GL (Fin N) (RatFunc.CompletionAtInf
     inftyVecVal (fun i => (B : Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) i j) ≠ 0 := by
   intro h
   have hcol : ∀ i, (B : Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) i j = 0 := by
-    simpa [inftyVecVal_eq_zero_iff, funext_iff] using h
+    simpa [inftyVecVal, funext_iff] using h
   have hdet : (B : Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)).det = 0 :=
     Matrix.det_eq_zero_of_column_eq_zero j hcol
   exact ((Matrix.isUnit_iff_isUnit_det _).mp B.isUnit).ne_zero hdet
+
+private theorem valuation_entry_le_exp_log_colVal
+    (B : GL (Fin N) (RatFunc.CompletionAtInfty k)) (i j : Fin N) :
+    Valued.v ((B : Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) i j) ≤
+      WithZero.exp (WithZero.log (inftyVecVal fun r =>
+        (B : Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) r j)) := by
+  rw [WithZero.exp_log (inftyVecVal_col_ne_zero B j)]
+  exact Valuation.le_supVec (Valued.v : Valuation (RatFunc.CompletionAtInfty k) ℤᵐ⁰)
+    (fun r => (B : Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) r j) i
 
 private noncomputable def colLogSum (B : GL (Fin N) (RatFunc.CompletionAtInfty k)) : ℤ :=
   ∑ j : Fin N, WithZero.log
@@ -293,20 +196,15 @@ private theorem log_valuation_det_le_colLogSum (B : GL (Fin N) (RatFunc.Completi
       colLogSum B := by
   have hdet0 : Valued.v (B : Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)).det ≠ 0 := by
     simp [((Matrix.isUnit_iff_isUnit_det _).mp B.isUnit).ne_zero]
-  have hexp_sum (s : Finset (Fin N)) (f : Fin N → ℤ) :
-      WithZero.exp (∑ j ∈ s, f j) = ∏ j ∈ s, WithZero.exp (f j) := by
-    induction s using Finset.induction with
-    | empty => simp
-    | insert j s hj hs => simp [hj, hs, WithZero.exp_add]
   have hprod_eq :
       WithZero.exp (colLogSum B) =
         ∏ j : Fin N, inftyVecVal (fun i =>
           (B : Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) i j) := by
-    rw [colLogSum, hexp_sum]
+    rw [colLogSum, WithZero.exp_sum]
     refine Finset.prod_congr rfl fun j _ => ?_
     exact WithZero.exp_log (inftyVecVal_col_ne_zero B j)
   rw [← WithZero.exp_le_exp, WithZero.exp_log hdet0, hprod_eq]
-  exact valuation_det_le_prod_inftyVecVal
+  exact Valuation.map_det_le_prod_supVec Valued.v
     (B : Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k))
 
 private theorem exists_min_colLogSum (M : GL (Fin N) (RatFunc.CompletionAtInfty k)) :
@@ -442,7 +340,7 @@ private theorem mul_columnAddUnit_apply (B : GL (Fin N) (RatFunc.CompletionAtInf
         (by simp [hp]) : Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) := by
     simpa using coe_columnAddUnit_map (algebraMap k[X] (RatFunc.CompletionAtInfty k)) j₀ p hp
   rw [Units.val_mul, hmap, mul_coe_columnAddUnit_apply]
-  rfl
+  simp only [Function.comp_apply]
 
 private theorem drop_col_of_leadingMatrix_ker (B : GL (Fin N) (RatFunc.CompletionAtInfty k))
     {c : Fin N → k} (hc : c ≠ 0)
@@ -458,11 +356,8 @@ private theorem drop_col_of_leadingMatrix_ker (B : GL (Fin N) (RatFunc.Completio
       (B : Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) r j)
   have hB (i j : Fin N) :
       Valued.v ((B : Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) i j) ≤
-        WithZero.exp (e j) := by
-    dsimp only [e]; rw [WithZero.exp_log (inftyVecVal_col_ne_zero B j)]
-    exact Finset.le_sup
-      (f := fun r => Valued.v ((B : Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) r j))
-      (Finset.mem_univ i)
+        WithZero.exp (e j) :=
+    valuation_entry_le_exp_log_colVal B i j
   let s : Finset (Fin N) := Finset.univ.filter fun j => c j ≠ 0
   have hs : s.Nonempty := by
     obtain ⟨j, hj⟩ := Function.ne_iff.mp hc
@@ -476,7 +371,10 @@ private theorem drop_col_of_leadingMatrix_ker (B : GL (Fin N) (RatFunc.Completio
     (columnAddUnit j₀ (colCombPoly e j₀ c) hp0)
   have hcol_lt : inftyVecVal (fun i =>
       (B' : Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) i j₀) < WithZero.exp (e j₀) := by
-    rw [inftyVecVal_lt_exp_iff]; intro i
+    rw [inftyVecVal,
+      Valuation.supVec_lt_iff (Valued.v : Valuation (RatFunc.CompletionAtInfty k) ℤᵐ⁰)
+        WithZero.exp_pos]
+    intro i
     simp only [B', mul_columnAddUnit_apply, ↓reduceIte]
     exact valuation_lt_exp_of_le_of_coeff_eq_zero
       (colComb_entry_valuation_le B hB hmax i)
@@ -517,10 +415,8 @@ private theorem valuation_mul_diagGL_le_one (B : GL (Fin N) (RatFunc.CompletionA
   have hB_le :
       Valued.v ((B : Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) i j) ≤
         WithZero.exp (e j) := by
-    rw [he j, WithZero.exp_log (inftyVecVal_col_ne_zero B j)]
-    exact Finset.le_sup
-      (f := fun r => Valued.v ((B : Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) r j))
-      (Finset.mem_univ i)
+    rw [he j]
+    exact valuation_entry_le_exp_log_colVal B i j
   have hAij : ((B * diagGL (fun j => unitX k ^ (-e j)) :
         GL (Fin N) (RatFunc.CompletionAtInfty k)) :
         Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) i j =

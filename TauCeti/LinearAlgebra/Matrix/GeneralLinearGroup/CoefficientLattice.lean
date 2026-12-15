@@ -26,7 +26,9 @@ lattice formulas are invariant under right multiplication by an invertible coeff
 applying the adjoint formula twice recovers the original lattice.
 
 The matrices preserving `coefficientLattice g` are the conjugate `g M_n(R) g⁻¹` of the matrices
-with entries in `R` (`Matrix.GeneralLinearGroup.mem_map_innerAut_bot_matrix_iff`).
+with entries in `R` (`Matrix.GeneralLinearGroup.mem_map_innerAut_bot_matrix_iff`). Left
+multiplication by `D : GL n K` on `R`-valued vectors is injective whenever `algebraMap R K` is
+injective (`Matrix.GeneralLinearGroup.mulVec_algebraMap_injective`).
 -/
 
 public section
@@ -150,6 +152,15 @@ theorem adjointCoefficientLattice_inverseTranspose (M : GL n K) :
     adjointCoefficientLattice (R := R) (inverseTranspose M) = coefficientLattice M := by
   rw [← coefficientLattice_inverseTranspose, inverseTranspose_inverseTranspose]
 
+/-- Multiplying a matrix `A` on the right by `f ∘ Pi.single j 1` extracts its `j`-th column. -/
+theorem _root_.Matrix.mulVec_comp_single_one {m n R K : Type*} [Fintype n] [DecidableEq n]
+    [NonAssocSemiring R] [NonAssocSemiring K] (A : Matrix m n K) (f : R →+* K) (j : n) :
+    A *ᵥ (f ∘ Pi.single j (1 : R)) = A.col j := by
+  have hsingle : (f ∘ Pi.single j (1 : R) : n → K) = Pi.single j 1 :=
+    funext fun k ↦ by
+      simpa using Pi.apply_single (fun _ ↦ f) (fun _ ↦ map_zero f) j 1 k
+  rw [hsingle, Matrix.mulVec_single_one]
+
 /-- The adjoint lattice is the dual lattice for the standard dot product: a vector `w` lies in
 `adjointCoefficientLattice M` iff `w ⬝ᵥ v` lies in the image of `R` for every `v` in
 `coefficientLattice M`. -/
@@ -167,16 +178,11 @@ theorem mem_adjointCoefficientLattice_iff_forall_dotProduct_mem_range (M : GL n 
     simp [dotProduct]
   · intro hw
     have hdot (j : n) : ((M : Matrix n n K)ᵀ *ᵥ w) j ∈ Set.range (algebraMap R K) := by
-      have hv : (M : Matrix n n K) *ᵥ (algebraMap R K ∘ Pi.single j (1 : R)) ∈
-          (coefficientLattice M : Submodule R (n → K)) :=
-        (mem_coefficientLattice_iff M).mpr ⟨Pi.single j 1, rfl⟩
-      have hsingle : (algebraMap R K ∘ Pi.single j (1 : R) : n → K) = Pi.single j 1 :=
-        funext fun k ↦ by
-          simpa using Pi.apply_single (fun _ ↦ algebraMap R K) (fun _ ↦ map_zero _) j 1 k
-      rw [hsingle] at hv
-      have hmul : ((M : Matrix n n K)ᵀ *ᵥ w) j =
-          dotProduct w ((M : Matrix n n K) *ᵥ Pi.single j 1) := by
-        rw [dotProduct_mulVec, ← vecMul_transpose]
+      have hv : (M : Matrix n n K).col j ∈ (coefficientLattice M : Submodule R (n → K)) :=
+        (mem_coefficientLattice_iff M).mpr ⟨Pi.single j 1,
+          Matrix.mulVec_comp_single_one (M : Matrix n n K) (algebraMap R K) j⟩
+      have hmul : ((M : Matrix n n K)ᵀ *ᵥ w) j = dotProduct w ((M : Matrix n n K).col j) := by
+        rw [← Matrix.mulVec_single_one, dotProduct_mulVec, ← vecMul_transpose]
         simp
       rw [hmul]
       exact hw _ hv
@@ -185,5 +191,15 @@ theorem mem_adjointCoefficientLattice_iff_forall_dotProduct_mem_range (M : GL n 
     have hy' : (M : Matrix n n K)ᵀ *ᵥ w = algebraMap R K ∘ y := funext fun j ↦ (hy j).symm
     rw [coe_inverseTranspose, ← hy', mulVec_mulVec, ← Matrix.transpose_mul,
       ← Units.val_mul, mul_inv_cancel, Units.val_one, Matrix.transpose_one, one_mulVec]
+
+/-- Left multiplication by an invertible matrix `D : GL n K` on vectors with entries in `R` is
+injective whenever `algebraMap R K` is injective. -/
+theorem mulVec_algebraMap_injective (D : GL n K) (h : Function.Injective (algebraMap R K)) :
+    Function.Injective fun c : n → R => (D : Matrix n n K) *ᵥ (algebraMap R K ∘ c) := by
+  intro c₁ c₂ hEq
+  have hinv := congrArg ((↑D⁻¹ : Matrix n n K) *ᵥ ·) hEq
+  simp only [Matrix.mulVec_mulVec, ← Units.val_mul, inv_mul_cancel, Units.val_one,
+    Matrix.one_mulVec] at hinv
+  exact funext fun i => h (congrFun hinv i)
 
 end Matrix.GeneralLinearGroup

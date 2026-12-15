@@ -92,9 +92,11 @@ theorem inftyVecVal_map_mulVec_of_factorization
         Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) *ᵥ (algebraMap k[X] _ ∘ c)) =
       Finset.univ.sup fun j =>
         WithZero.exp (e j) * Valued.v (algebraMap k[X] (RatFunc.CompletionAtInfty k) (c j)) := by
-  rw [Units.val_mul, ← Matrix.mulVec_mulVec, inftyVecVal_map_valuationSubring_mulVec,
-    inftyVecVal_diagGL_unitX_zpow_mulVec]
-  rfl
+  rw [Units.val_mul, ← Matrix.mulVec_mulVec, inftyVecVal,
+    Valuation.supVec_map_valuationSubring_mulVec]
+  change inftyVecVal _ = _
+  rw [inftyVecVal_diagGL_unitX_zpow_mulVec]
+  simp only [Function.comp_apply]
 
 private theorem finrank_span_cols_lt_le
     (D : GL (Fin N) (RatFunc.CompletionAtInfty k)) (i : Fin N) :
@@ -167,6 +169,18 @@ private theorem mem_span_cols_lt_of_val_le
   exact Submodule.sum_mem _ fun j hj =>
     Submodule.smul_mem _ _ (Submodule.subset_span ⟨j, by simpa using hj, rfl⟩)
 
+private theorem coefficientLattice_eq_of_factorization
+    {M : GL (Fin N) (RatFunc.CompletionAtInfty k)}
+    {U : GL (Fin N) (Valued.v : Valuation (RatFunc.CompletionAtInfty k) ℤᵐ⁰).valuationSubring}
+    {e : Fin N → ℤ} {γ : GL (Fin N) k[X]}
+    (hM : M = GeneralLinearGroup.map (algebraMap _ _) U *
+        diagGL (fun j => unitX k ^ e j) * GeneralLinearGroup.map (algebraMap k[X] _) γ) :
+    (coefficientLattice (R := k[X]) M : Submodule k[X] _) =
+      coefficientLattice (R := k[X])
+        (GeneralLinearGroup.map (algebraMap _ _) U * diagGL (fun j => unitX k ^ e j)) := by
+  rw [hM]
+  exact coefficientLattice_mul _ γ
+
 private theorem exp_le_of_hasLinearIndependentInBall
     {M : GL (Fin N) (RatFunc.CompletionAtInfty k)}
     {U : GL (Fin N) (Valued.v : Valuation (RatFunc.CompletionAtInfty k) ℤᵐ⁰).valuationSubring}
@@ -178,9 +192,8 @@ private theorem exp_le_of_hasLinearIndependentInBall
     WithZero.exp (e i) ≤ r := by
   let D := GeneralLinearGroup.map (algebraMap _ _) U * diagGL (fun j => unitX k ^ e j)
   have hΛ : (coefficientLattice (R := k[X]) M : Submodule k[X] _) =
-      coefficientLattice (R := k[X]) D := by
-    rw [hM]
-    exact coefficientLattice_mul D γ
+      coefficientLattice (R := k[X]) D :=
+    coefficientLattice_eq_of_factorization hM
   rcases h with ⟨u, hli, hu⟩
   by_contra hlt
   rw [not_le] at hlt
@@ -211,9 +224,8 @@ private theorem hasLinearIndependentInBall_of_exp_le
     HasLinearIndependentInBall (coefficientLattice (R := k[X]) M) (i.val + 1) r := by
   let D := GeneralLinearGroup.map (algebraMap _ _) U * diagGL (fun j => unitX k ^ e j)
   have hΛ : (coefficientLattice (R := k[X]) M : Submodule k[X] _) =
-      coefficientLattice (R := k[X]) D := by
-    rw [hM]
-    exact coefficientLattice_mul D γ
+      coefficientLattice (R := k[X]) D :=
+    coefficientLattice_eq_of_factorization hM
   let incl (t : Fin (i.val + 1)) : Fin N := ⟨t.val, by omega⟩
   have hincl : Function.Injective incl := fun _ _ h =>
     Fin.ext (by simpa [incl] using congrArg Fin.val h)
@@ -222,13 +234,10 @@ private theorem hasLinearIndependentInBall_of_exp_le
   refine ⟨u, (Matrix.linearIndependent_col_iff_isUnit.mpr D.isUnit).comp incl hincl,
     fun t => ⟨?_, ?_⟩⟩
   · rw [hΛ, mem_coefficientLattice_iff]
-    refine ⟨Pi.single (incl t) 1, ?_⟩
-    ext r'
-    simp [u, Matrix.mulVec, dotProduct, Pi.single_apply, apply_ite (algebraMap k[X] _)]
+    exact ⟨Pi.single (incl t) 1, Matrix.mulVec_comp_single_one _ _ _⟩
   · have hcol : u t = (D : Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) *ᵥ
-        (algebraMap k[X] _ ∘ Pi.single (incl t) (1 : k[X])) := by
-      ext r'
-      simp [u, Matrix.mulVec, dotProduct, Pi.single_apply, apply_ite (algebraMap k[X] _)]
+        (algebraMap k[X] _ ∘ Pi.single (incl t) (1 : k[X])) :=
+      (Matrix.mulVec_comp_single_one _ _ _).symm
     rw [hcol, inftyVecVal_map_mulVec_of_factorization]
     refine Finset.sup_le fun j _ => ?_
     by_cases hj : j = incl t
@@ -376,9 +385,8 @@ private theorem span_cols_eq_coefficientLattice
   apply le_antisymm
   · rw [Submodule.span_le]
     rintro _ ⟨j, rfl⟩
-    exact SetLike.mem_coe.mpr ((mem_coefficientLattice_iff D).mpr ⟨Pi.single j 1, by
-      ext i
-      simp [Matrix.mulVec, dotProduct, Pi.single_apply, apply_ite (algebraMap k[X] _)]⟩)
+    exact SetLike.mem_coe.mpr
+      ((mem_coefficientLattice_iff D).mpr ⟨Pi.single j 1, Matrix.mulVec_comp_single_one _ _ _⟩)
   · intro w hw
     obtain ⟨c, rfl⟩ := (mem_coefficientLattice_iff D).mp hw
     have hsum : (D : Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) *ᵥ
@@ -406,8 +414,8 @@ theorem exists_orthogonal_basis (M : GL (Fin N) (RatFunc.CompletionAtInfty k)) :
     fun j i => (D : Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) i j
   have hv_norm (j : Fin N) : inftyVecVal (v j) = WithZero.exp (e j) := by
     have hcol : v j = (D : Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) *ᵥ
-        (algebraMap k[X] _ ∘ Pi.single j (1 : k[X])) := by
-      ext i; simp [v, Matrix.mulVec, dotProduct, Pi.single_apply, apply_ite (algebraMap k[X] _)]
+        (algebraMap k[X] _ ∘ Pi.single j (1 : k[X])) :=
+      (Matrix.mulVec_comp_single_one _ _ _).symm
     rw [hcol, inftyVecVal_map_mulVec_of_factorization]
     refine le_antisymm (Finset.sup_le fun r _ => ?_) ?_
     · by_cases hr : r = j
@@ -429,13 +437,14 @@ theorem exists_orthogonal_basis (M : GL (Fin N) (RatFunc.CompletionAtInfty k)) :
       (by simpa using (Fintype.linearIndependent_iff.mp
         (Matrix.linearIndependent_col_iff_isUnit.mpr D.isUnit)) _ hpK j)
   refine ⟨v, hli_A, ?_, fun c => ?_, fun j => ?_⟩
-  · rw [span_cols_eq_coefficientLattice D, hM]
-    exact (coefficientLattice_mul D γ).symm
+  · rw [span_cols_eq_coefficientLattice D, ← coefficientLattice_eq_of_factorization hM]
   · have hsum : ∑ j : Fin N, c j • v j =
         (D : Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) *ᵥ c := by
       ext i; simp [v, Matrix.mulVec, dotProduct, mul_comm]
-    rw [hsum, Units.val_mul, ← Matrix.mulVec_mulVec, inftyVecVal_map_valuationSubring_mulVec,
-      inftyVecVal_diagGL_unitX_zpow_mulVec]
+    rw [hsum, Units.val_mul, ← Matrix.mulVec_mulVec, inftyVecVal,
+      Valuation.supVec_map_valuationSubring_mulVec]
+    change inftyVecVal _ = _
+    rw [inftyVecVal_diagGL_unitX_zpow_mulVec]
     exact Finset.sup_congr rfl fun j _ => by rw [hv_norm j, mul_comm]
   · rw [hv_norm j, successiveMinimum_eq_exp_of_factorization he hM j]
 
@@ -492,19 +501,6 @@ private theorem factorization_mulVec_ball_iff
   · have hi := h i
     rwa [WithZero.exp_sub, lt_div_iff₀' (WithZero.exp_pos (a := e i))] at hi
 
-/-- Left multiplication by `D : GL (Fin N) (RatFunc.CompletionAtInfty k)` on polynomial vectors
-`c : Fin N → k[X]` is injective. -/
-theorem mulVec_algebraMap_injective
-    (D : GL (Fin N) (RatFunc.CompletionAtInfty k)) :
-    Function.Injective fun c : Fin N → k[X] =>
-      (D : Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) *ᵥ (algebraMap k[X] _ ∘ c) := by
-  intro c₁ c₂ h
-  have hinv := congrArg ((↑D⁻¹ : Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) *ᵥ ·) h
-  simp only [Matrix.mulVec_mulVec, ← Units.val_mul, inv_mul_cancel, Units.val_one,
-    Matrix.one_mulVec] at hinv
-  funext i
-  exact algebraMap_polynomial_injective (congrFun hinv i)
-
 private noncomputable def latticeBallEquivProd
     {M : GL (Fin N) (RatFunc.CompletionAtInfty k)}
     {U : GL (Fin N) (Valued.v : Valuation (RatFunc.CompletionAtInfty k) ℤᵐ⁰).valuationSubring}
@@ -520,9 +516,8 @@ private noncomputable def latticeBallEquivProd
   let D : GL (Fin N) (RatFunc.CompletionAtInfty k) :=
     GeneralLinearGroup.map (algebraMap _ _) U * diagGL (fun j => unitX k ^ e j)
   have hΛ : (coefficientLattice (R := k[X]) M : Submodule k[X] _) =
-      coefficientLattice (R := k[X]) D := by
-    rw [hM]
-    exact coefficientLattice_mul D γ
+      coefficientLattice (R := k[X]) D :=
+    coefficientLattice_eq_of_factorization hM
   have hmem (v : Fin N → RatFunc.CompletionAtInfty k) :
       v ∈ (coefficientLattice (R := k[X]) M : Submodule k[X] _) ↔
         ∃ c : Fin N → k[X],
@@ -545,7 +540,9 @@ private noncomputable def latticeBallEquivProd
         exact (factorization_mulVec_ball_iff _ s).mp hv_lt i⟩
     left_inv := fun c => funext fun i => Subtype.ext <| by
       have hmem_c := (hmem _).mpr ⟨fun j => (c j).val, rfl⟩
-      exact congrFun (mulVec_algebraMap_injective D ((hmem _).mp hmem_c).choose_spec) i
+      exact congrFun
+        (D.mulVec_algebraMap_injective algebraMap_polynomial_injective
+          ((hmem _).mp hmem_c).choose_spec) i
     right_inv := fun v => Subtype.ext
       ((hmem v.val).mp v.property.1).choose_spec }
 
