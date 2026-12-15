@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Basic
+import TauCeti.Algebra.Ring.Hom
 import TauCeti.Analysis.Normed.Ring.Basic
 
 /-!
@@ -24,10 +25,13 @@ as the square of that (`Complex.eNorm_pow_four_eq_ofReal_normSq_sq`), and record
 nonnegative real number `r` has extended norm `ENNReal.ofReal r` in `ℂ` (`Complex.eNorm_of_nonneg`).
 It also writes the inverse of `x ± y i` in coordinates, with denominator
 `normSq (x ± y i) = x² + y²` (`Complex.inv_ofReal_add_ofReal_mul_I`,
-`Complex.inv_ofReal_sub_ofReal_mul_I`).
+`Complex.inv_ofReal_sub_ofReal_mul_I`). Under a ring homomorphism to `ℂ`, a square root of an
+integer `D` has norm `√|D|` (`RingHom.norm_apply_eq_sqrt_abs_of_sq_eq_intCast`).
 
 ## Main results
 
+* `RingHom.norm_apply_eq_sqrt_abs_of_sq_eq_intCast`: under a ring homomorphism to `ℂ`, a square
+  root of an integer `D` has norm `√|D|`.
 * `Complex.norm_add_ofReal_sq`: the squared norm of a real translate, from `Complex.normSq_add`.
 * `Complex.normSq_sub_ofReal`: the squared distance to a real point, in coordinates.
 * `Complex.sub_mul_sub_conj`: the monic quadratic with roots `r` and `conj r` is
@@ -279,3 +283,15 @@ theorem mem_sphere_of_normSq_sub_eq (x : ℝ) {m ρ : ℝ} (hρ : 0 ≤ ρ)
     Real.sqrt_sq hρ]
 
 end Real
+
+namespace RingHom
+
+/-- Under a ring homomorphism to `ℂ`, a square root of an integer `D` has norm `√|D|`. -/
+theorem norm_apply_eq_sqrt_abs_of_sq_eq_intCast {E : Type*} [Ring E] (σ : E →+* ℂ) {D : ℤ}
+    {b : E} (hb : b ^ 2 = (D : E)) : ‖σ b‖ = √|(D : ℝ)| := by
+  have hs : ‖σ b‖ ^ 2 = |(D : ℝ)| := by
+    simpa only [norm_pow, Complex.norm_intCast] using
+      congrArg (fun z : ℂ ↦ ‖z‖) (TauCeti.sq_map_of_sq_eq_intCast σ hb)
+  rw [← hs, Real.sqrt_sq (norm_nonneg _)]
+
+end RingHom

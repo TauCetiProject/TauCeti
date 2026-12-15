@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
 module
 
 public import Mathlib
@@ -288,7 +293,6 @@ private theorem gaugeFunction_exp_factor_bound {d : ℕ} {ρ : Rep d}
     ring
   rw [hrexp]
   have hpi : 0 ≤ 2 * Real.pi := by positivity
-  have him0 : 0 ≤ τ.im := le_of_lt τ.im_pos
   have himpart : (e.value j).im * τ.re ≤ |(e.value j).im| := by
     calc
       (e.value j).im * τ.re ≤ |(e.value j).im| * τ.re := by
