@@ -10,7 +10,6 @@ public import Mathlib.Analysis.Calculus.ContDiff.Defs
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.Analysis.MellinTransform.Basic
-import TauCeti.Topology.Instances.Real.TSupport
 
 /-!
 # Mellin transforms of derivatives
@@ -41,27 +40,12 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
 
 /-- In logarithmic coordinates `x = e^{-u}`, a function with compact support not containing `0`
 becomes compactly supported: `u ↦ e^{cu} f(e^{-u})` has compact support for every `c`. -/
-theorem _root_.HasCompactSupport.cexp_mul_smul_comp_exp_neg {f : ℝ → E} (hfc : HasCompactSupport f)
-    (hf0 : (0 : ℝ) ∉ tsupport f) (c : ℂ) :
-    HasCompactSupport fun u : ℝ ↦ cexp (c * u) • f (Real.exp (-u)) := by
-  have hc : IsCompact (tsupport f ∩ Ioi 0) := by
-    have he : tsupport f ∩ Ioi 0 = tsupport f ∩ Ici 0 := by
-      refine Set.ext fun x ↦ ⟨fun hx ↦ ⟨hx.1, le_of_lt hx.2⟩, fun hx ↦ ⟨hx.1, ?_⟩⟩
-      exact lt_of_le_of_ne hx.2 fun h ↦ hf0 (h ▸ hx.1)
-    rw [he]
-    exact hfc.inter_right isClosed_Ici
-  obtain ⟨a, b, ha, hab⟩ := hc.exists_pos_tsupport_inter_Ioi_subset_Icc
-  refine HasCompactSupport.intro (isCompact_Icc (a := -Real.log b) (b := -Real.log a))
-    fun u hu ↦ ?_
-  by_contra h
-  have hmem := hab ⟨subset_tsupport _ (right_ne_zero_of_smul h), Real.exp_pos _⟩
-  have h₁ : Real.log a ≤ -u := by
-    rw [← Real.log_exp (-u)]
-    exact Real.log_le_log ha hmem.1
-  have h₂ : -u ≤ Real.log b := by
-    rw [← Real.log_exp (-u)]
-    exact Real.log_le_log (Real.exp_pos _) hmem.2
-  exact hu ⟨by linarith, by linarith⟩
+theorem _root_.HasCompactSupport.cexp_mul_smul_comp_exp_neg {F : Type*} [Zero F]
+    [SMulZeroClass ℂ F] {f : ℝ → F} (hfc : HasCompactSupport f) (hf0 : (0 : ℝ) ∉ tsupport f)
+    (c : ℂ) : HasCompactSupport fun u : ℝ ↦ cexp (c * u) • f (Real.exp (-u)) := by
+  simpa only [Function.comp_def, Pi.smul_def', Homeomorph.coe_neg] using
+    ((hfc.comp_exp hf0).comp_homeomorph (Homeomorph.neg ℝ)).smul_left
+      (f := fun u : ℝ ↦ cexp (c * u))
 
 /-- **Mellin transform of a derivative.** For a `C¹` function `f` with compact support not
 containing `0`, `𝓜(f')(s) = -(s - 1) 𝓜f(s - 1)` for every `s`. -/
