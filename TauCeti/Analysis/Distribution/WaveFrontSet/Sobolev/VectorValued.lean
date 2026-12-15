@@ -605,11 +605,11 @@ theorem notMem_vectorSobolevWaveFrontSet_iff {s : ℝ} {T : 𝓓'(Ω, F)} {x ξ 
         (mem_sobolevWaveFrontSet_iff.2 ⟨hx, hξ, hi⟩))
     choose U hU Γ hΓ hξΓ hcone hL using fun i ↦ (hb i).exists_nhds_cone
     obtain ⟨φ, hφ, hφx⟩ := exists_tsupport_subset_apply_eq (n := ⊤)
-      (inter_mem (Filter.iInter_mem.2 hU) (Ω.isOpen.mem_nhds hx)) inter_subset_right (1 : ℂ)
+      (Filter.iInter_mem.2 hU) hx (1 : ℂ)
     refine ⟨φ, by simp [hφx], ⋂ i, Γ i, isOpen_iInter_of_finite hΓ, mem_iInter.2 hξΓ,
       fun t ht η hη ↦ mem_iInter.2 fun i ↦ hcone i t ht η (mem_iInter.1 hη i),
       memLp_weight_smul_localFourier_mapCLM_of_basis b fun i ↦ ?_⟩
-    exact (hL i φ (hφ.trans (inter_subset_left.trans (iInter_subset U i)))).mono_measure
+    exact (hL i φ (hφ.trans (iInter_subset U i))).mono_measure
       (Measure.restrict_mono_set volume (iInter_subset Γ i))
   · rw [mem_vectorSobolevWaveFrontSet_iff, not_exists]
     exact fun ℓ hℓ ↦ (mem_sobolevWaveFrontSet_iff.1 hℓ).2.2
@@ -684,9 +684,9 @@ theorem notMem_vectorSobolevSingularSupport_iff {s : ℝ} {T : 𝓓'(Ω, F)} {x 
       (notMem_vectorSobolevSingularSupport_iff_forall_isLocallySobolevAt hx).1 h _
     choose U hU hL using fun i ↦ (hb i).exists_nhds
     obtain ⟨φ, hφ, hφx⟩ := exists_tsupport_subset_apply_eq (n := ⊤)
-      (inter_mem (Filter.iInter_mem.2 hU) (Ω.isOpen.mem_nhds hx)) inter_subset_right (1 : ℂ)
+      (Filter.iInter_mem.2 hU) hx (1 : ℂ)
     exact ⟨φ, by simp [hφx], memLp_weight_smul_localFourier_mapCLM_of_basis b fun i ↦
-      hL i φ (hφ.trans (inter_subset_left.trans (iInter_subset U i)))⟩
+      hL i φ (hφ.trans (iInter_subset U i))⟩
   · exact (notMem_vectorSobolevSingularSupport_iff_forall_isLocallySobolevAt hx).2
       fun ℓ ↦ isLocallySobolevAt_iff.2 ⟨φ, hφ, hL ℓ⟩
 

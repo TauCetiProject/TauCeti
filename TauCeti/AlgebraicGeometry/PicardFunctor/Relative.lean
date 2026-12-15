@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.PicardFunctor.Rigidified
+public import TauCeti.AlgebraicGeometry.PicardFunctor.Rigidified.Basic
 public import TauCeti.AlgebraicGeometry.LineBundle.Rigidified.Automorphisms
 public import Mathlib.Algebra.Category.Grp.Basic
 
