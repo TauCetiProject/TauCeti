@@ -132,6 +132,7 @@ theorem toRepresentation_tensorGaloisRep :
 
 /-- **The Galois action with coefficients is computed levelwise.** The level-`n` projection of
 `g • x` is `ρ n g`, tensored with `O`, applied to the level-`n` projection of `x`. -/
+@[simp]
 theorem tensorProj_tensorGaloisRep (n : ℕ) (g : G) (x : O ⊗[ℤ_[p]] principalUnitNormLimit K p) :
     tensorProj K p O n (tensorGaloisRep K p O ρ hρ g x) =
       Representation.baseChange O (principalUnitGaloisRep F (K n) p).toRepresentation (ρ n g)
@@ -261,7 +262,7 @@ theorem tensorProj_charProjector (n : ℕ) (x : O ⊗[ℤ_[p]] principalUnitNorm
         ((Representation.baseChange O (principalUnitGaloisRep F (K n) p).toRepresentation).comp
           ((ρ n).comp ι)) (charIdempotent ω) (tensorProj K p O n x) := by
   rw [Representation.asAlgebraHom_charIdempotent, ContRepresentation.charProjector_apply]
-  simp [tensorProj_tensorGaloisRep]
+  simp
 
 end Projector
 
