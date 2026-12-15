@@ -334,16 +334,22 @@ theorem sternBrocot_append_false_lt (w v : List Bool) :
 /-! ### Every positive rational occurs exactly once -/
 
 /-- Let `((a, b), (c, d))` be the bounds of `w`. If `U = b * num q - a * den q` and
-`V = c * den q - d * num q` are positive and `U + V ≤ n`, then some node of the subtree of `w`
-has value `q`. -/
-private theorem exists_sternBrocot_append_eq_of_le (q : ℚ) (n : ℕ) : ∀ w : List Bool,
-    0 < ((sternBrocotBounds w).1.2 : ℤ) * q.num - (sternBrocotBounds w).1.1 * q.den →
-    0 < ((sternBrocotBounds w).2.1 : ℤ) * q.den - (sternBrocotBounds w).2.2 * q.num →
-    ((sternBrocotBounds w).1.2 : ℤ) * q.num - (sternBrocotBounds w).1.1 * q.den +
-        ((sternBrocotBounds w).2.1 * q.den - (sternBrocotBounds w).2.2 * q.num) ≤ n →
+`V = c * den q - d * num q` are positive, then some node of the subtree of `w` has value `q`. -/
+private theorem exists_sternBrocot_append_eq_of_pos (q : ℚ) (w : List Bool)
+    (hU : 0 < ((sternBrocotBounds w).1.2 : ℤ) * q.num - (sternBrocotBounds w).1.1 * q.den)
+    (hV : 0 < ((sternBrocotBounds w).2.1 : ℤ) * q.den - (sternBrocotBounds w).2.2 * q.num) :
     ∃ v, sternBrocot (w ++ v) = q := by
-  -- Induct on the bound `n` for `U + V`. If `U = V`, the value of `w` is `q`; if `U < V` the
+  -- Induct on a bound `n` for `U + V`. If `U = V`, the value of `w` is `q`; if `U < V` the
   -- left child has `(U, V - U)`, and if `U > V` the right child has `(U - V, V)`.
+  suffices h : ∀ (n : ℕ) (w : List Bool),
+      0 < ((sternBrocotBounds w).1.2 : ℤ) * q.num - (sternBrocotBounds w).1.1 * q.den →
+      0 < ((sternBrocotBounds w).2.1 : ℤ) * q.den - (sternBrocotBounds w).2.2 * q.num →
+      ((sternBrocotBounds w).1.2 : ℤ) * q.num - (sternBrocotBounds w).1.1 * q.den +
+          ((sternBrocotBounds w).2.1 * q.den - (sternBrocotBounds w).2.2 * q.num) ≤ n →
+      ∃ v, sternBrocot (w ++ v) = q from
+    h _ w hU hV (Int.self_le_toNat _)
+  clear hU hV
+  intro n
   induction n with
   | zero =>
     intro w hU hV hn
@@ -413,8 +419,7 @@ theorem exists_sternBrocot_append_eq_iff {w : List Bool} {q : ℚ} :
       exact_mod_cast hlo
     have hhi' : q.num * ((sternBrocotBounds w).2.2 : ℤ) < (sternBrocotBounds w).2.1 * q.den := by
       exact_mod_cast hhi
-    exact exists_sternBrocot_append_eq_of_le q _ w (by linarith) (by linarith)
-      (Int.self_le_toNat _)
+    exact exists_sternBrocot_append_eq_of_pos q w (by linarith) (by linarith)
 
 /-- **Every positive rational occurs in the Stern–Brocot tree.** The values of the Stern–Brocot
 tree are exactly the positive rationals. -/
