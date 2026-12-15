@@ -67,7 +67,7 @@ noncomputable def isColimitFreeLevelTensor (n m : ℕ) (K L : PointedSSet.{0})
 variable {n m : ℕ} {K L : PointedSSet.{0}} {Z : SymmetricSequence.{0}}
 
 /-- Descent from two levels evaluates on the pair of translates indexing the summand. -/
-@[reassoc (attr := simp)]
+@[reassoc]
 lemma tensorHom_comp_isColimitFreeLevelTensor_desc {p q : FiniteBijection}
     {Y : PointedSSet.{0}}
     (g : (FiniteBijection.mk n ⟶ p) × (FiniteBijection.mk m ⟶ q) → (K ⊗ L ⟶ Y))
