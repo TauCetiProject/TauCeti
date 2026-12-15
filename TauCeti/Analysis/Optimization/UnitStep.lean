@@ -11,6 +11,8 @@ import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Calculus.Gradient
+import TauCeti.Analysis.InnerProductSpace.Coercive
+import TauCeti.Analysis.InnerProductSpace.QuadraticForm.Bounds
 
 /-!
 # The unit step near a nondegenerate minimizer
@@ -65,19 +67,9 @@ theorem ContinuousLinearMap.exists_pos_mul_norm_sq_le_inner_of_pos {E : Type*}
     (NormedSpace.sphere_nonempty.2 zero_le_one)
     (by fun_prop : Continuous fun v : E ↦ ⟪T v, v⟫_ℝ).continuousOn
   have hu1 : ‖u‖ = 1 := by simpa using hu
-  refine ⟨⟪T u, u⟫_ℝ, hT u (norm_ne_zero_iff.1 (by rw [hu1]; exact one_ne_zero)), fun v ↦ ?_⟩
-  rcases eq_or_ne v 0 with rfl | hv
-  · simp
-  have hvpos : 0 < ‖v‖ := norm_pos_iff.2 hv
-  have hw : ‖v‖⁻¹ • v ∈ sphere (0 : E) 1 := by
-    rw [mem_sphere_zero_iff_norm, norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ hvpos.ne']
-  have h : ⟪T u, u⟫_ℝ ≤ ⟪T (‖v‖⁻¹ • v), ‖v‖⁻¹ • v⟫_ℝ := hmin hw
-  rw [map_smul, real_inner_smul_left, real_inner_smul_right] at h
-  have hsq : ‖v‖ ^ 2 * (‖v‖⁻¹ * (‖v‖⁻¹ * ⟪T v, v⟫_ℝ)) = ⟪T v, v⟫_ℝ := by
-    field_simp
-  calc ⟪T u, u⟫_ℝ * ‖v‖ ^ 2 ≤ (‖v‖⁻¹ * (‖v‖⁻¹ * ⟪T v, v⟫_ℝ)) * ‖v‖ ^ 2 :=
-        mul_le_mul_of_nonneg_right h (by positivity)
-    _ = ⟪T v, v⟫_ℝ := by rw [mul_comm, hsq]
+  exact ⟨⟪T u, u⟫_ℝ, hT u (norm_ne_zero_iff.1 (by rw [hu1]; exact one_ne_zero)), fun v ↦ by
+    simpa using
+      T.mul_norm_sq_le_re_inner_of_forall_mem_sphere (fun w hw ↦ by simpa using hmin hw) v⟩
 
 namespace TauCeti
 
@@ -148,17 +140,6 @@ theorem exists_pos_forall_norm_gradient_sub_le {f : E → ℝ} (hf : ContDiff �
   refine ⟨δ, hδ, fun y hy z hz ↦ h (y := (y, z)) ?_⟩
   rw [Prod.dist_eq]
   exact max_lt hy hz
-
-
-omit [CompleteSpace E] in
-/-- A coercive operator bounds the norm below: `m ‖v‖² ≤ ⟪T v, v⟫` gives `m ‖v‖ ≤ ‖T v‖`. -/
-private theorem mul_norm_le_norm_apply {T : E →L[ℝ] E} {m : ℝ}
-    (hT : ∀ v, m * ‖v‖ ^ 2 ≤ ⟪T v, v⟫_ℝ) (v : E) : m * ‖v‖ ≤ ‖T v‖ := by
-  rcases eq_or_ne v 0 with rfl | hv
-  · simp
-  have h := (hT v).trans (real_inner_le_norm (T v) v)
-  have hv' : 0 < ‖v‖ := norm_pos_iff.2 hv
-  nlinarith
 
 /-- Along iterates `x k → x⋆` of a `C²` function, the condition
 `‖∇ f (x k) + D(∇ f)(x k) (p k)‖ / ‖p k‖ → 0` holds with the Hessian at `x⋆` in place of the
@@ -351,7 +332,7 @@ theorem eventually_isWolfeStep_one_and_superlinear [FiniteDimensional ℝ E] {f 
         Tendsto (fun k => ‖x (k + 1) - xs‖ / ‖x k - xs‖) atTop (𝓝 0)) := by
   set H := fderiv ℝ (∇ f) xs
   obtain ⟨m, hm, hcoer⟩ := H.exists_pos_mul_norm_sq_le_inner_of_pos hpd
-  have hHv := mul_norm_le_norm_apply hcoer
+  have hHv := H.mul_norm_le_norm_apply_of_coercive fun v ↦ by simpa using hcoer v
   have hs (η : ℝ) (hη : 0 < η) := eventually_norm_gradient_add_le hf hp hlim hdir hη
   have hpt := tendsto_direction_zero hf hm hlim hg hHv (hs _ (half_pos hm))
   have hball (δ : ℝ) (hδ : 0 < δ) : ∀ᶠ k in atTop, x k ∈ ball xs δ ∧ x k + p k ∈ ball xs δ :=
