@@ -46,6 +46,11 @@ equivalences of simplicial sets. The converse, and the identification of the sec
 with the projective cofibrations that are level equivalences, rest on the Kan–Quillen model
 structure on simplicial sets and are not proved here.
 
+Factoring the map from the initial spectrum gives a functorial projective cofibrant
+replacement. Level zero also detects an obstruction to level equivalence. A free spectrum
+generated in positive degree has trivial level zero, whereas the sphere spectrum has
+two components there.
+
 The constructions reuse Mathlib's small object argument by Joël Riou, together with its
 transfer of presentability along adjunctions, and follow the corresponding weak factorization
 systems on simplicial sets.
@@ -56,9 +61,13 @@ systems on simplicial sets.
 * `SymmetricSpectrum.freeCells T`: the free cells `F_n (i₊)` on the maps `i` of `T`.
 * `SymmetricSpectrum.levelFibrations`, `SymmetricSpectrum.levelTrivialFibrations`,
   `SymmetricSpectrum.levelEquivalences` and `SymmetricSpectrum.projectiveCofibrations`.
+* `SymmetricSpectrum.projectiveReplacement` and `SymmetricSpectrum.projectiveReplacementπ`:
+  functorial projective cofibrant replacement and its level trivial fibration to the input.
 
 ## Main statements
 
+* `SymmetricSpectrum.not_levelEquivalences_free_succ_to_free_zero`: no map from a free
+  spectrum generated in positive degree to the sphere spectrum is a level equivalence.
 * `SymmetricSpectrum.rlp_freeCells`: lifting against free cells is detected levelwise.
 * `SymmetricSpectrum.isWeakFactorizationSystem_projectiveCofibrations` and
   `SymmetricSpectrum.isWeakFactorizationSystem_levelFibrations`: the two weak factorization
