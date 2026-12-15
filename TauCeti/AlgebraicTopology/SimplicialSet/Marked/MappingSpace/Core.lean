@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.SimplicialSet.Marked.MappingSpace.Basic
+public import TauCeti.AlgebraicTopology.SimplicialSet.Marked.MarkedAtEquivalences
 public import TauCeti.AlgebraicTopology.Quasicategory.FullSubcategory
 public import TauCeti.AlgebraicTopology.SimplicialSet.InternalHom.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.WeaklyContractible
@@ -134,6 +135,12 @@ noncomputable def mapFlat.isoFullSubcategory :
       (fun v ↦ v ∈ Set.range ((toIhom X Y).app (Opposite.op ⦋0⦌))) : SSet) :=
   asIso (Subcomplex.toRange (toIhom X Y)) ≪≫ Subcomplex.eqToIso range_toIhom
 
+/-- The full subcategory comparison forgets to the underlying internal-hom map. -/
+@[reassoc (attr := simp)]
+lemma mapFlat.isoFullSubcategory_hom_ι :
+    (isoFullSubcategory (X := X) (Y := Y)).hom ≫ (fullEnhancedSubcategory _ _).ι =
+      toIhom X Y := (rfl)
+
 instance mapFlat.quasicategory [Quasicategory Y.toSSet] :
     Quasicategory ((mapFlat X).obj Y) :=
   quasicategory_of_iso (isoFullSubcategory (X := X) (Y := Y))
@@ -146,7 +153,9 @@ theorem mapFlat.isEquivalence_map_toIhom_iff {x y : ((mapFlat X).obj Y) _⦋0⦌
   refine ⟨fun h ↦ ?_, fun h ↦ h.map _⟩
   have he : (e.map i.hom).IsEquivalence := by
     apply (Edge.isEquivalence_map_fullEnhancedSubcategory_ι_iff _ _).1
-    exact h
+    refine (Edge.isEquivalence_iff_of_edge_eq (e := e.map (toIhom X Y)) ?_).1 h
+    rw [Edge.map_edge, Edge.map_edge, Edge.map_edge, ← NatTrans.comp_app_apply,
+      isoFullSubcategory_hom_ι]
   refine (Edge.isEquivalence_iff_of_edge_eq (e := (e.map i.hom).map i.inv) ?_).1
     (he.map i.inv)
   rw [Edge.map_edge, Edge.map_edge, ← NatTrans.comp_app_apply, i.hom_inv_id]
@@ -220,16 +229,6 @@ theorem mem_range_mapSharpToMapFlat_iff {n : ℕ} (φ : ((mapFlat X).obj Y) _⦋
     -- the flat and sharp markings on Δ[n].
     erw [hom_comp, whiskerRight_hom, flatToSharp_app_hom, id_whiskerRight, Category.id_comp]
 
-/-- A marking consists precisely of the equivalences of the underlying simplicial set. -/
-def MarkedAtEquivalences (Y : MarkedSSet.{u}) : Prop :=
-  ∀ ⦃y y' : Y.toSSet _⦋0⦌⦄ (e : Edge y y'), e.edge ∈ Y.marked ↔ e.IsEquivalence
-
-/-- The marking condition can be checked on the edge between any two vertices. -/
-lemma markedAtEquivalences_iff :
-    Y.MarkedAtEquivalences ↔
-      ∀ ⦃y y' : Y.toSSet _⦋0⦌⦄ (e : Edge y y'), e.edge ∈ Y.marked ↔ e.IsEquivalence :=
-  Iff.rfl
-
 private lemma mem_marked_diagonal [Quasicategory Y.toSSet] {n : ℕ}
     (hY : Y.MarkedAtEquivalences)
     (φ : ((mapFlat X).obj Y) _⦋n⦌)
@@ -254,9 +253,9 @@ private lemma mem_marked_diagonal [Quasicategory Y.toSSet] {n : ℕ}
     rw [← Edge.isEquivalence_mk'_edge_iff, Edge.map_edge, hu]
     exact (mapFlat.mem_core_iff φ).1 hφ a _
   have h₂ : (v.map f.hom).IsEquivalence := by
-    apply (markedAtEquivalences_iff.mp hY _).1
+    apply (hY _).1
     exact map_mem_marked f (e := v.edge) (by rw [hv]; exact ⟨⟨_, rfl⟩, he⟩)
-  have H := (markedAtEquivalences_iff.mp hY _).2 ((c.map f.hom).isEquivalence₀₂ h₁ h₂)
+  have H := (hY _).2 ((c.map f.hom).isEquivalence₀₂ h₁ h₂)
   rw [Edge.map_edge, hw] at H
   exact H
 
@@ -269,7 +268,7 @@ theorem range_mapSharpToMapFlat [Quasicategory Y.toSSet]
   rw [mem_range_mapSharpToMapFlat_iff]
   refine ⟨fun h ↦ (mapFlat.mem_core_iff φ).2 (fun a x ↦ ?_), fun h a e he ↦
     mem_marked_diagonal hY φ h a e he⟩
-  exact (markedAtEquivalences_iff.mp hY _).1 (h a _ (X.σ_mem_marked x))
+  exact (hY _).1 (h a _ (X.σ_mem_marked x))
 
 /-- The sharp mapping space is canonically isomorphic to the core of the flat
 mapping space for a quasicategory marked at its equivalences. -/
