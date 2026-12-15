@@ -10,7 +10,7 @@ public import Mathlib.Topology.UniformSpace.LocallyUniformConvergence
 public import TauCeti.RingTheory.Polynomial.Jacobi.Basic
 import Mathlib.Analysis.Normed.Group.Tannery
 import TauCeti.Analysis.Normed.Ring.InfiniteProd.Basic
-import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
+import TauCeti.Analysis.SpecialFunctions.MehlerHeineCoeff
 import TauCeti.Analysis.SpecialFunctions.Pochhammer
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Limits
@@ -65,111 +65,6 @@ open scoped Nat
 
 namespace TauCeti
 
-/-- The middle factor `n^{-α} (α + i + 1)_{n-i} / ((n - i)! nⁱ)` of the terms of the
-Mehler–Heine sum. -/
-private noncomputable def mhCoeff (α : ℝ) (n i : ℕ) : ℂ :=
-  (n : ℂ) ^ (-(α : ℂ)) * (ascPochhammer ℂ (n - i)).eval ((α : ℂ) + i + 1) /
-    ((n - i)! * (n : ℂ) ^ i)
-
-/-- `((n - i) / n)^{α + i} → 1`, in the complex form used for `mhCoeff`. -/
-private theorem tendsto_natCast_sub_cpow_mul_cpow (α : ℝ) (i : ℕ) :
-    Tendsto (fun n : ℕ => ((n - i : ℕ) : ℂ) ^ ((α : ℂ) + i) * (n : ℂ) ^ (-(α : ℂ)) /
-      (n : ℂ) ^ i) atTop (𝓝 1) := by
-  have hq : Tendsto (fun n : ℕ => ((n - i : ℕ) : ℝ) / n) atTop (𝓝 1) := by
-    have h := (tendsto_const_div_atTop_nhds_zero_nat (i : ℝ)).const_sub (1 : ℝ)
-    rw [sub_zero] at h
-    refine h.congr' ?_
-    filter_upwards [eventually_ge_atTop i, eventually_ne_atTop 0] with n hi hn
-    have hn' : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hn
-    rw [Nat.cast_sub hi]
-    field_simp
-  have hr := (hq.rpow_const (p := α + i) (Or.inl one_ne_zero)).ofReal
-  rw [Real.one_rpow, Complex.ofReal_one] at hr
-  refine hr.congr' ?_
-  filter_upwards [eventually_gt_atTop i] with n hi
-  have hn : (0 : ℝ) < n := by exact_mod_cast (Nat.zero_le i).trans_lt hi
-  have hm : (0 : ℝ) ≤ ((n - i : ℕ) : ℝ) := Nat.cast_nonneg _
-  have hα : ((α + i : ℝ) : ℂ) = (α : ℂ) + i := by push_cast; ring
-  -- `((n - i) / n)^{α + i} = (n - i)^{α + i} / (n^α nⁱ)`
-  have e₁ : ((((n - i : ℕ) : ℝ) / n) ^ (α + i) : ℝ) =
-      ((n - i : ℕ) : ℂ) ^ ((α : ℂ) + i) / (n : ℂ) ^ ((α : ℂ) + i) := by
-    rw [Real.div_rpow hm hn.le, Complex.ofReal_div, Complex.ofReal_cpow hm,
-      Complex.ofReal_cpow hn.le, hα]
-    norm_cast
-  have e₂ : (n : ℂ) ^ ((α : ℂ) + i) = (n : ℂ) ^ (α : ℂ) * (n : ℂ) ^ i := by
-    rw [Complex.cpow_add _ _ (Nat.cast_ne_zero.2 (by omega)), Complex.cpow_natCast]
-  rw [e₁, e₂, Complex.cpow_neg]
-  field_simp
-
-/-- For each `i`, the middle factor tends to `1 / Γ(α + i + 1)`, by Euler's limit formula. -/
-private theorem tendsto_mhCoeff (α : ℝ) (i : ℕ) :
-    Tendsto (fun n => mhCoeff α n i) atTop (𝓝 (Complex.Gamma ((α : ℂ) + i + 1))⁻¹) := by
-  have h := ((Complex.tendsto_ascPochhammer_eval_div_natCast_cpow_mul_factorial
-    ((α : ℂ) + i + 1)).comp (tendsto_sub_atTop_nat i)).mul
-    (tendsto_natCast_sub_cpow_mul_cpow α i)
-  rw [mul_one] at h
-  refine h.congr' ?_
-  filter_upwards [eventually_gt_atTop i] with n hi
-  have hm : ((n - i : ℕ) : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (by omega)
-  have hc : ((n - i : ℕ) : ℂ) ^ ((α : ℂ) + i) ≠ 0 := Complex.cpow_ne_zero_iff.2 (Or.inl hm)
-  simp only [Function.comp_apply, mhCoeff, add_sub_cancel_right]
-  field_simp
-
-/-- The middle factor decreases in `i` by the ratio `(n - i) / (n (α + i + 1))`. -/
-private theorem add_mul_mhCoeff_succ (α : ℝ) {n i : ℕ} (hi : i < n) :
-    ((α : ℂ) + i + 1) * mhCoeff α n (i + 1) = ((n - i : ℕ) / n : ℂ) * mhCoeff α n i := by
-  obtain ⟨k, hk⟩ : ∃ k, n - i = k + 1 := ⟨n - i - 1, by omega⟩
-  have hk' : n - (i + 1) = k := by omega
-  have hn : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (by omega)
-  simp only [mhCoeff, hk, hk', ascPochhammer_succ_left, eval_mul, eval_X, eval_comp, eval_add,
-    eval_one, Nat.factorial_succ, Nat.cast_mul, Nat.cast_add, Nat.cast_one, pow_succ]
-  field_simp
-  ring_nf
-
-/-- The middle factor is bounded uniformly in `i ≤ n`, for all large `n`. -/
-private theorem exists_eventually_norm_mhCoeff_le (α : ℝ) :
-    ∃ B, ∀ᶠ n in atTop, ∀ i ≤ n, ‖mhCoeff α n i‖ ≤ B := by
-  set i₀ := ⌈|α|⌉₊
-  let b : ℕ → ℝ := fun i => ‖(Complex.Gamma ((α : ℂ) + i + 1))⁻¹‖ + 1
-  have hb : ∀ᶠ n in atTop, ∀ i ∈ range (i₀ + 1), ‖mhCoeff α n i‖ ≤ b i :=
-    (range (i₀ + 1)).eventually_all.2 fun i _ =>
-      (tendsto_mhCoeff α i).norm.eventually (eventually_le_nhds (lt_add_one _))
-  refine ⟨∑ i ∈ range (i₀ + 1), b i, ?_⟩
-  filter_upwards [hb] with n hn
-  have hle : ∀ i ∈ range (i₀ + 1), ‖mhCoeff α n i‖ ≤ ∑ i ∈ range (i₀ + 1), b i := fun i hi =>
-    (hn i hi).trans (single_le_sum (fun j _ => by positivity) hi)
-  -- above `i₀` the factor `α + i + 1` is at least `1`, so the bound propagates upwards
-  have hstep : ∀ k, i₀ + k ≤ n → ‖mhCoeff α n (i₀ + k)‖ ≤ ‖mhCoeff α n i₀‖ := by
-    intro k
-    induction k with
-    | zero => simp
-    | succ k ih =>
-      intro hk
-      have hrec := congrArg norm (add_mul_mhCoeff_succ α (n := n) (i := i₀ + k) (by omega))
-      have hα : (1 : ℝ) ≤ ‖(α : ℂ) + ((i₀ + k : ℕ) : ℂ) + 1‖ := by
-        have : (α : ℂ) + ((i₀ + k : ℕ) : ℂ) + 1 = ((α + (i₀ + k : ℕ) + 1 : ℝ) : ℂ) := by
-          push_cast; ring
-        rw [this, Complex.norm_real, Real.norm_eq_abs]
-        have h1 : |α| ≤ i₀ := Nat.le_ceil _
-        have h2 : (i₀ : ℝ) ≤ (i₀ + k : ℕ) := by exact_mod_cast Nat.le_add_right i₀ k
-        rw [abs_of_nonneg (by linarith [neg_abs_le α])]
-        linarith [neg_abs_le α]
-      have hq : ‖((n - (i₀ + k) : ℕ) / n : ℂ)‖ ≤ 1 := by
-        rw [norm_div, Complex.norm_natCast, Complex.norm_natCast]
-        exact div_le_one_of_le₀ (by exact_mod_cast Nat.sub_le _ _) (Nat.cast_nonneg _)
-      rw [norm_mul, norm_mul] at hrec
-      calc ‖mhCoeff α n (i₀ + (k + 1))‖
-          ≤ ‖(α : ℂ) + ((i₀ + k : ℕ) : ℂ) + 1‖ * ‖mhCoeff α n (i₀ + k + 1)‖ :=
-            le_mul_of_one_le_left (norm_nonneg _) hα
-        _ ≤ ‖mhCoeff α n (i₀ + k)‖ := by
-            rw [hrec]; exact mul_le_of_le_one_left (norm_nonneg _) hq
-        _ ≤ ‖mhCoeff α n i₀‖ := ih (by omega)
-  intro i hi
-  by_cases hi₀ : i ≤ i₀
-  · exact hle i (mem_range.2 (by omega))
-  · obtain ⟨k, rfl⟩ : ∃ k, i = i₀ + k := ⟨i - i₀, by omega⟩
-    exact (hstep k hi).trans (hle i₀ (mem_range.2 (by omega)))
-
 /-- `n sin (z / 2n)` is eventually bounded by `‖z₀‖ / 2 + 1` as `n → ∞` and `z → z₀`. -/
 private theorem eventually_norm_natCast_mul_sin_le (z₀ : ℂ) :
     ∀ᶠ p : ℕ × ℂ in atTop ×ˢ 𝓝 z₀, ‖(p.1 : ℂ) * Complex.sin (p.2 / 2 / p.1)‖ ≤ ‖z₀‖ / 2 + 1 :=
@@ -181,7 +76,7 @@ private theorem eventually_norm_natCast_mul_sin_le (z₀ : ℂ) :
 `i > n`. -/
 private noncomputable def mhTerm (α β : ℝ) (n : ℕ) (z : ℂ) (i : ℕ) : ℂ :=
   if i ≤ n then
-    (ascPochhammer ℂ i).eval ((β : ℂ) + (n - i : ℕ) + 1) / (n : ℂ) ^ i * mhCoeff α n i *
+    (ascPochhammer ℂ i).eval ((β : ℂ) + (n - i : ℕ) + 1) / (n : ℂ) ^ i * mehlerHeineCoeff α n i *
       ((-((n : ℂ) * Complex.sin (z / 2 / n)) ^ 2) ^ i / i !) *
       (1 - Complex.sin (z / 2 / n) ^ 2) ^ (n - i)
   else 0
@@ -191,7 +86,7 @@ private theorem natCast_cpow_mul_eval_jacobi_cos_eq_sum (α β : ℝ) (n : ℕ) 
     (n : ℂ) ^ (-(α : ℂ)) * (jacobi (α : ℂ) (β : ℂ) n).eval (Complex.cos (z / n)) =
       ∑ i ∈ range (n + 1), mhTerm α β n z i := by
   rcases eq_or_ne n 0 with rfl | hn
-  · simp [mhTerm, mhCoeff]
+  · simp [mhTerm, mehlerHeineCoeff_def]
   have hn' : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.2 hn
   have hc : Complex.cos (z / n) = 1 + 2 * -Complex.sin (z / 2 / n) ^ 2 := by
     have h2 : z / n = 2 * (z / 2 / n) := by field_simp
@@ -201,7 +96,7 @@ private theorem natCast_cpow_mul_eval_jacobi_cos_eq_sum (α β : ℝ) (n : ℕ) 
   refine sum_congr rfl fun i hi => ?_
   have hi' : i ≤ n := Nat.lt_succ_iff.1 (mem_range.1 hi)
   simp only [mhTerm, hi', ↓reduceIte]
-  rw [jacobiCoeff_def, mhCoeff, ← eval_eq_smeval, ← eval_eq_smeval, Rat.smul_def]
+  rw [jacobiCoeff_def, mehlerHeineCoeff_def, ← eval_eq_smeval, ← eval_eq_smeval, Rat.smul_def]
   push_cast
   field_simp
   ring
@@ -286,7 +181,7 @@ private theorem tendsto_mhTerm (α β : ℝ) (z₀ : ℂ) (i : ℕ) :
     refine squeeze_zero' (Eventually.of_forall fun _ => norm_nonneg _) ?_ h0
     filter_upwards [hvS] with p hp
     exact norm_one_sub_sin_sq_pow_sub_one_le (Nat.sub_le _ _) hp
-  have h := ((hA.mul ((tendsto_mhCoeff α i).comp tendsto_fst)).mul
+  have h := ((hA.mul ((tendsto_mehlerHeineCoeff α i).comp tendsto_fst)).mul
     (((hv.pow 2).neg.pow i).div_const (i ! : ℂ))).mul hW
   rw [Complex.regularizedHGFunCoeff_zero_singleton]
   convert h.congr' ?_ using 2
@@ -299,7 +194,7 @@ private theorem tendsto_mhTerm (α β : ℝ) (z₀ : ℂ) (i : ℕ) :
 private theorem exists_eventually_norm_mhTerm_le (α β : ℝ) (z₀ : ℂ) :
     ∃ K D : ℝ, ∀ᶠ p : ℕ × ℂ in atTop ×ˢ 𝓝 z₀, ∀ i,
       ‖mhTerm α β p.1 p.2 i‖ ≤ K * (D ^ i / i !) := by
-  obtain ⟨B, hB⟩ := exists_eventually_norm_mhCoeff_le α
+  obtain ⟨B, hB⟩ := exists_eventually_norm_mehlerHeineCoeff_le α
   set S := ‖z₀‖ / 2 + 1
   set E := 1 + S ^ 2 * Real.exp (S ^ 2)
   refine ⟨max B 0 * E, (‖β‖ + 1) * S ^ 2, ?_⟩
