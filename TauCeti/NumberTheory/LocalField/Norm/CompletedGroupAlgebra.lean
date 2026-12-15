@@ -122,13 +122,15 @@ theorem proj_smul (n : ℕ) (U : OpenNormalSubgroup G) [Fintype (G ⧸ U.toSubgr
       principalUnitGaloisRep F (K n) p (QuotientGroup.lift U.toSubgroup (ρ n) hU g)
         (proj K p n u) := by
   let τ := ((principalUnitGaloisRep F (K n) p).toRepresentation).comp (ρ n)
+  -- `τ` acts through `principalUnitGaloisRep` by definition of `toRepresentation`.
+  have τ_apply (g : G) (v) : τ g v = principalUnitGaloisRep F (K n) p (ρ n g) v := rfl
   have hτ : U.toSubgroup ≤ τ.ker := hU.trans fun g hg ↦ by simp_all [τ]
   rw [(galoisRep K p ρ hρ).map_smul_eq_lift_proj _ _ (proj K p n) τ
     (fun g v ↦ proj_galoisRep_apply K p ρ hρ g v n) U hτ, MonoidAlgebra.lift_apply_eq_sum,
     LinearMap.sum_apply]
   refine Finset.sum_congr rfl fun g _ ↦ ?_
   obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective g
-  rfl
+  rw [QuotientGroup.lift_mk, QuotientGroup.lift_mk, LinearMap.smul_apply, τ_apply]
 
 end PrincipalUnitNormLimit
 
