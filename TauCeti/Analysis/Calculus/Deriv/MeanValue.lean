@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.Deriv.MeanValue
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 import Mathlib.Analysis.Calculus.Deriv.Shift
+import Mathlib.Analysis.Calculus.MeanValue
 
 /-!
 # Mean value theorem and monotonicity
@@ -50,6 +51,8 @@ equating it with a derivative value, and covers `u = v`.
 * `TauCeti.exists_mem_sub_eq_mul_sub_of_hasDerivAt`: if `f` is continuous on `[a, b]` with
   derivative in a nonempty set `s` at every point of `(a, b)`, then for all `u, v ∈ [a, b]` some
   `d ∈ s` satisfies `f v - f u = d * (v - u)`.
+* `TauCeti.eqOn_Iio_of_deriv_eq`: two functions differentiable on `(-∞, a)` with equal derivatives
+  there and a common limit at `a⁻` coincide on `(-∞, a)`.
 
 ## The mean value theorem for second differences
 
@@ -254,5 +257,20 @@ theorem exists_mem_sub_eq_mul_sub_of_hasDerivAt {f : ℝ → ℝ} {s : Set ℝ} 
     exact ⟨d, hd, by simp⟩
   · obtain ⟨d, hd, h⟩ := hlt hv hu hvu
     exact ⟨d, hd, by linarith⟩
+
+/-- Two functions differentiable on `(-∞, a)` with equal derivatives there and the same limit at
+`a⁻` coincide on `(-∞, a)`: they differ by a constant, which the limits force to vanish. -/
+theorem eqOn_Iio_of_deriv_eq {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f g : ℝ → E}
+    {a : ℝ} {L : E} (hf : DifferentiableOn ℝ f (Iio a))
+    (hg : DifferentiableOn ℝ g (Iio a)) (hfg : EqOn (deriv f) (deriv g) (Iio a))
+    (hfL : Tendsto f (𝓝[<] a) (𝓝 L)) (hgL : Tendsto g (𝓝[<] a) (𝓝 L)) :
+    EqOn f g (Iio a) := by
+  obtain ⟨C, hC⟩ := isOpen_Iio.exists_eq_add_of_deriv_eq isPreconnected_Iio hf hg hfg
+  have hC0 : C = 0 := by
+    have h : Tendsto f (𝓝[<] a) (𝓝 (L + C)) :=
+      (hgL.add_const C).congr' (eventuallyEq_nhdsWithin_of_eqOn hC).symm
+    simpa using tendsto_nhds_unique h hfL
+  intro t ht
+  simpa [hC0] using hC ht
 
 end TauCeti
