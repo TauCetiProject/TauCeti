@@ -94,11 +94,7 @@ theorem measure_card_filter_mem_ge {ι α : Type*} [Fintype ι] [MeasurableSpace
     simp [measureReal_def, hP i]
   rw [hp, poissonBinomialMeasure_const] at hlaw
   have hT : MeasurableSet {j : ℕ | k ≤ j} := measurableSet_le measurable_const measurable_id
-  -- The event is the preimage of `{j | k ≤ j}` under the count, by definition.
-  rw [show {x : ι → α | k ≤ (Finset.univ.filter fun i ↦ x i ∈ s).card} =
-      (fun x ↦ (Finset.univ.filter fun i ↦ x i ∈ s).card) ⁻¹' {j | k ≤ j} from rfl,
-    ← Measure.map_apply_of_aemeasurable hlaw.aemeasurable hT, hlaw.map_eq,
-    ← ENNReal.ofReal_toReal (measure_ne_top _ _), ← measureReal_def,
+  rw [hlaw.measure_eq (p := (k ≤ ·)) hT, ← ofReal_measureReal (measure_ne_top _ _),
     binomial_tail_eq_sum, unitInterval.coe_half,
     ENNReal.ofReal_sum_of_nonneg fun j _ ↦ by positivity]
   refine Finset.sum_congr rfl fun j hj ↦ ?_

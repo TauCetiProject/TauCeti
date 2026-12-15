@@ -142,11 +142,8 @@ private theorem _root_.MeasureTheory.Measure.measure_signedRankStatistic_preimag
   have hrel (σ : Equiv.Perm (Fin n)) : (∑ b : Fin n → Bool,
       if rankSum (b ∘ σ.symm) ∈ S then ((2 ^ n * n.factorial : ℕ) : ℝ≥0∞)⁻¹ else 0) =
       ∑ c : Fin n → Bool, if rankSum c ∈ S then ((2 ^ n * n.factorial : ℕ) : ℝ≥0∞)⁻¹ else 0 :=
-    Fintype.sum_equiv (σ.arrowCongr (Equiv.refl Bool)) _ _ fun b ↦ by
-      have h : σ.arrowCongr (Equiv.refl Bool) b = b ∘ σ.symm := by
-        funext i
-        simp only [Equiv.arrowCongr_apply, Equiv.refl_apply, Function.comp_apply]
-      rw [h]
+    Equiv.sum_comp (σ.arrowCongr (Equiv.refl Bool)) fun c ↦
+      if rankSum c ∈ S then ((2 ^ n * n.factorial : ℕ) : ℝ≥0∞)⁻¹ else 0
   -- The `n!` permutations contribute equally, and `n! (2ⁿ n!)⁻¹ = (2ⁿ)⁻¹`.
   have hc : (n.factorial : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ n * n.factorial)⁻¹ = ((2 : ℝ≥0∞) ^ n)⁻¹ := by
     rw [ENNReal.mul_inv (by simp) (by simp), mul_comm ((2 : ℝ≥0∞) ^ n)⁻¹,
@@ -182,9 +179,8 @@ private theorem map_rankSum_apply {S : Set ℝ} (hS : MeasurableSet S) :
     (Measure.pi fun _ : Fin n ↦ fairCoin).map rankSum S =
       #(univ.filter fun c : Fin n → Bool ↦ rankSum c ∈ S) * ((2 : ℝ≥0∞) ^ n)⁻¹ := by
   have hpre : rankSum ⁻¹' S =
-      (↑(univ.filter fun c : Fin n → Bool ↦ rankSum c ∈ S) : Set (Fin n → Bool)) := by
-    ext
-    simp
+      (↑(univ.filter fun c : Fin n → Bool ↦ rankSum c ∈ S) : Set (Fin n → Bool)) :=
+    (Finset.coe_filter_univ fun c : Fin n → Bool ↦ rankSum c ∈ S).symm
   rw [Measure.map_apply (measurable_of_finite _) hS, hpre, ← sum_measure_singleton, ← nsmul_eq_mul,
     ← Finset.sum_const]
   refine Finset.sum_congr rfl fun c _ ↦ ?_
@@ -226,23 +222,19 @@ private theorem integral_variance_rankSum :
   let B : Bool → ℝ := fun b ↦ if b then 1 else 0
   have hB : HasLaw B (bernoulliMeasure (1 : ℝ) 0 unitInterval.half) fairCoin :=
     ⟨(measurable_of_finite _).aemeasurable, map_fairCoin_indicator⟩
-  have hsum : rankSum = ∑ j : Fin n, fun c : Fin n → Bool ↦ ((j : ℕ) + 1 : ℝ) * B (c j) := by
-    ext c
-    simp [B, rankSum]
+  have hsum : rankSum = ∑ j : Fin n, fun c : Fin n → Bool ↦ ((j : ℕ) + 1 : ℝ) * B (c j) :=
+    (Finset.sum_fn _ _).symm
   constructor
-  · rw [hsum]
-    simp only [Finset.sum_apply]
-    rw [integral_finsetSum _ fun j _ ↦ Integrable.of_finite]
-    have hcoord (j : Fin n) : HasLaw (fun c : Fin n → Bool ↦ B (c j))
-        (bernoulliMeasure (1 : ℝ) 0 unitInterval.half) (Measure.pi fun _ ↦ fairCoin) :=
-      hB.comp (measurePreserving_eval (fun _ : Fin n ↦ fairCoin) j).hasLaw
-    simp_rw [integral_const_mul, integral_of_hasLaw_bernoulliMeasure (hcoord _),
+  · rw [integral_finsetSum _ fun j _ ↦ Integrable.of_finite]
+    have hcoord (j : Fin n) : ∫ c : Fin n → Bool, (if c j then (1 : ℝ) else 0)
+        ∂(Measure.pi fun _ ↦ fairCoin) = ∫ b, B b ∂fairCoin :=
+      integral_comp_eval (μ := fun _ : Fin n ↦ fairCoin) (f := B) Integrable.of_finite.1
+    simp_rw [integral_const_mul, hcoord, integral_of_hasLaw_bernoulliMeasure hB,
       ← Finset.sum_mul, hs.1]
     norm_num
     ring
   · rw [hsum, variance_sum_pi (X := fun (j : Fin n) (b : Bool) ↦ ((j : ℕ) + 1 : ℝ) * B b)
-      fun _ ↦ (memLp_two_iff_integrable_sq
-        (measurable_of_finite _).aestronglyMeasurable).2 Integrable.of_finite]
+      fun _ ↦ MemLp.of_discrete]
     simp_rw [variance_const_mul, variance_of_hasLaw_bernoulliMeasure hB, ← Finset.sum_mul, hs.2]
     norm_num
     ring
