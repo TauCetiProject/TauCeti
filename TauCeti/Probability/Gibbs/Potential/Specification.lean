@@ -506,23 +506,8 @@ theorem map_gibbsDistribution_eq {Ψ : Potential I S} {e : (I → S) → (I → 
     (hbij : Set.BijOn e {x | ∀ i ∉ Λ, x i = ω i} {x | ∀ i ∉ Λ', x i = ω' i})
     (hH : ∀ x, (∀ i ∉ Λ, x i = ω i) → Ψ.hamiltonian Λ' (e x) = Φ.hamiltonian Λ x) :
     (Φ.gibbsDistribution Λ ω).map e = Ψ.gibbsDistribution Λ' ω' := by
-  -- Sums over the completions of `ω'` are sums over the completions of `ω`.
-  have hsum {M : Type} [AddCommMonoid M] {f g : (I → S) → M}
-      (hfg : ∀ x, (∀ i ∉ Λ, x i = ω i) → f x = g (e x)) :
-      ∑ x ∈ (Λ.finite_setOf_forall_notMem_eq ω).toFinset, f x =
-        ∑ x ∈ (Λ'.finite_setOf_forall_notMem_eq ω').toFinset, g x := by
-    refine Finset.sum_nbij e (fun x hx ↦ ?_) ?_ ?_ fun x hx ↦ hfg x (by simpa using hx)
-    · rw [Set.Finite.mem_toFinset] at hx ⊢
-      exact hbij.mapsTo hx
-    · simpa only [Set.Finite.coe_toFinset] using hbij.injOn
-    · simpa only [Set.Finite.coe_toFinset] using hbij.surjOn
-  have hZ := hsum (f := fun x ↦ Real.exp (-Φ.hamiltonian Λ x))
-    (g := fun x ↦ Real.exp (-Ψ.hamiltonian Λ' x)) fun x hx ↦ by rw [hH x hx]
-  ext A hA
-  rw [Measure.map_apply he hA, gibbsDistribution_def, gibbsDistribution_def,
-    finiteBoltzmannMeasure_apply' _ _ (he hA), finiteBoltzmannMeasure_apply' _ _ hA, ← hZ]
-  refine hsum fun x hx ↦ ?_
-  by_cases hxA : e x ∈ A <;> simp [hxA, hH x hx]
+  rw [gibbsDistribution_def, gibbsDistribution_def]
+  exact map_finiteBoltzmannMeasure_of_bijOn _ _ he hbij fun x hx ↦ by rw [hH x hx]
 
 variable {Γ : Type*} [Group Γ] [MulAction Γ I]
 variable [MeasurableSingletonClass S] [Countable I] [TopologicalSpace S]

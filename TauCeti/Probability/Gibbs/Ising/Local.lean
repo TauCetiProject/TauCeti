@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Probability.Gibbs.Ising.Basic
 import TauCeti.MeasureTheory.Constructions.Cylinder.FiniteCoordinates
-import TauCeti.Probability.Kernel.Integral
+import TauCeti.MeasureTheory.Integral.Bind
 
 /-!
 # Local functions of the Ising configurations
@@ -25,8 +25,6 @@ events. These are the observables on which the plus and minus states are defined
 
 * `TauCeti.isLocal_indicator_plusOn`: the indicator of the event that the spins in a finite set are
   all `+1` is local.
-* `TauCeti.IsingConfig.integral_eq_sum_of_forall_eq`: the integral of a function of the spins in
-  `Λ` is a finite sum over the spin patterns on `Λ`.
 * `TauCeti.IsLocal.tendsto_integral`: integrals of local functions converge along measures that
   converge on the cylinder events.
 * `TauCeti.IsLocal.integrable_integral_isingKernel`: the kernel expectations of a local function
@@ -78,18 +76,6 @@ theorem isLocal_indicator_plusOn (A : Finset (Site d)) :
 
 /-! ### Integration -/
 
-/-- The integral of a function of the spins in `Λ` against a finite measure is the sum of its
-values at the configurations that are `η` on `Λ` and `+1` elsewhere, weighted by the masses of the
-cylinder events `{σ_Λ = η}`. -/
-theorem IsingConfig.integral_eq_sum_of_forall_eq {Λ : Finset (Site d)}
-    (hf : ∀ ω ω' : IsingConfig d, (∀ i ∈ Λ, ω.val i = ω'.val i) → f ω = f ω')
-    (ρ : Measure (IsingConfig d)) [IsFiniteMeasure ρ] :
-    ∫ ω, f ω ∂ρ = ∑ η : Λ → Bool,
-      f ⟨Function.updateFinset (fun _ ↦ false) Λ η, Subshift.mem_top _⟩ *
-        ρ.real (Subtype.val ⁻¹' cylinder (α := fun _ : Site d ↦ Bool) Λ {η}) := by
-  simpa only [smul_eq_mul, mul_comm] using
-    Subshift.integral_eq_sum_of_forall_eq hf (fun _ ↦ false) ρ
-
 /-- A local function is integrable against every finite measure. -/
 theorem IsLocal.integrable (hf : IsLocal f) (ρ : Measure (IsingConfig d)) [IsFiniteMeasure ρ] :
     Integrable f ρ := by
@@ -110,11 +96,10 @@ theorem IsLocal.tendsto_integral (hf : IsLocal f) {ι : Type*} {l : Filter ι}
 theorem IsLocal.integrable_integral_isingKernel (hf : IsLocal f) (Λ : Finset (Site d))
     (ν : Measure (IsingConfig d)) [IsFiniteMeasure ν] :
     Integrable (fun ω ↦ ∫ x, f x ∂isingKernel d β h Λ ω) ν := by
-  obtain ⟨Δ, hΔ⟩ := hf
-  obtain ⟨C, hC⟩ := exists_norm_le_of_forall_eq hΔ
-  have hle := (⊤ : Subshift (Multiplicative (Site d)) (Site d) Bool).exterior_le Λ
-  exact integrable_of_integrable_trim hle
-    ((isingKernel d β h Λ).integrable_integral_of_norm_le (ν.trim hle)
-      (stronglyMeasurable_of_forall_eq hΔ) hC)
+  -- Regard the kernel as measurable for the full σ-algebra, not only for the exterior one.
+  let κ := (isingKernel d β h Λ).comap id
+    (measurable_id'' ((⊤ : Subshift (Multiplicative (Site d)) (Site d) Bool).exterior_le Λ))
+  simpa only [κ, Kernel.comap_apply, id_eq] using
+    Measure.integrable_integral_bind κ.aemeasurable (hf.integrable (κ ∘ₘ ν))
 
 end TauCeti

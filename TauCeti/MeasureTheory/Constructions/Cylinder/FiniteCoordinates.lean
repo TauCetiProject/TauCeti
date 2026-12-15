@@ -8,22 +8,23 @@ module
 public import Mathlib.MeasureTheory.Constructions.Cylinders
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import TauCeti.Dynamics.SymbolicDynamics.Subshift
-import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
+import TauCeti.Data.Finset.Pi
+import TauCeti.MeasureTheory.Integral.Bochner.Fintype
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.LocalConvergence.Basic
 
 /-!
 # Functions of finitely many coordinates of a configuration
 
-Let `S` be a finite alphabet and `X ⊆ I → S` a set of configurations. A function `f` on `X` whose
+Let `S` be an alphabet and `X ⊆ I → S` a set of configurations. A function `f` on `X` whose
 values depend only on the coordinates in a finite set `Λ ⊆ I` factors through the restriction to
-`Λ`, so it is a function on the finite set `Λ → S`. Hence it is bounded, and when singletons of `S`
-are measurable it is measurable and integrable against every finite measure. Its integral over the
-full shift is a finite sum over the patterns on `Λ`, and converges along measures that converge on
-the cylinder events.
+`Λ` (`TauCeti.exists_eq_comp_restrict_of_forall_eq`), so it is a function on `Λ → S`. For a
+countable alphabet with measurable singletons it is therefore strongly measurable. For a finite
+alphabet it is bounded, and integrable against every finite measure when singletons are measurable.
+Its integral over the full shift is then a finite sum over the patterns on `Λ`, and converges along
+measures that converge on the cylinder events.
 
 ## Main results
 
-* `TauCeti.exists_eq_comp_restrict_of_forall_eq`: the factorization through the restriction.
 * `TauCeti.exists_norm_le_of_forall_eq`, `TauCeti.stronglyMeasurable_of_forall_eq`,
   `TauCeti.integrable_of_forall_eq`: such a function is bounded, strongly measurable and
   integrable.
@@ -41,33 +42,31 @@ namespace TauCeti
 
 variable {I S E : Type*} {X : Set (I → S)} {Λ : Finset I}
 
-/-- A function of the coordinates in `Λ` factors through the restriction to `Λ`. -/
-theorem exists_eq_comp_restrict_of_forall_eq [Nonempty E] {f : X → E}
-    (hf : ∀ ω ω' : X, (∀ i ∈ Λ, ω.val i = ω'.val i) → f ω = f ω') :
-    ∃ g : (Λ → S) → E, f = g ∘ Λ.restrict ∘ Subtype.val :=
-  (Function.factorsThrough_iff f).1 fun ω ω' h ↦ hf ω ω' fun i hi ↦ congrFun h ⟨i, hi⟩
-
-variable [Finite S] [NormedAddCommGroup E]
-
 /-- A function of finitely many coordinates over a finite alphabet is bounded. -/
-theorem exists_norm_le_of_forall_eq {f : X → E}
+theorem exists_norm_le_of_forall_eq [Finite S] [Norm E] {f : X → E}
     (hf : ∀ ω ω' : X, (∀ i ∈ Λ, ω.val i = ω'.val i) → f ω = f ω') : ∃ C, ∀ ω, ‖f ω‖ ≤ C := by
-  obtain ⟨g, rfl⟩ := exists_eq_comp_restrict_of_forall_eq hf
-  obtain ⟨C, hC⟩ := (finite_range fun η ↦ ‖g η‖).bddAbove
-  exact ⟨C, fun ω ↦ hC (mem_range_self _)⟩
+  obtain ⟨g, hg⟩ := exists_eq_comp_restrict_of_forall_eq (f := fun ω ↦ ‖f ω‖)
+    fun ω ω' h ↦ congrArg norm (hf ω ω' h)
+  obtain ⟨C, hC⟩ := (finite_range g).bddAbove
+  exact ⟨C, fun ω ↦ (congrFun hg ω).trans_le (hC (mem_range_self _))⟩
 
 variable [MeasurableSpace S] [MeasurableSingletonClass S]
 
-/-- A function of finitely many coordinates over a finite alphabet is strongly measurable. -/
-theorem stronglyMeasurable_of_forall_eq {f : X → E}
+/-- A function of finitely many coordinates over a countable alphabet with measurable singletons is
+strongly measurable. -/
+theorem stronglyMeasurable_of_forall_eq [Countable S] [TopologicalSpace E] {f : X → E}
     (hf : ∀ ω ω' : X, (∀ i ∈ Λ, ω.val i = ω'.val i) → f ω = f ω') : StronglyMeasurable f := by
+  cases isEmpty_or_nonempty E
+  · exact .of_subsingleton_cod
   obtain ⟨g, rfl⟩ := exists_eq_comp_restrict_of_forall_eq hf
   exact (StronglyMeasurable.of_discrete (f := g)).comp_measurable
     ((Finset.measurable_restrict Λ).comp measurable_subtypeVal)
 
+variable [NormedAddCommGroup E]
+
 /-- A function of finitely many coordinates over a finite alphabet is integrable against every
 finite measure. -/
-theorem integrable_of_forall_eq {f : X → E}
+theorem integrable_of_forall_eq [Finite S] {f : X → E}
     (hf : ∀ ω ω' : X, (∀ i ∈ Λ, ω.val i = ω'.val i) → f ω = f ω') (ρ : Measure X)
     [IsFiniteMeasure ρ] : Integrable f ρ := by
   obtain ⟨g, rfl⟩ := exists_eq_comp_restrict_of_forall_eq hf
@@ -76,7 +75,7 @@ theorem integrable_of_forall_eq {f : X → E}
 
 /-- Integrals of a function of finitely many coordinates over a finite alphabet converge along
 measures whose masses of cylinder events converge. -/
-theorem tendsto_integral_of_forall_eq {f : X → ℝ}
+theorem tendsto_integral_of_forall_eq [Finite S] {f : X → ℝ}
     (hf : ∀ ω ω' : X, (∀ i ∈ Λ, ω.val i = ω'.val i) → f ω = f ω') {ι : Type*} {l : Filter ι}
     {ρ : ι → Measure X} {μ : Measure X} [IsFiniteMeasure μ]
     (h : ∀ A ∈ measurableCylinders (fun _ : I ↦ S),
@@ -104,14 +103,8 @@ theorem Subshift.integral_eq_sum_of_forall_eq {Γ : Type*} [Group Γ] [MulAction
     (Finset.measurable_restrict Λ).comp measurable_subtypeVal
   have hfg (ω : (⊤ : Subshift Γ I S)) : f ω = g (Λ.restrict ω.val) :=
     hf _ _ fun i hi ↦ by simp [Function.updateFinset, hi]
-  have hS (η : Λ → S) : (fun ω : (⊤ : Subshift Γ I S) ↦ Λ.restrict ω.val) ⁻¹' {η} =
-      Subtype.val ⁻¹' cylinder (α := fun _ : I ↦ S) Λ {η} := by
-    ext ω
-    simp [mem_cylinder]
-  rw [integral_congr_ae (ae_of_all ρ hfg),
-    ← integral_map_of_stronglyMeasurable hr (StronglyMeasurable.of_discrete (f := g)),
-    integral_fintype Integrable.of_finite]
-  refine Finset.sum_congr rfl fun η _ ↦ ?_
-  rw [map_measureReal_apply hr (measurableSet_singleton η), hS]
+  rw [integral_congr_ae (ae_of_all ρ hfg)]
+  -- The cylinder event of the pattern `η` is by definition the fibre over `η` of the restriction.
+  exact integral_comp_eq_sum_measureReal_preimage_singleton hr.aemeasurable g
 
 end TauCeti

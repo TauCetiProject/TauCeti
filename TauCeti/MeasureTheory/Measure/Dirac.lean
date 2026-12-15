@@ -92,6 +92,8 @@ masses `f ω / Σ_{ω' ∈ S} f ω'`.
   for a nonzero constant weight the finite Boltzmann measure is the uniform measure on `S`.
 * `TauCeti.finiteBoltzmannMeasure_const_mul` — scaling the weight by a nonzero constant does not
   change the finite Boltzmann measure.
+* `TauCeti.map_finiteBoltzmannMeasure_of_bijOn` — a measurable map carrying `S` bijectively onto
+  `T` and the weight on `S` to the weight on `T` carries one finite Boltzmann measure to the other.
 * `TauCeti.isProbabilityMeasure_finiteBoltzmannMeasure`,
   `TauCeti.finiteBoltzmannMeasure_singleton`, `TauCeti.finiteBoltzmannMeasure_compl_eq_zero` —
   for a weight nonnegative on `S` with positive sum the finite Boltzmann measure is a probability
@@ -509,6 +511,26 @@ theorem finiteBoltzmannMeasure_apply' {S : Set α} (hS : S.Finite) (f : α → �
   refine Finset.sum_congr rfl fun ω _ => ?_
   rw [_root_.smul_apply, Measure.dirac_apply' _ hA, smul_eq_mul]
   by_cases hω : ω ∈ A <;> simp [hω]
+
+/-- **Transport of a finite Boltzmann measure.** A measurable map `e` that restricts to a bijection
+of `S` onto `T` and carries the weight `f` on `S` to the weight `g` on `T` maps the finite Boltzmann
+measure of `S` for `f` to that of `T` for `g`. -/
+theorem map_finiteBoltzmannMeasure_of_bijOn {β : Type*} [MeasurableSpace β] {S : Set α} {T : Set β}
+    (hS : S.Finite) (hT : T.Finite) {f : α → ℝ} {g : β → ℝ} {e : α → β} (he : Measurable e)
+    (hbij : Set.BijOn e S T) (hfg : ∀ x ∈ S, g (e x) = f x) :
+    (finiteBoltzmannMeasure hS f).map e = finiteBoltzmannMeasure hT g := by
+  -- Sums over `T` are sums over `S`.
+  have hsum {M : Type} [AddCommMonoid M] {u : α → M} {v : β → M} (huv : ∀ x ∈ S, u x = v (e x)) :
+      ∑ x ∈ hS.toFinset, u x = ∑ y ∈ hT.toFinset, v y :=
+    Finset.sum_nbij e (fun x hx => hT.mem_toFinset.2 (hbij.mapsTo (hS.mem_toFinset.1 hx)))
+      (by simpa only [Set.Finite.coe_toFinset] using hbij.injOn)
+      (by simpa only [Set.Finite.coe_toFinset] using hbij.surjOn)
+      fun x hx => huv x (hS.mem_toFinset.1 hx)
+  ext A hA
+  rw [Measure.map_apply he hA, finiteBoltzmannMeasure_apply' _ _ (he hA),
+    finiteBoltzmannMeasure_apply' _ _ hA, ← hsum fun x hx => (hfg x hx).symm]
+  refine hsum fun x hx => ?_
+  by_cases hxA : e x ∈ A <;> simp [hxA, hfg x hx]
 
 variable [MeasurableSingletonClass α]
 

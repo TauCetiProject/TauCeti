@@ -107,13 +107,23 @@ theorem plusConfig_le {d : ℕ} (ω : IsingConfig d) : plusConfig d ≤ ω := by
 /-- The all-minus configuration. -/
 def minusConfig (d : ℕ) : IsingConfig d := ⟨fun _ ↦ true, Subshift.mem_top _⟩
 
+theorem minusConfig_def (d : ℕ) : minusConfig d = ⟨fun _ ↦ true, Subshift.mem_top _⟩ :=
+  (rfl)
+
 @[simp]
 theorem minusConfig_apply (d : ℕ) (i : Site d) : (minusConfig d).val i = true :=
   (rfl)
 
+/-- The all-minus configuration has the greatest underlying function. -/
+theorem minusConfig_val (d : ℕ) : (minusConfig d).val = ⊤ := by
+  ext i
+  simp only [minusConfig_apply, Pi.top_apply, top_eq_true]
+
 /-- The all-minus configuration is the greatest configuration. -/
-theorem le_minusConfig {d : ℕ} (ω : IsingConfig d) : ω ≤ minusConfig d :=
-  Subtype.coe_le_coe.mp fun i ↦ by simp
+theorem le_minusConfig {d : ℕ} (ω : IsingConfig d) : ω ≤ minusConfig d := by
+  apply Subtype.coe_le_coe.mp
+  rw [minusConfig_val]
+  exact le_top
 
 /-! ### The spin flip and the translations -/
 
@@ -141,7 +151,7 @@ theorem continuous_spinFlip : Continuous (spinFlip (d := d)) :=
 
 /-- Flipping the spins twice gives back the measure. -/
 @[simp]
-theorem map_spinFlip_map_spinFlip (μ : Measure (IsingConfig d)) :
+theorem _root_.MeasureTheory.Measure.map_spinFlip_map_spinFlip (μ : Measure (IsingConfig d)) :
     (μ.map spinFlip).map spinFlip = μ := by
   have hinv : spinFlip (d := d) ∘ spinFlip = id := funext spinFlip_spinFlip
   rw [Measure.map_map measurable_spinFlip measurable_spinFlip, hinv, Measure.map_id]
@@ -253,7 +263,7 @@ theorem measure_ext_of_plusOn {μ ν : Measure (IsingConfig d)} [IsFiniteMeasure
     refine (Measure.map_apply measurable_spinFlip hm).trans
       (Eq.trans ?_ (Measure.map_apply measurable_spinFlip hm).symm)
     exact (preimage_spinFlip_fullShift_cylinder_true A).symm ▸ h A
-  rw [← map_spinFlip_map_spinFlip μ, heq, map_spinFlip_map_spinFlip]
+  rw [← μ.map_spinFlip_map_spinFlip, heq, ν.map_spinFlip_map_spinFlip]
 
 end PlusOn
 
@@ -553,8 +563,9 @@ theorem isingKernel_map_spinFlip (Λ : Finset (Site d)) (ω : IsingConfig d) :
   let e : (Site d → Bool) ≃ (Site d → Bool) := Equiv.piCongrRight fun _ ↦ Equiv.boolNot
   have he (x : Site d → Bool) (i : Site d) : e x i = !x i := by simp [e]
   rw [isingKernel_def, isingKernel_def]
-  have hem : Measurable e := measurable_pi_iff.2 fun i ↦
-    (Measurable.of_discrete (f := Equiv.boolNot)).comp (measurable_pi_apply i)
+  have hem : Measurable e := by
+    rw [show ⇑e = fun x i ↦ !x i from funext fun x ↦ funext (he x)]
+    exact measurable_pi_not
   refine Potential.map_gibbsKernel_eq (e := e) _ _ hem
     (fun ω ↦ funext fun i ↦ by rw [he, spinFlip_apply])
     (e.bijOn fun x ↦ by simp [he]) fun x _ ↦ ?_

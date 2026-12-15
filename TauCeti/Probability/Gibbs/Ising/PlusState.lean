@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Gibbs.Ising.Local
 public import TauCeti.Probability.Gibbs.Tail
 public import TauCeti.Probability.Process.Tail.Subshift
+import Mathlib.MeasureTheory.Measure.LevyProkhorovMetric
 import TauCeti.Data.ENNReal.Weights
 
 /-!
@@ -49,6 +50,8 @@ nondecreasing in the spins are the antitone functions of the configuration.
 
 * `TauCeti.exists_isPlusState`: for `β ≥ 0` the plus state exists, is an Ising Gibbs measure and
   is invariant under every translation.
+* `TauCeti.IsPlusState.tendsto`, `TauCeti.IsMinusState.tendsto`: the kernels with the plus and
+  minus boundary conditions converge weakly to the plus and minus states.
 * `TauCeti.IsPlusState.isIsingGibbs`, `TauCeti.IsPlusState.map_translate` and their analogues for
   `TauCeti.IsMinusState`: the plus and minus states are translation-invariant Ising Gibbs measures.
 * `TauCeti.IsPlusState.isMinusState_map_spinFlip`: the spin flip maps the plus state at field `h`
@@ -169,11 +172,8 @@ theorem exists_tendsto_isingKernel_plusConfig (hβ : 0 ≤ β) (h : ℝ) :
   have hGν : Tendsto G atTop (𝓝 ν) := by
     refine tendsto_iff_forall_tendsto_correlationFunction.2 fun A ↦ ?_
     have hcont : Tendsto (fun ρ : ProbabilityMeasure (IsingConfig d) ↦ ρ.correlationFunction A)
-        (𝓝 ν) (𝓝 (ν.correlationFunction A)) := by
-      simp only [ProbabilityMeasure.correlationFunction_def,
-        SymbolicDynamics.FullShift.cylinder_eq_cylinder_singleton]
-      exact ProbabilityMeasure.tendsto_measure_of_isClopen_of_tendsto tendsto_id
-        (isClopen_preimage_cylinder A _)
+        (𝓝 ν) (𝓝 (ν.correlationFunction A)) :=
+      tendsto_iff_forall_tendsto_correlationFunction.1 tendsto_id A
     rw [eq_of_nhds_neBot (ClusterPt.mono (MapClusterPt.tendsto_comp hcont hν) (hlim A))]
     exact hlim A
   -- The spin flip is a continuous involution.
@@ -181,7 +181,7 @@ theorem exists_tendsto_isingKernel_plusConfig (hβ : 0 ≤ β) (h : ℝ) :
     (((ProbabilityMeasure.continuous_map continuous_spinFlip).tendsto ν).comp hGν).congr fun Λ ↦
       ProbabilityMeasure.toMeasure_injective ?_⟩
   simp only [Function.comp_apply, G, ProbabilityMeasure.toMeasure_map,
-    map_spinFlip_map_spinFlip, F]
+    Measure.map_spinFlip_map_spinFlip, F]
 
 -- Convergence on the cylinder events is weak convergence.
 private theorem IsingKernelLimit.tendsto {ω : IsingConfig d}
@@ -225,6 +225,20 @@ private theorem IsingKernelLimit.map_translate {ω : IsingConfig d} {μ : Measur
   have heq := tendsto_nhds_unique hmap (IsingKernelLimit.tendsto (μ := ρ) hμ (ht.comp hΛ))
   exact (ProbabilityMeasure.toMeasure_map ρ).symm.trans
     (congrArg (fun ν : ProbabilityMeasure (IsingConfig d) ↦ (ν : Measure (IsingConfig d))) heq)
+
+/-- The kernels with the plus boundary condition converge weakly to the plus state along every
+sequence of finite volumes tending to `ℤ^d`. -/
+theorem IsPlusState.tendsto {μ : ProbabilityMeasure (IsingConfig d)} (hμ : IsPlusState d β h μ)
+    {Λ : ℕ → Finset (Site d)} (hΛ : Tendsto Λ atTop atTop) :
+    Tendsto (fun n ↦ (isingKernel d β h (Λ n) (plusConfig d)).toProbabilityMeasure) atTop (𝓝 μ) :=
+  IsingKernelLimit.tendsto hμ.2 hΛ
+
+/-- The kernels with the minus boundary condition converge weakly to the minus state along every
+sequence of finite volumes tending to `ℤ^d`. -/
+theorem IsMinusState.tendsto {μ : ProbabilityMeasure (IsingConfig d)} (hμ : IsMinusState d β h μ)
+    {Λ : ℕ → Finset (Site d)} (hΛ : Tendsto Λ atTop atTop) :
+    Tendsto (fun n ↦ (isingKernel d β h (Λ n) (minusConfig d)).toProbabilityMeasure) atTop (𝓝 μ) :=
+  IsingKernelLimit.tendsto hμ.2 hΛ
 
 /-- The plus state is an Ising Gibbs measure. -/
 theorem IsPlusState.isIsingGibbs {μ : Measure (IsingConfig d)} (hμ : IsPlusState d β h μ) :
@@ -367,24 +381,19 @@ theorem IsPlusState.mem_extremePoints_gibbsMeasures (hβ : 0 ≤ β) (h : ℝ)
     Specification.ext fun Λ ↦
       DFunLike.coe_injective (by rw [hγ, isingKernel_eq_gibbsSpecification_kernel])
   have := hμ.isProbabilityMeasure
-  refine mem_extremePoints.2
+  refine mem_extremePoints_iff_left.2
     ⟨Specification.mem_gibbsMeasures_iff.2 (isIsingGibbs_def.1 (hμ.isIsingGibbs)),
     fun ν₁ hν₁ ν₂ hν₂ hseg ↦ ?_⟩
-  obtain ⟨a, b, ha, hb, hab, rfl⟩ := hseg
+  obtain ⟨a, b, ha, -, hab, rfl⟩ := hseg
   have := (Specification.mem_gibbsMeasures_iff.1 hν₁).1
   have := (Specification.mem_gibbsMeasures_iff.1 hν₂).1
   have hν₁ := isIsingGibbs_def.2 (Specification.mem_gibbsMeasures_iff.1 hν₁)
   have hν₂ := isIsingGibbs_def.2 (Specification.mem_gibbsMeasures_iff.1 hν₂)
-  -- Both measures give each event `plusOn A` at most, hence exactly, its mass in the plus state.
-  have hle₁ := IsIsingGibbs.measure_plusOn_le hβ hμ hν₁
-  have hle₂ := IsIsingGibbs.measure_plusOn_le hβ hμ hν₂
-  have hsum (A : Finset (Site d)) :
-      a * ν₁ (plusOn A) + b * ν₂ (plusOn A) = (a • ν₁ + b • ν₂) (plusOn A) := by
-    simp
-  refine ⟨measure_ext_of_plusOn fun A ↦ ?_, measure_ext_of_plusOn fun A ↦ ?_⟩
-  · exact ENNReal.eq_of_convex_combination_eq ha hab (measure_ne_top _ _) (hle₁ A) (hle₂ A) (hsum A)
-  · exact ENNReal.eq_of_convex_combination_eq hb ((add_comm b a).trans hab) (measure_ne_top _ _)
-      (hle₂ A) (hle₁ A) ((add_comm _ _).trans (hsum A))
+  -- Both measures give each event `plusOn A` at most, hence `ν₁` gives it exactly, its mass in the
+  -- plus state.
+  exact measure_ext_of_plusOn fun A ↦
+    ENNReal.eq_of_convex_combination_eq ha hab (measure_ne_top _ _)
+      (hν₁.measure_plusOn_le hβ hμ A) (hν₂.measure_plusOn_le hβ hμ A) (by simp)
 
 /-- **Ergodicity of the plus state.** For `d ≥ 1` and `β ≥ 0`, every translation-invariant
 measurable event has plus-state measure `0` or `1`: it agrees almost surely with a tail event, and
@@ -402,8 +411,7 @@ theorem IsPlusState.measure_eq_zero_or_one [NeZero d] (hβ : 0 ≤ β) (h : ℝ)
       rw [← Measure.map_apply (measurable_const_smul g) hs, hsmul, hμ.map_translate]⟩
   -- The translations move every finite set of sites off every finite set.
   have hmove := Probability.exists_forall_smul_notMem_of_proper
-    (Probability.finite_setOf_exists_smul_mem_of_injective (Γ := Multiplicative (Site d))
-      fun i ↦ (add_left_injective i).comp Multiplicative.toAdd.injective)
+    (Probability.finite_setOf_exists_multiplicative_smul_mem (Λ := Site d))
   obtain ⟨T, hT, hTA⟩ := Subshift.exists_forall_measurableSet_exterior_ae_eq (μ := μ) hmove
     hA.nullMeasurableSet fun g ↦ by rw [hsmul, hinv]
   rw [← measure_congr hTA]
