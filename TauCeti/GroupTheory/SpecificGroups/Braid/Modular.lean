@@ -9,6 +9,8 @@ public import TauCeti.GroupTheory.SpecificGroups.Braid.HalfTwist
 public import TauCeti.NumberTheory.Modular.Generators
 import Mathlib.GroupTheory.GroupAction.FixedPoints
 import Mathlib.LinearAlgebra.Matrix.FixedDetMatrices
+import TauCeti.KnotTheory.Burau.Reduced.Basic
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ConjJ.Basic
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ModularGroup
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Transvection
 import TauCeti.NumberTheory.Modular.Amalgam
@@ -38,42 +40,40 @@ public section
 
 open scoped MatrixGroups
 open ModularGroup TauCeti.ModularGroup
+open TauCeti.KnotTheory Matrix.SpecialLinearGroup
 
 namespace TauCeti.BraidGroup
 
 local notation "σ₀" => sigma (n := 3) 0
 local notation "σ₁" => sigma (n := 3) 1
 
-/-- The modular representation of the three-strand braid group, with the two crossings
-acting by the positive twists about the coordinate vectors. -/
+/-- The modular representation of the three-strand braid group. Conjugating the reduced
+Burau representation `TauCeti.KnotTheory.reducedBurauCol` at `-1` by `diag(-1, 1)` makes
+both crossings act by positive twists about the coordinate vectors. -/
 def modularHom : BraidGroup 3 →* SL(2, ℤ) :=
-  lift ![T, S * T * S⁻¹] (by intros; omega) (by
-    intro i j _
-    have hb : T * (S * T * S⁻¹) * T = S * T * S⁻¹ * T * (S * T * S⁻¹) := by
-      decide +kernel
-    fin_cases i <;> fin_cases j
-    · rfl
-    · exact hb
-    · exact hb.symm
-    · rfl)
+  conjJMulAut.toMonoidHom.comp <| toGLKerEquiv.symm.toMonoidHom.comp <|
+    (reducedBurauCol 3 (-1 : ℤˣ)).codRestrict _ fun b => by
+      simpa only [MonoidHom.mem_ker, neg_neg, one_zpow] using det_reducedBurauCol (-1 : ℤˣ) b
 
 /-- The image of each elementary crossing under the modular representation. -/
 @[simp]
 theorem modularHom_sigma (j : Fin 2) : modularHom (sigma j) = ![T, S * T * S⁻¹] j := by
-  rw [modularHom, lift_sigma]
-
--- `modularHom_sigma` already simplifies both concrete crossings.
-/-- The first crossing acts by the upper shear of parameter one. -/
-theorem modularHom_sigma_zero : modularHom σ₀ = T := modularHom_sigma 0
-
-/-- The second crossing acts by the lower shear of parameter minus one. -/
-theorem modularHom_sigma_one : modularHom σ₁ = S * T * S⁻¹ := modularHom_sigma 1
+  apply Subtype.ext
+  simp only [modularHom, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, conjJMulAut_apply,
+    coe_conjJ, toGLKerEquiv_symm_apply_coe, MonoidHom.codRestrict_apply, reducedBurauCol_sigma,
+    coe_reducedBurauColGL]
+  revert j
+  refine Fin.forall_fin_two.mpr ⟨?_, ?_⟩
+  · rw [reducedBurauColMatrix_three_zero]
+    decide +kernel
+  · rw [reducedBurauColMatrix_three_one]
+    decide +kernel
 
 /-- The half twist acts by the clockwise quarter-turn. -/
 @[simp]
 theorem modularHom_halfTwistThree : modularHom halfTwistThree = S⁻¹ := by
-  simp only [halfTwistThree_def, map_mul, modularHom_sigma_zero, modularHom_sigma_one,
-    T_mul_S_mul_T_mul_S_inv]
+  simp only [halfTwistThree_def, map_mul, modularHom_sigma, Matrix.cons_val_zero,
+    Matrix.cons_val_one, T_mul_S_mul_T_mul_S_inv]
   rw [← eq_inv_mul_iff_mul_eq, neg_U_inv_mul_S_inv]
 
 /-- Every determinant-one integral matrix has a braid lift. -/
@@ -82,7 +82,7 @@ theorem modularHom_surjective : Function.Surjective modularHom := by
     Subgroup.closure_le]
   rintro _ (rfl | rfl)
   · exact ⟨halfTwistThree⁻¹, by simp⟩
-  · exact ⟨σ₀, modularHom_sigma_zero⟩
+  · exact ⟨σ₀, modularHom_sigma 0⟩
 
 /-- A primitive column in either position has a braid lift. -/
 theorem _root_.IsCoprime.exists_modularHom_col {r s : ℤ} (h : IsCoprime r s) (j : Fin 2) :
@@ -91,19 +91,16 @@ theorem _root_.IsCoprime.exists_modularHom_col {r s : ℤ} (h : IsCoprime r s) (
   obtain ⟨b, rfl⟩ := modularHom_surjective g
   exact ⟨b, hr, hs⟩
 
-/-- The full twist reverses the signs of both columns. -/
-@[simp]
-theorem modularHom_halfTwistThree_sq : modularHom (halfTwistThree ^ 2) = -1 := by
-  rw [map_pow, modularHom_halfTwistThree, inv_pow, S_sq, inv_neg_one]
+private theorem zpowers_halfTwistThree_pow_four_le_center :
+    Subgroup.zpowers (halfTwistThree ^ 4) ≤ Subgroup.center (BraidGroup 3) := by
+  rw [Subgroup.zpowers_le]
+  simpa only [← pow_mul] using pow_mem halfTwistThree_sq_mem_center 2
 
 /-- The kernel of the modular representation consists of the even powers of the full twist.
 In particular the ambiguity in a braid lift is central. -/
 theorem ker_modularHom : modularHom.ker = Subgroup.zpowers (halfTwistThree ^ 4) := by
   set K := Subgroup.zpowers (halfTwistThree ^ 4)
-  have h4 : halfTwistThree ^ 4 = (halfTwistThree ^ 2) ^ 2 := pow_mul _ 2 2
-  have hK : K ≤ Subgroup.center (BraidGroup 3) :=
-    Subgroup.zpowers_le.mpr (h4.symm ▸ pow_mem halfTwistThree_sq_mem_center 2)
-  let : K.Normal := Subgroup.normal_of_le_center hK
+  let : K.Normal := Subgroup.normal_of_le_center zpowers_halfTwistThree_pow_four_le_center
   let π := QuotientGroup.mk' K
   -- Modulo Δ⁴, Δ⁻¹ and σ₀σ₁ satisfy the amalgam relations for S and -U.
   have hπ : π halfTwistThree ^ 4 = 1 := by
@@ -132,12 +129,12 @@ theorem ker_modularHom : modularHom.ker = Subgroup.zpowers (halfTwistThree ^ 4) 
   · rw [← QuotientGroup.ker_mk' K]
     have h := MonoidHom.ker_le_comap modularHom f.ker
     rwa [MonoidHom.comap_ker, heq] at h
-  · rw [MonoidHom.mem_ker, h4, map_pow, modularHom_halfTwistThree_sq, neg_one_sq]
+  · simp [MonoidHom.mem_ker, inv_pow, S_pow_four]
 
 /-- The kernel of the modular representation is central in the braid group. -/
 theorem ker_modularHom_le_center : modularHom.ker ≤ Subgroup.center (BraidGroup 3) := by
-  rw [ker_modularHom, Subgroup.zpowers_le]
-  simpa only [← pow_mul] using pow_mem halfTwistThree_sq_mem_center 2
+  rw [ker_modularHom]
+  exact zpowers_halfTwistThree_pow_four_le_center
 
 /-- The half twist converts a first-column lift to a second-column lift with no sign change. -/
 @[simp↓]
@@ -153,7 +150,7 @@ theorem modularHom_col_eq_iff_exists_zpow (b c : BraidGroup 3) (j : Fin 2) :
   have h0 (x y : BraidGroup 3) :
       (modularHom x).val.col 0 = (modularHom y).val.col 0 ↔
         ∃ n : ℤ, modularHom y = modularHom (x * σ₀ ^ n) := by
-    simp only [map_mul, map_zpow, modularHom_sigma_zero]
+    simp only [map_mul, map_zpow, modularHom_sigma, Matrix.cons_val_zero]
     constructor
     · intro h
       obtain ⟨n, hn⟩ := Matrix.SpecialLinearGroup.exists_eq_mul_transvection_of_col_zero_eq h
