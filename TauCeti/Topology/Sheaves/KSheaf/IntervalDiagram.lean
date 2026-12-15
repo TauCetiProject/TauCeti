@@ -149,6 +149,8 @@ theorem intervalDiagramRestrictionMap_comp
     intervalDiagramRestrictionMap N (f ≫ g) =
       intervalDiagramRestrictionMap N f ≫ intervalDiagramRestrictionMap N g := by
   rw [intervalDiagramRestrictionMap, Functor.whiskerRight_comp, Functor.map_comp]
+  -- The two sides differ only in writing `intervalDiagramRestriction D N`, … as the flips of
+  -- `D ⋙ (whiskeringRight _ _ _).obj restrictionFunctor`, … they are by definition.
   rfl
 
 variable (D) [HasZeroObject C] [HasFiniteCoproducts C] [HasCoproducts.{w'} C]
@@ -203,6 +205,8 @@ variable (D) in
 theorem intervalDiagramTotalMap_id :
     intervalDiagramTotalMap N (𝟙 D) = 𝟙 (intervalDiagramTotal D N) := by
   rw [intervalDiagramTotalMap, intervalDiagramRestrictionMap_id, Functor.whiskerRight_id']
+  -- `intervalDiagramTotal D N` is by definition the composite
+  -- `intervalDiagramRestriction D N ⋙ totalFunctor ⋙ extendFunctor`, whose identity this is.
   rfl
 
 /-- The map of flag totals induced by a composite is the composite of the induced maps. -/
@@ -212,6 +216,9 @@ theorem intervalDiagramTotalMap_comp
     intervalDiagramTotalMap N (f ≫ g) =
       intervalDiagramTotalMap N f ≫ intervalDiagramTotalMap N g := by
   rw [intervalDiagramTotalMap, intervalDiagramRestrictionMap_comp, Functor.whiskerRight_comp]
+  -- The two sides differ only in writing the totals `intervalDiagramTotal D N`, … as the
+  -- composites `intervalDiagramRestriction D N ⋙ totalFunctor ⋙ extendFunctor` they are by
+  -- definition.
   rfl
 
 /-- The map of flag totals is an isomorphism on a compact set `K` when every component of `f` at

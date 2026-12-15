@@ -142,10 +142,9 @@ theorem mapsTo_deformationBoundaryMap_compl_boundarySupportHom {I I' J J' B : Fi
     (hII' : I ⊆ I') (hI'J' : I' ⊆ J') (hJ'J : J' ⊆ J) (hJB : J ⊆ B) (K : Compacts (TopCat.of X)) :
     MapsTo (𝒜.deformationBoundaryMap hII' hI'J' hJ'J hJB) (𝒜.boundarySupportHom I hJB K)ᶜ
       (𝒜.boundarySupportHom I' (hJ'J.trans hJB) K)ᶜ := fun p hp h ↦ by
-  have h' : (𝒜.deformationBoundaryMap hII' hI'J' hJ'J hJB p : 𝒜.deformationSpace I' _) ∈
-      𝒜.deformationSupport I' (hJ'J.trans hJB) K := h
-  rw [coe_deformationBoundaryMap_apply, deformationMap_mem_deformationSupport_iff] at h'
-  exact hp h'.1
+  rw [boundarySupportHom_apply, mem_preimage, coe_deformationBoundaryMap_apply,
+    deformationMap_mem_deformationSupport_iff] at h
+  exact hp h.1
 
 /-- **The pairs on the physical boundary** `(∂ₓD, ∂ₓD ∖ Z_K)`, with the action of `Γ_B`, as a
 contravariant functor of the compact set `K ⊆ X`, whose restrictions are induced by the identity
@@ -442,6 +441,8 @@ theorem boundaryPartialComplexMap_app {I I' J J' B : Finset A} (hII' : I ⊆ I')
 theorem boundaryPartialComplexMap_self {I J B : Finset A} (hIJ : I ⊆ J) (hJB : J ⊆ B) :
     𝒜.boundaryPartialComplexMap k subset_rfl hIJ subset_rfl hJB = 𝟙 _ := by
   rw [boundaryPartialComplexMap, boundaryPairArrow_self, Functor.whiskerRight_id']
+  -- This is the identity of `boundaryPairPresheaf ⋙ invariantChainsFunctor`, which is the
+  -- boundary partial complex by definition (`boundaryPartialComplex_def`).
   rfl
 
 /-- Comparisons of boundary partial complexes compose. -/
