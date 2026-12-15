@@ -30,7 +30,7 @@ variable {X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y] [MeasurableSingle
 /-- If the label laws agree and the fibers have positive `ν`-mass almost
 everywhere under `ρ`, averaging the normalized restrictions of the finite
 measure `ν` to those fibers recovers `ν` on any set. -/
-theorem lintegral_normalized_restrict_of_map_eq (ha : Measurable a)
+theorem lintegral_measure_inter_fiber_div_eq_of_map_eq (ha : Measurable a)
     (he : ρ.map a = ν.map a) (hne : ∀ᵐ x ∂ρ, ν (a ⁻¹' {a x}) ≠ 0) (s : Set X) :
     ∫⁻ x, ν (s ∩ a ⁻¹' {a x}) / ν (a ⁻¹' {a x}) ∂ρ = ν s := by
   have hle : (ν.restrict s).map a ≤ ν.map a := Measure.map_mono Measure.restrict_le_self ha
