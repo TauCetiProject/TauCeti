@@ -965,8 +965,8 @@ theorem connectedComponentIn_compl_Icc_eq_Iio {α : Type*} [ConditionallyComplet
     ⟨le_rfl, hab⟩
 
 /-- **A component cannot be approached from the left.** In a densely ordered conditionally
-complete linear order, if `a` is the least point of a connected component of `S`, then there are
-points outside `S` arbitrarily close to `a` on the left. -/
+complete linear order without a least element, if `a` is the least point of a connected component
+of `S`, then there are points outside `S` arbitrarily close to `a` on the left. -/
 theorem frequently_notMem_nhdsLT_of_isLeast_connectedComponentIn {α : Type*}
     [ConditionallyCompleteLinearOrder α] [TopologicalSpace α] [OrderTopology α] [DenselyOrdered α]
     [NoMinOrder α] {S : Set α} {t a : α} (ha : IsLeast (connectedComponentIn S t) a) :

@@ -20,7 +20,7 @@ For `g : ℝ → ℝ`, a level `u` and `L : ℝ`, the *excursion set* of `g` abo
 `{t ∈ [0, L] | u ≤ g t}`, and `excursionComponents g u L` is the set of its connected components,
 through Mathlib's `connectedComponentIn`.
 
-If `g` is differentiable at every point of `[0, L]`, `g 0 ≠ u`, and the derivative of `g` does not
+If `0 ≤ L`, `g` is continuous on `[0, L]`, `g 0 ≠ u`, and the derivative of `g` does not
 vanish at the points of `[0, L]` on the level `u`, then the excursion set has
 `1_{g 0 ≥ u} + #upcrossings` components, where the upcrossings are those of
 `TauCeti.LevelCrossing.upcrossings`. The left end of every component is either `0` or an
@@ -41,8 +41,8 @@ The hypothesis `g 0 ≠ u` cannot be dropped: for `g t = t`, `u = 0` and `L = 1`
 
 ## Main results
 
-* `TauCeti.LevelCrossing.encard_excursionComponents_eq_of_differentiableAt`: the component count
-  for `g` differentiable at the points of `[0, L]`.
+* `TauCeti.LevelCrossing.encard_excursionComponents_eq_of_continuousOn`: the component count
+  for `g` continuous on `[0, L]`.
 * `TauCeti.LevelCrossing.encard_excursionComponents_eq`: the same for `C¹` functions.
 
 ## References
@@ -95,7 +95,7 @@ private theorem le_of_mem_connectedComponentIn {a s : ℝ}
     (connectedComponentIn_subset _ _ hrC).2
 
 /-- The least point of the component of a point of the excursion set is `0` or an upcrossing. -/
-private theorem sInf_mem_connectedComponentIn (hd : ∀ t ∈ Icc 0 L, DifferentiableAt ℝ g t)
+private theorem sInf_mem_connectedComponentIn (hg : ContinuousOn g (Icc 0 L))
     (hreg : ∀ t ∈ Icc 0 L, g t = u → deriv g t ≠ 0) {t : ℝ}
     (ht : t ∈ {t ∈ Icc 0 L | u ≤ g t}) :
     sInf (connectedComponentIn {t ∈ Icc 0 L | u ≤ g t} t) ∈
@@ -104,8 +104,7 @@ private theorem sInf_mem_connectedComponentIn (hd : ∀ t ∈ Icc 0 L, Different
   set S := {t ∈ Icc 0 L | u ≤ g t}
   set c := connectedComponentIn S t
   have hS : IsClosed S :=
-    ContinuousOn.preimage_isClosed_of_isClosed
-      (fun s hs => (hd s hs).continuousAt.continuousWithinAt) isClosed_Icc isClosed_Ici
+    hg.preimage_isClosed_of_isClosed isClosed_Icc isClosed_Ici
   have hcS : c ⊆ S := connectedComponentIn_subset S t
   have hc : IsClosed c := hS.connectedComponentIn
   have hbdd : BddBelow c := ⟨0, fun s hs => (hcS hs).1.1⟩
@@ -125,22 +124,24 @@ private theorem sInf_mem_connectedComponentIn (hd : ∀ t ∈ Icc 0 L, Different
   rcases eq_or_lt_of_le haS.1.1 with h0 | h0
   · exact Or.inl ⟨haS, h0.symm⟩
   right
-  have hda := (hd a haS.1).hasDerivAt
   rcases lt_or_eq_of_le haS.2 with hgt | heq
-  · exact absurd ⟨h0, (hda.continuousAt.eventually (lt_mem_nhds hgt)).filter_mono
-      nhdsWithin_le_nhds |>.mono fun s hs => hs.le⟩ hnot
-  rcases (hreg a haS.1 heq.symm).lt_or_gt with hneg | hpos
+  · have hleft : ContinuousWithinAt g (Iio a) a :=
+      (hg a haS.1).mono_of_mem_nhdsWithin (Icc_mem_nhdsLT_of_mem ⟨h0, haS.1.2⟩)
+    exact absurd ⟨h0, (hleft.eventually (lt_mem_nhds hgt)).mono fun _ hs => hs.le⟩ hnot
+  have hne := hreg a haS.1 heq.symm
+  have hda := (differentiableAt_of_deriv_ne_zero hne).hasDerivAt
+  rcases hne.lt_or_gt with hneg | hpos
   · refine absurd ⟨h0, ?_⟩ hnot
     have := hda.neg.hasDerivWithinAt.eventually_nhdsLT_lt_of_pos (neg_pos.2 hneg)
     exact this.mono fun s hs => by rw [heq]; exact (neg_lt_neg_iff.1 hs).le
   · exact mem_upcrossings_of_hasDerivAt haS.1 heq.symm hda hpos
 
-/-- **Components and upcrossings**: if `g` is differentiable at every point of `[0, L]`,
+/-- **Components and upcrossings**: if `g` is continuous on `[0, L]`,
 `0 ≤ L`, `g 0 ≠ u`, and the derivative of `g` does not vanish at the points of `[0, L]` on the
 level `u`, then the excursion set `{t ∈ [0, L] | u ≤ g t}` has `1_{u ≤ g 0}` plus the number of
 upcrossings of `u` in `[0, L]` connected components (both sides may be `⊤`). -/
-theorem encard_excursionComponents_eq_of_differentiableAt
-    (hd : ∀ t ∈ Icc 0 L, DifferentiableAt ℝ g t) (hL : 0 ≤ L) (h0 : g 0 ≠ u)
+theorem encard_excursionComponents_eq_of_continuousOn
+    (hg : ContinuousOn g (Icc 0 L)) (hL : 0 ≤ L) (h0 : g 0 ≠ u)
     (hreg : ∀ t ∈ Icc 0 L, g t = u → deriv g t ≠ 0) :
     (excursionComponents g u L).encard =
       (if u ≤ g 0 then 1 else 0) + (upcrossings g u L).encard := by
@@ -152,7 +153,7 @@ theorem encard_excursionComponents_eq_of_differentiableAt
     ext c
     constructor
     · rintro ⟨t, ht, rfl⟩
-      obtain ⟨hA, hC⟩ := sInf_mem_connectedComponentIn hd hreg ht
+      obtain ⟨hA, hC⟩ := sInf_mem_connectedComponentIn hg hreg ht
       exact ⟨_, hA, (connectedComponentIn_eq hC).symm⟩
     · rintro ⟨a, ha, rfl⟩
       exact ⟨a, hAS ha, rfl⟩
@@ -184,8 +185,7 @@ theorem encard_excursionComponents_eq (hg : ContDiff ℝ 1 g) (hL : 0 ≤ L) (h0
     (hreg : ∀ t ∈ Icc 0 L, g t = u → deriv g t ≠ 0) :
     (excursionComponents g u L).encard =
       (if u ≤ g 0 then 1 else 0) + (upcrossings g u L).encard :=
-  encard_excursionComponents_eq_of_differentiableAt
-    (fun _ _ => (hg.differentiable one_ne_zero).differentiableAt) hL h0 hreg
+  encard_excursionComponents_eq_of_continuousOn hg.continuous.continuousOn hL h0 hreg
 
 end LevelCrossing
 
