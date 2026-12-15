@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.ModuleCat.AuslanderReiten.ExtTransposeTensor
 public import TauCeti.Algebra.Category.ModuleCat.AuslanderReiten.InverseTranslate.Ext
-public import TauCeti.Algebra.Category.ModuleCat.Ext.LeftRegular
+public import TauCeti.Algebra.Category.ModuleCat.AuslanderReiten.RegularExtTensor
 import TauCeti.RingTheory.GlobalDimension.MulOpposite
 
 /-!

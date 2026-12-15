@@ -28,7 +28,7 @@ cokernel of restriction `Hom_A(P₀, M) → Hom_A(P₁, M)`: the left by `TauCet
 the right by `LinearMap.auslanderReitenTransposeTensorEquivCokernel`. With the right action of `A`
 on `Ext¹_A(X, A)` through right multiplication on `A`, the comparison gives the resolution-free
 form `Ext¹_A(X, M) ≃ Ext¹_A(X, A) ⊗_A M` (`TauCeti.regularExtTensorEquivExt`, in
-`TauCeti.Algebra.Category.ModuleCat.Ext.LeftRegular`).
+`TauCeti.Algebra.Category.ModuleCat.AuslanderReiten.RegularExtTensor`).
 
 Over a hereditary Artin algebra every finitely generated module has such a resolution
 (`TauCeti.FiniteProjectivePresentation.exists_injective_p_of_hasProjectiveDimensionLE_one`). For
