@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.Algebra.MvPolynomial.Zariski.AffineMap
-public import TauCeti.LinearAlgebra.BilinearForm.Isometry.Transvection
+public import TauCeti.LinearAlgebra.BilinearForm.Isometry.Transvection.Basic
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Translation
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Functoriality
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.RankOne
@@ -55,12 +55,6 @@ theorem symplecticTransvectionAffineMap_apply (v : M) (r : R) :
     hω.symplecticTransvectionAffineMap v r =
       (hω.symplecticTransvection v r : M ≃ₗ[R] M).toLinearMap := (rfl)
 
-/-- An integral power multiplies the parameter by the exponent. -/
-theorem symplecticTransvection_zpow (v : M) (r : R) (n : ℤ) :
-    hω.symplecticTransvection v r ^ n = hω.symplecticTransvection v ((n : R) * r) := by
-  have h := map_zpow (hω.symplecticTransvectionHom v) (Multiplicative.ofAdd r) n
-  simpa only [symplecticTransvectionHom_apply, toAdd_zpow, toAdd_ofAdd, zsmul_eq_mul] using h.symm
-
 /-- Pullback of polynomial functions on endomorphisms along the transvection line.
 Translation accounts for the constant term, the identity endomorphism. -/
 noncomputable def symplecticTransvectionComap (v : M) :
@@ -94,9 +88,9 @@ theorem aeval_comp_symplecticTransvectionComap (v : M) (r : R) :
     ext x
     simp [smul_smul, add_comm]
   refine SymmetricAlgebra.algHom_ext (LinearMap.ext fun ℓ ↦ ?_)
-  change Polynomial.aeval r (hω.symplecticTransvectionComap v (SymmetricAlgebra.ι R _ ℓ)) =
-    SymmetricAlgebra.lift (Module.Dual.eval R (Module.End R M)
-      (hω.symplecticTransvectionAffineMap v r)) (SymmetricAlgebra.ι R _ ℓ)
+  -- Evaluating the equality of linear maps on generators exposes both compositions.
+  simp only [LinearMap.comp_apply, ← AlgHom.toLinearMap_eq_coe,
+    AlgHom.toLinearMap_apply, AlgHom.comp_apply]
   rw [symplecticTransvectionComap_ι, map_add, map_mul, Polynomial.aeval_X,
     Polynomial.aeval_C, Polynomial.aeval_C, SymmetricAlgebra.lift_ι_apply,
     Module.Dual.eval_apply, he, map_add, map_smul, smul_eq_mul, mul_comm]
@@ -114,7 +108,8 @@ theorem exists_dual_symplecticTransvectionAffineMap {v : V} (hv : ω v ≠ 0) :
       (hω.symplecticTransvectionAffineMap v) := by
   obtain ⟨u, hu⟩ := LinearMap.range_eq_top.mp (Module.Dual.range_eq_top_of_ne_zero hv) 1
   refine ⟨-((ω u).comp (LinearMap.applyₗ u)), fun r ↦ ?_⟩
-  change -ω u ((hω.symplecticTransvection v r : V ≃ₗ[K] V) u) = r
+  rw [LinearMap.neg_apply, LinearMap.comp_apply, LinearMap.applyₗ_apply_apply,
+    symplecticTransvectionAffineMap_apply, LinearEquiv.coe_toLinearMap]
   rw [symplecticTransvection_apply, hu, mul_one, map_add, hω.self_eq_zero, zero_add,
     map_smul, ← hω.neg_eq v u, hu, smul_eq_mul, mul_neg_one, neg_neg]
 

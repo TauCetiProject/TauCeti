@@ -31,19 +31,6 @@ universe u w
 
 variable {R : Type u} [CommRing R] {m : ℕ}
 
-/-- Symplectic transvections commute with extension of scalars. -/
-theorem GLSymplecticFin.map_symplecticTransvection {S : Type*} [CommRing S] (f : R →+* S)
-    (v : Fin (m + m) → R) (r : R) :
-    map m R f (symplecticTransvection v r) = symplecticTransvection (f ∘ v) (f r) := by
-  apply Subtype.ext
-  rw [coe_map]
-  apply Matrix.GeneralLinearGroup.ext
-  intro i j
-  rw [Matrix.GeneralLinearGroup.map_apply]
-  simp only [coe_symplecticTransvection, Matrix.add_apply, Matrix.one_apply, Matrix.smul_apply,
-    smul_eq_mul, vecMulVec_apply, map_add, map_mul, apply_ite f, map_one, map_zero,
-    RingHom.map_vecMul, JFin_map, Function.comp_apply]
-
 namespace Symplectic
 
 open GLSymplecticFin
@@ -91,6 +78,7 @@ noncomputable def transvectionCoordinateMap :
   CommHopfAlgCat.homOfPointsMap (transvectionPointsMap.{u, u} v)
 
 /-- Over any value algebra, the coordinate map induces the transvection homomorphism. -/
+@[simp↓]
 theorem mapPointsFunctor_transvectionCoordinateMap_app (A : CommAlgCat.{w} R)
     (q : HopfAlgebra.points (R := R) (H := AdditiveGroup.coordinateHopfAlgebra R) A) :
     (CommHopfAlgCat.Hom.mapPointsFunctor (transvectionCoordinateMap v)).app A q =
@@ -99,19 +87,35 @@ theorem mapPointsFunctor_transvectionCoordinateMap_app (A : CommAlgCat.{w} R)
   refine (mapValue_transvectionPoints v q.ofConv _).trans ?_
   rw [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_id, toConv_ofConv]
 
+/-- The matrix induced by the transvection subgroup on a bundled value algebra. -/
+@[simp↓]
+theorem pointsMulEquiv_mapPointsFunctor_transvectionCoordinateMap_app (A : CommAlgCat.{w} R)
+    (q : HopfAlgebra.points (R := R) (H := AdditiveGroup.coordinateHopfAlgebra R) A) :
+    pointsMulEquiv R m (A := A)
+        ((CommHopfAlgCat.Hom.mapPointsFunctor (transvectionCoordinateMap v)).app A q) =
+      symplecticTransvection (algebraMap R A ∘ v)
+        (AdditiveGroup.gaPointsMulEquiv q).toAdd := by
+  rw [mapPointsFunctor_transvectionCoordinateMap_app]
+  exact pointsMulEquiv_transvectionPoints v q
+
 /-- Evaluating the transvection pullback at an additive point gives the matrix
 with that point's scalar parameter. -/
+@[simp↓]
 theorem pointsMulEquiv_mapDomain_transvectionCoordinateMap {A : Type*} [CommRing A] [Algebra R A]
     (q : WithConv (AdditiveGroup.coordinateHopfAlgebra R →ₐ[R] A)) :
     pointsMulEquiv R m (A := A) (BialgHom.mapDomain (transvectionCoordinateMap v).hom q) =
       symplecticTransvection (algebraMap R A ∘ v)
         (AdditiveGroup.gaPointsMulEquiv q).toAdd := by
-  change pointsMulEquiv R m (A := A) ((CommHopfAlgCat.Hom.mapPointsFunctor
-    (transvectionCoordinateMap v)).app (CommAlgCat.of R A) q) = _
-  rw [mapPointsFunctor_transvectionCoordinateMap_app, pointsMulEquiv_transvectionPoints]
+  have he : BialgHom.mapDomain (transvectionCoordinateMap v).hom q =
+      (CommHopfAlgCat.Hom.mapPointsFunctor (transvectionCoordinateMap v)).app
+        (CommAlgCat.of R A) q := by
+    rw [BialgHom.mapDomain_apply, CommHopfAlgCat.Hom.mapPointsFunctor_app_apply]
+  rw [he]
+  exact pointsMulEquiv_mapPointsFunctor_transvectionCoordinateMap_app v (CommAlgCat.of R A) q
 
 /-- Pulling a matrix entry back along the transvection subgroup gives a linear
 polynomial in the universal additive parameter. -/
+@[simp↓]
 theorem transvectionCoordinateMap_apply_X (i j : Fin (m + m)) :
     (transvectionCoordinateMap v).hom
         ((coordinateMap R m).hom (GeneralLinear.coordinateHopfAlgebraAlgEquiv R (m + m)

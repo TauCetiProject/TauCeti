@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Symplectic.Transvection
-public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Vanishing
-public import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Kernel
-import TauCeti.LinearAlgebra.SymmetricAlgebra.RankOne
+public import TauCeti.Algebra.AlgebraicGroup.Symplectic.Transvection.Basic
+public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Closure
+import TauCeti.Algebra.AlgebraicGroup.Hopf.KernelPoints
 
 /-!
 # Scheme-theoretic closure of powers of a symplectic transvection
@@ -25,52 +24,6 @@ open WithConv
 namespace TauCeti
 
 variable {k : Type*} [Field k] [CharZero k]
-
-namespace AdditiveGroup
-
-private theorem eq_zero_of_zpowers {q : WithConv (coordinateHopfAlgebra k →ₐ[k] k)}
-    (hq : (gaPointsMulEquiv q).toAdd ≠ 0) {x : coordinateHopfAlgebra k}
-    (hx : ∀ n : ℤ, (q ^ n).ofConv x = 0) : x = 0 := by
-  let e := SymmetricAlgebra.equivPolynomial (R := k)
-  apply e.injective
-  rw [map_zero]
-  let t (n : ℤ) := (n : k) * (gaPointsMulEquiv q).toAdd
-  have hi : (Set.range t).Infinite :=
-    Set.infinite_range_of_injective fun _ _ h ↦ Int.cast_injective (mul_right_cancel₀ hq h)
-  apply Polynomial.eq_of_infinite_eval_eq
-  apply hi.mono
-  rintro _ ⟨n, rfl⟩
-  have ht : t n = (q ^ n).ofConv (SymmetricAlgebra.ι k k 1) := by
-    rw [← toAdd_gaPointsMulEquiv, map_zpow, toAdd_zpow, zsmul_eq_mul]
-  change Polynomial.eval (t n) (e x) = Polynomial.eval (t n) 0
-  rw [ht, Polynomial.eval_zero, ← Polynomial.coe_aeval_eq_eval, Polynomial.aeval_algHom_apply,
-    ← SymmetricAlgebra.equivPolynomial_symm_apply]
-  exact (congrArg (q ^ n).ofConv (e.symm_apply_apply x)).trans (hx n)
-
-/-- For a homomorphism from the additive group to any affine group over a field
-of characteristic zero, the powers of the image of a nonzero parameter are
-schematically dense in its image. -/
-theorem vanishingIdeal_zpowers_mapDomain
-    {H : Type*} [CommRing H] [_root_.HopfAlgebra k H] (f : H →ₐc[k] coordinateHopfAlgebra k)
-    {q : WithConv (coordinateHopfAlgebra k →ₐ[k] k)} (hq : (gaPointsMulEquiv q).toAdd ≠ 0) :
-    HopfIdeal.vanishingIdeal (Subgroup.zpowers (BialgHom.mapDomain f q)) = HopfIdeal.ker f := by
-  ext x
-  rw [HopfIdeal.mem_vanishingIdeal, HopfIdeal.mem_ker]
-  constructor
-  · intro hx
-    apply eq_zero_of_zpowers hq
-    intro n
-    have h : ((BialgHom.mapDomain f q) ^ n).ofConv x = 0 :=
-      hx ⟨_, Subgroup.zpow_mem_zpowers (BialgHom.mapDomain f q) n⟩
-    rw [← map_zpow, BialgHom.mapDomain_apply, ofConv_toConv, AlgHom.comp_apply] at h
-    exact h
-  · intro hx p
-    obtain ⟨n, hn⟩ := Subgroup.mem_zpowers_iff.mp p.property
-    rw [← hn, ← map_zpow, BialgHom.mapDomain_apply, ofConv_toConv, AlgHom.comp_apply]
-    change (q ^ n).ofConv (f x) = 0
-    rw [hx, map_zero]
-
-end AdditiveGroup
 
 namespace Symplectic
 
@@ -120,27 +73,15 @@ theorem mem_closure_zpowers_symplecticTransvection_iff {m : ℕ} {v : Fin (m + m
     apply (pointsMulEquiv k m (A := A)).injective
     rw [he, MulEquiv.apply_symm_apply, toAdd_ofAdd, ha]
   rw [vanishingIdeal_zpowers_symplecticTransvection v hr,
-    CommHopfAlgCat.mem_quotientPointsSubgroup_iff_toIdeal_le_ker, HopfIdeal.ker_toIdeal]
+    ← HopfIdeal.kerOfSurjective_eq_ker f hf,
+    HopfIdeal.quotientPointsSubgroup_kerOfSurjective_eq_range f hf (CommAlgCat.of k A)]
   constructor
-  · intro hp
-    let q := toConv (AlgHom.liftOfSurjective f.toAlgHom hf p.ofConv hp)
-    have hq : g q = p := by
-      apply WithConv.ofConv_injective
-      unfold g
-      rw [BialgHom.mapDomain_apply, ofConv_toConv]
-      exact AlgHom.liftOfSurjective_comp f.toAlgHom hf p.ofConv hp
+  · rintro ⟨q, hq⟩
     refine ⟨(e q).toAdd, hq ▸ he q, fun a ha ↦ ?_⟩
     have h := BialgHom.mapDomain_injective_of_surjective f hf ((hi a ha).trans hq.symm)
     exact congrArg Multiplicative.toAdd ((e.apply_symm_apply _).symm.trans (congrArg e h))
   · rintro ⟨a, ha, _⟩
-    rw [← hi a ha]
-    intro x hx
-    apply RingHom.mem_ker.mpr
-    unfold g
-    rw [BialgHom.mapDomain_apply, ofConv_toConv]
-    change (e.symm (Multiplicative.ofAdd a)).ofConv (f x) = 0
-    have hz : f x = 0 := RingHom.mem_ker.mp hx
-    rw [hz, map_zero]
+    exact ⟨e.symm (Multiplicative.ofAdd a), hi a ha⟩
 
 end Symplectic
 
