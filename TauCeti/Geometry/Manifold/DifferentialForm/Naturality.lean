@@ -79,11 +79,10 @@ theorem mpullback_mextDeriv_ofFunction {f : M → M'} (hf : MDifferentiable I I'
 
 /-- If a map pulls a one-form `θ` back to the differential `dp` of a function, it pulls `-θ` back
 to `d(-p)`: pullback is linear, and `d(-p) = -dp`. -/
-theorem mpullback_neg_eq_mextDeriv_ofFunction_neg [IsManifold I' 1 M'] {θ : SmoothForm I' M' F 1}
-    {f : M → M'} {p : M → F}
-    (h : mpullback I I' f θ.val = mextDeriv (RoughForm.ofFunction I p)) :
-    mpullback I I' f (-θ).val = mextDeriv (RoughForm.ofFunction I fun x ↦ -p x) := by
-  rw [Submodule.coe_neg, map_neg, h, ← mextDeriv_neg, ← RoughForm.ofFunction_neg, Pi.neg_def]
+theorem mpullback_neg_eq_mextDeriv_ofFunction_neg {θ : RoughForm I' M' F 1} {f : M → M'}
+    {p : M → F} (h : mpullback I I' f θ = mextDeriv (RoughForm.ofFunction I p)) :
+    mpullback I I' f (-θ) = mextDeriv (RoughForm.ofFunction I fun x ↦ -p x) := by
+  rw [map_neg, h, ← mextDeriv_neg, ← RoughForm.ofFunction_neg, Pi.neg_def]
 
 /-- The pullback of the coordinate one-form `dz` of the real line along a real function `h` is
 the differential `dh`. -/
