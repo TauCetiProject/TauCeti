@@ -18,7 +18,7 @@ finite free module `N`. This file shows that stably free modules are closed unde
 and that a factor of a stably free product is stably free when the other factor is finitely
 generated and stably free. So in a split short exact sequence `0 ⟶ A ⟶ B ⟶ C ⟶ 0` of modules, with
 `B` stably free, `A` is stably free when `C` is finitely generated stably free, and `C` is stably
-free when `A` is.
+free when `A` is finitely generated stably free.
 
 Thus, along a split exact complex of finitely generated stably free modules, the kernels and
 cokernels of the differentials are again stably free. This is what keeps a bounded complex of

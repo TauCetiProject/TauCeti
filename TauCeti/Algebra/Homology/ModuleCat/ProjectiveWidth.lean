@@ -61,9 +61,9 @@ The terms of the model cannot be made free in general.
   complex concentrated in degrees `[k, l]` if and only if it is exact in degrees `< k` and its dual
   is exact in degrees `> l`.
 * `ChainComplex.finite_isStablyFree_cycles_of_exactAt_lt` and
-  `ChainComplex.isStablyFree_opcycles_of_exactAt_linearYonedaObj`: the cycles below an exact end,
-  and the opcycles of a complex whose dual is exact above `l`, are stably free when the terms are
-  finitely generated and stably free.
+  `ChainComplex.isStablyFree_opcycles_of_exactAt_linearYonedaObj`: the cycles `Zₖ` above an exact
+  lower end, and the opcycles of a complex whose dual is exact above `l`, are stably free when the
+  terms are finitely generated and stably free.
 * `ChainComplex.exists_homotopyEquiv_finite_isStablyFree_iff_exactAt_lt` and
   `ChainComplex.exists_homotopyEquiv_finite_isStablyFree_iff`: the one-sided and the bounded width
   criteria for complexes of finitely generated stably free modules, with stably free models.
