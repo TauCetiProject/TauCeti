@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Polynomial.ShiftedLegendre
 public import TauCeti.Analysis.SpecialFunctions.Legendre.SecondKind.Basic
 import TauCeti.Analysis.SpecialFunctions.Jacobi.Legendre
 import TauCeti.Analysis.SpecialFunctions.Legendre.GeneratingFunction
+import TauCeti.Analysis.SpecialFunctions.Legendre.SecondKind.Nat
 import TauCeti.RingTheory.Polynomial.ShiftedLegendre.Rodrigues
 
 /-!
@@ -57,7 +58,6 @@ open Polynomial Finset
 namespace TauCeti
 
 variable {K : Type*} [Field K]
-
 
 /-- The polynomial `W_{n-1}(z) = ∑_{k=0}^{⌊(n-1)/2⌋} (2n - 4k - 1)/((2k + 1)(n - k)) P_{n-2k-1}(z)`
 of DLMF 14.7.3 (with `W_{-1} = 0` for `n = 0`), so that `Qₙ = Pₙ Q₀ - W_{n-1}`, evaluated at `z`
@@ -110,8 +110,8 @@ theorem legendreW_eq_sum_range [CharZero K] (n : ℕ) (z : K) :
       -- the index `j = n - (2k + 1)`, with `n - j = 2k + 1` odd and `n + j + 1 = 2 (n - k)`
       have hj : n - 2 * k - 1 = n - (2 * k + 1) := by omega
       have hnj : n - (n - (2 * k + 1)) = 2 * k + 1 := by omega
-      rw [hj, hnj, pow_succ, pow_mul, neg_one_sq, one_pow, Nat.cast_sub hkn]
-      push_cast
+      rw [hj, hnj, (odd_two_mul_add_one k).neg_one_pow]
+      push_cast [hkn]
       have hd : ((n : K) - (n - (2 * k + 1))) * (n + (n - (2 * k + 1)) + 1) =
           (2 * k + 1) * (2 * (n - k)) := by ring
       have h1 : (2 * k + 1 : K) ≠ 0 := by norm_cast
@@ -120,24 +120,46 @@ theorem legendreW_eq_sum_range [CharZero K] (n : ℕ) (z : K) :
       field_simp
       ring
 
-/-- The coefficients `cₙ(j) = (1 - (-1)^{n-j})/((n - j)(n + j + 1))` of `W_{n-1}` (so that
-`W_{n-1} = ∑_{j<n} cₙ(j) (2j + 1) Pⱼ`) satisfy the recurrence matching Bonnet's recurrence
-under `(2j + 1) z Pⱼ = (j + 1) P_{j+1} + j P_{j-1}`. -/
-private theorem legendreW_coeff_rec [CharZero K] (n i : ℕ) :
-    let c : ℕ → ℕ → K := fun m j => (1 - (-1) ^ (m - j)) / ((m - j) * (m + j + 1))
-    ((n : K) + 2) * (c (n + 2) i * (2 * i + 1)) =
-      (2 * n + 3) * (c (n + 1) (i - 1) * i + c (n + 1) (i + 1) * (i + 1)) -
-        ((n : K) + 1) * (c n i * (2 * i + 1)) := by
-  intro c
-  -- `c m j` vanishes for `m - j` even, and for `m - j = r` odd it is `2/(r (2j + r + 1))`
-  have he (m j : ℕ) (h : (m - j) % 2 = 0) : c m j = 0 := by
-    simp [c, (Nat.even_iff.2 h).neg_one_pow]
-  have hc1 (m j r : ℕ) (hm : m = j + r) (hr : r % 2 = 1) :
-      c m j = 2 / ((r * (2 * j + r + 1) : ℕ) : K) := by
-    subst hm
-    simp only [c, Nat.add_sub_cancel_left, (Nat.odd_iff.2 hr).neg_one_pow]
-    push_cast
+/-- The coefficient `cₘ(j) = (1 - (-1)^{m-j})/((m - j)(m + j + 1))` of `(2j + 1) Pⱼ` in
+`W_{m-1} = ∑_{j<m} cₘ(j) (2j + 1) Pⱼ`. -/
+private def legendreWCoeff (m j : ℕ) : K := (1 - (-1) ^ (m - j)) / ((m - j) * (m + j + 1))
+
+/-- `cₘ(j) = 0` when the truncated difference `m - j` is even, in particular for `m ≤ j`. -/
+private theorem legendreWCoeff_of_even {m j : ℕ} (h : Even (m - j)) :
+    legendreWCoeff (K := K) m j = 0 := by
+  rw [legendreWCoeff, h.neg_one_pow, sub_self, zero_div]
+
+/-- `cₘ(j) = 2/(r (2j + r + 1))` when `m - j = r` is odd. -/
+private theorem legendreWCoeff_of_odd {m j r : ℕ} (hm : m = j + r) (hr : Odd r) :
+    legendreWCoeff m j = 2 / ((r * (2 * j + r + 1) : ℕ) : K) := by
+  subst hm
+  rw [legendreWCoeff, Nat.add_sub_cancel_left, hr.neg_one_pow]
+  push_cast
+  ring
+
+/-- `W_{m-1} = ∑_{j<N} cₘ(j) (2j + 1) Pⱼ` for every `N ≥ m`: the terms with `j ≥ m` vanish. -/
+private theorem legendreW_eq_sum_legendreWCoeff [CharZero K] {m N : ℕ} (hm : m ≤ N) (z : K) :
+    legendreW m z = ∑ j ∈ range N, legendreWCoeff m j * (2 * j + 1) *
+      ((shiftedLegendre j).map (Int.castRingHom K)).eval ((1 - z) / 2) := by
+  rw [legendreW_eq_sum_range]
+  refine sum_subset_zero_on_sdiff (range_subset_range.2 hm) (fun j hj => ?_) (fun j _ => ?_)
+  · simp only [mem_sdiff, mem_range, not_lt] at hj
+    simp [legendreWCoeff_of_even, Nat.sub_eq_zero_of_le hj.2]
+  · rw [legendreWCoeff]
     ring
+
+/-- The coefficients `cₙ(j)` of `W_{n-1} = ∑_{j<n} cₙ(j) (2j + 1) Pⱼ` satisfy the recurrence
+matching Bonnet's recurrence under `(2j + 1) z Pⱼ = (j + 1) P_{j+1} + j P_{j-1}`. -/
+private theorem legendreWCoeff_rec [CharZero K] (n i : ℕ) :
+    ((n : K) + 2) * (legendreWCoeff (n + 2) i * (2 * i + 1)) =
+      (2 * n + 3) * (legendreWCoeff (n + 1) (i - 1) * i +
+          legendreWCoeff (n + 1) (i + 1) * (i + 1)) -
+        ((n : K) + 1) * (legendreWCoeff n i * (2 * i + 1)) := by
+  have he (m j : ℕ) (h : (m - j) % 2 = 0) : legendreWCoeff (K := K) m j = 0 :=
+    legendreWCoeff_of_even (Nat.even_iff.2 h)
+  have hc1 (m j r : ℕ) (hm : m = j + r) (hr : r % 2 = 1) :
+      legendreWCoeff m j = 2 / ((r * (2 * j + r + 1) : ℕ) : K) :=
+    legendreWCoeff_of_odd hm (Nat.odd_iff.2 hr)
   obtain hge | hi | hi | hlt : n + 2 ≤ i ∨ i = n + 1 ∨ i = n ∨ i < n := by omega
   · rw [he _ _ (by omega), he _ _ (by omega), he _ _ (by omega), he _ _ (by omega)]
     simp
@@ -177,7 +199,6 @@ theorem legendreW_succ_succ [CharZero K] (n : ℕ) (z : K) :
       (2 * n + 3) * z * legendreW (n + 1) z - ((n : K) + 1) * legendreW n z := by
   set p : ℕ → K := fun j => ((shiftedLegendre j).map (Int.castRingHom K)).eval ((1 - z) / 2)
     with hp
-  set c : ℕ → ℕ → K := fun m j => (1 - (-1) ^ (m - j)) / ((m - j) * (m + j + 1)) with hc
   -- `(2j + 1) z Pⱼ = (j + 1) P_{j+1} + j P_{j-1}`
   have hz (j : ℕ) : (2 * j + 1) * z * p j = (j + 1) * p (j + 1) + j * p (j - 1) := by
     rcases j with _ | m
@@ -188,40 +209,31 @@ theorem legendreW_succ_succ [CharZero K] (n : ℕ) (z : K) :
       simp only [hp, Nat.add_sub_cancel]
       push_cast
       linear_combination -h
-  -- `W_{m-1} = ∑_{j < n+2} cₘ(j) (2j + 1) Pⱼ` for `m ≤ n + 2`
-  have hW (m : ℕ) (hm : m ≤ n + 2) :
-      legendreW m z = ∑ j ∈ range (n + 2), c m j * (2 * j + 1) * p j := by
-    rw [legendreW_eq_sum_range]
-    refine sum_subset_zero_on_sdiff (range_subset_range.2 hm) (fun j hj => ?_) (fun j _ => ?_)
-    · simp only [mem_sdiff, mem_range, not_lt] at hj
-      simp [hc, Nat.sub_eq_zero_of_le hj.2]
-    · simp only [hc, hp]
-      ring
-  have hcm (m k : ℕ) (hk : m ≤ k) : c m k = 0 := by simp [hc, Nat.sub_eq_zero_of_le hk]
+  have hcm (k : ℕ) (hk : n + 1 ≤ k) : legendreWCoeff (K := K) (n + 1) k = 0 :=
+    legendreWCoeff_of_even (by simp [Nat.sub_eq_zero_of_le hk])
   -- `z W_n` in terms of the `Pⱼ`, shifting the index in the two parts
-  have hA : ∑ i ∈ range (n + 2), c (n + 1) (i - 1) * i * p i =
-      ∑ j ∈ range (n + 2), c (n + 1) j * (j + 1) * p (j + 1) := by
+  have hA : ∑ i ∈ range (n + 2), legendreWCoeff (n + 1) (i - 1) * i * p i =
+      ∑ j ∈ range (n + 2), legendreWCoeff (n + 1) j * (j + 1) * p (j + 1) := by
     rw [sum_range_succ']
     conv_rhs => rw [sum_range_succ]
     simp only [Nat.add_sub_cancel, Nat.cast_zero, mul_zero, zero_mul, add_zero,
-      hcm (n + 1) (n + 1) le_rfl, Nat.cast_succ]
-  have hB : ∑ j ∈ range (n + 2), c (n + 1) j * j * p (j - 1) =
-      ∑ i ∈ range (n + 2), c (n + 1) (i + 1) * (i + 1) * p i := by
+      hcm (n + 1) le_rfl, Nat.cast_succ]
+  have hB : ∑ j ∈ range (n + 2), legendreWCoeff (n + 1) j * j * p (j - 1) =
+      ∑ i ∈ range (n + 2), legendreWCoeff (n + 1) (i + 1) * (i + 1) * p i := by
     rw [sum_range_succ']
     conv_rhs => rw [sum_range_succ]
     simp only [Nat.add_sub_cancel, Nat.cast_zero, mul_zero, zero_mul, add_zero,
-      hcm (n + 1) (n + 1 + 1) (by omega), Nat.cast_succ]
-  have hzW : z * legendreW (n + 1) z =
-      ∑ i ∈ range (n + 2), (c (n + 1) (i - 1) * i + c (n + 1) (i + 1) * (i + 1)) * p i := by
+      hcm (n + 1 + 1) (by omega), Nat.cast_succ]
+  have hzW : z * legendreW (n + 1) z = ∑ i ∈ range (n + 2),
+      (legendreWCoeff (n + 1) (i - 1) * i + legendreWCoeff (n + 1) (i + 1) * (i + 1)) * p i := by
     simp only [add_mul, sum_add_distrib]
-    rw [hA, ← hB, ← sum_add_distrib, hW (n + 1) (by omega), mul_sum]
-    exact sum_congr rfl fun j _ => by linear_combination c (n + 1) j * hz j
-  rw [hW (n + 2) le_rfl, hW n (by omega), mul_assoc _ z, hzW, mul_sum, mul_sum, mul_sum,
-    ← sum_sub_distrib]
-  refine sum_congr rfl fun i _ => ?_
-  have h := legendreW_coeff_rec (K := K) n i
-  simp only at h
-  linear_combination p i * h
+    rw [hA, ← hB, ← sum_add_distrib, legendreW_eq_sum_legendreWCoeff (Nat.le_succ (n + 1)),
+      mul_sum]
+    exact sum_congr rfl fun j _ => by linear_combination legendreWCoeff (n + 1) j * hz j
+  rw [legendreW_eq_sum_legendreWCoeff le_rfl,
+    legendreW_eq_sum_legendreWCoeff (Nat.le_add_right n 2), mul_assoc _ z, hzW, mul_sum, mul_sum,
+    mul_sum, ← sum_sub_distrib]
+  exact sum_congr rfl fun i _ => by linear_combination p i * legendreWCoeff_rec (K := K) n i
 
 end TauCeti
 
@@ -238,20 +250,13 @@ theorem legendreQ_nat_eq (n : ℕ) {x : ℝ} (hx : 1 < x) :
     | 0, _ => simp
     | 1, _ => simp only [Nat.cast_one, legendreQ_one hx, legP_one, TauCeti.legendreW_one]
     | n + 2, ih =>
-      have h := add_one_mul_legendreQ_add_one (ν := (n : ℂ) + 1)
-        (by simp only [add_re, natCast_re, one_re]; positivity) hx
+      have h := add_two_mul_legendreQ_nat_add_two n hx
       have hP := legP_succ_succ n x
       have hW := TauCeti.legendreW_succ_succ n (x : ℂ)
       have h₀ := ih n (by omega)
       have h₁ := ih (n + 1) (by omega)
-      push_cast at h h₁ ⊢
       have hn : (n : ℂ) + 2 ≠ 0 := by norm_cast
       refine mul_left_cancel₀ hn ?_
-      -- write the degrees `ν + 1` and `ν - 1` of the recurrence at `ν = n + 1` as the casts
-      -- `n + 2` and `n` that appear in the goal and the induction hypotheses
-      have e₂ : (n : ℂ) + 1 + 1 = n + 2 := by ring
-      have e₀ : (n : ℂ) + 1 - 1 = n := by ring
-      rw [e₂, e₀] at h
       linear_combination h + (2 * (n : ℂ) + 3) * x * h₁ - ((n : ℂ) + 1) * h₀ -
         legendreQ 0 x * hP + hW
 
