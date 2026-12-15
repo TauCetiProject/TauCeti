@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.CentralCharacter.Derivation
-public import TauCeti.Algebra.Category.ModuleCat.DerivationExtension.Outer
+public import TauCeti.Algebra.Category.ModuleCat.DerivationExtension.Linear
 
 /-!
 # Derivation extensions on the fiber of a parameter module

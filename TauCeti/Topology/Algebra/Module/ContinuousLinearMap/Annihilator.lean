@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Basic
 public import Mathlib.RingTheory.Ideal.Maps
-import TauCeti.Algebra.Module.LinearMap.CompHom
 
 /-!
 # Continuous linear maps into rings acting on modules
@@ -15,8 +14,9 @@ import TauCeti.Algebra.Module.LinearMap.CompHom
 Let `F : E →L[R] A` be a family of operators on `M` and `I` an ideal of `R` killing `M`.
 If the annihilator of `M` in `A` is closed, then `F x` acts by zero for every `x` in the
 closure of `I • E`. This permits descent to parameter fibers without a topology on `M`.
-The result extends Tau Ceti's algebraic vanishing lemma
-`LinearMap.map_eq_zero_of_mem_ker_smul_top` to closed annihilators.
+This is a closed-annihilator analogue of Tau Ceti's `LinearMap.map_eq_zero_of_mem_ker_smul_top`.
+The underlying ideal-multiple results are Mathlib's `Submodule.smul_top_le_comap_smul_top`
+and `Submodule.le_annihilator_iff`.
 -/
 
 public section
@@ -36,13 +36,11 @@ theorem apply_mem_annihilator_of_mem_closure_smul_top
     intro y hy
     apply Module.mem_annihilator.mpr
     intro m
-    -- The kernel of the scalar representation is `Module.annihilator R M`.
-    let f : E →ₛₗ[Module.toAddMonoidEnd R M] M :=
-      (F.toLinearMap.smulRight m).toSemilinearMapOfCompHom fun r n => by
-        rw [AddMonoid.End.smul_def]
-        exact (Module.toAddMonoidEnd_apply_apply R M r n).symm
-    simpa only [f, LinearMap.coe_toSemilinearMapOfCompHom, LinearMap.smulRight_apply,
-      coe_coe] using f.map_eq_zero_of_mem_ker_smul_top (Submodule.smul_mono_left hI hy)
+    have hzero : I • (⊤ : Submodule R M) = ⊥ := by
+      rwa [← Submodule.le_annihilator_iff, Submodule.annihilator_top]
+    have hm := Submodule.smul_top_le_comap_smul_top I (F.toLinearMap.smulRight m) hy
+    simpa only [Submodule.mem_comap, hzero, Submodule.mem_bot, LinearMap.smulRight_apply,
+      coe_coe] using hm
   exact hMaps.closure_left F.continuous hM hx
 
 end ContinuousLinearMap

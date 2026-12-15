@@ -47,6 +47,8 @@ discrete, and the short exact sequence lives in the abelian category of discrete
   induced by `innerEquiv`, the identity on both ends.
 * `TauCeti.DerivationExtension.discreteShortComplex`: the short complex in the full subcategory
   of discrete modules, for a continuous derivation.
+* `TauCeti.DerivationExtension.discreteShortComplexIsoMk`: the comparison fixing both endpoints
+  associated to a middle equivalence compatible with the inclusion and projection.
 * `TauCeti.DerivationExtension.discreteCongrIso`: the isomorphism of these short complexes
   induced by `congr`, fixing both endpoints. It is the coordinate analogue of
   `discreteInnerIso` in `DerivationExtension.Inner`.
@@ -555,29 +557,117 @@ theorem shortExact_discreteShortComplex : (discreteShortComplex hδ M).ShortExac
   ShortExact.reflects_shortExact_of_faithful (discreteModules.{v} A).ι
     (by simpa using shortExact_shortComplex δ M.obj)
 
-variable (h : ∀ (a : A) (m : M.obj), (δ : Module.End R A) a • m = (δ' : Module.End R A) a • m)
+section IsoMk
 
-/-- For continuous derivations acting identically on `M`, the coordinate identification
-is an isomorphism of discrete short complexes fixing both endpoints. -/
-def discreteCongrIso : discreteShortComplex hδ M ≅ discreteShortComplex hδ' M :=
+variable (e : DerivationExtension δ M.obj ≃ₗ[A] DerivationExtension δ' M.obj)
+  (hi : e.toLinearMap ∘ₗ inlHom δ M.obj = inlHom δ' M.obj)
+  (hp : sndHom δ' M.obj ∘ₗ e.toLinearMap = sndHom δ M.obj)
+
+/-- A linear equivalence of the middle terms commuting with inclusion and projection gives
+an isomorphism of the discrete short complexes fixing both endpoints. -/
+def discreteShortComplexIsoMk : discreteShortComplex hδ M ≅ discreteShortComplex hδ' M :=
   ShortComplex.isoMk (Iso.refl _)
-    (ObjectProperty.isoMk (discreteModules A) (congr h).toModuleIso) (Iso.refl _)
-    -- Normalize the dependent endpoints first. Then `comp_hom` and `ModuleCat.hom_comp`
-    -- reduce the squares to `congr_comp_inlHom` and `sndHom_comp_congr`.
+    (ObjectProperty.isoMk (discreteModules A) e.toModuleIso) (Iso.refl _)
+    -- Normalize the dependent endpoints before reducing the squares to linear maps.
     (by
       dsimp only [discreteShortComplex]
       rw [Iso.refl_hom, Category.id_comp]
       apply ObjectProperty.hom_ext
       apply ModuleCat.hom_ext
-      simp)
+      simp [hi])
     (by
       dsimp only [discreteShortComplex]
       rw [Iso.refl_hom, Category.comp_id]
       apply ObjectProperty.hom_ext
       apply ModuleCat.hom_ext
-      simp)
+      simp [hp])
 
--- These are the components supplied to `ShortComplex.isoMk`, in both directions.
+@[simp]
+theorem discreteShortComplexIsoMk_hom_τ₁ :
+    (discreteShortComplexIsoMk hδ hδ' M e hi hp).hom.τ₁ = 𝟙 M := (rfl)
+
+@[simp]
+theorem discreteShortComplexIsoMk_hom_τ₂ :
+    (discreteShortComplexIsoMk hδ hδ' M e hi hp).hom.τ₂ =
+      ObjectProperty.homMk (ModuleCat.ofHom e.toLinearMap) := (rfl)
+
+@[simp]
+theorem discreteShortComplexIsoMk_hom_τ₃ :
+    (discreteShortComplexIsoMk hδ hδ' M e hi hp).hom.τ₃ = 𝟙 M := (rfl)
+
+@[simp]
+theorem discreteShortComplexIsoMk_inv_τ₁ :
+    (discreteShortComplexIsoMk hδ hδ' M e hi hp).inv.τ₁ = 𝟙 M := (rfl)
+
+@[simp]
+theorem discreteShortComplexIsoMk_inv_τ₂ :
+    (discreteShortComplexIsoMk hδ hδ' M e hi hp).inv.τ₂ =
+      ObjectProperty.homMk (ModuleCat.ofHom e.symm.toLinearMap) := (rfl)
+
+@[simp]
+theorem discreteShortComplexIsoMk_inv_τ₃ :
+    (discreteShortComplexIsoMk hδ hδ' M e hi hp).inv.τ₃ = 𝟙 M := (rfl)
+
+variable {hδ hδ' M e hi hp}
+
+/-- The identity on the middle term induces the identity on the short complex. -/
+theorem discreteShortComplexIsoMk_eq_refl
+    {f : DerivationExtension δ M.obj ≃ₗ[A] DerivationExtension δ M.obj}
+    {hi hp} (hf : f = LinearEquiv.refl A _) :
+    discreteShortComplexIsoMk hδ hδ M f hi hp = Iso.refl _ := by
+  ext : 2
+  · simp [discreteShortComplex]
+  · rw [discreteShortComplexIsoMk_hom_τ₂, hf, Iso.refl_hom, ShortComplex.id_τ₂]
+    dsimp only [discreteShortComplex]
+    apply ObjectProperty.hom_ext
+    apply ModuleCat.hom_ext
+    simp only [LinearEquiv.refl_toLinearMap, ObjectProperty.FullSubcategory.id_hom,
+      ModuleCat.hom_id]
+    exact ConcreteCategory.hom_ofHom (C := ModuleCat A) _
+  · simp [discreteShortComplex]
+
+/-- Composition of comparisons fixing the endpoints is determined by the middle terms. -/
+theorem discreteShortComplexIsoMk_trans {δ'' : derivationLieAlgebra R A}
+    {hδ'' : Continuous (δ'' : Module.End R A)}
+    {f : DerivationExtension δ' M.obj ≃ₗ[A] DerivationExtension δ'' M.obj}
+    {g : DerivationExtension δ M.obj ≃ₗ[A] DerivationExtension δ'' M.obj}
+    {hfi hfp hgi hgp} (he : e.trans f = g) :
+    discreteShortComplexIsoMk hδ hδ' M e hi hp ≪≫ discreteShortComplexIsoMk hδ' hδ'' M f hfi hfp =
+      discreteShortComplexIsoMk hδ hδ'' M g hgi hgp := by
+  ext : 2
+  · simp only [Iso.trans_hom, ShortComplex.comp_τ₁, discreteShortComplexIsoMk_hom_τ₁]
+    exact Category.id_comp _
+  · simp only [Iso.trans_hom, ShortComplex.comp_τ₂, discreteShortComplexIsoMk_hom_τ₂]
+    dsimp only [discreteShortComplex]
+    apply ObjectProperty.hom_ext
+    apply ModuleCat.hom_ext
+    -- The underlying maps compose in the order of `LinearEquiv.trans`.
+    simp only [ObjectProperty.FullSubcategory.comp_hom, ModuleCat.hom_comp]
+    exact congrArg LinearEquiv.toLinearMap he
+  · simp only [Iso.trans_hom, ShortComplex.comp_τ₃, discreteShortComplexIsoMk_hom_τ₃]
+    exact Category.id_comp _
+
+/-- Inverting the middle equivalence inverts the comparison of short complexes. -/
+theorem discreteShortComplexIsoMk_symm
+    {f : DerivationExtension δ' M.obj ≃ₗ[A] DerivationExtension δ M.obj}
+    {hfi hfp} (he : e.symm = f) :
+    (discreteShortComplexIsoMk hδ hδ' M e hi hp).symm =
+      discreteShortComplexIsoMk hδ' hδ M f hfi hfp := by
+  ext : 2
+  · rw [Iso.symm_hom, discreteShortComplexIsoMk_inv_τ₁, discreteShortComplexIsoMk_hom_τ₁]
+  · rw [Iso.symm_hom, discreteShortComplexIsoMk_inv_τ₂, discreteShortComplexIsoMk_hom_τ₂, he]
+  · rw [Iso.symm_hom, discreteShortComplexIsoMk_inv_τ₃, discreteShortComplexIsoMk_hom_τ₃]
+
+end IsoMk
+
+variable (h : ∀ (a : A) (m : M.obj), (δ : Module.End R A) a • m = (δ' : Module.End R A) a • m)
+
+/-- For continuous derivations acting identically on `M`, the coordinate identification
+is an isomorphism of discrete short complexes fixing both endpoints. -/
+def discreteCongrIso : discreteShortComplex hδ M ≅ discreteShortComplex hδ' M :=
+  discreteShortComplexIsoMk hδ hδ' M (congr h) (congr_comp_inlHom h) (sndHom_comp_congr h)
+
+-- These are the components supplied to `discreteShortComplexIsoMk`, in both directions.
 @[simp]
 theorem discreteCongrIso_hom_τ₁ : (discreteCongrIso hδ hδ' M h).hom.τ₁ = 𝟙 M :=
   (rfl)
@@ -603,6 +693,30 @@ theorem discreteCongrIso_inv_τ₂ : (discreteCongrIso hδ hδ' M h).inv.τ₂ =
 @[simp]
 theorem discreteCongrIso_inv_τ₃ : (discreteCongrIso hδ hδ' M h).inv.τ₃ = 𝟙 M :=
   (rfl)
+
+/-- Comparing a representative with itself gives the identity of its short complex. -/
+@[simp]
+theorem discreteCongrIso_refl :
+    discreteCongrIso hδ hδ M (fun _ _ => rfl) = Iso.refl _ := by
+  apply discreteShortComplexIsoMk_eq_refl
+  exact congr_refl δ
+
+/-- The composite comparison is independent of the intermediate representative. -/
+@[simp]
+theorem discreteCongrIso_trans {δ'' : derivationLieAlgebra R A}
+    (hδ'' : Continuous (δ'' : Module.End R A))
+    (h' : ∀ (a : A) (m : M.obj), (δ' : Module.End R A) a • m = (δ'' : Module.End R A) a • m) :
+    discreteCongrIso hδ hδ' M h ≪≫ discreteCongrIso hδ' hδ'' M h' =
+      discreteCongrIso hδ hδ'' M (fun a m => (h a m).trans (h' a m)) := by
+  apply discreteShortComplexIsoMk_trans
+  exact congr_trans h h'
+
+/-- Reversing the coordinate comparison gives its inverse. -/
+@[simp]
+theorem discreteCongrIso_symm :
+    (discreteCongrIso hδ hδ' M h).symm = discreteCongrIso hδ' hδ M (fun a m => (h a m).symm) := by
+  apply discreteShortComplexIsoMk_symm
+  exact congr_symm h
 
 end DerivationExtension
 
