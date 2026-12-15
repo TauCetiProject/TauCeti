@@ -11,9 +11,7 @@ public import TauCeti.LinearAlgebra.Matrix.TwoStateGenerator
 
 import TauCeti.Data.Fin.Basic
 
-import Mathlib.LinearAlgebra.Matrix.Notation
 import Mathlib.Order.SuccPred.Fin
-import Mathlib.Tactic.FinCases
 import Mathlib.Order.SuccPred.Relation
 
 /-!
