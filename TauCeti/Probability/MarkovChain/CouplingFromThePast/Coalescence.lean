@@ -79,9 +79,10 @@ then `T` is almost surely finite exactly when some `F_t` is constant with positi
   jointly measurable, the noise sequence is almost everywhere measurable under `P` and the
   backward coalescence time `T` is almost surely finite, then `F_T x` is almost everywhere
   measurable under `P`.
-* `TauCeti.Probability.tendsto_pow_apply_backwardCoalescenceTime`: if the backward coalescence
-  time `T` is almost surely finite, then `(κ ^ t) y A` tends to the probability that `F_T x`
-  lies in `A`.
+* `TauCeti.Probability.tendsto_pow_apply_backwardCoalescenceTime`: for a jointly measurable
+  random mapping representation of `κ` driven by independent noise with a common law, if the
+  backward coalescence time `T` is almost surely finite, then `(κ ^ t) y A` tends to the
+  probability that `F_T x` lies in `A`.
 * `TauCeti.Probability.measure_lt_backwardCoalescenceTime_add_le`,
   `TauCeti.Probability.measureReal_lt_backwardCoalescenceTime_add_le`: the tail of the backward
   coalescence time is submultiplicative at levels where it is null measurable.
@@ -409,47 +410,6 @@ section Tail
 variable [MeasurableSpace ξ] [MeasurableSpace Ω] {f : S → ξ → S}
   {U : ℕ → Ω → ξ} {P : Measure Ω} {ρ : Measure ξ}
 
-/-- Under the product of copies of a probability measure, an event `A` that depends only on the
-first `s` coordinates and the preimage of a null measurable event `B` under the shift by `s`
-places are independent. The proof splits the coordinates at `s` with
-`MeasurableEquiv.piEquivPiSubtypeProd` and reads the shifted coordinates of the second block. -/
-private theorem infinitePi_inter_preimage_shift [IsProbabilityMeasure ρ] {s : ℕ}
-    {A B : Set (ℕ → ξ)} (hA : ∀ u v, (∀ k < s, u k = v k) → (u ∈ A ↔ v ∈ A))
-    (hB : NullMeasurableSet B (Measure.infinitePi fun _ : ℕ => ρ)) :
-    Measure.infinitePi (fun _ : ℕ => ρ) (A ∩ (fun u k => u (s + k)) ⁻¹' B) =
-      Measure.infinitePi (fun _ : ℕ => ρ) A * Measure.infinitePi (fun _ : ℕ => ρ) B := by
-  have : Nonempty ξ := nonempty_of_isProbabilityMeasure ρ
-  obtain ⟨w₀⟩ : Nonempty ({k // ¬ k < s} → ξ) := inferInstance
-  have he := (measurePreserving_piEquivPiSubtypeProd_infinitePi (fun _ : ℕ => ρ) (· < s)).symm
-  have hsh : MeasurePreserving (fun (w : {k // ¬ k < s} → ξ) k => w ⟨s + k, by omega⟩)
-      (Measure.infinitePi fun _ => ρ) (Measure.infinitePi fun _ : ℕ => ρ) :=
-    measurePreserving_infinitePi_comp_of_injective (fun _ => ρ)
-      (f := fun k : ℕ => (⟨s + k, by omega⟩ : {k // ¬ k < s})) fun _ _ h =>
-        add_left_cancel (congrArg Subtype.val h)
-  -- The event `A` sees only the first block, and the shift sees only the second block.
-  have hfst : ∀ a w, (MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ℕ => ξ) (· < s)).symm (a, w) ∈
-      A ↔ (MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ℕ => ξ) (· < s)).symm (a, w₀) ∈ A :=
-    fun a w => hA _ _ fun k hk => by
-      simp [MeasurableEquiv.piEquivPiSubtypeProd_symm_apply, hk]
-  have hsnd : ∀ a w, (fun k => (MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ℕ => ξ)
-      (· < s)).symm (a, w) (s + k)) = fun k => w ⟨s + k, by omega⟩ := fun a w => by
-    funext k
-    simp [MeasurableEquiv.piEquivPiSubtypeProd_symm_apply]
-  have hrect : (MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ℕ => ξ) (· < s)).symm ⁻¹'
-      (A ∩ (fun u k => u (s + k)) ⁻¹' B) =
-      {a | (MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ℕ => ξ) (· < s)).symm (a, w₀) ∈ A} ×ˢ
-        ((fun w k => w ⟨s + k, by omega⟩) ⁻¹' B) := by
-    ext ⟨a, w⟩
-    simp only [Set.mem_preimage, Set.mem_inter_iff, Set.mem_prod, Set.mem_ofPred_eq, hfst a w,
-      hsnd a w]
-  have hrectA : (MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ℕ => ξ) (· < s)).symm ⁻¹' A =
-      {a | (MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ℕ => ξ) (· < s)).symm (a, w₀) ∈ A} ×ˢ
-        Set.univ := by
-    ext ⟨a, w⟩
-    simp only [Set.mem_preimage, Set.mem_prod, Set.mem_ofPred_eq, Set.mem_univ, and_true, hfst a w]
-  rw [← he.measure_preimage_equiv (A ∩ _), ← he.measure_preimage_equiv A, hrect, hrectA,
-    Measure.prod_prod, Measure.prod_prod, hsh.measure_preimage hB, measure_univ, mul_one]
-
 /-- The probability that the noise lies in a set `A` is the measure of `A` under the product of
 copies of the noise law, for a set `A` that is null measurable for that product. -/
 private theorem measure_preimage_eq_infinitePi (hindep : iIndepFun U P)
@@ -495,7 +455,7 @@ theorem measure_lt_backwardCoalescenceTime_add_le (hindep : iIndepFun U P)
     _ = _ := by
       rw [measure_preimage_eq_infinitePi hindep hlaw
           (hs.inter (ht.preimage hshift.quasiMeasurePreserving)),
-        infinitePi_inter_preimage_shift (lt_backwardCoalescenceTime_congr (f := f)) ht,
+        infinitePi_inter_preimage_shift_eq_mul (lt_backwardCoalescenceTime_congr (f := f)) ht,
         ← measure_preimage_eq_infinitePi hindep hlaw hs,
         ← measure_preimage_eq_infinitePi hindep hlaw ht, Set.preimage_ofPred_eq,
         Set.preimage_ofPred_eq]
@@ -562,8 +522,8 @@ theorem measureReal_natCast_mul_lt_backwardCoalescenceTime_le_pow (hindep : iInd
       obtain ⟨B, hB, hsub, hμB⟩ := ih
       refine ⟨{u | (t : ℕ∞) < backwardCoalescenceTime f u} ∩ (fun u k => u (t + k)) ⁻¹' B,
         hlt.inter (hB.preimage hshift.quasiMeasurePreserving), fun u hu => ?_, by
-          rw [infinitePi_inter_preimage_shift (lt_backwardCoalescenceTime_congr (f := f)) hB, hμB,
-            pow_succ']⟩
+          rw [infinitePi_inter_preimage_shift_eq_mul (lt_backwardCoalescenceTime_congr (f := f)) hB,
+            hμB, pow_succ']⟩
       rw [Set.mem_ofPred_eq, show (m + 1) * t = t + m * t by ring] at hu
       exact ⟨(ENat.natCast_le_natCast.2 (Nat.le_add_right t _)).trans_lt hu,
         hsub (a := fun k => u (t + k)) (lt_backwardCoalescenceTime_shift_of_add_lt hu)⟩
