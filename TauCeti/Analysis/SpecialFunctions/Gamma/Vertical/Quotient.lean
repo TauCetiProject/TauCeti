@@ -38,11 +38,11 @@ exponent linearly to `1/2 - σ`.
 
 ## Main results
 
-* `Complex.norm_Gamma_one_sub_add_div_two_div_Gamma_add_div_two_le`: Rademacher's inequality above.
-* `Complex.norm_Gammaℝ_one_sub_div_Gammaℝ_le`, `Complex.norm_Gammaℂ_one_sub_div_Gammaℂ_le`: its
+* `TauCeti.norm_Gamma_one_sub_add_div_two_div_Gamma_add_div_two_le`: Rademacher's inequality above.
+* `TauCeti.norm_Gammaℝ_one_sub_div_Gammaℝ_le`, `TauCeti.norm_Gammaℂ_one_sub_div_Gammaℂ_le`: its
   forms for the archimedean factors `Γℝ` and `Γℂ`.
-* `Complex.norm_Gamma_one_sub_add_div_two_div_Gamma_add_div_two_of_re_eq_one_half`,
-  `Complex.norm_Gamma_one_sub_add_div_two_div_Gamma_add_div_two_of_re_eq_neg_one_half`: the values
+* `TauCeti.norm_Gamma_one_sub_add_div_two_div_Gamma_add_div_two_of_re_eq_one_half`,
+  `TauCeti.norm_Gamma_one_sub_add_div_two_div_Gamma_add_div_two_of_re_eq_neg_one_half`: the values
   on the two edges, which show that the bound is attained for `a ∈ {0, 1}`.
 
 ## References
@@ -55,10 +55,10 @@ exponent linearly to `1/2 - σ`.
 
 public section
 
-open Filter Set
+open Complex Filter Set
 open scoped Real ComplexConjugate
 
-namespace Complex
+namespace TauCeti
 
 /-- Reflecting `s` to `1 - s` conjugates `(s + a)/2` up to the real shift `1/2 - Re s`. -/
 private theorem one_sub_add_div_two_eq (s : ℂ) (a : ℝ) :
@@ -288,4 +288,4 @@ theorem norm_Gammaℂ_one_sub_div_Gammaℂ_le {s : ℂ} (hσ₁ : -1 / 2 ≤ s.r
     show 1 - 2 * s.re = (1 / 2 - s.re) + (1 / 2 - s.re) by ring, Real.rpow_add hpos]
   exact mul_le_mul h₀ h₁ (norm_nonneg _) (by positivity)
 
-end Complex
+end TauCeti
