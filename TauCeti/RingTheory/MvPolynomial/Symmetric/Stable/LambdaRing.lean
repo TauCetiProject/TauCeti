@@ -143,15 +143,12 @@ pre-λ structures sends `eₙ = λⁿ e₁` to `λⁿ` of the image of `e₁`, a
 theorem symmetricFunction_hom_ext {S : Type*} [CommRing S] {Λ : PreLambdaStructure S}
     {φ ψ : PreLambdaHom symmetricFunction Λ}
     (h : φ (DirectSum.of _ 1 (stableEsymm ℤ 1)) = ψ (DirectSum.of _ 1 (stableEsymm ℤ 1))) :
-    φ = ψ := by
-  have hφψ : (φ : SymmetricFunction ℤ →+* S).comp (esymmAlgHom ℤ : MvPolynomial ℕ ℤ →+* _) =
-      (ψ : SymmetricFunction ℤ →+* S).comp (esymmAlgHom ℤ) :=
-    MvPolynomial.ringHom_ext (fun c => by simp) fun r => by
-      simp only [RingHom.coe_comp, RingHom.coe_coe, Function.comp_apply, esymmAlgHom_X]
-      rw [← symmetricFunction_lambda_of_stableEsymm_one, φ.map_lambda, ψ.map_lambda, h]
-  refine PreLambdaHom.ext fun f => ?_
-  obtain ⟨p, rfl⟩ := esymmAlgHom_surjective ℤ f
-  exact DFunLike.congr_fun hφψ p
+    φ = ψ :=
+  PreLambdaHom.ext fun f => DFunLike.congr_fun (RingHom.toIntAlgHom_injective
+    (SymmetricFunction.algHom_ext (R := ℤ) fun r => by
+      -- `eₙ = λⁿ e₁`; the goal is this up to unfolding `RingHom.toIntAlgHom`
+      have := congrArg (Λ.lambda (r + 1)) h
+      rwa [← φ.map_lambda, ← ψ.map_lambda, symmetricFunction_lambda_of_stableEsymm_one] at this)) f
 
 /-- **The Adams operations of the λ-operations on the symmetric functions** are the operations
 `ψ_n` of substituting `xᵢⁿ` for `xᵢ`, for `n ≥ 1`. -/
