@@ -21,12 +21,13 @@ continuation maps. The comparison runs along the input-exchange family capped at
 Solutions `uₖ` of the family with neck lengths `Lₖ`, parameters `cₖ` and bounded energy lose energy
 along an end when a chain of Floer cylinders breaks off there. The first broken level along each
 end is found in `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.LeftCapping.Breaking`.
-This file selects the heights of all levels along an end, with no loss of energy between them, and
-shows that along a subsequence the translated ends converge to the whole chain, joined at orbits,
-from the end orbit of any limit of the ends to the common end orbit of the solutions, sphere bubbles
-being allowed. The chain is found along a subsequence `φ` and persists along `φ ∘ ψ` for every
-further subsequence `ψ`, at the heights `σ i (ψ n)`, so one subsequence carries the chains along
-both ends at once.
+This file selects the heights of all levels along an end, at which the energy concentrates: every
+window there carries energy at least a fixed `δ > 0`, while every window far out along the end and
+away from all heights carries energy less than `δ`. It shows that along a subsequence the
+translated ends converge to the whole chain, joined at orbits, from the end orbit of any limit of
+the ends to the common end orbit of the solutions, sphere bubbles being allowed. The chain is
+found along a subsequence `φ` and persists along `φ ∘ ψ` for every further subsequence `ψ`, at the
+heights `σ i (ψ n)`, so one subsequence carries the chains along both ends at once.
 
 * **The input end at `1`.** Beyond the height `2` of the input end at `1`, every member of the
   family is `H_1(t) dt` in the end chart `φ_1`, whatever `Lₖ ≥ 0` and `0 ≤ cₖ ≤ 1`
@@ -61,7 +62,9 @@ No upper bound on the neck lengths is needed: the neck lies in the capped part, 
 ends. The comparison of the chains with the limit on `S₁` of the solutions, whose end orbits start
 the chains (`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.LeftCapping.LimitOrbit`),
 the sphere bubbles at the bubbling points and, when `Lₖ → ∞`, the breaking along the neck itself
-are not treated here.
+are not treated here. Nor is the energy accounting between the levels: the theorems bound single
+windows by the fixed threshold `δ`, and do not show that the total energy between the heights
+vanishes in the limit.
 
 ## Main results
 
@@ -407,9 +410,9 @@ that along `φ ∘ ψ`, for every further subsequence `ψ`, the conclusions of
 and of `exists_pos_forall_exists_strictMono_forall_levels_endChart_inf_cappedExchange` at the output
 end hold with the constants of each end: along each end the solutions break into a chain of
 levels, Floer cylinders of the end data between one-periodic orbits ending at the end orbit of the
-solutions, at heights above `max T₀ 2 + 1` drifting apart and escaping along the end, with no
-energy lost between the heights, each chain starting at the end orbit of any limit along that
-end. -/
+solutions, at heights above `max T₀ 2 + 1` drifting apart and escaping along the end, at which
+windows carry energy at least the `δ` of that end while windows far from all heights carry less,
+each chain starting at the end orbit of any limit along that end. -/
 theorem exists_pos_forall_exists_strictMono_forall_levels_cappedExchange (hω : ω.IsNondegenerate)
     (hH : ∀ q ≠ zero, Periodic (H q) 1)
     (hHs : ∀ q ≠ zero, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 4 (uncurry (H q)))
