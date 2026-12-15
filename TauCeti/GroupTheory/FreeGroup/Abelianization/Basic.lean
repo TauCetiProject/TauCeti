@@ -174,14 +174,19 @@ theorem expSum_eq_toFinsupp (w : FreeGroup ι) :
     (expSum w).toAdd = ⇑(FreeAddCommGroup.toFinsupp
       (FreeCommGroup.freeCommGroupEquivMultiplicative (α := ι)
         (Group.Abelianization.of w)).toAdd) := by
-  -- `freeCommGroupEquivMultiplicative` is `FreeCommGroup.lift`, i.e. `FreeGroup.lift` followed by
-  -- `Abelianization.lift`, so on the class of `w` it is `FreeGroup.lift` applied to `w`.
-  rw [show FreeCommGroup.freeCommGroupEquivMultiplicative (α := ι) (Group.Abelianization.of w) =
-    lift (fun i => Multiplicative.ofAdd (FreeAddCommGroup.of i)) w from rfl]
+  -- View the equivalence on `Abelianization (FreeGroup ι)`, of which `FreeCommGroup ι` is a
+  -- synonym, so that `map_mul` and `map_inv` apply to the classes of words.
+  let e : Group.Abelianization (FreeGroup ι) ≃* Multiplicative (FreeAddCommGroup ι) :=
+    FreeCommGroup.freeCommGroupEquivMultiplicative
+  change (expSum w).toAdd = ⇑(FreeAddCommGroup.toFinsupp (e (Group.Abelianization.of w)).toAdd)
   induction w using FreeGroup.induction_on with
   | one => simp
-  | of j => simp [Finsupp.coe_single]
-  | inv_of j => simp [Finsupp.coe_single]
+  | of j =>
+    -- The class of `FreeGroup.of j` is `FreeCommGroup.of j` by definition.
+    change _ = ⇑(FreeAddCommGroup.toFinsupp
+      (FreeCommGroup.freeCommGroupEquivMultiplicative (FreeCommGroup.of j)).toAdd)
+    simp [Finsupp.coe_single]
+  | inv_of j hj => simpa using hj
   | mul x y hx hy => simp [hx, hy]
 
 end FreeGroup
