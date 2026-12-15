@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Coordinate.LeadingMinor
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.UpperTriangular.Character
 public import TauCeti.Algebra.AlgebraicGroup.UpperUnitriangular.Scheme
+public import TauCeti.RepresentationTheory.ClassicalGroups.DominantWeight
 
 /-!
 # The weights of the leading minors on `GLₙ`
@@ -40,6 +41,8 @@ for these `d`.
 * `TauCeti.GeneralLinear.leadingMinorFunction_mem_rightWeightSubcomodule_weightGroupLike` and
   `TauCeti.GeneralLinear.leadingMinorFunction_mem_rightWeightSubcomodule_one`: `F` has weight
   `d` for `B⁺`, and it is fixed by `U⁺`.
+* `TauCeti.DominantWeight.natCast_leadingMinorWeight_detShiftShape_add_detShift`: every dominant
+  weight of `GLₙ` is the weight of a product of leading principal minors, shifted by a constant.
 * `TauCeti.GeneralLinear.leftWeightSubcomodule_weightParabolicWeightGroupLike_ne_bot`: over a
   nonzero ring, `∇(d)` is nonzero for a weakly decreasing `d`.
 
@@ -55,6 +58,23 @@ for these `d`.
 public section
 
 open scoped TensorProduct
+
+namespace TauCeti.DominantWeight
+
+/-- **Dominant weights are weights of leading minors, twisted by the determinant.** A dominant
+weight `l` of `GLₙ` is the weight of the product of leading principal minors whose exponents come
+from the rows of its polynomial part `TauCeti.DominantWeight.detShiftShape`, shifted by its last
+entry `TauCeti.DominantWeight.detShift`. -/
+theorem natCast_leadingMinorWeight_detShiftShape_add_detShift {n : ℕ}
+    (l : DominantWeight n) (i : Fin n) :
+    (leadingMinorWeight (leadingMinorExponent fun j : Fin n ↦ l.detShiftShape.rowLen j) i : ℤ) +
+      l.detShift = l.val i := by
+  have hc : Antitone fun j : Fin n ↦ l.detShiftShape.rowLen j := fun i j hij ↦
+    l.detShiftShape.rowLen_anti i j (Fin.le_def.mp hij)
+  rw [leadingMinorWeight_leadingMinorExponent hc]
+  exact l.natCast_rowLen_detShiftShape_add_detShift i
+
+end TauCeti.DominantWeight
 
 namespace TauCeti.GeneralLinear
 

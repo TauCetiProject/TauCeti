@@ -11,7 +11,6 @@ public import Mathlib.RingTheory.MvPolynomial.MonomialOrder
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 public import TauCeti.LinearAlgebra.Matrix.MvPolynomial.Subst
 public import TauCeti.LinearAlgebra.Matrix.Triangular
-public import TauCeti.RepresentationTheory.ClassicalGroups.DominantWeight
 import Mathlib.RingTheory.MvPolynomial.Tower
 import TauCeti.LinearAlgebra.Matrix.Block
 import TauCeti.RingTheory.MvPolynomial.DeterminantalIdeal
@@ -82,8 +81,6 @@ multiplies a leading minor by the diagonal entries of `A` and `B` on that segmen
   at matrices with entries in a commutative `R`-algebra, with its one-sided forms
   `TauCeti.aeval_leadingMinorProd_mul_of_isLowerTriangular` and
   `TauCeti.aeval_leadingMinorProd_mul_of_isUpperTriangular`.
-* `TauCeti.DominantWeight.natCast_leadingMinorWeight_detShiftShape_add_detShift`: every dominant
-  weight of `GLₙ` is such a weight, shifted by a constant.
 * `TauCeti.isHomogeneous_leadingMinorProd`: `Δ_λ` is homogeneous of degree `∑ⱼ cⱼ`.
 * `TauCeti.monic_rename_toLex_leadingMinorProd` and
   `TauCeti.degree_rename_toLex_leadingMinorProd`: for the row-major lexicographic order, `Δ_λ` is
@@ -270,19 +267,6 @@ theorem leadingMinorExponent_leadingMinorWeight (m : ι → ℕ) :
 theorem leadingMinorWeight_injective :
     Function.Injective (leadingMinorWeight : (ι → ℕ) → ι → ℕ) :=
   Function.LeftInverse.injective leadingMinorExponent_leadingMinorWeight
-
-/-- **Dominant weights are weights of leading minors, twisted by the determinant.** A dominant
-weight `l` of `GLₙ` is the weight of the product of leading principal minors whose exponents come
-from the rows of its polynomial part `TauCeti.DominantWeight.detShiftShape`, shifted by its last
-entry `TauCeti.DominantWeight.detShift`. -/
-theorem DominantWeight.natCast_leadingMinorWeight_detShiftShape_add_detShift {n : ℕ}
-    (l : DominantWeight n) (i : Fin n) :
-    (leadingMinorWeight (leadingMinorExponent fun j : Fin n ↦ l.detShiftShape.rowLen j) i : ℤ) +
-      l.detShift = l.val i := by
-  have hc : Antitone fun j : Fin n ↦ l.detShiftShape.rowLen j := fun i j hij ↦
-    l.detShiftShape.rowLen_anti i j (Fin.le_def.mp hij)
-  rw [leadingMinorWeight_leadingMinorExponent hc]
-  exact l.natCast_rowLen_detShiftShape_add_detShift i
 
 /-- The zero partition has zero exponents. -/
 @[simp]
