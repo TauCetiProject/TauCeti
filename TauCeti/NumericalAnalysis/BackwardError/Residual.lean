@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumericalAnalysis.FloatingPoint.SumTree
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
+import TauCeti.Data.Fin.Basic
 
 /-!
 # Backward error of a residual evaluated in any order
@@ -40,6 +42,10 @@ backward error of the sum.
   `y (1 + θ₀) = c - ∑ aᵢ bᵢ (1 + θᵢ)` with all `|θ| ≤ γ_k`.
 * `TauCeti.IsComputedResidualQuotient.exists_eq`: for `(k + 1) u < 1` and `d ≠ 0`,
   `d y (1 + θ₀) = c - ∑ aᵢ bᵢ (1 + θᵢ)` with all `|θ| ≤ γ_(k+1)`.
+* `TauCeti.abs_sum_add_sub_le`: from `y (1 + θ₀) = c - ∑ aᵢ bᵢ (1 + θᵢ)` with all `|θ| ≤ g`,
+  the residual bound `|∑ aᵢ bᵢ + y - c| ≤ g (∑ |aᵢ| |bᵢ| + |y|)`.
+* `TauCeti.abs_sum_mul_sub_le`: the same bound when `y` is the last product `aₖ bₖ` of a sum
+  whose products vanish beyond `k`, `|∑ aᵢ bᵢ - c| ≤ g ∑ |aᵢ| |bᵢ|`.
 
 ## References
 
@@ -156,5 +162,38 @@ theorem IsComputedResidualQuotient.exists_eq {rnd : ℝ → ℝ} {u c d y : ℝ}
     fun i ↦ (hθ i).trans (roundingGamma_mono hu k.le_succ hk), ?_⟩
   rw [← heq, add_sub_cancel]
   field_simp
+
+/-- If `y (1 + θ₀) = c - ∑ aₚ bₚ (1 + θₚ)` with all `|θ| ≤ g`, then
+`|∑ aₚ bₚ + y - c| ≤ g (∑ |aₚ| |bₚ| + |y|)`. -/
+theorem abs_sum_add_sub_le {ι : Type*} [Fintype ι] {a b θ : ι → ℝ} {c y θ₀ g : ℝ}
+    (hθ₀ : |θ₀| ≤ g) (hθ : ∀ p, |θ p| ≤ g)
+    (heq : y * (1 + θ₀) = c - ∑ p, a p * b p * (1 + θ p)) :
+    |∑ p, a p * b p + y - c| ≤ g * (∑ p, |a p| * |b p| + |y|) := by
+  have hc : ∑ p, a p * b p + y - c =
+      (∑ p, a p * b p - ∑ p, (1 + θ p) * (a p * b p)) - y * θ₀ := by
+    have : ∑ p, (1 + θ p) * (a p * b p) = ∑ p, a p * b p * (1 + θ p) :=
+      Finset.sum_congr rfl fun p _ ↦ by ring
+    linarith
+  have hsum := abs_sum_sub_sum_one_add_mul_le (f := fun p ↦ a p * b p) Finset.univ
+    fun p _ ↦ hθ p
+  simp only [abs_mul] at hsum
+  rw [hc, mul_add]
+  refine (abs_sub _ _).trans (add_le_add hsum ?_)
+  rw [abs_mul, mul_comm]
+  exact mul_le_mul_of_nonneg_right hθ₀ (abs_nonneg _)
+
+/-- If the products `aₚ bₚ` vanish for `p > k` and
+`aₖ bₖ (1 + θ₀) = c - ∑_{p<k} aₚ bₚ (1 + θₚ)` with all `|θ| ≤ g`, then
+`|∑ aₚ bₚ - c| ≤ g ∑ |aₚ| |bₚ|`. -/
+theorem abs_sum_mul_sub_le {n : ℕ} (k : Fin n) {a b : Fin n → ℝ} {θ : Fin k → ℝ}
+    {c θ₀ g : ℝ} (hab : ∀ p, k < p → a p * b p = 0) (hθ₀ : |θ₀| ≤ g) (hθ : ∀ p, |θ p| ≤ g)
+    (heq : a k * b k * (1 + θ₀) =
+      c - ∑ p : Fin k, a (Fin.castLE k.isLt.le p) * b (Fin.castLE k.isLt.le p) * (1 + θ p)) :
+    |∑ p, a p * b p - c| ≤ g * ∑ p, |a p| * |b p| := by
+  have habs (p : Fin n) (hp : k < p) : |a p| * |b p| = 0 := by
+    rw [← abs_mul, hab p hp, abs_zero]
+  rw [Fin.sum_univ_eq_sum_castLE_add k _ hab, Fin.sum_univ_eq_sum_castLE_add k _ habs,
+    ← abs_mul]
+  exact abs_sum_add_sub_le hθ₀ hθ heq
 
 end TauCeti
