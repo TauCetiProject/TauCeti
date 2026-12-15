@@ -15,6 +15,8 @@ public import TauCeti.Algebra.TemperleyLieb.Basic
 import TauCeti.Algebra.MonoidAlgebra.Twisted.Center
 import TauCeti.Algebra.Ring.Idempotent.Basic
 import TauCeti.Analysis.Complex.Sqrt
+import TauCeti.LinearAlgebra.End.OrderTwoThree
+import TauCeti.LinearAlgebra.Span.Basic
 import TauCeti.LinearAlgebra.Trace.Basic
 import TauCeti.LinearAlgebra.Trace.Idempotent
 
@@ -599,26 +601,35 @@ theorem weyl_add_weyl_neg_mem_cubicFixed (a : Fin N → ZMod 3) :
     weyl N a + weyl N (-a) ∈ cubicFixed N := by
   rw [mem_cubicFixed, map_add, cubicInversion_weyl, cubicInversion_weyl, neg_neg, add_comm]
 
+variable (N) in
+/-- The inversion `θ_N`, as a linear map, squares to the identity. -/
+theorem cubicInversion_toLinearMap_sq : (cubicInversion N).toLinearMap ^ 2 = 1 :=
+  LinearMap.ext fun x ↦ by simp [sq]
+
+variable (N) in
+/-- The inversion-fixed subalgebra `C_N` is the kernel of `1 - θ_N`. -/
+theorem ker_one_sub_cubicInversion :
+    LinearMap.ker (1 - (cubicInversion N).toLinearMap) = Subalgebra.toSubmodule (cubicFixed N) := by
+  ext x
+  rw [Subalgebra.mem_toSubmodule, mem_cubicFixed, LinearMap.mem_ker, LinearMap.sub_apply,
+    sub_eq_zero]
+  exact ⟨Eq.symm, Eq.symm⟩
+
 /-- The inversion-fixed subalgebra `C_N` is spanned by the symmetrised basis elements
-`W(a) + W(-a)`: a fixed element `x = Σ x_a W(a)` is `2⁻¹ (x + θ_N x) = 2⁻¹ Σ x_a (W(a) + W(-a))`. -/
+`W(a) + W(-a)`: since `2` is invertible, the fixed vectors of the involution `θ_N` are the range
+of `1 + θ_N`, which is spanned by the images `W(a) + W(-a)` of the basis vectors `W(a)`. -/
 theorem toSubmodule_cubicFixed :
     Subalgebra.toSubmodule (cubicFixed N) =
       Submodule.span ℂ (Set.range fun a ↦ weyl N a + weyl N (-a)) := by
-  refine le_antisymm (fun x hx ↦ ?_) (Submodule.span_le.2 ?_)
-  · set b := basis ℂ (Multiplicative (Fin N → ZMod 3)) (cubicFactor N)
-    have hsum : x + cubicInversion N x =
-        ∑ g, b.repr x g • (weyl N g.toAdd + weyl N (-g.toAdd)) := by
-      conv_lhs => rw [← b.sum_repr x]
-      simp [b, map_sum, smul_add, Finset.sum_add_distrib, of_eq_weyl]
-    have h2x : (2 : ℂ) • x ∈ Submodule.span ℂ (Set.range fun a ↦ weyl N a + weyl N (-a)) := by
-      rw [two_smul]
-      nth_rw 2 [← mem_cubicFixed.1 hx]
-      rw [hsum]
-      exact Submodule.sum_mem _ fun g _ ↦
-        Submodule.smul_mem _ _ (Submodule.subset_span ⟨g.toAdd, rfl⟩)
-    simpa [smul_smul] using Submodule.smul_mem _ (2⁻¹ : ℂ) h2x
-  · rintro _ ⟨a, rfl⟩
-    exact weyl_add_weyl_neg_mem_cubicFixed a
+  let b := basis ℂ (Multiplicative (Fin N → ZMod 3)) (cubicFactor N)
+  let θ := (cubicInversion N).toLinearMap
+  have hb : (fun a ↦ weyl N a + weyl N (-a)) = (fun g ↦ b g + θ (b g)) ∘ Multiplicative.ofAdd :=
+    funext fun a ↦ by simp [b, θ, of_eq_weyl, cubicInversion_weyl]
+  rw [← ker_one_sub_cubicInversion, ← End.range_one_add_eq_ker_one_sub
+    (cubicInversion_toLinearMap_sq N), hb, Multiplicative.ofAdd.surjective.range_comp,
+    ← Submodule.span_eq (LinearMap.range _), LinearMap.coe_range,
+    Submodule.span_range_eq_span_range_comp_of_span_eq_top b.span_eq]
+  rfl
 
 /-! ### The dimension of the fixed subalgebra -/
 
@@ -642,17 +653,10 @@ theorem trace_cubicInversion :
 /-- **The dimension of the inversion-fixed cubic quantum torus**, without division:
 `2 dim C_N = 3 ^ N + 1`. -/
 theorem two_mul_finrank_cubicFixed : 2 * Module.finrank ℂ (cubicFixed N) = 3 ^ N + 1 := by
-  have hsq : (cubicInversion N).toLinearMap ^ 2 = 1 :=
-    LinearMap.ext fun x ↦ by simp [sq]
-  -- `C_N` is the kernel of `1 - θ_N`.
-  have hker : LinearMap.ker (1 - (cubicInversion N).toLinearMap) =
-      Subalgebra.toSubmodule (cubicFixed N) := by
-    ext x
-    rw [Subalgebra.mem_toSubmodule, mem_cubicFixed, LinearMap.mem_ker, LinearMap.sub_apply,
-      sub_eq_zero]
-    exact ⟨Eq.symm, Eq.symm⟩
-  have h := TauCeti.LinearMap.two_mul_finrank_ker_one_sub_of_sq_eq_one hsq
-  rw [hker, Subalgebra.finrank_toSubmodule, trace_cubicInversion, finrank_cubicTorus] at h
+  have h := TauCeti.LinearMap.two_mul_finrank_ker_one_sub_of_sq_eq_one
+    (cubicInversion_toLinearMap_sq N)
+  rw [ker_one_sub_cubicInversion, Subalgebra.finrank_toSubmodule, trace_cubicInversion,
+    finrank_cubicTorus] at h
   exact_mod_cast h
 
 /-- **The dimension of the inversion-fixed cubic quantum torus**: `dim C_N = (3 ^ N + 1) / 2`. -/
