@@ -647,14 +647,9 @@ theorem restrictScalars_fixedField {L : Type*} [Field L] [Algebra K L] [Algebra 
     (fixedField H).restrictScalars K =
       fixedField (H.map (AlgEquiv.restrictScalarsHom K : (M ≃ₐ[L] M) →* (M ≃ₐ[K] M))) := by
   ext x
-  simp only [mem_restrictScalars, mem_fixedField_iff, Subgroup.mem_map]
-  constructor
-  · intro h σ hσ
-    obtain ⟨τ, hτ, rfl⟩ := hσ
-    simpa only [AlgEquiv.restrictScalarsHom_apply, AlgEquiv.restrictScalars_apply] using h τ hτ
-  · intro h τ hτ
-    simpa only [AlgEquiv.restrictScalarsHom_apply, AlgEquiv.restrictScalars_apply] using
-      h (τ.restrictScalarsHom K) ⟨τ, hτ, rfl⟩
+  simp only [mem_restrictScalars, mem_fixedField_iff]
+  simp only [← SetLike.mem_coe, Subgroup.coe_map, Set.forall_mem_image,
+    AlgEquiv.restrictScalarsHom_apply, AlgEquiv.restrictScalars_apply]
 
 /-- By Artin's theorem, `M` has degree `orderOf σ` over the field fixed by an automorphism `σ`.
 When `σ` has infinite order both sides are `0`. -/
