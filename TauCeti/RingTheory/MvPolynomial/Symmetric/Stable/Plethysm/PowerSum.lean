@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.LambdaRing
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Plethysm.Basic
+import TauCeti.Algebra.Ring.NegOnePow
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.PowerSum
 
 /-!
@@ -28,6 +29,12 @@ characterize it. Write `ψ_n` for the operation `xᵢ ↦ xᵢⁿ`.
   `P(pₙ, pₘ) = p_(nm)`. The power sums do not generate `Λ_ℤ`, but ring homomorphisms out of `Λ_ℤ`
   into the torsion-free ring `Λ_ℤ` are still determined by their values on them, by Newton's
   identities.
+* If `1` is a line element of `A`, then `f[-X] = S f = (-1)ⁿ ω f` for `f` of degree `n`, where
+  `X = p₁` and `S` is the antipode of the Hopf algebra `Λ_A`, since `f[-g] = (S f)[g]`; so
+  `ω f = (-1)ⁿ f[-X]`. In particular `hₙ[-X] = (-1)ⁿ eₙ` for all `n`, including `n = 0`, and
+  `pₙ[-X] = -pₙ` for `n ≥ 1`, which `simp` proves from the antipode rules
+  `TauCeti.SymmetricFunction.antipode_of_stableHsymm` and
+  `TauCeti.SymmetricFunction.antipode_of_stablePsum`.
 
 Here `P g f` stands for `P(f, g)`, as `TauCeti.SymmetricFunction.plethysm A Λ g f` stands for
 `f[g]`.
@@ -41,6 +48,11 @@ Here `P g f` stands for `P(f, g)`, as `TauCeti.SymmetricFunction.plethysm A Λ g
   `ℤ`.
 * `TauCeti.SymmetricFunction.plethysm_stablePsum_of_stablePsum`: `pₙ[pₘ] = p_(nm)`.
 * `TauCeti.SymmetricFunction.eq_plethysm`: uniqueness of plethysm over `ℤ`.
+* `TauCeti.SymmetricFunction.plethysm_neg_stablePsum_one`: `f[-X] = S f`.
+* `TauCeti.SymmetricFunction.plethysm_neg_stablePsum_one_of`: `f[-X] = (-1)ⁿ ω f` for `f` of
+  degree `n`.
+* `TauCeti.SymmetricFunction.omega_of_eq_smul_plethysm_neg_stablePsum_one`: `ω f = (-1)ⁿ f[-X]`
+  for `f` of degree `n`.
 
 ## References
 
@@ -123,6 +135,34 @@ theorem eq_plethysm (P : SymmetricFunction ℤ → SymmetricFunction ℤ →+* S
   refine ringHom_ext_of_stablePsum fun r => ?_
   rw [hψ (r + 1), AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
     plethysm_symmetricFunction_of_stablePsum]
+
+/-! ### The negative alphabet -/
+
+/-- **Plethysm with the negative alphabet is the antipode**: `f[-X] = S f`, for `X = p₁`, if
+`1` is a line element of the coefficients. Its priority lets `simp` apply it before the generic
+rules for the plethysm of `hₙ` and `pₙ`, and then finish with the antipode rules:
+`hₙ[-X] = (-1)ⁿ eₙ` for every `n`, including `n = 0`, and `pₙ[-X] = -pₙ` for `n ≥ 1`. -/
+@[simp high]
+theorem plethysm_neg_stablePsum_one (h : Λ.IsLine 1) (f : SymmetricFunction A) :
+    plethysm A (symmetricFunction Λ) (-of _ 1 (stablePsum A one_ne_zero)) f =
+      HopfAlgebraStruct.antipode A f := by
+  rw [plethysm_neg_apply, plethysm_stablePsum_one h, AlgHom.id_apply]
+
+/-- **The negative alphabet and `ω`**: `f[-X] = (-1)ⁿ ω f` for `f` of degree `n`, with `X = p₁`,
+if `1` is a line element of the coefficients. -/
+theorem plethysm_neg_stablePsum_one_of (h : Λ.IsLine 1) {n : ℕ}
+    (f : stableSymmetricSubmodule A n) :
+    plethysm A (symmetricFunction Λ) (-of _ 1 (stablePsum A one_ne_zero)) (of _ n f) =
+      (-1 : A) ^ n • omega A (of _ n f) := by
+  rw [plethysm_neg_stablePsum_one h, antipode_of]
+
+/-- **`ω` through the negative alphabet**: `ω f = (-1)ⁿ f[-X]` for `f` of degree `n`, with
+`X = p₁`, if `1` is a line element of the coefficients. -/
+theorem omega_of_eq_smul_plethysm_neg_stablePsum_one (h : Λ.IsLine 1) {n : ℕ}
+    (f : stableSymmetricSubmodule A n) :
+    omega A (of _ n f) = (-1 : A) ^ n •
+      plethysm A (symmetricFunction Λ) (-of _ 1 (stablePsum A one_ne_zero)) (of _ n f) := by
+  rw [plethysm_neg_stablePsum_one h, antipode_of, neg_one_pow_smul_neg_one_pow_smul]
 
 end SymmetricFunction
 

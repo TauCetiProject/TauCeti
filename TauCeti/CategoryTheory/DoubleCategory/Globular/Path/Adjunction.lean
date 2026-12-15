@@ -27,6 +27,12 @@ The horizontal zigzags of any specified adjunction in the horizontal globular pa
 evaluate to identities up to heterogeneous equality (`pathCellEquiv_leftZigzag_heq_id`,
 `pathCellEquiv_rightZigzag_heq_id`).
 
+In `implicitDoubleCategory B`, the identity `1`-cell at `a` of the generator bicategory of
+`horizontalRepresentation B` is the chosen unit generator (`TauCeti.BicategoryInductionData.id_eq`),
+which is `𝟙 a` (`horizontalRepresentation_unit`), while the identity of the strict horizontal path
+bicategory is the empty path (`TauCeti.StrictDoubleCategory.HorizontalBicategory.id_edge`), which
+differs from the singleton path on that generator (`nil_ne_unit_toPath`).
+
 ## References
 
 * A. D. Fairbanks and M. Shulman, *Doubly weak double categories*, Applied Categorical
