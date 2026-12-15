@@ -24,6 +24,9 @@ left-coset representatives of `p.range`, which represent its right cosets.
 ## Main definitions and results
 
 * `TauCeti.MonoidAlgebra.basisCosets`: the coset basis of `R[N]` over `R[M]`.
+* `TauCeti.MonoidAlgebra.moduleFinite_mapDomainRingHom` and
+  `TauCeti.MonoidAlgebra.moduleProjective_mapDomainRingHom`: the target group algebra is
+  finite (for finite quotient) and projective over the source group algebra.
 * `TauCeti.MonoidAlgebra.coeff_basisCosets_repr`: evaluates arbitrary `m : M` coefficients of the
   `q`-th coordinate in `basisCosets`.
 * `TauCeti.MonoidAlgebra.bijective_mapDomain_add_mapDomain_mul_single`: when `p.range` has the
@@ -97,6 +100,23 @@ def basisCosets (p : M →* N) (hp : Function.Injective p) :
     Module.Basis (N ⧸ p.range) R[M] R[N] := by
   letI := (mapDomainRingHom R p).toModule
   exact ⟨(cosetLinearEquiv p hp).symm⟩
+
+/-- The target group algebra is finite over the source group algebra through
+`mapDomainRingHom R p` when the quotient by `p.range` is finite: the coset basis is finite. -/
+theorem moduleFinite_mapDomainRingHom (p : M →* N) (hp : Function.Injective p)
+    [Finite (N ⧸ p.range)] :
+    letI := (mapDomainRingHom R p).toModule
+    Module.Finite R[M] R[N] :=
+  letI := (mapDomainRingHom R p).toModule
+  .of_basis (basisCosets R p hp)
+
+/-- The target group algebra is projective over the source group algebra through
+`mapDomainRingHom R p`: the coset basis makes it free. -/
+theorem moduleProjective_mapDomainRingHom (p : M →* N) (hp : Function.Injective p) :
+    letI := (mapDomainRingHom R p).toModule
+    Module.Projective R[M] R[N] :=
+  letI := (mapDomainRingHom R p).toModule
+  .of_basis (basisCosets R p hp)
 
 /-- The coset basis vector is the monomial at the inverse of the chosen representative. -/
 @[simp]

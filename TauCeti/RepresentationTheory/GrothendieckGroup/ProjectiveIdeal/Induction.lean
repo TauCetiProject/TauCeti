@@ -54,13 +54,13 @@ private theorem projRes_moduleFinite (H : Subgroup G) [H.FiniteIndex] :
   letI := (MonoidAlgebra.mapDomainRingHom k H.subtype).toModule
   have : Finite (G ⧸ H.subtype.range) := by
     rw [Subgroup.subtype_range]; infer_instance
-  .of_basis (MonoidAlgebra.basisCosets k H.subtype H.subtype_injective)
+  MonoidAlgebra.moduleFinite_mapDomainRingHom k H.subtype H.subtype_injective
 
 private theorem projRes_moduleProjective (H : Subgroup G) :
     letI := (MonoidAlgebra.mapDomainRingHom k H.subtype).toModule
     Module.Projective k[H] k[G] :=
   letI := (MonoidAlgebra.mapDomainRingHom k H.subtype).toModule
-  .of_basis (MonoidAlgebra.basisCosets k H.subtype H.subtype_injective)
+  MonoidAlgebra.moduleProjective_mapDomainRingHom k H.subtype H.subtype_injective
 
 /-- Restriction of finitely generated projective `k[G]`-modules to a subgroup `H ≤ G` of finite
 index: the scalar-restriction functor `RingHom.finiteProjectiveModulesRestrictScalars` along
@@ -133,6 +133,26 @@ noncomputable def projResFunctorObjIso (H : Subgroup G) [H.FiniteIndex]
       (ModuleCat.restrictScalars (MonoidAlgebra.mapDomainRingHom k H.subtype)).obj P.obj :=
   ((MonoidAlgebra.mapDomainRingHom k H.subtype).finiteProjectiveModulesRestrictScalarsCompιIso
     (projRes_moduleFinite k H) (projRes_moduleProjective k H)).app P
+
+/-- The hom of `TauCeti.projResFunctorObjIso` is the transport along
+`TauCeti.projResFunctor_obj_obj`. -/
+@[simp]
+theorem projResFunctorObjIso_hom (H : Subgroup G) [H.FiniteIndex]
+    (P : (finiteProjectiveModules k[G]).FullSubcategory) :
+    (projResFunctorObjIso k H P).hom = eqToHom (projResFunctor_obj_obj k H P) :=
+  (MonoidAlgebra.mapDomainRingHom k H.subtype
+    ).finiteProjectiveModulesRestrictScalarsCompιIso_hom_app
+      (projRes_moduleFinite k H) (projRes_moduleProjective k H) P
+
+/-- The inv of `TauCeti.projResFunctorObjIso` is the transport along the symmetric equality of
+`TauCeti.projResFunctor_obj_obj`. -/
+@[simp]
+theorem projResFunctorObjIso_inv (H : Subgroup G) [H.FiniteIndex]
+    (P : (finiteProjectiveModules k[G]).FullSubcategory) :
+    (projResFunctorObjIso k H P).inv = eqToHom (projResFunctor_obj_obj k H P).symm :=
+  (MonoidAlgebra.mapDomainRingHom k H.subtype
+    ).finiteProjectiveModulesRestrictScalarsCompιIso_inv_app
+      (projRes_moduleFinite k H) (projRes_moduleProjective k H) P
 
 /-- **Subgroup restriction commutes with the Cartan map.** -/
 @[simp, grind =]
@@ -208,7 +228,8 @@ private noncomputable def indMkOne {H : Subgroup G} (M : Type u) [AddCommGroup M
           apply (ρM.ind H.subtype).asModuleEquiv.injective
           have hs : MonoidAlgebra.single h c = c • MonoidAlgebra.single h (1 : k) := by
             rw [MonoidAlgebra.smul_single, smul_eq_mul, mul_one]
-          have hsmul : MonoidAlgebra.single h c • m = c • ρM h m := by rw [hs, smul_assoc]; rfl
+          have hsmul : MonoidAlgebra.single h c • m = c • ρM h m := by
+            rw [hs, smul_assoc, TauCeti.Representation.ofModule'_apply]
           rw [hsmul]
           -- `g0Lin` is defeq to the composite `asModuleEquiv.symm ∘ IndV.mk H.subtype ρM 1`;
           -- `change` exposes it, identifying the carrier `(ρM.ind H.subtype).asModule` with the
@@ -250,10 +271,18 @@ private noncomputable def includeRightIntertwining {H : Subgroup G} (M : Type u)
       BalancedExtension.tmul_smul, one_mul, BalancedExtension.smul_tmul, mul_one]
     congr 1; ext g; simp
   isIntertwining' h := LinearMap.ext fun m ↦ by
-    change BalancedExtension.includeRight _ M (_root_.Representation.ofModule' M h m) =
-      _root_.Representation.ofModule' _ (H.subtype h) (BalancedExtension.includeRight _ M m)
-    rw [TauCeti.Representation.ofModule'_apply, TauCeti.Representation.ofModule'_apply,
-      BalancedExtension.includeRight_apply, BalancedExtension.includeRight_apply,
+    rw [LinearMap.comp_apply, LinearMap.comp_apply, MonoidHom.comp_apply,
+      TauCeti.Representation.ofModule'_apply, TauCeti.Representation.ofModule'_apply]
+    -- Residual definitional step, documented: `includeRightIntertwining` is defined with
+    -- `toFun := BalancedExtension.includeRight _ M`, so the structure application on both
+    -- sides is `BalancedExtension.includeRight` applied to the point; the `change` makes
+    -- that definition explicit so `BalancedExtension.includeRight_apply` can rewrite it.
+    -- The composition and restriction evaluations above are the named lemmas
+    -- `LinearMap.comp_apply`, `MonoidHom.comp_apply` and
+    -- `TauCeti.Representation.ofModule'_apply`.
+    change BalancedExtension.includeRight _ M (MonoidAlgebra.single h 1 • m) =
+      MonoidAlgebra.single (H.subtype h) 1 • BalancedExtension.includeRight _ M m
+    rw [BalancedExtension.includeRight_apply, BalancedExtension.includeRight_apply,
       BalancedExtension.tmul_smul, one_mul, BalancedExtension.smul_tmul, mul_one]
     congr 1
     rw [MonoidAlgebra.mapDomainRingHom_apply, MonoidAlgebra.mapDomain_single]
@@ -322,12 +351,13 @@ noncomputable def balancedExtensionEquivIndAsModule
     have hθ : θL = 𝟙 (Rep.ind H.subtype A) := by
       apply (Rep.indResHomEquiv.{u, u, u, u} H.subtype A (Rep.ind H.subtype A)).injective
       refine Rep.hom_ext (_root_.Representation.IntertwiningMap.ext (LinearMap.ext fun m ↦ ?_))
-      change ((_root_.Representation.IntertwiningMap.equivLinearMapAsModule _ _).symm (Φ ∘ₗ Ψ))
-          (_root_.Representation.IndV.mk H.subtype ρM 1 m) =
-        _root_.Representation.IndV.mk H.subtype ρM 1 m
-      rw [_root_.Representation.IntertwiningMap.equivLinearMapAsModule_symm_apply,
-        LinearMap.comp_apply]
-      change (ρM.ind H.subtype).asModuleEquiv (Φ (Ψ (indMkOne (H := H) k M m))) = _
+      have h1 := Rep.indResHomEquiv_hom_apply H.subtype A (Rep.ind H.subtype A) θL m
+      have h2 := Rep.indResHomEquiv_hom_apply H.subtype A (Rep.ind H.subtype A)
+        (𝟙 (Rep.ind H.subtype A)) m
+      refine (h1.trans ?_).trans h2.symm
+      rw [Rep.hom_ofHom, Rep.hom_id,
+        _root_.Representation.IntertwiningMap.equivLinearMapAsModule_symm_apply,
+        LinearMap.comp_apply, ← indMkOne_apply]
       rw [indToBalancedExtension_indMkOne, BalancedExtension.lift_tmul, one_smul, indMkOne_apply]
       exact (ρM.ind H.subtype).asModuleEquiv.apply_symm_apply _
     ext z
@@ -351,8 +381,7 @@ theorem balancedExtensionEquivIndAsModule_tmul
           (_root_.Representation.IndV.mk H.subtype
             (_root_.Representation.ofModule' (k := k) (G := H) M) 1 m)) := by
   simp only [balancedExtensionEquivIndAsModule, LinearEquiv.coe_ofLinearMap,
-    BalancedExtension.lift_tmul]
-  rfl
+    BalancedExtension.lift_tmul, indMkOne_apply]
 
 /-- Inverse action of `TauCeti.balancedExtensionEquivIndAsModule` on `IndV.mk H.subtype _ 1 m`. -/
 @[grind =]
@@ -369,7 +398,12 @@ theorem balancedExtensionEquivIndAsModule_symm_mk_one
   rw [LinearEquiv.apply_symm_apply, balancedExtensionEquivIndAsModule_tmul, one_smul]
 
 /-- Inverse action of `TauCeti.balancedExtensionEquivIndAsModule` on a coinvariant generator
-`Coinvariants.mk (single 1 1 ⊗ₜ m)`. -/
+`Coinvariants.mk (single 1 1 ⊗ₜ m)`. The `show` in the statement is the one remaining
+definitional identification in this section: `Representation.ind` is built from coinvariants of
+the tensor product, and `Coinvariants.mk (single 1 1 ⊗ₜ m)` is, by that definition, the
+`IndV.mk` generator evaluated by `TauCeti.balancedExtensionEquivIndAsModule_symm_mk_one`; no
+named evaluation lemma identifies the two carriers, so the proof is that lemma after the
+`show`. -/
 @[simp, grind =]
 theorem balancedExtensionEquivIndAsModule_symm_coinvariants_mk
     {H : Subgroup G} (M : Type u) [AddCommGroup M] [Module k M] [Module k[H] M]

@@ -9,10 +9,10 @@ public import TauCeti.RepresentationTheory.GrothendieckGroup.Cartan.Basic
 public import TauCeti.RepresentationTheory.GrothendieckGroup.Cartan.ProjectiveCover
 public import TauCeti.RepresentationTheory.GrothendieckGroup.ProjectiveIdeal.Basic
 
-import TauCeti.RepresentationTheory.GrothendieckGroup.Artinian
 import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.Artin
 import TauCeti.RepresentationTheory.GrothendieckGroup.ProjectiveIdeal.Induction
 import TauCeti.RepresentationTheory.Induction.Artin.Modular
+import TauCeti.RepresentationTheory.Induction.Artin.Spanning
 
 /-!
 # Artin annihilation of the Cartan cokernel and injectivity of the Cartan map
@@ -87,17 +87,14 @@ theorem _root_.Subgroup.indK0_mem_cartanIdealK0_of_neZero_natCard (D : Subgroup 
 arbitrary characteristic, `Nat.card G • 1` belongs to `cartanIdealK0 k G`. -/
 theorem natCard_nsmul_one_mem_cartanIdealK0 :
     Nat.card G • (1 : ExactK0.{u} (finiteModulesExactStructure k[G])) ∈ cartanIdealK0 k G := by
-  rcases CharP.exists' k with _ | ⟨p, -, _⟩
-  · have : NeZero (Nat.card G : k) := ⟨Nat.cast_ne_zero.mpr Nat.card_pos.ne'⟩
-    rw [cartanIdealK0_eq_top_of_neZero_natCard]; exact Submodule.mem_top
-  · obtain ⟨a, ha⟩ := exists_linearCombination_indK0_resK0_eq_sum_artinCoeff (k := k) (G := G) p
-    rw [(natCard_nsmul_eq_sum_artinCoeff_indK0_resK0 k G 1).trans (ha 1).symm,
-      Finsupp.linearCombination_apply]
-    refine Submodule.sum_mem (cartanIdealK0 k G) fun D _ ↦ ?_
-    have : NeZero (Nat.card D.val : k) :=
-      ⟨(CharP.cast_eq_zero_iff k p (Nat.card D.val)).not.mpr D.property.2⟩
-    exact (cartanIdealK0 k G).toAddSubgroup.zsmul_mem
-      (Subgroup.indK0_mem_cartanIdealK0_of_neZero_natCard D.val _) (a D)
+  obtain ⟨a, ha⟩ := exists_linearCombination_indK0_resK0_eq_natCard_nsmul (k := k) (G := G)
+    (ringChar k)
+  rw [← ha 1, Finsupp.linearCombination_apply]
+  refine Submodule.sum_mem (cartanIdealK0 k G) fun D _ ↦ ?_
+  have : NeZero (Nat.card D.val : k) :=
+    ⟨(CharP.cast_eq_zero_iff k (ringChar k) (Nat.card D.val)).not.mpr D.property.2⟩
+  exact (cartanIdealK0 k G).toAddSubgroup.zsmul_mem
+    (Subgroup.indK0_mem_cartanIdealK0_of_neZero_natCard D.val _) (a D)
 
 /-- **Characteristic-free `|G|`-annihilation of `coker(cartanMap k[G])`**: over every field `k`
 and for every virtual class `x : G₀(k[G])`, `Nat.card G • x` lies in `(cartanMap k[G]).range`. -/
@@ -165,23 +162,21 @@ theorem det_cartanMatrix_ne_zero [IsArtinianRing k[G]] {I : Type v} [Fintype I] 
 injective. -/
 theorem cartanMap_groupAlgebra_injective : Function.Injective (cartanMap k[G]) := by
   let : IsArtinianRing k[G] := IsArtinianRing.of_finite k k[G]
-  obtain ⟨n, P, S, hS, hind, hPnoniso, hPexhaustive, hSnoniso, hSexhaustive⟩ :=
-    exists_exhaustiveProjectiveSimpleSystem (k := k) k[G]
+  obtain ⟨n, P, S, hS, _π, _hπ, hind, hPnoniso, hPexhaustive, hSnoniso, hSexhaustive⟩ :=
+    exists_exhaustiveProjectiveSimpleSystem k[G]
   let : ∀ i, IsSimpleModule k[G] (S i) := hS
   let bP := indecomposableProjectiveClassBasis P hind hPnoniso hPexhaustive
-  let C := cartanMatrix P S hind hPnoniso hPexhaustive hSnoniso hSexhaustive
-  have hCdet : C.det ≠ 0 :=
+  have hCdet : (cartanMatrix P S hind hPnoniso hPexhaustive hSnoniso hSexhaustive).det ≠ 0 :=
     det_cartanMatrix_ne_zero P S hind hPnoniso hPexhaustive hSnoniso hSexhaustive
   rw [← AddMonoidHom.ker_eq_bot_iff]
   refine (AddSubgroup.eq_bot_iff_forall _).mpr fun v hv ↦ ?_
-  have hCv : (cartanMap k[G]).toIntLinearMap v = 0 := AddMonoidHom.mem_ker.mp hv
-  have hmat : C.mulVec (bP.repr v) = 0 := by
-    rw [show C = LinearMap.toMatrix bP (simpleClassBasis S hSnoniso hSexhaustive)
-      (cartanMap k[G]).toIntLinearMap from cartanMatrix_eq_toMatrix  ..,
-      LinearMap.toMatrix_mulVec_repr, hCv, map_zero]
-    rfl
+  have hCv : cartanMap k[G] v = 0 := AddMonoidHom.mem_ker.mp hv
+  have hmat : (cartanMatrix P S hind hPnoniso hPexhaustive hSnoniso hSexhaustive).mulVec
+      (bP.repr v) = 0 := by
+    rw [cartanMatrix_eq_toMatrix, LinearMap.toMatrix_mulVec_repr,
+      AddMonoidHom.coe_toIntLinearMap, hCv, map_zero, Finsupp.coe_zero]
   have hrepr : (bP.repr v : Fin n → ℤ) = (0 : Fin n →₀ ℤ) :=
-    Matrix.mulVec_injective_of_det_ne_zero hCdet (hmat.trans (Matrix.mulVec_zero C).symm)
+    Matrix.mulVec_injective_of_det_ne_zero hCdet (hmat.trans (Matrix.mulVec_zero _).symm)
   exact bP.repr.map_eq_zero_iff.mp (Finsupp.ext (congrFun hrepr))
 
 end ArtinAnnihilationAndInjectivity
