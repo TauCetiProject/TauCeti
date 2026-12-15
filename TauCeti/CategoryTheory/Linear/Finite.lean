@@ -46,13 +46,13 @@ structure IsFiniteLinear (k : Type*) [Field k] (C : Type u) [Category.{v} C]
   /-- All morphism spaces have finite dimension. -/
   finite_hom : ∀ X Y : C, FiniteDimensional k (X ⟶ Y)
   /-- Subobjects satisfy the descending chain condition. -/
-  artinian : ∀ X : C, IsArtinianObject X
+  isArtinianObject : ∀ X : C, IsArtinianObject X
   /-- Subobjects satisfy the ascending chain condition. -/
-  noetherian : ∀ X : C, IsNoetherianObject X
+  isNoetherianObject : ∀ X : C, IsNoetherianObject X
   /-- Every object is a quotient of a projective object. -/
-  enough_projectives : EnoughProjectives C
+  enoughProjectives : EnoughProjectives C
   /-- Only finitely many isomorphism classes of simple objects occur. -/
-  finite_simples : Finite (SimpleClasses C)
+  finite_simpleClasses : Finite (SimpleClasses C)
 
 variable {k : Type*} [Field k] {C : Type u} [Category.{v} C] [Abelian C] [Linear k C]
 
@@ -62,13 +62,14 @@ theorem IsFiniteLinear.of_equivalence {D : Type*} [Category* D] [Abelian D] [Lin
   finite_hom X Y := by
     have := h.finite_hom (e.functor.obj X) (e.functor.obj Y)
     exact Module.Finite.equiv (e.functor.homLinearEquiv k X Y).symm
-  artinian X := by
-    have := h.artinian (e.functor.obj X)
-    exact (isArtinianObject.is_iff X).2 (e.subobjectOrderIso X).toOrderEmbedding.wellFoundedLT
-  noetherian X := (e.isNoetherianObject_functor_obj_iff X).1 (h.noetherian _)
-  enough_projectives := e.enoughProjectives_iff.mpr h.enough_projectives
-  finite_simples := by
-    have := h.finite_simples
+  isArtinianObject X := by
+    have := h.isArtinianObject (e.functor.obj X)
+    exact (CategoryTheory.isArtinianObject.is_iff X).2
+      (e.subobjectOrderIso X).toOrderEmbedding.wellFoundedLT
+  isNoetherianObject X := (e.isNoetherianObject_functor_obj_iff X).1 (h.isNoetherianObject _)
+  enoughProjectives := e.enoughProjectives_iff.mpr h.enoughProjectives
+  finite_simpleClasses := by
+    have := h.finite_simpleClasses
     exact Finite.of_equiv _ (SimpleClasses.equiv e).symm
 
 attribute [local instance] Abelian.hasFiniteBiproducts
@@ -80,9 +81,9 @@ theorem isFiniteLinear_iff_exists_projective_separator :
       ∀ X : C, FiniteDimensional k (G ⟶ X) := by
   constructor
   · intro h
-    have := h.noetherian
-    have := h.enough_projectives
-    have := h.finite_simples
+    have := h.isNoetherianObject
+    have := h.enoughProjectives
+    have := h.finite_simpleClasses
     obtain ⟨G, hP, hG⟩ := exists_projective_separator_of_finite_simpleClasses (C := C)
     exact ⟨G, hP, hG, h.finite_hom G⟩
   · rintro ⟨G, hP, hG, hfin⟩
@@ -100,7 +101,7 @@ theorem isFiniteLinear_iff_exists_projective_generator :
   constructor
   · intro h
     obtain ⟨G, hP, hG, hfin⟩ := isFiniteLinear_iff_exists_projective_separator.mp h
-    have := h.noetherian
+    have := h.isNoetherianObject
     exact ⟨G, hP, Module.Finite.equiv End.linearEquiv.symm, fun X ↦ hG.exists_epi_biproduct X⟩
   · rintro ⟨G, hP, hEnd, hgen⟩
     refine isFiniteLinear_iff_exists_projective_separator.mpr ⟨G, hP, ?_, ?_⟩
@@ -117,7 +118,7 @@ theorem isFiniteLinear_iff_exists_projective_generator :
 /-- A finite linear category is essentially small in its morphism universe. -/
 theorem IsFiniteLinear.essentiallySmall (h : IsFiniteLinear k C) : EssentiallySmall.{v} C := by
   obtain ⟨G, _, hG, _⟩ := isFiniteLinear_iff_exists_projective_separator.mp h
-  have := h.noetherian
+  have := h.isNoetherianObject
   exact hG.essentiallySmall
 
 end TauCeti
