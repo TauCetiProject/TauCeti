@@ -5,63 +5,65 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Probability.Kernel.MeasurableLIntegral
-public import Mathlib.MeasureTheory.Integral.Prod
+public import Mathlib.MeasureTheory.Integral.Lebesgue.Map
+import TauCeti.MeasureTheory.Measure.Decomposition.Atomic
 
 /-!
-# Ratios of atom weights on a measurable space
+# Ratios of fiber masses
 
-The ratio of the comparison mass to the observed mass has mean at most
-the total comparison mass. A diagonal integral proves this without an
-enumeration of the atoms. It also handles zero denominators. A second
-application to restricted measures identifies the full distribution of
-the observed label in the equality case.
+The integral of the ratio with respect to the observed measure is at
+most the total comparison mass. The sampling measure can be any measure
+with the same label law as the observed measure. When the comparison
+measure is finite, only countably many labels contribute.
+
+For finite measures of equal total mass, the label laws agree if the
+fiber masses agree and are positive at almost every observed point.
 -/
 
-@[expose] public section
+public section
 
-open MeasureTheory ProbabilityTheory Set
+open Set
 open scoped ENNReal
 
 namespace MeasureTheory
 
-variable {X Y : Type*} {a : X → Y}
+variable {X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y] [MeasurableSingletonClass Y]
+  {a : X → Y}
 
-variable [MeasurableSpace X] [MeasurableSpace Y] [MeasurableEq Y]
-
-/-- The mean ratio is at most the comparison mass. A point of zero measured
-mass and positive comparison mass contributes infinity to the ratio. -/
-theorem lintegral_atom_ratio_le (μ ν : Measure X) [SFinite μ] [SFinite ν]
-    (ha : Measurable a) :
-    ∫⁻ x, ν (a ⁻¹' {a x}) / μ (a ⁻¹' {a x}) ∂μ ≤ ν univ := by
-  let F : X → X → ℝ≥0∞ := fun x y ↦ (a ⁻¹' {a x}).indicator 1 y * (μ (a ⁻¹' {a x}))⁻¹
-  have hF : Measurable (Function.uncurry F) := by
-    have hm := measurableSet_eq_fun (ha.comp (measurable_snd (α := X)))
-      (ha.comp measurable_fst)
-    have hp : Measurable (fun x ↦ μ (a ⁻¹' {a x})) :=
-      (Kernel.const X μ).measurable_kernel_prodMk_left hm
-    exact (measurable_one.indicator hm).mul (hp.comp measurable_fst).inv
-  have hsymm (x y : X) : F x y = F y x := by
-    by_cases h : a y = a x
-    · simp [F, h]
-    · simp [F, h, Ne.symm h]
-  have hratio (ν : Measure X) (x : X) :
-      (∫⁻ y, F x y ∂ν) = ν (a ⁻¹' {a x}) / μ (a ⁻¹' {a x}) := by
-    unfold F
-    rw [lintegral_mul_const _ (measurable_one.indicator (ha (measurableSet_singleton (a x)))),
-      lintegral_indicator_one (ha (measurableSet_singleton (a x))), div_eq_mul_inv]
-  simp_rw [← hratio]
-  rw [lintegral_lintegral_swap hF.aemeasurable]
+/-- The integral of the fiber mass ratio with respect to the observed measure
+`μ` is at most the total comparison mass. One may also integrate with respect
+to any `ρ` that gives the label the same law as `μ`. -/
+theorem lintegral_atom_ratio_le (μ ν : Measure X) (ha : Measurable a)
+    {ρ : Measure X} (he : ρ.map a = μ.map a) :
+    ∫⁻ x, ν (a ⁻¹' {a x}) / μ (a ⁻¹' {a x}) ∂ρ ≤ ν univ := by
+  by_cases htop : ν univ = ∞
+  · exact htop ▸ le_top
+  have : IsFiniteMeasure ν := ⟨lt_top_iff_ne_top.mpr htop⟩
+  let f (y : Y) := ν.map a {y} / μ.map a {y}
+  let s := (ν.map a).positiveSingletons
+  have hs : s.Countable := (ν.map a).countable_positiveSingletons
+  have hsub : Function.support f ⊆ s := by
+    intro y hy
+    exact (Measure.mem_positiveSingletons_iff _ _).mpr fun h ↦ hy (by simp [f, h])
+  have hm : Measurable f :=
+    measurable_zero.measurable_of_countable_ne (hs.mono fun _ hy ↦ hsub (Ne.symm hy))
   calc
-    _ ≤ ∫⁻ _y, (1 : ℝ≥0∞) ∂ν := by
-      apply lintegral_mono
-      intro y
-      simp_rw [hsymm _ y, hratio]
-      exact ENNReal.div_self_le_one
-    _ = ν univ := by rw [lintegral_const, one_mul]
+    _ = ∫⁻ y, f y ∂μ.map a := by
+      rw [← he, lintegral_map hm ha]
+      simp only [f, Measure.map_apply ha (measurableSet_singleton _)]
+    _ ≤ ∫⁻ _y in s, 1 ∂ν.map a := by
+      rw [← setLIntegral_eq_of_support_subset hsub, lintegral_countable _ hs,
+        lintegral_countable _ hs]
+      refine tsum_le_tsum fun y ↦ ?_
+      rw [one_mul, mul_comm]
+      exact ENNReal.mul_div_le
+    _ ≤ ν univ := by
+      rw [setLIntegral_one]
+      exact (measure_mono (subset_univ _)).trans_eq
+        (by rw [Measure.map_apply ha MeasurableSet.univ, preimage_univ])
 
-/-- If the observed atoms have positive comparison mass and the masses
-agree almost everywhere, the two label laws coincide on every measurable set. -/
+/-- Two finite measures of equal total mass have equal label laws if their
+fiber masses agree and are positive at almost every point observed under `μ`. -/
 theorem map_eq_of_atom_eq {μ ν : Measure X} [IsFiniteMeasure ν]
     (hvol : μ univ = ν univ)
     (ha : Measurable a) (hne : ∀ᵐ x ∂μ, ν (a ⁻¹' {a x}) ≠ 0)
@@ -81,14 +83,14 @@ theorem map_eq_of_atom_eq {μ ν : Measure X} [IsFiniteMeasure ν]
       apply lintegral_mono_ae
       filter_upwards [hne, he] with x hx hex
       by_cases hxt : x ∈ t
-      · have hsub : a ⁻¹' {a x} ⊆ t := fun y hy ↦ Set.mem_preimage.mpr
-          (by rw [show a y = a x from hy]; exact hxt)
+      · have hsub : a ⁻¹' {a x} ⊆ t :=
+          preimage_mono (singleton_subset_iff.mpr (mem_preimage.mp hxt))
         rw [indicator_of_mem hxt, Measure.restrict_apply (ha (measurableSet_singleton (a x))),
           inter_eq_left.mpr hsub, hex, ENNReal.div_self hx (measure_ne_top _ _)]
         exact le_rfl
       rw [indicator_of_notMem hxt]
       exact bot_le
-    _ ≤ ν.restrict t univ := lintegral_atom_ratio_le μ (ν.restrict t) ha
+    _ ≤ ν.restrict t univ := lintegral_atom_ratio_le μ (ν.restrict t) ha rfl
     _ = ν (a ⁻¹' s) := Measure.restrict_apply_univ _
 
 end MeasureTheory
