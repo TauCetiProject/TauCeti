@@ -59,17 +59,13 @@ theorem exists_triangulation_vertex_image {S : Set X} (hS : S.Finite)
   obtain ⟨ι, K, ⟨e⟩⟩ := (isTriangulable_iff X).mp htri
   have := e.symm.compactSpace
   have : Finite ι := (K.compactSpace_realization_iff_finite).mp inferInstance
-  obtain ⟨κ, hκ, L, f, hS', -, -⟩ :=
-    K.exists_homeomorph_subset_range_vertex (hS.preimage e.injective.injOn)
-  refine ⟨κ, L, f.trans e, (f.trans e ∘ L.vertex) ⁻¹' S, hκ, ?_⟩
-  have hrange : range ((f.trans e) ∘ L.vertex) = e '' range (f ∘ L.vertex) := by
-    ext; simp
-  have hsub : S ⊆ range ((f.trans e) ∘ L.vertex) :=
-    hrange ▸ (image_preimage_eq S e.surjective).ge.trans (image_mono hS')
-  rw [image_image, ← Function.comp_def, image_preimage_eq_of_subset hsub]
+  obtain ⟨κ, hκ, L, f, hS', -, -⟩ := K.exists_homeomorph_subset_range_vertex e hS
+  refine ⟨κ, L, f, (f ∘ L.vertex) ⁻¹' S, hκ, ?_⟩
+  rw [image_image, ← Function.comp_def, image_preimage_eq_of_subset hS']
 
 /-- Deleting finitely many points from a compact triangulable space leaves a space of finite CW
-type. The removed points need not be vertices of the supplied triangulation. -/
+type. The removed points are arbitrary; they need not be vertices of any given triangulation
+of `X`. -/
 theorem finiteCWType_compl_of_isTriangulable {S : Set X} (hS : S.Finite)
     (htri : IsTriangulable.{w} X) : FiniteCWType ↥Sᶜ := by
   classical

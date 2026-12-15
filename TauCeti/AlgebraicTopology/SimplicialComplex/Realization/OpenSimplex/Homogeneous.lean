@@ -117,22 +117,21 @@ private theorem minRatio_mul_le_radialShift (hp : p.support.Nonempty) (hp0 : ∀
   rw [radialShift_apply]
   linarith [minRatio_mul_le hp hp0 (x := x) hi]
 
-private theorem radialShift_nonneg (hp : p.support.Nonempty) (hp0 : ∀ i, 0 ≤ p i)
-    (hq0 : ∀ i, 0 ≤ q i) (hpq : q.support = p.support) (hx0 : ∀ i, 0 ≤ x i) (i : ι) :
-    0 ≤ radialShift p q x hp i := by
-  by_cases hi : i ∈ p.support
-  · exact (mul_nonneg (minRatio_nonneg hp hp0 hx0) (hq0 i)).trans
-      (minRatio_mul_le_radialShift hp hp0 hi)
-  · have hqi : i ∉ q.support := hpq ▸ hi
-    rw [radialShift_apply, Finsupp.notMem_support_iff.mp hi, Finsupp.notMem_support_iff.mp hqi]
-    simpa using hx0 i
-
 private theorem radialShift_apply_of_notMem (hp : p.support.Nonempty)
     (hpq : q.support = p.support) {i : ι} (hi : i ∉ p.support) :
     radialShift p q x hp i = x i := by
   have hqi : i ∉ q.support := hpq ▸ hi
   rw [radialShift_apply, Finsupp.notMem_support_iff.mp hi, Finsupp.notMem_support_iff.mp hqi]
   ring
+
+private theorem radialShift_nonneg (hp : p.support.Nonempty) (hp0 : ∀ i, 0 ≤ p i)
+    (hq0 : ∀ i, 0 ≤ q i) (hpq : q.support = p.support) (hx0 : ∀ i, 0 ≤ x i) (i : ι) :
+    0 ≤ radialShift p q x hp i := by
+  by_cases hi : i ∈ p.support
+  · exact (mul_nonneg (minRatio_nonneg hp hp0 hx0) (hq0 i)).trans
+      (minRatio_mul_le_radialShift hp hp0 hi)
+  · rw [radialShift_apply_of_notMem hp hpq hi]
+    exact hx0 i
 
 private theorem support_radialShift (hp : p.support.Nonempty) (hp0 : ∀ i, 0 ≤ p i)
     (hq0 : ∀ i, 0 ≤ q i) (hpq : q.support = p.support) (hx0 : ∀ i, 0 ≤ x i) :
@@ -253,8 +252,7 @@ private theorem continuous_realizationShift (p q : Realization K)
 /-- **Homogeneity of open simplices.** For two points `p` and `q` of the realization with the
 same support, `p` is carried to `q` by a self-homeomorphism of the realization which preserves the
 support of every point and is the identity at every point whose support does not contain that of
-`p`.
-In barycentric coordinates it is `x ↦ x + (min_{i ∈ supp p} x i / p i) • (q - p)`. -/
+`p`. -/
 theorem exists_homeomorph_apply_eq_of_support_eq (p q : Realization K)
     (hpq : q.val.support = p.val.support) :
     ∃ h : Realization K ≃ₜ Realization K, h p = q ∧

@@ -17,8 +17,9 @@ Every finite set `S` of points of the weak realization `|K|` of an abstract simp
 on a finite vertex type is a set of vertices of another triangulation of `|K|`: there are a
 complex `L` on a finite vertex type and a homeomorphism `e : |L| ≃ₜ |K|` such that `S` lies in
 the image under `e` of the vertices of `L`
-(`AbstractSimplicialComplex.exists_homeomorph_subset_range_vertex`). The old vertices stay
-vertices, and when `K` is a combinatorial `n`-manifold so is `L`.
+(`AbstractSimplicialComplex.exists_homeomorph_subset_range_vertex`, which is stated for any space
+`X` given with a homeomorphism `|K| ≃ₜ X`). The old vertices stay vertices, and when `K` is a
+combinatorial `n`-manifold so is `L`.
 
 One point `x` is made a vertex as follows. If `x` is not already a vertex, its support `σ` has at
 least two elements. Relabel the vertices of `K` along `Option.some` and star the face `σ` at the
@@ -86,11 +87,9 @@ private def starOption (K : AbstractSimplicialComplex ι) (σ : Finset ι) (hσK
       exact singleton_mem_stellarSubdivision_iff.mpr (mem_map_iff.mpr ⟨σ, hσK, rfl⟩)
     | some i =>
       refine (mem_stellarSubdivision_iff_of_notMem (by simp)).mpr
-        ⟨mem_map_iff.mpr ⟨{i}, K.singleton_mem i, by simp⟩, fun h => ?_⟩
-      have := Finset.card_le_card h
-      rw [Finset.card_image_of_injective _ (Option.some_injective ι), Finset.card_singleton]
-        at this
-      omega
+        ⟨mem_map_iff.mpr ⟨{i}, K.singleton_mem i, by simp⟩,
+          (Finset.one_lt_card_iff_nontrivial.mp ?_).not_subset_singleton⟩
+      rwa [Finset.card_image_of_injective _ (Option.some_injective ι)]
 
 private theorem toPreAbstractSimplicialComplex_starOption (K : AbstractSimplicialComplex ι)
     (σ : Finset ι) (hσK : σ ∈ K) (hσ : 2 ≤ σ.card) :
@@ -145,15 +144,15 @@ private theorem exists_homeomorph_starOption (K : AbstractSimplicialComplex ι) 
     rw [he, vertex_val, vertex_val, Finset.stellarSubdivisionLinearMap_single_of_ne (by simp)]
     simp [Finsupp.single_apply]
 
-/-- One point of a finite polyhedron is a vertex of some triangulation of it which keeps the old
-vertices and preserves combinatorial manifolds. -/
-private theorem exists_homeomorph_mem_range_vertex [Finite ι] (K : AbstractSimplicialComplex ι)
-    (x : Realization K) :
-    ∃ (κ : Type u) (_ : Finite κ) (L : AbstractSimplicialComplex κ)
-      (e : Realization L ≃ₜ Realization K),
-      x ∈ range (e ∘ L.vertex) ∧ range K.vertex ⊆ range (e ∘ L.vertex) ∧
+/-- One point of a space triangulated by a finite polyhedron is a vertex of some triangulation of
+it which keeps the old vertices and preserves combinatorial manifolds. -/
+private theorem exists_homeomorph_mem_range_vertex [Finite ι] {X : Type*} [TopologicalSpace X]
+    (K : AbstractSimplicialComplex ι) (f : Realization K ≃ₜ X) (y : X) :
+    ∃ (κ : Type u) (_ : Finite κ) (L : AbstractSimplicialComplex κ) (g : Realization L ≃ₜ X),
+      y ∈ range (g ∘ L.vertex) ∧ range (f ∘ K.vertex) ⊆ range (g ∘ L.vertex) ∧
       ∀ n, K.toPreAbstractSimplicialComplex.IsCombinatorialManifold n →
         L.toPreAbstractSimplicialComplex.IsCombinatorialManifold n := by
+  set x := f.symm y
   set σ := x.val.support
   have hσK : σ ∈ K := support_mem K x
   by_cases hσ : 2 ≤ σ.card
@@ -163,11 +162,9 @@ private theorem exists_homeomorph_mem_range_vertex [Finite ι] (K : AbstractSimp
     -- The shift fixes the old vertices, whose supports are singletons.
     have hfixv (i : ι) : h (vertex K i) = vertex K i := hfix _ fun hsub => by
       rw [he, support_vertex] at hsub
-      have := Finset.card_le_card hsub
-      rw [Finset.card_singleton] at this
-      omega
-    refine ⟨Option ι, inferInstance, starOption K σ hσK hσ, e.trans h,
-      ⟨none, by simp [hh]⟩, ?_, fun n hn => ?_⟩
+      exact (Finset.one_lt_card_iff_nontrivial.mp hσ).not_subset_singleton hsub
+    refine ⟨Option ι, inferInstance, starOption K σ hσK hσ, (e.trans h).trans f,
+      ⟨none, by simp [hh, x]⟩, ?_, fun n hn => ?_⟩
     · rintro _ ⟨i, rfl⟩
       exact ⟨some i, by simp [hvert, hfixv]⟩
     · rw [toPreAbstractSimplicialComplex_starOption]
@@ -177,36 +174,28 @@ private theorem exists_homeomorph_mem_range_vertex [Finite ι] (K : AbstractSimp
   · -- A point whose support has at most one element is a vertex.
     obtain ⟨i, hi⟩ := Finset.card_eq_one.mp (le_antisymm (by omega)
       (Finset.card_pos.mpr (K.isRelLowerSet_faces.prop_of_mem hσK)))
-    exact ⟨ι, inferInstance, K, Homeomorph.refl _,
-      ⟨i, (Realization.eq_vertex_of_support_eq K x hi).symm⟩, subset_rfl, fun _ hn => hn⟩
+    exact ⟨ι, inferInstance, K, f,
+      ⟨i, by simp [← Realization.eq_vertex_of_support_eq K x hi, x]⟩, subset_rfl,
+      fun _ hn => hn⟩
 
 /-- **Finitely many points of a polyhedron are vertices of a triangulation.** For a complex `K`
-on a finite vertex type and a finite set `S` of points of its realization, there are a complex
-`L` on a finite vertex type and a homeomorphism `e : |L| ≃ₜ |K|` under which every point of `S`
-is the image of a vertex of `L`. The vertices of `K` are images of vertices of `L`, and `L` is a
-combinatorial `n`-manifold whenever `K` is one. -/
-theorem exists_homeomorph_subset_range_vertex [Finite ι] (K : AbstractSimplicialComplex ι)
-    {S : Set (Realization K)} (hS : S.Finite) :
-    ∃ (κ : Type u) (_ : Finite κ) (L : AbstractSimplicialComplex κ)
-      (e : Realization L ≃ₜ Realization K),
-      S ⊆ range (e ∘ L.vertex) ∧ range K.vertex ⊆ range (e ∘ L.vertex) ∧
+on a finite vertex type, a homeomorphism `e : |K| ≃ₜ X` and a finite set `S` of points of `X`,
+there are a complex `L` on a finite vertex type and a homeomorphism `f : |L| ≃ₜ X` under which
+every point of `S` is the image of a vertex of `L`. The images under `e` of the vertices of `K` are
+images under `f` of vertices of `L`, and `L` is a combinatorial `n`-manifold whenever `K` is one.
+Taking `e` to be the identity of `|K|` gives the statement for points of `|K|` itself. -/
+theorem exists_homeomorph_subset_range_vertex [Finite ι] {X : Type*} [TopologicalSpace X]
+    (K : AbstractSimplicialComplex ι) (e : Realization K ≃ₜ X) {S : Set X} (hS : S.Finite) :
+    ∃ (κ : Type u) (_ : Finite κ) (L : AbstractSimplicialComplex κ) (f : Realization L ≃ₜ X),
+      S ⊆ range (f ∘ L.vertex) ∧ range (e ∘ K.vertex) ⊆ range (f ∘ L.vertex) ∧
       ∀ n, K.toPreAbstractSimplicialComplex.IsCombinatorialManifold n →
         L.toPreAbstractSimplicialComplex.IsCombinatorialManifold n := by
   induction S, hS using Set.Finite.induction_on with
-  | empty => exact ⟨ι, inferInstance, K, Homeomorph.refl _, empty_subset _, subset_rfl,
-      fun _ hn => hn⟩
+  | empty => exact ⟨ι, inferInstance, K, e, empty_subset _, subset_rfl, fun _ hn => hn⟩
   | @insert a S _ _ ih =>
-    obtain ⟨κ, _, L, e, hS, hK, hmfd⟩ := ih
-    obtain ⟨κ', _, L', e', ha, hL, hmfd'⟩ := exists_homeomorph_mem_range_vertex L (e.symm a)
-    have hrange : range ((e'.trans e) ∘ L'.vertex) = e '' range (e' ∘ L'.vertex) := by
-      ext; simp
-    -- Every vertex of `L` is the image of a vertex of `L'`.
-    have hsub : range (e ∘ L.vertex) ⊆ range ((e'.trans e) ∘ L'.vertex) := by
-      rw [hrange, range_comp]
-      exact image_mono hL
-    refine ⟨κ', inferInstance, L', e'.trans e, insert_subset ?_ (hS.trans hsub), hK.trans hsub,
+    obtain ⟨κ, _, L, f, hS, hK, hmfd⟩ := ih
+    obtain ⟨κ', _, L', g, ha, hL, hmfd'⟩ := exists_homeomorph_mem_range_vertex L f a
+    exact ⟨κ', inferInstance, L', g, insert_subset ha (hS.trans hL), hK.trans hL,
       fun n hn => hmfd' n (hmfd n hn)⟩
-    rw [hrange]
-    exact ⟨e.symm a, ha, e.apply_symm_apply a⟩
 
 end AbstractSimplicialComplex
