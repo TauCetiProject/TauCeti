@@ -592,9 +592,8 @@ theorem map_complexOrientation_euclideanULiftComplexEquiv_symm :
       stdULiftOrientation.{w} 1 := by
   have h : Complex.basisOneI.map euclideanULiftComplexEquiv.{w}.symm.toLinearEquiv =
       ((EuclideanSpace.basisFun (ULift.{w} (Fin 2)) ℝ).reindex Equiv.ulift).toBasis := by
-    refine Basis.eq_of_apply_eq fun i ↦ ?_
-    ext ⟨j⟩
-    fin_cases i <;> fin_cases j <;> simp
+    -- `Basis.equiv_symm` and `Basis.map_equiv`: the map of a basis along `Basis.equiv`.
+    simp [euclideanULiftComplexEquiv]
   rw [Complex.orientation, ← Basis.orientation_map, h]
 
 /-- The local homology isomorphism of `ℂ` at `0` selected by `Complex.orientation`, inverted, is the
