@@ -55,7 +55,7 @@ Adapted from grh-lean (https://github.com/lsernau/grh-lean at commit
 `New.Floors.hyperboloidPoint`, `New.Floors.hyperboloidMeasure`,
 `New.Floors.star_dotProduct_hyperboloidPoint`, `New.Floors.lintegral_hyperboloidMeasure`,
 `New.Floors.map_orbitPoint_cellLaw_top`), generalized from Haar measure and `1 < #κ` to any
-s-finite inversion-invariant measure `μ` on `U(κ)` and all finite `κ`.
+s-finite inversion-invariant measure `μ` on `U(κ)` and all finite nonempty `κ`.
 -/
 
 public section
@@ -147,7 +147,8 @@ theorem star_hyperboloidPoint_dotProduct_splitGram_mulVec_hyperboloidPoint {ϱ :
     add_sub_cancel_right]
 
 /-- The radial density `1_{0 < Γ + ‖c‖²} (2 π^k (Γ + ‖c‖²)^{k-1} / (k - 1)!)` of the hyperboloid
-`h(v, v) = Γ` on `ℂ`, where `k = Fintype.card κ`. -/
+`h(v, v) = Γ` on `ℂ`, where `k = Fintype.card κ` (with the geometric hyperboloid-density
+interpretation for nonempty `κ`). -/
 noncomputable def hyperboloidDensity (κ : Type*) [Fintype κ] (Γ : ℝ) (c : ℂ) : ℝ≥0∞ :=
   if 0 < Γ + ‖c‖ ^ 2 then
     ENNReal.ofReal (2 * π ^ Fintype.card κ * (Γ + ‖c‖ ^ 2) ^ (Fintype.card κ - 1) /
@@ -231,14 +232,16 @@ theorem lintegral_hyperboloidMeasure (ϱ : ℕ) (k₀ : κ) [MeasurableSpace (un
   simp only [Pi.mul_apply]
 
 /-- The **chart density `d_l(c)`** of floor `l`: `|c|^{2(k-1)+4(ϱ-l)}` for `l < ϱ`, and
-`hyperboloidDensity κ (-1) c` for `l ≥ ϱ`, where `k = Fintype.card κ`. -/
+`hyperboloidDensity κ (-1) c` for `l ≥ ϱ`, where `k = Fintype.card κ` (giving the geometric
+floor-chart density when `κ` is nonempty). -/
 noncomputable def floorChartDensity (ϱ : ℕ) (κ : Type*) [Fintype κ] (l : ℕ) (c : ℂ) : ℝ≥0∞ :=
   if l < ϱ then
     ‖c‖ₑ ^ (2 * (Fintype.card κ - 1) + 4 * (ϱ - l))
   else
     hyperboloidDensity κ (-1) c
 
-/-- Below the top floor (`l < ϱ`), `floorChartDensity` is `|c|^{2(k-1)+4(ϱ-l)}`. -/
+/-- Below the top floor (`l < ϱ`), `floorChartDensity` is `|c|^{2(k-1)+4(ϱ-l)}` (with the
+geometric floor-chart density interpretation when `κ` is nonempty). -/
 theorem floorChartDensity_of_lt (ϱ : ℕ) (κ : Type*) [Fintype κ] {l : ℕ} (hl : l < ϱ) (c : ℂ) :
     floorChartDensity ϱ κ l c = ‖c‖ₑ ^ (2 * (Fintype.card κ - 1) + 4 * (ϱ - l)) := by
   simp [floorChartDensity, hl]
