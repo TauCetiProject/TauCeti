@@ -10,10 +10,14 @@ public import TauCeti.Topology.Homeomorph.ClosedBall.Basic
 import TauCeti.Topology.Homeomorph.Extend
 
 /-!
-# Extension of supported ambient isotopies
+# Extension of ambient isotopies
 
 The level-preserving total homeomorphism extends by the identity through an open embedding
 when the motion is contained in a closed set in the image.
+
+An ambient isotopy of the closed unit ball that fixes the unit sphere also extends to an ambient
+isotopy of the whole real normed space. It agrees with the input on the ball and fixes every point
+of norm at least one. This construction needs neither an open embedding nor compact support.
 -/
 
 public section
@@ -69,62 +73,101 @@ theorem exists_ambientIsotopy_extend
 end Topology.IsOpenEmbedding
 
 namespace TauCeti.AmbientIsotopy
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+variable {Y : Type*} [TopologicalSpace Y]
+
+private noncomputable def continuousFamilyTotalHomeomorph
+    (F : I → Y ≃ₜ Y)
+    (hF : Continuous fun p : I × Y => F p.1 p.2)
+    (hFs : Continuous fun p : I × Y => (F p.1).symm p.2) : I × Y ≃ₜ I × Y where
+  toFun p := (p.1, F p.1 p.2)
+  invFun p := (p.1, (F p.1).symm p.2)
+  left_inv p := Prod.ext rfl ((F p.1).symm_apply_apply p.2)
+  right_inv p := Prod.ext rfl ((F p.1).apply_symm_apply p.2)
+  continuous_toFun := continuous_fst.prodMk hF
+  continuous_invFun := continuous_fst.prodMk hFs
+
+/-- A jointly continuous family of homeomorphisms, whose inverse family is jointly continuous
+and whose time-zero slice is the identity, determines an ambient isotopy. -/
+noncomputable def ofContinuousFamily
+    (F : I → Y ≃ₜ Y)
+    (hF : Continuous fun p : I × Y => F p.1 p.2)
+    (hFs : Continuous fun p : I × Y => (F p.1).symm p.2)
+    (h0 : F 0 = Homeomorph.refl Y) : AmbientIsotopy Y where
+  toContinuousMap := ⟨fun p => F p.1 p.2, hF⟩
+  isHomeomorph_total' := (continuousFamilyTotalHomeomorph F hF hFs).isHomeomorph
+  map_zero_left' y := by
+    simpa using congrArg (fun f : Y ≃ₜ Y => f y) h0
+
+@[simp]
+theorem ofContinuousFamily_apply
+    (F : I → Y ≃ₜ Y)
+    (hF : Continuous fun p : I × Y => F p.1 p.2)
+    (hFs : Continuous fun p : I × Y => (F p.1).symm p.2)
+    (h0 : F 0 = Homeomorph.refl Y) (t : I) (y : Y) :
+    (ofContinuousFamily F hF hFs h0).toContinuousMap (t, y) = F t y :=
+  (rfl)
+
+variable {E : Type*} [NormedAddCommGroup E]
+
+/-- Convert sphere-fixing for an ambient isotopy to sphere-fixing for its bundled time slices. -/
+theorem homeomorph_apply_eq_self_of_norm_eq_one
+    (Φ : AmbientIsotopy (closedBall (0 : E) 1))
+    (hΦ : ∀ t (x : closedBall (0 : E) 1), ‖(x : E)‖ = 1 →
+      Φ.toContinuousMap (t, x) = x) (t : I) (x : closedBall (0 : E) 1)
+    (hx : ‖(x : E)‖ = 1) : Φ.homeomorph t x = x := by
+  simpa only [homeomorph_apply] using hΦ t x hx
+
+variable [NormedSpace ℝ E]
 
 /-- Extend a sphere-fixed ambient isotopy of the closed unit ball by the identity
 outside the ball. No finite-dimensionality or completeness is needed. -/
 noncomputable def extendClosedBall
     (Φ : AmbientIsotopy (closedBall (0 : E) 1))
     (hΦ : ∀ t (x : closedBall (0 : E) 1), ‖(x : E)‖ = 1 →
-      Φ.toContinuousMap (t, x) = x) : AmbientIsotopy E := by
-  have hf : ∀ t (x : closedBall (0 : E) 1), ‖(x : E)‖ = 1 → Φ.homeomorph t x = x := by
-    simpa only [homeomorph_apply] using hΦ
-  have hΦs : ∀ t (x : closedBall (0 : E) 1), ‖(x : E)‖ = 1 →
-      Φ.symm.toContinuousMap (t, x) = x :=
-    fun t x hx => Φ.symm_apply_eq_self_iff.mpr (hΦ t x hx)
-  have hfs : ∀ t (x : closedBall (0 : E) 1), ‖(x : E)‖ = 1 →
-      Φ.symm.homeomorph t x = x := by
-    simpa only [homeomorph_apply] using hΦs
-  let F : I → E ≃ₜ E := fun t => (Φ.homeomorph t).extendClosedBall (hf t)
-  let G : I → E ≃ₜ E := fun t => (Φ.symm.homeomorph t).extendClosedBall (hfs t)
-  have hF : Continuous fun p : I × E => F p.1 p.2 :=
-    Homeomorph.continuous_extendClosedBall Φ.homeomorph hf
-      (by simpa only [homeomorph_apply] using Φ.toContinuousMap.continuous)
-  have hG : Continuous fun p : I × E => G p.1 p.2 :=
-    Homeomorph.continuous_extendClosedBall Φ.symm.homeomorph hfs
-      (by simpa only [homeomorph_apply] using Φ.symm.toContinuousMap.continuous)
-  have hFG (t : I) : (F t).symm = G t := by
-    dsimp only [F, G]
-    rw [Homeomorph.symm_extendClosedBall]
-    ext x
-    simp only [Homeomorph.extendClosedBall_apply, homeomorph_symm]
-  let H : I × E ≃ₜ I × E :=
-    { toFun := fun p => (p.1, F p.1 p.2)
-      invFun := fun p => (p.1, G p.1 p.2)
-      left_inv := fun p => Prod.ext rfl (by
-        dsimp only
-        rw [← hFG p.1]
-        exact (F p.1).symm_apply_apply p.2)
-      right_inv := fun p => Prod.ext rfl (by
-        dsimp only
-        rw [← hFG p.1]
-        exact (F p.1).apply_symm_apply p.2)
-      continuous_toFun := continuous_fst.prodMk hF
-      continuous_invFun := continuous_fst.prodMk hG }
-  refine { toContinuousMap := ⟨fun p => F p.1 p.2, hF⟩
-           isHomeomorph_total' := H.isHomeomorph
-           map_zero_left' := ?_ }
-  intro x
-  simp [F, Homeomorph.extendClosedBall_apply]
+      Φ.toContinuousMap (t, x) = x) : AmbientIsotopy E :=
+  ofContinuousFamily
+    (fun t => (Φ.homeomorph t).extendClosedBall
+      (Φ.homeomorph_apply_eq_self_of_norm_eq_one hΦ t))
+    (Homeomorph.continuous_extendClosedBall Φ.homeomorph
+      (Φ.homeomorph_apply_eq_self_of_norm_eq_one hΦ)
+      (by simpa only [homeomorph_apply] using Φ.toContinuousMap.continuous))
+    (by
+      have hΦs : ∀ t (x : closedBall (0 : E) 1), ‖(x : E)‖ = 1 →
+          Φ.symm.toContinuousMap (t, x) = x :=
+        fun t x hx => Φ.symm_apply_eq_self_iff.mpr (hΦ t x hx)
+      simpa only [Homeomorph.symm_extendClosedBall, homeomorph_symm] using
+        Homeomorph.continuous_extendClosedBall Φ.symm.homeomorph
+          (Φ.symm.homeomorph_apply_eq_self_of_norm_eq_one hΦs)
+          (by simpa only [homeomorph_apply] using Φ.symm.toContinuousMap.continuous))
+    (by
+      ext x
+      simp [Homeomorph.extendClosedBall_apply])
 
-
-private theorem extendClosedBall_apply
+/-- Each time slice of the ambient extension is the static closed-ball extension. -/
+@[simp]
+theorem homeomorph_extendClosedBall
     (Φ : AmbientIsotopy (closedBall (0 : E) 1))
     (hΦ : ∀ t (x : closedBall (0 : E) 1), ‖(x : E)‖ = 1 →
-      Φ.toContinuousMap (t, x) = x) (t : I) (x : E) :
-    (Φ.extendClosedBall hΦ).toContinuousMap (t, x) =
+      Φ.toContinuousMap (t, x) = x) (t : I) :
+    (Φ.extendClosedBall hΦ).homeomorph t =
       (Φ.homeomorph t).extendClosedBall
-        (fun y hy => by simpa only [homeomorph_apply] using hΦ t y hy) x := rfl
+        (Φ.homeomorph_apply_eq_self_of_norm_eq_one hΦ t) := by
+  ext x
+  simp only [homeomorph_apply, extendClosedBall, ofContinuousFamily_apply]
+
+/-- Extending the inverse ambient isotopy gives the inverse ambient extension. -/
+@[simp]
+theorem extendClosedBall_symm
+    (Φ : AmbientIsotopy (closedBall (0 : E) 1))
+    (hΦ : ∀ t (x : closedBall (0 : E) 1), ‖(x : E)‖ = 1 →
+      Φ.toContinuousMap (t, x) = x) :
+    (Φ.extendClosedBall hΦ).symm =
+      Φ.symm.extendClosedBall
+        (fun t x hx => Φ.symm_apply_eq_self_iff.mpr (hΦ t x hx)) := by
+  ext ⟨t, x⟩
+  simpa only [← homeomorph_apply, homeomorph_symm, homeomorph_extendClosedBall,
+    Homeomorph.symm_extendClosedBall]
 
 /-- On the closed ball the ambient extension recovers the given isotopy at every time. -/
 @[simp]
@@ -134,7 +177,8 @@ theorem extendClosedBall_coe
       Φ.toContinuousMap (t, x) = x) (t : I) (x : closedBall (0 : E) 1) :
     (Φ.extendClosedBall hΦ).toContinuousMap (t, (x : E)) =
       (Φ.toContinuousMap (t, x) : E) := by
-  rw [extendClosedBall_apply, Homeomorph.extendClosedBall_coe, homeomorph_apply]
+  rw [← homeomorph_apply, homeomorph_extendClosedBall,
+    Homeomorph.extendClosedBall_coe, homeomorph_apply]
 
 /-- The extension fixes the sphere and the entire exterior, at every time. -/
 theorem extendClosedBall_of_one_le
@@ -142,7 +186,7 @@ theorem extendClosedBall_of_one_le
     (hΦ : ∀ t (x : closedBall (0 : E) 1), ‖(x : E)‖ = 1 →
       Φ.toContinuousMap (t, x) = x) (t : I) {x : E} (hx : 1 ≤ ‖x‖) :
     (Φ.extendClosedBall hΦ).toContinuousMap (t, x) = x := by
-  rw [extendClosedBall_apply]
+  rw [← homeomorph_apply, homeomorph_extendClosedBall]
   exact Homeomorph.extendClosedBall_of_one_le _ _ hx
 
 end TauCeti.AmbientIsotopy

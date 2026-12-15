@@ -38,12 +38,6 @@ private def ballExtension (f : closedBall (0 : E) 1 ≃ₜ closedBall (0 : E) 1)
   (f ⟨radialRetraction 1 x, radialRetraction_mem_closedBall zero_le_one x⟩ : E) +
     (x - radialRetraction 1 x)
 
-private theorem ballExtension_apply
-    (f : closedBall (0 : E) 1 ≃ₜ closedBall (0 : E) 1) (x : E) :
-    ballExtension f x =
-      (f ⟨radialRetraction 1 x, radialRetraction_mem_closedBall zero_le_one x⟩ : E) +
-        (x - radialRetraction 1 x) := rfl
-
 private theorem ballExtension_coe (f : closedBall (0 : E) 1 ≃ₜ closedBall (0 : E) 1)
     (x : closedBall (0 : E) 1) : ballExtension f x = f x := by
   have h : radialRetraction 1 (x : E) = x :=
@@ -136,8 +130,8 @@ theorem extendClosedBall_apply
     (hf : ∀ x : closedBall (0 : E) 1, ‖(x : E)‖ = 1 → f x = x) (x : E) :
     f.extendClosedBall hf x =
       (f ⟨radialRetraction 1 x, radialRetraction_mem_closedBall zero_le_one x⟩ : E) +
-        (x - radialRetraction 1 x) := by
-  exact ballExtension_apply f x
+        (x - radialRetraction 1 x) :=
+  (rfl)
 
 variable {T : Type*} [TopologicalSpace T]
 
