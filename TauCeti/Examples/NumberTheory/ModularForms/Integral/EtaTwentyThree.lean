@@ -65,11 +65,6 @@ theorem etaTwentyThree_ne_zero : etaTwentyThree ≠ 0 :=
   etaQuotientCuspForm_ne_zero 23 (fun _ ↦ 1) 1 sum_exponents dvd_sum_divisor_mul_exponents
     dvd_sum_codivisor_mul_exponents etaQuotientOrder_pos
 
-/-- The width-one cusp function of the level-23 eta product is analytic at zero. -/
-theorem analyticAt_cuspFunction_etaTwentyThree : AnalyticAt ℂ (cuspFunction 1 etaTwentyThree) 0 :=
-  ModularFormClass.analyticAt_cuspFunction_zero etaTwentyThree one_pos
-    (one_mem_strictPeriods_Gamma1_map 23)
-
 /-- The `q`-expansion of `η(z) η(23z)` is `q P(q) P(q²³)`, with `P` the pentagonal series. -/
 theorem qExpansion_etaTwentyThree :
     qExpansion 1 etaTwentyThree =

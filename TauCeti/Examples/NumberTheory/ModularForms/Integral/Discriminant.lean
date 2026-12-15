@@ -45,7 +45,8 @@ theorem qExpansion_etaTwentyThreeMulDiscriminant :
   have hcoe : ⇑(CuspForm.toModularFormₗ etaTwentyThree) = ⇑etaTwentyThree :=
     funext (CuspForm.toModularFormₗ_apply _)
   rw [coe_mulDiscriminant, hcoe]
-  exact qExpansion_mul analyticAt_cuspFunction_etaTwentyThree hΔ
+  exact qExpansion_mul (ModularFormClass.analyticAt_cuspFunction_zero etaTwentyThree one_pos
+    (one_mem_strictPeriods_Gamma1_map 23)) hΔ
 
 /-- `f Δ = q² - 25q³ + ⋯`. -/
 theorem qExpansion_etaTwentyThreeMulDiscriminant_coeff :
