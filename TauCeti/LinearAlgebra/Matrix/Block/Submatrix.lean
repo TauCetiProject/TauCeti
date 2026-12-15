@@ -23,11 +23,18 @@ columns of `G` indexed by `n` through `e` (`Matrix.mulVec_sumElim_zero_comp_symm
 of `G` reordered by `e` are `(A, B) · diag(X, 1)`, that block is `B`
 (`Matrix.submatrix_comp_inr_eq_of_fromCols_mul_fromBlocks`).
 
+If the columns of `Γ` reordered by `e : k ⊕ n ≃ m` are `F diag(X, 1)`, and `M F = F diag(L, G₀)`
+and `X g₁ = L X`, then `Γ⁻¹ M Γ` reordered by `e` is `diag(g₁, G₀)`
+(`Matrix.submatrix_mul_mul_eq_fromBlocks`). If `G X⁻¹ = X⁻¹ diag(L, Z)` after padding the columns
+of `X⁻¹` by an empty block, then `X G = L X` (`Matrix.mul_eq_of_mul_submatrix_sumEmpty`).
+
 ## References
 
 `Matrix.mulVec_sumElim_zero_comp_symm` and
 `Matrix.submatrix_comp_inr_eq_of_fromCols_mul_fromBlocks` split a block matrix computation in
-`src/Lib/Weil/MixedModel/ZeroTerm.lean` of
+`src/Lib/Weil/MixedModel/ZeroTerm.lean`, and `Matrix.submatrix_mul_mul_eq_fromBlocks` the block
+computation of `New.Space.Splitting.weilMultiplier_conj_levi` in
+`src/Lib/Weil/MixedModel/ThetaInvariance.lean`, of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
 descended from https://github.com/lsernau/grh-lean).
 -/
@@ -74,5 +81,43 @@ theorem submatrix_comp_inr_eq_of_fromCols_mul_fromBlocks {R m m' q n : Type*} [S
   simp only [fromCols_mul_fromBlocks, Matrix.mul_zero, zero_add, Matrix.mul_one,
     toCols₂_fromCols] at h'
   exact h'.symm
+
+/-- If the columns of `Γ`, reordered by `e : k ⊕ n ≃ m`, are `F diag(X, 1)`, `M F = F diag(L, G₀)`
+and `X g₁ = L X`, then `Γ' M Γ` reordered by `e` is `diag(g₁, G₀)`, for any left inverse `Γ'`
+of `Γ`. -/
+theorem submatrix_mul_mul_eq_fromBlocks {R k m n : Type*} [Semiring R] [Fintype k] [Fintype m]
+    [DecidableEq m] [Fintype n] [DecidableEq n] {e : k ⊕ n ≃ m} {Γ Γ' M : Matrix m m R}
+    (hΓ : Γ' * Γ = 1) {F : Matrix m (k ⊕ n) R} {X L g₁ : Matrix k k R} {G₀ : Matrix n n R}
+    (hF : F * fromBlocks X 0 0 1 = Γ.submatrix id e) (hM : M * F = F * fromBlocks L 0 0 G₀)
+    (hX : X * g₁ = L * X) :
+    (Γ' * M * Γ).submatrix e e = fromBlocks g₁ 0 0 G₀ := by
+  classical
+  -- The columns `Γ e = F diag(X, 1)` intertwine `M` with `diag(g₁, G₀)`.
+  have h : M * Γ.submatrix id e = Γ.submatrix id e * fromBlocks g₁ 0 0 G₀ := by
+    rw [← hF, ← Matrix.mul_assoc, hM, Matrix.mul_assoc, Matrix.mul_assoc, fromBlocks_multiply,
+      fromBlocks_multiply]
+    simp [hX]
+  -- Reordering the columns of `Γ` by `e` and the rows of `Γ'` by `e` gives `Γ'Γ = 1` back.
+  have hΓe : Γ'.submatrix e id * Γ.submatrix id e = 1 := by
+    rw [← submatrix_mul Γ' Γ e id e Function.bijective_id, hΓ, submatrix_one_equiv]
+  calc (Γ' * M * Γ).submatrix e e = Γ'.submatrix e id * (M * Γ.submatrix id e) := by
+        rw [Matrix.mul_assoc, submatrix_mul Γ' _ e id e Function.bijective_id,
+          submatrix_mul M Γ id id e Function.bijective_id, submatrix_id_id]
+    _ = fromBlocks g₁ 0 0 G₀ := by rw [h, ← Matrix.mul_assoc, hΓe, Matrix.one_mul]
+
+/-- If `G X⁻¹ = X⁻¹ diag(L, Z)` after padding the columns of `X⁻¹` by an empty block `q`, then
+`X G = L X`. -/
+theorem mul_eq_of_mul_submatrix_sumEmpty {R k q : Type*} [Semiring R] [Fintype k] [DecidableEq k]
+    [Fintype q] [IsEmpty q] {X : GL k R} {G L : Matrix k k R} {Z : Matrix q q R}
+    (h : G * (↑X⁻¹ : Matrix k k R).submatrix id (Equiv.sumEmpty k q) =
+      (↑X⁻¹ : Matrix k k R).submatrix id (Equiv.sumEmpty k q) * fromBlocks L 0 0 Z) :
+    (X : Matrix k k R) * G = L * X := by
+  -- Dropping the empty block, `G X⁻¹ = X⁻¹ L`.
+  have h' : G * (↑X⁻¹ : Matrix k k R) = (↑X⁻¹ : Matrix k k R) * L := by
+    refine Matrix.ext fun i j ↦ ?_
+    simpa [Matrix.mul_apply, Fintype.sum_sum_type] using congrFun (congrFun h i) (Sum.inl j)
+  calc (X : Matrix k k R) * G = X * (G * ↑X⁻¹) * X := by
+        rw [Matrix.mul_assoc _ (G * _), Matrix.mul_assoc G, Units.inv_mul, Matrix.mul_one]
+    _ = L * X := by rw [h', ← Matrix.mul_assoc, Units.mul_inv, Matrix.one_mul]
 
 end Matrix
