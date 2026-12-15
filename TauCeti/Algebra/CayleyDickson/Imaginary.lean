@@ -72,6 +72,9 @@ units as witnesses (`TauCeti.DivisionOctonionReal.exists_mul_mul_ne`).
 * `TauCeti.CayleyDickson.cross_cross_eq_smul_sub_smul`: `u × (u × v) = g u v • u - g u u • v`.
 * `TauCeti.CayleyDickson.normSq_cross`: `N (u × v) = g u u * g v v - (g u v) ^ 2`.
 * `TauCeti.CayleyDickson.cross_cross_sub_cross_cross`: the associator identity.
+* `AddMonoidHom.leibniz_commutator`: the Leibniz rule for the commutator bracket,
+  generic over any additive endomorphism of a type with multiplication.
+* `Module.End.leibniz_cross`: the Leibniz rule for the Cayley–Dickson cross product.
 
 ## Implementation notes
 
@@ -87,6 +90,8 @@ product, and the identities involving it, need `⅟2`.
   Chapter IV.1: the cross product on the imaginary octonions and the associative calibration.
 * D. A. Salamon and T. Walpuski, *Notes on the octonions*, Proceedings of the 23rd Gökova
   Geometry–Topology Conference (2017), 1–85, §2–§3.
+* R. D. Schafer, *An Introduction to Nonassociative Algebras*, Chapter II, §3, p. 20
+  (the commutator Leibniz rule for derivations of an arbitrary algebra).
 -/
 
 public section
@@ -202,30 +207,6 @@ theorem imaginaryForm_self_eq_zero_iff (hv : v ∈ imaginary R) : imaginaryForm 
   rw [imaginaryForm_self_of_mem hv, normSq_eq_zero]
 
 end LinearOrder
-
-/-! ### Commutator Leibniz rule -/
-
-/-- **Commutator Leibniz rule.** Any `R`-linear endomorphism of a
-nonassociative algebra satisfying the product Leibniz rule also
-satisfies the Leibniz rule for the commutator
-`[x, y] = x * y − y * x`. No `Invertible 2` is needed.
-
-The statement is generic: `A` is any `R`-module with a multiplication.
-Specializing to `A = CayleyDickson ℍ[R]` gives the octonion case;
-`leibniz_cross` derives the cross-product rule from this by
-`⅟2`-scaling.
-
-**Reference:** R. D. Schafer, *An Introduction to Nonassociative
-Algebras*, Chapter II, §3, p. 20. -/
-theorem leibniz_commutator {A : Type*} [AddCommGroup A]
-    [Module R A] [Mul A]
-    (D : Module.End R A)
-    (hD : ∀ x y : A, D (x * y) = D x * y + x * D y)
-    (x y : A) :
-    D (x * y - y * x) =
-      (D x * y - y * D x) + (x * D y - D y * x) := by
-  simp only [map_sub, hD x y, hD y x]
-  abel
 
 /-! ### Imaginary octonions when `2` is invertible -/
 
@@ -379,23 +360,6 @@ theorem normSq_cross {u v : CayleyDickson ℍ[R]} (hu : u ∈ imaginary R) (hv :
   simp
   ring
 
-/-! ### Cross-product Leibniz rule -/
-
-/-- **Cross-product Leibniz rule.** Any `R`-linear endomorphism satisfying
-the product Leibniz rule also satisfies the Leibniz rule for the cross
-product: `D(x × y) = D(x) × y + x × D(y)`.
-
-Derived from `leibniz_commutator` by `⅟2`-scaling: the cross product is
-`⅟2 • (x * y − y * x)`, so the result follows from the commutator
-Leibniz rule and `map_smul`. -/
-theorem leibniz_cross (D : Module.End R (CayleyDickson ℍ[R]))
-    (hD : ∀ x y : CayleyDickson ℍ[R],
-      D (x * y) = D x * y + x * D y)
-    (x y : CayleyDickson ℍ[R]) :
-    D (cross x y) = cross (D x) y + cross x (D y) := by
-  simp only [cross_apply, map_smul,
-    leibniz_commutator D hD x y, smul_add]
-
 end Invertible
 
 end CommRing
@@ -415,3 +379,51 @@ theorem finrank_imaginary (K : Type*) [Field K] [Invertible (2 : K)] :
 end CayleyDickson
 
 end TauCeti
+
+/-! ### Leibniz rules for the commutator and cross product
+
+The commutator and cross-product Leibniz rules are stated generically for maximum reuse.
+`AddMonoidHom.leibniz_commutator` takes any additive endomorphism of a type with
+multiplication; `Module.End.leibniz_cross` specializes to the Cayley–Dickson cross product.
+The product Leibniz rule is a bare hypothesis `hD` rather than a `derivationLieAlgebra`
+membership, so the lemmas apply to any linear map satisfying that rule, not only to formal
+derivations.
+-/
+
+/-- **Commutator Leibniz rule.** An additive endomorphism `D` of a type with a multiplication
+satisfying the product Leibniz rule `D(xy) = D(x)y + xD(y)` also satisfies the Leibniz rule
+for the commutator bracket `[x, y] = xy − yx`:
+
+  `D[x, y] = [Dx, y] + [x, Dy]`.
+
+No ring, module, or invertibility hypotheses are needed: the identity holds
+in any additive group equipped with a multiplication.
+
+See R. D. Schafer, *An Introduction to Nonassociative Algebras*, Chapter II, §3, p. 20. -/
+theorem AddMonoidHom.leibniz_commutator {A : Type*} [AddCommGroup A] [Mul A]
+    (D : A →+ A)
+    (hD : ∀ x y : A, D (x * y) = D x * y + x * D y)
+    (x y : A) :
+    D (x * y - y * x) =
+      (D x * y - y * D x) + (x * D y - D y * x) := by
+  simp only [map_sub, hD x y, hD y x]
+  abel
+
+open TauCeti.CayleyDickson in
+open scoped Quaternion in
+/-- **Cross-product Leibniz rule.** A module endomorphism `D` of `CayleyDickson ℍ[R]`
+satisfying the product Leibniz rule also satisfies the Leibniz rule for the cross product
+`x × y = ⅟2 • (xy − yx)`:
+
+  `D(x × y) = D(x) × y + x × D(y)`.
+
+This follows from `AddMonoidHom.leibniz_commutator` and `R`-linearity of `D`. -/
+theorem Module.End.leibniz_cross {R : Type*} [CommRing R] [Invertible (2 : R)]
+    (D : Module.End R (TauCeti.CayleyDickson ℍ[R]))
+    (hD : ∀ x y : TauCeti.CayleyDickson ℍ[R],
+      D (x * y) = D x * y + x * D y)
+    (x y : TauCeti.CayleyDickson ℍ[R]) :
+    D (cross x y) = cross (D x) y + cross x (D y) := by
+  simp only [cross_apply, map_smul, ← smul_add]
+  congr 1
+  exact D.toAddMonoidHom.leibniz_commutator hD x y
