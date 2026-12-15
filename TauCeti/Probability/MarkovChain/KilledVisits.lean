@@ -5,22 +5,23 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.MarkovChain.HitBefore
+public import Mathlib.Data.Set.Card
+public import Mathlib.Probability.Process.HittingTime
 public import TauCeti.Probability.MarkovChain.StrongMarkov.Basic
-public import TauCeti.Probability.Process.SuccessiveVisits
+import TauCeti.Probability.Process.SuccessiveVisits
 
 /-!
 # Visits before hitting a set
 
 The tail of the number of visits to a state before entrance into a set factors into
 the probability of reaching the state first and a power of the probability of returning
-before entrance. This gives the diagonal Green function for a walk killed on a set.
+before entrance. Summing these tails yields the diagonal Green function of the killed walk.
 Both times can be infinite, and a tie at infinity counts as neither event.
 
-We adapt the successive-visit argument of
-`MeasureTheory.Measure.markovChainLaw_setOf_successiveVisit_ne_top` in
-`TauCeti.Probability.MarkovChain.Visits`. At each visit we restrict the strong Markov
-property to the event that the killing set has not yet been reached.
+The proof adapts the successive-visit strong Markov argument to a random horizon by
+restricting at each visit to the event that the killing set has not yet been reached;
+specializing to `B = ∅` recovers the unrestricted visit tail in
+`TauCeti.Probability.MarkovChain.Visits`.
 
 See Levin and Peres, *Markov chains and mixing times*, second edition, Lemma 9.6.
 -/
@@ -33,27 +34,6 @@ open scoped ENNReal
 namespace MeasureTheory.Measure
 
 variable {α : Type*}
-
-/-- On paths still alive at time `n`, the next visit beats killing exactly when the
-shifted path visits the state at a positive time before it is killed. -/
-private theorem return_before_shift (x : ℕ → α) (a : α) (B : Set α) (n : ℕ)
-    (h : WithTop.some n < Function.hittingAfter x B 0) :
-    Function.hittingAfter x {a} (n + 1) < Function.hittingAfter x B 0 ↔
-      Function.hittingAfter ((shift α)^[n] x) {a} 1 <
-        Function.hittingAfter ((shift α)^[n] x) B 0 := by
-  induction n generalizing x with
-  | zero => simp
-  | succ n ih =>
-    have hx : x 0 ∉ B := fun hx => by
-      rw [Function.hittingAfter_eq_start hx] at h
-      simp at h
-    have he := hittingAfter_succ_of_notMem (u := fun i (y : ℕ → α) => y i)
-      (ω := x) (m := 0) (s := B) hx
-    rw [← he, hittingAfter_coord_succ B] at h ⊢
-    rw [WithTop.coe_add, WithTop.coe_one, WithTop.add_lt_add_iff_right WithTop.one_ne_top] at h
-    rw [hittingAfter_coord_succ, WithTop.add_lt_add_iff_right WithTop.one_ne_top,
-      Function.iterate_succ_apply]
-    exact ih _ h
 
 private theorem next_visit_before_hitting (a : α) (B : Set α) (k : ℕ) :
     stoppedValue (fun n => (shift α)^[n]) (successiveVisit (fun n x => x n) a k) ⁻¹'
@@ -68,7 +48,16 @@ private theorem next_visit_before_hitting (a : α) (B : Set α) (k : ℕ) :
     rw [and_iff_left h, successiveVisit_succ_eq_hittingAfter hn.symm]
     rw [← hn] at h
     simp only [stoppedValue, ← hn, WithTop.untopD_coe]
-    exact (return_before_shift x a B n h).symm
+    have hB_eq : Function.hittingAfter x B (0 + n) = Function.hittingAfter x B 0 :=
+      le_antisymm (Function.le_hittingAfter fun s _ hs =>
+        Function.hittingAfter_le_of_mem
+          (by
+            rw [Nat.zero_add]
+            exact not_lt.mp fun hlt => Function.notMem_of_lt_hittingAfter (Nat.zero_le s)
+              ((WithTop.coe_lt_coe.mpr hlt).trans h) hs) hs)
+        (Function.hittingAfter_start_monotone x B (Nat.zero_le _))
+    rw [← hB_eq, Nat.add_comm n 1, hittingAfter_coord_add {a} 1 n,
+      hittingAfter_coord_add B 0 n, WithTop.add_lt_add_iff_right (by simp)]
   · exact iff_of_false (fun p => h p.2) (fun p => h (hle.trans_lt p))
 
 variable [MeasurableSpace α] [MeasurableSingletonClass α] (ν : Measure α) (κ : Kernel α α)

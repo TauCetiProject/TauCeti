@@ -9,9 +9,9 @@ public import TauCeti.Combinatorics.ElectricalNetwork.EscapeProbability
 public import TauCeti.Probability.MarkovChain.KilledVisits
 public import TauCeti.Probability.MarkovChain.Invariant
 public import TauCeti.Probability.Distributions.Geometric.Basic
-import Mathlib.Topology.Instances.ENat
-import Mathlib.MeasureTheory.MeasurableSpace.NCard
+import TauCeti.MeasureTheory.Constructions.BorelSpace.ENat
 import TauCeti.MeasureTheory.Integral.Lebesgue.Encard
+import TauCeti.Probability.Process.SuccessiveVisits
 
 /-!
 # The diagonal Green function of an electrical network
@@ -51,10 +51,10 @@ theorem isPositiveRecurrent_walk (N : ElectricalNetwork V) (a : V) :
         N.walk_apply_of_weight_eq_zero h.symm]
     exact hi.isPositiveRecurrent_of_apply_singleton_pos (by simp)
 
-/-- **Geometric tail of visits before hitting a vertex.** Counting time zero, the walk
-visits `a` more than `k` times before hitting `z` exactly when it makes at least `k`
-returns before escape. -/
-theorem walk_setOf_lt_encard_before_hittingAfter (ha : a ≠ z)
+/-- **Geometric tail of visits before hitting a vertex.** Counting time zero, the probability
+that the walk started at `a` visits `a` more than `k` times before reaching `z` is
+`(1 - escapeProb a z) ^ k`. -/
+theorem markovChainLaw_walk_setOf_lt_encard_before_hittingAfter (ha : a ≠ z)
     (k : ℕ) :
     markovChainLaw (Measure.dirac a) N.walk {x | (k : ℕ∞) <
       {n : ℕ | (n : WithTop ℕ) < Function.hittingAfter x {z} 0 ∧ x n = a}.encard} =
@@ -91,12 +91,9 @@ theorem hasLaw_encard_before_hittingAfter (ha : a ≠ z) (hp : 0 < N.escapeProb 
   have hp' : p ≠ 0 := (unitInterval.coe_pos.mp hp).ne'
   let C := fun x : ℕ → V =>
     {n : ℕ | (n : WithTop ℕ) < Function.hittingAfter x {z} 0 ∧ x n = a}.encard
-  have hm : Measurable C := by
-    refine measurable_encard.comp (measurable_set_iff.mpr fun n => ?_)
-    exact ((measurableSet_lt measurable_const
-      (measurable_hittingAfter_coord (measurableSet_singleton z) 0)).inter
-        ((measurableSet_singleton a).preimage (measurable_pi_apply n))).mem
-  have : BorelSpace ℕ∞ := ⟨borel_eq_top_of_countable.symm⟩
+  have hm : Measurable C :=
+    measurable_encard_setOf_lt_and_eq (fun n => measurable_pi_apply n)
+      (measurableSet_singleton a) (measurable_hittingAfter_coord (measurableSet_singleton z) 0)
   refine ⟨hm.aemeasurable, Measure.ext_of_Iic _ _ fun t => ?_⟩
   induction t using ENat.recTopCoe with
   | top => simp
@@ -108,7 +105,7 @@ theorem hasLaw_encard_before_hittingAfter (ha : a ≠ z) (hp : 0 < N.escapeProb 
       ext
       simp only [Set.mem_preimage, Set.mem_Ioi, Nat.cast_lt, Nat.lt_succ_iff, Set.mem_ofPred_eq]
     have hC : C ⁻¹' Set.Ioi (k : ℕ∞) = {x | (k : ℕ∞) < C x} := by ext; simp
-    rw [hpre, hC, walk_setOf_lt_encard_before_hittingAfter ha,
+    rw [hpre, hC, markovChainLaw_walk_setOf_lt_encard_before_hittingAfter ha,
       ← ofReal_measureReal (μ := geometricMeasure p), geometricMeasure_real_Ici hp',
       ENNReal.ofReal_pow (sub_nonneg.mpr p.property.2), ENNReal.ofReal_sub 1 hp.le,
       ENNReal.ofReal_one]
@@ -131,12 +128,12 @@ theorem lintegral_encard_before_hittingAfter [DecidableEq V] (hN : N.graph.Preco
   have he : ENNReal.ofReal (N.escapeProb a z) ≤ 1 :=
     ENNReal.ofReal_le_one.mpr (escapeProb_le_one a z)
   rw [lintegral_enat_eq_tsum]
-  · simp_rw [walk_setOf_lt_encard_before_hittingAfter ha]
+  · simp_rw [markovChainLaw_walk_setOf_lt_encard_before_hittingAfter ha]
     rw [ENNReal.tsum_geometric, ENNReal.sub_sub_cancel ENNReal.one_ne_top he,
       escapeProb_eq hN ha, ENNReal.ofReal_inv_of_pos hp, inv_inv]
   · intro k
-    simp_rw [← successiveVisit_lt_iff_lt_encard (X := fun n (x : ℕ → V) => x n)]
-    exact measurableSet_lt (measurable_successiveVisit (fun n => measurable_pi_apply n)
-      (measurableSet_singleton a) k) (measurable_hittingAfter_coord (measurableSet_singleton z) 0)
+    exact measurableSet_lt measurable_const
+      (measurable_encard_setOf_lt_and_eq (fun n => measurable_pi_apply n)
+        (measurableSet_singleton a) (measurable_hittingAfter_coord (measurableSet_singleton z) 0))
 
 end TauCeti.ElectricalNetwork

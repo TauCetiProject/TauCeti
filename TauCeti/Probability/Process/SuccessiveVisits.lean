@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Process.HittingTime
 public import TauCeti.Probability.Process.SuccessorArray
 public import TauCeti.Combinatorics.Enumerative.ExcursionProcess
+import Mathlib.MeasureTheory.MeasurableSpace.NCard
 
 /-!
 # Successive visits as stopping times
@@ -20,9 +21,12 @@ the state space is required; measurability of the singleton of `a` suffices.
 
 The finite-value characterization connects these stopping times to the combinatorial
 `visitTime`, whose value at nonexistent visits is zero. The visit indexed by `k` exists exactly
-when `k` is below the extended number of visits (`successiveVisit_ne_top_iff_lt_encard`). The
-next-visit identity uses `hittingAfter` starting strictly after the current visit, including when
-there is no next visit. The natural-valued `returnGap` is the difference of consecutive
+when `k` is below the extended number of visits (`successiveVisit_ne_top_iff_lt_encard`), and
+precedes a horizon `t` exactly when more than `k` visits occur strictly before `t`
+(`successiveVisit_lt_iff_lt_encard`), a count that is measurable for any measurable horizon
+(`measurable_encard_setOf_lt_and_eq`). The next-visit identity uses `hittingAfter` starting
+strictly after the current visit, including when there is no next visit. The natural-valued
+`returnGap` is the difference of consecutive
 combinatorial visit times; for realized consecutive visits it is the excursion length
 plus one. Up to any existing visit, summing these gaps recovers the elapsed time
 since the first entrance. Missing visits leave only default gap values, not finite
@@ -412,5 +416,13 @@ theorem measurableSet_setOf_infinite_setOf_eq (hX : ∀ n, Measurable (X n))
     MeasurableSet {ω | {n | X n ω = a}.Infinite} :=
   MeasurableSet.setOfPred_infinite.preimage
     (Measurable.of_mem fun n => measurableSet_setOfPred.1 (hX n ha))
+
+/-- With measurable coordinates and a measurable horizon `τ`, the number of visits to `a` strictly
+before `τ` is measurable. -/
+theorem measurable_encard_setOf_lt_and_eq (hX : ∀ n, Measurable (X n))
+    (ha : MeasurableSet ({a} : Set α)) {τ : Ω → WithTop ℕ} (hτ : Measurable τ) :
+    Measurable fun ω => {n : ℕ | (n : WithTop ℕ) < τ ω ∧ X n ω = a}.encard :=
+  measurable_encard.comp <| Measurable.of_mem fun n =>
+    ((measurableSet_lt measurable_const hτ).inter (ha.preimage (hX n))).mem
 
 end TauCeti.Probability

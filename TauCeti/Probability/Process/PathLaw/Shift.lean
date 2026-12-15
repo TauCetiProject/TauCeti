@@ -34,10 +34,11 @@ that observable over the coordinates `r, r + 1, …` (`birkhoffAverage_shift_com
 A process whose path law the shift preserves is stationary; in particular its coordinates are
 identically distributed (`identDistrib_of_measurePreserving_shift`).
 
-Hitting times of the coordinate process commute with the shift up to a delay of one step:
-entrance after time `m + 1` is entrance after time `m` by the shifted path, plus one
-(`hittingAfter_coord_succ`). This is the pathwise identity behind first-step analysis of Markov
-chains.
+Hitting times of the coordinate process commute with the shift and its iterates up to the
+corresponding delay: entrance after time `m + 1` is entrance after time `m` by the shifted path
+plus one (`hittingAfter_coord_succ`), and entrance after time `m + n` is entrance after time `m` by
+the `n`-fold shifted path plus `n` (`hittingAfter_coord_add`). This is the pathwise identity behind
+first-step and strong-Markov analysis of Markov chains.
 
 The shift-specialized statements reuse the general time-reindexing path-law lemmas
 (`measurable_reindex`, `map_reindex_pathLaw`, `map_reindex_prefixProj_pathLaw`) from
@@ -265,6 +266,18 @@ theorem hittingAfter_coord_succ (s : Set α) (m : ℕ) (x : ℕ → α) :
       refine ⟨fun ⟨j, hj, hjs⟩ => ⟨j - 1, ⟨by grind, by grind⟩, ?_⟩,
         fun ⟨j, hj, hjs⟩ => ⟨j + 1, ⟨by grind, by grind⟩, hjs⟩⟩
       rwa [shift_apply, Nat.sub_add_cancel (by grind)]
+
+omit [MeasurableSpace α] in
+/-- Entrance into `s` after time `m + n` by a path is entrance after time `m` by the path shifted
+by `n` steps, delayed by `n` steps. Both sides are `⊤` when the path never enters `s` after time
+`m + n`. -/
+theorem hittingAfter_coord_add (s : Set α) (m n : ℕ) (x : ℕ → α) :
+    Function.hittingAfter x s (m + n) = Function.hittingAfter ((shift α)^[n] x) s m + n := by
+  induction n generalizing x with
+  | zero => simp
+  | succ n ih =>
+    rw [← Nat.add_assoc, hittingAfter_coord_succ, ih, Function.iterate_succ_apply,
+      add_assoc, Nat.cast_add, Nat.cast_one]
 
 end Probability
 

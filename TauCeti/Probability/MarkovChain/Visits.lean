@@ -11,6 +11,7 @@ public import TauCeti.Probability.Process.SuccessiveVisits
 
 import Mathlib.MeasureTheory.MeasurableSpace.NCard
 import TauCeti.Data.Set.Card
+import TauCeti.Probability.MarkovChain.KilledVisits
 
 /-!
 # The number of visits of a Markov chain to a state
@@ -98,31 +99,6 @@ namespace MeasureTheory.Measure
 
 variable {α : Type*}
 
-/-- After a finite visit to `y` at time `n`, the next visit exists exactly when the path seen from
-time `n` returns to `y` at a positive time. -/
-private theorem setOf_successiveVisit_succ_ne_top (y : α) (k : ℕ) :
-    {x : ℕ → α | successiveVisit (fun n x => x n) y k x ≠ ⊤} ∩
-        stoppedValue (fun n => (shift α)^[n]) (successiveVisit (fun n x => x n) y k) ⁻¹'
-          {z | Function.hittingAfter z {y} 1 ≠ ⊤} =
-      {x | successiveVisit (fun n x => x n) y (k + 1) x ≠ ⊤} := by
-  ext x
-  simp only [Set.mem_inter_iff, Set.mem_ofPred_eq, Set.mem_preimage]
-  induction h : successiveVisit (fun n (x : ℕ → α) => x n) y k x using WithTop.recTopCoe with
-  | top =>
-    have hle := successiveVisit_monotone (fun n (x : ℕ → α) => x n) y x (Nat.le_succ k)
-    simp only [h, top_le_iff] at hle
-    simp [hle]
-  | coe n =>
-    rw [successiveVisit_succ_eq_hittingAfter h]
-    simp only [ne_eq, WithTop.coe_ne_top, not_false_eq_true, true_and, stoppedValue, h,
-      WithTop.untopD_coe, Function.hittingAfter_eq_top_iff, shift_iterate_apply, not_forall,
-      Set.mem_singleton_iff, not_not, exists_prop]
-    constructor
-    · rintro ⟨j, hj, hx⟩
-      exact ⟨j + n, by omega, hx⟩
-    · rintro ⟨j, hj, hx⟩
-      exact ⟨j - n, by omega, by rwa [Nat.sub_add_cancel (by omega)]⟩
-
 variable [MeasurableSpace α] [MeasurableSingletonClass α] (ν : Measure α) (κ : Kernel α α)
   [IsMarkovKernel κ]
 
@@ -144,27 +120,6 @@ theorem markovChainLaw_restrict_map_successiveVisit_eq_smul
       exact (successiveVisit_eq_coe_iff.mp hn.symm).1
   simpa only [Set.univ_inter] using hlaw
 
-/-- **The visits of a chain to a state have a geometric tail.** The visit to `y` indexed by `k`,
-counting the first entrance as visit zero, exists with probability
-`ℙ_ν(H_y < ∞) · ρ_y ^ k`, where `ρ_y = ℙ_y(T_y⁺ < ∞)` is the return probability of `y`. -/
-theorem markovChainLaw_setOf_successiveVisit_ne_top (y : α) (k : ℕ) :
-    markovChainLaw ν κ {x | successiveVisit (fun n x => x n) y k x ≠ ⊤} =
-      markovChainLaw ν κ {x | Function.hittingAfter x {y} 0 ≠ ⊤} *
-        markovChainLaw (dirac y) κ {x | Function.hittingAfter x {y} 1 ≠ ⊤} ^ k := by
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    set σ := successiveVisit (fun n (x : ℕ → α) => x n) y k
-    have hσ : IsStoppingTime (Filtration.piLE (X := fun _ : ℕ => α)) σ :=
-      Filtration.adapted_piLE.isStoppingTime_successiveVisit (measurableSet_singleton y) k
-    have hθ : Measurable (stoppedValue (fun n => (shift α)^[n]) σ) :=
-      measurable_stoppedValue_of_countable (fun n => measurable_shift_iterate n) hσ.measurable'
-    have hB : MeasurableSet {z : ℕ → α | Function.hittingAfter z {y} 1 ≠ ⊤} :=
-      measurableSet_hittingAfter_coord_ne_top (measurableSet_singleton y) 1
-    rw [← setOf_successiveVisit_succ_ne_top, Set.inter_comm, ← restrict_apply (hB.preimage hθ),
-      ← map_apply hθ hB, markovChainLaw_restrict_map_successiveVisit_eq_smul,
-      smul_apply, smul_eq_mul, ih, pow_succ, mul_assoc]
-
 /-- **The number of visits has a geometric tail.** For every initial measure `ν`, the path measure
 gives the event that the chain is at `y` more than `k` times the mass `ℙ_ν(H_y < ∞) · ρ_y ^ k`,
 where the number of visits `#{n | X_n = y}` is counted in `ℕ∞` and includes time zero. For a
@@ -173,11 +128,21 @@ theorem markovChainLaw_setOf_lt_encard_setOf_eq (y : α) (k : ℕ) :
     markovChainLaw ν κ {x | (k : ℕ∞) < {n | x n = y}.encard} =
       markovChainLaw ν κ {x | Function.hittingAfter x {y} 0 ≠ ⊤} *
         markovChainLaw (dirac y) κ {x | Function.hittingAfter x {y} 1 ≠ ⊤} ^ k := by
-  have hset : {x : ℕ → α | (k : ℕ∞) < {n | x n = y}.encard} =
-      {x | successiveVisit (fun n x => x n) y k x ≠ ⊤} :=
+  simpa [Function.hittingAfter_empty, lt_top_iff_ne_top] using
+    markovChainLaw_setOf_lt_encard_before_hittingAfter ν κ y MeasurableSet.empty k
+
+/-- **The visits of a chain to a state have a geometric tail.** The visit to `y` indexed by `k`,
+counting the first entrance as visit zero, exists with probability
+`ℙ_ν(H_y < ∞) · ρ_y ^ k`, where `ρ_y = ℙ_y(T_y⁺ < ∞)` is the return probability of `y`. -/
+theorem markovChainLaw_setOf_successiveVisit_ne_top (y : α) (k : ℕ) :
+    markovChainLaw ν κ {x | successiveVisit (fun n x => x n) y k x ≠ ⊤} =
+      markovChainLaw ν κ {x | Function.hittingAfter x {y} 0 ≠ ⊤} *
+        markovChainLaw (dirac y) κ {x | Function.hittingAfter x {y} 1 ≠ ⊤} ^ k := by
+  have hset : {x : ℕ → α | successiveVisit (fun n x => x n) y k x ≠ ⊤} =
+      {x | (k : ℕ∞) < {n | x n = y}.encard} :=
     Set.ext fun x =>
-      (successiveVisit_ne_top_iff_lt_encard (X := fun n (x : ℕ → α) => x n) (ω := x)).symm
-  rw [hset, markovChainLaw_setOf_successiveVisit_ne_top]
+      successiveVisit_ne_top_iff_lt_encard (X := fun n (x : ℕ → α) => x n) (ω := x)
+  rw [hset, markovChainLaw_setOf_lt_encard_setOf_eq]
 
 /-- **A state that is returned to almost surely is visited infinitely often.** If the chain started
 at `y` returns to `y` almost surely, then for every initial measure, almost every path that
