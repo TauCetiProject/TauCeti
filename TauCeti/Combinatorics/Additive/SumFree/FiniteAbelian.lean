@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Combinatorics.Additive.SumFree.Erdos
 public import Mathlib.SetTheory.Cardinal.Finite
-import TauCeti.GroupTheory.Index.Ker
+import TauCeti.GroupTheory.Coset.Fiber
 import TauCeti.GroupTheory.Index.PrimeQuotient
 
 /-!
@@ -21,7 +21,7 @@ The route follows Green–Ruzsa. For a prime `p` dividing `Nat.card G`, `G` maps
 as every finite commutative group is nilpotent (`exists_surjective_hom_zmod_of_prime_dvd_card`).
 In `ZMod p` the residues of a suitable interval `a, …, b` form a sum-free set with at least
 `2p/7` elements, and its preimage is sum-free (`Set.IsSumFree.preimage`) with `Nat.card G / p`
-times as many elements (`AddMonoidHom.card_filter_mem_mul_card_eq_of_surjective`).
+times as many elements (`AddMonoidHom.natCard_preimage_of_surjective`).
 
 ## Main results
 
@@ -77,14 +77,15 @@ theorem exists_isSumFree_two_mul_card_le {G : Type*} [AddCommGroup G] [Nontrivia
     have := hp.two_le
     rwa [card_image_natCast_Icc (by omega)]
   set S := (Icc a b).image ((↑) : ℕ → ZMod p)
-  have hAc := AddMonoidHom.card_filter_mem_mul_card_eq_of_surjective hf S
-  refine ⟨({g | f g ∈ S} : Finset G), ?_, Nat.le_of_mul_le_mul_right ?_ hp.pos⟩
-  · convert (isSumFree_image_natCast_Icc_of_lt hba hb).preimage f using 1
-    ext
-    simp [S]
-  rw [Nat.card_zmod] at hAc
+  have hAc := f.natCard_preimage_of_surjective hf S
+  rw [Nat.card_eq_card_toFinset, Nat.card_coe_set_eq, Set.ncard_coe_finset] at hAc
+  refine ⟨(f ⁻¹' (S : Set (ZMod p))).toFinset, by
+    simpa [S] using (isSumFree_image_natCast_Icc_of_lt hba hb).preimage f,
+    Nat.le_of_mul_le_mul_right ?_ hp.pos⟩
+  have hk := AddSubgroup.card_ker_mul_card_of_surjective hf
+  rw [Nat.card_zmod] at hk
   calc 2 * Nat.card G * p = 2 * p * Nat.card G := by ring
     _ ≤ 7 * #S * Nat.card G := Nat.mul_le_mul_right _ hSp
-    _ = _ := by rw [mul_assoc, ← hAc]; ring
+    _ = _ := by rw [hAc, ← hk]; ring
 
 end TauCeti
