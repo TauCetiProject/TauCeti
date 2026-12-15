@@ -7,9 +7,9 @@ module
 
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.PoincarePolynomial
 import Mathlib.Algebra.Ring.GeomSum
-import TauCeti.Algebra.Polynomial.XPow.ProdOneSub
 import TauCeti.Algebra.Polynomial.XPow.Regular
 import TauCeti.Data.Multiset.CountLE
+import TauCeti.RingTheory.PowerSeries.ProdOneSubXPow
 
 /-!
 # Heights of roots and factorizations of the Poincaré polynomial
@@ -38,10 +38,10 @@ It is Macdonald's. His product formula
 `∏ᵢ (1 + ⋯ + t^{dᵢ - 1}) = ∏ᵢ (1 - t^{dᵢ}) / (1 - t)`. Clearing denominators, the two agree
 exactly when the multisets `{dᵢ} + {ht(α)}` and `{1, …, 1} + {ht(α) + 1}` (with `n` ones) are
 equal, since a product of the polynomials `1 - t^k`, `k ≥ 1`, determines the multiset of the `k`
-(`Polynomial.prod_map_one_sub_X_pow_inj`). Comparing multiplicities, this says that the number of
-roots of height `j` minus the number of height `j + 1` is the number of `dᵢ` equal to `j + 1`,
-for every `j ≥ 1`, and that the number of roots of height `1` is the number of `dᵢ > 1`; this
-telescopes to the count above.
+(`Multiset.eq_of_prod_map_one_sub_X_pow_eq`, applied in the power series ring `ℤ⟦t⟧`).
+Comparing multiplicities, this says that the number of roots of height `j` minus the number of
+height `j + 1` is the number of `dᵢ` equal to `j + 1`, for every `j ≥ 1`, and that the number of
+roots of height `1` is the number of `dᵢ > 1`; this telescopes to the count above.
 
 ## Main results
 
@@ -147,8 +147,8 @@ theorem poincarePolynomial_weylCoxeterSystem_eq_prod_iff {κ : Type*} [Fintype �
   have hcardD : Multiset.card D = n := by simp [hDdef, n]
   have hD' : 0 ∉ D + H := by simpa using ⟨hD, hH⟩
   have hH' : 0 ∉ H.map (· + 1) + Multiset.replicate n 1 := by simp [Multiset.mem_replicate]
-  -- Multiplying both sides of the factorization by `Q H * (1 - X) ^ n` turns it into an equation
-  -- `Q (H.map (· + 1) + replicate n 1) = Q (D + H)`, which determines the multisets.
+  -- Multiplying both sides of the factorization by `Q H * (1 - X) ^ n` gives an equation
+  -- `Q (H.map (· + 1) + replicate n 1) = Q (D + H)`, which in `ℤ⟦X⟧` determines the multisets.
   have hlhs : poincarePolynomial (weylCoxeterSystem P b) * (Q H * (1 - X) ^ n) =
       Q (H.map (· + 1) + Multiset.replicate n 1) := by
     rw [hQadd, hrep, ← hmac]; ring
@@ -157,8 +157,10 @@ theorem poincarePolynomial_weylCoxeterSystem_eq_prod_iff {κ : Type*} [Fintype �
     rw [hQadd, ← hgeom]; ring
   have hinj : Q (H.map (· + 1) + Multiset.replicate n 1) = Q (D + H) ↔
       H.map (· + 1) + Multiset.replicate n 1 = D + H := by
-    simp only [Q]
-    exact prod_map_one_sub_X_pow_inj hH' hD'
+    refine ⟨fun h ↦ Multiset.eq_of_prod_map_one_sub_X_pow_eq (R := ℤ) hH' hD' ?_, fun h ↦ h ▸ rfl⟩
+    simpa only [Q, map_multiset_prod, Multiset.map_map, Function.comp_def, map_sub, map_one,
+      map_pow, coeToPowerSeries.ringHom_apply, coe_X] using
+      congrArg (coeToPowerSeries.ringHom (R := ℤ)) h
   rw [← mul_left_inj' (mul_ne_zero hQH hX), hlhs, hrhs, hinj, eq_comm, add_comm (H.map _),
     ← hcardD, Multiset.add_eq_replicate_one_add_map_add_one_iff hD hH]
   refine forall₂_congr fun j hj ↦ ?_
