@@ -95,6 +95,30 @@ theorem measureReal_abs_sub_integral_ge_le_of_lipschitzWith_stdGaussian {f : E �
   simpa only [one_mul] using
     (logSobolevInequality_stdGaussian E).measureReal_abs_sub_integral_ge_le_of_lipschitzWith hf ht
 
+/-- **Gaussian concentration for an array of independent standard Gaussians.** If `G` has
+independent standard Gaussian coordinates indexed by a finite type `ι`, then a function `F` that
+is `K`-Lipschitz for the Euclidean norm, evaluated at `G`, deviates from its mean by at least
+`t ≥ 0` with probability at most `2 exp (-t² / (2 K²))`, whatever the number of coordinates. -/
+theorem measureReal_abs_sub_integral_ge_le_of_lipschitzWith_of_hasLaw_pi {ι Ω : Type*}
+    [Fintype ι] [MeasurableSpace Ω] {P : Measure Ω} {G : Ω → ι → ℝ}
+    (hG : HasLaw G (Measure.pi fun _ ↦ gaussianReal 0 1) P) {F : EuclideanSpace ℝ ι → ℝ}
+    {K : ℝ≥0} (hF : LipschitzWith K F) {t : ℝ} (ht : 0 ≤ t) :
+    P.real {ω | t ≤ |F (WithLp.toLp 2 (G ω)) - ∫ ω', F (WithLp.toLp 2 (G ω')) ∂P|} ≤
+      2 * Real.exp (-t ^ 2 / (2 * (K : ℝ) ^ 2)) := by
+  have hY : HasLaw (fun ω ↦ WithLp.toLp 2 (G ω)) (stdGaussian (EuclideanSpace ℝ ι)) P := by
+    rw [← map_pi_eq_stdGaussian]
+    exact HasLaw.comp ⟨by fun_prop, rfl⟩ hG
+  have hmean : ∫ ω, F (WithLp.toLp 2 (G ω)) ∂P = ∫ x, F x ∂stdGaussian (EuclideanSpace ℝ ι) :=
+    hY.integral_comp hF.continuous.aestronglyMeasurable
+  have hS : MeasurableSet
+      {x : EuclideanSpace ℝ ι | t ≤ |F x - ∫ y, F y ∂stdGaussian (EuclideanSpace ℝ ι)|} :=
+    measurableSet_le measurable_const (hF.continuous.sub continuous_const).abs.measurable
+  have hpre := map_measureReal_apply_of_aemeasurable hY.aemeasurable hS
+  rw [hY.map_eq] at hpre
+  rw [hmean]
+  exact hpre.symm.le.trans
+    (measureReal_abs_sub_integral_ge_le_of_lipschitzWith_stdGaussian _ hF ht)
+
 section multivariateGaussian
 
 open scoped MatrixOrder Matrix.Norms.L2Operator
