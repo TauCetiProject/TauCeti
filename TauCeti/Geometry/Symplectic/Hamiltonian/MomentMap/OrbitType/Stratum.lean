@@ -451,31 +451,6 @@ theorem isSubmersion_quotientMk_orbitTypeStratum :
     (K := K) (d := d) (c := c)
   exact ProperSMul.isSubmersion_quotientMk
 
-omit [ProperSMul G M] [FiniteDimensional ℝ F] [FiniteDimensional ℝ EP]
-  [IsManifold 𝓘(ℝ, EP) ∞ (h.orbitTypeLevelSubMulAction K d c)] in
-include hP in
-/-- The inclusion of the orbit-type piece carries the fundamental vector field of
-`ξ ∈ Lie(N_{G_c}(K))` to that of its image in `𝔤`. -/
-private theorem mfderiv_coe_fundamentalVectorField (z : h.orbitTypeLevelSubMulAction K d c) :
-    letI := D.chartedSpace
-    ∀ ξ : GroupLieAlgebra 𝓘(ℝ, F)
-      ↥(Subgroup.normalizer (K : Set G) ⊓ (Lie.coadjointRepresentation ℝ I G).stabilizer c),
-    mfderiv 𝓘(ℝ, EP) I' (Subtype.val : h.orbitTypeLevelSubMulAction K d c → M) z
-        (fundamentalVectorField 𝓘(ℝ, EP) ξ z) =
-      fundamentalVectorField I'
-        ((Subgroup.normalizer (K : Set G) ⊓
-          (Lie.coadjointRepresentation ℝ I G).stabilizer c).subtype.groupLieAlgebraMap
-          𝓘(ℝ, F) I ξ) (z : M) := by
-  let := D.chartedSpace
-  have := h.contMDiffSMul_orbitTypeLevelSubMulAction D hP
-  intro ξ
-  rw [MonoidHom.fundamentalVectorField_groupLieAlgebraMap (I := I) (I' := I') (M := M) _
-    (D.contMDiff_subtypeVal.mdifferentiableAt (by simp)) (fun k x ↦ Subgroup.smul_def k x) ξ]
-  exact mfderiv_fundamentalVectorField_of_map_smul (I := 𝓘(ℝ, F))
-    (hP.contMDiff.mdifferentiableAt (by simp))
-    ((ContMDiffSMul.contMDiff_smul_const (I := 𝓘(ℝ, F)) (I' := 𝓘(ℝ, EP)) (n := ∞)
-      z).mdifferentiableAt (by simp)) (fun g ↦ SubMulAction.val_smul g z) ξ
-
 /-- **The vertical directions of an orbit-type stratum.** At a point `z` of the orbit-type piece
 of the level `μ⁻¹(c)`, with `K` compact, a tangent vector is in the kernel of the differential of
 the projection onto the stratum exactly when the differential of the inclusion `i` of the piece
@@ -515,6 +490,17 @@ theorem ker_mfderiv_quotientMk_orbitTypeStratum (hKc : IsCompact (K : Set G))
   have hdi := hP.isImmersion.mfderiv_injective (by simp) z
   have hKc' := h.stabilizer_le_stabilizer_coadjointRepresentation (z : M)
   rw [hzK, hzc] at hKc'
+  -- The inclusion of `P` is `N_{G_c}(K)`-equivariant, so it carries the fundamental vector field
+  -- of `ξ ∈ Lie(N_{G_c}(K))` to that of its image in `𝔤`.
+  have hcomm := fun ξ ↦ mfderiv_fundamentalVectorField_of_map_smul_monoidHom (I := 𝓘(ℝ, F))
+    (IR := I) (Subgroup.normalizer (K : Set G) ⊓
+      (Lie.coadjointRepresentation ℝ I G).stabilizer c).subtype
+    (hP.contMDiff.mdifferentiableAt (by simp))
+    ((ContMDiffSMul.contMDiff_smul_const (I := 𝓘(ℝ, F)) (I' := 𝓘(ℝ, EP)) (n := ∞)
+      z).mdifferentiableAt (by simp))
+    ((ContMDiffSMul.contMDiff_smul_const (I := I) (I' := I') (n := ∞)
+      (z : M)).mdifferentiableAt (by simp))
+    (D.contMDiff_subtypeVal.mdifferentiableAt (by simp)) (fun g ↦ SubMulAction.val_smul g z) ξ
   -- The one-parameter subgroups of `N_{G_c}(K)` generate `𝔤_c · z ∩ (T_z M)^K`.
   have hiff {v : TangentSpace I' (z : M)} := mem_map_lieAnnihilator_inf_fixedTangentSubspace_iff
     (I := I) hKc (fun k ↦ mem_stabilizer_iff.1 (hzK.ge k.property)) hKc' (v := v)
@@ -535,10 +521,10 @@ theorem ker_mfderiv_quotientMk_orbitTypeStratum (hKc : IsCompact (K : Set G))
   constructor
   · rintro ⟨ξ, rfl⟩
     exact ⟨_, (D.mem_range_groupLieAlgebraMap_subtype_iff).1 ⟨ξ, rfl⟩,
-      (h.mfderiv_coe_fundamentalVectorField D hP z ξ).symm⟩
+      (hcomm ξ).symm⟩
   · rintro ⟨η, hη, hηw⟩
     obtain ⟨ξ, rfl⟩ := (D.mem_range_groupLieAlgebraMap_subtype_iff).2 hη
-    exact ⟨ξ, hdi ((h.mfderiv_coe_fundamentalVectorField D hP z ξ).trans hηw)⟩
+    exact ⟨ξ, hdi ((hcomm ξ).trans hηw)⟩
 
 /-- **The reduced symplectic form on an orbit-type stratum.** Let a Lie group `G` act smoothly and
 properly on a symplectic manifold `(M, σ)` by symplectomorphisms, with coadjoint-equivariant moment
