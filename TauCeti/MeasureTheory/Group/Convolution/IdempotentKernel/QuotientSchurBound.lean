@@ -13,6 +13,9 @@ import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Function.LpSpace.DomAct.Continuous
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Integral.Prod
+import TauCeti.MeasureTheory.Function.Holder
+import TauCeti.MeasureTheory.Function.L2Space
+import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Group.Convolution.IdempotentKernel.SchurBound
 
 /-!
@@ -69,12 +72,6 @@ private theorem memLp_two_of_bound {α E : Type*} [MeasurableSpace α] [NormedAd
   (memLp_two_iff_integrable_sq_norm hf.1).2 <| by
     simpa only [sq] using hf.norm.mul_bdd hf.1.norm
       (Eventually.of_forall fun y => by simpa only [norm_norm] using hD y)
-
-/-- The inner product in `L²(ν)` of representatives of `f` and `g`. -/
-private theorem inner_eq_integral {α E : Type*} [MeasurableSpace α] [NormedAddCommGroup E]
-    [InnerProductSpace ℂ E] {ν : Measure α} {f g : α → E} {u v : Lp E 2 ν} (hu : u =ᵐ[ν] f)
-    (hv : v =ᵐ[ν] g) : ⟪u, v⟫_ℂ = ∫ y, ⟪f y, g y⟫_ℂ ∂ν :=
-  integral_congr_ae (hu.comp₂ _ hv)
 
 variable {G H E : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [SecondCountableTopology G] [MeasurableSpace G] [BorelSpace G] {μ : Measure G}
@@ -142,8 +139,8 @@ private theorem integral_inner_integral_smul (hx : Integrable x μ) {h : G → E
   refine ⟨hP.integral_prod_left, ?_⟩
   have hI : Integrable (fun p : G × G => ⟪h p.1, x p.2⁻¹ • F (p.1 * b * p.2)⟫_ℂ)
       ((ρ.cutoffMeasure μ).prod μ) :=
-    (hP.norm.const_mul D).mono' (hh.comp_fst.inner hP.1) (Eventually.of_forall fun p =>
-      (norm_inner_le_norm _ _).trans (mul_le_mul_of_nonneg_right (hD _) (norm_nonneg _)))
+    (memLp_top_of_bound hh.comp_fst D (Eventually.of_forall fun p => hD p.1)
+      ).integrable_inner_of_holderConjugate (memLp_one_iff_integrable.2 hP)
   calc _ = ∫ y, ∫ a, ⟪h y, x a⁻¹ • F (y * b * a)⟫_ℂ ∂μ ∂ρ.cutoffMeasure μ := by
         refine integral_congr_ae (hP.prod_right_ae.mono fun y hy => ?_)
         exact (integral_inner hy (h y)).symm
@@ -250,21 +247,17 @@ private theorem exists_memLp_inner_eq (hψ : IsIdempotentKernel ψ μ) {C : ℝ}
     using (integral_inner_integral_smul hc hΨm hΨν hΨc hz.comp_inv aestronglyMeasurable_const
       h0 1).1) hD
   refine ⟨hΦ2, ?_⟩
-  have hint (b : G) : Integrable (fun a => x a⁻¹ • w (b * a)) μ :=
-    hx.comp_inv.smul_bdd √q ((hψ.continuous_of_inner_eq hw).comp
-      (continuous_const.mul continuous_id)).aestronglyMeasurable (Eventually.of_forall fun a => by
-        rw [← hψ.norm_sq_of_inner_eq hw (b * a), Real.sqrt_sq (norm_nonneg _)])
   have h2 := (integral_inner_integral_smul hc hΨm hΨν hΨc hz.comp_inv
     hΦ2.aestronglyMeasurable hD 1).2
   simp only [mul_one, inv_inv] at h2
-  rw [inner_eq_integral hΦ2.coeFn_toLp hΦ2.coeFn_toLp]
+  rw [L2.toLp_inner_of_ae_eq hΦ2 hΦ2.coeFn_toLp]
   refine h2.trans (Eq.trans (integral_congr_ae (Eventually.of_forall fun b => ?_))
     (integral_inner (hψ.integrable_smul_integral_smul hx hw hz) _))
   rw [inner_smul_right]
   refine congrArg _ ((integral_inner_integral_smul hc hF hFν hFc hx hΦ2.aestronglyMeasurable
     hD b).2.trans (Eq.trans (integral_congr_ae (Eventually.of_forall fun a => ?_))
-      (integral_inner (hint b) _)))
-  simp only [inner_smul_right, inner_eq_integral hΦ2.coeFn_toLp (hwF _), mul_assoc]
+      (integral_inner (hψ.integrable_smul hx hw b) _)))
+  simp only [inner_smul_right, L2.toLp_inner_of_ae_eq hΦ2 (hwF _), mul_assoc]
 
 /-- **Schur's bound in `L²(H \ G)`.** For `ν`, `ψ` and `F` as in
 `TauCeti.IsIdempotentKernel.integral_cutoffMeasure_inner_mul_right_eq`, `x` integrable with
@@ -280,12 +273,6 @@ theorem lintegral_cutoffMeasure_eNorm_sq_le (hψ : IsIdempotentKernel ψ μ) {C 
   -- Schur's bound applies to `V = ∫ b, z b • (w ⋆ x) b` for the translates `w a = F (· * a)` in
   -- `L²(ν)`, and the function `Φ` on the left satisfies `⟪Φ, Φ⟫ = ⟪Φ, V⟫`, so `‖Φ‖ ≤ ‖V‖`.
   set ν := ρ.cutoffMeasure μ
-  have hlin {f : G → E} (hf : MemLp f 2 ν) :
-      ∫⁻ y, ‖f y‖ₑ ^ 2 ∂ν = ENNReal.ofReal (∫ y, ‖f y‖ ^ 2 ∂ν) := by
-    rw [ofReal_integral_eq_lintegral_ofReal
-      ((memLp_two_iff_integrable_sq_norm hf.aestronglyMeasurable).1 hf)
-      (ae_of_all _ fun _ => by positivity)]
-    exact lintegral_congr fun y => by rw [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
   have hFr (b : G) : Integrable (fun y => F (y * b)) ν :=
     (integrable_norm_iff (hF.comp_measurable (measurable_mul_const b)).aestronglyMeasurable).1
       ((identDistrib_cutoffMeasure_mul_right b (F := fun y => ‖F y‖) hF.norm.measurable
@@ -293,7 +280,7 @@ theorem lintegral_cutoffMeasure_eNorm_sq_le (hψ : IsIdempotentKernel ψ μ) {C 
   have hw0 (a : G) : MemLp (fun y => F (y * a)) 2 ν := memLp_two_of_bound (hFr a) fun y => hFb _
   set w : G → Lp E 2 ν := fun a => (hw0 a).toLp _
   have hw (a b : G) : ⟪w a, w b⟫_ℂ = ψ (a⁻¹ * b) / ψ 1 * ((∫ y, ‖F y‖ ^ 2 ∂ν : ℝ) : ℂ) :=
-    (inner_eq_integral (hw0 a).coeFn_toLp (hw0 b).coeFn_toLp).trans
+    (L2.toLp_inner_of_ae_eq (hw0 a) (hw0 b).coeFn_toLp).trans
       (integral_cutoffMeasure_inner_mul_right_eq hc hF hFν hFc hψ hFb hFψ a b)
   obtain ⟨hΦ2, hΦV⟩ := exists_memLp_inner_eq hc hF hFν hFc hψ hFb hx hxψ hz
     (fun a => (hw0 a).coeFn_toLp) hw
@@ -304,19 +291,17 @@ theorem lintegral_cutoffMeasure_eNorm_sq_le (hψ : IsIdempotentKernel ψ μ) {C 
       rw [← inner_self_eq_norm_mul_norm (𝕜 := ℂ), hΦV]
       exact (RCLike.re_le_norm _).trans (norm_inner_le_norm _ _)
     nlinarith [norm_nonneg (hΦ2.toLp Φ), norm_nonneg V]
-  have hΦn : ∫ y, ‖Φ y‖ ^ 2 ∂ν = ‖hΦ2.toLp Φ‖ ^ 2 := by
-    refine Complex.ofReal_injective ?_
-    simpa [inner_self_eq_norm_sq_to_K, ← integral_complex_ofReal] using
-      (inner_eq_integral hΦ2.coeFn_toLp hΦ2.coeFn_toLp).symm
   have h1 := hψ.norm_integral_smul_sq hx hxψ hw 1
   simp only [one_mul] at h1
-  calc ∫⁻ y, ‖Φ y‖ₑ ^ 2 ∂ν = ENNReal.ofReal (‖hΦ2.toLp Φ‖ ^ 2) := by rw [hlin hΦ2, hΦn]
+  calc ∫⁻ y, ‖Φ y‖ₑ ^ 2 ∂ν = ENNReal.ofReal (‖hΦ2.toLp Φ‖ ^ 2) := by
+        rw [← hΦ2.ofReal_integral_norm_sq_eq_lintegral_enorm, hΦ2.norm_toLp_sq]
     _ ≤ ‖V‖ₑ ^ 2 := by
       rw [← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _)]
       gcongr
     _ ≤ _ := hψ.eNorm_integral_smul_sq_le hx hxψ hw z
     _ = _ := by
-      rw [h1, hlin (memLp_two_of_bound hFν hFb), ← ENNReal.ofReal_mul (by positivity),
+      rw [h1, ← (memLp_two_of_bound hFν hFb).ofReal_integral_norm_sq_eq_lintegral_enorm,
+        ← ENNReal.ofReal_mul (by positivity),
         ← ENNReal.ofReal_mul (by positivity)]
       congr 2
       ring
