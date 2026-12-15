@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.AnalyticFamily.Immersion
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.Group
+import TauCeti.Algebra.TrivSqZeroExt.Basic
 import TauCeti.Topology.Algebra.PointTopology.Scheme.AnalyticFamily.FiberProduct
 import TauCeti.Topology.Algebra.PointTopology.Scheme.Group.FirstOrder
 import TauCeti.Topology.Algebra.PointTopology.Scheme.TopologicalGroup
@@ -75,23 +76,12 @@ section Monoid
 variable {A : Over (Spec (.of k))} [MonObj A]
   {φ ψ : P → Points (R := 𝕜) A.hom} {x y : Points (R := 𝕜[ε]) A.hom}
 
-omit [MonObj A] in
-/-- Pairing two analytic families of `𝕜`-points of `A` gives an analytic family of `𝕜`-points of
-the fibre product `A ×_{Spec k} A`. -/
-private theorem IsAnalyticFamilyAt.pair (hφ : IsAnalyticFamilyAt φ w)
-    (hψ : IsAnalyticFamilyAt ψ w) :
-    IsAnalyticFamilyAt (fun z ↦
-      (pointsProdEquivOfIsPullback (IsPullback.of_hasPullback A.hom A.hom)
-        (Over.tensorObj_hom A A).symm).symm (φ z, ψ z)) w :=
-  (isAnalyticFamilyAt_iff_of_isPullback (IsPullback.of_hasPullback A.hom A.hom)
-    (Over.tensorObj_hom A A).symm
-    (pullback.condition.symm.trans (Over.tensorObj_hom A A).symm)).2
-    (by simpa using ⟨hφ, hψ⟩)
-
 /-- **Pointwise multiplication preserves analyticity** of families of points of a monoid scheme. -/
 theorem IsAnalyticFamilyAt.mul (hφ : IsAnalyticFamilyAt φ w) (hψ : IsAnalyticFamilyAt ψ w) :
     IsAnalyticFamilyAt (fun z ↦ φ z * ψ z) w := by
-  simpa only [mul_eq_map_mul] using (hφ.pair hψ).map μ[A].left (Over.w μ[A])
+  simpa only [mul_eq_map_mul] using
+    (hφ.pair (IsPullback.of_hasPullback A.hom A.hom) (Over.tensorObj_hom A A).symm hψ).map
+      μ[A].left (Over.w μ[A])
 
 /-- **Pointwise natural powers preserve analyticity** of families of points of a monoid scheme. -/
 theorem IsAnalyticFamilyAt.pow (hφ : IsAnalyticFamilyAt φ w) (n : ℕ) :
@@ -105,21 +95,9 @@ the jet of `φ * ψ` is `x * y`. -/
 theorem IsJet.mul (hφ : IsAnalyticFamilyAt φ w) (hψ : IsAnalyticFamilyAt ψ w)
     (hx : IsJet φ w v x) (hy : IsJet ψ w v y) :
     IsJet (fun z ↦ φ z * ψ z) w v (x * y) := by
-  obtain ⟨q, hq⟩ := (hφ.pair hψ).exists_isJet v
-  have hq₁ : SchemePointTopology.map (pullback.fst A.hom A.hom)
-      (Over.tensorObj_hom A A).symm q = x :=
-    IsJet.unique (by simpa using hq.map (pullback.fst A.hom A.hom) (Over.tensorObj_hom A A).symm) hx
-  have hq₂ : SchemePointTopology.map (pullback.snd A.hom A.hom)
-      (pullback.condition.symm.trans (Over.tensorObj_hom A A).symm) q = y :=
-    IsJet.unique (by
-      simpa using hq.map (pullback.snd A.hom A.hom)
-        (pullback.condition.symm.trans (Over.tensorObj_hom A A).symm)) hy
-  have hq_eq : (pointsProdEquivOfIsPullback (IsPullback.of_hasPullback A.hom A.hom)
-      (Over.tensorObj_hom A A).symm).symm (x, y) = q :=
-    (pointsProdEquivOfIsPullback (IsPullback.of_hasPullback A.hom A.hom)
-      (Over.tensorObj_hom A A).symm).symm_apply_eq.mpr (by
-        rw [pointsProdEquivOfIsPullback_apply, hq₁, hq₂])
-  simpa only [mul_eq_map_mul, hq_eq] using hq.map μ[A].left (Over.w μ[A])
+  simpa only [mul_eq_map_mul] using
+    (hx.pair (IsPullback.of_hasPullback A.hom A.hom) (Over.tensorObj_hom A A).symm hφ hψ hy).map
+      μ[A].left (Over.w μ[A])
 
 /-- **Power rule for jets**: for a family `φ` analytic at `w` with jet `x`, the jet of `z ↦ φ z ^ n`
 is `x ^ n`. -/
@@ -255,8 +233,7 @@ theorem IsAnalyticFamilyAt.isFirstOrderConstAt_of_zpow (hφ : IsAnalyticFamilyAt
     have h := (hx.zpow hφ n).unique (isFirstOrderConstAt_iff_isJet.1 hc)
     simpa only [x₀, mapAlgHom_zpow] using h
   have hred : mapAlgHom (fstHom k 𝕜 𝕜) (x * x₀⁻¹) = 1 := by
-    rw [mapAlgHom_mul, mapAlgHom_inv, hx.mapAlgHom_fstHom, mapAlgHom_fstHom_mapAlgHom_inlAlgHom,
-      mul_inv_cancel]
+    simp [x₀, hx.mapAlgHom_fstHom]
   have hdiff : (x * x₀⁻¹) ^ n = 1 := by
     rw [mul_zpow, inv_zpow, hpow, mul_inv_cancel]
   have h1 : x * x₀⁻¹ = 1 :=
