@@ -37,24 +37,22 @@ open CategoryTheory CategoryTheory.Bicategory Quiver StrictDoubleCategory
 
 variable {B : Type u} [CategoryTheory.Bicategory.{w, v} B]
 
-/-- Whiskered comparisons that are identities up to their boundary equalities disappear
-around a horizontal-pasting cell. -/
-private theorem whiskerRight_comp_comp_whiskerLeft_heq {a b c d : B} {g : b ⟶ d} {f : a ⟶ c}
-    {X X' : a ⟶ b} {Z Z' : c ⟶ d} (hX : X = X') (hZ : Z = Z') (φ₁ : X ⟶ X') (φ₂ : Z ⟶ Z')
-    (γ : X' ≫ g ⟶ f ≫ Z) (h₁ : φ₁ ≍ 𝟙 X') (h₂ : φ₂ ≍ 𝟙 Z) : φ₁ ▷ g ≫ γ ≫ f ◁ φ₂ ≍ γ := by
-  subst hX hZ
-  obtain rfl := eq_of_heq h₁
-  obtain rfl := eq_of_heq h₂
+/-- Whiskered identity comparisons disappear around a horizontal-pasting cell. Stated with
+explicit `φ₁`, `φ₂` so that `exact` can match the boundaries up to unfolding, which `simp`
+cannot. -/
+private theorem whiskerRight_comp_comp_whiskerLeft_eq {a b c d : B} {g : b ⟶ d} {f : a ⟶ c}
+    {X : a ⟶ b} {Z : c ⟶ d} {φ₁ : X ⟶ X} {φ₂ : Z ⟶ Z} (γ : X ≫ g ⟶ f ≫ Z)
+    (h₁ : φ₁ = 𝟙 X) (h₂ : φ₂ = 𝟙 Z) : φ₁ ▷ g ≫ γ ≫ f ◁ φ₂ = γ := by
+  subst h₁ h₂
   simp
 
-/-- Whiskered comparisons that are identities up to their boundary equalities disappear
-around a vertical-pasting cell. -/
-private theorem whiskerLeft_comp_comp_whiskerRight_heq {a b c d : B} {f : a ⟶ b} {g : c ⟶ d}
-    {X X' : b ⟶ d} {Y Y' : a ⟶ c} (hX : X = X') (hY : Y = Y') (φ₁ : X ⟶ X') (φ₂ : Y ⟶ Y')
-    (γ : f ≫ X' ⟶ Y ≫ g) (h₁ : φ₁ ≍ 𝟙 X') (h₂ : φ₂ ≍ 𝟙 Y') : f ◁ φ₁ ≫ γ ≫ φ₂ ▷ g ≍ γ := by
-  subst hX hY
-  obtain rfl := eq_of_heq h₁
-  obtain rfl := eq_of_heq h₂
+/-- Whiskered identity comparisons disappear around a vertical-pasting cell. Stated with
+explicit `φ₁`, `φ₂` so that `exact` can match the boundaries up to unfolding, which `simp`
+cannot. -/
+private theorem whiskerLeft_comp_comp_whiskerRight_eq {a b c d : B} {f : a ⟶ b} {g : c ⟶ d}
+    {X : b ⟶ d} {Y : a ⟶ c} {φ₁ : X ⟶ X} {φ₂ : Y ⟶ Y} (γ : f ≫ X ⟶ Y ≫ g)
+    (h₁ : φ₁ = 𝟙 X) (h₂ : φ₂ = 𝟙 Y) : f ◁ φ₁ ≫ γ ≫ φ₂ ▷ g = γ := by
+  subst h₁ h₂
   simp
 
 private theorem cellEquiv_changeTop_heq_of_inv_heq {a b c d : B} {p p' : Path a b}
@@ -117,6 +115,8 @@ private theorem cellEquiv_changeRight_heq_of_hom_eq {a b c d : B} {p : Path a b}
   exact eqToHom_comp_heq _ _
 
 -- Fix coercion codomains explicitly: inferred path-evaluation types are not simp normal forms.
+-- The `rfl` boundary arguments passed to the `cellEquiv_change*_heq` helpers below are
+-- `Path.eval_nil`, `Path.eval_toPath` and `Path.evalAdjunction_toPath` (all `rfl` lemmas).
 
 /-- The represented horizontal identity evaluates to the usual left-adjoint identity square. -/
 @[simp]
@@ -176,9 +176,8 @@ theorem cellEquiv_representation_hComp {a b c d e f : B} {p : a ⟶ b} {q : b �
     (heq_of_eq (horizontalRepresentation_mulIso_inv p q)) _).trans ?_
   have hc := cellEquiv_hComp α β
   rw [Path.evalComp_toPath_toPath, Path.evalComp_toPath_toPath] at hc
-  refine (heq_of_eq hc).trans
-    (whiskerRight_comp_comp_whiskerLeft_heq rfl rfl _ _ _ (heq_of_eq (Iso.refl_hom _))
-      (heq_of_eq (Iso.refl_inv _)))
+  exact (heq_of_eq hc).trans (heq_of_eq
+    (whiskerRight_comp_comp_whiskerLeft_eq _ (Iso.refl_hom _) (Iso.refl_inv _)))
 
 /-- Represented vertical pasting evaluates to the usual pasting with the full specified
 composite adjunctions on its vertical boundaries. -/
@@ -207,9 +206,8 @@ theorem cellEquiv_representation_vComp {a b c d e f : B} {p : a ⟶ b} {q : c �
   rw [Path.evalAdjunctionComp_toPath_toPath, Path.evalAdjunctionComp_toPath_toPath] at hc
   -- The left boundary `(l.toPath.comp n.toPath).evalAdjunction.l` is `l.l ≫ n.l` by
   -- `Path.evalAdjunction_toPath_comp_toPath` (`rfl`), so the final `rfl` closes it.
-  refine (heq_of_eq hc).trans
-    (whiskerLeft_comp_comp_whiskerRight_heq rfl rfl _ _ _ (heq_of_eq (by simp [Adj.lIso]))
-      (heq_of_eq (by simp [Adj.lIso]; rfl)))
+  exact (heq_of_eq hc).trans (heq_of_eq
+    (whiskerLeft_comp_comp_whiskerRight_eq _ (by simp [Adj.lIso]) (by simp [Adj.lIso]; rfl)))
 
 end TauCeti.Bicategory.leftAdjointDoubleCategory
 
@@ -275,6 +273,8 @@ theorem representation_vId {a b : B} (p : a ⟶ b) :
   have hid : mateEquiv (Adjunction.id a) (Adjunction.id b) ((ρ_ p).hom ≫ (λ_ p).inv) =
       (λ_ p).hom ≫ (ρ_ p).inv := by
     simpa only [Category.id_comp] using mateEquiv_adjunction_id (𝟙 p)
+  -- `mateEquiv` above is on `(Adj.Hom.mk (Adjunction.id a)).adj`, which is `Adjunction.id a`
+  -- by the structure eta rule, so `hid` applies as stated.
   exact heq_of_eq hid
 
 /-- Taking mates preserves represented horizontal pasting of singleton squares. -/
@@ -352,6 +352,8 @@ theorem representation_vComp {a b c d e f : B} {p : a ⟶ b} {q : c ⟶ d}
   refine (mates_map_singleton_eq _
     (leftAdjointDoubleCategory.cellEquiv_representation_vComp α' β')).trans ?_
   rw [hmα, hmβ]
+  -- The mate equivalence is indexed by the singleton evaluations of the chosen vertical
+  -- generators, which are the full composites (`Path.evalAdjunction_toPath`, `rfl`).
   exact mateEquiv_hcomp l.adj m.adj n.adj t.adj _ _
 
 end TauCeti.Bicategory.rightAdjointDoubleCategory

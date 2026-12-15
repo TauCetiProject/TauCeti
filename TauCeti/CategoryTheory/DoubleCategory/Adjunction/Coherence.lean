@@ -61,8 +61,10 @@ theorem horizontalEvaluation_repIso_triple {a b c d : B} (f : a ⟶ b) (g : b �
         ((horizontalRepresentation B).repIso ((f.toPath.cons g).cons h)) =
       Iso.refl ((f ≫ g) ≫ h) := by
   apply Iso.ext
-  exact (Functor.mapIso_hom _ _).trans
-    ((horizontalRepresentation_repIso_hom ((f.toPath.cons g).cons h)).trans (eqToHom_refl _ rfl))
+  -- The evaluated codomain is `(f ≫ g) ≫ h` by `horizontalEvaluation_obj`,
+  -- `Path.eval_cons_cons` and `horizontalRepresentation_mul` (all `rfl`).
+  exact eq_of_heq ((heq_of_eq (Functor.mapIso_hom _ _)).trans
+    ((heq_of_eq (horizontalRepresentation_repIso_hom _)).trans (eqToHom_heq_id_cod _ _ _)))
 
 /-- Evaluating the right-associated reduction of a length-three horizontal path gives
 the ambient associator. -/
@@ -172,6 +174,8 @@ theorem rebracketHorizontalIso_symm {a b : FreeBicategory B} {f f' : a ⟶ b}
   apply (horizontalEvaluation B
     ((Prefunctor.id B).obj a) ((Prefunctor.id B).obj b)).mapIso_injective
   refine (horizontalEvaluation_rebracketHorizontalIso hf.symm).trans ?_
+  -- The evaluated hom-category is `(Prefunctor.id B).obj a ⟶ (Prefunctor.id B).obj b`
+  -- (`Prefunctor.id_obj`, `rfl`), where `Prefunctor.rebracketIso_symm` is stated.
   refine (Prefunctor.rebracketIso_symm (Prefunctor.id B) hf).trans ?_
   exact (congrArg Iso.symm (horizontalEvaluation_rebracketHorizontalIso hf).symm).trans
     (Functor.mapIso_symm _ _).symm
@@ -188,6 +192,8 @@ theorem rebracketHorizontalIso_trans {a b : FreeBicategory B} {f f' f'' : a ⟶ 
   refine (Functor.mapIso_trans _ _ _).trans ?_
   refine (congrArg₂ Iso.trans (horizontalEvaluation_rebracketHorizontalIso hf)
     (horizontalEvaluation_rebracketHorizontalIso hf')).trans ?_
+  -- The evaluated hom-category is `(Prefunctor.id B).obj a ⟶ (Prefunctor.id B).obj b`
+  -- (`Prefunctor.id_obj`, `rfl`), where `Prefunctor.rebracketIso_trans` is stated.
   exact (Prefunctor.rebracketIso_trans (Prefunctor.id B) hf hf').trans
     (horizontalEvaluation_rebracketHorizontalIso (hf.trans hf')).symm
 
@@ -242,6 +248,8 @@ theorem rebracketHorizontalIso_comp {a b c : FreeBicategory B}
   have he' := congrArg Iso.hom (horizontalEvaluation_rebracketHorizontalIso hg)
   simp only [Functor.mapIso_hom] at he he'
   rw [he, he'] at hm
+  -- `hm` is stated over `B`; its endpoints are the `(Prefunctor.id B).obj` images of the
+  -- `FreeBicategory B` objects (`Prefunctor.id_obj`, `rfl`).
   exact hm.symm
 
 /-- Every formal coherence isomorphism gives the singleton image of its evaluated comparison.
@@ -256,6 +264,7 @@ theorem rebracketHorizontalIso_eq_map₂Iso {a b : FreeBicategory B} {f g : a �
   apply (horizontalEvaluation B ((Prefunctor.id B).obj a) ((Prefunctor.id B).obj b)).map_injective
   rw [← Functor.mapIso_hom, horizontalEvaluation_rebracketHorizontalIso,
     Prefunctor.rebracketIso_eq_map₂Iso (Prefunctor.id B) e]
+  -- Singleton insertion and `map₂Iso` compute to `generatorEvaluation.map₂`.
   exact (generatorEvaluation_generatorInclusion_map₂ B
     (((FreeBicategory.lift (Prefunctor.id B)).map₂Iso e).hom)).symm
 
@@ -411,6 +420,7 @@ theorem horizontalAssociator_hom_eq {a b c d : B} (f : a ⟶ b) (g : b ⟶ c) (h
     refine (mates_map _).trans ?_
     exact congrArg (mateEquiv (Bicategory.Adjunction.id a) (Bicategory.Adjunction.id d))
       (leftAdjointDoubleCategory.cellEquiv_horizontalAssociator_hom f g h)
+  -- The singleton square carrier is the ambient 2-cell type on both sides of the mate formula.
   exact hm.trans (mateEquiv_adjunction_id (α_ f g h).hom)
 
 /-- Changing a length-three top path via `rightReductionIso` commutes with taking mates. -/
@@ -549,6 +559,7 @@ theorem horizontalEvaluation_rebracketHorizontalIso
     (hf : FreeBicategory.normalizeAux Path.nil f = FreeBicategory.normalizeAux Path.nil f') :
     (horizontalEvaluation B ((Prefunctor.id B).obj a) ((Prefunctor.id B).obj b)).mapIso
       (rebracketHorizontalIso hf) = Prefunctor.rebracketIso (Prefunctor.id B) hf := by
+  rw [← mates_horizontalGlobularFunctor_mapIso_rebracketHorizontalIso]
   apply Iso.ext
   exact (Functor.mapIso_hom _ _).trans
     ((horizontalEvaluation_mates_map _).trans
@@ -625,6 +636,7 @@ theorem rebracketHorizontalIso_eq_map₂Iso {a b : FreeBicategory B} {f g : a �
   apply (horizontalEvaluation B ((Prefunctor.id B).obj a) ((Prefunctor.id B).obj b)).map_injective
   rw [← Functor.mapIso_hom, horizontalEvaluation_rebracketHorizontalIso,
     Prefunctor.rebracketIso_eq_map₂Iso (Prefunctor.id B) e]
+  -- Singleton insertion and `map₂Iso` compute to `generatorEvaluation.map₂`.
   exact (generatorEvaluation_generatorInclusion_map₂ B
     (((FreeBicategory.lift (Prefunctor.id B)).map₂Iso e).hom)).symm
 
@@ -789,12 +801,6 @@ theorem cellEquiv_mates_inv_map_changeBottom_changeTop_rebracketHorizontalIso
 
 end rightAdjointDoubleCategory
 
-/-- `Quiver.Hom.unop` respects heterogeneous equality of morphisms between equal objects. -/
-private theorem unop_heq_unop {C : Type*} [Category C] {X₁ Y₁ X₂ Y₂ : Cᵒᵖ} (hX : X₁ = X₂)
-    (hY : Y₁ = Y₂) {φ : X₁ ⟶ Y₁} {ψ : X₂ ⟶ Y₂} (h : φ ≍ ψ) : φ.unop ≍ ψ.unop := by
-  subst hX hY
-  rw [eq_of_heq h]
-
 /-! ### Length-three vertical reductions, adjunction associator, and mates -/
 
 namespace leftAdjointDoubleCategory
@@ -813,6 +819,8 @@ theorem verticalEvaluation_repIso_triple {a b c d : B}
               (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ F₁) F₂) F₃)) =
       Iso.refl (Opposite.op ((F₁ ≫ F₂) ≫ F₃ : (⟨a⟩ : Adj B) ⟶ ⟨d⟩)) := by
   apply Iso.ext
+  -- The evaluated codomain is `op ((F₁ ≫ F₂) ≫ F₃)` by `verticalEvaluation_obj`,
+  -- `Path.evalAdjunction_cons_cons` and `verticalRepresentation_mul` (all `rfl`).
   exact eq_of_heq ((heq_of_eq (Functor.mapIso_hom _ _)).trans
     ((heq_of_eq (verticalRepresentation_repIso_hom _)).trans (eqToHom_heq_id_cod _ _ _)))
 
@@ -846,7 +854,7 @@ theorem verticalEvaluation_rightReductionIso {a b c d : B}
       (Co.unop_associator_hom _ _ _)
   apply Iso.ext
   apply Quiver.Hom.unop_inj
-  exact eq_of_heq ((unop_heq_unop rfl rfl he).trans (heq_of_eq hassoc))
+  exact (congrArg Quiver.Hom.unop (eq_of_heq he)).trans hassoc
 
 /-- The reversed left component of the vertical associator cell of `L(B)` on three
 specified adjunctions is the inverse ambient associator on their left adjoints. -/
@@ -977,6 +985,7 @@ theorem mates_map_changeLeft_verticalRightReductionIso {a b c k e g : B}
     exact (congrArg (fun i ↦ i.inv.unop.τr)
       (leftAdjointDoubleCategory.verticalEvaluation_rightReductionIso F₁ F₂ F₃)).trans
         (Adj.associator_hom_τr F₁ F₂ F₃)
+  -- The chosen vertical representative is the full composite adjunction.
   exact (mates_map_changeLeft _ _).trans (congrArg (fun σ ↦ σ ▷ p.eval ≫ _) hinv)
 
 /-- Changing a length-three right adjunction path via `verticalRepresentation.rightReductionIso`
@@ -1002,6 +1011,7 @@ theorem mates_map_changeRight_verticalRightReductionIso {a b c k e g : B}
     exact (congrArg (fun i ↦ i.hom.unop.τr)
       (leftAdjointDoubleCategory.verticalEvaluation_rightReductionIso F₁ F₂ F₃)).trans
         (Adj.associator_inv_τr F₁ F₂ F₃)
+  -- The chosen vertical representative is the full composite adjunction.
   exact (mates_map_changeRight _ _).trans (congrArg (fun σ ↦ _ ≫ q.eval ◁ σ) hhom)
 
 end rightAdjointDoubleCategory
