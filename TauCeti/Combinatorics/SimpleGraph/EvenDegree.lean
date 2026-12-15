@@ -16,17 +16,21 @@ Every degree of a finite simple graph is even exactly when its edge set is the d
 the edge sets of cycles (Veblen's theorem). The two directions rest on one step: deleting the
 edges of a closed trail keeps the parity of every degree, because the edges of a closed trail form
 a graph with even degrees. A finite graph with an edge and even degrees is not a forest, as a
-finite forest with an edge has a vertex of degree one, so it contains a cycle.
+finite forest with an edge has a vertex of degree one, so it contains a cycle. For a trail that
+is not closed, the parity changes exactly at its two ends; this is what the proof of Euler's
+theorem on Eulerian trails uses.
 
 ## Main statements
 
-* `SimpleGraph.Walk.IsTrail.even_degree_fromEdgeSet`: every degree of the graph formed by the
-  edges of a closed trail is even.
-* `SimpleGraph.Walk.IsTrail.even_degree_deleteEdges_iff`: deleting the edges of a closed trail
-  keeps the parity of every degree.
+* `SimpleGraph.Walk.IsTrail.even_degree_fromEdgeSet_iff`: in the graph formed by the edges of a
+  trail, the vertices of odd degree are the two ends of the trail, if it is not closed.
+* `SimpleGraph.Walk.IsTrail.even_degree_deleteEdges_iff`: deleting the edges of a trail changes
+  the parity of the degree exactly at its two ends, if it is not closed.
 * `SimpleGraph.forall_even_degree_iff_exists_cycle_partition`: **Veblen's theorem**. Every degree
   of a finite simple graph is even if and only if there is a set of pairwise disjoint sets of
   edges, each the edge set of a cycle, whose union is the edge set.
+* `SimpleGraph.exists_isCycle_mem_edges_of_forall_even_degree`: if every degree of a finite simple
+  graph is even, every edge lies on a cycle.
 
 ## References
 
@@ -40,28 +44,31 @@ namespace SimpleGraph
 
 variable {V : Type*} {G : SimpleGraph V}
 
-/-- Every degree of the graph formed by the edges of a closed trail is even. -/
-theorem Walk.IsTrail.even_degree_fromEdgeSet {u : V} {c : G.Walk u u} (hc : c.IsTrail) (v : V)
-    [Fintype ((fromEdgeSet c.edgeSet).neighborSet v)] :
-    Even ((fromEdgeSet c.edgeSet).degree v) := by
+/-- In the graph formed by the edges of a trail from `u` to `v`, a vertex has even degree exactly
+when it is not an end of the trail, or the trail is closed. -/
+theorem Walk.IsTrail.even_degree_fromEdgeSet_iff {u v : V} {p : G.Walk u v} (hp : p.IsTrail)
+    (w : V) [Fintype ((fromEdgeSet p.edgeSet).neighborSet w)] :
+    Even ((fromEdgeSet p.edgeSet).degree w) ↔ (u ≠ v → w ≠ u ∧ w ≠ v) := by
   classical
-  -- `c` is an Eulerian trail of the graph formed by its own edges.
-  have hE : ∀ e ∈ c.edges, e ∈ (fromEdgeSet c.edgeSet).edgeSet := fun e he ↦ by
-    rwa [edgeSet_fromEdgeSet_of_subset c.edgeSet_subset_edgeSet]
-  have hEul : (c.transfer _ hE).IsEulerian := (hc.transfer hE).isEulerian_iff.mpr <| by
-    rw [Walk.edgeSet_transfer, edgeSet_fromEdgeSet_of_subset c.edgeSet_subset_edgeSet]
-  exact hEul.even_degree_iff.mpr fun h ↦ (h rfl).elim
+  -- `p` is an Eulerian trail of the graph formed by its own edges.
+  have hE : ∀ e ∈ p.edges, e ∈ (fromEdgeSet p.edgeSet).edgeSet := fun e he ↦ by
+    rwa [edgeSet_fromEdgeSet_of_subset p.edgeSet_subset_edgeSet]
+  have hEul : (p.transfer _ hE).IsEulerian := (hp.transfer hE).isEulerian_iff.mpr <| by
+    rw [Walk.edgeSet_transfer, edgeSet_fromEdgeSet_of_subset p.edgeSet_subset_edgeSet]
+  exact hEul.even_degree_iff
 
-/-- Deleting the edges of a closed trail keeps the parity of every degree. -/
-theorem Walk.IsTrail.even_degree_deleteEdges_iff {u : V} {c : G.Walk u u} (hc : c.IsTrail)
-    (v : V) [Fintype (G.neighborSet v)] [Fintype ((G.deleteEdges c.edgeSet).neighborSet v)] :
-    Even ((G.deleteEdges c.edgeSet).degree v) ↔ Even (G.degree v) := by
-  -- The neighbour set of `v` in the graph of the edges of `c` lies in the finite one of `G`.
-  have : Fintype ((fromEdgeSet c.edgeSet).neighborSet v) :=
-    ((G.neighborSet v).toFinite.subset (neighborSet_mono
-      ((fromEdgeSet_le (G := G)).mpr fun e he ↦ c.edgeSet_subset_edgeSet he.1) v)).fintype
-  rw [← degree_deleteEdges_add_degree_fromEdgeSet c.edgeSet_subset_edgeSet, Nat.even_add]
-  exact (iff_true_right (hc.even_degree_fromEdgeSet v)).symm
+/-- Deleting the edges of a trail from `u` to `v` changes the parity of the degree exactly at the
+ends of the trail, when they differ. -/
+theorem Walk.IsTrail.even_degree_deleteEdges_iff {u v : V} {p : G.Walk u v} (hp : p.IsTrail)
+    (w : V) [Fintype (G.neighborSet w)] [Fintype ((G.deleteEdges p.edgeSet).neighborSet w)] :
+    Even ((G.deleteEdges p.edgeSet).degree w) ↔ (Even (G.degree w) ↔ (u ≠ v → w ≠ u ∧ w ≠ v)) := by
+  -- The neighbour set of `w` in the graph of the edges of `p` lies in the finite one of `G`.
+  have : Fintype ((fromEdgeSet p.edgeSet).neighborSet w) :=
+    ((G.neighborSet w).toFinite.subset (neighborSet_mono
+      ((fromEdgeSet_le (G := G)).mpr fun e he ↦ p.edgeSet_subset_edgeSet he.1) w)).fintype
+  rw [← degree_deleteEdges_add_degree_fromEdgeSet p.edgeSet_subset_edgeSet, Nat.even_add,
+    hp.even_degree_fromEdgeSet_iff]
+  tauto
 
 /-- A cycle partition of `G.deleteEdges c.edgeSet` together with the edge set of the cycle `c`
 is a cycle partition of `G`. -/
@@ -130,7 +137,7 @@ theorem forall_even_degree_iff_exists_cycle_partition [Fintype V] (G : SimpleGra
       exact Set.ncard_lt_ncard (c.edgeSet_subset_edgeSet.sdiff_ssubset_of_nonempty
         (Set.ne_empty_iff_nonempty.mp (Walk.edgeSet_eq_empty.not.mpr hc.not_nil)))
     rw [← ih _ hlt _ rfl]
-    exact forall_congr' fun v ↦ (hc.isTrail.even_degree_deleteEdges_iff v).symm
+    exact forall_congr' fun v ↦ by simp [hc.isTrail.even_degree_deleteEdges_iff v]
   constructor
   · intro h
     obtain ⟨u, c, hc⟩ := exists_isCycle_of_forall_degree_ne_one
@@ -142,5 +149,17 @@ theorem forall_even_degree_iff_exists_cycle_partition [Fintype V] (G : SimpleGra
     obtain ⟨D, hD, heD⟩ := Set.mem_sUnion.mp (by rw [hU]; exact he)
     obtain ⟨u, c, hc, rfl⟩ := hC D hD
     exact (hstep hc).mpr (exists_cycle_partition_deleteEdges hC hdisj hU hD)
+
+/-- If every degree of a finite simple graph is even, every edge lies on a cycle, which can be
+taken to start at either end of the edge. -/
+theorem exists_isCycle_mem_edges_of_forall_even_degree [Fintype V] [DecidableRel G.Adj]
+    (h : ∀ v, Even (G.degree v)) {x y : V} (hxy : G.Adj x y) :
+    ∃ c : G.Walk x x, c.IsCycle ∧ s(x, y) ∈ c.edges := by
+  classical
+  obtain ⟨C, hC, -, hU⟩ := (G.forall_even_degree_iff_exists_cycle_partition).mp h
+  obtain ⟨D, hD, hxyD⟩ := Set.mem_sUnion.mp (hU ▸ hxy : s(x, y) ∈ ⋃₀ C)
+  obtain ⟨u, c, hc, rfl⟩ := hC D hD
+  have hx : x ∈ c.support := c.fst_mem_support_of_mem_edges hxyD
+  exact ⟨c.rotate x hx, hc.rotate hx, (c.rotate_edges x hx).mem_iff.mpr hxyD⟩
 
 end SimpleGraph
