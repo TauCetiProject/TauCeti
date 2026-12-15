@@ -5,12 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.InnerProductSpace.Defs
 public import Mathlib.Analysis.Normed.Group.Basic
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Data.EReal.Operations
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.Analysis.MeanInequalitiesPow
 import TauCeti.Analysis.MeanInequalities.Pow
+import TauCeti.Analysis.PositiveDefinite.Kernel.NormRpow.Integral
 
 /-!
 # The interaction kernel of Coulomb and Riesz gases
@@ -19,6 +22,13 @@ The interaction kernel of a Riesz gas with exponent `s` is `g(x) = ‖x‖ ^ (-s
 and `g(x) = -log ‖x‖` for `s = 0`. It takes values in `EReal`, with `g(0) = ⊤` for `0 ≤ s`. The
 Coulomb case is `s = d - 2` in dimension `d`. For `s < 0` the kernel is real-valued and bounded
 above, and for `s = 0` it is the logarithmic kernel.
+
+For `-2 < s < 0` the kernel is conditionally strictly positive definite: against the difference
+`μ - ν` of two finite measures of equal mass with moments of order `-s`, its double integral is
+nonnegative, and it vanishes only when `μ = ν`. This is the strict convexity of the energy behind
+the uniqueness of equilibrium measures. Since `g(x) = ‖x‖ ^ (-s) / s` with `s < 0`, it is the
+conditional strict negative definiteness of `‖x - y‖ ^ α`, `0 < α < 2`, from
+`TauCeti.Analysis.PositiveDefinite.Kernel.NormRpow.Integral`.
 
 ## Main definitions
 
@@ -31,11 +41,16 @@ above, and for `s = 0` it is the logarithmic kernel.
 * `TauCeti.kappa_mul_gasKernel_add_le_gasKernel_sub`: for `s < 0`,
   `κ_s (g(x) + g(y)) ≤ g(x - y)`.
 * `TauCeti.min_gasKernel_sub_log_two_le`: for `s = 0`, `min (g(x)) (g(y)) - log 2 ≤ g(x - y)`.
+* `TauCeti.integral_gasKernel_sub_nonneg`, `TauCeti.integral_gasKernel_sub_eq_zero_iff`: for
+  `-2 < s < 0`, `∫∫ g(x - y) d(μ - ν)(x) d(μ - ν)(y) ≥ 0`, with equality only for
+  `μ = ν`.
 
 ## References
 
 * S. Serfaty, *Lectures on Coulomb and Riesz gases*, 2024, arXiv:2407.21194. The two lower
-  bounds are [Remark 2.3, (2.1.1)], p. 31.
+  bounds are [Remark 2.3, (2.1.1)], p. 31, and the positive definiteness is [Lemma 2.1], p. 30.
+* S. V. Borodachov, D. P. Hardin and E. B. Saff, *Discrete Energy on Rectifiable Sets*, Springer,
+  2019, Theorem 4.4.8, p. 158.
 -/
 
 public section
@@ -151,5 +166,51 @@ theorem min_gasKernel_sub_log_two_le (x y : E) :
   · exact (EReal.sub_le_sub (min_le_left _ _) le_rfl).trans (key x le_rfl h)
 
 end Normed
+
+section PositiveDefinite
+
+open MeasureTheory
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] {s : ℝ}
+
+/-- For `s < 0` and finite measures with moments of order `-s`, the double integral of
+`‖x - y‖ ^ (-s) / s` is the product integral of `‖x - y‖ ^ (-s)` divided by `s`. -/
+private theorem integral_integral_norm_sub_rpow_div (hs0 : s < 0) {μ ν : Measure E}
+    [IsFiniteMeasure μ] [IsFiniteMeasure ν] (hμ : Integrable (fun x ↦ ‖x‖ ^ (-s)) μ)
+    (hν : Integrable (fun x ↦ ‖x‖ ^ (-s)) ν) :
+    ∫ x, ∫ y, ‖x - y‖ ^ (-s) / s ∂ν ∂μ = (∫ z, ‖z.1 - z.2‖ ^ (-s) ∂μ.prod ν) / s := by
+  rw [integral_prod _ (integrable_norm_sub_rpow_prod (by linarith) hμ hν)]
+  simp only [integral_div]
+
+/-- **Conditional positive definiteness of the gas kernel for `-2 < s < 0`.** For finite
+measures `μ` and `ν` of equal mass with moments of order `-s`, the double integral of the kernel
+`g(x - y) = ‖x - y‖ ^ (-s) / s` against `(μ - ν) ⊗ (μ - ν)` is nonnegative. -/
+theorem integral_gasKernel_sub_nonneg (hs : -2 < s) (hs0 : s < 0) {μ ν : Measure E}
+    [IsFiniteMeasure μ] (hmass : μ Set.univ = ν Set.univ)
+    (hμ : Integrable (fun x ↦ ‖x‖ ^ (-s)) μ) (hν : Integrable (fun x ↦ ‖x‖ ^ (-s)) ν) :
+    0 ≤ (∫ x, ∫ y, ‖x - y‖ ^ (-s) / s ∂μ ∂μ) + (∫ x, ∫ y, ‖x - y‖ ^ (-s) / s ∂ν ∂ν) -
+      2 * ∫ x, ∫ y, ‖x - y‖ ^ (-s) / s ∂ν ∂μ := by
+  have : IsFiniteMeasure ν := ⟨hmass ▸ measure_lt_top μ Set.univ⟩
+  have h := integral_norm_sub_rpow_add_le hmass (neg_pos.2 hs0) (by linarith) hμ hν
+  rw [integral_integral_norm_sub_rpow_div hs0 hμ hμ, integral_integral_norm_sub_rpow_div hs0 hν hν,
+    integral_integral_norm_sub_rpow_div hs0 hμ hν, ← mul_div_assoc, ← add_div, ← sub_div]
+  exact div_nonneg_of_nonpos (by linarith) hs0.le
+
+/-- **Conditional strict positive definiteness of the gas kernel for `-2 < s < 0`.** For finite
+measures `μ` and `ν` of equal mass with moments of order `-s`, the double integral of the kernel
+`g(x - y) = ‖x - y‖ ^ (-s) / s` against `(μ - ν) ⊗ (μ - ν)` vanishes only when `μ = ν`. -/
+theorem integral_gasKernel_sub_eq_zero_iff (hs : -2 < s) (hs0 : s < 0) {μ ν : Measure E}
+    [IsFiniteMeasure μ] (hmass : μ Set.univ = ν Set.univ)
+    (hμ : Integrable (fun x ↦ ‖x‖ ^ (-s)) μ) (hν : Integrable (fun x ↦ ‖x‖ ^ (-s)) ν) :
+    (∫ x, ∫ y, ‖x - y‖ ^ (-s) / s ∂μ ∂μ) + (∫ x, ∫ y, ‖x - y‖ ^ (-s) / s ∂ν ∂ν) -
+      2 * ∫ x, ∫ y, ‖x - y‖ ^ (-s) / s ∂ν ∂μ = 0 ↔ μ = ν := by
+  have : IsFiniteMeasure ν := ⟨hmass ▸ measure_lt_top μ Set.univ⟩
+  rw [integral_integral_norm_sub_rpow_div hs0 hμ hμ, integral_integral_norm_sub_rpow_div hs0 hν hν,
+    integral_integral_norm_sub_rpow_div hs0 hμ hν, ← mul_div_assoc, ← add_div, ← sub_div,
+    div_eq_zero_iff, or_iff_left hs0.ne, sub_eq_zero]
+  exact integral_norm_sub_rpow_add_eq_iff hmass (neg_pos.2 hs0) (by linarith) hμ hν
+
+end PositiveDefinite
 
 end TauCeti

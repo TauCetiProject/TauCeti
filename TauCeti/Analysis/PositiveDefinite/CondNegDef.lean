@@ -10,7 +10,7 @@ public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import TauCeti.Analysis.PositiveDefinite.AddGroup
 public import TauCeti.LinearAlgebra.Matrix.CondNegSemidef
-import TauCeti.Analysis.PositiveDefinite.Kernel.NormRpow
+import TauCeti.Analysis.PositiveDefinite.Kernel.NormRpow.Basic
 import TauCeti.Analysis.PositiveDefinite.Kernel.Schoenberg
 
 /-!
