@@ -77,10 +77,10 @@ theorem fourierSobolevNorm_sq (l : ℕ) (u : ℝ → ℂ) :
   unfold fourierSobolevNorm
   simpa [one_div] using ENNReal.rpow_inv_natCast_pow two_ne_zero _
 
+/-- A weighted squared norm in `ℝ≥0∞` is the embedding of the real weighted squared norm. -/
 private theorem coe_mul_nnnorm_sq (a : ℝ≥0) (z : ℂ) :
-    (a : ℝ≥0∞) * (‖z‖₊ : ℝ≥0∞) ^ 2 = ENNReal.ofReal ((a : ℝ) * ‖z‖ ^ 2) := by
-  rw [← ENNReal.coe_pow, ← ENNReal.coe_mul, ← ENNReal.ofReal_coe_nnreal]
-  simp only [NNReal.coe_mul, NNReal.coe_pow, coe_nnNorm]
+    (a : ℝ≥0∞) * (‖z‖₊ : ℝ≥0∞) ^ 2 = ENNReal.ofReal ((a : ℝ) * ‖z‖ ^ 2) :=
+  ENNReal.coe_nnreal_eq (a * ‖z‖₊ ^ 2)
 
 /-- The periodic Sobolev seminorm with real summands embedded in `ℝ≥0∞`. -/
 theorem fourierSobolevSeminorm_eq_rpow_tsum (m : ℕ) (u : ℝ → ℂ) :
@@ -104,6 +104,7 @@ theorem fourierSobolevNorm_eq_rpow_tsum (l : ℕ) (u : ℝ → ℂ) :
   push_cast
   rw [Complex.norm_intCast]
 
+/-- For a `2π`-periodic `u` of class `C^m`, `cₖ(u⁽ᵐ⁾) = (i k)^m cₖ(u)`. -/
 private theorem fourierCoeffOn_iteratedDeriv_two_pi {m : ℕ} {u : ℝ → ℂ} (hu : ContDiff ℝ m u)
     (hper : Periodic u (2 * π)) (k : ℤ) :
     AddCircle.fourierCoeffOn Real.two_pi_pos (iteratedDeriv m u) k =
@@ -135,22 +136,30 @@ theorem fourierSobolevSeminorm_sq_eq_integral (m : ℕ) (u : ℝ → ℂ) (hu : 
   congr 1
   simp [norm_pow, mul_pow, ← pow_mul, mul_comm m]
 
+/-- The constant of the comparison with the circle norm: `4^l = 2^{2l}`. -/
+private theorem four_pow_eq_two_pow_two_mul (l : ℕ) : (4 : ℝ) ^ l = 2 ^ (2 * l) := by
+  rw [pow_mul]
+  norm_num
+
+/-- `(1 + |k|^{2l}) |z|² ≤ 2 ((1 + |k|)^l |z|)²`. -/
 private theorem fourierTerm_le_circleTerm (l : ℕ) (k : ℤ) (z : ℂ) :
     (1 + |(k : ℝ)| ^ (2 * l)) * ‖z‖ ^ 2 ≤ 2 * (CircleSobolev.weight l k * ‖z‖) ^ 2 := by
   rw [CircleSobolev.weight_natCast, mul_pow, ← pow_mul, mul_comm l, ← mul_assoc]
   refine mul_le_mul_of_nonneg_right ?_ (by positivity)
   simpa only [one_pow] using pow_add_pow_le' (n := 2 * l) zero_le_one (abs_nonneg (k : ℝ))
 
+/-- `((1 + |k|)^l |z|)² ≤ 4^l (1 + |k|^{2l}) |z|²`. -/
 private theorem circleTerm_le_fourierTerm (l : ℕ) (k : ℤ) (z : ℂ) :
     (CircleSobolev.weight l k * ‖z‖) ^ 2 ≤ 4 ^ l * ((1 + |(k : ℝ)| ^ (2 * l)) * ‖z‖ ^ 2) := by
   rw [CircleSobolev.weight_natCast, mul_pow, ← pow_mul, mul_comm l, ← mul_assoc]
   refine mul_le_mul_of_nonneg_right ?_ (by positivity)
   refine (add_pow_le zero_le_one (abs_nonneg (k : ℝ)) (2 * l)).trans ?_
-  rw [one_pow, show (4 : ℝ) ^ l = 2 ^ (2 * l) by rw [pow_mul]; norm_num]
+  rw [one_pow, four_pow_eq_two_pow_two_mul]
   gcongr
   · norm_num
   · omega
 
+/-- When the squared norm is a convergent real series, `‖u‖_l` is its real square root. -/
 private theorem fourierSobolevNorm_eq_ofReal_sqrt (l : ℕ) (u : ℝ → ℂ)
     (hs : Summable fun k : ℤ ↦ (1 + |(k : ℝ)| ^ (2 * l)) *
       ‖AddCircle.fourierCoeffOn Real.two_pi_pos u k‖ ^ 2) :
@@ -185,8 +194,8 @@ theorem fourierSobolevNorm_comparable_circleSobolev (l : ℕ) (u : ℝ → ℂ) 
   refine ⟨?_, fun a ha ↦ ?_⟩
   · rw [CircleSobolev.exists_coeff_eq_iff, CircleSobolev.memℓp_weight_smul_iff, ← hsum, hnorm,
       ENNReal.rpow_lt_top_iff_of_pos (by norm_num), lt_top_iff_ne_top]
-    exact ⟨fun h ↦ by simpa [ENNReal.toReal_ofReal (hw0 _)] using ENNReal.summable_toReal h,
-      fun h ↦ h.tsum_ofReal_ne_top⟩
+    simpa only [Real.eNorm_of_nonneg (hw0 _), Real.norm_of_nonneg (hw0 _)] using
+      tsum_eNorm_ne_top_iff_summable_norm (f := w)
   have hWs : HasSum W (‖a‖ ^ 2) := by
     simpa only [W, ha] using CircleSobolev.hasSum_sq_weight_mul_norm_coeff a
   have hws : Summable w := hsum.2 hWs.summable
@@ -204,7 +213,7 @@ theorem fourierSobolevNorm_comparable_circleSobolev (l : ℕ) (u : ℝ → ℂ) 
     calc ‖a‖ = √(‖a‖ ^ 2) := (Real.sqrt_sq (norm_nonneg _)).symm
       _ ≤ √(4 ^ l * ∑' k, w k) := Real.sqrt_le_sqrt hT'
       _ = 2 ^ l * √(∑' k, w k) := by
-        rw [Real.sqrt_mul (by positivity), show (4 : ℝ) ^ l = (2 ^ l) ^ 2 by
-          rw [← pow_mul, mul_comm, pow_mul]; norm_num, Real.sqrt_sq (by positivity)]
+        rw [Real.sqrt_mul (by positivity), four_pow_eq_two_pow_two_mul, pow_mul',
+          Real.sqrt_sq (by positivity)]
 
 end TauCeti
