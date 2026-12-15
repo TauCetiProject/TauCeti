@@ -32,6 +32,12 @@ variable {Ω E : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω}
   [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
   {F : Filtration ℕ m} {p : ℝ≥0∞} {n : ℕ} {d : Fin n → Ω → E}
 
+private theorem LpDifferences.integrableOn_spanningSets [SigmaFiniteFiltration μ F]
+    (hd : LpDifferences μ F p d) (i : Fin n) (k : ℕ) :
+    IntegrableOn (d i) (spanningSets (μ.trim (F.le i.val)) k) μ :=
+  ((lpDifferences_iff.mp hd i).2.2 _ (measurableSet_spanningSets _ k)
+    (measure_spanningSets_trim_lt_top (F.le i.val) μ k)).1
+
 /-- Each finite Lᵖ martingale difference is sigma-integrable at the preceding level,
 including when it is not globally integrable. -/
 theorem LpDifferences.sigmaIntegrable (hd : LpDifferences μ F p d) (i : Fin n) :
@@ -39,8 +45,7 @@ theorem LpDifferences.sigmaIntegrable (hd : LpDifferences μ F p d) (i : Fin n) 
   let : SigmaFiniteFiltration μ F := hd.sigmaFiniteFiltration
   exact sigmaIntegrable_def.mpr ⟨spanningSets (μ.trim (F.le i.val)),
     measurableSet_spanningSets _, iUnion_spanningSets _,
-    fun k ↦ ((lpDifferences_iff.mp hd i).2.2 _ (measurableSet_spanningSets _ k)
-      (measure_spanningSets_trim_lt_top (F.le i.val) μ k)).1⟩
+    hd.integrableOn_spanningSets i⟩
 
 /-- Local centering of a finite Lᵖ difference implies relative conditional mean zero,
 including when the difference is not globally integrable. -/
@@ -48,24 +53,14 @@ theorem LpDifferences.isRelativeCondExp (hd : LpDifferences μ F p d) (i : Fin n
     IsRelativeCondExp (F.le i) μ (d i) 0 := by
   let : SigmaFiniteFiltration μ F := hd.sigmaFiniteFiltration
   have hd' := lpDifferences_iff.mp hd
-  obtain ⟨A, hA, hAU, hint⟩ := sigmaIntegrable_def.mp (hd.sigmaIntegrable i)
-  -- Intersect the integrability cover with finite-measure sets to apply local centering.
-  let B (k : ℕ) := A k.unpair.1 ∩ spanningSets (μ.trim (F.le i)) k.unpair.2
-  have hB (k : ℕ) : MeasurableSet[F i] (B k) :=
-    (hA _).inter (measurableSet_spanningSets _ _)
-  have hBU : ⋃ k, B k = univ := by
-    simp only [B]
-    rw [Set.iUnion_unpair (fun j k ↦ A j ∩ spanningSets (μ.trim (F.le i)) k)]
-    simp only [← inter_iUnion, iUnion_spanningSets, inter_univ, hAU]
-  have hmass (k : ℕ) : μ (B k) < ∞ :=
-    (measure_mono Set.inter_subset_right).trans_lt
-      (measure_spanningSets_trim_lt_top (F.le i) μ k.unpair.2)
   refine (isRelativeCondExp_iff_forall_subset_setIntegral_eq
     ⟨0, stronglyMeasurable_zero.finStronglyMeasurable _, .rfl⟩
-    hB hBU (fun k ↦ (hint _).mono_set Set.inter_subset_left)
+    (measurableSet_spanningSets (μ.trim (F.le i))) (iUnion_spanningSets _)
+    (hd.integrableOn_spanningSets i)
     (fun _ ↦ integrable_zero _ _ _)).2 fun k s hs hsB ↦ ?_
   simpa only [Pi.zero_apply, integral_zero] using
-    ((hd' i).2.2 s hs ((measure_mono hsB).trans_lt (hmass k))).2.symm
+    ((hd' i).2.2 s hs ((measure_mono hsB).trans_lt
+      (measure_spanningSets_trim_lt_top (F.le i) μ k))).2.symm
 
 /-- Every finite Lᵖ difference sequence, `p ≥ 1`, is almost everywhere the increment
 sequence of a zero-start martingale on a cover with Lᵖ levels, stopped at its horizon.
