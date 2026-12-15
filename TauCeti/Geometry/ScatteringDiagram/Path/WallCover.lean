@@ -74,6 +74,24 @@ theorem mem_crossings_wallCoverPrefunctor (x y : WallComplement W') (j : ι) (t 
   · rintro ⟨a, ⟨ht, ha⟩, hsub, _⟩
     exact ⟨ht, hsub ha⟩
 
+/-- If the segment crosses exactly one covering wall at exactly one parameter, the original
+walls crossed are exactly those containing that wall, all at that parameter. -/
+theorem mem_crossings_wallCoverPrefunctor_iff_of_singleton
+    {x y : WallComplement W'} {a : κ} {t : ℝ} (ht : crossings x y = {(a, t)})
+    (j : ι) (s : ℝ) :
+    (j, s) ∈ crossings ((wallCoverPrefunctor hclosed hcover).obj x)
+      ((wallCoverPrefunctor hclosed hcover).obj y) ↔ W' a ⊆ W j ∧ s = t := by
+  constructor
+  · intro hj
+    obtain ⟨b, hb, hsub, -⟩ := (mem_crossings_wallCoverPrefunctor hclosed hcover x y j s).mp hj
+    have ⟨rfl, rfl⟩ : b = a ∧ s = t := by simpa [ht] using hb
+    exact ⟨hsub, rfl⟩
+  · rintro ⟨hsub, hs⟩
+    subst s
+    have he := (mem_crossings x y a t).mp (by simp [ht])
+    apply (mem_crossings _ _ j t).mpr
+    simpa only [wallCoverPrefunctor_obj_val] using And.intro he.1 (hsub he.2)
+
 end WallComplement
 end TauCeti
 

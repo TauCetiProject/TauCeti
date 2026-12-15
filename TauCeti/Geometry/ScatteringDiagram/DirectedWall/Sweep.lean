@@ -30,9 +30,7 @@ open Module TauCeti.CompletedGroup
 
 namespace TauCeti.DirectedWall
 
-universe u
-
-variable {Γ : Type} {Λ R V : Type*} {L : Type u}
+variable {Γ Λ R V L : Type*}
   [AddCommGroup Γ] [DecidableEq Γ] [Module.Free ℤ Γ] [AddCommGroup Λ]
   [CommRing R] [Algebra ℚ R] [LieRing L] [LieAlgebra R L]
   [LieAlgebra ℚ L] [IsScalarTower ℚ R L]

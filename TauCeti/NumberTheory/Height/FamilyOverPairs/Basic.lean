@@ -11,6 +11,8 @@ public import Mathlib.NumberTheory.Padics.Complex
 import Mathlib.Analysis.SpecialFunctions.Log.Base
 import TauCeti.Analysis.Normed.Ring.Ultra
 import TauCeti.NumberTheory.Padics.Basic
+import TauCeti.NumberTheory.Padics.Cardinality
+import TauCeti.NumberTheory.Padics.RatCast
 
 /-!
 # Heights of families of complex numbers over all places
@@ -36,6 +38,10 @@ finite set `S` of primes. Only this upper bound is defined.
 * `TauCeti.PrimePadicIso.mem_integers`, `TauCeti.PrimePadicIso.isUnit_iff_norm_iso_eq_one`:
   local integrality means `|ι z| ≤ 1`, and a local integer is a unit exactly when `|ι z| = 1`.
 * `TauCeti.PrimePadicIso.mem_integers_of_isIntegral`: algebraic integers are integral at every pair.
+* `TauCeti.PrimePadicIso.instValuationRingIntegers`: the local integers form a valuation ring.
+* `TauCeti.PrimePadicIso.exists_prime_eq`,
+  `TauCeti.PrimePadicIso.den_eq_one_of_forall_ratCast_mem_integers`: every prime carries a pair,
+  and a rational number integral at every pair is an integer.
 * `TauCeti.PrimePadicIso.norm_rpow_ratCast_eq_one`: a real power `N ^ e`, with `e ∈ ℚ` and `N`
   prime to `ℓ(ι)`, has `|ι(N ^ e)| = 1`.
 * `TauCeti.PrimePadicIso.HeightLe.mono`: the bound survives raising `c` and shrinking each
@@ -52,6 +58,8 @@ finite set `S` of primes. Only this upper bound is defined.
   when `|σ(H)| ≤ e^c` for every `σ`; `TauCeti.PrimePadicIso.heightLe_one`,
   `TauCeti.PrimePadicIso.heightLe_zero`: the constant families `1` and `0` have heights at most
   `0` and at most any `c`.
+* `TauCeti.PrimePadicIso.HeightLe.map_ringEquiv_comp`: an automorphism `σ` of `ℂ` carries a
+  height bound for `y` to the same bound for `ι ↦ σ (y_{ι ∘ σ})`.
 * `TauCeti.PrimePadicIso.HeightLe.mul`, `TauCeti.PrimePadicIso.HeightLe.prod`,
   `TauCeti.PrimePadicIso.HeightLe.pow`: heights add under products.
 
@@ -132,7 +140,7 @@ noncomputable def integers (ι : PrimePadicIso) : Subring ℂ :=
 theorem mem_integers {ι : PrimePadicIso} {z : ℂ} : z ∈ ι.integers ↔ ‖ι.iso z‖ ≤ 1 := by
   rw [integers, Valuation.mem_integer_iff, Valuation.comap_apply, ← PadicAlgCl.valuation_coe,
     NNReal.coe_le_one]
-  simp only [RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom]
+  simp only [RingEquiv.toRingHom_eq_coe, RingHom.coe_coe]
 
 /-- An algebraic integer belongs to the valuation subring at every prime-adic embedding. -/
 theorem mem_integers_of_isIntegral (ι : PrimePadicIso) {z : ℂ} (hz : IsIntegral ℤ z) :
@@ -171,8 +179,13 @@ theorem isUnit_iff_norm_iso_eq_one {ι : PrimePadicIso} {z : ι.integers} :
     exact Valuation.integer.integers _
   rw [h.isUnit_iff_valuation_eq_one, Valuation.comap_apply, ← PadicAlgCl.valuation_coe,
     NNReal.coe_eq_one]
-  simp only [RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom,
+  simp only [RingEquiv.toRingHom_eq_coe, RingHom.coe_coe,
     Algebra.algebraMap_ofSubsemiring_apply]
+
+/-- The complex numbers integral at a pair form a valuation ring: of two of them, one divides the
+other. -/
+instance instValuationRingIntegers (ι : PrimePadicIso) : ValuationRing ι.integers :=
+  inferInstanceAs (ValuationRing (Valued.v.comap ι.iso.toRingHom).integer)
 
 /-- A family `y = (y_ι)` of complex numbers indexed by the pairs has *height at most `c`* if there
 are `H ≠ 0`, `α ∈ ℝ` and `h_ℓ ≥ 0` for the primes `ℓ` with `|σ(H)| ≤ e^α` for every
@@ -211,6 +224,24 @@ theorem norm_natCast_eq_one (ι : PrimePadicIso) {N : ℕ} (hN : ι.prime.Coprim
   rw [map_natCast, ← map_natCast (algebraMap ℚ_[ι.prime] (PadicAlgCl ι.prime)),
     PadicAlgCl.norm_extends, Padic.norm_natCast_eq_one_iff]
   exact hN
+
+/-- Every prime is the prime of some pair. -/
+theorem exists_prime_eq (ℓ : ℕ) [Fact ℓ.Prime] : ∃ ι : PrimePadicIso, ι.prime = ℓ :=
+  ⟨⟨ℓ, (Padic.nonempty_ringEquiv_complex ℓ (PadicAlgCl ℓ)).some.symm⟩, rfl⟩
+
+/-- A rational number is integral at a pair exactly when its `ℓ`-adic norm is at most one. -/
+theorem ratCast_mem_integers_iff (ι : PrimePadicIso) (q : ℚ) :
+    (q : ℂ) ∈ ι.integers ↔ ‖(q : ℚ_[ι.prime])‖ ≤ 1 := by
+  rw [mem_integers, map_ratCast, ← map_ratCast (algebraMap ℚ_[ι.prime] (PadicAlgCl ι.prime)),
+    PadicAlgCl.norm_extends]
+
+/-- A rational number that is integral at every pair is an integer. -/
+theorem den_eq_one_of_forall_ratCast_mem_integers {q : ℚ}
+    (h : ∀ ι : PrimePadicIso, (q : ℂ) ∈ ι.integers) : q.den = 1 := by
+  refine Padic.forall_norm_rat_le_one_iff_den_eq_one.mp fun ⟨p, hp⟩ ↦ ?_
+  have := Fact.mk hp
+  obtain ⟨ι, rfl⟩ := exists_prime_eq p
+  exact (ratCast_mem_integers_iff ι q).mp (h ι)
 
 /-- The image of a real power `N ^ e`, with `e ∈ ℚ` and `N` prime to `ℓ`, has norm `1` in
 `PadicAlgCl ℓ`: its `e.den`-th power is `N ^ e.num`. -/
@@ -316,6 +347,17 @@ theorem HeightLe.inv_const {H : ℂ} (hσ : ∀ σ : ℂ ≃+* ℂ, ‖σ H‖ �
     exact heightLe_zero c
   exact ⟨H, hH, c, 0, fun _ _ ↦ le_rfl, hσ, fun ι ↦ by simp [mul_inv_cancel₀ hH],
     fun S _ ↦ by simp⟩
+
+/-- Let `σ` be an automorphism of `ℂ`. If `y` has height at most `c`, so does the family whose
+value at a pair `ι` is `σ (y ι')`, where `ι'` is the pair with the prime of `ι` and the embedding
+`ι.iso ∘ σ`. If `H` is a multiplier for `y`, then `σ H` is one for the new family. -/
+theorem HeightLe.map_ringEquiv_comp (hy : HeightLe y c) (σ : ℂ ≃+* ℂ) :
+    HeightLe (fun ι ↦ σ (y ⟨ι.prime, σ.trans ι.iso⟩)) c := by
+  obtain ⟨H, hH, α, h, h0, hσ, hι, hS⟩ := hy
+  refine ⟨σ H, (map_ne_zero σ).mpr hH, α, h, h0,
+    fun τ ↦ by simpa only [RingEquiv.trans_apply] using hσ (σ.trans τ), fun ι ↦ ?_, hS⟩
+  rw [← map_mul]
+  simpa only [RingEquiv.trans_apply] using hι ⟨ι.prime, σ.trans ι.iso⟩
 
 /-- The constant family `1` has height at most `0`. -/
 theorem heightLe_one : HeightLe 1 0 :=

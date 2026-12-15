@@ -8,7 +8,11 @@ module
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Host
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.Weight
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Auxiliary.ResidueCharacter
+public import TauCeti.NumberTheory.ModularForms.ThetaLift.LiftCharacters
+public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Cutoff
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Weight.Bounds
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Weight.Admissible
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Row.Budget
 import TauCeti.RingTheory.Norm.Embeddings
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.UnitQuotient
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.CM
@@ -24,12 +28,21 @@ every tame family trivial on the `q₁`-torsion of the residue fields is compati
 
 ## Main definitions
 
+* `AdmissibleData.liftWeight`: the lift-weight parameter `κ_j = w₀ + j Δ` of the `j`-th lift; the
+  character of the `j`-th lift has weight `-κ_j`.
 * `AdmissibleData.chiZero` (`χ₀`) and `AdmissibleData.chiM` (`χ_M`): fixed characters of weight
   `-w₀` with trivial tame part, and of weight `0` with tame part `ω`, with their specifications
   `hasWeightTamePart_chiZero`, `hasWeightTamePart_chiM`, `chiZero_apply_eq_one` and
   `chiM_apply_eq_one`.
+* `AdmissibleData.untwistedLiftChar` (`μ_j⁰ = χ₀ (υ^{-Δ} χ_M)^j`): the character of lift `j` at
+  the trivial twist, `ThetaLift.untwistedLiftCharacter` of `χ₀`, `υ` and `χ_M`, with
+  `hasWeightTamePart_untwistedLiftChar` (weight `-κ_j`, tame part `ω ^ j`).
 
 ## Main results
+
+* `AdmissibleData.liftWeight_eq_cutoffWeight_add`: `κ_j(v) = cutoffWeight v + (2 j + 1) g`, with
+  half-gap `g = (3 ^ D.e') ^ 8`.
+* `AdmissibleData.two_mul_sq_add_lt_liftWeight`: `2 g ² + 5 · 3 ^ D.e' < κ_j(v)`.
 
 * `AdmissibleData.prod_hostEmbedding_zpow_initialLiftWeight_eq_one`: at a `q₁`th root of unity
   `y` of the host, the product over the labels `v` of `σ_v(y) ^ (-a · w₀(v))` is `1`.
@@ -47,9 +60,12 @@ The compatibility calculation is that of `New.Data.exists_char_hasWeight` and
 `New.Data.prod_phi_zeta_pow_pow_liftWeight_zero_eq_one` in
 [lsernau/grh-lean, `New/Derivatives/Field/ChosenPlaces.lean`][short-proof]. The unit
 compatibility condition for algebraic Hecke characters is classical (Weil, *On a certain type
-of characters of the idèle-class group of an algebraic number-field*, 1956).
+of characters of the idèle-class group of an algebraic number-field*, 1956). The lift weight
+`liftWeight` follows `New.Data.liftWeight` and `New.Data.shiftedWeight` in
+[`New/Reduction/Data/AdmissibleData.lean`][lift-weight] of grh-lean.
 
 [short-proof]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/Derivatives/Field/ChosenPlaces.lean
+[lift-weight]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/Reduction/Data/AdmissibleData.lean
 -/
 
 public noncomputable section
@@ -83,6 +99,49 @@ theorem initialLiftWeight_def (v : (ZMod (P.q₁ s))ˣ) :
 @[simp] theorem initialLiftWeight_of_notMem {v : (ZMod (P.q₁ s))ˣ} (h : v ∉ D.bPlaces) :
     D.initialLiftWeight v = x * D.b / D.x₁ + ((3 : ℕ) ^ D.e') ^ 8 := by
   simp [D.initialLiftWeight_def, h]
+
+/-- The lift-weight parameter `κ_j = κ + (j + 1/2) Δ = w₀ + j Δ` of the `j`-th lift at a place
+label (the character of the `j`-th lift has weight `-κ_j`), where `w₀ = κ + Δ / 2` is the
+initial lift weight and `Δ / 2 = (3 ^ D.e') ^ 8` the half-gap. -/
+def liftWeight (j : ℕ) (v : (ZMod (P.q₁ s))ˣ) : ℕ :=
+  D.initialLiftWeight v + 2 * j * ((3 : ℕ) ^ D.e') ^ 8
+
+/-- The defining formula of `AdmissibleData.liftWeight`. -/
+theorem liftWeight_def (j : ℕ) (v : (ZMod (P.q₁ s))ˣ) :
+    D.liftWeight j v = D.initialLiftWeight v + 2 * j * ((3 : ℕ) ^ D.e') ^ 8 :=
+  (rfl)
+
+/-- At step `0` the lift weight is the initial lift weight `w₀`. -/
+@[simp] theorem liftWeight_zero (v : (ZMod (P.q₁ s))ˣ) :
+    D.liftWeight 0 v = D.initialLiftWeight v := by
+  simp [liftWeight_def]
+
+/-- The lift weight is the cutoff weight plus `2 j + 1` half-gaps. -/
+theorem liftWeight_eq_cutoffWeight_add (j : ℕ) (v : (ZMod (P.q₁ s))ˣ) :
+    D.liftWeight j v = D.cutoffWeight v + (2 * j + 1) * ((3 : ℕ) ^ D.e') ^ 8 := by
+  rw [liftWeight_def, initialLiftWeight_def, cutoffWeight_def]
+  ring
+
+/-- Every lift weight exceeds `2 g ² + 5 r`, with rank `r = 3 ^ D.e'` and half-gap `g = r ^ 8`. -/
+theorem two_mul_sq_add_lt_liftWeight (j : ℕ) (v : (ZMod (P.q₁ s))ˣ) :
+    2 * (((3 : ℕ) ^ D.e') ^ 8) ^ 2 + 5 * 3 ^ D.e' < D.liftWeight j v := by
+  have hx : 3 ^ 8 ≤ x := D.three_pow_eight_le_cutoff
+  have hg := D.halfGap_le_pow_forty_one
+  have hκ : x ^ 100 ≤ x * D.b / D.x₁ := (OneSidedBound.cutoffWeight_mem_Icc (k := 100) D.x_pos
+    (D.pow_x_le_x₁_of_le (by norm_num)) (D.pow_x₁_le_b_of_le (by norm_num))).1
+  have hw : x * D.b / D.x₁ ≤ D.liftWeight j v := by
+    have := (D.cutoffWeight_mem_Icc v).1
+    rw [D.liftWeight_eq_cutoffWeight_add]
+    omega
+  have h41 : x ^ 41 ≤ x ^ 96 := Nat.pow_le_pow_right (by omega) (by norm_num)
+  have h16 : (((3 : ℕ) ^ D.e') ^ 8) ^ 2 ≤ x ^ 96 := (Nat.pow_le_pow_left hg 2).trans
+    (by rw [← pow_mul]; exact Nat.pow_le_pow_right (by omega) (by norm_num))
+  have hr : 3 ^ D.e' ≤ x ^ 96 := ((Nat.le_self_pow (n := 8) (by norm_num) _).trans hg).trans h41
+  have h4 : 8 ≤ x ^ 4 := le_trans (by norm_num) (Nat.pow_le_pow_left hx 4)
+  have hpos : 0 < x ^ 96 := by positivity
+  have h100 : x ^ 100 = x ^ 4 * x ^ 96 := by rw [← pow_add]
+  rw [h100] at hκ
+  nlinarith
 
 /-- Every initial weight is congruent to the common half-gap modulo the cyclotomic order. -/
 theorem initialLiftWeight_modEq (v : (ZMod (P.q₁ s))ˣ) :
@@ -240,5 +299,50 @@ theorem hasWeightTamePart_chiM :
   rw [chiM]
   simpa only [neg_zero, zero_mul, zpow_one] using
     (D.exists_hasWeightTamePart_auxiliaryResidueChar 0 1).choose_spec.2
+
+local notation "U" => MonoidHom.ker (ContinuousMonoidHom.toMonoidHom
+  (GlobalNumberFields.ideleNormMap (maximalRealSubfield E) E))
+
+/-- `κ_j ≤ 2b` for `j ≤ 2m`. -/
+theorem liftWeight_le_two_mul_b {j : ℕ} (hj : j ≤ 2 * 2 ^ D.e) (v : (ZMod (P.q₁ s))ˣ) :
+    D.liftWeight j v ≤ 2 * D.b := by
+  have hx₁ := D.x_le_x₁_and_x₁_le_b.1
+  have h := D.shiftedWeight_le_two_mul (i := 2 * j)
+    (dvd_and_cutoffWeight_mem_Icc (v ∈ D.bPlaces) hx₁ D.order_mul_dvd_b).2.2 (by omega)
+  linarith [D.liftWeight_def j v, D.initialLiftWeight_def v]
+
+/-- `μ_j⁰ = χ₀ (υ^{-Δ} χ_M)^j` with `Δ = 2 (3 ^ e') ^ 8`, the character of lift `j` at the trivial
+twist: `TauCeti.ThetaLift.untwistedLiftCharacter` of `χ₀`, `υ` and `χ_M`. -/
+def untwistedLiftChar (υ : U →ₜ* Circle) (j : ℕ) : U →ₜ* Circle :=
+  ThetaLift.untwistedLiftCharacter (((3 : ℕ) ^ D.e') ^ 8) j D.chiZero υ D.chiM
+
+/-- `μ_j⁰` is `ThetaLift.untwistedLiftCharacter` of `χ₀`, `υ` and `χ_M`. -/
+@[simp] theorem untwistedLiftChar_def (υ : U →ₜ* Circle) (j : ℕ) :
+    D.untwistedLiftChar υ j =
+      ThetaLift.untwistedLiftCharacter (((3 : ℕ) ^ D.e') ^ 8) j D.chiZero υ D.chiM := (rfl)
+
+/-- `μ_j⁰` is trivial at a principal point where `υ` is trivial. -/
+theorem untwistedLiftChar_apply_eq_one_of_mem_principalSubgroup {υ : U →ₜ* Circle} (j : ℕ)
+    {y : U} (hy : y.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E) (hυ : υ y = 1) :
+    D.untwistedLiftChar υ j y = 1 :=
+  ThetaLift.untwistedLiftCharacter_apply_eq_one _ j (D.chiZero_apply_eq_one hy) hυ
+    (D.chiM_apply_eq_one hy)
+
+/-- If `υ` has weight one and trivial tame part, `μ_j⁰` has weight `-κ_j` and tame part `ω ^ j`. -/
+theorem hasWeightTamePart_untwistedLiftChar {υ : U →ₜ* Circle}
+    (hυ : (P.hostCMType s).HasWeightTamePart (Q := D.auxiliaryPrimePlaces) 1 1 υ) (j : ℕ) :
+    (P.hostCMType s).HasWeightTamePart
+      (fun w ↦ -(D.liftWeight j (P.hostPlaceEquiv s w) : ℤ))
+      (fun w : D.auxiliaryPrimePlaces ↦ D.completedAuxiliaryResidueChar w ^ j)
+      (D.untwistedLiftChar υ j) := by
+  have h : D.untwistedLiftChar υ j = D.chiZero *
+      (υ ^ (-(2 * ((((3 : ℕ) ^ D.e') ^ 8 : ℕ) : ℤ))) * D.chiM) ^ j := by
+    ext x; simp [pow_apply, ContinuousMonoidHom.zpow_apply]
+  rw [h]
+  convert D.hasWeightTamePart_chiZero.mul
+    (((hυ.zpow (-(2 * ((((3 : ℕ) ^ D.e') ^ 8 : ℕ) : ℤ)))).mul D.hasWeightTamePart_chiM).pow j)
+    using 1
+  · funext w; simp [liftWeight_def]; ring
+  · funext w; simp
 
 end TauCeti.OneSidedBound.AdmissibleData

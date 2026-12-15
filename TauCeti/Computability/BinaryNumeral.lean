@@ -65,6 +65,17 @@ theorem mem_range_encodeNat_iff {bits : List Bool} :
     · refine ⟨(Num.pos (decodePosNum bits) : ℕ), ?_⟩
       simpa only [encodeNat, Num.of_to_nat, encodeNum] using encodePosNum_decodePosNum_of_getLast? h
 
+/-- A canonical numeral rounds back to its digits when the most significant bit is one. -/
+theorem encodeNat_decodeNat_of_getLast? {bits : List Bool} (h : bits.getLast? = some true) :
+    encodeNat (decodeNat bits) = bits := by
+  obtain ⟨v, rfl⟩ := mem_range_encodeNat_iff.mpr (Or.inr h)
+  rw [decode_encodeNat]
+
+/-- Reading the most significant bit of a canonical numeral, with one as the default for zero. -/
+@[simp]
+theorem getD_getLast?_encodeNat (v : ℕ) : (encodeNat v).getLast?.getD true = true := by
+  obtain h | h := mem_range_encodeNat_iff.mp ⟨v, rfl⟩ <;> simp [h]
+
 /-- A reversed numeral is canonical when its first bit is one, with the empty list
 representing zero. -/
 theorem exists_encodeNat_eq_reverse (ds : List Bool) (h : ds.head?.getD true = true) :

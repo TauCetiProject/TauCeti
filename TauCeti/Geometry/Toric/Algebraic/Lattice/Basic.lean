@@ -139,6 +139,12 @@ theorem isIntegralLattice_iff :
   rintro ⟨hfree, hfinite, e, he⟩
   exact ⟨hfree, hfinite, IsBaseChange.of_equiv e he⟩
 
+/-- The canonical map `n ↦ 1 ⊗ₜ n` into `ℝ ⊗[ℤ] N` is an integral lattice. -/
+theorem isIntegralLattice_mk_one [Module.Free ℤ N] [Module.Finite ℤ N] :
+    IsIntegralLattice (TensorProduct.mk ℤ ℝ N 1).toAddMonoidHom :=
+  isIntegralLattice_iff.mpr
+    ⟨inferInstance, inferInstance, LinearEquiv.refl ℝ (ℝ ⊗[ℤ] N), fun _ ↦ rfl⟩
+
 /-- An integral basis of `N` whose image under `i` is a real basis of `V` exhibits `i` as an
 integral lattice. -/
 theorem isIntegralLattice_of_basis {ι : Type*} [Finite ι] (b : Module.Basis ι ℤ N)

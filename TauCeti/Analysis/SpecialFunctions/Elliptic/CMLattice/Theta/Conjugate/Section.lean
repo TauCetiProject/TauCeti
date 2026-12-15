@@ -253,7 +253,7 @@ theorem exists_conjugate_section (h : L.IsNormalizedPointed t a₁) (σ : ℂ �
     obtain ⟨g, hg, hs, hv⟩ := ih
     refine ⟨σ c • g, Submodule.smul_mem _ _ hg, ?_, by simp [hv, mul_left_comm]⟩
     rw [taylorSeries_const_smul _ (hdiff' hg), taylorSeries_const_smul _ (hdiff hf), map_mul,
-      PowerSeries.map_C, hs, mul_left_comm, RingEquiv.coe_toRingHom]
+      PowerSeries.map_C, hs, mul_left_comm, RingHom.coe_coe]
 
 end PeriodPair.IsNormalizedPointed
 
@@ -289,7 +289,7 @@ theorem exists_conjugate_isogeny_sections (hC : L.IsCMLattice d t a₁) (hD : M.
   obtain rfl : t = u := Eq.symm <| hu ((L'.translatedTheta_eq_zero_iff hC'.notMem).2
     (by rw [← two_mul]; exact hC'.two_mul_mem))
   have h_transport (e₁ e₂ e₃ : ℕ) := transport (hC.isCMPoint.comp_mul_mem_thetaSpace_of_isIsogeny
-    hD.isCMPoint hd ha (hD.isNormalizedPointed.monomialSection_mem_thetaSpace e₁ e₂ e₃))
+    hD.isCMPoint hd ha (M.monomialSection_mem_thetaSpace hD.isCMPoint.two_mul_mem b₁ e₁ e₂ e₃))
   obtain ⟨A, hA, hA_ser, hA_t⟩ := h_transport 0 1 0
   obtain ⟨B, hB, hB_ser, -⟩ := h_transport 1 0 0
   simp only [zero_add, add_zero, mul_zero, mul_one, one_mul] at hA hA_ser hA_t hB hB_ser
@@ -315,7 +315,7 @@ theorem exists_conjugate_isogeny_sections (hC : L.IsCMLattice d t a₁) (hD : M.
     rw [taylorSeries_mul (hA_d.analyticAt 0) (((hM 1 0 0).analyticAt 0).pow 2),
       taylorSeries_mul ((hM 0 1 0).analyticAt 0) ((hB_d.analyticAt 0).pow 2),
       taylorSeries_pow ((hM 1 0 0).analyticAt 0), taylorSeries_pow (hB_d.analyticAt 0)]
-    simp only [hA_ser, hB_ser, hcomp, ← RingEquiv.coe_toRingHom σ]
+    simp only [hA_ser, hB_ser, hcomp, ← RingHom.coe_coe σ]
     simp only [hD.isNormalizedPointed.taylorSeries_monomialSection_eq_pow_mul_map σ hD', map_mul,
       map_pow, PowerSeries.rescale_map]
     ring

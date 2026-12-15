@@ -249,8 +249,9 @@ theorem mvfderiv_eq_fderiv_symm_trans_comp {F' : Type*} [NormedAddCommGroup F']
     rw [ψ₁.right_inv hw'.1]
     exact hΘ.mdifferentiableAt
   ext v
-  rw [ContinuousLinearMap.comp_apply, mvfderiv_apply_eq_mfderiv_apply,
-    mvfderiv_apply_eq_mfderiv_apply, hev.mfderiv_eq, mfderiv_comp _ hΘ' hψ₁, ψ₁.right_inv hw'.1,
+  rw [ContinuousLinearMap.comp_apply, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+    mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, hev.mfderiv_eq, mfderiv_comp _ hΘ' hψ₁,
+    ψ₁.right_inv hw'.1,
     mfderiv_eq_fderiv]
   -- The casts `tangentSpaceCast` and `NormedSpace.fromTangentSpace` inserted by the chain rule
   -- and by `mfderiv_eq_fderiv` act as the identity by definition.
@@ -386,7 +387,7 @@ theorem isInvertible_mvfderiv (Φ : PartialDiffeomorph I 𝓘(𝕜, F) M F n) (h
   obtain ⟨D, hD⟩ := Φ.isInvertible_mfderiv hn hx
   -- `D` takes values in the tangent space of the model `F` at `Φ x`, which is `F` itself.
   refine ⟨D, ContinuousLinearMap.ext fun v ↦ ?_⟩
-  rw [mvfderiv_apply_eq_mfderiv_apply, ← hD]
+  rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply, ← hD]
   rfl
 
 /-- The differential of a partial diffeomorphism into a normed space, read in that space, is

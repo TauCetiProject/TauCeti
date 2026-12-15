@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
+public import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 public import TauCeti.Algebra.Coalgebra.Comodule.Convolution.Finite
 public import TauCeti.Algebra.Coalgebra.Comodule.Convolution.Module
 public import TauCeti.Algebra.Coalgebra.Comodule.Preadditive
@@ -99,18 +100,12 @@ module's scalars to `R`. -/
     ModuleCat.{w} (WithConv (Module.Dual R C)) ⥤ ComoduleCat.{u, v, w} R C where
   obj M :=
     let N := (ModuleCat.restrictScalars (algebraMap R (WithConv (Module.Dual R C)))).obj M
-    letI : IsScalarTower R (WithConv (Module.Dual R C)) N :=
-      .of_algebraMap_smul fun _ _ => rfl
     letI := Comodule.ofConvolutionAction (R := R) (C := C)
       (Algebra.lsmul (A := WithConv (Module.Dual R C)) R R N)
     of R C N
   map {M N} f :=
     let M' := (ModuleCat.restrictScalars (algebraMap R (WithConv (Module.Dual R C)))).obj M
     let N' := (ModuleCat.restrictScalars (algebraMap R (WithConv (Module.Dual R C)))).obj N
-    letI : IsScalarTower R (WithConv (Module.Dual R C)) M' :=
-      .of_algebraMap_smul fun _ _ => rfl
-    letI : IsScalarTower R (WithConv (Module.Dual R C)) N' :=
-      .of_algebraMap_smul fun _ _ => rfl
     letI := Comodule.ofConvolutionAction (R := R) (C := C)
       (Algebra.lsmul (A := WithConv (Module.Dual R C)) R R M')
     letI := Comodule.ofConvolutionAction (R := R) (C := C)

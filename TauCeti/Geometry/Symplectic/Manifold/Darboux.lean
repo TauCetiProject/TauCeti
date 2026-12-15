@@ -764,8 +764,9 @@ theorem exists_partialDiffeomorph_mfderiv_eq_of_isInteriorPoint {θ : SmoothTwoF
   -- On the source of `Φ = κN⁻¹ ∘ κM`, the chain rule gives `dκN ∘ dΦ = dκN ∘ dκN⁻¹ ∘ dκM = dκM`.
   have hκ (z : M) (hz : z ∈ Φ.source) (u : TangentSpace I z) :
       mvfderiv K κN (Φ z) (mfderiv I K Φ z u) = mvfderiv I κM z u := by
-    rw [mvfderiv_apply_eq_mfderiv_apply, mvfderiv_apply_eq_mfderiv_apply,
-      PartialDiffeomorph.mfderiv_trans _ _ (by simp) hz]
+    rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+      mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply,
+      NormedSpace.fromTangentSpace_apply, PartialDiffeomorph.mfderiv_trans _ _ (by simp) hz]
     exact κN.mfderiv_apply_mfderiv_symm_apply (by simp) hz.2 _
   have hΦx : Φ x = y := by
     rw [PartialDiffeomorph.coe_trans, Function.comp_apply, h0]
