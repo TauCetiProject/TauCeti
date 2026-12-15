@@ -46,8 +46,9 @@ must be uniform in `R`, and this file proves them.
   On the neck the translated chart pulls `K` back to the cylindrical datum, so
   `λ F(w_R) ∘ (φ'_q + (c, 0))` is the scaled end error of the end data along `w_R` read in the
   chart (`TauCeti.SymplecticForm.scaledEndError`), which is the scaled end error of the pre-glued
-  pair of pants of the translate `z ↦ u(z + (c, 0))` and is `O(e^{-κ R})`. The change of
-  variables along `Φ`
+  pair of pants of the translate `z ↦ u(z + (c, 0))` and is `O(e^{-κ R})` (in the namespace
+  `TauCeti.SymplecticForm`, `exists_eventually_continuousOn_and_norm_scaledEndError_preglueEnd_le`).
+  The change of variables along `Φ`
   (`TauCeti.ConformalBandChart.memLp_and_eLpNorm_inv_sqrt_smul_le_of_ae_eq_inv_smul_indicator`)
   then gives the bound, with the constant `(2 b²)^(1 / p) / a`.
 * **A bounded `t`-derivative in the metric**: `ρ^(-1/2) ∂t w_R` is bounded on `U` by a constant
@@ -395,16 +396,16 @@ private theorem floerOperator_comp_positiveEndChart_add_eq_zero_of_translate
   rw [realChart_ofReal_add_one_mul_comp_positiveEndChart] at h
   exact h
 
-/-- **The scaled end error on the neck of a translated end.** Under the hypotheses of
-`exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_preglueAffineEnd_le_of_bandChart`,
-with the chart `ζ ↦ φ'_q(ζ) + (c, 0)` mapping the part `s > 0` into `U`, there is a constant `c'`
-such that for every large `R` the scaled end error of `w_R = preglueAffineEnd c 1 q x u v R` read
-in the translated chart is continuous on the neck `N = [R - 1, R + 1] × [0, 1]` and bounded there
-by `c' e^{-κ R}`: it is the scaled end error of the pre-glued pair of pants of the translate
-`z ↦ u(z + (c, 0))`. -/
-private theorem exists_eventually_continuousOn_and_norm_scaledEndError_le_of_translate
+/-- **The pre-gluing error on `U`, read in a band chart of the translated end.** Under the
+hypotheses of `floerOperator_preglueAffineEnd_eq_inv_smul_indicator_of_translate`, for a conformal
+band chart `Φ` of `U` with chart `ζ ↦ φ'_q(ζ) + (c, 0)` and the conformal scale `λ` of `φ'_q`, the
+Floer operator of `w_R = preglueAffineEnd c 1 q x u v R` is almost everywhere on `U` the function
+`λ⁻¹ 1_N Ψ` read in the band coordinates of `Φ`, for the neck `N = [R - 1, R + 1] × [0, 1]` and the
+scaled end error `Ψ` of `w_R` read in the translated chart. -/
+private theorem floerOperator_preglueAffineEnd_ae_eq_inv_smul_indicator_of_bandChart
     (ω : SymplecticForm V) {U : Set (ℝ × ℝ)} (hU : IsOpen U) {q : Puncture} {c : ℝ}
-    (hUq : ∀ ζ : ℝ × ℝ, 0 < ζ.1 → positiveEndChart q ζ + (c, 0) ∈ U)
+    (Φ : ConformalBandChart U) (hΦc : Φ.chart = fun ζ ↦ positiveEndChart q ζ + (c, 0))
+    (hΦs : Φ.scale = positiveEndChartScale q)
     {K : ℂ → V → ℂ →L[ℝ] ℝ} {H : Puncture → ℝ → V → ℝ} {T₀ : ℝ}
     (hKH : ∀ w y, T₀ ≤ q.endSign * (q.endCoord w).re →
       (K (c + 1 * w) y).comp (ContinuousLinearMap.mul ℝ ℂ 1) =
@@ -412,82 +413,32 @@ private theorem exists_eventually_continuousOn_and_norm_scaledEndError_le_of_tra
     (hH : Periodic (H q) 1) (hHs : ContDiff ℝ 2 (uncurry (H q)))
     {J : ℝ × ℝ → V → AlmostComplexStructure V} {Jq : ℝ → V → AlmostComplexStructure V}
     (hJq : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → J (positiveEndChart q ζ + (c, 0)) = Jq ζ.2)
-    (hJc : Continuous (uncurry fun t y ↦ (Jq t y).toLinearMap.toContinuousLinearMap))
-    {x : ℝ → V}
-    (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (positiveEndHamiltonian H q t) (x t)) t)
-    (hxp : Periodic x 1) {u v : ℝ × ℝ → V} (hu : ContDiffOn ℝ 1 u U)
+    {x : ℝ → V} (hx : ContDiff ℝ 1 x) (hxp : Periodic x 1) {u v : ℝ × ℝ → V}
+    (hu : ContDiffOn ℝ 1 u U)
     (huF : ∀ z ∈ U, ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
       (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y 1)
       (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y Complex.I) u z = 0)
     (hv : ContDiff ℝ 1 v) (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1)
     (hvF : ∀ z, ω.floerOperator (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
       (fun _ _ ↦ 0) (fun p ↦ positiveEndHamiltonian H q p.2) v z = 0)
-    {C κ : ℝ} (hκ : 0 < κ)
-    (hux : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
-      ‖u (positiveEndChart q (s, t) + (c, 0)) - x t‖ ≤ C * Real.exp (-(κ * s)))
-    (hdux : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
-      ‖fderiv ℝ (fun ζ ↦ u (positiveEndChart q ζ + (c, 0))) (s, t) - (snd ℝ ℝ ℝ).smulRight
-        (ω.hamiltonianVectorField (positiveEndHamiltonian H q t) (x t))‖ ≤
-          C * Real.exp (-(κ * s)))
-    (hvx : ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1, ‖v (s, t) - x t‖ ≤ C * Real.exp (κ * s))
-    (hdvx : ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1,
-      ‖fderiv ℝ v (s, t) - (snd ℝ ℝ ℝ).smulRight
-        (ω.hamiltonianVectorField (positiveEndHamiltonian H q t) (x t))‖ ≤
-          C * Real.exp (κ * s)) :
-    ∃ c', ∀ᶠ R in atTop,
-      ContinuousOn (scaledEndError ω q (fun t y ↦ (Jq t y).toLinearMap.toContinuousLinearMap)
-          (positiveEndHamiltonian H q)
-          (fun ζ ↦ preglueAffineEnd c 1 q x u v R (positiveEndChart q ζ + (c, 0))))
-          (Icc (R - 1) (R + 1) ×ˢ Icc (0 : ℝ) 1) ∧
-        ∀ ζ ∈ Icc (R - 1) (R + 1) ×ˢ Icc (0 : ℝ) 1,
-          ‖scaledEndError ω q (fun t y ↦ (Jq t y).toLinearMap.toContinuousLinearMap)
+    {R : ℝ} (hR : max T₀ 1 + 1 ≤ R) :
+    (fun z ↦ ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+      (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y 1)
+      (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y Complex.I)
+      (preglueAffineEnd c 1 q x u v R) z) =ᵐ[volume.restrict U] fun z ↦
+        (Φ.scale (Φ.bandCoord z))⁻¹ • (Icc (R - 1) (R + 1) ×ˢ Icc (0 : ℝ) 1).indicator
+          (scaledEndError ω q (fun t y ↦ (Jq t y).toLinearMap.toContinuousLinearMap)
             (positiveEndHamiltonian H q)
-            (fun ζ ↦ preglueAffineEnd c 1 q x u v R (positiveEndChart q ζ + (c, 0))) ζ‖ ≤
-              c' * Real.exp (-(κ * R)) := by
-  set Je : ℝ → V → V →L[ℝ] V := fun t y ↦ (Jq t y).toLinearMap.toContinuousLinearMap
-  set û : ℝ × ℝ → V := fun z ↦ u (z + (c, 0))
-  have hH' := contDiff_uncurry_positiveEndHamiltonian hHs
-  have hx₁ : ContDiff ℝ 1 x :=
-    ω.contDiff_one_of_hasDerivAt_hamiltonianVectorField (hH'.of_le (by norm_num)) hx
-  -- On the part `s > 0` of the end, the translate of `u` read in the end chart is `C¹`.
-  have hU' (ζ : ℝ × ℝ) (hζ : 0 < ζ.1) : ContDiffAt ℝ 1 (û ∘ positiveEndChart q) ζ :=
-    ((hu.contDiffAt (hU.mem_nhds (hUq ζ hζ))).comp (positiveEndChart q ζ)
-      (contDiffAt_id.add (contDiffAt_const (c := ((c, 0) : ℝ × ℝ))))).comp
-      ζ (contDiff_positiveEndChart q 1).contDiffAt
-  -- The pre-gluing error of the pre-glued pair of pants of `û` is `O(e^{-κ R})` beyond the height
-  -- `max T₀ 0`, and the structures along it are bounded on the neck.
-  obtain ⟨C', hC'⟩ := ω.exists_eventually_norm_floerOperator_preglueEnd_comp_le q (J := Je)
-    (T := max T₀ 0) (u := û) hH' hJc hx hxp hκ
-    ((eventually_gt_atTop 0).mono fun s hs t _ ↦ (hU' (s, t) hs).differentiableAt one_ne_zero)
-    hux hdux (fun ζ hζ ↦ floerOperator_comp_positiveEndChart_add_eq_zero_of_translate ω hU hKH hH
-      hHs hJq hu huF ((le_max_left T₀ 0).trans hζ.1.out.le)
-      (hUq ζ (lt_of_le_of_lt (le_max_right T₀ 0) hζ.1)))
-    (.of_forall fun s t _ ↦ hv.differentiable one_ne_zero (s, t)) hvx hdvx hvp fun z _ ↦ hvF z
-  obtain ⟨M, hM⟩ := exists_eventually_norm_le_preglueEnd_comp (q := q) (u := û) hJc
-    hx₁.continuous hxp hvp hκ hux hvx
-  refine ⟨(1 + max M 0) * C', ?_⟩
-  filter_upwards [hC', hM, eventually_ge_atTop (max T₀ 0 + 2)] with R hR hMR hRT
-  have hR1 : 1 ≤ R := by linarith [le_max_right T₀ 0]
-  -- Read in the translated chart, the pre-glued map is the pre-glued pair of pants of `û`.
-  have hWw : (fun ζ ↦ preglueAffineEnd c 1 q x u v R (positiveEndChart q ζ + (c, 0))) =
-      preglueEnd q x û v R ∘ positiveEndChart q := by
-    funext ζ
-    rw [comp_apply, preglueAffineEnd_eq_preglueEnd_sub, add_sub_cancel_right]
-  have hWC : ContDiffOn ℝ 1 (preglueEnd q x û v R ∘ positiveEndChart q) {ζ | 0 < ζ.1} :=
-    fun ζ hζ ↦ by
-    rw [preglueEnd_comp_positiveEndChart hxp hvp hR1]
-    refine ((contDiffAt_preglue hx₁.contDiffAt ?_ hv.contDiffAt).comp ζ
-      (contDiffAt_id.sub contDiffAt_const)).contDiffWithinAt
-    rw [sub_add_cancel]
-    exact hU' ζ hζ
-  rw [hWw]
-  refine ⟨(continuousOn_scaledEndError ω q hJc (hH'.of_le (by norm_num))
-      (isOpen_lt continuous_const continuous_fst) hWC).mono fun ζ hζ ↦
-        (by linarith [hζ.1.1, le_max_right T₀ 0] : (0 : ℝ) < ζ.1), fun ζ hζ ↦ ?_⟩
-  refine (norm_scaledEndError_le ω q Je _ _ ((hMR ζ hζ).trans (le_max_left M 0))).trans ?_
-  rw [mul_assoc]
-  exact mul_le_mul_of_nonneg_left (hR ζ ⟨by simp only [mem_Ioi]; linarith [hζ.1.1], hζ.2⟩)
-    (by positivity)
+            (fun ζ ↦ preglueAffineEnd c 1 q x u v R (positiveEndChart q ζ + (c, 0))))
+          (Φ.bandCoord z) := by
+  filter_upwards [ae_restrict_mem hU.measurableSet, Φ.ae_ne_center] with z hzU hzc
+  have hz : positiveEndChart q (Φ.bandCoord z) + (c, 0) = z := by
+    have h := Φ.chart_bandCoord hzc
+    rwa [hΦc] at h
+  have key := floerOperator_preglueAffineEnd_eq_inv_smul_indicator_of_translate ω hU hKH hH hHs
+    hJq hx hxp hu huF hv hvp hvF hR (Φ.bandCoord_mem z).2 (by rwa [hz])
+  rw [hz] at key
+  rw [key, hΦs]
 
 /-- **The pre-gluing error at a translated end in `Lᵖ` of the metric.** Let `Φ` be a conformal band
 chart of an open set `U` with chart `ζ ↦ φ'_q(ζ) + (c, 0)` and the conformal scale of `φ'_q`,
@@ -551,34 +502,36 @@ exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_preglueAffineEnd
             (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y Complex.I)
             (preglueAffineEnd c 1 q x u v R) z) p
           (ConformalSobolev.areaMeasure U ρ)).toReal ≤ C' * Real.exp (-(κ * R)) := by
-  have hx₁ : ContDiff ℝ 1 x := ω.contDiff_one_of_hasDerivAt_hamiltonianVectorField
-    ((contDiff_uncurry_positiveEndHamiltonian hHs).of_le (by norm_num)) hx
   have hUq' (ζ : ℝ × ℝ) (hζ : 0 < ζ.1) : positiveEndChart q ζ + (c, 0) ∈ U := by
     simpa only [hΦc] using hUq ζ hζ
-  obtain ⟨c', hc'⟩ := exists_eventually_continuousOn_and_norm_scaledEndError_le_of_translate ω hU
-    hUq' hKH hH hHs hJq hJc hx hxp hu huF hv hvp hvF hκ hux hdux hvx hdvx
+  -- On the part `s > 0` of the end, the translate `û = u(· + (c, 0))` read in the end chart is
+  -- `C¹`, and beyond the height `max T₀ 0` it solves the cylindrical equation of the end.
+  have hU' (ζ : ℝ × ℝ) (hζ : 0 < ζ.1) :
+      ContDiffAt ℝ 1 ((fun z ↦ u (z + (c, 0))) ∘ positiveEndChart q) ζ :=
+    ((hu.contDiffAt (hU.mem_nhds (hUq' ζ hζ))).comp (positiveEndChart q ζ)
+      (contDiffAt_id.add (contDiffAt_const (c := ((c, 0) : ℝ × ℝ))))).comp
+      ζ (contDiff_positiveEndChart q 1).contDiffAt
+  obtain ⟨c', hc'⟩ := ω.exists_eventually_continuousOn_and_norm_scaledEndError_preglueEnd_le q
+    (u := fun z ↦ u (z + (c, 0))) (T := max T₀ 0) (contDiff_uncurry_positiveEndHamiltonian hHs)
+    hJc hx hxp hU' (fun ζ hζ ↦ floerOperator_comp_positiveEndChart_add_eq_zero_of_translate ω hU
+      hKH hH hHs hJq hu huF ((le_max_left T₀ 0).trans hζ.1.out.le)
+      (hUq' ζ (lt_of_le_of_lt (le_max_right T₀ 0) hζ.1)))
+    hv hvp (fun z _ ↦ hvF z) hκ hux hdux hvx hdvx
   refine ⟨(2 * b ^ 2) ^ p.toReal⁻¹ * (c' / a), ?_⟩
   filter_upwards [hc', eventually_ge_atTop (max T₀ 1 + 2)] with R ⟨hcont, hbd⟩ hRT
+  -- Read in the translated chart, the pre-glued map is the pre-glued pair of pants of `û`.
+  have hWw : (fun ζ ↦ preglueAffineEnd c 1 q x u v R (positiveEndChart q ζ + (c, 0))) =
+      preglueEnd q x (fun z ↦ u (z + (c, 0))) v R ∘ positiveEndChart q := by
+    funext ζ
+    rw [comp_apply, preglueAffineEnd_eq_preglueEnd_sub, add_sub_cancel_right]
+  rw [← hWw] at hcont hbd
   set N := Icc (R - 1) (R + 1) ×ˢ Icc (0 : ℝ) 1
   have hN0 (ζ : ℝ × ℝ) (hζ : ζ ∈ N) : 0 ≤ ζ.1 := by linarith [hζ.1.1, le_max_right T₀ 1]
-  -- On `U`, the Floer operator of `w_R` is `λ⁻¹ 1_N Ψ` read in the band coordinates, for the
-  -- scaled end error `Ψ` of `w_R` read in the chart.
-  have hg : (fun z ↦ ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
-      (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y 1)
-      (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y Complex.I)
-      (preglueAffineEnd c 1 q x u v R) z) =ᵐ[volume.restrict U] fun z ↦
-        (Φ.scale (Φ.bandCoord z))⁻¹ • N.indicator (scaledEndError ω q
-          (fun t y ↦ (Jq t y).toLinearMap.toContinuousLinearMap) (positiveEndHamiltonian H q)
-          (fun ζ ↦ preglueAffineEnd c 1 q x u v R (positiveEndChart q ζ + (c, 0))))
-          (Φ.bandCoord z) := by
-    filter_upwards [ae_restrict_mem hU.measurableSet, Φ.ae_ne_center] with z hzU hzc
-    have hz : positiveEndChart q (Φ.bandCoord z) + (c, 0) = z := by
-      have h := Φ.chart_bandCoord hzc
-      rwa [hΦc] at h
-    have key := floerOperator_preglueAffineEnd_eq_inv_smul_indicator_of_translate ω hU hKH hH hHs
-      hJq hx₁ hxp hu huF hv hvp hvF (by linarith) (Φ.bandCoord_mem z).2 (by rwa [hz])
-    rw [hz] at key
-    rw [key, hΦs]
+  -- On `U`, the Floer operator of `w_R` is `λ⁻¹ 1_N Ψ` read in the band coordinates.
+  have hg := floerOperator_preglueAffineEnd_ae_eq_inv_smul_indicator_of_bandChart ω hU Φ hΦc hΦs
+    hKH hH hHs hJq (ω.contDiff_one_of_hasDerivAt_hamiltonianVectorField
+      ((contDiff_uncurry_positiveEndHamiltonian hHs).of_le (by norm_num)) hx) hxp hu huF hv hvp hvF
+    (R := R) (by linarith)
   -- The change of variables along the band chart, where `ρ r² ≤ b²`.
   have hN2 : StripSobolev.stripMeasure N = ENNReal.ofReal 2 := by
     rw [StripSobolev.stripMeasure_Icc_prod_Icc]
