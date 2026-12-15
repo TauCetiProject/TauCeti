@@ -7,7 +7,6 @@ module
 
 public import Mathlib.GroupTheory.FreeGroup.Basic
 public import TauCeti.NumberTheory.Modular.SpecialLinearPresentation
-import Mathlib.LinearAlgebra.Matrix.FixedDetMatrices
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ModularGroup
 
 /-!
