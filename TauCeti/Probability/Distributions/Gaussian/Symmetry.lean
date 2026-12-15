@@ -10,7 +10,6 @@ public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import TauCeti.MeasureTheory.Integral.OddSymmetric
 public import TauCeti.Analysis.Normed.Lp.PiLp.Sign
 public import Mathlib.Probability.Distributions.Gaussian.Real
-public import TauCeti.Probability.Distributions.Rademacher.Basic
 import TauCeti.MeasureTheory.Measure.Interval
 
 /-!
@@ -24,9 +23,8 @@ The standard real Gaussian product law is also invariant under planar reflection
 equivalences intertwine scaled standard Gaussian measures on finite-dimensional real inner product
 spaces (`TauCeti.Probability.map_linearIsometryEquiv_map_smul_stdGaussian`), centered real
 Gaussian laws assign equal mass to opposite half-lines (giving positive-variance half-line mass
-`2⁻¹`, so the sign of a nondegenerate centered real Gaussian variable has the Rademacher law,
-`TauCeti.Probability.gaussianReal_map_ite_nonneg`), and centered real Gaussian laws and their
-independent products are invariant under multiplication by deterministic scalars of unit modulus.
+`2⁻¹`), and centered real Gaussian laws and their independent products are invariant under
+multiplication by deterministic scalars of unit modulus.
 In particular, the standard Gaussian measure of a set and integrals against it are invariant under
 linear isometry equivalences (`LinearIsometryEquiv.stdGaussian_image`,
 `LinearIsometryEquiv.integral_comp_stdGaussian`), such as the
@@ -114,13 +112,6 @@ instance isNegInvariant_gaussianReal_zero (v : ℝ≥0) : (gaussianReal 0 v).IsN
     gaussianReal 0 v (Iic 0) = 2⁻¹ :=
   have := nullSingletonClass_gaussianReal (μ := 0) hv
   (gaussianReal 0 v).measure_Iic_zero_eq_inv_two (measure_singleton 0)
-
-/-- Sending `[0, ∞)` to `1` and `(-∞, 0)` to `-1` pushes a nondegenerate centred Gaussian law
-onto the Rademacher law, since each half-line has mass `1/2`. -/
-theorem gaussianReal_map_ite_nonneg {v : ℝ≥0} (hv : v ≠ 0) :
-    (gaussianReal 0 v).map (fun y => if 0 ≤ y then (1 : ℝ) else -1) = rademacherMeasure :=
-  have := nullSingletonClass_gaussianReal (μ := 0) hv
-  map_ite_nonneg_eq_rademacherMeasure (measure_singleton 0)
 
 /-- The standard Gaussian product law is invariant under reflection across a line. -/
 theorem measurePreserving_reflection_gaussianReal (θ : ℝ) :
