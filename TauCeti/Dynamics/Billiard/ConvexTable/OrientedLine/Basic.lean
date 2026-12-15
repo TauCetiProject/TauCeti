@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Complex.OrientedLine
+public import TauCeti.Analysis.Complex.OrientedLine.Basic
 public import TauCeti.Dynamics.Billiard.ConvexTable.Exit
 public import TauCeti.Dynamics.Billiard.OrientedLine
 public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
@@ -200,6 +200,24 @@ private theorem exists_apply_eq_sub_smul {z₀ : ℂ} (hint : z₀ ∈ interior 
     exact hw (by rw [T.interior_region]; exact ⟨hr₀.2, h⟩)
   exact ⟨r₀, hr₀.1, s, hs⟩
 
+/-- **The state of a direction to the left of the tangent.** If the direction `e` points to the left
+of `τ(s)`, then `e = exp(iδ) τ(s)` with `0 < δ < π`, and `Λ(s, δ)` is the line through `γ(s)` with
+direction `e`. -/
+theorem exists_orientedLine_eq_orientedLineThrough {s : ℝ} {e : Circle}
+    (he : 0 < (conj (deriv T s) * e).im) :
+    ∃ δ ∈ Ioo 0 Real.pi, T.orientedLine s δ = orientedLineThrough e (T s) := by
+  set u : Circle := (T.tangent s)⁻¹ * e
+  have hu : (u : ℂ) = conj (deriv T s) * e := by
+    rw [Circle.coe_mul, Circle.coe_inv_eq_conj, coe_tangent]
+  have harg : arg (u : ℂ) ∈ Ioo 0 Real.pi := by
+    rw [hu]
+    refine ⟨lt_of_le_of_ne (arg_nonneg_iff.2 he.le) fun h => ?_,
+      arg_lt_pi_iff.2 (Or.inr he.ne')⟩
+    exact he.ne' (arg_eq_zero_iff.1 h.symm).2
+  have hdir : Circle.exp (arg (u : ℂ)) * T.tangent s = e := by
+    rw [Circle.exp_arg, mul_comm, ← mul_assoc, mul_inv_cancel, one_mul]
+  exact ⟨_, harg, by rw [orientedLine_def, hdir]⟩
+
 /-- **Surjectivity onto the lines meeting the interior.** Every oriented line meeting the interior
 of `Ω` is `Λ(s, δ)` for some `s` and `δ ∈ (0, π)`: its entry state. -/
 theorem exists_orientedLine_eq {p : Circle × ℝ}
@@ -216,19 +234,10 @@ theorem exists_orientedLine_eq {p : Circle × ℝ}
     have hz : z₀ - T s = r₀ • e := by rw [hs]; simp only [w]; abel
     rw [hz, real_smul, mul_left_comm, im_ofReal_mul] at h
     exact pos_of_mul_pos_right h hr₀
-  set u : Circle := (T.tangent s)⁻¹ * p.1
-  have hu : (u : ℂ) = conj (deriv T s) * e := by
-    rw [Circle.coe_mul, Circle.coe_inv_eq_conj, coe_tangent]
-  have harg : arg (u : ℂ) ∈ Ioo 0 Real.pi := by
-    rw [hu]
-    refine ⟨lt_of_le_of_ne (arg_nonneg_iff.2 hleft.le) fun h => ?_,
-      arg_lt_pi_iff.2 (Or.inr hleft.ne')⟩
-    exact hleft.ne' (arg_eq_zero_iff.1 h.symm).2
-  refine ⟨s, arg (u : ℂ), harg, ?_⟩
-  have hdir : Circle.exp (arg (u : ℂ)) * T.tangent s = p.1 := by
-    rw [Circle.exp_arg, mul_comm, ← mul_assoc, mul_inv_cancel, one_mul]
+  obtain ⟨δ, hδ, hΛ⟩ := T.exists_orientedLine_eq_orientedLineThrough hleft
+  refine ⟨s, δ, hδ, ?_⟩
   have hw' : w = z₀ + (-r₀) • e := by simp only [w]; module
-  rw [orientedLine_def, hdir, orientedLineThrough_def, hs, hw', Circle.im_conj_mul_add_smul,
+  rw [hΛ, orientedLineThrough_def, hs, hw', Circle.im_conj_mul_add_smul,
     mem_orientedLineSet.1 hz₀]
 
 /-- The oriented lines meeting the interior of `Ω` form an open set. -/
