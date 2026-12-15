@@ -34,7 +34,9 @@ composite `X ⟶ S` is universally closed
 
 A separated, locally finite type morphism is proper if its composite with a surjective
 morphism on the source is universally closed
-(`AlgebraicGeometry.IsProper.of_comp_surjective`).
+(`AlgebraicGeometry.IsProper.of_comp_surjective`). For `f : X ⟶ Y` proper and `Z` separated over
+`S`, the morphism `pullback.lift f g hg : X ⟶ Y ×_S Z`, such as the graph of `g : X ⟶ Z`, is proper
+(`AlgebraicGeometry.IsProper.pullback_lift`).
 
 For a universally closed morphism `f : X ⟶ Y` and an affine open `U ⊆ Y`, the ring map
 `Γ(Y, U) ⟶ Γ(X, f⁻¹U)` is integral
@@ -73,6 +75,14 @@ theorem IsProper.of_comp_surjective {W X S : Scheme.{u}}
     IsProper p := by
   have := UniversallyClosed.of_comp_surjective a p
   exact ⟨⟩
+
+/-- For `f : X ⟶ Y` proper and `q : Z ⟶ S` separated, the morphism
+`pullback.lift f g hg : X ⟶ Y ×_S Z` is proper. -/
+theorem IsProper.pullback_lift {X Y Z S : Scheme.{u}} {f : X ⟶ Y} {g : X ⟶ Z} {p : Y ⟶ S}
+    {q : Z ⟶ S} [IsProper f] [IsSeparated q] (hg : f ≫ p = g ≫ q) :
+    IsProper (pullback.lift f g hg) := by
+  have : IsProper (pullback.lift f g hg ≫ pullback.fst p q) := by simpa
+  exact .of_comp _ (pullback.fst p q)
 
 /-- A morphism of affine schemes `Spec S ⟶ Spec R` is proper if and only if the ring map
 `R → S` is finite. -/

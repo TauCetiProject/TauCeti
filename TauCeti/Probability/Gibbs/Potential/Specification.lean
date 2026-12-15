@@ -140,6 +140,54 @@ theorem gibbsDistribution_congr {Λ : Finset I} {ω η : I → S} (h : ∀ i ∉
     Φ.gibbsDistribution Λ ω = Φ.gibbsDistribution Λ η := by
   simp only [gibbsDistribution_def, Finset.setOf_forall_notMem_eq_congr h]
 
+/-- The mass of a measurable event under the finite-volume Gibbs distribution, as a sum
+indexed by the spins placed in the volume. This formula allows arbitrary site types. -/
+theorem gibbsDistribution_apply_eq_sum_updateFinset_of_measurableSet
+    [Fintype S] [DecidableEq I] (Λ : Finset I) (ω : I → S) (A : Set (I → S))
+    (hA : MeasurableSet A) :
+    Φ.gibbsDistribution Λ ω A = ∑ ζ : Λ → S, A.indicator (fun x ↦ ENNReal.ofReal
+      (Real.exp (-Φ.hamiltonian Λ x) / Φ.partitionFunction Λ x)) (updateFinset ω Λ ζ) := by
+  rw [gibbsDistribution_def, finiteBoltzmannMeasure_apply' _ _ hA, ← partitionFunction_def,
+    Finset.sum_toFinset_setOf_forall_notMem_eq]
+  refine Finset.sum_congr rfl fun ζ _ ↦ ?_
+  by_cases hA : updateFinset ω Λ ζ ∈ A
+  · simp only [Set.indicator_of_mem hA, Φ.partitionFunction_congr (ω := updateFinset ω Λ ζ)
+      (η := ω) fun _ hi ↦ updateFinset_apply_of_notMem hi]
+  · simp only [Set.indicator_of_notMem hA]
+
+/-- **The single-site Gibbs law on the full configuration space.** The probability of a
+measurable spin event `A` at `i` is its normalized Boltzmann weight. -/
+theorem gibbsDistribution_singleton_apply_setOf_mem [Fintype S] [DecidableEq I]
+    (i : I) (ω : I → S) (A : Finset S) (hA : MeasurableSet (A : Set S)) :
+    Φ.gibbsDistribution {i} ω {x | x i ∈ A} = ENNReal.ofReal
+      ((∑ s ∈ A, Real.exp (-Φ.hamiltonian {i} (update ω i s))) /
+        ∑ s, Real.exp (-Φ.hamiltonian {i} (update ω i s))) := by
+  classical
+  let e := Equiv.funUnique ({i} : Finset I) S
+  have he (ζ : ({i} : Finset I) → S) : e ζ = ζ ⟨i, Finset.mem_singleton_self i⟩ := by
+    rw [Equiv.funUnique_apply]
+    exact congrArg ζ (Subsingleton.elim _ _)
+  have hu (ζ : ({i} : Finset I) → S) : updateFinset ω {i} ζ = update ω i (e ζ) := by
+    rw [updateFinset_singleton, he]
+  have hm (ζ : ({i} : Finset I) → S) : updateFinset ω {i} ζ ∈ {x | x i ∈ A} ↔ e ζ ∈ A := by
+    simp [hu]
+  have hZ : Φ.partitionFunction {i} ω = ∑ s, Real.exp (-Φ.hamiltonian {i} (update ω i s)) := by
+    rw [partitionFunction_eq_sum_updateFinset]
+    exact Fintype.sum_equiv e _ _ fun ζ ↦ by rw [hu]
+  have hAm : MeasurableSet {x : I → S | x i ∈ A} :=
+    hA.preimage (measurable_pi_apply i)
+  rw [Φ.gibbsDistribution_apply_eq_sum_updateFinset_of_measurableSet {i} ω _ hAm,
+    Finset.sum_div,
+    ENNReal.ofReal_sum_of_nonneg (fun _ _ ↦ div_nonneg (Real.exp_pos _).le
+      (Finset.sum_nonneg fun _ _ ↦ (Real.exp_pos _).le)),
+    ← Finset.sum_indicator_subset _ (Finset.subset_univ A)]
+  refine Fintype.sum_equiv e _ _ fun ζ ↦ ?_
+  have hden := Φ.partitionFunction_congr (ω := updateFinset ω {i} ζ)
+    (η := ω) fun _ hi ↦ updateFinset_apply_of_notMem hi
+  by_cases hs : e ζ ∈ A
+  · rw [Set.indicator_of_mem ((hm ζ).2 hs), Set.indicator_of_mem hs, hden, hZ, hu]
+  · rw [Set.indicator_of_notMem (mt (hm ζ).1 hs), Set.indicator_of_notMem hs]
+
 variable [Countable I] [MeasurableSingletonClass S]
 
 /-- The Gibbs distribution in `Λ` with boundary condition `ω` is carried by the configurations
@@ -173,12 +221,15 @@ theorem gibbsDistribution_apply_eq_sum_updateFinset [Fintype S] [DecidableEq I] 
     (ω : I → S) (A : Set (I → S)) :
     Φ.gibbsDistribution Λ ω A = ∑ ζ : Λ → S, A.indicator (fun x ↦ ENNReal.ofReal
       (Real.exp (-Φ.hamiltonian Λ x) / Φ.partitionFunction Λ x)) (updateFinset ω Λ ζ) := by
-  rw [gibbsDistribution_apply, Finset.sum_toFinset_setOf_forall_notMem_eq]
+  classical
+  let C := {x : I → S | ∀ i ∉ Λ, x i = ω i}
+  have hC : C.Finite := Λ.finite_setOf_forall_notMem_eq ω
+  rw [← measure_inter_conull (Φ.gibbsDistribution_compl_setOf_forall_notMem_eq_eq_zero Λ ω),
+    Φ.gibbsDistribution_apply_eq_sum_updateFinset_of_measurableSet Λ ω (A ∩ C)
+      (hC.subset Set.inter_subset_right).measurableSet]
   refine Finset.sum_congr rfl fun ζ _ ↦ ?_
-  by_cases hA : updateFinset ω Λ ζ ∈ A
-  · simp only [Set.indicator_of_mem hA, Φ.partitionFunction_congr (ω := updateFinset ω Λ ζ)
-      (η := ω) fun _ hi ↦ updateFinset_apply_of_notMem hi]
-  · simp only [Set.indicator_of_notMem hA]
+  have hζ : updateFinset ω Λ ζ ∈ C := fun _ hi ↦ updateFinset_apply_of_notMem hi
+  by_cases ha : updateFinset ω Λ ζ ∈ A <;> simp [ha, hζ]
 
 end Finite
 
@@ -196,7 +247,7 @@ private theorem exp_neg_hamiltonian_eq_mul (hΦ : Φ.IsAbsSummable) {Λ Δ : Fin
     Real.exp (-Φ.hamiltonian Δ y) = Real.exp (-Φ.hamiltonian Λ y) *
       Real.exp (-(Φ.hamiltonian Δ x - Φ.hamiltonian Λ x)) := by
   have hdep := Φ.dependsOn_hamiltonian_sub_hamiltonian h fun ω ↦
-    (hΦ.hasSum_hamiltonian Φ.bddAbove_range_abs_apply Δ ω).summable
+    (hΦ.hasSum_hamiltonian Δ (fun B _ ↦ Φ.bddAbove_range_abs_apply B) ω).summable
   have hyx : Φ.hamiltonian Δ y - Φ.hamiltonian Λ y = Φ.hamiltonian Δ x - Φ.hamiltonian Λ x :=
     hdep fun i hi ↦ hxy i hi
   rw [← hyx, ← Real.exp_add]
@@ -281,7 +332,7 @@ private theorem measurable_ofReal_exp_div_partitionFunction (hΦ : Φ.IsAbsSumma
   cases nonempty_fintype S
   have hH : Measurable fun x ↦ Real.exp (-Φ.hamiltonian Λ x) :=
     Real.measurable_exp.comp (measurable_hamiltonian Φ.measurable_apply fun ω ↦
-      (hΦ.hasSum_hamiltonian Φ.bddAbove_range_abs_apply Λ ω).summable).neg
+      (hΦ.hasSum_hamiltonian Λ (fun B _ ↦ Φ.bddAbove_range_abs_apply B) ω).summable).neg
   have hZ : Measurable (Φ.partitionFunction Λ) := by
     simp_rw [funext (Φ.partitionFunction_eq_sum_updateFinset Λ)]
     exact Finset.measurable_sum _ fun ζ _ ↦ hH.comp measurable_updateFinset_left
