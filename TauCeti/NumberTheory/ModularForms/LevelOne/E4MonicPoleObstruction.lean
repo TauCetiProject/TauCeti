@@ -53,17 +53,34 @@ theorem E₆_div_three_mul_E₄_meromorphicOrderAt_ρ :
     rw [hfun, analyticOrderAt_const_mul h4 (3 : ℂ)]
     simp [ModularForm.analyticOrderAt_E₄_comp_ofComplex_ρ]
   have hdiv := meromorphicOrderAt_div h6.meromorphicAt hden.meromorphicAt
+  -- Unfolding `den` and pointwise function division identifies the displayed quotient
+  -- with the function quotient used by `meromorphicOrderAt_div`.
   change meromorphicOrderAt
     ((ModularForm.E₆.toSlashInvariantForm ∘ ofComplex) / den) (ρ : ℂ) = -1
   rw [hdiv, h6ord, hdenord]
   norm_num
 
-/-- On the regular locus of `E₄`, a monic first-order equation forces its coefficient to be
+/-- A monic equation for `E₄` forces its value to be nonzero, since `E₄` and `E₆`
+cannot vanish simultaneously on the upper half-plane. -/
+private lemma E₄_ne_zero_of_monic_equation {b : ℍ → ℂ} {z : ℍ}
+    (h : serreDerivative 4 ModularForm.E₄ z + b z * ModularForm.E₄ z = 0) :
+    ModularForm.E₄ z ≠ 0 := by
+  intro hz
+  have hram := congrFun serreDerivative_E₄ z
+  simp only [Pi.smul_apply, smul_eq_mul] at hram
+  rw [hram, hz, mul_zero, add_zero] at h
+  have h6 : ModularForm.E₆ z = 0 := by
+    apply (mul_eq_zero.mp h).resolve_left
+    norm_num
+  have hΔ := ModularForm.discriminant_eq_E₄_cube_sub_E₆_sq z
+  simp [hz, h6, ModularForm.discriminant_ne_zero] at hΔ
+
+/-- A monic first-order equation for `E₄` forces its coefficient to be
 `E₆ / (3 E₄)`. -/
 theorem coefficient_eq_E₆_div_three_mul_E₄ {b : ℍ → ℂ} {z : ℍ}
-    (hz : ModularForm.E₄ z ≠ 0)
     (h : serreDerivative 4 ModularForm.E₄ z + b z * ModularForm.E₄ z = 0) :
     b z = ModularForm.E₆ z / (3 * ModularForm.E₄ z) := by
+  have hz := E₄_ne_zero_of_monic_equation h
   have hram := congrFun serreDerivative_E₄ z
   simp only [Pi.smul_apply, smul_eq_mul] at hram
   rw [hram] at h
@@ -85,11 +102,6 @@ theorem not_exists_global_E₄_monic_coefficient :
     ¬ ∃ b : ℍ → ℂ, ∀ z : ℍ,
       serreDerivative 4 ModularForm.E₄ z + b z * ModularForm.E₄ z = 0 := by
   rintro ⟨b, hb⟩
-  have h := hb ρ
-  rw [congrFun serreDerivative_E₄ ρ] at h
-  simp only [Pi.smul_apply, smul_eq_mul, ModularForm.E₄_ρ, mul_zero, add_zero] at h
-  exact ModularForm.E₆_ρ_ne_zero (by
-    apply (mul_eq_zero.mp h).resolve_left
-    norm_num)
+  exact E₄_ne_zero_of_monic_equation (hb ρ) ModularForm.E₄_ρ
 
 end TauCeti
