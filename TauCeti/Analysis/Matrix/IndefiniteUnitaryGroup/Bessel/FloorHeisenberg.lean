@@ -173,7 +173,9 @@ theorem floorHeisenbergParam_zero (hT : T.IsHermitian) (a : Fin ϱ) :
     P.floorHeisenbergParam hT a 0 = 1 := by
   simp [floorHeisenbergParam, Function.extend_zero]
 
-private noncomputable def floorSkewPairing (T : Matrix μ μ A) (a : Fin ϱ)
+/-- The skew-adjoint pairing governing multiplication and inversion in the floor Heisenberg
+parametrization at floor `a`. -/
+noncomputable def floorSkewPairing (T : Matrix μ μ A) (a : Fin ϱ)
     (v w : {i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i} → A) : skewAdjoint A :=
   ⟨P.τ * (star (Function.extend Subtype.val w 0) ⬝ᵥ
       splitGram ϱ T *ᵥ Function.extend Subtype.val v 0) -
@@ -182,7 +184,21 @@ private noncomputable def floorSkewPairing (T : Matrix μ μ A) (a : Fin ϱ)
     by rw [skewAdjoint.mem_iff, star_sub, star_star, neg_sub]⟩
 
 omit [DecidableEq μ] in
-private lemma continuous_floorSkewPairing [ContinuousStar A] (T : Matrix μ μ A) (a : Fin ϱ) :
+/-- Underlying ring value of `TauCeti.HermitianPlace.floorSkewPairing`. -/
+@[simp]
+theorem coe_floorSkewPairing (T : Matrix μ μ A) (a : Fin ϱ)
+    (v w : {i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i} → A) :
+    (P.floorSkewPairing T a v w : A) =
+      P.τ * (star (Function.extend Subtype.val w 0) ⬝ᵥ
+        splitGram ϱ T *ᵥ Function.extend Subtype.val v 0) -
+      star (P.τ * (star (Function.extend Subtype.val w 0) ⬝ᵥ
+        splitGram ϱ T *ᵥ Function.extend Subtype.val v 0)) := (rfl)
+
+omit [DecidableEq μ] in
+/-- The floor Heisenberg skew-adjoint pairing `TauCeti.HermitianPlace.floorSkewPairing` is
+continuous. -/
+@[fun_prop]
+theorem continuous_floorSkewPairing [ContinuousStar A] (T : Matrix μ μ A) (a : Fin ϱ) :
     Continuous (fun vw : ({i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i} → A) ×
         ({i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i} → A) ↦
       P.floorSkewPairing T a vw.1 vw.2) := by
@@ -196,14 +212,7 @@ private lemma continuous_floorSkewPairing [ContinuousStar A] (T : Matrix μ μ A
 theorem floorHeisenbergParam_mul (hT : T.IsHermitian) (a : Fin ϱ)
     (p q : ({i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i} → A) × skewAdjoint A) :
     P.floorHeisenbergParam hT a p * P.floorHeisenbergParam hT a q =
-      P.floorHeisenbergParam hT a
-        (p.1 + q.1,
-          p.2 + q.2 +
-            ⟨P.τ * (star (Function.extend Subtype.val q.1 0) ⬝ᵥ
-                splitGram ϱ T *ᵥ Function.extend Subtype.val p.1 0) -
-              star (P.τ * (star (Function.extend Subtype.val q.1 0) ⬝ᵥ
-                splitGram ϱ T *ᵥ Function.extend Subtype.val p.1 0)),
-              by rw [skewAdjoint.mem_iff, star_sub, star_star, neg_sub]⟩) := by
+      P.floorHeisenbergParam hT a (p.1 + q.1, p.2 + q.2 + P.floorSkewPairing T a p.1 q.1) := by
   rw [floorHeisenbergParam, floorHeisenbergParam, floorHeisenbergElement_mul_floorHeisenbergElement]
   have hext : Function.extend Subtype.val p.1 0 + Function.extend Subtype.val q.1 0 =
       Function.extend Subtype.val (p.1 + q.1) 0 := by
@@ -214,14 +223,7 @@ theorem floorHeisenbergParam_mul (hT : T.IsHermitian) (a : Fin ϱ)
 theorem floorHeisenbergParam_inv (hT : T.IsHermitian) (a : Fin ϱ)
     (p : ({i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i} → A) × skewAdjoint A) :
     (P.floorHeisenbergParam hT a p)⁻¹ =
-      P.floorHeisenbergParam hT a
-        (-p.1,
-          -p.2 +
-            ⟨P.τ * (star (Function.extend Subtype.val p.1 0) ⬝ᵥ
-                splitGram ϱ T *ᵥ Function.extend Subtype.val p.1 0) -
-              star (P.τ * (star (Function.extend Subtype.val p.1 0) ⬝ᵥ
-                splitGram ϱ T *ᵥ Function.extend Subtype.val p.1 0)),
-              by rw [skewAdjoint.mem_iff, star_sub, star_star, neg_sub]⟩) := by
+      P.floorHeisenbergParam hT a (-p.1, -p.2 + P.floorSkewPairing T a p.1 p.1) := by
   rw [floorHeisenbergParam, floorHeisenbergElement_inv]
   have hneg : -Function.extend Subtype.val p.1 0 =
       Function.extend Subtype.val (-p.1) (0 : SplitIndex ϱ μ → A) := by
@@ -274,7 +276,7 @@ theorem continuous_floorHeisenbergParam [ContinuousStar A] (hT : T.IsHermitian) 
       (continuous_snd.neg.add
         ((P.continuous_floorSkewPairing T a).comp (continuous_fst.prodMk continuous_fst)))
   refine (h_mat.comp h_inv_arg).congr fun p ↦ ?_
-  simp only [Function.comp_apply, floorSkewPairing, ← P.floorHeisenbergParam_inv, Subgroup.coe_inv]
+  simp only [Function.comp_apply, ← P.floorHeisenbergParam_inv, Subgroup.coe_inv]
 
 /-- The floor Heisenberg parametrization at a Polish Borel place `P` is a measurable embedding. -/
 theorem measurableEmbedding_floorHeisenbergParam [ContinuousStar A] [PolishSpace A] [BorelSpace A]
@@ -296,8 +298,8 @@ theorem floorHeisenbergMeasure_def (hT : T.IsHermitian) (a : Fin ϱ) :
     P.floorHeisenbergMeasure hT a = (volume.prod P.ν).map (P.floorHeisenbergParam hT a) := (rfl)
 
 /-- The floor Heisenberg measure at a place `P` is s-finite. -/
-instance sFinite_floorHeisenbergMeasure [ContinuousStar A] [T2Space A] [SecondCountableTopology A]
-    [SigmaFinite (volume : Measure A)] (hT : T.IsHermitian) (a : Fin ϱ) :
+instance sFinite_floorHeisenbergMeasure [SFinite P.ν] [SigmaFinite (volume : Measure A)]
+    (hT : T.IsHermitian) (a : Fin ϱ) :
     SFinite (P.floorHeisenbergMeasure hT a) := by
   unfold floorHeisenbergMeasure
   infer_instance
@@ -336,7 +338,7 @@ theorem floorHeisenbergMeasure_mconv_dirac_param [ContinuousStar A] [PolishSpace
     (continuous_const.add
       ((P.continuous_floorSkewPairing T a).comp
         (continuous_id.prodMk continuous_const))).measurable fun ⟨v, β⟩ ↦ ?_
-  simp only [P.floorHeisenbergParam_mul, floorSkewPairing, add_assoc]
+  simp only [P.floorHeisenbergParam_mul, add_assoc]
 
 /-- Left translation invariance of `TauCeti.HermitianPlace.floorHeisenbergMeasure` by any
 parametrized floor Heisenberg element `P.floorHeisenbergParam hT a q`. -/
@@ -352,7 +354,7 @@ theorem dirac_mconv_floorHeisenbergMeasure_param [ContinuousStar A] [PolishSpace
     (continuous_const.add
       ((P.continuous_floorSkewPairing T a).comp
         (continuous_const.prodMk continuous_id))).measurable fun ⟨v, β⟩ ↦ ?_
-  simp only [P.floorHeisenbergParam_mul, floorSkewPairing]
+  simp only [P.floorHeisenbergParam_mul]
   congr 1
   exact Prod.ext (add_comm v q.1) (by rw [← add_assoc, add_comm β q.2])
 
@@ -365,7 +367,9 @@ variable {A : Type*} [CommRing A] [StarRing A] [TopologicalSpace A] [IsTopologic
   [DecidableEq κ] {T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) A}
 
 /-- Every element in the image of `TauCeti.HermitianPlace.floorHeisenbergParam` lies in the floor
-unipotent group `TauCeti.floorUnipotent ϱ T a`. -/
+unipotent group `TauCeti.floorUnipotent ϱ T a`.
+Not tagged `@[simp]` because `TauCeti.mem_floorUnipotent` is `@[simp]`, so tagging this fails the
+`simpNF` linter. -/
 theorem floorHeisenbergParam_mem_floorUnipotent (hT : T.IsHermitian) (a : Fin ϱ)
     (p : ({i : BesselIndex ϱ κ // a + 1 ≤ splitFloor i} → A) × skewAdjoint A) :
     P.floorHeisenbergParam hT a p ∈ floorUnipotent ϱ T a := by
@@ -405,18 +409,8 @@ theorem mem_floorUnipotent_iff_exists_eq_floorHeisenbergParam (hT : T.IsHermitia
 theorem ae_floorHeisenbergMeasure_mem_floorUnipotent [ContinuousStar A] [PolishSpace A]
     [BorelSpace A] (hT : T.IsHermitian) (a : Fin ϱ) :
     ∀ᵐ u ∂P.floorHeisenbergMeasure hT a, u ∈ floorUnipotent ϱ T a := by
-  have hrange : (floorUnipotent ϱ T a : Set (unitaryGroupOf (splitGram ϱ T))) =
-      Set.range (P.floorHeisenbergParam hT a) := by
-    ext u
-    exact (P.mem_floorUnipotent_iff_exists_eq_floorHeisenbergParam hT a).trans
-      ⟨fun ⟨p, hp⟩ ↦ ⟨p, hp.symm⟩, fun ⟨p, hp⟩ ↦ ⟨p, hp.symm⟩⟩
-  have hmem : ∀ᵐ u ∂P.floorHeisenbergMeasure hT a,
-      u ∈ Set.range (P.floorHeisenbergParam hT a) := by
-    rw [floorHeisenbergMeasure]
-    exact ae_map_mem_range
-      (P.measurableEmbedding_floorHeisenbergParam hT a).measurableSet_range
-      (P.continuous_floorHeisenbergParam hT a).aemeasurable
-  simpa only [← SetLike.mem_coe, hrange] using hmem
+  rw [floorHeisenbergMeasure, (P.measurableEmbedding_floorHeisenbergParam hT a).ae_map_iff]
+  exact Filter.Eventually.of_forall (P.floorHeisenbergParam_mem_floorUnipotent hT a)
 
 /-- The complement of `TauCeti.floorUnipotent ϱ T a` has zero floor Heisenberg measure at a
 Polish Borel place `P`. -/
@@ -605,8 +599,9 @@ theorem floorHeisenbergParam_mul (hT : T.IsHermitian) (a : Fin ϱ)
   refine Prod.ext rfl (Subtype.ext ?_)
   have him (z : ℂ) : (2 : ℂ)⁻¹ * z - star ((2 : ℂ)⁻¹ * z) = (z.im : ℂ) * Complex.I := by
     apply Complex.ext <;> simp; ring
-  simp only [AddSubgroup.coe_add, HermitianPlace.coe_imaginaryAxisEquiv, HermitianPlace.complex_τ,
-    him, Complex.ofReal_add, add_mul]
+  simp only [AddSubgroup.coe_add, HermitianPlace.coe_imaginaryAxisEquiv,
+    HermitianPlace.coe_floorSkewPairing, HermitianPlace.complex_τ, him, Complex.ofReal_add,
+    add_mul]
 
 /-- Inversion of a floor Heisenberg element negates both parameters `(v, r)`. -/
 @[simp]
@@ -624,8 +619,9 @@ theorem floorHeisenbergParam_inv (hT : T.IsHermitian) (a : Fin ϱ)
     (isHermitian_splitGram hT).star_dotProduct_mulVec_comm _ _
   have hstar_half : star (2 : ℂ)⁻¹ = (2 : ℂ)⁻¹ := by norm_num
   simp only [AddSubgroup.coe_add, AddSubgroup.coe_neg, Prod.snd_neg,
-    HermitianPlace.coe_imaginaryAxisEquiv, HermitianPlace.complex_τ, Complex.ofReal_neg, neg_mul,
-    star_mul', hstar_half, hreal, sub_self, add_zero]
+    HermitianPlace.coe_imaginaryAxisEquiv, HermitianPlace.coe_floorSkewPairing,
+    HermitianPlace.complex_τ, Complex.ofReal_neg, neg_mul, star_mul', hstar_half, hreal, sub_self,
+    add_zero]
 
 /-- The floor Heisenberg parametrization `TauCeti.floorHeisenbergParam` is injective. -/
 theorem floorHeisenbergParam_injective (hT : T.IsHermitian) (a : Fin ϱ) :
@@ -738,7 +734,9 @@ section FloorUnipotent
 variable {ϱ : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ] {T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) ℂ}
 
 /-- Every element in the image of `TauCeti.floorHeisenbergParam` lies in the floor unipotent
-group `TauCeti.floorUnipotent ϱ T a`. -/
+group `TauCeti.floorUnipotent ϱ T a`.
+Not tagged `@[simp]` because `TauCeti.mem_floorUnipotent` is `@[simp]`, so tagging this fails the
+`simpNF` linter. -/
 theorem floorHeisenbergParam_mem_floorUnipotent (hT : T.IsHermitian) (a : Fin ϱ)
     (p : ({i : BesselIndex ϱ κ // a + 1 ≤ splitFloor i} → ℂ) × ℝ) :
     floorHeisenbergParam hT a p ∈ floorUnipotent ϱ T a := by
