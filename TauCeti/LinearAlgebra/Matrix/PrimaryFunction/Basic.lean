@@ -344,15 +344,10 @@ theorem inv_smul_one_sub_eq_primaryFunction (A : Matrix n n K) {ζ : K} (hζ : �
     simp only [eval_sub, eval_add, eval_mul, eval_C, eval_X, eval_smul]
     rw [hr μ hμ j hj]
     rcases j with _ | j
-    · simp only [Function.iterate_zero, id_eq, eval_one, zero_smul, add_zero, Nat.factorial_zero,
-        Nat.cast_one, zero_add, pow_one]
+    · simp
       field_simp
-    · rw [Nat.add_sub_cancel, hr μ hμ j (by omega), iterate_derivative_one (Nat.succ_pos j),
-        eval_zero, nsmul_eq_mul]
-      beta_reduce
-      rw [Nat.factorial_succ]
+    · simp [hr μ hμ j (by omega), Nat.factorial_succ]
       field_simp
-      push_cast
       ring
   simpa [Algebra.algebraMap_eq_smul_one, mul_sub] using h
 
