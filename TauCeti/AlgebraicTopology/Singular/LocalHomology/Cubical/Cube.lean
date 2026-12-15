@@ -23,7 +23,7 @@ relative cycle representing that class (`TauCeti.isCubicalRepresentative_ofCube_
 boundary is the signed sum
 `∑ᵢ (-1)ⁱ (∂ᵢ⁰ - ∂ᵢ¹)` of the faces of the cube
 (`TauCeti.cubicalHomologyδ_homologyπ_cubeBoundaryPairCycle`). For `m = 0` this is the interval,
-whose fundamental chain is the identity path with boundary `(1) - (0)`; for `m = 1` it is the
+whose fundamental chain is the identity path with boundary `(0) - (1)`; for `m = 1` it is the
 square, whose boundary is the signed sum of its four edges. These are the first cases of the
 fundamental chains of manifolds with corners glued from the cross products of fundamental chains of
 their faces (`TauCeti.exists_isFundamentalClassRel_isRepresentingChain_of_faces_euclideanQuadrant`);
