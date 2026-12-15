@@ -13,24 +13,24 @@ public import TauCeti.Combinatorics.SimpleGraph.PathGraph.AdjSpectrum
 
 /-!
 
-# Dimensional bit-gate availability threshold
+# Dimensional threshold factor
 
-Connects the dimensional threshold factor `bitsAvailable d cm = ((d : ℝ) - 3) * cm + 1`
-to the path-graph spectral coherence factor `(SimpleGraph.pathGraph N).largestEigenvalue / 2`
-established in `TauCeti.Combinatorics.SimpleGraph.PathGraph.AdjSpectrum`.
+Defines the real-valued affine threshold factor `bitsAvailable d cm = ((d : ℝ) - 3) * cm + 1`
+(a dimensionless scaling factor, not an integer count) and instantiates `cm` with the
+path-graph spectral coherence factor `(SimpleGraph.pathGraph N).largestEigenvalue / 2` from
+`TauCeti.Combinatorics.SimpleGraph.PathGraph.AdjSpectrum`.
 
 At `d = 3`, the dimensional excess `((d : ℝ) - 3) * cm` vanishes identically and
-`bitsAvailable 3 cm = 1`, whereas for `d ≥ 4` (the minimal dimension supporting four-dimensional
-Dirac gamma representations and Minkowski `3 + 1` causal structure), any positive spectral
-invariant `cm > 0` yields `1 < bitsAvailable d cm`. Evaluating at the four-site chain `P₄`
-specializes `cm` to `Real.goldenRatio / 2` via `SimpleGraph.largestEigenvalue_pathGraph_four`.
+`bitsAvailable 3 cm = 1`; for `3 ≤ d` and `0 ≤ cm`, `1 ≤ bitsAvailable d cm`; and for `4 ≤ d`
+and `0 < cm`, `1 < bitsAvailable d cm`. Evaluating at `P₄` specializes `cm` to
+`Real.goldenRatio / 2` via `SimpleGraph.largestEigenvalue_pathGraph_four`.
 
 ## Main results
 
 * `TightBinding.pathCoherenceFactor`: `(SimpleGraph.pathGraph N).largestEigenvalue / 2`.
 * `TightBinding.pathCoherenceFactor_four`: equals `Real.goldenRatio / 2`.
 * `TightBinding.pathCoherenceFactor_pos`: positivity for `2 ≤ N`.
-* `TightBinding.bitsAvailable`: `((d : ℝ) - 3) * cm + 1`.
+* `TightBinding.bitsAvailable`: dimensionless threshold factor `((d : ℝ) - 3) * cm + 1`.
 * `TightBinding.bitsAvailable_three`: collapses to `1` at `d = 3` for all `cm`.
 * `TightBinding.one_le_bitsAvailable_iff`: `1 ≤ bitsAvailable d cm ↔ 0 ≤ cm` for `4 ≤ d`.
 * `TightBinding.one_le_bitsAvailable`: `1 ≤ bitsAvailable d cm` for `3 ≤ d`, `0 ≤ cm`.
@@ -43,13 +43,6 @@ specializes `cm` to `Real.goldenRatio / 2` via `SimpleGraph.largestEigenvalue_pa
 
 * TauCeti `PathGraph/AdjSpectrum.lean` (PR `#54850`):
   `SimpleGraph.largestEigenvalue_pathGraph` and `SimpleGraph.largestEigenvalue_pathGraph_four`.
-* Physlib `Physlib/Relativity/Fermions/Dirac/GammaMatrices.lean` (PR `#1768`):
-  Gamma-matrix representations require at least four dimensions (`d ≥ 4`).
-* Physlib `Physlib/CondensedMatter/TightBindingChain/VelocityBand/Width.lean` (PRs `#1745`,
-  `#2122`, `#2127`): velocity band and four-site threshold `3 / 2 * |a * t|`.
-* J. D. Bekenstein, *Black holes and entropy*, Phys. Rev. D 7 (1973), 2333–2346;
-  *Universal upper bound on the entropy-to-energy ratio for bounded systems*,
-  Phys. Rev. D 23 (1981), 287–298.
 -/
 
 @[expose] public section
@@ -88,8 +81,8 @@ lemma pathCoherenceFactor_pos {N : ℕ} [Nonempty (Fin N)] (hN : 2 ≤ N) :
 
 /-! ## Dimensional bit-gate threshold -/
 
-/-- Normalized dimensional bit-gate availability factor at dimension `d` over a spectral
-mass/coherence invariant `cm`: `((d : ℝ) - 3) * cm + 1`. -/
+/-- Dimensionless real-valued threshold factor at dimension `d` over a spectral
+coherence parameter `cm`: `((d : ℝ) - 3) * cm + 1`. -/
 noncomputable def bitsAvailable (d : ℕ) (cm : ℝ) : ℝ := ((d : ℝ) - 3) * cm + 1
 
 /-- At `d = 3`, the dimensional excess vanishes and the factor collapses to `1`. -/
