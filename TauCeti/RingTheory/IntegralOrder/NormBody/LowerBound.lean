@@ -9,7 +9,7 @@ public import TauCeti.RingTheory.IntegralOrder.NormBody
 import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import TauCeti.LinearAlgebra.Determinant.Basic
 import TauCeti.RingTheory.Semisimple.BaseChange
-import TauCeti.RingTheory.Trace.Regular.Star
+import TauCeti.RingTheory.Semisimple.PositiveInvolution.RegularTrace
 
 /-!
 # The lower bound `p(D) ≥ 2 ^ m` for the norm-body invariant
@@ -88,13 +88,13 @@ private theorem exists_volume_mul_sqrt_regularDiscr_eq {A : Type*} [Ring A] [Alg
       simpa [φ, LinearEquiv.coe_det, Basis.det_apply] using
         g.det_equivFun_symm_trans_equivFun c
     have hdisc : √|Algebra.regularDiscr ℝ c| = |(g.toMatrix c).det| := by
-      rw [Algebra.regularDiscr_eq_det_toMatrix_sq_mul g c, abs_mul, hg, mul_one, abs_pow,
-        Real.sqrt_sq (abs_nonneg _)]
+      rw [Algebra.regularDiscr_eq_det_toMatrix_sq_mul g c]
+      simp [abs_mul, hg, Real.sqrt_sq_eq_abs]
     have hinv : |(g.toMatrix c).det| * |(c.toMatrix g).det| = 1 := by
       rw [← abs_mul, ← Matrix.det_mul, Basis.toMatrix_mul_toMatrix_flip, Matrix.det_one, abs_one]
     rw [Measure.addHaar_image_continuousLinearEquiv, Real.volume_pi_ball _ one_pos, hdet, hdisc,
-      ← mul_assoc, ← ENNReal.ofReal_mul (abs_nonneg _), hinv, ENNReal.ofReal_one, one_mul,
-      mul_one, ENNReal.ofReal_pow zero_le_two, ENNReal.ofReal_ofNat]
+      ← mul_assoc, ← ENNReal.ofReal_mul (abs_nonneg _), hinv]
+    simp [ENNReal.ofReal_pow]
 
 variable {D : Type*} [Ring D] [Algebra ℚ D] [IsSemisimpleRing D] [Nontrivial D]
 
