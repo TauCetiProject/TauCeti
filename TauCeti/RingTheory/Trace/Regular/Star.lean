@@ -16,6 +16,7 @@ import Mathlib.RingTheory.Norm.Basic
 import TauCeti.Analysis.Matrix.PosSemidef.Determinant
 import TauCeti.LinearAlgebra.BilinearForm.OrthonormalBasis
 import TauCeti.LinearAlgebra.Matrix.Trace.Positive
+import TauCeti.LinearAlgebra.Trace.Basic
 
 /-!
 # Involutions that are positive for the regular trace
@@ -39,7 +40,8 @@ an involution, Hadamard's inequality bounds the regular norm by the regular trac
 `N(x) ^ 2 ≤ (Tr(x * star x) / m) ^ m` with `m = dim A`
 (`Algebra.norm_sq_le_regularTraceStarForm_div_finrank_pow`).
 
-That every finite-dimensional semisimple real algebra has such an involution is proved in
+The conjugate transpose on matrix algebras over `ℝ`, `ℂ` and the quaternions is such an
+involution; this, and the resulting bound for semisimple real algebras, is proved in
 `TauCeti.RingTheory.Semisimple.PositiveInvolution.RegularTrace`.
 
 ## References
@@ -112,10 +114,9 @@ infinite dimension the regular trace vanishes. -/
 private theorem finiteDimensional_of_posDef_regularTraceStarForm
     (hp : (regularTraceStarForm ℝ A).toQuadraticMap.PosDef) : FiniteDimensional ℝ A := by
   by_contra hfin
-  have h : ¬∃ s : Finset A, Nonempty (Basis s ℝ A) := fun ⟨_, ⟨b⟩⟩ ↦ hfin (.of_basis b)
   have : Nontrivial A := not_subsingleton_iff_nontrivial.1 fun _ ↦ hfin inferInstance
   obtain ⟨x, hx⟩ := exists_ne (0 : A)
-  simpa [LinearMap.trace, h] using hp x hx
+  simpa [TauCeti.LinearMap.trace_eq_zero_of_not_finite hfin] using hp x hx
 
 /-- **A positive form adapted to the involution makes the regular trace star form symmetric.** If
 `β` is a symmetric positive definite form on `A` for which left multiplication by `star x` is
@@ -131,8 +132,7 @@ theorem isSymm_regularTraceStarForm_of_isAdjointPair {β : LinearMap.BilinForm �
     rw [regularTraceStarForm_eq_trace hf hadj, regularTraceStarForm_eq_trace hf hadj,
       ← Matrix.trace_transpose, Matrix.transpose_mul, Matrix.transpose_transpose]
   · -- In infinite dimension the regular trace, hence the form, vanishes.
-    have h : ¬∃ s : Finset A, Nonempty (Basis s ℝ A) := fun ⟨_, ⟨b⟩⟩ ↦ hfin (.of_basis b)
-    exact ⟨fun x y ↦ by simp [LinearMap.trace, h]⟩
+    exact ⟨fun x y ↦ by simp [TauCeti.LinearMap.trace_eq_zero_of_not_finite hfin]⟩
 
 /-- If `β` is a symmetric positive definite form on a finite-dimensional real algebra `A` for which
 left multiplication by `star x` is adjoint to left multiplication by `x`, then the regular trace

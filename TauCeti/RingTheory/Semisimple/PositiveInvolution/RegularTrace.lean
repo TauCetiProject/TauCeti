@@ -16,7 +16,7 @@ import TauCeti.LinearAlgebra.Matrix.Trace.FrobeniusForm
 import TauCeti.RingTheory.Semisimple.Wedderburn.Real
 
 /-!
-# Semisimple real algebras have involutions positive for the regular trace
+# Unimodular bases of semisimple real algebras from the conjugate transpose
 
 Let `A` be a finite-dimensional real algebra. An involution `x ↦ star x` of `A` is positive for
 the regular trace when the regular trace star form `(x, y) ↦ Tr(x * star y)`
@@ -29,13 +29,14 @@ regular trace (`Matrix.isSymm_regularTraceStarForm`, `Matrix.posDef_regularTrace
 multiplication by `xᴴ` is adjoint to left multiplication by `x` for the positive definite
 symmetrized Frobenius form (`Matrix.frobeniusForm`).
 
-Every finite-dimensional semisimple real algebra is, by the Artin–Wedderburn theorem over `ℝ`, a
-product of such matrix algebras, so it has an involution positive for the regular trace.
-Transporting an orthonormal basis gives
-`IsSemisimpleRing.exists_basis_abs_regularDiscr_eq_one_and_norm_sq_le`: a semisimple real algebra
-has a basis of regular discriminant `±1` in which `N(x) ^ 2 ≤ (‖x‖² / m) ^ m` for the regular norm
-`N`, the Euclidean norm `‖x‖` of the coordinates of `x` and `m = dim A`. This is the inequality
-behind the lower bound for the norm-body invariant of a rational division algebra.
+The main result is `IsSemisimpleRing.exists_basis_abs_regularDiscr_eq_one_and_norm_sq_le`: a
+finite-dimensional semisimple real algebra has a basis of regular discriminant `±1` in which
+`N(x) ^ 2 ≤ (‖x‖² / m) ^ m` for the regular norm `N`, the Euclidean norm `‖x‖` of the coordinates
+of `x` and `m = dim A`. This is the inequality
+behind the lower bound for the norm-body invariant of a rational division algebra. Its proof
+uses the Artin–Wedderburn theorem over `ℝ` to write the algebra as a product of matrix algebras
+over `ℝ`, `ℂ` and the quaternions, takes a basis orthonormal for the regular trace star form of
+the conjugate transpose on each factor, and transports it back.
 
 ## References
 
@@ -138,11 +139,7 @@ open Algebra in
 /-- **Semisimple real algebras have unimodular bases controlling the norm.** A
 finite-dimensional semisimple real algebra `A` of dimension `m` has a basis of regular
 discriminant `±1` in whose coordinates `N(x) ^ 2 ≤ (‖x‖² / m) ^ m`, where `N` is the regular norm
-and `‖x‖` is the Euclidean norm of the coordinate vector of `x`.
-
-The basis is orthonormal for the regular trace star form of an involution positive for the regular
-trace; such an involution is the conjugate transpose on each factor of the Artin–Wedderburn
-decomposition of `A`. -/
+and `‖x‖` is the Euclidean norm of the coordinate vector of `x`. -/
 theorem IsSemisimpleRing.exists_basis_abs_regularDiscr_eq_one_and_norm_sq_le (A : Type*) [Ring A]
     [Algebra ℝ A] [FiniteDimensional ℝ A] [IsSemisimpleRing A] :
     ∃ f : Module.Basis (Fin (Module.finrank ℝ A)) ℝ A, |regularDiscr ℝ f| = 1 ∧

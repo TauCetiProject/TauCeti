@@ -54,6 +54,7 @@ noncomputable def frobeniusForm (τ : K →ₗ[R] R) : LinearMap.BilinForm R (Ma
 
 variable {τ : K →ₗ[R] R}
 
+@[simp]
 theorem frobeniusForm_apply (y z : Matrix n n K) :
     frobeniusForm τ y z = τ (yᴴ * z).trace + τ (zᴴ * y).trace :=
   (rfl)
