@@ -51,6 +51,8 @@ matrix past `J`.
   scalar, over every commutative ring, and `Matrix.scalar_mem_sp_iff`: a scalar symplectic Lie
   matrix is zero over a ring without zero divisors in which `2 ≠ 0`.
 * `Matrix.J_mulVec`: the action of the standard symplectic matrix on a vector.
+* `Matrix.J_mul_transpose_mul_J_apply`: the entries of `J Aᵀ J`, those of `A` at the swapped and
+  transposed positions up to sign.
 * `LieAlgebra.Symplectic.trace_eq_zero_of_mem_sp`: symplectic Lie matrices have trace zero.
 -/
 
@@ -205,6 +207,17 @@ variable {l : Type*} [DecidableEq l] [Fintype l] {R : Type*} [CommRing R]
 /-- The standard symplectic matrix acts on a vector as minus that vector multiplied on the left. -/
 theorem J_mulVec (v : l ⊕ l → R) : J l R *ᵥ v = -(v ᵥ* J l R) := by
   rw [← mulVec_transpose, J_transpose, neg_mulVec, neg_neg]
+
+/-- **The entries of `J Aᵀ J`**: the `(a, b)` entry is `-sgn(a) sgn(b) A_{b.swap, a.swap}`, where
+`b.swap` and `a.swap` are the coordinates paired with `b` and `a` and the signs are those of
+`TauCeti.Symplectic.coordSign`. This is the entrywise form of
+`Matrix.J_mul_transpose_single_mul_J`. -/
+theorem J_mul_transpose_mul_J_apply (A : Matrix (l ⊕ l) (l ⊕ l) R) (a b : l ⊕ l) :
+    (J l R * Aᵀ * J l R) a b =
+      -((TauCeti.Symplectic.coordSign a * TauCeti.Symplectic.coordSign b : ℤ) : R) *
+        A b.swap a.swap := by
+  rcases a with x | x <;> rcases b with y | y <;>
+    simp [Matrix.mul_apply, J, Fintype.sum_sum_type, Matrix.one_apply]
 
 /-- A symplectic Lie matrix has symmetric off-diagonal blocks and diagonal blocks
 which are negatives of each other's transposes. This criterion includes characteristic two. -/

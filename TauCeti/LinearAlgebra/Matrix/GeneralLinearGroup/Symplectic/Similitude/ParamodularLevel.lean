@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Similitude.KlingenLevel
--- Non-public, used only in the proofs: spans of `algebraMap` images, lifting an invertible matrix
--- along an injective ring map, and the composition, inversion and base change of the similitude
--- identity `γ J γᵀ = c • J`.
+-- Non-public, used only in the proofs: spans of `algebraMap` images, the entries of `J Aᵀ J`,
+-- `Sum.swap` of `inl` and `inr`, lifting an invertible matrix along an injective ring map, and the
+-- composition, inversion and base change of the similitude identity `γ J γᵀ = c • J`.
 import TauCeti.Algebra.Algebra.Operations
+import TauCeti.Algebra.Lie.Symplectic.Basic
+import TauCeti.Data.Sum.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.SymplecticMultiplier
 
@@ -212,14 +214,6 @@ theorem mem_paramodularLevel_iff {t : R} {i : l} {γ : GSp l K} :
 
 /-! ### The entrywise description -/
 
-/-- An entry of `J Aᵀ J` is, up to sign, the entry of `A` at the transposed position with both
-indices swapped between the two summands of `l ⊕ l`. -/
-private theorem mul_J_mul_transpose_mul_J_apply_mem (S : Submodule R K)
-    (A : Matrix (l ⊕ l) (l ⊕ l) K) {a b : l ⊕ l} (c : K)
-    (h : c * A (Sum.swap b) (Sum.swap a) ∈ S) : c * (J l K * Aᵀ * J l K) a b ∈ S := by
-  rcases a with x | x <;> rcases b with y | y <;>
-    simpa [Matrix.mul_apply, J, Fintype.sum_sum_type, Matrix.one_apply] using h
-
 /-- The entries of the inverse of a similitude whose multiplier is a unit of `R`: since
 `γ⁻¹ = -c⁻¹ J γᵀ J`, the entry `γ⁻¹_{ab}` lies in every `R`-submodule containing
 `γ_{swap b, swap a}`. -/
@@ -233,9 +227,10 @@ private theorem mul_inv_apply_mem {γ : GSp l K} {u : Rˣ}
   · exact isEmptyElim a
   have hc : multiplier l K γ = Units.map (algebraMap R K : R →* K) u :=
     multiplier_eq_iff.2 (by simpa using hu)
-  rw [coe_inv_eq_neg_smul_J_mul_transpose_mul_J, hc]
-  simpa [Algebra.smul_def, mul_left_comm] using
-    S.smul_mem (-↑u⁻¹ : R) (mul_J_mul_transpose_mul_J_apply_mem S _ c h)
+  rw [coe_inv_eq_neg_smul_J_mul_transpose_mul_J, hc, Matrix.smul_apply,
+    J_mul_transpose_mul_J_apply]
+  rcases a with x | x <;> rcases b with y | y <;>
+    simpa [Algebra.smul_def, mul_left_comm] using S.smul_mem (-↑u⁻¹ : R) h
 
 /-- `K(t)` through two lattice conditions on `γ`: stability of `L_t` (with weights `d`), and
 stability of its dual lattice (with weights `d ∘ swap`), which is the stability of `L_t` under
@@ -264,19 +259,6 @@ private theorem mem_paramodularLevel_iff_weights {t : R} {i : l} {γ : GSp l K} 
       (forall_mulVec_mem_paramodularLattice_iff _).2 fun a b ↦ mul_inv_apply_mem hu _ _ (by
         simpa using hβ (Sum.swap b) (Sum.swap a))
     simpa [Matrix.mulVec_mulVec, Subgroup.coe_inv] using hinv _ hv
-
-omit [Fintype l] [DecidableEq l] in
-/-- `swap` exchanges `inl i` and `inr i`, so it carries the indices other than `inl i` to indices
-other than `inr i`. -/
-private theorem swap_ne_inr_of_ne_inl {i : l} {a : l ⊕ l} (ha : a ≠ Sum.inl i) :
-    Sum.swap a ≠ Sum.inr i := by
-  rwa [ne_eq, ← Sum.swap_inj, Sum.swap_swap, Sum.swap_inr]
-
-omit [Fintype l] [DecidableEq l] in
-/-- `swap` carries the indices other than `inr i` to indices other than `inl i`. -/
-private theorem swap_ne_inl_of_ne_inr {i : l} {b : l ⊕ l} (hb : b ≠ Sum.inr i) :
-    Sum.swap b ≠ Sum.inl i := by
-  rwa [ne_eq, ← Sum.swap_inj, Sum.swap_swap, Sum.swap_inl]
 
 omit [Fintype l] [DecidableEq l] in
 /-- The dual lattice condition on `A`, with weights `d ∘ swap`, is the lattice condition on the
@@ -358,15 +340,17 @@ theorem mem_paramodularLevel_iff_apply_mem {t : R} {i : l} {γ : GSp l K} :
   rw [mem_paramodularLevel_iff_weights, forall_swap_mul_mem_iff]
   refine and_congr_right fun _ ↦ ⟨fun ⟨hα, hβ⟩ ↦ ?_, fun ⟨hint, hrow, hcol, hcorner⟩ ↦
     ⟨forall_mul_mem_of_apply_mem hint hrow hcorner, forall_mul_mem_of_apply_mem (A := A')
-      (fun a b hab ↦ hint _ _ (hab.symm.imp swap_ne_inl_of_ne_inr swap_ne_inr_of_ne_inl))
-      (fun b hb ↦ hcol _ (swap_ne_inl_of_ne_inr hb)) hcorner⟩⟩
+      (fun a b hab ↦ hint _ _
+        (hab.symm.imp (Sum.swap_eq_inl_iff.not.2) (Sum.swap_eq_inr_iff.not.2)))
+      (fun b hb ↦ hcol _ (Sum.swap_eq_inl_iff.not.2 hb)) hcorner⟩⟩
   obtain ⟨hint, hrow, hcorner⟩ := apply_mem_of_forall_mul_mem hα
   obtain ⟨hint', hrow', -⟩ := apply_mem_of_forall_mul_mem (A := A') hβ
-  refine ⟨fun a b hab ↦ ?_, hrow, fun a ha ↦ by simpa [A'] using hrow' _ (swap_ne_inr_of_ne_inl ha),
-    hcorner⟩
+  refine ⟨fun a b hab ↦ ?_, hrow,
+    fun a ha ↦ by simpa [A'] using hrow' _ (Sum.swap_eq_inr_iff.not.2 ha), hcorner⟩
   by_cases hb : b = Sum.inr i
   · subst hb
-    simpa [A'] using hint' (Sum.inl i) _ (swap_ne_inr_of_ne_inl (hab.resolve_right (not_not.2 rfl)))
+    simpa [A'] using
+      hint' (Sum.inl i) _ (Sum.swap_eq_inr_iff.not.2 (hab.resolve_right (not_not.2 rfl)))
   · exact hint a b hb
 
 /-! ### Comparison with the integral similitudes -/
