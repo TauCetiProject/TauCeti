@@ -75,6 +75,9 @@ The disjoint-union matrix identities are adapted from B. Braams, `lean-ASGT`
   inner dimension.
 * `SimpleGraph.submatrix_adjMatrix_induce`: a principal submatrix of the adjacency matrix is the
   adjacency matrix of the induced graph.
+* `SimpleGraph.adjBlock`, `SimpleGraph.transpose_adjBlock`, `SimpleGraph.adjBlock_self`: the
+  block of the adjacency matrix with rows in `X` and columns in `Y`; transposing it swaps `X` and
+  `Y`, and the principal block on `X` is the adjacency matrix of the graph induced on `X`.
 * `SimpleGraph.det_submatrix_adjMatrix_fin_two`, `SimpleGraph.det_submatrix_adjMatrix_fin_three`:
   the minors of the adjacency matrix along a family of two or three vertices.
 * `SimpleGraph.det_submatrix_adjMatrix_of_card_eq_one`,
@@ -327,6 +330,37 @@ vertices, is the adjacency matrix of the graph induced on `s`. -/
 theorem submatrix_adjMatrix_induce [Zero R] [One R] (s : Set V) [DecidableRel (G.induce s).Adj] :
     (G.adjMatrix R).submatrix ((↑) : s → V) (↑) = (G.induce s).adjMatrix R :=
   (Embedding.induce s).submatrix_adjMatrix R
+
+/-! ### Adjacency blocks -/
+
+section AdjBlock
+
+variable (R) (G) [Zero R] [One R]
+
+/-- The block of the adjacency matrix with rows in `X` and columns in `Y`. -/
+def adjBlock (X Y : Finset V) : Matrix X Y R :=
+  (G.adjMatrix R).submatrix Subtype.val Subtype.val
+
+/-- An adjacency block is the submatrix of the adjacency matrix on its row and column sets. -/
+theorem adjBlock_def (X Y : Finset V) :
+    G.adjBlock R X Y = (G.adjMatrix R).submatrix Subtype.val Subtype.val := (rfl)
+
+/-- The entry of an adjacency block is the corresponding entry of the adjacency matrix. -/
+@[simp] theorem adjBlock_apply {X Y : Finset V} (x : X) (y : Y) :
+    G.adjBlock R X Y x y = G.adjMatrix R x y := (rfl)
+
+/-- Transposing an adjacency block exchanges its row and column vertex sets. -/
+@[simp] theorem transpose_adjBlock (X Y : Finset V) :
+    (G.adjBlock R X Y)ᵀ = G.adjBlock R Y X := by
+  ext x y
+  simpa using (G.isSymm_adjMatrix (α := R)).apply x.val y.val
+
+/-- A principal adjacency block is the adjacency matrix of the induced graph. -/
+theorem adjBlock_self (X : Finset V) :
+    G.adjBlock R X X = (G.induce (X : Set V)).adjMatrix R :=
+  G.submatrix_adjMatrix_induce _
+
+end AdjBlock
 
 section Minors
 

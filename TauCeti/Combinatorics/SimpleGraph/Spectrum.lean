@@ -55,6 +55,8 @@ adjacency spectrum with multiplicities.
 * `SimpleGraph.adjSpectrum_eq_roots`: the adjacency spectrum is the root multiset of the integer
   characteristic polynomial.
 * `SimpleGraph.count_adjSpectrum`: the multiplicity of `θ` is the dimension of its eigenspace.
+* `SimpleGraph.rank_add_count_adjSpectrum`: the multiplicity of `θ` is the nullity of `θI - A`,
+  that is, `rank (θI - A) + mult θ = |V|`.
 * `SimpleGraph.IsRegularOfDegree.lapEigenvalues_eq`: for a `k`-regular graph,
   `ν_{i+1} = k - θ_{n-i}` and `q_{i+1} = k + θ_{i+1}`.
 * `SimpleGraph.sum_map_sq_adjSpectrum`: `∑ θᵢ² = 2m`.
@@ -143,6 +145,18 @@ theorem count_adjSpectrum (θ : ℝ) :
   rw [adjSpectrum_def, adjEigenvalues_def, Multiset.count_map, ← filter_val, card_val,
     toLin'_apply', ← h]
   simp_rw [eq_comm (a := θ)]
+
+/-- The multiplicity of `θ` in the adjacency spectrum is the nullity of `θI - A`:
+`rank (θI - A) + mult θ = |V|`. -/
+theorem rank_add_count_adjSpectrum (θ : ℝ) :
+    (θ • (1 : Matrix V V ℝ) - G.adjMatrix ℝ).rank + G.adjSpectrum.count θ =
+      Fintype.card V := by
+  have hker : LinearMap.ker (θ • (1 : Matrix V V ℝ) - G.adjMatrix ℝ).mulVecLin =
+      End.eigenspace (G.adjMatrix ℝ).mulVecLin θ := by
+    ext v
+    simp [LinearMap.mem_ker, sub_eq_zero, eq_comm]
+  rw [G.count_adjSpectrum, toLin'_apply', ← hker, ← finrank_range_mulVecLin,
+    LinearMap.finrank_range_add_finrank_ker, Module.finrank_fintype_fun_eq_card]
 
 /-! ### Regular graphs -/
 

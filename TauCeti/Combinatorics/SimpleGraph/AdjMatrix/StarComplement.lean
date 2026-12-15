@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
 public import TauCeti.Combinatorics.SimpleGraph.Spectrum
-import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
+import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.LinearAlgebra.Matrix.SchurComplement.Rank
 import TauCeti.LinearAlgebra.Matrix.Symmetric.PrincipalMinor
 
@@ -32,28 +33,7 @@ open scoped Matrix
 
 namespace SimpleGraph
 
-variable {V : Type*} (G : SimpleGraph V) [DecidableRel G.Adj]
-
-/-- The block of the adjacency matrix with rows in `X` and columns in `Y`. -/
-def adjBlock (R : Type*) [Zero R] [One R] (X Y : Finset V) : Matrix X Y R :=
-  (G.adjMatrix R).submatrix Subtype.val Subtype.val
-
-/-- The entry of an adjacency block is the corresponding entry of the adjacency matrix. -/
-@[simp] theorem adjBlock_apply (R : Type*) [Zero R] [One R] {X Y : Finset V}
-    (x : X) (y : Y) : G.adjBlock R X Y x y = G.adjMatrix R x y := (rfl)
-
-/-- Transposing an adjacency block exchanges its row and column vertex sets. -/
-@[simp] theorem transpose_adjBlock (R : Type*) [Zero R] [One R] (X Y : Finset V) :
-    (G.adjBlock R X Y)ᵀ = G.adjBlock R Y X := by
-  ext x y
-  simpa using (G.isSymm_adjMatrix (α := R)).apply x.val y.val
-
-/-- A principal adjacency block is the adjacency matrix of the induced graph. -/
-theorem adjBlock_self (R : Type*) [Zero R] [One R] (X : Finset V) :
-    G.adjBlock R X X = (G.induce (X : Set V)).adjMatrix R :=
-  G.submatrix_adjMatrix_induce _
-
-variable [Fintype V] [DecidableEq V]
+variable {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
 
 /-- A star set for `θ` has cardinality equal to the adjacency multiplicity of `θ`, and the
 induced graph on the complementary vertices has no eigenvalue `θ`. -/
@@ -65,15 +45,13 @@ theorem isStarSet_def (θ : ℝ) (X : Finset V) :
     G.IsStarSet θ X ↔
       X.card = G.adjSpectrum.count θ ∧ θ ∉ (G.induce (↑Xᶜ : Set V)).adjSpectrum := (Iff.rfl)
 
-private theorem rank_add_count_adjSpectrum (θ : ℝ) :
-    (θ • (1 : Matrix V V ℝ) - G.adjMatrix ℝ).rank + G.adjSpectrum.count θ =
-      Fintype.card V := by
-  have hker : LinearMap.ker (θ • (1 : Matrix V V ℝ) - G.adjMatrix ℝ).mulVecLin =
-      Module.End.eigenspace (G.adjMatrix ℝ).mulVecLin θ := by
-    ext v
-    simp [LinearMap.mem_ker, sub_eq_zero, eq_comm]
-  rw [G.count_adjSpectrum, toLin'_apply', ← hker, ← finrank_range_mulVecLin,
-    LinearMap.finrank_range_add_finrank_ker, Module.finrank_fintype_fun_eq_card]
+omit [Fintype V] in
+/-- A scalar outside the spectrum of a principal adjacency block makes the shifted block
+invertible. -/
+private theorem isUnit_smul_one_sub_adjBlock {θ : ℝ} {Y : Finset V}
+    (h : θ ∉ spectrum ℝ (G.adjBlock ℝ Y Y)) :
+    IsUnit (θ • (1 : Matrix Y Y ℝ) - G.adjBlock ℝ Y Y) := by
+  simpa only [spectrum.notMem_iff, Algebra.algebraMap_eq_smul_one] using h
 
 /-- Reindex the shifted adjacency matrix along the two parts of the vertex set. -/
 private theorem exists_submatrix_smul_one_sub_adjMatrix (θ : ℝ) (X : Finset V) :
@@ -107,12 +85,12 @@ theorem exists_isStarSet (θ : ℝ) : ∃ X, G.IsStarSet θ X := by
   · have hr : M.rank + G.adjSpectrum.count θ = Fintype.card V :=
       G.rank_add_count_adjSpectrum θ
     rw [Finset.card_compl, hY, ← hr, Nat.add_sub_cancel_left]
-  · rw [compl_compl, mem_adjSpectrum_iff, ← G.adjBlock_self, spectrum.notMem_iff,
+  · rw [compl_compl, mem_adjSpectrum_iff, ← G.adjBlock_self ℝ, spectrum.notMem_iff,
       Algebra.algebraMap_eq_smul_one, isUnit_iff_isUnit_det, isUnit_iff_ne_zero]
     have hshifted : θ • (1 : Matrix Y Y ℝ) - G.adjBlock ℝ Y Y =
         M.submatrix (Subtype.val : Y → V) Subtype.val := by
-      rw [← submatrix_one (Subtype.val : Y → V) Subtype.val_injective]
-      rfl
+      simp only [M, adjBlock_def, submatrix_sub, submatrix_smul, Pi.sub_apply, Pi.smul_apply,
+        submatrix_one _ Subtype.val_injective]
     rwa [hshifted]
 
 /-- The empty set is a star set precisely when the scalar is absent from the adjacency spectrum. -/
@@ -144,8 +122,7 @@ theorem isStarSet_iff (θ : ℝ) (X : Finset V) :
   rw [isStarSet_def, (G.induce (↑Xᶜ : Set V)).mem_adjSpectrum_iff, ← G.adjBlock_self ℝ Xᶜ,
     and_comm (a := X.card = G.adjSpectrum.count θ)]
   refine and_congr_right fun hC ↦ ?_
-  have hu : IsUnit C := by
-    simpa only [spectrum.notMem_iff, Algebra.algebraMap_eq_smul_one] using hC
+  have hu : IsUnit C := G.isUnit_smul_one_sub_adjBlock hC
   have hd := C.isUnit_iff_isUnit_det.mp hu
   have h₁ : C * C⁻¹ * (-D) = -D := by rw [C.mul_nonsing_inv hd, Matrix.one_mul]
   have h₂ : (-B) * C⁻¹ * C = -B := C.nonsing_inv_mul_cancel_right _ hd
@@ -162,11 +139,8 @@ theorem isStarSet_iff (θ : ℝ) (X : Finset V) :
     simpa only [fromBlocks_submatrix_sum_swap_sum_swap] using h
   have hrank := G.rank_add_count_adjSpectrum θ
   rw [← hs, ← hswap, hblock, ← X.card_add_card_compl] at hrank
-  have hz : (A - B * C⁻¹ * D).rank = 0 ↔ A - B * C⁻¹ * D = 0 := by
-    rw [← finrank_range_mulVecLin, Submodule.finrank_eq_zero, LinearMap.range_eq_bot,
-      ← Matrix.mulVecLin_zero, Matrix.mulVecLin_inj]
   have hcard : X.card = G.adjSpectrum.count θ ↔ (A - B * C⁻¹ * D).rank = 0 := by omega
-  exact hcard.trans (hz.trans sub_eq_zero)
+  exact hcard.trans (rank_eq_zero_iff.trans sub_eq_zero)
 
 variable {G} in
 /-- Over a star set, the coordinates of a `θ`-eigenvector on the complement are obtained by
@@ -182,9 +156,7 @@ theorem IsStarSet.mulVec_eq_smul_iff {θ : ℝ} {X : Finset V} (hX : G.IsStarSet
   let B := G.adjBlock ℝ X Xᶜ
   let u : X → ℝ := fun x ↦ v x
   let w : ↥Xᶜ → ℝ := fun x ↦ v x
-  have hu : IsUnit C := by
-    simpa only [spectrum.notMem_iff, Algebra.algebraMap_eq_smul_one] using hC
-  have hd := C.isUnit_iff_isUnit_det.mp hu
+  have hd := C.isUnit_iff_isUnit_det.mp (G.isUnit_smul_one_sub_adjBlock hC)
   obtain ⟨e, hinl, hinr, he⟩ := G.exists_submatrix_smul_one_sub_adjMatrix θ X
   let M := θ • (1 : Matrix V V ℝ) - G.adjMatrix ℝ
   have hshift : M *ᵥ v = 0 ↔ G.adjMatrix ℝ *ᵥ v = θ • v := by
@@ -196,8 +168,7 @@ theorem IsStarSet.mulVec_eq_smul_iff {θ : ℝ} {X : Finset V} (hX : G.IsStarSet
       funext i
       simpa using congrFun h (e.symm i)
     · intro h
-      rw [h]
-      rfl
+      rw [h, Pi.zero_comp]
   rw [← hshift, ← hcoordinates, he, fromBlocks_mulVec]
   have hleft : (v ∘ e) ∘ Sum.inl = u := funext fun x ↦ congrArg v (hinl x)
   have hright : (v ∘ e) ∘ Sum.inr = w := funext fun x ↦ congrArg v (hinr x)
@@ -216,9 +187,7 @@ theorem IsStarSet.mulVec_eq_smul_iff {θ : ℝ} {X : Finset V} (hX : G.IsStarSet
       rw [hw, neg_mulVec, mulVec_mulVec, mulVec_mulVec, Matrix.mul_assoc, add_neg_cancel]
     have hr : (-D) *ᵥ u + C *ᵥ w = 0 := by
       simp only [hw, neg_mulVec, mulVec_mulVec, C.mul_nonsing_inv_cancel_left _ hd, neg_add_cancel]
-    rw [hl, hr]
-    funext i
-    cases i <;> rfl
+    rw [hl, hr, Sum.elim_zero_zero]
 
 /-- **Reconstruction from a star complement.** Two graphs with a common star set for `θ`
 are equal if they agree on the complementary vertices and on all edges crossing the cut. -/
