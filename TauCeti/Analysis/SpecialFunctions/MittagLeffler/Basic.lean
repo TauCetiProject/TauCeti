@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 import Mathlib.Analysis.Complex.LocallyUniformLimit
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.FunProp
 import Mathlib.Tactic.GCongr
@@ -264,5 +265,44 @@ theorem hasDerivAt_rpow_mul_mittagLeffler {α : ℝ} (hα : 0 < α) (β c : ℂ)
   rw [Function.comp_apply, hrec, hβ, sub_sub, one_add_one_eq_two, ofReal_mul]
   linear_combination (t : ℂ) ^ (β - 2) * deriv (mittagLeffler α β) (c * ((t ^ α : ℝ) : ℂ)) * c *
     α * hα'
+
+/-! ### Special values -/
+
+/-- `E_{1,0}(z) = z e^z`: the term `k = 0` is `z ^ 0 / Γ(0) = 0`. -/
+example (z : ℂ) : mittagLeffler 1 0 z = z * Complex.exp z := by
+  rw [mittagLeffler_eq_inv_Gamma_add_mul one_pos, Gamma_zero, inv_zero, zero_add, ofReal_one,
+    add_zero, mittagLeffler_one_one]
+
+/-- `z E_{1,2}(z) = e^z - 1`. -/
+example (z : ℂ) : z * mittagLeffler 1 2 z = Complex.exp z - 1 := by
+  rw [← mittagLeffler_one_one, mittagLeffler_eq_inv_Gamma_add_mul one_pos 1 z, Gamma_one, inv_one,
+    ofReal_one, one_add_one_eq_two, add_sub_cancel_left]
+
+/-- `E_{2,1}(-z ^ 2) = cos z`. -/
+example (z : ℂ) : mittagLeffler 2 1 (-z ^ 2) = Complex.cos z := by
+  rw [mittagLeffler_def, cos_eq_tsum]
+  refine tsum_congr fun k ↦ ?_
+  have h : ((2 : ℝ) : ℂ) * k + 1 = ((2 * k : ℕ) : ℂ) + 1 := by push_cast; ring
+  rw [h, Gamma_nat_eq_factorial, neg_pow, ← pow_mul]
+
+/-- `E_{2,1}(z ^ 2) = cosh z`. -/
+example (z : ℂ) : mittagLeffler 2 1 (z ^ 2) = Complex.cosh z := by
+  have hz : z ^ 2 = -(z * I) ^ 2 := by rw [mul_pow, I_sq]; ring
+  rw [hz, ← cos_mul_I, mittagLeffler_def, cos_eq_tsum]
+  refine tsum_congr fun k ↦ ?_
+  have h : ((2 : ℝ) : ℂ) * k + 1 = ((2 * k : ℕ) : ℂ) + 1 := by push_cast; ring
+  rw [h, Gamma_nat_eq_factorial, neg_pow, ← pow_mul]
+
+/-- `z E_{2,2}(z ^ 2) = sinh z`. -/
+example (z : ℂ) : z * mittagLeffler 2 2 (z ^ 2) = Complex.sinh z := by
+  have hzI : -(z * I) * I = z := by rw [neg_mul, mul_assoc, I_mul_I]; ring
+  have hs : -sin (z * I) * I = sinh z := by rw [sin_mul_I, neg_mul, mul_assoc, I_mul_I]; ring
+  have h := (hasSum_sin' (-(z * I))).mul_right I
+  rw [sin_neg, hs, hzI] at h
+  rw [← h.tsum_eq, mittagLeffler_def, ← tsum_mul_left]
+  refine tsum_congr fun k ↦ ?_
+  have hk : ((2 : ℝ) : ℂ) * k + 2 = ((2 * k + 1 : ℕ) : ℂ) + 1 := by push_cast; ring
+  rw [hk, Gamma_nat_eq_factorial, div_mul_cancel₀ _ I_ne_zero, ← pow_mul]
+  ring
 
 end TauCeti
