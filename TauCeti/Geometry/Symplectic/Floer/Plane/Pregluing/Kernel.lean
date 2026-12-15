@@ -125,21 +125,6 @@ theorem ker_jetOperator_endRotation_comp_floerJetCoeff (ω : SymplecticForm V) {
     (.of_forall fun ζ ↦ Function.LeftInverse.injective
       (DFunLike.congr_fun (endRotation_neg_comp_endRotation _ ζ.2))) _
 
-/-- If the linearized operator of a map of the plane has a finite-dimensional kernel, so has the
-first-order operator of its coefficient field, which is the same operator
-(`floerConformalSobolevOperator_def`). -/
-theorem finiteDimensional_ker_jetOperator_floerConformalJetCoeff
-    (ω : SymplecticForm V) (J : ℝ × ℝ → V → AlmostComplexStructure V) (Ks Kt : ℝ × ℝ → V → ℝ)
-    (u : ℝ × ℝ → V)
-    [FiniteDimensional ℝ (ω.floerConformalSobolevOperator univ cylindricalWeight
-      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u).ker] :
-    FiniteDimensional ℝ ((jetOperator 2 (volume.restrict (univ : Set (ℝ × ℝ)))
-      (ω.floerConformalJetCoeff cylindricalWeight
-        (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u)).comp
-          (ConformalSobolev.H1 V univ cylindricalWeight).subtypeL).ker := by
-  rw [← floerConformalSobolevOperator_def]
-  infer_instance
-
 /-- If `D_v` has a finite-dimensional kernel, so has the operator of the cylinder piece read in the
 end lift. -/
 theorem finiteDimensional_ker_jetOperator_endRotation_comp_floerJetCoeff

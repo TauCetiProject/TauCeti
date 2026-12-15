@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Sobolev.JetOperator.DetLine
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Pregluing.Kernel
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Sobolev.Gluing.DetLine
+public import TauCeti.Geometry.Symplectic.Floer.Sobolev.BandChart.Gluing
 import TauCeti.Analysis.Fredholm.DeterminantLine.Surjective
 import TauCeti.Analysis.Fredholm.DeterminantLine.SurjectiveGluing
 import TauCeti.Analysis.Normed.Operator.Prod
@@ -121,26 +122,6 @@ theorem surjective_jetOperator_endRotation_comp_floerJetCoeff_coprod_zero
   refine ⟨(ξ, ()), ?_⟩
   simpa [jetOperator_comp_eq_operatorMultiplication_comp hRot hFv, hξ] using
     DFunLike.congr_fun hinv y
-
-/-- A right inverse `P` of the linearized operator `D_w` of a map `w` of the plane gives the
-right inverse `P × 0` of `D_w` stabilized by the glued stabilizer of the zero maps on `Unit`. -/
-theorem rightInverse_prod_zero_coprod_endGluedStabilizer_zero (ω : SymplecticForm V)
-    (R : ℝ) {J : ℝ × ℝ → V → AlmostComplexStructure V} {Ks Kt : ℝ × ℝ → V → ℝ}
-    {w : ℝ × ℝ → V} {P : Lp V 2 (volume.restrict (univ : Set (ℝ × ℝ))) →L[ℝ]
-      ConformalSobolev.H1 V univ cylindricalWeight}
-    (hP : Function.RightInverse P (ω.floerConformalSobolevOperator univ
-      cylindricalWeight (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt w)) :
-    Function.RightInverse (P.prod (0 : _ →L[ℝ] Unit × Unit))
-      (((jetOperator 2 (volume.restrict (univ : Set (ℝ × ℝ)))
-        (ω.floerConformalJetCoeff cylindricalWeight
-          (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt w)).comp
-        (ConformalSobolev.H1 V univ cylindricalWeight).subtypeL).coprod
-          (endLiftBandChart.endGluedStabilizer
-            (0 : Unit →L[ℝ] Lp V 2 (volume.restrict (univ : Set (ℝ × ℝ))))
-            (0 : Unit →L[ℝ] Lp V 2 stripMeasure) R)) := fun y ↦ by
-  have hy := hP y
-  rw [floerConformalSobolevOperator_def] at hy
-  simpa using hy
 
 section Stabilizer
 
@@ -567,21 +548,6 @@ theorem eventually_exists_pos_floerCylinderEndGluingDetLineEquiv_preglueEnd_appl
 
 end Stabilizer
 
-/-- If `D_u` is onto, so is the operator of its coefficient field stabilized by the zero map on
-`Unit`. -/
-theorem surjective_jetOperator_floerConformalJetCoeff_coprod_zero (ω : SymplecticForm V)
-    {J : ℝ × ℝ → V → AlmostComplexStructure V} {Ks Kt : ℝ × ℝ → V → ℝ} {u : ℝ × ℝ → V}
-    (hDu : Function.Surjective (ω.floerConformalSobolevOperator univ
-      cylindricalWeight (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u)) :
-    Function.Surjective (((jetOperator 2 (volume.restrict (univ : Set (ℝ × ℝ)))
-      (ω.floerConformalJetCoeff cylindricalWeight
-        (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u)).comp
-          (ConformalSobolev.H1 V univ cylindricalWeight).subtypeL).coprod
-            (0 : Unit →L[ℝ] Lp V 2 (volume.restrict (univ : Set (ℝ × ℝ))))) := fun y ↦ by
-  obtain ⟨ξ, hξ⟩ := hDu y
-  rw [floerConformalSobolevOperator_def] at hξ
-  exact ⟨(ξ, ()), by simpa using hξ⟩
-
 /-- If the pregluing of the kernels of `D_u` and `D_v` followed by the projection
 `p ↦ p - Q (D_{w_R} p)` is a bijection onto `ker D_{w_R}`, then so is the gluing map of the
 stabilized kernels of the operators of the coefficient fields, the one of `D_v` rotated in the end
@@ -614,9 +580,9 @@ theorem bijective_endGluingKerMap_preglueEnd (ω : SymplecticForm V)
       (fun ζ ↦ (endRotation (Je ζ.2 (v ζ)) ζ.2).comp
         (ω.floerJetCoeff (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
           (fun p ↦ H p.2) v ζ))
-      (rightInverse_prod_zero_coprod_endGluedStabilizer_zero ω R hQ)) := by
+      (rightInverse_prod_zero_coprod_endGluedStabilizer_zero ω endLiftBandChart R hQ)) := by
   have hker := ker_jetOperator_endRotation_comp_floerJetCoeff ω hHs hJe hv hvB
-  generalize rightInverse_prod_zero_coprod_endGluedStabilizer_zero ω R hQ = hQ'
+  generalize rightInverse_prod_zero_coprod_endGluedStabilizer_zero ω endLiftBandChart R hQ = hQ'
   revert hQ' hQ h
   rw [floerConformalSobolevOperator_def, floerConformalSobolevOperator_def, ← hker]
   exact fun hQ h hQ' ↦
@@ -688,7 +654,8 @@ noncomputable def preglueEndDetLineEquiv (ω : SymplecticForm V) {H : ℝ → V 
             Lp V 2 (volume.restrict (univ : Set (ℝ × ℝ)))).detLine :=
   have :=
     finiteDimensional_ker_jetOperator_endRotation_comp_floerJetCoeff ω hHs hJe hv hvB
-  have := finiteDimensional_ker_jetOperator_floerConformalJetCoeff ω J Ks Kt u
+  have := finiteDimensional_ker_jetOperator_floerConformalJetCoeff univ cylindricalWeight ω
+    (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u
   -- The stabilized gluing map is a bijection, since the gluing map of the kernels is.
   have hb := bijective_endGluingKerMap_preglueEnd ω hHs hJe x hv hvB R hQ h
   (TensorProduct.congr
@@ -696,7 +663,7 @@ noncomputable def preglueEndDetLineEquiv (ω : SymplecticForm V) {H : ℝ → V 
         (floerConformalSobolevOperator_def (U := univ)
           (ρ := cylindricalWeight) ω _ Ks Kt u))) (LinearEquiv.refl ℝ _)).trans
     ((floerCylinderEndGluingDetLineEquiv ω hHs hJe hv hvB
-      (rightInverse_prod_zero_coprod_endGluedStabilizer_zero ω R hQ)
+      (rightInverse_prod_zero_coprod_endGluedStabilizer_zero ω endLiftBandChart R hQ)
       (surjective_jetOperator_floerConformalJetCoeff_coprod_zero ω hDu)
       (surjective_jetOperator_endRotation_comp_floerJetCoeff_coprod_zero ω hHs hJe hv hvB
         hDv) hb).trans
@@ -897,7 +864,8 @@ theorem eventually_forall_exists_pos_preglueEndDetLineEquiv_apply_eq_smul
                   Complex.I) x (u := u) hv hvB (rightInverse_of_comp hQu).surjective
                 (rightInverse_of_comp hQv).surjective R hQ h t := by
   obtain ⟨hRot, hRot', hFv⟩ := memLp_endRotation_and_floerJetCoeff ω hHs hJe hv hvB
-  have := finiteDimensional_ker_jetOperator_floerConformalJetCoeff ω J
+  have := finiteDimensional_ker_jetOperator_floerConformalJetCoeff univ cylindricalWeight ω
+          (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
           (fun z x ↦ positive.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
           (fun z x ↦ positive.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) u
   have :=
@@ -924,8 +892,8 @@ theorem eventually_forall_exists_pos_preglueEndDetLineEquiv_apply_eq_smul
     hQ₁ hQ₂ hι₁ hι₂ hQ₁ hQ₂ C₁] with R hR
   intro Q Q' hQ hQ' hQn hQ'n h h'
   obtain ⟨hb, hb', c, hc, hct⟩ := hR _ _
-    (rightInverse_prod_zero_coprod_endGluedStabilizer_zero ω R hQ)
-    (rightInverse_prod_zero_coprod_endGluedStabilizer_zero ω R hQ')
+    (rightInverse_prod_zero_coprod_endGluedStabilizer_zero ω endLiftBandChart R hQ)
+    (rightInverse_prod_zero_coprod_endGluedStabilizer_zero ω endLiftBandChart R hQ')
     (by rwa [opNorm_prod_zero]) (by rwa [opNorm_prod_zero])
   have hA₁ := (rightInverse_of_comp hQ₁).surjective
   have hA₂ := (rightInverse_of_comp hQ₂).surjective

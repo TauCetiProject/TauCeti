@@ -91,20 +91,6 @@ theorem ker_jetOperator_endModelRotation_comp_floerJetCoeff (ω : SymplecticForm
     (.of_forall fun ζ ↦ Function.LeftInverse.injective
       (DFunLike.congr_fun (endModelRotation_neg_comp_endModelRotation q _ ζ))) _
 
-/-- If the linearized operator of a map of the pair of pants has a finite-dimensional kernel, so
-has the first-order operator of its coefficient field, which is the same operator
-(`floerConformalSobolevOperator_def`). -/
-theorem finiteDimensional_ker_jetOperator_floerConformalJetCoeff (ω : SymplecticForm V)
-    (J : ℝ × ℝ → V → AlmostComplexStructure V) (Ks Kt : ℝ × ℝ → V → ℝ) (u : ℝ × ℝ → V)
-    [FiniteDimensional ℝ (ω.floerConformalSobolevOperator thricePuncturedSphereReal
-      cylindricalWeight (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u).ker] :
-    FiniteDimensional ℝ ((jetOperator 2 (volume.restrict thricePuncturedSphereReal)
-      (ω.floerConformalJetCoeff cylindricalWeight
-        (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u)).comp
-          (ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight).subtypeL).ker := by
-  rw [← floerConformalSobolevOperator_def]
-  infer_instance
-
 /-- If `D_v` has a finite-dimensional kernel, so has the operator of the cylinder piece read in the
 end chart. -/
 theorem finiteDimensional_ker_jetOperator_endModelRotation_comp_floerJetCoeff
@@ -217,7 +203,8 @@ theorem eventually_forall_projKerOfRightInverse_endPreglue_bijective_preglueEnd
         (endModelRotation q (fun t ↦ -Jq t (v (ζ.1, t))) ζ) = ContinuousLinearMap.id ℝ V :=
     .of_forall fun ζ ↦ endModelRotation_comp_endModelRotation_neg q _ ζ
   have hker := ker_jetOperator_endModelRotation_comp_floerJetCoeff ω q hHs hJq hv hvB
-  have := finiteDimensional_ker_jetOperator_floerConformalJetCoeff ω J Ks Kt u
+  have := finiteDimensional_ker_jetOperator_floerConformalJetCoeff thricePuncturedSphereReal
+    cylindricalWeight ω (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u
   have :=
     finiteDimensional_ker_jetOperator_endModelRotation_comp_floerJetCoeff ω q hHs hJq hv hvB
   rw [floerConformalSobolevOperator_def] at hQu
