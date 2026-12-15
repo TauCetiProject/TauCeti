@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Algebra.Spectrum
 public import TauCeti.Numerics.Interval.Matrix
 import TauCeti.Algebra.Order.Interval.Basic
+import TauCeti.Analysis.Matrix.ApproximateInverse
 import TauCeti.LinearAlgebra.Matrix.PerronFrobenius.CollatzWielandt
 
 /-!
@@ -23,6 +24,10 @@ The hypothesis is on the real affine image of the box. For an interval matrix `C
 vector `Z`, interval arithmetic encloses this image in the box of `Z + C X` whenever `z ∈ box Z` and
 `C₀ ∈ matrixBox C`, so the hypothesis is weaker than Rump's interval inclusion `Z + C X ⊆ int X`.
 
+The bound also gives nonsingularity. If, for a real square matrix `R`, a real vector `z` and an
+interval matrix `J`, the map `y ↦ z + (I - R M) y` sends `X` into its interior for every
+`M ∈ matrixBox J`, then `R` and every matrix of `matrixBox J` are nonsingular.
+
 ## Main results
 
 * `TauCeti.sum_norm_mul_lt_of_mapsTo_interior`: strict affine inclusion of a finite-dimensional
@@ -33,6 +38,9 @@ vector `Z`, interval arithmetic encloses this image in the box of `Z + C X` when
   `spectralRadius ℂ (C₀.map (algebraMap ℝ ℂ)) < 1`.
 * `Matrix.spectralRadius_lt_one_of_mapsTo_interior`: the same spectral-radius bound for matrices
   indexed by `Fin n`.
+* `TauCeti.det_ne_zero_of_forall_mem_matrixBox_mapsTo_interior`: over any finite index type, if, for
+  a vector `z`, `z + (1 - R * M) *ᵥ y` lies in the interior of `box X` for all `M ∈ matrixBox J` and
+  `y ∈ box X`, then `R` and every matrix of `matrixBox J` are nonsingular.
 * `TauCeti.spectralRadius_lt_one_of_intervalMulVec_of_fintype`: over any finite index type, if the
   box of the interval-arithmetic enclosure `Z + C X` is contained in the interior of `box X`, then
   every real matrix `C₀ ∈ matrixBox C` has `spectralRadius ℂ (C₀.map (algebraMap ℝ ℂ)) < 1`.
@@ -40,8 +48,8 @@ vector `Z`, interval arithmetic encloses this image in the box of `Z + C X` when
   indexed by `Fin n`.
 
 For an empty index type, the space of vectors is a single point and every box is the whole space,
-so the hypotheses of the spectral theorems hold automatically. The unique empty matrix has spectral
-radius zero.
+so the hypotheses of the spectral theorems and of the nonsingularity theorem hold automatically. The
+unique empty matrix has spectral radius zero and determinant one.
 
 ## References
 
@@ -106,6 +114,19 @@ theorem spectralRadius_lt_one_of_mapsTo_interior {n : ℕ} (C : Matrix (Fin n) (
 end Matrix
 
 namespace TauCeti
+
+/-- **Nonsingularity from interior inclusion.** Let `ι` be finite and let `z : ι → ℝ`. If
+`z + (1 - R * M) *ᵥ y` lies in the interior of `box X` for all `M ∈ matrixBox J` and `y ∈ box X`,
+then `R` and every matrix of `matrixBox J` are nonsingular. -/
+theorem det_ne_zero_of_forall_mem_matrixBox_mapsTo_interior {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {R : Matrix ι ι ℝ} {X : ι → NonemptyInterval ℝ} {J : ι → ι → NonemptyInterval ℝ} {z : ι → ℝ}
+    (hK : ∀ M ∈ matrixBox J, ∀ y ∈ box X, z + (1 - R * M) *ᵥ y ∈ interior (box X)) :
+    R.det ≠ 0 ∧ ∀ M ∈ matrixBox J, M.det ≠ 0 := by
+  have h (M : Matrix ι ι ℝ) (hM : M ∈ matrixBox J) : M.det ≠ 0 ∧ R.det ≠ 0 :=
+    Matrix.det_ne_zero_of_spectralRadius_lt_one M R
+      (Matrix.spectralRadius_lt_one_of_mapsTo_interior_of_fintype _ z X (hK M hM))
+  obtain ⟨M, hM⟩ := matrixBox_nonempty J
+  exact ⟨(h M hM).2, fun M hM ↦ (h M hM).1⟩
 
 /-- **Interior inclusion for interval data.** Over any finite index type, if the box of the
 interval-arithmetic enclosure `Z + C X` is contained in the interior of `box X`, then every real
