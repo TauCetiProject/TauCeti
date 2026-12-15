@@ -183,30 +183,47 @@ private theorem lintegral_eq_lintegral_Ioi_lintegral_mulVec_single_of_measurable
   simp only [Pi.mul_apply]
 
 omit [MeasurableSpace (unitaryGroupOf (1 : Matrix κ κ ℂ))] in
-/-- Transfer `lintegral_eq_lintegral_Ioi_lintegral_mulVec_single_of_measurable` from a coarser
-measurable space `m₁ ≤ m₀` with measurable multiplication. -/
-private theorem lintegral_eq_lintegral_Ioi_lintegral_mulVec_single_of_le
-    {m₀ m₁ : MeasurableSpace (unitaryGroupOf (1 : Matrix κ κ ℂ))} (hle : m₁ ≤ m₀)
-    (μ : @Measure _ m₀) [@IsProbabilityMeasure _ m₀ μ]
-    [@MeasurableSingletonClass _ m₀] [@Measure.IsMulRightInvariant _ m₀ _ μ]
-    [@OpensMeasurableSpace _ _ m₁] [@MeasurableMul _ m₁ _]
-    (k : κ) {f : (κ → ℂ) → ℝ≥0∞} (hf : Measurable f) :
-    ∫⁻ ω, f ω = ∫⁻ r in Ioi 0,
+/-- Transfer the polar-coordinates formula along a continuous surjective multiplicative map
+`ψ : G →ₙ* unitaryGroupOf 1`, pushing `μ` onto the Borel measurable space of `unitaryGroupOf 1`
+(which has `[MeasurableMul]`) so that `[MeasurableMul G]` is not needed on the source. -/
+private theorem lintegral_eq_lintegral_Ioi_of_mulHom
+    {G : Type*} [Mul G] [TopologicalSpace G] [T1Space G]
+    [MeasurableSpace G] [OpensMeasurableSpace G]
+    (μ : Measure G) [IsProbabilityMeasure μ] [μ.IsMulRightInvariant]
+    (ψ : G →ₙ* unitaryGroupOf (1 : Matrix κ κ ℂ)) (hψ : Continuous ψ)
+    (hsurj : Function.Surjective ψ)
+    (act : G → (κ → ℂ) → (κ → ℂ))
+    (hact : ∀ u v, act u v = ((ψ u : GL κ ℂ) : Matrix κ κ ℂ) *ᵥ v)
+    (k : κ) {g : (κ → ℂ) → ℝ≥0∞} (hg : AEMeasurable g) :
+    ∫⁻ ω, g ω = ∫⁻ r in Ioi 0,
       ENNReal.ofReal (π ^ Fintype.card κ * r ^ (Fintype.card κ - 1) / (Fintype.card κ - 1)!) *
-        ∫⁻ h, f (((h : GL κ ℂ) : Matrix κ κ ℂ) *ᵥ Pi.single k ((√r : ℝ) : ℂ)) ∂μ := by
-  have hid : @Measurable _ _ m₀ m₁ id := fun _ hs ↦ hle _ hs
-  have hprob : @IsProbabilityMeasure _ m₁ (@Measure.map _ _ m₀ m₁ id μ) :=
-    ⟨by rw [@Measure.map_apply _ _ m₀ m₁ μ id hid _ MeasurableSet.univ, Set.preimage_univ,
-      measure_univ]⟩
-  have hinv : @Measure.IsMulRightInvariant _ m₁ _ (@Measure.map _ _ m₀ m₁ id μ) :=
-    @Measure.isMulRightInvariant_map_of_measurableSingletonClass _ _ _ m₀ _ _ m₁ _ μ _
-      (MulHom.id _) hid Function.surjective_id
-  rw [@lintegral_eq_lintegral_Ioi_lintegral_mulVec_single_of_measurable _ _ _ m₁
-    (@Measure.map _ _ m₀ m₁ id μ) _ _ hprob hinv k f hf]
+        ∫⁻ u, g (act u (Pi.single k ((√r : ℝ) : ℂ))) ∂μ := by
+  -- Use the Borel σ-algebra on the target so `MeasurableMul` holds there without assuming it on
+  -- `G`.
+  let : MeasurableSpace (unitaryGroupOf (1 : Matrix κ κ ℂ)) := borel _
+  have : BorelSpace (unitaryGroupOf (1 : Matrix κ κ ℂ)) := ⟨rfl⟩
+  have hψm : Measurable ψ := hψ.measurable
+  have hact_meas : Measurable fun p : ℝ × G ↦ act p.2 (Pi.single k ((√p.1 : ℝ) : ℂ)) := by
+    have heq : (fun p : ℝ × G ↦ act p.2 (Pi.single k ((√p.1 : ℝ) : ℂ))) =
+        (fun p : unitaryGroupOf (1 : Matrix κ κ ℂ) × (κ → ℂ) ↦
+          ((p.1 : GL κ ℂ) : Matrix κ κ ℂ) *ᵥ p.2) ∘
+        (fun p : ℝ × G ↦ (ψ p.2, Pi.single k ((√p.1 : ℝ) : ℂ))) :=
+      funext fun p ↦ hact p.2 _
+    rw [heq]
+    exact measurable_mulVec_uncurry.comp ((hψm.comp measurable_snd).prodMk
+      ((continuous_single k).comp (Complex.continuous_ofReal.comp
+        (Real.continuous_sqrt.comp continuous_fst))).measurable)
+  refine lintegral_eq_lintegral_Ioi_of_aemeasurable μ hact_meas (fun f hf ↦ ?_) hg
+  have : IsProbabilityMeasure (μ.map ψ) :=
+    ⟨by rw [Measure.map_apply hψm MeasurableSet.univ, Set.preimage_univ, measure_univ]⟩
+  have : (μ.map ψ).IsMulRightInvariant :=
+    Measure.isMulRightInvariant_map_of_measurableSingletonClass ψ hψm hsurj
+  rw [lintegral_eq_lintegral_Ioi_lintegral_mulVec_single_of_measurable (μ.map ψ) k hf]
   refine setLIntegral_congr_fun measurableSet_Ioi fun r _ ↦ congrArg _ ?_
-  exact @lintegral_map _ _ m₀ m₁ μ _ id
-    (hf.comp ((@measurable_mulVec_uncurry _ _ _ _ m₁ _).comp
-      ((@measurable_id _ m₁).prodMk (@measurable_const _ _ _ m₁ _)))) hid
+  rw [lintegral_map (f := fun h : unitaryGroupOf (1 : Matrix κ κ ℂ) ↦
+      f (((h : GL κ ℂ) : Matrix κ κ ℂ) *ᵥ Pi.single k ((√r : ℝ) : ℂ)))
+    (hf.comp (measurable_mulVec_uncurry.comp (measurable_id.prodMk measurable_const))) hψm]
+  exact lintegral_congr fun u ↦ by rw [hact]
 
 /-- **Polar coordinates on `ℂ^κ` through the unitary group.** Let `m = card κ`, `k ∈ κ`, and let
 `μ` be a right invariant probability measure on `U(κ) = unitaryGroupOf 1`, such as its Haar
@@ -222,18 +239,9 @@ theorem lintegral_eq_lintegral_Ioi_lintegral_mulVec_single
     (hg : AEMeasurable g) :
     ∫⁻ ω, g ω = ∫⁻ r in Ioi 0,
       ENNReal.ofReal (π ^ Fintype.card κ * r ^ (Fintype.card κ - 1) / (Fintype.card κ - 1)!) *
-        ∫⁻ h, g (((h : GL κ ℂ) : Matrix κ κ ℂ) *ᵥ Pi.single k ((√r : ℝ) : ℂ)) ∂μ := by
-  have hφ : Measurable fun p : ℝ × unitaryGroupOf (1 : Matrix κ κ ℂ) ↦
-      ((p.2 : GL κ ℂ) : Matrix κ κ ℂ) *ᵥ Pi.single k ((√p.1 : ℝ) : ℂ) :=
-    measurable_mulVec_uncurry.comp (measurable_snd.prodMk
-      ((continuous_single k).comp (Complex.continuous_ofReal.comp
-        (Real.continuous_sqrt.comp continuous_fst))).measurable)
-  refine lintegral_eq_lintegral_Ioi_of_aemeasurable μ hφ (fun f hf ↦ ?_) hg
-  let m₀ := ‹MeasurableSpace (unitaryGroupOf (1 : Matrix κ κ ℂ))›
-  let mB : MeasurableSpace (unitaryGroupOf (1 : Matrix κ κ ℂ)) := borel _
-  have : @BorelSpace _ _ mB := ⟨rfl⟩
-  exact @lintegral_eq_lintegral_Ioi_lintegral_mulVec_single_of_le _ _ _ m₀ mB
-    OpensMeasurableSpace.borel_le μ _ _ _ (@BorelSpace.opensMeasurable _ _ mB ‹_›) _ k f hf
+        ∫⁻ h, g (((h : GL κ ℂ) : Matrix κ κ ℂ) *ᵥ Pi.single k ((√r : ℝ) : ℂ)) ∂μ :=
+  lintegral_eq_lintegral_Ioi_of_mulHom μ (MulHom.id _) continuous_id Function.surjective_id
+    (fun h v ↦ ((h : GL κ ℂ) : Matrix κ κ ℂ) *ᵥ v) (fun _ _ ↦ rfl) k hg
 
 end Polar
 
@@ -278,26 +286,11 @@ theorem UnitaryGroup.lintegral_eq_lintegral_Ioi_lintegral_mulVec_single {κ : Ty
     (hg : AEMeasurable g) :
     ∫⁻ ω, g ω = ∫⁻ r in Ioi (0 : ℝ),
       ENNReal.ofReal (π ^ Fintype.card κ * r ^ (Fintype.card κ - 1) / (Fintype.card κ - 1)!) *
-        ∫⁻ u, g ((u : Matrix κ κ ℂ) *ᵥ Pi.single k ((√r : ℝ) : ℂ)) ∂μ := by
-  let : MeasurableSpace (unitaryGroupOf (1 : Matrix κ κ ℂ)) := borel _
-  have : BorelSpace (unitaryGroupOf (1 : Matrix κ κ ℂ)) := ⟨rfl⟩
+        ∫⁻ u, g ((u : Matrix κ κ ℂ) *ᵥ Pi.single k ((√r : ℝ) : ℂ)) ∂μ :=
   let e := (TauCeti.unitaryEquivOfEq (Matrix.unitaryGroupOf_one (n := κ) (R := ℂ))).symm
-  have he : Measurable e :=
-    (TauCeti.continuous_unitaryEquivOfEq_symm Matrix.unitaryGroupOf_one).measurable
-  have := Measure.isMulRightInvariant_map_of_measurableSingletonClass (μ := μ) e.toMulHom he
-    e.surjective
-  have hφ : Measurable fun p : ℝ × unitaryGroup κ ℂ ↦
-      (p.2 : Matrix κ κ ℂ) *ᵥ Pi.single k ((√p.1 : ℝ) : ℂ) :=
-    ((continuous_subtypeVal.comp continuous_snd).matrix_mulVec
-      ((continuous_single k).comp (Complex.continuous_ofReal.comp
-        (Real.continuous_sqrt.comp continuous_fst)))).measurable
-  refine unitaryGroupOf.lintegral_eq_lintegral_Ioi_of_aemeasurable μ hφ (fun f hf ↦ ?_) hg
-  rw [unitaryGroupOf.lintegral_eq_lintegral_Ioi_lintegral_mulVec_single (μ.map e) k hf.aemeasurable]
-  refine setLIntegral_congr_fun measurableSet_Ioi fun r _ ↦ congrArg _ ?_
-  rw [lintegral_map (f := fun h : unitaryGroupOf (1 : Matrix κ κ ℂ) ↦
-      f (((h : GL κ ℂ) : Matrix κ κ ℂ) *ᵥ Pi.single k ((√r : ℝ) : ℂ)))
-    (hf.comp (unitaryGroupOf.measurable_mulVec_uncurry.comp
-      (measurable_id.prodMk measurable_const))) he]
-  exact lintegral_congr fun u ↦ by simp [e, TauCeti.coe_unitaryEquivOfEq_symm]
+  unitaryGroupOf.lintegral_eq_lintegral_Ioi_of_mulHom μ e.toMulHom
+    (TauCeti.continuous_unitaryEquivOfEq_symm Matrix.unitaryGroupOf_one) e.surjective
+    (fun u v ↦ (u : Matrix κ κ ℂ) *ᵥ v)
+    (fun u v ↦ by simp [e, TauCeti.coe_unitaryEquivOfEq_symm]) k hg
 
 end Matrix
