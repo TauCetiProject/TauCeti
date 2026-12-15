@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.AdicCompletion.Coefficients.Basic
-public import TauCeti.RingTheory.AdicCompletion.Regular.Jacobson
+public import TauCeti.RingTheory.Regular.Jacobson
 
 /-!
 # Adic coefficients over Jacobson rings
@@ -25,7 +25,8 @@ variable {p : ℕ} {R : Type*} [CommRing R] [IsJacobsonRing R] {I : Ideal R}
 theorem IsAdicCoefficientPair.eq_bot_of_isJacobsonRing (h : IsAdicCoefficientPair p I) :
     I = ⊥ := by
   have := h.isAdicComplete
-  exact IsAdicComplete.eq_bot_of_isJacobsonRing_of_isRegular h.regular
+  exact Ideal.eq_bot_of_isJacobsonRing_of_isRegular_of_le_jacobson
+    (IsAdicComplete.le_jacobson I) h.regular
 
 /-- A Jacobson ring of characteristic zero admits no adic coefficient ideal. -/
 @[simp]
