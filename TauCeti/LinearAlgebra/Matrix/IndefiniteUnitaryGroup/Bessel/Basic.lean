@@ -44,6 +44,7 @@ products of the frame with its image under `γ`.
 ## Main results
 
 * `TauCeti.isHermitian_splitGram`: the split form of a hermitian `T` is hermitian.
+* `TauCeti.star_dotProduct_splitGram_mulVec`: the value `h(v, v)` of the split form for `ϱ = 1`.
 * `TauCeti.isHermitian_middleGram`: `middleGram N` is hermitian when `star N = N`.
 * `TauCeti.isUnit_splitGram`, `TauCeti.isUnit_middleGram`: the split form of an invertible middle
   block is invertible, and `middleGram N` is invertible for a unit `N`.
@@ -54,6 +55,8 @@ products of the frame with its image under `γ`.
 * `Matrix.frameGram_one`: the frame Gram matrix of `1` has the single entry `T z z`.
 * `Matrix.frameColumns_gram`, `Matrix.frameColumns_gram_self`: the frame Gram matrices as
   pairings of selected columns of the identity and their translates.
+* `TauCeti.besselFrame_selfGram`: for the split form of `middleGram N`, the Gram matrix of the
+  standard frame has the single entry `-N`.
 * `TauCeti.mem_frameFixingSubgroup_iff_mul_frameColumns`,
   `TauCeti.frameGram_mul_of_mem_frameFixingSubgroup`: the frame stabilizer fixes the frame
   columns and preserves the frame Gram matrix under left and right multiplication.
@@ -178,6 +181,16 @@ theorem isHermitian_splitGram {R : Type*} [NonAssocSemiring R] [StarRing R] {ϱ 
   ext (a | i | a) (b | j | b) <;>
     simp [hT.apply, (isHermitian_one (n := Fin ϱ) (α := R)).apply]
 
+/-- The value of the split form for `ϱ = 1`, that is of a hyperbolic plane `(e, e')` plus `T`:
+for `v = xe + w + te'`, `h(v, v) = star x * t + star t * x + w*Tw`. -/
+theorem star_dotProduct_splitGram_mulVec {R : Type*} [Semiring R] [StarRing R] {μ : Type*}
+    [Fintype μ] (T : Matrix μ μ R) (v : SplitIndex 1 μ → R) :
+    star v ⬝ᵥ splitGram 1 T *ᵥ v =
+      star (v (.inl 0)) * v (.inr (.inr 0)) + star (v (.inr (.inr 0))) * v (.inl 0) +
+        star (fun i ↦ v (.inr (.inl i))) ⬝ᵥ T *ᵥ fun i ↦ v (.inr (.inl i)) := by
+  simp [dotProduct, mulVec, Fintype.sum_sum_type, Finset.mul_sum]
+  abel
+
 /-- The product of two split Gram matrices is the identity on the hyperbolic summands and
 has middle block `A * B`. -/
 theorem splitGram_mul_splitGram {R : Type*} [NonAssocSemiring R] {μ : Type*} [Fintype μ]
@@ -276,6 +289,28 @@ def besselFloor : BesselIndex ϱ κ → ℕ :=
 @[simp] lemma besselFloor_z (u : Unit) :
     besselFloor (ϱ := ϱ) (κ := κ) (.inr (.inl (.inr u))) = ϱ := (rfl)
 @[simp] lemma besselFloor_eStar (a : Fin ϱ) : besselFloor (κ := κ) (.inr (.inr a)) = a := (rfl)
+
+/-- The floor of a `SplitIndex ϱ μ` index: `a` for `e_a` and `e*_a`, and `ϱ` on the middle block. -/
+def splitFloor : SplitIndex ϱ μ → ℕ :=
+  Sum.elim (fun a ↦ a) (Sum.elim (fun _ ↦ ϱ) fun a ↦ a)
+
+@[simp] lemma splitFloor_inl (a : Fin ϱ) : splitFloor (μ := μ) (.inl a) = a := (rfl)
+@[simp] lemma splitFloor_middle (i : μ) : splitFloor (ϱ := ϱ) (.inr (.inl i)) = ϱ := (rfl)
+@[simp] lemma splitFloor_eStar (a : Fin ϱ) : splitFloor (μ := μ) (.inr (.inr a)) = a := (rfl)
+
+/-- On `BesselIndex ϱ κ`, `n ≤ splitFloor i` agrees with `n ≤ besselFloor i` for every `n ≤ ϱ`. -/
+theorem le_splitFloor_iff_le_besselFloor {n : ℕ} (hn : n ≤ ϱ) (i : BesselIndex ϱ κ) :
+    n ≤ splitFloor i ↔ n ≤ besselFloor i := by
+  rcases i with b | (k | ⟨⟩) | b
+  · simp
+  · simp only [splitFloor_middle, besselFloor_x]; omega
+  · simp
+  · simp
+
+/-- On `BesselIndex ϱ κ`, `splitFloor i < n` agrees with `besselFloor i < n` for every `n ≤ ϱ`. -/
+theorem splitFloor_lt_iff_besselFloor_lt {n : ℕ} (hn : n ≤ ϱ) (i : BesselIndex ϱ κ) :
+    splitFloor i < n ↔ besselFloor i < n := by
+  rw [← not_le, ← not_le, le_splitFloor_iff_le_besselFloor hn]
 
 /-- The indices of the frame `(e₀, …, e_{ϱ-1}, z)`. -/
 def besselFrame : Fin (ϱ + 1) → BesselIndex ϱ κ := Fin.snoc Sum.inl (BesselIndex.z ϱ κ)
@@ -678,6 +713,47 @@ theorem conjTranspose_mul_splitGram_mul_of_besselFrame_orthogonal
 end Matrix
 
 namespace TauCeti
+
+section FrameSelfGram
+
+variable {R : Type*} [Ring R] [StarRing R] {ϱ : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ]
+
+local notation "E" => Matrix.submatrix (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R)
+  (Equiv.refl _) (besselFrame (ϱ := ϱ) (κ := κ))
+
+/-- The self-Gram `Eᴴ J E` of the standard frame `E` for the split form `J` of `middleGram N`:
+its last diagonal entry is `-N` and all others are zero. -/
+theorem besselFrame_selfGram {N : R} :
+    Eᴴ * splitGram ϱ (middleGram N) * E = single (Fin.last ϱ) (Fin.last ϱ) (-N) := by
+  simpa only [middleGram_inr_inr] using frameColumns_gram_self (ϱ := ϱ) (middleGram (κ := κ) N)
+
+end FrameSelfGram
+
+section InclusionMatrix
+
+variable {K : Type*} {ϱ : ℕ} {κ : Type*} [DecidableEq κ]
+
+/-- The standard inclusion of `X₀ = K^κ`: its column at `i` is the basis vector `x_i`. -/
+def besselInclusionMatrix [Zero K] [One K] : Matrix (BesselIndex ϱ κ) κ K :=
+  (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K).submatrix (Equiv.refl _)
+    fun i ↦ Sum.inr (Sum.inl (Sum.inl i))
+
+/-- The column of the inclusion matrix at `i` is the coordinate vector at `x_i`. -/
+@[simp] theorem besselInclusionMatrix_apply [Zero K] [One K] (a : BesselIndex ϱ κ) (i : κ) :
+    besselInclusionMatrix (K := K) a i = if a = Sum.inr (Sum.inl (Sum.inl i)) then 1 else 0 := by
+  simp [besselInclusionMatrix, Matrix.one_apply]
+
+/-- The inclusion places a vector of `K^κ` in the `x` coordinates and zeros elsewhere: it is the
+zero extension along `i ↦ x_i` (`Matrix.mulVec_extend_zero`). -/
+@[simp] theorem besselInclusionMatrix_mulVec [NonAssocSemiring K] [Fintype κ] (a : κ → K) :
+    besselInclusionMatrix *ᵥ a =
+      (Sum.elim 0 (Sum.elim (Sum.elim a 0) 0) : BesselIndex ϱ κ → K) := by
+  have hc : Function.Injective fun i : κ ↦ (Sum.inr (Sum.inl (Sum.inl i)) : BesselIndex ϱ κ) :=
+    fun _ _ h ↦ by simpa using h
+  rw [besselInclusionMatrix, Equiv.coe_refl, ← mulVec_extend_zero hc, one_mulVec]
+  ext (i | (i | ⟨⟩) | i) <;> simp [hc.extend_apply, Function.extend_apply']
+
+end InclusionMatrix
 
 /-- The self-pairing of a vector orthogonal to the standard Bessel frame is the ordinary
 star dot product of its positive middle coordinates. No nonvanishing or self-adjointness

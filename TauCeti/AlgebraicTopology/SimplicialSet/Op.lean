@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.SimplicialSet.StdSimplex
-public import TauCeti.AlgebraicTopology.SimplicialSet.BoundaryColimits
 
 /-!
 # Complements on the opposite of a simplicial set
@@ -25,6 +24,7 @@ fillings, along the opposite.
 * `SSet.stdSimplex.map_comp_opIso_inv`: the isomorphism `Δ[n]ᵒᵖ ≅ Δ[n]` is natural in `n`.
 * `SSet.stdSimplex.opFunctor_map_opIso_hom_comp_opIso_hom`,
   `SSet.stdSimplex.opIso_inv_comp_opFunctor_map_opIso_inv`: it is involutive.
+* `SSet.opFunctor_map_const`: taking opposites preserves constant maps.
 * `SSet.stdSimplex.opFunctor_map_const_comp_opIso_hom`: the opposite of a constant map to `Δ[n]` is
   the constant map at the reversed vertex.
 * `SSet.stdSimplex.opIso_inv_comp_opFunctor_map_yonedaEquiv_symm`: the map `Δ[n] ⟶ Xᵒᵖ` given by
@@ -65,6 +65,14 @@ lemma opEquivalence_toAdjunction_homEquiv_app {X Y : SSet.{u}} (f : X.op ⟶ Y)
     (Adjunction.homEquiv (F := opFunctor) (G := opFunctor) opEquivalence.toAdjunction X Y
       f).app n x =
       opObjEquiv.symm (f.app n (opObjEquiv.symm x)) :=
+  rfl
+
+/-- Taking opposites sends a constant map to the corresponding constant map. -/
+@[simp]
+lemma opFunctor_map_const {E S : SSet.{u}} (s : S _⦋0⦌) :
+    opFunctor.map (const s : E ⟶ S) = (const (S.opObjEquiv.symm s) : E.op ⟶ S.op) := by
+  -- Reversal fixes the unique simplex operator to the zero-simplex.
+  ext n x
   rfl
 
 namespace stdSimplex
@@ -110,7 +118,8 @@ lemma opIso_inv_comp_opFunctor_map_opIso_inv (n : SimplexCategory) :
 
 /-- The opposite of the constant map at the vertex `e` of `Δ[n]` is, through the isomorphism
 `Δ[n]ᵒᵖ ≅ Δ[n]` reversing the vertices, the constant map at the reversed vertex `e.rev`. -/
-@[simp]
+-- Normalize the whole composite before `opFunctor_map_const` rewrites its first factor.
+@[simp↓]
 lemma opFunctor_map_const_comp_opIso_hom {X : SSet.{u}} {n : ℕ} (e : Fin (n + 1)) :
     opFunctor.map (SSet.const (stdSimplex.const n e _) : X ⟶ Δ[n]) ≫ (opIso ⦋n⦌).hom =
       SSet.const (stdSimplex.const n e.rev _) := by
