@@ -160,8 +160,7 @@ theorem capacity_eq_dirichletEnergy (hAB : Disjoint A B) :
     ← sum_subset (subset_univ A) fun x _ hxA => ?_]
   · refine sum_congr rfl fun x hx => ?_
     rw [laplacian_mulVec_apply, sum_cond_mul_sub_hitBefore (disjoint_coe.2 hAB) hx,
-      hitBefore_eq_one_of_mem_of_notMem (mem_coe.2 hx) (mem_coe.not.2 (disjoint_left.1 hAB hx)),
-      one_mul]
+      hitBefore_eq_one_of_mem_of_disjoint (disjoint_coe.2 hAB) (mem_coe.2 hx), one_mul]
   · by_cases hxB : x ∈ B
     · rw [hitBefore_eq_zero_of_mem (mem_coe.2 hxB), zero_mul]
     · rw [(harmonicAt_iff_laplacian_mulVec_apply_eq_zero N).1
@@ -176,10 +175,7 @@ theorem dirichletEnergy_hitBefore_comm {A B : Set V} (hAB : Disjoint A B) :
   refine congrArg (· / 2) (sum_congr rfl fun x _ => sum_congr rfl fun y _ => ?_)
   rcases (N.nonneg x y).eq_or_lt with hc | hc
   · simp [← hc]
-  have hxy : N.graph.Reachable x y := by
-    rcases eq_or_ne x y with rfl | hne
-    · rfl
-    · exact (N.graph_adj.2 ⟨hne, hc⟩).reachable
+  have hxy := N.reachable_of_cond_pos hc
   by_cases hx : ∃ b ∈ A ∪ B, N.graph.Reachable x b
   · have hy : ∃ b ∈ A ∪ B, N.graph.Reachable y b :=
       hx.imp fun b hb => ⟨hb.1, hxy.symm.trans hb.2⟩
@@ -206,24 +202,18 @@ theorem capacity_pos (hN : N.graph.Preconnected) (hAB : Disjoint A B) (hA : A.No
   obtain ⟨b, hb⟩ := hB
   -- An equilibrium potential of zero energy would be constant, but it is `1` on `A`, `0` on `B`.
   have hab := (N.dirichletEnergy_eq_zero_iff_of_preconnected hN).1 h a b
-  rw [hitBefore_eq_one_of_mem_of_notMem (mem_coe.2 ha) (mem_coe.not.2 (disjoint_left.1 hAB ha)),
+  rw [hitBefore_eq_one_of_mem_of_disjoint (disjoint_coe.2 hAB) (mem_coe.2 ha),
     hitBefore_eq_zero_of_mem (mem_coe.2 hb)] at hab
   exact one_ne_zero hab
 
 /-! ### Dirichlet's principle for sets -/
-
-/-- The equilibrium potential is harmonic off `A ∪ B`. -/
-private theorem harmonicAt_hitBefore_of_notMem_union {A B : Set V} (hx : x ∉ A ∪ B) :
-    N.HarmonicAt (N.hitBefore A B) x := by
-  rw [Set.mem_union, not_or] at hx
-  exact harmonicAt_hitBefore hx.1 hx.2
 
 /-- For disjoint `A` and `B`, a potential equal to `1` on `A` and `0` on `B` agrees with the
 equilibrium potential on `A ∪ B`. -/
 private theorem eqOn_hitBefore (hAB : Disjoint A B) {f : V → ℝ} (hfA : ∀ x ∈ A, f x = 1)
     (hfB : ∀ x ∈ B, f x = 0) : Set.EqOn f (N.hitBefore A B) (A ∪ B : Set V) := by
   rintro x (hx | hx)
-  · rw [hfA x hx, hitBefore_eq_one_of_mem_of_notMem hx (mem_coe.not.2 (disjoint_left.1 hAB hx))]
+  · rw [hfA x hx, hitBefore_eq_one_of_mem_of_disjoint (disjoint_coe.2 hAB) hx]
   · rw [hfB x hx, hitBefore_eq_zero_of_mem hx]
 
 /-- **Dirichlet's principle for sets.** For disjoint `A` and `B`, the capacity is the least
@@ -234,7 +224,7 @@ theorem isLeast_dirichletEnergy_capacity (hAB : Disjoint A B) :
       (N.capacity A B) := by
   rw [capacity_eq_dirichletEnergy hAB]
   refine ⟨⟨_, ⟨fun x hx => ?_, fun x hx => ?_⟩, rfl⟩, ?_⟩
-  · exact hitBefore_eq_one_of_mem_of_notMem hx (mem_coe.not.2 (disjoint_left.1 hAB hx))
+  · exact hitBefore_eq_one_of_mem_of_disjoint (disjoint_coe.2 hAB) hx
   · exact hitBefore_eq_zero_of_mem hx
   · rintro _ ⟨f, ⟨hfA, hfB⟩, rfl⟩
     exact N.dirichletEnergy_le_of_harmonicAt

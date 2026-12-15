@@ -109,6 +109,11 @@ theorem hitBefore_eq_one_of_mem_of_notMem (hxA : x ∈ A) (hxB : x ∉ B) :
   rw [hitBefore_def, measureReal_def,
     markovChainLaw_dirac_hittingAfter_lt_eq_one_of_mem_of_notMem hxA hxB, ENNReal.toReal_one]
 
+/-- For disjoint `A` and `B`, started in `A` the walk enters `A` strictly before `B`. -/
+theorem hitBefore_eq_one_of_mem_of_disjoint (hAB : Disjoint A B) (hxA : x ∈ A) :
+    N.hitBefore A B x = 1 :=
+  hitBefore_eq_one_of_mem_of_notMem hxA (Set.disjoint_left.1 hAB hxA)
+
 /-- Started in `B`, the walk does not enter `A` strictly before `B`. -/
 @[simp]
 theorem hitBefore_eq_zero_of_mem (hxB : x ∈ B) : N.hitBefore A B x = 0 := by
@@ -142,6 +147,12 @@ theorem sum_cond_mul_hitBefore_sub_eq_zero (hxA : x ∉ A) (hxB : x ∉ B) :
 `TauCeti.ElectricalNetwork.HarmonicAt`. No connectivity is assumed. -/
 theorem harmonicAt_hitBefore (hxA : x ∉ A) (hxB : x ∉ B) : N.HarmonicAt (N.hitBefore A B) x :=
   N.harmonicAt_def.2 (sum_cond_mul_hitBefore_sub_eq_zero hxA hxB)
+
+/-- **Hitting probabilities are harmonic** at every vertex outside `A ∪ B`. -/
+theorem harmonicAt_hitBefore_of_notMem_union (hx : x ∉ A ∪ B) :
+    N.HarmonicAt (N.hitBefore A B) x := by
+  rw [Set.mem_union, not_or] at hx
+  exact harmonicAt_hitBefore hx.1 hx.2
 
 variable {a z : V}
 
@@ -195,8 +206,8 @@ theorem hitBefore_add_hitBefore (hAB : Disjoint A B)
   · rintro v ⟨hv | hv, -⟩
     · simp [hv, Set.disjoint_left.1 hAB hv]
     · simp [hv, Set.disjoint_right.1 hAB hv]
-  · rw [Set.mem_union, not_or] at hv
-    exact (harmonicAt_hitBefore hv.1 hv.2).add (harmonicAt_hitBefore hv.2 hv.1)
+  · exact (harmonicAt_hitBefore_of_notMem_union hv).add
+      (harmonicAt_hitBefore_of_notMem_union (Set.union_comm A B ▸ hv))
 
 /-- If no vertex of `A ∪ B` is reachable from `x`, the hitting probability `P_·(τ_A < τ_B)` is
 constant on the connected component of `x`: it is harmonic on that component, which has no
@@ -206,9 +217,7 @@ theorem hitBefore_eq_of_reachable (hx : ∀ b ∈ A ∪ B, ¬N.graph.Reachable x
   refine N.apply_eq_of_eqOn_of_harmonicAt (B := {x}) (g := fun _ => N.hitBefore A B x) y
     ⟨x, rfl, hxy.symm⟩ (fun v hv => by rw [Set.mem_singleton_iff.1 hv.1]) (fun v hyv _ => ?_)
     (fun v _ _ => N.harmonicAt_const _ v)
-  have hv : v ∉ A ∪ B := fun hv => hx v hv (hxy.trans hyv)
-  rw [Set.mem_union, not_or] at hv
-  exact harmonicAt_hitBefore hv.1 hv.2
+  exact harmonicAt_hitBefore_of_notMem_union fun hv => hx v hv (hxy.trans hyv)
 
 end ElectricalNetwork
 

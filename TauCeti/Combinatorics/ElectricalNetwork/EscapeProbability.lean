@@ -145,17 +145,14 @@ theorem weight_mul_escapeProb (hx : x ∉ B) :
 theorem sum_cond_mul_sub_hitBefore (hAB : Disjoint A B) (hx : x ∈ A) :
     ∑ y, N.cond x y * (N.hitBefore A B x - N.hitBefore A B y) =
       N.weight x * N.escapeProb A B x := by
-  have hxB : x ∉ B := Set.disjoint_left.1 hAB hx
-  rw [weight_mul_escapeProb hxB, hitBefore_eq_one_of_mem_of_notMem hx hxB]
+  rw [weight_mul_escapeProb (Set.disjoint_left.1 hAB hx),
+    hitBefore_eq_one_of_mem_of_disjoint hAB hx]
   refine Finset.sum_congr rfl fun y _ => ?_
   rcases (N.nonneg x y).eq_or_lt with hc | hc
   · simp [← hc]
   -- A vertex `y` with `c x y > 0` is `x` or a neighbour of `x ∈ A`, so it reaches `A ∪ B`.
-  have hy : N.graph.Reachable y x := by
-    rcases eq_or_ne x y with rfl | hxy
-    · rfl
-    · exact (N.graph_adj.2 ⟨hxy, hc⟩).reachable.symm
-  rw [← hitBefore_add_hitBefore hAB ⟨x, Or.inl hx, hy⟩, add_sub_cancel_left]
+  rw [← hitBefore_add_hitBefore hAB ⟨x, Or.inl hx, (N.reachable_of_cond_pos hc).symm⟩,
+    add_sub_cancel_left]
 
 section Voltage
 
