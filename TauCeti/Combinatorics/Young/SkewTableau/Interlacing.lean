@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Young.Interlacing
-public import TauCeti.Combinatorics.Young.SkewTableau
+public import TauCeti.Combinatorics.Young.SkewTableau.Basic
 import TauCeti.Combinatorics.Young.Sublevel
 
 /-!
@@ -126,88 +126,111 @@ theorem restrictShape_mem_interlacingShapes (T : BoundedSkewSSYT (n + 1) inner o
   YoungDiagram.mem_interlacingShapes.mpr ⟨interlacedBy_restrictShape T,
     _root_.YoungDiagram.colLen_le_of_le (restrictShape_le T) 0⟩
 
+/-- **Erasing the top letter, as a filling**: keep the entries on the sub-shape `ν` of small
+entries and drop the rest. Only the bounded form `TauCeti.BoundedSkewSSYT.restrict` is part of the
+interface. -/
+private def restrictTableau (T : BoundedSkewSSYT (n + 1) inner outer) (ν : YoungDiagram)
+    (hν : restrictShape T = ν) : SkewSemistandardYoungTableau inner ν where
+  entry := fun i j => if (i, j) ∈ ν then T.val i j else 0
+  le := hν ▸ le_restrictShape T
+  row_weak' := fun {i j₁ j₂} hj _ hc => by
+    have hc₁ : (i, j₁) ∈ ν := ν.up_left_mem le_rfl hj.le hc
+    rw [ite_eq_left hc₁, ite_eq_left hc]
+    exact T.val.row_weak hj ((mem_iff_of_restrictShape_eq hν).mp hc).1
+  col_strict' := fun {i₁ i₂ j} hi hn hc => by
+    have hc₁ : (i₁, j) ∈ ν := ν.up_left_mem hi.le le_rfl hc
+    rw [ite_eq_left hc₁, ite_eq_left hc]
+    exact T.val.col_strict hi hn ((mem_iff_of_restrictShape_eq hν).mp hc).1
+  zeros_inner' := fun {i j} hc => by
+    split_ifs
+    · exact T.val.zeros_of_mem_inner hc
+    · rfl
+  zeros' := fun {_ _} hc => ite_eq_right hc
+
+/-- The entries of the filling underlying `TauCeti.BoundedSkewSSYT.restrict`. -/
+private theorem restrictTableau_apply (T : BoundedSkewSSYT (n + 1) inner outer)
+    (ν : YoungDiagram) (hν : restrictShape T = ν) (i j : ℕ) :
+    restrictTableau T ν hν i j = if (i, j) ∈ ν then T.val i j else 0 :=
+  (rfl)
+
 /-- **Erasing the top letter**: a skew tableau of shape `outer / inner` in the letters
 `{0, …, n}` restricts to a skew tableau of shape `ν / inner` in the letters `{0, …, n - 1}`, where
 `ν` is its sub-shape of small entries. The shape is passed as a parameter, together with the
 equation identifying it, so that the result lives in a type that does not depend on `T`. -/
 def restrict (T : BoundedSkewSSYT (n + 1) inner outer) (ν : YoungDiagram)
     (hν : restrictShape T = ν) : BoundedSkewSSYT n inner ν :=
-  ⟨{ entry := fun i j => if (i, j) ∈ ν then T.val i j else 0
-     le := hν ▸ le_restrictShape T
-     row_weak' := fun {i j₁ j₂} hj _ hc => by
-       have hc₁ : (i, j₁) ∈ ν := ν.up_left_mem le_rfl hj.le hc
-       rw [ite_eq_left hc₁, ite_eq_left hc]
-       exact T.val.row_weak hj ((mem_iff_of_restrictShape_eq hν).mp hc).1
-     col_strict' := fun {i₁ i₂ j} hi hn hc => by
-       have hc₁ : (i₁, j) ∈ ν := ν.up_left_mem hi.le le_rfl hc
-       rw [ite_eq_left hc₁, ite_eq_left hc]
-       exact T.val.col_strict hi hn ((mem_iff_of_restrictShape_eq hν).mp hc).1
-     zeros_inner' := fun {i j} hc => by
-       split_ifs
-       · exact T.val.zeros_of_mem_inner hc
-       · rfl
-     zeros' := fun {_ _} hc => ite_eq_right hc },
-    fun i j hc => by
-      obtain ⟨hcν, hci⟩ := Finset.mem_sdiff.mp hc
-      rw [_root_.YoungDiagram.mem_cells] at hcν hci
-      change (if (i, j) ∈ ν then T.val i j else 0) < n
-      rw [ite_eq_left hcν]
-      exact (((mem_iff_of_restrictShape_eq hν).mp hcν).2.resolve_left hci)⟩
+  ⟨restrictTableau T ν hν, fun i j hc => by
+    obtain ⟨hcν, hci⟩ := Finset.mem_sdiff.mp hc
+    rw [_root_.YoungDiagram.mem_cells] at hcν hci
+    rw [restrictTableau_apply, ite_eq_left hcν]
+    exact ((mem_iff_of_restrictShape_eq hν).mp hcν).2.resolve_left hci⟩
 
 /-- The entries of a restricted skew tableau. -/
 @[simp]
 theorem restrict_apply (T : BoundedSkewSSYT (n + 1) inner outer) (ν : YoungDiagram)
     (hν : restrictShape T = ν) (i j : ℕ) :
     (restrict T ν hν).val i j = if (i, j) ∈ ν then T.val i j else 0 :=
+  restrictTableau_apply T ν hν i j
+
+/-- **Restoring the top letter, as a filling**: keep the entries of `T` on `ν` and write the letter
+`n` on every cell of `outer / ν`. Columns stay strict because `ν` interlaces `outer`, so that no
+column of `outer / ν` holds two cells. Only the bounded form `TauCeti.BoundedSkewSSYT.extend` is
+part of the interface. -/
+private def extendTableau {ν : YoungDiagram} (h : YoungDiagram.InterlacedBy outer ν)
+    (T : BoundedSkewSSYT n inner ν) : SkewSemistandardYoungTableau inner outer where
+  entry := fun i j => if (i, j) ∈ ν then T.val i j else if (i, j) ∈ outer then n else 0
+  le := T.val.le.trans h.le
+  row_weak' := fun {i j₁ j₂} hj hn hc => by
+    by_cases hc₂ : (i, j₂) ∈ ν
+    · have hc₁ : (i, j₁) ∈ ν := ν.up_left_mem le_rfl hj.le hc₂
+      rw [ite_eq_left hc₁, ite_eq_left hc₂]
+      exact T.val.row_weak hj hc₂
+    · rw [ite_eq_right hc₂, ite_eq_left hc]
+      by_cases hc₁ : (i, j₁) ∈ ν
+      · rw [ite_eq_left hc₁]
+        exact (T.entry_lt (by simp [hc₁, hn])).le
+      · rw [ite_eq_right hc₁, ite_eq_left (outer.up_left_mem le_rfl hj.le hc)]
+  col_strict' := fun {i₁ i₂ j} hi hn hc => by
+    have hc₁ : (i₁, j) ∈ ν := h.mem_of_lt hi hc
+    rw [ite_eq_left hc₁]
+    by_cases hc₂ : (i₂, j) ∈ ν
+    · rw [ite_eq_left hc₂]
+      exact T.val.col_strict hi hn hc₂
+    · rw [ite_eq_right hc₂, ite_eq_left hc]
+      exact T.entry_lt (by simp [hc₁, hn])
+  zeros_inner' := fun {i j} hc => by
+    rw [ite_eq_left (T.val.le hc)]
+    exact T.val.zeros_of_mem_inner hc
+  zeros' := fun {i j} hc => by
+    rw [ite_eq_right fun hν => hc (h.le hν), ite_eq_right hc]
+
+/-- The entries of the filling underlying `TauCeti.BoundedSkewSSYT.extend`. -/
+private theorem extendTableau_apply {ν : YoungDiagram} (h : YoungDiagram.InterlacedBy outer ν)
+    (T : BoundedSkewSSYT n inner ν) (i j : ℕ) :
+    extendTableau h T i j = if (i, j) ∈ ν then T.val i j else if (i, j) ∈ outer then n else 0 :=
   (rfl)
 
 /-- **Restoring the top letter**: filling every cell of `outer / ν` with the letter `n` turns a
 skew tableau of shape `ν / inner` in `n` letters into a skew tableau of shape `outer / inner` in
-`n + 1` letters. Columns stay strict because `ν` interlaces `outer`, so that no column of
-`outer / ν` holds two cells. -/
+`n + 1` letters. -/
 def extend {ν : YoungDiagram} (h : YoungDiagram.InterlacedBy outer ν)
     (T : BoundedSkewSSYT n inner ν) : BoundedSkewSSYT (n + 1) inner outer :=
-  ⟨{ entry := fun i j => if (i, j) ∈ ν then T.val i j else if (i, j) ∈ outer then n else 0
-     le := T.val.le.trans h.le
-     row_weak' := fun {i j₁ j₂} hj hn hc => by
-       by_cases hc₂ : (i, j₂) ∈ ν
-       · have hc₁ : (i, j₁) ∈ ν := ν.up_left_mem le_rfl hj.le hc₂
-         rw [ite_eq_left hc₁, ite_eq_left hc₂]
-         exact T.val.row_weak hj hc₂
-       · rw [ite_eq_right hc₂, ite_eq_left hc]
-         by_cases hc₁ : (i, j₁) ∈ ν
-         · rw [ite_eq_left hc₁]
-           exact (T.entry_lt (by simp [hc₁, hn])).le
-         · rw [ite_eq_right hc₁, ite_eq_left (outer.up_left_mem le_rfl hj.le hc)]
-     col_strict' := fun {i₁ i₂ j} hi hn hc => by
-       have hc₁ : (i₁, j) ∈ ν := h.mem_of_lt hi hc
-       rw [ite_eq_left hc₁]
-       by_cases hc₂ : (i₂, j) ∈ ν
-       · rw [ite_eq_left hc₂]
-         exact T.val.col_strict hi hn hc₂
-       · rw [ite_eq_right hc₂, ite_eq_left hc]
-         exact T.entry_lt (by simp [hc₁, hn])
-     zeros_inner' := fun {i j} hc => by
-       rw [ite_eq_left (T.val.le hc)]
-       exact T.val.zeros_of_mem_inner hc
-     zeros' := fun {i j} hc => by
-       rw [ite_eq_right fun hν => hc (h.le hν), ite_eq_right hc] },
-    fun i j hc => by
-      obtain ⟨hco, hci⟩ := Finset.mem_sdiff.mp hc
-      rw [_root_.YoungDiagram.mem_cells] at hco hci
-      change (if (i, j) ∈ ν then T.val i j else if (i, j) ∈ outer then n else 0) < n + 1
-      by_cases hcν : (i, j) ∈ ν
-      · rw [ite_eq_left hcν]
-        exact Nat.lt_succ_of_lt (T.entry_lt (by simp [hcν, hci]))
-      · rw [ite_eq_right hcν, ite_eq_left hco]
-        exact Nat.lt_succ_self n⟩
+  ⟨extendTableau h T, fun i j hc => by
+    obtain ⟨hco, hci⟩ := Finset.mem_sdiff.mp hc
+    rw [_root_.YoungDiagram.mem_cells] at hco hci
+    rw [extendTableau_apply]
+    by_cases hcν : (i, j) ∈ ν
+    · rw [ite_eq_left hcν]
+      exact Nat.lt_succ_of_lt (T.entry_lt (by simp [hcν, hci]))
+    · rw [ite_eq_right hcν, ite_eq_left hco]
+      exact Nat.lt_succ_self n⟩
 
 /-- The entries of an extended skew tableau. -/
 @[simp]
 theorem extend_apply {ν : YoungDiagram} (h : YoungDiagram.InterlacedBy outer ν)
     (T : BoundedSkewSSYT n inner ν) (i j : ℕ) :
     (extend h T).val i j = if (i, j) ∈ ν then T.val i j else if (i, j) ∈ outer then n else 0 :=
-  (rfl)
+  extendTableau_apply h T i j
 
 /-- Restoring the top letter on the cells of `outer / ν` gives back `ν` as the sub-shape of small
 entries. -/

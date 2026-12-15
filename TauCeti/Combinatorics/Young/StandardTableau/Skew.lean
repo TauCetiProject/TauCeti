@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Young.StandardTableau.Basic
-public import TauCeti.Combinatorics.Young.SkewTableau
+public import TauCeti.Combinatorics.Young.SkewTableau.Basic
 
 /-!
 # Standard skew Young tableaux

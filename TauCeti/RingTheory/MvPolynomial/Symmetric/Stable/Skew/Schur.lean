@@ -87,6 +87,8 @@ coefficients of the coproduct of a Schur function in the Schur basis:
   number of standard tableaux of shape `λ/μ`.
 * `TauCeti.SymmetricFunction.skew_of_stableHsymm_of_stableSchur_shapePartition`: the adjoint
   Pieri rule `h_k^⊥ s_λ = ∑ s_ν` over the diagrams `ν` with `λ/ν` a horizontal strip of `k` cells.
+* `TauCeti.SymmetricFunction.skew_of_stableHsymm_apply_skewSchur`: the adjoint Pieri rule
+  `h_k^⊥ s_(λ/μ) = ∑ s_(ν/μ)` over the diagrams `ν` with `λ/ν` a horizontal strip of `k` cells.
 * `TauCeti.SymmetricFunction.coeff_specialization_succ`: reading the last variable of a
   specialization through `h_k^⊥`.
 * `TauCeti.SymmetricFunction.specialization_skewSchur`: the specialization of `s_(λ/μ)` to `d`
@@ -344,6 +346,18 @@ theorem skew_of_stableHsymm_of_stableSchur_shapePartition (k : ℕ) (outer : You
       hcard (by rw [h, YoungDiagram.card_ofPartition])
     simp [hρ, hcard]
 
+/-- **The adjoint Pieri rule for skew Schur functions**: `h_k^⊥ s_(λ/μ) = ∑ s_(ν/μ)`, the sum over
+the diagrams `ν` of size `|λ| - k` such that `λ/ν` is a horizontal strip. Skewing by `h_k`
+commutes with skewing by `s_μ`, and acts on `s_λ` by
+`TauCeti.SymmetricFunction.skew_of_stableHsymm_of_stableSchur_shapePartition`. -/
+theorem skew_of_stableHsymm_apply_skewSchur (k : ℕ) (inner outer : YoungDiagram) :
+    skew R (of _ k (stableHsymm R k)) (skewSchur R inner outer) =
+      ∑ ν ∈ YoungDiagram.interlacingShapes (outer.colLen 0) outer with ν.card + k = outer.card,
+        skewSchur R inner ν := by
+  simp only [skewSchur_def]
+  rw [← mul_apply_eq_comp, ← (commute_skew _ _).eq, mul_apply_eq_comp,
+    skew_of_stableHsymm_of_stableSchur_shapePartition, map_sum]
+
 /-- **Reading off the last variable through `h_k^⊥`**: the coefficient of `x^a` in the
 specialization of `x` to `d + 1` variables is the coefficient of `x^a` with the last exponent `k`
 dropped in the specialization of `h_k^⊥ x` to `d` variables. Equivalently,
@@ -375,13 +389,11 @@ theorem specialization_skewSchur (d : ℕ) (inner outer : YoungDiagram) :
     split_ifs <;> simp
   | succ d ih =>
     ext a
-    -- Skewing by `h_(a d)` commutes with skewing by `s_μ` and acts on `s_λ` by the adjoint Pieri
-    -- rule; the skew tableaux satisfy the same recursion.
-    rw [coeff_specialization_succ, skewSchur_def, ← mul_apply_eq_comp,
-      ← (commute_skew _ _).eq, mul_apply_eq_comp,
-      skew_of_stableHsymm_of_stableSchur_shapePartition, map_sum, map_sum, coeff_sum,
+    -- Skewing by `h_(a d)` follows the adjoint Pieri rule; the skew tableaux satisfy the same
+    -- recursion.
+    rw [coeff_specialization_succ, skew_of_stableHsymm_apply_skewSchur, map_sum, coeff_sum,
       coeff_skewSchurPoly_succ]
-    exact Finset.sum_congr rfl fun ν _ => by rw [← skewSchur_def, ih]
+    exact Finset.sum_congr rfl fun ν _ => by rw [ih]
 
 /-! ### The coproduct of a Schur function -/
 
