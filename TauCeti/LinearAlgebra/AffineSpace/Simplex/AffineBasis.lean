@@ -55,6 +55,7 @@ theorem coord_affineBasis_affineCombination {w : Fin (n + 1) → k} (hw : ∑ i,
 
 /-- Every point is the affine combination of the vertices with its barycentric coordinates as
 weights. -/
+@[simp]
 theorem affineCombination_coord_affineBasis (x : P) :
     univ.affineCombination k s.points (fun i ↦ (s.affineBasis hs).coord i x) = x := by
   simpa using (s.affineBasis hs).affineCombination_coord_eq_self x
@@ -118,7 +119,7 @@ theorem mem_interior_iff_coord_pos [PartialOrder k] [IsStrictOrderedRing k] [NeZ
   refine ⟨fun h i ↦ (h i).1, fun h i ↦ ⟨h i, ?_⟩⟩
   -- Some other vertex has a positive coordinate, because the dimension is positive.
   have : Nontrivial (Fin (n + 1)) :=
-    Fin.nontrivial_iff_two_le.mpr (Nat.succ_le_succ (Nat.one_le_iff_ne_zero.mpr (NeZero.ne n)))
+    Fin.nontrivial_iff_two_le.mpr (by have := NeZero.ne n; omega)
   obtain ⟨j, hji⟩ := exists_ne i
   rw [← b.sum_coord_apply_eq_one x]
   exact single_lt_sum hji (mem_univ i) (mem_univ j) (h j) fun l _ _ ↦ (h l).le

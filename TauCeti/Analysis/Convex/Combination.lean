@@ -232,9 +232,7 @@ theorem mem_of_coord_nonpos [Finite ι] (b : AffineBasis ι 𝕜 E) {s : Set E} 
     · simpa [hl] using hv
     · simpa [hl] using hb l hl
   have hsum : ∑ l, Function.update μ j c l = 1 := by
-    rw [Finset.sum_update_of_mem (Finset.mem_univ j), Finset.sdiff_singleton_eq_erase,
-      Finset.sum_erase _ hμj, hsumμ]
-    ring
+    simp [Finset.sum_update_of_mem, Finset.sum_sdiff_eq_sub, hμj, hsumμ]
   have hcomb : ∑ l, Function.update μ j c l • Function.update (⇑b) j v l = y := by
     have hfun : (fun l => Function.update μ j c l • Function.update (⇑b) j v l) =
         Function.update (fun l => μ l • b l) j (c • v) := by
@@ -242,9 +240,8 @@ theorem mem_of_coord_nonpos [Finite ι] (b : AffineBasis ι 𝕜 E) {s : Set E} 
       by_cases hl : l = j
       · simp [hl]
       · simp [hl]
-    rw [hfun, Finset.sum_update_of_mem (Finset.mem_univ j), Finset.sdiff_singleton_eq_erase,
-      Finset.sum_erase _ (by rw [hμj, zero_smul]), hcombμ]
-    abel
+    rw [hfun]
+    simp [Finset.sum_update_of_mem, Finset.sum_sdiff_eq_sub, hμj, hcombμ]
   rw [← hcomb]
   exact hs.sum_mem hwt hsum hz
 

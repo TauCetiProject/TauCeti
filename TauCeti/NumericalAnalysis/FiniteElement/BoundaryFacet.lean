@@ -283,8 +283,7 @@ theorem IsBoundaryFacet.closedInterior_subset_frontier {M : SimplicialMesh d}
   -- segment from `x` to `c` other than `x` lie in the relative interior of the facet.
   set c := (M.cell i).faceOppositeCentroid j with hc_def
   have hsum : ∑ _l ∈ ({j}ᶜ : Finset (Fin (d + 1))), ((d : ℝ))⁻¹ = 1 := by
-    rw [Finset.sum_const, Finset.card_compl, Finset.card_singleton, Fintype.card_fin,
-      Nat.add_sub_cancel, nsmul_eq_mul, mul_inv_cancel₀ (Nat.cast_ne_zero.mpr (NeZero.ne d))]
+    simp [Finset.card_compl, NeZero.ne d]
   have hcj : (M.bc i).coord j c = 0 := by
     rw [hc_def, Affine.Simplex.faceOppositeCentroid_eq_affineCombination, ← M.coe_bc]
     exact (M.bc i).coord_apply_combination_of_notMem (by simp) hsum
