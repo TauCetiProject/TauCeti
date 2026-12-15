@@ -449,7 +449,7 @@ noncomputable def formEquiv : AlgebraTwist (ψ : k →+* k) (k ⊗[R] A₀) ≃�
     (algHom_ext _ _ fun x ↦ by
       induction x using TensorProduct.inductionOn with
       | tmul μ a =>
-        rw [← mul_one μ, ← smul_eq_mul, ← smul_tmul', mk_smul]
+        rw [show μ ⊗ₜ[R] a = μ • (1 : k) ⊗ₜ[R] a by simp [smul_tmul'], mk_smul]
         simp [formEquivInv_tmul]
       | add x y hx hy => simp_all)
 
