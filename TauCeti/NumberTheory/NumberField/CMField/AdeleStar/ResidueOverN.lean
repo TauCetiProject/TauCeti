@@ -41,8 +41,8 @@ variable {P : Finset (HeightOneSpectrum (𝓞 E))} {N : ℕ}
 @[simp]
 theorem star_residueOverN_apply_of_notMem (y : P → ZMod N) {v : HeightOneSpectrum (𝓞 E)}
     (hv : HeightOneSpectrum.conjPlace v ∉ P) : star (residueOverN P N y) v = 0 := by
-  rw [← indicatorOne_mul_residueOverN, star_mul, star_indicatorOne, FiniteAdeleRing.mul_apply,
-    indicatorOne_apply_of_notMem (by simpa), mul_zero]
+  rw [star_apply_eq_adicCompletionCongr (w := HeightOneSpectrum.conjPlace v)
+    (HeightOneSpectrum.valuation_complexConj v), residueOverN_apply_of_notMem _ hv, map_zero]
 
 /-- At the conjugate of a place `w` of `P`, the conjugate of `y / N` is `y_w / N`. -/
 @[simp]
