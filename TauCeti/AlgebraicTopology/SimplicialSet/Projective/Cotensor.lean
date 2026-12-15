@@ -39,7 +39,6 @@ def cotensorAction : G ⊗ ((ihom K).obj Y.X) ⟶ ((ihom K).obj Y.X) :=
     (ihom.ev K).app Y.X) ≫ Y.mod.smul)
 
 /-- Evaluation at a simplex commutes with the pointwise action. -/
-@[simp]
 theorem ev_cotensorAction {n : SimplexCategoryᵒᵖ} (k : K.obj n) (g : G.obj n)
     (f : ((ihom K).obj Y.X).obj n) :
     ((ihom.ev K).app Y.X).app n (k, (cotensorAction K Y).app n (g, f)) =
@@ -277,7 +276,7 @@ abbrev mappingFunctor : (Mod SSet G)ᵒᵖ ⥤ Mod SSet G ⥤ SSet where
     exact (conjugateEquiv_comp _ _ _ _ _).symm
 
 /-- Restricting an equivariant map along `f` acts by precomposition on its underlying map. -/
-@[reassoc (attr := simp)]
+@[reassoc]
 lemma mappingFunctor_map_comp_ihomι {M M' : Mod SSet G} (f : M ⟶ M') (N : Mod SSet G) :
     (mappingFunctor.map f.op).app N ≫ Mod.ihomι M N =
       Mod.ihomι M' N ≫ (pre f.hom).app N.X := by

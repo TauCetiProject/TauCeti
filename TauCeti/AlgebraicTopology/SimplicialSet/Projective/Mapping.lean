@@ -30,7 +30,7 @@ variable {G : SSet.{u}} [MonObj G] {A X E B : Mod SSet G}
   {j : A ⟶ X} {p : E ⟶ B}
 
 /-- The equivariant mapping space from an initial action is terminal. -/
-noncomputable def isTerminal_ihom_of_isInitial (hA : IsInitial A) (E : Mod SSet G) :
+noncomputable def isTerminalIhomOfIsInitial (hA : IsInitial A) (E : Mod SSet G) :
     IsTerminal ((Mod.ihom A).obj E) := by
   have initial (K : SSet.{u}) : IsInitial ((Mod.tensorLeft A).obj K) := by
     have : (Mod.tensorRight (A := G) K).IsLeftAdjoint := (cotensorAdjunction K).isLeftAdjoint
@@ -45,7 +45,7 @@ private lemma preservesTerminal_mappingFunctor (hA : IsInitial A) (E : Mod SSet 
     PreservesLimitsOfShape (Discrete PEmpty.{1}) (mappingFunctor.flip.obj E) := by
   have : PreservesLimit (Functor.empty.{0} (Mod SSet G)ᵒᵖ) (mappingFunctor.flip.obj E) := by
     apply preservesLimit_of_preserves_limit_cone hA.op
-    exact (isLimitMapConeEmptyConeEquiv _ _).symm (isTerminal_ihom_of_isInitial hA E)
+    exact (isLimitMapConeEmptyConeEquiv _ _).symm (isTerminalIhomOfIsInitial hA E)
   exact preservesLimitsOfShape_pempty_of_preservesTerminal _
 
 private noncomputable abbrev mappingPullbackOfIsInitial (j : A ⟶ X) (p : E ⟶ B)
