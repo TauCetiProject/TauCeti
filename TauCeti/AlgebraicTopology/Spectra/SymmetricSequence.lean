@@ -186,9 +186,10 @@ lemma SymmetricSequence.llp_whiskerLeft_level {W : MorphismProperty PointedSSet.
   let σ := FiniteBijection.shuffle (n := M) S
   let r := FiniteBijection.mk S.card
   let t := FiniteBijection.mk Sᶜ.card
-  suffices ((DayFunctor.η X Y).app (r, t) ≫ (X ⊗ Y).functor.map σ) ≫
-      (X ◁ i).natTrans.app M = X.functor.obj r ◁ i.natTrans.app t ≫
-        (DayFunctor.η X Z).app (r, t) ≫ (X ⊗ Z).functor.map σ from this
+  -- The colimit condition presents each injection as the corresponding cocone component.
+  change (DayFunctor.shuffleCofan X Y M).inj S ≫ (X ◁ i).natTrans.app M =
+    X.functor.obj r ◁ i.natTrans.app t ≫ (DayFunctor.shuffleCofan X Z M).inj S
+  dsimp only [DayFunctor.shuffleCofan_inj, DayFunctor.shuffleCofan_pt]
   rw [Category.assoc, NatTrans.naturality]
   exact DayFunctor.η_app_comp_whiskerLeft_natTrans_app_assoc X i r t ((X ⊗ Z).functor.map σ)
 
