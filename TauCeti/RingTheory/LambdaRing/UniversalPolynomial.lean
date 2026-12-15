@@ -15,6 +15,7 @@ import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.MvPolynomial.Eval
 import TauCeti.Data.Fintype.Fiber
 import TauCeti.RingTheory.MvPolynomial.Symmetric.NewtonIdentities
+import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
 
 /-!
 # The universal polynomials of λ-rings
@@ -92,8 +93,12 @@ second.
 * `TauCeti.eq_lambdaProductPoly`, `TauCeti.eq_lambdaIterationPoly`: uniqueness.
 * `TauCeti.rename_swap_lambdaProductPoly`: `Pₙ(a; b) = Pₙ(b; a)`.
 * `TauCeti.lambdaProductPoly_two`: `P₂ = a₁² b₂ + a₂ b₁² - 2 a₂ b₂`.
-* `TauCeti.aeval_lambdaProductPoly_esymm_singleton`: `Pₙ₊₁(a; b, 0, 0, …) = aₙ₊₁ bⁿ⁺¹`, the product
-  with a one-letter alphabet.
+* `TauCeti.aeval_lambdaProductPoly_coeff_esymm`: `Pₙ(a₁, a₂, …; e₁(t), e₂(t), …)` is the coefficient
+  of `uⁿ` in `∏_{y ∈ t} (1 + a₁ y u + a₂ y² u² + ⋯)`, for arbitrary `a₁, a₂, …`.
+* `TauCeti.isWeightedHomogeneous_lambdaProductPoly_left`,
+  `TauCeti.isWeightedHomogeneous_lambdaProductPoly_right`,
+  `TauCeti.isWeightedHomogeneous_lambdaIterationPoly`: `Pₙ` has degree `n` in each alphabet, and
+  `P_{n,m}` has degree `n * m`.
 * `TauCeti.lambdaIterationPoly_two_two`: `P_{2,2} = a₁ a₃ - a₄`.
 * `TauCeti.lambdaProductPoly_one`, `TauCeti.lambdaIterationPoly_one_left`,
   `TauCeti.lambdaIterationPoly_one_right`: the identities in degree one.
@@ -231,6 +236,12 @@ theorem aeval_lambdaIterationPoly {S : Type*} [CommRing S] (n m : ℕ) (s : Mult
     Multiset.map_esymm_map_prod_powersetCard, Multiset.map_map]
   simp [Function.comp_def]
 
+/-- **The universal iteration polynomial `P_{n,m}` has degree `n * m`**: it is weighted homogeneous
+of weight `n * m` when `X r`, standing for `e_(r + 1)`, has weight `r + 1`. -/
+theorem isWeightedHomogeneous_lambdaIterationPoly (n m : ℕ) :
+    IsWeightedHomogeneous (· + 1) (lambdaIterationPoly n m) (n * m) :=
+  SymmetricFunction.isWeightedHomogeneous_esymmAlgEquiv_symm_of _ _
+
 /-- **Uniqueness of the universal iteration polynomial**: a polynomial with the defining identity
 of `TauCeti.lambdaIterationPoly` in every commutative ring is that polynomial. -/
 theorem eq_lambdaIterationPoly {n m : ℕ} {p : MvPolynomial ℕ ℤ}
@@ -294,12 +305,12 @@ elementary symmetric functions `eₖ` of the first alphabet. -/
 private noncomputable def coeffSeries : PowerSeries (MvPolynomial ℕ ℤ) :=
   PowerSeries.mk fun k => if k = 0 then 1 else X (k - 1)
 
-/-- Specializing the coefficients of `coeffSeries` to the elementary symmetric functions of `s`
-gives their generating series. -/
-private theorem map_coeffSeries {S : Type*} [CommRing S] (s : Multiset S) :
-    coeffSeries.map (aeval (R := ℤ) fun r => s.esymm (r + 1)).toRingHom =
-      PowerSeries.mk fun k => s.esymm k := by
-  ext (_ | k) <;> simp [coeffSeries]
+/-- Specializing the coefficients of `coeffSeries` to those of a series with constant coefficient
+`1` gives that series. -/
+private theorem map_coeffSeries {S : Type*} [CommRing S] {f : PowerSeries S}
+    (hf : PowerSeries.constantCoeff f = 1) :
+    coeffSeries.map (aeval (R := ℤ) fun r => PowerSeries.coeff (r + 1) f).toRingHom = f := by
+  ext (_ | k) <;> simp [coeffSeries, hf]
 
 /-- The coefficient of `uⁿ` in `∏ᵢ ∑ₖ aₖ (xᵢ u)ᵏ`, as a compatible family of symmetric polynomials
 of degree `n` over the ring of polynomials in the coefficients `aₖ`. -/
@@ -370,19 +381,29 @@ noncomputable def lambdaProductPoly (n : ℕ) : MvPolynomial (ℕ ⊕ ℕ) ℤ :
   eval₂ (rename (R := ℤ) Sum.inl).toRingHom (fun r => X (Sum.inr r))
     ((SymmetricFunction.esymmAlgEquiv _).symm (productFunction n))
 
+/-- **The universal product polynomial at a series and an alphabet**: for a power series
+`f = 1 + a₁ u + a₂ u² + ⋯` over a commutative ring and a finite multiset `t`,
+`Pₙ(a₁, a₂, …; e₁(t), e₂(t), …)` is the coefficient of `uⁿ` in `∏_{y ∈ t} f(y u)`. -/
+theorem aeval_lambdaProductPoly_coeff_esymm {S : Type*} [CommRing S] (n : ℕ) {f : PowerSeries S}
+    (hf : PowerSeries.constantCoeff f = 1) (t : Multiset S) :
+    aeval (Sum.elim (fun r => PowerSeries.coeff (r + 1) f) (fun r => t.esymm (r + 1)))
+      (lambdaProductPoly n) =
+      PowerSeries.coeff n (t.map fun y => PowerSeries.rescale y f).prod := by
+  obtain ⟨g, hg⟩ := Multiset.exists_map_univ_eq (X := Fin t.card) t (Fintype.card_fin _).symm
+  rw [← hg, lambdaProductPoly, aeval_eval₂_rename_inl, Sum.elim_comp_inl, Sum.elim_comp_inr,
+    SymmetricFunction.eval₂_esymmAlgEquiv_symm, specialization_productFunction, productFamily,
+    ← coe_eval₂Hom, PowerSeries.map_coeff_multiset_prod_rescale,
+    map_map_C_coeffSeries (eval₂Hom _ g) (eval₂Hom_C _ g), map_coeffSeries hf, Multiset.map_map]
+  simp [Function.comp_def]
+
 /-- **The defining identity of the universal product polynomial**: for all finite multisets `s`
 and `t` of elements of a commutative ring, `Pₙ(e₁(s), e₂(s), …; e₁(t), e₂(t), …) = eₙ(s t)`. -/
 @[simp]
 theorem aeval_lambdaProductPoly {S : Type*} [CommRing S] (n : ℕ) (s t : Multiset S) :
     aeval (Sum.elim (fun r => s.esymm (r + 1)) (fun r => t.esymm (r + 1))) (lambdaProductPoly n) =
       ((s ×ˢ t).map fun x => x.1 * x.2).esymm n := by
-  obtain ⟨f, hf⟩ := Multiset.exists_map_univ_eq (X := Fin t.card) t (Fintype.card_fin _).symm
-  rw [← hf, lambdaProductPoly, aeval_eval₂_rename_inl, Sum.elim_comp_inl, Sum.elim_comp_inr,
-    SymmetricFunction.eval₂_esymmAlgEquiv_symm, specialization_productFunction, productFamily,
-    ← coe_eval₂Hom, PowerSeries.map_coeff_multiset_prod_rescale,
-    map_map_C_coeffSeries (eval₂Hom _ f) (eval₂Hom_C _ f), map_coeffSeries,
-    Multiset.esymm_map_mul_product, Multiset.map_map]
-  simp [Function.comp_def]
+  simpa [Multiset.esymm_map_mul_product] using
+    aeval_lambdaProductPoly_coeff_esymm n (f := PowerSeries.mk fun k => s.esymm k) (by simp) t
 
 /-- **Uniqueness of the universal product polynomial**: a polynomial with the defining identity of
 `TauCeti.lambdaProductPoly` in every commutative ring is that polynomial. -/
@@ -433,39 +454,27 @@ theorem lambdaProductPoly_two : lambdaProductPoly 2 =
     rw [← Multiset.pow_smul_esymm, ← Multiset.pow_smul_esymm, smul_eq_mul, smul_eq_mul]
     linear_combination ih
 
-/-- Substituting the one-letter alphabet `{X (Sum.inr 0)}` for the second alphabet and then
-evaluating at `g` is evaluating at `g` on the first alphabet and at the one-letter alphabet
-`{g (Sum.inr 0)}` on the second. -/
-private theorem aeval_comp_sumElim_esymm_singleton {T : Type*} [CommRing T] (g : ℕ ⊕ ℕ → T) :
-    (fun v => aeval g (Sum.elim (fun r => X (Sum.inl r) : ℕ → MvPolynomial (ℕ ⊕ ℕ) ℤ)
-      (fun r => ({X (Sum.inr 0)} : Multiset (MvPolynomial (ℕ ⊕ ℕ) ℤ)).esymm (r + 1)) v)) =
-      Sum.elim (g ∘ Sum.inl) fun r => ({g (Sum.inr 0)} : Multiset T).esymm (r + 1) := by
-  funext v
-  rcases v with r | r
-  · simp
-  · simp [← Multiset.esymm_map]
+/-- **The universal product polynomial `Pₙ` has degree `n` in the second alphabet**: it is weighted
+homogeneous of weight `n` when `X (Sum.inr r)`, standing for `e_(r + 1)`, has weight `r + 1` and the
+variables of the first alphabet have weight `0`. -/
+theorem isWeightedHomogeneous_lambdaProductPoly_right (n : ℕ) :
+    IsWeightedHomogeneous (Sum.elim (fun _ => 0) (· + 1)) (lambdaProductPoly n) n := by
+  have := WeightedHomogeneousSubmodule.gradedMonoid (R := ℤ)
+    (w := (Sum.elim (fun _ => 0) (· + 1) : ℕ ⊕ ℕ → ℕ))
+  refine IsWeightedHomogeneous.eval₂_mem
+    (𝒜 := weightedHomogeneousSubmodule ℤ (Sum.elim (fun _ => 0) (· + 1) : ℕ ⊕ ℕ → ℕ))
+    (SymmetricFunction.isWeightedHomogeneous_esymmAlgEquiv_symm_of _ _) (fun p => ?_) fun r => ?_
+  · exact IsWeightedHomogeneous.rename (w := fun _ => 0) (fun d _ => by simp [Finsupp.weight_apply])
+      _ fun _ => rfl
+  · exact isWeightedHomogeneous_X ℤ _ _
 
-/-- **The product with a one-letter alphabet**: `Pₙ₊₁(a₁, a₂, …; b, 0, 0, …) = aₙ₊₁ bⁿ⁺¹`, where
-`b, 0, 0, …` are the elementary symmetric functions of the alphabet `{b}`. It is the universal form
-of `eₙ₊₁(b s) = bⁿ⁺¹ eₙ₊₁(s)`, and in a special λ-ring it gives `λⁿ (x l) = λⁿ x lⁿ` for a line
-element `l`. -/
-theorem aeval_lambdaProductPoly_esymm_singleton {S : Type*} [CommRing S] (n : ℕ) (a : ℕ → S)
-    (b : S) :
-    aeval (Sum.elim a fun r => ({b} : Multiset S).esymm (r + 1)) (lambdaProductPoly (n + 1)) =
-      a n * b ^ (n + 1) := by
-  -- the identity between integer polynomials, with `b` a variable
-  have key : aeval (Sum.elim (fun r => X (Sum.inl r))
-      fun r => ({X (Sum.inr 0)} : Multiset (MvPolynomial (ℕ ⊕ ℕ) ℤ)).esymm (r + 1))
-      (lambdaProductPoly (n + 1)) = X (Sum.inl n) * X (Sum.inr 0) ^ (n + 1) := by
-    refine eq_of_forall_aeval_multiset_esymm_sumElim fun T _ s t => ?_
-    rw [comp_aeval_apply, aeval_comp_sumElim_esymm_singleton, Sum.elim_comp_inl,
-      aeval_lambdaProductPoly]
-    -- `s ×ˢ {b}` is `s` with each letter paired with `b`, so the products are `s` scaled by `b`
-    simp [← Multiset.cons_zero, Multiset.map_map, mul_comm _ (t.esymm 1), Multiset.esymm_map_mul,
-      mul_comm (s.esymm _)]
-  have h := congrArg (aeval (Sum.elim a fun _ => b)) key
-  rw [comp_aeval_apply, aeval_comp_sumElim_esymm_singleton, Sum.elim_comp_inl] at h
-  simpa using h
+/-- **The universal product polynomial `Pₙ` has degree `n` in the first alphabet**: it is weighted
+homogeneous of weight `n` when `X (Sum.inl r)`, standing for `e_(r + 1)`, has weight `r + 1` and the
+variables of the second alphabet have weight `0`. -/
+theorem isWeightedHomogeneous_lambdaProductPoly_left (n : ℕ) :
+    IsWeightedHomogeneous (Sum.elim (· + 1) fun _ => 0) (lambdaProductPoly n) n := by
+  rw [← rename_swap_lambdaProductPoly]
+  exact (isWeightedHomogeneous_lambdaProductPoly_right n).rename _ (by simp)
 
 end Product
 
