@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.IdentDistrib
+public import Mathlib.Probability.ProductMeasure
 public import TauCeti.MeasureTheory.Function.LpSeminorm.Truncation
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import Mathlib.MeasureTheory.OuterMeasure.BorelCantelli
 import TauCeti.MeasureTheory.Integral.Bochner.TailSum
+import TauCeti.Probability.ProductMeasure
 
 /-!
 # Identically distributed random variables
@@ -29,7 +31,8 @@ with finite absolute moments.
 
 Convergence in probability to a constant depends only on the law of each variable. So if one
 coupling of the laws converges almost surely, every family with the same laws, on any measure
-spaces, converges in probability.
+spaces, converges in probability. A common coupling reads finite blocks of coordinates of one
+sample of an infinite product measure.
 
 ## Main results
 
@@ -56,6 +59,10 @@ spaces, converges in probability.
 * `TauCeti.Probability.tendsto_measure_le_dist_of_identDistrib_of_ae_tendsto` — if `Y n` tends to
   a constant almost surely, then every family `X n` with the laws of the `Y n`, on any measure
   spaces, tends to that constant in probability.
+* `TauCeti.Probability.tendsto_measure_le_dist_of_hasLaw_pi_of_ae_tendsto_infinitePi` — if
+  functionals of finite coordinate blocks of one sample of `Measure.infinitePi μ` tend to a
+  constant almost surely, then the same functionals of any variables with the product laws of
+  those blocks tend to that constant in probability.
 -/
 
 public section
@@ -241,6 +248,31 @@ theorem tendsto_measure_le_dist_of_identDistrib_of_ae_tendsto
   exact tendstoInMeasure_iff_dist.1 (tendstoInMeasure_of_tendsto_ae_of_measurable_edist
     (g := fun _ ↦ c) (fun n ↦ measurable_edist_left.comp_aemeasurable (hXY n).aemeasurable_snd)
     h) ε hε
+
+/-- **Convergence in probability through an infinite product coupling.** Let `ω` have the
+product law `Measure.infinitePi μ`, and read the finitely many coordinates `ω (f n i)` along
+injective maps `f n : ι n → κ`. If functionals `F n` of these coordinates tend to `c` almost
+surely, then `F n (G n)` tends to `c` in probability for any `G n` with the product law
+`Measure.pi fun i ↦ μ (f n i)`. Each `G n` may live on its own measure space, with no joint law
+across `n`. -/
+theorem tendsto_measure_le_dist_of_hasLaw_pi_of_ae_tendsto_infinitePi {κ : Type*}
+    {α : κ → Type*} [∀ k, MeasurableSpace (α k)] {μ : ∀ k, Measure (α k)}
+    [∀ k, IsProbabilityMeasure (μ k)] {ι : ℕ → Type*} [∀ n, Fintype (ι n)] {f : ∀ n, ι n → κ}
+    (hf : ∀ n, Function.Injective (f n)) {G : ∀ n, Ω n → ∀ i, α (f n i)}
+    (hG : ∀ n, HasLaw (G n) (Measure.pi fun i ↦ μ (f n i)) (P n))
+    {F : ∀ n, (∀ i, α (f n i)) → E} (hF : ∀ n, AEMeasurable (F n) (Measure.pi fun i ↦ μ (f n i)))
+    {c : E}
+    (h : ∀ᵐ ω ∂Measure.infinitePi μ, Tendsto (fun n ↦ F n fun i ↦ ω (f n i)) atTop (𝓝 c))
+    {ε : ℝ} (hε : 0 < ε) :
+    Tendsto (fun n ↦ P n {ω | ε ≤ dist (F n (G n ω)) c}) atTop (𝓝 0) := by
+  refine tendsto_measure_le_dist_of_identDistrib_of_ae_tendsto (fun n ↦ ?_) h hε
+  -- The coordinates read along `f n` have the same law as `G n`.
+  have hf' := measurePreserving_infinitePi_comp_of_injective μ (hf n)
+  have hid : IdentDistrib (G n) (fun (ω : ∀ k, α k) i ↦ ω (f n i)) (P n)
+      (Measure.infinitePi μ) :=
+    ⟨(hG n).aemeasurable, hf'.measurable.aemeasurable,
+      by rw [(hG n).map_eq, hf'.map_eq, Measure.infinitePi_eq_pi]⟩
+  exact hid.comp_of_aemeasurable ((hG n).map_eq ▸ hF n)
 
 end ConvergenceInProbability
 

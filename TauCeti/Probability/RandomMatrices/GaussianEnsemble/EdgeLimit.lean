@@ -13,7 +13,6 @@ import TauCeti.Probability.Distributions.Gaussian.Moments
 import TauCeti.Probability.IdentDistrib.Basic
 import TauCeti.Probability.Independence.DisjointBlocks
 import TauCeti.Probability.Independence.InfinitePi
-import TauCeti.Probability.ProductMeasure
 import TauCeti.Probability.RandomMatrices.GaussianEnsemble.Eigenvalues
 import TauCeti.Probability.RandomMatrix.Wigner.Edge.Limit
 
@@ -238,31 +237,6 @@ theorem ae_tendsto_l2_opNorm_gaussianEnsemble_infinitePi (β : ℕ) :
 variable {Ω : ℕ → Type*} {mΩ : ∀ n, MeasurableSpace (Ω n)} {P : ∀ n, Measure (Ω n)}
   {G : ∀ n, Ω n → Fin (n + 1) × Fin (n + 1) → ℝ}
 
-/-- Convergence in probability through the coupling: if functionals `F n` of the corners of one
-Gaussian array converge almost surely to `c`, then `F n (G n)` converges to `c` in probability for
-any arrays `G n` with independent standard Gaussian coordinates. -/
-private theorem tendsto_measure_le_abs_sub_of_ae_tendsto_infinitePi
-    (hG : ∀ n, HasLaw (G n) (Measure.pi fun _ ↦ gaussianReal 0 1) (P n))
-    {F : ∀ n : ℕ, (Fin (n + 1) × Fin (n + 1) → ℝ) → ℝ} (hF : ∀ n, Measurable (F n)) {c : ℝ}
-    (h : ∀ᵐ (ω : ℕ × ℕ → ℝ) ∂(Measure.infinitePi fun _ : ℕ × ℕ ↦ gaussianReal 0 1),
-      Tendsto (fun n ↦ F n fun p ↦ ω (p.1.val, p.2.val)) atTop (𝓝 c))
-    {ε : ℝ} (hε : 0 < ε) :
-    Tendsto (fun n ↦ P n {ω | ε ≤ |F n (G n ω) - c|}) atTop (𝓝 0) := by
-  -- The corners of the product array have the same law as the arrays `G n`.
-  have hcorner (n : ℕ) : HasLaw (fun (ω : ℕ × ℕ → ℝ) (p : Fin (n + 1) × Fin (n + 1)) ↦
-      ω (p.1.val, p.2.val)) (Measure.pi fun _ ↦ gaussianReal 0 1)
-      (Measure.infinitePi fun _ : ℕ × ℕ ↦ gaussianReal 0 1) := by
-    have hinj : Function.Injective fun p : Fin (n + 1) × Fin (n + 1) ↦ (p.1.val, p.2.val) :=
-      Fin.val_injective.prodMap Fin.val_injective
-    have h := measurePreserving_infinitePi_comp_of_injective
-      (fun _ : ℕ × ℕ ↦ gaussianReal 0 1) hinj
-    exact ⟨h.measurable.aemeasurable, by rw [h.map_eq, Measure.infinitePi_eq_pi]⟩
-  have hid (n : ℕ) : IdentDistrib (G n) (fun (ω : ℕ × ℕ → ℝ) p ↦ ω (p.1.val, p.2.val)) (P n)
-      (Measure.infinitePi fun _ : ℕ × ℕ ↦ gaussianReal 0 1) :=
-    ⟨(hG n).aemeasurable, (hcorner n).aemeasurable, (hG n).map_eq.trans (hcorner n).map_eq.symm⟩
-  simpa only [Real.dist_eq, Function.comp_apply] using
-    tendsto_measure_le_dist_of_identDistrib_of_ae_tendsto (fun n ↦ (hid n).comp (hF n)) h hε
-
 /-- **The largest eigenvalue of the GOE and GUE tends to `2` in probability.** Let `G n` be
 arrays with independent standard Gaussian coordinates, on possibly different probability spaces.
 For every `ε > 0`, the probability that the largest eigenvalue of `gaussianEnsemble β N (G n)`,
@@ -271,9 +245,11 @@ matrix, so this holds for every `β`. -/
 theorem tendsto_measure_le_abs_eigenvalues₀_zero_gaussianEnsemble_sub_two (β : ℕ)
     (hG : ∀ n, HasLaw (G n) (Measure.pi fun _ ↦ gaussianReal 0 1) (P n)) {ε : ℝ} (hε : 0 < ε) :
     Tendsto (fun n ↦ P n {ω | ε ≤ |(isHermitian_gaussianEnsemble β (n + 1) (G n ω)).eigenvalues₀
-      ⟨0, Fintype.card_pos⟩ - 2|}) atTop (𝓝 0) :=
-  tendsto_measure_le_abs_sub_of_ae_tendsto_infinitePi hG
-    (fun _ ↦ measurable_eigenvalues₀_gaussianEnsemble _)
+      ⟨0, Fintype.card_pos⟩ - 2|}) atTop (𝓝 0) := by
+  simpa only [Real.dist_eq] using tendsto_measure_le_dist_of_hasLaw_pi_of_ae_tendsto_infinitePi
+    (μ := fun _ : ℕ × ℕ ↦ gaussianReal 0 1)
+    (fun _ ↦ Fin.val_injective.prodMap Fin.val_injective) hG
+    (fun _ ↦ (measurable_eigenvalues₀_gaussianEnsemble _).aemeasurable)
     ((ae_tendsto_eigenvalues₀_zero_and_card_sub_one_gaussianEnsemble_infinitePi β).mono
       fun _ h ↦ h.1) hε
 
@@ -286,10 +262,13 @@ theorem tendsto_measure_le_abs_eigenvalues₀_card_sub_one_gaussianEnsemble_add_
     Tendsto (fun n ↦ P n {ω | ε ≤ |(isHermitian_gaussianEnsemble β (n + 1) (G n ω)).eigenvalues₀
       ⟨Fintype.card (Fin (n + 1)) - 1, Nat.sub_one_lt Fintype.card_ne_zero⟩ + 2|})
       atTop (𝓝 0) := by
-  simpa only [sub_neg_eq_add] using tendsto_measure_le_abs_sub_of_ae_tendsto_infinitePi hG
-    (fun _ ↦ measurable_eigenvalues₀_gaussianEnsemble _)
-    ((ae_tendsto_eigenvalues₀_zero_and_card_sub_one_gaussianEnsemble_infinitePi β).mono
-      fun _ h ↦ h.2) hε
+  simpa only [Real.dist_eq, sub_neg_eq_add] using
+    tendsto_measure_le_dist_of_hasLaw_pi_of_ae_tendsto_infinitePi
+      (μ := fun _ : ℕ × ℕ ↦ gaussianReal 0 1)
+      (fun _ ↦ Fin.val_injective.prodMap Fin.val_injective) hG
+      (fun _ ↦ (measurable_eigenvalues₀_gaussianEnsemble _).aemeasurable)
+      ((ae_tendsto_eigenvalues₀_zero_and_card_sub_one_gaussianEnsemble_infinitePi β).mono
+        fun _ h ↦ h.2) hε
 
 /-- **The operator norm of the GOE and GUE tends to `2` in probability.** Let `G n` be arrays with
 independent standard Gaussian coordinates, on possibly different probability spaces. For every
@@ -297,9 +276,12 @@ independent standard Gaussian coordinates, on possibly different probability spa
 `N = n + 1`, is at distance at least `ε` from `2` tends to `0`. -/
 theorem tendsto_measure_le_abs_l2_opNorm_gaussianEnsemble_sub_two (β : ℕ)
     (hG : ∀ n, HasLaw (G n) (Measure.pi fun _ ↦ gaussianReal 0 1) (P n)) {ε : ℝ} (hε : 0 < ε) :
-    Tendsto (fun n ↦ P n {ω | ε ≤ |‖gaussianEnsemble β (n + 1) (G n ω)‖ - 2|}) atTop (𝓝 0) :=
-  tendsto_measure_le_abs_sub_of_ae_tendsto_infinitePi hG
-    (fun _ ↦ (continuous_norm.comp continuous_gaussianEnsemble).measurable)
-    (ae_tendsto_l2_opNorm_gaussianEnsemble_infinitePi β) hε
+    Tendsto (fun n ↦ P n {ω | ε ≤ |‖gaussianEnsemble β (n + 1) (G n ω)‖ - 2|}) atTop (𝓝 0) := by
+  simpa only [Real.dist_eq, Function.comp_apply] using
+    tendsto_measure_le_dist_of_hasLaw_pi_of_ae_tendsto_infinitePi
+      (μ := fun _ : ℕ × ℕ ↦ gaussianReal 0 1)
+      (fun _ ↦ Fin.val_injective.prodMap Fin.val_injective) hG
+      (fun _ ↦ (continuous_norm.comp continuous_gaussianEnsemble).aemeasurable)
+      (ae_tendsto_l2_opNorm_gaussianEnsemble_infinitePi β) hε
 
 end TauCeti.Probability
