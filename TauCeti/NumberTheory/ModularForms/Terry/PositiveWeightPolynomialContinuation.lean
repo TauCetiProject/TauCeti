@@ -525,7 +525,7 @@ theorem summable_norm_continuationQExpansionTerm {Γ : Subgroup SL(2, ℤ)} {k :
     Function.Periodic.norm_qParam_lt_one hwidth τ.val.im_pos
   have hr : (r : ENNReal) < 1 := by exact_mod_cast hq
   have hp : 1 ≤ (qExpansionFormalMultilinearSeries width h).radius :=
-    UpperHalfPlane.qExpansionFormalMultilinearSeries_radius hwidth
+    UpperHalfPlane.qExpansionFormalMultilinearSeries_radius h hwidth
       (SlashInvariantFormClass.periodic_comp_ofComplex h hΓ)
       (ModularFormClass.holo h) (ModularFormClass.bdd_at_infty h)
   have hs : Summable (fun n ↦ ‖(qExpansion width h).coeff n‖ * (r : ℝ) ^ n) := by
