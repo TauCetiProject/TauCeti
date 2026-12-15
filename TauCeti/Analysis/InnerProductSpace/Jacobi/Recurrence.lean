@@ -191,9 +191,8 @@ end Equations
 
 /-! ### The monic form -/
 
-/-- The step of the monic form: if `Pₙ` and `Pₙ₊₁` solve the monic recurrence, then
-`(a₀ ⋯ aₙ₋₁)⁻¹ Pₙ` and `(a₀ ⋯ aₙ)⁻¹ Pₙ₊₁` give `(a₀ ⋯ aₙ₊₁)⁻¹ Pₙ₊₂` through the recurrence of
-`firstKind`. -/
+/-- The step of the monic form: for all `P₀ P₁`, with `c = a₀ ⋯ aₙ₋₁`,
+`aₙ₊₁⁻¹ ((X - bₙ₊₁) (c aₙ)⁻¹ P₁ - aₙ c⁻¹ P₀) = (c aₙ aₙ₊₁)⁻¹ ((X - bₙ₊₁) P₁ - aₙ² P₀)`. -/
 private theorem C_inv_prod_mul_add_two (a b : ℕ → ℝ) (n : ℕ) (P₀ P₁ : ℝ[X]) :
     C (a (n + 1))⁻¹ * ((X - C (b (n + 1))) *
         (C (∏ k ∈ range (n + 1), a k)⁻¹ * P₁) - C (a n) * (C (∏ k ∈ range n, a k)⁻¹ * P₀)) =
