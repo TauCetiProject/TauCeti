@@ -68,13 +68,6 @@ namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
 
-/-- The second derivative of a function of one real variable is invertible when its second
-derivative is nonzero. -/
-private theorem isInvertible_fderiv_fderiv_of_deriv_deriv_ne_zero {φ : ℝ → ℝ} {t : ℝ}
-    (h : deriv (deriv φ) t ≠ 0) : (fderiv ℝ (fderiv ℝ φ) t).IsInvertible := by
-  rwa [isInvertible_fderiv_fderiv_iff_iteratedDeriv_two_ne_zero, iteratedDeriv_succ,
-    iteratedDeriv_one]
-
 /-- The parametric Morse lemma for a family `k (y, s)` of functions of one real variable, critical
 along the zero section and with a nondegenerate maximum at `(y₀, 0)`: in a fibred chart
 `ψ (y, s) = (y, θ (y, s))`, `k (y, s) = k (y, 0) - c y * θ (y, s) ^ 2` with `c` smooth near `y₀`
@@ -89,7 +82,7 @@ private theorem exists_morse_chart_sub_mul_sq {k : E × ℝ → ℝ} {y₀ : E} 
       HasFDerivAt ψ.symm (ContinuousLinearMap.id ℝ (E × ℝ)) (y₀, 0) ∧
       IsOpen U ∧ y₀ ∈ U ∧ ContDiffOn ℝ ∞ c U ∧ 0 < c y₀ ∧
       ∀ z ∈ ψ.source, k z = k (z.1, 0) - c z.1 * (ψ z).2 ^ 2 := by
-  have hH := isInvertible_fderiv_fderiv_of_deriv_deriv_ne_zero h2.ne
+  have hH := isInvertible_fderiv_fderiv_iff_deriv_deriv_ne_zero.2 h2.ne
   obtain ⟨ψ, U, V, hU, -, hy₀U, h0V, hsource, hUVN, hψeq, hψ1, hψ0, hψsymm1, -, hψsymm, hform⟩ :=
     exists_parametric_morse_chart_of_contDiffOn (n := ⊤) hN hk
       (hcrit.mono fun y hy ↦ fderiv_eq_zero_iff_deriv_eq_zero.2 hy) hH (by simp)
@@ -243,7 +236,7 @@ private theorem exists_fold_data {h : ℝ × E → ℝ} {y₀ : E} {W : Set (ℝ
   obtain ⟨g, U, hU, hy₀U, hg0, hg, hgW, hgcrit, -⟩ :=
     exists_vertical_critical_section_of_contDiffOn (n := ∞) hW' hf
       (fderiv_eq_zero_iff_deriv_eq_zero.2 h1)
-      (isInvertible_fderiv_fderiv_of_deriv_deriv_ne_zero h2.ne) (by simp)
+      (isInvertible_fderiv_fderiv_iff_deriv_deriv_ne_zero.2 h2.ne) (by simp)
   have hgc : ContinuousAt g y₀ := hg.continuousOn.continuousAt (hU.mem_nhds hy₀U)
   -- The family `k (y, s) = h (s + g y, y)`, critical along its zero section.
   set T : E × ℝ → E × ℝ := fun z ↦ (z.1, z.2 + g z.1)
