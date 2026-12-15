@@ -9,7 +9,7 @@ public import TauCeti.Combinatorics.Tree.Plane.Address
 public import Mathlib.Data.Fintype.BigOperators
 public import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.Algebra.Order.Group.Abs
-import Mathlib.Data.Int.Interval
+import TauCeti.Data.Int.Interval
 
 /-!
 # Integer labellings of plane trees
@@ -17,10 +17,11 @@ import Mathlib.Data.Int.Interval
 A labelling of a plane tree `t` gives each vertex an integer label, the root having label `0`,
 so that the labels of a vertex and of each of its children differ by at most `1`. These are the
 labelled trees of the Cori–Vauquelin–Schaeffer bijection, which codes rooted pointed planar
-quadrangulations with `n` faces by labelled trees with `n` edges, the labels recording the
-distances to the marked vertex. Following the Ulam–Harris addresses of
-`TauCeti.PlaneTree.vertices`, a labelling is a function `List ℕ → ℤ` on addresses, normalized to
-vanish off the vertices so that each tree has finitely many labellings.
+quadrangulations with `n` faces by pairs of a labelled tree with `n` edges and a sign `±1`; up
+to an additive constant, the labels are the distances to the marked vertex. Following the
+Ulam–Harris addresses of `TauCeti.PlaneTree.vertices`, a labelling is a function `List ℕ → ℤ`
+on addresses, normalized to vanish off the vertices so that each tree has finitely many
+labellings.
 
 This file defines
 
@@ -32,12 +33,14 @@ This file defines
 The main result is `TauCeti.PlaneTree.labellingEquivIncrements`: a labelling of `t` is the same
 as an assignment of an increment in `{-1, 0, 1}` to each non-root vertex `u`, namely the label
 of `u` minus the label of its parent `u.dropLast`; conversely the label of a vertex is the sum
-of the increments along its ancestral line. Hence a tree with `n + 1` vertices has `3 ^ n`
-labellings (`TauCeti.PlaneTree.natCard_labelling`), and the labelled trees with `n` edges
-number `3 ^ n` times the plane trees with `n + 1` vertices
+of the increments along its ancestral line
+(`TauCeti.PlaneTree.labellingEquivIncrements_symm_apply_coe_of_mem`). Hence a tree with `n + 1`
+vertices has `3 ^ n` labellings (`TauCeti.PlaneTree.natCard_labelling`), and the labelled trees
+with `n` edges number `3 ^ n` times the plane trees with `n + 1` vertices
 (`TauCeti.natCard_labelledTree_eq_three_pow_mul`). Lowering every label by `1` identifies the
 well-labellings with the labellings whose labels exceed `-1`
-(`TauCeti.PlaneTree.wellLabellingEquivLabelling`).
+(`TauCeti.PlaneTree.wellLabellingEquivPosLabelling`), and the well-labelled trees with the
+labelled trees satisfying this positivity condition (`TauCeti.wellLabelledTreeEquiv`).
 
 ## References
 
@@ -69,6 +72,14 @@ theorem isLabelling_iff {t : PlaneTree α} {ℓ : List ℕ → ℤ} :
         ∀ u ∉ t.vertices, ℓ u = 0 :=
   Iff.rfl
 
+/-- If the labels of every vertex and each of its children differ by at most `1`, then so do the
+labels of a non-root vertex `u` and of its parent `u.dropLast`. -/
+private theorem abs_sub_dropLast_le_one_of_edge {t : PlaneTree α} {ℓ : List ℕ → ℤ}
+    (h : ∀ (u : List ℕ) (j : ℕ), u ++ [j] ∈ t.vertices → |ℓ (u ++ [j]) - ℓ u| ≤ 1)
+    {u : List ℕ} (hu : u ∈ t.vertices) (hne : u ≠ []) : |ℓ u - ℓ u.dropLast| ≤ 1 := by
+  rw [← List.dropLast_append_getLast hne] at hu ⊢
+  simpa using h _ _ hu
+
 namespace IsLabelling
 
 variable {t : PlaneTree α} {ℓ : List ℕ → ℤ}
@@ -89,9 +100,8 @@ theorem apply_eq_zero_of_notMem (h : t.IsLabelling ℓ) {u : List ℕ} (hu : u �
 
 /-- The labels of a non-root vertex `u` and of its parent `u.dropLast` differ by at most `1`. -/
 theorem abs_sub_dropLast_le_one (h : t.IsLabelling ℓ) {u : List ℕ} (hu : u ∈ t.vertices)
-    (hne : u ≠ []) : |ℓ u - ℓ u.dropLast| ≤ 1 := by
-  rw [← List.dropLast_append_getLast hne] at hu ⊢
-  simpa using h.abs_sub_le_one hu
+    (hne : u ≠ []) : |ℓ u - ℓ u.dropLast| ≤ 1 :=
+  abs_sub_dropLast_le_one_of_edge h.2.1 hu hne
 
 end IsLabelling
 
@@ -119,14 +129,16 @@ private theorem prefixSum_sub_dropLast (f : List ℕ → ℤ) {u : List ℕ} (hn
   rw [prefixSum_append_singleton, List.dropLast_append_getLast hne]
   omega
 
-/-- A labelling is the sum of its increments along the ancestral line. -/
-private theorem IsLabelling.prefixSum_eq {t : PlaneTree α} {ℓ : List ℕ → ℤ}
-    (h : t.IsLabelling ℓ) {u : List ℕ} (hu : u ∈ t.vertices) :
-    prefixSum (fun v ↦ ℓ v - ℓ v.dropLast) u = ℓ u := by
+/-- A labelling is the sum of its increments along the ancestral line: the label of `u` is the
+sum, over the nonempty prefixes `v` of `u`, of the increment `ℓ v - ℓ v.dropLast`. -/
+theorem IsLabelling.eq_sum_take {t : PlaneTree α} {ℓ : List ℕ → ℤ} (h : t.IsLabelling ℓ)
+    (u : List ℕ) :
+    ℓ u = ∑ k ∈ Finset.range u.length, (ℓ (u.take (k + 1)) - ℓ (u.take (k + 1)).dropLast) := by
+  change ℓ u = prefixSum (fun v ↦ ℓ v - ℓ v.dropLast) u
   induction u using List.reverseRecOn with
   | nil => rw [prefixSum_nil, h.apply_nil]
   | append_singleton v j ih =>
-    rw [prefixSum_append_singleton, ih (mem_vertices_of_append_mem hu), List.dropLast_concat]
+    rw [prefixSum_append_singleton, ← ih, List.dropLast_concat]
     omega
 
 /-- The function on addresses whose value at a vertex `u` is the sum of `x` over the non-root
@@ -141,10 +153,8 @@ private theorem ofIncrements_of_mem {t : PlaneTree α} {x : List ℕ → ℤ} {u
 private theorem ofIncrements_sub_dropLast {t : PlaneTree α} {x : List ℕ → ℤ} {u : List ℕ}
     (hu : u ∈ t.vertices) (hne : u ≠ []) :
     ofIncrements t x u - ofIncrements t x u.dropLast = x u := by
-  have hd : u.dropLast ∈ t.vertices := by
-    rw [← List.dropLast_append_getLast hne] at hu
-    exact mem_vertices_of_append_mem hu
-  rw [ofIncrements_of_mem hu, ofIncrements_of_mem hd, prefixSum_sub_dropLast x hne]
+  rw [ofIncrements_of_mem hu, ofIncrements_of_mem (dropLast_mem_vertices hu),
+    prefixSum_sub_dropLast x hne]
 
 private theorem isLabelling_ofIncrements {t : PlaneTree α} {x : List ℕ → ℤ}
     (hx : ∀ u, |x u| ≤ 1) : t.IsLabelling (ofIncrements t x) := by
@@ -170,6 +180,14 @@ private theorem mem_erase_nil_iff {t : PlaneTree α} {u : List ℕ} :
     u ∈ t.vertices.toFinset.erase [] ↔ u ≠ [] ∧ u ∈ t.vertices := by
   rw [Finset.mem_erase, List.mem_toFinset]
 
+/-- The nonempty prefixes `u.take (k + 1)`, `k < u.length`, of a vertex `u` are non-root
+vertices. -/
+theorem take_add_one_mem_erase_nil {t : PlaneTree α} {u : List ℕ} (hu : u ∈ t.vertices) {k : ℕ}
+    (hk : k < u.length) : u.take (k + 1) ∈ t.vertices.toFinset.erase [] :=
+  mem_erase_nil_iff.2
+    ⟨by simpa [List.take_eq_nil_iff] using List.ne_nil_of_length_pos (by omega : 0 < u.length),
+      take_mem_vertices hu _⟩
+
 /-- The labellings of a plane tree `t` correspond to the assignments of an increment in
 `{-1, 0, 1}` to each non-root vertex `u`: the increment of a labelling `ℓ` at `u` is
 `ℓ u - ℓ u.dropLast`, the label of `u` minus the label of its parent. The inverse sums the
@@ -191,18 +209,10 @@ def labellingEquivIncrements (t : PlaneTree α) :
     refine Subtype.ext (funext fun u ↦ ?_)
     dsimp only
     by_cases hu : u ∈ t.vertices
-    · rw [ofIncrements_of_mem hu, ← ℓ.property.prefixSum_eq hu]
+    · rw [ofIncrements_of_mem hu]
+      conv_rhs => rw [ℓ.property.eq_sum_take u]
       refine Finset.sum_congr rfl fun k hk ↦ ?_
-      rw [Finset.mem_range] at hk
-      have hk' : u.take (k + 1) ∈ t.vertices := by
-        rw [← List.take_append_drop (k + 1) u] at hu
-        exact mem_vertices_of_append_mem hu
-      have hne : u.take (k + 1) ≠ [] := by
-        rw [Ne, List.take_eq_nil_iff]
-        rintro (h | rfl)
-        · omega
-        · simp at hk
-      rw [incrementsExtend_of_mem (mem_erase_nil_iff.2 ⟨hne, hk'⟩)]
+      rw [incrementsExtend_of_mem (take_add_one_mem_erase_nil hu (Finset.mem_range.1 hk))]
     · simp [ofIncrements, hu, ℓ.property.apply_eq_zero_of_notMem hu]
   right_inv x := by
     funext u
@@ -218,12 +228,27 @@ its parent `u.dropLast`. -/
     (t.labellingEquivIncrements ℓ u : ℤ) = ℓ.val u.val - ℓ.val u.val.dropLast :=
   (rfl)
 
+/-- At a vertex `u`, the labelling with increments `x` has label the sum of the increments at
+the nonempty prefixes `u.take (k + 1)` of `u`. -/
+theorem labellingEquivIncrements_symm_apply_coe_of_mem (t : PlaneTree α)
+    (x : ↥(t.vertices.toFinset.erase []) → {a : ℤ // |a| ≤ 1}) {u : List ℕ}
+    (hu : u ∈ t.vertices) :
+    (t.labellingEquivIncrements.symm x).val u =
+      ∑ k : Fin u.length, (x ⟨u.take (k + 1), take_add_one_mem_erase_nil hu k.isLt⟩ : ℤ) := by
+  change ofIncrements t (incrementsExtend t fun v ↦ (x v).val) u = _
+  rw [ofIncrements_of_mem hu, prefixSum,
+    ← Fin.sum_univ_eq_sum_range (fun k ↦ incrementsExtend t _ (u.take (k + 1)))]
+  exact Finset.sum_congr rfl fun k _ ↦ incrementsExtend_of_mem _
+
+/-- Off the vertices, the labelling with given increments vanishes. -/
+@[simp] theorem labellingEquivIncrements_symm_apply_coe_of_notMem (t : PlaneTree α)
+    (x : ↥(t.vertices.toFinset.erase []) → {a : ℤ // |a| ≤ 1}) {u : List ℕ}
+    (hu : u ∉ t.vertices) : (t.labellingEquivIncrements.symm x).val u = 0 :=
+  (t.labellingEquivIncrements.symm x).property.apply_eq_zero_of_notMem hu
+
 /-- There are three integers of absolute value at most `1`. -/
 private theorem natCard_abs_le_one : Nat.card {a : ℤ // |a| ≤ 1} = 3 := by
-  rw [Nat.card_congr (Equiv.subtypeEquivRight fun a ↦ by
-    rw [abs_le, ← Finset.mem_Icc] : {a : ℤ // |a| ≤ 1} ≃ ↥(Finset.Icc (-1 : ℤ) 1)),
-    Nat.card_eq_fintype_card, Fintype.card_coe, Int.card_Icc]
-  rfl
+  simpa using Int.natCard_abs_le 1
 
 /-- A plane tree has `t.size - 1` non-root vertices. -/
 private theorem card_erase_nil (t : PlaneTree α) :
@@ -262,6 +287,35 @@ theorem isWellLabelling_iff {t : PlaneTree α} {ℓ : List ℕ → ℤ} :
         (∀ u ∈ t.vertices, 1 ≤ ℓ u) ∧ ∀ u ∉ t.vertices, ℓ u = 0 :=
   Iff.rfl
 
+namespace IsWellLabelling
+
+variable {t : PlaneTree α} {ℓ : List ℕ → ℤ}
+
+/-- The root of a well-labelled tree has label `1`. -/
+theorem apply_nil (h : t.IsWellLabelling ℓ) : ℓ [] = 1 :=
+  h.1
+
+/-- The labels of a vertex and of its child `u ++ [j]` differ by at most `1`. -/
+theorem abs_sub_le_one (h : t.IsWellLabelling ℓ) {u : List ℕ} {j : ℕ}
+    (hu : u ++ [j] ∈ t.vertices) : |ℓ (u ++ [j]) - ℓ u| ≤ 1 :=
+  h.2.1 u j hu
+
+/-- Every vertex of a well-labelled tree has a positive label. -/
+theorem one_le (h : t.IsWellLabelling ℓ) {u : List ℕ} (hu : u ∈ t.vertices) : 1 ≤ ℓ u :=
+  h.2.2.1 u hu
+
+/-- A well-labelling vanishes off the vertices. -/
+theorem apply_eq_zero_of_notMem (h : t.IsWellLabelling ℓ) {u : List ℕ} (hu : u ∉ t.vertices) :
+    ℓ u = 0 :=
+  h.2.2.2 u hu
+
+/-- The labels of a non-root vertex `u` and of its parent `u.dropLast` differ by at most `1`. -/
+theorem abs_sub_dropLast_le_one (h : t.IsWellLabelling ℓ) {u : List ℕ} (hu : u ∈ t.vertices)
+    (hne : u ≠ []) : |ℓ u - ℓ u.dropLast| ≤ 1 :=
+  abs_sub_dropLast_le_one_of_edge h.2.1 hu hne
+
+end IsWellLabelling
+
 /-- The function equal to `ℓ u + c` at the vertices `u` of `t` and to `0` elsewhere. -/
 private def shiftOnVertices (t : PlaneTree α) (c : ℤ) (ℓ : List ℕ → ℤ) (u : List ℕ) : ℤ :=
   if u ∈ t.vertices then ℓ u + c else 0
@@ -295,36 +349,50 @@ private theorem shiftOnVertices_shiftOnVertices_neg {t : PlaneTree α} {c : ℤ}
 /-- Lowering every label by `1` turns the well-labellings of `t` into the labellings `ℓ` of `t`
 whose labels become positive when the root label is raised to `1`, that is `0 < 1 + ℓ u` at
 every vertex `u`. -/
-def wellLabellingEquivLabelling (t : PlaneTree α) :
+def wellLabellingEquivPosLabelling (t : PlaneTree α) :
     {ℓ : List ℕ → ℤ // t.IsWellLabelling ℓ} ≃
       {ℓ : List ℕ → ℤ // t.IsLabelling ℓ ∧ ∀ u ∈ t.vertices, 0 < 1 + ℓ u} where
   toFun ℓ :=
     ⟨shiftOnVertices t (-1) ℓ.val,
-      ⟨by rw [shiftOnVertices_of_mem (nil_mem_vertices t), ℓ.property.1]; omega,
-        fun u j hu ↦ by rw [shiftOnVertices_edge hu]; exact ℓ.property.2.1 u j hu,
+      ⟨by rw [shiftOnVertices_of_mem (nil_mem_vertices t), ℓ.property.apply_nil]; omega,
+        fun u j hu ↦ by rw [shiftOnVertices_edge hu]; exact ℓ.property.abs_sub_le_one hu,
         fun u hu ↦ shiftOnVertices_of_notMem hu⟩,
-      fun u hu ↦ by have := ℓ.property.2.2.1 u hu; rw [shiftOnVertices_of_mem hu]; omega⟩
+      fun u hu ↦ by have := ℓ.property.one_le hu; rw [shiftOnVertices_of_mem hu]; omega⟩
   invFun ℓ :=
     ⟨shiftOnVertices t 1 ℓ.val,
       by rw [shiftOnVertices_of_mem (nil_mem_vertices t), ℓ.property.1.apply_nil]; omega,
       fun u j hu ↦ by rw [shiftOnVertices_edge hu]; exact ℓ.property.1.abs_sub_le_one hu,
       fun u hu ↦ by have := ℓ.property.2 u hu; rw [shiftOnVertices_of_mem hu]; omega,
       fun u hu ↦ shiftOnVertices_of_notMem hu⟩
-  left_inv ℓ := Subtype.ext <| shiftOnVertices_shiftOnVertices_neg ℓ.property.2.2.2 1 (by omega)
+  left_inv ℓ := Subtype.ext <|
+    shiftOnVertices_shiftOnVertices_neg (fun _ hu ↦ ℓ.property.apply_eq_zero_of_notMem hu) 1
+      (by omega)
   right_inv ℓ := Subtype.ext <|
     shiftOnVertices_shiftOnVertices_neg (fun _ hu ↦ ℓ.property.1.apply_eq_zero_of_notMem hu) (-1)
       (by omega)
 
 /-- At a vertex `u`, the labelling corresponding to a well-labelling `ℓ` has label `ℓ u - 1`. -/
-theorem wellLabellingEquivLabelling_apply_coe_of_mem (t : PlaneTree α)
+@[simp] theorem wellLabellingEquivPosLabelling_apply_coe_of_mem (t : PlaneTree α)
     (ℓ : {ℓ : List ℕ → ℤ // t.IsWellLabelling ℓ}) {u : List ℕ} (hu : u ∈ t.vertices) :
-    (t.wellLabellingEquivLabelling ℓ).val u = ℓ.val u - 1 :=
+    (t.wellLabellingEquivPosLabelling ℓ).val u = ℓ.val u - 1 :=
   (shiftOnVertices_of_mem hu).trans (sub_eq_add_neg _ _).symm
 
 /-- Off the vertices, the labelling corresponding to a well-labelling vanishes. -/
-theorem wellLabellingEquivLabelling_apply_coe_of_notMem (t : PlaneTree α)
+@[simp] theorem wellLabellingEquivPosLabelling_apply_coe_of_notMem (t : PlaneTree α)
     (ℓ : {ℓ : List ℕ → ℤ // t.IsWellLabelling ℓ}) {u : List ℕ} (hu : u ∉ t.vertices) :
-    (t.wellLabellingEquivLabelling ℓ).val u = 0 :=
+    (t.wellLabellingEquivPosLabelling ℓ).val u = 0 :=
+  shiftOnVertices_of_notMem hu
+
+/-- At a vertex `u`, the well-labelling corresponding to a labelling `ℓ` has label `ℓ u + 1`. -/
+@[simp] theorem wellLabellingEquivPosLabelling_symm_apply_coe_of_mem (t : PlaneTree α)
+    (ℓ : {ℓ : List ℕ → ℤ // t.IsLabelling ℓ ∧ ∀ u ∈ t.vertices, 0 < 1 + ℓ u}) {u : List ℕ}
+    (hu : u ∈ t.vertices) : (t.wellLabellingEquivPosLabelling.symm ℓ).val u = ℓ.val u + 1 :=
+  shiftOnVertices_of_mem hu
+
+/-- Off the vertices, the well-labelling corresponding to a labelling vanishes. -/
+@[simp] theorem wellLabellingEquivPosLabelling_symm_apply_coe_of_notMem (t : PlaneTree α)
+    (ℓ : {ℓ : List ℕ → ℤ // t.IsLabelling ℓ ∧ ∀ u ∈ t.vertices, 0 < 1 + ℓ u}) {u : List ℕ}
+    (hu : u ∉ t.vertices) : (t.wellLabellingEquivPosLabelling.symm ℓ).val u = 0 :=
   shiftOnVertices_of_notMem hu
 
 end PlaneTree
@@ -352,6 +420,24 @@ theorem natCard_labelledTree_eq_three_pow_mul (n : ℕ) :
 well-labelling. -/
 abbrev WellLabelledTree (n : ℕ) : Type :=
   {p : PlaneTree Unit × (List ℕ → ℤ) // p.1.size = n + 1 ∧ p.1.IsWellLabelling p.2}
+
+/-- Lowering every label by `1` identifies the well-labelled trees with `n` edges with the
+labelled trees with `n` edges whose labels satisfy `0 < 1 + ℓ u` at every vertex `u`, by
+`TauCeti.PlaneTree.wellLabellingEquivPosLabelling` on each tree. -/
+def wellLabelledTreeEquiv (n : ℕ) :
+    WellLabelledTree n ≃ {x : LabelledTree n // ∀ u ∈ x.val.1.vertices, 0 < 1 + x.val.2 u} where
+  toFun x :=
+    let ℓ := x.val.1.wellLabellingEquivPosLabelling ⟨x.val.2, x.property.2⟩
+    ⟨⟨(x.val.1, ℓ.val), x.property.1, ℓ.property.1⟩, ℓ.property.2⟩
+  invFun x :=
+    let ℓ := x.val.val.1.wellLabellingEquivPosLabelling.symm
+      ⟨x.val.val.2, x.val.property.2, x.property⟩
+    ⟨(x.val.val.1, ℓ.val), x.val.property.1, ℓ.property⟩
+  left_inv x := Subtype.ext <| Prod.ext rfl <| congrArg Subtype.val
+    (x.val.1.wellLabellingEquivPosLabelling.symm_apply_apply ⟨x.val.2, x.property.2⟩)
+  right_inv x := Subtype.ext <| Subtype.ext <| Prod.ext rfl <| congrArg Subtype.val
+    (x.val.val.1.wellLabellingEquivPosLabelling.apply_symm_apply
+      ⟨x.val.val.2, x.val.property.2, x.property⟩)
 
 section Checks
 
