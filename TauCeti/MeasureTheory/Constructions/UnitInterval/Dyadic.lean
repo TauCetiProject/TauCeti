@@ -145,6 +145,10 @@ theorem dyadicFiltration_two_pow_eq_comap (k : ℕ) :
 `x`. -/
 def dyadicNum (k : ℕ) (x : I) : ℕ := 2 ^ k + cellIdx (2 ^ k) x
 
+/-- The breadth-first cell number is its level offset plus its index within that level. -/
+theorem dyadicNum_def (k : ℕ) (x : I) :
+    dyadicNum k x = 2 ^ k + cellIdx (2 ^ k) x := (rfl)
+
 /-- The cells of level `k` are numbered from `2 ^ k`. -/
 theorem two_pow_le_dyadicNum (k : ℕ) (x : I) : 2 ^ k ≤ dyadicNum k x :=
   Nat.le_add_right _ _
@@ -249,20 +253,44 @@ theorem volume_real_dyadicCell {n : ℕ} (hn : 0 < n) :
   rw [Measure.real, volume_dyadicCell hn, ENNReal.toReal_inv, ENNReal.toReal_natCast,
     Nat.cast_pow, Nat.cast_ofNat]
 
+/-- A point of the dyadic cell numbered `n ≥ 2 ^ k` lies in the cell `k` levels up, numbered
+`n / 2 ^ k`. -/
+theorem mem_dyadicCell_div_two_pow {n k : ℕ} {x : I} (hk : 2 ^ k ≤ n) (hx : x ∈ dyadicCell n) :
+    x ∈ dyadicCell (n / 2 ^ k) := by
+  refine mem_dyadicCell_iff.2 ⟨Nat.log 2 n - k, ?_⟩
+  rw [← dyadicNum_add_div _ k x, Nat.sub_add_cancel (Nat.le_log_of_pow_le one_lt_two hk),
+    mem_dyadicCell.1 hx]
+
 /-- A positively numbered dyadic cell lies in the cell numbered by half its number. -/
 theorem mem_dyadicCell_div_two {n : ℕ} {x : I} (hn : 2 ≤ n) (hx : x ∈ dyadicCell n) :
     x ∈ dyadicCell (n / 2) := by
-  have hk : Nat.log 2 n = Nat.log 2 n - 1 + 1 := by
-    have := Nat.log_pos one_lt_two hn
-    omega
-  refine mem_dyadicCell_iff.2 ⟨Nat.log 2 n - 1, ?_⟩
-  rw [← dyadicNum_add_div _ 1 x, ← hk, pow_one, mem_dyadicCell.1 hx]
+  simpa using mem_dyadicCell_div_two_pow (k := 1) (by simpa using hn) hx
+
+/-- The dyadic cells `dyadicCell (2 ^ k) = [0, 2⁻ᵏ)` decrease with `k`. -/
+theorem antitone_dyadicCell_two_pow : Antitone fun k : ℕ => dyadicCell (2 ^ k) := by
+  intro i j hij x hx
+  have h := mem_dyadicCell_div_two_pow (Nat.pow_le_pow_right two_pos (j.sub_le i)) hx
+  rwa [Nat.pow_div (j.sub_le i) two_pos, Nat.sub_sub_self hij] at h
 
 /-- A point of either half of the dyadic cell numbered `n` lies in that cell. -/
 theorem mem_dyadicCell_of_mem_two_mul_add {n e : ℕ} (hn : 0 < n) (he : e < 2) {x : I}
     (hx : x ∈ dyadicCell (2 * n + e)) : x ∈ dyadicCell n := by
   have h := mem_dyadicCell_div_two (by omega) hx
   rwa [show (2 * n + e) / 2 = n by omega] at h
+
+/-- The right halves `dyadicCell (2 * 2 ^ k + 1) = [2⁻ᵏ⁻¹, 2⁻ᵏ)` of the cells `[0, 2⁻ᵏ)` are
+pairwise disjoint. -/
+theorem pairwise_disjoint_dyadicCell_two_mul_two_pow_add_one :
+    Pairwise (Function.onFun Disjoint fun k : ℕ => dyadicCell (2 * 2 ^ k + 1)) := by
+  -- For `i < j` the cell numbered `2 * 2 ^ j + 1` lies in the left half `dyadicCell (2 * 2 ^ i)`
+  -- of `[0, 2⁻ⁱ)`, while the cell numbered `2 * 2 ^ i + 1` is its right half.
+  have h {i j : ℕ} (hij : i < j) :
+      Disjoint (dyadicCell (2 * 2 ^ i + 1)) (dyadicCell (2 * 2 ^ j + 1)) := by
+    refine Set.disjoint_of_subset_right (fun x hx => ?_) disjoint_dyadicCell_two_mul.symm
+    rw [← pow_succ']
+    exact antitone_dyadicCell_two_pow (Nat.succ_le_of_lt hij)
+      (mem_dyadicCell_of_mem_two_mul_add (Nat.two_pow_pos _) one_lt_two hx)
+  exact fun i j hij => (lt_or_gt_of_ne hij).elim h fun hji => (h hji).symm
 
 /-- A positively numbered dyadic cell is the union of its two halves. -/
 theorem dyadicCell_eq_union {n : ℕ} (hn : 0 < n) :
@@ -322,6 +350,19 @@ theorem setAverage_dyadicCell_eq_half_smul_add {E : Type*} [NormedAddCommGroup E
   have hc : (2⁻¹ : ℝ) * (2 / volume.real (dyadicCell n)) = (volume.real (dyadicCell n))⁻¹ := by
     ring
   simp only [setAverage_eq, hunion, hv0, hv1, inv_div, smul_add, smul_smul, hc]
+
+/-- The indicator of either half of a positively numbered dyadic cell has average `1 / 2` over
+that cell. -/
+theorem setAverage_indicator_dyadicCell_two_mul_add {n e : ℕ} (hn : 0 < n) (he : e < 2) :
+    ⨍ y in dyadicCell n, (dyadicCell (2 * n + e)).indicator 1 y = (2⁻¹ : ℝ) := by
+  have hsub : dyadicCell (2 * n + e) ⊆ dyadicCell n := fun _ =>
+    mem_dyadicCell_of_mem_two_mul_add hn he
+  have hpos : volume.real (dyadicCell n) ≠ 0 := by
+    rw [volume_real_dyadicCell hn]
+    positivity
+  simp [setAverage_eq, setIntegral_indicator (measurableSet_dyadicCell _),
+    Set.inter_eq_right.2 hsub, volume_real_dyadicCell_two_mul_add hn he]
+  field_simp
 
 /-- The number of the dyadic cell containing `x` among the `N` cells numbered `N, …, 2 * N - 1`.
 For `0 < N` these cells partition the unit interval (`dyadicAtom_mem_Ico`,
@@ -502,11 +543,12 @@ private theorem condExp_iSup_dyadicFiltration_ae_eq {E : Type*} [NormedAddCommGr
   rw [iSup_dyadicFiltration]
   exact condExp_of_aestronglyMeasurable' le_rfl hf.aestronglyMeasurable hf
 
-/-- **Dyadic conditional expectations converge in `Lᵖ`.** For `1 ≤ p < ∞` and a real or complex
-`f ∈ Lᵖ(I)`, the conditional expectations of `f` with respect to the dyadic filtration converge to
-`f` in `Lᵖ`. -/
-theorem tendsto_eLpNorm_condExp_dyadicFiltration {𝕜 : Type*} [RCLike 𝕜] {p : ℝ≥0∞} (hp1 : 1 ≤ p)
-    (hp : p ≠ ∞) {f : I → 𝕜} (hf : MemLp f p) :
+/-- **Dyadic conditional expectations converge in `Lᵖ`.** For `1 ≤ p < ∞` and a Banach-valued
+`f ∈ Lᵖ(I; E)`, the conditional expectations of `f` with respect to the dyadic filtration
+converge to `f` in `Lᵖ`. -/
+theorem tendsto_eLpNorm_condExp_dyadicFiltration {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [CompleteSpace E] {p : ℝ≥0∞} (hp1 : 1 ≤ p)
+    (hp : p ≠ ∞) {f : I → E} (hf : MemLp f p) :
     Tendsto (fun N => eLpNorm (volume[f | dyadicFiltration N] - f) p volume) atTop (𝓝 0) := by
   refine (hf.tendsto_eLpNorm_condExp (ℱ := dyadicFiltration) hp).congr fun N =>
     eLpNorm_congr_ae ?_

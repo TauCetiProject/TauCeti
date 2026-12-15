@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Matrix.Permutation
 public import TauCeti.LinearAlgebra.Matrix.BlockSucc
-public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Basis
+public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Poly
 
 /-!
 # Branching vector and branching kernel for `GL_{N+1} ↓ GL_N × GL_1`
@@ -33,6 +34,8 @@ the **branching kernel** `TauCeti.DualWeylModule.branchKernel`.
 
 * `TauCeti.DualWeylModule.branchVector_def` and `TauCeti.DualWeylModule.branchKernel_def`:
   definitional unfoldings.
+* `TauCeti.DualWeylModule.branchVector_eq_gramPoly_mul_gramPoly`: factorization of `branchVector`
+  into the product of two evaluation `gramPoly` polynomials.
 * `TauCeti.DualWeylModule.map_branchVector` and `TauCeti.DualWeylModule.map_branchKernel`:
   commutation with base change along any ring homomorphism `φ : R →+* S`.
 * `TauCeti.DualWeylModule.branchVector_mem_dualWeylModule`: `branchVector` lies in the dual Weyl
@@ -86,6 +89,22 @@ theorem branchVector_def (hγ : γ.colLen 0 ≤ N + 1) (hκ : κ.colLen 0 ≤ N)
       bideterminant R κ hκn
         (ssytFilling (BoundedSSYT.highestWeight κ (hκ.trans (Nat.le_succ N)))) :=
   (rfl)
+
+/-- **Factorization of `branchVector` into two evaluation Gram polynomials.** Over any commutative
+ring `R`, `branchVector R hγ hκ hγn hκn` equals the product of `gramPoly` at the `finRotate`
+permutation evaluation vector for `γ` and `gramPoly` at the identity evaluation vector for `κ`. -/
+theorem branchVector_eq_gramPoly_mul_gramPoly (hγ : γ.colLen 0 ≤ N + 1) (hκ : κ.colLen 0 ≤ N)
+    (hγn : γ.colLen 0 ≤ n) (hκn : κ.colLen 0 ≤ n) :
+    branchVector R hγ hκ hγn hκn =
+      gramPoly R (N + 1) γ hγn (evalVector γ hγ (Equiv.Perm.permMatrix R (finRotate (N + 1)))) *
+        gramPoly R (N + 1) κ hκn (evalVector κ (hκ.trans (Nat.le_succ N)) 1) := by
+  classical
+  have hP : (Equiv.Perm.permMatrix R (finRotate (N + 1)))ᵀ =
+      (1 : Matrix _ _ R).submatrix (finRotate (N + 1)).symm id := by
+    rw [Matrix.transpose_permMatrix]
+    exact PEquiv.toMatrix_toPEquiv_eq _
+  rw [branchVector_def, gramPoly_evalVector hγ, hP,
+    evalVector_one_eq_single_highestWeight, gramPoly_single_highestWeight]
 
 /-- `branchVector` commutes with base change along any ring homomorphism `φ : R →+* S`. -/
 @[simp]

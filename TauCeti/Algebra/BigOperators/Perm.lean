@@ -35,6 +35,16 @@ namespace Equiv.Perm
 
 variable {α M : Type*} [Fintype α] [DecidableEq α] [CommMonoid M]
 
+omit [DecidableEq α] in
+/-- Pairing each factor of square one with its image under a permutation gives total product
+one. -/
+@[to_additive /-- If every term added to itself is zero, the sum of the terms paired with their
+images under a permutation is zero. -/]
+theorem prod_mul_eq_one_of_mul_self_eq_one (e : Perm α) (f : α → M)
+    (hf : ∀ i, f i * f i = 1) : ∏ i, (f i * f (e i)) = 1 := by
+  rw [Finset.prod_mul_distrib, Equiv.prod_comp e f, ← Finset.prod_mul_distrib]
+  exact Finset.prod_eq_one fun i _ ↦ hf i
+
 /-- The product `∏ σ, f (σ a)` over all permutations `σ` does not depend on the point `a`. -/
 @[to_additive /-- The sum `∑ σ, f (σ a)` over all permutations `σ` does not depend on the point
 `a`. -/]

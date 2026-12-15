@@ -77,6 +77,9 @@ is the complex elliptic curve `ℂ / Λ` with origin `0` and with the marked poi
   `y' = 1 + 3 x² - a₁ y`, and the curve equation `y² + a₁ x y = x³ + x`; so they form the
   normalized formal parametrization of the curve at `(0, 0)`
   (`PeriodPair.IsNormalizedPointed.isNormalizedCubicParametrization_taylorSeries`).
+* `PeriodPair.IsNormalizedPointed.taylorSeries_translatedX_mem_substSubring` and
+  `PeriodPair.IsNormalizedPointed.derivative_mem_substSubring_taylorSeries_translatedY`: `x` is a
+  series in `y` over a subring containing `ι a₁`, and so is the derivative of every such series.
 * `PeriodPair.IsNormalizedPointed.nonsingular_orderTwoForm` and
   `PeriodPair.IsNormalizedPointed.weierstrassPointEquiv_mk_add`: for `z + t ∉ Λ`,
   `(x(z), y(z))` is nonsingular on `orderTwoForm a₁` and `φ_C(z + t) = (x(z), y(z))`.
@@ -102,6 +105,11 @@ is the complex elliptic curve `ℂ / Λ` with origin `0` and with the marked poi
   `New.CMLattice.derivative_taylorVia_translatedY`, and `New.CMLattice.taylorVia_curve_eq` in
   `grh/src/Lib/CM/Sigma/ThetaSections.lean` in `grh-lean` (same commit and license), generalized in
   the same way.
+* The membership of `x` and of derivatives in the series in `y` follows
+  `New.CMLattice.taylorVia_translatedX_mem_integralSeriesRing` and
+  `New.CMLattice.derivative_mem_integralSeriesRing` in
+  `grh/src/Lib/CM/FormalGroup/IntegralParameter.lean` in `grh-lean` (same commit and license),
+  generalized from the `p`-adic integers to any subring containing `ι a₁`.
 -/
 
 public section
@@ -402,6 +410,30 @@ theorem isNormalizedCubicParametrization_taylorSeries (h : L.IsNormalizedPointed
   constantCoeff_y := by rw [constantCoeff_taylorSeries, L.translatedY_zero a₁ h.two_mul_mem]
   equation := (orderTwoForm_equation_iff _ _ _).1 h.equation_orderTwoForm_taylorSeries
   derivative_y := h.derivative_taylorSeries_translatedY
+
+/-- **The coordinate `x` is a series in `y` over a subring containing `ι a₁`.** For a normalised
+pointed lattice, the Taylor series at `0` of `L.translatedX t`, with coefficients mapped by `ι`,
+is a series in the mapped Taylor series of `L.translatedY t a₁` with coefficients in `𝒪`. -/
+theorem taylorSeries_translatedX_mem_substSubring
+    (h : L.IsNormalizedPointed t a₁) {R : Type*} [CommRing R] (ι : ℂ →+* R) {𝒪 : Subring R}
+    (ha : ι a₁ ∈ 𝒪) :
+    (taylorSeries (L.translatedX t) 0).map ι ∈
+      PowerSeries.substSubring 𝒪 ((taylorSeries (L.translatedY t a₁) 0).map ι)
+        (h.isNormalizedCubicParametrization_taylorSeries.map ι).constantCoeff_y :=
+  (h.isNormalizedCubicParametrization_taylorSeries.map ι).mem_substSubring ha
+
+/-- **`d/dz` preserves the series in `y` over a subring containing `ι a₁`.** For a normalised
+pointed lattice, the derivative of a series in the mapped Taylor series of `L.translatedY t a₁`
+with coefficients in `𝒪` is again such a series. -/
+theorem derivative_mem_substSubring_taylorSeries_translatedY
+    (h : L.IsNormalizedPointed t a₁) {R : Type*} [CommRing R] (ι : ℂ →+* R) {𝒪 : Subring R}
+    (ha : ι a₁ ∈ 𝒪) {f : PowerSeries R}
+    (hf : f ∈ PowerSeries.substSubring 𝒪 ((taylorSeries (L.translatedY t a₁) 0).map ι)
+      (h.isNormalizedCubicParametrization_taylorSeries.map ι).constantCoeff_y) :
+    PowerSeries.derivative f ∈ PowerSeries.substSubring 𝒪
+      ((taylorSeries (L.translatedY t a₁) 0).map ι)
+      (h.isNormalizedCubicParametrization_taylorSeries.map ι).constantCoeff_y :=
+  (h.isNormalizedCubicParametrization_taylorSeries.map ι).derivative_mem_substSubring ha hf
 
 /-- For `z + t ∉ Λ`, the uniformization `φ_C` sends the class of `z + t` to `(x(z), y(z))`. -/
 theorem weierstrassPointEquiv_mk_add (h : L.IsNormalizedPointed t a₁) {z : ℂ}

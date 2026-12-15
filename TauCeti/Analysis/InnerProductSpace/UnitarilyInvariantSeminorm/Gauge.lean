@@ -256,4 +256,20 @@ theorem gauge_ofIsSymmetricGauge (g : Seminorm ℝ (Fin (min (finrank 𝕜 E) (f
   ext i
   exact singularValues_diagonalSum_stdFamily hy hy0 i
 
+/-- **Gauge representation by eigenvalues.** A unitarily invariant seminorm `N` takes at a
+symmetric operator `A` the value of its symmetric gauge at the decreasing eigenvalues of `A`,
+reindexed along `min (dim E) (dim E) = n`. -/
+theorem map_eq_gauge_eigenvalues (N : UnitarilyInvariantSeminorm 𝕜 E E) {A : E →ₗ[𝕜] E}
+    (hA : A.IsSymmetric) {n : ℕ} (hn : finrank 𝕜 E = n)
+    (e : Fin (min (finrank 𝕜 E) (finrank 𝕜 E)) ≃ Fin n) :
+    N A = N.gauge fun i ↦ hA.eigenvalues hn (e i) := by
+  have hv : Orthonormal 𝕜 fun i ↦ hA.eigenvectorBasis hn (e i) :=
+    (hA.eigenvectorBasis hn).orthonormal.comp _ e.injective
+  rw [N.gauge_apply hv hv]
+  congr 1
+  conv_lhs => rw [← hA.cfc_id, hA.cfc_eq_sum hn]
+  exact (e.sum_comp fun j ↦ ((hA.eigenvalues hn j : ℝ) : 𝕜) •
+    (InnerProductSpace.rankOne 𝕜 (hA.eigenvectorBasis hn j)
+      (hA.eigenvectorBasis hn j) : E →ₗ[𝕜] E)).symm
+
 end TauCeti.UnitarilyInvariantSeminorm
