@@ -163,7 +163,7 @@ theorem isUnit_det_submatrix_of_forall_extremePoints_partitionPolyhedron
   classical
   have he : Injective e := (⟨e, hdet⟩ : A.ColumnBasis).injective
   -- A nonnegative solution `z` on the columns `e`, extended by zero, is a vertex of a polyhedron.
-  refine isUnit_det_of_forall_nonneg_mulVec_eq_intCast hdet fun z hz d hd j ↦ ?_
+  refine isUnit_det_of_forall_nonneg_mulVec_eq_intCast fun z hz d hd j ↦ ?_
   have hvert := extend_mem_extremePoints_partitionPolyhedron hdet hz
   rw [hd] at hvert
   obtain ⟨k, hk⟩ := hA d _ hvert (e j)
