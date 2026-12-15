@@ -522,6 +522,12 @@ theorem interval_finite (u v : W) :
     {w : W | cs.BruhatLE u w ∧ cs.BruhatLE w v}.Finite :=
   (cs.finite_setOf_bruhatLE v).subset fun _ hw => hw.2
 
+/-- The lower endpoint belongs to every nonempty finite Bruhat interval. -/
+theorem left_mem_interval_toFinset {u v : W} (huv : cs.BruhatLE u v) :
+    u ∈ (cs.interval_finite u v).toFinset := by
+  simp only [Set.Finite.mem_toFinset, Set.mem_ofPred_eq]
+  exact ⟨cs.bruhatLE_refl u, huv⟩
+
 /-- The locally finite order structure for the Bruhat partial order. Install it locally with
 `letI := cs.bruhatPartialOrder` and `letI := cs.bruhatLocallyFiniteOrder` to use finite intervals
 and incidence algebras. Like `bruhatPartialOrder`, this is data rather than a global instance,

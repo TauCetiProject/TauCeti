@@ -7,7 +7,6 @@ module
 
 public import TauCeti.GroupTheory.Coxeter.KazhdanLusztig.Inversion
 public import TauCeti.Algebra.Polynomial.Reverse
-import TauCeti.Algebra.Ring.Parity
 
 /-!
 # Uniqueness of Kazhdan–Lusztig polynomials
@@ -23,8 +22,9 @@ endpoints. After removing the lower endpoint from the reciprocal sum, all remain
 entries have smaller length difference. Below half the interval length, the difference
 between a polynomial and its reciprocal determines the polynomial.
 
-The low-degree coefficient recursion `TauCeti.PConditions.coeff_eq_neg_sum` isolates the
-truncation step. Together with the Eulerian identity of Bruhat intervals it forces the constant
+The low-degree coefficient recursion `TauCeti.PConditions.coeff_eq_neg_sum` expresses each
+coefficient below half the length difference as minus a sum over entries with a strictly larger
+lower endpoint. Together with the Eulerian identity of Bruhat intervals it forces the constant
 coefficient to be one (`TauCeti.PConditions.coeff_zero`). This file does not establish existence
 or consistency of the reciprocal identities.
 
@@ -74,21 +74,18 @@ theorem coeff_eq_zero {u v : W} (huv : cs.BruhatLE u v) (hne : u ≠ v)
 variable [DecidableEq W] in
 /-- Removing the lower endpoint from the reciprocal identity gives a triangular equation:
 each remaining entry has a strictly larger lower endpoint. -/
-theorem reflect_sub {u v : W} (huv : cs.BruhatLE u v) :
+theorem reflect_sub_self_eq_sum {u v : W} (huv : cs.BruhatLE u v) :
     reflect (cs.length v - cs.length u) (P u v) - P u v =
       ∑ a ∈ (cs.interval_finite u v).toFinset.erase u, cs.rPolynomial u a * P a v := by
   classical
-  have hu : u ∈ (cs.interval_finite u v).toFinset := by
-    simp only [Set.Finite.mem_toFinset, Set.mem_ofPred_eq]
-    exact ⟨cs.bruhatLE_refl u, huv⟩
   have hs := Finset.sum_erase_add (s := (cs.interval_finite u v).toFinset)
-    (f := fun a => cs.rPolynomial u a * P a v) hu
+    (f := fun a => cs.rPolynomial u a * P a v) (cs.left_mem_interval_toFinset huv)
   rw [cs.rConditions_rPolynomial.diagonal, one_mul] at hs
   rw [hP.reciprocal u v huv, ← hs, add_sub_cancel_right]
 
 variable [DecidableEq W] in
-/-- Each coefficient below half the interval length is determined by entries with a
-strictly larger lower endpoint. This is the coefficient recursion used for truncation. -/
+/-- Each coefficient below half the length difference is minus the sum of the product
+coefficients over entries with a strictly larger lower endpoint. -/
 theorem coeff_eq_neg_sum {u v : W} (huv : cs.BruhatLE u v)
     {k : ℕ} (hk : 2 * k < cs.length v - cs.length u) :
     (P u v).coeff k =
@@ -98,17 +95,12 @@ theorem coeff_eq_neg_sum {u v : W} (huv : cs.BruhatLE u v)
   have hne : u ≠ v := by
     rintro rfl
     simp at hk
-  have hc := congrArg (fun f : ℤ[X] => f.coeff k) (hP.reflect_sub huv)
-  have hd := hP.degree_lt u v huv hne
-  have hkd : k ≤ cs.length v - cs.length u := by omega
-  have hz : (P u v).coeff (cs.length v - cs.length u - k) = 0 :=
-    coeff_eq_zero_of_natDegree_lt (by omega)
-  simp only [coeff_sub, coeff_reflect, revAt_le hkd, hz, zero_sub,
+  have hc := congrArg (fun f : ℤ[X] => f.coeff k) (hP.reflect_sub_self_eq_sum huv)
+  rw [coeff_reflect_sub_self_of_two_mul_lt (hP.degree_lt u v huv hne) hk,
     finsetSum_coeff] at hc
   exact neg_eq_iff_eq_neg.mp hc
 
-/-- Every entry on a comparable pair has constant coefficient one. The proof uses the
-Eulerian identity for the actual Bruhat interval, in addition to the reciprocal conditions. -/
+/-- Every entry on a comparable pair has constant coefficient one. -/
 theorem coeff_zero {u v : W} (huv : cs.BruhatLE u v) : (P u v).coeff 0 = 1 := by
   classical
   suffices hc : ∀ n u v, cs.BruhatLE u v → cs.length v - cs.length u = n →
@@ -133,21 +125,7 @@ theorem coeff_zero {u v : W} (huv : cs.BruhatLE u v) : (P u v).coeff 0 = 1 := by
       rw [mul_coeff_zero, cs.rConditions_rPolynomial.coeff_zero ha.1,
         ih (cs.length v - cs.length a) (by omega) a v ha.2 rfl, mul_one]
     rw [Finset.sum_congr rfl hterm]
-    have heuler := cs.sum_neg_one_pow_length_eq_zero hne
-    have hs : ∑ a ∈ (cs.interval_finite u v).toFinset,
-        (-1 : ℤ) ^ (cs.length a - cs.length u) = 0 := by
-      rw [← mul_zero ((-1 : ℤ) ^ cs.length u), ← heuler, Finset.mul_sum]
-      apply Finset.sum_congr rfl
-      intro a ha
-      rw [Set.Finite.mem_toFinset, Set.mem_ofPred_eq] at ha
-      rw [← pow_add, TauCeti.neg_one_pow_add_eq_sub ha.1.length_le]
-    have hu : u ∈ (cs.interval_finite u v).toFinset := by
-      simp only [Set.Finite.mem_toFinset, Set.mem_ofPred_eq]
-      exact ⟨cs.bruhatLE_refl u, huv⟩
-    have hsum := Finset.sum_erase_add (s := (cs.interval_finite u v).toFinset)
-      (f := fun a => (-1 : ℤ) ^ (cs.length a - cs.length u)) hu
-    simp only [Nat.sub_self, pow_zero, hs] at hsum
-    omega
+    rw [cs.sum_neg_one_pow_length_sub_erase_eq_neg_one huv hne, neg_neg]
 
 /-- The reciprocal and strict degree conditions determine at most one family on an arbitrary
 Coxeter group. In particular, no finiteness assumption on the group is needed. -/
@@ -163,9 +141,9 @@ theorem eq (hQ : PConditions cs Q) : P = Q := by
     · by_cases hne : u = v
       · subst v
         rw [hP.diagonal, hQ.diagonal]
-      · apply Polynomial.eq_of_reflect_sub_eq (hP.degree_lt u v huv hne)
+      · apply Polynomial.eq_of_reflect_sub_self_eq (hP.degree_lt u v huv hne)
           (hQ.degree_lt u v huv hne)
-        rw [hP.reflect_sub huv, hQ.reflect_sub huv]
+        rw [hP.reflect_sub_self_eq_sum huv, hQ.reflect_sub_self_eq_sum huv]
         apply Finset.sum_congr rfl
         intro a ha
         obtain ⟨hau, ha⟩ := Finset.mem_erase.mp ha

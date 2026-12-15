@@ -183,6 +183,32 @@ theorem sum_neg_one_pow_length_eq_zero {u v : W} (huv : u ≠ v) :
   rw [Finset.sum_congr rfl hterm, ← Finset.mul_sum] at h
   exact neg_one_pow_mul_eq_zero_iff.mp h
 
+/-- The alternating sum of lengths measured from the lower endpoint of a nontrivial
+Bruhat interval vanishes. -/
+theorem sum_neg_one_pow_length_sub_eq_zero {u v : W} (hne : u ≠ v) :
+    ∑ a ∈ (cs.interval_finite u v).toFinset,
+      (-1 : ℤ) ^ (cs.length a - cs.length u) = 0 := by
+  classical
+  rw [← mul_zero ((-1 : ℤ) ^ cs.length u),
+    ← cs.sum_neg_one_pow_length_eq_zero hne, Finset.mul_sum]
+  apply Finset.sum_congr rfl
+  intro a ha
+  rw [Set.Finite.mem_toFinset, Set.mem_ofPred_eq] at ha
+  rw [← pow_add, TauCeti.neg_one_pow_add_eq_sub ha.1.length_le]
+
+variable [DecidableEq W] in
+/-- Removing the lower endpoint from the shifted alternating sum of a nontrivial Bruhat
+interval gives minus one. -/
+theorem sum_neg_one_pow_length_sub_erase_eq_neg_one {u v : W}
+    (huv : cs.BruhatLE u v) (hne : u ≠ v) :
+    ∑ a ∈ (cs.interval_finite u v).toFinset.erase u,
+      (-1 : ℤ) ^ (cs.length a - cs.length u) = -1 := by
+  have hsum := Finset.sum_erase_add (s := (cs.interval_finite u v).toFinset)
+    (f := fun a => (-1 : ℤ) ^ (cs.length a - cs.length u))
+    (cs.left_mem_interval_toFinset huv)
+  simp only [Nat.sub_self, pow_zero, cs.sum_neg_one_pow_length_sub_eq_zero hne] at hsum
+  omega
+
 variable [DecidableEq W] in
 /-- The Möbius function of Bruhat order with integer coefficients. -/
 private theorem mu_int_eq_neg_one_pow {u v : W} (huv : cs.BruhatLE u v) :
