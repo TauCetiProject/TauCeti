@@ -397,7 +397,8 @@ variable {D : Type u'} [Category.{v'} D] [MonoidalCategory D] {F G : Quotient r 
 
 /-- A natural transformation between lax monoidal functors out of the quotient by a monoidal
 relation is monoidal as soon as its restriction along the quotient functor is. -/
-instance (τ : functor r ⋙ F ⟶ functor r ⋙ G) [τ.IsMonoidal] : (natTransLift r τ).IsMonoidal where
+instance isMonoidal_natTransLift (τ : functor r ⋙ F ⟶ functor r ⋙ G) [τ.IsMonoidal] :
+    (natTransLift r τ).IsMonoidal where
   unit := by
     have h := NatTrans.IsMonoidal.unit (τ := τ)
     simp only [Functor.comp_obj, Functor.LaxMonoidal.comp_ε, functor_ε,

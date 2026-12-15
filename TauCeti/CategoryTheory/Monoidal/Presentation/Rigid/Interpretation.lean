@@ -167,19 +167,21 @@ noncomputable def liftRestrictionIso (I : RigidModel R D) :
 @[simp]
 theorem liftRestrictionIso_hom_hom_iso (I : RigidModel R D) (a : S.Obj) :
     (liftRestrictionIso R D I).hom.hom.iso a = Iso.refl (I.obj.obj a) := by
-  -- The component is that of the quotient lift's identity comparison followed by the unit's
-  -- inverse; the latter is only available through its computation lemma.
+  -- The component is that of the quotient lift's comparison followed by the unit's inverse; both
+  -- are identities by their computation lemmas.
   ext
   refine (congrArg (_ ≫ ·) (congrArg Iso.hom (unitIso_inv_app_iso I.obj a))).trans ?_
-  exact Category.comp_id (𝟙 (I.obj.obj a))
+  exact (Category.comp_id _).trans (CategoryTheory.Quotient.lift.isLift_hom _ _ _ _)
 
 /-- At each generating object, the inverse comparison of `liftRestrictionIso` is the identity. -/
 @[simp]
 theorem liftRestrictionIso_inv_hom_iso (I : RigidModel R D) (a : S.Obj) :
     (liftRestrictionIso R D I).inv.hom.iso a = Iso.refl (I.obj.obj a) := by
+  -- The component is the unit followed by the inverse of the quotient lift's comparison; both
+  -- are identities by their computation lemmas.
   ext
   refine (congrArg (· ≫ _) (congrArg Iso.hom (unitIso_hom_app_iso I.obj a))).trans ?_
-  exact Category.comp_id (𝟙 (I.obj.obj a))
+  exact (Category.id_comp _).trans (CategoryTheory.Quotient.lift.isLift_inv _ _ _ _)
 
 instance : (restriction R D).EssSurj where
   mem_essImage I := ⟨_, ⟨liftRestrictionIso R D I⟩⟩

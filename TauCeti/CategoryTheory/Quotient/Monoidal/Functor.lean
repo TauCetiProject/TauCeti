@@ -37,7 +37,7 @@ def fullyFaithfulMonoidalWhiskeringLeft :
     -- Supply the monoidality on the precomposed functors explicitly: elaboration otherwise
     -- unfolds the bundled functors before selecting their monoidal structures.
     @MonoidalFunctor.homMk _ _ _ _ _ _ F G (natTransLift r (F := F.toFunctor) (G := G.toFunctor)
-      α.hom.hom) (@instIsMonoidalNatTransLift_tauCeti _ _ _ r _ D _ _
+      α.hom.hom) (@isMonoidal_natTransLift _ _ _ r _ D _ _
         F.toFunctor G.toFunctor _ _ α.hom.hom α.hom.isMonoidal)
   map_preimage _ := MonoidalFunctor.hom_ext <| NatTrans.ext (funext fun _ ↦ rfl)
   preimage_map _ := MonoidalFunctor.hom_ext <| NatTrans.ext (funext fun _ ↦ rfl)
