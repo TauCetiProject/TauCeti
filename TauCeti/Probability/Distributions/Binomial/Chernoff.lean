@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Distributions.Binomial.Basic
-public import TauCeti.Probability.Moments.PoissonChernoff
+public import TauCeti.Probability.Moments.Poisson.Chernoff
 import Mathlib.Analysis.Complex.ExponentialBounds
 
 /-!
@@ -14,7 +14,7 @@ import Mathlib.Analysis.Complex.ExponentialBounds
 
 The moment generating function `(1 - p + p e^s)^N` of `B ~ Bin(N, p)` is at most
 `exp (N p (e^s - 1))`, that of the Poisson law of the same mean. The Chernoff bounds of
-`TauCeti.Probability.Moments.PoissonChernoff` therefore apply: for real `t`,
+`TauCeti.Probability.Moments.Poisson.Chernoff` therefore apply: for real `t`,
 
 * `P(B ≥ t) ≤ (m / t)^t e^(t - m)` whenever `N p ≤ m ≤ t`;
 * `P(B ≤ t) ≤ (m / t)^t e^(t - m)` whenever `0 ≤ t ≤ m ≤ N p`.

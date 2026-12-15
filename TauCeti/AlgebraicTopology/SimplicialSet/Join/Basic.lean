@@ -307,6 +307,12 @@ lemma map_comp (f : K ⟶ K') (g : L ⟶ L') (f' : K' ⟶ K'') (g' : L' ⟶ L'')
     rw [homEquiv_comp_map, map, map, Equiv.apply_symm_apply, Equiv.apply_symm_apply,
       JoinData.postcomp_postcomp])
 
+/-- Applying maps in the two variables of a join commutes. -/
+@[reassoc]
+lemma map_id_comp_id_map (f : K ⟶ K') (g : L ⟶ L') :
+    map f (𝟙 L) ≫ map (𝟙 K') g = map (𝟙 K) g ≫ map f (𝟙 L') := by
+  simp only [← map_comp, Category.id_comp, Category.comp_id]
+
 variable (K L) in
 /-- The inclusion of `K` into the join `K ⋆ L`, as the part over the vertex `0`. -/
 def inl : K ⟶ join K L :=
@@ -633,6 +639,12 @@ lemma inr_map (f : K ⟶ K') (g : L ⟶ L') : inr K L ≫ map f g = g ≫ inr K'
     JoinData.postcomp_mk]
   refine JoinData.ext (by simp) (fun n x hx _ ↦ ?_) (fun _ _ _ _ ↦ rfl)
   simp at hx
+
+/-- Restricting a family of cones along a map of parameter spaces preserves its diagram. -/
+lemma inr_comp_eq_of_map_id_comp_eq {f : K ⟶ K'} {a : join K L ⟶ X}
+    {b : join K' L ⟶ X} (h : map f (𝟙 L) ≫ b = a) :
+    inr K' L ≫ b = inr K L ≫ a := by
+  rw [← h, inr_map_assoc, Category.id_comp]
 
 /-- A map of joins over `Δ[1]` is equal to every map with the same restrictions to the two
 factors. -/

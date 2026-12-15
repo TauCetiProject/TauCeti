@@ -37,6 +37,7 @@ simplicial homotopies `SSet.Homotopy`, and defines homotopies of morphisms of pa
 * `SSet.Homotopy.curry`, `SSet.Homotopy.uncurry`: homotopies correspond under the tensor-hom
   adjunction.
 * `SSet.Homotopy.op`: opposite reverses a simplicial homotopy.
+  `SSet.lift_const_id_comp_opIso_inv` describes its restriction to a vertical edge.
 * `SSet.stdSimplex.contractionLast`: the dual standard-simplex contraction, from the identity
   to the constant map at the last vertex, fixing that vertex. For `Δ[1]` it is maximum.
 * `SSet.Homotopy.ulift`, `SSet.Homotopy.ofUlift`, `SSet.Homotopy.uliftEquiv`: homotopies
@@ -284,6 +285,14 @@ lemma δ_one_verticalEdge {X : SSet.{w}} (v : X _⦋0⦌) :
 lemma δ_zero_verticalEdge {X : SSet.{w}} (v : X _⦋0⦌) :
     (X ⊗ Δ[1]).δ 0 (verticalEdge v) = ι₁.app _ v :=
   Prod.ext (δ_comp_σ_self_apply 0 v) (stdSimplex.ext _ _ fun i ↦ by fin_cases i; rfl)
+
+/-- Reversing the interval carries the vertical cylinder at a vertex to its opposite. -/
+@[reassoc]
+lemma lift_const_id_comp_opIso_inv {S : SSet.{w}} (s : S _⦋0⦌) :
+    lift (const (S.opObjEquiv.symm s)) (𝟙 Δ[1]) ≫ S.op ◁ (stdSimplex.opIso ⦋1⦌).inv =
+      (stdSimplex.opIso ⦋1⦌).inv ≫ opFunctor.map (lift (const s) (𝟙 Δ[1])) := by
+  -- Opposite and the cylinder product are computed pointwise on simplices.
+  ext n x <;> rfl
 
 /-- Reversing the interval in an opposite cylinder exchanges its two endpoints. -/
 @[reassoc]

@@ -85,6 +85,12 @@ For a scalar symbol `a`, the same argument runs once on all tempered distributio
   (`TauCeti.Symbol.memBesov_toDistr_quantizeSobolev`), and the remainder `R` is smoothing, so
   `Op(R)` maps `H^r` into every Besov space
   (`TauCeti.Symbol.IsSmoothing.memBesov_toDistr_quantizeSobolev`).
+* `TauCeti.Symbol.exists_norm_besov_le_of_toDistr_eq_quantizeSobolev`: the interior estimate of
+  systems on the Besov scale,
+  `‖ψ w‖_{B^{s + m}_{p,q}} ≤ C (‖Op(c) w‖_{B^s_{p,q}} + ‖w‖_{B^r_{p,q}})` for `w ∈ H^t(ℝⁿ; V)` with
+  `w ∈ B^r_{p,q}` and `Op(c) w ∈ B^s_{p,q}`, with `C` independent of the order `t`. On the Besov
+  scale the operators `Op(ψ b)` and `Op(R)` act through the scalar quantizations of their entries
+  (`TauCeti.Symbol.quantizeBesov`), and `ψ w` is reassembled from its coordinates.
 * `TauCeti.Symbol.memSobolev_smulLeftCLM_of_memSobolev_quantizeTempered`: interior regularity on
   `H^{s,p}`, `1 < p < ∞`, for scalar tempered distributions: if `u ∈ H^{r,p}` and
   `Op(c) u ∈ H^{s,p}`, then `ψ u ∈ H^{s + m,p}`. It rests on the `H^{s,p}` mapping of `Op(a)` on
@@ -344,6 +350,69 @@ theorem memBesov_smulLeftCLM_of_memBesov_quantizeSobolev
     (zero_lt_one.trans_le (Fact.out : (1 : ℝ≥0∞) ≤ q)).ne')
   simpa only [sub_neg_eq_add] using
     memBesov_toDistr_quantizeSobolev (hasCompactSpatialSupport_smulLeft (ψ.smooth ⊤) hψ b) hu
+
+/-- **Interior elliptic estimate for systems on Besov spaces.** Let `V` and `W` be
+finite-dimensional, let `b` be a formal left parametrix of the symbol `a` of order `m` with values
+in `V →L[ℂ] W`, `1 ∼ ∑ₖ sharpTerm b a k`, let `ψ` be a compactly supported Schwartz function, and
+`c` a symbol with compact spatial support which agrees with `a` at all positions near the support
+of `ψ`. For all real `r` and `s` and all `1 ≤ p, q ≤ ∞` there is a constant `C` with
+
+`‖ψ w‖_{B^{s + m}_{p,q}} ≤ C (‖Op(c) w‖_{B^s_{p,q}} + ‖w‖_{B^r_{p,q}})`
+
+for every `w ∈ H^t(ℝⁿ; V)`, of any order `t`, with `w ∈ B^r_{p,q}` and `Op(c) w ∈ B^s_{p,q}`.
+Here `u`, `f` and `v` are the elements of `B^r_{p,q}`, `B^s_{p,q}` and `B^{s + m}_{p,q}` with the
+tempered distributions `w`, `Op(c) w` and `ψ w`; the last exists by
+`TauCeti.Symbol.memBesov_smulLeftCLM_of_memBesov_quantizeSobolev`. The constant does not depend on
+`t`. For `p = q = ∞` this is the estimate on the Hölder–Zygmund scale `𝒞^s`. -/
+theorem exists_norm_besov_le_of_toDistr_eq_quantizeSobolev
+    (hab : IsAsymptoticSum (m := fun k : ℕ ↦ -m + m - k)
+      (inclusion (by simp) (const (.id ℂ V))) (b.sharpTerm a))
+    (hψ : HasCompactSupport ψ) (hc : c.HasCompactSpatialSupport)
+    (hca : ∀ᶠ x in 𝓝ˢ (tsupport ψ), ∀ ξ, c.coefficient (x, ξ) = a.coefficient (x, ξ))
+    (r s : ℝ) :
+    ∃ C, ∀ (t : ℝ) (w : H^{t}(CoordinateSpace n, V)) (u : BesovSpace V φ r p q)
+      (f : BesovSpace W φ s p q) (v : BesovSpace V φ (s + m) p q),
+        u.toDistr = w.toDistr →
+        f.toDistr = (c.quantizeSobolev hc t w).toDistr →
+        v.toDistr = smulLeftCLM V (ψ : CoordinateSpace n → ℂ) w.toDistr →
+          ‖v‖ ≤ C * (‖f‖ + ‖u‖) := by
+  obtain ⟨R, hR, -, hψu⟩ := exists_toDistr_quantizeSobolev_localize hab hψ hc hca (r - (s + m))
+  have hq := hasCompactSpatialSupport_smulLeft (ψ.smooth ⊤) hψ b
+  set bV := Module.finBasis ℂ V
+  set bW := Module.finBasis ℂ W
+  -- The `i`-th coordinate of `ψ w = Op(ψ b) (Op(c) w) - Op(R) w` is a sum of scalar quantizations
+  -- of the entries of `ψ b` and `R`, applied to the coordinates of `Op(c) w` and `w`.
+  set A : Fin (Module.finrank ℂ V) → BesovSpace W φ s p q →L[ℂ] BesovSpace ℂ φ (s + m) p q :=
+    fun i ↦ ∑ k, quantizeBesov ℂ φ p q ((smulLeft (ψ.smooth ⊤) b).map
+      (entryMap (bV.coord i).toContinuousLinearMap (bW k))) (hq.map _).isUniform (by ring) ∘L
+        BesovSpace.postcomp φ s p q (bW.coord k).toContinuousLinearMap
+  set B : Fin (Module.finrank ℂ V) → BesovSpace V φ r p q →L[ℂ] BesovSpace ℂ φ (s + m) p q :=
+    fun i ↦ ∑ j, quantizeBesov ℂ φ p q (R.map (entryMap (bV.coord i).toContinuousLinearMap (bV j)))
+      (hR.map _).isUniform (by ring) ∘L
+        BesovSpace.postcomp φ r p q (bV.coord j).toContinuousLinearMap
+  set S : Fin (Module.finrank ℂ V) → BesovSpace ℂ φ (s + m) p q →L[ℂ] BesovSpace V φ (s + m) p q :=
+    fun i ↦ BesovSpace.postcomp φ (s + m) p q (ContinuousLinearMap.toSpanSingleton ℂ (bV i))
+  refine ⟨max ‖∑ i, S i ∘L A i‖ ‖∑ i, S i ∘L B i‖, fun t w u f v hu hf hv ↦ ?_⟩
+  have hcoord (i : Fin (Module.finrank ℂ V)) :
+      BesovSpace.postcomp φ (s + m) p q (bV.coord i).toContinuousLinearMap v = A i f - B i u := by
+    refine BesovSpace.ext ?_
+    rw [BesovSpace.toDistr_postcomp, hv, hψu t w, map_sub,
+      postcomp_toDistr_quantizeSobolev hq bW, postcomp_toDistr_quantizeSobolev hR bV,
+      BesovSpace.toDistr_sub, ← BesovSpace.toDistrCLM_apply, ← BesovSpace.toDistrCLM_apply]
+    simp only [A, B, _root_.sum_apply, map_sum, ContinuousLinearMap.comp_apply,
+      BesovSpace.toDistrCLM_apply, toDistr_quantizeBesov, BesovSpace.toDistr_postcomp, ← hf, ← hu]
+  -- Reassemble `v` from its coordinates.
+  have hvAB : v = (∑ i, S i ∘L A i) f - (∑ i, S i ∘L B i) u := by
+    rw [← BesovSpace.sum_postcomp_toSpanSingleton_coord bV v]
+    simp only [hcoord, S, _root_.sum_apply, ContinuousLinearMap.comp_apply, map_sub,
+      Finset.sum_sub_distrib]
+  calc ‖v‖ ≤ ‖(∑ i, S i ∘L A i) f‖ + ‖(∑ i, S i ∘L B i) u‖ := hvAB ▸ norm_sub_le _ _
+    _ ≤ ‖∑ i, S i ∘L A i‖ * ‖f‖ + ‖∑ i, S i ∘L B i‖ * ‖u‖ :=
+      add_le_add (ContinuousLinearMap.le_opNorm _ f) (ContinuousLinearMap.le_opNorm _ u)
+    _ ≤ _ := by
+      rw [mul_add]
+      gcongr
+      exacts [le_max_left _ _, le_max_right _ _]
 
 end SystemBesov
 

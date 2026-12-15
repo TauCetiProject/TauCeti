@@ -6,12 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicTopology.Quasicategory.Nerve
-public import Mathlib.AlgebraicTopology.SimplicialSet.Boundary
 public import Mathlib.AlgebraicTopology.SimplicialSet.Homotopy
 public import Mathlib.AlgebraicTopology.SimplicialSet.Nonempty
 public import Mathlib.AlgebraicTopology.SimplicialSet.PiZero
 public import Mathlib.AlgebraicTopology.SimplicialSet.StdSimplexOne
 public import Mathlib.Data.Finset.Sort
+public import TauCeti.AlgebraicTopology.SimplicialSet.BoundaryColimits
 public import TauCeti.AlgebraicTopology.SimplexCategory.Basic
 import Mathlib.CategoryTheory.Functor.KanExtension.DenseAtYoneda
 import TauCeti.Order.Fin.Basic
@@ -78,7 +78,8 @@ faces of the increasing enumeration of a set `J` enumerate the sets `J` with one
 
 * `SSet.boundary.isConnected`: the boundary `∂Δ[n + 2]` is connected.
 * `SSet.boundary.edgeZero`: the degenerate edge at vertex `0` of `∂Δ[n + 1]`, whose underlying
-  simplex is constant (`SSet.boundary.edgeZero_val`).
+  simplex is constant (`SSet.boundary.edgeZero_val`). In the boundary this edge corresponds
+  to the constant map at vertex zero (`SSet.boundary.edgeZero_eq_yonedaEquiv_const`).
 -/
 
 public section
@@ -531,6 +532,19 @@ noncomputable def boundary.edgeZero (n : ℕ) : (∂Δ[n + 1] : SSet.{u}) _⦋1�
 lemma boundary.edgeZero_val (n : ℕ) :
     (boundary.edgeZero.{u} n).val = stdSimplex.const (n + 1) 0 _ :=
   stdSimplex.ext _ _ fun _ ↦ rfl
+
+/-- The edge over the first vertex of the simplex boundary is degenerate. -/
+lemma boundary.edgeZero_eq_yonedaEquiv_const (n : ℕ) :
+    boundary.edgeZero.{u} n = yonedaEquiv (const (boundary.vertex n 0)) := by
+  apply Subtype.ext
+  rw [boundary.edgeZero_val]
+  -- The inclusion of the boundary acts by projection from the subtype.
+  change _ = ∂Δ[n + 1].ι.app _ (yonedaEquiv (const (boundary.vertex n 0)))
+  rw [← yonedaEquiv_comp, const_comp]
+  -- Projecting the chosen vertex lets us use its value in the standard simplex.
+  change _ = yonedaEquiv (const (boundary.vertex n 0).val)
+  rw [boundary.vertex_val]
+  exact stdSimplex.ext _ _ fun _ ↦ rfl
 
 /-- A simplex in a product is the pairing of the two representing maps. -/
 lemma exists_yonedaEquiv_lift_eq {U V : SSet.{u}} {d : ℕ} (x : (U ⊗ V) _⦋d⦌) :

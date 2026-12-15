@@ -246,10 +246,9 @@ theorem exists_cutoff_eqOn_one_forall_notMem (B : F →L[ℝ] E)
       ∀ p ∈ tsupport χ, ∀ η, infDist (B η) V ≤ ε * ‖η‖ → (p, η) ∉ Γ := by
   obtain ⟨ε, hε, hεΓ⟩ := exists_forall_mem_thickening_forall_notMem B hΓ hcone hΓ0 hK hKW hV hV0
     hVcone hKV
-  obtain ⟨χ, hχ1, hχ⟩ := exists_complex_cutoff_tsupport_subset (Ω := W) (n := ⊤) hK
-    (isOpen_thickening.inter W.isOpen) (fun y hy ↦ ⟨self_subset_thickening hε K hy, hKW hy⟩)
-    inter_subset_right
-  exact ⟨ε, hε, χ, fun y hy ↦ hχ1.self_of_nhdsSet y hy, fun p hp ↦ hεΓ p (hχ hp).1⟩
+  obtain ⟨χ, hχ1, hχ⟩ := exists_eventually_eq_one_tsupport_subset (Ω := W) (n := ⊤) (𝕜 := ℂ) hK
+    (isOpen_thickening.mem_nhdsSet.2 (self_subset_thickening hε K)) hKW
+  exact ⟨ε, hε, χ, fun y hy ↦ hχ1.self_of_nhdsSet y hy, fun p hp ↦ hεΓ p (hχ hp)⟩
 
 /-! ### Splitting the lattice series -/
 

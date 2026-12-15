@@ -56,25 +56,13 @@ namespace TauCeti
 
 variable {n : ℕ}
 
-/-- **Validity of Lazard's projection.** Every finite family of real polynomials in `n`
-variables has a cylindrical algebraic decomposition of `ℝ ^ n` into analytic submanifolds on
-each cell of which every member has constant Lazard valuation, when the coordinates are read in
-reverse order, from the coordinate added first by the cylindrical structure to the one added
-last. Every member is also sign-invariant on each cell. No well-orientedness hypothesis is
-imposed, and members may be nullified over base cells of positive dimension. -/
-theorem exists_isCAD_lazardValuationReindex_eq (F : Finset (MvPolynomial (Fin n) ℝ)) :
+/-- The valuation part of `TauCeti.exists_isCAD_lazardValuationReindex_eq`, proved by induction
+on the number of variables through the Lazard projection. -/
+private theorem exists_isCAD_analytic_lazardValuationReindex_eq
+    (F : Finset (MvPolynomial (Fin n) ℝ)) :
     ∃ 𝓒, IsCAD n 𝓒 ∧ (∀ E ∈ 𝓒, ∃ d, IsAnalyticSubmanifold d E) ∧
-      (∀ f ∈ F, ∀ E ∈ 𝓒, ∀ x ∈ E, ∀ y ∈ E,
-        f.lazardValuationReindex Fin.revPerm x = f.lazardValuationReindex Fin.revPerm y) ∧
-      ∀ f ∈ F, ∀ E ∈ 𝓒, SignInvariant (fun x ↦ eval x f) E := by
-  -- Sign-invariance follows from valuation-invariance on the connected cells.
-  suffices h : ∃ 𝓒, IsCAD n 𝓒 ∧ (∀ E ∈ 𝓒, ∃ d, IsAnalyticSubmanifold d E) ∧
       ∀ f ∈ F, ∀ E ∈ 𝓒, ∀ x ∈ E, ∀ y ∈ E,
-        f.lazardValuationReindex Fin.revPerm x = f.lazardValuationReindex Fin.revPerm y by
-    obtain ⟨𝓒, h𝓒, ha, hv⟩ := h
-    exact ⟨𝓒, h𝓒, ha, hv, fun f hf E hE ↦
-      (h𝓒.isConnected hE).isPreconnected.signInvariant_eval_of_lazardValuationReindex_eq
-        (hv f hf E hE)⟩
+        f.lazardValuationReindex Fin.revPerm x = f.lazardValuationReindex Fin.revPerm y := by
   induction n with
   | zero =>
     refine ⟨{univ}, .zero, fun E hE ↦ ⟨0, ?_⟩, fun f _ E _ x _ y _ ↦ by rw [Subsingleton.elim x y]⟩
@@ -89,7 +77,8 @@ theorem exists_isCAD_lazardValuationReindex_eq (F : Finset (MvPolynomial (Fin n)
       ((renameEquiv ℝ Fin.revPerm).trans (renameEquiv ℝ finSuccEquivLast)).trans
         (optionEquivLeft ℝ (Fin n))
     let A := F.image Φ
-    obtain ⟨B, hB⟩ := A.exists_isIrreducibleBasis
+    obtain ⟨B, hB⟩ :=
+      A.exists_isIrreducibleBasis.imp fun _ ↦ Finset.IsIrreducibleBasis.isSquarefreeBasis
     obtain ⟨𝓓, h𝓓, ha, hv⟩ := ih ((A.lazardProjection B).image (rename Fin.revPerm.symm))
     -- Read in reverse, each base cell carries a valuation-invariant Lazard projection.
     have hproj (q) (hq : q ∈ A.lazardProjection B) (C) (hC : C ∈ 𝓓)
@@ -121,5 +110,22 @@ theorem exists_isCAD_lazardValuationReindex_eq (F : Finset (MvPolynomial (Fin n)
     have h := h𝓒v ⟨Φ f, Finset.mem_image_of_mem _ hf⟩ E hE x hx y hy
     rw [hG, hsnoc, hsnoc] at h
     rwa [lazardValuationReindex_def, lazardValuationReindex_def]
+
+/-- **Validity of Lazard's projection.** Every finite family of real polynomials in `n`
+variables has a cylindrical algebraic decomposition of `ℝ ^ n` into analytic submanifolds on
+each cell of which every member has constant Lazard valuation, when the coordinates are read in
+reverse order, from the coordinate added first by the cylindrical structure to the one added
+last. Every member is also sign-invariant on each cell. No well-orientedness hypothesis is
+imposed, and members may be nullified over base cells of positive dimension. -/
+theorem exists_isCAD_lazardValuationReindex_eq (F : Finset (MvPolynomial (Fin n) ℝ)) :
+    ∃ 𝓒, IsCAD n 𝓒 ∧ (∀ E ∈ 𝓒, ∃ d, IsAnalyticSubmanifold d E) ∧
+      (∀ f ∈ F, ∀ E ∈ 𝓒, ∀ x ∈ E, ∀ y ∈ E,
+        f.lazardValuationReindex Fin.revPerm x = f.lazardValuationReindex Fin.revPerm y) ∧
+      ∀ f ∈ F, ∀ E ∈ 𝓒, SignInvariant (fun x ↦ eval x f) E := by
+  -- Sign-invariance follows from valuation-invariance on the connected cells.
+  obtain ⟨𝓒, h𝓒, ha, hv⟩ := exists_isCAD_analytic_lazardValuationReindex_eq F
+  exact ⟨𝓒, h𝓒, ha, hv, fun f hf E hE ↦
+    (h𝓒.isConnected hE).isPreconnected.signInvariant_eval_of_lazardValuationReindex_eq
+      (hv f hf E hE)⟩
 
 end TauCeti
