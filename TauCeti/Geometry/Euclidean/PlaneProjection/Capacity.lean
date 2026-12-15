@@ -9,7 +9,6 @@ public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 public import TauCeti.Geometry.Euclidean.PlaneProjection.Basic
 public import TauCeti.MeasureTheory.Measure.RieszCapacity
 import TauCeti.Geometry.Euclidean.PlaneProjection.Energy
-import TauCeti.MeasureTheory.Integral.Lebesgue.Periodic
 
 /-!
 # Kaufman's projection theorem for capacities
@@ -21,15 +20,12 @@ Hausdorff dimension of a compact set as the critical exponent of capacity, this 
 projection theorem: a compact set `K` projects, in almost every direction, onto a set of dimension
 `min (dimH K) 1`.
 
-The theorem for measures is `TauCeti.ae_energy_map_planeLineProj_lt_top`: an s-finite measure of
-finite `α`-energy, `α < 1`, has projections of finite `α`-energy in almost every direction. By the
-averaging identity `TauCeti.setLIntegral_energy_map_planeLineProj`, the energies of the projections
-have finite integral over `[0, π)`, the constant `∫⁻ θ in Ico 0 π, |cos θ| ^ (-α)` being finite
-for `α < 1`; they are finite almost everywhere on `[0, π)`, and, since the projection in the
-direction `θ + π` is the reflection of the projection in the direction `θ`, almost everywhere on
-`ℝ`. For a set, inner regularity of capacity reduces to a compact subset `K ⊆ A` carrying a
-probability measure of finite energy; its projections are probability measures carried by the
-compact sets `planeLineProj θ '' K`.
+The proof uses the theorem for measures, `TauCeti.ae_energy_map_planeLineProj_lt_top` (in
+`TauCeti.Geometry.Euclidean.PlaneProjection.Energy`): an s-finite measure of finite `α`-energy,
+`α < 1`, has projections of finite `α`-energy in almost every direction. For a set, inner
+regularity of capacity reduces to a compact subset `K ⊆ A` carrying a probability measure of
+finite energy; its projections are probability measures carried by the compact sets
+`planeLineProj θ '' K`.
 
 The bound `α < 1` cannot be dropped: the closed unit disk has positive `1`-capacity, while each of
 its projections is an interval, of finite `1`-dimensional Hausdorff measure and hence of
@@ -37,9 +33,6 @@ its projections is an interval, of finite `1`-dimensional Hausdorff measure and 
 
 ## Main results
 
-* `TauCeti.energy_map_planeLineProj_add_pi`: the projections in the directions `θ` and `θ + π`
-  have the same energy.
-* `TauCeti.ae_energy_map_planeLineProj_lt_top`: Kaufman's theorem for energies.
 * `TauCeti.ae_capacity_image_planeLineProj_ne_zero`: Kaufman's theorem for capacities.
 
 ## References
@@ -57,25 +50,6 @@ open scoped ENNReal Real
 namespace TauCeti
 
 variable {α : ℝ}
-
-/-- The projections of a measure in the directions `θ` and `θ + π`, reflections of each other,
-have the same energy. -/
-theorem energy_map_planeLineProj_add_pi (μ : Measure (EuclideanSpace ℝ (Fin 2))) [SFinite μ]
-    (θ α : ℝ) :
-    energy α (μ.map (planeLineProj (θ + π))) = energy α (μ.map (planeLineProj θ)) := by
-  rw [energy_map (measurable_planeLineProj _), energy_map (measurable_planeLineProj _),
-    planeLineProj_add_pi]
-  simp only [neg_apply, edist_neg_neg]
-
-/-- **Kaufman's projection theorem for energies.** If `α < 1` and an s-finite measure `μ` on the
-plane has finite `α`-energy, then for almost every direction `θ` the projection
-`μ.map (planeLineProj θ)` has finite `α`-energy. -/
-theorem ae_energy_map_planeLineProj_lt_top (μ : Measure (EuclideanSpace ℝ (Fin 2))) [SFinite μ]
-    (hα : α < 1) (hμ : energy α μ ≠ ∞) : ∀ᵐ θ, energy α (μ.map (planeLineProj θ)) < ∞ := by
-  refine Function.Periodic.ae_lt_top (fun θ => energy_map_planeLineProj_add_pi μ θ α) Real.pi_pos
-    (measurable_energy_map_planeLineProj μ α).aemeasurable (t := 0) ?_
-  rw [zero_add, ← setLIntegral_congr Ico_ae_eq_Ioc, setLIntegral_energy_map_planeLineProj]
-  exact ENNReal.mul_ne_top ((setLIntegral_abs_cos_rpow_lt_top_iff α).2 hα).ne hμ
 
 /-- **Kaufman's projection theorem for capacities.** If `α < 1` and a set `A` in the plane has
 nonzero `α`-capacity, then for almost every direction `θ` its projection `planeLineProj θ '' A`

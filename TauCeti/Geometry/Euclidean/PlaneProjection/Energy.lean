@@ -39,7 +39,10 @@ The constant `C_α = ∫⁻ θ in Ico 0 π, ENNReal.ofReal |cos θ| ^ (-α)` is 
 (`TauCeti.setLIntegral_abs_cos_rpow_lt_top_iff`): near `θ = π / 2` the integrand behaves like
 `|θ - π / 2| ^ (-α)`. So for `α < 1` a measure of finite `α`-energy has projections of finite
 `α`-energy for almost every `θ ∈ [0, π)`, while for `α ≥ 1` the identity only says that the
-averaged energy is infinite unless `μ = 0`.
+averaged energy is infinite unless `μ = 0`. Since the projection in the direction `θ + π` is the
+reflection of the projection in the direction `θ`, the energy of the projection is `π`-periodic in
+`θ` (`TauCeti.energy_map_planeLineProj_add_pi`), so for `α < 1` it is finite for almost every
+`θ ∈ ℝ`: this is Kaufman's theorem for energies (`TauCeti.ae_energy_map_planeLineProj_lt_top`).
 
 ## Main results
 
@@ -52,9 +55,13 @@ averaged energy is infinite unless `μ = 0`.
   measurably on the direction.
 * `TauCeti.setLIntegral_energy_map_planeLineProj`: the identity for the energies of an s-finite
   measure.
+* `TauCeti.energy_map_planeLineProj_add_pi`: the projections in the directions `θ` and `θ + π`
+  have the same energy.
+* `TauCeti.ae_energy_map_planeLineProj_lt_top`: Kaufman's theorem for energies.
 
 ## References
 
+* R. Kaufman, *On Hausdorff dimension of projections*, Mathematika 15 (1968), 153–155.
 * C. J. Bishop and Y. Peres, *Fractals in Probability and Analysis*, draft of 1 December 2015,
   proof of Theorem 3.5.1.
 * M. Hochman, *Lectures on fractal geometry and dynamics*, notes of 27 June 2012, proof of
@@ -175,11 +182,6 @@ theorem setLIntegral_edist_planeLineProj_rpow (x y : EuclideanSpace ℝ (Fin 2))
   simp_rw [h]
   rw [lintegral_const_mul _ (by fun_prop), setLIntegral_abs_cos_sub_rpow, mul_comm]
 
-/-- The projection in a fixed direction is measurable. -/
-@[fun_prop]
-theorem measurable_planeLineProj (θ : ℝ) : Measurable (planeLineProj θ) :=
-  (planeLineProj θ).continuous.measurable
-
 /-- The kernel `edist (planeLineProj θ x) (planeLineProj θ y) ^ (-α)` is jointly measurable in the
 direction `θ` and the points `x` and `y`. -/
 theorem measurable_edist_planeLineProj_rpow (α : ℝ) :
@@ -219,5 +221,25 @@ theorem setLIntegral_energy_map_planeLineProj (μ : Measure (EuclideanSpace ℝ 
   simp_rw [hinner]
   rw [energy_def]
   exact lintegral_const_mul _ (measurable_edist.pow_const _).lintegral_prod_right'
+
+/-- The projections of a measure in the directions `θ` and `θ + π`, reflections of each other,
+have the same energy. -/
+theorem energy_map_planeLineProj_add_pi (μ : Measure (EuclideanSpace ℝ (Fin 2))) [SFinite μ]
+    (θ α : ℝ) :
+    energy α (μ.map (planeLineProj (θ + π))) = energy α (μ.map (planeLineProj θ)) := by
+  rw [energy_map (measurable_planeLineProj _), energy_map (measurable_planeLineProj _),
+    planeLineProj_add_pi]
+  simp only [neg_apply, edist_neg_neg]
+
+/-- **Kaufman's projection theorem for energies.** If `α < 1` and an s-finite measure `μ` on the
+plane has finite `α`-energy, then for almost every direction `θ` the projection
+`μ.map (planeLineProj θ)` has finite `α`-energy. -/
+theorem ae_energy_map_planeLineProj_lt_top (μ : Measure (EuclideanSpace ℝ (Fin 2))) [SFinite μ]
+    {α : ℝ} (hα : α < 1) (hμ : energy α μ ≠ ∞) :
+    ∀ᵐ θ, energy α (μ.map (planeLineProj θ)) < ∞ := by
+  refine Function.Periodic.ae_lt_top (fun θ => energy_map_planeLineProj_add_pi μ θ α) Real.pi_pos
+    (measurable_energy_map_planeLineProj μ α).aemeasurable (t := 0) ?_
+  rw [zero_add, ← setLIntegral_congr Ico_ae_eq_Ioc, setLIntegral_energy_map_planeLineProj]
+  exact ENNReal.mul_ne_top ((setLIntegral_abs_cos_rpow_lt_top_iff α).2 hα).ne hμ
 
 end TauCeti
