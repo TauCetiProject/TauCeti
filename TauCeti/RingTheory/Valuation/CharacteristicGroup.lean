@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Order.Group.Units
 public import Mathlib.Algebra.Order.Monoid.Submonoid
 public import Mathlib.RingTheory.Valuation.Basic
 public import TauCeti.RingTheory.Valuation.ValueGroupTransport
-public import TauCeti.Algebra.Order.Group.ConvexSubgroup
+public import TauCeti.Algebra.Order.Group.ConvexSubgroup.Basic
 
 /-!
 # The characteristic subgroup of a valuation, cofinal values, and fullness

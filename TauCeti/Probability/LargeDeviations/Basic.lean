@@ -42,6 +42,8 @@ bounds are stated with `ε i` as a multiplier in `EReal`, where `0 * ⊥ = 0`, s
   infimum over every nonempty closed set.
 * `TauCeti.Probability.IsGoodRateFunction.biInf_pos`: a good rate function has a positive infimum
   over a closed set containing none of its zeros.
+* `TauCeti.Probability.IsGoodRateFunction.const_mul`: a good rate function times a nonzero
+  constant is good.
 * `TauCeti.Probability.HasLDP.eventually_pos`: the inverse speed of a large deviation principle is
   eventually positive.
 * `TauCeti.Probability.HasLDP.congr`: a large deviation principle depends only on the measures
@@ -123,6 +125,27 @@ theorem IsGoodRateFunction.biInf_pos [TopologicalSpace X] {I : X → ℝ≥0∞}
     ENNReal.zero_ne_top (by simpa only [he, iInf_emptyset] using hd.symm)
   obtain ⟨x, hxF, hx⟩ := hI.exists_eq_biInf hF hne
   exact hzero x hxF (hx.trans hd)
+
+/-- A good rate function multiplied by a nonzero constant is good. For finite `c` its sublevel at
+`α` is the sublevel of the original function at `α / c`; for `c = ∞` every finite sublevel is the
+zero set of the original function. -/
+theorem IsGoodRateFunction.const_mul [TopologicalSpace X] {I : X → ℝ≥0∞}
+    (hI : IsGoodRateFunction I) {c : ℝ≥0∞} (hc0 : c ≠ 0) :
+    IsGoodRateFunction fun x => c * I x := by
+  rcases eq_or_ne c ∞ with rfl | hc
+  · -- `∞ * I` is the indicator, with value `∞`, of the open set where `I` is positive.
+    have hind : (fun x => ∞ * I x) = (I ⁻¹' Set.Ioi 0).indicator fun _ => ∞ := by
+      ext x
+      simp [ENNReal.top_mul', Set.indicator, pos_iff_ne_zero]
+    refine ⟨hind ▸ (hI.lowerSemicontinuous.isOpen_preimage 0).lowerSemicontinuous_indicator
+      zero_le, fun α hα => ?_⟩
+    convert hI.isCompact_sublevel 0 ENNReal.zero_ne_top using 3 with x
+    rw [ENNReal.top_mul']
+    split_ifs with h <;> simp [h, hα]
+  refine ⟨(ENNReal.continuous_const_mul hc).comp_lowerSemicontinuous hI.lowerSemicontinuous
+    fun _ _ h => mul_le_mul_right h c, fun α hα => ?_⟩
+  convert hI.isCompact_sublevel (α / c) (ENNReal.div_ne_top hα hc0) using 3 with x
+  rw [ENNReal.le_div_iff_mul_le (.inl hc0) (.inl hc), mul_comm]
 
 /-- The family `μ i`, `i` along the filter `l`, satisfies a large deviation principle with inverse
 speed `ε` and rate function `I`. The rate function is lower semicontinuous, and the bounds are
