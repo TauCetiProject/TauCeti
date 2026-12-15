@@ -142,6 +142,23 @@ theorem IsRightApproximation.of_factors {X Y M : C} {f : X ⟶ M} {g : Y ⟶ M}
   obtain ⟨h, hh⟩ := hf.factors hZ k
   exact ⟨h ≫ a, by rw [Category.assoc, ha, hh]⟩
 
+-- Dualizing the category preserves inclusion of object properties and the whole category.
+attribute [to_dual_dont_translate] ObjectProperty
+
+/-- For `P ≤ Q`, a right `P`-approximation of the source of a right `Q`-approximation
+gives a right `P`-approximation of the original object by composition. -/
+@[to_dual (reorder := X M)
+  /-- For `P ≤ Q`, a left `P`-approximation of the target of a left `Q`-approximation
+  gives a left `P`-approximation of the original object by composition. -/]
+theorem IsRightApproximation.comp {Q : ObjectProperty C} {X Y M : C} {f : X ⟶ Y} {g : Y ⟶ M}
+    (hf : P.IsRightApproximation f) (hg : Q.IsRightApproximation g)
+    (h : P ≤ Q) :
+    P.IsRightApproximation (f ≫ g) := by
+  refine IsRightApproximation.mk hf.prop fun Z hZ k ↦ ?_
+  obtain ⟨a, ha⟩ := hg.factors (h Z hZ) k
+  obtain ⟨b, hb⟩ := hf.factors hZ a
+  exact ⟨b, by rw [← Category.assoc, hb, ha]⟩
+
 /-- Minimal right approximations of the same object are isomorphic over that object. -/
 theorem IsRightApproximation.exists_iso_of_minimal {X Y M : C} {f : X ⟶ M} {g : Y ⟶ M}
     (hf : P.IsRightApproximation f) (hg : P.IsRightApproximation g)
