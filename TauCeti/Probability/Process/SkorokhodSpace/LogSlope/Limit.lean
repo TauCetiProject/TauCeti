@@ -13,12 +13,9 @@ import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 /-!
 # Limits of time changes with bounded log-slope
 
-The main declarations are `OrderIso.logSlope_le_coe_iff`,
-`OrderIso.logSlope_le_of_tendsto`, `OrderIso.exists_coe_eq_of_tendsto`,
-`OrderIso.coe_le_exp_mul_of_logSlope_le`, and
-`OrderIso.exists_eq_trans_of_tsum_logSlope_ne_top`. They characterize finite log-slope by secants,
-pass frequent log-slope bounds to pointwise limits, and bound a time change by an exponential
-dilation. The final theorem constructs time changes `μ k` satisfying
+The main declarations are `OrderIso.logSlope_le_of_tendsto`, `OrderIso.exists_coe_eq_of_tendsto`,
+and `OrderIso.exists_eq_trans_of_tsum_logSlope_ne_top`. They pass frequent log-slope bounds to
+pointwise limits. The final theorem constructs time changes `μ k` satisfying
 `μ k = (l k).trans (μ (k + 1))`, bounds the log-slope of `μ k` by the corresponding tail sum, and
 proves that these log-slopes tend to zero.
 
@@ -39,23 +36,6 @@ open Filter Set
 open scoped ENNReal NNReal Topology
 
 namespace OrderIso
-
-/-- A time change has log-slope at most `r` exactly when every chord has slope between
-`exp (-r)` and `exp r`. -/
-theorem logSlope_le_coe_iff {l : ℝ≥0 ≃o ℝ≥0} {r : ℝ≥0} :
-    l.logSlope ≤ r ↔ ∀ s t : ℝ≥0, s < t →
-      Real.exp (-r) * ((t : ℝ) - s) ≤ (l t : ℝ) - l s ∧
-        (l t : ℝ) - l s ≤ Real.exp r * ((t : ℝ) - s) := by
-  rw [logSlope_le_iff]
-  apply forall_congr'; intro s
-  apply forall_congr'; intro t
-  apply imp_congr_right; intro hst
-  rw [ENNReal.coe_nnreal_eq r, ENNReal.ofReal_le_ofReal_iff r.coe_nonneg]
-  have hpos : 0 < (t : ℝ) - s := sub_pos.2 (by exact_mod_cast hst)
-  have hratio : 0 < ((l t : ℝ) - l s) / ((t : ℝ) - s) :=
-    div_pos (sub_pos.2 (by exact_mod_cast l.strictMono hst)) hpos
-  rw [abs_le, Real.le_log_iff_exp_le hratio, Real.log_le_iff_le_exp hratio,
-    le_div_iff₀ hpos, div_le_iff₀ hpos]
 
 private theorem secant_bounds_of_logSlope_le_toReal {l : ℝ≥0 ≃o ℝ≥0} {c : ℝ≥0∞}
     (hc : c ≠ ∞) (hl : l.logSlope ≤ c) {s t : ℝ≥0} (hst : s < t) :
@@ -140,20 +120,6 @@ theorem exists_coe_eq_of_tendsto {ι : Type*} {F : Filter ι}
   refine ⟨m, StrictMono.coe_orderIsoOfSurjective f hfstrict hfsurj, ?_⟩
   exact logSlope_le_of_tendsto (l := l) (m := m) (c := c) (fun t ↦ by
     simpa only [m, StrictMono.coe_orderIsoOfSurjective] using hlim t) hlog
-
-/-- A time change with finite log-slope at most `c` satisfies `l t ≤ exp c.toReal * t`. -/
-theorem coe_le_exp_mul_of_logSlope_le {l : ℝ≥0 ≃o ℝ≥0} {c : ℝ≥0∞}
-    (hc : c ≠ ∞) (hl : l.logSlope ≤ c) (t : ℝ≥0) :
-    (l t : ℝ) ≤ Real.exp c.toReal * t := by
-  have hfin : l.logSlope ≠ ∞ := ne_top_of_le_ne_top hc hl
-  have habs := abs_sub_le_mul_exp_logSlope hfin t
-  have hreal : l.logSlope.toReal ≤ c.toReal := (ENNReal.toReal_le_toReal hfin hc).2 hl
-  calc
-    (l t : ℝ) ≤ t + t * (Real.exp l.logSlope.toReal - 1) :=
-      by linarith [(abs_le.1 habs).2]
-    _ = Real.exp l.logSlope.toReal * t := by ring
-    _ ≤ Real.exp c.toReal * t :=
-      mul_le_mul_of_nonneg_right (Real.exp_le_exp.2 hreal) t.coe_nonneg
 
 private noncomputable def compFrom (l : ℕ → ℝ≥0 ≃o ℝ≥0) (k : ℕ) : ℕ → ℝ≥0 ≃o ℝ≥0
   | 0 => OrderIso.refl _
