@@ -27,7 +27,8 @@ and both connection correction terms vanish there. This zero-field rule,
 parameter line), does not require a connection on the endomorphism
 bundle, nor any compatibility of `A` with the tangent connection. It applies within parameter
 sets, including at endpoints, and allows the Jacobi equation to be differentiated at a zero
-of the Jacobi field.
+of the Jacobi field. Its linear combination form, `alongCurve_smul_sub_smul_apply_of_eq_zero`,
+differentiates `a V - b A V` at a zero of `V` on the full parameter line.
 
 The proof uses Mathlib's hom-bundle coordinates and the native along-curve derivative.
 See J. M. Lee, *Introduction to Riemannian Manifolds*, second edition, Chapter 4,
@@ -107,6 +108,30 @@ theorem alongCurve_clm_apply_of_eq_zero
   simpa only [alongCurveWithin_univ] using
     alongCurveWithin_clm_apply_of_eq_zero cov γ V A (s := Set.univ) hA.mdifferentiableWithinAt
       hV.mdifferentiableWithinAt hzero
+
+/-- If `V` vanishes at a parameter, the covariant derivative of `a V - b A V` along the full
+parameter line there is `a D V - b A (D V)`, for a differentiable family of endomorphisms `A`:
+the derivative of `A` multiplies the value of `V`. -/
+theorem alongCurve_smul_sub_smul_apply_of_eq_zero
+    (A : ∀ r, TangentSpace I (γ r) →L[𝕜] TangentSpace I (γ r)) {a b t : 𝕜}
+    (hA : MDifferentiableAt 𝓘(𝕜, 𝕜) (I.prod 𝓘(𝕜, E →L[𝕜] E))
+      (fun r ↦ TotalSpace.mk' (E →L[𝕜] E)
+        (E := fun x ↦ TangentSpace I x →L[𝕜] TangentSpace I x) (γ r) (A r)) t)
+    (hV : MDifferentiableAt 𝓘(𝕜, 𝕜) I.tangent
+      (fun r ↦ TotalSpace.mk' E (γ r) (V r)) t) (hzero : V t = 0) :
+    alongCurve cov γ (fun r ↦ a • V r - b • A r (V r)) t =
+      a • alongCurve cov γ V t - b • A t (alongCurve cov γ V t) := by
+  have hbase := FiberBundle.mem_baseSet_trivializationAt E (TangentSpace I) (γ t)
+  -- Constant multiples of fields with differentiable coordinate readings have them too.
+  have hsmul (c : 𝕜) (W : ∀ r, TangentSpace I (γ r))
+      (hW : MDifferentiableAt 𝓘(𝕜, 𝕜) I.tangent (fun r ↦ TotalSpace.mk' E (γ r) (W r)) t) :
+      DifferentiableAt 𝕜 (sectionCoord 𝕜 (F := E) γ (fun r ↦ c • W r) (γ t)) t := by
+    convert (differentiableAt_sectionCoord γ W hW hbase).const_smul c using 1
+    ext r
+    simp only [sectionCoord_apply, map_smul, Pi.smul_apply]
+  rw [alongCurve_sub cov γ _ _ (hsmul a V hV) (hsmul b _ (hA.clm_bundle_apply hV)),
+    alongCurve_const_smul, alongCurve_const_smul,
+    alongCurve_clm_apply_of_eq_zero cov γ V A hA hV hzero]
 
 /-- **Covariant product rule within a parameter set.** An ambient endomorphism acts on an
 arbitrary field along the curve; its derivative uses the induced endomorphism connection.

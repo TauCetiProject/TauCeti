@@ -138,31 +138,6 @@ theorem floerOperator_perturbationPullback_eq_zero_iff (ω : SmoothTwoForm I M) 
   exact (J (ψ w) (u (ψ w))).smul_sub_smul_apply_eq_zero_iff
     (hψJ.sq_add_sq_ne_zero (ContinuousLinearMap.coe_injective.ne hψ₀))
 
-/-- At a zero of a field `F` along a curve, the covariant derivative of `a F - b A F`, for a
-differentiable family of endomorphisms `A` along the curve, is `a D F - b A (D F)`: the derivative
-of `A` multiplies the value of `F`. -/
-private theorem alongCurve_smul_sub_smul_apply_of_eq_zero
-    (cov : CovariantDerivative I E (TangentSpace I : M → Type _)) {γ : ℝ → M}
-    {F : ∀ r, TangentSpace I (γ r)} {A : ∀ r, TangentSpace I (γ r) →L[ℝ] TangentSpace I (γ r)}
-    {q a b : ℝ}
-    (hA : MDifferentiableAt 𝓘(ℝ, ℝ) (I.prod 𝓘(ℝ, E →L[ℝ] E)) (fun r ↦ TotalSpace.mk' (E →L[ℝ] E)
-      (E := fun x ↦ TangentSpace I x →L[ℝ] TangentSpace I x) (γ r) (A r)) q)
-    (hF : MDifferentiableAt 𝓘(ℝ, ℝ) I.tangent (fun r ↦ TotalSpace.mk' E (γ r) (F r)) q)
-    (h0 : F q = 0) :
-    alongCurve cov γ (fun r ↦ a • F r - b • A r (F r)) q =
-      a • alongCurve cov γ F q - b • A q (alongCurve cov γ F q) := by
-  have hbase := FiberBundle.mem_baseSet_trivializationAt E (TangentSpace I) (γ q)
-  -- Constant multiples of fields with differentiable coordinate readings have them too.
-  have hsmul (c : ℝ) (V : ∀ r, TangentSpace I (γ r))
-      (hV : MDifferentiableAt 𝓘(ℝ, ℝ) I.tangent (fun r ↦ TotalSpace.mk' E (γ r) (V r)) q) :
-      DifferentiableAt ℝ (sectionCoord ℝ (F := E) γ (fun r ↦ c • V r) (γ q)) q := by
-    convert (differentiableAt_sectionCoord γ V hV hbase).const_smul c using 1
-    ext r
-    simp only [sectionCoord_apply, map_smul, Pi.smul_apply]
-  rw [alongCurve_sub cov γ _ _ (hsmul a F hF) (hsmul b _ (hA.clm_bundle_apply hF)),
-    alongCurve_const_smul, alongCurve_const_smul,
-    alongCurve_clm_apply_of_eq_zero cov γ F A hA hF h0]
-
 /-- Near a parameter `q`, the Floer operator of the reparametrized family `u_r ∘ ψ` at `w` is
 `a F(u_r) - b J F(u_r)` at `ψ w`, under the hypotheses of
 `floerLinearization_perturbationPullback`. -/
@@ -259,8 +234,7 @@ theorem floerLinearization_perturbationPullback (ω : SmoothTwoForm I M)
   have hγ : MDifferentiableAt 𝓘(ℝ, ℝ) I γ q :=
     hu.mdifferentiableAt_slice_left (by simp)
   rw [hpull, alongCurve_congr cov γ _ hnear,
-    alongCurve_smul_sub_smul_apply_of_eq_zero cov (γ := γ) (F := F)
-      (A := fun r ↦ J₀ (ψ w) (γ r)) (hJ.comp q hγ)
+    alongCurve_smul_sub_smul_apply_of_eq_zero cov γ F (fun r ↦ J₀ (ψ w) (γ r)) (hJ.comp q hγ)
       (ω.mdifferentiableAt_floerOperator J₀ Ks Kt hu hJ hXs hXt) hF, horig]
   simp only [J₀, γ, LinearMap.coe_toContinuousLinearMap']
 
