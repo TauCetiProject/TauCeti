@@ -7,7 +7,10 @@ module
 
 public import Mathlib.Analysis.Convex.Hull
 import Mathlib.Analysis.Convex.Between
+import Mathlib.Analysis.Convex.Combination
 public import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
+import Mathlib.Tactic.FinCases
+import Mathlib.Tactic.Module
 import TauCeti.LinearAlgebra.Dimension.Submodule
 
 /-!
@@ -17,6 +20,8 @@ A translate of a codimension-two subspace meeting a filled triangle meets an edg
 unless the direction of the triangle complements the subspace. The quotient by the
 subspace reduces the noncomplementary case to the convex hull of three collinear
 points. The result also applies to degenerate triangles.
+
+The file also gives the points of the convex hull of three points in the coordinates of its edges.
 
 This is the triangle-edge principle from `Mei/Geometry/Affine/Triangle/Transverse.lean`
 in [Mei](https://github.com/yuma-mizuno-lean/Mei) at commit
@@ -61,6 +66,19 @@ theorem Collinear.convexHull_triple_eq_union_segments {a b c : V}
     exact (convexHull_min hs (convex_segment _ _)).trans (by
       rw [segment_symm K c b]
       exact subset_union_right.trans subset_union_left)
+
+/-- For `0 ≤ x`, `0 ≤ y` and `x + y ≤ 1`, the point `a + x • (b - a) + y • (c - a)` lies in the
+convex hull of `{a, b, c}`. -/
+theorem add_smul_sub_add_smul_sub_mem_convexHull {a b c : V} {x y : K} (hx : 0 ≤ x)
+    (hy : 0 ≤ y) (hxy : x + y ≤ 1) :
+    a + x • (b - a) + y • (c - a) ∈ convexHull K ({a, b, c} : Set V) := by
+  have e : a + x • (b - a) + y • (c - a) = x • b + y • c + (1 - x - y) • a := by module
+  rw [e]
+  simpa [Fin.sum_univ_three] using (convex_convexHull K ({a, b, c} : Set V)).sum_mem
+    (t := Finset.univ) (w := ![x, y, 1 - x - y]) (z := ![b, c, a])
+    (fun i _ ↦ by fin_cases i <;> simp [hx, hy, sub_sub, hxy])
+    (by simp [Fin.sum_univ_three, sub_sub])
+    (fun i _ ↦ subset_convexHull K _ (by fin_cases i <;> simp))
 
 /-- If a filled triangle meets a translate of a codimension-two subspace and its direction
 does not complement the subspace, one of its edges meets the same translate. -/

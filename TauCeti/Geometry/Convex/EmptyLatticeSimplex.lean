@@ -8,12 +8,10 @@ module
 public import Mathlib.Analysis.Convex.Hull
 public import TauCeti.Geometry.Convex.LatticeIndex
 import Mathlib.Algebra.Order.Archimedean.Real.Basic
-import Mathlib.Analysis.Convex.Combination
 import Mathlib.LinearAlgebra.AffineSpace.AffineSubspace.Basic
-import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Module
-import Mathlib.Tactic.Ring
+import TauCeti.Analysis.Convex.Triangle
 
 /-!
 # Empty lattice segments and triangles are unimodular
@@ -25,11 +23,12 @@ independent.
 
 ## Main statements
 
-* `add_smul_sub_add_smul_sub_mem_convexHull`: for `x, y ≥ 0` with `x + y ≤ 1`, the point
-  `a + x • (b - a) + y • (c - a)` lies in the convex hull of `{a, b, c}`.
-* `Submodule.smul_sub_add_smul_sub_mem_edgeLattice`: for points `a, b, c` of `s` with `a ∈ L`,
-  a lattice vector `x • (b - a) + y • (c - a)` with `x, y ≥ 0` and `x + y ≤ 1` lies in the edge
-  lattice of `s` when each point of `L` in the convex hull of `s` is a point of `s`.
+* `Submodule.smul_sub_add_smul_sub_mem_edgeLattice_of_add_le_one`: for points `a, b, c` of `s`
+  with `a ∈ L`, a lattice vector `x • (b - a) + y • (c - a)` with `x, y ≥ 0` and `x + y ≤ 1` lies
+  in the edge lattice of `s` when each point of `L` in the convex hull of `s` is a point of `s`.
+* `Submodule.smul_sub_add_smul_sub_mem_edgeLattice`: for points `a, b, c` of `s`, each lattice
+  vector `α • (b - a) + β • (c - a)` lies in the edge lattice of `s` when the convex hull of `s`
+  meets `L` exactly in `s`.
 * `Submodule.edgeLattice_eq_directionLattice_of_card_le_three`: a set of at most three points
   whose convex hull meets `L` exactly in these points has equal edge and direction lattices.
 * `Submodule.latticeIndex_eq_one_of_card_le_three`: a set of at most three points whose convex
@@ -53,30 +52,6 @@ cases `z` lies in the edge lattice of `s`.
 
 public section
 
-section OrderedField
-
-variable {𝕜 E : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [AddCommGroup E]
-  [Module 𝕜 E]
-
-/-- For `x, y ≥ 0` with `x + y ≤ 1`, the point `a + x • (b - a) + y • (c - a)` lies in the convex
-hull of `{a, b, c}`. -/
-theorem add_smul_sub_add_smul_sub_mem_convexHull {a b c : E} {x y : 𝕜} (hx : 0 ≤ x)
-    (hy : 0 ≤ y) (hxy : x + y ≤ 1) :
-    a + x • (b - a) + y • (c - a) ∈ convexHull 𝕜 ({a, b, c} : Set E) := by
-  have h := (convex_convexHull 𝕜 ({a, b, c} : Set E)).sum_mem (t := Finset.univ)
-    (w := ![1 - x - y, x, y]) (z := ![a, b, c])
-    (fun i _ ↦ by fin_cases i <;> simp [hx, hy, sub_sub, hxy])
-    (by simp only [Fin.sum_univ_three, Matrix.cons_val_zero, Matrix.cons_val_one,
-      Matrix.cons_val_two, Matrix.tail_cons, Matrix.head_cons]; ring)
-    (fun i _ ↦ subset_convexHull 𝕜 _ (by fin_cases i <;> simp))
-  simp only [Fin.sum_univ_three, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
-    Matrix.tail_cons, Matrix.head_cons] at h
-  have e : a + x • (b - a) + y • (c - a) = (1 - x - y) • a + x • b + y • c := by module
-  rw [e]
-  exact h
-
-end OrderedField
-
 namespace Submodule
 
 variable {E : Type*} [AddCommGroup E] [Module ℝ E] (L : Submodule ℤ E)
@@ -84,8 +59,9 @@ variable {E : Type*} [AddCommGroup E] [Module ℝ E] (L : Submodule ℤ E)
 /-- Let `a`, `b`, `c` be points of a finite set `s` with `a ∈ L`, such that each point of `L` in
 the convex hull of `s` is a point of `s`. A vector `x • (b - a) + y • (c - a)` of `L` with
 `0 ≤ x`, `0 ≤ y` and `x + y ≤ 1` lies in the edge lattice of `s`. -/
-theorem smul_sub_add_smul_sub_mem_edgeLattice {s : Finset E} {a b c : E} (ha : a ∈ s)
-    (hb : b ∈ s) (hc : c ∈ s) (haL : a ∈ L) (hempty : convexHull ℝ (s : Set E) ∩ L ⊆ s)
+theorem smul_sub_add_smul_sub_mem_edgeLattice_of_add_le_one {s : Finset E} {a b c : E}
+    (ha : a ∈ s) (hb : b ∈ s) (hc : c ∈ s) (haL : a ∈ L)
+    (hempty : convexHull ℝ (s : Set E) ∩ L ⊆ s)
     {x y : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y) (hxy : x + y ≤ 1)
     (hL : x • (b - a) + y • (c - a) ∈ L) :
     x • (b - a) + y • (c - a) ∈ L.edgeLattice s := by
@@ -99,6 +75,42 @@ theorem smul_sub_add_smul_sub_mem_edgeLattice {s : Finset E} {a b c : E} (ha : a
     hempty ⟨convexHull_mono hsub (add_smul_sub_add_smul_sub_mem_convexHull hx hy hxy), hpL⟩
   have h := L.sub_mem_edgeLattice s hp ha (L.sub_mem hpL haL)
   rwa [add_assoc, add_sub_cancel_left] at h
+
+/-- Let `a`, `b`, `c` be points of a finite set `s` whose convex hull meets `L` exactly in `s`.
+Each vector `α • (b - a) + β • (c - a)` of `L` lies in the edge lattice of `s`. -/
+theorem smul_sub_add_smul_sub_mem_edgeLattice {s : Finset E} {a b c : E} (ha : a ∈ s)
+    (hb : b ∈ s) (hc : c ∈ s) (hempty : convexHull ℝ (s : Set E) ∩ L = s) {α β : ℝ}
+    (hz : α • (b - a) + β • (c - a) ∈ L) :
+    α • (b - a) + β • (c - a) ∈ L.edgeLattice s := by
+  have hsL : ∀ p ∈ s, p ∈ L := fun p hp ↦ (hempty.ge hp).2
+  have hbL := L.sub_mem (hsL b hb) (hsL a ha)
+  have hcL := L.sub_mem (hsL c hc) (hsL a ha)
+  -- Split off the integer parts of the coefficients.
+  have hsplit : α • (b - a) + β • (c - a) = (⌊α⌋ • (b - a) + ⌊β⌋ • (c - a)) +
+      (Int.fract α • (b - a) + Int.fract β • (c - a)) := by
+    rw [← Int.cast_smul_eq_zsmul ℝ, ← Int.cast_smul_eq_zsmul ℝ, ← Int.self_sub_floor,
+      ← Int.self_sub_floor]
+    module
+  have hfractL : Int.fract α • (b - a) + Int.fract β • (c - a) ∈ L := by
+    have h := L.sub_mem hz (L.add_mem (zsmul_mem hbL ⌊α⌋) (zsmul_mem hcL ⌊β⌋))
+    rwa [hsplit, add_sub_cancel_left] at h
+  rw [hsplit]
+  refine add_mem (add_mem (zsmul_mem (L.sub_mem_edgeLattice s hb ha hbL) _)
+    (zsmul_mem (L.sub_mem_edgeLattice s hc ha hcL) _)) ?_
+  by_cases hle : Int.fract α + Int.fract β ≤ 1
+  · exact L.smul_sub_add_smul_sub_mem_edgeLattice_of_add_le_one ha hb hc (hsL a ha) hempty.le
+      (Int.fract_nonneg α) (Int.fract_nonneg β) hle hfractL
+  -- Otherwise use the coefficients `1 - Int.fract α` and `1 - Int.fract β`.
+  have hrefl : Int.fract α • (b - a) + Int.fract β • (c - a) =
+      ((b - a) + (c - a)) - ((1 - Int.fract α) • (b - a) + (1 - Int.fract β) • (c - a)) := by
+    module
+  have hreflL : (1 - Int.fract α) • (b - a) + (1 - Int.fract β) • (c - a) ∈ L := by
+    have h := L.sub_mem (L.add_mem hbL hcL) hfractL
+    rwa [hrefl, sub_sub_cancel] at h
+  rw [hrefl]
+  exact sub_mem (add_mem (L.sub_mem_edgeLattice s hb ha hbL) (L.sub_mem_edgeLattice s hc ha hcL))
+    (L.smul_sub_add_smul_sub_mem_edgeLattice_of_add_le_one ha hb hc (hsL a ha) hempty.le
+      (by linarith [Int.fract_lt_one α]) (by linarith [Int.fract_lt_one β]) (by linarith) hreflL)
 
 /-- A finite set `s` of at most three points whose convex hull meets `L` exactly in `s` has equal
 edge lattice and direction lattice. -/
@@ -117,43 +129,14 @@ theorem edgeLattice_eq_directionLattice_of_card_le_three {s : Finset E} (hcard :
       exact ⟨a, b, b, by simp⟩
     · obtain ⟨a, b, c, -, -, -, rfl⟩ := Finset.card_eq_three.1 h
       exact ⟨a, b, c, by simp⟩
-  have hsL : ∀ p ∈ s, p ∈ L := fun p hp ↦ (hempty.ge hp).2
   obtain ⟨ha, hb, hc⟩ : a ∈ s ∧ b ∈ s ∧ c ∈ s := by simp [← Finset.mem_coe, hs]
-  have hedge : ∀ p ∈ s, p - a ∈ L.edgeLattice s := fun p hp ↦
-    L.sub_mem_edgeLattice s hp ha (L.sub_mem (hsL p hp) (hsL a ha))
   intro z hz
   obtain ⟨hzL, hzV⟩ := (L.mem_directionLattice s).1 hz
   rw [hs, vectorSpan_eq_span_vsub_set_right ℝ (Set.mem_insert a _)] at hzV
   simp only [Set.image_insert_eq, Set.image_singleton, vsub_eq_sub, sub_self,
     span_insert_zero] at hzV
   obtain ⟨α, β, rfl⟩ := mem_span_pair.1 hzV
-  have hbL := L.sub_mem (hsL b hb) (hsL a ha)
-  have hcL := L.sub_mem (hsL c hc) (hsL a ha)
-  -- Split off the integer parts of the coefficients.
-  have hsplit : α • (b - a) + β • (c - a) = (⌊α⌋ • (b - a) + ⌊β⌋ • (c - a)) +
-      (Int.fract α • (b - a) + Int.fract β • (c - a)) := by
-    rw [← Int.cast_smul_eq_zsmul ℝ, ← Int.cast_smul_eq_zsmul ℝ, ← Int.self_sub_floor,
-      ← Int.self_sub_floor]
-    module
-  have hfractL : Int.fract α • (b - a) + Int.fract β • (c - a) ∈ L := by
-    have h := L.sub_mem hzL (L.add_mem (zsmul_mem hbL ⌊α⌋) (zsmul_mem hcL ⌊β⌋))
-    rwa [hsplit, add_sub_cancel_left] at h
-  rw [hsplit]
-  refine add_mem (add_mem (zsmul_mem (hedge b hb) _) (zsmul_mem (hedge c hc) _)) ?_
-  by_cases hle : Int.fract α + Int.fract β ≤ 1
-  · exact L.smul_sub_add_smul_sub_mem_edgeLattice ha hb hc (hsL a ha) hempty.le
-      (Int.fract_nonneg α) (Int.fract_nonneg β) hle hfractL
-  -- Otherwise use the coefficients `1 - Int.fract α` and `1 - Int.fract β`.
-  have hrefl : Int.fract α • (b - a) + Int.fract β • (c - a) =
-      ((b - a) + (c - a)) - ((1 - Int.fract α) • (b - a) + (1 - Int.fract β) • (c - a)) := by
-    module
-  have hreflL : (1 - Int.fract α) • (b - a) + (1 - Int.fract β) • (c - a) ∈ L := by
-    have h := L.sub_mem (L.add_mem hbL hcL) hfractL
-    rwa [hrefl, sub_sub_cancel] at h
-  rw [hrefl]
-  exact sub_mem (add_mem (hedge b hb) (hedge c hc))
-    (L.smul_sub_add_smul_sub_mem_edgeLattice ha hb hc (hsL a ha) hempty.le
-      (by linarith [Int.fract_lt_one α]) (by linarith [Int.fract_lt_one β]) (by linarith) hreflL)
+  exact L.smul_sub_add_smul_sub_mem_edgeLattice ha hb hc hempty hzL
 
 /-- A set `s` of at most three points whose convex hull meets `L` exactly in `s` has index `1`.
 The dimension of `E` is arbitrary, and `s` need not be affinely independent. -/
