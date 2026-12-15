@@ -8,6 +8,7 @@ module
 public import TauCeti.GroupTheory.SpecificGroups.Sporadic.Conway.Frame
 public import TauCeti.GroupTheory.SpecificGroups.Sporadic.Conway.Sextet
 public import Mathlib.RepresentationTheory.Irreducible
+import TauCeti.Algebra.Module.ZMod.Exponent
 import TauCeti.Data.ZMod.Two
 import TauCeti.RepresentationTheory.PGroupInvariants
 import TauCeti.RepresentationTheory.Subrepresentation
@@ -209,11 +210,8 @@ theorem leechFrameClass_mem_of_forall_signChangeHom_mem
     Co1.mk_smul_modTwo _ c
   let σ : Subrepresentation ρ := ⟨W, fun d c hc ↦ by rw [hρ]; exact hW d c hc⟩
   have : Nontrivial σ.toSubmodule := (Submodule.nontrivial_iff_ne_bot).mpr hbot
-  have hsq (d : Multiplicative BinaryGolay.code.toAddSubgroup) : d ^ 2 = 1 :=
-    Multiplicative.toAdd.injective (Subtype.ext (funext fun i ↦ by
-      simp [pow_two, CharTwo.add_self_eq_zero]))
   obtain ⟨v, hv0, hv⟩ := σ.toRepresentation.exists_ne_zero_apply_eq_self_of_forall_pow_eq_one 2
-    fun d ↦ ⟨1, by rw [pow_one, ← map_pow, hsq, map_one]⟩
+    fun d ↦ ⟨1, by rw [pow_one, ← map_pow, d.pow_eq_one_of_module_zmod, map_one]⟩
   have hfix (d : Multiplicative BinaryGolay.code.toAddSubgroup) :
       Isometry.reductionHom leechLattice 2 (signChangeHom d) v = v := by
     rw [← hρ, ← Subrepresentation.toRepresentation_apply_coe, hv d]
