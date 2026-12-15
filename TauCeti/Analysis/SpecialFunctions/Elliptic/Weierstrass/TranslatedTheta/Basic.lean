@@ -254,6 +254,15 @@ theorem two_nsmul_sigmaSignData_add_ofAddChar_riemannChar (h2t : 2 * t ∈ L.lat
     simp only [AppellHumbertData.semichar_nsmul, Pi.pow_apply,
       L.semichar_translatedTheta_sq_eq_one h2t l, ZLattice.semichar_sigmaSignData_sq]
 
+/-- At a half-period `2 * t ∈ L.lattice`, `L.reducedSigma ^ 2` lies in the degree-two theta space
+for `L.translatedTheta t`. -/
+theorem reducedSigma_sq_mem_thetaSpace (h2t : 2 * t ∈ L.lattice) :
+    L.reducedSigma ^ 2 ∈ (2 • (ZLattice.sigmaSignData L.lattice +
+      AppellHumbertData.ofAddChar
+        ((ZLattice.sigmaSignData L.lattice).riemannChar t))).thetaSpace := by
+  rw [L.two_nsmul_sigmaSignData_add_ofAddChar_riemannChar h2t]
+  exact AppellHumbertData.pow_mem_thetaSpace_nsmul L.reducedSigma_mem_thetaSpace_sigmaSignData 2
+
 /-- Every dilation quotient of translated theta is meromorphic. -/
 theorem meromorphic_translatedTheta_comp_mul_div_pow (t a : ℂ) (q : ℕ) :
     Meromorphic (fun w ↦ L.translatedTheta t (a * w) / L.translatedTheta t w ^ q) := by

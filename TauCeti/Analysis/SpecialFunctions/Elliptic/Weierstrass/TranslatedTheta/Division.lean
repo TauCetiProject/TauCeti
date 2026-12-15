@@ -105,11 +105,8 @@ theorem exists_mul_translatedTheta_eq_of_mem_thetaSpace (L : PeriodPair) {t : �
 theorem thetaSpace_eq_span_translatedTheta (L : PeriodPair) {t : ℂ} (ht : t ∉ L.lattice) :
     (ZLattice.sigmaSignData L.lattice + AppellHumbertData.ofAddChar
       ((ZLattice.sigmaSignData L.lattice).riemannChar t)).thetaSpace = ℂ ∙ L.translatedTheta t := by
-  have hD : (ZLattice.sigmaSignData L.lattice).IsPositive := by
-    rw [ZLattice.sigmaSignData_def]
-    exact ZLattice.isPositive_appellHumbertData _
   refine eq_span_singleton_of_mem_of_finrank_eq_one
-    ((hD.finrank_thetaSpace_add_ofAddChar _).trans
+    (((ZLattice.isPositive_sigmaSignData L.lattice).finrank_thetaSpace_add_ofAddChar _).trans
       (ZLattice.finrank_thetaSpace_sigmaSignData L.lattice))
     (L.translatedTheta_mem_thetaSpace t) fun hθ ↦ ?_
   -- `θ (0) = 1`, while `θ = 0` would force `0 + t ∈ Λ`
