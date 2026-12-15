@@ -7,6 +7,7 @@ module
 
 public import Mathlib.NumberTheory.Padics.RingHoms
 public import TauCeti.RepresentationTheory.ContractionTransfer
+import TauCeti.NumberTheory.Padics.RingHoms
 
 /-!
 # Checks: the transfer of an operator along a contraction
@@ -42,22 +43,12 @@ variable (p : ℕ) [Fact p.Prime]
 
 /-- Multiplication by `p` on `ℤ_p`, written multiplicatively. -/
 noncomputable def mulP : Multiplicative ℤ_[p] →* Multiplicative ℤ_[p] :=
-  AddMonoidHom.toMultiplicative (AddMonoidHom.mulLeft (p : ℤ_[p]))
-
-/-- The additive subgroup `p ℤ_p` has index `p` in `ℤ_p`: it is the kernel of the surjective
-reduction `ℤ_p → 𝔽_p`. -/
-theorem index_range_mulLeft : (AddMonoidHom.mulLeft (p : ℤ_[p])).range.index = p := by
-  have h :
-      (AddMonoidHom.mulLeft (p : ℤ_[p])).range = (PadicInt.toZMod (p := p)).toAddMonoidHom.ker := by
-    ext x
-    simp [← RingHom.mem_ker, PadicInt.ker_toZMod, PadicInt.maximalIdeal_eq_span_p,
-      Ideal.mem_span_singleton', mul_comm]
-  rw [h, AddSubgroup.index_ker, AddMonoidHom.range_eq_top.2 (ZMod.ringHom_surjective _)]
-  simp
+  AddMonoidHom.toMultiplicative (nsmulAddMonoidHom p)
 
 /-- The image `p ℤ_p` of multiplication by `p` has index `p` in `ℤ_p`. -/
 theorem index_range_mulP : (mulP p).range.index = p := by
-  simp [mulP, index_range_mulLeft]
+  simp [mulP, PadicInt.index_range_nsmul (Fact.out : p.Prime).ne_zero,
+    Nat.multiplicity_self (Fact.out : p.Prime).one_lt]
 
 /-- On the trivial representation `𝔽_p` of `ℤ_p`, the transfer of the identity along
 multiplication by `p` is zero. -/
