@@ -231,11 +231,10 @@ theorem exists_specialLinearGroup_smul_eq_of_ne_zero (hn : 2 ≤ Fintype.card n)
   have hθv : θ v = w := by
     simp [θ, hφv, hψw]
   -- Read the corrected equivalence as a determinant-one matrix.
-  refine ⟨⟨LinearMap.toMatrix' (θ : (n → K) →ₗ[K] n → K), ?_⟩, ?_⟩
-  · rw [LinearMap.det_toMatrix', ← LinearEquiv.coe_det, hθdet]
-    rfl
-  · change LinearMap.toMatrix' (θ : (n → K) →ₗ[K] n → K) *ᵥ v = w
-    rw [← Matrix.mulVecLin_apply, LinearMap.mulVecLin_toMatrix']
+  refine ⟨SpecialLinearGroup.mk (LinearMap.toMatrix' (θ : (n → K) →ₗ[K] n → K)) ?_, ?_⟩
+  · rw [LinearMap.det_toMatrix', ← LinearEquiv.coe_det, hθdet, Units.val_one]
+  · rw [SpecialLinearGroup.smul_def, SpecialLinearGroup.coe_mk, Matrix.smul_eq_mulVec,
+      ← Matrix.mulVecLin_apply, LinearMap.mulVecLin_toMatrix']
     exact hθv
 
 end Field

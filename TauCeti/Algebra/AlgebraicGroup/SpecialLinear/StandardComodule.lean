@@ -301,8 +301,10 @@ instance instIsSimpleOrderSubcomodule :
         (g : Matrix (Fin m) (Fin m) k) *ᵥ w) ?_ ?_
     · intro h
       simpa using congrFun h (0 : Fin m)
-    · exact fun hv hw ↦ TauCeti.exists_specialLinearGroup_smul_eq_of_ne_zero
+    · intro v w hv hw
+      obtain ⟨g, hg⟩ := TauCeti.exists_specialLinearGroup_smul_eq_of_ne_zero
         (by rwa [Fintype.card_fin]) hw hv
+      exact ⟨g, by rwa [Matrix.SpecialLinearGroup.smul_def, Matrix.smul_eq_mulVec] at hg⟩
     · exact fun N g _ hw ↦ mulVec_mem k m N g hw
 
 end Simple
