@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Calculus.Jet.Symmetric
+public import TauCeti.Geometry.Manifold.FiberBundle.Jet
 public import TauCeti.Geometry.Manifold.VectorBundle.FirstJet.Basic
 
 /-!
@@ -332,10 +333,11 @@ variable (I F r) in
 /-- The `r`-jet `jʳs(x)` of a section `s` of `V` at `x`: the iterated derivatives up to order `r`
 at `x` of the local representative of `s` in the chart and trivialization at `x`
 (`TauCeti.JetBundle.toJets_jet`). They are symmetrized, which does nothing when `s` is `C^r` at
-`x`, so that `jʳs(x)` is a symmetric jet whatever the regularity of `s`. -/
+`x`, so that `jʳs(x)` is a symmetric jet whatever the regularity of `s`. This is the jet
+`TauCeti.FiberJetBundle.jet` of `s` as a section of a fibre bundle, since both fibres are the
+symmetric jets `TauCeti.SymmetricJet 𝕜 E F r`. -/
 def jet (s : ∀ x, V x) (x : M) : JetBundle I F V r x :=
-  symmetrizeJets 𝕜 E F r fun k : Fin (r + 1) ↦
-    iteratedFDeriv 𝕜 k.val (FirstJetBundle.localRep I F s x) (extChartAt I x x)
+  FiberJetBundle.jet I F r s x
 
 /-- The components of the `r`-jet of a section are the symmetrized iterated derivatives of its
 local representative in the chart and trivialization at the base point. -/
@@ -349,10 +351,8 @@ its local representative in the chart and trivialization at `x`. -/
 theorem toJets_jet {s : ∀ x, V x} {x : M}
     (hs : ContMDiffAt I (I.prod 𝓘(𝕜, F)) r (fun x ↦ TotalSpace.mk' F x (s x)) x) :
     toJets 𝕜 E F r (jet I F r s x) = fun k : Fin (r + 1) ↦
-      iteratedFDeriv 𝕜 k.val (FirstJetBundle.localRep I F s x) (extChartAt I x x) := by
-  rw [jet]
-  exact toJets_symmetrizeJets_iteratedFDeriv
-    (contDiffAt_localRep I F hs (FirstJetBundle.mem_baseSet_self F V x)) (by simp)
+      iteratedFDeriv 𝕜 k.val (FirstJetBundle.localRep I F s x) (extChartAt I x x) :=
+  FiberJetBundle.toJets_jet hs
 
 /-- **The `r`-jet vanishes exactly when the derivatives do.** The `r`-jet of a section that is
 `C^r` at `x` is zero if and only if its local representative in the chart and trivialization at
@@ -373,22 +373,13 @@ representative of the section near that point. -/
 theorem jet_eq_symmetrizeJets_of_eventuallyEq {s : ∀ x, V x} {x : M} {g : E → F}
     (hg : FirstJetBundle.localRep I F s x =ᶠ[𝓝 (extChartAt I x x)] g) :
     jet I F r s x = symmetrizeJets 𝕜 E F r fun k : Fin (r + 1) ↦
-      iteratedFDeriv 𝕜 k.val g (extChartAt I x x) := by
-  rw [jet]
-  congr 1
-  funext k
-  exact (hg.iteratedFDeriv 𝕜 k.val).eq_of_nhds
+      iteratedFDeriv 𝕜 k.val g (extChartAt I x x) :=
+  FiberJetBundle.jet_eq_symmetrizeJets_of_eventuallyEq hg
 
 /-- **The `r`-jet is local**: two sections that agree near `x` have the same `r`-jet at `x`. -/
 theorem jet_congr_of_eventuallyEq {s t : ∀ x, V x} {x : M} (hst : ∀ᶠ y in 𝓝 x, s y = t y) :
-    jet I F r s x = jet I F r t x := by
-  have h := (continuousAt_extChartAt_symm (I := I) x).tendsto
-  rw [extChartAt_to_inv] at h
-  have hloc : FirstJetBundle.localRep I F s x =ᶠ[𝓝 (extChartAt I x x)]
-      FirstJetBundle.localRep I F t x := by
-    filter_upwards [h.eventually hst] with z hz
-    simp only [FirstJetBundle.localRep_apply, hz]
-  rw [jet_eq_symmetrizeJets_of_eventuallyEq hloc, jet]
+    jet I F r s x = jet I F r t x :=
+  FiberJetBundle.jet_congr_of_eventuallyEq hst
 
 variable (I F V r) in
 /-- The `r`-jet of the zero section is zero. -/
@@ -711,8 +702,8 @@ the tuple of its iterated derivatives at `x`. -/
 theorem toJets_jet_trivial {s : E → F} {x : E} (hs : ContDiffAt 𝕜 r s x) :
     toJets 𝕜 E F r (jet 𝓘(𝕜, E) F r (s : ∀ y, Bundle.Trivial E F y) x) =
       fun k : Fin (r + 1) ↦ iteratedFDeriv 𝕜 k.val s x := by
-  rw [jet, FirstJetBundle.localRep_trivial, extChartAt_model_space_eq_id, PartialEquiv.refl_coe,
-    id]
+  rw [jet, FiberJetBundle.jet, FirstJetBundle.localRep_trivial, extChartAt_model_space_eq_id,
+    PartialEquiv.refl_coe, id]
   exact toJets_symmetrizeJets_iteratedFDeriv hs (by simp)
 
 end Trivial

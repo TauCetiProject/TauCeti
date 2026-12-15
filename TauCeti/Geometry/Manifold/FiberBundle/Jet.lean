@@ -373,7 +373,7 @@ variable (I F r) in
 at `x` of the local representative of `s` in the chart and trivialization at `x`
 (`TauCeti.FiberJetBundle.toJets_jet`). They are symmetrized, which does nothing when `s` is `C^r`
 at `x`, so that `jʳs(x)` is a symmetric jet whatever the regularity of `s`. -/
-def jet (s : ∀ x, V x) (x : M) : FiberJetBundle I F V r x :=
+@[expose] def jet (s : ∀ x, V x) (x : M) : FiberJetBundle I F V r x :=
   symmetrizeJets 𝕜 E F r fun k : Fin (r + 1) ↦
     iteratedFDeriv 𝕜 k.val (FirstJetBundle.localRep I F s x) (extChartAt I x x)
 

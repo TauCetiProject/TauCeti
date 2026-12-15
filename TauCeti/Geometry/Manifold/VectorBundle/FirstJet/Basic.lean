@@ -712,11 +712,12 @@ theorem localRep_eventuallyEq_fiberCoordChange_nhds (s : ∀ x, V x) {i j y : M}
     (hi : y ∈ baseSet (H := H) F V i) (hj : y ∈ baseSet (H := H) F V j) :
     localRep I F s j =ᶠ[𝓝 (extChartAt I j y)] fun z ↦ fiberCoordChange I F V i j z
       (localRep I F s i ((extChartAt I i ∘ (extChartAt I j).symm) z)) := by
-  filter_upwards [eventually_extChartAt_symm_mem_baseSet_nhds I hi hj.2,
-    eventually_extChartAt_symm_mem_baseSet_nhds I hj hj.2] with z hzi hzj
-  rw [Function.comp_apply, localRep_extChartAt I F s hzi.2, fiberCoordChange_apply,
-    ContinuousLinearEquiv.coe_coe,
-    Trivialization.coordChangeL_apply_snd 𝕜 _ _ (p := ⟨_, s _⟩) hzi.1 hzj.1, localRep_apply]
+  -- On the overlap of the base sets, the linear coordinate change is the coordinate change.
+  filter_upwards [localRep_eventuallyEq_coordChange_nhds I F s hi hj,
+    eventually_extChartAt_symm_mem_baseSet_nhds I hi hj.2,
+    eventually_extChartAt_symm_mem_baseSet_nhds I hj hj.2] with z hz hzi hzj
+  rw [hz, fiberCoordChange_apply, ContinuousLinearEquiv.coe_coe]
+  exact (Trivialization.coordChangeL_apply' _ _ ⟨hzi.1, hzj.1⟩ _).symm
 
 /-- **Transformation law for local representatives.** Near the image of a point `y` of the
 first-jet chart domains at `i` and `j`, the local representative at `j` is the coordinate change
