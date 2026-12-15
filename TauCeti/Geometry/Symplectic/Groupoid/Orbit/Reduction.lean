@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Symplectic.Groupoid.Orbit.FiberProduct
 public import TauCeti.Geometry.Symplectic.Groupoid.Reduction
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.OrbitFiberProduct.Quotient
 
@@ -48,6 +49,14 @@ So reduction by the isotropy of the cotangent groupoid at the point `c` of the o
 reduction of `μ⁻¹(O)` by all of `G`, `μ⁻¹(O) / G ≅ μ⁻¹(c) / G_c`, with diffeomorphisms that match
 the reduced forms.
 
+As a map, `Ψ` is induced by the restriction `G ⋉ O ⥤ T*G` of the cotangent groupoid to the orbit
+(`TauCeti.CotangentGroupoid.orbitFunctor`): it is inverse to the bijection
+`W_O / G ≃ Z_c / Γ_c` that identifies `W_O / G` with the isotropy quotient at `G_c` of the action
+of `G ⋉ O` on `W_O` along `(x, o) ↦ o`, and that isotropy quotient with the isotropy quotient of
+the action of `T*G` on `M` at `c`
+(`coe_isotropyQuotientDiffeomorphOrbitFiberProductQuotient`, with the bijection
+`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.orbitFiberProductQuotientEquivIsotropyQuotient`).
+
 ## Main definitions
 
 * `isotropyQuotientDiffeomorphOrbitFiberProductQuotient`: the diffeomorphism
@@ -60,6 +69,8 @@ the reduced forms.
   `Ψ [x] = [(x, G_c)]` and `Ψ⁻¹ [(x, g G_c)] = [g⁻¹ • x]`.
 * `mpullback_isotropyQuotientDiffeomorphOrbitFiberProductQuotient_eq_reducedForm_iff`: `Ψ`
   matches the orbit-reduced forms with the groupoid reduced form.
+* `coe_isotropyQuotientDiffeomorphOrbitFiberProductQuotient`: `Ψ` is the map of orbit spaces
+  induced by the action of `G ⋉ O = (T*G)|_O` on `W_O`.
 
 ## References
 
@@ -186,6 +197,29 @@ theorem isotropyQuotientDiffeomorphOrbitFiberProductQuotient_symm_mk (x : M) (g 
   rw [isotropyQuotientDiffeomorphOrbitFiberProductQuotient, Diffeomorph.symm_trans',
     Diffeomorph.coe_trans, Function.comp_apply, Diffeomorph.symm_symm,
     orbitFiberProductQuotientDiffeomorph_mk, isotropyQuotientDiffeomorphOrbitRelQuotient_symm_mk]
+
+/-- **The groupoid reduction diffeomorphism comes from the restricted groupoid.** As a map, the
+diffeomorphism `Ψ : Z_c / Γ_c ≃ W_O ⧸ G`, `[x] ↦ [(x, G_c)]`, is the inverse of the bijection
+`W_O / G ≃ Z_c / Γ_c` at the base point `G_c` of the orbit
+(`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.orbitFiberProductQuotientEquivIsotropyQuotient`),
+the composite of the identification of `W_O / G` with the isotropy quotient at `G_c` of the action
+of `G ⋉ O` on `W_O` and of the identification of that isotropy quotient with the isotropy
+quotient of the cotangent groupoid action at `c`, through the restriction `G ⋉ O ⥤ T*G`. -/
+theorem coe_isotropyQuotientDiffeomorphOrbitFiberProductQuotient :
+    letI := h.isotropyQuotientChartedSpace hreg
+    letI := h.orbitFiberProductMulAction c b
+    letI := h.orbitFiberProductQuotientChartedSpace c hreg b
+    ⇑(h.isotropyQuotientDiffeomorphOrbitFiberProductQuotient hreg b) =
+      ⇑(h.orbitFiberProductQuotientEquivIsotropyQuotient b
+        ((1 : G) : G ⧸ (coadjointRepresentation ℝ I G).stabilizer c)
+        (by rw [Representation.orbitMap_mk, map_one, one_apply_eq_self])).symm := by
+  let := h.isotropyQuotientChartedSpace hreg
+  let := h.orbitFiberProductMulAction c b
+  let := h.orbitFiberProductQuotientChartedSpace c hreg b
+  funext q
+  obtain ⟨x, rfl⟩ := Quotient.mk''_surjective q
+  rw [isotropyQuotientDiffeomorphOrbitFiberProductQuotient_mk, Equiv.eq_symm_apply]
+  exact h.orbitFiberProductQuotientEquivIsotropyQuotient_mk b _ _ x
 
 /-- **The groupoid reduced form is the orbit-reduced form.** Let `G` act properly, by maps
 preserving `σ`, with equivariant moment map `μ`, let `c` be a regular value of `μ`, and let `G_c`
