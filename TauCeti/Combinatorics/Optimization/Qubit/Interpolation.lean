@@ -50,8 +50,8 @@ theorem applies to it. This gives:
 * `TauCeti.exists_pos_eigenvector_interpolation`: for `s < 1`, `A(s)` has an eigenvector with
   strictly positive real entries whose eigenvalue bounds the real spectrum from above.
 * `TauCeti.eigenvalues₀_interpolation_lt`: for `s < 1`, the top eigenvalue of `A(s)` is simple.
-* `TauCeti.sup'_sub_le_sum_mul_norm_sq`: for `0 < s ≤ 1`, a unit eigenvector for the top
-  eigenvalue has expected cost at least `max C - n (1 - s) / s`.
+* `TauCeti.sup'_sub_le_sum_mul_norm_sq_interpolation`: for `0 < s ≤ 1`, a unit eigenvector for
+  the top eigenvalue has expected cost at least `max C - n (1 - s) / s`.
 
 ## References
 
@@ -170,24 +170,21 @@ private theorem isIrreducible_interpMatrix_add (C : (ι → Bool) → ℝ) {s : 
   exact add_pos_of_nonneg_of_pos (mul_nonneg (by linarith) (Nat.cast_nonneg _))
     (by linarith [one_le_interpShift_add C s x])
 
-/-- For `s < 1`, every complex eigenvector of `(1 - s) • mixer ι + s • diagHam C`, for the
-eigenvalue `r` of an eigenvector `v` with strictly positive real entries, is a complex multiple
-of `v`. -/
-private theorem exists_eq_smul_of_mulVec_eq_smul_interpolation (C : (ι → Bool) → ℝ) {s r : ℝ}
-    (hs : s < 1) {v : (ι → Bool) → ℝ} (hv : ∀ x, 0 < v x)
-    (hAv : interpMatrix C s *ᵥ v = r • v) {w : (ι → Bool) → ℂ}
-    (hw : (((1 - s : ℝ) : ℂ) • mixer ι + ((s : ℝ) : ℂ) • diagHam C) *ᵥ w = (r : ℂ) • w) :
-    ∃ a : ℂ, w = a • fun x ↦ (v x : ℂ) := by
-  have hB := isIrreducible_interpMatrix_add C hs
-  have hshift {u : (ι → Bool) → ℝ} (hu : interpMatrix C s *ᵥ u = r • u) :
-      (interpMatrix C s + interpShift C s • 1) *ᵥ u = (r + interpShift C s) • u := by
-    rw [add_mulVec, hu, smul_mulVec, one_mulVec, add_smul]
-  obtain ⟨hre, him⟩ := interpMatrix_mulVec_re_im C s r hw
-  obtain ⟨a, ha⟩ := hB.exists_eq_smul_of_mulVec_eq_smul hv (hshift hAv) (hshift hre)
-  obtain ⟨b, hb⟩ := hB.exists_eq_smul_of_mulVec_eq_smul hv (hshift hAv) (hshift him)
-  refine ⟨a + b * Complex.I, funext fun x ↦ Complex.ext ?_ ?_⟩
-  · simpa using congrFun ha x
-  · simpa using congrFun hb x
+/-- A complex eigenvector of `(1 - s) • mixer ι + s • diagHam C` for `μ` is an eigenvector of the
+complexified shifted real form `c + interpMatrix C s` for `μ + c`. -/
+private theorem map_interpMatrix_add_mulVec_eq_smul (C : (ι → Bool) → ℝ) (s μ : ℝ)
+    {z : (ι → Bool) → ℂ}
+    (hz : (((1 - s : ℝ) : ℂ) • mixer ι + ((s : ℝ) : ℂ) • diagHam C) *ᵥ z = (μ : ℂ) • z) :
+    (interpMatrix C s + interpShift C s • 1).map ((↑) : ℝ → ℂ) *ᵥ z =
+      ((μ + interpShift C s : ℝ) : ℂ) • z := by
+  have hmap : (interpMatrix C s + interpShift C s • 1).map ((↑) : ℝ → ℂ) =
+      (((1 - s : ℝ) : ℂ) • mixer ι + ((s : ℝ) : ℂ) • diagHam C) + (interpShift C s : ℂ) • 1 := by
+    rw [← map_interpMatrix]
+    ext x y
+    rcases eq_or_ne x y with rfl | hxy
+    · simp
+    · simp [hxy]
+  rw [hmap, add_mulVec, hz, smul_mulVec, one_mulVec, Complex.ofReal_add, add_smul]
 
 /-! ### The Perron eigenvector and the top eigenvalue -/
 
@@ -210,15 +207,9 @@ theorem exists_pos_eigenvector_interpolation (C : (ι → Bool) → ℝ) {s : �
   -- Perron root `r'`.
   rw [← spectrum.algebraMap_mem_iff ℂ, mem_spectrum_iff_exists_mulVec_eq_smul] at hμ
   obtain ⟨z, hz, hAz⟩ := hμ
-  have hmap : (interpMatrix C s + c • 1).map ((↑) : ℝ → ℂ) =
-      (((1 - s : ℝ) : ℂ) • mixer ι + ((s : ℝ) : ℂ) • diagHam C) + (c : ℂ) • 1 := by
-    rw [← map_interpMatrix]
-    ext x y
-    rcases eq_or_ne x y with rfl | hxy <;> simp [*]
-  have hBz : (interpMatrix C s + c • 1).map ((↑) : ℝ → ℂ) *ᵥ z = ((μ + c : ℝ) : ℂ) • z := by
-    rw [hmap, add_mulVec, hAz, smul_mulVec, one_mulVec, Complex.ofReal_add, add_smul]
-    rfl
-  have h := norm_le_of_mulVec_le_smul hB.nonneg hv hBv.le hz hBz
+  rw [Complex.coe_algebraMap] at hAz
+  have h := norm_le_of_mulVec_le_smul hB.nonneg hv hBv.le hz
+    (map_interpMatrix_add_mulVec_eq_smul C s μ hAz)
   rw [Complex.norm_real] at h
   linarith [le_abs_self (μ + c), Real.norm_eq_abs (μ + c)]
 
@@ -237,8 +228,11 @@ theorem eigenvalues₀_interpolation_lt (C : (ι → Bool) → ℝ) {s : ℝ} (h
       diagHam C).mulVecLin (r : ℂ) = ℂ ∙ v' := by
     refine le_antisymm (fun w hw ↦ ?_) ((Submodule.span_singleton_le_iff_mem _ _).2 ?_)
     · rw [End.mem_eigenspace_iff, mulVecLin_apply] at hw
-      obtain ⟨a, rfl⟩ := exists_eq_smul_of_mulVec_eq_smul_interpolation C hs hv
-        ((interpMatrix_mulVec_eq_smul_iff C s r v).2 hAv) hw
+      have hv₀ : (interpMatrix C s + interpShift C s • 1) *ᵥ v = (r + interpShift C s) • v := by
+        rw [add_mulVec, (interpMatrix_mulVec_eq_smul_iff C s r v).2 hAv, smul_mulVec, one_mulVec,
+          add_smul]
+      obtain ⟨a, rfl⟩ := (isIrreducible_interpMatrix_add C hs).exists_eq_smul_of_map_mulVec_eq_smul
+        hv hv₀ (map_interpMatrix_add_mulVec_eq_smul C s r hw)
       exact Submodule.smul_mem _ a (Submodule.mem_span_singleton_self v')
     · rw [End.mem_eigenspace_iff, mulVecLin_apply]
       exact hAv
@@ -303,7 +297,8 @@ private theorem mul_le_of_forall_mem_spectrum_le (C : (ι → Bool) → ℝ) {s 
   · obtain ⟨r₀, v₀, hv₀, hAv₀, -⟩ := exists_pos_eigenvector_interpolation C hs
     have hr₀ : r₀ ≤ r :=
       hr _ ((spectrum.algebraMap_mem_iff ℂ).1 (mem_spectrum_iff_exists_mulVec_eq_smul.2
-        ⟨_, fun h ↦ (hv₀ default).ne' (by simpa using congrFun h default), hAv₀⟩))
+        ⟨fun x ↦ (v₀ x : ℂ), fun h ↦ (hv₀ default).ne' (by simpa using congrFun h default),
+          by rw [Complex.coe_algebraMap]; exact hAv₀⟩))
     have h := congrFun ((interpMatrix_mulVec_eq_smul_iff C s r₀ v₀).2 hAv₀) x
     rw [interpMatrix_mulVec] at h
     simp only [Pi.smul_apply, smul_eq_mul] at h
@@ -318,7 +313,8 @@ private theorem mul_le_of_forall_mem_spectrum_le (C : (ι → Bool) → ℝ) {s 
 of `(1 - s) • mixer ι + s • diagHam C` for its largest real eigenvalue `r`. Then the expected cost
 `∑ x, C x * ‖v x‖ ^ 2` of measuring `v` in the computational basis is at least
 `max C - n (1 - s) / s`, where `n` is the number of qubits. -/
-theorem sup'_sub_le_sum_mul_norm_sq (C : (ι → Bool) → ℝ) {s r : ℝ} (hs₀ : 0 < s) (hs₁ : s ≤ 1)
+theorem sup'_sub_le_sum_mul_norm_sq_interpolation (C : (ι → Bool) → ℝ) {s r : ℝ} (hs₀ : 0 < s)
+    (hs₁ : s ≤ 1)
     {v : (ι → Bool) → ℂ} (hv : ∑ x, ‖v x‖ ^ 2 = 1)
     (hAv : (((1 - s : ℝ) : ℂ) • mixer ι + ((s : ℝ) : ℂ) • diagHam C) *ᵥ v = (r : ℂ) • v)
     (hr : ∀ μ ∈ spectrum ℝ (((1 - s : ℝ) : ℂ) • mixer ι + ((s : ℝ) : ℂ) • diagHam C), μ ≤ r) :
