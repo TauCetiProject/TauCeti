@@ -119,15 +119,14 @@ theorem CubeBound.change_exponent {q p : ℝ} (hC : CubeBound 𝕜 E (.ofReal q)
     CubeBound 𝕜 E (.ofReal p)
       (Real.toNNReal (113 * p * (1 + p / q) * (p / (p - 1))) * C) := by
   obtain ⟨Ω, m, μ, r, hr, hind, hfair, hμ⟩ := exists_independent_fair_bits ℕ
-  apply (cubeBound_iff_paleyWalshProcess_transform_bound_zero_start_of_independent
+  apply (cubeBound_iff_paleyWalshProcess_transform_bound_with_initial_value_of_independent
     hr hind hfair).mpr
-  intro n v c hc
-  have hf := (martingale_paleyWalshProcess hr hind hfair (0 : E) v).comp Nat.mono_cast
+  intro n x v c hc
+  have hf := (martingale_paleyWalshProcess hr hind hfair x v).comp Nat.mono_cast
   have ht := hC.eLpNorm_scalarTransform_le_of_exponent hq hf.martingaleOnCover hp
-    (fun j ↦ if j = 0 then 1 else c (j - 1)) n (by intro j _; split_ifs <;> simp [hc])
+    c n (fun j _ ↦ hc j)
   rw [scalarTransform_paleyWalshProcess] at ht
-  simpa only [one_smul, smul_zero, Nat.add_eq_zero_iff, Nat.one_ne_zero, and_false,
-    ↓reduceIte, Nat.add_sub_cancel, ENNReal.coe_mul, ENNReal.coe_toNNReal, ENNReal.ofReal] using ht
+  simpa only [ENNReal.coe_mul, ENNReal.coe_toNNReal, ENNReal.ofReal] using ht
 
 /-- The optimal constants at two exponents satisfy the quantitative general-filtration
 extrapolation estimate, including when the constant on the right is infinite. -/
