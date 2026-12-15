@@ -7,9 +7,11 @@ module
 
 public import TauCeti.LinearAlgebra.QuadraticForm.ExtendScalars
 public import TauCeti.LinearAlgebra.QuadraticForm.Witt.Pfister.Basic
+public import Mathlib.LinearAlgebra.QuadraticForm.Dual
 import TauCeti.LinearAlgebra.BilinearForm.Basic
 import TauCeti.LinearAlgebra.QuadraticForm.Isometry
 import TauCeti.LinearAlgebra.QuadraticForm.Prod
+import TauCeti.LinearAlgebra.QuadraticForm.Witt.Round
 
 /-!
 # Quadratic Pfister forms
@@ -49,12 +51,18 @@ Pfister form of positive fold arises this way.
 * `TauCeti.quadraticPfister_equivalent_presentedForm`,
   `TauCeti.presentedForm_pfisterForm_snoc_equivalent_quadraticPfister`: with `2` invertible, the
   nonsingular quadratic Pfister forms are exactly the diagonal Pfister forms of positive fold.
+* `TauCeti.quadraticPfister_smul_equivalent_of_represents`,
+  `TauCeti.quadraticPfister_smul_equivalent_iff`: quadratic Pfister forms are round, in every
+  characteristic and without a nonsingularity hypothesis: their similarity factors are exactly the
+  units they represent.
+* `TauCeti.not_anisotropic_quadraticPfister_iff_equivalent_dualProd`: a nonsingular quadratic
+  Pfister form is isotropic exactly when it is hyperbolic.
 
 ## References
 
 * R. Elman, N. Karpenko, and A. Merkurjev, *The Algebraic and Geometric Theory of Quadratic Forms*,
-  American Mathematical Society Colloquium Publications 56 (2008), Chapter II, Examples 9.3--9.4
-  and §9.B.
+  American Mathematical Society Colloquium Publications 56 (2008), Chapter II, Examples 9.3--9.4,
+  §9.B and Corollaries 9.9--9.10.
 * P. Dittmann and F. Pop, *Characterizing finitely generated fields by a single field axiom*,
   §3.
 -/
@@ -194,5 +202,75 @@ theorem presentedForm_pfisterForm_snoc_equivalent_quadraticPfister [Invertible (
     rw [show (4 : K) = 2 * 2 by norm_num]
     exact mul_ne_zero h2 h2
   exact (quadraticPfister_equivalent_presentedForm a _ b (by field_simp; ring)).symm
+
+/-! ### Roundness and isotropy -/
+
+/-- **Quadratic Pfister forms are round** (Elman--Karpenko--Merkurjev, Corollary 9.9): every unit
+`c` represented by `TauCeti.quadraticPfister a a₀` is a similarity factor of it, that is
+`c • ρ ≅ ρ`. This holds in every characteristic and with no hypothesis on `a₀`, so also for
+singular forms. The proof applies the roundness step
+`TauCeti.smul_prod_neg_smul_equivalent_of_represents` once for each slot to the roundness of the
+binary block `[1, a₀]`, `TauCeti.binaryQuadraticForm_one_smul_equivalent_iff`. -/
+theorem quadraticPfister_smul_equivalent_of_represents (a : Fin m → Kˣ) (a₀ : K) {c : Kˣ}
+    (hc : (quadraticPfister a a₀).Represents (c : K)) :
+    ((c : K) • quadraticPfister a a₀).Equivalent (quadraticPfister a a₀) := by
+  induction m generalizing c with
+  | zero =>
+    have e := quadraticPfister_zero_equivalent_binaryQuadraticForm a a₀
+    refine (e.smul _).trans (Equivalent.trans ?_ e.symm)
+    rw [binaryQuadraticForm_one_smul_equivalent_iff, ← e.unitValueSet_eq]
+    exact mem_unitValueSet.mpr hc
+  | succ m ih =>
+    cases a using Fin.consCases with
+    | cons b a =>
+      have e := quadraticPfister_cons_equivalent_prod b a a₀
+      refine (e.smul _).trans (Equivalent.trans ?_ e.symm)
+      exact smul_prod_neg_smul_equivalent_of_represents (fun d hd ↦ ih a hd) _ c
+        ((e.some.represents_iff _).mp hc)
+
+/-- **Quadratic Pfister forms are round** (Elman--Karpenko--Merkurjev, Corollary 9.9): a unit is
+a similarity factor of `TauCeti.quadraticPfister a a₀` exactly when the form represents it. -/
+@[simp]
+theorem quadraticPfister_smul_equivalent_iff (a : Fin m → Kˣ) (a₀ : K) (c : Kˣ) :
+    ((c : K) • quadraticPfister a a₀).Equivalent (quadraticPfister a a₀) ↔
+      c ∈ unitValueSet (quadraticPfister a a₀) :=
+  ⟨fun h ↦ mem_unitValueSet.mpr (represents_of_smul_equivalent
+    (represents_quadraticPfister_one a a₀) h),
+    fun h ↦ quadraticPfister_smul_equivalent_of_represents a a₀ (mem_unitValueSet.mp h)⟩
+
+/-- **Isotropic quadratic Pfister forms are hyperbolic** (Elman--Karpenko--Merkurjev,
+Corollary 9.10): if `1 - 4 a₀ ≠ 0`, so that it is nonsingular, the quadratic Pfister form
+`⟨⟨a₁, …, aₘ⟩⟩_b ⊗ [1, a₀]` is isotropic exactly when it is isometric to the hyperbolic form
+`QuadraticForm.dualProd K (Fin (2 ^ m) → K)`. This holds in every characteristic. The
+nonsingularity hypothesis is needed: with `2 ≠ 0`, `[1, 1 / 4] = (x + y / 2)²` is isotropic but
+not hyperbolic. -/
+theorem not_anisotropic_quadraticPfister_iff_equivalent_dualProd (a : Fin m → Kˣ) {a₀ : K}
+    (ha₀ : 1 - 4 * a₀ ≠ 0) :
+    ¬(quadraticPfister a a₀).Anisotropic ↔
+      (quadraticPfister a a₀).Equivalent (QuadraticForm.dualProd K (Fin (2 ^ m) → K)) := by
+  cases m with
+  | zero =>
+    have : Unique (Fin (2 ^ 0)) := (finCongr (pow_zero 2)).unique
+    have hD : (binaryQuadraticForm K 0 0).Equivalent
+        (QuadraticForm.dualProd K (Fin (2 ^ 0) → K)) :=
+      equivalent_binaryQuadraticForm_zero_dualProd.trans
+        ⟨QuadraticForm.dualProdIsometry (LinearEquiv.funUnique (Fin (2 ^ 0)) K K).symm⟩
+    rw [← equivalent_binaryQuadraticForm_zero_iff_not_anisotropic (by simp)
+      ((nondegenerate_polarBilin_quadraticPfister_iff a a₀).mpr ha₀)]
+    exact ⟨fun h ↦ h.trans hD, fun h ↦ h.trans hD.symm⟩
+  | succ m =>
+    cases a using Fin.consCases with
+    | cons b a =>
+      have : Nonempty (Fin (2 ^ m)) := ⟨⟨0, Nat.two_pow_pos m⟩⟩
+      have e := quadraticPfister_cons_equivalent_prod b a a₀
+      -- the hyperbolic form on `Fin (2 ^ m) × Fin 2 → K` is the one on `Fin (2 ^ (m + 1)) → K`
+      have hD : (QuadraticForm.dualProd K (Fin (2 ^ m) × Fin 2 → K)).Equivalent
+          (QuadraticForm.dualProd K (Fin (2 ^ (m + 1)) → K)) :=
+        ⟨QuadraticForm.dualProdIsometry
+          (LinearEquiv.funCongrLeft K K (finProdFinTwoEquiv m).symm)⟩
+      have h := (prod_neg_smul_tfae (fun c hc ↦ quadraticPfister_smul_equivalent_of_represents
+        a a₀ hc) ((nondegenerate_polarBilin_quadraticPfister_iff a a₀).mpr ha₀) b).out 1 2
+      rw [e.anisotropic_iff, h]
+      exact ⟨fun h ↦ e.trans (h.trans hD), fun h ↦ (e.symm.trans h).trans hD.symm⟩
 
 end TauCeti
