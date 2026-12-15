@@ -31,15 +31,15 @@ intersection form, which is what a proof meeting the cylinder with another event
 `toReal_measure_inter_blockCylinder_eq_setIntegral_blockIndicatorProd` expresses the mass of the
 intersection of a set with a cylinder as the integral of the indicator product over the set.
 
-The prefix events `{ω | ∀ i : Fin n, X i ω = w i}`, on which the first `n` values of the process
-spell the word `w`, are treated at the end: `measurableSet_setOf_forall_fin_eq` gives their
-measurability, `setOf_eq_inter_prefix` their extension by one letter, and
-`AEMeasurable.setIntegral_indicator_prefix` the integral over one of them of the indicator of
-`X n = c`.
-
 Adapted from `cameronfreer/exchangeability` (`PathSpace/CylinderHelpers.lean`,
 `DeFinetti/ViaMartingale/IndicatorAlgebra.lean`, pin
 `e0532e59ceff23edab44dda9ab0655debbc9cc22`).
+
+The prefix events `{ω | ∀ i : Fin n, X i ω = w i}`, on which the first `n` values of the process
+spell the word `w`, are treated at the end: `measurableSet_setOf_forall_fin_eq` gives their
+measurability, `setOf_inter_prefix_eq_prefix_snoc` their extension by one letter, and
+`AEMeasurable.setIntegral_indicator_prefix` the integral over one of them of the indicator of
+`X n = c`.
 -/
 
 public section
@@ -267,7 +267,7 @@ form in which laws of words are given. -/
 
 /-- The event `X n = c` within the prefix event of a word `w` of length `n` is the prefix event of
 the word `Fin.snoc w c`. -/
-theorem setOf_eq_inter_prefix (X : ℕ → Ω → α) {n : ℕ} (w : Fin n → α) (c : α) :
+theorem setOf_inter_prefix_eq_prefix_snoc (X : ℕ → Ω → α) {n : ℕ} (w : Fin n → α) (c : α) :
     {ω | X n ω = c} ∩ {ω | ∀ i : Fin n, X i ω = w i} =
       {ω | ∀ i : Fin (n + 1), X i ω = (Fin.snoc w c : Fin (n + 1) → α) i} := by
   ext ω
@@ -295,7 +295,7 @@ theorem _root_.AEMeasurable.setIntegral_indicator_prefix [MeasurableSpace Ω] [M
     (hX.nullMeasurableSet_preimage (measurableSet_singleton c)).mono_ac
       Measure.restrict_le_self.absolutelyContinuous
   rw [integral_indicator₀ hm, setIntegral_const, smul_eq_mul, mul_one, Measure.real, Measure.real,
-    Measure.restrict_apply₀ hm, setOf_eq_inter_prefix]
+    Measure.restrict_apply₀ hm, setOf_inter_prefix_eq_prefix_snoc]
 
 end Probability
 
