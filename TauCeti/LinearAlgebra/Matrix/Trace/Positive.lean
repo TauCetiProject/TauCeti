@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.PosDef
+import TauCeti.LinearAlgebra.Matrix.Trace.Basic
 import TauCeti.LinearAlgebra.Matrix.Trace.TransposeMul
 
 /-!
@@ -16,6 +17,12 @@ make this functional faithful on squares, including for rectangular matrices. Th
 finite matrix representations with nonuniform weights to detect null vectors of trace forms.
 Without weights, `Matrix.trace_mul_conjTranspose_self_pos` gives `0 < tr(A Aᴴ)` for `A ≠ 0`, and
 `Matrix.trace_mul_transpose_pos` gives `0 < (X * Xᵀ).trace` over a strictly ordered ring.
+
+Over a possibly noncommutative ring `D` with involution, an additive functional `τ` with
+`τ (a * star a) > 0` for every nonzero `a` makes `τ ∘ trace` positive on `x * xᴴ` for every nonzero
+matrix `x` (`Matrix.map_trace_mul_conjTranspose_self_pos`). If `τ` is moreover cyclic, then
+`τ (trace (g * x * xᴴ))` is the sum over the columns `v` of `x` of the Hermitian form
+`τ (vᴴ g v)` (`Matrix.map_trace_mul_mul_conjTranspose`).
 -/
 
 public section
@@ -77,5 +84,38 @@ theorem trace_mul_transpose_pos {K m n : Type*} [Ring K] [LinearOrder K] [IsStri
     hX <| transpose_eq_zero.mp <| trace_transpose_mul_self_eq_zero_iff.mp <| by
       simpa only [transpose_transpose] using h
   exact lt_of_le_of_ne hnonneg hne.symm
+
+section Functional
+
+variable {m n D S F : Type*} [Fintype m] [Fintype n] [NonUnitalNonAssocSemiring D] [Star D]
+  [AddCommMonoid S] [FunLike F D S] [AddMonoidHomClass F D S]
+
+/-- An additive functional `τ` on `D` with `τ (a * star a) > 0` for every nonzero `a` is positive
+on `trace (x * xᴴ)` for every nonzero matrix `x`. -/
+theorem map_trace_mul_conjTranspose_self_pos [PartialOrder S] [IsOrderedCancelAddMonoid S]
+    (τ : F) (hτ : ∀ a : D, a ≠ 0 → 0 < τ (a * star a)) {x : Matrix m n D} (hx : x ≠ 0) :
+    0 < τ (trace (x * xᴴ)) := by
+  have hnonneg (a : D) : 0 ≤ τ (a * star a) := by
+    rcases eq_or_ne a 0 with rfl | ha
+    · simp
+    · exact (hτ a ha).le
+  obtain ⟨i, j, hij⟩ : ∃ i j, x i j ≠ 0 := by
+    by_contra! h
+    exact hx (ext h)
+  simp only [trace, diag, Matrix.mul_apply, conjTranspose_apply, map_sum]
+  exact Finset.sum_pos' (fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ hnonneg _)
+    ⟨i, Finset.mem_univ _, Finset.sum_pos' (fun _ _ ↦ hnonneg _)
+      ⟨j, Finset.mem_univ _, hτ _ hij⟩⟩
+
+/-- For a cyclic additive functional `τ` on `D`, the value of `τ ∘ trace` at `g * x * xᴴ` is the
+sum over the columns `v` of `x` of the Hermitian form `τ (vᴴ g v)`. -/
+theorem map_trace_mul_mul_conjTranspose (τ : F) (hτ : ∀ a b : D, τ (a * b) = τ (b * a))
+    (g : Matrix m m D) (x : Matrix m n D) :
+    τ (trace (g * x * xᴴ)) = ∑ j, τ (star (fun i ↦ x i j) ⬝ᵥ (g *ᵥ fun i ↦ x i j)) := by
+  simp only [trace, diag, map_sum]
+  rw [sum_map_mul_comm τ hτ]
+  simp [Matrix.mul_apply, dotProduct, mulVec, Finset.mul_sum]
+
+end Functional
 
 end Matrix

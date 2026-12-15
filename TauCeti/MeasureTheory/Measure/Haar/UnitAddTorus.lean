@@ -38,8 +38,9 @@ those results can be read for `volume`.
 * `open scoped TauCeti.UnitAddTorus.Haar` makes the Haar probability measure the volume on the
   unit circle, as in Mathlib's own proofs, so that results such as
   `UnitAddTorus.orthonormal_mFourier` apply to `volume` directly;
-  `TauCeti.UnitAddTorus.Haar.isProbabilityMeasure_volume` records that this volume is a
-  probability measure.
+  `TauCeti.UnitAddTorus.Haar.isProbabilityMeasure_volume` and
+  `TauCeti.UnitAddTorus.Haar.isAddHaarMeasure_volume` record that this volume is a probability
+  measure and an additive Haar measure.
 -/
 
 public section
@@ -145,9 +146,11 @@ end UnitAddTorus
 
 Mathlib states its Fourier results on the torus, such as `UnitAddTorus.orthonormal_mFourier`, for
 the measure space `instMeasureSpaceUnitAddCircle` on the unit circle, whose volume is the Haar
-probability measure `AddCircle.haarAddCircle`, but makes it an instance only locally. Opening the
-scope `TauCeti.UnitAddTorus.Haar` makes it the measure space on the unit circle, and hence gives
-the product of the Haar probability measures as the volume on the torus. -/
+probability measure `AddCircle.haarAddCircle`, but makes it an instance only locally, as it does
+the facts that this volume is a probability measure and an additive Haar measure. Opening the
+scope `TauCeti.UnitAddTorus.Haar` makes it the measure space on the unit circle, with those two
+facts as instances, and hence gives the product of the Haar probability measures as the volume on
+the torus. -/
 
 namespace UnitAddTorus.Haar
 
@@ -158,6 +161,12 @@ probability measure, so it is a probability measure. -/
 scoped instance isProbabilityMeasure_volume :
     IsProbabilityMeasure (volume : Measure UnitAddCircle) :=
   inferInstanceAs (IsProbabilityMeasure AddCircle.haarAddCircle)
+
+/-- With the scope `TauCeti.UnitAddTorus.Haar` open, the volume on the unit circle is the Haar
+probability measure, so it is an additive Haar measure. -/
+scoped instance isAddHaarMeasure_volume :
+    Measure.IsAddHaarMeasure (volume : Measure UnitAddCircle) :=
+  inferInstanceAs (Measure.IsAddHaarMeasure AddCircle.haarAddCircle)
 
 end UnitAddTorus.Haar
 
