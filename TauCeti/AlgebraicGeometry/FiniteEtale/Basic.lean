@@ -28,9 +28,6 @@ over a separably closed field uses `CommAlgCat.FiniteEtale.equivOfIsSepClosed`, 
 `equivOfIsSepClosedFunctorCompInclIso` identifies the finite set it attaches to a finite étale
 scheme with the set of sections of that scheme.
 
-In the other direction, the ring of functions of a finite étale scheme over `Spec R` is a finite
-étale `R`-algebra (`AlgebraicGeometry.Scheme.Hom.finite_and_etale_ΓSpecIso_inv_comp_appTop`).
-
 ## References
 
 * The Stacks Project, *Étale morphisms*, Sections 29.36 and 58.2.
@@ -362,18 +359,5 @@ theorem exists_finiteEtale_algebra {R : CommRingCat.{u}} {X : Scheme.{u}}
     TauCeti.FiniteEtaleScheme.ofHom_obj] at e'
   exact ⟨B.unop,
     ⟨(TauCeti.AlgebraicGeometry.algSpecObjIsoOverMk B.unop.obj).symm ≪≫ e'⟩⟩
-
-/-- For a finite étale morphism `f : X ⟶ Spec R`, the ring map `R → Γ(X, ⊤)` it induces is finite
-étale. -/
-theorem finite_and_etale_ΓSpecIso_inv_comp_appTop {R : CommRingCat.{u}} {X : Scheme.{u}}
-    (f : X ⟶ Spec R) [IsFinite f] [Etale f] :
-    ((Scheme.ΓSpecIso R).inv ≫ f.appTop).hom.Finite ∧
-      ((Scheme.ΓSpecIso R).inv ≫ f.appTop).hom.Etale := by
-  have : IsAffine X := isAffine_of_isAffineHom f
-  have hR := ConcreteCategory.bijective_of_isIso (Scheme.ΓSpecIso R).inv
-  rw [CommRingCat.hom_comp]
-  exact ⟨f.finite_appTop.comp (.of_surjective _ hR.2),
-    RingHom.Etale.stableUnderComposition _ _ (.of_bijective hR)
-      (HasRingHomProperty.appTop @Etale f ‹_›)⟩
 
 end AlgebraicGeometry.Scheme.Hom

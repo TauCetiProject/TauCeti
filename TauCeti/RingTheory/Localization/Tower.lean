@@ -45,6 +45,27 @@ public section
 
 namespace IsLocalization
 
+/-- Let `φ : B → C` be a ring homomorphism, `b : B`, and `L` a localization of `C` away from `φ b`
+whose `B`-algebra structure is the composite `B → C → L`. Then `awayMap φ b : B_b → C_{φ b}` is
+bijective if and only if `L` is also a localization of `B` away from `b`. -/
+theorem Away.bijective_awayMap_iff {B C L : Type*} [CommSemiring B] [CommSemiring C]
+    [CommSemiring L] [Algebra B L] [Algebra C L] (φ : B →+* C) (b : B)
+    (hφ : (algebraMap C L).comp φ = algebraMap B L) [IsLocalization.Away (φ b) L] :
+    Function.Bijective (Localization.awayMap φ b) ↔ IsLocalization.Away b L := by
+  let eC := algEquiv (.powers (φ b)) (Localization.Away (φ b)) L
+  -- `awayMap φ b` followed by `eC` is compatible with the maps from `B`.
+  have hcomm (x : B) : eC (Localization.awayMap φ b (algebraMap B _ x)) = algebraMap B L x := by
+    simp [Localization.awayMap, Away.map, map_eq, eC, ← hφ]
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · exact isLocalization_of_algEquiv (.powers b) (AlgEquiv.ofCommutes
+      (e := (RingEquiv.ofBijective _ h).trans eC.toRingEquiv) hcomm)
+  · let eB := algEquiv (.powers b) (Localization.Away b) L
+    have : Localization.awayMap φ b = (eC.symm : L →+* _).comp (eB : _ →+* L) :=
+      ringHom_ext (.powers b) <| RingHom.ext fun x ↦ by
+        simp [eB, eC.symm_apply_eq.mpr (hcomm x).symm]
+    rw [this, RingHom.coe_comp]
+    exact eC.symm.bijective.comp eB.bijective
+
 section Intermediate
 
 variable {A B S : Type*} [CommSemiring A] [CommSemiring B] [CommSemiring S] [Algebra A B]
@@ -74,14 +95,7 @@ theorem Away.bijective_awayMap_of_injective (a : A) [IsLocalization.Away a S]
   have : IsLocalization.Away (algebraMap A B a) S := by
     simpa [Algebra.algebraMapSubmonoid, Submonoid.map_powers] using
       isLocalization_algebraMapSubmonoid_of_injective (Submonoid.powers a) h
-  -- `A_a → B_a → S` is a map of localizations of `A` at `a`, and `B_a → S` is an isomorphism.
-  let e₂ := algEquiv (Submonoid.powers (algebraMap A B a)) (Localization.Away (algebraMap A B a)) S
-  have hbij := IsLocalization.bijective (Submonoid.powers a)
-    ((e₂ : Localization.Away (algebraMap A B a) →+* S).comp
-      (Localization.awayMap (algebraMap A B) a))
-    (RingHom.ext fun r ↦ by
-      simp [Localization.awayMap, Away.map, map_eq, IsScalarTower.algebraMap_apply A B S])
-  exact (Function.Bijective.of_comp_iff' e₂.bijective _).mp hbij
+  exact (bijective_awayMap_iff (algebraMap A B) a (IsScalarTower.algebraMap_eq A B S).symm).mpr ‹_›
 
 /-- **Descending a localization along an algebra map.** If `S` is a localization of `B` at the
 image of a submonoid `M` of `A`, then `S` is already a localization of `A` at `M` if and only if
@@ -142,26 +156,5 @@ theorem iff_exists_mul_eq_zero_of_surjective {A B S : Type*} [CommRing A] [CommS
     exact ⟨1, M.one_mem, a, by simp⟩
   · obtain ⟨m, hm, hmx⟩ := hker (x - y) ((RingHom.sub_mem_ker_iff_eq _).mpr hxy)
     exact ⟨m, hm, sub_eq_zero.mp (by rwa [← mul_sub])⟩
-
-/-- Let `φ : B → C` be a ring homomorphism, `b : B`, and `L` a localization of `C` away from `φ b`
-whose `B`-algebra structure is the composite `B → C → L`. Then `awayMap φ b : B_b → C_{φ b}` is
-bijective if and only if `L` is also a localization of `B` away from `b`. -/
-theorem Away.bijective_awayMap_iff {B C L : Type*} [CommRing B] [CommRing C] [CommRing L]
-    [Algebra B L] [Algebra C L] (φ : B →+* C) (b : B)
-    (hφ : (algebraMap C L).comp φ = algebraMap B L) [IsLocalization.Away (φ b) L] :
-    Function.Bijective (Localization.awayMap φ b) ↔ IsLocalization.Away b L := by
-  let eC := algEquiv (.powers (φ b)) (Localization.Away (φ b)) L
-  -- `awayMap φ b` followed by `eC` is compatible with the maps from `B`.
-  have hcomm (x : B) : eC (Localization.awayMap φ b (algebraMap B _ x)) = algebraMap B L x := by
-    simp [Localization.awayMap, Away.map, map_eq, eC, ← hφ]
-  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · exact isLocalization_of_algEquiv (.powers b) (AlgEquiv.ofCommutes
-      (e := (RingEquiv.ofBijective _ h).trans eC.toRingEquiv) hcomm)
-  · let eB := algEquiv (.powers b) (Localization.Away b) L
-    have : Localization.awayMap φ b = (eC.symm : L →+* _).comp (eB : _ →+* L) :=
-      ringHom_ext (.powers b) <| RingHom.ext fun x ↦ by
-        simp [eB, eC.symm_apply_eq.mpr (hcomm x).symm]
-    rw [this, RingHom.coe_comp]
-    exact eC.symm.bijective.comp eB.bijective
 
 end IsLocalization

@@ -254,13 +254,11 @@ theorem extends_iff_completion_extends (V : FiniteEtaleScheme (puncturedSpectrum
       (LocalizedModule.map (.powers (algebraMap A Â r)) g.toLinearMap) :=
     (AlgHom.bijective_localizedModule_map_iff_bijective_awayMap g _).mpr
       (AlgebraicGeometry.Spec.bijective_awayMap_appTop_pullback_fst_ι (U := U') Y'.obj.hom
-        fun p hp ↦ (mem_puncturedSpectrum_iff Â p).mpr fun he ↦
-          hp (he ▸ map_nonunit (algebraMap A Â) r hr))
+        fun p hp ↦ (mem_puncturedSpectrum_iff Â p).mpr fun he ↦ hp (he ▸ map_nonunit _ r hr))
   -- The glued algebra `B ⊆ C × N` of pairs with the same image in `P` has base change `N` to `Â`,
   -- so it is finite étale over `A` by faithfully flat descent.
   let f := IsScalarTower.toAlgHom A C P
-  let B := AlgHom.equalizer (f.comp (AlgHom.fst A C N))
-    ((g.restrictScalars A).comp (AlgHom.snd A C N))
+  let B := (f.comp (AlgHom.fst A C N)).equalizer ((g.restrictScalars A).comp (AlgHom.snd A C N))
   let := ((AlgHom.snd A C N).comp B.val).toRingHom.toAlgebra
   have : IsScalarTower A B N :=
     .of_algebraMap_eq fun x ↦ (((AlgHom.snd A C N).comp B.val).commutes x).symm
@@ -270,11 +268,14 @@ theorem extends_iff_completion_extends (V : FiniteEtaleScheme (puncturedSpectrum
     ((CommRingCat.finite_and_etale_iff_of_isPushout_of_faithfullyFlat
       (CommRingCat.isPushout_of_isPushout A Â B N).flip
       (RingHom.faithfullyFlat_algebraMap_iff.mpr .of_flat_of_isLocalHom)).mpr
-        (AlgebraicGeometry.Scheme.Hom.finite_and_etale_ΓSpecIso_inv_comp_appTop Y'.obj.hom))
-    ((AlgHom.fst A C N).comp B.val).toRingHom rfl fun r hr ↦ ?_
-  -- The projection `B → C` becomes bijective after inverting any element of the maximal ideal.
-  exact (AlgHom.bijective_localizedModule_map_iff_bijective_awayMap _ r).mp
-    (AlgHom.bijective_localizedMap_fst_equalizer f g (.powers r) (by
-      rw [Algebra.algebraMapSubmonoid_powers]; exact hloc r hr))
+        ⟨(RingHom.finite_respectsIso.cancel_left_isIso _ _).mpr Y'.obj.hom.finite_appTop,
+          (RingHom.Etale.respectsIso.cancel_left_isIso _ _).mpr
+            (HasRingHomProperty.appTop @Etale Y'.obj.hom inferInstance)⟩)
+    -- The `A`-algebra structure of `C` is by definition the map `A → C` that `hh` asks for.
+    ((AlgHom.fst A C N).comp B.val).toRingHom ((AlgHom.fst A C N).comp B.val).comp_algebraMap
+    -- The projection `B → C` becomes bijective after inverting any element of the maximal ideal.
+    fun r hr ↦ (AlgHom.bijective_localizedModule_map_iff_bijective_awayMap _ r).mp
+      (AlgHom.bijective_localizedMap_fst_equalizer f g (.powers r)
+        (Algebra.algebraMapSubmonoid_powers (S := Â) r ▸ hloc r hr))
 
 end TauCeti.IsLocalRing

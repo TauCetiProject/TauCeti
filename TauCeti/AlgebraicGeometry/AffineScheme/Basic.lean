@@ -131,6 +131,9 @@ punctured spectrum with the restriction of an algebra built by formal glueing.
 * `TauCeti.AlgebraicGeometry.Spec.isPullback_toSpecΓ_of_isPushout`: a scheme affine over a
   quasi-compact open `U` of `Spec R` whose ring of functions is `Γ(U, ⊤) ⊗[R] B` is the
   restriction of `Spec B` to `U`.
+* `TauCeti.AlgebraicGeometry.Spec.isLocalization_away_of_opensRange_eq`: for a quasi-compact
+  quasi-separated scheme `Y` over `Spec R`, the functions on the preimage of a basic open `D(r)` are
+  `Γ(Y, ⊤)_r`.
 * `TauCeti.AlgebraicGeometry.Spec.isLocalization_away_pullback_fst_ι_basicOpen`: for a
   quasi-compact quasi-separated scheme `V` over an open `U` of `Spec R`, the functions on the part
   of `V` over a basic open `D(r)` are `Γ(V, ⊤)_r`.
@@ -855,6 +858,18 @@ theorem Spec.isPullback_toSpecΓ_of_isPushout {R : CommRingCat.{u}} {U : (Spec R
   simpa only [hU] using
     (Scheme.isPullback_toSpecΓ_toSpecΓ f).paste_vert (isPullback_SpecMap_of_isPushout _ _ _ _ H)
 
+/-- Let `p : Y ⟶ Spec R` be a morphism from a quasi-compact quasi-separated scheme, `r ∈ R`, and
+`j : Z ⟶ Y` an open immersion onto the preimage of the basic open `D(r)`. Then `Γ(Z, ⊤)` is the
+localization of `Γ(Y, ⊤)` away from the image of `r`, as a `Γ(Y, ⊤)`-algebra through `j`. -/
+theorem Spec.isLocalization_away_of_opensRange_eq {R : CommRingCat.{u}} {Y Z : Scheme.{u}}
+    [CompactSpace Y] [QuasiSeparatedSpace Y] (p : Y ⟶ Spec R) (j : Z ⟶ Y) [IsOpenImmersion j]
+    {r : R} (hj : j.opensRange = p ⁻¹ᵁ PrimeSpectrum.basicOpen r) :
+    letI := j.appTop.hom.toAlgebra
+    IsLocalization.Away (((Scheme.ΓSpecIso R).inv ≫ p.appTop) r) Γ(Z, ⊤) :=
+  j.isLocalization_app_of_inf_opensRange_eq isCompact_univ isQuasiSeparated_univ <| by
+    rw [top_inf_eq, hj, ← basicOpen_eq_of_affine, Scheme.preimage_basicOpen_top,
+      CommRingCat.comp_apply]
+
 /-- Let `f : V ⟶ U` be a morphism from a quasi-compact quasi-separated scheme to an open subscheme
 `U` of `Spec R`, and `r ∈ R`. The functions on the part of `V` over the basic open `D(r)` are the
 localization of `Γ(V, ⊤)` away from the image of `r`, as a `Γ(V, ⊤)`-algebra by restriction. -/
@@ -863,12 +878,10 @@ theorem Spec.isLocalization_away_pullback_fst_ι_basicOpen {R : CommRingCat.{u}}
     (r : R) :
     letI := (Limits.pullback.fst f (U.ι ⁻¹ᵁ PrimeSpectrum.basicOpen r).ι).appTop.hom.toAlgebra
     IsLocalization.Away (((Scheme.ΓSpecIso R).inv ≫ (f ≫ U.ι).appTop) r)
-      Γ(Limits.pullback f (U.ι ⁻¹ᵁ PrimeSpectrum.basicOpen r).ι, ⊤) := by
-  refine Scheme.Hom.isLocalization_app_of_inf_opensRange_eq _ (U := ⊤) isCompact_univ
-    isQuasiSeparated_univ ?_
-  rw [top_inf_eq, Scheme.Hom.opensRange_pullbackFst, Scheme.Opens.opensRange_ι,
-    ← basicOpen_eq_of_affine, ← Scheme.Hom.comp_preimage, Scheme.preimage_basicOpen_top]
-  rfl
+      Γ(Limits.pullback f (U.ι ⁻¹ᵁ PrimeSpectrum.basicOpen r).ι, ⊤) :=
+  Spec.isLocalization_away_of_opensRange_eq (f ≫ U.ι) _ <| by
+    rw [Scheme.Hom.opensRange_pullbackFst, Scheme.Opens.opensRange_ι]
+    exact (Scheme.Hom.comp_preimage f U.ι _).symm
 
 /-- Let `U` be an open subscheme of `Spec R`, `f : V ⟶ U` an affine morphism from a quasi-compact
 scheme, and `r ∈ R` with `D(r) ⊆ U`. If an `R`-algebra `B` with a map `h : B ⟶ Γ(V, ⊤)` of
@@ -886,14 +899,14 @@ private theorem Spec.isPullback_pullback_ι_basicOpen_of_bijective_awayMap {R : 
   have : QuasiSeparatedSpace V := quasiSeparatedSpace_of_quasiSeparated (f ≫ U.ι)
   set E : (Spec R).Opens := PrimeSpectrum.basicOpen r
   set D : U.toScheme.Opens := U.ι ⁻¹ᵁ E
-  have hDr : U.ι ''ᵁ D = E := by
-    rw [Scheme.Hom.image_preimage_eq_opensRange_inf, Scheme.Opens.opensRange_ι, inf_eq_right]
-    exact hr
   -- Apply the pushout criterion to the part of `V` over `D(r)`, a scheme over `W = D(r)`.
   let W := U.ι ''ᵁ D
+  have hDr : W = E := (U.ι.image_preimage_eq_opensRange_inf E).trans <| by
+    rw [Scheme.Opens.opensRange_ι, inf_eq_right]
+    exact hr
   let e := U.ι.isoImage D
   have : CompactSpace W := isCompact_iff_compactSpace.mp <| by
-    rw [show W = E from hDr]; exact PrimeSpectrum.isCompact_basicOpen r
+    rw [hDr]; exact PrimeSpectrum.isCompact_basicOpen r
   let f' := Limits.pullback.snd f D.ι ≫ e.hom
   let h' := h ≫ (Limits.pullback.fst f D.ι).appTop
   have : IsAffineHom f' :=
@@ -910,8 +923,10 @@ private theorem Spec.isPullback_pullback_ι_basicOpen_of_bijective_awayMap {R : 
       have hK := Spec.isLocalization_away_pullback_fst_ι_basicOpen f r
       rw [← hgh, CommRingCat.comp_apply] at hK
       rw [Submonoid.map_powers]
-      exact (IsLocalization.Away.bijective_awayMap_iff
-        (L := Γ(Limits.pullback f D.ι, ⊤)) h.hom (g r) rfl).mp hs
+      -- The algebra maps out of `Γ(V, ⊤)` and `B` are restriction and `h'`, by definition of
+      -- `RingHom.toAlgebra`.
+      exact (IsLocalization.Away.bijective_awayMap_iff (L := Γ(Limits.pullback f D.ι, ⊤)) h.hom
+        (g r) (CommRingCat.hom_comp h (Limits.pullback.fst f D.ι).appTop).symm).mp hs
     have hw : (Scheme.ΓSpecIso R).inv ≫ W.ι.appTop ≫ f'.appTop = g ≫ h' := by
       rw [← Scheme.Hom.comp_appTop, show f' ≫ W.ι = Limits.pullback.fst f D.ι ≫ f ≫ U.ι by
         simp [f', e, W, Limits.pullback.condition_assoc], Scheme.Hom.comp_appTop,
@@ -976,17 +991,14 @@ theorem Spec.bijective_awayMap_appTop_pullback_fst_ι {R : CommRingCat.{u}}
   -- ... and of `Γ(Y, ⊤)`, since this part is the basic open of `r` in `Y`.
   let := (i ≫ Limits.pullback.fst p U.ι).appTop.hom.toAlgebra
   have : IsLocalization.Away (((Scheme.ΓSpecIso R).inv ≫ p.appTop) r)
-      Γ(Limits.pullback (Limits.pullback.snd p U.ι) D.ι, ⊤) := by
-    refine Scheme.Hom.isLocalization_app_of_inf_opensRange_eq _ (U := ⊤) isCompact_univ
-      isQuasiSeparated_univ ?_
-    have hE : U ⊓ E = E := inf_eq_right.mpr hr
-    rw [top_inf_eq, Scheme.Hom.opensRange_comp, Scheme.Hom.opensRange_pullbackFst,
-      Scheme.Opens.opensRange_ι, ← Scheme.Hom.comp_preimage, Limits.pullback.condition.symm,
-      Scheme.Hom.comp_preimage, Scheme.Hom.image_preimage_eq_opensRange_inf,
-      Scheme.Hom.opensRange_pullbackFst, Scheme.Opens.opensRange_ι, ← Scheme.Hom.preimage_inf, hE,
-      show E = (Spec R).basicOpen ((Scheme.ΓSpecIso R).inv r) from (basicOpen_eq_of_affine r).symm,
-      Scheme.preimage_basicOpen_top]
-    rfl
+      Γ(Limits.pullback (Limits.pullback.snd p U.ι) D.ι, ⊤) :=
+    Spec.isLocalization_away_of_opensRange_eq p _ <| by
+      -- Its image in `Y` is the preimage of `U ⊓ D(r) = D(r)`.
+      rw [Scheme.Hom.opensRange_comp, Scheme.Hom.opensRange_pullbackFst, Scheme.Opens.opensRange_ι,
+        ← Scheme.Hom.comp_preimage, ← Limits.pullback.condition, Scheme.Hom.comp_preimage,
+        Scheme.Hom.image_preimage_eq_opensRange_inf, Scheme.Hom.opensRange_pullbackFst,
+        Scheme.Opens.opensRange_ι, ← Scheme.Hom.preimage_inf]
+      exact congrArg (p ⁻¹ᵁ ·) (inf_eq_right.mpr hr)
   exact (IsLocalization.Away.bijective_awayMap_iff _ _
     congr(($(Scheme.Hom.comp_appTop i (Limits.pullback.fst p U.ι))).hom).symm).mpr this
 
