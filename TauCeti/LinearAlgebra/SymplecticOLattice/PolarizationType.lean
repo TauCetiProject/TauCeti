@@ -8,7 +8,6 @@ module
 public import TauCeti.LinearAlgebra.SymplecticOLattice.Basic
 public import TauCeti.LinearAlgebra.BilinearForm.ElementaryDivisors
 import TauCeti.LinearAlgebra.BilinearForm.Dual.Index
-import all TauCeti.LinearAlgebra.SymplecticOLattice.Basic
 
 /-!
 # The dual index and the polarization type of a symplectic lattice
@@ -58,11 +57,8 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 pairing. -/
 theorem dualIndex_eq_natAbs_det (b : Basis ι ℤ L.lattice) :
     L.dualIndex = (LinearMap.BilinForm.toMatrix b L.integralPairing).det.natAbs := by
-  have hle : L.lattice ≤ L.pairing.dualSubmodule L.lattice := fun x hx ↦ by
-    rw [← L.dual_restrictScalars]
-    exact L.le_dual (L.mem_lattice.mp hx)
-  rw [integralPairing,
-    ← L.pairing.relIndex_dualSubmodule_eq_natAbs_det L.nondegenerate L.lattice hle b,
+  rw [← L.pairing.relIndex_dualSubmodule_eq_natAbs_det L.nondegenerate L.lattice
+      L.integralPairing L.integralPairing_spec b,
     dualIndex_def, ← L.dual_restrictScalars]
   -- Restricting scalars does not change the underlying additive subgroup.
   rfl

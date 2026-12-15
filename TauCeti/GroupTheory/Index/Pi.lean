@@ -78,8 +78,8 @@ theorem relIndex_prod {G₁ G₂ : Type*} [Group G₁] [Group G₂] (H₁ K₁ :
     -- Both sides test the two coordinates of the same element; `prodEquiv` only splits it.
     ext
     exact Iff.rfl
-  rw [relIndex, h, index_comap_of_surjective _ (K₁.prodEquiv K₂).surjective, index_prod]
-  rfl
+  rw [relIndex, h, index_comap_of_surjective _ (K₁.prodEquiv K₂).surjective, index_prod,
+    ← relIndex, ← relIndex]
 
 end Subgroup
 

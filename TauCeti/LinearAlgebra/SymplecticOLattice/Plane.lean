@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.SymplecticOLattice.PolarizationType
 public import Mathlib.LinearAlgebra.BilinearForm.Hom
+import TauCeti.Algebra.Algebra.Operations
 
 /-!
 # The integral symplectic plane
@@ -106,35 +107,25 @@ theorem dual_plane_one : (plane 1 one_ne_zero).dual = (plane 1 one_ne_zero).toSu
   ext x
   simp only [mem_plane_dual, mem_plane, Int.cast_one, one_mul]
 
-/-- The basis `1` of the integers `(1 : Submodule ℤ ℚ)` inside `ℚ`. -/
-private def intBasis : Module.Basis (Fin 1) ℤ (1 : Submodule ℤ ℚ) :=
-  (Module.Basis.singleton (Fin 1) ℤ).map
-    (LinearEquiv.ofInjective (Algebra.linearMap ℤ ℚ)
-        (show Function.Injective (Algebra.linearMap ℤ ℚ) from Int.cast_injective) ≪≫ₗ
-      LinearEquiv.ofEq _ _ Submodule.one_eq_range.symm)
-
 /-- The basis `e = (1, 0)`, `f = (0, sign d)` of the integral plane of weight `d`, indexed by
 `Fin 1 ⊕ Fin 1` as in the elementary divisor normal form, in which the pairing has the normal
 form `⟨e, f⟩ = |d|`. -/
 private def planeBasis (d : ℤ) (hd : d ≠ 0) : Module.Basis (Fin 1 ⊕ Fin 1) ℤ (plane d hd).lattice :=
+  let intBasis := Submodule.basisOneOfInjective (A := ℚ) (Fin 1) Int.cast_injective
   ((intBasis.prod intBasis).unitsSMul
     (Sum.elim 1 fun _ ↦ (Int.isUnit_iff_natAbs_eq.mpr (Int.natAbs_sign_of_ne_zero hd)).unit)).map
     ((Submodule.prodEquiv _ _).symm ≪≫ₗ
       LinearEquiv.ofEq _ _ (Submodule.ext fun _ ↦ (plane d hd).mem_lattice.symm))
 
-/-- The vector of `intBasis` is `1`. -/
-private theorem coe_intBasis (i : Fin 1) : (intBasis i : ℚ) = 1 := by
-  simp [intBasis]
-
 /-- The first vector of `planeBasis` is `e = (1, 0)`. -/
 private theorem coe_planeBasis_inl (d : ℤ) (hd : d ≠ 0) (i : Fin 1) :
     (planeBasis d hd (.inl i) : ℚ × ℚ) = (1, 0) := by
-  simp [planeBasis, Module.Basis.unitsSMul_apply, Module.Basis.prod_apply, coe_intBasis]
+  simp [planeBasis, Module.Basis.unitsSMul_apply, Module.Basis.prod_apply]
 
 /-- The second vector of `planeBasis` is `f = (0, sign d)`. -/
 private theorem coe_planeBasis_inr (d : ℤ) (hd : d ≠ 0) (i : Fin 1) :
     (planeBasis d hd (.inr i) : ℚ × ℚ) = (0, (d.sign : ℚ)) := by
-  simp [planeBasis, Module.Basis.unitsSMul_apply, Module.Basis.prod_apply, coe_intBasis]
+  simp [planeBasis, Module.Basis.unitsSMul_apply, Module.Basis.prod_apply]
 
 /-- The integral plane has rank two. -/
 @[simp]
@@ -160,6 +151,7 @@ theorem polarizationType_plane (d : ℤ) (hd : d ≠ 0) :
   have hg : Module.finrank ℤ (plane d hd).lattice / 2 = 1 := by simp
   rw [(plane d hd).polarizationType_eq hg (fun _ ↦ abs_nonneg d) (fun _ _ _ ↦ dvd_rfl)
     (toMatrix_planeBasis d hd)]
+  -- Composing the constant function with `Fin.cast hg` leaves it constant.
   rfl
 
 /-- **The plane of weight `d` has dual index `d²`.** -/

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Operations
+public import Mathlib.LinearAlgebra.Basis.Basic
 import Mathlib.Tactic.Ring
 
 /-!
@@ -43,6 +44,10 @@ The image of a submodule `P` under left multiplication by `c` is the product `sp
 (`Submodule.map_mulLeft_eq_span_singleton_mul`), so in a commutative algebra left multiplication by
 `c` commutes with products of submodules (`Submodule.mul_map_mulLeft`).
 
+When `algebraMap R A` is injective, the submodule `1 = R · 1` of `A` is a copy of `R`
+(`Submodule.oneEquivOfInjective`), with basis the single vector `1`
+(`Submodule.basisOneOfInjective`); for instance `ℤ` inside `ℚ`, or `ℤ_p` inside `ℚ_p`.
+
 ## Main results
 
 * `Submodule.pow_eq_pow_of_pow_succ_eq_pow`: `M ^ (n + 1) = M ^ n` propagates to all `k ≥ n`.
@@ -54,6 +59,8 @@ The image of a submodule `P` under left multiplication by `c` is the product `sp
   `X ^ (i + 1) * (X ⊔ Y) ^ j ⊔ Y ^ (j + 1) * (X ⊔ Y) ^ i`.
 * `Submodule.map_mulLeft_eq_span_singleton_mul`, `Submodule.mul_map_mulLeft`: left multiplication
   by `c` maps `P` to `span R {c} * P`, and commutes with products of submodules.
+* `Submodule.oneEquivOfInjective`, `Submodule.basisOneOfInjective`: for injective `algebraMap`,
+  the submodule `(1 : Submodule R A)` is isomorphic to `R`, with basis `1`.
 -/
 
 public section
@@ -115,6 +122,36 @@ theorem map_mulLeft_eq_span_singleton_mul (P : Submodule R A) (c : A) :
     P.map (LinearMap.mulLeft R c) = span R {c} * P := by
   ext z
   simp [mem_span_singleton_mul]
+
+/-- For injective `algebraMap R A`, the submodule `(1 : Submodule R A)`, the image of `R`, is
+isomorphic to `R`. -/
+noncomputable def oneEquivOfInjective (h : Function.Injective (algebraMap R A)) :
+    (1 : Submodule R A) ≃ₗ[R] R :=
+  LinearEquiv.ofEq _ _ one_eq_range ≪≫ₗ (LinearEquiv.ofInjective (Algebra.linearMap R A) h).symm
+
+/-- The inverse of `Submodule.oneEquivOfInjective` is the algebra map. -/
+@[simp]
+theorem coe_oneEquivOfInjective_symm_apply (h : Function.Injective (algebraMap R A)) (r : R) :
+    ((oneEquivOfInjective h).symm r : A) = algebraMap R A r :=
+  (rfl)
+
+/-- `Submodule.oneEquivOfInjective` inverts the algebra map. -/
+@[simp]
+theorem algebraMap_oneEquivOfInjective (h : Function.Injective (algebraMap R A))
+    (x : (1 : Submodule R A)) : algebraMap R A (oneEquivOfInjective h x) = x := by
+  rw [← coe_oneEquivOfInjective_symm_apply h, LinearEquiv.symm_apply_apply]
+
+/-- For injective `algebraMap R A`, the submodule `(1 : Submodule R A)` has the basis `1`, indexed
+by any type `ι` with exactly one element. -/
+noncomputable def basisOneOfInjective (ι : Type*) [Unique ι]
+    (h : Function.Injective (algebraMap R A)) : Module.Basis ι R (1 : Submodule R A) :=
+  (Module.Basis.singleton ι R).map (oneEquivOfInjective h).symm
+
+/-- The vector of `Submodule.basisOneOfInjective` is `1`. -/
+@[simp]
+theorem coe_basisOneOfInjective (ι : Type*) [Unique ι] (h : Function.Injective (algebraMap R A))
+    (i : ι) : (basisOneOfInjective ι h i : A) = 1 := by
+  simp [basisOneOfInjective]
 
 end Algebra
 
