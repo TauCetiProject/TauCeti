@@ -25,7 +25,7 @@ measure `μ`, which sends a function to itself with values taken in `X₀ + X₁
 
 Both sides carry the `K`-method norms. The isomorphism is the composite of the isometry
 `TauCeti.CompatibleCouple.lpEquivBochnerMeanSpace` of Lions and Peetre for the second mean spaces
-with the identifications `TauCeti.CompatibleCouple.MeanSpace.equivKMethodSpaceOfInvEq` of the
+with the identifications `TauCeti.CompatibleCouple.MeanSpace.equivKMethodSpace` of the
 second mean spaces with the `K`-method spaces, in the fibres and in the Bochner couple. Measured
 by the second means with representation exponents `p₀, p₁` it preserves norms: the second mean
 of the image of `f` is the `Lᵖ` norm of the fibre second means of `f`
@@ -66,15 +66,15 @@ interpolation space of the Bochner couple. A function goes to itself, with value
 `X₀ + X₁` (`sumSpaceEmbed_toSumₗ_lpEquivBochnerKMethodSpace`). -/
 def lpEquivBochnerKMethodSpace :
     Lp (C.KMethodSpace θ p) p μ ≃L[𝕜] (C.bochnerCouple p₀ p₁ μ).KMethodSpace θ p :=
-  ((MeanSpace.equivKMethodSpaceOfInvEq C θ hp).symm.compLpL p μ).trans
+  ((MeanSpace.equivKMethodSpace C θ hp).symm.compLpL p μ).trans
     ((C.lpEquivBochnerMeanSpace hp hp_top).toContinuousLinearEquiv.trans
-      (MeanSpace.equivKMethodSpaceOfInvEq (C.bochnerCouple p₀ p₁ μ) θ hp))
+      (MeanSpace.equivKMethodSpace (C.bochnerCouple p₀ p₁ μ) θ hp))
 
 /-- The second mean space of the fibres, viewed in the sum space, is the identity on the
 `K`-method space. -/
-private theorem toSum_comp_equivKMethodSpaceOfInvEq_symm :
+private theorem toSum_comp_equivKMethodSpace_symm :
     (MeanSpace.toSum : C.MeanSpace θ p₀ p₁ →L[𝕜] C.SumSpace).comp
-        ((MeanSpace.equivKMethodSpaceOfInvEq C θ hp).symm : C.KMethodSpace θ p →L[𝕜] _) =
+        ((MeanSpace.equivKMethodSpace C θ hp).symm : C.KMethodSpace θ p →L[𝕜] _) =
       KMethodSpace.toSum :=
   ContinuousLinearMap.ext fun z ↦ by simp [KMethodSpace.toSum_apply]
 
@@ -86,10 +86,10 @@ theorem sumSpaceEmbed_toSumₗ_lpEquivBochnerKMethodSpace (f : Lp (C.KMethodSpac
         (KMethodSpace.toSumₗ (C.lpEquivBochnerKMethodSpace μ hp hp_top f)) =
       L1AddLinfty.ofLp (KMethodSpace.toSum.compLp f) := by
   simp only [lpEquivBochnerKMethodSpace, ContinuousLinearEquiv.trans_apply,
-    MeanSpace.toSumₗ_equivKMethodSpaceOfInvEq, LinearIsometryEquiv.coe_toContinuousLinearEquiv,
+    MeanSpace.toSumₗ_equivKMethodSpace, LinearIsometryEquiv.coe_toContinuousLinearEquiv,
     coe_lpEquivBochnerMeanSpace, sumSpaceEmbed_toSumₗ_lpToBochnerMeanSpace,
     ContinuousLinearEquiv.compLpL_apply, ContinuousLinearMap.compLpL_apply,
-    ContinuousLinearMap.compLp_compLp, toSum_comp_equivKMethodSpaceOfInvEq_symm]
+    ContinuousLinearMap.compLp_compLp, toSum_comp_equivKMethodSpace_symm]
 
 /-- The isomorphism `Lᵖ((X₀, X₁)_{θ,p}) ≃ (L^{p₀}(X₀), L^{p₁}(X₁))_{θ,p}` sends `f` to an element
 `u` of the intersection of the Bochner couple exactly when `f` is the function `s ↦ v s`, with
@@ -114,12 +114,12 @@ theorem secondMean_toSumₗ_lpEquivBochnerKMethodSpace (f : Lp (C.KMethodSpace �
     (C.bochnerCouple p₀ p₁ μ).secondMean θ p₀ p₁
         (KMethodSpace.toSumₗ (C.lpEquivBochnerKMethodSpace μ hp hp_top f)) =
       eLpNorm (fun s ↦ C.secondMean θ p₀ p₁ (KMethodSpace.toSumₗ (f s))) p μ := by
-  set e := MeanSpace.equivKMethodSpaceOfInvEq C θ hp
+  set e := MeanSpace.equivKMethodSpace C θ hp
   simp only [lpEquivBochnerKMethodSpace, ContinuousLinearEquiv.trans_apply,
-    MeanSpace.toSumₗ_equivKMethodSpaceOfInvEq, LinearIsometryEquiv.coe_toContinuousLinearEquiv,
+    MeanSpace.toSumₗ_equivKMethodSpace, LinearIsometryEquiv.coe_toContinuousLinearEquiv,
     coe_lpEquivBochnerMeanSpace, secondMean_toSumₗ_lpToBochnerMeanSpace]
   refine eLpNorm_congr_ae ?_
   filter_upwards [e.symm.coeFn_compLpL (p := p) (μ := μ) f] with s hs
-  rw [hs, MeanSpace.toSumₗ_equivKMethodSpaceOfInvEq_symm]
+  rw [hs, MeanSpace.toSumₗ_equivKMethodSpace_symm]
 
 end TauCeti.CompatibleCouple

@@ -27,7 +27,7 @@ for every `x` in the sum space (`TauCeti.CompatibleCouple.secondMean_le_twelve_m
 Veraar and Weis, Theorem C.3.14). Hence the domain of the second mean is the real interpolation
 space `(X₀, X₁)_{θ,p}` (`TauCeti.CompatibleCouple.secondMeanDomain_eq_kMethod`), and the identity of
 the sum space is a continuous linear isomorphism between the second mean space and `(X₀, X₁)_{θ,p}`
-(`TauCeti.CompatibleCouple.MeanSpace.equivKMethodSpaceOfInvEq`).
+(`TauCeti.CompatibleCouple.MeanSpace.equivKMethodSpace`).
 
 The cases were proved separately. For finite exponents, `M ≤ 12 K` is
 `TauCeti.CompatibleCouple.secondMean_le_twelve_mul_kMethodENorm_of_ne_top`, and
@@ -41,8 +41,8 @@ second mean (`TauCeti.CompatibleCouple.secondMean_swap`) and the `K`-method norm
 (`TauCeti.CompatibleCouple.kMethodENorm_swap`), while the two constants are unchanged.
 
 For `p₀ = p₁` the equivalence has the sharper bounds `1 / θ + 1 / (1 - θ)`
-(`TauCeti.CompatibleCouple.MeanSpace.norm_equivKMethodSpaceOfInvEq_le_inv_add_inv`) and `1 + e`
-(`TauCeti.CompatibleCouple.MeanSpace.norm_equivKMethodSpaceOfInvEq_symm_le_one_add_exp_one`).
+(`TauCeti.CompatibleCouple.MeanSpace.norm_equivKMethodSpace_le_inv_add_inv`) and `1 + e`
+(`TauCeti.CompatibleCouple.MeanSpace.norm_equivKMethodSpace_symm_le_one_add_exp_one`).
 
 ## References
 
@@ -181,9 +181,9 @@ variable (C θ) in
 /-- The second mean space `MeanSpace θ p₀ p₁` and the real interpolation space `(X₀, X₁)_{θ,p}`,
 `1 / p = (1 - θ) / p₀ + θ / p₁`, are the same subspace of the sum space, with equivalent norms:
 the identity of the sum space is a continuous linear isomorphism between them, of norm at most
-`4 max(1 / θ, 1 / (1 - θ))` (`norm_equivKMethodSpaceOfInvEq_le`) with inverse of norm at most
-`12` (`norm_equivKMethodSpaceOfInvEq_symm_le`). -/
-def equivKMethodSpaceOfInvEq : C.MeanSpace θ p₀ p₁ ≃L[𝕜] C.KMethodSpace θ p :=
+`4 max(1 / θ, 1 / (1 - θ))` (`norm_equivKMethodSpace_le`) with inverse of norm at most
+`12` (`norm_equivKMethodSpace_symm_le`). -/
+def equivKMethodSpace : C.MeanSpace θ p₀ p₁ ≃L[𝕜] C.KMethodSpace θ p :=
   have hdom := secondMeanDomain_eq_kMethod C hθ.out hp₀.out hp₁.out hp
   LinearEquiv.toContinuousLinearEquivOfBounds
     { toFun y := KMethodSpace.mk (toSumₗ y) (hdom ▸ toSumₗ_mem y)
@@ -197,36 +197,36 @@ def equivKMethodSpaceOfInvEq : C.MeanSpace θ p₀ p₁ ≃L[𝕜] C.KMethodSpac
     (fun z ↦ (norm_mk _ _).trans_le (toReal_secondMean_toSumₗ_le hp z))
 
 @[simp]
-theorem toSumₗ_equivKMethodSpaceOfInvEq (y : C.MeanSpace θ p₀ p₁) :
-    KMethodSpace.toSumₗ (equivKMethodSpaceOfInvEq C θ hp y) = toSumₗ y :=
+theorem toSumₗ_equivKMethodSpace (y : C.MeanSpace θ p₀ p₁) :
+    KMethodSpace.toSumₗ (equivKMethodSpace C θ hp y) = toSumₗ y :=
   KMethodSpace.toSumₗ_mk (toSumₗ y) _
 
 @[simp]
-theorem toSumₗ_equivKMethodSpaceOfInvEq_symm (z : C.KMethodSpace θ p) :
-    toSumₗ ((equivKMethodSpaceOfInvEq C θ hp).symm z) = KMethodSpace.toSumₗ z :=
+theorem toSumₗ_equivKMethodSpace_symm (z : C.KMethodSpace θ p) :
+    toSumₗ ((equivKMethodSpace C θ hp).symm z) = KMethodSpace.toSumₗ z :=
   toSumₗ_mk (KMethodSpace.toSumₗ z) _
 
 /-- The norm of `(X₀, X₁)_{θ,p}` is at most `4 max(1 / θ, 1 / (1 - θ))` times the second mean. -/
-theorem norm_equivKMethodSpaceOfInvEq_le (y : C.MeanSpace θ p₀ p₁) :
-    ‖equivKMethodSpaceOfInvEq C θ hp y‖ ≤ 4 * max θ⁻¹ (1 - θ)⁻¹ * ‖y‖ := by
-  rw [KMethodSpace.norm_def, toSumₗ_equivKMethodSpaceOfInvEq]
+theorem norm_equivKMethodSpace_le (y : C.MeanSpace θ p₀ p₁) :
+    ‖equivKMethodSpace C θ hp y‖ ≤ 4 * max θ⁻¹ (1 - θ)⁻¹ * ‖y‖ := by
+  rw [KMethodSpace.norm_def, toSumₗ_equivKMethodSpace]
   exact toReal_kMethodENorm_toSumₗ_le hp y
 
 /-- The second mean is at most `12` times the norm of `(X₀, X₁)_{θ,p}`. -/
-theorem norm_equivKMethodSpaceOfInvEq_symm_le (z : C.KMethodSpace θ p) :
-    ‖(equivKMethodSpaceOfInvEq C θ hp).symm z‖ ≤ 12 * ‖z‖ := by
-  rw [norm_def, toSumₗ_equivKMethodSpaceOfInvEq_symm]
+theorem norm_equivKMethodSpace_symm_le (z : C.KMethodSpace θ p) :
+    ‖(equivKMethodSpace C θ hp).symm z‖ ≤ 12 * ‖z‖ := by
+  rw [norm_def, toSumₗ_equivKMethodSpace_symm]
   exact toReal_secondMean_toSumₗ_le hp z
 
 omit [hp₀ : Fact (1 ≤ p₀)] [hp₁ : Fact (1 ≤ p₁)] in
 /-- On the diagonal `p₀ = p₁ = p`, the norm of `(X₀, X₁)_{θ,p}` is at most `1 / θ + 1 / (1 - θ)`
 times the second mean. -/
-theorem norm_equivKMethodSpaceOfInvEq_le_inv_add_inv
+theorem norm_equivKMethodSpace_le_inv_add_inv
     (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p⁻¹ + ENNReal.ofReal θ * p⁻¹) (y : C.MeanSpace θ p p) :
-    ‖equivKMethodSpaceOfInvEq C θ hp y‖ ≤ (θ⁻¹ + (1 - θ)⁻¹) * ‖y‖ := by
+    ‖equivKMethodSpace C θ hp y‖ ≤ (θ⁻¹ + (1 - θ)⁻¹) * ‖y‖ := by
   have hc : 0 ≤ θ⁻¹ + (1 - θ)⁻¹ :=
     add_nonneg (inv_nonneg.2 hθ.out.1.le) (inv_nonneg.2 (sub_pos.2 hθ.out.2).le)
-  rw [KMethodSpace.norm_def, toSumₗ_equivKMethodSpaceOfInvEq, norm_def,
+  rw [KMethodSpace.norm_def, toSumₗ_equivKMethodSpace, norm_def,
     ← ENNReal.toReal_ofReal hc, ← ENNReal.toReal_mul]
   exact ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofReal_ne_top
     (mem_secondMeanDomain_iff.1 (toSumₗ_mem y)).ne)
@@ -235,10 +235,10 @@ theorem norm_equivKMethodSpaceOfInvEq_le_inv_add_inv
 omit [hp₀ : Fact (1 ≤ p₀)] [hp₁ : Fact (1 ≤ p₁)] in
 /-- On the diagonal `p₀ = p₁ = p`, the second mean is at most `1 + e` times the norm of
 `(X₀, X₁)_{θ,p}`. -/
-theorem norm_equivKMethodSpaceOfInvEq_symm_le_one_add_exp_one
+theorem norm_equivKMethodSpace_symm_le_one_add_exp_one
     (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p⁻¹ + ENNReal.ofReal θ * p⁻¹) (z : C.KMethodSpace θ p) :
-    ‖(equivKMethodSpaceOfInvEq C θ hp).symm z‖ ≤ (1 + Real.exp 1) * ‖z‖ := by
-  rw [norm_def, toSumₗ_equivKMethodSpaceOfInvEq_symm, KMethodSpace.norm_def,
+    ‖(equivKMethodSpace C θ hp).symm z‖ ≤ (1 + Real.exp 1) * ‖z‖ := by
+  rw [norm_def, toSumₗ_equivKMethodSpace_symm, KMethodSpace.norm_def,
     ← ENNReal.toReal_ofReal (by positivity : (0 : ℝ) ≤ 1 + Real.exp 1), ← ENNReal.toReal_mul]
   exact ENNReal.toReal_mono
     (ENNReal.mul_ne_top ENNReal.ofReal_ne_top (mem_kMethod_iff.1 (KMethodSpace.toSumₗ_mem z)).ne)

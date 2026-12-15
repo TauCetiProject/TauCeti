@@ -149,13 +149,6 @@ theorem kMethodENorm_le_secondMean (hθ : θ ∈ Ioo 0 1) {p : ℝ≥0∞} (hp :
   exact add_le_add (mul_le_mul_right (le_max_left _ _) _)
     (mul_le_mul_right (le_max_right _ _) _)
 
-/-- Finite diagonal second mean implies membership in the real K-method space, including
-at the infinite exponent. -/
-theorem mem_kMethod_of_secondMean_lt_top (hθ : θ ∈ Ioo 0 1) {p : ℝ≥0∞} (hp : 1 ≤ p)
-    (hx : C.secondMean θ p p x < ∞) : x ∈ C.kMethod θ p :=
-  mem_kMethod_iff.2 ((kMethodENorm_le_secondMean hθ hp x).trans_lt
-    (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hx))
-
 /-! ### An infinite second exponent -/
 
 /-- **Balancing the split.** Let `θ < 1` and `P > 1`, and let `a(s) = ∫₀ˢ ψ(r) dr / r` be finite
