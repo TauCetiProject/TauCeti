@@ -14,10 +14,9 @@ import TauCeti.RingTheory.TensorProduct.Reduced
 /-!
 # Smoothness of the derived subgroup
 
-Over a perfect field, the derived closed subgroup of a reduced affine group is reduced, and over
-an algebraically closed field it is smooth when the group is of finite type. This supplies the
-smooth subgroup needed when applying representation-theoretic induction to the derived subgroup
-of a solvable group.
+Over a perfect field, the derived closed subgroup of a reduced affine group is reduced, and it
+is smooth when the group is of finite type. This supplies the smooth subgroup needed when
+applying representation-theoretic induction to the derived subgroup of a solvable group.
 
 More generally, the derived coordinate ring is reduced over any commutative base when the
 ambient tensor square and the tensor square of the reduced derived coordinate ring are
@@ -80,11 +79,11 @@ theorem isReduced_quotient_derivedDefiningIdeal {k : Type u} [Field k] [PerfectF
     IsReduced (quotient H (derivedDefiningIdeal H)) :=
   isReduced_quotient_derivedDefiningIdeal_of_isReduced_tensorProduct H
 
-variable {k : Type u} [Field k] [IsAlgClosed k]
+variable {k : Type u} [Field k] [PerfectField k]
 variable (H : _root_.CommHopfAlgCat.{v} k) [Algebra.FiniteType k H] [IsReduced H]
 
-/-- The derived closed subgroup of a reduced finite-type affine group over an algebraically
-closed field is smooth. -/
+/-- The derived closed subgroup of a reduced finite-type affine group over a perfect field is
+smooth. -/
 theorem smoothCommHopfAlgProperty_quotient_derivedDefiningIdeal :
     smoothCommHopfAlgProperty k (quotient H (derivedDefiningIdeal H)) := by
   let _ := isReduced_quotient_derivedDefiningIdeal H
