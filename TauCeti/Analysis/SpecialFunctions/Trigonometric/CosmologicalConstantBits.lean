@@ -46,22 +46,18 @@ noncomputable def cosmologicalConstantBits (N : ℕ) (ℓ : ℝ) : ℝ :=
 /-- The boundary-bit cosmological constant is positive for `1 ≤ N` and `ℓ ≠ 0`. -/
 lemma cosmologicalConstantBits_pos {N : ℕ} (hN : 1 ≤ N) {ℓ : ℝ} (hℓ : ℓ ≠ 0) :
     0 < cosmologicalConstantBits N ℓ := by
-  have hpi : 0 < π := pi_pos
-  have hNpos : (0 : ℝ) < (N : ℝ) := Nat.cast_pos.mpr (by omega)
-  have hlog : 0 < log 2 := log_pos one_lt_two
-  have hℓ2 : (0 : ℝ) < ℓ ^ 2 := sq_pos_of_ne_zero hℓ
+  have : 0 < log 2 := log_pos one_lt_two
   unfold cosmologicalConstantBits
-  exact div_pos (mul_pos zero_lt_three hpi)
-    (mul_pos hℓ2 (mul_pos hNpos hlog))
+  positivity
 
 /-- The de Sitter horizon area `12π / Λ` matches `N` bit areas.
 Holds for all `N`, `ℓ` (both sides vanish together at the junk values). -/
 lemma horizonArea_cosmologicalConstantBits (N : ℕ) (ℓ : ℝ) :
     12 * π / cosmologicalConstantBits N ℓ
       = (N : ℝ) * (4 * ℓ ^ 2 * log 2) := by
-  rw [cosmologicalConstantBits, div_div_eq_mul_div]
-  have h3pi : (3 : ℝ) * π ≠ 0 := mul_ne_zero three_ne_zero pi_ne_zero
-  field_simp [h3pi]
+  unfold cosmologicalConstantBits
+  rw [div_div_eq_mul_div]
+  field_simp [pi_ne_zero]
   ring
 
 end TauCeti.TightBinding
