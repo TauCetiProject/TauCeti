@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.Order.Floor.Ring
 import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Positivity
 
 /-!
 # Floors and absolute values
