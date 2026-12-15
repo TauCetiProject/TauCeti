@@ -146,21 +146,8 @@ private noncomputable def projToFDRepFunctor :
     (finiteProjectiveModules k[G]).FullSubcategory ⥤ FDRep k G where
   obj P := P.projObjToFDRep
   map {P Q} f :=
-    let : Module k P.obj := Module.restrictScalars k k[G] P.obj
-    have : IsScalarTower k k[G] P.obj := IsScalarTower.restrictScalars k k[G] P.obj
-    let : Module k Q.obj := Module.restrictScalars k k[G] Q.obj
-    have : IsScalarTower k k[G] Q.obj := IsScalarTower.restrictScalars k k[G] Q.obj
-    have : Module.Finite k P.obj := Module.Finite.trans k[G] P.obj
-    have : Module.Finite k Q.obj := Module.Finite.trans k[G] Q.obj
-    let ρP := _root_.Representation.ofModule' (k := k) (G := G) P.obj
-    let ρQ := _root_.Representation.ofModule' (k := k) (G := G) Q.obj
-    let hf : ρP.IntertwiningMap ρQ :=
-      { toLinearMap := f.hom.hom.restrictScalars k
-        isIntertwining' := fun g ↦ LinearMap.ext fun x ↦ by
-          rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.coe_restrictScalars,
-            TauCeti.Representation.ofModule'_apply, TauCeti.Representation.ofModule'_apply]
-          exact f.hom.hom.map_smul _ _ }
-    FDRep.forget₂HomLinearEquiv P.projObjToFDRep Q.projObjToFDRep (Rep.ofHom hf)
+    FDRep.forget₂HomLinearEquiv P.projObjToFDRep Q.projObjToFDRep
+      ((Rep.ofModuleMonoidAlgebra (k := k) (G := G)).map f.hom)
   map_id _ := by ext; rfl
   map_comp _ _ := by ext; rfl
 

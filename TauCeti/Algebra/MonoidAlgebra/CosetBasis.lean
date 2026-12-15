@@ -102,13 +102,34 @@ def basisCosets (p : M →* N) (hp : Function.Injective p) :
   exact ⟨(cosetLinearEquiv p hp).symm⟩
 
 /-- The target group algebra is finite over the source group algebra through
-`mapDomainRingHom R p` when the quotient by `p.range` is finite: the coset basis is finite. -/
-theorem moduleFinite_mapDomainRingHom (p : M →* N) (hp : Function.Injective p)
-    [Finite (N ⧸ p.range)] :
+`mapDomainRingHom R p` when the quotient by `p.range` is finite: the monomials at the inverses
+of the coset representatives span. Injectivity of `p` is not needed. -/
+theorem moduleFinite_mapDomainRingHom (p : M →* N) [Finite (N ⧸ p.range)] :
     letI := (mapDomainRingHom R p).toModule
     Module.Finite R[M] R[N] :=
   letI := (mapDomainRingHom R p).toModule
-  .of_basis (basisCosets R p hp)
+  ⟨by
+    classical
+    have := Fintype.ofFinite (N ⧸ p.range)
+    refine ⟨Finset.univ.image fun q : N ⧸ p.range => single q.out⁻¹ (1 : R), ?_⟩
+    rw [eq_top_iff]
+    intro x _
+    induction x using induction_linear with
+    | zero => exact zero_mem _
+    | add a b ha hb => exact add_mem (ha Submodule.mem_top) (hb Submodule.mem_top)
+    | single n r =>
+      obtain ⟨m, hm⟩ : ∃ m, p m = n * (QuotientGroup.mk n⁻¹ : N ⧸ p.range).out := by
+        have h := QuotientGroup.eq.mp (QuotientGroup.out_eq' (QuotientGroup.mk n⁻¹ :
+          N ⧸ p.range)).symm
+        simpa using h
+      have h : single n r = (single m r : R[M]) •
+          single (QuotientGroup.mk n⁻¹ : N ⧸ p.range).out⁻¹ (1 : R) := by
+        rw [RingHom.toModule_smul, mapDomainRingHom_apply, mapDomain_single, single_mul_single,
+          mul_one, hm, mul_inv_cancel_right]
+      rw [h]
+      exact Submodule.smul_mem _ _ (Submodule.subset_span
+        (Finset.mem_coe.mpr (Finset.mem_image.mpr
+          ⟨QuotientGroup.mk n⁻¹, Finset.mem_univ _, rfl⟩)))⟩
 
 /-- The target group algebra is projective over the source group algebra through
 `mapDomainRingHom R p`: the coset basis makes it free. -/

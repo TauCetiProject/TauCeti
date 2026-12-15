@@ -9,9 +9,7 @@ public import TauCeti.RepresentationTheory.GrothendieckGroup.Cartan.Basic
 public import TauCeti.RepresentationTheory.GrothendieckGroup.Cartan.ProjectiveCover
 public import TauCeti.RepresentationTheory.GrothendieckGroup.ProjectiveIdeal.Basic
 
-import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.Artin
 import TauCeti.RepresentationTheory.GrothendieckGroup.ProjectiveIdeal.Induction
-import TauCeti.RepresentationTheory.Induction.Artin.Modular
 import TauCeti.RepresentationTheory.Induction.Artin.Spanning
 
 /-!
