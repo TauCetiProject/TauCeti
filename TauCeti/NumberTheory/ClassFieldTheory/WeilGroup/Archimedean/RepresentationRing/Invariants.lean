@@ -39,7 +39,9 @@ are stated for every integer `w`.
 * `TauCeti.ClassFieldTheory.RealWeilRepRing.dim`: the dimension `K∞ →+* ℤ`.
 * `TauCeti.ClassFieldTheory.RealWeilRepRing.det`: the determinant, an additive character
   `K∞ → K∞`.
-* `TauCeti.ClassFieldTheory.RealWeilRepRing.gammaFactor`: the gamma factor `Γ(s, U)`.
+* `TauCeti.ClassFieldTheory.RealWeilRepRing.gammaFactor`: the gamma factor `Γ(s, U)`, the
+  product of the basis factors `TauCeti.ClassFieldTheory.RealWeilRepRing.gammaFactorBasis`
+  (`TauCeti.ClassFieldTheory.RealWeilRepRing.gammaFactor_eq_prod`).
 * `TauCeti.ClassFieldTheory.RealWeilRepRing.epsilonFactor`: the epsilon factor, an additive
   character `K∞ → ℂ`.
 
@@ -181,11 +183,28 @@ theorem det_eq_one_or_eq_sign (x : RealWeilRepRing) : det x = 1 ∨ det x = sign
 
 /-! ### The gamma factor -/
 
-/-- The gamma factor on the basis: `Γ_ℝ(s)`, `Γ_ℝ(s + 1)` and `Γ_ℂ(s + w / 2)`. -/
-private def gammaFactorBasis (s : ℂ) : Irr → ℂ
+/-- The gamma factor on the basis vector labelled `i`: `Γ_ℝ(s)` for `1`, `Γ_ℝ(s + 1)` for `e`
+and `Γ_ℂ(s + w / 2)` for `I_w`. -/
+def gammaFactorBasis (s : ℂ) : Irr → ℂ
   | .one => Gammaℝ s
   | .sign => Gammaℝ (s + 1)
   | .ind w => Gammaℂ (s + (w : ℕ) / 2)
+
+/-- The basis gamma factor of `1` is `Γ_ℝ(s)`. -/
+@[simp]
+theorem gammaFactorBasis_one (s : ℂ) : gammaFactorBasis s .one = Gammaℝ s :=
+  (rfl)
+
+/-- The basis gamma factor of `e` is `Γ_ℝ(s + 1)`. -/
+@[simp]
+theorem gammaFactorBasis_sign (s : ℂ) : gammaFactorBasis s .sign = Gammaℝ (s + 1) :=
+  (rfl)
+
+/-- The basis gamma factor of `I_w` is `Γ_ℂ(s + w / 2)`. -/
+@[simp]
+theorem gammaFactorBasis_ind (s : ℂ) (w : ℕ+) :
+    gammaFactorBasis s (.ind w) = Gammaℂ (s + (w : ℕ) / 2) :=
+  (rfl)
 
 /-- The archimedean gamma factor `Γ(s, U)` of a virtual parameter `U = ∑ nᵢ bᵢ` in the basis
 `1, e, I_w` (`w ≥ 1`): the product `∏ᵢ Γ(s, bᵢ) ^ nᵢ` of the factors `Γ(s, 1) = Γ_ℝ(s)`,
@@ -196,9 +215,16 @@ parameters (`gammaFactor_add_of_mem_effectiveCone`). -/
 def gammaFactor (s : ℂ) (x : RealWeilRepRing) : ℂ :=
   (basis.repr x).prod fun i n ↦ gammaFactorBasis s i ^ n
 
-private theorem gammaFactor_basis (s : ℂ) (i : Irr) :
+/-- The defining formula `Γ(s, U) = ∏ᵢ Γ(s, bᵢ) ^ nᵢ`, where `nᵢ` are the basis coefficients of
+`U`. Unlike `gammaFactor_add`, it computes `Γ(s, U)` at the poles `s ∈ -½ℕ` for virtual `U`. -/
+theorem gammaFactor_eq_prod (s : ℂ) (x : RealWeilRepRing) :
+    gammaFactor s x = (basis.repr x).prod fun i n ↦ gammaFactorBasis s i ^ n :=
+  (rfl)
+
+/-- The gamma factor of the basis vector labelled `i` is `gammaFactorBasis s i`. -/
+theorem gammaFactor_basis (s : ℂ) (i : Irr) :
     gammaFactor s (basis i) = gammaFactorBasis s i := by
-  simp [gammaFactor]
+  simp [gammaFactor_eq_prod]
 
 /-- `Γ(s, 0) = 1`. -/
 @[simp]
