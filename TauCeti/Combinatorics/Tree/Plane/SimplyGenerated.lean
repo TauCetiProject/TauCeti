@@ -20,7 +20,7 @@ The tilt `w k ↦ a * b ^ k * w k` multiplies the weight of every tree of size `
 `a ^ n * b ^ (n - 1)` (`TauCeti.PlaneTree.weight_tilt`) and the partition function by the same
 factor (`TauCeti.PlaneTree.partitionFunction_tilt`), hence leaves the normalized law unchanged
 when `a` and `b` are finite and nonzero. The constant weight sequence one gives the uniform law on
-trees of each positive size.
+trees of each positive size. Every simply generated law is invariant under the mirror image.
 
 ## Main definitions
 
@@ -141,6 +141,18 @@ instance isZeroOrProbabilityMeasure_simplyGeneratedLaw (w : ℕ → ℝ≥0∞) 
 /-- There are no trees with zero vertices, so every simply generated law at size zero is zero. -/
 @[simp] theorem simplyGeneratedLaw_zero (w : ℕ → ℝ≥0∞) : simplyGeneratedLaw w 0 = 0 := by
   exact (simplyGeneratedLaw_eq_zero_iff w 0).2 (Or.inl (partitionFunction_zero w))
+
+/-- Every simply generated law is invariant under mirroring: mirroring is an involution that
+preserves size and product weight. -/
+@[simp] theorem map_mirror_simplyGeneratedLaw (w : ℕ → ℝ≥0∞) (n : ℕ) :
+    (simplyGeneratedLaw w n).map PlaneTree.mirror = simplyGeneratedLaw w n := by
+  apply Measure.ext_of_singleton
+  intro t
+  rw [Measure.map_apply measurable_from_top (MeasurableSet.singleton t)]
+  have hpre : PlaneTree.mirror ⁻¹' {t} = {PlaneTree.mirror t} := by
+    ext s
+    simp only [Set.mem_preimage, Set.mem_singleton_iff, mirror_involutive.eq_iff]
+  rw [hpre, simplyGeneratedLaw_singleton, simplyGeneratedLaw_singleton, size_mirror, weight_mirror]
 
 /-- Finite nonzero tilt parameters do not change a simply generated law (Janson, (4.1)–(4.3)):
 the weights `a * b ^ k * w k` and `w k` give the same law at every size. -/
