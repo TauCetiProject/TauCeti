@@ -28,6 +28,7 @@ entire functions are series of this kind (with `β = 2πi/T` for the period `T`)
   `∑ ‖c_n‖ ρ^n` converges for every `ρ > 0`.
 * `TauCeti.SuperGeometricDecay.mul_add_mul`: multiplying `c_n` by `α + nβ`, as termwise
   differentiation does, preserves super-geometric decay.
+* `TauCeti.SuperGeometricDecay.summable_norm`: `c` is absolutely summable.
 * `TauCeti.SuperGeometricDecay.summable_norm_mul_cexp`,
   `TauCeti.SuperGeometricDecay.tendstoLocallyUniformly_sum_mul_cexp`: the series converges
   absolutely, and locally uniformly on `ℂ`.
@@ -128,6 +129,11 @@ theorem SuperGeometricDecay.summable_norm_mul_cexp (hc : SuperGeometricDecay c) 
     Summable fun n ↦ ‖c n * cexp ((α + n * β) * z)‖ := by
   obtain ⟨u, hu, hb⟩ := hc.exists_summable_bound α β ‖z‖
   exact hu.of_nonneg_of_le (fun _ ↦ norm_nonneg _) fun n ↦ hb n z le_rfl
+
+/-- A super-geometrically decaying sequence is absolutely summable. -/
+theorem SuperGeometricDecay.summable_norm (hc : SuperGeometricDecay c) :
+    Summable fun n ↦ ‖c n‖ := by
+  simpa using hc.summable_norm_mul_cexp 0 0 0
 
 /-- The series `∑ c_n e^{(α + nβ)z}` converges locally uniformly on `ℂ` when `c` decays
 super-geometrically. -/

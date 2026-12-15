@@ -9,7 +9,6 @@ public import Mathlib.Analysis.Fourier.AddCircle
 public import TauCeti.Analysis.Complex.ExpSeries
 public import TauCeti.Analysis.SpecialFunctions.Mathieu.Basic
 import TauCeti.Analysis.Complex.QuasiPeriodic.Fourier
-import TauCeti.Topology.Algebra.InfiniteSum.Real
 
 /-!
 # Fourier series of Floquet solutions of Mathieu's equation
@@ -33,7 +32,7 @@ Fourier coefficients of the Mathieu functions rest.
 
 ## Main results
 
-* `TauCeti.IsMathieuRecurrence.exists_norm_le_mul_pow`: a bounded solution of the recurrence
+* `TauCeti.IsMathieuRecurrence.superGeometricDecay`: a bounded solution of the recurrence
   decays faster than every geometric sequence, `‖c_n‖ ≤ C r^{|n|}` for every `r > 0`.
 * `TauCeti.IsMathieuRecurrence.isMathieuSolution_tsum`: for a bounded solution `c` of the
   recurrence, `∑ c_n e^{i(ν+2n)z}` is an entire solution of Mathieu's equation, and
@@ -127,10 +126,11 @@ private lemma two_mul_norm_le_mul_norm_sub_sq {r : ℝ} (hr : 0 < r) {n : ℤ}
 /-- **Decay of bounded solutions of the recurrence.** A bounded solution `c` of the recurrence
 DLMF 28.2.19 decays faster than every geometric sequence: for every `r > 0` there is `C` with
 `‖c_n‖ ≤ C r^{|n|}` for all `n`. -/
-theorem IsMathieuRecurrence.exists_norm_le_mul_pow (h : IsMathieuRecurrence a q ν c) {M : ℝ}
-    (hM : ∀ n, ‖c n‖ ≤ M) {r : ℝ} (hr : 0 < r) : ∃ C, ∀ n : ℤ, ‖c n‖ ≤ C * r ^ n.natAbs := by
+theorem IsMathieuRecurrence.superGeometricDecay (h : IsMathieuRecurrence a q ν c) {M : ℝ}
+    (hM : ∀ n, ‖c n‖ ≤ M) : SuperGeometricDecay c := by
+  refine superGeometricDecay_def.2 fun r hr ↦ ?_
   wlog hr1 : r ≤ 1 generalizing r
-  · obtain ⟨C, hC⟩ := this one_pos le_rfl
+  · obtain ⟨C, hC⟩ := this 1 one_pos le_rfl
     have hC0 : 0 ≤ C := by simpa using (norm_nonneg _).trans (hC 0)
     refine ⟨C, fun n ↦ (hC n).trans ?_⟩
     rw [one_pow, mul_one]
@@ -194,8 +194,7 @@ DLMF 28.2.19, then `z ↦ ∑ c_n e^{i(ν+2n)z}` is an entire solution of Mathie
 theorem IsMathieuRecurrence.isMathieuSolution_tsum (h : IsMathieuRecurrence a q ν c) {M : ℝ}
     (hM : ∀ n, ‖c n‖ ≤ M) :
     IsMathieuSolution a q fun z ↦ ∑' n, c n * cexp (I * (ν + 2 * n) * z) := by
-  have hc : SuperGeometricDecay c :=
-    superGeometricDecay_def.2 fun _ hr ↦ h.exists_norm_le_mul_pow hM hr
+  have hc := h.superGeometricDecay hM
   have hc' := hc.mul_add_mul (I * ν) (2 * I)
   have hd := hc'.deriv_tsum_mul_cexp (I * ν) (2 * I)
   have hd₀ := hc.deriv_tsum_mul_cexp (I * ν) (2 * I)
@@ -376,11 +375,8 @@ summable. -/
 theorem IsMathieuSolution.summable_norm_fourierCoeffOn (hw : IsMathieuSolution a q w)
     (hper : ∀ z, w (z + π) = cexp (π * I * ν) * w z) :
     Summable fun n : ℤ ↦ ‖AddCircle.fourierCoeffOn Real.pi_pos
-      (fun x : ℝ ↦ cexp (-(I * ν * x)) * w x) n‖ := by
-  obtain ⟨C, hC⟩ := superGeometricDecay_def.1 (hw.superGeometricDecay_fourierCoeffOn hper)
-    (1 / 2) (by norm_num)
-  exact ((summable_pow_natAbs (by norm_num) (by norm_num)).mul_left C).of_nonneg_of_le
-    (fun _ ↦ norm_nonneg _) hC
+      (fun x : ℝ ↦ cexp (-(I * ν * x)) * w x) n‖ :=
+  (hw.superGeometricDecay_fourierCoeffOn hper).summable_norm
 
 /-- **Fourier series of a Floquet solution** (DLMF 28.2.18–28.2.19). A Floquet solution `w` with
 exponent `ν` is the sum `w(z) = ∑ c_n e^{i(ν+2n)z}` for every `z ∈ ℂ`, where the `c_n` are the

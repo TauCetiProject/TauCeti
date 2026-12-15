@@ -137,74 +137,6 @@ theorem periodic_cexp_mul_of_add_one {α : ℝ} {s : ℂ → ℂ}
     ring
   rw [hexp, Complex.exp_add _ ((-m : ℤ) * (2 * π * I)), Complex.exp_int_mul_two_pi_mul_I, mul_one]
 
-private noncomputable def twistedPeriodic (α : ℝ) (s : ℂ → ℂ) (z : ℂ) : ℂ :=
-  cexp (-2 * π * I * α * z) * s z
-
-private noncomputable def twistedCusp (α : ℝ) (s : ℂ → ℂ) : ℂ → ℂ :=
-  Function.Periodic.cuspFunction 1 (twistedPeriodic α s)
-
-private lemma periodic_twistedPeriodic {α : ℝ} {s : ℂ → ℂ}
-    (h1 : ∀ z, s (z + 1) = cexp (2 * π * I * α) * s z) :
-    Function.Periodic (twistedPeriodic α s) 1 := by
-  simpa [twistedPeriodic] using periodic_cexp_mul_of_add_one h1 0
-
-private lemma twistedCusp_qParam {α : ℝ} {s : ℂ → ℂ}
-    (h1 : ∀ z, s (z + 1) = cexp (2 * π * I * α) * s z) (z : ℂ) :
-    twistedCusp α s (Function.Periodic.qParam 1 z) = twistedPeriodic α s z :=
-  Function.Periodic.eq_cuspFunction one_ne_zero (periodic_twistedPeriodic h1) z
-
-private lemma hasLaurentSeriesOnAnnulus_twistedCusp {α : ℝ} {s : ℂ → ℂ}
-    (hs : Differentiable ℂ s) (h1 : ∀ z, s (z + 1) = cexp (2 * π * I * α) * s z) :
-    HasLaurentSeriesOnAnnulus (twistedCusp α s) (twistedFourierCoeff α s) 0 0 ⊤ :=
-  hasLaurentSeriesOnAnnulus_cuspFunction zero_lt_one
-    (((differentiable_id.const_mul _).cexp).mul hs) (periodic_twistedPeriodic h1)
-
-/-- **Twisted Fourier expansion.** Every entire function `s : ℂ → ℂ` satisfying
-`s (z + 1) = exp (2πiα) * s z` is the sum of its twisted Fourier series at every `z ∈ ℂ`. -/
-theorem hasSum_twistedFourierCoeff {α : ℝ} {s : ℂ → ℂ} (hs : Differentiable ℂ s)
-    (h1 : ∀ z, s (z + 1) = cexp (2 * π * I * α) * s z) (z : ℂ) :
-    HasSum (fun m : ℤ => twistedFourierCoeff α s m * cexp (2 * π * I * (m + α) * z)) (s z) := by
-  have hL := hasLaurentSeriesOnAnnulus_twistedCusp hs h1
-  have hq : Function.Periodic.qParam 1 z ∈ eball 0 ⊤ \ closedBall 0 0 := by
-    refine ⟨by simp, fun hmem => ?_⟩
-    exact Function.Periodic.qParam_ne_zero z (by simpa using hmem)
-  have hsum := (hL.hasSum hq).mul_left (cexp (2 * π * I * α * z))
-  have hrhs : cexp (2 * π * I * α * z) * twistedCusp α s (Function.Periodic.qParam 1 z) = s z := by
-    rw [twistedCusp_qParam h1, twistedPeriodic, ← mul_assoc, ← Complex.exp_add]
-    simp
-  rw [hrhs] at hsum
-  refine hsum.congr_fun fun m => ?_
-  simp only [sub_zero, smul_eq_mul, Periodic.qParam_zpow, ofReal_one, div_one]
-  symm
-  calc
-    cexp (2 * π * I * α * z) * (cexp (2 * π * I * m * z) * twistedFourierCoeff α s m) =
-        twistedFourierCoeff α s m * (cexp (2 * π * I * α * z) * cexp (2 * π * I * m * z)) :=
-      by ring
-    _ = twistedFourierCoeff α s m * cexp (2 * π * I * (m + α) * z) := by
-      rw [← Complex.exp_add]
-      congr 2
-      ring
-
-/-- The twisted Fourier coefficients of a quasi-periodic entire function decay faster than every
-exponential weight `exp (-2πmy)`. -/
-theorem summable_norm_twistedFourierCoeff_mul_exp {α : ℝ} {s : ℂ → ℂ} (hs : Differentiable ℂ s)
-    (h1 : ∀ z, s (z + 1) = cexp (2 * π * I * α) * s z) (y : ℝ) :
-    Summable (fun m : ℤ => ‖twistedFourierCoeff α s m‖ * Real.exp (-2 * π * m * y)) := by
-  have hL := hasLaurentSeriesOnAnnulus_twistedCusp hs h1
-  have hsum := hL.summable_norm_mul_zpow (ρ := Real.exp (-2 * π * y)) (Real.exp_pos _)
-    (ENNReal.ofReal_lt_top)
-  refine hsum.congr fun m => ?_
-  congr 1
-  rw [← Real.exp_intCast_mul]
-  congr 1
-  ring
-
-/-- The twisted Fourier coefficients of a quasi-periodic entire function are absolutely summable. -/
-theorem summable_norm_twistedFourierCoeff {α : ℝ} {s : ℂ → ℂ} (hs : Differentiable ℂ s)
-    (h1 : ∀ z, s (z + 1) = cexp (2 * π * I * α) * s z) :
-    Summable (fun m : ℤ => ‖twistedFourierCoeff α s m‖) := by
-  simpa using summable_norm_twistedFourierCoeff_mul_exp hs h1 0
-
 /-- If `s (z + T) = exp (μT) * s z`, then `z ↦ exp (-μz) * s z` is `T`-periodic. -/
 private lemma periodic_cexp_neg_mul_mul {T : ℝ} {μ : ℂ} {s : ℂ → ℂ}
     (hper : ∀ z, s (z + T) = cexp (μ * T) * s z) :
@@ -248,6 +180,53 @@ theorem superGeometricDecay_fourierCoeffOn {T : ℝ} (hT : 0 < T) {μ : ℂ} {s 
   .of_summable_norm_mul_zpow fun _ hρ ↦
     (hasLaurentSeriesOnAnnulus_cuspFunction_cexp_neg_mul_mul hT hs hper).summable_norm_mul_zpow hρ
       ENNReal.ofReal_lt_top
+
+/-- `twistedFourierCoeff α s` are the Fourier coefficients on `[0, 1]` of `t ↦ exp (-μt) * s t`
+for `μ = 2πiα`. -/
+private lemma twistedFourierCoeff_eq_fourierCoeffOn (α : ℝ) (s : ℂ → ℂ) :
+    twistedFourierCoeff α s =
+      AddCircle.fourierCoeffOn zero_lt_one fun t : ℝ ↦ cexp (-(2 * π * I * α * t)) * s t := by
+  funext m
+  simp only [twistedFourierCoeff_def, neg_mul]
+
+private lemma add_one_eq_cexp_mul_ofReal_one {α : ℝ} {s : ℂ → ℂ}
+    (h1 : ∀ z, s (z + 1) = cexp (2 * π * I * α) * s z) (z : ℂ) :
+    s (z + ((1 : ℝ) : ℂ)) = cexp (2 * π * I * α * ((1 : ℝ) : ℂ)) * s z := by
+  simpa using h1 z
+
+/-- **Twisted Fourier expansion.** Every entire function `s : ℂ → ℂ` satisfying
+`s (z + 1) = exp (2πiα) * s z` is the sum of its twisted Fourier series at every `z ∈ ℂ`. -/
+theorem hasSum_twistedFourierCoeff {α : ℝ} {s : ℂ → ℂ} (hs : Differentiable ℂ s)
+    (h1 : ∀ z, s (z + 1) = cexp (2 * π * I * α) * s z) (z : ℂ) :
+    HasSum (fun m : ℤ => twistedFourierCoeff α s m * cexp (2 * π * I * (m + α) * z)) (s z) := by
+  rw [twistedFourierCoeff_eq_fourierCoeffOn]
+  refine (hasSum_fourierCoeffOn_mul_cexp zero_lt_one hs (add_one_eq_cexp_mul_ofReal_one h1)
+    z).congr_fun fun m ↦ ?_
+  congr 2
+  push_cast
+  ring
+
+/-- The twisted Fourier coefficients of a quasi-periodic entire function decay faster than every
+exponential weight `exp (-2πmy)`. -/
+theorem summable_norm_twistedFourierCoeff_mul_exp {α : ℝ} {s : ℂ → ℂ} (hs : Differentiable ℂ s)
+    (h1 : ∀ z, s (z + 1) = cexp (2 * π * I * α) * s z) (y : ℝ) :
+    Summable (fun m : ℤ => ‖twistedFourierCoeff α s m‖ * Real.exp (-2 * π * m * y)) := by
+  have hL := hasLaurentSeriesOnAnnulus_cuspFunction_cexp_neg_mul_mul zero_lt_one hs
+    (add_one_eq_cexp_mul_ofReal_one h1)
+  have hsum := hL.summable_norm_mul_zpow (ρ := Real.exp (-2 * π * y)) (Real.exp_pos _)
+    (ENNReal.ofReal_lt_top)
+  rw [← twistedFourierCoeff_eq_fourierCoeffOn] at hsum
+  refine hsum.congr fun m => ?_
+  congr 1
+  rw [← Real.exp_intCast_mul]
+  congr 1
+  ring
+
+/-- The twisted Fourier coefficients of a quasi-periodic entire function are absolutely summable. -/
+theorem summable_norm_twistedFourierCoeff {α : ℝ} {s : ℂ → ℂ} (hs : Differentiable ℂ s)
+    (h1 : ∀ z, s (z + 1) = cexp (2 * π * I * α) * s z) :
+    Summable (fun m : ℤ => ‖twistedFourierCoeff α s m‖) := by
+  simpa using summable_norm_twistedFourierCoeff_mul_exp hs h1 0
 
 /-- The twisted Fourier coefficients of any function `s : ℂ → ℂ` tend to `0` along the cofinite
 filter on `ℤ` (by the Riemann–Lebesgue lemma). -/
