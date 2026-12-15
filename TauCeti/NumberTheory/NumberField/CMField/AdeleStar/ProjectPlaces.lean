@@ -30,6 +30,16 @@ conjugate, written `e_S · conj e_S = 0`, the indicator `e_{S ∪ conj S}` is `e
   exactly when no place of `S` has its conjugate in `S`.
 * `IsDedekindDomain.FiniteAdeleRing.disjoint_union_preimage_conjPlace`: for disjoint `S`, `T` with
   `S ∪ T` disjoint from its conjugate, `S ∪ conj S` and `T ∪ conj T` are disjoint.
+* (in namespace `IsDedekindDomain.FiniteAdeleRing`)
+  `isSelfAdjoint_indicatorOne_primesAbove_union_preimage_conjPlace`: for CM fields `K ⊆ L`, the
+  indicator of the places above `S ∪ conj S` is self-adjoint.
+
+## Attribution
+
+The self-adjointness of the indicator is adapted from grh-lean
+(https://github.com/lsernau/grh-lean at commit 72fead102f663d5c7a407964a13dc0cf9d977207, Apache 2.0,
+Copyright 2026 Anthropic, PBC), `src/Lib/GaloisRep/BaseChange/CommutingHeckeFamilies.lean`
+(`New.star_mem_placesAbove`).
 -/
 
 public section
@@ -126,5 +136,16 @@ theorem disjoint_union_preimage_conjPlace {T : Set (HeightOneSpectrum (𝓞 E))}
   rcases hvS with hvS | hvS <;> rcases hvT with hvT | hvT
   exacts [Set.disjoint_left.1 hST hvS hvT, h v (.inl hvS) (.inr hvT),
     h v (.inr hvT) (.inl hvS), Set.disjoint_left.1 hST hvS hvT]
+
+/-- For CM fields `K ⊆ L`, the indicator of the places above `S ∪ conj S` is self-adjoint. -/
+theorem isSelfAdjoint_indicatorOne_primesAbove_union_preimage_conjPlace {K L : Type*} [Field K]
+    [NumberField K] [IsCMField K] [Field L] [NumberField L] [IsCMField L] [Algebra K L]
+    (S : Set (HeightOneSpectrum (𝓞 K))) : IsSelfAdjoint (indicatorOne (K := L)
+      (HeightOneSpectrum.primesAbove (𝓞 K) (𝓞 L) (S ∪ HeightOneSpectrum.conjPlace ⁻¹' S))) := by
+  -- The places above `S ∪ conj S` are those above `S` and their conjugates.
+  have h := star_indicatorOne_union_preimage_conjPlace (HeightOneSpectrum.primesAbove (𝓞 K) (𝓞 L) S)
+  rw [HeightOneSpectrum.preimage_conjPlace_primesAbove] at h
+  rw [isSelfAdjoint_iff]
+  convert h using 3 <;> exact Set.ext fun _ ↦ by simp
 
 end IsDedekindDomain.FiniteAdeleRing

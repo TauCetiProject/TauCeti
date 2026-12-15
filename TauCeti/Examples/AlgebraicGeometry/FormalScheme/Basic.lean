@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.FormalScheme.Basic
 public import Mathlib.Data.ZMod.Basic
+public import Mathlib.Topology.Instances.ZMod
 
 /-!
 # Checks for the formal-scheme carrier
@@ -70,11 +71,6 @@ example (A : Type*) [CommRing A] [TopologicalSpace A] [IsTopologicalRing A]
   simp only [restrictBasicOpenIso_inv_ofRestrict]
 
 section Discrete
-
-/-- The discrete topology used for the finite-ring checks. -/
-local instance zmodTopology (n : ℕ) : TopologicalSpace (ZMod n) := ⊥
-/-- Discreteness for the finite-ring checks. -/
-local instance zmodDiscreteTopology (n : ℕ) : DiscreteTopology (ZMod n) := ⟨rfl⟩
 
 -- A nonreduced affine scheme is retained as a formal scheme, without passing to its reduction.
 example : ofScheme.obj (Spec (CommRingCat.of (ZMod 4))) ≅ ofSpf (ZMod 4) :=
