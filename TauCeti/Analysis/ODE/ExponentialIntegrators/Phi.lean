@@ -106,16 +106,16 @@ theorem _root_.Commute.phi_right {X Y : A} (h : Commute X Y) (k : ℕ) :
   cases k with
   | zero => simpa only [phi_zero] using h.exp_right
   | succ k =>
+    rw [phi_succ, intervalIntegral.integral_of_le zero_le_one]
     by_cases hA : CompleteSpace A
     · have hi : IntegrableOn
           (fun θ : ℝ ↦ (θ ^ k / (k.factorial : ℝ)) • exp ((1 - θ) • Y)) (Set.Ioc 0 1) :=
         (Continuous.intervalIntegrable (by fun_prop) 0 1).1
-      rw [commute_iff_eq, phi_succ, intervalIntegral.integral_of_le zero_le_one,
-        ← integral_const_mul_of_integrable hi, ← integral_mul_const_of_integrable hi]
+      rw [commute_iff_eq, ← integral_const_mul_of_integrable hi,
+        ← integral_mul_const_of_integrable hi]
       exact integral_congr_ae (.of_forall fun θ ↦
         ((h.smul_right (1 - θ)).exp_right.smul_right _).eq)
-    · rw [phi_succ, intervalIntegral, integral_of_not_completeSpace hA,
-        integral_of_not_completeSpace hA, sub_zero]
+    · rw [integral_of_not_completeSpace hA]
       exact Commute.zero_right X
 
 /-- An exponential bound along the segment from zero to `X` bounds `phi (k + 1) X`
