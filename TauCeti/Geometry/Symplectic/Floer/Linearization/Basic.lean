@@ -1225,7 +1225,7 @@ theorem fderiv_floerOperator_apply (h : P) :
   have hA := hasFDerivAt_spatialFDeriv (𝕜 := ℝ) (F := fun w ↦ u w.1 w.2)
     (p := p) (x := z)
     (by simpa only [minSmoothness_of_isRCLikeNormedField, Function.uncurry_def] using hu)
-  have hξ := hasFDerivAt_parameterFDeriv_apply (F := fun w ↦ u w.1 w.2) hu h
+  have hξ := hasFDerivAt_fderiv_slice_left_apply (F := fun w ↦ u w.1 w.2) hu h
   have hF : DifferentiableAt ℝ (Function.uncurry u) (p, z) := hu.differentiableAt (by norm_num)
   have huP : DifferentiableAt ℝ (fun q ↦ u q z) p := by
     simpa only [Function.comp_def, Function.uncurry_def] using

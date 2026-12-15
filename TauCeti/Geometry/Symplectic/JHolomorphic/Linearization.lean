@@ -296,7 +296,7 @@ theorem fderiv_cauchyRiemannOperator_apply
   have hF := hu.differentiableAt (by norm_num)
   have hA := hasFDerivAt_spatialFDeriv (𝕜 := ℝ) (F := Function.uncurry u)
     (p := p) (x := x) (by simpa using hu)
-  have hξ := hasFDerivAt_parameterFDeriv_apply (F := fun w ↦ u w.1 w.2) hu h
+  have hξ := hasFDerivAt_fderiv_slice_left_apply (F := fun w ↦ u w.1 w.2) hu h
   have huP := hF.hasFDerivAt.comp p (hasFDerivAt_prodMk_left (𝕜 := ℝ) p x)
   have hJP := hJ.hasFDerivAt.comp p ((hasFDerivAt_id p).prodMk huP)
   have hresF := ((hA.clm_comp (hasFDerivAt_const (x := p) j)).sub
