@@ -11,6 +11,8 @@ import TauCeti.Analysis.Matrix.FunctionalCalculus
 import TauCeti.Analysis.Matrix.OperatorMonotone.Rpow
 import TauCeti.Analysis.Matrix.OperatorPerspective
 import TauCeti.Analysis.Matrix.PosDef
+import TauCeti.Analysis.Matrix.Rpow
+import TauCeti.Analysis.Matrix.WeightedGeometricMean
 import TauCeti.Topology.Instances.Matrix
 
 /-!
@@ -35,8 +37,8 @@ where `Aₜ = (1 - t) • A₀ + t • A₁` and `Bₜ = (1 - t) • B₀ + t �
 
 For `q = 1 - p` and positive definite arguments, `A ^ p ⊗ₖ B ^ (1 - p)` is the operator
 perspective of `t ↦ t ^ p` at the commuting pair `C = A ⊗ₖ 1`, `D = 1 ⊗ₖ B`, which is
-`D (C D⁻¹) ^ p` by `TauCeti.opMean_of_commute`. Since `t ↦ t ^ p` is operator concave, the
-operator perspective of its negative is jointly convex
+`D ^ (1 - p) C ^ p` by `Matrix.PosDef.wgm_eq_rpow_mul_rpow`. Since `t ↦ t ^ p` is operator
+concave, the operator perspective of its negative is jointly convex
 (`TauCeti.IsOperatorConvexOn.opMean_sum_smul_le`), and `(1 - t) • (A₀ ⊗ₖ 1) + t • (A₁ ⊗ₖ 1)` is
 `Aₜ ⊗ₖ 1`, while `(1 - t) • (1 ⊗ₖ B₀) + t • (1 ⊗ₖ B₁)` is `1 ⊗ₖ Bₜ`.
 
@@ -59,7 +61,7 @@ as `ε → 0⁺`, and the real powers with nonnegative exponent are continuous o
 
 public section
 
-open CFC Ring Set Filter Topology
+open CFC Set Filter Topology
 open scoped Kronecker MatrixOrder ComplexOrder
 
 namespace Matrix
@@ -73,29 +75,11 @@ theorem PosDef.wgm_one_kronecker_kronecker_one {A : Matrix ι ι 𝕜} {B : Matr
     (hA : A.PosDef) (hB : B.PosDef) (p : ℝ) :
     TauCeti.wgm p ((1 : Matrix ι ι 𝕜) ⊗ₖ B) (A ⊗ₖ (1 : Matrix κ κ 𝕜)) =
       cfc (fun x : ℝ ↦ x ^ p) A ⊗ₖ cfc (fun x : ℝ ↦ x ^ (1 - p)) B := by
-  have hcomm : Commute ((1 : Matrix ι ι 𝕜) ⊗ₖ B) (A ⊗ₖ (1 : Matrix κ κ 𝕜)) := by
-    rw [Commute, SemiconjBy, ← mul_kronecker_mul, ← mul_kronecker_mul, mul_one, one_mul,
-      mul_one, one_mul]
-  have hinv : ((1 : Matrix ι ι 𝕜) ⊗ₖ B)⁻¹ʳ = (1 : Matrix ι ι 𝕜) ⊗ₖ B⁻¹ := by
-    rw [← nonsing_inv_eq_ringInverse, inv_kronecker, inv_one]
-  have hB' : IsStrictlyPositive B := isStrictlyPositive_iff_posDef.2 hB
-  -- `B * (B⁻¹) ^ p = B ^ (1 - p)` in the functional calculus of `B`.
-  have hpow : B * cfc (fun x : ℝ ↦ x ^ p) B⁻¹ = cfc (fun x : ℝ ↦ x ^ (1 - p)) B := by
-    have hc {f : ℝ → ℝ} : ContinuousOn f (spectrum ℝ B) := B.finite_real_spectrum.continuousOn _
-    calc B * cfc (fun x : ℝ ↦ x ^ p) B⁻¹
-        = cfc (fun x : ℝ ↦ x) B * cfc (fun x : ℝ ↦ x⁻¹ ^ p) B := by
-          rw [cfc_id' ℝ B, nonsing_inv_eq_ringInverse,
-            ← cfc_ringInverse_id (R := ℝ) B hB'.isUnit,
-            ← cfc_comp' _ _ B ((B.finite_real_spectrum.image _).continuousOn _) hc]
-      _ = cfc (fun x : ℝ ↦ x ^ (1 - p)) B := by
-          rw [← cfc_mul _ _ B hc hc]
-          refine cfc_congr fun x hx ↦ ?_
-          have hx : 0 < x := hB'.spectrum_pos hx
-          rw [Real.inv_rpow hx.le, Real.rpow_sub hx, Real.rpow_one, div_eq_mul_inv]
-  rw [TauCeti.wgm_def,
-    TauCeti.opMean_of_commute _ hcomm (PosDef.one.kronecker hB).posSemidef.nonneg, hinv,
-    ← mul_kronecker_mul, mul_one, one_mul, hA.cfc_rpow_kronecker hB.inv, ← mul_kronecker_mul,
-    one_mul, hpow]
+  have hD : ((1 : Matrix ι ι 𝕜) ⊗ₖ B).PosDef := PosDef.one.kronecker hB
+  have hC : (A ⊗ₖ (1 : Matrix κ κ 𝕜)).PosSemidef := (hA.kronecker PosDef.one).posSemidef
+  rw [hD.wgm_eq_rpow_mul_rpow hC (commute_kronecker_one_one_kronecker A B).symm p,
+    CFC.rpow_eq_cfc_real hD.posSemidef.nonneg, CFC.rpow_eq_cfc_real hC.nonneg, cfc_one_kronecker,
+    cfc_kronecker_one, ← mul_kronecker_mul, one_mul, mul_one]
 
 end Matrix
 
@@ -137,25 +121,6 @@ private theorem kronecker_rpow_one_sub_jointly_concave_of_posDef {p : ℝ} (hp :
     (hB₀.one_sub_smul_add_smul hB₁ ht), hA₀.wgm_one_kronecker_kronecker_one hB₀,
     hA₁.wgm_one_kronecker_kronecker_one hB₁] at h
 
-/-- A real power of a positive definite matrix is positive definite. -/
-private theorem posDef_cfc_rpow {n : Type*} [Fintype n] [DecidableEq n] {A : Matrix n n ℂ}
-    (hA : A.PosDef) (s : ℝ) : (cfc (fun x : ℝ ↦ x ^ s) A).PosDef := by
-  have hA' : IsStrictlyPositive A := isStrictlyPositive_iff_posDef.2 hA
-  rw [← rpow_eq_cfc_real hA'.nonneg]
-  exact isStrictlyPositive_iff_posDef.1 (IsStrictlyPositive.rpow A s)
-
-/-- `r`-th powers of Kronecker products of real powers of positive definite matrices. -/
-private theorem cfc_rpow_kronecker_cfc_rpow {A : Matrix ι ι ℂ} {B : Matrix κ κ ℂ} (hA : A.PosDef)
-    (hB : B.PosDef) (r s s' : ℝ) :
-    cfc (fun x : ℝ ↦ x ^ r) (cfc (fun x : ℝ ↦ x ^ s) A ⊗ₖ cfc (fun x : ℝ ↦ x ^ s') B) =
-      cfc (fun x : ℝ ↦ x ^ (s * r)) A ⊗ₖ cfc (fun x : ℝ ↦ x ^ (s' * r)) B := by
-  have hA' : IsStrictlyPositive A := isStrictlyPositive_iff_posDef.2 hA
-  have hB' : IsStrictlyPositive B := isStrictlyPositive_iff_posDef.2 hB
-  rw [(posDef_cfc_rpow hA s).cfc_rpow_kronecker (posDef_cfc_rpow hB s') r,
-    ← rpow_eq_cfc_real hA'.nonneg, ← rpow_eq_cfc_real hB'.nonneg, ← rpow_eq_cfc_real rpow_nonneg,
-    ← rpow_eq_cfc_real rpow_nonneg, rpow_rpow A s r, rpow_rpow B s' r, rpow_eq_cfc_real hA'.nonneg,
-    rpow_eq_cfc_real hB'.nonneg]
-
 /-- Lieb's concavity on positive definite matrices, for `p + q ≤ 1`. For `0 < r = p + q`,
 `A ^ p ⊗ₖ B ^ q` is the `r`-th power of `A ^ (p / r) ⊗ₖ B ^ (1 - p / r)`, and `X ↦ X ^ r` is
 operator concave and operator monotone. -/
@@ -190,10 +155,11 @@ private theorem kronecker_rpow_jointly_concave_of_posDef {p q : ℝ} (hp : 0 ≤
   have hXr {C : Matrix ι ι ℂ} {D : Matrix κ κ ℂ} (hC : C.PosDef) (hD : D.PosDef) :
       cfc (fun x : ℝ ↦ x ^ r) (X C D) =
         cfc (fun x : ℝ ↦ x ^ p) C ⊗ₖ cfc (fun x : ℝ ↦ x ^ q) D := by
-    rw [cfc_rpow_kronecker_cfc_rpow hC hD, hpr, hqr]
+    rw [(hC.cfc_rpow _).cfc_rpow_kronecker (hD.cfc_rpow _) r, hC.cfc_rpow_cfc_rpow,
+      hD.cfc_rpow_cfc_rpow, hpr, hqr]
   have hX {C : Matrix ι ι ℂ} {D : Matrix κ κ ℂ} (hC : C.PosDef) (hD : D.PosDef) :
       (X C D).PosDef :=
-    (posDef_cfc_rpow hC _).kronecker (posDef_cfc_rpow hD _)
+    (hC.cfc_rpow _).kronecker (hD.cfc_rpow _)
   have hspec {Y : Matrix (ι × κ) (ι × κ) ℂ} (hY : Y.PosSemidef) : spectrum ℝ Y ⊆ Ici 0 :=
     (StarOrderedRing.nonneg_iff_spectrum_nonneg Y hY.isHermitian.isSelfAdjoint).1 hY.nonneg
   have hX₀ := hX hA₀ hB₀

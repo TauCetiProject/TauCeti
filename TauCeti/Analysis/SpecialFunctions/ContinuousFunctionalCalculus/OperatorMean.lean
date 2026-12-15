@@ -45,8 +45,6 @@ The definition is phrased through Mathlib's `CFC.conjSqrt`, like `TauCeti.geomet
 * `TauCeti.opMean_le_opMean_of_isStrictlyPositive`: for strictly positive `a` and `b`, the operator
   mean is monotone in a function continuous on `(0, ∞)`.
 * `TauCeti.opMean_sqrt`: the operator mean of the square root is the geometric mean.
-* `TauCeti.opMean_of_commute`: for a nonnegative `a` commuting with `b`,
-  `opMean f a b = a * f(b * a⁻¹)`.
 * `TauCeti.wgm`: the weighted geometric mean `a #ₜ b`.
 * `TauCeti.wgm_zero`, `TauCeti.wgm_one`, `TauCeti.wgm_self`: the endpoint weights and the
   diagonal; `TauCeti.zero_wgm`, `TauCeti.one_wgm`, `TauCeti.wgm_zero_right`: the arguments `0`
@@ -175,28 +173,6 @@ theorem zero_wgm (t : ℝ) (b : A) : wgm t 0 b = 0 :=
   zero_opMean _ b
 
 end SeparatelyContinuousMul
-
-/-- **The operator mean of commuting elements.** If a nonnegative `a` commutes with `b`, then
-`opMean f a b = a * f(b * a⁻¹)`. -/
-theorem opMean_of_commute [IsTopologicalRing A] [T2Space A] (f : ℝ → ℝ) (hab : Commute a b)
-    (ha : 0 ≤ a := by cfc_tac) :
-    opMean f a b = a * cfc f (b * a⁻¹ʳ) := by
-  -- `a⁻¹` is the inverse of a unit or `0`; either way it commutes with whatever `a` commutes with.
-  have hinv {c : A} (hc : Commute a c) : Commute a⁻¹ʳ c := by
-    by_cases hu : IsUnit a
-    · obtain ⟨u, rfl⟩ := hu
-      simpa only [Ring.inverse_unit] using hc.units_inv_left
-    · simp [Ring.inverse_non_unit a hu]
-  have hinv₀ : 0 ≤ a⁻¹ʳ := by
-    by_cases hu : IsUnit a
-    · exact (ringInverse_nonneg_iff_nonneg_of_isUnit hu).2 ha
-    · simp [Ring.inverse_non_unit a hu]
-  have hX : sqrt a⁻¹ʳ * b * sqrt a⁻¹ʳ = b * a⁻¹ʳ := by
-    rw [(hinv hab).cfcSqrt.eq, mul_assoc, sqrt_mul_sqrt_self _ hinv₀]
-  have hfX : Commute (cfc f (b * a⁻¹ʳ)) a :=
-    (hab.symm.mul_left (hinv (Commute.refl a))).cfc_real f
-  rw [opMean_def, conjSqrt_apply, conjSqrt_apply, hX, hfX.symm.cfcSqrt.eq, mul_assoc,
-    sqrt_mul_sqrt_self a ha, hfX.eq]
 
 variable [IsSemitopologicalRing A] [T2Space A]
 

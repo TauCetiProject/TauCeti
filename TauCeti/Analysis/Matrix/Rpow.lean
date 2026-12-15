@@ -24,6 +24,8 @@ exponent `s`, so `s ↦ X ^ s` is a path through the positive definite matrices 
 
 * `Matrix.PosSemidef.det_rpow`: the determinant of a real power `X ^ s` of a positive
   semidefinite matrix is `(det X) ^ s`.
+* `Matrix.PosDef.cfc_rpow`: a real power of a positive definite matrix is positive definite.
+* `Matrix.PosDef.cfc_rpow_cfc_rpow`: `(X ^ s) ^ r = X ^ (s * r)` for positive definite `X`.
 * `Matrix.PosDef.continuous_const_rpow`: for positive definite `X`, the map `s ↦ X ^ s` is
   continuous.
 -/
@@ -51,6 +53,18 @@ theorem PosSemidef.det_rpow {X : Matrix n n 𝕜} (hX : X.PosSemidef) (s : ℝ) 
   rw [CFC.rpow_eq_cfc_real hX.nonneg, hX.isHermitian.cfc_eq, hX.isHermitian.det_eq_prod_eigenvalues]
   simp only [IsHermitian.cfc, det_map, det_diagonal, Function.comp_apply, ← RCLike.ofReal_prod,
     RCLike.ofReal_re, Real.finsetProd_rpow _ _ (fun i _ ↦ hX.eigenvalues_nonneg i) s]
+
+/-- A real power of a positive definite matrix is positive definite. -/
+theorem PosDef.cfc_rpow {X : Matrix n n 𝕜} (hX : X.PosDef) (s : ℝ) :
+    (cfc (fun x : ℝ ↦ x ^ s) X).PosDef := by
+  rw [← CFC.rpow_eq_cfc_real hX.posSemidef.nonneg]
+  exact isStrictlyPositive_iff_posDef.1 (IsStrictlyPositive.rpow X s hX.isStrictlyPositive)
+
+/-- Real powers of a positive definite matrix compose: `(X ^ s) ^ r = X ^ (s * r)`. -/
+theorem PosDef.cfc_rpow_cfc_rpow {X : Matrix n n 𝕜} (hX : X.PosDef) (s r : ℝ) :
+    cfc (fun x : ℝ ↦ x ^ r) (cfc (fun x : ℝ ↦ x ^ s) X) = cfc (fun x : ℝ ↦ x ^ (s * r)) X := by
+  rw [← CFC.rpow_eq_cfc_real hX.posSemidef.nonneg, ← CFC.rpow_eq_cfc_real CFC.rpow_nonneg,
+    CFC.rpow_rpow X s r hX.isStrictlyPositive, CFC.rpow_eq_cfc_real hX.posSemidef.nonneg]
 
 /-- For a positive definite matrix `X`, the real power `X ^ s` depends continuously on the
 exponent `s`. Positive definiteness is needed: `0 ^ s` jumps at `s = 0`, so a singular positive

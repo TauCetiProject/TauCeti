@@ -24,6 +24,9 @@ Neumann entropy (`TauCeti/Analysis/Matrix/Entropy.lean`).
 
 ## Main results
 
+* `Matrix.kronecker_eq_kronecker_one_mul_one_kronecker`,
+  `Matrix.commute_kronecker_one_one_kronecker`: `A ⊗ₖ B = (A ⊗ₖ 1) * (1 ⊗ₖ B)`, and the two
+  factors commute;
 * `Matrix.cfc_kronecker_one`, `Matrix.cfc_one_kronecker`: the functional calculus commutes with
   tensoring by the identity on either side;
 * `Matrix.PosDef.cfc_log_kronecker`: `log (A ⊗ₖ B) = log A ⊗ₖ 1 + 1 ⊗ₖ log B` for positive
@@ -37,6 +40,23 @@ public section
 open scoped Kronecker ComplexOrder
 
 namespace Matrix
+
+section CommSemiring
+
+variable {R m n : Type*} [CommSemiring R] [Fintype m] [DecidableEq m] [Fintype n] [DecidableEq n]
+
+/-- A Kronecker product of square matrices factors as `A ⊗ₖ B = (A ⊗ₖ 1) * (1 ⊗ₖ B)`. -/
+theorem kronecker_eq_kronecker_one_mul_one_kronecker (A : Matrix m m R) (B : Matrix n n R) :
+    A ⊗ₖ B = (A ⊗ₖ (1 : Matrix n n R)) * ((1 : Matrix m m R) ⊗ₖ B) := by
+  rw [← mul_kronecker_mul, mul_one, one_mul]
+
+/-- The factors `A ⊗ₖ 1` and `1 ⊗ₖ B` of a Kronecker product commute. -/
+theorem commute_kronecker_one_one_kronecker (A : Matrix m m R) (B : Matrix n n R) :
+    Commute (A ⊗ₖ (1 : Matrix n n R)) ((1 : Matrix m m R) ⊗ₖ B) := by
+  rw [Commute, SemiconjBy, ← mul_kronecker_mul, ← mul_kronecker_mul, mul_one, one_mul, mul_one,
+    one_mul]
+
+end CommSemiring
 
 variable {𝕜 m n : Type*} [RCLike 𝕜] [Fintype m] [DecidableEq m] [Fintype n] [DecidableEq n]
 
@@ -82,13 +102,9 @@ theorem PosDef.cfc_log_kronecker {A : Matrix m m 𝕜} {B : Matrix n n 𝕜} (hA
       cfc Real.log A ⊗ₖ (1 : Matrix n n 𝕜) + (1 : Matrix m m 𝕜) ⊗ₖ cfc Real.log B := by
   open scoped MatrixOrder Matrix.Norms.L2Operator in
   let : NormedAlgebra ℝ (Matrix (m × n) (m × n) 𝕜) := Matrix.l2OpNormedAlgebraReal
-  have hAB : A ⊗ₖ B = (A ⊗ₖ (1 : Matrix n n 𝕜)) * ((1 : Matrix m m 𝕜) ⊗ₖ B) := by
-    rw [← mul_kronecker_mul, mul_one, one_mul]
-  have hcomm : Commute (A ⊗ₖ (1 : Matrix n n 𝕜)) ((1 : Matrix m m 𝕜) ⊗ₖ B) := by
-    rw [Commute, SemiconjBy, ← mul_kronecker_mul, ← mul_kronecker_mul, mul_one, one_mul,
-      mul_one, one_mul]
-  rw [hAB, ← cfc_kronecker_one, ← cfc_one_kronecker]
-  exact CFC.log_mul_of_commute hcomm (isStrictlyPositive_iff_posDef.2 (hA.kronecker .one))
+  rw [kronecker_eq_kronecker_one_mul_one_kronecker, ← cfc_kronecker_one, ← cfc_one_kronecker]
+  exact CFC.log_mul_of_commute (commute_kronecker_one_one_kronecker A B)
+    (isStrictlyPositive_iff_posDef.2 (hA.kronecker .one))
     (isStrictlyPositive_iff_posDef.2 (PosDef.one.kronecker hB))
 
 /-- A real power of the Kronecker product of two positive definite matrices is the Kronecker
@@ -101,14 +117,10 @@ theorem PosDef.cfc_rpow_kronecker {A : Matrix m m 𝕜} {B : Matrix n n 𝕜} (h
   let : NormedAlgebra ℝ (Matrix (m × n) (m × n) 𝕜) := Matrix.l2OpNormedAlgebraReal
   have hA' := isStrictlyPositive_iff_posDef.2 (hA.kronecker (PosDef.one (n := n)))
   have hB' := isStrictlyPositive_iff_posDef.2 ((PosDef.one (n := m)).kronecker hB)
-  have hAB : A ⊗ₖ B = (A ⊗ₖ (1 : Matrix n n 𝕜)) * ((1 : Matrix m m 𝕜) ⊗ₖ B) := by
-    rw [← mul_kronecker_mul, mul_one, one_mul]
-  have hcomm : Commute (A ⊗ₖ (1 : Matrix n n 𝕜)) ((1 : Matrix m m 𝕜) ⊗ₖ B) := by
-    rw [Commute, SemiconjBy, ← mul_kronecker_mul, ← mul_kronecker_mul, mul_one, one_mul,
-      mul_one, one_mul]
-  rw [← CFC.rpow_eq_cfc_real (isStrictlyPositive_iff_posDef.2 (hA.kronecker hB)).nonneg, hAB,
-    CFC.rpow_mul_of_commute hcomm p, CFC.rpow_eq_cfc_real hA'.nonneg,
-    CFC.rpow_eq_cfc_real hB'.nonneg, cfc_kronecker_one, cfc_one_kronecker, ← mul_kronecker_mul,
-    mul_one, one_mul]
+  rw [← CFC.rpow_eq_cfc_real (isStrictlyPositive_iff_posDef.2 (hA.kronecker hB)).nonneg,
+    kronecker_eq_kronecker_one_mul_one_kronecker,
+    CFC.mul_rpow_of_commute (commute_kronecker_one_one_kronecker A B) p,
+    CFC.rpow_eq_cfc_real hA'.nonneg, CFC.rpow_eq_cfc_real hB'.nonneg, cfc_kronecker_one,
+    cfc_one_kronecker, ← mul_kronecker_mul, mul_one, one_mul]
 
 end Matrix
