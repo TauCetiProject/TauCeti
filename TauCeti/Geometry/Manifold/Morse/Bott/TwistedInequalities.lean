@@ -15,7 +15,8 @@ import TauCeti.AlgebraicTopology.Cellular.LocalCoefficients.EulerCharacteristic
 import TauCeti.AlgebraicTopology.Singular.Twisted.LocalHomology.Compact
 import TauCeti.CategoryTheory.Abelian.SerreClass.Noetherian
 import TauCeti.CategoryTheory.ObjectProperty.Extensions
-import TauCeti.Geometry.Manifold.ModelTransport.Boundaryless
+import TauCeti.Geometry.Manifold.MFDeriv.Basic
+import TauCeti.Geometry.Manifold.ModelTransport.Interior
 import TauCeti.Geometry.Manifold.Morse.Bott.NegativeOrientation
 import TauCeti.Geometry.Manifold.Morse.CWModel
 import TauCeti.Geometry.Manifold.SmoothEmbedding.NormalSpace.Metric
@@ -177,7 +178,8 @@ variable [Ring K]
 normal bundles of the pieces, and let the negative normal spaces relative to `g j` have local frames
 of size `r j`, so that they form the negative normal bundle `ν⁻ j` of rank `r j`. For a ring `K`,
 this is `rank Hₖ(S j; o(ν⁻ j) ⊗ K)`, computed with coefficients in the
-orientation local system `o(ν⁻ j)` of `ν⁻ j`. -/
+orientation local system `o(ν⁻ j)` of `ν⁻ j`. By the convention of `Module.finrank`, this number
+is zero when the twisted homology has infinite rank. -/
 def twistedBettiNumber (j : ι) (k : ℕ) : ℕ :=
   letI : ∀ j, FiberBundle (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
     fun j ↦ (i j).normalSpaceFiberBundle hn (hdim j)
@@ -198,8 +200,8 @@ def twistedBettiNumber (j : ι) (k : ℕ) : ℕ :=
     (fun s ↦ (h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn
       (g j).toRiemannianMetric s) K ((Fintype.card_fin _).trans (finrank_fin_fun ℝ).symm)) k)
 
-/-- The twisted Betti number `rank Hₖ(S j; o(ν⁻ j) ⊗ K)` is the rank of the twisted homology
-of `S j` with coefficients in the orientation local system of `ν⁻ j`. -/
+/-- The twisted Betti number is `Module.finrank` of the homology of `S j` with coefficients in
+the orientation local system of `ν⁻ j`. It is zero for homology of infinite rank. -/
 theorem twistedBettiNumber_def (j : ι) (k : ℕ) :
     h.twistedBettiNumber hn hdim g hV K j k =
     letI : ∀ j, FiberBundle (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
@@ -408,7 +410,7 @@ section Dimension
 
 variable [Ring K] [Nontrivial K]
 
-omit [SecondCountableTopology M]
+omit [SecondCountableTopology M] [∀ j, (J j).Boundaryless]
 
 /-- **The twisted Betti numbers of a piece vanish above its dimension.** For a piece `S j` modelled
 on `E' j`, compact or not, `rank Hₖ(S j; o(ν⁻ j) ⊗ K) = 0` for every `k > dim S j`. -/
@@ -416,8 +418,9 @@ theorem twistedBettiNumber_eq_zero_of_finrank_lt (j : ι) {k : ℕ}
     (hk : finrank ℝ (E' j) < k) : h.twistedBettiNumber hn hdim g hV K j k = 0 := by
   have : T2Space (S j) := (i j).isEmbedding.t2Space
   rw [twistedBettiNumber_def]
-  -- The boundaryless model uses extended charts and has the same underlying topological space,
-  -- so the orientation local system needs no transport.
+  -- The piece is boundaryless even when its model has boundary. The copy preserves its topology.
+  have := h.boundarylessManifold j
+  let _ := BoundarylessModel.interiorChartedSpace (J j) (M := S j)
   exact ModuleCat.finrank_eq_zero_of_isZero
     (isZero_twistedHomology_of_lt (M := BoundarylessModel (J j) (S j)) _ rfl hk)
 
@@ -482,17 +485,20 @@ end Additivity
 variable [Ring K] in
 include h in
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [SecondCountableTopology M]
-  [∀ j, FiniteDimensional ℝ (E' j)] in
+  [∀ j, FiniteDimensional ℝ (E' j)] [∀ j, (J j).Boundaryless] in
 /-- A piece whose image lies in a compact set is compact, so it has finite CW type and its homology
 with coefficients in a local system of finitely generated modules over a noetherian ring is
 finitely generated. -/
-private theorem finite_twistedHomology_of_range_subset [IsNoetherianRing K] {C : Set M}
+theorem finite_twistedHomology_of_range_subset [IsNoetherianRing K] {C : Set M}
     (hC : IsCompact C) {j : ι}
     (hj : range (i j) ⊆ C) (L : LocalCoefficientSystem.{u, u, u} K (TopCat.of (S j)))
     [∀ x, Module.Finite K (L.obj x)] (k : ℕ) : Module.Finite K (L.twistedHomology k) := by
   have : CompactSpace (S j) := h.compactSpace_of_range_subset hC hj
   have : T2Space (S j) := (i j).isEmbedding.t2Space
-  have := FiniteCWType.of_isManifold (I := J j) (M := S j)
+  have := h.boundarylessManifold j
+  let _ := BoundarylessModel.interiorChartedSpace (J j) (M := S j)
+  have : FiniteCWType (S j) :=
+    FiniteCWType.of_isManifold (BoundarylessModel (J j) (S j)) 𝓘(ℝ, E' j)
   exact finite_twistedHomology_of_finiteCWType (S j) L k
 
 variable [CommRing K] [IsNoetherianRing K] [HasRankNullity.{u} K]
@@ -865,7 +871,8 @@ variable {κ : ι → Type u} [∀ j, Fintype (κ j)]
       ((h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn (g j).toRiemannianMetric))
   (K : Type u) [CommRing K]
 
-/-- **The weak Morse–Bott inequalities over any ring modulo a Serre class, for a compact band.**
+/-- **The weak Morse–Bott inequalities over any commutative ring modulo a Serre class,
+for a compact band.**
 Let the family `i j : S j → M` exhibit `f` as a Morse–Bott function on a Hausdorff second-countable
 boundaryless manifold `M`, not necessarily compact, with pieces modelled on boundaryless models, let
 `g j` be smooth fibre metrics on the normal bundles of the pieces, and let the negative normal
@@ -957,7 +964,8 @@ theorem prop_singularHomology_sublevelPair_of_forall_prop_twistedHomology
       (h₂ fun j hj ↦ hQ j fun x ↦ Ioc_subset_Ioc_left hsm (hj x))
 
 omit [SecondCountableTopology M] in
-/-- **The weak Morse–Bott inequalities over any ring, modulo a Serre class.** Let the family
+/-- **The weak Morse–Bott inequalities over any commutative ring, modulo a Serre class.**
+Let the family
 `i j : S j → M` exhibit `f` as a Morse–Bott function on a compact boundaryless manifold, with
 pieces modelled on boundaryless models, let `g j` be smooth fibre metrics on the normal bundles of
 the pieces, and let the negative normal spaces relative to `g j` have continuous local frames
@@ -1014,6 +1022,7 @@ end SerreClass
 end Twisted
 
 include h in
+omit [∀ j, FiniteDimensional ℝ (E' j)] in
 /-- **The homology of a compact band of a Morse–Bott function is finitely generated.**
 For a commutative noetherian ring `K` and regular values `a ≤ b` with compact band
 `f⁻¹[a, b]`, the relative homology `Hₙ({f ≤ b}, {f ≤ a}; K)` is finitely generated.
@@ -1023,6 +1032,9 @@ theorem finite_singularHomology_sublevelPair (K : Type u) [CommRing K] [IsNoethe
     (ha : IsRegularValue I 𝓘(ℝ) f a) (hb : IsRegularValue I 𝓘(ℝ) f b) (n : ℕ) :
     Module.Finite K ((sublevelPair f hab).singularHomology (ModuleCat.of K K) n : ModuleCat K) := by
   have hn : (∞ : ℕ∞ω) ≠ 0 := by simp
+  have (j : ι) : FiniteDimensional ℝ (E' j) :=
+    finiteDimensional_of_injective_mfderiv ((i j).isImmersion.mfderiv_injective hn
+      (h.nonempty j).some)
   have hdim (j : ι) := finrank_euclideanSpace_fin (𝕜 := ℝ) (n := finrank ℝ E - finrank ℝ (E' j))
   let _ (j : ι) := (i j).normalSpaceFiberBundle hn (hdim j)
   let _ (j : ι) := (i j).normalSpaceVectorBundle hn (hdim j)
@@ -1048,14 +1060,6 @@ theorem finite_singularHomology_sublevelPair (K : Type u) [CommRing K] [IsNoethe
     (range_subset_iff.2 fun x ↦ Ioc_subset_Icc_self (hj x)) _ _
 
 /-! ## The inequalities for a compact band with untwisted coefficients -/
-
-/-- An even shift of each piece preserves vanishing in odd degrees, for any selection of pieces. -/
-private theorem finsum_bettiNumber_eq_zero_of_odd {ι : Type*} {S : ι → Type u}
-    [∀ j, TopologicalSpace (S j)] (K : Type u) [Ring K] {r : ι → ℕ} {p : ι → Prop}
-    (heven : ∀ j, Even (r j)) (hodd : ∀ j m, Odd m → bettiNumber K (S j) m = 0)
-    {k : ℕ} (hk : Odd k) :
-    ∑ᶠ j ∈ {j | p j ∧ r j ≤ k}, bettiNumber K (S j) (k - r j) = 0 :=
-  finsum_mem_of_eqOn_zero fun j hj ↦ hodd j _ (Nat.Odd.sub_even hj.2 hk (heven j))
 
 section Untwisted
 
