@@ -15,8 +15,9 @@ import TauCeti.Analysis.Normed.Lp.ProdLp
 Let `Ω ⊆ ℝ × E` be a Lipschitz domain with constant `L` whose frontier is compact, and let
 `m = dim E` be the dimension of the boundary. There is a radius `R > 0` such that every closed
 ball `B(x, r)` with `x ∈ ∂Ω` and `r ≤ R` meets the boundary in surface measure at most
-`(L + 1)^m ω r^m`, where `ω` is the volume of the unit ball of `E`. This is the growth bound
-under which the single-layer potential of a bounded density is continuous across the boundary.
+`(L + 1)^m ω r^m`, where `ω` is the volume of the unit ball of `E`. In ambient dimensions two and
+three (`m = 1` or `2`) this is the growth bound under which the single-layer potential of a bounded
+measurable density is continuous across the boundary.
 
 By the Lebesgue number lemma, for small `r` the ball lies in the open cylinder of one boundary
 chart. In the chart the tangential coordinate is `1`-Lipschitz, so it maps `∂Ω ∩ B(x, r)` into

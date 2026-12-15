@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Sobolev.Fractional.Boundary
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.C2Domain
+public import TauCeti.NumericalAnalysis.BoundaryElement.BoundaryDensity
 public import TauCeti.NumericalAnalysis.BoundaryElement.LayerPotential
 import TauCeti.Analysis.Normed.Lp.ProdLp
 import TauCeti.Analysis.Sobolev.LipschitzDomain.SurfaceMeasure.Growth
@@ -31,10 +32,6 @@ small balls centred on the boundary carry surface measure at most `C r^(d - 1)`,
 bounded and continuous on `Γ`, and the outer normal is a continuous unit vector field on `Γ`, so
 `φ` and `φ ν` are bounded and measurable for `σ`.
 
-## Main definitions
-
-* `TauCeti.extendBoundary φ`: a function on a subset `Γ`, extended by `0`.
-
 ## Main results
 
 * `TauCeti.harmonicOnNhd_layerPotentials`: on a `C²` domain with compact boundary the layer
@@ -54,50 +51,6 @@ namespace TauCeti
 
 open InnerProductSpace MeasureTheory Metric Module Set
 open scoped ENNReal NNReal
-
-/-! ### Boundary densities extended by zero -/
-
-section ExtendBoundary
-
-variable {X : Type*} [TopologicalSpace X] {Γ : Set X}
-
-/-- A density `φ` on a boundary `Γ`, extended by `0` off `Γ`. -/
-def extendBoundary (φ : C(Γ, ℝ)) : X → ℝ :=
-  Function.extend Subtype.val φ 0
-
-theorem extendBoundary_def (φ : C(Γ, ℝ)) : extendBoundary φ = Function.extend Subtype.val φ 0 :=
-  (rfl)
-
-@[simp]
-theorem extendBoundary_coe (φ : C(Γ, ℝ)) (x : Γ) : extendBoundary φ x = φ x :=
-  Subtype.val_injective.extend_apply _ _ _
-
-theorem extendBoundary_of_notMem (φ : C(Γ, ℝ)) {x : X} (hx : x ∉ Γ) : extendBoundary φ x = 0 :=
-  Function.extend_apply' _ _ _ fun ⟨y, hy⟩ ↦ hx (hy ▸ y.property)
-
-/-- The extension of a boundary density is continuous on the boundary. -/
-theorem continuousOn_extendBoundary (φ : C(Γ, ℝ)) :
-    ContinuousOn (extendBoundary φ) Γ := by
-  rw [continuousOn_iff_continuous_domRestrict]
-  convert φ.continuous using 1
-  funext x
-  exact extendBoundary_coe φ x
-
-/-- The extension of a density on a compact boundary is bounded by the sup norm. -/
-theorem abs_extendBoundary_le [CompactSpace Γ] (φ : C(Γ, ℝ)) (x : X) :
-    |extendBoundary φ x| ≤ ‖φ‖ := by
-  by_cases hx : x ∈ Γ
-  · lift x to Γ using hx
-    rw [extendBoundary_coe, ← Real.norm_eq_abs]
-    exact φ.norm_coe_le_norm x
-  · rw [extendBoundary_of_notMem φ hx, abs_zero]
-    exact norm_nonneg _
-
-end ExtendBoundary
-
-/-! ### Layer potentials on a `C²` boundary -/
-
-section C2Boundary
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {Ω : Set (WithLp 2 (ℝ × E))}
@@ -144,7 +97,5 @@ theorem harmonicOnNhd_layerPotentials (hΩ : Ω.IsC2Domain)
   exact ⟨harmonicOnNhd_singleLayerPotential hF hK hσ (hφ.integrable le_top),
     harmonicOnNhd_doubleLayerPotential hK hσ (hφν.integrable le_top),
     continuous_singleLayerPotential hF hK hσ hα hR hball hφ⟩
-
-end C2Boundary
 
 end TauCeti

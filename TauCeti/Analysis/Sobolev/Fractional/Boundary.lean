@@ -86,6 +86,7 @@ theorem boundaryMeasure_def (Ω : Set F) :
   (rfl)
 
 /-- The surface measure of `Ω` is carried by the frontier. -/
+@[simp]
 theorem boundaryMeasure_compl_frontier (Ω : Set F) :
     boundaryMeasure Ω (frontier Ω)ᶜ = 0 := by
   rw [boundaryMeasure_def, Measure.restrict_apply' isClosed_frontier.measurableSet,

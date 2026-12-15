@@ -48,7 +48,7 @@ is a uniform limit of continuous potentials.
   `TauCeti.doubleLayerKernel_eq_inner_div`: its explicit form, and
   `TauCeti.doubleLayerKernel_eq_fderiv`: it is the derivative of `Φ(x - ·)` at the source point.
 * `TauCeti.singleLayerPotential`, `TauCeti.doubleLayerPotential`: the layer potentials, and
-  `TauCeti.adjointDoubleLayer`: the adjoint double-layer operator.
+  `TauCeti.adjointDoubleLayer`: the adjoint double-layer operator, with the transposed kernel.
 * `TauCeti.harmonicOnNhd_singleLayerPotential`, `TauCeti.harmonicOnNhd_doubleLayerPotential`:
   the potentials are harmonic off a compact set carrying the measure.
 * `TauCeti.integrable_laplaceFundamentalSolution_sub_mul`: under a growth bound on the measure
@@ -163,9 +163,10 @@ theorem doubleLayerPotential_def (σ : Measure F) (ν : F → F) (φ : F → ℝ
 
 /-- **The adjoint double-layer operator** `K' φ x = ∫ ∂Φ(x - y)/∂ν(x) φ y dσ(y)`, the
 double-layer kernel with the two points exchanged, so that the normal is taken at the target
-point `x`. On a boundary it is the adjoint of the double-layer operator, and the jump relation
-of the normal derivative of the single-layer potential is expressed through it (Kress,
-Theorem 6.19). -/
+point `x`. Its kernel is the transpose of the double-layer kernel, so it is the formal adjoint of
+the double-layer operator. On a compact `C²` boundary with surface measure `σ` and normal `ν`, the
+two are adjoint on continuous densities for the pairing `∫ φ ψ dσ`, and the jump relation of the
+normal derivative of the single-layer potential is expressed through `K'` (Kress, Theorem 6.19). -/
 def adjointDoubleLayer (σ : Measure F) (ν : F → F) (φ : F → ℝ) (x : F) : ℝ :=
   ∫ y, doubleLayerKernel ν y x * φ y ∂σ
 
