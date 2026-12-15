@@ -7,8 +7,6 @@ module
 
 public import Mathlib.Combinatorics.Enumerative.Stirling
 public import TauCeti.GroupTheory.Perm.OrbitCount.Basic
-import Mathlib.Data.Fintype.Option
-import Mathlib.Data.Fintype.Perm
 import Mathlib.GroupTheory.Perm.Option
 
 /-!
@@ -24,8 +22,8 @@ of `τ` keeps the number of cycles. This is the recurrence `Nat.stirlingFirst_su
 
 ## Main results
 
-* `TauCeti.card_orbitCount_option_succ` gives the recurrence for the count on `Option α`.
-* `TauCeti.card_orbitCount_eq_stirlingFirst`: the permutations of an `n`-element type with `k`
+* `Nat.card_orbitCount_option_succ` gives the recurrence for the count on `Option α`.
+* `Nat.card_orbitCount_eq_stirlingFirst`: the permutations of an `n`-element type with `k`
   cycles number `Nat.stirlingFirst n k`.
 
 ## References
@@ -38,9 +36,9 @@ of `τ` keeps the number of cycles. This is the recurrence `Nat.stirlingFirst_su
 
 public section
 
-open Equiv
+open Equiv TauCeti
 
-namespace TauCeti
+namespace Nat
 
 variable {α : Type*}
 
@@ -83,4 +81,4 @@ theorem card_orbitCount_eq_stirlingFirst [Fintype α] (k : ℕ) :
     | succ k =>
       rw [card_orbitCount_option_succ, ih, ih, Nat.stirlingFirst_succ_succ, add_comm]
 
-end TauCeti
+end Nat
