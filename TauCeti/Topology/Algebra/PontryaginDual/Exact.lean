@@ -30,12 +30,12 @@ for profinite abelian groups and for discrete abelian groups.
 
 ## Main results
 
-* `PontryaginDual.map_surjective_of_isInducing` — extension along a homomorphism that induces
+* `Topology.IsInducing.pontryaginDualMap_surjective` — extension along a homomorphism that induces
   the topology on its domain.
-* `PontryaginDual.isOpenQuotientMap_map_of_isClosedEmbedding` — openness of dual restriction.
-* `PontryaginDual.isClosedEmbedding_map_of_isOpenQuotientMap` — precomposition with an
+* `Topology.IsClosedEmbedding.isOpenQuotientMap_pontryaginDualMap` — openness of dual restriction.
+* `IsOpenQuotientMap.isClosedEmbedding_pontryaginDualMap` — precomposition with an
   open surjection from a weakly locally compact group is a closed embedding.
-* `PontryaginDual.isSES_map_of_nonarchimedean` — duals of strict short exact sequences.
+* `TopologicalGroup.IsSES.pontryaginDualMap` — duals of strict short exact sequences.
 
 ## References
 
@@ -76,7 +76,14 @@ private theorem exists_map_eq_of_comap_le_ker (N : OpenSubgroup B) (χ : Pontrya
     (q.toMonoidHom.comp f.toMonoidHom) χ.toMonoidHom).2 hker
   let ψ' : PontryaginDual (B ⧸ N.toSubgroup) := ⟨ψ, continuous_of_discreteTopology⟩
   refine ⟨map q ψ', PontryaginDual.ext fun a ↦ ?_, fun b hb ↦ ?_⟩
-  · exact DFunLike.congr_fun hψ a
+  · rw [PontryaginDual.map_apply, PontryaginDual.map_apply]
+    calc
+      ψ' (q (f a)) = ψ (q (f a)) :=
+        congrFun (_root_.ContinuousMonoidHom.coe_mk ψ continuous_of_discreteTopology) _
+      _ = χ a := by
+        have ha := DFunLike.congr_fun hψ a
+        rw [MonoidHom.comp_apply, MonoidHom.comp_apply] at ha
+        exact ha
   · have hqb : q b = 1 := by
       simpa only [q, Subgroup.quotientMkContinuousMonoidHom_apply] using
         (QuotientGroup.eq_one_iff b).mpr hb
@@ -86,7 +93,8 @@ private theorem exists_map_eq_of_comap_le_ker (N : OpenSubgroup B) (χ : Pontrya
 omit [SeparatelyContinuousMul B] in
 /-- If a homomorphism into a nonarchimedean abelian group induces the topology on its domain,
 every continuous character of the domain extends along it. -/
-theorem map_surjective_of_isInducing [NonarchimedeanGroup B] (hf : IsInducing f) :
+theorem _root_.Topology.IsInducing.pontryaginDualMap_surjective
+    [NonarchimedeanGroup B] (hf : IsInducing f) :
     Surjective (map f) := by
   intro χ
   obtain ⟨U, hU, hker⟩ := χ.exists_mem_nhds_one_forall_le_ker
@@ -102,8 +110,8 @@ theorem map_surjective_of_isInducing [NonarchimedeanGroup B] (hf : IsInducing f)
 end Extension
 
 /-- The dual of an open surjection from a weakly locally compact group is a closed embedding. -/
-theorem isClosedEmbedding_map_of_isOpenQuotientMap {G H : Type*} [Group G] [Group H]
-    [TopologicalSpace G] [TopologicalSpace H] [SeparatelyContinuousMul G]
+theorem _root_.IsOpenQuotientMap.isClosedEmbedding_pontryaginDualMap
+    {G H : Type*} [Group G] [Group H] [TopologicalSpace G] [TopologicalSpace H]
     [WeaklyLocallyCompactSpace G] {g : G →ₜ* H} (hg : IsOpenQuotientMap g) :
     IsClosedEmbedding (map g) := by
   let e := ContinuousMulEquiv.quotientKerEquivOfSurjective g.toMonoidHom
@@ -121,7 +129,15 @@ theorem isClosedEmbedding_map_of_isOpenQuotientMap {G H : Type*} [Group G] [Grou
   refine (g.ker.isClosedEmbedding_pontryaginDualMap_quotientMk ?_).comp
     e.pontryaginDual.toHomeomorph.isClosedEmbedding
   intro K hK
-  exact (QuotientGroup.isOpenMap_coe (N := g.ker)).exists_isCompact_subset_image hK
+  have hq : (QuotientGroup.mk : G → G ⧸ g.ker) = e.symm ∘ g := by
+    funext x
+    rw [Function.comp_apply, ← DFunLike.congr_fun hg' x]
+    simp only [ContinuousMonoidHom.coe_comp, Function.comp_apply,
+      ContinuousMulEquiv.coe_toContinuousMonoidHom, ContinuousMulEquiv.symm_apply_apply, q,
+      Subgroup.quotientMkContinuousMonoidHom_apply]
+  have ho : IsOpenMap (QuotientGroup.mk : G → G ⧸ g.ker) :=
+    hq ▸ e.symm.toHomeomorph.isOpenMap.comp hg.isOpenMap
+  exact ho.exists_isCompact_subset_image hK
     (by rw [QuotientGroup.mk_surjective.range_eq]; exact subset_univ K)
 
 
@@ -137,7 +153,7 @@ private theorem image_pontryaginAnnihilator (N : OpenSubgroup B) :
   simp only [Set.mem_image, SetLike.mem_coe, Subgroup.mem_pontryaginAnnihilator_iff_le_ker]
   constructor
   · rintro ⟨ψ, hψ, rfl⟩ a ha
-    exact hψ ha
+    exact MonoidHom.mem_ker.mpr ((map_apply f ψ a).trans (MonoidHom.mem_ker.mp (hψ ha)))
   · intro hχ
     obtain ⟨ψ, hψ, hN⟩ := exists_map_eq_of_comap_le_ker N χ hχ
     exact ⟨ψ, hN, hψ⟩
@@ -145,10 +161,10 @@ private theorem image_pontryaginAnnihilator (N : OpenSubgroup B) :
 omit [SeparatelyContinuousMul B] in
 /-- The dual of a closed embedding into a weakly locally compact nonarchimedean abelian group is
 an open quotient map. -/
-theorem isOpenQuotientMap_map_of_isClosedEmbedding
+theorem _root_.Topology.IsClosedEmbedding.isOpenQuotientMap_pontryaginDualMap
     [WeaklyLocallyCompactSpace B] [NonarchimedeanGroup B] (hf : IsClosedEmbedding f) :
     IsOpenQuotientMap (map f) := by
-  refine { surjective := map_surjective_of_isInducing hf.isEmbedding.isInducing
+  refine { surjective := hf.isEmbedding.isInducing.pontryaginDualMap_surjective
            continuous := (map f).continuous
            isOpenMap := ?_ }
   -- Restrict first to the compact open annihilator of a compact open subgroup of B.
@@ -197,8 +213,8 @@ noncomputable def _root_.Subgroup.pontryaginDualQuotientAnnihilatorEquivPontryag
     (N : Subgroup B) (hN : IsClosed (N : Set B)) :
     PontryaginDual B ⧸ N.pontryaginAnnihilator ≃ₜ* PontryaginDual N :=
   let f := map (TauCeti.ContinuousMonoidHom.subgroupSubtype N)
-  have h := isOpenQuotientMap_map_of_isClosedEmbedding (f := _)
-    (IsClosedEmbedding.subtypeVal hN)
+  have h := (IsClosedEmbedding.subtypeVal hN).isOpenQuotientMap_pontryaginDualMap
+    (f := TauCeti.ContinuousMonoidHom.subgroupSubtype N)
   let i := ContinuousMulEquiv.refl (PontryaginDual B)
   have hi : i.toMulEquiv.toMonoidHom = MonoidHom.id _ := by
     ext χ
@@ -231,7 +247,7 @@ theorem _root_.Subgroup.pontryaginDualQuotientAnnihilatorEquivPontryaginDual_sym
     fun h ↦ PontryaginDual.ext fun x ↦ by simpa using (h x).symm⟩
 
 /-- Exactness at the middle term dualizes whenever the second homomorphism is a quotient map. -/
-theorem mulExact_map {G H J : Type*} [Group G] [Group H] [Group J]
+theorem _root_.Function.MulExact.pontryaginDualMap {G H J : Type*} [Group G] [Group H] [Group J]
     [TopologicalSpace G] [TopologicalSpace H] [TopologicalSpace J]
     {f : G →ₜ* H} {g : H →ₜ* J} (h : MulExact f g)
     (hg : IsQuotientMap g) : MulExact (map g) (map f) := by
@@ -241,7 +257,8 @@ theorem mulExact_map {G H J : Type*} [Group G] [Group H] [Group J]
     have hker : g.ker ≤ χ.ker := by
       intro b hb
       obtain ⟨a, rfl⟩ := (h b).1 (MonoidHom.mem_ker.mp hb)
-      exact DFunLike.congr_fun hχ a
+      apply MonoidHom.mem_ker.mpr
+      exact (map_apply f χ a).symm.trans (by rw [hχ, one_apply])
     let ψ := _root_.ContinuousMonoidHom.liftOfIsQuotientMap g hg χ hker
     exact ⟨ψ, PontryaginDual.ext fun b ↦
       (map_apply g ψ b).trans
@@ -253,12 +270,12 @@ theorem mulExact_map {G H J : Type*} [Group G] [Group H] [Group J]
 
 /-- The Pontryagin dual of a strict short exact sequence with a weakly locally compact
 nonarchimedean abelian middle term is strict short exact in the reverse direction. -/
-theorem isSES_map_of_nonarchimedean [WeaklyLocallyCompactSpace B]
+theorem _root_.TopologicalGroup.IsSES.pontryaginDualMap [WeaklyLocallyCompactSpace B]
     [NonarchimedeanGroup B] {f : A →ₜ* B} {g : B →ₜ* C}
     (h : TopologicalGroup.IsSES f.toMonoidHom g.toMonoidHom) :
     TopologicalGroup.IsSES (map g).toMonoidHom (map f).toMonoidHom where
-  isClosedEmbedding := isClosedEmbedding_map_of_isOpenQuotientMap h.isOpenQuotientMap
-  isOpenQuotientMap := isOpenQuotientMap_map_of_isClosedEmbedding h.isClosedEmbedding
-  mulExact := mulExact_map h.mulExact h.isOpenQuotientMap.isQuotientMap
+  isClosedEmbedding := h.isOpenQuotientMap.isClosedEmbedding_pontryaginDualMap
+  isOpenQuotientMap := h.isClosedEmbedding.isOpenQuotientMap_pontryaginDualMap
+  mulExact := h.mulExact.pontryaginDualMap h.isOpenQuotientMap.isQuotientMap
 
 end PontryaginDual

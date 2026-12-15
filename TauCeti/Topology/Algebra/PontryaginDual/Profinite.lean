@@ -28,16 +28,16 @@ abelian groups.
 
 The dual of a torsion-free profinite abelian group is divisible. For every positive power,
 the power map on the original group is a closed embedding, and dual restriction along it
-is the corresponding power map on characters. Biduality gives the converse and the
-dual statement for discrete torsion groups.
+is the corresponding power map on characters. A discrete abelian group is divisible
+exactly when its dual is torsion-free.
 
 ## Main definitions and results
 
-* `PontryaginDual.evalEquivOfProfinite` and `PontryaginDual.evalEquivOfDiscreteTorsion` —
+* `PontryaginDual.evalEquivOfProfinite` and `IsMulTorsion.pontryaginDualEvalEquivOfDiscrete` —
   evaluation as an isomorphism of topological groups.
 * `PontryaginDual.isMulTorsion_of_compactSpace_of_nonarchimedean` — the dual of a compact
   nonarchimedean group is torsion.
-* `PontryaginDual.totallyDisconnectedSpace_of_isMulTorsion` — a torsion monoid has a totally
+* `IsMulTorsion.totallyDisconnectedSpace_pontryaginDual` — a torsion monoid has a totally
   disconnected dual.
 * `PontryaginDual.rootableByOfProfiniteTorsionFree` — the dual of a torsion-free profinite
   abelian group is divisible.
@@ -112,7 +112,7 @@ theorem exists_apply_ne_one_of_discrete {D : Type*} [CommGroup D] [TopologicalSp
       simpa [χ] using Circle.neg_ne_self (1 : Circle)
   obtain ⟨χ, hχ⟩ := hsep
   let i := TauCeti.ContinuousMonoidHom.subgroupSubtype S
-  obtain ⟨ψ, hψ⟩ := map_surjective_of_isInducing (f := i) IsInducing.subtypeVal χ
+  obtain ⟨ψ, hψ⟩ := IsInducing.subtypeVal.pontryaginDualMap_surjective (f := i) χ
   have heq := DFunLike.congr_fun hψ y
   rw [map_apply, TauCeti.ContinuousMonoidHom.subgroupSubtype_apply] at heq
   exact ⟨ψ, heq ▸ hχ⟩
@@ -173,7 +173,14 @@ private theorem exists_eval_eq_on_finset (φ : PontryaginDual (PontryaginDual K)
   refine ⟨x, fun χ hχ ↦ ?_⟩
   have hker : N.toSubgroup ≤ χ.ker := fun z hz ↦ mem_iInter₂.mp (hN hz) χ hχ
   let ψ : PontryaginDual (K ⧸ N.toSubgroup) := χ.quotientLift N.toSubgroup hker
-  have hψ : map q ψ = χ := χ.quotientLift_comp_quotientMk N.toSubgroup hker
+  have hψ : map q ψ = χ := by
+    apply PontryaginDual.ext
+    intro z
+    calc
+      map q ψ z = ψ (q z) := map_apply q ψ z
+      _ = ψ (z : K ⧸ N.toSubgroup) :=
+        congrArg ψ (N.toSubgroup.quotientMkContinuousMonoidHom_apply z)
+      _ = χ z := ContinuousMonoidHom.quotientLift_mk χ N.toSubgroup hker z
   have heval : eval (x : K ⧸ N.toSubgroup) ψ = φ (map q ψ) :=
     DFunLike.congr_fun hy ψ
   calc
@@ -247,7 +254,8 @@ theorem map_eval_injective_of_compactSpace {G : Type*} [Monoid G] [TopologicalSp
 end Compact
 
 /-- The dual of a torsion monoid is totally disconnected. -/
-theorem totallyDisconnectedSpace_of_isMulTorsion {D : Type*} [Monoid D] [TopologicalSpace D]
+theorem _root_.IsMulTorsion.totallyDisconnectedSpace_pontryaginDual
+    {D : Type*} [Monoid D] [TopologicalSpace D]
     (hD : IsMulTorsion D) :
     TotallyDisconnectedSpace (PontryaginDual D) := by
   refine ⟨fun s _ hs χ hχ ψ hψ ↦ PontryaginDual.ext fun x ↦ ?_⟩
@@ -257,15 +265,12 @@ theorem totallyDisconnectedSpace_of_isMulTorsion {D : Type*} [Monoid D] [Topolog
   intro ξ _
   exact (_root_.map_pow ξ x n).symm.trans (hx ▸ _root_.map_one ξ)
 
-section Discrete
-
-variable {D : Type*} [CommGroup D] [TopologicalSpace D] [DiscreteTopology D]
-
-/-- Every character of the compact dual of a discrete abelian torsion group is evaluation. -/
-theorem eval_surjective_of_discreteTorsion (hD : IsMulTorsion D) :
+/-- Every character of the compact dual of a discrete torsion group is evaluation. -/
+theorem _root_.IsMulTorsion.pontryaginDualEval_surjective_of_discrete
+    {D : Type*} [Group D] [TopologicalSpace D] [DiscreteTopology D] (hD : IsMulTorsion D) :
     Surjective (eval (G := D)) := by
   have : TotallyDisconnectedSpace (PontryaginDual D) :=
-    totallyDisconnectedSpace_of_isMulTorsion hD
+    hD.totallyDisconnectedSpace_pontryaginDual
   let S := (eval (G := D)).toMonoidHom.range
   let q := S.quotientMkContinuousMonoidHom
   have : DiscreteTopology (_ ⧸ S) := QuotientGroup.discreteTopology (isOpen_discrete _)
@@ -287,40 +292,45 @@ theorem eval_surjective_of_discreteTorsion (hD : IsMulTorsion D) :
   simp only [q, Subgroup.quotientMkContinuousMonoidHom_apply, QuotientGroup.eq_one_iff] at hxq
   exact hxq
 
+section Discrete
+
+variable {D : Type*} [CommGroup D] [TopologicalSpace D] [DiscreteTopology D]
+
 /-- Evaluation is an isomorphism of topological groups for a discrete abelian torsion group. -/
-noncomputable def evalEquivOfDiscreteTorsion (hD : IsMulTorsion D) :
+noncomputable def _root_.IsMulTorsion.pontryaginDualEvalEquivOfDiscrete (hD : IsMulTorsion D) :
     D ≃ₜ* PontryaginDual (PontryaginDual D) :=
   { MulEquiv.ofBijective eval
-      ⟨eval_injective_of_discrete, eval_surjective_of_discreteTorsion hD⟩ with
+      ⟨eval_injective_of_discrete, hD.pontryaginDualEval_surjective_of_discrete⟩ with
     continuous_toFun := continuous_of_discreteTopology
     continuous_invFun := continuous_of_discreteTopology }
 
 /-- The forward map of the discrete torsion biduality isomorphism is evaluation. -/
 @[simp]
-theorem coe_evalEquivOfDiscreteTorsion (hD : IsMulTorsion D) :
-    ⇑(evalEquivOfDiscreteTorsion hD : D ≃ₜ* _) = ⇑(eval (G := D)) := by
+theorem _root_.IsMulTorsion.coe_pontryaginDualEvalEquivOfDiscrete (hD : IsMulTorsion D) :
+    ⇑hD.pontryaginDualEvalEquivOfDiscrete = ⇑(eval (G := D)) := by
   -- The equivalence is built from the bijective evaluation map.
   rfl
 
 /-- The biduality isomorphism sends an element to evaluation at that element. -/
-theorem evalEquivOfDiscreteTorsion_apply (hD : IsMulTorsion D) (x : D) (χ : PontryaginDual D) :
-    evalEquivOfDiscreteTorsion hD x χ = χ x := by
+theorem _root_.IsMulTorsion.pontryaginDualEvalEquivOfDiscrete_apply
+    (hD : IsMulTorsion D) (x : D) (χ : PontryaginDual D) :
+    hD.pontryaginDualEvalEquivOfDiscrete x χ = χ x := by
   simp
 
 /-- Evaluating a character at the inverse image of a bidual character recovers its value. -/
 @[simp]
-theorem apply_evalEquivOfDiscreteTorsion_symm (hD : IsMulTorsion D)
+theorem _root_.IsMulTorsion.apply_pontryaginDualEvalEquivOfDiscrete_symm (hD : IsMulTorsion D)
     (φ : PontryaginDual (PontryaginDual D)) (χ : PontryaginDual D) :
-    χ ((evalEquivOfDiscreteTorsion hD : D ≃ₜ* _).symm φ) = φ χ := by
-  rw [← eval_apply ((evalEquivOfDiscreteTorsion hD).symm φ) χ,
-    ← coe_evalEquivOfDiscreteTorsion hD, ContinuousMulEquiv.apply_symm_apply]
+    χ (hD.pontryaginDualEvalEquivOfDiscrete.symm φ) = φ χ := by
+  rw [← eval_apply (hD.pontryaginDualEvalEquivOfDiscrete.symm φ) χ,
+    ← hD.coe_pontryaginDualEvalEquivOfDiscrete, ContinuousMulEquiv.apply_symm_apply]
 
 /-- Inverse biduality sends evaluation at an element back to that element. -/
 @[simp]
-theorem evalEquivOfDiscreteTorsion_symm_eval (hD : IsMulTorsion D) (x : D) :
-    (evalEquivOfDiscreteTorsion hD).symm (eval x) = x := by
-  rw [← coe_evalEquivOfDiscreteTorsion hD]
-  exact (evalEquivOfDiscreteTorsion hD).symm_apply_apply x
+theorem _root_.IsMulTorsion.pontryaginDualEvalEquivOfDiscrete_symm_eval (hD : IsMulTorsion D)
+    (x : D) : hD.pontryaginDualEvalEquivOfDiscrete.symm (eval x) = x := by
+  rw [← hD.coe_pontryaginDualEvalEquivOfDiscrete]
+  exact hD.pontryaginDualEvalEquivOfDiscrete.symm_apply_apply x
 
 
 end Discrete
@@ -351,12 +361,12 @@ noncomputable def rootableByOfProfiniteTorsionFree [IsMulTorsionFree K] :
     let f : K →ₜ* K := ⟨powMonoidHom n, continuous_id.pow n⟩
     let : HasUniqueRoots K := IsMulTorsionFree.hasUniqueRoots
     have hf : IsClosedEmbedding f := f.continuous.isClosedEmbedding (pow_left_injective hn)
-    obtain ⟨ψ, hψ⟩ := (isOpenQuotientMap_map_of_isClosedEmbedding hf).surjective χ
+    obtain ⟨ψ, hψ⟩ := hf.isOpenQuotientMap_pontryaginDualMap.surjective χ
     refine ⟨ψ, PontryaginDual.ext fun x ↦ ?_⟩
     calc
       (ψ ^ n) x = ψ x ^ n := pow_apply (F := K →ₜ* Circle) ψ n x
       _ = ψ (f x) := (_root_.map_pow ψ x n).symm
-      _ = χ x := DFunLike.congr_fun hψ x
+      _ = χ x := (map_apply f ψ x).symm.trans (DFunLike.congr_fun hψ x)
 
 /-- A profinite abelian group is torsion-free exactly when its dual is divisible. -/
 theorem nonempty_rootableBy_dual_iff_of_profinite :
@@ -368,19 +378,38 @@ theorem nonempty_rootableBy_dual_iff_of_profinite :
   · intro h
     exact ⟨rootableByOfProfiniteTorsionFree⟩
 
-/-- A discrete torsion abelian group is divisible exactly when its dual is torsion-free. -/
-theorem nonempty_rootableBy_iff_of_discreteTorsion {D : Type*}
-    [CommGroup D] [TopologicalSpace D] [DiscreteTopology D] (hD : IsMulTorsion D) :
+/-- A discrete abelian group is divisible exactly when its dual is torsion-free. -/
+theorem nonempty_rootableBy_iff_of_discrete {D : Type*}
+    [CommGroup D] [TopologicalSpace D] [DiscreteTopology D] :
     Nonempty (RootableBy D ℕ) ↔ IsMulTorsionFree (PontryaginDual D) := by
-  have : TotallyDisconnectedSpace (PontryaginDual D) :=
-    totallyDisconnectedSpace_of_isMulTorsion hD
   constructor
   · rintro ⟨h⟩
     exact isMulTorsionFree_of_rootableBy
   · intro h
-    let : RootableBy (PontryaginDual (PontryaginDual D)) ℕ := rootableByOfProfiniteTorsionFree
-    let e := (evalEquivOfDiscreteTorsion hD).symm
-    exact ⟨e.surjective.rootableBy e (map_pow e)⟩
+    refine ⟨rootableByOfPowLeftSurj D ℕ fun {n} hn x ↦ ?_⟩
+    by_contra hx
+    let N := (powMonoidHom (α := D) n).range
+    let q := N.quotientMkContinuousMonoidHom
+    have : DiscreteTopology (D ⧸ N) := QuotientGroup.discreteTopology (isOpen_discrete _)
+    have hq : q x ≠ 1 := by
+      dsimp only [q]
+      rw [Subgroup.quotientMkContinuousMonoidHom_apply]
+      exact fun heq ↦ hx ((QuotientGroup.eq_one_iff x).mp heq)
+    obtain ⟨χ, hχ⟩ := exists_apply_ne_one_of_discrete hq
+    have hpow : map q χ ^ n = 1 := by
+      apply PontryaginDual.ext
+      intro y
+      have hy : q (y ^ n) = 1 := by
+        dsimp only [q]
+        rw [Subgroup.quotientMkContinuousMonoidHom_apply, QuotientGroup.eq_one_iff]
+        exact ⟨y, powMonoidHom_apply n y⟩
+      calc
+        (map q χ ^ n) y = (map q χ) (y ^ n) :=
+          (pow_apply (F := D →ₜ* Circle) (map q χ) n y).trans (_root_.map_pow (map q χ) y n).symm
+        _ = 1 := (map_apply q χ _).trans (hy ▸ _root_.map_one χ)
+        _ = (1 : PontryaginDual D) y := (one_apply y).symm
+    have hone : map q χ = 1 := (pow_eq_one_iff_left hn).mp hpow
+    exact hχ ((map_apply q χ x).symm.trans (by rw [hone, one_apply]))
 
 end Divisibility
 

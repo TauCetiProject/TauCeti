@@ -50,14 +50,16 @@ theorem pontryaginDual_symm (e : M ≃ₜ* N) :
 /-- Dualizing an isomorphism precomposes characters with that isomorphism. -/
 @[simp]
 theorem pontryaginDual_apply (e : M ≃ₜ* N) (χ : PontryaginDual N) (x : M) :
-    e.pontryaginDual χ x = χ (e x) :=
-  (rfl)
+    e.pontryaginDual χ x = χ (e x) := by
+  simpa only [← toContinuousMonoidHom_pontryaginDual, coe_toContinuousMonoidHom] using
+    PontryaginDual.map_apply e.toContinuousMonoidHom χ x
 
 /-- The inverse dual isomorphism precomposes with the inverse of the original isomorphism. -/
 @[simp]
 theorem pontryaginDual_symm_apply (e : M ≃ₜ* N) (χ : PontryaginDual M) (x : N) :
-    e.pontryaginDual.symm χ x = χ (e.symm x) :=
-  (rfl)
+    e.pontryaginDual.symm χ x = χ (e.symm x) := by
+  rw [pontryaginDual_symm]
+  exact e.symm.pontryaginDual_apply χ x
 
 end ContinuousMulEquiv
 

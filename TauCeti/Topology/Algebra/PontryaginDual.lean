@@ -360,11 +360,17 @@ theorem range_pontryaginDualMap_quotientMk :
 
 /-- The annihilator of an open subgroup is compact. -/
 theorem isCompact_pontryaginAnnihilator_of_isOpen
-    [SeparatelyContinuousMul G] {N : Subgroup G} [N.Normal] (hN : IsOpen (N : Set G)) :
+    [SeparatelyContinuousMul G] {N : Subgroup G} (hN : IsOpen (N : Set G)) :
     IsCompact (N.pontryaginAnnihilator : Set (PontryaginDual G)) := by
-  have : DiscreteTopology (G ⧸ N) := QuotientGroup.discreteTopology hN
-  rw [← N.range_pontryaginDualMap_quotientMk]
-  exact isCompact_range (PontryaginDual.map N.quotientMkContinuousMonoidHom).continuous
+  let M := Subgroup.normalClosure (N : Set G)
+  have hNM : N ≤ M := Subgroup.subset_normalClosure
+  have : DiscreteTopology (G ⧸ M) := QuotientGroup.discreteTopology (isOpen_mono hNM hN)
+  have hAnn : N.pontryaginAnnihilator = M.pontryaginAnnihilator := by
+    ext χ
+    simp only [mem_pontryaginAnnihilator_iff_le_ker]
+    exact ⟨fun h ↦ Subgroup.normalClosure_le_normal h, fun h ↦ hNM.trans h⟩
+  rw [hAnn, ← M.range_pontryaginDualMap_quotientMk]
+  exact isCompact_range (PontryaginDual.map M.quotientMkContinuousMonoidHom).continuous
 
 /-- Quotient precomposition is a closed embedding when each compact subset of the quotient
 is contained in the image of a compact subset of the source. -/
