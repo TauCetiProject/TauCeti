@@ -80,8 +80,10 @@ private theorem natCast_mul_integral_pow_eq_sum {ν : Measure ℝ} [IsProbabilit
       freeCumulant_freeConvPow hν (π.val.nonempty_of_mem_parts hB).card_ne_zero N,
     prod_mul_distrib, prod_const]
   obtain ⟨k, hk⟩ := Nat.exists_eq_add_of_lt (card_pos.2 (π.val.parts_nonempty hs.ne_empty))
-  rw [hk, zero_add, Nat.add_sub_cancel, pow_succ, ← mul_assoc, ← mul_assoc, ← mul_pow,
-    inv_mul_cancel₀ (Nat.cast_ne_zero.2 hN), one_pow, one_mul]
+  -- The remaining identity is `N * P = N⁻¹ ^ k * (P * N ^ (k + 1))`, with `N ≠ 0` from `hN`.
+  rw [hk, zero_add, Nat.add_sub_cancel, inv_pow]
+  field_simp
+  ring
 
 /-- **Free cumulants as limits of moments of convolution roots.** If `ν_i` are compactly
 supported probability measures with `ν_i^{⊞N_i} = μ` and `N_i → ∞`, then the rescaled moments of
