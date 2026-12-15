@@ -185,11 +185,8 @@ private theorem exists_isSliceChart_univ_prod_unstableSet (hX₀ : IsAdaptedPseu
         (univ ×ˢ hX₀.flow.unstableSet a) := by
   obtain ⟨L, φ, -, hzφ, hφ, hs⟩ :=
     hX₀.exists_isSliceChart_unstableSet hf₀ (hX₀.mfderiv_eq_zero_of_mem_unstableSet hz) hz
-  refine ⟨L, (OpenPartialHomeomorph.refl ℝ).prod φ, ⟨mem_univ _, hzφ⟩,
-    IsManifold.maximalAtlas_subset_of_le (by simp) (IsManifold.mem_maximalAtlas_prod ?_ hφ), ?_⟩
-  · simpa using IsManifold.chart_mem_maximalAtlas (I := 𝓘(ℝ)) (n := ∞) (0 : ℝ)
-  · rw [Submodule.prod_coe, Submodule.top_coe]
-    exact (isSliceChart_univ_iff.2 (subset_univ _)).prod hs
+  obtain ⟨q, hzq, hq, hqs⟩ := exists_isSliceChart_univ_prod hφ hs (x := z) hzφ
+  exact ⟨L, q, hzq, IsManifold.maximalAtlas_subset_of_le (by simp) hq, hqs⟩
 
 /-- The tangent space of `ℝ × W^u_{X₀}(a)` at `z` is `ℝ × T W^u_{X₀}(a)`. -/
 private theorem span_mtangentConeAt_univ_prod_unstableSet (hX₀ : IsAdaptedPseudoGradient f₀ X₀)

@@ -62,6 +62,15 @@ dimension with a `C¹` inclusion into `ℝ × M`
 The trees of length zero, where the two shapes meet at a four-valent vertex, and the broken trees
 compactifying the tree slice are not treated here.
 
+The cut of `ℝ × (A ∩ B)` by a transverse preimage follows the parametrized intersections of
+`TauCeti.Geometry.Manifold.Morse.Stable.ParametrizedPair.Manifold`, with `ℝ × W^u` replaced by
+`ℝ × (A ∩ B)` and `W^s` by `C ∩ C'`. In the namespace `TauCeti.IsAdaptedPseudoGradient`, its slice
+charts and tangent space adapt
+`exists_isSliceChart_univ_prod_unstableSet_inter_preimage_stableSet` and
+`span_mtangentConeAt_univ_prod_unstableSet_inter_preimage_stableSet`, and the manifold structure
+on the trees of nonzero length, from charts restricted to open half-spaces of lengths, adapts
+`IsParametrizedMorseSmalePair.exists_parametrizedPairSlice_fst_mem_Ioo_isManifold`.
+
 ## Main declarations
 
 * `TauCeti.treeTangent`: the tangent space of a set of trees.
@@ -244,49 +253,6 @@ theorem IsTreeTransverseAt.finrank_treeTangent_add (h : IsTreeTransverseAt E Φ 
 
 variable [IsManifold 𝓘(ℝ, E) 1 M]
 
-/-- Two sets flattened near `y` by charts of the maximal atlas, with tangent spaces spanning `E`,
-meet in a set flattened near `y` onto the intersection of their tangent spaces, which is its
-tangent space. -/
-private theorem exists_isSliceChart_inter_and_span_eq {S T : Set M} {y : M}
-    (hS : ∃ (L : Submodule ℝ E) (φ : OpenPartialHomeomorph M E), y ∈ φ.source ∧
-      φ ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) 1 M ∧ IsSliceChart φ (L : Set E) S)
-    (hT : ∃ (L : Submodule ℝ E) (φ : OpenPartialHomeomorph M E), y ∈ φ.source ∧
-      φ ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) 1 M ∧ IsSliceChart φ (L : Set E) T)
-    (htr : Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) S y) ⊔
-      Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) T y) = ⊤) :
-    ∃ φ : OpenPartialHomeomorph M E, y ∈ φ.source ∧
-      φ ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) 1 M ∧
-      IsSliceChart φ ((Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) S y) ⊓
-        Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) T y) : Submodule ℝ E) : Set E) (S ∩ T) ∧
-      Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (S ∩ T) y) =
-        Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) S y) ⊓
-          Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) T y) := by
-  obtain ⟨L₁, φ₁, hy₁, hφ₁, hs₁⟩ := hS
-  obtain ⟨L₂, φ₂, hy₂, hφ₂, hs₂⟩ := hT
-  have hc (L : Submodule ℝ E) : L.ClosedComplemented :=
-    Submodule.ClosedComplemented.of_finiteDimensional_quotient
-      (Submodule.isClosed_of_finiteDimensional _)
-  obtain ⟨φ, hyφ, hφ, hs⟩ := exists_isSliceChart_inter_of_span_mtangentConeAt_sup_eq_top
-    one_ne_zero hφ₁ hφ₂ hs₁ hs₂ hy₁ hy₂ htr (hc _) (hc _) (hc _)
-  exact ⟨φ, hyφ, hφ, hs, span_mtangentConeAt_inter_of_span_mtangentConeAt_sup_eq_top one_ne_zero
-    hφ₁ hφ₂ hs₁ hs₂ hy₁ hy₂ htr (hc _) (hc _) (hc _)⟩
-
-omit [FiniteDimensional ℝ E] in
-/-- The product of `ℝ` with a set flattened near `y` by a chart of the maximal atlas of `M` is
-flattened near every point over `y` by a chart of the maximal atlas of `ℝ × M`. -/
-private theorem exists_isSliceChart_univ_prod {S : Set M} {L : Submodule ℝ E}
-    {φ : OpenPartialHomeomorph M E} (hφ : φ ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) 1 M)
-    (hs : IsSliceChart φ (L : Set E) S) (hx : x.2 ∈ φ.source) :
-    ∃ q : OpenPartialHomeomorph (ℝ × M) (ℝ × E), x ∈ q.source ∧
-      q ∈ IsManifold.maximalAtlas (𝓘(ℝ).prod 𝓘(ℝ, E)) 1 (ℝ × M) ∧
-      IsSliceChart q (((⊤ : Submodule ℝ ℝ).prod L : Submodule ℝ (ℝ × E)) : Set (ℝ × E))
-        (univ ×ˢ S) := by
-  refine ⟨(OpenPartialHomeomorph.refl ℝ).prod φ, ⟨mem_univ _, hx⟩,
-    IsManifold.mem_maximalAtlas_prod ?_ hφ, ?_⟩
-  · simpa using IsManifold.chart_mem_maximalAtlas (I := 𝓘(ℝ)) (n := 1) (0 : ℝ)
-  · rw [Submodule.prod_coe, Submodule.top_coe]
-    exact (isSliceChart_univ_iff.2 (subset_univ _)).prod hs
-
 omit [TopologicalSpace M] in
 /-- The set of trees is the cut of `ℝ × (A ∩ B)` by the preimage of `C ∩ C'` under `Φ`. -/
 private theorem setOf_tree_eq (Φ : ℝ × M → M) (A B C C' : Set M) :
@@ -318,10 +284,14 @@ private theorem exists_cut_data (h : IsTreeTransverseAt E Φ ⊤ A B C C' x)
         Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (C ∩ C') (Φ x)) =
           Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) C (Φ x)) ⊓
             Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) C' (Φ x)) := by
-  obtain ⟨φ, hxφ, hφ, hs, hT⟩ :=
-    exists_isSliceChart_inter_and_span_eq hA hB h.span_mtangentConeAt_sup_eq_top_root
-  obtain ⟨ψ, hxψ, hψ, ht, hT'⟩ :=
-    exists_isSliceChart_inter_and_span_eq hC hC' h.span_mtangentConeAt_sup_eq_top_inner
+  obtain ⟨_, φA, hxA, hφA, hsA⟩ := hA
+  obtain ⟨_, φB, hxB, hφB, hsB⟩ := hB
+  obtain ⟨_, φC, hxC, hφC, hsC⟩ := hC
+  obtain ⟨_, φC', hxC', hφC', hsC'⟩ := hC'
+  obtain ⟨φ, hxφ, hφ, hs, hT⟩ := exists_isSliceChart_inter_and_span_mtangentConeAt_inter_eq
+    one_ne_zero hφA hφB hsA hsB hxA hxB h.span_mtangentConeAt_sup_eq_top_root
+  obtain ⟨ψ, hxψ, hψ, ht, hT'⟩ := exists_isSliceChart_inter_and_span_mtangentConeAt_inter_eq
+    one_ne_zero hφC hφC' hsC hsC' hxC hxC' h.span_mtangentConeAt_sup_eq_top_inner
   obtain ⟨q, hxq, hq, hqs⟩ := exists_isSliceChart_univ_prod hφ hs hxφ
   refine ⟨_, q, hxq, hq, hqs, ?_, _, ψ, hxψ, hψ, ht, hT'⟩
   rw [span_mtangentConeAt_prod (by simp) (subset_closure (s := A ∩ B) ⟨hx.1, hx.2.1⟩),
