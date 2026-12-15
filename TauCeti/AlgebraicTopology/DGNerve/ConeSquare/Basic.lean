@@ -333,6 +333,19 @@ lemma eq_inl_of_mappingConeTriangle_coh_heq {γ : DGHom R (-1) X (mappingCone f)
   eq_of_heq (hγ.symm.trans (mappingConeTriangle_coh R f))
 
 omit [HasZeroObject C] in
+/-- The third morphism of the mapping cone triangle carries the filling cochain of the cone triangle
+to minus the degree `-1` cochain from `K` to `K⟦1⟧` given by the identity. -/
+theorem dgComp_coh_triangle_mor₃ [HasBinaryBiproducts C] {K L : CochainComplex C ℤ} {g : K ⟶ L}
+    {γ : DGHom R (-1) K (mappingCone g)}
+    (hγ : (mappingConeTriangle R g).coh 0 2 {1} (-1) (by decide) (by decide) (by simp) ≍ γ) :
+    dgComp R γ (cochainHomLinearEquivDGCycles R _ _ (mappingCone.triangle g).mor₃).val
+        (add_zero (-1)) =
+      -(Cochain.ofHom (𝟙 K)).rightShift 1 (-1) (by omega) := by
+  rw [eq_inl_of_mappingConeTriangle_coh_heq hγ, cochainHomLinearEquivDGCycles_apply_coe,
+    dgComp_degree_zero_right]
+  exact mappingCone.inl_comp_triangle_mor₃ g
+
+omit [HasZeroObject C] in
 /-- A cochain heterogeneously equal to the filling cochain of the cocone triangle is
 `-mappingCocone.snd f`. -/
 lemma eq_neg_snd_of_mappingCoconeTriangle_coh_heq {γ : DGHom R (-1) (mappingCocone f) Y}

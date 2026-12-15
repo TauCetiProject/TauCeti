@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.DGNerve.ConeSquare.Basic
-public import TauCeti.AlgebraicTopology.DGNerve.Equivalence
-public import TauCeti.AlgebraicTopology.DGNerve.Zero
 public import TauCeti.Algebra.Homology.LinearHomComplex.MappingCocone.Basic
 public import TauCeti.Algebra.Homology.LinearHomComplex.MappingCocone.Precomp
 public import TauCeti.Algebra.Homology.LinearHomComplex.MappingCone
@@ -33,12 +31,6 @@ propositionally from the outside. So the filling cochain enters the statements a
 morphism `γ` that is heterogeneously equal to the coherence of the triangle, and an edge as a closed
 morphism `e` whose edge is the given face. The composition `TauCeti.dgComp` carries a Koszul sign,
 which accounts for the signs in the formulas.
-
-Some special cases are checked. The mapping cone and the mapping cocone of an identity are zero
-vertices of the dg nerve. If `X` is zero, then the edge from `Y` to the mapping cone of `f` is an
-equivalence. For every `f`, the third map of the mapping cone triangle carries the filling cochain
-to minus the canonical degree `-1` cochain from `X` to `X⟦1⟧`; if `Y` is zero, then this map is an
-equivalence from the mapping cone of `f` to `X⟦1⟧`.
 
 ## References
 
@@ -172,66 +164,5 @@ theorem linearHomComplexMappingCoconePrecompIso_inv_f_inl_eq_dgComp
   rw [eq_neg_snd_of_mappingCoconeTriangle_coh_heq hγ, dgComp_degree_neg_one_left]
   exact (linearHomComplexMappingCoconePrecompIso_inv_f_inl R f Z n _ hm b).trans
     (by simp [Int.negOnePow_succ])
-
-/-! ### The cone of an identity, and the cones of maps from and to a zero complex -/
-
-section Checks
-
-variable (R) in
-/-- The mapping cone of an identity is a zero vertex of the dg nerve of complexes. -/
-theorem isZeroVertex_mappingCone_id (K : CochainComplex C ℤ) [HasHomotopyCofiber (𝟙 K)] :
-    (dgNerve R (CochainComplex C ℤ)).IsZeroVertex
-      ((dgNerveEquiv R (CochainComplex C ℤ)).symm (mappingCone (𝟙 K))) :=
-  isZeroVertex_cochainComplex_of_homotopy_id_zero R
-    (homotopyCofiber.homotopyToZeroOfId K fun j ↦ ⟨j - 1, by simp⟩)
-
-variable (R) in
-/-- The mapping cocone of an identity is a zero vertex of the dg nerve of complexes. -/
-theorem isZeroVertex_mappingCocone_id (K : CochainComplex C ℤ) [HasHomotopyCofiber (𝟙 K)] :
-    (dgNerve R (CochainComplex C ℤ)).IsZeroVertex
-      ((dgNerveEquiv R (CochainComplex C ℤ)).symm (mappingCocone (𝟙 K))) :=
-  -- The shifted homotopy is typed on the shifted cone `(mappingCone (𝟙 K))⟦-1⟧`, which is
-  -- `mappingCocone (𝟙 K)` only up to unfolding.
-  isZeroVertex_cochainComplex_of_homotopy_id_zero R
-    (((Homotopy.ofEq (CategoryTheory.Functor.map_id _ _).symm).trans
-      (Homotopy.shift (K := mappingCone (𝟙 K)) (L := mappingCone (𝟙 K))
-        (homotopyCofiber.homotopyToZeroOfId K fun j ↦ ⟨j - 1, by simp⟩) (-1))).trans
-        (Homotopy.ofEq (Functor.map_zero _ _ _)))
-
-/-- If `K` is zero, the edge from `L` to the mapping cone of `g : K ⟶ L` in the cone triangle is an
-equivalence. -/
-theorem isEquivalence_edgeMk_inr_of_isZero {K L : CochainComplex C ℤ} (hK : IsZero K) (g : K ⟶ L)
-    [HasHomotopyCofiber g] :
-    (edgeMk R (CochainComplex C ℤ)
-      (cochainHomLinearEquivDGCycles R _ _ (mappingCone.inr g))).IsEquivalence := by
-  have := mappingCone.isIso_inr_of_isZero g hK
-  rw [isEquivalence_edgeMk_cochainComplex_iff]
-  infer_instance
-
-variable [HasBinaryBiproducts C]
-
-/-- If `L` is zero, the third morphism of the mapping cone triangle of `g : K ⟶ L` is an equivalence
-from the mapping cone to the cochain shift `K⟦1⟧`. -/
-theorem isEquivalence_edgeMk_triangle_mor₃_of_isZero {K L : CochainComplex C ℤ} (hL : IsZero L)
-    (g : K ⟶ L) :
-    (edgeMk R (CochainComplex C ℤ) (cochainHomLinearEquivDGCycles R _ _
-      (mappingCone.triangle g).mor₃)).IsEquivalence := by
-  have := mappingCone.isIso_triangle_mor₃_of_isZero g hL
-  rw [isEquivalence_edgeMk_cochainComplex_iff]
-  infer_instance
-
-/-- The third morphism of the mapping cone triangle carries the filling cochain of the cone triangle
-to minus the degree `-1` cochain from `K` to `K⟦1⟧` given by the identity. -/
-theorem dgComp_coh_triangle_mor₃ {K L : CochainComplex C ℤ} {g : K ⟶ L}
-    {γ : DGHom R (-1) K (mappingCone g)}
-    (hγ : (mappingConeTriangle R g).coh 0 2 {1} (-1) (by decide) (by decide) (by simp) ≍ γ) :
-    dgComp R γ (cochainHomLinearEquivDGCycles R _ _ (mappingCone.triangle g).mor₃).val
-        (add_zero (-1)) =
-      -(Cochain.ofHom (𝟙 K)).rightShift 1 (-1) (by omega) := by
-  rw [eq_inl_of_mappingConeTriangle_coh_heq hγ, cochainHomLinearEquivDGCycles_apply_coe,
-    dgComp_degree_zero_right]
-  exact mappingCone.inl_comp_triangle_mor₃ g
-
-end Checks
 
 end TauCeti.dgNerve
