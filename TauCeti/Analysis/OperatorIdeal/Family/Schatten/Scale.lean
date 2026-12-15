@@ -341,6 +341,51 @@ theorem finiteSubmodule_schattenOperatorGauge_le_of_le {q : ℝ≥0∞} [Fact (1
   rw [OperatorGauge.mem_finiteSubmodule, schattenOperatorGauge_apply] at hX ⊢
   exact (schattenGauge_le_of_le p hpq X).trans_lt hX
 
+section Inclusion
+
+variable {p} {q : ℝ≥0∞} [Fact (1 ≤ q)]
+
+/-- The continuous inclusion of the smaller Schatten class into the larger one.
+At the upper endpoint its codomain is the compact operators. -/
+def SchattenClass.inclusion (hpq : p ≤ q) :
+    SchattenClass 𝕜 p E F →L[𝕜] SchattenClass 𝕜 q E F :=
+  OperatorGauge.Carrier.inclusion (schattenGauge_le_of_le p hpq)
+
+@[simp]
+theorem SchattenClass.toContinuousLinearMap_inclusion (hpq : p ≤ q) (A : SchattenClass 𝕜 p E F) :
+    (inclusion hpq A).toContinuousLinearMap = A.toContinuousLinearMap :=
+  OperatorGauge.Carrier.toContinuousLinearMap_inclusion _ A
+
+/-- The inclusion between ordered Schatten exponents is contractive. -/
+theorem SchattenClass.norm_inclusion_le (hpq : p ≤ q) :
+    ‖inclusion (𝕜 := 𝕜) (E := E) (F := F) hpq‖ ≤ 1 :=
+  OperatorGauge.Carrier.norm_inclusion_le _
+
+/-- The inclusion between ordered Schatten classes is injective. -/
+theorem SchattenClass.inclusion_injective (hpq : p ≤ q) :
+    Function.Injective (inclusion (𝕜 := 𝕜) (E := E) (F := F) hpq) :=
+  OperatorGauge.Carrier.inclusion_injective _
+
+@[simp]
+theorem SchattenClass.inclusion_self :
+    inclusion (𝕜 := 𝕜) (E := E) (F := F) (le_refl p) = ContinuousLinearMap.id 𝕜 _ :=
+  OperatorGauge.Carrier.inclusion_self _
+
+@[simp]
+theorem SchattenClass.inclusion_comp_inclusion {r : ℝ≥0∞} [Fact (1 ≤ r)]
+    (hpq : p ≤ q) (hqr : q ≤ r) :
+    (inclusion (𝕜 := 𝕜) (E := E) (F := F) hqr).comp (inclusion hpq) =
+      inclusion (hpq.trans hqr) :=
+  OperatorGauge.Carrier.inclusion_comp_inclusion _ _
+
+@[simp]
+theorem SchattenClass.inclusion_inclusion {r : ℝ≥0∞} [Fact (1 ≤ r)]
+    (hpq : p ≤ q) (hqr : q ≤ r) (A : SchattenClass 𝕜 p E F) :
+    inclusion hqr (inclusion hpq A) = inclusion (hpq.trans hqr) A :=
+  OperatorGauge.Carrier.inclusion_inclusion _ _ A
+
+end Inclusion
+
 /-- An operator of finite extended Schatten gauge is compact. -/
 theorem isCompactOperator_of_schattenGauge_lt_top {X : E →L[𝕜] F}
     (hX : schattenGauge p X < ∞) : IsCompactOperator X :=

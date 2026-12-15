@@ -544,9 +544,9 @@ theorem nsmul_singularHomology_tensor_eq_zero {e : ℕ}
   replace hX p := ModuleCat.nsmul_id_eq_zero_iff.2 (hX p)
   replace hY q := ModuleCat.nsmul_id_eq_zero_iff.2 (hY q)
   exact ModuleCat.nsmul_id_eq_zero_iff.1
-    ((singularHomologyKunnethUnitSplitting k X Y n).nsmul_id_X₂_eq_zero
-      (nsmul_id_singularHomologyKunnethUnitShortComplex_X₁_eq_zero k X Y hX hY n)
-      (nsmul_id_singularHomologyKunnethUnitShortComplex_X₃_eq_zero k X Y hX n)) z
+    ((singularHomologyKunnethUnitSplitting k X Y n).smul_id_X₂_eq_zero_iff.2
+      ⟨nsmul_id_singularHomologyKunnethUnitShortComplex_X₁_eq_zero k X Y hX hY n,
+        nsmul_id_singularHomologyKunnethUnitShortComplex_X₃_eq_zero k X Y hX n⟩) z
 
 end Unit
 

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Basic
-public import Mathlib.Topology.MetricSpace.HausdorffDistance
+public import TauCeti.Topology.MetricSpace.Reach
 
 import Mathlib.Analysis.InnerProductSpace.Projection.Minimal
 import TauCeti.Analysis.InnerProductSpace.Projection.Minimal
@@ -40,6 +40,8 @@ online gradient descent.
 * `TauCeti.metricProj_mem_of_exists`, `TauCeti.norm_sub_metricProj_of_exists`: when a nearest
   point exists, `metricProj s x` is one.
 * `TauCeti.metricProj_eq_self_of_mem`: points of `s` project to themselves.
+* `IsClosed.metricProj_mem_nearestPoints`: in a proper space, the projection onto
+  any nonempty closed set selects a nearest point.
 * `TauCeti.metricProj_mem`, `TauCeti.norm_sub_metricProj`: the metric projection onto a nonempty
   complete convex set is a nearest point of the set.
 * `TauCeti.exists_norm_sub_eq_infDist_of_isComplete`: a nonempty complete convex set in a real
@@ -49,6 +51,7 @@ online gradient descent.
   nearest point and for the metric projection.
 * `TauCeti.metricProj_eq_iff`, `TauCeti.eq_metricProj_of_norm_sub_eq_infDist`: the variational
   inequality characterizes the metric projection, which is the unique nearest point.
+  In set form this is `TauCeti.nearestPoints_eq_singleton_metricProj`.
 * `TauCeti.norm_metricProj_sub_sq_add_norm_sub_metricProj_sq_le`: the projection inequality.
 * `TauCeti.norm_metricProj_sub_le`: projecting onto `K` does not increase the distance to points
   of `K`.
@@ -108,6 +111,15 @@ theorem metricProj_eq_self_of_mem (hx : x ∈ s) : metricProj s x = x := by
   have hdist := norm_sub_metricProj_of_exists h
   rw [infDist_zero_of_mem hx, norm_sub_eq_zero_iff] at hdist
   exact hdist.symm
+
+/-- In a proper space, the metric projection onto a nonempty closed set selects a nearest
+point, even if several points minimize the distance. -/
+theorem _root_.IsClosed.metricProj_mem_nearestPoints [ProperSpace E] (hs : IsClosed s)
+    (hne : s.Nonempty) (x : E) : metricProj s x ∈ nearestPoints s x := by
+  obtain ⟨y, hy, hxy⟩ := hs.exists_infDist_eq_dist hne x
+  rw [dist_eq_norm] at hxy
+  rw [mem_nearestPoints_iff, dist_eq_norm]
+  exact metricProj_spec ⟨y, hy, hxy.symm⟩
 
 end NormedAddCommGroup
 
@@ -169,6 +181,15 @@ theorem eq_metricProj_of_norm_sub_eq_infDist (hc : IsComplete K) (hK : Convex �
     (hy : y ∈ K) (h : ‖x - y‖ = infDist x K) : y = metricProj K x :=
   ((metricProj_eq_iff ⟨y, hy⟩ hc hK).2
     ⟨hy, inner_sub_sub_nonpos_of_norm_sub_eq_infDist hK hy h⟩).symm
+
+/-- For a nonempty complete convex set the set of nearest points consists of the metric
+projection alone. -/
+theorem nearestPoints_eq_singleton_metricProj (hne : K.Nonempty) (hc : IsComplete K)
+    (hK : Convex ℝ K) (x : E) : nearestPoints K x = {metricProj K x} := by
+  rw [Set.eq_singleton_iff_unique_mem]
+  simp only [mem_nearestPoints_iff, dist_eq_norm, and_imp]
+  exact ⟨metricProj_spec (exists_norm_sub_eq_infDist_of_isComplete hne hc hK x),
+    fun _ hy h ↦ eq_metricProj_of_norm_sub_eq_infDist hc hK hy h⟩
 
 /-- **The projection inequality.** If `K` is a complete convex set in a real inner product
 space and `u ∈ K`, then
