@@ -44,6 +44,9 @@ for the fibre sums over the range holds for the fibre sum over every value of th
   coefficient `a`.
 * `TauCeti.sum_sum_eval_mul`: summing `(∑ i, φ i (z i)) * f z` over a finite dependent product
   regroups, coordinate by coordinate, into `∑ i, ∑ a, φ i a * ∑ z with z i = a, f z`.
+* `TauCeti.sum_sum_mul_apply_eq_sum_sum_sum_ite_mul`: a double sum of
+  `w x y * f (T x y) (S x y)` is the double sum over `(t, s)` of the weight of the fibre of
+  `(T, S)` over `(t, s)` times `f t s`.
 * `TauCeti.prod_filter_eq_apply_of_injective`, `TauCeti.sum_filter_eq_apply_of_injective`: along
   an injective map the fibre product (sum) at the value of `j` is just `F j`.
 * `TauCeti.lt_sum_filter_eq_apply_of_injective`: a strict lower bound for `F` bounds every fibre
@@ -134,6 +137,21 @@ theorem sum_sum_eval_mul {ι : Type*} {X : ι → Type*} {R : Type*} [Fintype ι
   refine sum_congr rfl fun i _ ↦ ?_
   rw [← sum_fiberwise univ (Function.eval i) fun z ↦ φ i (z i) * f z]
   exact sum_congr rfl fun a _ ↦ sum_congr rfl fun z hz ↦ by rw [(mem_filter.1 hz).2]
+
+/-- **Regrouping a weighted double sum by the values of two maps.** A double sum of
+`w x y * f (T x y) (S x y)` is the double sum over `(t, s)` of the total weight `w` of the pairs
+`(x, y)` with `T x y = t` and `S x y = s` times `f t s`. -/
+theorem sum_sum_mul_apply_eq_sum_sum_sum_ite_mul {ι κ α β R : Type*} [Fintype ι] [Fintype κ]
+    [Fintype α] [Fintype β] [DecidableEq α] [DecidableEq β] [NonUnitalNonAssocSemiring R]
+    (w : ι → κ → R) (T : ι → κ → α) (S : ι → κ → β) (f : α → β → R) :
+    ∑ x, ∑ y, w x y * f (T x y) (S x y) =
+      ∑ t, ∑ s, (∑ x, ∑ y, if T x y = t ∧ S x y = s then w x y else 0) * f t s := by
+  simp only [sum_mul]
+  rw [sum_comm_cycle]
+  refine sum_congr rfl fun x _ ↦ ?_
+  rw [sum_comm_cycle]
+  refine sum_congr rfl fun y _ ↦ ?_
+  simp [ite_and]
 
 /-- Along an injective map the fibre above the value at `j` is the singleton `{j}`, so the product
 of `F` over it is `F j`. -/
