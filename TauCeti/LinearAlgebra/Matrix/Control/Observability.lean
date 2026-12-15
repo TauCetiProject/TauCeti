@@ -44,7 +44,7 @@ is controllable.
   `(ctrbMatrix Aᵀ Cᵀ).vecMulLinear` is the unobservable subspace of `(A, C)`.
 * `Matrix.isObservable_iff_free_outputs_eq_zero`: observability is equivalent to the only state
   whose free output vanishes at every time being zero.
-* `TauCeti.Matrix.isObservable_map_iff`, `TauCeti.Matrix.isObservable_map_ofReal_iff`: extending
+* `RingHom.isObservable_map_iff`, `TauCeti.Matrix.isObservable_map_ofReal_iff`: extending
   scalars from a field to a nontrivial commutative algebra preserves and reflects observability,
   even for infinite output families.
 * `Matrix.isObservable_iff_injective`: over a commutative ring, `(A, C)` is observable if and only
@@ -183,7 +183,7 @@ end CommSemiring
 
 /-- Extending scalars from a field to a nontrivial commutative algebra preserves and reflects
 observability, even with infinitely many outputs. -/
-theorem _root_.TauCeti.Matrix.isObservable_map_iff [Field K] {L : Type*}
+theorem _root_.RingHom.isObservable_map_iff [Field K] {L : Type*}
     [CommSemiring L] [Nontrivial L]
     (f : K →+* L) {A : Matrix n n K} {C : Matrix p n K} :
     IsObservable (A.map f) (C.map f) ↔ IsObservable A C := by
@@ -223,7 +223,7 @@ theorem _root_.TauCeti.Matrix.isObservable_map_ofReal_iff
     {A : Matrix n n ℝ} {C : Matrix p n ℝ} :
     IsObservable (A.map ((↑) : ℝ → ℂ)) (C.map ((↑) : ℝ → ℂ)) ↔ IsObservable A C := by
   have hf : (Complex.ofRealHom : ℝ → ℂ) = ((↑) : ℝ → ℂ) := funext Complex.ofRealHom_eq_coe
-  simpa only [hf] using TauCeti.Matrix.isObservable_map_iff Complex.ofRealHom (A := A) (C := C)
+  simpa only [hf] using Complex.ofRealHom.isObservable_map_iff (A := A) (C := C)
 
 section CommRing
 
