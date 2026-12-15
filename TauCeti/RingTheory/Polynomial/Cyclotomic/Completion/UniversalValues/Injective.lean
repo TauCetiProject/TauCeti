@@ -51,12 +51,10 @@ The three facts about cyclotomic polynomials cited above are in
 
 Connectivity of `S` can be replaced by adjacency of every order. Suppose every nonzero order
 `n ∈ S` is adjacent to infinitely many orders of `T`. The argument above shows that every power of
-every such `Φ_n` divides an element `x` whose universal values at `T` vanish. Let `F` be the
-product of the `Φ_n ^ N` over the orders `n ∈ S` with `1 ≤ n ≤ N`, at most `N` factors. A
-representative `g` of `x` modulo `F ^ (N + 1)` is divisible by the `(N + 1)`-st power of each
-factor, so `F ^ (N + 1)` divides `g ^ (N + 1)`. Over the fraction field, where polynomials factor
-uniquely, `F` divides `g`, and as `F` is monic it divides `g` over `R`. So `x` vanishes modulo
-every `F`, and `x = 0` (`TauCeti.CycloCompletion.universalValues_injective_of_forall_infinite`).
+every such `Φ_n` divides an element `x` whose universal values at `T` vanish, and over a domain
+such an element is zero (`TauCeti.CycloCompletion.eq_zero_of_forall_cyclotomic_pow_dvd`). So the
+universal values at `T` determine the elements of `R[q]^S`
+(`TauCeti.CycloCompletion.universalValues_injective_of_forall_infinite`).
 
 The vanishing step in characteristic zero needs only that an element of `R` divisible by
 arbitrarily long products of the adjacency indices is zero. If `R` is separated at a single prime
@@ -174,39 +172,6 @@ private theorem cyclotomic_pow_dvd_of_universalValues_eq_zero [IsDomain R]
   cyclotomic_pow_dvd_of_universalValues_eq_zero_of_forall_prod_dvd hTS hn hadj
     (fun _ ↦ (hadj.sdiff (Finset.finite_toSet _)).eq_zero_of_forall_prod_dvd_of_isAlgebraic
       (P := cycloAdjIndex n) fun _ hm ↦ cycloAdjacent_iff_isHausdorff.1 hm.1.2) hx k
-
-/-- Over a domain, an element of `R[q]^S` divisible by every power of every `Φ_n`, `n ∈ S` nonzero,
-vanishes. -/
-private theorem eq_zero_of_forall_cyclotomic_pow_dvd [IsDomain R] {x : CycloCompletion R S}
-    (hx : ∀ n ∈ S, n ≠ 0 → ∀ k, fromPoly R S (cyclotomic n R ^ k) ∣ x) : x = 0 := by
-  classical
-  refine ext_of_cycloChain fun N ↦ ?_
-  -- `F = cycloChain R S N` is the product of the `Φ_n ^ N` over the orders `n ∈ S` with
-  -- `1 ≤ n ≤ N`. A representative `g` of `x` modulo `F ^ (N + 1)` is divisible by each
-  -- `(Φ_n ^ N) ^ (N + 1)`, so `F ^ (N + 1) ∣ g ^ (N + 1)`, and `F ∣ g` over the fraction field.
-  set F := cycloChainIndex R S N with hF
-  obtain ⟨g, hg⟩ := AdjoinRoot.mk_surjective (proj (F ^ (N + 1)) x)
-  have hrep {f : cycloIndex R S} (h : (f : R[X]) ∣ (F : R[X]) ^ (N + 1)) :=
-    proj_eq_mk_of_dvd (f := f) (g := F ^ (N + 1)) (by simpa using h) hg.symm
-  rw [map_zero, hrep (dvd_pow_self _ N.succ_ne_zero), AdjoinRoot.mk_eq_zero]
-  have hdvd : (F : R[X]) ^ (N + 1) ∣ g ^ (N + 1) := by
-    rw [coe_cycloChainIndex, cycloChain_def, ← Finset.prod_pow]
-    refine (Finset.prod_dvd_prod_of_dvd _ (fun _ ↦ g) fun n hn ↦ ?_).trans ?_
-    · obtain ⟨hnN, hnS⟩ := Finset.mem_filter.1 hn
-      have h : cyclotomic n R ^ (N * (N + 1)) ∣ (F : R[X]) ^ (N + 1) := by
-        rw [pow_mul, hF, coe_cycloChainIndex]
-        exact pow_dvd_pow_of_dvd (cyclotomic_pow_dvd_cycloChain hnS (Finset.mem_Icc.1 hnN).1
-          (Finset.mem_Icc.1 hnN).2 le_rfl) _
-      rw [← pow_mul, ← AdjoinRoot.mk_eq_zero,
-        ← hrep (f := ⟨_, cyclotomic_pow_mem_cycloIndex hnS _⟩) h]
-      exact (proj_eq_zero_iff_dvd _ x).2
-        (hx n hnS (Nat.one_le_iff_ne_zero.1 (Finset.mem_Icc.1 hnN).1) _)
-    · rw [Finset.prod_const]
-      exact pow_dvd_pow g ((Finset.card_filter_le _ _).trans (by simp))
-  let φ := algebraMap R (FractionRing R)
-  rw [← map_dvd_map φ (IsFractionRing.injective R _) (cycloIndex.monic F)]
-  refine (IsIntegrallyClosed.pow_dvd_pow_iff N.succ_ne_zero).1 ?_
-  simpa only [Polynomial.map_pow] using Polynomial.map_dvd φ hdvd
 
 /-- **Habiro's evaluation uniqueness theorem.** Over a domain `R` algebraic over `ℤ`, for instance
 a subring of an algebraic closure of `ℚ` or a domain of positive characteristic, let `S` be
