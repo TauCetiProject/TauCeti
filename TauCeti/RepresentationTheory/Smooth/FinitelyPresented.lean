@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Smooth.FinitelyGenerated
+import TauCeti.Algebra.Module.Torsion.Basic
 import TauCeti.RingTheory.Artinian.Torsion
 
 /-!
@@ -39,7 +40,6 @@ torsion and so is every compact induction of a torsion module
 
 ## Main results
 
-* `Representation.isFinitelyPresented_iff`: the defining exact sequence.
 * `Representation.isFinitelyPresented_compactInduction`: compact induction of a smooth
   finite-length representation of a compact open subgroup is finitely presented.
 * `Representation.isFinitelyPresented_of_subsingleton`: if `G` has a compact open subgroup, the
@@ -84,21 +84,6 @@ def IsFinitelyPresented : Prop :=
           W₂.obj.ρ.compactInduction.toRepresentation)
         (g : IntertwiningMap W₂.obj.ρ.compactInduction.toRepresentation ρ),
         Function.Exact f g ∧ Function.Surjective g
-
-/-- A representation is finitely presented exactly when it has a presentation
-`c-Ind_{U₁}^G W₁ → c-Ind_{U₂}^G W₂ → V → 0` with `U₁, U₂` compact open and `W₁, W₂` smooth of
-finite length. -/
-theorem isFinitelyPresented_iff :
-    IsFinitelyPresented ρ ↔
-      ∃ (U₁ U₂ : OpenSubgroup G) (W₁ : TauCeti.SmoothRep.{u} A (U₁ : Subgroup G))
-        (W₂ : TauCeti.SmoothRep.{u} A (U₂ : Subgroup G)),
-        IsCompact (U₁ : Set G) ∧ IsCompact (U₂ : Set G) ∧
-          IsFiniteLength A W₁.obj.V ∧ IsFiniteLength A W₂.obj.V ∧
-          ∃ (f : IntertwiningMap W₁.obj.ρ.compactInduction.toRepresentation
-              W₂.obj.ρ.compactInduction.toRepresentation)
-            (g : IntertwiningMap W₂.obj.ρ.compactInduction.toRepresentation ρ),
-            Function.Exact f g ∧ Function.Surjective g :=
-  Iff.rfl
 
 /-- **Compact inductions of finite length are finitely presented.** Compact induction from a
 compact open subgroup of a smooth representation on an `A`-module of finite length is finitely
@@ -171,11 +156,8 @@ theorem isTorsion [IsDomain A] (hA : ¬IsField A) (h : IsFinitelyPresented ρ) :
     Module.IsTorsion A V := by
   obtain ⟨U, W, -, hW, g, hg⟩ := h.exists_surjective
   have : IsArtinian A W.obj.V := (isFiniteLength_iff_isNoetherian_isArtinian.1 hW).2
-  have ht := isTorsion_compactInduction U.isOpen W.obj.ρ (Module.isTorsion_of_isArtinian hA)
-  intro v
-  obtain ⟨x, rfl⟩ := hg v
-  obtain ⟨a, ha⟩ := ht (x := x)
-  exact ⟨a, by rw [Submonoid.smul_def] at ha ⊢; rw [← map_smul, ha, map_zero]⟩
+  exact (isTorsion_compactInduction U.isOpen W.obj.ρ
+    (Module.isTorsion_of_isArtinian hA)).of_surjective (f := g.toLinearMap) hg
 
 end IsFinitelyPresented
 

@@ -47,8 +47,11 @@ generation passes to finite direct sums and quotients.
   supply finite-length inducing data for finiteness and presentation arguments.
 * `Representation.finite_asModule_compactInduction`: compact induction from an open subgroup of a
   smooth finitely generated module is finitely generated.
-* `Representation.finite_asModule_iff_exists_compactInduction_surjective`: under the hypotheses
-  of the previous theorem, finite type is equivalent to being such a quotient.
+* `Representation.finite_asModule_iff_exists_compactInduction_surjective`: when the group has a
+  compact open subgroup and the representation is smooth and torsion over a Noetherian ring of
+  dimension at most one, finite type is equivalent to being a quotient of compact induction from
+  a compact open subgroup of a finite-length trivial module (the converse of
+  `Representation.exists_compactInduction_surjective_isFiniteLength_of_isTorsion`).
 
 ## References
 
