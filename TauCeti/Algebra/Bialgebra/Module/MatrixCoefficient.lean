@@ -171,6 +171,12 @@ noncomputable def matrixCoefficientSubmodule (R A M : Type*) [CommSemiring R] [S
     Submodule R (ConvolutionDual R A) :=
   Submodule.span R (Set.range fun p : Module.Dual R M × M => matrixCoefficient A p.1 p.2)
 
+/-- The matrix coefficient submodule is the span of all matrix coefficients. -/
+theorem matrixCoefficientSubmodule_def :
+    matrixCoefficientSubmodule R A M =
+      Submodule.span R (Set.range fun p : Module.Dual R M × M => matrixCoefficient A p.1 p.2) :=
+  (rfl)
+
 /-- A matrix coefficient belongs to the span of all matrix coefficients. -/
 @[simp]
 theorem matrixCoefficient_mem_submodule (φ : Module.Dual R M) (m : M) :
@@ -198,10 +204,17 @@ theorem range_matrixCoefficientTensor :
     LinearMap.range (matrixCoefficientTensor (R := R) (M := M) A) =
       matrixCoefficientSubmodule R A M := by
   rw [LinearMap.range_eq_map, ← TensorProduct.span_tmul_eq_top, Submodule.map_span,
-    matrixCoefficientSubmodule]
+    matrixCoefficientSubmodule_def]
   congr 1
   ext c
   simp
+
+/-- An element of the convolution dual lies in the span of the matrix coefficients iff it is the
+image of a tensor under `matrixCoefficientTensor`. -/
+theorem mem_matrixCoefficientSubmodule_iff {c : ConvolutionDual R A} :
+    c ∈ matrixCoefficientSubmodule R A M ↔
+      ∃ t : Module.Dual R M ⊗[R] M, matrixCoefficientTensor A t = c := by
+  rw [← range_matrixCoefficientTensor, LinearMap.mem_range]
 
 /-- A property of the convolution dual holding on all matrix coefficients of `M`, preserved by
 `0`, addition and scalar multiplication, holds on the span of the matrix coefficients. -/
