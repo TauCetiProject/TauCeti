@@ -9,6 +9,7 @@ public import Mathlib.Combinatorics.SimpleGraph.Acyclic
 public import Mathlib.Combinatorics.SimpleGraph.AdjMatrix
 public import Mathlib.Data.Nat.ModEq
 import TauCeti.Combinatorics.Graph.Serre.OfSimpleGraph
+import TauCeti.Combinatorics.SimpleGraph.Maps
 import TauCeti.Combinatorics.SimpleGraph.Metric
 
 /-!
@@ -122,31 +123,14 @@ section LocallyFinite
 
 variable {V : Type*} (G : SimpleGraph V) [LocallyFinite G]
 
-private theorem card_filter_attach_eq {α : Type*} {s : Finset α} {y : α}
-    [DecidablePred fun a : {x // x ∈ s} => a.val = y] (hy : y ∈ s) :
-    #{a ∈ s.attach | a.val = y} = 1 := by
-  let _ : DecidableEq α := Classical.decEq α
-  have h1 := congrArg card (filter_attach (s := s) (p := fun u => u = y))
-  rw [card_map, card_attach] at h1
-  rw [(congrArg card (filter_congr_decidable s.attach _ _)).trans h1, filter_eq', ite_eq_left hy,
-    card_singleton]
-
-private theorem card_filter_attach_ne {α : Type*} {s : Finset α} {y : α}
-    [inst : DecidablePred fun a : {x // x ∈ s} => a.val ≠ y] (hy : y ∈ s) :
-    #{a ∈ s.attach | a.val ≠ y} = #s - 1 := by
-  let _ : DecidableEq α := Classical.decEq α
-  have h1 := congrArg card (filter_attach (s := s) (p := fun u => u ≠ y))
-  rw [card_map, card_attach] at h1
-  rw [(congrArg card (@filter_congr_decidable _ s.attach _ inst
-    (fun _ => instDecidableNot))).trans h1, filter_ne', card_erase_of_mem hy]
-
 private def stepPath {v : V} (w : V) (p : G.toSerreGraph.Path v w) :
-    G.neighborFinset w ↪ Σ u, G.toSerreGraph.Path v u where
+    {u // u ∈ G.neighborFinset w} ↪ Σ u, G.toSerreGraph.Path v u where
   toFun u := ⟨u.val, p.cons (G.toSerreGraphArrow ((G.mem_neighborFinset w u.val).1 u.property))⟩
   inj' _ _ h := Subtype.ext (congrArg Sigma.fst h)
 
 @[simp]
-private theorem stepPath_apply {v w : V} (p : G.toSerreGraph.Path v w) (u : G.neighborFinset w) :
+private theorem stepPath_apply {v w : V} (p : G.toSerreGraph.Path v w)
+    (u : {u // u ∈ G.neighborFinset w}) :
     stepPath G w p u =
       ⟨u.val, p.cons (G.toSerreGraphArrow ((G.mem_neighborFinset w u.val).1 u.property))⟩ := (rfl)
 
@@ -177,7 +161,7 @@ private theorem mem_pathsFrom {v : V} {ℓ : ℕ} {z : Σ u, G.toSerreGraph.Path
     constructor
     · intro h
       rcases mem_singleton.1 h with ⟨⟩
-      rfl
+      exact Quiver.Path.length_nil
     · intro h
       cases p with
       | nil => exact mem_singleton_self _
@@ -212,15 +196,7 @@ private theorem card_reducedPathsFrom_zero (v : V) (h : ℕ) :
 private noncomputable def stepFiber {v : V} (x : Σ u, G.toSerreGraph.Path v u) (k : ℕ) :
     Finset {u // u ∈ G.neighborFinset x.1} :=
   {a ∈ (G.neighborFinset x.1).attach |
-    (Path.reduce G.toSerreGraph
-      (x.2.cons (G.toSerreGraphArrow ((G.mem_neighborFinset x.1 a.val).1 a.property)))).length = k}
-
-private theorem stepFiber_eq_filter {v : V} (x : Σ u, G.toSerreGraph.Path v u) (k : ℕ) :
-    {a ∈ (G.neighborFinset x.1).attach |
-      (Path.reduce G.toSerreGraph (stepPath G x.1 x.2 a).2).length = k} = stepFiber G x k := by
-  refine filter_congr fun a _ => ?_
-  -- `(stepPath G x.1 x.2 a).2` is definitionally the `Quiver.Path.cons` step in `stepFiber`.
-  rfl
+    (Path.reduce G.toSerreGraph (stepPath G x.1 x.2 a).2).length = k}
 
 private theorem card_reducedPathsFrom_succ (v : V) (ℓ k : ℕ) :
     #(reducedPathsFrom G v (ℓ + 1) k) =
@@ -228,8 +204,7 @@ private theorem card_reducedPathsFrom_succ (v : V) (ℓ k : ℕ) :
   classical
   rw [reducedPathsFrom, pathsFrom, filter_biUnion, card_biUnion]
   · refine sum_congr rfl fun x _ => ?_
-    rw [filter_map, card_map]
-    exact congrArg card (stepFiber_eq_filter G x k)
+    simp only [stepFiber, filter_map, card_map, Function.comp_def]
   · intro x _ y _ hxy
     exact (stepPath_disjoint G hxy).mono (filter_subset _ _) (filter_subset _ _)
 
@@ -241,69 +216,81 @@ private theorem length_reduce_cons_of_reduce_eq_nil {v u : V} {p : G.toSerreGrap
       ((Path.reduce G.toSerreGraph p).cons (G.toSerreGraphArrow h)) := by
     rw [hp]
     exact Path.isReduced_toPath G.toSerreGraph (G.toSerreGraphArrow h)
-  rw [Path.reduce_cons_of_isReduced G.toSerreGraph p (G.toSerreGraphArrow h) hred, hp]
-  rfl
-
-omit [LocallyFinite G] in
-private theorem length_reduce_cons_of_reduce_eq_cons_eq {v w y : V}
-    {p : G.toSerreGraph.Path v w} {q : G.toSerreGraph.Path v y}
-    {f : @Quiver.Hom G.toSerreGraph.V G.toSerreGraph.toQuiver y w}
-    (hp : Path.reduce G.toSerreGraph p = q.cons f) (h : G.Adj w y) :
-    (Path.reduce G.toSerreGraph (p.cons (G.toSerreGraphArrow h))).length = q.length := by
-  have hrev : f = Quiver.reverse (G.toSerreGraphArrow h) := by
-    rw [G.reverse_toSerreGraphArrow]
-    exact (G.toSerreGraphArrow_adj_of_toSerreGraph_hom f).symm
-  rw [Path.reduce_cons_of_reduce_eq_cons_reverse G.toSerreGraph p q
-    (G.toSerreGraphArrow h) (hp.trans (by rw [hrev]))]
-
-omit [LocallyFinite G] in
-private theorem length_reduce_cons_of_reduce_eq_cons_ne {v w y u : V}
-    {p : G.toSerreGraph.Path v w} {q : G.toSerreGraph.Path v y}
-    {f : @Quiver.Hom G.toSerreGraph.V G.toSerreGraph.toQuiver y w}
-    (hp : Path.reduce G.toSerreGraph p = q.cons f) (h : G.Adj w u) (huy : u ≠ y) :
-    (Path.reduce G.toSerreGraph (p.cons (G.toSerreGraphArrow h))).length = q.length + 2 := by
-  have hne : (G.toSerreGraphArrow h).val ≠ G.toSerreGraph.rev f.val :=
-    fun heq => huy (G.toSerreGraph.tgt_eq_src_of_val_eq_rev heq)
-  have hred : Path.IsReduced G.toSerreGraph
-      ((Path.reduce G.toSerreGraph p).cons (G.toSerreGraphArrow h)) := by
-    rw [hp]
-    exact (Path.isReduced_cons_cons G.toSerreGraph q f (G.toSerreGraphArrow h)).2
-      ⟨hp ▸ Path.isReduced_reduce G.toSerreGraph p, hne⟩
   rw [Path.reduce_cons_of_isReduced G.toSerreGraph p (G.toSerreGraphArrow h) hred, hp,
-    Quiver.Path.length_cons, Quiver.Path.length_cons]
+    Quiver.Path.length_cons, Quiver.Path.length_nil]
+
+omit [LocallyFinite G] in
+private theorem length_reduce_cons_of_reduce_eq_cons [DecidableEq V] {v w y u : V}
+    {p : G.toSerreGraph.Path v w} {q : G.toSerreGraph.Path v y}
+    {f : @Quiver.Hom G.toSerreGraph.V G.toSerreGraph.toQuiver y w}
+    (hp : Path.reduce G.toSerreGraph p = q.cons f) (h : G.Adj w u) :
+    (Path.reduce G.toSerreGraph (p.cons (G.toSerreGraphArrow h))).length =
+      if u = y then q.length else q.length + 2 := by
+  split_ifs with huy
+  · subst huy
+    have hrev : f = Quiver.reverse (G.toSerreGraphArrow h) := by
+      rw [G.reverse_toSerreGraphArrow]
+      exact (G.toSerreGraphArrow_adj_of_toSerreGraph_hom f).symm
+    rw [Path.reduce_cons_of_reduce_eq_cons_reverse G.toSerreGraph p q
+      (G.toSerreGraphArrow h) (hp.trans (by rw [hrev]))]
+  · have hne : (G.toSerreGraphArrow h).val ≠ G.toSerreGraph.rev f.val :=
+      fun heq => huy (G.toSerreGraph.tgt_eq_src_of_val_eq_rev heq)
+    have hred : Path.IsReduced G.toSerreGraph
+        ((Path.reduce G.toSerreGraph p).cons (G.toSerreGraphArrow h)) := by
+      rw [hp]
+      exact (Path.isReduced_cons_cons G.toSerreGraph q f (G.toSerreGraphArrow h)).2
+        ⟨hp ▸ Path.isReduced_reduce G.toSerreGraph p, hne⟩
+    rw [Path.reduce_cons_of_isReduced G.toSerreGraph p (G.toSerreGraphArrow h) hred, hp,
+      Quiver.Path.length_cons, Quiver.Path.length_cons]
+
+private theorem card_stepFiber_of_reduce_eq_cons {v w y : V}
+    {p : G.toSerreGraph.Path v w} {q : G.toSerreGraph.Path v y}
+    {f : @Quiver.Hom G.toSerreGraph.V G.toSerreGraph.toQuiver y w}
+    (hp : Path.reduce G.toSerreGraph p = q.cons f) (k : ℕ) :
+    #(stepFiber G ⟨w, p⟩ k) =
+      (if q.length = k then 1 else 0) +
+        (if q.length + 2 = k then G.degree w - 1 else 0) := by
+  classical
+  have hy : y ∈ G.neighborFinset w :=
+    (G.mem_neighborFinset w y).2 (G.adj_of_toSerreGraph_hom f).symm
+  have hfilt : stepFiber G ⟨w, p⟩ k =
+      {a ∈ (G.neighborFinset w).attach |
+        (if a.val = y then q.length else q.length + 2) = k} :=
+    filter_congr fun a _ => by
+      dsimp only
+      rw [stepPath_apply, length_reduce_cons_of_reduce_eq_cons G hp]
+  have hcard : #(stepFiber G ⟨w, p⟩ k) =
+      #{u ∈ G.neighborFinset w | (if u = y then q.length else q.length + 2) = k} := by
+    rw [hfilt, filter_attach (fun u => (if u = y then q.length else q.length + 2) = k),
+      card_map, card_attach]
+  rw [hcard, card_filter, ← add_sum_erase _ _ hy, ite_eq_left rfl]
+  congr 1
+  have herase : ∀ u ∈ (G.neighborFinset w).erase y,
+      (if (if u = y then q.length else q.length + 2) = k then 1 else 0) =
+        if q.length + 2 = k then 1 else 0 := fun u hu => by
+    rw [ite_eq_right (ne_of_mem_erase hu)]
+  rw [sum_congr rfl herase, sum_const, card_erase_of_mem hy, card_neighborFinset_eq_degree,
+    smul_eq_mul]
+  split_ifs <;> simp
+
+private theorem card_stepFiber_of_reduce_eq_nil {v : V} {p : G.toSerreGraph.Path v v}
+    (hp : Path.reduce G.toSerreGraph p = .nil) (k : ℕ) :
+    #(stepFiber G ⟨v, p⟩ k) = if k = 1 then G.degree v else 0 := by
+  classical
+  have hfilt : stepFiber G ⟨v, p⟩ k =
+      (G.neighborFinset v).attach.filter fun _ => k = 1 :=
+    filter_congr fun _ _ => by
+      dsimp only
+      rw [stepPath_apply, length_reduce_cons_of_reduce_eq_nil G hp, eq_comm]
+  rw [hfilt, filter_const]
+  split_ifs <;> simp [card_attach, card_neighborFinset_eq_degree]
 
 private theorem card_stepFiber_zero {v : V} (x : Σ u, G.toSerreGraph.Path v u) :
     #(stepFiber G x 0) = if (Path.reduce G.toSerreGraph x.2).length = 1 then 1 else 0 := by
-  classical
   rcases x with ⟨w, p⟩
-  dsimp only [stepFiber]
   rcases hp : Path.reduce G.toSerreGraph p with _ | @⟨y, _, q, f⟩
-  · have hpred : ∀ a : {u // u ∈ G.neighborFinset v},
-        (Path.reduce G.toSerreGraph
-          (p.cons (G.toSerreGraphArrow ((G.mem_neighborFinset v a.val).1 a.property)))).length ≠
-            0 := fun a => by
-      rw [length_reduce_cons_of_reduce_eq_nil G hp]
-      exact Nat.one_ne_zero
-    simp [hpred]
-  · have hy : y ∈ G.neighborFinset w :=
-      (G.mem_neighborFinset w y).2 (G.adj_of_toSerreGraph_hom f).symm
-    have hpred : ∀ a : {u // u ∈ G.neighborFinset w},
-        (Path.reduce G.toSerreGraph
-          (p.cons (G.toSerreGraphArrow ((G.mem_neighborFinset w a.val).1 a.property)))).length = 0 ↔
-          q.length = 0 ∧ a.val = y := fun a => by
-      by_cases hay : a.val = y
-      · rcases a with ⟨u, hu⟩
-        dsimp only at hay ⊢
-        subst hay
-        rw [length_reduce_cons_of_reduce_eq_cons_eq G hp]
-        simp
-      · rw [length_reduce_cons_of_reduce_eq_cons_ne G hp _ hay]
-        simp [hay]
-    simp only [hpred, Quiver.Path.length_cons]
-    by_cases hq : q.length = 0
-    · simp only [hq, true_and, zero_add, ↓reduceIte]
-      exact card_filter_attach_eq hy
-    · simp [hq]
+  · simp [card_stepFiber_of_reduce_eq_nil G hp 0]
+  · simp [card_stepFiber_of_reduce_eq_cons G hp 0]
 
 private theorem card_stepFiber_succ {v : V} (x : Σ u, G.toSerreGraph.Path v u) (h : ℕ) :
     #(stepFiber G x (h + 1)) =
@@ -311,46 +298,13 @@ private theorem card_stepFiber_succ {v : V} (x : Σ u, G.toSerreGraph.Path v u) 
         if h = 0 then G.degree v else G.degree x.1 - 1
       else 0) +
       (if (Path.reduce G.toSerreGraph x.2).length = h + 2 then 1 else 0) := by
-  classical
   rcases x with ⟨w, p⟩
-  dsimp only [stepFiber]
   rcases hp : Path.reduce G.toSerreGraph p with _ | @⟨y, _, q, f⟩
-  · have hlen : ∀ a : {u // u ∈ G.neighborFinset v},
-        (Path.reduce G.toSerreGraph
-          (p.cons (G.toSerreGraphArrow ((G.mem_neighborFinset v a.val).1 a.property)))).length =
-            1 := fun a => length_reduce_cons_of_reduce_eq_nil G hp _
-    simp only [hlen, Quiver.Path.length_nil]
-    rcases h with _ | h
-    · simp [card_attach, card_neighborFinset_eq_degree]
-    · simp
-  · have hy : y ∈ G.neighborFinset w :=
-      (G.mem_neighborFinset w y).2 (G.adj_of_toSerreGraph_hom f).symm
-    have hpred : ∀ a : {u // u ∈ G.neighborFinset w},
-        (Path.reduce G.toSerreGraph
-          (p.cons (G.toSerreGraphArrow ((G.mem_neighborFinset w a.val).1 a.property)))).length =
-            h + 1 ↔
-          (q.length + 1 = h ∧ a.val ≠ y) ∨ (q.length = h + 1 ∧ a.val = y) := fun a => by
-      by_cases hay : a.val = y
-      · rcases a with ⟨u, hu⟩
-        dsimp only at hay ⊢
-        subst hay
-        rw [length_reduce_cons_of_reduce_eq_cons_eq G hp]
-        simp
-      · rw [length_reduce_cons_of_reduce_eq_cons_ne G hp _ hay]
-        exact ⟨fun hl => Or.inl ⟨by omega, hay⟩,
-          fun hr => hr.elim (fun h1 => by omega) fun h2 => (hay h2.2).elim⟩
-    simp only [hpred, Quiver.Path.length_cons]
-    by_cases hq1 : q.length + 1 = h
-    · have hq2 : ¬(q.length = h + 1) := by omega
-      have hh0 : h ≠ 0 := by omega
-      have hh2 : ¬(h = h + 2) := by omega
-      simp only [hq1, true_and, hq2, false_and, or_false, ↓reduceIte, hh0, hh2, add_zero]
-      exact (card_filter_attach_ne hy).trans (by rw [card_neighborFinset_eq_degree])
-    · by_cases hq2 : q.length = h + 1
-      · have hh2 : ¬(h + 1 + 1 = h) := by omega
-        simp only [hq2, hh2, false_and, true_and, false_or, ↓reduceIte, zero_add]
-        exact card_filter_attach_eq hy
-      · simp [hq1, hq2]
+  · rw [card_stepFiber_of_reduce_eq_nil G hp (h + 1), Quiver.Path.length_nil]
+    rcases h with _ | h <;> simp
+  · rw [card_stepFiber_of_reduce_eq_cons G hp (h + 1), Quiver.Path.length_cons, add_comm]
+    dsimp only
+    congr 1 <;> split_ifs <;> omega
 
 private theorem card_reducedPathsFrom_succ_zero (v : V) (ℓ : ℕ) :
     #(reducedPathsFrom G v (ℓ + 1) 0) = #(reducedPathsFrom G v ℓ 1) := by
@@ -410,12 +364,25 @@ private theorem card_reducedPathsFrom_eq_treeWalkCount {d : ℕ} (hd : G.IsRegul
         simp [hd v, hd x.1]
       rw [sum_congr rfl hdeg, sum_const, smul_eq_mul, mul_comm, ih h]
 
+omit [LocallyFinite G] in
+private def walkToSigmaPath (v : V) : G.Walk v v ↪ Σ u, G.toSerreGraph.Path v u :=
+  (Walk.serrePathEquiv G v v).toEmbedding.trans
+    (Function.Embedding.sigmaMk (β := fun u => G.toSerreGraph.Path v u) v)
+
+omit [LocallyFinite G] in
+@[simp]
+private theorem walkToSigmaPath_apply {v : V} (p : G.Walk v v) :
+    walkToSigmaPath G v p = ⟨v, p.toSerrePath⟩ := by
+  simp [walkToSigmaPath, Function.Embedding.sigmaMk]
+
+private theorem card_walk_eq_card_map_walkToSigmaPath [DecidableEq V] (v : V) (ℓ : ℕ) :
+    Fintype.card {p : G.Walk v v | p.length = ℓ} =
+      #((G.finsetWalkLength ℓ v v).map (walkToSigmaPath G v)) := by
+  rw [G.card_set_walk_length_eq v v ℓ, card_map]
+
 private theorem reducedPathsFrom_zero_subset_map_finsetWalkLength [DecidableEq V]
     (v : V) (ℓ : ℕ) :
-    reducedPathsFrom G v ℓ 0 ⊆
-      (G.finsetWalkLength ℓ v v).map
-        ((Walk.serrePathEquiv G v v).toEmbedding.trans
-          (Function.Embedding.sigmaMk (β := fun u => G.toSerreGraph.Path v u) v)) := by
+    reducedPathsFrom G v ℓ 0 ⊆ (G.finsetWalkLength ℓ v v).map (walkToSigmaPath G v) := by
   rintro ⟨u, p⟩ hz
   obtain ⟨hlen, hred⟩ := mem_filter.1 hz
   have hvu : v = u :=
@@ -432,9 +399,7 @@ of length `ℓ` at any vertex `v` is at least `treeWalkCount d ℓ 0`. -/
 theorem treeWalkCount_le_card_walk [DecidableEq V] {d : ℕ} (hd : ∀ w, d ≤ G.degree w)
     (v : V) (ℓ : ℕ) :
     treeWalkCount d ℓ 0 ≤ Fintype.card {p : G.Walk v v | p.length = ℓ} := by
-  rw [G.card_set_walk_length_eq v v ℓ,
-    ← card_map ((Walk.serrePathEquiv G v v).toEmbedding.trans
-      (Function.Embedding.sigmaMk (β := fun u => G.toSerreGraph.Path v u) v))]
+  rw [card_walk_eq_card_map_walkToSigmaPath G v ℓ]
   exact (treeWalkCount_le_card_reducedPathsFrom G hd v ℓ 0).trans
     (card_le_card (reducedPathsFrom_zero_subset_map_finsetWalkLength G v ℓ))
 
@@ -464,11 +429,7 @@ private theorem length_reduce_toSerrePath_eq_zero_of_isAcyclic {v : V} {ℓ : �
       rwa [Walk.map_induce]
     rw [Walk.darts_map, List.isChain_map] at hmap
     refine hmap.imp fun d d' hne heq => hne ?_
-    have hsymm : (Embedding.induce S).toHom.mapDart d.symm =
-        ((Embedding.induce S).toHom.mapDart d).symm := by
-      cases d
-      rfl
-    rw [heq, hsymm]
+    rw [heq, Hom.mapDart_symm]
   have hq0 : q.length = 0 :=
     (Walk.isPath_iff_nil.1 ((hAcyc.isReduced_toSerrePath_iff q).1 hred)).length_eq_zero
   exact (G.length_serrePathToWalk _).symm.trans ((Walk.length_induce hsub).symm.trans hq0)
@@ -479,21 +440,14 @@ theorem card_walk_eq_treeWalkCount_of_isAcyclic [DecidableEq V] {d : ℕ}
     (hd : G.IsRegularOfDegree d) (v : V) (ℓ : ℕ)
     (hAcyc : (G.induce (G.ball v ((ℓ / 2 : ℕ) + 1 : ℕ∞))).IsAcyclic) :
     Fintype.card {p : G.Walk v v | p.length = ℓ} = treeWalkCount d ℓ 0 := by
-  rw [G.card_set_walk_length_eq v v ℓ,
-    ← card_map ((Walk.serrePathEquiv G v v).toEmbedding.trans
-      (Function.Embedding.sigmaMk (β := fun u => G.toSerreGraph.Path v u) v)),
+  rw [card_walk_eq_card_map_walkToSigmaPath G v ℓ,
     ← card_reducedPathsFrom_eq_treeWalkCount G hd v ℓ 0]
   refine congrArg card
     (Subset.antisymm ?_ (reducedPathsFrom_zero_subset_map_finsetWalkLength G v ℓ))
   intro z hz
   obtain ⟨p, hp, rfl⟩ := mem_map.1 hz
   have hplen : p.length = ℓ := (G.mem_finsetWalkLength_iff).1 hp
-  have hmem :
-      ((Walk.serrePathEquiv G v v).toEmbedding.trans
-        (Function.Embedding.sigmaMk (β := fun u => G.toSerreGraph.Path v u) v)) p =
-        ⟨v, p.toSerrePath⟩ := by
-    simp [Function.Embedding.sigmaMk]
-  rw [hmem]
+  rw [walkToSigmaPath_apply]
   exact mem_filter.2 ⟨(mem_pathsFrom G).2 ((Walk.length_toSerrePath p).trans hplen),
     length_reduce_toSerrePath_eq_zero_of_isAcyclic G hplen hAcyc⟩
 
