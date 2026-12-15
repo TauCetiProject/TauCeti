@@ -53,6 +53,10 @@ Condon–Shortley phase.
   (3.4.1)–(3.4.2), pp. 36–37, and (3.5.1)–(3.5.10), pp. 37–40.
 * [VK] N. Ja. Vilenkin, A. U. Klimyk, *Representation of Lie Groups and Special Functions*,
   Vol. 1, Kluwer, 1991, §8.1.2, p. 500.
+
+The statements follow the prior formalization lean-SFVK of B. J. Braams
+(<https://github.com/bjbraams/lean-SFVK>, Apache-2.0), file `SFVK/ClebschGordan/Coupling.lean`,
+where they are left as `sorry`; the proofs are new.
 -/
 
 noncomputable section
@@ -110,22 +114,6 @@ private theorem cgMatrix_submatrix_rev (d₁ d₂ d : ℕ) :
   push_cast
   ring
 
-/-- The raising recursion with both magnetic indices of the factors shifted down by one, in the
-form valid also when one of them is `-j₁` or `-j₂`. -/
-private theorem clebschGordan_raising_pred (d₁ d₂ d i₁ i₂ i : ℕ) :
-    Real.sqrt ((i₁ * (d₁ + 1 - i₁) : ℕ) : ℝ) * clebschGordan d₁ d₂ d (i₁ - 1) i₂ i +
-        Real.sqrt ((i₂ * (d₂ + 1 - i₂) : ℕ) : ℝ) * clebschGordan d₁ d₂ d i₁ (i₂ - 1) i =
-      Real.sqrt (((i + 1) * (d - i) : ℕ) : ℝ) * clebschGordan d₁ d₂ d i₁ i₂ (i + 1) := by
-  rcases i₁ with _ | a <;> rcases i₂ with _ | b <;>
-    simp only [zero_mul, Nat.cast_zero, Real.sqrt_zero, zero_add, add_zero, Nat.add_sub_add_right,
-      Nat.add_sub_cancel]
-  · by_cases h : IsTriad d₁ d₂ d
-    · rw [clebschGordan_eq_zero_of_ne (by have := (isTriad_iff.1 h).1; omega), mul_zero]
-    · rw [clebschGordan_eq_zero_of_not_isTriad h, mul_zero]
-  · exact (clebschGordan_raising_zero_left d₁ d₂ d b i).symm
-  · exact (clebschGordan_raising_zero_right d₁ d₂ d a i).symm
-  · exact (clebschGordan_raising d₁ d₂ d a b i).symm
-
 /-- The raising operators: `(J₊ ⊗ 1 + 1 ⊗ J₊) C = C J₊`. -/
 private theorem raising_mul_cgMatrix (d₁ d₂ d : ℕ) :
     (raisingMatrix d₁ ⊗ₖ 1 + 1 ⊗ₖ raisingMatrix d₂) * cgMatrix d₁ d₂ d =
@@ -138,7 +126,7 @@ private theorem raising_mul_cgMatrix (d₁ d₂ d : ℕ) :
   rw [sum_raisingMatrix_mul d₁ (fun a ↦ (clebschGordan d₁ d₂ d a i₂ i : ℂ)),
     sum_raisingMatrix_mul d₂ (fun b ↦ (clebschGordan d₁ d₂ d i₁ b i : ℂ)),
     sum_mul_raisingMatrix d (fun k ↦ (clebschGordan d₁ d₂ d i₁ i₂ k : ℂ))]
-  exact_mod_cast clebschGordan_raising_pred d₁ d₂ d i₁ i₂ i
+  exact_mod_cast (clebschGordan_raising_truncated d₁ d₂ d i₁ i₂ i).symm
 
 /-- The lowering operators: `(J₋ ⊗ 1 + 1 ⊗ J₋) C = C J₋`. -/
 private theorem lowering_mul_cgMatrix (d₁ d₂ d : ℕ) :
@@ -206,8 +194,8 @@ private theorem intertwines_eulerMiddle (d₁ d₂ d : ℕ) (β : ℝ) :
   have hA (s : ℝ) (p q : Fin (d₁ + 1) × Fin (d₂ + 1)) : HasDerivWithinAt (fun t ↦ A t p q)
       ((A s * Y) p q) Set.univ s := by
     rw [hasDerivWithinAt_univ]
-    convert (hasDerivAt_matrixElement_eulerMiddle_eq_sum_mul d₁ p.1 q.1 s).mul
-      (hasDerivAt_matrixElement_eulerMiddle_eq_sum_mul d₂ p.2 q.2 s) using 1
+    convert (hasDerivAt_matrixElement_eulerMiddle_sum_mul_lieMatrixY d₁ p.1 q.1 s).mul
+      (hasDerivAt_matrixElement_eulerMiddle_sum_mul_lieMatrixY d₂ p.2 q.2 s) using 1
     · ext t
       simp only [hA_def, Pi.mul_apply, Matrix.kroneckerMap_apply, repMatrix_apply]
     · rw [hA_def, hY, Matrix.mul_add, ← Matrix.mul_kronecker_mul, ← Matrix.mul_kronecker_mul,
@@ -217,7 +205,7 @@ private theorem intertwines_eulerMiddle (d₁ d₂ d : ℕ) (β : ℝ) :
   have hB (s : ℝ) (k i : Fin (d + 1)) : HasDerivWithinAt (fun t ↦ B t k i)
       ((-(lieMatrixY d * B s)) k i) Set.univ s := by
     rw [hasDerivWithinAt_univ]
-    convert (hasDerivAt_matrixElement_eulerMiddle_eq_sum_mul' d k i (-s)).scomp s
+    convert (hasDerivAt_matrixElement_eulerMiddle_sum_lieMatrixY_mul d k i (-s)).scomp s
       (hasDerivAt_neg s) using 1
     · ext t
       simp only [hB_def, Function.comp_apply, repMatrix_apply]
@@ -354,14 +342,8 @@ theorem eq_coupledVector_of_tprod {d₁ d₂ d : ℕ} (hd : d ≤ d₁ + d₂)
   swap
   · rw [hvc, coupledVector_eq_zero_of_not_isTriad h, smul_zero, norm_zero] at hn
     exact absurd hn zero_ne_one
-  have hw : ‖coupledVector d₁ d₂ d (Fin.last d)‖ = 1 := by
-    have h1 := inner_coupledVector h (le_refl d) (d' := d) (i' := d)
-    rw [ite_eq_left ⟨rfl, rfl⟩, inner_self_eq_norm_sq_to_K (𝕜 := ℂ)
-      (E := EuclideanSpace ℂ (Fin (d₁ + 1)) ⊗[ℂ] EuclideanSpace ℂ (Fin (d₂ + 1)))] at h1
-    rw [← RCLike.ofReal_pow, ← RCLike.ofReal_one, RCLike.ofReal_inj] at h1
-    simpa using (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).1 h1
   have hc : c = 1 := by
-    rw [hvc, norm_smul, hw, mul_one] at hn
+    rw [hvc, norm_smul, norm_coupledVector h (Fin.is_le _), mul_one] at hn
     rw [hvc, inner_smul_right (𝕜 := ℂ)
       (E := EuclideanSpace ℂ (Fin (d₁ + 1)) ⊗[ℂ] EuclideanSpace ℂ (Fin (d₂ + 1))),
       inner_tmul_coupledVector] at hp

@@ -44,8 +44,8 @@ with the diagonal torus, since `exp(itJ_x) = exp(i(π/2)J_z) exp(itJ_y) exp(-i(�
   `TauCeti.SU2.hasDerivAt_matrixElement_mul_eulerMiddle`,
   `TauCeti.SU2.hasDerivAt_matrixElement_mul_torusExp`: the right derivatives of the matrix
   elements at a point `g` of the group, as `D(g)` times the matrices above.
-* `TauCeti.SU2.hasDerivAt_matrixElement_eulerMiddle_eq_sum_mul`,
-  `TauCeti.SU2.hasDerivAt_matrixElement_eulerMiddle_eq_sum_mul'`: along the one-parameter
+* `TauCeti.SU2.hasDerivAt_matrixElement_eulerMiddle_sum_mul_lieMatrixY`,
+  `TauCeti.SU2.hasDerivAt_matrixElement_eulerMiddle_sum_lieMatrixY_mul`: along the one-parameter
   subgroup `eulerMiddle t = exp(itJ_y)` the matrix elements solve `D' = D (i J_y) = (i J_y) D`
   at every `t`.
 
@@ -430,7 +430,7 @@ theorem hasDerivAt_matrixElement_mul_torusExp (i k : Fin (d + 1)) (g : SU2) :
 
 /-- **The matrix elements along `eulerMiddle t = exp(itJ_y)`** solve the linear equation
 `D' = D (i J_y)` at every `t`. -/
-theorem hasDerivAt_matrixElement_eulerMiddle_eq_sum_mul (i k : Fin (d + 1)) (s : ℝ) :
+theorem hasDerivAt_matrixElement_eulerMiddle_sum_mul_lieMatrixY (i k : Fin (d + 1)) (s : ℝ) :
     HasDerivAt (fun t ↦ matrixElement d i k (eulerMiddle t))
       (∑ μ, matrixElement d i μ (eulerMiddle s) * lieMatrixY d μ k) s := by
   have h := hasDerivAt_matrixElement_mul_eulerMiddle d i k (eulerMiddle s)
@@ -440,7 +440,7 @@ theorem hasDerivAt_matrixElement_eulerMiddle_eq_sum_mul (i k : Fin (d + 1)) (s :
 
 /-- **The matrix elements along `eulerMiddle t = exp(itJ_y)`** also solve the linear equation
 `D' = (i J_y) D` at every `t`, the one-parameter subgroup being commutative. -/
-theorem hasDerivAt_matrixElement_eulerMiddle_eq_sum_mul' (i k : Fin (d + 1)) (s : ℝ) :
+theorem hasDerivAt_matrixElement_eulerMiddle_sum_lieMatrixY_mul (i k : Fin (d + 1)) (s : ℝ) :
     HasDerivAt (fun t ↦ matrixElement d i k (eulerMiddle t))
       (∑ μ, lieMatrixY d i μ * matrixElement d μ k (eulerMiddle s)) s := by
   have h : HasDerivAt (fun t ↦ matrixElement d i k (eulerMiddle t * eulerMiddle s))
