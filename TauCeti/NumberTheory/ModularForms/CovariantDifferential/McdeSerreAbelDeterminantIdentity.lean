@@ -57,7 +57,6 @@ theorem jetConnection_mul_covariantRows (n : ℕ) (k e₂ : ℂ)
     simp only [Pi.add_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul,
       Pi.zero_apply] at hm
     have hfinal := eq_neg_of_add_eq_zero_left hm
-    have hi : (Fin.last n).succ = Fin.last (n + 1) := rfl
     rw [Matrix.mul_apply]
     simp only [Matrix.of_apply, Fin.succ_last, Nat.succ_eq_add_one, Fin.val_last,
       Pi.add_apply, Pi.smul_apply, smul_eq_mul]
