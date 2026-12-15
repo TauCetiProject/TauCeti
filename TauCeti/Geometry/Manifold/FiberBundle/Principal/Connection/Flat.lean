@@ -9,8 +9,10 @@ public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonom
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Curvature
 import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
 import TauCeti.Geometry.Manifold.DifferentialForm.VectorField
+import TauCeti.Geometry.Manifold.Distribution.Annihilator
 import TauCeti.Geometry.Manifold.Distribution.IntegralManifold.Existence
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
+import TauCeti.Topology.FiberBundle.Trivialization
 
 /-!
 # Flat connections and local parallel trivializations
@@ -19,16 +21,19 @@ Let `A` be a connection form on a smooth principal `G`-bundle `π : P → B`
 (`TauCeti.PrincipalBundle.IsConnectionForm`), with horizontal distribution `ker A`
 (`TauCeti.PrincipalBundle.horizontalDistribution`) and curvature `F_A = dA + ½ [A ∧ A]`
 (`TauCeti.gaugeCurvature`). The connection is **flat** when `F_A = 0`. This file proves the
-characterization of flat connections by local parallel trivializations in terms of their sections:
-a connection is flat exactly when through every point of the total space passes a horizontal local
-section `s`, whose right translates `b ↦ s b · g` are then horizontal local sections as well. That
-`(b, g) ↦ s b · g` is a local trivialization of `P` is not proved here.
+characterization of flat connections by local parallel trivializations: a connection is flat
+exactly when through every point of the total space passes a horizontal local section `s`, and
+exactly when every point lies over the base set `U` of a local trivialization of `P` whose inverse
+maps every slice `U × {g}` to a horizontal local section.
 
 A **horizontal local section** over a set `U` of the base
 (`TauCeti.PrincipalBundle.IsHorizontalSectionOn`) is a map `s : B → P`, smooth on `U`, with
 `π (s b) = b` and with differential taking values in `ker A` at every point of `U`. Its right
 translates `b ↦ s b · g` are again horizontal local sections
-(`TauCeti.PrincipalBundle.IsHorizontalSectionOn.op_smul`).
+(`TauCeti.PrincipalBundle.IsHorizontalSectionOn.op_smul`), so the trivialization
+`TauCeti.PrincipalBundle.trivializationOfSection` determined by a horizontal local section is
+parallel: its inverse maps every slice `U × {g}` to a horizontal local section
+(`TauCeti.PrincipalBundle.IsHorizontalSectionOn.trivializationOfSection_symm`).
 
 **Flatness and involutivity.** For vector fields `V` and `W` which are horizontal near a point, the
 invariant formula for the exterior derivative gives `A ([V, W]) = -dA (V, W)`
@@ -58,7 +63,10 @@ the curvature vanishes, so `F_A = 0` at `s b`
 `F_A = 0` ↔ through every point of `P` passes a horizontal local section
 
 (`gaugeCurvature_eq_zero_iff_forall_exists_isHorizontalSectionOn`, in the namespace
-`TauCeti.PrincipalBundle.IsConnectionForm`).
+`TauCeti.PrincipalBundle.IsConnectionForm`). Reading a horizontal local section as a section of
+`P` and taking its trivialization, and conversely taking the slice of a parallel trivialization
+through a point, gives the same statement for local parallel trivializations
+(`gaugeCurvature_eq_zero_iff_forall_exists_trivialization`, in the same namespace).
 
 **Parallel transport.** Over a horizontal local section, parallel transport is read off from the
 section: the horizontal lift of a `C²` path `γ` staying in `U` through `s (γ t₀)` is `s ∘ γ`
@@ -84,6 +92,9 @@ Invariance of holonomy under homotopies of loops is not proved here.
 * `gaugeCurvature_eq_zero_iff_forall_exists_isHorizontalSectionOn`, in the namespace
   `TauCeti.PrincipalBundle.IsConnectionForm`: a connection is flat exactly when it has horizontal
   local sections through every point.
+* `gaugeCurvature_eq_zero_iff_forall_exists_trivialization`, in the namespace
+  `TauCeti.PrincipalBundle.IsConnectionForm`: a connection is flat exactly when it has local
+  parallel trivializations around every point.
 * `TauCeti.PrincipalBundle.IsHorizontalSectionOn.horizontalLift_eq_comp`,
   `TauCeti.PrincipalBundle.IsHorizontalSectionOn.holonomy_eq_one`: parallel transport over a
   horizontal local section follows the section, and loops over it have trivial holonomy.
@@ -125,8 +136,7 @@ variable {B G : Type*}
 `s : B → P`, smooth on `U`, with `π (s b) = b` for `b ∈ U`, whose differential at every point of `U`
 takes values in the horizontal distribution `ker A`. Over an open set its right translates
 `b ↦ s b · g` are horizontal local sections as well
-(`TauCeti.PrincipalBundle.IsHorizontalSectionOn.op_smul`); they are the sections of the expected
-local parallel trivialization `(b, g) ↦ s b · g`, which is not constructed here. -/
+(`TauCeti.PrincipalBundle.IsHorizontalSectionOn.op_smul`). -/
 structure IsHorizontalSectionOn (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1)
     (s : B → ManifoldTotalSpace G P) (U : Set B) : Prop where
   contMDiffOn : ContMDiffOn IB (IB.prod IG) ∞ s U
@@ -217,6 +227,21 @@ theorem gaugeCurvature_val_eq_zero (hs : IsHorizontalSectionOn A s U)
     hd]
   simp
 
+omit [FiniteDimensional ℝ EB] [FiniteDimensional ℝ EG] [IB.Boundaryless] [IG.Boundaryless]
+  [T2Space G] in
+/-- **The trivialization of a horizontal local section is parallel.** If a section `σ` of `P` is a
+horizontal local section over an open set `U`, the inverse of the trivialization
+`TauCeti.PrincipalBundle.trivializationOfSection` that it determines maps every slice `U × {g}` to
+a horizontal local section. -/
+theorem trivializationOfSection_symm [IsTopologicalGroup G] {σ : ∀ b, P b}
+    (hs : IsHorizontalSectionOn A (fun b ↦ ManifoldTotalSpace.homeomorph G P ⟨b, σ b⟩) U)
+    (hA : IsConnectionForm A) (hU : IsOpen U)
+    (hσ : ContinuousOn (fun b ↦ TotalSpace.mk' G b (σ b)) U) (g : G) :
+    IsHorizontalSectionOn A (fun b ↦ ManifoldTotalSpace.homeomorph G P
+      ((trivializationOfSection σ hU hσ).toOpenPartialHomeomorph.symm (b, g))) U := by
+  simpa only [trivializationOfSection_symm_apply, ManifoldTotalSpace.smul_homeomorph] using
+    hs.op_smul hA hU g
+
 /-! ### Parallel transport over a horizontal local section -/
 
 omit [FiniteDimensional ℝ EB] [IB.Boundaryless] in
@@ -264,32 +289,21 @@ theorem isInvolutiveDistribution_horizontalDistribution_iff
     IsInvolutiveDistribution (IB.prod IG) (horizontalDistribution A) ↔ gaugeCurvature β A = 0 := by
   constructor
   · intro hinv
-    -- The curvature vanishes on horizontal vectors: extend them to horizontal vector fields.
-    have hhor (x : ManifoldTotalSpace G P) (u v : horizontalDistribution A x) :
-        mextDeriv A.val x ![(u : TangentSpace (IB.prod IG) x), v] = 0 := by
-      obtain ⟨U, hU, hxU, X, hX⟩ :=
-        isContMDiffDistribution_iff.1 hA.isContMDiffDistribution_horizontalDistribution x
-      have hd (w : horizontalDistribution A x) := ((hX.contMDiffOn_extend hxU w).contMDiffAt
-        (hU.mem_nhds hxU)).mdifferentiableAt (by simp)
-      have hD (w : horizontalDistribution A x) : ∀ᶠ y in 𝓝 x, A.val y ![hX.extend hxU w y] = 0 :=
-        Filter.eventually_of_mem (hU.mem_nhds hxU) fun _ hy ↦
-          mem_horizontalDistribution.1 (hX.extend_mem hxU w hy)
-      have hbr := isInvolutiveDistribution_iff.1 hinv hU
-        ((hX.contMDiffOn_extend hxU u).mdifferentiableOn (by simp))
-        ((hX.contMDiffOn_extend hxU v).mdifferentiableOn (by simp))
-        (fun _ hy ↦ hX.extend_mem hxU u hy) (fun _ hy ↦ hX.extend_mem hxU v hy) x hxU
-      have h := RoughForm.apply_mlieBracket_eq_neg_mextDeriv_of_eventually_eq_zero
-        (A.mdifferentiableAt x) (hd u) (hd v) (hD u) (hD v)
-      rwa [hX.extend_apply_self, hX.extend_apply_self, mem_horizontalDistribution.1 hbr,
-        eq_comm, neg_eq_zero] at h
+    -- The curvature vanishes on horizontal vectors, which are annihilated by `A`.
+    have hhor (x : ManifoldTotalSpace G P) {u v : TangentSpace (IB.prod IG) x}
+        (hu : u ∈ horizontalDistribution A x) (hv : v ∈ horizontalDistribution A x) :
+        mextDeriv A.val x ![u, v] = 0 :=
+      hinv.mextDeriv_apply_eq_zero hA.isContMDiffDistribution_horizontalDistribution (by simp)
+        (A.mdifferentiableAt x)
+        (Filter.Eventually.of_forall fun _ _ hw ↦ mem_horizontalDistribution.1 hw) hu hv
     ext x w
     have hw : w = ![w 0, w 1] := by
       ext i
       fin_cases i <;> simp
     rw [hw, gaugeCurvature_apply_eq_mextDeriv_sub hβ hA]
     exact hhor x
-      ⟨_, mem_horizontalDistribution.2 (hA.apply_sub_rightFundamentalVectorField_eq_zero x (w 0))⟩
-      ⟨_, mem_horizontalDistribution.2 (hA.apply_sub_rightFundamentalVectorField_eq_zero x (w 1))⟩
+      (mem_horizontalDistribution.2 (hA.apply_sub_rightFundamentalVectorField_eq_zero x (w 0)))
+      (mem_horizontalDistribution.2 (hA.apply_sub_rightFundamentalVectorField_eq_zero x (w 1)))
   · refine fun hF ↦ isInvolutiveDistribution_iff.2 fun U hU V W hV hW hVD hWD x hx ↦ ?_
     have hUx := hU.mem_nhds hx
     have h := RoughForm.apply_mlieBracket_eq_neg_mextDeriv_of_eventually_eq_zero
@@ -347,6 +361,49 @@ theorem gaugeCurvature_eq_zero_iff_forall_exists_isHorizontalSectionOn
   obtain ⟨U, hU, hpU, s, hs, hsp⟩ := h p
   rw [← hsp]
   exact hs.gaugeCurvature_val_eq_zero hβ hA hU hpU
+
+/-- **Flat connections are those with local parallel trivializations.** The curvature of a
+connection form `A` vanishes exactly when every point `p` of the total space lies over the base set
+of a trivialization `e` of `P` whose inverse maps every slice `e.baseSet × {g}` to a horizontal
+local section. -/
+theorem gaugeCurvature_eq_zero_iff_forall_exists_trivialization
+    (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) (hA : IsConnectionForm A) :
+    gaugeCurvature β A = 0 ↔ ∀ p : ManifoldTotalSpace G P, ∃ e : Trivialization G (π G P),
+      proj G P p ∈ e.baseSet ∧ ∀ g : G, IsHorizontalSectionOn A
+        (fun b ↦ ManifoldTotalSpace.homeomorph G P (e.toOpenPartialHomeomorph.symm (b, g)))
+        e.baseSet := by
+  rw [hA.gaugeCurvature_eq_zero_iff_forall_exists_isHorizontalSectionOn hβ]
+  refine ⟨fun h p ↦ ?_, fun h p ↦ ?_⟩
+  · classical
+    have := topologicalGroup_of_lieGroup IG ∞ (G := G)
+    have := fun b ↦ nonempty_fiber_of_nonempty G P b
+    obtain ⟨U, hU, hpU, s, hs, -⟩ := h p
+    -- Read `s` as a section `σ` of `P`, which agrees with `s` on `U`.
+    let σ (b : B) : P b := if hb : proj G P (s b) = b then
+      cast (congrArg P hb) ((ManifoldTotalSpace.homeomorph G P).symm (s b)).snd
+      else Classical.arbitrary _
+    have hσs : EqOn (fun b ↦ ManifoldTotalSpace.homeomorph G P ⟨b, σ b⟩) s U := fun b hb ↦ by
+      simp only [σ, dite_eq_left (hs.proj_apply b hb)]
+      exact (congrArg (ManifoldTotalSpace.homeomorph G P)
+        (TotalSpace.mk_cast (hs.proj_apply b hb) _)).trans (Homeomorph.apply_symm_apply _ _)
+    have hσ : IsHorizontalSectionOn A (fun b ↦ ManifoldTotalSpace.homeomorph G P ⟨b, σ b⟩) U := by
+      refine ⟨hs.contMDiffOn.congr hσs,
+        fun b _ ↦ ManifoldTotalSpace.proj_homeomorph (F := G) b (σ b), fun b hb v ↦ ?_⟩
+      have hev : (fun b ↦ ManifoldTotalSpace.homeomorph G P ⟨b, σ b⟩) =ᶠ[𝓝 b] s :=
+        Filter.eventually_of_mem (hU.mem_nhds hb) hσs
+      rw [hev.mfderiv_eq, show ManifoldTotalSpace.homeomorph G P ⟨b, σ b⟩ = s b from hσs hb]
+      exact hs.mfderiv_mem b hb v
+    have hσc : ContinuousOn (fun b ↦ TotalSpace.mk' G b (σ b)) U := by
+      simpa only [comp_def, Homeomorph.symm_apply_apply] using
+        (ManifoldTotalSpace.homeomorph G P).symm.continuous.comp_continuousOn
+          hσ.contMDiffOn.continuousOn
+    refine ⟨trivializationOfSection σ hU hσc, ?_⟩
+    rw [baseSet_trivializationOfSection]
+    exact ⟨hpU, hσ.trivializationOfSection_symm hA hU hσc⟩
+  · obtain ⟨e, hpe, he⟩ := h p
+    refine ⟨e.baseSet, e.open_baseSet, hpe, _,
+      he (e ((ManifoldTotalSpace.homeomorph G P).symm p)).2, ?_⟩
+    rw [e.symm_apply_mk_proj (e.mem_source.2 hpe), Homeomorph.apply_symm_apply]
 
 /-- **The holonomy of a flat connection is locally trivial.** If the curvature of a connection form
 vanishes, every point of the base has an open neighbourhood `U` such that every `C²` loop staying in
