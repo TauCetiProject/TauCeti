@@ -85,18 +85,23 @@ theorem mk_finrank_symmetricAlgebraInvariants_inf_homogeneousSubmodule_eq_sum [D
   simp_rw [hchar] at hmolien
   ext n
   rw [← Equiv.sum_comp (Equiv.inv P.weylGroup)]
-  have := congrArg (PowerSeries.coeff n) hmolien
+  have hcoeff := congrArg (PowerSeries.coeff n) hmolien
   simp only [PowerSeries.coeff_mk, PowerSeries.coeff_smul, map_sum, smul_eq_mul,
-    invOf_eq_inv] at this
-  simp only [PowerSeries.coeff_map, PowerSeries.coeff_mk, map_natCast, this,
+    invOf_eq_inv] at hcoeff
+  -- Ring homomorphisms out of `ℤ` are unique, so casting an integer matrix to `ℚ` and then to `K`
+  -- is casting it to `K`.
+  have hcast (A : Matrix b.support b.support ℤ) :
+      (A.map (Int.castRingHom ℚ)).map (algebraMap ℚ K) = A.map (Int.castRingHom K) := by
+    ext; simp
+  have hterm (A : Matrix b.support b.support ℤ) :
+      PowerSeries.map (algebraMap ℚ K)
+          ((A.charpoly.map (Int.castRingHom ℚ)).reverse : PowerSeries ℚ)⁻¹ =
+        ((A.charpoly.map (Int.castRingHom K)).reverse : PowerSeries K)⁻¹ := by
+    rw [← charpoly_map, Matrix.map_inv_reverse_charpoly, hcast, charpoly_map]
+  simp only [PowerSeries.coeff_map, PowerSeries.coeff_mk, map_natCast, hcoeff,
     PowerSeries.coeff_smul, smul_eq_mul, map_mul, map_inv₀, map_sum, Equiv.inv_apply]
   congr 1
-  refine Finset.sum_congr rfl fun w _ ↦ ?_
-  -- Ring homomorphisms out of `ℤ` are unique, so casting `B w` to `ℚ` and then to `K` is casting it
-  -- to `K`.
-  rw [← PowerSeries.coeff_map, ← charpoly_map _ (Int.castRingHom ℚ),
-    Matrix.map_inv_reverse_charpoly, map_map, ← RingHom.coe_comp,
-    RingHom.ext_int ((algebraMap ℚ K).comp (Int.castRingHom ℚ)) (Int.castRingHom K), charpoly_map]
+  exact Finset.sum_congr rfl fun w _ ↦ by rw [← PowerSeries.coeff_map, hterm]
 
 variable [Finite ι] [P.IsCrystallographic] [P.IsReduced] {ι₂ K₂ M₂ N₂ : Type*} [Field K₂]
   [CharZero K₂] [AddCommGroup M₂] [Module K₂ M₂] [AddCommGroup N₂] [Module K₂ N₂]

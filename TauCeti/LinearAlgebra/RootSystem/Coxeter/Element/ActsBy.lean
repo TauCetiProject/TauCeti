@@ -335,15 +335,13 @@ theorem exists_weylGroupToMatrix_eq_reindex [CharZero R] [Finite ι] [IsDomain R
       b₂.weylGroupToMatrix ℤ w₂ = reindexAlgEquiv ℤ ℤ e (b.weylGroupToMatrix ℤ w) := by
   obtain ⟨l, rfl⟩ := exists_wordProd_eq P b w
   refine ⟨wordProd P₂ b₂ (l.map e), ?_⟩
+  -- The Cartan matrix of `b₂` is that of `b` relabelled along `e`, and so are its simple
+  -- reflection matrices (`Matrix.reflMatrix_submatrix`).
+  have hC : b₂.cartanMatrix = reindex e e b.cartanMatrix := by
+    ext i j; simpa using he (e.symm i) (e.symm j)
   rw [(actsBy_weylGroupToMatrix b₂ _).unique (actsBy_wordProd b₂ _),
-    (actsBy_weylGroupToMatrix b _).unique (actsBy_wordProd b _), map_list_prod, List.map_map,
-    List.map_map]
-  congr 1
-  refine List.map_congr_left fun i _ ↦ ?_
-  -- Each simple reflection matrix of `b₂` is the relabelled one of `b`.
-  ext k j
-  simp only [Function.comp_apply, coe_reindexAlgEquiv, reindex_apply, submatrix_apply,
-    reflMatrix_apply, e.symm_apply_eq, ← he, _root_.Equiv.apply_symm_apply]
+    (actsBy_weylGroupToMatrix b _).unique (actsBy_wordProd b _), hC]
+  simp [map_list_prod, Function.comp_def, reflMatrix_submatrix]
 
 end RootPairing.Base
 
