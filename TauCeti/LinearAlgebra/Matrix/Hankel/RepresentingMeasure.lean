@@ -70,7 +70,8 @@ The finite-support moment determinacy theorem
 * `TauCeti.represents_sum_smul_dirac`: the atomic measure `∑_{x ∈ s} w x δ_x` represents
   `k ↦ ∑_{x ∈ s} w x * x ^ k`.
 * `TauCeti.represents_map_subtypeVal`: the image in `ℝ` of a finite measure on a bounded set
-  represents its moment sequence.
+  represents its moment sequence, and so does a finite measure on `ℝ` with compact support
+  (`TauCeti.represents_integral_pow_of_isCompact_support`).
 * `TauCeti.eq_of_representsUpTo_of_not_posDef`: uniqueness of the representing measure for a
   singular moment section.
 
@@ -233,6 +234,16 @@ theorem represents_map_subtypeVal {s : Set ℝ} (hs : Bornology.IsBounded s) (ρ
       (ae_of_all _ fun y => (Real.norm_eq_abs _).symm.trans_le (hC y y.property))
   exact fun k => ⟨integrable_pow_of_ae_abs_le hae k, integral_map
     measurable_subtypeVal.aemeasurable (continuous_pow k).aestronglyMeasurable⟩
+
+/-- A finite measure on `ℝ` with compact support represents its moment sequence
+`k ↦ ∫ x ^ k dμ`. -/
+theorem represents_integral_pow_of_isCompact_support [IsFiniteMeasure μ]
+    (hμ : IsCompact μ.support) : Represents μ fun k => ∫ x, x ^ k ∂μ := by
+  obtain ⟨R, hR⟩ := hμ.isBounded.subset_closedBall 0
+  have hae : ∀ᵐ x ∂μ, |x| ≤ R := by
+    filter_upwards [Measure.support_mem_ae] with x hx
+    simpa [Real.norm_eq_abs] using hR hx
+  exact fun k => ⟨integrable_pow_of_ae_abs_le hae k, rfl⟩
 
 end Constructions
 
