@@ -16,8 +16,9 @@ This file proves naturality in both variables for families with arbitrary simpli
 parameters.
 
 The graph of the identity is the universal map from `X` over `B` to a constant family.
-For a left fibration this supplies the total-space side of the colimit comparison
-with cocones on the associated diagram of spaces.
+The graph correspondence supplies the slice side of a colimit comparison for left
+fibrations. Identifying this with cocones requires a separate argument. Constant families
+preserve enriched identities and composition.
 -/
 
 public section
@@ -44,7 +45,7 @@ noncomputable def constMap (B Y Z : SSet.{u}) :
   (MonoidalClosed.pre (snd B Y)).app Z ≫ (fstIso (fst B Y) Z).inv
 
 /-- The second component of a constant family of maps is independent of the base point. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 lemma constMap_fstIso_hom (B Y Z : SSet.{u}) :
     constMap B Y Z ≫ (fstIso (fst B Y) Z).hom = (MonoidalClosed.pre (snd B Y)).app Z := by
   simp only [constMap, Category.assoc, Iso.inv_hom_id, Category.comp_id]
@@ -58,6 +59,15 @@ lemma homEquiv_comp_constMap_coe (B : SSet.{u}) (g : P ⟶ (ihom Y).obj Z) :
   · rw [(homEquiv _).property, lift_fst]
   · rw [← uncurry_comp_fstIso_hom, Category.assoc, constMap_fstIso_hom,
       uncurry_pre_app, lift_snd]
+
+/-- The map corresponding to the constant family evaluates the second coordinate. -/
+@[simp]
+lemma homEquiv_constMap_coe (B Y Z : SSet.{u}) :
+    (homEquiv (constMap B Y Z)).val =
+      lift (fst (B ⊗ Y) ((ihom Y).obj Z) ≫ fst B Y)
+        (snd B Y ▷ (ihom Y).obj Z ≫ (ihom.ev Y).app Z) := by
+  simpa only [Category.id_comp, uncurry_id_eq_ev] using
+    homEquiv_comp_constMap_coe B (𝟙 ((ihom Y).obj Z))
 
 /-- Enriched naturality of the graph correspondence in the target. -/
 lemma compHom_constMap_fstIso_hom (f : P ⟶ ihomOver (fst B Y) p) (g : P ⟶ (ihom Y).obj Z) :
