@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Order.Archimedean.Real.Basic
 public import Mathlib.Data.Fintype.Order
 public import Mathlib.Data.Fintype.Pi
 public import Mathlib.Order.ConditionallyCompleteLattice.Finset
+public import TauCeti.Combinatorics.Design.Basic
 public import TauCeti.Combinatorics.Discrepancy.Basic
 
 /-!
@@ -35,6 +36,7 @@ exactly when `v ∈ S i`.
 ## Main definitions
 
 * `TauCeti.setSystemDisc S`: the discrepancy of a family of finite sets `S : ι → Finset V`.
+* `TauCeti.incidenceMatrix S` is the `0/1` matrix with one row per set and one column per point.
 
 ## Main results
 
@@ -109,14 +111,27 @@ theorem le_setSystemDisc_iff [Finite ι] [Nonempty ι] (S : ι → Finset V) {c 
 
 section Incidence
 
-variable [Fintype V] [DecidableEq V]
+variable [DecidableEq V]
+
+/-- The real incidence matrix of a family of finite sets, with sets as rows and points as
+columns. -/
+def incidenceMatrix (S : ι → Finset V) : Matrix ι V ℝ :=
+  Design.incMatrix ℝ fun i v ↦ v ∈ S i
+
+/-- An entry of the incidence matrix records membership in the corresponding set. -/
+@[simp]
+theorem incidenceMatrix_apply (S : ι → Finset V) (i : ι) (v : V) :
+    incidenceMatrix S i v = if v ∈ S i then 1 else 0 := by
+  simp only [incidenceMatrix, Design.incMatrix_apply]
+
+variable [Fintype V]
 
 /-- The discrepancy of a family of sets is the discrepancy of its `0/1` incidence matrix, whose
 entry at `(i, v)` is `1` when `v ∈ S i` and `0` otherwise. -/
 theorem setSystemDisc_eq_discrepancy (S : ι → Finset V) :
-    setSystemDisc S = (Matrix.of fun i v ↦ if v ∈ S i then (1 : ℝ) else 0).discrepancy := by
-  simp only [setSystemDisc_def, Matrix.discrepancy_def, Matrix.of_apply, ite_mul, one_mul,
-    zero_mul, sum_ite_mem, univ_inter]
+    setSystemDisc S = (incidenceMatrix S).discrepancy := by
+  simp only [setSystemDisc_def, Matrix.discrepancy_def, incidenceMatrix_apply, ite_mul,
+    one_mul, zero_mul, sum_ite_mem, univ_inter]
 
 end Incidence
 
