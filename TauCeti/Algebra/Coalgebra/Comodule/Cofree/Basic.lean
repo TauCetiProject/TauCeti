@@ -29,8 +29,14 @@ not as a global instance: an `R`-module can carry many coactions, and the cofree
 explicitly. This follows the convention already used for `Comodule.trivial` and
 `Comodule.groupLike`.
 
+More generally, for a comodule `N` and a module `M`, the coaction of `N` on the second factor
+makes `M ⊗[R] N` a comodule, `Comodule.leftTensor`; the cofree comodule takes its comodule laws
+from the case of the regular comodule `N = C`.
+
 ## Main definitions
 
+* `TauCeti.Comodule.leftTensor`: the comodule structure on `M ⊗[R] N` given by the coaction of
+  a comodule `N` on the second factor, with coaction `TauCeti.Comodule.leftTensorCoact`.
 * `TauCeti.Comodule.cofree`: the cofree right `C`-comodule structure on `M ⊗[R] C`.
 * `TauCeti.Comodule.cofreeCounit`: the counit projection `M ⊗[R] C → M`, `m ⊗ c ↦ ε(c) m`.
 * `TauCeti.Comodule.Hom.cofreeMap`: the functoriality of the cofree comodule in `M`, sending an
@@ -129,51 +135,104 @@ theorem cofreeCoact_comp_rTensor (f : M →ₗ[R] N) :
     (TensorProduct.map_map_assoc_symm f (LinearMap.id : C →ₗ[R] C)
       (LinearMap.id : C →ₗ[R] C) (m ⊗ₜ Coalgebra.comul c)).symm
 
-/-- The double cofree coaction reorganized, with the coalgebra's own double comultiplication
-isolated on the right factor. This is pure associator bookkeeping (it does not use
-coassociativity), and feeds the coassociativity proof of the cofree coaction. -/
-private theorem assoc_comp_cofreeCoact_rTensor_comp_cofreeCoact :
-    TensorProduct.assoc R (M ⊗[R] C) C C ∘ₗ (cofreeCoact R C M).rTensor C ∘ₗ cofreeCoact R C M
-      = (TensorProduct.assoc R M C (C ⊗[R] C)).symm.toLinearMap ∘ₗ
-          LinearMap.lTensor M (TensorProduct.assoc R C C C ∘ₗ
-            Coalgebra.comul.rTensor C ∘ₗ Coalgebra.comul) := by
-  refine TensorProduct.ext' fun m c => ?_
-  simp only [comp_apply, cofreeCoact_tmul, LinearEquiv.coe_toLinearMap, lTensor_tmul]
-  induction Coalgebra.comul (R := R) (A := C) c using TensorProduct.inductionOn with
-  | add x y hx hy => simp only [tmul_add, map_add, hx, hy]
-  | tmul a b =>
-    simp only [assoc_symm_tmul, rTensor_tmul, cofreeCoact_tmul]
-    induction Coalgebra.comul (R := R) (A := C) a using TensorProduct.inductionOn with
-    | add x y hx hy => simp only [tmul_add, map_add, add_tmul, hx, hy]
-    | tmul p q => simp [assoc_symm_tmul, assoc_tmul]
-
 end CoalgebraStruct
 
 variable [Coalgebra R C]
 
+section LeftTensor
+
+variable [Comodule R C N]
+
+variable (R C M N) in
+/-- The coaction on `M ⊗[R] N` of a comodule `N` with module coefficients `M`: the coaction of
+`N` on the second factor followed by reassociation, `m ⊗ n ↦ ∑ (m ⊗ n₀) ⊗ n₁`. The cofree
+coaction `TauCeti.Comodule.cofreeCoact` is the case of the regular comodule `N = C`. -/
+noncomputable def leftTensorCoact : M ⊗[R] N →ₗ[R] (M ⊗[R] N) ⊗[R] C :=
+  (TensorProduct.assoc R M N C).symm.toLinearMap ∘ₗ (coact (R := R) (C := C) (M := N)).lTensor M
+
+/-- The coaction `leftTensorCoact` is the coaction of `N` on the second factor followed by
+reassociation. -/
+theorem leftTensorCoact_def :
+    leftTensorCoact R C M N = (TensorProduct.assoc R M N C).symm.toLinearMap ∘ₗ
+      (coact (R := R) (C := C) (M := N)).lTensor M :=
+  rfl
+
+/-- The coaction `leftTensorCoact` on a simple tensor. -/
+@[simp]
+theorem leftTensorCoact_tmul (m : M) (n : N) :
+    leftTensorCoact R C M N (m ⊗ₜ n) =
+      (TensorProduct.assoc R M N C).symm (m ⊗ₜ coact (R := R) (C := C) (M := N) n) := by
+  simp [leftTensorCoact]
+
+/-- Coassociativity of `leftTensorCoact`, from that of the coaction of `N`. -/
+theorem leftTensorCoact_coassoc :
+    TensorProduct.assoc R (M ⊗[R] N) C C ∘ₗ (leftTensorCoact R C M N).rTensor C ∘ₗ
+        leftTensorCoact R C M N =
+      Coalgebra.comul.lTensor (M ⊗[R] N) ∘ₗ leftTensorCoact R C M N := by
+  -- Applying the coaction twice is `id ⊗ ((ρ ⊗ id) ∘ ρ)` up to reassociation.
+  have hassoc : TensorProduct.assoc R (M ⊗[R] N) C C ∘ₗ (leftTensorCoact R C M N).rTensor C ∘ₗ
+        leftTensorCoact R C M N =
+      (TensorProduct.assoc R M N (C ⊗[R] C)).symm.toLinearMap ∘ₗ
+        LinearMap.lTensor M (TensorProduct.assoc R N C C ∘ₗ
+          (coact (R := R) (C := C) (M := N)).rTensor C ∘ₗ coact (R := R) (C := C) (M := N)) := by
+    refine TensorProduct.ext' fun m n ↦ ?_
+    simp only [comp_apply, leftTensorCoact_tmul, LinearEquiv.coe_toLinearMap, lTensor_tmul]
+    induction coact (R := R) (C := C) (M := N) n using TensorProduct.inductionOn with
+    | add x y hx hy => simp only [tmul_add, map_add, hx, hy]
+    | tmul a b =>
+      simp only [assoc_symm_tmul, rTensor_tmul, leftTensorCoact_tmul]
+      induction coact (R := R) (C := C) (M := N) a using TensorProduct.inductionOn with
+      | add x y hx hy => simp only [tmul_add, map_add, add_tmul, hx, hy]
+      | tmul p q => simp [assoc_symm_tmul, assoc_tmul]
+  have h := TensorProduct.map_map_comp_assoc_symm_eq (LinearMap.id : M →ₗ[R] M)
+    (LinearMap.id : N →ₗ[R] N) (Coalgebra.comul (R := R) (A := C))
+  simp only [← lTensor_def, lTensor_id] at h
+  rw [hassoc, Comodule.coassoc, leftTensorCoact, ← LinearMap.comp_assoc, h, LinearMap.comp_assoc,
+    ← LinearMap.lTensor_comp]
+
+/-- The counit law of `leftTensorCoact`, from that of the coaction of `N`. -/
+theorem lTensor_counit_comp_leftTensorCoact :
+    Coalgebra.counit.lTensor (M ⊗[R] N) ∘ₗ leftTensorCoact R C M N =
+      (TensorProduct.mk R (M ⊗[R] N) R).flip 1 := by
+  have h := TensorProduct.map_map_comp_assoc_symm_eq (LinearMap.id : M →ₗ[R] M)
+    (LinearMap.id : N →ₗ[R] N) (Coalgebra.counit (R := R) (A := C))
+  simp only [← lTensor_def, lTensor_id] at h
+  rw [leftTensorCoact, ← LinearMap.comp_assoc, h, LinearMap.comp_assoc, ← LinearMap.lTensor_comp,
+    Comodule.lTensor_counit_comp_coact]
+  refine TensorProduct.ext' fun m n ↦ ?_
+  simp
+
+variable (R C M N) in
+/-- The comodule structure on `M ⊗[R] N`, for a comodule `N` and a module `M`, with coaction
+`TauCeti.Comodule.leftTensorCoact`: the coaction of `N` on the second factor.
+
+It is not an instance, since `M ⊗[R] N` can carry other coactions. -/
+@[implicit_reducible]
+noncomputable def leftTensor : Comodule R C (M ⊗[R] N) where
+  coact := leftTensorCoact R C M N
+  coassoc := leftTensorCoact_coassoc
+  lTensor_counit_comp_coact := lTensor_counit_comp_leftTensorCoact
+
+/-- The coaction of `TauCeti.Comodule.leftTensor` is `TauCeti.Comodule.leftTensorCoact`. -/
+theorem leftTensor_coact :
+    letI := leftTensor R C M N
+    coact (R := R) (C := C) (M := M ⊗[R] N) = leftTensorCoact R C M N :=
+  rfl
+
+end LeftTensor
+
 variable (R C M) in
 /-- The cofree (coinduced) right `C`-comodule structure on `M ⊗[R] C`, with coaction
-`m ⊗ c ↦ ∑ (m ⊗ c₁) ⊗ c₂`.
+`m ⊗ c ↦ ∑ (m ⊗ c₁) ⊗ c₂`. Its comodule laws are those of
+`TauCeti.Comodule.leftTensor R C M C`, for the regular comodule `C`.
 
 This is not registered as a global instance: an `R`-module can carry many coactions, and the
 cofree one should be selected explicitly with `Comodule.cofree`. -/
 @[implicit_reducible]
 noncomputable def cofree : Comodule R C (M ⊗[R] C) where
   coact := cofreeCoact R C M
-  coassoc := by
-    have h := TensorProduct.map_map_comp_assoc_symm_eq (LinearMap.id : M →ₗ[R] M)
-      (LinearMap.id : C →ₗ[R] C) (Coalgebra.comul (R := R) (A := C))
-    simp only [← lTensor_def, lTensor_id] at h
-    rw [assoc_comp_cofreeCoact_rTensor_comp_cofreeCoact, Coalgebra.coassoc, cofreeCoact,
-      ← LinearMap.comp_assoc, h, LinearMap.comp_assoc, ← LinearMap.lTensor_comp]
-  lTensor_counit_comp_coact := by
-    have h := TensorProduct.map_map_comp_assoc_symm_eq (LinearMap.id : M →ₗ[R] M)
-      (LinearMap.id : C →ₗ[R] C) (Coalgebra.counit (R := R) (A := C))
-    simp only [← lTensor_def, lTensor_id] at h
-    rw [cofreeCoact, ← LinearMap.comp_assoc, h,
-      LinearMap.comp_assoc, ← LinearMap.lTensor_comp, Coalgebra.lTensor_counit_comp_comul]
-    refine TensorProduct.ext' fun m c => ?_
-    simp
+  coassoc := leftTensorCoact_coassoc (N := C)
+  lTensor_counit_comp_coact := lTensor_counit_comp_leftTensorCoact (N := C)
 
 -- Register `cofree` as a local instance for the rest of this file, so the cofree comodule on a
 -- tensor product `· ⊗[R] C` resolves automatically and need not be threaded through every
