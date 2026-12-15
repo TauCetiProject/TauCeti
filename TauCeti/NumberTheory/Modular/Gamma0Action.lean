@@ -234,11 +234,9 @@ theorem isPeriodicPt_modularTriple_Gamma0Projective_σinf_iff (σ : SL(2, ℤ)) 
         (modularTriple (Gamma0Projective N) ((gamma0ProjectiveQuotientEquiv N).trans f)).σinf j
         (f ((σ : PSL(2, ℤ)) • Quotient.mk _ (unimodularOneZero (ZMod N)))) ↔
       σ⁻¹ * T ^ j * σ ∈ CongruenceSubgroup.Gamma0 N := by
-  rw [Function.IsPeriodicPt, Function.IsFixedPt, Equiv.Perm.iterate_eq_pow, modularTriple_σinf,
-    ← map_pow, ← QuotientGroup.mk_pow, ← coe_smul_coe_smul_mk_unimodularOneZero_eq_iff,
-    permutationRepresentation_gamma0ProjectiveQuotientEquiv_trans,
-    Equiv.permutationRepresentation_apply]
-  simp
+  rw [← coe_smul_coe_smul_mk_unimodularOneZero_eq_iff]
+  simp [Function.IsPeriodicPt, Function.IsFixedPt, Equiv.Perm.iterate_eq_pow, modularTriple_σinf,
+    ← map_pow, Equiv.permutationRepresentation_apply]
 
 /-- **The cusp widths of `Gamma0Projective N` on `ℙ¹(ℤ/N)`.** The cycle of `σinf` through
 `(x : y)` has length `N / (d · gcd(d, N / d))`, where `d = gcd(y, N)`. -/
@@ -270,8 +268,9 @@ theorem minimalPeriod_modularTriple_Gamma0Projective_σinf {d : ℕ}
   rw [← hd, ← cuspWidthGamma0_eq_div_mul_gcd]
   refine Nat.dvd_right_iff_eq.mp fun j ↦ ?_
   rw [← Function.isPeriodicPt_iff_minimalPeriod_dvd, hv,
-    isPeriodicPt_modularTriple_Gamma0Projective_σinf_iff, ← Int.natCast_dvd_natCast,
-    ← conj_T_zpow_mem_Gamma0_iff_cuspWidthGamma0_dvd, inv_inv, zpow_natCast]
+    isPeriodicPt_modularTriple_Gamma0Projective_σinf_iff]
+  simpa only [inv_inv, zpow_natCast, Int.natCast_dvd_natCast] using
+    conj_T_zpow_mem_Gamma0_iff_cuspWidthGamma0_dvd N σ⁻¹ j
 
 end ModularTriple
 
