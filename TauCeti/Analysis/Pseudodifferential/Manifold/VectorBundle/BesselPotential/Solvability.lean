@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.BesselPotential.BundleDistribution
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.BesselPotential.KernelProjection
-import TauCeti.Algebra.Module.LinearMap.ArrowCongr
 import TauCeti.Analysis.Fredholm.Compatibility
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.SmoothDensity
 import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.SquareChartPartition

@@ -24,6 +24,11 @@ additivity under binary products and finite coordinatewise maps (`LinearMap.inde
 restriction of scalars along a tower of division rings `K → L`: the index gets multiplied by
 `finrank K L`. For instance, the realification of a complex-linear map has twice its complex index.
 
+Transporting `f` along linear equivalences `e₁` and `e₂` also maps its range by `e₂` and keeps the
+dimension of its cokernel (`LinearMap.range_arrowCongr`,
+`LinearMap.finrank_quotient_range_arrowCongr`), so solvability statements transfer between
+operators conjugate through isomorphisms of their domains and codomains.
+
 It also compares the kernels, cokernels and indices of two linear maps `f : M → N` and
 `f' : M' → N'` related by injective maps `i : M' → M` and `j : N' → N` with
 `f (i x) = j (f' x)`, when every `x` with `f x` in the image of `j` lies in the image of `i`
@@ -90,6 +95,29 @@ lemma index_arrowCongr {S M₁ M₂ N₁ N₂ : Type*} [CommRing S] [AddCommGrou
     ext x
     simp
   rw [h, index_equiv_comp, index_comp_equiv]
+
+/-- The range of `e₂ ∘ f ∘ e₁⁻¹` is the image under `e₂` of the range of `f`. -/
+@[simp]
+theorem range_arrowCongr {S M₁ M₂ N₁ N₂ : Type*} [CommSemiring S] [AddCommMonoid M₁]
+    [Module S M₁] [AddCommMonoid M₂] [Module S M₂] [AddCommMonoid N₁] [Module S N₁]
+    [AddCommMonoid N₂] [Module S N₂] (e₁ : M₁ ≃ₗ[S] M₂) (e₂ : N₁ ≃ₗ[S] N₂) (f : M₁ →ₗ[S] N₁) :
+    range (e₁.arrowCongr e₂ f) = (range f).map (e₂ : N₁ →ₗ[S] N₂) := by
+  ext y
+  constructor
+  · rintro ⟨x, rfl⟩
+    exact ⟨f (e₁.symm x), ⟨_, rfl⟩, rfl⟩
+  · rintro ⟨_, ⟨x, rfl⟩, rfl⟩
+    exact ⟨e₁ x, by simp⟩
+
+/-- Transporting a linear map along linear equivalences of its domain and codomain leaves the
+dimension of its cokernel unchanged. -/
+@[simp]
+theorem finrank_quotient_range_arrowCongr {S M₁ M₂ N₁ N₂ : Type*} [CommRing S]
+    [AddCommGroup M₁] [Module S M₁] [AddCommGroup M₂] [Module S M₂] [AddCommGroup N₁]
+    [Module S N₁] [AddCommGroup N₂] [Module S N₂] (e₁ : M₁ ≃ₗ[S] M₂) (e₂ : N₁ ≃ₗ[S] N₂)
+    (f : M₁ →ₗ[S] N₁) :
+    Module.finrank S (N₂ ⧸ range (e₁.arrowCongr e₂ f)) = Module.finrank S (N₁ ⧸ range f) :=
+  (Submodule.Quotient.equiv _ _ e₂ (range_arrowCongr e₁ e₂ f).symm).finrank_eq.symm
 
 /-- The index is additive under Cartesian products when the kernels and cokernels are finite
 free modules. -/
