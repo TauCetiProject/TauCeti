@@ -13,6 +13,7 @@ import Mathlib.Data.Int.GCD
 import Mathlib.RingTheory.Coprime.Lemmas
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Linarith
+import TauCeti.Data.Int.ToNat
 
 /-!
 # The conformal order, Graver bases and circuits
@@ -83,24 +84,15 @@ variable {f g h : ι → ℤ}
 /-- Unfolding of `TauCeti.IsConformal`. -/
 theorem isConformal_iff : IsConformal h g ↔ ∀ j, 0 ≤ h j * g j ∧ |h j| ≤ |g j| := Iff.rfl
 
-/-- Two integers `a`, `b` satisfy `0 ≤ a * b` and `|a| ≤ |b|` exactly when the positive and
-negative parts of `a` are at most those of `b`. -/
-private theorem conformal_coord_iff (a b : ℤ) :
-    0 ≤ a * b ∧ |a| ≤ |b| ↔ a.toNat ≤ b.toNat ∧ (-a).toNat ≤ (-b).toNat := by
-  rw [mul_nonneg_iff]
-  rcases le_total 0 a with ha | ha <;> rcases le_total 0 b with hb | hb <;>
-    simp only [abs_of_nonneg, abs_of_nonpos, ha, hb, true_and, and_true, true_or, or_true] <;>
-    omega
-
 /-- The vector `h` is conformal to `g` exactly when the positive and negative parts of `h` are at
 most those of `g` in every coordinate: `(h j).toNat ≤ (g j).toNat` and
 `(-h j).toNat ≤ (-g j).toNat`. -/
 theorem isConformal_iff_toNat_le :
     IsConformal h g ↔ ∀ j, (h j).toNat ≤ (g j).toNat ∧ (-h j).toNat ≤ (-g j).toNat :=
-  forall_congr' fun j => conformal_coord_iff (h j) (g j)
+  forall_congr' fun j => Int.mul_nonneg_and_abs_le_abs_iff_toNat_le (h j) (g j)
 
 /-- Every vector is conformal to itself. -/
-@[refl]
+@[simp, refl]
 theorem IsConformal.refl (g : ι → ℤ) : IsConformal g g :=
   fun j => ⟨mul_self_nonneg (g j), le_rfl⟩
 
@@ -261,7 +253,10 @@ theorem circuits_subset_graverBasis (A : Matrix κ ι ℤ) : A.circuits ⊆ A.gr
   have ht' : 0 ≤ t := by
     by_contra! ht'
     nlinarith [mul_self_pos.2 hj]
-  rw [show t = 1 by rw [abs_le] at ht; omega, one_smul]
+  have ht1 : t = 1 := by
+    rw [abs_le] at ht
+    omega
+  rw [ht1, one_smul]
 
 /-- An integer matrix has finitely many circuits. -/
 theorem circuits_finite (A : Matrix κ ι ℤ) : A.circuits.Finite :=
