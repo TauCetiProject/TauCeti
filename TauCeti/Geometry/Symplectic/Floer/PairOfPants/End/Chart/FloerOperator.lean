@@ -58,13 +58,6 @@ theorem fderiv_endChart_ne_zero (q : Puncture) (z : ℝ × ℝ) : fderiv ℝ (en
   exact q.deriv_cylindricalEndLift_ne_zero _
     (by simpa [Complex.equivRealProdCLM_symm_apply] using h1)
 
-/-- The Hamiltonian `(s, t) ↦ H'_q(t)` of the end datum, constant in `s`, is `Cⁿ` when `H_q` is. -/
-theorem contDiff_uncurry_positiveEndHamiltonian_snd {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] {H : Puncture → ℝ → E → ℝ} {q : Puncture} {n : WithTop ℕ∞}
-    (hH : ContDiff ℝ n (uncurry (H q))) :
-    ContDiff ℝ n (uncurry fun p : ℝ × ℝ ↦ positiveEndHamiltonian H q p.2) :=
-  (contDiff_uncurry_positiveEndHamiltonian hH).comp (contDiff_fst.snd.prodMk contDiff_snd)
-
 end TauCeti.Floer
 
 namespace TauCeti.SymplecticForm
