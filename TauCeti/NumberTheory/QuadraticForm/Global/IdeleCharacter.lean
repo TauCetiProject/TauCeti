@@ -158,7 +158,7 @@ theorem ideleHilbertCharacter_ofCompletion (b : Kˣ) (w : InfinitePlace K) (u : 
     ideleHilbertCharacter b (IdeleGroup.ofCompletion (𝓞 K) K w u) =
       hilbertSymbol u (Units.map (algebraMap K w.Completion).toMonoidHom b) := by
   rw [ideleHilbertCharacter_apply, Finset.prod_eq_single w (fun w' _ hw' ↦ by
-      rw [ideleInfiniteCoord_ofCompletion_of_ne w' hw', hilbertSymbol_completion_one_left])
+      rw [ideleInfiniteCoord_ofCompletion_of_ne w' hw', hilbertSymbol_one_left])
       (by simp)]
   simp
 
@@ -303,7 +303,7 @@ from `L` has Hilbert symbol `1` with `b`. -/
       (Units.map (algebraMap K v.Completion).toMonoidHom b) = 1 := by
   rw [GlobalNumberFields.ideleInfiniteCoord_ideleNormMap]
   refine finprod_induction (fun a ↦ hilbertSymbol a _ = 1)
-    (hilbertSymbol_completion_one_left v _)
+    (hilbertSymbol_one_left _)
     (fun a a' ha ha' ↦ by rw [hilbertSymbol_completion_mul_left, ha, ha', mul_one]) fun w ↦ ?_
   -- As at the finite places, `b` is a square in `L_w ⊇ K_v`.
   have := w.property
@@ -423,7 +423,7 @@ theorem exists_idele_hilbertSymbol_eq_ite (b : Kˣ) (S : Finset (HeightOneSpectr
       exact hneg w hw
     · rw [Finset.prod_eq_one fun w' hw' ↦ ideleInfiniteCoord_ofCompletion_of_ne _
         (fun h ↦ hw ((Subtype.ext h : w = w') ▸ hw')) _]
-      exact hilbertSymbol_completion_one_left _ _
+      exact hilbertSymbol_one_left _
   · rw [map_mul, map_prod, map_prod, pow_add,
       Finset.prod_congr rfl fun v hv ↦ (ideleHilbertCharacter_ofAdicCompletion b v (u v)).trans
         (hu v hv),
