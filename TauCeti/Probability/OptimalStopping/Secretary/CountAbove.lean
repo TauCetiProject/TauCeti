@@ -11,7 +11,7 @@ public import Mathlib.Probability.IdentDistrib
 import Mathlib.Probability.UniformOn
 import TauCeti.Probability.Distributions.OrderStatistic.Ranks
 import TauCeti.Probability.Distributions.Uniform.Finite.Basic
-import TauCeti.Probability.Independence.Pi
+import Mathlib.Probability.HasLaw
 
 /-!
 # The relative ranks of independent, identically distributed qualities
@@ -153,8 +153,9 @@ theorem measure_forall_countAbove_eq (hX : ∀ i, Measurable (X i))
     rw [this]
     exact ((measurable_of_countable fun s : Fin n → ℕ ↦ fun i ↦ #{j ∈ Iio i | s i < s j}).comp
       measurable_ranks) (measurableSet_singleton r)
-  rw [← P.measure_card_filter_Iio_lt_eq r,
-    ← hind.map_fun_eq_pi_of_identDistrib fun i ↦ hid i i.isLt, Measure.map_apply hY hmeas]
+  have hlaw : HasLaw (fun ω (i : Fin n) ↦ X i ω) (Measure.pi fun _ ↦ P) μ :=
+    hind.hasLaw_pi fun i ↦ ⟨(hX i).aemeasurable, (hid i i.isLt).map_eq⟩
+  rw [← P.measure_card_filter_Iio_lt_eq r, ← hlaw.map_eq, Measure.map_apply hY hmeas]
   congr 1
   ext ω
   exact forall_congr' fun i ↦ by rw [countAbove_range_eq_card]

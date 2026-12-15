@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.HasLaw
-public import Mathlib.Probability.IdentDistrib
 public import Mathlib.Probability.Independence.Basic
 import Mathlib.Probability.Independence.Process.Basic
 
@@ -27,9 +26,6 @@ Conversely, whenever a measurable equivalence `e : E ≃ᵐ (∀ i, α i)` over 
 pushes a measure `μ` forward to a product of probability measures `Measure.pi ν`, having law `μ`
 is equivalent to the `e`-coordinates being mutually independent with marginal laws `ν i`.
 
-In particular, the joint law of a finite independent family of identically distributed random
-variables is the product of copies of their common law.
-
 In the same way, a linear combination `∑ i ∈ s, a i * X i` of independent variables over a
 finite set `s` has the image of the product of the marginal laws under the linear form
 `z ↦ ∑ i, a i * z i`.
@@ -40,8 +36,6 @@ finite set `s` has the image of the product of the marginal laws under the linea
 * `ProbabilityTheory.Kernel.indepFun_select_iff_range`: independence of a selection of
   coordinates only depends on the set of selected coordinates.
 * `ProbabilityTheory.Kernel.indepFun_select_select_iff_range`: the same for two selections.
-* `ProbabilityTheory.iIndepFun.map_fun_eq_pi_of_identDistrib`: the joint law of a finite
-  independent family of identically distributed random variables is a product law.
 * `ProbabilityTheory.iIndepFun.hasLaw_sum_mul`
 * `TauCeti.Probability.hasLaw_iff_iIndepFun_of_map_eq_pi`
 -/
@@ -133,16 +127,6 @@ theorem indepFun_select_select_iff_range {Ω' β' γ κ τ : Type*}
   simpa only [IndepFun] using
     Kernel.indepFun_select_select_iff_range (K := Kernel.const Unit μ)
       (μ := Measure.dirac ()) F p q
-
-/-- **The joint law of an i.i.d. family.** If the random variables `X i`, indexed by a finite
-type, are independent and each has the same law as `Y`, then the law of the family
-`ω ↦ (X i ω)ᵢ` is the product of copies of the law of `Y`. -/
-theorem iIndepFun.map_fun_eq_pi_of_identDistrib [Fintype ι] {Ω' : Type*} [MeasurableSpace Ω']
-    {μ : Measure Ω'} {X : ι → Ω → α} {Y : Ω' → α} (h : iIndepFun X P)
-    (hid : ∀ i, IdentDistrib (X i) Y P μ) :
-    P.map (fun ω i ↦ X i ω) = Measure.pi fun _ ↦ μ.map Y := by
-  rw [h.map_fun_eq_pi_map fun i ↦ (hid i).aemeasurable_fst]
-  exact congrArg Measure.pi (funext fun i ↦ (hid i).map_eq)
 
 /-- **Laws of linear combinations of independent variables.** If the variables indexed by `s` are
 independent with laws `μ i`, then `∑ i ∈ s, a i * X i` has the image of the product law
