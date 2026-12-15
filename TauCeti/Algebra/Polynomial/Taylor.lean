@@ -182,7 +182,10 @@ theorem eq_comp_mul_comp_of_comp_eq_mul {R : Type*} [CommRing R] {b u w : R[X]} 
   rw [← mul_comp, ← hw, comp_X_add_C_comp_X_add_C, add_neg_cancel, C_0, add_zero, comp_X]
 
 /-- A telescoping product of translates: for `P = ∏_{j < m} u(X - j - 1)`,
-`u(X - m) P(X + 1) = u(X) P(X)`. -/
+`u(X - m) P(X + 1) = u(X) P(X)`.
+
+Adapted from B. Braams, `lean-COMB`,
+`COMB/Hypergeometric/Gosper.lean` (https://github.com/bjbraams/lean-COMB). -/
 theorem taylor_neg_natCast_mul_taylor_one_prod {R : Type*} [CommRing R] (u : R[X]) (m : ℕ) :
     taylor (-(m : R)) u * taylor 1 (∏ j ∈ Finset.range m, taylor (-(j : R) - 1) u) =
       u * ∏ j ∈ Finset.range m, taylor (-(j : R) - 1) u := by

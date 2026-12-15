@@ -32,7 +32,10 @@ section
 variable {K : Type*} [Field K]
 
 /-- Two polynomials over a field that are not coprime have a monic irreducible common
-factor. -/
+factor.
+
+Adapted from B. Braams, `lean-COMB`,
+`COMB/Hypergeometric/Gosper.lean` (https://github.com/bjbraams/lean-COMB). -/
 theorem exists_monic_irreducible_dvd_of_not_isCoprime {x y : K[X]} (hxy : ¬IsCoprime x y) :
     ∃ u : K[X], Irreducible u ∧ u.Monic ∧ u ∣ x ∧ u ∣ y := by
   by_contra hcon
