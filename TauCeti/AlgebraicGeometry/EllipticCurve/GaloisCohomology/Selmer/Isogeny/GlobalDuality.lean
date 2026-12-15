@@ -8,6 +8,9 @@ module
 public import TauCeti.AlgebraicGeometry.EllipticCurve.GaloisCohomology.Selmer.Isogeny.RestrictedLocalization
 public import TauCeti.AlgebraicGeometry.EllipticCurve.GaloisCohomology.WeilPairing.Place
 public import TauCeti.Topology.Algebra.RestrictedProduct.Pairing
+import TauCeti.AlgebraicGeometry.EllipticCurve.GaloisCohomology.Isogeny.Finiteness.Place
+import TauCeti.AlgebraicGeometry.EllipticCurve.GaloisCohomology.Isogeny.Torsion
+import TauCeti.AlgebraicGeometry.EllipticCurve.GaloisCohomology.Selmer.Isogeny.Topology
 
 /-!
 # The global duality pairing for an isogeny and its dual
@@ -42,10 +45,21 @@ the global pairing of Poitou–Tate duality
   Weil cup product (`TauCeti.Isogeny.sum_placeTateKerWeilPairing_eq_zero` for a finite set of
   places).
 
+With the restricted-product topology of the discrete local groups, the pairing also represents
+continuous characters and identifies double annihilators:
+
+* every continuous homomorphism from one restricted product to `ℤ/n` is pairing with a unique
+  element of the other, and pairing with a fixed element is continuous;
+* consequently a closed subgroup of either restricted product is the annihilator of its
+  annihilator.
+
 Poitou–Tate duality for `E₁[φ]` adds that the localisation of `H¹(K, E₁[φ])` is the exact
 annihilator of the localisation of `H¹(K, E₂[φ̂])` under this pairing. Reciprocity is the
-inclusion of the former in the latter's annihilator. The topological statement that the pairing
-identifies each restricted product with the Pontryagin dual of the other is not treated here.
+inclusion of the former in the latter's annihilator. Since both localisation images are closed
+(`TauCeti.Isogeny.isClosed_range_restrictedKerLocalization`), the double-annihilator theorem shows
+that this statement is equivalent to its mirror image, in which the roles of `E₁[φ]` and
+`E₂[φ̂]` are exchanged. The reverse inclusion itself, the remaining input of Poitou–Tate duality,
+is not proved here.
 
 ## Main definitions
 
@@ -63,10 +77,18 @@ All in the namespace `TauCeti.Isogeny`:
   local conditions of `φ` is the exact annihilator of the product of those of `φ̂`.
 * `restrictedTateKerWeilPairing_restrictedKerLocalization_restrictedDualKerLocalization_eq_zero`:
   global reciprocity.
+* `exists_restrictedTateKerWeilPairing_eq_of_continuous`,
+  `exists_restrictedTateKerWeilPairing_flip_eq_of_continuous`: every continuous homomorphism
+  from one restricted product to `ℤ/deg φ` is pairing with an element of the other.
+* `mem_of_forall_restrictedTateKerWeilPairing_eq_zero`,
+  `mem_of_forall_restrictedTateKerWeilPairing_flip_eq_zero`: closed subgroups are their own
+  double annihilators.
+* `range_restrictedKerLocalization_eq_ker_compl₂_iff`: the two sides of Poitou–Tate exactness
+  for `E₁[φ]` are equivalent.
 
 ## References
 
-* J. S. Milne, *Arithmetic Duality Theorems*, 2nd ed., I, §4.
+* J. S. Milne, *Arithmetic Duality Theorems*, 2nd ed., I, §4, Theorem 4.10 and its proof.
 * J. W. S. Cassels, *Arithmetic on curves of genus 1. VIII. On conjectures of Birch and
   Swinnerton-Dyer*, J. reine angew. Math. 217 (1965), 180–199.
 -/
@@ -142,6 +164,123 @@ theorem integralAddSubgroup_eq_ker_compl₂_restrictedTateKerWeilPairing_subtype
   exact AddMonoidHom.integralAddSubgroupOf_eq_ker_compl₂_restrictedProductPairing_subtype _ _
     φ.localKummerCondition_eq_ker_compl₂_placeTateKerWeilPairing_dual_subtype
 
+/-! ### Continuous characters and double annihilators -/
+
+/-- The global pairing with the two restricted products exchanged is the restricted pairing of
+the flipped local pairings. -/
+private theorem restrictedTateKerWeilPairing_flip_eq :
+    φ.restrictedTateKerWeilPairing.flip =
+      AddMonoidHom.restrictedProductPairing (fun v ↦ (φ.placeTateKerWeilPairing v).flip)
+        (Filter.Eventually.of_forall fun v _ hb _ ha ↦
+          φ.placeTateKerWeilPairing_eq_zero_of_mem_localKummerCondition v ha hb) := by
+  rw [restrictedTateKerWeilPairing]
+  exact AddMonoidHom.restrictedProductPairing_flip _ _ _
+
+/-- Pairing with a fixed element of `P¹(E₁[φ])` is a continuous homomorphism on `P¹(E₂[φ̂])`. -/
+theorem continuous_restrictedTateKerWeilPairing_apply
+    (x : Πʳ v : GlobalNumberFields.Place K,
+      [H1 (AbsoluteGaloisGroup v.Completion) (ofIsogeny (φ.baseChange v.Completion)).KerCoeff,
+        ((φ.baseChange v.Completion).localKummerCondition : Set (H1 (AbsoluteGaloisGroup
+          v.Completion) (ofIsogeny (φ.baseChange v.Completion)).KerCoeff))]) :
+    Continuous (φ.restrictedTateKerWeilPairing x) := by
+  rw [restrictedTateKerWeilPairing]
+  exact AddMonoidHom.continuous_restrictedProductPairing_apply _ _
+    (fun _ _ ↦ continuous_of_discreteTopology) x
+
+/-- Pairing with a fixed element of `P¹(E₂[φ̂])` is a continuous homomorphism on `P¹(E₁[φ])`. -/
+theorem continuous_restrictedTateKerWeilPairing_flip_apply
+    (y : Πʳ v : GlobalNumberFields.Place K,
+      [H1 (AbsoluteGaloisGroup v.Completion) (ofIsogeny (φ.baseChange v.Completion).dual).KerCoeff,
+        ((φ.baseChange v.Completion).dual.localKummerCondition : Set (H1 (AbsoluteGaloisGroup
+          v.Completion) (ofIsogeny (φ.baseChange v.Completion).dual).KerCoeff))]) :
+    Continuous (φ.restrictedTateKerWeilPairing.flip y) := by
+  rw [restrictedTateKerWeilPairing_flip_eq]
+  exact AddMonoidHom.continuous_restrictedProductPairing_apply _ _
+    (fun _ _ ↦ continuous_of_discreteTopology) y
+
+/-- **Continuous characters of `P¹(E₂[φ̂])` come from `P¹(E₁[φ])`.** Every continuous
+homomorphism `P¹(E₂[φ̂]) → ℤ/deg φ` is pairing with an element of `P¹(E₁[φ])` under the global
+pairing; that element is unique by `restrictedTateKerWeilPairing_injective`. -/
+theorem exists_restrictedTateKerWeilPairing_eq_of_continuous
+    (χ : (Πʳ v : GlobalNumberFields.Place K,
+      [H1 (AbsoluteGaloisGroup v.Completion) (ofIsogeny (φ.baseChange v.Completion).dual).KerCoeff,
+        ((φ.baseChange v.Completion).dual.localKummerCondition : Set (H1 (AbsoluteGaloisGroup
+          v.Completion) (ofIsogeny (φ.baseChange v.Completion).dual).KerCoeff))]) →+ ZMod φ.degree)
+    (hχ : Continuous χ) :
+    ∃ x, φ.restrictedTateKerWeilPairing x = χ := by
+  rw [restrictedTateKerWeilPairing]
+  exact AddMonoidHom.exists_restrictedProductPairing_eq_of_continuous _ _
+    (fun v ↦ (φ.placeTateKerWeilPairing_bijective v).2)
+    (.of_forall fun v ↦
+      (φ.localKummerCondition_eq_ker_compl₂_placeTateKerWeilPairing_dual_subtype v).ge) χ hχ
+
+/-- **Continuous characters of `P¹(E₁[φ])` come from `P¹(E₂[φ̂])`.** Every continuous
+homomorphism `P¹(E₁[φ]) → ℤ/deg φ` is pairing with an element of `P¹(E₂[φ̂])` under the global
+pairing; that element is unique by `restrictedTateKerWeilPairing_flip_injective`. -/
+theorem exists_restrictedTateKerWeilPairing_flip_eq_of_continuous
+    (χ : (Πʳ v : GlobalNumberFields.Place K,
+      [H1 (AbsoluteGaloisGroup v.Completion) (ofIsogeny (φ.baseChange v.Completion)).KerCoeff,
+        ((φ.baseChange v.Completion).localKummerCondition : Set (H1 (AbsoluteGaloisGroup
+          v.Completion) (ofIsogeny (φ.baseChange v.Completion)).KerCoeff))]) →+ ZMod φ.degree)
+    (hχ : Continuous χ) :
+    ∃ y, φ.restrictedTateKerWeilPairing.flip y = χ := by
+  rw [restrictedTateKerWeilPairing_flip_eq]
+  exact AddMonoidHom.exists_restrictedProductPairing_eq_of_continuous _ _
+    φ.placeTateKerWeilPairing_flip_surjective
+    (.of_forall fun v ↦
+      (φ.dual_localKummerCondition_eq_ker_compl₂_placeTateKerWeilPairing_flip_subtype v).ge) χ hχ
+
+/-! ### Double annihilators -/
+
+/-- **Double annihilators in `P¹(E₁[φ])`.** Let `H` be a closed subgroup of `P¹(E₁[φ])`. An
+element of `P¹(E₁[φ])` pairing to zero with every element of `P¹(E₂[φ̂])` orthogonal to `H` lies
+in `H`: the subgroup `H` is the annihilator of its annihilator. -/
+theorem mem_of_forall_restrictedTateKerWeilPairing_eq_zero
+    {H : AddSubgroup (Πʳ v : GlobalNumberFields.Place K,
+      [H1 (AbsoluteGaloisGroup v.Completion) (ofIsogeny (φ.baseChange v.Completion)).KerCoeff,
+        ((φ.baseChange v.Completion).localKummerCondition : Set (H1 (AbsoluteGaloisGroup
+          v.Completion) (ofIsogeny (φ.baseChange v.Completion)).KerCoeff))])}
+    (hH : IsClosed (SetLike.coe H))
+    {x : Πʳ v : GlobalNumberFields.Place K,
+      [H1 (AbsoluteGaloisGroup v.Completion) (ofIsogeny (φ.baseChange v.Completion)).KerCoeff,
+        ((φ.baseChange v.Completion).localKummerCondition : Set (H1 (AbsoluteGaloisGroup
+          v.Completion) (ofIsogeny (φ.baseChange v.Completion)).KerCoeff))]}
+    (hx : ∀ y, (∀ a ∈ H, φ.restrictedTateKerWeilPairing a y = 0) →
+      φ.restrictedTateKerWeilPairing x y = 0) :
+    x ∈ H := by
+  have : NeZero φ.degree := ⟨φ.degree_ne_zero⟩
+  rw [restrictedTateKerWeilPairing] at hx
+  refine AddMonoidHom.mem_of_forall_restrictedProductPairing_eq_zero φ.placeTateKerWeilPairing _
+    (fun v ↦ ?_) φ.placeTateKerWeilPairing_flip_surjective
+    (.of_forall fun v ↦
+      (φ.dual_localKummerCondition_eq_ker_compl₂_placeTateKerWeilPairing_flip_subtype v).ge) hH hx
+  exact φ.degree_nsmul_H1_kerCoeff_baseChange_eq_zero
+
+/-- **Double annihilators in `P¹(E₂[φ̂])`.** Let `H` be a closed subgroup of `P¹(E₂[φ̂])`. An
+element of `P¹(E₂[φ̂])` pairing to zero with every element of `P¹(E₁[φ])` orthogonal to `H` lies
+in `H`: the subgroup `H` is the annihilator of its annihilator. -/
+theorem mem_of_forall_restrictedTateKerWeilPairing_flip_eq_zero
+    {H : AddSubgroup (Πʳ v : GlobalNumberFields.Place K,
+      [H1 (AbsoluteGaloisGroup v.Completion) (ofIsogeny (φ.baseChange v.Completion).dual).KerCoeff,
+        ((φ.baseChange v.Completion).dual.localKummerCondition : Set (H1 (AbsoluteGaloisGroup
+          v.Completion) (ofIsogeny (φ.baseChange v.Completion).dual).KerCoeff))])}
+    (hH : IsClosed (SetLike.coe H))
+    {y : Πʳ v : GlobalNumberFields.Place K,
+      [H1 (AbsoluteGaloisGroup v.Completion) (ofIsogeny (φ.baseChange v.Completion).dual).KerCoeff,
+        ((φ.baseChange v.Completion).dual.localKummerCondition : Set (H1 (AbsoluteGaloisGroup
+          v.Completion) (ofIsogeny (φ.baseChange v.Completion).dual).KerCoeff))]}
+    (hy : ∀ x, (∀ b ∈ H, φ.restrictedTateKerWeilPairing.flip b x = 0) →
+      φ.restrictedTateKerWeilPairing.flip y x = 0) :
+    y ∈ H := by
+  have : NeZero φ.degree := ⟨φ.degree_ne_zero⟩
+  rw [restrictedTateKerWeilPairing_flip_eq] at hy
+  refine AddMonoidHom.mem_of_forall_restrictedProductPairing_eq_zero
+    (fun v ↦ (φ.placeTateKerWeilPairing v).flip) _ (fun v ↦ ?_)
+    (fun v ↦ (φ.placeTateKerWeilPairing_bijective v).2)
+    (.of_forall fun v ↦
+      (φ.localKummerCondition_eq_ker_compl₂_placeTateKerWeilPairing_dual_subtype v).ge) hH hy
+  exact φ.degree_nsmul_H1_kerCoeff_baseChange_dual_eq_zero
+
 variable (τ : ∀ v : GlobalNumberFields.Place K,
   SeparableClosure K →ₐ[K] SeparableClosure v.Completion)
 
@@ -168,5 +307,49 @@ theorem restrictedTateKerWeilPairing_restrictedKerLocalization_restrictedDualKer
       φ.sum_placeTateKerWeilPairing_eq_zero τ S (fun v hv ↦ (hS v hv).1) fun v hv ↦ (hS v hv).2
   · simpa only [restrictedKerLocalization_apply, restrictedDualKerLocalization_apply] using
       φ.placeTateKerWeilPairing_eq_zero_of_mem_localKummerCondition v (hS v hvS).1 (hS v hvS).2
+
+/-! ### Poitou–Tate exactness on either side -/
+
+/-- **The two halves of Poitou–Tate exactness for `E₁[φ]` are equivalent.** The localisation
+image of `H¹(K, E₁[φ])` is the exact annihilator of the localisation image of `H¹(K, E₂[φ̂])` under
+the global pairing if and only if the localisation image of `H¹(K, E₂[φ̂])` is the exact annihilator
+of that of `H¹(K, E₁[φ])`. -/
+theorem range_restrictedKerLocalization_eq_ker_compl₂_iff :
+    (φ.restrictedKerLocalization τ).range =
+        (φ.restrictedTateKerWeilPairing.compl₂ (φ.restrictedDualKerLocalization τ)).ker ↔
+      (φ.restrictedDualKerLocalization τ).range =
+        (φ.restrictedTateKerWeilPairing.flip.compl₂ (φ.restrictedKerLocalization τ)).ker := by
+  have hrec (c d) :=
+    restrictedTateKerWeilPairing_restrictedKerLocalization_restrictedDualKerLocalization_eq_zero
+      φ τ c d
+  constructor
+  · intro h
+    refine le_antisymm ?_ fun y hy ↦ ?_
+    · rintro _ ⟨d, rfl⟩
+      ext c
+      exact hrec c d
+    · refine φ.mem_of_forall_restrictedTateKerWeilPairing_flip_eq_zero
+        (by rw [AddMonoidHom.coe_range]; exact φ.isClosed_range_restrictedDualKerLocalization τ)
+        fun x hx ↦ ?_
+      have hxmem : x ∈ (φ.restrictedKerLocalization τ).range := by
+        rw [h]
+        ext d
+        exact hx _ ⟨d, rfl⟩
+      obtain ⟨c, rfl⟩ := hxmem
+      exact DFunLike.congr_fun hy c
+  · intro h
+    refine le_antisymm ?_ fun x hx ↦ ?_
+    · rintro _ ⟨c, rfl⟩
+      ext d
+      exact hrec c d
+    · refine φ.mem_of_forall_restrictedTateKerWeilPairing_eq_zero
+        (by rw [AddMonoidHom.coe_range]; exact φ.isClosed_range_restrictedKerLocalization τ)
+        fun y hy ↦ ?_
+      have hymem : y ∈ (φ.restrictedDualKerLocalization τ).range := by
+        rw [h]
+        ext c
+        exact hy _ ⟨c, rfl⟩
+      obtain ⟨d, rfl⟩ := hymem
+      exact DFunLike.congr_fun hx d
 
 end TauCeti.Isogeny

@@ -296,14 +296,26 @@ section Preorder
 
 variable [Preorder R] [AddLeftMono R] [AddRightMono R] {s t : V}
 
+/-- If every closed walk at a vertex on an `s`–`t` route has nonnegative weight, then every walk
+from `s` to `t` weighs at least as much as some path with the same ends. -/
+theorem exists_isPath_walkWeight_le (w : Assignment Q R)
+    (hw : ∀ ⦃v⦄ (c : ArrowWalk Q v v), Nonempty (ArrowWalk Q s v) →
+      Nonempty (ArrowWalk Q v t) → 0 ≤ walkWeight w c)
+    (p : ArrowWalk Q s t) :
+    ∃ p' : ArrowWalk Q s t, p'.IsPath ∧ walkWeight w p' ≤ walkWeight w p := by
+  obtain ⟨q, hq, hle⟩ := @Quiver.Path.exists_nodup_addWeight_le V R ⟨Q⟩ _ _ _ _
+    (fun {_ _} e ↦ w e) _ _ p fun v hv c ↦ by
+      -- A vertex of `p` splits it into a walk from `s` to it and a walk from it to `t`.
+      obtain ⟨p₁, p₂, -⟩ := @Quiver.Path.exists_eq_comp_of_mem_vertices V ⟨Q⟩ _ _ p _ hv
+      exact hw c ⟨p₁⟩ ⟨p₂⟩
+  exact ⟨q, (ArrowWalk.isPath_def q).mpr hq, hle⟩
+
 /-- For a conservative weight, every walk weighs at least as much as some path with the same
 ends. -/
 theorem IsConservative.exists_isPath_walkWeight_le {w : Assignment Q R} (hw : IsConservative w)
     (p : ArrowWalk Q s t) :
-    ∃ p' : ArrowWalk Q s t, p'.IsPath ∧ walkWeight w p' ≤ walkWeight w p := by
-  obtain ⟨q, hq, hle⟩ := @Quiver.Path.exists_nodup_addWeight_le V R ⟨Q⟩ _ _ _ _
-    (fun {_ _} e ↦ w e) _ _ p fun _ _ c ↦ hw c
-  exact ⟨q, (ArrowWalk.isPath_def q).mpr hq, hle⟩
+    ∃ p' : ArrowWalk Q s t, p'.IsPath ∧ walkWeight w p' ≤ walkWeight w p :=
+  TauCeti.exists_isPath_walkWeight_le w (fun _ c _ _ ↦ hw c) p
 
 end Preorder
 
@@ -320,22 +332,15 @@ theorem exists_isPath_isShortest [Finite (Σ x y, Q x y)] [LinearOrder R]
       Nonempty (ArrowWalk Q v t) → 0 ≤ walkWeight w c) :
     ∃ p : ArrowWalk Q s t, p.IsPath ∧ IsShortest w p := by
   classical
-  have hc (r : ArrowWalk Q s t) :
-      ∀ v ∈ r.vertices, ∀ c : ArrowWalk Q v v, 0 ≤ walkWeight w c := by
-    intro v hv c
-    obtain ⟨r₁, r₂, rfl⟩ := @Quiver.Path.exists_eq_comp_of_mem_vertices V ⟨Q⟩ _ _ r _ hv
-    exact hw c ⟨r₁⟩ ⟨r₂⟩
-  obtain ⟨p, hp, _⟩ := @Quiver.Path.exists_nodup_addWeight_le V R ⟨Q⟩ _ _ _ _
-    (fun {_ _} e ↦ w e) _ _ hst.some (hc hst.some)
+  obtain ⟨p, hp, -⟩ := exists_isPath_walkWeight_le w hw hst.some
   let weights : Set R := Set.image (fun q : ArrowWalk Q s t ↦ walkWeight w q) {q | q.IsPath}
   have hfinite : weights.Finite := ArrowWalk.finite_walkWeight_isPath w s t
-  have hne : weights.Nonempty := ⟨walkWeight w p, p, (ArrowWalk.isPath_def p).mpr hp, rfl⟩
+  have hne : weights.Nonempty := ⟨walkWeight w p, p, hp, rfl⟩
   obtain ⟨_, ⟨q, hq, rfl⟩, hmin⟩ := Set.exists_min_image weights id hfinite hne
   have hs : IsShortest w q := by
     intro r
-    obtain ⟨r₀, hr₀, hle⟩ := @Quiver.Path.exists_nodup_addWeight_le V R ⟨Q⟩ _ _ _ _
-      (fun {_ _} e ↦ w e) _ _ r (hc r)
-    exact (hmin _ ⟨r₀, (ArrowWalk.isPath_def r₀).mpr hr₀, rfl⟩).trans hle
+    obtain ⟨r₀, hr₀, hle⟩ := exists_isPath_walkWeight_le w hw r
+    exact (hmin _ ⟨r₀, hr₀, rfl⟩).trans hle
   exact ⟨q, hq, hs⟩
 
 /-- For an arrow family with finitely many arrows, every pair of vertices has a distance

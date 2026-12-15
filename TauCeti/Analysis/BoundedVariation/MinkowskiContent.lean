@@ -398,14 +398,15 @@ theorem ContDiff.tendsto_volume_thickening_sdiff_div {u : E → ℝ} (hu : ContD
     Tendsto (fun r => volume (thickening r {x | t ≤ u x} \ {x | t ≤ u x}) / ENNReal.ofReal r)
       (𝓝[>] 0) (𝓝 (perimeter volume ⊤ {x | t ≤ u x})) := by
   obtain ⟨w, hw, hK, hnorm, hset⟩ := hu.exists_contDiff_setOf_pos_eq_setOf_lt huc ht hreg
+  have hsc : IsClosed {x | 0 ≤ w x} := isClosed_le continuous_const hw.continuous
   -- The closed superlevel set `{u ≥ t}` is `{w ≥ 0}`, the closure of `{u > t} = {w > 0}`.
   have hs : {x | t ≤ u x} = {x | 0 ≤ w x} := by
-    rw [← hu.continuous.closure_setOf_lt_eq_of_fderiv_ne_zero hreg, ← hset,
-      hw.continuous.closure_setOf_lt_eq_of_fderiv_ne_zero fun x hx h0 => by
+    have hclosed : IsClosed {x | t ≤ u x} := isClosed_le continuous_const hu.continuous
+    rw [← hclosed.closure_setOfPred_lt_eq_of_fderiv_ne_zero hreg, ← hset,
+      hsc.closure_setOfPred_lt_eq_of_fderiv_ne_zero fun x hx h0 => by
         simpa [h0] using hnorm x hx]
   rw [hs]
   set s := {x | 0 ≤ w x}
-  have hsc : IsClosed s := isClosed_le continuous_const hw.continuous
   refine tendsto_of_le_liminf_of_limsup_le ?_ ?_
   · -- The lower bound holds for every closed set.
     calc perimeter volume ⊤ s = perimeter volume ⊤ (closure s) := by
