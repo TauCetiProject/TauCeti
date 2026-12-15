@@ -118,10 +118,15 @@ theorem Models.inf (hτ : Models τ S) (hσ : Models σ S)
     Models.sInf (T := {τ, σ}) hHorn (Set.insert_nonempty τ {σ}) (by
       simpa only [Set.forall_mem_insert, Set.forall_mem_singleton] using And.intro hτ hσ)
 
-/-- A satisfiable Horn clause set has its infimum of models as its least model. -/
+/-- The infimum of the models of a satisfiable Horn clause set is itself a model. -/
 theorem infModels_models (hHorn : ∀ C ∈ S, C.IsHorn) (hSat : Satisfiable S) :
     Models (infModels S) S := by
   rw [infModels_def]
   exact Models.sInf hHorn (satisfiable_iff.mp hSat) (fun _ hτ ↦ hτ)
+
+/-- A satisfiable Horn clause set has its infimum of models as its least model. -/
+theorem isLeast_infModels (hHorn : ∀ C ∈ S, C.IsHorn) (hSat : Satisfiable S) :
+    IsLeast {τ | Models τ S} (infModels S) :=
+  ⟨infModels_models hHorn hSat, fun _ hτ ↦ infModels_le hτ⟩
 
 end TauCeti.Propositional
