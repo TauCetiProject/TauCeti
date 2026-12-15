@@ -16,7 +16,7 @@ fourth and a primitive seventh root of unity, `W` a submodule of `𝔸_fⁿ` ove
 containing the columns of a matrix `B` with a left inverse, and `a, b ∈ 𝔸_f` units. Say that a
 finite unitary point `g` *satisfies the bounds* if `a (Λ_1 ∩ W) ⊆ Λ_g ∩ W` and
 `b (Λ_g ∩ W) ⊆ Λ_1 ∩ W`, where `Λ_g` is the point lattice of `g`. Let `T` be a set of finite places
-stable under conjugation, with `a` and `b` integral with integral inverses away from `T`.
+stable under conjugation, with `a` and `b` having integral inverses away from `T`.
 
 Then there is a finite set `S` of points supported on `T` such that for every `g` satisfying the
 bounds, some point `r` fixing the columns of `B` has `r g ∈ S K₀`. The proof takes one point for
@@ -31,8 +31,6 @@ columns of `B` lie in `W`, points with the same intersection with `W` have the s
 * `TauCeti.FramedHermitianSpace.exists_finite_mul_mem_mul_integralAdelicUnitaryGroup`: finitely
   many points supported on `T` represent, up to points fixing `B` and `K₀`, all points satisfying
   the bounds.
-* `TauCeti.FramedHermitianSpace.exists_finite_mul_mem_mul_integralAdelicUnitaryGroup_of_5040`: the
-  same, when `E` contains a primitive `5040`-th root of unity.
 
 ## Attribution
 
@@ -107,27 +105,5 @@ theorem exists_finite_mul_mem_mul_integralAdelicUnitaryGroup {ζ₄ ζ₇ : E}
   refine ⟨r, hrB, ?_⟩
   rw [← mul_inv_cancel_left t' (r * g)]
   exact Set.mul_mem_mul ⟨t, ht, rfl⟩ ((V.finiteLattice_eq_iff _ _).1 hr.symm)
-
-/-- **Finitely many representatives of the points under the bounds**, when `E` contains a
-primitive `5040`-th root of unity `ζ`: then `ζ ^ 1260` and `ζ ^ 720` are primitive fourth and
-seventh roots of unity, and `exists_finite_mul_mem_mul_integralAdelicUnitaryGroup` applies. -/
-theorem exists_finite_mul_mem_mul_integralAdelicUnitaryGroup_of_5040 {ζ : E}
-    (hζ : IsPrimitiveRoot ζ 5040) {κ : Type*} [Fintype κ] [DecidableEq κ]
-    {W : Submodule 𝔸ᶠ[E] (ι → 𝔸ᶠ[E])} {B : Matrix ι κ 𝔸ᶠ[E]} {M : Matrix κ ι 𝔸ᶠ[E]}
-    (hMB : M * B = 1) (hBW : ∀ c, B *ᵥ c ∈ W) {T : Set (HeightOneSpectrum (𝓞 E))}
-    (hT : conjPlace ⁻¹' T = T) {a b : 𝔸ᶠ[E]} (ha : IsUnit a) (hb : IsUnit b)
-    (ha' : ∃ c ∈ integralAdeles (𝓞 E) E, c * a = indicatorOne Tᶜ)
-    (hb' : ∃ c ∈ integralAdeles (𝓞 E) E, c * b = indicatorOne Tᶜ) :
-    ∃ S : Set (finiteAdelicUnitaryGroup E ι), S.Finite ∧
-      S ⊆ finiteAdelicUnitaryGroup.supportedOn E ι T ∧
-      ∀ g : finiteAdelicUnitaryGroup E ι,
-        a • (V.finiteLattice 1 ⊓ W.restrictScalars _) ≤ V.finiteLattice g ⊓ W.restrictScalars _ →
-        b • (V.finiteLattice g ⊓ W.restrictScalars _) ≤ V.finiteLattice 1 ⊓ W.restrictScalars _ →
-        ∃ r : finiteAdelicUnitaryGroup E ι,
-          (↑(V.frame.2 * r * V.frame.2⁻¹) : Matrix ι ι 𝔸ᶠ[E]) * B = B ∧
-            r * g ∈ S * (integralAdelicUnitaryGroup E ι : Set (finiteAdelicUnitaryGroup E ι)) :=
-  V.exists_finite_mul_mem_mul_integralAdelicUnitaryGroup
-    (hζ.pow_of_dvd (p := 1260) (by norm_num) (by norm_num))
-    (hζ.pow_of_dvd (p := 720) (by norm_num) (by norm_num)) hMB hBW hT ha hb ha' hb'
 
 end TauCeti.FramedHermitianSpace
