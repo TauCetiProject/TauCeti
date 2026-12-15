@@ -526,9 +526,15 @@ theorem DeterminantCharacterData.qExpansion_order_ge_totalShift {K : ℤ} {t m :
   simp [SemisimpleCuspJets.shiftedDeterminantSeries, PowerSeries.order_mul,
     PowerSeries.order_X_pow]
 
+end MCDE
+end ModularForm
+end TauCeti
+
+namespace ModularForm
+
 /-- A nonzero native level-one form cannot have q-order beyond the level-one Sturm bound. -/
 theorem sturm_qOrder_bound {K : ℤ} {t m : ℕ} (hK : 0 ≤ K)
-    (F : _root_.ModularForm (𝒮ℒ : Subgroup (GL (Fin 2) ℝ)) (t * K))
+    (F : ModularForm (𝒮ℒ : Subgroup (GL (Fin 2) ℝ)) (t * K))
     (hF : F ≠ 0) (horder : (m : ℕ∞) ≤ (qExpansion 1 F).order) :
     (12 * m : ℤ) ≤ (t : ℤ) * K := by
   have hm : m ≤ ((t : ℤ) * K).toNat / 12 := by
@@ -541,6 +547,12 @@ theorem sturm_qOrder_bound {K : ℤ} {t m : ℕ} (hK : 0 ≤ K)
     rw [Int.toNat_of_nonneg]
     exact mul_nonneg (Int.natCast_nonneg t) hK
   omega
+
+end ModularForm
+
+namespace TauCeti
+namespace ModularForm
+namespace MCDE
 
 /-- Arithmetic conclusion of the Mason argument after character integrality and the native
 q-order lower bound have been established. -/
@@ -565,18 +577,30 @@ theorem mason_weight_lower_bound {s : ℕ} {k K : ℤ} {R : ℚ} (hs : 0 < s)
   rw [hKQ] at hshift
   nlinarith
 
+end MCDE
+end ModularForm
+end TauCeti
+
+namespace ModularForm
+
 /-- Scalar assembly lemma once an independently proved q-order lower bound is available.  The
 public endpoint below derives all of these inputs from the actual cusp jets. -/
 theorem mason_cusp_weight_inequality_of_qOrder {s t m : ℕ} {k K : ℤ} {R : ℚ}
     (hs : 0 < s) (ht : 0 < t) (hKnonneg : 0 ≤ K)
     (hK : K = (s : ℤ) * (k + (s : ℤ) - 1))
     (hm : (m : ℚ) = (t : ℚ) * R)
-    (F : _root_.ModularForm (𝒮ℒ : Subgroup (GL (Fin 2) ℝ)) (t * K))
+    (F : ModularForm (𝒮ℒ : Subgroup (GL (Fin 2) ℝ)) (t * K))
     (hF : F ≠ 0) (horder : (m : ℕ∞) ≤ (qExpansion 1 F).order) :
     12 * R ≤ (K : ℚ) ∧ 12 * R / (s : ℚ) - ((s : ℚ) - 1) ≤ (k : ℚ) := by
   have hscalar := sturm_qOrder_bound hKnonneg F hF horder
-  have hshift := mason_shift_bound ht hm hscalar
-  exact ⟨hshift, mason_weight_lower_bound hs hK hshift⟩
+  have hshift := TauCeti.ModularForm.MCDE.mason_shift_bound ht hm hscalar
+  exact ⟨hshift, TauCeti.ModularForm.MCDE.mason_weight_lower_bound hs hK hshift⟩
+
+end ModularForm
+
+namespace TauCeti
+namespace ModularForm
+namespace MCDE
 
 /-- The genuine Mason cusp-weight endpoint.  It connects the actual semisimple cusp jets to the
 covariant jets, derives the translation character and integral total shift, constructs the native
@@ -637,7 +661,8 @@ theorem mason_cusp_weight_inequality {s t : ℕ} {k : ℤ}
         CovariantJets.determinantCharacterData] using hz
     exact (pow_ne_zero t hτ) this
   simpa [K, Int.cast_mul] using
-    (mason_cusp_weight_inequality_of_qOrder hs ht hKnonneg rfl hm D.modularForm hF horder)
+    (_root_.ModularForm.mason_cusp_weight_inequality_of_qOrder
+      hs ht hKnonneg rfl hm D.modularForm hF horder)
 
 end MCDE
 end ModularForm
