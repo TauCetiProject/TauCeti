@@ -119,25 +119,21 @@ theorem decompositionMap_surjective_of_isPGroup
     {Q : Subgroup E} (hQ : IsPGroup p Q) [Q.Normal]
     (hquot : ¬ p ∣ Nat.card (E ⧸ Q)) :
     Function.Surjective (decompositionMap (O := O) (K := K) (G := E)) := by
+  have : IsArtinianRing (IsLocalRing.ResidueField O)[E] :=
+    IsArtinianRing.of_finite (IsLocalRing.ResidueField O)
+      (IsLocalRing.ResidueField O)[E]
   have htop : (decompositionMap (O := O) (K := K) (G := E)).range = ⊤ :=
-    @addSubgroup_eq_top_of_forall_isSimpleModule_mem
-      (IsLocalRing.ResidueField O)[E] _
-      (IsArtinianRing.of_finite (IsLocalRing.ResidueField O)
-        ((IsLocalRing.ResidueField O)[E])) _ (by
+    addSubgroup_eq_top_of_forall_isSimpleModule_mem
+      (R := (IsLocalRing.ResidueField O)[E])
+      (H := (decompositionMap (O := O) (K := K) (G := E)).range) (by
       intro S _ _ _ _
-      obtain ⟨x, hx⟩ := exists_decompositionMap_eq_of_isSimpleModule (O := O) (K := K)
+      exact exists_decompositionMap_eq_of_isSimpleModule (O := O) (K := K)
         hQ hquot S
         (Module.restrictScalars (IsLocalRing.ResidueField O)
           (IsLocalRing.ResidueField O)[E] S)
         (IsScalarTower.restrictScalars (IsLocalRing.ResidueField O)
-          (IsLocalRing.ResidueField O)[E] S)
-      exact ⟨x, hx⟩)
-  intro y
-  have hy : y ∈ (decompositionMap (O := O) (K := K) (G := E)).range := by
-    rw [htop]
-    exact AddSubgroup.mem_top y
-  obtain ⟨x, hx⟩ := hy
-  exact ⟨x, hx⟩
+          (IsLocalRing.ResidueField O)[E] S))
+  exact AddMonoidHom.range_eq_top.mp htop
 
 /-- **Surjectivity of the decomposition map for a `p`-elementary group.** Let `O` be a
 complete discrete valuation ring with fraction field `K` of characteristic zero and

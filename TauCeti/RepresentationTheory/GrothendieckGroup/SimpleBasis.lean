@@ -280,12 +280,7 @@ theorem span_range_exactK0OfFamily_eq_top
       obtain ⟨i, ⟨e⟩⟩ := hexhaustive (FGModuleCat.of R M) inferInstance
       rw [ExactK0.of_congr e.toFGModuleCatIso]
       exact Submodule.subset_span (Set.mem_range_self i))
-  apply top_unique
-  intro x _
-  have hx : x ∈ (Submodule.span ℤ (Set.range (exactK0OfFamily S))).toAddSubgroup := by
-    rw [htop]
-    exact AddSubgroup.mem_top x
-  exact hx
+  exact Submodule.toAddSubgroup_eq_top.mp htop
 
 /-- **The simple-class basis of `G₀(mod R)`.** Its basis vector at `i` is the class `[S i]`.
 The hypotheses say precisely that the chosen modules are simple, pairwise nonisomorphic, and
