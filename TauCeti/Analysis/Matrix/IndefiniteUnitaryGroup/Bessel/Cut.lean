@@ -160,8 +160,8 @@ variable {S ι E' : Type*} [MulOneClass S] [ENorm E'] [SeminormedAddCommGroup E]
   {μq : Measure (unitaryGroupOf (gradedGram X s (1 : 𝕜)))}
 
 /-- General `L²` tail bound for `besselCut b F - F`: from a decay majorant with weight
-`scaledBesselLength · b ^ e` and bound `C`, when `2 ≤ b` and `‖F y‖ₑ ≤ ‖W t y‖ₑ`, the squared
-integral of `besselCut b F - F` is at most `C / (b ^ e) ^ 2`. -/
+`scaledBesselLength · b ^ e` and bound `C`, when `2 ≤ b` and `‖F y‖ₑ ≤ ‖W t y‖ₑ`, the integral of
+the squared norm of `besselCut b F - F` is at most `C / (b ^ e) ^ 2`. -/
 theorem IsDecayMajorant.lintegral_sq_besselCut_sub_le_div {b : ℝ} {e : ℕ} {C a : ℝ≥0∞}
     {W : ι → unitaryGroupOf (gradedGram X s (1 : 𝕜)) → E'}
     {A : unitaryGroupOf (gradedGram X s (1 : 𝕜)) → ℝ≥0∞}
@@ -180,8 +180,8 @@ theorem IsDecayMajorant.lintegral_sq_besselCut_sub_le_div {b : ℝ} {e : ℕ} {C
 
 /-- Explicit `L²` tail bound for `besselCut b F - F`: from a decay majorant with weight
 `scaledBesselLength · b ^ (3 * r ^ 3 * f)` and bound `b ^ (400 * r ^ 2) * D`, when
-`‖F y‖ₑ ≤ ‖W t y‖ₑ`, `2 ≤ b`, `100 ≤ r`, and `1 ≤ f`, the squared integral of `besselCut b F - F`
-is at most `b ^ (-2 * r ^ 3 * f) * D`. -/
+`‖F y‖ₑ ≤ ‖W t y‖ₑ`, `2 ≤ b`, `100 ≤ r`, and `1 ≤ f`, the integral of the squared norm of
+`besselCut b F - F` is at most `b ^ (-2 * r ^ 3 * f) * D`. -/
 theorem IsDecayMajorant.lintegral_sq_besselCut_sub_le {b : ℝ} {r f : ℕ} {D a : ℝ≥0∞}
     {W : ι → unitaryGroupOf (gradedGram X s (1 : 𝕜)) → E'}
     {A : unitaryGroupOf (gradedGram X s (1 : 𝕜)) → ℝ≥0∞}
