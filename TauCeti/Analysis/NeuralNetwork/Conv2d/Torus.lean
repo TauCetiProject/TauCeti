@@ -9,7 +9,7 @@ public import TauCeti.Analysis.NeuralNetwork.Conv2d.Basic
 public import Mathlib.Algebra.Order.Ring.Defs
 public import Mathlib.Data.ZMod.Basic
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
-import Mathlib.Algebra.Order.Group.Unbundled.Int
+import TauCeti.Data.ZMod.ValMinAbs
 
 /-!
 # Zero-padded convolution layers and circular convolution on a torus
@@ -27,11 +27,15 @@ by the norm of a circular convolution.
 
 * `TauCeti.embedKernel n n' W`: the kernel `W` wrapped onto `ZMod n × ZMod n'`; its value at
   `(r, t)` is the sum of the taps `W o c a b` with `a ≡ r (mod n)` and `b ≡ t (mod n')`.
-* `TauCeti.torusPad n n' x`: the image `x` placed on `ZMod n × ZMod n'`; it reads `x c r t` at a
-  point whose representatives `0 ≤ r < n` and `0 ≤ t < n'` lie in the image, and `0` elsewhere.
+* `TauCeti.torusPad n n' x`: the image `x` placed on `ZMod n × ZMod n'`; at `(r, t)` it reads the
+  zero extension of `x` at `(r.val, t.val)`. When `n` and `n'` are positive these are the
+  representatives `0 ≤ r.val < n` and `0 ≤ t.val < n'`, so it reads `x` where they lie in the
+  image and `0` elsewhere.
 
 ## Main results
 
+* `TauCeti.embedKernel_natCast`: when the kernel fits in the torus, the wrapped kernel reads the
+  taps of the kernel.
 * `TauCeti.sum_embedKernel_mul`: a sum against the wrapped kernel over the torus is the sum against
   the kernel over its taps.
 * `TauCeti.torusPad_intCast`: away from the wrap-around, the image placed on the torus reads the
@@ -77,8 +81,9 @@ theorem embedKernel_apply [AddCommMonoid R] (n n' : ℕ) (W : Fin O → Fin C �
   (rfl)
 
 /-- The image `x` placed on the torus `ZMod n × ZMod n'`: the entry of channel `c` at `(r, t)` is
-the zero-extended read `padRead x c r t` at the representatives `0 ≤ r < n` and `0 ≤ t < n'`, so it
-is `x c r t` when these lie in the image and `0` otherwise. -/
+the zero-extended read `padRead x c r.val t.val`. When `n` and `n'` are positive, `r.val` and
+`t.val` are the representatives `0 ≤ r.val < n` and `0 ≤ t.val < n'`, so the entry is the entry of
+`x` there when they lie in the image and `0` otherwise. -/
 def torusPad [Zero R] (n n' : ℕ) (x : Fin C → Fin h → Fin w → R) :
     Fin C → ZMod n → ZMod n' → R :=
   fun c r t => padRead x c (r.val : ℤ) (t.val : ℤ)
@@ -87,6 +92,53 @@ def torusPad [Zero R] (n n' : ℕ) (x : Fin C → Fin h → Fin w → R) :
 theorem torusPad_apply [Zero R] (n n' : ℕ) (x : Fin C → Fin h → Fin w → R) (c : Fin C)
     (r : ZMod n) (t : ZMod n') : torusPad n n' x c r t = padRead x c (r.val : ℤ) (t.val : ℤ) :=
   (rfl)
+
+/-- When the kernel fits in the torus, the wrapped kernel reads `W o c a b` at the residues of `a`
+and `b`. -/
+@[simp]
+theorem embedKernel_natCast [AddCommMonoid R] {n n' : ℕ} (hkh : kh ≤ n) (hkw : kw ≤ n')
+    (W : Fin O → Fin C → Fin kh → Fin kw → R) (o : Fin O) (c : Fin C) (a : Fin kh) (b : Fin kw) :
+    embedKernel n n' W o c ((a : ℕ) : ZMod n) ((b : ℕ) : ZMod n') = W o c a b := by
+  have h₁ (a' : Fin kh) : ((a' : ℕ) : ZMod n) = (a : ℕ) ↔ a' = a := by
+    have := a.isLt
+    have := a'.isLt
+    rw [ZMod.natCast_eq_natCast_iff', Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega),
+      Fin.val_inj]
+  have h₂ (b' : Fin kw) : ((b' : ℕ) : ZMod n') = (b : ℕ) ↔ b' = b := by
+    have := b.isLt
+    have := b'.isLt
+    rw [ZMod.natCast_eq_natCast_iff', Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega),
+      Fin.val_inj]
+  simp only [embedKernel_apply, h₁, h₂, ite_and, sum_ite_irrel, sum_const_zero,
+    sum_ite_eq', mem_univ, ite_true]
+
+/-- Wrapping the zero kernel onto the torus gives zero. -/
+@[simp]
+theorem embedKernel_zero [AddCommMonoid R] (n n' : ℕ) :
+    embedKernel n n' (0 : Fin O → Fin C → Fin kh → Fin kw → R) = 0 := by
+  ext o c r t
+  simp [embedKernel_apply]
+
+/-- Wrapping a kernel onto the torus is additive. -/
+@[simp]
+theorem embedKernel_add [AddCommMonoid R] (n n' : ℕ) (W V : Fin O → Fin C → Fin kh → Fin kw → R) :
+    embedKernel n n' (W + V) = embedKernel n n' W + embedKernel n n' V := by
+  ext o c r t
+  simp only [embedKernel_apply, Pi.add_apply, ite_add_zero, sum_add_distrib]
+
+/-- Placing the zero image on the torus gives zero. -/
+@[simp]
+theorem torusPad_zero [Zero R] (n n' : ℕ) :
+    torusPad n n' (0 : Fin C → Fin h → Fin w → R) = 0 := by
+  ext c r t
+  simp [torusPad_apply]
+
+/-- Placing an image on the torus is additive. -/
+@[simp]
+theorem torusPad_add [AddZeroClass R] (n n' : ℕ) (x y : Fin C → Fin h → Fin w → R) :
+    torusPad n n' (x + y) = torusPad n n' x + torusPad n n' y := by
+  ext c r t
+  simp [torusPad_apply]
 
 /-- A sum against the wrapped kernel over the torus is the sum against the kernel over its taps,
 the tap `(a, b)` reading at the residues of `a` and `b`. -/
@@ -137,6 +189,7 @@ theorem torusPad_intCast {n n' : ℕ} {m m' : ℤ} (hm₁ : h ≤ m + n) (hm₂ 
 
 /-- When the image fits in the torus, the image placed on the torus reads `x c u v` at the
 residues of `u` and `v`. -/
+@[simp]
 theorem torusPad_natCast {n n' : ℕ} (hh : h ≤ n) (hw : w ≤ n') (u : Fin h) (v : Fin w) :
     torusPad n n' x c ((u : ℕ) : ZMod n) ((v : ℕ) : ZMod n') = x c u v := by
   rw [torusPad_apply, ZMod.val_natCast_of_lt (by omega), ZMod.val_natCast_of_lt (by omega),
@@ -173,7 +226,7 @@ theorem sum_embedKernel_mul_torusPad_intCast [NonUnitalNonAssocSemiring R] {n n'
 
 section Energy
 
-variable [Ring R] [LinearOrder R] [IsOrderedRing R]
+variable [Semiring R] [LinearOrder R] [IsOrderedRing R] [ExistsAddOfLE R]
 
 /-- For a positive stride `s`, every padding `p` and every output size, if `h + kh ≤ n + 1` and
 `w + kw ≤ n' + 1`, the sum of the squares of the entries of the zero-padded layer
@@ -218,17 +271,12 @@ theorem sum_sq_conv2d_le_sum_sq_circular {n n' : ℕ} [NeZero n] [NeZero n'] {s 
       simp only [φ] at this
       exact hne (by simp [hconv, this])]
   refine sum_le_sum_of_injOn e ?_ (subset_univ _) ?_ fun _ _ _ => sq_nonneg _
-  · -- Two integers of an interval of at most `n` integers with the same residue are equal.
-    have hcast {N k l : ℕ} (hN : l + k ≤ N + 1) {z z' : ℤ} (hz : -(k : ℤ) < z) (hz' : z < l)
-        (hy : -(k : ℤ) < z') (hy' : z' < l) (he : (z : ZMod N) = z') : z = z' := by
-      rw [ZMod.intCast_eq_intCast_iff_dvd_sub] at he
-      have := Int.eq_zero_of_abs_lt_dvd he (by rw [abs_lt]; omega)
-      omega
-    rintro ⟨i, j⟩ hij ⟨i', j'⟩ hij' he
+  · rintro ⟨i, j⟩ hij ⟨i', j'⟩ hij' he
     simp only [coe_filter, mem_univ, true_and, Set.mem_ofPred_eq, B, φ] at hij hij'
     simp only [e, φ, Prod.mk.injEq] at he
-    have hi := hcast hn hij.1 hij.2.1 hij'.1 hij'.2.1 he.1
-    have hj := hcast hn' hij.2.2.1 hij.2.2.2 hij'.2.2.1 hij'.2.2.2 he.2
+    -- Two integers of an interval of at most `n` integers with the same residue are equal.
+    have hi := ZMod.eq_of_intCast_eq_of_natAbs_sub_lt (by omega) he.1
+    have hj := ZMod.eq_of_intCast_eq_of_natAbs_sub_lt (by omega) he.2
     have hs' : (s : ℤ) ≠ 0 := by exact_mod_cast hs
     simp only [sub_left_inj, mul_right_inj' hs', Nat.cast_inj, Fin.val_inj] at hi hj
     rw [hi, hj]
