@@ -40,7 +40,7 @@ changes to the members of an fppf cover, since the fppf topology is subcanonical
 (`CategoryTheory.Precoverage.ZeroHypercover.over_hom_ext`). Commutativity says that the
 multiplication agrees with its composite with the braiding, and base change, being braided
 monoidal, carries the two morphisms to those of the base change
-(`CategoryTheory.Functor.isCommMonObj_obj_iff`).
+(`CategoryTheory.Functor.isCommMonObj_obj_iff_map_braiding_comp_mul_eq`).
 
 The structure morphism of a group of multiplicative type is affine, flat and locally of finite
 presentation, and that of a torus is smooth. Each property holds for `D_T(M)` over every base `T`,
@@ -350,7 +350,8 @@ morphisms over `S` are determined by their base changes to the members of an fpp
 theorem IsMultiplicativeType.isCommMonObj (hG : IsMultiplicativeType G) : IsCommMonObj G.X := by
   obtain ⟨𝒰, h⟩ := hG
   exact ⟨𝒰.over_hom_ext fun i ↦
-    ((Over.pullback (𝒰.f i)).isCommMonObj_obj_iff G.X).1 (h i).isCommMonObj⟩
+    ((Over.pullback (𝒰.f i)).isCommMonObj_obj_iff_map_braiding_comp_mul_eq G.X).1
+      (h i).isCommMonObj⟩
 
 /-- A property of morphisms, local on the target and satisfying fppf descent, holds for the
 structure morphism of `G` if `G` becomes, after base change to the members of an fppf cover, a

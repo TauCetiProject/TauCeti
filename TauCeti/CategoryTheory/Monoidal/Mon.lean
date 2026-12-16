@@ -24,9 +24,9 @@ commutativity.
   slice category.
 * `TauCeti.isCommMonObj_of_grp_iso`: commutativity of a group object is preserved by isomorphism.
 * `TauCeti.isCommMonObj_of_mono`: a monoid subobject of a commutative monoid object is commutative.
-* `CategoryTheory.Functor.isCommMonObj_obj_iff`: along a braided monoidal functor `F`, the monoid
-  object `F.obj M` is commutative exactly when `F` identifies the multiplication of `M` with its
-  composite with the braiding.
+* `CategoryTheory.Functor.isCommMonObj_obj_iff_map_braiding_comp_mul_eq`: along a braided monoidal
+  functor `F`, the monoid object `F.obj M` is commutative exactly when `F` identifies the
+  multiplication of `M` with its composite with the braiding.
 * `TauCeti.monObj_eq_of_mono`: a monomorphism admits at most one compatible monoid structure.
 * `TauCeti.commMon_eqToHom_hom_hom`: the underlying morphism of an `eqToHom` between commutative
   monoid objects is an `eqToHom`.
@@ -128,7 +128,8 @@ variable {C : Type u₁} [Category.{v₁} C] [MonoidalCategory C] [BraidedCatego
 exactly when `F` does not distinguish the multiplication of `M` from its composite with the
 braiding. So a family of braided monoidal functors which is jointly faithful detects
 commutativity. -/
-theorem isCommMonObj_obj_iff (F : C ⥤ D) [F.Braided] (M : C) [MonObj M] :
+theorem isCommMonObj_obj_iff_map_braiding_comp_mul_eq (F : C ⥤ D) [F.Braided] (M : C)
+    [MonObj M] :
     IsCommMonObj (F.obj M) ↔ F.map ((β_ M M).hom ≫ μ[M]) = F.map μ[M] := by
   -- The multiplication of `F.obj M` is `μ_F ≫ F.map μ[M]`, and `F` carries the braiding of `M`
   -- to that of `F.obj M` through the comparison `μ_F`, which is invertible.
