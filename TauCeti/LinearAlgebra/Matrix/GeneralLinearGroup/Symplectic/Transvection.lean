@@ -245,8 +245,8 @@ theorem positiveLongRootTransvectionUnit_eq_symplecticTransvection (i : Fin m) (
     positiveLongRootTransvectionUnit i c =
       symplecticTransvection (Pi.single (finSumFinEquiv (Sum.inl i)) 1) (-c) := by
   refine Subtype.ext (Units.ext ?_)
-  rw [coe_positiveLongRootTransvectionUnit_eq_one_add_single,
-    coe_symplecticTransvection, single_inl_vecMul_JFin, vecMulVec_neg, smul_neg, ← neg_smul,
+  simp only [coe_positiveLongRootTransvectionUnit, coe_transvectionUnit_eq_one_add_single,
+    coe_symplecticTransvection, single_inl_vecMul_JFin, vecMulVec_neg, smul_neg, neg_smul,
     neg_neg, smul_vecMulVec_single_single]
 
 /-- The negative long-root element `x_{-2eᵢ}(c)` is the transvection along the `i`-th lower
@@ -255,7 +255,7 @@ theorem negativeLongRootTransvectionUnit_eq_symplecticTransvection (i : Fin m) (
     negativeLongRootTransvectionUnit i c =
       symplecticTransvection (Pi.single (finSumFinEquiv (Sum.inr i)) 1) c := by
   refine Subtype.ext (Units.ext ?_)
-  rw [coe_negativeLongRootTransvectionUnit_eq_one_add_single,
+  simp only [coe_negativeLongRootTransvectionUnit, coe_transvectionUnit_eq_one_add_single,
     coe_symplecticTransvection, single_inr_vecMul_JFin, smul_vecMulVec_single_single]
 
 /-- **Three transvections along a totally isotropic plane.** If `ω(u, w) = 0`, then
@@ -331,7 +331,9 @@ theorem positiveSumShortRootUnit_eq_symplecticTransvection {i j : Fin m} (hij : 
       rw [dotProduct_mulVec, single_inl_vecMul_JFin]
       simp [-finSumFinEquiv_apply_left, -finSumFinEquiv_apply_right]) (-c)
   rw [neg_neg] at hprod
-  rw [coe_positiveSumShortRootUnit_eq_one_add_single_add_single, hprod]
+  rw [hprod]
+  simp only [coe_positiveSumShortRootUnit, Units.val_mul, coe_transvectionUnit_eq_one_add_single,
+    Matrix.one_add_single_mul_one_add_single_of_ne (Fin.finSumFinEquiv_inr_ne_inl j j)]
   simp only [single_inl_vecMul_JFin, vecMulVec_neg, smul_add, smul_neg, neg_smul, neg_neg,
     smul_vecMulVec_single_single]
   abel
@@ -345,10 +347,11 @@ theorem negativeSumShortRootUnit_eq_symplecticTransvection {i j : Fin m} (hij : 
         symplecticTransvection (Pi.single (finSumFinEquiv (Sum.inr i)) 1) (-c) *
         symplecticTransvection (Pi.single (finSumFinEquiv (Sum.inr j)) 1) (-c) := by
   refine Subtype.ext (Units.ext ?_)
-  rw [coe_negativeSumShortRootUnit_eq_one_add_single_add_single,
-    coe_symplecticTransvection_add_mul_mul (by
+  rw [coe_symplecticTransvection_add_mul_mul (by
       rw [dotProduct_mulVec, single_inr_vecMul_JFin]
       simp [-finSumFinEquiv_apply_left, -finSumFinEquiv_apply_right])]
+  simp only [coe_negativeSumShortRootUnit, Units.val_mul, coe_transvectionUnit_eq_one_add_single,
+    Matrix.one_add_single_mul_one_add_single_of_ne (Fin.finSumFinEquiv_inl_ne_inr j j)]
   simp only [single_inr_vecMul_JFin, smul_add, smul_vecMulVec_single_single]
   abel
 

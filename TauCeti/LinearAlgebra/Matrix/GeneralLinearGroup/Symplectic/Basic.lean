@@ -589,43 +589,6 @@ theorem mem_iff' {M : GL (Fin (m + m)) R} :
   simp only [EmbeddingLike.apply_eq_iff_eq]
   cases b <;> simp [J, Matrix.one_apply, eq_comm]
 
-/-- In a given row of `JFin` only the paired entry can be nonzero. -/
-theorem JFin_apply_eq_ite (i j : Fin (m + m)) :
-    JFin m R i j = if j = finAddFlip i then JFin m R i (finAddFlip i) else 0 := by
-  split
-  · next h => rw [h]
-  next h =>
-    have e : JFin m R i j = (Pi.single i (1 : R) ᵥ* JFin m R) j := by
-      rw [single_one_vecMul, row_apply]
-    rw [e]
-    obtain ⟨i, rfl⟩ := finSumFinEquiv.surjective i
-    cases i with
-    | inl k =>
-      rw [single_inl_vecMul_JFin, Pi.neg_apply, Pi.single_eq_of_ne, neg_zero]
-      simpa only [finSumFinEquiv_apply_left, finSumFinEquiv_apply_right,
-        finAddFlip_apply_castAdd] using h
-    | inr k =>
-      rw [single_inr_vecMul_JFin, Pi.single_eq_of_ne]
-      simpa only [finSumFinEquiv_apply_left, finSumFinEquiv_apply_right,
-        finAddFlip_apply_natAdd] using h
-
-/-- Each paired entry of `JFin` is a unit, including in characteristic two. -/
-theorem isUnit_JFin_apply_finAddFlip (i : Fin (m + m)) :
-    IsUnit (JFin m R i (finAddFlip i)) := by
-  have e : JFin m R i (finAddFlip i) = (Pi.single i (1 : R) ᵥ* JFin m R) (finAddFlip i) := by
-    rw [single_one_vecMul, row_apply]
-  rw [e]
-  obtain ⟨i, rfl⟩ := finSumFinEquiv.surjective i
-  cases i with
-  | inl k =>
-    rw [single_inl_vecMul_JFin, Pi.neg_apply, finSumFinEquiv_apply_left,
-      finAddFlip_apply_castAdd, finSumFinEquiv_apply_right, Pi.single_eq_same]
-    exact isUnit_one.neg
-  | inr k =>
-    rw [single_inr_vecMul_JFin, finSumFinEquiv_apply_right,
-      finAddFlip_apply_natAdd, finSumFinEquiv_apply_left, Pi.single_eq_same]
-    exact isUnit_one
-
 /-- A symplectic matrix fixing a standard column fixes the paired standard row. -/
 theorem row_finAddFlip_eq_of_column_eq {g : GLSymplecticFin m R} {i : Fin (m + m)}
     (hi : ∀ j, g.val.val j i = (1 : Matrix (Fin (m + m)) (Fin (m + m)) R) j i) (j : Fin (m + m)) :
