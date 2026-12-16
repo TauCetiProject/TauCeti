@@ -178,14 +178,24 @@ theorem δ_zero_eq_zero_iff (z : X.X₃.representation.invariants) :
       (((invariantsFunctorIso R H).inv.app X.X₂).hom y).property, ?_⟩
     have hnat := congr(ModuleCat.Hom.hom $((invariantsFunctorIso R H).inv.naturality X.g) y)
     refine (coe_invariantsFunctor_map_hom_apply R H X.g _).symm.trans (congrArg Subtype.val ?_)
-    exact hnat.symm.trans ((congrArg ((invariantsFunctorIso R H).inv.app X.X₃).hom hy).trans
+    -- `hnat` is naturality of the comparison at `X.g`, evaluated at `y`, with its composites
+    -- applied (`ModuleCat.hom_comp`, `Functor.comp_map`). The comodule criterion states `hy` with
+    -- `fixedMap` of `(X.map (toComodule R H)).g`, which is `(toComodule R H).map X.g`
+    -- (`ShortComplex.map_g`), so `fixedFunctor_map_hom_apply` turns it into the action of the
+    -- functor of invariants. Rewriting finds no instance, because `y` is typed in the invariants
+    -- of `(X.map (toComodule R H)).X₂` and not in the value of the composite functor.
+    exact hnat.symm.trans ((congrArg ((invariantsFunctorIso R H).inv.app X.X₃).hom
+      ((ComoduleCat.fixedFunctor_map_hom_apply R H ((toComodule R H).map X.g) y).trans hy)).trans
       (((invariantsFunctorIso R H).app X.X₃).hom_inv_id_apply z))
   · -- Transport an invariant lift for the representations along the comparison of invariants.
     rintro ⟨y, hy, hyz⟩
     refine ⟨((invariantsFunctorIso R H).hom.app X.X₂).hom ⟨y, hy⟩, ?_⟩
     have hnat := congr(ModuleCat.Hom.hom
       $((invariantsFunctorIso R H).hom.naturality X.g) ⟨y, hy⟩)
-    refine hnat.symm.trans (congrArg ((invariantsFunctorIso R H).hom.app X.X₃).hom ?_)
+    -- As above: the goal is stated with `fixedMap` of `(X.map (toComodule R H)).g`, which
+    -- `fixedFunctor_map_hom_apply` turns into the right-hand side of `hnat`.
+    refine (ComoduleCat.fixedFunctor_map_hom_apply R H ((toComodule R H).map X.g) _).symm.trans
+      (hnat.symm.trans (congrArg ((invariantsFunctorIso R H).hom.app X.X₃).hom ?_))
     exact Subtype.ext ((coe_invariantsFunctor_map_hom_apply R H X.g ⟨y, hy⟩).trans hyz)
 
 end LongExactSequence
