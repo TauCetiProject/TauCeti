@@ -24,8 +24,9 @@ abelian group, with no division or characteristic hypothesis.
 Every distribution killed by `(z-w)^N` has a unique expansion in these terms for `j < N`.
 The coefficient of the `j`th term is exactly `Res_z (z-w)^j c`. Applied to the commutator of
 native vertex operators, this gives the formal delta expansion of mutual locality.
-A local distribution whose coefficients eventually vanish on each integer diagonal is zero.
-The threshold may depend on the diagonal; no uniform bound or characteristic assumption is needed.
+A local distribution whose coefficients eventually vanish on each integer antidiagonal is zero.
+The threshold may depend on the antidiagonal; no uniform bound or characteristic assumption
+is needed.
 No multiplication of arbitrary distributions or convergence of infinite sums is asserted.
 
 ## References
@@ -127,8 +128,8 @@ theorem eq_deltaTerm_zero_of_mulSub_eq_zero {c : FormalDistribution M}
   ext m n
   simpa using hline m (m + n)
 
-/-- A local distribution with eventually zero coefficients on every diagonal is zero. -/
-theorem eq_zero_of_mulSub_pow_eq_zero_of_diagonal_tail
+/-- A local distribution with eventually zero coefficients on every antidiagonal is zero. -/
+theorem eq_zero_of_mulSub_pow_eq_zero_of_antidiagonal_tail
     {c : FormalDistribution M} {N : ℕ} (hc : (mulSub ^ N) c = 0)
     (ht : ∀ s : ℤ, ∃ B : ℤ, ∀ n : ℤ, B ≤ n → c (s - n) n = 0) : c = 0 := by
   have hfirst {d : FormalDistribution M} (hd : mulSub d = 0)
