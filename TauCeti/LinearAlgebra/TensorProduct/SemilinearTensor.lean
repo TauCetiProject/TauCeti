@@ -9,7 +9,6 @@ public import Mathlib.Algebra.Ring.Action.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Associator
 public import Mathlib.LinearAlgebra.TensorProduct.Basic
 public import TauCeti.Algebra.Algebra.SMulDistribClass
-public import TauCeti.Algebra.Group.Action.MulDistribMulAction
 
 /-!
 # The diagonal action on a tensor product of semilinear modules
