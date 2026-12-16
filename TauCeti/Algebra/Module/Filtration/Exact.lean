@@ -66,11 +66,7 @@ theorem exact_of_exact_gradedPiece_map {f : M →ₗ[R] N} {g : N →ₗ[R] P}
     | succ n ih =>
       intro y hy hgy
       -- The class of `y` is killed by `gr g`, so it is the class of some `f x`.
-      obtain ⟨x, hx⟩ := (h _ (Submodule.Quotient.mk ⟨y, hy⟩)).1 <| by
-        rw [GradedPiece.map_mk, Submodule.Subquotient.mk_eq_zero_iff]
-        change g y ∈ _
-        rw [hgy]
-        exact zero_mem _
+      obtain ⟨x, hx⟩ := (h _ (Submodule.Quotient.mk ⟨y, hy⟩)).1 <| by simp [hgy]
       induction x using Submodule.Quotient.induction_on with | _ x
       have hn : p₀ + ((n + 1 : ℕ) : ℤ) - 1 = p₀ + n := by omega
       rw [GradedPiece.map_mk, Submodule.Subquotient.mk_eq_mk_iff, hn] at hx

@@ -8,9 +8,8 @@ module
 public import Mathlib.LinearAlgebra.ExteriorPower.BaseChange
 public import Mathlib.LinearAlgebra.SymmetricAlgebra.Basic
 public import TauCeti.RingTheory.KoszulComplex.Regular
-import Mathlib.LinearAlgebra.SymmetricAlgebra.Basis
 import Mathlib.LinearAlgebra.TensorProduct.Basis
-import TauCeti.RingTheory.MvPolynomial.RegularSequence
+import TauCeti.LinearAlgebra.SymmetricAlgebra.Regular
 
 /-!
 # The Koszul complex with coefficients in an algebra
@@ -126,34 +125,15 @@ theorem exact_baseChangeKoszulDifferential_of_isWeaklyRegular {n : ℕ}
     (hb : RingTheory.Sequence.IsWeaklyRegular A (List.ofFn (ℓ ∘ b))) (k : ℕ) :
     Function.Exact (baseChangeKoszulDifferential ℓ (k + 1)) (baseChangeKoszulDifferential ℓ k) := by
   let e := (b.baseChange A).equivFun
-  have hφ : Fintype.linearCombination A (ℓ ∘ b) ∘ₗ e.toLinearMap = ℓ.liftBaseChange A := by
-    refine (b.baseChange A).ext fun i ↦ ?_
-    have he : (b.baseChange A).equivFun ((b.baseChange A) i) = Pi.single i 1 := by
-      rw [Module.Basis.equivFun_apply, Module.Basis.repr_self, Finsupp.coe_single]
-    rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, he,
-      Fintype.linearCombination_apply_single, one_smul, Module.Basis.baseChange_apply,
-      LinearMap.liftBaseChange_tmul, one_smul, Function.comp_apply]
+  have hφ : Fintype.linearCombination A (ℓ ∘ b) ∘ₗ e.toLinearMap = ℓ.liftBaseChange A :=
+    (b.baseChange A).ext fun i ↦ by
+      simp [e, Fintype.linearCombination_apply, Finsupp.single_apply]
   rw [exact_baseChangeKoszulDifferential_iff]
   exact exact_koszulDifferential_of_retract e.toLinearMap e.symm.toLinearMap e.symm_comp
     (by rw [← hφ, LinearMap.comp_assoc, e.comp_symm, LinearMap.comp_id]) k
     ((koszulComplex.exactAt_succ_iff _ k).1 (koszulComplex.exactAt_of_isWeaklyRegular _ hb k))
 
 end Differential
-
-/-- The generators of the vectors of a basis of `V` form a weakly regular sequence of `Sym V`: the
-basis identifies `Sym V` with a polynomial ring in which they are the variables. -/
-private theorem isWeaklyRegular_ofFn_ι_basis {n : ℕ} (b : Module.Basis (Fin n) R V) :
-    RingTheory.Sequence.IsWeaklyRegular (SymmetricAlgebra R V)
-      (List.ofFn (SymmetricAlgebra.ι R V ∘ b)) := by
-  let e := (SymmetricAlgebra.equivMvPolynomial b).symm
-  have hcongr : RingTheory.Sequence.IsWeaklyRegular (MvPolynomial (Fin n) R)
-        ((List.finRange n).map MvPolynomial.X) ↔
-      RingTheory.Sequence.IsWeaklyRegular (SymmetricAlgebra R V)
-        (((List.finRange n).map MvPolynomial.X).map e) :=
-    e.toRingEquiv.toAddEquiv.isWeaklyRegular_congr <| List.forall₂_map_right_iff.mpr <|
-      List.forall₂_same.mpr fun _ _ _ ↦ map_mul e _ _
-  simpa [e, List.ofFn_eq_map, List.map_map, Function.comp_def] using
-    hcongr.mp (MvPolynomial.isWeaklyRegular_map_X _ (List.nodup_finRange n))
 
 /-- **The Koszul complex of a symmetric algebra is exact in positive degrees.** For a module `V`
 free of finite rank over `R`, the Koszul differentials
@@ -163,6 +143,7 @@ theorem exact_baseChangeKoszulDifferential_symmetricAlgebra [Module.Free R V] [M
     Function.Exact (baseChangeKoszulDifferential (SymmetricAlgebra.ι R V) (k + 1))
       (baseChangeKoszulDifferential (SymmetricAlgebra.ι R V) k) :=
   let b := (Module.Free.chooseBasis R V).reindex (Fintype.equivFin _)
-  exact_baseChangeKoszulDifferential_of_isWeaklyRegular _ b (isWeaklyRegular_ofFn_ι_basis b) k
+  exact_baseChangeKoszulDifferential_of_isWeaklyRegular _ b
+    (SymmetricAlgebra.isWeaklyRegular_ofFn_ι_basis b) k
 
 end TauCeti
