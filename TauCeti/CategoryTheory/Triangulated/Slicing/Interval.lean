@@ -16,8 +16,9 @@ phases lie in `I`. For an interval it suffices to test the two extreme phases of
 object. This gives extension closure, and for intervals of length at most one it also
 bounds the phases of the outer vertices of a distinguished triangle (Bridgeland's Lemma 3.4).
 
-Cutting the phases at `a` gives a distinguished triangle with terms of phases above `a`
-and at most `a`, respectively. This is the decomposition needed for the t-structure at `a`.
+Cutting the phases along an upper set gives a distinguished triangle whose first term has
+phases in the upper set and whose last term has phases outside it. Cutting at `a`, with
+phases above `a` and at most `a`, is the decomposition needed for the t-structure at `a`.
 Only this decomposition uses the octahedral axiom, through associativity of the extension
 product.
 
@@ -183,25 +184,49 @@ theorem interval_le_iff (hI : I.Nonempty) {Q : ObjectProperty C}
   obtain ⟨F, hF⟩ := s.interval_iff.mp hE
   exact F.prop_of_forall_factor Q fun i ↦ h _ (hF i) _ (F.mem_factor i)
 
-/-- Bridgeland, Lemma 3.4. In a phase range of length at most one, the first vertex
-has greatest phase at most that of the middle vertex, and the last vertex has least
-phase at least that of the middle vertex. -/
-theorem phiPlus_le_and_le_phiMinus (T : Triangle C) (hT : T ∈ distTriang C)
-    (hI : ∀ x ∈ I, ∀ y ∈ I, x ≤ y + 1)
-    (h₁ : s.interval I T.obj₁) (h₂ : s.interval I T.obj₂) (h₃ : s.interval I T.obj₃)
-    (hA : ¬ IsZero T.obj₁) (hE : ¬ IsZero T.obj₂) (hB : ¬ IsZero T.obj₃) :
-    s.phiPlus T.obj₁ ≤ s.phiPlus T.obj₂ ∧ s.phiMinus T.obj₂ ≤ s.phiMinus T.obj₃ := by
-  obtain ⟨hl, hu⟩ := s.phiMinus_mem_and_phiPlus_mem hE h₂
-  constructor
-  · have h := s.phiPlus_le_max _ (inv_rot_of_distTriang T hT) hA
-    simp only [Triangle.invRotate, Triangle.mk_obj₁, s.phiPlus_shift hB, Int.cast_neg,
-      Int.cast_one, le_max_iff, ← sub_eq_add_neg, le_sub_iff_add_le] at h
-    exact h.elim (fun h₁₃ ↦ le_of_add_le_add_right
-      (h₁₃.trans (hI _ (s.phiMinus_mem_and_phiPlus_mem hB h₃).2 _ hu))) id
-  · have h := s.min_le_phiMinus _ (rot_of_distTriang T hT) hB
-    simp only [Triangle.rotate, Triangle.mk_obj₃, s.phiMinus_shift hA, Int.cast_one,
-      min_le_iff] at h
-    exact h.elim id fun h₁₃ ↦ (hI _ hl _ (s.phiMinus_mem_and_phiPlus_mem hA h₁).1).trans h₁₃
+/-- Bridgeland, Lemma 3.4, for the greatest phase. In a phase range of length at most one,
+the first vertex of a distinguished triangle has greatest phase at most that of the middle vertex.
+Only the middle and last vertices need to lie in the range. -/
+theorem phiPlus_le_phiPlus_of_distTriang (T : Triangle C) (hT : T ∈ distTriang C)
+    (hI : ∀ x ∈ I, ∀ y ∈ I, x ≤ y + 1) (h₂ : s.interval I T.obj₂) (h₃ : s.interval I T.obj₃)
+    (hA : ¬ IsZero T.obj₁) (hE : ¬ IsZero T.obj₂) :
+    s.phiPlus T.obj₁ ≤ s.phiPlus T.obj₂ := by
+  by_contra! h
+  -- An object of `P(φ⁺(A))` maps nonzero to `A`, but maps to zero in `E` and in `B⟦-1⟧`.
+  obtain ⟨A', f, hA', hf⟩ := (s.isGreatest_phiPlus hA).1
+  refine hf ((s.P (s.phiPlus T.obj₁)).rightOrthogonal.ext_of_isTriangulatedClosed₂ _
+    (inv_rot_of_distTriang _ hT) (fun _ g hX ↦ ?_)
+    (fun _ g hX ↦ s.hom_eq_zero_of_phiPlus_lt hX h g) f hA')
+  by_cases hB : IsZero T.obj₃
+  · exact ((shiftFunctor C (-1 : ℤ)).map_isZero hB).eq_of_tgt _ _
+  refine s.hom_eq_zero_of_phiPlus_lt hX ?_ g
+  have := hI _ (s.phiMinus_mem_and_phiPlus_mem hB h₃).2 _ (s.phiMinus_mem_and_phiPlus_mem hE h₂).1
+  have := s.phiMinus_le_phiPlus T.obj₂
+  rw [Triangle.invRotate_obj₁, s.phiPlus_shift hB]
+  push_cast
+  linarith
+
+/-- Bridgeland, Lemma 3.4, for the least phase. In a phase range of length at most one, the
+last vertex of a distinguished triangle has least phase at least that of the middle vertex.
+Only the first and middle vertices need to lie in the range. -/
+theorem phiMinus_le_phiMinus_of_distTriang (T : Triangle C) (hT : T ∈ distTriang C)
+    (hI : ∀ x ∈ I, ∀ y ∈ I, x ≤ y + 1) (h₁ : s.interval I T.obj₁) (h₂ : s.interval I T.obj₂)
+    (hE : ¬ IsZero T.obj₂) (hB : ¬ IsZero T.obj₃) :
+    s.phiMinus T.obj₂ ≤ s.phiMinus T.obj₃ := by
+  by_contra! h
+  -- `B` maps nonzero to an object of `P(φ⁻(B))`, but `E` and `A⟦1⟧` map to zero there.
+  obtain ⟨B', f, hB', hf⟩ := (s.isLeast_phiMinus hB).1
+  refine hf ((s.P (s.phiMinus T.obj₃)).leftOrthogonal.ext_of_isTriangulatedClosed₂ _
+    (rot_of_distTriang _ hT) (fun _ g hY ↦ s.hom_eq_zero_of_lt_phiMinus hY h g)
+    (fun _ g hY ↦ ?_) f hB')
+  by_cases hA : IsZero T.obj₁
+  · exact ((shiftFunctor C (1 : ℤ)).map_isZero hA).eq_of_src _ _
+  refine s.hom_eq_zero_of_lt_phiMinus hY ?_ g
+  have := hI _ (s.phiMinus_mem_and_phiPlus_mem hE h₂).2 _ (s.phiMinus_mem_and_phiPlus_mem hA h₁).1
+  have := s.phiMinus_le_phiPlus T.obj₂
+  rw [Triangle.rotate_obj₃, s.phiMinus_shift hA]
+  push_cast
+  linarith
 
 /-- No nonzero morphism goes from a higher phase range to a strictly lower one. -/
 theorem hom_eq_zero_of_interval {A B : C} (h : ∀ x ∈ I, ∀ y ∈ J, y < x)
@@ -212,44 +237,53 @@ theorem hom_eq_zero_of_interval {A B : C} (h : ∀ x ∈ I, ∀ y ∈ J, y < x)
   obtain ⟨H, hH⟩ := s.interval_iff.mp hY
   exact s.rightOrthogonal_of_phase_lt H (fun j ↦ h _ (hF i) _ (hH j)) g (F.mem_factor i)
 
-/-- Cutting an interval at `a` gives the extension product of its upper and lower parts,
-in that order. In particular, taking the whole line gives a truncation triangle for
-every object. -/
-theorem interval_eq_extensionProduct [IsTriangulated C] (I : Set ℝ) [OrdConnected I] (a : ℝ) :
-    s.interval I = extensionProduct (s.interval (I ∩ Ioi a)) (s.interval (I ∩ Iic a)) := by
+/-- Cutting an interval along an upper set `U` of phases gives the extension product of its
+parts inside and outside `U`, in that order. In particular, taking the whole line gives a
+truncation triangle for every object. -/
+theorem interval_eq_extensionProduct [IsTriangulated C] (I : Set ℝ) [OrdConnected I]
+    {U : Set ℝ} (hU : IsUpperSet U) :
+    s.interval I = extensionProduct (s.interval (I ∩ U)) (s.interval (I ∩ Uᶜ)) := by
   refine le_antisymm ?_ (extensionProduct_le_of_isTriangulatedClosed₂
     (s.interval_mono inter_subset_left) (s.interval_mono inter_subset_left))
+  have := hU.ordConnected
+  have := hU.compl.ordConnected
   intro E hE
   obtain ⟨F, hF⟩ := s.interval_iff.mp hE
-  let U := s.interval (I ∩ Ioi a)
-  let L := s.interval (I ∩ Iic a)
-  have step (i : Fin (F.n + 1)) : extensionProduct U L (F.obj i) := by
+  let V := s.interval (I ∩ U)
+  let L := s.interval (I ∩ Uᶜ)
+  have step (i : Fin (F.n + 1)) : extensionProduct V L (F.obj i) := by
     induction i using Fin.induction with
-    | zero => exact le_extensionProduct_left L _ (U.prop_of_isZero F.isZero_obj_zero)
+    | zero => exact le_extensionProduct_left L _ (V.prop_of_isZero F.isZero_obj_zero)
     | succ i ih =>
-      rcases lt_or_ge a (F.phase i) with hi | hi
-      · -- All factors so far have phase above the cut.
+      by_cases hi : F.phase i ∈ U
+      · -- All factors so far have phase in `U`, since the phases decrease.
         apply le_extensionProduct_left L
         apply F.prop_obj_of_forall_factor
         intro j hj
         have hji : j ≤ i := Fin.castSucc_lt_succ_iff.mp hj
-        exact s.P_le_interval (I := I ∩ Ioi a)
-          ⟨hF j, hi.trans_le (F.phase_strictAnti.antitone hji)⟩ _ (F.mem_factor j)
-      · -- Append the new low factor to the lower part by the octahedral axiom.
+        exact s.P_le_interval (I := I ∩ U)
+          ⟨hF j, hU (F.phase_strictAnti.antitone hji) hi⟩ _ (F.mem_factor j)
+      · -- Append the new factor outside `U` to the lower part by the octahedral axiom.
         obtain ⟨g, k, hT⟩ := F.exists_distTriang i
-        have hL : L (F.factor i) :=
-          s.P_le_interval (I := I ∩ Iic a) ⟨hF i, hi⟩ _ (F.mem_factor i)
-        have h : extensionProduct (extensionProduct U L) L (F.obj i.succ) :=
+        have hL : L (F.factor i) := s.P_le_interval (I := I ∩ Uᶜ) ⟨hF i, hi⟩ _ (F.mem_factor i)
+        have h : extensionProduct (extensionProduct V L) L (F.obj i.succ) :=
           ⟨_, _, _, _, _, hT, ih, hL⟩
         rw [extensionProduct_assoc] at h
-        exact monotone_extensionProduct_right U
+        exact monotone_extensionProduct_right V
           (extensionProduct_le_of_isTriangulatedClosed₂ le_rfl le_rfl) _ h
-  exact (extensionProduct U L).prop_of_iso F.isoTop (step _)
+  exact (extensionProduct V L).prop_of_iso F.isoTop (step _)
+
+/-- For an upper set `U` of phases, every object admits a truncation triangle with phases in
+`U` on the left and in its complement on the right. -/
+theorem extensionProduct_interval_compl [IsTriangulated C] {U : Set ℝ} (hU : IsUpperSet U) :
+    extensionProduct (s.interval U) (s.interval Uᶜ) = ⊤ := by
+  simpa only [s.interval_univ, univ_inter] using
+    (s.interval_eq_extensionProduct univ hU).symm
 
 /-- Every object admits a truncation triangle with phases above `a` on the left
 and at most `a` on the right. -/
 theorem extensionProduct_interval_Ioi_Iic [IsTriangulated C] (a : ℝ) :
     extensionProduct (s.interval (Ioi a)) (s.interval (Iic a)) = ⊤ := by
-  simpa only [s.interval_univ, univ_inter] using (s.interval_eq_extensionProduct univ a).symm
+  simpa only [compl_Ioi] using s.extensionProduct_interval_compl (IsUpperSet.Ioi a)
 
 end TauCeti.Slicing
