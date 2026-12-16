@@ -15,7 +15,6 @@ import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Ring
 import TauCeti.Algebra.QuadraticDiscriminant
 import TauCeti.Analysis.Matrix.EuclideanLin.QuadraticForm
-import TauCeti.Analysis.Matrix.PosSemidef.Basic
 
 /-!
 # The shape of Fieller's confidence set for a ratio
@@ -98,8 +97,7 @@ theorem discrim_fiellerSet_quadratic {V : Matrix (Fin 2) (Fin 2) ℝ} (hV : V.Is
     (hd : V.det ≠ 0) (y : EuclideanSpace ℝ (Fin 2)) (c : ℝ) :
     discrim (y 1 ^ 2 - c * V 1 1) (-2 * (y 0 * y 1 - c * V 0 1)) (y 0 ^ 2 - c * V 0 0) =
       4 * c * ((⟪y, (V⁻¹).toEuclideanLin y⟫ - c) * V.det) := by
-  have hdet : V.det = V 0 0 * V 1 1 - V 0 1 ^ 2 := by simpa using hV.det_fin_two
-  rw [discrim, sub_mul, hV.inner_inv_toEuclideanLin_mul_det_fin_two hd, hdet]
+  rw [discrim, sub_mul, hV.inner_inv_toEuclideanLin_mul_det_fin_two hd, hV.det_fin_two_of_real]
   ring
 
 /-- For `V` positive definite, `0 < c` and `0 < y₁² - c V₁₁`, Fieller's set is a closed bounded
@@ -114,9 +112,7 @@ theorem exists_lt_and_fiellerSet_eq_Icc {V : Matrix (Fin 2) (Fin 2) ℝ} (hV : V
     have hid : V 1 1 * discrim (y 1 ^ 2 - c * V 1 1) (-2 * (y 0 * y 1 - c * V 0 1))
         (y 0 ^ 2 - c * V 0 0) = 4 * c * ((y 0 * V 1 1 - y 1 * V 0 1) ^ 2 +
           V.det * (y 1 ^ 2 - c * V 1 1)) := by
-      have hdet : V.det = V 0 0 * V 1 1 - V 0 1 ^ 2 := by
-        simpa using hV.isHermitian.det_fin_two
-      rw [discrim, hdet]
+      rw [discrim, hV.isHermitian.det_fin_two_of_real]
       ring
     rw [hid]
     exact mul_pos (mul_pos four_pos hc)
@@ -178,7 +174,7 @@ theorem fiellerSet_eq_univ {V : Matrix (Fin 2) (Fin 2) ℝ} (hV : V.PosDef)
     (y : EuclideanSpace ℝ (Fin 2)) {c : ℝ} (hQ : ⟪y, (V⁻¹).toEuclideanLin y⟫ ≤ c) :
     fiellerSet y V c = Set.univ := by
   have h11 : 0 < V 1 1 := hV.diag_pos
-  have hdet : V.det = V 0 0 * V 1 1 - V 0 1 ^ 2 := by simpa using hV.isHermitian.det_fin_two
+  have hdet : V.det = V 0 0 * V 1 1 - V 0 1 ^ 2 := hV.isHermitian.det_fin_two_of_real
   have hd : 0 < V 0 0 * V 1 1 - V 0 1 ^ 2 := hdet ▸ hV.det_pos
   have hN := hV.isHermitian.inner_inv_toEuclideanLin_mul_det_fin_two hV.det_pos.ne' y
   rw [hdet] at hN
