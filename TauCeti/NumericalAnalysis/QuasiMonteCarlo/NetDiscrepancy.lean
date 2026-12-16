@@ -166,7 +166,7 @@ private theorem innerBox_subset_lowerBox (hb : 0 < b) {k : ℕ} {x : Fin s → _
   intro y hy
   refine Set.mem_univ_pi.2 fun j ↦ ?_
   have hd := digits_of_mem_innerBox hb hp hy j
-  have hyx := unitInterval.lt_of_floor_pow_mul_lt_cellIdx hb hd.2.2
+  have hyx := unitInterval.lt_of_floor_mul_lt_cellIdx (n := b ^ _) (by exact_mod_cast hd.2.2)
   exact ⟨⟨hd.1, hyx.le⟩, hyx.trans_le (x j).property.2⟩
 
 /-- The corner box with depths `e`: the elementary box of volume `b^{-∑ⱼ eⱼ}` containing the
@@ -201,7 +201,7 @@ private theorem mem_inner_or_mem_cornerBox (hb : 0 < b) (k : ℕ) (x : Fin s →
         (Finset.mem_univ j)) hs
     have hlt (j : Fin s) :
         ⌊(b : ℝ) ^ (h j + 1) * y j⌋₊ < unitInterval.cellIdx (b ^ (h j + 1)) (x j) :=
-      lt_of_le_of_ne (unitInterval.floor_pow_mul_le_cellIdx hb (hy' j).1.1 (hy' j).1.2 (hy' j).2 _)
+      lt_of_le_of_ne (by exact_mod_cast unitInterval.floor_mul_le_cellIdx (hy' j).1.2 (hy' j).2)
         (Nat.findGreatest_is_greatest (P := fun l ↦ ⌊(b : ℝ) ^ l * y j⌋₊ =
           unitInterval.cellIdx (b ^ l) (x j)) (Nat.lt_succ_self _) (hhk j))
     refine mem_iUnion₂.2 ⟨(h, fun j ↦ ⌊(b : ℝ) ^ (h j + 1) * y j⌋₊), mem_innerIdx.2
