@@ -29,8 +29,8 @@ open VertexOperator
 
 variable {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V]
 
-/-- With injective positive-integer actions, a zero-mode state supplies commutator covariance from VOA3, creation
-and all-state locality. The zero-mode witness is the actual L(−1) operator. -/
+/-- With injective positive-integer actions, a zero-mode state supplies commutator covariance
+from VOA3, creation and all-state locality. The zero-mode witness is the actual L(−1) operator. -/
 theorem lie_ncoeff_of_state_derivative [HasUniqueDiv V]
     (F : V → VertexOperator R V) (vac w : V) (T : Module.End R V)
     (hc : ∀ a : V, ((F a)[[-1]]) vac = a)
