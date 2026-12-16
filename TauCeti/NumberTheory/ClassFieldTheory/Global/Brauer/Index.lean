@@ -8,8 +8,6 @@ module
 public import TauCeti.Algebra.BrauerGroup.Index
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.Brauer.Period
 import Mathlib.Algebra.Field.Shrink
-import Mathlib.RingTheory.Finiteness.Small
-import TauCeti.Algebra.BrauerGroup.ULift
 import TauCeti.NumberTheory.ClassFieldTheory.Brauer.CentralSimple.Period
 import TauCeti.NumberTheory.NumberField.LocalGlobal.FullLocalDegree
 
@@ -36,7 +34,7 @@ follows that a class killed by `a ≥ 1` is the class of a central simple algebr
 
 * `TauCeti.ClassFieldTheory.exists_finrank_eq_and_brBaseChange_eq_zero`: a Brauer class of a number
   field killed by `n ≥ 1` is split by an extension of degree `n`.
-* `BrauerGroup.orderOf_eq_index` and `BrauerGroup.orderOf_mk_eq_index`: the period
+* `BrauerGroup.orderOf_eq_index` and `CSA.orderOf_mk_eq_index`: the period
   of a Brauer class of a number field, or of a central simple algebra, is its index.
 * `BrauerGroup.index_eq_lcm_finiteInvAt_infiniteInvAt`: the index is the least common
   multiple of the orders of the local invariants.
@@ -86,9 +84,7 @@ theorem exists_finrank_eq_and_brBaseChange_eq_zero (K : Type) [Field K] [NumberF
         (infiniteInvAt_mem_torsionBy_two L w (brBaseChange K L x))
       have hn' : n • infiniteInvAt L w (brBaseChange K L x) = 0 := by
         rw [← map_nsmul, hxL, map_zero]
-      rw [← AddMonoid.addOrderOf_eq_one_iff]
-      exact Nat.eq_one_of_dvd_coprimes hodd.coprime_two_right
-        (addOrderOf_dvd_of_nsmul_eq_zero hn') (addOrderOf_dvd_of_nsmul_eq_zero h2)
+      exact (nsmul_eq_zero_iff_of_coprime hodd.coprime_two_right).mp ⟨hn', h2⟩
 
 end TauCeti.ClassFieldTheory
 
@@ -96,7 +92,8 @@ namespace TauCeti.BrauerGroup
 
 open ClassFieldTheory
 
-/-- Period equals index for number fields in `Type`, where the local invariants are defined. -/
+/-- The index divides the period for number fields in `Type`, where the local invariants are
+defined. -/
 private theorem index_dvd_orderOf_of_type {K : Type} [Field K] [NumberField K]
     (x : BrauerGroup.{0, 0} K) : x.index ∣ orderOf x := by
   induction x using BrauerGroup.inductionOn with
@@ -157,11 +154,6 @@ theorem orderOf_eq_index (x : BrauerGroup.{u, u} K) : orderOf x = x.index := by
     have : NumberField (Shrink.{0} K) := .of_ringEquiv K _ (Shrink.ringEquiv K).symm
     exact index_dvd_orderOf_of_ringEquiv (Shrink.ringEquiv K) x
 
-/-- **Period equals index over a number field**: the order of the Brauer class of a
-finite-dimensional central simple algebra over a number field is its index. -/
-theorem orderOf_mk_eq_index (A : CSA.{u, u} K) : orderOf (mk A) = TauCeti.Algebra.index K A :=
-  (orderOf_eq_index _).trans (index_mk A)
-
 /-- **Representatives of prescribed degree.** A Brauer class of a number field killed by `a ≥ 1` is
 the class of a central simple algebra of degree `a`. -/
 theorem exists_mk_eq_and_deg_eq_of_pow_eq_one {x : BrauerGroup.{u, u} K} {a : ℕ} (ha : a ≠ 0)
@@ -182,3 +174,15 @@ theorem index_eq_lcm_finiteInvAt_infiniteInvAt {K : Type} [Field K] [NumberField
   rw [← orderOf_eq_index, TauCeti.BrauerGroup.orderOf_eq_lcm_finiteInvAt_infiniteInvAt]
 
 end BrauerGroup
+
+namespace CSA
+
+variable {K : Type u} [Field K] [NumberField K]
+
+/-- **Period equals index over a number field**: the order of the Brauer class of a
+finite-dimensional central simple algebra over a number field is its index. -/
+theorem orderOf_mk_eq_index (A : CSA.{u, u} K) :
+    orderOf (TauCeti.BrauerGroup.mk A) = TauCeti.Algebra.index K A :=
+  (BrauerGroup.orderOf_eq_index _).trans (BrauerGroup.index_mk A)
+
+end CSA

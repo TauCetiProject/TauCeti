@@ -7,6 +7,9 @@ module
 
 public import Mathlib.NumberTheory.NumberField.InfinitePlace.TotallyRealComplex
 public import TauCeti.RingTheory.DedekindDomain.AdicCompletionExtension
+import TauCeti.FieldTheory.IntermediateField.Adjoin.Defs
+import TauCeti.FieldTheory.Kummer.Extension
+import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
 import TauCeti.NumberTheory.NumberField.Global.Approximation.Weak
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Radical
@@ -43,7 +46,7 @@ public section
 
 universe u
 
-open IsDedekindDomain NumberField Polynomial
+open IsDedekindDomain NumberField
 open scoped AdicCompletionExtension IntermediateField
 
 namespace TauCeti.NumberField
@@ -60,10 +63,8 @@ theorem exists_forall_finrank_adicCompletion_eq (K : Type u) [Field K] [NumberFi
         Module.finrank (v.adicCompletion K) (w.adicCompletion L) = n) ∧
       (Even n → IsTotallyComplex L) := by
   classical
-  -- Enlarging `S` strengthens the conclusion, so `S` may be assumed to contain a place `v₀`.
-  obtain ⟨M, hM⟩ := Ideal.exists_maximal (𝓞 K)
-  let v₀ : HeightOneSpectrum (𝓞 K) :=
-    ⟨M, hM.isPrime, Ring.ne_bot_of_isMaximal_of_not_isField hM (RingOfIntegers.not_isField K)⟩
+  -- A place `v₀`, added to `S`, at which `b` has order `1` fixes the degree of `L/K`.
+  let v₀ := Classical.arbitrary (HeightOneSpectrum (𝓞 K))
   -- `b` is a uniformizer at the places of `S ∪ {v₀}` and negative at the real places.
   obtain ⟨b, hbS, hbsign⟩ := GlobalNumberFields.exists_fieldUnit_valuation_eq_and_signHom_eq
     (insert v₀ S) (fun _ ↦ -1) (fun _ ↦ -1)
@@ -75,21 +76,15 @@ theorem exists_forall_finrank_adicCompletion_eq (K : Type u) [Field K] [NumberFi
   have : NumberField L := NumberField.of_module_finite K L
   have hyL : IntermediateField.AdjoinSimple.gen K y ^ n = algebraMap K L (b : K) :=
     Subtype.ext (by simpa using hy)
-  have hle : Module.finrank K L ≤ n := by
-    rw [IntermediateField.adjoin.finrank hyint, ← natDegree_X_pow_sub_C (n := n) (a := (b : K))]
-    exact natDegree_le_of_dvd (minpoly.dvd K y (by simp [hy])) (X_pow_sub_C_ne_zero
-      (Nat.pos_of_ne_zero hn) _)
-  have hloc (v : HeightOneSpectrum (𝓞 K)) (hv : v ∈ insert v₀ S) (w : HeightOneSpectrum (𝓞 L))
-      [w.asIdeal.LiesOver v.asIdeal] :
-      Module.finrank (v.adicCompletion K) (w.adicCompletion L) = n :=
-    v.finrank_adicCompletion_eq_of_pow_eq w (hbS v hv) (isCoprime_one_right.neg_right) hyL hle
-  refine ⟨L, inferInstance, inferInstance, inferInstance, hle.antisymm ?_, fun v hv w _ ↦
-    hloc v (Finset.mem_insert_of_mem hv) w, fun hn ↦ isTotallyComplex_of_pow_eq_of_neg hn
+  -- `L/K` has degree `n`, as `b` has order `1` at `v₀`.
+  have hL : Module.finrank K L = n :=
+    (v₀.valuation K).finrank_eq_of_pow_eq_of_gcd_ord_eq_one
+      (IntermediateField.adjoin_adjoinSimple_gen_eq_top y) hyL
+      (by simp [Valuation.ord_def, hbS v₀ (Finset.mem_insert_self _ _)])
+  refine ⟨L, inferInstance, inferInstance, inferInstance, hL, fun v hv w _ ↦
+    v.finrank_adicCompletion_eq_of_pow_eq w (hbS v (Finset.mem_insert_of_mem hv))
+      (isCoprime_one_right.neg_right) hyL hL.le, fun hn ↦ isTotallyComplex_of_pow_eq_of_neg hn
       (fun w hw ↦ ?_) hyL⟩
-  · obtain ⟨w₀, hw₀⟩ := HeightOneSpectrum.under_surjective (𝓞 K) (𝓞 L) v₀
-    have : w₀.asIdeal.LiesOver v₀.asIdeal := HeightOneSpectrum.under_eq_iff_liesOver.1 hw₀
-    exact (hloc v₀ (Finset.mem_insert_self _ _) w₀).ge.trans
-      (v₀.finrank_adicCompletion_le_finrank w₀)
-  · exact (GlobalNumberFields.signHom_apply_eq_neg_one_iff b ⟨w, hw⟩).1 (congrFun hbsign _)
+  exact (GlobalNumberFields.signHom_apply_eq_neg_one_iff b ⟨w, hw⟩).1 (congrFun hbsign _)
 
 end TauCeti.NumberField
