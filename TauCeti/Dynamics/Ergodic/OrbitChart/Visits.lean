@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Dynamics.Ergodic.OrbitChart.Volume
+public import TauCeti.MeasureTheory.Measure.Hausdorff
+import TauCeti.MeasureTheory.Group.Action.Fiber
 
 /-!
 # Simultaneous visits with an inverse Lipschitz bound
@@ -40,14 +41,14 @@ variable {G X : Type*} [SMul G X] [MeasurableSpace X]
   (hμ : ∀ z, MeasurePreserving (f z • ·) μ μ)
 
 include hg hμ in
-/-- For each sufficiently large measurable target, there is a set of positive
+/-- For each sufficiently large measurable target, there is a measurable set of positive
 measure whose points admit simultaneous visits in pairs. The change of
 parameters must map the radius-`r` ball into the ball of radius `R` and satisfy the
 inverse Lipschitz bound. The parameter can avoid any prescribed null set. -/
 theorem exists_pos_measure_set_simultaneous_visits
     (L : ℝ≥0) {r R : ℝ} (hr : 0 < r) :
     ∃ ε : ℝ≥0∞, 0 < ε ∧ ∀ Q : Set X, MeasurableSet Q → μ Qᶜ < ε →
-      ∃ A : Set X, μ A ≠ 0 ∧ ∀ x ∈ A, ∀ y ∈ A,
+      ∃ A : Set X, MeasurableSet A ∧ μ A ≠ 0 ∧ ∀ x ∈ A, ∀ y ∈ A,
         ∀ θ : (Fin k → ℝ) → Fin k → ℝ,
         MapsTo θ (closedBall 0 r) (closedBall 0 R) →
         (∀ u ∈ closedBall (0 : Fin k → ℝ) r, ∀ w ∈ closedBall (0 : Fin k → ℝ) r,
@@ -66,6 +67,9 @@ theorem exists_pos_measure_set_simultaneous_visits
   refine ⟨ε, hε, fun Q hq hq' ↦ ?_⟩
   let E (x : X) := {z ∈ K | f z • x ∉ Q}
   let A := {x | volume (E x) < δ}
+  have hm : Measurable fun x ↦ volume (E x) :=
+    measurable_measure_prodMk_right
+      ((hK.measurableSet.preimage measurable_fst).inter (hq.compl.preimage hg))
   have hA : μ A ≠ 0 := by
     intro hz
     have he : ∀ᵐ x ∂μ, δ ≤ volume (E x) :=
@@ -75,7 +79,7 @@ theorem exists_pos_measure_set_simultaneous_visits
     have he' : (∫⁻ x, volume (E x) ∂μ) = μ Qᶜ * volume K :=
       lintegral_measure_smul_mem volume hg hμ hq.compl hK.measurableSet
     exact hscale.not_ge (h.trans (he'.le.trans (mul_le_mul_left hq'.le _)))
-  refine ⟨A, hA, ?_⟩
+  refine ⟨A, measurableSet_lt hm measurable_const, hA, ?_⟩
   intro x hx y hy θ ht hb p hp
   by_contra! hh
   have hs : D ≤ᵐ[volume] E x ∪ (D ∩ θ ⁻¹' E y) := by

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Measure.Hausdorff
 import Mathlib.MeasureTheory.Constructions.Polish.Basic
+import TauCeti.MeasureTheory.Group.Action.Fiber
 
 /-!
 # Comparison of orbit chart volume and Euclidean volume
@@ -17,7 +18,6 @@ The upper bound uses the mass of the enlarged chart.
 
 ## Main declarations
 
-* `lintegral_measure_smul_mem` integrates the mass of points whose translates lie in a set.
 * `HasChartBounds` records continuity, product and inverse laws, a norm bound and a Lipschitz
   bound in the first variable on the closed ball of radius `K * r`.
 * `HasChartBounds.volume_mul_measure_image_closedBall_le` gives the lower estimate.
@@ -39,59 +39,6 @@ namespace MeasureTheory
 variable {k : ℕ} {G X : Type*} [Group G] [TopologicalSpace G]
   [TopologicalSpace X] [MeasurableSpace X] [BorelSpace X]
   [MulAction G X] [ContinuousSMul G X] {μ : Measure X}
-
-/-- The integral over `μ` of the `ν`-measure of parameters in `D` that send `x` into `S`
-equals `μ S * ν D` if each parameter preserves `μ`. -/
-theorem lintegral_measure_smul_mem {Z G X : Type*} [MeasurableSpace Z] [MeasurableSpace X]
-    [SMul G X] (ν : Measure Z) [SFinite ν] {μ : Measure X} [SFinite μ] {f : Z → G}
-    (hg : Measurable (Function.uncurry fun z (x : X) ↦ f z • x))
-    (hμ : ∀ z, MeasurePreserving (f z • ·) μ μ)
-    {S : Set X} (hs : MeasurableSet S) {D : Set Z} (hd : MeasurableSet D) :
-    (∫⁻ x, ν {z ∈ D | f z • x ∈ S} ∂μ) = μ S * ν D := by
-  have h := (MeasurePreserving.id ν).skew_product (μc := μ) (μd := μ) hg
-    (Filter.Eventually.of_forall fun z ↦ (hμ z).map_eq)
-  have hp := h.measure_preimage (hd.prod hs).nullMeasurableSet
-  rw [Measure.prod_apply_symm (h.measurable (hd.prod hs)), Measure.prod_prod, mul_comm] at hp
-  exact hp
-
-private theorem measure_mul_le_of_fiber_bound {Z G X : Type*} [MeasurableSpace Z]
-    [MeasurableSpace X] [SMul G X] (ν : Measure Z) [SFinite ν] {μ : Measure X} [SFinite μ]
-    {f : Z → G} (hg : Measurable (Function.uncurry fun z (x : X) ↦ f z • x))
-    (hμ : ∀ z, MeasurePreserving (f z • ·) μ μ)
-    {S B : Set X} (hs : MeasurableSet S) {D : Set Z} (hd : MeasurableSet D)
-    (hb : MeasurableSet B) {c : ℝ≥0∞}
-    (hbound : ∀ x ∈ B, ν {z ∈ D | f z • x ∈ S} ≤ c)
-    (hsupp : ∀ x, ∀ z ∈ D, f z • x ∈ S → x ∈ B) :
-    μ S * ν D ≤ c * μ B := by
-  rw [← lintegral_measure_smul_mem ν hg hμ hs hd, ← setLIntegral_const, ← lintegral_indicator hb]
-  apply lintegral_mono
-  intro x
-  by_cases hx : x ∈ B
-  · rw [indicator_of_mem hx]
-    exact hbound x hx
-  have he : {z ∈ D | f z • x ∈ S} = ∅ :=
-    eq_empty_of_forall_notMem fun z hz ↦ hx (hsupp x z hz.1 hz.2)
-  dsimp only
-  rw [he, measure_empty]
-  exact zero_le
-
-private theorem measure_mul_le_of_fiber_lower_bound {Z G X : Type*} [MeasurableSpace Z]
-    [MeasurableSpace X] [SMul G X] (ν : Measure Z) [SFinite ν] {μ : Measure X} [SFinite μ]
-    {f : Z → G} (hg : Measurable (Function.uncurry fun z (x : X) ↦ f z • x))
-    (hμ : ∀ z, MeasurePreserving (f z • ·) μ μ)
-    {S B : Set X} (hs : MeasurableSet S) {D : Set Z} (hd : MeasurableSet D)
-    (hb : MeasurableSet B) {a c : ℝ≥0∞} (hc : c ≠ ∞)
-    (hbound : ∀ x ∈ B, a ≤ c * ν {z ∈ D | f z • x ∈ S}) :
-    a * μ B ≤ c * (μ S * ν D) := by
-  rw [← lintegral_measure_smul_mem ν hg hμ hs hd, ← lintegral_const_mul' _ _ hc,
-    ← setLIntegral_const, ← lintegral_indicator hb]
-  apply lintegral_mono
-  intro x
-  by_cases hx : x ∈ B
-  · rw [indicator_of_mem hx]
-    exact hbound x hx
-  rw [indicator_of_notMem hx]
-  exact zero_le
 
 variable [SFinite μ] {f : (Fin k → ℝ) → G}
   (hμ : ∀ z, MeasurePreserving (f z • ·) μ μ)
