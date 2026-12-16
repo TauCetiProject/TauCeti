@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Category.FGModuleCat.Basic
 public import Mathlib.Algebra.Exact.Basic
 public import Mathlib.CategoryTheory.Abelian.ShortExact
+public import TauCeti.Algebra.Module.Trace.Basic
 import TauCeti.Algebra.Category.FGModuleCat.Basic
 import TauCeti.Algebra.Category.ModuleCat.Quotient
 import TauCeti.CategoryTheory.Exact.KernelCokernelPair
@@ -17,7 +18,8 @@ import TauCeti.CategoryTheory.Exact.KernelCokernelPair
 
 The inclusion and projection for a finitely generated submodule give a short exact
 sequence in `FGModuleCat` over any ring. The fully faithful inclusion into all modules
-reflects kernel-cokernel pairs.
+reflects kernel-cokernel pairs. For the quotient by a trace, every map from the trace
+source vanishes after composition with the projection.
 -/
 
 public section
@@ -45,5 +47,13 @@ theorem shortExact_quotientShortComplex (N : Submodule A M) [Module.Finite A N] 
       (.of_shortExact N.shortExact_quotientShortComplex)
   have := h.hasHomology
   exact h.shortExact
+
+variable {M} {T : FGModuleCat.{v} A}
+
+/-- Every map from the trace source is killed by the projection modulo its trace. -/
+@[reassoc (attr := simp)]
+theorem comp_mkQ_trace (f : T ⟶ M) :
+    f ≫ ofHom (TauCeti.Module.trace A T M).mkQ = 0 :=
+  hom_ext ((TauCeti.Module.trace_le_ker_iff _).1 (Submodule.ker_mkQ _).ge f.hom.hom)
 
 end FGModuleCat

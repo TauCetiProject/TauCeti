@@ -7,15 +7,13 @@ module
 
 public import Mathlib.RingTheory.Finiteness.Defs
 public import TauCeti.Algebra.Module.Trace.Basic
-import Mathlib.LinearAlgebra.Pi
 import Mathlib.RingTheory.Finiteness.Basic
 
 /-!
 # Generation by a module and its trace
 
 A finitely generated module is a quotient of a finite power of a source module if and only if
-the source has full trace in it. Every map from the source into the ambient module factors
-through the trace, so the source has full trace in its own trace.
+the source has full trace in it.
 
 ## References
 
@@ -39,11 +37,10 @@ theorem trace_eq_top_of_surjective_pi {ι : Type*} [Finite ι]
     (f : (ι → U) →ₗ[R] M) (hf : Function.Surjective f) : trace R U M = ⊤ := by
   classical
   let := Fintype.ofFinite ι
-  rw [← top_le_iff, ← LinearMap.range_eq_top.mpr hf]
-  rintro _ ⟨x, rfl⟩
-  rw [← Finset.univ_sum_single x, map_sum]
-  exact Submodule.sum_mem _ fun i _ ↦
-    range_le_trace (f.comp (LinearMap.single R (fun _ : ι ↦ U) i)) ⟨x i, rfl⟩
+  let e := DirectSum.linearEquivFunOnFintype R ι (fun _ ↦ U)
+  have h := trace_le_of_surjective (M := M) (f.comp e.toLinearMap) (hf.comp e.surjective)
+  rw [trace_self, trace_directSum_left] at h
+  exact top_le_iff.mp (h.trans (iSup_le fun _ ↦ le_rfl))
 
 end
 
@@ -65,17 +62,5 @@ theorem trace_eq_top_iff_exists_surjective [_root_.Module.Finite R M] :
   refine top_le_iff.mp (hs.trans (iSup₂_le fun f hf ↦ ?_))
   rintro _ ⟨u, rfl⟩
   exact ⟨Pi.single (e ⟨f, hf⟩) u, by rw [LinearMap.lsum_piSingle, e.symm_apply_apply]⟩
-
-/-- The trace of a source in its own trace is the whole trace submodule. -/
-@[simp]
-theorem trace_trace : trace R U (trace R U M) = ⊤ := by
-  let p := trace R U M
-  apply Submodule.map_injective_of_injective p.subtype_injective
-  rw [Submodule.map_subtype_top]
-  refine le_antisymm (map_trace_le p.subtype) ((trace_le_iff _).2 fun f ↦ ?_)
-  let g := f.codRestrict p fun u ↦ range_le_trace f ⟨u, rfl⟩
-  have hg : p.subtype.comp g = f := f.subtype_comp_codRestrict _ _
-  rw [← hg, LinearMap.range_comp]
-  exact Submodule.map_mono (range_le_trace g)
 
 end TauCeti.Module
