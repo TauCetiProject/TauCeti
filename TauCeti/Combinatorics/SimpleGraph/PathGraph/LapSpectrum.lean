@@ -162,10 +162,10 @@ private lemma strictMonoOn_lapPathValue {n : ℕ} :
     intro k hk
     refine ⟨by positivity, ?_⟩
     rw [div_le_iff₀ hn0]
-    exact (mul_le_mul_iff_left₀ pi_pos).2 (by exact_mod_cast hk.le)
+    exact (mul_le_mul_left pi_pos).2 (by exact_mod_cast hk.le)
   have hangle : π * a / n < π * b / n := by
     rw [div_lt_div_iff_of_pos_right hn0]
-    exact (mul_lt_mul_iff_left₀ pi_pos).2 (by exact_mod_cast hab)
+    exact (mul_lt_mul_left pi_pos).2 (by exact_mod_cast hab)
   have hcos := Real.strictAntiOn_cos (hI a ha) (hI b hb) hangle
   linarith
 
@@ -210,7 +210,7 @@ private lemma pathCosVec_one_angle_lt_pi {n : ℕ} (x : Fin n) :
   have hlt : ((2 * (x : ℕ) + 1 : ℕ) : ℝ) < 2 * n := by
     have := x.isLt
     exact_mod_cast (by omega)
-  have h := (mul_lt_mul_iff_left₀ pi_pos).2 hlt
+  have h := (mul_lt_mul_left pi_pos).2 hlt
   push_cast at h
   linarith [h]
 
@@ -222,7 +222,7 @@ private lemma pathCosVec_one_angle_le_pi_div_two_iff {n : ℕ} (x : Fin n) :
   rw [div_le_iff₀ (by linarith [hn] : (0 : ℝ) < 2 * n)]
   have h2 : π / 2 * (2 * (n : ℝ)) = π * n := by ring
   rw [h2]
-  exact (mul_le_mul_iff_left₀ pi_pos).trans (by exact_mod_cast Iff.rfl)
+  exact (mul_le_mul_left pi_pos).trans (by exact_mod_cast Iff.rfl)
   
 private lemma pathCosVec_one_angle_lt_pi_div_two_iff {n : ℕ} (x : Fin n) :
     π * (2 * (x : ℕ) + 1) / (2 * n) < π / 2 ↔ 2 * (x : ℕ) + 1 < n := by
@@ -230,7 +230,7 @@ private lemma pathCosVec_one_angle_lt_pi_div_two_iff {n : ℕ} (x : Fin n) :
   rw [div_lt_iff₀ (by linarith [hn] : (0 : ℝ) < 2 * n)]
   have h2 : π / 2 * (2 * (n : ℝ)) = π * n := by ring
   rw [h2]
-  exact (mul_lt_mul_iff_left₀ pi_pos).trans (by exact_mod_cast Iff.rfl)
+  exact (mul_lt_mul_left pi_pos).trans (by exact_mod_cast Iff.rfl)
   
 private lemma pathCosVec_one_pos {n : ℕ} {x : Fin n} (hx : 2 * (x : ℕ) + 1 < n) :
     0 < pathCosVec n 1 x := by
