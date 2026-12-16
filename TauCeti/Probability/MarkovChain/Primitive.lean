@@ -56,13 +56,19 @@ namespace ProbabilityTheory.Kernel
 variable {S : Type*} [Fintype S] [DecidableEq S] [MeasurableSpace S]
   [MeasurableSingletonClass S] {κ : Kernel S S} [IsFiniteKernel κ]
 
+/-- An entry of a power of the transition matrix of a finite kernel is positive exactly when the
+corresponding power of the kernel charges the target state. -/
+theorem transitionMatrix_pow_apply_pos_iff (k : ℕ) (x y : S) :
+    0 < (κ.transitionMatrix ^ k) x y ↔ 0 < (κ ^ k) x {y} := by
+  simp only [← transitionMatrix_pow, transitionMatrix_apply, measureReal_def,
+    ENNReal.toReal_pos_iff, measure_lt_top, and_true]
+
 /-- The transition matrix of a finite kernel is primitive exactly when, for some `k > 0`, the
 `k`-step kernel charges every state from every state: `0 < (κ ^ k) x {y}` for all `x` and `y`. -/
 theorem isPrimitive_transitionMatrix_iff_exists_pos_pow :
     κ.transitionMatrix.IsPrimitive ↔ ∃ k > 0, ∀ x y, 0 < (κ ^ k) x {y} := by
   rw [Matrix.isPrimitive_iff, and_iff_right (transitionMatrix_nonneg κ)]
-  simp only [← transitionMatrix_pow, transitionMatrix_apply, measureReal_def,
-    ENNReal.toReal_pos_iff, measure_lt_top, and_true]
+  simp only [transitionMatrix_pow_apply_pos_iff]
 
 omit [Fintype S] [DecidableEq S] in
 /-- The transition matrix of a finite kernel is irreducible exactly when, for all `x` and `y`,
@@ -72,8 +78,7 @@ theorem isIrreducible_transitionMatrix_iff [Finite S] :
   cases nonempty_fintype S
   classical
   rw [Matrix.isIrreducible_iff_exists_pow_pos (transitionMatrix_nonneg κ)]
-  simp only [← transitionMatrix_pow, transitionMatrix_apply, measureReal_def,
-    ENNReal.toReal_pos_iff, measure_lt_top, and_true]
+  simp only [transitionMatrix_pow_apply_pos_iff]
 
 /-- The period of a state for the transition matrix of a finite kernel is its period for the
 kernel. -/
@@ -81,8 +86,7 @@ theorem period_transitionMatrix (x : S) : κ.transitionMatrix.period x = κ.peri
   rw [Matrix.period_def, period_def]
   congr 1
   ext n
-  simp only [Matrix.mem_returnLengths, mem_returnLengths, ← transitionMatrix_pow,
-    transitionMatrix_apply, measureReal_def, ENNReal.toReal_pos_iff, measure_lt_top, and_true]
+  simp only [Matrix.mem_returnLengths, mem_returnLengths, transitionMatrix_pow_apply_pos_iff]
 
 /-- **Primitivity criterion.** The transition matrix of a finite kernel on a finite state space is
 primitive exactly when the kernel is irreducible and aperiodic. This is the kernel form of
