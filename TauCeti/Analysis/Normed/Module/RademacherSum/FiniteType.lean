@@ -11,15 +11,17 @@ public import TauCeti.Analysis.Normed.Module.RademacherSum.TypeCotype
 # Finite Rademacher type constants
 
 The constant `rademacherTypeConstant E n` is the supremum of the second moments of
-families of `n` vectors whose sum of squared norms is at most one. Equivalently, it is the
-least constant in the type-two inequality restricted to families of length `n`.
+families of `n` vectors whose sum of squared norms is at most one. For seminormed
+additive groups, these constants are monotone in the length and bounded above by its
+square root.
 
-These constants are monotone in the length, bounded above by its square root, and
-submultiplicative: `a (m * n) ≤ a m * a n`. The block argument uses independent signs
-within every block and then independent signs on the blocks. Multiplying all signs in
-one block by its outer sign preserves the uniform law of the full sign cube.
-
-Submultiplicativity propagates any strict bound `a m < √m` to positive powers of `m`.
+For real seminormed spaces, the constant is also the least nonnegative constant in
+the homogeneous type-two inequality restricted to families of length `n`. These
+constants are submultiplicative: `a (m * n) ≤ a m * a n`. The block argument uses
+independent signs within every block and then independent signs on the blocks.
+Multiplying all signs in one block by its outer sign preserves the uniform law of
+the full sign cube. Submultiplicativity propagates any strict bound `a m < √m` to
+positive powers of `m`.
 This is the finite-dimensional input for deriving nontrivial type from the exclusion
 of almost isometric finite ℓ¹ blocks. No completeness is required.
 
@@ -101,6 +103,18 @@ theorem rademacherSecondMoment_le_typeConstant {n : ℕ} (x : Fin n → E)
     (hx : ‖WithLp.toLp 2 x‖ ≤ 1) : rademacherSecondMoment x ≤ rademacherTypeConstant E n :=
   le_ciSup (bounded_typeConstant_tests n) ⟨WithLp.toLp 2 x, hx⟩
 
+/-- A number bounds the finite type constant exactly when it bounds the second
+moment of every normalized family of that length. No scalar structure is required. -/
+theorem rademacherTypeConstant_le_iff_of_norm_le_one {n : ℕ} {C : ℝ} :
+    rademacherTypeConstant E n ≤ C ↔
+      ∀ x : Fin n → E, ‖WithLp.toLp 2 x‖ ≤ 1 → rademacherSecondMoment x ≤ C := by
+  constructor
+  · intro h x hx
+    exact (rademacherSecondMoment_le_typeConstant x hx).trans h
+  · intro h
+    have hC : 0 ≤ C := by simpa using h 0 (by simp)
+    exact Real.iSup_le (fun x ↦ h (WithLp.ofLp x.val) x.property) hC
+
 /-- The finite type constant is at most the square root of the number of vectors. -/
 theorem rademacherTypeConstant_le_sqrt (n : ℕ) : rademacherTypeConstant E n ≤ √n :=
   Real.iSup_le typeConstant_test_le_sqrt (Real.sqrt_nonneg _)
@@ -111,25 +125,24 @@ theorem rademacherTypeConstant_zero : rademacherTypeConstant E 0 = 0 :=
   le_antisymm (by simpa using rademacherTypeConstant_le_sqrt (E := E) 0)
     (rademacherTypeConstant_nonneg 0)
 
-/-- A space with only one point has finite type constant zero at every length. -/
+/-- A space with identically zero seminorm has finite type constant zero at every length. -/
 @[simp]
-theorem rademacherTypeConstant_of_subsingleton [Subsingleton E] (n : ℕ) :
+theorem rademacherTypeConstant_of_indiscreteTopology [IndiscreteTopology E] (n : ℕ) :
     rademacherTypeConstant E n = 0 := by
   apply le_antisymm _ (rademacherTypeConstant_nonneg n)
-  exact Real.iSup_le (fun x ↦ by
-    rw [Subsingleton.elim (WithLp.ofLp x.val) 0, rademacherSecondMoment_zero]) le_rfl
+  apply rademacherTypeConstant_le_iff_of_norm_le_one.mpr
+  intro x _
+  simpa only [IndiscreteTopology.norm_eq_zero, sum_const_zero] using
+    rademacherSecondMoment_le_sum_norm x
 
 /-- Padding with zero vectors shows that finite type constants are monotone in the length. -/
-theorem rademacherTypeConstant_mono : Monotone (rademacherTypeConstant E) := by
+theorem rademacherTypeConstant_monotone : Monotone (rademacherTypeConstant E) := by
   intro m n hmn
   apply Real.iSup_le _ (rademacherTypeConstant_nonneg n)
   intro x
   let e : Fin m ↪ Fin n := Fin.castLEEmb hmn
   have hnorm : ‖WithLp.toLp 2 (Function.extend e (WithLp.ofLp x.val) 0)‖ = ‖x.val‖ := by
-    simp only [PiLp.norm_eq_of_L2, Function.apply_extend (fun z : E ↦ ‖z‖ ^ 2),
-      Function.comp_def, Pi.zero_apply, norm_zero, zero_pow two_ne_zero]
-    congr 1
-    exact sum_extend_zero_of_injective _ e.injective (fun _ ↦ mem_univ _)
+    exact (LinearIsometry.piLpExtendByZero 2 ℤ E e).norm_map x.val
   have h := rademacherSecondMoment_le_typeConstant
     (Function.extend e (WithLp.ofLp x.val) 0) (hnorm.trans_le x.property)
   rwa [rademacherSecondMoment_extend_zero e.injective] at h
@@ -194,12 +207,9 @@ theorem rademacherTypeConstant_mul_le (m n : ℕ) :
 corresponding power of the constant. This includes the zeroth power and zero spaces. -/
 theorem rademacherTypeConstant_pow_le (m k : ℕ) :
     rademacherTypeConstant E (m ^ k) ≤ rademacherTypeConstant E m ^ k := by
-  induction k with
-  | zero => simpa using rademacherTypeConstant_le_sqrt (E := E) 1
-  | succ k ih =>
-    rw [pow_succ, pow_succ]
-    exact (rademacherTypeConstant_mul_le _ _).trans
-      (mul_le_mul_of_nonneg_right ih (rademacherTypeConstant_nonneg m))
+  simpa using Finset.le_prod_of_submultiplicative_of_nonneg (rademacherTypeConstant E)
+    rademacherTypeConstant_nonneg (by simpa using rademacherTypeConstant_le_sqrt (E := E) 1)
+    rademacherTypeConstant_mul_le (Finset.range k) (fun _ ↦ m)
 
 /-- On a space with nonzero seminorm, every positive-length type constant is at least one. -/
 theorem one_le_rademacherTypeConstant [NontrivialTopology E] {n : ℕ} (hn : 0 < n) :

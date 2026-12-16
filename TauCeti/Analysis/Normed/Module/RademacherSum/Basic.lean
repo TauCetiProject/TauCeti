@@ -171,21 +171,8 @@ the squared Rademacher second moment of that row. -/
 theorem expect_norm_sum_units_smul_row_sq (y : ι × κ → E) (i : ι) :
     (𝔼 ε : (ι × κ) → ℤˣ, ‖∑ j, ε (i, j) • y (i, j)‖ ^ 2) =
       rademacherSecondMoment (fun j ↦ y (i, j)) ^ 2 := by
-  let z := Function.extend (Prod.mk i) (fun j ↦ y (i, j)) (0 : ι × κ → E)
-  have hz (a : ι) (b : κ) : z (a, b) = if a = i then y (i, b) else 0 := by
-    by_cases h : a = i
-    · subst a
-      simp [z, Function.Injective.extend_apply, Prod.mk_right_injective]
-    · rw [ite_eq_right h]
-      exact Function.extend_apply' _ _ _ (by rintro ⟨j, hj⟩; exact h (Prod.mk.inj hj).1.symm)
-  have hsum (ε : (ι × κ) → ℤˣ) : ∑ k, ε k • z k = ∑ j, ε (i, j) • y (i, j) := by
-    simp [Fintype.sum_prod_type, hz]
-  calc
-    _ = rademacherSecondMoment z ^ 2 := by
-      rw [rademacherSecondMoment_sq]
-      simp only [hsum]
-    _ = _ := congrArg (fun r : ℝ ↦ r ^ 2)
-      (rademacherSecondMoment_extend_zero (f := Prod.mk i) (Prod.mk_right_injective i) _)
+  simpa only [rademacherSecondMoment_sq] using
+    expect_sum_units_smul_row (fun x : E ↦ ‖x‖ ^ 2) y i
 
 /-- Independent randomization within blocks and then of the blocks has the same
 second moment as independent randomization of the entire family. -/
@@ -193,20 +180,8 @@ theorem rademacherSecondMoment_prod_sq (y : ι × κ → E) :
     rademacherSecondMoment y ^ 2 =
       𝔼 δ : (ι × κ) → ℤˣ,
         rademacherSecondMoment (fun i ↦ ∑ j, δ (i, j) • y (i, j)) ^ 2 := by
-  simp_rw [rademacherSecondMoment_sq]
-  rw [expect_comm]
-  have h (ε : ι → ℤˣ) := expect_sum_units_smul_units_smul
-    (fun k : ι × κ ↦ ε k.1) (fun x : E ↦ ‖x‖ ^ 2) y
-  have hsum (ε : ι → ℤˣ) (δ : (ι × κ) → ℤˣ) :
-      ∑ i, ε i • ∑ j, δ (i, j) • y (i, j) =
-        ∑ k : ι × κ, δ k • ε k.1 • y k := by
-    simp only [smul_sum, Fintype.sum_prod_type]
-    congr 1
-    funext i
-    congr 1
-    funext j
-    rw [smul_comm]
-  simp_rw [hsum, h, Fintype.expect_const]
+  simpa only [rademacherSecondMoment_sq] using
+    expect_sum_units_smul_prod (fun x : E ↦ ‖x‖ ^ 2) y
 
 /-- The Rademacher second moment of `Pi.single i x` is `‖x‖`. -/
 @[simp]
