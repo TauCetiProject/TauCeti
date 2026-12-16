@@ -18,6 +18,7 @@ import Mathlib.Data.Set.UnionLift
 import TauCeti.Geometry.Manifold.Diffeomorph.Basic
 import TauCeti.Geometry.Manifold.DifferentialForm.Opens
 import TauCeti.Geometry.Manifold.DifferentialForm.Regularity
+import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 import TauCeti.Topology.Algebra.Module.Alternating.Wedge.Append
 
@@ -35,6 +36,8 @@ a map pulls one form back to another near a set once its restriction to an open 
 (`TauCeti.SmoothForm.eventually_mpullback_eq_of_subtype_val_comp_eq`). Pulling back along a map
 restricted to an open subset is, at each point of the subset, pulling back along the map itself
 (`TauCeti.SmoothForm.coe_mpullback_comp_subtypeVal_apply`).
+A pullback `f^* φ` is invariant under every map `ψ` with `f ∘ ψ = f` near a point
+(`TauCeti.SmoothForm.mpullback_apply_mfderiv_of_eventuallyEq`).
 Pullback commutes with wedge products and wedge powers
 (`TauCeti.SmoothForm.mpullback_wedge`, `TauCeti.SmoothForm.mpullback_wedgePow`); for wedge powers
 this holds pointwise along any map (`TauCeti.mpullback_wedgePow_apply`).
@@ -387,6 +390,19 @@ theorem mpullback_apply_one (f : M → M') (hf : ContMDiff I I' ∞ f)
     (φ : SmoothForm I' M' F 1) (x : M) (v : TangentSpace I x) :
     (mpullback f hf φ).val x ![v] = φ.val (f x) ![mfderiv I I' f x v] := by
   rw [coe_mpullback, TauCeti.mpullback_apply_one]
+
+/-- **Invariance of a pullback under maps commuting with `f`.** If `ψ` is differentiable at `q`
+and `f ∘ ψ = f` near `q`, then the pullback `f^* φ` at `ψ q`, evaluated on the images of the
+vectors `v i` under `dψ`, is its value at `q` on `v`. -/
+theorem mpullback_apply_mfderiv_of_eventuallyEq (f : M → M') (hf : ContMDiff I I' ∞ f)
+    (φ : SmoothForm I' M' F k) {ψ : M → M} {q : M} (hψ : MDifferentiableAt I I ψ q)
+    (hfψ : f ∘ ψ =ᶠ[𝓝 q] f) (v : Fin k → TangentSpace I q) :
+    (mpullback f hf φ).val (ψ q) (fun i ↦ mfderiv I I ψ q (v i)) =
+      (mpullback f hf φ).val q v := by
+  have hd (i : Fin k) := mfderiv_apply_mfderiv_of_eventuallyEq_comp hfψ
+    ((hf (ψ q)).mdifferentiableAt (by simp)) hψ (v i)
+  rw [mpullback_apply, mpullback_apply, ← hfψ.self_of_nhds]
+  exact congrArg _ (funext hd)
 
 /-- Pullback of smooth forms along a surjective smooth map whose derivatives are all surjective is
 injective. -/
