@@ -9,9 +9,12 @@ public import TauCeti.Analysis.Pseudodifferential.Adjoint.Weighted
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Adjoint
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.FullSymbol.Basic
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
+import TauCeti.Analysis.Calculus.ContDiff.InvertibleOperatorField
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Smoothing
 import TauCeti.Geometry.Manifold.Measure.Chart.Basic
+import TauCeti.Geometry.Manifold.Measure.Chart.Subchart
+import TauCeti.Geometry.Manifold.VectorBundle.Section.Gram
 
 /-!
 # The full symbol of a formal adjoint between vector bundles
@@ -52,6 +55,22 @@ compact spatial support, the chart quantization of its weighted adjoint symbol `
 both pairings become the two sides of the weighted adjoint identity
 `TauCeti.Symbol.integral_inner_quantizeSchwartzValue_weightedAdjoint` on `ℝⁿ`.
 
+**Weights in relatively compact charts.** Over the chart target, `ρ h_E` is smooth and positive
+definite, but it need not extend smoothly to `ℝⁿ`. When the chart target lies in a compact subset
+`K` of the target of a larger chart `e₁` with the same inverse, it does: `ρ` and `h_E` are smooth on
+the target of `e₁`, and a cutoff equal to `1` near `K` interpolates `ρ h_E` with the identity into
+a weight on `ℝⁿ` that is invertible everywhere
+(`TauCeti.exists_contDiff_isInvertible_re_inner_eq_mul_inner`, from
+`ContDiffOn.exists_contDiff_isInvertible_eqOn` and the smooth Gram operators
+`Bundle.Trivialization.exists_contMDiffOn_inner_apply_eq`). The density of `μ` in `e₁` is its
+density in `e` (`OpenPartialHomeomorph.map_restrict_source_eq_restrict_map_restrict_source`). In
+such charts the computation therefore applies to every formal adjoint, with no hypothesis on the
+weights
+(`TauCeti.exists_forall_hasSectionChartFullSymbol_weightedAdjoint_of_isFormalAdjoint`), and it
+gives an explicit full symbol: for `θ` smooth with compact support and equal to `1` on the chart
+target, the weighted adjoint symbol `(θ a)^♯` of `θ a` is a full symbol of `Q`
+(`TauCeti.HasSectionChartFullSymbol.weightedAdjoint_of_isFormalAdjoint`).
+
 ## Main results
 
 * `OpenPartialHomeomorph.integral_inner_sectionChartQuantization_weightedAdjoint`: the chart
@@ -66,6 +85,13 @@ both pairings become the two sides of the weighted adjoint identity
 * `TauCeti.HasSectionChartFullSymbol.of_isFormalAdjoint`: the full symbol of a formal adjoint
   between bundles in a chart and frames is an asymptotic sum of the weighted adjoint expansion of
   the full symbol of the operator.
+* `TauCeti.HasSectionChartFullSymbol.weightedAdjoint_of_isFormalAdjoint`: the weighted adjoint
+  symbol of a cut-off full symbol of the operator is a full symbol of the formal adjoint.
+* `TauCeti.exists_contDiff_isInvertible_re_inner_eq_mul_inner`: weights on all of `ℝⁿ` reading
+  a density and a fibre metric over a compact subset of a chart target.
+* `TauCeti.exists_forall_hasSectionChartFullSymbol_weightedAdjoint_of_isFormalAdjoint`: in a chart
+  relatively compact in a larger chart, weights exist, and the weighted adjoint symbols of the
+  cut-off full symbols of the operator are full symbols of every formal adjoint.
 
 ## References
 
@@ -529,6 +555,159 @@ theorem HasSectionChartFullSymbol.of_isFormalAdjoint [IsFiniteMeasureOnCompacts 
   exact add_mem hD
     (e.sectionChartQuantization_weightedAdjoint_sub_mem_sectionSmoothingPseudodifferentialOperators
       he t t' hφE hψF (hθ.filter_mono (nhdsSet_mono subset_union_left)) hg hgi hk a hc)
+
+/-! ### Weights in relatively compact charts -/
+
+omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [MeasurableSpace M] [BorelSpace M]
+  [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)]
+  [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ W F] in
+/-- **Weights on all of `ℝⁿ` reading a density and a fibre metric in a chart.** Let `ρ` be smooth
+and positive on the target of a chart `e₁` whose source lies in the base set of a frame `t` of `E`,
+and let `K` be a compact subset of the chart target. There is a weight `g` on `V`, smooth on all of
+`ℝⁿ` and invertible at every point, reading `ρ` and the fibre metric of `E` in the frame over `K`:
+`Re ⟪v, g(y) w⟫ = ρ(y) ⟪t⁻¹ v, t⁻¹ w⟫` at `e₁⁻¹ y` for `y ∈ K`. Over the chart target `ρ` times the
+Gram operator of the metric in the frame is such a weight, but it need not extend beyond the chart
+target; a cutoff equal to `1` near `K` interpolates it with the identity. These are the weights
+`g` and `k` taken by `TauCeti.HasSectionChartFullSymbol.of_isFormalAdjoint`, for charts whose
+target lies in `K`. -/
+theorem exists_contDiff_isInvertible_re_inner_eq_mul_inner
+    (hEI : ∀ x (v w : E x), ⟪Complex.I • v, Complex.I • w⟫ = ⟪v, w⟫)
+    {e₁ : OpenPartialHomeomorph M (CoordinateSpace n)}
+    (he₁ : e₁ ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    (hE₁ : e₁.source ⊆ t.baseSet) (hρ : ContDiffOn ℝ ∞ ρ e₁.target)
+    (hρ0 : ∀ y ∈ e₁.target, 0 < ρ y) {K : Set (CoordinateSpace n)} (hK : IsCompact K)
+    (hKe₁ : K ⊆ e₁.target) :
+    ∃ g : CoordinateSpace n → V →L[ℂ] V, ContDiff ℝ ∞ g ∧ (∀ y, (g y).IsInvertible) ∧
+      ∀ y ∈ K, ∀ v w : V, RCLike.re (inner ℂ v (g y w)) =
+        ρ y * ⟪t.symmL ℂ (e₁.symm y) v, t.symmL ℂ (e₁.symm y) w⟫ := by
+  obtain ⟨G, hGs, hG⟩ :=
+    t.exists_contMDiffOn_inner_apply_eq (I := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) hEI
+  have hx (y : CoordinateSpace n) (hy : y ∈ e₁.target) : e₁.symm y ∈ t.baseSet :=
+    hE₁ (e₁.map_target hy)
+  -- Over the chart target, `ρ` times the Gram operator `G` read through `e₁` is a smooth weight.
+  have hH : ContDiffOn ℝ ∞ (fun y ↦ ρ y • G (e₁.symm y)) e₁.target :=
+    hρ.smul (contMDiffOn_iff_contDiffOn.1
+      (hGs.comp (contMDiffOn_symm_of_mem_maximalAtlas he₁) fun y hy ↦ hx y hy))
+  have hre (y : CoordinateSpace n) (hy : y ∈ e₁.target) (v w : V) :
+      RCLike.re (inner ℂ v ((ρ y • G (e₁.symm y)) w)) =
+        ρ y * ⟪t.symmL ℂ (e₁.symm y) v, t.symmL ℂ (e₁.symm y) w⟫ := by
+    rw [smul_apply, RCLike.real_smul_eq_coe_smul (K := ℂ), inner_smul_right,
+      RCLike.re_ofReal_mul, hG _ (hx y hy), RCLike.re_to_complex, TauCeti.re_extendRCLike_innerₗ,
+      t.symmL_apply (hx y hy), t.symmL_apply (hx y hy)]
+  -- It is positive definite there, so it agrees on `K` with a smooth invertible weight on `ℝⁿ`.
+  obtain ⟨g, hg, hgi, hgK⟩ := hH.exists_contDiff_isInvertible_eqOn e₁.open_target hK hKe₁
+    fun y hy v hv ↦ by
+      rw [inner_re_symm, hre y hy, real_inner_self_eq_norm_sq, t.symmL_apply (hx y hy)]
+      exact mul_pos (hρ0 y hy) (pow_pos (norm_pos_iff.2
+        ((t.symm_apply_ne_zero_iff (R := ℂ) (hx y hy)).2 hv)) 2)
+  exact ⟨g, hg, hgi, fun y hy v w ↦ by rw [hgK hy, hre y (hKe₁ hy)]⟩
+
+/-! ### The weighted adjoint of a cut-off full symbol -/
+
+/-- **The full symbol of a formal adjoint as a weighted adjoint symbol.** In the setting of
+`TauCeti.HasSectionChartFullSymbol.of_isFormalAdjoint`, let `a` be a full symbol of `P` in the chart
+`e` and the frames `t`, `t'`, and let `θ` be a smooth compactly supported function on `ℝⁿ` equal to
+`1` on the chart target. Then the weighted adjoint symbol `(θ a)^♯ = g⁻¹ (k† θ a)*` of `θ a`
+(`TauCeti.ClassicalSymbol.weightedAdjoint`) is a full symbol of the formal adjoint `Q` of `P` in
+the chart `e` and the frames `t'`, `t`. Its principal symbol is `g⁻¹ a_m† k` on the chart target
+(`TauCeti.ClassicalSymbol.coefficient_principal_weightedAdjoint`). -/
+theorem HasSectionChartFullSymbol.weightedAdjoint_of_isFormalAdjoint [IsFiniteMeasureOnCompacts μ]
+    (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
+    (hEI : ∀ x (v w : E x), ⟪Complex.I • v, Complex.I • w⟫ = ⟪v, w⟫)
+    (hFI : ∀ x (v w : F x), ⟪Complex.I • v, Complex.I • w⟫ = ⟪v, w⟫)
+    (hPQ : (P.restrictScalars ℝ).IsFormalAdjoint (Q.restrictScalars ℝ) μ)
+    (hρ : AEMeasurable ρ (volume.restrict e.target)) (hρ0 : ∀ y ∈ e.target, 0 ≤ ρ y)
+    (hμe : (μ.restrict e.source).map e =
+      (volume.restrict e.target).withDensity fun y ↦ ENNReal.ofReal (ρ y))
+    (hg : ContDiff ℝ ∞ g) (hgi : ∀ y, (g y).IsInvertible) (hk : ContDiff ℝ ∞ k)
+    (hgρ : ∀ y ∈ e.target, ∀ v w : V, RCLike.re (inner ℂ v (g y w)) =
+      ρ y * ⟪t.symmL ℂ (e.symm y) v, t.symmL ℂ (e.symm y) w⟫)
+    (hkρ : ∀ y ∈ e.target, ∀ v w : W, RCLike.re (inner ℂ v (k y w)) =
+      ρ y * ⟪t'.symmL ℂ (e.symm y) v, t'.symmL ℂ (e.symm y) w⟫)
+    {hE : e.source ⊆ t.baseSet} {hF : e.source ⊆ t'.baseSet} {a : ClassicalSymbol n V W m}
+    (ha : HasSectionChartFullSymbol P he t hE t' hF a) {θ : CoordinateSpace n → ℝ}
+    (hθ : ContDiff ℝ ∞ θ) (hθc : HasCompactSupport θ) (hθ1 : ∀ y ∈ e.target, θ y = 1) :
+    HasSectionChartFullSymbol Q he t' hF t hE
+      ((ClassicalSymbol.smulLeft (Complex.ofRealCLM.contDiff.comp hθ) a).weightedAdjoint
+        (ClassicalSymbol.hasCompactSpatialSupport_smulLeft _ a
+          (hθc.comp_left Complex.ofReal_zero)) hg hgi hk) := by
+  -- `θ a` is a full symbol of `P` as well, since `θ = 1` on the chart target.
+  have hθa : HasSectionChartFullSymbol P he t hE t' hF
+      (ClassicalSymbol.smulLeft (Complex.ofRealCLM.contDiff.comp hθ) a) := by
+    refine hasSectionChartFullSymbol_iff.2 fun φ ψ ↦ ?_
+    rw [e.sectionChartQuantization_smulLeft he t t' φ ψ _ _ a _ fun y hy ↦ by
+      simp [hθ1 y (φ.tsupport_subset hy)]]
+    exact hasSectionChartFullSymbol_iff.1 ha φ ψ
+  -- The weighted adjoint symbol of `θ a` is an asymptotic sum of its weighted adjoint expansion.
+  refine HasSectionChartFullSymbol.of_isFormalAdjoint hμ hEI hFI hPQ hρ hρ0 hμe hg hgi hk hgρ hkρ
+    hθa ?_
+  rw [ClassicalSymbol.toSymbol_weightedAdjoint]
+  exact Symbol.isAsymptoticSum_weightedAdjoint _ _ hg hgi hk
+
+/-- **The full symbol of a formal adjoint in a relatively compact chart.** Let `μ` be finite on
+compact sets with a smooth positive density, and let `Q : Γ(F) → Γ(E)` be a formal adjoint of
+`P : Γ(E) → Γ(F)` for `μ` and the fibre metrics, real parts of Hermitian metrics. Let `e` be a chart
+whose target lies in a compact subset `K` of the target of a chart `e₁`, with the same inverse on
+the target of `e`, and let the sources lie in the base sets of frames `t` of `E` and `t'` of `F`.
+Then there are weights `g` on `V` and `k` on `W`, smooth on `ℝⁿ` with `g(y)` invertible, reading
+`μ = ρ(y) dy`, for a smooth positive `ρ`, and the fibre metrics in the chart and the frames over
+the chart target, such that for every full symbol `a` of `P` in `e`, `t`, `t'` and every smooth
+compactly supported `θ` equal to `1` on the chart target, the weighted adjoint symbol
+`(θ a)^♯ = g⁻¹ (k† θ a)*` is a full symbol of `Q` in `e`, `t'`, `t`
+(`TauCeti.HasSectionChartFullSymbol.weightedAdjoint_of_isFormalAdjoint`). With these weights, every
+classical asymptotic sum of the weighted adjoint expansion of `a` is a full symbol of `Q` as well
+(`TauCeti.HasSectionChartFullSymbol.of_isFormalAdjoint`). -/
+theorem exists_forall_hasSectionChartFullSymbol_weightedAdjoint_of_isFormalAdjoint
+    [IsFiniteMeasureOnCompacts μ] (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
+    (hEI : ∀ x (v w : E x), ⟪Complex.I • v, Complex.I • w⟫ = ⟪v, w⟫)
+    (hFI : ∀ x (v w : F x), ⟪Complex.I • v, Complex.I • w⟫ = ⟪v, w⟫)
+    (hPQ : (P.restrictScalars ℝ).IsFormalAdjoint (Q.restrictScalars ℝ) μ)
+    {e₁ : OpenPartialHomeomorph M (CoordinateSpace n)}
+    (he₁ : e₁ ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    (hE₁ : e₁.source ⊆ t.baseSet) (hF₁ : e₁.source ⊆ t'.baseSet) {K : Set (CoordinateSpace n)}
+    (hK : IsCompact K) (hKe₁ : K ⊆ e₁.target) (heK : e.target ⊆ K)
+    (hee₁ : EqOn e.symm e₁.symm e.target) (hE : e.source ⊆ t.baseSet)
+    (hF : e.source ⊆ t'.baseSet) :
+    ∃ (g : CoordinateSpace n → V →L[ℂ] V) (hg : ContDiff ℝ ∞ g) (hgi : ∀ y, (g y).IsInvertible)
+      (k : CoordinateSpace n → W →L[ℂ] W) (hk : ContDiff ℝ ∞ k),
+      (∃ ρ : CoordinateSpace n → ℝ, ContDiffOn ℝ ∞ ρ e.target ∧ (∀ y ∈ e.target, 0 < ρ y) ∧
+        (μ.restrict e.source).map e =
+          (volume.restrict e.target).withDensity (fun y ↦ ENNReal.ofReal (ρ y)) ∧
+        (∀ y ∈ e.target, ∀ v w : V, RCLike.re (inner ℂ v (g y w)) =
+          ρ y * ⟪t.symmL ℂ (e.symm y) v, t.symmL ℂ (e.symm y) w⟫) ∧
+        ∀ y ∈ e.target, ∀ v w : W, RCLike.re (inner ℂ v (k y w)) =
+          ρ y * ⟪t'.symmL ℂ (e.symm y) v, t'.symmL ℂ (e.symm y) w⟫) ∧
+      ∀ (a : ClassicalSymbol n V W m), HasSectionChartFullSymbol P he t hE t' hF a →
+        ∀ (θ : CoordinateSpace n → ℝ) (hθ : ContDiff ℝ ∞ θ) (hθc : HasCompactSupport θ),
+          (∀ y ∈ e.target, θ y = 1) →
+          HasSectionChartFullSymbol Q he t' hF t hE
+            ((ClassicalSymbol.smulLeft (Complex.ofRealCLM.contDiff.comp hθ) a).weightedAdjoint
+              (ClassicalSymbol.hasCompactSpatialSupport_smulLeft _ a
+                (hθc.comp_left Complex.ofReal_zero)) hg hgi hk) := by
+  have heK₁ : e.target ⊆ e₁.target := heK.trans hKe₁
+  -- The density `ρ` of `μ` in `e₁`, smooth on a neighbourhood of `K`, is its density in `e`.
+  obtain ⟨ρ, hρ, hρ0, hμe₁⟩ := hμ.exists_map_restrict_source_eq_withDensity he₁
+  have hμe : (μ.restrict e.source).map e =
+      (volume.restrict e.target).withDensity fun y ↦ ENNReal.ofReal (ρ y) := by
+    rw [e.map_restrict_source_eq_restrict_map_restrict_source heK₁ hee₁, hμe₁,
+      restrict_withDensity e.open_target.measurableSet,
+      Measure.restrict_restrict e.open_target.measurableSet, inter_eq_left.2 heK₁]
+  -- The weights, read on the target of `e` through `e⁻¹ = e₁⁻¹`.
+  obtain ⟨g, hg, hgi, hgρ⟩ :=
+    exists_contDiff_isInvertible_re_inner_eq_mul_inner hEI he₁ hE₁ hρ hρ0 hK hKe₁
+  obtain ⟨k, hk, -, hkρ⟩ :=
+    exists_contDiff_isInvertible_re_inner_eq_mul_inner hFI he₁ hF₁ hρ hρ0 hK hKe₁
+  have hgρ' (y : CoordinateSpace n) (hy : y ∈ e.target) (v w : V) :
+      RCLike.re (inner ℂ v (g y w)) = ρ y * ⟪t.symmL ℂ (e.symm y) v, t.symmL ℂ (e.symm y) w⟫ := by
+    rw [hee₁ hy, hgρ y (heK hy)]
+  have hkρ' (y : CoordinateSpace n) (hy : y ∈ e.target) (v w : W) :
+      RCLike.re (inner ℂ v (k y w)) = ρ y * ⟪t'.symmL ℂ (e.symm y) v, t'.symmL ℂ (e.symm y) w⟫ := by
+    rw [hee₁ hy, hkρ y (heK hy)]
+  refine ⟨g, hg, hgi, k, hk, ⟨ρ, hρ.mono heK₁, fun y hy ↦ hρ0 y (heK₁ hy), hμe, hgρ', hkρ'⟩,
+    fun a ha θ hθ hθc hθ1 ↦ ?_⟩
+  exact ha.weightedAdjoint_of_isFormalAdjoint hμ hEI hFI hPQ
+    ((hρ.continuousOn.mono heK₁).aemeasurable e.open_target.measurableSet)
+    (fun y hy ↦ (hρ0 y (heK₁ hy)).le) hμe hg hgi hk hgρ' hkρ' hθ hθc hθ1
 
 end TauCeti
 
