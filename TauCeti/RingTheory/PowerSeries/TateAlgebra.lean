@@ -40,7 +40,11 @@ radius the Krull dimension of the restricted series ring is at least `dim R + 1`
 * `TauCeti.PowerSeries.norm_eq_gaussNorm`: the norm of a restricted series is its Gauss norm.
 * `TauCeti.PowerSeries.norm_le_iff`: the norm is bounded by `r` exactly when every weighted
   coefficient norm `‖aₙ‖ cⁿ` is.
-* `TauCeti.PowerSeries.tendsto_trunc_atTop`: polynomial truncations converge in the Gauss norm.
+* `TauCeti.PowerSeries.tendsto_trunc_atTop` and
+  `TauCeti.PowerSeries.denseRange_polynomialToRestricted`: polynomial truncations converge in the
+  Gauss norm, so the polynomials are dense.
+* `TauCeti.PowerSeries.isRestricted_subring_ringHom_ext_of_continuous`: a continuous ring
+  homomorphism out of the restricted series is determined by its values on constants and on `X`.
 * `TauCeti.PowerSeries.norm_monomial`, `TauCeti.PowerSeries.norm_C`, `TauCeti.PowerSeries.norm_X`:
   monomials have norm `‖a‖ cⁿ`, constants keep their norm, and the variable has norm `c`.
 * `TauCeti.PowerSeries.nnnorm_eq_gaussValuation`: the norm is the Gauss valuation
@@ -291,6 +295,34 @@ theorem norm_polynomialToRestricted_C_add_X_mul_C_mul_le {a d : R} {w M : ℝ}
   · simpa using ha
   · simpa [mul_right_comm] using hd
   · simpa [Polynomial.coeff_C, Polynomial.coeff_X_mul] using hM
+
+variable {c}
+
+/-- **The polynomials are dense** in the series restricted at a positive radius, for the Gauss
+norm. -/
+theorem denseRange_polynomialToRestricted : DenseRange (polynomialToRestricted (R := R) c) :=
+  fun f ↦ mem_closure_of_tendsto (tendsto_trunc_atTop f)
+    (Eventually.of_forall fun _ ↦ ⟨_, Subtype.ext (coe_polynomialToRestricted _)⟩)
+
+/-- **Continuous ring homomorphisms out of the series restricted at a positive radius are
+determined by the constants and the variable**, since the polynomials are dense. The target need
+not be commutative. -/
+theorem isRestricted_subring_ringHom_ext_of_continuous {T : Type*} [Semiring T]
+    [TopologicalSpace T] [T2Space T] {ψ₁ ψ₂ : PowerSeries.IsRestricted.subring (R := R) c →+* T}
+    (h₁ : Continuous ψ₁) (h₂ : Continuous ψ₂)
+    (hC : ∀ a, ψ₁ (algebraMap R _ a) = ψ₂ (algebraMap R _ a))
+    (hX : ψ₁ (polynomialToRestricted c Polynomial.X) =
+      ψ₂ (polynomialToRestricted c Polynomial.X)) : ψ₁ = ψ₂ := by
+  have hp : ψ₁.comp (polynomialToRestricted c).toRingHom =
+      ψ₂.comp (polynomialToRestricted c).toRingHom := by
+    apply Polynomial.ringHom_ext
+    · intro a
+      have h := (polynomialToRestricted (R := R) c).commutes a
+      rw [Polynomial.algebraMap_eq] at h
+      simpa [h] using hC a
+    · simpa using hX
+  exact DFunLike.coe_injective (denseRange_polynomialToRestricted.equalizer h₁ h₂
+    (funext (DFunLike.congr_fun hp)))
 
 end NormedCommRing
 
