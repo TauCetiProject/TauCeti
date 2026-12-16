@@ -55,7 +55,8 @@ theorem dvd_ramificationIdx_of_pow_eq {n : ℕ} {b : K} {m : ℤ}
   have : FaithfulSMul R B := FaithfulSMul.of_field_isFractionRing R B K L
   have h := valuation_liesOver (K := K) L v w b
   rw [← hy, map_pow, hb] at h
-  -- Taking orders, `e(w ∣ v) * m = n * ord_w y`.
+  -- Taking logarithms, `e(w ∣ v) * m = n * log (w y)`; here `m = log (v b)` is minus the order of
+  -- `b` at `v`.
   have h := congrArg WithZero.log h
   simp only [WithZero.log_pow, WithZero.log_exp, nsmul_eq_mul] at h
   exact Int.natCast_dvd_natCast.1 (hm.dvd_of_dvd_mul_right ⟨_, h⟩)
