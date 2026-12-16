@@ -574,7 +574,7 @@ namespace Matrix
 identity matrix, evaluating the hermitian form `v ↦ star v ⬝ᵥ T *ᵥ v` on `Sum.elim w z ∘ e.symm`
 splits orthogonally into the form of `T.submatrix (e ∘ Sum.inl) (e ∘ Sum.inl)` at `w` plus
 `star z ⬝ᵥ z`. -/
-theorem IsHermitian.star_sumElim_dotProduct_mulVec_of_orthonormal {R κ₂ B κ : Type*}
+theorem IsHermitian.star_sumElim_dotProduct_mulVec_of_apply_eq_one_apply {R κ₂ B κ : Type*}
     [NonAssocSemiring R] [StarAddMonoid R] [Fintype κ₂] [Fintype B] [Fintype κ] [DecidableEq κ]
     {T : Matrix κ κ R} (hT : T.IsHermitian) (e : κ₂ ⊕ B ≃ κ)
     (h_orth : ∀ (i : B) (k : κ), T (e (Sum.inr i)) k = (1 : Matrix κ κ R) (e (Sum.inr i)) k)
