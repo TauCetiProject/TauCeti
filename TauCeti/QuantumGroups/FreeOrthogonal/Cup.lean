@@ -64,13 +64,18 @@ universe u
 
 namespace Matrix
 
-variable {𝕜 : Type u} [RCLike 𝕜] {n : Type u} [Fintype n] [DecidableEq n]
+variable {𝕜 : Type*} [RCLike 𝕜] {n : Type*} [Fintype n] [DecidableEq n]
 
 /-- The vector `∑ᵢⱼ F_ji eᵢ ⊗ eⱼ` in `𝕜ⁿ ⊗ 𝕜ⁿ` attached to a square matrix `F`. When
-`F * F.map star = c • 1`, this is the vector `E(1)` through which the fundamental representation
+`F * F.map star = c • 1` for real `c ≠ 0`, this is the vector `E(1)` through which the
+fundamental representation
 of the free orthogonal quantum group `O_F^+` is self-conjugate. -/
 def cupVector (F : Matrix n n 𝕜) : EuclideanSpace 𝕜 n ⊗[𝕜] EuclideanSpace 𝕜 n :=
   ∑ i, ∑ j, EuclideanSpace.single i (F j i) ⊗ₜ EuclideanSpace.single j 1
+
+/-- The cup vector is the double sum of the matrix coefficients in the tensor basis. -/
+theorem cupVector_def (F : Matrix n n 𝕜) :
+    F.cupVector = ∑ i, ∑ j, EuclideanSpace.single i (F j i) ⊗ₜ EuclideanSpace.single j 1 := (rfl)
 
 /-- The inner product of `Matrix.cupVector F` with an elementary tensor `x ⊗ y` is
 `∑ᵢⱼ conj (F_ji) xᵢ yⱼ`. -/
@@ -88,6 +93,8 @@ theorem norm_cupVector_sq (F : Matrix n n 𝕜) :
   simp only [inner_sum, inner_cupVector_tmul, PiLp.single_apply]
   simp [RCLike.star_def, RCLike.conj_mul]
 
+variable {𝕜 : Type u} [RCLike 𝕜] {n : Type u} [Fintype n] [DecidableEq n]
+
 /-- The cup `E : 𝟙 ⟶ X ⊗ X` of a square matrix `F`, for `X = 𝕜ⁿ` in the category of
 finite-dimensional Hilbert spaces: it sends `1` to `Matrix.cupVector F = ∑ᵢⱼ F_ji eᵢ ⊗ eⱼ`. -/
 def cup (F : Matrix n n 𝕜) :
@@ -100,15 +107,15 @@ def cup (F : Matrix n n 𝕜) :
     F.cup.hom = ContinuousLinearMap.toSpanSingleton 𝕜 F.cupVector := (rfl)
 
 /-- The adjoint of the cup of `F` is the inner product with `Matrix.cupVector F`. -/
-theorem dagger_cup_hom (F : Matrix n n 𝕜) :
+@[simp high] theorem dagger_cup_hom (F : Matrix n n 𝕜) :
     (dagger F.cup).hom = innerSL 𝕜 F.cupVector := by
   have := FiniteDimensional.completeSpace 𝕜 (EuclideanSpace 𝕜 n ⊗[𝕜] EuclideanSpace 𝕜 n)
   rw [ObjectProperty.dagger_hom, HilbertCat.dagger_eq_adjoint, cup_hom,
     ContinuousLinearMap.adjoint_toSpanSingleton]
 
 /-- The norm of the cup of `F` is the norm of `Matrix.cupVector F`. -/
-theorem norm_cup (F : Matrix n n 𝕜) : ‖F.cup‖ = ‖F.cupVector‖ := by
-  rw [ObjectProperty.norm_def]
+@[simp] theorem norm_cup (F : Matrix n n 𝕜) : ‖F.cup‖ = ‖F.cupVector‖ := by
+  rw [ObjectProperty.norm_def, cup_hom]
   exact ContinuousLinearMap.norm_toSpanSingleton _
 
 /-- The squared norm of the cup of `F` is the squared Hilbert–Schmidt norm of `F`. -/
@@ -187,8 +194,9 @@ theorem isSignedCup_smul_cup (F : Matrix n n 𝕜) {c : ℝ} (hF : F * F.map sta
   rw [RCLike.star_def, RCLike.conj_ofReal]
   exact_mod_cast h
 
-/-- The squared norm of the normalized cup `E / √|c|` of `F` is `∑ᵢⱼ ‖F_ij‖² / |c|`. Since the
-evaluation of the signed self-duality has the same norm, this is its norm product. -/
+/-- The squared norm of the normalized cup `E / √|c|` of `F` is `∑ᵢⱼ ‖F_ij‖² / |c|`. When
+`F * F.map star = c • 1` for real `c ≠ 0`, the evaluation of the signed self-duality has the
+same norm, so this is its norm product. -/
 theorem norm_smul_cup_sq (F : Matrix n n 𝕜) (c : ℝ) :
     ‖(((Real.sqrt |c|)⁻¹ : ℝ) : 𝕜) • F.cup‖ ^ 2 = (∑ i, ∑ j, ‖F i j‖ ^ 2) / |c| := by
   rw [norm_smul, mul_pow, norm_cup_sq, RCLike.norm_ofReal, abs_inv, inv_pow,
