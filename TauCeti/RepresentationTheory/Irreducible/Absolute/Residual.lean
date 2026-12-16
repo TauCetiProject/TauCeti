@@ -88,11 +88,11 @@ theorem Subrepresentation.eq_top_of_isIrreducible_baseChange [Module.Finite A V]
   · refine absurd (fun w hw ↦ ?_) hW
     rw [← hker, LinearMap.mem_ker, TensorProduct.mk_apply]
     have : (1 : ResidueField A) ⊗ₜ[A] w ∈ W'.toSubmodule := Submodule.subset_span ⟨w, hw, rfl⟩
-    rwa [h0] at this
-  · apply Subrepresentation.toSubmodule_injective
-    refine (map_tensorProduct_mk_eq_top (R := A) (N := W.toSubmodule)).mp ?_
-    rw [← hX]
-    exact congrArg (Submodule.restrictScalars A ∘ Subrepresentation.toSubmodule) h1
+    rwa [h0, Subrepresentation.toSubmodule_bot, Submodule.mem_bot] at this
+  · have h1' : W'.toSubmodule = ⊤ := by rw [h1, Subrepresentation.toSubmodule_top]
+    rw [← Subrepresentation.toSubmodule_injective.eq_iff, Subrepresentation.toSubmodule_top,
+      ← map_tensorProduct_mk_eq_top, ← hX, show Submodule.span (ResidueField A) X = ⊤ from h1',
+      Submodule.restrictScalars_top]
 
 namespace Representation
 
