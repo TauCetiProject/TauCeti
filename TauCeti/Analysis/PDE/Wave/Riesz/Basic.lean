@@ -92,6 +92,13 @@ def rieszConst (n : ℕ) (α : ℂ) : ℂ :=
   (2 : ℂ) ^ (1 - α) * (Real.pi : ℂ) ^ ((1 - n : ℂ) / 2) * (Gamma (α / 2))⁻¹ *
     (Gamma ((α - n + 1) / 2))⁻¹
 
+/-- The defining formula `C(α, n) = 2^{1-α} π^{(1-n)/2} (Γ(α/2))⁻¹ (Γ((α - n + 1)/2))⁻¹` of the
+Riesz constant, for every `α ∈ ℂ`. -/
+theorem rieszConst_def (n : ℕ) (α : ℂ) :
+    rieszConst n α = (2 : ℂ) ^ (1 - α) * (Real.pi : ℂ) ^ ((1 - n : ℂ) / 2) *
+      (Gamma (α / 2))⁻¹ * (Gamma ((α - n + 1) / 2))⁻¹ :=
+  (rfl)
+
 /-- The Riesz constant is an entire function of `α`. -/
 theorem differentiable_rieszConst (n : ℕ) : Differentiable ℂ (rieszConst n) := by
   have h2 : Differentiable ℂ fun α : ℂ ↦ (2 : ℂ) ^ (1 - α) :=
@@ -109,14 +116,14 @@ theorem rieszConst_eq_mul_rieszConst_add_two (n : ℕ) (α : ℂ) :
     norm_num [mul_comm]
   have h3 : (α + 2) / 2 = α / 2 + 1 := by ring
   have h4 : (α + 2 - n + 1) / 2 = (α - n + 1) / 2 + 1 := by ring
-  simp only [rieszConst, h2, h3, h4, one_div_Gamma_eq_self_mul_one_div_Gamma_add_one (α / 2),
+  simp only [rieszConst_def, h2, h3, h4, one_div_Gamma_eq_self_mul_one_div_Gamma_add_one (α / 2),
     one_div_Gamma_eq_self_mul_one_div_Gamma_add_one ((α - n + 1) / 2)]
   ring
 
 /-- `C(0, n) = 0`, since `1/Γ(0) = 0`. -/
 @[simp]
 theorem rieszConst_zero (n : ℕ) : rieszConst n 0 = 0 := by
-  simp [rieszConst]
+  simp [rieszConst_def]
 
 /-- The zeros of the Riesz constant: `C(α, n) = 0` exactly when `α ∈ {0, -2, -4, …}` (the poles
 of `Γ(α/2)`) or `α ∈ {n - 1, n - 3, n - 5, …}` (the poles of `Γ((α - n + 1)/2)`). -/
@@ -125,7 +132,7 @@ theorem rieszConst_eq_zero_iff (n : ℕ) (α : ℂ) :
   have h2 : (2 : ℂ) ^ (1 - α) ≠ 0 := by simp [cpow_eq_zero_iff]
   have hπ : (Real.pi : ℂ) ^ ((1 - n : ℂ) / 2) ≠ 0 := by
     simp [cpow_eq_zero_iff, Real.pi_ne_zero]
-  simp only [rieszConst, mul_eq_zero, h2, hπ, false_or, inv_eq_zero, Gamma_eq_zero_iff]
+  simp only [rieszConst_def, mul_eq_zero, h2, hπ, false_or, inv_eq_zero, Gamma_eq_zero_iff]
   refine or_congr (exists_congr fun k ↦ ?_) (exists_congr fun j ↦ ?_) <;>
     exact ⟨fun h ↦ by linear_combination 2 * h, fun h ↦ by linear_combination h / 2⟩
 
@@ -134,10 +141,10 @@ theorem rieszConst_eq_zero_iff (n : ℕ) (α : ℂ) :
 theorem rieszConst_ofReal (n : ℕ) (x : ℝ) :
     rieszConst n x = ((2 : ℝ) ^ (1 - x) * Real.pi ^ ((1 - n : ℝ) / 2) *
       (Real.Gamma (x / 2))⁻¹ * (Real.Gamma ((x - n + 1) / 2))⁻¹ : ℝ) := by
-  simp only [rieszConst, ofReal_mul, ofReal_inv, ← Gamma_ofReal,
+  simp only [rieszConst_def, ofReal_mul, ofReal_inv, ← Gamma_ofReal,
     ofReal_cpow (by norm_num : (0 : ℝ) ≤ 2), ofReal_cpow Real.pi_pos.le]
   push_cast
-  ring_nf
+  ring
 
 /-- For real `α` with `α > 0` and `α > n - 1` the Riesz constant is positive. -/
 theorem rieszConst_pos {n : ℕ} {x : ℝ} (hx : 0 < x) (hxn : (n : ℝ) - 1 < x) :
@@ -156,6 +163,12 @@ theorem rieszConst_nonneg {n : ℕ} {x : ℝ} (hx : 0 ≤ x) (hxn : (n : ℝ) - 
 /-! ### The Riesz function -/
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+
+omit [InnerProductSpace ℝ E] in
+/-- On the interior `{‖x‖ < t}` of the future cone, `γ(t, x) = t² - ‖x‖²` is positive. -/
+private theorem sq_sub_sq_norm_pos {p : ℝ × E} (hp : ‖p.2‖ < p.1) : 0 < p.1 ^ 2 - ‖p.2‖ ^ 2 := by
+  have : ‖p.2‖ ^ 2 < p.1 ^ 2 := by gcongr
+  linarith
 
 /-- The (future) *Riesz function* on Minkowski space `ℝ × E`, `n = dim E`:
 `R(α)(t, x) = C(α, n) (t² - ‖x‖²)^{(α-n-1)/2}` on the interior `{‖x‖ < t}` of the future cone,
@@ -190,9 +203,7 @@ theorem mul_rieszFunction (α : ℂ) (p : ℝ × E) :
     ((p.1 ^ 2 - ‖p.2‖ ^ 2 : ℝ) : ℂ) * rieszFunction α p =
       α * (α - finrank ℝ E + 1) * rieszFunction (α + 2) p := by
   rcases lt_or_ge ‖p.2‖ p.1 with hp | hp
-  · have hγ : ((p.1 ^ 2 - ‖p.2‖ ^ 2 : ℝ) : ℂ) ≠ 0 := by
-      have : ‖p.2‖ ^ 2 < p.1 ^ 2 := by gcongr
-      exact_mod_cast (sub_pos.mpr this).ne'
+  · have hγ : ((p.1 ^ 2 - ‖p.2‖ ^ 2 : ℝ) : ℂ) ≠ 0 := ofReal_ne_zero.mpr (sq_sub_sq_norm_pos hp).ne'
     rw [rieszFunction_of_norm_lt hp, rieszFunction_of_norm_lt hp,
       rieszConst_eq_mul_rieszConst_add_two _ α,
       show (α + 2 - finrank ℝ E - 1) / 2 = (α - finrank ℝ E - 1) / 2 + 1 by ring,
@@ -204,9 +215,7 @@ theorem mul_rieszFunction (α : ℂ) (p : ℝ × E) :
 theorem rieszFunction_nonneg {x : ℝ} (hx : 0 ≤ x) (hxn : (finrank ℝ E : ℝ) - 1 ≤ x)
     (p : ℝ × E) : 0 ≤ rieszFunction (x : ℂ) p := by
   rcases lt_or_ge ‖p.2‖ p.1 with hp | hp
-  · have hγ : 0 ≤ p.1 ^ 2 - ‖p.2‖ ^ 2 := by
-      have : ‖p.2‖ ^ 2 ≤ p.1 ^ 2 := by gcongr
-      linarith
+  · have hγ := (sq_sub_sq_norm_pos hp).le
     rw [rieszFunction_of_norm_lt hp, show ((x : ℂ) - finrank ℝ E - 1) / 2 =
       ((x - finrank ℝ E - 1) / 2 : ℝ) by push_cast; ring, ← ofReal_cpow hγ]
     exact mul_nonneg (rieszConst_nonneg hx hxn) (zero_le_real.mpr (Real.rpow_nonneg hγ _))
@@ -216,10 +225,7 @@ theorem rieszFunction_nonneg {x : ℝ} (hx : 0 ≤ x) (hxn : (finrank ℝ E : �
 theorem norm_rieszFunction_of_norm_lt {α : ℂ} {p : ℝ × E} (hp : ‖p.2‖ < p.1) :
     ‖rieszFunction α p‖ = ‖rieszConst (finrank ℝ E) α‖ *
       (p.1 ^ 2 - ‖p.2‖ ^ 2) ^ ((α.re - finrank ℝ E - 1) / 2) := by
-  have hγ : 0 < p.1 ^ 2 - ‖p.2‖ ^ 2 := by
-    have : ‖p.2‖ ^ 2 < p.1 ^ 2 := by gcongr
-    linarith
-  rw [rieszFunction_of_norm_lt hp, norm_mul, norm_cpow_eq_rpow_re_of_pos hγ]
+  rw [rieszFunction_of_norm_lt hp, norm_mul, norm_cpow_eq_rpow_re_of_pos (sq_sub_sq_norm_pos hp)]
   congr 2
   simp
 
@@ -228,7 +234,8 @@ theorem norm_rieszFunction_of_norm_lt {α : ℂ} {p : ℝ × E} (hp : ‖p.2‖ 
 theorem continuous_rieszFunction {α : ℂ} (hα : (finrank ℝ E : ℝ) + 1 < α.re) :
     Continuous (rieszFunction (E := E) α) := by
   set w : ℂ := (α - finrank ℝ E - 1) / 2 with hwdef
-  have hw : 0 < w.re := by simp [hwdef]; linarith
+  have hwre : w.re = (α.re - finrank ℝ E - 1) / 2 := by simp [hwdef]
+  have hw : 0 < w.re := by rw [hwre]; linarith
   -- Off the past half-space `{t ≤ 0}`, `R(α)` is `f = C(α, n) (max γ 0)^w`, which is continuous.
   set f : ℝ × E → ℂ := fun p ↦
     rieszConst (finrank ℝ E) α * ((max (p.1 ^ 2 - ‖p.2‖ ^ 2) 0 : ℝ) : ℂ) ^ w
@@ -243,11 +250,8 @@ theorem continuous_rieszFunction {α : ℂ} (hα : (finrank ℝ E : ℝ) + 1 < �
     split_ifs with ht
     · exact rieszFunction_of_le (ht.trans (norm_nonneg _))
     · rcases lt_or_ge ‖p.2‖ p.1 with hp | hp
-      · have hγ : 0 ≤ p.1 ^ 2 - ‖p.2‖ ^ 2 := by
-          have : ‖p.2‖ ^ 2 ≤ p.1 ^ 2 := by gcongr
-          linarith
-        rw [rieszFunction_of_norm_lt hp]
-        simp [f, max_eq_left hγ, hwdef]
+      · rw [rieszFunction_of_norm_lt hp]
+        simp [f, max_eq_left (sq_sub_sq_norm_pos hp).le, hwdef]
       · rw [rieszFunction_of_le hp, hf0 p (by nlinarith [norm_nonneg p.2])]
   rw [heq]
   exact Continuous.if_le continuous_const hf continuous_fst continuous_const fun p hp ↦
@@ -261,6 +265,22 @@ theorem measurable_rieszFunction [MeasurableSpace E] [BorelSpace E] (α : ℂ) :
   fun_prop
 
 /-! ### Local integrability -/
+
+omit [InnerProductSpace ℝ E] in
+/-- The slab `{‖x‖ < t < T}` of the future cone below the time `T`. -/
+private def slab (T : ℝ) : Set (ℝ × E) := {p | ‖p.2‖ < p.1 ∧ p.1 < T}
+
+omit [InnerProductSpace ℝ E] in
+/-- Membership in the slab `{‖x‖ < t < T}`. -/
+private theorem mem_slab {T : ℝ} {p : ℝ × E} : p ∈ slab T ↔ ‖p.2‖ < p.1 ∧ p.1 < T :=
+  Iff.rfl
+
+omit [InnerProductSpace ℝ E] in
+/-- The slab `{‖x‖ < t < T}` is measurable. -/
+private theorem measurableSet_slab [MeasurableSpace E] [OpensMeasurableSpace E] (T : ℝ) :
+    MeasurableSet (slab (E := E) T) :=
+  (measurableSet_lt (by fun_prop : Measurable fun p : ℝ × E ↦ ‖p.2‖) measurable_fst).inter
+    (measurableSet_lt measurable_fst measurable_const)
 
 /-- The bound `(t² - r²)^β ≤ (t - r)^β ((2r)^β + (2T)^β)` for `0 < r < t < T`, valid for every
 real `β`: the second factor dominates `(t + r)^β` whatever the sign of `β`. -/
@@ -278,20 +298,18 @@ omit [InnerProductSpace ℝ E] in
 /-- The integral in `t` of the weight `(t - ‖x‖)^β` over the slab `{‖x‖ < t < T}` of the future
 cone is at most `∫_0^T s^β ds`, and vanishes unless `‖x‖ < T`. -/
 private theorem lintegral_indicator_slab_le (β T : ℝ) (x : E) :
-    ∫⁻ t, {p : ℝ × E | ‖p.2‖ < p.1 ∧ p.1 < T}.indicator
-        (fun p ↦ ENNReal.ofReal ((p.1 - ‖p.2‖) ^ β)) (t, x) ≤
+    ∫⁻ t, (slab T).indicator (fun p ↦ ENNReal.ofReal ((p.1 - ‖p.2‖) ^ β)) (t, x) ≤
       (Metric.ball (0 : E) T).indicator (fun _ ↦ ∫⁻ s in Ioo 0 T, ENNReal.ofReal (s ^ β)) x := by
   by_cases hx : ‖x‖ < T
   · rw [indicator_of_mem (mem_ball_zero_iff.mpr hx)]
-    calc ∫⁻ t, {p : ℝ × E | ‖p.2‖ < p.1 ∧ p.1 < T}.indicator
-            (fun p ↦ ENNReal.ofReal ((p.1 - ‖p.2‖) ^ β)) (t, x)
+    calc ∫⁻ t, (slab T).indicator (fun p ↦ ENNReal.ofReal ((p.1 - ‖p.2‖) ^ β)) (t, x)
         ≤ ∫⁻ t, (Ioo 0 T).indicator (fun s ↦ ENNReal.ofReal (s ^ β)) (t - ‖x‖) := by
           refine lintegral_mono fun t ↦ ?_
           by_cases ht : ‖x‖ < t ∧ t < T
-          · rw [indicator_of_mem (show (t, x) ∈ {p : ℝ × E | ‖p.2‖ < p.1 ∧ p.1 < T} from ht),
+          · rw [indicator_of_mem (mem_slab.mpr ht),
               indicator_of_mem (show t - ‖x‖ ∈ Ioo 0 T from
                 ⟨sub_pos.mpr ht.1, by linarith [ht.2, norm_nonneg x]⟩)]
-          · rw [indicator_of_notMem (show (t, x) ∉ {p : ℝ × E | ‖p.2‖ < p.1 ∧ p.1 < T} from ht)]
+          · rw [indicator_of_notMem (mt mem_slab.mp ht)]
             exact zero_le
       _ = ∫⁻ s in Ioo 0 T, ENNReal.ofReal (s ^ β) := by
           rw [lintegral_sub_right_eq_self
@@ -299,26 +317,25 @@ private theorem lintegral_indicator_slab_le (β T : ℝ) (x : E) :
             lintegral_indicator measurableSet_Ioo]
   · rw [indicator_of_notMem (by simpa using hx)]
     refine le_of_eq ?_
-    rw [lintegral_congr fun t ↦ indicator_of_notMem (show (t, x) ∉ {p : ℝ × E | ‖p.2‖ < p.1 ∧
-      p.1 < T} from fun h ↦ hx (h.1.trans h.2)) _, lintegral_zero]
+    rw [lintegral_congr fun t ↦
+      indicator_of_notMem (fun h ↦ hx ((mem_slab.mp h).1.trans (mem_slab.mp h).2)) _,
+      lintegral_zero]
 
 omit [InnerProductSpace ℝ E] in
 /-- On the slab `{‖x‖ < t < T}` of the future cone, off `{x = 0}`, `γ^β` is dominated by
 `((2‖x‖)^β + (2T)^β) (t - ‖x‖)^β`. -/
 private theorem indicator_slab_enorm_rpow_le {β T : ℝ} (hT : 0 < T) {p : ℝ × E} (hp0 : p.2 ≠ 0) :
-    {p : ℝ × E | ‖p.2‖ < p.1 ∧ p.1 < T}.indicator (fun p ↦ ‖(p.1 ^ 2 - ‖p.2‖ ^ 2) ^ β‖ₑ) p ≤
+    (slab T).indicator (fun p ↦ ‖(p.1 ^ 2 - ‖p.2‖ ^ 2) ^ β‖ₑ) p ≤
       ENNReal.ofReal ((2 * ‖p.2‖) ^ β + (2 * T) ^ β) *
-        {p : ℝ × E | ‖p.2‖ < p.1 ∧ p.1 < T}.indicator
-          (fun p ↦ ENNReal.ofReal ((p.1 - ‖p.2‖) ^ β)) p := by
+        (slab T).indicator (fun p ↦ ENNReal.ofReal ((p.1 - ‖p.2‖) ^ β)) p := by
   by_cases hS : ‖p.2‖ < p.1 ∧ p.1 < T
-  · have hγ : 0 ≤ p.1 ^ 2 - ‖p.2‖ ^ 2 := by nlinarith [norm_nonneg p.2, hS.1]
-    rw [indicator_of_mem (show p ∈ {p : ℝ × E | ‖p.2‖ < p.1 ∧ p.1 < T} from hS),
-      indicator_of_mem (show p ∈ {p : ℝ × E | ‖p.2‖ < p.1 ∧ p.1 < T} from hS),
+  · have hγ := (sq_sub_sq_norm_pos hS.1).le
+    rw [indicator_of_mem (mem_slab.mpr hS), indicator_of_mem (mem_slab.mpr hS),
       Real.eNorm_of_nonneg (Real.rpow_nonneg hγ _), ← ENNReal.ofReal_mul (add_nonneg
         (Real.rpow_nonneg (by positivity) _) (Real.rpow_nonneg (by positivity) _))]
     exact ENNReal.ofReal_le_ofReal
       ((rpow_sq_sub_sq_le (norm_pos_iff.mpr hp0) hS.1 hS.2).trans_eq (mul_comm _ _))
-  · rw [indicator_of_notMem (show p ∉ {p : ℝ × E | ‖p.2‖ < p.1 ∧ p.1 < T} from hS)]
+  · rw [indicator_of_notMem (mt mem_slab.mp hS)]
     exact zero_le
 
 variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
@@ -327,18 +344,15 @@ variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
 the future cone. -/
 private theorem integrableOn_slab_rpow [Nontrivial E] {μ : Measure E} [μ.IsAddHaarMeasure]
     {β : ℝ} (hβ : -1 < β) (T : ℝ) :
-    IntegrableOn (fun p : ℝ × E ↦ (p.1 ^ 2 - ‖p.2‖ ^ 2) ^ β) {p | ‖p.2‖ < p.1 ∧ p.1 < T}
-      (volume.prod μ) := by
+    IntegrableOn (fun p : ℝ × E ↦ (p.1 ^ 2 - ‖p.2‖ ^ 2) ^ β) (slab T) (volume.prod μ) := by
   -- For `T ≤ 0` the slab is empty.
   rcases le_or_gt T 0 with hT | hT
-  · have : {p : ℝ × E | ‖p.2‖ < p.1 ∧ p.1 < T} = ∅ :=
-      eq_empty_of_forall_notMem fun p hp ↦ by linarith [norm_nonneg p.2, hp.1, hp.2]
+  · have : slab (E := E) T = ∅ := eq_empty_of_forall_notMem fun p hp ↦ by
+      linarith [norm_nonneg p.2, (mem_slab.mp hp).1, (mem_slab.mp hp).2]
     rw [this]
     exact integrableOn_empty
-  set S : Set (ℝ × E) := {p | ‖p.2‖ < p.1 ∧ p.1 < T}
-  have hSm : MeasurableSet S :=
-    (measurableSet_lt (by fun_prop : Measurable fun p : ℝ × E ↦ ‖p.2‖) measurable_fst).inter
-      (measurableSet_lt measurable_fst measurable_const)
+  set S : Set (ℝ × E) := slab T
+  have hSm : MeasurableSet S := measurableSet_slab T
   set a : E → ℝ := fun x ↦ (2 * ‖x‖) ^ β + (2 * T) ^ β
   set w : ℝ × E → ℝ≥0∞ := S.indicator fun p ↦ ENNReal.ofReal ((p.1 - ‖p.2‖) ^ β)
   have hwm : Measurable w := Measurable.indicator (by fun_prop) hSm
@@ -386,19 +400,15 @@ with integrability towards the past. -/
 theorem integrableOn_rieszFunction [Nontrivial E] {μ : Measure E} [μ.IsAddHaarMeasure] {α : ℂ}
     (hα : (finrank ℝ E : ℝ) - 1 < α.re) (T : ℝ) :
     IntegrableOn (rieszFunction α) {p : ℝ × E | p.1 < T} (volume.prod μ) := by
-  have hS : MeasurableSet {p : ℝ × E | ‖p.2‖ < p.1 ∧ p.1 < T} :=
-    (measurableSet_lt (by fun_prop : Measurable fun p : ℝ × E ↦ ‖p.2‖) measurable_fst).inter
-      (measurableSet_lt measurable_fst measurable_const)
   -- On the slab `{‖x‖ < t < T}`, `‖R(α)‖ = ‖C(α, n)‖ γ^β` with `β = (Re α - n - 1)/2 > -1`.
-  have hslab : IntegrableOn (rieszFunction α) {p : ℝ × E | ‖p.2‖ < p.1 ∧ p.1 < T}
-      (volume.prod μ) :=
+  have hslab : IntegrableOn (rieszFunction α) (slab T) (volume.prod μ) :=
     ((integrableOn_slab_rpow (μ := μ) (β := (α.re - finrank ℝ E - 1) / 2) (by linarith) T).const_mul
       ‖rieszConst (finrank ℝ E) α‖).mono' (measurable_rieszFunction α).aestronglyMeasurable
-      ((ae_restrict_iff' hS).mpr (Filter.Eventually.of_forall fun p hp ↦
-        (norm_rieszFunction_of_norm_lt hp.1).le))
+      ((ae_restrict_iff' (measurableSet_slab T)).mpr (Filter.Eventually.of_forall fun p hp ↦
+        (norm_rieszFunction_of_norm_lt (mem_slab.mp hp).1).le))
   -- Off the cone `R(α)` vanishes, so integrability on the slab gives it on `{t < T}`.
   exact hslab.of_forall_sdiff_eq_zero (measurableSet_lt measurable_fst measurable_const)
-    fun p ⟨hpT, hp⟩ ↦ rieszFunction_of_le (not_lt.mp fun h ↦ hp ⟨h, hpT⟩)
+    fun p ⟨hpT, hp⟩ ↦ rieszFunction_of_le (not_lt.mp fun h ↦ hp (mem_slab.mpr ⟨h, hpT⟩))
 
 /-- **Local integrability of the Riesz function.** For `Re α > n - 1` and `n ≥ 1`, `R(α)` is locally
 integrable on Minkowski space `ℝ × E`, for Lebesgue measure in `t` and any Haar measure `μ` in
