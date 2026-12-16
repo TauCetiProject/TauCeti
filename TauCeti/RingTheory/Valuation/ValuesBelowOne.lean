@@ -31,11 +31,11 @@ public section
 
 namespace Valuation
 
-variable {K Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀] {a : K} {n : ℕ}
+variable {K Γ₀ : Type*} {a : K} {n : ℕ}
 
 section Ring
 
-variable [Ring K] (v : Valuation K Γ₀)
+variable [LinearOrderedCommMonoidWithZero Γ₀] [Ring K] (v : Valuation K Γ₀)
 
 /-- If `v t < 1` and `v a < v t ^ n`, then `v a` and the `n` values `v t ^ i`, `1 ≤ i ≤ n`, are
 `n + 1` distinct values of `v` in `[v a, 1)`. -/
@@ -63,7 +63,7 @@ theorem add_one_le_encard_range_inter_Ico {t : K} (ht : v t < 1) (hlt : v a < v 
 
 end Ring
 
-variable [DivisionRing K] (v : Valuation K Γ₀)
+variable [LinearOrderedCommGroupWithZero Γ₀] [DivisionRing K] (v : Valuation K Γ₀)
 
 /-- If `v t ^ n ≤ v a` whenever `v t < 1`, and `γ < 1` is a value of `v` lying below every
 element of a finite set `T` of values in `(γ, 1)`, then `γ ^ n ≤ v a ^ (#T + 1)`: `γ` is the

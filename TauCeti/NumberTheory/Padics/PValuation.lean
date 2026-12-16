@@ -155,7 +155,7 @@ example : ∃ g : (mulValuation (p := p)).valuationSubring[X], g.Monic ∧ g.nat
   obtain ⟨g₀, hm₀, hirr₀, hdeg₀⟩ := TauCeti.exists_monic_irreducible_natDegree_eq
     (ResidueField (mulValuation (p := p)).valuationSubring) 2 two_pos
   obtain ⟨g, hg₀, hdeg, hg⟩ := lifts_and_natDegree_eq_and_monic
-    (mem_lifts _ |>.mpr (map_surjective _ residue_surjective g₀)) hm₀
+    (mem_lifts_of_surjective residue_surjective g₀) hm₀
   subst hg₀
   exact ⟨g, hg, hdeg.trans hdeg₀, hirr₀, (hg.irreducible_iff_irreducible_map_fraction_map).mp
     (Monic.irreducible_of_irreducible_map _ _ hg hirr₀)⟩

@@ -65,12 +65,12 @@ theorem natCard_pow_natDegree_le_natCard_residueField (W : ValuationSubring L)
   have := Finite.of_injective ρ ρ.injective
   have : Module.Finite (ResidueField V) (ResidueField W) := .of_finite
   have hroot : aeval (residue W ⟨x, hxW⟩) (g.map (residue V)) = 0 := by
+    let := φ.toAlgebra
     have hcomp : W.subtype.comp φ = (algebraMap K L).comp (algebraMap V K) :=
       RingHom.comp_restrict (algebraMap K L) V W hVW
-    have hφ : eval₂ φ ⟨x, hxW⟩ g = 0 := W.subtype_injective <| by
-      rw [map_zero, hom_eval₂, hcomp, ← eval₂_map, ← hx, aeval_def, coe_subtype]
-    rw [aeval_def, eval₂_map, RingHom.algebraMap_toAlgebra, ResidueField.map_comp_residue,
-      ← hom_eval₂, hφ, map_zero]
+    have hφ : aeval (⟨x, hxW⟩ : W) g = 0 := W.subtype_injective <| by
+      rw [map_zero, map_aeval_eq_aeval_map hcomp.symm, coe_subtype, hx]
+    rw [← map_aeval_eq_aeval_map (ResidueField.map_comp_residue φ), hφ, map_zero]
   -- The reduction is the minimal polynomial of that residue, of degree at most `[k_W : k_V]`.
   have hmin := minpoly.eq_of_irreducible_of_monic hirr hroot (hg.map _)
   have hdeg : g.natDegree ≤ Module.finrank (ResidueField V) (ResidueField W) := by
