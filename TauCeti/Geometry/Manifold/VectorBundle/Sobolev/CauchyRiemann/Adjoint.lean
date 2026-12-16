@@ -17,14 +17,14 @@ import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.ZeroOneForm.Density
 /-!
 # Sobolev realization of the formal adjoint of a real Cauchy–Riemann operator
 
-On a compact complex curve with a conformal metric, fix a finite atlas of a complex vector
+On a compact complex curve with a smooth conformal metric, fix a finite atlas of a complex vector
 bundle with a smooth real metric. Let `D` be a smooth real Cauchy–Riemann operator and `cov`
 an auxiliary smooth connection on the bundle. The operator `hD.formalAdjoint cov` extends to a
 bounded real-linear map from `W^{1,q}` forms of type `(0,1)` to `L^q` sections for `1 ≤ q < ∞`.
 The type of the forms uses the complex structure of the atlas. The operator `D` can use any
 smooth almost complex structure on the base. When this is the structure of the atlas, the fibre
 metric is Hermitian and `cov` preserves it, `hD.formalAdjoint cov` is the formal adjoint of `D`
-on smooth forms
+on smooth `(0,1)`-forms
 (`TauCeti.IsRealCauchyRiemannOperator.integral_inner_formalAdjoint`) and does not depend on `cov`
 (`TauCeti.IsRealCauchyRiemannOperator.formalAdjoint_eq_of_isMetricCompatible`).
 In each chart of a finite bundle atlas the operator is given by the classical chart formula,
@@ -118,10 +118,8 @@ include hDs in
 private theorem contDiffOn_adjointZerothOrder (i : Fin A.n) :
     ContDiffOn ℝ ∞
       (fun y ↦ (A.chartZeroOneZeroOrder i (hD.formalAdjoint cov) y).comp (apply ℝ F (1 : ℂ)))
-      ((A.chart i).target ∩ (A.chart i).symm ⁻¹' (A.tangentHom.triv i).baseSet) := by
-  have hK := A.contDiffOn_chartZeroOneZeroOrder i hD cov isOpen_univ hDs le_rfl
-  rw [inter_univ] at hK
-  exact hK.clm_comp contDiffOn_const
+      ((A.chart i).target ∩ (A.chart i).symm ⁻¹' (A.tangentHom.triv i).baseSet) :=
+  (A.contDiffOn_chartZeroOneZeroOrder_univ i hD cov hDs le_rfl).clm_comp contDiffOn_const
 
 omit [NormedSpace ℝ F] [NormedSpace ℂ F] [IsScalarTower ℝ ℂ F] [FiniteDimensional ℝ F]
   [∀ x, IsScalarTower ℝ ℂ (V x)] [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]

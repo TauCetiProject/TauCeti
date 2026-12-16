@@ -19,11 +19,12 @@ import Mathlib.Analysis.Normed.Module.Connected
 
 Let `M` be a complex curve without boundary, `V → M` a complex vector bundle with
 finite-dimensional model fibre `F`, smooth as a real vector bundle, with a finite bundle atlas `A`
-(so `M` is compact and Hausdorff), a conformal metric on `TM` and a continuous real metric on `V`.
-For a `C^n` real Cauchy–Riemann operator `D` on `V`, let `D*` be the operator built from `D`
-and a smooth connection (`TauCeti.IsRealCauchyRiemannOperator.formalAdjoint`). The type of `η`
-uses the complex structure of the atlas. The operator `D` may use any smooth almost complex
-structure on the base, since this choice affects only the zeroth-order term of `D*`.
+(so `M` is compact and Hausdorff), a smooth conformal metric on `TM` and a continuous real metric
+on `V`. For a `C^n` real Cauchy–Riemann operator `D` on `V`, let `D*` be the operator built from
+`D` and a smooth connection (`TauCeti.IsRealCauchyRiemannOperator.formalAdjoint`).
+We study `C¹` forms `η` of type `(0,1)` for the complex structure of the atlas. The operator `D`
+may use any smooth almost complex structure on the base, since this choice affects only the
+zeroth-order term of `D*`.
 When `D` uses the structure of the atlas and is smooth, the smooth `(0,1)`-forms `η` with `D* η = 0`
 for a smooth Hermitian metric and a metric connection
 (`TauCeti.IsRealCauchyRiemannOperator.kerFormalAdjoint`) represent the cokernel of `D`.
@@ -55,8 +56,7 @@ reads
 
 (`TauCeti.FiniteBundleAtlas.fderiv_coord_apply_one_sub_I_smul_eq_of_formalAdjoint_eq_zero`). This is
 a linear Cauchy–Riemann equation `∂ₛ r + J ∂ₜ r + C r = 0` for the constant complex structure
-`J = -i` on `F`, so the Carleman similarity principle applies to `r` exactly as it applies to the
-readings of sections in the kernel of `D`, for the complex structure `i`
+`J = -i` on `F`, so the Carleman similarity principle applies to `r`
 (`TauCeti.eqOn_zero_of_contDiffOn_of_eqOn_zero_of_complexStructure`,
 `TauCeti.eqOn_zero_of_contDiffOn_of_forall_isBigO_of_complexStructure`,
 `TauCeti.eventually_eq_zero_or_eventually_ne_zero_of_contDiffOn_of_complexStructure`). Since a
@@ -128,9 +128,9 @@ variable [RiemannianBundle V] [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘
 
 /-! ### The equation in a chart -/
 
-/-- **The adjoint equation in a chart.** For an orthogonal almost complex structure and a locally
-antilinear form `η` with `D* η = 0` at the point, the reading `r z = ηᵢ(z)(1)` satisfies the
-following identity wherever it is differentiable over the trivialization of one-forms,
+/-- **The adjoint equation in a chart.** Suppose the complex structure of the atlas is
+orthogonal at the point read at `y`, the form `η` is antilinear for that structure nearby and
+`D* η = 0` at the point. If the reading `r z = ηᵢ(z)(1)` is differentiable at `y`, then
 
 `∂ₛ r(y) - i ∂ₜ r(y) = λᵢ(y) Kᵢ(y) (r y)`,
 
@@ -154,17 +154,15 @@ theorem FiniteBundleAtlas.fderiv_coord_apply_one_sub_I_smul_eq_of_formalAdjoint_
   rw [A.coord_eq_continuousLinearMapAt (i := i) hx, hη0, map_zero, eq_comm, sub_eq_zero] at h
   rw [h, smul_inv_smul₀ (A.chartConformalFactor_pos i hy.1).ne']
 
-/-- **The adjoint equation as a Cauchy–Riemann inequality for `∂`.** For an orthogonal almost
-complex structure and a locally antilinear form `η` with `D* η = 0` at the point, the reading
-`r z = ηᵢ(z)(1)` satisfies the following estimate over the trivialization of one-forms
-(the derivative defaults to zero at points of nondifferentiability),
+/-- **The adjoint equation as a Cauchy–Riemann inequality for `∂`.** Suppose the complex
+structure of the atlas is orthogonal at the point read at `y`, the form `η` is antilinear for
+that structure nearby and `D* η = 0` at the point. The reading `r z = ηᵢ(z)(1)` satisfies
 
 `‖∂r(y)‖ ≤ (λᵢ(y) ‖Kᵢ(y)‖ / 2) ‖r y‖`,
 
 where `∂r(y)` is the complex-linear part of the real derivative of `r`, `λᵢ` the conformal factor
-and `Kᵢ` the zeroth-order term of `D*` in chart `i`. So `r` solves a Cauchy–Riemann inequality for
-the complex-linear Wirtinger derivative `∂`, where the readings of the kernel of `D` solve one for
-`\bar∂` (`TauCeti.FiniteBundleAtlas.exists_norm_complexAntilinearPartL_fderiv_coord_le`). -/
+and `Kᵢ` the zeroth-order term of `D*` in chart `i`. This holds even when `r` is not differentiable
+at `y`, since the derivative then defaults to zero. -/
 theorem FiniteBundleAtlas.norm_complexLinearPartL_fderiv_coord_apply_one_le_of_formalAdjoint_eq_zero
     (i : Fin A.n) {y : ℂ}
     (hy : y ∈ (A.chart i).target ∩ (A.chart i).symm ⁻¹' (A.tangentHom.triv i).baseSet)
@@ -241,8 +239,7 @@ private theorem coord_equation (i : Fin A.n) :
     (A.chart i).isOpen_inter_preimage_symm (A.tangentHom.triv i).open_baseSet
   have hr : ContDiffOn ℝ 1 (fun z ↦ A.tangentHom.coord i η z 1) U :=
     (A.tangentHom.contDiffOn_coord hηs i).clm_apply contDiffOn_const
-  have hK := A.contDiffOn_chartZeroOneZeroOrder (n := 0) i hD cov isOpen_univ hDs bot_le
-  rw [inter_univ] at hK
+  have hK := A.contDiffOn_chartZeroOneZeroOrder_univ (n := 0) i hD cov hDs bot_le
   have hC : ContinuousOn (coeff A hD cov i) U :=
     ((A.contDiffOn_chartConformalFactor (n := ∞) i).continuousOn.mono inter_subset_left).smul
       hK.continuousOn |>.neg

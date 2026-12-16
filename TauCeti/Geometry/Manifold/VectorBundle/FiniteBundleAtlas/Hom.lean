@@ -58,9 +58,11 @@ Joint atlases of two bundles exist on every compact Hausdorff manifold
   section of the hom bundle in two charts differ by the coordinate changes of both bundles, which
   for a `V`-valued one-form are the derivative of the chart transition and the coordinate change
   of `V` (`TauCeti.FiniteBundleAtlas.fderiv_transition`).
-* `TauCeti.FiniteBundleAtlas.chart_tangentHom`, `TauCeti.FiniteBundleAtlas.image_tangentHom`,
+* `TauCeti.FiniteBundleAtlas.center_tangentHom`, `TauCeti.FiniteBundleAtlas.chart_tangentHom`,
+  `TauCeti.FiniteBundleAtlas.image_tangentHom`,
   `TauCeti.FiniteBundleAtlas.overlap_tangentHom`, `TauCeti.FiniteBundleAtlas.transition_tangentHom`:
-  the atlas of `V`-valued one-forms has the charts, chart images, overlaps and transitions of `A`.
+  the atlas of `V`-valued one-forms has the same centres, charts, chart images, overlaps and
+  transitions as `A`.
 -/
 
 public section
@@ -306,6 +308,12 @@ one-forms on the charts of a finite bundle atlas of `V`. -/
 abbrev tangentHom :
     FiniteBundleAtlas E M (E →L[ℝ] F) (fun x ↦ TangentSpace 𝓘(ℝ, E) x →L[ℝ] V x) :=
   A.tangent.hom A.closure_dom_subset_baseSet
+
+/-- The chart centres of the atlas of `V`-valued one-forms are those of `A`. -/
+@[simp]
+theorem center_tangentHom (i : Fin A.n) : A.tangentHom.center i = A.center i :=
+  (A.tangent.hom_center (𝕜 := ℝ) A.closure_dom_subset_baseSet i).trans
+    (A.ofBaseSet_center A.closure_dom_subset_source i)
 
 /-- The charts of the atlas of `V`-valued one-forms are those of `A`. -/
 @[simp]

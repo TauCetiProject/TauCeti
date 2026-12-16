@@ -16,8 +16,8 @@ public import TauCeti.Topology.VectorBundle.Orientation.SectionIndex.AntiCauchyR
 
 Let `L` be a smooth complex line bundle over a compact Riemann surface `M`, `D` a `C^n` real
 Cauchy–Riemann operator on `L`, and `D*` the operator given by the formal adjoint formula
-for a conformal metric on `M`, a continuous real metric on `L` and a smooth connection. This file
-proves that a `C¹` `(0,1)`-form `η` with `D* η = 0` and finitely many zeros has at most
+for a smooth conformal metric on `M`, a continuous real metric on `L` and a smooth connection.
+We prove that a `C¹` `(0,1)`-form `η` with `D* η = 0` and finitely many zeros has at most
 `-(c₁(L)[M] + χ(M))` zeros
 (`TauCeti.IsRealCauchyRiemannOperator.`
 `ncard_le_neg_evalFundamentalClass_add_eulerChar_of_formalAdjoint_eq_zero`).
@@ -306,8 +306,7 @@ private theorem exists_eventually_chartBound_le (A : FiniteBundleAtlas ℂ M ℂ
     {y : ℂ} (hy : y ∈ A.image i) : ∃ B, ∀ᶠ w in 𝓝 y, chartBound hD cov A i w ≤ B := by
   have : IsManifold 𝓘(ℝ, ℂ) ∞ M := IsManifold.restrictScalars ℝ ‹_›
   have hsub := A.image_subset_target_inter_preimage_baseSet_tangentHom i
-  have hK := A.contDiffOn_chartZeroOneZeroOrder (n := 0) i hD cov isOpen_univ hDs bot_le
-  rw [inter_univ] at hK
+  have hK := A.contDiffOn_chartZeroOneZeroOrder_univ (n := 0) i hD cov hDs bot_le
   have hC : ContinuousOn (chartBound hD cov A i) (A.image i) :=
     (((A.contDiffOn_chartConformalFactor (n := ∞) i).continuousOn.mono fun z hz ↦ (hsub hz).1).mul
       (hK.continuousOn.mono hsub).norm).div_const 2

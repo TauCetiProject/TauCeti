@@ -27,9 +27,11 @@ adjoint `D*` of a real Cauchy–Riemann operator `D` on a complex line bundle lo
 the values `r = η(1)` of the `(0,1)`-form `η` satisfy `‖∂r‖ ≤ C ‖r‖`
 (`TauCeti.FiniteBundleAtlas.`
 `norm_complexLinearPartL_fderiv_coord_apply_one_le_of_formalAdjoint_eq_zero`).
-For a metric connection these elements represent the cokernel of `D`, so bounding their zeros is
-the zero-count input to the cokernel half of the vanishing theorem for real Cauchy–Riemann
-operators on line bundles (McDuff–Salamon, Theorem C.1.10 (iii)). That half also needs the
+On a closed Riemann surface, suppose `D` is smooth and uses the complex structure of the atlas,
+the metrics are smooth and compatible and the connection preserves the fibre metric. Then the
+smooth kernel of `D*` represents the cokernel of `D`. Bounding its elements' zeros is the
+zero-count input to the cokernel half of the vanishing theorem for real Cauchy–Riemann operators
+on line bundles (McDuff–Salamon, Theorem C.1.10 (iii)). That half also needs the
 `E`-valued `(0,1)`-forms realised as an oriented plane bundle with Euler number
 `c₁(E)[Σ] + χ(Σ)`, which this file does not construct.
 

@@ -53,12 +53,15 @@ compatible metrics
 Green's formula follows from integration by parts for `∇`
 (`CovariantDerivative.IsMetricCompatible.integral_inner_formalAdjoint`).
 
-For compatible metrics, the adjoint `D*` sends smooth `(0,1)`-forms to smooth sections, it is
-characterized among smooth sections by Green's formula, and so it does not depend on the metric
-connection. It is real linear and satisfies the Leibniz rule `D* (f η) = f D* η - η (grad f)`. In
-real dimension two, for a `(0,1)`-form `η` the term `η (grad f)` only involves the complex linear
-part `∂f` of `df` (`TauCeti.SmoothAlmostComplexStructure.IsZeroOneForm.apply_mgradient`), so `D*`
-is of `∂`-type.
+For compatible metrics, the adjoint `D*` sends smooth `(0,1)`-forms to smooth sections.
+Green's formula characterizes these sections uniquely, so `D*` is independent of the metric
+connection on such forms. It is real linear and satisfies the Leibniz rule
+`D* (f η) = f D* η - η (grad f)`. In real dimension two, for a `(0,1)`-form `η` the term
+`η (grad f)` only involves the complex linear part `∂f` of `df`
+(`TauCeti.SmoothAlmostComplexStructure.IsZeroOneForm.apply_mgradient`), so `D*` is of `∂`-type.
+
+The local regularity results also hold on manifolds with corners. They assume a smooth
+connection and tangent metric, a `C^n` fibre metric and a `C^m` operator with `n ≤ m ≤ ∞`.
 
 ## Main definitions
 
@@ -380,8 +383,9 @@ private theorem contMDiffOn_formalAdjoint_of_pairing [ENat.LEInfty n] (hu : IsOp
 
 variable {m : ℕ∞ω} [ENat.LEInfty m]
 
-/-- For compatible metrics on an open set `u`, the formal adjoint of a `C^m` operator sends
-`C^(n+1)` forms of type `(0,1)` to `C^n` sections there whenever `n ≤ m`. -/
+/-- For a smooth connection and tangent metric and a `C^n` fibre metric, suppose the metrics are
+compatible on an open set `u`. The formal adjoint of a `C^m` operator on `u` sends `C^(n+1)` forms
+of type `(0,1)` to `C^n` sections there whenever `n ≤ m ≤ ∞`. -/
 theorem contMDiffOn_formalAdjoint (hu : IsOpen u) (hDs : ContMDiffCovariantDerivativeOn F m D u)
     (hn : n ≤ m)
     (hJ : ∀ x ∈ u, ∀ v w : TangentSpace I x, ⟪j x v, j x w⟫ = ⟪v, w⟫)
@@ -415,9 +419,9 @@ theorem contMDiff_formalAdjoint (hDs : ContMDiffCovariantDerivativeOn F m D univ
   contMDiffOn_univ.1 (hD.contMDiffOn_formalAdjoint cov isOpen_univ hDs hn
     (fun x _ ↦ hJ x) (fun x _ ↦ hV x) hη.contMDiffOn fun x _ ↦ hη01 x)
 
-/-- On a complex vector bundle, the adjoint of a `C^m` operator on an open set `u` sends
-every `C^(n+1)` one-form to a `C^n` section there whenever `n ≤ m`. The difference between `D`
-and the antilinear part of the connection is a `C^m` bundle map on `u`. -/
+/-- On a complex vector bundle with a `C^n` fibre metric, a smooth connection and a smooth
+tangent metric, the adjoint of a `C^m` operator on an open set `u` sends every `C^(n+1)` one-form
+to a `C^n` section there whenever `n ≤ m ≤ ∞`. Neither metric needs to be compatible. -/
 theorem contMDiffOn_formalAdjoint_of_complex_vectorBundle
     [NormedSpace ℂ F] [IsScalarTower ℝ ℂ F] [VectorBundle ℂ F V]
     (hu : IsOpen u) (hDs : ContMDiffCovariantDerivativeOn F m D u) (hn : n ≤ m)
@@ -430,6 +434,7 @@ theorem contMDiffOn_formalAdjoint_of_complex_vectorBundle
     (inferInstance : ContMDiffCovariantDerivative cov ∞).of_le ENat.LEInfty.out
   have hcov := (cov.contMDiffCovariantDerivativeOn_of_isOpen (n := m) hu).zeroOnePart j
     ENat.LEInfty.out
+  -- The zeroth-order difference is a `C^m` bundle map on `u`.
   have ha := hD.contMDiffOn_difference
     (cov.isCovariantDerivativeOnUniv.isRealCauchyRiemannOperator_zeroOnePart j)
     ENat.LEInfty.out hDs hcov

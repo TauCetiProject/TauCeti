@@ -251,8 +251,8 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   (cov : _root_.CovariantDerivative I F V)
   {α : Π x : M, TangentSpace I x →L[ℝ] V x}
 
-/-- On an open set where the induced Hom connection is `C^n`, the adjoint sends a `C^(n+1)`
-one-form to a `C^n` section, by taking the negative metric trace. -/
+/-- For a `C^n` tangent metric, the adjoint sends `C^(n+1)` one-forms to `C^n` sections on any
+open set where the induced Hom connection is `C^n`. -/
 theorem contMDiffOn_formalAdjoint {n : ℕ∞ω} [IsManifold I 2 M] [IsManifold I (n + 1) M]
     [IsContMDiffRiemannianBundle I n E (fun x : M ↦ TangentSpace I x)]
     (covT : _root_.CovariantDerivative I E (TangentSpace I : M → Type _))
