@@ -156,10 +156,7 @@ theorem IsMinimal.subsingleton_of_subsingleton_ext_simple (hr : r.IsMinimal)
     (hExt : ∀ N : GradedModuleCat.{v} 𝒜, Module.Finite k N → Simple N →
       Subsingleton (Ext.{w} M N n)) :
     Subsingleton (r.X n) := by
-  obtain ⟨b, hb⟩ := (r.grading n).finite_piece_ne_bot.bddBelow
-  have hbelow (p : ℤ) (hp : p < b) : (r.grading n).piece p = ⊥ := by
-    by_contra hne
-    exact absurd (hb hne) (not_le.mpr hp)
+  obtain ⟨b, hbelow⟩ := (r.grading n).exists_piece_eq_bot_of_lt_of_finite
   -- Every piece lies in `A₊ Xₙ`, so graded Nakayama forces `Xₙ = 0`.
   have h (p : ℤ) := hr.piece_le_positive_smul_top_of_subsingleton_ext_simple hneg n p
     fun N hN hs _ ↦ hExt N hN hs
