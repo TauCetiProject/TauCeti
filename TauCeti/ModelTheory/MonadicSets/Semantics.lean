@@ -499,7 +499,7 @@ private noncomputable def extractElemEmbedding {N : Type w} [Nonempty N] [L.Stru
   haveI : B ⊨ L.monadicSortTheory := (e.theory_model_iff _).2
     (MonadicSum.models_monadicSortTheory S hS)
   have helem : ∀ x : ElemSort L B, ∃ y : N, e x.val = .elem y := fun x =>
-    (e.map_rel L.elemRel ![x.val]).2 ((L.isElem_iff_relMap x.val).1 x.property)
+    (e.map_rel L.monadicElemRel ![x.val]).2 ((L.isElem_iff_relMap x.val).1 x.property)
   choose f hf using helem
   refine ⟨⟨⟨f, fun x₁ x₂ h => Subtype.ext (e.injective (by rw [hf x₁, hf x₂, h]))⟩, ?_, ?_⟩, hf⟩
   · intro n fn xs
@@ -524,7 +524,7 @@ private noncomputable def extractSetEmbedding {N : Type w} [Nonempty N] [L.Struc
     (MonadicSum.models_monadicSortTheory S hS)
   have hset : ∀ X : L.extractedSets B, ∃ Y : S,
       e ((L.setSortEquivExtractedSets (A := B)).symm X).val = .set Y := fun X =>
-    (e.map_rel L.setRel ![((L.setSortEquivExtractedSets (A := B)).symm X).val]).2
+    (e.map_rel L.monadicSetRel ![((L.setSortEquivExtractedSets (A := B)).symm X).val]).2
       ((L.isSet_iff_relMap _).1 ((L.setSortEquivExtractedSets (A := B)).symm X).property)
   choose g hg using hset
   refine ⟨⟨g, fun X₁ X₂ h => ?_⟩, hg⟩
@@ -557,7 +557,7 @@ private theorem extract_wellSorted_iff {N : Type w} [Nonempty N] [L.Structure N]
     have hX : (X : Set (ElemSort L B)) = L.extSet X₀ := by
       rw [← L.coe_setSortEquivExtractedSets]
       exact congrArg Subtype.val (L.setSortEquivExtractedSets.apply_symm_apply X).symm
-    have hrel := e.map_rel L.memRel ![x.val, X₀.val]
+    have hrel := e.map_rel L.monadicMemRel ![x.val, X₀.val]
     rw [hX, mem_extSet_iff, L.monadicMem_iff_relMap, ← hrel]
     have harg : (⇑e ∘ ![x.val, X₀.val]) = ![MonadicSum.elem (f x), MonadicSum.set (g X)] := by
       funext i

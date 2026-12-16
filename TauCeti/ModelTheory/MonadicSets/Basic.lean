@@ -177,15 +177,15 @@ instance instCountableWithMonadicSetsSymbols (L : Language.{u, v}) [Countable L.
   L.withMonadicSetsSymbolsEquiv.countable_iff.2 inferInstance
 
 /-- The unary relation symbol naming first-order elements in `L.withMonadicSets`. -/
-@[expose] def elemRel (L : Language.{u, v}) : L.withMonadicSets.Relations 1 :=
+@[expose] def monadicElemRel (L : Language.{u, v}) : L.withMonadicSets.Relations 1 :=
   Sum.inr .elem
 
 /-- The unary relation symbol naming sets in `L.withMonadicSets`. -/
-@[expose] def setRel (L : Language.{u, v}) : L.withMonadicSets.Relations 1 :=
+@[expose] def monadicSetRel (L : Language.{u, v}) : L.withMonadicSets.Relations 1 :=
   Sum.inr .set
 
 /-- The binary membership relation symbol in `L.withMonadicSets`. -/
-@[expose] def memRel (L : Language.{u, v}) : L.withMonadicSets.Relations 2 :=
+@[expose] def monadicMemRel (L : Language.{u, v}) : L.withMonadicSets.Relations 2 :=
   Sum.inr .mem
 
 end Language
@@ -196,42 +196,42 @@ variable (L : Language.{u, v})
 
 /-- Semantic predicate asserting that `x` belongs to the element sort in `A`. -/
 def IsElem {A : Type w} [L.withMonadicSets.Structure A] (x : A) : Prop :=
-  RelMap (L := L.withMonadicSets) L.elemRel ![x]
+  RelMap (L := L.withMonadicSets) L.monadicElemRel ![x]
 
 /-- Semantic predicate asserting that `X` belongs to the set sort in `A`. -/
 def IsSet {A : Type w} [L.withMonadicSets.Structure A] (X : A) : Prop :=
-  RelMap (L := L.withMonadicSets) L.setRel ![X]
+  RelMap (L := L.withMonadicSets) L.monadicSetRel ![X]
 
 /-- Semantic membership `x ∈ X` in an `L.withMonadicSets`-structure `A`. -/
 def MonadicMem {A : Type w} [L.withMonadicSets.Structure A] (x X : A) : Prop :=
-  RelMap (L := L.withMonadicSets) L.memRel ![x, X]
+  RelMap (L := L.withMonadicSets) L.monadicMemRel ![x, X]
 
 theorem isElem_iff_relMap {A : Type w} [L.withMonadicSets.Structure A] (x : A) :
-    L.IsElem x ↔ RelMap (L := L.withMonadicSets) L.elemRel ![x] := by
+    L.IsElem x ↔ RelMap (L := L.withMonadicSets) L.monadicElemRel ![x] := by
   rw [IsElem]
 
 theorem isSet_iff_relMap {A : Type w} [L.withMonadicSets.Structure A] (X : A) :
-    L.IsSet X ↔ RelMap (L := L.withMonadicSets) L.setRel ![X] := by
+    L.IsSet X ↔ RelMap (L := L.withMonadicSets) L.monadicSetRel ![X] := by
   rw [IsSet]
 
 theorem monadicMem_iff_relMap {A : Type w} [L.withMonadicSets.Structure A] (x X : A) :
-    L.MonadicMem x X ↔ RelMap (L := L.withMonadicSets) L.memRel ![x, X] := by
+    L.MonadicMem x X ↔ RelMap (L := L.withMonadicSets) L.monadicMemRel ![x, X] := by
   rw [MonadicMem]
 
 /-- Atomic formula asserting that `t` has sort `elem`. -/
 def elemFormula {α : Type u'} {n : ℕ} (t : L.withMonadicSets.Term (α ⊕ Fin n)) :
     L.withMonadicSets.BoundedFormula α n :=
-  L.elemRel.boundedFormula₁ t
+  L.monadicElemRel.boundedFormula₁ t
 
 /-- Atomic formula asserting that `t` has sort `set`. -/
 def setFormula {α : Type u'} {n : ℕ} (t : L.withMonadicSets.Term (α ⊕ Fin n)) :
     L.withMonadicSets.BoundedFormula α n :=
-  L.setRel.boundedFormula₁ t
+  L.monadicSetRel.boundedFormula₁ t
 
 /-- Atomic formula asserting membership `t₁ ∈ t₂`. -/
 def memFormula {α : Type u'} {n : ℕ} (t₁ t₂ : L.withMonadicSets.Term (α ⊕ Fin n)) :
     L.withMonadicSets.BoundedFormula α n :=
-  L.memRel.boundedFormula₂ t₁ t₂
+  L.monadicMemRel.boundedFormula₂ t₁ t₂
 
 /-- Universal quantification relativized to the element sort. -/
 def allElem {α : Type u'} {n : ℕ} (φ : L.withMonadicSets.BoundedFormula α (n + 1)) :
