@@ -276,8 +276,8 @@ theorem coindTensorHom_naturality {V V' : Type*} [AddCommGroup V] [Module L V]
           (coindHom hσ hc M' N' f').val =
       (coindHom hσ hc (M.tensor M') (N.tensor N')
           ⟨_, map_mem_homSubmodule_tensor M M' f.property f'.property⟩).val ∘ₗ
-        (coindTensorHom hσ hc M M').val :=
-  SemilinearTensor.ext L fun ψ χ ↦ by ext g; simp
+        (coindTensorHom hσ hc M M').val := by
+  ext ψ χ g; simp
 
 /-- The lax monoidal structure map of coinduction is **symmetric**: it commutes with the
 symmetries. -/
@@ -285,8 +285,8 @@ theorem coindTensorHom_comm :
     (coindTensorHom hσ hc M' M).val ∘ₗ
         (SemilinearTensor.comm L _ _).toLinearMap =
       (coindHom hσ hc (M.tensor M') (M'.tensor M) ⟨_, comm_mem_homSubmodule M M'⟩).val ∘ₗ
-        (coindTensorHom hσ hc M M').val :=
-  SemilinearTensor.ext L fun ψ χ ↦ by ext g; simp
+        (coindTensorHom hσ hc M M').val := by
+  ext ψ χ g; simp
 
 omit [Module F W''] [IsScalarTower F L W''] in
 /-- The lax monoidal structure map of coinduction is **associative**: it commutes with the
@@ -302,7 +302,7 @@ theorem coindTensorHom_assoc :
         SemilinearTensor.map L
           (coindTensorHom hσ hc M M').val
           LinearMap.id := by
-  refine SemilinearTensor.ext L fun u χ ↦ ?_
+  ext u χ : 1
   induction u with
   | tmul ψ φ => ext g; simp
   | add u u' hu hu' => simp only [SemilinearTensor.add_tmul, map_add, hu, hu']
@@ -315,8 +315,8 @@ theorem coindTensorHom_lid :
         (coindTensorHom hσ hc (tensorUnit c fun (h : H) a ↦ hσ h a) M).val ∘ₗ
         SemilinearTensor.map L (coindUnitHom (H := H) hσ hc).val
           LinearMap.id =
-      (SemilinearTensor.lid L _).toLinearMap :=
-  SemilinearTensor.ext L fun a ψ ↦ by ext g; simp
+      (SemilinearTensor.lid L _).toLinearMap := by
+  ext a ψ g; simp
 
 /-- The lax monoidal structure map of coinduction is **right unital**: composed with the unit map
 it is the right unitor. -/
@@ -326,8 +326,8 @@ theorem coindTensorHom_rid :
         (coindTensorHom hσ hc M (tensorUnit c fun (h : H) a ↦ hσ h a)).val ∘ₗ
         SemilinearTensor.map L LinearMap.id
           (coindUnitHom (H := H) hσ hc).val =
-      (SemilinearTensor.rid L _).toLinearMap :=
-  SemilinearTensor.ext L fun ψ a ↦ by ext g; simp
+      (SemilinearTensor.rid L _).toLinearMap := by
+  ext ψ a g; simp
 
 end Coind
 

@@ -159,6 +159,7 @@ theorem induction_on {motive : SemilinearTensor L D D' → Prop} (z : Semilinear
     tmul add
 
 /-- Two semilinear maps out of a semilinear tensor product agree if they agree on pure tensors. -/
+@[ext]
 theorem ext {M : Type*} [AddCommMonoid M] {L₂ : Type*} [Semiring L₂] [Module L₂ M]
     {τ : L →+* L₂} {f f' : SemilinearTensor L D D' →ₛₗ[τ] M}
     (h : ∀ x y, f (tmul L x y) = f' (tmul L x y)) : f = f' :=
@@ -183,14 +184,14 @@ theorem map_tmul (f : D →ₛₗ[τ] E) (f' : D' →ₛₗ[τ] E') (x : D) (y :
   (rfl)
 
 @[simp]
-theorem map_id : map L (LinearMap.id : D →ₗ[L] D) (LinearMap.id : D' →ₗ[L] D') = LinearMap.id :=
-  ext L fun _ _ ↦ rfl
+theorem map_id : map L (LinearMap.id : D →ₗ[L] D) (LinearMap.id : D' →ₗ[L] D') = LinearMap.id := by
+  ext; rfl
 
 theorem map_comp {F F' : Type*} [AddCommMonoid F] [Module L F] [AddCommMonoid F'] [Module L F']
     {τ' τ'' : L →+* L} [RingHomCompTriple τ τ' τ''] (f : D →ₛₗ[τ] E) (f' : D' →ₛₗ[τ] E')
     (g : E →ₛₗ[τ'] F) (g' : E' →ₛₗ[τ'] F') :
-    map L (g.comp f) (g'.comp f') = (map L g g').comp (map L f f') :=
-  ext L fun _ _ ↦ rfl
+    map L (g.comp f) (g'.comp f') = (map L g g').comp (map L f f') := by
+  ext; rfl
 
 /-- The tensor product of two bijective semilinear maps along an invertible ring homomorphism is
 bijective. -/
