@@ -7,11 +7,12 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.EquivariantIndex
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.HaarAverage.Equivariant
-public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.HaarAverage.PrincipalSymbol
 import TauCeti.Analysis.InnerProductSpace.Positive.Relative
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.Homotopy
+import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.HaarAverage.Positivity
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PrincipalSymbol.Approximation
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
+import TauCeti.MeasureTheory.Measure.Haar.Basic
 
 /-!
 # The equivariant index along continuous homotopies of invariant symbols
@@ -68,8 +69,6 @@ and `R` to `Q 1`.
 
 ## Main results
 
-* `TauCeti.re_inner_sectionClassicalPrincipalSymbol_pos_of_forall_apply_eq_integral`: Haar
-  averaging keeps positivity relative to an invariant family.
 * `TauCeti.sectionChartSobolevEquivariantIndex_eq_of_continuous_homotopy`: the equivariant index
   is invariant along continuous homotopies of invariant elliptic principal symbols.
 
@@ -113,43 +112,6 @@ variable {c : OpenPartialHomeomorph M (CoordinateSpace n)}
   (t' : Trivialization W (π W F)) [MemTrivializationAtlas t']
   {θ : 𝓓(⟨c.target, c.open_target⟩, ℝ)}
 
-omit [ChartedSpace (CoordinateSpace n) M] [FiniteDimensional ℂ V] [FiniteDimensional ℂ W]
-  [∀ x, AddCommGroup (E x)] [∀ x, Module ℂ (E x)] [∀ x, TopologicalSpace (E x)] [FiberBundle V E]
-  [VectorBundle ℂ V E] [T2Space M] in
-/-- The Hermitian norm of `t'⁻¹ z` over the point `c⁻¹ y` is continuous in `(y, z)` over the support
-of `θ`. -/
-private theorem continuousOn_norm_symmL [ContinuousFiberNorm W F]
-    (hθT : c.symm '' tsupport θ ⊆ t'.baseSet) :
-    ContinuousOn (fun q : CoordinateSpace n × W ↦ ‖t'.symmL ℂ (c.symm q.1) q.2‖)
-      (tsupport θ ×ˢ univ) := by
-  have h₁ : ContinuousOn (fun z : M × W ↦ ‖t'.symm z.1 z.2‖) (t'.baseSet ×ˢ univ) :=
-    (ContinuousFiberNorm.continuous_norm (F := W) (E := F)).comp_continuousOn t'.continuousOn_symm
-  have h₂ : ContinuousOn (fun q : CoordinateSpace n × W ↦ (c.symm q.1, q.2))
-      (tsupport θ ×ˢ univ) :=
-    ((c.continuousOn_symm.mono θ.tsupport_subset).comp continuousOn_fst
-      fun q (hq : q ∈ tsupport θ ×ˢ univ) ↦ hq.1).prodMk continuousOn_snd
-  refine (h₁.comp h₂ fun q hq ↦ ⟨hθT (mem_image_of_mem _ hq.1), mem_univ _⟩).congr fun q hq ↦ ?_
-  simp only [Function.comp_apply, t'.symmL_apply (hθT (mem_image_of_mem _ hq.1))]
-
-omit [ChartedSpace (CoordinateSpace n) M] [FiniteDimensional ℂ V] [∀ x, AddCommGroup (E x)]
-  [∀ x, Module ℂ (E x)] [∀ x, TopologicalSpace (E x)] [FiberBundle V E] [VectorBundle ℂ V E]
-  [T2Space M] in
-/-- Over the support of `θ`, the Hermitian norm of `t'⁻¹ z` is at most a constant times `‖z‖`. -/
-private theorem exists_forall_norm_symmL_le [ContinuousFiberNorm W F]
-    (hθT : c.symm '' tsupport θ ⊆ t'.baseSet) :
-    ∃ C, ∀ y ∈ tsupport θ, ∀ z : W, ‖t'.symmL ℂ (c.symm y) z‖ ≤ C * ‖z‖ := by
-  obtain ⟨C, hC⟩ := (θ.hasCompactSupport.isCompact.prod
-    (isCompact_sphere (0 : W) 1)).exists_bound_of_continuousOn
-    ((continuousOn_norm_symmL t' hθT).mono (prod_mono subset_rfl (subset_univ _)))
-  refine ⟨C, fun y hy z ↦ ?_⟩
-  rcases eq_or_ne z 0 with rfl | hz
-  · simp
-  · -- Apply the bound on the unit sphere to `z / ‖z‖`.
-    have hz' : 0 < ‖z‖ := norm_pos_iff.2 hz
-    have h := hC (y, ((‖z‖⁻¹ : ℝ) : ℂ) • z) ⟨hy, by simp [norm_smul, hz]⟩
-    rwa [Real.norm_of_nonneg (norm_nonneg _), map_smul, norm_smul, Complex.norm_real,
-      Real.norm_of_nonneg (inv_nonneg.2 hz'.le), inv_mul_le_iff₀ hz', mul_comm] at h
-
 omit [FiniteDimensional ℂ W] [T2Space M] in
 include hc in
 /-- If `H p` is bijective at nonzero covectors and has continuous readings, then over the support
@@ -175,9 +137,13 @@ private theorem exists_pos_forall_mul_norm_le_norm_symmL [ContinuousFiberNorm W 
       (hHc.comp (by fun_prop : Continuous fun q : ℝ × CoordinateSpace n × CoordinateSpace n × V ↦
         (q.1, q.2.1, q.2.2.1)).continuousOn
           fun q (hq : q ∈ S) ↦ ⟨hq.1, hq.2.1, hq.2.2.1⟩).clm_apply (by fun_prop)
-    exact (continuousOn_norm_symmL t' (hθT.trans inter_subset_right)).comp
-      ((continuous_fst.comp continuous_snd).continuousOn.prodMk hR)
-      fun q (hq : q ∈ S) ↦ ⟨hq.2.1, mem_univ _⟩
+    -- The fibre norm is continuous through the trivialization `t'`.
+    have hx (q) (hq : q ∈ S) : c.symm q.2.1 ∈ t'.baseSet := (hθT (mem_image_of_mem _ hq.2.1)).2
+    refine (t'.continuousOn_symm.norm_bundle_of_continuousFiberNorm.comp
+      (((c.continuousOn_symm.mono θ.tsupport_subset).comp
+        (continuous_fst.comp continuous_snd).continuousOn fun q (hq : q ∈ S) ↦ hq.2.1).prodMk hR)
+      fun q hq ↦ ⟨hx q hq, mem_univ _⟩).congr fun q hq ↦ ?_
+    simp only [Function.comp_apply, t'.symmL_apply (hx q hq)]
   have hpos : ∀ q ∈ S, (0 : ℝ) <
       ‖t'.symmL ℂ (c.symm q.2.1) (chartFrameReading t t' c (H q.1) (q.2.1, q.2.2.1) q.2.2.2)‖ := by
     rintro ⟨p, y, u, w⟩ ⟨hp, hy, hu, hw⟩
@@ -195,12 +161,15 @@ private theorem exists_pos_forall_mul_norm_le_norm_symmL [ContinuousFiberNorm W 
   refine ⟨κ, hκ, fun p hp y hy u hu w ↦ ?_⟩
   rcases eq_or_ne w 0 with rfl | hw0
   · simp
-  · -- Apply the bound to `w / ‖w‖`.
-    have hw : 0 < ‖w‖ := norm_pos_iff.2 hw0
-    have h := hκS (p, y, u, ((‖w‖⁻¹ : ℝ) : ℂ) • w) ⟨hp, hy, by simpa using hu,
-      by simp [norm_smul, hw0]⟩
-    rwa [map_smul, map_smul, norm_smul, Complex.norm_real,
-      Real.norm_of_nonneg (inv_nonneg.2 hw.le), le_inv_mul_iff₀ hw, mul_comm] at h
+  · -- Writing `w = ‖w‖ • w₁` with `‖w₁‖ = 1`, linearity reduces the bound to `w₁`.
+    have hw : ‖w‖ ≠ 0 := norm_ne_zero_iff.2 hw0
+    set w₁ : V := ((‖w‖⁻¹ : ℝ) : ℂ) • w
+    have hnorm : ‖t'.symmL ℂ (c.symm y) (chartFrameReading t t' c (H p) (y, u) w)‖ =
+        ‖w‖ * ‖t'.symmL ℂ (c.symm y) (chartFrameReading t t' c (H p) (y, u) w₁)‖ := by
+      simp [w₁, norm_smul, hw]
+    rw [hnorm, mul_comm κ]
+    exact mul_le_mul_of_nonneg_left
+      (hκS (p, y, u, w₁) ⟨hp, hy, by simpa using hu, by simp [w₁, norm_smul, hw]⟩) (norm_nonneg w)
 
 omit [T2Space M] in
 include hc in
@@ -223,9 +192,15 @@ private theorem exists_forall_dist_chartFrameReading_lt_re_inner_pos [Continuous
           ((innerSL ℝ u).comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) c (c.symm y))) v,
           s (c.symm y)
             ((innerSL ℝ u).comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) c (c.symm y))) v⟫_ℂ := by
-  obtain ⟨C, hC⟩ := exists_forall_norm_symmL_le t' (hθT.trans inter_subset_right)
+  -- Over the compact set `c⁻¹ (tsupport θ)`, the fibre norm is at most `C` times that of `W`.
+  obtain ⟨C, _, hC'⟩ := t'.exists_norm_symm_le_and_norm_le_of_isCompact ℂ
+    (θ.hasCompactSupport.isCompact.image_of_continuousOn
+      (c.continuousOn_symm.mono θ.tsupport_subset)) (hθT.trans inter_subset_right)
+  have hC (y) (hy : y ∈ tsupport θ) (z : W) : ‖t'.symmL ℂ (c.symm y) z‖ ≤ C * ‖z‖ := by
+    rw [t'.symmL_apply (hθT (mem_image_of_mem _ hy)).2]
+    exact (hC' _ (mem_image_of_mem _ hy) z).1
   obtain ⟨κ, hκ, hκH⟩ := exists_pos_forall_mul_norm_le_norm_symmL hc t t' hθT hHc hHb
-  refine ⟨κ / (|C| + 1), div_pos hκ (by positivity), fun p hp y hy u hu s hs v hv ↦ ?_⟩
+  refine ⟨κ / (C + 1), div_pos hκ (by positivity), fun p hp y hy u hu s hs v hv ↦ ?_⟩
   have hx := hθT (mem_image_of_mem _ hy)
   set ξ := (innerSL ℝ u).comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) c (c.symm y))
   set w := t.continuousLinearMapAt ℂ (c.symm y) v
@@ -239,19 +214,18 @@ private theorem exists_forall_dist_chartFrameReading_lt_re_inner_pos [Continuous
     rw [chartFrameReading_apply, frameReading_apply, hvw, t'.symmL_continuousLinearMapAt hx.2]
   set R := chartFrameReading t t' c (H p) (y, u)
   set R' := chartFrameReading t t' c s (y, u)
-  -- So `‖s (x, ξ) v - H p (x, ξ) v‖ ≤ |C| ‖R' - R‖ ‖w‖ < κ ‖w‖ ≤ ‖H p (x, ξ) v‖`.
-  have hd : |C| * dist R' R < κ := by
-    calc _ ≤ |C| * (κ / (|C| + 1)) := mul_le_mul_of_nonneg_left hs.le (abs_nonneg C)
+  -- So `‖s (x, ξ) v - H p (x, ξ) v‖ ≤ C ‖R' - R‖ ‖w‖ < κ ‖w‖ ≤ ‖H p (x, ξ) v‖`.
+  have hd : C * dist R' R < κ := by
+    calc _ ≤ C * (κ / (C + 1)) := mul_le_mul_of_nonneg_left hs.le C.coe_nonneg
       _ < κ := by
         rw [mul_div_assoc', div_lt_iff₀ (by positivity)]
-        nlinarith [abs_nonneg C]
+        nlinarith [C.coe_nonneg]
   refine re_inner_pos_of_norm_sub_lt (lt_of_lt_of_le ?_ (hA ▸ hκH p hp y hy u hu w))
-  rw [hA, hB, ← map_sub, show R' w - R w = (R' - R) w from rfl]
+  rw [hA, hB, ← map_sub, ← sub_apply]
   calc _ ≤ C * ‖(R' - R) w‖ := hC y hy _
-    _ ≤ |C| * (dist R' R * ‖w‖) := by
+    _ ≤ C * (dist R' R * ‖w‖) := by
         rw [dist_eq_norm]
-        exact mul_le_mul (le_abs_self C) (ContinuousLinearMap.le_opNorm _ _) (norm_nonneg _)
-          (abs_nonneg C)
+        exact mul_le_mul_of_nonneg_left (ContinuousLinearMap.le_opNorm _ _) C.coe_nonneg
     _ < κ * ‖w‖ := by rw [← mul_assoc]; exact mul_lt_mul_of_pos_right hd hw
 
 omit [T2Space M] in
@@ -318,34 +292,15 @@ private theorem re_inner_pos_of_forall_norm_eq_one
           ((innerSL ℝ u).comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) (c i) ((c i).symm y))) v⟫_ℂ)
     (x : M) {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} (hξ : ξ ≠ 0) {v : E x}
     (hv : v ≠ 0) : 0 < RCLike.re ⟪G x ξ v, s x ξ v⟫_ℂ := by
-  obtain ⟨i, hx, hxθ⟩ := exists_mem_tsupport_of_sum_cutoffPullback_eq_one hc (hθ x)
-  -- Write the point as `cᵢ⁻¹ y` for `y` in the support of `θᵢ`.
-  obtain ⟨y, hy, rfl⟩ : ∃ y ∈ tsupport (θ i), (c i).symm y = x :=
-    ⟨c i x, hxθ, (c i).left_inv hx⟩
-  clear hxθ
-  have hc₁ : c i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) 1 M :=
-    IsManifold.maximalAtlas_subset_of_le (by simp) (hc i)
-  -- Normalize the frequency of `ξ` in the chart to the unit sphere.
-  set η := (InnerProductSpace.toDual ℝ (CoordinateSpace n)).symm
-    (ξ.comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) (c i) ((c i).symm y)).inverse)
-  have hη : η ≠ 0 := toDual_symm_comp_inverse_mvfderiv_ne_zero hc₁ hx hξ
-  have hr : 0 < ‖η‖ := norm_pos_iff.2 hη
-  set u := ‖η‖⁻¹ • η
-  have hu : ‖u‖ = 1 := norm_smul_inv_norm hη
-  have hηu : η = ‖η‖ • u := (smul_inv_smul₀ hr.ne' η).symm
-  have hξξ₁ : ξ = ‖η‖ •
-      (innerSL ℝ u).comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) (c i) ((c i).symm y)) := by
-    have h0 : (innerSL ℝ η).comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) (c i) ((c i).symm y)) = ξ :=
-      innerSL_toDual_symm_comp_inverse_mvfderiv hc₁ hx ξ
-    rw [← h0]
-    conv_lhs => rw [hηu]
-    rw [map_smul, ContinuousLinearMap.smul_comp]
-  -- Back to the covector `ξ` by homogeneity: the inner product scales by `(‖η‖ ^ m) ^ 2`.
-  rw [hξξ₁, hG _ _ _ hr, hs _ _ _ hr, LinearMap.smul_apply, LinearMap.smul_apply, inner_smul_left,
-    inner_smul_right, ← mul_assoc, Complex.conj_ofReal, ← Complex.ofReal_mul, RCLike.re_to_complex,
-    Complex.re_ofReal_mul]
-  exact mul_pos (mul_pos (Real.rpow_pos_of_pos hr m) (Real.rpow_pos_of_pos hr m))
-    (h i y hy u hu v hv)
+  obtain ⟨i, y, hy, rfl, u, hu, r, hr, hξr⟩ :=
+    exists_mem_tsupport_eq_smul_innerSL_comp_mvfderiv hc hθ x hξ
+  -- Back to the covector `ξ` by homogeneity: the inner product scales by `(r ^ m) ^ 2`.
+  have hpos := h i y hy u hu v hv
+  have hrm : 0 < r ^ m := Real.rpow_pos_of_pos hr m
+  rw [hξr, hG _ _ _ hr, hs _ _ _ hr]
+  simp only [LinearMap.smul_apply, inner_smul_left, inner_smul_right, Complex.conj_ofReal,
+    RCLike.re_to_complex, Complex.re_ofReal_mul] at hpos ⊢
+  exact mul_pos hrm (mul_pos hrm hpos)
 
 omit [∀ x, TopologicalSpace (E x)] [T2Space M] in
 /-- **Straight lines of maps positive relative to a bijective family.** If `G` is bijective at
@@ -393,74 +348,6 @@ variable [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [T2Space M] [CompactSpa
   {κF : ∀ (g : G) (x : M), F ((α g).symm x) →L[ℂ] F x}
   {κE : ∀ (g : G) (y : M), E y →L[ℂ] E ((α g).symm y)}
   {σ : G → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
-
-/-- **Averaging keeps positivity relative to an invariant family.** Let `Q` be the average of a
-classical pseudodifferential operator `P : Γ(E) → Γ(F)` of order `m` over a compact group `G`
-acting through diffeomorphisms `α g` of `M` and fibre maps `κF g x : F_{(α g)⁻¹ x} → F_x` and
-`κE g x : E_x → E_{(α g)⁻¹ x}`, for a probability measure `ν`, as in
-`integrable_and_apply_sectionClassicalPrincipalSymbol_eq_integral_of_forall_apply_eq_integral` in
-the namespace `TauCeti`, where the maps `κF g x` preserve the Hermitian norms. Let `S` be a
-family of linear maps `S(x, ξ) : E_x → F_x`, injective at nonzero covectors and invariant:
-`κF g x ∘ S((α g)⁻¹ x, ξ ∘ dα_g) ∘ κE g x = S(x, ξ)`. If `0 < re ⟪S(x, ξ) v, σ_m(P)(x, ξ) v⟫` for
-every nonzero covector `ξ` and every `v ≠ 0`, then the same holds for `σ_m(Q)`. This is the
-positivity that makes the average of an operator with principal symbol close to an invariant
-elliptic symbol elliptic: the principal symbol of `Q` is the average of the moved principal symbols
-of `P`, each of which is positive relative to `S` by invariance. -/
-theorem re_inner_sectionClassicalPrincipalSymbol_pos_of_forall_apply_eq_integral
-    (hα : ContMDiff (IG.prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, CoordinateSpace n) ∞
-      fun p : G × M ↦ (α p.1).symm p.2)
-    (hκF : ∀ (t : Trivialization W (π W F)) [MemTrivializationAtlas t]
-      (t' : Trivialization W (π W F)) [MemTrivializationAtlas t'] (w : W),
-        ContMDiffOn (IG.prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, W) ∞
-          (fun p : G × M ↦ t'.continuousLinearMapAt ℂ p.2
-            (κF p.1 p.2 (t.symmL ℂ ((α p.1).symm p.2) w)))
-          {p | p.2 ∈ t'.baseSet ∧ (α p.1).symm p.2 ∈ t.baseSet})
-    (hκE : ∀ (t : Trivialization V (π V E)) [MemTrivializationAtlas t]
-      (t' : Trivialization V (π V E)) [MemTrivializationAtlas t'] (v : V),
-        ContMDiffOn (IG.prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, V) ∞
-          (fun p : G × M ↦ t'.continuousLinearMapAt ℂ ((α p.1).symm p.2)
-            (κE p.1 p.2 (t.symmL ℂ p.2 v)))
-          {p | p.2 ∈ t.baseSet ∧ (α p.1).symm p.2 ∈ t'.baseSet})
-    (hσ : ∀ g s y, σ g s ((α g).symm y) = κE g y (s y))
-    {P Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
-    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
-    (hQ : ∀ s x (φ : F x →L[ℂ] ℂ), φ (Q s x) = ∫ g, φ (κF g x (P (σ g s) ((α g).symm x))) ∂ν)
-    (hκFn : ∀ g x (f : F ((α g).symm x)), ‖κF g x f‖ = ‖f‖)
-    {S : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → E x →ₗ[ℂ] F x}
-    (hS : ∀ g x (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) (w : E x),
-      κF g x (S ((α g).symm x)
-        (ξ.comp (mfderiv 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, CoordinateSpace n) (α g) ((α g).symm x)))
-        (κE g x w)) = S x ξ w)
-    (hSi : ∀ x ξ, ξ ≠ 0 → Function.Injective (S x ξ))
-    (hpos : ∀ x (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ), ξ ≠ 0 → ∀ v : E x, v ≠ 0 →
-      0 < RCLike.re ⟪S x ξ v, sectionClassicalPrincipalSymbol m P x ξ v⟫_ℂ)
-    (x : M) {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} (hξ : ξ ≠ 0) {w : E x}
-    (hw : w ≠ 0) : 0 < RCLike.re ⟪S x ξ w, sectionClassicalPrincipalSymbol m Q x ξ w⟫_ℂ := by
-  obtain ⟨hint, heq⟩ :=
-    integrable_and_apply_sectionClassicalPrincipalSymbol_eq_integral_of_forall_apply_eq_integral
-      ν hα hκF hκE hσ hP hQ x ξ w (innerSL ℂ (S x ξ w))
-  simp only [innerSL_apply_apply] at hint heq
-  -- Each integrand is the inner product of `S` and `σ_m(P)` at the moved point and covector.
-  have hg (g : G) : 0 < RCLike.re ⟪S x ξ w, κF g x (sectionClassicalPrincipalSymbol m P
-      ((α g).symm x)
-        (ξ.comp (mfderiv 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, CoordinateSpace n) (α g) ((α g).symm x)))
-        (κE g x w))⟫_ℂ := by
-    have hi (a b : F ((α g).symm x)) : ⟪κF g x a, κF g x b⟫_ℂ = ⟪a, b⟫_ℂ :=
-      (⟨(κF g x).toLinearMap, hκFn g x⟩ : F ((α g).symm x) →ₗᵢ[ℂ] F x).inner_map_map a b
-    conv_rhs => rw [← hS g x ξ w]
-    rw [hi]
-    refine hpos _ _ (fun h0 ↦ ?_) _ fun h0 ↦ hw (hSi x ξ hξ ?_)
-    · -- The differential of `α g` is onto, so the moved covector vanishes only if `ξ` does.
-      obtain ⟨u, hu⟩ := ContinuousLinearMap.exists_ne_zero hξ
-      obtain ⟨u', rfl⟩ :=
-        ((α g).mfderivToContinuousLinearEquiv (by simp) ((α g).symm x)).surjective u
-      rw [← ContinuousLinearEquiv.coe_coe, Diffeomorph.mfderivToContinuousLinearEquiv_coe] at hu
-      exact hu ((ContinuousLinearMap.comp_apply _ _ u').symm.trans
-        (by simpa using DFunLike.congr_fun h0 u'))
-    · rw [← hS g x ξ w, h0, map_zero, map_zero, map_zero]
-  rw [heq, ← integral_re hint, integral_pos_iff_support_of_nonneg (fun g ↦ (hg g).le) hint.re,
-    show Function.support _ = univ from eq_univ_of_forall fun g ↦ (hg g).ne', measure_univ]
-  exact one_pos
 
 /-- **Equivariant operators positive relative to an invariant homotopy.** Let a compact group `G`
 act as in `TauCeti.re_inner_sectionClassicalPrincipalSymbol_pos_of_forall_apply_eq_integral`, the
@@ -522,9 +409,9 @@ private theorem exists_forall_re_inner_sectionClassicalPrincipalSymbol_pos
   -- The fibre maps `κF g x` are the isometries `Ψ g x`.
   have hκFn (g : G) (x : M) (f : F ((α g).symm x)) : ‖κF g x f‖ = ‖f‖ := by
     obtain ⟨s, hs, hsf⟩ := FiberBundle.exists_contMDiff_section_eq 𝓘(ℝ, CoordinateSpace n) W ∞ f
-    rw [← hsf, show s ((α g).symm x) = (⟨s, hs⟩ : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯)
-      ((α g).symm x) from rfl, hκFΨ, LinearIsometry.norm_map]
-    exact congrArg (fun z ↦ ‖s z‖) (hαG g x).symm
+    have h := hκFΨ g ⟨s, hs⟩ x
+    simp only [ContMDiffSection.coeFn_mk] at h
+    rw [← hsf, h, LinearIsometry.norm_map, hαG]
   -- Charts with cutoffs summing to `1`, each over the base sets of trivializations of `E`, `F`.
   obtain ⟨N, x₀, θ, hθU, hθ⟩ := isCompact_univ.exists_sum_cutoffPullback_eq_one_of_mem_nhds
     (E := CoordinateSpace n) (M := M)
@@ -610,13 +497,10 @@ variable [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpa
   {EG : Type*} [NormedAddCommGroup EG] [NormedSpace ℝ EG] [FiniteDimensional ℝ EG]
   {HG : Type*} [TopologicalSpace HG] {IG : ModelWithCorners ℝ EG HG} [IG.Boundaryless]
   {G : Type*} [Group G] [MulAction G M] [TopologicalSpace G] [IsTopologicalGroup G]
-  [CompactSpace G] [ChartedSpace HG G] [IsManifold IG ∞ G] [T2Space G] [MeasurableSpace G]
-  [OpensMeasurableSpace G] [MeasurableMul G]
+  [CompactSpace G] [ChartedSpace HG G] [IsManifold IG ∞ G] [T2Space G]
   (Φ : IsometricBundleAction ℂ V E G) (Ψ : IsometricBundleAction ℂ W F G)
-  (hμG : ∀ g : G, MeasurePreserving (g • ·) μ μ) (ν : Measure G) [IsProbabilityMeasure ν]
-  [ν.IsMulLeftInvariant]
+  (hμG : ∀ g : G, MeasurePreserving (g • ·) μ μ)
 
-include ν in
 /-- **Homotopy invariance of the equivariant index along continuous homotopies of invariant
 principal symbols** (Atiyah–Singer, (6.2), for a compact group). Let a compact Lie group `G` act on
 a compact manifold `M` of positive dimension, preserving `μ`, through diffeomorphisms `α g` with
@@ -625,7 +509,7 @@ a compact manifold `M` of positive dimension, preserving `μ`, through diffeomor
 through fibre maps `κF g x : F_{(α g)⁻¹ x} → F_x` and `κE g x : E_x → E_{(α g)⁻¹ x}` smooth in
 trivializations jointly in `g` and the point, as for the Haar averages of operators
 (`exists_mem_sectionClassicalPseudodifferentialOperators_forall_apply_eq_integral_and_apply_eq` in
-`TauCeti`), and let `ν` be the normalized Haar measure of `G`.
+`TauCeti`).
 
 Let `p ↦ H p`, `p ∈ [0, 1]`, be a family of linear maps `H p (x, ξ) : E_x → F_x` indexed by
 covectors, positively homogeneous of degree `m` and bijective at every nonzero covector, whose
@@ -697,8 +581,10 @@ theorem sectionChartSobolevEquivariantIndex_eq_of_continuous_homotopy
       hμG hP hPe hΦ hPG hcE hcF =
       sectionChartSobolevEquivariantIndex hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ hm Φ Ψ
         hμG hR hRe hΦ hRG hcE hcF := by
-  obtain ⟨η, hη, Q, hQ, hQG, hpos⟩ := exists_forall_re_inner_sectionClassicalPrincipalSymbol_pos ν
-    hα hαG hκF hκE hσ Φ Ψ hκFΨ hσΦ hH hHh hHb hHG
+  -- Average over the normalized Haar measure of `G`.
+  borelize G
+  obtain ⟨η, hη, Q, hQ, hQG, hpos⟩ := exists_forall_re_inner_sectionClassicalPrincipalSymbol_pos
+    (Measure.haarMeasure ⊤) hα hαG hκF hκE hσ Φ Ψ hκFΨ hσΦ hH hHh hHb hHG
   -- Maps positive relative to `H p₀` are joined by straight lines of bijections.
   have (x : M) : FiniteDimensional ℂ (F x) := LinearEquiv.finiteDimensional
     ((trivializationAt W F x).continuousLinearEquivAt ℂ x
