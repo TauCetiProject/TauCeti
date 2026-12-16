@@ -8,9 +8,9 @@ module
 public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Def
 public import Mathlib.Probability.IdentDistrib
 public import TauCeti.Analysis.Convex.FiniteMean
-import Mathlib.MeasureTheory.Measure.CharacteristicFunction.TaylorExpansion
 import Mathlib.Probability.Independence.Integration
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
+import TauCeti.MeasureTheory.Measure.CharacteristicFunction.TaylorExpansion
 import TauCeti.Probability.Distributions.Gaussian.CharFun
 import TauCeti.Probability.Moments.Tail.Recursion
 
@@ -247,10 +247,7 @@ private lemma integral_mul_mul_cexp_sum [DecidableEq ι] {X : ι → Ω → ℝ}
     rw [h, hMo]
     linear_combination (∫ x, (x : ℂ) ^ 1 * cexp (t * x * I) ∂μ) ^ 2 * I_sq
   have hM2 : Mo 2 = -deriv (deriv (charFun μ)) t := by
-    have h := iteratedDeriv_charFun (t := t) (by simpa using hμ : MemLp id ((2 : ℕ) : ℝ≥0∞) μ)
-    rw [iteratedDeriv_succ, iteratedDeriv_one] at h
-    rw [h, hMo]
-    simp [I_sq]
+    rw [deriv_deriv_charFun hμ, neg_neg]
   -- Factor the expectation by independence, then evaluate the product of the factors.
   have h := integral_prod_pow_mul_cexp hX hXm hmap
     (fun k ↦ (if k = j then 1 else 0) + (if k = l then 1 else 0)) t

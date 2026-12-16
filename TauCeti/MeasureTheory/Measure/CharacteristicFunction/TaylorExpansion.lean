@@ -27,6 +27,8 @@ the frequencies between a fixed bound and a small multiple of `√n`.
   `t ↦ φ(σ t)`, on an explicit window: `‖φ(σ t)‖ ≤ exp (-(σ² / 4) t²)` for `|t| ≤ δ`.
 * `MeasureTheory.hasDerivAt_charFun_zero`: for a law on `ℝ` with a first moment, `φ'(0)` is `I`
   times the mean.
+* `MeasureTheory.deriv_deriv_charFun`: for a law on `ℝ` with a second moment,
+  `φ''(t) = -∫ x, x ^ 2 * exp (t x i) ∂μ`.
 
 ## References
 
@@ -87,5 +89,13 @@ theorem hasDerivAt_charFun_zero {μ : Measure ℝ} [IsFiniteMeasure μ] (hμ : I
   have hd := ((contDiff_charFun hmem).differentiable (by norm_num) 0).hasDerivAt
   rw [← iteratedDeriv_one, iteratedDeriv_charFun_zero hmem] at hd
   simpa only [pow_one] using hd
+
+/-- The characteristic function of a finite measure `μ` on `ℝ` with a second moment has second
+derivative `-∫ x, x ^ 2 * exp (t x i) ∂μ` at `t`. -/
+theorem deriv_deriv_charFun {μ : Measure ℝ} [IsFiniteMeasure μ] (hμ : MemLp id 2 μ) (t : ℝ) :
+    deriv (deriv (charFun μ)) t = -∫ x, (x : ℂ) ^ 2 * cexp (t * x * I) ∂μ := by
+  rw [← iteratedDeriv_one (f := charFun μ), ← iteratedDeriv_succ,
+    iteratedDeriv_charFun (by simpa using hμ : MemLp id ((2 : ℕ) : ENNReal) μ)]
+  simp [I_sq]
 
 end MeasureTheory

@@ -112,14 +112,14 @@ theorem eq_gaussianReal_of_deriv_charFun {μ : Measure ℝ} [IsProbabilityMeasur
   have hd1 : deriv (charFun μ) 0 = I * (∫ x, x ∂μ : ℝ) := by
     rw [(hasDerivAt_charFun_zero (hμ.integrable one_le_two)).deriv]
   have hd2 : deriv (deriv (charFun μ)) 0 = -(∫ x, x ^ 2 ∂μ : ℝ) := by
-    have h2 := iteratedDeriv_charFun_zero hμ2
-    rw [iteratedDeriv_succ, iteratedDeriv_one] at h2
-    rw [h2]
-    simp [I_sq]
+    rw [deriv_deriv_charFun hμ]
+    simp
+    norm_cast
   have hφ0 : charFun μ 0 = 1 := by simp [charFun_zero]
   have hc : c = -(variance id μ : ℂ) := by
     have h0 := h 0 (by rw [hφ0]; exact one_ne_zero)
-    rw [hφ0, hd1, hd2, variance_eq_sub hμ] at *
+    rw [hφ0, hd1, hd2] at h0
+    rw [variance_eq_sub hμ]
     simp only [Pi.pow_apply, id_eq] at h0 ⊢
     push_cast
     linear_combination -h0 - ((∫ x, x ∂μ : ℝ) : ℂ) ^ 2 * I_sq
