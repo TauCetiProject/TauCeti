@@ -11,7 +11,8 @@ public import TauCeti.CategoryTheory.Monoidal.Mod.Colimits
 public import TauCeti.CategoryTheory.Monoidal.Mod.Free.Basic
 import Mathlib.AlgebraicTopology.SimplicialSet.Presentable
 import TauCeti.CategoryTheory.MorphismProperty.LiftingProperty
-import Mathlib.CategoryTheory.Limits.Types.Colimits
+import Mathlib.CategoryTheory.Presentable.Adjunction
+public import TauCeti.CategoryTheory.Monoidal.Action.Colimits
 import Mathlib.CategoryTheory.Monoidal.Closed.FunctorToTypes
 
 /-!
@@ -57,10 +58,11 @@ instance isCardinalForSmallObjectArgument_freeBoundaries :
   preservesColimit {A B X Y} i hi f hf := by
     obtain ⟨n⟩ := hi
     have : IsFinitelyPresentable.{u} (∂Δ[n] : SSet.{u}) := by infer_instance
-    let e : coyoneda.obj (Opposite.op ((TauCeti.freeMod G).obj (∂Δ[n] : SSet))) ≅
-        Mod.forget G ⋙ coyoneda.obj (Opposite.op (∂Δ[n] : SSet)) :=
-      (TauCeti.freeModAdjunction G).compCoyonedaIso.app _
-    exact preservesColimit_of_natIso hf.F e.symm
+    have : (Mod.forget (D := SSet.{u}) G).IsCardinalAccessible Cardinal.aleph0.{u} :=
+      { preservesColimitOfShape J _ _ := by infer_instance }
+    have : IsFinitelyPresentable.{u} ((TauCeti.freeMod G).obj (∂Δ[n] : SSet)) :=
+      (TauCeti.freeModAdjunction G).isCardinalPresentable_leftAdjoint_obj _ _
+    infer_instance
 
 /-- The free boundary inclusions admit the small object argument. -/
 instance hasSmallObjectArgument_freeBoundaries :
@@ -78,26 +80,24 @@ theorem rlp_freeBoundaries :
 The left class is defined by lifting against all underlying trivial fibrations. -/
 def factorization :
     ((monomorphisms SSet).rlp.inverseImage (Mod.forget G)).llp.FunctorialFactorizationData
-      ((monomorphisms SSet).rlp.inverseImage (Mod.forget G)) := by
-  rw [← rlp_freeBoundaries]
-  exact SmallObject.functorialFactorizationData (freeBoundaries G) Cardinal.aleph0.{u}
+      ((monomorphisms SSet).rlp.inverseImage (Mod.forget G)) :=
+  (SmallObject.functorialFactorizationData (freeBoundaries G) Cardinal.aleph0.{u}).ofLE
+    (by rw [rlp_freeBoundaries]) (rlp_freeBoundaries G).le
+
+/-- Send each action to the unique arrow into it from the initial action. -/
+def initialArrow : Mod SSet G ⥤ CategoryTheory.Arrow (Mod SSet G) where
+  obj X := Arrow.mk (initial.to X)
+  map f := Arrow.homMk (𝟙 _) f (initialIsInitial.hom_ext _ _)
+  map_comp f g := by ext <;> simp
 
 /-- Apply the small object argument to the initial map into each action. -/
-def cofibrantReplacement : Mod SSet G ⥤ Mod SSet G where
-  obj X := (factorization G).Z.obj (Arrow.mk (initial.to X))
-  map {X Y} f := (factorization G).Z.map
-    (Arrow.homMk (𝟙 _) f (initialIsInitial.hom_ext _ _))
-  map_id X := (factorization G).Z.map_id (Arrow.mk (initial.to X))
-  map_comp f g := by
-    rw [← Functor.map_comp]
-    congr 1
+def cofibrantReplacement : Mod SSet G ⥤ Mod SSet G :=
+  initialArrow G ⋙ (factorization G).Z
 
 /-- The natural augmentation from the projective cofibrant replacement. -/
 def augmentation : cofibrantReplacement G ⟶ 𝟭 _ where
   app X := (factorization G).p.app (Arrow.mk (initial.to X))
-  naturality X Y f := (factorization G).p.naturality
-    (Arrow.homMk (f := Arrow.mk (initial.to X)) (g := Arrow.mk (initial.to Y))
-      (𝟙 _) f (initialIsInitial.hom_ext _ _))
+  naturality _ _ f := (factorization G).p.naturality ((initialArrow G).map f)
 
 /-- The replacement is projectively cofibrant. -/
 theorem llp_initial_to_cofibrantReplacement (X : Mod SSet G) :
