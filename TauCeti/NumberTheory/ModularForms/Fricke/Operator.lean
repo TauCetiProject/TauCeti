@@ -79,6 +79,8 @@ transport of the later Fricke rungs is built from.
 * `TauCeti.coe_frickeGL_smul`: the action of `W` on `ℍ` in coordinates, `τ ↦ -1 / (N τ)`.
 * `TauCeti.frickeGL_smul_smul`: on `ℍ`, `W` carries the action of `σ ∈ Γ₀(N)` to that of
   `W σ W⁻¹`.
+* `TauCeti.frickeGL_one`, `TauCeti.frickeOperator_one_apply`: at level one `W₁` is the inversion
+  `S`, so the Fricke operator of level one fixes every form.
 
 ## Provenance
 
@@ -275,5 +277,22 @@ public theorem frickeOperatorCusp_diamondOpCusp (k : ℤ) (d : (ZMod N)ˣ) :
   rw [LinearMap.comp_apply, LinearMap.comp_apply, diamondOp_coe_cuspForm,
     frickeOperator_coe_cuspForm, frickeOperator_coe_cuspForm, diamondOp_coe_cuspForm] at h
   simpa [LinearMap.comp_apply] using DFunLike.congr_fun h z
+
+/-- **The Fricke matrix of level one is the inversion `S`**: `!![0, -1; 1, 0]` is the image of
+`S ∈ SL(2, ℤ)` in `GL (Fin 2) ℝ`. -/
+public theorem frickeGL_one : frickeGL ℝ 1 = mapGL ℝ ModularGroup.S := by
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [coe_frickeGL, ModularGroup.S]
+
+/-- **The Fricke operator of level one is the identity**: `W₁ = S` lies in `Γ₁(1) = SL(2, ℤ)`, so
+it fixes every level-one form. -/
+@[simp]
+public theorem frickeOperator_one_apply {k : ℤ} (f : ModularForm ((Gamma1 1).map (mapGL ℝ)) k) :
+    frickeOperator (N := 1) k f = f := by
+  have hS : frickeGL ℝ 1 ∈ (Gamma1 1).map (mapGL ℝ) := by
+    rw [Gamma1_one_map_eq_SL, frickeGL_one]
+    exact ⟨_, rfl⟩
+  exact DFunLike.coe_injective <| by
+    rw [coe_frickeOperator, SlashInvariantForm.slash_action_eqn f _ hS]
 
 end TauCeti
