@@ -39,8 +39,6 @@ construction `EG ×_G M` of a space `M` on which `G` acts freely with quotient `
 
 ## Main results
 
-* `Bundle.Trivialization.snd_smul_symm_one`: over the base set of an equivariant
-  trivialization `e` of `q`, every `v` is `(e v).2 • e⁻¹(q v, 1)`.
 * `TauCeti.AssociatedBundle.totalSpaceLift_mk`: the map sends `[p, v]` to `q v`.
 * `TauCeti.AssociatedBundle.totalSpaceLiftTrivialization_mk`,
   `TauCeti.AssociatedBundle.totalSpaceLiftTrivialization_symm_apply`: the trivialization sends
@@ -61,32 +59,6 @@ public section
 noncomputable section
 
 open Bundle MulOpposite Set Topology
-
-namespace Bundle.Trivialization
-
-variable {G F B' : Type*} [Group G] [TopologicalSpace G] [MulAction G F] [TopologicalSpace F]
-  [TopologicalSpace B'] {q : F → B'}
-
-/-- Over the base set of a trivialization `e` of a `G`-invariant map `q` whose fibre coordinate
-intertwines the action with left multiplication on `G`, every point `v` is recovered by acting on
-the unit section `e⁻¹(q v, 1)` by its fibre coordinate `(e v).2`. This is the counterpart for left
-actions of `Bundle.Trivialization.op_snd_smul_symm_one`. -/
-theorem snd_smul_symm_one (e : Trivialization G q) (hq : ∀ (g : G) (v : F), q (g • v) = q v)
-    (he : ∀ (g : G) (v : F), q v ∈ e.baseSet → (e (g • v)).2 = g * (e v).2) {v : F}
-    (hv : q v ∈ e.baseSet) :
-    (e v).2 • e.toOpenPartialHomeomorph.symm (q v, 1) = v := by
-  have hw : q (e.toOpenPartialHomeomorph.symm (q v, 1)) = q v := e.proj_symm_apply' hv
-  have hgw : q ((e v).2 • e.toOpenPartialHomeomorph.symm (q v, 1)) = q v := (hq _ _).trans hw
-  have hs : (e v).2 • e.toOpenPartialHomeomorph.symm (q v, 1) ∈ e.source := by
-    rw [e.mem_source, hgw]
-    exact hv
-  have hw' : q (e.toOpenPartialHomeomorph.symm (q v, 1)) ∈ e.baseSet := by
-    rw [hw]
-    exact hv
-  rw [← e.symm_apply_mk_proj hs, hgw, he _ _ hw', e.apply_symm_apply' hv, mul_one,
-    e.symm_apply_mk_proj (e.mem_source.2 hv)]
-
-end Bundle.Trivialization
 
 namespace TauCeti.AssociatedBundle
 
@@ -127,7 +99,7 @@ theorem totalSpaceLift_mk (hq : ∀ (g : G) (v : F), q (g • v) = q v) {b : B} 
 section Trivialization
 
 variable (hq : ∀ (g : G) (v : F), q (g • v) = q v) (e : Trivialization G q)
-  (he : ∀ v, q v ∈ e.baseSet → ∀ g : G, (e (g • v)).2 = g * (e v).2)
+  (he : ∀ (g : G) (v : F), q v ∈ e.baseSet → (e (g • v)).2 = g * (e v).2)
 
 /-- Every point of the total space of the associated bundle is a class `[p, v]`. -/
 private theorem exists_totalSpaceMk_mk (z : TotalSpace F (AssociatedBundle G P F)) :
@@ -148,7 +120,7 @@ private theorem op_smul_eq_of_totalSpaceMk_mk_eq {x y : TotalSpace G P × F}
       ⟨y.1.proj, mk G y.1.snd y.2⟩) (hx : q x.2 ∈ e.baseSet) :
     op (e x.2).2 • x.1 = op (e y.2).2 • y.1 := by
   obtain ⟨g, rfl⟩ := totalSpaceMk_mk_eq_iff.1 h
-  rw [← TotalSpace.smul_mk, TotalSpace.eta, he _ hx, smul_smul, ← op_mul, mul_inv_cancel_left]
+  rw [← TotalSpace.smul_mk, TotalSpace.eta, he _ _ hx, smul_smul, ← op_mul, mul_inv_cancel_left]
 
 include he in
 private theorem liftCoord_mk {b : B} (p : P b) {v : F} (hv : q v ∈ e.baseSet) :
@@ -198,7 +170,7 @@ def totalSpaceLiftTrivialization : Trivialization (TotalSpace G P) (totalSpaceLi
     obtain ⟨⟨⟨b, p⟩, v⟩, rfl⟩ := exists_totalSpaceMk_mk z
     replace hz : q v ∈ e.baseSet := by rwa [mem_preimage, totalSpaceLift_mk] at hz
     rw [totalSpaceLift_mk, liftCoord_mk e he p hz]
-    simp only [TotalSpace.smul_mk, mk_smul, e.snd_smul_symm_one hq (fun g v hv ↦ he v hv g) hz]
+    simp only [TotalSpace.smul_mk, mk_smul, e.snd_smul_symm_one hq he hz]
   right_inv' y hy := by
     have hw : q (e.toOpenPartialHomeomorph.symm (y.1, 1)) ∈ e.baseSet := by
       rw [e.proj_symm_apply' hy.1]
@@ -248,7 +220,7 @@ left multiplication on `G`, then every point of `B'` lies in the base set of a t
 theorem exists_trivialization_totalSpaceLift [ContinuousMul G]
     (hq : ∀ (g : G) (v : F), q (g • v) = q v)
     (htriv : ∀ b', ∃ e : Trivialization G q, b' ∈ e.baseSet ∧
-      ∀ v, q v ∈ e.baseSet → ∀ g : G, (e (g • v)).2 = g * (e v).2) (b' : B') :
+      ∀ (g : G) (v : F), q v ∈ e.baseSet → (e (g • v)).2 = g * (e v).2) (b' : B') :
     ∃ e : Trivialization (TotalSpace G P) (totalSpaceLift G P q hq), b' ∈ e.baseSet := by
   obtain ⟨e, hb, he⟩ := htriv b'
   exact ⟨totalSpaceLiftTrivialization P hq e he, hb⟩

@@ -73,7 +73,7 @@ variable {ι : Type u} [Finite ι] {n : ℕ} {M : Type u} [TopologicalSpace M]
   {B : Type u} [TopologicalSpace B] {p : C(M, B)}
   (hp : ∀ (t : ι → sphere (0 : ℂ) 1) (v : M), p (t • v) = p v)
   (htriv : ∀ b, ∃ e : Trivialization (ι → sphere (0 : ℂ) 1) p, b ∈ e.baseSet ∧
-    ∀ v, p v ∈ e.baseSet → ∀ t : ι → sphere (0 : ℂ) 1, (e (t • v)).2 = (e v).2 * t)
+    ∀ (t : ι → sphere (0 : ℂ) 1) (v : M), p v ∈ e.baseSet → (e (t • v)).2 = (e v).2 * t)
 
 include htriv
 
@@ -142,6 +142,6 @@ theorem isIso_singularCohomologyMap_torusBorelLift_torusModelProj (m : ℕ) {m' 
   -- The charts of the finite torus model are equivariant.
   choose c hc using fun i ↦ exists_mem_affineOpen (b i)
   exact ⟨torusModelTrivialization c, by simpa [torusModelTrivialization_baseSet] using hc,
-    fun y hy t ↦ torusModelTrivialization_snd_op_smul c hy t⟩
+    fun t y hy ↦ torusModelTrivialization_snd_op_smul c hy t⟩
 
 end TauCeti.ComplexProjectiveSpace

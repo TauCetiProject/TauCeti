@@ -117,7 +117,7 @@ section Trivialization
 
 variable (hp : ∀ (t : ι → sphere (0 : ℂ) 1) (v : M), p (t • v) = p v)
   (e : Trivialization (ι → sphere (0 : ℂ) 1) p)
-  (he : ∀ v, p v ∈ e.baseSet → ∀ t : ι → sphere (0 : ℂ) 1, (e (t • v)).2 = (e v).2 * t)
+  (he : ∀ (t : ι → sphere (0 : ℂ) 1) (v : M), p v ∈ e.baseSet → (e (t • v)).2 = (e v).2 * t)
 
 variable (n) in
 /-- **The Borel construction of a principal torus space is locally trivial over its quotient.**
@@ -128,7 +128,7 @@ trivialization sends `[x, v]` to `(p v, x · (e v).2)`, and its inverse sends `(
 the total space of the fibres of the finite torus model, identified with `ETₙ`. -/
 def torusBorelTrivialization : Trivialization (ET ι n) (torusBorelLift n p hp) :=
   (AssociatedBundle.totalSpaceLiftTrivialization (MapFiber (torusModelProj ι n)) hp e
-    fun v hv t ↦ (he v hv t).trans (mul_comm _ _)).transFiberHomeomorph
+    fun t v hv ↦ (he t v hv).trans (mul_comm _ _)).transFiberHomeomorph
     (MapFiber.totalSpaceHomeomorph (ι → sphere (0 : ℂ) 1) (torusModelProj ι n))
 
 /-- The base set of `torusBorelTrivialization` is that of `e`. -/
@@ -164,7 +164,7 @@ multiplication on the torus, then every point of `B` lies in the base set of a t
 theorem exists_trivialization_torusBorelLift
     (hp : ∀ (t : ι → sphere (0 : ℂ) 1) (v : M), p (t • v) = p v)
     (htriv : ∀ b, ∃ e : Trivialization (ι → sphere (0 : ℂ) 1) p, b ∈ e.baseSet ∧
-      ∀ v, p v ∈ e.baseSet → ∀ t : ι → sphere (0 : ℂ) 1, (e (t • v)).2 = (e v).2 * t) (b : B) :
+      ∀ (t : ι → sphere (0 : ℂ) 1) (v : M), p v ∈ e.baseSet → (e (t • v)).2 = (e v).2 * t) (b : B) :
     ∃ e : Trivialization (ET ι n) (torusBorelLift n p hp), b ∈ e.baseSet := by
   obtain ⟨e, hb, he⟩ := htriv b
   exact ⟨torusBorelTrivialization n hp e he, (torusBorelTrivialization_baseSet hp e he).symm ▸ hb⟩
