@@ -43,11 +43,11 @@ variable {ι α X : Type*} [Fintype ι] [MeasurableSpace α]
 
 /-- Weighted averages of independently varying interval projections obey the same randomized
 Hilbert bound, multiplied by the integral of a common weight majorant. This holds on the
-full inverse Fourier core for `1 ≤ p < ∞`, without a UMD assumption on the Banach fibre. -/
+full inverse Fourier core for `1 ≤ p ≤ ∞`, without a UMD assumption on the Banach fibre. -/
 theorem FourierMultiplierBound.randomized_integral_intervalProjection_le
     (h : FourierMultiplierBound p
       (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ X) C)
-    (hp : 1 ≤ p) (hp_top : p ≠ ∞)
+    (hp : 1 ≤ p)
     (a b : ι → α → ℝ) (ha : ∀ i, Measurable (a i)) (hb : ∀ i, Measurable (b i))
     (k : ι → α → ℂ) (hk : ∀ i, Measurable (k i))
     (B : α → ℝ≥0) (hB : Integrable (fun t ↦ (B t : ℝ)) μ)
@@ -97,7 +97,7 @@ theorem FourierMultiplierBound.randomized_integral_intervalProjection_le
           (fun i ↦ b i t) g hg hgp) _)
   have hmeas : AEMeasurable (fun t ↦ (B t : ℝ≥0∞)) μ := by
     simpa only [ENNReal.ofReal_coe_nnreal] using hB.aestronglyMeasurable.aemeasurable.ennreal_ofReal
-  refine (eLpNorm_sum_fourierInv_integral_symbol_apply_le hp hp_top m hm
+  refine (eLpNorm_sum_fourierInv_integral_symbol_apply_le hp m hm
     (fun _ t ↦ B t) (fun _ ↦ hB) hmB g hg (.of_forall hslice)).trans_eq ?_
   rw [lintegral_mul_const'' _ hmeas]
   ac_rfl

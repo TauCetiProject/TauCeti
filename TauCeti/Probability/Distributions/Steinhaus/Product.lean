@@ -25,7 +25,7 @@ namespace TauCeti
 
 variable {ι Ω S X : Type*} [Fintype ι] [MeasurableSpace Ω] [MeasurableSpace S]
   [NormedAddCommGroup X] [NormedSpace ℂ X]
-  {μ : Measure Ω} {σ : Measure S} [SFinite μ]
+  {μ : Measure Ω} {σ : Measure S}
   {r : ι → Ω → Circle}
 
 /-- Independent phase contraction for a finite family of measurable functions on a product
@@ -37,6 +37,7 @@ theorem IndependentPhases.eLpNorm_sum_mul_smul_prod_le
     eLpNorm (fun z : S × Ω ↦ ∑ i, (c i * r i z.2) • f i z.1) p (σ.prod μ) ≤
       D * eLpNorm (fun z : S × Ω ↦ ∑ i, (r i z.2 : ℂ) • f i z.1) p (σ.prod μ) := by
   classical
+  have := hr.independent.isProbabilityMeasure
   by_cases hD : D = 0
   · have hz (i : ι) : c i = 0 := norm_le_zero_iff.mp (by simpa [hD] using hc i)
     simp [hz, hD]

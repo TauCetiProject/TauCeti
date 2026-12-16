@@ -82,6 +82,21 @@ theorem aestronglyMeasurable_uncurry_fourierInv_symbol_apply
     (hm'.aestronglyMeasurable_prod_clm_apply (μ := volume.prod μ)
       (A := fun z ξ ↦ m z.2 ξ) hg)
 
+omit [SFinite μ] in
+/-- The inverse Fourier integrand of a uniformly dominated symbol family applied to
+integrable data is integrable jointly in the parameter and frequency. -/
+theorem integrable_fourierChar_smul_symbol_apply
+    (hm : StronglyMeasurable (Function.uncurry m)) (hB : Integrable B μ)
+    (hb : ∀ t ξ, ‖m t ξ‖ ≤ B t) {g : V → X} (hg : Integrable g) (x : V) :
+    Integrable (fun z : α × V ↦ (𝐞 ⟪z.2, x⟫ : ℂ) • m z.1 z.2 (g z.2))
+      (μ.prod volume) := by
+  have hi : Integrable (fun z : α × V ↦ m z.1 z.2 (g z.2)) (μ.prod volume) := by
+    refine (hB.mul_prod hg.norm).mono'
+      (hm.aestronglyMeasurable_prod_clm_apply hg.aestronglyMeasurable) ?_
+    exact .of_forall fun z ↦ (m z.1 z.2).le_of_opNorm_le (hb z.1 z.2) _
+  simpa only [Circle.smul_def] using
+    hi.fourierChar_smul (φ := fun z : α × V ↦ ⟪z.2, x⟫) (by fun_prop)
+
 /-- Inverse Fourier transformation commutes with integration of a dominated family of
 operator-valued symbols applied to integrable frequency data. -/
 theorem fourierInv_integral_symbol_apply
@@ -91,14 +106,7 @@ theorem fourierInv_integral_symbol_apply
       ∫ t, 𝓕⁻ (fun ξ ↦ m t ξ (g ξ)) x ∂μ := by
   have hmi (ξ : V) : Integrable (fun t ↦ m t ξ) μ :=
     hB.mono' hm.of_uncurry_right.aestronglyMeasurable (.of_forall fun t ↦ hb t ξ)
-  have hi : Integrable (fun z : α × V ↦ m z.1 z.2 (g z.2)) (μ.prod volume) := by
-    refine (hB.mul_prod hg.norm).mono'
-      (hm.aestronglyMeasurable_prod_clm_apply hg.aestronglyMeasurable) ?_
-    exact .of_forall fun z ↦ (m z.1 z.2).le_of_opNorm_le (hb z.1 z.2) _
-  have hswap : Integrable
-      (fun z : V × α ↦ (𝐞 ⟪z.1, x⟫ : ℂ) • m z.2 z.1 (g z.1)) (volume.prod μ) := by
-    simpa only [Circle.smul_def, Function.comp_def, Prod.fst_swap, Prod.snd_swap] using
-      (hi.fourierChar_smul (φ := fun z : α × V ↦ ⟪z.2, x⟫) (by fun_prop)).swap
+  have hswap := (integrable_fourierChar_smul_symbol_apply hm hB hb hg x).swap
   simp only [Real.fourierInv_eq, Circle.smul_def]
   simp_rw [ContinuousLinearMap.integral_apply (hmi _)]
   simp_rw [← integral_smul]
