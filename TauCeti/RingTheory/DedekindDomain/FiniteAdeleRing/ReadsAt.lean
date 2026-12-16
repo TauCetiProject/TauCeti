@@ -43,6 +43,9 @@ box of functions read through `π` are integrals over `F^p`.
 * `TauCeti.ReadsAt.forall_addChar_mul_eq_one_iff`: if `Ô` is self-dual for `ψ₀`, then `ψ_F` has
   conductor `O`.
 * `TauCeti.ReadsAt.isOpen`: `O` is open in `F`.
+* `TauCeti.ReadsAt.secondCountableTopology`, `TauCeti.ReadsAt.isTopologicalAddGroup`: `F` is a
+  second countable topological additive group.
+* `TauCeti.ReadsAt.sigmaFinite`: a left invariant measure `μ` on `F` with `μ O = 1` is σ-finite.
 * `TauCeti.ReadsAt.isSchwartzBruhatAbove_comp`: `x ↦ Φ (π ∘ x)` is Schwartz–Bruhat above `A`.
 * `TauCeti.ReadsAt.measurePreserving_comp`: `π` carries the Haar measure on the box of `𝔸_f^p`
   integral outside `A` to the product of a left invariant measure `μ` on `F` with `μ O = 1`.
@@ -62,8 +65,8 @@ PBC). Here the Dedekind domain, the subring `O` and the self-dual character `ψ�
 in `src/Lib/Weil/DualPair/ThetaIntegrals.lean` and `New.Exchange.ReadsAt.measurePreserving_comp`
 in `src/Lib/Weil/MixedModel/Slices.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
-descended from https://github.com/lsernau/grh-lean); here the measure on `F` is any σ-finite
-left invariant measure giving `O` mass one, and `Φ` is a function on vectors.
+descended from https://github.com/lsernau/grh-lean); here the measure on `F` is any left
+invariant measure giving `O` mass one, and `Φ` is a function on vectors.
 -/
 
 public section
@@ -192,46 +195,75 @@ theorem isSchwartzBruhatAbove_comp {ι : Type*} {Φ : (ι → F) → ℂ} (hΦ :
   rintro _ ⟨x, hx, rfl⟩
   exact ⟨π ∘ x, subset_tsupport _ hx, h.lift_comp_comp x⟩
 
+include h in
+/-- `F` is second countable: the section `σ` embeds it into the second countable `𝔸_f`. -/
+theorem secondCountableTopology [Countable (HeightOneSpectrum R)]
+    [∀ v : HeightOneSpectrum R, Finite (R ⧸ v.asIdeal)] : SecondCountableTopology F :=
+  (Function.LeftInverse.isEmbedding h.apply_lift h.continuous h.continuous_lift)
+    |>.isInducing.secondCountableTopology
+
+include h in
+/-- Addition and negation on `F` are continuous, being read through `π` and `σ` from `𝔸_f`:
+`y + y' = π (σ y + σ y')` and `-y = π (-σ y)`. -/
+theorem isTopologicalAddGroup : IsTopologicalAddGroup F where
+  continuous_add := by
+    have h_add : (fun q : F × F ↦ q.1 + q.2) = fun q ↦ π (h.lift q.1 + h.lift q.2) :=
+      funext fun q ↦ by rw [map_add, h.apply_lift, h.apply_lift]
+    rw [h_add]
+    exact h.continuous.comp ((h.continuous_lift.comp continuous_fst).add
+      (h.continuous_lift.comp continuous_snd))
+  continuous_neg := by
+    have h_neg : (Neg.neg : F → F) = fun y ↦ π (-h.lift y) :=
+      funext fun y ↦ by rw [map_neg, h.apply_lift]
+    rw [h_neg]
+    exact h.continuous.comp h.continuous_lift.neg
+
 open MeasureTheory in
 include h in
-/-- **`π` carries Haar measure to Haar measure.** Let `μ` be a σ-finite left invariant measure on
-`F` with `μ O = 1`. Applying `π` coordinatewise carries the Haar measure on `𝔸_f^p` giving `Ô^p`
+/-- A left invariant measure `μ` on `F` with `μ O = 1` is σ-finite: it is locally finite, the
+translates of the open set `O` having mass one, and `F` is second countable. -/
+theorem sigmaFinite [Countable (HeightOneSpectrum R)]
+    [∀ v : HeightOneSpectrum R, Finite (R ⧸ v.asIdeal)] [MeasurableSpace F] [BorelSpace F]
+    (μ : Measure F) [μ.IsAddLeftInvariant] (hμ : μ O = 1) : SigmaFinite μ := by
+  have := h.secondCountableTopology
+  have := h.isTopologicalAddGroup
+  have : IsLocallyFiniteMeasure μ := isLocallyFiniteMeasure_of_vaddInvariant F h.isOpen
+    ⟨0, O.zero_mem⟩ (by rw [hμ]; exact ENNReal.one_ne_top)
+  infer_instance
+
+open MeasureTheory in
+include h in
+/-- **`π` carries Haar measure to Haar measure.** Let `μ` be a left invariant measure on `F` with
+`μ O = 1`. Applying `π` coordinatewise carries the Haar measure on `𝔸_f^p` giving `Ô^p`
 mass one, restricted to the vectors integral at every place outside `A`, to the product measure
 `μ^p` on `F^p`. -/
 theorem measurePreserving_comp [Countable (HeightOneSpectrum R)]
     [∀ v : HeightOneSpectrum R, Finite (R ⧸ v.asIdeal)] [MeasurableSpace F] [BorelSpace F]
-    {p : Type*} [Fintype p] (μ : Measure F) [μ.IsAddLeftInvariant] [SigmaFinite μ]
+    {p : Type*} [Fintype p] (μ : Measure F) [μ.IsAddLeftInvariant]
     (hμ : μ O = 1) :
     MeasurePreserving (fun b : p → FiniteAdeleRing R K ↦ π ∘ b)
       ((finiteVectorMeasure R K p).restrict
         (integralBox (K := K) (ι := p) Aᶜ : Set (p → FiniteAdeleRing R K)))
       (Measure.pi fun _ : p ↦ μ) := by
-  -- Addition and negation on `F` are measurable, being read through `π` and `σ` from `𝔸_f`.
+  -- Addition and negation on `F` are measurable, and `μ` is σ-finite.
+  have := h.secondCountableTopology
+  have := h.isTopologicalAddGroup
+  have := h.sigmaFinite μ hμ
   have hπ_meas : Measurable π := h.continuous.measurable
-  have hσ_meas : Measurable h.lift := h.continuous_lift.measurable
-  have : MeasurableAdd₂ F := ⟨by
-    have h_add : (fun q : F × F ↦ q.1 + q.2) = fun q ↦ π (h.lift q.1 + h.lift q.2) :=
-      funext fun q ↦ by rw [map_add, h.apply_lift, h.apply_lift]
-    rw [h_add]
-    exact hπ_meas.comp ((hσ_meas.comp measurable_fst).add (hσ_meas.comp measurable_snd))⟩
-  have : MeasurableNeg F := ⟨by
-    have h_neg : (Neg.neg : F → F) = fun y ↦ π (-h.lift y) :=
-      funext fun y ↦ by rw [map_neg, h.apply_lift]
-    rw [h_neg]
-    exact hπ_meas.comp hσ_meas.neg⟩
   have h_meas : Measurable fun b : p → FiniteAdeleRing R K ↦ π ∘ b :=
     Measurable.of_eval fun i ↦ hπ_meas.comp (measurable_pi_apply i)
   refine ⟨h_meas, ?_⟩
   -- Translations by the lifts `e_A (σ ∘ z)` preserve the box, so
   -- `measure_smul_map_restrict_eq_smul_of_isAddLeftInvariant` applies; the preimage of `O ^ p` in
   -- the box is `Ô ^ p`, and both have mass one.
+  have h_coe : ⇑(π.toAddMonoidHom.compLeft p) = fun b : p → FiniteAdeleRing R K ↦ π ∘ b :=
+    funext fun b ↦ funext (AddMonoidHom.compLeft_apply π.toAddMonoidHom p b)
   have h_lift : (π.toAddMonoidHom.compLeft p).HasAddStableLifts
       (integralBox (K := K) (ι := p) Aᶜ : Set (p → FiniteAdeleRing R K)) := by
     refine AddMonoidHom.hasAddStableLifts_iff.2 fun z ↦ ?_
     have h_mem := projectPlaces_mem_integralBox_compl (K := K) A (h.lift ∘ z)
     refine ⟨projectPlaces A (h.lift ∘ z), ?_, fun x ↦ ?_, fun x ↦ ?_⟩
-    · change π ∘ projectPlaces A (h.lift ∘ z) = z
-      rw [h.comp_projectPlaces]
+    · simp only [h_coe, h.comp_projectPlaces]
       exact funext fun i ↦ h.apply_lift (z i)
     · exact (integralBox (K := K) (ι := p) Aᶜ).toAddSubgroup.add_mem_cancel_left h_mem
     · exact (integralBox (K := K) (ι := p) Aᶜ).toAddSubgroup.add_mem_cancel_right h_mem
@@ -244,9 +276,9 @@ theorem measurePreserving_comp [Countable (HeightOneSpectrum R)]
         Set.univ.pi fun _ ↦ (integralAdeles R K : Set (FiniteAdeleRing R K)) := by
     rw [h_box, coe_integralBox_inter_coe_integralBox_compl, coe_piIntegralAdeles]
   have h_eq := Measure.measure_smul_map_restrict_eq_smul_of_isAddLeftInvariant
-    (finiteVectorMeasure R K p) (Measure.pi fun _ : p ↦ μ) h_meas h_lift
+    (finiteVectorMeasure R K p) (Measure.pi fun _ : p ↦ μ) (h_coe ▸ h_meas) h_lift
     (MeasurableSet.univ_pi fun _ ↦ h.isOpen.measurableSet)
-  rwa [h_pre, finiteVectorMeasure_integral, Measure.pi_pi, Finset.prod_eq_one fun _ _ ↦ hμ,
+  rwa [h_pre, h_coe, finiteVectorMeasure_integral, Measure.pi_pi, Finset.prod_eq_one fun _ _ ↦ hμ,
     one_smul, one_smul] at h_eq
 
 end ReadsAt
