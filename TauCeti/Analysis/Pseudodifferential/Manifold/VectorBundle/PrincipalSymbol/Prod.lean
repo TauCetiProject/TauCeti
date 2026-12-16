@@ -144,17 +144,6 @@ attribute [local instance] prodEuclideanChartedSpace
 variable (χ : ConicCutoff) (q₁ : (x : M₁) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₁) x →L[ℝ] ℝ) → ℝ)
   (q₂ : (y : M₂) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₂) y →L[ℝ] ℝ) → ℝ)
 
-omit [∀ x, TopologicalSpace (E x)] [∀ y, TopologicalSpace (G y)] in
-/-- Two linear maps out of a fibre of `E ⊠ G` agree when they agree on the pure tensors `u ⊗ w` of
-vectors `u` of `E x` and `w` of `G y`. -/
-private theorem linearMap_ext_externalTensor {X : M₁ → Type*} [∀ x, AddCommGroup (X x)]
-    [∀ x, Module ℂ (X x)] {Y : M₂ → Type*} [∀ y, AddCommGroup (Y y)] [∀ y, Module ℂ (Y y)]
-    {p : M₁ × M₂} {f g : ExternalTensor ℂ E G p →ₗ[ℂ] ExternalTensor ℂ X Y p}
-    (h : ∀ (u : E p.1) (w : G p.2),
-      f (u ⊗ₜ[ℂ] w : ExternalTensor ℂ E G p) = g (u ⊗ₜ[ℂ] w : ExternalTensor ℂ E G p)) :
-    f = g :=
-  TensorProduct.ext' h
-
 /-! ### The cut-off lifts -/
 
 variable (G) in
@@ -263,31 +252,13 @@ theorem sectionConicCutoffSndCotangentSymbol_of_le
   rw [le_div_iff₀ (by linarith)]
   linarith
 
-/-! ### Homogeneity of the cutoff ratio -/
-
-/-- For positively homogeneous `q₁`, `q₂` of a common degree `k`, the ratio `q₁ / (q₁ + q₂)` is
-homogeneous of degree `0`. With the arguments swapped it gives the same for `q₂ / (q₂ + q₁)`. -/
-private theorem div_add_smul_smul {n n' : ℕ} {N N' : Type*} [TopologicalSpace N]
-    [ChartedSpace (CoordinateSpace n) N] [TopologicalSpace N']
-    [ChartedSpace (CoordinateSpace n') N']
-    {k : ℝ} {q : (x : N) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → ℝ}
-    {q' : (y : N') → (TangentSpace 𝓘(ℝ, CoordinateSpace n') y →L[ℝ] ℝ) → ℝ}
-    (hq : (fun x ξ ↦ (q x ξ : ℂ)) ∈ homogeneousCotangentSymbols n N k)
-    (hq' : (fun y η ↦ (q' y η : ℂ)) ∈ homogeneousCotangentSymbols n' N' k)
-    {c : ℝ} (hc : 0 < c) (x : N) (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) (y : N')
-    (η : TangentSpace 𝓘(ℝ, CoordinateSpace n') y →L[ℝ] ℝ) :
-    q x (c • ξ) / (q x (c • ξ) + q' y (c • η)) = q x ξ / (q x ξ + q' y η) := by
-  rw [apply_smul_of_mem_homogeneousCotangentSymbols hq _ _ hc,
-    apply_smul_of_mem_homogeneousCotangentSymbols hq' _ _ hc, ← mul_add,
-    mul_div_mul_left _ _ (Real.rpow_pos_of_pos hc k).ne']
-
 omit [∀ x, TopologicalSpace (E x)] [∀ x, TopologicalSpace (F x)] [∀ y, TopologicalSpace (G y)] in
 /-- At the zero covector the cut-off lift from the first factor is `0`. -/
 private theorem sectionConicCutoffFstCotangentSymbol_apply_zero
     (s : (x : M₁) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₁) x →L[ℝ] ℝ) → E x →ₗ[ℂ] F x)
     (hq₁0 : ∀ x, q₁ x 0 = 0) (hq₂0 : ∀ y, q₂ y 0 = 0) (p : M₁ × M₂) :
     sectionConicCutoffFstCotangentSymbol G χ q₁ q₂ s p 0 = 0 := by
-  refine linearMap_ext_externalTensor fun u w ↦ ?_
+  refine ExternalTensor.linearMap_ext fun u w ↦ ?_
   rw [sectionConicCutoffFstCotangentSymbol_tmul, LinearMap.zero_apply]
   simp [hq₁0, hq₂0, χ.apply_eq_zero_of_le_one_div_four (t := 0) (by norm_num)]
 
@@ -297,7 +268,7 @@ private theorem sectionConicCutoffSndCotangentSymbol_apply_zero
     (s : (y : M₂) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₂) y →L[ℝ] ℝ) → G y →ₗ[ℂ] H y)
     (hq₁0 : ∀ x, q₁ x 0 = 0) (hq₂0 : ∀ y, q₂ y 0 = 0) (p : M₁ × M₂) :
     sectionConicCutoffSndCotangentSymbol E χ q₁ q₂ s p 0 = 0 := by
-  refine linearMap_ext_externalTensor fun u w ↦ ?_
+  refine ExternalTensor.linearMap_ext fun u w ↦ ?_
   rw [sectionConicCutoffSndCotangentSymbol_tmul, LinearMap.zero_apply]
   simp [hq₁0, hq₂0, χ.apply_eq_zero_of_le_one_div_four (t := 0) (by norm_num)]
 
@@ -313,14 +284,12 @@ private theorem sectionConicCutoffFstCotangentSymbol_smul [T2Space M₁]
     (ζ : TangentSpace 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) p →L[ℝ] ℝ) {c : ℝ} (hc : 0 < c) :
     sectionConicCutoffFstCotangentSymbol G χ q₁ q₂ s p (c • ζ) =
       ((c ^ m : ℝ) : ℂ) • sectionConicCutoffFstCotangentSymbol G χ q₁ q₂ s p ζ := by
-  refine linearMap_ext_externalTensor fun u w ↦ ?_
-  -- `(a • v) ⊗ w = a • (v ⊗ w)` for `v` in a fibre of `F`.
-  have h := ExternalTensor.smul_tmul_smul (V := F) (W := G) ((c ^ m : ℝ) : ℂ) 1
-    (s p.1 (prodCotangentFst p ζ) u) w
-  rw [one_smul, mul_one] at h
+  refine ExternalTensor.linearMap_ext fun u w ↦ ?_
   simp only [LinearMap.smul_apply, sectionConicCutoffFstCotangentSymbol_tmul,
-    prodCotangentFst_smul, prodCotangentSnd_smul, div_add_smul_smul hq₁ hq₂ hc,
-    apply_smul_covector_of_mem_sectionHomogeneousCotangentSymbols hs _ _ hc, h]
+    prodCotangentFst_smul, prodCotangentSnd_smul,
+    div_add_apply_smul_of_mem_homogeneousCotangentSymbols hq₁ hq₂ hc,
+    apply_smul_covector_of_mem_sectionHomogeneousCotangentSymbols hs _ _ hc,
+    ← ExternalTensor.smul_tmul']
   exact smul_comm _ _ _
 
 omit [FiniteDimensional ℂ V₂] [∀ x, TopologicalSpace (E x)] in
@@ -335,15 +304,12 @@ private theorem sectionConicCutoffSndCotangentSymbol_smul [T2Space M₂]
     (ζ : TangentSpace 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) p →L[ℝ] ℝ) {c : ℝ} (hc : 0 < c) :
     sectionConicCutoffSndCotangentSymbol E χ q₁ q₂ s p (c • ζ) =
       ((c ^ m : ℝ) : ℂ) • sectionConicCutoffSndCotangentSymbol E χ q₁ q₂ s p ζ := by
-  refine linearMap_ext_externalTensor fun u w ↦ ?_
-  -- `u ⊗ (b • w) = b • (u ⊗ w)` for `w` in a fibre of `H`.
-  have h := ExternalTensor.smul_tmul_smul (V := E) (W := H) 1 ((c ^ m : ℝ) : ℂ) u
-    (s p.2 (prodCotangentSnd p ζ) w)
-  rw [one_smul, one_mul] at h
+  refine ExternalTensor.linearMap_ext fun u w ↦ ?_
   simp only [LinearMap.smul_apply, sectionConicCutoffSndCotangentSymbol_tmul,
     prodCotangentFst_smul, prodCotangentSnd_smul, add_comm (q₁ _ _),
-    div_add_smul_smul hq₂ hq₁ hc,
-    apply_smul_covector_of_mem_sectionHomogeneousCotangentSymbols hs _ _ hc, h]
+    div_add_apply_smul_of_mem_homogeneousCotangentSymbols hq₂ hq₁ hc,
+    apply_smul_covector_of_mem_sectionHomogeneousCotangentSymbols hs _ _ hc,
+    ExternalTensor.tmul_smul]
   exact smul_comm _ _ _
 
 /-! ### Readings in frames -/
