@@ -125,8 +125,11 @@ theorem contDiff_uncurry_of_contDiff_uncurry_of_eventually_eq {P T : Type*}
     (hf : ContDiff 𝕜 n (Function.uncurry f)) (hl : ∀ᶠ p in l, ∀ t, f (p, t) = g t) :
     ContDiff 𝕜 n (Function.uncurry g) := by
   obtain ⟨p, hp⟩ := hl.exists
-  rw [show Function.uncurry g = fun q : T × E ↦ Function.uncurry f ((p, q.1), q.2) from
-    funext fun q ↦ (congrFun (hp q.1) q.2).symm]
+  -- By `hp`, the uncurried `g` is the slice of `uncurry f` at the parameter `p`.
+  have heq : Function.uncurry g = fun q : T × E ↦ Function.uncurry f ((p, q.1), q.2) := by
+    funext q
+    simp only [Function.uncurry_def, hp]
+  rw [heq]
   exact contDiff_comp_prodMap_prodMk_right hf p
 
 section ProdMap
