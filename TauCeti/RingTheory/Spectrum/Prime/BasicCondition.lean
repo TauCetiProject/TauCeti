@@ -118,11 +118,13 @@ theorem coefficientMap_apply (x : A) :
   rw [coefficientMap_def, RingHom.comp_apply]
 
 /-- The coefficient map kills the equations. -/
+@[simp]
 theorem coefficientMap_eq_zero_of_mem {x : A} (hx : x ∈ c.equations) :
     c.coefficientMap x = 0 := by
   rw [coefficientMap_apply, Ideal.Quotient.eq_zero_iff_mem.mpr hx, map_zero]
 
 /-- The coefficient map sends the inequation to a unit. -/
+@[simp]
 theorem isUnit_coefficientMap_inequation : IsUnit (c.coefficientMap c.inequation) := by
   rw [coefficientMap_apply]
   exact IsLocalization.Away.algebraMap_isUnit _
