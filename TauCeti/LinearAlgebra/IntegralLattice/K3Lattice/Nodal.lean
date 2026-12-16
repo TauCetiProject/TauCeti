@@ -7,7 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.IntegralLattice.K3Lattice.Basic
 public import TauCeti.LinearAlgebra.IntegralLattice.Divisibility
-import TauCeti.LinearAlgebra.IntegralLattice.Even.Primitive
+import TauCeti.LinearAlgebra.IntegralLattice.Even
 
 /-!
 # Disjoint roots and the Enriques anti-invariant lattice
@@ -61,21 +61,18 @@ private theorem divisibility_antiInvariant_sub (c : k3Lattice)
     intro w
     refine ⟨k3Lattice.integralForm c
       (isPrimitiveEmbedding_k3EnriquesAntiInvariantMap.carrierMap w), ?_⟩
-    rw [← isPrimitiveEmbedding_k3EnriquesAntiInvariantMap.integralForm_carrierMap]
     apply Int.cast_injective (α := ℚ)
     push_cast
-    rw [k3Lattice.integralForm_cast, k3Lattice.integralForm_cast,
-      IsPrimitiveEmbedding.coe_carrierMap_apply, IsPrimitiveEmbedding.coe_carrierMap_apply, ht,
+    rw [isPrimitiveEmbedding_k3EnriquesAntiInvariantMap.integralForm_cast_eq,
+      k3Lattice.integralForm_cast, IsPrimitiveEmbedding.coe_carrierMap_apply, ht,
       k3Lattice_form_sub_involution_antiInvariantMap]
   obtain ⟨w, hw⟩ := isUnimodular_k3Lattice.exists_integralForm_eq_one hp
   obtain ⟨s, hs⟩ := exists_k3EnriquesAntiInvariantMap_eq_sub_k3EnriquesInvolution w
   have hw' : k3Lattice.form ((c : _) - k3EnriquesInvolution c) w = 1 := by
     simpa using congrArg (Int.cast : ℤ → ℚ) hw
   have hts : T.integralForm t s = 2 := by
-    rw [← isPrimitiveEmbedding_k3EnriquesAntiInvariantMap.integralForm_carrierMap]
     apply Int.cast_injective (α := ℚ)
-    rw [k3Lattice.integralForm_cast, IsPrimitiveEmbedding.coe_carrierMap_apply,
-      IsPrimitiveEmbedding.coe_carrierMap_apply,
+    rw [isPrimitiveEmbedding_k3EnriquesAntiInvariantMap.integralForm_cast_eq,
       ht, hs, k3Lattice.isSymm.eq]
     have he := k3Lattice_form_sub_involution_antiInvariantMap w
       (t : (Fin 2 → ℚ) × ((Fin 2 → ℚ) × (Fin 8 → ℚ)))
@@ -110,9 +107,8 @@ theorem exists_antiInvariant_nodalVector_of_orthogonal_root (c : k3Lattice)
     simpa [δ] using ht
   refine ⟨t, ht, IsPrimitive.of_map
     (g := isPrimitiveEmbedding_k3EnriquesAntiInvariantMap.carrierMap) (hft.symm ▸ hp), ?_, ?_⟩
-  · rw [← T.integralNorm_cast t, integralNorm_apply,
-      ← isPrimitiveEmbedding_k3EnriquesAntiInvariantMap.integralForm_carrierMap,
-      ← integralNorm_apply, hft, hδ]
+  · rw [← T.integralNorm_cast t,
+      ← isPrimitiveEmbedding_k3EnriquesAntiInvariantMap.integralNorm_carrierMap, hft, hδ]
     norm_num
   · exact divisibility_antiInvariant_sub c t ht hp
 

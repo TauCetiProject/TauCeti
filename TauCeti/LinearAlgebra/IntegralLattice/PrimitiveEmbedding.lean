@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.IntegralLattice.Isometry.Basic
+public import TauCeti.LinearAlgebra.IntegralLattice.Norm
 public import TauCeti.LinearAlgebra.Submodule.Primitive
 
 import TauCeti.LinearAlgebra.Quotient.Basic
@@ -81,6 +81,17 @@ theorem integralForm_carrierMap (hf : IsPrimitiveEmbedding L M f) (x y : L) :
     M.integralForm (hf.carrierMap x) (hf.carrierMap y) = L.integralForm x y := by
   apply Int.cast_injective (α := ℚ)
   simpa only [integralForm_cast, coe_carrierMap_apply] using hf.map_form x y
+
+/-- The rational pairing of embedded vectors is the cast integral pairing. -/
+theorem integralForm_cast_eq (hf : IsPrimitiveEmbedding L M f) (x y : L) :
+    (L.integralForm x y : ℚ) = M.form (f x) (f y) := by
+  rw [integralForm_cast, hf.map_form]
+
+/-- The integral carrier map preserves the integral norm. -/
+@[simp]
+theorem integralNorm_carrierMap (hf : IsPrimitiveEmbedding L M f) (x : L) :
+    M.integralNorm (hf.carrierMap x) = L.integralNorm x := by
+  rw [integralNorm_apply, integralNorm_apply, hf.integralForm_carrierMap]
 
 /-- The identity is a primitive embedding, including for degenerate lattices. -/
 @[simp]
