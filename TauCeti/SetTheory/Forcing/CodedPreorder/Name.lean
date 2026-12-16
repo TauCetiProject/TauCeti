@@ -78,7 +78,10 @@ exactly the ordinals of `M` (`ZFSet.IsTransitive.mem_iff_mem_toZFSet_rank`), and
 * `TauCeti.Forcing.CodedPreorder.IsNameCode`: name codes, characterized by
   `TauCeti.Forcing.CodedPreorder.isNameCode_iff`.
 * `TauCeti.Forcing.CodedPreorder.decodeName`: the poset name coded by a set, characterized by
-  `TauCeti.Forcing.CodedPreorder.exists_child_decodeName_iff`.
+  `TauCeti.Forcing.CodedPreorder.exists_child_decodeName_iff`; quantifiers over its children are
+  quantifiers over the pairs of the code
+  (`TauCeti.Forcing.CodedPreorder.forall_index_decodeName_iff`,
+  `TauCeti.Forcing.CodedPreorder.exists_index_decodeName_iff`).
 * `TauCeti.Forcing.CodedPreorder.groundNames`: the canonical ground-name domain, and
   `TauCeti.Forcing.CodedPreorder.subnameClosed_groundNames`: over a transitive set it is closed
   under subnames.
@@ -270,6 +273,30 @@ coded by `σ`, carrying `q`. -/
 theorem exists_child_decodeName_of_pair_mem {q : P.Cond} (h : pair σ q.val ∈ x) :
     ∃ i, (P.decodeName x).child i = P.decodeName σ ∧ (P.decodeName x).cond i = q :=
   exists_child_decodeName_iff.2 ⟨σ, h, rfl⟩
+
+/-- A property holds of every child of the name coded by `x`, together with its condition, exactly
+when it holds of the name coded by `σ` and the condition `a` for every pair `⟨σ, a⟩ ∈ x` with `a` a
+condition. -/
+theorem forall_index_decodeName_iff {φ : P.Cond → PName.{u + 1, u} P.Cond → Prop} :
+    (∀ i, φ ((P.decodeName x).cond i) ((P.decodeName x).child i)) ↔
+      ∀ σ (a : P.Cond), pair σ a.val ∈ x → φ a (P.decodeName σ) := by
+  refine ⟨fun h σ a hσ ↦ ?_, fun h i ↦ ?_⟩
+  · obtain ⟨i, hc, ha⟩ := exists_child_decodeName_of_pair_mem hσ
+    exact hc ▸ ha ▸ h i
+  · obtain ⟨σ, hσ, he⟩ := exists_pair_mem_of_decodeName i
+    exact he ▸ h σ _ hσ
+
+/-- A property holds of some child of the name coded by `x`, together with its condition, exactly
+when it holds of the name coded by `σ` and the condition `a` for some pair `⟨σ, a⟩ ∈ x` with `a` a
+condition. -/
+theorem exists_index_decodeName_iff {φ : P.Cond → PName.{u + 1, u} P.Cond → Prop} :
+    (∃ i, φ ((P.decodeName x).cond i) ((P.decodeName x).child i)) ↔
+      ∃ σ, ∃ a : P.Cond, pair σ a.val ∈ x ∧ φ a (P.decodeName σ) := by
+  refine ⟨fun ⟨i, h⟩ ↦ ?_, fun ⟨σ, a, hσ, h⟩ ↦ ?_⟩
+  · obtain ⟨σ, hσ, he⟩ := exists_pair_mem_of_decodeName i
+    exact ⟨σ, _, hσ, he ▸ h⟩
+  · obtain ⟨i, hc, ha⟩ := exists_child_decodeName_of_pair_mem hσ
+    exact ⟨i, hc ▸ ha ▸ h⟩
 
 /-! ### Valuations of decoded names -/
 
