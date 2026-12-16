@@ -32,15 +32,6 @@ theorem circleSphereHomeomorph_coe_eq_planePoint (θ : ℝ) :
   ext i
   fin_cases i <;> simp
 
-/-- Adding half a turn to the angle gives the antipodal unit vector. -/
-@[simp]
-theorem circleSphereHomeomorph_add_pi (ψ : 𝕋) :
-    (circleSphereHomeomorph (ψ + (π : 𝕋)) : E) = -(circleSphereHomeomorph ψ : E) := by
-  induction ψ using QuotientAddGroup.induction_on with | H ψ =>
-  rw [← AddCircle.coe_add, circleSphereHomeomorph_coe, circleSphereHomeomorph_coe]
-  ext i
-  fin_cases i <;> simp
-
 end TauCeti
 
 namespace Matrix.SpecialOrthogonalGroup

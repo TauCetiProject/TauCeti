@@ -67,6 +67,22 @@ theorem circleMultiplier_def (R : ℂ) (g : MotionGroup 2) (ψ : 𝕋) :
     circleMultiplier R g ψ =
       exp (I * R * (⟪g.left.toAdd, (circleSphereHomeomorph ψ : E)⟫_ℝ : ℂ)) := (rfl)
 
+/-- The identity motion has trivial plane wave. -/
+@[simp]
+theorem circleMultiplier_one (R : ℂ) (ψ : 𝕋) : circleMultiplier R 1 ψ = 1 := by
+  simp [circleMultiplier_def]
+
+/-- A pure rotation has trivial plane wave. -/
+@[simp]
+theorem circleMultiplier_inr (R : ℂ) (k : Matrix.specialOrthogonalGroup (Fin 2) ℝ)
+    (ψ : 𝕋) : circleMultiplier R (SemidirectProduct.inr k) ψ = 1 := by
+  simp [circleMultiplier_def]
+
+/-- At zero frequency every plane wave is constant one. -/
+@[simp]
+theorem circleMultiplier_zero (g : MotionGroup 2) (ψ : 𝕋) : circleMultiplier 0 g ψ = 1 := by
+  simp [circleMultiplier_def]
+
 /-- The plane wave is continuous in the direction. -/
 @[fun_prop]
 theorem continuous_circleMultiplier (R : ℂ) (g : MotionGroup 2) :
@@ -77,7 +93,7 @@ theorem continuous_circleMultiplier (R : ℂ) (g : MotionGroup 2) :
 /-- The translation component of a product gives the plane-wave cocycle law. -/
 theorem isMultiplierCocycle_circleMultiplier (R : ℂ) :
     IsMultiplierCocycle (circleMultiplier R) := by
-  refine .mk' (fun ψ ↦ by simp [circleMultiplier_def]) fun g h ψ ↦ ?_
+  refine .mk' (circleMultiplier_one R) fun g h ψ ↦ ?_
   have hrot :
       ⟪(g.right : Matrix (Fin 2) (Fin 2) ℝ).toEuclideanLin h.left.toAdd,
         (circleSphereHomeomorph ψ : E)⟫_ℝ =

@@ -10,7 +10,7 @@ public import TauCeti.RepresentationTheory.Multiplier.Rep
 public import TauCeti.Analysis.Fourier.AddCircle
 public import TauCeti.MeasureTheory.Function.Lp.Translation
 import TauCeti.Analysis.Fourier.Monomial
-import Mathlib.MeasureTheory.Function.Holder
+import TauCeti.MeasureTheory.Function.Lp.Multiplication.Basic
 
 /-!
 # Realization of the circle model on L²
@@ -45,14 +45,9 @@ local notation "σ" => haarAddCircle (T := 2 * π)
 local notation "H" => Lp ℂ 2 σ
 
 /-- The action on directions preserves Haar probability measure. -/
-theorem measurePreserving_circleMulAction (g : MotionGroup 2) :
-    MeasurePreserving (fun ψ : 𝕋 ↦ g • ψ) σ σ := by
-  rw [funext (circleMulAction_smul g)]
-  exact measurePreserving_add_right _ _
-
 scoped instance : SMulInvariantMeasure (MotionGroup 2) 𝕋 σ where
-  measure_preimage_smul g _ hs :=
-    (measurePreserving_circleMulAction g).measure_preimage hs.nullMeasurableSet
+  measure_preimage_smul g _ _ := by
+    rw [funext (circleMulAction_smul g), measure_preimage_add_right]
 
 /-- A realization of the circle model agrees almost everywhere with the action on functions
 and has continuous orbit maps for the product topology in motion coordinates `(a, k)`. -/
@@ -79,15 +74,13 @@ private theorem holder_circleMultiplier_ae_eq (R : ℂ) (g : MotionGroup 2) (f :
     (ContinuousLinearMap.mul ℂ ℂ).holderL σ ∞ 2 2
       (ContinuousMap.toLp ∞ σ ℂ ⟨circleMultiplier R g, continuous_circleMultiplier R g⟩)
       (Measure.translateLp σ 2 (-(rotAngleHom g.right).toAdd) f) =ᵐ[σ] circleAction R g f := by
-  rw [ContinuousLinearMap.holderL_apply_apply]
-  filter_upwards [(ContinuousLinearMap.mul ℂ ℂ).coeFn_holder (r := 2)
-    (ContinuousMap.toLp ∞ σ ℂ ⟨circleMultiplier R g, continuous_circleMultiplier R g⟩)
-    (Measure.translateLp σ 2 (-(rotAngleHom g.right).toAdd) f),
-    ContinuousMap.coeFn_toLp (p := ∞) (𝕜 := ℂ) σ
-      (⟨circleMultiplier R g, continuous_circleMultiplier R g⟩ : C(𝕋, ℂ)),
-    Measure.coeFn_translateLp (-(rotAngleHom g.right).toAdd) f] with ψ h h₁ h₂
-  rw [h, h₁, h₂, ContinuousMap.coe_mk, Function.comp_apply, ContinuousLinearMap.mul_apply',
-    circleAction_apply, sub_eq_add_neg]
+  rw [Lp.holderL_mul_eq_multiplicationOperator, ← continuousMapMultiplication_apply]
+  filter_upwards [coeFn_continuousMapMultiplication σ
+      (⟨circleMultiplier R g, continuous_circleMultiplier R g⟩ : C(𝕋, ℂ))
+      (Measure.translateLp σ 2 (-(rotAngleHom g.right).toAdd) f),
+    Measure.coeFn_translateLp (-(rotAngleHom g.right).toAdd) f] with ψ h h'
+  rw [h, h', ContinuousMap.coe_mk, Function.comp_apply, smul_eq_mul, circleAction_apply,
+    sub_eq_add_neg]
 
 /-- Almost-everywhere agreement suffices for realization, including orbit continuity. -/
 theorem isCircleRealization_iff :
@@ -113,8 +106,7 @@ theorem isCircleRealization_iff :
 theorem exists_circleRealization (R : ℂ) : ∃ U, IsCircleRealization R U := by
   simp only [isCircleRealization_iff, circleAction_eq_multiplierAction]
   refine exists_multiplierRepresentation (isMultiplierCocycle_circleMultiplier R)
-    (fun g ↦ (measurePreserving_circleMulAction g).quasiMeasurePreserving.tendsto_ae)
-    fun g f ↦ ?_
+    (tendsto_smul_ae σ) fun g f ↦ ?_
   rw [← circleAction_eq_multiplierAction]
   exact MemLp.ae_eq (holder_circleMultiplier_ae_eq R g f) (Lp.memLp _)
 
@@ -167,9 +159,8 @@ theorem apply_rotation (hU : IsCircleRealization R U) (α : ℝ) (f : H) :
   refine Lp.ext ?_
   filter_upwards [hU.ae_eq ⟨1, planeRotation α⟩ f, Measure.coeFn_translateLp (-(α : 𝕋)) f]
     with ψ h h'
-  simp only [h, h', circleAction_apply, circleMultiplier_def, toAdd_one, inner_zero_left,
-    ofReal_zero, mul_zero, exp_zero, one_mul, rotAngleHom_planeRotation, toAdd_ofAdd,
-    Function.comp_apply, sub_eq_add_neg]
+  rw [h, h', circleAction_apply]
+  simp [sub_eq_add_neg]
 
 /-- The rotation weight of the `n`-th Fourier mode is `-n`. -/
 theorem apply_rotation_fourierLp (hU : IsCircleRealization R U) (α : ℝ) (n : ℤ) :

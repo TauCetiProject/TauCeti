@@ -44,18 +44,23 @@ theorem circleAction_translation (R : ℂ) (t β : ℝ) (f : 𝕋 → ℂ) (ψ :
   congr 2
   ring
 
+/-- At any displacement, the pointwise translation derivative multiplies the translated
+value by the infinitesimal plane-wave exponent. -/
+theorem hasDerivAt_circleAction_translation (R : ℂ) (β : ℝ) (f : 𝕋 → ℂ) (ψ : 𝕋) (t : ℝ) :
+    HasDerivAt (fun s : ℝ ↦ circleAction R (planePolar s β 0) f ψ)
+      (let z := I * R * (⟪planePoint β, (circleSphereHomeomorph ψ : E)⟫_ℝ : ℂ)
+       NormedSpace.exp (t • z) * z * f ψ) t := by
+  simp only [circleAction_translation, Complex.exp_eq_exp_ℂ]
+  exact (hasDerivAt_exp_smul_const _ t).mul_const (f ψ)
+
 /-- The directional cosine splits the character of index `n` into its two neighbors. -/
 private theorem translationGenerator_mul_fourier (R : ℂ) (β : ℝ) (n : ℤ) (ψ : 𝕋) :
     I * R * (⟪planePoint β, (circleSphereHomeomorph ψ : E)⟫_ℝ : ℂ) * AddCircle.fourier n ψ =
       I * R / 2 * (exp (-(β * I)) * AddCircle.fourier (n + 1) ψ +
         exp (β * I) * AddCircle.fourier (n - 1) ψ) := by
-  induction ψ using QuotientAddGroup.induction_on with | H ψ =>
-  rw [← circleSphereHomeomorph_coe_eq_planePoint, inner_circleSphereHomeomorph,
-    ← AddCircle.coe_sub, Function.Periodic.lift_coe, ofReal_cos, Complex.cos,
-    ofReal_sub, neg_mul, sub_mul, neg_sub,
-    sub_eq_add_neg n, AddCircle.fourier_add, AddCircle.fourier_add]
-  simp only [fourier_coe_two_pi, Int.cast_one, Int.cast_neg, neg_mul,
-    one_mul, sub_eq_add_neg, exp_add]
+  rw [← circleSphereHomeomorph_coe_eq_planePoint, inner_circleSphereHomeomorph, mul_assoc,
+    AddCircle.cos_sub_mul_fourier, fourier_coe_two_pi, fourier_coe_two_pi]
+  simp only [Int.cast_neg, Int.cast_one, neg_mul, one_mul]
   ring
 
 /-- **Ladder identity.** The derivative of a translated Fourier mode in direction `β`,
@@ -64,11 +69,8 @@ theorem hasDerivAt_circleAction_fourier (R : ℂ) (β : ℝ) (n : ℤ) (ψ : �
     HasDerivAt (fun t : ℝ ↦ circleAction R (planePolar t β 0) (AddCircle.fourier n) ψ)
       (I * R / 2 * (exp (-(β * I)) * AddCircle.fourier (n + 1) ψ +
         exp (β * I) * AddCircle.fourier (n - 1) ψ)) 0 := by
-  rw [← translationGenerator_mul_fourier]
-  simp only [circleAction_translation, Complex.exp_eq_exp_ℂ]
-  simpa only [zero_smul, NormedSpace.exp_zero, one_mul] using
-    (hasDerivAt_exp_smul_const (I * R * (⟪planePoint β, (circleSphereHomeomorph ψ : E)⟫_ℝ : ℂ))
-      (0 : ℝ)).mul_const (AddCircle.fourier n ψ)
+  simpa only [zero_smul, NormedSpace.exp_zero, one_mul, translationGenerator_mul_fourier] using
+    hasDerivAt_circleAction_translation R β (AddCircle.fourier n) ψ 0
 
 /-- The square of the generator along a direction acts by the square of the corresponding
 linear form. -/
@@ -76,11 +78,8 @@ private theorem deriv_deriv_circleAction_translation (R : ℂ) (β : ℝ) (f : �
     deriv (deriv fun t : ℝ ↦ circleAction R (planePolar t β 0) f ψ) 0 =
       (I * R * (⟪planePoint β, (circleSphereHomeomorph ψ : E)⟫_ℝ : ℂ)) ^ 2 * f ψ := by
   let z := I * R * (⟪planePoint β, (circleSphereHomeomorph ψ : E)⟫_ℝ : ℂ)
-  have hd (t : ℝ) : deriv (fun s : ℝ ↦ circleAction R (planePolar s β 0) f ψ) t =
-      NormedSpace.exp (t • z) * z * f ψ := by
-    simp only [circleAction_translation, Complex.exp_eq_exp_ℂ]
-    exact ((hasDerivAt_exp_smul_const z t).mul_const (f ψ)).deriv
-  rw [funext hd, (((hasDerivAt_exp_smul_const z (0 : ℝ)).mul_const z).mul_const (f ψ)).deriv]
+  rw [funext fun t ↦ (hasDerivAt_circleAction_translation R β f ψ t).deriv,
+    (((hasDerivAt_exp_smul_const z (0 : ℝ)).mul_const z).mul_const (f ψ)).deriv]
   simp [sq, z]
 
 /-- **Casimir value.** The two coordinate translations have sum of second derivatives
