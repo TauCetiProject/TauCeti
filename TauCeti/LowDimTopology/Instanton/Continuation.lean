@@ -133,7 +133,6 @@ lemma ν_f_apply {i m n j : ZMod 8} (hm : m + 1 = i) (hn : j + 1 = n) (x : C.X i
 
 variable (D) in
 /-- The identity morphism of reducible maps, with no corrections. -/
-@[expose, simps]
 protected def id : Hom D D where
   f := 𝟙 C
   Δ _ := 0
@@ -146,9 +145,20 @@ protected def id : Hom D D where
   f_δ' _ := by simp
   comm _ _ := by simp
 
+variable (D) in
+@[simp] lemma id_f : (Hom.id D).f = 𝟙 C := (rfl)
+
+variable (D) in
+@[simp] lemma id_Δ (i : ZMod 8) : (Hom.id D).Δ i = 0 := (rfl)
+
+variable (D) in
+@[simp] lemma id_Δ' (i : ZMod 8) : (Hom.id D).Δ' i = 0 := (rfl)
+
+variable (D) in
+@[simp] lemma id_K (i j : ZMod 8) : (Hom.id D).K i j = 0 := (rfl)
+
 /-- The composite `ψ φ` of morphisms of reducible maps, with corrections `Δ_φ + Δ_ψ f_φ` and
 `f_ψ Δ'_φ + Δ'_ψ` and homotopy `K_ψ f_φ + f_ψ K_φ + 2 Δ'_ψ Δ_φ`. -/
-@[expose, simps]
 def comp (ψ : Hom D' D'') (φ : Hom D D') : Hom D D'' where
   f := φ.f ≫ ψ.f
   Δ i := φ.Δ i + ψ.Δ i ∘ₗ (φ.f.f i).hom
@@ -181,6 +191,18 @@ def comp (ψ : Hom D' D'') (φ : Hom D D') : Hom D D'' where
       map_smul, ψ.f_δ', φ.δ_f_apply, HomologicalComplex.Hom.comm_apply, smul_add, add_smul,
       mul_smul, two_smul]
     abel
+
+@[simp] lemma comp_f (ψ : Hom D' D'') : (ψ.comp φ).f = φ.f ≫ ψ.f := (rfl)
+
+@[simp] lemma comp_Δ (ψ : Hom D' D'') (i : ZMod 8) :
+    (ψ.comp φ).Δ i = φ.Δ i + ψ.Δ i ∘ₗ (φ.f.f i).hom := (rfl)
+
+@[simp] lemma comp_Δ' (ψ : Hom D' D'') (i : ZMod 8) :
+    (ψ.comp φ).Δ' i = (ψ.f.f i).hom (φ.Δ' i) + ψ.Δ' i := (rfl)
+
+@[simp] lemma comp_K (ψ : Hom D' D'') (i j : ZMod 8) :
+    (ψ.comp φ).K i j = ψ.K i j ∘ₗ (φ.f.f i).hom + (ψ.f.f j).hom ∘ₗ φ.K i j +
+      2 • (φ.Δ i).smulRight (ψ.Δ' j) := (rfl)
 
 /-- On chains, `δ νᵏ f` differs from `δ νᵏ` by a combination of the lower iterates `δ νˡ`,
 `l < k`, and a map vanishing on cycles. -/
