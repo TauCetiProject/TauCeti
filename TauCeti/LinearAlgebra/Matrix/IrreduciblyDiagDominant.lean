@@ -22,11 +22,11 @@ The strict row need not be a row where a kernel vector attains its maximum norm:
 irreducibility propagates that maximum along the nonzero entries to every row.
 This criterion applies when strict diagonal dominance holds only at a boundary row.
 
-The diagonal entries of such a matrix are nonzero. The property passes to any matrix whose
-diagonal entries grow by a factor `r > 0` (or more) and whose off-diagonal entries shrink to at
-most `r` times their norm without vanishing. This is how it is used for the matrices
-`λ D + L + U` and `λ (D + L) + U` with `‖λ‖ ≥ 1` that govern the eigenvalues of the Jacobi and
-Gauss–Seidel matrices.
+The diagonal entries of such a matrix `A` are nonzero. Given `r > 0`, the property passes to any
+matrix whose diagonal entries are at least `r` times, and whose off-diagonal entries at most `r`
+times, those of `A` in norm, with the same off-diagonal zero pattern. This is how it is used for
+the matrices `λ D + L + U` and `λ (D + L) + U` with `‖λ‖ ≥ 1`, taking `r = ‖λ‖`, that govern the
+eigenvalues of the Jacobi and Gauss–Seidel matrices.
 
 ## Main results
 

@@ -188,10 +188,9 @@ private theorem norm_mul_norm_sorMatrix_one_mulVec_apply_le (hA : ∀ i, A i i �
       (∑ j, ‖strictLowerPart A i j‖) * ‖sorMatrix A 1 *ᵥ v‖ +
         (∑ j, ‖strictUpperPart A i j‖) * ‖v‖ := by
   set w := sorMatrix A 1 *ᵥ v
-  have hsplit := diagonal_add_smul_strictLowerPart_mul_sorMatrix (fun i ↦ (hA i).isUnit) 1
-  simp only [one_smul, sub_self, zero_smul, zero_sub] at hsplit
   have hw : diagonal A.diag *ᵥ w + strictLowerPart A *ᵥ w = -(strictUpperPart A *ᵥ v) := by
-    rw [← add_mulVec, mulVec_mulVec, hsplit, neg_mulVec]
+    rw [← add_mulVec, mulVec_mulVec,
+      diagonal_add_strictLowerPart_mul_sorMatrix_one fun i ↦ (hA i).isUnit, neg_mulVec]
   have hwi : A i i * w i = -(strictLowerPart A *ᵥ w) i - (strictUpperPart A *ᵥ v) i := by
     have := congrFun hw i
     simp only [Pi.add_apply, Pi.neg_apply, mulVec_diagonal, diag_apply] at this
@@ -257,17 +256,6 @@ end GaussSeidel
 
 section SpectralRadius
 
-/-- A square matrix over a normed field has spectral radius less than one when `μ - M` is
-invertible for every `μ` with `1 ≤ ‖μ‖`: its spectrum is finite. -/
-private theorem spectralRadius_lt_one_of_isUnit [DecidableEq ι] {M : Matrix ι ι 𝕜}
-    (h : ∀ μ : 𝕜, 1 ≤ ‖μ‖ → IsUnit (algebraMap 𝕜 (Matrix ι ι 𝕜) μ - M)) :
-    spectralRadius 𝕜 M < 1 := by
-  rw [TauCeti.spectralRadius_lt_iff_of_isCompact one_pos (finite_spectrum M).isCompact]
-  intro μ hμ
-  by_contra! hle
-  rw [← ofReal_norm, ENNReal.one_le_ofReal] at hle
-  exact spectrum.mem_iff.mp hμ (h μ hle)
-
 variable [DecidableEq ι]
 
 /-- `A` is nonsingular under scaling: every matrix `B` whose diagonal entries are at least `r`
@@ -309,11 +297,13 @@ are nonzero and `A` is nonsingular under scaling: for `1 ≤ ‖μ‖`, the matr
 private theorem spectralRadius_jacobiMatrix_lt_one_of_scaledNonsingular (hA : ∀ i, A i i ≠ 0)
     (hdet : ScaledNonsingular A) : spectralRadius 𝕜 (jacobiMatrix A) < 1 := by
   have hu (i : ι) : IsUnit (A i i) := (hA i).isUnit
-  refine spectralRadius_lt_one_of_isUnit fun μ hμ ↦ ?_
-  set B := A + (μ - 1) • diagonal A.diag with hBdef
+  refine TauCeti.spectralRadius_lt_of_isCompact_of_isUnit one_pos
+    (finite_spectrum _).isCompact fun μ hμ ↦ ?_
+  rw [← ofReal_norm, ENNReal.one_le_ofReal] at hμ
+  set B := A + (μ - 1) • diagonal A.diag
   have hB : diagonal A.diag * (algebraMap 𝕜 (Matrix ι ι 𝕜) μ - jacobiMatrix A) = B := by
-    rw [hBdef, Algebra.algebraMap_eq_smul_one, Matrix.mul_sub, diagonal_diag_mul_jacobiMatrix hu,
-      Matrix.mul_smul, Matrix.mul_one, sub_smul, one_smul]
+    rw [Matrix.mul_sub, diagonal_diag_mul_jacobiMatrix hu]
+    simp [B, Algebra.algebraMap_eq_smul_one, sub_smul]
     abel
   have hBdet : B.det ≠ 0 := by
     refine hdet B ‖μ‖ (one_pos.trans_le hμ) (fun i ↦ ?_) (fun i j hij ↦ ?_) fun i j hij ↦ ?_
@@ -321,10 +311,7 @@ private theorem spectralRadius_jacobiMatrix_lt_one_of_scaledNonsingular (hA : �
       rw [this, norm_mul]
     · simpa [B, hij] using le_mul_of_one_le_left (norm_nonneg (A i j)) hμ
     · simp [B, hij]
-  rw [isUnit_iff_isUnit_det]
-  refine isUnit_of_mul_isUnit_right (x := (diagonal A.diag).det) ?_
-  rw [← det_mul, hB]
-  exact hBdet.isUnit
+  exact isUnit_of_mul_isUnit_right (hB ▸ (isUnit_iff_isUnit_det B).mpr hBdet.isUnit)
 
 /-- The Jacobi matrix of an irreducibly diagonally dominant matrix has spectral radius less than
 one (Auzinger and Melenk, Theorem 5.5). -/
@@ -361,15 +348,16 @@ of `A` are nonzero and `A` is nonsingular under scaling: for `1 ≤ ‖μ‖`, t
 private theorem spectralRadius_sorMatrix_one_lt_one_of_scaledNonsingular (hA : ∀ i, A i i ≠ 0)
     (hdet : ScaledNonsingular A) : spectralRadius 𝕜 (sorMatrix A 1) < 1 := by
   have hu (i : ι) : IsUnit (A i i) := (hA i).isUnit
-  refine spectralRadius_lt_one_of_isUnit fun μ hμ ↦ ?_
+  refine TauCeti.spectralRadius_lt_of_isCompact_of_isUnit one_pos
+    (finite_spectrum _).isCompact fun μ hμ ↦ ?_
+  rw [← ofReal_norm, ENNReal.one_le_ofReal] at hμ
   have hμ0 : μ ≠ 0 := norm_pos_iff.mp (one_pos.trans_le hμ)
   set B := μ • (diagonal A.diag + strictLowerPart A) + strictUpperPart A with hBdef
-  have hsplit := diagonal_add_smul_strictLowerPart_mul_sorMatrix hu 1
-  rw [one_smul, sub_self, zero_smul, zero_sub, one_smul] at hsplit
   have hB : (diagonal A.diag + strictLowerPart A) *
       (algebraMap 𝕜 (Matrix ι ι 𝕜) μ - sorMatrix A 1) = B := by
-    rw [hBdef, Algebra.algebraMap_eq_smul_one, Matrix.mul_sub, hsplit, Matrix.mul_smul,
-      Matrix.mul_one, sub_neg_eq_add]
+    rw [hBdef, Algebra.algebraMap_eq_smul_one, Matrix.mul_sub,
+      diagonal_add_strictLowerPart_mul_sorMatrix_one hu, Matrix.mul_smul, Matrix.mul_one,
+      sub_neg_eq_add]
   -- Off the diagonal, `B` is `μ • A` below the diagonal and `A` above it.
   have hoff (i j : ι) (hij : i ≠ j) : B i j = (if j < i then μ else 1) * A i j := by
     rcases hij.lt_or_gt with h | h
@@ -384,10 +372,7 @@ private theorem spectralRadius_sorMatrix_one_lt_one_of_scaledNonsingular (hA : �
       · simpa using le_mul_of_one_le_left (norm_nonneg (A i j)) hμ
     · rw [hoff i j hij]
       split_ifs <;> simp [hμ0, hA]
-  rw [isUnit_iff_isUnit_det]
-  refine isUnit_of_mul_isUnit_right (x := (diagonal A.diag + strictLowerPart A).det) ?_
-  rw [← det_mul, hB]
-  exact hBdet.isUnit
+  exact isUnit_of_mul_isUnit_right (hB ▸ (isUnit_iff_isUnit_det B).mpr hBdet.isUnit)
 
 /-- The Gauss–Seidel matrix `sorMatrix A 1` of an irreducibly diagonally dominant matrix has
 spectral radius less than one (Auzinger and Melenk, Theorem 5.5). -/
