@@ -22,10 +22,10 @@ For orthogonal projections onto subspaces `W 0, …, W (n - 1)` that span a fini
 inner product space, the Xu–Zikatanov identity computes the norm of the sweep exactly:
 `‖sweep P‖ ^ 2 = 1 - 1 / (1 + c₀)`, where `c₀ = xzConstant W` is the supremum over unit vectors
 `v` of the least value of `∑ i, ‖P i (∑ j > i, w j)‖ ^ 2` over decompositions
-`v = ∑ i, w i` with `w i ∈ W i` (with the junk value `0` where this supremum is infinite; see
-`TauCeti.xzConstant`). This is the exact convergence rate of the method of
-alternating projections and of exact successive subspace correction, and the sweep is the error
-operator of multiplicative Schwarz methods.
+`v = ∑ i, w i` with `w i ∈ W i` (computed in `ℝ`, so it can differ from the mathematical
+value when the `W i` do not span or the supremum is infinite; see `TauCeti.xzConstant`). This
+is the exact convergence rate of the method of alternating projections and of exact successive
+subspace correction, and the sweep is the error operator of multiplicative Schwarz methods.
 
 ## Main definitions
 
@@ -178,11 +178,12 @@ theorem mem_xzEnergies_iff (W : Fin n → Submodule 𝕜 V) [∀ i, (W i).HasOrt
 /-- The Xu–Zikatanov constant `c₀` of the subspaces `W 0, …, W (n - 1)`: the supremum over unit
 vectors `v` of the least Xu–Zikatanov energy of `v`.
 
-The supremum and infima are taken in `ℝ`, so the junk value is `0` where the mathematical `c₀`
-is `+∞`: when some unit vector has no decomposition (`xzEnergies W v = ∅`, possible when the
-`W i` do not span) or when the least energies are unbounded. For spanning subspaces of a
-finite-dimensional space, as in `TauCeti.norm_sweep_sq_eq_xuZikatanov`, the supremum is finite
-and `xzConstant W` is the mathematical `c₀`. -/
+The supremum and infima are taken in `ℝ`, so they can differ from the mathematical `c₀`. A unit
+vector with no decomposition (`xzEnergies W v = ∅`, possible when the `W i` do not span)
+contributes `sInf ∅ = 0` rather than `+∞`, and `xzConstant W` is `0` when the least energies are
+unbounded. For spanning subspaces of a finite-dimensional space, as in
+`TauCeti.norm_sweep_sq_eq_xuZikatanov`, every unit vector has a decomposition, the supremum is
+finite and `xzConstant W` is the mathematical `c₀`. -/
 noncomputable def xzConstant (W : Fin n → Submodule 𝕜 V) [∀ i, (W i).HasOrthogonalProjection] :
     ℝ :=
   sSup ((fun v : V => sInf (xzEnergies W v)) '' {v : V | ‖v‖ = 1})
