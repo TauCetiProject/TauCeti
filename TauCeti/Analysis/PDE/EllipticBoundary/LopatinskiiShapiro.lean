@@ -156,8 +156,8 @@ theorem isLopatinskiiShapiroAt_X_pow (hreal : ∀ τ : ℝ, p.eval (τ : ℂ) �
     rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
     intro v hv
     have hv' := mem_polyDerivOpKer.mp v.property
-    refine Subtype.ext (eq_zero_of_polyDerivOp_eq_zero (plusFactor_ne_zero p) hv'.1 hv'.2
-      (t₀ := 0) fun k hk ↦ ?_)
+    refine Subtype.ext (eq_zero_of_polyDerivOp_eq_zero_of_iteratedDeriv_eq_zero
+      (plusFactor_ne_zero p) hv'.1 hv'.2 (t₀ := 0) fun k hk ↦ ?_)
     have := congrFun hv ⟨k, hk⟩
     rw [lopatinskiiShapiroMap_apply, polyDerivOp_X_pow] at this
     simpa using this

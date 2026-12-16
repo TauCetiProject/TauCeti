@@ -11,10 +11,11 @@ public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import TauCeti.Analysis.Calculus.IteratedDeriv.Basic
+import TauCeti.Analysis.ODE.ScalarLinear
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.RealParameter
 import TauCeti.Analysis.SpecialFunctions.Exp.Deriv
-import Mathlib.Analysis.Calculus.MeanValue
+import TauCeti.FieldTheory.IsAlgClosed.Basic
 import Mathlib.Analysis.Complex.Polynomial.Basic
-import Mathlib.FieldTheory.IsAlgClosed.Basic
 import Mathlib.LinearAlgebra.Dimension.RankNullity
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
@@ -36,10 +37,10 @@ differentiation and with translations.
 
 The smooth solutions of `p(D_t) v = 0` form the subspace `Polynomial.polyDerivOpKer p` of
 `ℝ → ℂ`. For `p ≠ 0` a solution is determined by its first `deg p` derivatives at one point
-(`Polynomial.eq_zero_of_polyDerivOp_eq_zero`), and the space of solutions has dimension exactly
-`deg p` (`Polynomial.finrank_polyDerivOpKer`): factoring off a root `σ` of `p`, the operator
-`D_t - σ` maps the solutions of `p(D_t)v = 0` onto those of the quotient, with the exponential
-`e^{iσt}` in its kernel.
+(`Polynomial.eq_zero_of_polyDerivOp_eq_zero_of_iteratedDeriv_eq_zero`), and the space of
+solutions has dimension exactly `deg p` (`Polynomial.finrank_polyDerivOpKer`): factoring off a
+root `σ` of `p`, the operator `D_t - σ` maps the solutions of `p(D_t)v = 0` onto those of the
+quotient, with the exponential `e^{iσt}` in its kernel.
 
 ## Main definitions
 
@@ -50,7 +51,8 @@ The smooth solutions of `p(D_t) v = 0` form the subspace `Polynomial.polyDerivOp
 
 * `Polynomial.polyDerivOp_mul`: `(pq)(D_t) v = p(D_t)(q(D_t) v)` for smooth `v`.
 * `Polynomial.polyDerivOp_cexp`: `p(D_t) e^{iτt} = p(τ) e^{iτt}`.
-* `Polynomial.eq_zero_of_polyDerivOp_eq_zero`: uniqueness for the initial value problem.
+* `Polynomial.eq_zero_of_polyDerivOp_eq_zero_of_iteratedDeriv_eq_zero`: uniqueness for the
+  initial value problem.
 * `Polynomial.finrank_polyDerivOpKer`: the solutions form a space of dimension `deg p`.
 
 ## References
@@ -256,26 +258,16 @@ theorem polyDerivOp_cexp (p : ℂ[X]) (τ : ℂ) (t : ℝ) :
 theorem eq_exp_mul_of_polyDerivOp_X_sub_C_eq_zero {σ : ℂ} (hv : Differentiable ℝ v)
     (h : ∀ t, polyDerivOp (X - C σ) v t = 0) (s t : ℝ) :
     v t = exp (I * σ * (t - s)) * v s := by
-  set w : ℝ → ℂ := fun x ↦ exp (-(I * σ * x)) * v x with hw
-  have hder : ∀ x, HasDerivAt w 0 x := by
-    intro x
-    have he : HasDerivAt (fun x : ℝ ↦ exp (-(I * σ * x))) (exp (-(I * σ * x)) * -(I * σ)) x := by
-      simpa using ((hasDerivAt_id x).ofReal_comp.const_mul (I * σ)).neg.cexp
+  have hvx : ∀ x, deriv v x = I * σ * v x := fun x ↦ by
     have hx := h x
     rw [polyDerivOp_X_sub_C] at hx
-    have hvx : deriv v x = I * σ * v x := by
-      linear_combination I * hx + deriv v x * I_sq
-    convert he.mul (hv x).hasDerivAt using 1
-    rw [hvx]
-    ring
-  have hconst : w t = w s := is_const_of_deriv_eq_zero (fun x ↦ (hder x).differentiableAt)
-    (fun x ↦ (hder x).deriv) t s
-  simp only [hw] at hconst
-  have ht : v t = exp (I * σ * t) * (exp (-(I * σ * t)) * v t) := by
-    rw [← mul_assoc, ← exp_add, add_neg_cancel, exp_zero, one_mul]
-  rw [ht, hconst, ← mul_assoc, ← exp_add]
-  congr 2
-  ring
+    linear_combination I * hx + deriv v x * I_sq
+  have := isPreconnected_univ.eq_exp_sub_smul_of_hasDerivWithinAt (A := fun x : ℝ ↦ I * σ * x)
+    (k := fun _ ↦ I * σ) (f := v)
+    (fun x _ ↦ by simpa using (hasDerivAt_id x).ofReal_comp.const_mul (I * σ))
+    (fun x _ ↦ by rw [smul_eq_mul, ← hvx]; exact (hv x).hasDerivAt.hasDerivWithinAt)
+    (mem_univ s) (mem_univ t)
+  rwa [smul_eq_mul, ← mul_sub] at this
 
 /-- The equation `(D_t - σ) u = w` with smooth right-hand side has a smooth solution, namely
 `u(t) = i e^{iσt} ∫_0^t e^{-iσs} w(s) ds`. -/
@@ -292,55 +284,14 @@ theorem exists_polyDerivOp_X_sub_C_eq (σ : ℂ) (hw : ContDiff ℝ ∞ w) :
   refine ⟨fun t ↦ I * exp (I * σ * t) * F t,
     (contDiff_const.mul (contDiff_const.mul ofRealCLM.contDiff).cexp).mul hFs, ?_⟩
   ext t
-  have he : HasDerivAt (fun x : ℝ ↦ exp (I * σ * x)) (exp (I * σ * t) * (I * σ)) t := by
-    simpa using ((hasDerivAt_id t).ofReal_comp.const_mul (I * σ)).cexp
   have hee : exp (I * σ * t) * exp (-(I * σ * t)) = 1 := by
-    rw [← exp_add, add_neg_cancel, exp_zero]
+    rw [exp_neg, mul_inv_cancel₀ (exp_ne_zero _)]
   have hu : HasDerivAt (fun x : ℝ ↦ I * exp (I * σ * x) * F x)
-      (I * (exp (I * σ * t) * (I * σ)) * F t + I * exp (I * σ * t) * g t) t :=
-    (he.const_mul I).fun_mul (hF t)
+      (I * (I * σ * exp (I * σ * t)) * F t + I * exp (I * σ * t) * g t) t :=
+    ((hasDerivAt_exp_mul_ofReal (I * σ) t).const_mul I).fun_mul (hF t)
   rw [polyDerivOp_X_sub_C, hu.deriv, hg_def]
   linear_combination (-(I * σ * exp (I * σ * t) * F t) -
     exp (I * σ * t) * exp (-(I * σ * t)) * w t) * I_sq + w t * hee
-
-/-! ### Uniqueness for the initial value problem -/
-
-/-- A nonzero polynomial over `ℂ` of positive degree is `q * (X - C σ)` with `deg q = deg p - 1`. -/
-private theorem exists_eq_mul_X_sub_C {p : ℂ[X]} {n : ℕ} (hn : p.natDegree = n + 1) :
-    ∃ σ q, p = q * (X - C σ) ∧ q.natDegree = n ∧ q ≠ 0 := by
-  obtain ⟨σ, hσ⟩ := IsAlgClosed.exists_root p (by
-    rw [degree_eq_natDegree (by rintro rfl; simp at hn), hn]; exact_mod_cast Nat.succ_ne_zero n)
-  have hp : (X - C σ) * (p /ₘ (X - C σ)) = p := mul_divByMonic_eq_iff_isRoot.mpr hσ
-  refine ⟨σ, p /ₘ (X - C σ), by rw [mul_comm, hp], ?_, ?_⟩
-  · rw [natDegree_divByMonic _ (monic_X_sub_C σ), natDegree_X_sub_C, hn, Nat.add_sub_cancel]
-  · intro h0
-    rw [h0, mul_zero] at hp
-    simp [← hp] at hn
-
-/-- **Uniqueness for the initial value problem.** A smooth solution of `p(D_t) v = 0`, `p ≠ 0`,
-whose derivatives of order less than `deg p` vanish at one point is zero. -/
-theorem eq_zero_of_polyDerivOp_eq_zero (hp : p ≠ 0) (hv : ContDiff ℝ ∞ v)
-    (h : ∀ t, polyDerivOp p v t = 0) {t₀ : ℝ} (h₀ : ∀ k < p.natDegree, iteratedDeriv k v t₀ = 0) :
-    v = 0 := by
-  induction hn : p.natDegree generalizing p v with
-  | zero =>
-    rw [eq_C_of_natDegree_eq_zero hn] at h hp
-    have hc : p.coeff 0 ≠ 0 := fun h0 ↦ hp (by rw [h0, C_0])
-    ext t
-    simpa [hc] using h t
-  | succ n ih =>
-    obtain ⟨σ, q, rfl, hq, hq0⟩ := exists_eq_mul_X_sub_C hn
-    have hdv := hv.differentiable (by simp)
-    -- The function `(D_t - σ) v` solves `q(D_t) y = 0` with vanishing initial data.
-    have hy : polyDerivOp (X - C σ) v = 0 := by
-      refine ih hq0 (hv.polyDerivOp _) (fun t ↦ ?_) (fun k hk ↦ ?_) hq
-      · rw [← polyDerivOp_mul hv, h]
-      · rw [← polyDerivOp_iteratedDeriv hv, polyDerivOp_X_sub_C, ← iteratedDeriv_succ,
-          h₀ k (by rw [hn]; omega), h₀ (k + 1) (by rw [hn]; omega)]
-        ring
-    ext t
-    rw [eq_exp_mul_of_polyDerivOp_X_sub_C_eq_zero hdv (fun t ↦ by rw [hy]; rfl) t₀ t,
-      ← iteratedDeriv_zero (f := v), h₀ 0 (by rw [hn]; omega), mul_zero, Pi.zero_apply]
 
 /-! ### The space of solutions -/
 
@@ -376,17 +327,56 @@ theorem deriv_mem_polyDerivOpKer (hv : v ∈ polyDerivOpKer p) : deriv v ∈ pol
     rw [polyDerivOp_deriv hv.1, polyDerivOp_eq_zero_of_mem_polyDerivOpKer hv]
     exact deriv_const t 0⟩
 
+/-- Iterated derivatives of solutions are solutions. -/
+theorem iteratedDeriv_mem_polyDerivOpKer (hv : v ∈ polyDerivOpKer p) (k : ℕ) :
+    iteratedDeriv k v ∈ polyDerivOpKer p := by
+  induction k with
+  | zero => simpa using hv
+  | succ k ih => rw [iteratedDeriv_succ]; exact deriv_mem_polyDerivOpKer ih
+
 /-- Translates of solutions are solutions. -/
 theorem comp_add_const_mem_polyDerivOpKer (hv : v ∈ polyDerivOpKer p) (s : ℝ) :
     (fun t ↦ v (t + s)) ∈ polyDerivOpKer p :=
   ⟨hv.1.comp (contDiff_id.add contDiff_const), fun t ↦ by
     rw [polyDerivOp_comp_add_const, hv.2]⟩
 
+/-- `r(D_t)` maps the solutions of `(q r)(D_t) v = 0` to solutions of `q(D_t) w = 0`. -/
+theorem polyDerivOp_mem_polyDerivOpKer_of_mul {r : ℂ[X]} (hv : v ∈ polyDerivOpKer (q * r)) :
+    polyDerivOp r v ∈ polyDerivOpKer q :=
+  ⟨hv.1.polyDerivOp r, fun t ↦ by rw [← polyDerivOp_mul hv.1]; exact hv.2 t⟩
+
 /-- `e^{iσt}` solves `p(D_t) v = 0` for every root `σ` of `p`. -/
 theorem cexp_mem_polyDerivOpKer {σ : ℂ} (hσ : p.IsRoot σ) :
     (fun t : ℝ ↦ exp (I * σ * t)) ∈ polyDerivOpKer p :=
   ⟨(contDiff_const.mul ofRealCLM.contDiff).cexp, fun t ↦ by
     rw [polyDerivOp_cexp, hσ.eq_zero, zero_mul]⟩
+
+/-! ### Uniqueness for the initial value problem -/
+
+/-- **Uniqueness for the initial value problem.** A smooth solution of `p(D_t) v = 0`, `p ≠ 0`,
+whose derivatives of order less than `deg p` vanish at one point is zero. -/
+theorem eq_zero_of_polyDerivOp_eq_zero_of_iteratedDeriv_eq_zero (hp : p ≠ 0) (hv : ContDiff ℝ ∞ v)
+    (h : ∀ t, polyDerivOp p v t = 0) {t₀ : ℝ} (h₀ : ∀ k < p.natDegree, iteratedDeriv k v t₀ = 0) :
+    v = 0 := by
+  induction hn : p.natDegree generalizing p v with
+  | zero =>
+    rw [eq_C_of_natDegree_eq_zero hn] at h hp
+    have hc : p.coeff 0 ≠ 0 := fun h0 ↦ hp (by rw [h0, C_0])
+    ext t
+    simpa [hc] using h t
+  | succ n ih =>
+    obtain ⟨σ, q, rfl, hq, hq0⟩ := exists_eq_mul_X_sub_C_of_natDegree_eq_add_one hn
+    have hdv := hv.differentiable (by simp)
+    -- The function `(D_t - σ) v` solves `q(D_t) y = 0` with vanishing initial data.
+    have hy : polyDerivOp (X - C σ) v = 0 := by
+      refine ih hq0 (hv.polyDerivOp _)
+        (polyDerivOp_mem_polyDerivOpKer_of_mul (r := X - C σ) ⟨hv, h⟩).2 (fun k hk ↦ ?_) hq
+      rw [← polyDerivOp_iteratedDeriv hv, polyDerivOp_X_sub_C, ← iteratedDeriv_succ,
+        h₀ k (by rw [hn]; omega), h₀ (k + 1) (by rw [hn]; omega)]
+      ring
+    ext t
+    rw [eq_exp_mul_of_polyDerivOp_X_sub_C_eq_zero hdv (fun t ↦ by rw [hy]; rfl) t₀ t,
+      ← iteratedDeriv_zero (f := v), h₀ 0 (by rw [hn]; omega), mul_zero, Pi.zero_apply]
 
 /-- The first `n` derivatives at `0` of the solutions of `p(D_t) v = 0`, as a linear map. -/
 private def initialData (p : ℂ[X]) (n : ℕ) : polyDerivOpKer p →ₗ[ℂ] Fin n → ℂ where
@@ -403,8 +393,8 @@ private theorem initialData_injective (hp : p ≠ 0) :
     Function.Injective (initialData p p.natDegree) := by
   rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
   intro v hv
-  have := eq_zero_of_polyDerivOp_eq_zero hp v.property.1 v.property.2 (t₀ := 0) fun k hk ↦
-    congrFun hv ⟨k, hk⟩
+  have := eq_zero_of_polyDerivOp_eq_zero_of_iteratedDeriv_eq_zero hp v.property.1 v.property.2
+    (t₀ := 0) fun k hk ↦ congrFun hv ⟨k, hk⟩
   exact Subtype.ext this
 
 /-- For `p ≠ 0` the solutions of `p(D_t) v = 0` form a finite-dimensional space. -/
@@ -420,13 +410,12 @@ private theorem finrank_polyDerivOpKer_of_ne_zero (hp : p ≠ 0) :
   induction hn : p.natDegree generalizing p with
   | zero => exact Nat.le_zero.mp (hn ▸ hle)
   | succ n ih =>
-    obtain ⟨σ, q, rfl, hq, hq0⟩ := exists_eq_mul_X_sub_C hn
+    obtain ⟨σ, q, rfl, hq, hq0⟩ := exists_eq_mul_X_sub_C_of_natDegree_eq_add_one hn
     have := finiteDimensional_polyDerivOpKer hp
     have := finiteDimensional_polyDerivOpKer hq0
     -- `D_t - σ` maps the solutions for `q (X - σ)` onto those for `q`, killing `e^{iσt}`.
     let L : polyDerivOpKer (q * (X - C σ)) →ₗ[ℂ] polyDerivOpKer q :=
-      { toFun v := ⟨polyDerivOp (X - C σ) v, v.property.1.polyDerivOp _, fun t ↦ by
-          rw [← polyDerivOp_mul v.property.1]; exact v.property.2 t⟩
+      { toFun v := ⟨polyDerivOp (X - C σ) v, polyDerivOp_mem_polyDerivOpKer_of_mul v.property⟩
         map_add' v w := Subtype.ext (polyDerivOp_add_right v.property.1 w.property.1 _)
         map_smul' c v := Subtype.ext (polyDerivOp_smul_right c _ _) }
     have hsurj : Function.Surjective L := by
