@@ -23,17 +23,19 @@ Let `M : ι → Matroid α` be a family of matroids on one type, indexed by a fi
 is a set `⋃ i, I i` with `I i` independent in `M i` for every `i`. For a set `X` and sets
 `I i ⊆ X`, every element of the union lies outside `T` or in some `I i ∩ T`, so
 `(⋃ i, I i).encard ≤ (X \ T).encard + ∑ i, (M i).eRk T` for every set `T`. The matroid union
-theorem of Nash-Williams and Edmonds says that for finite `X` this bound is attained: some union
-of subsets of `X`, which may be taken pairwise disjoint, and some `T ⊆ X` give equality. So the
-greatest number of elements of a union inside `X` is the least value of
-`(X \ T).encard + ∑ i, (M i).eRk T`.
+theorem of Nash-Williams and Edmonds says that this bound is attained when `X` has finite rank in
+every `M i`, in particular when `X` is finite: some union of subsets of `X`, which may be taken
+pairwise disjoint, and some `T ⊆ X` give equality. So the greatest number of elements of a union
+inside `X` is the least value of `(X \ T).encard + ∑ i, (M i).eRk T`.
 
-The formula follows from the matroid intersection theorem
+For finite `X` the formula follows from the matroid intersection theorem
 (`Matroid.exists_indep_encard_eq_eRk_sdiff_add_eRk`) on `ι × α`, applied to the sum
 `Matroid.sum' M` and to the matroid on `ι × X` whose independent sets are those on which the
 projection to `α` is injective. A common independent set of these two matroids is a family of
 pairwise disjoint independent sets, indexed by its fibres. To compute ranks in the sum, its rank
-function is the sum of the ranks of the fibres (`Matroid.eRk_sum'`).
+function is the sum of the ranks of the fibres (`Matroid.eRk_sum'`). A set `X` of finite rank is
+replaced by a finite subset `Y` that contains a largest union `J` and has the property that `Y \ D`
+and `X \ D` have the same ranks for each of the finitely many sets `D ⊆ J`.
 
 The unions are moreover the independent sets of a matroid on `⋃ i, (M i).E` when each `M i` has
 finite rank. Given two unions `J` and `J'` with `J` smaller, write them as pairwise disjoint
@@ -85,14 +87,10 @@ theorem encard_iUnion_le_encard_sdiff_add_sum_eRk [Fintype ι] {I : ι → Set �
         gcongr with i
         exact ((hI i).subset inter_subset_left).encard_le_eRk_of_subset inter_subset_right
 
-/-- **The matroid union theorem** of Nash-Williams and Edmonds. For a family `M` of matroids on
-one type, indexed by a finite type, and a finite set `X`, there are pairwise disjoint sets
-`I i ⊆ X`, with `I i` independent in `M i`, and a set `T ⊆ X` such that
-`(⋃ i, I i).encard = (X \ T).encard + ∑ i, (M i).eRk T`. By
-`Matroid.encard_iUnion_le_encard_sdiff_add_sum_eRk`, the union of the sets `I i` is then a largest
-union of independent subsets of `X`, and `T` minimizes `(X \ T).encard + ∑ i, (M i).eRk T`. -/
-theorem exists_iUnion_indep_encard_eq [Fintype ι] (M : ι → Matroid α) {X : Set α}
-    (hX : X.Finite) :
+/-- The matroid union theorem for a finite set `X`. The general form, for a set `X` of finite rank
+in each matroid, is `Matroid.exists_iUnion_indep_encard_eq`. -/
+private theorem exists_iUnion_indep_encard_eq_of_finite [Fintype ι] (M : ι → Matroid α)
+    {X : Set α} (hX : X.Finite) :
     ∃ (I : ι → Set α) (T : Set α), T ⊆ X ∧ (∀ i, (M i).Indep (I i) ∧ I i ⊆ X) ∧
       Pairwise (Disjoint on I) ∧ (⋃ i, I i).encard = (X \ T).encard + ∑ i, (M i).eRk T := by
   -- the matroid on `ι × X` in which a set is independent when its projection to `α` is injective
@@ -127,6 +125,78 @@ theorem exists_iUnion_indep_encard_eq [Fintype ι] (M : ι → Matroid α) {X : 
     rw [eRk_sum']
     gcongr with i
     exact (M i).eRk_mono fun x hx ↦ ⟨hx.1, hx.2 i⟩
+
+/-- If `X` has finite rank in each `M i`, there is a finite set `Y ⊆ X` containing a largest union
+`J` of independent subsets of `X`, such that removing from `Y` any subset `D` of `J` leaves a set
+of the same rank as `X \ D` in every `M i`. -/
+private lemma exists_finite_subset_eRk_sdiff_eq [Finite ι] (M : ι → Matroid α) {X : Set α}
+    (hX : ∀ i, (M i).IsRkFinite X) :
+    ∃ (I : ι → Set α) (Y : Set α), Y.Finite ∧ Y ⊆ X ∧ (∀ i, (M i).Indep (I i) ∧ I i ⊆ Y) ∧
+      (∀ I' : ι → Set α, (∀ i, (M i).Indep (I' i) ∧ I' i ⊆ X) →
+        (⋃ i, I' i).encard ≤ (⋃ i, I i).encard) ∧
+      ∀ D ⊆ ⋃ i, I i, ∀ i, (M i).eRk (Y \ D) = (M i).eRk (X \ D) := by
+  have := Fintype.ofFinite ι
+  -- the unions have boundedly many elements, so there is a largest one
+  let S : Set ℕ := {n | ∃ I : ι → Set α, (∀ i, (M i).Indep (I i) ∧ I i ⊆ X) ∧
+    (⋃ i, I i).encard = n}
+  have hfin : ∑ i, (M i).eRk X ≠ ⊤ := ENat.sum_ne_top.2 fun i _ ↦ (hX i).eRk_lt_top.ne
+  have hle : ∀ I : ι → Set α, (∀ i, (M i).Indep (I i) ∧ I i ⊆ X) →
+      (⋃ i, I i).encard ≤ ∑ i, (M i).eRk X := fun I hI ↦ by
+    simpa using encard_iUnion_le_encard_sdiff_add_sum_eRk (fun i ↦ (hI i).1) (fun i ↦ (hI i).2) X
+  have hS : BddAbove S := by
+    refine ⟨(∑ i, (M i).eRk X).toNat, ?_⟩
+    rintro n ⟨I, hI, hn⟩
+    have h := hle I hI
+    rw [hn, ← ENat.natCast_toNat hfin] at h
+    exact_mod_cast h
+  obtain ⟨I, hI, hIS⟩ := Nat.sSup_mem (s := S) ⟨0, fun _ ↦ ∅, by simp, by simp⟩ hS
+  have hJ : (⋃ i, I i).Finite :=
+    finite_iUnion fun i ↦ (hX i).finite_of_indep_subset (hI i).1 (hI i).2
+  -- add to the union finite bases of the sets `X \ D`
+  choose B hB using fun (D : Set α) (i : ι) ↦ (M i).exists_isBasis' (X \ D)
+  have hYX : (⋃ i, I i) ∪ ⋃ D ∈ 𝒫 (⋃ i, I i), ⋃ i, B D i ⊆ X :=
+    union_subset (iUnion_subset fun i ↦ (hI i).2)
+      (iUnion₂_subset fun D _ ↦ iUnion_subset fun i ↦ (hB D i).subset.trans sdiff_subset)
+  refine ⟨I, _, ?_, hYX, fun i ↦ ⟨(hI i).1, (subset_iUnion I i).trans subset_union_left⟩, ?_, ?_⟩
+  · exact hJ.union (hJ.finite_subsets.biUnion fun D _ ↦ finite_iUnion fun i ↦
+      ((hX i).subset sdiff_subset).finite_of_isBasis' (hB D i))
+  · intro I' hI'
+    obtain ⟨n, hn⟩ := ENat.ne_top_iff_exists.1 (ne_top_of_le_ne_top hfin (hle I' hI'))
+    rw [← hn, hIS]
+    exact_mod_cast le_csSup hS ⟨I', hI', hn.symm⟩
+  · intro D hD i
+    refine le_antisymm ((M i).eRk_mono (sdiff_subset_sdiff_left hYX)) ?_
+    rw [← (hB D i).eRk_eq_eRk]
+    refine (M i).eRk_mono fun x hx ↦ ⟨Or.inr ?_, ((hB D i).subset hx).2⟩
+    exact mem_biUnion (mem_powerset hD) (mem_iUnion.2 ⟨i, hx⟩)
+
+/-- **The matroid union theorem** of Nash-Williams and Edmonds. For a family `M` of matroids on
+one type, indexed by a finite type, and a set `X` that has finite rank in each of them, for
+instance a finite set, there are pairwise disjoint sets `I i ⊆ X`, with `I i` independent in
+`M i`, and a set `T ⊆ X` such that `(⋃ i, I i).encard = (X \ T).encard + ∑ i, (M i).eRk T`. By
+`Matroid.encard_iUnion_le_encard_sdiff_add_sum_eRk`, the union of the sets `I i` is then a largest
+union of independent subsets of `X`, and `T` minimizes `(X \ T).encard + ∑ i, (M i).eRk T`. -/
+theorem exists_iUnion_indep_encard_eq [Fintype ι] (M : ι → Matroid α) {X : Set α}
+    (hX : ∀ i, (M i).IsRkFinite X) :
+    ∃ (I : ι → Set α) (T : Set α), T ⊆ X ∧ (∀ i, (M i).Indep (I i) ∧ I i ⊆ X) ∧
+      Pairwise (Disjoint on I) ∧ (⋃ i, I i).encard = (X \ T).encard + ∑ i, (M i).eRk T := by
+  obtain ⟨K, Y, hY, hYX, hK, hmax, hrk⟩ := exists_finite_subset_eRk_sdiff_eq M hX
+  obtain ⟨I, T, hTY, hI, hdisj, hIT⟩ := exists_iUnion_indep_encard_eq_of_finite M hY
+  have hIX : ∀ i, (M i).Indep (I i) ∧ I i ⊆ X := fun i ↦ ⟨(hI i).1, (hI i).2.trans hYX⟩
+  have hKY : ⋃ i, K i ⊆ Y := iUnion_subset fun i ↦ (hK i).2
+  -- by maximality of `⋃ i, K i`, the elements of `Y` outside `T` all lie in it
+  have hsub : (⋃ i, K i) \ T = Y \ T := by
+    refine (hY.subset sdiff_subset).eq_of_subset_of_encard_le' (sdiff_subset_sdiff_left hKY) ?_
+    have hT : ∑ i, (M i).eRk T ≠ ⊤ :=
+      ENat.sum_ne_top.2 fun i _ ↦ ((hX i).subset (hTY.trans hYX)).eRk_lt_top.ne
+    refine (ENat.add_le_add_iff_right hT).1 ?_
+    rw [← hIT]
+    exact (hmax I hIX).trans (encard_iUnion_le_encard_sdiff_add_sum_eRk (fun i ↦ (hK i).1)
+      (fun i ↦ subset_iUnion K i) T)
+  refine ⟨I, X \ (Y \ T), sdiff_subset, hIX, hdisj, ?_⟩
+  have hD : Y \ T ⊆ ⋃ i, K i := hsub ▸ sdiff_subset
+  rw [hIT, sdiff_sdiff_cancel_left (sdiff_subset.trans hYX)]
+  simp_rw [← hrk _ hD, sdiff_sdiff_cancel_left hTY]
 
 /-- The exchange step behind the matroid union: if `K` and `K'` are families of pairwise disjoint
 sets, independent in `M i`, with `K i` smaller than `K' i`, then for some `e ∈ K' i \ K i` the
