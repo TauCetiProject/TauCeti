@@ -132,8 +132,9 @@ theorem exists_eq_comp_of_finiteType (hf : ∀ i j h, Function.Injective (f i j 
     exact ⟨x ⟨y, hy⟩, hx ⟨y, hy⟩⟩
   -- As the transition maps are injective, so is `B i → colim B`, and `φ` lifts along it.
   let e := AlgEquiv.ofInjective (of B f i) (of_injective hf i)
-  refine ⟨i, e.symm.toAlgHom.comp (φ.codRestrict _ fun y ↦ hrange ⟨y, rfl⟩),
-    AlgHom.ext fun y ↦ (congrArg Subtype.val (e.apply_symm_apply ⟨φ y, hrange ⟨y, rfl⟩⟩)).symm⟩
+  refine ⟨i, e.symm.toAlgHom.comp (φ.codRestrict _ fun y ↦ hrange ⟨y, rfl⟩), AlgHom.ext fun y ↦ ?_⟩
+  rw [AlgHom.comp_apply, ← AlgEquiv.ofInjective_apply _ (of_injective hf i)]
+  simp [e]
 
 variable (M : Type*) [Semiring M] [Algebra A M]
 
