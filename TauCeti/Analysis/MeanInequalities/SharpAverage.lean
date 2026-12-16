@@ -54,9 +54,7 @@ theorem add_div_two_rpow_le {r : ℝ} (hr : 1 < r) {a c : ℝ}
   have havg : 1 / A * (A * a / 2) + (A - 1) / A * (A * c / (2 * (A - 1))) =
       (a + c) / 2 := by field_simp
   rw [havg] at h
-  have hexp : (A - 1) ^ (1 - r) = (A - 1) / (A - 1) ^ r := by
-    rw [Real.rpow_sub hk, Real.rpow_one]
-  rw [hexp]
+  rw [Real.rpow_one_sub' hk.le (sub_ne_zero.mpr hr.ne)]
   convert h using 1
   rw [Real.div_rpow (by positivity) (by norm_num), Real.mul_rpow (by positivity) ha,
     Real.div_rpow (by positivity) (by positivity), Real.mul_rpow (by positivity) hc,
@@ -76,7 +74,8 @@ theorem add_one_div_two_rpow_sub_rpow_inv_sub_one {r : ℝ} (hr : 1 < r) :
   have havg : ((A - 1)⁻¹ + 1) / 2 = A / (2 * (A - 1)) := by field_simp; ring
   rw [havg, Real.div_rpow (by positivity) (by positivity),
     Real.mul_rpow (by norm_num) hk.le, Real.inv_rpow hk.le,
-    Real.rpow_sub hk, Real.rpow_one, rpow_div_sub_one_rpow (by norm_num) hr.ne']
+    Real.rpow_one_sub' hk.le (sub_ne_zero.mpr hr.ne),
+    rpow_div_sub_one_rpow (by norm_num) hr.ne']
   field_simp
   ring
 

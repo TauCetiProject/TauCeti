@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Normed.Lp.ProdLp.QiuProjection.Basic
 import TauCeti.Analysis.MeanInequalities.SharpAverage
+import TauCeti.Analysis.Normed.Lp.ProdLp.QiuProjection.ScalarField
 
 /-!
 # The exact endpoint norm of Qiu's projection
@@ -75,33 +76,32 @@ private theorem norm_qiuProjection_top_le (hq : 1 < q.toReal) :
 private theorem qiuEndpoint_test_le (hq : 1 < q.toReal) {t : ℝ}
     (ht0 : 0 ≤ t) (ht1 : t ≤ 1) :
     (((t + 1) / 2) ^ q.toReal + 1 - t ^ q.toReal) ^ (1 / q.toReal) ≤
-      ‖qiuProjection ∞ q 𝕜‖ := by
+      ‖qiuProjection ∞ q ℝ‖ := by
   have hr : 0 < q.toReal := by linarith
   have hb : 0 ≤ 1 - t ^ q.toReal := sub_nonneg.mpr (Real.rpow_le_one ht0 ht1 hr.le)
   let b : ℝ := (1 - t ^ q.toReal) ^ (1 / q.toReal)
   have hb0 : 0 ≤ b := Real.rpow_nonneg hb _
   have hbr : b ^ q.toReal = 1 - t ^ q.toReal := by
     simp only [b, one_div, Real.rpow_inv_rpow hb hr.ne']
-  let x : WithLp ∞ (WithLp q (𝕜 × 𝕜) × WithLp q (𝕜 × 𝕜)) :=
-    toLp ∞ (toLp q ((t : 𝕜), (b : 𝕜)), toLp q (1, 0))
-  have hrow : ‖toLp q ((t : 𝕜), (b : 𝕜))‖ = 1 := by
-    simp only [prod_norm_eq_add hr, toLp_fst, toLp_snd, RCLike.norm_ofReal,
+  let x : WithLp ∞ (WithLp q (ℝ × ℝ) × WithLp q (ℝ × ℝ)) :=
+    toLp ∞ (toLp q (t, b), toLp q (1, 0))
+  have hrow : ‖toLp q (t, b)‖ = 1 := by
+    simp only [prod_norm_eq_add hr, toLp_fst, toLp_snd, Real.norm_eq_abs,
       abs_of_nonneg ht0, abs_of_nonneg hb0, hbr, add_sub_cancel, Real.one_rpow]
   have hx : ‖x‖ = 1 := by
     simp [x, prod_norm_eq_sup, hrow, prod_norm_eq_add hr, Real.zero_rpow hr.ne']
   have hout : (((t + 1) / 2) ^ q.toReal + 1 - t ^ q.toReal) ^ (1 / q.toReal) =
-      ‖(qiuProjection ∞ q 𝕜 x).fst‖ := by
+      ‖(qiuProjection ∞ q ℝ x).fst‖ := by
     simp only [qiuProjection_apply, x, toLp_fst, toLp_snd, prod_norm_eq_add hr,
       norm_div, RCLike.norm_two]
-    have hcast : (t : 𝕜) + 1 = ((t + 1 : ℝ) : 𝕜) := by simp
-    rw [hcast, RCLike.norm_ofReal,
-      abs_of_nonneg (by positivity : 0 ≤ t + 1), RCLike.norm_ofReal,
+    rw [Real.norm_eq_abs,
+      abs_of_nonneg (by positivity : 0 ≤ t + 1), Real.norm_eq_abs,
       abs_of_nonneg hb0, hbr]
     congr 1
     ring
   rw [hout]
   exact (WithLp.norm_fst_le _ _).trans
-    (by simpa only [hx, mul_one] using (qiuProjection ∞ q 𝕜).le_opNorm x)
+    ((qiuProjection ∞ q ℝ).unit_le_opNorm x hx.le)
 
 /-- The exact norm of Qiu's coordinate projection with outer exponent infinity and
 finite inner exponent strictly larger than one, over either ℝ or ℂ. -/
@@ -117,7 +117,8 @@ theorem norm_qiuProjection_top (hq1 : 1 < q) (hq : q ≠ ∞) :
     inv_nonneg.mpr (by linarith)
   have ht1 : (2 ^ (q.toReal / (q.toReal - 1)) - 1 : ℝ)⁻¹ ≤ 1 :=
     inv_le_one_of_one_le₀ (by linarith)
-  have h := qiuEndpoint_test_le (𝕜 := 𝕜) hr ht0 ht1
+  rw [norm_qiuProjection_eq_real]
+  have h := qiuEndpoint_test_le hr ht0 ht1
   have heq := add_one_div_two_rpow_sub_rpow_inv_sub_one hr
   convert h using 2
   linarith
