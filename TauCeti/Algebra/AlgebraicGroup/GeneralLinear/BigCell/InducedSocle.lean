@@ -22,7 +22,7 @@ matrices. The product map `P⁻ × U⁺ → GLₙ` is dominant: its image contai
 open subscheme of the matrices whose leading block minors are invertible, on which every matrix
 is a product `(L D) U` of a block lower triangular and an upper unitriangular matrix.
 
-This file proves the dominance over an integral domain, as the injectivity of the comorphism
+This file proves the dominance over every commutative ring, as the injectivity of the comorphism
 `(f ⊗ g) ∘ Δ` of the product map, and deduces the highest weight theory of the modules induced
 from `P⁻` to `GLₙ` over a field: for a character `χ` of `P⁻`, the induced module `Ind_{P⁻}^{GLₙ} χ`
 has at most a line of `U⁺`-fixed vectors, and, when it is nonzero, a unique simple
@@ -31,7 +31,7 @@ subrepresentation, which is contained in every nonzero subrepresentation. For th
 weight `χ`.
 
 The universal point of the block big cell is the coordinate map `O(GLₙ) → O(big cell)` of its
-inclusion, which is injective over a domain
+inclusion, which is injective
 (`TauCeti.GeneralLinear.blockBigCellCoordinateMap_injective`). Its matrix has the regular
 factorization `(L D) U` into the factors `TauCeti.GeneralLinear.blockBigCellLower`,
 `TauCeti.GeneralLinear.blockBigCellDiag` and `TauCeti.GeneralLinear.blockBigCellUpper`, so the
@@ -40,8 +40,8 @@ universal point is a product of a point of `P⁻` and a point of `U⁺`, and
 
 ## Main declarations
 
-* `TauCeti.GeneralLinear.injective_map_weightParabolic_upperUnitriangular_comp_comul`: over a
-  domain, the product map `P⁻ × U⁺ → GLₙ` is dominant.
+* `TauCeti.GeneralLinear.injective_map_weightParabolic_upperUnitriangular_comp_comul`: the
+  product map `P⁻ × U⁺ → GLₙ` is dominant, over every commutative ring.
 * `TauCeti.GeneralLinear.finrank_fixedSubcomodule_leftWeightSubcomodule_weightParabolic_le_one`:
   the `U⁺`-fixed vectors of a module induced from `P⁻` form at most a line.
 * `TauCeti.GeneralLinear.existsUnique_isAtom_le_leftWeightSubcomodule_weightParabolic` and
@@ -118,12 +118,11 @@ private theorem exists_mul_eq_blockBigCellCoordinateMap (hw : Monotone w) :
     (blockBigCellMatrix_eq_blockBigCellLower_mul_blockBigCellDiag_mul_blockBigCellUpper R w) i) j
   simpa [Matrix.GeneralLinearGroup.val_mk''] using hM.symm
 
-/-- **The product map `P⁻ × U⁺ → GLₙ` is dominant** over an integral domain, for the subgroup
+/-- **The product map `P⁻ × U⁺ → GLₙ` is dominant** over every commutative ring, for the subgroup
 `P⁻` of the matrices that are block lower triangular for a monotone ranking `w` of the indices and
 the group `U⁺` of upper unitriangular matrices: the comorphism `(f ⊗ g) ∘ Δ` of the product map
 is injective, where `f` and `g` are the restrictions of functions to `P⁻` and to `U⁺`. -/
-theorem injective_map_weightParabolic_upperUnitriangular_comp_comul [IsDomain R]
-    (hw : Monotone w) :
+theorem injective_map_weightParabolic_upperUnitriangular_comp_comul (hw : Monotone w) :
     Function.Injective
       (TensorProduct.map
           ((weightParabolicCoordinateMap R w).hom.toCoalgHom :
