@@ -1,0 +1,221 @@
+/-
+Copyright (c) 2026 Tau Ceti. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Codex
+-/
+module
+
+public import TauCeti.RepresentationTheory.KLR.CentralScalars
+public import TauCeti.RepresentationTheory.KLR.Sequence
+public import TauCeti.RingTheory.MvPolynomial.PermInvariant.FiberSubgroup
+import TauCeti.LinearAlgebra.Basis.Semilinear
+import Mathlib.LinearAlgebra.Dimension.Constructions
+import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
+
+/-!
+# Invariants of fixed-content polynomial families
+
+The polynomial module of a fixed-content quiver Hecke algebra consists of one polynomial
+summand for each sequence in `TauCeti.KLR.Seq ν`. Its invariant families are those fixed by
+simultaneous permutation of the variables and the sequence labels.
+
+Evaluation at any sequence identifies these invariants with the polynomials invariant under
+its Young subgroup. The polynomial module is finite free over this invariant algebra, of rank
+`ν.degree!` over a nonzero coefficient ring. This is the polynomial factor in the freeness of
+the quiver Hecke algebra over its centre. Colours may be infinite, and the coefficient ring
+may have zero divisors.
+
+The construction reuses `TauCeti.KLR.evalFiberInvariants_surjective` for arbitrary polynomial
+families and `TauCeti.finrank_permInvariants_fiberSubgroup` for Young-subgroup invariants.
+
+## References
+
+* M. Khovanov and A. Lauda, *A diagrammatic approach to categorification of quantum groups I*,
+  §2.3.
+* R. Rouquier, *Quiver Hecke algebras and 2-Lie algebras*, §3.2.3.
+-/
+
+public section
+
+noncomputable section
+
+namespace TauCeti.KLR
+
+open _root_.MvPolynomial TauCeti.MvPolynomial Module
+
+variable {I k : Type*} {ν : I →₀ ℕ}
+
+section Semiring
+
+variable [CommSemiring k]
+
+/-- Families of polynomials of content `ν` invariant under simultaneous permutation of strand
+variables and colour sequences. -/
+def contentPolynomialInvariants (ν : I →₀ ℕ) (k : Type*) [CommSemiring k] :
+    Subalgebra k (Seq ν → MvPolynomial (Fin ν.degree) k) where
+  carrier := {f | ∀ (w : Equiv.Perm (Fin ν.degree)) (i : Seq ν),
+    f (w • i) = rename w (f i)}
+  algebraMap_mem' r := by simp
+  add_mem' hf hg := by intro w i; simp [hf w i, hg w i]
+  mul_mem' hf hg := by intro w i; simp [hf w i, hg w i]
+
+/-- The defining invariance equation for fixed-content polynomial families. -/
+@[simp]
+theorem mem_contentPolynomialInvariants {f : Seq ν → MvPolynomial (Fin ν.degree) k} :
+    f ∈ contentPolynomialInvariants ν k ↔
+      ∀ (w : Equiv.Perm (Fin ν.degree)) (i : Seq ν), f (w • i) = rename w (f i) := Iff.rfl
+
+/-- Restrict an invariant family on all colour sequences to the sequences of content `ν`. -/
+def restrictInvariantPolynomialFamilies : invariantPolynomialFamilies I (Fin ν.degree) k →ₐ[k]
+    contentPolynomialInvariants ν k :=
+  (AlgHom.pi fun i : Seq ν ↦
+    (Pi.evalAlgHom k (fun _ : Fin ν.degree → I ↦ MvPolynomial (Fin ν.degree) k)
+      (i : Fin ν.degree → I)).comp
+        (invariantPolynomialFamilies I (Fin ν.degree) k).val).codRestrict _ fun f ↦ by
+      intro w i
+      exact (mem_invariantPolynomialFamilies.mp f.property) w i
+
+/-- Restriction evaluates the original family at the underlying colour sequence. -/
+@[simp]
+theorem restrictInvariantPolynomialFamilies_apply
+    (f : invariantPolynomialFamilies I (Fin ν.degree) k) (i : Seq ν) :
+    (restrictInvariantPolynomialFamilies f : Seq ν → MvPolynomial (Fin ν.degree) k) i =
+      (f : (Fin ν.degree → I) → MvPolynomial (Fin ν.degree) k) i := (rfl)
+
+/-- The invariant algebra of fixed-content polynomial families is the Young-subgroup invariant
+algebra at any chosen sequence. The equivalence evaluates the family at that sequence. -/
+def contentPolynomialInvariantsEquiv (i : Seq ν) : contentPolynomialInvariants ν k ≃ₐ[k]
+    permInvariants k (fiberSubgroup i) := by
+  let ev : contentPolynomialInvariants ν k →ₐ[k] permInvariants k (fiberSubgroup i) :=
+    ((Pi.evalAlgHom k (fun _ : Seq ν ↦ MvPolynomial (Fin ν.degree) k) i).comp
+      (contentPolynomialInvariants ν k).val).codRestrict _ fun f ↦ by
+        rw [mem_permInvariants]
+        intro w hw
+        have hi : w • i = i := (Seq.smul_eq_self_iff w i).mpr (mem_fiberSubgroup.mp hw)
+        exact ((mem_contentPolynomialInvariants.mp f.property) w i).symm.trans
+          (congrArg (fun j ↦ f.val j) hi)
+  refine AlgEquiv.ofBijective ev ⟨?_, ?_⟩
+  · intro f g h
+    apply Subtype.ext
+    funext j
+    obtain ⟨w, rfl⟩ := MulAction.exists_smul_eq (Equiv.Perm (Fin ν.degree)) i j
+    rw [(mem_contentPolynomialInvariants.mp f.property) w i,
+      (mem_contentPolynomialInvariants.mp g.property) w i]
+    exact congrArg (rename w) (congrArg Subtype.val h)
+  · intro p
+    obtain ⟨f, hf⟩ := evalFiberInvariants_surjective (k := k) (i : Fin ν.degree → I) p
+    refine ⟨restrictInvariantPolynomialFamilies f, Subtype.ext ?_⟩
+    simpa [ev] using congrArg Subtype.val hf
+
+/-- The invariant-algebra equivalence evaluates at its chosen sequence. -/
+@[simp]
+theorem coe_contentPolynomialInvariantsEquiv_apply (i : Seq ν)
+    (f : contentPolynomialInvariants ν k) :
+    (contentPolynomialInvariantsEquiv i f : MvPolynomial (Fin ν.degree) k) = f.val i := (rfl)
+
+/-- At the chosen sequence, the inverse invariant-algebra equivalence returns the input
+polynomial. -/
+@[simp]
+theorem contentPolynomialInvariantsEquiv_symm_apply_self (i : Seq ν)
+    (p : permInvariants k (fiberSubgroup i)) :
+    ((contentPolynomialInvariantsEquiv i).symm p).val i = p.val := by
+  simpa only [coe_contentPolynomialInvariantsEquiv_apply] using
+    congrArg Subtype.val ((contentPolynomialInvariantsEquiv i).apply_symm_apply p)
+
+/-- Every invariant family of fixed content is the restriction of an invariant family on all
+colour sequences. -/
+theorem restrictInvariantPolynomialFamilies_surjective :
+    Function.Surjective (restrictInvariantPolynomialFamilies (ν := ν) (k := k)) := by
+  let i : Seq ν := Classical.choice inferInstance
+  intro g
+  obtain ⟨f, hf⟩ := evalFiberInvariants_surjective (i : Fin ν.degree → I)
+    (contentPolynomialInvariantsEquiv i g)
+  refine ⟨f, (contentPolynomialInvariantsEquiv i).injective (Subtype.ext ?_)⟩
+  simpa only [coe_evalFiberInvariants_apply, coe_contentPolynomialInvariantsEquiv_apply,
+    restrictInvariantPolynomialFamilies_apply] using congrArg Subtype.val hf
+
+/-- The family extending a Young-subgroup invariant polynomial is computed by permuting its
+variables along any permutation taking the chosen sequence to the requested sequence. -/
+@[simp]
+theorem contentPolynomialInvariantsEquiv_symm_apply_smul (i : Seq ν)
+    (p : permInvariants k (fiberSubgroup i)) (w : Equiv.Perm (Fin ν.degree)) :
+    ((contentPolynomialInvariantsEquiv i).symm p).val (w • i) = rename w p.val := by
+  rw [(mem_contentPolynomialInvariants.mp
+    ((contentPolynomialInvariantsEquiv i).symm p).property) w i]
+  rw [contentPolynomialInvariantsEquiv_symm_apply_self]
+
+end Semiring
+
+section Freeness
+
+variable [CommRing k]
+
+/-- A permutation from a fixed sequence to another sequence of the same content. -/
+private def toSequence (i j : Seq ν) : Equiv.Perm (Fin ν.degree) :=
+  (MulAction.exists_smul_eq (Equiv.Perm (Fin ν.degree)) i j).choose
+
+private theorem toSequence_smul (i j : Seq ν) : toSequence i j • i = j :=
+  (MulAction.exists_smul_eq (Equiv.Perm (Fin ν.degree)) i j).choose_spec
+
+attribute [local instance] RingHomInvPair.of_ringEquiv RingHomInvPair.of_ringEquiv_symm
+
+/-- Moving every polynomial component back to a chosen sequence makes the invariant scalars
+act diagonally through the Young-subgroup invariant algebra at that sequence. -/
+private def contentPolynomialEquiv (i : Seq ν) :
+    (Seq ν → MvPolynomial (Fin ν.degree) k) ≃ₛₗ[
+      ((contentPolynomialInvariantsEquiv (k := k) i).toRingEquiv :
+        contentPolynomialInvariants ν k →+* permInvariants k (fiberSubgroup i))]
+      (Seq ν → MvPolynomial (Fin ν.degree) k) where
+  toFun f j := rename ⇑(toSequence i j)⁻¹ (f j)
+  invFun g j := rename (toSequence i j) (g j)
+  left_inv f := by ext j; simp [rename_rename]
+  right_inv f := by ext j; simp [rename_rename]
+  map_add' f g := by ext j; simp
+  map_smul' c f := by
+    ext j
+    have hc : c.val j = rename (toSequence i j) (c.val i) := by
+      simpa only [toSequence_smul] using
+        (mem_contentPolynomialInvariants.mp c.property) (toSequence i j) i
+    simp [Subalgebra.smul_def, hc, rename_rename]
+
+variable (ν k)
+
+/-- Fixed-content polynomial families form a free module over their invariant algebra. -/
+instance instFreeContentPolynomialInvariants :
+    Free (contentPolynomialInvariants ν k) (Seq ν → MvPolynomial (Fin ν.degree) k) := by
+  let i : Seq ν := Classical.choice inferInstance
+  exact Free.of_equiv (contentPolynomialEquiv (k := k) i).symm
+
+/-- Fixed-content polynomial families are finite over their invariant algebra. -/
+instance instFiniteContentPolynomialInvariants :
+    Module.Finite (contentPolynomialInvariants ν k) (Seq ν → MvPolynomial (Fin ν.degree) k) := by
+  let i : Seq ν := Classical.choice inferInstance
+  exact Module.Finite.of_surjective (contentPolynomialEquiv (k := k) i).symm.toLinearMap
+    (contentPolynomialEquiv i).symm.surjective
+
+variable {ν k}
+
+/-- Over a nonzero ring, the polynomial module of content `ν` has rank `ν.degree!` over the
+invariant polynomial families. -/
+@[simp]
+theorem finrank_contentPolynomialInvariants [Nontrivial k] :
+    finrank (contentPolynomialInvariants ν k) (Seq ν → MvPolynomial (Fin ν.degree) k) =
+      ν.degree.factorial := by
+  let i : Seq ν := Classical.choice inferInstance
+  rw [(contentPolynomialEquiv (k := k) i).finrank_eqₛₗ, finrank_pi_fintype]
+  simp only [finrank_permInvariants_fiberSubgroup, Finset.sum_const, Finset.card_univ,
+    smul_eq_mul, ← Nat.card_eq_fintype_card]
+  classical
+  let e : MulAction.stabilizer (Equiv.Perm (Fin ν.degree)) i ≃ fiberSubgroup i :=
+    Equiv.subtypeEquivRight fun w ↦ by
+      rw [MulAction.mem_stabilizer_iff, mem_fiberSubgroup, Seq.smul_eq_self_iff]
+  have h := MulAction.card_orbit_mul_card_stabilizer_eq_card_group
+    (Equiv.Perm (Fin ν.degree)) i
+  rw [MulAction.orbit_eq_univ] at h
+  simp only [← Nat.card_eq_fintype_card, Nat.card_congr (Equiv.Set.univ (Seq ν)),
+    Nat.card_perm, Nat.card_fin] at h
+  rwa [Nat.card_congr e] at h
+
+end Freeness
+
+end TauCeti.KLR
