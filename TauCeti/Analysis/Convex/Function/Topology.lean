@@ -15,6 +15,7 @@ import Mathlib.Analysis.Normed.Module.Basic
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Topology.Algebra.Order.Field
+import TauCeti.Analysis.Convex.Function.Basic
 
 /-!
 # Limits and continuous extensions of convex functions
@@ -73,10 +74,7 @@ sum is convex on `s`. -/
 theorem convexOn_tsum {F : ι → E → β} {s : Set E} (hs : Convex 𝕜 s)
     (hF : ∀ i, ConvexOn 𝕜 s (F i)) (hsum : ∀ x ∈ s, Summable fun i => F i x) :
     ConvexOn 𝕜 s fun x => ∑' i, F i x :=
-  convexOn_of_tendsto (l := atTop) (Eventually.of_forall fun t => by
-      have h := Finset.sum_induction (s := t) F (ConvexOn 𝕜 s) (fun _ _ => ConvexOn.add)
-        (convexOn_const 0 hs) fun i _ => hF i
-      rwa [Finset.sum_fn] at h)
+  convexOn_of_tendsto (l := atTop) (Eventually.of_forall fun _ => convexOn_sum hs fun i _ => hF i)
     fun x hx => (hsum x hx).hasSum
 
 end Tsum

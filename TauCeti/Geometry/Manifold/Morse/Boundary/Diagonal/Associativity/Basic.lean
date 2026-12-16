@@ -770,9 +770,9 @@ variable {hX₀ : IsAdaptedPseudoGradient f₀ X₀} {hX₁ : IsAdaptedPseudoGra
 coordinate forms at `q`, `r` and `s` picks out the coefficient of `(q, r, s)`. -/
 private theorem sum_sum_sum_mul_lapply_single {R ι₁ ι₂ ι₃ : Type*} [CommSemiring R] [Fintype ι₁]
     [Fintype ι₂] [Fintype ι₃] (F : ι₁ → ι₂ → ι₃ → R) (q : ι₁) (r : ι₂) (s : ι₃) :
-    ∑ q', ∑ r', ∑ s', F q' r' s' * (Finsupp.lapply (R := R) q (Finsupp.single q' 1) *
-      Finsupp.lapply (R := R) r (Finsupp.single r' 1) *
-        Finsupp.lapply (R := R) s (Finsupp.single s' 1)) = F q r s := by
+    ∑ q', ∑ r', ∑ s', F q' r' s' * (FunLike.evalLinearMap R _ q (Finsupp.single q' 1) *
+      FunLike.evalLinearMap R _ r (Finsupp.single r' 1) *
+        FunLike.evalLinearMap R _ s (Finsupp.single s' 1)) = F q r s := by
   classical
   simp [Finsupp.single_apply]
 
@@ -941,8 +941,12 @@ theorem morseCupProduct_morseCupProduct_add_eq_iff
   · -- Test the formula against the coordinate forms at `q`, `r` and `s`.
     refine (natCast_ncard_add_eq_iff p q r s).1 ?_
     have := (morseTreeHomotopy_formula_apply_single_iff h₀ hf₀ h₁ hf₁ h₂ hf₂ h₃ hf₃ hg hg' hSₗ hSₗ'
-      hSᵣ hSᵣ' hT (Finsupp.lapply q) (Finsupp.lapply r) (Finsupp.lapply s) p).1
-      congr($(h (Finsupp.lapply q) (Finsupp.lapply r) (Finsupp.lapply s)) (Finsupp.single p 1))
+      hSᵣ hSᵣ' hT (FunLike.evalLinearMap (ZMod 2) (_ →₀ ZMod 2) q)
+          (FunLike.evalLinearMap (ZMod 2) (_ →₀ ZMod 2) r)
+          (FunLike.evalLinearMap (ZMod 2) (_ →₀ ZMod 2) s) p).1
+      congr($(h (FunLike.evalLinearMap (ZMod 2) (_ →₀ ZMod 2) q)
+          (FunLike.evalLinearMap (ZMod 2) (_ →₀ ZMod 2) r)
+          (FunLike.evalLinearMap (ZMod 2) (_ →₀ ZMod 2) s)) (Finsupp.single p 1))
     rwa [sum_sum_sum_mul_lapply_single, sum_sum_sum_mul_lapply_single] at this
   · rw [LinearMap.comp_apply, LinearMap.comp_apply, Finsupp.lsingle_apply,
       morseTreeHomotopy_formula_apply_single_iff h₀ hf₀ h₁ hf₁ h₂ hf₂ h₃ hf₃ hg hg' hSₗ hSₗ' hSᵣ

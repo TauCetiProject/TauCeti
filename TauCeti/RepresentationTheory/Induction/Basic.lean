@@ -566,7 +566,7 @@ theorem IndV.retract_ind_ofCosetFinsupp (hφ : Function.Injective φ) (ρ : Repr
     IndV.retract hφ ρ (ind φ ρ q.out (IndV.ofCosetFinsupp φ ρ v)) = v q := by
   induction v using Finsupp.induction_linear with
   | zero => simp
-  | add v w hv hw => rw [map_add, map_add, map_add, hv, hw, Finsupp.add_apply]
+  | add v w hv hw => rw [map_add, map_add, map_add, hv, hw, add_apply]
   | single q' a =>
     rw [IndV.ofCosetFinsupp_single, ind_mk]
     by_cases hq : q' = q

@@ -355,7 +355,7 @@ theorem aeval_single_eq_zero_iff {M : Type*} [AddCommMonoid M] {A : Type*} [Comm
     aeval (fun i ↦ AddMonoidAlgebra.single (w i) (x i) : σ → AddMonoidAlgebra A M) φ = 0 ↔
       ∀ n, aeval x (weightedHomogeneousComponent w n φ) = 0 := by
   simp only [← AddMonoidAlgebra.coeff_inj, Finsupp.ext_iff, coeff_aeval_single,
-    AddMonoidAlgebra.coeff_zero, Finsupp.coe_zero, Pi.zero_apply]
+    AddMonoidAlgebra.coeff_zero, FunLike.coe_zero, Pi.zero_apply]
 
 /-- **A scaling identity at an injective point detects weighted homogeneity.** Let `x` be a point
 of a commutative `R`-algebra `A` at which the evaluation of polynomials is injective. For weights
@@ -805,7 +805,7 @@ theorem IsWeightedHomogeneous.eq_C_coeff_zero {φ : MvPolynomial σ R}
   split_ifs with hd
   · rw [hd]
   by_contra hcoeff
-  obtain ⟨i, hi⟩ := Finsupp.ne_iff.1 (Ne.symm hd)
+  obtain ⟨i, hi⟩ := Finsupp.ne_iff.1 hd
   have := Finsupp.le_weight_of_ne_zero (fun j ↦ (hw j).le) hi
   rw [hφ hcoeff] at this
   exact (hw i).not_ge this

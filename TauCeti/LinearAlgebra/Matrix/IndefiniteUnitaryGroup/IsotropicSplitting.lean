@@ -53,7 +53,8 @@ The main results are the laws of these elements:
   `g` of the unitary group with `g k = k a` is `n(c, b) m(a, g₀)`, where `g₀ = A₀⁻¹ ιᴴ A g ι` is its
   block on the core;
 * `TauCeti.IsotropicSplitting.exists_eq_unipotent_iff`: the unipotent elements are exactly the
-  elements fixing `k` pointwise with core block `1`, the unipotent radical of the parabolic.
+  elements fixing `k` pointwise with core block `1`, the unipotent radical of the parabolic;
+  `TauCeti.IsotropicSplitting.exists_eq_unipotent_iff_mulVec` states this on vectors.
 
 For `Z + Zᴴ = cᴴ A₀ c`, the unipotent element `n(c, j Z)` has prescribed corner `Z`: it sends `l`
 to `l - ι c - k Z` (`TauCeti.IsotropicSplitting.unipotent_smul_mul_l`).
@@ -95,7 +96,11 @@ group law and the Levi decomposition follow `New.Space.Splitting`,
 `grh/src/Lib/Weil/MixedModel/IsotropicSplitting.lean`) in grh-lean
 (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC), where they are
 stated for adelic frames over a CM field with Weil data. Here they are stated for an arbitrary
-hermitian Gram matrix over a commutative ring with involution.
+hermitian Gram matrix over a commutative ring with involution. The vector form
+`TauCeti.IsotropicSplitting.exists_eq_unipotent_iff_mulVec` is ported from the same lemma in
+`src/Lib/Weil/MixedModel/IsotropicSplitting.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+descended from grh-lean).
 
 ## References
 
@@ -1107,6 +1112,23 @@ theorem exists_eq_unipotent_iff (g : unitaryGroupOf A) :
   · rw [hGl, unipotent_smul_mul_l _ _ hZ]
     simp only [Matrix.mul_neg, sub_neg_eq_add]
     abel
+
+/-- **The unipotent elements, on vectors**: an element `g` of the unitary group of `A` is a
+unipotent element `n(c, b)` exactly when it fixes every vector `k v` and moves every core vector
+`ι w` by a vector `k b`. -/
+theorem exists_eq_unipotent_iff_mulVec (g : unitaryGroupOf A) :
+    (∃ (c : Matrix n₀ p R) (b : Matrix p p R), g = D.unipotent hj c b) ↔
+      (∀ v, ((g : GL n R) : Matrix n n R) *ᵥ (D.k *ᵥ v) = D.k *ᵥ v) ∧
+        ∀ w, ∃ b, ((g : GL n R) : Matrix n n R) *ᵥ (D.ι *ᵥ w) = D.ι *ᵥ w + D.k *ᵥ b := by
+  refine ⟨?_, fun ⟨hk, hι⟩ ↦ (D.exists_eq_unipotent_iff hj g).2 ⟨?_, ?_⟩⟩
+  · rintro ⟨c, b, rfl⟩
+    refine ⟨fun v ↦ by rw [mulVec_mulVec, unipotent_mul_k], fun w ↦ ⟨(cᴴ * A₀) *ᵥ w, ?_⟩⟩
+    rw [mulVec_mulVec, unipotent_mul_ι, add_mulVec, mulVec_mulVec]
+  · exact mulVec_injective (funext fun v ↦ by rw [← mulVec_mulVec, hk])
+  · refine mulVec_injective (funext fun w ↦ ?_)
+    obtain ⟨b, hb⟩ := hι w
+    rw [← mulVec_mulVec, ← mulVec_mulVec, hb]
+    simp [mulVec_add, mulVec_mulVec, ιCoord_mul_ι, ιCoord_mul_k]
 
 /-- **The Levi decomposition**: an element `g` of the unitary group of `A` that acts on the frame
 `k` by a matrix `a` (`g k = k a`) is a product `n(c, b) m(a, g₀)` of a unipotent element and a Levi
