@@ -221,7 +221,7 @@ theorem youngPolytabloidSubmoduleEquiv_Tw_smul (μ : YoungDiagram)
 
 /-- The inverse specialization carries the classical Specht action to multiplication by
 its Hecke basis element at parameter one. -/
-theorem youngPolytabloidSubmoduleEquiv_symm_apply (μ : YoungDiagram)
+theorem _root_.YoungDiagram.youngPolytabloidSubmoduleEquiv_symm_apply (μ : YoungDiagram)
     (w : Equiv.Perm (Fin μ.card))
     (v : (spechtSubrepresentation (R := R) μ).toSubmodule) :
     (youngPolytabloidSubmoduleEquiv μ).symm

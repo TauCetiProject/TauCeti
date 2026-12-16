@@ -154,7 +154,7 @@ noncomputable def spechtEquivSeminormalRep
     intro v
     dsimp
     rw [groupRepresentationEquiv_apply, ← youngPolytabloidSeminormalEquiv_smul,
-      youngPolytabloidSubmoduleEquiv_symm_apply]
+      YoungDiagram.youngPolytabloidSubmoduleEquiv_symm_apply]
 
 omit [CharZero K] in
 /-- The comparison applies the seminormal equivalence to the inverse polytabloid specialization. -/
