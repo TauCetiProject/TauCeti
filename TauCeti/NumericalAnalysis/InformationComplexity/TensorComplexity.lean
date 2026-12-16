@@ -79,10 +79,12 @@ theorem tensorComplexity_def (lam : ℕ → ℝ) (d : ℕ) (ε : ℝ) :
 /-- In one dimension the count is the number of eigenvalues above `ε²`. -/
 theorem tensorComplexity_one (lam : ℕ → ℝ) (ε : ℝ) :
     tensorComplexity lam 1 ε = {j : ℕ | ε ^ 2 < lam j}.encard := by
-  rw [tensorComplexity_def, ← (Equiv.funUnique (Fin 1) ℕ).injective.encard_image]
+  rw [tensorComplexity_def, ← encard_preimage_of_injective_subset_range
+    (Equiv.funUnique (Fin 1) ℕ).injective (by simp)]
   congr 1
   ext j
-  simp [Equiv.funUnique, (Equiv.funUnique (Fin 1) ℕ).symm.surjective.exists]
+  simp only [preimage_ofPred_eq, mem_ofPred_eq, Equiv.funUnique_apply, Fin.prod_univ_one,
+    Fin.default_eq_zero]
 
 /-- **Chebyshev bound for the tensor complexity.** For nonnegative eigenvalues and `τ ≥ 0`, the
 number of multi-indices `j` with `∏ₖ lam (j k) > ε²` is at most `ε^{-2τ} (∑ᵢ lam i ^ τ)^d`. -/
@@ -178,10 +180,10 @@ private theorem isStronglyPolynomiallyTractable_tensorComplexity_of_isPolynomial
   refine (hN d hd ε hε).trans (ENNReal.ofReal_le_ofReal ?_)
   have hε₀ := hε.1
   have hdle := natCast_le_of_sq_lt_pow (hlam 0) h₀ hε₀.ne' (not_le.1 hd0)
-  -- `d^q ≤ ((1 - λ₁)⁻¹ ε⁻²)^q = (1 - λ₁)^{-q} ε^{-2q}`.
+  -- `d^q ≤ ((1 - λ₀)⁻¹ ε⁻²)^q = (1 - λ₀)^{-q} ε^{-2q}`.
   have hsq : ((ε ^ 2)⁻¹) ^ q = ε ^ (-(2 * q)) := by
-    rw [Real.inv_rpow (by positivity), ← Real.rpow_natCast, ← Real.rpow_mul hε₀.le,
-      Real.rpow_neg hε₀.le, Nat.cast_ofNat]
+    rw [Real.inv_rpow (by positivity), ← Real.rpow_natCast_mul hε₀.le, Real.rpow_neg hε₀.le,
+      Nat.cast_ofNat]
   calc C * (d : ℝ) ^ q * ε ^ (-p)
       ≤ C * ((1 - lam 0)⁻¹ * (ε ^ 2)⁻¹) ^ q * ε ^ (-p) := by gcongr
     _ = C * (1 - lam 0)⁻¹ ^ q * ε ^ (-(p + 2 * q)) := by
@@ -212,34 +214,37 @@ private theorem isStronglyPolynomiallyTractable_tensorComplexity_of_tsum_le_one
   have hmul := (tensorComplexity_mul_le_tsum_rpow_pow hlam hτ d ε).trans
     (pow_le_one₀ (zero_le (α := ℝ≥0∞)) hS)
   rw [← ENNReal.le_div_iff_mul_le (Or.inl hc) (Or.inl hc'), one_div, ← ENNReal.rpow_neg,
-    ENNReal.ofReal_rpow_of_pos hε2, ← Real.rpow_natCast, ← Real.rpow_mul hε.1.le] at hmul
+    ENNReal.ofReal_rpow_of_pos hε2, ← Real.rpow_natCast_mul hε.1.le] at hmul
   simpa [mul_neg] using hmul
 
 /-- Polynomially decaying eigenvalues below `lam 0 < 1` have `∑ᵢ lam i ^ τ ≤ 1` for some
 `τ ≥ 0`: the sum is finite for `τ₀ = 2 / r`, and raising the exponent to `τ₀ + m` multiplies it
 by at most `lam 0 ^ m`. -/
-private theorem exists_tsum_rpow_le_one (hlam : ∀ j, 0 ≤ lam j) (hle : ∀ j, lam j ≤ lam 0)
-    (h₀ : lam 0 < 1) {r C : ℝ} (hr : 0 < r) (hC : ∀ j : ℕ, lam j ≤ C * ((j : ℝ) + 1) ^ (-r)) :
+private theorem exists_tsum_rpow_le_one (hle : ∀ j, lam j ≤ lam 0) (h₀ : lam 0 < 1) {r C : ℝ}
+    (hr : 0 < r) (hC : ∀ j : ℕ, lam j ≤ C * ((j : ℝ) + 1) ^ (-r)) :
     ∃ τ : ℝ, 0 ≤ τ ∧ ∑' j, ENNReal.ofReal (lam j) ^ τ ≤ 1 := by
   set τ₀ := 2 / r with hτ₀
   have hτ₀0 : 0 ≤ τ₀ := by positivity
-  have hC0 : 0 ≤ C := by simpa using (hlam 0).trans (hC 0)
-  -- The terms `lam j ^ τ₀` are dominated by the summable `C^τ₀ (j + 1)^{-2}`.
-  have hdom : ∀ j : ℕ, lam j ^ τ₀ ≤ C ^ τ₀ * ((j : ℝ) + 1) ^ (-2 : ℝ) := fun j ↦ by
-    calc lam j ^ τ₀ ≤ (C * ((j : ℝ) + 1) ^ (-r)) ^ τ₀ := Real.rpow_le_rpow (hlam j) (hC j) hτ₀0
-      _ = C ^ τ₀ * ((j : ℝ) + 1) ^ (-2 : ℝ) := by
-        rw [Real.mul_rpow hC0 (by positivity), ← Real.rpow_mul (by positivity), hτ₀]
-        congr 2
+  set C₀ := max C 0
+  have hC₀ : 0 ≤ C₀ := le_max_right _ _
+  -- The terms `lam j ^ τ₀` are dominated by the summable `C₀^τ₀ (j + 1)^{-2}`.
+  have hdom : ∀ j : ℕ, ENNReal.ofReal (lam j) ^ τ₀ ≤
+      ENNReal.ofReal (C₀ ^ τ₀ * ((j : ℝ) + 1) ^ (-2 : ℝ)) := fun j ↦ by
+    calc ENNReal.ofReal (lam j) ^ τ₀ ≤ ENNReal.ofReal (C₀ * ((j : ℝ) + 1) ^ (-r)) ^ τ₀ := by
+          gcongr
+          exact (hC j).trans (by gcongr; exact le_max_left _ _)
+      _ = ENNReal.ofReal (C₀ ^ τ₀ * ((j : ℝ) + 1) ^ (-2 : ℝ)) := by
+        rw [ENNReal.ofReal_rpow_of_nonneg (mul_nonneg hC₀ (by positivity)) hτ₀0,
+          Real.mul_rpow hC₀ (by positivity), ← Real.rpow_mul (by positivity), hτ₀]
+        congr 3
         field_simp
-  have hsum : Summable fun j : ℕ ↦ C ^ τ₀ * ((j : ℝ) + 1) ^ (-2 : ℝ) := by
+  have hsum : Summable fun j : ℕ ↦ C₀ ^ τ₀ * ((j : ℝ) + 1) ^ (-2 : ℝ) := by
     refine Summable.mul_left _ ?_
     have := (summable_nat_add_iff 1).2 (Real.summable_nat_rpow.2 (by norm_num : (-2 : ℝ) < -1))
     simpa using this
-  have hS₀ : ∑' j, ENNReal.ofReal (lam j) ^ τ₀ ≠ ⊤ := by
-    refine ne_top_of_le_ne_top (ENNReal.ofReal_tsum_of_nonneg (fun j ↦ by positivity) hsum ▸
-      ENNReal.ofReal_ne_top) (tsum_le_tsum fun j ↦ ?_)
-    rw [ENNReal.ofReal_rpow_of_nonneg (hlam j) hτ₀0]
-    exact ENNReal.ofReal_le_ofReal (hdom j)
+  have hS₀ : ∑' j, ENNReal.ofReal (lam j) ^ τ₀ ≠ ⊤ :=
+    ne_top_of_le_ne_top (ENNReal.ofReal_tsum_of_nonneg (fun j ↦ by positivity) hsum ▸
+      ENNReal.ofReal_ne_top) (tsum_le_tsum hdom)
   -- Choose `m` with `lam 0 ^ m ∑ᵢ lam i ^ τ₀ ≤ 1`.
   have hlim : Tendsto (fun m : ℕ ↦ (∑' j, ENNReal.ofReal (lam j) ^ τ₀) *
       ENNReal.ofReal (lam 0) ^ m) atTop (𝓝 0) := by
@@ -260,30 +265,40 @@ theorem natCast_add_one_le_tensorComplexity_one (hanti : Antitone lam) {j : ℕ}
   rw [tensorComplexity_one, ← Nat.card_Iic, ← encard_coe_eq_coe_finsetCard, Finset.coe_Iic]
   exact encard_le_encard fun i hi ↦ hj.trans_le (hanti hi)
 
-/-- Strong polynomial tractability forces polynomial decay of antitone eigenvalues with
-`lam 0 < 1`: from `j + 1 ≤ n(1, ε) ≤ C ε^{-p}` whenever `lam j > ε²`, one gets
-`lam j ≤ (C + 1)^{2/P} (j + 1)^{-2/P}` with `P = p + 1`. -/
+/-- Strong polynomial tractability forces polynomial decay of antitone eigenvalues: from
+`j + 1 ≤ n(1, ε) ≤ C ε^{-p}` whenever `min (lam j) (1 / 2) > ε²`, one gets
+`min (lam j) (1 / 2) ≤ (C + 1)^{2/P} (j + 1)^{-2/P}` with `P = p + 1`, and `lam j ≤ lam 0`
+handles the indices with `lam j > 1 / 2`. -/
 private theorem exists_rpow_decay_of_isStronglyPolynomiallyTractable (hanti : Antitone lam)
-    (h₀ : lam 0 < 1)
     (h : IsStronglyPolynomiallyTractable (tensorComplexity lam)) :
     ∃ r > (0 : ℝ), ∃ C : ℝ, ∀ j : ℕ, lam j ≤ C * ((j : ℝ) + 1) ^ (-r) := by
   obtain ⟨C, p, hC, hp, hN⟩ := (isStronglyPolynomiallyTractable_def _).1 h
   set P := p + 1
   have hP : 0 < P := by positivity
   have hC1 : 0 < C + 1 := by linarith
-  refine ⟨2 / P, by positivity, (C + 1) ^ (2 / P), fun j ↦ ?_⟩
+  -- It suffices to bound `min (lam j) (1 / 2)`: if `lam j > 1 / 2`, then `lam j ≤ lam 0`.
+  suffices hmin : ∀ j : ℕ,
+      min (lam j) (1 / 2) ≤ (C + 1) ^ (2 / P) * ((j : ℝ) + 1) ^ (-(2 / P)) by
+    refine ⟨2 / P, by positivity, max 1 (2 * lam 0) * (C + 1) ^ (2 / P), fun j ↦ ?_⟩
+    have hT : 0 ≤ (C + 1) ^ (2 / P) * ((j : ℝ) + 1) ^ (-(2 / P)) := by positivity
+    have hj := hmin j
+    rw [mul_assoc]
+    rcases le_or_gt (lam j) (1 / 2) with hj' | hj'
+    · rw [min_eq_left hj'] at hj
+      nlinarith [le_max_left 1 (2 * lam 0)]
+    · rw [min_eq_right hj'.le] at hj
+      nlinarith [le_max_right 1 (2 * lam 0), hanti (Nat.zero_le j)]
+  intro j
   set t := (C + 1) ^ (2 / P) * ((j : ℝ) + 1) ^ (-(2 / P)) with ht_def
   have ht : 0 < t := mul_pos (Real.rpow_pos_of_pos hC1 _) (by positivity)
   by_contra! hlt
-  -- Test the bound at `ε = √((t + lam j) / 2)`, strictly between `√t` and `√(lam j)`.
-  set ε := √((t + lam j) / 2)
-  have hε2 : ε ^ 2 = (t + lam j) / 2 := Real.sq_sqrt (by linarith)
+  -- Test the bound at `ε = √((t + m) / 2)` with `m = min (lam j) (1 / 2)`, so `t < ε² < m`.
+  set ε := √((t + min (lam j) (1 / 2)) / 2)
+  have hε2 : ε ^ 2 = (t + min (lam j) (1 / 2)) / 2 := Real.sq_sqrt (by linarith)
   have hε₀ : 0 < ε := Real.sqrt_pos.2 (by linarith)
-  have hε₁ : ε < 1 := by
-    rw [Real.sqrt_lt' one_pos]
-    linarith [hanti (Nat.zero_le j)]
+  have hε₁ : ε < 1 := by rw [Real.sqrt_lt' one_pos]; linarith [min_le_right (lam j) (1 / 2)]
   have hcount := (ENat.toENNReal_le.2 (natCast_add_one_le_tensorComplexity_one hanti
-    (show ε ^ 2 < lam j by linarith))).trans (hN 1 le_rfl ε ⟨hε₀, hε₁⟩)
+    (by linarith [min_le_left (lam j) (1 / 2)] : ε ^ 2 < lam j))).trans (hN 1 le_rfl ε ⟨hε₀, hε₁⟩)
   rw [ENat.toENNReal_coe, ← ENNReal.ofReal_natCast,
     ENNReal.ofReal_le_ofReal_iff (by positivity)] at hcount
   -- So `(j + 1) ε^P ≤ C + 1`, and raising to the power `2 / P` gives `ε² ≤ t`.
@@ -313,10 +328,10 @@ theorem isStronglyPolynomiallyTractable_tensorComplexity_iff (hanti : Antitone l
     (hlam : ∀ j, 0 ≤ lam j) (h₀ : lam 0 < 1) :
     IsStronglyPolynomiallyTractable (tensorComplexity lam) ↔
       ∃ r > (0 : ℝ), ∃ C : ℝ, ∀ j : ℕ, lam j ≤ C * ((j : ℝ) + 1) ^ (-r) := by
-  refine ⟨exists_rpow_decay_of_isStronglyPolynomiallyTractable hanti h₀, ?_⟩
+  refine ⟨exists_rpow_decay_of_isStronglyPolynomiallyTractable hanti, ?_⟩
   rintro ⟨r, hr, C, hC⟩
   obtain ⟨τ, hτ, hS⟩ :=
-    exists_tsum_rpow_le_one hlam (fun j ↦ hanti (Nat.zero_le j)) h₀ hr hC
+    exists_tsum_rpow_le_one (lam := lam) (fun j ↦ hanti (Nat.zero_le j)) h₀ hr hC
   exact isStronglyPolynomiallyTractable_tensorComplexity_of_tsum_le_one hlam hτ hS
 
 end TauCeti

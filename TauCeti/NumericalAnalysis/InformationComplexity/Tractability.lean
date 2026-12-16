@@ -152,8 +152,10 @@ theorem IsPolynomiallyTractable.isWeaklyTractable (h : IsPolynomiallyTractable N
         · linarith
         · linarith
     _ = C * (t ^ (p + q) * Real.exp (-η * t)) * Real.exp (η * t) := by
-        rw [Real.rpow_add ht, mul_assoc, mul_assoc, ← Real.exp_add, neg_mul, neg_add_cancel,
-          Real.exp_zero, mul_one, mul_comm (t ^ q)]
+        have hexp : Real.exp (-η * t) * Real.exp (η * t) = 1 := by
+          rw [← Real.exp_add]; simp
+        rw [Real.rpow_add ht]
+        linear_combination (-(C * t ^ p * t ^ q)) * hexp
     _ ≤ 1 * Real.exp (η * t) := by gcongr; exact hM t hdε
     _ = Real.exp (η * t) := one_mul _
 
@@ -174,8 +176,9 @@ theorem not_isWeaklyTractable_of_two_pow_le {ε : ℝ} (hε : ε ∈ Ioo (0 : �
     calc Real.exp (Real.log 2 / 2 * (ε⁻¹ + d)) < Real.exp (d * Real.log 2) :=
           Real.exp_lt_exp.2 (by nlinarith [Real.log_pos (one_lt_two : (1 : ℝ) < 2)])
       _ = 2 ^ d := by rw [Real.exp_natCast_mul, Real.exp_log two_pos]
-  rw [ENat.toENNReal_pow, ENat.toENNReal_ofNat, ← ENNReal.ofReal_ofNat 2,
-    ← ENNReal.ofReal_pow zero_le_two] at hle
-  exact (ENNReal.ofReal_lt_ofReal_iff (by positivity)).2 hlt |>.not_ge hle
+  have hlt' := (ENNReal.ofReal_lt_ofReal_iff (by positivity)).2 hlt
+  push_cast at hle
+  simp only [ENNReal.ofReal_pow zero_le_two, ENNReal.ofReal_ofNat] at hlt'
+  exact hlt'.not_ge hle
 
 end TauCeti
