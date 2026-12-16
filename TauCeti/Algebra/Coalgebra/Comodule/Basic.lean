@@ -160,8 +160,7 @@ theorem coact_inj {m n : M} :
 
 /-- The coaction of a vector vanishes exactly when the vector is zero. -/
 @[simp]
-theorem coact_eq_zero {m : M} :
-    coact (R := R) (C := C) (M := M) m = 0 ↔ m = 0 :=
+theorem coact_eq_zero {m : M} : coact (R := R) (C := C) (M := M) m = 0 ↔ m = 0 :=
   (coact (R := R) (C := C) (M := M)).map_eq_zero_iff coact_injective
 
 /-- The coaction vanishes exactly on a subsingleton module. -/
