@@ -14,6 +14,11 @@ The function `TauCeti.returnDepth` sets the grid depth along an orbit. It is zer
 off `s` and one plus the first positive return time on `s`, with value one if
 there is no return. For measurable data it is measurable. Its integral is finite
 for a map that preserves a finite measure.
+## References
+
+* G. A. Margulis and G. M. Tomanov, *Invariant measures for actions of unipotent groups over local
+  fields on homogeneous spaces*, Invent. Math. 116 (1994), 347–392,
+  Proposition 9.3 and its remark, pp. 381–383. [DOI](https://doi.org/10.1007/BF01231565)
 -/
 
 public section

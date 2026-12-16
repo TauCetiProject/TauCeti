@@ -19,6 +19,11 @@ For any family of measurable functions with summable margins, almost every commo
 shift gives the prescribed lower bounds up to a positive factor at almost every
 point. The factor can depend on the point. Only countably many margins are nonzero.
 The grid estimates apply this result to the distances from grid points.
+## References
+
+* G. A. Margulis and G. M. Tomanov, *Invariant measures for actions of unipotent groups over local
+  fields on homogeneous spaces*, Invent. Math. 116 (1994), 347–392,
+  Lemma 9.2 and Proposition 9.3, pp. 381–383. [DOI](https://doi.org/10.1007/BF01231565)
 -/
 
 public section
