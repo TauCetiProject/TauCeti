@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Combinatorics.SimpleGraph.Sum
+public import TauCeti.Combinatorics.SimpleGraph.Sum
 
 /-!
 # The join of two graphs
@@ -71,13 +71,10 @@ theorem join_adj_inr_inl {w : W} {v : V} : (join G H).Adj (.inr w) (.inl v) := b
   simp [join_def]
 
 variable (G H) in
-/-- Adjacency in the join of graphs with decidable adjacency is decidable, by the four-way case
-split on the sides of the two vertices. -/
-instance [DecidableRel G.Adj] [DecidableRel H.Adj] : DecidableRel (join G H).Adj
-  | .inl v, .inl v' => decidable_of_iff (G.Adj v v') join_adj_inl_inl.symm
-  | .inr w, .inr w' => decidable_of_iff (H.Adj w w') join_adj_inr_inr.symm
-  | .inl _, .inr _ => isTrue join_adj_inl_inr
-  | .inr _, .inl _ => isTrue join_adj_inr_inl
+/-- Adjacency in the join of graphs with decidable adjacency is decidable, as adjacency in the
+supremum of a disjoint union and a complete bipartite graph. -/
+instance [DecidableRel G.Adj] [DecidableRel H.Adj] : DecidableRel (join G H).Adj :=
+  inferInstanceAs (DecidableRel ((G ⊕g H) ⊔ completeBipartiteGraph V W).Adj)
 
 variable (G H)
 

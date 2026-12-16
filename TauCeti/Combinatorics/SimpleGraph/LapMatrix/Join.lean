@@ -9,7 +9,6 @@ public import TauCeti.Combinatorics.SimpleGraph.Join
 public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Eigenvalues
 import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Complement
 import TauCeti.Combinatorics.SimpleGraph.Spectrum.Sum
-import TauCeti.Combinatorics.SimpleGraph.Sum
 
 /-!
 # The Laplacian spectrum of a join
