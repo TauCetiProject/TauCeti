@@ -108,13 +108,13 @@ variable {n : Type*} [Fintype n] [DecidableEq n]
 @[simp]
 theorem targetCounit_fun (f : n → R) : targetCounit R f = f := by
   ext k
-  simp [targetCounit_eq_of_comul_one (R := R) (A := R) Bialgebra.comul_one]
+  simp
 
 /-- On the functions `n → R` on a finite type, the source counital map is the identity. -/
 @[simp]
 theorem sourceCounit_fun (f : n → R) : sourceCounit R f = f := by
   ext k
-  simp [sourceCounit_eq_of_comul_one (R := R) (A := R) Bialgebra.comul_one]
+  simp
 
 end WeakBialgebra
 

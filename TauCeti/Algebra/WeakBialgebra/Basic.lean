@@ -36,6 +36,9 @@ equipped with a fibre functor to bimodules over a separable algebra, rather than
   `TauCeti.WeakBialgebra.sourceCounit_sourceCounit`: the counital maps are idempotent.
 * `TauCeti.WeakBialgebra.lTensor_targetCounit_comul_one`,
   `TauCeti.WeakBialgebra.rTensor_sourceCounit_comul_one`: `1₁ ⊗ ε_t(1₂) = Δ(1) = ε_s(1₁) ⊗ 1₂`.
+* `TauCeti.WeakBialgebra.targetCounit_eq_algebraMap_counit`,
+  `TauCeti.WeakBialgebra.sourceCounit_eq_algebraMap_counit`: in a bialgebra, both counital maps
+  are `a ↦ ε(a) 1`.
 
 ## Implementation notes
 
@@ -113,6 +116,8 @@ instance (priority := 100) ofBialgebra : WeakBialgebra R A where
     simp [Algebra.TensorProduct.one_def]
 
 end Bialgebra
+
+section WeakBialgebra
 
 variable [WeakBialgebra R A]
 
@@ -285,6 +290,26 @@ def toBialgebra (comul_one : comul (R := R) (1 : A) = 1)
     (counit_one : counit (R := R) (1 : A) = 1) : Bialgebra R A :=
   Bialgebra.mk' R A counit_one (comul_one_eq_one_iff_counit_mul.1 comul_one _ _) comul_one
     (comul_mul _ _)
+
+end WeakBialgebra
+
+section Bialgebra
+
+variable [Bialgebra R A]
+
+/-- In a bialgebra, viewed as a weak bialgebra, the target counital map is `a ↦ ε(a) 1`. -/
+@[simp]
+theorem targetCounit_eq_algebraMap_counit (a : A) :
+    targetCounit R a = algebraMap R A (counit a) := by
+  simp [targetCounit_eq_of_comul_one (R := R) (A := A) Bialgebra.comul_one]
+
+/-- In a bialgebra, viewed as a weak bialgebra, the source counital map is `a ↦ ε(a) 1`. -/
+@[simp]
+theorem sourceCounit_eq_algebraMap_counit (a : A) :
+    sourceCounit R a = algebraMap R A (counit a) := by
+  simp [sourceCounit_eq_of_comul_one (R := R) (A := A) Bialgebra.comul_one]
+
+end Bialgebra
 
 end WeakBialgebra
 
