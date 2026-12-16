@@ -57,7 +57,9 @@ theorem reindex_eq_zero_iff (c : FormalDistribution M) :
 
 end Zero
 
-variable [AddCommGroup M]
+section Sub
+
+variable [Sub M]
 
 /-- This is the coefficient formula of the maintained `mulBySub`. -/
 def exponentMulSub (c : FormalDistribution M) : FormalDistribution M :=
@@ -67,6 +69,10 @@ def exponentMulSub (c : FormalDistribution M) : FormalDistribution M :=
 def exponentMulSubPow : ℕ → FormalDistribution M → FormalDistribution M
   | 0, c => c
   | N + 1, c => exponentMulSub (exponentMulSubPow N c)
+
+end Sub
+
+variable [AddCommGroup M]
 
 /-- The two multiplication operators are conjugate, with no sign or order change. -/
 theorem reindex_mulSub (c : FormalDistribution M) :
