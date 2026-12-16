@@ -15,7 +15,8 @@ import TauCeti.MeasureTheory.Integral.IntervalIntegral.RiemannSums
 /-!
 # Limits of space-time interpolants of lattice functions
 
-Let `v a m` be lattice functions with meshes `h a → 0` and time steps `k a`, let
+Let `v a m` be lattice functions with values in a real normed space `E` (complete for the
+integral identity), with meshes `h a → 0` and time steps `k a`, let
 `U_a = timeInterp (h a) (k a) (M a) (v a)` be their space-time interpolants and `W_{a,i}` those of
 the forward difference quotients `D₊ᵢ (v a m)`. If `U_a → u` and `W_{a,i} → wᵢ` uniformly on
 `[0, T] × ℝⁿ`, then:
@@ -50,47 +51,7 @@ open scoped Topology
 
 namespace TauCeti.SymmetricHyperbolic.LatticeGrid
 
-variable {n N : ℕ}
-
-/-! ### Shift identities -/
-
-/-- **Shift identity.** The increment of the interpolant over `q` cells in the direction `eᵢ` is
-`h` times the sum of the interpolants of `D₊ᵢ v` over these cells. -/
-theorem interp_add_natCast_mul_smul_single_sub (h : ℝ) (v : (Fin n → ℤ) → Fin N → ℝ) (i : Fin n)
-    (q : ℕ) (x : EuclideanSpace ℝ (Fin n)) :
-    interp h v (x + (q * h) • EuclideanSpace.single i 1) - interp h v x =
-      h • ∑ l ∈ range q,
-        interp h (fwdQuotFun h (Pi.single i 1) v) (x + (l * h) • EuclideanSpace.single i 1) := by
-  rcases eq_or_ne h 0 with rfl | hh
-  · simp
-  have he (y : EuclideanSpace ℝ (Fin n)) :
-      y + WithLp.toLp 2 (fun j ↦ h * ((Pi.single i 1 : Fin n → ℤ) j : ℝ)) =
-        y + h • EuclideanSpace.single i 1 := by
-    congr 1
-    ext j
-    by_cases hj : j = i <;> simp [hj]
-  have hstep (l : ℕ) : x + (l * h) • EuclideanSpace.single i 1 + h • EuclideanSpace.single i 1 =
-      x + ((l + 1 : ℕ) * h) • EuclideanSpace.single i 1 := by
-    rw [add_assoc, ← add_smul]
-    push_cast
-    ring_nf
-  simp only [interp_fwdQuotFun, he, hstep, ← smul_sum, smul_smul, mul_inv_cancel₀ hh, one_smul]
-  rw [sum_range_sub (fun l : ℕ ↦ interp h v (x + (l * h) • EuclideanSpace.single i 1)) q]
-  simp
-
-/-- **Shift identity in space and time.**
-`U(t, x + q h eᵢ) − U(t, x) = h ∑_{l < q} Wᵢ(t, x + l h eᵢ)` for the space-time interpolant `U` of
-`v m` and the space-time interpolant `Wᵢ` of `D₊ᵢ (v m)`. -/
-theorem timeInterp_add_natCast_mul_smul_single_sub (h k : ℝ) (M : ℕ)
-    (v : ℕ → (Fin n → ℤ) → Fin N → ℝ) (i : Fin n) (q : ℕ) (t : ℝ)
-    (x : EuclideanSpace ℝ (Fin n)) :
-    timeInterp h k M v t (x + (q * h) • EuclideanSpace.single i 1) - timeInterp h k M v t x =
-      h • ∑ l ∈ range q, timeInterp h k M (fun m ↦ fwdQuotFun h (Pi.single i 1) (v m)) t
-        (x + (l * h) • EuclideanSpace.single i 1) := by
-  simp only [timeInterp_def, polygonalInterpolation_def, ← sum_sub_distrib, ← smul_sub,
-    interp_add_natCast_mul_smul_single_sub, smul_sum]
-  rw [sum_comm]
-  exact sum_congr rfl fun _ _ ↦ sum_congr rfl fun _ _ ↦ smul_comm _ _ _
+variable {n : ℕ}
 
 /-! ### Lattice points and time nodes near a point -/
 
@@ -130,8 +91,8 @@ theorem tendsto_gridPoint_interpIndex_sub_single (hh : ∀ᶠ c in l, h c ≠ 0)
 
 /-! ### Limits -/
 
-variable {h k : ι → ℝ} {M : ι → ℕ} {v : ι → ℕ → (Fin n → ℤ) → Fin N → ℝ}
-  {u : ℝ → EuclideanSpace ℝ (Fin n) → Fin N → ℝ} {T : ℝ}
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {h k : ι → ℝ} {M : ι → ℕ}
+  {v : ι → ℕ → (Fin n → ℤ) → E} {u : ℝ → EuclideanSpace ℝ (Fin n) → E} {T : ℝ}
 
 /-- **The limit at lattice points.** If the space-time interpolants converge uniformly on
 `[0, T] × ℝⁿ` to `u`, with meshes and time steps tending to `0` and `T ≤ M k`, then the values at
@@ -168,7 +129,9 @@ theorem tendsto_apply_floor_of_tendstoUniformlyOn_timeInterp
     simp
   rw [hg, timeInterp_natCast_mul _ hka hm, interp_toLp_mul ha]
 
-variable {w : ℝ → EuclideanSpace ℝ (Fin n) → Fin N → ℝ} {i : Fin n}
+section Complete
+
+variable [CompleteSpace E] {w : ℝ → EuclideanSpace ℝ (Fin n) → E} {i : Fin n}
 
 /-- The space identity for `s ≥ 0`. -/
 private theorem sub_eq_integral_of_nonneg [l.NeBot] (hh : ∀ᶠ a in l, 0 < h a)
@@ -272,6 +235,8 @@ theorem hasDerivAt_of_tendstoUniformlyOn_timeInterp [l.NeBot] (hh : ∀ᶠ a in 
   rw [he]
   simpa using ((hc.integral_hasStrictDerivAt 0 0).hasDerivAt).const_add (u t x)
 
+end Complete
+
 /-! ### Approximation uniformly in time -/
 
 /-- **Approximation uniformly in time.** Let `φ` be continuous on `([0, T] × ℝⁿ) × Y`, with `Y`
@@ -316,7 +281,7 @@ node values `v c m (J c)` approximate `f (m k) x` within any `ε > 0` at all tim
 `m k ∈ [0, T]`, eventually in `c`. -/
 theorem eventually_norm_apply_sub_lt (hh : ∀ᶠ c in l, h c ≠ 0)
     (hk : ∀ᶠ c in l, 0 < k c) (hM : ∀ᶠ c in l, T ≤ M c * k c)
-    {v : ι → ℕ → (Fin n → ℤ) → Fin N → ℝ} {f : ℝ → EuclideanSpace ℝ (Fin n) → Fin N → ℝ}
+    {f : ℝ → EuclideanSpace ℝ (Fin n) → E}
     (hU : TendstoUniformlyOn (fun c (p : ℝ × EuclideanSpace ℝ (Fin n)) ↦
       timeInterp (h c) (k c) (M c) (v c) p.1 p.2) (uncurry f) l (Icc 0 T ×ˢ Set.univ))
     {J : ι → Fin n → ℤ} {x : EuclideanSpace ℝ (Fin n)}
@@ -328,7 +293,7 @@ theorem eventually_norm_apply_sub_lt (hh : ∀ᶠ c in l, h c ≠ 0)
   have hf : ContinuousOn (uncurry f) (Icc 0 T ×ˢ Set.univ) :=
     hU.continuousOn (Frequently.of_forall fun c ↦
       (continuous_uncurry_timeInterp (h c) (k c) (M c) (v c)).continuousOn)
-  have h1 := eventually_norm_sub_lt (φ := fun s y (_ : Fin N → ℝ) ↦ f s y) (k := k)
+  have h1 := eventually_norm_sub_lt (φ := fun s y (_ : ℝ) ↦ f s y) (k := k)
     (hf.comp continuousOn_fst fun p hp ↦ hp.1) hJ (ζ := fun _ _ ↦ 0) (ζ₀ := fun _ ↦ 0)
     continuousOn_const (fun ε hε ↦ by simp [hε]) (half_pos hε)
   filter_upwards [h1, Metric.tendstoUniformlyOn_iff.1 hU (ε / 2) (half_pos hε), hh, hk, hM]
