@@ -167,7 +167,7 @@ theorem _root_.MonoidAlgebra.isRegular_mapDomainRingHom_iff
     have hxy' : a • x = a • y := by
       rw [RingHom.toModule_smul, RingHom.toModule_smul]
       exact hxy
-    simpa only [LinearEquiv.map_smul, Finsupp.smul_apply, smul_eq_mul] using
+    simpa only [LinearEquiv.map_smul, _root_.smul_apply, smul_eq_mul] using
       congrArg (fun z ↦ b.repr z q) hxy'
 
 /-- Extending exponents along an injective homomorphism of additive commutative groups

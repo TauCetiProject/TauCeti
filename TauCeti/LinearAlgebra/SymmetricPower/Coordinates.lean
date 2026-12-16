@@ -78,6 +78,7 @@ private theorem symmetricPower_repr_tprod_apply_smul_basis [DecidableEq κ] (c :
   rw [(tprod R).map_smul_univ c fun i => b (p i), hbasis, map_smul, Basis.repr_self,
     Finsupp.smul_single, smul_eq_mul, mul_one, Finsupp.single_apply]
   simp only [RingHom.id_apply]
+  exact if_congr eq_comm rfl rfl
 
 /-- **The coordinates of a pure symmetric tensor.**  Expanding each factor of `⨂ₛ v` in the basis
 `b` and collecting the resulting pure tensors of basis vectors by the unordered tuple of indices
@@ -100,7 +101,7 @@ theorem _root_.Module.Basis.symmetricPower_repr_tprod_apply (v : Fin n → M) (s
     simpa only [Finsupp.linearCombination_apply, Finsupp.sum] using
       (b.linearCombination_repr (v i)).symm
   rw [hv, (tprod R).map_sum_finset (fun (i : Fin n) (j : κ) => b.repr (v i) j • b j)
-      fun i => (b.repr (v i)).support, map_sum, Finsupp.finsetSum_apply]
+      fun i => (b.repr (v i)).support, map_sum, sum_apply]
   simp_rw [symmetricPower_repr_tprod_apply_smul_basis]
   rw [finsum_mem_def]
   simp only [Set.indicator_apply, Set.mem_ofPred_eq]

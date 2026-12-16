@@ -5,13 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Probability.Distributions.Gaussian.OwensT
 public import TauCeti.Probability.Distributions.Gaussian.Sheppard
 
 import TauCeti.Analysis.Matrix.PosSemidef.FinTwo
+import TauCeti.Probability.Distributions.Affine
 import TauCeti.Probability.Distributions.Gaussian.Affine
+import TauCeti.Probability.Distributions.Gaussian.PDF
 
 /-!
-# Standard bivariate normal laws and Sheppard's quadrant formula
+# Standard bivariate normal laws: Sheppard's quadrant and Owen's formulas
 
 A centred normal pair with unit variances and correlation `ρ` has the law
 `multivariateGaussian 0 (corrMatrix2 ρ)` on `EuclideanSpace ℝ (Fin 2)`, where
@@ -27,9 +30,21 @@ vector with two unit vectors at inner product `ρ`. Tau Ceti's random-hyperplane
 probability of each quadrant. This gives Sheppard's quadrant formula: both coordinates are
 positive with probability `1/4 + arcsin ρ / (2π)`.
 
+The bivariate normal distribution function `Φ₂(h, k; ρ) = P(X₀ ≤ h, X₁ ≤ k)` is
+`bivariateNormalCdf ρ h k`. Write `φ` and `Φ` for the standard normal density and distribution
+function. For `|ρ| < 1` the same representation, with independent coordinates `X` and `Z`,
+conditions on `X = x`: the event `ρ x + s Z ≤ k` has probability `Φ((k - ρ x) / s)`, and Fubini's
+theorem gives `Φ₂(h, k; ρ) = ∫_(-∞)^h φ(x) Φ((k - ρ x) / s) dx`. At `k = 0` the integrand is a
+multiple of the standard skew-normal density with shape `-ρ / s`, whose distribution function is
+given by Owen's `T` function
+(`TauCeti.Probability.integral_Iic_two_mul_gaussianPDFReal_mul_cdf_gaussianReal`).
+This gives Owen's formula `Φ₂(h, 0; ρ) = Φ(h) / 2 - T(h, -ρ / s)`.
+
 ## Main definitions
 
 * `TauCeti.Probability.corrMatrix2`: the correlation matrix `!![1, ρ; ρ, 1]`.
+* `TauCeti.Probability.bivariateNormalCdf`: the bivariate normal distribution function
+  `Φ₂(h, k; ρ)`.
 
 ## Main results
 
@@ -38,10 +53,17 @@ positive with probability `1/4 + arcsin ρ / (2π)`.
 * `TauCeti.Probability.map_stdGaussian_eq_multivariateGaussian_corrMatrix2`: the standard
   bivariate normal law with correlation `ρ` is the image of the standard Gaussian of the plane
   under `(x, z) ↦ (x, ρ x + √(1 - ρ ^ 2) z)`.
+* `TauCeti.Probability.map_prod_gaussianReal_eq_multivariateGaussian_corrMatrix2`: the same
+  representation with `(x, z)` distributed as the product of two standard normal laws on `ℝ × ℝ`.
 * `TauCeti.Probability.measureReal_quadrant_multivariateGaussian`: Sheppard's quadrant formula
   `P(X₀ > 0, X₁ > 0) = 1/4 + arcsin ρ / (2π)`.
 * `TauCeti.Probability.measureReal_neg_pos_quadrant_multivariateGaussian`: the mixed quadrant
   `P(X₀ < 0 < X₁) = 1/4 - arcsin ρ / (2π)`.
+* `TauCeti.Probability.bivariateNormalCdf_eq_integral`: for `|ρ| < 1`,
+  `Φ₂(h, k; ρ) = ∫_(-∞)^h φ(x) Φ((k - ρ x) / √(1 - ρ ^ 2)) dx`.
+* `TauCeti.Probability.bivariateNormalCdf_zero_right_eq_owensT`: Owen's formula
+  `Φ₂(h, 0; ρ) = Φ(h) / 2 - T(h, -ρ / √(1 - ρ ^ 2))` for `|ρ| < 1`.
+* `TauCeti.Probability.bivariateNormalCdf_zero`: at correlation `0`, `Φ₂(h, k; 0) = Φ(h) Φ(k)`.
 
 ## References
 
@@ -49,7 +71,10 @@ positive with probability `1/4 + arcsin ρ / (2π)`.
   Trans. Cambridge Philos. Soc. **19** (1900), 23–66.
 * T. Koch and A. Lapidoth, *Increased capacity per unit-cost by oversampling*,
   arXiv:1008.5393v2, 2010, Proposition 2, eq. (11).
-* C. Meyer, *The bivariate normal copula*, arXiv:0912.2816v1, 2009, eq. (2.10).
+* C. Meyer, *The bivariate normal copula*, arXiv:0912.2816v1, 2009, eq. (2.10), and eq. (3.14)
+  for Owen's formula.
+* D. B. Owen, *Tables for computing bivariate normal probabilities*, Ann. Math. Statist. **27**
+  (1956), 1075–1090.
 -/
 
 public section
@@ -184,5 +209,104 @@ theorem measureReal_quadrant_multivariateGaussian {ρ : ℝ} (hρ : |ρ| ≤ 1) 
   rw [measureReal_and_pos_eq_and_nonneg hρ, h, arccos_neg, arccos_eq_pi_div_two_sub_arcsin]
   field_simp
   ring
+
+/-! ### The bivariate normal distribution function -/
+
+/-- The **bivariate normal distribution function** `Φ₂(h, k; ρ) = P(X₀ ≤ h, X₁ ≤ k)` for a
+centred normal pair `(X₀, X₁)` with unit variances and correlation `ρ`, that is, under
+`multivariateGaussian 0 (corrMatrix2 ρ)`. It is meaningful for `|ρ| ≤ 1`; for `|ρ| > 1`, Mathlib's
+convention makes the law the point mass at `0`. -/
+def bivariateNormalCdf (ρ h k : ℝ) : ℝ :=
+  (multivariateGaussian 0 (corrMatrix2 ρ)).real {x | x 0 ≤ h ∧ x 1 ≤ k}
+
+/-- `bivariateNormalCdf ρ h k` as a probability under `multivariateGaussian 0 (corrMatrix2 ρ)`. -/
+theorem bivariateNormalCdf_def (ρ h k : ℝ) :
+    bivariateNormalCdf ρ h k =
+      (multivariateGaussian 0 (corrMatrix2 ρ)).real {x | x 0 ≤ h ∧ x 1 ≤ k} := (rfl)
+
+/-- **The standard bivariate normal law from two independent standard normals.** For `|ρ| ≤ 1`,
+if `X` and `Z` are independent standard normal variables, then `(X, ρ X + √(1 - ρ ^ 2) Z)` has the
+law `multivariateGaussian 0 (corrMatrix2 ρ)`. -/
+theorem map_prod_gaussianReal_eq_multivariateGaussian_corrMatrix2 {ρ : ℝ} (hρ : |ρ| ≤ 1) :
+    ((gaussianReal 0 1).prod (gaussianReal 0 1)).map
+        (fun p : ℝ × ℝ ↦ !₂[p.1, ρ * p.1 + √(1 - ρ ^ 2) * p.2]) =
+      multivariateGaussian 0 (corrMatrix2 ρ) := by
+  rw [← map_stdGaussian_eq_multivariateGaussian_corrMatrix2 hρ, ← map_pi_eq_stdGaussian,
+    Measure.map_map (by fun_prop) (by fun_prop),
+    ← (measurePreserving_finTwoArrow (gaussianReal 0 1)).map_eq,
+    Measure.map_map (by fun_prop) (by fun_prop)]
+  refine congrArg (fun f ↦ Measure.map f _) (funext fun p ↦ ?_)
+  ext i
+  fin_cases i <;> simp
+
+/-- **The bivariate normal distribution function as a one-dimensional integral.** For
+`|ρ| < 1`, `Φ₂(h, k; ρ) = ∫_(-∞)^h φ(x) Φ((k - ρ x) / √(1 - ρ ^ 2)) dx`, where `φ` and `Φ` are the
+standard normal density and distribution function. -/
+theorem bivariateNormalCdf_eq_integral {ρ : ℝ} (hρ : |ρ| < 1) (h k : ℝ) :
+    bivariateNormalCdf ρ h k =
+      ∫ x in Iic h, gaussianPDFReal 0 1 x *
+        cdf (gaussianReal 0 1) ((k - ρ * x) / √(1 - ρ ^ 2)) := by
+  set s := √(1 - ρ ^ 2) with hs_def
+  have hs : 0 < s := sqrt_pos.2 (by nlinarith [abs_lt.1 hρ])
+  have hA : MeasurableSet {x : EuclideanSpace ℝ (Fin 2) | x 0 ≤ h ∧ x 1 ≤ k} :=
+    (measurableSet_le (by fun_prop : Measurable fun x : EuclideanSpace ℝ (Fin 2) ↦ x 0)
+      measurable_const).inter
+      (measurableSet_le (by fun_prop : Measurable fun x : EuclideanSpace ℝ (Fin 2) ↦ x 1)
+        measurable_const)
+  -- In the coordinates `(x, z)` of two independent standard normals, the event becomes
+  -- `B = {x ≤ h, ρ x + s z ≤ k}`.
+  set B : Set (ℝ × ℝ) := {p | p.1 ≤ h ∧ ρ * p.1 + s * p.2 ≤ k}
+  have hB : MeasurableSet B :=
+    (measurableSet_le measurable_fst measurable_const).inter
+      (measurableSet_le (by fun_prop : Measurable fun p : ℝ × ℝ ↦ ρ * p.1 + s * p.2)
+        measurable_const)
+  have hpre : (fun p : ℝ × ℝ ↦ !₂[p.1, ρ * p.1 + s * p.2]) ⁻¹'
+      {x | x 0 ≤ h ∧ x 1 ≤ k} = B := by
+    ext p
+    simp [B]
+  -- The section of `B` over `x` is `{z ≤ (k - ρ x) / s}` when `x ≤ h`, and empty otherwise.
+  set g : ℝ → ℝ := (Iic h).indicator fun x ↦ cdf (gaussianReal 0 1) ((k - ρ * x) / s)
+  have hslice (x : ℝ) : (gaussianReal 0 1).real (Prod.mk x ⁻¹' B) = g x := by
+    by_cases hx : x ≤ h
+    · have hBx : Prod.mk x ⁻¹' B = (fun z ↦ ρ * x + s * z) ⁻¹' Iic k := by
+        ext z
+        simp [B, hx]
+      rw [hBx, ← Measure.cdf_map _ _ (by fun_prop), cdf_map_affine_of_pos hs]
+      simp [g, hx]
+    · have hBx : Prod.mk x ⁻¹' B = ∅ := by
+        ext z
+        simp [B, hx]
+      simp [g, hx, hBx]
+  rw [bivariateNormalCdf_def, ← map_prod_gaussianReal_eq_multivariateGaussian_corrMatrix2 hρ.le,
+    map_measureReal_apply (by fun_prop) hA, ← hs_def, hpre, measureReal_def,
+    Measure.prod_apply hB, ← integral_toReal (measurable_measure_prodMk_left hB).aemeasurable
+      (ae_of_all _ fun _ ↦ measure_lt_top _ _)]
+  simp_rw [← measureReal_def, hslice, integral_gaussianReal_eq_integral_smul one_ne_zero,
+    ← integral_indicator measurableSet_Iic]
+  simp [g, indicator_mul_right]
+
+/-- **Owen's formula on the line `k = 0`.** For `|ρ| < 1` and real `h`,
+`Φ₂(h, 0; ρ) = Φ(h) / 2 - T(h, -ρ / √(1 - ρ ^ 2))`, where `T` is Owen's `T` function. -/
+theorem bivariateNormalCdf_zero_right_eq_owensT {ρ : ℝ} (hρ : |ρ| < 1) (h : ℝ) :
+    bivariateNormalCdf ρ h 0 =
+      cdf (gaussianReal 0 1) h / 2 - Real.owensT h (-ρ / √(1 - ρ ^ 2)) := by
+  have hint : (fun x ↦ gaussianPDFReal 0 1 x *
+      cdf (gaussianReal 0 1) ((0 - ρ * x) / √(1 - ρ ^ 2))) = fun x ↦
+      2⁻¹ * (2 * gaussianPDFReal 0 1 x * cdf (gaussianReal 0 1) (-ρ / √(1 - ρ ^ 2) * x)) := by
+    funext x
+    have harg : (0 - ρ * x) / √(1 - ρ ^ 2) = -ρ / √(1 - ρ ^ 2) * x := by ring
+    rw [harg]
+    ring
+  rw [bivariateNormalCdf_eq_integral hρ, hint, integral_const_mul,
+    integral_Iic_two_mul_gaussianPDFReal_mul_cdf_gaussianReal]
+  ring
+
+/-- **Independence at correlation zero.** `Φ₂(h, k; 0) = Φ(h) Φ(k)`. -/
+@[simp]
+theorem bivariateNormalCdf_zero (h k : ℝ) :
+    bivariateNormalCdf 0 h k = cdf (gaussianReal 0 1) h * cdf (gaussianReal 0 1) k := by
+  rw [bivariateNormalCdf_eq_integral (by simp), cdf_eq_real (gaussianReal 0 1) h,
+    measureReal_gaussianReal_eq_setIntegral 0 one_ne_zero, ← integral_mul_const]
+  simp
 
 end TauCeti.Probability

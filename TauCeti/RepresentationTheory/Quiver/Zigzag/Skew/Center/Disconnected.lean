@@ -71,7 +71,7 @@ private theorem centerAssembly_repr_vertex (x : (G.ConnectedComponent → k) × 
   simp only [centerAssembly, LinearMap.coe_mk, AddHom.coe_mk, map_add, map_sum, map_smul,
     ← skewZigzagBasisFun_inl k G c t, ← skewZigzagBasisFun_inr_inr k G c t,
     ← skewZigzagBasis_apply, Module.Basis.repr_self]
-  simp [Finsupp.single_apply, eq_comm]
+  simp [Finsupp.single_apply]
 
 private theorem centerAssembly_repr_volume (x : (G.ConnectedComponent → k) × (V → k))
     (i : V) :

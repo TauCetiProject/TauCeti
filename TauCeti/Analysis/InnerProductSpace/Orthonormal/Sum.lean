@@ -36,6 +36,8 @@ curvature:
   products taken against the basis vector on the right, `∑ i, ⟪x, b i⟫ ⟪y, b i⟫ = ⟪x, y⟫`.
 * `OrthonormalBasis.real_inner_fin_two`: in a real plane with orthonormal basis `b`,
   `⟪x, y⟫ = ⟪x, b₀⟫ ⟪y, b₀⟫ + ⟪x, b₁⟫ ⟪y, b₁⟫`.
+* `OrthonormalBasis.sum_erase_norm_repr_sq_eq`: Parseval with one coordinate removed,
+  `∑ j ≠ i₀, ‖b.repr x j‖ ^ 2 = ‖x‖ ^ 2 - ‖b.repr x i₀‖ ^ 2`.
 * `OrthonormalBasis.sum_apply_mul_inner_mul_inner`: a scalar-valued bilinear map `B` satisfies
   `∑ i, ∑ j, B (u i) (v j) * ⟪u i, x⟫ * ⟪v j, y⟫ = B x y` in a pair of orthonormal bases.
 * `OrthonormalBasis.bilin_eq_inner_mul_sum_add_sum_sum_inner_starProjection`: the same expansion
@@ -113,6 +115,15 @@ theorem inner_sum_inner_smul {F : Type*} [SeminormedAddCommGroup F] [InnerProduc
     (b : OrthonormalBasis ι 𝕜 E) {e : ι → F} (he : Orthonormal 𝕜 e) (x y : E) :
     ⟪∑ i, ⟪b i, x⟫_𝕜 • e i, ∑ i, ⟪b i, y⟫_𝕜 • e i⟫_𝕜 = ⟪x, y⟫_𝕜 := by
   simp_rw [he.inner_sum, inner_conj_symm, b.sum_inner_mul_inner]
+
+/-- Parseval's identity with one coordinate removed: the squared norms of the coordinates
+of `x` in an orthonormal basis `b` sum to `‖x‖ ^ 2 - ‖b.repr x i₀‖ ^ 2` over the indices
+other than `i₀`. -/
+theorem sum_erase_norm_repr_sq_eq [DecidableEq ι]
+    (b : OrthonormalBasis ι 𝕜 E) (x : E) (i₀ : ι) :
+    (∑ j ∈ Finset.univ.erase i₀, ‖b.repr x j‖ ^ 2) = ‖x‖ ^ 2 - ‖b.repr x i₀‖ ^ 2 := by
+  rw [← b.sum_sq_norm_inner_right x, ← Finset.add_sum_erase _ _ (Finset.mem_univ i₀)]
+  simp only [← b.repr_apply_apply, add_sub_cancel_left]
 
 /-- The norm of a vector is at most the sum of the norms of its coordinates in an orthonormal
 basis: `‖x‖ ≤ ∑ i, ‖⟪b i, x⟫‖`. -/
