@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.IdentDistrib.Conditional
-import Mathlib.Probability.Independence.Basic
 
 /-!
 # Independent copies given the joint past
@@ -48,14 +47,10 @@ theorem condIdentDistrib_prod_swap (h : IdentDistrib f g μ ν)
     TauCeti.CondIdentDistrib (@Prod.instMeasurableSpace Ω Ω' m m')
       (fun ω ↦ (f ω.1, g ω.2)) (fun ω ↦ (g ω.2, f ω.1)) (μ.prod ν) := by
   have hle := MeasurableSpace.prod_mono hm hm'
-  have hf := h.aemeasurable_fst.comp_quasiMeasurePreserving
-    (Measure.quasiMeasurePreserving_fst (ν := ν))
-  have hg := h.aemeasurable_snd.comp_quasiMeasurePreserving
-    (Measure.quasiMeasurePreserving_snd (μ := μ))
   have hfg : AEMeasurable (fun ω : Ω × Ω' ↦ (f ω.1, g ω.2)) (μ.prod ν) :=
-    hf.prodMk hg
+    h.aemeasurable_fst.prodMap h.aemeasurable_snd
   have hgf : AEMeasurable (fun ω : Ω × Ω' ↦ (g ω.2, f ω.1)) (μ.prod ν) :=
-    hg.prodMk hf
+    (h.aemeasurable_snd.prodMap h.aemeasurable_fst).prod_swap
   rw [TauCeti.condIdentDistrib_iff]
   intro s hs
   refine ⟨hfg.restrict, hgf.restrict, ?_⟩
@@ -86,8 +81,13 @@ theorem condIdentDistrib_prod_swap (h : IdentDistrib f g μ ν)
     Measure.restrict_apply (hle _ hs), Measure.restrict_apply (hle _ hs)] at heval
   simp only [Measure.map_apply_of_aemeasurable hfg.restrict (ha.prod hb),
     Measure.map_apply_of_aemeasurable hgf.restrict (ha.prod hb),
-    Measure.restrict_apply' (hle _ hs), mk_preimage_prod,
-    inter_comm]
-  convert heval using 1 <;> congr 1
+    Measure.restrict_apply' (hle _ hs)]
+  have hA : (fun ω : Ω × Ω' ↦ (f ω.1, g ω.2)) ⁻¹' (a ×ˢ b) = A :=
+    Set.prod_preimage_eq.symm
+  have hB : (fun ω : Ω × Ω' ↦ (g ω.2, f ω.1)) ⁻¹' (a ×ˢ b) = B := by
+    ext ω
+    simp [B, and_comm]
+  rw [hA, hB, inter_comm A s, inter_comm B s]
+  exact heval
 
 end ProbabilityTheory.IdentDistrib
