@@ -150,11 +150,8 @@ instance instNonarchimedeanGroupUnits
     [∀ v : HeightOneSpectrum R, Finite (R ⧸ v.asIdeal)] :
     NonarchimedeanGroup 𝔸ᶠ[R, K]ˣ := by
   let f : sIntegralUnits R K ∅ →* ∀ v : HeightOneSpectrum R, (v.adicCompletion K)ˣ :=
-    { toFun x := ⇑(unitsContinuousMulEquiv R K x)
-      map_one' := funext fun v ↦ by
-        simp only [OneMemClass.coe_one, map_one, RestrictedProduct.one_apply, Pi.one_apply]
-      map_mul' x y := funext fun v ↦ by
-        simp only [Subgroup.coe_mul, map_mul, RestrictedProduct.mul_apply, Pi.mul_apply] }
+    RestrictedProduct.coeMonoidHom.comp
+      ((unitsContinuousMulEquiv R K).toMonoidHom.comp (sIntegralUnits R K ∅).subtype)
   have : NonarchimedeanGroup (sIntegralUnits R K ∅) := by
     have htop : (inferInstance : TopologicalSpace (sIntegralUnits R K ∅)) =
         TopologicalSpace.induced f Pi.topologicalSpace :=

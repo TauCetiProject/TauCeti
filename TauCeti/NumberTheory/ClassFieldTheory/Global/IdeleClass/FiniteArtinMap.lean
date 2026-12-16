@@ -245,9 +245,7 @@ variable (K) in
 map `finiteIdeleArtinMap K : 𝔸_{K,f}^× → G_K^ab` is surjective. -/
 theorem surjective_finiteIdeleArtinMap : Function.Surjective (finiteIdeleArtinMap K) := by
   obtain ⟨_, _, hS_surj⟩ := exists_isCompact_surjOn_finiteIdeleArtinMap K
-  intro g
-  obtain ⟨a, -, ha⟩ := hS_surj (Set.mem_univ g)
-  exact ⟨a, ha⟩
+  exact hS_surj.surjective
 
 variable (K) in
 /-- **The Artin symbol of `L/K` on finite ideles is surjective.** For a finite normal extension

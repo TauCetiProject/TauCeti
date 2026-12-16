@@ -135,15 +135,13 @@ theorem existsUnique_continuous_comp_finiteIdeleArtinMap_eq
     MonoidHom.liftOfRightInverse_comp _ _ _ _
   have hμ_cont : Continuous μ := by
     have : CompactSpace S := isCompact_iff_compactSpace.mp hS_compact
-    let f : S → Field.absoluteGaloisGroupAbelianization K := fun x ↦ finiteIdeleArtinMap K x.val
+    let f : S → Field.absoluteGaloisGroupAbelianization K := S.domRestrict (finiteIdeleArtinMap K)
     have hf_cont : Continuous f := (continuous_finiteIdeleArtinMap K).comp continuous_subtypeVal
-    have hf_surj : Function.Surjective f := fun g ↦ by
-      obtain ⟨a, haS, hag⟩ := hS_surj (Set.mem_univ g)
-      exact ⟨⟨a, haS⟩, hag⟩
+    have hf_surj : Function.Surjective f := Set.surjOn_iff_surjective.mp hS_surj
     have hf_quot : Topology.IsQuotientMap f := hf_cont.isClosedMap.isQuotientMap hf_cont hf_surj
     rw [hf_quot.continuous_iff]
     have hcomp : μ ∘ f = θ ∘ Subtype.val := funext fun x ↦ by
-      simpa only [Function.comp_apply, MonoidHom.comp_apply, f] using
+      simpa only [Function.comp_apply, MonoidHom.comp_apply, f, Set.domRestrict_apply] using
         DFunLike.congr_fun hμ_comp x.val
     rw [hcomp]
     exact hθ_cont.comp continuous_subtypeVal
