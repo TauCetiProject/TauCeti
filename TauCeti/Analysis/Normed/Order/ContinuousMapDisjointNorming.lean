@@ -60,14 +60,6 @@ omit [T2Space X] in
 private theorem continuousMap_integrable (f : C(X, ℝ)) : Integrable (fun x => f x) ν :=
   f.continuous.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace f)
 
-omit [T2Space X] in
-private theorem measureReal_le_integral {f : C(X, ℝ)} (hf0 : ∀ x, 0 ≤ f x) {C : Set X}
-    (hf1 : ∀ x ∈ C, 1 ≤ f x) : ν.real C ≤ ∫ x, f x ∂ν := by
-  have h := mul_meas_ge_le_integral_of_nonneg (ae_of_all ν hf0) (continuousMap_integrable f) 1
-  rw [one_mul] at h
-  have hsubset : C ⊆ {x | 1 ≤ f x} := fun x hx ↦ hf1 x hx
-  exact (measureReal_mono hsubset).trans h
-
 end IntegralBounds
 
 private theorem exists_small_mass_block (ψ : ℕ → C(X, ℝ) →P[ℝ] ℝ)
@@ -93,20 +85,23 @@ private theorem exists_small_mass_block (ψ : ℕ → C(X, ℝ) →P[ℝ] ℝ)
   have hρg : ρ g < 3 / 16 := by
     rw [hνrep]
     refine lt_of_le_of_lt ((continuousMap_integrable g).integral_le_measureReal_of_le_one
-      (fun x ↦ (hg01 x).2) hOopen.measurableSet
+      hOopen.measurableSet (fun x _ ↦ (hg01 x).2)
       fun x hx => le_of_eq (hg0 hx)) hOreal
   -- a block in which the average of `ψ g` is small
   have hev : ∀ᶠ j : ℕ in (hyperfilter ℕ : Filter ℕ),
       (1 / ((j : ℝ) + 1)) * ∑ i ∈ P j, ψ i g < 1 / 4 ∧ 2 * (M + L) + 2 ≤ j :=
     ((hρ g).eventually (gt_mem_nhds (by linarith))).and
-      (hyperfilter_le_cofinite (Nat.cofinite_eq_atTop ▸ eventually_ge_atTop _))
+      (hyperfilter_le_cofinite (by
+        rw [Nat.cofinite_eq_atTop]
+        exact eventually_ge_atTop _))
   obtain ⟨j, hjavg, hjbig⟩ := hev.exists
   set S := P j
   have hj1 : (0 : ℝ) < (j : ℝ) + 1 := by positivity
   have hsumZ : ∑ i ∈ S, (μ i).real Z < ((j : ℝ) + 1) / 4 := by
     have h1 : ∀ i ∈ S, (μ i).real Z ≤ ψ i g := fun i _ => by
       rw [hrep]
-      exact measureReal_le_integral (fun x ↦ (hg01 x).1) fun x hx => (hg1 hx).ge
+      exact (continuousMap_integrable g).measureReal_le_integral_of_one_le
+        (ae_of_all _ fun x ↦ (hg01 x).1) fun x hx => (hg1 hx).ge
     have h2 := Finset.sum_le_sum h1
     rw [one_div, inv_mul_lt_iff₀ hj1] at hjavg
     linarith
@@ -183,7 +178,8 @@ private theorem exists_urysohn_norming_off_closed {L : ℕ} (ψ : ℕ → C(X, �
   have hψw : ∀ t, 7 / 16 < ψ (e t) w := by
     intro t
     rw [hrep]
-    have h1 := measureReal_le_integral (ν := μ (e t)) (fun x ↦ (hw01 x).1)
+    have h1 := (continuousMap_integrable (ν := μ (e t)) w).measureReal_le_integral_of_one_le
+      (ae_of_all _ fun x ↦ (hw01 x).1)
       fun x hx => (hw1 hx).ge
     have h2 : (μ (e t)).real (K t) ≤ (μ (e t)).real C :=
       measureReal_mono (Set.subset_iUnion K t)
@@ -197,17 +193,16 @@ private theorem exists_truncated_norming_function (ψ : C(X, ℝ) →P[ℝ] ℝ)
     {w v : C(X, ℝ)} (hv0w : v ∈ Icc 0 w) {Z : Set X}
     (hw0 : ∀ x ∈ Z, w x = 0) (hw01 : ∀ x, 0 ≤ w x ∧ w x ≤ 1)
     (hψw : 7 / 16 < ψ w) (hvψ : ψ w - 1 / 16 ≤ ψ v) :
-    ∃ (h : C(X, ℝ)) (D : Set X), IsClosed D ∧ (∀ x, 0 ≤ h x ∧ h x ≤ 1) ∧
-      1 / 8 ≤ ψ h ∧ (∀ x ∈ Z, h x = 0) ∧ (∀ x, 0 < h x → x ∈ D) ∧ Disjoint D Z ∧
-      D = {x | 1 / 4 ≤ v x} := by
-  let D : Set X := {x | 1 / 4 ≤ v x}
+    ∃ h : C(X, ℝ), IsClosed {x | 1 / 4 ≤ v x} ∧ (∀ x, 0 ≤ h x ∧ h x ≤ 1) ∧
+      1 / 8 ≤ ψ h ∧ (∀ x ∈ Z, h x = 0) ∧ (∀ x, 0 < h x → 1 / 4 ≤ v x) ∧
+      Disjoint {x | 1 / 4 ≤ v x} Z := by
   set hh : C(X, ℝ) := (v - (1 / 4 : ℝ) • (1 : C(X, ℝ))) ⊔ 0
   have hhx : ∀ x, hh x = max (v x - 1 / 4) 0 := fun x => by
     simp [hh, ContinuousMap.sup_apply]
   have hvw : ∀ x, v x ≤ w x := fun x => hv0w.2 x
-  refine ⟨hh, D, isClosed_le continuous_const v.continuous,
+  refine ⟨hh, isClosed_le continuous_const v.continuous,
     fun x ↦ ⟨by rw [hhx]; exact le_max_right _ _, ?_⟩, ?_,
-    fun x hx ↦ ?_, fun x hx ↦ ?_, ?_, rfl⟩
+    fun x hx ↦ ?_, fun x hx ↦ ?_, ?_⟩
   · rw [hhx]
     exact max_le (by linarith [hvw x, (hw01 x).2]) zero_le_one
   · have hle : v ≤ hh + (1 / 4 : ℝ) • (1 : C(X, ℝ)) :=
@@ -221,8 +216,7 @@ private theorem exists_truncated_norming_function (ψ : C(X, ℝ) →P[ℝ] ℝ)
   · rw [hhx]
     have : v x ≤ 0 := (hvw x).trans (le_of_eq (hw0 x hx))
     exact max_eq_right (by linarith)
-  · simp only [D, Set.mem_ofPred_eq]
-    rw [hhx] at hx
+  · rw [hhx] at hx
     by_contra h; push Not at h
     have : max (v x - 1 / 4) 0 = 0 := max_eq_right (by linarith)
     linarith
@@ -272,11 +266,10 @@ private theorem extraction_step (ψ : ℕ → C(X, ℝ) →P[ℝ] ℝ) (hone : �
   obtain ⟨t, ht⟩ := νρ.exists_measureReal_le_div_card_of_pairwise_disjoint
     (fun t ↦ (isClosed_le continuous_const (v t).continuous).measurableSet) hDdis
   rw [hν1, Fintype.card_fin] at ht
-  obtain ⟨h, D, hDc, hh01, hhψ, hhZ, hhD, hdis, hD⟩ :=
+  obtain ⟨h, hDc, hh01, hhψ, hhZ, hhD, hdis⟩ :=
     exists_truncated_norming_function (ψ (e t)) (hone (e t)) (hv0w t) hw0 hw01 (hψw t) (hvψ t)
-  refine ⟨e t, heM t, h, D, hDc, hh01, hhψ, hhZ, hhD, hdis, ?_⟩
-  rw [hD]
-  exact ht.trans_eq (by simp [L, one_div, inv_pow])
+  exact ⟨e t, heM t, h, {x | 1 / 4 ≤ v t x}, hDc, hh01, hhψ, hhZ, hhD, hdis,
+    ht.trans_eq (by simp [L, one_div, inv_pow])⟩
 
 omit [T2Space X] [MeasurableSpace X] [BorelSpace X] in
 private theorem exists_block_average_state (ψ : ℕ → C(X, ℝ) →P[ℝ] ℝ)
@@ -360,13 +353,15 @@ private theorem iterate_extraction (ψ : ℕ → C(X, ℝ) →P[ℝ] ℝ) (νρ 
     have h1 : (seq (m + 1)).2 ≤ σ (m + 1) := hindex (m + 1)
     have h2 : (seq (m + 1)).2 = σ m + 1 := by rw [hseqs]
     omega
-  have hZmono : Monotone fun m => (seq m).1 := monotone_nat_of_le_succ fun m => by
-    change (seq m).1 ⊆ (seq (m + 1)).1
-    rw [hseqs]; exact Set.subset_union_left
+  have hstep (m : ℕ) : (seq m).1 ⊆ (seq (m + 1)).1 := by
+    rw [hseqs]
+    exact Set.subset_union_left
+  have hZmono : Monotone fun m => (seq m).1 := monotone_nat_of_le_succ hstep
   have hDZ : ∀ m m', m < m' → D m ⊆ (seq m').1 := fun m m' hmm' => by
     refine subset_trans ?_ (hZmono (Nat.succ_le_of_lt hmm'))
-    change Df (seq m).1 (seq m).2 m ⊆ (seq (m + 1)).1
-    rw [hseqs]; exact Set.subset_union_right
+    dsimp only [D]
+    rw [hseqs]
+    exact Set.subset_union_right
   refine ⟨σ, H, hσ, h01, fun i j hij ↦ ?_, htest⟩
   -- A positive value at an earlier step lies in a closed set avoided by later functions.
   have key : ∀ a b, a < b → ∀ x, H a x = 0 ∨ H b x = 0 := by

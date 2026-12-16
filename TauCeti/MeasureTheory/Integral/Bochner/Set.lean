@@ -42,9 +42,15 @@ bound `0 ≤ f ≤ c₁ g₁ + c₂ g₂` integrates to the same bound for the i
 only controlled through its lower integral, and turns a bound
 on the Lebesgue integral of a nonnegative function into integrability and a bound on its Bochner
 integral. Finally, the set integrals of two integrable functions over any set differ by at most
-their `L¹` distance.
+their `L¹` distance. Bounds by one on a measurable set give upper and lower bounds on the
+integral by the real measure of that set.
 
 ## Main statements
+
+* `MeasureTheory.Integrable.integral_le_measureReal_of_le_one` bounds the integral by the mass
+  of a measurable set on which the integrand is at most one, if it is nonpositive elsewhere.
+* `MeasureTheory.Integrable.measureReal_le_integral_of_one_le` bounds the mass of a set by the
+  integral when the integrand is at least one on that set and nonnegative almost everywhere.
 
 * `TauCeti.continuous_integral_of_compact_support`: the parametric integral of a jointly
   continuous integrand which vanishes unless `r ∈ K`, for compact `K`, is continuous.
@@ -119,15 +125,27 @@ a measurable set outside which the function is nonpositive. -/
 theorem MeasureTheory.Integrable.integral_le_measureReal_of_le_one
     {X : Type*} [MeasurableSpace X] {ν : Measure X} [IsFiniteMeasure ν]
     {f : X → ℝ} (hf : Integrable f ν)
-    (hf1 : ∀ x, f x ≤ 1) {s : Set X} (hs : MeasurableSet s)
+    {s : Set X} (hs : MeasurableSet s) (hf1 : ∀ x ∈ s, f x ≤ 1)
     (hf0 : ∀ x ∉ s, f x ≤ 0) : (∫ x, f x ∂ν) ≤ ν.real s := by
   rw [← integral_indicator_one hs]
   refine integral_mono hf ((integrable_const 1).indicator hs) fun x ↦ ?_
   by_cases hx : x ∈ s
   · rw [indicator_of_mem hx]
-    exact hf1 x
+    exact hf1 x hx
   · rw [indicator_of_notMem hx]
     exact hf0 x hx
+
+open MeasureTheory Set in
+/-- The mass of a set is at most the integral of a function that is at least one on the set
+and nonnegative almost everywhere. -/
+theorem MeasureTheory.Integrable.measureReal_le_integral_of_one_le
+    {X : Type*} [MeasurableSpace X] {ν : Measure X} [IsFiniteMeasure ν]
+    {f : X → ℝ} (hf : Integrable f ν) (hf0 : 0 ≤ᵐ[ν] f) {s : Set X}
+    (hf1 : ∀ x ∈ s, 1 ≤ f x) : ν.real s ≤ ∫ x, f x ∂ν := by
+  have h := mul_meas_ge_le_integral_of_nonneg hf0 hf 1
+  rw [one_mul] at h
+  have hs : s ⊆ {x | 1 ≤ f x} := fun x hx ↦ hf1 x hx
+  exact (measureReal_mono hs).trans h
 
 open MeasureTheory Function Set
 open scoped ENNReal

@@ -24,7 +24,13 @@ squared pushforward records both. For a measure carried by the nonnegative
 half-line, squaring and `Real.sqrt` induce mutually inverse pushforwards, so either pushforward
 determines the measure outright.
 
+Some member of a nonempty finite pairwise disjoint family of measurable sets has real measure
+at most the total mass divided by the size of the family.
+
 ## Main results
+
+* `MeasureTheory.Measure.exists_measureReal_le_div_card_of_pairwise_disjoint` bounds the real
+  measure of one member of a finite disjoint family by the average mass.
 
 * `MeasureTheory.Measure.measureReal_le_sum_div_of_le` — a bound by a finite sum divided by a
   nonzero constant passes to real-valued measures when each summand is finite;
