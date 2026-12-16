@@ -11,6 +11,7 @@ public import TauCeti.RepresentationTheory.LinearCharacter.Basic
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.InvariantBasisNumber
 import TauCeti.RepresentationTheory.Invariants
+import TauCeti.RepresentationTheory.LinearCharacter.WeightSpace
 import TauCeti.RepresentationTheory.Quotient
 
 /-!
