@@ -691,11 +691,6 @@ theorem lintegral_decreasingRearrangement (hf : AEMeasurable f μ) :
     ∫⁻ s in Ioi 0, μ.decreasingRearrangement f s = ∫⁻ y, f y ∂μ := by
   simpa using μ.lintegral_rpow_decreasingRearrangement hf one_pos
 
-/-- The integrals `∫₀ⁿ f*` increase to `∫ f dμ`. -/
-theorem iSup_setLIntegral_Ioc_decreasingRearrangement (hf : AEMeasurable f μ) :
-    ⨆ n : ℕ, ∫⁻ s in Ioc 0 (n : ℝ), μ.decreasingRearrangement f s = ∫⁻ y, f y ∂μ := by
-  rw [← setLIntegral_Ioi_eq_iSup_Ioc_nat, μ.lintegral_decreasingRearrangement hf]
-
 /-- The decreasing rearrangement has the same `Lᵖ` seminorm on `(0, ∞)` as `f`, for every
 exponent `p ∈ [0, ∞]`. -/
 @[simp]
@@ -974,14 +969,11 @@ theorem setLIntegral_decreasingRearrangement_tsub (c : ℝ≥0∞) (t : ℝ) :
       (ENNReal.ofReal_lt_ofReal_iff (hr.1.trans hr.2)).2 hr.2
     rw [ENNReal.ofReal_toReal hmfin] at hlt
     exact (μ.lt_decreasingRearrangement_iff.2 (hlt.trans_le (min_le_right _ _))).le
-  have hadd :
-      (∫⁻ r in Ioc 0 m, (μ.decreasingRearrangement f r - c)) + ENNReal.ofReal m * c =
-        ∫⁻ r in Ioc 0 m, μ.decreasingRearrangement f r := by
-    calc
-      _ = ∫⁻ r in Ioc 0 m, (μ.decreasingRearrangement f r - c + c) := by
-        simpa only [sub_zero] using (setLIntegral_Ioc_add_const _ c 0 m).symm
-      _ = _ := lintegral_congr_ae (hbig.mono fun _ hr ↦ tsub_add_cancel_of_le hr)
-  rw [← hadd, ENNReal.add_sub_cancel_right (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hc)]
+  have hcfin : (∫⁻ _ in Ioc 0 m, c) ≠ ∞ := by
+    rw [setLIntegral_const, Real.volume_Ioc, sub_zero]
+    exact ENNReal.mul_ne_top hc ENNReal.ofReal_ne_top
+  rw [lintegral_sub measurable_const hcfin hbig, setLIntegral_const, Real.volume_Ioc, sub_zero,
+    mul_comm c]
 
 private theorem setLIntegral_tsub_decreasingRearrangement_le_of_affine_bound
     {a l : ℝ} (hl : 0 ≤ l)
