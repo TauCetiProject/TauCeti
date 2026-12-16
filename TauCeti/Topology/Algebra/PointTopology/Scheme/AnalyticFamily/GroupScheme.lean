@@ -38,8 +38,9 @@ point `φ w = 1`, commutativity is not needed.
 * `TauCeti.SchemePointTopology.IsJet.mul`, `.inv`, `.div`, `.pow`, `.zpow`: group operations act
   pointwise on jets of analytic families.
 * `TauCeti.SchemePointTopology.IsFirstOrderConstAt.mul`, `.pow`, `.inv`, `.div`, `.zpow` and
-  `TauCeti.SchemePointTopology.isFirstOrderConstAt_inv_iff`: group operations preserve (and
-  inversion reflects) constancy to first order.
+  `TauCeti.SchemePointTopology.isFirstOrderConstAt_inv_iff`: group operations preserve
+  constancy to first order for analytic families, and inversion preserves and reflects it
+  unconditionally.
 * `TauCeti.SchemePointTopology.IsAnalyticFamilyAt.isFirstOrderConstAt_of_zpow_of_apply_eq_one`:
   cancellation of powers for first-order constancy at the identity of any group scheme.
 * `TauCeti.SchemePointTopology.IsAnalyticFamilyAt.isFirstOrderConstAt_of_zpow`,
@@ -47,8 +48,9 @@ point `φ w = 1`, commutativity is not needed.
   `TauCeti.SchemePointTopology.IsAnalyticFamilyAt.isFirstOrderConstAt_pow_iff`: cancellation of
   powers for first-order constancy on a commutative group scheme.
 * `TauCeti.SchemePointTopology.IsAnalyticFamilyAt.isAnalyticImmersionAt_zpow_iff`,
-  `TauCeti.SchemePointTopology.IsAnalyticFamilyAt.isAnalyticImmersionAt_pow_iff`: passing to the
-  `n`-th power preserves and reflects analytic immersions when `(n : 𝕜) ≠ 0`.
+  `TauCeti.SchemePointTopology.IsAnalyticFamilyAt.isAnalyticImmersionAt_pow_iff`: on a
+  commutative group scheme, for `φ` analytic at `w`, passing to the `n`-th power preserves and
+  reflects analytic immersions when `(n : 𝕜) ≠ 0`.
 
 ## References
 

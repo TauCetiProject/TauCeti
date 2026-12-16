@@ -56,9 +56,9 @@ theorem snd_mul_of_isCentralScalar {R M : Type*} [Mul R] [Add M] [SMul R M] [SMu
 /-- Projecting the trivial square-zero extension `R ⊕ M` back to `R` after embedding `R` is the
 identity algebra homomorphism. -/
 @[simp]
-theorem fstHom_comp_inlAlgHom (k R M : Type*) [CommSemiring k] [Semiring R] [Algebra k R]
-    [AddCommMonoid M] [Module R M] [Module Rᵐᵒᵖ M] [SMulCommClass R Rᵐᵒᵖ M]
-    [IsCentralScalar R M] [Module k M] [IsScalarTower k R M] :
+theorem fstHom_comp_inlAlgHom (k R M : Type*) [CommSemiring k] [Semiring R] [AddCommMonoid M]
+    [Algebra k R] [Module k M] [Module R M] [Module Rᵐᵒᵖ M] [SMulCommClass R Rᵐᵒᵖ M]
+    [IsScalarTower k R M] [IsScalarTower k Rᵐᵒᵖ M] :
     (fstHom k R M).comp (inlAlgHom k R M) = AlgHom.id k R := by
   ext
   simp
