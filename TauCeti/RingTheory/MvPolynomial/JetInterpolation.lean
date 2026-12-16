@@ -57,7 +57,9 @@ when `d + 1 ≤ 2 * card ι` and surjective when `2 * card ι ≤ d + 1`; under 
 ## Main results
 
 * `TauCeti.firstJetMap_surjective_iff`: the first-jet map is onto iff the value map is onto and
-  the derivative map on its kernel is onto.
+  the derivative map on its kernel is onto; at well-poised points both are onto
+  (`TauCeti.WellPoised.firstJetValueMap_surjective`,
+  `TauCeti.WellPoised.firstJetDerivMap_surjective`).
 * `TauCeti.firstJetMatrix_mulVec`, `TauCeti.toLin_firstJetMatrix`: the matrix represents the
   first-jet map in monomial coordinates.
 * `TauCeti.firstJetMap_surjective_iff_mulVec_surjective`: the first-jet map is onto iff
@@ -403,6 +405,23 @@ theorem WellPoised.card_mul_le_choose [RankCondition R] [Fintype ι] [Fintype σ
     ← Nat.card_eq_fintype_card (α := {s : σ →₀ ℕ // s.degree ≤ d}),
     Finsupp.card_degree_le_eq_choose] at hle
 
+/-- At well-poised points the values of the polynomials of total degree at most `d` can be
+prescribed. -/
+theorem WellPoised.firstJetValueMap_surjective (hP : WellPoised P d) :
+    Function.Surjective (firstJetValueMap P d) := fun v ↦ by
+  obtain ⟨f, hf⟩ := hP fun i z ↦ z.elim (v i) 0
+  exact ⟨f, funext fun i ↦ by simpa using congr_fun (congr_fun hf i) none⟩
+
+/-- At well-poised points the first partial derivatives of the polynomials of total degree at most
+`d` vanishing at every point can be prescribed. -/
+theorem WellPoised.firstJetDerivMap_surjective (hP : WellPoised P d) :
+    Function.Surjective (firstJetDerivMap P d) := fun w ↦ by
+  obtain ⟨f, hf⟩ := hP fun i z ↦ z.elim 0 (w i)
+  have hf' (i : ι) (z : Option σ) := congr_fun (congr_fun hf i) z
+  refine ⟨⟨f, (mem_ker_firstJetValueMap P d).2 fun i ↦ by simpa using hf' i none⟩, ?_⟩
+  funext i j
+  simpa using hf' i (some j)
+
 end CommSemiring
 
 section CommRing
@@ -414,24 +433,18 @@ polynomials vanishing at the points can be prescribed. -/
 theorem firstJetMap_surjective_iff :
     Function.Surjective (firstJetMap P d) ↔
       Function.Surjective (firstJetValueMap P d) ∧ Function.Surjective (firstJetDerivMap P d) := by
-  refine ⟨fun h ↦ ⟨fun v ↦ ?_, fun w ↦ ?_⟩, fun ⟨hv, hw⟩ t ↦ ?_⟩
-  · obtain ⟨f, hf⟩ := h fun i z ↦ z.elim (v i) 0
-    exact ⟨f, funext fun i ↦ by simpa using congr_fun (congr_fun hf i) none⟩
-  · obtain ⟨f, hf⟩ := h fun i z ↦ z.elim 0 (w i)
-    have hf' (i : ι) (z : Option σ) := congr_fun (congr_fun hf i) z
-    refine ⟨⟨f, (mem_ker_firstJetValueMap P d).2 fun i ↦ by simpa using hf' i none⟩, ?_⟩
-    funext i j
-    simpa using hf' i (some j)
-  · obtain ⟨g, hg⟩ := hv fun i ↦ t i none
-    obtain ⟨h, hh⟩ := hw fun i j ↦ t i (some j) - eval (P i) (pderiv j (g : MvPolynomial σ R))
-    have hh0 := (mem_ker_firstJetValueMap P d).1 h.property
-    refine ⟨g + h, funext fun i ↦ funext fun z ↦ ?_⟩
-    cases z with
-    | none => simpa [hh0 i] using congr_fun hg i
-    | some j =>
-      have hj := congr_fun (congr_fun hh i) j
-      rw [firstJetDerivMap_apply] at hj
-      simp [hj]
+  refine ⟨fun h ↦ ⟨(wellPoised_iff.2 h).firstJetValueMap_surjective,
+    (wellPoised_iff.2 h).firstJetDerivMap_surjective⟩, fun ⟨hv, hw⟩ t ↦ ?_⟩
+  obtain ⟨g, hg⟩ := hv fun i ↦ t i none
+  obtain ⟨h, hh⟩ := hw fun i j ↦ t i (some j) - eval (P i) (pderiv j (g : MvPolynomial σ R))
+  have hh0 := (mem_ker_firstJetValueMap P d).1 h.property
+  refine ⟨g + h, funext fun i ↦ funext fun z ↦ ?_⟩
+  cases z with
+  | none => simpa [hh0 i] using congr_fun hg i
+  | some j =>
+    have hj := congr_fun (congr_fun hh i) j
+    rw [firstJetDerivMap_apply] at hj
+    simp [hj]
 
 /-- A single point is well poised in every positive degree: the affine polynomial
 `a + ∑ⱼ bⱼ (Xⱼ - xⱼ)` has value `a` and gradient `b` at `x`. -/

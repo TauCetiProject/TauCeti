@@ -165,6 +165,12 @@ theorem mem_decode {X : ZFSet.{u}} {p : P.Cond} : p ∈ P.decode X ↔ p.val ∈
 theorem decode_carrier : P.decode P.carrier = Set.univ :=
   Set.eq_univ_of_forall fun p ↦ p.mem_carrier
 
+variable (P) in
+/-- Only the codes of conditions in a set matter to its decoding. -/
+@[simp]
+theorem decode_inter_carrier (X : ZFSet.{u}) : P.decode (X ∩ P.carrier) = P.decode X :=
+  Set.ext fun p ↦ by simp [p.mem_carrier]
+
 /-- Two subsets of the set of conditions are equal exactly when they decode to the same set of
 conditions. -/
 theorem decode_inj {X Y : ZFSet.{u}} (hX : X ⊆ P.carrier) (hY : Y ⊆ P.carrier) :

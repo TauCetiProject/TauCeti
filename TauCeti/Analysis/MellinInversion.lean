@@ -16,6 +16,7 @@ import Mathlib.Analysis.Polynomial.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.Topology.Algebra.Polynomial
 import TauCeti.Analysis.Complex.NormSq
+import TauCeti.Analysis.Complex.VerticalStrip.Line.Basic
 import TauCeti.Analysis.Contour.Residue.VerticalLineShift
 import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.MellinTransform.Beta
@@ -111,10 +112,12 @@ the integral sign.
   `TauCeti.differentiableOn_integral_cpow_neg_smul`,
   `TauCeti.analyticOnNhd_integral_cpow_neg_smul`: complex differentiability and holomorphy on
   `{w : ℂ | w ∈ Complex.slitPlane ∧ |arg w| < α}`.
-* `TauCeti.continuous_add_mul_I`, `TauCeti.verticalIntegrable_of_norm_le`: continuity along, and
-  integrability on, a vertical line from pointwise continuity and an integrable majorant.
+* `TauCeti.verticalIntegrable_of_norm_le`: integrability on a vertical line from pointwise
+  continuity and an integrable majorant.
 * `TauCeti.continuousOn_mellinInv`: the Mellin inverse on an integrable line is continuous on
   `(0, ∞)`.
+* `ContinuousLinearMap.map_mellinInv`: a continuous linear map commutes with the Mellin inverse
+  on an integrable line.
 * `TauCeti.mellin_mellinInv_eq`: Mellin inversion in the order opposite to Mathlib's
   `mellinInv_mellin_eq`, recovering `G` on the line `Re s = σ` from its Mellin inverse.
 * `TauCeti.integral_cpow_add_mul_eq_mellinInv`,
@@ -185,6 +188,16 @@ theorem mellinInv_zero {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
     have hne : -(σ + y * I) ≠ 0 := fun h ↦ hy (by simpa using congrArg im h)
     rw [ofReal_zero, zero_cpow hne, zero_smul]
   rw [mellinInv, integral_congr_ae hae, integral_zero, smul_zero]
+
+/-- A continuous linear map commutes with the inverse Mellin transform along a line on which the
+function is integrable. -/
+theorem _root_.ContinuousLinearMap.map_mellinInv {E F : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℂ E] [CompleteSpace E] [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
+    (L : E →L[ℂ] F) {f : ℂ → E} {σ x : ℝ} (hf : VerticalIntegrable f σ) (hx : 0 < x) :
+    L (mellinInv σ f x) = mellinInv σ (fun z ↦ L (f z)) x := by
+  simp only [mellinInv]
+  rw [L.map_smul_of_tower, ← L.integral_comp_comm (hf.integrable_cpow_smul hx)]
+  simp_rw [L.map_smul]
 
 /-- For `x ≥ 0`, the Mellin inverse on `Re s = σ` satisfies
 `‖mellinInv σ f x‖ ≤ (x^{-σ} / 2π) ∫ ‖f(σ + i t)‖ dt`. No integrability assumption on `f` is needed,
@@ -678,18 +691,12 @@ section MellinOfMellinInv
 
 open scoped FourierTransform
 
-/-- A function continuous at every point of the vertical line `re s = σ` is continuous along
-it. -/
-theorem continuous_add_mul_I {E : Type*} [TopologicalSpace E] {G : ℂ → E} {σ : ℝ}
-    (hG : ∀ s : ℂ, s.re = σ → ContinuousAt G s) : Continuous fun t : ℝ ↦ G (σ + t * I) :=
-  continuous_iff_continuousAt.2 fun t ↦ (hG _ (by simp)).comp (by fun_prop)
-
 /-- A function continuous at every point of the vertical line `re s = σ` and dominated there by an
 integrable function of `im s` is integrable on that line. -/
 theorem verticalIntegrable_of_norm_le {E : Type*} [NormedAddCommGroup E] {G : ℂ → E}
     {φ : ℝ → ℝ} {σ : ℝ} (hG : ∀ s : ℂ, s.re = σ → ContinuousAt G s) (hφ : Integrable φ)
     (hGφ : ∀ s : ℂ, s.re = σ → ‖G s‖ ≤ φ s.im) : VerticalIntegrable G σ :=
-  hφ.mono' (continuous_add_mul_I hG).aestronglyMeasurable
+  hφ.mono' (continuous_comp_ofReal_add_mul_I fun _ => hG _ (by simp)).aestronglyMeasurable
     (Eventually.of_forall fun t ↦ by simpa using hGφ (σ + t * I) (by simp))
 
 /-- The Mellin inverse of a function integrable on a vertical line is continuous on `(0, ∞)`. -/
