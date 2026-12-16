@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Algebra.Lie.HighestWeight.Presentation
 public import TauCeti.Algebra.Lie.Sl2.DiagonalCartan
--- Non-public: `TauCeti.dotAction_ofIdx_slTwoCartanGenerator`, used only in a proof.
-import TauCeti.Algebra.Lie.Sl2.Center
 
 /-!
 # The Bernstein–Gelfand–Gelfand resolution for `sl₂`
@@ -32,7 +30,6 @@ generator to `f² · v₁`.
 
 ## Main results
 
-* `TauCeti.dotAction_ofIdx_slTwoWeight`: the dot action of `s` is `t ↦ -t - 2`.
 * `TauCeti.injective_simpleRootVermaHom_slTwo`: the embedding `M(-n - 2) ↪ M(n)`.
 * `TauCeti.exact_simpleRootVermaHom_slTwo`: **the exactness of `M(-n - 2) → M(n) → L(n)`**.
 
@@ -49,16 +46,6 @@ open LieAlgebra LieModule
 namespace TauCeti
 
 variable {K : Type*} [Field K] [CharZero K]
-
-/-- **The dot action of the simple reflection of `sl₂`** is `t ↦ -t - 2`: it carries the weight
-`t` to `s(t + 1) - 1 = -(t + 1) - 1`. -/
-theorem dotAction_ofIdx_slTwoWeight (t : K) :
-    dotAction (IsKilling.rootSystem (slTwoDiagonalCartan K)) (slTwoPositiveBase K)
-        (RootPairing.weylGroup.ofIdx _ (slTwoRootIndex K)) (slTwoWeight t) =
-      slTwoWeight (-t - 2) :=
-  dual_ext_slTwoCartanGenerator <| by
-    rw [dotAction_ofIdx_slTwoCartanGenerator, slTwoWeight_slTwoCartanGenerator,
-      slTwoWeight_slTwoCartanGenerator]
 
 variable (K) in
 /-- **The Verma embedding `M(-n - 2) ↪ M(n)` for `sl₂`**: the map `M(s ⬝ n) → M(n)` carrying the
