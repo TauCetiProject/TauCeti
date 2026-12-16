@@ -9,7 +9,8 @@ public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.FreeLoop.SampledSmoo
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Normal.Segment.Homotopy
 public import TauCeti.Geometry.Manifold.Riemannian.EVariationComparison
 public import TauCeti.Topology.MappingSpace.FreeLoop.Length
-public import TauCeti.Topology.MetricSpace.Lipschitz
+public import TauCeti.Topology.MetricSpace.Lipschitz.ArzelaAscoli
+public import TauCeti.Topology.MetricSpace.Lipschitz.Limit
 public import TauCeti.Topology.Homotopy.Homotopic.With
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.FreeLoop.Length
 import TauCeti.Geometry.Manifold.Instances.Sphere
@@ -30,7 +31,7 @@ a loop of minimal length. The argument is:
 * a minimizing sequence is replaced, inside its free homotopy class, by Lipschitz loops with
   bounded Lipschitz constant
   (`TauCeti.exists_lipschitzOnWith_joined_mkLoop_of_eVariationOn_lt_top`);
-* Arzelà–Ascoli (`TauCeti.exists_tendsto_subseq_of_lipschitz`) extracts a uniformly convergent
+* Arzelà–Ascoli (`TauCeti.exists_tendsto_subseq_of_lipschitzWith`) extracts a convergent
   subsequence in `C(I, M)`;
 * the limit stays in the free homotopy class because uniformly close loops are homotopic through
   short geodesics (`TauCeti.Manifold.exists_pos_forall_homotopic_of_edist_lt`);
@@ -47,8 +48,6 @@ interval, and its total variation on each subinterval `[s, t]` is exactly `L * (
   equal to `L * (t - s)`.
 * `TauCeti.Manifold.exists_finiteLength_mem_pathComponent`: every free loop is homotopic to a loop
   of finite length.
-* `TauCeti.Manifold.freeLoopLength_eq_pathELength_of_contMDiff`: for a smooth loop the total
-  variation is the Riemannian path length of one period `[0, 2π]` and is finite.
 
 ## References
 
@@ -75,56 +74,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [IsContMDiffRiemannianBundle IM ∞ E (fun x : M ↦ TangentSpace IM x)]
   [IsRiemannianManifold IM M]
 
-omit [FiniteDimensional ℝ E] [IM.Boundaryless] in
-/-- The path length of a smooth `2π`-periodic curve over `[-π, π]` equals its path length over
-`[0, 2π]`. -/
-private lemma pathELength_neg_pi_pi_eq {G : ℝ → M} (hG : ContMDiff 𝓘(ℝ) IM 1 G)
-    (hper : Function.Periodic G (2 * Real.pi)) :
-    Manifold.pathELength IM G (-Real.pi) Real.pi =
-      Manifold.pathELength IM G 0 (2 * Real.pi) := by
-  let : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace IM x) :=
-    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := IM) (n := ∞)
-  have h1 : eVariationOn G (Icc (-Real.pi) Real.pi) = eVariationOn G (Icc 0 (2 * Real.pi)) := by
-    have h := hper.eVariationOn_Icc_add (-Real.pi)
-    simpa [show -Real.pi + 2 * Real.pi = Real.pi by ring] using h
-  rw [← TauCeti.Manifold.eVariationOn_eq_pathELength («I» := IM) (γ := G) (a := -Real.pi)
-      (b := Real.pi) ((hG.contMDiffOn).mono (subset_univ _)),
-    ← TauCeti.Manifold.eVariationOn_eq_pathELength («I» := IM) (γ := G) (a := 0)
-      (b := 2 * Real.pi) ((hG.contMDiffOn).mono (subset_univ _))]
-  exact h1
-
-omit [FiniteDimensional ℝ E] [IM.Boundaryless] in
-/-- For a smooth loop, the total variation of its unit-interval representative is the Riemannian
-path length of one period `[0, 2π]` of `γ ∘ Circle.exp`, and is finite. -/
-lemma freeLoopLength_eq_pathELength_of_contMDiff {γ : C(Circle, M)}
-    (hγ : ContMDiff 𝓘(ℝ) IM 1 (γ ∘ Circle.exp)) :
-    freeLoopLength γ = Manifold.pathELength IM (γ ∘ Circle.exp) 0 (2 * Real.pi) ∧
-      freeLoopLength γ < ⊤ := by
-  let G : ℝ → M := γ ∘ Circle.exp
-  have hG : ContMDiff 𝓘(ℝ) IM 1 G := hγ
-  have hper : Function.Periodic G (2 * Real.pi) := by
-    intro t
-    exact congrArg γ (Circle.exp_add_two_pi t)
-  let : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace IM x) :=
-    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := IM) (n := ∞)
-  have hlen : freeLoopLength γ = Manifold.pathELength IM G 0 (2 * Real.pi) := by
-    have h1 : freeLoopLength γ = Manifold.pathELength IM G (-Real.pi) Real.pi := by
-      have hγsmooth : ContMDiff (𝓡 1) IM 1 (γ : Circle → M) :=
-        (TauCeti.contMDiff_circle_iff_comp_circleExp («I» := IM) (n := 1)).mpr hγ
-      simpa [freeLoopLength_def, G, Function.comp_def] using
-        (TauCeti.Manifold.eVariationOn_comp_unitToCircle_eq_pathELength («I» := IM) hγsmooth)
-    exact h1.trans (pathELength_neg_pi_pi_eq hG hper)
-  refine ⟨hlen, ?_⟩
-  rw [hlen]
-  have hfin : Manifold.pathELength IM G 0 (2 * Real.pi) =
-      ENNReal.ofReal
-        (∫ t in (0 : ℝ)..(2 * Real.pi),
-          ‖TauCeti.Manifold.curveVelocityWithin IM G (Icc 0 (2 * Real.pi)) t‖) :=
-    ((hG.contMDiffOn).mono (subset_univ _)).pathELength_eq_ofReal_integral_norm_curveVelocityWithin
-      subset_rfl
-  rw [hfin]
-  exact ENNReal.ofReal_lt_top
-
 end FiniteLength
 
 /-- Every free loop is homotopic to a smooth loop, hence its path component contains a loop of
@@ -138,9 +87,11 @@ lemma exists_finiteLength_mem_pathComponent
     [IsRiemannianManifold IM M]
     (γ₀ : C(Circle, M)) :
     ∃ γ ∈ pathComponent γ₀, freeLoopLength γ < ⊤ := by
+  let : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace IM x) :=
+    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := IM) (n := ∞)
   obtain ⟨γ, hγ, hj⟩ := exists_smooth_loop_joined («I» := IM) (M := M) γ₀
   exact ⟨γ, mem_pathComponent_iff.mpr hj,
-    (freeLoopLength_eq_pathELength_of_contMDiff (hγ.of_le (by simp))).2⟩
+    freeLoopLength_lt_top_of_contMDiff (hγ.of_le (by simp))⟩
 
 section MinimalLengths
 
@@ -156,18 +107,14 @@ private noncomputable def finiteLoopLengths (γ₀ : C(Circle, M)) : Set ℝ :=
 private lemma toReal_mem_finiteLoopLengths {γ₀ δ : C(Circle, M)}
     (hδ : δ ∈ pathComponent γ₀) (hδfin : freeLoopLength δ ≠ ⊤) :
     (freeLoopLength δ).toReal ∈ finiteLoopLengths γ₀ := by
-  let e := TauCeti.circleMapHomeomorphClosedUnitPath (Q := M)
-  refine ⟨ENNReal.toReal_nonneg, (e δ).val, (e δ).property, ?_, ?_⟩
-  · have hloop : mkLoop (e δ).val (e δ).property = δ := by
-      apply e.injective
-      rw [mkLoop_def]
-      simp only [Subtype.coe_eta, EmbeddingLike.apply_eq_iff_eq]
-      exact e.symm_apply_apply δ
-    rw [hloop]
+  have hclosed : (δ.comp TauCeti.unitToCircle) 0 = (δ.comp TauCeti.unitToCircle) 1 := by
+    simp
+  refine ⟨ENNReal.toReal_nonneg, δ.comp TauCeti.unitToCircle, hclosed, ?_, ?_⟩
+  · rw [mkLoop_comp_self]
     exact hδ
   · have hδfin' : eVariationOn (δ.comp TauCeti.unitToCircle) univ ≠ ⊤ := by
       simpa only [freeLoopLength_def] using hδfin
-    rw [TauCeti.coe_circleMapHomeomorphClosedUnitPath δ, freeLoopLength_def]
+    rw [freeLoopLength_def]
     exact (ENNReal.ofReal_toReal hδfin').symm
 
 /-- If `L` is a lower bound for the finite lengths in the class of `γ₀`, then any loop in the
@@ -351,7 +298,6 @@ private lemma exists_limit_loop
     {L : ℝ} (hL : 0 ≤ L) {l : ℕ → ℝ} (hl : ∀ n, 0 ≤ l n) {q : ℕ → C(I, M)}
     (hq_closed : ∀ n, q n 0 = q n 1)
     (hl_tendsto : Tendsto l atTop (𝓝 L))
-    (hl_bdd : ∀ n, l n ≤ L + 1)
     (hq_len : ∀ n, eVariationOn (q n) univ ≤ ENNReal.ofReal (l n))
     (hq_lip : ∀ n, LipschitzOnWith (NNReal.mk (l n) (hl n)) (q n) univ)
     (hq_mem : ∀ n, mkLoop (q n) (hq_closed n) ∈ pathComponent γ₀) :
@@ -360,8 +306,10 @@ private lemma exists_limit_loop
       eVariationOn qlim univ ≤ ENNReal.ofReal L ∧
       LipschitzOnWith (NNReal.mk L hL) qlim univ := by
   obtain ⟨φ, qlim, -, hconv, hlφ⟩ :=
-    exists_uniform_limit_of_lipschitz_sequence hL hl hl_tendsto hl_bdd hq_lip
-  have hcl := apply_eq_of_tendsto_of_forall_eq hconv hq_closed
+    exists_tendsto_subseq_of_lipschitzWith_of_tendsto hl hl_tendsto
+      (fun n => lipschitzOnWith_univ.mp (hq_lip n))
+  have hcl := apply_eq_of_tendsto_of_forall_eq hconv (a := (0 : I)) (b := (1 : I))
+    (fun k => hq_closed (φ k))
   refine ⟨qlim, hcl,
     mem_pathComponent_of_tendsto_uniformly (IM := IM) hconv hq_closed hcl hq_mem, ?_, ?_⟩
   · have hle : eVariationOn qlim univ ≤
@@ -374,7 +322,10 @@ private lemma exists_limit_loop
     have hof : Tendsto (fun k => ENNReal.ofReal (l (φ k))) atTop (𝓝 (ENNReal.ofReal L)) :=
       (ENNReal.continuous_ofReal.tendsto L).comp hlφ
     rwa [hof.liminf_eq] at hle
-  · exact lipschitzOnWith_of_tendsto_uniformly hL hl hconv hlφ hq_lip
+  · have hlip : LipschitzWith (NNReal.mk L hL) qlim :=
+      lipschitzWith_of_tendsto (F := atTop) (l := fun k => l (φ k)) (q := fun k => q (φ k))
+        (fun k => hl (φ k)) hL hconv hlφ (fun k => lipschitzOnWith_univ.mp (hq_lip (φ k)))
+    exact lipschitzOnWith_univ.mpr hlip
 
 /-- From a free loop `γ₀`, extract a sequence of lengths `l n` tending to the infimum `L` of
 the finite lengths in the path component of `γ₀`, together with `l n`-Lipschitz closed paths `q n`
@@ -391,17 +342,16 @@ private lemma exists_lipschitz_sequence
     ∃ (L : ℝ) (hL : 0 ≤ L) (l : ℕ → ℝ) (hl : ∀ n, 0 ≤ l n) (q : ℕ → C(I, M))
       (hq_closed : ∀ n, q n 0 = q n 1),
       Tendsto l atTop (𝓝 L) ∧
-      (∀ n, l n ≤ L + 1) ∧
       (∀ n, eVariationOn (q n) univ ≤ ENNReal.ofReal (l n)) ∧
       (∀ n, LipschitzOnWith (NNReal.mk (l n) (hl n)) (q n) univ) ∧
       (∀ n, mkLoop (q n) (hq_closed n) ∈ pathComponent γ₀) ∧
       (∀ δ ∈ pathComponent γ₀, freeLoopLength δ ≠ ⊤ → L ≤ (freeLoopLength δ).toReal) := by
   obtain ⟨L, hL, hL_le, happrox⟩ := exists_sInf_finiteLoopLengths (IM := IM) γ₀
-  obtain ⟨l, p, hp, hl_tendsto, hl_nonneg, hl_bdd, hplen, hpmem⟩ :=
+  obtain ⟨l, p, hp, hl_tendsto, hl_nonneg, _, hplen, hpmem⟩ :=
     exists_length_sequence_of_approx hL_le happrox
   obtain ⟨q, hq_closed, hq_len, hq_lip, hq_mem⟩ :=
     exists_lipschitzOnWith_mkLoop_mem_pathComponent_sequence hl_nonneg p hp hplen hpmem
-  refine ⟨L, hL, l, hl_nonneg, q, hq_closed, hl_tendsto, hl_bdd, hq_len, hq_lip, hq_mem, ?_⟩
+  refine ⟨L, hL, l, hl_nonneg, q, hq_closed, hl_tendsto, hq_len, hq_lip, hq_mem, ?_⟩
   intro δ hδ hδtop
   exact hL_le _ (toReal_mem_finiteLoopLengths hδ hδtop)
 
@@ -419,7 +369,6 @@ private lemma exists_minimizer_of_lipschitz_sequence
     {L : ℝ} (hL : 0 ≤ L) {l : ℕ → ℝ} (hl : ∀ n, 0 ≤ l n) {q : ℕ → C(I, M)}
     (hq_closed : ∀ n, q n 0 = q n 1)
     (hl_tendsto : Tendsto l atTop (𝓝 L))
-    (hl_bdd : ∀ n, l n ≤ L + 1)
     (hq_len : ∀ n, eVariationOn (q n) univ ≤ ENNReal.ofReal (l n))
     (hq_lip : ∀ n, LipschitzOnWith (NNReal.mk (l n) (hl n)) (q n) univ)
     (hq_mem : ∀ n, mkLoop (q n) (hq_closed n) ∈ pathComponent γ₀)
@@ -430,7 +379,7 @@ private lemma exists_minimizer_of_lipschitz_sequence
       (∀ δ ∈ pathComponent γ₀, freeLoopLength γ ≤ freeLoopLength δ) ∧
       LipschitzOnWith (NNReal.mk L hL) (γ.comp TauCeti.unitToCircle) univ := by
   obtain ⟨qlim, hcl, hmem, hlen_le, hlip⟩ :=
-    exists_limit_loop (IM := IM) γ₀ hL hl hq_closed hl_tendsto hl_bdd hq_len hq_lip hq_mem
+    exists_limit_loop (IM := IM) γ₀ hL hl hq_closed hl_tendsto hq_len hq_lip hq_mem
   let γ : C(Circle, M) := mkLoop qlim hcl
   have hγcomp : γ.comp TauCeti.unitToCircle = qlim := mkLoop_comp_unitToCircle qlim hcl
   have hγ_len_le : freeLoopLength γ ≤ ENNReal.ofReal L := by
@@ -467,15 +416,21 @@ theorem exists_length_minimizer_mem_pathComponent
         eVariationOn (γ.comp TauCeti.unitToCircle) (Icc s t) =
           ENNReal.ofReal (L * ((t : ℝ) - (s : ℝ)))) := by
   classical
-  obtain ⟨L, hL, l, hl, q, hq_closed, hl_tendsto, hl_bdd, hq_len, hq_lip, hq_mem, hL_le⟩ :=
+  obtain ⟨L, hL, l, hl, q, hq_closed, hl_tendsto, hq_len, hq_lip, hq_mem, hL_le⟩ :=
     exists_lipschitz_sequence (IM := IM) γ₀
   obtain ⟨γ, hγ_mem, hγ_len_eq, hmin, hγ_lip⟩ :=
-    exists_minimizer_of_lipschitz_sequence (IM := IM) γ₀ hL hl hq_closed hl_tendsto hl_bdd hq_len
+    exists_minimizer_of_lipschitz_sequence (IM := IM) γ₀ hL hl hq_closed hl_tendsto hq_len
       hq_lip hq_mem hL_le
   have htotal : eVariationOn (γ.comp TauCeti.unitToCircle) univ = ENNReal.ofReal L := by
     simpa [freeLoopLength_def] using hγ_len_eq
   refine ⟨γ, hγ_mem, L, hL, hγ_len_eq, hmin, hγ_lip, ?_⟩
-  exact eVariationOn_Icc_eq_of_lipschitz hL hγ_lip htotal
+  have htotal' : eVariationOn (γ.comp TauCeti.unitToCircle) univ =
+      (NNReal.mk L hL : ℝ≥0∞) := by
+    simpa [ENNReal.coe_nnreal_eq] using htotal
+  intro s t hst
+  have h := eVariationOn_Icc_unitInterval_eq_of_lipschitzOnWith hγ_lip htotal' s t hst
+  rw [ENNReal.coe_nnreal_eq, NNReal.coe_mk, ← ENNReal.ofReal_mul hL] at h
+  exact h
 
 end Minimizer
 

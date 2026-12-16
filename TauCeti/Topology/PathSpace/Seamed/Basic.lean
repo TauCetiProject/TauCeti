@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Dynamics.FixedPoints.Basic
-public import TauCeti.Topology.MappingSpace.FreeLoop
+public import TauCeti.Topology.MappingSpace.FreeLoop.Basic
 import TauCeti.Topology.Homotopy.GenLoop.Homeomorph
 import TauCeti.Topology.Homotopy.Path
 

@@ -305,6 +305,17 @@ theorem eVariationOn_eq_pathELength (hγ : CMDiff[Icc a b] 1 γ) :
   (eVariationOn_le_pathELength hγ).antisymm
     (pathELength_le_eVariationOn (hγ.mdifferentiableOn one_ne_zero))
 
+/-- A `C¹` curve that is periodic with period `T` has the same Riemannian path length on every
+interval `[a, a + T]` as on `[0, T]`. -/
+theorem pathELength_eq_of_periodic (hγ : ContMDiff 𝓘(ℝ) I 1 γ) {T : ℝ}
+    (hper : Function.Periodic γ T) (a : ℝ) :
+    Manifold.pathELength I γ a (a + T) = Manifold.pathELength I γ 0 T := by
+  rw [← eVariationOn_eq_pathELength (I := I) (γ := γ) (a := a) (b := a + T)
+      ((hγ.contMDiffOn).mono (subset_univ _)),
+    ← eVariationOn_eq_pathELength (I := I) (γ := γ) (a := 0) (b := T)
+      ((hγ.contMDiffOn).mono (subset_univ _))]
+  exact hper.eVariationOn_Icc_add a
+
 /-- **Lower semicontinuity of Riemannian path length.** Let `γᵢ` be eventually `C¹` on `[a, b]`
 and converge pointwise there to a differentiable curve `γ`. Then the length of `γ` on `[a, b]` is at
 most the `liminf` of the lengths of the `γᵢ`. -/

@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.EMetricSpace.VariationOnFromTo
 public import Mathlib.Topology.MetricSpace.Lipschitz
 public import TauCeti.Topology.EMetricSpace.BoundedVariation
+public import Mathlib.Topology.Order.IntermediateValue
 
 /-!
 # Distance controlled by cumulative variation
@@ -28,6 +29,11 @@ The file also records that cumulative variation only depends on the function on 
 `variationOnFromTo.comp_eq_of_antitoneOn` of Mathlib's `variationOnFromTo.comp_eq_of_monotoneOn`.
 Any two lower (resp. upper) bounds of `s` give the same cumulative variation
 (`variationOnFromTo.eq_of_mem_lowerBounds`, `variationOnFromTo.eq_of_mem_upperBounds`).
+
+On the unit interval, the cumulative variation of a finite-length path has public API:
+`TauCeti.variationOnFromTo_one`, `TauCeti.continuous_variationOnFromTo`,
+`TauCeti.variationOnFromTo_mem_Icc`, `TauCeti.variationOnFromTo_image_eq_Icc` and the factorization
+`TauCeti.exists_lipschitz_factor`.
 Cumulative variation on a subsingleton set vanishes (`variationOnFromTo.eq_zero_of_subsingleton`),
 and on `Icc a b` the cumulative variation from `a` to `b` is the total variation
 (`variationOnFromTo.eq_toReal_eVariationOn_Icc`).
@@ -422,3 +428,106 @@ theorem strictMonoOn_variationOnFromTo_of_injOn_Ioo
     ((hconst ⟨hu, hxu.le, huy.le⟩).trans (hconst ⟨hv, (hxu.trans huv).le, hvy.le⟩).symm))
 
 end LocallyBoundedVariationOn
+
+namespace TauCeti
+
+open scoped unitInterval
+
+section UnitIntervalVariation
+
+variable {M : Type*} [MetricSpace M]
+
+/-- A finite-length path has locally bounded variation on the unit interval. -/
+private lemma locallyBoundedVariationOn_of_eVariationOn_lt_top {M : Type*} [MetricSpace M]
+    {p : C(I, M)} (hfin : eVariationOn p univ < ⊤) : LocallyBoundedVariationOn p univ :=
+  (show BoundedVariationOn p univ from ne_of_lt hfin).locallyBoundedVariationOn
+
+/-- The cumulative variation of a finite-length path at `1` equals its total length. -/
+theorem variationOnFromTo_one {p : C(I, M)} (hfin : eVariationOn p univ < ⊤) :
+    variationOnFromTo p univ 0 1 = (eVariationOn p univ).toReal := by
+  have h01 : (0 : I) ≤ 1 := by simp
+  have htop : eVariationOn p univ ≠ ⊤ := ne_of_lt hfin
+  have hL : eVariationOn p univ = ENNReal.ofReal (eVariationOn p univ).toReal :=
+    (ENNReal.ofReal_toReal htop).symm
+  rw [variationOnFromTo.eq_of_le p univ h01, unitInterval.univ_eq_Icc.symm, inter_univ, hL,
+    ENNReal.toReal_ofReal ENNReal.toReal_nonneg]
+
+/-- The cumulative variation of a finite-length path is continuous on the unit interval. -/
+theorem continuous_variationOnFromTo {p : C(I, M)} (hfin : eVariationOn p univ < ⊤) :
+    Continuous (variationOnFromTo p univ 0) := by
+  have hlbv := locallyBoundedVariationOn_of_eVariationOn_lt_top hfin
+  have hvcont : ContinuousOn (variationOnFromTo p univ 0) (Icc (0 : I) 1) :=
+    hlbv.continuousOn_variationOnFromTo_Icc (f := p) (s := univ) (a := 0) (c := 0) (d := 1)
+      (mem_univ 0) (subset_univ _) (p.continuous.continuousOn.mono (subset_univ _))
+  simpa only [← unitInterval.univ_eq_Icc, continuousOn_univ] using hvcont
+
+/-- The cumulative variation of a finite-length path takes values between zero and its total
+length. -/
+theorem variationOnFromTo_mem_Icc {p : C(I, M)} (hfin : eVariationOn p univ < ⊤) (t : I) :
+    variationOnFromTo p univ 0 t ∈ Icc 0 (eVariationOn p univ).toReal := by
+  have hlbv := locallyBoundedVariationOn_of_eVariationOn_lt_top hfin
+  have hv0 : variationOnFromTo p univ 0 0 = 0 := variationOnFromTo.self p univ 0
+  have hv1 : variationOnFromTo p univ 0 1 = (eVariationOn p univ).toReal :=
+    variationOnFromTo_one hfin
+  have hvmono : MonotoneOn (variationOnFromTo p univ 0) univ :=
+    variationOnFromTo.monotoneOn hlbv (mem_univ 0)
+  constructor
+  · calc (0 : ℝ) = variationOnFromTo p univ 0 0 := hv0.symm
+      _ ≤ variationOnFromTo p univ 0 t :=
+        hvmono (mem_univ 0) (mem_univ t) unitInterval.nonneg'
+  · calc variationOnFromTo p univ 0 t ≤ variationOnFromTo p univ 0 1 :=
+        hvmono (mem_univ t) (mem_univ 1) unitInterval.le_one'
+      _ = (eVariationOn p univ).toReal := hv1
+
+/-- The range of the cumulative variation of a finite-length path is the interval from zero to
+its total length. -/
+theorem variationOnFromTo_image_eq_Icc {p : C(I, M)} (hfin : eVariationOn p univ < ⊤) :
+    variationOnFromTo p univ 0 '' univ = Icc 0 (eVariationOn p univ).toReal := by
+  have h01 : (0 : I) ≤ 1 := by simp
+  have hv0 : variationOnFromTo p univ 0 0 = 0 := variationOnFromTo.self p univ 0
+  have hv1 : variationOnFromTo p univ 0 1 = (eVariationOn p univ).toReal :=
+    variationOnFromTo_one hfin
+  have hvcont : ContinuousOn (variationOnFromTo p univ 0) (Icc (0 : I) 1) :=
+    (continuous_variationOnFromTo hfin).continuousOn
+  apply Set.Subset.antisymm
+  · rintro _ ⟨t, -, rfl⟩
+    exact variationOnFromTo_mem_Icc hfin t
+  · intro u hu
+    have hsub : Icc (variationOnFromTo p univ 0 0) (variationOnFromTo p univ 0 1) ⊆
+        variationOnFromTo p univ 0 '' Icc (0 : I) 1 :=
+      intermediate_value_Icc h01 hvcont
+    rw [hv0, hv1] at hsub
+    have := hsub hu
+    rwa [unitInterval.univ_eq_Icc.symm] at this
+
+/-- A finite-length path factors through its cumulative variation by a `1`-Lipschitz map. -/
+theorem exists_lipschitz_factor {p : C(I, M)} (hfin : eVariationOn p univ < ⊤) :
+    ∃ g : ℝ → M,
+      LipschitzOnWith 1 g (Icc 0 (eVariationOn p univ).toReal) ∧
+      g 0 = p 0 ∧ g (eVariationOn p univ).toReal = p 1 ∧
+      ∀ t : I, g (variationOnFromTo p univ 0 t) = p t := by
+  let L : ℝ := (eVariationOn p univ).toReal
+  let v : I → ℝ := variationOnFromTo p univ 0
+  have hlbv := locallyBoundedVariationOn_of_eVariationOn_lt_top hfin
+  have hv0 : v 0 = 0 := variationOnFromTo.self p univ 0
+  have hv1 : v 1 = L := variationOnFromTo_one hfin
+  have hv_image : v '' univ = Icc 0 L := variationOnFromTo_image_eq_Icc hfin
+  obtain ⟨g, hgLip, hgEq⟩ :=
+    hlbv.exists_lipschitzOnWith_comp_variationOnFromTo_eqOn (f := p) (s := univ) (a := 0)
+      (mem_univ 0)
+  have hgLip' : LipschitzOnWith 1 g (Icc 0 L) := by
+    rw [← hv_image]
+    exact hgLip
+  have hg0 : g 0 = p 0 := by
+    have h := hgEq (mem_univ (0 : I))
+    simpa [v, hv0] using h
+  have hgL : g L = p 1 := by
+    have h := hgEq (mem_univ (1 : I))
+    simpa [v, hv1] using h
+  refine ⟨g, hgLip', hg0, hgL, ?_⟩
+  intro t
+  exact hgEq (mem_univ t)
+
+end UnitIntervalVariation
+
+end TauCeti

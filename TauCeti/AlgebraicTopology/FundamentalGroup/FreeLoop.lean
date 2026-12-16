@@ -8,7 +8,7 @@ module
 public import Mathlib.AlgebraicTopology.FundamentalGroupoid.FundamentalGroup
 public import TauCeti.AlgebraicTopology.FundamentalGroup.Basic
 public import TauCeti.Topology.Homotopy.HomotopyEquiv.Basic
-public import TauCeti.Topology.MappingSpace.FreeLoop
+public import TauCeti.Topology.MappingSpace.FreeLoop.Basic
 public import TauCeti.Topology.PathComponent
 public import TauCeti.Topology.PathSpace.Moore.Comparison.FreeLoop
 public import TauCeti.Topology.PathSpace.Moore.Comparison.FundamentalGroup

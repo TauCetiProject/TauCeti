@@ -63,6 +63,9 @@ is homotopy equivalent to `S¹`.
 
 * `TauCeti.ClosedUnitPath`, `TauCeti.circleMapHomeomorphClosedUnitPath`:
   `C(Circle, Q) ≃ₜ {p : C(I, Q) // p 0 = p 1}`.
+* `TauCeti.mkLoop`, `TauCeti.circleMapHomeomorphClosedUnitPath_mkLoop` and the characteristic
+  lemmas `mkLoop_unitToCircle`, `mkLoop_comp_unitToCircle` and `mkLoop_comp_self`: the free loop
+  associated with a closed unit-interval path.
 * `TauCeti.unitAddCircleMapHomeomorphClosedUnitPath`: the same for maps from `UnitAddCircle`.
 * `GenLoop.exists_unitAddCircle_apply_eq`: a generalized loop of dimension one is traced by a map
   from `UnitAddCircle`.
@@ -304,6 +307,56 @@ theorem circleMapHomeomorphClosedUnitPath_symm_const (q : Q) :
     circleMapHomeomorphClosedUnitPath.symm ⟨ContinuousMap.const I q, rfl⟩ =
       ContinuousMap.const Circle q :=
   circleMapHomeomorphClosedUnitPath.injective (by simp)
+
+/-- The free loop associated with a closed unit-interval path. -/
+noncomputable def mkLoop (p : C(I, Q)) (hp : p 0 = p 1) : C(Circle, Q) :=
+  circleMapHomeomorphClosedUnitPath.symm ⟨p, hp⟩
+
+/-- The free loop associated with a closed unit-interval path, expressed through the
+homeomorphism `circleMapHomeomorphClosedUnitPath`. -/
+lemma mkLoop_def (p : C(I, Q)) (hp : p 0 = p 1) :
+    mkLoop p hp = circleMapHomeomorphClosedUnitPath.symm ⟨p, hp⟩ :=
+  -- Definitional equality: the definition is not globally exposed.
+  by rfl
+
+/-- The round trip of `mkLoop` and `circleMapHomeomorphClosedUnitPath`. -/
+@[simp]
+lemma circleMapHomeomorphClosedUnitPath_mkLoop (p : C(I, Q)) (hp : p 0 = p 1) :
+    circleMapHomeomorphClosedUnitPath (mkLoop p hp) = ⟨p, hp⟩ := by
+  rw [mkLoop_def]
+  exact circleMapHomeomorphClosedUnitPath.apply_symm_apply ⟨p, hp⟩
+
+/-- The free loop associated with a closed path, evaluated at `unitToCircle t`, is the path at
+`t`. -/
+@[simp] lemma mkLoop_unitToCircle (p : C(I, Q)) (hp : p 0 = p 1) (t : I) :
+    mkLoop p hp (unitToCircle t) = p t :=
+  circleMapHomeomorphClosedUnitPath_symm_unitToCircle ⟨p, hp⟩ t
+
+/-- Reading the free loop associated with a closed path on the unit interval gives back the
+path. -/
+@[simp] lemma mkLoop_comp_unitToCircle (p : C(I, Q)) (hp : p 0 = p 1) :
+    (mkLoop p hp).comp unitToCircle = p := by
+  ext t
+  exact mkLoop_unitToCircle p hp t
+
+/-- Every free loop is the loop associated with its unit-interval representative. -/
+@[simp] lemma mkLoop_comp_self (γ : C(Circle, Q))
+    (h : (γ.comp unitToCircle) 0 = (γ.comp unitToCircle) 1) :
+    mkLoop (γ.comp unitToCircle) h = γ := by
+  have hcoord : (⟨γ.comp unitToCircle, h⟩ : ClosedUnitPath Q) =
+      circleMapHomeomorphClosedUnitPath γ := by
+    apply Subtype.ext
+    exact (coe_circleMapHomeomorphClosedUnitPath γ).symm
+  rw [mkLoop_def, hcoord, Homeomorph.symm_apply_apply]
+
+/-- The closed path `p` read as a loop at its base point `p 0` agrees with `mkLoop p hp` as a map
+out of the circle. -/
+lemma pathToCircle_eq_mkLoop {p : C(I, Q)} (hp : p 0 = p 1) :
+    ({ toContinuousMap := p, source' := rfl, target' := hp.symm } : Path (p 0) (p 0)).toCircle =
+      mkLoop p hp := by
+  apply ContinuousMap.ext_unitToCircle
+  intro t
+  simp [Path.toCircle_unitToCircle, mkLoop_unitToCircle]
 
 /-- **Maps from `UnitAddCircle` are closed unit-interval paths**:
 `circleMapHomeomorphClosedUnitPath` after identifying `UnitAddCircle` with `Circle` by
