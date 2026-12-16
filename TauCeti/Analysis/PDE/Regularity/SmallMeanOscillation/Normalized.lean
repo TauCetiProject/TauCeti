@@ -26,10 +26,10 @@ measured relative to `λ`, as `⨍_B ‖a - A‖ ≤ δ λ`, and the datum `G` e
 terms in `u` are not divided by `λ`, since they scale like the left side. The declarations of this
 file are, all in the namespace `TauCeti.PDE`:
 
-* `norm_matrixBilinearForm_inv_smul_le` and
-  `forall_exists_uniformlyEllipticOn_and_setAverage_inv_smul_le`: dividing by `λ` turns the
-  bound `Λ ≤ ratio · λ` into `ratio`, and the small mean oscillation hypothesis into its form with
-  ellipticity constants `1, ratio` and threshold `δ`;
+* `forall_exists_uniformlyEllipticOn_and_setAverage_inv_smul_le`: dividing by `λ` turns the
+  small mean oscillation hypothesis into its form with ellipticity constants `1, ratio` and
+  threshold `δ` (the bound `Λ ≤ ratio · λ` becomes `ratio` by
+  `TauCeti.PDE.norm_matrixBilinearForm_inv_smul_le`);
 * `exists_eLpNorm_le_of_forall_integral_matrixBilinearForm_eq_of_setAverage_le_of_le_mul` and
   `exists_eLpNorm_gradient_le_of_forall_energyFormH1_eq_of_setAverage_le_of_le_mul`:
   `‖∇u‖_{Lᵖ} ≤ C ‖G‖_{Lᵖ} / λ` on `ℝ^{n+1}` for small mean oscillation at every scale, for
@@ -62,16 +62,6 @@ namespace TauCeti
 namespace PDE
 
 variable {n : ℕ}
-
-/-- Dividing a coefficient matrix bounded by `Λ ≤ ratio · λ` by `λ > 0` gives one bounded by
-`ratio`. -/
-theorem norm_matrixBilinearForm_inv_smul_le {lam Lam ratio : ℝ}
-    {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} (hlam : 0 < lam)
-    (hratio : Lam ≤ ratio * lam) (hbd : ∀ x, ‖matrixBilinearForm (a x)‖ ≤ Lam)
-    (x : EuclideanSpace ℝ (Fin (n + 1))) : ‖matrixBilinearForm ((lam⁻¹ • a) x)‖ ≤ ratio := by
-  rw [Pi.smul_apply, norm_matrixBilinearForm_smul, abs_of_pos (inv_pos.2 hlam),
-    inv_mul_le_iff₀ hlam, mul_comm]
-  exact (hbd x).trans hratio
 
 /-- Small mean oscillation with frozen matrices of ellipticity constants `λ ≤ Λ ≤ ratio · λ` and
 mean deviation at most `δ λ`, on the balls whose radius satisfies `P`, gives small mean oscillation
