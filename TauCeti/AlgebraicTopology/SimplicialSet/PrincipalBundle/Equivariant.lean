@@ -93,6 +93,13 @@ lemma liftToRestriction_hom {W : Mod SSet G} (f : W.X ⟶ (S.preimage p : SSet))
     (g : W ⟶ X) (fac : f ≫ (S.preimage p).ι = g.hom) :
     (liftToRestriction X p w S f g fac).hom = f := (rfl)
 
+/-- A lift followed by the inclusion recovers the original equivariant map. -/
+@[reassoc (attr := simp)]
+lemma liftToRestriction_restrictionι {W : Mod SSet G} (f : W.X ⟶ (S.preimage p : SSet))
+    (g : W ⟶ X) (fac : f ≫ (S.preimage p).ι = g.hom) :
+    liftToRestriction X p w S f g fac ≫ restrictionι X p w S = g :=
+  Mod.hom_ext _ _ fac
+
 /-- The pullbacks of the relative skeleta form a sequence of simplicial `G`-sets. -/
 @[expose]
 def equivariantFiltration : ℕ ⥤ Mod SSet G where
@@ -120,10 +127,6 @@ lemma equivariantFiltration_obj (n : ℕ) :
 lemma equivariantFiltration_map_hom {n m : ℕ} (f : n ⟶ m) :
     ((equivariantFiltration X p w S).map f).hom =
       Subcomplex.homOfLE ((filtration p S.ι).monotone (leOfHom f)) := (rfl)
-
-/-- The relative skeleton starts at the given subcomplex. -/
-lemma skeletonOfMono_ι_zero : skeletonOfMono S.ι 0 = S := by
-  simp [skeletonOfMono_zero]
 
 /-- Stage zero of the equivariant filtration is isomorphic to the restriction over `S`. -/
 def equivariantIsoBot : (equivariantFiltration X p w S).obj ⊥ ≅ restriction X p w S :=
@@ -205,7 +208,7 @@ def equivariantAttachCells :
     exact isColimitCofanMkObjOfIsColimit (freeMod G)
       (fun (_ : Cell S.ι d) ↦ Δ[d]) _ (coproductIsCoproduct _)
   m := (freeMod G).map (l S.ι d)
-  hm c := map_ι_l S.ι d (freeMod G) c
+  hm c := Cell.map_ι_l S.ι d (freeMod G) c
   g₁ := equivariantAttaching X p h S d
   g₂ := equivariantCharacteristic X p h S d
   isPushout := isPushout_equivariantAttachment X p h S d
@@ -221,10 +224,14 @@ lemma restrictionι_eqToHom {S T : Y.Subcomplex} (e : S = T) :
 def equivariantFiltrationι : equivariantFiltration X p w S ⟶ (Functor.const ℕ).obj X where
   app n := restrictionι X p w (skeletonOfMono S.ι n)
   naturality n m f := by
-    apply Mod.hom_ext
-    -- The stage objects reduce to the restrictions over the two relative skeleta.
-    exact (Subcomplex.homOfLE_ι ((filtration p S.ι).monotone (leOfHom f))).trans
-      (Category.comp_id _).symm
+    rw [Functor.const_obj_map]
+    refine Eq.trans ?_ (Category.comp_id (restrictionι X p w (skeletonOfMono S.ι n))).symm
+    exact liftToRestriction_restrictionι X p w (skeletonOfMono S.ι m)
+      (Subcomplex.homOfLE ((filtration p S.ι).monotone (leOfHom f)))
+      (restrictionι X p w (skeletonOfMono S.ι n))
+      (by
+        rw [restrictionι_hom]
+        exact Subcomplex.homOfLE_ι ((filtration p S.ι).monotone (leOfHom f)))
 
 omit [Epi p] in
 /-- The inclusion at a stage is the restriction inclusion for its base skeleton. -/
@@ -251,7 +258,12 @@ def equivariantRelativeCellComplex :
   incl := equivariantFiltrationι X p h.w.symm S
   isColimit := isColimitEquivariantFiltration X p h S
   -- The inverse of the stage-zero isomorphism transports along the reverse equality.
-  fac := by exact restrictionι_eqToHom X p h.w.symm (skeletonOfMono_ι_zero S).symm
+  fac := by
+    have e := skeletonOfMono_ι_zero S
+    suffices (eqToIso (congrArg (restriction X p h.w.symm) e)).inv ≫
+        restrictionι X p h.w.symm (skeletonOfMono S.ι 0) = restrictionι X p h.w.symm S from this
+    rw [eqToIso.inv]
+    exact restrictionι_eqToHom X p h.w.symm e.symm
   attachCells d _ := equivariantAttachCells X p h S d
 
 /-- The equivariant presentation has exactly the cells of the underlying free-cell

@@ -42,4 +42,21 @@ lemma skeletonOfMono_bot_eq_skeleton (X : SSet.{u}) (n : ℕ) :
     skeletonOfMono (Subcomplex.ι (⊥ : X.Subcomplex)) n = X.skeleton n := by
   simp [skeletonOfMono]
 
+/-- The relative skeleton starts at the given subcomplex. -/
+lemma skeletonOfMono_ι_zero {Y : SSet.{u}} (S : Y.Subcomplex) : skeletonOfMono S.ι 0 = S := by
+  simp [skeletonOfMono_zero]
+
+namespace relativeCellComplexOfMono
+
+open scoped Simplicial
+
+/-- The coproduct injection of a boundary commutes with the attaching inclusion under
+any functor on simplicial sets. -/
+lemma Cell.map_ι_l {A Y : SSet.{u}} (i : A ⟶ Y) (d : ℕ)
+    {C : Type*} [Category* C] (F : SSet.{u} ⥤ C) (c : Cell i d) :
+    F.map c.ιSigmaBoundary ≫ F.map (l i d) = F.map ∂Δ[d].ι ≫ F.map c.ιSigmaStdSimplex := by
+  rw [← Functor.map_comp, ← Functor.map_comp, c.ι_l]
+
+end relativeCellComplexOfMono
+
 end SSet

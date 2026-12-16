@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicTopology.SimplicialSet.Monoidal
-public import Mathlib.AlgebraicTopology.SimplicialSet.Skeleton
+public import TauCeti.AlgebraicTopology.SimplicialSet.Skeleton
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.Basic
 import Mathlib.CategoryTheory.Adhesive.Basic
 import Mathlib.CategoryTheory.Monoidal.Closed.FunctorToTypes
@@ -166,12 +166,6 @@ lemma isPushout_attachment :
     (isPullback_attaching p a i d h) (isPullback_whiskerLeft_snd G (l i d))
     incl.toCommSq cells.toCommSq ⟨attaching_inclusion p a i d h⟩).mpr ⟨incl, cells⟩
 
-/-- The coproduct injection of a boundary commutes with the attaching inclusion under
-any functor on simplicial sets. -/
-lemma map_ι_l {C : Type*} [Category* C] (F : SSet.{u} ⥤ C) (c : Cell i d) :
-    F.map c.ιSigmaBoundary ≫ F.map (l i d) = F.map ∂Δ[d].ι ≫ F.map c.ιSigmaStdSimplex := by
-  rw [← Functor.map_comp, ← Functor.map_comp, c.ι_l]
-
 /-- The passage from one stage to the next attaches a copy of the free `d`-cell
 for every nondegenerate `d`-simplex of the base outside the range of `i`. -/
 @[expose]
@@ -186,7 +180,7 @@ def attachCells :
   isColimit₂ := isColimitCofanMkObjOfIsColimit (tensorLeft G)
     (fun (_ : Cell i d) ↦ Δ[d]) _ (coproductIsCoproduct _)
   m := G ◁ l i d
-  hm c := map_ι_l i d (tensorLeft G) c
+  hm c := Cell.map_ι_l i d (tensorLeft G) c
   g₁ := attaching p a i d h
   g₂ := characteristic p a i d h
   isPushout := isPushout_attachment p a i d h
@@ -237,24 +231,33 @@ lemma cellsEquiv_apply_j (S : Y.Subcomplex) (c : (relativeCellComplex p a h S).C
 lemma cellsEquiv_apply_k (S : Y.Subcomplex) (c : (relativeCellComplex p a h S).Cells) :
     (cellsEquiv p a h S c).k = c.k := (rfl)
 
+/-- The simplex indexing a free cell over the base. -/
+def baseCell (S : Y.Subcomplex) (c : (relativeCellComplex p a h S).Cells) :
+    Cell S.ι c.j := c.k
+
+lemma baseCell_eq (S : Y.Subcomplex) (c : (relativeCellComplex p a h S).Cells) :
+    baseCell p a h S c = c.k := by rfl
+
+/-- The base inclusion first enters the coproduct, then the next skeleton and finally the base. -/
+lemma cellsEquiv_ι_eq_comp (S : Y.Subcomplex) (c : (relativeCellComplex p a h S).Cells) :
+    (cellsEquiv p a h S c).ι =
+      ((baseCell p a h S c).ιSigmaStdSimplex ≫ b S.ι c.j) ≫
+        (skeletonOfMono S.ι (c.j + 1)).ι := by rfl
+
 /-- A cell inclusion in the relative complex translates the lift of its indexing simplex. -/
 lemma relativeCellComplex_cell_ι (S : Y.Subcomplex) (c : (relativeCellComplex p a h S).Cells) :
-    c.ι = G ◁ cellLift p S.ι (show Cell S.ι c.j from c.k) ≫ a :=
+    c.ι = G ◁ cellLift p S.ι (baseCell p a h S c) ≫ a :=
   attachCells_cell_ι p a S.ι c.j h c.k
 
 /-- The corresponding base cell is included by the map of its indexing simplex. -/
 lemma cellsEquiv_ι (S : Y.Subcomplex) (c : (relativeCellComplex p a h S).Cells) :
-    (cellsEquiv p a h S c).ι = (show Cell S.ι c.j from c.k).map := by
-  let k : Cell S.ι c.j := c.k
-  exact (Category.assoc k.ιSigmaStdSimplex (b S.ι c.j)
-    (skeletonOfMono S.ι (c.j + 1)).ι).trans k.ι_b_ι
+    (cellsEquiv p a h S c).ι = (baseCell p a h S c).map := by
+  rw [cellsEquiv_ι_eq_comp, Category.assoc, Cell.ι_b_ι]
 
 /-- Each cell inclusion exhibits a trivialization over the corresponding base simplex. -/
 lemma isPullback_cell (S : Y.Subcomplex) (c : (relativeCellComplex p a h S).Cells) :
     IsPullback c.ι (snd G Δ[c.j]) p ((cellsEquiv p a h S c).ι) := by
-  rw [relativeCellComplex_cell_ι, cellsEquiv_ι]
-  -- The index of the relative cell unfolds to the base simplex in degree `c.j`.
-  erw [← cellLift_proj p S.ι (show Cell S.ι c.j from c.k)]
+  rw [relativeCellComplex_cell_ι, cellsEquiv_ι, ← cellLift_proj p S.ι (baseCell p a h S c)]
   exact isPullback_translate p a h _
 
 /-- With empty initial subcomplex this gives a free-cell presentation of the total space. -/
@@ -271,7 +274,6 @@ def cellComplexCellsEquiv : (cellComplex p a h).Cells ≃ Y.N :=
 /-- A cell of the absolute complex corresponds to its nondegenerate base simplex. -/
 @[simp]
 lemma cellComplexCellsEquiv_apply (c : (cellComplex p a h).Cells) :
-    cellComplexCellsEquiv p a h c = N.mk _ (show Cell (Subcomplex.ι (⊥ : Y.Subcomplex)) c.j
-      from c.k).nonDegenerate := (rfl)
+    cellComplexCellsEquiv p a h c = N.mk _ (baseCell p a h ⊥ c).nonDegenerate := (rfl)
 
 end SSet.PrincipalBundle
