@@ -135,27 +135,12 @@ theorem exists_eventually_flowOf_mem_level_and_tendsto [CompleteSpace E] {g : M 
     ∃ σ : N × M → ℝ, (∀ᶠ z in 𝓝 (a₀, p), (σ z, z.2) ∈ flowDomain (v z.1) ∧
       g (flowOf (v z.1) (σ z) z.2) = g p) ∧
       Tendsto (fun z : N × M ↦ flowOf (v z.1) (σ z) z.2) (𝓝 (a₀, p)) (𝓝 p) := by
-  set V := verticalField J v
-  have hV : CMDiff 1 (fun z : N × M ↦ (⟨z, V z⟩ : TangentBundle (J.prod I) (N × M))) :=
-    contMDiff_verticalField hv
-  -- The time is the hitting time of the vertical field, and the point reached is read off from
-  -- the time-`0` transition of the vertical field onto the section `{g ∘ Prod.snd = g p}`.
-  have h0 : ((0 : ℝ), (a₀, p)) ∈ flowDomain V := mem_flowDomain_zero (hV _)
-  have hflow0 : flowOf V 0 (a₀, p) = (a₀, p) := flowOf_zero V _
-  have hG : ContMDiffAt (J.prod I) 𝓘(ℝ) 1 (g ∘ Prod.snd) (flowOf V 0 (a₀, p)) :=
-    contMDiffAt_comp_snd_flowOf_verticalField (hv.apply_param a₀) (by rwa [flowOf_zero])
-  have hGV : mvfderiv (J.prod I) (g ∘ Prod.snd) (flowOf V 0 (a₀, p))
-      (V (flowOf V 0 (a₀, p))) ≠ 0 := by
-    rwa [hflow0, mvfderiv_comp_snd_verticalField]
-  refine ⟨flowHittingTime V (g ∘ Prod.snd) 0 (a₀, p), ?_, ?_⟩
-  · filter_upwards [eventually_flowHittingTime hV h0 hG hGV] with ⟨a, x⟩ ⟨hdom, hlev⟩
-    rw [mem_flowDomain_verticalField_iff] at hdom
-    rw [hflow0, comp_apply, comp_apply, flowOf_verticalField (hv.apply_param a)] at hlev
-    exact ⟨hdom, hlev⟩
-  · have h := (continuousAt_flowTransition (g := g ∘ Prod.snd) hV h0).tendsto
-    rw [flowTransition_self, hflow0] at h
-    refine (continuous_snd.tendsto _).comp h |>.congr fun ⟨a, x⟩ ↦ ?_
-    rw [comp_apply, flowTransition_apply, flowOf_verticalField (hv.apply_param a)]
+  have h0 := mem_flowDomain_zero ((hv.apply_param a₀) p)
+  have hlev := eventually_flowHittingTime_verticalField (g := g) hv h0
+    (by rwa [flowOf_zero]) (by rwa [flowOf_zero])
+  have hlim := tendsto_flowOf_flowHittingTime_verticalField (g := g) hv h0
+  rw [flowOf_zero] at hlev hlim
+  exact ⟨flowHittingTime (verticalField J v) (g ∘ Prod.snd) 0 (a₀, p), hlev, hlim⟩
 
 variable [FiniteDimensional ℝ E]
 

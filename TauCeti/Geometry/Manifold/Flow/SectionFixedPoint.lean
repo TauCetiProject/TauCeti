@@ -46,9 +46,9 @@ regularity `C¹`.
   kills. If the range of `D` and `V 0 p` span `T_p M`, the full derivative of `F` at the
   origin is surjective. This conclusion also holds for Banach model and parameter spaces.
 * At a zero `(y, w)` of `F` near the origin, the point `x = φ⁻¹ (φ p + y)` is a fixed point of
-  `P_w`, and the derivative of `F` in `y` is `DP_w - 1` read on `ker ℓ`. For finite-dimensional
-  `E`, surjectivity of this derivative in `y` implies injectivity, so `1` is not an eigenvalue
-  of the linearized return map of `x`.
+  `P_w`, and the derivative of `F` in `y` is `DP_w - 1` read on `ker ℓ`. For Banach spaces,
+  injectivity of this derivative excludes the eigenvalue `1` of the linearized return map.
+  When `E` is finite-dimensional, surjectivity in `y` gives the required injectivity.
 
 Every closed orbit near `p` with period near `T₀` meets the section near `p`, at a point where its
 nondegeneracy can be read off; by `TauCeti.hasEigenvalue_returnDerivative_iff` nondegeneracy does
@@ -89,8 +89,8 @@ point. In `TauCeti.TransverseSection`, the vertical field supplies the `hittingT
 * `TauCeti.TransverseSection.eventually_exists_equation_eq_zero` gives nearby flow-domain
   membership and sends nearby closed orbits to zeros of the section equation.
 * `TauCeti.TransverseSection.eventually_not_hasEigenvalue_returnDerivative_extChartAtSymmAdd`
-  gives nondegeneracy for finite-dimensional `E` at nearby zeros where the derivative in `y`
-  is surjective.
+  gives nondegeneracy for Banach models at nearby zeros where the derivative in `y`
+  is injective.
 * `TauCeti.exists_ae_not_hasEigenvalue_returnDerivative_flowOf_of_range_sup_span_eq_top_of_ne_zero`:
   for a `C¹` family `V` satisfying the spanning condition at a closed orbit with `V 0 p ≠ 0`,
   there is a neighbourhood of `(0, T₀, p)` inside the flow domain where, for almost every `w`,
@@ -274,8 +274,8 @@ theorem equation_apply {π : E →L[ℝ] LinearMap.ker (ℓ : E →ₗ[ℝ] ℝ)
 /-- The return map fixes the parameter and follows the field for the chosen time. -/
 theorem returnMap_apply {w : Λ}
     (hw : CMDiff 1 (fun y ↦ (⟨y, V w y⟩ : TangentBundle I M))) (x : M) :
-    returnMap V p T₀ ℓ (w, x) = (w, flowOf (V w) (hittingTime V p T₀ ℓ (w, x)) x) := by
-  rw [returnMap_def, hittingTime_def, flowTransition_apply, flowOf_verticalField hw]
+    returnMap V p T₀ ℓ (w, x) = (w, flowOf (V w) (hittingTime V p T₀ ℓ (w, x)) x) :=
+  flowTransition_verticalField hw x
 
 section Base
 
@@ -304,11 +304,8 @@ include hn hVn
 time is jointly `C^n` at `(0, p)`. Outside the transverse hitting hypotheses it is constant. -/
 theorem contMDiffAt_hittingTime
     (hg : ContMDiffAt I 𝓘(ℝ) n (levelFun (I := I) p ℓ) (flowOf (V 0) T₀ p)) :
-    ContMDiffAt (𝓘(ℝ, Λ).prod I) 𝓘(ℝ) n (hittingTime V p T₀ ℓ) (0, p) := by
-  have hn1 : (1 : ℕ∞ω) ≤ n := by exact_mod_cast hn
-  rw [hittingTime_def]
-  exact contMDiffAt_flowHittingTime hn (contMDiff_verticalField hVn)
-    (contMDiffAt_comp_snd_flowOf_verticalField ((hVn.apply_param 0).of_le hn1) hg)
+    ContMDiffAt (𝓘(ℝ, Λ).prod I) 𝓘(ℝ) n (hittingTime V p T₀ ℓ) (0, p) :=
+  contMDiffAt_flowHittingTime_verticalField hn hVn hg
 
 include hP
 
@@ -316,12 +313,8 @@ include hP
 and the level function is `C^n` at its endpoint. No return or transversality is needed. -/
 theorem contMDiffAt_returnMap
     (hg : ContMDiffAt I 𝓘(ℝ) n (levelFun (I := I) p ℓ) (flowOf (V 0) T₀ p)) :
-    ContMDiffAt (𝓘(ℝ, Λ).prod I) (𝓘(ℝ, Λ).prod I) n (returnMap V p T₀ ℓ) (0, p) := by
-  have hn1 : (1 : ℕ∞ω) ≤ n := by exact_mod_cast hn
-  rw [returnMap_def]
-  exact contMDiffAt_flowTransition hn (contMDiff_verticalField hVn)
-    (mem_flowDomain_verticalField_iff.2 hP)
-    (contMDiffAt_comp_snd_flowOf_verticalField ((hVn.apply_param 0).of_le hn1) hg)
+    ContMDiffAt (𝓘(ℝ, Λ).prod I) (𝓘(ℝ, Λ).prod I) n (returnMap V p T₀ ℓ) (0, p) :=
+  contMDiffAt_flowTransition_verticalField hn hVn hP hg
 
 /-- For a jointly `C^n` family the section equation is `C^n` at the origin whenever the base
 endpoint lies in the chart. -/
@@ -526,26 +519,19 @@ private theorem fderiv_equation_inl_apply_of_eventuallyEq
 
 /-! ### Nearby returns and entry into the section -/
 
-private theorem tendsto_hittingTime_args :
-    Tendsto (fun q : Λ × M ↦ (q.1, hittingTime V p T₀ ℓ q, q.2))
-      (𝓝 (0, p)) (𝓝 (0, T₀, p)) := by
-  have hτ : ContinuousAt (hittingTime V p T₀ ℓ) (0, p) := continuousAt_flowHittingTime
-  simpa only [hittingTime_base] using
-    (continuousAt_fst.prodMk (hτ.prodMk continuousAt_snd)).tendsto
-
 include hV hP
 
 /-- Nearby trajectories are defined at the chosen time, even in the constant-time case. -/
 theorem eventually_mem_flowDomain_hittingTime :
     ∀ᶠ q : Λ × M in 𝓝 (0, p), (hittingTime V p T₀ ℓ q, q.2) ∈ flowDomain (V q.1) :=
-  (tendsto_hittingTime_args (ℓ := ℓ)).eventually (eventually_mem_flowDomain_param hV hP)
+  eventually_mem_flowDomain_flowHittingTime_verticalField (g := levelFun (I := I) p ℓ) hV hP
 
 /-- Nearby endpoints at the chosen time tend to the base endpoint. In particular they remain
 in any chart containing it, even without a transverse hit or a closed return. -/
 theorem tendsto_flowOf_hittingTime :
     Tendsto (fun q : Λ × M ↦ flowOf (V q.1) (hittingTime V p T₀ ℓ q) q.2)
       (𝓝 (0, p)) (𝓝 (flowOf (V 0) T₀ p)) :=
-  (contMDiffAt_flowOf_param le_rfl hV hP).continuousAt.tendsto.comp tendsto_hittingTime_args
+  tendsto_flowOf_flowHittingTime_verticalField (g := levelFun (I := I) p ℓ) hV hP
 
 section Transverse
 
@@ -559,38 +545,23 @@ at time `t` exactly when `t` is the chosen hitting time. -/
 theorem eventually_eq_hittingTime_iff :
     ∀ᶠ q : ℝ × Λ × M in 𝓝 (T₀, 0, p),
       levelFun (I := I) p ℓ (flowOf (V q.2.1) q.1 q.2.2) =
-        levelFun (I := I) p ℓ (flowOf (V 0) T₀ p) ↔ q.1 = hittingTime V p T₀ ℓ q.2 := by
-  have hv := hV.apply_param 0
-  have huniq := eventually_eq_flowHittingTime_iff (g := levelFun (I := I) p ℓ ∘ Prod.snd)
-    (contMDiff_verticalField hV) (mem_flowDomain_verticalField_iff.2 hP)
-    (contMDiffAt_comp_snd_flowOf_verticalField hv hg)
-    (by rwa [flowOf_verticalField hv, mvfderiv_comp_snd_verticalField])
-  filter_upwards [huniq] with ⟨t, w, x⟩ h
-  rw [flowOf_verticalField (hV.apply_param w), flowOf_verticalField hv] at h
-  exact h
+        levelFun (I := I) p ℓ (flowOf (V 0) T₀ p) ↔ q.1 = hittingTime V p T₀ ℓ q.2 :=
+  eventually_eq_flowHittingTime_verticalField_iff hV hP hg hgv
 
 /-- Nearby trajectories reach the level through the base endpoint at their hitting time. -/
 theorem eventually_levelFun_flowOf_hittingTime_eq :
     ∀ᶠ q : Λ × M in 𝓝 (0, p),
       levelFun (I := I) p ℓ (flowOf (V q.1) (hittingTime V p T₀ ℓ q) q.2) =
-        levelFun (I := I) p ℓ (flowOf (V 0) T₀ p) := by
-  have hτ := tendsto_flowHittingTime_prodMk (v := verticalField 𝓘(ℝ, Λ) V)
-    (g := levelFun (I := I) p ℓ ∘ Prod.snd) (T := T₀) (p := ((0 : Λ), p))
-  filter_upwards [hτ.eventually (eventually_eq_hittingTime_iff hV hP hg hgv)] with q h
-  exact h.2 rfl
+        levelFun (I := I) p ℓ (flowOf (V 0) T₀ p) :=
+  (eventually_flowHittingTime_verticalField hV hP hg hgv).mono fun _ h ↦ h.2
 
 /-- Near the base point the vertical return branch agrees locally with the transition
 map of the individual field at the hitting time. -/
 theorem eventually_eventuallyEq_snd_returnMap :
     ∀ᶠ q : Λ × M in 𝓝 (0, p),
       (fun x ↦ (returnMap V p T₀ ℓ (q.1, x)).2) =ᶠ[𝓝 q.2]
-        flowTransition (V q.1) (levelFun (I := I) p ℓ) (hittingTime V p T₀ ℓ q) q.2 := by
-  have hgerm := (tendsto_flowHittingTime_prodMk (v := verticalField 𝓘(ℝ, Λ) V)
-    (g := levelFun (I := I) p ℓ ∘ Prod.snd) (T := T₀) (p := ((0 : Λ), p))).eventually
-      (eventually_eventuallyEq_snd_flowTransition_verticalField hV hP hg hgv)
-  filter_upwards [hgerm, eventually_levelFun_flowOf_hittingTime_eq hV hP hg hgv]
-    with q hq hlevel
-  exact hq hlevel
+        flowTransition (V q.1) (levelFun (I := I) p ℓ) (hittingTime V p T₀ ℓ q) q.2 :=
+  eventually_eventuallyEq_snd_flowTransition_verticalField_at_hittingTime hV hP hg hgv
 
 end Transverse
 
@@ -711,21 +682,16 @@ theorem eventually_exists_equation_eq_zero (hℓ : ℓ (V 0 p) ≠ 0)
   simp only [equation_apply, hy, returnMap_apply hVw, ← ht]
   rw [hftx, sub_self, map_zero]
 
-end Banach
-
 /-! ### Nondegeneracy from the derivative along the section -/
 
-variable [FiniteDimensional ℝ E] [CompleteSpace Λ]
-
-include hV hP hp in
-/-- For finite-dimensional `E`, suppose `z = (y, w)` is a zero near the origin at which the
-derivative of the section equation in `y` is surjective. Then the return derivative at
-`x = φ⁻¹ (φ p + y)` for the hitting time of `V w` has no eigenvalue `1`. -/
+/-- Suppose `z = (y, w)` is a zero near the origin at which the derivative of the section
+equation in `y` is injective. Then the return derivative at `x = φ⁻¹ (φ p + y)` for the
+hitting time of `V w` has no eigenvalue `1`. -/
 theorem eventually_not_hasEigenvalue_returnDerivative_extChartAtSymmAdd
     (hℓ : ℓ (V 0 p) ≠ 0) :
     ∀ᶠ z : LinearMap.ker (ℓ : E →ₗ[ℝ] ℝ) × Λ in 𝓝 0,
       equation V p T₀ ℓ (ℓ.projKerAlong (V 0 p) hℓ) z = 0 →
-      Surjective ((fderiv ℝ (equation V p T₀ ℓ (ℓ.projKerAlong (V 0 p) hℓ)) z).comp
+      Injective ((fderiv ℝ (equation V p T₀ ℓ (ℓ.projKerAlong (V 0 p) hℓ)) z).comp
         (ContinuousLinearMap.inl ℝ (LinearMap.ker (ℓ : E →ₗ[ℝ] ℝ)) Λ)) →
       ¬(returnDerivative (V z.2) (levelFun (I := I) p ℓ)
         (hittingTime V p T₀ ℓ (z.2, I.extChartAtSymmAdd p z.1))
@@ -739,8 +705,8 @@ theorem eventually_not_hasEigenvalue_returnDerivative_extChartAtSymmAdd
     hι.eventually (eventually_mem_flowDomain_hittingTime (ℓ := ℓ) hV hP),
     eventually_equation_eq_zero_iff_flowOf_eq hV hP hp hℓ,
     eventually_fderiv_equation_inl_apply hV hP hp hℓ] with
-    ⟨y, w⟩ ⟨hxsrc, hgvx⟩ hdom hiff hder hS0 hsurj
-  dsimp only at hxsrc hgvx hdom hiff hder hS0 hsurj ⊢
+    ⟨y, w⟩ ⟨hxsrc, hgvx⟩ hdom hiff hder hS0 hinj
+  dsimp only at hxsrc hgvx hdom hiff hder hS0 hinj ⊢
   set x := I.extChartAtSymmAdd p (y : E)
   set τ := hittingTime V p T₀ ℓ (w, x)
   have hVw := hV.apply_param w
@@ -751,11 +717,8 @@ theorem eventually_not_hasEigenvalue_returnDerivative_extChartAtSymmAdd
   have hPx := (flowTransition_self _ (levelFun (I := I) p ℓ) _ _).trans hfix
   have hPd := mdifferentiableAt_flowTransition (g := levelFun (I := I) p ℓ) hVw hdom
   refine ⟨hPx, hPd, fun ξ hξ ↦ ?_⟩
-  -- The derivative in `y` is injective, being an onto endomorphism of the finite-dimensional
-  -- `ker ℓ`; it kills the chart image of `ξ`, which is tangent to the section as `ξ = DP ξ`.
-  have hinj : Injective ((fderiv ℝ (equation V p T₀ ℓ π) (y, w)).comp
-      (ContinuousLinearMap.inl ℝ (LinearMap.ker (ℓ : E →ₗ[ℝ] ℝ)) Λ)) :=
-    LinearMap.injective_iff_surjective.2 hsurj
+  -- A fixed vector of the transition derivative is tangent to the section. Its chart
+  -- image is killed by the derivative in `y`, hence vanishes by injectivity.
   have hAξ : ℓ (mfderiv I 𝓘(ℝ, E) φ x ξ) = 0 := by
     rw [← mvfderiv_levelFun_apply hxsrc, ← hξ]
     exact mvfderiv_mfderiv_flowTransition_apply_eq_zero hVw hdom hfix hgx hgvx ξ
@@ -764,6 +727,8 @@ theorem eventually_not_hasEigenvalue_returnDerivative_extChartAtSymmAdd
   have hη' := hη.trans ((congrArg π (sub_self (mfderiv I 𝓘(ℝ, E) φ x ξ : E))).trans (map_zero π))
   have hη0 := congrArg Subtype.val (hinj (hη'.trans (map_zero _).symm))
   exact (isInvertible_mfderiv_extChartAt hxsrc).injective (hη0.trans (map_zero _).symm)
+
+end Banach
 
 end Family
 
@@ -774,7 +739,7 @@ open TransverseSection
 /-! ### Almost every parameter gives nondegenerate returns -/
 
 variable [IsManifold I 1 M] {p : M}
-  [FiniteDimensional ℝ E] [T2Space M] [BoundarylessManifold I M]
+  [CompleteSpace E] [T2Space M] [BoundarylessManifold I M]
   {Λ : Type*} [NormedAddCommGroup Λ] [NormedSpace ℝ Λ] [FiniteDimensional ℝ Λ]
   {V : Λ → (x : M) → TangentSpace I x} {T₀ : ℝ}
 
@@ -787,9 +752,9 @@ For almost every `w` with respect to additive Haar measure on `Λ`, every closed
 `x` of period `t` in this neighbourhood is nondegenerate. Its linearized return map on any
 section through `x` transverse to the field has no eigenvalue `1`.
 
-The closed-orbit equation is solved on a transverse section, where its unknown and its value both
-have the dimension of the section. Hence the parametric transversality theorem applies to `C¹`
-families. -/
+The spanning condition forces the model space to be finite-dimensional. The closed-orbit
+equation is solved on a transverse section, where its unknown and its value both have the
+dimension of the section. Hence the parametric transversality theorem applies to `C¹` families. -/
 theorem exists_ae_not_hasEigenvalue_returnDerivative_flowOf_of_range_sup_span_eq_top_of_ne_zero
     [MeasurableSpace Λ] [BorelSpace Λ] (μ : Measure Λ) [μ.IsAddHaarMeasure]
     (hV : ContMDiff (𝓘(ℝ, Λ).prod I) I.tangent 1
@@ -803,6 +768,10 @@ theorem exists_ae_not_hasEigenvalue_returnDerivative_flowOf_of_range_sup_span_eq
       ∀ᵐ w ∂μ, ∀ t x, (w, t, x) ∈ U → flowOf (V w) t x = x →
       ∀ g : M → ℝ, ContMDiffAt I 𝓘(ℝ) 1 g x → mvfderiv I g x (V w x) ≠ 0 →
         ¬(returnDerivative (V w) g t x).HasEigenvalue 1 := by
+  have : FiniteDimensional ℝ E := by
+    change Module.Finite ℝ (TangentSpace I (flowOf (V 0) T₀ p))
+    rw [Module.finite_def, ← hDrange, ← Module.Finite.iff_fg]
+    infer_instance
   -- A linear form `ℓ` with `ℓ (V 0 p) ≠ 0` cuts out a section `{ℓ ∘ φ = ℓ (φ p)}` through `p`.
   obtain ⟨ℓ, hℓ⟩ : ∃ ℓ : StrongDual ℝ E, ℓ (V 0 p) ≠ 0 := SeparatingDual.exists_ne_zero hp0
   set S := equation V p T₀ ℓ (ℓ.projKerAlong (V 0 p) hℓ)
@@ -833,7 +802,7 @@ theorem exists_ae_not_hasEigenvalue_returnDerivative_flowOf_of_range_sup_span_eq
   obtain ⟨t, z, ⟨htz, hU⟩, hfz, g', hg', hgv', heig⟩ := hw
   obtain ⟨y, s, ⟨hQw, hnd⟩, hdomz, hsz, ht, hSy, hgx, hgvx⟩ := hU hfz
   refine ⟨y, hQw, hSy, fun hsurj ↦ ?_⟩
-  have h1 := hnd hSy hsurj
+  have h1 := hnd hSy (LinearMap.injective_iff_surjective.2 hsurj)
   rw [ht] at h1
   exact h1 ((hasEigenvalue_returnDerivative_iff (hV.apply_param w) hdomz hsz htz hfz hg' hgv' hgx
     hgvx 1).1 (not_not.1 heig))

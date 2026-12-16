@@ -82,8 +82,19 @@ orbits of bounded period in a compact window is an open condition on the vector 
   short positive returns, uniformly in the parameter.
 * `TauCeti.eventually_contMDiffAt_and_mvfderiv_apply_ne_zero`: transversality of a function to
   the fields of a continuous family is an open condition in the parameter and the point.
-* `TauCeti.eventually_eventuallyEq_snd_flowTransition_verticalField`: near `(T₀, (a₀, p))`, the
-  transition map of the vertical field restricts to the transition maps of the individual fields.
+* `TauCeti.flowTransition_verticalField` computes a vertical transition at a fixed parameter.
+  `TauCeti.contMDiffAt_flowHittingTime_verticalField` and
+  `TauCeti.contMDiffAt_flowTransition_verticalField` give joint regularity.
+* `TauCeti.eventually_mem_flowDomain_flowHittingTime_verticalField` and
+  `TauCeti.tendsto_flowOf_flowHittingTime_verticalField` give nearby domain membership and
+  convergence to the base endpoint for any level function.
+* At a transverse endpoint, `TauCeti.eventually_eq_flowHittingTime_verticalField_iff` and
+  `TauCeti.eventually_flowHittingTime_verticalField` give local uniqueness and landing.
+  `TauCeti.eventually_eventuallyEq_flowHittingTime_verticalField` and
+  `TauCeti.eventually_eventuallyEq_snd_flowTransition_verticalField` identify the time and
+  transition germs with those of the individual fields at nearby hits.
+  `TauCeti.eventually_eventuallyEq_snd_flowTransition_verticalField_at_hittingTime` gives the
+  transition germ at the chosen time.
 * `TauCeti.exists_contMDiffAt_closedOrbit_continuation`: a nondegenerate closed orbit of `v a₀`
   continues to a unique `C^n` family of nondegenerate closed orbits of the fields `v a`.
 
@@ -463,7 +474,7 @@ theorem eventually_flowOf_ne_self_of_ne_zero [FiniteDimensional ℝ E]
 
 end Flow
 
-/-! ### Continuation of nondegenerate closed orbits -/
+/-! ### Hitting times and transitions for families -/
 
 section Continuation
 
@@ -471,61 +482,164 @@ variable [T2Space M] [BoundarylessManifold I M] [CompleteSpace F] [T2Space N]
   [BoundarylessManifold J N] {v : N → (x : M) → TangentSpace I x} {g : M → ℝ} {a₀ : N} {T₀ : ℝ}
   {p : M}
 
-/-- **Transition maps of the vertical field restrict to transition maps of the fields.** Let `M`
-and `N` be Hausdorff boundaryless manifolds modelled on Banach spaces, let `v` be a jointly `C¹`
-family of vector fields on `M`, let the flow of `v a₀` be defined at `(T₀, p)`, and let
-`{g = g q₀}` be a section through `q₀ = flowOf (v a₀) T₀ p` with `g` `C¹` at `q₀` and transverse to
-`v a₀` there. Then for every `(t, (a, q))` close to `(T₀, (a₀, p))` such that the flow of `v a`
-carries `q` into the section at time `t`, the map
-`x ↦ (flowTransition (verticalField J v) (g ∘ Prod.snd) T₀ (a₀, p) (a, x)).2` agrees near `q` with
-the transition map `flowTransition (v a) g t q` of the single field `v a`. -/
-theorem eventually_eventuallyEq_snd_flowTransition_verticalField [CompleteSpace E]
-    [IsManifold I 1 M] [IsManifold J 1 N]
-    (hv : ContMDiff (J.prod I) I.tangent 1
-      (fun z : N × M ↦ (⟨z.2, v z.1 z.2⟩ : TangentBundle I M)))
-    (hP : (T₀, p) ∈ flowDomain (v a₀)) (hg : ContMDiffAt I 𝓘(ℝ) 1 g (flowOf (v a₀) T₀ p))
-    (hgv : mvfderiv I g (flowOf (v a₀) T₀ p) (v a₀ (flowOf (v a₀) T₀ p)) ≠ 0) :
-    ∀ᶠ y in 𝓝 (T₀, (a₀, p)), g (flowOf (v y.2.1) y.1 y.2.2) = g (flowOf (v a₀) T₀ p) →
-      (fun x ↦ (flowTransition (verticalField J v) (g ∘ Prod.snd) T₀ (a₀, p) (y.2.1, x)).2)
-        =ᶠ[𝓝 y.2.2] flowTransition (v y.2.1) g y.1 y.2.2 := by
-  set q₀ := flowOf (v a₀) T₀ p
+section VerticalTransition
+
+variable [CompleteSpace E] [IsManifold I 1 M] [IsManifold J 1 N]
+
+/-- At a parameter where the field is `C¹`, the vertical transition keeps that parameter
+and follows its field for the chosen time. No joint regularity is required. -/
+theorem flowTransition_verticalField {a : N}
+    (ha : CMDiff 1 (fun y ↦ (⟨y, v a y⟩ : TangentBundle I M))) (x : M) :
+    flowTransition (verticalField J v) (g ∘ Prod.snd) T₀ (a₀, p) (a, x) =
+      (a, flowOf (v a)
+        (flowHittingTime (verticalField J v) (g ∘ Prod.snd) T₀ (a₀, p) (a, x)) x) := by
+  rw [flowTransition_apply, flowOf_verticalField ha]
+
+section Smooth
+
+variable {n : ℕ∞} [IsManifold I n M] [IsManifold J n N] (hn : 1 ≤ n)
+  (hv : ContMDiff (J.prod I) I.tangent n
+    (fun z : N × M ↦ (⟨z.2, v z.1 z.2⟩ : TangentBundle I M)))
+  (hP : (T₀, p) ∈ flowDomain (v a₀))
+  (hg : ContMDiffAt I 𝓘(ℝ) n g (flowOf (v a₀) T₀ p))
+
+include hn hv hg
+
+/-- The chosen time is jointly `C^n` in the parameter and initial point. Outside the
+transverse hitting hypotheses it is constant. -/
+theorem contMDiffAt_flowHittingTime_verticalField :
+    ContMDiffAt (J.prod I) 𝓘(ℝ) n
+      (flowHittingTime (verticalField J v) (g ∘ Prod.snd) T₀ (a₀, p)) (a₀, p) := by
+  have hn1 : (1 : ℕ∞ω) ≤ n := by exact_mod_cast hn
+  exact contMDiffAt_flowHittingTime hn (contMDiff_verticalField hv)
+    (contMDiffAt_comp_snd_flowOf_verticalField ((hv.apply_param a₀).of_le hn1) hg)
+
+include hP in
+/-- The vertical transition is jointly `C^n` at the base point when the flow is defined
+and the level function is `C^n` at the endpoint, even in the constant-time case. -/
+theorem contMDiffAt_flowTransition_verticalField :
+    ContMDiffAt (J.prod I) (J.prod I) n
+      (flowTransition (verticalField J v) (g ∘ Prod.snd) T₀ (a₀, p)) (a₀, p) := by
+  have hn1 : (1 : ℕ∞ω) ≤ n := by exact_mod_cast hn
+  exact contMDiffAt_flowTransition hn (contMDiff_verticalField hv)
+    (mem_flowDomain_verticalField_iff.2 hP)
+    (contMDiffAt_comp_snd_flowOf_verticalField ((hv.apply_param a₀).of_le hn1) hg)
+
+end Smooth
+
+variable (hv : ContMDiff (J.prod I) I.tangent 1
+    (fun z : N × M ↦ (⟨z.2, v z.1 z.2⟩ : TangentBundle I M)))
+  (hP : (T₀, p) ∈ flowDomain (v a₀))
+  (hg : ContMDiffAt I 𝓘(ℝ) 1 g (flowOf (v a₀) T₀ p))
+  (hgv : mvfderiv I g (flowOf (v a₀) T₀ p) (v a₀ (flowOf (v a₀) T₀ p)) ≠ 0)
+
+include hv hP
+
+/-- Nearby flows are defined at the chosen time, whether or not the level is transverse. -/
+theorem eventually_mem_flowDomain_flowHittingTime_verticalField :
+    ∀ᶠ z in 𝓝 (a₀, p),
+      (flowHittingTime (verticalField J v) (g ∘ Prod.snd) T₀ (a₀, p) z, z.2) ∈
+        flowDomain (v z.1) := by
+  filter_upwards [eventually_mem_flowDomain_flowHittingTime (g := g ∘ Prod.snd)
+    (contMDiff_verticalField hv) (mem_flowDomain_verticalField_iff.2 hP)] with z hz
+  exact mem_flowDomain_verticalField_iff.1 hz
+
+/-- The endpoint at the chosen time tends to the base endpoint even for an arbitrary level. -/
+theorem tendsto_flowOf_flowHittingTime_verticalField :
+    Tendsto (fun z : N × M ↦ flowOf (v z.1)
+      (flowHittingTime (verticalField J v) (g ∘ Prod.snd) T₀ (a₀, p) z) z.2)
+      (𝓝 (a₀, p)) (𝓝 (flowOf (v a₀) T₀ p)) := by
+  have h := (continuousAt_flowTransition (g := g ∘ Prod.snd) (contMDiff_verticalField hv)
+    (mem_flowDomain_verticalField_iff.2 hP)).tendsto
+  rw [flowTransition_self, flowOf_verticalField (hv.apply_param a₀)] at h
+  refine h.snd_nhds.congr fun ⟨a, x⟩ ↦ ?_
+  rw [flowTransition_verticalField (hv.apply_param a)]
+
+include hg hgv
+
+/-- Near the base time, parameter and initial point, reaching the level through the base
+endpoint is equivalent to using the hitting time of the vertical field. -/
+theorem eventually_eq_flowHittingTime_verticalField_iff :
+    ∀ᶠ y in 𝓝 (T₀, a₀, p), g (flowOf (v y.2.1) y.1 y.2.2) = g (flowOf (v a₀) T₀ p) ↔
+      y.1 = flowHittingTime (verticalField J v) (g ∘ Prod.snd) T₀ (a₀, p) y.2 := by
+  have ha := hv.apply_param a₀
+  have huniq := eventually_eq_flowHittingTime_iff (g := g ∘ Prod.snd)
+    (contMDiff_verticalField hv) (mem_flowDomain_verticalField_iff.2 hP)
+    (contMDiffAt_comp_snd_flowOf_verticalField ha hg)
+    (by rwa [flowOf_verticalField ha, mvfderiv_comp_snd_verticalField])
+  filter_upwards [huniq] with ⟨t, a, x⟩ h
+  rw [flowOf_verticalField (hv.apply_param a), flowOf_verticalField ha] at h
+  exact h
+
+/-- At the hitting time of the vertical field, nearby trajectories are defined and reach
+the level through the base endpoint. -/
+theorem eventually_flowHittingTime_verticalField :
+    ∀ᶠ z in 𝓝 (a₀, p),
+      let t := flowHittingTime (verticalField J v) (g ∘ Prod.snd) T₀ (a₀, p) z
+      (t, z.2) ∈ flowDomain (v z.1) ∧ g (flowOf (v z.1) t z.2) = g (flowOf (v a₀) T₀ p) := by
+  have hτ := tendsto_flowHittingTime_prodMk (v := verticalField J v)
+    (g := g ∘ Prod.snd) (T := T₀) (p := (a₀, p))
+  filter_upwards [eventually_mem_flowDomain_flowHittingTime_verticalField (g := g) hv hP,
+    hτ.eventually (eventually_eq_flowHittingTime_verticalField_iff hv hP hg hgv)] with z hz h
+  exact ⟨hz, h.2 rfl⟩
+
+/-- At each nearby hit, the vertical hitting time with parameter fixed agrees locally
+with the hitting time of the individual field based at this hit. -/
+theorem eventually_eventuallyEq_flowHittingTime_verticalField :
+    ∀ᶠ y in 𝓝 (T₀, a₀, p), g (flowOf (v y.2.1) y.1 y.2.2) = g (flowOf (v a₀) T₀ p) →
+      (fun x ↦ flowHittingTime (verticalField J v) (g ∘ Prod.snd) T₀ (a₀, p) (y.2.1, x))
+        =ᶠ[𝓝 y.2.2] flowHittingTime (v y.2.1) g y.1 y.2.2 := by
   have hV := contMDiff_verticalField hv
   have hT : (T₀, (a₀, p)) ∈ flowDomain (verticalField J v) :=
     mem_flowDomain_verticalField_iff.2 hP
-  have hflow : flowOf (verticalField J v) T₀ (a₀, p) = (a₀, q₀) :=
-    flowOf_verticalField (hv.apply_param a₀) T₀ p
-  -- Near `(a₀, q₀)`, `g` is still `C¹` and transverse to the fields of the family.
+  have hflow : Tendsto (fun y : ℝ × N × M ↦ flowOf (verticalField J v) y.1 y.2)
+      (𝓝 (T₀, a₀, p)) (𝓝 (a₀, flowOf (v a₀) T₀ p)) := by
+    rw [← flowOf_verticalField (J := J) (hv.apply_param a₀)]
+    exact (contMDiffAt_flowOf_comp le_rfl hV contMDiffAt_fst contMDiffAt_snd hT).continuousAt
   have hgnear :=
     eventually_contMDiffAt_and_mvfderiv_apply_ne_zero hv.continuous.continuousAt hg hgv
-  have hflowNear : Tendsto (fun y : ℝ × N × M ↦ flowOf (verticalField J v) y.1 y.2)
-      (𝓝 (T₀, (a₀, p))) (𝓝 (a₀, q₀)) := by
-    rw [← hflow]
-    exact (contMDiffAt_flowOf_comp le_rfl hV contMDiffAt_fst contMDiffAt_snd hT).continuousAt
-  have huniq := eventually_eq_flowHittingTime_iff hV hT
-    (contMDiffAt_comp_snd_flowOf_verticalField (hv.apply_param a₀) hg)
-    (by rwa [hflow, mvfderiv_comp_snd_verticalField])
-  simp only [hflow, comp_apply] at huniq
-  -- An open neighbourhood of `(T₀, (a₀, p))` on which reaching the section at time `t` means
-  -- that `t` is the hitting time of the vertical field.
-  obtain ⟨W, hWsub, hWopen, hWmem⟩ := mem_nhds_iff.1 huniq
-  filter_upwards [hWopen.mem_nhds hWmem, (isOpen_flowDomain hV).mem_nhds hT,
-    hflowNear.eventually hgnear] with ⟨t, a, q⟩ hW hdom hgq hlevel
-  dsimp only at hW hdom hgq hlevel ⊢
-  rw [mem_flowDomain_verticalField_iff] at hdom
+  filter_upwards [(eventually_eq_flowHittingTime_verticalField_iff hv hP hg hgv).eventually_nhds,
+    (isOpen_flowDomain hV).mem_nhds hT, hflow.eventually hgnear]
+    with ⟨t, a, q⟩ huniq hdom hgq hlevel
+  dsimp only at hdom hgq hlevel ⊢
   rw [flowOf_verticalField (hv.apply_param a)] at hgq
-  -- Near `q`, the hitting time of the section along `v a` is the hitting time of the vertical
-  -- field: it is continuous at `q` with value `t`, so the points `(h x, (a, x))` stay in `W`.
-  have hlev := eventually_flowHittingTime (hv.apply_param a) hdom hgq.1 hgq.2
-  have hhW : ∀ᶠ x in 𝓝 q, (flowHittingTime (v a) g t q x, (a, x)) ∈ W := by
-    have h := (continuousAt_flowHittingTime (v := v a) (g := g) (T := t) (p := q)).tendsto
-      |>.prodMk_nhds ((continuous_const.prodMk continuous_id).tendsto (f := fun x : M ↦ (a, x)) q)
-    rw [flowHittingTime_self] at h
-    exact h.eventually (hWopen.mem_nhds hW)
-  filter_upwards [hlev, hhW] with x hx hxW
-  have hσ : flowHittingTime (v a) g t q x =
-      flowHittingTime (verticalField J v) (g ∘ Prod.snd) T₀ (a₀, p) (a, x) :=
-    (hWsub hxW).1 (by rw [flowOf_verticalField (hv.apply_param a), hx.2, hlevel])
-  rw [flowTransition_apply, flowTransition_apply, ← hσ, flowOf_verticalField (hv.apply_param a)]
+  have hlev := eventually_flowHittingTime (hv.apply_param a)
+    (mem_flowDomain_verticalField_iff.1 hdom) hgq.1 hgq.2
+  have hτ : Tendsto (fun x ↦ (flowHittingTime (v a) g t q x, a, x)) (𝓝 q) (𝓝 (t, a, q)) := by
+    simpa only [flowHittingTime_self, id_eq] using
+      ((continuousAt_flowHittingTime (v := v a) (g := g) (T := t) (p := q)).prodMk
+        ((continuousAt_const (y := a)).prodMk continuousAt_id)).tendsto
+  filter_upwards [hlev, hτ.eventually huniq] with x hx h
+  exact (h.1 (hx.2.trans hlevel)).symm
+
+/-- At any nearby hit, the vertical transition with parameter fixed agrees locally with
+the transition of the individual field based at this hit. -/
+theorem eventually_eventuallyEq_snd_flowTransition_verticalField :
+    ∀ᶠ y in 𝓝 (T₀, a₀, p), g (flowOf (v y.2.1) y.1 y.2.2) = g (flowOf (v a₀) T₀ p) →
+      (fun x ↦ (flowTransition (verticalField J v) (g ∘ Prod.snd) T₀ (a₀, p) (y.2.1, x)).2)
+        =ᶠ[𝓝 y.2.2] flowTransition (v y.2.1) g y.1 y.2.2 := by
+  filter_upwards [eventually_eventuallyEq_flowHittingTime_verticalField hv hP hg hgv]
+    with ⟨t, a, q⟩ h hlevel
+  filter_upwards [h hlevel] with x hx
+  rw [flowTransition_verticalField (hv.apply_param a), flowTransition_apply, hx]
+
+/-- At the chosen hitting time of each nearby initial condition, the vertical transition
+with parameter fixed has the same germ as the transition of the individual field. -/
+theorem eventually_eventuallyEq_snd_flowTransition_verticalField_at_hittingTime :
+    ∀ᶠ z in 𝓝 (a₀, p),
+      (fun x ↦ (flowTransition (verticalField J v) (g ∘ Prod.snd) T₀ (a₀, p) (z.1, x)).2)
+        =ᶠ[𝓝 z.2] flowTransition (v z.1) g
+          (flowHittingTime (verticalField J v) (g ∘ Prod.snd) T₀ (a₀, p) z) z.2 := by
+  have hτ := tendsto_flowHittingTime_prodMk (v := verticalField J v)
+    (g := g ∘ Prod.snd) (T := T₀) (p := (a₀, p))
+  filter_upwards [eventually_flowHittingTime_verticalField hv hP hg hgv,
+    hτ.eventually (eventually_eventuallyEq_snd_flowTransition_verticalField hv hP hg hgv)]
+    with z hz h
+  exact h hz.2
+
+end VerticalTransition
+
+/-! ### Continuation of nondegenerate closed orbits -/
 
 /-- The joint transition data used for fixed-point continuation. The time and endpoint vary
 smoothly, the individual transition germs agree at nearby hits, and the hitting equation
@@ -548,33 +662,21 @@ private theorem exists_transitionData [CompleteSpace E] [IsManifold I 1 M]
   have hn1 : (1 : ℕ∞ω) ≤ n := by exact_mod_cast hn
   have : IsManifold J 1 N := .of_le hn1
   have hva (a : N) := (hv.apply_param a).of_le hn1
-  set V := verticalField J v
-  have hV := contMDiff_verticalField hv
-  have hT : (T₀, (a₀, p)) ∈ flowDomain V := mem_flowDomain_verticalField_iff.2 hP
-  have hG := contMDiffAt_comp_snd_flowOf_verticalField (J := J) (hva a₀) hg
-  have hGV : mvfderiv (J.prod I) (g ∘ Prod.snd) (flowOf V T₀ (a₀, p))
-      (V (flowOf V T₀ (a₀, p))) ≠ 0 := by
-    rwa [flowOf_verticalField (hva a₀), mvfderiv_comp_snd_verticalField]
-  let σ := flowHittingTime V (g ∘ Prod.snd) T₀ (a₀, p)
-  let f := curry (Prod.snd ∘ flowTransition V (g ∘ Prod.snd) T₀ (a₀, p))
-  have hf (a : N) (x : M) : f a x = flowOf (v a) (σ (a, x)) x := by
-    simp only [f, curry_apply, comp_apply, flowTransition_apply, σ, V, flowOf_verticalField (hva a)]
-  refine ⟨σ, f, flowHittingTime_self .., contMDiffAt_flowHittingTime hn hV hG,
-    contMDiffAt_snd.comp _ (contMDiffAt_flowTransition hn hV hT hG), hf, ?_, ?_⟩
-  · have hτ := tendsto_flowHittingTime_prodMk (v := V) (g := g ∘ Prod.snd) (T := T₀) (p := (a₀, p))
-    have hagree := eventually_eventuallyEq_snd_flowTransition_verticalField (J := J)
-      (hv.of_le hn1) hP (hg.of_le hn1) hgv
-    filter_upwards [eventually_flowHittingTime (hV.of_le hn1) hT (hG.of_le hn1) hGV,
-      hτ.eventually hagree] with ⟨a, x⟩ ⟨hdom, hlev⟩ h
-    rw [flowOf_verticalField (hva a₀), flowOf_verticalField (hva a)] at hlev
-    exact ⟨mem_flowDomain_verticalField_iff.1 hdom, by rw [hf]; exact hlev, h hlev⟩
+  let σ := flowHittingTime (verticalField J v) (g ∘ Prod.snd) T₀ (a₀, p)
+  let f := curry (Prod.snd ∘ flowTransition (verticalField J v) (g ∘ Prod.snd) T₀ (a₀, p))
+  have hf (a : N) (x : M) : f a x = flowOf (v a) (σ (a, x)) x :=
+    congrArg Prod.snd (flowTransition_verticalField (hva a) x)
+  refine ⟨σ, f, flowHittingTime_self .., contMDiffAt_flowHittingTime_verticalField hn hv hg,
+    contMDiffAt_snd.comp _ (contMDiffAt_flowTransition_verticalField hn hv hP hg), hf, ?_, ?_⟩
+  · filter_upwards [eventually_flowHittingTime_verticalField (hv.of_le hn1) hP (hg.of_le hn1) hgv,
+      eventually_eventuallyEq_snd_flowTransition_verticalField_at_hittingTime
+        (hv.of_le hn1) hP (hg.of_le hn1) hgv] with z hz hagree
+    exact ⟨hz.1, by rw [hf]; exact hz.2, hagree⟩
   · have hmap : Tendsto (fun y : N × ℝ × M ↦ (y.2.1, (y.1, y.2.2))) (𝓝 (a₀, T₀, p))
-        (𝓝 (T₀, (a₀, p))) :=
+        (𝓝 (T₀, a₀, p)) :=
       (continuous_snd.fst.prodMk (continuous_fst.prodMk continuous_snd.snd)).tendsto _
-    have huniq := eventually_eq_flowHittingTime_iff (hV.of_le hn1) hT (hG.of_le hn1) hGV
-    filter_upwards [hmap.eventually huniq] with ⟨a, t, x⟩ h
-    rw [flowOf_verticalField (hva a), flowOf_verticalField (hva a₀)] at h
-    exact h
+    exact hmap.eventually
+      (eventually_eq_flowHittingTime_verticalField_iff (hv.of_le hn1) hP (hg.of_le hn1) hgv)
 
 /-- **Continuation of nondegenerate closed orbits.** Let `M` be a Hausdorff boundaryless manifold
 modelled on a finite-dimensional space, `N` a Hausdorff boundaryless manifold modelled on a Banach
