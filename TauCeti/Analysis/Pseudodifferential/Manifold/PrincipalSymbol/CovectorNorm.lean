@@ -7,9 +7,10 @@ module
 
 public import Mathlib.Geometry.Manifold.VectorBundle.Riemannian
 public import TauCeti.Analysis.Pseudodifferential.Manifold.PrincipalSymbol
-import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.ChartGram.MFDeriv
+import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Cotangent
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Riesz
+import TauCeti.Geometry.Manifold.VectorField.CoordinateFrame
 
 /-!
 # The length of covectors as a homogeneous symbol
@@ -36,7 +37,8 @@ supplies in the form those theorems use. Order `m = 0` is not covered, since a m
 
 In the chart `e` at a point `x₀`, the covector read at `(y, η)` is `ξ = ⟪η, ·⟫ ∘ de_x` with
 `x = e⁻¹ y`. On the chart-local frame `Fⱼ` at `x₀`, which the chart reads as the basis vectors
-`bⱼ` of `ℝⁿ`, it takes the values `ξ(Fⱼ) = ⟪η, bⱼ⟫`. So `|ξ| ^ 2 = ∑ᵢⱼ gⁱʲ(x) ⟪η, bᵢ⟫ ⟪η, bⱼ⟫`
+`bⱼ` of `ℝⁿ` (`TauCeti.Manifold.mfderiv_extChartAt_localFrame_trivializationAt`), it takes the
+values `ξ(Fⱼ) = ⟪η, bⱼ⟫`. So `|ξ| ^ 2 = ∑ᵢⱼ gⁱʲ(x) ⟪η, bᵢ⟫ ⟪η, bⱼ⟫`
 for the inverse Gram matrix `gⁱʲ` of the frame
 (`Riemannian.Tensor.norm_sq_eq_dotProduct_chartInvGramMatrix_mulVec`), whose entries are smooth on
 the chart domain (`Riemannian.Tensor.contMDiffOn_chartInvGramMatrix_entry`): in the chart, `|ξ| ^ 2`
@@ -85,8 +87,18 @@ private theorem norm_sq_innerSL_comp_mvfderiv_chartAt (x₀ : M) {y : Coordinate
   have he : (chartAt (CoordinateSpace n) x₀ : M → CoordinateSpace n) =
       extChartAt 𝓘(ℝ, CoordinateSpace n) x₀ := by
     rw [extChartAt_coe, modelWithCornersSelf_coe, Function.id_comp]
+  -- The chart reads the chart-local frame at `x₀` as the basis of the model space.
+  have hF (j : Fin (Module.finrank ℝ (CoordinateSpace n))) :
+      mvfderiv 𝓘(ℝ, CoordinateSpace n) (extChartAt 𝓘(ℝ, CoordinateSpace n) x₀)
+        ((chartAt (CoordinateSpace n) x₀).symm y)
+        (chartLocalFrame x₀ j ((chartAt (CoordinateSpace n) x₀).symm y)) =
+        Module.finBasis ℝ (CoordinateSpace n) j := by
+    rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply,
+      chartLocalFrame_def]
+    exact TauCeti.Manifold.mfderiv_extChartAt_localFrame_trivializationAt _ x₀
+      (by rwa [extChartAt_source]) j
   simp only [he, norm_sq_eq_dotProduct_chartInvGramMatrix_mulVec x₀ hx, dotProduct, Matrix.mulVec,
-    ContinuousLinearMap.comp_apply, innerSL_apply_apply, mvfderiv_extChartAt_chartLocalFrame x₀ hx]
+    ContinuousLinearMap.comp_apply, innerSL_apply_apply, hF]
 
 omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
 /-- **The squared length of covectors is positive at nonzero covectors**, in the form of the
