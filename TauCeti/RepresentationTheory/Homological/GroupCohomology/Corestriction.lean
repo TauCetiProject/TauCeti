@@ -35,8 +35,10 @@ coefficients, and corestriction after restriction is multiplication by the index
 `cor ∘ res = [G : S]`. The latter is obtained by identifying Shapiro's isomorphism with
 restriction followed by evaluation at `1`
 (`TauCeti.groupCohomology.coindIso_hom`): restriction then becomes the map induced by the unit
-`A ⟶ Coind_S^G Res_S A`, and the unit followed by the trace is `[G : S]`. Finally, corestriction
-is transitive along a tower `A ↪ B ↪ C` of embeddings with images of finite index.
+`A ⟶ Coind_S^G Res_S A`, and the unit followed by the trace is `[G : S]`. Corestriction is also
+natural in the group, for homomorphisms `f : G' →* G` inducing a bijection of the cosets of
+`f⁻¹(S)` onto those of `S`, such as isomorphisms. Finally, corestriction is transitive along a
+tower `A ↪ B ↪ C` of embeddings with images of finite index.
 
 Corestriction is the map along which cohomological invariants are pushed from a subgroup to the
 whole group; in class field theory it is the cohomological counterpart of the norm, and the
@@ -54,6 +56,9 @@ restrictions.
 * `TauCeti.groupCohomology.coindIso_hom_comp_corestriction`: read through Shapiro's isomorphism,
   corestriction is the map induced by the trace.
 * `TauCeti.groupCohomology.map_comp_corestriction`: corestriction is natural in the coefficients.
+* `TauCeti.groupCohomology.map_comp_corestriction_of_surjective_quotient`: corestriction is
+  natural for compatible pairs `(f, φ)` such that `f : G' →* G` induces a bijection of the cosets
+  of `f⁻¹(S)` onto those of `S`.
 * `TauCeti.groupCohomology.map_subtype_id_comp_corestriction`: corestriction after restriction is
   multiplication by `[G : S]`.
 * `TauCeti.groupCohomology.index_nsmul_eq_zero_of_map_eq_zero`: a class whose restriction to `S`
@@ -252,6 +257,154 @@ theorem δ_comp_corestriction {X : ShortComplex (Rep k G)} (hX : X.ShortExact)
       τ₃ := (coindResAdjunction k S).counit.app X.X₃
       comm₁₂ := ((coindResAdjunction k S).counit.naturality X.f).symm
       comm₂₃ := ((coindResAdjunction k S).counit.naturality X.g).symm } i j hij
+
+/-! ### Naturality in the group -/
+
+section Naturality
+
+variable {S} {G' : Type u} [Group G'] {S' : Subgroup G'} {f : G' →* G} {f' : S' →* S}
+  {A : Rep.{u} k G} {A' : Rep.{u} k G'}
+
+attribute [local instance] Subgroup.fintypeQuotientOfFiniteIndex
+
+omit [S.FiniteIndex] in
+/-- For a compatible pair `(f, φ)` and a homomorphism `f' : S' →* S` lying over `f`, the map
+`Res_f Coind_S^G Res_S A ⟶ Coind_{S'}^{G'} Res_{S'} A'`, `F ↦ (x ↦ φ (F (f x)))`. Shapiro's
+isomorphisms carry the map it induces on cohomology to the map of the pair `(f', φ)`
+(`coindIso_hom_comp_map`). -/
+private noncomputable def coindPullback (hf' : ∀ x, (f' x : G) = f x) (φ : res f A ⟶ A') :
+    res f (coind S.subtype (res S.subtype A)) ⟶ coind S'.subtype (res S'.subtype A') :=
+  Rep.ofHom
+    { toFun F := ⟨fun x ↦ φ.hom (F.val (f x)), fun s x ↦ by
+        have hF := F.property (f' s) (f x)
+        simp only [Subgroup.coe_subtype, res_obj_ρ, MonoidHom.coe_comp, Function.comp_apply,
+          hf'] at hF ⊢
+        rw [map_mul, hF]
+        exact Rep.hom_comm_apply φ s _⟩
+      map_add' F F' := by
+        ext x
+        simp
+      map_smul' c F := by
+        ext x
+        simp
+      isIntertwining' y := by
+        ext F x
+        simp }
+
+omit [S.FiniteIndex] in
+private theorem coindPullback_hom_apply (hf' : ∀ x, (f' x : G) = f x) (φ : res f A ⟶ A')
+    (F : coind S.subtype (res S.subtype A)) (x : G') :
+    ((coindPullback hf' φ).hom F).val x = φ.hom (F.val (f x)) :=
+  (rfl)
+
+omit [S.FiniteIndex] in
+/-- Shapiro's isomorphisms intertwine the map of the pair `(f', φ')` with the map induced by
+`coindPullback`. -/
+private theorem coindIso_hom_comp_map (hf' : ∀ x, (f' x : G) = f x) (φ : res f A ⟶ A')
+    (φ' : res f' (res S.subtype A) ⟶ res S'.subtype A')
+    (hφ : φ'.hom.toLinearMap = φ.hom.toLinearMap) (n : ℕ) :
+    (groupCohomology.coindIso (res S.subtype A) n).hom ≫ map f' φ' n =
+      map f (coindPullback hf' φ) n ≫ (groupCohomology.coindIso (res S'.subtype A') n).hom := by
+  rw [coindIso_hom, coindIso_hom, ← map_comp, ← map_comp]
+  refine map_congr (MonoidHom.ext fun x ↦ hf' x) ?_ n
+  ext F
+  simp only [Rep.hom_comp_toLinearMap, Rep.resMap_hom_toLinearMap, LinearMap.comp_apply,
+    Representation.IntertwiningMap.toLinearMap_apply]
+  -- Both sides evaluate at `1`.
+  have h₁ := resCoindAdjunction_counit_app_hom_apply S.subtype (res S.subtype A) F
+  have h₂ := resCoindAdjunction_counit_app_hom_apply S'.subtype (res S'.subtype A')
+    ((coindPullback hf' φ).hom F)
+  rw [h₁, h₂, coindPullback_hom_apply, map_one]
+  exact LinearMap.congr_fun hφ _
+
+open scoped Classical in
+/-- When `f` induces a bijection of the right cosets of `S'` onto those of `S`, `coindPullback`
+followed by the trace for `S'` is the trace for `S` followed by `φ`. -/
+private theorem coindPullback_comp_counit [S'.FiniteIndex] (hf' : ∀ x, (f' x : G) = f x)
+    (hS : S.comap f ≤ S') (hsurj : Function.Surjective fun x : G' ↦ (f x : G ⧸ S))
+    (φ : res f A ⟶ A') :
+    coindPullback hf' φ ≫ (coindResAdjunction k S').counit.app A' =
+      (resFunctor f).map ((coindResAdjunction k S).counit.app A) ≫ φ := by
+  ext F
+  simp only [Rep.hom_comp_toLinearMap, Rep.resMap_hom_toLinearMap, LinearMap.comp_apply,
+    Representation.IntertwiningMap.toLinearMap_apply]
+  have h₁ := Subgroup.coindResAdjunction_counit_app_hom_apply S A F
+  have h₂ := Subgroup.coindResAdjunction_counit_app_hom_apply S' A' ((coindPullback hf' φ).hom F)
+  have hΨ (x : G') : ((coindPullback hf' φ).hom F).val x = φ.hom (F.val (f x)) :=
+    coindPullback_hom_apply hf' φ F x
+  rw [h₁, h₂, map_sum]
+  simp only [hΨ]
+  -- The summand `y ↦ y⁻¹ • F y` of the trace depends only on the right coset `S y`.
+  have hT (y y' : G) (h : QuotientGroup.rightRel S y y') :
+      A.ρ y⁻¹ (F.val y) = A.ρ y'⁻¹ (F.val y') := by
+    rw [QuotientGroup.rightRel_apply] at h
+    have hF := F.property ⟨y' * y⁻¹, h⟩ y
+    simp only [Subgroup.coe_subtype, res_obj_ρ, inv_mul_cancel_right] at hF
+    rw [hF, ← mul_apply_eq_comp, MonoidHom.comp_apply, Subgroup.coe_subtype, ← map_mul]
+    congr 2
+    group
+  -- `f` induces a bijection of the right cosets of `S'` onto those of `S`.
+  let e : Quotient (QuotientGroup.rightRel S') → Quotient (QuotientGroup.rightRel S) :=
+    Quotient.map' f fun a b h ↦ by
+      rw [QuotientGroup.rightRel_apply] at h ⊢
+      rw [← map_inv, ← map_mul, ← hf' ⟨_, h⟩]
+      exact (f' ⟨_, h⟩).property
+  have he : Function.Bijective e := by
+    refine ⟨fun q₁ q₂ h ↦ ?_, fun q ↦ ?_⟩
+    · obtain ⟨a, rfl⟩ := Quotient.mk''_surjective q₁
+      obtain ⟨b, rfl⟩ := Quotient.mk''_surjective q₂
+      refine Quotient.sound' ?_
+      have h' := Quotient.exact' h
+      rw [QuotientGroup.rightRel_apply] at h' ⊢
+      refine hS ?_
+      rw [Subgroup.mem_comap, map_mul, map_inv]
+      exact h'
+    · obtain ⟨g, rfl⟩ := Quotient.mk''_surjective q
+      obtain ⟨x, hx⟩ := hsurj ((g⁻¹ : G) : G ⧸ S)
+      refine ⟨Quotient.mk'' x⁻¹, Quotient.sound' ?_⟩
+      rw [QuotientGroup.rightRel_apply, map_inv, inv_inv]
+      simpa [mul_inv_rev] using inv_mem (QuotientGroup.eq.1 hx)
+  refine Fintype.sum_bijective e he _ _ fun q ↦ ?_
+  have heq : e q = Quotient.mk'' (f q.out) := by
+    conv_lhs => rw [← Quotient.out_eq' q]
+    rfl
+  have hq : QuotientGroup.rightRel S (f q.out) (e q).out :=
+    Quotient.exact' (heq.symm.trans (Quotient.out_eq' (e q)).symm)
+  rw [← hT _ _ hq, ← map_inv]
+  exact (Rep.hom_comm_apply φ q.out⁻¹ _).symm
+
+/-- **Corestriction is natural in the group.** Let `f : G' →* G` be a homomorphism, `S ≤ G` a
+subgroup of finite index and `S' ≤ G'` a subgroup with `f⁻¹(S) ≤ S'`, such that `f` induces a
+surjection `G' → G ⧸ S`. Let `f' : S' →* S` agree with `f`, so that `S' = f⁻¹(S)` and `f` induces
+a bijection of the cosets of `S'` onto those of `S`. Let `φ : Res_f A ⟶ A'` be a compatible
+coefficient map and `φ'` the same linear map, seen as a compatible coefficient map for `f'`. Then
+corestriction commutes with the maps of the pairs `(f', φ')` and `(f, φ)`, in every degree:
+
+`cor_{S'} ∘ (f', φ')^* = (f, φ)^* ∘ cor_S : Hⁿ(S, Res_S A) ⟶ Hⁿ(G', A')`.
+
+The hypotheses hold for an isomorphism `f`, such as conjugation by an element of an ambient group
+(`Subgroup.groupCohomologyConj_comp_corestriction`), for a surjection `f`, such as the quotient map
+of inflation, and for the inclusion of a subgroup `K` with `K S = G`. The homomorphism `f'` and the
+map `φ'` are taken as hypotheses on their values, so that the statement applies to any
+presentation of them. -/
+@[reassoc]
+theorem map_comp_corestriction_of_surjective_quotient [S'.FiniteIndex]
+    (hf' : ∀ x, (f' x : G) = f x) (hS : S.comap f ≤ S')
+    (hsurj : Function.Surjective fun x : G' ↦ (f x : G ⧸ S)) (φ : res f A ⟶ A')
+    (φ' : res f' (res S.subtype A) ⟶ res S'.subtype A')
+    (hφ : φ'.hom.toLinearMap = φ.hom.toLinearMap) (n : ℕ) :
+    map f' φ' n ≫ corestriction S' A' n = corestriction S A n ≫ map f φ n := by
+  classical
+  -- Precompose with Shapiro's isomorphism for `S`, which turns both corestrictions into traces.
+  rw [← cancel_epi (groupCohomology.coindIso (res S.subtype A) n).hom,
+    reassoc_of% (coindIso_hom_comp_corestriction S A n),
+    reassoc_of% (coindIso_hom_comp_map hf' φ φ' hφ n), coindIso_hom_comp_corestriction,
+    ← map_comp, ← map_comp]
+  refine map_congr (MonoidHom.ext fun x ↦ rfl) ?_ n
+  have h := congrArg (fun ψ ↦ ψ.hom.toLinearMap) (coindPullback_comp_counit hf' hS hsurj φ)
+  simpa only [Rep.hom_comp_toLinearMap, Rep.resMap_hom_toLinearMap] using h
+
+end Naturality
 
 /-! ### Transitivity -/
 
