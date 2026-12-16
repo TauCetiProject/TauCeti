@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.IntegralLattice.Even
+public import TauCeti.LinearAlgebra.IntegralLattice.Restriction
 public import TauCeti.LinearAlgebra.IntegralLattice.Signature
 
 /-!
@@ -49,11 +50,15 @@ lattice, while its null index vanishes.
 * `TauCeti.IntegralLattice.sigNeg_radicalQuotient`: preservation of the negative index.
 * `TauCeti.IntegralLattice.signature_radicalQuotient`: the quotient signature is
   `(n₊, 0, n₋)`.
+* `TauCeti.IntegralLattice.coe_restrictCarrierEquiv_mem_radical_iff`: radical membership in a
+  restricted lattice is orthogonality to the submodule.
 * `TauCeti.IntegralLattice.Isometry.radicalQuotient`: functorial isometry between radical
   quotients induced by an integral-lattice isometry.
 -/
 
 public section
+
+open scoped TensorProduct
 
 namespace TauCeti
 
@@ -246,6 +251,27 @@ theorem signature_radicalQuotient :
     rw [← L.radicalQuotient.radical_eq_bot_iff_sigNull_eq_zero]
     exact L.radical_radicalQuotient_eq_bot
   simp only [signature, L.sigPos_radicalQuotient, L.sigNeg_radicalQuotient, hnull]
+
+/-- A vector of a restricted integral lattice belongs to the radical if and only if it is
+orthogonal to every vector of the submodule. -/
+theorem coe_restrictCarrierEquiv_mem_radical_iff (L : IntegralLattice V) (S : Submodule ℤ L)
+    (x : S) :
+    ((L.restrictCarrierEquiv S x : L.restrict S) : ℚ ⊗[ℤ] S) ∈ (L.restrict S).radical ↔
+      ∀ y : S, L.integralForm x y = 0 := by
+  rw [mem_radical_iff]
+  constructor
+  · intro hx y
+    have h := hx (1 ⊗ₜ[ℤ] y)
+    rw [coe_restrictCarrierEquiv_apply, ← L.form_restrictMap, restrictMap_tmul,
+      restrictMap_tmul, one_smul, one_smul, ← L.integralForm_cast] at h
+    exact Int.cast_injective (α := ℚ) h
+  · intro hx z
+    induction z using TensorProduct.inductionOn with
+    | tmul q y =>
+      rw [coe_restrictCarrierEquiv_apply, ← L.form_restrictMap, restrictMap_tmul,
+        restrictMap_tmul, one_smul, map_smul, ← L.integralForm_cast, hx y]
+      simp
+    | add a b ha hb => rw [map_add, ha, hb, add_zero]
 
 namespace Isometry
 

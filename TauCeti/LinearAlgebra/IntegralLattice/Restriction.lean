@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors, Wentao Li
 module
 
 public import Mathlib.LinearAlgebra.FreeModule.PID
+public import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 public import TauCeti.LinearAlgebra.IntegralLattice.Even
 public import TauCeti.LinearAlgebra.IntegralLattice.Ideals
 public import TauCeti.LinearAlgebra.IntegralLattice.Rationalization
@@ -38,8 +39,8 @@ The rationalization uses `IntegralLattice.ofIntegralForm` and Mathlib's
 * `TauCeti.IntegralLattice.restrictCarrierEquiv`: the canonical integral carrier equivalence.
 * `TauCeti.IntegralLattice.isEven_restrict_iff`: evenness characterized on the chosen submodule.
 * `TauCeti.IntegralLattice.restrictMap`: the rational extension of the inclusion, characterized by
-  `restrictMap_injective`, `range_restrictMap`, `form_restrictMap`, and
-  `map_restrictMap_restrict_carrier`.
+  `restrictMap_injective`, `range_restrictMap`, `range_restrictMap_orthogonal_singleton`,
+  `form_restrictMap`, and `map_restrictMap_restrict_carrier`.
 * `TauCeti.IntegralLattice.restrictIsometry`: `restrictMap` as an isometric embedding of rational
   forms; `anisotropic_restrict` passes anisotropy of the rational norm form to restrictions.
 * `TauCeti.IntegralLattice.restrictFull`: restriction to a full ambient submodule contained in the
@@ -167,6 +168,37 @@ theorem range_restrictMap (L : IntegralLattice V) (S : Submodule ℤ L) :
     LinearMap.range (L.restrictMap S) = Submodule.span ℚ (S.map L.carrier.subtype : Set V) := by
   rw [restrictMap, LinearMap.range_liftBaseChange, LinearMap.range_comp,
     Submodule.range_subtype]
+
+/-- The rational span of the orthogonal complement of a lattice vector `v` is the kernel of the
+rational pairing functional `L.form v`. -/
+theorem range_restrictMap_orthogonal_singleton (L : IntegralLattice V) (v : L) :
+    LinearMap.range (L.restrictMap (L.integralForm.orthogonal (ℤ ∙ v))) =
+      LinearMap.ker (L.form (v : V)) := by
+  ext u
+  rw [L.range_restrictMap, LinearMap.mem_ker]
+  constructor
+  · intro hu
+    refine Submodule.span_induction (p := fun y _ ↦ L.form (v : V) y = 0) ?_ (map_zero _)
+      (fun a b _ _ ha hb ↦ by rw [map_add, ha, hb, add_zero])
+      (fun q a _ ha ↦ by rw [map_smul, smul_eq_mul, ha, mul_zero]) hu
+    rintro _ ⟨y, hy, rfl⟩
+    rw [SetLike.mem_coe, LinearMap.BilinForm.orthogonal,
+      Submodule.orthogonalBilin_span_singleton, LinearMap.mem_ker] at hy
+    rw [Submodule.coe_subtype, ← L.integralForm_cast, hy, Int.cast_zero]
+  · intro hu
+    obtain ⟨s, hs, hsu⟩ := Submodule.IsLattice.exists_ne_zero_smul_mem ℚ L.carrier
+      Submodule.IsFullLattice.span_eq_top u
+    have hmem : ⟨s • u, hsu⟩ ∈ L.integralForm.orthogonal (ℤ ∙ v) := by
+      rw [LinearMap.BilinForm.orthogonal, Submodule.orthogonalBilin_span_singleton,
+        LinearMap.mem_ker]
+      apply Int.cast_injective (α := ℚ)
+      rw [L.integralForm_cast]
+      simp [← Int.cast_smul_eq_zsmul ℚ, hu]
+    have hu_smul : (s : ℚ)⁻¹ • (s • u : V) = u := by
+      rw [← Int.cast_smul_eq_zsmul ℚ, smul_smul, inv_mul_cancel₀ (Int.cast_ne_zero.mpr hs),
+        one_smul]
+    rw [← hu_smul]
+    exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨⟨s • u, hsu⟩, hmem, rfl⟩)
 
 /-- The rational inclusion preserves the forms, even if the restricted form is degenerate. -/
 @[simp]

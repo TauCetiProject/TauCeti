@@ -174,16 +174,9 @@ theorem coe_projectionOnto_orthogonal_span_pair (x : L) :
 unimodular. -/
 theorem isUnimodular_restrict_orthogonal_span_pair (hL : L.IsUnimodular) :
     (L.restrict (L.integralForm.orthogonal (span ℤ {v, w}))).IsUnimodular := by
-  let e := L.orthogonalSplittingIsometry (span ℤ (Set.range ![v, w]))
-    (L.bijective_restrict_span_pair hv hvw)
-  have hunim := ((isUnimodular_orthogonalSum_iff _ _).mp (e.isUnimodular_iff.mpr hL)).2
-  have hres : ofIntegralForm (L.integralForm.restrict (L.integralForm.orthogonal (span ℤ {v, w})))
-      (L.isSymm_integralForm.restrict _) =
-      L.restrict (L.integralForm.orthogonal (span ℤ {v, w})) :=
-    IntegralLattice.ext (by rw [restrict_carrier, ofIntegralForm_carrier])
-      (by rw [restrict_form, ofIntegralForm_form])
-  rw [L.span_range_pair_eq v w] at hunim
-  exact hres ▸ hunim
+  rw [← L.span_range_pair_eq v w]
+  exact L.isUnimodular_restrict_orthogonal_of_bijective _
+    (L.bijective_restrict_span_pair hv hvw) hL
 
 end IsotropicPair
 
@@ -194,56 +187,6 @@ section RadicalQuotient
 private theorem mem_orthogonal_singleton_iff {L : IntegralLattice V} {v x : L} :
     x ∈ L.integralForm.orthogonal (ℤ ∙ v) ↔ L.integralForm v x = 0 := by
   rw [LinearMap.BilinForm.orthogonal, Submodule.orthogonalBilin_span_singleton, LinearMap.mem_ker]
-
-private theorem range_restrictMap_orthogonal_singleton (v : L) :
-    LinearMap.range (L.restrictMap (L.integralForm.orthogonal (ℤ ∙ v))) =
-      LinearMap.ker (L.form (v : V)) := by
-  ext u
-  rw [L.range_restrictMap, LinearMap.mem_ker]
-  constructor
-  · intro hu
-    refine Submodule.span_induction (p := fun y _ ↦ L.form (v : V) y = 0) ?_ (map_zero _)
-      (fun a b _ _ ha hb ↦ by rw [map_add, ha, hb, add_zero])
-      (fun q a _ ha ↦ by rw [map_smul, smul_eq_mul, ha, mul_zero]) hu
-    rintro _ ⟨y, hy, rfl⟩
-    rw [SetLike.mem_coe, mem_orthogonal_singleton_iff] at hy
-    rw [Submodule.coe_subtype, ← L.integralForm_cast, hy, Int.cast_zero]
-  · intro hu
-    obtain ⟨s, hs, hsu⟩ := Submodule.IsLattice.exists_ne_zero_smul_mem ℚ L.carrier
-      Submodule.IsFullLattice.span_eq_top u
-    have hmem : ⟨s • u, hsu⟩ ∈ L.integralForm.orthogonal (ℤ ∙ v) := by
-      rw [mem_orthogonal_singleton_iff]
-      apply Int.cast_injective (α := ℚ)
-      rw [L.integralForm_cast]
-      -- Expose the ambient vector of the lattice subtype to rewrite its integer scalar action.
-      change L.form (v : V) (s • u) = (0 : ℤ)
-      rw [← Int.cast_smul_eq_zsmul ℚ, map_smul, smul_eq_mul, hu, mul_zero, Int.cast_zero]
-    have hu_smul : (s : ℚ)⁻¹ • (s • u : V) = u := by
-      rw [← Int.cast_smul_eq_zsmul ℚ, smul_smul, inv_mul_cancel₀ (Int.cast_ne_zero.mpr hs),
-        one_smul]
-    rw [← hu_smul]
-    exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨⟨s • u, hsu⟩, hmem, rfl⟩)
-
-private theorem restrictCarrierEquiv_mem_radical_orthogonal_singleton
-    {v u : L} (hu : u ∈ L.integralForm.orthogonal (ℤ ∙ v)) (huv : ∃ k : ℤ, k • v = u) :
-    ((L.restrictCarrierEquiv (L.integralForm.orthogonal (ℤ ∙ v)) ⟨u, hu⟩ :
-        L.restrict (L.integralForm.orthogonal (ℤ ∙ v))) :
-        ℚ ⊗[ℤ] L.integralForm.orthogonal (ℤ ∙ v)) ∈
-      (L.restrict (L.integralForm.orthogonal (ℤ ∙ v))).radical := by
-  obtain ⟨k, hk⟩ := huv
-  rw [mem_radical_iff]
-  intro y
-  induction y using TensorProduct.inductionOn with
-  | tmul q s =>
-    have hvs : L.integralForm v s = 0 := mem_orthogonal_singleton_iff.mp s.property
-    rw [coe_restrictCarrierEquiv_apply, ← L.form_restrictMap, restrictMap_tmul,
-      restrictMap_tmul, one_smul, map_smul]
-    -- Expose the ambient coercions of the two subtype constructors for the form evaluation.
-    change q • L.form ((u : L) : V) ((s : L) : V) = 0
-    rw [← hk, Submodule.coe_smul, ← Int.cast_smul_eq_zsmul ℚ,
-      map_smul, LinearMap.smul_apply, ← L.integralForm_cast, hvs]
-    simp
-  | add a b ha hb => rw [map_add, ha, hb, add_zero]
 
 /-- For a primitive vector `v` in a nondegenerate integral lattice `L`, the kernel of the
 radical-quotient map on `v^⊥` is `v^⊥ ∩ ℤv`. If `v` is isotropic, the kernel is `ℤv`. -/
@@ -281,8 +224,11 @@ theorem radicalQuotientMap_restrict_orthogonal_eq_zero_iff [L.IsNondegenerate]
     exact (smul_right_injective V
       (Int.cast_ne_zero.mpr (by exact_mod_cast q.pos.ne')) hV).symm
   · intro hx
-    exact L.restrictCarrierEquiv_mem_radical_orthogonal_singleton x.property
-      (mem_span_singleton.mp hx)
+    obtain ⟨k, hk⟩ := mem_span_singleton.mp hx
+    rw [coe_restrictCarrierEquiv_mem_radical_iff]
+    intro y
+    rw [← hk, map_zsmul, LinearMap.smul_apply, smul_eq_mul,
+      mem_orthogonal_singleton_iff.mp y.property, mul_zero]
 
 /-- The orthogonal complement of `ℤv + ℤw` lies inside the orthogonal complement of `ℤv`. -/
 theorem orthogonal_span_pair_le_singleton (v w : L) :
@@ -300,7 +246,6 @@ private theorem radicalQuotientMap_projectionOnto_orthogonal_span_pair
       (L.restrict (L.integralForm.orthogonal (ℤ ∙ v))).radicalQuotientMap
         (L.restrictCarrierEquiv _ x) := by
   have hv_mem : v ∈ L.integralForm.orthogonal (ℤ ∙ v) := mem_orthogonal_singleton_iff.mpr hv
-  have hv_rad := L.restrictCarrierEquiv_mem_radical_orthogonal_singleton hv_mem ⟨1, one_smul ℤ v⟩
   have hdiff : Submodule.inclusion (L.orthogonal_span_pair_le_singleton v w)
       ((L.integralForm.orthogonal (span ℤ {v, w})).projectionOnto (span ℤ {v, w})
         (L.isCompl_span_pair_orthogonal hv hvw).symm x) - x =
@@ -308,9 +253,11 @@ private theorem radicalQuotientMap_projectionOnto_orthogonal_span_pair
     have hxv : L.integralForm v x = 0 := mem_orthogonal_singleton_iff.mp x.property
     simp [L.coe_projectionOnto_orthogonal_span_pair hv hvw, hxv]
   apply sub_eq_zero.mp
-  rw [← map_sub, ← map_sub (L.restrictCarrierEquiv _), hdiff, map_zsmul,
-    (L.restrict _).radicalQuotientMap_eq_zero_iff]
-  exact smul_mem _ _ hv_rad
+  rw [← map_sub, ← map_sub (L.restrictCarrierEquiv _), hdiff,
+    (L.restrict _).radicalQuotientMap_eq_zero_iff,
+    L.coe_restrictCarrierEquiv_mem_radical_iff]
+  intro y
+  simp [mem_orthogonal_singleton_iff.mp y.property]
 
 private theorem isometry_radicalQuotient_restrict_orthogonal_aux [L.IsNondegenerate]
     {v w : L} (hv : L.integralForm v v = 0) (hvw : L.integralForm v w = 1) :
@@ -329,31 +276,18 @@ private theorem isometry_radicalQuotient_restrict_orthogonal_aux [L.IsNondegener
   have hbij : Function.Bijective f := by
     refine ⟨(injective_iff_map_eq_zero f).mpr fun x hx ↦ ?_, fun z ↦ ?_⟩
     · obtain ⟨y, rfl⟩ := (L.restrictCarrierEquiv vwOrth).surjective x
-      apply (L.restrictCarrierEquiv vwOrth).symm.injective
-      rw [map_zero, LinearEquiv.symm_apply_apply]
-      have hy0 : ∀ u : L, L.integralForm (y : L) u = 0 := fun u ↦ by
-        obtain ⟨a, ha, b, hb, rfl⟩ :=
-          mem_sup.mp ((L.isCompl_span_pair_orthogonal hv hvw).codisjoint.eq_top ▸ mem_top :
-            u ∈ span ℤ {v, w} ⊔ vwOrth)
-        have hya : L.integralForm (y : L) a = 0 :=
-          (L.isSymm_integralForm.eq _ _).trans (y.property a ha)
-        have hyb : L.integralForm (y : L) b = 0 := by
-          have hx' := ((L.restrict vOrth).radicalQuotientMap_eq_zero_iff _).mp hx
-          have hmem := ((L.restrict vOrth).mem_radical_iff _).mp hx'
-            (1 ⊗ₜ[ℤ] ⟨b, L.orthogonal_span_pair_le_singleton v w hb⟩)
-          simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-            LinearEquiv.symm_apply_apply] at hmem
-          rw [L.coe_restrictCarrierEquiv_apply, ← L.form_restrictMap, L.restrictMap_tmul,
-            L.restrictMap_tmul, one_smul, one_smul, ← L.integralForm_cast] at hmem
-          exact Int.cast_injective (α := ℚ) hmem
-        rw [map_add, hya, hyb, add_zero]
-      exact Subtype.ext (Subtype.ext (L.form_nondegenerate.1 _ fun u ↦ by
-        obtain ⟨s, hs, hsu⟩ := Submodule.IsLattice.exists_ne_zero_smul_mem ℚ L.carrier
-          Submodule.IsFullLattice.span_eq_top u
-        have hsu' : L.form (y : V) (s • u) = 0 := by
-          simpa [L.integralForm_cast] using congrArg ((↑) : ℤ → ℚ) (hy0 ⟨s • u, hsu⟩)
-        rw [← Int.cast_smul_eq_zsmul ℚ, map_smul, smul_eq_mul, mul_eq_zero] at hsu'
-        exact hsu'.resolve_left (Int.cast_ne_zero.mpr hs)))
+      have hprim : IsPrimitive v :=
+        isPrimitive_def.mpr ⟨L.integralForm w, (L.isSymm_integralForm.eq w v).trans hvw⟩
+      simp only [f, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+        LinearEquiv.symm_apply_apply] at hx
+      have hy_v : (y : L) ∈ ℤ ∙ v :=
+        (L.radicalQuotientMap_restrict_orthogonal_eq_zero_iff hprim _).mp hx
+      have hy_plane : (y : L) ∈ span ℤ {v, w} :=
+        Submodule.span_mono (Set.singleton_subset_iff.mpr (by simp)) hy_v
+      have hy0 : y = 0 := Subtype.ext <|
+        Submodule.disjoint_def.mp (L.isCompl_span_pair_orthogonal hv hvw).disjoint _
+          hy_plane y.property
+      rw [hy0, map_zero]
     · obtain ⟨x, rfl⟩ := (L.restrict vOrth).radicalQuotientMap_surjective z
       obtain ⟨x', rfl⟩ := (L.restrictCarrierEquiv vOrth).surjective x
       refine ⟨L.restrictCarrierEquiv vwOrth (vwOrth.projectionOnto (span ℤ {v, w})

@@ -20,7 +20,7 @@ public import TauCeti.LinearAlgebra.IntegralLattice.Unimodular
 import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 import Mathlib.RingTheory.Flat.Basic
 import TauCeti.Algebra.Module.Submodule.Quotient.Basic
-import TauCeti.Algebra.Module.Submodule.Saturation
+public import TauCeti.Algebra.Module.Submodule.Saturation
 import TauCeti.Algebra.Module.Torsion.Basic
 import TauCeti.Data.ZMod.FinEquiv
 import TauCeti.Data.ZMod.Induction
@@ -29,7 +29,7 @@ import TauCeti.LinearAlgebra.Quotient.Prod
 import TauCeti.RingTheory.Ideal.Norm.AbsNorm
 
 /-!
-# Null cycles of (-2)-vectors in unimodular integral lattices
+# Null cycles of (-2)-vectors in integral lattices
 
 Let `L` be an integral symmetric lattice and `n ≥ 1`. A *null cycle* of length `n` in `L` is a
 family `D : ZMod n → L` with intersection matrix of type `Ã_{n-1}` (so `Dᵢ · Dᵢ = -2`,
@@ -37,14 +37,16 @@ family `D : ZMod n → L` with intersection matrix of type `Ã_{n-1}` (so `Dᵢ 
 `D₀² = D₁² = -2` and `D₀ · D₁ = 2` for `n = 2`) such that the cycle sum `δ = ∑ i, Dᵢ` is
 primitive in `L`.
 
-The cycle classes `Dᵢ` are linearly independent over `ℤ`, and `δ` spans the radical of
-`M = ∑ ℤ Dᵢ`. When `L` is nondegenerate, the nondegenerate quotient `E` of `δ^⊥` by its radical
-identifies with `δ^⊥ / ℤδ`. Choosing `e ∈ L` with `e · δ = 1` (possible whenever `L` is
-unimodular) splits off `Eₑ = (ℤe + ℤδ)^⊥`, identifying `E` with `Eₑ` (unimodular, and even
-whenever `L` is even on `δ^⊥`) and `M / ℤδ` with `-A_{n-1}`.
+The cycle classes `Dᵢ` are linearly independent over `ℤ`, `δ` spans the radical of
+`M = ∑ ℤ Dᵢ`, and `M / ℤδ ≅ -A_{n-1}` (of discriminant `n`). When `L` is nondegenerate, the
+nondegenerate quotient `E` of `δ^⊥` by its radical identifies with `δ^⊥ / ℤδ`. Choosing `e ∈ L`
+with `e · δ = 1` (possible whenever `L` is unimodular) splits off `Eₑ = (ℤe + ℤδ)^⊥`,
+identifying `E` with `Eₑ` when `L` is nondegenerate; `Eₑ` is unimodular when `L` is unimodular, and
+`E` is even whenever `L` has even norm on `δ^⊥`.
 
-If `s` is the index of `M / ℤδ` in its saturation inside `E` (equivalently the order of the
-torsion subgroup of `L / M`), then `s² ∣ n`.
+For any integral lattice `L` and primitive null cycle, the saturation index `s = |(L / M)_tors|`
+satisfies `s² ∣ n`. Given a splitting vector `e`, `s` equals the relative index of `M ∩ Eₑ` in
+its saturation inside `Eₑ`.
 
 ## Main definitions
 
@@ -59,12 +61,17 @@ torsion subgroup of `L / M`), then `s² ∣ n`.
 
 ## Main results
 
+* `TauCeti.IntegralLattice.NullCycle.integralForm_apply_sum_cycle`: pairing with a linear
+  combination of cycle classes.
 * `TauCeti.IntegralLattice.NullCycle.linearIndependent`: the cycle classes `Dᵢ` are `ℤ`-linearly
   independent.
 * `TauCeti.IntegralLattice.NullCycle.spanQuotIsometryNegTypeA`: `M / ℤδ ≅ -A_{n-1}`.
-* `TauCeti.IntegralLattice.NullCycle.saturationIndex_sq_dvd`: `s² ∣ n`.
+* `TauCeti.IntegralLattice.NullCycle.saturationIndex_sq_dvd`: `s² ∣ n` for any primitive null
+  cycle in an integral lattice.
+* `TauCeti.IntegralLattice.NullCycle.Splitting.saturationIndex_eq_relIndex`: `s` equals the
+  relative index of `M ∩ Eₑ` in its saturation inside `Eₑ`.
 * `TauCeti.IntegralLattice.cycle_classes_independent_and_saturation_index_sq_dvd`: standalone
-  theorem for `LinearIndependent ℤ D ∧ s² ∣ n`.
+  theorem for `LinearIndependent ℤ D ∧ s² ∣ n` in a unimodular lattice.
 
 ## References
 
@@ -162,7 +169,9 @@ theorem integralForm_delta_delta : L.integralForm C.delta C.delta = 0 :=
 /-- The cycle sum `δ` is nonzero. -/
 theorem delta_ne_zero : C.delta ≠ 0 := C.isPrimitive_sum.ne_zero
 
-private theorem integralForm_apply_sum_cycle (t : ZMod n → ℤ) (i : ZMod n) :
+/-- Pairing a cycle component `C i` with a linear combination `∑ j, t j • C j` computes the
+cyclic second difference `(t (i + 1) - t i) - (t i - t (i - 1))`. -/
+theorem integralForm_apply_sum_cycle (t : ZMod n → ℤ) (i : ZMod n) :
     L.integralForm (C i) (∑ j : ZMod n, t j • C j) =
       (t (i + 1) - t i) - (t i - t (i - 1)) := by
   rw [map_sum]
@@ -267,6 +276,22 @@ noncomputable def toAmbientQuot : C.deltaOrth →ₗ[ℤ] C.ambientQuot :=
 noncomputable def toSpanQuot : C.span →ₗ[ℤ] C.spanQuot :=
   (L.restrict C.span).radicalQuotientMap.comp (L.restrictCarrierEquiv C.span).toLinearMap
 
+/-- Coercion of `toAmbientQuot` evaluates to the quotient class of the unit pure tensor. -/
+@[simp]
+theorem coe_toAmbientQuot (x : C.deltaOrth) :
+    (C.toAmbientQuot x : (ℚ ⊗[ℤ] C.deltaOrth) ⧸ (L.restrict C.deltaOrth).radical) =
+      Submodule.Quotient.mk (1 ⊗ₜ[ℤ] x) := by
+  rw [toAmbientQuot, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    radicalQuotientMap_apply, L.coe_restrictCarrierEquiv_apply]
+
+/-- Coercion of `toSpanQuot` evaluates to the quotient class of the unit pure tensor. -/
+@[simp]
+theorem coe_toSpanQuot (x : C.span) :
+    (C.toSpanQuot x : (ℚ ⊗[ℤ] C.span) ⧸ (L.restrict C.span).radical) =
+      Submodule.Quotient.mk (1 ⊗ₜ[ℤ] x) := by
+  rw [toSpanQuot, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    radicalQuotientMap_apply, L.coe_restrictCarrierEquiv_apply]
+
 theorem toAmbientQuot_surjective : Function.Surjective C.toAmbientQuot :=
   (radicalQuotientMap_surjective _).comp (L.restrictCarrierEquiv C.deltaOrth).surjective
 
@@ -285,32 +310,20 @@ theorem integralForm_toSpanQuot (x y : C.span) :
   simp only [toSpanQuot, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     integralForm_radicalQuotientMap, L.integralForm_restrictCarrierEquiv]
 
-private theorem restrict_delta_mem_radical (S : Submodule ℤ L) (hS : S ≤ C.deltaOrth)
-    (hd : C.delta ∈ S) :
-    ((L.restrictCarrierEquiv S ⟨C.delta, hd⟩ : L.restrict S) : ℚ ⊗[ℤ] S) ∈
-      (L.restrict S).radical := by
-  rw [mem_radical_iff]
-  intro y
-  induction y using TensorProduct.inductionOn with
-  | tmul q s =>
-    rw [coe_restrictCarrierEquiv_apply, ← L.form_restrictMap, restrictMap_tmul,
-      restrictMap_tmul, one_smul, map_smul, ← L.integralForm_cast,
-      C.mem_deltaOrth_iff.mp (hS s.property)]
-    simp
-  | add a b ha hb => rw [map_add, ha, hb, add_zero]
-
 @[simp]
 theorem toAmbientQuot_delta :
     C.toAmbientQuot ⟨C.delta, C.delta_mem_deltaOrth⟩ = 0 := by
   rw [toAmbientQuot, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    radicalQuotientMap_eq_zero_iff]
-  exact C.restrict_delta_mem_radical C.deltaOrth le_rfl _
+    radicalQuotientMap_eq_zero_iff, coe_restrictCarrierEquiv_mem_radical_iff]
+  intro y
+  exact C.mem_deltaOrth_iff.mp y.property
 
 @[simp]
 theorem toSpanQuot_delta : C.toSpanQuot ⟨C.delta, C.delta_mem_span⟩ = 0 := by
   rw [toSpanQuot, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    radicalQuotientMap_eq_zero_iff]
-  exact C.restrict_delta_mem_radical C.span C.span_le_deltaOrth _
+    radicalQuotientMap_eq_zero_iff, coe_restrictCarrierEquiv_mem_radical_iff]
+  intro y
+  exact C.mem_deltaOrth_iff.mp (C.span_le_deltaOrth y.property)
 
 /-- The kernel of `M → M / ℤδ` is `ℤδ`. -/
 theorem toSpanQuot_eq_zero_iff (x : C.span) : C.toSpanQuot x = 0 ↔ (x : L) ∈ ℤ ∙ C.delta := by
@@ -423,14 +436,10 @@ private theorem neg_cartanMatrix_A_eq_cycleForm {n : ℕ} [NeZero n] (hn : 3 ≤
   have hadj := graph_A_adj_iff_affineRelabel (by omega) i j
   have h10 : (1 : ZMod n) ≠ 0 := fun h ↦ by
     have h' := congrArg ZMod.val h
-    rw [← Nat.cast_one, ← Nat.cast_zero, ZMod.val_natCast_of_lt (by omega : 1 < n),
-      ZMod.val_natCast_of_lt (by omega : 0 < n)] at h'
-    omega
+    rw [← Nat.cast_one, ZMod.val_natCast_of_lt (by omega : 1 < n), ZMod.val_zero] at h'; omega
   have h20 : (2 : ZMod n) ≠ 0 := fun h ↦ by
     have h' := congrArg ZMod.val h
-    rw [← Nat.cast_two, ← Nat.cast_zero, ZMod.val_natCast_of_lt (by omega : 2 < n),
-      ZMod.val_natCast_of_lt (by omega : 0 < n)] at h'
-    omega
+    rw [← Nat.cast_two, ZMod.val_natCast_of_lt (by omega : 2 < n), ZMod.val_zero] at h'; omega
   by_cases hij : i = j
   · subst hij
     have hp : affineRelabel n i ≠ affineRelabel n i + 1 := fun h ↦ h10 (left_eq_add.mp h)
@@ -453,6 +462,12 @@ private theorem neg_cartanMatrix_A_eq_cycleForm {n : ℕ} [NeZero n] (hn : 3 ≤
       · have hadj' : ¬ t.graph.Adj i j := fun h ↦ (hadj.mp h).elim h1 h2
         simp only [h1, h2, hadj', ↓reduceIte]; norm_num
 
+private theorem basis_map_ofEq_neg_carrier {V : Type u} [AddCommGroup V] [Module ℚ V]
+    {ι : Type*} (L : IntegralLattice V) (b : Basis ι ℤ L) :
+    b.map (LinearEquiv.ofEq L.carrier (-L).carrier (neg_carrier L).symm) = b := by
+  ext i
+  simp
+
 private theorem gramMatrix_affineRelabel (hn : 2 ≤ n) :
     let m := n - 1
     let t := AffineDynkinType.A m
@@ -467,11 +482,8 @@ private theorem gramMatrix_affineRelabel (hn : 2 ≤ n) :
     rw [gramMatrix_apply, C.spanCycleBasis_apply i, C.spanCycleBasis_apply j,
       L.integralForm_restrictCarrierEquiv]
   have hb'_eq : (-t.rootLattice).gramMatrix b' i j = -t.cartanMatrix i j := by
-    apply Int.cast_injective (α := ℚ)
-    rw [gramMatrix_apply, integralForm_cast, Basis.map_apply, Basis.map_apply,
-      LinearEquiv.coe_ofEq_apply, LinearEquiv.coe_ofEq_apply, neg_form, LinearMap.neg_apply,
-      LinearMap.neg_apply, ← intCast_gramMatrix_apply,
-      AffineDynkinType.gramMatrix_simpleRootBasis, Int.cast_neg]
+    have hb' : b' = t.simpleRootBasis := basis_map_ofEq_neg_carrier t.rootLattice t.simpleRootBasis
+    rw [hb', gramMatrix_neg, Matrix.neg_apply, AffineDynkinType.gramMatrix_simpleRootBasis]
   rw [hb_eq, hb'_eq, C.integralForm_apply]
   by_cases hm : m = 1
   · have hn2 : n = 2 := by omega
@@ -501,18 +513,8 @@ private theorem subsingleton_spanQuot_of_eq_one (hn : n = 1) :
     rw [Subsingleton.elim (0 + 1 : ZMod 1) 0, Subsingleton.elim (0 - 1 : ZMod 1) 0]
     simp
   have hzero : (L.restrict C.span).form = 0 := by
-    refine LinearMap.ext fun a ↦ LinearMap.ext fun b ↦ ?_
-    induction a using TensorProduct.inductionOn with
-    | tmul q₁ x₁ =>
-      induction b using TensorProduct.inductionOn with
-      | tmul q₂ x₂ =>
-        simp [hform x₁ x₂]
-      | add b₁ b₂ hb₁ hb₂ =>
-        simp only [map_add, LinearMap.zero_apply] at hb₁ hb₂ ⊢
-        rw [hb₁, hb₂, add_zero]
-    | add a₁ a₂ ha₁ ha₂ =>
-      simp only [map_add, LinearMap.add_apply, LinearMap.zero_apply] at ha₁ ha₂ ⊢
-      rw [ha₁, ha₂, add_zero]
+    have hres : L.integralForm.restrict C.span = 0 := by ext u v; exact hform u v
+    simp [restrict_form, hres]
   rw [hzero, LinearMap.zero_apply, LinearMap.zero_apply]
 
 /-- **The quotient `M / ℤδ` is isometric to `-A_{n-1}`.** -/
@@ -565,28 +567,24 @@ theorem spanQuotIsometryNegTypeA_carrierEquiv_toSpanQuot (k : Fin (n - 1)) :
         Fin (n - 1) → ℚ) =
       C.spanQuotIsometryNegTypeA
         (Submodule.Quotient.mk (1 ⊗ₜ[ℤ] ⟨C (k : ZMod n), C.mem_span_cycle _⟩)) := by
-    rw [Isometry.coe_carrierEquiv_apply]
-    congr 1
-    rw [toSpanQuot, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, radicalQuotientMap_apply,
-      L.coe_restrictCarrierEquiv_apply]
+    rw [Isometry.coe_carrierEquiv_apply, C.coe_toSpanQuot]
   let t := AffineDynkinType.A (n - 1)
   let b' : Basis (Fin t.nodes) ℤ ↥(-t.rootLattice) :=
     t.simpleRootBasis.map (LinearEquiv.ofEq t.rootLattice.carrier (-t.rootLattice).carrier
       (neg_carrier t.rootLattice).symm)
   let e := Isometry.ofGramMatrixEq C.spanCycleBasis b' (C.gramMatrix_affineRelabel hn)
+  have harg : C.spanCycleBasis (t.bourbakiNode k) =
+      L.restrictCarrierEquiv C.span ⟨C (k : ZMod n), C.mem_span_cycle _⟩ := by
+    rw [C.spanCycleBasis_apply]
+    exact congrArg (L.restrictCarrierEquiv C.span)
+      (Subtype.ext (congrArg C (affineRelabel_bourbakiNode k)))
   have he : e (1 ⊗ₜ[ℤ] (⟨C (k : ZMod n), C.mem_span_cycle _⟩ : C.span)) =
       Pi.single (t.bourbakiNode k) 1 := by
-    have harg : C.spanCycleBasis (t.bourbakiNode k) =
-        L.restrictCarrierEquiv C.span ⟨C (k : ZMod n), C.mem_span_cycle _⟩ := by
-      rw [C.spanCycleBasis_apply]
-      congr 1; apply Subtype.ext
-      exact congrArg C (affineRelabel_bourbakiNode k)
     have hbas := Isometry.ofGramMatrixEq_apply_basis C.spanCycleBasis b'
       (C.gramMatrix_affineRelabel hn) (t.bourbakiNode k)
     dsimp only [b', e] at hbas
-    rw [harg, L.coe_restrictCarrierEquiv_apply, Basis.map_apply,
+    rwa [harg, L.coe_restrictCarrierEquiv_apply, Basis.map_apply,
       LinearEquiv.coe_ofEq_apply, AffineDynkinType.coe_simpleRootBasis] at hbas
-    exact hbas
   rw [hcoe]
   simp only [spanQuotIsometryNegTypeA, hn, ↓reduceDIte]
   erw [Isometry.trans_apply, Isometry.ofEq_apply, Isometry.trans_apply, Isometry.radicalQuotient_mk,
@@ -597,10 +595,8 @@ theorem spanQuotIsometryNegTypeA_carrierEquiv_toSpanQuot (k : Fin (n - 1)) :
   dsimp only [t]
   rw [Pi.single_apply, Pi.single_apply]
   simp only [LinearEquiv.coe_ofEq_apply, coe_typeASimpleRootBasis_apply, hne, ↓reduceIte,
-    zero_mul, sub_zero, Fin.ext_iff]
-  rw [AffineDynkinType.bourbakiNode_A_val (n - 1) j,
-    AffineDynkinType.bourbakiNode_A_val (n - 1) k, typeASimpleRoot_apply]
-  simp only [Fin.ext_iff, Nat.add_right_cancel_iff]
+    zero_mul, sub_zero, Fin.ext_iff, AffineDynkinType.bourbakiNode_A_val (n - 1) j,
+    AffineDynkinType.bourbakiNode_A_val (n - 1) k, typeASimpleRoot_apply, Nat.add_right_cancel_iff]
 
 /-- The standard `ℤ`-basis of `M / ℤδ` given by the classes of `D₀, …, D_{n-2}`. -/
 noncomputable def spanQuotBasis : Basis (Fin (n - 1)) ℤ C.spanQuot :=
@@ -619,14 +615,13 @@ theorem spanQuotBasis_apply (k : Fin (n - 1)) :
 @[simp]
 theorem gramMatrix_spanQuotBasis :
     C.spanQuot.gramMatrix C.spanQuotBasis = -CartanMatrix.A (n - 1) := by
-  ext i j
-  apply Int.cast_injective (α := ℚ)
-  rw [gramMatrix_apply, integralForm_cast, spanQuotBasis]
-  simp_rw [Basis.map_apply, Isometry.coe_carrierEquiv_symm_apply]
-  rw [C.spanQuotIsometryNegTypeA.symm.map_app, LinearEquiv.coe_ofEq_apply,
-    LinearEquiv.coe_ofEq_apply, neg_form, LinearMap.neg_apply, LinearMap.neg_apply,
-    ← intCast_gramMatrix_apply, gramMatrix_typeASimpleRootBasis]
-  simp
+  have hbas : C.spanQuotBasis =
+      C.spanQuotIsometryNegTypeA.symm.carrierBasisEquiv (Fin (n - 1))
+        (typeASimpleRootBasis (n - 1)) := by
+    rw [spanQuotBasis, basis_map_ofEq_neg_carrier (typeARootLattice (n - 1)),
+      Isometry.carrierBasisEquiv_apply, Isometry.carrierEquiv_symm]
+  rw [hbas, C.spanQuotIsometryNegTypeA.symm.gramMatrix_carrierBasisEquiv, gramMatrix_neg,
+    gramMatrix_typeASimpleRootBasis]
 
 /-- **`M / ℤδ` is negative definite.** -/
 theorem spanQuot_isNegDef : C.spanQuot.IsNegDef :=
@@ -653,16 +648,88 @@ structure Splitting (C : NullCycle L n) where
   /-- The normalization `δ · e = 1`. -/
   integralForm_delta_e : L.integralForm C.delta e = 1
 
+attribute [simp] Splitting.integralForm_delta_e
+
 /-- Every null cycle in a unimodular lattice admits a splitting vector `e ∈ L` with
 `δ · e = 1`. -/
 theorem exists_splitting (hL : L.IsUnimodular) : Nonempty C.Splitting := by
   obtain ⟨e, he⟩ := hL.exists_integralForm_eq_one C.isPrimitive_sum
   exact ⟨⟨e, he⟩⟩
 
+private noncomputable def saturationQuotEquivTorsion {X : Type*} [AddCommGroup X]
+    (P : Submodule ℤ X) :
+    (↥(Submodule.saturation (nonZeroDivisors ℤ) P) ⧸
+      P.comap (Submodule.saturation (nonZeroDivisors ℤ) P).subtype) ≃ₗ[ℤ]
+      Submodule.torsion ℤ (X ⧸ P) :=
+  let sat := Submodule.saturation (nonZeroDivisors ℤ) P
+  let f : ↥sat →ₗ[ℤ] Submodule.torsion ℤ (X ⧸ P) :=
+    { toFun x := ⟨P.mkQ x,
+        by
+          have hx : (x : X) ∈ Submodule.saturation (nonZeroDivisors ℤ) P := x.property
+          rw [Submodule.saturation_eq_comap_torsion'] at hx
+          exact hx⟩
+      map_add' _ _ := Subtype.ext (map_add _ _ _)
+      map_smul' _ _ := Subtype.ext (map_smul _ _ _) }
+  have hker : LinearMap.ker f = P.comap sat.subtype := by
+    ext x
+    exact Subtype.ext_iff.trans (Submodule.Quotient.mk_eq_zero P)
+  have hsurj : Function.Surjective f := by
+    rintro ⟨q, hq⟩
+    obtain ⟨x, rfl⟩ := Submodule.mkQ_surjective P q
+    refine ⟨⟨x, ?_⟩, Subtype.ext rfl⟩
+    dsimp only [sat]
+    rw [Submodule.saturation_eq_comap_torsion']
+    exact hq
+  (Submodule.quotEquivOfEq _ _ hker.symm).trans (f.quotKerEquivOfSurjective hsurj)
+
+private theorem coe_saturationQuotEquivTorsion_mk {X : Type*} [AddCommGroup X]
+    (P : Submodule ℤ X) (x : Submodule.saturation (nonZeroDivisors ℤ) P) :
+    (saturationQuotEquivTorsion P (Submodule.Quotient.mk x) : X ⧸ P) =
+      Submodule.Quotient.mk (x : X) := by
+  dsimp only [saturationQuotEquivTorsion]
+  rw [LinearEquiv.trans_apply, Submodule.quotEquivOfEq_mk]
+  erw [LinearMap.quotKerEquivOfSurjective_apply_mk]
+  rfl
+
+private theorem isometry_restrict_spanQuot_aux (C : NullCycle L n)
+    (P : Submodule ℤ L) (hle : P ≤ C.span) (φ : L →ₗ[ℤ] ℤ) (hφ : φ C.delta = 1)
+    (hker : P ≤ LinearMap.ker φ) (hproj : ∀ u : C.span, (u : L) - φ u • C.delta ∈ P) :
+    let f : L.restrict P →ₗ[ℤ] C.spanQuot :=
+      (C.toSpanQuot.comp (Submodule.inclusion hle)).comp
+        (L.restrictCarrierEquiv P).symm.toLinearMap
+    Function.Bijective f ∧
+      ∀ x y : L.restrict P,
+        C.spanQuot.integralForm (f x) (f y) = (L.restrict P).integralForm x y := by
+  intro f
+  have hbij : Function.Bijective f := by
+    refine ⟨(injective_iff_map_eq_zero _).mpr fun x hx ↦ ?_, fun z ↦ ?_⟩
+    · obtain ⟨x', rfl⟩ := (L.restrictCarrierEquiv P).surjective x
+      rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply,
+        LinearMap.comp_apply, C.toSpanQuot_eq_zero_iff, Submodule.coe_inclusion] at hx
+      obtain ⟨k, hk⟩ := mem_span_singleton.mp hx
+      have hk0 : k = 0 := by
+        have h0 : φ (x' : L) = 0 := hker x'.property
+        rw [← hk, map_zsmul, smul_eq_mul, hφ, mul_one] at h0
+        exact h0
+      rw [hk0, zero_smul] at hk
+      exact (L.restrictCarrierEquiv P).symm.injective (Subtype.ext (by simpa using hk.symm))
+    · obtain ⟨u, rfl⟩ := C.toSpanQuot_surjective z
+      refine ⟨L.restrictCarrierEquiv P ⟨(u : L) - φ u • C.delta, hproj u⟩, ?_⟩
+      have huv : Submodule.inclusion hle ⟨(u : L) - φ u • C.delta, hproj u⟩ =
+          u - φ u • ⟨C.delta, C.delta_mem_span⟩ := Subtype.ext rfl
+      rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply,
+        LinearMap.comp_apply, huv, map_sub, map_zsmul, C.toSpanQuot_delta, smul_zero, sub_zero]
+  refine ⟨hbij, fun x y ↦ ?_⟩
+  obtain ⟨x', rfl⟩ := (L.restrictCarrierEquiv P).surjective x
+  obtain ⟨y', rfl⟩ := (L.restrictCarrierEquiv P).surjective y
+  simp [f, C.integralForm_toSpanQuot, L.integralForm_restrictCarrierEquiv]
+
 namespace Splitting
 
 variable {C : NullCycle L n} (S : C.Splitting)
 
+/-- Normalization `e · δ = 1` of a splitting vector. -/
+@[simp]
 theorem integralForm_e_delta : L.integralForm S.e C.delta = 1 :=
   (L.isSymm_integralForm.eq _ _).trans S.integralForm_delta_e
 
@@ -747,6 +814,25 @@ noncomputable def spanPerp : Submodule ℤ S.perp :=
 theorem mem_spanPerp_iff {x : S.perp} : x ∈ S.spanPerp ↔ (x : L) ∈ C.span :=
   Iff.rfl
 
+/-- Projecting a vector of the cycle span `M` onto `Eₑ` lands in `M₀ = M ∩ Eₑ`. -/
+theorem projPerp_mem_spanPerp {u : L} (hu : u ∈ C.span) : S.projPerp u ∈ S.spanPerp := by
+  rw [mem_spanPerp_iff, S.projPerp_of_mem_deltaOrth ⟨u, C.span_le_deltaOrth hu⟩]
+  exact sub_mem hu (smul_mem _ _ C.delta_mem_span)
+
+private theorem mem_span_delta_iff_of_mem_span_pair {z : L}
+    (hz : z ∈ Submodule.span ℤ {C.delta, S.e}) :
+    L.integralForm C.delta z = 0 ↔ z ∈ ℤ ∙ C.delta := by
+  constructor
+  · intro hfz
+    obtain ⟨a, b, hab⟩ := Submodule.mem_span_pair.mp hz
+    have hb0 : b = 0 := by
+      have := congrArg (L.integralForm C.delta) hab
+      simpa [hfz] using this
+    exact Submodule.mem_span_singleton.mpr ⟨a, by simpa [hb0] using hab⟩
+  · intro hzd
+    obtain ⟨a, ha⟩ := Submodule.mem_span_singleton.mp hzd
+    simp [← ha]
+
 private noncomputable def planeDeltaEquiv :
     (Submodule.span ℤ {C.delta, S.e} ⧸
       (ℤ ∙ (⟨C.delta, subset_span (by simp)⟩ : Submodule.span ℤ {C.delta, S.e}))) ≃ₗ[ℤ] ℤ :=
@@ -755,21 +841,12 @@ private noncomputable def planeDeltaEquiv :
   let fP : P →ₗ[ℤ] ℤ := (L.integralForm C.delta).comp P.subtype
   have hker : LinearMap.ker fP = ℤ ∙ d := by
     ext ⟨z, hz⟩
-    rw [LinearMap.mem_ker, Submodule.mem_span_singleton]
-    constructor
-    · intro hfz
-      have hze := hz
-      rw [Submodule.mem_span_pair] at hze
-      obtain ⟨a, b, hab⟩ := hze
-      have hb0 : b = 0 := by
-        have := congrArg (L.integralForm C.delta) hab
-        simpa [fP, C.integralForm_delta_delta, S.integralForm_delta_e] using this.trans hfz
-      exact ⟨a, Subtype.ext (by simpa [hb0] using hab)⟩
-    · rintro ⟨a, ha⟩
-      have hza : z = a • C.delta := congrArg Subtype.val ha.symm
-      simp [fP, hza, C.integralForm_delta_delta]
+    rw [LinearMap.mem_ker, LinearMap.comp_apply, Submodule.coe_subtype,
+      S.mem_span_delta_iff_of_mem_span_pair hz]
+    simp only [Submodule.mem_span_singleton, Subtype.ext_iff, Submodule.coe_smul]
+    rfl
   have hsurj : Function.Surjective fP := fun a ↦
-    ⟨a • ⟨S.e, subset_span (by simp)⟩, by simp [fP, S.integralForm_delta_e]⟩
+    ⟨a • ⟨S.e, subset_span (by simp)⟩, by simp [fP]⟩
   (Submodule.quotEquivOfEq (ℤ ∙ d) (LinearMap.ker fP) hker.symm).trans
     (fP.quotKerEquivOfSurjective hsurj)
 
@@ -783,22 +860,19 @@ private theorem span_map_prodEquivOfIsCompl_symm :
   ext ⟨y, z⟩
   rw [Submodule.mem_map_equiv, LinearEquiv.symm_symm, Submodule.mem_prod, mem_spanPerp_iff,
     Submodule.mem_span_singleton]
-  have he : (e (y, z) : L) = (y : L) + (z : L) := rfl
+  have he : (e (y, z) : L) = (y : L) + (z : L) :=
+    Submodule.coe_prodEquivOfIsCompl' S.perp P S.isCompl_span_pair_perp.symm (y, z)
   rw [he]
   constructor
   · intro hyz
     have hfz : L.integralForm C.delta (z : L) = 0 := by
       have hy0 : L.integralForm C.delta (y : L) = 0 := (S.mem_perp_iff.mp y.property).1
       have hyz0 := C.mem_deltaOrth_iff.mp (C.span_le_deltaOrth hyz)
-      rw [map_add, hy0, zero_add] at hyz0
-      exact hyz0
-    obtain ⟨a, b, hab⟩ := Submodule.mem_span_pair.mp z.property
-    have hb0 : b = 0 := by
-      have h := congrArg (L.integralForm C.delta) hab
-      simpa [C.integralForm_delta_delta, S.integralForm_delta_e, hfz] using h
-    have hza : (z : L) = a • C.delta := by simpa [hb0] using hab.symm
-    refine ⟨?_, a, Subtype.ext hza.symm⟩
-    have hy : (y : L) = ((y : L) + (z : L)) - a • C.delta := by rw [hza]; abel
+      rwa [map_add, hy0, zero_add] at hyz0
+    obtain ⟨a, ha⟩ := Submodule.mem_span_singleton.mp
+      ((S.mem_span_delta_iff_of_mem_span_pair z.property).mp hfz)
+    refine ⟨?_, a, Subtype.ext ha⟩
+    have hy : (y : L) = ((y : L) + (z : L)) - a • C.delta := by rw [← ha]; abel
     rw [hy]
     exact sub_mem hyz (smul_mem _ _ C.delta_mem_span)
   · rintro ⟨hy, a, ha⟩
@@ -826,8 +900,9 @@ theorem quotEquivProd_mk (x : L) :
     simpa only [e, P, projPerp] using
       congrArg Prod.fst (Submodule.prodEquivOfIsCompl_symm_apply S.isCompl_span_pair_perp.symm x)
   have h2 : L.integralForm C.delta (e.symm x).2 = L.integralForm C.delta x := by
-    have hx : (x : L) = ((e.symm x).1 : L) + ((e.symm x).2 : L) :=
-      (e.apply_symm_apply x).symm
+    have hx : (x : L) = ((e.symm x).1 : L) + ((e.symm x).2 : L) := by
+      rw [← Submodule.coe_prodEquivOfIsCompl' S.perp P S.isCompl_span_pair_perp.symm (e.symm x)]
+      exact (e.apply_symm_apply x).symm
     have hy0 : L.integralForm C.delta ((e.symm x).1 : L) = 0 :=
       (S.mem_perp_iff.mp (e.symm x).1.property).1
     conv_rhs => rw [hx, map_add, hy0, zero_add]
@@ -849,7 +924,7 @@ theorem quotEquivProd_symm_apply (y : S.perp) (a : ℤ) :
   rw [S.quotEquivProd.apply_symm_apply, S.quotEquivProd_mk]
   ext
   · simp [S.projPerp_of_mem_perp]
-  · simp [(S.mem_perp_iff.mp y.property).1, S.integralForm_delta_e]
+  · simp [(S.mem_perp_iff.mp y.property).1]
 
 /-- The torsion submodule of `L / M` is isomorphic to that of `Eₑ / M₀`. -/
 noncomputable def torsionQuotEquiv :
@@ -863,10 +938,56 @@ noncomputable def torsionQuotEquiv :
     (TauCeti.Submodule.torsionProdEquiv ℤ (S.perp ⧸ S.spanPerp) ℤ)).trans
     LinearEquiv.prodUnique
 
+/-- `torsionQuotEquiv` takes a torsion class in `L / M` to the first component of
+`quotEquivProd`. -/
+@[simp]
+theorem coe_torsionQuotEquiv_apply (x : Submodule.torsion ℤ (L ⧸ C.span)) :
+    (S.torsionQuotEquiv x : S.perp ⧸ S.spanPerp) = (S.quotEquivProd x).1 := by
+  simp [torsionQuotEquiv]
+
+/-- The inverse of `torsionQuotEquiv` embeds a torsion class of `Eₑ / M₀` into `L / M` via
+`quotEquivProd.symm (y, 0)`. -/
+@[simp]
+theorem coe_torsionQuotEquiv_symm_apply (y : Submodule.torsion ℤ (S.perp ⧸ S.spanPerp)) :
+    (S.torsionQuotEquiv.symm y : L ⧸ C.span) = S.quotEquivProd.symm (y, 0) := by
+  apply S.quotEquivProd.injective
+  rw [S.quotEquivProd.apply_symm_apply]
+  refine Prod.ext ?_ ?_
+  · simpa only [LinearEquiv.apply_symm_apply] using
+      (S.coe_torsionQuotEquiv_apply (S.torsionQuotEquiv.symm y)).symm
+  · exact LinearMap.torsion_le_ker ((LinearMap.snd ℤ _ _).comp S.quotEquivProd.toLinearMap)
+      (S.torsionQuotEquiv.symm y).property
+
 /-- The saturation index `s = |(L / M)_tors|` equals `|(Eₑ / M₀)_tors|`. -/
 theorem saturationIndex_eq :
     C.saturationIndex = Nat.card (Submodule.torsion ℤ (S.perp ⧸ S.spanPerp)) :=
   Nat.card_congr S.torsionQuotEquiv.toEquiv
+
+/-- The quotient of the saturation of `M₀ = M ∩ Eₑ` by `M₀` is canonically isomorphic to the
+torsion submodule of `Eₑ / M₀`. -/
+noncomputable def saturationQuotEquiv :
+    (↥(Submodule.saturation (nonZeroDivisors ℤ) S.spanPerp) ⧸
+      S.spanPerp.comap (Submodule.saturation (nonZeroDivisors ℤ) S.spanPerp).subtype) ≃ₗ[ℤ]
+      Submodule.torsion ℤ (S.perp ⧸ S.spanPerp) :=
+  saturationQuotEquivTorsion S.spanPerp
+
+/-- `Splitting.saturationQuotEquiv` sends a class in `sat(M₀) / M₀` to the corresponding torsion
+class in `Eₑ / M₀`. -/
+@[simp]
+theorem coe_saturationQuotEquiv_mk
+    (x : Submodule.saturation (nonZeroDivisors ℤ) S.spanPerp) :
+    (S.saturationQuotEquiv (Submodule.Quotient.mk x) : S.perp ⧸ S.spanPerp) =
+      Submodule.Quotient.mk (x : S.perp) :=
+  coe_saturationQuotEquivTorsion_mk S.spanPerp x
+
+/-- The saturation index `s = |(L / M)_tors|` equals the relative index of `M₀ = M ∩ Eₑ` in its
+saturation inside `Eₑ`. -/
+theorem saturationIndex_eq_relIndex :
+    C.saturationIndex =
+      S.spanPerp.toAddSubgroup.relIndex
+        (Submodule.saturation (nonZeroDivisors ℤ) S.spanPerp).toAddSubgroup := by
+  rw [S.saturationIndex_eq, ← Submodule.cardQuot_comap_subtype, Submodule.cardQuot_apply]
+  exact (Nat.card_congr S.saturationQuotEquiv.toEquiv).symm
 
 private theorem spanPerpIsometry_aux (S : C.Splitting) :
     let M₀ := S.spanPerp.map S.perp.subtype
@@ -876,36 +997,12 @@ private theorem spanPerpIsometry_aux (S : C.Splitting) :
         (L.restrictCarrierEquiv M₀).symm.toLinearMap
     Function.Bijective f ∧
       ∀ x y : L.restrict M₀,
-        C.spanQuot.integralForm (f x) (f y) = (L.restrict M₀).integralForm x y := by
-  intro M₀ hle f
-  have hbij : Function.Bijective f := by
-    refine ⟨(injective_iff_map_eq_zero _).mpr fun x hx ↦ ?_, fun z ↦ ?_⟩
-    · obtain ⟨x', rfl⟩ := (L.restrictCarrierEquiv M₀).surjective x
-      obtain ⟨y, _, hyx⟩ := Submodule.mem_map.mp x'.property
-      rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply,
-        LinearMap.comp_apply, C.toSpanQuot_eq_zero_iff, Submodule.coe_inclusion] at hx
-      obtain ⟨k, hk⟩ := mem_span_singleton.mp hx
-      have hk0 : k = 0 := by
-        have h1 := (S.mem_perp_iff.mp y.property).2
-        have hy : (y : L) = k • C.delta := hyx.trans hk.symm
-        rw [hy, map_zsmul, smul_eq_mul, S.integralForm_e_delta, mul_one] at h1
-        exact h1
-      rw [hk0, zero_smul] at hk
-      exact (L.restrictCarrierEquiv M₀).symm.injective (Subtype.ext (by simpa using hk.symm))
-    · obtain ⟨u, rfl⟩ := C.toSpanQuot_surjective z
-      let w : C.deltaOrth := ⟨u, C.span_le_deltaOrth u.property⟩
-      have hv_span : (S.projPerp w : L) ∈ C.span :=
-        S.projPerp_of_mem_deltaOrth w ▸ sub_mem u.property (smul_mem _ _ C.delta_mem_span)
-      refine ⟨L.restrictCarrierEquiv M₀ ⟨(S.projPerp w : L), ⟨S.projPerp w, hv_span, rfl⟩⟩, ?_⟩
-      have huv : Submodule.inclusion hle ⟨(S.projPerp w : L), ⟨S.projPerp w, hv_span, rfl⟩⟩ =
-          u - L.integralForm S.e u • ⟨C.delta, C.delta_mem_span⟩ :=
-        Subtype.ext (S.projPerp_of_mem_deltaOrth w)
-      rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply,
-        LinearMap.comp_apply, huv, map_sub, map_zsmul, C.toSpanQuot_delta, smul_zero, sub_zero]
-  refine ⟨hbij, fun x y ↦ ?_⟩
-  obtain ⟨x', rfl⟩ := (L.restrictCarrierEquiv M₀).surjective x
-  obtain ⟨y', rfl⟩ := (L.restrictCarrierEquiv M₀).surjective y
-  simp [f, C.integralForm_toSpanQuot, L.integralForm_restrictCarrierEquiv]
+        C.spanQuot.integralForm (f x) (f y) = (L.restrict M₀).integralForm x y :=
+  C.isometry_restrict_spanQuot_aux (S.spanPerp.map S.perp.subtype)
+    (Submodule.map_le_iff_le_comap.mpr le_rfl) (L.integralForm S.e) S.integralForm_e_delta
+    (fun _ ⟨y, _, hyx⟩ ↦ hyx ▸ (S.mem_perp_iff.mp y.property).2)
+    (fun u ↦ ⟨S.projPerp u, S.projPerp_mem_spanPerp u.property,
+      S.projPerp_of_mem_deltaOrth ⟨u, C.span_le_deltaOrth u.property⟩⟩)
 
 /-- The canonical isometry `M / ℤδ ≅ M₀ = M ∩ Eₑ`. -/
 noncomputable def spanPerpIsometry :
@@ -930,16 +1027,12 @@ theorem spanPerpIsometry_carrierEquiv_symm_apply (y : S.spanPerp) :
 theorem spanPerpIsometry_carrierEquiv_toSpanQuot (u : C.span) :
     S.spanPerpIsometry.carrierEquiv (C.toSpanQuot u) =
       L.restrictCarrierEquiv (S.spanPerp.map S.perp.subtype)
-        ⟨(S.projPerp u : L), S.projPerp u, S.mem_spanPerp_iff.mpr <| by
-          rw [S.projPerp_of_mem_deltaOrth ⟨u, C.span_le_deltaOrth u.property⟩]
-          exact sub_mem u.property (smul_mem _ _ C.delta_mem_span), rfl⟩ := by
-  have hu_span : (S.projPerp u : L) ∈ C.span := by
-    rw [S.projPerp_of_mem_deltaOrth ⟨u, C.span_le_deltaOrth u.property⟩]
-    exact sub_mem u.property (smul_mem _ _ C.delta_mem_span)
+        ⟨(S.projPerp u : L), S.projPerp u, S.projPerp_mem_spanPerp u.property, rfl⟩ := by
+  have hu_span : (S.projPerp u : L) ∈ C.span := S.projPerp_mem_spanPerp u.property
   apply S.spanPerpIsometry.carrierEquiv.symm.injective
   rw [LinearEquiv.symm_apply_apply]
   have hsymm := S.spanPerpIsometry_carrierEquiv_symm_apply
-    ⟨S.projPerp u, S.mem_spanPerp_iff.mpr hu_span⟩
+    ⟨S.projPerp u, hu_span⟩
   rw [hsymm]
   have huv : (⟨(S.projPerp u : L), hu_span⟩ : C.span) =
       u - L.integralForm S.e u • ⟨C.delta, C.delta_mem_span⟩ :=
@@ -963,163 +1056,165 @@ theorem toAmbientQuot_eq_zero_iff [L.IsNondegenerate] (x : C.deltaOrth) :
     C.toAmbientQuot x = 0 ↔ (x : L) ∈ ℤ ∙ C.delta :=
   L.radicalQuotientMap_restrict_orthogonal_eq_zero_iff C.isPrimitive_sum x
 
-private noncomputable def satSubLattice (S : C.Splitting) : Submodule ℤ
-    (ℚ ⊗[ℤ] ↥((Submodule.saturation (nonZeroDivisors ℤ) S.spanPerp).map S.perp.subtype)) :=
-  let sat := Submodule.saturation (nonZeroDivisors ℤ) S.spanPerp
-  let M_sat := sat.map S.perp.subtype
-  ((S.spanPerp.map S.perp.subtype).comap M_sat.subtype).map (TensorProduct.mk ℤ ℚ M_sat 1)
+private noncomputable def satSubLattice (L : IntegralLattice V) (P : Submodule ℤ L) :
+    Submodule ℤ (ℚ ⊗[ℤ] ↥(Submodule.saturation (nonZeroDivisors ℤ) P)) :=
+  let sat := Submodule.saturation (nonZeroDivisors ℤ) P
+  (P.comap sat.subtype).map (TensorProduct.mk ℤ ℚ sat 1)
 
-private theorem isFullLattice_satSubLattice (S : C.Splitting) :
-    (C.satSubLattice S).IsFullLattice ℚ := by
-  let sat := Submodule.saturation (nonZeroDivisors ℤ) S.spanPerp
-  let M_sat := sat.map S.perp.subtype
-  let L_sat := L.restrict M_sat
+private theorem isFullLattice_satSubLattice (L : IntegralLattice V) (P : Submodule ℤ L) :
+    (satSubLattice L P).IsFullLattice ℚ := by
+  let sat := Submodule.saturation (nonZeroDivisors ℤ) P
+  let L_sat := L.restrict sat
   have _ : Module.Finite ℤ L_sat.carrier :=
     Module.Finite.iff_fg.mpr (Submodule.IsLattice.fg ℚ L_sat.carrier)
-  have hfg : (C.satSubLattice S).FG :=
-    (IsNoetherian.noetherian _).map (TensorProduct.mk ℤ ℚ M_sat 1)
+  have hfg : (satSubLattice L P).FG :=
+    (IsNoetherian.noetherian _).map (TensorProduct.mk ℤ ℚ sat 1)
   refine { toIsLattice := Submodule.IsLattice.of_fg ℚ hfg, span_eq_top := top_unique ?_ }
   rw [← L_sat.isFullLattice.span_eq_top, Submodule.span_le]
   intro x hx
-  obtain ⟨s, rfl⟩ := (mem_restrict_carrier_iff L M_sat x).mp hx
-  obtain ⟨y, hy, hys⟩ := Submodule.mem_map.mp s.property
-  obtain ⟨c, hc, hcy⟩ := Submodule.mem_saturation_iff.mp hy
-  have hcx : (c : ℤ) • ((1 : ℚ) ⊗ₜ[ℤ] s) ∈ C.satSubLattice S := by
-    refine ⟨(c : ℤ) • s, ⟨(c : ℤ) • y, hcy, by simp [hys]⟩, ?_⟩
+  obtain ⟨s, rfl⟩ := (mem_restrict_carrier_iff L sat x).mp hx
+  obtain ⟨c, hc, hcs⟩ := Submodule.mem_saturation_iff.mp s.property
+  have hcx : (c : ℤ) • ((1 : ℚ) ⊗ₜ[ℤ] s) ∈ satSubLattice L P := by
+    refine ⟨(c : ℤ) • s, hcs, ?_⟩
     -- Evaluate the unit tensor map so the tensor scalar-action lemma can rewrite the goal.
     change (1 : ℚ) ⊗ₜ[ℤ] ((c : ℤ) • s) = (c : ℤ) • ((1 : ℚ) ⊗ₜ[ℤ] s)
     rw [TensorProduct.tmul_smul]
-  have hmem := (Submodule.span ℚ (C.satSubLattice S : Set (ℚ ⊗[ℤ] M_sat))).smul_mem
+  have hmem := (Submodule.span ℚ (satSubLattice L P : Set (ℚ ⊗[ℤ] sat))).smul_mem
     ((c : ℤ) : ℚ)⁻¹ (Submodule.subset_span hcx)
   rwa [← Int.cast_smul_eq_zsmul ℚ, smul_smul,
     inv_mul_cancel₀ (Int.cast_ne_zero.mpr (nonZeroDivisors.ne_zero hc)), one_smul] at hmem
 
-private theorem satSubLattice_le (S : C.Splitting) :
-    C.satSubLattice S ≤ (L.restrict
-      ((Submodule.saturation (nonZeroDivisors ℤ) S.spanPerp).map S.perp.subtype)).carrier := by
+private theorem satSubLattice_le (L : IntegralLattice V) (P : Submodule ℤ L) :
+    satSubLattice L P ≤
+      (L.restrict (Submodule.saturation (nonZeroDivisors ℤ) P)).carrier := by
   rintro _ ⟨y, _, rfl⟩
   exact (mem_restrict_carrier_iff L _ _).mpr ⟨y, rfl⟩
 
-private theorem discriminant_satSubLattice_eq (S : C.Splitting) :
-    let sat := Submodule.saturation (nonZeroDivisors ℤ) S.spanPerp
-    let M_sat := sat.map S.perp.subtype
-    let _ : (C.satSubLattice S).IsFullLattice ℚ := C.isFullLattice_satSubLattice S
-    ((L.restrict M_sat).restrictFull (C.satSubLattice S) (C.satSubLattice_le S)).discriminant =
-      n := by
-  intro sat M_sat _
-  let M₀ := S.spanPerp.map S.perp.subtype
-  let L_sat := L.restrict M_sat
-  let L_sub := L_sat.restrictFull (C.satSubLattice S) (C.satSubLattice_le S)
-  have h0_le : M₀ ≤ M_sat :=
-    Submodule.map_mono ((Submodule.saturation (nonZeroDivisors ℤ)).le_closure S.spanPerp)
-  let f : L.restrict M₀ →ₗ[ℤ] L_sub :=
+private theorem discriminant_satSubLattice_eq (L : IntegralLattice V) (P : Submodule ℤ L) :
+    let sat := Submodule.saturation (nonZeroDivisors ℤ) P
+    let _ : (satSubLattice L P).IsFullLattice ℚ := isFullLattice_satSubLattice L P
+    ((L.restrict sat).restrictFull (satSubLattice L P) (satSubLattice_le L P)).discriminant =
+      (L.restrict P).discriminant := by
+  intro sat _
+  let L_sat := L.restrict sat
+  let L_sub := L_sat.restrictFull (satSubLattice L P) (satSubLattice_le L P)
+  have h0_le : P ≤ sat := (Submodule.saturation (nonZeroDivisors ℤ)).le_closure P
+  let f : L.restrict P →ₗ[ℤ] L_sub :=
     { toFun x :=
-        ⟨1 ⊗ₜ[ℤ] Submodule.inclusion h0_le ((L.restrictCarrierEquiv M₀).symm x), by
+        ⟨1 ⊗ₜ[ℤ] Submodule.inclusion h0_le ((L.restrictCarrierEquiv P).symm x), by
           rw [L_sat.restrictFull_carrier]
-          exact ⟨Submodule.inclusion h0_le ((L.restrictCarrierEquiv M₀).symm x),
-            ((L.restrictCarrierEquiv M₀).symm x).property, rfl⟩⟩
+          exact ⟨Submodule.inclusion h0_le ((L.restrictCarrierEquiv P).symm x),
+            ((L.restrictCarrierEquiv P).symm x).property, rfl⟩⟩
       map_add' _ _ := Subtype.ext (by simp [TensorProduct.tmul_add])
       map_smul' _ _ := Subtype.ext (by simp [TensorProduct.tmul_smul]) }
-  have hf_val (w) : (f w : ℚ ⊗[ℤ] M_sat) =
-      (1 : ℚ) ⊗ₜ[ℤ] Submodule.inclusion h0_le ((L.restrictCarrierEquiv M₀).symm w) := rfl
+  have hf_val (w) : (f w : ℚ ⊗[ℤ] sat) =
+      (1 : ℚ) ⊗ₜ[ℤ] Submodule.inclusion h0_le ((L.restrictCarrierEquiv P).symm w) := rfl
   have hbij : Function.Bijective f := ⟨fun x y hxy ↦
-      (L.restrictCarrierEquiv M₀).symm.injective (Subtype.ext (congrArg (fun a : M_sat ↦ (a : L))
-        (Module.Flat.tensorProduct_mk_injective ℤ M_sat ℚ (Subtype.ext_iff.mp hxy)))),
+      (L.restrictCarrierEquiv P).symm.injective (Subtype.ext (congrArg (fun a : sat ↦ (a : L))
+        (Module.Flat.tensorProduct_mk_injective ℤ sat ℚ (Subtype.ext_iff.mp hxy)))),
     fun z ↦ by
-      have hz : (z : ℚ ⊗[ℤ] M_sat) ∈ C.satSubLattice S := by
+      have hz : (z : ℚ ⊗[ℤ] sat) ∈ satSubLattice L P := by
         simpa [L_sub, L_sat.restrictFull_carrier] using z.property
       obtain ⟨s, hs, hsz⟩ := hz
-      refine ⟨L.restrictCarrierEquiv M₀ ⟨s.val, hs⟩, Subtype.ext ?_⟩
+      refine ⟨L.restrictCarrierEquiv P ⟨s.val, hs⟩, Subtype.ext ?_⟩
       rw [hf_val, LinearEquiv.symm_apply_apply]; exact hsz⟩
-  have hform : ∀ x y : L.restrict M₀, L_sub.integralForm (f x) (f y) =
-      (L.restrict M₀).integralForm x y := fun x y ↦ by
-    obtain ⟨x', rfl⟩ := (L.restrictCarrierEquiv M₀).surjective x
-    obtain ⟨y', rfl⟩ := (L.restrictCarrierEquiv M₀).surjective y
-    have hval (w : M₀) : L.restrictMap M_sat (f (L.restrictCarrierEquiv M₀ w) : ℚ ⊗[ℤ] M_sat) =
+  have hform : ∀ x y : L.restrict P, L_sub.integralForm (f x) (f y) =
+      (L.restrict P).integralForm x y := fun x y ↦ by
+    obtain ⟨x', rfl⟩ := (L.restrictCarrierEquiv P).surjective x
+    obtain ⟨y', rfl⟩ := (L.restrictCarrierEquiv P).surjective y
+    have hval (w : P) : L.restrictMap sat (f (L.restrictCarrierEquiv P w) : ℚ ⊗[ℤ] sat) =
         ((w : L) : V) := by
       rw [hf_val, LinearEquiv.symm_apply_apply, restrictMap_tmul, one_smul,
         Submodule.coe_inclusion]
     apply Int.cast_injective (α := ℚ)
     rw [L_sub.integralForm_cast, L_sat.restrictFull_form, ← L.form_restrictMap, hval x', hval y',
       L.integralForm_restrictCarrierEquiv, L.integralForm_cast]
-  rw [← (Isometry.ofCarrierEquiv (LinearEquiv.ofBijective f hbij) hform).discriminant_eq,
-    ← S.spanPerpIsometry.discriminant_eq, C.discriminant_spanQuot]
+  exact (Isometry.ofCarrierEquiv (LinearEquiv.ofBijective f hbij) hform).discriminant_eq.symm
 
-private theorem relIndex_satSubLattice_eq (S : C.Splitting) :
-    let sat := Submodule.saturation (nonZeroDivisors ℤ) S.spanPerp
-    let M_sat := sat.map S.perp.subtype
-    let L_sat := L.restrict M_sat
-    let _ : (C.satSubLattice S).IsFullLattice ℚ := C.isFullLattice_satSubLattice S
-    (L_sat.restrictFull (C.satSubLattice S) (C.satSubLattice_le S)).carrier.toAddSubgroup.relIndex
-      L_sat.carrier.toAddSubgroup = C.saturationIndex := by
-  intro sat M_sat L_sat _
-  let M₀ := S.spanPerp.map S.perp.subtype
-  let ι₁ : M_sat →ₗ[ℤ] ℚ ⊗[ℤ] M_sat := TensorProduct.mk ℤ ℚ M_sat 1
-  have hι₁ : Function.Injective ι₁ := Module.Flat.tensorProduct_mk_injective ℤ M_sat ℚ
-  have hcarrier : L_sat.carrier = (⊤ : Submodule ℤ M_sat).map ι₁ := by
+private theorem relIndex_satSubLattice_eq (L : IntegralLattice V) (P : Submodule ℤ L) :
+    let sat := Submodule.saturation (nonZeroDivisors ℤ) P
+    let L_sat := L.restrict sat
+    let _ : (satSubLattice L P).IsFullLattice ℚ := isFullLattice_satSubLattice L P
+    (L_sat.restrictFull (satSubLattice L P) (satSubLattice_le L P)).carrier.toAddSubgroup.relIndex
+      L_sat.carrier.toAddSubgroup = Nat.card (Submodule.torsion ℤ (L ⧸ P)) := by
+  intro sat L_sat _
+  let ι₁ : sat →ₗ[ℤ] ℚ ⊗[ℤ] sat := TensorProduct.mk ℤ ℚ sat 1
+  have hι₁ : Function.Injective ι₁ := Module.Flat.tensorProduct_mk_injective ℤ sat ℚ
+  have hcarrier : L_sat.carrier = (⊤ : Submodule ℤ sat).map ι₁ := by
     rw [L.restrict_carrier, Submodule.map_top]; rfl
-  let e₁ : (↥L_sat.carrier ⧸ (C.satSubLattice S).comap L_sat.carrier.subtype) ≃ₗ[ℤ]
-      (↥(⊤ : Submodule ℤ M_sat) ⧸ Submodule.comap (⊤ : Submodule ℤ M_sat).subtype
-        (M₀.comap M_sat.subtype)) :=
-    (Submodule.Quotient.equiv _ _ (LinearEquiv.ofEq _ _ hcarrier) (by
-      ext ⟨x, hx⟩
-      simp [Submodule.mem_map_equiv, satSubLattice, ι₁, M_sat, sat, M₀])).trans
-      (ι₁.mapSubquotientEquivOfInjective hι₁ (M₀.comap M_sat.subtype) ⊤)
-  let e₂ : (↥(⊤ : Submodule ℤ M_sat) ⧸ Submodule.comap (⊤ : Submodule ℤ M_sat).subtype
-        (M₀.comap M_sat.subtype)) ≃ₗ[ℤ]
-      (↥M_sat ⧸ M₀.comap M_sat.subtype) :=
-    Submodule.Quotient.equiv _ _ Submodule.topEquiv (by
-      ext x
-      simp [Submodule.mem_map_equiv])
-  let e₃ : (↥M_sat ⧸ M₀.comap M_sat.subtype) ≃ₗ[ℤ] (↥sat ⧸ S.spanPerp.comap sat.subtype) :=
-    S.perp.subtype.mapSubquotientEquivOfInjective S.perp.injective_subtype S.spanPerp sat
-  have hsat : sat = (Submodule.torsion ℤ (S.perp ⧸ S.spanPerp)).comap S.spanPerp.mkQ :=
-    Submodule.saturation_eq_comap_torsion' S.spanPerp (nonZeroDivisors ℤ)
-  let e₄ : (↥sat ⧸ S.spanPerp.comap sat.subtype) ≃ₗ[ℤ]
-      ↥(Submodule.torsion ℤ (S.perp ⧸ S.spanPerp)) :=
-    (Submodule.Quotient.equiv _ _ (LinearEquiv.ofEq _ _ hsat) (by
-      ext x
-      rw [Submodule.mem_map_equiv, LinearEquiv.ofEq_symm]
-      simp only [Submodule.mem_comap, LinearEquiv.coe_ofEq_apply, Submodule.coe_subtype,
-        Submodule.mkQ_apply, Submodule.mem_bot, Submodule.Quotient.mk_eq_zero])).trans
-      ((S.spanPerp.mkQ.comapSubquotientEquivOfSurjective S.spanPerp.mkQ_surjective ⊥
-        (Submodule.torsion ℤ (S.perp ⧸ S.spanPerp))).trans
-        (Submodule.quotEquivOfEqBot _ (by rw [Submodule.comap_bot, Submodule.ker_subtype])))
+  let e₁ : (↥L_sat.carrier ⧸ (satSubLattice L P).comap L_sat.carrier.subtype) ≃ₗ[ℤ]
+      (↥(⊤ : Submodule ℤ sat) ⧸
+        Submodule.comap (⊤ : Submodule ℤ sat).subtype (P.comap sat.subtype)) :=
+    (Submodule.Quotient.equiv _ _ (LinearEquiv.ofEq _ _ hcarrier)
+      (by ext ⟨x, hx⟩; simp [Submodule.mem_map_equiv, satSubLattice, ι₁, sat])).trans
+      (ι₁.mapSubquotientEquivOfInjective hι₁ (P.comap sat.subtype) ⊤)
+  let e₂ : (↥(⊤ : Submodule ℤ sat) ⧸
+        Submodule.comap (⊤ : Submodule ℤ sat).subtype (P.comap sat.subtype)) ≃ₗ[ℤ]
+      (↥sat ⧸ P.comap sat.subtype) :=
+    Submodule.Quotient.equiv _ _ Submodule.topEquiv (by ext x; simp [Submodule.mem_map_equiv])
   rw [L_sat.restrictFull_carrier,
-    ← Submodule.cardQuot_comap_subtype L_sat.carrier (C.satSubLattice S), Submodule.cardQuot_apply]
-  exact (Nat.card_congr (((e₁.trans e₂).trans e₃).trans e₄).toEquiv).trans
-    S.saturationIndex_eq.symm
+    ← Submodule.cardQuot_comap_subtype L_sat.carrier (satSubLattice L P), Submodule.cardQuot_apply]
+  exact Nat.card_congr ((e₁.trans e₂).trans (saturationQuotEquivTorsion P)).toEquiv
 
-/-- Given a splitting vector, the square of the saturation index divides the cycle length. -/
-theorem Splitting.saturationIndex_sq_dvd {C : NullCycle L n} (S : C.Splitting) :
-    C.saturationIndex ^ 2 ∣ n := by
-  let M_sat := (Submodule.saturation (nonZeroDivisors ℤ) S.spanPerp).map S.perp.subtype
-  let L_sat := L.restrict M_sat
-  have _ : (C.satSubLattice S).IsFullLattice ℚ := C.isFullLattice_satSubLattice S
-  let L_sub := L_sat.restrictFull (C.satSubLattice S) (C.satSubLattice_le S)
+private theorem card_torsion_sq_dvd_discriminant_restrict (L : IntegralLattice V)
+    (P : Submodule ℤ L) :
+    Nat.card (Submodule.torsion ℤ (L ⧸ P)) ^ 2 ∣ (L.restrict P).discriminant := by
+  let sat := Submodule.saturation (nonZeroDivisors ℤ) P
+  let L_sat := L.restrict sat
+  have _ : (satSubLattice L P).IsFullLattice ℚ := isFullLattice_satSubLattice L P
+  let L_sub := L_sat.restrictFull (satSubLattice L P) (satSubLattice_le L P)
   have hmul := L_sub.discriminant_eq_mul_relIndex_sq L_sat (L_sat.restrictFull_form _ _)
-    (by rw [L_sat.restrictFull_carrier]; exact C.satSubLattice_le S)
-  rw [C.discriminant_satSubLattice_eq S, C.relIndex_satSubLattice_eq S] at hmul
+    (by rw [L_sat.restrictFull_carrier]; exact satSubLattice_le L P)
+  rw [discriminant_satSubLattice_eq L P, relIndex_satSubLattice_eq L P] at hmul
   exact ⟨L_sat.discriminant, hmul.trans (mul_comm _ _)⟩
 
-/-- Given a splitting vector, the saturation index divides the cycle length. -/
-theorem Splitting.saturationIndex_dvd {C : NullCycle L n} (S : C.Splitting) :
-    C.saturationIndex ∣ n :=
-  dvd_trans (dvd_pow_self _ (by norm_num)) S.saturationIndex_sq_dvd
+private theorem card_torsion_inf_ker_eq (φ : L →ₗ[ℤ] ℤ) (hφ : φ C.delta = 1) :
+    Nat.card (Submodule.torsion ℤ (L ⧸ (C.span ⊓ LinearMap.ker φ))) = C.saturationIndex := by
+  let g : L →ₗ[ℤ] (L ⧸ C.span) × ℤ := C.span.mkQ.prod φ
+  have hker : LinearMap.ker g = C.span ⊓ LinearMap.ker φ := by
+    rw [LinearMap.ker_prod, Submodule.ker_mkQ]
+  have hsurj : Function.Surjective g := by
+    rintro ⟨q, a⟩
+    obtain ⟨x, rfl⟩ := C.span.mkQ_surjective q
+    refine ⟨x + (a - φ x) • C.delta, Prod.ext ?_ ?_⟩
+    · simp [g, (Submodule.Quotient.mk_eq_zero C.span).mpr (smul_mem _ _ C.delta_mem_span)]
+    · simp [g, hφ]
+  let e : (L ⧸ (C.span ⊓ LinearMap.ker φ)) ≃ₗ[ℤ] (L ⧸ C.span) × ℤ :=
+    (Submodule.quotEquivOfEq _ _ hker.symm).trans (g.quotKerEquivOfSurjective hsurj)
+  have : Subsingleton (Submodule.torsion ℤ ℤ) :=
+    Submodule.subsingleton_iff_eq_bot.mpr
+      (Submodule.isTorsionFree_iff_torsion_eq_bot.mp inferInstance)
+  have : Unique (Submodule.torsion ℤ ℤ) := uniqueOfSubsingleton 0
+  let etors := ((e.toLinearMap.torsionEquivOfInjective e.injective
+    (by rw [LinearMap.range_eq_top.mpr e.surjective]; exact le_top)).trans
+    (TauCeti.Submodule.torsionProdEquiv ℤ (L ⧸ C.span) ℤ)).trans
+    LinearEquiv.prodUnique
+  exact (Nat.card_congr etors.toEquiv).trans C.saturationIndex_def.symm
 
-/-- In a unimodular lattice, the square of the saturation index divides the cycle length. -/
-theorem saturationIndex_sq_dvd (hL : L.IsUnimodular) : C.saturationIndex ^ 2 ∣ n :=
-  (C.exists_splitting hL).elim fun S ↦ S.saturationIndex_sq_dvd
+private theorem discriminant_restrict_inf_ker_eq (φ : L →ₗ[ℤ] ℤ) (hφ : φ C.delta = 1) :
+    (L.restrict (C.span ⊓ LinearMap.ker φ)).discriminant = n := by
+  have h := C.isometry_restrict_spanQuot_aux (C.span ⊓ LinearMap.ker φ) inf_le_left φ hφ
+    inf_le_right fun u ↦ ⟨sub_mem u.property (smul_mem _ _ C.delta_mem_span), by simp [hφ]⟩
+  rw [(Isometry.ofCarrierEquiv (LinearEquiv.ofBijective _ h.1) h.2).discriminant_eq,
+    C.discriminant_spanQuot]
 
-/-- In a unimodular lattice, the saturation index divides the cycle length. -/
-theorem saturationIndex_dvd (hL : L.IsUnimodular) : C.saturationIndex ∣ n :=
-  (C.exists_splitting hL).elim fun S ↦ S.saturationIndex_dvd
+/-- For any primitive null cycle, the square of the saturation index divides the cycle length. -/
+theorem saturationIndex_sq_dvd : C.saturationIndex ^ 2 ∣ n := by
+  obtain ⟨φ, hφ⟩ := isPrimitive_def.mp C.isPrimitive_sum
+  have hcard := C.card_torsion_inf_ker_eq φ hφ
+  have hdisc := C.discriminant_restrict_inf_ker_eq φ hφ
+  have hdvd := card_torsion_sq_dvd_discriminant_restrict L (C.span ⊓ LinearMap.ker φ)
+  rwa [hcard, hdisc] at hdvd
+
+/-- For any primitive null cycle, the saturation index divides the cycle length. -/
+theorem saturationIndex_dvd : C.saturationIndex ∣ n :=
+  dvd_trans (dvd_pow_self _ (by norm_num)) C.saturationIndex_sq_dvd
 
 end NullCycle
 
 /-- **Linear independence and `s² ∣ n` for a primitive null cycle in a unimodular lattice.** -/
 theorem cycle_classes_independent_and_saturation_index_sq_dvd
-    (L : IntegralLattice V) (hL : L.IsUnimodular)
+    (L : IntegralLattice V) (_hL : L.IsUnimodular)
     (n : ℕ) [NeZero n] (D : ZMod n → L)
     (hD : ∀ i j, L (D i) (D j) = (-2 : ℚ) * (if i = j then 1 else 0)
       + (if j = i + 1 then 1 else 0) + (if j = i - 1 then 1 else 0))
@@ -1128,7 +1223,7 @@ theorem cycle_classes_independent_and_saturation_index_sq_dvd
     let s := Nat.card (Submodule.torsion ℤ (L ⧸ M))
     LinearIndependent ℤ D ∧ s ^ 2 ∣ n :=
   let C := NullCycle.ofFormEq L n D hD hprim
-  ⟨C.linearIndependent, C.saturationIndex_sq_dvd hL⟩
+  ⟨C.linearIndependent, C.saturationIndex_sq_dvd⟩
 
 /-- Nontrivial `1`-cycle witness in the hyperbolic plane `U`. -/
 noncomputable def hyperbolicPlaneNullCycleOne : NullCycle hyperbolicPlane 1 where
