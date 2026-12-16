@@ -35,6 +35,12 @@ variable {M : Type*} [AddCommGroup M]
 def substitute (c : FormalDistribution M) : FormalDistribution M :=
   fun p q ↦ ∑ᶠ k : ℕ, ((-1 : ℤ) ^ k * Ring.choose p k) • c (p - k) (q + k)
 
+/-- The coefficient formula for substitution, including negative integer indices. -/
+@[simp]
+theorem substitute_apply (c : FormalDistribution M) (p q : ℤ) :
+    substitute c p q =
+      ∑ᶠ k : ℕ, ((-1 : ℤ) ^ k * Ring.choose p k) • c (p - k) (q + k) := rfl
+
 /-- Substitution is additive at coefficients where both weighted sums are finite. -/
 theorem substitute_add (c d : FormalDistribution M) (p q : ℤ)
     (hc : Function.HasFiniteSupport
