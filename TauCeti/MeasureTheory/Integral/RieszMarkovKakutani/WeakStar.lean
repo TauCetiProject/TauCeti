@@ -84,14 +84,9 @@ theorem exists_tendsto_integral_mul_of_integral_norm_le
       ν.variation.Regular ∧ ν.variation.real univ ≤ C ∧ l' ≤ l ∧ NeBot l' ∧
       ∀ f : C₀(X, 𝕜), Tendsto (fun i ↦ ∫ x, f x * k i x ∂ρ)
         l' (𝓝 (∫ᵛ x, f x ∂[ContinuousLinearMap.mul ℝ 𝕜; ν])) := by
-  have hv : ∀ i, (ρ.withDensityᵥ (k i)).variation.real univ = ∫ x, ‖k i x‖ ∂ρ := by
-    intro i
-    rw [Measure.variation_withDensityᵥ (hk i), measureReal_def,
-      MeasureTheory.withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ,
-      ← integral_norm_eq_lintegral_eNorm (hk i).aestronglyMeasurable]
   obtain ⟨ν, l', hν, hnorm, hle, hne, hlim⟩ :=
     exists_tendsto_integralZeroAtInfty_of_variation_le (fun i ↦ ρ.withDensityᵥ (k i)) l
-      (by simpa only [hv] using hC)
+      (by simpa only [Measure.variation_real_univ_withDensityᵥ (hk _)] using hC)
   refine ⟨ν, l', hν, hnorm, hle, hne, fun f ↦ ?_⟩
   simpa only [integral_mul_withDensityᵥ (hk _)] using hlim f
 

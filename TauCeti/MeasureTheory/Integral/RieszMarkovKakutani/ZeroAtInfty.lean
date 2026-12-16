@@ -133,14 +133,11 @@ theorem exists_unique_vectorMeasure_zeroAtInfty (φ : StrongDual 𝕜 C₀(X, �
         (∀ f : C₀(X, 𝕜), (∫ᵛ x, f x ∂[mul ℝ 𝕜; κ]) = φ f) → κ = μ := by
   obtain ⟨μ, hμ, hbound, htest⟩ := exists_vectorMeasure_zeroAtInfty_le φ
   refine ⟨μ, ⟨hμ, le_antisymm hbound ?_, htest⟩, ?_⟩
-  · apply φ.opNorm_le_bound measureReal_nonneg
-    intro f
-    rw [← htest]
-    refine (VectorMeasure.norm_integral_le_of_norm_le_const (f := fun x ↦ f x)
-      (.of_forall fun x ↦ f.toBCF.norm_coe_le_norm x)).trans ?_
-    rw [mul_comm _ ‖f‖]
-    gcongr
-    exact mul_le_of_le_one_right (norm_nonneg f) (opNorm_mul_le ℝ 𝕜)
+  · have heq : μ.integralZeroAtInfty = φ := by
+      ext f
+      simpa only [integralZeroAtInfty_apply] using htest f
+    rw [← heq]
+    exact μ.norm_integralZeroAtInfty_le
   · intro κ hκ hκtest
     apply ext_of_integral_eq_on_compactlySupported
     intro f

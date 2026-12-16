@@ -9,6 +9,7 @@ public import Mathlib.Analysis.RCLike.Lemmas
 public import Mathlib.Topology.ContinuousMap.Compact
 public import TauCeti.MeasureTheory.Integral.ContinuousMap
 public import TauCeti.MeasureTheory.Measure.Regular
+public import TauCeti.MeasureTheory.VectorMeasure.BoundedContinuousFunction
 public import TauCeti.MeasureTheory.VectorMeasure.Uniqueness
 public import TauCeti.MeasureTheory.VectorMeasure.Variation.Regular
 
@@ -69,49 +70,44 @@ variable [CompactSpace X] [OpensMeasurableSpace X]
 /-- Integration of continuous functions against a scalar measure `μ` on a compact space, as a
 continuous linear functional `f ↦ ∫ f dμ` on `C(X, 𝕜)`. -/
 def integralContinuousMap (μ : VectorMeasure X 𝕜) : StrongDual 𝕜 C(X, 𝕜) :=
-  LinearMap.mkContinuous
-    { toFun f := ∫ᵛ x, f x ∂[mul ℝ 𝕜; μ]
-      map_add' f g := by
-        simpa using integral_add (f.integrable μ.variation) (g.integrable μ.variation)
-      map_smul' c f := by simpa using integral_const_mul μ c f }
-    (μ.variation.real univ) fun f ↦ by
-      -- `‖∫ f dμ‖ ≤ ‖f‖ ‖mul ℝ 𝕜‖ |μ|(X)`, and multiplication has operator norm at most one.
-      refine (norm_integral_le_of_norm_le_const (.of_forall f.norm_coe_le_norm)).trans ?_
-      rw [mul_comm _ ‖f‖]
-      gcongr
-      exact mul_le_of_le_one_right (norm_nonneg f) (opNorm_mul_le ℝ 𝕜)
+  μ.integralBoundedContinuousFunction.comp
+    (ContinuousMap.linearIsometryBoundedOfCompact X 𝕜 𝕜).toLinearIsometry.toContinuousLinearMap
 
 @[simp]
 theorem integralContinuousMap_apply (μ : VectorMeasure X 𝕜) (f : C(X, 𝕜)) :
-    μ.integralContinuousMap f = ∫ᵛ x, f x ∂[mul ℝ 𝕜; μ] :=
-  (rfl)
+    μ.integralContinuousMap f = ∫ᵛ x, f x ∂[mul ℝ 𝕜; μ] := by
+  simp [integralContinuousMap]
 
 /-- The functional of a scalar measure `μ` on `C(X, 𝕜)` has norm at most `|μ|(X)`. -/
 theorem norm_integralContinuousMap_le (μ : VectorMeasure X 𝕜) :
-    ‖μ.integralContinuousMap‖ ≤ μ.variation.real univ :=
-  LinearMap.mkContinuous_norm_le _ measureReal_nonneg _
+    ‖μ.integralContinuousMap‖ ≤ μ.variation.real univ := by
+  apply μ.integralContinuousMap.opNorm_le_bound measureReal_nonneg
+  intro f
+  exact (μ.integralBoundedContinuousFunction.le_opNorm
+    (ContinuousMap.linearIsometryBoundedOfCompact X 𝕜 𝕜 f)).trans
+      (by
+        simpa using mul_le_mul_of_nonneg_right μ.norm_integralBoundedContinuousFunction_le
+          (norm_nonneg f))
 
 @[simp]
 theorem integralContinuousMap_zero : (0 : VectorMeasure X 𝕜).integralContinuousMap = 0 := by
-  ext f
-  simp
+  simp [integralContinuousMap]
 
 @[simp]
 theorem integralContinuousMap_add (μ ν : VectorMeasure X 𝕜) :
     (μ + ν).integralContinuousMap = μ.integralContinuousMap + ν.integralContinuousMap := by
-  ext f
-  simpa using integral_add_vectorMeasure (f.integrable μ.variation) (f.integrable ν.variation)
+  simp [integralContinuousMap, add_comp]
 
 @[simp]
 theorem integralContinuousMap_smul (c : 𝕜) (μ : VectorMeasure X 𝕜) :
     (c • μ).integralContinuousMap = c • μ.integralContinuousMap := by
-  ext f
-  simp
+  simp [integralContinuousMap]
 
 /-- The functional of the Dirac measure `δₓ` with weight `c` is `f ↦ f x * c`. -/
 theorem integralContinuousMap_dirac_apply (x : X) (c : 𝕜) (f : C(X, 𝕜)) :
     (dirac x c).integralContinuousMap f = f x * c := by
-  rw [integralContinuousMap_apply, integral_dirac' f.continuous.stronglyMeasurable, mul_apply']
+  exact integralBoundedContinuousFunction_dirac_apply x c
+    (ContinuousMap.linearIsometryBoundedOfCompact X 𝕜 𝕜 f)
 
 /-- The functional of the Dirac measure `δₓ` with weight `c` is `c` times evaluation at `x`. -/
 @[simp]
@@ -222,8 +218,8 @@ def toDual : regularSubmodule X 𝕜 →L[𝕜] StrongDual 𝕜 C(X, 𝕜) :=
 
 @[simp]
 theorem toDual_apply (μ : regularSubmodule X 𝕜) (f : C(X, 𝕜)) :
-    toDual X 𝕜 μ f = ∫ᵛ x, f x ∂[mul ℝ 𝕜; (μ : VectorMeasure X 𝕜)] :=
-  (rfl)
+    toDual X 𝕜 μ f = ∫ᵛ x, f x ∂[mul ℝ 𝕜; (μ : VectorMeasure X 𝕜)] := by
+  simp [toDual]
 
 /-- The functional of a scalar measure of regular variation is its integration functional. -/
 theorem toDual_eq_integralContinuousMap (μ : regularSubmodule X 𝕜) :
