@@ -149,6 +149,22 @@ def hermitianCoordinates :
     hermitianCoordinates p A (i, j) = ((A : Matrix (Fin p) (Fin p) ℂ) j i).im :=
   ite_eq_right (not_le.2 h)
 
+variable {p} in
+/-- The coordinates of the diagonal block of a Hermitian matrix along a strictly monotone map of
+indices are coordinates of the matrix. -/
+theorem hermitianCoordinates_submatrix {q : ℕ} {f : Fin p → Fin q} (hf : StrictMono f)
+    (T : selfAdjoint.submodule ℝ (Matrix (Fin q) (Fin q) ℂ)) (ij : Fin p × Fin p) :
+    hermitianCoordinates p ⟨(T : Matrix (Fin q) (Fin q) ℂ).submatrix f f,
+      T.property.isHermitian.submatrix f⟩ ij =
+      hermitianCoordinates q T (f ij.1, f ij.2) := by
+  obtain ⟨i, j⟩ := ij
+  rcases le_or_gt i j with h | h
+  · rw [hermitianCoordinates_apply_of_le _ _ h,
+      hermitianCoordinates_apply_of_le _ _ (hf.monotone h)]
+    simp only [Matrix.submatrix_apply]
+  · rw [hermitianCoordinates_apply_of_gt _ _ h, hermitianCoordinates_apply_of_gt _ _ (hf h)]
+    simp only [Matrix.submatrix_apply]
+
 /-- Reconstructing a Hermitian matrix from real coordinates places `x (i, i)` on the diagonal. -/
 @[simp] theorem coe_hermitianCoordinates_symm_apply_self (x : Fin p × Fin p → ℝ) (i : Fin p) :
     ((hermitianCoordinates p).symm x : Matrix (Fin p) (Fin p) ℂ) i i = x (i, i) := by
