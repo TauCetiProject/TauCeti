@@ -55,7 +55,7 @@ theorem sSup_uniserial_eq_top [IsSemiperfectRing R] (hR : IsLeftSerial R) (M : T
   rw [← sum_smul_eq_self_of_sum_eq_one he.complete x]
   refine Submodule.sum_mem _ fun i _ ↦ ?_
   let f := (LinearMap.toSpanSingleton R M x).domRestrict (Ideal.span {e i} : Ideal R)
-  have hIdealTotal := hu i
+  have hIdealTotal : Std.Total (α := Submodule R (Ideal.span {e i} : Ideal R)) (· ≤ ·) := hu i
   exact Submodule.mem_sSup_of_mem (s := LinearMap.range f)
     (f.rangeRestrict.submodule_le_total_of_surjective f.surjective_rangeRestrict)
     ⟨spanSingletonGenerator (e i), by simp [f]⟩

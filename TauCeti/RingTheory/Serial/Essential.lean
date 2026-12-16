@@ -48,19 +48,21 @@ theorem submodule_le_total_of_isEssential (hR : IsNakayama R) {U : Submodule R M
   have hyW : y ∈ W := mem_sup_right (mem_span_singleton_self y)
   have hx0 : x ≠ 0 := fun he ↦ hxy (he.symm ▸ Y.zero_mem)
   have hWne : Nontrivial W := nontrivial_iff_ne_bot.mpr (W.ne_bot_iff.mpr ⟨x, hxW, hx0⟩)
-  have hWfin : Module.Finite R W := by infer_instance
-  -- The trace of U on W embeds in U, so it is uniserial and makes W indecomposable.
+  -- The trace of U on W is essential in W and embeds in U, so W is indecomposable.
   let f := W.subtype.submoduleComap U
   have hf : Function.Injective f := by
     rw [← ker_eq_bot]
     simp [f, ker_submoduleComap, submoduleOf]
-  have hTrace := f.submodule_le_total_of_injective hf
+  have hTrace : Std.Total (α := Submodule R (U.comap W.subtype)) (· ≤ ·) :=
+    f.submodule_le_total_of_injective hf
   have hw := (h.comap W.subtype).isIndecomposableModule_of_total
   obtain ⟨P, _, _, N, hPfin, hPproj, hi, ⟨e⟩⟩ :=
     hR.exists_indecomposable_projective_quotient W hw
-  have hPtotal := hR.isLeftSerial.total hi
-  have hWtotal := e.toLinearMap.submodule_le_total_of_injective e.injective
-  rcases total_of (· ≤ ·) (X.comap W.subtype) (Y.comap W.subtype) with hl | hl
+  -- W is uniserial because it is isomorphic to a quotient of the uniserial projective P.
+  have hPtotal : Std.Total (α := Submodule R P) (· ≤ ·) := hR.isLeftSerial.total hi
+  have hWtotal : Std.Total (α := Submodule R W) (· ≤ ·) :=
+    e.toLinearMap.submodule_le_total_of_injective e.injective
+  rcases hWtotal.total (X.comap W.subtype) (Y.comap W.subtype) with hl | hl
   · exact (hxy (hl (x := ⟨x, hxW⟩) hx)).elim
   · exact hl (x := ⟨y, hyW⟩) hy
 
@@ -75,10 +77,14 @@ theorem isCompl_of_maximal_disjoint_of_length_eq (hR : IsNakayama R) {U K : Subm
     rw [← ker_eq_bot, ker_comp, ker_mkQ]
     exact disjoint_iff_comap_eq_bot.mp hk.prop
   let e := LinearEquiv.ofInjective f hf
-  have hRange := e.toLinearMap.submodule_le_total_of_surjective e.surjective
-  have hQuot := hR.submodule_le_total_of_isEssential (isEssential_range_mkQ_comp_subtype hk)
+  have hRange : Std.Total (α := Submodule R (range f)) (· ≤ ·) :=
+    e.toLinearMap.submodule_le_total_of_surjective e.surjective
+  have hQuot : Std.Total (α := Submodule R (M ⧸ K)) (· ≤ ·) :=
+    hR.submodule_le_total_of_isEssential (isEssential_range_mkQ_comp_subtype hk)
+  -- For the uniserial quotient, the radical power bound is a bound on composition length.
   have hlen : Module.length R (M ⧸ K) ≤ n := by
-    rw [← radicalPower_eq_bot_iff, radicalPower_eq_jacobson_pow_smul_top]
+    rw [← radicalPower_eq_bot_iff R (M ⧸ K) (hchain := hQuot),
+      radicalPower_eq_jacobson_pow_smul_top]
     simpa only [map_smul'', Submodule.map_top, range_mkQ, Submodule.map_bot] using
       congrArg (Submodule.map K.mkQ) hn
   have he : Module.length R (range f) = n := e.length_eq.symm.trans hu
