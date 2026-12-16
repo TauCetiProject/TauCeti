@@ -20,7 +20,10 @@ for compatible metrics and a smooth connection. This file proves the zero count 
 `D*`: a smooth `(0,1)`-form `η` with `D* η = 0` and finitely many zeros has at most
 `-(c₁(L)[M] + χ(M))` zeros
 (`TauCeti.IsRealCauchyRiemannOperator.`
-`ncard_le_neg_evalFundamentalClass_add_eulerChar_of_mem_kerFormalAdjoint`).
+`ncard_le_neg_evalFundamentalClass_add_eulerChar_of_mem_kerFormalAdjoint`), and on a connected
+`M` such an `η` vanishing at more than `-(c₁(L)[M] + χ(M))` points is zero
+(`TauCeti.IsRealCauchyRiemannOperator.`
+`eq_zero_of_mem_kerFormalAdjoint_of_neg_evalFundamentalClass_add_eulerChar_lt_ncard`).
 On a connected `M` with `c₁(L)[M] + χ(M) > 0` the kernel of `D*` is therefore zero
 (`TauCeti.IsRealCauchyRiemannOperator.`
 `eq_zero_of_evalFundamentalClass_add_eulerChar_pos_of_mem_kerFormalAdjoint`).
@@ -59,6 +62,9 @@ constant factor. That zero count is stated for bundles with model fibre `ℂ`, w
 * `TauCeti.IsRealCauchyRiemannOperator.`
   `ncard_le_neg_evalFundamentalClass_add_eulerChar_of_mem_kerFormalAdjoint`: the zero count for
   the kernel of `D*`.
+* `TauCeti.IsRealCauchyRiemannOperator.`
+  `eq_zero_of_mem_kerFormalAdjoint_of_neg_evalFundamentalClass_add_eulerChar_lt_ncard`: a solution
+  of `D* η = 0` vanishing at more than `-(c₁(L)[M] + χ(M))` points is zero.
 * `TauCeti.IsRealCauchyRiemannOperator.`
   `eq_zero_of_evalFundamentalClass_add_eulerChar_pos_of_mem_kerFormalAdjoint`: the kernel of `D*`
   vanishes when `c₁(L)[M] + χ(M) > 0`.
@@ -345,6 +351,28 @@ theorem ncard_le_neg_evalFundamentalClass_add_eulerChar_of_mem_kerFormalAdjoint
     (fun z _ ↦ (chartTriv_reading hD cov hJ A hη hmem _).2)
 
 include hD hDs hJ hV in
+/-- **A solution of the adjoint equation vanishing at more than `-(c₁(L)[M] + χ(M))` points
+vanishes identically.** On a compact connected Riemann surface `M`, let `D` be a smooth real
+Cauchy–Riemann operator on a smooth complex line bundle `L`, and `D*` its formal adjoint for
+compatible metrics and a smooth connection. A smooth `(0,1)`-form `η` with `D* η = 0` which
+vanishes on a set `S` with `-(c₁(L)[M] + χ(M)) < S.ncard` is zero. Since `Set.ncard` is `0` for an
+infinite set, an infinite `S` satisfies this condition exactly when `c₁(L)[M] + χ(M) > 0`. -/
+theorem eq_zero_of_mem_kerFormalAdjoint_of_neg_evalFundamentalClass_add_eulerChar_lt_ncard
+    [ConnectedSpace M] (hη : η ∈ hD.kerFormalAdjoint cov) {S : Set M} (hS : ∀ x ∈ S, η x = 0)
+    (hlt : -(((complexHomologicalOrientation M).evalFundamentalClass Complex.finrank_real_complex
+        (ModuleCat.of ℤ (ULift.{0} ℤ)) (ContinuousMap.id M)
+        (complexEulerClass ℂ L (r := 0) (finrank_self ℂ))).down + eulerChar M) < S.ncard) :
+    η = 0 := by
+  -- A nonzero kernel element has finitely many zeros, at most `-(c₁(L)[M] + χ(M))` of them.
+  by_contra hne
+  obtain ⟨x, hx⟩ := Function.ne_iff.1 hne
+  have hZ := hD.finite_setOf_eq_zero_of_mem_kerFormalAdjoint cov hJ hDs hV hη ⟨x, hx⟩
+  have h1 := ncard_le_neg_evalFundamentalClass_add_eulerChar_of_mem_kerFormalAdjoint hD cov hDs hJ
+    hV hη hZ
+  have h2 : S.ncard ≤ {x | η x = 0}.ncard := Set.ncard_le_ncard hS hZ
+  omega
+
+include hD hDs hJ hV in
 /-- **Vanishing of the kernel of the formal adjoint in large degree.** On a compact connected
 Riemann surface `M`, if `c₁(L)[M] + χ(M) > 0`, every smooth `(0,1)`-form `η` with `D* η = 0` is
 zero. -/
@@ -352,14 +380,10 @@ theorem eq_zero_of_evalFundamentalClass_add_eulerChar_pos_of_mem_kerFormalAdjoin
     (hpos : 0 < ((complexHomologicalOrientation M).evalFundamentalClass Complex.finrank_real_complex
         (ModuleCat.of ℤ (ULift.{0} ℤ)) (ContinuousMap.id M)
         (complexEulerClass ℂ L (r := 0) (finrank_self ℂ))).down + eulerChar M)
-    (hη : η ∈ hD.kerFormalAdjoint cov) : η = 0 := by
-  -- A nonzero kernel element has finitely many zeros, at most `-(c₁(L)[M] + χ(M)) < 0` of them.
-  by_contra hne
-  obtain ⟨x, hx⟩ := Function.ne_iff.1 hne
-  have hZ := hD.finite_setOf_eq_zero_of_mem_kerFormalAdjoint cov hJ hDs hV hη ⟨x, hx⟩
-  have := ncard_le_neg_evalFundamentalClass_add_eulerChar_of_mem_kerFormalAdjoint hD cov hDs hJ hV
-    hη hZ
-  omega
+    (hη : η ∈ hD.kerFormalAdjoint cov) : η = 0 :=
+  -- This is the case `S = ∅`: then `-(c₁(L)[M] + χ(M)) < 0 = ∅.ncard`.
+  eq_zero_of_mem_kerFormalAdjoint_of_neg_evalFundamentalClass_add_eulerChar_lt_ncard hD cov hDs hJ
+    hV hη (S := ∅) (fun _ h ↦ h.elim) (by rw [Set.ncard_empty]; omega)
 
 end IsRealCauchyRiemannOperator
 

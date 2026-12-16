@@ -294,8 +294,8 @@ theorem isIdempotentElem_cyclicTwo_iff [NoZeroDivisors R] (h₂ : ¬ IsUnit (2 :
     have hb : b = 0 := by
       have hmul : b * (2 * a - 1) = 0 := by
         have := congrArg (fun x => x.coeff (Multiplicative.ofAdd 1)) he
-        simp only [coeff_add, coeff_single, Finsupp.add_apply, Finsupp.single_apply,
-          one_ne_ofAdd_one, ite_false, ite_true, zero_add] at this
+        simp only [coeff_add, coeff_single, add_apply, Finsupp.single_apply,
+          one_ne_ofAdd_one.symm, ite_false, ite_true, zero_add] at this
         linear_combination this
       rcases mul_eq_zero.mp hmul with hb | hb
       · exact hb

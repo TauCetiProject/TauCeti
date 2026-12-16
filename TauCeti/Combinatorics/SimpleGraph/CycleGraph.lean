@@ -30,12 +30,15 @@ rotations and reflections of `Fin m` as automorphisms of the cycle graph, that a
 at least four vertices has no triangle, and that the pentagon has no independent set of three
 vertices. For `m ≠ 1`, deleting the edge `{0, m}` of the cycle graph on `Fin (m + 1)` leaves a
 path graph. On at least three vertices, the canonical walk around the cycle graph is Eulerian.
-The cycle graph is connected for every nonzero size, and the distance between two vertices is
-the shorter of the two arcs joining them.
+The cycle graph is connected for every nonzero size, on at least three vertices it is
+`2`-regular with maximum degree `2`, and the distance between two vertices is the shorter of the
+two arcs joining them.
 
 ## Main results
 
 * `SimpleGraph.connected_cycleGraph`: `C_n` is connected for `n ≥ 1`.
+* `SimpleGraph.isRegularOfDegree_cycleGraph`, `SimpleGraph.maxDegree_cycleGraph`: for `n ≥ 3`,
+  `C_n` is `2`-regular and has maximum degree `2`.
 * `SimpleGraph.cycleGraph_dist`: the distance in `C_n` is `min (|u - v|) (n - |u - v|)`.
 
 * `TauCeti.eq_add_one_or_eq_add_one_of_cycleGraph_adj`: adjacent vertices differ by one.
@@ -205,6 +208,16 @@ variable {n : ℕ}
 theorem connected_cycleGraph [NeZero n] : (cycleGraph n).Connected := by
   obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (NeZero.ne n)
   exact connected_cycleGraph_add_one
+
+/-- The cycle on at least three vertices is `2`-regular. -/
+theorem isRegularOfDegree_cycleGraph (hn : 3 ≤ n) : (cycleGraph n).IsRegularOfDegree 2 := by
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
+  exact fun _ ↦ cycleGraph_degree_three_le
+
+/-- The cycle on at least three vertices has maximum degree `2`. -/
+theorem maxDegree_cycleGraph (hn : 3 ≤ n) : (cycleGraph n).maxDegree = 2 := by
+  have : NeZero n := ⟨by omega⟩
+  exact (isRegularOfDegree_cycleGraph hn).maxDegree_eq
 
 /-- Every walk in `C_n` from `u` to `v` has length at least `min (|u - v|) (n - |u - v|)`. -/
 private theorem min_natDist_le_length {u v : Fin n} (p : (cycleGraph n).Walk u v) :
