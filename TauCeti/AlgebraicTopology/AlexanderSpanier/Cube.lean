@@ -46,6 +46,8 @@ Without the relative subspace, `E` simply has the cohomology of `Y`
 
 ## Main results
 
+* `TauCeti.AlexanderSpanier.bijective_cohomologyMap_fst_comp_of_homotopyEquiv`: a space homotopy
+  equivalent to `Y × F`, for `F` contractible, has the cohomology of `Y`.
 * `TauCeti.AlexanderSpanier.bijective_cohomologyMap_fst_comp_of_fiberHomotopyEquiv`: a space fibre
   homotopy equivalent to `Y × [0, 1]^N` has the cohomology of `Y`.
 * `TauCeti.AlexanderSpanier.exists_bijective_relativeCohomologyCup_cubeBoundary`: the shifted cup
@@ -68,15 +70,34 @@ noncomputable section
 open CategoryTheory HomologicalComplex
 open scoped unitInterval
 
-universe w u v
+universe w u u' v
 
 namespace TauCeti.AlexanderSpanier
 
-/-! ### Spaces fibre homotopy equivalent to a cube product -/
+/-! ### Spaces homotopy equivalent to a product with a contractible space -/
 
 section FiberHomotopyEquiv
 
 variable {R : Type w} [Ring R] {M : Type v} [AddCommGroup M] [Module R M]
+
+variable (R M) in
+/-- **A space homotopy equivalent to `Y × F`, for `F` contractible, has the cohomology of `Y`.**
+Let `e : E ≃ₕ Y × F` be a homotopy equivalence of compact spaces with `F` contractible. Then
+pullback along `pr₁ ∘ e : E → Y` is bijective, `Hʲ(Y; M) ≅ Hʲ(E; M)`, in every degree `j`, as the
+projection `Y × F → Y` is a homotopy equivalence too. -/
+theorem bijective_cohomologyMap_fst_comp_of_homotopyEquiv {Y E : Type (max u u')}
+    [TopologicalSpace Y] [CompactSpace Y] [TopologicalSpace E] [CompactSpace E] {F : Type u'}
+    [TopologicalSpace F] [CompactSpace F] [ContractibleSpace F]
+    (e : ContinuousMap.HomotopyEquiv E (Y × F)) (j : ℕ) :
+    Function.Bijective (cohomologyMap R M (ContinuousMap.fst.comp e.toFun) j).hom := by
+  have he := ConcreteCategory.bijective_of_isIso (cohomologyIsoOfHomotopyEquiv R M e j).hom
+  have hfst := ConcreteCategory.bijective_of_isIso (cohomologyIsoOfHomotopyEquiv R M
+    (ContinuousMap.HomotopyEquiv.prodContractible Y F) j).hom
+  rw [cohomologyIsoOfHomotopyEquiv_hom] at he
+  rw [cohomologyIsoOfHomotopyEquiv_hom, ContinuousMap.HomotopyEquiv.prodContractible_toFun] at hfst
+  convert he.comp hfst using 1
+  exact funext (cohomologyMap_comp_apply (R := R) (M := M) ContinuousMap.fst e.toFun j)
+
 variable {Y : Type u} [TopologicalSpace Y] [CompactSpace Y] {E : Type u} [TopologicalSpace E]
   [CompactSpace E] {N : Type} {p : C(E, Y × (N → I))}
 
@@ -84,22 +105,15 @@ variable (R M) in
 /-- **A space fibre homotopy equivalent to `Y × [0, 1]^N` has the cohomology of `Y`.** Let
 `p : E → Y × [0, 1]^N` be a map between compact spaces which is fibre homotopy equivalent over
 `Y × [0, 1]^N` to the identity. Then pullback along `pr₁ ∘ p : E → Y` is bijective,
-`Hʲ(Y; M) ≅ Hʲ(E; M)`, in every degree `j`: `p` is a homotopy equivalence, and so is the
-projection `Y × [0, 1]^N → Y`, as the cube is contractible. -/
+`Hʲ(Y; M) ≅ Hʲ(E; M)`, in every degree `j`: `p` is a homotopy equivalence, and the cube is
+contractible (`TauCeti.AlexanderSpanier.bijective_cohomologyMap_fst_comp_of_homotopyEquiv`). -/
 theorem bijective_cohomologyMap_fst_comp_of_fiberHomotopyEquiv
     (Φ : FiberHomotopyEquiv p (ContinuousMap.id (Y × (N → I)))) (j : ℕ) :
     Function.Bijective (cohomologyMap R M (ContinuousMap.fst.comp p) j).hom := by
   have hp : Φ.toFun = p := (ContinuousMap.id_comp _).symm.trans Φ.comp_toFun
   have hΦ : Φ.toHomotopyEquiv.toFun = p :=
     ContinuousMap.ext fun e ↦ (Φ.toHomotopyEquiv_apply e).trans (by rw [hp])
-  have hp' := ConcreteCategory.bijective_of_isIso (cohomologyIsoOfHomotopyEquiv R M
-    Φ.toHomotopyEquiv j).hom
-  have hfst := ConcreteCategory.bijective_of_isIso (cohomologyIsoOfHomotopyEquiv R M
-    (ContinuousMap.HomotopyEquiv.prodContractible Y (N → I)) j).hom
-  rw [cohomologyIsoOfHomotopyEquiv_hom, hΦ] at hp'
-  rw [cohomologyIsoOfHomotopyEquiv_hom, ContinuousMap.HomotopyEquiv.prodContractible_toFun] at hfst
-  convert hp'.comp hfst using 1
-  exact funext (cohomologyMap_comp_apply (R := R) (M := M) ContinuousMap.fst p j)
+  simpa only [hΦ] using bijective_cohomologyMap_fst_comp_of_homotopyEquiv R M Φ.toHomotopyEquiv j
 
 end FiberHomotopyEquiv
 
