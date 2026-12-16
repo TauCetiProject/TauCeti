@@ -134,7 +134,7 @@ theorem birthDeathGenerator_apply_of_ne {i j : Fin (N + 1)} (hij : i ≠ j)
 
 /-- The two-state generator is the birth-death generator on `Fin (1 + 1)` with the constant birth
 rate `a` and the constant death rate `b`. -/
-theorem twoStateGenerator_eq_birthDeathGenerator (a b : R) :
+theorem twoStateGenerator_eq_birthDeathGenerator (a b : ℝ) :
     twoStateGenerator a b = birthDeathGenerator 1 (fun _ ↦ a) (fun _ ↦ b) := by
   ext i j
   fin_cases i <;> fin_cases j <;> simp [birthDeathGenerator_apply]

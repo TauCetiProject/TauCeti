@@ -5,20 +5,21 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Basic.Real.Basic
 public import Mathlib.LinearAlgebra.Matrix.Notation
 
 /-!
 # The generator of the two-state chain
 
-`TauCeti.twoStateGenerator a b` is the matrix `!![-a, a; b, -b]` on `Fin 2`. For nonnegative
+`TauCeti.twoStateGenerator a b` is the real matrix `!![-a, a; b, -b]` on `Fin 2`. For nonnegative
 real rates `a` and `b`, it is the rate matrix of the continuous-time chain that jumps from state
 `0` to state `1` at rate `a` and from `1` to `0` at rate `b`. Rows index the starting state. The
-rates are arbitrary elements of the entry type; no sign condition is built in. The definition
-needs only a negation on the entry type.
+rates are arbitrary real numbers; no sign condition is built in. Nonnegative rates in `ℝ≥0`
+enter through the coercion to `ℝ`.
 
-Over a non-unital non-associative commutative ring, the square of the matrix is `-(a + b)` times
-itself (`TauCeti.twoStateGenerator_mul_self`). Over an additive group, it is the birth-death
-generator on `Fin (1 + 1)` with the constant birth rate `a` and the constant death rate `b`
+The square of the matrix is `-(a + b)` times itself (`TauCeti.twoStateGenerator_mul_self`). The
+matrix is the birth-death generator on `Fin (1 + 1)` with the constant birth rate `a` and the
+constant death rate `b`
 (`TauCeti.twoStateGenerator_eq_birthDeathGenerator` in `TauCeti.LinearAlgebra.Matrix.BirthDeath`),
 so the results on birth-death generators apply to it.
 
@@ -28,8 +29,7 @@ so the results on birth-death generators apply to it.
 
 ## Main statements
 
-* `TauCeti.twoStateGenerator_mul_self`: `Q * Q = -(a + b) • Q` for `Q = twoStateGenerator a b`
-  over a non-unital non-associative commutative ring.
+* `TauCeti.twoStateGenerator_mul_self`: `Q * Q = -(a + b) • Q` for `Q = twoStateGenerator a b`.
 
 ## References
 
@@ -42,16 +42,14 @@ public section
 
 namespace TauCeti
 
-variable {R : Type*}
-
 /-- The matrix `!![-a, a; b, -b]` on `Fin 2`. For nonnegative real rates `a` and `b`, it is the
 generator of the chain that jumps from `0` to `1` at rate `a` and from `1` to `0` at rate `b`. -/
-def twoStateGenerator [Neg R] (a b : R) : Matrix (Fin 2) (Fin 2) R :=
+def twoStateGenerator (a b : ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
   !![-a, a; b, -b]
 
-section Neg
+section Entries
 
-variable [Neg R] (a b : R)
+variable (a b : ℝ)
 
 /-- The two-state generator as a matrix literal. -/
 theorem twoStateGenerator_def : twoStateGenerator a b = !![-a, a; b, -b] :=
@@ -73,17 +71,16 @@ theorem twoStateGenerator_apply_one_zero : twoStateGenerator a b 1 0 = b :=
 theorem twoStateGenerator_apply_one_one : twoStateGenerator a b 1 1 = -b :=
   (rfl)
 
-end Neg
+end Entries
 
 /-- With both rates zero, the two-state generator is the zero matrix. -/
 @[simp]
-theorem twoStateGenerator_zero [NegZeroClass R] : twoStateGenerator (0 : R) 0 = 0 := by
+theorem twoStateGenerator_zero : twoStateGenerator 0 0 = 0 := by
   ext i j
   fin_cases i <;> fin_cases j <;> simp
 
-/-- Over a non-unital non-associative commutative ring, the square of the two-state generator is
-`-(a + b)` times the generator. -/
-theorem twoStateGenerator_mul_self [NonUnitalNonAssocCommRing R] (a b : R) :
+/-- The square of the two-state generator is `-(a + b)` times the generator. -/
+theorem twoStateGenerator_mul_self (a b : ℝ) :
     twoStateGenerator a b * twoStateGenerator a b = -(a + b) • twoStateGenerator a b := by
   rw [twoStateGenerator_def, Matrix.mul_fin_two]
   ext i j
