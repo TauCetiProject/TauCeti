@@ -18,8 +18,8 @@ base-`D` digit map, `D = b (d - 1) + 1`. This file chooses `n` and `d`.
 
 ## Main results
 
-* `TauCeti.Behrend.exists_convex_params`: for `b ≥ 2`, `β = log (2b)`, `C = 3 √(2β)` and
-  `log N ≥ C²`, there are `n` and `d` with `(b (d - 1) + 1)ⁿ ≤ N` and
+* `TauCeti.exists_mul_sub_one_add_one_pow_le_and_mul_exp_le`: for `b ≥ 2`, `β = log (2b)`,
+  `C = 3 √(2β)` and `log N ≥ C²`, there are `n` and `d` with `(b (d - 1) + 1)ⁿ ≤ N` and
   `N exp (-C √(log N)) ≤ dⁿ / (n d²)`.
 
 The choice is `n = ⌈x⌉`, `x = √(2 log N / β)`, and `d = ⌊N^(1/n) / b⌋`. Then `n β ≤ log N`, so
@@ -114,7 +114,7 @@ private lemma pow_le_of_mul_le {b d n N : ℕ} {y : ℝ} (hb : 1 ≤ b) (hd : 1 
 /-- **Parameters for Behrend's construction.** For `b ≥ 2` and `log N ≥ C²`, where
 `C = 3 √(2 log (2b))`, there are `n` and `d` with `(b (d - 1) + 1) ^ n ≤ N` and
 `N exp (-C √(log N)) ≤ dⁿ / (n d²)`. -/
-theorem Behrend.exists_convex_params {b N : ℕ} (hb : 2 ≤ b)
+theorem exists_mul_sub_one_add_one_pow_le_and_mul_exp_le {b N : ℕ} (hb : 2 ≤ b)
     (hN : (3 * √(2 * Real.log (2 * b))) ^ 2 ≤ Real.log N) :
     ∃ n d : ℕ, (b * (d - 1) + 1) ^ n ≤ N ∧
       (N : ℝ) * Real.exp (-(3 * √(2 * Real.log (2 * b))) * √(Real.log N)) ≤

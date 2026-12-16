@@ -19,7 +19,7 @@ of the natural number `∑ k, x k * d ^ k`.
 
 * `Behrend.map_lt_pow`: if every coordinate of `x` is less than `d`, then `Behrend.map d x` is
   less than `d ^ n`.
-* `Behrend.sum_smul_eq_of_map_eq`: if `(∑ aᵢ) (d - 1) < D`, a relation
+* `Behrend.sum_smul_eq_of_sum_mul_map_eq`: if `(∑ aᵢ) (d - 1) < D`, a relation
   `∑ aᵢ map D vᵢ = (∑ aᵢ) map D w` between digit vectors `vᵢ, w ∈ {0, …, d - 1}ⁿ` holds digitwise:
   `∑ aᵢ vᵢ = (∑ aᵢ) w`.
 * `Behrend.eq_of_sum_mul_map_eq`: if moreover all `aᵢ > 0` and the `vᵢ` and `w` lie on one sphere
@@ -45,7 +45,7 @@ theorem map_lt_pow {n d : ℕ} {x : Fin n → ℕ} (hx : ∀ k, x k < d) : map d
 /-- **The digit step.** If `(∑ aᵢ) (d - 1) < D`, vectors `vᵢ, w ∈ {0, …, d - 1}ⁿ` whose base-`D`
 readings satisfy `∑ aᵢ map D vᵢ = (∑ aᵢ) map D w` satisfy `∑ aᵢ vᵢ = (∑ aᵢ) w`, since all
 digits of both sides are below `D`. -/
-theorem sum_smul_eq_of_map_eq {ι : Type*} [Fintype ι] {n d D : ℕ} {a : ι → ℕ}
+theorem sum_smul_eq_of_sum_mul_map_eq {ι : Type*} [Fintype ι] {n d D : ℕ} {a : ι → ℕ}
     (hD : (∑ i, a i) * (d - 1) < D) {v : ι → Fin n → ℕ} {w : Fin n → ℕ} (hv : ∀ i, v i ∈ box n d)
     (hw : w ∈ box n d) (h : ∑ i, a i * map D (v i) = (∑ i, a i) * map D w) :
     ∑ i, a i • v i = (∑ i, a i) • w := by
@@ -67,7 +67,7 @@ theorem eq_of_sum_mul_map_eq {ι : Type*} [Fintype ι] {n d D R : ℕ} {a : ι �
     (ha : ∀ i, 0 < a i) (hD : (∑ i, a i) * (d - 1) < D) {v : ι → Fin n → ℕ} {w : Fin n → ℕ}
     (hv : ∀ i, v i ∈ sphere n d R) (hw : w ∈ sphere n d R)
     (h : ∑ i, a i * map D (v i) = (∑ i, a i) * map D w) : ∀ i, v i = w := by
-  have hsum := sum_smul_eq_of_map_eq hD (fun i => sphere_subset_box (hv i))
+  have hsum := sum_smul_eq_of_sum_mul_map_eq hD (fun i => sphere_subset_box (hv i))
     (sphere_subset_box hw) h
   simp only [sphere, mem_filter] at hv hw
   have heq := TauCeti.eq_of_sum_mul_eq_of_sum_sq_eq (a := fun i => (a i : ℤ))

@@ -24,7 +24,7 @@ digit vectors with entries at most `b (d - 1) < D`, so `∑ aᵢ vᵢ = b w`, an
 `∑ aᵢ ‖vᵢ - w‖² = b R - 2 b R + b R = 0`. A sphere with at least `dⁿ / (n d²)` points
 (`Behrend.exists_large_sphere`) gives the combinatorial form
 `TauCeti.exists_forall_eq_of_sum_mul_eq_of_mul_lt`. The choice of `n` and `d` in
-`TauCeti.Behrend.exists_convex_params` then gives the bound
+`TauCeti.exists_mul_sub_one_add_one_pow_le_and_mul_exp_le` then gives the bound
 `|A| ≥ N exp (-3 √(2 log (2 b)) √(log N))` for `A ⊆ [0, N)`; when `log N < (3 √(2 log (2 b)))²` this
 bound is at most `1`, and when `b < 2` the equation is `x₁ = y` (or empty), so all of `[0, N)`
 qualifies.
@@ -125,7 +125,7 @@ theorem exists_forall_eq_of_sum_mul_eq {k : ℕ} (a : Fin k → ℕ) (ha : ∀ i
   have hk : k ≠ 0 := by
     rintro rfl
     simp at hb
-  have hbound := Behrend.exists_convex_params (N := N) hb
+  have hbound := exists_mul_sub_one_add_one_pow_le_and_mul_exp_le (N := N) hb
   rw [hcast] at hbound
   obtain ⟨n, d, hD, hNd⟩ := hbound hN
   obtain ⟨A, hA, hsol, hcard⟩ :=
