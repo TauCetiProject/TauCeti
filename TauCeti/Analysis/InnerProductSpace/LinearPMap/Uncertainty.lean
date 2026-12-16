@@ -40,7 +40,8 @@ inequality with covariance term on `D(AB) ∩ D(BA)`, both for all real shifts.
   `P, Q` is an eigenvector of `P` or `Q`.
 - `LinearPMap.expectation`, `LinearPMap.centeredApply`, `LinearPMap.stddev` : expectation,
   centered image and standard deviation of a partial linear operator on unit vectors, with
-  evaluation lemmas `expectation_def`, `centeredApply_def`, `stddev_def` and `stddev_nonneg`.
+  evaluation lemmas `expectation_def`, `centeredApply_def`, `stddev_def` and `stddev_nonneg`,
+  reality `inner_apply_eq_ofReal_expectation`, and `stddev_eq_zero_iff`.
 - `LinearPMap.form_uncertainty_le` : for `ψ ∈ D(A) ∩ D(B)` and real shifts `a, b`,
   `|Im ⟪(A - a) ψ, (B - b) ψ⟫| ≤ ‖(A - a) ψ‖ * ‖(B - b) ψ‖`.
 - `LinearPMap.IsFormalAdjoint.robertson_schrodinger_le` :
@@ -59,7 +60,7 @@ Equality in `form_uncertainty_le` holds exactly in the case of
 * M. Cipollina, `Physlib.QuantumMechanics.Operators.Uncertainty` in Physlib
   (https://github.com/leanprover-community/physlib/blob/master/Physlib/QuantumMechanics/Operators/Uncertainty.lean):
   Robertson and Robertson–Schrödinger bounds for symmetric partial linear maps. This file proves
-  the commutator form independently, over Mathlib alone.
+  the commutator form and the Robertson–Schrödinger form independently, over Mathlib alone.
 
 -/
 
@@ -198,6 +199,22 @@ public theorem stddev_nonneg (A : E →ₗ.[ℂ] E) (ψ : E) (hψA : ψ ∈ A.do
     (hψ : ‖ψ‖ = 1) :
     0 ≤ stddev A ψ hψA hψ :=
   norm_nonneg _
+
+/-- For a formally self-adjoint `A`, the diagonal inner product is the real expectation. -/
+public theorem inner_apply_eq_ofReal_expectation {A : E →ₗ.[ℂ] E}
+    (hA : A.IsFormalAdjoint A) (ψ : E) (hψA : ψ ∈ A.domain) (hψ : ‖ψ‖ = 1) :
+    (⟪ψ, A ⟨ψ, hψA⟩⟫_ℂ) = ((expectation A ψ hψA hψ : ℝ) : ℂ) := by
+  have him : (⟪ψ, A ⟨ψ, hψA⟩⟫_ℂ).im = 0 := hA.im_inner_self_apply ⟨ψ, hψA⟩
+  rw [expectation_def]
+  apply Complex.ext
+  · simp
+  · rw [him, Complex.ofReal_im]
+
+/-- The standard deviation vanishes exactly when `ψ` is an eigenvector for the expectation. -/
+public theorem stddev_eq_zero_iff (A : E →ₗ.[ℂ] E) (ψ : E) (hψA : ψ ∈ A.domain)
+    (hψ : ‖ψ‖ = 1) :
+    stddev A ψ hψA hψ = 0 ↔ A ⟨ψ, hψA⟩ = (expectation A ψ hψA hψ : ℂ) • ψ := by
+  rw [stddev_def, norm_eq_zero, centeredApply_def, sub_eq_zero]
 
 /-- **Form uncertainty inequality** on exact domains: for `ψ ∈ D(A) ∩ D(B)` and real shifts
 `a, b`, `|Im ⟪(A - a) ψ, (B - b) ψ⟫| ≤ ‖(A - a) ψ‖ * ‖(B - b) ψ‖`, by Cauchy–Schwarz. -/
