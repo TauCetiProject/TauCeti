@@ -44,39 +44,40 @@ variable {Γ A M N P : Type*} [Group Γ] [TopologicalSpace Γ]
 No trivialization or constant-rank hypothesis is needed. -/
 noncomputable def detLineRep (ρ : ContinuousRep Γ A M) :
     ContinuousRep Γ A (projectiveDeterminant A M) where
-  toRepresentation := projectiveDeterminantMap.comp ρ.toRepresentation
+  toRepresentation := LinearMap.projectiveDeterminantMapMonoidHom.comp ρ.toRepresentation
   continuous_action := by
     have := IsModuleTopology.toContinuousSMul A (projectiveDeterminant A M)
     refine ((ρ.continuous_projectiveDet_apply.comp continuous_fst).smul continuous_snd).congr
       fun p ↦ ?_
-    exact (projectiveDeterminantMap_apply (ρ p.1) p.2).symm
+    simp [coe_toRepresentation]
 
 @[simp]
 theorem toRepresentation_detLineRep (ρ : ContinuousRep Γ A M) :
-    ρ.detLineRep.toRepresentation = projectiveDeterminantMap.comp ρ.toRepresentation :=
+    ρ.detLineRep.toRepresentation =
+      LinearMap.projectiveDeterminantMapMonoidHom.comp ρ.toRepresentation :=
   (rfl)
 
 /-- The operator on the line is induced by the operator on the original module. -/
 theorem detLineRep_apply (ρ : ContinuousRep Γ A M) (g : Γ) :
-    ρ.detLineRep g = projectiveDeterminantMap (ρ g) :=
-  (rfl)
+    ρ.detLineRep g = (ρ g).projectiveDeterminantMap rfl := by
+  simp [detLineRep]
 
 /-- The determinant character acts by scalar multiplication on the line. -/
 @[simp]
 theorem detLineRep_apply_apply (ρ : ContinuousRep Γ A M) (g : Γ)
     (x : projectiveDeterminant A M) : ρ.detLineRep g x = (ρ.det g : A) • x := by
-  rw [detLineRep_apply, projectiveDeterminantMap_apply, coe_det_apply]
+  rw [detLineRep_apply, LinearMap.projectiveDeterminantMap_apply, coe_det_apply]
 
 /-- In the exterior algebra the action is the restriction of the induced algebra map. -/
 theorem coe_detLineRep_apply (ρ : ContinuousRep Γ A M) (g : Γ) (x : projectiveDeterminant A M) :
     (ρ.detLineRep g x : ExteriorAlgebra A M) = ExteriorAlgebra.map (ρ g) x := by
-  rw [detLineRep_apply, coe_projectiveDeterminantMap_apply]
+  rw [detLineRep_apply, LinearMap.coe_projectiveDeterminantMap_apply]
 
 /-- The determinant character of the line recovers that of the original representation. -/
 @[simp]
 theorem det_detLineRep (ρ : ContinuousRep Γ A M) : ρ.detLineRep.det = ρ.det := by
   ext g
-  simp only [coe_det_apply, detLineRep_apply, projectiveDeterminantMap_eq_smul_id,
+  simp only [coe_det_apply, detLineRep_apply, LinearMap.projectiveDeterminantMap_eq_smul_id,
     LinearMap.projectiveDet_smul_id (R := A) (d := 1)
       (M := ↥(projectiveDeterminant A M))
       (fun p ↦ by simp [rankAtStalk_projectiveDeterminant]), pow_one]
@@ -182,7 +183,7 @@ noncomputable def detLineRepBaseChangeIso (ρ : ContinuousRep Γ A M) :
     LinearMap.ext fun x ↦ by
       simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, coe_toRepresentation,
         baseChange_apply, detLineRep_apply,
-        projectiveDeterminantBaseChangeEquiv_baseChange_projectiveDeterminantMap])
+        LinearMap.projectiveDeterminantMap_baseChange])
 
 @[simp]
 theorem detLineRepBaseChangeIso_apply (ρ : ContinuousRep Γ A M)

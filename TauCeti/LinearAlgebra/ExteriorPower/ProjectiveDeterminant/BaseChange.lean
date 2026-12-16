@@ -11,9 +11,10 @@ public import TauCeti.LinearAlgebra.ExteriorPower.ProjectiveDeterminant
 # Scalar extension and endomorphisms of determinant lines
 
 The exterior-algebra comparison restricts to the determinant lines of finite projective
-modules, even for nonflat scalar extensions. In particular one can test the action on the
-line after localization. The scalar on the line agrees with `LinearMap.projectiveDet`,
-which is defined using a free complement, even when the rank varies.
+modules, even for nonflat scalar extensions. It intertwines the determinant maps of
+linear maps between modules of equal local rank (`LinearMap.projectiveDeterminantMap_baseChange`).
+In particular one can test the action on the line after localization. The scalar on the line
+agrees with `LinearMap.projectiveDet`, defined via a free complement, even when the rank varies.
 
 The construction uses `ExteriorAlgebra.baseChangeEquiv` and the rank decomposition of
 `TauCeti.projectiveDeterminant`. See also the Stacks Project, Tag 0FJ9.
@@ -75,6 +76,21 @@ theorem coe_projectiveDeterminantBaseChangeEquiv_tmul (a : A) (x : projectiveDet
       ExteriorAlgebra.baseChangeEquiv R M A (a ⊗ₜ[R] (x : ExteriorAlgebra R M)) := by
   simp [projectiveDeterminantBaseChangeEquiv]
 
+/-- Scalar extension carries the determinant map to that of the extended linear map. -/
+@[simp]
+theorem _root_.LinearMap.projectiveDeterminantMap_baseChange {N : Type*} [AddCommGroup N]
+    [Module R N] [Module.Finite R N] [Module.Projective R N] (f : M →ₗ[R] N)
+    (h : rankAtStalk (R := R) M = rankAtStalk N) (x : A ⊗[R] projectiveDeterminant R M) :
+    projectiveDeterminantBaseChangeEquiv R N A ((f.projectiveDeterminantMap h).baseChange A x) =
+      (f.baseChange A).projectiveDeterminantMap
+        (by ext p; rw [rankAtStalk_baseChange, rankAtStalk_baseChange, h])
+        (projectiveDeterminantBaseChangeEquiv R M A x) := by
+  induction x using TensorProduct.inductionOn with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | tmul a x =>
+    apply Subtype.ext
+    simp [ExteriorAlgebra.map_baseChange_baseChangeEquiv]
+
 end BaseChange
 
 /-- An endomorphism acts on the determinant submodule of the exterior algebra by its
@@ -103,39 +119,18 @@ theorem _root_.LinearMap.map_exteriorAlgebra_eq_projectiveDet_smul_of_mem
     _root_.exteriorPower.coe_map] at h'
   simpa [y, TensorProduct.tmul_smul, ← algebraMap_smul A] using h'
 
-/-- The action of endomorphisms of a finite projective module on its determinant line.
-The monoid homomorphism records the identity and composition laws. -/
-noncomputable def projectiveDeterminantMap :
-    Module.End R M →* Module.End R (projectiveDeterminant R M) :=
-  (algebraMap R (Module.End R (projectiveDeterminant R M))).toMonoidHom.comp
-    LinearMap.projectiveDet
-
-/-- On the determinant line, the action is multiplication by the scalar determinant. -/
+/-- On the determinant line, an endomorphism acts by its scalar determinant. -/
 @[simp]
-theorem projectiveDeterminantMap_apply (f : Module.End R M) (x : projectiveDeterminant R M) :
-    projectiveDeterminantMap f x = LinearMap.projectiveDet f • x := by
-  simp [projectiveDeterminantMap]
+theorem _root_.LinearMap.projectiveDeterminantMap_apply (f : Module.End R M)
+    (x : projectiveDeterminant R M) :
+    f.projectiveDeterminantMap rfl x = LinearMap.projectiveDet f • x := by
+  apply Subtype.ext
+  rw [LinearMap.coe_projectiveDeterminantMap_apply, Submodule.coe_smul_of_tower]
+  exact f.map_exteriorAlgebra_eq_projectiveDet_smul_of_mem x.property
 
 /-- The scalar formula as an equality of operators on the determinant line. -/
-theorem projectiveDeterminantMap_eq_smul_id (f : Module.End R M) :
-    projectiveDeterminantMap f = LinearMap.projectiveDet f • LinearMap.id :=
+theorem _root_.LinearMap.projectiveDeterminantMap_eq_smul_id (f : Module.End R M) :
+    f.projectiveDeterminantMap rfl = LinearMap.projectiveDet f • LinearMap.id :=
   LinearMap.ext fun x ↦ by simp
-
-/-- The determinant action is the restriction of the exterior-algebra map. -/
-theorem coe_projectiveDeterminantMap_apply (f : Module.End R M) (x : projectiveDeterminant R M) :
-    (projectiveDeterminantMap f x : ExteriorAlgebra R M) = ExteriorAlgebra.map f x := by
-  rw [projectiveDeterminantMap_apply,
-    LinearMap.map_exteriorAlgebra_eq_projectiveDet_smul_of_mem f x.property,
-    Submodule.coe_smul_of_tower]
-
-/-- Scalar extension of the determinant action agrees with the action of the extended map. -/
-@[simp]
-theorem projectiveDeterminantBaseChangeEquiv_baseChange_projectiveDeterminantMap
-    (A : Type*) [CommRing A] [Algebra R A] (f : Module.End R M)
-    (x : A ⊗[R] projectiveDeterminant R M) :
-    projectiveDeterminantBaseChangeEquiv R M A ((projectiveDeterminantMap f).baseChange A x) =
-      projectiveDeterminantMap (f.baseChange A) (projectiveDeterminantBaseChangeEquiv R M A x) := by
-  simp [projectiveDeterminantMap_eq_smul_id, LinearMap.baseChange_smul,
-    LinearMap.projectiveDet_baseChange, ← algebraMap_smul A]
 
 end TauCeti
