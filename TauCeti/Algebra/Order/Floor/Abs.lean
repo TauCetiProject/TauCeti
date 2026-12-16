@@ -77,12 +77,12 @@ theorem abs_floor_sub_floor_le_one {a b : R} (h : |b - a| ≤ 1) : |⌊b⌋ - �
     exact floor_mono (sub_le_iff_le_add'.1 h₁)
   exact abs_le.2 ⟨by omega, by omega⟩
 
-/-- In an ordered field with a floor, for `w ∈ [-1, 1]` and a natural number `n`, the integer
+/-- In an ordered ring with a floor, for `w ∈ [-1, 1]` and a natural number `n`, the integer
 `⌊w * n⌋` lies in `[-n, n]`. -/
-theorem abs_floor_mul_natCast_le {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
-    [FloorRing K] {w : K} (hw : w ∈ Set.Icc (-1 : K) 1) (n : ℕ) : |⌊w * n⌋| ≤ n := by
-  have hn : (0 : K) ≤ n := n.cast_nonneg
-  have hlow : -(n : K) ≤ w * n := by
+theorem abs_floor_mul_natCast_le {w : R} (hw : w ∈ Set.Icc (-1 : R) 1) (n : ℕ) :
+    |⌊w * n⌋| ≤ n := by
+  have hn : (0 : R) ≤ n := n.cast_nonneg
+  have hlow : -(n : R) ≤ w * n := by
     simpa only [neg_one_mul] using mul_le_mul_of_nonneg_right hw.1 hn
   have hup : w * n ≤ n := by simpa only [one_mul] using mul_le_mul_of_nonneg_right hw.2 hn
   have hflow : -(n : ℤ) ≤ ⌊w * n⌋ := le_floor.2 (by exact_mod_cast hlow)
