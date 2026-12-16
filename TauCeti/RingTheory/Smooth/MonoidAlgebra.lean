@@ -85,9 +85,7 @@ theorem AddMonoidAlgebra.isStandardSmoothOfRelativeDimension_prod_nat_int [Finit
       (single (0, ∑ b : β, Finsupp.single b 1) (1 : R))
   have : IsScalarTower R (_root_.AddMonoidAlgebra R ((α →₀ ℕ) × (β →₀ ℕ)))
       (_root_.AddMonoidAlgebra R ((α →₀ ℕ) × (β →₀ ℤ))) :=
-    .of_algebraMap_eq' (RingHom.ext fun r ↦ by
-      rw [RingHom.comp_apply, RingHom.algebraMap_toAlgebra]
-      exact ((mapDomainAlgHom R R (AddMonoidAlgebra.prodNatToInt α β)).commutes r).symm)
+    IsScalarTower.of_algHom (mapDomainAlgHom R R (AddMonoidAlgebra.prodNatToInt α β))
   simpa using Algebra.IsStandardSmoothOfRelativeDimension.trans (n := Nat.card α + Nat.card β)
     (m := 0) R (_root_.AddMonoidAlgebra R ((α →₀ ℕ) × (β →₀ ℕ)))
     (_root_.AddMonoidAlgebra R ((α →₀ ℕ) × (β →₀ ℤ)))

@@ -285,29 +285,27 @@ noncomputable def rayCardEquiv : ULift.{u} (Fin (Nat.card Phi.Ray)) ≃ Phi.Ray 
   Equiv.ulift.trans (Finite.equivFin Phi.Ray).symm
 
 /-- The rays of a cone `σ` belonging to a subset `J : Finset Phi.Ray`. -/
-noncomputable def raySlice (J : Finset Phi.Ray) (σ : Phi.cones) [Fintype (ToricRay σ.val)] :
-    Finset (ToricRay σ.val) :=
-  letI := Classical.decEq Phi.Ray
-  Finset.univ.filter fun τ : ToricRay σ.val ↦ Ray.ofToricRay Phi σ τ ∈ J
+noncomputable def raySlice (J : Finset Phi.Ray) (σ : Phi.cones) : Finset (ToricRay σ.val) :=
+  J.preimage (Ray.ofToricRay Phi σ) (Function.Injective.injOn (f := Ray.ofToricRay Phi σ)
+    (Subtype.val_injective.comp (Phi.rayEquiv σ).symm.injective))
 
 /-- A ray of `σ` belongs to `raySlice J σ` iff the corresponding fan ray belongs to `J`. -/
 @[simp]
-theorem mem_raySlice {J : Finset Phi.Ray} {σ : Phi.cones} [Fintype (ToricRay σ.val)]
-    {τ : ToricRay σ.val} :
-    τ ∈ Phi.raySlice J σ ↔ Ray.ofToricRay Phi σ τ ∈ J := by
-  classical
-  simp [Fan.raySlice]
+theorem mem_raySlice {J : Finset Phi.Ray} {σ : Phi.cones} {τ : ToricRay σ.val} :
+    τ ∈ Phi.raySlice J σ ↔ Ray.ofToricRay Phi σ τ ∈ J :=
+  Finset.mem_preimage
 
 /-- When every ray in `J` lies in `σ`, `raySlice J σ` has the same cardinality as `J`. -/
-theorem card_raySlice {J : Finset Phi.Ray} {σ : Phi.cones} [Fintype (ToricRay σ.val)]
+theorem card_raySlice {J : Finset Phi.Ray} {σ : Phi.cones}
     (h : ∀ ρ ∈ J, ρ.toCone ≤ σ) :
     (Phi.raySlice J σ).card = J.card := by
-  refine Finset.card_bij' (fun τ _ ↦ ((Phi.rayEquiv σ).symm τ).val)
-    (fun ρ hρ ↦ Phi.rayEquiv σ ⟨ρ, h ρ hρ⟩)
-    (fun τ hτ ↦ by simpa [Fan.rayEquiv_symm_apply] using (Phi.mem_raySlice).mp hτ)
-    (fun ρ hρ ↦ (Phi.mem_raySlice).mpr (by simpa [Fan.rayEquiv_apply] using hρ))
-    (fun τ _ ↦ by simp)
-    (fun ρ hρ ↦ congrArg Subtype.val ((Phi.rayEquiv σ).symm_apply_apply ⟨ρ, h ρ hρ⟩))
+  classical
+  refine (Finset.card_preimage J (Ray.ofToricRay Phi σ) _).trans ?_
+  rw [Finset.filter_true_of_mem]
+  intro ρ hρ
+  refine ⟨Phi.rayEquiv σ ⟨ρ, h ρ hρ⟩, ?_⟩
+  simpa only [rayEquiv_symm_apply] using
+    congrArg Subtype.val ((Phi.rayEquiv σ).symm_apply_apply ⟨ρ, h ρ hρ⟩)
 
 /-- Every nonzero cone of a fan contains a ray of the fan. -/
 theorem exists_ray_le_of_ne_bot (sigma : Phi.cones) (hσ : sigma.val ≠ ⊥) :

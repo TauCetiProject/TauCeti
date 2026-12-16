@@ -299,7 +299,7 @@ theorem Fan.boundaryIdealSheaf_def :
 /-- On a cone containing every ray of `J`, `boundaryStratum R J` restricts to the supremum of
 the corresponding chart ray ideals. -/
 theorem Fan.comap_affineChartι_boundaryStratum_of_forall_le (J : Finset Φ.Ray) (σ : Φ.cones)
-    [Fintype (ToricRay σ.val)] (h : ∀ ρ ∈ J, ρ.toCone ≤ σ) :
+    (h : ∀ ρ ∈ J, ρ.toCone ≤ σ) :
     (Φ.boundaryStratum R J).comap (Φ.affineChartι R σ) =
       Scheme.IdealSheafData.ofIdealTop
         ((⨆ τ ∈ Φ.raySlice J σ, rayChartIdeal Φ.lattice (Φ.isToricCone σ.property) R τ).map
@@ -423,14 +423,14 @@ theorem Fan.IsRegular.boundaryIdealSheaf_eq_prod (hΦ : Φ.IsRegular) (R : Type 
         (∏ ρ : Φ.Ray, Φ.rayIdealSheaf R ρ).comap (Φ.affineChartι R σ) := by
     let _ := ToricRay.finite_of_fg (Φ.isToricCone σ.property).fg
     let _ := Fintype.ofFinite (ToricRay σ.val)
+    have hfilter := Finset.prod_filter_of_ne (s := Finset.univ)
+      (f := fun ρ ↦ (Φ.rayIdealSheaf R ρ).comap (Φ.affineChartι R σ))
+      (p := fun ρ ↦ ρ.toCone ≤ σ) fun ρ _ hρ ↦ by
+        by_contra hle
+        exact hρ (by rw [Φ.comap_affineChartι_rayIdealSheaf_of_not_le R ρ σ hle,
+          Scheme.IdealSheafData.one_eq_top])
     rw [Φ.comap_affineChartι_boundaryIdealSheaf_of_isRegularCone R σ
-      (Fan.isRegular_iff.mp hΦ σ.val σ.property), Scheme.IdealSheafData.comap_prod,
-      ← Finset.prod_filter_mul_prod_filter_not Finset.univ (fun ρ : Φ.Ray ↦ ρ.toCone ≤ σ)]
-    have hother : ∏ ρ ∈ Finset.univ.filter (fun ρ : Φ.Ray ↦ ¬ ρ.toCone ≤ σ),
-        (Φ.rayIdealSheaf R ρ).comap (Φ.affineChartι R σ) = ⊤ :=
-      Finset.prod_eq_one fun ρ hρ ↦
-        Φ.comap_affineChartι_rayIdealSheaf_of_not_le R ρ σ (Finset.mem_filter.mp hρ).2
-    rw [hother, ← Scheme.IdealSheafData.one_eq_top, mul_one]
+      (Fan.isRegular_iff.mp hΦ σ.val σ.property), Scheme.IdealSheafData.comap_prod, ← hfilter]
     have hsub : ∏ ρ ∈ Finset.univ.filter (fun ρ : Φ.Ray ↦ ρ.toCone ≤ σ),
         (Φ.rayIdealSheaf R ρ).comap (Φ.affineChartι R σ) =
         ∏ τ : ToricRay σ.val, Scheme.IdealSheafData.ofIdealTop
