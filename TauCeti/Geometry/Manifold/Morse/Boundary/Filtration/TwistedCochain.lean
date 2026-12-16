@@ -36,8 +36,8 @@ values, with `W₀ = {f = a}` and `W₁ = {f = b}`.
   of `ValueFilteredChainData`, the cochains supported on a lower part of the values of `-f`, are
   the cochains vanishing on a sublevel of `f`, as relative cochains do.
 * **Duality.** Reading a cochain of `f` as a chain of `-f`
-  (`TauCeti.IsAdaptedPseudoGradient.twistedMorseCochainToNegChain`) preserves the critical points
-  and their values for `-f`, so for every order-connected `s` and `i + k = n` it identifies the
+  (`TauCeti.IsAdaptedPseudoGradient.twistedMorseCochainToNegChainEquiv`) fixes each critical point
+  and its value for `-f`, so for every order-connected `s` and `i + k = n` it identifies the
   cohomology in degree `i` of the cochain complex of `f` with values in `L` and in `s` with the
   Morse homology in degree `k` of `-f` with coefficients in `L ⊗ o(TM)` and values in `s`
   (`IsMorseSmale.twistedMorseCochainCohomologyOnEquivNegTensorSignHomologyOn`, in the namespace
@@ -258,14 +258,13 @@ theorem twistedMorseCochainToNegChainEquiv_restrict (s : Set ℝ)
         ((hX.twistedMorseCochainFilteredChainData 𝔬 L hf hδ).restrict s a) =
       ((hMS.neg hf).twistedMorseFilteredChainData hf.neg 𝔬' N).restrict s
         (twistedMorseCochainToNegChainEquiv e a) := by
-  rw [coe_twistedMorseCochainToNegChainEquiv]
   funext q
   refine (e q).injective ?_
-  rw [apply_twistedMorseCochainToNegChain_apply]
+  rw [apply_twistedMorseCochainToNegChainEquiv_apply]
   by_cases hq : -f q ∈ s
   · rw [ValueFilteredChainData.restrict_apply_of_mem _ (by simpa using hq),
       ValueFilteredChainData.restrict_apply_of_mem _ (by simpa using hq),
-      apply_twistedMorseCochainToNegChain_apply]
+      apply_twistedMorseCochainToNegChainEquiv_apply]
   · rw [ValueFilteredChainData.restrict_apply_of_notMem _ (by simpa using hq),
       ValueFilteredChainData.restrict_apply_of_notMem _ (by simpa using hq), smul_zero, map_zero]
     -- The two zeros lie in the fibres of `L` at `q`, read as a critical point of `-f` and of `f`.
@@ -286,8 +285,8 @@ theorem twistedMorseCochainToNegChainEquiv_mem_piDegreePiece_iff (k : ℤ)
   have h : ((hMS.neg hf).twistedMorseFilteredChainData hf.neg 𝔬' N).degree =
       fun q : criticalPoints 𝓘(ℝ, E) (-f) ↦ -(manifoldMorseIndex 𝓘(ℝ, E) (-f) q : ℤ) :=
     funext fun q ↦ by simp
-  rw [coe_twistedMorseCochainToNegChainEquiv, h, ← twistedMorseGrading_eq_piDegreePiece]
-  exact (twistedMorseCochainToNegChain_mem_twistedMorseGrading_iff hf e).trans
+  rw [h, ← twistedMorseGrading_eq_piDegreePiece]
+  exact (twistedMorseCochainToNegChainEquiv_mem_twistedMorseGrading_iff hf e).trans
     (by rw [twistedMorseCochainGrading_eq_piDegreePiece,
       twistedMorseCochainFilteredChainData_degree_eq])
 
@@ -299,9 +298,8 @@ theorem twistedMorseCochainToNegChainEquiv_d (a : (p : criticalPoints 𝓘(ℝ, 
     twistedMorseCochainToNegChainEquiv e ((hX.twistedMorseCochainFilteredChainData 𝔬 L hf hδ).d a) =
       ((hMS.neg hf).twistedMorseFilteredChainData hf.neg 𝔬' N).d
         (twistedMorseCochainToNegChainEquiv e a) := by
-  rw [coe_twistedMorseCochainToNegChainEquiv, twistedMorseCochainFilteredChainData_d,
-    IsMorseSmale.twistedMorseFilteredChainData_d]
-  exact (twistedMorseBoundary_neg_twistedMorseCochainToNegChain hf e htr a).symm
+  rw [twistedMorseCochainFilteredChainData_d, IsMorseSmale.twistedMorseFilteredChainData_d]
+  exact (twistedMorseBoundary_neg_twistedMorseCochainToNegChainEquiv hf e htr a).symm
 
 include htr in
 /-- **Band duality for a matching boundary of `-f`.** If, under identifications `e` of the fibres

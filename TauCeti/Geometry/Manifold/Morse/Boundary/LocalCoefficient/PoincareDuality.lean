@@ -146,12 +146,12 @@ section DualChain
 
 variable (hMS : hX.IsMorseSmale)
 
-include htr hMS in
+include htr in
 /-- **The boundary of `-f` is adjoint to the boundary of `f`**, up to the parity sign: pairing
 `∂ c` with `x` is pairing `c` with `∂ (σ x)`, where `σ` multiplies the value at `p` by
 `(-1) ^ ind_f p`. Read at the critical points of `f`, the forms of `∂ c` are the coboundary with
 values in `L^∨` of the forms of `c`, up to the parity sign, and the coboundary is adjoint to the
-boundary (`IsMorseSmale.twistedMorseDualPairing_twistedMorseCoboundary`). -/
+boundary (`twistedMorseDualPairing_twistedMorseCoboundary`). -/
 private theorem chainPairing_twistedMorseBoundary_neg
     (c : (q : criticalPoints 𝓘(ℝ, E) (-f)) → N.obj (FundamentalGroupoid.mk (q : M)))
     (x : (p : criticalPoints 𝓘(ℝ, E) f) → L.obj (FundamentalGroupoid.mk (p : M))) :
@@ -170,10 +170,10 @@ private theorem chainPairing_twistedMorseBoundary_neg
     funext fun p ↦ (htr c ((Set.equivOfEq criticalPoints_neg).symm p)).trans
       (congrArg _ ((finsum_comp_equiv (Set.equivOfEq criticalPoints_neg)
         (f := fun r ↦ (hX.twistedMorseBoundaryMap 𝔬 L p r).dualMap (a r))).trans
-          (hMS.twistedMorseCoboundary_dual_apply 𝔬 hf a p).symm))
+          (twistedMorseCoboundary_dual_apply (hX := hX) 𝔬 hf a p).symm))
   exact (congrArg (twistedMorseDualPairing · x) hc).trans
     ((twistedMorseDualPairing_zsmul_left _ _ x).trans
-      (hMS.twistedMorseDualPairing_twistedMorseCoboundary 𝔬 hf a _))
+      (twistedMorseDualPairing_twistedMorseCoboundary (hX := hX) 𝔬 hf a _))
 
 variable (𝔬) in
 /-- **A form on the chains of `f` of index `i` read as a chain of `-f`.** The value at a critical
@@ -266,7 +266,7 @@ theorem twistedMorseBoundary_neg_twistedMorseDualToNegChain (i : ℤ)
           α ∘ₗ ((hMS.twistedMorseComplex hf 𝔬 L).d (-(i + 1)) (-i)).hom) := by
   classical
   refine chainPairing_ext e fun x ↦ ?_
-  rw [chainPairing_twistedMorseBoundary_neg hf e htr hMS, chainPairing_twistedMorseDualToNegChain,
+  rw [chainPairing_twistedMorseBoundary_neg hf e htr, chainPairing_twistedMorseDualToNegChain,
     chainPairing_twistedMorseDualToNegChain, Units.smul_def, LinearMap.smul_apply,
     LinearMap.comp_apply, hMS.twistedMorseComplex_d_twistedMorseComplexOfChains (by ring)]
   -- The parity sign anticommutes with the boundary, and is `(-1) ^ i` in degree `-i`.
