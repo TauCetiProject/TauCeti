@@ -148,10 +148,9 @@ theorem isBigO_of_norm_le_volterra_bound
   have hΨ : Tendsto (fun x ↦ ∫ v in Ioi x, P v * Q v * ‖ψ v‖) atTop (𝓝 0) :=
     tendsto_integral_Ioi_zero tendsto_id
   have ht := hΦ.mul hΨ.rexp
-  rw [zero_mul] at ht
+  rw [zero_mul, tendsto_zero_iff_norm_tendsto_zero] at ht
   refine IsBigO.of_bound 1 ?_
-  filter_upwards [eventually_gt_atTop a, ht.norm.eventually (gt_mem_nhds
-    (show ‖(0 : ℝ)‖ < 1 by simp))] with x hx hlt
+  filter_upwards [eventually_gt_atTop a, ht.eventually (gt_mem_nhds zero_lt_one)] with x hx hlt
   refine (hh x hx).trans ((Real.le_norm_self _).trans ?_)
   rw [mul_assoc, norm_mul, mul_comm]
   exact mul_le_mul_of_nonneg_right (le_of_lt hlt) (norm_nonneg _)
