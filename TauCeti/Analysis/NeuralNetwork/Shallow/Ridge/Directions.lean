@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import Mathlib.Algebra.Polynomial.AlgebraMap
-public import TauCeti.Analysis.NeuralNetwork.Shallow.Ridge.Basic
 import Mathlib.Algebra.Polynomial.Roots
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.MvPolynomial
 import TauCeti.RingTheory.MvPolynomial.LineRestriction
@@ -16,12 +15,14 @@ import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 import TauCeti.RingTheory.MvPolynomial.Polarization
 
 /-!
-# Ridge functions with prescribed directions
+# Sets of ridge directions on which no homogeneous polynomial vanishes
 
-For a set `Ω` of directions in a real inner product space `E`, `TauCeti.ridgeSpan Ω` is the linear
-span of the ridge functions `x ↦ h ⟪a, x⟫` with `a ∈ Ω` and `h : ℝ → ℝ` continuous. It is monotone
-in `Ω`, additive under unions, contains the constants exactly when `Ω` is nonempty, and depends only
-on the set `L(Ω) = (Set.univ : Set ℝ) • Ω` of real multiples of points of `Ω`.
+A ridge function on a real inner product space `E` with direction `a` is a function
+`x ↦ h ⟪a, x⟫`; the span of those with a continuous profile `h` and a direction in a set `Ω` is
+`TauCeti.ridgeSpan Ω` (`TauCeti/Analysis/InnerProductSpace/RidgeFunction.lean`). This file
+determines when the ridge polynomials with directions in `Ω`, those with a polynomial profile `h`,
+span all polynomials up to a given degree. The answer depends only on the set
+`L(Ω) = (Set.univ : Set ℝ) • Ω` of real multiples of points of `Ω`.
 
 When `E` carries an orthonormal basis `u` indexed by a finite type `ι`, a polynomial on `E` is a
 polynomial `q : MvPolynomial ι ℝ` in the coordinates `⟪u i, x⟫` (`OrthonormalBasis.evalInner`).
@@ -38,15 +39,10 @@ of `u` is injective, and sends `∑ i, ⟪u i, a⟫ • X i` to `x ↦ ⟪a, x�
 
 ## Main definitions
 
-* `TauCeti.ridgeSpan`: the ridge functions with directions in `Ω`.
 * `TauCeti.NoHomogeneousVanishingOn`: no nonzero homogeneous polynomial vanishes on `Ω`.
 
 ## Main results
 
-* `TauCeti.ridgeSpan_le_iff`, `TauCeti.ridgeSpan_mono`, `TauCeti.ridgeSpan_union`,
-  `TauCeti.const_mem_ridgeSpan_iff`, `TauCeti.ridgeSpan_univ_smul`: the API of `ridgeSpan`.
-* `TauCeti.denseOnCompacts_ridgeSpan_univ`: the ridge functions with arbitrary directions span a
-  subspace that is dense on compact sets.
 * `TauCeti.noHomogeneousVanishingOn_iff_of_orthonormalBasis`,
   `TauCeti.NoHomogeneousVanishingOn.mono`, `TauCeti.NoHomogeneousVanishingOn.nonempty`,
   `TauCeti.noHomogeneousVanishingOn_univ`, `TauCeti.noHomogeneousVanishingOn_univ_smul`,
@@ -73,103 +69,7 @@ open scoped RealInnerProductSpace Polynomial Pointwise
 
 namespace TauCeti
 
-/-! ### Ridge functions with directions in a set -/
-
-section RidgeSpan
-
-variable {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E]
-
-/-- The ridge functions with directions in `Ω`: the linear span of the functions
-`x ↦ h ⟪a, x⟫` with `a ∈ Ω` and `h : ℝ → ℝ` continuous. For `Ω = Set.univ` this is the span of
-all ridge functions. -/
-def ridgeSpan (Ω : Set E) : Submodule ℝ (E → ℝ) :=
-  Submodule.span ℝ {g | ∃ a ∈ Ω, ∃ h : ℝ → ℝ, Continuous h ∧ g = fun x => h ⟪a, x⟫}
-
-/-- The defining formula of `TauCeti.ridgeSpan`. -/
-theorem ridgeSpan_def (Ω : Set E) : ridgeSpan Ω =
-    Submodule.span ℝ {g | ∃ a ∈ Ω, ∃ h : ℝ → ℝ, Continuous h ∧ g = fun x => h ⟪a, x⟫} :=
-  (rfl)
-
-/-- A ridge function with direction in `Ω` lies in `ridgeSpan Ω`. -/
-theorem comp_inner_mem_ridgeSpan {Ω : Set E} {a : E} (ha : a ∈ Ω) {h : ℝ → ℝ}
-    (hh : Continuous h) : (fun x => h ⟪a, x⟫) ∈ ridgeSpan Ω :=
-  Submodule.subset_span ⟨a, ha, h, hh, rfl⟩
-
-/-- A submodule contains `ridgeSpan Ω` if and only if it contains every ridge function with
-direction in `Ω`. -/
-theorem ridgeSpan_le_iff {Ω : Set E} {p : Submodule ℝ (E → ℝ)} :
-    ridgeSpan Ω ≤ p ↔ ∀ a ∈ Ω, ∀ h : ℝ → ℝ, Continuous h → (fun x => h ⟪a, x⟫) ∈ p := by
-  refine ⟨fun hp a ha h hh ↦ hp (comp_inner_mem_ridgeSpan ha hh), fun hp ↦ ?_⟩
-  rw [ridgeSpan_def, Submodule.span_le]
-  rintro _ ⟨a, ha, h, hh, rfl⟩
-  exact hp a ha h hh
-
-/-- With all directions allowed, `ridgeSpan` is the span of all ridge functions. -/
-theorem ridgeSpan_univ : ridgeSpan (univ : Set E) =
-    Submodule.span ℝ {g | ∃ (a : E) (h : ℝ → ℝ), Continuous h ∧ g = fun x => h ⟪a, x⟫} := by
-  simp only [ridgeSpan_def, mem_univ, true_and]
-
-/-- `ridgeSpan` is monotone in the set of directions. -/
-theorem ridgeSpan_mono : Monotone (ridgeSpan (E := E)) := fun _ _ hΩ ↦
-  Submodule.span_mono fun _ ⟨a, ha, h, hh, hg⟩ ↦ ⟨a, hΩ ha, h, hh, hg⟩
-
-/-- Without directions there are no ridge functions. -/
-@[simp]
-theorem ridgeSpan_empty : ridgeSpan (∅ : Set E) = ⊥ := by
-  simp [ridgeSpan_def]
-
-/-- The ridge functions with directions in a union are the sums of those with directions in each
-part. -/
-theorem ridgeSpan_union (Ω₁ Ω₂ : Set E) : ridgeSpan (Ω₁ ∪ Ω₂) = ridgeSpan Ω₁ ⊔ ridgeSpan Ω₂ := by
-  simp only [ridgeSpan_def, ← Submodule.span_union]
-  congr 1
-  ext g
-  simp only [mem_union, mem_ofPred_eq]
-  constructor
-  · rintro ⟨a, ha | ha, hg⟩
-    exacts [Or.inl ⟨a, ha, hg⟩, Or.inr ⟨a, ha, hg⟩]
-  · rintro (⟨a, ha, hg⟩ | ⟨a, ha, hg⟩)
-    exacts [⟨a, Or.inl ha, hg⟩, ⟨a, Or.inr ha, hg⟩]
-
-/-- `ridgeSpan Ω` contains the constant functions if and only if `Ω` is nonempty. -/
-theorem const_mem_ridgeSpan_iff {Ω : Set E} :
-    (∀ c : ℝ, (fun _ : E => c) ∈ ridgeSpan Ω) ↔ Ω.Nonempty := by
-  refine ⟨fun h ↦ ?_, fun ⟨a, ha⟩ c ↦ comp_inner_mem_ridgeSpan ha (h := fun _ => c)
-    continuous_const⟩
-  rw [← ne_empty_iff_nonempty]
-  rintro rfl
-  have h1 := h 1
-  rw [ridgeSpan_empty, Submodule.mem_bot] at h1
-  exact one_ne_zero (congrFun h1 0)
-
-/-- If every point of `Ω'` is a real multiple of a point of `Ω`, then the ridge functions with
-directions in `Ω'` have directions in `Ω`: `h ⟪t • a, x⟫ = (s ↦ h (t * s)) ⟪a, x⟫`. -/
-theorem ridgeSpan_le_of_forall_exists_smul {Ω Ω' : Set E}
-    (h : ∀ b ∈ Ω', ∃ a ∈ Ω, ∃ t : ℝ, b = t • a) : ridgeSpan Ω' ≤ ridgeSpan Ω := by
-  refine ridgeSpan_le_iff.mpr fun b hb g hg ↦ ?_
-  obtain ⟨a, ha, t, rfl⟩ := h b hb
-  simpa only [real_inner_smul_left, Function.comp_apply] using
-    comp_inner_mem_ridgeSpan ha (hg.comp (by fun_prop : Continuous fun s : ℝ ↦ t * s))
-
-/-- `ridgeSpan Ω` depends only on the set `L(Ω) = (Set.univ : Set ℝ) • Ω` of real multiples of
-points of `Ω`. -/
-theorem ridgeSpan_univ_smul (Ω : Set E) : ridgeSpan ((univ : Set ℝ) • Ω) = ridgeSpan Ω :=
-  le_antisymm
-    (ridgeSpan_le_of_forall_exists_smul fun _ hb ↦
-      let ⟨t, _, a, ha, hb⟩ := mem_smul.mp hb
-      ⟨a, ha, t, hb.symm⟩)
-    (ridgeSpan_mono fun a ha ↦ by simpa using smul_mem_smul (mem_univ (1 : ℝ)) ha)
-
-end RidgeSpan
-
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-
-/-- The ridge functions with arbitrary directions span a subspace that is dense on compact sets
-(`TauCeti.denseOnCompacts_span_ridge`). -/
-theorem denseOnCompacts_ridgeSpan_univ :
-    DenseOnCompacts (ridgeSpan (univ : Set E) : Set (E → ℝ)) := by
-  rw [ridgeSpan_univ]
-  exact denseOnCompacts_span_ridge
 
 /-! ### No homogeneous polynomial vanishes on a set -/
 
