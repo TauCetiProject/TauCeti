@@ -7,8 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.Deriv.ZPow
 public import Mathlib.Analysis.Calculus.FDeriv.Mul
-public import TauCeti.NumberTheory.Nahm.Clearing
-public import TauCeti.NumberTheory.NahmSeries.Equations
+public import TauCeti.NumberTheory.NahmSeries.CoordinateRing
 
 /-!
 # The Laurent Jacobian of the signed Nahm equations
@@ -129,6 +128,7 @@ theorem nahmLaurentJacobian_def (A : Matrix ι ι ℤ) (ε : ι → ℤˣ) (z : 
       -1 - of fun i j ↦ ((ε i : ℤ) : R) * A i j * ((∏ k, z k ^ A i k) * (z j)⁻¹ : Rˣ) :=
   (rfl)
 
+@[simp]
 theorem nahmLaurentJacobian_apply (A : Matrix ι ι ℤ) (ε : ι → ℤˣ) (z : ι → Rˣ) (i j : ι) :
     nahmLaurentJacobian A ε z i j =
       -(if i = j then 1 else 0) -
@@ -140,17 +140,18 @@ theorem nahmLaurentJacobian_map (f : R →+* S) (A : Matrix ι ι ℤ) (ε : ι 
     nahmLaurentJacobian A ε (fun i ↦ Units.map (f : R →* S) (z i)) =
       (nahmLaurentJacobian A ε z).map f := by
   ext i j
-  simp [nahmLaurentJacobian_apply, apply_ite f, ← map_zpow, ← map_prod, ← map_inv]
+  simp [apply_ite f, ← map_zpow, ← map_prod, ← map_inv]
 
 /-- The Laurent Jacobian is covariant under a simultaneous permutation of the rows and columns of
 `A` and of the coordinates of `ε` and `z`. -/
+@[simp]
 theorem nahmLaurentJacobian_reindex (e : ι ≃ κ) (A : Matrix ι ι ℤ) (ε : ι → ℤˣ) (z : ι → Rˣ) :
     nahmLaurentJacobian (A.submatrix e.symm e.symm) (ε ∘ e.symm) (z ∘ e.symm) =
       reindex e e (nahmLaurentJacobian A ε z) := by
   have hprod (i : ι) : ∏ k, z (e.symm k) ^ A i (e.symm k) = ∏ k, z k ^ A i k :=
     e.symm.prod_comp fun k ↦ z k ^ A i k
   ext i j
-  simp [nahmLaurentJacobian_apply, hprod, e.symm.injective.eq_iff]
+  simp [hprod, e.symm.injective.eq_iff]
 
 end Jacobian
 
@@ -212,19 +213,19 @@ namespace SignedNahmEq
 variable {R : Type*} [CommRing R] {A : Matrix ι ι ℤ} {ε : ι → ℤˣ} {z : ι → Rˣ}
 
 /-- At a solution of the signed Nahm equations,
-`J = -(diag (1 - z) A + diag z) diag (z⁻¹)`. -/
+`J = -(diag (1 - z) A + diag z) diag (z⁻¹)`, where `diag (1 - z) A + diag z` is the cleared matrix
+`TauCeti.nahmClearedMatrix A 1 z`. -/
 theorem nahmLaurentJacobian_eq (h : SignedNahmEq A ε z) :
     nahmLaurentJacobian A ε z =
-      -((diagonal (fun i ↦ 1 - (z i : R)) * A.map ((↑) : ℤ → R) + diagonal fun i ↦ (z i : R)) *
-        diagonal fun j ↦ ((z j)⁻¹ : Rˣ).val) := by
+      -(nahmClearedMatrix A 1 (fun i ↦ (z i : R)) * diagonal fun j ↦ ((z j)⁻¹ : Rˣ).val) := by
   ext i j
   have hi : ((ε i : ℤ) : R) * A i j * ((∏ k, z k ^ A i k) * (z j)⁻¹ : Rˣ) =
       (1 - (z i : R)) * A i j * ((z j)⁻¹ : Rˣ) := by
     rw [signedNahmEq_iff.1 h i, Units.val_mul]
     ring
   rw [nahmLaurentJacobian_apply, hi]
-  simp only [Matrix.neg_apply, Matrix.mul_diagonal, Matrix.add_apply, Matrix.diagonal_mul,
-    Matrix.map_apply, Matrix.diagonal_apply]
+  simp only [Matrix.neg_apply, Matrix.mul_diagonal, nahmClearedMatrix_apply, pow_one,
+    Nat.cast_one, one_mul]
   split_ifs with hij
   · subst hij
     simp only [add_mul, Units.mul_inv]
@@ -233,12 +234,12 @@ theorem nahmLaurentJacobian_eq (h : SignedNahmEq A ε z) :
 
 /-- **The Laurent Jacobian determinant at a solution.** At a solution of the signed Nahm
 equations, `det J = (-1) ^ N (∏ᵢ zᵢ⁻¹) det (diag (1 - z) A + diag z)`, where `N` is the number of
-coordinates. -/
+coordinates and `diag (1 - z) A + diag z` is the cleared matrix
+`TauCeti.nahmClearedMatrix A 1 z`. -/
 theorem det_nahmLaurentJacobian (h : SignedNahmEq A ε z) :
     (nahmLaurentJacobian A ε z).det =
       (-1) ^ Fintype.card ι * ((∏ i, (z i)⁻¹ : Rˣ) : R) *
-        (diagonal (fun i ↦ 1 - (z i : R)) * A.map ((↑) : ℤ → R) +
-          diagonal fun i ↦ (z i : R)).det := by
+        (nahmClearedMatrix A 1 fun i ↦ (z i : R)).det := by
   rw [h.nahmLaurentJacobian_eq, det_neg, det_mul, det_diagonal, Units.coe_prod]
   ring
 
@@ -255,12 +256,12 @@ theorem nahmDiscriminant_eq_mul_det_nahmLaurentJacobian (h : SignedNahmEq A ε z
     rw [← _root_.zpow_neg_one, ← _root_.zpow_add]
     congr 1
     ring
-  rw [h.det_nahmLaurentJacobian, nahmDiscriminant_def, ← hu, Units.val_mul]
+  rw [nahmDiscriminant_eq_mul_det_nahmClearedMatrix, h.det_nahmLaurentJacobian, ← hu,
+    Units.val_mul]
   have h1 : ((-1 : R) ^ Fintype.card ι) * (-1) ^ Fintype.card ι = 1 := by
     rw [← mul_pow, neg_one_mul, neg_neg, one_pow]
   linear_combination (-(((∏ j, z j ^ (1 - A j j) : Rˣ) : R) * ((∏ i, (z i)⁻¹ : Rˣ) : R) *
-    (diagonal (fun i ↦ 1 - (z i : R)) * A.map ((↑) : ℤ → R) +
-      diagonal fun i ↦ (z i : R)).det)) * h1
+    (nahmClearedMatrix A 1 fun i ↦ (z i : R)).det)) * h1
 
 /-- **Nondegeneracy is simplicity.** A solution of the signed Nahm equations has a unit Nahm
 discriminant exactly when its Laurent Jacobian determinant is a unit. -/
@@ -284,9 +285,8 @@ theorem aeval_pderiv_nahmClearingPolynomial_eq_diagonal_mul (h : SignedNahmEq A 
       aeval (fun k ↦ (z k : R)) (nahmClearingPolynomial A 1 (fun i ↦ ((ε i : ℤ) : k)) i) = 0 := by
     rw [aeval_nahmClearingPolynomial_eq_zero_iff, pow_one, map_intCast]
     exact signedNahmEq_iff.1 h i
-  rw [aeval_pderiv_nahmClearingPolynomial A 1 _ hzero, h.nahmLaurentJacobian_eq,
-    nahmClearedMatrix_eq]
-  simp [Matrix.mul_assoc]
+  rw [aeval_pderiv_nahmClearingPolynomial A 1 _ hzero, h.nahmLaurentJacobian_eq, Matrix.mul_neg,
+    Matrix.mul_assoc]
 
 /-- At a solution of the signed Nahm equations, the Jacobian determinant of the clearing
 polynomials is `(∏ᵢ ∏ⱼ zⱼ ^ max(-Aᵢⱼ, 0)) det J`, where `J` is the Laurent Jacobian. -/
