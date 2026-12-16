@@ -17,8 +17,9 @@ import TauCeti.CategoryTheory.Adjunction.Additive
 An object is compact for coproducts if its additive Hom functor preserves coproducts indexed by
 types in the morphism universe. The canonical map from the direct sum of the Hom groups to the
 Hom group into the coproduct is then an additive equivalence. Compactness is invariant under
-isomorphism and additive equivalences in the same morphism universe. It is closed under finite
-coproducts and additive shifts.
+isomorphism and additive equivalences in the same morphism universe, and more generally an
+additive left adjoint whose right adjoint preserves coproducts carries compact objects to compact
+objects. It is closed under finite coproducts and additive shifts.
 
 A small coproduct with infinitely many nonzero summands cannot be compact, since its identity
 has infinitely many nonzero projections.
@@ -262,11 +263,18 @@ namespace TauCeti.IsCompactForCoproducts
 variable {C : Type u} [Category.{v} C] [Preadditive C]
   {D : Type u'} [Category.{v} D] [Preadditive D] {G : C}
 
+/-- An additive left adjoint whose right adjoint preserves coproducts carries compact objects to
+compact objects. -/
+theorem map_of_adjunction (hG : IsCompactForCoproducts G) {L : C ⥤ D} {R : D ⥤ C} (adj : L ⊣ R)
+    [L.Additive] [∀ J : Type v, PreservesColimitsOfShape (Discrete J) R] :
+    IsCompactForCoproducts (L.obj G) := fun J ↦
+  have := hG J
+  preservesColimitsOfShape_of_natIso (adj.compPreadditiveCoyonedaObjIso G)
+
 /-- An additive equivalence carries compact objects to compact objects. -/
 theorem map_equivalence (hG : IsCompactForCoproducts G) (e : C ≌ D) [e.functor.Additive] :
-    IsCompactForCoproducts (e.functor.obj G) := fun J ↦
-  have := hG J
-  preservesColimitsOfShape_of_natIso (e.toAdjunction.compPreadditiveCoyonedaObjIso G)
+    IsCompactForCoproducts (e.functor.obj G) :=
+  hG.map_of_adjunction e.toAdjunction
 
 /-- An additive shift of a compact object is compact. -/
 theorem shift {A : Type*} [AddGroup A] [HasShift C A] (hG : IsCompactForCoproducts G) (a : A)
