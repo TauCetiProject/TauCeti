@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Analytic.Basic
 public import Mathlib.Analysis.Calculus.InverseFunctionTheorem.FDeriv
+public import Mathlib.Analysis.Normed.Algebra.MatrixExponential
 public import TauCeti.Algebra.Lie.Unitary.Form
 public import TauCeti.Topology.Algebra.Module.Matrix
 public import TauCeti.Analysis.HeisenbergModel.Fock.Basic
@@ -40,7 +41,12 @@ diagonal contribute to the derivative of that coefficient.
   `X ↦ N - J Nᴴ J`, where `J = TauCeti.Fock.signMatrix ε` and `N` is
   `lowerMask ε' o X` plus `c` times the diagonal of `X`; its values lie in the unitary
   Lie algebra `Matrix.unitaryLieAlgebraOf J`
-  (`TauCeti.DiscreteSeries.lowerLiePart_mem_unitaryLieAlgebraOf`), and it does not change
+  (`TauCeti.DiscreteSeries.lowerLiePart_mem_unitaryLieAlgebraOf`) and in
+  `TauCeti.Fock.blockDiagonalSubalgebra ε'`
+  (`TauCeti.DiscreteSeries.lowerLiePart_mem_blockDiagonalSubalgebra`,
+  `TauCeti.DiscreteSeries.exp_lowerLiePart_mem_blockDiagonalSubalgebra`), its entry formula is
+  `TauCeti.DiscreteSeries.lowerLiePart_apply_apply` (with vanishing diagonal at `c = 0`,
+  `TauCeti.DiscreteSeries.lowerLiePart_zero_apply_self`), and it does not change
   `lowerMask ε' o X` (`TauCeti.DiscreteSeries.lowerMask_lowerLiePart`).
 * `TauCeti.DiscreteSeries.exists_eventually_eq_mul_blockTriangularGroup`: local
   inverse-function-theorem factorization `y = E (L (ψ y)) * b` near `1`
@@ -143,6 +149,43 @@ theorem lowerLiePart_mem_unitaryLieAlgebraOf (ε ε' : n → ℤˣ) (o : n → �
     lowerLiePart ε ε' o c Z ∈ Matrix.unitaryLieAlgebraOf (TauCeti.Fock.signMatrix ε) :=
   lowerLiePart_apply ε ε' o c Z ▸ sub_mul_conjTranspose_mul_mem_unitaryLieAlgebraOf
     TauCeti.Fock.conjTranspose_signMatrix TauCeti.Fock.signMatrix_mul_signMatrix _
+
+/-- Entry formula for `lowerLiePart ε ε' o c Z`: entry `(i, j)` is
+`N i j - ((ε i : ℤ) : ℂ) * star (N j i) * ((ε j : ℤ) : ℂ)` where
+`N = lowerMask ε' o Z + c • entryMask Eq Z`. -/
+theorem lowerLiePart_apply_apply (ε ε' : n → ℤˣ) (o : n → ℤ) (c : ℂ)
+    (Z : Matrix n n ℂ) (i j : n) :
+    lowerLiePart ε ε' o c Z i j =
+      (lowerMask ε' o Z i j + c * Matrix.entryMask (R := ℂ) Eq Z i j) -
+        ((ε i : ℤ) : ℂ) * star (lowerMask ε' o Z j i + c * Matrix.entryMask (R := ℂ) Eq Z j i) *
+          ((ε j : ℤ) : ℂ) := by
+  by_cases h : j = i <;>
+    simp [lowerLiePart_apply, TauCeti.Fock.signMatrix_eq_diagonal, Matrix.mul_diagonal,
+      Matrix.diagonal_mul, h]
+
+/-- The diagonal entries of `lowerLiePart ε ε' o 0 Z` vanish. -/
+@[simp]
+theorem lowerLiePart_zero_apply_self (ε ε' : n → ℤˣ) (o : n → ℤ) (Z : Matrix n n ℂ) (i : n) :
+    lowerLiePart ε ε' o 0 Z i i = 0 := by
+  simp [lowerLiePart_apply_apply]
+
+/-- `lowerLiePart ε ε' o c Z` lies in `TauCeti.Fock.blockDiagonalSubalgebra ε'`. -/
+theorem lowerLiePart_mem_blockDiagonalSubalgebra (ε ε' : n → ℤˣ) (o : n → ℤ) (c : ℂ)
+    (Z : Matrix n n ℂ) :
+    lowerLiePart ε ε' o c Z ∈ TauCeti.Fock.blockDiagonalSubalgebra ε' := by
+  rw [TauCeti.Fock.mem_blockDiagonalSubalgebra_iff_apply_eq_zero]
+  intro i j hsign
+  have hne : i ≠ j := fun h ↦ hsign (congrArg ε' h)
+  simp [lowerLiePart_apply_apply, hsign, hsign.symm, hne, hne.symm]
+
+/-- The exponential of `lowerLiePart ε ε' o c Z` lies in
+`TauCeti.Fock.blockDiagonalSubalgebra ε'`. -/
+theorem exp_lowerLiePart_mem_blockDiagonalSubalgebra (ε ε' : n → ℤˣ) (o : n → ℤ) (c : ℂ)
+    (Z : Matrix n n ℂ) :
+    NormedSpace.exp (lowerLiePart ε ε' o c Z) ∈ TauCeti.Fock.blockDiagonalSubalgebra ε' :=
+  TauCeti.Fock.mem_blockDiagonalSubalgebra.2
+    (TauCeti.Fock.mem_blockDiagonalSubalgebra.1
+      (lowerLiePart_mem_blockDiagonalSubalgebra ε ε' o c Z)).exp_left
 
 /-! ### Local block-triangular factorization at the identity -/
 

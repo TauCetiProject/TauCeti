@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Jacobson.Module.Filtration
+public import TauCeti.RingTheory.Jacobson.Semiprimary
 public import TauCeti.RingTheory.Length
 public import TauCeti.RingTheory.Uniserial.Basic
 
@@ -154,6 +154,16 @@ theorem length_radicalPower (n : ℕ) :
     radicalPower R M n = ⊥ ↔ Module.length R M ≤ (n : ℕ∞) := by
   rw [← tsub_eq_zero_iff_le, ← length_radicalPower, Module.length_eq_zero_iff]
   exact Submodule.subsingleton_iff_eq_bot.symm
+
+/-- A uniserial module over a semiprimary ring has finite length, even without a
+finite generation hypothesis. The nilpotence index of the ring radical bounds its length. -/
+theorem isFiniteLength_of_isSemiprimaryRing_of_total [IsSemiprimaryRing R] :
+    IsFiniteLength R M := by
+  obtain ⟨n, hn⟩ := IsSemiprimaryRing.isNilpotent (R := R)
+  have h : radicalPower R M n = ⊥ := by
+    rw [radicalPower_eq_jacobson_pow_smul_top, hn, Ideal.zero_eq_bot, Submodule.bot_smul]
+  exact Module.length_ne_top_iff.mp
+    (ne_top_of_le_ne_top (ENat.natCast_ne_top n) ((radicalPower_eq_bot_iff R M n).mp h))
 
 section Ranked
 
