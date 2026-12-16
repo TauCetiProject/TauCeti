@@ -21,12 +21,16 @@ family `s ↦ r (e (h q) + β q • s)`, where `β : Q → ℝ` is a nonnegative
 leaves `h` unchanged wherever `β` vanishes. The parameters `s` range over an open set `U ⊆ V` with
 `e (h q) + β q • s ∈ W` for every `q`, so that `r` is a submersion along the whole family.
 
-If `h` is transverse to a map `g : Z → P` at the zeros of `β`, the family is transverse to `g` at
-every point. When moreover `Q`, `P` and `Z` are finite-dimensional, `Q` is Lindelöf, the maps are
-`C^n` with `n > dim Q + dim Z - dim P`, and `g` is a topological embedding, the parametric
-transversality theorem makes the member for almost every `s ∈ U` transverse to `g`, while it
-still agrees with `h` on the zero set of `β`. This is the relative transversality theorem with an
-abstract retraction.
+At a point `(q, s)` with `β q ≠ 0` the family is a submersion in `s`, hence transverse to any map
+`g : Z → P`. At a zero of `β` it is transverse to `g` provided that `h` is transverse to `g` at
+`q` and the differential of `β` vanishes at `q`; for a nonnegative `β`, every zero is a minimum,
+so the differential vanishes at zeros in the interior of `Q`, and in particular everywhere when `Q`
+has no boundary. When moreover `Q`, `P` and `Z` are finite-dimensional, `Q` is Lindelöf, the maps
+are `C^n` with `n ≥ dim Q + dim Z - dim P + 1` (so `n ≥ 1`), and `g` is a topological embedding,
+the parametric transversality theorem makes the member for almost every `s ∈ U` transverse to `g`,
+while it still agrees with `h` on the zero set of `β`. For a source with boundary or corners, the
+hypotheses at the zeros of `β` are required on each stratum separately. This is the relative
+transversality theorem with an abstract retraction.
 
 The half-space and quadrant versions follow the stratum-by-stratum reduction of
 `ContMDiff.isNullSet_setOf_exists_not_transverse_halfSpace`,
