@@ -16,7 +16,7 @@ The regular lift sends a letter with suffix `a` to the coefficient of the letter
 times `a`. On a quadratic relation this is contraction of the first letter. The
 second functional evaluates the remaining letter. Naturality of extension classes
 identifies this ordered evaluation with actual shifted Yoneda composition. The product
-formula and its zero criterion assume that the letters generate the positive ideal, expressed
+formula assumes that the letters generate the positive ideal, expressed
 by surjectivity of the first presentation map. A right Koszul algebra supplies this condition.
 
 This module is adapted from an earlier unpublished formalization by The Tau Ceti contributors.
@@ -51,12 +51,6 @@ local notation "D₁" => BimoduleRightDual S₀ V₁
 local notation "T" => G.rightHeadSequence
 local notation "U" => G.firstSyzygySequence
 local notation "F" => CategoryTheory.Equivalence.functor (GradedModuleCat.shift G.opposite.piece)
-
-private theorem shiftedHead_zero_hom_apply (x : (U).X₁) :
-    (0 : (U).X₁ ⟶ (F).obj (G.rightAugmentationModule.shiftObj 1)).hom x =
-      (0 : G.rightAugmentationModule.shiftObj 1) := by
-  rw [GradedModuleCat.hom_zero]
-  exact LinearMap.zero_apply x
 
 /-- Contract the first letter of a balanced pair with a right-linear functional. -/
 def contractFirst (φ : D₁) : G.firstLetterStrand 1 →ₗ[k] G.piece 1 :=
@@ -237,34 +231,5 @@ theorem degreeOne_comp_shift_degreeOne (φ ψ : D₁) :
   exact G.rightAugmentationBoundary_comp_homBoundary (hT.map_of_exact F)
     (G.letterLiftDiagram hn φ)
     ((F).map (G.letterRepresentative hn ψ))
-
-/-- The actual Yoneda product vanishes exactly when the ordered pair annihilates every
-balanced quadratic relation. The letters must generate the positive ideal; no finite
-generation or semisimplicity is required. -/
-theorem degreeOne_comp_shift_eq_zero_iff (φ ψ : D₁) :
-    (G.degreeOneRightDualEquivExt hn φ).comp
-      ((G.degreeOneRightDualEquivExt hn ψ).mapExactFunctor F) rfl = 0 ↔
-      ∀ r : LinearMap.ker (G.firstLetterMul 1),
-        BimoduleRightDual.tensorMap k S₀ V₁ V₁
-          (BalancedTensorProduct.tmul k S₀ ψ φ) r.val = 0 := by
-  simp only [← G.apply_contractFirst_eq_tensorMap]
-  rw [G.degreeOne_comp_shift_degreeOne hn]
-  have hc (p : ℤ) (hp : p ≠ 2) :
-      ((F).obj (G.rightAugmentationModule.shiftObj 1)).grading.piece p = ⊥ := by
-    apply shiftObj_piece_eq_bot_of_concentrated (p := 1)
-    · exact G.rightAugmentationModule_shiftObj_one_piece_eq_bot hn
-    · omega
-  rw [← (G.secondBoundary _).map_zero,
-    (G.secondBoundary_injective _ (hc 1 (by decide))).eq_iff]
-  constructor
-  · intro he r
-    apply (G.rightHeadCoordinate hn).injective
-    rw [map_zero, ← G.pairRepresentative_quadraticSyzygy hn, he]
-    exact shiftedHead_zero_hom_apply G _
-  · intro he
-    apply G.quadraticSyzygy_hom_ext hc
-    intro r
-    rw [G.pairRepresentative_quadraticSyzygy hn, he, map_zero]
-    exact (shiftedHead_zero_hom_apply G _).symm
 
 end TauCeti.InternalGrading
