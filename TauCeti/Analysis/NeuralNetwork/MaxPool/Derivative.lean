@@ -115,11 +115,9 @@ theorem hasFDerivAt_maxPool (S : κ → Finset ι) (x : ι → ℝ) (σ : κ →
     by_cases hne : (S k).Nonempty
     · -- The finitely many strict inequalities on the window `S k` persist near `x`.
       have hev : ∀ᶠ y in 𝓝 x, ∀ i ∈ S k, i ≠ σ k → y i < y (σ k) :=
-        (eventually_all_finset (S k)).2 fun i hi => by
-          by_cases h : i = σ k
-          · exact Eventually.of_forall fun _ hne' => (hne' h).elim
-          · exact ((continuous_apply i).continuousAt.eventually_lt
-              (continuous_apply (σ k)).continuousAt ((hσ k hne).2 i hi h)).mono fun _ hy _ => hy
+        (eventually_all_finset (S k)).2 fun i hi => eventually_imp_distrib_left.2 fun h =>
+          (continuous_apply i).continuousAt.eventually_lt (continuous_apply (σ k)).continuousAt
+            ((hσ k hne).2 i hi h)
       refine hev.mono fun y hy => ?_
       dsimp only
       rw [poolSelection_apply, ite_eq_left hne]
