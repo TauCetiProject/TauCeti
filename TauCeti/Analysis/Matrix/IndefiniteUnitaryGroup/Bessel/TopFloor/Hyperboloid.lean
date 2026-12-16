@@ -381,17 +381,14 @@ theorem lintegral_slice_eq_hyperboloid (ϱ : ℕ) (k₀ : κ) [MeasurableSpace (
 private theorem continuousAt_hyperboloidDensity (κ : Type*) [Fintype κ] {Γ₀ : ℝ} {c : ℂ}
     (h : Γ₀ + ‖c‖ ^ 2 ≠ 0) :
     ContinuousAt (fun Γ ↦ hyperboloidDensity κ Γ c) Γ₀ := by
-  rcases h.lt_or_gt with hlt | hgt
-  · refine (continuousAt_const (y := (0 : ℝ≥0∞))).congr ?_
-    filter_upwards [(isOpen_lt (continuous_id.add continuous_const) continuous_const).mem_nhds
-      hlt] with Γ hΓ
-    exact (hyperboloidDensity_eq_zero_of_nonpos κ (le_of_lt hΓ)).symm
-  · refine (ENNReal.continuous_ofReal.comp (f := fun Γ : ℝ ↦
-        2 * π ^ Fintype.card κ * (Γ + ‖c‖ ^ 2) ^ (Fintype.card κ - 1) /
-          (Fintype.card κ - 1)!) (by fun_prop)).continuousAt.congr ?_
-    filter_upwards [(isOpen_lt continuous_const (continuous_id.add continuous_const)).mem_nhds
-      hgt] with Γ hΓ
-    exact (hyperboloidDensity_of_pos κ hΓ).symm
+  have heq : (fun Γ ↦ hyperboloidDensity κ Γ c) =
+      {Γ : ℝ | 0 < Γ + ‖c‖ ^ 2}.indicator (fun Γ ↦
+        ENNReal.ofReal (2 * π ^ Fintype.card κ * (Γ + ‖c‖ ^ 2) ^ (Fintype.card κ - 1) /
+          (Fintype.card κ - 1)!)) := by
+    ext Γ; simp [hyperboloidDensity, Set.indicator]
+  rw [heq]
+  refine (ENNReal.continuous_ofReal.comp (by fun_prop)).continuousOn.continuousAt_indicator ?_
+  exact fun hmem ↦ h (frontier_lt_subset_eq continuous_const (by fun_prop) hmem).symm
 
 /-- Joint measurability of `x ↦ hyperboloidDensity κ (Γ x) (c x) * ∫⁻ u, f (a x, pt) ∂μ`. -/
 private theorem measurable_hyperboloid_lintegral {α : Type*} [MeasurableSpace α]
