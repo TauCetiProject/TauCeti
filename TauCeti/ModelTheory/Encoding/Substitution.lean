@@ -63,8 +63,10 @@ follows a relation letter is the only context this action depends on.
   primitive-recursive, respectively computable, map is primitive recursive, respectively
   computable, on codes.
 
-The other operations of `BoundedFormula.mapTermRel` type are obtained from
-`FirstOrder.Language.BoundedFormula.code_mapTermRel` in the same way. Mathlib's
+Other maps of terms along `BoundedFormula.mapTermRel` that keep the language and the relation
+symbols and raise the number of bound variables by a constant are handled by
+`FirstOrder.Language.BoundedFormula.code_mapTermRel` in the same way; maps that change the
+language or the relation symbols, such as `LHom.onBoundedFormula`, are not covered. Mathlib's
 `BoundedFormula.realize_subst`, `BoundedFormula.realize_relabel` and
 `BoundedFormula.realize_liftAt` give the semantics of the formulas these codes denote.
 
