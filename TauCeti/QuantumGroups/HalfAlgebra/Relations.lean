@@ -16,11 +16,9 @@ import TauCeti.Data.Finsupp.Multiset
 A family `a : I → A` of elements of an algebra satisfies the relations of Lusztig's radical `J`
 when the algebra map `θᵢ ↦ aᵢ` from the free algebra vanishes on `J`. These are the families of
 images of the generators under algebra maps out of the half algebra. Twisting such a family by
-commuting elements preserves this property.
-
-If the twisting elements `κᵢ` satisfy `aᵢ κⱼ = c i j κⱼ aᵢ` for a symmetric matrix `c`, their
-product with the generators rescales each multidegree by the same coefficient for all words
-of that degree. The antipode and coproduct constructions use this twisting.
+pairwise commuting elements `κᵢ` preserves this property when
+`aᵢ κⱼ = c i j κⱼ aᵢ` for a symmetric matrix `c`. In each multidegree the scalar from reordering
+the factors is the same for every word. The antipode and coproduct constructions use this twisting.
 
 ## References
 

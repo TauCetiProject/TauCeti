@@ -484,6 +484,38 @@ noncomputable def negativeHalf :
     negativeHalf D q (halfGenerator _ (cartanBraiding_symm D q) i) = f D q i := by
   rw [← halfMk_ι, negativeHalf_halfMk, FreeAlgebra.lift_ι_apply]
 
+/-- The commutator of a raising generator with an element of the negative half, in terms of
+the left and right skew derivatives of that element. -/
+theorem e_mul_negativeHalf_sub_negativeHalf_mul_e (i : ι)
+    (x : Half (cartanBraiding D q) (cartanBraiding_symm D q)) :
+    e D q i * negativeHalf D q x - negativeHalf D q x * e D q i =
+      (q ^ D.symmetrizer i - (q ^ D.symmetrizer i)⁻¹)⁻¹ •
+        (simpleK D q i * negativeHalf D q (halfRemove _ (cartanBraiding_symm D q) i x) -
+          negativeHalf D q (halfRemoveRight _ (cartanBraiding_symm D q) i x) *
+            simpleKInv D q i) := by
+  obtain ⟨x, rfl⟩ := halfMk_surjective _ _ x
+  simpa only [map_sub, map_mul, map_smul, ofWithoutSerre_e, ofWithoutSerre_k,
+    ofWithoutSerre_negativeAlgHom, halfRemove_halfMk, halfRemoveRight_halfMk, negativeHalf_halfMk,
+    simpleK_def, simpleKInv_def] using
+    congrArg (ofWithoutSerre D q)
+      (WithoutSerre.e_mul_negativeAlgHom_sub_negativeAlgHom_mul_e D q i x)
+
+/-- The commutator of an element of the positive half with a lowering generator, in terms of
+the left and right skew derivatives of that element. -/
+theorem positiveHalf_mul_f_sub_f_mul_positiveHalf (i : ι)
+    (x : Half (cartanBraiding D q) (cartanBraiding_symm D q)) :
+    positiveHalf D q x * f D q i - f D q i * positiveHalf D q x =
+      (q ^ D.symmetrizer i - (q ^ D.symmetrizer i)⁻¹)⁻¹ •
+        (positiveHalf D q (halfRemoveRight _ (cartanBraiding_symm D q) i x) *
+          simpleK D q i -
+          simpleKInv D q i * positiveHalf D q (halfRemove _ (cartanBraiding_symm D q) i x)) := by
+  obtain ⟨x, rfl⟩ := halfMk_surjective _ _ x
+  simpa only [map_sub, map_mul, map_smul, ofWithoutSerre_f, ofWithoutSerre_k,
+    ofWithoutSerre_positiveAlgHom, halfRemove_halfMk, halfRemoveRight_halfMk, positiveHalf_halfMk,
+    simpleK_def, simpleKInv_def] using
+    congrArg (ofWithoutSerre D q)
+      (WithoutSerre.positiveAlgHom_mul_f_sub_f_mul_positiveAlgHom D q i x)
+
 /-- The algebra map `K[Y] → U` sending `e_y` to `K_y`. Its image is the subalgebra `U⁰` spanned by
 the toral generators. -/
 noncomputable def torusAlgHom : AddMonoidAlgebra K Y →ₐ[K] QuantizedEnvelopingAlgebra D q :=

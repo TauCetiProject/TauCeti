@@ -108,6 +108,17 @@ theorem triangularEquiv_apply (hq : q ≠ 0) (v : H ⊗[K] (AddMonoidAlgebra K Y
     triangularEquiv hq v = triangularMap D q v := by
   simp only [triangularEquiv, WithoutSerre.coe_triangularQuotientEquiv, triangularMap]
 
+/-- Taking the triangular coordinates after multiplication recovers the original tensor. -/
+@[simp] theorem triangularEquiv_symm_triangularMap (hq : q ≠ 0)
+    (v : H ⊗[K] (AddMonoidAlgebra K Y ⊗[K] H)) :
+    (triangularEquiv hq).symm (triangularMap D q v) = v := by
+  simpa only [triangularEquiv_apply] using (triangularEquiv hq).symm_apply_apply v
+
+/-- Multiplication of the triangular coordinates recovers the original element. -/
+@[simp] theorem triangularMap_triangularEquiv_symm (hq : q ≠ 0) (u : U) :
+    triangularMap D q ((triangularEquiv hq).symm u) = u := by
+  simpa only [triangularEquiv_apply] using (triangularEquiv hq).apply_symm_apply u
+
 /-- The inverse triangular equivalence sends an ordered product to its three coordinates. -/
 @[simp] theorem triangularEquiv_symm_mul (hq : q ≠ 0) (x z : H) (a : AddMonoidAlgebra K Y) :
     (triangularEquiv hq).symm (negativeHalf D q x * (torusAlgHom D q a * positiveHalf D q z)) =

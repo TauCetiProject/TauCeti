@@ -9,6 +9,7 @@ public import Mathlib.Algebra.MonoidAlgebra.Basic
 public import Mathlib.Algebra.RingQuot
 public import Mathlib.Algebra.FreeAlgebra
 public import Mathlib.LinearAlgebra.TensorProduct.Basic
+public import TauCeti.QuantumGroups.HalfAlgebra.SkewDerivative
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Generator
 
 /-!
@@ -337,6 +338,45 @@ theorem positiveAlgHom_def : positiveAlgHom D q = FreeAlgebra.lift K (e D q) := 
   FreeAlgebra.lift_ι_apply _ _
 @[simp] theorem positiveAlgHom_ι (i : ι) : positiveAlgHom D q (FreeAlgebra.ι K i) = e D q i :=
   FreeAlgebra.lift_ι_apply _ _
+
+/-- **The commutator formula** `[Eᵢ, x(F)] = (Kᵢ Lᵢ(x)(F) - Rᵢ(x)(F) Kᵢ⁻¹) / (qᵢ - qᵢ⁻¹)` in `U'`,
+for the skew derivatives for the bicharacter `cartanBraiding D q`. -/
+theorem e_mul_negativeAlgHom_sub_negativeAlgHom_mul_e [DecidableEq ι] (i : ι)
+    (x : FreeAlgebra K ι) :
+    e D q i * negativeAlgHom D q x - negativeAlgHom D q x * e D q i =
+      (q ^ D.symmetrizer i - (q ^ D.symmetrizer i)⁻¹)⁻¹ •
+        (k D q (D.simpleTorus i) * negativeAlgHom D q (freeRemove (cartanBraiding D q) i x) -
+          negativeAlgHom D q (freeRemoveRight (cartanBraiding D q) i x) *
+            k D q (-D.simpleTorus i)) := by
+  have h := lift_mul_sub_mul_lift (cartanBraiding D q) (e := f D q) (k := i)
+    (κ := k D q (-D.simpleTorus i)) (κ' := k D q (D.simpleTorus i)) (f := e D q i)
+    (c := (q ^ D.symmetrizer i - (q ^ D.symmetrizer i)⁻¹)⁻¹)
+    (fun l => by
+      rw [k_mul_f, map_neg, neg_neg, zpow_pairing_simpleTorus, cartanBraiding_apply])
+    (fun l => by rw [f_mul_k, zpow_pairing_simpleTorus, cartanBraiding_apply])
+    (fun l => by
+      rw [← neg_sub, e_mul_f_sub_f_mul_e]
+      split_ifs <;> simp [← smul_neg])
+    x
+  rw [negativeAlgHom_def, ← neg_sub, h, ← smul_neg, neg_sub]
+
+/-- **The commutator formula for a word in the `Eᵢ` and a lowering generator**:
+`z(E) Fⱼ - Fⱼ z(E) = (Rⱼ(z)(E) Kⱼ - Kⱼ⁻¹ Lⱼ(z)(E)) / (qⱼ - qⱼ⁻¹)`. -/
+theorem positiveAlgHom_mul_f_sub_f_mul_positiveAlgHom [DecidableEq ι] (j : ι)
+    (z : FreeAlgebra K ι) :
+    positiveAlgHom D q z * f D q j - f D q j * positiveAlgHom D q z =
+      (q ^ D.symmetrizer j - (q ^ D.symmetrizer j)⁻¹)⁻¹ •
+        (positiveAlgHom D q (freeRemoveRight (cartanBraiding D q) j z) * k D q (D.simpleTorus j) -
+          k D q (-D.simpleTorus j) *
+            positiveAlgHom D q (freeRemove (cartanBraiding D q) j z)) := by
+  rw [positiveAlgHom_def]
+  refine lift_mul_sub_mul_lift (cartanBraiding D q) (fun i => ?_) (fun i => ?_) (fun i => ?_) z
+  · rw [k_mul_e, zpow_pairing_simpleTorus, cartanBraiding_apply]
+  · rw [e_mul_k, map_neg, neg_neg, zpow_pairing_simpleTorus, cartanBraiding_apply]
+  · rw [e_mul_f_sub_f_mul_e]
+    by_cases h : i = j
+    · subst h; simp
+    · simp [h, Ne.symm h]
 
 /-- The group homomorphism `Multiplicative Y →* U'ˣ` sending `ofAdd y` to the unit `K_y` with
 inverse `K_(-y)`. -/

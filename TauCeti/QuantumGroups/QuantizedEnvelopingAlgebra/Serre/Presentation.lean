@@ -282,6 +282,17 @@ theorem triangularEquiv_apply
     triangularEquiv hfac hq v = triangularMap D q v := by
   simp only [triangularEquiv, WithoutSerre.coe_triangularQuotientEquiv, triangularMap]
 
+/-- Taking the triangular coordinates after multiplication recovers the original tensor. -/
+@[simp] theorem triangularEquiv_symm_triangularMap
+    (v : HalfSerre D q ⊗[K] (AddMonoidAlgebra K Y ⊗[K] HalfSerre D q)) :
+    (triangularEquiv hfac hq).symm (triangularMap D q v) = v := by
+  simpa only [triangularEquiv_apply] using (triangularEquiv hfac hq).symm_apply_apply v
+
+/-- Multiplication of the triangular coordinates recovers the original element. -/
+@[simp] theorem triangularMap_triangularEquiv_symm (u : SerrePresentation D q) :
+    triangularMap D q ((triangularEquiv hfac hq).symm u) = u := by
+  simpa only [triangularEquiv_apply] using (triangularEquiv hfac hq).apply_symm_apply u
+
 /-- The inverse triangular equivalence sends an ordered product to its three coordinates. -/
 @[simp] theorem triangularEquiv_symm_mul (x z : HalfSerre D q) (a : AddMonoidAlgebra K Y) :
     (triangularEquiv hfac hq).symm (negativeHalf D q x * (torusAlgHom D q a * positiveHalf D q z)) =
@@ -437,6 +448,13 @@ def serrePresentationEquiv : SerrePresentation D q ≃ₐ[K] QuantizedEnveloping
       (fun _ _ hij => (serreSum_congr D q (by simp) (by simp)).trans
         (SerrePresentation.serreF_eq_zero D q hij))))
     (by ext <;> simp) (by ext <;> simp)
+
+/-- The forward map of the Serre comparison is the canonical quotient map to `U`. -/
+theorem serrePresentationEquiv_apply (x : SerrePresentation D q) :
+    serrePresentationEquiv hgen x =
+      SerrePresentation.toQuantizedEnvelopingAlgebra
+        (fun i j _ => quantumFactorial_ne_zero (hgen i) (D.serreLength i j)) x :=
+  (rfl)
 
 @[simp] theorem serrePresentationEquiv_e (i : ι) :
     serrePresentationEquiv hgen (SerrePresentation.e D q i) = e D q i :=

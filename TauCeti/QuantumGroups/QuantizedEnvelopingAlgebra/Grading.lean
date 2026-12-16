@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 public import Mathlib.RingTheory.GradedAlgebra.AlgHom
 public import Mathlib.RingTheory.GradedAlgebra.Basic
+public import TauCeti.QuantumGroups.HalfAlgebra.Grading
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Basic
 public import TauCeti.RingTheory.GradedAlgebra.Generators
 public import TauCeti.RingTheory.GradedAlgebra.Rescale
@@ -15,7 +16,6 @@ public import TauCeti.RingTheory.GradedAlgebra.Rescale
 import TauCeti.Algebra.DirectSum.Internal
 import TauCeti.Algebra.DirectSum.Supported
 import TauCeti.Algebra.FreeAlgebra
-import TauCeti.QuantumGroups.HalfAlgebra.Grading
 
 /-!
 # Root-lattice grading on a quantized enveloping algebra
@@ -29,6 +29,11 @@ The homogeneous pieces form an internal direct sum (`isInternal_gradedPiece`) be
 Lusztig's form is homogeneous (`TauCeti.map_eq_zero_of_mem_halfRadical`), yielding the
 `(ι →₀ ℤ)`-grading `instGradedAlgebra`, componentwise membership (`mem_gradedPiece_iff`), and
 compatibility of `DirectSum.decompose` with `map`, `rescale`, and `chevalleyInvolution`.
+
+The maps from Lusztig's half algebra to the positive and negative parts of `U` identify their
+homogeneous pieces as images of the corresponding half-algebra pieces
+(`range_positiveHalf_inf_gradedPiece`, `range_negativeHalf_inf_gradedPiece`). These pieces are
+finite-dimensional, and the degree-zero piece of the positive part is the scalar line.
 
 ## Attribution
 
@@ -380,6 +385,107 @@ theorem mem_gradedPiece_iff {c : ι →₀ ℤ} {x : QuantizedEnvelopingAlgebra 
   have hsup : gradedPiece D q c = ⨆ d : ({c} : Set (ι →₀ ℤ)), gradedPiece D q d := by simp
   rw [hsup, TauCeti.DirectSum.mem_iSup_iff_decompose_eq_zero (gradedPiece D q) {c}]
   simp [Set.mem_singleton_iff]
+
+section Halves
+
+variable {ν : ι →₀ ℕ} {x : Half (cartanBraiding D q) (cartanBraiding_symm D q)}
+
+/-- `f → U`, `θᵢ ↦ Eᵢ`, sends the piece of degree `ν ∈ Q⁺` into the piece of degree `ν`. -/
+theorem positiveHalf_mem_gradedPiece (hx : x ∈ halfGradedPiece _ (cartanBraiding_symm D q) ν) :
+    positiveHalf D q x ∈ gradedPiece D q (Finsupp.mapRange.addMonoidHom
+      (Nat.castAddMonoidHom ℤ) ν) :=
+  TauCeti.GradedAlgebra.map_mem_of_mem_wordSpan (positiveHalf D q) _
+    (fun i => by simpa using e_mem_gradedPiece (D := D) (q := q) i)
+    (halfGradedPiece_eq_wordSpan _ (cartanBraiding_symm D q) ν ▸ hx)
+
+/-- `f → U`, `θᵢ ↦ Fᵢ`, sends the piece of degree `ν ∈ Q⁺` into the piece of degree `-ν`. -/
+theorem negativeHalf_mem_gradedPiece (hx : x ∈ halfGradedPiece _ (cartanBraiding_symm D q) ν) :
+    negativeHalf D q x ∈ gradedPiece D q (-Finsupp.mapRange.addMonoidHom
+      (Nat.castAddMonoidHom ℤ) ν) :=
+  TauCeti.GradedAlgebra.map_mem_of_mem_wordSpan (negativeHalf D q)
+    (-Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ))
+    (fun i => by simpa using f_mem_gradedPiece (D := D) (q := q) i)
+    (halfGradedPiece_eq_wordSpan _ (cartanBraiding_symm D q) ν ▸ hx)
+
+private theorem range_half_inf_gradedPiece_eq_map
+    (φ : Half (cartanBraiding D q) (cartanBraiding_symm D q) →ₐ[K] QuantizedEnvelopingAlgebra D q)
+    {degree : (ι →₀ ℕ) → (ι →₀ ℤ)} (hinj : Function.Injective degree)
+    (hφ : ∀ μ y, y ∈ halfGradedPiece _ (cartanBraiding_symm D q) μ →
+      φ y ∈ gradedPiece D q (degree μ)) (ν : ι →₀ ℕ) :
+    φ.range.toSubmodule ⊓ gradedPiece D q (degree ν) =
+      (halfGradedPiece _ (cartanBraiding_symm D q) ν).map φ.toLinearMap := by
+  refine le_antisymm ?_ (Submodule.map_le_iff_le_comap.mpr fun y hy ↦ ⟨⟨y, rfl⟩, hφ ν y hy⟩)
+  rintro _ ⟨⟨y, rfl⟩, hy⟩
+  let ℋ := halfGradedPiece (cartanBraiding D q) (cartanBraiding_symm D q)
+  refine ⟨decompose ℋ y ν, (decompose ℋ y ν).property, ?_⟩
+  exact (DirectSum.map_decompose_shift ℋ (gradedPiece D q) φ.toAddMonoidHom
+    degree hinj hφ ν y).trans (decompose_of_mem_same (gradedPiece D q) hy)
+
+/-- The piece of `U⁺` of degree `ν` is the image of the degree-`ν` piece of Lusztig's half. -/
+theorem range_positiveHalf_inf_gradedPiece (ν : ι →₀ ℕ) :
+    (positiveHalf D q).range.toSubmodule ⊓
+        gradedPiece D q (Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ) ν) =
+      (halfGradedPiece _ (cartanBraiding_symm D q) ν).map (positiveHalf D q).toLinearMap :=
+  range_half_inf_gradedPiece_eq_map _
+    (Finsupp.mapRange_injective Int.ofNat rfl Int.ofNat_injective)
+    (fun _ _ h ↦ positiveHalf_mem_gradedPiece h) ν
+
+/-- The piece of `U⁻` of degree `-ν` is the image of the degree-`ν` piece of Lusztig's half. -/
+theorem range_negativeHalf_inf_gradedPiece (ν : ι →₀ ℕ) :
+    (negativeHalf D q).range.toSubmodule ⊓
+        gradedPiece D q (-Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ) ν) =
+      (halfGradedPiece _ (cartanBraiding_symm D q) ν).map (negativeHalf D q).toLinearMap :=
+  range_half_inf_gradedPiece_eq_map _
+    (neg_injective.comp (Finsupp.mapRange_injective Int.ofNat rfl Int.ofNat_injective))
+    (fun _ _ h ↦ negativeHalf_mem_gradedPiece h) ν
+
+private theorem finite_range_half_inf_gradedPiece
+    (φ : Half (cartanBraiding D q) (cartanBraiding_symm D q) →ₐ[K] QuantizedEnvelopingAlgebra D q)
+    {degree : (ι →₀ ℕ) → (ι →₀ ℤ)} (hinj : Function.Injective degree)
+    (hφ : ∀ μ y, y ∈ halfGradedPiece _ (cartanBraiding_symm D q) μ →
+      φ y ∈ gradedPiece D q (degree μ)) (c : ι →₀ ℤ) :
+    Module.Finite K (φ.range.toSubmodule ⊓ gradedPiece D q c : Submodule K _) := by
+  classical
+  by_cases hc : ∃ ν, degree ν = c
+  · obtain ⟨ν, rfl⟩ := hc
+    rw [range_half_inf_gradedPiece_eq_map φ hinj hφ]
+    have : Module.Finite K (halfGradedPiece (cartanBraiding D q) (cartanBraiding_symm D q) ν) := by
+      rw [halfGradedPiece_eq_wordSpan]
+      exact TauCeti.GradedAlgebra.finite_wordSpan_single K
+        (halfGenerator (cartanBraiding D q) (cartanBraiding_symm D q)) ν
+    infer_instance
+  · have hbot : φ.range.toSubmodule ⊓ gradedPiece D q c = ⊥ := by
+      rw [eq_bot_iff]
+      rintro _ ⟨⟨y, rfl⟩, hy⟩
+      have h := DirectSum.decompose_map_eq_sum (halfGradedPiece _ (cartanBraiding_symm D q))
+        (gradedPiece D q) φ.toAddMonoidHom degree hφ y c
+      rw [Finset.filter_false_of_mem fun ν _ hν ↦ hc ⟨ν, hν⟩, Finset.sum_empty] at h
+      rw [Submodule.mem_bot]
+      exact (decompose_of_mem_same (gradedPiece D q) hy).symm.trans h
+    rw [hbot]
+    infer_instance
+
+/-- Every root-lattice piece of the positive part is finite-dimensional. -/
+theorem finite_range_positiveHalf_inf_gradedPiece (c : ι →₀ ℤ) :
+    Module.Finite K ((positiveHalf D q).range.toSubmodule ⊓ gradedPiece D q c : Submodule K _) :=
+  finite_range_half_inf_gradedPiece _
+    (Finsupp.mapRange_injective Int.ofNat rfl Int.ofNat_injective)
+    (fun _ _ h ↦ positiveHalf_mem_gradedPiece h) c
+
+/-- Every root-lattice piece of the negative part is finite-dimensional. -/
+theorem finite_range_negativeHalf_inf_gradedPiece (c : ι →₀ ℤ) :
+    Module.Finite K ((negativeHalf D q).range.toSubmodule ⊓ gradedPiece D q c : Submodule K _) :=
+  finite_range_half_inf_gradedPiece _
+    (neg_injective.comp (Finsupp.mapRange_injective Int.ofNat rfl Int.ofNat_injective))
+    (fun _ _ h ↦ negativeHalf_mem_gradedPiece h) c
+
+/-- The degree-zero piece of the positive part is the scalar line. -/
+theorem range_positiveHalf_inf_gradedPiece_zero :
+    (positiveHalf D q).range.toSubmodule ⊓ gradedPiece D q 0 = K ∙ 1 := by
+  simpa only [map_zero, halfGradedPiece_zero, Submodule.map_span, Set.image_singleton,
+    AlgHom.toLinearMap_apply, map_one] using range_positiveHalf_inf_gradedPiece (D := D) (q := q) 0
+
+end Halves
 
 @[simp] theorem decompose_e (i : ι) :
     decompose (gradedPiece D q) (e D q i) =

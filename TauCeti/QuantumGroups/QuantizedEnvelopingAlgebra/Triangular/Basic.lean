@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.QuantumGroups.HalfAlgebra.SkewDerivative
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.WithoutSerre
 
 import Mathlib.RingTheory.Coalgebra.MonoidAlgebra
@@ -316,27 +315,6 @@ theorem k_mul_negativeAlgHom (y : Y) (x : FreeAlgebra K ι) :
   exact mul_lift_eq_lift_diagScale_mul (torusScale D q y)
     (fun j => by rw [k_mul_f, torusScale_apply]) x
 
-/-- **The commutator formula** `[Eᵢ, x(F)] = (Kᵢ Lᵢ(x)(F) - Rᵢ(x)(F) Kᵢ⁻¹) / (qᵢ - qᵢ⁻¹)` in `U'`,
-for the skew derivatives for the bicharacter `cartanBraiding D q`. -/
-theorem e_mul_negativeAlgHom_sub_negativeAlgHom_mul_e [DecidableEq ι] (i : ι)
-    (x : FreeAlgebra K ι) :
-    e D q i * negativeAlgHom D q x - negativeAlgHom D q x * e D q i =
-      (q ^ D.symmetrizer i - (q ^ D.symmetrizer i)⁻¹)⁻¹ •
-        (k D q (D.simpleTorus i) * negativeAlgHom D q (freeRemove (cartanBraiding D q) i x) -
-          negativeAlgHom D q (freeRemoveRight (cartanBraiding D q) i x) *
-            k D q (-D.simpleTorus i)) := by
-  have h := lift_mul_sub_mul_lift (cartanBraiding D q) (e := f D q) (k := i)
-    (κ := k D q (-D.simpleTorus i)) (κ' := k D q (D.simpleTorus i)) (f := e D q i)
-    (c := (q ^ D.symmetrizer i - (q ^ D.symmetrizer i)⁻¹)⁻¹)
-    (fun l => by
-      rw [k_mul_f, map_neg, neg_neg, zpow_pairing_simpleTorus, cartanBraiding_apply])
-    (fun l => by rw [f_mul_k, zpow_pairing_simpleTorus, cartanBraiding_apply])
-    (fun l => by
-      rw [← neg_sub, e_mul_f_sub_f_mul_e]
-      split_ifs <;> simp [← smul_neg])
-    x
-  rw [negativeAlgHom_def, ← neg_sub, h, ← smul_neg, neg_sub]
-
 /-! ### Moving `K_y` and `Fⱼ` past words in the `Eᵢ` -/
 
 /-- `z(E) K_y = K_y (sᵧ z)(E)`. -/
@@ -346,24 +324,6 @@ theorem positiveAlgHom_mul_k (y : Y) (z : FreeAlgebra K ι) :
   rw [positiveAlgHom_def]
   exact lift_mul_eq_mul_lift_diagScale (torusScale D q y)
     (fun i => by rw [e_mul_k, torusScale_apply]) z
-
-/-- **The commutator formula for a word in the `Eᵢ` and a lowering generator**:
-`z(E) Fⱼ - Fⱼ z(E) = (Rⱼ(z)(E) Kⱼ - Kⱼ⁻¹ Lⱼ(z)(E)) / (qⱼ - qⱼ⁻¹)`. -/
-theorem positiveAlgHom_mul_f_sub_f_mul_positiveAlgHom [DecidableEq ι] (j : ι)
-    (z : FreeAlgebra K ι) :
-    positiveAlgHom D q z * f D q j - f D q j * positiveAlgHom D q z =
-      (q ^ D.symmetrizer j - (q ^ D.symmetrizer j)⁻¹)⁻¹ •
-        (positiveAlgHom D q (freeRemoveRight (cartanBraiding D q) j z) * k D q (D.simpleTorus j) -
-          k D q (-D.simpleTorus j) *
-            positiveAlgHom D q (freeRemove (cartanBraiding D q) j z)) := by
-  rw [positiveAlgHom_def]
-  refine lift_mul_sub_mul_lift (cartanBraiding D q) (fun i => ?_) (fun i => ?_) (fun i => ?_) z
-  · rw [k_mul_e, zpow_pairing_simpleTorus, cartanBraiding_apply]
-  · rw [e_mul_k, map_neg, neg_neg, zpow_pairing_simpleTorus, cartanBraiding_apply]
-  · rw [e_mul_f_sub_f_mul_e]
-    by_cases h : i = j
-    · subst h; simp
-    · simp [h, Ne.symm h]
 
 /-! ### The triangular map intertwines the representation with left multiplication -/
 
