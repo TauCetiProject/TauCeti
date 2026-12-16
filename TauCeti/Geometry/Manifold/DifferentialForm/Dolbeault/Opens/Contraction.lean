@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.DifferentialForm.Dolbeault.ModelSpace
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Restriction
+import TauCeti.Geometry.Manifold.DifferentialForm.Dolbeault.Holomorphic
 import TauCeti.Geometry.Manifold.DifferentialForm.Interior
 import TauCeti.Geometry.Manifold.VectorField.Regularity
 
@@ -17,6 +18,12 @@ Constant-vector holomorphic contraction and its anticommutation with `∂bar` ap
 forms on complex normed spaces and their open subsets, in arbitrary dimension. The
 anticommutation of the ambient contraction `SmoothForm.holInterior` is the case of the whole
 space.
+
+On a form `η` of type `(k+1,0)` the contraction by `v` is `2 η(v, ·)`, since `η` is complex-linear
+in its first argument. Contracting a `∂bar`-closed form of type `(k,0)` by `k` constant vectors
+therefore leaves, up to the factor `2ᵏ`, the function `z ↦ η_z(v₁, …, v_k)`, and it is still
+`∂bar`-closed. So the coefficients of a `∂bar`-closed `(k,0)`-form on an open domain are
+holomorphic (`TauCeti.SmoothForm.IsOfType.mdifferentiable_apply_of_delBar_eq_zero`).
 -/
 
 public section
@@ -196,6 +203,36 @@ theorem delBar_holInterior (v : E) (η : SmoothForm 𝓘(ℝ, E) E F (k + 1)) :
     ← delBar_val_eq_mpullback_top, neg_toRoughForm, Pi.neg_apply, holInterior_val]
   -- Negation in the manifold fibre is definitionally negation in the model fibre.
   rfl
+
+/-- **The coefficients of a `∂bar`-closed `(k,0)`-form are holomorphic.** On an open subset `U`
+of a complex normed space, let `η` be a smooth form of type `(k,0)` with `∂bar η = 0`. Then for
+every family `v` of constant vectors, the function `z ↦ η_z(v)` is holomorphic on `U`. -/
+theorem IsOfType.mdifferentiable_apply_of_delBar_eq_zero {U : Opens E} :
+    ∀ {k : ℕ} {η : SmoothForm 𝓘(ℝ, E) U F k}, η.IsOfType (ofComplexManifold E U) k 0 →
+      (ofComplexManifold E U).delBar η = 0 → ∀ v : Fin k → E,
+        MDifferentiable 𝓘(ℂ, E) 𝓘(ℂ, F) fun z ↦ η.val z v
+  | 0, η, _, hd, v => by
+    rw [Subsingleton.elim v 0]
+    exact (delBar_ofComplexManifold_eq_zero_iff η).1 hd
+  | k + 1, η, hη, hd, v => by
+    -- Contracting by `v 0` gives a `∂bar`-closed `(k,0)`-form, with coefficient `2 η(v)`.
+    have hc := IsOfType.mdifferentiable_apply_of_delBar_eq_zero (isOfType_holInteriorOpens hη (v 0))
+      (by rw [delBar_holInteriorOpens, hd, map_zero, neg_zero]) (Fin.tail v)
+    have hcurry {A : E [⋀^Fin (k + 1)]→L[ℝ] F} (h : A.IsOfType (I • ContinuousLinearMap.id ℝ E)
+        (k + 1) 0) : holCurry (v 0) A (Fin.tail v) = (2 : ℂ) • A v := by
+      have hv : Matrix.vecCons (I • v 0) (Fin.tail v) = Function.update v 0 (I • v 0) := by
+        ext i
+        refine Fin.cases ?_ (fun i ↦ ?_) i <;> simp [Fin.tail]
+      rw [ContinuousAlternatingMap.holCurry_apply_apply, hv, Matrix.vecCons, Fin.cons_self_tail,
+        h.map_update_smul v 0 I, smul_smul, I_mul_I, neg_one_smul, sub_neg_eq_add, two_smul]
+    have heq (z : U) : (holInteriorOpens (v 0) η).val z (Fin.tail v) = (2 : ℂ) • η.val z v := by
+      have h := hη.apply z
+      rw [toEndomorphism_ofComplexManifold] at h
+      rw [holInteriorOpens_val]
+      exact hcurry h
+    convert hc.const_smul (2⁻¹ : ℂ) using 1
+    funext z
+    rw [Pi.smul_apply, heq, smul_smul, inv_mul_cancel₀ two_ne_zero, one_smul]
 
 end Opens
 
