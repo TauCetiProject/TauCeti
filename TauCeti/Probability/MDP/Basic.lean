@@ -9,7 +9,7 @@ public import Mathlib.Probability.ProbabilityMassFunction.Integrals
 public import Mathlib.Probability.ProbabilityMassFunction.Monad
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Integral.IntegrableOn
-public import TauCeti.Analysis.Normed.Lp.Infty
+public import TauCeti.MeasureTheory.Integral.BoundedFn
 
 /-!
 # Markov decision processes with bounded rewards
@@ -20,8 +20,8 @@ functions live in `BoundedFn S`, Mathlib's `lp` at exponent infinity, so their s
 every transition expectation. These estimates allow Bellman operators to act on a Banach space.
 
 The expected next value is linear and monotone on integrable functions, and on a countable state
-space with measurable singletons every bounded function is integrable for every finite measure
-(`MDP.integrable_boundedFn`), in particular for every transition law (`MDP.integrable_trans`).
+space with measurable singletons every bounded function is integrable for every transition law
+(`MDP.integrable_trans`).
 
 The conventions follow M. L. Puterman, *Markov Decision Processes* (1994), §§2.1 and 6.2.
 -/
@@ -83,17 +83,10 @@ theorem expect_eq_of_trans_eq_pure [MeasurableSingletonClass S] {v : S → ℝ} 
     (h : M.trans s a = PMF.pure t) : M.expect v s a = v t := by
   simp [expect, h, PMF.toMeasure_pure]
 
-/-- The integral of a bounded function against a probability measure is bounded by its sup
-norm. -/
-theorem abs_integral_le_norm (v : BoundedFn S) (μ : Measure S) [IsProbabilityMeasure μ] :
-    |∫ t, v t ∂μ| ≤ ‖v‖ := by
-  simpa using norm_integral_le_of_norm_le_const (μ := μ)
-    (Filter.Eventually.of_forall fun t => lp.norm_apply_le_norm ENNReal.top_ne_zero v t)
-
 /-- A bounded next-state value has expectation bounded by its sup norm. -/
 theorem abs_expect_le (v : BoundedFn S) (s : S) (a : A) :
     |M.expect v s a| ≤ ‖v‖ :=
-  abs_integral_le_norm v _
+  v.abs_integral_le_norm _
 
 /-- The one-step discounted reward is uniformly bounded for every nonnegative discount. -/
 theorem abs_reward_add_expect_le (γ : ℝ≥0) (v : BoundedFn S) (s : S) (a : A) :
@@ -144,17 +137,10 @@ section Countable
 
 variable [Countable S] [MeasurableSingletonClass S]
 
-/-- On a countable state space with measurable singletons, every bounded function is integrable
-for every finite measure. -/
-theorem integrable_boundedFn (v : BoundedFn S) (μ : Measure S) [IsFiniteMeasure μ] :
-    Integrable v μ :=
-  Integrable.of_bound (measurable_of_countable v).aestronglyMeasurable ‖v‖
-    (Filter.Eventually.of_forall fun t => lp.norm_apply_le_norm ENNReal.top_ne_zero v t)
-
 /-- Bounded values are integrable for every transition law on a countable state space. -/
 theorem integrable_trans (v : BoundedFn S) (s : S) (a : A) :
     Integrable v (M.trans s a).toMeasure :=
-  integrable_boundedFn v _
+  v.integrable _
 
 /-- The expected next value of a bounded function is the weighted sum of its values. -/
 theorem expect_eq_tsum (v : BoundedFn S) (s : S) (a : A) :

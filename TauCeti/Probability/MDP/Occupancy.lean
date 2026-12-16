@@ -83,6 +83,16 @@ theorem occupancy_apply (γ : ℝ≥0) (π : S → PMF A) (s : S) (t : Set S) :
   simp only [occupancy_def, FunLike.coe_smul, Pi.smul_apply,
     Measure.sum_apply _ t.to_countable.measurableSet, smul_eq_mul]
 
+/-- For `γ ≤ 1` the real mass of a set under the occupancy measure is
+`(1 - γ) ∑ₙ γ ^ n (κ^π) ^ n s t`, with real masses. -/
+theorem occupancy_real_apply {γ : ℝ≥0} (hγ : γ ≤ 1) (π : S → PMF A) (s : S) (t : Set S) :
+    (M.occupancy γ π s).real t =
+      (1 - (γ : ℝ)) * ∑' n, (γ : ℝ) ^ n * ((M.stationaryKernel π ^ n) s).real t := by
+  rw [measureReal_def, occupancy_apply, ENNReal.toReal_mul,
+    ENNReal.toReal_sub_of_le (by exact_mod_cast hγ) ENNReal.one_ne_top,
+    ENNReal.tsum_toReal_eq fun n ↦ ENNReal.mul_ne_top (by simp) (measure_ne_top _ _)]
+  simp [measureReal_def]
+
 /-- For the discount `0` the occupancy measure is the Dirac measure at the initial state. -/
 @[simp]
 theorem occupancy_zero (π : S → PMF A) (s : S) : M.occupancy 0 π s = Measure.dirac s := by
@@ -134,7 +144,7 @@ theorem integral_occupancy {γ : ℝ≥0} (hγ : γ < 1) (π : S → PMF A) (s :
   have : IsFiniteMeasure (Measure.sum fun n ↦ (γ : ℝ≥0∞) ^ n • (M.stationaryKernel π ^ n) s) :=
     ⟨(M.sum_pow_smul_stationaryKernel_univ γ π s).trans_lt
       (ENNReal.inv_lt_top.2 (tsub_pos_of_lt hγ'))⟩
-  rw [occupancy_def, integral_smul_measure, integral_sum_measure (integrable_boundedFn f _),
+  rw [occupancy_def, integral_smul_measure, integral_sum_measure (f.integrable _),
     ENNReal.toReal_sub_of_le hγ'.le ENNReal.one_ne_top, smul_eq_mul]
   simp only [integral_smul_measure, smul_eq_mul, ENNReal.toReal_pow, ENNReal.coe_toReal,
     ENNReal.toReal_one]
@@ -146,20 +156,14 @@ theorem occupancy_real_singleton [Fintype S] [Fintype A] [DecidableEq S] {γ : �
     (π : S → PMF A) (s s' : S) :
     (M.occupancy γ π s).real {s'} =
       M.visitation γ (Pi.single s 1) (fun s a ↦ (π s a).toReal) s' := by
-  have hγ' : (γ : ℝ≥0∞) < 1 := by exact_mod_cast hγ
   have hγr : |(γ : ℝ)| < 1 := by
     rw [abs_of_nonneg γ.coe_nonneg]
     exact_mod_cast hγ
   -- The resolvent is the entrywise sum of the Neumann series of `γ P^π`.
   have hN := Pi.hasSum.1 (Pi.hasSum.1 (Matrix.hasSum_pow_smul_of_mem_rowStochastic
     (transMatrix_mem_rowStochastic (M := M) (isPolicy_toReal π)) hγr) s) s'
-  rw [visitation_def, Pi.smul_apply, Matrix.single_one_vecMul, Matrix.row_apply, ← hN.tsum_eq,
-    measureReal_def, occupancy_apply, ENNReal.toReal_mul,
-    ENNReal.toReal_sub_of_le hγ'.le ENNReal.one_ne_top,
-    ENNReal.tsum_toReal_eq fun n ↦ ENNReal.mul_ne_top (by simp) (measure_ne_top _ _), smul_eq_mul]
-  congr 2
-  ext n
-  simp [smul_pow, ← measureReal_def, stationaryKernel_pow_real_singleton]
+  simp [M.occupancy_real_apply hγ.le, visitation_def, ← hN.tsum_eq, smul_pow,
+    stationaryKernel_pow_real_singleton]
 
 /-! ### Values as occupancy averages -/
 
@@ -181,7 +185,7 @@ theorem hasSum_value_sub {γ : ℝ≥0} (hγ : γ < 1) (π : S → PMF A) (v : B
     have hV := congrArg (· t) (M.bellmanEval_value hγ π)
     simp only [M.bellmanEval_apply_eq_meanReward_add_integral] at hV
     simp only [d, g, lp.coeFn_sub, Pi.sub_apply]
-    rw [integral_sub (integrable_boundedFn _ _) (integrable_boundedFn _ _),
+    rw [integral_sub (BoundedFn.integrable _ _) (BoundedFn.integrable _ _),
       M.bellmanEval_apply_eq_meanReward_add_integral]
     linarith
   -- Integrating this identity against `(κ^π) ^ n s` and splitting off the last step.
@@ -189,11 +193,11 @@ theorem hasSum_value_sub {γ : ℝ≥0} (hγ : γ < 1) (π : S → PMF A) (v : B
       ∫ x, g x ∂((κ ^ n) s) + γ * ∫ x, d x ∂((κ ^ (n + 1)) s) := fun n ↦ by
     have hint : Integrable (fun x ↦ ∫ y, d y ∂(κ x)) ((κ ^ n) s) :=
       .of_bound (measurable_of_countable _).aestronglyMeasurable ‖d‖ (ae_of_all _ fun x ↦
-        (Real.norm_eq_abs _).trans_le (abs_integral_le_norm d (κ x)))
+        (Real.norm_eq_abs _).trans_le (d.abs_integral_le_norm (κ x)))
     -- `κ ^ (n + 1) = κ ∘ₖ κ ^ n`: first `n` steps, then one more.
-    rw [pow_succ', Kernel.mul_def, Kernel.integral_comp (integrable_boundedFn d _),
+    rw [pow_succ', Kernel.mul_def, Kernel.integral_comp (d.integrable _),
       integral_congr_ae (μ := (κ ^ n) s) (ae_of_all _ hd),
-      integral_add (integrable_boundedFn g _) (hint.const_mul _), integral_const_mul]
+      integral_add (g.integrable _) (hint.const_mul _), integral_const_mul]
   -- The partial sums are `d s - γ ^ N ∫ d d((κ^π) ^ N s)`.
   have hpartial : ∀ N, ∑ n ∈ range N, (γ : ℝ) ^ n * ∫ x, g x ∂((κ ^ n) s) =
       d s - γ ^ N * ∫ x, d x ∂((κ ^ N) s) := fun N ↦ by
@@ -207,7 +211,7 @@ theorem hasSum_value_sub {γ : ℝ≥0} (hγ : γ < 1) (π : S → PMF A) (v : B
       ‖(γ : ℝ) ^ n * ∫ x, f x ∂((κ ^ n) s)‖ ≤ ‖f‖ * γ ^ n := by
     rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg (pow_nonneg γ.coe_nonneg n), mul_comm]
     gcongr
-    exact abs_integral_le_norm f _
+    exact f.abs_integral_le_norm _
   have hsummable : Summable fun n ↦ (γ : ℝ) ^ n * ∫ x, g x ∂((κ ^ n) s) :=
     .of_norm_bounded ((summable_geometric_of_lt_one γ.coe_nonneg hγ1).mul_left ‖g‖) (hbound g)
   have htail : Tendsto (fun N ↦ (γ : ℝ) ^ N * ∫ x, d x ∂((κ ^ N) s)) atTop (𝓝 0) := by

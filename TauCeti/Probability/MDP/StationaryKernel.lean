@@ -90,7 +90,7 @@ theorem stationaryKernel_apply_singleton (π : S → PMF A) (s s' : S) :
 values over the actions drawn from `π s`. -/
 theorem integral_stationaryKernel (π : S → PMF A) (v : BoundedFn S) (s : S) :
     ∫ s', v s' ∂(M.stationaryKernel π s) = ∑ a, (π s a).toReal * M.expect v s a := by
-  have hv : Integrable v (M.stationaryKernel π s) := integrable_boundedFn v _
+  have hv : Integrable v (M.stationaryKernel π s) := v.integrable _
   rw [stationaryKernel_apply, PMF.toMeasure_bind_eq_sum] at hv ⊢
   rw [integral_sum_measure hv, tsum_fintype]
   simp only [integral_smul_measure, smul_eq_mul, expect_eq_integral]
