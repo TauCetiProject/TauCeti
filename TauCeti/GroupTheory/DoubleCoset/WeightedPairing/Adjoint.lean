@@ -90,6 +90,12 @@ theorem stabilizerWeightedPairingBilin_apply (f g : orbitRel.Quotient G α → R
     stabilizerWeightedPairingBilin G α f g = stabilizerWeightedPairing f g :=
   (rfl)
 
+/-- The stabiliser-weighted pairing is symmetric. -/
+@[simp]
+theorem stabilizerWeightedPairingBilin_flip :
+    (stabilizerWeightedPairingBilin G α (R := R)).flip = stabilizerWeightedPairingBilin G α :=
+  LinearMap.ext₂ fun f g ↦ stabilizerWeightedPairing_comm g f
+
 omit [Finite (orbitRel.Quotient G α)] in
 /-- The pairing of `f` against the indicator of an orbit `x` is `c(x)⁻¹ f(x)`. -/
 @[simp]
@@ -124,10 +130,7 @@ theorem isPerfPair_stabilizerWeightedPairingBilin_iff :
         exact (hf f₁ fun g ↦ LinearMap.congr_fun h g).trans (hf f₂ fun _ ↦ rfl).symm
       · obtain ⟨f, hf, -⟩ := existsUnique_stabilizerWeightedPairing_eq hunit ℓ
         exact ⟨f, LinearMap.ext hf⟩
-    have hflip : (stabilizerWeightedPairingBilin G α (R := R)).flip =
-        stabilizerWeightedPairingBilin G α :=
-      LinearMap.ext₂ fun f g ↦ stabilizerWeightedPairing_comm g f
-    exact ⟨hbij, hflip ▸ hbij⟩
+    exact ⟨hbij, stabilizerWeightedPairingBilin_flip (G := G) (α := α) (R := R) ▸ hbij⟩
 
 end Pairing
 
@@ -207,6 +210,14 @@ theorem coe_heckeAdjointAlgEquiv_apply
     (t : Algebra.adjoin R (Set.range fun i ↦ heckeOperatorLinearMap R α U (g i))) :
     (heckeAdjointAlgEquiv g t : Module.End R (orbitRel.Quotient U α → R)) =
       (stabilizerWeightedPairingBilin U α).adjointAlgEquiv (.op (t : Module.End R _)) := by
+  simp [heckeAdjointAlgEquiv]
+
+/-- The inverse of `t ↦ t⁺` sends `s` to the endomorphism whose adjoint is `s`. -/
+@[simp]
+theorem coe_heckeAdjointAlgEquiv_symm_apply
+    (s : Algebra.adjoin R (Set.range fun i ↦ heckeOperatorLinearMap R α U (g i)⁻¹)) :
+    ((heckeAdjointAlgEquiv g).symm s : Module.End R (orbitRel.Quotient U α → R)) =
+      ((stabilizerWeightedPairingBilin U α).adjointAlgEquiv.symm (s : Module.End R _)).unop := by
   simp [heckeAdjointAlgEquiv]
 
 /-- The isomorphism `t ↦ t⁺` sends `[Ugᵢ U]` to `[Ugᵢ⁻¹U]`. -/
