@@ -58,7 +58,9 @@ so `eulerianNumber 0 0 = 1` and `eulerianNumber 0 (q + 1) = 0`; for `1 ≤ n ≤
 * `TauCeti.getD_eulerianRow` — the list `TauCeti.eulerianRow n`, computed by the recurrence,
   evaluates the row `A(n, 0), A(n, 1), …`.
 * `TauCeti.add_one_pow_eq_sum_eulerianNumber_mul_choose` — Worpitzky's identity
-  `(q + 1) ^ n = ∑ j ∈ Finset.range (q + 1), A(n, j) * Nat.choose (n + q - j) n`.
+  `(q + 1) ^ n = ∑ j ∈ Finset.range (q + 1), A(n, j) * Nat.choose (n + q - j) n`, and
+  `TauCeti.pow_eq_sum_eulerianNumber_mul_choose`, the form
+  `x ^ n = ∑ k ∈ Finset.range (n + 1), A(n, k) * Nat.choose (x + k) n`.
 * `TauCeti.eulerianNumber_one_right`, `TauCeti.eulerianNumber_one_right_add_add_one` —
   `A(n, 1) = 2 ^ n - n - 1`.
 * `TauCeti.cast_eulerianNumber_eq_sum` — the alternating-sum formula
@@ -80,7 +82,7 @@ so `eulerianNumber 0 0 = 1` and `eulerianNumber 0 (q + 1) = 0`; for `1 ≤ n ≤
 * Richard P. Stanley, *Enumerative Combinatorics*, Volume 1, 2nd ed., §1.4, pp. 39–40,
   and Exercise 1.50(e).
 * Ronald L. Graham, Donald E. Knuth and Oren Patashnik, *Concrete Mathematics*, 2nd ed., §6.2,
-  equation (6.38), for the alternating-sum formula.
+  equation (6.38), for the alternating-sum formula, and (6.37), p. 269, for Worpitzky's identity.
 * Brian Lawrence and Will Sawin, *The Shafarevich conjecture for hypersurfaces in abelian
   varieties*, Annals of Mathematics 202 (2025), Appendix C, Lemmas C.1–C.2.
 -/
@@ -676,6 +678,23 @@ theorem add_one_pow_eq_sum_eulerianNumber_mul_choose (n q : ℕ) :
     cases q with
     | zero => simp
     | succ q => exact worpitzky_succ_sum n q
+
+/-- Worpitzky's identity with the summation over the whole row: for all natural numbers `x` and `n`,
+`x ^ n = ∑ k ∈ Finset.range (n + 1), A(n, k) * Nat.choose (x + k) n`. -/
+theorem pow_eq_sum_eulerianNumber_mul_choose (n x : ℕ) :
+    x ^ n = ∑ k ∈ range (n + 1), eulerianNumber n k * (x + k).choose n := by
+  rcases n with _ | n
+  · simp
+  rw [sum_range_succ, eulerianNumber_eq_zero_of_le n.succ_pos le_rfl, zero_mul, add_zero]
+  rcases x with _ | q
+  · rw [zero_pow n.succ_ne_zero, sum_eq_zero fun k hk ↦ ?_]
+    rw [Nat.choose_eq_zero_of_lt (by simpa using hk), mul_zero]
+  -- The symmetry `k ↦ n - k` of the row turns this into the form with `A(n + 1, n - k)`.
+  rw [add_one_pow_eq_sum_eulerianNumber_mul_choose, ← sum_range_reflect _ (n + 1)]
+  refine sum_congr_of_eq_on_inter (fun j _ hj ↦ ?_) (fun j _ hj ↦ ?_) fun j _ hj ↦ ?_
+  · rw [eulerianNumber_eq_zero_of_le n.succ_pos (by simpa using hj), zero_mul]
+  · rw [Nat.choose_eq_zero_of_lt (by grind), mul_zero]
+  · rw [eulerianNumber_symm (mem_range.1 hj), show q + 1 + (n + 1 - 1 - j) = n + 1 + q - j by grind]
 
 /-- Closed form for `A(n, 1) = 2 ^ n - n - 1`. -/
 theorem eulerianNumber_one_right (n : ℕ) : eulerianNumber n 1 = 2 ^ n - n - 1 := by
