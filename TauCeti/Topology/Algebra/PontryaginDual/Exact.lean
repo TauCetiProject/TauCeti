@@ -238,19 +238,17 @@ theorem _root_.Function.MulExact.pontryaginDualMap {G H J : Type*} [Group G] [Gr
   constructor
   · intro hχ
     have hker : g.ker ≤ χ.ker := by
-      intro b hb
-      obtain ⟨a, rfl⟩ := (h b).1 (MonoidHom.mem_ker.mp hb)
-      apply MonoidHom.mem_ker.mpr
-      exact (map_apply f χ a).symm.trans (by rw [hχ, one_apply])
+      rw [h.monoidHom_ker_eq, MonoidHom.range_le_ker_iff]
+      -- Dual precomposition is composition of continuous homomorphisms.
+      change χ.comp f = 1 at hχ
+      exact congrArg ContinuousMonoidHom.toMonoidHom hχ
     let ψ := _root_.ContinuousMonoidHom.liftOfIsQuotientMap g hg χ hker
     refine ⟨ψ, ?_⟩
     -- Dual precomposition with the quotient map is composition with that map.
     change ψ.comp g = χ
     exact _root_.ContinuousMonoidHom.liftOfIsQuotientMap_comp g hg χ hker
   · rintro ⟨ψ, rfl⟩
-    exact PontryaginDual.ext fun a ↦ by
-      have ha : g (f a) = 1 := (h (f a)).2 (Set.mem_range_self a)
-      simp [ha]
+    exact PontryaginDual.ext fun a ↦ by simp [h.apply_apply_eq_one a]
 
 /-- The Pontryagin dual of a strict short exact sequence with a weakly locally compact
 nonarchimedean abelian middle term is strict short exact in the reverse direction. -/

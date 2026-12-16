@@ -179,11 +179,6 @@ theorem coe_evalEquivOfProfinite [T1Space K] :
     ⇑(evalEquivOfProfinite : K ≃ₜ* _) = ⇑(eval (G := K)) :=
   ContinuousMulEquiv.coe_ofBijectiveOfCompact _ _ _
 
-/-- The biduality isomorphism sends an element to evaluation at that element. -/
-theorem evalEquivOfProfinite_apply [T1Space K] (x : K) (χ : PontryaginDual K) :
-    evalEquivOfProfinite x χ = χ x := by
-  simp
-
 /-- Evaluating a character at the inverse image of a bidual character recovers its value. -/
 @[simp]
 theorem apply_evalEquivOfProfinite_symm [T1Space K]
@@ -204,10 +199,8 @@ nonarchimedean. -/
 theorem map_eval_injective_of_compactSpace {G : Type*} [Monoid G] [TopologicalSpace G]
     [WeaklyLocallyCompactSpace G] [CompactSpace (PontryaginDual G)]
     [NonarchimedeanGroup (PontryaginDual G)] : Injective (map (eval (G := G))) := by
-  intro a b hab
-  obtain ⟨χ, rfl⟩ := eval_surjective_of_compactSpace a
-  obtain ⟨ψ, rfl⟩ := eval_surjective_of_compactSpace b
-  exact congrArg (eval (G := PontryaginDual G)) (by simpa only [map_eval_eval] using hab)
+  have h : LeftInverse (map (eval (G := G))) _ := map_eval_eval
+  exact (h.rightInverse_of_surjective eval_surjective_of_compactSpace).injective
 
 end Compact
 
@@ -267,12 +260,6 @@ theorem _root_.IsMulTorsion.coe_pontryaginDualEvalEquivOfDiscrete (hD : IsMulTor
     ⇑hD.pontryaginDualEvalEquivOfDiscrete = ⇑(eval (G := D)) := by
   -- The equivalence is built from the bijective evaluation map.
   rfl
-
-/-- The biduality isomorphism sends an element to evaluation at that element. -/
-theorem _root_.IsMulTorsion.pontryaginDualEvalEquivOfDiscrete_apply
-    (hD : IsMulTorsion D) (x : D) (χ : PontryaginDual D) :
-    hD.pontryaginDualEvalEquivOfDiscrete x χ = χ x := by
-  simp
 
 /-- Evaluating a character at the inverse image of a bidual character recovers its value. -/
 @[simp]
