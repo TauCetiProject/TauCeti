@@ -54,6 +54,13 @@ private def factor (i : Fin n → α) (x : Fin n) : Factor α :=
       rw [← sortReading_def]
       exact isLyndon_sortReading_of_isCycleMin i ((sort i).isCycleMin_cycleMin x)⟩
 
+@[simp] private theorem factor_fst (i : Fin n → α) (x : Fin n) :
+    (factor i x).fst = minimalPeriod (sort i) ((sort i).cycleMin x) := rfl
+
+@[simp] private theorem factor_snd_apply (i : Fin n → α) (x : Fin n)
+    (j : Fin (factor i x).fst) :
+    (factor i x).snd.val j = i (sort i ((sort i ^ (j : ℕ)) ((sort i).cycleMin x))) := rfl
+
 private def necklaces (i : Fin n → α) : Multiset (Factor α) :=
   (univ.image (sort i).cycleMin).val.map (factor i)
 
@@ -63,7 +70,7 @@ private theorem map_fst_necklaces (i : Fin n → α) :
     _ = (sort i).computedCycleType := by
       rw [necklaces, Multiset.map_map, Perm.image_cycleMin, Perm.computedCycleType]
       refine Multiset.map_congr rfl fun x _ ↦ ?_
-      rw [Perm.cycleLenOf_eq_minimalPeriod]
+      rw [comp_apply, factor_fst, Perm.cycleLenOf_eq_minimalPeriod]
       exact ((sort i).sameCycle_cycleMin x).minimalPeriod_eq.symm
     _ = (standardize i).partition.parts := by
       rw [Perm.computedCycleType_eq_fullCycleType, Perm.fullCycleType_def,
@@ -79,13 +86,14 @@ private theorem sum_necklaces {M : Type*} [AddCommMonoid M] (i : Fin n → α) (
   rw [Perm.image_cycleMin] at hx
   have hmin := Perm.cycleMin_eq_self_iff.mpr (mem_filter.mp hx).2
   simp only [comp_apply, hg]
+  rw [factor_fst]
   exact congrArg (fun y ↦ ∑ j : Fin (minimalPeriod (sort i) y), f ((sort i ^ (j : ℕ)) y)) hmin.symm
 
 private theorem card_filter_eq_sum_necklaces (i : Fin n → α) (a : α) :
     #{j | i j = a} = ((necklaces i).map fun w ↦ #{j | w.snd.val j = a}).sum := by
   rw [← card_filter_comp_perm i (sort i) a]
   simp only [card_filter]
-  exact sum_necklaces i _ _ fun _ _ ↦ rfl
+  exact sum_necklaces i _ _ fun _ _ ↦ by rw [factor_snd_apply]
 
 private theorem ofFn_cyclicFactor_factor (i : Fin n → α) (k : ℕ) (x : Fin n)
     (j : Fin (factor i x).fst) :
@@ -94,8 +102,8 @@ private theorem ofFn_cyclicFactor_factor (i : Fin n → α) (k : ℕ) (x : Fin n
   rw [sortReading_def]
   apply congrArg List.ofFn
   funext l
-  rw [cyclicFactor_apply]
-  simp only [factor, Perm.coe_pow, iterate_mod_minimalPeriod_eq,
+  rw [cyclicFactor_apply, factor_snd_apply]
+  simp only [factor_fst, Perm.coe_pow, iterate_mod_minimalPeriod_eq,
     Nat.add_comm j.val l.val, iterate_add_apply]
 
 private theorem necklaces_injective : Injective (necklaces (α := α) (n := n)) := by
@@ -154,8 +162,7 @@ end Tuple
 
 /-- **The Gessel–Reutenauer bijection.** There exists an equivalence between words of
 length `n` and multisets of Lyndon words of total length `n` preserving letter counts and
-matching factor lengths with the cycle lengths of the standardization, including fixed points.
-The proof constructs its witness by reading the cycles of the inverse standardization. -/
+matching factor lengths with the cycle lengths of the standardization, including fixed points. -/
 public theorem TauCeti.exists_equiv_lyndonMultiset (α : Type*) [LinearOrder α] (n : ℕ) :
     ∃ e : (Fin n → α) ≃ LyndonMultiset α n,
       ∀ i, (e i).val.map Sigma.fst = (Tuple.standardize i).partition.parts ∧
