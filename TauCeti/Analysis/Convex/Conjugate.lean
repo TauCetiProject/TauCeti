@@ -79,6 +79,7 @@ the seminorm topology, since the inner product is continuous in each variable.
 * `TauCeti.fenchelConjugate_eq_bot_iff` — `f⋆ y = -∞` exactly when `f ≡ +∞`, and
   `TauCeti.fenchelConjugate_eq_top_of_eq_bot` — `f⋆ ≡ +∞` as soon as `f` takes the value `-∞`;
 * `TauCeti.fenchelConjugate_add_const` — adding a real constant to `f` subtracts it from `f⋆`;
+  `TauCeti.fenchelConjugate_add_affine` — adding `B · q + c` also translates `f⋆` by `q`;
 * `TauCeti.fenchelConjugate_const_mul` — positive scaling of `f` scales `f⋆` and inversely
   rescales its argument; `TauCeti.fenchelConjugate_comp_sub_const` — translating the input by
   `-a` adds `B a y` to the conjugate at `y`;
@@ -270,6 +271,24 @@ theorem fenchelConjugate_add_const (f : E → EReal) (r : ℝ) (y : F) :
   simp only [fenchelConjugate_apply]
   conv_rhs => rw [sub_eq_add_neg, AddQuantale.iSup_add_distrib]
   exact iSup_congr fun x => (EReal.coe_sub_add_coe (f x) (B x y) r).trans (sub_eq_add_neg _ _)
+
+/-- Adding the affine function `x ↦ B x q + c` to `f` translates the conjugate by `q` and
+subtracts `c` from it. -/
+theorem fenchelConjugate_add_affine {F : Type*} [AddCommGroup F] [Module ℝ F]
+    (B : E →ₗ[ℝ] F →ₗ[ℝ] ℝ) (f : E → EReal) (q : F) (c : ℝ) (y : F) :
+    fenchelConjugate B (fun x => f x + ((B x q + c : ℝ) : EReal)) y =
+      fenchelConjugate B f (y - q) - (c : EReal) := by
+  rw [← fenchelConjugate_add_const]
+  simp only [fenchelConjugate_apply]
+  refine iSup_congr fun x => ?_
+  generalize f x = a
+  induction a with
+  | bot => simp [-EReal.coe_sub]
+  | top => simp
+  | coe a =>
+    norm_cast
+    rw [map_sub]
+    ring
 
 /-- Positive real scaling of `f` scales its conjugate by `c` and rescales the dual argument
 by `c⁻¹`. -/
