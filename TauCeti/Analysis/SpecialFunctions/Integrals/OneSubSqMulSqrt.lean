@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.MeasureTheory.Integral.OddSymmetric
 
@@ -34,8 +35,6 @@ the main term in a count of lattice points with positive second coordinate insid
 * `TauCeti.integral_comp_sub_mul_sq`: the rescaling `y = √(A / κ) s`, which turns an integral
   over `y ∈ [0, √(A / κ)]` of a function of `A - κ y²` into one over `s ∈ [0, 1]` of the same
   function of `A (1 - s²)`.
-* `TauCeti.sqrt_div_mul_sqrt_div`: the product `√(A / a) √(A / κ) = A / √(a κ)` of the
-  semi-axes of the ellipse `a u² + κ y² = A`.
 -/
 
 public section
@@ -59,16 +58,20 @@ theorem integral_one_sub_sq_mul_sqrt_one_sub_sq :
   linarith
 
 /-- The rescaling `y = √(A / κ) s` of an integral over `y ∈ [0, √(A / κ)]` of a function of
-`A - κ y²`, which becomes `A (1 - s²)`. -/
-theorem integral_comp_sub_mul_sq {κ A : ℝ} (hκ : 0 < κ) (hA : 0 ≤ A) (g : ℝ → ℝ) :
+`A - κ y²`, which becomes `A (1 - s²)`. There are no sign hypotheses: when `A / κ ≤ 0` both
+sides vanish. -/
+theorem integral_comp_sub_mul_sq (κ A : ℝ) (g : ℝ → ℝ) :
     ∫ y in (0 : ℝ)..√(A / κ), g (A - κ * y ^ 2) =
       √(A / κ) * ∫ s in (0 : ℝ)..1, g (A * (1 - s ^ 2)) := by
-  rcases hA.eq_or_lt with rfl | hA
-  · simp
+  rcases le_or_gt (A / κ) 0 with hAκ | hAκ
+  · simp [Real.sqrt_eq_zero'.2 hAκ]
+  have hκ : κ ≠ 0 := by
+    rintro rfl
+    simp at hAκ
   set Y := √(A / κ) with hY
-  have hY0 : 0 < Y := Real.sqrt_pos.2 (div_pos hA hκ)
+  have hY0 : 0 < Y := Real.sqrt_pos.2 hAκ
   have hκY : κ * Y ^ 2 = A := by
-    rw [hY, Real.sq_sqrt (div_nonneg hA.le hκ.le)]
+    rw [hY, Real.sq_sqrt hAκ.le]
     field_simp
   have h1 (s : ℝ) : A - κ * (Y * s) ^ 2 = A * (1 - s ^ 2) := by
     rw [← hκY]
@@ -77,12 +80,6 @@ theorem integral_comp_sub_mul_sq {κ A : ℝ} (hκ : 0 < κ) (hA : 0 ≤ A) (g :
     (fun y : ℝ ↦ g (A - κ * y ^ 2)) hY0.ne' (a := 0) (b := 1)
   simp only [mul_zero, mul_one, h1] at hscale
   rw [hscale, smul_eq_mul, mul_inv_cancel_left₀ hY0.ne']
-
-/-- The product `√(A / a) √(A / κ)` of the semi-axes of the ellipse `a u² + κ y² = A`. -/
-theorem sqrt_div_mul_sqrt_div {a κ A : ℝ} (ha : 0 ≤ a) (hκ : 0 ≤ κ) (hA : 0 ≤ A) :
-    √(A / a) * √(A / κ) = A / √(a * κ) := by
-  rw [← Real.sqrt_mul (div_nonneg hA ha), div_mul_div_comm, Real.sqrt_div' _ (mul_nonneg ha hκ),
-    Real.sqrt_mul_self hA]
 
 /-- `∫_0^1 (1 - x²) √(1 - x²) dx = 3π / 16`, half of `integral_one_sub_sq_mul_sqrt_one_sub_sq`
 since the integrand is even. -/
@@ -95,11 +92,12 @@ theorem integral_zero_one_one_sub_sq_mul_sqrt_one_sub_sq :
 
 /-- The volume under `A - a u² - κ y²` over the half-ellipse `a u² + κ y² ≤ A`, `y ≥ 0`, computed
 slice by slice: the slice at height `y` has area `(4 / 3) (A - κ y²) √((A - κ y²) / a)`, and the
-integral of these areas over `y ∈ [0, √(A / κ)]` is `π A² / (4 √(a κ))`. -/
-theorem integral_mul_sqrt_sub_mul_sq {a κ A : ℝ} (ha : 0 < a) (hκ : 0 < κ) (hA : 0 ≤ A) :
+integral of these areas over `y ∈ [0, √(A / κ)]` is `π A² / (4 √(a κ))`. Both sides vanish when
+`κ ≤ 0`. -/
+theorem integral_mul_sqrt_sub_mul_sq {a κ A : ℝ} (ha : 0 < a) (hA : 0 ≤ A) :
     ∫ y in (0 : ℝ)..√(A / κ), 4 / 3 * (A - κ * y ^ 2) * √((A - κ * y ^ 2) / a) =
       π * A ^ 2 / (4 * √(a * κ)) := by
-  have h := integral_comp_sub_mul_sq hκ hA fun u ↦ 4 / 3 * u * √(u / a)
+  have h := integral_comp_sub_mul_sq κ A fun u ↦ 4 / 3 * u * √(u / a)
   beta_reduce at h
   have hfun : (fun s : ℝ ↦ 4 / 3 * (A * (1 - s ^ 2)) * √(A * (1 - s ^ 2) / a)) =
       fun s ↦ 4 / 3 * A * √(A / a) * ((1 - s ^ 2) * √(1 - s ^ 2)) := by
@@ -110,7 +108,7 @@ theorem integral_mul_sqrt_sub_mul_sq {a κ A : ℝ} (ha : 0 < a) (hκ : 0 < κ) 
     integral_zero_one_one_sub_sq_mul_sqrt_one_sub_sq,
     show √(A / κ) * (4 / 3 * A * √(A / a) * (3 * π / 16)) =
       π * A / 4 * (√(A / a) * √(A / κ)) by ring,
-    sqrt_div_mul_sqrt_div ha.le hκ.le hA]
+    Real.sqrt_div_mul_sqrt_div ha.le hA]
   ring
 
 /-- `∫_0^1 √(1 - x²) dx = π / 4`, half of `integral_sqrt_one_sub_sq` since the integrand is even:
@@ -123,17 +121,17 @@ theorem integral_zero_one_sqrt_one_sub_sq : ∫ x in (0 : ℝ)..1, √(1 - x ^ 2
 
 /-- The area of the quarter-ellipse `a u² + κ y² ≤ A`, `u, y ≥ 0`, computed slice by slice: the
 slice at height `y` has length `√((A - κ y²) / a)`, and the integral of these lengths over
-`y ∈ [0, √(A / κ)]` is `π A / (4 √(a κ))`. -/
-theorem integral_sqrt_sub_mul_sq_div {a κ A : ℝ} (ha : 0 < a) (hκ : 0 < κ) (hA : 0 ≤ A) :
+`y ∈ [0, √(A / κ)]` is `π A / (4 √(a κ))`. Both sides vanish when `κ ≤ 0`. -/
+theorem integral_sqrt_sub_mul_sq_div {a κ A : ℝ} (ha : 0 < a) (hA : 0 ≤ A) :
     ∫ y in (0 : ℝ)..√(A / κ), √((A - κ * y ^ 2) / a) = π * A / (4 * √(a * κ)) := by
-  have h := integral_comp_sub_mul_sq hκ hA fun u ↦ √(u / a)
+  have h := integral_comp_sub_mul_sq κ A fun u ↦ √(u / a)
   beta_reduce at h
   have hfun : (fun s : ℝ ↦ √(A * (1 - s ^ 2) / a)) = fun s ↦ √(A / a) * √(1 - s ^ 2) := by
     funext s
     rw [mul_div_right_comm, Real.sqrt_mul (div_nonneg hA ha.le)]
   rw [h, hfun, intervalIntegral.integral_const_mul, integral_zero_one_sqrt_one_sub_sq,
     show √(A / κ) * (√(A / a) * (π / 4)) = π / 4 * (√(A / a) * √(A / κ)) by ring,
-    sqrt_div_mul_sqrt_div ha.le hκ.le hA]
+    Real.sqrt_div_mul_sqrt_div ha.le hA]
   ring
 
 end TauCeti

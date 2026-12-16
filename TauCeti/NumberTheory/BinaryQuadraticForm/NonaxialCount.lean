@@ -151,7 +151,7 @@ private theorem sum_integral_cell_le {a κ A : ℝ} (ha : 0 < a) (hκ : 0 < κ) 
         intervalIntegral.integral_mono_interval le_rfl (Nat.cast_nonneg _)
           (Nat.floor_le (Real.sqrt_nonneg _)) (Filter.Eventually.of_forall hf0)
           (hfc.intervalIntegrable _ _)
-    _ = π * A ^ 2 / (4 * √(a * κ)) := integral_mul_sqrt_sub_mul_sq ha hκ hA
+    _ = π * A ^ 2 / (4 * √(a * κ)) := integral_mul_sqrt_sub_mul_sq ha hA
 
 /-- For `0 < d` and `√d / 2 ≤ A`, `∫₀^A (π t / √d) · 1_{[√d/2, ∞)}(t) dt` is
 `π (A² - (√d / 2)²) / (2 √d)`. -/
@@ -521,7 +521,7 @@ private theorem integral_two_mul_sqrt_eq {a : ℝ} (ha : 0 < a) {d : ℕ} (hd : 
     rw [Real.sqrt_eq_iff_mul_self_eq_of_pos (half_pos (Real.sqrt_pos.2 (by exact_mod_cast hd)))]
     field_simp
     linear_combination 4 * Real.sq_sqrt d.cast_nonneg
-  rw [intervalIntegral.integral_const_mul, integral_sqrt_sub_mul_sq_div ha (by positivity) ht, hak]
+  rw [intervalIntegral.integral_const_mul, integral_sqrt_sub_mul_sq_div ha ht, hak]
   field_simp
   ring
 
