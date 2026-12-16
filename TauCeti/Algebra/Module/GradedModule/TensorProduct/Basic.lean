@@ -209,6 +209,26 @@ theorem shift_tensorProduct_piece (G : InternalGrading R M ℤ) (H : InternalGra
       rwa [shift_piece, sub_add_cancel]
     simpa [show p - c + (d + c - p) = d by ring] using tmul_mem_tensorProduct (G.shift c) H hx' hy
 
+/-- Shifting both factors shifts the tensor product grading by the sum of the shifts. -/
+theorem shift_tensorProduct_shift_piece (G : InternalGrading R M ℤ)
+    (H : InternalGrading R N ℤ) (c d : ℤ) :
+    ((G.shift c).tensorProduct (H.shift d)).piece =
+      ((G.tensorProduct H).shift (c + d)).piece := by
+  funext e
+  refine le_antisymm ((G.shift c).tensorProduct_piece_le (H.shift d) fun p x hx y hy ↦ ?_) ?_
+  · rw [shift_piece] at hx hy ⊢
+    convert G.tmul_mem_tensorProduct H hx hy using 1
+    congr 1
+    omega
+  · rw [shift_piece]
+    refine G.tensorProduct_piece_le H fun p x hx y hy ↦ ?_
+    have hx' : x ∈ (G.shift c).piece (p - c) := by
+      simpa using hx
+    have hy' : y ∈ (H.shift d).piece (e - (p - c)) := by
+      simpa [InternalGrading.shift_piece, sub_eq_add_neg, add_assoc, add_comm,
+        add_left_comm] using hy
+    simpa using (G.shift c).tmul_mem_tensorProduct (H.shift d) hx' hy'
+
 /-- Pure tensors of homogeneous elements span the tensor product of internally graded modules. -/
 theorem span_range_tmul_piece_eq_top (G : InternalGrading R M ℤ) (H : InternalGrading R N ℤ) :
     Submodule.span R (Set.range fun z : Σ pq : ℤ × ℤ, G.piece pq.1 × H.piece pq.2 ↦

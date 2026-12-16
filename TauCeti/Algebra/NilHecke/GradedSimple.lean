@@ -84,6 +84,17 @@ theorem mk_mem_coinvariantGrading_piece {e : ℤ} {p : MvPolynomial (Fin n) R}
     mk R (Fin n) p ∈ (coinvariantGrading R n).piece e :=
   mem_coinvariantGrading_piece_iff.2 ⟨p, hp, rfl⟩
 
+/-- The coinvariant grading is multiplicative, with the unit in degree zero. -/
+instance : SetLike.GradedMonoid (coinvariantGrading R n).piece where
+  one_mem := by
+    simpa using mk_mem_coinvariantGrading_piece
+      (isWeightedHomogeneous_one (R := R) (fun _ : Fin n ↦ (2 : ℤ)))
+  mul_mem _ _ _ _ ha hb := by
+    obtain ⟨p, hp, rfl⟩ := mem_coinvariantGrading_piece_iff.1 ha
+    obtain ⟨q, hq, rfl⟩ := mem_coinvariantGrading_piece_iff.1 hb
+    rw [← map_mul]
+    exact mk_mem_coinvariantGrading_piece (hp.mul hq)
+
 variable (R n) in
 /-- **The graded coinvariant module** `Polₙ/Λₙ⁺Polₙ` of the nilHecke algebra, with the class of a
 variable in degree two. The graded simple module `L(n)` of Khovanov and Lauda is its shift by
