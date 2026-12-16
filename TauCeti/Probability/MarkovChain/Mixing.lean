@@ -61,6 +61,7 @@ of `ℕ∞`, with value `⊤` if there is no such time.
   measure `π`, `t` steps contract the total variation distance to `π` by `D(1) ^ t`.
 * `Kernel.mixingTime_le_ceil_logb_mul`: for an invariant probability measure and `0 < ε`,
   `t_mix(ε) ≤ ⌈log₂ ε⁻¹⌉ t_mix(1/4)`.
+* `Kernel.tvBetweenStarts_mul_le_two_mul_pow`: under `t_mix(ε) ≤ T`, `D(k T) ≤ (2 ε) ^ k`.
 * `Kernel.tvBetweenStarts_mul_le_half_pow`, `Kernel.summable_tvBetweenStarts`,
   `Kernel.tsum_tvBetweenStarts_le`: under `t_mix(1/4) ≤ T`, `D(k T) ≤ 2⁻ᵏ`, so the distances
   between starts are summable with sum at most `2 T`.
@@ -527,13 +528,19 @@ theorem mixingTime_le_ceil_logb_mul [IsProbabilityMeasure π] (hπ : κ.Invarian
       _ ≤ ε := inv_le_of_inv_le₀ hε hk
 
 
+/-- Under `t_mix(ε) ≤ T`, the distance between starts after `k T` steps is at most
+`(2 ε) ^ k`. -/
+theorem tvBetweenStarts_mul_le_two_mul_pow [IsFiniteMeasure π] {ε : ℝ} {T : ℕ}
+    (hT : κ.mixingTime π ε ≤ T) (k : ℕ) :
+    κ.tvBetweenStarts (k * T) ≤ (2 * ε) ^ k :=
+  (tvBetweenStarts_mul_le k).trans <| pow_le_pow_left₀ tvBetweenStarts_nonneg
+    (tvBetweenStarts_le_two_mul_tvToStationary.trans (by gcongr; exact mixingTime_le_iff.1 hT)) k
+
 /-- Under `t_mix(1/4) ≤ T`, the distance between starts after `k T` steps is at most `2⁻ᵏ`. -/
 theorem tvBetweenStarts_mul_le_half_pow [IsFiniteMeasure π] {T : ℕ}
     (hT : κ.mixingTime π (1 / 4) ≤ T) (k : ℕ) :
-    κ.tvBetweenStarts (k * T) ≤ (1 / 2) ^ k := by
-  have hd : κ.tvToStationary π T ≤ 1 / 4 := mixingTime_le_iff.1 hT
-  refine (tvBetweenStarts_mul_le k).trans (pow_le_pow_left₀ tvBetweenStarts_nonneg ?_ k)
-  linarith [tvBetweenStarts_le_two_mul_tvToStationary (κ := κ) (π := π) (t := T)]
+    κ.tvBetweenStarts (k * T) ≤ (1 / 2) ^ k :=
+  (tvBetweenStarts_mul_le_two_mul_pow hT k).trans_eq (by norm_num)
 
 /-- Under `t_mix(1/4) ≤ T`, the distances between starts are summable. -/
 theorem summable_tvBetweenStarts [IsFiniteMeasure π] {T : ℕ}

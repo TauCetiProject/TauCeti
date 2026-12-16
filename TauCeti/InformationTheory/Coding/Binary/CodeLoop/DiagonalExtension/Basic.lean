@@ -9,6 +9,7 @@ public import TauCeti.GroupTheory.PGroup.Extraspecial
 public import TauCeti.InformationTheory.Coding.Binary.CodeLoop.Automorphism
 import Mathlib.Data.FunLike.Fintype
 import Mathlib.LinearAlgebra.Dual.Lemmas
+import TauCeti.Algebra.Group.Subgroup.ZPowers
 import TauCeti.LinearAlgebra.Dual.Basis
 
 /-!
@@ -70,6 +71,8 @@ The following are in the namespace `TauCeti.BinaryCode.CodeLoop.DiagonalExtensio
   normal form.
 * `mul_self`, `mul_eq_ofLoop_ofSign_mul_swap`: squares and commutators.
 * `mem_center_iff`, `center_eq_zpowers`, `natCard_center`: the centre consists of the two signs.
+* `map_ofLoop_neg_one`, `inv_mul_mul_eq_ofLoop_ofSign_mul`: automorphisms fix the central
+  element `x_{-1}`, and conjugation multiplies by a sign.
 * `natCard`: the group has `2 * |C| ^ 2` elements.
 * `isExtraspecial`: the group is extraspecial when the code is not zero.
 * `instMulDistribMulActionStandardAut`, `smul_ofLoop`, `smul_ofForm`: the standard automorphisms
@@ -354,6 +357,33 @@ theorem center_eq_zpowers :
 /-- The central element `x_{-1}` of the diagonal extension has order two. -/
 theorem orderOf_ofLoop_neg_one : orderOf (ofLoop (-1 : CodeLoop θ)) = 2 :=
   orderOf_eq_prime (by rw [sq, ofLoop_neg_one_mul_self]) ofLoop_neg_one_ne_one
+
+/-- The central element `x_{-1}` of the diagonal extension lies in the centre. -/
+theorem ofLoop_neg_one_mem_center : ofLoop (-1 : CodeLoop θ) ∈ center (DiagonalExtension θ) :=
+  center_eq_zpowers (θ := θ) ▸ mem_zpowers _
+
+/-- **The centre of the diagonal extension is `{1, x_{-1}}`.** -/
+theorem mem_center_iff_eq_one_or {x : DiagonalExtension θ} :
+    x ∈ center (DiagonalExtension θ) ↔ x = 1 ∨ x = ofLoop (-1) := by
+  rw [center_eq_zpowers, mem_zpowers_iff_of_orderOf_eq_two orderOf_ofLoop_neg_one]
+
+/-- **Every automorphism of the diagonal extension fixes the central element `x_{-1}`**, the only
+element of the centre other than the identity. -/
+@[simp]
+theorem map_ofLoop_neg_one (α : DiagonalExtension θ ≃* DiagonalExtension θ) :
+    α (ofLoop (-1)) = ofLoop (-1) :=
+  (mem_center_iff_eq_one_or.mp (MulEquivClass.apply_mem_center α ofLoop_neg_one_mem_center))
+    |>.resolve_left fun h ↦ ofLoop_neg_one_ne_one ((map_eq_one_iff α α.injective).mp h)
+
+/-- **Conjugation in the diagonal extension**: the conjugate of `(x, δ)` by `(y, ε)`, for `x`
+above the codeword `d` and `y` above `e`, is `(x, δ)` times the sign
+`(-1) ^ (δ(e) + ε(d) + |d ∩ e| / 2)`. -/
+theorem inv_mul_mul_eq_ofLoop_ofSign_mul (x y : DiagonalExtension θ) :
+    y⁻¹ * x * y = ofLoop (CodeLoop.ofSign (x.form y.loop.word + y.form x.loop.word +
+      ((#{i | (x.loop.word : ι → ZMod 2) i ≠ 0 ∧ (y.loop.word : ι → ZMod 2) i ≠ 0} / 2 : ℕ) :
+        ZMod 2))) * x := by
+  rw [mul_assoc, mul_eq_ofLoop_ofSign_mul_swap x y, ← mul_assoc,
+    Subgroup.mem_center_iff.mp (ofLoop_ofSign_mem_center _) y⁻¹, mul_assoc, inv_mul_cancel_left]
 
 /-- The centre of the diagonal extension has two elements. -/
 theorem natCard_center : Nat.card (center (DiagonalExtension θ)) = 2 := by
