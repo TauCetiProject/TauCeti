@@ -51,26 +51,6 @@ variable {k W : Type*} [CommSemiring k] [AddCommMonoid W] [Module k W]
   (ρ : Representation k (infiniteAdelicUnitaryGroup E s) W)
   {K : Subgroup (finiteAdelicUnitaryGroup E ι)}
 
-/-- At an open level with trivial class stabilizers, every assignment of values to representatives
-of the rational classes is taken by a form of trivial character. -/
-private theorem exists_algebraicModularFormsOfLevel_forall_apply_eq
-    (hK : IsOpen (K : Set (finiteAdelicUnitaryGroup E ι)))
-    (c : DoubleCoset.Quotient (V.finiteRationalPoints : Set (finiteAdelicUnitaryGroup E ι)) K →
-      finiteAdelicUnitaryGroup E ι)
-    (hc : ∀ q, DoubleCoset.mk V.finiteRationalPoints K (c q) = q)
-    (hfree : ∀ q, mackeySubgroup (c q) K V.finiteRationalPoints = ⊥)
-    (w : DoubleCoset.Quotient
-      (V.finiteRationalPoints : Set (finiteAdelicUnitaryGroup E ι)) K → W) :
-    ∃ φ : V.algebraicModularFormsOfLevel ρ K 1, ∀ q, φ.val.val (c q) = w q := by
-  -- Put the class set in the form used for the coinduced representation.
-  revert c w
-  rw [V.finiteRationalPoints_def]
-  intro c hc hfree w
-  obtain ⟨f, hf⟩ := weightSpaceCoindEval_surjective (V.coefficientRep ρ) V.finiteRationalEmbedding
-    (1 : K →* k) c V.finiteRationalEmbedding_injective hc hfree w
-  exact ⟨⟨f.val, (V.algebraicModularFormsOfLevel_one_of_isOpen ρ hK).ge f.property⟩,
-    fun q ↦ (weightSpaceCoindEval_apply _ _ _ c f q).symm.trans (congrFun hf q)⟩
-
 /-- At an open level with trivial class stabilizers, evaluation at representatives of the rational
 classes identifies the forms of trivial character with the families of coefficient vectors, one for
 each class. No finiteness of the class set is assumed. -/
@@ -85,10 +65,17 @@ noncomputable def algebraicModularFormsOfLevelEvalEquiv
   LinearEquiv.ofBijective
     { toFun φ q := φ.val.val (c q)
       map_add' _ _ := rfl
-      map_smul' _ _ := rfl }
-    ⟨fun _ _ h ↦ V.algebraicModularFormsOfLevel_ext ρ c hc (congrFun h), fun w ↦
-      (V.exists_algebraicModularFormsOfLevel_forall_apply_eq ρ hK c hc hfree w).imp
-        fun _ h ↦ funext h⟩
+      map_smul' _ _ := rfl } <| by
+    -- Put the class set in the form used for the coinduced representation.
+    revert c
+    rw [V.finiteRationalPoints_def]
+    intro c hc hfree
+    convert (weightSpaceCoindEvalEquiv (V.coefficientRep ρ) V.finiteRationalEmbedding (1 : K →* k) c
+      V.finiteRationalEmbedding_injective hc hfree).bijective.comp
+        (LinearEquiv.ofEq _ _ (V.algebraicModularFormsOfLevel_one_of_isOpen ρ hK)).bijective using 1
+    funext φ q
+    simp only [Function.comp_apply, weightSpaceCoindEvalEquiv_apply, LinearEquiv.coe_ofEq_apply,
+      LinearMap.coe_mk, AddHom.coe_mk]
 
 /-- The equivalence evaluates a form at the chosen representative. -/
 @[simp]
