@@ -89,7 +89,7 @@ theorem not_exists_injective_actionAngle_of_not_injective {p' : ℝ} (hp' : p' �
     (((hJ x).mdifferentiableAt (by simp)).hasMFDerivAt.const_smul _).mfderiv
   have hper : p • (ContinuousLinearMap.proj i).comp
       (mfderiv I 𝓘(ℝ, ι → ℝ) J x) ∈ h.periodLattice hσc x := by
-    rw [h.periodLattice_eq_closure_of_actionAngle p hσc hΦ hΦσ hΦJ (fun _ ↦ hΦi.injOn) x]
+    rw [h.periodLattice_eq_closure_of_actionAngle p hσc hΦ hΦσ hΦJ x hΦi.injOn]
     exact AddSubgroup.subset_closure ⟨i, rfl⟩
   rw [periodLattice_eq_closure hα hclosed x] at hper
   have hscale (L : E →L[ℝ] ι → ℝ) : p' • (ContinuousLinearMap.proj i).comp

@@ -83,10 +83,10 @@ open CotangentBundle Matrix
 open Matrix.GeneralLinearGroup (inverseTranspose)
 
 variable {E H M F H' B : Type*}
-  [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [TopologicalSpace H]
+  [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
-  [T2Space M] [BoundarylessManifold I M] [I.Boundaryless]
-  [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] [TopologicalSpace H']
+  [T2Space M] [I.Boundaryless]
+  [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace H']
   {J : ModelWithCorners ℝ F H'} [TopologicalSpace B] [ChartedSpace H' B] [IsManifold J ∞ B]
   [T2Space B]
   {σ : SmoothTwoForm I M} {hσ : σ.IsNondegenerate} {π : M → B}
@@ -104,9 +104,11 @@ variable (h : hσ.IsLagrangianTorusFibration J π)
 
 /-! ### Translating the angles by a closed gauge -/
 
-omit [FiniteDimensional ℝ E] [T2Space M] [BoundarylessManifold I M] [FiniteDimensional ℝ F]
-  [IsManifold J ∞ B] [T2Space B] in
-include h hΦ hΦa in
+section Translation
+
+omit [T2Space M] [IsManifold J ∞ B] [T2Space B]
+include h hΦ hΦa
+
 /-- A gauge `G` closed in the actions `a` on the base gives, on `M`, a gauge `G ∘ π` closed in the
 actions `I ∘ Φ = a ∘ π`. -/
 private theorem mfderiv_comp_dotProduct_comm_of_actionAngle
@@ -126,8 +128,6 @@ private theorem mfderiv_comp_dotProduct_comm_of_actionAngle
     mfderiv_comp_apply y hGy hπ, mfderiv_comp_apply y ha hπ, mfderiv_comp_apply y ha hπ]
   exact hGs (π y) _ _
 
-omit [T2Space M] [FiniteDimensional ℝ F] [IsManifold J ∞ B] [T2Space B] in
-include h hΦ hΦa in
 /-- **Translating the angles by a closed gauge gives a local diffeomorphism.** If `G : B → Tⁿ` is
 smooth and closed in the actions `a` of action–angle coordinates `Φ`, then `x ↦ T(G(π x), Φ x)` is
 a local diffeomorphism. -/
@@ -137,13 +137,14 @@ theorem isLocalDiffeomorph_translateAngles_of_actionAngle
         mfderiv J 𝓘(ℝ, ι → ℝ) a b w =
       mfderiv J (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) G b w ⬝ᵥ mfderiv J 𝓘(ℝ, ι → ℝ) a b v) :
     IsLocalDiffeomorph I ((ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)).prod 𝓘(ℝ, (ι → ℝ) →L[ℝ] ℝ)) ∞
-      (fun x ↦ translateAngles p (G (π x)) (Φ x)) :=
-  isLocalDiffeomorph_translateAngles p (hG.comp h.contMDiff) hΦ
-    (h.mfderiv_comp_dotProduct_comm_of_actionAngle p hΦ hΦa hG hGs)
+      (fun x ↦ translateAngles p (G (π x)) (Φ x)) := by
+  intro x
+  have : FiniteDimensional ℝ E :=
+    ((hΦ x).mfderivToContinuousLinearEquiv (by simp)).symm.toLinearEquiv.finiteDimensional
+  exact isLocalDiffeomorph_translateAngles p (hG.comp h.contMDiff) hΦ
+    (h.mfderiv_comp_dotProduct_comm_of_actionAngle p hΦ hΦa hG hGs) x
 
-omit [FiniteDimensional ℝ E] [T2Space M] [BoundarylessManifold I M] [FiniteDimensional ℝ F]
-  [IsManifold J ∞ B] [T2Space B] in
-include h hΦ hΦσ hΦa in
+include hΦσ in
 /-- **Translating the angles by a closed gauge keeps the symplectic form.** If `G : B → Tⁿ` is
 smooth and closed in the actions `a` of action–angle coordinates `Φ`, then `x ↦ T(G(π x), Φ x)`
 pulls the canonical form back to `σ`. -/
@@ -159,7 +160,9 @@ theorem mpullback_translateAngles_symplecticForm_of_actionAngle
   ((mpullback_translateAngles_symplecticForm_eq_iff p (hG.comp h.contMDiff) hΦ.contMDiff).2
     (h.mfderiv_comp_dotProduct_comm_of_actionAngle p hΦ hΦa hG hGs)).trans hΦσ
 
-include h hΦ hΦσ hΦa in
+end Translation
+
+include h hΦσ hΦa in
 /-- **Translating the angles of global action–angle coordinates keeps them injective.** A point of
 the image determines its actions, hence the base point, since the actions `a` are injective, hence
 the translation `G(π x)`, which is undone. No smoothness of `G` is needed. -/
@@ -195,7 +198,7 @@ private theorem torusActions_integralAffineDiffeomorph_inverseTranspose (P : GL 
   rw [integralAffineDiffeomorph_inverseTranspose_actionAngleCover, torusActions_actionAngleCover,
     torusActions_actionAngleCover]
 
-include h hΦ hΦσ hΦa in
+include h hΦσ hΦa in
 /-- **Every integral affine change with a closed angle gauge is a change of global action–angle
 coordinates.** Let `Φ` be global action–angle coordinates with period `p` and actions `a ∘ π`, let
 `P ∈ GL(ι, ℤ)` and `b₀ : ι → ℝ`, and let `g : B → ℝ^ι` be a gauge, smooth modulo `p ℤ^ι` and

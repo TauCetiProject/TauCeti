@@ -13,6 +13,7 @@ public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.LatticeQuotient.Devel
 import Mathlib.Algebra.Group.Subgroup.Finsupp
 import TauCeti.Geometry.Manifold.Flow.Related
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Injective
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.Morse.CriticalPoints
 import TauCeti.Geometry.Manifold.VectorBundle.FrameTrivialization
@@ -207,8 +208,8 @@ The differential of `π` then exhibits the model of `B` as a quotient. -/
 private theorem finiteDimensional_of_actionAngle [Nonempty M] :
     FiniteDimensional ℝ E ∧ FiniteDimensional ℝ F := by
   obtain ⟨x⟩ := ‹Nonempty M›
-  obtain ⟨e, -⟩ := hΦ.isInvertible_mfderiv (by simp) x
-  have hE : FiniteDimensional ℝ E := e.symm.toLinearEquiv.finiteDimensional
+  have hE : FiniteDimensional ℝ E :=
+    ((hΦ x).mfderivToContinuousLinearEquiv (by simp)).symm.toLinearEquiv.finiteDimensional
   exact ⟨hE, FiniteDimensional.of_surjective (mfderiv I J π x).toLinearMap
     (h.surjective_mfderiv x)⟩
 
@@ -244,9 +245,7 @@ theorem bijective_mfderiv_of_actionAngle (b : B) :
         ((hΦ.contMDiff y).mdifferentiableAt (by simp))]
     exact hu
   -- `B` has the dimension `|ι|`, half the dimension of `M`, which is that of `T*Tⁿ`.
-  obtain ⟨e, -⟩ := hΦ.isInvertible_mfderiv (by simp) y
-  have hE : Module.finrank ℝ E = Module.finrank ℝ ((ι → ℝ) × ((ι → ℝ) →L[ℝ] ℝ)) :=
-    e.toLinearEquiv.finrank_eq
+  have hE := (hΦ y).finrank_eq (by simp)
   rw [Module.finrank_prod, ContinuousLinearMap.dual_finrank_eq, ← h.two_mul_finrank] at hE
   have hF : Module.finrank ℝ F = Module.finrank ℝ (ι → ℝ) := by omega
   exact ⟨(LinearMap.injective_iff_surjective_of_finrank_eq_finrank hF).2 hsurj, hsurj⟩
@@ -358,26 +357,12 @@ theorem apply_fiberAction_of_actionAngle (b : B) (c : ι → ℝ) {α : F →L[�
   simp only [zero_smul, add_zero, one_smul] at h0
   exact h0
 
-/-- **The fibres fill the tori of the actions.** For global action–angle coordinates with actions
-`a ∘ π`, every point `κ(θ, a(b))` of the torus `{I = a(b)}` is the image of a point of the fibre
-over `b`: translating the angles by the fibre action reaches it. -/
-theorem exists_apply_eq_actionAngleCover_of_actionAngle (b : B) (θ : ι → ℝ) :
-    ∃ y, π y = b ∧ Φ y = actionAngleCover p (θ, a b) := by
-  have hσc := isClosed_of_actionAngle p hΦ hΦσ
-  obtain ⟨x, θ₀, hθ₀⟩ := h.exists_apply_eq_actionAngleCover p hΦa b
-  -- The covector `v ↦ (θ - θ₀) ⬝ᵥ da_b(v)` moves `x` to the point with angles `θ`.
-  set α : F →L[ℝ] ℝ := (dotProductCLM (θ - θ₀)).comp (mfderiv J 𝓘(ℝ, ι → ℝ) a b)
-  refine ⟨h.fiberAction hσc b α x, (h.fiberAction hσc b α x).property, ?_⟩
-  rw [h.apply_fiberAction_of_actionAngle p hσc hΦ hΦσ hΦa b (θ - θ₀)
-    (fun v ↦ dotProductCLM_apply _ _) x θ₀ hθ₀, add_sub_cancel]
-
 /-! ### Exact periods -/
 
-/-- **Global action–angle coordinates have exact periods.** For global action–angle coordinates
-`Φ` with period `p` and actions `a ∘ π`, the period lattice at `b` is spanned by the covectors
-`p • da_j(b)`. So the period lattice is framed by the exact one-forms `p • da_j`, and the linear
-monodromy of the fibration is trivial. Only injectivity of `Φ` on each fibre of `π` is used. -/
-theorem periodLattice_eq_closure_of_actionAngle (hΦi : ∀ b, InjOn Φ (π ⁻¹' {b})) (b : B) :
+/-- **The period lattice at a single fibre.** Let `Φ` be a symplectic local diffeomorphism with
+period `p` and actions `a ∘ π`. If `Φ` is injective on the fibre over `b`, then the covectors
+`p • da_j(b)` span the period lattice at `b`. -/
+theorem periodLattice_eq_closure_of_actionAngle (b : B) (hΦi : InjOn Φ (π ⁻¹' {b})) :
     h.periodLattice hσc b = AddSubgroup.closure (range fun j ↦
       p • ((ContinuousLinearMap.proj j : (ι → ℝ) →L[ℝ] ℝ).comp
         (mfderiv J 𝓘(ℝ, ι → ℝ) a b) : F →L[ℝ] ℝ)) := by
@@ -386,7 +371,7 @@ theorem periodLattice_eq_closure_of_actionAngle (hΦi : ∀ b, InjOn Φ (π ⁻�
   have hmem (c : ι → ℝ) {α : F →L[ℝ] ℝ} (hα : ∀ v, α v = c ⬝ᵥ mfderiv J 𝓘(ℝ, ι → ℝ) a b v) :
       α ∈ h.periodLattice hσc b ↔ ∃ m : ι → ℤ, c = fun i ↦ m i * p := by
     rw [h.mem_periodLattice_iff_fiberAction_eq hσc b x, Subtype.ext_iff,
-      ← (hΦi b).eq_iff (Subtype.property _) x.property,
+      ← hΦi.eq_iff (Subtype.property _) x.property,
       h.apply_fiberAction_of_actionAngle p hσc hΦ hΦσ hΦa b c hα x θ hθ, hθ,
       actionAngleCover_eq_actionAngleCover_iff]
     constructor
@@ -422,8 +407,24 @@ theorem periodLattice_eq_closure_of_actionAngle (hΦi : ∀ b, InjOn Φ (π ⁻�
 
 /-! ### Angle coordinates on `B × Tⁿ` -/
 
-omit [FiniteDimensional ℝ E] [T2Space M] [BoundarylessManifold I M] [FiniteDimensional ℝ F]
-  [IsManifold J ∞ B] [T2Space B] in
+omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ F] [BoundarylessManifold I M]
+
+/-- **The fibres fill the tori of the actions.** For a symplectic local diffeomorphism with
+actions `a ∘ π`, translating the angles by the fibre action reaches every point `κ(θ, a(b))` of
+the torus `{I = a(b)}` from the fibre over `b`. -/
+theorem exists_apply_eq_actionAngleCover_of_actionAngle (b : B) (θ : ι → ℝ) :
+    ∃ y, π y = b ∧ Φ y = actionAngleCover p (θ, a b) := by
+  have hσc := isClosed_of_actionAngle p hΦ hΦσ
+  obtain ⟨x, θ₀, hθ₀⟩ := h.exists_apply_eq_actionAngleCover p hΦa b
+  have : Nonempty M := ⟨x.val⟩
+  obtain ⟨_, _⟩ := h.finiteDimensional_of_actionAngle p hΦ
+  -- The covector `v ↦ (θ - θ₀) ⬝ᵥ da_b(v)` moves `x` to the point with angles `θ`.
+  set α : F →L[ℝ] ℝ := (dotProductCLM (θ - θ₀)).comp (mfderiv J 𝓘(ℝ, ι → ℝ) a b)
+  refine ⟨h.fiberAction hσc b α x, (h.fiberAction hσc b α x).property, ?_⟩
+  rw [h.apply_fiberAction_of_actionAngle p hσc hΦ hΦσ hΦa b (θ - θ₀)
+    (fun v ↦ dotProductCLM_apply _ _) x θ₀ hθ₀, add_sub_cancel]
+
+omit [T2Space M] [IsManifold J ∞ B] [T2Space B] in
 /-- A tangent vector killed by `dπ` and by the differential of the angles `y ↦ θ(Φ y)` is zero:
 its image under `dΦ` has zero angle and action differentials, so it lies in the kernel of `σ`. -/
 private theorem eq_zero_of_mfderiv_eq_zero_of_actionAngle {y : M} {v : TangentSpace I y}
@@ -464,6 +465,7 @@ private theorem isLocalDiffeomorph_prodMk_proj_of_actionAngle :
     (Bundle.contMDiff_proj _).comp hΦ.contMDiff
   intro y
   have : Nonempty M := ⟨y⟩
+  obtain ⟨_, _⟩ := h.finiteDimensional_of_actionAngle p hΦ
   refine isLocalDiffeomorphAt_of_injective_mfderiv (h.contMDiff.prodMk hθ).contMDiffOn isOpen_univ
     (mem_univ y) BoundarylessManifold.isInteriorPoint (by simp)
     ((injective_iff_map_eq_zero _).2 fun v hv ↦ ?_) ?_
@@ -515,7 +517,6 @@ theorem injective_of_actionAngle (hΦi : Injective Φ) : Injective a := by
   obtain ⟨y, hy, hyθ⟩ := h.exists_apply_eq_actionAngleCover_of_actionAngle p hΦ hΦσ hΦa b θ
   rw [← hy, hΦi (hyθ.trans hθ.symm), x'.property]
 
-omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ F] [BoundarylessManifold I M] in
 /-- **The actions identify the base with an open set of actions.** For global action–angle
 coordinates `Φ` with actions `a ∘ π`, the set `a(B)` is open and the map `c ↦ π(Φ⁻¹(κ(0, c)))` is
 smooth on `a(B)` and inverts `a`. -/
@@ -523,7 +524,6 @@ theorem isOpen_range_and_exists_contMDiffOn_apply_eq_of_actionAngle [Nonempty M]
     (hΦi : Injective Φ) :
     IsOpen (range a) ∧
       ∃ e : (ι → ℝ) → B, ContMDiffOn 𝓘(ℝ, ι → ℝ) J ∞ e (range a) ∧ ∀ b, e (a b) = b := by
-  obtain ⟨_, _⟩ := h.finiteDimensional_of_actionAngle p hΦ
   set k : (ι → ℝ) → CotangentBundle (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) (ι → AddCircle p) :=
     fun c ↦ actionAngleCover p ((0 : ι → ℝ), c)
   have hk : ContMDiff 𝓘(ℝ, ι → ℝ)
@@ -693,7 +693,7 @@ theorem exists_actionAngle_iff (hσc : σ.IsClosed)
         SmoothForm.mpullback s hsm σ = 0 := by
   refine ⟨fun ⟨Φ, hΦ, hΦi, hΦσ, hΦa⟩ ↦ ?_, fun ⟨hΛ, s, hsm, hs, hsσ⟩ ↦ ?_⟩
   · obtain ⟨s, hsm, hs, hsσ⟩ := h.exists_lagrangian_section_of_actionAngle p hΦ hΦσ hΦa hΦi
-    exact ⟨h.periodLattice_eq_closure_of_actionAngle p hσc hΦ hΦσ hΦa hΦi,
+    exact ⟨fun b ↦ h.periodLattice_eq_closure_of_actionAngle p hσc hΦ hΦσ hΦa b (hΦi b),
       s, hsm, fun b ↦ (hs b).1, hsσ⟩
   · obtain ⟨Φ, hΦ, hΦi, -, hΦσ, hΦa⟩ :=
       h.exists_actionAngle_of_periodLattice_eq p hσc ha hΛ hsm hs hsσ
@@ -727,7 +727,7 @@ theorem exists_injective_actionAngle_iff (hι : Fintype.card ι = Module.finrank
     obtain ⟨s, hsm, hs, hsσ⟩ :=
       h.exists_lagrangian_section_of_actionAngle p hΦ hΦσ hΦa fun _ ↦ hΦi.injOn
     exact ⟨h.contMDiff_of_actionAngle p hΦ hΦa, h.injective_of_actionAngle p hΦ hΦσ hΦa hΦi,
-      h.periodLattice_eq_closure_of_actionAngle p hσc hΦ hΦσ hΦa (fun _ ↦ hΦi.injOn), s, hsm,
+      fun b ↦ h.periodLattice_eq_closure_of_actionAngle p hσc hΦ hΦσ hΦa b hΦi.injOn, s, hsm,
       fun b ↦ (hs b).1, hsσ⟩
   · rintro ⟨ha, hinj, hΛ, s, hsm, hs, hsσ⟩
     have : BoundarylessManifold J B := h.boundarylessManifold_base
@@ -804,16 +804,12 @@ private theorem mfderiv_proj_dotProduct_comm_of_lagrangian {s : B → M}
 omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ F] [BoundarylessManifold I M]
 include h hΦσ hΦa
 
-variable (hΦi : ∀ b, InjOn Φ (π ⁻¹' {b})) (hΦ'i : ∀ b, InjOn Φ' (π ⁻¹' {b}))
-
-include hΦi hΦ'i
-
-/-- **The actions of two charts differ by `GL(ι, ℤ)` to first order.** Let `Φ` and `Φ'` be
-action–angle coordinates on `B × Tⁿ` with period `p` for the same fibration and actions
-`a ∘ π` and `a' ∘ π`. Then at every point `b` of the base `da'_b = N da_b` for an invertible
-integer matrix `N`: the covectors `p • da_j(b)` and `p • da'_j(b)` are two bases of the period
-lattice at `b`. -/
-theorem exists_mfderiv_eq_mulVec_of_actionAngle (b : B) :
+/-- **The actions of two charts differ by `GL(ι, ℤ)` to first order.** If both symplectic local
+diffeomorphisms with actions `a ∘ π` and `a' ∘ π` are injective on the fibre over `b`, then
+`da'_b = N da_b` for an invertible integer matrix `N`. The covectors `p • da_j(b)` and
+`p • da'_j(b)` are two bases of the same period lattice. -/
+theorem exists_mfderiv_eq_mulVec_of_actionAngle (b : B) (hΦi : InjOn Φ (π ⁻¹' {b}))
+    (hΦ'i : InjOn Φ' (π ⁻¹' {b})) :
     ∃ N : GL ι ℤ, ∀ v, mfderiv J 𝓘(ℝ, ι → ℝ) a' b v =
       (N : Matrix ι ι ℤ).map (↑) *ᵥ mfderiv J 𝓘(ℝ, ι → ℝ) a b v := by
   have hσc := isClosed_of_actionAngle p hΦ hΦσ
@@ -835,10 +831,14 @@ theorem exists_mfderiv_eq_mulVec_of_actionAngle (b : B) :
     refine AddSubgroup.map_injective (f := DistribSMul.toAddMonoidHom (F →L[ℝ] ℝ) p)
       (fun α β hαβ ↦ smul_right_injective _ (Fact.out : 0 < p).ne' (by simpa using hαβ)) ?_
     exact (hcl _).symm.trans
-      (((h.periodLattice_eq_closure_of_actionAngle p hσc hΦ hΦσ hΦa hΦi b).symm.trans
-        (h.periodLattice_eq_closure_of_actionAngle p hσc hΦ' hΦ'σ hΦ'a hΦ'i b)).trans (hcl _))
+      (((h.periodLattice_eq_closure_of_actionAngle p hσc hΦ hΦσ hΦa b hΦi).symm.trans
+        (h.periodLattice_eq_closure_of_actionAngle p hσc hΦ' hΦ'σ hΦ'a b hΦ'i)).trans (hcl _))
   exact ContinuousLinearMap.exists_generalLinearGroup_mulVec_eq_of_closure_range_proj_comp_eq
     (h.bijective_mfderiv_of_actionAngle p hΦ hΦa b).2 hL
+
+variable (hΦi : ∀ b, InjOn Φ (π ⁻¹' {b})) (hΦ'i : ∀ b, InjOn Φ' (π ⁻¹' {b}))
+
+include hΦi hΦ'i
 
 /-- **Actions are unique up to integral affine changes.** If `Φ` and `Φ'` are action–angle
 coordinates on `B × Tⁿ` with period `p` for the same fibration over a preconnected base, with
@@ -856,20 +856,19 @@ theorem exists_eq_mulVec_add_of_actionAngle [PreconnectedSpace B] :
   have : FiniteDimensional ℝ F :=
     (LinearEquiv.ofBijective _ (hda b₁)).symm.finiteDimensional
   have : BoundarylessManifold J B := h.boundarylessManifold_base
-  choose N hN using h.exists_mfderiv_eq_mulVec_of_actionAngle p hΦ hΦσ hΦa hΦ' hΦ'σ hΦ'a hΦi hΦ'i
+  choose N hN using fun b ↦
+    h.exists_mfderiv_eq_mulVec_of_actionAngle p hΦ hΦσ hΦa hΦ' hΦ'σ hΦ'a b (hΦi b) (hΦ'i b)
   obtain ⟨A, b₀, hA⟩ := exists_eq_mulVec_add_of_forall_exists_mfderiv_eq
     (ha.of_le (by simp)) hda (ha'.of_le (by simp)) fun b ↦ ⟨N b, hN b⟩
   -- Differentiating the affine relation identifies `A` with the invertible matrix at `b₁`.
   have hd (b : B) (v : TangentSpace J b) :
       mfderiv J 𝓘(ℝ, ι → ℝ) a' b v = A.map (↑) *ᵥ mfderiv J 𝓘(ℝ, ι → ℝ) a b v := by
     let L := (A.map (Int.cast : ℤ → ℝ)).mulVecCLM
-    have hL := (L.hasFDerivAt (x := a b)).add_const b₀
-    have heq : a' = (fun z ↦ L z + b₀) ∘ a := funext fun x ↦ by
+    have heq : a' = fun x ↦ (L ∘ a) x + b₀ := funext fun x ↦ by
       simp only [Function.comp_apply, L, mulVecCLM_apply, hA]
-    rw [heq, mfderiv_comp_apply b hL.differentiableAt.mdifferentiableAt
-      (ha.mdifferentiableAt (by simp)), hL.mfderiv_apply,
-      NormedSpace.fromTangentSpace_symm_apply, NormedSpace.fromTangentSpace_apply]
-    exact mulVecCLM_apply _ _
+    change mvfderiv J a' b v = A.map (↑) *ᵥ mvfderiv J a b v
+    rw [heq, mvfderiv_add_const, L.mvfderiv_comp_apply (ha.mdifferentiableAt (by simp)),
+      mulVecCLM_apply]
   have hAN : A = N b₁ := by
     refine Matrix.map_injective (Int.cast_injective (α := ℝ)) (Matrix.ext_iff_mulVec.2 fun w ↦ ?_)
     obtain ⟨v, rfl⟩ := (hda b₁).2 w
