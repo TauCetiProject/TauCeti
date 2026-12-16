@@ -116,8 +116,7 @@ the double-counted constant term. -/
 of its polynomial part and the inversion of that part. -/
 theorem toLaurent_trunc_sub_invert_of_invert_eq_neg {p : R[T;T⁻¹]} (hp : invert p = -p)
     (h0 : p.coeff 0 = 0) : (trunc p).toLaurent - invert (trunc p).toLaurent = p := by
-  have h := toLaurent_trunc_add_invert p
-  rwa [hp, map_neg, map_neg, map_neg, h0, map_zero, sub_zero, ← sub_eq_add_neg] at h
+  simpa [hp, h0, sub_eq_add_neg] using toLaurent_trunc_add_invert p
 
 end LaurentPolynomial
 

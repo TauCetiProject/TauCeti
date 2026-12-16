@@ -79,16 +79,22 @@ namespace CoxeterSystem
 
 variable {B W : Type*} [Group W] {M : CoxeterMatrix B} {cs : CoxeterSystem M W}
 
+/-- The basis `T_w` of the Hecke algebra over `ℤ[v, v⁻¹]` with parameter `v - v⁻¹`. -/
+local notation "𝒯" => basisTw (T 1 - T (-1) : ℤ[T;T⁻¹])
+
+/-- The bar involution of the Hecke algebra over `ℤ[v, v⁻¹]` with parameter `v - v⁻¹`, over the
+inversion `v ↦ v⁻¹`. -/
+local notation "barKL" =>
+  bar (invert (R := ℤ) : ℤ[T;T⁻¹] →+* ℤ[T;T⁻¹]) invert_T_one_sub_T_neg_one
+
 /-! ### Unitriangularity of the bar involution -/
 
 /-- **Top coordinates of the bar map.** If the coordinates of `x` in the basis `T_z` vanish at
 every `z` strictly above `y` in Bruhat order, then the coordinate of `bar x` at `y` is the
 inversion `v ↦ v⁻¹` of the coordinate of `x` at `y`. -/
 theorem basisTw_repr_bar_eq_invert {x : M.HeckeAlgebra (T 1 - T (-1) : ℤ[T;T⁻¹])} {y : W}
-    (hx : ∀ z, cs.BruhatLE y z → z ≠ y → (basisTw (T 1 - T (-1)) cs).repr x z = 0) :
-    (basisTw (T 1 - T (-1)) cs).repr
-        (bar (invert (R := ℤ) : ℤ[T;T⁻¹] →+* ℤ[T;T⁻¹]) invert_T_one_sub_T_neg_one x) y =
-      invert ((basisTw (T 1 - T (-1)) cs).repr x y) := by
+    (hx : ∀ z, cs.BruhatLE y z → z ≠ y → (𝒯 cs).repr x z = 0) :
+    (𝒯 cs).repr (barKL x) y = invert ((𝒯 cs).repr x y) := by
   rw [basisTw_repr_bar, Finsupp.sum, Finset.sum_eq_single y]
   · simp [rPolynomial_self, ← two_mul, pow_mul]
   · intro a ha hay
@@ -100,10 +106,8 @@ theorem basisTw_repr_bar_eq_invert {x : M.HeckeAlgebra (T 1 - T (-1) : ℤ[T;T�
 /-- **Bruhat support of the bar map.** If the coordinates of `x` in the basis `T_z` vanish
 outside the Bruhat interval below `w`, then so do those of `bar x`. -/
 theorem basisTw_repr_bar_eq_zero_of_not_bruhatLE {x : M.HeckeAlgebra (T 1 - T (-1) : ℤ[T;T⁻¹])}
-    {w y : W} (hx : ∀ z, ¬cs.BruhatLE z w → (basisTw (T 1 - T (-1)) cs).repr x z = 0)
-    (hy : ¬cs.BruhatLE y w) :
-    (basisTw (T 1 - T (-1)) cs).repr
-        (bar (invert (R := ℤ) : ℤ[T;T⁻¹] →+* ℤ[T;T⁻¹]) invert_T_one_sub_T_neg_one x) y = 0 := by
+    {w y : W} (hx : ∀ z, ¬cs.BruhatLE z w → (𝒯 cs).repr x z = 0) (hy : ¬cs.BruhatLE y w) :
+    (𝒯 cs).repr (barKL x) y = 0 := by
   rw [basisTw_repr_bar, Finsupp.sum]
   refine Finset.sum_eq_zero fun a ha ↦ ?_
   have haw : cs.BruhatLE a w := by
@@ -122,14 +126,13 @@ every other coordinate lies in `v⁻¹ ℤ[v⁻¹]`. -/
 structure IsKazhdanLusztigElement (w : W) (C : M.HeckeAlgebra (T 1 - T (-1) : ℤ[T;T⁻¹])) :
     Prop where
   /-- The element is fixed by the bar involution. -/
-  bar_eq : bar (invert (R := ℤ) : ℤ[T;T⁻¹] →+* ℤ[T;T⁻¹]) invert_T_one_sub_T_neg_one C = C
+  bar_eq : barKL C = C
   /-- The coordinate at `T_w` is one. -/
-  repr_self : (basisTw (T 1 - T (-1)) cs).repr C w = 1
+  repr_self : (𝒯 cs).repr C w = 1
   /-- The coordinates vanish outside the Bruhat interval below `w`. -/
-  repr_eq_zero_of_not_bruhatLE : ∀ x, ¬cs.BruhatLE x w → (basisTw (T 1 - T (-1)) cs).repr C x = 0
+  repr_eq_zero_of_not_bruhatLE : ∀ x, ¬cs.BruhatLE x w → (𝒯 cs).repr C x = 0
   /-- Every coordinate other than that at `T_w` lies in `v⁻¹ ℤ[v⁻¹]`. -/
-  coeff_repr_eq_zero : ∀ x, x ≠ w → ∀ n : ℤ, 0 ≤ n →
-    ((basisTw (T 1 - T (-1)) cs).repr C x).coeff n = 0
+  coeff_repr_eq_zero : ∀ x, x ≠ w → ∀ n : ℤ, 0 ≤ n → ((𝒯 cs).repr C x).coeff n = 0
 
 namespace IsKazhdanLusztigElement
 
@@ -138,8 +141,8 @@ defining conditions. -/
 theorem eq {w : W} {C C' : M.HeckeAlgebra (T 1 - T (-1) : ℤ[T;T⁻¹])}
     (hC : cs.IsKazhdanLusztigElement w C) (hC' : cs.IsKazhdanLusztigElement w C') : C = C' := by
   classical
-  rw [← sub_eq_zero, ← (basisTw (T 1 - T (-1)) cs).repr.map_eq_zero_iff]
-  set f := (basisTw (T 1 - T (-1)) cs).repr (C - C')
+  rw [← sub_eq_zero, ← (𝒯 cs).repr.map_eq_zero_iff]
+  set f := (𝒯 cs).repr (C - C')
   by_contra hf
   -- A coordinate of `C - C'` of maximal length is fixed by `v ↦ v⁻¹`.
   obtain ⟨y, hy, hymax⟩ := f.support.exists_max_image cs.length
@@ -168,12 +171,8 @@ end IsKazhdanLusztigElement
 /-- The coordinates of the defect `bar C - C` are antisymmetric under `v ↦ v⁻¹` at every `y` above
 which they vanish, since `bar (bar C - C) = -(bar C - C)`. -/
 private theorem invert_basisTw_repr_bar_sub_self {C : M.HeckeAlgebra (T 1 - T (-1) : ℤ[T;T⁻¹])}
-    {y : W} (h : ∀ z, cs.length y < cs.length z → (basisTw (T 1 - T (-1)) cs).repr
-      (bar (invert (R := ℤ) : ℤ[T;T⁻¹] →+* ℤ[T;T⁻¹]) invert_T_one_sub_T_neg_one C - C) z = 0) :
-    invert ((basisTw (T 1 - T (-1)) cs).repr
-        (bar (invert (R := ℤ) : ℤ[T;T⁻¹] →+* ℤ[T;T⁻¹]) invert_T_one_sub_T_neg_one C - C) y) =
-      -(basisTw (T 1 - T (-1)) cs).repr
-        (bar (invert (R := ℤ) : ℤ[T;T⁻¹] →+* ℤ[T;T⁻¹]) invert_T_one_sub_T_neg_one C - C) y := by
+    {y : W} (h : ∀ z, cs.length y < cs.length z → (𝒯 cs).repr (barKL C - C) z = 0) :
+    invert ((𝒯 cs).repr (barKL C - C) y) = -(𝒯 cs).repr (barKL C - C) y := by
   rw [← basisTw_repr_bar_eq_invert fun z hyz hzy ↦ h z (hyz.length_lt_of_ne (Ne.symm hzy)),
     map_sub, bar_bar _ involutive_invert, ← Finsupp.neg_apply, ← map_neg, neg_sub]
 
@@ -181,15 +180,10 @@ private theorem invert_basisTw_repr_bar_sub_self {C : M.HeckeAlgebra (T 1 - T (-
 defect `bar C - C` at `y` by the inversion of its coordinate at `y` minus that coordinate. -/
 private theorem basisTw_repr_bar_add_sub_add (C : M.HeckeAlgebra (T 1 - T (-1) : ℤ[T;T⁻¹]))
     {g : W →₀ ℤ[T;T⁻¹]} {y : W} (hg : ∀ z, cs.length y < cs.length z → g z = 0) :
-    (basisTw (T 1 - T (-1)) cs).repr
-        (bar (invert (R := ℤ) : ℤ[T;T⁻¹] →+* ℤ[T;T⁻¹]) invert_T_one_sub_T_neg_one
-          (C + (basisTw (T 1 - T (-1)) cs).repr.symm g) -
-          (C + (basisTw (T 1 - T (-1)) cs).repr.symm g)) y =
-      (basisTw (T 1 - T (-1)) cs).repr
-          (bar (invert (R := ℤ) : ℤ[T;T⁻¹] →+* ℤ[T;T⁻¹]) invert_T_one_sub_T_neg_one C - C) y +
-        (invert (g y) - g y) := by
-  have hbar := basisTw_repr_bar_eq_invert (cs := cs)
-    (x := (basisTw (T 1 - T (-1) : ℤ[T;T⁻¹]) cs).repr.symm g) (y := y) fun z hyz hzy ↦ by
+    (𝒯 cs).repr (barKL (C + (𝒯 cs).repr.symm g) - (C + (𝒯 cs).repr.symm g)) y =
+      (𝒯 cs).repr (barKL C - C) y + (invert (g y) - g y) := by
+  have hbar := basisTw_repr_bar_eq_invert (cs := cs) (x := (𝒯 cs).repr.symm g) (y := y)
+    fun z hyz hzy ↦ by
       rw [LinearEquiv.apply_symm_apply, hg z (hyz.length_lt_of_ne (Ne.symm hzy))]
   rw [LinearEquiv.apply_symm_apply] at hbar
   rw [map_add, add_sub_add_comm, map_add, Finsupp.add_apply]
@@ -202,13 +196,10 @@ element `C` satisfies every defining condition except bar invariance, and its de
 has vanishing coordinates at every `y` with `ℓ(w) ≤ ℓ(y) + k`. -/
 private structure IsStage (w : W) (k : ℕ) (C : M.HeckeAlgebra (T 1 - T (-1) : ℤ[T;T⁻¹])) :
     Prop where
-  repr_self : (basisTw (T 1 - T (-1)) cs).repr C w = 1
-  repr_eq_zero_of_not_bruhatLE : ∀ x, ¬cs.BruhatLE x w → (basisTw (T 1 - T (-1)) cs).repr C x = 0
-  coeff_repr_eq_zero : ∀ x, x ≠ w → ∀ n : ℤ, 0 ≤ n →
-    ((basisTw (T 1 - T (-1)) cs).repr C x).coeff n = 0
-  repr_bar_sub_self : ∀ y, cs.length w ≤ cs.length y + k →
-    (basisTw (T 1 - T (-1)) cs).repr
-      (bar (invert (R := ℤ) : ℤ[T;T⁻¹] →+* ℤ[T;T⁻¹]) invert_T_one_sub_T_neg_one C - C) y = 0
+  repr_self : (𝒯 cs).repr C w = 1
+  repr_eq_zero_of_not_bruhatLE : ∀ x, ¬cs.BruhatLE x w → (𝒯 cs).repr C x = 0
+  coeff_repr_eq_zero : ∀ x, x ≠ w → ∀ n : ℤ, 0 ≤ n → ((𝒯 cs).repr C x).coeff n = 0
+  repr_bar_sub_self : ∀ y, cs.length w ≤ cs.length y + k → (𝒯 cs).repr (barKL C - C) y = 0
 
 /-- The construction starts from `T_w`. -/
 private theorem isStage_Tw (w : W) : cs.IsStage w 0 (Tw (T 1 - T (-1) : ℤ[T;T⁻¹]) cs w) := by
@@ -232,8 +223,8 @@ private theorem IsStage.exists_succ {w : W} {k : ℕ}
     ∃ C', cs.IsStage w (k + 1) C' := by
   classical
   obtain ⟨hCw, hCsupp, hCcoeff, hCdef⟩ := hC
-  let b := basisTw (T 1 - T (-1) : ℤ[T;T⁻¹]) cs
-  set D := bar (invert (R := ℤ) : ℤ[T;T⁻¹] →+* ℤ[T;T⁻¹]) invert_T_one_sub_T_neg_one C - C with hD
+  let b := 𝒯 cs
+  set D := barKL C - C with hD
   have hanti (y : W) (hy : cs.length y + (k + 1) = cs.length w) :
       invert (b.repr D y) = -b.repr D y :=
     invert_basisTw_repr_bar_sub_self fun z hz ↦ hCdef z (by omega)
@@ -285,7 +276,7 @@ theorem exists_isKazhdanLusztigElement (w : W) :
     | succ k ih => exact ih.elim fun C hC ↦ hC.exists_succ
   obtain ⟨C, hw, hsupp, hcoeff, hdef⟩ := hstage (cs.length w)
   refine ⟨C, ⟨?_, hw, hsupp, hcoeff⟩⟩
-  rw [← sub_eq_zero, ← (basisTw (T 1 - T (-1)) cs).repr.map_eq_zero_iff]
+  rw [← sub_eq_zero, ← (𝒯 cs).repr.map_eq_zero_iff]
   exact Finsupp.ext fun y ↦ hdef y (Nat.le_add_left _ _)
 
 /-- **Theorem of Kazhdan and Lusztig**: for every `w`, exactly one element of the Hecke algebra
@@ -306,7 +297,7 @@ private theorem linearIndependent_of_isKazhdanLusztigElement
   by_contra hne
   obtain ⟨y, hy, hymax⟩ := l.support.exists_max_image cs.length
     (Finsupp.support_nonempty_iff.mpr hne)
-  have h := congrArg (fun x ↦ (basisTw (T 1 - T (-1)) cs).repr x y) hl
+  have h := congrArg (fun x ↦ (𝒯 cs).repr x y) hl
   simp only [Finsupp.linearCombination_apply, Finsupp.sum, map_sum, map_smul,
     Finsupp.finsetSum_apply, Finsupp.smul_apply, smul_eq_mul, map_zero,
     Finsupp.coe_zero, Pi.zero_apply] at h
@@ -328,13 +319,13 @@ private theorem top_le_span_of_isKazhdanLusztigElement
   rintro _ ⟨w, rfl⟩
   induction h : cs.length w using Nat.strong_induction_on generalizing w with
   | _ n ih =>
-    have hw : w ∈ ((basisTw (T 1 - T (-1) : ℤ[T;T⁻¹]) cs).repr (C w)).support := by
+    have hw : w ∈ ((𝒯 cs).repr (C w)).support := by
       rw [Finsupp.mem_support_iff, (hC w).repr_self]
       exact one_ne_zero
-    have hsum : ∑ x ∈ ((basisTw (T 1 - T (-1) : ℤ[T;T⁻¹]) cs).repr (C w)).support,
-        (basisTw (T 1 - T (-1) : ℤ[T;T⁻¹]) cs).repr (C w) x • Tw (T 1 - T (-1)) cs x = C w := by
+    have hsum : ∑ x ∈ ((𝒯 cs).repr (C w)).support,
+        (𝒯 cs).repr (C w) x • Tw (T 1 - T (-1)) cs x = C w := by
       simpa [Finsupp.linearCombination_apply, Finsupp.sum, coe_basisTw] using
-        (basisTw (T 1 - T (-1) : ℤ[T;T⁻¹]) cs).linearCombination_repr (C w)
+        (𝒯 cs).linearCombination_repr (C w)
     rw [← Finset.add_sum_erase _ _ hw, (hC w).repr_self, one_smul] at hsum
     rw [SetLike.mem_coe, ← add_sub_cancel_right (Tw (T 1 - T (-1) : ℤ[T;T⁻¹]) cs w), hsum]
     refine Submodule.sub_mem _ (Submodule.subset_span ⟨w, rfl⟩) (Submodule.sum_mem _ fun x hx ↦ ?_)
@@ -380,25 +371,24 @@ theorem isKazhdanLusztigElement_iff_eq_kazhdanLusztigBasis {w : W}
 /-- The Kazhdan–Lusztig basis elements are fixed by the bar involution. -/
 @[simp]
 theorem bar_kazhdanLusztigBasis (w : W) :
-    bar (invert (R := ℤ) : ℤ[T;T⁻¹] →+* ℤ[T;T⁻¹]) invert_T_one_sub_T_neg_one
-      (cs.kazhdanLusztigBasis w) = cs.kazhdanLusztigBasis w :=
+    barKL (cs.kazhdanLusztigBasis w) = cs.kazhdanLusztigBasis w :=
   (cs.isKazhdanLusztigElement_kazhdanLusztigBasis w).bar_eq
 
 /-- The coordinate of `C_w` at `T_w` is one. -/
 @[simp]
 theorem basisTw_repr_kazhdanLusztigBasis_self (w : W) :
-    (basisTw (T 1 - T (-1)) cs).repr (cs.kazhdanLusztigBasis w) w = 1 :=
+    (𝒯 cs).repr (cs.kazhdanLusztigBasis w) w = 1 :=
   (cs.isKazhdanLusztigElement_kazhdanLusztigBasis w).repr_self
 
 /-- The coordinates of `C_w` vanish outside the Bruhat interval below `w`. -/
 theorem basisTw_repr_kazhdanLusztigBasis_eq_zero_of_not_bruhatLE {w x : W} (h : ¬cs.BruhatLE x w) :
-    (basisTw (T 1 - T (-1)) cs).repr (cs.kazhdanLusztigBasis w) x = 0 :=
+    (𝒯 cs).repr (cs.kazhdanLusztigBasis w) x = 0 :=
   (cs.isKazhdanLusztigElement_kazhdanLusztigBasis w).repr_eq_zero_of_not_bruhatLE x h
 
 /-- The coordinates of `C_w` at `T_x` with `x ≠ w` lie in `v⁻¹ ℤ[v⁻¹]`. -/
 theorem coeff_basisTw_repr_kazhdanLusztigBasis_eq_zero_of_ne {w x : W} (h : x ≠ w) {n : ℤ}
     (hn : 0 ≤ n) :
-    ((basisTw (T 1 - T (-1)) cs).repr (cs.kazhdanLusztigBasis w) x).coeff n = 0 :=
+    ((𝒯 cs).repr (cs.kazhdanLusztigBasis w) x).coeff n = 0 :=
   (cs.isKazhdanLusztigElement_kazhdanLusztigBasis w).coeff_repr_eq_zero x h n hn
 
 /-! ### Examples -/
@@ -420,7 +410,7 @@ theorem kazhdanLusztigBasis_simple (i : B) :
   classical
   have hne : (1 : W) ≠ cs.simple i := fun h ↦ by
     simpa [cs.length_simple] using congrArg cs.length h
-  have hrepr (x : W) : (basisTw (T 1 - T (-1) : ℤ[T;T⁻¹]) cs).repr
+  have hrepr (x : W) : (𝒯 cs).repr
       (T M (T 1 - T (-1) : ℤ[T;T⁻¹]) i +
         algebraMap ℤ[T;T⁻¹] (M.HeckeAlgebra (T 1 - T (-1) : ℤ[T;T⁻¹])) (T (-1))) x =
         Finsupp.single (cs.simple i) 1 x + Finsupp.single 1 (T (-1)) x := by
