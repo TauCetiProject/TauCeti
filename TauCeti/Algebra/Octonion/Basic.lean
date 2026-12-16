@@ -944,7 +944,7 @@ section Splitting
 variable [Invertible (2 : R)]
 
 /-- The imaginary part `x - ½ trace x • 1` of an octonion has vanishing trace. -/
-private theorem sub_smul_one_mem_imaginary (x : Octonion R) :
+theorem sub_smul_one_mem_imaginary (x : Octonion R) :
     x - (⅟2 * trace x) • (1 : Octonion R) ∈ imaginary R := by
   rw [mem_imaginary, _root_.map_sub, _root_.map_smul, trace_one, smul_eq_mul, mul_comm (⅟2 : R),
     invOf_mul_cancel_right, sub_self]
