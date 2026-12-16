@@ -22,7 +22,7 @@ subalgebra `H`, this file transports root relations from `P : RootPairing ι ℤ
 It also defines the toral map `RootPairing.cartanOfSimpleRoots` from the scalar-extended
 cocharacters `K ⊗[ℤ] Y` to `H`, specified by evaluation against the simple roots of a base, and
 shows that it is compatible with all roots and coroots. Its kernel is the common kernel of the
-roots.
+roots, and it is determined by its root evaluations, so it does not depend on the base.
 -/
 
 public section
@@ -196,5 +196,24 @@ theorem ker_cartanOfSimpleRoots :
   simp only [Submodule.mem_iInf, LinearMap.mem_ker] at hy ⊢
   intro i
   rw [← P.weight_cartanOfSimpleRoots e he b, hy, map_zero]
+
+/-- The toral map is determined by its simple-root evaluations: any linear map to the splitting
+Cartan that evaluates against each simple root as the corresponding root of `P` is the toral
+map. -/
+theorem eq_cartanOfSimpleRoots_of_weight (g : K ⊗[ℤ] Y →ₗ[K] H)
+    (hg : ∀ (i : b.support) y, (i : Weight K H L) (g y) = (P.root' (e.symm i)).baseChange K y) :
+    g = P.cartanOfSimpleRoots e b := by
+  refine LinearMap.ext fun y ↦ ?_
+  apply (Module.evalEquiv K H).injective
+  apply b.toWeightBasis.ext
+  intro j
+  simpa [weight_cartanOfSimpleRoots_simple] using hg j y
+
+include he in
+/-- For a pairing-preserving root bijection, the toral map does not depend on the base. -/
+theorem cartanOfSimpleRoots_eq_cartanOfSimpleRoots (b' : (rootSystem H).Base) :
+    P.cartanOfSimpleRoots e b = P.cartanOfSimpleRoots e b' :=
+  P.eq_cartanOfSimpleRoots_of_weight e b' _ fun i y ↦ by
+    simpa using P.weight_cartanOfSimpleRoots e he b (e.symm i) y
 
 end RootPairing

@@ -52,14 +52,14 @@ variable {ι X Y : Type*} [Finite ι] [AddCommGroup X] [AddCommGroup Y]
 def frameHom : RootPairing.ChevalleyLieAlgebra c →ₗ⁅ℤ⁆ L where
   toLinearMap := (LinearMap.liftBaseChangeEquiv K).symm E.toLinearEquiv.toLinearMap
   map_lie' {z w} := by
-    -- Expose the tensor generators beneath the restriction of scalars.
-    change E (1 ⊗ₜ[ℤ] ⁅z, w⁆) =
-      ⁅E (1 ⊗ₜ[ℤ] z), E (1 ⊗ₜ[ℤ] w)⁆
+    simp only [LinearMap.toFun_eq_coe, LinearMap.liftBaseChangeEquiv_symm_apply,
+      LinearEquiv.coe_toLinearMap, LieEquiv.coe_toLinearEquiv]
     rw [← LieEquiv.map_lie, LieAlgebra.ExtendScalars.bracket_tmul, one_mul]
 
 /-- The integral map sends `z` to `E (1 ⊗ₜ z)`. -/
 @[simp] theorem frameHom_apply (z : RootPairing.ChevalleyLieAlgebra c) :
-    frameHom c E z = E (1 ⊗ₜ[ℤ] z) := (rfl)
+    frameHom c E z = E (1 ⊗ₜ[ℤ] z) :=
+  LinearMap.liftBaseChangeEquiv_symm_apply K _ z
 
 /-- The image of the full cocharacter lattice and integral root lines in a scalar-extended
 realization. In characteristic zero the integral comparison is injective. -/
@@ -241,16 +241,25 @@ def toDerivedLieHom : A →ₗ⁅K⁆ L :=
   | tmul a y =>
     rw [LinearMap.baseChange_tmul, toDerivedLieHom, LieHom.liftBaseChange_tmul,
       hx.toAmbientLieHom_cartan, LinearMap.liftBaseChangeEquiv_symm_apply]
-    have h : a • P.cartanOfSimpleRoots e b (1 ⊗ₜ[ℤ] y) =
-        P.cartanOfSimpleRoots e b (a ⊗ₜ[ℤ] y) := by
-      rw [← map_smul, TensorProduct.smul_tmul', smul_eq_mul, mul_one]
-    exact congrArg Subtype.val h
+    rw [← SetLike.val_smul, ← map_smul, TensorProduct.smul_tmul', smul_eq_mul, mul_one]
   | add y z hy hz => simp [hy, hz]
 
 /-- On a pure toral tensor the map is the toral map specified by the simple-root evaluations. -/
 @[simp] theorem toDerivedLieHom_tmul_cartan (a : K) (y : Y) :
     hx.toDerivedLieHom P e he b (a ⊗ₜ[ℤ] cartan C y) = P.cartanOfSimpleRoots e b (a ⊗ₜ[ℤ] y) := by
   rw [← LinearMap.baseChange_tmul, toDerivedLieHom_baseChange_cartan]
+
+/-- The map to the normalized semisimple frame does not depend on the auxiliary base. -/
+theorem toDerivedLieHom_eq_toDerivedLieHom (b' : (rootSystem H).Base) :
+    hx.toDerivedLieHom P e he b = hx.toDerivedLieHom P e he b' := by
+  have h : (hx.toDerivedLieHom P e he b).toLinearMap =
+      (hx.toDerivedLieHom P e he b').toLinearMap := by
+    apply baseChange_linearMap_ext
+    · intro y
+      simp [P.cartanOfSimpleRoots_eq_cartanOfSimpleRoots e he b b']
+    · intro i
+      simp
+  exact LieHom.ext (LinearMap.congr_fun h)
 
 /-- The projection to the normalized semisimple frame is surjective. -/
 theorem toDerivedLieHom_surjective : Function.Surjective (hx.toDerivedLieHom P e he b) := by
@@ -274,26 +283,18 @@ theorem rootCoordinate_toDerivedLieHom (z : A) (i : ι) :
   let B := hx.toIsSl2System.rootSimpleCorootFieldBasis b
   let f := (Finsupp.lapply (.inl (e i))).comp B.repr.toLinearMap
   have h : f.comp H.incl.toLinearMap = 0 := b.toCoweightBasis.ext fun j ↦ by
-    simp only [f, LinearMap.comp_apply, LieHom.coe_toLinearMap, LieSubalgebra.coe_incl,
-      RootPairing.Base.toCoweightBasis_apply, rootSystem_coroot_apply, LinearMap.zero_apply,
-      LinearEquiv.coe_toLinearMap, Finsupp.lapply_apply]
-    rw [← hx.toIsSl2System.rootSimpleCorootFieldBasis_inr b j, Basis.repr_self,
-      Finsupp.single_eq_of_ne (by simp)]
+    have hj : B.repr (coroot (j : Weight K H L) : L) = Finsupp.single (.inr j) 1 := by
+      rw [← hx.toIsSl2System.rootSimpleCorootFieldBasis_inr b j, Basis.repr_self]
+    simp [f, hj]
   have h' : f.comp (hx.toDerivedLieHom P e he b).toLinearMap =
       (Finsupp.lapply i).comp ((LinearMap.snd K _ _).comp (baseChangeEquiv C K).toLinearMap) := by
     apply baseChange_linearMap_ext
     · intro y
-      have hy := LinearMap.congr_fun h (P.cartanOfSimpleRoots e b (1 ⊗ₜ[ℤ] y))
-      simpa only [LinearMap.comp_apply, LinearMap.zero_apply, LieHom.coe_toLinearMap,
-        toDerivedLieHom_tmul_cartan, LinearEquiv.coe_toLinearMap, LinearMap.snd_apply,
-        Finsupp.lapply_apply, baseChangeEquiv_tmul_snd_apply, equivProd_cartan, Finsupp.zero_apply,
-        zero_smul, LieSubalgebra.coe_incl] using hy
+      simpa using LinearMap.congr_fun h (P.cartanOfSimpleRoots e b (1 ⊗ₜ[ℤ] y))
     · intro j
-      simp only [f, LinearMap.comp_apply, LieHom.coe_toLinearMap, toDerivedLieHom_tmul_root,
-        one_smul, LinearEquiv.coe_toLinearMap, baseChangeEquiv_tmul_root, LinearMap.snd_apply,
-        Finsupp.lapply_apply]
-      rw [← hx.toIsSl2System.rootSimpleCorootFieldBasis_inl b (e j), Basis.repr_self]
-      simp [Finsupp.single_apply]
+      have hj : B.repr (x (e j)) = Finsupp.single (.inl (e j)) 1 := by
+        rw [← hx.toIsSl2System.rootSimpleCorootFieldBasis_inl b (e j), Basis.repr_self]
+      simp [f, hj, Finsupp.single_apply]
   exact LinearMap.congr_fun h' z
 
 /-- The projection to the normalized semisimple frame has the center as its kernel. -/
@@ -312,11 +313,10 @@ theorem ker_toDerivedLieHom :
       exact Prod.ext rfl hr.symm
     have hy : P.cartanOfSimpleRoots e b y = 0 := by
       apply Subtype.val_injective
-      rw [← toDerivedLieHom_baseChange_cartan hx P e he b y, hzy]
-      exact hz0
+      rw [← toDerivedLieHom_baseChange_cartan hx P e he b y, hzy, hz0, ZeroMemClass.coe_zero]
     have hker : y ∈ ⨅ i, LinearMap.ker ((P.root' i).baseChange K) := by
       rw [← P.ker_cartanOfSimpleRoots e he b]
-      exact hy
+      exact LinearMap.mem_ker.mpr hy
     rw [← hzy, baseChange_cartan_mem_center_iff]
     simpa only [Submodule.mem_iInf, LinearMap.mem_ker] using hker
   · intro hz
@@ -362,6 +362,13 @@ def fullFrameEquiv : A ≃ₗ⁅K⁆ center K A × L :=
     (hx.fullFrameEquiv P e he b a).1 = (centerDerivedEquiv C K a).1 := by
   simp [fullFrameEquiv]
 
+/-- The full comparison does not depend on the auxiliary base. -/
+theorem fullFrameEquiv_eq_fullFrameEquiv (b' : (rootSystem H).Base) :
+    hx.fullFrameEquiv P e he b = hx.fullFrameEquiv P e he b' := by
+  ext a
+  · simp
+  · simp [hx.toDerivedLieHom_eq_toDerivedLieHom P e he b b']
+
 /-- A root vector lies wholly in the semisimple factor of the frame. -/
 @[simp] theorem fullFrameEquiv_tmul_root (a : K) (i : ι) :
     hx.fullFrameEquiv P e he b (a ⊗ₜ[ℤ] root C i) = (0, a • x (e i)) := by
@@ -392,20 +399,9 @@ theorem fullFrameEquiv_chevalleyInvolution (z : A) :
       F.comp E := by
     apply baseChange_linearMap_ext
     · intro y
-      simp only [E, F, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-        LieEquiv.coe_toLinearEquiv, LieEquiv.baseChange_tmul, chevalleyInvolution_cartan,
-        TensorProduct.tmul_neg, map_neg, LinearMap.prod_apply, Function.prod_apply,
-        LinearMap.neg_apply, LinearMap.fst_apply, LinearMap.snd_apply]
-      refine Prod.ext ?_ ?_
-      · rw [Prod.fst_neg]
-      · rw [Prod.snd_neg, fullFrameEquiv_snd, toDerivedLieHom_tmul_cartan, hx.map_cartan]
+      simp [E, F, TensorProduct.tmul_neg, hx.map_cartan, Prod.ext_iff]
     · intro i
-      simp only [E, F, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-        LieEquiv.coe_toLinearEquiv, LieEquiv.baseChange_tmul, chevalleyInvolution_root,
-        TensorProduct.tmul_neg, map_neg, LinearMap.prod_apply, Function.prod_apply,
-        LinearMap.neg_apply, LinearMap.fst_apply, LinearMap.snd_apply, fullFrameEquiv_tmul_root,
-        one_smul, Prod.neg_mk, neg_zero]
-      rw [hx.map_root, map_reflectionPerm_self_eq_neg e he i, LieAlgebra.IsKilling.val_neg_root]
+      simp [E, F, TensorProduct.tmul_neg, hx.map_root, map_reflectionPerm_self_eq_neg e he i]
   exact LinearMap.congr_fun h z
 
 end
