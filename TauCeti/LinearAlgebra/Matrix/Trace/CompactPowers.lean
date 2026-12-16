@@ -36,8 +36,8 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] {M : Matrix ι ι ℝ}
 include h in
 /-- Arbitrarily late returns to a compact set put every complex root of the
 characteristic polynomial in the closed unit disc. -/
-theorem norm_le_one_of_mem_roots_charpoly_of_frequently_pow_mem_isCompact {z : ℂ}
-    (hz : z ∈ (Complex.ofRealHom.mapMatrix M).charpoly.roots) : ‖z‖ ≤ 1 := by
+theorem norm_le_one_of_frequently_pow_mem_isCompact_of_mem_roots_charpoly {z : ℂ}
+    (hz : z ∈ (M.map ((↑) : ℝ → ℂ)).charpoly.roots) : ‖z‖ ≤ 1 := by
   obtain ⟨K, hk, hx⟩ := h
   obtain ⟨v, hv, he⟩ := Matrix.isRoot_charpoly_iff_exists_mulVec_eq_smul.mp
     ((Polynomial.mem_roots (Matrix.charpoly_monic _).ne_zero).mp hz)
@@ -63,21 +63,21 @@ its absolute trace is at most its dimension. -/
 theorem abs_trace_le_card_of_frequently_pow_mem_isCompact :
     |M.trace| ≤ (Fintype.card ι : ℝ) := by
   rw [trace_eq_re_sum_roots_charpoly_map_ofReal,
-    ← card_roots_charpoly_of_isAlgClosed (Complex.ofRealHom.mapMatrix M)]
+    ← card_roots_charpoly_of_isAlgClosed (M.map ((↑) : ℝ → ℂ))]
   exact Multiset.abs_re_sum_le_card_of_norm_le_one _ fun _ hz ↦
-    norm_le_one_of_mem_roots_charpoly_of_frequently_pow_mem_isCompact h hz
+    norm_le_one_of_frequently_pow_mem_isCompact_of_mem_roots_charpoly h hz
 
 private theorem unipotent_of_trace (ht : M.trace = (Fintype.card ι : ℝ)) :
     IsNilpotent (M - 1) := by
   have htr := trace_eq_re_sum_roots_charpoly_map_ofReal M
-  have hc := card_roots_charpoly_of_isAlgClosed (Complex.ofRealHom.mapMatrix M)
-  let A := Complex.ofRealHom.mapMatrix M
+  have hc := card_roots_charpoly_of_isAlgClosed (M.map ((↑) : ℝ → ℂ))
+  let A := M.map ((↑) : ℝ → ℂ)
   have he : A.charpoly.roots = Multiset.replicate (Fintype.card ι) 1 := by
     have hsum : A.charpoly.roots.sum.re = A.charpoly.roots.card := by
       exact htr.symm.trans (ht.trans (congrArg Nat.cast hc.symm))
     have heq := Multiset.eq_replicate_of_mem
-      (Complex.eq_one_of_re_multiset_sum_eq_card_of_norm_le_one
-        (fun _ hz ↦ norm_le_one_of_mem_roots_charpoly_of_frequently_pow_mem_isCompact h hz) hsum)
+      (Multiset.eq_one_of_re_sum_eq_card_of_norm_le_one _ hsum
+        (fun _ hz ↦ norm_le_one_of_frequently_pow_mem_isCompact_of_mem_roots_charpoly h hz))
     simpa only [A, hc] using heq
   have hp : A.charpoly = (X - 1) ^ Fintype.card ι := by
     conv_lhs => rw [(IsAlgClosed.splits _).eq_prod_roots_of_monic (Matrix.charpoly_monic _), he]
@@ -93,11 +93,11 @@ private theorem unipotent_of_trace (ht : M.trace = (Fintype.card ι : ℝ)) :
 /-- Compact returns rule out generalized eigenvectors of rank two at one. -/
 theorem sub_one_mul_eq_zero_of_frequently_pow_mem_isCompact_of_sq
     {B : Matrix ι ι ℝ}
-    (hb : (M - 1) * ((M - 1) * B) = 0) : (M - 1) * B = 0 := by
+    (hb : (M - 1) ^ 2 * B = 0) : (M - 1) * B = 0 := by
   obtain ⟨K, hk, hx⟩ := h
   let D := (M - 1) * B
   have hd : M * D = D := by
-    rwa [sub_mul, one_mul, sub_eq_zero] at hb
+    rwa [sq, Matrix.mul_assoc, sub_mul, one_mul, sub_eq_zero] at hb
   have he (n : ℕ) : M ^ n * B = n • D + B := by
     induction n with
     | zero => simp
@@ -131,7 +131,7 @@ theorem eq_one_of_frequently_pow_mem_isCompact_of_trace_eq_card
   | zero => simpa using hz
   | succ d ih =>
     apply ih
-    rw [pow_succ', pow_succ'] at hz
+    rw [pow_succ', pow_succ', ← Matrix.mul_assoc, ← sq] at hz
     rw [pow_succ']
     exact sub_one_mul_eq_zero_of_frequently_pow_mem_isCompact_of_sq h hz
 

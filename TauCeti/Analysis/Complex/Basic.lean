@@ -467,14 +467,10 @@ theorem abs_re_sum_le_card_of_norm_le_one (s : Multiset ℂ)
   rw [hsum]
   simpa only [nsmul_eq_mul, mul_one] using h
 
-end Multiset
-
-namespace Complex
-
 /-- Equality in the upper bound on the real part forces each summand to be one. -/
-theorem eq_one_of_re_multiset_sum_eq_card_of_norm_le_one {s : Multiset ℂ}
-    (hs : ∀ z ∈ s, ‖z‖ ≤ 1)
-    (he : s.sum.re = (s.card : ℝ)) (z : ℂ) (hz : z ∈ s) : z = 1 := by
+theorem eq_one_of_re_sum_eq_card_of_norm_le_one (s : Multiset ℂ)
+    (he : s.sum.re = (s.card : ℝ)) (hs : ∀ z ∈ s, ‖z‖ ≤ 1)
+    (z : ℂ) (hz : z ∈ s) : z = 1 := by
   have hb := hs z hz
   obtain ⟨s, rfl⟩ := Multiset.exists_cons_of_mem hz
   have h := s.abs_re_sum_le_card_of_norm_le_one
@@ -482,6 +478,10 @@ theorem eq_one_of_re_multiset_sum_eq_card_of_norm_le_one {s : Multiset ℂ}
   rw [Multiset.sum_cons, Complex.add_re, Multiset.card_cons, Nat.cast_add, Nat.cast_one] at he
   have hr : z.re = 1 := by linarith [(le_abs_self _).trans h, z.re_le_norm]
   exact Complex.ext hr (RCLike.im_eq_zero_of_le (a := z) (hb.trans hr.ge))
+
+end Multiset
+
+namespace Complex
 
 /-- The square of `1 + i`. -/
 theorem one_add_I_sq : (1 + I) ^ 2 = 2 * I := by

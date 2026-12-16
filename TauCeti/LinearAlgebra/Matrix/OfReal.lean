@@ -215,9 +215,8 @@ theorem trace_map_ofReal [Fintype n] (X : Matrix n n ℝ) :
 /-- The trace of a real matrix is the real part of the sum of its complex roots. -/
 theorem trace_eq_re_sum_roots_charpoly_map_ofReal [Fintype n] [DecidableEq n]
     (A : Matrix n n ℝ) :
-    A.trace = (Complex.ofRealHom.mapMatrix A).charpoly.roots.sum.re := by
-  have ht : (Complex.ofRealHom.mapMatrix A).trace = (A.trace : ℂ) := trace_map_ofReal A
-  rw [← Matrix.trace_eq_sum_roots_charpoly, ht, Complex.ofReal_re]
+    A.trace = (A.map ((↑) : ℝ → ℂ)).charpoly.roots.sum.re := by
+  rw [← Matrix.trace_eq_sum_roots_charpoly, trace_map_ofReal, Complex.ofReal_re]
 
 /-- A real square matrix is invertible exactly when it is invertible as a complex matrix: the
 case `ℝ → ℂ` of `Matrix.isUnit_map_iff`. -/
