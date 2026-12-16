@@ -153,37 +153,52 @@ theorem algebraMap_rationalDiagramForm_list_prod_list_prod (u v : List I) :
   congr 1
   exact LaurentPolynomial.algebraMap_ratFunc_laurentEval _
 
+/-- Laurent expansion of the rational form after extending both inputs along Laurent
+evaluation at `RatFunc.X` is the coefficientwise inclusion of the integral diagram form. -/
+theorem algebraMap_rationalDiagramForm_lift_ι (x y : FreeAlgebra ℤ[T;T⁻¹] I) :
+    letI : Algebra ℤ[T;T⁻¹] (RatFunc ℚ) :=
+      (laurentEval (R := ℤ) (Units.mk0 (RatFunc.X : RatFunc ℚ)
+        RatFunc.X_ne_zero)).toRingHom.toAlgebra
+    algebraMap (RatFunc ℚ) ℚ⸨X⸩
+        (A.rationalDiagramForm (lift ℤ[T;T⁻¹] (ι (RatFunc ℚ)) x)
+          (lift ℤ[T;T⁻¹] (ι (RatFunc ℚ)) y)) =
+      HahnSeries.mapRingHom (Int.castRingHom ℚ) (A.diagramForm x y) := by
+  have hχ : (fun i j => algebraMap ℤ[T;T⁻¹] (RatFunc ℚ) (A.formBicharacter i j)) =
+      (fun i j => (RatFunc.X : RatFunc ℚ) ^ A.crossingDegree i j) := by
+    funext i j
+    simp [formBicharacter_def, RingHom.algebraMap_toAlgebra, laurentEval_T]
+  have he (r : ℤ[T;T⁻¹]) :
+      algebraMap (RatFunc ℚ) ℚ⸨X⸩ (algebraMap ℤ[T;T⁻¹] (RatFunc ℚ) r) =
+        HahnSeries.mapRingHom (Int.castRingHom ℚ) (algebraMap ℤ[T;T⁻¹] ℤ⸨X⸩ r) := by
+    simp only [RingHom.algebraMap_toAlgebra, AlgHom.toRingHom_eq_coe,
+      AlgHom.coe_toRingHom]
+    exact LaurentPolynomial.algebraMap_ratFunc_laurentEval r
+  induction x using FreeAlgebra.induction_ι_mul generalizing y with
+  | one =>
+    simpa only [map_one, rationalDiagramForm_one_left, algebraMapInv_lift_ι,
+      diagramForm_one_left] using he (algebraMapInv y)
+  | smul r x hx =>
+    simp only [map_smul, ← algebraMap_smul (RatFunc ℚ) r, LinearMap.smul_apply]
+    simp only [smul_eq_mul, Algebra.smul_def, map_mul, he, hx]
+  | add x z hx hz =>
+    simp only [map_add, LinearMap.add_apply, hx, hz]
+  | ι_mul i x hx =>
+    simp only [map_mul, lift_ι_apply, rationalDiagramForm_ι_mul_left]
+    have hr := congrArg (fun χ : I → I → RatFunc ℚ =>
+      freeRemove χ i (lift ℤ[T;T⁻¹] (ι (RatFunc ℚ)) y)) hχ
+    rw [← hr, freeRemove_lift_ι]
+    simp only [map_mul, expansion_norm, hx, diagramForm_ι_mul_left]
+
 /-- Every value of the integral diagram form is the Laurent expansion of a unique rational
 function. The comparison of integral and rational coefficients takes place in `ℚ⸨X⸩`. -/
 theorem existsUnique_ratFunc_diagramForm (x y : FreeAlgebra ℤ[T;T⁻¹] I) :
     ∃! f : RatFunc ℚ, algebraMap (RatFunc ℚ) ℚ⸨X⸩ f =
       HahnSeries.mapRingHom (Int.castRingHom ℚ) (A.diagramForm x y) := by
-  have hex : ∃ f : RatFunc ℚ, algebraMap (RatFunc ℚ) ℚ⸨X⸩ f =
-      HahnSeries.mapRingHom (Int.castRingHom ℚ) (A.diagramForm x y) := by
-    induction x using FreeAlgebra.induction_ι_mul generalizing y with
-    | one =>
-      refine ⟨algebraMap ℤ[T;T⁻¹] (RatFunc ℚ) (algebraMapInv y), ?_⟩
-      rw [diagramForm_one_left, LaurentPolynomial.algebraMap_eq_toLaurentSeries]
-      simp only [RingHom.algebraMap_toAlgebra, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom]
-      exact LaurentPolynomial.algebraMap_ratFunc_laurentEval _
-    | smul r x hx =>
-      obtain ⟨f, hf⟩ := hx y
-      refine ⟨algebraMap ℤ[T;T⁻¹] (RatFunc ℚ) r * f, ?_⟩
-      rw [map_mul, hf, map_smul, LinearMap.smul_apply, Algebra.smul_def, map_mul,
-        LaurentPolynomial.algebraMap_eq_toLaurentSeries]
-      congr 1
-      simp only [RingHom.algebraMap_toAlgebra, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom]
-      exact LaurentPolynomial.algebraMap_ratFunc_laurentEval _
-    | add x z hx hz =>
-      obtain ⟨f, hf⟩ := hx y
-      obtain ⟨g, hg⟩ := hz y
-      exact ⟨f + g, by simp only [map_add, LinearMap.add_apply, hf, hg]⟩
-    | ι_mul i x hx =>
-      obtain ⟨f, hf⟩ := hx (freeRemove A.formBicharacter i y)
-      refine ⟨(1 - (RatFunc.X : RatFunc ℚ) ^ (2 * A.symmetrizer i))⁻¹ * f, ?_⟩
-      rw [map_mul, expansion_norm, hf, diagramForm_ι_mul_left, map_mul]
-  obtain ⟨f, hf⟩ := hex
-  exact ⟨f, hf, fun g hg => (algebraMap (RatFunc ℚ) ℚ⸨X⸩).injective (hg.trans hf.symm)⟩
+  refine ⟨A.rationalDiagramForm (lift ℤ[T;T⁻¹] (ι (RatFunc ℚ)) x)
+    (lift ℤ[T;T⁻¹] (ι (RatFunc ℚ)) y), A.algebraMap_rationalDiagramForm_lift_ι x y, ?_⟩
+  intro g hg
+  exact (algebraMap (RatFunc ℚ) ℚ⸨X⸩).injective
+    (hg.trans (A.algebraMap_rationalDiagramForm_lift_ι x y).symm)
 
 end TauCeti.SymmetrizableDatum
 
