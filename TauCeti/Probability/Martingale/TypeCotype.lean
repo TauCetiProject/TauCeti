@@ -50,7 +50,9 @@ We prove the elementary facts about these notions:
   same bound for the maximal jump `TauCeti.jumpMax`, the `ℓ^∞` norm of the jumps;
 * martingale type and cotype bounds pass to every Banach space that embeds by a linear isometry,
   since a continuous linear map sends martingales to martingales; in particular they are
-  invariant under linear isometric equivalences;
+  invariant under linear isometric equivalences. For positive inner exponents they pass to every
+  Banach space `X` with a continuous linear map `L` into the given space satisfying
+  `‖x‖ ≤ c ‖L x‖`, with the constant multiplied by `c ‖L‖`;
 * for positive inner and outer exponents, no type or cotype bound of a nontrivial space has a
   constant below `1`, as the constant martingales show;
 * a Hilbert space has martingale type `2` and cotype `2` with outer exponent `2` and
@@ -90,6 +92,12 @@ We prove the elementary facts about these notions:
   `TauCeti.MartingaleCotypeBound.of_linearIsometry`, `LinearIsometryEquiv.martingaleTypeBound_iff`,
   `LinearIsometryEquiv.martingaleCotypeBound_iff`: bounds pass to subspaces and are invariant under
   linear isometric equivalences.
+* `ContinuousLinearMap.jumpNorm_comp_le`, `ContinuousLinearMap.jumpNorm_le_mul_jumpNorm_comp`:
+  composing with a continuous linear map `L` multiplies the jump norm by at most `‖L‖`, and by at
+  least `1 / c` when `‖x‖ ≤ c ‖L x‖`.
+* `TauCeti.MartingaleTypeBound.of_antilipschitz`,
+  `TauCeti.MartingaleCotypeBound.of_antilipschitz`: bounds pass to isomorphic copies of subspaces,
+  with the constant multiplied by `c ‖L‖`.
 * `TauCeti.jumpMax_le_jumpNorm`, `TauCeti.MartingaleCotypeBound.eLpNorm_jumpMax_le`: the maximal
   jump is at most every jump norm, so a cotype bound also bounds the maximal jump.
 * `TauCeti.MartingaleTypeBound.one_le`, `TauCeti.MartingaleCotypeBound.one_le`: for positive inner
@@ -240,6 +248,47 @@ theorem _root_.LinearIsometry.jumpNorm_comp {R F : Type*} [Semiring R] [Seminorm
     jumpNorm (fun j ω ↦ e (f j ω)) N s = jumpNorm f N s := by
   funext ω
   simp only [jumpNorm_def, ← map_sub, LinearIsometry.eNorm_map]
+
+/-- If the first `N + 1` jump terms of `g` at `ω` are at most `c` times those of `f`, so is the
+jump norm with a positive exponent: the `ℓˢ` norm is monotone and homogeneous. -/
+theorem jumpNorm_le_mul_of_jumpTerm_le {F : Type*} [SeminormedAddCommGroup F] {f : ℕ → Ω → E}
+    {g : ℕ → Ω → F} {N : ℕ} {s : ℝ} (hs : 0 < s) {c : ℝ≥0∞} {ω : Ω}
+    (h : ∀ i ≤ N, jumpTerm g ω i ≤ c * jumpTerm f ω i) :
+    jumpNorm g N s ω ≤ c * jumpNorm f N s ω := by
+  simp only [jumpNorm_eq_sum_jumpTerm]
+  calc (∑ i ∈ range (N + 1), jumpTerm g ω i ^ s) ^ (1 / s)
+      ≤ (∑ i ∈ range (N + 1), (c * jumpTerm f ω i) ^ s) ^ (1 / s) :=
+        ENNReal.rpow_le_rpow (sum_le_sum fun i hi ↦ ENNReal.rpow_le_rpow
+          (h i (Nat.lt_succ_iff.1 (mem_range.1 hi))) hs.le) (one_div_nonneg.2 hs.le)
+    _ = c * (∑ i ∈ range (N + 1), jumpTerm f ω i ^ s) ^ (1 / s) := by
+        simp only [ENNReal.mul_rpow_of_nonneg _ _ hs.le, ← mul_sum]
+        rw [ENNReal.mul_rpow_of_nonneg _ _ (one_div_nonneg.2 hs.le), ← ENNReal.rpow_mul,
+          mul_one_div_cancel hs.ne', ENNReal.rpow_one]
+
+/-- Composing a sequence with a continuous linear map multiplies its jump norm with a positive
+exponent by at most the operator norm. -/
+theorem _root_.ContinuousLinearMap.jumpNorm_comp_le {𝕜 F : Type*} [NontriviallyNormedField 𝕜]
+    [SeminormedAddCommGroup F] [NormedSpace 𝕜 E] [NormedSpace 𝕜 F] (L : E →L[𝕜] F)
+    (f : ℕ → Ω → E) (N : ℕ) {s : ℝ} (hs : 0 < s) (ω : Ω) :
+    jumpNorm (fun j ω ↦ L (f j ω)) N s ω ≤ ‖L‖ₑ * jumpNorm f N s ω :=
+  jumpNorm_le_mul_of_jumpTerm_le hs fun i _ ↦ by
+    cases i with
+    | zero => exact L.le_opENorm _
+    | succ j => simpa only [jumpTerm_succ, ← map_sub] using L.le_opENorm _
+
+/-- If a continuous linear map `L` is antilipschitz with constant `c`, that is,
+`‖x‖ ≤ c ‖L x‖`, then the jump norm with a positive exponent of a sequence is at most `c` times
+that of its composition with `L`. -/
+theorem _root_.ContinuousLinearMap.jumpNorm_le_mul_jumpNorm_comp {𝕜 F : Type*}
+    [NontriviallyNormedField 𝕜] [SeminormedAddCommGroup F] [NormedSpace 𝕜 E] [NormedSpace 𝕜 F]
+    (L : E →L[𝕜] F) {c : ℝ≥0} (hL : AntilipschitzWith c L) (f : ℕ → Ω → E) (N : ℕ) {s : ℝ}
+    (hs : 0 < s) (ω : Ω) :
+    jumpNorm f N s ω ≤ c * jumpNorm (fun j ω ↦ L (f j ω)) N s ω := by
+  have hx (x : E) : ‖x‖ₑ ≤ c * ‖L x‖ₑ := by simpa using hL x 0
+  refine jumpNorm_le_mul_of_jumpTerm_le hs fun i _ ↦ ?_
+  cases i with
+  | zero => exact hx _
+  | succ j => simpa only [jumpTerm_succ, ← map_sub] using hx _
 
 /-- **Minkowski's inequality** for the jump norm with exponent `s ≥ 1`. -/
 theorem jumpNorm_add_le (f g : ℕ → Ω → E) (N : ℕ) {s : ℝ} (hs : 1 ≤ s) (ω : Ω) :
@@ -579,6 +628,67 @@ theorem _root_.LinearIsometryEquiv.martingaleCotypeBound_iff [CompleteSpace X] (
     fun h ↦ h.of_linearIsometry e.toLinearIsometry⟩
 
 end LinearIsometry
+
+section Antilipschitz
+
+variable {Y : Type*} [NormedAddCommGroup Y] [NormedSpace ℝ Y]
+
+/-- **Martingale type passes to isomorphic copies of subspaces.** Let `L : X →L[ℝ] Y` satisfy
+`‖x‖ ≤ c ‖L x‖`. If the Banach space `Y` has martingale type `t > 0` with outer exponent `r` and
+constant `C`, then `X` has martingale type `t` with outer exponent `r` and constant
+`c C ‖L‖`. For a linear isometry the sharper `TauCeti.MartingaleTypeBound.of_linearIsometry`
+keeps the constant `C`. -/
+theorem MartingaleTypeBound.of_antilipschitz [CompleteSpace X] [CompleteSpace Y] {t r : ℝ}
+    {C : ℝ≥0} (h : MartingaleTypeBound Y t r C) (ht : 0 < t) (L : X →L[ℝ] Y) {c : ℝ≥0}
+    (hL : AntilipschitzWith c L) : MartingaleTypeBound X t r (c * C * ‖L‖₊) := by
+  intro S _ _ ν _ F f hf n
+  have hm (k : ℕ) : AEStronglyMeasurable (f k) ν :=
+    ((hf.stronglyMeasurable k).mono (F.le k)).aestronglyMeasurable
+  calc eLpNorm (f n) (.ofReal r) ν
+      ≤ c * eLpNorm (fun ω ↦ L (f n ω)) (.ofReal r) ν :=
+        eLpNorm_le_mul_eLpNorm_of_ae_le_mul' (hm n) (.of_forall fun ω ↦ by
+          simpa using hL (f n ω) 0) _
+    _ ≤ c * (C * eLpNorm (jumpNorm (fun j ω ↦ L (f j ω)) n t) (.ofReal r) ν) := by
+        gcongr
+        exact h S ν F _ (L.martingale_comp hf) n
+    _ ≤ c * (C * (‖L‖ₑ * eLpNorm (jumpNorm f n t) (.ofReal r) ν)) := by
+        gcongr
+        exact eLpNorm_le_mul_eLpNorm_of_ae_le_mul'' _
+          (aemeasurable_jumpNorm (fun k _ ↦ L.continuous.comp_aestronglyMeasurable (hm k))
+            t).aestronglyMeasurable
+          (.of_forall fun ω ↦ by simpa only [eNorm_eq_self] using L.jumpNorm_comp_le f n ht ω)
+    _ = (c * C * ‖L‖₊ : ℝ≥0) * eLpNorm (jumpNorm f n t) (.ofReal r) ν := by
+        simp only [ENNReal.coe_mul, eNorm_eq_nnNorm]
+        ring
+
+/-- **Martingale cotype passes to isomorphic copies of subspaces.** Let `L : X →L[ℝ] Y` satisfy
+`‖x‖ ≤ c ‖L x‖`. If the Banach space `Y` has martingale cotype `q > 0` with outer exponent `r` and
+constant `C`, then `X` has martingale cotype `q` with outer exponent `r` and constant
+`c C ‖L‖`. For a linear isometry the sharper `TauCeti.MartingaleCotypeBound.of_linearIsometry`
+keeps the constant `C`. -/
+theorem MartingaleCotypeBound.of_antilipschitz [CompleteSpace X] [CompleteSpace Y] {q r : ℝ}
+    {C : ℝ≥0} (h : MartingaleCotypeBound Y q r C) (hq : 0 < q) (L : X →L[ℝ] Y) {c : ℝ≥0}
+    (hL : AntilipschitzWith c L) : MartingaleCotypeBound X q r (c * C * ‖L‖₊) := by
+  intro S _ _ ν _ F f hf n
+  have hm (k : ℕ) : AEStronglyMeasurable (f k) ν :=
+    ((hf.stronglyMeasurable k).mono (F.le k)).aestronglyMeasurable
+  calc eLpNorm (jumpNorm f n q) (.ofReal r) ν
+      ≤ c * eLpNorm (jumpNorm (fun j ω ↦ L (f j ω)) n q) (.ofReal r) ν :=
+        eLpNorm_le_mul_eLpNorm_of_ae_le_mul'
+          (aemeasurable_jumpNorm (fun k _ ↦ hm k) q).aestronglyMeasurable
+          (.of_forall fun ω ↦ by
+            simpa only [eNorm_eq_self] using L.jumpNorm_le_mul_jumpNorm_comp hL f n hq ω) _
+    _ ≤ c * (C * eLpNorm (fun ω ↦ L (f n ω)) (.ofReal r) ν) := by
+        gcongr
+        exact h S ν F _ (L.martingale_comp hf) n
+    _ ≤ c * (C * (‖L‖ₑ * eLpNorm (f n) (.ofReal r) ν)) := by
+        gcongr
+        exact L.eLpNorm_comp_le
+    _ = (c * C * ‖L‖₊ : ℝ≥0) * eLpNorm (f n) (.ofReal r) ν := by
+        simp only [ENNReal.coe_mul, eNorm_eq_nnNorm]
+        ring
+
+end Antilipschitz
 
 /-- A martingale cotype bound with a positive inner exponent `q` gives the bound with the same
 constant for the maximal jump: cotype `q` implies cotype `∞`. -/

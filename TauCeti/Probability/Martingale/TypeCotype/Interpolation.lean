@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Normed.Interpolation.RealMethod.SecondMean.Basic
+public import TauCeti.Analysis.Normed.Interpolation.RealMethod.SecondMean.Comparison
 public import TauCeti.Probability.Martingale.TypeCotype
 import TauCeti.Analysis.Normed.Interpolation.RealMethod.SecondMean.Matrix
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
@@ -35,6 +35,16 @@ whatever `X₁` is (`TauCeti.martingaleCotypeBound_meanSpace_top_right`), and sy
 (`TauCeti.martingaleCotypeBound_meanSpace_top_left`). When both exponents are infinite, so is
 `p`, and the cotype `∞` bound holds in every Banach space
 (`MeasureTheory.Martingale.eLpNorm_jumpMax_top_le`).
+
+The second mean space is isomorphic to the real interpolation space `(X₀, X₁)_{θ,p}` of the
+`K`-method (`TauCeti.CompatibleCouple.MeanSpace.equivKMethodSpace`), so all four statements hold for
+`(X₀, X₁)_{θ,p}` with the constants multiplied by `48 max(1 / θ, 1 / (1 - θ))`
+(`TauCeti.martingaleTypeBound_kMethodSpace`, `TauCeti.martingaleCotypeBound_kMethodSpace`,
+`TauCeti.martingaleCotypeBound_kMethodSpace_top_right`,
+`TauCeti.martingaleCotypeBound_kMethodSpace_top_left`). More generally, every type or cotype bound
+of the second mean space transfers to `(X₀, X₁)_{θ,p}` with this factor
+(`TauCeti.martingaleTypeBound_kMethodSpace_of_meanSpace`,
+`TauCeti.martingaleCotypeBound_kMethodSpace_of_meanSpace`).
 
 Both bounds are tested on finite probability spaces, and it suffices to test them on `Fin N` with
 its discrete σ-algebra (`TauCeti.martingaleTypeBound_iff_fin`). There the conditional expectations
@@ -251,5 +261,127 @@ theorem martingaleCotypeBound_meanSpace_top_left (C : CompatibleCouple ℝ X₀ 
       eLpNorm_jumpNorm_le_of_meanSpace (ν := ν) hp_top hp'
         (fun u ↦ by simpa using eLpNorm_sum_diffCoeff_smul_top_le (ν := ν) (F := F) n u)
         (eLpNorm_sum_diffCoeff_smul_le_of_cotype hp₁ h₁ n) hf
+
+/-! ### The `K`-method
+
+The second mean space and the real interpolation space `(X₀, X₁)_{θ,p}` of the `K`-method are
+isomorphic (`TauCeti.CompatibleCouple.MeanSpace.equivKMethodSpace`), so every type and cotype bound
+transfers between them, at the cost of the factor `48 max(1 / θ, 1 / (1 - θ))`. -/
+
+section KMethod
+
+variable [Fact (1 ≤ p)]
+
+/-- The inverse of the isomorphism between the second mean space and `(X₀, X₁)_{θ,p}` is
+antilipschitz with constant `4 max(1 / θ, 1 / (1 - θ))` and has norm at most `12`. -/
+private theorem antilipschitz_equivKMethodSpace_symm (C : CompatibleCouple ℝ X₀ X₁ V)
+    (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹) :
+    let L : C.KMethodSpace θ p →L[ℝ] C.MeanSpace θ p₀ p₁ :=
+      (CompatibleCouple.MeanSpace.equivKMethodSpace C θ hp).symm
+    AntilipschitzWith (4 * (max θ⁻¹ (1 - θ)⁻¹).toNNReal) L ∧ ‖L‖₊ ≤ 12 := by
+  set e := CompatibleCouple.MeanSpace.equivKMethodSpace C θ hp
+  have hM : 0 ≤ max θ⁻¹ (1 - θ)⁻¹ :=
+    le_max_of_le_left (inv_pos.2 (Fact.out (p := θ ∈ Set.Ioo 0 1)).1).le
+  refine ⟨ContinuousLinearMap.antilipschitz_of_bound _ fun z ↦ ?_,
+    ContinuousLinearMap.opNNNorm_le_bound _ 12 fun z ↦ ?_⟩
+  · have h := CompatibleCouple.MeanSpace.norm_equivKMethodSpace_le hp (e.symm z)
+    rw [e.apply_symm_apply] at h
+    simpa [Real.coe_toNNReal _ hM] using h
+  · rw [← NNReal.coe_le_coe]
+    exact CompatibleCouple.MeanSpace.norm_equivKMethodSpace_symm_le hp z
+
+/-- **Martingale type transfers from the second mean space to the `K`-method.** For
+`1 / p = (1 - θ) / p₀ + θ / p₁`, a martingale type bound with constant `D` on the second mean
+space `S(X₀, X₁) = C.MeanSpace θ p₀ p₁` gives the bound with constant
+`48 max(1 / θ, 1 / (1 - θ)) D` on the real interpolation space `(X₀, X₁)_{θ,p}`. -/
+theorem martingaleTypeBound_kMethodSpace_of_meanSpace (C : CompatibleCouple ℝ X₀ X₁ V)
+    (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹) {s r : ℝ} (hs : 0 < s)
+    {D : ℝ≥0} (h : MartingaleTypeBound (C.MeanSpace θ p₀ p₁) s r D) :
+    MartingaleTypeBound (C.KMethodSpace θ p) s r (48 * (max θ⁻¹ (1 - θ)⁻¹).toNNReal * D) := by
+  obtain ⟨hL, hnorm⟩ := antilipschitz_equivKMethodSpace_symm C hp
+  refine (h.of_antilipschitz hs _ hL).mono hs le_rfl ?_
+  calc 4 * (max θ⁻¹ (1 - θ)⁻¹).toNNReal * D * ‖_‖₊
+      ≤ 4 * (max θ⁻¹ (1 - θ)⁻¹).toNNReal * D * 12 := by gcongr
+    _ = 48 * (max θ⁻¹ (1 - θ)⁻¹).toNNReal * D := by ring
+
+/-- **Martingale cotype transfers from the second mean space to the `K`-method.** For
+`1 / p = (1 - θ) / p₀ + θ / p₁`, a martingale cotype bound with constant `D` on the second mean
+space `S(X₀, X₁) = C.MeanSpace θ p₀ p₁` gives the bound with constant
+`48 max(1 / θ, 1 / (1 - θ)) D` on the real interpolation space `(X₀, X₁)_{θ,p}`. -/
+theorem martingaleCotypeBound_kMethodSpace_of_meanSpace (C : CompatibleCouple ℝ X₀ X₁ V)
+    (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹) {s r : ℝ} (hs : 0 < s)
+    {D : ℝ≥0} (h : MartingaleCotypeBound (C.MeanSpace θ p₀ p₁) s r D) :
+    MartingaleCotypeBound (C.KMethodSpace θ p) s r (48 * (max θ⁻¹ (1 - θ)⁻¹).toNNReal * D) := by
+  obtain ⟨hL, hnorm⟩ := antilipschitz_equivKMethodSpace_symm C hp
+  refine (h.of_antilipschitz hs _ hL).mono hs le_rfl ?_
+  calc 4 * (max θ⁻¹ (1 - θ)⁻¹).toNNReal * D * ‖_‖₊
+      ≤ 4 * (max θ⁻¹ (1 - θ)⁻¹).toNNReal * D * 12 := by gcongr
+    _ = 48 * (max θ⁻¹ (1 - θ)⁻¹).toNNReal * D := by ring
+
+/-- **Martingale type interpolates under the `K`-method.** Let `0 < θ < 1`, `1 ≤ p₀, p₁ < ∞` and
+`1 / p = (1 - θ) / p₀ + θ / p₁`. If `X₀` has martingale type `p₀` and `X₁` has martingale type
+`p₁`, with equal inner and outer exponents and constants `C₀` and `C₁`, then the real
+interpolation space `(X₀, X₁)_{θ,p}` has martingale type `p` with constant
+`96 max(1 / θ, 1 / (1 - θ)) C₀ ^ (1 - θ) C₁ ^ θ`. -/
+theorem martingaleTypeBound_kMethodSpace (C : CompatibleCouple ℝ X₀ X₁ V) (hp₀ : p₀ ≠ ∞)
+    (hp₁ : p₁ ≠ ∞) (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹)
+    {C₀ C₁ : ℝ≥0} (h₀ : MartingaleTypeBound X₀ p₀.toReal p₀.toReal C₀)
+    (h₁ : MartingaleTypeBound X₁ p₁.toReal p₁.toReal C₁) :
+    MartingaleTypeBound (C.KMethodSpace θ p) p.toReal p.toReal
+      (96 * (max θ⁻¹ (1 - θ)⁻¹).toNNReal * (C₀ ^ (1 - θ) * C₁ ^ θ)) := by
+  have hpos : 0 < p.toReal := ENNReal.toReal_pos (one_pos.trans_le Fact.out).ne'
+    (ne_top_of_inv_eq Fact.out hp₀ hp)
+  exact (martingaleTypeBound_kMethodSpace_of_meanSpace C hp hpos
+    (martingaleTypeBound_meanSpace C hp₀ hp₁ hp h₀ h₁)).mono hpos le_rfl (le_of_eq (by ring))
+
+/-- **Martingale cotype interpolates under the `K`-method.** Let `0 < θ < 1`, `1 ≤ p₀, p₁ < ∞`
+and `1 / p = (1 - θ) / p₀ + θ / p₁`. If `X₀` has martingale cotype `p₀` and `X₁` has martingale
+cotype `p₁`, with equal inner and outer exponents and constants `C₀` and `C₁`, then the real
+interpolation space `(X₀, X₁)_{θ,p}` has martingale cotype `p` with constant
+`48 max(1 / θ, 1 / (1 - θ)) C₀ ^ (1 - θ) C₁ ^ θ`. -/
+theorem martingaleCotypeBound_kMethodSpace (C : CompatibleCouple ℝ X₀ X₁ V) (hp₀ : p₀ ≠ ∞)
+    (hp₁ : p₁ ≠ ∞) (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹)
+    {C₀ C₁ : ℝ≥0} (h₀ : MartingaleCotypeBound X₀ p₀.toReal p₀.toReal C₀)
+    (h₁ : MartingaleCotypeBound X₁ p₁.toReal p₁.toReal C₁) :
+    MartingaleCotypeBound (C.KMethodSpace θ p) p.toReal p.toReal
+      (48 * (max θ⁻¹ (1 - θ)⁻¹).toNNReal * (C₀ ^ (1 - θ) * C₁ ^ θ)) :=
+  martingaleCotypeBound_kMethodSpace_of_meanSpace C hp
+    (ENNReal.toReal_pos (one_pos.trans_le Fact.out).ne' (ne_top_of_inv_eq Fact.out hp₀ hp))
+    (martingaleCotypeBound_meanSpace C hp₀ hp₁ hp h₀ h₁)
+
+/-- **Martingale cotype interpolates under the `K`-method, with an infinite second exponent.**
+Let `0 < θ < 1`, `1 ≤ p₀ < ∞` and `1 / p = (1 - θ) / p₀`. If `X₀` has martingale cotype `p₀`,
+with equal inner and outer exponents and constant `C₀`, then for every Banach space `X₁` the real
+interpolation space `(X₀, X₁)_{θ,p}` has martingale cotype `p` with constant
+`48 max(1 / θ, 1 / (1 - θ)) C₀ ^ (1 - θ) 2 ^ θ`. -/
+theorem martingaleCotypeBound_kMethodSpace_top_right (C : CompatibleCouple ℝ X₀ X₁ V)
+    (hp₀ : p₀ ≠ ∞) (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹) {C₀ : ℝ≥0}
+    (h₀ : MartingaleCotypeBound X₀ p₀.toReal p₀.toReal C₀) :
+    MartingaleCotypeBound (C.KMethodSpace θ p) p.toReal p.toReal
+      (48 * (max θ⁻¹ (1 - θ)⁻¹).toNNReal * (C₀ ^ (1 - θ) * 2 ^ θ)) := by
+  have hp' : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * ∞⁻¹ := by
+    rw [ENNReal.inv_top, mul_zero, add_zero, hp]
+  exact martingaleCotypeBound_kMethodSpace_of_meanSpace C hp'
+    (ENNReal.toReal_pos (one_pos.trans_le Fact.out).ne' (ne_top_of_inv_eq Fact.out hp₀ hp'))
+    (martingaleCotypeBound_meanSpace_top_right C hp₀ hp h₀)
+
+/-- **Martingale cotype interpolates under the `K`-method, with an infinite first exponent.**
+Let `0 < θ < 1`, `1 ≤ p₁ < ∞` and `1 / p = θ / p₁`. If `X₁` has martingale cotype `p₁`, with
+equal inner and outer exponents and constant `C₁`, then for every Banach space `X₀` the real
+interpolation space `(X₀, X₁)_{θ,p}` has martingale cotype `p` with constant
+`48 max(1 / θ, 1 / (1 - θ)) 2 ^ (1 - θ) C₁ ^ θ`. -/
+theorem martingaleCotypeBound_kMethodSpace_top_left (C : CompatibleCouple ℝ X₀ X₁ V)
+    (hp₁ : p₁ ≠ ∞) (hp : p⁻¹ = ENNReal.ofReal θ * p₁⁻¹) {C₁ : ℝ≥0}
+    (h₁ : MartingaleCotypeBound X₁ p₁.toReal p₁.toReal C₁) :
+    MartingaleCotypeBound (C.KMethodSpace θ p) p.toReal p.toReal
+      (48 * (max θ⁻¹ (1 - θ)⁻¹).toNNReal * (2 ^ (1 - θ) * C₁ ^ θ)) := by
+  have hp' : p⁻¹ = ENNReal.ofReal (1 - θ) * ∞⁻¹ + ENNReal.ofReal θ * p₁⁻¹ := by
+    rw [ENNReal.inv_top, mul_zero, zero_add, hp]
+  have hp_top : p ≠ ∞ := fun h ↦ hp₁ ((eq_top_iff_of_inv_eq Fact.out hp').1 h).2
+  exact martingaleCotypeBound_kMethodSpace_of_meanSpace C hp'
+    (ENNReal.toReal_pos (one_pos.trans_le Fact.out).ne' hp_top)
+    (martingaleCotypeBound_meanSpace_top_left C hp₁ hp h₁)
+
+end KMethod
 
 end TauCeti
