@@ -316,14 +316,14 @@ noncomputable def periodicCyclicHomologyU (n : ℤ) :
 
 /-- The map `u : HP_n(M) ⟶ HP_{n - 2}(M)` is the map induced by multiplication by `u` on homology,
 through the identification of `HP_n(M)` with the homology of `CP(M)[-2]` in degree `n - 2`. -/
-lemma periodicCyclicHomologyU_eq (n : ℤ) :
+lemma periodicCyclicHomologyU_def (n : ℤ) :
     M.periodicCyclicHomologyU n =
       (M.periodicCyclic.restrictionAddHomologyIso 2 (n - 2) n (sub_add_cancel n 2)).inv ≫
         HomologicalComplex.homologyMap M.periodicCyclicU (n - 2) := by
   rw [periodicCyclicHomologyU]
 
 instance (n : ℤ) : IsIso (M.periodicCyclicHomologyU n) := by
-  rw [periodicCyclicHomologyU_eq]
+  rw [periodicCyclicHomologyU_def]
   infer_instance
 
 /-- The **periodicity of periodic cyclic homology**: multiplication by `u` is an isomorphism
@@ -344,7 +344,7 @@ lemma periodicCyclicHomologyUIso_inv (n : ℤ) :
       HomologicalComplex.homologyMap M.periodicCyclicUInv (n - 2) ≫
         (M.periodicCyclic.restrictionAddHomologyIso 2 (n - 2) n (sub_add_cancel n 2)).hom := by
   refine Iso.inv_ext ?_
-  rw [periodicCyclicHomologyUIso_hom, periodicCyclicHomologyU_eq, Category.assoc,
+  rw [periodicCyclicHomologyUIso_hom, periodicCyclicHomologyU_def, Category.assoc,
     ← HomologicalComplex.homologyMap_comp_assoc, ← periodicCyclicUIso_hom, ← periodicCyclicUIso_inv,
     Iso.hom_inv_id, HomologicalComplex.homologyMap_id, Category.id_comp, Iso.inv_hom_id]
 
@@ -356,7 +356,7 @@ theorem homologyMap_toPeriodicCyclic_periodicCyclicHomologyU (r : ℕ) (n : ℤ)
       ((M.periodicCyclicStage r).restrictionAddHomologyIso 2 (n - 2) n (sub_add_cancel n 2)).inv ≫
         HomologicalComplex.homologyMap (M.periodicCyclicStageU r) (n - 2) ≫
           HomologicalComplex.homologyMap (M.toPeriodicCyclic r) (n - 2) := by
-  rw [periodicCyclicHomologyU_eq, ChainComplex.homologyMap_restrictionAddHomologyIso_inv_assoc,
+  rw [periodicCyclicHomologyU_def, ChainComplex.homologyMap_restrictionAddHomologyIso_inv_assoc,
     ← HomologicalComplex.homologyMap_comp, toPeriodicCyclicShiftTwo_periodicCyclicU,
     HomologicalComplex.homologyMap_comp]
 
@@ -367,7 +367,7 @@ variable {M} {N : MixedComplex C}
 theorem periodicCyclicHomologyU_naturality (f : M ⟶ N) (n : ℤ) :
     M.periodicCyclicHomologyU n ≫ HomologicalComplex.homologyMap (periodicCyclicMap f) (n - 2) =
       HomologicalComplex.homologyMap (periodicCyclicMap f) n ≫ N.periodicCyclicHomologyU n := by
-  rw [periodicCyclicHomologyU_eq, periodicCyclicHomologyU_eq, Category.assoc,
+  rw [periodicCyclicHomologyU_def, periodicCyclicHomologyU_def, Category.assoc,
     ← HomologicalComplex.homologyMap_comp, ← periodicCyclicU_naturality,
     HomologicalComplex.homologyMap_comp,
     ChainComplex.homologyMap_restrictionAddHomologyIso_inv_assoc]
