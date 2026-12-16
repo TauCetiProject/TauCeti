@@ -57,6 +57,9 @@ Lie-algebra theory.
   for an injective ranking is the product of the chosen diagonal entries.
 * `Matrix.BlockTriangular.mul_apply_self` — the diagonal of a product of block triangular
   matrices for an injective ranking is the pointwise product of the diagonals.
+* `Matrix.StrictBlockTriangular.exists_apply_eq_ite` — for `M` strictly block triangular, some
+  `Z` agrees with `1` on and below the diagonal blocks and above them has entries
+  `q ((M * Z.map f) i k)`, by well-founded recursion downward in the level.
 * `Matrix.mul_apply_eq_zero_of_not_le` and `Matrix.mul_apply_self_of_triangular` — products of
   matrices triangular for a partial order are triangular, with the pointwise product of the
   diagonals as diagonal.
@@ -147,6 +150,14 @@ Lie-algebra theory.
   evaluation lemmas `TauCeti.unitDiagonalMatrixOfEntries_apply_of_mem`, `_apply_self` and
   `_apply_of_notMem`, and `TauCeti.isUpperUnitriangular_unitDiagonalMatrixOfEntries` — it is
   upper unitriangular when the pairs satisfying the predicate lie above the diagonal.
+
+## References
+
+`Matrix.StrictBlockTriangular.exists_apply_eq_ite` is adapted from
+`New.Grading.exists_matrix_eq_ite_of_sub_one_lowers` in the Lean project grh-lean, also called
+riemann-hypothesis (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic,
+PBC), file `src/Lib/Weil/Periods/BesselIntegral.lean`, for any strictly block triangular matrix,
+level and entry map.
 -/
 
 public section
@@ -1154,5 +1165,31 @@ theorem sum_abs_inv_apply_le_two_pow_of_isLowerTriangular {α : Type*} [CommRing
     (i : Fin M) : ∑ j, |B⁻¹ j i| ≤ 2 ^ (M - 1 - (i : ℕ)) :=
   Fin.sum_le_two_pow_of_le i fun n ↦
     abs_inv_apply_le_add_sum_of_isLowerTriangular hlow hdiag hle n i
+
+/-- **Recursion downward in the level.** If `M` is strictly block triangular for the level `lev`,
+then for any `q : S → T` some matrix `Z` over `T` agrees with `1` on and below the diagonal blocks,
+and above them each entry is `q` of the same entry of `M * Z.map f`. -/
+theorem StrictBlockTriangular.exists_apply_eq_ite {n α T S : Type*} [Fintype n] [DecidableEq n]
+    [LinearOrder α] [Zero T] [One T] [NonUnitalNonAssocSemiring S] {lev : n → α} (f : T → S)
+    (q : S → T) {M : Matrix n n S} (hM : M.StrictBlockTriangular lev) :
+    ∃ Z : Matrix n n T, ∀ i k,
+      Z i k = if lev k ≤ lev i then (1 : Matrix n n T) i k else q ((M * Z.map f) i k) := by
+  -- Row `i` only involves the rows `l` with `lev i < lev l`; this is well founded as `n` is finite.
+  have wf : WellFounded fun l i : n ↦ lev i < lev l := by
+    let := Preorder.lift lev
+    exact wellFounded_gt
+  let step (k i : n) (Z : ∀ l, lev i < lev l → T) : T :=
+    if lev k ≤ lev i then (1 : Matrix n n T) i k
+    else q (∑ l, M i l * if h : lev i < lev l then f (Z l h) else 0)
+  refine ⟨Matrix.of fun i k ↦ wf.fix (step k) i, fun i k ↦ ?_⟩
+  have h_sum : (∑ l, M i l * if _ : lev i < lev l then f (wf.fix (step k) l) else 0) =
+      (M * (Matrix.of fun i k ↦ wf.fix (step k) i).map f) i k := by
+    rw [Matrix.mul_apply]
+    refine Finset.sum_congr rfl fun l _ ↦ ?_
+    by_cases h : lev i < lev l
+    · rw [dite_eq_left h, Matrix.map_apply, Matrix.of_apply]
+    · rw [dite_eq_right h, hM (not_lt.1 h), zero_mul, zero_mul]
+  -- Unfold the fixed point once: its value at row `i` is `step k i`.
+  rw [← h_sum, Matrix.of_apply, wf.fix_eq]
 
 end Matrix

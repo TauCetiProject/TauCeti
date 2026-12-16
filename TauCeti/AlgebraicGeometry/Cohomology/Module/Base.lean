@@ -190,6 +190,15 @@ lemma _root_.AlgebraicGeometry.Scheme.Modules.cohomologyZeroBaseLinearEquiv_appl
     cohomologyZeroBaseLinearEquiv R X M x = cohomologyZeroEquiv M x := by
   exact cohomologyZeroLinearEquiv_apply M x
 
+/-- The inverse base-linear comparison is the additive section-to-cohomology map. -/
+@[simp]
+lemma _root_.AlgebraicGeometry.Scheme.Modules.cohomologyZeroBaseLinearEquiv_symm_apply
+    (M : X.Modules) (s : Γ(M, ⊤)) :
+    (cohomologyZeroBaseLinearEquiv R X M).symm s = (cohomologyZeroEquiv M).symm s := by
+  apply (cohomologyZeroBaseLinearEquiv R X M).injective
+  rw [LinearEquiv.apply_symm_apply, cohomologyZeroBaseLinearEquiv_apply,
+    AddEquiv.apply_symm_apply]
+
 /-- The base-linear identification of degree-zero cohomology with global sections is natural in
 the coefficient sheaf: it carries the degree-zero cohomology map of `f` to the global-sections
 map of `f`. -/

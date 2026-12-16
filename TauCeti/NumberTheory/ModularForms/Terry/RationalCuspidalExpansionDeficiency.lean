@@ -23,7 +23,7 @@ This file formalizes the actual integral-weight vector-valued forms and coeffici
 witnesses in ModularFormsPartII, sections 7.3 and 8.5.  `IsVectorValuedForm` includes the two
 representation conditions `rho (-1) = 1` and semisimplicity of `rho T`, as well as all three
 analytic requirements: componentwise holomorphy, the full representation law, and at-most
-exponential growth after every modular translate.  Rational cuspidality is expressed using
+exponential growth on every vertical strip.  Rational cuspidality is expressed using
 the native `UpperHalfPlane.qExpansion`; in particular, it is not a predicate on an unrelated
 formal power series.
 
@@ -56,10 +56,13 @@ structure IsVectorValuedForm {n : ℕ} (rho : SL(2, ℤ) →* Matrix (Fin n) (Fi
   /-- The full-group weight-`k` covariance law for `rho`. -/
   slash_eq : ∀ (gamma : SL(2, ℤ)) (j),
     (fun tau ↦ F tau j) ∣[k] gamma = fun tau ↦ (rho gamma *ᵥ F tau) j
-  /-- Every component of every modular translate grows at most exponentially at `i∞`. -/
-  growth : ∀ (gamma : SL(2, ℤ)) (j), ∃ C : ℝ,
-    (fun tau ↦ ((fun z ↦ F z j) ∣[k] gamma) tau) =O[atImInfty]
-      fun tau ↦ Real.exp (C * tau.im)
+  /-- On every closed vertical strip above every positive height, each component grows at most
+  exponentially.  The constants may depend on the strip and the lower height, as required for
+  representations whose translation eigenvalues need not have norm one. -/
+  growth : ∀ (j) (a b C : ℝ), a < b → 0 < C →
+    ∃ A B : ℝ, ∀ tau : ℍ,
+      a ≤ tau.re → tau.re ≤ b → C ≤ tau.im →
+        ‖F tau j‖ ≤ A * Real.exp (B * tau.im)
 
 /-- The zero function is an actual vector-valued modular form for every admissible carrier. -/
 theorem isVectorValuedForm_zero {n : ℕ}
@@ -76,11 +79,7 @@ theorem isVectorValuedForm_zero {n : ℕ}
     rw [SlashAction.zero_slash]
     funext tau
     simp [Matrix.mulVec]
-  growth gamma _ := ⟨0, by
-    change ((fun _ : ℍ ↦ (0 : ℂ)) ∣[k] gamma) =O[atImInfty] _
-    rw [show (fun _ : ℍ ↦ (0 : ℂ)) = 0 by rfl]
-    rw [SlashAction.zero_slash]
-    exact Asymptotics.isBigO_zero _ _⟩
+  growth _ _ _ _ _ _ := ⟨0, 0, by simp⟩
 
 /-- Addition preserves all three defining conditions of actual vector-valued modular forms. -/
 theorem IsVectorValuedForm.add {n : ℕ}
@@ -97,14 +96,28 @@ theorem IsVectorValuedForm.add {n : ℕ}
       SlashAction.add_slash, hF.slash_eq, hG.slash_eq]
     funext tau
     exact congrFun (Matrix.mulVec_add (rho gamma) (F tau) (G tau)).symm j
-  growth gamma j := by
-    obtain ⟨C, hC⟩ := hF.growth gamma j
-    obtain ⟨D, hD⟩ := hG.growth gamma j
-    refine ⟨max C D, ?_⟩
-    rw [show (fun tau ↦ F tau j + G tau j) =
-      (fun tau ↦ F tau j) + (fun tau ↦ G tau j) by rfl, SlashAction.add_slash]
-    exact (UpperHalfPlane.isBigO_exp_mul_im_of_le (le_max_left C D) hC).add
-      (UpperHalfPlane.isBigO_exp_mul_im_of_le (le_max_right C D) hD)
+  growth j a b C hab hC := by
+    obtain ⟨A, B, hFbound⟩ := hF.growth j a b C hab hC
+    obtain ⟨D, E, hGbound⟩ := hG.growth j a b C hab hC
+    refine ⟨|A| + |D|, max B E, fun tau hata hatb hCt ↦ ?_⟩
+    have hFA : ‖F tau j‖ ≤ |A| * Real.exp (B * tau.im) :=
+      (hFbound tau hata hatb hCt).trans <|
+        mul_le_mul_of_nonneg_right (le_abs_self A) (Real.exp_pos _).le
+    have hGD : ‖G tau j‖ ≤ |D| * Real.exp (E * tau.im) :=
+      (hGbound tau hata hatb hCt).trans <|
+        mul_le_mul_of_nonneg_right (le_abs_self D) (Real.exp_pos _).le
+    have hB : Real.exp (B * tau.im) ≤ Real.exp (max B E * tau.im) := by
+      exact Real.exp_le_exp.mpr <| mul_le_mul_of_nonneg_right (le_max_left B E) tau.im_pos.le
+    have hE : Real.exp (E * tau.im) ≤ Real.exp (max B E * tau.im) := by
+      exact Real.exp_le_exp.mpr <| mul_le_mul_of_nonneg_right (le_max_right B E) tau.im_pos.le
+    calc
+      ‖F tau j + G tau j‖ ≤ ‖F tau j‖ + ‖G tau j‖ := norm_add_le _ _
+      _ ≤ |A| * Real.exp (B * tau.im) + |D| * Real.exp (E * tau.im) :=
+        add_le_add hFA hGD
+      _ ≤ |A| * Real.exp (max B E * tau.im) + |D| * Real.exp (max B E * tau.im) :=
+        add_le_add (mul_le_mul_of_nonneg_left hB (abs_nonneg A))
+          (mul_le_mul_of_nonneg_left hE (abs_nonneg D))
+      _ = (|A| + |D|) * Real.exp (max B E * tau.im) := by ring
 
 /-- Scalar multiplication preserves all three defining conditions of an actual vector-valued
 modular form. -/
@@ -122,12 +135,14 @@ theorem IsVectorValuedForm.smul {n : ℕ}
       ModularForm.SL_smul_slash, hF.slash_eq]
     funext tau
     exact congrFun (Matrix.mulVec_smul (rho gamma) c (F tau)).symm j
-  growth gamma j := by
-    obtain ⟨C, hC⟩ := hF.growth gamma j
-    refine ⟨C, ?_⟩
-    rw [show (fun tau ↦ c • F tau j) = c • (fun tau ↦ F tau j) by rfl,
-      ModularForm.SL_smul_slash]
-    exact hC.const_smul_left c
+  growth j a b C hab hC := by
+    obtain ⟨A, B, hFbound⟩ := hF.growth j a b C hab hC
+    refine ⟨‖c‖ * A, B, fun tau hata hatb hCt ↦ ?_⟩
+    rw [norm_smul]
+    calc
+      ‖c‖ * ‖F tau j‖ ≤ ‖c‖ * (A * Real.exp (B * tau.im)) :=
+        mul_le_mul_of_nonneg_left (hFbound tau hata hatb hCt) (norm_nonneg c)
+      _ = (‖c‖ * A) * Real.exp (B * tau.im) := by ring
 
 /-- The `j`-th scalar component of a vector-valued function. -/
 abbrev vectorComponent {n : ℕ} (F : ℍ → Fin n → ℂ) (j : Fin n) : ℍ → ℂ :=

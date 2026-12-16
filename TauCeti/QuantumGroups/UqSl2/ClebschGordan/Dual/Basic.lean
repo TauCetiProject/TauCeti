@@ -195,16 +195,8 @@ private theorem coevalCoord_tensorMap_dualCoeval (hq : IsGenericQuantumParameter
     coevalCoord hq (tensorMap ℂ (UqSl2 q) LinearMap.id
         (hopfDualEquiv (m := m) (ε := ε) hq).symm.toLinearMap
         (dualCoeval ℂ (UqSl2 q) (LadderModule q m ε) r)) = trivialEquiv ℂ (UqSl2 q) r := by
-  let b := Module.Basis.ofVectorSpace ℂ (LadderModule q m ε)
-  simp only [dualCoeval_apply_eq_sum, map_sum, tensorMap_tmul, coevalCoord_tmul,
-    LinearEquiv.coe_toLinearMap, LinearMap.id_apply, hopfDualEquiv_symm_apply,
-    LinearEquiv.apply_symm_apply, map_smul, smul_eq_mul]
-  simp_rw [mul_assoc]
-  rw [← Finset.mul_sum]
-  conv_rhs => rw [← mul_one (trivialEquiv ℂ (UqSl2 q) r)]
-  congr 1
-  have := congrArg ((basis q m ε).coord 0) (b.sum_repr (vec q m ε 0))
-  simpa [map_sum, b, mul_comm] using this
+  simp [dualCoeval_apply_eq_sum ℂ (UqSl2 q) _ (basis q m ε), coevalCoord_tmul,
+    hopfDualEquiv_symm_apply, Module.Basis.coord_apply]
 
 /-- On the trivial-channel Clebsch–Gordan vector the functional `coevalCoord` is the corner
 entry `C(v_m)(v₀) = (-ε)^m q^m`. -/

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Limits.Finite.Presentation
 public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Map
+import TauCeti.AlgebraicGeometry.Morphisms.QuasiSeparated
 
 /-!
 # Open immersions of finitely presented schemes descend along cofiltered limits
@@ -243,10 +244,6 @@ theorem exists_isOpenImmersion_pullbackMap_comp_eq [∀ i, CompactSpace (D.obj i
       (pullback.fst (D.map hli) q) (𝟙 _) b (𝟙 _) (by simp) (by simp [hb₁])) :=
     (MorphismProperty.pullbackMap_iff_of_pullbackMap_comp_eq @IsOpenImmersion hli ha hb₁
       hb₂).mpr inferInstance
-  have : CompactSpace ↑(pullback (D.map hli) p) :=
-    QuasiCompact.compactSpace_of_compactSpace (pullback.fst (D.map hli) p)
-  have : QuasiSeparatedSpace ↑(pullback (D.map hli) q) :=
-    quasiSeparatedSpace_of_quasiSeparated (pullback.fst (D.map hli) q)
   have : LocallyOfFinitePresentation b := by
     have : LocallyOfFinitePresentation (b ≫ pullback.fst (D.map hli) q) := by
       rw [hb₁]; infer_instance

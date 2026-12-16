@@ -33,7 +33,7 @@ contains every linear combination of its members, over any scalars acting throug
 linear combination of functions is evaluated pointwise, so that a submodule of functions containing
 the families `x ↦ F x (v x i)` contains those of their linear combinations. A combination with
 coefficients in `R` is the combination over an `R`-algebra `A` with the coefficients moved along
-`algebraMap R A`.
+`algebraMap R A`, so every element of the `R`-span of a family is such a combination.
 
 ## Main statements
 
@@ -80,6 +80,8 @@ coefficients in `R` is the combination over an `R`-algebra `A` with the coeffici
 * `Finsupp.apply_linearCombinationₛₗ`: a `σ`-semilinear map `f` sends `∑ᵢ lᵢ • vᵢ` to
   `∑ᵢ σ lᵢ • f vᵢ`.
 * `Finsupp.linearCombination_mapRange_algebraMap`: `∑ᵢ algebraMap R A θᵢ • vᵢ = ∑ᵢ θᵢ • vᵢ`.
+* `Finsupp.exists_linearCombination_mapRange_algebraMap_eq`: an element of the `R`-span of `v`
+  is `∑ᵢ algebraMap R A θᵢ • vᵢ` for some finitely supported `θ`.
 -/
 
 public section
@@ -376,3 +378,12 @@ theorem Finsupp.linearCombination_mapRange_algebraMap {α R A M : Type*} [CommSe
     (v : α → M) (θ : α →₀ R) :
     linearCombination A v (θ.mapRange (algebraMap R A) (map_zero _)) = linearCombination R v θ := by
   simp only [linearCombination_apply, sum_mapRange_index, zero_smul, implies_true, algebraMap_smul]
+
+/-- An element of the `R`-span of a family is a linear combination of the family over an
+`R`-algebra `A`, with coefficients moved along `algebraMap R A`. -/
+theorem Finsupp.exists_linearCombination_mapRange_algebraMap_eq {α R A M : Type*}
+    [CommSemiring R] [Semiring A] [Algebra R A] [AddCommMonoid M] [Module A M] [Module R M]
+    [IsScalarTower R A M] {v : α → M} {x : M} (hx : x ∈ Submodule.span R (Set.range v)) :
+    ∃ θ : α →₀ R, linearCombination A v (θ.mapRange (algebraMap R A) (map_zero _)) = x := by
+  obtain ⟨θ, rfl⟩ := mem_span_range_iff_exists_finsupp.mp hx
+  exact ⟨θ, by rw [linearCombination_mapRange_algebraMap, linearCombination_apply]⟩

@@ -18,6 +18,11 @@ and such an inclusion is onto exactly when the two submodules are equal
 When every `σ`-semilinear map `S →ₛₗ[σ] M` lands inside an `A`-submodule `p`, postcomposition
 with `p.subtype` identifies `S →ₛₗ[σ] p` with `S →ₛₗ[σ] M` as `k`-modules
 (`Submodule.linearMapSubtypeEquiv`).
+
+A submodule `p` of a submodule `q` of a module over a ring is an additive group
+(`Submodule.addCommGroupOfSubmodule`). Instance search does not find `Submodule.addCommGroup p`
+by itself, because the submodules of `q` are taken over the additive monoid structure
+`Submodule.addCommMonoid q`, which is not reducibly that of `Submodule.addCommGroup q`.
 -/
 
 public section
@@ -41,6 +46,18 @@ theorem inclusion_surjective_iff {p q : Submodule R M} (h : p ≤ q) :
   exact (le_antisymm_iff.trans (and_iff_right h)).symm
 
 end Inclusion
+
+section AddCommGroup
+
+/-- A submodule of a submodule of a module over a ring is an additive group: the negation and
+subtraction of `Submodule.addCommGroup`, which instance search does not find for the submodules of
+a submodule `q`, taken over `Submodule.addCommMonoid q` rather than over `Submodule.addCommGroup q`.
+Its additive monoid is `Submodule.addCommMonoid p`, the one the submodules of `p` are taken over. -/
+instance addCommGroupOfSubmodule {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
+    {q : Submodule R M} (p : Submodule R q) : AddCommGroup p :=
+  { Submodule.addCommMonoid p, @Submodule.addCommGroup R q _ _ _ p with }
+
+end AddCommGroup
 
 section LinearMapSubtypeEquiv
 

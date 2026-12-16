@@ -74,6 +74,13 @@ def CovolumeLE {n : Type*} [Fintype n] [DecidableEq n] (y : n → V) (c : ℝ) :
 theorem covolumeLE_iff {n : Type*} [Fintype n] [DecidableEq n] {y : n → V} {c : ℝ} :
     L.CovolumeLE y c ↔ (L.liftCoordMatrix y).CovolumeLE L.gram c := (Iff.rfl)
 
+/-- For a singleton family the Gram determinant is the squared norm of its only vector. -/
+theorem covolumeLE_iff_of_unique {n : Type*} [Unique n] [Fintype n] [DecidableEq n]
+    {y : n → V} {c : ℝ} :
+    L.CovolumeLE y c ↔ ∀ σ : ℂ ≃+* ℂ, L.normSqAt σ (y default) ≤ Real.exp c := by
+  rw [L.covolumeLE_iff, Matrix.covolumeLE_iff]
+  simp only [Matrix.det_unique, norm_diag_liftCoordMatrix]
+
 variable {L} {n p : Type*} [Fintype n] [DecidableEq n] [Fintype p] [DecidableEq p]
   {y : n → V} {z : p → V} {c d : ℝ}
 

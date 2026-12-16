@@ -222,6 +222,16 @@ theorem gaussianPairNorm_neg (p : ℝ≥0∞) (z : Complexification X) :
     gaussianPairNorm p (-z) = gaussianPairNorm p z := by
   rw [← neg_one_smul ℂ z, gaussianPairNorm_smul, norm_neg, norm_one, one_mul]
 
+/-- Conjugation preserves the Gaussian norm. -/
+@[simp] theorem gaussianPairNorm_conj (p : ℝ≥0∞) (z : Complexification X) :
+    gaussianPairNorm p (conj X z) = gaussianPairNorm p z := by
+  have hneg : MeasurePreserving (fun t : ℝ ↦ -t) (gaussianReal 0 1) (gaussianReal 0 1) :=
+    ⟨by fun_prop, by simp [gaussianReal_map_neg]⟩
+  have h := eLpNorm_comp_measurePreserving (aestronglyMeasurable_gaussianPair z.re z.im)
+    ((MeasurePreserving.id (gaussianReal 0 1)).prod hneg) (p := p)
+  simpa [gaussianPairNorm_def, Function.comp_def] using congrArg
+      (fun a : ℝ≥0∞ ↦ a.toReal / (eLpNorm id p (gaussianReal 0 1)).toReal) h
+
 /-- The Gaussian norm extends the norm of `X`. -/
 @[simp]
 theorem gaussianPairNorm_ofReal (hp₀ : p ≠ 0) (hp : p ≠ ⊤) (x : X) :

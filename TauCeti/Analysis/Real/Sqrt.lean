@@ -23,7 +23,9 @@ Doubling the argument does not decrease the square root, with no sign hypothesis
 for `x ≤ 0`. Taking square roots in a bound `Z ≤ (K² / r) (T + T')` gives
 `√Z ≤ (K / √r) (√T + √T')`, with no sign condition on `T` or `T'`. Powers of `(√a)⁻¹` absorb
 integer powers of `a`: `(√a)⁻¹ ^ n * a ^ p = (√a)⁻¹ ^ (n - 2p)` for `a > 0` and `2p ≤ n`, the
-normalisation that leaves a factor `(√N)⁻¹ ^ (n - 2p)` in a central limit theorem.
+normalisation that leaves a factor `(√N)⁻¹ ^ (n - 2p)` in a central limit theorem. For
+`0 ≤ x` the square root commutes with natural powers, `√(x ^ n) = √x ^ n`, which turns a bound
+in `√(q ^ n)` over a degree-`n` field extension into one in `√q ^ n`.
 
 The rational square-root map `k ↦ 2√k / (1 + k)` has complementary square
 `((1 - k) / (1 + k))²` and inverts `k ↦ (1 - √(1 - k²)) / (1 + √(1 - k²))` up to sign.
@@ -41,7 +43,9 @@ the square of any `a ≥ √(q / p)` gives at most `q`. For `-√2 - 1 < t < √
 `(t + 1)² < 2` bounds the quadratic majorant `2 t + t² < 1`.
 
 Whenever `0 ≤ a + b`, the inequality `√(ab) ≤ (a + b) / 2` holds (reducing to the AM–GM
-inequality for nonnegative `a` and `b`, extending `NNReal.sqrt_mul_le_half_add` to `ℝ`), and for
+inequality for nonnegative `a` and `b`, extending `NNReal.sqrt_mul_le_half_add` to `ℝ`). For
+`p, q ≥ 0`, `2 √(p q - (r / 2)²) = p + q` exactly when `p = q` and `r = 0`, provided `r` vanishes
+with `p`: the equality case of area at most energy for a Gram determinant. For
 nonnegative `a` and `b`, the square of `√a - √b` expands to `a + b - 2√(ab)`. An eventually
 nonnegative function tends to `0` along a filter exactly when its square root does, and any real
 function exactly when its square does (`Real.tendsto_sq_nhds_zero_iff`).
@@ -90,6 +94,8 @@ original number; this builds unit parameters from positive reals.
 * `Real.sqrt_div_le_sqrt_div_add_sqrt_div`: dividing by `p ≥ 0` preserves a square-root triangle
   inequality `√x ≤ √a + √b`.
 * `Real.inv_sqrt_pow_mul_pow`: `(√a)⁻¹ ^ n * a ^ p = (√a)⁻¹ ^ (n - 2p)` for `0 < a` and `2p ≤ n`.
+* `Real.map_inv_sqrt_sq_mul`: a ring homomorphism `f` out of `ℝ` satisfies `f (√a)⁻¹ ^ 2 * f a = 1`.
+* `Real.sqrt_pow`: `√(x ^ n) = √x ^ n` for `0 ≤ x`.
 * `Real.sqrt_natCast_pow_self_pos`: `0 < √n ^ n` for every natural number `n`.
 * `Real.one_sub_sq_two_mul_sqrt_div_one_add`: the complementary square of `2√k / (1 + k)`.
 * `Real.sq_two_mul_sqrt_div_one_add_lt_one`: this square is less than `1` for `k ≠ 1`.
@@ -344,6 +350,20 @@ theorem inv_sqrt_pow_mul_pow {a : ℝ} (ha : 0 < a) {n p : ℕ} (h : 2 * p ≤ n
   rw [Nat.add_sub_cancel_left, ha', pow_add, mul_right_comm, ← mul_pow,
     inv_mul_cancel₀ (sqrt_pos.2 ha).ne', one_pow, one_mul]
 
+/-- `(√a)⁻¹ ^ 2 * a = 1` for `0 < a`. -/
+theorem inv_sqrt_sq_mul {a : ℝ} (ha : 0 < a) : (√a)⁻¹ ^ 2 * a = 1 := by
+  simpa using inv_sqrt_pow_mul_pow ha (n := 2) (p := 1) le_rfl
+
+/-- Any ring homomorphism out of `ℝ` sends `(√a)⁻¹ ^ 2 * a = 1` (for `0 < a`) to its image. -/
+theorem map_inv_sqrt_sq_mul {R : Type*} [Semiring R] (f : ℝ →+* R) {a : ℝ} (ha : 0 < a) :
+    f (√a)⁻¹ ^ 2 * f a = 1 := by
+  rw [← map_pow, ← map_mul, inv_sqrt_sq_mul ha, map_one]
+
+/-- The square root of a power of a nonnegative number is the power of its square root:
+`√(x ^ n) = √x ^ n`. -/
+theorem sqrt_pow {x : ℝ} (hx : 0 ≤ x) (n : ℕ) : √(x ^ n) = √x ^ n := by
+  rw [← sqrt_sq (pow_nonneg (sqrt_nonneg x) n), ← pow_mul, mul_comm, pow_mul, sq_sqrt hx]
+
 /-- The power `√n ^ n` (the constant `n^{n/2}`) is positive; it is `1` for `n = 0`. -/
 theorem sqrt_natCast_pow_self_pos (n : ℕ) : 0 < √(n : ℝ) ^ n := by
   rcases n.eq_zero_or_pos with rfl | hn
@@ -474,6 +494,30 @@ negative while `0 ≤ a + b`, then `a * b ≤ 0` and the left-hand side vanishes
 theorem sqrt_mul_le_half_add {a b : ℝ} (h : 0 ≤ a + b) :
     √(a * b) ≤ (a + b) / 2 :=
   sqrt_le_iff.mpr ⟨by linarith, by nlinarith [sq_nonneg (a - b)]⟩
+
+/-- The equality case of `2 √(p q - (r / 2)²) ≤ p + q`: for `p, q ≥ 0`,
+`2 √(p q - (r / 2)²) = p + q` exactly when `p = q` and `r = 0`, provided `r` vanishes with `p`.
+This is the equality case of `2 |v ∧ w| ≤ |v|² + |w|²` for the Gram determinant of two vectors. -/
+theorem two_mul_sqrt_mul_sub_sq_eq_add_iff {p q r : ℝ} (hp : 0 ≤ p) (hq : 0 ≤ q)
+    (hr : p = 0 → r = 0) :
+    2 * √(p * q - (2⁻¹ * r) ^ 2) = p + q ↔ p = q ∧ r = 0 := by
+  constructor
+  · intro heq
+    -- A negative Gram determinant would force `p + q = 0`, hence `r = 0` and a determinant `0`.
+    have hG : 0 ≤ p * q - (2⁻¹ * r) ^ 2 := by
+      by_contra hneg
+      rw [Real.sqrt_eq_zero'.2 (le_of_not_ge hneg), mul_zero] at heq
+      have hp0 : p = 0 := by linarith
+      rw [hp0, hr hp0] at hneg
+      norm_num at hneg
+    have h4 : (2 * √(p * q - (2⁻¹ * r) ^ 2)) ^ 2 = 4 * (p * q - (2⁻¹ * r) ^ 2) := by
+      rw [mul_pow, Real.sq_sqrt hG]
+      norm_num
+    rw [heq] at h4
+    refine ⟨?_, ?_⟩ <;> nlinarith [sq_nonneg (p - q), sq_nonneg r]
+  · rintro ⟨rfl, rfl⟩
+    rw [show p * p - (2⁻¹ * 0 : ℝ) ^ 2 = p * p by ring, Real.sqrt_mul_self hp]
+    ring
 
 /-- For every real `μ`, the square root is no farther from `1` than `μ` is:
 `|√μ - 1| ≤ |μ - 1|`. -/

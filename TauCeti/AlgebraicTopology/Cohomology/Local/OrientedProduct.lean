@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicTopology.Cohomology.Local.Orientation
 public import TauCeti.AlgebraicTopology.Cohomology.Local.Product
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Prod.Cross
 public import TauCeti.CategoryTheory.Monoidal.Preadditive
-import TauCeti.AlgebraicTopology.Cohomology.CrossProduct
+import TauCeti.AlgebraicTopology.Cohomology.Cross.Product
 
 /-!
 # Products of oriented local cohomology generators
