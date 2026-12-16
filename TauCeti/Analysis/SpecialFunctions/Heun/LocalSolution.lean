@@ -119,6 +119,12 @@ theorem heunP_add_one (α β : ℂ) (n : ℕ) :
   push_cast
   ring
 
+/-- `Pₙ₊₁ = 0` exactly when `α = -n` or `β = -n`. -/
+@[simp]
+theorem heunP_add_one_eq_zero_iff (α β : ℂ) (n : ℕ) :
+    heunP α β (n + 1) = 0 ↔ α = -n ∨ β = -n := by
+  simp only [heunP_add_one, mul_eq_zero, add_eq_zero_iff_eq_neg']
+
 /-- The defining formula of `Qⱼ`. -/
 theorem heunQ_def (a α β γ δ : ℂ) (j : ℕ) :
     heunQ a α β γ δ j = (j : ℂ) * (((j : ℂ) - 1 + γ) * (1 + a) + a * δ + heunEps α β γ δ) :=

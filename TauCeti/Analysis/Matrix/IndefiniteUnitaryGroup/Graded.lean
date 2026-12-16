@@ -1,0 +1,167 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.Matrix.L2OpNorm
+public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.Basic
+import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup
+
+/-!
+# Operator-norm bounds on the graded unitary group
+
+This file proves operator-norm bounds for an element `y` of the normalized graded unitary group
+`unitaryGroupOf (gradedGram X s 1)` from Euclidean norm bounds on the string columns of `y⁻¹`:
+
+* `TauCeti.norm_le_one_add_of_norm_col_inv_le`: if every string column of `y⁻¹` has Euclidean
+  norm at most `M`, then `‖y‖ ≤ 1 + 2 * s * M`.
+* `TauCeti.norm_add_one_le_of_norm_col_inv_le`: under the additional assumption `1 ≤ M`,
+  `‖y‖ + 1 ≤ (2 * s + 2) * M`.
+
+## Provenance
+
+The statements correspond to `New.norm_add_one_le_of_mem_frameBox` in
+`grh/src/New/Spanning/Bessel/Basic.lean` of [grh-lean][sp] (revision `72fead1`, Apache 2.0,
+Copyright 2026 Anthropic, PBC), generalized from `ℂ` and odd string length to any `RCLike` field
+and any string length `s`, with the sharper constants `1 + 2 * s * M` and `(2 * s + 2) * M`.
+
+[sp]: https://github.com/lsernau/grh-lean/blob/72fead1/grh/src/New/Spanning/Bessel/Basic.lean
+-/
+
+public section
+
+open Finset Matrix
+open scoped Matrix.Norms.L2Operator
+
+namespace TauCeti
+
+private theorem norm_col_mul_one_sub_gradedGram_le {𝕜 X : Type*} [NormedField 𝕜]
+    [Fintype X] [DecidableEq X] {s : ℕ}
+    (A : Matrix (X ⊕ Fin s) (X ⊕ Fin s) 𝕜) {M : ℝ} {a : Fin s}
+    (ha : ‖WithLp.toLp 2 (A.col (.inr a))‖ ≤ M)
+    (harev : ‖WithLp.toLp 2 (A.col (.inr a.rev))‖ ≤ M) :
+    ‖WithLp.toLp 2 ((A * (1 - gradedGram X s (1 : 𝕜))).col (.inr a))‖ ≤ 2 * M := by
+  let J := gradedGram X s (1 : 𝕜)
+  have hcol_eq : WithLp.toLp 2 ((A * (1 - J)).col (.inr a)) =
+      WithLp.toLp 2 (A.col (.inr a)) -
+        J (.inr a.rev) (.inr a) • WithLp.toLp 2 (A.col (.inr a.rev)) := by
+    ext i
+    simp only [Matrix.col_apply, Matrix.mul_sub, Matrix.mul_one, Matrix.sub_apply, Matrix.mul_apply,
+      Fintype.sum_sum_type, PiLp.sub_apply, PiLp.smul_apply, smul_eq_mul]
+    rw [Finset.sum_eq_zero (fun x _ ↦ by simp [J]), zero_add,
+      Finset.sum_eq_single a.rev (fun b _ hb ↦ by
+        have hba : b.rev ≠ a := fun h ↦ hb (by rw [← h, Fin.rev_rev])
+        simp [J, hba]) (by simp), mul_comm]
+  have hJnorm : ‖J (.inr a.rev) (.inr a)‖ = 1 := by
+    simp only [J, gradedGram_inr_inr, Fin.rev_rev, ↓reduceIte]
+    split_ifs <;> simp
+  rw [hcol_eq]
+  calc ‖WithLp.toLp 2 (A.col (.inr a)) -
+          J (.inr a.rev) (.inr a) • WithLp.toLp 2 (A.col (.inr a.rev))‖
+      ≤ ‖WithLp.toLp 2 (A.col (.inr a))‖ +
+          ‖J (.inr a.rev) (.inr a) • WithLp.toLp 2 (A.col (.inr a.rev))‖ := norm_sub_le _ _
+    _ = ‖WithLp.toLp 2 (A.col (.inr a))‖ + ‖WithLp.toLp 2 (A.col (.inr a.rev))‖ := by
+          rw [norm_smul, hJnorm, one_mul]
+    _ ≤ 2 * M := by linarith
+
+section RCLike
+
+variable {𝕜 X : Type*} [RCLike 𝕜] [Fintype X] [DecidableEq X]
+
+private theorem norm_mul_one_sub_gradedGram_le {s : ℕ}
+    (A : Matrix (X ⊕ Fin s) (X ⊕ Fin s) 𝕜) {M : ℝ}
+    (hcol : ∀ a : Fin s, ‖WithLp.toLp 2 (A.col (.inr a))‖ ≤ M) :
+    ‖A * (1 - gradedGram X s (1 : 𝕜))‖ ≤ 2 * (s : ℝ) * M := by
+  let J := gradedGram X s (1 : 𝕜)
+  have hcol_inl (i : X ⊕ Fin s) (x : X) : (A * (1 - J)) i (.inl x) = 0 := by
+    rw [Matrix.mul_apply]
+    refine Finset.sum_eq_zero fun k _ ↦ ?_
+    rcases k with x' | b
+    · simp [J, Matrix.one_apply]
+    · simp [J]
+  have hsq : ‖A * (1 - J)‖ ^ 2 ≤ (2 * (s : ℝ) * M) ^ 2 := by
+    calc ‖A * (1 - J)‖ ^ 2
+        ≤ ∑ i, ∑ j, ‖(A * (1 - J)) i j‖ ^ 2 := Matrix.l2_opNorm_sq_le_sum_sum_norm_sq _
+      _ = ∑ j, ∑ i, ‖(A * (1 - J)) i j‖ ^ 2 := Finset.sum_comm
+      _ = ∑ a : Fin s, ‖WithLp.toLp 2 ((A * (1 - J)).col (.inr a))‖ ^ 2 := by
+          rw [Fintype.sum_sum_type, Finset.sum_eq_zero (fun x _ ↦ by simp [hcol_inl]), zero_add]
+          exact Finset.sum_congr rfl fun a _ ↦
+            (EuclideanSpace.norm_sq_eq (WithLp.toLp 2 ((A * (1 - J)).col (.inr a)))).symm
+      _ ≤ ∑ _a : Fin s, (2 * M) ^ 2 := Finset.sum_le_sum fun a _ ↦
+          pow_le_pow_left₀ (norm_nonneg _)
+            (norm_col_mul_one_sub_gradedGram_le A (hcol a) (hcol a.rev)) 2
+      _ = (s : ℝ) * (2 * M) ^ 2 := by simp
+      _ ≤ (s : ℝ) ^ 2 * (2 * M) ^ 2 := by
+          have hs : (s : ℝ) ≤ (s : ℝ) ^ 2 := by exact_mod_cast (by nlinarith : s ≤ s ^ 2)
+          exact mul_le_mul_of_nonneg_right hs (sq_nonneg _)
+      _ = (2 * (s : ℝ) * M) ^ 2 := by ring
+  have hrhs : 0 ≤ 2 * (s : ℝ) * M := by
+    rcases Nat.eq_zero_or_pos s with rfl | hs
+    · simp
+    · exact mul_nonneg (mul_nonneg zero_le_two (Nat.cast_nonneg s))
+        ((norm_nonneg _).trans (hcol ⟨0, hs⟩))
+  nlinarith [norm_nonneg (A * (1 - J))]
+
+/-- If every string column of `y⁻¹` has Euclidean norm at most `M`, then
+`‖y‖ ≤ 1 + 2 * s * M`. -/
+theorem norm_le_one_add_of_norm_col_inv_le {s : ℕ}
+    (y : unitaryGroupOf (gradedGram X s (1 : 𝕜))) {M : ℝ}
+    (hcol : ∀ a : Fin s,
+      ‖WithLp.toLp 2 (((y⁻¹ : GL (X ⊕ Fin s) 𝕜) :
+        Matrix (X ⊕ Fin s) (X ⊕ Fin s) 𝕜).col (.inr a))‖ ≤ M) :
+    ‖((y : GL (X ⊕ Fin s) 𝕜) : Matrix (X ⊕ Fin s) (X ⊕ Fin s) 𝕜)‖ ≤ 1 + 2 * (s : ℝ) * M := by
+  rcases isEmpty_or_nonempty (X ⊕ Fin s) with hempty | hne
+  · have hzero : ((y : GL (X ⊕ Fin s) 𝕜) : Matrix (X ⊕ Fin s) (X ⊕ Fin s) 𝕜) = 0 :=
+      Subsingleton.elim _ _
+    have hs : s = 0 := by
+      by_contra h
+      exact hempty.false (.inr ⟨0, Nat.pos_of_ne_zero h⟩)
+    simp [hzero, hs]
+  let J := gradedGram X s (1 : 𝕜)
+  let A : Matrix (X ⊕ Fin s) (X ⊕ Fin s) 𝕜 := ((y⁻¹ : GL (X ⊕ Fin s) 𝕜) : Matrix _ _ 𝕜)
+  have hnorm_eq : ‖((y : GL (X ⊕ Fin s) 𝕜) : Matrix (X ⊕ Fin s) (X ⊕ Fin s) 𝕜)‖ = ‖A‖ :=
+    (norm_val_inv_of_mem_unitaryGroupOf gradedGram_one_mem_unitary y.property).symm
+  have h1A : 1 ≤ ‖A‖ :=
+    one_le_norm_val_of_mem_unitaryGroupOf gradedGram_one_mem_unitary (inv_mem y.property)
+  have hAJ : A * J * Aᴴ = J := by
+    have hinv := (mem_unitaryGroupOf_iff' (isUnit_gradedGram isUnit_one)).mp (inv_mem y.property)
+    rwa [inv_gradedGram (one_mul (1 : 𝕜)), Matrix.star_eq_conjTranspose] at hinv
+  have hcols : ‖A * (1 - J)‖ ≤ 2 * (s : ℝ) * M := norm_mul_one_sub_gradedGram_le A hcol
+  have hJnorm : ‖J‖ ≤ 1 :=
+    (CStarRing.norm_coe_unitary
+      (⟨J, gradedGram_one_mem_unitary⟩ : unitary (Matrix (X ⊕ Fin s) (X ⊕ Fin s) 𝕜))).le
+  have hsq : ‖A‖ * ‖A‖ ≤ (1 + 2 * (s : ℝ) * M) * ‖A‖ := by
+    calc ‖A‖ * ‖A‖ = ‖A * Aᴴ‖ := (Matrix.l2_opNorm_mul_conjTranspose_self A).symm
+      _ = ‖J + A * (1 - J) * Aᴴ‖ := by
+          congr 1
+          calc A * Aᴴ = A * J * Aᴴ + (A * Aᴴ - A * J * Aᴴ) := (add_sub_cancel _ _).symm
+            _ = J + A * (1 - J) * Aᴴ := by
+                rw [Matrix.mul_sub, Matrix.mul_one, Matrix.sub_mul]
+                exact congrArg (· + (A * Aᴴ - A * J * Aᴴ)) hAJ
+      _ ≤ ‖J‖ + ‖A * (1 - J) * Aᴴ‖ := norm_add_le _ _
+      _ ≤ 1 + ‖A * (1 - J)‖ * ‖Aᴴ‖ := by
+          gcongr
+          exact Matrix.l2_opNorm_mul _ _
+      _ = 1 + ‖A * (1 - J)‖ * ‖A‖ := by rw [Matrix.l2_opNorm_conjTranspose]
+      _ ≤ 1 + (2 * (s : ℝ) * M) * ‖A‖ := by gcongr
+      _ ≤ (1 + 2 * (s : ℝ) * M) * ‖A‖ := by nlinarith
+  rw [hnorm_eq]
+  exact le_of_mul_le_mul_right hsq (by linarith)
+
+/-- If `1 ≤ M` and every string column of `y⁻¹` has Euclidean norm at most `M`, then
+`‖y‖ + 1 ≤ (2 * s + 2) * M`. -/
+theorem norm_add_one_le_of_norm_col_inv_le {s : ℕ}
+    (y : unitaryGroupOf (gradedGram X s (1 : 𝕜))) {M : ℝ} (hM : 1 ≤ M)
+    (hcol : ∀ a : Fin s,
+      ‖WithLp.toLp 2 (((y⁻¹ : GL (X ⊕ Fin s) 𝕜) :
+        Matrix (X ⊕ Fin s) (X ⊕ Fin s) 𝕜).col (.inr a))‖ ≤ M) :
+    ‖((y : GL (X ⊕ Fin s) 𝕜) : Matrix (X ⊕ Fin s) (X ⊕ Fin s) 𝕜)‖ + 1 ≤
+      (2 * (s : ℝ) + 2) * M := by
+  have h := norm_le_one_add_of_norm_col_inv_le y hcol
+  nlinarith
+
+end RCLike
+
+end TauCeti

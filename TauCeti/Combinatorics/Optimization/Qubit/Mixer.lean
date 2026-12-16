@@ -68,6 +68,8 @@ depends on the number `d` of bits in which `x` and `y` differ.
 * `TauCeti.exp_smul_mixer_apply`, `TauCeti.exp_neg_mul_I_smul_mixer_apply`: the entry of
   `exp (z • mixer)` at `(x, y)` is `cosh z ^ (n - d) * sinh z ^ d`, and that of
   `exp (-(β I) • mixer)` is `cos β ^ (n - d) * (-I sin β) ^ d`.
+* `TauCeti.exp_neg_add_pi_mul_I_smul_mixer`, `TauCeti.exp_neg_pi_mul_I_smul_mixer`: shifting `β`
+  by `π` multiplies `exp (-(β I) • mixer)` by `(-1) ^ n`, and at `β = π` it is `(-1) ^ n`.
 
 ## References
 
@@ -109,6 +111,12 @@ omit [DecidableEq ι] in
 @[simp]
 theorem plusState_apply (x : ι → Bool) : plusState ι x = ((√2 : ℝ) : ℂ)⁻¹ ^ Fintype.card ι :=
   (rfl)
+
+omit [DecidableEq ι] in
+/-- Every amplitude of the uniform superposition has squared modulus `2⁻¹ ^ n`. -/
+theorem norm_plusState_apply_sq (x : ι → Bool) :
+    ‖plusState ι x‖ ^ 2 = ((2 : ℝ) ^ Fintype.card ι)⁻¹ := by
+  simp [← pow_mul, pow_mul', Real.sq_sqrt]
 
 /-- The mixer sends a vector `v` to the sum of its values at the one-bit flips. -/
 @[simp]
@@ -454,5 +462,25 @@ theorem exp_neg_mul_I_smul_mixer_apply (β : ℂ) (x y : ι → Bool) :
         (-(Complex.sin β * Complex.I)) ^ #{i | x i ≠ y i} := by
   rw [exp_smul_mixer_apply, Complex.cosh_neg, Complex.sinh_neg, Complex.cosh_mul_I,
     Complex.sinh_mul_I]
+
+/-- **The mixing operator is `π`-periodic up to sign.** Shifting `β` by `π` multiplies
+`exp (-(β I) • mixer)` by `(-1) ^ n`, `n` the number of qubits. -/
+theorem exp_neg_add_pi_mul_I_smul_mixer (β : ℂ) :
+    NormedSpace.exp (-((β + Real.pi) * Complex.I) • mixer ι) =
+      (-1 : ℂ) ^ Fintype.card ι • NormedSpace.exp (-(β * Complex.I) • mixer ι) := by
+  ext x y
+  have hd : #{i | x i ≠ y i} ≤ Fintype.card ι := card_le_univ _
+  rw [Matrix.smul_apply, exp_neg_mul_I_smul_mixer_apply, exp_neg_mul_I_smul_mixer_apply,
+    Complex.cos_add_pi, Complex.sin_add_pi, smul_eq_mul]
+  obtain ⟨k, hk⟩ := Nat.exists_eq_add_of_le hd
+  -- the sign is `(-1) ^ k` from the cosines times `(-1) ^ d` from the sines
+  rw [hk, Nat.add_sub_cancel_left, neg_pow (Complex.cos β), pow_add,
+    show -(-Complex.sin β * Complex.I) = -1 * -(Complex.sin β * Complex.I) by ring, mul_pow]
+  ring
+
+/-- The mixing operator at `β = π` is the scalar `(-1) ^ n`. -/
+theorem exp_neg_pi_mul_I_smul_mixer :
+    NormedSpace.exp (-(Real.pi * Complex.I) • mixer ι) = (-1 : ℂ) ^ Fintype.card ι • 1 := by
+  simpa using exp_neg_add_pi_mul_I_smul_mixer (ι := ι) 0
 
 end TauCeti

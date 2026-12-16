@@ -43,6 +43,8 @@ for `μ = σ`.
 * `TauCeti.Probability.logarithmicEnergy_sq_div_two_eq_three_div_four_iff` and
   `TauCeti.Probability.isMinOn_logarithmicEnergy_sq_div_two_iff`: the semicircle law is the unique
   minimizer.
+* `TauCeti.Probability.pos_apply_Ioi_of_isMinOn_logarithmicEnergy_sq_div_two`: for `x < 2`, the
+  minimizer charges `(x, ∞)`.
 * `TauCeti.Probability.iInf_logarithmicEnergy_sq_div_two` and
   `TauCeti.Probability.logarithmicEnergyRate_sq_div_two`: the minimum energy is `3 / 4`, so the
   centred rate is `E_V(μ) - 3 / 4`.
@@ -184,6 +186,16 @@ theorem isMinOn_logarithmicEnergy_sq_div_two_iff {μ : ProbabilityMeasure ℝ} :
     intro ν _
     rw [mem_ofPred_eq, logarithmicEnergy_semicircleReal_zero_one]
     exact three_div_four_le_logarithmicEnergy_sq_div_two ν
+
+/-- For `x < 2`, every minimizer of the weighted logarithmic energy for the quadratic potential
+`x ^ 2 / 2` charges `(x, ∞)`: it is the standard semicircle law, whose support contains `2`. -/
+theorem pos_apply_Ioi_of_isMinOn_logarithmicEnergy_sq_div_two {x : ℝ} (hx : x < 2)
+    (μ : ProbabilityMeasure ℝ) (hμ : IsMinOn (logarithmicEnergy fun x : ℝ ↦ x ^ 2 / 2) univ μ) :
+    0 < (μ : Measure ℝ) (Ioi x) := by
+  rw [isMinOn_logarithmicEnergy_sq_div_two_iff.1 hμ]
+  refine (Measure.mem_support_iff_forall (μ := semicircleReal 0 1) 2).1 ?_ _ (Ioi_mem_nhds hx)
+  rw [support_semicircleReal]
+  norm_num
 
 /-- For the quadratic potential `x ^ 2 / 2`, the minimum of the weighted logarithmic energy over
 probability measures on `ℝ` is `3 / 4`. -/

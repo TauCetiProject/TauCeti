@@ -36,8 +36,9 @@ the magnetic quantum number `m_r = i_r - d_r / 2` by its index `i_r ≤ d_r`. Th
 
 ## Main results
 
-* `TauCeti.SU2.threeJ_eq_zero_of_notMem_support`: the 3-j symbol vanishes unless `(j₁, j₂, j₃)`
-  is an admissible triple, every index is in range and `m₁ + m₂ + m₃ = 0`.
+* `TauCeti.SU2.threeJ_eq_zero_of_notMem_support`, `TauCeti.SU2.mem_support_of_threeJ_ne_zero`:
+  the 3-j symbol vanishes unless `(j₁, j₂, j₃)` is an admissible triple, every index is in range
+  and `m₁ + m₂ + m₃ = 0`.
 * `TauCeti.SU2.clebschGordan_eq_threeJ`: the Clebsch–Gordan coefficient through the 3-j symbol
   (DLMF 34.1.1).
 * `TauCeti.SU2.threeJ_eq_racahSum`: Racah's single-sum form (DLMF 34.2.4).
@@ -102,6 +103,14 @@ theorem threeJ_eq_zero_of_notMem_support {d₁ d₂ d₃ i₁ i₂ i₃ : ℕ}
   · rw [clebschGordan_eq_zero_of_notMem_support, mul_zero]
     exact fun h' ↦ h ⟨h'.1, h'.2.1, h'.2.2.1, h₃, by omega⟩
   · rfl
+
+/-- **Selection rules**, contrapositive: a nonzero 3-j symbol has an admissible triple
+`(j₁, j₂, j₃)`, every index in range and `m₁ + m₂ + m₃ = 0`. -/
+theorem mem_support_of_threeJ_ne_zero {d₁ d₂ d₃ i₁ i₂ i₃ : ℕ}
+    (h : threeJ d₁ d₂ d₃ i₁ i₂ i₃ ≠ 0) :
+    IsTriad d₁ d₂ d₃ ∧ i₁ ≤ d₁ ∧ i₂ ≤ d₂ ∧ i₃ ≤ d₃ ∧ 2 * (i₁ + i₂ + i₃) = d₁ + d₂ + d₃ := by
+  by_contra hs
+  exact h (threeJ_eq_zero_of_notMem_support hs)
 
 /-- The Clebsch–Gordan coefficient through the 3-j symbol (DLMF 34.1.1): for `|m| ≤ j`,
 `(j₁ m₁ j₂ m₂ | j₁ j₂ j m) = (-1)^{(d₁ + d₂ - d)/2 + i + d₂} √(2j + 1) (j₁ j₂ j; m₁ m₂ -m)`. On the

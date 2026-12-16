@@ -346,6 +346,41 @@ theorem measurePreserving_comp_perm_betaGasMeasure (n : ℕ) (β : ℝ) (V : ℝ
   conv_lhs => rw [betaGasMeasure_def, ← hpdf]
   rw [e.measurableEmbedding.map_withDensity_comp, hvol.map_eq, betaGasMeasure_def]
 
+/-- **The particles of the beta gas are exchangeable**: the particles `i` and `j` lie in a set
+`A` with the same probability, since swapping them preserves the gas. -/
+theorem betaGasMeasure_preimage_eval_eq (n : ℕ) (β : ℝ) (V : ℝ → ℝ) (A : Set ℝ) (i j : Fin n) :
+    betaGasMeasure n β V ((fun x ↦ x i) ⁻¹' A) = betaGasMeasure n β V ((fun x ↦ x j) ⁻¹' A) := by
+  let e : (Fin n → ℝ) ≃ᵐ (Fin n → ℝ) :=
+    MeasurableEquiv.arrowCongr' (Equiv.swap j i).symm (.refl ℝ)
+  have he : ⇑e = fun x ↦ x ∘ Equiv.swap j i := MeasurableEquiv.coe_arrowCongr'_symm_refl _
+  have hpre : (fun x : Fin n → ℝ ↦ x i) ⁻¹' A = e ⁻¹' ((fun x ↦ x j) ⁻¹' A) := by
+    ext x
+    simp [he]
+  have hmp : MeasurePreserving e (betaGasMeasure n β V) (betaGasMeasure n β V) :=
+    he ▸ measurePreserving_comp_perm_betaGasMeasure n β V (Equiv.swap j i)
+  rw [hpre, hmp.measure_preimage_equiv]
+
+/-- **The particles of the beta gas are identically distributed**, since relabeling the particles
+preserves the gas. -/
+theorem map_eval_betaGasMeasure_eq (n : ℕ) (β : ℝ) (V : ℝ → ℝ) (i j : Fin n) :
+    (betaGasMeasure n β V).map (fun x ↦ x i) = (betaGasMeasure n β V).map (fun x ↦ x j) := by
+  ext A hA
+  rw [Measure.map_apply (measurable_pi_apply i) hA, Measure.map_apply (measurable_pi_apply j) hA,
+    betaGasMeasure_preimage_eval_eq]
+
+/-- **The union bound for the particles of the beta gas.** Some particle lies in `A` with
+probability at most `n` times the probability that the particle `i` does, since the particles are
+identically distributed. -/
+theorem betaGasMeasure_setOf_exists_mem_le (n : ℕ) (β : ℝ) (V : ℝ → ℝ) (A : Set ℝ) (i : Fin n) :
+    betaGasMeasure n β V {x | ∃ j, x j ∈ A} ≤ n * betaGasMeasure n β V {x | x i ∈ A} := by
+  have hset : {x : Fin n → ℝ | ∃ j, x j ∈ A} = ⋃ j, (fun x ↦ x j) ⁻¹' A := by
+    ext x
+    simp
+  rw [hset]
+  refine (measure_iUnion_fintype_le _ _).trans_eq ?_
+  rw [Finset.sum_congr rfl fun j _ ↦ betaGasMeasure_preimage_eval_eq n β V A j i]
+  simp [Set.preimage]
+
 /-- Under the beta-gas measure the particles are almost everywhere at distinct positions, since
 the measure has a density with respect to Lebesgue measure. -/
 theorem ae_injective_betaGasMeasure (n : ℕ) (β : ℝ) (V : ℝ → ℝ) :

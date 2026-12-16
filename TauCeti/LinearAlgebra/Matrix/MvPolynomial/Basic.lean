@@ -58,6 +58,11 @@ bases of determinantal and flag-minor algebras. For finite index types such as `
 * `Matrix.aeval_det_submatrix_mvPolynomialX` and `Matrix.aeval_det_submatrix_pow_mvPolynomialX`:
   the minors of a matrix `Z`, and of `Z ^ j`, are evaluations of minors of the generic matrix.
 * `Matrix.det_mvPolynomialX_mem_nonZeroDivisors`: the generic determinant is regular.
+* `Matrix.map_rename_sigmaMk_submatrix_mvPolynomialX`: renaming a submatrix of `mvPolynomialX`
+  into the `τ`-th place of a multi-place polynomial ring yields the matrix of entries
+  `X ⟨τ, r i, c j⟩`.
+* `AlgHom.map_det_map_C_mul`: applying an `R`-algebra homomorphism `φ : MvPolynomial σ R →ₐ[R] S`
+  to `det (ξ.map C * Y)` yields `det (ξ.map (algebraMap R S) * Y.map φ)`.
 * `Matrix.det_submatrix_mvPolynomialX_eq_sum_monomial`: the monomial expansion of a generic minor.
   For the full determinant, each support exponent comes from a column permutation, so the support
   has at most factorial size.
@@ -361,4 +366,29 @@ theorem leadingTerm_rename_toLex_det_submatrix_mvPolynomialX {r : ι → m} {c :
 
 end LeadingTerm
 
+/-- Renaming a submatrix of the generic matrix `mvPolynomialX (m τ) (n τ) R` into the `τ`-th place
+of a multi-place polynomial ring gives the matrix with entries `X ⟨τ, r i, c j⟩`. -/
+@[simp]
+theorem map_rename_sigmaMk_submatrix_mvPolynomialX {R Φ : Type*} [CommSemiring R]
+    {m n : Φ → Type*} {k l : Type*} {τ : Φ} (r : l → m τ) (c : k → n τ) :
+    ((mvPolynomialX (m τ) (n τ) R).submatrix r c).map
+        (rename (Sigma.mk (β := fun τ ↦ m τ × n τ) τ)) =
+      Matrix.of fun i j ↦ (X ⟨τ, r i, c j⟩ : MvPolynomial (Σ τ, m τ × n τ) R) := by
+  ext i j
+  simp [mvPolynomialX_apply]
+
 end Matrix
+
+/-- Applying an `R`-algebra homomorphism `φ : MvPolynomial σ R →ₐ[R] S` to the determinant of
+`ξ.map C * Y` yields the determinant of `ξ.map (algebraMap R S) * Y.map φ`. -/
+@[simp]
+theorem AlgHom.map_det_map_C_mul {R S σ : Type*} [CommRing R] [CommRing S] [Algebra R S]
+    {m p : Type*} [Fintype m] [Fintype p] [DecidableEq p]
+    (φ : MvPolynomial σ R →ₐ[R] S) (ξ : Matrix p m R) (Y : Matrix m p (MvPolynomial σ R)) :
+    φ (ξ.map MvPolynomial.C * Y).det = (ξ.map (algebraMap R S) * Y.map φ).det := by
+  rw [AlgHom.map_det]
+  congr 1
+  simp only [AlgHom.mapMatrix_apply, Matrix.map_mul, Matrix.map_map]
+  congr 1
+  ext i j
+  simp
