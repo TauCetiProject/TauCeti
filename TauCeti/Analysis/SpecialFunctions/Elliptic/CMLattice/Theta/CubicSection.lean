@@ -9,6 +9,7 @@ public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Theta.Duplica
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.TranslatedCoordinates
 public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import TauCeti.Analysis.Analytic.TaylorSeries
+import TauCeti.Analysis.Complex.AppellHumbert.Deriv
 import TauCeti.Analysis.SpecialFunctions.Elliptic.AdditionTheorem
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.HalfPeriod
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.TranslatedTheta.Division
@@ -31,11 +32,12 @@ proves:
   (`PeriodPair.IsNormalizedPointed.cubicSection_eq_mul_translatedTheta_cube`);
 * the homogeneous curve equation `G² + a₁ σ² θ G = σ⁶ + σ² θ⁴` on all of `ℂ`
   (`PeriodPair.IsNormalizedPointed.cubicSection_sq_add`);
-* `G` lies in the degree-three theta space of `θ`
-  (`PeriodPair.IsNormalizedPointed.cubicSection_mem_thetaSpace`);
+* `G` lies in the degree-three theta space of `θ` as soon as `2 t ∈ Λ`, as `σ' θ - σ θ'` is the
+  Wronskian of theta functions whose data have the same form
+  (`PeriodPair.cubicSection_mem_thetaSpace`);
 * the monomial sections `θ^a (σ²)^b G^c` (`PeriodPair.monomialSection`) are entire, nonvanishing
   at `-t` when `a = 0` (`PeriodPair.monomialSection_zero_neg_self_ne_zero`), lie in degree
-  `a + 2 b + 3 c` (`PeriodPair.IsNormalizedPointed.monomialSection_mem_thetaSpace`), satisfy
+  `a + 2 b + 3 c` when `2 t ∈ Λ` (`PeriodPair.monomialSection_mem_thetaSpace`), satisfy
   `θ^a (σ²)^b G^c = θ^(a + 2 b + 3 c) x^b y^c` off `-t + Λ`
   (`PeriodPair.IsNormalizedPointed.monomialSection_eq_mul_translatedTheta_pow`), have Taylor
   series `θ^(a + 2 b + 3 c) x^b y^c` at `0`
@@ -43,7 +45,8 @@ proves:
   `θ^m y^e P(x)`
   (`PeriodPair.IsNormalizedPointed.translatedTheta_pow_mul_translatedY_pow_mul_eval_eq_sum`);
 * the theta space of degree `m` of `θ` is spanned by the monomial sections with `c ≤ 1` and
-  `a + 2 b + 3 c = m` (`PeriodPair.IsNormalizedPointed.thetaSpace_eq_span_monomialSection`), by
+  `a + 2 b + 3 c = m` whenever `t ∉ Λ` and `2 * t ∈ Λ`
+  (`PeriodPair.thetaSpace_eq_span_monomialSection`), by
   induction on `m` from the constants in degree `0` and the line `ℂ θ` in degree `1`
   (`PeriodPair.thetaSpace_eq_span_translatedTheta`): subtract a multiple of the monomial without
   `θ`, then divide by `θ` and use that multiplication by `θ` raises the degree
@@ -62,6 +65,9 @@ proves:
   `New.CMLattice.theta_pow_mul_eval_eq_sum` in `Lib/CM/Integrality/IntegralSections.lean`, of the
   folder `grh` of https://github.com/lsernau/grh-lean at commit
   72fead102f663d5c7a407964a13dc0cf9d977207 (Apache 2.0, Copyright 2026 Anthropic, PBC).
+* The Wronskian proof of `PeriodPair.cubicSection_mem_thetaSpace`, and the hypothesis `2 t ∈ Λ` of
+  it and of `PeriodPair.monomialSection_mem_thetaSpace`, are adapted from the closed Tau Ceti pull
+  request https://github.com/TauCetiProject/TauCeti/pull/48472.
 -/
 
 public section
@@ -99,6 +105,37 @@ theorem cubicSection_neg_self_ne_zero (L : PeriodPair) {t : ℂ} (ht : t ∉ L.l
     (L.translatedTheta_eq_zero_iff ht).mpr (by simp)
   rw [cubicSection_def, hθnt, (L.hasDerivAt_translatedTheta_neg_self t).deriv]
   simp [hσt, Complex.exp_ne_zero]
+
+/-- For `2 t ∈ Λ`, `G = L.cubicSection t a₁` lies in the degree-three theta space of
+`θ = L.translatedTheta t`. -/
+theorem cubicSection_mem_thetaSpace (L : PeriodPair) {t : ℂ} (h2t : 2 * t ∈ L.lattice) (a₁ : ℂ) :
+    L.cubicSection t a₁ ∈
+      (3 • (ZLattice.sigmaSignData L.lattice +
+        TauCeti.AppellHumbertData.ofAddChar
+          ((ZLattice.sigmaSignData L.lattice).riemannChar t))).thetaSpace := by
+  -- The data `D` of `σ = L.reducedSigma` and `Dθ` of `θ` have the same form, so the Wronskian
+  -- `σ' θ - σ θ'` is a theta function of `D + Dθ`. Hence `G = σ (σ' θ - σ θ') - (a₁ / 2) σ² θ` is
+  -- a theta function of `2 D + Dθ`, which is `3 Dθ` because `2 D = 2 Dθ` when `2 t ∈ Λ`.
+  set D := ZLattice.sigmaSignData L.lattice
+  set Dθ := D + TauCeti.AppellHumbertData.ofAddChar (D.riemannChar t)
+  have hσ : L.reducedSigma ∈ D.thetaSpace := L.reducedSigma_mem_thetaSpace_sigmaSignData
+  have hθ : L.translatedTheta t ∈ Dθ.thetaSpace := L.translatedTheta_mem_thetaSpace t
+  have hW := TauCeti.AppellHumbertData.deriv_mul_sub_mul_deriv_mem_thetaSpace_add
+    (fun l ↦ by rw [TauCeti.AppellHumbertData.form_add_ofAddChar]) hσ hθ
+  have h3 : 3 • Dθ = D + (D + Dθ) := by
+    rw [show (3 : ℕ) = 2 + 1 from rfl, add_nsmul, one_nsmul,
+      L.two_nsmul_sigmaSignData_add_ofAddChar_riemannChar h2t, two_nsmul, add_assoc]
+  have hG : L.cubicSection t a₁ =
+      L.reducedSigma * (deriv L.reducedSigma * L.translatedTheta t -
+        L.reducedSigma * deriv (L.translatedTheta t)) -
+        (a₁ / 2) • (L.reducedSigma * (L.reducedSigma * L.translatedTheta t)) := by
+    funext z
+    simp only [cubicSection_def, Pi.sub_apply, Pi.mul_apply, Pi.smul_apply, smul_eq_mul]
+    ring
+  rw [h3, hG]
+  exact sub_mem (TauCeti.AppellHumbertData.mul_mem_thetaSpace_add hσ hW)
+    (Submodule.smul_mem _ _ (TauCeti.AppellHumbertData.mul_mem_thetaSpace_add hσ
+      (TauCeti.AppellHumbertData.mul_mem_thetaSpace_add hσ hθ)))
 
 namespace IsNormalizedPointed
 
@@ -155,38 +192,6 @@ theorem cubicSection_sq_add (h : L.IsNormalizedPointed t a₁) (z : ℂ) :
     h.reducedSigma_sq_eq_mul_translatedTheta_sq hw, h.cubicSection_eq_mul_translatedTheta_cube hw]
   linear_combination L.translatedTheta t w ^ 6 * hcub
 
-/-- For a normalised pointed lattice, `G = L.cubicSection t a₁` lies in the degree-three theta
-space of `θ = L.translatedTheta t`. -/
-theorem cubicSection_mem_thetaSpace (h : L.IsNormalizedPointed t a₁) :
-    L.cubicSection t a₁ ∈
-      (3 • (ZLattice.sigmaSignData L.lattice +
-        TauCeti.AppellHumbertData.ofAddChar
-          ((ZLattice.sigmaSignData L.lattice).riemannChar t))).thetaSpace := by
-  set Dθ := ZLattice.sigmaSignData L.lattice +
-    TauCeti.AppellHumbertData.ofAddChar ((ZLattice.sigmaSignData L.lattice).riemannChar t)
-  refine (TauCeti.AppellHumbertData.mem_thetaSpace_iff _).mpr
-    ⟨L.differentiable_cubicSection t a₁, fun l z ↦ ?_⟩
-  have : Continuous (L.cubicSection t a₁) := (L.differentiable_cubicSection t a₁).continuous
-  have : Continuous fun w ↦ (3 • Dθ).factor l w := by
-    simp only [TauCeti.AppellHumbertData.factor_def]
-    fun_prop
-  refine congrFun (L.eq_of_eqOn_add_notMem_lattice t
-    (f := fun w ↦ L.cubicSection t a₁ (w + l))
-    (g := fun w ↦ (3 • Dθ).factor l w * L.cubicSection t a₁ w) (by fun_prop) (by fun_prop)
-    fun w (hw : w + t ∉ L.lattice) ↦ ?_) z
-  dsimp only
-  have hwl : w + l + t ∉ L.lattice := by
-    rw [add_right_comm]
-    exact fun hmem ↦ hw (by simpa using sub_mem hmem l.property)
-  have hθ3 := TauCeti.AppellHumbertData.apply_add_of_mem_thetaSpace
-    (TauCeti.AppellHumbertData.pow_mem_thetaSpace_nsmul (L.translatedTheta_mem_thetaSpace t) 3) l w
-  rw [h.cubicSection_eq_mul_translatedTheta_cube hwl,
-    h.cubicSection_eq_mul_translatedTheta_cube hw, add_right_comm w (l : ℂ) t,
-    L.weierstrassP_add_coe, L.derivWeierstrassP_add_coe]
-  simp only [Pi.pow_apply] at hθ3
-  rw [hθ3]
-  ring
-
 end IsNormalizedPointed
 
 /-! ### Monomial sections `θ^a (σ²)^b G^c` -/
@@ -241,6 +246,31 @@ theorem mul_translatedTheta_mem_span_monomialSection (L : PeriodPair) {t a₁ : 
   simp only [LinearMap.mulRight_apply, monomialSection_eq_mul_pow, pow_succ]
   ring
 
+/-- For `2 t ∈ Λ`, every monomial section `θ^a (σ²)^b G^c` lies in the theta space of degree
+`a + 2 b + 3 c` for `θ = L.translatedTheta t`. -/
+theorem monomialSection_mem_thetaSpace (L : PeriodPair) {t : ℂ} (h2t : 2 * t ∈ L.lattice)
+    (a₁ : ℂ) (a b c : ℕ) :
+    L.monomialSection t a₁ a b c ∈
+      ((a + 2 * b + 3 * c) • (ZLattice.sigmaSignData L.lattice +
+        TauCeti.AppellHumbertData.ofAddChar
+          ((ZLattice.sigmaSignData L.lattice).riemannChar t))).thetaSpace := by
+  set D := ZLattice.sigmaSignData L.lattice
+  set Dθ := D + TauCeti.AppellHumbertData.ofAddChar (D.riemannChar t)
+  have hσ2 : L.reducedSigma ^ 2 ∈ (2 • Dθ).thetaSpace := L.reducedSigma_sq_mem_thetaSpace h2t
+  have ha := TauCeti.AppellHumbertData.pow_mem_thetaSpace_nsmul
+    (L.translatedTheta_mem_thetaSpace t) a
+  have hb := TauCeti.AppellHumbertData.pow_mem_thetaSpace_nsmul hσ2 b
+  have hc := TauCeti.AppellHumbertData.pow_mem_thetaSpace_nsmul
+    (L.cubicSection_mem_thetaSpace h2t a₁) c
+  have hmul := TauCeti.AppellHumbertData.mul_mem_thetaSpace_add
+    (TauCeti.AppellHumbertData.mul_mem_thetaSpace_add ha hb) hc
+  have hdeg : a • Dθ + b • (2 • Dθ) + c • (3 • Dθ) = (a + 2 * b + 3 * c) • Dθ := by
+    simp only [smul_smul, ← add_smul]
+    congr 1
+    ring
+  rw [monomialSection_eq_mul_pow]
+  exact hdeg ▸ hmul
+
 namespace IsNormalizedPointed
 
 variable {L : PeriodPair} {t a₁ : ℂ}
@@ -275,34 +305,6 @@ theorem taylorSeries_monomialSection (h : L.IsNormalizedPointed t a₁) (a b c :
     (hy.pow c)), TauCeti.taylorSeries_mul (hx.pow b) (hy.pow c), TauCeti.taylorSeries_pow hθ,
     TauCeti.taylorSeries_pow hx, TauCeti.taylorSeries_pow hy]
 
-/-- Every monomial section `θ^a (σ²)^b G^c` lies in the theta space of degree `a + 2 b + 3 c`
-for `θ = L.translatedTheta t`. -/
-theorem monomialSection_mem_thetaSpace (h : L.IsNormalizedPointed t a₁) (a b c : ℕ) :
-    L.monomialSection t a₁ a b c ∈
-      ((a + 2 * b + 3 * c) • (ZLattice.sigmaSignData L.lattice +
-        TauCeti.AppellHumbertData.ofAddChar
-          ((ZLattice.sigmaSignData L.lattice).riemannChar t))).thetaSpace := by
-  set D := ZLattice.sigmaSignData L.lattice
-  set Dθ := D + TauCeti.AppellHumbertData.ofAddChar (D.riemannChar t)
-  have h2D : 2 • Dθ = 2 • D :=
-    L.two_nsmul_sigmaSignData_add_ofAddChar_riemannChar h.two_mul_mem
-  have hσ2 : L.reducedSigma ^ 2 ∈ (2 • Dθ).thetaSpace := by
-    rw [h2D]
-    exact TauCeti.AppellHumbertData.pow_mem_thetaSpace_nsmul
-      L.reducedSigma_mem_thetaSpace_sigmaSignData 2
-  have ha := TauCeti.AppellHumbertData.pow_mem_thetaSpace_nsmul
-    (L.translatedTheta_mem_thetaSpace t) a
-  have hb := TauCeti.AppellHumbertData.pow_mem_thetaSpace_nsmul hσ2 b
-  have hc := TauCeti.AppellHumbertData.pow_mem_thetaSpace_nsmul h.cubicSection_mem_thetaSpace c
-  have hmul := TauCeti.AppellHumbertData.mul_mem_thetaSpace_add
-    (TauCeti.AppellHumbertData.mul_mem_thetaSpace_add ha hb) hc
-  have hdeg : a • Dθ + b • (2 • Dθ) + c • (3 • Dθ) = (a + 2 * b + 3 * c) • Dθ := by
-    simp only [smul_smul, ← add_smul]
-    congr 1
-    ring
-  rw [monomialSection_eq_mul_pow]
-  exact hdeg ▸ hmul
-
 /-- For a polynomial `P` whose supported exponents `i` satisfy `2 i + 3 e ≤ m`,
 `θ(z)^m y(z)^e P(x(z))` expands as
 `∑ i ∈ P.support, P.coeff i * monomialSection (m - 2i - 3e) i e z` off `-t + Λ`. -/
@@ -318,9 +320,13 @@ theorem translatedTheta_pow_mul_translatedY_pow_mul_eval_eq_sum
   rw [h.monomialSection_eq_mul_translatedTheta_pow _ i e hzt, hdeg]
   ring
 
-/-- **Spanning by monomials.** The theta space of degree `m` of `θ = L.translatedTheta t` is spanned
-by the monomial sections `θ^a (σ²)^b G^c` with `c ≤ 1` and `a + 2 b + 3 c = m`. -/
-theorem thetaSpace_eq_span_monomialSection (h : L.IsNormalizedPointed t a₁) (m : ℕ) :
+end IsNormalizedPointed
+
+/-- **Spanning by monomials.** For any nonzero half-period `t` (`t ∉ Λ`, `2 * t ∈ Λ`) and any
+`a₁ : ℂ`, the theta space of degree `m` of `θ = L.translatedTheta t` is spanned by the monomial
+sections `θ^a (σ²)^b G^c` with `c ≤ 1` and `a + 2 b + 3 c = m`. -/
+theorem thetaSpace_eq_span_monomialSection (L : PeriodPair) {t : ℂ} (ht : t ∉ L.lattice)
+    (h2t : 2 * t ∈ L.lattice) (a₁ : ℂ) (m : ℕ) :
     (m • (ZLattice.sigmaSignData L.lattice + TauCeti.AppellHumbertData.ofAddChar
       ((ZLattice.sigmaSignData L.lattice).riemannChar t))).thetaSpace =
       Submodule.span ℂ {f | ∃ a b c : ℕ, c ≤ 1 ∧ a + 2 * b + 3 * c = m ∧
@@ -330,7 +336,7 @@ theorem thetaSpace_eq_span_monomialSection (h : L.IsNormalizedPointed t a₁) (m
   refine le_antisymm ?_ (Submodule.span_le.2 ?_)
   swap
   · rintro _ ⟨a, b, c, -, rfl, rfl⟩
-    exact h.monomialSection_mem_thetaSpace a b c
+    exact L.monomialSection_mem_thetaSpace h2t a₁ a b c
   induction m using Nat.twoStepInduction with
   | zero =>
     intro f hf
@@ -340,7 +346,7 @@ theorem thetaSpace_eq_span_monomialSection (h : L.IsNormalizedPointed t a₁) (m
       simp [TauCeti.AppellHumbertData.eq_const_of_mem_thetaSpace_zero hf z]]
     exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨0, 0, 0, zero_le_one, rfl, rfl⟩)
   | one =>
-    rw [one_smul, L.thetaSpace_eq_span_translatedTheta h.notMem,
+    rw [one_smul, L.thetaSpace_eq_span_translatedTheta ht,
       Submodule.span_singleton_le_iff_mem]
     refine Submodule.subset_span ⟨1, 0, 0, zero_le_one, rfl, ?_⟩
     funext z
@@ -352,21 +358,20 @@ theorem thetaSpace_eq_span_monomialSection (h : L.IsNormalizedPointed t a₁) (m
     set b₀ := m / 2 + 1 - m % 2
     set c₀ := m % 2
     have hdeg : 0 + 2 * b₀ + 3 * c₀ = m + 2 := by omega
-    have hne := L.monomialSection_zero_neg_self_ne_zero h.notMem a₁ b₀ c₀
+    have hne := L.monomialSection_zero_neg_self_ne_zero ht a₁ b₀ c₀
     set k := f (-t) / L.monomialSection t a₁ 0 b₀ c₀ (-t)
     set g := f - k • L.monomialSection t a₁ 0 b₀ c₀
     have hg : g ∈ ((m + 2) • Dθ).thetaSpace :=
-      sub_mem hf (Submodule.smul_mem _ k (hdeg ▸ h.monomialSection_mem_thetaSpace 0 b₀ c₀))
+      sub_mem hf (Submodule.smul_mem _ k
+        (hdeg ▸ L.monomialSection_mem_thetaSpace h2t a₁ 0 b₀ c₀))
     have hg0 : g (-t) = 0 := by
       simp only [g, k, Pi.sub_apply, Pi.smul_apply, smul_eq_mul]
       rw [div_mul_cancel₀ _ hne, sub_self]
-    obtain ⟨q, hq, hqg⟩ := L.exists_mul_translatedTheta_eq_of_mem_thetaSpace h.notMem hg hg0
+    obtain ⟨q, hq, hqg⟩ := L.exists_mul_translatedTheta_eq_of_mem_thetaSpace ht hg hg0
     rw [show (m + 2) • Dθ - Dθ = (m + 1) • Dθ by rw [succ_nsmul, add_sub_cancel_right]] at hq
     rw [show f = q * L.translatedTheta t + k • L.monomialSection t a₁ 0 b₀ c₀ by
       rw [hqg, sub_add_cancel]]
     exact add_mem (L.mul_translatedTheta_mem_span_monomialSection (ih hq))
       (Submodule.smul_mem _ k (Submodule.subset_span ⟨0, b₀, c₀, by omega, hdeg, rfl⟩))
-
-end IsNormalizedPointed
 
 end PeriodPair

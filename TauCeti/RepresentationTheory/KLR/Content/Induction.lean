@@ -320,9 +320,9 @@ noncomputable def inductionSequenceEquiv {i : Fin n → I} {j : Fin m → I}
       (Ideal.span
           {(isIdempotentElem_contentIdempotent (P := P) (β + ν)).compress (e (Fin.append i j))} :
         Ideal (isIdempotentElem_contentIdempotent (P := P) (n := n + m) (β + ν)).Corner) :=
-  (IsIdempotentElem.Induction.spanSingletonEquiv _ _
-    (isIdempotentElem_compress_e_tmul_compress_e i j)).trans
-      (LinearEquiv.ofEq _ _ (by rw [val_contentConcat_compress_e_tmul_compress_e hi hj]))
+  IsIdempotentElem.Induction.spanSingletonEquivOfEq _ _
+    (isIdempotentElem_compress_e_tmul_compress_e i j)
+    (val_contentConcat_compress_e_tmul_compress_e hi hj)
 
 /-- `P(i) ∘ P(j) ≅ P(ij)` sends `a ⊗ x` to `a` times the concatenation of `x`. -/
 @[simp]
@@ -337,8 +337,7 @@ theorem coe_inductionSequenceEquiv_tmul {i : Fin n → I} {j : Fin m → I}
     (inductionSequenceEquiv hi hj (IsIdempotentElem.Induction.tmul _ _ a x) :
         (isIdempotentElem_contentIdempotent (P := P) (n := n + m) (β + ν)).Corner) =
       a * (contentConcat P n m β ν x.val).val := by
-  rw [inductionSequenceEquiv, LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply,
-    IsIdempotentElem.Induction.coe_spanSingletonEquiv_tmul]
+  rw [inductionSequenceEquiv, IsIdempotentElem.Induction.coe_spanSingletonEquivOfEq_tmul]
 
 /-- `P(i) ∘ P(j) ≅ P(ij)` sends `a ⊗ (e(i) ⊗ e(j))` to `a e(ij)`. Its priority is above that of
 `coe_inductionSequenceEquiv_tmul`, so `simp` evaluates the generator all the way to `a e(ij)`. -/
@@ -362,8 +361,7 @@ theorem inductionSequenceEquiv_symm_apply {i : Fin n → I} {j : Fin m → I}
       Ideal (isIdempotentElem_contentIdempotent (P := P) (n := n + m) (β + ν)).Corner)) :
     (inductionSequenceEquiv hi hj).symm y =
       IsIdempotentElem.Induction.tmul _ _ y.val (spanSingletonGenerator _) := by
-  rw [inductionSequenceEquiv, LinearEquiv.symm_trans_apply, LinearEquiv.ofEq_symm,
-    IsIdempotentElem.Induction.spanSingletonEquiv_symm_apply, LinearEquiv.coe_ofEq_apply]
+  rw [inductionSequenceEquiv, IsIdempotentElem.Induction.spanSingletonEquivOfEq_symm_apply]
 
 end Projectives
 

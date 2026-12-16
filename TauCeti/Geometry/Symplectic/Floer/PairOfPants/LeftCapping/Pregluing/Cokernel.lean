@@ -38,7 +38,10 @@ which is `C³` on the capped surface when `u`, `v` and the orbit `x` are
 (`TauCeti.Floer.contDiffOn_preglueAffineEnd_inf`).
 
 The target is a symplectic vector space. A bound on the norm of a right inverse of `D_{w_R}` that
-is uniform in `R`, which the Newton iteration needs, is not treated here.
+is uniform in `R`, which the Newton iteration needs, is not treated here; it is
+`exists_eventually_exists_rightInverse_floerConformalSobolevOperator_...` with the suffix
+`..._preglueAffineEnd_of_cappedDomain`, in
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping.Pregluing.OutputCoefficient`.
 
 ## References
 

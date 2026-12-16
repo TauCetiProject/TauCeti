@@ -853,27 +853,16 @@ private theorem laurentQExpansion_standardMonomial (A B : ℕ) (m : ℤ) :
     (PowerSeries.map (Int.castRingHom ℂ)
       (↑(isUnit_eFourInt.unit ^ A * isUnit_eSixInt.unit ^ B *
         isUnit_deltaTailInt.unit ^ m) : PowerSeries ℤ))
-  have hE4unit : (↑isUnit_eFourInt.unit : PowerSeries ℤ) = eFourInt :=
-    isUnit_eFourInt.unit_spec
-  have hE6unit : (↑isUnit_eSixInt.unit : PowerSeries ℤ) = eSixInt :=
-    isUnit_eSixInt.unit_spec
   have hdelta :
       (HahnSeries.ofPowerSeries ℤ ℂ) (PowerSeries.map (Int.castRingHom ℂ)
         (↑(isUnit_deltaTailInt.unit ^ m) : PowerSeries ℤ)) =
         ((HahnSeries.ofPowerSeries ℤ ℂ)
           (PowerSeries.map (Int.castRingHom ℂ) deltaTailInt)) ^ m := by
-    calc
-      _ = (((HahnSeries.ofPowerSeries ℤ ℂ).comp
-          (PowerSeries.map (Int.castRingHom ℂ)))
-          (↑isUnit_deltaTailInt.unit : PowerSeries ℤ)) ^ m :=
-        map_unit_zpow
-          ((HahnSeries.ofPowerSeries ℤ ℂ).comp (PowerSeries.map (Int.castRingHom ℂ)))
-          isUnit_deltaTailInt.unit m
-      _ = _ := by
-        rw [isUnit_deltaTailInt.unit_spec]
-        rfl
+    simpa only [RingHom.comp_apply, isUnit_deltaTailInt.unit_spec] using
+      map_unit_zpow ((HahnSeries.ofPowerSeries ℤ ℂ).comp
+        (PowerSeries.map (Int.castRingHom ℂ))) isUnit_deltaTailInt.unit m
   simp only [Units.val_mul, Units.val_pow_eq_pow_val, map_mul, map_pow]
-  rw [hE4unit, hE6unit, hdelta]
+  rw [isUnit_eFourInt.unit_spec, isUnit_eSixInt.unit_spec, hdelta]
   simp only [eFourInt, eSixInt]
   ring
 
@@ -983,22 +972,6 @@ theorem meromorphicOrderAt_cuspFunction_ge_neg_of_hasPoleAtMost
       norm_cast at hsum ⊢
       omega
 
-private theorem isBoundedAtImInfty_of_tendsto_const {g : ℍ → ℂ} {c : ℂ}
-    (h : Tendsto g atImInfty (𝓝 c)) : IsBoundedAtImInfty g := by
-  have hevent : ∀ᶠ tau in atImInfty, dist (g tau) c < 1 :=
-    (Metric.tendsto_nhds.1 h) 1 one_pos
-  obtain ⟨A, hA⟩ := (atImInfty_mem _).mp hevent
-  rw [isBoundedAtImInfty_iff]
-  refine ⟨‖c‖ + 1, A, fun tau htau ↦ ?_⟩
-  have hnorm : ‖g tau - c‖ < 1 := by
-    simpa [dist_eq_norm] using hA tau htau
-  apply le_of_lt
-  calc
-    ‖g tau‖ ≤ ‖g tau - c‖ + ‖c‖ := by
-      simpa only [sub_add_cancel] using norm_add_le (g tau - c) c
-    _ < 1 + ‖c‖ := by linarith
-    _ = ‖c‖ + 1 := by ring
-
 /-- The native cusp-order lower bound clears the prescribed pole by `Delta ^ N`. -/
 theorem hasPoleAtMost_of_isWeakForm_of_meromorphicOrderAt_cuspFunction_ge_neg
     (d : NegativeEvenWeightData k) {N : ℕ} {f : ℍ → ℂ} (hf : IsWeakForm ⊤ k f)
@@ -1045,15 +1018,7 @@ theorem hasPoleAtMost_of_isWeakForm_of_meromorphicOrderAt_cuspFunction_ge_neg
     exact h
   exact exists_modularForm_coe_eq_iff.mpr ⟨hgweak, fun gamma ↦ by
     rw [hgweak.slash_eq gamma (Subgroup.mem_top gamma)]
-    exact isBoundedAtImInfty_of_tendsto_const htendsto⟩
-
-/-- The native Laurent expansion has no coefficient below the declared pole cutoff. -/
-theorem laurentQExpansion_coeff_eq_zero_of_hasPoleAtMost
-    {N : ℕ} {f : ℍ → ℂ}
-    (hN : ((-N : ℤ) : WithTop ℤ) ≤ meromorphicOrderAt (cuspFunction 1 f) 0)
-    {n : ℤ} (hn : n < -(N : ℤ)) :
-    (UpperHalfPlane.laurentQExpansion 1 f).coeff n = 0 :=
-  UpperHalfPlane.laurentQExpansion_coeff_eq_zero_of_lt_neg hN hn
+    exact htendsto.isBigO_one ℝ⟩
 
 /-- Below the minimal pole order, a cleared bounded weak form is zero. -/
 private theorem eq_zero_of_clearedPoleAtMost_of_add_ell_neg (d : NegativeEvenWeightData k)

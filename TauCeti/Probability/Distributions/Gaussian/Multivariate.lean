@@ -6,12 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Constructions.Projective
+public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import TauCeti.Probability.Moments.Covariance.Basic
+public import TauCeti.Probability.Moments.CrossCovariance
 
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Independence
 import Mathlib.Probability.Distributions.Gaussian.Fernique
-import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 import Mathlib.Probability.Kernel.MeasurableLIntegral
 
 /-!
@@ -70,7 +71,9 @@ Kolmogorov extension.
   `ProbabilityTheory.HasLaw.covariance_inner_map_smul_stdGaussian`: inner-product covariance under
   `stdGaussian E` and its scaled pushforwards.
 * `ProbabilityTheory.HasLaw.covariance_inner_multivariateGaussian`: the inner-product projections
-  of a random vector with law `N(m, S)` have covariance `⟪a, S b⟫`.
+  of a random vector with law `N(m, S)` have covariance `⟪a, S b⟫`;
+  `ProbabilityTheory.HasGaussianLaw.hasLaw_multivariateGaussian` is the converse for a random
+  vector with a Gaussian law.
 -/
 
 public section
@@ -491,5 +494,22 @@ theorem _root_.ProbabilityTheory.HasLaw.covariance_inner_multivariateGaussian
   rw [hX.covariance_fun_comp (by fun_prop) (by fun_prop),
     covariance_inner_eq_inner_covMatrix _ IsGaussian.memLp_two_id,
     covMatrix_multivariateGaussian _ hS]
+
+/-- A random vector with a Gaussian law, mean `m` and inner-product covariances
+`cov[⟪a, X⟫, ⟪b, X⟫] = ⟪a, S b⟫` has law `N(m, S)`: a Gaussian law is determined by its mean and
+covariance. The matrix `S` is then the covariance matrix of the law of `X`, so it is positive
+semidefinite. -/
+theorem _root_.ProbabilityTheory.HasGaussianLaw.hasLaw_multivariateGaussian
+    {Ω ι : Type*} [MeasurableSpace Ω] {P : Measure Ω} [Fintype ι] [DecidableEq ι]
+    {X : Ω → EuclideanSpace ℝ ι} {m : EuclideanSpace ℝ ι} {S : Matrix ι ι ℝ}
+    (hX : HasGaussianLaw X P) (hm : ∫ ω, X ω ∂P = m) (hS : HasCrossCov P X X S) :
+    HasLaw X (multivariateGaussian m S) P := by
+  have := hX.isProbabilityMeasure
+  have := hX.isGaussian_map
+  have hcov : covMatrix (P.map X) = S := (hS.eq_covMatrix_map hX.memLp_two).symm
+  have hmean : ∫ x, x ∂P.map X = m := by
+    rw [integral_map hX.aemeasurable (by fun_prop), hm]
+  refine ⟨hX.aemeasurable, ?_⟩
+  rw [eq_multivariateGaussian_covMatrix (P.map X), hmean, hcov]
 
 end TauCeti.Probability

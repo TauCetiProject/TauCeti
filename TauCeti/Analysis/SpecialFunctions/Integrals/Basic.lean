@@ -36,6 +36,8 @@ Interval integrals of elementary functions in closed form or as series, continui
 ## Main declarations
 
 * `TauCeti.integral_div_pow`: `∫ s in 0..c, (s / c)^m = c / (m + 1)` for every real `c`.
+* `TauCeti.integral_Ioo_rpow_smul`: integrate `t ^ a • v` from zero to a nonnegative radius
+  in a complete real normed space, for `-1 < a`.
 * `TauCeti.integral_mul_sub_add`: the affine function `x ↦ K (x - a) + D` integrates to
   `K (b - a)² / 2 + D (b - a)` over `[a, b]`.
 
@@ -130,6 +132,16 @@ public section
 open scoped Nat
 
 namespace TauCeti
+
+open MeasureTheory Set in
+/-- Integrating a real power times a fixed vector from zero to a nonnegative radius gives
+the usual power primitive, including at radius zero. -/
+theorem integral_Ioo_rpow_smul {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [CompleteSpace E] {a s : ℝ} (ha : -1 < a) (hs : 0 ≤ s) (v : E) :
+    (∫ t in Ioo (0 : ℝ) s, t ^ a • v) = (s ^ (a + 1) / (a + 1)) • v := by
+  rw [integral_smul_const, ← integral_Ioc_eq_integral_Ioo,
+    ← intervalIntegral.integral_of_le hs, integral_rpow (Or.inl ha)]
+  simp [Real.zero_rpow (by linarith : a + 1 ≠ 0)]
 
 /-- The normalized integer power integrates to `c / (m + 1)` from zero to `c`,
 including a zero or negative endpoint. -/

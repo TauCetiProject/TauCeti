@@ -863,7 +863,7 @@ theorem lintegral_floerEnergyDensity_exchangePerturbation_eq (ω : SymplecticFor
   have hKc (v : ℂ) : ContDiffOn ℝ 1
       (uncurry fun z x ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) x v)
       (thricePuncturedSphereReal ×ˢ univ) :=
-    fun p hp ↦ (contDiffAt_uncurry_exchangePerturbation hH hHs c hp.1 p.2 v).contDiffWithinAt
+    contDiffOn_uncurry_exchangePerturbation hH hHs c v
   have he : ContinuousOn e thricePuncturedSphereReal :=
     ω.continuousOn_floerEnergyDensity isOpen_thricePuncturedSphereReal (hu.of_le one_le_two)
       (hKc 1) (hKc Complex.I)

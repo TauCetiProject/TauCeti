@@ -71,6 +71,9 @@ compact.
   negated measure with inversion or negation recovers the original pushforward.
 * `Measure.ae_inv_mem_preimage`, `Measure.ae_neg_mem_preimage`: a full-mass set reflects to a
   full-mass set for the inverted or negated measure.
+* `Measure.aemeasurable_inv`, `Measure.aemeasurable_neg`: on a `MeasurableSingletonClass`, an
+  inversion- or negation-invariant measure makes inversion or negation almost everywhere measurable
+  without requiring `MeasurableInv` or `MeasurableNeg`.
 * `Measure.isInvInvariant_restrict`, `Measure.isNegInvariant_restrict`,
   `Measure.isInvInvariant_withDensity`, `Measure.isNegInvariant_withDensity`: restriction to a
   symmetric set and an even density preserve inversion or negation invariance.
@@ -450,6 +453,15 @@ theorem ae_inv_mem_preimage {G : Type*} [MeasurableSpace G] [InvolutiveInv G] [M
   have he : MeasurableEmbedding (Inv.inv : G → G) := (MeasurableEquiv.inv G).measurableEmbedding
   rw [inv_def, he.ae_map_iff]
   simpa only [Set.mem_preimage, inv_inv] using hμs
+
+/-- For an inversion-invariant measure `μ` on a `MeasurableSingletonClass`, inversion is
+`μ`-almost everywhere measurable, without requiring `MeasurableInv G`. -/
+@[to_additive /-- For a negation-invariant measure `μ` on a `MeasurableSingletonClass`, negation is
+`μ`-almost everywhere measurable, without requiring `MeasurableNeg G`. -/]
+theorem aemeasurable_inv {G : Type*} [Inv G] [MeasurableSpace G]
+    [MeasurableSingletonClass G] (μ : Measure G) [μ.IsInvInvariant] :
+    AEMeasurable (Inv.inv : G → G) μ :=
+  aemeasurable_of_map_eq_self (map_inv_eq_self μ)
 
 section InvolutiveInv
 

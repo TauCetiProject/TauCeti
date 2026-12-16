@@ -27,6 +27,8 @@ curvature:
   gives `ℓ (ν / ‖ν‖²) * ⟪ν, a⟫`, the part of `ℓ a` along `ν`.
 * `OrthonormalBasis.inner_eq_sum_repr`: the inner product in coordinates,
   `⟪x, y⟫ = ∑ i, conj (b.repr x i) * b.repr y i`.
+* `OrthonormalBasis.norm_le_sum_norm_inner`: the norm of a vector is at most the sum of the norms
+  of its coordinates, `‖x‖ ≤ ∑ i, ‖⟪b i, x⟫‖`.
 * `OrthonormalBasis.inner_sum_inner_smul`: expanding two vectors in `b` and reassembling along an
   orthonormal family `e` preserves their inner product,
   `⟪∑ i, ⟪b i, x⟫ • e i, ∑ i, ⟪b i, y⟫ • e i⟫ = ⟪x, y⟫`.
@@ -111,6 +113,14 @@ theorem inner_sum_inner_smul {F : Type*} [SeminormedAddCommGroup F] [InnerProduc
     (b : OrthonormalBasis ι 𝕜 E) {e : ι → F} (he : Orthonormal 𝕜 e) (x y : E) :
     ⟪∑ i, ⟪b i, x⟫_𝕜 • e i, ∑ i, ⟪b i, y⟫_𝕜 • e i⟫_𝕜 = ⟪x, y⟫_𝕜 := by
   simp_rw [he.inner_sum, inner_conj_symm, b.sum_inner_mul_inner]
+
+/-- The norm of a vector is at most the sum of the norms of its coordinates in an orthonormal
+basis: `‖x‖ ≤ ∑ i, ‖⟪b i, x⟫‖`. -/
+theorem norm_le_sum_norm_inner (b : OrthonormalBasis ι 𝕜 E) (x : E) :
+    ‖x‖ ≤ ∑ i, ‖⟪b i, x⟫_𝕜‖ := by
+  conv_lhs => rw [← b.sum_repr' x]
+  refine (norm_sum_le _ _).trans_eq (Finset.sum_congr rfl fun i _ ↦ ?_)
+  rw [norm_smul, b.orthonormal.1 i, mul_one]
 
 end SingleBasis
 

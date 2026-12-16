@@ -8,6 +8,9 @@ module
 public import TauCeti.InformationTheory.Coding.Binary.Golay.ParkerLoop
 public import TauCeti.InformationTheory.Coding.DotProductDual
 public import TauCeti.LinearAlgebra.IntegralLattice.Rank24.Leech.Arf
+public import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Basic
+public import Mathlib.GroupTheory.GroupExtension.Defs
+import TauCeti.GroupTheory.SpecificGroups.Heisenberg.CentralExtension
 
 /-!
 # Conway's group `Q_x` and the Leech lattice modulo two
@@ -31,7 +34,9 @@ linear map `TauCeti.leechCocodeMap` from the dual of the Golay code, the Golay c
 `d ↦ x_d`, so `x_d * x_δ ↦ λ_d + λ_δ` is a group homomorphism
 `TauCeti.BinaryGolay.leechModTwoHom` from `Q_x` to `Λ / 2Λ`. It is surjective with kernel the
 centre, and it carries the squaring map and the commutator of `Q_x` to the quadratic form
-`x ↦ ⟨x, x⟩ / 2 mod 2` of `Λ / 2Λ` and to its polar form.
+`x ↦ ⟨x, x⟩ / 2 mod 2` of `Λ / 2Λ` and to its polar form. So `Q_x` is an extension of `Λ / 2Λ` by
+a group of order two with squaring form this quadratic form, and the linear automorphisms of
+`Λ / 2Λ` induced by automorphisms of `Q_x` are exactly its isometries.
 
 This is the isomorphism of Seysen, Theorem 6.1: in his coordinates, which are twice the ones used
 here, `λ_d` is congruent modulo `2Λ` to the vector `(2 on d, 0 elsewhere)` or
@@ -47,6 +52,8 @@ homomorphism of Conway, Theorem 2, which uses `(2 on d, 0 elsewhere)` for every 
 * `TauCeti.BinaryGolay.leechModTwoHom`: the homomorphism from `Q_x` to `Λ / 2Λ`.
 * `TauCeti.BinaryGolay.centerQuotientEquivLeechModTwo`: the induced isomorphism from `Q_x`
   modulo its centre onto `Λ / 2Λ`.
+* `TauCeti.BinaryGolay.leechModTwoExtension`: the group `Q_x` as an extension of `Λ / 2Λ` by a
+  group of order two.
 
 ## Main results
 
@@ -60,6 +67,8 @@ homomorphism of Conway, Theorem 2, which uses `(2 on d, 0 elsewhere)` for every 
   `x_{-1} ^ q(v)` for the quadratic form `q` of `Λ / 2Λ` and the image `v` of `x`.
 * `TauCeti.BinaryGolay.mul_eq_ofLoop_ofSign_polar_mul_swap`: the commutator of `x` and `y` is
   `x_{-1} ^ b(v, w)` for the polar form `b` of `q` and the images `v`, `w` of `x`, `y`.
+* `TauCeti.BinaryGolay.exists_mulAut_leechModTwoHom_eq_iff_mem_orthogonalGroup`: a linear
+  automorphism of `Λ / 2Λ` is induced by an automorphism of `Q_x` exactly when it preserves `q`.
 
 ## References
 
@@ -627,6 +636,59 @@ theorem mul_eq_ofLoop_ofSign_polar_mul_swap (x y : DiagonalExtension θ) :
       (QuadraticMap.polar (leechLattice.quadraticForm isEven_leechLattice).reduceModTwo
         (leechModTwoHom θ x).toAdd (leechModTwoHom θ y).toAdd)) * (y * x) := by
   rw [polar_reduceModTwo_leechModTwoHom, ← DiagonalExtension.mul_eq_ofLoop_ofSign_mul_swap]
+
+/-! ### `Q_x` as an extension of `Λ / 2Λ`, and its automorphisms -/
+
+/-- **Conway's group `Q_x` as an extension of the Leech lattice modulo two** by a group of order
+two: the kernel is embedded by the signs, `a ↦ x_{-1} ^ a`, and the projection is
+`TauCeti.BinaryGolay.leechModTwoHom`. -/
+noncomputable def leechModTwoExtension :
+    GroupExtension (Multiplicative (ZMod 2)) (DiagonalExtension θ)
+      (Multiplicative (QuotSMulTop (2 : ℤ) leechLattice)) where
+  inl := MonoidHom.mk' (fun a ↦ DiagonalExtension.ofLoop (ofSign a.toAdd)) fun a b ↦ by
+    rw [toAdd_mul, ofSign_add, DiagonalExtension.ofLoop_ofSign_mul]
+  rightHom := leechModTwoHom θ
+  inl_injective a b h :=
+    Multiplicative.toAdd.injective (ofSign_injective (DiagonalExtension.ofLoop_injective h))
+  range_inl_eq_ker_rightHom := by
+    ext x
+    rw [ker_leechModTwoHom, MonoidHom.mem_range]
+    refine ⟨?_, fun hx ↦ ?_⟩
+    · rintro ⟨a, rfl⟩
+      exact DiagonalExtension.ofLoop_ofSign_mem_center a.toAdd
+    · obtain ⟨hw, hf⟩ := DiagonalExtension.mem_center_iff.mp hx
+      refine ⟨.ofAdd x.loop.sign, ?_⟩
+      ext : 1
+      · ext : 1 <;> simp [hw]
+      · simp [hf]
+  rightHom_surjective := leechModTwoHom_surjective θ
+
+/-- The kernel of the extension `Q_x` of `Λ / 2Λ` is embedded by the signs. -/
+@[simp]
+theorem leechModTwoExtension_inl_apply (a : Multiplicative (ZMod 2)) :
+    (leechModTwoExtension θ).inl a = DiagonalExtension.ofLoop (ofSign a.toAdd) :=
+  (rfl)
+
+/-- The projection of the extension `Q_x` of `Λ / 2Λ` is
+`TauCeti.BinaryGolay.leechModTwoHom`. -/
+@[simp]
+theorem leechModTwoExtension_rightHom :
+    (leechModTwoExtension θ).rightHom = leechModTwoHom θ :=
+  (rfl)
+
+/-- **The automorphisms of `Q_x` induce the orthogonal group of `Λ / 2Λ`**: a linear
+automorphism `γ` of the Leech lattice modulo two is induced by an automorphism of Conway's group
+`Q_x` exactly when `γ` preserves the quadratic form `v ↦ ⟨v, v⟩ / 2` modulo two. The extension
+`Q_x` of `Λ / 2Λ` is a Heisenberg group of that form, whose isometries lift. -/
+theorem exists_mulAut_leechModTwoHom_eq_iff_mem_orthogonalGroup
+    (γ : QuotSMulTop (2 : ℤ) leechLattice ≃ₗ[ZMod 2] QuotSMulTop (2 : ℤ) leechLattice) :
+    (∃ α : MulAut (DiagonalExtension θ),
+        ∀ x, leechModTwoHom θ (α x) = .ofAdd (γ (leechModTwoHom θ x).toAdd)) ↔
+      γ ∈ QuadraticMap.orthogonalGroup
+        (leechLattice.quadraticForm isEven_leechLattice).reduceModTwo :=
+  have : Module.Finite (ZMod 2) (QuotSMulTop (2 : ℤ) leechLattice) := Module.Finite.of_finite
+  (leechModTwoExtension θ).exists_mulAut_rightHom_eq_iff_mem_orthogonalGroup
+    (mul_self_eq_ofLoop_ofSign_reduceModTwo θ) γ
 
 end BinaryGolay
 

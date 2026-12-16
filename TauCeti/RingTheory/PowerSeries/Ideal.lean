@@ -7,6 +7,9 @@ module
 
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.FieldTheory.Perfect
+public import Mathlib.LinearAlgebra.Dimension.Basic
+public import Mathlib.RingTheory.Ideal.Height
+public import Mathlib.RingTheory.QuotSMulTop
 public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 public import Mathlib.RingTheory.MvPowerSeries.Ideal
 public import TauCeti.RingTheory.PowerSeries.Basic
@@ -15,6 +18,9 @@ import Mathlib.RingTheory.PowerSeries.CoeffMulMem
 import Mathlib.Algebra.CharP.Algebra
 import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import Mathlib.RingTheory.PowerSeries.Inverse
+-- Proof-only: Krull's principal ideal theorem, and noetherianity of `R⟦X⟧` for noetherian `R`.
+import Mathlib.RingTheory.Ideal.KrullsHeightTheorem
+import Mathlib.RingTheory.PowerSeries.Ideal
 import TauCeti.RingTheory.Perfect.Basic
 import TauCeti.RingTheory.QuotSMulTop
 -- Proof-only: `prime_C_iff` is the one-variable case of the multivariate statement.
@@ -56,6 +62,9 @@ truncated rings `R⟦X⟧ ⧸ (X ^ n)`.
 * `PowerSeries.quotientSpanXAlgEquiv_comp_mk`, `Polynomial.map_mk_span_X_eq_X_pow_iff`: the
   constant coefficient is reduction modulo `(X)` followed by this isomorphism, so a polynomial over
   `S⟦X⟧` is congruent to `X ^ n` modulo `(X)` exactly when its constant coefficients form `X ^ n`.
+* `PowerSeries.rank_quotSMulTop_X_eq_rank_quotient`: through this isomorphism, the `S`-rank of
+  `M ⧸ X M` for an `S⟦X⟧`-module `M` is its rank over `S⟦X⟧ ⧸ (X)`.
+* `PowerSeries.height_span_X`: over a nontrivial noetherian ring, `(X)` has height one.
 * `PowerSeries.isLocalHom_constantCoeff`: the constant coefficient is a local homomorphism.
 * `PowerSeries.ker_map_of_fg`: `ker (map f) = (ker f).map C` when `ker f` is finitely generated.
 * `PowerSeries.mem_map_C_iff_of_fg`, `PowerSeries.isPrime_map_C_of_fg`: for a finitely generated
@@ -146,6 +155,29 @@ theorem _root_.Polynomial.map_mk_span_X_eq_X_pow_iff {S : Type*} [CommRing S]
       (quotientSpanXAlgEquiv S S : (S⟦X⟧ ⧸ Ideal.span {(X : S⟦X⟧)}) →+* S)
       (quotientSpanXAlgEquiv S S).injective).eq_iff,
     Polynomial.map_pow, Polynomial.map_X]
+
+/-- Through `S⟦X⟧ ⧸ (X) ≃ S`, the `S`-rank of `M ⧸ X M` is its rank over `S⟦X⟧ ⧸ (X)`. -/
+theorem rank_quotSMulTop_X_eq_rank_quotient {S M : Type*} [CommRing S] [AddCommGroup M]
+    [Module S⟦X⟧ M] [Module S M] [IsScalarTower S S⟦X⟧ M] :
+    Module.rank S (QuotSMulTop (X : S⟦X⟧) M) =
+      Module.rank (S⟦X⟧ ⧸ Ideal.span {(X : S⟦X⟧)})
+        (M ⧸ Ideal.span {(X : S⟦X⟧)} • (⊤ : Submodule S⟦X⟧ M)) := by
+  rw [(QuotSMulTop.quotSpanSingletonSMulTopEquiv (X : S⟦X⟧) M).rank_eq]
+  refine rank_eq_of_equiv_equiv (quotientSpanXAlgEquiv S S).symm (.refl _)
+    (quotientSpanXAlgEquiv S S).symm.bijective fun a m ↦ ?_
+  induction m using Submodule.Quotient.induction_on with
+  | H m =>
+    rw [quotientSpanXAlgEquiv_symm_apply, AddEquiv.refl_apply, AddEquiv.refl_apply,
+      QuotSMulTop.mk_smul_mk, ← Submodule.Quotient.mk_smul, ← algebraMap_smul S⟦X⟧ a m,
+      algebraMap_eq]
+
+/-- Over a nontrivial noetherian ring `R`, the ideal `(X)` of `R⟦X⟧` has height one. -/
+theorem height_span_X [CommRing R] [Nontrivial R] [IsNoetherianRing R] :
+    (Ideal.span {(X : R⟦X⟧)}).height = 1 :=
+  -- `X` is a nonzerodivisor, and not a unit since its constant coefficient is `0`.
+  Ideal.height_span_singleton_eq_one_of_mem_nonZeroDivisors
+    (mem_nonZeroDivisors_iff_left.mpr fun _ h ↦ X_mul_cancel (h.trans (mul_zero X).symm))
+    fun h ↦ by simpa using isUnit_constantCoeff _ h
 
 section CharP
 

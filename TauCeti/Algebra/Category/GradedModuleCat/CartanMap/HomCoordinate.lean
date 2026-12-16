@@ -49,6 +49,9 @@ vanish).
 
 * `TauCeti.gradedHomShiftCoordinate_of`: on an object class `[P]`, the functional evaluates to
   `gradedDimension k (fun j => P ⟶ M{j})`.
+* `CategoryTheory.Iso.gradedHomShiftCoordinate_congr` and
+  `TauCeti.gradedHomShiftCoordinate_shiftObj`: the functional depends only on `M` up to
+  isomorphism, and shifting `M` by `n` multiplies it by `q⁻ⁿ`.
 * `TauCeti.gradedHomShiftCoordinate_gradedIdempotentProjective`: on `[A f]` for a degree-zero
   idempotent `f`, the functional evaluates to `bar(gdim(f • M))`.
 * `TauCeti.gradedHomShiftCoordinate_eq_mul_repr`: for a finite-dimensional graded module `M` with
@@ -176,6 +179,29 @@ theorem gradedHomShiftCoordinate_gradedIdempotentProjective (M : GradedModuleCat
   ext p
   rw [coeff_gradedDimension, invert_apply,
     GradedModuleCat.finrank_hom_ofIdeal_span_singleton_shiftObj hf hf₀ hI]
+
+/-- **Isomorphic modules have the same graded Hom-dimension coordinate.** -/
+theorem _root_.CategoryTheory.Iso.gradedHomShiftCoordinate_congr {M M' : GradedModuleCat.{uA} 𝒜}
+    [Module.Finite k M] [Module.Finite k M'] (e : M ≅ M') :
+    gradedHomShiftCoordinate M = gradedHomShiftCoordinate M' :=
+  LaurentK0.hom_ext _ fun P ↦ by
+    rw [gradedHomShiftCoordinate_of, gradedHomShiftCoordinate_of]
+    exact gradedDimension_equiv _ fun j ↦
+      Linear.homCongr k (Iso.refl P.obj) ((GradedModuleCat.shiftFunctor j).mapIso e)
+
+/-- **Shifting the module by `n` multiplies the graded Hom-dimension coordinate by `q⁻ⁿ`**, since
+`Hom(P, M{n}{j}) = Hom(P, M{n + j})`. -/
+@[simp]
+theorem gradedHomShiftCoordinate_shiftObj (M : GradedModuleCat.{uA} 𝒜) [Module.Finite k M]
+    (n : ℤ) (x : LaurentK0.{uA} (gradedFiniteProjectiveModulesExactStructure 𝒜)) :
+    gradedHomShiftCoordinate (M.shiftObj n) x = T (-n) * gradedHomShiftCoordinate M x := by
+  rw [← smul_eq_mul, ← LinearMap.smul_apply]
+  refine LinearMap.congr_fun (LaurentK0.hom_ext _ fun P ↦ ?_) x
+  rw [LinearMap.smul_apply, gradedHomShiftCoordinate_of, gradedHomShiftCoordinate_of, smul_eq_mul,
+    ← gradedDimension_reindex_add _ n]
+  exact gradedDimension_equiv _ fun j ↦
+    Linear.homCongr k (Iso.refl P.obj) ((GradedModuleCat.shiftFunctorAddIso 𝒜 n j).app M ≪≫
+      eqToIso (congrArg M.shiftObj (add_comm n j)))
 
 section Basis
 

@@ -341,6 +341,30 @@ lemma presheafHomMap_app_apply {U : C} (M N : F.obj (.mk (op U))) (T : (Over U)�
     (y : (F.presheafHom M N).obj T) :
     dsimp% (η.presheafHomMap M N).app T y = η.mapPullHom y := (rfl)
 
+/-- The identity strong transformation induces the identity on the Hom presheaf. -/
+@[simp]
+lemma id_presheafHomMap {U : C} (M N : F.obj (.mk (op U))) :
+    (𝟙 F : F ⟶ F).presheafHomMap M N = 𝟙 (F.presheafHom M N) := by
+  ext T : 2
+  refine ConcreteCategory.hom_ext _ _ fun y ↦ ?_
+  rw [presheafHomMap_app_apply, id_mapPullHom]
+  -- The identity natural transformation acts by the identity function on sections.
+  rfl
+
+/-- A composite of strong transformations induces the composite of the maps on Hom presheaves. -/
+@[simp]
+lemma comp_presheafHomMap {H : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{v', u'}} (θ : G ⟶ H)
+    {U : C} (M N : F.obj (.mk (op U))) :
+    (η ≫ θ).presheafHomMap M N = η.presheafHomMap M N ≫
+      θ.presheafHomMap ((η.app (.mk (op U))).toFunctor.obj M)
+        ((η.app (.mk (op U))).toFunctor.obj N) := by
+  ext T : 2
+  refine ConcreteCategory.hom_ext _ _ fun y ↦ ?_
+  rw [NatTrans.comp_app]
+  -- The component of `η ≫ θ` is definitionally the composite of the component functors.
+  erw [CategoryTheory.comp_apply, presheafHomMap_app_apply,
+    presheafHomMap_app_apply, presheafHomMap_app_apply, comp_mapPullHom]
+
 /-- A strong transformation with fully faithful components identifies the presheaves of
 morphisms between objects and between their images. -/
 noncomputable def presheafHomIsoOfFullyFaithful

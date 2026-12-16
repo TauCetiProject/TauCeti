@@ -191,9 +191,9 @@ instance instGroup : Group (DiagonalExtension θ) where
     · simp
   inv_mul_cancel x := by
     ext : 1
-    · -- Keep the diagonal automorphism folded: it is multiplicative, so it carries the product
-      -- of the inverse of `x.loop` with `x.loop` to the identity.
-      simp [-CodeLoop.diagonalAut_apply, ← map_mul]
+    · -- Keep the diagonal automorphism folded: it preserves inverses, so the product is that of
+      -- the inverse of an element of the loop with the element.
+      simp [-CodeLoop.diagonalAut_apply]
     · simp [ZModModule.add_self, associatorForm_self θ.isDoublyEven.isSelfOrthogonal]
 
 /-! ### The generators -/

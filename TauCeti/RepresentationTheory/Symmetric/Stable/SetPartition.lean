@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Order.Partition.Perm
 public import TauCeti.RepresentationTheory.Symmetric.Stable.CycleIndex
-import TauCeti.Algebra.MvPolynomial.Monomial
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Plethysm.Specialization
 import TauCeti.Order.Partition.Equipartition
 
 /-!
@@ -33,9 +33,11 @@ So the monomial coordinate of the characteristic at `m_γ`, for a partition `γ`
 number of multisets of `n` multisets of `m` letters in which each letter `i` occurs `γ_i` times in
 total.
 
-The plethysm `h_n[h_m]` takes the same value `h_n((x^s)_s)` in `d` variables, since the alphabet of
-`h_m(x)` consists of the monomials of degree `m`, each once; this is how the characteristic is
-identified with `h_n[h_m]`. Plethysm itself is not used in this file.
+The plethysm `h_n[h_m]` of symmetric functions over `ℤ` takes the same value `h_n((x^s)_s)` in `d`
+variables, since the alphabet of `h_m(x)` consists of the monomials of degree `m`, each once
+(`TauCeti.SymmetricFunction.specialization_plethysm_stableHsymm_of_stableHsymm`). A symmetric
+function is determined by its values in finitely many variables, so the characteristic is
+`h_n[h_m]`, with its coefficients mapped to `ℂ`.
 
 ## Main results
 
@@ -48,6 +50,9 @@ identified with `h_n[h_m]`. Plethysm itself is not used in this file.
 * `TauCeti.stableMsymmBasis_repr_stableFrobeniusCharacteristic_partCardSubMulAction`: its
   coordinate at `m_γ` is the number of multisets of `n` multisets of `m` letters with `γ_i`
   occurrences of each letter `i`.
+* `TauCeti.of_stableFrobeniusCharacteristic_partCardSubMulAction`: the characteristic of the
+  permutation character on the partitions of `Fin (m * n)` into `n` blocks of `m` elements is the
+  plethysm `h_n[h_m]`.
 
 ## References
 
@@ -129,21 +134,25 @@ theorem stableMsymmBasis_repr_stableFrobeniusCharacteristic_partCardSubMulAction
       Nat.card {t : Sym (Sym (Fin d) m) n //
         Multiset.toFinsupp ((t : Multiset (Sym (Fin d) m)).bind (↑)) =
           rowLenWeight d (YoungDiagram.ofPartition γ)} := by
-  classical
   rw [stableMsymmBasis_repr_apply _ γ hd,
-    coe_stableSymmetricProj_stableFrobeniusCharacteristic_partCardSubMulAction hm, hsymm, map_sum,
-    coeff_sum]
-  -- The term of `t` is the monomial of the letters of all the multisets in `t`.
-  have hterm (t : Sym (Sym (Fin d) m) n) :
-      aeval (fun s : Sym (Fin d) m =>
-          ((s : Multiset (Fin d)).map (X : Fin d → MvPolynomial (Fin d) ℂ)).prod)
-          (((t : Multiset (Sym (Fin d) m)).map X).prod : MvPolynomial (Sym (Fin d) m) ℂ) =
-        monomial (Multiset.toFinsupp ((t : Multiset (Sym (Fin d) m)).bind (↑))) 1 := by
-    rw [map_multiset_prod, Multiset.map_map, ← prod_map_X_eq_monomial, Multiset.map_bind,
-      Multiset.prod_bind]
-    simp
-  refine (Finset.sum_congr rfl fun t _ =>
-    congrArg (fun p : MvPolynomial (Fin d) ℂ => p.coeff _) (hterm t)).trans ?_
-  simp only [coeff_monomial, Finset.sum_boole, Nat.card_eq_fintype_card, Fintype.card_subtype]
+    coe_stableSymmetricProj_stableFrobeniusCharacteristic_partCardSubMulAction hm,
+    coeff_aeval_hsymm_prod_map_X]
+
+open SymmetricFunction PreLambdaStructure in
+/-- **The permutation character on set partitions into blocks of equal size is `h_n[h_m]`**: for
+`m ≥ 1`, the Frobenius characteristic of the permutation character of `S_(m n)` on the partitions
+of `Fin (m * n)` into `n` blocks of `m` elements is the plethysm `h_n[h_m]` of symmetric functions
+over `ℤ`, with its coefficients mapped to `ℂ`. -/
+theorem of_stableFrobeniusCharacteristic_partCardSubMulAction (hm : m ≠ 0) :
+    DirectSum.of _ (m * n) (stableFrobeniusCharacteristic (m * n)
+        (ClassFunction.ofCharacter (Representation.ofMulAction ℂ (Perm (Fin (m * n)))
+          (Finpartition.partCardSubMulAction (Fin (m * n)) m)))) =
+      map (algebraMap ℤ ℂ) (plethysm ℤ symmetricFunction (DirectSum.of _ m (stableHsymm ℤ m))
+        (DirectSum.of _ n (stableHsymm ℤ n))) := by
+  refine ext_specialization fun d => ?_
+  rw [specialization_of, specialization_map, specialization_plethysm_stableHsymm_of_stableHsymm,
+    coe_stableSymmetricProj_stableFrobeniusCharacteristic_partCardSubMulAction hm,
+    map_aeval_eq_aeval_map_map, map_hsymm]
+  simp only [map_multiset_prod, Multiset.map_map, Function.comp_def, map_X]
 
 end TauCeti

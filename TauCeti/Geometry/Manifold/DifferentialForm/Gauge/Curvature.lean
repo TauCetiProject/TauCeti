@@ -60,8 +60,6 @@ wedges `SmoothForm.wedgeWith β`. Each statement assumes only the identities of 
   the covariant derivative of `𝔨`-valued functions.
 * `TauCeti.mpullback_gaugeCovariantExtDeriv`: naturality under pullback of the covariant exterior
   derivative of `𝔨`-valued one-forms.
-* `TauCeti.wedgeWith_gaugeCovariantExtDeriv`: the covariant Leibniz rule
-  `B(d_A b, ξ) = d B(b, ξ) + B(-d_A ξ ∧ b)` for an `ad`-invariant pairing `B`.
 * `TauCeti.mapCoeff_gaugeCurvature_eq_mextDerivₗ`: `L ∘ F_A = d(L ∘ A)` when `L` kills brackets.
 * `TauCeti.gaugeCovariantExtDeriv_eq_mextDerivₗ`: `d_A b = db` for a one-form `b` whose brackets
   all vanish, such as a one-form with values in the centre of `𝔨`.
@@ -286,27 +284,6 @@ theorem mpullback_gaugeCurvature {E' H' M' : Type*} [NormedAddCommGroup E'] [Nor
     SmoothForm.mextDerivₗ_mpullback]
   -- The wedge has degree `1 + 1`, which `SmoothForm.mpullback_wedgeWith` states explicitly.
   exact congrArg (_ + (2 : ℝ)⁻¹ • ·) (SmoothForm.mpullback_wedgeWith β f hf A A)
-
-/-- **The covariant Leibniz rule for a pairing.** For an `ad`-invariant symmetric bilinear form
-`B` and a skew-symmetric bracket, `B(d_A b, ξ) = d B(b, ξ) + B(-d_A ξ ∧ b)` for a `𝔨`-valued
-one-form `b` and a `𝔨`-valued function `ξ`: the bracket terms of the two covariant derivatives
-cancel. -/
-theorem wedgeWith_gaugeCovariantExtDeriv (B : 𝔨 →L[ℝ] 𝔨 →L[ℝ] ℝ) (hB : ∀ u v, B u v = B v u)
-    (hBβ : ∀ u v w, B (β u v) w = B u (β v w)) (hβ : ∀ a b, β a b = -β b a)
-    (A b : SmoothForm I M 𝔨 1) (ξ : SmoothForm I M 𝔨 0) :
-    SmoothForm.wedgeWith B (gaugeCovariantExtDeriv β A b) ξ =
-      mextDerivₗ I 1 (SmoothForm.wedgeWith B b ξ) +
-        SmoothForm.wedgeWith B (-gaugeCovariantDeriv β A ξ) b := by
-  refine SmoothBundleForm.ext_eval₂ fun x v w ↦ ?_
-  simp only [SmoothBundleForm.eval₂_apply, Submodule.coe_add, Pi.add_apply,
-    _root_.add_apply, mextDerivₗ_apply, SmoothForm.coe_wedgeWith,
-    SmoothForm.mextDeriv_wedgeWith_apply_one_zero, RoughForm.wedgeWith_apply_zero_right,
-    RoughForm.wedgeWith_apply_one_one, gaugeCovariantExtDeriv_val, Submodule.coe_neg,
-    Pi.neg_apply, _root_.neg_apply, LinearMap.neg_apply,
-    gaugeCovariantDeriv_val, map_add, map_sub, map_neg, add_apply, sub_apply, hBβ,
-    hβ (ξ.val x 0)]
-  linear_combination hB (b.val x ![v]) (mextDeriv ξ.val x ![w]) -
-    hB (b.val x ![w]) (mextDeriv ξ.val x ![v])
 
 /-- **The covariant derivative is natural in the coefficients.** If a coefficient map `L : 𝔨 → 𝔩`
 intertwines the brackets, it carries `d_A ξ` to `d_(L ∘ A) (L ∘ ξ)`. -/

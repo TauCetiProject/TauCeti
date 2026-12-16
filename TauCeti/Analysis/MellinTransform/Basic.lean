@@ -196,14 +196,21 @@ theorem mellin_indicator_Ioi (f : ℝ → E) {a : ℝ} (ha : 0 ≤ a) (s : ℂ) 
     mellin ((Ioi a).indicator f) s = ∫ (u : ℝ) in Ioi a, (u : ℂ) ^ (s - 1) • f u :=
   mellin_indicator_of_subset_Ioi f measurableSet_Ioi (Ioi_subset_Ioi ha) s
 
+/-- On a measurable subset of the positive half-line the absolute moment at `Re s`
+bounds the norm of the corresponding Mellin integral. -/
+theorem norm_mellin_indicator_le_integral_rpow_mul_norm (f : ℝ → E) {u : Set ℝ}
+    (hu : MeasurableSet u) (hu₀ : u ⊆ Ioi 0) (s : ℂ) :
+    ‖mellin (u.indicator f) s‖ ≤ ∫ t in u, t ^ (s.re - 1) * ‖f t‖ := by
+  rw [mellin_indicator_of_subset_Ioi _ hu hu₀]
+  refine (norm_integral_le_integral_norm _).trans_eq ?_
+  refine setIntegral_congr_fun hu fun t ht ↦ ?_
+  rw [norm_smul, norm_cpow_eq_rpow_re_of_pos (hu₀ ht), sub_re, one_re]
+
 /-- Bound the norm of a truncated Mellin transform by the absolute moment at `Re s`.
 On the imaginary axis this is the `dt / t` mass of the kernel's norm above the cutoff. -/
 theorem norm_mellin_indicator_Ioi_le_integral_rpow_mul_norm (f : ℝ → E) {r : ℝ} (hr : 0 ≤ r)
-    (s : ℂ) : ‖mellin ((Ioi r).indicator f) s‖ ≤ ∫ t in Ioi r, t ^ (s.re - 1) * ‖f t‖ := by
-  rw [mellin_indicator_Ioi _ hr]
-  refine (norm_integral_le_integral_norm _).trans_eq ?_
-  refine setIntegral_congr_fun measurableSet_Ioi fun t ht ↦ ?_
-  rw [norm_smul, norm_cpow_eq_rpow_re_of_pos (hr.trans_lt ht), sub_re, one_re]
+    (s : ℂ) : ‖mellin ((Ioi r).indicator f) s‖ ≤ ∫ t in Ioi r, t ^ (s.re - 1) * ‖f t‖ :=
+  norm_mellin_indicator_le_integral_rpow_mul_norm f measurableSet_Ioi (Ioi_subset_Ioi hr) s
 
 /-- The Mellin transform of an upper closed-ray indicator equals the upper Mellin integral.
 The boundary point has measure zero; the cutoff may be zero. -/
@@ -651,6 +658,12 @@ theorem mellinConvergent_iff_integrable_exp_smul (f : ℝ → E) (s : ℂ) :
   rw [MellinConvergent, ← integrable_comp_exp,
     ← integrable_comp_mul_left_iff _ (neg_ne_zero.mpr one_ne_zero)]
   simp only [exp_smul_cpow_smul_comp_neg]
+
+/-- At a real parameter the logarithmic change of variables uses a real exponential weight. -/
+theorem mellinConvergent_ofReal_iff_integrable_exp_smul (f : ℝ → E) (c : ℝ) :
+    MellinConvergent f c ↔ Integrable (fun u : ℝ ↦ Real.exp (-c * u) • f (Real.exp (-u))) := by
+  rw [mellinConvergent_iff_integrable_exp_smul]
+  simp only [← Complex.ofReal_neg, ← Complex.ofReal_mul, ← ofReal_exp, Complex.coe_smul]
 
 /-- The Mellin transform in logarithmic coordinates: `𝓜f(s) = ∫_ℝ e^{-su} f(e^{-u}) du`. -/
 theorem mellin_eq_integral_exp_smul (f : ℝ → E) (s : ℂ) :
