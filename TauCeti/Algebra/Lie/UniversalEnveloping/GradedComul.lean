@@ -41,6 +41,8 @@ Friedrichs' criterion that identifies logarithms of group-like elements with Lie
   criterion.
 * `TauCeti.UniversalEnvelopingAlgebra.comul_mem_tensorProduct_ideal`: the comultiplication
   preserves total-degree filtration orders.
+* `TauCeti.UniversalEnvelopingAlgebra.counit_eq_zero_of_mem_degreeFiltration_one`: the counit
+  vanishes on the first term of the total-degree filtration.
 * `TauCeti.UniversalEnvelopingAlgebra.map_proj_eq_zero_of_mem_tensorProduct_ideal`: bihomogeneous
   components of total degree below `k` vanish on the order-`k` filtration term of `U ⊗ U`.
 
@@ -184,6 +186,19 @@ theorem comul_mem_tensorProduct_ideal {k : ℕ} {a : U} (ha : a ∈ (𝓕).ideal
         (mem_degreeFiltration_ideal_of_mem_homogeneousSubmodule ℒ _ _ hx (by simp))
         (mem_degreeFiltration_ideal_of_mem_homogeneousSubmodule ℒ _ _ hy (by simp))
     exact hle ((isHomogeneous_comul ℒ).map_mem (DirectSum.decompose 𝒜 a m).property)
+
+/-- The comultiplication sends each term of the total-degree filtration of `U` into the
+corresponding term of the total-degree filtration of `U ⊗ U`, stated as the ideal containment
+that defines the completed comultiplication `TauCeti.AlgFiltration.completedComul`. -/
+theorem degreeFiltration_ideal_le_comap_comul (k : ℕ) :
+    (𝓕).ideal k ≤ (((𝓕).tensorProduct R 𝓕).ideal k).comap (Bialgebra.comulAlgHom R U) :=
+  fun _ ha => comul_mem_tensorProduct_ideal ℒ ha
+
+/-- The counit of the enveloping algebra vanishes on the first term of the total-degree
+filtration. -/
+theorem counit_eq_zero_of_mem_degreeFiltration_one :
+    ∀ a ∈ (𝓕).ideal 1, Coalgebra.counit (R := R) a = 0 := fun _ ha =>
+  (HopfIdeal.mem_augmentation R U).mp (degreeFiltration_le_augmentation ℒ _ _ one_pos ha)
 
 /-- The bihomogeneous component in a bidegree of total degree below `k` vanishes on the
 order-`k` term of the total-degree filtration of `U ⊗ U`. -/

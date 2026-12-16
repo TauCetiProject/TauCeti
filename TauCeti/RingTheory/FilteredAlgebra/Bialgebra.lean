@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.FilteredAlgebra.Exp.Map
-public import TauCeti.RingTheory.FilteredAlgebra.TensorProduct.Basic
+public import TauCeti.RingTheory.FilteredAlgebra.TensorProduct.Exp
 public import Mathlib.RingTheory.Bialgebra.GroupLike
 public import Mathlib.RingTheory.Bialgebra.Primitive
 
@@ -31,9 +30,13 @@ Here `x ⊗̂ y` is the completed pure tensor `AlgFiltration.completedTensor`. C
 elements are closed under linear combinations and commutators, and completed group-like units
 form the subgroup `AlgFiltration.completedGroupLikeSubgroup` of the units of `Â`.
 
-Over a rational algebra, the completed tensor inclusions commute with the completed exponential
-of `TauCeti.RingTheory.FilteredAlgebra.Exp.Basic`, so that `exp x ⊗̂ exp x = exp (1 ⊗̂ x + x ⊗̂ 1)`
-(`AlgFiltration.completedTensor_completedExp_self`). Consequently the completed exponential and
+Completed primitivity can be checked levelwise: `x` is completed primitive exactly when
+`Δ a - (1 ⊗ a + a ⊗ 1)` has filtration order `k + 1` for every representative `a` of every
+order-`k` component of `x` (`AlgFiltration.isCompletedPrimitive_iff_forall_comul_sub_mem`).
+
+Over a rational algebra, the completed comultiplication commutes with the completed exponential,
+and `exp x ⊗̂ exp x = exp (1 ⊗̂ x + x ⊗̂ 1)` by
+`TauCeti.RingTheory.FilteredAlgebra.TensorProduct.Exp`. Consequently the completed exponential and
 logarithm exchange the two notions: for `x` in the first completed ideal, `exp x` is completed
 group-like exactly when `x` is completed primitive
 (`AlgFiltration.isCompletedGroupLike_completedExp_iff`), and dually for the logarithm. When the
@@ -57,54 +60,6 @@ public section
 open scoped TensorProduct
 
 namespace TauCeti.AlgFiltration
-
-section TensorExp
-
-variable (R : Type*) {A : Type*} [CommRing R] [Ring A] [Algebra R A] [Algebra ℚ A]
-  (F : AlgFiltration A)
-
-variable {B : Type*} [Ring B] [Algebra R B] (G : AlgFiltration B)
-
-/-- The completed left tensor inclusion commutes with completed exponentials. -/
-theorem includeLeftCompletion_completedExp (x : F.completionIdeal 1) :
-    F.includeLeftCompletion R G (F.completedExp x) =
-      (F.tensorProduct R G).completedExp
-        ⟨F.includeLeftCompletion R G x,
-          F.includeLeftCompletion_mem_completionIdeal R G x.property⟩ :=
-  (F.tensorProduct R G).completion_ext fun k => by
-    rw [projection_includeLeftCompletion, projection_completedExp, projection_completedExp,
-      projection_includeLeftCompletion]
-    exact (F.isNilpotent_projection x.property k).map_exp _
-
-/-- The completed right tensor inclusion commutes with completed exponentials. -/
-theorem includeRightCompletion_completedExp [Algebra ℚ B] (y : G.completionIdeal 1) :
-    F.includeRightCompletion R G (G.completedExp y) =
-      (F.tensorProduct R G).completedExp
-        ⟨F.includeRightCompletion R G y,
-          F.includeRightCompletion_mem_completionIdeal R G y.property⟩ :=
-  (F.tensorProduct R G).completion_ext fun k => by
-    rw [projection_includeRightCompletion, projection_completedExp, projection_completedExp,
-      projection_includeRightCompletion]
-    exact (G.isNilpotent_projection y.property k).map_exp _
-
-/-- The completed square `exp x ⊗̂ exp x` is the exponential of `1 ⊗̂ x + x ⊗̂ 1`. -/
-theorem completedTensor_completedExp_self (x : F.completionIdeal 1) :
-    F.completedTensor R F (F.completedExp x) (F.completedExp x) =
-      (F.tensorProduct R F).completedExp
-        ⟨F.completedTensor R F 1 x + F.completedTensor R F x 1,
-          Ideal.add_mem _
-            (by simpa using F.includeRightCompletion_mem_completionIdeal R F x.property)
-            (by simpa using F.includeLeftCompletion_mem_completionIdeal R F x.property)⟩ := by
-  have hcomm := F.commute_includeLeftCompletion_includeRightCompletion R F
-  have hsum := (F.tensorProduct R F).completedExp_add
-    ⟨_, F.includeRightCompletion_mem_completionIdeal R F x.property⟩
-    ⟨_, F.includeLeftCompletion_mem_completionIdeal R F x.property⟩ (hcomm x x).symm
-  simp only [completedTensor_one_left, completedTensor_one_right]
-  refine Eq.trans ?_ hsum.symm
-  rw [← includeLeftCompletion_completedExp, ← includeRightCompletion_completedExp,
-    completedTensor_apply, (hcomm _ _).eq]
-
-end TensorExp
 
 section Bialgebra
 
@@ -155,6 +110,34 @@ theorem isCompletedPrimitive_iff {x : F.completion} :
     F.IsCompletedPrimitive R hΔ x ↔
       F.completedComul R hΔ x = F.completedTensor R F 1 x + F.completedTensor R F x 1 :=
   Iff.rfl
+
+/-- The order-`k` components of `Δ̂ x` and `1 ⊗̂ x + x ⊗̂ 1` agree exactly when
+`Δ a - (1 ⊗ a + a ⊗ 1)` has filtration order `k + 1`, for any representative `a` of the order-`k`
+component of `x`. -/
+theorem projection_completedComul_eq_iff {k : ℕ} {x : F.completion} {a : A}
+    (ha : Ideal.Quotient.mk (F.ideal (k + 1)) a = F.projection k x) :
+    (F.tensorProduct R F).projection k (F.completedComul R hΔ x) =
+        (F.tensorProduct R F).projection k
+          (F.completedTensor R F 1 x + F.completedTensor R F x 1) ↔
+      Coalgebra.comul (R := R) a - (1 ⊗ₜ[R] a + a ⊗ₜ[R] 1) ∈
+        (F.tensorProduct R F).ideal (k + 1) := by
+  rw [map_add, F.projection_completedTensor_of_representatives R F k 1 x 1 a (by simp) ha,
+    F.projection_completedTensor_of_representatives R F k x 1 a 1 ha (by simp),
+    projection_completedComul, ← ha, Ideal.quotient_map_mkₐ, Ideal.Quotient.mkₐ_eq_mk, ← map_add,
+    Ideal.Quotient.eq, Bialgebra.comulAlgHom_apply]
+
+/-- **Levelwise criterion for completed primitivity.** An element of the completion is completed
+primitive exactly when, for every representative `a` of every order-`k` component, the defect
+`Δ a - (1 ⊗ a + a ⊗ 1)` has filtration order `k + 1`. -/
+theorem isCompletedPrimitive_iff_forall_comul_sub_mem {x : F.completion} :
+    F.IsCompletedPrimitive R hΔ x ↔
+      ∀ (k : ℕ) (a : A), Ideal.Quotient.mk (F.ideal (k + 1)) a = F.projection k x →
+        Coalgebra.comul (R := R) a - (1 ⊗ₜ[R] a + a ⊗ₜ[R] 1) ∈
+          (F.tensorProduct R F).ideal (k + 1) := by
+  refine ⟨fun hx k a ha => (F.projection_completedComul_eq_iff R hΔ ha).mp
+    (congrArg _ hx), fun h => (F.tensorProduct R F).completion_ext fun k => ?_⟩
+  obtain ⟨a, ha⟩ := Ideal.Quotient.mk_surjective (F.projection k x)
+  exact (F.projection_completedComul_eq_iff R hΔ ha).mpr (h k a ha)
 
 /-- A primitive element of the bialgebra is completed primitive in its completion. -/
 theorem isCompletedPrimitive_toCompletion {a : A} (ha : Bialgebra.IsPrimitiveElem R a) :
@@ -333,11 +316,9 @@ variable (hΔ : ∀ k, F.ideal k ≤
 theorem completedComul_completedExp (x : F.completionIdeal 1) :
     F.completedComul R hΔ (F.completedExp x) =
       (F.tensorProduct R F).completedExp
-        ⟨F.completedComul R hΔ x, F.completedComul_mem_completionIdeal R hΔ x.property⟩ :=
-  (F.tensorProduct R F).completion_ext fun k => by
-    rw [projection_completedComul, projection_completedExp, projection_completedExp,
-      projection_completedComul]
-    exact (F.isNilpotent_projection x.property k).map_exp _
+        ⟨F.completedComul R hΔ x, F.completedComul_mem_completionIdeal R hΔ x.property⟩ := by
+  simp only [completedComul, ← AlgHom.coe_toRingHom, coe_mapCompletionₐ]
+  exact F.mapCompletion_completedExp (F.tensorProduct R F) _ id monotone_id _ (hΔ 1) x
 
 /-- An element `x` of the first completed ideal is completed primitive exactly when
 `Δ̂ (exp x) = exp x ⊗̂ exp x`. -/

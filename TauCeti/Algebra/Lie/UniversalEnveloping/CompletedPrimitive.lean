@@ -51,36 +51,19 @@ local notation "ι" => _root_.UniversalEnvelopingAlgebra.ι R
 local notation "𝓕" => degreeFiltration ℒ (Nat.castAddMonoidHom ℤ)
   (fun _ hn => absurd hn (by simp))
 
-/-- The comultiplication sends each term of the total-degree filtration of `U` into the
-corresponding term of the total-degree filtration of `U ⊗ U`, stated as the ideal containment
-that defines the completed comultiplication `TauCeti.AlgFiltration.completedComul`. -/
-theorem degreeFiltration_ideal_le_comap_comul (k : ℕ) :
-    (𝓕).ideal k ≤ (((𝓕).tensorProduct R 𝓕).ideal k).comap (Bialgebra.comulAlgHom R U) :=
-  fun _ ha => comul_mem_tensorProduct_ideal ℒ ha
-
-/-- The counit of the enveloping algebra vanishes on the first term of the total-degree
-filtration. -/
-theorem counit_eq_zero_of_mem_degreeFiltration_one :
-    ∀ a ∈ (𝓕).ideal 1, Coalgebra.counit (R := R) a = 0 := fun _ ha =>
-  (HopfIdeal.mem_augmentation R U).mp (degreeFiltration_le_augmentation ℒ _ _ one_pos ha)
-
 section Primitive
 
 /-- An element of the completed enveloping algebra each of whose finite-order components is the
 class of a Lie element is completed primitive. -/
 theorem isCompletedPrimitive_of_forall_exists_ι {x : (𝓕).completion}
     (hx : ∀ k, ∃ y : L, Ideal.Quotient.mk ((𝓕).ideal (k + 1)) (ι y) = (𝓕).projection k x) :
-    (𝓕).IsCompletedPrimitive R (degreeFiltration_ideal_le_comap_comul ℒ) x := by
-  refine (AlgFiltration.isCompletedPrimitive_iff R 𝓕 _).mpr
-    (((𝓕).tensorProduct R 𝓕).completion_ext fun k => ?_)
-  obtain ⟨y, hy⟩ := hx k
-  rw [map_add, AlgFiltration.projection_completedTensor_of_representatives R (a := 1) (b := ι y)
-      (ha := by simp) (hb := hy),
-    AlgFiltration.projection_completedTensor_of_representatives R (a := ι y) (b := 1) (ha := hy)
-      (hb := by simp),
-    AlgFiltration.projection_completedComul, ← hy, Ideal.quotient_map_mkₐ,
-    Ideal.Quotient.mkₐ_eq_mk, ← map_add, Bialgebra.comulAlgHom_apply, comul_ι,
-    add_comm (ι y ⊗ₜ[R] 1)]
+    (𝓕).IsCompletedPrimitive R (degreeFiltration_ideal_le_comap_comul ℒ) x :=
+  (AlgFiltration.isCompletedPrimitive_iff R 𝓕 _).mpr
+    (((𝓕).tensorProduct R 𝓕).completion_ext fun k => by
+      obtain ⟨y, hy⟩ := hx k
+      refine ((𝓕).projection_completedComul_eq_iff R _ hy).mpr ?_
+      rw [comul_ι, add_comm (ι y ⊗ₜ[R] 1), sub_self]
+      exact Ideal.zero_mem _)
 
 /-- **Completed Friedrichs criterion.** Over a commutative rational algebra, an element of the
 completed enveloping algebra is completed primitive exactly when each of its finite-order
@@ -90,27 +73,26 @@ theorem isCompletedPrimitive_iff_forall_exists_ι [Algebra ℚ R] {x : (𝓕).co
       ∀ k, ∃ y : L, Ideal.Quotient.mk ((𝓕).ideal (k + 1)) (ι y) = (𝓕).projection k x := by
   refine ⟨fun hx k => ?_, isCompletedPrimitive_of_forall_exists_ι ℒ⟩
   obtain ⟨u, hu⟩ := Ideal.Quotient.mk_surjective ((𝓕).projection k x)
-  have h := congrArg (((𝓕).tensorProduct R 𝓕).projection k)
-    ((AlgFiltration.isCompletedPrimitive_iff R 𝓕 _).mp hx)
-  rw [map_add, AlgFiltration.projection_completedTensor_of_representatives R (a := 1) (b := u)
-      (ha := by simp) (hb := hu),
-    AlgFiltration.projection_completedTensor_of_representatives R (a := u) (b := 1) (ha := hu)
-      (hb := by simp),
-    AlgFiltration.projection_completedComul, ← hu, Ideal.quotient_map_mkₐ,
-    Ideal.Quotient.mkₐ_eq_mk, ← map_add, Ideal.Quotient.eq] at h
-  obtain ⟨y, hy⟩ := exists_ι_sub_mem_of_comul_sub_mem ℒ (by simpa using h)
+  obtain ⟨y, hy⟩ := exists_ι_sub_mem_of_comul_sub_mem ℒ
+    ((AlgFiltration.isCompletedPrimitive_iff_forall_comul_sub_mem R 𝓕 _).mp hx k u hu)
   exact ⟨y, (Ideal.Quotient.eq.mpr hy).trans hu⟩
 
 end Primitive
 
 section GroupLike
 
+omit [GradedLieAlgebra ℒ] in
+/-- A grading in strictly positive degrees has no Lie elements in degrees with nonpositive cast,
+the side condition of `ι_mem_degreeFiltration_one` and `augmentation_le_degreeFiltration_one`. -/
+private theorem eq_bot_of_natCast_nonpos (hpos : ℒ 0 = ⊥) :
+    ∀ n, Nat.castAddMonoidHom ℤ n ≤ 0 → ℒ n = ⊥ := fun n hn => by
+  obtain rfl : n = 0 := by simpa using hn
+  exact hpos
+
 /-- For a grading in strictly positive degrees, Lie elements have filtration order one. -/
 private theorem ι_mem_degreeFiltration_one_of_zero_eq_bot (hpos : ℒ 0 = ⊥) (y : L) :
     ι y ∈ (𝓕).ideal 1 :=
-  ι_mem_degreeFiltration_one ℒ _ (fun n hn => by
-    obtain rfl : n = 0 := by simpa using hn
-    exact hpos) y
+  ι_mem_degreeFiltration_one ℒ _ (eq_bot_of_natCast_nonpos ℒ hpos) y
 
 /-- For a grading in strictly positive degrees, classes of Lie elements are nilpotent in every
 finite-order quotient. -/
@@ -134,9 +116,8 @@ theorem isCompletedGroupLike_iff_forall_exists_exp_ι (hpos : ℒ 0 = ⊥) {u : 
   constructor
   · intro hu k
     have hker : ∀ a : U, Coalgebra.counit (R := R) a = 0 → a ∈ (𝓕).ideal 1 := fun a ha =>
-      augmentation_le_degreeFiltration_one ℒ _ (fun n hn => by
-        obtain rfl : n = 0 := by simpa using hn
-        exact hpos) ((HopfIdeal.mem_augmentation R U).mpr ha)
+      augmentation_le_degreeFiltration_one ℒ _ (eq_bot_of_natCast_nonpos ℒ hpos)
+        ((HopfIdeal.mem_augmentation R U).mpr ha)
     have hsub := hu.sub_one_mem hker
     obtain ⟨y, hy⟩ := (isCompletedPrimitive_iff_forall_exists_ι ℒ).mp
       ((AlgFiltration.isCompletedPrimitive_completedLog_iff R _ _ _ ⟨u, hsub⟩).mpr hu) k
