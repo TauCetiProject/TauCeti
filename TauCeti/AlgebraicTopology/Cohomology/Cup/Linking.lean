@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Category.ModuleCat.RatAddCircle
 public import TauCeti.AlgebraicTopology.Cohomology.Bockstein
 public import TauCeti.AlgebraicTopology.Cohomology.IntegralCup
 public import TauCeti.AlgebraicTopology.Cohomology.Kronecker
+import TauCeti.AlgebraicTopology.Cohomology.Cup.Bockstein
 
 /-!
 # The torsion linking pairing of integral cohomology
@@ -40,7 +41,17 @@ multiplication by a nonzero integer is bijective on it
   by the reduction of a rational class `r`, and `r ⌣ b ∈ Hⁿ(X; ℚ)` is torsion, hence zero
   (`TopCat.singularCup_eq_of_singularCohomologyBockstein_eq`).
 
-The pairing is natural in the space (`TopCat.torsionLinkingPairing_naturality`).
+The pairing is natural in the space (`TopCat.torsionLinkingPairing_naturality`), and it satisfies
+the **symmetry law** (`TopCat.torsionLinkingPairing_symm`): for torsion classes
+`α ∈ Hᵖ⁺¹(X; ℤ)` and `b ∈ H^(q+1)(X; ℤ)` with `p + q + 1 = n`,
+
+`L(α, b) = (-1)^((p + 1)(q + 1)) L(b, α)`.
+
+Indeed, for Bockstein lifts `β u = α` and `β v = b`, the mixed-coefficient Bockstein identity
+`β u ⌣ v = (-1)^(p + 1) u ⌣ β v` (`TopCat.singularCup_singularCohomologyBockstein_eq_zsmul`, for the
+pairing `ModuleCat.ratAddCircleMul` of `ℚ` with itself) and graded commutativity
+`v ⌣ α = (-1)^((p + 1) q) α ⌣ v` (`TopCat.singularCup_gradedComm`) combine to
+`u ⌣ b = (-1)^((p + 1)(q + 1)) v ⌣ α` in `Hⁿ(X; ℚ/ℤ)`.
 
 ## Main definitions and results
 
@@ -51,11 +62,12 @@ The pairing is natural in the space (`TopCat.torsionLinkingPairing_naturality`).
 * `TopCat.singularCup_eq_of_singularCohomologyBockstein_eq`: classes with values in `ℚ/ℤ` with the
   same Bockstein have the same cup product with a torsion integral class.
 * `TopCat.torsionLinkingPairing_naturality`: naturality along continuous maps.
+* `TopCat.torsionLinkingPairing_symm`: the symmetry law.
 
 ## References
 
 * A. Conway, S. Friedl and G. Herrmann, *Linking forms revisited*, Pure Appl. Math. Q. 12 (2016),
-  Section 2.
+  Section 2, equation (2.2) and Lemma 2.6.
 * A. Hatcher, [*Algebraic Topology*](https://pi.math.cornell.edu/~hatcher/AT/AT.pdf),
   Section 3.E (Bockstein homomorphisms).
 -/
@@ -214,5 +226,37 @@ theorem torsionLinkingPairing_naturality {Y : TopCat.{0}} (f : X ⟶ Y) (p q n :
     (singularCup_naturality f ℤ integralCoeffComul (ρ_ (ModuleCat.of ℤ (AddCircle (1 : ℚ)))).hom
       p q n h u (b : Y.integralCohomology q))).trans ?_
   rw [singularKronecker_naturality, ModuleCat.hom_comp, LinearMap.comp_apply]
+
+/-- **Symmetry of the torsion linking pairing**: for torsion classes `α ∈ Hᵖ⁺¹(X; ℤ)` and
+`b ∈ H^(q+1)(X; ℤ)` and an integral homology class `z ∈ Hₙ(X; ℤ)`, `n = p + q + 1`,
+
+`L(α, b) = (-1)^((p + 1)(q + 1)) L(b, α)`. -/
+theorem torsionLinkingPairing_symm (p q n : ℕ) (h : p + (q + 1) = n)
+    (z : ((singularHomologyFunctor (ModuleCat.{0} ℤ) n).obj
+      (ModuleCat.of ℤ (ULift.{0} ℤ))).obj X)
+    (α : AddCommGroup.torsion (X.integralCohomology (p + 1)))
+    (b : AddCommGroup.torsion (X.integralCohomology (q + 1))) :
+    X.torsionLinkingPairing p (q + 1) n h z α b =
+      ((-1 : ℤ) ^ ((p + 1) * (q + 1))) • X.torsionLinkingPairing q (p + 1) n (by omega) z b α := by
+  obtain ⟨u, hu⟩ := exists_singularCohomologyBockstein_eq_of_mem_torsion α.property
+  obtain ⟨v, hv⟩ := exists_singularCohomologyBockstein_eq_of_mem_torsion b.property
+  rw [X.torsionLinkingPairing_apply p (q + 1) n h z α b u hu,
+    X.torsionLinkingPairing_apply q (p + 1) n (by omega) z b α v hv]
+  -- `β u ⌣ v = (-1)^(p + 1) u ⌣ β v`, by the mixed-coefficient Bockstein identity.
+  have hB := X.singularCup_singularCohomologyBockstein_eq_zsmul ℤ integralCoeffComul
+    ratAddCircleShortComplex_shortExact ratAddCircleShortComplex_shortExact ratAddCircleMul
+    (λ_ _).hom (ρ_ _).hom whiskerRight_ratAddCircleShortComplex_f_comp_ratAddCircleMul
+    whiskerLeft_ratAddCircleShortComplex_f_comp_ratAddCircleMul p q (p + 1) (q + 1) n rfl rfl
+    (by omega) h u v
+  -- `v ⌣ β u = (-1)^((p + 1) q) β u ⌣ v`, by graded commutativity.
+  have hC := X.singularCup_gradedComm ℤ integralCoeffComul_comm (braiding_rightUnitor _)
+    (by omega : (p + 1) + q = n) (α : X.integralCohomology (p + 1)) v
+  rw [hu, hv] at hB
+  -- The two signs combine to `(-1)^((p + 1)(q + 1))` squared, which is `1`.
+  have hsign : ((-1 : ℤ) ^ ((p + 1) * (q + 1)) * ((-1) ^ ((p + 1) * q) * (-1) ^ (p + 1))) = 1 := by
+    rw [← pow_add, ← pow_add]
+    exact Even.neg_one_pow ⟨(p + 1) * (q + 1), by ring⟩
+  rw [hC, hB]
+  simp [smul_smul, hsign]
 
 end TopCat
