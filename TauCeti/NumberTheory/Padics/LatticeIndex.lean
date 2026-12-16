@@ -82,20 +82,6 @@ theorem padicLocalizationQuotientMap_comp_primaryComponent_injective :
 
 variable [M.IsLattice ℚ]
 
--- The sum is full even when M has smaller rank. Its localization contains Mₚ.
-local instance : (L ⊔ M).IsFullLattice ℚ :=
-  IsFullLattice.of_le ℚ le_sup_left
-
-local instance : L.toAddSubgroup.IsFiniteRelIndex M.toAddSubgroup where
-  relIndex_ne_zero := by
-    rw [← AddSubgroup.relIndex_sup_left, ← sup_toAddSubgroup]
-    exact IsFullLattice.relIndex_ne_zero
-
--- Use the relative index for finiteness both when lifting primary classes and when counting them.
-local instance : Finite (M ⧸ (L.submoduleOf M).toAddSubgroup) :=
-  Nat.finite_of_card_ne_zero ((L.natCard_quotient_submoduleOf M).trans_ne
-    AddSubgroup.relIndex_ne_zero)
-
 /-- Every local quotient class lifts to a global `p`-primary class. -/
 theorem padicLocalizationQuotientMap_comp_primaryComponent_surjective :
     Function.Surjective ((L.padicLocalizationQuotientMap M p).comp

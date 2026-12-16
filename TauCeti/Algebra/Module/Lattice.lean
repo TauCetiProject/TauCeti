@@ -50,8 +50,8 @@ of `L`.
   the images of its lattice coordinates.
 * `Module.Basis.toAddSubgroup_eq_closure_range_extendOfIsFullLattice`: the additive
   closure of an extended lattice basis is the lattice's underlying additive subgroup.
-* `Submodule.IsFullLattice.relIndex_ne_zero`: a full `ℤ`-lattice has finite index in every
-  full `ℤ`-lattice.
+* `Submodule.IsFullLattice.isFiniteRelIndex`: a full `ℤ`-lattice has finite relative index in
+  every `ℤ`-lattice.
 * `Submodule.IsFullLattice.relIndex_span_eq_abs_det_mul`: the indices of a full `ℤ`-lattice
   in the `ℤ`-spans of two `ℚ`-bases differ by the determinant of the change of basis.
 * `Submodule.toAddSubgroup_submoduleOf`: taking the underlying additive subgroup commutes
@@ -263,6 +263,13 @@ theorem _root_.Submodule.natCard_quotient_submoduleOf {R M : Type*} [Ring R] [Ad
   -- `L` under the inclusion of `N`.
   rfl
 
+/-- If the relative index of `L` in `N` is finite, then so is `N / (L ∩ N)`. -/
+instance _root_.Submodule.finite_quotient_submoduleOf {R V : Type*} [Ring R] [AddCommGroup V]
+    [Module R V] (L N : Submodule R V) [L.toAddSubgroup.IsFiniteRelIndex N.toAddSubgroup] :
+    Finite (N ⧸ (L.submoduleOf N).toAddSubgroup) :=
+  Nat.finite_of_card_ne_zero ((L.natCard_quotient_submoduleOf N).trans_ne
+    AddSubgroup.relIndex_ne_zero)
+
 /-- **The index of a submodule in its preimage.** If `g` is a linear map with `g L ⊆ L`,
 `ker g ⊆ L` and `L ⊆ range g`, then `Nat.card` of `g⁻¹ L / (L ∩ g⁻¹ L) = g⁻¹ L / L` is the index
 in `L` of the range of the restriction of `g` to `L`, as a natural number (`AddSubgroup.index`):
@@ -304,6 +311,13 @@ theorem _root_.Submodule.natCard_quotient_comap_eq_index_range_restrict_of_bijec
     ((LinearMap.ker_eq_bot.mpr hbij.1).trans_le bot_le)
     (le_top.trans_eq (LinearMap.range_eq_top.mpr hbij.2).symm)
 
+/-- The sum of a full lattice and a lattice of arbitrary rank is full. -/
+instance (priority := low) _root_.Submodule.IsFullLattice.sup_left {R K V : Type*}
+    [CommRing R] [Field K] [Algebra R K] [IsFractionRing R K] [AddCommGroup V]
+    [Module R V] [Module K V] [IsScalarTower R K V] (L M : Submodule R V)
+    [L.IsFullLattice K] [M.IsLattice K] : (L ⊔ M).IsFullLattice K :=
+  Submodule.IsFullLattice.of_le K le_sup_left
+
 variable {V : Type*} [AddCommGroup V] [Module ℚ V]
 
 /-- A full `ℤ`-submodule has finite index in every full `ℤ`-submodule: its index is that of its
@@ -330,6 +344,15 @@ theorem _root_.Submodule.IsFullLattice.relIndex_ne_zero {N M : Submodule ℤ V} 
     exact (eM.isUnit_det _).ne_zero hidx
   rw [← AddSubgroup.inf_relIndex_right]
   exact key (P := N ⊓ M) inf_le_right
+
+/-- A full integer lattice has finite relative index in any integer lattice, since the
+sum of the two lattices is full. -/
+instance _root_.Submodule.IsFullLattice.isFiniteRelIndex (L M : Submodule ℤ V)
+    [L.IsFullLattice ℚ] [M.IsLattice ℚ] :
+    L.toAddSubgroup.IsFiniteRelIndex M.toAddSubgroup where
+  relIndex_ne_zero := by
+    rw [← AddSubgroup.relIndex_sup_left, ← Submodule.sup_toAddSubgroup]
+    exact Submodule.IsFullLattice.relIndex_ne_zero
 
 /-- **Indices of a common full sublattice differ by a determinant.** If a full `ℤ`-submodule `N`
 lies in the `ℤ`-spans of two `ℚ`-bases `b` and `c`, then its index in the span of `b` is
