@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting
 public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Basic
+import TauCeti.Topology.Algebra.Group.Units
 
 /-!
 # Continuity of the Levi and unipotent elements of an isotropic splitting
@@ -50,6 +51,9 @@ separately continuous multiplication, and continuous involution depends continuo
 @[fun_prop]
 theorem continuous_levi [ContinuousAdd R] [SeparatelyContinuousMul R] :
     Continuous fun x : GL p R × unitaryGroupOf A₀ ↦ D.levi x := by
+  have : ContinuousInv (unitaryGroupOf A₀) :=
+    Topology.IsInducing.subtypeVal.continuousInv (Subgroup.coe_inv _)
+  rw [D.levi.continuous_iff_continuous_val_subgroup]
   have h1 : Continuous fun x : GL p R × unitaryGroupOf A₀ ↦ (x.1 : Matrix p p R) :=
     Units.continuous_val.comp continuous_fst
   have h1inv : Continuous fun x : GL p R × unitaryGroupOf A₀ ↦
@@ -58,25 +62,13 @@ theorem continuous_levi [ContinuousAdd R] [SeparatelyContinuousMul R] :
   have h2 : Continuous fun x : GL p R × unitaryGroupOf A₀ ↦
       ((x.2 : GL n₀ R) : Matrix n₀ n₀ R) :=
     unitaryGroupOf.continuous_val.comp continuous_snd
-  have h2inv : Continuous fun x : GL p R × unitaryGroupOf A₀ ↦
-      (((x.2⁻¹ : unitaryGroupOf A₀) : GL n₀ R) : Matrix n₀ n₀ R) :=
-    Units.continuous_coe_inv.comp (continuous_subtypeVal.comp continuous_snd)
-  refine Continuous.subtype_mk (Units.continuous_iff.2 ⟨?_, ?_⟩) _
-  · refine (((continuous_const_mul_matrix_mul_const D.k D.kCoord h1).add
-        (continuous_const_mul_matrix_mul_const D.ι D.ιCoord h2)).add
-        (continuous_const_mul_matrix_mul_const D.l D.lCoord h1inv.matrix_conjTranspose)).congr
-      fun x ↦ (by
-        rw [D.val_levi, ← GeneralLinearGroup.coe_inv]
-        simp only [Pi.add_apply] :
-        ((D.levi x : GL n R) : Matrix n n R) = _).symm
-  · refine (((continuous_const_mul_matrix_mul_const D.k D.kCoord h1inv).add
-        (continuous_const_mul_matrix_mul_const D.ι D.ιCoord h2inv)).add
-        (continuous_const_mul_matrix_mul_const D.l D.lCoord h1.matrix_conjTranspose)).congr
-      fun x ↦ (by
-        rw [Units.inv_eq_val_inv, ← Subgroup.coe_inv, ← map_inv, D.val_levi,
-          Prod.fst_inv, Prod.snd_inv, ← GeneralLinearGroup.coe_inv, inv_inv]
-        simp only [Pi.add_apply] :
-        ((D.levi x : GL n R).inv : Matrix n n R) = _).symm
+  refine (((continuous_const_mul_matrix_mul_const D.k D.kCoord h1).add
+      (continuous_const_mul_matrix_mul_const D.ι D.ιCoord h2)).add
+      (continuous_const_mul_matrix_mul_const D.l D.lCoord h1inv.matrix_conjTranspose)).congr
+    fun x ↦ (by
+      rw [D.val_levi, ← GeneralLinearGroup.coe_inv]
+      simp only [Pi.add_apply] :
+      ((D.levi x : GL n R) : Matrix n n R) = _).symm
 
 variable [IsTopologicalRing R] [Invertible (2 : R)] {j : Rˣ} (hj : star (j : R) = -j)
 
