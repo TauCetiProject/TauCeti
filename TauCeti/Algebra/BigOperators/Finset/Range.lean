@@ -115,6 +115,10 @@ products of the coefficients, as for Catalan numbers and hypergeometric terms.
   `∑_{k ≤ min m n} (m + n - 2k + 1) = (m + 1)(n + 1)`.
 * `TauCeti.prod_range_mul_eq_prod_range_mul`: iterating a first-order recurrence
   `aₖ t(k + 1) = bₖ t(k)` from `n` to `n + m`.
+* `Finset.sum_range_sum_range_sub_eq_sum_range_mul`: `∑_{j < i < n} (aᵢ - aⱼ)` is
+  `∑_{i < n} (2 i + 1 - n) aᵢ`.
+* `Finset.sum_range_succ_sum_range_add_one_add_one_add_sum_range`: shifting both indices of a
+  triangular double sum over `j < i ≤ n` changes it only by terms with `j = 0` or `i = n + 1`.
 * `Finset.sum_range_sum_range_split_gap`: split a double sum over `range n × range n` by the gap
   `N` between the indices into the pairs with `k < l - N`, those with `l < k - N` and those with
   `|k - l| ≤ N`, as in Bony's decomposition of a product of two Littlewood–Paley partial sums.
@@ -886,5 +890,34 @@ theorem sum_range_succ_sum_range_succ_sum_range_succ_sum_range_succ_comm {M : Ty
           simp only [Nat.add_sub_cancel_left] at h
           exact h.symm
     _ = _ := sum_congr rfl fun _ _ => sum_comm
+
+/-- **Pairwise differences over a triangle.** Summing `aᵢ - aⱼ` over the pairs `j < i < n` weights
+`aᵢ` by the number `i` of indices below it minus the number `n - 1 - i` above it. -/
+theorem sum_range_sum_range_sub_eq_sum_range_mul {R : Type*} [CommRing R] (a : ℕ → R) (n : ℕ) :
+    ∑ i ∈ range n, ∑ j ∈ range i, (a i - a j) = ∑ i ∈ range n, (2 * (i : R) + 1 - n) * a i := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    have hshift : ∑ i ∈ range n, (2 * (i : R) + 1 - ↑(n + 1)) * a i =
+        ∑ i ∈ range n, (2 * (i : R) + 1 - n) * a i - ∑ i ∈ range n, a i := by
+      rw [← sum_sub_distrib]
+      exact sum_congr rfl fun i _ => by push_cast; ring
+    rw [sum_range_succ, ih, sum_range_succ, hshift, sum_sub_distrib, sum_const, card_range,
+      nsmul_eq_mul]
+    push_cast
+    ring
+
+/-- **Shifting both indices of a triangular double sum.** Over the pairs `j < i ≤ n + 1`, the
+shifted triangle `1 ≤ j < i ≤ n + 1` misses the pairs `(0, i)` with `1 ≤ i ≤ n` and the triangle
+`j < i ≤ n` misses the pairs `(j, n + 1)` with `1 ≤ j ≤ n`; both miss `(0, n + 1)`. -/
+theorem sum_range_succ_sum_range_add_one_add_one_add_sum_range {M : Type*} [AddCommMonoid M]
+    (G : ℕ → ℕ → M) (n : ℕ) :
+    ∑ i ∈ range (n + 1), ∑ j ∈ range i, G (i + 1) (j + 1) + ∑ i ∈ range n, G (i + 1) 0 =
+      ∑ i ∈ range (n + 1), ∑ j ∈ range i, G i j + ∑ i ∈ range n, G (n + 1) (i + 1) := by
+  rw [sum_range_succ (fun i => ∑ j ∈ range i, G (i + 1) (j + 1)),
+    sum_range_succ' (fun i => ∑ j ∈ range i, G i j),
+    sum_congr rfl fun i _ => sum_range_succ' (fun j => G (i + 1) j) i, sum_add_distrib]
+  simp only [range_zero, sum_empty, add_zero]
+  abel
 
 end Finset
