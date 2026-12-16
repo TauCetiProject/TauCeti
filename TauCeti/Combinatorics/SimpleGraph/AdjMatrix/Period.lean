@@ -11,9 +11,9 @@ public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
 public import TauCeti.LinearAlgebra.Matrix.Irreducible.Period
 import Mathlib.Combinatorics.SimpleGraph.Coloring.Constructions
 import Mathlib.Combinatorics.SimpleGraph.CycleGraph
-import Mathlib.Data.Nat.Cast.Order.Basic
 import Mathlib.Data.Nat.Prime.Basic
 import Mathlib.Basic.Real.Basic
+import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
 import TauCeti.Combinatorics.SimpleGraph.Bipartite.Basic
 
 /-!
@@ -33,8 +33,6 @@ The statements hold over any ordered semiring in which `0 < 1`, such as `ℕ`, `
 
 ## Main statements
 
-* `SimpleGraph.adjMatrix_pow_apply_pos_iff`: an entry of the `k`-th power of the adjacency matrix
-  is positive exactly when a walk of length `k` joins the two vertices.
 * `SimpleGraph.Connected.period_adjMatrix_eq_two`: a connected bipartite graph on at least two
   vertices has period `2` at every vertex.
 * `SimpleGraph.Connected.period_adjMatrix_eq_one`: a connected graph that is not bipartite has
@@ -53,33 +51,26 @@ public section
 
 namespace SimpleGraph
 
-variable {V R : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
+variable {V R : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V} [DecidableRel G.Adj]
   [Semiring R] [PartialOrder R] [AddLeftMono R] [ZeroLEOneClass R] [NeZero (1 : R)]
-
-/-- An entry of the `k`-th power of the adjacency matrix is positive if and only if a walk of
-length `k` joins the two vertices. -/
-theorem adjMatrix_pow_apply_pos_iff {k : ℕ} {u v : V} :
-    0 < (G.adjMatrix R ^ k) u v ↔ ∃ p : G.Walk u v, p.length = k := by
-  rw [adjMatrix_pow_apply_eq_card_walk, Nat.cast_pos', Fintype.card_pos_iff]
-  exact ⟨fun ⟨⟨p, hp⟩⟩ ↦ ⟨p, hp⟩, fun ⟨p, hp⟩ ↦ ⟨⟨p, hp⟩⟩⟩
-
-variable {G}
 
 /-- The period of the adjacency matrix at a vertex divides the length of each closed walk at
 that vertex. -/
-theorem period_adjMatrix_dvd_length {v : V} (p : G.Walk v v) :
+theorem Walk.period_adjMatrix_dvd_length {v : V} (p : G.Walk v v) :
     (G.adjMatrix R).period v ∣ p.length :=
   Matrix.period_dvd_of_pow_apply_pos <| G.adjMatrix_pow_apply_pos_iff.mpr ⟨p, rfl⟩
+
+/-- The period of the adjacency matrix at a vertex with a neighbour divides `2`: the closed walk
+`v → w → v` has length `2`. -/
+theorem period_adjMatrix_dvd_two {v w : V} (h : G.Adj v w) : (G.adjMatrix R).period v ∣ 2 :=
+  (Walk.cons h (.cons h.symm .nil)).period_adjMatrix_dvd_length
 
 omit [AddLeftMono R] [ZeroLEOneClass R] [NeZero (1 : R)] in
 /-- For a bipartite graph, `2` divides the period of the adjacency matrix at each vertex. -/
 theorem IsBipartite.two_dvd_period_adjMatrix (hG : G.IsBipartite) (v : V) :
     2 ∣ (G.adjMatrix R).period v := by
   refine Matrix.dvd_period_iff_forall_mem_returnLengths.mpr fun k hk ↦ ?_
-  have h := (Matrix.mem_returnLengths.mp hk).2
-  rw [adjMatrix_pow_apply_eq_card_walk] at h
-  obtain ⟨⟨p, rfl : p.length = k⟩⟩ : Nonempty {p : G.Walk v v | p.length = k} :=
-    Fintype.card_pos_iff.mp <| Nat.pos_of_ne_zero fun h0 ↦ (h0 ▸ h).ne (by simp)
+  obtain ⟨p, rfl⟩ := exists_walk_of_adjMatrix_pow_apply_pos (Matrix.mem_returnLengths.mp hk).2
   exact (isBipartite_iff_forall_walk_even_length.mp hG v p).two_dvd
 
 /-- The adjacency matrix of a connected bipartite graph on at least two vertices has period `2`
@@ -87,8 +78,7 @@ at every vertex. -/
 theorem Connected.period_adjMatrix_eq_two [Nontrivial V] (hG : G.Connected)
     (hb : G.IsBipartite) (v : V) : (G.adjMatrix R).period v = 2 := by
   obtain ⟨w, hvw⟩ := hG.preconnected.exists_adj_of_nontrivial v
-  exact Nat.dvd_antisymm (period_adjMatrix_dvd_length (.cons hvw (.cons hvw.symm .nil)))
-    (hb.two_dvd_period_adjMatrix v)
+  exact Nat.dvd_antisymm (period_adjMatrix_dvd_two hvw) (hb.two_dvd_period_adjMatrix v)
 
 /-- The adjacency matrix of a connected graph that is not bipartite has period `1` at every
 vertex. -/
@@ -105,8 +95,7 @@ theorem Connected.period_adjMatrix_eq_one (hG : G.Connected) (hb : ¬ G.IsBipart
   have hnil : ¬ r.Nil := fun h ↦ Nat.not_odd_zero (h.length_eq_zero ▸ hodd)
   have hvw := r.adj_snd hnil
   exact Nat.eq_one_of_dvd_coprimes (Nat.coprime_two_left.mpr hodd)
-    (period_adjMatrix_dvd_length (.cons hvw (.cons hvw.symm .nil)))
-    (period_adjMatrix_dvd_length r)
+    (period_adjMatrix_dvd_two hvw) r.period_adjMatrix_dvd_length
 
 variable (G)
 

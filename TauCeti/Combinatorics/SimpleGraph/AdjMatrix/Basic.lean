@@ -62,6 +62,9 @@ The disjoint-union matrix identities are adapted from B. Braams, `lean-ASGT`
   `∑ v, deg v * x v`.
 * `SimpleGraph.adjMatrix_apply_nonneg`, `SimpleGraph.adjMatrix_apply_pos_iff`: the entries of
   the adjacency matrix are nonnegative, and positive exactly at the edges.
+* `SimpleGraph.exists_walk_of_adjMatrix_pow_apply_pos`, `SimpleGraph.adjMatrix_pow_apply_pos_iff`:
+  an entry of the `k`-th power of the adjacency matrix is positive exactly when a walk of length
+  `k` joins the two vertices.
 * `SimpleGraph.diagonal_mul_adjMatrix_eq_neg_adjMatrix_mul_diagonal`: a function `ε` with
   `ε v = -ε w` on every edge makes `diagonal ε` anticommute with the adjacency matrix.
 * `SimpleGraph.adjMatrix_sq_apply`: the `(v, w)` entry of `A²` is the number of common neighbours
@@ -258,6 +261,26 @@ theorem adjMatrix_apply_pos_iff [Zero R] [One R] [PartialOrder R] [ZeroLEOneClas
     [NeZero (1 : R)] (v w : V) : 0 < G.adjMatrix R v w ↔ G.Adj v w := by
   rw [adjMatrix_apply]
   split_ifs with h <;> simp [h]
+
+/-- A positive entry of the `k`-th power of the adjacency matrix gives a walk of length `k`
+between the two vertices. -/
+theorem exists_walk_of_adjMatrix_pow_apply_pos [Fintype V] [DecidableEq V] [Semiring R]
+    [PartialOrder R] {k : ℕ} {u v : V} (h : 0 < (G.adjMatrix R ^ k) u v) :
+    ∃ p : G.Walk u v, p.length = k := by
+  rw [adjMatrix_pow_apply_eq_card_walk] at h
+  obtain ⟨⟨p, hp⟩⟩ : Nonempty {p : G.Walk u v | p.length = k} :=
+    Fintype.card_pos_iff.mp <| Nat.pos_of_ne_zero fun h0 ↦ (h0 ▸ h).ne (by simp)
+  exact ⟨p, hp⟩
+
+variable (G) in
+/-- An entry of the `k`-th power of the adjacency matrix is positive if and only if a walk of
+length `k` joins the two vertices. -/
+theorem adjMatrix_pow_apply_pos_iff [Fintype V] [DecidableEq V] [Semiring R] [PartialOrder R]
+    [AddLeftMono R] [ZeroLEOneClass R] [NeZero (1 : R)] {k : ℕ} {u v : V} :
+    0 < (G.adjMatrix R ^ k) u v ↔ ∃ p : G.Walk u v, p.length = k := by
+  refine ⟨exists_walk_of_adjMatrix_pow_apply_pos, fun ⟨p, hp⟩ ↦ ?_⟩
+  rw [adjMatrix_pow_apply_eq_card_walk, Nat.cast_pos', Fintype.card_pos_iff]
+  exact ⟨⟨p, hp⟩⟩
 
 variable (G) in
 /-- If a function `ε` with values in a ring satisfies `ε v = -ε w` on every edge `v w`, then
