@@ -71,8 +71,9 @@ finitely many coefficients have weight less than `N`.
 * `TauCeti.TaylorProduct.coord_eq_zero_of_totient_le`,
   `TauCeti.TaylorProduct.coeff_eq_zero_iff_coord_eq_zero`: reduced coordinates beyond `φ(m)`
   vanish, and the others detect each coefficient.
-* `TauCeti.TaylorProduct.coord_algebraMap`, `TauCeti.TaylorProduct.coord_one`: coordinates of
-  constant collections.
+* `TauCeti.TaylorProduct.coord_algebraMap`, `TauCeti.TaylorProduct.coord_one`,
+  `TauCeti.TaylorProduct.coord_single_monomial`: coordinates of constant collections, and of a
+  single monomial `a u ^ k` in one order.
 * `TauCeti.TaylorProduct.coord_map`, `TauCeti.TaylorProduct.map_id`,
   `TauCeti.TaylorProduct.map_comp`, `TauCeti.TaylorProduct.map_map`: coefficient naturality and
   functoriality.
@@ -184,6 +185,20 @@ coordinates vanish. -/
 theorem coord_algebraMap (m : ℕ+) (k j : ℕ) (r : R) :
     coord m k j (algebraMap R (TaylorProduct R) r) = if k = 0 ∧ j = 0 then r else 0 := by
   split_ifs with h <;> simp [Algebra.algebraMap_eq_smul_one, h]
+
+/-- The collection whose only nonzero component is the monomial `a u ^ k` in order `m` has the
+reduced coordinates of `a` at `u ^ k` in order `m`, and its other reduced coordinates vanish. -/
+theorem coord_single_monomial (m : ℕ+) (k : ℕ) (a : AdjoinRoot (cyclotomic (m : ℕ) R)) (m' : ℕ+)
+    (k' j : ℕ) :
+    coord m' k' j (Pi.single m (PowerSeries.monomial k a)) =
+      if m' = m ∧ k' = k then
+        (AdjoinRoot.isAdjoinRootMonic _ (cyclotomic.monic (m : ℕ) R)).coeff a j
+      else 0 := by
+  rw [coord_apply]
+  rcases eq_or_ne m' m with rfl | hm
+  · rw [Pi.single_eq_same, PowerSeries.coeff_monomial]
+    split_ifs with h <;> simp_all
+  · simp [hm]
 
 section Map
 

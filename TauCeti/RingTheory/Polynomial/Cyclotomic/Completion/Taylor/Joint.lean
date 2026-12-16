@@ -48,6 +48,10 @@ coefficients, whatever the topologies on the `A_m(R)`.
 * `TauCeti.CycloCompletion.iota_fromPoly`, `TauCeti.CycloCompletion.iota_fromPoly_X`,
   `TauCeti.CycloCompletion.coeff_iota_fromPoly`: on polynomials `ι(g)_m = g(z_m (1 - u))`, so
   `ι(q)_m = z_m - z_m u`, with coefficients `(-z_m) ^ k D_k g(z_m)`.
+* `TauCeti.CycloCompletion.coord_iota_fromPoly`: the reduced coordinates of `ι(g)` are the
+  coefficients of the remainders of the `(-q) ^ k D_k g` modulo the `Φ_m`.
+* `TauCeti.CycloCompletion.coord_iota_fromPoly_of_cyclotomic_eq`: if `Φ_m = q - a`, they are the
+  values `(-a) ^ k D_k g(a)`.
 * `TauCeti.CycloCompletion.coeff_iota_of_proj_factorialIndex_eq_mk`: compatibility with the
   factorial projections.
 * `TauCeti.CycloCompletion.iota_map`: naturality in the coefficient ring.
@@ -126,6 +130,21 @@ theorem coeff_iota_fromPoly (g : R[X]) (m : ℕ+) (k : ℕ) :
         AdjoinRoot.mk (cyclotomic (m : ℕ) R) (hasseDeriv k g) :=
   coeff_iota_of_proj_eq_mk (f := ⟨_, cyclotomic_pow_mem_cycloIndex m.pos (k + 1)⟩) dvd_rfl
     (proj_fromPoly _ g)
+
+/-- On a polynomial `g`, the reduced coordinates of the coefficient of `u ^ k` in the order-`m`
+component of `ι(g)` are the coefficients of the remainder of `(-q) ^ k D_k g` modulo `Φ_m`. -/
+theorem coord_iota_fromPoly (g : R[X]) (m : ℕ+) (k j : ℕ) :
+    TaylorProduct.coord m k j (iota R (fromPoly R _ g)) =
+      (((-X) ^ k * hasseDeriv k g) %ₘ cyclotomic (m : ℕ) R).coeff j :=
+  TaylorProduct.coord_eq_coeff_modByMonic (by rw [coeff_iota_fromPoly]; simp) j
+
+/-- If `Φ_m = q - a` over `R`, the constant reduced coordinate of the coefficient of `u ^ k` in the
+order-`m` component of `ι(g)` is `(-a) ^ k D_k g(a)`. -/
+theorem coord_iota_fromPoly_of_cyclotomic_eq {m : ℕ+} {a : R}
+    (hm : cyclotomic (m : ℕ) R = X - C a) (g : R[X]) (k : ℕ) :
+    TaylorProduct.coord m k 0 (iota R (fromPoly R _ g)) = (-a) ^ k * (hasseDeriv k g).eval a := by
+  rw [coord_iota_fromPoly, hm, modByMonic_X_sub_C_eq_C_eval, coeff_C_zero, eval_mul, eval_pow,
+    eval_neg, eval_X]
 
 /-- **Compatibility with the factorial projections.** If `g` represents `x` modulo `P_N`, the
 coefficients of `ι(x)` and `ι(g)` of weight `m (k + 1) ≤ N` agree. -/
