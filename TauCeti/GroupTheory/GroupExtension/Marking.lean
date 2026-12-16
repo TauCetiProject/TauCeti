@@ -643,7 +643,8 @@ theorem parityMap_mapRange_intCast (m : classSet c →₀ ℤ) :
     ext d
     simp [parityMap]
   rw [ha]
-  exact Finsupp.intLinearMapEquiv_apply_mapRange _ m
+  -- `intLinearMapEquiv_apply_mapRange` changes coefficients along `Int.castAddHom (ZMod 2)`.
+  simpa only [Int.coe_castAddHom] using Finsupp.intLinearMapEquiv_apply_mapRange _ m
 
 /-- When `c` generates `G`, the parity map is surjective. -/
 theorem parityMap_surjective (hgen : closure c = ⊤) : Function.Surjective (parityMap c) := by

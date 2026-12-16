@@ -202,8 +202,11 @@ theorem liftSquareMap_mapRange_intCast (hS : S.inl.range ≤ Subgroup.center E)
       (Finsupp.linearCombination ℤ fun d ↦ elementaryTwoQuotientMk (a d)) := by
     ext d
     simp [S.liftSquareMap_single hS hc d (hX d) (ha d)]
-  rw [hs]
-  refine (Finsupp.intLinearMapEquiv_apply_mapRange _ m).trans ?_
+  -- `intLinearMapEquiv_apply_mapRange` changes coefficients along `Int.castAddHom (ZMod 2)`.
+  have h := Finsupp.intLinearMapEquiv_apply_mapRange (R := ZMod 2)
+    (Finsupp.linearCombination ℤ fun d ↦ elementaryTwoQuotientMk (a d)) m
+  simp only [Int.coe_castAddHom] at h
+  rw [hs, h]
   simp [Finsupp.linearCombination_apply, Finsupp.prod, Finsupp.sum, elementaryTwoQuotientMk_prod]
 
 end CommGroup
