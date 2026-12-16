@@ -11,7 +11,6 @@ public import TauCeti.Geometry.Lie.Subgroup.Unitary.Matrix
 import TauCeti.Analysis.Matrix.Frobenius
 import TauCeti.Analysis.PDE.YangMills.GaugeComponent
 import TauCeti.Analysis.Sobolev.GraphStep.Local
-import TauCeti.Analysis.Sobolev.WeakDeriv.Local
 import TauCeti.MeasureTheory.Function.Gluing
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 

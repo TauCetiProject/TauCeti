@@ -82,7 +82,9 @@ private theorem inv_mem_image {A : Matrix n n 𝕜}
     (hA : A ∈ ((↑) : Matrix.unitaryGroup n 𝕜 → Matrix n n 𝕜) '' G) :
     A⁻¹ ∈ ((↑) : Matrix.unitaryGroup n 𝕜 → Matrix n n 𝕜) '' G := by
   obtain ⟨g, hg, rfl⟩ := hA
-  exact ⟨g⁻¹, G.inv_mem hg, (Matrix.inv_eq_left_inv (Matrix.UnitaryGroup.star_mul_self g)).symm⟩
+  refine ⟨g⁻¹, G.inv_mem hg, ?_⟩
+  rw [Matrix.UnitaryGroup.inv_val]
+  exact (Matrix.inv_eq_left_inv (Matrix.UnitaryGroup.star_mul_self g)).symm
 
 /-- The inverse of a matrix in `G` is its conjugate transpose. -/
 private theorem inv_eq_star_of_mem_image {A : Matrix n n 𝕜}
@@ -104,7 +106,8 @@ private theorem ae_mul_mem_image {ν : Measure E}
     (h₂ : ∀ᵐ x ∂ν, O₂ x ∈ ((↑) : Matrix.unitaryGroup n 𝕜 → Matrix n n 𝕜) '' G) :
     ∀ᵐ x ∂ν, (O₁ * O₂) x ∈ ((↑) : Matrix.unitaryGroup n 𝕜 → Matrix n n 𝕜) '' G := by
   filter_upwards [h₁, h₂] with x ⟨g₁, hg₁, hx₁⟩ ⟨g₂, hg₂, hx₂⟩
-  exact ⟨g₁ * g₂, G.mul_mem hg₁ hg₂, by rw [Pi.mul_apply, ← hx₁, ← hx₂]; rfl⟩
+  refine ⟨g₁ * g₂, G.mul_mem hg₁ hg₂, ?_⟩
+  rw [Pi.mul_apply, ← hx₁, ← hx₂, Matrix.UnitaryGroup.mul_val]
 
 /-- The inverse of an element of `G^{k,p}_loc(Ω)` agrees almost everywhere on `Ω` with its
 conjugate transpose. -/
