@@ -46,7 +46,8 @@ vanishes and rational Khovanov homology is the rationalization of integral Khova
 
 * `TauCeti.OrientedPDCode.khovanovComplexBaseChangeIso`: the Khovanov complex over `S` is the
   scalar extension of the Khovanov complex over `R`, characterized on each state by
-  `TauCeti.OrientedPDCode.map_khovanovComplexι_comp_khovanovComplexBaseChangeIso_hom_f`.
+  `TauCeti.OrientedPDCode.map_khovanovComplexι_comp_khovanovComplexBaseChangeIso_hom_f` and
+  `TauCeti.OrientedPDCode.khovanovComplexι_comp_khovanovComplexBaseChangeIso_inv_f`.
 * `TauCeti.OrientedPDCode.khovanovHomologyRestrictScalarsIso`: Khovanov homology over `S`, viewed
   as an `R`-module, is the homology of the tensor product of `S[0]` with the Khovanov complex
   over `R`.
@@ -86,6 +87,9 @@ extension of the quantum piece of the circle tensor, which preserves the enhance
 def khovanovComplexBaseChangeIso (j : ℤ) :
     (complexBaseChange f).obj (D.khovanovComplex hD R j) ≅ D.khovanovComplex hD S j :=
   (complexBaseChange f).mapIso (eqToIso (D.khovanovComplex_apply hD R j)) ≪≫
+    -- Extending scalars and restricting along `embeddingUpAdd n₋` commute on the nose: in each
+    -- degree `i`, both composites have the scalar extension of the term of degree `i + n₋` and of
+    -- its differential, so the components are identities.
     HomologicalComplex.Hom.isoOfComponents (fun _ ↦ Iso.refl _) (by simp) ≪≫
     ((ComplexShape.embeddingUpAdd (D.negativeCrossingCount : ℤ)).restrictionFunctor
       (ModuleCat.{u} S)).mapIso
@@ -109,9 +113,25 @@ theorem map_khovanovComplexι_comp_khovanovComplexBaseChangeIso_hom_f (j : ℤ) 
     restrictionMap_f' _ (ComplexShape.embeddingUpAdd _) (ComplexShape.embeddingUpAdd_f _ i),
     restrictionXIso, eqToIso.inv, eqToHom_f, eqToHom_map, khovanovComplexι_def, Functor.map_comp,
     Category.assoc, eqToHom_trans_assoc]
+  -- The remaining `eqToHom`s compare the term in degree `i` of the restricted complex with the cube
+  -- term of height `i + n₋`. These agree once the terms of the mapped complexes are unfolded, so
+  -- the `eqToHom`s become identities.
   dsimp only [Functor.mapHomologicalComplex_obj_X]
   simp only [eqToHom_refl, Category.id_comp, eqToHom_trans,
     Functor.map_cubeComplexι_comp_mapCubeComplexIso_hom_f_assoc]
+
+/-- On the state `T`, the inverse change of coefficients for the Khovanov complex is the inverse
+of the comparison `TauCeti.PDCode.resolutionCubeBaseChangeIso`, followed by the scalar extension
+of the inclusion of the state over `R`. -/
+@[reassoc (attr := simp)]
+theorem khovanovComplexι_comp_khovanovComplexBaseChangeIso_inv_f (j : ℤ) {i : ℤ}
+    (T : {T : Finset (Fin n) // (#T : ℤ) = i + D.negativeCrossingCount}) :
+    D.khovanovComplexι hD S j T ≫ (D.khovanovComplexBaseChangeIso hD f j).inv.f i =
+      (D.toPDCode.resolutionCubeBaseChangeIso hD f _).inv.app T.val ≫
+        (ModuleCat.extendScalars f).map (D.khovanovComplexι hD R j T) := by
+  rw [← cancel_mono ((D.khovanovComplexBaseChangeIso hD f j).hom.f i), Category.assoc,
+    ← HomologicalComplex.comp_f]
+  simp
 
 /-! ### The universal coefficient sequence -/
 

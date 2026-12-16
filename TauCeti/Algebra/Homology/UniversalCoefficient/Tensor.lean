@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.Monoidal.Homology.Kunneth.Sequence.Cochain
 public import TauCeti.CategoryTheory.Monoidal.Tor.Basic
-import TauCeti.CategoryTheory.GradedObject.Monoidal
+import TauCeti.Algebra.Homology.Single.MapBifunctor
 
 /-!
 # The universal coefficient sequence of a cochain complex
@@ -26,7 +26,8 @@ degree `n + 1` because the differential raises the degree. No hypothesis is impo
 This is the Künneth sequence of `M[0]` and `L` (`CochainComplex.homologyKunnethShortComplex`), in
 which the homology of `M[0]` is `M` in degree `0` and zero elsewhere, so that the coproducts over
 `p + q = n` and `p + q = n + 1` of its first and third terms reduce to the single summands with
-`p = 0` (`CochainComplex.homologyKunnethSingleIso`, `CochainComplex.homologyTorSingleIso`).
+`p = 0` (`CochainComplex.homologyKunnethSingleIso`, `CochainComplex.homologyTorSingleIso`, both
+instances of `HomologicalComplex.mapBifunctorMapObjSingleHomologyIso`).
 
 A complex built from free modules over `R` and then given coefficients in an `R`-algebra `S`, by
 extension of scalars in each degree, is of the form `S[0] ⊗ L` once its scalars are restricted to
@@ -53,40 +54,13 @@ universe u
 
 variable {R : Type u} [CommRing R] (M : ModuleCat.{u} R) (L : CochainComplex (ModuleCat.{u} R) ℤ)
 
-/-- The coproduct over `p + q = n` of the terms `F(Hᵖ(M[0]), H^q(L))`, for a bifunctor `F` which
-vanishes when its first argument does, is the single summand `F(M, Hⁿ(L))` with `p = 0`. -/
-private def homologyBifunctorSingleIso (F : ModuleCat.{u} R ⥤ ModuleCat.{u} R ⥤ ModuleCat.{u} R)
-    (hF : ∀ Z : ModuleCat.{u} R, IsZero Z → ∀ Y, IsZero ((F.obj Z).obj Y)) (n : ℤ) :
-    GradedObject.mapBifunctorMapObj F (fun x ↦ x.1 + x.2)
-        (fun p ↦ ((single _ (.up ℤ) 0).obj M).homology p) (fun q ↦ L.homology q) n ≅
-      (F.obj M).obj (L.homology n) :=
-  haveI := GradedObject.isIso_ιMapBifunctorMapObj_of_isZero F (fun x : ℤ × ℤ ↦ x.1 + x.2)
-    (fun p ↦ ((single _ (.up ℤ) 0).obj M).homology p) (fun q ↦ L.homology q) (zero_add n)
-      fun p q hpq hne ↦ hF _ (isZero_single_obj_homology _ _ _ _ fun hp ↦ hne (by simp_all)) _
-  (asIso (GradedObject.ιMapBifunctorMapObj F (fun x : ℤ × ℤ ↦ x.1 + x.2)
-    (fun p ↦ ((single _ (.up ℤ) 0).obj M).homology p) (fun q ↦ L.homology q) 0 n n
-      (zero_add n))).symm ≪≫
-    (F.mapIso (singleObjHomologySelfIso (ComplexShape.up ℤ) 0 M)).app (L.homology n)
-
-/-- On the summand with `p = 0`, the identification `homologyBifunctorSingleIso` is induced by the
-identification of `H⁰(M[0])` with `M`. -/
-private lemma ι_homologyBifunctorSingleIso_hom
-    (F : ModuleCat.{u} R ⥤ ModuleCat.{u} R ⥤ ModuleCat.{u} R)
-    (hF : ∀ Z : ModuleCat.{u} R, IsZero Z → ∀ Y, IsZero ((F.obj Z).obj Y)) (n : ℤ) :
-    GradedObject.ιMapBifunctorMapObj F (fun x : ℤ × ℤ ↦ x.1 + x.2)
-        (fun p ↦ ((single _ (.up ℤ) 0).obj M).homology p) (fun q ↦ L.homology q) 0 n n
-          (zero_add n) ≫
-      (homologyBifunctorSingleIso M L F hF n).hom =
-    (F.map (singleObjHomologySelfIso (ComplexShape.up ℤ) 0 M).hom).app (L.homology n) := by
-  simp [homologyBifunctorSingleIso]
-
 /-- The first term `⨁_{p + q = n} Hᵖ(M[0]) ⊗ H^q(L)` of the Künneth sequence of `M[0]` and `L` is
 `M ⊗ Hⁿ(L)`. -/
 def homologyKunnethSingleIso (n : ℤ) :
     GradedObject.mapBifunctorMapObj (curriedTensor (ModuleCat.{u} R)) (fun x ↦ x.1 + x.2)
         (fun p ↦ ((single _ (.up ℤ) 0).obj M).homology p) (fun q ↦ L.homology q) n ≅
       M ⊗ L.homology n :=
-  homologyBifunctorSingleIso M L (curriedTensor _)
+  mapBifunctorMapObjSingleHomologyIso _ M (fun q ↦ L.homology q) (curriedTensor _)
     (fun _ hZ Y ↦ (curriedTensor (ModuleCat.{u} R)).flip.obj Y |>.map_isZero hZ) n
 
 /-- On the summand `H⁰(M[0]) ⊗ Hⁿ(L)`, the identification
@@ -99,14 +73,15 @@ lemma ι_homologyKunnethSingleIso_hom (n : ℤ) :
           (fun q ↦ L.homology q) 0 n n (zero_add n) ≫
       (homologyKunnethSingleIso M L n).hom =
     (singleObjHomologySelfIso (ComplexShape.up ℤ) 0 M).hom ▷ L.homology n :=
-  ι_homologyBifunctorSingleIso_hom M L _ _ n
+  ι_mapBifunctorMapObjSingleHomologyIso_hom _ _ _ _ _ n
 
 /-- The third term `⨁_{p + q = n} Tor₁(Hᵖ(M[0]), H^q(L))` of the Künneth sequence of `M[0]` and
 `L` is `Tor₁(M, Hⁿ(L))`. -/
 def homologyTorSingleIso (n : ℤ) :
     homologyTor ((single _ (.up ℤ) 0).obj M) L n ≅
       ((Tor (ModuleCat.{u} R) 1).obj M).obj (L.homology n) :=
-  homologyBifunctorSingleIso M L (Tor _ 1) (fun _ hZ Y ↦ isZero_Tor_of_isZero_left hZ Y 1) n
+  mapBifunctorMapObjSingleHomologyIso _ M (fun q ↦ L.homology q) (Tor _ 1)
+    (fun _ hZ Y ↦ isZero_Tor_of_isZero_left hZ Y 1) n
 
 /-- On the summand `Tor₁(H⁰(M[0]), Hⁿ(L))`, the identification `CochainComplex.homologyTorSingleIso`
 is induced by the identification of `H⁰(M[0])` with `M`. -/
@@ -118,7 +93,7 @@ lemma ι_homologyTorSingleIso_hom (n : ℤ) :
       (homologyTorSingleIso M L n).hom =
     ((Tor (ModuleCat.{u} R) 1).map (singleObjHomologySelfIso (ComplexShape.up ℤ) 0 M).hom).app
       (L.homology n) :=
-  ι_homologyBifunctorSingleIso_hom M L _ _ n
+  ι_mapBifunctorMapObjSingleHomologyIso_hom _ _ _ _ _ n
 
 section Projective
 

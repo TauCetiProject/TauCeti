@@ -48,8 +48,7 @@ private def mapCubeComplexXIso (r : ℤ) :
   hom_inv_id := by
     rw [← Category.id_comp (cubeComplexDesc _ _), ← (F ⋙ G).cubeComplex_total, ← G.map_id,
       ← F.cubeComplex_total, G.map_sum, Preadditive.sum_comp, Preadditive.comp_sum]
-    refine Finset.sum_congr rfl fun S _ ↦ ?_
-    rw [Category.assoc, ι_cubeComplexDesc, cubeComplexLift_π_assoc, G.map_comp]
+    simp
   inv_hom_id := by
     refine (F ⋙ G).cubeComplex_hom_ext fun S ↦ (F ⋙ G).cubeComplex_hom_ext' fun T ↦ ?_
     rw [ι_cubeComplexDesc_assoc, Category.assoc, cubeComplexLift_π, ← G.map_comp]
@@ -115,8 +114,8 @@ lemma cubeComplexι_comp_mapCubeComplexIso_inv_f (e : F ⋙ G ≅ F') {r : ℤ}
     (S : {S : Finset ι // (#S : ℤ) = r}) :
     F'.cubeComplexι S ≫ (G.mapCubeComplexIso e).inv.f r =
       e.inv.app S.val ≫ G.map (F.cubeComplexι S) := by
-  rw [← cancel_mono ((G.mapCubeComplexIso e).hom.f r), Category.assoc, Category.assoc,
-    ← HomologicalComplex.comp_f, Iso.inv_hom_id, HomologicalComplex.id_f, Category.comp_id,
-    map_cubeComplexι_comp_mapCubeComplexIso_hom_f, Iso.inv_hom_id_app_assoc]
+  rw [← cancel_mono ((G.mapCubeComplexIso e).hom.f r), Category.assoc,
+    ← HomologicalComplex.comp_f]
+  simp
 
 end CategoryTheory.Functor
