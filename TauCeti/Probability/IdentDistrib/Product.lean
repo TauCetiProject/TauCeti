@@ -84,9 +84,8 @@ theorem condIdentDistrib_prod_swap (h : IdentDistrib f g μ ν)
     Measure.restrict_apply' (hle _ hs)]
   have hA : (fun ω : Ω × Ω' ↦ (f ω.1, g ω.2)) ⁻¹' (a ×ˢ b) = A :=
     Set.prod_preimage_eq.symm
-  have hB : (fun ω : Ω × Ω' ↦ (g ω.2, f ω.1)) ⁻¹' (a ×ˢ b) = B := by
-    ext ω
-    simp [B, and_comm]
+  have hB : (fun ω : Ω × Ω' ↦ (g ω.2, f ω.1)) ⁻¹' (a ×ˢ b) = B :=
+    Set.preimage_swap_prod (g ⁻¹' a) (f ⁻¹' b)
   rw [hA, hB, inter_comm A s, inter_comm B s]
   exact heval
 
