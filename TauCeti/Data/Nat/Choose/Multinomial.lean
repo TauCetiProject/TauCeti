@@ -109,6 +109,8 @@ end Finset
 
 namespace Multiset
 
+/-- Lists representing a multiset `s` are equivalently lists of length `s.card` with the
+same letter counts as `s`. -/
 private def coeEquivLengthCount {α : Type*} [DecidableEq α] (s : Multiset α) :
     {l : List α // (l : Multiset α) = s} ≃
       {l : List α // l.length = s.card ∧ ∀ a, l.count a = s.count a} :=
@@ -116,14 +118,14 @@ private def coeEquivLengthCount {α : Type*} [DecidableEq α] (s : Multiset α) 
     fun h ↦ ⟨by rw [← Multiset.coe_card, h], fun a ↦ by rw [← Multiset.coe_count, h]⟩,
     fun h ↦ Multiset.ext' fun a ↦ by rw [Multiset.coe_count, h.2 a]⟩
 
+/-- Lists of length `s.card` with the letter counts of a multiset `s` are equivalently
+functions from `Fin s.card` whose associated lists have those letter counts. -/
 private def lengthCountEquivFin {α : Type*} [DecidableEq α] (s : Multiset α) :
     {l : List α // l.length = s.card ∧ ∀ a, l.count a = s.count a} ≃
       {v : Fin s.card → α // ∀ a, (List.ofFn v).count a = s.count a} := by
   have hlist (v : Fin s.card → α) :
-      ((Equiv.vectorEquivFin α s.card).symm v).val = List.ofFn v := by
-    have hvec : (Equiv.vectorEquivFin α s.card).symm v = List.Vector.ofFn v := rfl
-    rw [hvec]
-    exact List.Vector.toList_ofFn v
+      ((Equiv.vectorEquivFin α s.card).symm v).val = List.ofFn v :=
+    List.Vector.toList_ofFn v
   let toVector := (Equiv.vectorEquivFin α s.card).symm.subtypeEquiv
     (p := fun v : Fin s.card → α ↦ ∀ a, (List.ofFn v).count a = s.count a)
     (q := fun v : List.Vector α s.card ↦ ∀ a, v.val.count a = s.count a)
@@ -132,6 +134,8 @@ private def lengthCountEquivFin {α : Type*} [DecidableEq α] (s : Multiset α) 
     (fun l : List α ↦ l.length = s.card) (fun l ↦ ∀ a, l.count a = s.count a)
   exact (toVector.trans toList).symm
 
+/-- Functions from `Fin n` to the support of `s` with prescribed fiber cardinalities are
+equivalently functions to the ambient type whose associated lists have the letter counts of `s`. -/
 private def finCountSupportEquiv {α : Type*} [DecidableEq α] (s : Multiset α) (n : ℕ) :
     {v : Fin n → s.toFinset // ∀ c, (Finset.univ.filter fun i ↦ v i = c).card = s.count (c : α)} ≃
       {v : Fin n → α // ∀ a, (List.ofFn v).count a = s.count a} where
@@ -143,8 +147,7 @@ private def finCountSupportEquiv {α : Type*} [DecidableEq α] (s : Multiset α)
       rw [← v.property c]
       congr 1
       ext i
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-      exact ⟨fun h ↦ Subtype.ext h, fun h ↦ congrArg Subtype.val h⟩
+      simp only [Finset.mem_filter, Finset.mem_univ, true_and, Subtype.ext_iff, c]
     · rw [Multiset.count_eq_zero.mpr (by simpa only [Multiset.mem_toFinset] using ha),
         Finset.card_eq_zero, Finset.filter_eq_empty_iff]
       intro i _hi hia
@@ -158,8 +161,7 @@ private def finCountSupportEquiv {α : Type*} [DecidableEq α] (s : Multiset α)
     rw [← hv]
     congr 1
     ext i
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-    exact ⟨fun h ↦ congrArg Subtype.val h, fun h ↦ Subtype.ext h⟩⟩
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Subtype.ext_iff]⟩
   left_inv v := by
     apply Subtype.ext
     funext i
@@ -176,11 +178,9 @@ of `s`. -/
 theorem natCard_coe_eq_countPerms {α : Type*} [DecidableEq α] (s : Multiset α) :
     Nat.card {l : List α // (l : Multiset α) = s} = s.countPerms := by
   classical
-  have hsum : ∑ c : s.toFinset, s.count (c : α) = s.card := by
-    rw [← Multiset.toFinsupp_sum_eq s, Finsupp.sum, Multiset.toFinsupp_support,
-      Finset.univ_eq_attach]
-    simpa only [Multiset.toFinsupp_apply, id_eq] using
-      Finset.sum_attach s.toFinset (fun a ↦ s.count a)
+  have hsum : ∑ c : s.toFinset, s.count (c : α) = s.card :=
+    (Finset.sum_coe_sort (f := s.count) (s := s.toFinset)).trans
+      (Multiset.toFinset_sum_count_eq s)
   have hmult :
       s.countPerms = Nat.multinomial Finset.univ (fun c : s.toFinset ↦ s.count (c : α)) := by
     rw [Multiset.countPerms, Finsupp.multinomial_eq, Nat.multinomial, Nat.multinomial]

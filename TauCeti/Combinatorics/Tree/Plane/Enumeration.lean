@@ -11,6 +11,7 @@ public import TauCeti.Combinatorics.Enumerative.StarsAndBars
 public import Mathlib.Data.Nat.Choose.Multinomial
 
 import TauCeti.Combinatorics.Tree.Plane.Vervaat
+import TauCeti.Data.Finsupp.Multiset
 import TauCeti.Data.Nat.Choose.Multinomial
 import TauCeti.SetTheory.Cardinal.Finite
 import TauCeti.Data.Set.Card
@@ -255,11 +256,9 @@ theorem mul_card_planeForest_count_degrees {r n : ℕ} (m : ℕ →₀ ℕ)
   congr 1
   have hsum (w : List ℕ) (h : (w : Multiset ℕ) = Finsupp.toMultiset m) :
       w.sum = m.sum (fun k c ↦ k * c) := by
-    rw [← Multiset.sum_coe, h, Finsupp.toMultiset_apply, Finsupp.multiset_sum_sum]
-    apply Finsupp.sum_congr
-    intro k _hk
-    rw [Multiset.sum_nsmul, Multiset.sum_singleton]
-    exact Nat.mul_comm _ _
+    rw [← Multiset.sum_coe, h]
+    simpa only [Multiset.map_id', nsmul_eq_mul, Nat.cast_id, Nat.mul_comm] using
+      Finsupp.sum_map_toMultiset m (fun k ↦ k)
   calc
     Nat.card {w : List ℕ // w.length = n ∧ w.sum + r = n ∧ ∀ k, w.count k = m k} =
         Nat.card {w : List ℕ // (w : Multiset ℕ) = Finsupp.toMultiset m} :=
