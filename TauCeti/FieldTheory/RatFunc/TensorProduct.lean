@@ -27,14 +27,14 @@ In particular, equipping `RatFunc K` with the `RatFunc k ⊗[k] K`-algebra struc
 the scalar maps from `RatFunc k` and `K` (the special case
 `TauCeti.compositumTensorProductAlgebra k (RatFunc k) K (RatFunc K)`) makes `RatFunc K`
 a specified fraction field of `RatFunc k ⊗[k] K`
-(`TauCeti.isFractionRing_ratFuncTensorProductAlgebra`).
+(`TauCeti.isFractionRing_ratFunc_compositumTensorProductAlgebra`).
 
 ## Main declarations
 
 * `TauCeti.isFractionRing_ratFunc_tensorProduct`: `RatFunc K` is a fraction ring of
   `RatFunc k ⊗[k] K` whenever `algebraMap (RatFunc k) (RatFunc K) RatFunc.X = RatFunc.X` and the
   `RatFunc k`- and `K`-scalar maps form scalar towers through `RatFunc k ⊗[k] K`.
-* `TauCeti.isFractionRing_ratFuncTensorProductAlgebra`: `RatFunc K` is a fraction ring of
+* `TauCeti.isFractionRing_ratFunc_compositumTensorProductAlgebra`: `RatFunc K` is a fraction ring of
   `RatFunc k ⊗[k] K` under `TauCeti.compositumTensorProductAlgebra`.
 -/
 
@@ -94,7 +94,7 @@ theorem isFractionRing_ratFunc_tensorProduct
 
 /-- **`RatFunc K` is a fraction field of `RatFunc k ⊗[k] K`** under
 `TauCeti.compositumTensorProductAlgebra` whenever `algebraMap (RatFunc k) (RatFunc K)` fixes `X`. -/
-theorem isFractionRing_ratFuncTensorProductAlgebra
+theorem isFractionRing_ratFunc_compositumTensorProductAlgebra
     (hX : algebraMap (RatFunc k) (RatFunc K) RatFunc.X = RatFunc.X) :
     letI := compositumTensorProductAlgebra k (RatFunc k) K (RatFunc K)
     IsFractionRing (RatFunc k ⊗[k] K) (RatFunc K) := by

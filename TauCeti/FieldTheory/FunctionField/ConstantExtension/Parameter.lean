@@ -895,7 +895,7 @@ variable {k K F : Type*} [Field k] [Field K] [Field F]
 theorem isField_ratFunc_tensorProduct [IsDomain (F ⊗[k] K)]
     (hX : algebraMap (RatFunc k) (RatFunc K) RatFunc.X = RatFunc.X) :
     IsField (RatFunc K ⊗[RatFunc k] F) := by
-  have := isFractionRing_ratFuncTensorProductAlgebra hX
+  have := isFractionRing_ratFunc_compositumTensorProductAlgebra hX
   exact isField_tensorProduct_of_isFractionRing_tensorProduct (k := k) (K := K) F (RatFunc K)
 
 /-- **`RatFunc K ⊗[RatFunc k] F` is itself a fraction ring of `F ⊗[k] K`** along any compatible
@@ -907,7 +907,7 @@ theorem isFractionRing_ratFunc_tensorProduct_tensorProduct [IsDomain (F ⊗[k] K
       algebraMap (F ⊗[k] K) (RatFunc K ⊗[RatFunc k] F) (f ⊗ₜ[k] c) =
         algebraMap K (RatFunc K) c ⊗ₜ[RatFunc k] f) :
     IsFractionRing (F ⊗[k] K) (RatFunc K ⊗[RatFunc k] F) := by
-  have := isFractionRing_ratFuncTensorProductAlgebra hX
+  have := isFractionRing_ratFunc_compositumTensorProductAlgebra hX
   let _ := towerFractionRingAlgebra (k := k) (K := K) (E := RatFunc k) F (RatFunc K)
   have := isScalarTower_towerFractionRingAlgebra (k := k) (K := K) (E := RatFunc k) F (RatFunc K)
   exact _root_.IsFractionRing.of_algEquiv <|
@@ -990,7 +990,7 @@ theorem fractionRingTensorMap_algebraMap_ratFunc
     (g.restrictScalars k).fractionRingTensorMap (g.restrictScalars k).injective K Q₁ Q₂
         (algebraMap (RatFunc K) Q₁ a) =
       algebraMap (RatFunc K) Q₂ a := by
-  have := isFractionRing_ratFuncTensorProductAlgebra hX
+  have := isFractionRing_ratFunc_compositumTensorProductAlgebra hX
   exact fractionRingTensorMap_algebraMap_tower
     (algebraMap_ratFunc_apply_eq hX hX₁) (algebraMap_ratFunc_apply_eq hX hX₂) g a
 
@@ -1003,7 +1003,7 @@ noncomputable def ratFuncFractionRingAlgHom
     (hX₂ : algebraMap F₂ Q₂ (algebraMap (RatFunc k) F₂ RatFunc.X) =
       algebraMap (RatFunc K) Q₂ RatFunc.X)
     (g : F₁ →ₐ[RatFunc k] F₂) : Q₁ →ₐ[RatFunc K] Q₂ :=
-  have := isFractionRing_ratFuncTensorProductAlgebra hX
+  have := isFractionRing_ratFunc_compositumTensorProductAlgebra hX
   fractionRingTowerAlgHom (k := k) (K := K)
     (algebraMap_ratFunc_apply_eq hX hX₁) (algebraMap_ratFunc_apply_eq hX hX₂) g
 
@@ -1017,7 +1017,7 @@ theorem coe_ratFuncFractionRingAlgHom
     (g : F₁ →ₐ[RatFunc k] F₂) :
     ⇑(ratFuncFractionRingAlgHom hX hX₁ hX₂ g) =
       (g.restrictScalars k).fractionRingTensorMap (g.restrictScalars k).injective K Q₁ Q₂ := by
-  have := isFractionRing_ratFuncTensorProductAlgebra hX
+  have := isFractionRing_ratFunc_compositumTensorProductAlgebra hX
   exact coe_fractionRingTowerAlgHom (k := k) (K := K)
     (algebraMap_ratFunc_apply_eq hX hX₁) (algebraMap_ratFunc_apply_eq hX hX₂) g
 
@@ -1031,7 +1031,7 @@ theorem ratFuncFractionRingAlgHom_algebraMap_left
       algebraMap (RatFunc K) Q₂ RatFunc.X)
     (g : F₁ →ₐ[RatFunc k] F₂) (f : F₁) :
     ratFuncFractionRingAlgHom hX hX₁ hX₂ g (algebraMap F₁ Q₁ f) = algebraMap F₂ Q₂ (g f) := by
-  have := isFractionRing_ratFuncTensorProductAlgebra hX
+  have := isFractionRing_ratFunc_compositumTensorProductAlgebra hX
   exact fractionRingTowerAlgHom_algebraMap_left (k := k) (K := K)
     (algebraMap_ratFunc_apply_eq hX hX₁) (algebraMap_ratFunc_apply_eq hX hX₂) g f
 
@@ -1050,7 +1050,7 @@ theorem fractionRingTensorMap_ratFuncFractionFieldTensorEquiv
         (ratFuncFractionFieldTensorEquiv hX hX₁ x) =
       ratFuncFractionFieldTensorEquiv hX hX₂
         (Algebra.TensorProduct.map (AlgHom.id (RatFunc K) (RatFunc K)) g x) := by
-  have := isFractionRing_ratFuncTensorProductAlgebra hX
+  have := isFractionRing_ratFunc_compositumTensorProductAlgebra hX
   -- Both `ratFuncFractionFieldTensorEquiv` and `fractionFieldTowerTensorEquiv` unfold to
   -- `constantExtensionTowerTensorEquiv`, which is proof-irrelevant in the `Prop` argument `hE'`.
   exact fractionRingTensorMap_fractionFieldTowerTensorEquiv
