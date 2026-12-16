@@ -30,8 +30,9 @@ map `μ_N = μ ∘ dι` of the inclusion `ι : N → G`
 residual symmetry, the data that reduction in stages
 (`IsEquivariantMomentMap.exists_diffeomorph_apply_eq_and_mpullback_eq_of_ker_le_range`, stated
 for arbitrary presentations of the reduced spaces) takes as input. Its application to the actual
-reduced spaces is in
-`TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.Stages.ClosedNormalDiffeomorph`.
+reduced spaces, with the stage data bundled, is
+`NormalSecondStageData.exists_diffeomorph_quotientMk_eq_and_mpullback_eq_subtypeLevel` in
+`TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.Stages.ReducedSpace`.
 
 * **The first-stage level.** The level `Z₁ = μ_N⁻¹(0)` is invariant under all of `G`, which acts
   on it by restriction (`IsEquivariantMomentMap.subtypeLevelMulAction`,
