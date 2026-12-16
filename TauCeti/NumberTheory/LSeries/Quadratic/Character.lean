@@ -82,6 +82,8 @@ theorem _root_.MulChar.IsQuadratic.one_sub_div_pos (hχ : χ.IsQuadratic) {n : �
     exacts [⟨0, zero_le_one, by simp [h]⟩, ⟨1, le_rfl, by simp [h]⟩, ⟨-1, by norm_num, by simp [h]⟩]
   have h1 : (1 : ℝ) < n := by exact_mod_cast hn
   rw [hχn]
+  -- `ℂ` is only partially ordered, so prove the inequality in `ℝ`, where `div_lt_one` applies, and
+  -- let `exact_mod_cast` transfer it along `ofReal`.
   exact_mod_cast (show (0 : ℝ) < 1 - r / n by rw [sub_pos, div_lt_one (by linarith)]; linarith)
 
 variable [NeZero N]
