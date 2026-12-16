@@ -9,7 +9,6 @@ public import Mathlib.Algebra.DirectSum.Internal
 public import Mathlib.Algebra.GradedMonoid
 public import Mathlib.LinearAlgebra.TensorProduct.Decomposition
 public import Mathlib.RingTheory.TensorProduct.Basic
-public import TauCeti.Algebra.DirectSum.Component
 
 /-!
 # Graded pieces of an algebra tensored on the right with an algebra
@@ -29,9 +28,6 @@ generators of degree one into the degree-one piece preserves every degree.
 
 * `TauCeti.DirectSum.tmul_mem_decomposeTensor`: a pure tensor with homogeneous left factor is
   homogeneous of the same degree.
-* `TauCeti.DirectSum.map_homogeneousProj_comp_mapIncl` and `TauCeti.DirectSum.mapIncl_injective`:
-  for decompositions of both factors, the tensor product of the homogeneous projections is a left
-  inverse of the inclusion of `𝒜 i ⊗[R] ℬ k`, which is therefore injective.
 * `TauCeti.DirectSum.decomposeTensor.gradedOne` and
   `TauCeti.DirectSum.decomposeTensor.gradedMul`: tensoring preserves the unit and multiplication
   grading separately, without requiring a decomposition into a direct sum; the multiplicative
@@ -63,24 +59,6 @@ theorem tmul_mem_decomposeTensor {i : ι} {a : A} (ha : a ∈ 𝒜 i) (h : H) :
     a ⊗ₜ[R] h ∈ decomposeTensor 𝒜 H i := by
   rw [decomposeTensor_apply]
   exact ⟨⟨a, ha⟩ ⊗ₜ[R] h, LinearMap.rTensor_tmul _ _ _ _⟩
-
-variable {κ : Type*} [DecidableEq ι] [DecidableEq κ] (𝒜) [Decomposition 𝒜]
-  (ℬ : κ → Submodule R H) [Decomposition ℬ]
-
-/-- For decompositions of both factors, tensoring the homogeneous projections onto `𝒜 i` and
-`ℬ k` gives a left inverse of the inclusion `𝒜 i ⊗[R] ℬ k → A ⊗[R] H`. -/
-@[simp]
-theorem map_homogeneousProj_comp_mapIncl (i : ι) (k : κ) :
-    TensorProduct.map (homogeneousProj 𝒜 i) (homogeneousProj ℬ k) ∘ₗ
-      TensorProduct.mapIncl (𝒜 i) (ℬ k) = LinearMap.id := by
-  rw [TensorProduct.mapIncl, ← TensorProduct.map_comp, homogeneousProj_comp_subtype,
-    homogeneousProj_comp_subtype, TensorProduct.map_id]
-
-/-- For decompositions of both factors, the inclusion `𝒜 i ⊗[R] ℬ k → A ⊗[R] H` is injective. -/
-theorem mapIncl_injective (i : ι) (k : κ) :
-    Function.Injective (TensorProduct.mapIncl (𝒜 i) (ℬ k)) :=
-  Function.LeftInverse.injective (g := TensorProduct.map (homogeneousProj 𝒜 i)
-    (homogeneousProj ℬ k)) (LinearMap.congr_fun (map_homogeneousProj_comp_mapIncl 𝒜 ℬ i k))
 
 end Module
 
