@@ -9,6 +9,8 @@ public import TauCeti.Analysis.NeuralNetwork.Conv2d.Basic
 public import Mathlib.Algebra.Order.Ring.Defs
 public import Mathlib.Data.ZMod.Basic
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import Mathlib.Order.Interval.Set.Fin
+import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
 import TauCeti.Data.ZMod.ValMinAbs
 
 /-!
@@ -100,15 +102,11 @@ theorem embedKernel_natCast [AddCommMonoid R] {n n' : ℕ} (hkh : kh ≤ n) (hkw
     (W : Fin O → Fin C → Fin kh → Fin kw → R) (o : Fin O) (c : Fin C) (a : Fin kh) (b : Fin kw) :
     embedKernel n n' W o c ((a : ℕ) : ZMod n) ((b : ℕ) : ZMod n') = W o c a b := by
   have h₁ (a' : Fin kh) : ((a' : ℕ) : ZMod n) = (a : ℕ) ↔ a' = a := by
-    have := a.isLt
-    have := a'.isLt
-    rw [ZMod.natCast_eq_natCast_iff', Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega),
-      Fin.val_inj]
+    rw [(CharP.natCast_injOn_Iio (ZMod n) n).eq_iff (a'.isLt.trans_le hkh)
+      (a.isLt.trans_le hkh), Fin.val_inj]
   have h₂ (b' : Fin kw) : ((b' : ℕ) : ZMod n') = (b : ℕ) ↔ b' = b := by
-    have := b.isLt
-    have := b'.isLt
-    rw [ZMod.natCast_eq_natCast_iff', Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega),
-      Fin.val_inj]
+    rw [(CharP.natCast_injOn_Iio (ZMod n') n').eq_iff (b'.isLt.trans_le hkw)
+      (b.isLt.trans_le hkw), Fin.val_inj]
   simp only [embedKernel_apply, h₁, h₂, ite_and, sum_ite_irrel, sum_const_zero,
     sum_ite_eq', mem_univ, ite_true]
 
@@ -146,13 +144,8 @@ theorem sum_embedKernel_mul [NonUnitalNonAssocSemiring R] {n n' : ℕ} [NeZero n
     (W : Fin O → Fin C → Fin kh → Fin kw → R) (o : Fin O) (c : Fin C) (f : ZMod n → ZMod n' → R) :
     ∑ r : ZMod n, ∑ t : ZMod n', embedKernel n n' W o c r t * f r t =
       ∑ a : Fin kh, ∑ b : Fin kw, W o c a b * f (a : ℕ) (b : ℕ) := by
-  simp only [embedKernel_apply, sum_mul, ite_mul, zero_mul, ite_and]
-  rw [sum_comm]
-  simp_rw [sum_comm (s := (univ : Finset (ZMod n')))]
-  rw [sum_comm]
-  refine sum_congr rfl fun a _ => ?_
-  simp_rw [sum_comm (s := (univ : Finset (ZMod n)))]
-  simp
+  simpa only [embedKernel_apply] using (sum_sum_mul_apply_eq_sum_sum_sum_ite_mul (W o c)
+    (fun a _ => ((a : ℕ) : ZMod n)) (fun _ b => ((b : ℕ) : ZMod n')) f).symm
 
 section Pad
 
@@ -313,9 +306,9 @@ theorem sum_sq_torusPad_le {n n' : ℕ} [NeZero n] [NeZero n'] (x : Fin C → Fi
   refine sum_le_sum_of_injOn e ?_ (subset_univ _) ?_ fun _ _ _ => sq_nonneg _
   · rintro ⟨r, t⟩ hrt ⟨r', t'⟩ hrt' he
     simp only [coe_filter, mem_univ, true_and, Set.mem_ofPred_eq] at hrt hrt'
-    simp only [e, Prod.mk.injEq, Fin.ext_iff, Fin.val_ofNat, Nat.mod_eq_of_lt hrt.1,
-      Nat.mod_eq_of_lt hrt.2, Nat.mod_eq_of_lt hrt'.1, Nat.mod_eq_of_lt hrt'.2] at he
-    rw [ZMod.val_injective n he.1, ZMod.val_injective n' he.2]
+    simp only [e, Prod.mk.injEq] at he
+    rw [ZMod.val_injective n (Fin.ofNat_injOn_Iio le_rfl hrt.1 hrt'.1 he.1),
+      ZMod.val_injective n' (Fin.ofNat_injOn_Iio le_rfl hrt.2 hrt'.2 he.2)]
   · rintro ⟨r, t⟩ hrt
     simp only [mem_filter, mem_univ, true_and] at hrt
     have h₁ : ((r.val : ℕ) : ℤ) = ((Fin.ofNat h r.val : Fin h) : ℕ) := by
