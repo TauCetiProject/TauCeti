@@ -11,6 +11,7 @@ import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 import Mathlib.MeasureTheory.Function.LpSeminorm.Indicator
 import Mathlib.MeasureTheory.Function.LpSeminorm.SMul
 import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
+import TauCeti.MeasureTheory.Function.LpSeminorm.TriangleInequality
 
 /-!
 # The `Lᵖ` integral is bounded by the `p`-th power of the `Lᵖ` seminorm
@@ -104,11 +105,9 @@ theorem AEStronglyMeasurable.memLp_two_iff_lintegral_enorm_sq_lt_top
 in `L²` either: the lower integral of its squared extended norm is `∞`. -/
 theorem lintegral_enorm_add_sq_eq_top_of_not_memLp {E : Type*} [NormedAddCommGroup E]
     {f g : α → E} (hf : AEStronglyMeasurable f μ) (hf₂ : ¬MemLp f 2 μ) (hg : MemLp g 2 μ) :
-    ∫⁻ x, ‖f x + g x‖ₑ ^ 2 ∂μ = ∞ := by
-  by_contra h
-  refine hf₂ ?_
-  simpa using ((hf.add hg.aestronglyMeasurable).memLp_two_iff_lintegral_enorm_sq_lt_top.2
-    (lt_top_iff_ne_top.2 h)).sub hg
+    ∫⁻ x, ‖f x + g x‖ₑ ^ 2 ∂μ = ∞ :=
+  not_lt_top_iff.1 <| mt (hf.add hg.aestronglyMeasurable).memLp_two_iff_lintegral_enorm_sq_lt_top.2
+    (mt (memLp_add_iff_memLp_left hg).1 hf₂)
 
 /-- For `p ≠ 0, ∞`, the integral of `‖f‖ₑ ^ p` is the `p`-th power of the `Lᵖ` seminorm of `f`. -/
 theorem lintegral_rpow_enorm_eq_eLpNorm_rpow {f : α → ε} {p : ℝ≥0∞} (hp0 : p ≠ 0)

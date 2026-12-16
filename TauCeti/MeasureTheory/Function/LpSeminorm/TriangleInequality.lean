@@ -51,6 +51,11 @@ distances through `(b, g)` (`TauCeti.eLpNorm_sub_add_eLpNorm_sub_le`).
 
 Equal summands add up without loss: `‖n • f‖_{Lᵖ} ≤ n ‖f‖_{Lᵖ}` for every normed group of values
 (`TauCeti.eLpNorm_nsmul_le`).
+
+For every exponent `p`, adding a function in `Lᵖ` does not change membership in `Lᵖ`: if `g` is in
+`Lᵖ`, then `f + g` and `f - g` are in `Lᵖ` exactly when `f` is
+(`MeasureTheory.memLp_add_iff_memLp_left`, `MeasureTheory.memLp_sub_iff_memLp_left`), and
+symmetrically `g + f` is in `Lᵖ` exactly when `f` is (`MeasureTheory.memLp_add_iff_memLp_right`).
 -/
 
 public section
@@ -274,3 +279,22 @@ theorem eLpNorm_nsmul_le (n : ℕ) (f : α → E) : eLpNorm (n • f) p μ ≤ n
     exact le_top
 
 end TauCeti
+
+namespace MeasureTheory
+
+variable {α E : Type*} [MeasurableSpace α] {μ : Measure α} [NormedAddCommGroup E] {p : ℝ≥0∞}
+  {f g : α → E}
+
+/-- If `g` is in `Lᵖ`, then `f + g` is in `Lᵖ` exactly when `f` is, for every exponent `p`. -/
+theorem memLp_add_iff_memLp_left (hg : MemLp g p μ) : MemLp (f + g) p μ ↔ MemLp f p μ :=
+  ⟨fun h ↦ by simpa using h.sub hg, fun hf ↦ hf.add hg⟩
+
+/-- If `g` is in `Lᵖ`, then `g + f` is in `Lᵖ` exactly when `f` is, for every exponent `p`. -/
+theorem memLp_add_iff_memLp_right (hg : MemLp g p μ) : MemLp (g + f) p μ ↔ MemLp f p μ := by
+  rw [add_comm, memLp_add_iff_memLp_left hg]
+
+/-- If `g` is in `Lᵖ`, then `f - g` is in `Lᵖ` exactly when `f` is, for every exponent `p`. -/
+theorem memLp_sub_iff_memLp_left (hg : MemLp g p μ) : MemLp (f - g) p μ ↔ MemLp f p μ := by
+  rw [sub_eq_add_neg, memLp_add_iff_memLp_left hg.neg]
+
+end MeasureTheory
