@@ -13,10 +13,11 @@ import TauCeti.NumberTheory.NumberField.Global.Adeles.Denominator
 # Fourier inversion on the standard space of data
 
 Let `E` be a CM field with CM type `Φ` and Weil data `W = (j, α, υ)`, and let `n` be a finite
-index set. In `FourierInversion.lean`, an entire function `F` on `ℂ^{Φ × n}` fixed by the signed
-translations along `star δ • 𝔞₀ⁿ` (where `δ ∈ E` is finite-integral with `δ * star δ = N`) is
-expanded as a finite linear combination of translates `T_{-y_i} G` of any nonzero
-`G ∈ (W.thetaDatum n).thetaSpace`. In `SpaceOfData/EntireTheta.lean`, for any continuous linear
+index set. In `FourierInversion.lean`, for any finite-integral `δ ∈ E` with `δ * star δ = N` and
+any entire function `F` on `ℂ^{Φ × n}` fixed by the signed translations along `star δ • 𝔞₀ⁿ`, the
+scaled function `N ^ #(InfinitePlace E × n) • F` is expanded as a finite linear combination of
+translates `T_{-y_i} G` of any nonzero `G ∈ (W.thetaDatum n).thetaSpace` (giving a finite expansion
+of `F` itself when `N ≠ 0`). In `SpaceOfData/EntireTheta.lean`, for any continuous linear
 form `θ : W.spaceOfData (1 : n → ℤˣ) →L[ℂ] ℂ` invariant under the rational vectors of the
 standard space, `W.entireTheta θ` intertwines `ϱ(finVec (α⁻¹ γ))` with `T_{-γ}` and
 `ϱ_f(α⁻¹ γ)` with `S_{-γ}`, and sends `W.dataVacuum 1` into `(W.thetaDatum n).thetaSpace`.
@@ -101,8 +102,8 @@ theorem exists_smul_dataVacuum_eq_sum_finHeisenbergOp
           (W.dataVacuum 1) =
         ((N ^ Fintype.card (InfinitePlace E × n) : ℕ) : ℂ) • φ := by
   have hvac_ne : W.entireTheta θ (W.dataVacuum 1) ≠ 0 := by
-    intro h0
-    exact W.dataVacuum_ne_zero 1 (hinj (by rw [entireThetaHom_apply, h0, map_zero]))
+    rw [← entireThetaHom_apply]
+    exact (map_ne_zero_iff (W.entireThetaHom θ) hinj).2 (W.dataVacuum_ne_zero 1)
   obtain ⟨c, havg, hinv⟩ := W.exists_smul_eq_sum_semichar_smul_twistedTranslate hδ hN hy hγ
     (W.entireTheta_dataVacuum_mem_thetaSpace hθ) hvac_ne hφ_diff hφ_inv
   refine ⟨c, fun i ↦ hinj ?_, hinj ?_⟩
