@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.Separable
 public import Mathlib.LinearAlgebra.Lagrange
 public import TauCeti.Algebra.Polynomial.Bivariate.Basic
 public import TauCeti.RingTheory.PowerSeries.Additive
+import Mathlib.Data.Nat.Choose.Lucas
 
 /-!
 # Additive polynomials
@@ -23,7 +24,12 @@ as a power series. In prime characteristic `p` every middle binomial coefficient
 exactly when `n` is a power of `p` (Lucas, via `PowerSeries.subst_add_eq_iff_coeff_eq_zero`), so
 the additive polynomials are the *`p`-polynomials*, the `R`-linear combinations of the `X ^ p ^ i`
 (Goss, Chapter 1). These are the endomorphisms of the additive group in characteristic
-`p`.
+`p`. Over a cancellative semiring without additive torsion, such as `ℤ` or a `ℚ`-algebra, the
+coefficient `(n + 1).choose 1 = n + 1` can be cancelled, so the additive polynomials are the
+multiples `c X`. Over any nonzero ring, if `X ^ n` is additive with `n ≥ 2`,
+the binomial coefficients `n.choose a`, `0 < a < n`, vanish in the ring; their greatest common
+divisor is a prime `ℓ` when `n` is a power of `ℓ` and `1` otherwise (Lucas), so `n` is a power of
+a prime `ℓ` with `ℓ = 0` in the ring (Conrad, Exercise U.2).
 
 The rest of the file is about the additive polynomial of a finite additive subgroup.
 
@@ -65,6 +71,10 @@ characteristic `p`, `a_V = X ^ p - X`.
   commutative algebra.
 * `Polynomial.aeval_C_X_add_Y_eq_iff_mem_span`: in prime characteristic `p`, the additive
   polynomials are the `R`-linear combinations of the `X ^ p ^ i`.
+* `Polynomial.aeval_C_X_add_Y_eq_iff_eq_C_mul_X`: over a cancellative semiring without additive
+  torsion, the additive polynomials are the multiples `c X`.
+* `Polynomial.isPrimePow_and_natCast_minFac_eq_zero_of_aeval_C_X_add_Y_X_pow`: if `X ^ n` is
+  additive over a nonzero ring and `n ≥ 2`, then `n` is a power of a prime vanishing in the ring.
 * `AddSubgroup.aeval_additivePolynomial_add_algebraMap`: `a_V (x + c) = a_V x` for `c ∈ V`.
 * `AddSubgroup.aeval_additivePolynomial_eq_zero_iff`: the roots of `a_V` in an `R`-algebra
   without zero divisors are the images under `algebraMap R A` of the elements of `V`.
@@ -84,6 +94,8 @@ characteristic `p`, `a_V = X ^ p - X`.
   Proposition 3.7.10.
 * D. Goss, *Basic Structures of Function Field Arithmetic*, Springer, 1996, Chapter 1
   (additive polynomials).
+* B. Conrad, *The structure of solvable groups over general fields*, Autour des schémas en
+  groupes II, Panoramas et Synthèses 46, Soc. Math. France (2015), 159–192, Exercise U.2.
 -/
 
 public section
@@ -126,6 +138,48 @@ theorem aeval_C_X_add_Y_eq_iff [IsCancelAdd R] {f : R[X]} :
     · simp [ha]
     · rw [← Nat.choose_symm_add]
       simpa [ha, hb] using h a b ha hb
+
+/-- If `(X + Y) ^ n = X ^ n + Y ^ n` over a nonzero ring and `n ≥ 2`, then `n` is a power of a
+prime `ℓ = n.minFac` and `ℓ = 0` in the ring. -/
+theorem isPrimePow_and_natCast_minFac_eq_zero_of_aeval_C_X_add_Y_X_pow [IsCancelAdd R]
+    [Nontrivial R] {n : ℕ} (hn : 2 ≤ n)
+    (h : aeval (C X + Y : R[X][Y]) (X ^ n : R[X]) = C (X ^ n) + (X ^ n : R[X]).map C) :
+    IsPrimePow n ∧ (n.minFac : R) = 0 := by
+  -- The characteristic of `R` divides every `n.choose a` with `0 < a < n`, hence their gcd.
+  have hdvd : ringChar R ∣ (Finset.Icc 1 (n - 1)).gcd n.choose := by
+    refine Finset.dvd_gcd fun a ha ↦ ringChar.dvd ?_
+    obtain ⟨ha1, han⟩ := Finset.mem_Icc.1 ha
+    have := (aeval_C_X_add_Y_eq_iff.1 h).2 a (n - a) (by omega) (by omega)
+    rwa [Nat.add_sub_cancel' (by omega), coeff_X_pow_self, mul_one] at this
+  by_cases hpn : IsPrimePow n
+  · rw [Choose.gcd_choose_eq_minFac_of_isPrimePow hpn] at hdvd
+    have hprime : n.minFac.Prime := Nat.minFac_prime hpn.ne_one
+    refine ⟨hpn, ?_⟩
+    rcases (Nat.dvd_prime hprime).1 hdvd with h1 | h1
+    · exact absurd h1 CharP.ringChar_ne_one
+    · rw [← h1, ringChar.Nat.cast_ringChar]
+  · rw [Choose.gcd_choose_eq_one_of_not_isPrimePow (by omega) hpn, Nat.dvd_one] at hdvd
+    exact absurd hdvd CharP.ringChar_ne_one
+
+/-- Over a cancellative semiring without additive torsion, such as `ℤ` or a `ℚ`-algebra, a
+polynomial satisfies `f(X + Y) = f(X) + f(Y)` exactly when it is a multiple `c * X` of the
+variable. -/
+theorem aeval_C_X_add_Y_eq_iff_eq_C_mul_X [IsCancelAdd R] [HasUniqueDiv R] {f : R[X]} :
+    aeval (C X + Y : R[X][Y]) f = C f + f.map C ↔ f = C (f.coeff 1) * X := by
+  rw [aeval_C_X_add_Y_eq_iff]
+  refine ⟨fun ⟨h0, h⟩ ↦ ?_, fun h ↦ ⟨?_, fun a b ha hb ↦ ?_⟩⟩
+  · ext n
+    rcases n with _ | _ | n
+    · simp [h0]
+    · simp
+    · -- `(n + 2).choose 1 = n + 2` is cancellable since `R` has no additive torsion.
+      have := h 1 (n + 1) one_ne_zero n.succ_ne_zero
+      rw [show 1 + (n + 1) = n + 2 by omega, Nat.choose_one_right, ← nsmul_eq_mul] at this
+      simpa [coeff_X] using (nsmul_eq_zero_iff_right (by omega)).1 this
+  · rw [h]
+    simp
+  · rw [h, coeff_C_mul_X]
+    simp [show a + b ≠ 1 by omega]
 
 end CommSemiring
 
