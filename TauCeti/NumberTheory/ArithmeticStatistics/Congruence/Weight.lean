@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Algebra.InfiniteSum.Basic
+public import Mathlib.MeasureTheory.Integral.Bochner.Set
+public import Mathlib.Topology.Algebra.InfiniteSum.Order
+public import Mathlib.Topology.LocallyConstant.Basic
 public import Mathlib.Topology.UnitInterval
 public import TauCeti.NumberTheory.ArithmeticStatistics.LocalConditions
 
@@ -16,11 +18,20 @@ A `CongruenceWeight` supplies one unit-interval-valued factor at each place. Its
 is the Euler product along the localization maps. The predicates `ConvergesTo`,
 `IsLocallyConstantAE`, and `IsAcceptable` express pointwise convergence, local constancy
 off closed null sets, and eventual triviality off prescribed bad loci, respectively.
+Convergence of the Euler product (`ConvergesTo`) holds for every congruence weight: an Euler
+product of factors in `[0, 1]` always converges, possibly to zero
+(`CongruenceWeight.convergesTo_weight`).
 Congruence weights form a commutative monoid by pointwise multiplication of their factors.
 `CongruenceWeight.ConvergesTo.mul` multiplies the limits of convergent weights, and
 `CongruenceWeight.weight_one` computes the Euler product of the unit weight.
-`CongruenceWeight.IsAcceptable.mul` and `CongruenceWeight.isAcceptable_one` give closure
-of acceptability under these operations.
+`CongruenceWeight.IsAcceptable.mul`, `CongruenceWeight.IsLocallyConstantAE.mul` and their unit
+cases give closure of acceptability and local constancy under these operations.
+
+The local mass `CongruenceWeight.localMass` of a factor is its integral against the local
+measure. It lies in `[0, 1]` for a probability measure, and for an acceptable weight with
+measurable factors `1 - localMass` is eventually bounded by the measure of the bad locus
+(`CongruenceWeight.IsAcceptable.eventually_one_sub_localMass_le`). This is the tail estimate
+that makes the Euler product of the local masses converge in the sieves of Bhargava and Shankar.
 
 The construction `LocalConditions.indicatorWeight` turns allowed local subsets into local
 factors. The conventions follow Bhargava and Shankar, *Binary quartic forms having bounded
@@ -106,6 +117,21 @@ theorem convergesTo_mem_Icc {φ : ι → ℝ} (h : w.ConvergesTo φ) (i : ι) : 
   rw [← w.weight_eq_of_convergesTo h i]
   exact w.weight_mem_Icc i
 
+/-- **Euler products of unit-interval factors converge.** The finite partial products decrease
+as the set of places grows and are bounded below by `0`, so they converge to their infimum.
+Thus every congruence weight converges (`ConvergesTo`), with limit its `weight`. -/
+theorem convergesTo_weight : w.ConvergesTo w.weight := by
+  intro i
+  let coe : I →* ℝ := { toFun := (↑), map_one' := rfl, map_mul' := fun _ _ ↦ rfl }
+  have h : HasProd (fun p ↦ w.factor p (loc p i)) (⨅ s : Finset P, ∏ p ∈ s, w.factor p (loc p i)) :=
+    hasProd_of_isGLB_of_le_one _ (fun p ↦ unitInterval.le_one _) (isGLB_iInf ..)
+  rw [weight_apply]
+  exact (h.map coe continuous_subtypeVal).multipliable.hasProd
+
+/-- A weight converges to `φ` exactly when its Euler product is `φ`. -/
+theorem convergesTo_iff_weight_eq {φ : ι → ℝ} : w.ConvergesTo φ ↔ w.weight = φ :=
+  ⟨fun h ↦ funext (w.weight_eq_of_convergesTo h), fun h ↦ h ▸ w.convergesTo_weight⟩
+
 /-- Multiplication of congruence weights is pointwise on the local factors. -/
 noncomputable instance : Mul (CongruenceWeight loc) :=
   ⟨fun w v ↦ ⟨w.factor * v.factor⟩⟩
@@ -153,6 +179,105 @@ theorem IsAcceptable.mul {w v : CongruenceWeight loc} {B : (p : P) → Set (X p)
 @[simp] theorem isAcceptable_one (B : (p : P) → Set (X p)) :
     (1 : CongruenceWeight loc).IsAcceptable B :=
   Eventually.of_forall fun p x _ ↦ factor_one p x
+
+section LocallyConstant
+
+variable [∀ p, TopologicalSpace (X p)] [∀ p, MeasurableSpace (X p)] {μ : (p : P) → Measure (X p)}
+
+/-- Factors that are locally constant everywhere are locally constant off the empty null set. -/
+theorem isLocallyConstantAE_of_isLocallyConstant (w : CongruenceWeight loc)
+    (h : ∀ p, IsLocallyConstant (w.factor p)) : w.IsLocallyConstantAE μ :=
+  fun p ↦ ⟨∅, isClosed_empty, measure_empty, fun x _ ↦ (h p).eventually_eq x⟩
+
+/-- The unit weight is locally constant for every choice of local measures. -/
+@[simp] theorem isLocallyConstantAE_one : (1 : CongruenceWeight loc).IsLocallyConstantAE μ :=
+  isLocallyConstantAE_of_isLocallyConstant _ fun _ ↦ IsLocallyConstant.const 1
+
+/-- The product of weights locally constant off closed null sets is locally constant off the
+union of those sets. -/
+theorem IsLocallyConstantAE.mul {w v : CongruenceWeight loc} (hw : w.IsLocallyConstantAE μ)
+    (hv : v.IsLocallyConstantAE μ) : (w * v).IsLocallyConstantAE μ := by
+  intro p
+  obtain ⟨S, hS, hSμ, hSw⟩ := hw p
+  obtain ⟨T, hT, hTμ, hTv⟩ := hv p
+  refine ⟨S ∪ T, hS.union hT, measure_union_null hSμ hTμ, fun x hx ↦ ?_⟩
+  rw [mem_union, not_or] at hx
+  filter_upwards [hSw x hx.1, hTv x hx.2] with y hy₁ hy₂
+  rw [factor_mul, factor_mul, hy₁, hy₂]
+
+/-- A factor locally constant off a closed null set is almost everywhere strongly measurable:
+it is continuous on the open complement, which has full measure. -/
+theorem IsLocallyConstantAE.aestronglyMeasurable [∀ p, OpensMeasurableSpace (X p)]
+    {w : CongruenceWeight loc} (h : w.IsLocallyConstantAE μ) (p : P) :
+    AEStronglyMeasurable (fun x ↦ (w.factor p x : ℝ)) (μ p) := by
+  obtain ⟨S, hS, hSμ, hSw⟩ := h p
+  have hcont : ContinuousOn (fun x ↦ (w.factor p x : ℝ)) Sᶜ := fun x hx ↦
+    (continuousAt_const.congr ((hSw x hx).mono fun y hy ↦ by rw [hy])).continuousWithinAt
+  have hrestrict : (μ p).restrict Sᶜ = μ p :=
+    Measure.restrict_eq_self_of_ae_mem (compl_mem_ae_iff.mpr hSμ)
+  have h := hcont.aestronglyMeasurable (μ := μ p) hS.isOpen_compl.measurableSet
+  rwa [hrestrict] at h
+
+end LocallyConstant
+
+section LocalMass
+
+variable (p : P) [MeasurableSpace (X p)] (μ : Measure (X p))
+
+/-- The local mass `∫ φ_p dμ` of the factor at the place `p`, for the local measure `μ`. -/
+noncomputable def localMass : ℝ := ∫ x, (w.factor p x : ℝ) ∂μ
+
+/-- The local mass is the integral of the factor. -/
+theorem localMass_def : w.localMass p μ = ∫ x, (w.factor p x : ℝ) ∂μ := (rfl)
+
+/-- The local mass is nonnegative. -/
+theorem localMass_nonneg : 0 ≤ w.localMass p μ :=
+  integral_nonneg fun x ↦ unitInterval.nonneg (w.factor p x)
+
+/-- For a probability measure the local mass is at most one. A factor that is not integrable
+has local mass zero, by the convention of the Bochner integral. -/
+theorem localMass_le_one [IsProbabilityMeasure μ] : w.localMass p μ ≤ 1 := by
+  rw [localMass_def]
+  calc ∫ x, (w.factor p x : ℝ) ∂μ ≤ ∫ _, (1 : ℝ) ∂μ :=
+        integral_mono_of_nonneg (Eventually.of_forall fun x ↦ unitInterval.nonneg (w.factor p x))
+          (integrable_const 1) (Eventually.of_forall fun x ↦ unitInterval.le_one (w.factor p x))
+    _ = 1 := by simp
+
+/-- For a probability measure the local mass lies in `[0, 1]`. -/
+theorem localMass_mem_Icc [IsProbabilityMeasure μ] : w.localMass p μ ∈ I :=
+  ⟨w.localMass_nonneg p μ, w.localMass_le_one p μ⟩
+
+/-- The unit weight has local mass one for every probability measure. -/
+@[simp] theorem localMass_one [IsProbabilityMeasure μ] :
+    (1 : CongruenceWeight loc).localMass p μ = 1 := by
+  simp [localMass_def]
+
+end LocalMass
+
+/-- **Local masses of an acceptable weight.** If the factors are eventually one off measurable
+bad loci `B p` and are almost everywhere strongly measurable, then for all but finitely many
+places, `1 - ∫ φ_p dμ_p ≤ μ_p(B_p)` for the local probability measures `μ_p`. -/
+theorem IsAcceptable.eventually_one_sub_localMass_le [∀ p, MeasurableSpace (X p)]
+    {w : CongruenceWeight loc} {B : (p : P) → Set (X p)} (hw : w.IsAcceptable B)
+    (hB : ∀ p, MeasurableSet (B p)) (μ : (p : P) → Measure (X p))
+    [∀ p, IsProbabilityMeasure (μ p)]
+    (hm : ∀ p, AEStronglyMeasurable (fun x ↦ (w.factor p x : ℝ)) (μ p)) :
+    ∀ᶠ p in cofinite, 1 - w.localMass p (μ p) ≤ (μ p).real (B p) := by
+  filter_upwards [(w.isAcceptable_iff B).mp hw] with p hp
+  have hint : Integrable (fun x ↦ (w.factor p x : ℝ)) (μ p) :=
+    .of_bound (hm p) 1 (Eventually.of_forall fun x ↦ by
+      rw [Real.norm_of_nonneg (unitInterval.nonneg (w.factor p x))]
+      exact unitInterval.le_one (w.factor p x))
+  have hle : (B p)ᶜ.indicator (1 : X p → ℝ) ≤ fun x ↦ (w.factor p x : ℝ) := by
+    intro x
+    by_cases hx : x ∈ B p
+    · simp [indicator_of_notMem (notMem_compl_iff.mpr hx), unitInterval.nonneg (w.factor p x)]
+    · simp [indicator_of_mem (mem_compl hx), hp x hx]
+  have h : ∫ x, (B p)ᶜ.indicator (1 : X p → ℝ) x ∂μ p ≤ ∫ x, (w.factor p x : ℝ) ∂μ p :=
+    integral_mono ((integrable_const 1).indicator (hB p).compl) hint hle
+  rw [integral_indicator_one (hB p).compl, probReal_compl_eq_one_sub (hB p)] at h
+  rw [localMass_def]
+  linarith
 
 end CongruenceWeight
 
@@ -229,6 +354,17 @@ the complements of the bad loci. -/
     C.indicatorWeight.IsAcceptable B ↔ ∀ᶠ p in cofinite, (B p)ᶜ ⊆ C.cond p := by
   simp only [CongruenceWeight.isAcceptable_iff, indicatorWeight_factor, indicator_eq_one_iff_mem,
     subset_def, mem_compl_iff]
+
+/-- The local mass of the indicator presentation is the measure of the allowed subset. -/
+@[simp] theorem localMass_indicatorWeight (p : P) [MeasurableSpace (X p)] (μ : Measure (X p))
+    (hp : MeasurableSet (C.cond p)) : C.indicatorWeight.localMass p μ = μ.real (C.cond p) := by
+  rw [CongruenceWeight.localMass_def]
+  simp only [indicatorWeight_factor]
+  have h : (fun x ↦ (((C.cond p).indicator (1 : X p → I) x : I) : ℝ)) =
+      (C.cond p).indicator 1 := by
+    ext x
+    by_cases hx : x ∈ C.cond p <;> simp [hx]
+  rw [h, integral_indicator_one hp]
 
 end LocalConditions
 
