@@ -132,9 +132,11 @@ theorem Tendsto.not_isDiscrete {X Y : Type*} [TopologicalSpace Y] {f : X → Y} 
 
 /-- A real family that converges along `l` and eventually lies in the lattice `c ℤ` is eventually
 equal to one fixed multiple of `c`. -/
-theorem Tendsto.exists_eventually_eq_mul_intCast {X : Type*} {f : X → ℝ} {l : Filter X} [l.NeBot]
+theorem Tendsto.exists_eventually_eq_mul_intCast {X : Type*} {f : X → ℝ} {l : Filter X}
     {c L : ℝ} (hf : Tendsto f l (𝓝 L)) (h : ∀ᶠ x in l, ∃ n : ℤ, f x = c * n) :
     ∃ n₀ : ℤ, ∀ᶠ x in l, f x = c * n₀ := by
+  rcases l.eq_or_neBot with rfl | _
+  · exact ⟨0, eventually_bot⟩
   rcases eq_or_ne c 0 with rfl | hc
   · exact ⟨0, h.mono fun x ⟨n, hn⟩ ↦ by rw [hn, zero_mul, zero_mul]⟩
   replace hc : 0 < |c| := abs_pos.2 hc

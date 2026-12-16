@@ -12,6 +12,7 @@ import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Chart
 import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
 import Mathlib.Analysis.Calculus.BumpFunction.Normed
+import TauCeti.Geometry.Manifold.RegularValue
 import TauCeti.Geometry.Manifold.Submersion.Basic
 import TauCeti.Analysis.Distribution.TestFunction.Integral
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
@@ -31,14 +32,11 @@ currents. It is the manifold form of
 `TauCeti.Analysis.Calculus.DifferentialForm.DiscMollification.Submersion`, which treats a family
 of discs in a vector space.
 
-* **Reading a pulled-back form in a chart.** If `f : V → Y` is continuous at `x` and `f x`
-  lies in the source of the preferred chart `e` at `α`, then the form `Θ` read in that chart
-  (`TauCeti.RoughForm.inChartAt`), evaluated at `e (f x)` on the derivatives of `e ∘ f`, is `Θ`
-  evaluated at `f x` on the derivatives of `f`
-  (`TauCeti.RoughForm.inChartAt_apply_fderiv_extChartAt_comp`).
 * **The averaging identity.** Cut the density `φ` by a finite partition of unity on `X × ℂ`
   subordinate to the open sets `Ω ∩ F⁻¹(source of the chart at y)`. On each piece the family is the
-  submersive family `e_y ∘ F` of discs in the model space, and the mollified disc of that family
+  submersive family `e_y ∘ F` of discs in the model space, its pairings with `Θ` are those of
+  `e_y ∘ F` with `Θ` read in the chart (`TauCeti.RoughForm.inChartAt_apply_fderiv_extChartAt_comp`),
+  and the mollified disc of that family
   (`TauCeti.discFamilyMollification`) turns the averaged pairing into a pairing with test functions
   supported in the chart target. So there are finitely many chart centres `y` and smooth
   compactly supported functions `ξ_(y, s)` on their chart targets, depending only on `F` and `φ`,
@@ -72,7 +70,6 @@ discs, and that value is a pairing of `Θₖ` with fixed test functions.
 
 ## Main results
 
-* `TauCeti.RoughForm.inChartAt_apply_fderiv_extChartAt_comp`: a form read in a chart along a map.
 * `TauCeti.exists_forall_integral_mul_apply_mfderiv_eq_sum_integral_mul_inChartAt`: the averaging
   identity for a submersive family of discs in a manifold.
 * `TauCeti.exists_int_eventually_eq_mul_of_contMDiffOn_of_surjective_mfderiv`: stabilization of
@@ -100,24 +97,6 @@ namespace TauCeti
 variable {E H Y : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} [TopologicalSpace Y] [ChartedSpace H Y]
 
-namespace RoughForm
-
-variable {F V : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedAddCommGroup V]
-  [NormedSpace ℝ V] {k : ℕ}
-
-/-- **A form read in a chart, along a map.** Let `f : V → Y` be continuous at `x`, with `f x` in
-the source of the preferred chart `e` at `α`. Then the form `φ` read in that chart, evaluated at
-`e (f x)` on the derivatives of `e ∘ f`, is `φ` evaluated at `f x` on the derivatives of `f`. -/
-theorem inChartAt_apply_fderiv_extChartAt_comp [IsManifold I 1 Y] (φ : RoughForm I Y F k) (α : Y)
-    {f : V → Y} {x : V} (hf : ContinuousAt f x)
-    (hx : f x ∈ (extChartAt I α).source) (v : Fin k → V) :
-    φ.inChartAt α (extChartAt I α (f x)) (fun i ↦ fderiv ℝ (extChartAt I α ∘ f) x (v i)) =
-      φ (f x) (fun i ↦ mfderiv 𝓘(ℝ, V) I f x (v i)) := by
-  rw [funext fun i ↦ hf.fderiv_extChartAt_comp_apply hx (v i)]
-  exact (φ.apply_eq_inChartAt_mvfderiv hx _).symm
-
-end RoughForm
-
 variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] {F : X × ℂ → Y}
   {Ω : Opens (X × ℂ)}
 
@@ -135,28 +114,6 @@ private theorem apply_mfderiv_eq_inChartAt [IsManifold I 1 Y] (Θ : RoughForm I 
 
 variable [IsManifold I ∞ Y]
 
-/-- Read in the chart at `y`, a smooth family of discs in `Y` is a smooth family of discs in the
-model space on the part of `Ω` that it maps into the chart source. -/
-private theorem contDiffOn_extChartAt_comp (hF : ContMDiffOn 𝓘(ℝ, X × ℂ) I ∞ F Ω) (y : Y) :
-    ContDiffOn ℝ ∞ (extChartAt I y ∘ F) ((Ω : Set (X × ℂ)) ∩ F ⁻¹' (extChartAt I y).source) := by
-  refine contMDiffOn_iff_contDiffOn.1 (contMDiffOn_extChartAt.comp (hF.mono inter_subset_left)
-    fun x hx ↦ ?_)
-  rw [mem_preimage, ← extChartAt_source (I := I)]
-  exact hx.2
-
-/-- Read in a chart, a submersive family of discs is a submersive family of discs in the model
-space. -/
-private theorem surjective_fderiv_extChartAt_comp (hF : ContMDiffOn 𝓘(ℝ, X × ℂ) I ∞ F Ω)
-    (hsurj : ∀ x ∈ Ω, Surjective (mfderiv 𝓘(ℝ, X × ℂ) I F x)) (y : Y) :
-    ∀ x ∈ (Ω : Set (X × ℂ)) ∩ F ⁻¹' (extChartAt I y).source,
-      Surjective (fderiv ℝ (extChartAt I y ∘ F) x) := by
-  intro x hx u
-  have hFx : F x ∈ (extChartAt I y).source := hx.2
-  obtain ⟨w', hw'⟩ := (isInvertible_mfderiv_extChartAt hFx).surjective u
-  obtain ⟨w, rfl⟩ := hsurj x hx.1 w'
-  exact ⟨w, ((hF.continuousOn.continuousAt (Ω.isOpen.mem_nhds hx.1)).fderiv_extChartAt_comp_apply
-    hFx w).trans hw'⟩
-
 variable [I.Boundaryless] [FiniteDimensional ℝ X] [MeasurableSpace X] [BorelSpace X]
   [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
 
@@ -164,8 +121,8 @@ variable [I.Boundaryless] [FiniteDimensional ℝ X] [MeasurableSpace X] [BorelSp
 of discs in a boundaryless manifold `Y`, smooth and submersive on `Ω ⊆ X × ℂ`, and `φ` a density on
 `Ω`. There are finitely many points `y` of `Y` and smooth compactly supported functions `ξ_(y, s)`
 on the targets of the preferred charts at `y`, depending only on `F` and `φ`, such that for every
-continuous two-form `Θ` on `Y`, with `Θ_y` its reading in the chart at `y` and `b` the standard
-basis of the model space,
+continuous two-form `Θ` on `Y`, with `Θ_y` its reading in the chart at `y` and `b` the basis
+`Module.finBasis ℝ E` of the model space,
 
 `∫ φ(x) Θ(F x)(∂ₛF x, ∂ₜF x) dμ(x) = ∑ y, ∑ s, ∫ ξ_(y, s)(v) Θ_y(v)(b (s 0), b (s 1)) dν(v)`. -/
 theorem exists_forall_integral_mul_apply_mfderiv_eq_sum_integral_mul_inChartAt
@@ -185,11 +142,16 @@ theorem exists_forall_integral_mul_apply_mfderiv_eq_sum_integral_mul_inChartAt
   let Ωc (y : Y) : Opens (X × ℂ) :=
     ⟨_, hF.continuousOn.isOpen_inter_preimage Ω.isOpen (isOpen_extChartAt_source (I := I) y)⟩
   let Ω' (y : Y) : Opens E := ⟨(extChartAt I y).target, isOpen_extChartAt_target (I := I) y⟩
-  have hG (y : Y) : ContDiffOn ℝ ∞ (extChartAt I y ∘ F) (Ωc y) := contDiffOn_extChartAt_comp hF y
+  have hG (y : Y) : ContDiffOn ℝ ∞ (extChartAt I y ∘ F) (Ωc y) :=
+    (hF.mono inter_subset_left).contDiffOn_extChartAt_comp fun x hx ↦ hx.2
   have hGΩ (y : Y) : MapsTo (extChartAt I y ∘ F) (Ωc y) (Ω' y) :=
     fun x hx ↦ (extChartAt I y).map_source hx.2
-  have hGs (y : Y) : ∀ x ∈ Ωc y, Surjective (fderiv ℝ (extChartAt I y ∘ F) x) :=
-    surjective_fderiv_extChartAt_comp hF hsurj y
+  have hGs (y : Y) : ∀ x ∈ Ωc y, Surjective (fderiv ℝ (extChartAt I y ∘ F) x) := fun x hx ↦ by
+    have h := (isRegularPoint_iff_surjective_fderiv_extChartAt (x₀ := x)
+      ((hF.mdifferentiableOn (by simp)).mdifferentiableAt (Ω.isOpen.mem_nhds hx.1))
+      (mem_chart_source _ x) (by rw [← extChartAt_source (I := I)]; exact hx.2)).1
+      (isRegularPoint_iff.2 (hsurj x hx.1))
+    simpa [extChartAt_model_space_eq_id] using h
   -- Split `φ` subordinately to the cover of its support by the `Ω_y`.
   obtain ⟨t, φs, hφs, hsum, -⟩ := φ.exists_sum_subordinate (fun y ↦ (Ωc y : Set (X × ℂ)))
     (fun y ↦ (Ωc y).isOpen)
@@ -248,8 +210,6 @@ theorem exists_int_eventually_eq_mul_of_contMDiffOn_of_surjective_mfderiv {ι : 
         c k)
     {a : ℝ} (hint : ∀ᶠ k in l, ∃ n : ℤ, c k = a * n) :
     ∃ n : ℤ, ∀ᶠ k in l, c k = a * n := by
-  rcases l.eq_or_neBot with rfl | _
-  · exact ⟨0, eventually_bot⟩
   obtain ⟨t, ξ, hξ, hav⟩ := exists_forall_integral_mul_apply_mfderiv_eq_sum_integral_mul_inChartAt
     (μX.prod volume) ν hF hsurj (prodSMulCLM ψ hUO ρ)
   -- Eventually `cₖ` is the averaged pairing, hence a pairing of `Θₖ` with the fixed `ξ`.
@@ -257,22 +217,8 @@ theorem exists_int_eventually_eq_mul_of_contMDiffOn_of_surjective_mfderiv {ι : 
       (Θ k).inChartAt y v (fun i ↦ Module.finBasis ℝ E (s i)) ∂ν = c k := by
     filter_upwards [hc] with k hk
     rw [← hav (Θ k) (hΘ k)]
-    have hint := (prodSMulCLM ψ hUO ρ).integrable_smul_of_continuousOn
-      (μ := μX.prod volume)
-      ((hΘ k).continuousOn_apply_mfderiv Ω.isOpen (hF.of_le (by simp)) (0, 1) (0, Complex.I))
-      (prodSMulCLM ψ hUO ρ).tsupport_subset
-    simp only [prodSMulCLM_apply, smul_eq_mul] at hint ⊢
-    rw [integral_prod _ hint]
-    have hp (p : X) : ∫ z, ψ z * ρ p * Θ k (F (p, z))
-        ![mfderiv 𝓘(ℝ, X × ℂ) I F (p, z) (0, 1),
-          mfderiv 𝓘(ℝ, X × ℂ) I F (p, z) (0, Complex.I)] = ρ p * c k := by
-      by_cases hpρ : p ∈ tsupport ρ
-      · rw [← hk p hpρ, ← integral_const_mul]
-        refine integral_congr_ae (Eventually.of_forall fun z ↦ ?_)
-        simp only
-        ring
-      · simp [image_eq_zero_of_notMem_tsupport hpρ]
-    simp only [hp, integral_mul_const, hρ₁, one_mul]
+    exact integral_prodSMulCLM_mul_eq_of_forall_eq ((hΘ k).continuousOn_apply_mfderiv Ω.isOpen
+      (hF.of_le (by simp)) (0, 1) (0, Complex.I)) hUO ρ ψ hρ₁ hk
   have hconv : Tendsto c l (𝓝 (∑ y : t, ∑ s, limUnder l fun k ↦ ∫ v, ξ y s v *
       (Θ k).inChartAt y v (fun i ↦ Module.finBasis ℝ E (s i)) ∂ν)) :=
     (tendsto_finsetSum _ fun y _ ↦ tendsto_finsetSum _ fun s _ ↦ tendsto_nhds_limUnder
