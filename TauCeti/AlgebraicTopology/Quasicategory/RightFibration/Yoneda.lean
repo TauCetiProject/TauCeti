@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.LeftRight.SliceModel
 public import TauCeti.AlgebraicTopology.SimplicialSet.InternalHom.Eval
-import Mathlib.CategoryTheory.LiftingProperties.ParametrizedAdjunction
+import TauCeti.AlgebraicTopology.SimplicialSet.InternalHom.OneSided
 
 /-!
 # The Yoneda lemma for right fibrations
@@ -54,14 +54,8 @@ theorem rlp_evalAt_of_rightAnodyneExtensions (p : E ⟶ S) [RightFibration p] (f
   have hi := isIso_evalAt_of_isTerminal (s := s) p (i ≫ f) v
     (by rw [NatTrans.comp_app_apply, hv, hx]) stdSimplex.isTerminalObj₀
   rw [← pre_evalAt i v hv hx]
-  refine (monomorphisms SSet.{u}).rlp.comp_mem _ _ ?_ (rlp_of_isIso _ _)
-  -- The restriction to this vertex is the pullback of the mapping-space corner.
-  let sq := Functor.PullbackObjObj.ofHasPullback internalHom i p
-  refine (monomorphisms SSet.{u}).rlp.of_isPullback (isPullback_pre sq) ?_
-  intro A B j (_ : Mono j)
-  let t := Functor.PushoutObjObj.ofHasPushout (curriedTensor SSet) i j
-  exact (internalHomAdjunction₂.hasLiftingProperty_iff t sq).mp
-    ((rightAnodyneExtensions_pushoutObjObjι' t h).hasLiftingProperty p)
+  exact (monomorphisms SSet.{u}).rlp.comp_mem _ _
+    ((rightFibration_iff_rlp_ihomOver_pre p).1 inferInstance i h f) (rlp_of_isIso _ _)
 
 /-- **The right-fibration Yoneda lemma.** Evaluation on the identity of `s` is a
 trivial Kan fibration from the maps over `S` out of the slice to the fibre over `s`
