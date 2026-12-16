@@ -76,6 +76,9 @@ Carathéodory boundary correspondence in `TauCeti/Analysis/Complex/Conformal/Car
 * `IsClosed.isOpen_filledHull_sdiff`, `IsClosed.isClosed_filledHull`, and
   `IsClosed.frontier_filledHull_sdiff_subset` — for a closed set in a locally connected space,
   the bounded complementary components form an open set whose frontier lies in that set;
+  `frontier_filledHull_subset_frontier` and `IsClosed.frontier_filledHull_subset` locate the
+  frontier of the filled hull inside the frontier (resp. the set itself) without assuming
+  closedness for the first statement;
   `IsClosed.isOpen_filledHull_sdiff_biUnion` keeps openness after removing finitely many
   closed filled hulls.
 * `TauCeti.filledHull_eq_self_of_isPreconnected_frontier` — an open set with preconnected frontier
@@ -175,20 +178,42 @@ theorem _root_.IsClosed.frontier_filledHull_sdiff_subset
   by_contra hxK
   exact hx.2 ((IsClosed.isOpen_filledHull_sdiff hK).interior_eq.symm ▸ ⟨hxH, hxK⟩)
 
-/-- The frontier of the filled hull is contained in the original closed set. -/
-theorem _root_.IsClosed.frontier_filledHull_subset
-    [LocallyConnectedSpace E] (hK : IsClosed K) :
-    frontier (filledHull K) ⊆ K := by
+/-- In a locally connected space, the frontier of the filled hull is contained in the frontier of
+the original set. -/
+theorem _root_.frontier_filledHull_subset_frontier [LocallyConnectedSpace E] :
+    frontier (filledHull K) ⊆ frontier K := by
   intro x hx
-  have hxH : x ∈ filledHull K := by
-    have hx' : x ∈ closure (filledHull K) := hx.1
-    rwa [hK.isClosed_filledHull.closure_eq] at hx'
-  by_contra hxK
-  have hint : x ∈ interior (filledHull K) := by
-    refine interior_mono (sdiff_subset : filledHull K \ K ⊆ filledHull K) ?_
-    rw [(hK.isOpen_filledHull_sdiff).interior_eq]
-    exact ⟨hxH, hxK⟩
-  exact hx.2 hint
+  refine ⟨?_, ?_⟩
+  · by_contra hxK
+    have hxKc : x ∈ interior Kᶜ := by
+      have hx' : x ∈ (closure K)ᶜ := hxK
+      simpa [interior_compl] using hx'
+    let W := connectedComponentIn (interior Kᶜ) x
+    have hWopen : IsOpen W := isOpen_interior.connectedComponentIn
+    have hxW : x ∈ W := mem_connectedComponentIn hxKc
+    have hWsub : W ⊆ connectedComponentIn Kᶜ x :=
+      connectedComponentIn_mono x interior_subset
+    by_cases hxH : x ∈ filledHull K
+    · have hWsubH : W ⊆ filledHull K := fun y hy ↦
+        (mem_filledHull_iff_of_mem_connectedComponentIn (hWsub hy)).mpr hxH
+      exact hx.2 (interior_maximal hWsubH hWopen hxW)
+    · have hWdisj : W ∩ filledHull K = ∅ := by
+        refine eq_empty_iff_forall_notMem.mpr ?_
+        rintro y ⟨hyW, hyH⟩
+        have hyC : y ∈ connectedComponentIn Kᶜ x := hWsub hyW
+        exact hxH ((mem_filledHull_iff_of_mem_connectedComponentIn hyC).mp hyH)
+      have hmeet : (W ∩ filledHull K).Nonempty :=
+        (mem_closure_iff.mp hx.1) W hWopen hxW
+      rw [hWdisj] at hmeet
+      exact not_nonempty_empty hmeet
+  · intro hxint
+    exact hx.2 (interior_mono subset_filledHull hxint)
+
+/-- In a locally connected space, the frontier of the filled hull of a closed set is contained in
+the set itself. -/
+theorem _root_.IsClosed.frontier_filledHull_subset [LocallyConnectedSpace E]
+    (hK : IsClosed K) : frontier (filledHull K) ⊆ K :=
+  (frontier_filledHull_subset_frontier (K := K)).trans hK.frontier_subset
 
 /-- **Filling changes nothing when the complement is connected and unbounded.** The complement is
 then a single component and that component is unbounded, so no point outside `K` is filled in. This

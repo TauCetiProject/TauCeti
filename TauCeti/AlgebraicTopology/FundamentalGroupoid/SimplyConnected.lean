@@ -7,6 +7,8 @@ module
 
 public import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
 public import TauCeti.AlgebraicTopology.FundamentalGroupoid.Basic
+import TauCeti.AlgebraicTopology.FundamentalGroup.Basic
+import TauCeti.AlgebraicTopology.FundamentalGroup.Incompressible
 
 /-!
 # The fundamental groupoid of a simply connected space
@@ -27,6 +29,9 @@ simplex or cube used to define chains with local coefficients. The heterogeneous
 `ContinuousMap.pathClass_heq`, `ContinuousMap.fromPath_heq_pathClass` and
 `ContinuousMap.comp_heq_pathClass` identify such path classes when their end points are only
 propositionally equal, as happens for the vertices of faces and of swept cubes.
+
+The file also records that a retract of a simply connected space is simply connected: if
+`i : B → A` and `r : A → B` are continuous with `r ∘ i = id`, then `B` is simply connected.
 -/
 
 public section
@@ -138,3 +143,24 @@ theorem comp_heq_pathClass (f : C(X, Y)) {a b c : FundamentalGroupoid Y} {p : a 
   rw [eq_of_heq hp, eq_of_heq hq, pathClass_comp_pathClass]
 
 end ContinuousMap
+
+namespace TauCeti
+
+section
+
+variable {A B : Type*} [TopologicalSpace A] [TopologicalSpace B]
+
+/-- **A retract of a simply connected space is simply connected.** Let `i : B → A` and
+`r : A → B` be continuous with `r ∘ i = id`. If `A` is simply connected, then so is `B`. -/
+theorem simplyConnectedSpace_of_retraction [SimplyConnectedSpace A]
+    {i : C(B, A)} {r : C(A, B)} (h : r.comp i = ContinuousMap.id B) :
+    SimplyConnectedSpace B := by
+  have hri : Function.LeftInverse r i := ContinuousMap.congr_fun h
+  have hpc : PathConnectedSpace B := hri.surjective.pathConnectedSpace r.continuous
+  refine simply_connected_iff_loops_nullhomotopic.mpr ⟨hpc, fun y γ ↦ ?_⟩
+  exact (subsingleton_fundamentalGroup_iff.mp
+    ((isIncompressible_of_leftInverse h).fundamentalGroup_injective y).subsingleton) γ
+
+end
+
+end TauCeti
