@@ -34,6 +34,7 @@ counts; they are the summand bounds behind the weight counts of matchings in `Di
 
 * `Int.units_eq_iff_mul_eq_one`: `u = v ↔ u * v = 1` for signs `u v : ℤˣ`.
 * `Int.decide_units_eq_one_eq_iff`: deciding whether an integer unit is `1` distinguishes the units.
+* `Int.units_eq_one_neg_or_neg_one`: two distinct signs in `ℤˣ` are `(1, -1)` or `(-1, 1)`.
 * `Int.units_eq_iff_eq_of_mul_eq_mul`: if `u * v = u' * v'` then `u = v ↔ u' = v'`.
 * `Int.cast_units_sq`, `Int.cast_units_mul_self`, `Int.cast_units_mul_mul_cast`: the square of a
   sign, cast to any ring, is `1`, and two factors of the same cast sign cancel in a product.
@@ -91,6 +92,12 @@ theorem decide_units_eq_one_eq_iff (u v : ℤˣ) :
     decide (u = 1) = decide (v = 1) ↔ u = v := by
   rcases units_eq_one_or u with hu | hu <;>
     rcases units_eq_one_or v with hv | hv <;> simp [hu, hv, eq_comm]
+
+/-- Two distinct signs in `ℤˣ` are either `(1, -1)` or `(-1, 1)`. -/
+theorem units_eq_one_neg_or_neg_one {u v : ℤˣ} (h : u ≠ v) :
+    (u = 1 ∧ v = -1) ∨ (u = -1 ∧ v = 1) := by
+  have hv : v = -u := Int.units_ne_iff_eq_neg.mp h.symm
+  rcases Int.units_eq_one_or u with rfl | rfl <;> simp [hv]
 
 /-- Two pairs of signs with the same product agree in the same cases: if `u * v = u' * v'` then
 `u = v` exactly when `u' = v'`. -/

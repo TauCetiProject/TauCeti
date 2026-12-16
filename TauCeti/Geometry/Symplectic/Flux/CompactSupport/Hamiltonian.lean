@@ -49,12 +49,11 @@ flux is homotopic with common support to a compactly supported Hamiltonian isoto
 here. When `H¹_c(M) = 0` both groups agree
 (`TauCeti.compactHamiltonianGroup_eq_compactIsotopyStabilizer`, from the path statement
 `TauCeti.Diffeotopy.exists_hasHamiltonian_homotopicWith`, in
-`TauCeti.Geometry.Symplectic.Flux.CompactSupport.Kernel`). On a connected manifold with
-finite-dimensional `H¹_c(M)`, for instance a cylinder `ℝ × N` over a compact connected `N`, and a
-symplectic form, the path statement holds
+`TauCeti.Geometry.Symplectic.Flux.CompactSupport.Kernel`). On every connected manifold with a
+symplectic form the path statement holds
 (`TauCeti.Diffeotopy.compactFlux_eq_zero_iff_exists_hasHamiltonian_homotopicWith`), so `Ham_c` is
 the whole kernel (`TauCeti.ker_compactEndpointFlux`, both in
-`TauCeti.Geometry.Symplectic.Flux.CompactSupport.Kernel.FiniteDimensional`).
+`TauCeti.Geometry.Symplectic.Flux.CompactSupport.Kernel.Symplectic`).
 
 Vanishing of the ordinary flux is a weaker condition: on the cylinder, a compactly supported shear
 along `g` with `∫ g ≠ 0` has zero ordinary flux but does not lie in `Ham_c`
