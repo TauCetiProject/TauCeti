@@ -19,8 +19,12 @@ of nonempty compact sets with `K v = ⋃ {G e '' K (G.tgt e) | G.src e = v}` for
 (`TauCeti.GraphIFS.IsAttractor`), and `G` is a similarity system if each map multiplies every
 distance by its ratio (`TauCeti.GraphIFS.IsSimilarity`).
 
-Forgetting the graph gives the iterated function system `G.toIFS` with the same maps and ratios,
-so the maps of words, their ratios and their Lipschitz bounds are those of `TauCeti.IFS`. A path
+The structure extends `TauCeti.IFS ι X`, and forgetting the graph gives the iterated function
+system `G.toIFS` with the same maps and ratios. So the maps `G.toIFS.wordMap σ` of words, their
+ratios `G.toIFS.wordRatio σ` and their Lipschitz bounds are those of `TauCeti.IFS`:
+`TauCeti.IFS.lipschitzWith_wordMap` says that the map of a word is Lipschitz with the ratio of the
+word, and `TauCeti.IFS.wordRatio_le_maxRatio_pow` bounds the ratio of a word of length `k` by the
+`k`-th power of the largest ratio. A path
 from a vertex `v` is a list of edges `σ = [e₁, ..., eₖ]` with `G.src e₁ = v` and
 `G.src eⱼ₊₁ = G.tgt eⱼ` (`TauCeti.GraphIFS.IsPathFrom`), and `TauCeti.GraphIFS.pathEnd` gives
 its last vertex. Paths are lists and not Mathlib's `Quiver.Path`: the edges form one flat type
@@ -46,38 +50,26 @@ that is the source of no edge has no attractor
 public section
 
 open Set
-open scoped NNReal
 
 namespace TauCeti
 
 /-- A graph-directed system on a metric space `X`: a directed multigraph with vertex type `V`
 and edge type `ι` (each edge `e` runs from `src e` to `tgt e`), and for each edge a map
-`toFun e : X → X` with a Lipschitz bound `ratio e ∈ (0, 1)`. The map of an edge `e` carries the set
-of its target vertex into the set of its source vertex. -/
-structure GraphIFS (V : Type*) (ι : Type*) (X : Type*) [MetricSpace X] where
+`toFun e : X → X` with a Lipschitz bound `ratio e ∈ (0, 1)`. The maps and the ratios form the
+iterated function system `toIFS`. The map of an edge `e` carries the set of its target vertex into
+the set of its source vertex. -/
+structure GraphIFS (V : Type*) (ι : Type*) (X : Type*) [MetricSpace X] extends IFS ι X where
   /-- The source vertex of each edge. -/
   src : ι → V
   /-- The target vertex of each edge. -/
   tgt : ι → V
-  /-- The map of each edge. -/
-  toFun : ι → X → X
-  /-- The prescribed contraction ratios. -/
-  ratio : ι → ℝ≥0
-  /-- Every ratio is positive. -/
-  ratio_pos : ∀ e, 0 < ratio e
-  /-- Every ratio is less than one. -/
-  ratio_lt_one : ∀ e, ratio e < 1
-  /-- Each map is Lipschitz with its prescribed ratio. -/
-  lipschitz : ∀ e, LipschitzWith (ratio e) (toFun e)
 
 namespace GraphIFS
 
 variable {V ι X : Type*} [MetricSpace X]
 
-attribute [coe] toFun
-
-/-- A graph-directed system is used as the family of its maps. -/
-instance : CoeFun (GraphIFS V ι X) fun _ => ι → X → X := ⟨GraphIFS.toFun⟩
+/-- A graph-directed system is used as the family of the maps of its iterated function system. -/
+instance : CoeFun (GraphIFS V ι X) fun _ => ι → X → X := ⟨fun G ↦ ⇑G.toIFS⟩
 
 /-- An attractor of `G` is a family of nonempty compact sets `K v`, one for each vertex, with
 `K v = ⋃ {G e '' K (tgt e) | src e = v}` for every vertex `v`. -/
@@ -99,29 +91,12 @@ theorem isSimilarity_iff {G : GraphIFS V ι X} :
     G.IsSimilarity ↔ ∀ e x y, dist (G e x) (G e y) = G.ratio e * dist x y :=
   Iff.rfl
 
+/-- `G` is a similarity system exactly when its iterated function system `G.toIFS` is one. -/
+@[simp]
+theorem isSimilarity_toIFS_iff {G : GraphIFS V ι X} : G.toIFS.IsSimilarity ↔ G.IsSimilarity :=
+  ⟨fun h ↦ h.dist_image, fun h ↦ ⟨h⟩⟩
+
 variable (G : GraphIFS V ι X)
-
-/-- The iterated function system of the maps and the ratios of `G`, without the graph. Its words
-give the maps `G.toIFS.wordMap σ` and the ratios `G.toIFS.wordRatio σ` of the paths `σ` of `G`:
-`TauCeti.IFS.lipschitzWith_wordMap` says that the map of a word is Lipschitz with the ratio of
-the word, and `TauCeti.IFS.wordRatio_le_maxRatio_pow` bounds the ratio of a word of length `k` by
-the `k`-th power of the largest ratio. -/
-def toIFS : IFS ι X where
-  toFun := G.toFun
-  ratio := G.ratio
-  ratio_pos := G.ratio_pos
-  ratio_lt_one := G.ratio_lt_one
-  lipschitz := G.lipschitz
-
-/-- The maps of `G.toIFS` are the maps of `G`. -/
-@[simp]
-theorem coe_toIFS : ⇑G.toIFS = ⇑G :=
-  (rfl)
-
-/-- The ratios of `G.toIFS` are the ratios of `G`. -/
-@[simp]
-theorem ratio_toIFS : G.toIFS.ratio = G.ratio :=
-  (rfl)
 
 /-! ### Paths -/
 
@@ -190,7 +165,7 @@ theorem wordMap_image_subset (hK : G.IsAttractor K) {v : V} {σ : List ι}
     rw [IFS.wordMap_nil, image_id, pathEnd_nil]
   | cons e σ ih =>
     obtain ⟨rfl, hσ'⟩ := (G.isPathFrom_cons v e σ).1 hσ
-    rw [IFS.wordMap_cons, image_comp, pathEnd_cons, coe_toIFS]
+    rw [IFS.wordMap_cons, image_comp, pathEnd_cons]
     exact (image_mono (ih hσ')).trans (hK.image_subset e)
 
 /-- For an attractor `K`, every point of `K v` lies in the image of the set of the last vertex
@@ -207,7 +182,7 @@ theorem exists_mem_wordMap_image (hK : G.IsAttractor K) {v : V} {x : X} (hx : x 
     obtain ⟨e, rfl, y, hy, rfl⟩ := hx
     obtain ⟨σ, hσ, hlen, hyσ⟩ := ih hy
     refine ⟨e :: σ, (G.isPathFrom_cons _ e σ).2 ⟨rfl, hσ⟩, by rw [List.length_cons, hlen], ?_⟩
-    rw [IFS.wordMap_cons, image_comp, pathEnd_cons, coe_toIFS]
+    rw [IFS.wordMap_cons, image_comp, pathEnd_cons]
     exact mem_image_of_mem _ hyσ
 
 /-- For an attractor `K` and each `k`, the set `K v` is the union of the images
@@ -243,23 +218,9 @@ variable {ι X : Type*} [MetricSpace X] (F : IFS ι X)
 /-- An iterated function system as the graph-directed system with the one vertex `()` and each
 map a loop at it, with the same maps and ratios. -/
 def toGraphIFS : GraphIFS Unit ι X where
+  toIFS := F
   src _ := ()
   tgt _ := ()
-  toFun := F.toFun
-  ratio := F.ratio
-  ratio_pos := F.ratio_pos
-  ratio_lt_one := F.ratio_lt_one
-  lipschitz := F.lipschitz
-
-/-- The maps of `F.toGraphIFS` are the maps of `F`. -/
-@[simp]
-theorem coe_toGraphIFS : ⇑F.toGraphIFS = ⇑F :=
-  (rfl)
-
-/-- The ratios of `F.toGraphIFS` are the ratios of `F`. -/
-@[simp]
-theorem ratio_toGraphIFS : F.toGraphIFS.ratio = F.ratio :=
-  (rfl)
 
 /-- Forgetting the graph of `F.toGraphIFS` gives `F` back. -/
 @[simp]
@@ -271,14 +232,13 @@ one-vertex system `F.toGraphIFS`. -/
 @[simp]
 theorem isAttractor_toGraphIFS_iff {K : Set X} :
     F.toGraphIFS.IsAttractor (fun _ ↦ K) ↔ F.IsAttractor K := by
-  simp only [GraphIFS.isAttractor_iff, coe_toGraphIFS, iUnion_true, forall_const,
+  simp only [GraphIFS.isAttractor_iff, toIFS_toGraphIFS, iUnion_true, forall_const,
     isAttractor_iff]
 
 /-- `F` is a similarity system exactly when the one-vertex system `F.toGraphIFS` is one. -/
 @[simp]
 theorem isSimilarity_toGraphIFS_iff : F.toGraphIFS.IsSimilarity ↔ F.IsSimilarity := by
-  rw [GraphIFS.isSimilarity_iff, coe_toGraphIFS, ratio_toGraphIFS]
-  exact ⟨fun h ↦ ⟨h⟩, fun h ↦ h.dist_image⟩
+  rw [← GraphIFS.isSimilarity_toIFS_iff, toIFS_toGraphIFS]
 
 /-- A common fixed point `x` of the maps of `F` gives the attractor `{x}` at the one vertex of
 `F.toGraphIFS`. -/
