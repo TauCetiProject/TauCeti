@@ -12,6 +12,7 @@ import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.Matrix.ToLin
 import TauCeti.LinearAlgebra.Matrix.Block
+import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.Range
 import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
@@ -64,6 +65,8 @@ discrete series coefficients with a large gap.
   pulls `J` back to `fromBlocks J' 0 0 (vᴴ J v)`.
 * `TauCeti.IsUnitaryPosition.gram_eq_single`: the Gram matrix `vᴴ J v` has the single nonzero
   entry `⟨v_{d+1}, v_{d+1}⟩_J`.
+* `TauCeti.IsUnitaryPosition.mul_left`: an injective matrix pulling a form `J₁` back to `J`
+  transports a position in `U(J)` to a position in `U(J₁)`.
 * `TauCeti.IsUnitaryPosition.exists_eq_mul_of_orthogonal`: a matrix whose columns are orthogonal
   to `v₁, …, v_d` factors through the columns of `i₀` and `v`.
 * `TauCeti.LowersFlag.sum_eq_of_linearIndependent`: the sum `σ` is determined by `Y`.
@@ -234,6 +237,24 @@ theorem gram_eq_single (hP : IsUnitaryPosition J J' d v i₀) :
     simp
   · rw [hP.gram_eq_zero a b (not_and_or.1 hab), single_apply_of_ne]
     tauto
+
+/-- **Transporting a position along a form-pullback.** If `p` has injective `mulVec` and pulls
+`J₁` back to `J` (`pᴴ * J₁ * p = J`), then `(p * v, p * i₀)` is a position of `U(J')` in
+`U(J₁)`. -/
+theorem mul_left (hP : IsUnitaryPosition J J' d v i₀) {J₁ : Matrix n n K} {p : Matrix n n K}
+    (hp_inj : Function.Injective p.mulVec) (hp : pᴴ * J₁ * p = J) :
+    IsUnitaryPosition J₁ J' d (p * v) (p * i₀) where
+  card_eq := hP.card_eq
+  linearIndependent := by
+    rw [← mulVec_injective_iff]
+    intro x y hxy
+    exact mulVec_injective_iff.mpr hP.linearIndependent
+      (hp_inj (by simpa only [mulVec_mulVec] using hxy))
+  gram_eq_zero a b hab := by
+    rw [conjTranspose_mul_mul_mul_of_star_mul_mul_eq hp]; exact hP.gram_eq_zero a b hab
+  gram_last := by rw [conjTranspose_mul_mul_mul_of_star_mul_mul_eq hp]; exact hP.gram_last
+  isometry := by rw [conjTranspose_mul_mul_mul_of_star_mul_mul_eq hp]; exact hP.isometry
+  orthogonal := by rw [conjTranspose_mul_mul_mul_of_star_mul_mul_eq hp]; exact hP.orthogonal
 
 variable [DecidableEq m]
 
