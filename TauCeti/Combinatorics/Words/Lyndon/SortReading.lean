@@ -16,6 +16,12 @@ import TauCeti.GroupTheory.Perm.Cycle.PeriodicOrbit
 Starting just after the least rank of a cycle of the sorting permutation selects
 a Lyndon rotation. This gives a canonical word for each cycle in the construction
 of the Gessel–Reutenauer bijection.
+
+## References
+
+* I. M. Gessel and C. Reutenauer, *Counting permutations with given cycle structure and
+  descent set*, J. Combin. Theory Ser. A 64 (1993), 189–215.
+* J. Fulman, *The combinatorics of biased riffle shuffles*, §3, arXiv:math/9712240v1.
 -/
 
 open Equiv Function

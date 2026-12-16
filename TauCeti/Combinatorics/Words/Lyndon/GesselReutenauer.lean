@@ -33,7 +33,10 @@ each finite class of rearrangements, giving surjectivity even for an infinite al
 
 ## References
 
-* J. Fulman, *The combinatorics of biased riffle shuffles*, §3, arXiv:math/9712240v1.
+* I. M. Gessel and C. Reutenauer, *Counting permutations with given cycle structure and
+  descent set*, J. Combin. Theory Ser. A 64 (1993), 189–215, the original source.
+* J. Fulman, *The combinatorics of biased riffle shuffles*, §3, arXiv:math/9712240v1, which
+  describes the bijection in the form used here.
 -/
 
 noncomputable section
