@@ -155,7 +155,8 @@ theorem exists_isCompact_parabolic_normal_form [IsEmpty n₀] {ζ₄ ζ₇ : E}
       ((V.rationalEmbedding γ)⁻¹ * g)
   obtain rfl : c = 0 := Subsingleton.elim c 0
   obtain rfl : g₀ = 1 := Subsingleton.elim g₀ 1
-  let aA : GL p 𝔸[E] := (GeneralLinearGroup.prodEquiv p (InfiniteAdeleRing E) 𝔸ᶠ[E]).symm a
+  let e := GeneralLinearGroup.prodEquiv p (InfiniteAdeleRing E) 𝔸ᶠ[E]
+  let aA : GL p 𝔸[E] := e.symm a
   obtain ⟨x, y, hm, -⟩ := hM_red aA
   let yInf : GL p (InfiniteAdeleRing E) := GeneralLinearGroup.map (algebraMap E _) y⁻¹
   let yFin : GL p 𝔸ᶠ[E] := GeneralLinearGroup.map (algebraMap E _) y⁻¹
@@ -166,18 +167,21 @@ theorem exists_isCompact_parabolic_normal_form [IsEmpty n₀] {ζ₄ ζ₇ : E}
   let δ₀ : unitaryGroupOf V.gram := D.unipotent hj 0 r * D.levi (y⁻¹, 1)
   refine ⟨γ * δ₀⁻¹, x, y⁻¹, ν, ⟨hr, ?_⟩, ?_⟩
   -- Normal-form membership in `(K_max * leviM '' M)⁻¹`
-  · set d := GeneralLinearGroup.prodEquiv p (InfiniteAdeleRing E) 𝔸ᶠ[E]
-      (GeneralLinearGroup.diagonal fun i ↦ GlobalNumberFields.twoInf E ^ x i)
+  · set d := e (GeneralLinearGroup.diagonal fun i ↦ GlobalNumberFields.twoInf E ^ x i)
     set m : GL p 𝔸[E] := aA⁻¹ * GeneralLinearGroup.map (algebraMap E 𝔸[E]) y *
       (GeneralLinearGroup.diagonal fun i ↦ GlobalNumberFields.twoInf E ^ x i)⁻¹
     have hlevi : D.adelicLevi (d, 1) * D.adelicLevi ((yInf, yFin) * a, 1) = (leviM m)⁻¹ := by
-      rw [← map_mul, Prod.mk_mul_mk, one_mul,
-        ← (GeneralLinearGroup.prodEquiv p (InfiniteAdeleRing E) 𝔸ᶠ[E]).apply_symm_apply a,
-        GeneralLinearGroup.prodEquiv_diag_mul_map_inv_mul_eq_inv aA x y,
-        ← GeneralLinearGroup.prodEquivGL_eq_prodEquiv]
-      simp only [leviM, m, ← map_inv, Prod.inv_mk, inv_one]
+      have hy : e (GeneralLinearGroup.map (algebraMap E 𝔸[E]) y) =
+          (GeneralLinearGroup.map (algebraMap E _) y, GeneralLinearGroup.map (algebraMap E _) y) :=
+        (GeneralLinearGroup.prodEquiv_apply ..).trans <| Prod.ext
+          (Units.ext (Matrix.ext fun i j ↦ by simp [AdeleRing.algebraMap_fst_def]))
+          (Units.ext (Matrix.ext fun i j ↦ by simp [AdeleRing.algebraMap_snd_def]))
+      dsimp only [leviM]
+      rw [← map_mul, Prod.mk_mul_mk, one_mul, ← map_inv, Prod.inv_mk, inv_one,
+        GeneralLinearGroup.prodEquivGL_eq_prodEquiv, ← e.apply_symm_apply a]
+      simp only [d, m, yInf, yFin, aA, e, map_mul, map_inv, hy, _root_.mul_inv_rev, inv_inv,
+        Prod.inv_mk, mul_assoc]
     refine Set.mem_inv.mpr ⟨κ, hκ, leviM m, Set.mem_image_of_mem leviM hm, ?_⟩
-    dsimp only
     refine (inv_eq_iff_eq_inv.mpr ?_).symm
     rw [_root_.mul_inv_rev κ, ← hlevi, mul_assoc _ _ g,
       D.rationalEmbedding_parabolic_mul_eq hj h_iwa y r]
