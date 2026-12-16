@@ -375,10 +375,7 @@ lemma toHomotopy_h : T.toHomotopy.h = T.homotopy :=
 lemma component_toHomotopy_edge (a : (fiber p s : SSet) _⦋0⦌) :
     (T.toHomotopy.component a).edge =
       yonedaEquiv (lift (const a) (𝟙 Δ[1]) ≫ T.homotopy) := by
-  rw [Homotopy.component_edge, yonedaEquiv_comp]
-  exact congrArg (T.homotopy.app _) (Prod.ext
-    ((verticalEdge_fst a).trans (yonedaEquiv_const_one a).symm)
-      ((verticalEdge_snd a).trans stdSimplex.edge_one_zero_one))
+  rw [Homotopy.component_edge, yonedaEquiv_comp, yonedaEquiv_lift_const_id, toHomotopy_h]
 
 /-- The components of the homotopy of a transport are coCartesian. -/
 lemma isCoCartesian_component (a : (fiber p s : SSet) _⦋0⦌) :

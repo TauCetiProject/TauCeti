@@ -173,17 +173,10 @@ of `f` on the morphisms between constant functors is bijective. -/
 lemma bijective_mapConstHom (f : X ⟶ Y) [(mapHomotopyCategory ((ihom K).map f)).Full]
     [(mapHomotopyCategory ((ihom K).map f)).Faithful] (x y : X _⦋0⦌) :
     Function.Bijective (mapConstHom K f (x := x) (y := y)) := by
-  refine ⟨fun θ θ' h ↦ (mapHomotopyCategory ((ihom K).map f)).map_injective
-    ((mapConstHom_eq_iff f).1 h), fun χ ↦ ?_⟩
-  let χ' : mk (((ihom K).map f).app _ ((constMaps K X).app _ x)) ⟶
-      mk (((ihom K).map f).app _ ((constMaps K X).app _ y)) :=
-    eqToHom (congrArg mk (ihom_map_app_constMaps_app K f x)) ≫ χ ≫
-      eqToHom (congrArg mk (ihom_map_app_constMaps_app K f y).symm)
-  obtain ⟨θ, hθ⟩ := (mapHomotopyCategory ((ihom K).map f)).map_surjective
-    (X := mk ((constMaps K X).app _ x)) (Y := mk ((constMaps K X).app _ y)) χ'
-  refine ⟨θ, ?_⟩
-  rw [mapConstHom, hθ]
-  simp [χ']
+  -- The action is the functor's map on morphisms, followed by transport along endpoint equalities.
+  exact (Iso.homCongr (eqToIso (congrArg mk (ihom_map_app_constMaps_app K f x)))
+    (eqToIso (congrArg mk (ihom_map_app_constMaps_app K f y)))).bijective.comp
+      ((Functor.FullyFaithful.ofFullyFaithful _).map_bijective _ _)
 
 section Pi
 

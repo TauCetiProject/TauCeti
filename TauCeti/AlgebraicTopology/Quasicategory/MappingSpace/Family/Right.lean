@@ -158,28 +158,19 @@ theorem nonempty_homotopy_of_comp_ι [S.IsStrictSegal]
     {a b : K ⟶ (rightMappingSpaceOver p e : SSet.{u})}
     (H : Homotopy (a ≫ (rightMappingSpaceOver p e).ι) (b ≫ (rightMappingSpaceOver p e).ι)) :
     Nonempty (Homotopy a b) := by
-  have hι (c : K ⟶ (rightMappingSpaceOver p e : SSet.{u})) :
-      (c ≫ (rightMappingSpaceOver p e).ι) ≫ rightMappingSpace.map x y p =
-        const (rightMappingSpace.obj₀Equiv.symm e) := by
-    rw [← range_le_fiber_iff, ← rightMappingSpaceOver_eq_fiber]
-    exact (Subfunctor.range_comp_le _ _).trans (Subfunctor.range_ι _).le
-  -- Maps to a right mapping space of `S` are determined by their values at vertices, and every
-  -- vertex of a cylinder lies in one of its ends.
-  have hH : H.h ≫ rightMappingSpace.map x y p = const (rightMappingSpace.obj₀Equiv.symm e) := by
-    refine rightMappingSpace.hom_ext_of_isStrictSegal fun ⟨k, i⟩ ↦ ?_
+  have hH : Subcomplex.range H.h ≤ rightMappingSpaceOver p e := by
+    refine (range_le_iff H.h e).2 fun ⟨k, i⟩ ↦ ?_
+    -- Every vertex of a cylinder lies in one of its ends, where `H` restricts to `a` or `b`.
     have key (c : K ⟶ (rightMappingSpaceOver p e : SSet.{u})) (j : Fin 2)
         (hc : lift (𝟙 K) (const (stdSimplex.obj₀Equiv.symm j)) ≫ H.h =
           c ≫ (rightMappingSpaceOver p e).ι) :
-        (H.h ≫ rightMappingSpace.map x y p).app _ (k, stdSimplex.obj₀Equiv.symm j) =
-          (const (rightMappingSpace.obj₀Equiv.symm e)).app _ k := by
-      rw [← hι c, ← hc, ← lift_id_const_app_zero]
-      rw [← NatTrans.comp_app_apply, Category.assoc]
+        (rightMappingSpace.obj₀Equiv (H.h.app _ (k, stdSimplex.obj₀Equiv.symm j))).map p = e := by
+      rw [← lift_id_const_app_zero, ← NatTrans.comp_app_apply, hc, NatTrans.comp_app_apply]
+      exact (mem_obj₀_iff e _).1 (c.app _ k).property
     obtain ⟨j, rfl⟩ := stdSimplex.obj₀Equiv.symm.surjective i
     fin_cases j
     · exact key a 0 H.h₀
     · exact key b 1 H.h₁
-  rw [← range_le_fiber_iff] at hH
-  replace hH := hH.trans (rightMappingSpaceOver_eq_fiber p e).ge
   refine ⟨.mk' (Subcomplex.lift H.h hH) ?_ ?_⟩
   · rw [← cancel_mono (rightMappingSpaceOver p e).ι, Category.assoc, Subcomplex.lift_ι, H.h₀]
   · rw [← cancel_mono (rightMappingSpaceOver p e).ι, Category.assoc, Subcomplex.lift_ι, H.h₁]

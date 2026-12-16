@@ -242,14 +242,6 @@ lemma homMk_comp_homMk_eq_homMk_iff {z : X _⦋0⦌} {f : X.Edge x y} {g : X.Edg
   rw [homMk_comp_homMk (f.compStruct g), homMk_eq_homMk_iff] at e
   exact e.map fun c ↦ (f.compStruct g).unique' (Edge.HomotopyR.homotopyL c)
 
-/-- In a strict Segal simplicial set, such as the nerve of a category, distinct edges have distinct
-classes in the homotopy category. -/
-lemma homMk_injective_of_isStrictSegal [X.IsStrictSegal] :
-    Function.Injective (homMk : X.Edge x y → (mk x ⟶ mk y)) := by
-  intro e e' h
-  obtain ⟨c⟩ := (homMk_eq_homMk_iff e e').1 h
-  exact Edge.CompStruct.eq_of_isStrictSegal (.idComp e) c
-
 /-- In a quasicategory, two vertices are isomorphic in the homotopy category exactly when an
 equivalence joins them. -/
 lemma nonempty_iso_mk_iff : Nonempty (mk x ≅ mk y) ↔ ∃ e : X.Edge x y, e.IsEquivalence := by

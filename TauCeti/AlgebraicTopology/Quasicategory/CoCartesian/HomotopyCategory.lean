@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicTopology.Quasicategory.CoCartesian.Basic
 public import TauCeti.AlgebraicTopology.Quasicategory.HomotopyCategory
 import TauCeti.AlgebraicTopology.Quasicategory.CoCartesian.HornFilling
 import TauCeti.AlgebraicTopology.Quasicategory.OuterHorn.Basic
+import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.EssImage
 import TauCeti.CategoryTheory.FiberedCategory.HomLift
 
 /-!
@@ -76,7 +77,7 @@ theorem Edge.IsCoCartesian.isStronglyCocartesian_homMk [Quasicategory Y] {q : Y 
   rintro ψ ⟨hψ, hψ'⟩
   obtain ⟨ψ, rfl⟩ := homMk_surjective ψ
   have hψ : (mapHomotopyCategory q).map (homMk ψ) = homMk g := isHomLift_iff_map_eq.1 hψ
-  have hψg : ψ.map q = g := homMk_injective_of_isStrictSegal hψ
+  have hψg : ψ.map q = g := homMk_injective hψ
   obtain ⟨e⟩ := homMk_comp_homMk_eq_homMk_iff.1 hψ'
   -- Uniqueness fills a horn `Λ[3, 0]` over a degenerate `3`-simplex.
   have he : (d.map q).simplex = (e.map q).simplex :=
@@ -108,14 +109,9 @@ lemma isHomLift_homMk {q : Y ⟶ T} {v w : T _⦋0⦌} {g : Edge v w} {x y : Y _
 exactly when `e` lies over `g`. -/
 lemma isHomLift_homMk_iff {q : Y ⟶ T} {v w : T _⦋0⦌} (g : Edge v w) {x y : Y _⦋0⦌} (e : Edge x y) :
     (mapHomotopyCategory q).IsHomLift (homMk g) (homMk e) ↔ (e.map q).edge = g.edge := by
-  have key {v' w' : T _⦋0⦌} (e' : Edge v' w') (h : Arrow.mk (homMk e') = Arrow.mk (homMk g)) :
-      e'.edge = g.edge := by
-    obtain rfl : v' = v := objEquiv.symm.injective (congrArg (fun f ↦ f.left) h)
-    obtain rfl : w' = w := objEquiv.symm.injective (congrArg (fun f ↦ f.right) h)
-    exact congrArg Edge.edge (homMk_injective_of_isStrictSegal (Arrow.mk_injective _ _ h))
   refine ⟨fun h ↦ ?_, isHomLift_homMk⟩
-  rw [isHomLift_iff_arrow_mk_eq] at h
-  exact key (e.map q) h
+  rw [isHomLift_iff_arrow_mk_eq, mapHomotopyCategory_map_homMk] at h
+  exact arrowMk_homMk_eq_arrowMk_homMk_iff.1 h
 
 /-- Over a strict Segal simplicial set, the class of an edge `e` lies over the identity of the class
 of a vertex `v` exactly when `e` lies over the degenerate edge at `v`. -/

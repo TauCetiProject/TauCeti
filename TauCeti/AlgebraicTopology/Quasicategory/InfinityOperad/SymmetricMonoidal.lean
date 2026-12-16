@@ -7,7 +7,8 @@ module
 
 public import TauCeti.AlgebraicTopology.Quasicategory.InfinityOperad.Basic
 public import TauCeti.AlgebraicTopology.Quasicategory.SymmetricMonoidal
-import TauCeti.AlgebraicTopology.Quasicategory.CoCartesian.Equivalence
+import TauCeti.AlgebraicTopology.Quasicategory.Cartesian.Composition
+import TauCeti.AlgebraicTopology.Quasicategory.Cartesian.Equivalence
 import TauCeti.AlgebraicTopology.Quasicategory.CoCartesian.ConstantFamily
 import TauCeti.AlgebraicTopology.Quasicategory.CoCartesian.MappingSpace
 import TauCeti.AlgebraicTopology.SimplicialSet.WeakHomotopyEquivalence.Realization
@@ -86,7 +87,7 @@ theorem exists_inertProjectionLifts [CoCartesianFibration p] (hp : IsSegal p) (n
     obtain ⟨f, hf⟩ := homMk_surjective (homMk ((T i).toHomotopy.component a) ≫
       homMk ((g' i).map (fiber p (FinPointed.mk 1).vertex).ι))
     obtain ⟨d⟩ := homMk_comp_homMk_eq_homMk_iff.1 hf.symm
-    refine ⟨f, ((T i).isCoCartesian_component a).of_compStruct_of_isEquivalence ((hg' i).map _) d,
+    refine ⟨f, ((T i).isCoCartesian_component a).of_compStruct (((hg' i).map _).isCoCartesian p) d,
       ?_⟩
     have hid : (((g' i).map (fiber p (FinPointed.mk 1).vertex).ι).map p).edge =
         (Edge.id (FinPointed.mk 1).vertex).edge := by
