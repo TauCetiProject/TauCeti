@@ -53,6 +53,8 @@ length-function axioms in their inversion-count spelling.
 * `TauCeti.ncard_inversions_ofIdx_mul_lt_iff` and
   `TauCeti.lt_ncard_inversions_ofIdx_mul_iff`: the same criteria for left multiplication, read off
   the inverse element.
+* `TauCeti.weylGroup_induction_mul_ofIdx`: induction on the Weyl group along ascents, the right
+  multiplications by simple reflections that lengthen.
 
 ## References
 
@@ -228,5 +230,34 @@ theorem lt_ncard_inversions_ofIdx_mul_iff (w : P.weylGroup) {i : ι} (hi : b.IsP
       i ∉ inversions P b w⁻¹ := by
   rw [ncard_inversions_ofIdx_mul, ← ncard_inversions_inv P b w,
     lt_ncard_inversions_mul_ofIdx_iff P b w⁻¹ hi]
+
+/-! ### Induction along ascents -/
+
+/-- **Induction along ascents.** A property of Weyl-group elements that holds at `1`, and passes
+from `v` to `v sᵢ` whenever the simple reflection `sᵢ` lengthens `v`, that is, whenever `v` sends
+the simple root `αᵢ` to a positive root, holds at every element. The induction is on the number of
+inversions: an element `w ≠ 1` inverts some simple root `αᵢ`, and then `v = w sᵢ` has fewer
+inversions and does not invert `αᵢ`. This is the root-level form of induction along right
+descents in a Coxeter group. -/
+@[elab_as_elim]
+theorem weylGroup_induction_mul_ofIdx {motive : P.weylGroup → Prop} (w : P.weylGroup)
+    (one : motive 1)
+    (mul_ofIdx : ∀ v : P.weylGroup, ∀ i ∈ b.support, b.IsPos (P.weylGroupToPerm v i) →
+      motive v → motive (v * RootPairing.weylGroup.ofIdx P i)) :
+    motive w := by
+  induction h : (inversions P b w).ncard using Nat.strong_induction_on generalizing w with
+  | _ n ih =>
+    rcases eq_or_ne w 1 with rfl | hne
+    · exact one
+    obtain ⟨i, hi, hmem⟩ := exists_mem_support_mem_inversions_of_ne_one P b hne
+    have hipos := b.isPos_of_mem_support hi
+    have hw : w * RootPairing.weylGroup.ofIdx P i * RootPairing.weylGroup.ofIdx P i = w := by
+      rw [mul_assoc, RootPairing.weylGroup.ofIdx_mul_self, mul_one]
+    -- `sᵢ` toggles the inversion `αᵢ`, so `w sᵢ` does not invert it
+    have hnotinv : i ∉ inversions P b (w * RootPairing.weylGroup.ofIdx P i) :=
+      (mem_inversions_mul_ofIdx_iff_not_mem P _ b hipos).mp (by rwa [hw])
+    exact hw ▸ mul_ofIdx _ i hi
+      (not_not.mp fun hneg ↦ hnotinv ((mem_inversions P b _ i).mpr ⟨hipos, hneg⟩))
+      (ih _ (h ▸ ncard_inversions_mul_ofIdx_lt_of_mem P b w hmem) _ rfl)
 
 end TauCeti

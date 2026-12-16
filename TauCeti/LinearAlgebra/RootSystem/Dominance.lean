@@ -114,9 +114,12 @@ theorem rootLE_iff_eq_of_support_eq_empty (hb : b.support = ∅) {x y : M} :
 /-- **A coweight positive on the simple roots is strictly monotone for integral dominance**: if
 `x ≤ y` and `x ≠ y`, then `⟨x, c⟩ < ⟨y, c⟩`, because `y - x` is a natural sum of simple roots in
 which some simple root occurs. -/
-theorem toLinearMap_apply_lt_of_rootLE_of_ne [PartialOrder R] [IsOrderedAddMonoid R] {x y : M}
+theorem toLinearMap_apply_lt_of_rootLE_of_ne [Preorder R] [IsOrderedAddMonoid R] {x y : M}
     (h : P.rootLE b x y) (hne : x ≠ y) {c : N} (hc : ∀ i ∈ b.support, 0 < P.root' i c) :
     P.toLinearMap x c < P.toLinearMap y c := by
+  -- addition reflects `≤`, as it can be undone, so it is strictly monotone
+  have : AddLeftStrictMono R := ⟨fun a _ _ h ↦ (add_le_add_right h.le a).lt_of_not_ge
+    fun h' ↦ h.not_ge (le_of_add_le_add_left h')⟩
   obtain ⟨n, hn⟩ := (P.rootLE_iff_exists_nat b).mp h
   obtain ⟨i, hi, hni⟩ :=
     Finset.exists_ne_zero_of_sum_ne_zero (hn.symm.trans_ne (sub_ne_zero.mpr hne.symm))

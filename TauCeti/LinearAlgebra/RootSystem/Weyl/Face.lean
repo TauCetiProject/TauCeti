@@ -168,8 +168,8 @@ theorem wallIndices_subset_wallIndices_iff [PartialOrder R] [IsOrderedAddMonoid 
 
 section Ordered
 
-variable [LinearOrder R] [IsStrictOrderedRing R] [Finite ι] [P.IsCrystallographic]
-  [P.IsReduced]
+variable [CharZero R] [IsDomain R] [PartialOrder R] [IsOrderedAddMonoid R] [Finite ι]
+  [P.IsCrystallographic] [P.IsReduced]
 
 /-- **Weyl stabilizers are ordered like faces.** For a dominant weight `x` and any weight `y`, the
 stabilizer of `x` fixes `y` exactly when every simple wall through `x` passes through `y`. -/

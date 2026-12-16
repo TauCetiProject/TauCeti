@@ -604,7 +604,7 @@ end PosRoots
 
 section RootValues
 
-variable [CharZero R] [PartialOrder R] [IsOrderedAddMonoid R] {P b} {x : N}
+variable [CharZero R] [Preorder R] [IsOrderedAddMonoid R] {P b} {x : N}
 
 /-- **A positive root is positive wherever the simple roots are.** This is the root-side
 counterpart of `RootPairing.coroot'_pos_of_mem_posRoots`; it needs no reducedness, as a positive
@@ -621,6 +621,9 @@ theorem root'_pos_of_isPos (hx : ∀ i ∈ b.support, 0 < P.root' i x) {j : ι} 
 theorem root'_neg_of_not_isPos (hx : ∀ i ∈ b.support, 0 < P.root' i x) {j : ι}
     (hj : ¬ b.IsPos j) : P.root' j x < 0 := by
   let := P.indexNeg
+  -- addition reflects `≤`, as it can be undone, so it is strictly monotone
+  have : AddLeftStrictMono R := ⟨fun a _ _ h ↦ (add_le_add_right h.le a).lt_of_not_ge
+    fun h' ↦ h.not_ge (le_of_add_le_add_left h')⟩
   simpa [root', root_neg_index] using root'_pos_of_isPos hx ((Base.IsPos.neg_iff_not b j).mpr hj)
 
 end RootValues
