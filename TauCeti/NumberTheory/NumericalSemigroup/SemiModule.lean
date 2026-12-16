@@ -17,6 +17,7 @@ import Mathlib.Order.Interval.Finset.Nat
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Algebra.Group.Basic
 import TauCeti.Data.Int.Interval
@@ -376,15 +377,9 @@ theorem semiModuleCycle_modEq (i : ℕ) : semiModuleCycle m h A i ≡ sInf A + i
 /-- For `m` coprime to `h`, two of the first `h` elements of the cycle that are congruent modulo
 `h` have the same index. -/
 theorem eq_of_semiModuleCycle_modEq (hmh : m.Coprime h) {i j : ℕ} (hi : i < h) (hj : j < h)
-    (hij : semiModuleCycle m h A i ≡ semiModuleCycle m h A j [ZMOD h]) : i = j := by
-  have := (semiModuleCycle_modEq (m := m) (h := h) (A := A) i).symm.trans
-    (hij.trans (semiModuleCycle_modEq j))
-  have : i * m ≡ j * m [MOD h] := by
-    rw [← Int.natCast_modEq_iff]
-    push_cast
-    exact Int.ModEq.add_left_cancel' (sInf A) this
-  have := Nat.ModEq.cancel_right_of_coprime (Nat.coprime_comm.mp hmh) this
-  rwa [Nat.ModEq, Nat.mod_eq_of_lt hi, Nat.mod_eq_of_lt hj] at this
+    (hij : semiModuleCycle m h A i ≡ semiModuleCycle m h A j [ZMOD h]) : i = j :=
+  Int.eq_of_add_mul_modEq m (by rwa [Int.gcd_natCast_natCast]) hi hj
+    ((semiModuleCycle_modEq i).symm.trans (hij.trans (semiModuleCycle_modEq j)))
 
 /-- For `m` coprime to `h`, the first `h` elements of the cycle are pairwise distinct. -/
 theorem semiModuleCycle_injOn (hmh : m.Coprime h) :
@@ -595,17 +590,6 @@ theorem finite_setOf_isNormalizedSemiModule (hh : 0 < h) (hmh : m.Coprime h) :
 
 /-! ### Semi-modules of a given type -/
 
-/-- Adding the next term to a partial sum `f 0 + ⋯ + f (j - 1)` over `Fin h`. -/
-private theorem sum_filter_val_lt_succ {M : Type*} [AddCommMonoid M] (f : Fin h → M) {j : ℕ}
-    (hj : j < h) :
-    ∑ l : Fin h with l.val < j + 1, f l = ∑ l : Fin h with l.val < j, f l + f ⟨j, hj⟩ := by
-  have hfilter : (Finset.univ.filter fun l : Fin h => l.val < j + 1) =
-      insert ⟨j, hj⟩ (Finset.univ.filter fun l : Fin h => l.val < j) := by
-    ext l
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert, Fin.ext_iff]
-    omega
-  rw [hfilter, Finset.sum_insert (by simp), add_comm]
-
 /-- For `i ≤ h`, the `i`-th element of the cycle is `sInf A + i m - h (μ₀ + ⋯ + μ_{i-1})`, where
 `μ` is the type of `A`. -/
 theorem semiModuleCycle_eq_sInf_add_sub {i : ℕ} (hi : i ≤ h) :
@@ -614,7 +598,7 @@ theorem semiModuleCycle_eq_sInf_add_sub {i : ℕ} (hi : i ≤ h) :
   induction i with
   | zero => simp
   | succ i ih =>
-    rw [semiModuleCycle_succ, sum_filter_val_lt_succ _ (by omega : i < h), semiModuleType_apply]
+    rw [semiModuleCycle_succ, Fin.sum_filter_val_lt_succ _ (by omega : i < h), semiModuleType_apply]
     push_cast
     linear_combination ih (by omega)
 
@@ -658,7 +642,7 @@ private theorem typeCycle_self (hsum : ∑ i, μ i = m) : typeCycle m h μ h = 0
 
 private theorem typeCycle_succ {j : ℕ} (hj : j < h) :
     typeCycle m h μ (j + 1) = typeCycle m h μ j + m - μ ⟨j, hj⟩ * h := by
-  rw [typeCycle, typeCycle, sum_filter_val_lt_succ _ hj]
+  rw [typeCycle, typeCycle, Fin.sum_filter_val_lt_succ _ hj]
   push_cast
   ring
 
@@ -782,7 +766,7 @@ theorem exists_isNormalizedSemiModule_semiModuleType_eq_of_monotone (hmh : m.Cop
   -- Chebyshev's sum inequality for `μ` and the antitone indicator of `{l | l < j}` gives
   -- `h (μ₀ + ⋯ + μ_{j-1}) ≤ j m`, and equality would make `h` divide `j m`.
   have hanti : Antitone fun l : Fin h => if l.val < j then 1 else 0 := fun a b hab => by
-    have : a.val ≤ b.val := hab
+    have := Fin.le_iff_val_le_val.mp hab
     dsimp only
     split_ifs <;> omega
   have hcheb := (hμ.antivary hanti).card_mul_sum_le_sum_mul_sum

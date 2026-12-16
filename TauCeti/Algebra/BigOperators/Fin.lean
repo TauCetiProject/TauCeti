@@ -49,6 +49,8 @@ The equivalence omitting the last index also reindexes sums by the preceding ind
 filtered product over `Fin (n + 1)` splits off its first index; when two such products agree and
 so do their first factors, the products over the remaining indices agree. In particular a
 product over the indices below `k.succ` splits off its first index (`Fin.prod_Iio_succ`).
+A partial product `∏_{l < j} f l` over `Fin n` gains the factor `f j` at the next step
+(`Fin.prod_filter_val_lt_succ`, additively `Fin.sum_filter_val_lt_succ`).
 A product over `Fin i` through `Fin.castLE` is the product over the indices below `i : Fin n`
 (`Fin.prod_castLE_eq_prod_Iio`, additively `Fin.sum_castLE_eq_sum_Iio`).
 
@@ -414,6 +416,20 @@ index. -/]
 theorem prod_Iio_succ {M : Type*} [CommMonoid M] {n : ℕ} (f : Fin (n + 1) → M) (k : Fin n) :
     ∏ i ∈ Finset.Iio k.succ, f i = f 0 * ∏ i ∈ Finset.Iio k, f i.succ := by
   simp [← Finset.filter_gt_eq_Iio, prod_filter_univ_succ]
+
+/-- A partial product `f 0 * ⋯ * f (j - 1)` over `Fin n` gains the factor `f j` at the next
+step. -/
+@[to_additive /-- A partial sum `f 0 + ⋯ + f (j - 1)` over `Fin n` gains the term `f j` at the
+next step. -/]
+theorem prod_filter_val_lt_succ {M : Type*} [CommMonoid M] {n : ℕ} (f : Fin n → M) {j : ℕ}
+    (hj : j < n) :
+    ∏ l : Fin n with l.val < j + 1, f l = (∏ l : Fin n with l.val < j, f l) * f ⟨j, hj⟩ := by
+  have hfilter : (Finset.univ.filter fun l : Fin n => l.val < j + 1) =
+      insert ⟨j, hj⟩ (Finset.univ.filter fun l : Fin n => l.val < j) := by
+    ext l
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert, Fin.ext_iff]
+    omega
+  rw [hfilter, Finset.prod_insert (by simp), mul_comm]
 
 /-- If two filtered products over `Fin (n + 1)` agree, and their first factors are nonzero and
 equal whenever the first index is selected, then the filtered products over the remaining indices

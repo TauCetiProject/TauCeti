@@ -8,10 +8,11 @@ module
 public import TauCeti.NumberTheory.NumericalSemigroup.ExtendedSemiModule
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
-import Mathlib.Data.Int.Interval
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
 import TauCeti.Algebra.BigOperators.Finset.Range
+import TauCeti.Data.Int.DivMod
+import TauCeti.Data.Int.Interval
 
 /-!
 # Chart index sets of cyclic extended semi-modules
@@ -35,8 +36,9 @@ upper bound of [Vie06, Theorem 5.3], which is not proved here.
   semi-module consists of the pairs `(a, b)` with `a` in the residue basis, `b ∈ A`, `a < b` and
   smaller jump at `b` than at `a`.
 * `TauCeti.ExtendedSemiModule.IsCyclic.two_mul_ncard_chartIndices`: for `m` coprime to `h`, a
-  cyclic extended semi-module whose semi-module has increasing type `μ` has chart index set `V`
-  with `2 |V| = Σᵢ (2i + 1 - h) μᵢ - (h - 1)`.
+  cyclic extended semi-module whose semi-module `A` has increasing type
+  `ν = semiModuleType m h A` has chart index set `V` with
+  `2 |V| = Σᵢ (2i + 1 - h) νᵢ - (h - 1)`.
 * `TauCeti.ExtendedSemiModule.exists_isCyclic_chartIndices_eq`: for `m` coprime to `h` and an
   increasing `h`-tuple `μ` with sum `m`, some cyclic extended semi-module for `μ` has
   `2 |V| = Σᵢ (2i + 1 - h) μᵢ - (h - 1)`.
@@ -66,35 +68,6 @@ namespace TauCeti
 open Finset
 
 variable {m h : ℕ} {A : Set ℤ}
-
-/-! ### Counting lemmas -/
-
-/-- `2 #{k < d | a < b + k h} = d - |(a - b) / h + 1| + |(a - b - d h) / h + 1|`. -/
-private theorem two_mul_card_filter_lt_add_mul (hh : 0 < h) (d : ℕ) (a b : ℤ) :
-    2 * (#((range d).filter fun k : ℕ => a < b + k * h) : ℤ) =
-      d - |(a - b) / h + 1| + |(a - b - d * h) / h + 1| := by
-  have hh' : (0 : ℤ) < h := by exact_mod_cast hh
-  have hfilter : ((range d).filter fun k : ℕ => a < b + k * h) =
-      Ico ((a - b) / h + 1).toNat d := by
-    ext k
-    simp only [mem_filter, mem_range, mem_Ico]
-    rw [← sub_lt_iff_lt_add', ← Int.ediv_lt_iff_lt_mul hh']
-    omega
-  have hsub : (a - b - d * h) / h = (a - b) / h - d := by
-    rw [sub_eq_add_neg _ ((d : ℤ) * h), ← neg_mul, Int.add_mul_ediv_right _ _ hh'.ne']
-    ring
-  rw [hfilter, Nat.card_Ico, hsub]
-  rcases abs_cases ((a - b) / h + 1) with ⟨h1, h1'⟩ | ⟨h1, h1'⟩ <;>
-    rcases abs_cases ((a - b) / h - d + 1) with ⟨h2, h2'⟩ | ⟨h2, h2'⟩ <;>
-    omega
-
-/-- For `0 < x` not divisible by `0 < h`, `|x / h + 1| - |(-x) / h + 1| = 1`. -/
-private theorem abs_ediv_add_one_sub_abs_neg_ediv_add_one (hh : 0 < h) {x : ℤ} (hx : 0 < x)
-    (hdvd : ¬ (h : ℤ) ∣ x) : |x / h + 1| - |-x / h + 1| = 1 := by
-  simp only [Int.neg_ediv, hdvd, ↓reduceIte, Int.sign_natCast_of_ne_zero hh.ne']
-  have : 0 ≤ x / h := Int.ediv_nonneg hx.le (by omega)
-  rw [abs_of_nonneg (by omega), abs_of_nonpos (by omega)]
-  ring
 
 /-- For a semi-module `A` with `m` coprime to `0 < h`, cycle `b` and type `μ`, the pairs `(a, c)`
 with `a` in the residue basis, `c ∈ A`, `a < c` and smaller jump at `c` than at `a` are the
@@ -168,7 +141,7 @@ private theorem sum_range_sum_range_abs_ediv_semiModuleCycle {n : ℕ}
       (Nat.succ_ne_zero i) (eq_of_semiModuleCycle_modEq hmh (by omega) (by omega)
         (Int.modEq_iff_dvd.mpr H).symm)
     rw [← neg_sub (c (i + 1))]
-    exact abs_ediv_add_one_sub_abs_neg_ediv_add_one (Nat.succ_pos n) hpos hdvd
+    exact Int.abs_ediv_add_one_sub_abs_neg_ediv_add_one (by omega) hpos hdvd
   have hone : ∑ i ∈ range n, g (c (i + 1) - c 0) = ∑ i ∈ range n, g (c 0 - c (i + 1)) + n := by
     rw [← sub_eq_iff_eq_add', ← sum_sub_distrib,
       sum_congr rfl fun i hi => hstart i (mem_range.mp hi)]
@@ -238,8 +211,9 @@ private theorem ncard_chartIndices_eq_sum_range (hE : E.IsCyclic) (hmh : m.Copri
   simp [hY, Nat.sub_eq_zero_of_le hle]
 
 /-- **Chart index sets of cyclic extended semi-modules** ([Vie06, Proposition 5.2]): for `m` coprime
-to `h`, if the semi-module of a cyclic extended semi-module has increasing type `μ`, its chart
-index set `V` satisfies `2 |V| = Σᵢ (2i + 1 - h) μᵢ - (h - 1)`. -/
+to `h`, if the semi-module `A` of a cyclic extended semi-module has increasing type
+`ν = semiModuleType m h A`, its chart index set `V` satisfies
+`2 |V| = Σᵢ (2i + 1 - h) νᵢ - (h - 1)`. -/
 theorem IsCyclic.two_mul_ncard_chartIndices (hE : E.IsCyclic) (hmh : m.Coprime h)
     (hmono : Monotone (semiModuleType m h E.A)) :
     2 * (E.chartIndices.ncard : ℤ) =
@@ -255,11 +229,11 @@ theorem IsCyclic.two_mul_ncard_chartIndices (hE : E.IsCyclic) (hmh : m.Coprime h
     have hle : ν j ≤ ν i := by
       simpa only [semiModuleType_apply] using
         hmono (show (⟨j, by omega⟩ : Fin h) ≤ ⟨i, hi⟩ from hji.le)
-    rw [two_mul_card_filter_lt_add_mul hh, Nat.cast_sub hle, hc, semiModuleCycle_succ (i := i),
-      semiModuleCycle_succ (i := j)]
-    simp only [hν, hc]
-    congr 4
-    ring
+    -- One step of the cycle subtracts the jump multiple of `h`.
+    have harg : c i - c j - ((ν i : ℤ) - ν j) * h = c (i + 1) - c (j + 1) := by
+      simp only [hν, hc, semiModuleCycle_succ]
+      ring
+    rw [Int.two_mul_card_filter_range_lt_add_mul (by omega), Nat.cast_sub hle, harg]
   have hsum : 2 * ((∑ i ∈ range h, ∑ j ∈ range i,
       #((range (ν i - ν j)).filter fun k : ℕ => c i < c j + k * h) : ℕ) : ℤ) =
       ∑ i ∈ range h, ∑ j ∈ range i,
@@ -282,10 +256,10 @@ theorem IsCyclic.two_mul_ncard_chartIndices (hE : E.IsCyclic) (hmh : m.Coprime h
   linear_combination hΔ - hrot + (Nat.cast_succ n : ((n + 1 : ℕ) : ℤ) = n + 1)
 
 /-- **The cyclic chart of increasing type** ([Vie06, Lemma 3.3 and Proposition 5.2]): for `m`
-coprime to `h` and an increasing `h`-tuple `μ` with sum `m`, the cyclic extended semi-module of the
-normalized semi-module of type `μ` is a cyclic extended semi-module for `μ` whose chart index set
-`V` is finite with `2 |V| = Σᵢ (2i + 1 - h) μᵢ - (h - 1)`. This is the value of the upper bound on
-`2 |V|` over all extended semi-modules for `μ` in [Vie06, Theorem 5.3]. -/
+coprime to `h` and an increasing `h`-tuple `μ` with sum `m`, some cyclic extended semi-module for
+`μ` has finite chart index set `V` with `2 |V| = Σᵢ (2i + 1 - h) μᵢ - (h - 1)`; the witness is the
+cyclic extended semi-module of the normalized semi-module of type `μ`. This is the value of the
+upper bound on `2 |V|` over all extended semi-modules for `μ` in [Vie06, Theorem 5.3]. -/
 theorem exists_isCyclic_chartIndices_eq (hmh : m.Coprime h) (hμ : Monotone μ)
     (hsum : ∑ i, μ i = m) :
     ∃ E : ExtendedSemiModule m h μ, E.IsCyclic ∧ E.chartIndices.Finite ∧
