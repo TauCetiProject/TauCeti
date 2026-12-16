@@ -81,6 +81,13 @@ def deBoorFix (t : ℕ → ℝ) (k i : ℕ) (ξ : ℝ) (f : ℝ → ℝ) : ℝ :
     (-1) ^ ν * (derivative^[k - ν] (∏ j ∈ Finset.Icc 1 k, (X - C (t (i + j))))).eval ξ *
       iteratedDeriv ν f ξ / k.factorial
 
+/-- The defining formula of the de Boor–Fix functional. -/
+theorem deBoorFix_def (t : ℕ → ℝ) (k i : ℕ) (ξ : ℝ) (f : ℝ → ℝ) :
+    deBoorFix t k i ξ f = ∑ ν ∈ Finset.range (k + 1),
+      (-1) ^ ν * (derivative^[k - ν] (∏ j ∈ Finset.Icc 1 k, (X - C (t (i + j))))).eval ξ *
+        iteratedDeriv ν f ξ / k.factorial :=
+  (rfl)
+
 /-- In degree `0` the de Boor–Fix functional is evaluation at `ξ`. -/
 @[simp] theorem deBoorFix_zero (t : ℕ → ℝ) (i : ℕ) (ξ : ℝ) (f : ℝ → ℝ) :
     deBoorFix t 0 i ξ f = f ξ := by
