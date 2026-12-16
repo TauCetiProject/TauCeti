@@ -72,7 +72,6 @@ theorem idempotentInductionFunctor_dividedPowerIdempotent (i : I) (r : ℕ) :
           (Finsupp.single i r).degree i) =
       dividedPowerInductionFunctor P Λ β i r := by
   apply IsIdempotentElem.Induction.functor_congr
-    (blockConcat_dividedPowerIdempotent P Λ β i r)
   exact val_idempotentInductionMap_dividedPowerIdempotent P Λ β i r
 
 variable [Fact P.IsHomogeneous]

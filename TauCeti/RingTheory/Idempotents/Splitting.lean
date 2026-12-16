@@ -39,9 +39,11 @@ public section
 
 namespace TauCeti
 
-variable {A : Type*} [Semiring A] {e₀ e₁ e₂ a₀ b₀ a₁ b₁ : A}
+variable {A : Type*} {e₀ e₁ e₂ a₀ b₀ a₁ b₁ : A}
 
 section
+
+variable [NonUnitalSemiring A]
 
 variable (ha₀ : a₀ * e₁ = a₀) (hb₀ : b₀ * e₀ = b₀) (ha₁ : a₁ * e₂ = a₁) (hb₁ : b₁ * e₁ = b₁)
   (h₀ : a₀ * b₀ = e₀) (h₂ : b₁ * a₁ = e₂) (h₁ : b₀ * a₀ + a₁ * b₁ = e₁)
@@ -97,6 +99,16 @@ include hb₁ h₂ h₁ hb in
 so `b₁ ∈ e₂Ae₁`. -/
 theorem mul_right_homotopy_of_splitting : e₂ * b₁ = b₁ :=
   mul_left_differential_of_splitting hb₁ h₂ ((add_comm _ _).trans h₁) hb
+
+end
+
+section
+
+variable [Semiring A]
+
+variable (ha₀ : a₀ * e₁ = a₀) (hb₀ : b₀ * e₀ = b₀) (ha₁ : a₁ * e₂ = a₁) (hb₁ : b₁ * e₁ = b₁)
+  (h₀ : a₀ * b₀ = e₀) (h₂ : b₁ * a₁ = e₂) (h₁ : b₀ * a₀ + a₁ * b₁ = e₁)
+  (ha : a₀ * a₁ = 0) (hb : b₁ * b₀ = 0)
 
 /-- **Splitting `Ae₁` as `Ae₀ ⊕ Ae₂`.** Given `a₀ ∈ Ae₁`, `b₀ ∈ Ae₀`, `a₁ ∈ Ae₂` and `b₁ ∈ Ae₁`
 with `a₀ b₀ = e₀`, `b₁ a₁ = e₂`, `b₀ a₀ + a₁ b₁ = e₁`, `a₀ a₁ = 0` and `b₁ b₀ = 0`, the map

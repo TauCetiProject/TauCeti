@@ -434,8 +434,9 @@ noncomputable def functor : ModuleCat.{v} A ⥤ ModuleCat.{max u₂ v} B where
 variable {he φ} in
 /-- Induction depends only on the idempotent and the underlying values of its scalar action. -/
 theorem functor_congr {f : B} {hf : IsIdempotentElem f} {ψ : A →+* hf.Corner}
-    (h : e = f) (hφ : ∀ x, (φ x).val = (ψ x).val) :
+    (hφ : ∀ x, (φ x).val = (ψ x).val) :
     functor.{u₁, u₂, v} he φ = functor hf ψ := by
+  have h : e = f := by simpa using hφ 1
   subst f
   have hψ : φ = ψ := by
     ext x

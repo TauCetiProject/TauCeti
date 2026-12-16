@@ -38,6 +38,38 @@ namespace IsIdempotentElem.Induction
 
 open scoped Pointwise
 
+section SplittingIdentities
+
+variable {A B : Type*} [Semiring A] [NonUnitalSemiring B]
+
+variable {e₀ e₁ e₂ a₀ b₀ a₁ b₁ : B} {he₀ : IsIdempotentElem e₀} {he₁ : IsIdempotentElem e₁}
+  {he₂ : IsIdempotentElem e₂} {φ₀ : A →+* he₀.Corner} {φ₁ : A →+* he₁.Corner}
+  {φ₂ : A →+* he₂.Corner}
+  (h₀ : a₀ * b₀ = e₀) (h₂ : b₁ * a₁ = e₂) (h₁ : b₀ * a₀ + a₁ * b₁ = e₁)
+  (ha : a₀ * a₁ = 0) (hb : b₁ * b₀ = 0)
+  (ha₀ : ∀ x, (φ₀ x).val * a₀ = a₀ * (φ₁ x).val)
+  (hb₁ : ∀ x, (φ₂ x).val * b₁ = b₁ * (φ₁ x).val)
+
+include h₀ h₁ hb ha₀ hb₁ in
+/-- In a split complex, forward intertwining implies intertwining by the first homotopy. -/
+theorem corner_val_mul_homotopy_of_splitting (x : A) :
+    (φ₁ x).val * b₀ = b₀ * (φ₀ x).val := by
+  calc
+    (φ₁ x).val * b₀ = (b₀ * a₀ + a₁ * b₁) * (φ₁ x).val * b₀ := by
+      rw [h₁, he₁.mul_corner_val]
+    _ = b₀ * (φ₀ x).val * (a₀ * b₀) + a₁ * (φ₂ x).val * (b₁ * b₀) := by
+      simp only [add_mul, mul_assoc, ← ha₀ x, ← hb₁ x]
+    _ = b₀ * (φ₀ x).val := by
+      rw [h₀, hb, mul_zero, add_zero, mul_assoc, he₀.corner_val_mul]
+
+include h₂ h₁ ha ha₀ hb₁ in
+/-- In a split complex, forward intertwining implies intertwining by the second differential. -/
+theorem corner_val_mul_differential_of_splitting (x : A) :
+    (φ₁ x).val * a₁ = a₁ * (φ₂ x).val :=
+  corner_val_mul_homotopy_of_splitting h₂ ((add_comm _ _).trans h₁) ha hb₁ ha₀ x
+
+end SplittingIdentities
+
 variable {A B : Type*} [Ring A] [Ring B] {e f : B}
   (he : IsIdempotentElem e) (hf : IsIdempotentElem f)
   (φ : A →+* he.Corner) (ψ : A →+* hf.Corner)
@@ -126,24 +158,6 @@ variable {e₀ e₁ e₂ a₀ b₀ a₁ b₁ : B} {he₀ : IsIdempotentElem e₀
   (ha : a₀ * a₁ = 0) (hb : b₁ * b₀ = 0)
   (ha₀ : ∀ x, (φ₀ x).val * a₀ = a₀ * (φ₁ x).val)
   (hb₁ : ∀ x, (φ₂ x).val * b₁ = b₁ * (φ₁ x).val)
-
-include h₀ h₁ hb ha₀ hb₁ in
-/-- In a split complex, forward intertwining implies intertwining by the first homotopy. -/
-theorem corner_val_mul_homotopy_of_splitting (x : A) :
-    (φ₁ x).val * b₀ = b₀ * (φ₀ x).val := by
-  calc
-    (φ₁ x).val * b₀ = (b₀ * a₀ + a₁ * b₁) * (φ₁ x).val * b₀ := by
-      rw [h₁, he₁.mul_corner_val]
-    _ = b₀ * (φ₀ x).val * (a₀ * b₀) + a₁ * (φ₂ x).val * (b₁ * b₀) := by
-      simp only [add_mul, mul_assoc, ← ha₀ x, ← hb₁ x]
-    _ = b₀ * (φ₀ x).val := by
-      rw [h₀, hb, mul_zero, add_zero, mul_assoc, he₀.corner_val_mul]
-
-include h₂ h₁ ha ha₀ hb₁ in
-/-- In a split complex, forward intertwining implies intertwining by the second differential. -/
-theorem corner_val_mul_differential_of_splitting (x : A) :
-    (φ₁ x).val * a₁ = a₁ * (φ₂ x).val :=
-  corner_val_mul_homotopy_of_splitting h₂ ((add_comm _ _).trans h₁) ha hb₁ ha₀ x
 
 include h₀ h₂ h₁ ha hb in
 /-- **Splitting an induced module along a split complex.** If right multiplication by `a₀`, `a₁`

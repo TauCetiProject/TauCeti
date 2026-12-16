@@ -84,7 +84,6 @@ theorem idempotentInductionFunctor_contentIdempotent :
         (isIdempotentElem_contentIdempotent (n := ν.degree) ν) =
       inductionFunctor P Λ β ν := by
   apply IsIdempotentElem.Induction.functor_congr
-    (blockConcat_contentIdempotent P Λ β ν)
   exact val_idempotentInductionMap_contentIdempotent P Λ β ν
 
 /-! ### Additivity along split complexes -/
