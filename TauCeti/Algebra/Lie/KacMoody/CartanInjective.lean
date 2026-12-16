@@ -628,6 +628,21 @@ theorem cartanElement_injective (hdiag : ∀ i, A i i = 2) (hneg : ∀ i j, i �
   refine (smul_eq_zero.mp h).resolve_right fun h1 => one_notMem_serreIdeal (K := K) (A := A) ?_
   exact (LieSubmodule.Quotient.mk_eq_zero _).mp h1
 
+/-- When the Cartan realization embeds, the Chevalley generators and simple coroot form an
+`sl₂` triple. Only the diagonal entries of the matrix are used. -/
+theorem isSl2Triple_generators (hdiag : ∀ i, A i i = 2)
+    (hinj : Function.Injective (cartanElement R)) (i : I) :
+    IsSl2Triple (cartanElement R (R.coroot i)) (positiveGenerator R i)
+      (negativeGenerator R i) where
+  h_ne_zero := (map_ne_zero_iff _ hinj).2 (R.coroot_linearIndependent.ne_zero i)
+  lie_e_f := lie_positiveGenerator_negativeGenerator_self R i
+  lie_h_e_nsmul := by
+    rw [lie_cartanElement_positiveGenerator, R.root_coroot, Matrix.map_apply, hdiag,
+      Int.cast_ofNat, two_smul, two_nsmul]
+  lie_h_f_nsmul := by
+    rw [lie_cartanElement_negativeGenerator, R.root_coroot, Matrix.map_apply, hdiag,
+      Int.cast_ofNat, two_smul, two_nsmul, neg_add]
+
 section GeneratorsNeZero
 
 variable (hdiag : ∀ i, A i i = 2) (hneg : ∀ i j, i ≠ j → A i j ≤ 0)

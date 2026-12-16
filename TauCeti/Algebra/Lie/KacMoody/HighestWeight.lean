@@ -137,6 +137,17 @@ theorem lie_negativeGenerator_mem_weightSpace {μ : Module.Dual K H} {m : M}
   rw [← neg_add_eq_sub]
   exact lie_mem_weightSpace_of_mem_rootSpace (negativeGenerator_mem_rootSpace R i) hm
 
+/-- Repeated lowering by `fᵢ` subtracts the corresponding multiple of the simple root. -/
+theorem pow_negativeGenerator_mem_weightSpace (hv : v ∈ weightSpace R M lam) (i : I) (n : ℕ) :
+    (toEnd K (PresentedLieAlgebra R) M (negativeGenerator R i) ^ n) v ∈
+      weightSpace R M (lam - n • R.root i) := by
+  induction n with
+  | zero => simpa using hv
+  | succ n ih =>
+    rw [pow_succ', mul_apply_eq_comp, toEnd_apply_apply]
+    convert lie_negativeGenerator_mem_weightSpace ih i using 1
+    simp [add_nsmul, sub_sub]
+
 /-- The sum of the weight spaces of a `𝔤`-module is stable under `𝔤`, since `𝔤` is the sum of its
 root spaces. -/
 theorem lie_mem_iSup_weightSpace (x : PresentedLieAlgebra R) {m : M}
