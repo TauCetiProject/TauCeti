@@ -27,8 +27,8 @@ covers of the projective line over an algebraically closed field, every map betw
 changes that lies over the fixed coordinate `t` is the base change of a unique map over `k`.
 
 Since `L / k` is regular, `E ⊗[k] L` and `F ⊗[k] L` are domains, so `E`, `F` are linearly disjoint
-from `L` (`TauCeti.linearDisjoint_of_isDomain_ratFunc`) and `E'`, `F'` are the fraction fields of
-`E ⊗[k] L`, `F ⊗[k] L`. The two directions are then proved separately.
+from `L` (`TauCeti.linearDisjoint_of_isGeometricallyReduced_right_ratFunc`) and `E'`, `F'` are the
+fraction fields of `E ⊗[k] L`, `F ⊗[k] L`. The two directions are then proved separately.
 
 * *Restriction.* An `L(t)`-algebra map `φ : E' → F'` sends each `x ∈ E` to an element of `F'`
   integral over `k(t)`, hence over `F`. Since `F` is relatively algebraically closed in `F'`
@@ -62,6 +62,8 @@ commute with `t` need not descend. It fails without a hypothesis on the constant
   `TauCeti.constantExtensionAlgHomEquiv_symm_comp`: functoriality.
 * `TauCeti.nonempty_algEquiv_iff_of_constantCompositum_eq_top`: extending constants preserves and
   reflects isomorphism over the fixed base.
+* `TauCeti.algHom_ext_of_constantCompositum_eq_top`: maps out of a constant compositum `E · L` are
+  determined by their values on `E`.
 
 ## References
 
@@ -82,35 +84,37 @@ attribute [local instance] Algebra.TensorProduct.rightAlgebra
 
 section Auxiliary
 
-variable (k L E E' : Type*) [Field k] [Field L] [Field E] [Field E'] [Algebra k L] [Algebra k E]
-  [Algebra k E'] [Algebra L E'] [Algebra E E'] [IsScalarTower k L E'] [IsScalarTower k E E']
+variable (k L : Type*) [Field k] [Field L] [Algebra k L]
 
 /-- The coefficient map `k(t) → L(t)`, as an algebra structure. -/
 private noncomputable abbrev ratFuncAlgebra : Algebra (RatFunc k) (RatFunc L) :=
   (ratFuncMapRingHom k L).toAlgebra
 
-/-- A compositum `E' = E · L` as an algebra over `E ⊗[k] L`, by multiplication. -/
-private noncomputable abbrev tensorAlgebra : Algebra (E ⊗[k] L) E' :=
-  (Algebra.TensorProduct.productMap (IsScalarTower.toAlgHom k E E')
-    (IsScalarTower.toAlgHom k L E')).toRingHom.toAlgebra
+attribute [local instance] ratFuncAlgebra
 
-attribute [local instance] ratFuncAlgebra tensorAlgebra
-
-omit [Field E] [Field E'] [Algebra k E] [Algebra k E'] [Algebra L E'] [Algebra E E']
-  [IsScalarTower k L E'] [IsScalarTower k E E'] in
 private theorem isScalarTower_ratFuncAlgebra : IsScalarTower k (RatFunc k) (RatFunc L) :=
   RatFunc.isScalarTower_of_algebraMap_C (ratFuncMapRingHom_C k L)
 
-private theorem isScalarTower_left_tensorAlgebra : IsScalarTower E (E ⊗[k] L) E' :=
-  .of_algebraMap_eq fun _ ↦ by simp [RingHom.algebraMap_toAlgebra]
-
-private theorem isScalarTower_right_tensorAlgebra : IsScalarTower L (E ⊗[k] L) E' :=
-  .of_algebraMap_eq fun _ ↦ by simp [RingHom.algebraMap_toAlgebra]
-
 end Auxiliary
 
-attribute [local instance] ratFuncAlgebra tensorAlgebra isScalarTower_ratFuncAlgebra
-  isScalarTower_left_tensorAlgebra isScalarTower_right_tensorAlgebra
+attribute [local instance] ratFuncAlgebra compositumTensorProductAlgebra
+  isScalarTower_ratFuncAlgebra isScalarTower_left_compositumTensorProductAlgebra
+  isScalarTower_right_compositumTensorProductAlgebra
+
+/-! ### Maps out of a constant compositum -/
+
+/-- **Maps out of a constant compositum are determined on the original field.** Algebra maps
+`E' →ₐ[R] B` over an `L`-algebra `R` (for instance `L(t)`) out of `E' = E · L` are equal once they
+agree on `E`. -/
+theorem algHom_ext_of_constantCompositum_eq_top {L E E' R B : Type*} [Field L] [Field E]
+    [Field E'] [Algebra L E'] [Algebra E E'] [CommSemiring R] [Algebra L R] [Algebra R E']
+    [IsScalarTower L R E'] [Semiring B] [Algebra L B] [Algebra R B] [IsScalarTower L R B]
+    (hE : constantCompositum E L E' = ⊤) {φ₁ φ₂ : E' →ₐ[R] B}
+    (h : ∀ x : E, φ₁ (algebraMap E E' x) = φ₂ (algebraMap E E' x)) : φ₁ = φ₂ :=
+  AlgHom.restrictScalars_injective L <| IntermediateField.algHom_ext_of_adjoin_eq_top
+    ((constantCompositum_eq_top_iff_adjoin_range_eq_top E L E').mp hE) <| by
+      rintro _ ⟨x, rfl⟩
+      exact h x
 
 section RatFunc
 
@@ -194,26 +198,9 @@ private theorem algebraMap_restrictAlgHom (φ : E' →ₐ[RatFunc L] F') (x : E)
 
 end Restriction
 
-/-- `L(t)`-algebra maps out of `E' = E · L` agree once they agree on `E`. -/
-private theorem algHom_ext_of_constantCompositum_eq_top (hE : constantCompositum E L E' = ⊤)
-    {φ₁ φ₂ : E' →ₐ[RatFunc L] F'}
-    (h : ∀ x : E, φ₁ (algebraMap E E' x) = φ₂ (algebraMap E E' x)) : φ₁ = φ₂ :=
-  AlgHom.restrictScalars_injective L <| IntermediateField.algHom_ext_of_adjoin_eq_top
-    ((constantCompositum_eq_top_iff_adjoin_range_eq_top E L E').mp hE) <| by
-      rintro _ ⟨x, rfl⟩
-      exact h x
-
 /-! ### The bijection for a regular extension of constants -/
 
 variable (hL : IsIntegrallyClosedIn k L) [Algebra.IsGeometricallyReduced k L]
-
-include hL in
-private theorem linearDisjoint_of_isGeometricallyReduced [Algebra.IsAlgebraic (RatFunc k) F]
-    (hXF : algebraMap F F' (algebraMap (RatFunc k) F RatFunc.X) =
-      algebraMap (RatFunc L) F' RatFunc.X) :
-    (IsScalarTower.toAlgHom k L F').fieldRange.LinearDisjoint F :=
-  have := isDomain_tensorProduct_of_isGeometricallyReduced_right hL F
-  linearDisjoint_of_isDomain_ratFunc hXF
 
 variable [Algebra.IsAlgebraic (RatFunc k) E] [Algebra.IsAlgebraic (RatFunc k) F]
 
@@ -231,8 +218,9 @@ noncomputable def constantExtensionAlgHomEquiv (hE : constantCompositum E L E' =
     (hXF : algebraMap F F' (algebraMap (RatFunc k) F RatFunc.X) =
       algebraMap (RatFunc L) F' RatFunc.X) :
     (E →ₐ[RatFunc k] F) ≃ (E' →ₐ[RatFunc L] F') :=
-  have HF := linearDisjoint_of_isGeometricallyReduced hL hXF
-  { toFun := extendAlgHom hE hF (linearDisjoint_of_isGeometricallyReduced hL hXE) HF hXE hXF
+  have HF := linearDisjoint_of_isGeometricallyReduced_right_ratFunc hL hXF
+  { toFun := extendAlgHom hE hF (linearDisjoint_of_isGeometricallyReduced_right_ratFunc hL hXE) HF
+      hXE hXF
     invFun := restrictAlgHom
       (isIntegrallyClosedIn_left_of_constantCompositum_eq_top_of_linearDisjoint hL HF hF) hXE hXF
     left_inv ψ := AlgHom.ext fun x ↦ (algebraMap F F').injective <| by
@@ -251,8 +239,8 @@ variable (hE : constantCompositum E L E' = ⊤) (hF : constantCompositum F L F' 
 theorem constantExtensionAlgHomEquiv_apply_algebraMap (ψ : E →ₐ[RatFunc k] F) (x : E) :
     constantExtensionAlgHomEquiv hL hE hF hXE hXF ψ (algebraMap E E' x) =
       algebraMap F F' (ψ x) :=
-  extendAlgHom_algebraMap hE hF (linearDisjoint_of_isGeometricallyReduced hL hXE)
-    (linearDisjoint_of_isGeometricallyReduced hL hXF) hXE hXF ψ x
+  extendAlgHom_algebraMap hE hF (linearDisjoint_of_isGeometricallyReduced_right_ratFunc hL hXE)
+    (linearDisjoint_of_isGeometricallyReduced_right_ratFunc hL hXF) hXE hXF ψ x
 
 /-- The restriction of `φ` agrees with `φ` on `E`. -/
 @[simp]

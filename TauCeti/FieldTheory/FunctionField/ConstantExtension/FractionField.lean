@@ -32,7 +32,13 @@ is a field. The results also apply to any specified fraction field with compatib
 scalar maps (for instance `RatFunc K` for `RatFunc k ⊗[k] K`, proved in
 `TauCeti.FieldTheory.RatFunc.TensorProduct`); no `k`-algebra structure on the fraction field needs
 to be supplied. Conversely any linearly disjoint compositum `F · k'` is a fraction field of
-`F ⊗[k] k'` (`TauCeti.isFractionRing_tensorProduct_of_linearDisjoint`).
+`F ⊗[k] k'` (`TauCeti.isFractionRing_tensorProduct_of_linearDisjoint`), for the multiplication
+algebra structure `TauCeti.compositumTensorProductAlgebra`.
+
+## Main definitions
+
+* `TauCeti.compositumTensorProductAlgebra`: a field `F'` over `F` and `k'` as an algebra over
+  `F ⊗[k] k'` by multiplication.
 
 ## Main results
 
@@ -248,17 +254,36 @@ variable {k F k' F' : Type*} [Field k] [Field F] [Field k'] [Field F']
   [Algebra k F] [Algebra k k'] [Algebra k F'] [Algebra F F'] [Algebra k' F']
   [IsScalarTower k F F'] [IsScalarTower k k' F']
 
+variable (k F k' F') in
+/-- A field `F'` containing `F` and `k'` over `k`, as an algebra over `F ⊗[k] k'` by
+multiplication `a ⊗ c ↦ a * c`. -/
+noncomputable abbrev compositumTensorProductAlgebra : Algebra (F ⊗[k] k') F' :=
+  (Algebra.TensorProduct.productMap (IsScalarTower.toAlgHom k F F')
+    (IsScalarTower.toAlgHom k k' F')).toRingHom.toAlgebra
+
+/-- Left scalar tower for `TauCeti.compositumTensorProductAlgebra`. -/
+theorem isScalarTower_left_compositumTensorProductAlgebra :
+    letI := compositumTensorProductAlgebra k F k' F'
+    IsScalarTower F (F ⊗[k] k') F' :=
+  letI := compositumTensorProductAlgebra k F k' F'
+  .of_algebraMap_eq fun _ ↦ by simp [RingHom.algebraMap_toAlgebra]
+
+/-- Right scalar tower for `TauCeti.compositumTensorProductAlgebra`. -/
+theorem isScalarTower_right_compositumTensorProductAlgebra :
+    letI := compositumTensorProductAlgebra k F k' F'
+    IsScalarTower k' (F ⊗[k] k') F' :=
+  letI := compositumTensorProductAlgebra k F k' F'
+  .of_algebraMap_eq fun _ ↦ by simp [RingHom.algebraMap_toAlgebra]
+
 /-- **A linearly disjoint compositum is the fraction field of the tensor product.** -/
 theorem isFractionRing_tensorProduct_of_linearDisjoint
     (H : (IsScalarTower.toAlgHom k k' F').fieldRange.LinearDisjoint F)
     (h : constantCompositum F k' F' = ⊤) :
-    letI := (Algebra.TensorProduct.productMap (IsScalarTower.toAlgHom k F F')
-      (IsScalarTower.toAlgHom k k' F')).toRingHom.toAlgebra
+    letI := compositumTensorProductAlgebra k F k' F'
     IsFractionRing (F ⊗[k] k') F' := by
   let g : F ⊗[k] k' →ₐ[F] F' := Algebra.TensorProduct.productLeftAlgHom
     (Algebra.ofId F F') (IsScalarTower.toAlgHom k k' F')
-  let _ := (Algebra.TensorProduct.productMap (IsScalarTower.toAlgHom k F F')
-    (IsScalarTower.toAlgHom k k' F')).toRingHom.toAlgebra
+  let _ := compositumTensorProductAlgebra k F k' F'
   have hg_eq : ⇑g = algebraMap (F ⊗[k] k') F' := by
     ext x
     induction x using TensorProduct.inductionOn with

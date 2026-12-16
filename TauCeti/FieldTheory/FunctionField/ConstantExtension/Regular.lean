@@ -40,7 +40,8 @@ maps onto `F · k'`, identifying `F · k'` with the localization of `F ⊗[k] k'
 For arbitrary extensions `k' / k`, exactness of constants ascends along any linearly disjoint
 compositum `F · k'`; symmetrically, when `k' / k` is regular, `F` is relatively algebraically closed
 in such a compositum. When `F` is algebraic over a shared transcendental parameter (or over
-`k(t)`), regularity of `F / k` supplies linear disjointness and degree preservation over `k'(t)`.
+`k(t)`), regularity of `F / k` supplies linear disjointness and degree preservation over `k'(t)`;
+over `k(t)`, regularity of `k' / k` supplies linear disjointness as well.
 
 ## Main results
 
@@ -61,9 +62,10 @@ in such a compositum. When `F` is algebraic over a shared transcendental paramet
   with a regular extension `k' / k`.
 * `TauCeti.linearDisjoint_of_transcendental_of_isDomain`,
   `TauCeti.linearDisjoint_of_isGeometricallyReduced_of_transcendental`,
-  `TauCeti.linearDisjoint_of_isDomain_ratFunc`, and
-  `TauCeti.linearDisjoint_of_isGeometricallyReduced_ratFunc`: linear disjointness over a shared
-  parameter or `RatFunc` tower.
+  `TauCeti.linearDisjoint_of_isDomain_ratFunc`,
+  `TauCeti.linearDisjoint_of_isGeometricallyReduced_ratFunc`, and
+  `TauCeti.linearDisjoint_of_isGeometricallyReduced_right_ratFunc`: linear disjointness over a
+  shared parameter or `RatFunc` tower.
 * `TauCeti.finrank_ratFunc_eq_of_isGeometricallyReduced`: a regular function field over `k(t)`
   keeps its degree `[F · k' : k'(t)] = [F : k(t)]` under any constant extension.
 
@@ -203,10 +205,8 @@ theorem _root_.IsIntegrallyClosedIn.of_constantCompositum_eq_top_of_linearDisjoi
     (H : (IsScalarTower.toAlgHom k k' F').fieldRange.LinearDisjoint F)
     (h : constantCompositum F k' F' = ⊤) : IsIntegrallyClosedIn k' F' := by
   let _ : Algebra k' (F ⊗[k] k') := Algebra.TensorProduct.rightAlgebra
-  let _ : Algebra (F ⊗[k] k') F' := (Algebra.TensorProduct.productMap
-    (IsScalarTower.toAlgHom k F F') (IsScalarTower.toAlgHom k k' F')).toRingHom.toAlgebra
-  have : IsScalarTower k' (F ⊗[k] k') F' :=
-    .of_algebraMap_eq fun _ ↦ by simp [RingHom.algebraMap_toAlgebra]
+  let _ := compositumTensorProductAlgebra k F k' F'
+  have := isScalarTower_right_compositumTensorProductAlgebra (k := k) (F := F) (k' := k') (F' := F')
   have : IsFractionRing (F ⊗[k] k') F' := isFractionRing_tensorProduct_of_linearDisjoint H h
   have := isDomain_tensorProduct_of_isGeometricallyReduced hex (AlgebraicClosure k')
   let e : ((F ⊗[k] k') ⊗[k'] AlgebraicClosure k') ≃+* F ⊗[k] AlgebraicClosure k' :=
@@ -231,10 +231,8 @@ theorem isIntegrallyClosedIn_left_of_constantCompositum_eq_top_of_linearDisjoint
     (hex : IsIntegrallyClosedIn k k') [Algebra.IsGeometricallyReduced k k']
     (H : (IsScalarTower.toAlgHom k k' F').fieldRange.LinearDisjoint F)
     (h : constantCompositum F k' F' = ⊤) : IsIntegrallyClosedIn F F' := by
-  let _ : Algebra (F ⊗[k] k') F' := (Algebra.TensorProduct.productMap
-    (IsScalarTower.toAlgHom k F F') (IsScalarTower.toAlgHom k k' F')).toRingHom.toAlgebra
-  have : IsScalarTower F (F ⊗[k] k') F' :=
-    .of_algebraMap_eq fun _ ↦ by simp [RingHom.algebraMap_toAlgebra]
+  let _ := compositumTensorProductAlgebra k F k' F'
+  have := isScalarTower_left_compositumTensorProductAlgebra (k := k) (F := F) (k' := k') (F' := F')
   have : IsFractionRing (F ⊗[k] k') F' := isFractionRing_tensorProduct_of_linearDisjoint H h
   exact isIntegrallyClosedIn_left_of_isFractionRing_tensorProduct (Q := F') hex
 
@@ -339,6 +337,17 @@ theorem linearDisjoint_of_isGeometricallyReduced_ratFunc
       algebraMap (RatFunc k') F' RatFunc.X) :
     (IsScalarTower.toAlgHom k k' F').fieldRange.LinearDisjoint F :=
   have := isDomain_tensorProduct_of_isGeometricallyReduced hex k'
+  linearDisjoint_of_isDomain_ratFunc hX
+
+/-- Linear disjointness in a compatible `RatFunc` tower for `F` algebraic over `k(t)` and a regular
+extension of constants `k' / k`. -/
+theorem linearDisjoint_of_isGeometricallyReduced_right_ratFunc
+    (hex : IsIntegrallyClosedIn k k') [Algebra.IsGeometricallyReduced k k']
+    [Algebra.IsAlgebraic (RatFunc k) F]
+    (hX : algebraMap F F' (algebraMap (RatFunc k) F RatFunc.X) =
+      algebraMap (RatFunc k') F' RatFunc.X) :
+    (IsScalarTower.toAlgHom k k' F').fieldRange.LinearDisjoint F :=
+  have := isDomain_tensorProduct_of_isGeometricallyReduced_right hex F
   linearDisjoint_of_isDomain_ratFunc hX
 
 /-- **A regular function field over `k(t)` keeps its degree under any constant extension.** -/
