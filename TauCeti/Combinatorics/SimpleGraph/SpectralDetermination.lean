@@ -316,9 +316,8 @@ theorem IsRegularOfDegree.card_connectedComponent_eq_of_adjSpectrum_eq {k : ℕ}
     (hG : G.IsRegularOfDegree k) (h : G.adjSpectrum = H.adjSpectrum) :
     Nat.card H.ConnectedComponent = Nat.card G.ConnectedComponent := by
   rw [← (hG.of_adjSpectrum_eq h).adjEigenMultiplicity_eq_card_connectedComponent,
-    ← hG.adjEigenMultiplicity_eq_card_connectedComponent, adjEigenMultiplicity_def,
-    adjEigenMultiplicity_def, ← Matrix.toLin'_apply', ← Matrix.toLin'_apply', ← count_adjSpectrum,
-    ← count_adjSpectrum, h]
+    ← hG.adjEigenMultiplicity_eq_card_connectedComponent,
+    adjEigenMultiplicity_eq_count_adjSpectrum, adjEigenMultiplicity_eq_count_adjSpectrum, h]
 
 /-- For regular graphs the adjacency spectrum recognizes connectedness: a graph with the same
 adjacency spectrum as a connected regular graph is connected. -/
