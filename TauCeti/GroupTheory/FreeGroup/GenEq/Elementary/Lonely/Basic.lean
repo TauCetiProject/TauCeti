@@ -59,8 +59,10 @@ The transfer of solutions along ET4 is developed in
 ## Main definitions
 
 * `TauCeti.GenEq.IsLonely`: a lonely base.
-* `TauCeti.GenEq.dualItem` selects the item starting at the minimum of the two tied boundaries.
-  `TauCeti.GenEq.moveConstBases` moves the constant bases of `μ` to the items selected this way.
+* `TauCeti.GenEq.dualItem` selects the item starting at the minimum of the two assigned
+  boundaries (`TauCeti.GenEq.val_dualItem`). If both are the last boundary, it returns the
+  original item (`TauCeti.GenEq.dualItem_of_not_lt`).
+* `TauCeti.GenEq.moveConstBases` moves the constant bases of `μ` to the items selected this way.
 * `TauCeti.GenEq.removeLonely`: the generalised equation obtained by removing a lonely base.
 * `TauCeti.GenEq.removeLonelyWord`: the substitution `π` of the items.
 * `TauCeti.GenEq.removeLonelyHom`: the `F(A)`-homomorphism `F_{R(Ω)} → F_{R(Ω′)}` it induces.
@@ -190,13 +192,25 @@ def dualItem (k : Fin Ω.numItems) : Fin Ω.numItems :=
     ⟨min (Ω.tiedBoundary μ k.castSucc : ℕ) (Ω.tiedBoundary μ k.succ), h⟩
   else k
 
-variable {Ω μ} in
+section DualItem
+
+variable {Ω μ} {k : Fin Ω.numItems}
+
 /-- When the minimum of the two assigned boundaries starts an item, it is the index of
 `Ω.dualItem μ k`. -/
-theorem val_dualItem {k : Fin Ω.numItems}
+theorem val_dualItem
     (hlt : min (Ω.tiedBoundary μ k.castSucc : ℕ) (Ω.tiedBoundary μ k.succ) < Ω.numItems) :
     (Ω.dualItem μ k : ℕ) = min (Ω.tiedBoundary μ k.castSucc : ℕ) (Ω.tiedBoundary μ k.succ) := by
   rw [dualItem, dite_eq_left hlt]
+
+/-- If the minimum of the assigned boundaries is the last boundary, no item starts there and
+`Ω.dualItem μ k` returns `k`. -/
+theorem dualItem_of_not_lt
+    (h : ¬ min (Ω.tiedBoundary μ k.castSucc : ℕ) (Ω.tiedBoundary μ k.succ) < Ω.numItems) :
+    Ω.dualItem μ k = k :=
+  dite_eq_right h
+
+end DualItem
 
 open Classical in
 -- Reducible, so that the items, bases and boundary connections of the result are reducibly those
@@ -837,6 +851,16 @@ private abbrev equalItems : GenEq (Fin 2) where
   connections := ∅
   bounds_of_mem_connections := fun _ hc => absurd hc (Finset.notMem_empty _)
   dual_mem_connections := fun _ hc => absurd hc (Finset.notMem_empty _)
+
+/-- For the item outside `μ = [0, 1]`, boundary `1` is tied to `2` and the untied boundary
+`2` maps to itself. Both assignments are the last boundary, so `dualItem` returns the item. -/
+example : equalItems.dualItem 0 1 = 1 := by
+  apply dualItem_of_not_lt
+  change ¬ min (equalItems.tiedBoundary 0 (equalItems.right 0) : ℕ)
+    (equalItems.tiedBoundary 0 2) < 2
+  have h₂ : ¬ ∃ q, equalItems.IsTiedTo 0 2 q := by decide
+  rw [tiedBoundary_right, tiedBoundary_of_not_exists h₂]
+  decide
 
 /-- The base `μ = [0, 1]` of `h₀ = h₁` is lonely. -/
 private theorem isLonely_equalItems : equalItems.IsLonely 0 where
