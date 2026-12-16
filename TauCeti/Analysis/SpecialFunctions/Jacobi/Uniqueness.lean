@@ -72,6 +72,10 @@ as an exponential so that it has no zeros. -/
 private noncomputable def jacobiWronskianWeight (α β : ℂ) (s : ℝ) : ℂ :=
   exp ((2 * α + 1) * Real.log (Real.sinh s) + (2 * β + 1) * Real.log (Real.cosh s))
 
+/-- The weight `D` has no zeros. -/
+private theorem jacobiWronskianWeight_ne_zero (α β : ℂ) (s : ℝ) : jacobiWronskianWeight α β s ≠ 0 :=
+  exp_ne_zero _
+
 private theorem continuousOn_jacobiCoeff (α β : ℂ) : ContinuousOn (jacobiCoeff α β) (Ioi 0) := by
   have hcoth : ContinuousOn Real.coth (Ioi 0) :=
     (Real.continuous_cosh.continuousOn.div Real.continuous_sinh.continuousOn fun s hs =>
@@ -165,7 +169,7 @@ private theorem hasDerivAt_div_of_jacobiWronskian {α β : ℂ} {w w' v v' : ℝ
       (-(jacobiWronskianWeight α β s * (w s * v' s - w' s * v s)) /
         (jacobiWronskianWeight α β s * v s ^ 2)) s := by
   convert hw.div hv hvs using 1
-  have hD : jacobiWronskianWeight α β s ≠ 0 := exp_ne_zero _
+  have hD := jacobiWronskianWeight_ne_zero α β s
   field_simp
   ring
 
@@ -198,7 +202,7 @@ private theorem jacobiWronskian_eq_zero {α β μ : ℂ} (hα : 0 ≤ α.re) {w 
   have hs0 : (s : ℂ) ^ (-(2 * α + 1)) ≠ 0 := by
     rw [Ne, cpow_eq_zero_iff]
     simp [hs.1.ne']
-  have hD : jacobiWronskianWeight α β s ≠ 0 := exp_ne_zero _
+  have hD := jacobiWronskianWeight_ne_zero α β s
   have hvs : v s ≠ 0 := hvδ s hs
   convert hasDerivAt_div_of_jacobiWronskian (α := α) (β := β) (hw s hs.1) (hv s hs.1) hvs using 1
   rw [hWC s hs.1]
@@ -237,7 +241,7 @@ private theorem eq_zero_of_tendsto_nhdsGT {α β μ : ℂ} (hα : 0 ≤ α.re) {
   have hw₀ : w (δ / 2) = 0 := (div_eq_zero_iff.mp hwv).resolve_right (hvδ hmid)
   have hw₀' : w' (δ / 2) = 0 := by
     have hv : v (δ / 2) ≠ 0 := hvδ hmid
-    simpa [hw₀, jacobiWronskianWeight, exp_ne_zero, hv] using hW (δ / 2) hmid.1
+    simpa [hw₀, jacobiWronskianWeight_ne_zero, hv] using hW (δ / 2) hmid.1
   exact eq_zero_of_eq_zero_of_eq_zero hw hw' hmid.1 hw₀ hw₀' hs
 
 /-- A twice differentiable solution of the Jacobi equation at `s` has second derivative

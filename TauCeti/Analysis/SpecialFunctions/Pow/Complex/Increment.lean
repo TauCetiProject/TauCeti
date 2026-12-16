@@ -104,18 +104,24 @@ theorem norm_mul_le_norm_sub_of_hasDerivAt {a C : ℂ} (ha : 0 ≤ a.re) {H g P 
   have hE' : ∀ s ∈ Ico (q * t) t, ‖C * (s : ℂ) ^ (-(a + 1)) * (g s - 1)‖ ≤
       ‖C‖ * (q * t) ^ (-a.re - 1) * (k / 2 * q ^ (a.re + 1)) := by
     intro s hs
-    rw [norm_mul, norm_mul, norm_cpow_eq_rpow_re_of_pos (hqt.trans_le hs.1), neg_re, add_re,
-      one_re, neg_add']
+    have he : (-(a + 1)).re = -a.re - 1 := by
+      simp only [neg_re, add_re, one_re]
+      ring
+    simp only [norm_mul, norm_cpow_eq_rpow_re_of_pos (hqt.trans_le hs.1), he]
     exact mul_le_mul (mul_le_mul_of_nonneg_left
       (Real.rpow_le_rpow_of_nonpos hqt hs.1 (by linarith)) (norm_nonneg _))
       (hg s (Ico_subset_Icc_self hs)) (norm_nonneg _) (by positivity)
   have hinc := norm_image_sub_le_of_norm_deriv_le_segment' hE hE' t ⟨hqtt, le_rfl⟩
   have hpow : (q * t) ^ (-a.re - 1) * (k / 2 * q ^ (a.re + 1)) * (t - q * t) =
       k / 2 * (1 - q) * t ^ (-a.re) := by
-    rw [Real.mul_rpow hq0.le ht0.le, Real.rpow_sub_one ht0.ne', Real.rpow_sub_one hq0.ne',
-      Real.rpow_add_one hq0.ne', Real.rpow_neg hq0.le]
-    have : q ^ a.re ≠ 0 := (Real.rpow_pos_of_pos hq0 _).ne'
-    field_simp
+    have hq : q ^ (-a.re - 1) * q ^ (a.re + 1) = 1 := by
+      rw [← Real.rpow_add hq0]
+      simp
+    have ht : t ^ (-a.re - 1) * t = t ^ (-a.re) := by
+      rw [Real.rpow_sub_one ht0.ne']
+      field_simp
+    rw [Real.mul_rpow hq0.le ht0.le]
+    linear_combination k / 2 * (1 - q) * (t ^ (-a.re - 1) * t) * hq + k / 2 * (1 - q) * ht
   have hone : 1 ≤ t ^ (-a.re) := Real.one_le_rpow_of_pos_of_le_one_of_nonpos ht0 ht1 (by linarith)
   -- `C (P t - P (q t))` is the difference of the increments of `H` and of `E`.
   have key : ‖C‖ * k * t ^ (-a.re) ≤
