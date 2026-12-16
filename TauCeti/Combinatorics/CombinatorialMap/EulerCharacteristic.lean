@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Combinatorics.CombinatorialMap.Basic
 public import TauCeti.Combinatorics.PermutationTriple.EulerCharacteristic
-import Mathlib.GroupTheory.GroupAction.Transitive
 import TauCeti.Algebra.Group.Subgroup.Map
 import TauCeti.Algebra.GroupAction.OrbitRelQuotient
 import TauCeti.Combinatorics.PermutationTriple.ComputedInvariants
@@ -26,10 +25,10 @@ For finite `D`, the Euler characteristic and the genus of `M` are those of its p
 `(σ, α, (α σ)⁻¹)` for the numbering `Finite.equivFin D` of the darts, and `M` is *planar* when it
 is connected of Euler characteristic `2`. These invariants do not depend on the numbering: for
 every numbering `e`, the triple of `M` has the Euler characteristic `V − E + F` of `M`, it is
-connected iff `M` is, and its monodromy orbits are the connected components of `M`. The theorems
-on the Euler characteristic of permutation triples then give Euler's inequality for maps: a
-connected map has `V − E + F = 2 − 2 g ≤ 2` for its genus `g`, and a map with `c` connected
-components has `V − E + F ≤ 2 c`.
+connected iff `M` is, and it has as many monodromy orbits as `M` has connected components. The
+theorems on the Euler characteristic of permutation triples then give Euler's inequality for
+maps: a connected map has `V − E + F = 2 − 2 g ≤ 2` for its genus `g`, and a map with `c`
+connected components has `V − E + F ≤ 2 c`.
 
 The comparison with the permutation triple follows the one for bipartite ribbon graphs in
 `TauCeti.Combinatorics.RibbonGraph.ToPermutationTriple`: the theorems
@@ -145,10 +144,7 @@ numbering. -/
 @[simp]
 theorem monodromyGroup_toPermutationTriple :
     (M.toPermutationTriple e).monodromyGroup = M.cartographicGroup.map e.permCongrHom := by
-  -- The body of `toPermutationTriple` is hidden, so its components identify it with `ofTwo`.
-  have h : M.toPermutationTriple e = .ofTwo (e.permCongrHom M.σ) (e.permCongrHom M.α) :=
-    PermutationTriple.ext_of_two (by simp [permCongrHom_coe]) (by simp [permCongrHom_coe])
-  rw [h]
+  rw [toPermutationTriple_eq_ofTwo]
   exact PermutationTriple.monodromyGroup_ofTwo_map e.permCongrHom.toMonoidHom M.σ M.α
 
 /-- The numbering carries the cartographic group of a map onto the monodromy group of its triple.
@@ -173,7 +169,7 @@ theorem isConnected_toPermutationTriple_iff :
     exact e.nonempty_congr.symm
   exact and_congr hnonempty (e.isPretransitive_map_permCongrHom_iff M.cartographicGroup)
 
-/-- The monodromy orbits of the triple of a map are its connected components. -/
+/-- The triple of a map has as many monodromy orbits as the map has connected components. -/
 theorem card_monodromyOrbits_toPermutationTriple :
     Nat.card (MulAction.orbitRel.Quotient (M.toPermutationTriple e).monodromyGroup (Fin n)) =
       Nat.card M.ConnectedComponent :=
