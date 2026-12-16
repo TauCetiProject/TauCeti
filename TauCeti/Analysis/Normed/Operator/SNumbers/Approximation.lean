@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Normed.Operator.SNumbers.Basic
 public import TauCeti.Analysis.Normed.Operator.SNumbers.IndexLaws
 public import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.MinMax
 
