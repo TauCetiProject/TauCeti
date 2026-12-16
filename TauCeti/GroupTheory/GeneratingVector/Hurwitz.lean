@@ -128,8 +128,9 @@ theorem h_eq_zero_of_mu_lt_one_half (hσ : σ.IsHyperbolic) (hμ : σ.mu < 1 / 2
     have : (0 : ℚ) ≤ σ.r := by positivity
     linarith
 
-/-- A hyperbolic signature with `μ(σ) < 1/2` has three or four branch points: at most two are not
-hyperbolic in quotient genus `0`, and five or more give `μ(σ) ≥ 1/2`. -/
+/-- A hyperbolic signature with `μ(σ) < 1/2` has three or four branch points: its quotient genus
+is `0`, where a signature with at most two branch points is not hyperbolic, and five or more
+branch points give `μ(σ) ≥ 1/2`. -/
 theorem r_eq_three_or_four_of_mu_lt_one_half (hσ : σ.IsHyperbolic) (hμ : σ.mu < 1 / 2) :
     σ.r = 3 ∨ σ.r = 4 := by
   have hh := h_eq_zero_of_mu_lt_one_half hσ hμ
