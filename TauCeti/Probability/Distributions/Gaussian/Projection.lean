@@ -8,6 +8,8 @@ module
 public import TauCeti.Probability.Distributions.Chi.Gaussian
 public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Independence
 
+import TauCeti.Analysis.InnerProductSpace.Projection.Perturbed
+import Mathlib.Probability.Distributions.Gaussian.Fernique
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 
 /-!
@@ -42,6 +44,12 @@ private helper `multivariateGaussian_map_norm_sq_of_quadratic_eq`), here general
   chi-squared law of its squared norm;
 * `Submodule.lintegral_exp_mul_norm_starProjection_sq_stdGaussian`: the exponential moment
   `E exp (t ‖P_K ξ‖²) = (1 - 2 t) ^ (-dim K / 2)` for `t < 1 / 2`;
+* `Submodule.integral_norm_starProjection_sq_stdGaussian`: `E ‖P_K ξ‖² = dim K`;
+* `Submodule.integral_norm_sub_starProjection_sq_stdGaussian`,
+  `Submodule.integral_norm_sub_starProjection_sq_stdGaussian_prod`: for the observation
+  `Y = f + σ ξ` and an independent copy `Y' = f + σ ξ'`, the expected residual
+  `E ‖Y - P_K Y‖² = ‖f - P_K f‖² + σ² (dim E - dim K)` and the expected prediction error
+  `E ‖Y' - P_K Y‖² = ‖f - P_K f‖² + σ² (dim E + dim K)`;
 * `TauCeti.Probability.iIndepFun_orthogonalProjectionOnto_stdGaussian`: independence of the
   projections onto mutually orthogonal subspaces;
 * `TauCeti.Probability.multivariateGaussian_zero_eq_map_starProjection_stdGaussian`,
@@ -119,6 +127,91 @@ theorem lintegral_exp_mul_norm_starProjection_sq_stdGaussian (K : Submodule ℝ 
       (TauCeti.Probability.mgf_id_chiSquaredMeasure (Nat.cast_nonneg k) ht)
   rw [← hlin, ← K.map_norm_sq_starProjection_stdGaussian, lintegral_map (by fun_prop) (by fun_prop)]
   simp only [id]
+
+/-- The expected squared length of a standard Gaussian vector projected onto a subspace is the
+dimension of the subspace. -/
+@[simp]
+theorem integral_norm_starProjection_sq_stdGaussian (K : Submodule ℝ E) :
+    ∫ ξ, ‖K.starProjection ξ‖ ^ 2 ∂stdGaussian E = Module.finrank ℝ K := by
+  rw [← TauCeti.Probability.integral_norm_sq_stdGaussian K,
+    ← K.map_orthogonalProjectionOnto_stdGaussian, integral_map (by fun_prop) (by fun_prop)]
+  simp only [starProjection_apply, Submodule.norm_coe]
+
+/-- The squared length of a projected standard Gaussian vector is integrable. -/
+theorem integrable_norm_starProjection_sq_stdGaussian (K : Submodule ℝ E) :
+    Integrable (fun ξ ↦ ‖K.starProjection ξ‖ ^ 2) (stdGaussian E) :=
+  (K.starProjection.comp_memLp' IsGaussian.memLp_two_id).integrable_norm_pow two_ne_zero
+
+/-- The squared residual `‖Y - P_K Y‖²` of a projection estimator is integrable, for `Y = f + σ ξ`
+with `ξ` standard Gaussian. -/
+theorem integrable_norm_sub_starProjection_sq_stdGaussian (K : Submodule ℝ E) (f : E) (σ : ℝ) :
+    Integrable (fun ξ ↦ ‖f + σ • ξ - K.starProjection (f + σ • ξ)‖ ^ 2) (stdGaussian E) := by
+  have hY : MemLp (fun ξ ↦ f + σ • ξ) 2 (stdGaussian E) :=
+    (memLp_const f).add (IsGaussian.memLp_two_id.const_smul σ)
+  exact (hY.sub (K.starProjection.comp_memLp' hY)).integrable_norm_pow two_ne_zero
+
+/-- The squared prediction error `‖Y' - P_K Y‖²` of a projection estimator is integrable, for
+`Y = f + σ ξ` and `Y' = f + σ ξ'` with independent standard Gaussian vectors `ξ` and `ξ'`. -/
+theorem integrable_norm_sub_starProjection_sq_stdGaussian_prod (K : Submodule ℝ E) (f : E)
+    (σ : ℝ) :
+    Integrable (fun q : E × E ↦ ‖f + σ • q.2 - K.starProjection (f + σ • q.1)‖ ^ 2)
+      ((stdGaussian E).prod (stdGaussian E)) := by
+  have h : MemLp id 2 (stdGaussian E) := IsGaussian.memLp_two_id
+  have h1 : MemLp (fun q : E × E ↦ q.1) 2 ((stdGaussian E).prod (stdGaussian E)) :=
+    h.comp_fst _
+  have h2 : MemLp (fun q : E × E ↦ q.2) 2 ((stdGaussian E).prod (stdGaussian E)) :=
+    h.comp_snd _
+  exact (((memLp_const f).add (h2.const_smul σ)).sub
+    (K.starProjection.comp_memLp' ((memLp_const f).add (h1.const_smul σ)))).integrable_norm_pow
+      two_ne_zero
+
+/-- **Expected residual of a projection estimator**: for the observation `Y = f + σ ξ` with `ξ`
+standard Gaussian, `E ‖Y - P_K Y‖² = ‖f - P_K f‖² + σ² (dim E - dim K)`. -/
+theorem integral_norm_sub_starProjection_sq_stdGaussian (K : Submodule ℝ E) (f : E) (σ : ℝ) :
+    ∫ ξ, ‖f + σ • ξ - K.starProjection (f + σ • ξ)‖ ^ 2 ∂stdGaussian E =
+      ‖f - K.starProjection f‖ ^ 2 + σ ^ 2 * (Module.finrank ℝ E - Module.finrank ℝ K) := by
+  have hid : Integrable id (stdGaussian E) := IsGaussian.integrable_id
+  have hi : Integrable (fun ξ ↦ ⟪f - K.starProjection f, ξ⟫) (stdGaussian E) :=
+    hid.const_inner _
+  have hn : Integrable (fun ξ ↦ ‖ξ‖ ^ 2) (stdGaussian E) :=
+    IsGaussian.memLp_two_id.integrable_norm_pow two_ne_zero
+  have hK := K.integrable_norm_starProjection_sq_stdGaussian
+  have h0 : ∫ ξ, ⟪f - K.starProjection f, ξ⟫ ∂stdGaussian E = 0 := by
+    have h := integral_inner (𝕜 := ℝ) hid (f - K.starProjection f)
+    simpa only [id_eq, integral_id_stdGaussian, inner_zero_right] using h
+  simp only [norm_sub_starProjection_add_sq, map_smul, norm_smul, mul_pow, inner_smul_right,
+    Real.norm_eq_abs, sq_abs]
+  rw [integral_sub (by fun_prop) (by fun_prop), integral_add (by fun_prop) (by fun_prop),
+    integral_add (by fun_prop) (by fun_prop)]
+  simp only [integral_const, integral_const_mul, h0, integral_norm_starProjection_sq_stdGaussian,
+    TauCeti.Probability.integral_norm_sq_stdGaussian, probReal_univ, one_smul]
+  ring
+
+/-- **Expected prediction error of a projection estimator**: for the observation `Y = f + σ ξ` and
+an independent copy `Y' = f + σ ξ'`, with `ξ` and `ξ'` independent standard Gaussian vectors,
+`E ‖Y' - P_K Y‖² = ‖f - P_K f‖² + σ² (dim E + dim K)`. -/
+theorem integral_norm_sub_starProjection_sq_stdGaussian_prod (K : Submodule ℝ E) (f : E) (σ : ℝ) :
+    ∫ q, ‖f + σ • q.2 - K.starProjection (f + σ • q.1)‖ ^ 2
+        ∂(stdGaussian E).prod (stdGaussian E) =
+      ‖f - K.starProjection f‖ ^ 2 + σ ^ 2 * (Module.finrank ℝ E + Module.finrank ℝ K) := by
+  -- For fixed `ξ` the integral over `ξ'` is the case `K = ⊥` of the expected residual.
+  have hin (ξ : E) : ∫ ξ', ‖f + σ • ξ' - K.starProjection (f + σ • ξ)‖ ^ 2 ∂stdGaussian E =
+      ‖f - K.starProjection f‖ ^ 2 + σ ^ 2 * ‖K.starProjection ξ‖ ^ 2 +
+        σ ^ 2 * Module.finrank ℝ E := by
+    have h := integral_norm_sub_starProjection_sq_stdGaussian (⊥ : Submodule ℝ E)
+      (f - K.starProjection (f + σ • ξ)) σ
+    simp only [starProjection_bot, zero_apply, sub_zero, finrank_bot,
+      Nat.cast_zero] at h
+    simp only [add_sub_right_comm, h]
+    rw [norm_sub_rev f (K.starProjection (f + σ • ξ)), norm_starProjection_add_sub_sq, map_smul,
+      norm_smul, mul_pow, Real.norm_eq_abs, sq_abs]
+  have hK := K.integrable_norm_starProjection_sq_stdGaussian
+  rw [integral_prod _ (K.integrable_norm_sub_starProjection_sq_stdGaussian_prod f σ)]
+  simp only [hin]
+  rw [integral_add (by fun_prop) (by fun_prop), integral_add (by fun_prop) (by fun_prop)]
+  simp only [integral_const, integral_const_mul, integral_norm_starProjection_sq_stdGaussian,
+    probReal_univ, one_smul]
+  ring
 
 end Submodule
 
