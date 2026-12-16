@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Malliavin.Derivative
 import TauCeti.Analysis.Calculus.BumpFunction.DerivativeApproximation
+import TauCeti.Analysis.Calculus.MeanValue.Lipschitz
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence.Smul
 import TauCeti.MeasureTheory.Function.Lp.EuclideanComp
@@ -140,9 +141,7 @@ private theorem mk_mem_malliavinGraph_comp_of_hasTemperateGrowth [IsFiniteMeasur
     (G, D) ∈ malliavinGraph W P := by
   have hφ1 : ContDiff ℝ 1 φ := hφ.1.of_le (by simp)
   have hφd : Differentiable ℝ φ := hφ1.differentiable one_ne_zero
-  have hlip : LipschitzWith C.toNNReal φ := lipschitzWith_of_nnNorm_fderiv_le hφd fun v ↦ by
-    rw [← NNReal.coe_le_coe, coe_nnNorm, Real.coe_toNNReal']
-    exact le_max_of_le_left (hC v)
+  have hlip : LipschitzWith C.toNNReal φ := lipschitzWith_of_norm_fderiv_le hφd hC
   obtain ⟨y, hy, hlim, hae⟩ := exists_seq_mem_smoothGraph_tendsto_ae hx
   have hG' (k : ℕ) := memLp_comp_toLp_of_norm_fderiv_le (fun i ↦ Lp.memLp (y i k).1) hφd hC
   have hD' (k : ℕ) := memLp_sum_fderiv_smul (fun i ↦ Lp.aestronglyMeasurable (y i k).1)

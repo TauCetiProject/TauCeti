@@ -10,10 +10,10 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
-import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 import Mathlib.MeasureTheory.SpecificCodomains.WithLp
+import TauCeti.Analysis.Calculus.MeanValue.Lipschitz
 import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 import TauCeti.MeasureTheory.Function.Lp.FiniteFamily
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
@@ -64,10 +64,8 @@ theorem memLp_comp_toLp_of_norm_fderiv_le [IsFiniteMeasure μ] {p : ℝ≥0∞} 
     (hF : ∀ i, MemLp (F i) p μ) {φ : EuclideanSpace ℝ ι → ℝ} (hφ : Differentiable ℝ φ) {C : ℝ}
     (hC : ∀ v, ‖fderiv ℝ φ v‖ ≤ C) :
     MemLp (fun x ↦ φ (WithLp.toLp 2 fun i ↦ F i x)) p μ :=
-  (lipschitzWith_of_nnNorm_fderiv_le (C := C.toNNReal) hφ fun v ↦ by
-    rw [← NNReal.coe_le_coe, coe_nnNorm, Real.coe_toNNReal']
-    exact le_max_of_le_left (hC v)).comp_memLp_of_isFiniteMeasure
-      (u := fun x ↦ (WithLp.toLp 2 fun i ↦ F i x : EuclideanSpace ℝ ι)) (memLp_piLp_iff.2 hF)
+  (lipschitzWith_of_norm_fderiv_le hφ hC).comp_memLp_of_isFiniteMeasure
+    (u := fun x ↦ (WithLp.toLp 2 fun i ↦ F i x : EuclideanSpace ℝ ι)) (memLp_piLp_iff.2 hF)
 
 /-- A `K`-Lipschitz function `φ` of finitely many real functions moves them in `Lᵖ`, `1 ≤ p`, by
 at most `K ∑ᵢ ‖F'ᵢ - Fᵢ‖_p`. -/

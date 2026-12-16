@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Calculus.BumpFunction.Convolution
 public import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.Calculus.FDeriv.Smul
+import TauCeti.Analysis.Calculus.MeanValue.Lipschitz
 
 /-!
 # Smooth approximation with uniform control of derivatives
@@ -146,10 +147,7 @@ private theorem ContDiff.exists_seq_contDiff_close_on_closedBall (hf : ContDiff 
         ‖h n x‖ ≤ ‖f x‖ + 1 ∧ ‖h n x‖ ≤ ‖f 0‖ + 1 + 2 * C * (n + 1) ∧
           ‖fderiv ℝ (h n) x‖ ≤ C + 1 := by
   have hC0 : 0 ≤ C := (norm_nonneg _).trans (hC 0)
-  have hlip : LipschitzWith C.toNNReal f :=
-    lipschitzWith_of_nnNorm_fderiv_le (hf.differentiable one_ne_zero) fun x ↦ by
-      rw [← NNReal.coe_le_coe, coe_nnNorm, Real.coe_toNNReal _ hC0]
-      exact hC x
+  have hlip := TauCeti.lipschitzWith_of_norm_fderiv_le (hf.differentiable one_ne_zero) hC
   have hgrowth (x : E) : ‖f x‖ ≤ ‖f 0‖ + C * ‖x‖ := by
     have := hlip.norm_sub_le x 0
     rw [sub_zero, Real.coe_toNNReal _ hC0] at this
@@ -168,6 +166,50 @@ private theorem ContDiff.exists_seq_contDiff_close_on_closedBall (hf : ContDiff 
   · nlinarith [norm_sub_norm_le (h n x) (f x)]
   · linarith [norm_sub_norm_le (fderiv ℝ (h n) x) (fderiv ℝ f x), hC x]
 
+omit [FiniteDimensional ℝ E] [CompleteSpace F] in
+/-- The derivative bound, uniform in `n`, for the cut-off smoothings of
+`ContDiff.exists_seq_contDiff_hasCompactSupport_tendsto_fderiv`. The cutoff `χ` takes values in
+`[0, 1]`, vanishes off the ball of radius `2 (n + 1)` and has derivative at most `c / (n + 1)`,
+while on that ball `‖h x‖ ≤ B + A (n + 1)` and `‖h′ x‖ ≤ D`. The growth of `h` is then offset by
+the decay of `χ′`, so `‖(χ • h)′‖ ≤ D + c (B + A)`. -/
+private theorem norm_fderiv_cutoff_smul_le {χ : E → ℝ} {χ' : E → E →L[ℝ] ℝ} {h : E → F} {n : ℕ}
+    {c A B D : ℝ} (hB : 0 ≤ B) (hχ01 : ∀ x, 0 ≤ χ x ∧ χ x ≤ 1)
+    (hχ0 : ∀ x, 2 * ((n : ℝ) + 1) < ‖x‖ → χ x = 0) (hχd : ∀ x, HasFDerivAt χ (χ' x) x)
+    (hχ' : ∀ x, ‖χ' x‖ ≤ c * ((n : ℝ) + 1)⁻¹) (hh : Differentiable ℝ h)
+    (hbd : ∀ x, ‖x‖ ≤ 2 * ((n : ℝ) + 1) →
+      ‖h x‖ ≤ B + A * ((n : ℝ) + 1) ∧ ‖fderiv ℝ h x‖ ≤ D) (x : E) :
+    ‖fderiv ℝ (fun y ↦ χ y • h y) x‖ ≤ D + c * (B + A) := by
+  have hn : (0 : ℝ) < (n : ℝ) + 1 := by positivity
+  have hc : 0 ≤ c := by
+    have := (norm_nonneg _).trans (hχ' 0)
+    exact nonneg_of_mul_nonneg_left this (inv_pos.2 hn)
+  rcases le_or_gt ‖x‖ (2 * (n + 1)) with hx | hx
+  · obtain ⟨hhx, hdx⟩ := hbd x hx
+    refine (TauCeti.norm_fderiv_fun_smul_le (hχd x).differentiableAt (hh x)).trans ?_
+    rw [Real.norm_of_nonneg (hχ01 x).1, (hχd x).fderiv]
+    have h₀ : χ x * ‖fderiv ℝ h x‖ ≤ ‖fderiv ℝ h x‖ :=
+      mul_le_of_le_one_left (norm_nonneg _) (hχ01 x).2
+    -- the factor `(n + 1)⁻¹` of `χ′` absorbs the linear growth of `h`
+    have h₁ : c * ((n : ℝ) + 1)⁻¹ * ‖h x‖ ≤ c * (B + A) := by
+      calc c * ((n : ℝ) + 1)⁻¹ * ‖h x‖
+          ≤ c * ((n : ℝ) + 1)⁻¹ * (B + A * ((n : ℝ) + 1)) := by gcongr
+        _ = c * (B / ((n : ℝ) + 1) + A) := by field_simp
+        _ ≤ c * (B + A) := by
+          gcongr
+          exact div_le_self hB (by linarith [(Nat.cast_nonneg n : (0 : ℝ) ≤ n)])
+    linarith [mul_le_mul_of_nonneg_right (hχ' x) (norm_nonneg (h x))]
+  · have hfar : (fun y ↦ χ y • h y) =ᶠ[𝓝 x] 0 := by
+      filter_upwards [IsOpen.mem_nhds (s := {y : E | 2 * ((n : ℝ) + 1) < ‖y‖})
+        (isOpen_lt continuous_const continuous_norm) hx] with y hy
+      simp [hχ0 y hy]
+    rw [hfar.fderiv_eq]
+    simp only [fderiv_zero, Pi.zero_apply, norm_zero]
+    obtain ⟨hh0, hD⟩ := hbd 0 (by rw [norm_zero]; positivity)
+    -- `B + A ≥ 0` since `(B + A) (n + 1) = (B + A (n + 1)) + B n` and `‖h 0‖ ≤ B + A (n + 1)`
+    have hBA : 0 ≤ B + A := nonneg_of_mul_nonneg_left (by nlinarith [norm_nonneg (h 0),
+      (Nat.cast_nonneg n : (0 : ℝ) ≤ n)] : 0 ≤ (B + A) * ((n : ℝ) + 1)) hn
+    exact add_nonneg ((norm_nonneg _).trans hD) (mul_nonneg hc hBA)
+
 /-- **Smooth compactly supported approximation of a `C¹` map with bounded derivative.** A `C¹`
 map `f` on a finite-dimensional space with `‖f′‖ ≤ C` is the pointwise limit, together with its
 derivative, of smooth compactly supported maps `g n` with `‖g n x‖ ≤ ‖f x‖ + 1` and derivatives
@@ -180,7 +222,7 @@ theorem ContDiff.exists_seq_contDiff_hasCompactSupport_tendsto_fderiv (hf : Cont
         Tendsto (fun n ↦ fderiv ℝ (g n) x) atTop (𝓝 (fderiv ℝ f x)) := by
   -- `g n` is the smoothing `h n` of `f` on the ball of radius `2 (n + 1)`, cut off by `cut n`,
   -- which is `1` on the ball of radius `n + 1` and `0` off the ball of radius `2 (n + 1)`.
-  obtain ⟨c, hc0, hcut⟩ := TauCeti.exists_cutoff_fderiv_bound (E := E)
+  obtain ⟨c, -, hcut⟩ := TauCeti.exists_cutoff_fderiv_bound (E := E)
   choose cut cut' hcut hcut01 hcut1 hcut0 hcutd hcutdc _ _ using
     fun n : ℕ ↦ hcut 0 ((n : ℝ) + 1) (by positivity)
   have hcut0' (n : ℕ) {x : E} (hx : 2 * ((n : ℝ) + 1) < ‖x‖) : cut n x = 0 :=
@@ -198,30 +240,8 @@ theorem ContDiff.exists_seq_contDiff_hasCompactSupport_tendsto_fderiv (hf : Cont
     · rw [norm_smul, Real.norm_of_nonneg (hcut01 n x).1]
       exact (mul_le_of_le_one_left (norm_nonneg _) (hcut01 n x).2).trans (hbd n x hx).2.1
     · simp [hcut0' n hx, add_nonneg (norm_nonneg (f x)) zero_le_one]
-  · rcases le_or_gt ‖x‖ (2 * (n + 1)) with hx | hx
-    · obtain ⟨-, -, hhx, hdx⟩ := hbd n x hx
-      refine (TauCeti.norm_fderiv_fun_smul_le (hcutd n x).differentiableAt
-        (((hh n).differentiable (by simp)) x)).trans ?_
-      rw [Real.norm_of_nonneg (hcut01 n x).1, (hcutd n x).fderiv]
-      have h₀ : cut n x * ‖fderiv ℝ (h n) x‖ ≤ ‖fderiv ℝ (h n) x‖ :=
-        mul_le_of_le_one_left (norm_nonneg _) (hcut01 n x).2
-      have h₁ : c * ((n : ℝ) + 1)⁻¹ * ‖h n x‖ ≤ c * (‖f 0‖ + 1 + 2 * C) := by
-        calc c * ((n : ℝ) + 1)⁻¹ * ‖h n x‖
-            ≤ c * ((n : ℝ) + 1)⁻¹ * (‖f 0‖ + 1 + 2 * C * (n + 1)) := by gcongr
-          _ = c * ((‖f 0‖ + 1) / ((n : ℝ) + 1) + 2 * C) := by field_simp
-          _ ≤ c * ((‖f 0‖ + 1) + 2 * C) := by
-            gcongr
-            exact div_le_self (by positivity) (by linarith [(Nat.cast_nonneg n : (0 : ℝ) ≤ n)])
-      nlinarith [mul_le_mul_of_nonneg_right (hcutdc n x) (norm_nonneg (h n x)),
-        norm_nonneg (f 0)]
-    · have hfar : (fun y ↦ cut n y • h n y) =ᶠ[𝓝 x] 0 := by
-        filter_upwards [IsOpen.mem_nhds (s := {y : E | 2 * ((n : ℝ) + 1) < ‖y‖})
-          (isOpen_lt continuous_const continuous_norm) hx] with y hy
-        simp [hcut0' n hy]
-      rw [hfar.fderiv_eq]
-      simp only [fderiv_zero, Pi.zero_apply, norm_zero]
-      exact add_nonneg (by linarith [(norm_nonneg _).trans (hC 0)]) (mul_nonneg hc0
-        (by linarith [norm_nonneg (f 0), (norm_nonneg _).trans (hC 0)]))
+  · exact norm_fderiv_cutoff_smul_le (by positivity) (hcut01 n) (fun x hx ↦ hcut0' n hx)
+      (hcutd n) (hcutdc n) ((hh n).differentiable (by simp)) (fun x hx ↦ (hbd n x hx).2.2) x
   · have hev : ∀ᶠ n : ℕ in atTop, ‖x‖ < n + 1 :=
       (tendsto_natCast_atTop_atTop.eventually_gt_atTop ‖x‖).mono fun n hn ↦ by linarith
     have hball : ∀ᶠ n : ℕ in atTop, ‖x‖ ≤ 2 * (n + 1) :=
