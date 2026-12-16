@@ -289,6 +289,16 @@ lemma bandCompatible_id_iff {bG : G.AbelianBanding J A} (η : StrongTrans F G) :
     BandCompatible (𝟙 A) bF bG η ↔ BandPreserving bF bG η :=
   ⟨fun h ↦ ⟨h.mapAut_mulEquiv⟩, fun h ↦ ⟨h.mapAut_mulEquiv⟩⟩
 
+/-- Band preservation can be checked on the underlying morphisms of band automorphisms. -/
+lemma bandPreserving_iff_map_mulEquiv_hom
+    {bG : G.AbelianBanding J A} (η : StrongTrans F G) :
+    BandPreserving bF bG η ↔ ∀ (U : C) (x : F.obj (.mk (op U)))
+      (a : Multiplicative (A.obj.obj (op U))),
+      (η.app (.mk (op U))).toFunctor.map (bF.mulEquiv U x a).asIso.hom =
+        (bG.mulEquiv U ((η.app (.mk (op U))).toFunctor.obj x) a).asIso.hom := by
+  rw [← bandCompatible_id_iff η, bandCompatible_iff_map_mulEquiv_hom bG]
+  rfl
+
 /-- A band-preserving transformation is compatible with the identity of the band. -/
 instance BandPreserving.bandCompatible {bG : G.AbelianBanding J A} (η : StrongTrans F G)
     [BandPreserving bF bG η] : BandCompatible (𝟙 A) bF bG η :=
