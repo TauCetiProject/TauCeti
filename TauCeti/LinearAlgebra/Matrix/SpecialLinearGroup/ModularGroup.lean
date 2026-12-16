@@ -32,6 +32,8 @@ of that action are in `TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic`.
 * `TauCeti.Matrix.SpecialLinearGroup.closure_S_T_mul_S`: `S` and `T S` generate `SL₂(ℤ)`; this
   follows from Mathlib's `Matrix.SpecialLinearGroup.SL2Z_generators` for `S` and `T`, since
   `T = (T S) S⁻¹`. In particular `SL₂(ℤ)` is finitely generated (`Group.FG`).
+* `TauCeti.Matrix.SpecialLinearGroup.submonoidClosure_S_T`: `S` and `T` generate `SL₂(ℤ)` already as
+  a monoid, since `S⁻¹ = S³` and `T⁻¹ = S² (S T)² S`.
 * `TauCeti.Matrix.SpecialLinearGroup.apply_smul_eq_of_S_smul_of_T_smul`: a function on an
   `SL₂(ℤ)`-set that is invariant under `S` and `T` is invariant under all of `SL₂(ℤ)`.
 * `MonoidHom.range_le_iff_S_T`: a homomorphism out of `SL₂(ℤ)` takes values in a subgroup `K`
@@ -166,6 +168,20 @@ theorem closure_S_T_mul_S : Subgroup.closure {S, T * S} = (⊤ : Subgroup SL(2, 
   have hU : T * S ∈ Subgroup.closure {S, T * S} := Subgroup.subset_closure (by simp)
   -- `T = (T S) S⁻¹`
   exact Set.pair_subset hS (by simpa using mul_mem hU (inv_mem hS))
+
+open ModularGroup in
+/-- `S` and `T` generate `SL₂(ℤ)` as a monoid: no inverses are needed, because `S⁻¹ = S³` and
+`T⁻¹ = S² (S T)² S`. -/
+theorem submonoidClosure_S_T : Submonoid.closure {S, T} = (⊤ : Submonoid SL(2, ℤ)) := by
+  have hS : S ∈ Submonoid.closure {S, T} := Submonoid.subset_closure (by simp)
+  have hT : T ∈ Submonoid.closure {S, T} := Submonoid.subset_closure (by simp)
+  have hS' : S⁻¹ = S ^ 3 := by decide +kernel
+  have hT' : T⁻¹ = S ^ 2 * (S * T) ^ 2 * S := by decide +kernel
+  rw [eq_top_iff, ← Subgroup.top_toSubmonoid, ← SpecialLinearGroup.SL2Z_generators,
+    Subgroup.closure_toSubmonoid, Submonoid.closure_le, Set.inv_insert, Set.inv_singleton]
+  refine Set.union_subset Submonoid.subset_closure (Set.pair_subset ?_ ?_)
+  · exact hS' ▸ pow_mem hS 3
+  · exact hT' ▸ mul_mem (mul_mem (pow_mem hS 2) (pow_mem (mul_mem hS hT) 2)) hS
 
 open ModularGroup in
 /-- `SL₂(ℤ)` is finitely generated, by `S` and `T`. -/
