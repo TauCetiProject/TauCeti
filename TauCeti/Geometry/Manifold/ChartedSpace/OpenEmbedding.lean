@@ -24,7 +24,7 @@ variable {H X Y : Type*} [TopologicalSpace H] [TopologicalSpace X] [ChartedSpace
   [TopologicalSpace Y] [ChartedSpace H Y] {e : X → Y} {x : X}
   (he : IsOpenEmbedding e)
   (h : let : Nonempty H := ⟨chartAt H x x⟩
-       chartAt H (e x) = (chartAt H x).lift_openEmbedding he)
+       chartAt H (e x) = (chartAt H x).liftOpenEmbedding he)
 
 include h
 
@@ -33,13 +33,13 @@ coordinates of its preimage in the original chart. -/
 theorem chartAt_apply_of_eq_lift_openEmbedding (y : X) :
     chartAt H (e x) (e y) = chartAt H x y := by
   let : Nonempty H := ⟨chartAt H x x⟩
-  rw [h, OpenPartialHomeomorph.lift_openEmbedding_apply]
+  rw [h, OpenPartialHomeomorph.liftOpenEmbedding_apply]
 
 /-- A function in the lifted preferred chart has the same coordinate representative as
 its restriction along the embedding in the original chart. -/
 theorem comp_chartAt_symm_of_eq_lift_openEmbedding {A : Sort*} (f : Y → A) :
     f ∘ (chartAt H (e x)).symm = (f ∘ e) ∘ (chartAt H x).symm := by
   let : Nonempty H := ⟨chartAt H x x⟩
-  rw [h, OpenPartialHomeomorph.lift_openEmbedding_symm, Function.comp_assoc]
+  rw [h, OpenPartialHomeomorph.liftOpenEmbedding_symm, Function.comp_assoc]
 
 end Topology.IsOpenEmbedding

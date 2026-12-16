@@ -12,12 +12,12 @@ public import Mathlib.Algebra.Ring.Action.ConjAct
 /-!
 # Unipotence of conjugation
 
-If `a - 1` is nilpotent, conjugation by `a` is unipotent. Subtract the identity
-from conjugation and factor out right multiplication by the inverse of `a`.
-The remaining map is the difference of two commuting nilpotent endomorphisms.
+Conjugation transfers unipotence from a unit to a linear operator on the algebra.
+This lets one apply results on unipotent linear operators to subspaces that move
+under conjugation, such as the Lie algebras of conjugate subgroups.
 -/
 
-@[expose] public section
+public section
 
 namespace Units
 
@@ -27,10 +27,10 @@ variable {A : Type*} (R : Type*) [CommSemiring R] [Semiring A] [Algebra R A]
 def conjLinear : Aˣ →* Module.End R A :=
   (DistribMulAction.toModuleEnd (S := ConjAct Aˣ) R A).comp ConjAct.toConjAct.toMonoidHom
 
-theorem conjLinear_apply (a : Aˣ) (v : A) : conjLinear R a v = a.val * v * a.inv := rfl
+@[simp] theorem conjLinear_apply (a : Aˣ) (v : A) : conjLinear R a v = a.val * v * a.inv := (rfl)
 
 /-- Conjugation by a unipotent unit acts unipotently on the algebra. -/
-theorem isNilpotent_conjLinear {A : Type*} [Ring A] [Algebra R A] {a : Aˣ}
+theorem isNilpotent_conjLinear_sub_one {A : Type*} [Ring A] [Algebra R A] {a : Aˣ}
     (ha : IsNilpotent (a.val - 1)) :
     IsNilpotent (conjLinear R a - 1) := by
   let N := a.val - 1
@@ -40,7 +40,7 @@ theorem isNilpotent_conjLinear {A : Type*} [Ring A] [Algebra R A] {a : Aˣ}
   have he : conjLinear R a - 1 =
       LinearMap.mulRight R a.inv * (LinearMap.mulLeft R N - LinearMap.mulRight R N) := by
     ext v
-    simp [conjLinear_apply, N, sub_mul, mul_sub, mul_assoc]
+    simp [N, sub_mul, mul_sub, mul_assoc]
   rw [he]
   apply Commute.isNilpotent_mul_left _ hn
   ext v

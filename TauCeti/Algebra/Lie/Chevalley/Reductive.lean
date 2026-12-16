@@ -262,7 +262,8 @@ private theorem baseChangeEquiv_lie_root_reflectionPerm_fst
       (baseChangeEquiv c A x).2 i ⊗ₜ[ℤ] P.coroot i := by
   classical
   let toral := (LinearMap.fst ℤ Y (ι →₀ ℤ)).comp (equivProd c).toLinearMap
-  let coord := (Finsupp.lapply i).comp ((LinearMap.snd ℤ Y (ι →₀ ℤ)).comp (equivProd c).toLinearMap)
+  let coord := (FunLike.evalLinearMap ℤ (ι →₀ ℤ) i).comp
+    ((LinearMap.snd ℤ Y (ι →₀ ℤ)).comp (equivProd c).toLinearMap)
   have h : toral.comp ((bracketBilin c).flip (root c (P.reflectionPerm i i))) =
       coord.smulRight (P.coroot i) := by
     refine linearMap_ext (by simp [toral, coord]) fun j ↦ ?_
@@ -300,7 +301,7 @@ theorem mem_center_baseChange_iff (x : A ⊗[ℤ] ChevalleyLieAlgebra c) :
       ext i
       refine P.eq_zero_of_forall_root'_smul_eq_zero_of_forall_coroot'_smul_eq_zero i
         (fun y ↦ ?_) fun z ↦ ?_
-      · rw [zsmul_eq_mul, ← hcoord, hx, map_zero, Prod.snd_zero, Finsupp.zero_apply]
+      · rw [zsmul_eq_mul, ← hcoord, hx, map_zero, Prod.snd_zero, zero_apply]
       · have h := baseChangeEquiv_lie_root_reflectionPerm_fst c A x i
         rw [← lie_skew, hx, neg_zero, map_zero, Prod.fst_zero] at h
         simpa [RootPairing.coroot'] using

@@ -115,7 +115,7 @@ theorem coeff_pPartitionEnumerator (γ : P → L) (t : σ →₀ ℕ) :
       ((Finset.univ.filter (IsPPartition γ)).filter
         fun f : P → σ => ∑ s, single (f s) 1 = t).card := by
   simp only [pPartitionEnumerator_def, coeff_sum, X, ← monomial_sum_one, coeff_monomial,
-    Finset.sum_boole]
+    Finset.sum_boole, @eq_comm _ t]
 
 /-- The P-partition enumerator of the empty poset is `1`. -/
 @[simp]
