@@ -180,8 +180,8 @@ private theorem eq_sum_smul_morseCrossProduct_lapply (hδ : 0 < δ) (hδ' : 0 < 
       Φ (Finsupp.single ((criticalPointsCompFstAddCompSndEquiv _ _ hX.mdifferentiable
           hY.mdifferentiable).symm (circleCosTwoMaxCrit δ r i, circleCosTwoMaxCrit δ' r' j)) 1) •
         morseCrossProduct _ _ R hX.mdifferentiable hY.mdifferentiable
-          (FunLike.evalLinearMap _ _ (circleCosTwoMaxCrit δ r i))
-          (FunLike.evalLinearMap _ _ (circleCosTwoMaxCrit δ' r' j)) := by
+          (FunLike.evalLinearMap R (_ →₀ R) (circleCosTwoMaxCrit δ r i))
+          (FunLike.evalLinearMap R (_ →₀ R) (circleCosTwoMaxCrit δ' r' j)) := by
   classical
   refine Finsupp.lhom_ext' fun P ↦ LinearMap.ext_ring ?_
   obtain ⟨⟨x, y⟩, rfl⟩ :=
@@ -262,8 +262,8 @@ theorem exists_eq_comp_signedMorseBoundary_prod_circleCosTwo (hδ : 0 < δ) (hδ
         ((criticalPointsCompFstAddCompSndEquiv _ _ hX.mdifferentiable hY.mdifferentiable).symm
           (circleCosTwoMaxCrit δ r i, circleCosTwoMaxCrit δ' r' j)) 1) •
         (morseCrossProduct _ _ R hX.mdifferentiable hY.mdifferentiable
-          (FunLike.evalLinearMap _ _ (circleCosTwoMaxCrit δ r i))
-          (FunLike.evalLinearMap _ _ (circleCosTwoMaxCrit δ' r' j)) - s i j • w) := by
+          (FunLike.evalLinearMap R (_ →₀ R) (circleCosTwoMaxCrit δ r i))
+          (FunLike.evalLinearMap R (_ →₀ R) (circleCosTwoMaxCrit δ' r' j)) - s i j • w) := by
       conv_lhs => rw [hdecomp]
       simp only [smul_sub, Finset.sum_sub_distrib, smul_smul, t, Finset.sum_smul]
     rw [heq]

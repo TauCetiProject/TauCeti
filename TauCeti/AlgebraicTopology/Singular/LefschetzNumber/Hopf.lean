@@ -719,7 +719,7 @@ theorem intCast_hopfSimplexIndex_realizationMap [Finite ι] {R : Type*} [Ring R]
   have hone : (Matrix.of fun i j ↦ (e (vertex K (c.vertexEmbedding i)) : ι →₀ ℝ)
       (c.vertexEmbedding j)) = 1 := by
     ext i j
-    simp [e, Matrix.one_apply, Finsupp.single_apply, c.vertexEmbedding.injective.eq_iff]
+    simp [e, Matrix.one_apply, Finsupp.single_apply, c.vertexEmbedding.injective.eq_iff, eq_comm]
   rw [← hf, intCast_hopfSimplexIndex_realizationMap_comp_symm hh f hε₀ hε c, hfilter,
     Finset.sum_singleton, hone, Matrix.det_one, sign_one, SignType.coe_one, one_mul]
 

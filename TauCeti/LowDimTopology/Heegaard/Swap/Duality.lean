@@ -185,7 +185,7 @@ theorem swapPlusMinusPairing_mk_single_single [DecidableEq H.Generator] (x y : H
   rw [swapPlusMinusPairing_mk_single_X_pow]
   by_cases hxy : x = y
   · subst hxy
-    simp [T_apply]
+    simp only [Finsupp.single_eq_same, Int.reduceNeg, T_apply, true_and]
     congr 1
     exact propext ⟨fun h => by omega, fun h => by omega⟩
   · simp [hxy, Finsupp.single_eq_of_ne (H.swapGeneratorEquiv.injective.ne hxy).symm]

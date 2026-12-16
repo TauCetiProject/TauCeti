@@ -268,14 +268,14 @@ theorem basisModificationDeltaZero_eq_sum_gradedPow_add_sum_add_sum [Fintype X]
     rcases b with j | jk
     · rw [basisModificationDeltaZero_degreeOneBasis_inl]
       simp only [Sum.inl.injEq, reduceCtorEq, ↓reduceIte, ite_smul, one_smul, zero_smul,
-        Finset.sum_ite_eq, Finset.mem_univ, Finset.sum_const_zero, add_zero,
+        Finset.sum_ite_eq', Finset.mem_univ, Finset.sum_const_zero, add_zero,
         degreeOneDeriv_degreeOneBasis_inl]
       congr 1
       rw [Finset.sum_eq_single j (fun i _ hij ↦ by rw [ite_eq_right (Ne.symm hij), map_zero])
         (fun h ↦ (h (Finset.mem_univ j)).elim), ite_eq_left rfl, map_nsmul]
     · rw [basisModificationDeltaZero_degreeOneBasis_inr]
       simp only [reduceCtorEq, Sum.inr.injEq, ↓reduceIte, zero_smul, Finset.sum_const_zero,
-        zero_add, ite_smul, one_smul, Finset.sum_ite_eq, Finset.mem_univ,
+        zero_add, ite_smul, one_smul, Finset.sum_ite_eq', Finset.mem_univ,
         degreeOneDeriv_degreeOneBasis_inr, map_sub, Finset.sum_sub_distrib]
       congr 2
       · rw [Finset.sum_eq_single jk.val.1 (fun i _ hij ↦ by rw [ite_eq_right (Ne.symm hij),

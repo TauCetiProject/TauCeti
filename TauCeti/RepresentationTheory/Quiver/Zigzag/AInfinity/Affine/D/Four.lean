@@ -150,7 +150,7 @@ theorem liuWangAffineD4Coefficients_apply (c : k) (d : Fin 4 → (AffineDynkinTy
   · obtain ⟨j, rfl⟩ := h
     simp only [hinj]
     simp
-  · refine Finset.sum_eq_zero fun j _ ↦ ite_eq_right fun hj ↦ h ⟨j, hj.symm⟩
+  · refine Finset.sum_eq_zero fun j _ ↦ ite_eq_right fun hj ↦ h ⟨j, hj⟩
 
 variable {k} in
 /-- Liu--Wang's coefficients are supported on closed walks, read in product order. -/
