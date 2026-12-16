@@ -235,12 +235,15 @@ theorem klDiv_compProd_prodMkLeft_eq_add (ρ : Measure (Ω × α)) [IsFiniteMeas
   have hρ : (ρ.snd ⊗ₘ (ρ.map Prod.swap).condKernel).map Prod.swap = ρ := by
     rw [← Measure.fst_map_swap, Measure.disintegrate, Measure.map_map measurable_swap
       measurable_swap, Prod.swap_swap_eq, Measure.map_id]
-  obtain ⟨X, hXe⟩ : ∃ X, X = (ρ ⊗ₘ post).map e := ⟨_, rfl⟩
-  have : IsFiniteMeasure X := by rw [hXe]; infer_instance
+  generalize hXe : (ρ ⊗ₘ post).map e = X
+  have : IsFiniteMeasure X := by rw [← hXe]; infer_instance
   have hX : X.fst = ρ.snd ⊗ₘ rev := by
-    rw [hXe, Measure.fst, Measure.map_map measurable_fst e.measurable, ← hrev]
-    -- `Prod.fst ∘ e` sends `((a, b), g)` to `(b, g)`.
-    congr 1
+    -- `Prod.fst ∘ e` sends `((a, b), g)` to `(b, g)`. Mathlib has no apply lemmas for
+    -- `MeasurableEquiv.prodAssoc` and `MeasurableEquiv.prodComm`, so unfold them.
+    have he : Prod.fst ∘ e = fun p ↦ (p.1.2, p.2) := by
+      funext p
+      simp [e, MeasurableEquiv.prodAssoc, MeasurableEquiv.prodComm]
+    rw [← hXe, Measure.fst, Measure.map_map measurable_fst e.measurable, he, hrev]
   have key : ∀ (η : Kernel α γ) [IsMarkovKernel η],
       klDiv (ρ ⊗ₘ post) (ρ ⊗ₘ Kernel.prodMkLeft Ω η) =
         klDiv (ρ.snd ⊗ₘ rev) (ρ.snd ⊗ₘ η) +
@@ -249,7 +252,7 @@ theorem klDiv_compProd_prodMkLeft_eq_add (ρ : Measure (Ω × α)) [IsFiniteMeas
     -- Given `b`, `a` is drawn from a conditional kernel `c b` and `g` from `η b`, in either order.
     rw [← Measure.klDiv_map_measurableEquiv _ _ e]
     conv_lhs => enter [2, 2, 1]; rw [← hρ]
-    rw [Measure.map_map_swap_compProd_prodMkLeft, ← hXe]
+    rw [Measure.map_map_swap_compProd_prodMkLeft, hXe]
     conv_lhs => rw [← X.disintegrate X.condKernel, hX]
     rw [klDiv_compProd_eq_add, ← hX, X.disintegrate X.condKernel]
   rw [key κ, key rev, klDiv_self, zero_add]

@@ -8,7 +8,6 @@ module
 public import TauCeti.Probability.DenoisingDiffusion.Posterior
 public import TauCeti.Probability.DenoisingDiffusion.VariationalBound
 
-import Mathlib.Probability.Distributions.Gaussian.Fernique
 import TauCeti.Probability.Distributions.Gaussian.Conditional.BayesUpdate
 import TauCeti.InformationTheory.KullbackLeibler.ChainRule
 import TauCeti.InformationTheory.KullbackLeibler.Gaussian
@@ -30,8 +29,9 @@ state at time `t - 1` given the states at times `0` and `t`, and that each surro
 corresponding term `klDiv (qₜ ⊗ₘ rev t) (qₜ ⊗ₘ κ)` of the path divergence, where `qₜ` is the law
 of the state at time `t` and `rev t` a reverse kernel of the forward chain, plus a term that does
 not depend on the model: the conditional mutual information of the states at times `0` and
-`t - 1` given the state at time `t`. So minimizing the surrogate over model kernels is minimizing
-the path divergence.
+`t - 1` given the state at time `t`. So whenever that conditional mutual information is finite, as
+it is for `t ≥ 2`, minimizing the `t`-th surrogate term over model kernels is minimizing the
+corresponding reverse-step term.
 
 ## Main results
 
@@ -42,7 +42,8 @@ the path divergence.
   `κ = rev t`.
 * `TauCeti.Probability.klDiv_posterior_rev_le`: that conditional mutual information is at most
   `(d / 2) * log ((1 - alphaBar β t) / ((1 - β t) * (1 - alphaBar β (t - 1))))` for `t ≥ 2`,
-  whatever the initial law, so the surrogate exceeds the path divergence by a finite amount.
+  whatever the initial law, so for `t ≥ 2` the `t`-th surrogate term exceeds the corresponding
+  reverse-step term by a finite amount.
 
 ## Implementation notes
 
@@ -138,8 +139,9 @@ theorem klDiv_posterior_eq_add (μ₀ : Measure (EuclideanSpace ℝ ι)) [IsFini
 `√(alphaBar β t) • x₀ + √(1 - alphaBar β t) • e` at time `t` is a variance mismatch, in terms of
 the ratio `r` of the two variances, plus a multiple of `‖e‖ ^ 2`. -/
 private theorem klDiv_postKernel_gaussianKernel (hβ₀ : 0 < β t) (hβ₁ : β t < 1)
-    (ha : alphaBar β t = alphaBar β (t - 1) * (1 - β t)) (ha'₀ : 0 ≤ alphaBar β (t - 1))
-    (hab : alphaBar β (t - 1) < 1) (x₀ e : EuclideanSpace ℝ ι) :
+    (ha₁ : alphaBar β t < 1)
+    (hr : 0 < (1 - β t) * (1 - alphaBar β (t - 1)) / (1 - alphaBar β t))
+    (x₀ e : EuclideanSpace ℝ ι) :
     klDiv (postKernel β t (x₀, √(alphaBar β t) • x₀ + √(1 - alphaBar β t) • e))
         (gaussianKernel (√(1 - β t))⁻¹ (β t / (1 - β t))
           (√(alphaBar β t) • x₀ + √(1 - alphaBar β t) • e)) =
@@ -148,41 +150,27 @@ private theorem klDiv_postKernel_gaussianKernel (hβ₀ : 0 < β t) (hβ₁ : β
           Real.log ((1 - β t) * (1 - alphaBar β (t - 1)) / (1 - alphaBar β t))) +
         β t / (2 * (1 - alphaBar β t)) * ‖e‖ ^ 2) := by
   set r := (1 - β t) * (1 - alphaBar β (t - 1)) / (1 - alphaBar β t) with hr_def
-  have ha₁ : alphaBar β t < 1 := by
-    rw [ha]
-    nlinarith
   have hα : 0 < 1 - β t := sub_pos.2 hβ₁
   have hw : 0 < 1 - alphaBar β t := sub_pos.2 ha₁
-  have hr : 0 < r := div_pos (mul_pos hα (sub_pos.2 hab)) hw
   have hv : 0 < β t / (1 - β t) := div_pos hβ₀ hα
   have hpv : postVar β t = r * (β t / (1 - β t)) := by
     rw [postVar_def, hr_def]
     field_simp
+  -- The two means differ by `(β t / (√(1 - β t) * √(1 - alphaBar β t))) • e`.
+  have hmean : ∀ y : EuclideanSpace ℝ ι,
+      ‖(√(1 - β t))⁻¹ • (y - (β t / √(1 - alphaBar β t)) • e) - (√(1 - β t))⁻¹ • y‖ ^ 2 =
+        β t ^ 2 / ((1 - β t) * (1 - alphaBar β t)) * ‖e‖ ^ 2 := fun y ↦ by
+    rw [← smul_sub, sub_sub_cancel_left, norm_smul, norm_neg, norm_smul, mul_pow, mul_pow]
+    simp only [Real.norm_eq_abs, sq_abs, inv_pow, div_pow, Real.sq_sqrt hα.le,
+      Real.sq_sqrt hw.le]
+    field_simp
   rw [postKernel_apply, postMean_eq_noise hβ₁ ha₁, gaussianKernel_apply, hpv,
     klDiv_multivariateGaussian_smul_one _ _ (mul_pos hr hv) hv, mul_div_cancel_right₀ _ hv.ne',
-    smul_sub, sub_sub_cancel_left, norm_neg, norm_smul, norm_smul, Real.norm_eq_abs,
-    Real.norm_eq_abs, abs_of_pos (inv_pos.2 (Real.sqrt_pos.2 hα)),
-    abs_of_pos (div_pos hβ₀ (Real.sqrt_pos.2 hw))]
+    hmean]
   -- Only the mean term remains: the squared distance between the two means, divided by
   -- `2 * β t / (1 - β t)`.
   congr 2
-  rw [mul_pow, mul_pow, div_pow, inv_pow, Real.sq_sqrt hα.le, Real.sq_sqrt hw.le]
   field_simp
-
-omit [DecidableEq ι] in
-/-- The average over a standard Gaussian `e` of `C + K * ‖e‖ ^ 2`, for `C, K ≥ 0`, is
-`C + K * d`, where `d` is the dimension. -/
-private theorem lintegral_ofReal_add_mul_norm_sq_stdGaussian {C K : ℝ} (hC : 0 ≤ C) (hK : 0 ≤ K) :
-    ∫⁻ e, ENNReal.ofReal (C + K * ‖e‖ ^ 2) ∂stdGaussian (EuclideanSpace ℝ ι) =
-      ENNReal.ofReal (C + K * Fintype.card ι) := by
-  have hint : Integrable (fun e : EuclideanSpace ℝ ι ↦ ‖e‖ ^ 2) (stdGaussian _) :=
-    (IsGaussian.memLp_two_id (μ := stdGaussian _)).integrable_norm_pow two_ne_zero
-  have hf : Integrable (fun e : EuclideanSpace ℝ ι ↦ C + K * ‖e‖ ^ 2) (stdGaussian _) :=
-    (integrable_const _).add (hint.const_mul _)
-  rw [← ofReal_integral_eq_lintegral_ofReal hf
-    (Filter.Eventually.of_forall fun e ↦ by positivity), integral_add (integrable_const _)
-    (hint.const_mul _), integral_const, probReal_univ, one_smul, integral_const_mul,
-    integral_norm_sq_stdGaussian, finrank_euclideanSpace]
 
 /-- **The conditional mutual information of a posterior-conditioned term is finite**, with no
 moment assumption on the initial law. Let `rev` be reverse kernels of the forward chain through
@@ -230,10 +218,10 @@ theorem klDiv_posterior_rev_le (μ₀ : Measure (EuclideanSpace ℝ ι)) [IsProb
             (Kernel.measurable_klDiv _ _).comp measurable_prodMk_left
           rw [noiseKernel_apply_eq_map, lintegral_map hm (by fun_prop)]
           simp only [Kernel.prodMkLeft_apply, hQ, hC_def, hK_def, hr_def,
-            klDiv_postKernel_gaussianKernel hβ₀ hβ₁ ha ha'₀ hab x₀]
+            klDiv_postKernel_gaussianKernel hβ₀ hβ₁ ha₁ hr x₀]
     _ = ENNReal.ofReal (C + K * Fintype.card ι) := by
-          rw [lintegral_ofReal_add_mul_norm_sq_stdGaussian hC hK, lintegral_const, measure_univ,
-            mul_one]
+          rw [lintegral_ofReal_add_mul_norm_sq_stdGaussian _ hC hK, finrank_euclideanSpace,
+            lintegral_const, measure_univ, mul_one]
     _ = _ := by
           -- The bound is `-(d / 2) * log r`, since `r - 1 = -(β t / (1 - alphaBar β t))`.
           have hinv : (1 - alphaBar β t) / ((1 - β t) * (1 - alphaBar β (t - 1))) = r⁻¹ := by
