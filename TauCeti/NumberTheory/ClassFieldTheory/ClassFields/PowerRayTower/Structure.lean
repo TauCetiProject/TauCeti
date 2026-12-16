@@ -78,25 +78,6 @@ section NeZero
 
 variable [NeZero p]
 
-variable (p 𝔣) in
-/-- The automorphisms of `K(p^∞ 𝔣)` trivial on `K(pᵐ 𝔣)` form an open subgroup. -/
-theorem isOpen_ker_restrictNormalHom_rayTowerField (m : ℕ) :
-    IsOpen ((inclusion (rayClassField_le_rayTowerField p 𝔣 m)).restrictNormalHom.ker :
-      Set Gal(rayTowerField p 𝔣/K)) :=
-  Subgroup.isOpen_of_mem_nhds _
-    ((hasBasis_nhds_one_ker_restrictNormalHom_rayTowerField p 𝔣).mem_of_mem trivial)
-
-variable (p 𝔣) in
-/-- The subgroups of automorphisms of `K(p^∞ 𝔣)` trivial on `K(pᵐ 𝔣)` decrease with `m`. -/
-theorem antitone_ker_restrictNormalHom_rayTowerField :
-    Antitone fun m ↦ (inclusion (rayClassField_le_rayTowerField p 𝔣 m)).restrictNormalHom.ker := by
-  intro m n hmn
-  beta_reduce
-  rw [← map_ker_proj_rayTowerArtinEquiv, ← map_ker_proj_rayTowerArtinEquiv]
-  refine Subgroup.map_mono fun x hx ↦ ?_
-  rw [MonoidHom.mem_ker, GroupTower.proj_apply] at hx ⊢
-  rw [← classMap_rayTowerClassGroupTower_lim p 𝔣 x hmn, hx, map_one]
-
 /-- **The subgroups `Uₘ` are pro-`p`.** For `m ≥ 1` the automorphisms of `K(p^∞ 𝔣)` trivial on
 `K(pᵐ 𝔣)` form a pro-`p` group: an open subgroup of it contains some `Uₙ`, and `Uₘ ⧸ Uₙ` has
 exponent dividing `p ^ (n - m)`. No condition on the units of `𝓞 K` is needed. -/
@@ -117,22 +98,6 @@ theorem isProP_ker_restrictNormalHom_rayTowerField {m : ℕ} (hm : 1 ≤ m) :
   rw [Nat.add_sub_cancel] at h
   obtain ⟨τ, hτ, hτσ⟩ := hn (antitone_ker_restrictNormalHom_rayTowerField p 𝔣 (by omega) h)
   rwa [show τ = ⟨σ, hσ⟩ ^ p ^ n from Subtype.ext hτσ] at hτ
-
-/-- **The subgroups `Uₘ` are torsion-free** once `m ≥ 2` and no unit `u ≠ 1` of `𝓞 K` is congruent
-to one modulo `pᵐ 𝔣`. -/
-theorem isMulTorsionFree_ker_restrictNormalHom_rayTowerField {m : ℕ} (hm : 2 ≤ m)
-    (hU : unitsCongruenceSubgroup (rayTowerModulus p 𝔣 m) = ⊥) :
-    IsMulTorsionFree (inclusion (rayClassField_le_rayTowerField p 𝔣 m)).restrictNormalHom.ker :=
-  .of_not_isOfFinOrder fun σ hσ1 hσ ↦ hσ1 <| Subtype.ext <|
-    eq_one_of_isOfFinOrder_of_restrictNormalHom_eq_one hm hU σ.property
-      ((Subgroup.subtype _).isOfFinOrder hσ)
-
-variable (p 𝔣) in
-/-- The automorphisms of `K(p^∞ 𝔣)` trivial on `K(pᵐ 𝔣)` form a compact group. -/
-instance compactSpace_ker_restrictNormalHom_rayTowerField (m : ℕ) :
-    CompactSpace (inclusion (rayClassField_le_rayTowerField p 𝔣 m)).restrictNormalHom.ker :=
-  isCompact_iff_compactSpace.mp
-    (Subgroup.isClosed_of_isOpen _ (isOpen_ker_restrictNormalHom_rayTowerField p 𝔣 m)).isCompact
 
 /-- **The subgroups `Uₘ` are topologically finitely generated** once `m ≥ 2` and no unit `u ≠ 1`
 of `𝓞 K` is congruent to one modulo `pᵐ 𝔣`: their Frattini subgroup `Uₘ₊₁` is open. -/
