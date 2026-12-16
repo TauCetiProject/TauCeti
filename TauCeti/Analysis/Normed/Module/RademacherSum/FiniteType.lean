@@ -143,6 +143,8 @@ theorem rademacherTypeConstant_monotone : Monotone (rademacherTypeConstant E) :=
   intro x
   let e : Fin m ↪ Fin n := Fin.castLEEmb hmn
   have hnorm : ‖WithLp.toLp 2 (Function.extend e (WithLp.ofLp x.val) 0)‖ = ‖x.val‖ := by
+    rw [← funext (LinearIsometry.piLpExtendByZero_apply_ofLp 2 ℤ E e x.val),
+      WithLp.toLp_ofLp]
     exact (LinearIsometry.piLpExtendByZero 2 ℤ E e).norm_map x.val
   have h := rademacherSecondMoment_le_typeConstant
     (Function.extend e (WithLp.ofLp x.val) 0) (hnorm.trans_le x.property)
