@@ -165,6 +165,13 @@ theorem basepointIntersectionOrder_cons_left (hzs : z ∉ s) (hgw : g w = z)
     (chart_mem_maximalAtlas w) hφ (mem_chart_source ℂ w) hzφ hg]
   simp [chartAt_self_eq]
 
+omit [T2Space α] [IsManifold 𝓘(ℂ) 1 α] in
+/-- A curve holomorphic on an open set `U` is holomorphic near every point of `U`. -/
+private theorem eventually_mdifferentiableAt_of_mdifferentiableOn {U : Set ℂ} (hU : IsOpen U)
+    (hg : MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) g U) (hw : w ∈ U) :
+    ∀ᶠ t in 𝓝 w, MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) g t :=
+  hU.eventually_mem hw |>.mono fun _ ht => hg.mdifferentiableAt (hU.mem_nhds ht)
+
 /-- **The basepoint multiplicity of a curve with one moving point.** Let `g` be holomorphic on an
 open set `U ⊆ ℂ` and constant near none of the preimages of `z` in `U`, and let `s` be an
 unordered tuple not containing `z`. Then the basepoint intersection number of
@@ -177,11 +184,11 @@ theorem basepointIntersectionNumber_cons_left {U : Set ℂ} (hU : IsOpen U) (hzs
       ∑ᶠ t ∈ U ∩ g ⁻¹' {z}, (RiemannSurface.localMultiplicity g t : ℕ∞) := by
   rw [basepointIntersectionNumber_eq_of_subset (W := U ∩ g ⁻¹' {z}) inter_subset_left
       fun t ht hmem =>
-      ⟨ht, ((Sym.mem_cons.1 (Sym.mem_basepointDivisor.1 hmem)).resolve_right hzs).symm⟩,
+      ⟨ht, Sym.eq_of_cons_mem_basepointDivisor hzs hmem⟩,
     basepointIntersectionNumber_def]
   refine finsum_mem_congr rfl fun t ht => ?_
   exact basepointIntersectionOrder_cons_left hzs ht.2
-    (hU.eventually_mem ht.1 |>.mono fun t' ht' => hg.mdifferentiableAt (hU.mem_nhds ht'))
+    (eventually_mdifferentiableAt_of_mdifferentiableOn hU hg ht.1)
     (hne t ht.1 ht.2)
 
 /-- **An injective curve with one moving point meets `V_z` once.** If `g` is holomorphic and
@@ -192,14 +199,14 @@ theorem basepointIntersectionNumber_cons_left_eq_one {U : Set ℂ} (hU : IsOpen 
     basepointIntersectionNumber z (fun t => g t ::ₛ s) U = 1 := by
   obtain ⟨t₀, ht₀, rfl⟩ := hz
   have hg₀ : ∀ᶠ t in 𝓝 t₀, MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) g t :=
-    hU.eventually_mem ht₀ |>.mono fun t ht => hg.mdifferentiableAt (hU.mem_nhds ht)
+    eventually_mdifferentiableAt_of_mdifferentiableOn hU hg ht₀
   have hmult : RiemannSurface.localMultiplicity g t₀ = 1 :=
     (RiemannSurface.localMultiplicity_eq_one_iff hg₀).2 ⟨U, hU.mem_nhds ht₀, hinj⟩
   have hne : ¬EventuallyConst g (𝓝 t₀) := fun h => by
     rw [← RiemannSurface.localMultiplicity_eq_zero_iff hg₀, hmult] at h
     exact one_ne_zero h
   rw [basepointIntersectionNumber_eq_of_subset (singleton_subset_iff.2 ht₀) fun t ht hmem =>
-      hinj ht ht₀ ((Sym.mem_cons.1 (Sym.mem_basepointDivisor.1 hmem)).resolve_right hzs).symm,
+      hinj ht ht₀ (Sym.eq_of_cons_mem_basepointDivisor hzs hmem),
     basepointIntersectionNumber_singleton,
     basepointIntersectionOrder_cons_left hzs rfl hg₀ hne, hmult, Nat.cast_one]
 
@@ -211,7 +218,7 @@ theorem basepointIntersectionNumber_cons_left_eq_zero {U : Set ℂ} (hzs : z ∉
     (hz : z ∉ g '' U) :
     basepointIntersectionNumber z (fun t => g t ::ₛ s) U = 0 :=
   basepointIntersectionNumber_eq_zero_of_forall_notMem fun t ht hmem =>
-    hz ⟨t, ht, ((Sym.mem_cons.1 (Sym.mem_basepointDivisor.1 hmem)).resolve_right hzs).symm⟩
+    hz ⟨t, ht, Sym.eq_of_cons_mem_basepointDivisor hzs hmem⟩
 
 end TauCeti
 

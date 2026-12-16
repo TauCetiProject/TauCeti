@@ -273,9 +273,8 @@ theorem pow_add_sum_symOpenPartialHomeomorph_mul_pow_eq_prod {ι : Type*} [Finty
   obtain ⟨p, rfl⟩ := hs
   simp only [symOpenPartialHomeomorph_sumSubtype_apply_sigma]
   rw [← TauCeti.Polynomial.eval_monicOfCoeff, ← Sym.toMonic_eq_monicOfCoeff_coeffEquiv,
-    Sym.eval_toMonic, Sym.filter_mem_sumSubtype hVdisj, Sym.coe_map, Multiset.map_map,
-    Multiset.map_map]
-  rfl
+    Sym.eval_toMonic, Sym.filter_mem_sumSubtype hVdisj, Sym.coe_map]
+  simp [Multiset.map_map]
 
 /-- **The unordered tuples through a point form an affine hyperplane in every elementary-symmetric
 chart that they meet.** If some tuple of the source of the chart contains `z`, then there are a
