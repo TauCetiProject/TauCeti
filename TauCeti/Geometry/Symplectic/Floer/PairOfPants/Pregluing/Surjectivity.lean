@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.GluedSolution
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Exhaustion
+import TauCeti.Analysis.Normed.Operator.ApproximateInverse
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Regularity
 
 /-!
@@ -306,8 +307,8 @@ theorem exists_pos_forall_eventually_exists_rightInverse_ae_eq_orthonormalJet_su
   refine ⟨Q, hQR, hQn, ξk, hkae, ?_, ?_, hξF, fun η hη hηF hηk ↦ ?_⟩
   · exact hk.trans ((min_le_right _ _).trans (div_le_self hε.le hc1))
   · -- The kernel component is at most `(1 + ‖Q‖ b) ‖ξ_k‖ ≤ c δ ≤ ε`.
-    calc _ ≤ c * ‖ξk‖ := norm_sub_apply_floerConformalW1pOperator_apply_le
-          (hQn.trans (le_max_left _ _)) (hbk _)
+    calc _ ≤ c * ‖ξk‖ :=
+          norm_sub_apply_le_of_opNorm_le_of_norm_le Q (hQn.trans (le_max_left _ _)) (hbk _)
       _ ≤ c * δ := mul_le_mul_of_nonneg_left hk (by linarith)
       _ ≤ c * (ε / c) := mul_le_mul_of_nonneg_left (min_le_right _ _) (by linarith)
       _ = ε := mul_div_cancel₀ ε (by linarith)

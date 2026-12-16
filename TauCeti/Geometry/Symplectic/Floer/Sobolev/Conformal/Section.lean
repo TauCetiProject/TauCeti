@@ -783,21 +783,6 @@ theorem norm_floerConformalW1pOperator_apply_le (hρ : IsWeight U ρ)
   rw [floerConformalW1pOperator_def, ContinuousLinearMap.comp_apply]
   exact norm_jetOperator_apply_le hM hcoeff _
 
-/-- **A bound on the kernel component.** Let `Q : Lᵖ(U, ρ ds dt) → W^{1,p}_0(U, V)` have norm at
-most `C`, such as a right inverse of the linearized Floer operator `D_w`. If `‖D_w ξ‖ ≤ b ‖ξ‖`, for
-instance by `TauCeti.SymplecticForm.norm_floerConformalW1pOperator_apply_le`, then the component
-`ξ - Q (D_w ξ)` of `ξ` along the kernel of `D_w`, by which the gluing theorems parametrize nearby
-solutions, has norm at most `(1 + C b) ‖ξ‖`. -/
-theorem norm_sub_apply_floerConformalW1pOperator_apply_le
-    {Q : Lp V p (areaMeasure U ρ) →L[ℝ] W1p V U ρ p} {b C : ℝ} (hQ : ‖Q‖ ≤ C) {ξ : W1p V U ρ p}
-    (hb : ‖ω.floerConformalW1pOperator U ρ p J Ks Kt w ξ‖ ≤ b * ‖ξ‖) :
-    ‖ξ - Q (ω.floerConformalW1pOperator U ρ p J Ks Kt w ξ)‖ ≤ (1 + C * b) * ‖ξ‖ := by
-  have hC : 0 ≤ C := (opNorm_nonneg Q).trans hQ
-  calc _ ≤ ‖ξ‖ + ‖Q‖ * ‖ω.floerConformalW1pOperator U ρ p J Ks Kt w ξ‖ :=
-        (norm_sub_le _ _).trans (add_le_add_right (le_opNorm _ _) _)
-    _ ≤ ‖ξ‖ + C * (b * ‖ξ‖) := by gcongr
-    _ = (1 + C * b) * ‖ξ‖ := by ring
-
 /-- **The linearization of the conformal Floer coefficients is the linearized Floer operator.**
 Let `2 < p < ∞` and let `ρ` have bounded geometry on `U`. Let `ρ^(-1/2) ∂t w` be bounded, let `J`
 be bounded, and let `J'`, `G'` be bounded derivatives in `y` of `J` and of the zeroth-order term
