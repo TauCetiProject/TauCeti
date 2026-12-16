@@ -32,6 +32,9 @@ A `3 × 3` block matrix on `(l ⊕ m) ⊕ n` whose off-diagonal parts are given 
 and `Matrix.fromCols` is regrouped as a block matrix on `l ⊕ (m ⊕ n)` along `Equiv.sumAssoc`.
 
 * `Matrix.fromBlocks_fromBlocks_submatrix_sumAssoc_symm`: the regrouped blocks.
+
+Taking blocks of rows or columns commutes with `Matrix.map` (`Matrix.toCols₁_map` and its
+variants).
 -/
 
 public section
@@ -92,5 +95,31 @@ theorem fromBlocks_fromBlocks_submatrix_sumAssoc_symm {l m n l' m' n' : Type*}
         (Equiv.sumAssoc l m n).symm (Equiv.sumAssoc l' m' n').symm =
       fromBlocks K (fromCols F₁ Fₗ) (fromRows G₁ Gₗ) (fromBlocks N Fₘ Gₘ H) := by
   ext (_ | _ | _) (_ | _ | _) <;> simp
+
+section Blocks
+
+variable {S m n m₁ m₂ n₁ n₂ : Type*}
+
+/-- The first columns of `A.map f` are the first columns of `A`, mapped by `f`. -/
+theorem toCols₁_map (A : Matrix m (n₁ ⊕ n₂) R) (f : R → S) :
+    (A.map f).toCols₁ = A.toCols₁.map f := by
+  ext; rfl
+
+/-- The last columns of `A.map f` are the last columns of `A`, mapped by `f`. -/
+theorem toCols₂_map (A : Matrix m (n₁ ⊕ n₂) R) (f : R → S) :
+    (A.map f).toCols₂ = A.toCols₂.map f := by
+  ext; rfl
+
+/-- The first rows of `A.map f` are the first rows of `A`, mapped by `f`. -/
+theorem toRows₁_map (A : Matrix (m₁ ⊕ m₂) n R) (f : R → S) :
+    (A.map f).toRows₁ = A.toRows₁.map f := by
+  ext; rfl
+
+/-- The last rows of `A.map f` are the last rows of `A`, mapped by `f`. -/
+theorem toRows₂_map (A : Matrix (m₁ ⊕ m₂) n R) (f : R → S) :
+    (A.map f).toRows₂ = A.toRows₂.map f := by
+  ext; rfl
+
+end Blocks
 
 end Matrix
