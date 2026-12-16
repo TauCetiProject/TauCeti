@@ -10,6 +10,7 @@ public import TauCeti.Combinatorics.SimpleGraph.Spectrum
 import TauCeti.Analysis.Matrix.Eigenvalues.LagrangeProjection
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
 import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Basic
+import TauCeti.LinearAlgebra.Lagrange
 
 /-!
 # Regularity and the all-ones matrix: Hoffman's polynomial
@@ -82,16 +83,11 @@ theorem hoffmanPolynomial_def (k : ℝ) :
     G.hoffmanPolynomial k = C (Fintype.card V : ℝ) * Lagrange.basis G.adjSpectrum.toFinset id k :=
   (rfl)
 
-/-- Adding the node `k` does not change the Lagrange basis polynomial at `k`. -/
-private theorem lagrangeBasis_insert_self (s : Finset ℝ) (k : ℝ) :
-    Lagrange.basis (insert k s) id k = Lagrange.basis s id k := by
-  rw [Lagrange.basis, Lagrange.basis, erase_insert_eq_erase]
-
 /-- The Hoffman polynomial at `k` takes the value `n` at `k`. -/
 @[simp]
 theorem eval_hoffmanPolynomial_self (k : ℝ) :
     (G.hoffmanPolynomial k).eval k = Fintype.card V := by
-  rw [hoffmanPolynomial_def, eval_mul, eval_C, ← lagrangeBasis_insert_self,
+  rw [hoffmanPolynomial_def, eval_mul, eval_C, ← Lagrange.basis_insert_self,
     show eval k (Lagrange.basis (insert k G.adjSpectrum.toFinset) id k) = 1 from
       Lagrange.eval_basis_self (Set.injOn_id _) (mem_insert_self k _), mul_one]
 
@@ -110,7 +106,7 @@ theorem natDegree_hoffmanPolynomial (k : ℝ) :
   · -- on the empty vertex type both sides vanish: `n = 0` and the spectrum is empty
     have h : G.adjSpectrum = 0 := Multiset.card_eq_zero.1 (by simp)
     simp [hoffmanPolynomial_def, h]
-  rw [hoffmanPolynomial_def, natDegree_C_mul (by simp), ← lagrangeBasis_insert_self,
+  rw [hoffmanPolynomial_def, natDegree_C_mul (by simp), ← Lagrange.basis_insert_self,
     Lagrange.natDegree_basis (Set.injOn_id _) (mem_insert_self k _),
     ← card_erase_of_mem (mem_insert_self k _), erase_insert_eq_erase]
 
