@@ -341,13 +341,11 @@ omit [CompleteSpace A] in
 `‖f(b)‖ ≤ ‖(1 : A)‖ * ‖f‖` for `‖b‖ ≤ 1`. -/
 theorem norm_evalAt_le_mul_norm (hb : ‖b‖ ≤ 1) (f : washnitzerAlgebra Unit R) :
     ‖PowerSeries.evalAt (f : R⟦X⟧) b‖ ≤ ‖(1 : A)‖ * ‖f‖ := by
-  have halg (r : R) : ‖algebraMap R A r‖ ≤ ‖(1 : A)‖ * ‖r‖ := by
-    rw [Algebra.algebraMap_eq_smul_one, mul_comm]
-    exact norm_smul_le r (1 : A)
   rw [norm_unit_eq_gaussNorm]
   exact norm_evalAt_le_mul_gaussNorm_of_norm_algebraMap_le
     (TauCeti.PowerSeries.hasGaussNorm_of_isRestricted
-      (isRestricted_of_mem_washnitzerAlgebra f.property zero_le_one le_rfl)) halg hb
+      (isRestricted_of_mem_washnitzerAlgebra f.property zero_le_one le_rfl))
+    TauCeti.norm_algebraMap_le_norm_one_mul hb
 
 omit [IsBoundedSMul R A] [CompleteSpace A] in
 /-- In an ultrametric normed `R`-algebra with contractive `algebraMap`, `‖f(b)‖ ≤ ‖f‖` for
