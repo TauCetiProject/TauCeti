@@ -53,7 +53,11 @@ The main results are the laws of these elements:
   `g` of the unitary group with `g k = k a` is `n(c, b) m(a, g₀)`, where `g₀ = A₀⁻¹ ιᴴ A g ι` is its
   block on the core;
 * `TauCeti.IsotropicSplitting.exists_eq_unipotent_iff`: the unipotent elements are exactly the
-  elements fixing `k` pointwise with core block `1`, the unipotent radical of the parabolic.
+  elements fixing `k` pointwise with core block `1`, the unipotent radical of the parabolic;
+* `TauCeti.IsotropicSplitting.det_eq_of_mul_k`: an element with `g k = k t` has determinant
+  `det t · det (ιCoord g ι) · conj (det t⁻¹)`, so `det m(a, g₀) = det a · det g₀ · conj (det a⁻¹)`
+  (`TauCeti.IsotropicSplitting.det_levi`) and `det n(c, b) = 1`
+  (`TauCeti.IsotropicSplitting.det_unipotent`).
 
 For `Z + Zᴴ = cᴴ A₀ c`, the unipotent element `n(c, j Z)` has prescribed corner `Z`: it sends `l`
 to `l - ι c - k Z` (`TauCeti.IsotropicSplitting.unipotent_smul_mul_l`).
@@ -791,6 +795,31 @@ private theorem core_mem_of_mul_k :
   conv_rhs => rw [← h]
   simp [conjTranspose_add, Matrix.add_mul, Matrix.mul_add, Matrix.mul_assoc]
 
+/-- **The determinant of an element of the parabolic subgroup**: if `g` in the unitary group of `A`
+acts on the frame `k` by a unit `t` (`g k = k t`), then
+`det g = det t · det (ιCoord g ι) · conj (det t⁻¹)`. -/
+theorem det_eq_of_mul_k :
+    ((g : GL n R) : Matrix n n R).det =
+      (t : Matrix p p R).det * (D.ιCoord * ((g : GL n R) : Matrix n n R) * D.ι).det *
+        star ((t⁻¹ : GL p R) : Matrix p p R).det := by
+  set G := ((g : GL n R) : Matrix n n R)
+  -- The coordinates `(kCoord, ιCoord, lCoord)`, stacked as rows, invert the frames `(k, ι, l)`,
+  -- stacked as columns.
+  have hQP : fromRows (fromRows D.kCoord D.ιCoord) D.lCoord * fromCols (fromCols D.k D.ι) D.l =
+      1 := by
+    rw [fromRows_mul_fromCols, fromRows_mul_fromCols, fromRows_mul, mul_fromCols]
+    simp [ιCoord_mul_k, ιCoord_mul_ι, ιCoord_mul_l, fromBlocks_one]
+  have hPQ : fromCols (fromCols D.k D.ι) D.l * fromRows (fromRows D.kCoord D.ιCoord) D.lCoord =
+      1 := by
+    simp [fromCols_mul_fromRows, D.k_mul_kCoord_add_ι_mul_ιCoord_add_l_mul_lCoord]
+  have hl : D.lCoord * G = (t : Matrix p p R)⁻¹ᴴ * D.lCoord := D.lCoord_mul_of_mul_k g t hk
+  rw [← det_conj_of_mul_eq_one hQP hPQ, fromRows_mul (fromRows D.kCoord D.ιCoord) D.lCoord G,
+    fromRows_mul D.kCoord D.ιCoord G, fromRows_mul_fromCols, fromRows_mul_fromCols, fromRows_mul,
+    mul_fromCols]
+  -- In the frames `(k, ι, l)` the matrix of `g` is block upper triangular with diagonal blocks
+  -- `t`, `ιCoord g ι` and `(t⁻¹)ᴴ`.
+  simp [Matrix.mul_assoc, hk, hl]
+
 end ParabolicAction
 
 /-! ### The corner of a unipotent element -/
@@ -1145,6 +1174,28 @@ theorem mem_parabolic_iff_exists_unipotent_mul_levi {g : unitaryGroupOf A} :
     exact mul_mem (D.unipotent_mem_parabolic hj c b) (D.levi_mem_parabolic x)
 
 end Unipotent
+
+/-! ### Determinants of Levi and unipotent elements -/
+
+section Determinant
+
+/-- **The determinant of a Levi element**: `det m(a, g₀) = det a · det g₀ · conj (det a⁻¹)`. -/
+theorem det_levi (x : GL p R × unitaryGroupOf A₀) :
+    ((D.levi x : GL n R) : Matrix n n R).det = (x.1 : Matrix p p R).det *
+      ((x.2 : GL n₀ R) : Matrix n₀ n₀ R).det * star ((x.1⁻¹ : GL p R) : Matrix p p R).det := by
+  rw [D.det_eq_of_mul_k _ x.1 (D.levi_mul_k x), Matrix.mul_assoc, levi_mul_ι, ← Matrix.mul_assoc,
+    ιCoord_mul_ι, Matrix.one_mul]
+
+variable [Invertible (2 : R)] {j : Rˣ} (hj : star (j : R) = -j)
+
+/-- **The unipotent elements have determinant one**: `det n(c, b) = 1`. -/
+theorem det_unipotent (c : Matrix n₀ p R) (b : Matrix p p R) :
+    ((D.unipotent hj c b : GL n R) : Matrix n n R).det = 1 := by
+  rw [D.det_eq_of_mul_k _ 1 (by rw [unipotent_mul_k, Units.val_one, Matrix.mul_one]),
+    Matrix.mul_assoc, unipotent_mul_ι]
+  simp [Matrix.mul_add, ιCoord_mul_ι, ← Matrix.mul_assoc, ιCoord_mul_k]
+
+end Determinant
 
 end IsotropicSplitting
 
