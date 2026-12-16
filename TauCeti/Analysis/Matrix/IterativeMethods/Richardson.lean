@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Matrix.Order
-public import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Basic
-import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Commute
 import Mathlib.Analysis.Complex.Exponential
 import Mathlib.Analysis.SpecificLimits.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
@@ -42,9 +40,6 @@ on the spectrum of `a`; matrices with the `ℓ²` operator norm are a special ca
   the `ℓ²` operator norm of `X (I - X) ^ ν` is at most `η₀(ν)`.
 * `Matrix.PosSemidef.norm_mul_one_sub_inv_norm_smul_pow_le`: the smoothing estimate
   `‖A (I - ‖A‖⁻¹ A) ^ ν‖ ≤ η₀(ν) ‖A‖` for a positive semidefinite matrix `A`.
-* `Matrix.IsHermitian.conjTranspose_one_sub_inv_norm_smul`: the Richardson iteration matrix
-  `I - ‖A‖⁻¹ A` of a Hermitian matrix is Hermitian.
-* `Matrix.commute_sqrt_one_sub_inv_norm_smul`: `CFC.sqrt A` commutes with `I - ‖A‖⁻¹ A`.
 
 ## References
 
@@ -235,7 +230,7 @@ theorem norm_mul_one_sub_pow_le {A : Type*} [NormedRing A] [StarRing A] [NormedA
 
 end TauCeti
 
-open scoped Matrix Matrix.Norms.L2Operator ComplexOrder MatrixOrder
+open scoped Matrix.Norms.L2Operator ComplexOrder MatrixOrder
 
 /-- **The matrix polynomial bound** (Hackbusch, Lemma 11.23(a)): if `X` and `I - X` are positive
 semidefinite, then the `ℓ²` operator norm of `X (I - X) ^ ν` is at most `η₀(ν)`. -/
@@ -271,16 +266,3 @@ theorem Matrix.PosSemidef.norm_mul_one_sub_inv_norm_smul_pow_le {𝕜 n : Type*}
         rw [Matrix.smul_mul, norm_smul, norm_norm]
     _ ≤ ‖A‖ * TauCeti.richardsonEta ν := by gcongr; exact hX0.norm_mul_one_sub_pow_le hX1 ν
     _ = TauCeti.richardsonEta ν * ‖A‖ := mul_comm _ _
-
-/-- The Richardson iteration matrix `I - ‖A‖⁻¹ A` of a Hermitian matrix `A` is Hermitian. -/
-theorem Matrix.IsHermitian.conjTranspose_one_sub_inv_norm_smul {𝕜 n : Type*} [RCLike 𝕜]
-    [Fintype n] [DecidableEq n] {A : Matrix n n 𝕜} (hA : A.IsHermitian) :
-    (1 - (‖A‖⁻¹ : ℝ) • A)ᴴ = 1 - (‖A‖⁻¹ : ℝ) • A := by
-  simp only [Matrix.conjTranspose_sub, Matrix.conjTranspose_one, Matrix.conjTranspose_smul,
-    star_trivial, hA.eq]
-
-/-- The square root `CFC.sqrt A` of a matrix `A` commutes with the Richardson iteration matrix
-`I - ‖A‖⁻¹ A`. -/
-theorem Matrix.commute_sqrt_one_sub_inv_norm_smul {𝕜 n : Type*} [RCLike 𝕜] [Fintype n]
-    [DecidableEq n] (A : Matrix n n 𝕜) : Commute (CFC.sqrt A) (1 - (‖A‖⁻¹ : ℝ) • A) :=
-  Commute.cfcₙ_nnreal ((Commute.one_right A).sub_right ((Commute.refl A).smul_right _)) _

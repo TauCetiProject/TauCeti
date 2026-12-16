@@ -50,12 +50,13 @@ the minimiser.
 * `Matrix.PosDef.exists_mem_forall_star_dotProduct_mulVec_sub_eq_zero`: for positive definite
   `W`, every vector `e` has a `W`-orthogonal projection `p` onto any subspace `K`, a point of `K`
   with `v* W (e − p) = 0` for every `v ∈ K`.
-* `Matrix.energyNorm_conjTranspose_mul_self`, `Matrix.energyNorm_eq_norm_sqrt_mulVec`: the energy
-  norm of `Lᴴ L` is `‖L v‖`, and that of a positive semidefinite `A` is `‖A^{1/2} v‖`.
-* `Matrix.energyNorm_mulVec_le`, `Matrix.energyOpNorm_le_l2_opNorm`: for positive definite `A`,
-  `‖M v‖_A ≤ ‖M‖_A ‖v‖_A` and `‖M‖_A ≤ ‖A^{1/2} M A^{-1/2}‖`.
-* `Matrix.energyOpNorm_mul_le`, `Matrix.energyOpNorm_add_le`: for positive definite `A`, the
-  energy operator norm is submultiplicative and satisfies the triangle inequality.
+* `Matrix.energyNorm_conjTranspose_mul_self`, `Matrix.PosSemidef.energyNorm_eq_norm_sqrt_mulVec`:
+  the energy norm of `v` for `Lᴴ L` is `‖L v‖`, and for a positive semidefinite `A` it is
+  `‖A^{1/2} v‖`.
+* `Matrix.PosDef.energyNorm_mulVec_le`, `Matrix.PosDef.energyOpNorm_le_l2_opNorm`: for positive
+  definite `A`, `‖M v‖_A ≤ ‖M‖_A ‖v‖_A` and `‖M‖_A ≤ ‖A^{1/2} M A^{-1/2}‖`.
+* `Matrix.PosDef.energyOpNorm_mul_le`, `Matrix.PosDef.energyOpNorm_add_le`: for positive definite
+  `A`, the energy operator norm is submultiplicative and satisfies the triangle inequality.
 -/
 
 public section
@@ -198,8 +199,8 @@ open scoped Matrix.Norms.L2Operator MatrixOrder
 open scoped Classical in
 /-- For a positive semidefinite matrix, the energy norm is the Euclidean norm after applying
 its square root. -/
-theorem energyNorm_eq_norm_sqrt_mulVec {A : Matrix ι ι 𝕜} (hA : A.PosSemidef) (v : ι → 𝕜) :
-    energyNorm A v = ‖WithLp.toLp 2 (CFC.sqrt A *ᵥ v)‖ := by
+theorem PosSemidef.energyNorm_eq_norm_sqrt_mulVec {A : Matrix ι ι 𝕜} (hA : A.PosSemidef)
+    (v : ι → 𝕜) : energyNorm A v = ‖WithLp.toLp 2 (CFC.sqrt A *ᵥ v)‖ := by
   classical
   have h := energyNorm_conjTranspose_mul_self (CFC.sqrt A) v
   simpa only [← star_eq_conjTranspose, (CFC.sqrt_nonneg A).star_eq,
@@ -228,7 +229,7 @@ theorem energyOpNorm_le {A M : Matrix ι ι 𝕜} {c : ℝ} (hc : 0 ≤ c)
 variable [DecidableEq ι]
 
 /-- For positive definite `A`, `‖M v‖_A ≤ ‖A^{1/2} M A^{-1/2}‖ ‖v‖_A` for every `v`. -/
-theorem energyNorm_mulVec_le_l2_opNorm_mul {A : Matrix ι ι 𝕜} (hA : A.PosDef)
+theorem PosDef.energyNorm_mulVec_le_l2_opNorm_mul {A : Matrix ι ι 𝕜} (hA : A.PosDef)
     (M : Matrix ι ι 𝕜) (v : ι → 𝕜) :
     energyNorm A (M *ᵥ v) ≤ ‖CFC.sqrt A * M * (CFC.sqrt A)⁻¹‖ * energyNorm A v := by
   have hX : (CFC.sqrt A * M * (CFC.sqrt A)⁻¹) *ᵥ (CFC.sqrt A *ᵥ v) = CFC.sqrt A *ᵥ (M *ᵥ v) := by
@@ -236,25 +237,25 @@ theorem energyNorm_mulVec_le_l2_opNorm_mul {A : Matrix ι ι 𝕜} (hA : A.PosDe
       Matrix.mul_one, mulVec_mulVec]
   have h := l2_opNorm_mulVec (CFC.sqrt A * M * (CFC.sqrt A)⁻¹) (WithLp.toLp 2 (CFC.sqrt A *ᵥ v))
   rw [WithLp.ofLp_toLp, hX] at h
-  simpa only [energyNorm_eq_norm_sqrt_mulVec hA.posSemidef,
+  simpa only [hA.posSemidef.energyNorm_eq_norm_sqrt_mulVec,
     PiLp.coe_symm_continuousLinearEquiv] using h
 
 /-- For positive definite `A`, the energy norm of `M` is at most the spectral norm of
 `A^{1/2} M A^{-1/2}`. -/
-theorem energyOpNorm_le_l2_opNorm {A : Matrix ι ι 𝕜} (hA : A.PosDef) (M : Matrix ι ι 𝕜) :
+theorem PosDef.energyOpNorm_le_l2_opNorm {A : Matrix ι ι 𝕜} (hA : A.PosDef) (M : Matrix ι ι 𝕜) :
     energyOpNorm A M ≤ ‖CFC.sqrt A * M * (CFC.sqrt A)⁻¹‖ :=
-  energyOpNorm_le (norm_nonneg _) (energyNorm_mulVec_le_l2_opNorm_mul hA M)
+  energyOpNorm_le (norm_nonneg _) (hA.energyNorm_mulVec_le_l2_opNorm_mul M)
 
 omit [DecidableEq ι] in
 /-- For positive definite `A`, `‖M v‖_A ≤ ‖M‖_A ‖v‖_A` for every `v`. -/
-theorem energyNorm_mulVec_le {A : Matrix ι ι 𝕜} (hA : A.PosDef) (M : Matrix ι ι 𝕜) (v : ι → 𝕜) :
-    energyNorm A (M *ᵥ v) ≤ energyOpNorm A M * energyNorm A v := by
+theorem PosDef.energyNorm_mulVec_le {A : Matrix ι ι 𝕜} (hA : A.PosDef) (M : Matrix ι ι 𝕜)
+    (v : ι → 𝕜) : energyNorm A (M *ᵥ v) ≤ energyOpNorm A M * energyNorm A v := by
   classical
   have hmem : ‖CFC.sqrt A * M * (CFC.sqrt A)⁻¹‖ ∈
       {c : ℝ | 0 ≤ c ∧ ∀ v, energyNorm A (M *ᵥ v) ≤ c * energyNorm A v} :=
-    ⟨norm_nonneg _, energyNorm_mulVec_le_l2_opNorm_mul hA M⟩
+    ⟨norm_nonneg _, hA.energyNorm_mulVec_le_l2_opNorm_mul M⟩
   rcases (energyNorm_nonneg A v).eq_or_lt with h0 | hpos
-  · have h := energyNorm_mulVec_le_l2_opNorm_mul hA M v
+  · have h := hA.energyNorm_mulVec_le_l2_opNorm_mul M v
     rw [← h0, mul_zero] at h ⊢
     exact h
   rw [← div_le_iff₀ hpos, energyOpNorm_def]
@@ -273,23 +274,23 @@ theorem energyOpNorm_one_le (A : Matrix ι ι 𝕜) : energyOpNorm A 1 ≤ 1 :=
 
 omit [DecidableEq ι] in
 /-- The energy operator norm of a product is at most the product of the energy operator norms. -/
-theorem energyOpNorm_mul_le {A : Matrix ι ι 𝕜} (hA : A.PosDef) (M N : Matrix ι ι 𝕜) :
+theorem PosDef.energyOpNorm_mul_le {A : Matrix ι ι 𝕜} (hA : A.PosDef) (M N : Matrix ι ι 𝕜) :
     energyOpNorm A (M * N) ≤ energyOpNorm A M * energyOpNorm A N := by
   apply energyOpNorm_le (mul_nonneg (energyOpNorm_nonneg _ _) (energyOpNorm_nonneg _ _))
   intro v
   rw [← mulVec_mulVec, mul_assoc]
-  exact (energyNorm_mulVec_le hA M _).trans
-    (mul_le_mul_of_nonneg_left (energyNorm_mulVec_le hA N v) (energyOpNorm_nonneg _ _))
+  exact (hA.energyNorm_mulVec_le M _).trans
+    (mul_le_mul_of_nonneg_left (hA.energyNorm_mulVec_le N v) (energyOpNorm_nonneg _ _))
 
 omit [DecidableEq ι] in
 /-- The energy operator norm of a sum is at most the sum of the energy operator norms. -/
-theorem energyOpNorm_add_le {A : Matrix ι ι 𝕜} (hA : A.PosDef) (M N : Matrix ι ι 𝕜) :
+theorem PosDef.energyOpNorm_add_le {A : Matrix ι ι 𝕜} (hA : A.PosDef) (M N : Matrix ι ι 𝕜) :
     energyOpNorm A (M + N) ≤ energyOpNorm A M + energyOpNorm A N := by
   apply energyOpNorm_le (add_nonneg (energyOpNorm_nonneg _ _) (energyOpNorm_nonneg _ _))
   intro v
   rw [add_mulVec, add_mul]
   exact (hA.posSemidef.energyNorm_add_le _ _).trans
-    (add_le_add (energyNorm_mulVec_le hA M v) (energyNorm_mulVec_le hA N v))
+    (add_le_add (hA.energyNorm_mulVec_le M v) (hA.energyNorm_mulVec_le N v))
 
 end EnergyOpNorm
 

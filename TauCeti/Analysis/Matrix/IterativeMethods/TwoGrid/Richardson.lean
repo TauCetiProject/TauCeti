@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Matrix.IterativeMethods.Richardson
 import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Isometric
 import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Analysis.Matrix.Sqrt
+import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Sqrt.Basic
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 
 /-!
@@ -69,8 +70,9 @@ private theorem norm_sqrt_mul_sqrt_mul_pow_sq_le (A Q : Matrix n n 𝕜) (ν : �
     simpa only [← star_eq_conjTranspose] using (CFC.sqrt_nonneg A).star_eq
   have hRh : Rᴴ = R := by
     simpa only [← star_eq_conjTranspose] using (CFC.sqrt_nonneg Q).star_eq
-  have hSh : Sᴴ = S := hA.isHermitian.conjTranspose_one_sub_inv_norm_smul
-  have hLS : Commute L (S ^ ν) := (commute_sqrt_one_sub_inv_norm_smul A).pow_right ν
+  have hSh : Sᴴ = S := (isHermitian_one.sub (hA.isHermitian.smul (IsSelfAdjoint.all _))).eq
+  have hLS : Commute L (S ^ ν) :=
+    ((Commute.one_right A).sub_right ((Commute.refl A).smul_right _)).cfcSqrt.pow_right ν
   -- `X Xᴴ = R (A S^{2ν}) R` for `X = R L S^ν`.
   have hXX : (R * L * S ^ ν) * (R * L * S ^ ν)ᴴ = R * (A * S ^ (2 * ν)) * R := by
     rw [conjTranspose_mul, conjTranspose_mul, conjTranspose_pow, hSh, hLh, hRh, two_mul, pow_add,
@@ -105,9 +107,9 @@ private theorem norm_sqrt_inv_sub_coarse_mul_sqrt_le_one {ℓ : ℕ} (hG : H.IsG
     rw [← hpd.posSemidef.inv_sqrt_mul_inv_sqrt, ← Matrix.mul_assoc,
       Matrix.mul_nonsing_inv _ hdet, Matrix.one_mul, Matrix.nonsing_inv_mul _ hdet]
   have hP : (CFC.sqrt A * (H.prol ℓ * (H.A ℓ)⁻¹ * H.restr ℓ) * CFC.sqrt A).PosSemidef := by
-    have := (hG.posDef_coarse.inv.posSemidef.mul_mul_conjTranspose_same
-      (H.prol ℓ)).conjTranspose_mul_mul_same (CFC.sqrt A)
-    simpa only [← star_eq_conjTranspose, (CFC.sqrt_nonneg A).star_eq, ← hG.restr_eq] using this
+    rw [hG.restr_eq]
+    exact PosSemidef.sqrt_mul_mul_sqrt A
+      (hG.posDef_coarse.inv.posSemidef.mul_mul_conjTranspose_same (H.prol ℓ))
   -- The complement of the Gram matrix is the coarse-space positive semidefinite sandwich.
   have hid : (1 : ℝ) • 1 - (CFC.sqrt Q * CFC.sqrt A)ᴴ * (CFC.sqrt Q * CFC.sqrt A) =
       CFC.sqrt A * (H.prol ℓ * (H.A ℓ)⁻¹ * H.restr ℓ) * CFC.sqrt A := by
@@ -143,13 +145,13 @@ theorem energyOpNorm_twoGridMatrix_le_richardson {ℓ : ℕ} {C_A : ℝ} (hG : H
   have hconj := conjugate_pow_mul_mul_pow_eq_conjTranspose_mul hLL hpd.isUnit_det_sqrt hRR
     (by simpa only [← star_eq_conjTranspose] using (CFC.sqrt_nonneg A).star_eq)
     (by simpa only [← star_eq_conjTranspose] using (CFC.sqrt_nonneg Q).star_eq)
-    hpd.isHermitian.conjTranspose_one_sub_inv_norm_smul
-    (commute_sqrt_one_sub_inv_norm_smul A)
+    (isHermitian_one.sub (hpd.isHermitian.smul (IsSelfAdjoint.all ‖A‖⁻¹))).eq
+    ((Commute.one_right A).sub_right ((Commute.refl A).smul_right ‖A‖⁻¹)).cfcSqrt
   have hM (ν₁ ν₂ : ℕ) : energyOpNorm A (H.twoGridMatrix ν₁ ν₂ ℓ) ≤
       ‖(CFC.sqrt Q * CFC.sqrt A * (1 - (‖A‖⁻¹ : ℝ) • A) ^ ν₂)ᴴ *
         (CFC.sqrt Q * CFC.sqrt A * (1 - (‖A‖⁻¹ : ℝ) • A) ^ ν₁)‖ := by
     rw [← hconj, ← hS, ← H.twoGridMatrix_eq ν₁ ν₂ ℓ hpd.isUnit]
-    exact energyOpNorm_le_l2_opNorm hpd _
+    exact hpd.energyOpNorm_le_l2_opNorm _
   have hX' (ν : ℕ) : ‖CFC.sqrt Q * CFC.sqrt A * (1 - (‖A‖⁻¹ : ℝ) • A) ^ ν‖ ≤
       √(C_A * richardsonEta (2 * ν)) := by
     refine (le_abs_self _).trans (Real.abs_le_sqrt ?_)
