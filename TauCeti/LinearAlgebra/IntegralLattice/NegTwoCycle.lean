@@ -53,29 +53,25 @@ public section
 
 open Module Submodule TensorProduct
 
-namespace TauCeti.IntegralLattice
+namespace LinearMap.BilinForm
 
-universe u
-
-section Unbundled
-
-variable {V : Type u} [AddCommGroup V] [Module ℚ V]
+variable {M : Type*} [AddCommGroup M]
 
 /-- The quadratic form of a cycle with `D_i · D_j = -2 [i = j] + [j = i + 1] + [j = i - 1]`
 is `-∑ i, (c i - c (i + 1)) ^ 2`. -/
-theorem integralForm_sum_cycle_eq_neg_sum_sq (L : IntegralLattice V) {n : ℕ} [NeZero n]
-    {D : ZMod n → L}
-    (hD : ∀ i j : ZMod n, L.integralForm (D i) (D j) =
+theorem apply_sum_cycle_eq_neg_sum_sq (B : LinearMap.BilinForm ℤ M) {n : ℕ} [NeZero n]
+    {D : ZMod n → M}
+    (hD : ∀ i j : ZMod n, B (D i) (D j) =
       -2 * (if i = j then 1 else 0) + (if j = i + 1 then 1 else 0) +
         (if j = i - 1 then 1 else 0))
     (c : ZMod n → ℤ) :
-    L.integralForm (∑ i, c i • D i) (∑ i, c i • D i) =
+    B (∑ i, c i • D i) (∑ i, c i • D i) =
       -∑ i : ZMod n, (c i - c (i + 1)) ^ 2 := by
   classical
-  have hL : L.integralForm (∑ i, c i • D i) (∑ j, c j • D j) =
+  have hB : B (∑ i, c i • D i) (∑ j, c j • D j) =
       ∑ i : ZMod n, (-2 * c i ^ 2 + c i * c (i + 1) + c i * c (i - 1)) := by
-    rw [map_sum L.integralForm, LinearMap.sum_apply]; refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [map_zsmul L.integralForm, LinearMap.smul_apply, smul_eq_mul, map_sum]
+    rw [map_sum B, LinearMap.sum_apply]; refine Finset.sum_congr rfl fun i _ ↦ ?_
+    rw [map_zsmul B, LinearMap.smul_apply, smul_eq_mul, map_sum]
     simp only [map_zsmul, smul_eq_mul, hD, mul_add, mul_ite, mul_one, mul_zero,
       Finset.sum_add_distrib, Finset.sum_ite_eq', Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
     ring
@@ -86,20 +82,20 @@ theorem integralForm_sum_cycle_eq_neg_sum_sq (L : IntegralLattice V) {n : ℕ} [
     Equiv.sum_comp (Equiv.addRight (1 : ZMod n)) fun i : ZMod n ↦ c i ^ 2
   have hcomm : ∑ i : ZMod n, c (i + 1) * c i = ∑ i : ZMod n, c i * c (i + 1) :=
     Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _
-  simp only [hL, Finset.sum_add_distrib, sub_sq, Finset.sum_sub_distrib, hshift, hcomm, hsq,
+  simp only [hB, Finset.sum_add_distrib, sub_sq, Finset.sum_sub_distrib, hshift, hcomm, hsq,
     ← Finset.mul_sum, mul_assoc]; ring
 
 /-- A cycle of vectors with `D_i · D_j = -2 [i = j] + [j = i + 1] + [j = i - 1]` and nonzero sum
 is linearly independent over `ℤ`. -/
-theorem linearIndependent_of_cycle_integralForm (L : IntegralLattice V) {n : ℕ} [NeZero n]
-    {D : ZMod n → L}
-    (hD : ∀ i j : ZMod n, L.integralForm (D i) (D j) =
+theorem linearIndependent_of_cycle [Module.IsTorsionFree ℤ M] (B : LinearMap.BilinForm ℤ M)
+    {n : ℕ} [NeZero n] {D : ZMod n → M}
+    (hD : ∀ i j : ZMod n, B (D i) (D j) =
       -2 * (if i = j then 1 else 0) + (if j = i + 1 then 1 else 0) +
         (if j = i - 1 then 1 else 0))
     (hsum : ∑ i : ZMod n, D i ≠ 0) : LinearIndependent ℤ D := by
   classical
   refine Fintype.linearIndependent_iff.mpr fun c hc ↦ ?_
-  have hq := L.integralForm_sum_cycle_eq_neg_sum_sq hD c
+  have hq := B.apply_sum_cycle_eq_neg_sum_sq hD c
   rw [hc, map_zero, eq_comm, neg_eq_zero] at hq
   have hstep : ∀ i : ZMod n, c i = c (i + 1) := fun i ↦ sub_eq_zero.mp <| sq_eq_zero_iff.mp <|
     (Finset.sum_eq_zero_iff_of_nonneg fun j _ ↦ sq_nonneg _).mp hq i (Finset.mem_univ i)
@@ -113,7 +109,11 @@ theorem linearIndependent_of_cycle_integralForm (L : IntegralLattice V) {n : ℕ
     rw [Finset.smul_sum, ← hc]; exact Finset.sum_congr rfl fun i _ ↦ by rw [hall i]
   intro i; rw [hall i, (smul_eq_zero.mp hsmul).resolve_right hsum]
 
-end Unbundled
+end LinearMap.BilinForm
+
+namespace TauCeti.IntegralLattice
+
+universe u
 
 /-! ## The bundled `(-2)`-cycle structure -/
 
@@ -232,7 +232,7 @@ theorem orthogonalSubmodule_le_nullOrthogonal : C.orthogonalSubmodule ≤ C.null
 
 /-- The components `D_i` are linearly independent over `ℤ`. -/
 theorem linearIndependent_comp : LinearIndependent ℤ C.comp :=
-  L.linearIndependent_of_cycle_integralForm C.integralForm_comp C.isPrimitive_sum.ne_zero
+  L.integralForm.linearIndependent_of_cycle C.integralForm_comp C.isPrimitive_sum.ne_zero
 
 /-- The cycle sublattice `M` has rank `n`. -/
 @[simp] theorem finrank_cycleSubmodule : Module.finrank ℤ C.cycleSubmodule = n := by
@@ -445,21 +445,17 @@ theorem coe_quotientCycleBasis (k : Fin (n - 1)) :
 /-- **Isometry `Mbar ≅ -A_{n-1}`.** The cycle image `Mbar` in `E` is isometric to `-A_{n-1}`. -/
 noncomputable def quotientCycleIsometry :
     Isometry (-typeARootLattice (n - 1)) (C.quotientLattice.restrict C.quotientCycle) := by
-  refine Isometry.ofGramMatrixEq
-    ((typeASimpleRootBasis (n - 1)).map (LinearEquiv.ofEq _ _ (neg_carrier _).symm))
-    C.quotientCycleBasis ?_
+  refine Isometry.ofGramMatrixEq (typeASimpleRootBasis (n - 1)) C.quotientCycleBasis ?_
+  rw [gramMatrix_neg, gramMatrix_typeASimpleRootBasis]
   ext i j
-  apply Int.cast_injective (α := ℚ)
-  have hgram := C.gram_quotientCycleVec i j
-  dsimp only [quotientCycleVec] at hgram
-  rw [gramMatrix_apply, gramMatrix_apply, Basis.map_apply, Basis.map_apply]
-  conv_lhs =>
-    rw [integralForm_cast, neg_form, LinearMap.neg_apply, LinearMap.neg_apply,
-      LinearEquiv.coe_ofEq_apply, LinearEquiv.coe_ofEq_apply, ← integralForm_cast,
-      ← gramMatrix_apply, gramMatrix_typeASimpleRootBasis]
-  conv_rhs =>
-    rw [C.quotientCycleBasis_apply i, C.quotientCycleBasis_apply j, hgram]
-  simp
+  rw [gramMatrix_apply, C.quotientCycleBasis_apply i, C.quotientCycleBasis_apply j]
+  exact (C.gram_quotientCycleVec i j).symm
+
+/-- The cycle isometry sends a simple root to the corresponding projected cycle basis vector. -/
+@[simp] theorem quotientCycleIsometry_apply_simpleRoot (i : Fin (n - 1)) :
+    C.quotientCycleIsometry (typeASimpleRoot (n - 1) i) =
+      (C.quotientCycleBasis i : ℚ ⊗[ℤ] C.quotientCycle) := by
+  rw [← coe_typeASimpleRootBasis_apply, quotientCycleIsometry, Isometry.ofGramMatrixEq_apply_basis]
 
 /-- The cycle image `Mbar` in `E` is negative definite. -/
 theorem isNegDef_restrict_quotientCycle :
@@ -583,6 +579,10 @@ noncomputable def hyperbolicPlaneCycle : NegTwoCycle hyperbolicPlane 1 where
     fin_cases i; fin_cases j; rw [← gramMatrix_apply, gramMatrix_hyperbolicPlaneBasis]; decide
   isPrimitive_sum := by simpa using (hyperbolicPlaneBasis.isPrimitive 0)
 
+/-- The sole component of the cycle in `U` is the first hyperbolic basis vector. -/
+@[simp] theorem hyperbolicPlaneCycle_comp (i : ZMod 1) :
+    hyperbolicPlaneCycle.comp i = hyperbolicPlaneBasis 0 := (rfl)
+
 private theorem doubleHyperbolicPlanePair (a b : Fin 2) :
     hyperbolicPlane.integralForm (hyperbolicPlaneBasis a) (hyperbolicPlaneBasis b) =
       !![0, 1; 1, 0] a b := by
@@ -615,5 +615,21 @@ noncomputable def doubleHyperbolicPlaneCycle :
       exact isPrimitive_def.mpr
         ⟨(hyperbolicPlaneBasis.coord 0).comp (orthogonalSumFst hyperbolicPlane hyperbolicPlane), by
           simp [e, Basis.coord_apply, Basis.repr_self, Finsupp.single_eq_same]⟩ }
+
+/-- The first component of the cycle in `U ⊕ U` is `(0, e₂ - f₂)`. -/
+@[simp] theorem doubleHyperbolicPlaneCycle_comp_zero :
+    doubleHyperbolicPlaneCycle.comp 0 =
+      orthogonalSumInr hyperbolicPlane hyperbolicPlane
+        (hyperbolicPlaneBasis 0 - hyperbolicPlaneBasis 1) := by
+  simp [doubleHyperbolicPlaneCycle]
+
+/-- The second component of the cycle in `U ⊕ U` is `(e₁, f₂ - e₂)`. -/
+@[simp] theorem doubleHyperbolicPlaneCycle_comp_one :
+    doubleHyperbolicPlaneCycle.comp 1 =
+      orthogonalSumInl hyperbolicPlane hyperbolicPlane (hyperbolicPlaneBasis 0) +
+        orthogonalSumInr hyperbolicPlane hyperbolicPlane
+          (hyperbolicPlaneBasis 1 - hyperbolicPlaneBasis 0) := by
+  have h : (1 : ZMod 2) ≠ 0 := by decide
+  simp [doubleHyperbolicPlaneCycle, h]
 
 end TauCeti.IntegralLattice

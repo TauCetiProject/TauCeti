@@ -40,7 +40,7 @@ When `δ` is also primitive:
   with `δ^⊥ / ℤδ` when `L` is nondegenerate and `δ` is primitive and isotropic.
 * `TauCeti.IntegralLattice.isotropicQuotientMap`: the canonical projection `δ^⊥ →ₗ[ℤ] E`.
 * `TauCeti.IntegralLattice.ker_isotropicQuotientMap`: under nondegeneracy and primitivity, the
-  kernel is `ℤ δ`.
+  kernel is `δ^⊥ ∩ ℤδ`, which is `ℤδ` when `δ` is isotropic.
 * `TauCeti.IntegralLattice.finrank_isotropicQuotient_add_two`: `rank E + 2 = rank L`.
 * `TauCeti.IntegralLattice.isUnimodular_isotropicQuotient`: unimodularity passes to `E`.
 * `TauCeti.IntegralLattice.isotropicQuotientQuotEquiv` and
@@ -128,7 +128,7 @@ theorem isEven_isotropicQuotient (L : IntegralLattice V) (δ : L)
     fun x ↦ heven x x.property).radicalQuotient
 
 /-- When `L` is nondegenerate and `δ` is primitive, the kernel of `isotropicQuotientMap` is
-exactly `ℤ δ` inside `δ^⊥`. -/
+`δ^⊥ ∩ ℤδ`, viewed as a submodule of `δ^⊥`. For isotropic `δ`, this is the whole line `ℤδ`. -/
 theorem ker_isotropicQuotientMap (L : IntegralLattice V) [L.IsNondegenerate] {δ : L}
     (hδ : IsPrimitive δ) :
     LinearMap.ker (L.isotropicQuotientMap δ) =
@@ -285,6 +285,15 @@ noncomputable def perpIsotropicQuotientIsometry (L : IntegralLattice V) [L.IsNon
     LinearMap.domRestrict_apply]
   simp only [LinearEquiv.trans_apply, LinearEquiv.symm_apply_apply,
     perpIsotropicQuotientEquiv_apply, integralForm_isotropicQuotientMap]
+
+/-- On the lattice carrier, the isometry identifies the rationalized restriction with
+`⟨δ, e⟩^⊥` and then applies the quotient equivalence. -/
+@[simp] theorem carrierEquiv_perpIsotropicQuotientIsometry (L : IntegralLattice V)
+    [L.IsNondegenerate] {δ e : L} (h0 : L.integralForm δ δ = 0)
+    (he : L.integralForm δ e = 1) :
+    (L.perpIsotropicQuotientIsometry h0 he).carrierEquiv =
+      (ofIntegralForm.carrierEquiv _ _).symm.trans (L.perpIsotropicQuotientEquiv h0 he) := by
+  rw [perpIsotropicQuotientIsometry, Isometry.carrierEquiv_ofCarrierEquiv]
 
 /-- When `L` is unimodular and `δ` is primitive and isotropic, `L.isotropicQuotient δ` is
 unimodular. -/

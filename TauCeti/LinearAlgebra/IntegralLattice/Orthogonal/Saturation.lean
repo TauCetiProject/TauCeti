@@ -32,7 +32,6 @@ inside `S^⊥ / M`. When `L` is nondegenerate:
 ## Main results
 
 * `TauCeti.IntegralLattice.range_restrictMap_orthogonal`: rational span of `S^⊥` equals `(ℚ ⊗ S)^⊥`.
-* `TauCeti.IntegralLattice.isTorsionFree_quotient_orthogonal`: `L / S^⊥` is torsion-free.
 * `TauCeti.IntegralLattice.torsionQuotientOrthogonalEquiv`: `Tor(L / M) ≃ₗ[ℤ] Tor(S^⊥ / M)`
   for `M ≤ S^⊥`.
 * `TauCeti.IntegralLattice.isNondegenerate_restrict_orthogonal_iff`: `S^⊥` is nondegenerate iff
@@ -89,16 +88,6 @@ theorem range_restrictMap_orthogonal (L : IntegralLattice V) (S : Submodule ℤ 
     rw [restrictMap_tmul, Submodule.coe_mk, ← Int.cast_smul_eq_zsmul ℚ,
       inv_smul_smul₀ (Int.cast_ne_zero.mpr hk)]
 
-/-- The quotient of an integral lattice by the orthogonal complement of any submodule is
-torsion-free. -/
-theorem isTorsionFree_quotient_orthogonal (L : IntegralLattice V) (S : Submodule ℤ L) :
-    Module.IsTorsionFree ℤ (L ⧸ L.integralForm.orthogonal S) := by
-  refine Submodule.isTorsionFree_quotient_iff.mpr fun k x hk hx ↦
-    LinearMap.BilinForm.mem_orthogonal_iff.mpr fun y hy ↦ ?_
-  have h := LinearMap.BilinForm.mem_orthogonal_iff.mp hx y hy
-  rw [map_zsmul, smul_eq_mul] at h
-  exact (mul_eq_zero.mp h).resolve_left hk.ne_zero
-
 /-- For submodules `S` and `M ≤ S^⊥`, the torsion submodule of `L / M` is
 linearly equivalent to the torsion submodule of `S^⊥ / M`. -/
 noncomputable def torsionQuotientOrthogonalEquiv (L : IntegralLattice V)
@@ -107,7 +96,7 @@ noncomputable def torsionQuotientOrthogonalEquiv (L : IntegralLattice V)
       Submodule.torsion ℤ
         (L.integralForm.orthogonal S ⧸
           M.submoduleOf (L.integralForm.orthogonal S)) := by
-  letI := L.isTorsionFree_quotient_orthogonal S
+  letI := L.integralForm.isTorsionFree_quotient_orthogonal S
   exact (L.integralForm.orthogonal S).torsionQuotientEquivOfIsTorsionFree M hM
 
 /-- The inverse torsion equivalence sends a class in `S^⊥ / M` to the same class in `L / M`. -/
@@ -119,7 +108,7 @@ noncomputable def torsionQuotientOrthogonalEquiv (L : IntegralLattice V)
       (M.comap (L.integralForm.orthogonal S).subtype).mapQ M
         (L.integralForm.orthogonal S).subtype le_rfl
         (x : L.integralForm.orthogonal S ⧸ M.submoduleOf _) := by
-  have := L.isTorsionFree_quotient_orthogonal S
+  have := L.integralForm.isTorsionFree_quotient_orthogonal S
   rw [torsionQuotientOrthogonalEquiv, Submodule.coe_torsionQuotientEquivOfIsTorsionFree_symm_apply]
 
 /-- When `L` is nondegenerate, `S^⊥` has nondegenerate restriction if and only if `S` does. -/
