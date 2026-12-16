@@ -17,9 +17,10 @@ import TauCeti.Analysis.Convex.Topology
 
 A hyperplane of a real inner product space `E` is described by parameters `p = (u, τ) ∈ E × ℝ`,
 as `TauCeti.hyperplane p = {x | ⟪x, u⟫ = τ}`. A stationary Poisson hyperplane process with
-intensity `γ` and directional law `φ` is a Poisson random measure on the parameters with intensity
-measure `hyperplaneIntensity γ φ = γ (φ ⊗ λ)`; a directional law (`IsDirectionalLaw`) is a
-probability carried by the unit sphere, not necessarily even.
+intensity `γ ≥ 0` and directional law `φ` is a Poisson random measure on the parameters with
+intensity measure `hyperplaneIntensity γ φ = γ (φ ⊗ λ)`; a directional law (`IsDirectionalLaw`) is
+a probability carried by the unit sphere, not necessarily even. The intensity `γ` is a real number,
+and a negative `γ` counts as `0` in `hyperplaneIntensity`.
 
 For a bounded convex set `K`, the offsets `τ` with `u` fixed whose hyperplane hits `K` form an
 interval with endpoints `-h_K(-u)` and `h_K(u)`, of length the width `w_K(u)`
@@ -30,12 +31,15 @@ probability of a Poisson random measure.
 ## Main definitions
 
 * `TauCeti.IsDirectionalLaw`: a probability carried by the unit sphere.
-* `TauCeti.IsNondegenerateDirectionalLaw`: no great subsphere has full probability.
-* `TauCeti.hyperplaneIntensity`: the intensity measure `γ (φ ⊗ λ)` on the parameters.
+* `TauCeti.IsNondegenerateDirectionalLaw`: the condition on a measure, to be used together with
+  `TauCeti.IsDirectionalLaw`, that every hyperplane through the origin has measure less than `1`.
+* `TauCeti.hyperplaneIntensity`: the intensity measure `γ (φ ⊗ λ)` on the parameters, for `γ ≥ 0`.
 * `TauCeti.zonoidSupport`: the support function `(γ / 2) ∫ |⟪u, v⟫| φ(dv)` of the associated
   zonoid.
 
 ## Main results
+
+The formulas are for `γ ≥ 0`.
 
 * `TauCeti.hyperplaneIntensity_setOf_inter_nonempty`: the parameters of the hyperplanes hitting a
   bounded convex `K` have intensity `γ ∫⁻ w_K dφ`.
@@ -71,12 +75,13 @@ section Intensity
 
 variable {E : Type*} [MeasurableSpace E]
 
-/-- The intensity measure `γ (φ ⊗ λ)` of a stationary hyperplane process with intensity `γ` and
-directional law `φ`, on the parameters `(u, τ)`. -/
+/-- The intensity measure `γ (φ ⊗ λ)` of a stationary hyperplane process with intensity `γ ≥ 0`
+and directional law `φ`, on the parameters `(u, τ)`. For `γ < 0` it is the zero measure. -/
 def hyperplaneIntensity (γ : ℝ) (φ : Measure E) : Measure (E × ℝ) :=
   ENNReal.ofReal γ • φ.prod volume
 
-/-- The defining formula for the intensity measure of a hyperplane process. -/
+/-- The defining formula for the intensity measure of a hyperplane process: `φ ⊗ λ` scaled by
+`ENNReal.ofReal γ`. -/
 theorem hyperplaneIntensity_def (γ : ℝ) (φ : Measure E) :
     hyperplaneIntensity γ φ = ENNReal.ofReal γ • φ.prod volume := (rfl)
 
@@ -113,7 +118,7 @@ theorem IsDirectionalLaw.ae_norm_eq_one {φ : Measure E} (hφ : IsDirectionalLaw
 end
 
 /-- The support function `h_Π(u) = (γ / 2) ∫ |⟪u, v⟫| φ(dv)` of the associated zonoid of a
-stationary hyperplane process with intensity `γ` and directional law `φ`. -/
+stationary hyperplane process with intensity `γ ≥ 0` and directional law `φ`. -/
 def zonoidSupport (γ : ℝ) (φ : Measure E) (u : E) : ℝ :=
   γ / 2 * ∫ v, |⟪u, v⟫| ∂φ
 
@@ -126,8 +131,8 @@ variable [OpensMeasurableSpace E]
 variable {γ : ℝ} {φ : Measure E} {K : Set E}
 
 /-- The parameters of the hyperplanes hitting a bounded convex set `K` lie between two measurable
-sets of intensity `γ ∫ w_K dφ`: for each `u` the offsets lie between the open and the closed
-interval with endpoints `-h_K(-u)` and `h_K(u)`. -/
+sets of intensity `γ ∫ w_K dφ` (for `γ ≥ 0`; a negative `γ` counts as `0`): for each `u` the
+offsets lie between the open and the closed interval with endpoints `-h_K(-u)` and `h_K(u)`. -/
 private theorem exists_subset_setOf_inter_nonempty_subset (γ : ℝ) (φ : Measure E)
     (hK : Bornology.IsBounded K) (hKc : Convex ℝ K) :
     ∃ L U : Set (E × ℝ), MeasurableSet L ∧ MeasurableSet U ∧
@@ -154,8 +159,8 @@ private theorem exists_subset_setOf_inter_nonempty_subset (γ : ℝ) (φ : Measu
   · simp only [hyperplaneIntensity_def, smul_apply, smul_eq_mul, Measure.prod_apply hU,
       preimage_ofPred_eq, ofPred_mem_eq, Real.volume_Icc, sub_neg_eq_add, ← widthFunction_def]
 
-/-- The parameters of the hyperplanes hitting a bounded convex set `K` have intensity
-`γ ∫ w_K dφ`, written with the lower Lebesgue integral. -/
+/-- For `γ ≥ 0`, the parameters of the hyperplanes hitting a bounded convex set `K` have intensity
+`γ ∫ w_K dφ`, written with the lower Lebesgue integral. A negative `γ` counts as `0`. -/
 theorem hyperplaneIntensity_setOf_inter_nonempty (hK : Bornology.IsBounded K)
     (hKc : Convex ℝ K) :
     hyperplaneIntensity γ φ {p | (hyperplane p ∩ K).Nonempty} =
@@ -181,8 +186,9 @@ theorem IsDirectionalLaw.lintegral_ofReal_widthFunction (hφ : IsDirectionalLaw 
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {N : Ω → Measure (E × ℝ)}
 
-/-- The mean number of hyperplanes of a Poisson hyperplane process hitting a bounded convex set
-`K` is `γ ∫ w_K dφ`, for every measure `φ`. -/
+/-- For `γ ≥ 0` and every measure `φ`, the mean number of hyperplanes of a Poisson hyperplane
+process hitting a bounded convex set `K` is `γ ∫ w_K dφ`, written with the lower Lebesgue integral.
+A negative `γ` counts as `0`. -/
 theorem poissonHyperplane_lintegral_hit (hN : IsPoissonRandomMeasure P N (hyperplaneIntensity γ φ))
     (hK : Bornology.IsBounded K) (hKc : Convex ℝ K) :
     ∫⁻ ω, N ω {p | (hyperplane p ∩ K).Nonempty} ∂P =
@@ -195,9 +201,10 @@ theorem poissonHyperplane_lintegral_hit (hN : IsPoissonRandomMeasure P N (hyperp
   · rw [← hL, ← hN.lintegral_apply hLm]
     exact lintegral_mono fun ω ↦ measure_mono hLK
 
-/-- A bounded convex set `K` is hit by no hyperplane of a Poisson hyperplane process with
-probability `exp (-γ ∫ w_K dφ)`, for every measure `φ`; this is `0` when the intensity
-`γ ∫ w_K dφ` of the hyperplanes hitting `K` is infinite. -/
+/-- For `γ ≥ 0` and every measure `φ`, a bounded convex set `K` is hit by no hyperplane of a
+Poisson hyperplane process with probability `exp (-γ ∫ w_K dφ)`, written with the lower Lebesgue
+integral; this is `0` when the intensity `γ ∫ w_K dφ` of the hyperplanes hitting `K` is infinite.
+A negative `γ` counts as `0`, so the probability is then `1`. -/
 theorem poissonHyperplane_avoid_eq_expNeg
     (hN : IsPoissonRandomMeasure P N (hyperplaneIntensity γ φ)) (hK : Bornology.IsBounded K)
     (hKc : Convex ℝ K) :
@@ -211,8 +218,9 @@ theorem poissonHyperplane_avoid_eq_expNeg
   · rw [← hU, ← hN.measure_apply_eq_zero_eq_expNeg hUm]
     exact measure_mono fun ω hω ↦ measure_mono_null hKU hω
 
-/-- **Hits of a segment** (Schneider–Weil (4.60)): the mean number of hyperplanes of a Poisson
-hyperplane process hitting the segment `[0, u]` is `2 h_Π(u) = γ ∫ |⟪u, v⟫| φ(dv)`. -/
+/-- **Hits of a segment** (Schneider–Weil (4.60)): for `γ ≥ 0` and a directional law `φ`, the mean
+number of hyperplanes of a Poisson hyperplane process hitting the segment `[0, u]` is
+`2 h_Π(u) = γ ∫ |⟪u, v⟫| φ(dv)`. For `γ < 0` it is `0`. -/
 theorem poissonHyperplane_hitSegment (hφ : IsDirectionalLaw φ)
     (hN : IsPoissonRandomMeasure P N (hyperplaneIntensity γ φ)) (u : E) :
     ∫⁻ ω, N ω {p | (hyperplane p ∩ segment ℝ 0 u).Nonempty} ∂P =
@@ -230,16 +238,20 @@ section Nondegenerate
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E]
 
-/-- A directional law is **nondegenerate** when it is not concentrated on a great subsphere. -/
+/-- The **nondegeneracy** condition on a measure `φ`, meant to be used together with
+`IsDirectionalLaw φ`, which it does not include: for every `v ≠ 0`, the hyperplane of the vectors
+orthogonal to `v` has `φ`-measure less than `1`. For a directional law this says that `φ` is not
+concentrated on a great subsphere. -/
 def IsNondegenerateDirectionalLaw (φ : Measure E) : Prop :=
   ∀ v : E, v ≠ 0 → φ {u | ⟪u, v⟫ = 0} < 1
 
-/-- Nondegeneracy means every proper orthogonal hyperplane has mass less than one. -/
+/-- The nondegeneracy condition says that, for every `v ≠ 0`, the hyperplane of the vectors
+orthogonal to `v` has measure less than `1`. -/
 theorem isNondegenerateDirectionalLaw_iff {φ : Measure E} :
     IsNondegenerateDirectionalLaw φ ↔ ∀ v : E, v ≠ 0 → φ {u | ⟪u, v⟫ = 0} < 1 :=
   Iff.rfl
 
-/-- On the real line the unit point mass at one is nondegenerate. -/
+/-- On the real line the unit point mass at `1` satisfies the nondegeneracy condition. -/
 theorem isNondegenerateDirectionalLaw_dirac_one :
     IsNondegenerateDirectionalLaw (Measure.dirac (1 : ℝ)) := by
   refine isNondegenerateDirectionalLaw_iff.mpr fun v hv ↦ ?_
