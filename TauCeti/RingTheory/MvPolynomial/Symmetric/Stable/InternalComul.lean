@@ -34,6 +34,15 @@ intertwines `ω` with `id ⊗ ω`, because `(id ⊗ ω)(Cₙ) = C′ₙ`. Its co
 `Λ_R → R` sending every `h_n` to `1`: the product of an alphabet with the one-letter alphabet `1`
 is the alphabet itself.
 
+In three alphabets `x`, `y`, `z`, applying `δ` to either factor of `δ(f)` evaluates `f` at the
+triple products `x_a y_b z_c`, so `δ` is coassociative; these three-alphabet specializations
+determine an element of `Λ_R ⊗ (Λ_R ⊗ Λ_R)` (`TauCeti.SymmetricFunction.ext_splitSpecialization₃`).
+Likewise `(Δ ⊗ id)(δ(f))` evaluates `f` at the union of the products `x_a z_c` and `y_b z_c`,
+which is what `δ ⊗ δ` applied to `Δ(f)` gives once the two factors in the alphabet `z` are
+multiplied: `δ` distributes over `Δ`, as the product of a sum of two alphabets with a third is
+the sum of the two products. Together with cocommutativity and the counit laws, coassociativity
+gives all the laws of a cocommutative coalgebra for `δ` and the evaluation at `1`.
+
 ## Main definitions
 
 * `TauCeti.SymmetricFunction.internalComul R`: the internal coproduct `δ`, with `δ(h_n) = Cₙ`.
@@ -51,6 +60,12 @@ is the alphabet itself.
 * `TauCeti.SymmetricFunction.lid_map_internalCounit_internalComul`,
   `TauCeti.SymmetricFunction.rid_map_internalCounit_internalComul`: the two counit laws for the
   evaluation at the single variable `1`.
+* `TauCeti.SymmetricFunction.splitSpecialization₃_assoc_rTensor_internalComul`,
+  `TauCeti.SymmetricFunction.splitSpecialization₃_lTensor_internalComul`: in three alphabets,
+  applying `δ` to the first or the last factor replaces two alphabets by their products.
+* `TauCeti.SymmetricFunction.assoc_rTensor_internalComul_internalComul`: `δ` is coassociative.
+* `TauCeti.SymmetricFunction.rTensor_comul_internalComul`: `δ` distributes over `Δ`,
+  `(Δ ⊗ id) ∘ δ = (id ⊗ id ⊗ m) ∘ (id ⊗ τ ⊗ id) ∘ (δ ⊗ δ) ∘ Δ`.
 
 ## References
 
@@ -254,6 +269,138 @@ theorem rid_map_internalCounit_internalComul (x : SymmetricFunction R) :
     TensorProduct.AlgebraTensorModule.rid_eq_rid, Algebra.TensorProduct.comm_toLinearEquiv,
     TensorProduct.rid_comm, Algebra.TensorProduct.lid_toLinearEquiv] using
     lid_map_internalCounit_internalComul x
+
+/-! ### Coassociativity and distributivity over `Δ` -/
+
+/-- **The internal coproduct of the first factor in three alphabets**: specializing
+`(δ ⊗ id)(t)`, reassociated, to the alphabets `x = (x_a)_(a < d)`, `y = (y_b)_(b < e)` and
+`z = (z_c)_(c < f)` gives `t` specialized to the alphabet of the `d e` products `x_a y_b`, indexed
+by `Fin (d * e) ≃ Fin d × Fin e`, and the alphabet `z`. -/
+theorem splitSpecialization₃_assoc_rTensor_internalComul (d e f : ℕ)
+    (t : SymmetricFunction R ⊗[R] SymmetricFunction R) :
+    splitSpecialization₃ R d e f (TensorProduct.assoc R _ _ _
+        ((internalComul R).toLinearMap.rTensor _ t)) =
+      aeval (Sum.elim (fun k : Fin (d * e) => (X (Sum.inl (finProdFinEquiv.symm k).1) *
+          X (Sum.inr (Sum.inl (finProdFinEquiv.symm k).2)) :
+            MvPolynomial (Fin d ⊕ (Fin e ⊕ Fin f)) R))
+        fun c => X (Sum.inr (Sum.inr c)))
+        (splitSpecialization R (d * e) f t) := by
+  induction t using TensorProduct.inductionOn with
+  | tmul a b =>
+    simp [splitSpecialization₃_assoc_tmul, splitSpecialization_internalComul, comp_aeval_apply,
+      rename_eq_aeval, Function.comp_def]
+  | add t t' ht ht' => simp only [map_add, ht, ht']
+
+/-- **The internal coproduct of the last factor in three alphabets**: specializing `(id ⊗ δ)(t)` to
+the alphabets `x = (x_a)_(a < d)`, `y = (y_b)_(b < e)` and `z = (z_c)_(c < f)` gives `t`
+specialized to the alphabet `x` and the alphabet of the `e f` products `y_b z_c`, indexed by
+`Fin (e * f) ≃ Fin e × Fin f`. -/
+theorem splitSpecialization₃_lTensor_internalComul (d e f : ℕ)
+    (t : SymmetricFunction R ⊗[R] SymmetricFunction R) :
+    splitSpecialization₃ R d e f ((internalComul R).toLinearMap.lTensor _ t) =
+      aeval (Sum.elim (fun a => X (Sum.inl a)) fun k : Fin (e * f) =>
+        (X (Sum.inr (Sum.inl (finProdFinEquiv.symm k).1)) *
+          X (Sum.inr (Sum.inr (finProdFinEquiv.symm k).2)) :
+            MvPolynomial (Fin d ⊕ (Fin e ⊕ Fin f)) R))
+        (splitSpecialization R d (e * f) t) := by
+  induction t using TensorProduct.inductionOn with
+  | tmul a b =>
+    simp [splitSpecialization_internalComul, comp_aeval_apply, rename_eq_aeval, Function.comp_def]
+  | add t t' ht ht' => simp only [map_add, ht, ht']
+
+/-- **The internal coproduct is coassociative**: `(δ ⊗ id) ∘ δ = (id ⊗ δ) ∘ δ` up to the
+reassociation `(Λ_R ⊗ Λ_R) ⊗ Λ_R ≃ Λ_R ⊗ (Λ_R ⊗ Λ_R)`, the form of Mathlib's
+`Coalgebra.coassoc_apply`. In three alphabets both sides evaluate a symmetric function at the
+triple products `x_a y_b z_c`. -/
+@[simp]
+theorem assoc_rTensor_internalComul_internalComul (x : SymmetricFunction R) :
+    TensorProduct.assoc R _ _ _ ((internalComul R).toLinearMap.rTensor _ (internalComul R x)) =
+      (internalComul R).toLinearMap.lTensor _ (internalComul R x) :=
+  ext_splitSpecialization₃ R fun d => by
+    rw [splitSpecialization₃_assoc_rTensor_internalComul,
+      splitSpecialization₃_lTensor_internalComul, splitSpecialization_internalComul,
+      splitSpecialization_internalComul, aeval_rename, aeval_rename, comp_aeval_apply,
+      comp_aeval_apply]
+    -- number the triple products `x_a y_b z_c` by `Fin (d * (d * d))` on both sides
+    rw [← rename_specialization (finProdFinEquiv.symm.trans
+      (((Equiv.refl _).prodCongr finProdFinEquiv.symm).trans ((Equiv.prodAssoc _ _ _).symm.trans
+        ((finProdFinEquiv.prodCongr (Equiv.refl _)).trans finProdFinEquiv)))) x, aeval_rename]
+    refine congrArg (aeval · _) (funext fun k => ?_)
+    obtain ⟨⟨a, k⟩, rfl⟩ := finProdFinEquiv.surjective k
+    obtain ⟨⟨b, c⟩, rfl⟩ := finProdFinEquiv.surjective k
+    simp [mul_assoc, -finProdFinEquiv_symm_apply]
+
+/-- The three-alphabet specialization of the rearrangement `(a ⊗ b) ⊗ (c ⊗ d) ↦ a ⊗ (c ⊗ b d)`
+of `s ⊗ u`: the factors `a` and `c` go to the alphabets `x` and `y`, and both `b` and `d` to the
+alphabet `z`. -/
+private theorem splitSpecialization₃_distrib_tmul (d e f : ℕ)
+    (s u : SymmetricFunction R ⊗[R] SymmetricFunction R) :
+    splitSpecialization₃ R d e f (TensorProduct.assoc R _ _ _
+        ((LinearMap.mul' R (SymmetricFunction R)).lTensor _
+          (TensorProduct.tensorTensorTensorComm R _ _ _ _ (s ⊗ₜ u)))) =
+      rename (Sum.elim Sum.inl (Sum.inr ∘ Sum.inr)) (splitSpecialization R d f s) *
+        rename (Sum.elim (Sum.inr ∘ Sum.inl) (Sum.inr ∘ Sum.inr))
+          (splitSpecialization R e f u) := by
+  induction s using TensorProduct.inductionOn with
+  | add s s' hs hs' => simp only [TensorProduct.add_tmul, map_add, hs, hs', add_mul]
+  | tmul a b =>
+    induction u using TensorProduct.inductionOn with
+    | add u u' hu hu' => simp only [TensorProduct.tmul_add, map_add, hu, hu', mul_add]
+    | tmul c c' =>
+      simp only [TensorProduct.tensorTensorTensorComm_tmul, LinearMap.lTensor_tmul,
+        LinearMap.mul'_apply, TensorProduct.assoc_tmul, splitSpecialization₃_tmul,
+        splitSpecialization_tmul, map_mul, rename_rename]
+      simp only [Function.comp_def, Sum.elim_inl, Sum.elim_inr]
+      ring
+
+/-- In three alphabets, `(id ⊗ id ⊗ m) ∘ (id ⊗ τ ⊗ id) ∘ (δ ⊗ δ)` evaluates the first factor at
+the products `x_a z_c` and the second at the products `y_b z_c`. -/
+private theorem splitSpecialization₃_distrib_map_internalComul (d e f : ℕ)
+    (w : SymmetricFunction R ⊗[R] SymmetricFunction R) :
+    splitSpecialization₃ R d e f (TensorProduct.assoc R _ _ _
+        ((LinearMap.mul' R (SymmetricFunction R)).lTensor _
+          (TensorProduct.tensorTensorTensorComm R _ _ _ _
+            (TensorProduct.map (internalComul R).toLinearMap (internalComul R).toLinearMap w)))) =
+      aeval (Sum.elim (fun k : Fin (d * f) => (X (Sum.inl (finProdFinEquiv.symm k).1) *
+          X (Sum.inr (Sum.inr (finProdFinEquiv.symm k).2)) :
+            MvPolynomial (Fin d ⊕ (Fin e ⊕ Fin f)) R))
+        fun k : Fin (e * f) => X (Sum.inr (Sum.inl (finProdFinEquiv.symm k).1)) *
+          X (Sum.inr (Sum.inr (finProdFinEquiv.symm k).2)))
+        (splitSpecialization R (d * f) (e * f) w) := by
+  induction w using TensorProduct.inductionOn with
+  | add w w' hw hw' => simp only [map_add, hw, hw']
+  | tmul a b =>
+    rw [TensorProduct.map_tmul, AlgHom.toLinearMap_apply, AlgHom.toLinearMap_apply,
+      splitSpecialization₃_distrib_tmul,
+      splitSpecialization_internalComul, splitSpecialization_internalComul,
+      splitSpecialization_tmul, map_mul]
+    simp [comp_aeval_apply, rename_eq_aeval, Function.comp_def]
+
+/-- **The internal coproduct distributes over the comultiplication**:
+`(Δ ⊗ id) ∘ δ = (id ⊗ id ⊗ m) ∘ (id ⊗ τ ⊗ id) ∘ (δ ⊗ δ) ∘ Δ`, where `m` is the multiplication
+of `Λ_R` and `τ` swaps the two middle factors of `(Λ_R ⊗ Λ_R) ⊗ (Λ_R ⊗ Λ_R)`. In three alphabets
+both sides evaluate a symmetric function at the union of the products `x_a z_c` and `y_b z_c`:
+the product of the sum of two alphabets with a third is the sum of the two products. -/
+theorem rTensor_comul_internalComul (x : SymmetricFunction R) :
+    (Coalgebra.comul (R := R) (A := SymmetricFunction R)).rTensor _ (internalComul R x) =
+      (LinearMap.mul' R (SymmetricFunction R)).lTensor _
+        (TensorProduct.tensorTensorTensorComm R _ _ _ _
+          (TensorProduct.map (internalComul R).toLinearMap (internalComul R).toLinearMap
+            (Coalgebra.comul x))) := by
+  refine (TensorProduct.assoc R _ _ _).injective (ext_splitSpecialization₃ R fun d => ?_)
+  rw [splitSpecialization₃_assoc_rTensor_comul,
+    splitSpecialization₃_distrib_map_internalComul,
+    splitSpecialization_internalComul, splitSpecialization_comul, aeval_rename,
+    comp_aeval_apply, aeval_rename]
+  -- number the letters `x_a z_c` and `y_b z_c` by `Fin (d * d + d * d)` on both sides
+  rw [← rename_specialization (finSumFinEquiv.symm.trans
+    ((finProdFinEquiv.symm.sumCongr finProdFinEquiv.symm).trans
+      ((Equiv.sumProdDistrib _ _ _).symm.trans
+        ((finSumFinEquiv.prodCongr (Equiv.refl _)).trans finProdFinEquiv)))) x, aeval_rename]
+  refine congrArg (aeval · _) (funext fun k => ?_)
+  obtain ⟨k, rfl⟩ := finSumFinEquiv.surjective k
+  rcases k with k | k <;> obtain ⟨⟨a, c⟩, rfl⟩ := finProdFinEquiv.surjective k <;>
+    simp [-finProdFinEquiv_symm_apply, -finSumFinEquiv_apply_right]
 
 end CommRing
 
