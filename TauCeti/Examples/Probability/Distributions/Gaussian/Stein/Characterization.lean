@@ -5,12 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Probability.ConditionalProbability
 public import TauCeti.Probability.Distributions.Gaussian.Stein.Characterization
 public import TauCeti.Probability.Distributions.Rademacher.Basic
+public import TauCeti.Probability.Distributions.Uniform.Basic
 import TauCeti.Analysis.Calculus.Deriv.PositivePart
 import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Basic
-import TauCeti.Probability.ConditionalProbability
 
 /-!
 # Checks for Stein's characterization of the standard normal law
@@ -158,19 +157,6 @@ example : ∫ x, (deriv steinTestFunction x - x * steinTestFunction x) ∂radema
     have h1 := congrArg (· {(1 : ℝ)}) h
     simp at h1
 
-/-- The uniform law on `[-√3, √3]`: Lebesgue measure conditioned on that interval, the law of a
-uniform variable in Mathlib's sense (`MeasureTheory.pdf.IsUniform.cond`). -/
-noncomputable def uniformLaw : Measure ℝ := ProbabilityTheory.cond volume (Icc (-√3) √3)
-
-/-- Integration against the uniform law on `[-√3, √3]` is the average over that interval. -/
-private theorem integral_uniformLaw (g : ℝ → ℝ) :
-    ∫ x, g x ∂uniformLaw = (2 * √3)⁻¹ * ∫ x in -√3..√3, g x := by
-  have h3 : 0 ≤ √3 := sqrt_nonneg 3
-  rw [uniformLaw, integral_cond_eq_setAverage, setAverage_eq,
-    Real.volume_real_Icc_of_le (by linarith), integral_Icc_eq_integral_Ioc,
-    ← intervalIntegral.integral_of_le (by linarith), smul_eq_mul]
-  ring
-
 /-- `∫_{-√3}^{√3} x f(x) dx = ∫_{-1}^{1} x² (1 - x²)² dx = 16/105`. -/
 private theorem integral_mul_steinTestFunction :
     ∫ x in -√3..√3, x * steinTestFunction x = 16 / 105 := by
@@ -211,31 +197,31 @@ private theorem integral_mul_steinTestFunction :
 /-- **The uniform law on `[-√3, √3]`.** It is centred with variance `1`, like `γ`, but the
 integral of the Stein operator is `-8 / (105 √3) ≈ -0.04399`, so by Stein's characterization it is
 not `γ`. -/
-example : ∫ x, x ∂uniformLaw = 0 ∧ ∫ x, x ^ 2 ∂uniformLaw = 1 ∧
-    ∫ x, (deriv steinTestFunction x - x * steinTestFunction x) ∂uniformLaw = -8 / (105 * √3) ∧
-    uniformLaw ≠ gaussianReal 0 1 := by
-  have h33 : √3 ^ 3 = 3 * √3 := by rw [pow_succ, sq_sqrt (by norm_num)]
+example : ∫ x, x ∂uniformMeasure (-√3) √3 = 0 ∧ variance id (uniformMeasure (-√3) √3) = 1 ∧
+    ∫ x, (deriv steinTestFunction x - x * steinTestFunction x) ∂uniformMeasure (-√3) √3 =
+      -8 / (105 * √3) ∧
+    uniformMeasure (-√3) √3 ≠ gaussianReal 0 1 := by
+  have h3 : -√3 < √3 := by linarith [sqrt_pos.2 (by norm_num : (0 : ℝ) < 3)]
   -- `f′` integrates to `f(√3) - f(-√3) = 0`
   have hd : ∫ x in -√3..√3, deriv steinTestFunction x = 0 := by
     rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun x _ =>
         ((contDiff_steinTestFunction.differentiable one_ne_zero) x).hasDerivAt)
         (continuous_deriv_steinTestFunction.intervalIntegrable _ _),
       steinTestFunction_eq_zero (by norm_num), steinTestFunction_eq_zero (by norm_num), sub_zero]
-  have hS : ∫ x, (deriv steinTestFunction x - x * steinTestFunction x) ∂uniformLaw =
+  have hS : ∫ x, (deriv steinTestFunction x - x * steinTestFunction x) ∂uniformMeasure (-√3) √3 =
       -8 / (105 * √3) := by
-    rw [integral_uniformLaw, intervalIntegral.integral_sub
+    rw [integral_uniformMeasure h3.le, smul_eq_mul, intervalIntegral.integral_sub
       (continuous_deriv_steinTestFunction.intervalIntegrable _ _)
       (continuous_mul_steinTestFunction.intervalIntegrable _ _), hd,
       integral_mul_steinTestFunction]
     field_simp
     ring
   refine ⟨?_, ?_, hS, fun h => ?_⟩
-  · rw [integral_uniformLaw, integral_id]
-    simp
-  · rw [integral_uniformLaw, integral_pow]
-    field_simp
-    rw [neg_pow, h33]
+  · rw [integral_id_uniformMeasure h3]
     ring
+  · rw [variance_id_uniformMeasure h3.le, sub_neg_eq_add, ← two_mul, mul_pow,
+      sq_sqrt (by norm_num)]
+    norm_num
   · have h0 := (eq_gaussianReal_iff_integral_stein (gaussianReal 0 1)).1 rfl steinTestFunction
       contDiff_steinTestFunction hasCompactSupport_steinTestFunction
     rw [← h, hS] at h0
