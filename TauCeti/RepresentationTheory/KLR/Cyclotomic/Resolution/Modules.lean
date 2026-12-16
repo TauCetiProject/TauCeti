@@ -439,6 +439,11 @@ instance : Module (CyclotomicQuiverHeckeAlgebra P n Λ)ᵐᵒᵖ
     (BlockCyclotomicModule P Λ a n m h) :=
   Module.compHom _ (rightAction P Λ a n m h)
 
+/-- The right-action operator agrees with the right cyclotomic module structure. -/
+theorem rightAction_apply (z : (CyclotomicQuiverHeckeAlgebra P n Λ)ᵐᵒᵖ)
+    (v : BlockCyclotomicModule P Λ a n m h) :
+    rightAction P Λ a n m h z v = z • v := (rfl)
+
 /-- The left ambient action commutes with the right cyclotomic action. -/
 instance : SMulCommClass (QuiverHeckeAlgebra P m) (CyclotomicQuiverHeckeAlgebra P n Λ)ᵐᵒᵖ
     (BlockCyclotomicModule P Λ a n m h) where
