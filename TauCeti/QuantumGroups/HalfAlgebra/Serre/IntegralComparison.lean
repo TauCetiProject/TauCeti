@@ -284,7 +284,7 @@ theorem halfSerreEquivHalf_symm_halfMk (x : FreeAlgebra 𝓡 I) :
 /-- The inverse of the isomorphism with the radical quotient sends simple generators to simple
 generators. -/
 @[simp]
-theorem halfSerreEquivHalf_symm_generator (i : I) :
+theorem halfSerreEquivHalf_symm_halfGenerator (i : I) :
     (halfSerreEquivHalf D).symm (halfGenerator χ₀ h₀ i) = halfSerreGenerator D i :=
   (halfSerreEquivHalf D).symm_apply_eq.mpr (halfSerreEquivHalf_generator D i).symm
 
@@ -319,6 +319,16 @@ theorem halfIntegralFormBaseChangeEquiv_tmul_generator (a : K) (i : I) :
     halfIntegralFormBaseChangeEquiv D (a ⊗ₜ[𝓡] halfIntegralGenerator D i) =
       a • halfGenerator (cartanBraiding D v) (cartanBraiding_symm D v) i := by
   simp [halfIntegralFormBaseChangeEquiv]
+
+/-- The inverse of the specialization sends a simple generator to the pure tensor of the
+corresponding integral simple generator. -/
+@[simp]
+theorem halfIntegralFormBaseChangeEquiv_symm_generator (i : I) :
+    (halfIntegralFormBaseChangeEquiv (K := K) D).symm
+        (halfGenerator (cartanBraiding D v) (cartanBraiding_symm D v) i) =
+      (1 : K) ⊗ₜ[𝓡] halfIntegralGenerator D i :=
+  (halfIntegralFormBaseChangeEquiv D).symm_apply_eq.mpr <| by
+    rw [halfIntegralFormBaseChangeEquiv_tmul_generator, one_smul]
 
 end BaseChange
 
