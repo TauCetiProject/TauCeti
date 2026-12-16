@@ -14,12 +14,11 @@ public import TauCeti.GroupTheory.FreeGroup.Sphere.Basic
 Let `F` be the free group on a finite alphabet `α`, let `R` be a semiring and let
 `A_m = TauCeti.sphereSum R α m` be the sum of the elements of norm `m` in the group algebra
 `MonoidAlgebra R F`, so `A₀ = 1` and `A = A₁` is the sum of the letters. Left multiplication by a
-letter lengthens a reduced word unless it cancels its first letter; with `d = 2 |α|` this gives
-`A · A₁ = A₂ + d`. Over a ring `R`, with `b = d - 1`, it gives `A · A_m = A_(m+1) + b A_(m-1)` for
-`m ≥ 2`. In the power series ring `(MonoidAlgebra R F)⟦z⟧`, with `z` central and
-`S = Σ_m A_m z^m`, the recursion is the single identity `(1 + b z² - A z) S = 1 - z²`
-(`TauCeti.sphereSeries_mul`), and since `u = 1 + b z² - A z` has constant coefficient `1`,
-`S = u⁻¹ (1 - z²)`.
+letter lengthens a reduced word unless it cancels its first letter; with `d = 2 |α|` and `b = d - 1`
+this gives `A · A₁ = A₂ + d` and `A · A_m = A_(m+1) + b A_(m-1)` for `m ≥ 2`. Over a ring `R`, in
+the power series ring `(MonoidAlgebra R F)⟦z⟧`, with `z` central and `S = Σ_m A_m z^m`, the
+recursion is the single identity `(1 + b z² - A z) S = 1 - z²` (`TauCeti.sphereSeries_mul`), and
+since `u = 1 + b z² - A z` has constant coefficient `1`, `S = u⁻¹ (1 - z²)`.
 
 ## Main definitions
 
@@ -30,7 +29,8 @@ letter lengthens a reduced word unless it cancels its first letter; with `d = 2 
 * `TauCeti.sphereSum_zero`, `TauCeti.sphereSum_one`: `A₀ = 1` and `A₁` is the sum of the letters.
 * `TauCeti.coeff_sphereSum_one_mul`: the coefficients of `A · A_m` count letters.
 * `TauCeti.sphereSum_one_mul_sphereSum_one`, `TauCeti.sphereSum_one_mul_sphereSum`: the
-  recursion for the sphere sums.
+  recursion for the sphere sums over a semiring;
+  `TauCeti.sphereSum_one_mul_sphereSum_eq_add_sub_one_smul` is its form over a ring.
 * `TauCeti.sphereSeries_mul`, `TauCeti.mk_sphereSum_eq_invOfUnit_mul`: the generating series of
   the sphere sums.
 
@@ -117,17 +117,12 @@ theorem sphereSum_one_mul_sphereSum_one :
     have := mt FreeGroup.norm_eq_zero.1 hx
     split_ifs <;> first | omega | simp
 
-end Semiring
-
-section Ring
-
-variable {R α} [Ring R]
-
 /-- The recursion `A · A_m = A_(m + 1) + (2 |α| - 1) A_(m - 1)` for `m ≥ 2`: left multiplication
-by a letter lengthens a reduced word unless it cancels its first letter. -/
+by a letter lengthens a reduced word unless it cancels its first letter. The factor `2 |α| - 1` is
+a natural number, `0` for the empty alphabet, where `A_(m - 1) = 0`. -/
 theorem sphereSum_one_mul_sphereSum {m : ℕ} (hm : 2 ≤ m) :
     sphereSum R α 1 * sphereSum R α m =
-      sphereSum R α (m + 1) + (2 * Fintype.card α - 1 : R) • sphereSum R α (m - 1) := by
+      sphereSum R α (m + 1) + (2 * Fintype.card α - 1) • sphereSum R α (m - 1) := by
   ext x
   rw [coeff_sphereSum_one_mul, coeff_add, Finsupp.add_apply, coeff_sphereSum, coeff_smul_apply,
     coeff_sphereSum]
@@ -137,11 +132,33 @@ theorem sphereSum_one_mul_sphereSum {m : ℕ} (hm : 2 ≤ m) :
     simp [show m ≠ 1 by omega, show 0 ≠ m - 1 by omega]
   · rw [card_filter_norm_mk_singleton_mul hx]
     have := mt FreeGroup.norm_eq_zero.1 hx
-    -- `x ≠ 1` has a first letter, so `α` is nonempty
-    have hα : 1 ≤ Fintype.card α := Fintype.card_pos_iff.2
-      ⟨((x.toWord.head? ).get (by simpa [Option.isSome_iff_ne_none, toWord_eq_nil_iff]
-        using hx)).1⟩
-    split_ifs <;> first | omega | simp [Nat.cast_sub (by omega : 1 ≤ 2 * Fintype.card α)]
+    split_ifs <;> first | omega | simp
+
+end Semiring
+
+section Ring
+
+variable {R α} [Ring R]
+
+/-- The recursion `A · A_m = A_(m + 1) + (2 |α| - 1) A_(m - 1)` for `m ≥ 2` over a ring, with the
+factor `2 |α| - 1` computed in `R`. -/
+theorem sphereSum_one_mul_sphereSum_eq_add_sub_one_smul {m : ℕ} (hm : 2 ≤ m) :
+    sphereSum R α 1 * sphereSum R α m =
+      sphereSum R α (m + 1) + (2 * Fintype.card α - 1 : R) • sphereSum R α (m - 1) := by
+  rw [sphereSum_one_mul_sphereSum hm]
+  congr 1
+  cases isEmpty_or_nonempty α
+  · -- over the empty alphabet `A_(m - 1) = 0`, since the only element has norm `0`
+    have h : sphereSum R α (m - 1) = 0 := by
+      rw [sphereSum_def]
+      refine sum_eq_zero fun x hx ↦ ?_
+      rw [FreeGroup.mem_sphere, Subsingleton.elim x 1, norm_one] at hx
+      omega
+    rw [h, smul_zero, smul_zero]
+  · have hα : 1 ≤ 2 * Fintype.card α := by have := Fintype.card_pos (α := α); omega
+    rw [← Nat.cast_smul_eq_nsmul R, Nat.cast_sub hα]
+    push_cast
+    rfl
 
 /-- **The generating series of the spheres.** With `A = A₁` the sum of the letters,
 `b = 2 |α| - 1` and `S = Σ_m A_m z^m`, the recursion reads `(1 + b z² - A z) S = 1 - z²` in the
@@ -163,7 +180,7 @@ theorem sphereSeries_mul :
   · simp
   · simp only [sphereSum_one_mul_sphereSum_one]
     simp [← sub_smul]
-  · rw [sphereSum_one_mul_sphereSum (by omega)]
+  · rw [sphereSum_one_mul_sphereSum_eq_add_sub_one_smul (by omega)]
     simp
 
 /-- The sphere sums are recovered from the inverse `v` of the series `u = 1 + b z² - A z`,

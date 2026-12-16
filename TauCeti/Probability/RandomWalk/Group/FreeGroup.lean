@@ -30,6 +30,8 @@ in the letters that reduce to `1`.
 ## Main results
 
 * `TauCeti.freeGroupStep_eq_smul_sphereSum`: `freeGroupStep k = (2k)⁻¹ A₁`.
+* `TauCeti.isSymmetricStep_freeGroupStep`: for `k > 0`, `freeGroupStep k` is a symmetric step
+  measure: nonnegative, with sum `1`, and invariant under inversion.
 * `TauCeti.returnProb_freeGroupStep`: the iterated convolution powers of `freeGroupStep k` at `1`
   through powers of `A₁`.
 
@@ -71,6 +73,35 @@ theorem freeGroupStep_eq_smul_sphereSum (k : ℕ) :
   rw [sphereSum_one, freeGroupStep, Finset.smul_sum, Fintype.sum_prod_type]
   refine sum_congr rfl fun i _ ↦ ?_
   simp [smul_single, add_comm, FreeGroup.of, inv_mk, invRev]
+
+/-- The value of `freeGroupStep k` at `x`: `(2k)⁻¹` if `x` is a letter, that is, has norm `1`, and
+`0` otherwise. -/
+@[simp]
+theorem coeff_freeGroupStep (k : ℕ) (x : FreeGroup (Fin k)) :
+    (freeGroupStep k).coeff x = if norm x = 1 then (2 * k : ℝ)⁻¹ else 0 := by
+  rw [freeGroupStep_eq_smul_sphereSum, coeff_smul_apply, coeff_sphereSum, smul_eq_mul, mul_ite,
+    mul_one, mul_zero]
+
+/-- For `k > 0`, the step distribution of the simple random walk on the free group of rank `k` is a
+symmetric step measure: it is nonnegative, has sum `1`, and is invariant under inversion. -/
+theorem isSymmetricStep_freeGroupStep {k : ℕ} (hk : 0 < k) :
+    IsSymmetricStep ⇑(freeGroupStep k).coeff where
+  nonneg x := by
+    rw [coeff_freeGroupStep]
+    positivity
+  hasSum := by
+    have hk' : (k : ℝ) ≠ 0 := by positivity
+    have h (a : ℝ) (x : FreeGroup (Fin k)) : HasSum ⇑(MonoidAlgebra.single x a).coeff a := by
+      simpa [coeff_single] using hasSum_single (f := ⇑(Finsupp.single x a)) x
+        fun y hy ↦ Finsupp.single_eq_of_ne hy
+    convert hasSum_sum (s := univ) fun i _ ↦ (h (2 * k : ℝ)⁻¹ (FreeGroup.of i)).add
+      (h (2 * k : ℝ)⁻¹ (FreeGroup.of i)⁻¹) using 1
+    · ext x
+      simp [freeGroupStep_def, coeff_sum, Finsupp.finsetSum_apply]
+    · rw [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul]
+      field_simp
+      norm_num
+  apply_inv x := by rw [coeff_freeGroupStep, coeff_freeGroupStep, norm_inv_eq]
 
 /-- `returnProb` of `freeGroupStep k` at `n`, for `k > 0` the probability that the simple random
 walk is back at its starting point after `n` steps, is `(2k)⁻ⁿ` times the coefficient at `1` of
