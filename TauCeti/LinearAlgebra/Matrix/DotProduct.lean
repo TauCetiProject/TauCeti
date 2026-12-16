@@ -567,3 +567,38 @@ theorem sum_signedCoordinateVectors : ∑ v ∈ signedCoordinateVectors ι, v = 
   simp
 
 end TauCeti
+
+namespace Matrix
+
+/-- For a hermitian matrix `T` on `R^κ` whose rows at `e (Sum.inr i)` agree with those of the
+identity matrix, evaluating the hermitian form `v ↦ star v ⬝ᵥ T *ᵥ v` on `Sum.elim w z ∘ e.symm`
+splits orthogonally into the form of `T.submatrix (e ∘ Sum.inl) (e ∘ Sum.inl)` at `w` plus
+`star z ⬝ᵥ z`. -/
+theorem IsHermitian.star_sumElim_dotProduct_mulVec_of_orthonormal {R κ₂ B κ : Type*}
+    [NonAssocSemiring R] [StarAddMonoid R] [Fintype κ₂] [Fintype B] [Fintype κ] [DecidableEq κ]
+    {T : Matrix κ κ R} (hT : T.IsHermitian) (e : κ₂ ⊕ B ≃ κ)
+    (h_orth : ∀ (i : B) (k : κ), T (e (Sum.inr i)) k = (1 : Matrix κ κ R) (e (Sum.inr i)) k)
+    (w : κ₂ → R) (z : B → R) :
+    star (Sum.elim w z ∘ e.symm) ⬝ᵥ T *ᵥ (Sum.elim w z ∘ e.symm) =
+      star w ⬝ᵥ T.submatrix (e ∘ Sum.inl) (e ∘ Sum.inl) *ᵥ w + star z ⬝ᵥ z := by
+  classical
+  have hsub : T.submatrix e e =
+      Matrix.fromBlocks (T.submatrix (e ∘ Sum.inl) (e ∘ Sum.inl)) 0 0 1 := by
+    have h_col (k : κ) (i : B) :
+        T k (e (Sum.inr i)) = star ((1 : Matrix κ κ R) (e (Sum.inr i)) k) := by
+      rw [← hT.eq, conjTranspose_apply]
+      exact congrArg star (h_orth i k)
+    ext (i | i) (j | j)
+    · simp
+    · simp [h_col]
+    · simpa using h_orth i (e (Sum.inl j))
+    · simpa [Matrix.one_apply] using h_orth i (e (Sum.inr j))
+  calc star (Sum.elim w z ∘ e.symm) ⬝ᵥ T *ᵥ (Sum.elim w z ∘ e.symm)
+      = star (Sum.elim w z) ⬝ᵥ (T.submatrix e e *ᵥ Sum.elim w z) := by
+        rw [Matrix.submatrix_mulVec_equiv]
+        exact comp_equiv_symm_dotProduct (star (Sum.elim w z)) _ e
+    _ = star w ⬝ᵥ T.submatrix (e ∘ Sum.inl) (e ∘ Sum.inl) *ᵥ w + star z ⬝ᵥ z := by
+        rw [hsub]
+        simp [fromBlocks_mulVec, Function.star_sumElim, sumElim_dotProduct_sumElim]
+
+end Matrix
