@@ -17,10 +17,11 @@ import TauCeti.Analysis.Matrix.GramFactorization.Uniqueness
 
 The free orthogonal quantum group `O_F^+` is defined for an invertible square matrix `F` whose
 product with its entrywise conjugate `F.map star` is a real scalar, `F * F.map star = c • 1`. Its
-fundamental representation has the conjugate solution `E(1) = ∑ᵢⱼ F_ji eᵢ ⊗ eⱼ`, of squared norm
-`∑ᵢⱼ ‖F_ij‖²`, whose zigzag is `c` times the identity. Normalizing by `√|c|`, the norm product of
-this solution is `∑ᵢⱼ ‖F_ij‖² / |c|`, an upper bound for the intrinsic dimension of the fundamental
-representation.
+fundamental representation has the cup `E(1) = ∑ᵢⱼ F_ji eᵢ ⊗ eⱼ`, of squared norm
+`∑ᵢⱼ ‖F_ij‖²`, whose zigzag is `c` times the identity. For `c ≠ 0`, the normalized cup
+`R = E / √|c|` has zigzag sign `sign(c)`, and the pair `(R, sign(c) R)` solves the conjugate
+equations. The norm product of this pair is `∑ᵢⱼ ‖F_ij‖² / |c|`, an upper bound for the intrinsic
+dimension of the fundamental representation.
 
 This file proves the arithmetic-geometric mean bound for that quantity: if `F * F.map star = c • 1`
 for an `n × n` matrix `F`, then `n |c| ≤ ∑ᵢⱼ ‖F_ij‖²`, with equality exactly when `F` is a scalar
