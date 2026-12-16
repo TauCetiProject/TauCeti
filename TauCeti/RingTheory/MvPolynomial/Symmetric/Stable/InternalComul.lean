@@ -46,6 +46,9 @@ is the alphabet itself.
   evaluated at the products `x_i y_j`.
 * `TauCeti.SymmetricFunction.internalComul_of_stableEsymm`: `δ(e_n) = C′ₙ`.
 * `TauCeti.SymmetricFunction.internalComul_of_stablePsum`: `δ(p_n) = p_n ⊗ p_n`.
+* `TauCeti.SymmetricFunction.internalComul_of_stablePsumPart`: `δ(p_μ) = p_μ ⊗ p_μ`.
+* `TauCeti.SymmetricFunction.internalComul_of_mem_range_map_lof`: `δ` sends `Λⁿ` into
+  `Λⁿ ⊗ Λⁿ`.
 * `TauCeti.SymmetricFunction.comm_internalComul`: `δ` is cocommutative.
 * `TauCeti.SymmetricFunction.map_omega_internalComul`: `(id ⊗ ω) ∘ δ = δ ∘ ω`.
 * `TauCeti.SymmetricFunction.lid_map_internalCounit_internalComul`,
@@ -166,6 +169,80 @@ theorem internalComul_of_stablePsum {n : ℕ} (hn : n ≠ 0) :
     simp only [splitSpecialization_internalComul, specialization_of,
       coe_stableSymmetricProj_stablePsum, rename_psum]
     simp [psum, Fintype.sum_prod_type, mul_pow, Finset.sum_mul_sum]
+
+/-- **The power-sum products are group-like for the internal coproduct**: `δ(p_μ) = p_μ ⊗ p_μ`
+for every partition `μ`, as `p_μ` is the product of the power sums of its parts. -/
+@[simp]
+theorem internalComul_of_stablePsumPart {n : ℕ} (μ : n.Partition) :
+    internalComul R (DirectSum.of _ n (stablePsumPart R μ)) =
+      DirectSum.of _ n (stablePsumPart R μ) ⊗ₜ[R] DirectSum.of _ n (stablePsumPart R μ) := by
+  -- `x ↦ x ⊗ x` is multiplicative; the right side is its value at `p_μ`
+  let sq : SymmetricFunction R →* SymmetricFunction R ⊗[R] SymmetricFunction R :=
+    { toFun x := x ⊗ₜ x
+      map_one' := rfl
+      map_mul' x y := (Algebra.TensorProduct.tmul_mul_tmul x y x y).symm }
+  change _ = sq _
+  rw [of_stablePsumPart, map_multiset_prod, map_multiset_prod, Multiset.map_pmap,
+    Multiset.map_pmap]
+  exact congrArg _ (Multiset.pmap_congr _ fun i _ _ _ => internalComul_of_stablePsum _)
+
+/-- The image of `Λᵃ ⊗ Λᵃ` times the image of `Λᵇ ⊗ Λᵇ` lies in the image of
+`Λ^(a + b) ⊗ Λ^(a + b)` in `Λ_R ⊗ Λ_R`. -/
+private theorem mul_mem_range_map_lof {a b : ℕ} {x y : SymmetricFunction R ⊗[R] SymmetricFunction R}
+    (hx : x ∈ LinearMap.range
+      (TensorProduct.map (DirectSum.lof R ℕ (fun i => stableSymmetricSubmodule R i) a)
+        (DirectSum.lof R ℕ (fun i => stableSymmetricSubmodule R i) a)))
+    (hy : y ∈ LinearMap.range
+      (TensorProduct.map (DirectSum.lof R ℕ (fun i => stableSymmetricSubmodule R i) b)
+        (DirectSum.lof R ℕ (fun i => stableSymmetricSubmodule R i) b))) :
+    x * y ∈ LinearMap.range
+      (TensorProduct.map (DirectSum.lof R ℕ (fun i => stableSymmetricSubmodule R i) (a + b))
+        (DirectSum.lof R ℕ (fun i => stableSymmetricSubmodule R i) (a + b))) := by
+  obtain ⟨s, rfl⟩ := hx
+  obtain ⟨t, rfl⟩ := hy
+  induction s using TensorProduct.inductionOn with
+  | add s s' hs hs' => rw [map_add, add_mul]; exact add_mem hs hs'
+  | tmul u v =>
+    induction t using TensorProduct.inductionOn with
+    | add t t' ht ht' => rw [map_add, mul_add]; exact add_mem ht ht'
+    | tmul u' v' =>
+      exact ⟨stableSymmetricMul R a b u u' ⊗ₜ stableSymmetricMul R a b v v', by
+        simp [DirectSum.lof_eq_of, DirectSum.of_mul_of]⟩
+
+/-- **The internal coproduct preserves degrees**: for `f` of degree `n`, `δ(f)` lies in the image
+of `Λⁿ ⊗ Λⁿ` in `Λ_R ⊗ Λ_R`. It holds for the products `h_μ`, as `δ(h_m)` is the Cauchy element
+of `Λᵐ ⊗ Λᵐ`, and these span the symmetric functions of degree `n`. -/
+theorem internalComul_of_mem_range_map_lof (n : ℕ) (f : stableSymmetricSubmodule R n) :
+    internalComul R (DirectSum.of _ n f) ∈ LinearMap.range
+      (TensorProduct.map (DirectSum.lof R ℕ (fun i => stableSymmetricSubmodule R i) n)
+        (DirectSum.lof R ℕ (fun i => stableSymmetricSubmodule R i) n)) := by
+  have hprod (s : Multiset ℕ) : internalComul R
+      (s.map fun i => DirectSum.of _ i (stableHsymm R i)).prod ∈ LinearMap.range
+        (TensorProduct.map (DirectSum.lof R ℕ (fun i => stableSymmetricSubmodule R i) s.sum)
+          (DirectSum.lof R ℕ (fun i => stableSymmetricSubmodule R i) s.sum)) := by
+    induction s using Multiset.induction_on with
+    | empty =>
+      have h1 : TensorProduct.map (DirectSum.lof R ℕ (fun i => stableSymmetricSubmodule R i) 0)
+          (DirectSum.lof R ℕ (fun i => stableSymmetricSubmodule R i) 0)
+          (stableSymmetricOne R ⊗ₜ stableSymmetricOne R) = internalComul R 1 := by
+        rw [TensorProduct.map_tmul, DirectSum.lof_eq_of, of_stableSymmetricOne, map_one,
+          Algebra.TensorProduct.one_def]
+      exact ⟨_, h1⟩
+    | cons i s hs =>
+      rw [Multiset.map_cons, Multiset.prod_cons, map_mul, Multiset.sum_cons]
+      exact mul_mem_range_map_lof ⟨_, (internalComul_of_stableHsymm i).symm⟩ hs
+  have hspan := ((sum_tmul_eq_stableCauchy_iff _ _).1
+    (stableCauchy_eq_sum_stableHsymmPart_tmul_stableMsymm (R := R) (n := n)).symm).1.2
+  have h : (⊤ : Submodule R (stableSymmetricSubmodule R n)) ≤ (LinearMap.range
+      (TensorProduct.map (DirectSum.lof R ℕ (fun i => stableSymmetricSubmodule R i) n)
+        (DirectSum.lof R ℕ (fun i => stableSymmetricSubmodule R i) n))).comap
+      ((internalComul R).toLinearMap ∘ₗ DirectSum.lof R ℕ _ n) := by
+    rw [← hspan, Submodule.span_le]
+    rintro _ ⟨μ, rfl⟩
+    have hμ := hprod μ.parts
+    rw [μ.parts_sum, ← of_stableHsymmPart] at hμ
+    simpa [DirectSum.lof_eq_of] using hμ
+  simpa [DirectSum.lof_eq_of] using h (Submodule.mem_top (x := f))
 
 /-- **The internal coproduct is cocommutative**: `δ(x)` is fixed by the swap of the two tensor
 factors. -/

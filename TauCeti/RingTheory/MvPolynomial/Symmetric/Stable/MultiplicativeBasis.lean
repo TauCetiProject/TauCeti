@@ -100,12 +100,16 @@ an integral combination of the `p_μ`.
   basis `(h_μ)`.
 * `TauCeti.SymmetricFunction.hallInner_omega_omega`, `TauCeti.stableHallInner_stableOmega`: `ω` is
   an isometry of the Hall inner product.
+* `TauCeti.SymmetricFunction.hallInner_omega_left`: `⟨ω f, g⟩ = ⟨f, ω g⟩`.
+* `TauCeti.SymmetricFunction.hallInner_map`: changing the coefficients commutes with the Hall inner
+  product.
 * `TauCeti.stableHsymmPart_eq_sum_kostkaNumber_smul_stableSchur`,
   `TauCeti.stableEsymmPart_eq_sum_kostkaNumber_conjugate_smul_stableSchur`: `h_μ = ∑_λ K_{λμ} s_λ`
   and `e_μ = ∑_λ K_{λᵗμ} s_λ`; `TauCeti.stableSchurBasis_repr_stableHsymmPart`,
   `TauCeti.stableSchurBasis_repr_stableEsymmPart`: the same as Schur coordinates.
-* `TauCeti.stableSymmetricMap_stableEsymmPart`, `TauCeti.stableSymmetricMap_stableHsymmPart`:
-  changing the coefficients fixes `e_μ` and `h_μ`.
+* `TauCeti.stableSymmetricMap_stableEsymmPart`, `TauCeti.stableSymmetricMap_stableHsymmPart`,
+  `TauCeti.stableSymmetricMap_stablePsumPart`: changing the coefficients fixes `e_μ`, `h_μ` and
+  `p_μ`.
 * `TauCeti.stableHallInner_stableHsymmPart_stableMsymm`,
   `TauCeti.stableHallInner_stableEsymmPart_stableForgotten`: `⟨h_μ, m_ν⟩ = δ_(μν)` and
   `⟨e_μ, f_ν⟩ = δ_(μν)`.
@@ -206,6 +210,15 @@ theorem stableSymmetricMap_stableHsymmPart {S : Type*} [CommSemiring S] (f : R �
     (μ : n.Partition) : stableSymmetricMap f n (stableHsymmPart R μ) = stableHsymmPart S μ :=
   stableSymmetricSubmodule_ext fun d => Subtype.ext <| by
     simp [hsymmPart, map_multiset_prod, Multiset.map_map, map_hsymm]
+
+/-- **Changing the coefficients fixes the power-sum product symmetric functions.** -/
+@[simp]
+theorem stableSymmetricMap_stablePsumPart {S : Type*} [CommSemiring S] (f : R →+* S)
+    (μ : n.Partition) : stableSymmetricMap f n (stablePsumPart R μ) = stablePsumPart S μ :=
+  stableSymmetricSubmodule_ext fun d => Subtype.ext <| by
+    simp only [coe_stableSymmetricProj_stableSymmetricMap, coe_stableSymmetricProj_stablePsumPart,
+      psumPart, map_multiset_prod, Multiset.map_map]
+    exact congrArg _ (Multiset.map_congr rfl fun i _ => by simp [psum])
 
 /-- **Evaluating the monomial of a multiplicity vector**: sending each variable `X_r` to
 `g (r + 1)`, the monomial `∏ X_r ^ (s r)` of the multiplicity vector `s` of a partition `μ`
@@ -407,6 +420,22 @@ theorem hallInner_omega_omega (x y : SymmetricFunction R) :
     simp only [LinearMap.compl₁₂_apply, AlgEquiv.toLinearMap_apply, hω, hallInner_schurBasis,
       hinj.eq_iff]
   exact LinearMap.congr_fun₂ h x y
+
+/-- **`ω` is self-adjoint for the Hall inner product**: `⟨ω x, y⟩ = ⟨x, ω y⟩`, since `ω` is an
+isometric involution. -/
+theorem hallInner_omega_left (x y : SymmetricFunction R) :
+    hallInner R (omega R x) y = hallInner R x (omega R y) := by
+  rw [← hallInner_omega_omega, omega_omega]
+
+/-- **Changing the coefficients commutes with the Hall inner product**:
+`⟨f_* x, f_* y⟩ = f ⟨x, y⟩` for a ring homomorphism `f : R →+* S`. -/
+@[simp]
+theorem hallInner_map {S : Type*} [CommRing S] (f : R →+* S) (x y : SymmetricFunction R) :
+    hallInner S (map f x) (map f y) = f (hallInner R x y) := by
+  induction x using DirectSum.induction_on with
+  | zero => simp
+  | of n g => simp [hallInner_of_left, stableHallInner_apply, map_sum]
+  | add x x' hx hx' => simp only [map_add, LinearMap.add_apply, hx, hx']
 
 end SymmetricFunction
 
