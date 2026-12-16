@@ -16,15 +16,19 @@ import TauCeti.RingTheory.Ideal.Operations
 /-!
 # Frobenius-compatible lifts of residue points
 
-Let `R` be a `p`-adically complete ring with a ring automorphism `F` lifting the `p`-th power map
-modulo `p`, for instance the Witt vectors `W(k)` of a perfect ring `k` of characteristic `p`
-with their Frobenius. Let `A` be an `R`-algebra with a Frobenius lift `σ` that is `F`-semilinear,
-`σ (r • 1) = F r • 1`. If `A` is formally smooth over `R`, for instance the coordinate ring of
-a smooth affine scheme over `W(k)`, then every residue point `a : A →ₐ[R] R ⧸ p` has exactly one
-lift to an `R`-point `P : A →ₐ[R] R` that intertwines the Frobenius lifts, `P ∘ σ = F ∘ P`
+Let `R` be a `p`-adically complete ring with a ring automorphism `F`, for instance the Witt vectors
+`W(k)` of a perfect ring `k` of characteristic `p` with their Frobenius. Let `A` be an `R`-algebra
+with a Frobenius lift `σ` that is `F`-semilinear, `σ (r • 1) = F r • 1`. If `A` is formally smooth
+over `R`, for instance the coordinate ring of a smooth affine scheme over `W(k)`, then every residue
+point `a : A →ₐ[R] R ⧸ p` has exactly one lift to an `R`-point `P : A →ₐ[R] R` that intertwines the
+Frobenius lifts, `P ∘ σ = F ∘ P`
 (`TauCeti.DeltaRing.IsFrobeniusLift.existsUnique_mkₐ_comp_eq_and_semiconj`). This lift is
 `TauCeti.frobeniusCompatibleLift`. It is not an arbitrary lift of `a`: over the affine line with
 `σ (t) = t ^ p`, the compatible lift of a point is its Teichmüller representative.
+
+The automorphism `F` is not assumed to lift the `p`-th power map modulo `p`. If `A` has a residue
+point, this follows from the semilinearity of `σ`
+(`TauCeti.DeltaRing.IsFrobeniusLift.of_semiconj_algebraMap`).
 
 The construction is a contraction argument. For an `R`-point `Q`, the Frobenius twist
 `F⁻¹ ∘ Q ∘ σ` is again an `R`-point. Two ring homomorphisms `Q, Q'` that agree modulo `p ^ m`,
@@ -182,15 +186,26 @@ theorem exists_dvd_sub_and_semiconj [IsAdicComplete (Ideal.span {(p : R)}) R]
     rw [sub_sub_sub_cancel_right] at this
     exact (pow_dvd_pow _ (by omega)).trans this
 
+/-- Let `σ` be a Frobenius lift on an `R`-algebra `A` that is semilinear for a ring endomorphism `F`
+of `R`. If `A` has a residue point `a : A →ₐ[R] R ⧸ p`, then `F` is a Frobenius lift. -/
+theorem of_semiconj_algebraMap (hσ : IsFrobeniusLift p σ) {F : R →+* R}
+    (hσF : Semiconj (algebraMap R A) F σ) (a : A →ₐ[R] R ⧸ Ideal.span {(p : R)}) :
+    IsFrobeniusLift p F := by
+  refine ⟨fun r ↦ ?_⟩
+  have h := map_dvd a (hσ.dvd_sub_pow (algebraMap R A r))
+  rwa [← hσF r, ← map_pow, ← map_sub, AlgHom.commutes, map_natCast,
+    ← map_natCast (Ideal.Quotient.mk (Ideal.span {(p : R)})), Ideal.Quotient.mk_singleton_self,
+    zero_dvd_iff, Ideal.Quotient.algebraMap_eq, Ideal.Quotient.eq_zero_iff_dvd] at h
+
 /-- **Frobenius-compatible lifts of residue points.** Let `R` be `p`-adically complete with an
-automorphism `F` lifting the `p`-th power map modulo `p`, and `σ` an `F`-semilinear Frobenius lift
-on a formally smooth `R`-algebra `A`. Every residue point `a : A →ₐ[R] R ⧸ p` has exactly one lift
-to an `R`-point `P` with `P ∘ σ = F ∘ P`. -/
+automorphism `F`, and `σ` an `F`-semilinear Frobenius lift on a formally smooth `R`-algebra `A`.
+Every residue point `a : A →ₐ[R] R ⧸ p` has exactly one lift to an `R`-point `P` with
+`P ∘ σ = F ∘ P`. -/
 theorem existsUnique_mkₐ_comp_eq_and_semiconj [IsAdicComplete (Ideal.span {(p : R)}) R]
     [Algebra.FormallySmooth R A] (hσ : IsFrobeniusLift p σ) {F : R ≃+* R}
-    (hF : IsFrobeniusLift p (F : R →+* R)) (hσF : Semiconj (algebraMap R A) F σ)
-    (a : A →ₐ[R] R ⧸ Ideal.span {(p : R)}) :
+    (hσF : Semiconj (algebraMap R A) F σ) (a : A →ₐ[R] R ⧸ Ideal.span {(p : R)}) :
     ∃! P : A →ₐ[R] R, (Ideal.Quotient.mkₐ R _).comp P = a ∧ Semiconj P σ F := by
+  have hF : IsFrobeniusLift p (F : R →+* R) := hσ.of_semiconj_algebraMap hσF a
   obtain ⟨P₀, hP₀⟩ := Algebra.FormallySmooth.exists_mkₐ_comp_eq_of_isAdicComplete a
   -- Modulo `p`, both `P₀ (σ x)` and `F (P₀ x)` are `P₀ x ^ p`.
   have h₀ (x : A) : (p : R) ∣ P₀ (σ x) - F (P₀ x) := by
@@ -220,42 +235,42 @@ variable [Algebra R A] [IsAdicComplete (Ideal.span {(p : R)}) R] [Algebra.Formal
 /-- The Frobenius-compatible lift of a residue point `a : A →ₐ[R] R ⧸ p`: the unique `R`-point
 `P` lifting `a` with `P ∘ σ = F ∘ P`, where `σ` is an `F`-semilinear Frobenius lift on the
 formally smooth `R`-algebra `A` and `R` is `p`-adically complete. -/
-def frobeniusCompatibleLift (hσ : IsFrobeniusLift p σ) (hF : IsFrobeniusLift p (F : R →+* R))
-    (hσF : Semiconj (algebraMap R A) F σ) (a : A →ₐ[R] R ⧸ Ideal.span {(p : R)}) : A →ₐ[R] R :=
-  (hσ.existsUnique_mkₐ_comp_eq_and_semiconj hF hσF a).exists.choose
+def frobeniusCompatibleLift (hσ : IsFrobeniusLift p σ) (hσF : Semiconj (algebraMap R A) F σ)
+    (a : A →ₐ[R] R ⧸ Ideal.span {(p : R)}) : A →ₐ[R] R :=
+  (hσ.existsUnique_mkₐ_comp_eq_and_semiconj hσF a).exists.choose
 
-variable (hσ : IsFrobeniusLift p σ) (hF : IsFrobeniusLift p (F : R →+* R))
-  (hσF : Semiconj (algebraMap R A) F σ) (a : A →ₐ[R] R ⧸ Ideal.span {(p : R)})
+variable (hσ : IsFrobeniusLift p σ) (hσF : Semiconj (algebraMap R A) F σ)
+  (a : A →ₐ[R] R ⧸ Ideal.span {(p : R)})
 
 /-- The Frobenius-compatible lift of `a` reduces to `a` modulo `p`. -/
 @[simp]
 theorem mkₐ_comp_frobeniusCompatibleLift :
-    (Ideal.Quotient.mkₐ R _).comp (frobeniusCompatibleLift hσ hF hσF a) = a :=
-  (hσ.existsUnique_mkₐ_comp_eq_and_semiconj hF hσF a).exists.choose_spec.1
+    (Ideal.Quotient.mkₐ R _).comp (frobeniusCompatibleLift hσ hσF a) = a :=
+  (hσ.existsUnique_mkₐ_comp_eq_and_semiconj hσF a).exists.choose_spec.1
 
 /-- Pointwise form of `TauCeti.mkₐ_comp_frobeniusCompatibleLift`. -/
 @[simp]
 theorem mk_frobeniusCompatibleLift (x : A) :
-    Ideal.Quotient.mk _ (frobeniusCompatibleLift hσ hF hσF a x) = a x :=
-  congr($(mkₐ_comp_frobeniusCompatibleLift hσ hF hσF a) x)
+    Ideal.Quotient.mk _ (frobeniusCompatibleLift hσ hσF a x) = a x :=
+  congr($(mkₐ_comp_frobeniusCompatibleLift hσ hσF a) x)
 
 /-- The Frobenius-compatible lift intertwines the Frobenius lifts: `P (σ x) = F (P x)`. -/
 theorem semiconj_frobeniusCompatibleLift :
-    Semiconj (frobeniusCompatibleLift hσ hF hσF a) σ F :=
-  (hσ.existsUnique_mkₐ_comp_eq_and_semiconj hF hσF a).exists.choose_spec.2
+    Semiconj (frobeniusCompatibleLift hσ hσF a) σ F :=
+  (hσ.existsUnique_mkₐ_comp_eq_and_semiconj hσF a).exists.choose_spec.2
 
 /-- Pointwise form of `TauCeti.semiconj_frobeniusCompatibleLift`. -/
 @[simp]
 theorem frobeniusCompatibleLift_map (x : A) :
-    frobeniusCompatibleLift hσ hF hσF a (σ x) = F (frobeniusCompatibleLift hσ hF hσF a x) :=
-  semiconj_frobeniusCompatibleLift hσ hF hσF a x
+    frobeniusCompatibleLift hσ hσF a (σ x) = F (frobeniusCompatibleLift hσ hσF a x) :=
+  semiconj_frobeniusCompatibleLift hσ hσF a x
 
 /-- An `R`-point lifting `a` and intertwining the Frobenius lifts is the Frobenius-compatible
 lift of `a`. -/
 theorem eq_frobeniusCompatibleLift {P : A →ₐ[R] R} (hPa : (Ideal.Quotient.mkₐ R _).comp P = a)
-    (hP : Semiconj P σ F) : P = frobeniusCompatibleLift hσ hF hσF a :=
-  (hσ.existsUnique_mkₐ_comp_eq_and_semiconj hF hσF a).unique ⟨hPa, hP⟩
-    ⟨mkₐ_comp_frobeniusCompatibleLift hσ hF hσF a, semiconj_frobeniusCompatibleLift hσ hF hσF a⟩
+    (hP : Semiconj P σ F) : P = frobeniusCompatibleLift hσ hσF a :=
+  (hσ.existsUnique_mkₐ_comp_eq_and_semiconj hσF a).unique ⟨hPa, hP⟩
+    ⟨mkₐ_comp_frobeniusCompatibleLift hσ hσF a, semiconj_frobeniusCompatibleLift hσ hσF a⟩
 
 /-- Naturality of Frobenius-compatible lifts: an `R`-algebra map `f : A →ₐ[R] B` with
 `f ∘ σ = τ ∘ f` carries the compatible lift of a residue point `b` of `B` to the compatible lift
@@ -264,12 +279,12 @@ theorem frobeniusCompatibleLift_comp {B : Type*} [CommRing B] [Algebra R B]
     [Algebra.FormallySmooth R B] {τ : B →+* B} (hτ : IsFrobeniusLift p τ)
     (hτF : Semiconj (algebraMap R B) F τ) (b : B →ₐ[R] R ⧸ Ideal.span {(p : R)}) (f : A →ₐ[R] B)
     (hf : Semiconj f σ τ) :
-    (frobeniusCompatibleLift hτ hF hτF b).comp f = frobeniusCompatibleLift hσ hF hσF (b.comp f) :=
-  eq_frobeniusCompatibleLift hσ hF hσF _
+    (frobeniusCompatibleLift hτ hτF b).comp f = frobeniusCompatibleLift hσ hσF (b.comp f) :=
+  eq_frobeniusCompatibleLift hσ hσF _
     (by rw [← AlgHom.comp_assoc, mkₐ_comp_frobeniusCompatibleLift])
     fun x ↦ by
       rw [AlgHom.comp_apply, AlgHom.comp_apply, hf x]
-      exact semiconj_frobeniusCompatibleLift hτ hF hτF b (f x)
+      exact semiconj_frobeniusCompatibleLift hτ hτF b (f x)
 
 end
 
