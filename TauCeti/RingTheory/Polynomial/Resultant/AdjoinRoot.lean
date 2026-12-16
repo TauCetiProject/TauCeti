@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.AdjoinRoot
 public import Mathlib.RingTheory.Norm.Basic
 public import TauCeti.Algebra.Polynomial.LinearFactor
 public import TauCeti.RingTheory.Polynomial.DegreeLT
+public import TauCeti.RingTheory.Polynomial.DegreeLT.MulMod
 public import TauCeti.RingTheory.Polynomial.Resultant.Basic
 
 /-!
@@ -37,7 +38,8 @@ No signs appear anywhere: `B` is an endomorphism, so the two blocks are never re
 ## Main results
 
 * `Polynomial.mulModByMonic` — multiplication by `p` on `R[X]_(g.natDegree)`, the map that
-  `AdjoinRoot.degreeLTEquiv` turns into multiplication by `mk g p`.
+  `AdjoinRoot.degreeLTEquiv` turns into multiplication by `mk g p`. Over a field it is
+  `Polynomial.mulMod` (`Polynomial.mulModByMonic_eq_mulMod`).
 * `Polynomial.sylvesterEquivOne` — the Sylvester map of `g` and `1` is a linear equivalence,
   inverted by division with remainder.
 * `Polynomial.det_sylvesterBlock` — the block-triangular `B` has the determinant of its
@@ -98,6 +100,13 @@ def mulModByMonic (hg : g.Monic) (p : R[X]) :
 theorem mulModByMonic_apply_coe (hg : g.Monic) (p : R[X]) (q : degreeLT R g.natDegree) :
     (mulModByMonic hg p q : R[X]) = p * (q : R[X]) %ₘ g :=
   (rfl)
+
+/-- Over a field, `Polynomial.mulModByMonic` is the multiplication modulo `g` of
+`Polynomial.mulMod`, which does not need `g` monic. -/
+theorem mulModByMonic_eq_mulMod {K : Type*} [Field K] {g : K[X]} (hg : g.Monic) (p : K[X]) :
+    mulModByMonic hg p = mulMod hg.ne_zero p := by
+  ext1 q
+  rw [Subtype.ext_iff, mulModByMonic_apply_coe, mulMod_apply_coe, modByMonic_eq_mod _ hg, mul_comm]
 
 /-- For monic `g`, the Sylvester map of `g` and `1`, namely `(u, v) ↦ g * v + u`, is a linear
 equivalence `R[X]_(g.natDegree) × R[X]_n ≃ₗ R[X]_(g.natDegree + n)`. Its inverse is division with

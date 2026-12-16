@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Combinatorics.SimpleGraph.DeleteEdges
 public import Mathlib.Combinatorics.SimpleGraph.Tutte
 public import TauCeti.Combinatorics.SimpleGraph.Matching.Basic
 
@@ -41,6 +42,8 @@ vertices and a set `U` of old ones from the join leaves `G − U`.
 ## Main results
 
 * `SimpleGraph.even_card_add_ncard_add_numOddComponents`: `n + |U| + o(G − U)` is even.
+* `SimpleGraph.numOddComponents_deleteIncidenceSet_sdiff_singleton`: putting a deleted vertex back
+  without its edges adds one odd component.
 * `SimpleGraph.Subgraph.IsMatching.ncard_verts_add_numOddComponents_le`: a matching `M` of a finite
   graph satisfies `|V(M)| + o(G − U) ≤ n + |U|`.
 * `SimpleGraph.two_mul_matchingNum_add_numOddComponents_le`: `2 ν(G) + o(G − U) ≤ n + |U|` in `ℕ∞`.
@@ -100,6 +103,47 @@ theorem even_card_add_ncard_add_numOddComponents [Finite V] (U : Set V) :
     Subgraph.verts_top, ← compl_eq_univ_sdiff] at h
   rw [← ncard_add_ncard_compl U]
   grind
+
+/-- Putting a deleted vertex `a ∈ U` back without its edges adds one odd component: the components
+of `(G − a) − (U \ {a})`, where `G − a` keeps `a` as an isolated vertex, are those of `G − U`
+together with `{a}`. -/
+theorem numOddComponents_deleteIncidenceSet_sdiff_singleton [Finite V] {U : Set V} {a : V}
+    (ha : a ∈ U) :
+    (G.deleteIncidenceSet a).numOddComponents (U \ {a}) = G.numOddComponents U + 1 := by
+  set X := ((⊤ : G.Subgraph).deleteVerts U).coe
+  set X' := ((⊤ : (G.deleteIncidenceSet a).Subgraph).deleteVerts (U \ {a})).coe
+  have hsub : ((⊤ : G.Subgraph).deleteVerts U).verts ⊆
+      ((⊤ : (G.deleteIncidenceSet a).Subgraph).deleteVerts (U \ {a})).verts := by
+    simp only [Subgraph.deleteVerts_verts, Subgraph.verts_top]
+    exact sdiff_subset_sdiff_right sdiff_subset
+  have hne (x : ((⊤ : G.Subgraph).deleteVerts U).verts) : (x : V) ≠ a := by
+    have := x.property
+    simp only [Subgraph.deleteVerts_verts, Subgraph.verts_top, mem_sdiff, mem_univ,
+      true_and] at this
+    exact fun h ↦ this (h ▸ ha)
+  -- `G − U` embeds into `(G − a) − (U \ {a})`, missing only the isolated vertex `a`.
+  let f : X ↪g X' :=
+    { toFun := inclusion hsub
+      inj' := inclusion_injective hsub
+      map_rel_iff' {x y} := by
+        have hx : (x : V) ∉ U := by simpa using x.property
+        have hy : (y : V) ∉ U := by simpa using y.property
+        simp [X, X', deleteIncidenceSet_adj, hx, hy, hne x, hne y] }
+  let w : ((⊤ : (G.deleteIncidenceSet a).Subgraph).deleteVerts (U \ {a})).verts :=
+    ⟨a, by simp⟩
+  have h := f.encard_oddComponents_add_one_eq (w := w)
+    (fun x hx ↦ by simp [X', w, deleteIncidenceSet_adj] at hx)
+    (fun x ↦ ⟨fun ⟨y, hy⟩ h ↦ hne y (by simpa [f, w] using congrArg Subtype.val (hy.trans h)),
+      fun hx ↦
+      ⟨⟨x, by
+        have := x.property
+        simp only [Subgraph.deleteVerts_verts, Subgraph.verts_top, mem_sdiff, mem_univ, true_and,
+          mem_singleton_iff, not_and, not_not] at this ⊢
+        exact fun h ↦ hx (Subtype.ext (this h))⟩, rfl⟩⟩)
+  rw [numOddComponents_def, numOddComponents_def]
+  rw [← (toFinite X.oddComponents).cast_ncard_eq, ← (toFinite X'.oddComponents).cast_ncard_eq]
+    at h
+  exact_mod_cast h.symm
 
 /-! ### Joining a complete graph -/
 

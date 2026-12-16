@@ -8,6 +8,7 @@ module
 public import TauCeti.Logic.Modal.Derivability
 public import TauCeti.Logic.Modal.Semantics
 public import TauCeti.Logic.Modal.System
+import TauCeti.Logic.Modal.Correspondence
 
 /-!
 # Strong soundness for normal modal logic
@@ -81,32 +82,23 @@ theorem entails_of_derives {C : (X : Type u) → (X → X → Prop) → Prop}
 variable {R : W → W → Prop}
 
 /-- Reflexivity validates every instance of T, `□φ → φ`. -/
-theorem frameValid_of_mem_axT (hR : ∀ x, R x x) (hφ : φ ∈ axT) : FrameValid R φ := by
-  obtain ⟨ψ, rfl⟩ := mem_axT.mp hφ
-  simp only [frameValid_iff, sat_imp, sat_box]
-  exact fun _ x h => h x (hR x)
+theorem frameValid_of_mem_axT (hR : ∀ x, R x x) (hφ : φ ∈ axT) : FrameValid R φ :=
+  (convergent_iff_refl.mpr hR).frameValid_of_mem_geachAxioms (geachAxioms_eq_axT ▸ hφ)
 
 /-- Transitivity validates every instance of 4, `□φ → □□φ`. -/
 theorem frameValid_of_mem_ax4 (hR : ∀ x y z, R x y → R y z → R x z)
-    (hφ : φ ∈ ax4) : FrameValid R φ := by
-  obtain ⟨ψ, rfl⟩ := mem_ax4.mp hφ
-  simp only [frameValid_iff, sat_imp, sat_box]
-  exact fun _ x h y hxy z hyz => h z (hR x y z hxy hyz)
+    (hφ : φ ∈ ax4) : FrameValid R φ :=
+  (convergent_iff_trans.mpr hR).frameValid_of_mem_geachAxioms (geachAxioms_eq_ax4 ▸ hφ)
 
 /-- Symmetry validates every instance of B, `φ → □◇φ`. -/
 theorem frameValid_of_mem_axB (hR : ∀ x y, R x y → R y x) (hφ : φ ∈ axB) :
-    FrameValid R φ := by
-  obtain ⟨ψ, rfl⟩ := mem_axB.mp hφ
-  simp only [frameValid_iff, sat_imp, sat_box, sat_dia]
-  exact fun _ x h y hxy => ⟨x, hR x y hxy, h⟩
+    FrameValid R φ :=
+  (convergent_iff_symm.mpr hR).frameValid_of_mem_geachAxioms (geachAxioms_eq_axB ▸ hφ)
 
 /-- The Euclidean property validates every instance of 5, `◇φ → □◇φ`. -/
 theorem frameValid_of_mem_ax5 (hR : ∀ x y z, R x y → R x z → R y z)
-    (hφ : φ ∈ ax5) : FrameValid R φ := by
-  obtain ⟨ψ, rfl⟩ := mem_ax5.mp hφ
-  simp only [frameValid_iff, sat_imp, sat_box, sat_dia]
-  rintro V x ⟨z, hxz, hz⟩ y hxy
-  exact ⟨z, hR x y z hxy hxz, hz⟩
+    (hφ : φ ∈ ax5) : FrameValid R φ :=
+  (convergent_iff_euclidean.mpr hR).frameValid_of_mem_geachAxioms (geachAxioms_eq_ax5 ▸ hφ)
 
 namespace ModalSystem
 

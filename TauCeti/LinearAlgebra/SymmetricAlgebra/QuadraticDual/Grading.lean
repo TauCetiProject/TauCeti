@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.QuadraticDual.Basic
-public import TauCeti.LinearAlgebra.TensorAlgebra.RelativeQuadratic.Grading
 
 /-!
 # Length in the symmetric and exterior presentations
@@ -36,15 +35,6 @@ variable (k V : Type*) [CommRing k] [AddCommGroup V] [Module k V] [Module kᵐ�
 
 local notation "C" => scalarCommutatorRelations k V
 local notation "Sq" => scalarSquareRelations k V
-
-/-- Tensor length in the commutator presentation is total degree in the symmetric algebra. -/
-theorem map_lengthPiece_scalarCommutatorSymmetricEquiv (n : ℕ) :
-    (lengthPiece C n).map (scalarCommutatorSymmetricEquiv k V).toLinearMap =
-      TauCeti.SymmetricAlgebra.homogeneousSubmodule k V n := by
-  have h : (scalarCommutatorSymmetricEquiv k V).toLinearMap.comp (ι C) =
-      _root_.SymmetricAlgebra.ι k V := LinearMap.ext (scalarCommutatorSymmetricEquiv_ι k V)
-  simpa only [AlgEquiv.toAlgHom_toLinearMap, AlgEquiv.toLinearEquiv_toLinearMap, h] using
-    map_lengthPiece_eq_pow_range C (scalarCommutatorSymmetricEquiv k V).toAlgHom n
 
 /-- Tensor length in the square presentation is exterior degree. -/
 theorem map_lengthPiece_scalarSquareExteriorEquiv (n : ℕ) :

@@ -199,6 +199,16 @@ theorem sum_colLen_eq_card (μ : YoungDiagram) {k : ℕ} (hk : μ.rowLen 0 ≤ k
     card_eq_sum_range_rowLen μ.transpose (by simpa using hk)]
   simp only [rowLen_transpose]
 
+/-- A row of a Young diagram has at most as many cells as the diagram. -/
+theorem rowLen_le_card (μ : YoungDiagram) (i : ℕ) : μ.rowLen i ≤ μ.card := by
+  rw [μ.rowLen_eq_card]
+  exact Finset.card_le_card (Finset.filter_subset _ _)
+
+/-- A column of a Young diagram has at most as many cells as the diagram. -/
+theorem colLen_le_card (μ : YoungDiagram) (j : ℕ) : μ.colLen j ≤ μ.card := by
+  rw [μ.colLen_eq_card]
+  exact Finset.card_le_card (Finset.filter_subset _ _)
+
 /-- **The cells of a Young diagram carrying a given property, counted row by row.**  The range of
 summation is any range of rows containing all of them, as in
 `YoungDiagram.card_eq_sum_range_rowLen`; a row past the last one contributes nothing, being
