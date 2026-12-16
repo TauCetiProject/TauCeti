@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Statistics.Spatial.Kriging.Universal
 import TauCeti.Analysis.Matrix.PosSemidef.EqualityConstrained
+import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 import TauCeti.LinearAlgebra.Matrix.Symmetric
 
 /-!
@@ -33,6 +34,7 @@ explicit solution, given through the generalized least-squares estimate of `β`.
 * `TauCeti.glsMatrix_mul_eq_one_of_posDef`: for positive definite `𝐊` and `𝐅` of full column
   rank, `glsMatrix K F * F = 1`.
 * `TauCeti.transpose_glsMatrix`: for symmetric `𝐊⁻¹`, `(glsMatrix K F)ᵀ = 𝐊⁻¹𝐅(𝐅ᵀ𝐊⁻¹𝐅)⁻¹`.
+* `TauCeti.glsMatrix_smul`: `glsMatrix (c • K) F = glsMatrix K F` for `c ≠ 0`.
 * `TauCeti.isBLUP_universalKriging`: for nonsingular `𝐊` and `𝐅` of full column rank, the weights
   `𝐊⁻¹𝐤 + 𝐊⁻¹𝐅(𝐅ᵀ𝐊⁻¹𝐅)⁻¹g`, with `g = f(x₀) − 𝐅ᵀ𝐊⁻¹𝐤`, give the best linear unbiased predictor;
   it equals `f(x₀)ᵀ𝐛 + 𝐤ᵀ𝐊⁻¹(𝐙 − 𝐅𝐛)`, and its mean squared error is
@@ -116,6 +118,12 @@ least-squares matrix is a left inverse of `𝐅`. -/
 theorem glsMatrix_mul_eq_one_of_posDef {K : Matrix ι ι ℝ} (hK : K.PosDef) {F : Matrix ι κ ℝ}
     (hF : Function.Injective F.mulVec) : glsMatrix K F * F = 1 :=
   glsMatrix_mul_eq_one (hK.isUnit_det_transpose_mul_inv_mul hF)
+
+/-- The generalized least-squares matrix does not depend on the scale of the covariance matrix. -/
+theorem glsMatrix_smul {𝕜 : Type*} [Field 𝕜] {c : 𝕜} (hc : c ≠ 0) (K : Matrix ι ι 𝕜)
+    (F : Matrix ι κ 𝕜) : glsMatrix (c • K) F = glsMatrix K F := by
+  simp only [glsMatrix_def, nonsing_inv_smul, Matrix.mul_smul, Matrix.smul_mul, inv_inv,
+    smul_smul, inv_mul_cancel₀ hc, one_smul]
 
 end GLS
 
