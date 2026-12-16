@@ -45,10 +45,10 @@ instance isIso_sigmaDesc_fiberClopens :
     ← Cofan.nonempty_isColimit_iff_isIso_sigmaDesc]
   refine nonempty_isColimit_cofanMk_of _ ?_ fun a b hab ↦ ?_
   · simp only [Scheme.Opens.opensRange_ι]
-    exact eq_top_iff.2 fun x _ ↦ TopologicalSpace.Opens.mem_iSup.2 ⟨φ x, mem_fiberClopens.2 rfl⟩
+    exact φ.iSup_toOpens_fiberClopens
   · simp only [Function.onFun, Scheme.Opens.opensRange_ι]
-    exact disjoint_iff.2 (eq_bot_iff.2 fun x hx ↦
-      hab ((mem_fiberClopens.1 hx.1).symm.trans (mem_fiberClopens.1 hx.2)))
+    exact TopologicalSpace.Opens.coe_disjoint.mp
+      (TopologicalSpace.Clopens.coe_disjoint.mpr (φ.pairwise_disjoint_fiberClopens hab))
 
 end Scheme
 

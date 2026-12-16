@@ -12,6 +12,7 @@ public import TauCeti.AlgebraicGeometry.Morphisms.Finite.Colimits
 public import TauCeti.AlgebraicGeometry.VectorBundle.Rank
 public import TauCeti.Topology.LocallyConstant.Fiber
 import TauCeti.AlgebraicGeometry.Limits.Sigma
+import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.QuasiCompact
 import TauCeti.AlgebraicGeometry.Scheme.LocallyConstant
 
@@ -27,13 +28,18 @@ of `C.Xbar` by `C.j` gives a compactification `C.split φ` of `f` with ambient s
 extends `φ` (`TauCeti.Compactification.sigmaIndex_splitJ`).
 
 The dense replacement of `C.split φ` is the disjoint union of the scheme-theoretic closures of the
-fibres of `φ` in `C.Xbar`. Like every dense compactification it maps strictly to `C`
-(`TauCeti.Compactification.strict_of_isDominant`), and `φ` extends to a locally constant function
-on its ambient scheme. For the rank of a finite locally free sheaf this is the first step in
-Boxer–Pilloni's proof that the compactifications to which a vector bundle extends are cofinal: on
-each piece of the new ambient scheme the bundle has constant rank and the interior is
-scheme-theoretically dense, as needed to make the bundle locally free by blowing up a Fitting ideal
-(Stacks, Lemma 31.36.3).
+fibres of `φ` in `C.Xbar`, and `φ` extends to a locally constant function on its ambient scheme.
+The dense-replacement map followed by the fold map is strict, because its source is dense
+(`TauCeti.Compactification.strict_of_isDominant`).
+
+Boxer–Pilloni prove that the compactifications to which a vector bundle extends are cofinal
+(Lemma 2.1.6) by blowing up a Fitting ideal of a coherent extension of the bundle (Stacks,
+Lemma 31.36.3). That lemma needs the open to be scheme-theoretically dense and the bundle to have
+constant rank on it, and their proof arranges neither: compactifications need not be dense, and the
+rank of a bundle need not be constant. Splitting along the rank is an additional step that
+completes their proof: the bundle has constant rank on the dense interior of each piece of the new
+ambient scheme. Applying Stacks, Lemma 31.36.3 still needs an extension of the bundle to a finitely
+presented module.
 
 ## Main definitions
 
@@ -55,7 +61,8 @@ scheme-theoretically dense, as needed to make the bundle locally free by blowing
 
 * G. Boxer and V. Pilloni, *Higher Hida theory for Siegel modular forms*, Lemma 2.1.6 and its
   proof.
-* The Stacks Project, Lemma 31.36.3 (tag 0ESN), whose hypotheses the splitting arranges.
+* The Stacks Project, Lemma 31.36.3 (tag 0ESN). The splitting arranges its dense open of constant
+  rank; the lemma also needs a finitely presented module.
 -/
 
 public section
@@ -124,7 +131,7 @@ instance : IsOpenImmersion (C.splitJ φ) := by
 followed by a coprojection. -/
 instance : QuasiCompact (C.splitJ φ) := by
   have (i : ι) : IsClosedImmersion (Scheme.Opens.ι (φ.fiberClopens i).toOpens) :=
-    .of_isPreimmersion _ (by rw [Scheme.Opens.range_ι]; exact (φ.fiberClopens i).isClosed)
+    (Scheme.Opens.isClosedImmersion_ι_iff _).mpr (φ.fiberClopens i).isClosed
   have : QuasiCompact
       (Limits.Sigma.map fun i ↦ Scheme.Opens.ι (φ.fiberClopens i).toOpens ≫ C.j) :=
     (IsZariskiLocalAtTarget.sigmaMap_iff _ @QuasiCompact).2 fun _ ↦ inferInstance
