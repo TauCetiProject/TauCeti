@@ -572,7 +572,8 @@ theorem hasEigenvalue_returnDerivative_iff
   have hK := range_returnDerivative_le_ker (contMDiff_one_characteristicVectorField h) hT hp hg hgv
   rw [← h.hasEigenvalue_normalReturnDerivative_iff hT hp hgv (hK := hK) μ,
     Module.End.hasEigenvalue_iff_isRoot_charpoly, Module.End.hasEigenvalue_iff_isRoot_charpoly,
-    charpoly_returnDerivative_eq_X_mul hgv (h := hK), IsRoot.def, IsRoot.def, eval_mul, eval_X,
+    charpoly_returnDerivative_eq_X_mul (h := hK) (fun h0 ↦ hgv (LinearMap.congr_fun h0 _)),
+    IsRoot.def, IsRoot.def, eval_mul, eval_X,
     mul_eq_zero, or_iff_right hμ]
 
 /-- The linearized return map at a return time `T` has no eigenvalue `1` iff some local

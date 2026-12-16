@@ -36,6 +36,8 @@ The main results are:
 
 * `TauCeti.charpoly_returnDerivative_eq_X_mul`: since `T_p M = ker dg_p ⊕ ℝ v p` with `DP_p`
   mapping everything into the first summand, `charpoly DP_p = X * charpoly N`.
+  More generally, it suffices that `dg_p ≠ 0` and that the range lies in `ker dg_p`.
+  The induced map on the one-dimensional quotient is then zero.
 * `TauCeti.charpoly_mfderiv_flowOf_eq_X_sub_one_mul_charpoly_mapQ`,
   `TauCeti.charpoly_mfderiv_flowOf_eq_X_sub_one_mul_of_isCompl`: section-free and
   invariant-complement splittings `charpoly DΦ_{T₀} = (X - 1) * charpoly (DΦ_{T₀} / (ℝ ∙ v p))`.
@@ -48,9 +50,10 @@ The main results are:
 * `TauCeti.charpoly_mfderiv_flowOf_eq_X_sub_one_mul`: the derivative `DΦ_{T₀}` of the time-`T₀`
   map of the flow at `p`, the monodromy of the first variational equation along the orbit, has
   characteristic polynomial `(X - 1) * charpoly N`; the factor `X - 1` comes from `DΦ_{T₀}` fixing
-  `v p` (`TauCeti.mfderiv_flowOf_apply_self`). Even in infinite dimension, `N` and the
-  monodromy have the same eigenvalues other than `1`
+  `v p` (`TauCeti.mfderiv_flowOf_apply_self`). Thus `N` and the monodromy have the same
+  eigenvalues other than `1`
   (`TauCeti.hasEigenvalue_normalReturnDerivative_iff_hasEigenvalue_mfderiv_flowOf`).
+  This eigenvalue comparison holds even in infinite dimension.
 * `TauCeti.quotientEquivOfIsCompl_conj_mapQ_mfderiv_flowOf_eq_normalReturnDerivative`,
   `TauCeti.equivOfIsCompl_conj_normalReturnDerivative`: `Submodule.quotientEquivOfIsCompl`
   conjugates the quotient monodromy on `T_p M ⧸ (ℝ ∙ v p)` to `N`, and projection along `v p`
@@ -91,10 +94,10 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {v : (x : M) → TangentSpace I x} {g : M → ℝ} {T₀ : ℝ} {p : M}
 
 /-- **The linearized return map splits off the normal return derivative.** If the linearized
-return map of a section transverse to `v` takes values in the tangent space `ker dg_p` of the
-section, its characteristic polynomial is `X` times that of the normal return derivative. -/
+return map takes values in `ker dg_p` and `dg_p ≠ 0`, its characteristic polynomial is `X` times
+that of the normal return derivative. This requires no closed return or transversality. -/
 theorem charpoly_returnDerivative_eq_X_mul [FiniteDimensional ℝ E]
-    (hgv : mvfderiv I g p (v p) ≠ 0)
+    (hdg : (mvfderiv I g p : TangentSpace I p →ₗ[ℝ] ℝ) ≠ 0)
     {h : LinearMap.range (returnDerivative v g T₀ p) ≤
       LinearMap.ker (mvfderiv I g p : TangentSpace I p →ₗ[ℝ] ℝ)} :
     (returnDerivative v g T₀ p).charpoly = X * (normalReturnDerivative v g T₀ p h).charpoly := by
@@ -108,7 +111,7 @@ theorem charpoly_returnDerivative_eq_X_mul [FiniteDimensional ℝ E]
       LinearMap.zero_apply, Submodule.Quotient.mk_eq_zero]
     exact h (LinearMap.mem_range_self A w)
   have hsurj : Surjective (mvfderiv I g p : TangentSpace I p →ₗ[ℝ] ℝ) :=
-    LinearMap.surjective_of_ne_zero fun h0 ↦ hgv (LinearMap.congr_fun h0 (v p))
+    LinearMap.surjective_of_ne_zero hdg
   have hrank : Module.finrank ℝ (TangentSpace I p ⧸ K) = 1 :=
     ((mvfderiv I g p : TangentSpace I p →ₗ[ℝ] ℝ).quotKerEquivOfSurjective
       hsurj).finrank_eq.trans (Module.finrank_self ℝ)
