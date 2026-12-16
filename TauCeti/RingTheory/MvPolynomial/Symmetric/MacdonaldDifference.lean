@@ -5,23 +5,26 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.MvPolynomial.Symmetric.Discriminant
 public import Mathlib.RingTheory.Localization.FractionRing
-public import Mathlib.RingTheory.MvPolynomial.Symmetric.Defs
+public import TauCeti.RingTheory.MvPolynomial.Rescale
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.Discriminant
+import Mathlib.RingTheory.MvPolynomial.Tower
 
 /-!
 # Macdonald's difference operators preserve symmetric polynomials
 
-Let `R` be a commutative domain, `q t : R`, and let `K` be the fraction field of the polynomial
-ring in the variables `x₀, …, x_{N-1}` over `R`. For a set `I` of variables, `τ_I` replaces `xᵢ`
-by `q xᵢ` for `i ∈ I`. Macdonald's `r`-th difference operator is
+Let `R` be a commutative domain, `q t : R`, and consider the fraction field of the polynomial
+ring in the variables `x₀, …, x_{N-1}` over `R`. The variables and their `q`-shifts are defined
+over every commutative ring, with values in the total fraction ring of the polynomial ring. For a
+set `I` of variables, `τ_I` replaces `xᵢ` by `q xᵢ` for `i ∈ I`. Macdonald's `r`-th difference
+operator is
 `D_N^r f = t^{r(r-1)/2} ∑_{|I| = r} (∏_{i ∈ I, j ∉ I} (t xᵢ - xⱼ) / (xᵢ - xⱼ)) τ_I f`,
 a priori a rational function. We prove that it sends symmetric polynomials to symmetric
 polynomials, for every `q` and `t`.
 
 ## Main definitions
 
-* `TauCeti.Macdonald.coordinate i`: the variable `xᵢ` in the fraction field.
+* `TauCeti.Macdonald.coordinate i`: the variable `xᵢ` in the total fraction ring.
 * `TauCeti.Macdonald.shift q I f`: the image of `f` under `xᵢ ↦ q xᵢ` for `i ∈ I`.
 * `TauCeti.Macdonald.coefficient t I`: the product `∏_{i ∈ I, j ∉ I} (t xᵢ - xⱼ) / (xᵢ - xⱼ)`.
 * `TauCeti.Macdonald.difference q t r f`: the difference operator `D_N^r` applied to `f`.
@@ -34,22 +37,23 @@ polynomials, for every `q` and `t`.
   identity and `D_N^r = 0` for `r > N`.
 * `TauCeti.Macdonald.algEquivOfAlgEquiv_renameEquiv_coordinate`,
   `TauCeti.Macdonald.algEquivOfAlgEquiv_renameEquiv_coefficient`,
-  `TauCeti.Macdonald.algEquivOfAlgEquiv_renameEquiv_shift`: the automorphism of the fraction field
-  that permutes the variables along `σ` sends `xᵢ` to `x_{σ i}`, and carries the coefficient and
-  the shift of `I` to those of `σ I`.
+  `TauCeti.Macdonald.algEquivOfAlgEquiv_renameEquiv_shift`: the automorphism of the total
+  fraction ring that permutes the variables along `σ` sends `xᵢ` to `x_{σ i}`, and carries the
+  coefficient and the shift of `I` to those of `σ I`.
 * `TauCeti.Macdonald.difference_self`: `D_N^N = t^{N(N-1)/2} τ_{all}`.
 
 ## Proof
 
 Multiply by the Vandermonde product `V`. Each `V · coefficient t I` is a polynomial `P_I`, since
 the denominators `xᵢ - xⱼ` with `i ∈ I`, `j ∉ I` divide `V` jointly, so `V · D_N^r f` is the image
-of the polynomial `∑_I P_I τ_I f`. This polynomial is divisible by each difference `x_a - x_b`:
-on the diagonal `x_a = x_b`, the summands with `a` and `b` on the same side of `I` vanish, since
-then `x_a - x_b` divides the cofactor of `P_I`, and exchanging `a` and `b` pairs the remaining
+of the polynomial `t^{r(r-1)/2} ∑_I P_I τ_I f`. The sum `∑_I P_I τ_I f` is divisible by each
+difference `x_a - x_b`: on the diagonal `x_a = x_b`, the summands with `a` and `b` on the same side
+of `I` vanish, since then `x_a - x_b` divides `P_I`, and exchanging `a` and `b` pairs the remaining
 summands with opposite values, because `V` changes sign while the coefficients and the shifts are
-permuted and `f` is symmetric. So `V` divides it, and the quotient is symmetric because the sum
-`∑_I coefficient t I · τ_I f` is invariant under every permutation of the variables. No
-hypothesis on the characteristic or on `q` and `t` is needed.
+permuted and `f` is symmetric. So `V` divides the sum, and the quotient, whose image is
+`∑_I coefficient t I · τ_I f`, is symmetric because this sum is invariant under every permutation
+of the variables. Multiplying by `t^{r(r-1)/2}` gives `D_N^r f`. No hypothesis on the
+characteristic or on `q` and `t` is needed.
 
 ## References
 
@@ -65,7 +69,7 @@ open MvPolynomial Finset
 
 variable {R : Type*} [CommRing R] {N : ℕ}
 
-/-- The variable `xᵢ`, viewed in the fraction field of the polynomial ring. -/
+/-- The variable `xᵢ`, viewed in the total fraction ring of the polynomial ring. -/
 noncomputable def coordinate (i : Fin N) : FractionRing (MvPolynomial (Fin N) R) :=
   algebraMap (MvPolynomial (Fin N) R) _ (X i)
 
@@ -74,8 +78,8 @@ theorem coordinate_def (i : Fin N) :
     (coordinate i : FractionRing (MvPolynomial (Fin N) R)) =
       algebraMap (MvPolynomial (Fin N) R) _ (X i) := (rfl)
 
-/-- The simultaneous `q`-shift `xᵢ ↦ q xᵢ` of the variables in `I`, with values in the fraction
-field. -/
+/-- The simultaneous `q`-shift `xᵢ ↦ q xᵢ` of the variables in `I`, with values in the total
+fraction ring. -/
 noncomputable def shift (q : R) (I : Finset (Fin N)) (f : MvPolynomial (Fin N) R) :
     FractionRing (MvPolynomial (Fin N) R) :=
   eval₂ (algebraMap R _)
@@ -140,24 +144,23 @@ theorem shift_sum {ι : Type*} (q : R) (I : Finset (Fin N)) (s : Finset ι)
     shift q I (∑ i ∈ s, f i) = ∑ i ∈ s, shift q I (f i) := by
   simp only [shift_def, eval₂_sum]
 
-/-- The shift of a polynomial is the image of a polynomial: the substitution `xᵢ ↦ q xᵢ` for
-`i ∈ I`. -/
+/-- The shift of a polynomial is the image of a polynomial: the rescaling of the variables by `q`
+for `i ∈ I` and by `1` otherwise. -/
 theorem shift_eq_algebraMap (q : R) (I : Finset (Fin N)) (f : MvPolynomial (Fin N) R) :
     shift q I f = algebraMap (MvPolynomial (Fin N) R) _
-      (aeval (fun i ↦ if i ∈ I then C q * X i else X i) f) := by
-  induction f using MvPolynomial.induction_on with
-  | C a => simp [shift_def, IsScalarTower.algebraMap_apply R (MvPolynomial (Fin N) R)]
-  | add p p' hp hp' => simp only [shift_def] at hp hp' ⊢; simp [hp, hp']
-  | mul_X p i hp =>
-    simp only [shift_def] at hp ⊢
-    simp only [eval₂_mul, eval₂_X, hp, map_mul, aeval_X]
-    split_ifs <;> simp [coordinate_def, IsScalarTower.algebraMap_apply R (MvPolynomial (Fin N) R)]
+      (rescale (fun i ↦ if i ∈ I then q else 1) f) := by
+  rw [rescale_eq_aeval, ← aeval_algebraMap_apply, aeval_def, shift_def]
+  congr 1
+  funext i
+  split_ifs with h <;>
+    simp [h, coordinate_def, IsScalarTower.algebraMap_apply R (MvPolynomial (Fin N) R)]
 
 /-- With the empty set of variables, the shift is the inclusion. -/
 @[simp]
 theorem shift_empty (q : R) (f : MvPolynomial (Fin N) R) :
     shift q ∅ f = algebraMap (MvPolynomial (Fin N) R) _ f := by
-  simp only [shift_eq_algebraMap, notMem_empty, ↓reduceIte, aeval_X_left_apply]
+  simp only [shift_eq_algebraMap, notMem_empty, ↓reduceIte, ← Pi.one_def, rescale_one,
+    AlgHom.id_apply]
 
 variable [IsDomain R]
 
@@ -243,13 +246,13 @@ theorem difference_self (q t : R) (f : MvPolynomial (Fin N) R) :
     simpa using powersetCard_self (univ : Finset (Fin N))
   rw [difference_def, h, sum_singleton, coefficient_univ, one_mul]
 
-/-! ### Permuting the variables in the fraction field
+/-! ### Permuting the variables in the total fraction ring
 
 Renaming the variables along a permutation `σ` extends to the automorphism
-`IsFractionRing.algEquivOfAlgEquiv (renameEquiv R σ)` of the fraction field over `R`. -/
+`IsFractionRing.algEquivOfAlgEquiv (renameEquiv R σ)` of the total fraction ring over `R`. -/
 
 omit [IsDomain R] in
-/-- The automorphism of the fraction field induced by renaming along `σ` sends `xᵢ` to
+/-- The automorphism of the total fraction ring induced by renaming along `σ` sends `xᵢ` to
 `x_{σ i}`. -/
 @[simp]
 theorem algEquivOfAlgEquiv_renameEquiv_coordinate (σ : Equiv.Perm (Fin N)) (i : Fin N) :
@@ -271,17 +274,16 @@ theorem algEquivOfAlgEquiv_renameEquiv_coefficient (σ : Equiv.Perm (Fin N)) (t 
   exact prod_congr rfl fun i _ ↦ (prod_equiv σ (fun j ↦ by simp) fun j _ ↦ rfl)
 
 omit [IsDomain R] in
-/-- The automorphism of the fraction field induced by renaming along `σ` intertwines the shifts
-of `I` and of `σ I`. -/
+/-- The automorphism of the total fraction ring induced by renaming along `σ` intertwines the
+shifts of `I` and of `σ I`. -/
 @[simp]
 theorem algEquivOfAlgEquiv_renameEquiv_shift (σ : Equiv.Perm (Fin N)) (q : R)
     (I : Finset (Fin N)) (f : MvPolynomial (Fin N) R) :
     (IsFractionRing.algEquivOfAlgEquiv (renameEquiv R σ) (shift q I f) :
       FractionRing (MvPolynomial (Fin N) R)) = shift q (I.map σ.toEmbedding) (rename σ f) := by
-  have h : (rename σ).comp (aeval fun i ↦ if i ∈ I then C q * X i else X i) =
-      (aeval fun i ↦ if i ∈ I.map σ.toEmbedding then C q * X i else X i).comp
-        (rename (R := R) σ) :=
-    algHom_ext fun i ↦ by simp [apply_ite (rename σ)]
+  have h : (rename σ).comp (rescale fun i ↦ if i ∈ I then q else 1) =
+      (rescale fun i ↦ if i ∈ I.map σ.toEmbedding then q else 1).comp (rename σ) :=
+    algHom_ext fun i ↦ by simp
   rw [shift_eq_algebraMap, shift_eq_algebraMap, IsFractionRing.algEquivOfAlgEquiv_algebraMap,
     renameEquiv_apply]
   exact congrArg _ (DFunLike.congr_fun h f)
@@ -360,24 +362,17 @@ private theorem rename_eq_sign_smul {q t : R} {f : MvPolynomial (Fin N) R} (hf :
     algEquivOfAlgEquiv_renameEquiv_shift, hf σ, hT, Units.smul_def, zsmul_eq_mul, map_intCast,
     mul_assoc]
 
-/-- The Vandermonde product divides the sum of polynomials clearing the denominators of the
-summands of `D_N^r f`, for symmetric `f`. -/
+/-- For symmetric `f`, the Vandermonde product divides the sum of polynomials `T I` clearing the
+denominators of the summands of `D_N^r f`, if each `T I` is divisible by the differences of two
+variables on the same side of `I`. -/
 private theorem vandermonde_dvd_sum {q t : R} {f : MvPolynomial (Fin N) R} (hf : f.IsSymmetric)
     {T : Finset (Fin N) → MvPolynomial (Fin N) R}
     (hT : ∀ I, algebraMap _ (FractionRing (MvPolynomial (Fin N) R)) (T I) =
       algebraMap _ _ (∏ i : Fin N, ∏ j ∈ Ioi i, (X j - X i : MvPolynomial (Fin N) R)) *
         (coefficient t I * shift q I f))
-    (r : ℕ) :
+    (hdvd : ∀ I a b, a ≠ b → (a ∈ I ↔ b ∈ I) → X a - X b ∣ T I) (r : ℕ) :
     ∏ i : Fin N, ∏ j ∈ Ioi i, (X j - X i : MvPolynomial (Fin N) R) ∣
       ∑ I ∈ (univ : Finset (Fin N)).powersetCard r, T I := by
-  -- Each `T I` is divisible by the differences of two variables on the same side of `I`.
-  have hdvd (I : Finset (Fin N)) (a b : Fin N) (hab : a ≠ b) (hI : a ∈ I ↔ b ∈ I) :
-      X a - X b ∣ T I := by
-    obtain ⟨P, hP, hPdvd⟩ := exists_algebraMap_eq_vandermonde_mul t I
-    have : T I = P * aeval (fun i ↦ if i ∈ I then C q * X i else X i) f :=
-      IsFractionRing.injective _ (FractionRing (MvPolynomial (Fin N) R))
-        (by rw [hT, map_mul, hP, shift_eq_algebraMap, mul_assoc])
-    exact this ▸ dvd_mul_of_dvd_left (hPdvd a b hab hI) _
   refine vandermonde_dvd_of_forall_dvd fun i j hij ↦ X_sub_X_dvd_iff.2 ?_
   -- On the diagonal `xⱼ = xᵢ` the exchange of `i` and `j` acts trivially, and it pairs off the
   -- summands with opposite values; the summands it fixes vanish there.
@@ -403,17 +398,21 @@ theorem difference_preserves (q t : R) (r : ℕ) (f : MvPolynomial (Fin N) R)
         difference q t r f := by
   have hinj := IsFractionRing.injective (MvPolynomial (Fin N) R)
     (FractionRing (MvPolynomial (Fin N) R))
-  choose P hP using fun I ↦ (exists_algebraMap_eq_vandermonde_mul (N := N) t I).imp
-    fun _ h ↦ h.1
-  obtain ⟨g, hg⟩ := vandermonde_dvd_sum hf
-    (T := fun I ↦ P I * aeval (fun i ↦ if i ∈ I then C q * X i else X i) f)
-    (fun I ↦ by rw [map_mul, hP, shift_eq_algebraMap, mul_assoc]) r
+  choose P hP hPdvd using exists_algebraMap_eq_vandermonde_mul (N := N) t
+  -- The polynomials `P I * τ_I f` clear the denominators of the summands.
+  have hT (I : Finset (Fin N)) : algebraMap _ (FractionRing (MvPolynomial (Fin N) R))
+      (P I * rescale (fun i ↦ if i ∈ I then q else 1) f) =
+        algebraMap _ _ (∏ i : Fin N, ∏ j ∈ Ioi i, (X j - X i : MvPolynomial (Fin N) R)) *
+          (coefficient t I * shift q I f) := by
+    rw [map_mul, hP, shift_eq_algebraMap, mul_assoc]
+  obtain ⟨g, hg⟩ := vandermonde_dvd_sum hf hT
+    (fun I a b hab hI ↦ dvd_mul_of_dvd_left (hPdvd I a b hab hI) _) r
   -- The quotient `g` is the sum `∑_I coefficient t I · shift q I f`.
   have hgS : algebraMap _ _ g =
       ∑ I ∈ (univ : Finset (Fin N)).powersetCard r, coefficient t I * shift q I f := by
     refine mul_left_cancel₀ ((map_ne_zero_iff _ hinj).2 vandermonde_ne_zero) ?_
     rw [← map_mul, ← hg, map_sum, mul_sum]
-    exact sum_congr rfl fun I _ ↦ by rw [map_mul, hP, shift_eq_algebraMap, mul_assoc]
+    exact sum_congr rfl fun I _ ↦ hT I
   refine ⟨C (t ^ (r * (r - 1) / 2)) * g, (IsSymmetric.C _).mul fun σ ↦ hinj ?_, ?_⟩
   · rw [← renameEquiv_apply, ← IsFractionRing.algEquivOfAlgEquiv_algebraMap
       (K := FractionRing (MvPolynomial (Fin N) R)), hgS,

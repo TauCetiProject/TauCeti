@@ -83,16 +83,6 @@ theorem _root_.TauCeti.isRegular_alternant_rev_fin_val :
   exact IsRegular.prod fun _ _ => IsRegular.prod fun _ hj =>
     TauCeti.isRegular_X_sub_X (mem_Ioi.mp hj).ne
 
-/-- The difference of any two distinct variables divides the Vandermonde product. -/
-theorem X_sub_X_dvd_vandermonde {i j : Fin n} (h : i ≠ j) :
-    X i - X j ∣ ∏ a : Fin n, ∏ b ∈ Ioi a, (X b - X a : MvPolynomial (Fin n) R) := by
-  rcases h.lt_or_gt with h | h
-  · rw [← neg_sub, neg_dvd]
-    exact (dvd_prod_of_mem _ (mem_Ioi.2 h)).trans
-      (dvd_prod_of_mem (fun i ↦ ∏ j ∈ Ioi i, (X j - X i)) (mem_univ i))
-  · exact (dvd_prod_of_mem _ (mem_Ioi.2 h)).trans
-      (dvd_prod_of_mem (fun i ↦ ∏ j ∈ Ioi i, (X j - X i)) (mem_univ j))
-
 /-- A polynomial divisible by each difference `X j - X i` of two variables is
 divisible by their product, the Vandermonde product. -/
 theorem vandermonde_dvd_of_forall_dvd {p : MvPolynomial (Fin n) R}
@@ -195,9 +185,7 @@ theorem prime_vandermonde_sq (h2 : (2 : R) ≠ 0) (hn : 2 ≤ n) :
     ⟨⟨0, by omega⟩, ⟨1, by omega⟩, Fin.mk_lt_mk.2 one_pos⟩
   have hπ : Prime (X b - X a : MvPolynomial (Fin n) R) := prime_X_sub_X hab.ne'
   have hπδ : X b - X a ∣ δ ^ 2 :=
-    (dvd_prod_of_mem (fun j ↦ X j - X a) (mem_Ioi.2 hab)).trans
-      ((dvd_prod_of_mem (fun i ↦ ∏ j ∈ Ioi i, (X j - X i)) (mem_univ a)).trans
-        (dvd_pow_self δ two_ne_zero))
+    (X_sub_X_dvd_vandermonde hab.ne').trans (dvd_pow_self δ two_ne_zero)
   -- A symmetric polynomial divisible by `X b - X a` is a multiple of `δ ^ 2` in the subalgebra.
   have hdvd (x : symmetricSubalgebra (Fin n) R) (hx : X b - X a ∣ (x : MvPolynomial (Fin n) R)) :
       (⟨_, isSymmetric_vandermonde_sq⟩ : symmetricSubalgebra (Fin n) R) ∣ x := by
