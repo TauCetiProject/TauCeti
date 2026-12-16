@@ -13,8 +13,8 @@ import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Independence
 import TauCeti.MeasureTheory.Constructions.BorelSpace.ContinuousMap
 import TauCeti.MeasureTheory.Measure.ContinuousMap
 import TauCeti.MeasureTheory.Measure.WithDensity
-import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess
 import TauCeti.Probability.Distributions.Gaussian.PDF
+import TauCeti.Probability.RandomField.GaussianField.Basic
 
 /-!
 # The Brownian bridge before a fixed time
@@ -148,28 +148,6 @@ private lemma map_residual_prod (hX : IsGaussianProcess X P)
   exact (indepFun_iff_map_prod_eq_prod_map_map hR (hX.aemeasurable a)).1
     (hind.comp measurable_id (measurable_pi_apply ()))
 
-/-- Two centred Gaussian processes whose residuals have the same covariances have residual
-processes with the same law. -/
-private lemma map_residual_eq {Ω' : Type*} [MeasurableSpace Ω'] {P' : Measure Ω'}
-    {Y : I → Ω' → ℝ} (hX : IsGaussianProcess X P) (hY : IsGaussianProcess Y P')
-    (hXm : AEMeasurable (fun ω t ↦ X t ω) P) (hYm : AEMeasurable (fun ω t ↦ Y t ω) P')
-    (hXc : ∀ t, ∫ ω, X t ω ∂P = 0) (hYc : ∀ t, ∫ ω, Y t ω ∂P' = 0) (a : I)
-    (h : ∀ s t, cov[residualBefore a X s, residualBefore a X t; P] =
-      cov[residualBefore a Y s, residualBefore a Y t; P']) :
-    P.map (fun ω t ↦ residualBefore a X t ω) = P'.map fun ω t ↦ residualBefore a Y t ω := by
-  classical
-  have := hX.isProbabilityMeasure
-  have := hY.isProbabilityMeasure
-  have hXl := IsGaussianProcess.isProjectiveLimit_map_multivariateGaussian
-    (aemeasurable_residualBefore a hXm)
-    ((isGaussianProcess_sumElim_residual hX a).comp_right Sum.inl)
-  have hYl := IsGaussianProcess.isProjectiveLimit_map_multivariateGaussian
-    (aemeasurable_residualBefore a hYm)
-    ((isGaussianProcess_sumElim_residual hY a).comp_right Sum.inl)
-  simp only [integral_residual hX hXc, h] at hXl
-  simp only [integral_residual hY hYc] at hYl
-  exact hXl.unique hYl
-
 /-- The times `t ∧ a` lie in `[0, a]`. -/
 private lemma coe_min_mem (a t : I) : 0 ≤ ((min t a : I) : ℝ) ∧ ((min t a : I) : ℝ) ≤ a :=
   ⟨(min t a).property.1, min_le_right t a⟩
@@ -242,6 +220,35 @@ private lemma withDensity_gaussianReal_eq {a : ℝ} (ha₀ : 0 ≤ a) (ha₁ : a
     (w := (1 - a).toNNReal) (by simpa using ha₁)
   simpa only [hadd, mul_zero, add_zero, zero_div, div_one, ← Real.toNNReal_mul ha₀] using h
 
+/-- The law of a stopped random path, weighted by a function `g` of the value at `a` and read on
+`I → ℝ`, is the image under `(y, x) ↦ (t ↦ y t + ((t ∧ a) / a) x)` of the joint law of the residual
+process and the value at `a`, weighted by `g`. -/
+private lemma map_coe_withDensity_stopAt {Ω₀ : Type*} [MeasurableSpace Ω₀] {Q : Measure Ω₀}
+    {c : Ω₀ → C(I, ℝ)} (hc : AEMeasurable c Q) (a : I) {g : ℝ → ℝ≥0∞} (hg : Measurable g) :
+    ((Q.map (fun ω ↦ stopAt a (c ω))).withDensity fun f ↦ g (f a)).map (fun f : C(I, ℝ) ↦ ⇑f) =
+      ((Q.map fun ω ↦ (fun t ↦ residualBefore a (fun t ω ↦ c ω t) t ω, c ω a)).withDensity
+        fun z ↦ g z.2).map fun p t ↦ p.1 t + ((min t a : I) : ℝ) / a * p.2 := by
+  have hΦ : Measurable fun p : (I → ℝ) × ℝ ↦ fun t ↦ p.1 t + ((min t a : I) : ℝ) / a * p.2 :=
+    Measurable.of_eval fun t ↦ by fun_prop
+  have hS : AEMeasurable (fun ω ↦ stopAt a (c ω)) Q :=
+    (continuous_stopAt a).measurable.comp_aemeasurable hc
+  have hp := aemeasurable_residualBefore_prodMk hc a
+  -- The weight only sees the value at `a`, which stopping does not change.
+  have hG : (fun f : C(I, ℝ) ↦ g (f a)) ∘ (fun ω ↦ stopAt a (c ω)) =
+      (fun z : (I → ℝ) × ℝ ↦ g z.2) ∘
+        fun ω ↦ (fun t ↦ residualBefore a (fun t ω ↦ c ω t) t ω, c ω a) := by
+    simp [Function.comp_def]
+  rw [← Measure.map_withDensity_comp (g := fun f : C(I, ℝ) ↦ g (f a)) hS
+      (hg.comp (ContinuousMap.measurable_eval a)).aemeasurable,
+    AEMeasurable.map_map_of_aemeasurable ContinuousMap.measurable_coeFun.aemeasurable
+      (hS.mono_ac (withDensity_absolutelyContinuous _ _)),
+    -- Reconstruct the stopped path from its residual and its value at `a`.
+    hG, Function.comp_def (fun f : C(I, ℝ) ↦ ⇑f), coe_stopAt_eq_comp a c,
+    ← AEMeasurable.map_map_of_aemeasurable hΦ.aemeasurable
+      (hp.mono_ac (withDensity_absolutelyContinuous _ _)),
+    Measure.map_withDensity_comp (g := fun z : (I → ℝ) × ℝ ↦ g z.2) hp
+      (hg.comp measurable_snd).aemeasurable]
+
 /-- The laws of the stopped bridge and of the weighted stopped Brownian motion, read on `I → ℝ`:
 both are the image of the product of the law of the residual process and the law
 `N(0, a (1 - a))` under `(y, x) ↦ (t ↦ y t + ((t ∧ a) / a) x)`. -/
@@ -254,52 +261,35 @@ private lemma map_coe_stopAt_eq {Ω Ω' : Type*} [MeasurableSpace Ω]
       (P.map (fun ω ↦ stopAt a (b ω))).map fun f : C(I, ℝ) ↦ ⇑f := by
   have := hb.isProbabilityMeasure
   have := hB.isProbabilityMeasure
-  set g : ℝ → ℝ≥0∞ := fun x ↦
-    ENNReal.ofReal (gaussianPDFReal x (1 - (a : ℝ)).toNNReal 0 / gaussianPDFReal 0 1 0) with hg_def
-  have hg : Measurable g := by
-    simp only [hg_def, gaussianPDFReal]
+  have hg : Measurable fun x ↦ ENNReal.ofReal
+      (gaussianPDFReal x (1 - (a : ℝ)).toNNReal 0 / gaussianPDFReal 0 1 0) := by
+    simp only [gaussianPDFReal]
     fun_prop
-  have hΦ : Measurable fun p : (I → ℝ) × ℝ ↦ fun t ↦ p.1 t + ((min t a : I) : ℝ) / a * p.2 :=
-    Measurable.of_eval fun t ↦ by fun_prop
-  have hbm' := ContinuousMap.measurable_coeFun.comp_aemeasurable hb.aemeasurable
-  have hBm' := ContinuousMap.measurable_coeFun.comp_aemeasurable hB.aemeasurable
-  have hSB : AEMeasurable (fun ω ↦ stopAt a (B ω)) P' :=
-    (continuous_stopAt a).measurable.comp_aemeasurable hB.aemeasurable
-  have hSb : AEMeasurable (fun ω ↦ stopAt a (b ω)) P :=
-    (continuous_stopAt a).measurable.comp_aemeasurable hb.aemeasurable
-  have hpB := aemeasurable_residualBefore_prodMk hB.aemeasurable a
-  rw [← Measure.map_withDensity_comp (g := fun f : C(I, ℝ) ↦ g (f a)) hSB
-      (hg.comp (ContinuousMap.measurable_eval a)).aemeasurable,
-    AEMeasurable.map_map_of_aemeasurable ContinuousMap.measurable_coeFun.aemeasurable
-      (hSB.mono_ac (withDensity_absolutelyContinuous _ _)),
-    AEMeasurable.map_map_of_aemeasurable ContinuousMap.measurable_coeFun.aemeasurable hSb]
-  -- The weight only sees the value at `a`
-  have hGB : (fun f : C(I, ℝ) ↦ g (f a)) ∘ (fun ω ↦ stopAt a (B ω)) =
-      (fun z : (I → ℝ) × ℝ ↦ g z.2) ∘
-        fun ω ↦ (fun t ↦ residualBefore a (fun t ω ↦ B ω t) t ω, B ω a) := by
-    simp [Function.comp_def]
-  -- Reconstruct each stopped path from its residual and endpoint.
-  rw [hGB, Function.comp_def (fun f : C(I, ℝ) ↦ ⇑f), coe_stopAt_eq_comp a B,
-    Function.comp_def (fun f : C(I, ℝ) ↦ ⇑f), coe_stopAt_eq_comp a b,
-    ← AEMeasurable.map_map_of_aemeasurable hΦ.aemeasurable
-      (hpB.mono_ac (withDensity_absolutelyContinuous _ _)),
-    ← AEMeasurable.map_map_of_aemeasurable hΦ.aemeasurable
-      (aemeasurable_residualBefore_prodMk hb.aemeasurable a),
-    Measure.map_withDensity_comp (g := fun z : (I → ℝ) × ℝ ↦ g z.2) hpB
-      (hg.comp measurable_snd).aemeasurable,
+  have hbm' : AEMeasurable (fun ω t ↦ b ω t) P :=
+    ContinuousMap.measurable_coeFun.comp_aemeasurable hb.aemeasurable
+  have hBm' : AEMeasurable (fun ω t ↦ B ω t) P' :=
+    ContinuousMap.measurable_coeFun.comp_aemeasurable hB.aemeasurable
+  -- The bridge is the case of the constant weight `1`.
+  have hbridge := map_coe_withDensity_stopAt hb.aemeasurable a (g := fun _ ↦ 1) measurable_const
+  simp only [← Pi.one_def, withDensity_one] at hbridge
+  rw [hbridge, map_coe_withDensity_stopAt hB.aemeasurable a hg,
     -- Independence factors the joint laws, leaving the weight on the endpoint.
     map_residual_prod hB.1 hBm' a (covariance_residual_eval hB.1 0 (by simpa using hB.2.2) a),
     map_residual_prod hb.1 hbm' a (covariance_residual_eval hb.1 1 (by simpa using hb.2.2) a),
     ← prod_withDensity_right hg,
     -- The residual laws agree because their covariances are independent of κ.
-    map_residual_eq hb.1 hB.1 hbm' hBm' hb.2.1 hB.2.1 a fun s t ↦ by
-      rw [covariance_residual_of_covariance_eq hb.1 1 (by simpa using hb.2.2),
-        covariance_residual_of_covariance_eq hB.1 0 (by simpa using hB.2.2)]]
+    map_eq_of_isGaussianProcess (aemeasurable_residualBefore a hbm')
+      (aemeasurable_residualBefore a hBm')
+      ((isGaussianProcess_sumElim_residual hb.1 a).comp_right Sum.inl)
+      ((isGaussianProcess_sumElim_residual hB.1 a).comp_right Sum.inl)
+      (fun t ↦ by rw [integral_residual hb.1 hb.2.1, integral_residual hB.1 hB.2.1])
+      (fun s t ↦ by
+        rw [covariance_residual_of_covariance_eq hb.1 1 (by simpa using hb.2.2),
+          covariance_residual_of_covariance_eq hB.1 0 (by simpa using hB.2.2)])]
   -- Only the one-dimensional Gaussian density identity remains.
   congr 2
   rw [map_eval_eq_gaussianReal hB.1 hB.2.1, map_eval_eq_gaussianReal hb.1 hb.2.1, hB.2.2, hb.2.2,
-    min_self, hg_def,
-    withDensity_gaussianReal_eq a.property.1 ha, mul_sub, mul_one]
+    min_self, withDensity_gaussianReal_eq a.property.1 ha, mul_sub, mul_one]
 
 /-- **The bridge before time `a < 1`.** The law of a Brownian bridge stopped at `a` is the law of
 Brownian motion stopped at `a` with density `f ↦ p_{1-a}(f a, 0) / p_1(0, 0)`, where `p_t(x, y)`
