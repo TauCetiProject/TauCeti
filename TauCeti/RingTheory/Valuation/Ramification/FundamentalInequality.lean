@@ -89,14 +89,6 @@ theorem finrank_residueField_le_finrank [Module.Finite K L] :
   rw [← finrank_eq_rank, ← finrank_eq_rank] at h
   exact_mod_cast h
 
-/-- Elements of `L₀` whose residues are linearly independent over the residue field of `K` have
-value `1`. -/
-private theorem map_eq_one_of_linearIndependent_residue {ι : Type*} {y : ι → L₀}
-    (hy : LinearIndependent (ResidueField K₀) fun i ↦ residue L₀ (y i)) (i : ι) :
-    vL (y i : L) = 1 :=
-  le_antisymm ((vL.mem_valuationSubring_iff _).1 (y i).property) <| not_lt.1 fun hlt ↦
-    hy.ne_zero i ((residue_eq_zero_iff _).2 ((vL.mem_maximalIdeal_iff (a := y i)).2 hlt))
-
 /-- **Value-coset representatives times residually independent elements are valuation
 independent.** Let `x k ∈ L` have nonzero values `g k` whose classes modulo the value group of `K`
 are pairwise distinct, and let the residues of `y i ∈ L₀` be linearly independent over the
@@ -122,7 +114,7 @@ theorem valuationIndependent_mul_of_linearIndependent_residue {κ ι : Type*} {x
     simp only [S, Finset.sum_product, Finset.mul_sum, mul_smul_comm]
   -- Each group has the largest value of its terms.
   have hy1 := map_eq_one_of_linearIndependent_residue vK vL hy
-  have hvi := (valuationIndependent_iff_linearIndependent_residue vK vL hy1).2 hy
+  have hvi := valuationIndependent_of_linearIndependent_residue vK vL hy
   have hS (k : κ) : vL (x k * S k) = I.sup fun i ↦ vL (c' (k, i) • (x k * (y i : L))) := by
     simp only [S, Finset.mul_sum, mul_smul_comm]
     exact (hvi.mul_left (x k)).map_sum I fun i ↦ c' (k, i)

@@ -8,7 +8,6 @@ module
 public import Mathlib.LinearAlgebra.Basis.Defs
 public import TauCeti.RingTheory.Valuation.Ramification.FundamentalInequality
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
-import TauCeti.Algebra.GroupWithZero.Range
 import TauCeti.RingTheory.Valuation.LinearIndependent
 
 /-!
@@ -108,16 +107,8 @@ theorem ValuationIndependent.natCard_le_ramificationIdx_mul_finrank_residueField
     obtain ⟨i₀, -, rfl⟩ := Finset.mem_image.1 hc
     rw [← Fintype.card_subtype, ← Nat.card_eq_fintype_card]
     refine (h.comp _ Subtype.val_injective).natCard_le_finrank_residueField vK
-      (fun i ↦ hb i) (b i₀) fun i ↦ ?_
-    have hmem := QuotientGroup.eq.1 i.property.symm
-    rw [Subgroup.mem_subgroupOf, mem_valueGroup_iff] at hmem
-    obtain ⟨a, ha⟩ := hmem
-    refine ⟨a, ?_⟩
-    simp only [coe_toMonoidWithZeroHom, comap_apply] at ha
-    rw [Function.comp_apply, Algebra.smul_def, map_mul, ha]
-    simp only [g, Subgroup.coe_mul, InvMemClass.coe_inv, Units.val_mul, Units.val_inv_eq_inv_val,
-      Units.val_mk0]
-    field_simp [vL.ne_zero_iff.2 (hb i₀)]
+      (fun i ↦ hb i) (b i₀) fun i ↦
+        vL.exists_map_eq_map_smul_of_quotient_valueGroup rfl rfl i.property
   · -- There are at most `e` classes.
     rw [← natCard_quotient_valueGroup_eq_ramificationIdx, Nat.card_eq_fintype_card]
     exact Finset.card_le_univ _

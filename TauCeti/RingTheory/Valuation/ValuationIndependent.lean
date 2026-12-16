@@ -26,9 +26,10 @@ independent is a *valuation basis*; such bases detect equality in the fundamenta
 Valuation independence of nonzero vectors over a field implies linear independence. It is
 preserved by injective reindexing, by multiplying the members by scalars, and by multiplying them
 all on the left by a common element of `L`; it is unchanged by reindexing along an equivalence and
-by scaling by units of `K`. For elements of the valuation ring of an extension of valued
-fields that all have value `1`, valuation independence over `K` is linear independence of the
-residues over the residue field of `K`.
+by scaling by units of `K`, in particular by nonzero elements when `K` is a field. For elements
+of the valuation ring of an extension of valued fields that all have value `1`, valuation
+independence over `K` is linear independence of the residues over the residue field of `K`;
+elements with linearly independent residues automatically have value `1`.
 
 ## Main definitions
 
@@ -41,13 +42,17 @@ residues over the residue field of `K`.
 * `Valuation.valuationIndependent_of_exists_superset`: valuation independence can be tested on
   index sets containing any given finite one.
 * `Valuation.ValuationIndependent.comp`, `Valuation.valuationIndependent_equiv`: reindexing.
-* `Valuation.ValuationIndependent.smul`, `Valuation.valuationIndependent_units_smul_iff`: scaling
-  the members by elements of `K`.
+* `Valuation.ValuationIndependent.smul`, `Valuation.valuationIndependent_units_smul_iff`,
+  `Valuation.valuationIndependent_smul_iff`: scaling the members by elements of `K`.
 * `Valuation.ValuationIndependent.mul_left`: multiplying the members on the left by an element of
   `L`.
 * `Valuation.HasExtension.valuationIndependent_iff_linearIndependent_residue`: elements of value
   `1` are valuation independent over `K` exactly when their residues are linearly independent over
   the residue field of `K`.
+* `Valuation.HasExtension.map_eq_one_of_linearIndependent_residue`,
+  `Valuation.HasExtension.valuationIndependent_of_linearIndependent_residue`: elements of the
+  valuation ring with residues linearly independent over the residue field of `K` have value `1`
+  and are valuation independent over `K`.
 
 ## References
 
@@ -151,6 +156,20 @@ theorem ValuationIndependent.mul_left (h : v.ValuationIndependent K b) (z : L) :
 
 end Algebra
 
+section Field
+
+variable {K L Γ : Type*} [Field K] [Ring L] [Algebra K L] [LinearOrderedCommMonoidWithZero Γ]
+  {v : Valuation L Γ} {ι : Type*} {b : ι → L}
+
+/-- Valuation independence is unchanged by multiplying the members by nonzero elements of a
+field `K`. -/
+theorem valuationIndependent_smul_iff {a : ι → K} (ha : ∀ i, a i ≠ 0) :
+    v.ValuationIndependent K (fun i ↦ a i • b i) ↔ v.ValuationIndependent K b := by
+  simpa only [Units.smul_def, Units.val_mk0] using
+    valuationIndependent_units_smul_iff (v := v) (b := b) fun i ↦ Units.mk0 (a i) (ha i)
+
+end Field
+
 section DivisionRing
 
 variable {K L Γ : Type*} [Field K] [DivisionRing L] [Algebra K L]
@@ -209,6 +228,22 @@ theorem valuationIndependent_iff_linearIndependent_residue {ι : Type*} {y : ι 
     exact (vK.mem_maximalIdeal_iff (a := a i)).2 hai
   · rw [map_sum_smul_eq_sup vK vL (h.linearIndepOn _) c]
     simp only [hsmul]
+
+/-- Elements of `L₀` whose residues are linearly independent over the residue field of `K` have
+value `1`. -/
+theorem map_eq_one_of_linearIndependent_residue {ι : Type*} {y : ι → L₀}
+    (hy : LinearIndependent (ResidueField K₀) fun i ↦ residue L₀ (y i)) (i : ι) :
+    vL (y i : L) = 1 := by
+  simpa using map_sum_smul_eq_sup vK vL (s := {i}) (hy.linearIndepOn _) 1
+
+/-- **Residually independent elements are valuation independent.** Elements of `L₀` whose
+residues are linearly independent over the residue field of `K` are valuation independent over
+`K`. -/
+theorem valuationIndependent_of_linearIndependent_residue {ι : Type*} {y : ι → L₀}
+    (hy : LinearIndependent (ResidueField K₀) fun i ↦ residue L₀ (y i)) :
+    vL.ValuationIndependent K (fun i ↦ (y i : L)) :=
+  (valuationIndependent_iff_linearIndependent_residue vK vL
+    (map_eq_one_of_linearIndependent_residue vK vL hy)).2 hy
 
 end HasExtension
 
