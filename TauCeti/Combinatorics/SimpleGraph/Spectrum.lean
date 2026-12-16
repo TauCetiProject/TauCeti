@@ -58,6 +58,8 @@ adjacency spectrum with multiplicities.
 * `SimpleGraph.IsRegularOfDegree.lapEigenvalues_eq`: for a `k`-regular graph,
   `ν_{i+1} = k - θ_{n-i}` and `q_{i+1} = k + θ_{i+1}`.
 * `SimpleGraph.sum_map_sq_adjSpectrum`: `∑ θᵢ² = 2m`.
+* `SimpleGraph.sum_map_pow_three_adjSpectrum`: `∑ θᵢ³ = 6t`, where `t` is the number of
+  triangles.
 * `SimpleGraph.adjSpectrum_eq_sum_replicate_rank`: if `A = ∑ i, θ i • E i` for complete
   orthogonal idempotents `E`, the adjacency spectrum is `∑ i, replicate (rank (E i)) (θ i)`.
 * `SimpleGraph.count_adjSpectrum_eq_rank`: for distinct `θ i`, the multiplicity of `θ i` is
@@ -170,7 +172,7 @@ theorem IsRegularOfDegree.lapEigenvalues_eq {k : ℕ} (hG : G.IsRegularOfDegree 
   · rw [signlessLapEigenvalues_def, IsHermitian.eigenvalues₀_congr hQ _ hQ',
       hA.eigenvalues₀_add_smul_one _ hQ', Pi.add_apply, add_comm, adjEigenvalues_def]
 
-/-! ### Second spectral moments -/
+/-! ### Second and third spectral moments -/
 
 /-- The sum of the squares of the adjacency eigenvalues, over the adjacency spectrum, is twice
 the number of edges. -/
@@ -178,6 +180,14 @@ the number of edges. -/
 theorem sum_map_sq_adjSpectrum : (G.adjSpectrum.map (· ^ 2)).sum = 2 * (#G.edgeFinset : ℝ) := by
   rw [adjSpectrum_def, Multiset.map_map]
   exact G.sum_adjEigenvalues_sq
+
+/-- The sum of the cubes of the adjacency eigenvalues, over the adjacency spectrum, is six times
+the number of triangles. -/
+@[simp]
+theorem sum_map_pow_three_adjSpectrum :
+    (G.adjSpectrum.map (· ^ 3)).sum = 6 * (#(G.cliqueFinset 3) : ℝ) := by
+  rw [adjSpectrum_def, Multiset.map_map]
+  exact G.sum_adjEigenvalues_pow_three
 
 /-! ### The largest eigenvalue -/
 
