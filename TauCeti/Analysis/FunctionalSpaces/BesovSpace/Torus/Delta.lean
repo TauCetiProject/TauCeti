@@ -182,7 +182,7 @@ private theorem exists_le_norm_littlewoodPaleyBlockLp_thickBump_one [Nonempty d]
   -- The lattice points of the annulus `3/4 · 2^{i+1} ≤ ‖n‖ ≤ 2^{i+1}`, where `ψ_{i+1} = 1`.
   have hR : a ≤ 2 ^ (i + 1) :=
     hj₀.le.trans (pow_le_pow_right₀ one_le_two (by omega))
-  obtain ⟨s, hs, hsn⟩ := exists_finset_card_le_of_forall_norm_latticePoint_mem (ι := d) hR
+  obtain ⟨s, hs, hsn⟩ := exists_finset_le_card_and_forall_norm_latticePoint_mem (ι := d) hR
   have hone : ∀ n ∈ s,
       (thickBump d).inhomogeneousLittlewoodPaley (i + 1) (latticePoint n) = 1 :=
     fun n hn ↦ (thickBump d).inhomogeneousLittlewoodPaley_succ_eq_one_of_le_norm_of_norm_le

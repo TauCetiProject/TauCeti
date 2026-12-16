@@ -50,7 +50,7 @@ coefficients.
 * `TauCeti.finite_setOf_norm_latticePoint_le`: a closed ball contains finitely many lattice
   points.
 * `TauCeti.card_le_of_forall_norm_latticePoint_le`: the bound `(e (1 + √π R / √n))ⁿ`.
-* `TauCeti.exists_finset_card_le_of_forall_norm_latticePoint_mem`: conversely, for
+* `TauCeti.exists_finset_le_card_and_forall_norm_latticePoint_mem`: conversely, for
   `R ≥ 8 √n` the annulus `3R/4 ≤ ‖latticePoint p‖ ≤ R` contains at least `(R / (8 √n))ⁿ` lattice
   points.
 * `EuclideanSpace.eight_mul_norm_sub_latticePoint_round_sq_le_sum_one_sub_cos`: the distance to
@@ -244,7 +244,7 @@ theorem card_le_of_forall_norm_latticePoint_le {s : Finset (ι → ℤ)} {R : �
 /-- A box of lattice points in a thick annulus. If `ι` is nonempty of cardinality `d` and
 `R ≥ 8 √d`, there are at least `(R / (8 √d))^d` integer points `n` with
 `3R/4 ≤ ‖latticePoint n‖ ≤ R`: those whose coordinates all lie in `[3t/4, t]`, `t = R / √d`. -/
-theorem exists_finset_card_le_of_forall_norm_latticePoint_mem [Nonempty ι] {R : ℝ}
+theorem exists_finset_le_card_and_forall_norm_latticePoint_mem [Nonempty ι] {R : ℝ}
     (hR : 8 * √(Fintype.card ι : ℝ) ≤ R) :
     ∃ s : Finset (ι → ℤ), (R / (8 * √(Fintype.card ι : ℝ))) ^ Fintype.card ι ≤ s.card ∧
       ∀ n ∈ s, 3 / 4 * R ≤ ‖latticePoint n‖ ∧ ‖latticePoint n‖ ≤ R := by
