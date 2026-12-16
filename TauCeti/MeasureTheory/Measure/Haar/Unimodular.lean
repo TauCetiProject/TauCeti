@@ -15,7 +15,11 @@ On a second countable locally compact group whose left Haar measure `μ` is also
 every s-finite right invariant measure is a multiple of `μ`
 (`MeasureTheory.Measure.exists_eq_smul_of_isMulRightInvariant`). On any measurable group, an
 s-finite measure that is left and right invariant, such as this `μ`, is invariant under inversion
-(`MeasureTheory.Measure.isInvInvariant_of_isMulRightInvariant`). Mathlib's uniqueness
+(`MeasureTheory.Measure.isInvInvariant_of_isMulRightInvariant`), and every s-finite left invariant
+measure `η` satisfies `η K • μ = μ K • η.inv` and `η K • μ = μ K • η` for each measurable set `K`
+(`MeasureTheory.Measure.measure_smul_eq_smul_inv`,
+`MeasureTheory.Measure.measure_smul_eq_smul_of_isMulLeftInvariant`), by the computation
+`MeasureTheory.measure_mul_lintegral_eq` of Halmos. Mathlib's uniqueness
 theorem for Haar measures on second countable groups (`MeasureTheory.Measure.haarMeasure_unique`)
 asks for a σ-finite left invariant measure; the first statement weakens σ-finiteness to
 s-finiteness and is about right invariant measures.
@@ -26,7 +30,11 @@ The first statement and its proof are adapted from grh-lean
 (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic PBC),
 `src/Lib/Adelic/QuotientMeasure/Basic.lean` (`New.exists_eq_smul_haar`). The second statement
 generalises the instance there for `IsInvInvariant` of a right invariant Haar measure, with a
-different proof.
+different proof. The comparisons with `η` are adapted from
+`New.measure_smul_map_restrict_eq_smul_inv` in `src/Lib/General/Measure/HaarModulus.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+descended from https://github.com/lsernau/grh-lean), which states the first for a restricted
+pushforward.
 -/
 
 public section
@@ -70,6 +78,41 @@ theorem isInvInvariant_of_isMulRightInvariant {G : Type*} [Group G] [MeasurableS
     exact h h'.symm
   · exact (ENNReal.mul_right_inj h0 htop).1 (key hs)
 
+section Comparison
+
+variable {G : Type*} [Group G] [MeasurableSpace G] [MeasurableMul₂ G] [MeasurableInv G]
+  (η ν : Measure G) [SFinite η] [η.IsMulLeftInvariant] [SFinite ν] [ν.IsMulLeftInvariant]
+  [ν.IsMulRightInvariant]
+
+/-- Let `η` be an s-finite left invariant measure and `ν` an s-finite left and right invariant
+measure on a group, and `K` a measurable set. Then `η K • ν = ν K • η.inv`, where `η.inv` is the
+image of `η` under inversion. -/
+@[to_additive measure_smul_eq_smul_neg /-- Let `η` be an s-finite left invariant measure and `ν`
+an s-finite left and right invariant measure on an additive group, and `K` a measurable set. Then
+`η K • ν = ν K • η.neg`, where `η.neg` is the image of `η` under negation. -/]
+theorem measure_smul_eq_smul_inv {K : Set G} (hK : MeasurableSet K) : η K • ν = ν K • η.inv := by
+  -- Halmos' computation, in which right invariance of `ν` makes the weight constant.
+  refine ext_of_lintegral _ fun f hf ↦ ?_
+  have h_int : η K * ∫⁻ y, f y ∂ν = ∫⁻ x, ν ((fun z : G ↦ z * x) ⁻¹' K) * f x⁻¹ ∂η :=
+    measure_mul_lintegral_eq η ν hK f hf
+  simpa (disch := fun_prop) [Measure.inv, lintegral_map, measure_preimage_mul_right] using h_int
+
+/-- Let `η` be an s-finite left invariant measure and `ν` an s-finite left and right invariant
+measure on a group, and `K` a measurable set. Then `η K • ν = ν K • η`. -/
+@[to_additive measure_smul_eq_smul_of_isAddLeftInvariant /-- Let `η` be an s-finite left
+invariant measure and `ν` an s-finite left and right invariant measure on an additive group, and
+`K` a measurable set. Then `η K • ν = ν K • η`. -/]
+theorem measure_smul_eq_smul_of_isMulLeftInvariant {K : Set G} (hK : MeasurableSet K) :
+    η K • ν = ν K • η := by
+  -- `ν` is inversion invariant; evaluate `measure_smul_eq_smul_inv` on inverses.
+  have h_eq := measure_smul_eq_smul_inv η ν hK
+  have : ν.IsInvInvariant := isInvInvariant_of_isMulRightInvariant ν
+  ext S -
+  have h_S := congrArg (fun m : Measure G ↦ m S⁻¹) h_eq
+  simpa only [smul_apply, smul_eq_mul, inv_apply, inv_inv, measure_inv] using h_S
+
+end Comparison
+
 variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [LocallyCompactSpace G]
   [MeasurableSpace G] [BorelSpace G] (μ : Measure G) [μ.IsHaarMeasure]
 
@@ -77,17 +120,13 @@ variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [Loca
 is `d • μ` for some `d ∈ [0, ∞]`. -/
 theorem exists_eq_smul_of_isMulRightInvariant [SecondCountableTopology G] [μ.IsMulRightInvariant]
     {ν : Measure G} [SFinite ν] [ν.IsMulRightInvariant] : ∃ d : ℝ≥0∞, ν = d • μ := by
-  -- Compare `ν.inv` with `(μ V)⁻¹ • μ` for a set `V` of finite positive measure, by
-  -- `measure_mul_lintegral_eq`; right invariance of `μ` makes the weight there one.
+  -- Compare `ν.inv` with `μ` on a set `V` of finite positive measure.
   obtain ⟨V, hV_meas, -, hV_pos, hV_fin⟩ :
       ∃ V : Set G, MeasurableSet V ∧ V ⊆ univ ∧ 0 < μ V ∧ μ V < ∞ :=
     μ.exists_subset_measure_lt_top .univ (NeZero.pos _)
-  refine ⟨ν.inv V * (μ V)⁻¹, Eq.symm (ext_of_lintegral _ fun f hf ↦ ?_)⟩
-  have h_compare : ν.inv V * ∫⁻ y, f y ∂(μ V)⁻¹ • μ =
-      ∫⁻ x, ((μ V)⁻¹ • μ) ((· * x) ⁻¹' V) * f x⁻¹ ∂ν.inv :=
-    measure_mul_lintegral_eq ν.inv ((μ V)⁻¹ • μ) hV_meas f hf
-  have h_weight (x : G) : ((μ V)⁻¹ • μ) ((· * x) ⁻¹' V) = 1 := by
-    simp [measure_preimage_mul_right, ENNReal.inv_mul_cancel hV_pos.ne' hV_fin.ne]
-  simpa [h_weight, mul_assoc, measurableEmbedding_inv.lintegral_map, inv_def] using h_compare
+  have h_eq := measure_smul_eq_smul_inv ν.inv μ hV_meas
+  rw [Measure.inv_inv] at h_eq
+  refine ⟨(μ V)⁻¹ * ν.inv V, ?_⟩
+  rw [← smul_smul, h_eq, smul_smul, ENNReal.inv_mul_cancel hV_pos.ne' hV_fin.ne, one_smul]
 
 end MeasureTheory.Measure

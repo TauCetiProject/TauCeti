@@ -45,7 +45,8 @@ box of functions read through `π` are integrals over `F^p`.
 * `TauCeti.ReadsAt.isOpen`: `O` is open in `F`.
 * `TauCeti.ReadsAt.secondCountableTopology`, `TauCeti.ReadsAt.isTopologicalAddGroup`: `F` is a
   second countable topological additive group.
-* `TauCeti.ReadsAt.sigmaFinite`: a left invariant measure `μ` on `F` with `μ O < ∞` is σ-finite.
+* `TauCeti.ReadsAt.sigmaFinite`: if `F` is second countable, a left invariant measure `μ` on `F`
+  with `μ O < ∞` is σ-finite.
 * `TauCeti.ReadsAt.isSchwartzBruhatAbove_comp`: `x ↦ Φ (π ∘ x)` is Schwartz–Bruhat above `A`.
 * `TauCeti.ReadsAt.measurePreserving_comp`: `π` carries the Haar measure on the box of `𝔸_f^p`
   integral outside `A` to the product of a left invariant measure `μ` on `F` with `μ O = 1`.
@@ -211,12 +212,10 @@ theorem isTopologicalAddGroup : IsTopologicalAddGroup F :=
 
 open MeasureTheory in
 include h in
-/-- A left invariant measure `μ` on `F` with `μ O` finite is σ-finite: it is locally finite, the
-translates of the open set `O` having finite mass, and `F` is second countable. -/
-theorem sigmaFinite [SecondCountableTopology (FiniteAdeleRing R K)] [MeasurableSpace F]
-    [MeasurableConstVAdd F F] (μ : Measure F) [μ.IsAddLeftInvariant] (hμ : μ O ≠ ⊤) :
-    SigmaFinite μ := by
-  have := h.secondCountableTopology
+/-- If `F` is second countable, a left invariant measure `μ` on `F` with `μ O` finite is
+σ-finite: it is locally finite, the translates of the open set `O` having finite mass. -/
+theorem sigmaFinite [SecondCountableTopology F] [MeasurableSpace F] [MeasurableConstVAdd F F]
+    (μ : Measure F) [μ.IsAddLeftInvariant] (hμ : μ O ≠ ⊤) : SigmaFinite μ := by
   have := h.isTopologicalAddGroup
   have : IsLocallyFiniteMeasure μ := isLocallyFiniteMeasure_of_vaddInvariant F h.isOpen
     ⟨0, O.zero_mem⟩ hμ

@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Group.Prod
 public import TauCeti.MeasureTheory.Measure.Haar.Unimodular
 
 /-!
@@ -22,8 +21,11 @@ with `π '' O = G`, the lifts being taken in `O`. If moreover `ν` is s-finite, 
 `K ⊆ G`,
 `η K • ν = μ (π ⁻¹' K ∩ O) • η`, and also `η K • ν = μ (π ⁻¹' K ∩ O) • η.inv`; when
 `0 < η K < ∞`, this determines `ν` from the single value `μ (π ⁻¹' K ∩ O)`. No regularity or
-uniqueness of Haar measures is used: the comparison is the computation
-`MeasureTheory.measure_mul_lintegral_eq` of Halmos.
+uniqueness of Haar measures is used: these are the comparisons
+`MeasureTheory.Measure.measure_smul_eq_smul_inv` and
+`MeasureTheory.Measure.measure_smul_eq_smul_of_isMulLeftInvariant` of a left and right invariant
+measure with `η`, which rest on the computation `MeasureTheory.measure_mul_lintegral_eq` of
+Halmos, applied to `ν`.
 
 The model case is a ring homomorphism `π : 𝔸_f → F` from the finite adeles to a finite product of
 local fields reading the components at a set of places, with `O` the vectors integral at the other
@@ -179,16 +181,10 @@ times `η.neg`, the image of `η` under negation. -/]
 theorem measure_smul_map_restrict_eq_smul_inv (hπ : Measurable π) (h_lift : π.HasStableLifts O)
     {K : Set G} (hK : MeasurableSet K) :
     η K • (μ.restrict O).map π = μ (π ⁻¹' K ∩ O) • η.inv := by
-  -- The pushforward `ν` is left invariant and gives all right translates of `K` the same measure.
-  set ν : Measure G := (μ.restrict O).map π
-  have h_left : ν.IsMulLeftInvariant := isMulLeftInvariant_map_restrict μ hπ fun a ↦
-    (h_lift a).imp fun _ hg ↦ ⟨hg.1, hg.2.1⟩
-  have h_right (x : G) : ν ((fun z : G ↦ z * x) ⁻¹' K) = μ (π ⁻¹' K ∩ O) :=
-    map_restrict_preimage_mul_right μ hπ ((h_lift x).imp fun _ hg ↦ ⟨hg.1, hg.2.2⟩) hK
-  refine ext_of_lintegral _ fun f hf ↦ ?_
-  have h_int : η K * ∫⁻ y, f y ∂ν = ∫⁻ x, ν ((fun z : G ↦ z * x) ⁻¹' K) * f x⁻¹ ∂η :=
-    measure_mul_lintegral_eq η ν hK f hf
-  simpa (disch := fun_prop) [Measure.inv, lintegral_map, h_right] using h_int
+  -- The pushforward is left and right invariant, and gives `K` the mass `μ (π ⁻¹' K ∩ O)`.
+  have := isMulLeftInvariant_map_restrict μ hπ fun a ↦ (h_lift a).imp fun _ hg ↦ ⟨hg.1, hg.2.1⟩
+  have := isMulRightInvariant_map_restrict μ hπ fun b ↦ (h_lift b).imp fun _ hg ↦ ⟨hg.1, hg.2.2⟩
+  rw [measure_smul_eq_smul_inv η _ hK, map_apply hπ hK, restrict_apply (hπ hK)]
 
 /-- Let `μ` be a bi-invariant measure on `Z`, `η` an s-finite left invariant measure on `G`,
 `π : Z →* G` measurable with `MonoidHom.HasStableLifts π O` and s-finite pushforward of
@@ -202,17 +198,11 @@ and `K` measurable in `G`. Then `η K` times the pushforward of `μ.restrict O` 
 theorem measure_smul_map_restrict_eq_smul_of_isMulLeftInvariant (hπ : Measurable π)
     (h_lift : π.HasStableLifts O) {K : Set G} (hK : MeasurableSet K) :
     η K • (μ.restrict O).map π = μ (π ⁻¹' K ∩ O) • η := by
-  -- `ν` is left and right invariant, hence inversion invariant; evaluate `h_eq` on inverses.
-  have h_eq := measure_smul_map_restrict_eq_smul_inv μ η hπ h_lift hK
-  set ν : Measure G := (μ.restrict O).map π
-  have : ν.IsMulLeftInvariant := isMulLeftInvariant_map_restrict μ hπ fun a ↦
-    (h_lift a).imp fun _ hg ↦ ⟨hg.1, hg.2.1⟩
-  have : ν.IsMulRightInvariant := isMulRightInvariant_map_restrict μ hπ fun b ↦
-    (h_lift b).imp fun _ hg ↦ ⟨hg.1, hg.2.2⟩
-  have : ν.IsInvInvariant := isInvInvariant_of_isMulRightInvariant ν
-  ext S -
-  have h_S := congrArg (fun m : Measure G ↦ m S⁻¹) h_eq
-  simpa only [smul_apply, smul_eq_mul, inv_apply, inv_inv, measure_inv] using h_S
+  -- The pushforward is left and right invariant, and gives `K` the mass `μ (π ⁻¹' K ∩ O)`.
+  have := isMulLeftInvariant_map_restrict μ hπ fun a ↦ (h_lift a).imp fun _ hg ↦ ⟨hg.1, hg.2.1⟩
+  have := isMulRightInvariant_map_restrict μ hπ fun b ↦ (h_lift b).imp fun _ hg ↦ ⟨hg.1, hg.2.2⟩
+  rw [measure_smul_eq_smul_of_isMulLeftInvariant η _ hK, map_apply hπ hK,
+    restrict_apply (hπ hK)]
 
 end Comparison
 
