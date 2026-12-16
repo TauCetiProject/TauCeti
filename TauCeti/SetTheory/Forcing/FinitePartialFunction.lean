@@ -491,6 +491,12 @@ theorem lookup_map_apply [DecidableEq ι] [DecidableEq ι'] (p : FinitePartialFu
   obtain rfl := f.injective hj
   exact ⟨b, hb, eq_of_heq hc⟩
 
+/-- Transport leaves undecided every coordinate outside the range of the map of coordinates. -/
+theorem lookup_map_eq_none_of_notMem_range [DecidableEq ι'] (p : FinitePartialFunction β) {j : ι'}
+    (hj : j ∉ Set.range f) : (p.map f g).lookup j = none := by
+  rw [lookup_eq_none_iff, keys_map, Finset.mem_map]
+  exact fun ⟨i, _, hi⟩ => hj ⟨i, hi⟩
+
 /-- Transport is monotone: it maps strengthenings to strengthenings. -/
 theorem map_mono : Monotone (map f g) := fun _ _ h =>
   le_iff_entries.2 (Multiset.map_le_map (le_iff_entries.1 h))
