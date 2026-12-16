@@ -126,6 +126,16 @@ theorem motionApply_inv (g : MotionGroup n) (x : EuclideanSpace ℝ (Fin n)) :
   rw [motionApply_def, inv_left_toAdd, SemidirectProduct.inv_right, map_sub]
   abel
 
+/-- The translation length of a relative motion is the distance between the translations.
+This identifies radial kernels on the group with Euclidean distance kernels. -/
+theorem norm_inv_mul_left_toAdd (g h : MotionGroup n) :
+    ‖(g⁻¹ * h).left.toAdd‖ = ‖h.left.toAdd - g.left.toAdd‖ := by
+  rw [mul_left_toAdd, inv_left_toAdd, SemidirectProduct.inv_right, neg_add_eq_sub, ← map_sub]
+  let k := Submonoid.inclusion Matrix.specialUnitaryGroup_le_unitaryGroup g.right⁻¹
+  simpa only [Matrix.UnitaryGroup.toLinearIsometryEquiv_apply, k, Submonoid.coe_inclusion,
+    Matrix.toLpLin_apply] using
+    (Matrix.UnitaryGroup.toLinearIsometryEquiv k).norm_map (h.left.toAdd - g.left.toAdd)
+
 end MotionGroup
 
 end TauCeti
