@@ -10,10 +10,10 @@ public import Mathlib.Algebra.GroupWithZero.Range
 /-!
 # The value group of a composite of monoid-with-zero homomorphisms
 
-For monoid-with-zero homomorphisms `f : M →*₀ G` and `g : G →*₀ H` into groups with zero, the
-value group of `g.comp f` is the image of the value group of `f` under the map `Gˣ →* Hˣ` induced
-by `g`. For instance, for valuations `v` and `w = g ∘ v` with `w` coarser than `v`, the value
-group of `w` is the image of the value group of `v`.
+For monoid-with-zero homomorphisms `f : M →*₀ G` into a group with zero and `g : G →*₀ H` into a
+nontrivial monoid with zero, the value group of `g.comp f` is the image of the value group of `f`
+under the map `Gˣ →* Hˣ` induced by `g`. For instance, for valuations `v` and `w = g ∘ v` with `w`
+coarser than `v`, the value group of `w` is the image of the value group of `v`.
 
 This complements `TauCeti.Algebra.GroupWithZero.Range`.
 
@@ -27,7 +27,7 @@ public section
 
 namespace MonoidWithZeroHom
 
-variable {M G H : Type*} [MonoidWithZero M] [GroupWithZero G] [GroupWithZero H]
+variable {M G H : Type*} [MonoidWithZero M] [GroupWithZero G] [MonoidWithZero H] [Nontrivial H]
 
 /-- The value group of `g.comp f` is the image of the value group of `f` under the map
 `Gˣ →* Hˣ` induced by `g`. -/

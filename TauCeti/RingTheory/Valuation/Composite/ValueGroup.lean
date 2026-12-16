@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Algebra.Order.Group.ConvexSubgroup.Basic
 public import TauCeti.RingTheory.Valuation.Composite.Basic
+public import TauCeti.RingTheory.Valuation.ValuationSubring.ResidueFieldMap
 
+import TauCeti.Algebra.GroupWithZero.Range
 import TauCeti.Algebra.GroupWithZero.Range.Comp
 import TauCeti.RingTheory.Valuation.ValuationSubring
 
@@ -45,6 +47,9 @@ resulting map `Γ_U → Γ_C` is an order embedding onto the kernel.
   of `Γ_C → Γ_A` exactly when it comes from `Γ_U`.
 * `ValuationSubring.unitsValueGroupEquivConvexKer`: `Γ_U` is isomorphic, as an ordered group, to
   that kernel.
+* `ValuationSubring.valueGroup_comap_residueFieldMapComap`: for a homomorphism of fields
+  `f : k →+* K`, the value group of `U` restricted along `κ(A.comap f) → κ(A)` is the pullback
+  along `Γ_U → Γ_C` of the value group of `C` restricted along `f`.
 * `ValuationSubring.bijOn_valueGroupToComapResidue_Ico`: the embedding identifies the intervals
   below one starting at the values of a unit of `A` and its residue.
 
@@ -334,6 +339,43 @@ theorem coe_unitsValueGroupEquivConvexKer_apply (δ : U.ValueGroupˣ) :
     ((unitsValueGroupEquivConvexKer U δ : (A.comapResidue U).ValueGroupˣ) :
       (A.comapResidue U).ValueGroup) = valueGroupToComapResidue U δ :=
   (rfl)
+
+/-- Let `U` be a valuation subring of the residue field `κ(A)`, with composite
+`C = A.comapResidue U`, and `f : k →+* K` a homomorphism of fields. The value group of `U`
+restricted along `κ(A.comap f) → κ(A)` (`ValuationSubring.residueFieldMapComap`) is the pullback,
+along the embedding `Γ_U → Γ_C` (`ValuationSubring.valueGroupToComapResidue`), of the value group
+of `C` restricted along `f`: the values of `κ(A.comap f)` are the values of `k` lying in the kernel
+of `Γ_C → Γ_A`. -/
+theorem valueGroup_comap_residueFieldMapComap {k : Type*} [Field k] (f : k →+* K) :
+    (U.valuation.comap (A.residueFieldMapComap f)).valueGroup =
+      ((A.comapResidue U).valuation.comap f).valueGroup.comap
+        (Units.map
+          (valueGroupToComapResidue U : U.ValueGroup →* (A.comapResidue U).ValueGroup)) := by
+  ext δ
+  simp only [Subgroup.mem_comap, MonoidWithZeroHom.mem_valueGroup_iff,
+    Valuation.coe_toMonoidWithZeroHom, Valuation.comap_apply, Units.coe_map, MonoidHom.coe_ofClass]
+  constructor
+  · rintro ⟨y, hy⟩
+    obtain ⟨a, rfl⟩ := residue_surjective y
+    rw [residueFieldMapComap_residue] at hy
+    have h0 : residue A ⟨f a, mem_comap.mp a.property⟩ ≠ 0 := by
+      rintro h0
+      rw [h0, map_zero] at hy
+      exact δ.ne_zero hy.symm
+    refine ⟨a, ?_⟩
+    rw [← comapResidueValuation_residue U h0, ← valueGroupToComapResidue_valuation, hy]
+  · rintro ⟨x, hx⟩
+    have hker := (unitsValueGroupEquivConvexKer U δ).property
+    rw [mem_convexKerMapOfLE, coe_unitsValueGroupEquivConvexKer_apply, ← hx,
+      mapOfLE_valuation_apply] at hker
+    have hb : f x ∈ A := A.mem_of_valuation_le_one _ hker.le
+    have h0 : residue A ⟨f x, hb⟩ ≠ 0 :=
+      (residue_ne_zero_iff_isUnit _).mpr ((valuation_eq_one_iff A _).mpr hker)
+    refine ⟨residue (A.comap f) ⟨x, mem_comap.mpr hb⟩,
+      (strictMono_valueGroupToComapResidue U).injective ?_⟩
+    rw [residueFieldMapComap_residue, valueGroupToComapResidue_valuation,
+      comapResidueValuation_residue U h0]
+    exact hx
 
 open Set
 

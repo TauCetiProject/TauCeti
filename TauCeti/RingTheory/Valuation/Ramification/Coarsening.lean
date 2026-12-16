@@ -46,8 +46,6 @@ is the index of the coarse value groups times `i[Γ_L : Γ_K]`.
 * `ValuationSubring.relIndex_valueGroup_comap_mapResidue`: for `K` a field and `f : K →+* L`, the
   value-group index of the extension `κ(A.comap f) → κ(A)` for the valuations induced by `W` is
   `[Δ : Δ ∩ Γ_K]`.
-* `ValuationSubring.valueGroup_comap_residueFieldMapComap`: the value group of `κ(A.comap f)` is
-  the pullback of `Γ_K` along the embedding of the value group of `κ(A)` onto `Δ`.
 
 ## References
 
@@ -78,45 +76,6 @@ theorem ramificationIdx_valuation_eq_mul_relIndex (K : Type*) [CommRing K] [Alge
     Subgroup.relIndex_top_right, Subgroup.relIndex_top_right,
     valueGroup_comap_valuation_eq_map_unitsMapOfLE W A h, toSubgroup_convexKerMapOfLE]
   exact (Subgroup.index_map_mul_relIndex_ker _ _ (unitsMapOfLE_surjective W A h)).symm
-
-variable {A} in
-/-- Let `U` be a valuation subring of the residue field `κ(A)`, with composite
-`C = A.comapResidue U`, and `f : K →+* L` a homomorphism of fields. The value group of `U`
-restricted along `κ(A.comap f) → κ(A)` (`ValuationSubring.residueFieldMapComap`) is the pullback,
-along the embedding `Γ_U → Γ_C` (`ValuationSubring.valueGroupToComapResidue`), of the value group
-of `C` restricted along `f`: the values of `κ(A.comap f)` are the values of `K` lying in the kernel
-of `Γ_C → Γ_A`. -/
-theorem valueGroup_comap_residueFieldMapComap (U : ValuationSubring (ResidueField A))
-    {K : Type*} [Field K] (f : K →+* L) :
-    (U.valuation.comap (A.residueFieldMapComap f)).valueGroup =
-      ((A.comapResidue U).valuation.comap f).valueGroup.comap
-        (Units.map
-          (valueGroupToComapResidue U : U.ValueGroup →* (A.comapResidue U).ValueGroup)) := by
-  ext δ
-  simp only [Subgroup.mem_comap, MonoidWithZeroHom.mem_valueGroup_iff,
-    Valuation.coe_toMonoidWithZeroHom, Valuation.comap_apply, Units.coe_map, MonoidHom.coe_ofClass]
-  constructor
-  · rintro ⟨y, hy⟩
-    obtain ⟨a, rfl⟩ := residue_surjective y
-    rw [residueFieldMapComap_residue] at hy
-    have h0 : residue A ⟨f a, mem_comap.mp a.property⟩ ≠ 0 := by
-      rintro h0
-      rw [h0, map_zero] at hy
-      exact δ.ne_zero hy.symm
-    refine ⟨a, ?_⟩
-    rw [← comapResidueValuation_residue U h0, ← valueGroupToComapResidue_valuation, hy]
-  · rintro ⟨x, hx⟩
-    have hker := (unitsValueGroupEquivConvexKer U δ).property
-    rw [mem_convexKerMapOfLE, coe_unitsValueGroupEquivConvexKer_apply, ← hx,
-      mapOfLE_valuation_apply] at hker
-    have hb : f x ∈ A := A.mem_of_valuation_le_one _ hker.le
-    have h0 : residue A ⟨f x, hb⟩ ≠ 0 :=
-      (residue_ne_zero_iff_isUnit _).mpr ((valuation_eq_one_iff A _).mpr hker)
-    refine ⟨residue (A.comap f) ⟨x, mem_comap.mpr hb⟩,
-      (strictMono_valueGroupToComapResidue U).injective ?_⟩
-    rw [residueFieldMapComap_residue, valueGroupToComapResidue_valuation,
-      comapResidueValuation_residue U h0]
-    exact hx
 
 /-- **The ramification index of the residue fields is the kernel index** (Prestel–Roquette,
 Lemma 2.8). Let `W ≤ A` be valuation subrings of a field `L` and `f : K →+* L` a homomorphism of
