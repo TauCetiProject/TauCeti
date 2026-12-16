@@ -123,24 +123,10 @@ theorem DyadicLevel.exists_finset_univ_ae_subset {ι : Type*} [Countable ι] (h 
     ∃ s : Finset ι, univ ≤ᵐ[μ] ⋃ l ∈ s, A l := by
   classical
   obtain ⟨k, D, hD, hdisj, hcover, hae⟩ := dyadicLevel_iff.1 h
-  have hcell (i : Fin (2 ^ k)) : ∃ l, D i ≤ᵐ[μ] A l := by
-    obtain ⟨l, hl⟩ : ∃ l, μ (A l ∩ D i) ≠ 0 := by
-      by_contra! h
-      have hDi : D i ≤ᵐ[μ] ⋃ l, A l ∩ D i := by
-        filter_upwards [hAU] with ω hω hωD
-        obtain ⟨l, hl⟩ := mem_iUnion.1 (hω (mem_univ ω))
-        exact mem_iUnion.2 ⟨l, hl, hωD⟩
-      have h0 : μ (D i) = 0 := measure_mono_null_ae hDi (measure_iUnion_null h)
-      simp [(hD i).2] at h0
-    obtain ⟨I, hI⟩ := hae (A l) (hA l)
-    have hiI : i ∈ I := by
-      by_contra hiI
-      refine hl (measure_congr (hI.inter .rfl) |>.trans ?_)
-      rw [iUnion₂_inter, measure_biUnion_null_iff (to_countable I)]
-      intro i' hi'
-      rw [(hdisj (ne_of_mem_of_not_mem hi' hiI)).inter_eq, measure_empty]
-    exact ⟨l, (subset_biUnion_of_mem (u := D) hiI).eventuallySubset.trans hI.superset⟩
-  choose l hl using hcell
+  have hcover' : (⋃ l, A l) =ᵐ[μ] univ :=
+    eventuallyEqSet_iff.2 (hAU.mono fun ω hω ↦ ⟨fun _ ↦ mem_univ ω, fun _ ↦ hω (mem_univ ω)⟩)
+  choose l hl using fun i : Fin (2 ^ k) ↦ exists_ae_subset_of_forall_ae_eq_biUnion hcover' hdisj
+    (fun l ↦ hae (A l) (hA l)) (j := i) (by simp [(hD i).2])
   refine ⟨Finset.univ.image l, ?_⟩
   filter_upwards [ae_all_iff.2 hl] with ω hω _
   obtain ⟨i, hi⟩ := mem_iUnion.1 (hcover.symm ▸ mem_univ ω)

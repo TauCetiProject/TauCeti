@@ -74,8 +74,8 @@ theorem DyadicLevel.memLp {Ω E : Type*} [NormedAddCommGroup E] {a m : Measurabl
     (fun _ ↦ hg.norm.measurable measurableSet_Iic)
     (.of_forall fun ω _ ↦ by
       simpa only [mem_iUnion, mem_preimage, mem_Iic] using exists_nat_ge ‖g ω‖)
-  refine ((memLp_top_of_bound (hg.mono ha).aestronglyMeasurable (s.sup id : ℕ) ?_).mono_exponent
-    le_top).ae_eq hfg.symm
+  refine (MemLp.of_bound (p := p) (hg.mono ha).aestronglyMeasurable (s.sup id : ℕ) ?_).ae_eq
+    hfg.symm
   filter_upwards [hs] with ω hω
   obtain ⟨l, hl, hωl⟩ := mem_iUnion₂.1 (hω (mem_univ ω))
   rw [mem_preimage, mem_Iic] at hωl

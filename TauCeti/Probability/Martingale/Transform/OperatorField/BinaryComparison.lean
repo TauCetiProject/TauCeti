@@ -9,11 +9,11 @@ public import TauCeti.Probability.Martingale.Transform.Maximal.PredictableJumps
 public import TauCeti.Probability.Martingale.Transform.OperatorField.Basic
 import TauCeti.Analysis.Normed.Module.Dual.Functoriality
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.DyadicLevel
-import TauCeti.Probability.Martingale.OnCover.TwoSidedStopping
 import TauCeti.Probability.Martingale.Transform.Normalization
 import TauCeti.Probability.Martingale.Transform.OperatorField.DualBound
 import TauCeti.Probability.Martingale.Transform.OperatorField.Duality
 import TauCeti.Probability.Martingale.Transform.OperatorField.FiniteLevels
+import TauCeti.Probability.Martingale.Transform.WeakOne.TwoSided
 
 /-!
 # Comparison of strong transform bounds on Paley–Walsh filtrations
@@ -35,8 +35,9 @@ strong bound passes to the adjoint transform at `q'`
 (`TauCeti.eLpNorm_martingaleTransform_adjoint_le_of_bound`). The binary estimate for martingales
 with predictable jump norms (`TauCeti.IsPaleyWalshFiltration.eLpNorm_transform_le`) extrapolates
 it to `p'`, and duality (`TauCeti.eLpNorm_martingaleTransform_le_of_adjoint_bound`) returns to
-`p`. Since the nonpositive levels of a Paley–Walsh filtration are trivial, every martingale is a
-finite test on the windows `[0, k]`, which is what the two duality theorems need.
+`p`. Since the nonpositive levels of a Paley–Walsh filtration are trivial, every martingale agrees
+almost everywhere on a window `[0, k]` with a finite test, so the bound on finite tests extends to
+all martingales on these windows, which is what the two duality theorems need.
 
 ## Main results
 
@@ -109,7 +110,7 @@ private theorem eLorentzNorm_sum_le_of_window (hF : IsPaleyWalshFiltration μ F 
     _ ≤ K * eLpNorm (runningMax u b) (.ofReal q) μ := by
       gcongr
       exact eLpNorm_le_eLpNorm_runningMax (min_le_left _ _)
-        ((hu.stronglyAdapted b').mono (F.le b')).aestronglyMeasurable
+        hu.stronglyAdapted.stronglyMeasurable.aestronglyMeasurable
 
 omit [CompleteSpace Y] in
 /-- The binary estimate for coefficients bounded by `K` in operator norm and supported in the
@@ -163,12 +164,12 @@ private theorem eLpNorm_martingaleTransform_le_of_finiteTest (hF : IsPaleyWalshF
     {f : ℤ → Ω → E} (hf : MartingaleOnCover f F μ) {k : ℤ} (hk : 0 ≤ k) :
     eLpNorm (martingaleTransform z v 0 f k) q μ ≤ K * eLpNorm (f k) q μ := by
   have := hF.iIndepFun.isProbabilityMeasure
-  obtain ⟨G, hG, hGa, hGb, hfG⟩ := hf.exists_ae_eq_window hk
-    fun j hj ↦ hF.ae_eq_of_nonpos hf hj
-  have hGk := hfG k hk le_rfl
-  rw [eLpNorm_congr_ae (martingaleTransform_congr_ae (hfG 0 le_rfl hk)
-    fun j hj ↦ hfG j (mem_Ioc.1 hj).1.le (mem_Ioc.1 hj).2), eLpNorm_congr_ae hGk]
-  exact hK hk hG hGa hGb (hF.memLp_of_stronglyAdapted hG.stronglyAdapted k q)
+  have h := hf.eLorentzNorm_transform_le_of_ae_eq hk (fun j hj ↦ hF.ae_eq_of_nonpos hf hj)
+    (r := q) (hF.memLp_of_stronglyAdapted hf.stronglyAdapted k q) (z := z) (v := v)
+    fun g hg hga hgb hgq ↦ by
+      rw [eLorentzNorm_self, ← funext (martingaleTransform_apply z v 0 g k)]
+      exact hK hk hg hga hgb hgq
+  rwa [eLorentzNorm_self, ← funext (martingaleTransform_apply z v 0 f k)] at h
 
 /-- Normalized coefficients that are bounded by `K` in operator norm, strongly predictable with
 strongly predictable Banach adjoints and supported in the window `(0, n]`, and that define the same
@@ -216,7 +217,7 @@ private theorem exists_adjoint_coefficients (hF : IsPaleyWalshFiltration μ F r)
       (fun j _ x ↦ ((hL x).2 j).mono fun _ h ↦ hnorm h)
   refine ⟨z₂, v₂, hz₂, hv₂, hz₂K, hv₂K, hz₂', hv₂', hsupp, fun f hf k hkn ↦ ?_⟩
   have haesm (j : ℤ) : AEStronglyMeasurable (f j) μ :=
-    ((hf.stronglyAdapted j).mono (F.le j)).aestronglyMeasurable
+    hf.stronglyAdapted.stronglyMeasurable.aestronglyMeasurable
   exact (heq₂ f (haesm 0) k hkn fun j _ ↦ haesm j).trans
     (hzv₁ f hf 1 0 le_rfl ENNReal.one_ne_top (hF.memLp_of_stronglyAdapted hf.stronglyAdapted 0 1)
       0 (fun j hj ↦ hF.ae_eq_of_nonpos hf hj) k)
@@ -246,17 +247,17 @@ private theorem eLpNorm_martingaleTransform_le_of_adjoint_window
   have := hpc.ennrealOfReal
   have := hqc.ennrealOfReal
   have hzx (x : E) : StronglyMeasurable[F 0] fun ω ↦ z ω x :=
-    (ContinuousLinearMap.apply ℝ Y x).continuous.comp_stronglyMeasurable hz
+    StronglyMeasurable.apply_continuousLinearMap hz x
   have hvx (j : ℤ) (x : E) : StronglyMeasurable[F (j - 1)] fun ω ↦ v j ω x :=
-    (ContinuousLinearMap.apply ℝ Y x).continuous.comp_stronglyMeasurable (hv j)
+    StronglyMeasurable.apply_continuousLinearMap (hv j) x
   have hzC : ∃ C, ∀ x, ∀ᵐ ω ∂μ, ‖z ω x‖ ≤ C * ‖x‖ :=
     ⟨K, fun x ↦ .of_forall fun ω ↦ (z ω).le_of_opNorm_le (hzK ω) x⟩
   have hvC (j : ℤ) : ∃ C, ∀ x, ∀ᵐ ω ∂μ, ‖v j ω x‖ ≤ C * ‖x‖ :=
     ⟨K, fun x ↦ .of_forall fun ω ↦ (v j ω).le_of_opNorm_le (hvK j ω) x⟩
   have hz'x (l : StrongDual ℝ Y) : StronglyMeasurable[F 0] fun ω ↦ l.comp (z ω) :=
-    (ContinuousLinearMap.apply ℝ (StrongDual ℝ E) l).continuous.comp_stronglyMeasurable hz'
+    StronglyMeasurable.apply_continuousLinearMap hz' l
   have hv'x (j : ℤ) (l : StrongDual ℝ Y) : StronglyMeasurable[F (j - 1)] fun ω ↦ l.comp (v j ω) :=
-    (ContinuousLinearMap.apply ℝ (StrongDual ℝ E) l).continuous.comp_stronglyMeasurable (hv' j)
+    StronglyMeasurable.apply_continuousLinearMap (hv' j) l
   -- The adjoint transform has the strong bound `K` at `q'` on the windows `[0, k]` ...
   have hwin' (k : ℤ) (hk : 0 ≤ k) (hkn : k ≤ n) (g : ℤ → Ω → StrongDual ℝ Y)
       (hg : MartingaleOnCover g F μ) :
@@ -287,8 +288,10 @@ transform `T f = z (f 0) + ∑_{0 < j ≤ n} v j (f j - f (j - 1))`, where `c` i
 direct binary factor `2 ^ (1 / p + 1 / q + 1) (3 e + 1) (1 + p / q) p'` and the same factor at
 the conjugate exponents `p' = p / (p - 1)` and `q' = q / (q - 1)`, whose Doob factor `p'' = p`.
 
-No bounds on the coefficients and no measurability of their adjoints are assumed: both are
-recovered from the bound on finite tests and the finitely many cells of each level. -/
+No bounds on the coefficients and no measurability of their adjoints are assumed: from the bound
+on finite tests and the finitely many cells of each level, coefficients bounded by `K` with
+strongly predictable adjoints can be chosen without changing the transform almost everywhere on
+the window. -/
 theorem eLpNorm_martingaleTransform_le_min (hF : IsPaleyWalshFiltration μ F r)
     (hz : ∀ x, StronglyMeasurable[⨅ j, F j] fun ω ↦ z ω x)
     (hv : ∀ j x, StronglyMeasurable[F (j - 1)] fun ω ↦ v j ω x)
@@ -314,17 +317,14 @@ theorem eLpNorm_martingaleTransform_le_min (hF : IsPaleyWalshFiltration μ F r)
     rw [eLpNorm_congr_ae (heq g hg k hkn)]
     exact eLpNorm_martingaleTransform_le_of_finiteTest hF hK hg hk
   have hdir := eLpNorm_martingaleTransform_le_of_window hF
-    (fun x ↦ (ContinuousLinearMap.apply ℝ Y x).continuous.comp_stronglyMeasurable hz')
-    (fun j x ↦ (ContinuousLinearMap.apply ℝ Y x).continuous.comp_stronglyMeasurable (hv' j))
+    (StronglyMeasurable.apply_continuousLinearMap hz')
+    (fun j ↦ StronglyMeasurable.apply_continuousLinearMap (hv' j))
     hz'K hv'K hsupp hq.le hwin hp hf
   have hadj := eLpNorm_martingaleTransform_le_of_adjoint_window hF hz' hv' hz'K hv'K hz'' hv''
     hsupp hq hwin hp hf
   -- The better of the two factors.
-  rcases le_total (2 ^ (p⁻¹ + q⁻¹ + 1) * (3 * Real.exp 1 + 1) * (1 + p / q) * (p / (p - 1)))
-    (2 ^ ((p / (p - 1))⁻¹ + (q / (q - 1))⁻¹ + 1) * (3 * Real.exp 1 + 1) *
-      (1 + (p / (p - 1)) / (q / (q - 1))) * p) with h | h
-  · rwa [min_eq_left h]
-  · rwa [min_eq_right h]
+  exact min_rec' (fun c ↦ eLpNorm (martingaleTransform z' v' 0 f n) (.ofReal p) μ ≤
+    ENNReal.ofReal c * K * eLpNorm (f n) (.ofReal p) μ) hdir hadj
 
 end Comparison
 
