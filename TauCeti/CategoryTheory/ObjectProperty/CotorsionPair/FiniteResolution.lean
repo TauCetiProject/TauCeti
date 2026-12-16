@@ -20,19 +20,21 @@ kernel in `Y`. We prove two results and their duals.
   cotorsion pair (`isCompleteHereditaryCotorsionPair_of_hasFiniteCoresolution`).
 * If the relative generator `W` is retract-closed, has projective dimension at most `n`
   and every object embeds in an object of `Y`, then `X` consists of the objects with a
-  length-`n` coresolution by `W` (`hasFiniteCoresolutionOfLength_eq_positiveExtLeftOrthogonal`).
+  length-`n` coresolution by `W`
+  (`hasFiniteCoresolutionOfLength_eq_positiveExtLeftOrthogonal_positiveExtRightOrthogonal`).
 
 The dual results `isCompleteHereditaryCotorsionPair_of_hasFiniteResolution` and
-`hasFiniteResolutionOfLength_eq_positiveExtRightOrthogonal` use a relative cogenerator
-of the positive left Ext orthogonal, with retract closure and an injective dimension bound
-for the length assertion.
+`hasFiniteResolutionOfLength_eq_positiveExtRightOrthogonal_positiveExtLeftOrthogonal`
+use a relative cogenerator of the positive left Ext orthogonal, with retract closure and
+an injective dimension bound for the length assertion.
 
 ## Related results
 
 * `Approximation/Perpendicular.lean` gives the unbounded identification
-  `hasFiniteCoresolution_eq_positiveExtLeftOrthogonal`.
+  `hasFiniteCoresolution_eq_positiveExtLeftOrthogonal_positiveExtRightOrthogonal`.
 * `Approximation/Special.lean` gives the intersection formula for a self-orthogonal,
-  retract-closed relative generator (`positiveExtLeftOrthogonal_inf_positiveExtRightOrthogonal_eq`).
+  retract-closed relative generator
+  (`positiveExtLeftOrthogonal_positiveExtRightOrthogonal_inf_positiveExtRightOrthogonal_eq`).
 * In `HasFiniteResolution/OrthogonalDimension.lean`, the dimension and embedding hypotheses
   alone give `hasFiniteCoresolutionOfLength_positiveExtRightOrthogonal`. Applying
   `hasProjectiveDimensionLE_of_hasFiniteCoresolutionOfLength` to those coresolutions
@@ -84,15 +86,17 @@ variable [W.IsStableUnderRetracts]
 every object embeds in an object of that orthogonal, and each object of `W` has projective
 dimension at most `n`. Then the double orthogonal consists exactly of the objects admitting
 a length-`n` coresolution by `W`. -/
-theorem hasFiniteCoresolutionOfLength_eq_positiveExtLeftOrthogonal
+theorem hasFiniteCoresolutionOfLength_eq_positiveExtLeftOrthogonal_positiveExtRightOrthogonal
     (hmono : ∀ M : C, ∃ (Y : C) (i : M ⟶ Y), W.positiveExtRightOrthogonal.{w} Y ∧ Mono i)
     (hd : ∀ X, W X → HasProjectiveDimensionLE X n) :
     (W.op.hasFiniteResolutionOfLength n).unop =
       W.positiveExtRightOrthogonal.{w}.positiveExtLeftOrthogonal := by
-  refine le_antisymm (fun _ ↦ W.positiveExtLeftOrthogonal_of_hasFiniteCoresolutionOfLength) ?_
-  exact fun M hX ↦ W.hasFiniteCoresolutionOfLength_of_extLeftOrthogonal_one hstep
-    (positiveExtLeftOrthogonal_iff.1 hX 0)
-    (W.hasFiniteCoresolutionOfLength_positiveExtRightOrthogonal hmono hd M)
+  refine le_antisymm (fun _ ↦
+    W.positiveExtLeftOrthogonal_positiveExtRightOrthogonal_of_hasFiniteCoresolutionOfLength) ?_
+  exact fun M hX ↦
+    W.hasFiniteCoresolutionOfLength_of_extLeftOrthogonal_one_positiveExtRightOrthogonal hstep
+      (positiveExtLeftOrthogonal_iff.1 hX 0)
+      (W.hasFiniteCoresolutionOfLength_positiveExtRightOrthogonal hmono hd M)
 
 end Generator
 
@@ -123,15 +127,17 @@ variable [W.IsStableUnderRetracts]
 every object is a quotient of an object of that orthogonal, and each object of `W` has
 injective dimension at most `n`. Then the double orthogonal consists exactly of the objects
 admitting a length-`n` resolution by `W`. -/
-theorem hasFiniteResolutionOfLength_eq_positiveExtRightOrthogonal
+theorem hasFiniteResolutionOfLength_eq_positiveExtRightOrthogonal_positiveExtLeftOrthogonal
     (hepi : ∀ M : C, ∃ (Y : C) (p : Y ⟶ M), W.positiveExtLeftOrthogonal.{w} Y ∧ Epi p)
     (hd : ∀ X, W X → HasInjectiveDimensionLE X n) :
     W.hasFiniteResolutionOfLength n =
       W.positiveExtLeftOrthogonal.{w}.positiveExtRightOrthogonal := by
-  refine le_antisymm (fun _ ↦ W.positiveExtRightOrthogonal_of_hasFiniteResolutionOfLength) ?_
-  exact fun M hX ↦ W.hasFiniteResolutionOfLength_of_extRightOrthogonal_one hstep
-    (positiveExtRightOrthogonal_iff.1 hX 0)
-    (W.hasFiniteResolutionOfLength_positiveExtLeftOrthogonal hepi hd M)
+  refine le_antisymm (fun _ ↦
+    W.positiveExtRightOrthogonal_positiveExtLeftOrthogonal_of_hasFiniteResolutionOfLength) ?_
+  exact fun M hX ↦
+    W.hasFiniteResolutionOfLength_of_extRightOrthogonal_one_positiveExtLeftOrthogonal hstep
+      (positiveExtRightOrthogonal_iff.1 hX 0)
+      (W.hasFiniteResolutionOfLength_positiveExtLeftOrthogonal hepi hd M)
 
 end Cogenerator
 

@@ -58,7 +58,8 @@ theorem exists_shortExact_isRightApproximation_of_hasFiniteCoresolution
         W.positiveExtRightOrthogonal.{w} Y := by
   obtain ⟨_, h⟩ := hasFiniteResolution_iff.1 hM
   obtain ⟨X, Y, i, p, w, hS, hX, hY⟩ := h.exists_shortExact_of_epi hstep
-  have hx := W.positiveExtLeftOrthogonal_of_hasFiniteCoresolutionOfLength.{w} hX
+  have hx :=
+    W.positiveExtLeftOrthogonal_positiveExtRightOrthogonal_of_hasFiniteCoresolutionOfLength.{w} hX
   exact ⟨X, Y, i, p, w, hS, hS.isRightApproximation hx
     (W.positiveExtRightOrthogonal.le_extRightOrthogonal_positiveExtLeftOrthogonal 0 Y hY), hY⟩
 
@@ -79,7 +80,8 @@ theorem exists_shortExact_isLeftApproximation_of_hasFiniteCoresolution
       W.positiveExtRightOrthogonal.positiveExtLeftOrthogonal_of_projective 0⟩
   | succ n =>
     obtain ⟨X, Y, i, p, w, hS, hX, hY⟩ := h.exists_shortExact_of_epi_succ hstep
-    have hx := W.positiveExtLeftOrthogonal_of_hasFiniteCoresolutionOfLength.{w} hX
+    have hx :=
+      W.positiveExtLeftOrthogonal_positiveExtRightOrthogonal_of_hasFiniteCoresolutionOfLength.{w} hX
     exact ⟨X, Y, i, p, w, hS, hS.isLeftApproximation hY
       (positiveExtLeftOrthogonal_iff.1 hx 0), hx⟩
 
@@ -87,7 +89,7 @@ variable [W.IsStableUnderRetracts]
 
 /-- For a retract-closed relative generator `W` of its right orthogonal, degree-one left
 orthogonality to that class suffices to replace a coresolution by one of the same length by `W`. -/
-theorem hasFiniteCoresolutionOfLength_of_extLeftOrthogonal_one
+theorem hasFiniteCoresolutionOfLength_of_extLeftOrthogonal_one_positiveExtRightOrthogonal
     (hX : W.positiveExtRightOrthogonal.{w}.extLeftOrthogonal 1 M)
     (hM : W.positiveExtRightOrthogonal.{w}.op.hasFiniteResolutionOfLength n (op M)) :
     W.op.hasFiniteResolutionOfLength n (op M) := by
@@ -98,7 +100,9 @@ theorem hasFiniteCoresolutionOfLength_of_extLeftOrthogonal_one
     exact .zero _ (hle M ⟨hX, hM⟩)
   | succ n =>
     obtain ⟨X, Y, i, p, w, hS, hX', hY⟩ := hM.exists_shortExact_of_epi_succ hstep
-    have hx := W.positiveExtLeftOrthogonal_of_hasFiniteCoresolutionOfLength.{w} hX'
+    have hx :=
+      W.positiveExtLeftOrthogonal_positiveExtRightOrthogonal_of_hasFiniteCoresolutionOfLength.{w}
+        hX'
     have h := (W.positiveExtRightOrthogonal.extLeftOrthogonal 1).prop_X₂_of_shortExact
       hS hX (positiveExtLeftOrthogonal_iff.1 hx 0)
     exact .succ _ n hS.op (hle Y ⟨h, hY⟩) hX'
@@ -106,7 +110,7 @@ theorem hasFiniteCoresolutionOfLength_of_extLeftOrthogonal_one
 /-- If objects of the double orthogonal have finite coresolutions by the right
 orthogonal, then finite coresolutions by its retract-closed relative generator describe
 the double orthogonal. -/
-theorem hasFiniteCoresolution_eq_positiveExtLeftOrthogonal
+theorem hasFiniteCoresolution_eq_positiveExtLeftOrthogonal_positiveExtRightOrthogonal
     (hfin : W.positiveExtRightOrthogonal.{w}.positiveExtLeftOrthogonal ≤
       W.positiveExtRightOrthogonal.{w}.op.hasFiniteResolution.unop) :
     W.op.hasFiniteResolution.unop = W.positiveExtRightOrthogonal.{w}.positiveExtLeftOrthogonal := by
@@ -114,7 +118,7 @@ theorem hasFiniteCoresolution_eq_positiveExtLeftOrthogonal
     fun M hX ↦ ?_
   obtain ⟨_, h⟩ := hasFiniteResolution_iff.1 (hfin M hX)
   exact hasFiniteResolutionOfLength.le_hasFiniteResolution _
-    (W.hasFiniteCoresolutionOfLength_of_extLeftOrthogonal_one hstep
+    (W.hasFiniteCoresolutionOfLength_of_extLeftOrthogonal_one_positiveExtRightOrthogonal hstep
       (positiveExtLeftOrthogonal_iff.1 hX 0) h)
 
 end Generator
@@ -136,7 +140,8 @@ theorem exists_shortExact_isLeftApproximation_of_hasFiniteResolution
         W.positiveExtLeftOrthogonal.{w} X := by
   obtain ⟨_, h⟩ := hasFiniteResolution_iff.1 hM
   obtain ⟨X, Y, i, p, w, hS, hX, hY⟩ := h.exists_shortExact_of_mono hstep
-  have hx := W.positiveExtRightOrthogonal_of_hasFiniteResolutionOfLength.{w} hX
+  have hx :=
+    W.positiveExtRightOrthogonal_positiveExtLeftOrthogonal_of_hasFiniteResolutionOfLength.{w} hX
   exact ⟨Y, X, i, p, w, hS, hS.isLeftApproximation hx
     (W.positiveExtLeftOrthogonal.le_extLeftOrthogonal_positiveExtRightOrthogonal 0 Y hY), hY⟩
 
@@ -157,7 +162,8 @@ theorem exists_shortExact_isRightApproximation_of_hasFiniteResolution
       W.positiveExtLeftOrthogonal.positiveExtRightOrthogonal_of_injective 0⟩
   | succ n =>
     obtain ⟨X, Y, i, p, w, hS, hX, hY⟩ := h.exists_shortExact_of_mono_succ hstep
-    have hx := W.positiveExtRightOrthogonal_of_hasFiniteResolutionOfLength.{w} hX
+    have hx :=
+      W.positiveExtRightOrthogonal_positiveExtLeftOrthogonal_of_hasFiniteResolutionOfLength.{w} hX
     exact ⟨Y, X, i, p, w, hS, hS.isRightApproximation hY
       (positiveExtRightOrthogonal_iff.1 hx 0), hx⟩
 
@@ -165,7 +171,7 @@ variable [W.IsStableUnderRetracts]
 
 /-- For a retract-closed relative cogenerator `W` of its left orthogonal, degree-one right
 orthogonality to that class suffices to replace a resolution by one of the same length by `W`. -/
-theorem hasFiniteResolutionOfLength_of_extRightOrthogonal_one
+theorem hasFiniteResolutionOfLength_of_extRightOrthogonal_one_positiveExtLeftOrthogonal
     (hX : W.positiveExtLeftOrthogonal.{w}.extRightOrthogonal 1 M)
     (hM : W.positiveExtLeftOrthogonal.{w}.hasFiniteResolutionOfLength n M) :
     W.hasFiniteResolutionOfLength n M := by
@@ -176,7 +182,8 @@ theorem hasFiniteResolutionOfLength_of_extRightOrthogonal_one
     exact .zero _ (hle M ⟨hX, hM⟩)
   | succ n =>
     obtain ⟨X, Y, i, p, w, hS, hX', hY⟩ := hM.exists_shortExact_of_mono_succ hstep
-    have hx := W.positiveExtRightOrthogonal_of_hasFiniteResolutionOfLength.{w} hX'
+    have hx :=
+      W.positiveExtRightOrthogonal_positiveExtLeftOrthogonal_of_hasFiniteResolutionOfLength.{w} hX'
     have h := (W.positiveExtLeftOrthogonal.extRightOrthogonal 1).prop_X₂_of_shortExact
       hS (positiveExtRightOrthogonal_iff.1 hx 0) hX
     exact .succ _ n hS (hle Y ⟨h, hY⟩) hX'
@@ -184,7 +191,7 @@ theorem hasFiniteResolutionOfLength_of_extRightOrthogonal_one
 /-- If objects of the double orthogonal have finite resolutions by the left
 orthogonal, then finite resolutions by its retract-closed relative cogenerator describe
 the double orthogonal. -/
-theorem hasFiniteResolution_eq_positiveExtRightOrthogonal
+theorem hasFiniteResolution_eq_positiveExtRightOrthogonal_positiveExtLeftOrthogonal
     (hfin : W.positiveExtLeftOrthogonal.{w}.positiveExtRightOrthogonal ≤
       W.positiveExtLeftOrthogonal.{w}.hasFiniteResolution) :
     W.hasFiniteResolution = W.positiveExtLeftOrthogonal.{w}.positiveExtRightOrthogonal := by
@@ -192,7 +199,7 @@ theorem hasFiniteResolution_eq_positiveExtRightOrthogonal
     fun M hX ↦ ?_
   obtain ⟨_, h⟩ := hasFiniteResolution_iff.1 (hfin M hX)
   exact hasFiniteResolutionOfLength.le_hasFiniteResolution _
-    (W.hasFiniteResolutionOfLength_of_extRightOrthogonal_one hstep
+    (W.hasFiniteResolutionOfLength_of_extRightOrthogonal_one_positiveExtLeftOrthogonal hstep
       (positiveExtRightOrthogonal_iff.1 hX 0) h)
 
 end Cogenerator

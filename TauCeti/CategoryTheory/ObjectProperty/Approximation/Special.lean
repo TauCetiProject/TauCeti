@@ -95,7 +95,7 @@ theorem extRightOrthogonal_one_inf_le_of_exists_mono {P Q : ObjectProperty C}
 
 /-- The double orthogonal and the right orthogonal intersect in a retract-closed,
 self-orthogonal relative generator, independently of any dimension bound. -/
-theorem positiveExtLeftOrthogonal_inf_positiveExtRightOrthogonal_eq
+theorem positiveExtLeftOrthogonal_positiveExtRightOrthogonal_inf_positiveExtRightOrthogonal_eq
     (hstep : ∀ ⦃Y⦄, W.positiveExtRightOrthogonal.{w} Y →
       ∃ (B : C) (p : B ⟶ Y), W B ∧ Epi p ∧ W.positiveExtRightOrthogonal.{w} (kernel p))
     (hW : W ≤ W.positiveExtRightOrthogonal.{w}) :
@@ -108,7 +108,7 @@ theorem positiveExtLeftOrthogonal_inf_positiveExtRightOrthogonal_eq
 
 /-- The double orthogonal and the left orthogonal intersect in a retract-closed,
 self-orthogonal relative cogenerator, independently of any dimension bound. -/
-theorem positiveExtRightOrthogonal_inf_positiveExtLeftOrthogonal_eq
+theorem positiveExtRightOrthogonal_positiveExtLeftOrthogonal_inf_positiveExtLeftOrthogonal_eq
     (hstep : ∀ ⦃Y⦄, W.positiveExtLeftOrthogonal.{w} Y →
       ∃ (B : C) (i : Y ⟶ B), W B ∧ Mono i ∧ W.positiveExtLeftOrthogonal.{w} (cokernel i))
     (hW : W ≤ W.positiveExtLeftOrthogonal.{w}) :

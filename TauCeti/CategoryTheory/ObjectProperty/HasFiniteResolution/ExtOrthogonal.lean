@@ -132,7 +132,8 @@ theorem hasFiniteResolution_le_positiveExtRightOrthogonal_positiveExtLeftOrthogo
 
 /-- A length-`n` coresolution by `P` gives membership in the positive left Ext orthogonal
 of the positive right Ext orthogonal of `P`. -/
-theorem positiveExtLeftOrthogonal_of_hasFiniteCoresolutionOfLength {n : ℕ} {M : C}
+theorem positiveExtLeftOrthogonal_positiveExtRightOrthogonal_of_hasFiniteCoresolutionOfLength
+    {n : ℕ} {M : C}
     (h : P.op.hasFiniteResolutionOfLength n (op M)) :
     P.positiveExtRightOrthogonal.{w}.positiveExtLeftOrthogonal M :=
   P.hasFiniteCoresolution_le_positiveExtLeftOrthogonal_positiveExtRightOrthogonal M
@@ -140,7 +141,8 @@ theorem positiveExtLeftOrthogonal_of_hasFiniteCoresolutionOfLength {n : ℕ} {M 
 
 /-- A length-`n` resolution by `P` gives membership in the positive right Ext orthogonal
 of the positive left Ext orthogonal of `P`. -/
-theorem positiveExtRightOrthogonal_of_hasFiniteResolutionOfLength {n : ℕ} {M : C}
+theorem positiveExtRightOrthogonal_positiveExtLeftOrthogonal_of_hasFiniteResolutionOfLength
+    {n : ℕ} {M : C}
     (h : P.hasFiniteResolutionOfLength n M) :
     P.positiveExtLeftOrthogonal.{w}.positiveExtRightOrthogonal M :=
   P.hasFiniteResolution_le_positiveExtRightOrthogonal_positiveExtLeftOrthogonal M
