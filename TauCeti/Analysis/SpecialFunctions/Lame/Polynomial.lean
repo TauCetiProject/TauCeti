@@ -14,7 +14,7 @@ import Mathlib.Analysis.Complex.RealDeriv
 import Mathlib.RingTheory.Polynomial.DegreeLT
 import Mathlib.RingTheory.Polynomial.Wronskian
 import Mathlib.Tactic.ComputeDegree
-import TauCeti.Algebra.Polynomial.CompOneSubX
+import TauCeti.Algebra.Polynomial.Comp.OneSubX
 import TauCeti.Analysis.Matrix.Eigenvalues.Jacobi
 
 /-!
@@ -63,7 +63,7 @@ exactly the eigenvectors of fixed degree, with eigenvalue `h`.
   of `L`.
 * `TauCeti.exists_strictMono_range_eq_setOf_isLamePolynomial`,
   `TauCeti.ncard_setOf_isLamePolynomial`: for `k ≠ 0`, `k² < 1` and `n = 2m + s + c + d` there are
-  exactly `m + 1` such eigenvalues `h`, and they are real and distinct.
+  exactly `m + 1` such distinct values `h ∈ ℝ`, enumerated in increasing order.
 * `TauCeti.IsLamePolynomial.exists_eq_smul`: for `k ≠ 0` and `k² < 1`, the Lamé polynomial of a
   given order, type and eigenvalue is unique up to a factor.
 * `TauCeti.isLamePolynomial_one`: for each type, `sn^s cn^c dn^d` itself is a Lamé polynomial of

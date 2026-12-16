@@ -10,7 +10,7 @@ public import TauCeti.Analysis.SpecialFunctions.Heun.LocalSolution
 public import TauCeti.RingTheory.Polynomial.ThreeTermRecurrence
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Tactic.LinearCombination
-import TauCeti.Algebra.Polynomial.CompOneSubX
+import TauCeti.Algebra.Polynomial.Comp.OneSubX
 import TauCeti.Analysis.Matrix.Eigenvalues.Jacobi
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
 import TauCeti.RingTheory.Polynomial.Vieta
