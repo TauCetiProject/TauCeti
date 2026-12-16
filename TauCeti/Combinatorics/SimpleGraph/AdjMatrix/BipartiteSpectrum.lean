@@ -21,7 +21,6 @@ import TauCeti.LinearAlgebra.Matrix.Charpoly.Newton
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.PerronFrobenius
 import TauCeti.LinearAlgebra.Eigenspace.Matrix
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Irreducible
-import TauCeti.LinearAlgebra.Matrix.AbsoluteValue
 import TauCeti.LinearAlgebra.Matrix.PerronFrobenius.Irreducible
 import TauCeti.Analysis.Matrix.MulVecNorm
 
@@ -115,7 +114,9 @@ theorem IsBipartite.neg_mem_spectrum (h : G.IsBipartite) {K : Type*} [CommRing K
   obtain ⟨D, hD, hconj⟩ := h.exists_mul_adjMatrix_mul_eq_neg K
   have h1 : spectrum K (-(G.adjMatrix K)) = spectrum K (G.adjMatrix K) := by
     have hu : (⟨D, D, hD, hD⟩ : (Matrix V V K)ˣ) * G.adjMatrix K *
-        (⟨D, D, hD, hD⟩ : (Matrix V V K)ˣ)⁻¹ = -G.adjMatrix K := hconj
+        (⟨D, D, hD, hD⟩ : (Matrix V V K)ˣ)⁻¹ = -G.adjMatrix K := by
+      rw [Units.inv_mk, Units.val_mk, Units.val_mk]
+      exact hconj
     rw [← hu, spectrum.units_conjugate]
   have h2 : -μ ∈ spectrum K (-(G.adjMatrix K)) := by
     rw [← spectrum.neg_eq]
@@ -134,6 +135,14 @@ private lemma sum_neighborFinset_eq_of_mulVec_eq_smul {μ : ℝ} {z : V → ℝ}
   exact h
 
 omit [DecidableEq V] in
+/-- The row sum of `|z|` is nonnegative, so `r * |z v| ≥ 0` wherever
+`A *ᵥ |z| = r • |z|`. -/
+private lemma nonneg_mul_abs_of_adjMatrix_mulVec_abs_eq {r : ℝ} {z : V → ℝ}
+    (hAy : G.adjMatrix ℝ *ᵥ (fun v ↦ |z v|) = r • (fun v ↦ |z v|)) (v : V) :
+    0 ≤ r * |z v| :=
+  (sum_neighborFinset_eq_of_mulVec_eq_smul hAy v) ▸ Finset.sum_nonneg fun _ _ ↦ abs_nonneg _
+
+omit [DecidableEq V] in
 /-- Equality in the triangle inequality on a row forces one sign: all values of
 `z` on the neighbours of `v` are nonnegative, or all are nonpositive. -/
 private lemma sign_same_of_adjMatrix_mulVec_abs_eq {r : ℝ} {z : V → ℝ}
@@ -143,9 +152,9 @@ private lemma sign_same_of_adjMatrix_mulVec_abs_eq {r : ℝ} {z : V → ℝ}
   classical
   have habs : ∑ u ∈ G.neighborFinset v, |z u|
       = |∑ u ∈ G.neighborFinset v, z u| := by
-    have h1 : ∑ u ∈ G.neighborFinset v, |z u| = r * |z v| :=
+          have h1 : ∑ u ∈ G.neighborFinset v, |z u| = r * |z v| :=
       sum_neighborFinset_eq_of_mulVec_eq_smul hAy v
-    have hnn : 0 ≤ r * |z v| := h1 ▸ Finset.sum_nonneg fun _ _ ↦ abs_nonneg _
+    have hnn : 0 ≤ r * |z v| := nonneg_mul_abs_of_adjMatrix_mulVec_abs_eq hAy v
     have hr' : r * |z v| = |r| * |z v| := by rw [← abs_of_nonneg hnn, abs_mul, abs_abs]
     rw [h1, sum_neighborFinset_eq_of_mulVec_eq_smul hz v, hr']
     simp only [abs_neg, abs_mul]
@@ -181,8 +190,7 @@ private lemma sign_opposite_of_adj {r : ℝ} {z : V → ℝ}
   have hw_mem : w ∈ G.neighborFinset v := by rw [mem_neighborFinset]; exact hvw
   have hzrow : ∑ u ∈ G.neighborFinset v, z u = -r * z v :=
     sum_neighborFinset_eq_of_mulVec_eq_smul hz v
-  have hnn : 0 ≤ r * |z v| :=
-    (sum_neighborFinset_eq_of_mulVec_eq_smul hAy v) ▸ Finset.sum_nonneg fun _ _ ↦ abs_nonneg _
+  have hnn : 0 ≤ r * |z v| := nonneg_mul_abs_of_adjMatrix_mulVec_abs_eq hAy v
   rcases sign_same_of_adjMatrix_mulVec_abs_eq hz hAy v with h | h
   · constructor
     · intro hvpos
@@ -190,7 +198,8 @@ private lemma sign_opposite_of_adj {r : ℝ} {z : V → ℝ}
       have hzw' : 0 < z w := lt_of_le_of_ne (h w hw_mem) (Ne.symm hw0)
       have hsum_pos : 0 < ∑ u ∈ G.neighborFinset v, z u :=
         Finset.sum_pos' (fun u hu ↦ h u hu) ⟨w, hw_mem, hzw'⟩
-      rw [hzrow, abs_of_pos hvpos] at *
+      rw [hzrow] at hsum_pos
+      rw [abs_of_pos hvpos] at hnn
       linarith
     · intro hwneg
       exact absurd (h w hw_mem) (not_le.2 hwneg)
