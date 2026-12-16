@@ -79,11 +79,6 @@ def padicIntUnitsInclusion : ℤ_[p]ˣ →ₜ* ℚ_[p]ˣ :=
 
 variable {p}
 
-/-- On units the continuous inclusion is induced by the algebra map. -/
-theorem padicIntUnitsInclusion_apply (u : ℤ_[p]ˣ) :
-    padicIntUnitsInclusion p u = Units.map (algebraMap ℤ_[p] ℚ_[p]).toMonoidHom u :=
-  (rfl)
-
 /-- The inclusion `ℤ_pˣ → ℚ_pˣ` is the identity on underlying `p`-adic numbers. -/
 @[simp]
 theorem coe_padicIntUnitsInclusion_apply (u : ℤ_[p]ˣ) :

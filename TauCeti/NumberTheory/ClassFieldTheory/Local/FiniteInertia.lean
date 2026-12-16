@@ -56,10 +56,9 @@ theorem lift_mul_cyclotomic_artinMap_unit (u : unitFiltration K 0) :
         (Algebra.normUnits ℚ_[p] u.val ^ k)⁻¹ := by
   obtain ⟨σ, hσ⟩ := QuotientGroup.mk_surjective (artinMap K u.val)
   have he : (χ) σ = (Algebra.normUnits ℚ_[p] u.val)⁻¹ := by
-    rw [ContinuousMonoidHom.coe_comp, Function.comp_apply, continuousLocalCyclotomicCharacter_apply,
-      padicIntUnitsInclusion_apply, Algebra.normUnits_apply]
-    exact localCyclotomicCharacter_artinMap_unit p K u.val
-      ((mem_unitFiltration_zero u.val).mp u.property) σ hσ
+    apply Units.ext
+    simpa using congrArg Units.val (localCyclotomicCharacter_artinMap_unit p K u.val
+      ((mem_unitFiltration_zero u.val).mp u.property) σ hσ)
   simp only [← hσ, TopologicalAbelianization.lift_mk, mul_apply, ContinuousMonoidHom.zpow_apply,
     he, inv_zpow]
 

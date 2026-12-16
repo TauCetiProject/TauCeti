@@ -52,11 +52,6 @@ is multiplicative; this is `Algebra.norm R` read as a map `Sˣ →* Rˣ`. -/
 noncomputable def Algebra.normUnits : Sˣ →* Rˣ :=
   Units.map (Algebra.norm R : S →* R)
 
-/-- On units the norm is the map induced by the multiplicative norm. -/
-theorem Algebra.normUnits_apply (u : Sˣ) :
-    Algebra.normUnits R u = Units.map (Algebra.norm R : S →* R) u :=
-  (rfl)
-
 /-- The value underlying `TauCeti.Algebra.normUnits` is the ordinary norm. -/
 @[simp]
 theorem Algebra.coe_normUnits (x : Sˣ) : (Algebra.normUnits R x : R) = Algebra.norm R (x : S) := by
