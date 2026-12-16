@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Finite
 public import TauCeti.RingTheory.MvPolynomial.Demazure.Lusztig
 public import TauCeti.GroupTheory.SpecificGroups.Braid.Basic
+import TauCeti.Algebra.Algebra.Basic
 
 /-!
 # The polynomial representation of the type-A Hecke algebra
@@ -48,9 +49,7 @@ the strands `i` and `i + 1`. -/
 def polynomialRepresentation :
     TypeAHeckeAlgebra R q n →ₐ[R] Module.End R (MvPolynomial (Fin n) R) :=
   lift (fun r ↦ (↑q⁻¹ : R) • adjDemazureLusztig ((q : R) ^ 2) n r)
-    (fun r ↦ by
-      rw [adjDemazureLusztig_def]
-      exact inv_smul_demazureLusztig_mul_self q _)
+    (fun r ↦ inv_smul_mul_self_of_mul_self q (by rw [← pow_two, adjDemazureLusztig_sq]))
     (fun h ↦ by
       simp only [smul_mul_smul_comm]
       rw [adjDemazureLusztig_braid _ n h])

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.MvPolynomial.Demazure.Basic
-import TauCeti.Algebra.Algebra.Basic
 import Mathlib.Tactic.LinearCombination
 
 /-!
@@ -39,9 +38,7 @@ eigenvalues `t` and `-1`, together with the cross relation `T X_i T = t X_j`.
   particular `T 1 = t`, `T X_i = X_j` and `T X_j = t X_i + (t - 1) X_j`.
 * `TauCeti.demazureLusztig_one_eq_rename`: at `t = 1` the operator is the transposition of the
   two variables.
-* `TauCeti.demazureLusztig_sq`: the quadratic relation `T² = (t - 1) T + t`, and
-  `TauCeti.inv_smul_demazureLusztig_mul_self`: its rescaling `q⁻¹ • T` at `t = q ^ 2`, which
-  satisfies the type-A Hecke quadratic relation `T² = (q - q⁻¹) T + 1`.
+* `TauCeti.demazureLusztig_sq`: the quadratic relation `T² = (t - 1) T + t`.
 * `TauCeti.demazureLusztig_mul`: the Bernstein relation
   `T (p f) = (s p) (T f) - (t - 1) X_j (∂ p) f` for every polynomial `p`, with the special cases
   `TauCeti.demazureLusztig_X_left_mul`, `T (X_i f) = X_j T f - (t - 1) X_j f`, and
@@ -213,16 +210,6 @@ theorem demazureLusztig_sq (t : R) (h : i ≠ j) :
   rw [pow_two, mul_apply_eq_comp, demazureLusztig_demazureLusztig, LinearMap.add_apply,
     LinearMap.smul_apply, LinearMap.smul_apply, one_apply_eq_self, smul_eq_C_mul,
     smul_eq_C_mul]
-
-/-- **The Hecke normalization.** For a unit `q`, the rescaled Demazure–Lusztig operator
-`q⁻¹ • T` with parameter `q ^ 2` satisfies the type-A Hecke quadratic relation
-`(q⁻¹ • T) * (q⁻¹ • T) = (q - q⁻¹) • (q⁻¹ • T) + 1`. -/
-theorem inv_smul_demazureLusztig_mul_self (q : Rˣ) (h : i ≠ j) :
-    ((↑q⁻¹ : R) • demazureLusztig ((q : R) ^ 2) h) *
-        ((↑q⁻¹ : R) • demazureLusztig ((q : R) ^ 2) h) =
-      ((q : R) - ↑q⁻¹) • ((↑q⁻¹ : R) • demazureLusztig ((q : R) ^ 2) h) +
-        (1 : Module.End R (MvPolynomial σ R)) :=
-  inv_smul_mul_self_of_mul_self q (by rw [← pow_two, demazureLusztig_sq])
 
 /-- The Bernstein relation: commuting a multiplication operator past the Demazure–Lusztig
 operator applies the transposition to the multiplier, up to the correction
