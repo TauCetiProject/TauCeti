@@ -85,16 +85,12 @@ phase `∏_w Ψ_w(x_w) / |x_w|` of `x` for the CM type `Ψ` of `L` induced by `�
 @[simp]
 theorem idelePhase_ideleNormMap (x : IdeleGroup (𝓞 L) L) :
     Φ.idelePhase (ideleNormMap E L x) = (Φ.induced (algebraMap E L)).idelePhase x := by
-  classical
   ext
   rw [coe_idelePhase_apply, coe_idelePhase_apply,
-    ← Fintype.prod_fiberwise (fun w : InfinitePlace L ↦ w.comap (algebraMap E L))]
+    prod_eq_prod_finprod_liesOver (K := L) E]
   refine Finset.prod_congr rfl fun v _ ↦ ?_
-  rw [phase_ideleInfiniteCoord_ideleNormMap]
-  let e : {w : InfinitePlace L // w.comap (algebraMap E L) = v} ≃
-      {w : InfinitePlace L // w.LiesOver v} := Equiv.subtypeEquivRight fun w ↦
-    ⟨fun hw ↦ hw ▸ inferInstance, fun _ ↦ LiesOver.comap_eq w v⟩
-  exact (Fintype.prod_equiv e _ _ fun _ ↦ rfl).symm
+  let _ : Fintype {w : InfinitePlace L // w.LiesOver v} := Fintype.ofFinite _
+  rw [phase_ideleInfiniteCoord_ideleNormMap, finprod_eq_prod_of_fintype]
 
 end TauCeti.CMType
 
