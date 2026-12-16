@@ -69,16 +69,29 @@ def fourierL1ToC0 : Lp E 1 (volume : Measure V) →L[ℂ] C₀(V, E) :=
   LinearMap.mkContinuous
     { toFun f :=
         { toFun := 𝓕 (f : V → E)
-          continuous_toFun := (Real.Lp.fourierTransform f).continuous
-          zero_at_infty' := tendsto_integral_exp_inner_smul_cocompact (f : V → E) }
-      map_add' f g := ZeroAtInftyContinuousMap.toBCF_injective _ _ <|
-        (Real.Lp.fourierTransformCLM V E).map_add f g
-      map_smul' c f := ZeroAtInftyContinuousMap.toBCF_injective _ _ <|
-        (Real.Lp.fourierTransformCLM V E).map_smul c f }
+          continuous_toFun := (L1.integrable_coeFn f).continuous_fourier
+          zero_at_infty' := (tendsto_integral_exp_inner_smul_cocompact (f : V → E)).congr
+            fun w => (Real.fourier_eq _ w).symm }
+      map_add' f g := by
+        ext w
+        rw [add_apply, ZeroAtInftyContinuousMap.coe_mk, ZeroAtInftyContinuousMap.coe_mk,
+          ZeroAtInftyContinuousMap.coe_mk]
+        simpa only [Real.Lp.fourierTransformCLM_apply, Real.Lp.fourierTransform_apply,
+          add_apply] using
+          congrArg (fun F : V →ᵇ E => F w) ((Real.Lp.fourierTransformCLM V E).map_add f g)
+      map_smul' c f := by
+        ext w
+        rw [RingHom.id_apply, smul_apply, ZeroAtInftyContinuousMap.coe_mk,
+          ZeroAtInftyContinuousMap.coe_mk]
+        simpa only [Real.Lp.fourierTransformCLM_apply, Real.Lp.fourierTransform_apply,
+          smul_apply] using
+          congrArg (fun F : V →ᵇ E => F w) ((Real.Lp.fourierTransformCLM V E).map_smul c f) }
     1 fun f => by
       rw [← ZeroAtInftyContinuousMap.norm_toBCF_eq_norm, one_mul,
         BoundedContinuousFunction.norm_le (norm_nonneg _)]
       intro w
+      rw [LinearMap.coe_mk, AddHom.coe_mk, ZeroAtInftyContinuousMap.toBCF_apply,
+        ZeroAtInftyContinuousMap.coe_mk]
       refine (Real.norm_fourier_le_integral_norm _ _).trans ?_
       exact (L1.norm_eq_integral_norm f).symm.le
 
