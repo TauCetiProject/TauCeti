@@ -41,7 +41,8 @@ above.
 ## Main results
 
 * `MvPowerSeries.coeff_subst_sum_zsmul_prod_mem_range`: integer combinations of separate-variable
-  products of series with integral composites have integral pullbacks along `χ(X_1), χ(X_2), …`.
+  products of series with `A`-integral composites have `A`-integral pullbacks along
+  `χ(X_1), χ(X_2), …`.
 * `MvPowerSeries.coeff_homogeneousComponent_mem_range_of_subst`: if `F(χ(X_1), …)` is integral for
   a tangent coordinate `χ`, so is the degree-`p` component of `F` for every `p ≤ ord F`.
 * `MvPowerSeries.exists_coeff_mul_subst_eq_pow_mul_intCast` and
@@ -120,14 +121,15 @@ section IntegralPullback
 open scoped PowerSeries
 
 /-- An integer combination of separate-variable products of series `g j s` whose composites with
-`χ` are integral has an integral pullback `F(χ(X_1), χ(X_2), …)`. -/
-theorem coeff_subst_sum_zsmul_prod_mem_range {J : Type*} [Fintype σ] [Fintype J]
-    {χ : ℚ⟦X⟧} (hχ : PowerSeries.constantCoeff χ = 0) {g : J → σ → ℚ⟦X⟧}
-    (hg : ∀ j s, TauCeti.IntegralSeries ℤ ((g j s).subst χ)) (a : J → ℤ) (e : σ →₀ ℕ) :
+`χ` are `A`-integral has an `A`-integral pullback `F(χ(X_1), χ(X_2), …)`. -/
+theorem coeff_subst_sum_zsmul_prod_mem_range {A J : Type*} [CommRing A] [Algebra A R]
+    [Fintype σ] [Fintype J] {χ : R⟦X⟧} (hχ : PowerSeries.constantCoeff χ = 0)
+    {g : J → σ → R⟦X⟧} (hg : ∀ j s, TauCeti.IntegralSeries A ((g j s).subst χ)) (a : J → ℤ)
+    (e : σ →₀ ℕ) :
     coeff e ((∑ j, a j • ∏ s, (g j s).toMvPowerSeries s).subst
-      fun s ↦ χ.toMvPowerSeries s) ∈ (algebraMap ℤ ℚ).range := by
+      fun s ↦ χ.toMvPowerSeries s) ∈ (algebraMap A R).range := by
   have hS : ((∑ j, a j • ∏ s, (g j s).toMvPowerSeries s).subst
-      fun s ↦ χ.toMvPowerSeries s) ∈ (map (algebraMap ℤ ℚ)).range := by
+      fun s ↦ χ.toMvPowerSeries s) ∈ (map (algebraMap A R)).range := by
     rw [← coe_substAlgHom (HasSubst.toMvPowerSeries hχ)]
     simp only [map_sum, map_zsmul, map_prod, coe_substAlgHom
       (HasSubst.toMvPowerSeries hχ), PowerSeries.subst_toMvPowerSeries_toMvPowerSeries hχ]
