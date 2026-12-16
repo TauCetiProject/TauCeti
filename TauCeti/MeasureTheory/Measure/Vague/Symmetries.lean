@@ -11,7 +11,7 @@ public import TauCeti.MeasureTheory.Measure.Vague.Limit
 /-!
 # Symmetries of vague limits
 
-For a continuous action, `HasVagueLimit.measurePreserving` gives invariance of a
+For a continuous action, `HasVagueLimit.measurePreserving_smul` gives invariance of a
 regular vague limit under a limit of group elements. It suffices that the elements
 frequently preserve the corresponding measures.
 -/
@@ -52,7 +52,7 @@ private theorem measure_preimage_le {f : ι → G} {g : G} (ht : Tendsto f l (�
 
 /-- If a converging family of group elements frequently preserves the corresponding
 measures, then its limit preserves the vague limit measure. -/
-theorem measurePreserving [ContinuousInv G] {f : ι → G} {g : G} (ht : Tendsto f l (𝓝 g))
+theorem measurePreserving_smul [ContinuousInv G] {f : ι → G} {g : G} (ht : Tendsto f l (𝓝 g))
     (hf : ∃ᶠ i in l, MeasurePreserving (f i • ·) (μ i) (μ i)) :
     MeasurePreserving (g • ·) ν ν := by
   have : (Measure.map (g • ·) ν).OuterRegular :=
