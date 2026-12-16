@@ -173,8 +173,8 @@ namespace MonoidHom
 variable {η : Type*} {f g : η → Type*} [∀ i, Group (f i)] [∀ i, Group (g i)]
 
 /-- The kernel of a product of homomorphisms is the product of their kernels. -/
-@[to_additive /-- The kernel of a product of additive homomorphisms is the product of their
-kernels. -/]
+@[to_additive (attr := simp) /-- The kernel of a product of additive homomorphisms is the product
+of their kernels. -/]
 theorem ker_piMap (φ : ∀ i, f i →* g i) :
     (piMap φ).ker = Subgroup.pi Set.univ fun i ↦ (φ i).ker := by
   ext x
