@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.CStarAlgebra.Basic
 public import TauCeti.LinearAlgebra.Matrix.Eigenvalue.HessenbergQRStep
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Unitary.Basic
+import TauCeti.Analysis.Matrix.QR
 
 /-!
 # The implicit Q theorem
@@ -92,14 +92,8 @@ theorem exists_phase_eq_mul_of_isUpperHessenberg {A Q U : Matrix (Fin (n + 1)) (
     rwa [hUU', one_apply_ne hi, mul_eq_zero, or_iff_right hσ] at this
   -- So `W` is upper triangular, hence diagonal since it is unitary.
   have hWt := hK.isUpperTriangular_of_mul_eq_mul hH hKW hW0 hsub
-  have hWd : diagonal W.diag = W := by
-    refine ((mem_comap_toUnits_upperTriangularGroup_iff (U := ⟨W, hWu⟩)).1 ?_).diagonal_diag
-    rw [Subgroup.mem_comap, UpperTriangularGroup.mem_iff, Unitary.val_toUnits_apply]
-    exact hWt
-  refine ⟨star W.diag, fun i ↦ ?_, ?_, ?_⟩
-  · have hu := hWu
-    rw [← hWd, diagonal_mem_unitary, Pi.mem_unitary_iff] at hu
-    exact CStarRing.norm_of_mem_unitary (Unitary.star_mem (hu i))
+  obtain ⟨hWd, hWn⟩ := diagonal_diag_eq_and_norm_eq_one_of_mem_unitary_of_isUpperTriangular hWu hWt
+  refine ⟨star W.diag, fun i ↦ by simpa using hWn i, ?_, ?_⟩
   · rw [← diagonal_conjTranspose, hWd, hWdef, conjTranspose_mul, conjTranspose_conjTranspose,
       ← Matrix.mul_assoc, hQQ, Matrix.one_mul]
   · rw [← diagonal_conjTranspose, hWd, conjTranspose_conjTranspose, ← hKW,
