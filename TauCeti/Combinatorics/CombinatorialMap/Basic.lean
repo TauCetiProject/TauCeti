@@ -395,6 +395,12 @@ theorem toPermutationTriple_σ0 : (M.toPermutationTriple e).σ0 = e.permCongr M.
 theorem toPermutationTriple_σ1 : (M.toPermutationTriple e).σ1 = e.permCongr M.α :=
   PermutationTriple.ofTwo_σ1 _ _
 
+/-- Through the identity numbering, the triple of a map on `Fin n` is `(σ, α, (α σ)⁻¹)`. -/
+@[simp]
+theorem toPermutationTriple_refl (M : CombinatorialMap (Fin n)) :
+    M.toPermutationTriple (Equiv.refl _) = PermutationTriple.ofTwo M.σ M.α :=
+  PermutationTriple.ext_of_two (by ext; simp) (by ext; simp)
+
 /-- The third component of the triple of a map is the transport of `α φ⁻¹ α⁻¹ = (α σ)⁻¹`. -/
 theorem toPermutationTriple_σinf :
     (M.toPermutationTriple e).σinf = e.permCongr (M.α * M.facePerm⁻¹ * M.α⁻¹) := by

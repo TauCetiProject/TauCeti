@@ -136,11 +136,14 @@ variable {n : ℕ} (e : D ≃ Fin n)
 
 /-- The monodromy group of the triple of a map is its cartographic group, transported along the
 numbering. -/
+@[simp]
 theorem monodromyGroup_toPermutationTriple :
     (M.toPermutationTriple e).monodromyGroup = M.cartographicGroup.map e.permCongrHom := by
-  rw [← PermutationTriple.closure_pair_eq_monodromyGroup, cartographicGroup, MonoidHom.map_closure,
-    Set.image_pair]
-  simp [permCongrHom_coe]
+  -- The body of `toPermutationTriple` is hidden, so its components identify it with `ofTwo`.
+  have h : M.toPermutationTriple e = .ofTwo (e.permCongrHom M.σ) (e.permCongrHom M.α) :=
+    PermutationTriple.ext_of_two (by simp [permCongrHom_coe]) (by simp [permCongrHom_coe])
+  rw [h]
+  exact PermutationTriple.monodromyGroup_ofTwo_map e.permCongrHom.toMonoidHom M.σ M.α
 
 /-- The numbering carries the cartographic group of a map onto the monodromy group of its triple.
 -/
@@ -305,11 +308,6 @@ the map on the torus with one vertex and one face, and a single edge beside that
 has Euler characteristic `2` without being planar. -/
 
 section Examples
-
-/-- Through the identity numbering, the triple of a map on `Fin n` is `(σ, α, (α σ)⁻¹)`. -/
-private theorem toPermutationTriple_refl {n : ℕ} (M : CombinatorialMap (Fin n)) :
-    M.toPermutationTriple (Equiv.refl _) = PermutationTriple.ofTwo M.σ M.α :=
-  PermutationTriple.ext_of_two (by ext; simp) (by ext; simp)
 
 /-- Planarity of a map on `Fin n`, read off its triple through the identity numbering. -/
 private theorem isPlanar_iff_ofTwo {n : ℕ} (M : CombinatorialMap (Fin n)) :
