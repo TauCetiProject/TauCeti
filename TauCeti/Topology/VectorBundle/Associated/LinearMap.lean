@@ -33,6 +33,12 @@ This is the one-variable counterpart of `TauCeti.AssociatedBundle.bilinearMap`. 
 fibrewise operators built from the frames of a principal bundle, such as the Hodge star of the
 bundle of two-vectors of a `Spinᶜ` structure.
 
+More generally, any continuous linear map `φ` of associated fibres over a point of the base set of
+a preferred chart is expressed in the preferred charts as `v ↦ [p, -]⁻¹ (φ [p, v])`, for the point
+`p` of the principal fibre with coordinate `1` in that chart
+(`TauCeti.AssociatedBundle.inCoordinates_apply_eq`). This reads the smoothness of a section of
+the Hom bundle as the smoothness of its expression in the moving frame `p`.
+
 ## References
 
 * I. Kolář, P. W. Michor, J. Slovák, *Natural Operations in Differential Geometry*, Springer,
@@ -179,6 +185,34 @@ theorem inCoordinates_continuousLinearMap {b b' : B}
   rw [Trivialization.symmL_apply _ (by simpa only [baseSet_trivializationAt] using hb),
     trivializationAt_continuousLinearMap_snd L hL hb]
   simp [Trivialization.apply_mk_symm, hb, baseSet_trivializationAt]
+
+omit [SMulCommClass G 𝕜 F₁] in
+/-- **Hom-bundle coordinates in a principal frame.** Over a point `b` of the base set of the
+preferred chart at `b'`, the expression of a fibre map `φ` in the preferred charts at `b'` is `φ`
+read in the point `p` of `P` with coordinate `1` in that chart: `v ↦ [p, -]⁻¹ (φ [p, v])`. -/
+theorem inCoordinates_apply_eq [∀ b, Nonempty (P b)] {b' b : B}
+    (hb : b ∈ (trivializationAt G P b').baseSet)
+    (φ : AssociatedBundle G P F₁ b →L[𝕜] AssociatedBundle G P F₂ b) (v : F₁) :
+    ContinuousLinearMap.inCoordinates F₁ (AssociatedBundle G P F₁) F₂
+        (AssociatedBundle G P F₂) b' b b' b φ v =
+      (mkContinuousLinearEquiv 𝕜 G ((trivializationAt G P b').symm b 1)).symm
+        (φ (mk G ((trivializationAt G P b').symm b 1) v)) := by
+  set p := (trivializationAt G P b').symm b 1
+  have hb₁ : b ∈ (trivializationAt F₁ (AssociatedBundle G P F₁) b').baseSet := by
+    rwa [baseSet_trivializationAt]
+  have hb₂ : b ∈ (trivializationAt F₂ (AssociatedBundle G P F₂) b').baseSet := by
+    rwa [baseSet_trivializationAt]
+  simp only [ContinuousLinearMap.inCoordinates, ContinuousLinearMap.comp_apply,
+    Trivialization.continuousLinearMapAt_apply, Trivialization.linearMapAt_apply, hb₂,
+    ite_true]
+  rw [Trivialization.symmL_apply _ hb₁]
+  -- The inverse chart sends `v` to `[p, v]`, since `p` has coordinate `1`.
+  have h₁ : (trivializationAt F₁ (AssociatedBundle G P F₁) b').symm b v = mk G p v := by
+    have h :=
+      (trivializationAt F₁ (AssociatedBundle G P F₁) b').symm_apply_apply_mk hb₁ (mk G p v)
+    rwa [trivializationAt_mk_symm_one_snd hb] at h
+  rw [h₁, ContinuousLinearEquiv.eq_symm_apply, mkContinuousLinearEquiv_apply]
+  exact mk_symm_one_trivializationAt_snd hb _
 
 /-- The descended maps form a continuous section of the Hom bundle. -/
 theorem continuous_continuousLinearMap :

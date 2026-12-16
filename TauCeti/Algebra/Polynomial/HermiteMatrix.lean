@@ -12,9 +12,8 @@ public import Mathlib.RingTheory.Trace.Defs
 public import TauCeti.LinearAlgebra.Matrix.Hankel
 public import TauCeti.RingTheory.Polynomial.Resultant.Bezout
 import Mathlib.Algebra.CharP.Algebra
-import Mathlib.LinearAlgebra.Matrix.Block
 import TauCeti.Algebra.Polynomial.DivX
-import TauCeti.GroupTheory.Perm.Inversion
+import TauCeti.LinearAlgebra.Matrix.Determinant.Antitriangular
 import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.LinearAlgebra.Vandermonde
 import TauCeti.RingTheory.AdjoinRoot.Trace
@@ -136,23 +135,15 @@ its determinant is `(-1)^(n(n-1)/2) lc(f)ⁿ`, `n = natDegree f`. -/
 theorem det_hornerMatrix (f : R[X]) :
     (hornerMatrix f).det =
       (-1) ^ (f.natDegree * (f.natDegree - 1) / 2) * f.leadingCoeff ^ f.natDegree := by
-  -- Reversing the order of the columns gives an upper triangular matrix with `lc(f)` on the
-  -- diagonal, and the reversal has sign `(-1)^(n choose 2)`.
-  have htri : ((hornerMatrix f).submatrix id Fin.revPerm).IsUpperTriangular := by
-    intro i a hai
-    simp only [Matrix.submatrix_apply, id_eq, Fin.revPerm_apply, hornerMatrix_apply, Fin.val_rev]
-    exact coeff_eq_zero_of_natDegree_lt (by simp at hai; omega)
-  have hdiag (i : Fin f.natDegree) :
-      (hornerMatrix f).submatrix id Fin.revPerm i i = f.leadingCoeff := by
-    simp only [Matrix.submatrix_apply, id_eq, Fin.revPerm_apply, hornerMatrix_apply, Fin.val_rev]
-    rw [← coeff_natDegree]
+  -- The antidiagonal entries are all `lc(f)`.
+  have hdiag (i : Fin f.natDegree) : hornerMatrix f i i.rev = f.leadingCoeff := by
+    rw [hornerMatrix_apply, Fin.val_rev, ← coeff_natDegree]
     congr 1
     omega
-  have h := Matrix.det_permute' Fin.revPerm (hornerMatrix f)
-  rw [Matrix.det_of_isUpperTriangular htri, Finset.prod_congr rfl fun i _ ↦ hdiag i,
-    Finset.prod_const, Finset.card_univ, Fintype.card_fin, Fin.sign_revPerm] at h
-  push_cast at h
-  rw [← Nat.choose_two_right, h, ← mul_assoc, ← mul_pow, neg_one_mul, neg_neg, one_pow, one_mul]
+  rw [Matrix.det_of_antitriangular fun i a h ↦ by
+      rw [hornerMatrix_apply]; exact coeff_eq_zero_of_natDegree_lt (by omega),
+    Finset.prod_congr rfl fun i _ ↦ hdiag i, Finset.prod_const, Finset.card_univ,
+    Fintype.card_fin, Nat.choose_two_right]
 
 /-- Over a domain the determinant `(-1)^(n(n-1)/2) lc(f)ⁿ` of the Horner matrix is nonzero
 (so the matrix is invertible over the fraction field), including for `f = 0`, whose Horner matrix
