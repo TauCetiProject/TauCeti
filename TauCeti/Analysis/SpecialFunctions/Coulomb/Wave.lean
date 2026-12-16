@@ -101,6 +101,7 @@ theorem analyticOnNhd_coulombF (ℓ : ℕ) (η : ℝ) : AnalyticOnNhd ℝ (coulo
     (ofRealCLM.analyticAt ρ)
 
 /-- Schwarz reflection for the entire regular wave. -/
+@[simp]
 theorem coulombFComplex_conj (ℓ : ℕ) (η : ℝ) (z : ℂ) :
     coulombFComplex ℓ η (conj z) = conj (coulombFComplex ℓ η z) := by
   rw [coulombFComplex_def, coulombFComplex_def, regularizedHGFun_singleton_eq_exp_mul]
@@ -118,43 +119,59 @@ theorem coulombFComplex_conj (ℓ : ℕ) (η : ℝ) (z : ℂ) :
 theorem conj_coulombF (ℓ : ℕ) (η ρ : ℝ) : conj (coulombF ℓ η ρ) = coulombF ℓ η ρ := by
   rw [← coulombFComplex_ofReal, ← coulombFComplex_conj, conj_ofReal]
 
-/-- The regular wave in terms of Whittaker's `M` at `-2iρ` (DLMF 33.2.3, lower signs). -/
-theorem coulombF_eq_whittakerM_neg (ℓ : ℕ) (η ρ : ℝ) :
-    coulombF ℓ η ρ = coulombC ℓ η * (2 : ℂ) ^ (-((ℓ : ℤ) + 1)) * I ^ (ℓ + 1) *
-      whittakerM (-((η : ℂ) * I)) (ℓ + 1 / 2) (-2 * ρ * I) := by
+/-- The regular wave in terms of Whittaker's `M` at `-2iz` (DLMF 33.2.3, lower signs). -/
+theorem coulombFComplex_eq_whittakerM_neg (ℓ : ℕ) (η : ℝ) (z : ℂ) :
+    coulombFComplex ℓ η z = coulombC ℓ η * (2 : ℂ) ^ (-((ℓ : ℤ) + 1)) * I ^ (ℓ + 1) *
+      whittakerM (-((η : ℂ) * I)) (ℓ + 1 / 2) (-2 * z * I) := by
   have hμ : (ℓ : ℂ) + 1 / 2 = ℓ + 1 - 1 / 2 := by ring
   have hb : 2 * ((ℓ : ℂ) + 1) = 2 * ℓ + 2 := by ring
   have hΓ : Gamma (2 * (ℓ : ℂ) + 2) = ((2 * ℓ + 1)! : ℂ) := by
     have h : 2 * (ℓ : ℂ) + 2 = ((2 * ℓ + 1 : ℕ) : ℂ) + 1 := by push_cast; ring
     rw [h, Gamma_nat_eq_factorial]
-  have hp : I ^ (ℓ + 1) * (-2 * (ρ : ℂ) * I) ^ (ℓ + 1) = (2 * (ρ : ℂ)) ^ (ℓ + 1) := by
+  have hp : I ^ (ℓ + 1) * (-2 * z * I) ^ (ℓ + 1) = (2 * z) ^ (ℓ + 1) := by
     rw [← mul_pow, mul_left_comm, I_mul_I]
     ring
-  have he : -(-2 * (ρ : ℂ) * I / 2) = ρ * I := by ring
-  have hs : (ρ : ℂ) ^ (ℓ + 1) =
-      (2 : ℂ) ^ (-((ℓ : ℤ) + 1)) * I ^ (ℓ + 1) * (-2 * ρ * I) ^ (ℓ + 1) := by
+  have he : -(-2 * z * I / 2) = z * I := by ring
+  have hs : z ^ (ℓ + 1) =
+      (2 : ℂ) ^ (-((ℓ : ℤ) + 1)) * I ^ (ℓ + 1) * (-2 * z * I) ^ (ℓ + 1) := by
     rw [mul_assoc, hp, mul_pow, zpow_neg, ← Int.natCast_add_one, zpow_natCast,
       inv_mul_cancel_left₀ (by positivity)]
-  rw [coulombF_def, hμ, whittakerM_sub_half, hb, hΓ, he, sub_neg_eq_add, hs]
+  rw [coulombFComplex_def, hμ, whittakerM_sub_half, hb, hΓ, he, sub_neg_eq_add, hs]
   simp only [← Nat.cast_add_one, cpow_natCast]
   ring
+
+/-- The regular wave in terms of Whittaker's `M` at `2iz` (DLMF 33.2.3, upper signs). -/
+theorem coulombFComplex_eq_whittakerM (ℓ : ℕ) (η : ℝ) (z : ℂ) :
+    coulombFComplex ℓ η z = coulombC ℓ η * (2 : ℂ) ^ (-((ℓ : ℤ) + 1)) * (-I) ^ (ℓ + 1) *
+      whittakerM ((η : ℂ) * I) (ℓ + 1 / 2) (2 * z * I) := by
+  have hn : (1 / 2 : ℂ) + (ℓ + 1 / 2) = ((ℓ + 1 : ℤ) : ℂ) := by push_cast; ring
+  have h := congrArg conj (coulombFComplex_eq_whittakerM_neg ℓ η (conj z))
+  rw [map_mul, ← whittakerM_conj _ _ (.inr ⟨_, hn⟩)] at h
+  simpa [map_ofNat] using h
+
+/-- The regular wave in terms of Whittaker's `M` at `-2iρ` (DLMF 33.2.3, lower signs). -/
+theorem coulombF_eq_whittakerM_neg (ℓ : ℕ) (η ρ : ℝ) :
+    coulombF ℓ η ρ = coulombC ℓ η * (2 : ℂ) ^ (-((ℓ : ℤ) + 1)) * I ^ (ℓ + 1) *
+      whittakerM (-((η : ℂ) * I)) (ℓ + 1 / 2) (-2 * ρ * I) :=
+  (coulombFComplex_ofReal ℓ η ρ).symm.trans (coulombFComplex_eq_whittakerM_neg ℓ η ρ)
 
 /-- The regular wave in terms of Whittaker's `M` at `2iρ` (DLMF 33.2.3, upper signs). -/
 theorem coulombF_eq_whittakerM (ℓ : ℕ) (η ρ : ℝ) :
     coulombF ℓ η ρ = coulombC ℓ η * (2 : ℂ) ^ (-((ℓ : ℤ) + 1)) * (-I) ^ (ℓ + 1) *
-      whittakerM ((η : ℂ) * I) (ℓ + 1 / 2) (2 * ρ * I) := by
-  have ha : arg (-2 * (ρ : ℂ) * I) ≠ π := by simp [arg_eq_pi_iff]
-  have h := congrArg conj (coulombF_eq_whittakerM_neg ℓ η ρ)
-  rw [map_mul, ← whittakerM_conj _ _ ha] at h
-  simpa [map_ofNat] using h
+      whittakerM ((η : ℂ) * I) (ℓ + 1 / 2) (2 * ρ * I) :=
+  (coulombFComplex_ofReal ℓ η ρ).symm.trans (coulombFComplex_eq_whittakerM ℓ η ρ)
+
+/-- The entire free wave of order zero is the complex sine (DLMF 33.5.5). -/
+theorem coulombFComplex_zero_zero (z : ℂ) : coulombFComplex 0 0 z = sin z := by
+  have hz : 2 * z * I / 2 = z * I := by ring
+  norm_num [coulombFComplex_eq_whittakerM, whittakerM_zero_half, hz, sinh_mul_I,
+    Nat.doubleFactorial]
+  ring_nf
+  simp
 
 /-- The free wave of order zero (DLMF 33.5.5). -/
 theorem coulombF_zero_zero (ρ : ℝ) : coulombF 0 0 ρ = Real.sin ρ := by
-  have hz : 2 * (ρ : ℂ) * I / 2 = ρ * I := by ring
-  norm_num [coulombF_eq_whittakerM, whittakerM_zero_half, hz, sinh_mul_I,
-    Nat.doubleFactorial, ← ofReal_sin]
-  ring_nf
-  simp
+  rw [← coulombFComplex_ofReal, coulombFComplex_zero_zero, ofReal_sin]
 
 /-! ### The outgoing and incoming waves -/
 
@@ -214,14 +231,18 @@ theorem conj_coulombHMinus (ℓ : ℕ) (η ρ : ℝ) :
     conj (coulombHMinus ℓ η ρ) = coulombHPlus ℓ η ρ := by
   rw [← conj_coulombHPlus, conj_conj]
 
+private theorem log_neg_two_mul_mul_I {ρ : ℝ} (hρ : 0 < ρ) :
+    log (-2 * (ρ : ℂ) * I) = Real.log (2 * ρ) - π / 2 * I := by
+  have hz : -2 * (ρ : ℂ) * I = ((2 * ρ : ℝ) : ℂ) * (-I) := by push_cast; ring
+  rw [hz, log_ofReal_mul (by positivity) (neg_ne_zero.mpr I_ne_zero), log_neg_I,
+    neg_mul, sub_eq_add_neg]
+
 -- The argument of -2iρ is -π/2. Its contribution to the imaginary power
 -- is the positive exponential factor in the outgoing wave.
 private theorem exp_coulombTheta_mul_I_mul_cpow (ℓ : ℕ) (η : ℝ) {ρ : ℝ} (hρ : 0 < ρ) :
     cexp (coulombTheta ℓ η ρ * I) * (-2 * ρ * I) ^ ((η : ℂ) * I) =
       (-I) ^ ℓ * cexp ((π * η / 2 : ℝ) + (coulombPhase ℓ η : ℂ) * I) * cexp (ρ * I) := by
-  have hz : -2 * (ρ : ℂ) * I = ((2 * ρ : ℝ) : ℂ) * (-I) := by push_cast; ring
-  rw [hz, cpow_def_of_ne_zero (by simp [hρ.ne']),
-    log_ofReal_mul (by positivity) (neg_ne_zero.mpr I_ne_zero), log_neg_I]
+  rw [cpow_def_of_ne_zero (by simp [hρ.ne']), log_neg_two_mul_mul_I hρ]
   rw [← exp_neg_pi_div_two_mul_I, ← exp_natCast_mul,
     ← exp_add, ← exp_add, ← exp_add, coulombTheta_def]
   push_cast
@@ -275,21 +296,26 @@ theorem coulombHMinusLog_def (ℓ : ℕ) (η : ℝ) (w : ℂ) :
         whittakerWLog (η * I) (ℓ + 1 / 2) (Real.log 2 + w + π / 2 * I) := (rfl)
 
 /-- Conjugation interchanges the two continuations and reflects the logarithmic coordinate. -/
+@[simp]
 theorem coulombHMinusLog_conj (ℓ : ℕ) (η : ℝ) (w : ℂ) :
     coulombHMinusLog ℓ η (conj w) = conj (coulombHPlusLog ℓ η w) := by
   rw [coulombHMinusLog_def, coulombHPlusLog_def, map_mul, ← whittakerWLog_conj]
   simp [-ofNat_log, map_ofNat, ← exp_conj, sub_eq_add_neg]
 
+/-- Reflecting the logarithmic coordinate takes the outgoing wave to the conjugate
+of the incoming wave. -/
+@[simp]
+theorem coulombHPlusLog_conj (ℓ : ℕ) (η : ℝ) (w : ℂ) :
+    coulombHPlusLog ℓ η (conj w) = conj (coulombHMinusLog ℓ η w) := by
+  simpa only [conj_conj] using (congrArg conj (coulombHMinusLog_conj ℓ η (conj w))).symm
+
 /-- Agreement of the outgoing continuation with the wave at positive radius. -/
 theorem coulombHPlusLog_log (ℓ : ℕ) (η : ℝ) {ρ : ℝ} (hρ : 0 < ρ) :
     coulombHPlusLog ℓ η (log ρ) = coulombHPlus ℓ η ρ := by
-  have hz : -2 * (ρ : ℂ) * I = ((2 * ρ : ℝ) : ℂ) * (-I) := by push_cast; ring
   have hn : -2 * (ρ : ℂ) * I ≠ 0 := by simp [hρ.ne']
-  have hlog : log (-2 * (ρ : ℂ) * I) = Real.log 2 + log ρ - π / 2 * I := by
-    rw [hz, log_ofReal_mul (by positivity) (neg_ne_zero.mpr I_ne_zero), log_neg_I,
-      Real.log_mul (by norm_num) hρ.ne', ofReal_add, ofReal_log hρ.le, neg_mul, sub_eq_add_neg]
   rw [coulombHPlusLog_def, coulombHPlus_eq_whittakerW ℓ η hρ,
-    ← whittakerWLog_log _ _ hn, hlog]
+    ← whittakerWLog_log _ _ hn, log_neg_two_mul_mul_I hρ,
+    Real.log_mul (by norm_num) hρ.ne', ofReal_add, ofReal_log hρ.le]
 
 /-- Agreement of the incoming continuation with the wave at positive radius. -/
 theorem coulombHMinusLog_log (ℓ : ℕ) (η : ℝ) {ρ : ℝ} (hρ : 0 < ρ) :
@@ -352,8 +378,7 @@ theorem coulombG_def (ℓ : ℕ) (η ρ : ℝ) :
 /-- The irregular wave is the real part of the outgoing wave. -/
 theorem coulombG_eq_re_coulombHPlus (ℓ : ℕ) (η ρ : ℝ) :
     coulombG ℓ η ρ = (coulombHPlus ℓ η ρ).re := by
-  rw [coulombG_def, ← conj_coulombHPlus, add_conj, ofReal_mul, ofReal_ofNat]
-  ring
+  rw [coulombG_def, ← conj_coulombHPlus, ← Complex.re_eq_add_conj]
 
 /-- The irregular wave takes real values. -/
 @[simp]
