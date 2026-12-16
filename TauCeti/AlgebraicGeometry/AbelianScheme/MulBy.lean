@@ -154,11 +154,10 @@ open scoped CategoryTheory.Obj in
 @[simp]
 lemma pullback_map_mulBy (p : T ⟶ S) (n : ℤ) :
     (Over.pullback p).map (A.mulBy n) = (A.baseChange p).mulBy n :=
-  -- The pullback functor is monoidal, so `Functor.map` is a monoid homomorphism on morphisms into
-  -- `A`, for the group law transported to `(Over.pullback p).obj A.toOver`, which is the group law
-  -- of the base change (`AbelianScheme.baseChange`).
-  (map_zpow (Over.pullback p).homMonoidHom (𝟙 A.toOver) n).trans
-    (congrArg (· ^ n) ((Over.pullback p).map_id A.toOver))
+  -- The pullback functor is monoidal, and the group law transported to
+  -- `(Over.pullback p).obj A.toOver` is the group law of the base change
+  -- (`AbelianScheme.baseChange`).
+  (Over.pullback p).map_id_zpow A.toOver n
 
 /-- **Multiplication by `n` over a field.** Over `Spec K`, the multiplication map of the abelian
 variety `A.toAbelianVariety` is `[n]` on `A`. -/

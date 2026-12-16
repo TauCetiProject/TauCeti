@@ -111,7 +111,7 @@ private theorem isDetLineCoherentWithinAt_clm_comp {Λ₁ G₁ Λ₂ G₂ : Type
   have hmov := eventually_detLineChartEquiv_eq_smul (T := fun x ↦ (g x).comp (f x))
     (D₂ := fun x ↦ ((g x).comp D₁).coprod D₂) (q := fun x ↦ compKerCoord (f x) D₁ q₁ q₂) hT
     (((hg x₀ hx₀).clm_comp continuousWithinAt_const).continuousLinearMapCoprod
-      continuousWithinAt_const) (continuousWithinAt_compKerCoord (hf x₀ hx₀))
+      continuousWithinAt_const) (hf x₀ hx₀).compKerCoord
     (h₀₁.prod_coprod_compKerCoord h₀₂)
   refine isDetLineCoherentWithinAt_of_eventually_sameRay (T := fun x ↦ (g x).comp (f x)) (v := u)
     hT ((hFg x₀ hx₀).comp (hFf x₀ hx₀)) ?_ (Λ := Λ₁ × Λ₂) (G := G₁ × G₂)

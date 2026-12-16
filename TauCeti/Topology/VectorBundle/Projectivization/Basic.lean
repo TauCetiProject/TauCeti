@@ -61,6 +61,7 @@ projectivization of the trivial bundle `B × V` is the product `B × ℙ 𝕜 V`
 * `TauCeti.ProjectiveBundle.isClosed_tautologicalLineSet`: the tautological line is closed in
   `P(E) × E` over a Hausdorff base.
 * `TauCeti.ProjectiveBundle.isProperMap_proj`: `P(E)` is proper over `B`.
+* `TauCeti.ProjectiveBundle.isEmpty_totalSpace_of_finrank_eq_zero`: in rank zero `P(E)` is empty.
 * `TauCeti.ProjectiveBundle.projHomeomorphOfFinrankEqOne`: in rank one `P(E)` is the base.
 * `TauCeti.ProjectiveBundle.projHom`: the projection `P(E) → B` as a morphism of `TopCat`.
 
@@ -344,6 +345,14 @@ theorem subsingleton_of_finrank_le_one (h : finrank 𝕜 F ≤ 1) (b : B) :
   have : Subsingleton (ℙ 𝕜 V) := TauCeti.projectivization_subsingleton_iff_rank_le_one.2 <| by
     simpa using (FiniteDimensional.finrank_le_iff_rank_le (n := 1)).1 (hV.out.trans_le h)
   TauCeti.subsingleton_fiber_of_subsingleton (ℙ 𝕜 V) (ProjectiveBundle 𝕜 F E V) b
+
+/-- The projectivization of a bundle of rank zero is empty: a zero vector space has no lines. -/
+theorem isEmpty_totalSpace_of_finrank_eq_zero (hF : finrank 𝕜 F = 0) :
+    IsEmpty (TotalSpace (ℙ 𝕜 V) (ProjectiveBundle 𝕜 F E V)) := by
+  have : Subsingleton V := Module.finrank_zero_iff.1 (hV.out.trans hF)
+  exact ⟨fun y ↦ ((trivializationAt (ℙ 𝕜 V) (ProjectiveBundle 𝕜 F E V)
+    y.proj).preimageSingletonHomeomorph (FiberBundle.mem_baseSet_trivializationAt' y.proj)
+      ⟨y, rfl⟩).rep_ne_zero (Subsingleton.elim _ _)⟩
 
 /-- In rank one, the projection of `P(E)` is bijective: each fibre is a single point. -/
 theorem bijective_proj_of_finrank_eq_one (h : finrank 𝕜 F = 1) :

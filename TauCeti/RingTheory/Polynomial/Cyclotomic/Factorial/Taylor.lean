@@ -39,9 +39,12 @@ cancelled.
 * `TauCeti.polyTaylor_apply`: `polyTaylor R m g` is `g` mapped to `A_m(R)[q]` with
   `q = z_m (1 - u)` substituted.
 * `TauCeti.coeff_zero_polyTaylor`: its constant coefficient is `g(z_m)`.
+* `TauCeti.polyTaylor_map`: coefficient naturality, along the map `A_m(R) → A_m(S)` induced by a
+  ring homomorphism `R →+* S`.
 * `TauCeti.X_pow_div_dvd_polyTaylor_factorialPoly`: `u ^ ⌊n / m⌋ ∣ P_n(z_m (1 - u))`.
 * `TauCeti.leadingTaylorFactor_succ`, `TauCeti.leadingTaylorFactor_pos`: the recursion
   `D_{m,l+1} = m ^ 2 l D_{m,l}` and positivity.
+* `TauCeti.leadingTaylorFactor_dvd_factorial_pow`: `D_{m,l}` divides `(m l)! ^ (2 l)`.
 * `TauCeti.coeff_polyTaylor_factorialPoly_mul_sub_one`: the coefficient of `u ^ (l - 1)` in
   `P_{m l - 1}(z_m (1 - u))` is `D_{m,l}`; the lower coefficients vanish by
   `TauCeti.coeff_polyTaylor_factorialPoly_of_lt`.
@@ -88,6 +91,20 @@ theorem coeff_zero_polyTaylor (g : R[X]) :
     (polyTaylor R m g).coeff 0 = AdjoinRoot.mk (cyclotomic m R) g := by
   rw [coeff_zero_eq_eval_zero, polyTaylor_apply, eval_comp, eval_map_algebraMap]
   simp
+
+/-- **Coefficient naturality.** For `φ : R →+* S`, the polynomial Taylor expansion over `S` of the
+coefficient change of `g` is the coefficient change of that of `g`, along the map
+`A_m(R) → A_m(S)` induced by `φ`. -/
+theorem polyTaylor_map {S : Type*} [CommRing S] (φ : R →+* S) (g : R[X]) :
+    polyTaylor S m (g.map φ) =
+      (polyTaylor R m g).map (AdjoinRoot.map φ _ _ (map_cyclotomic m φ).symm.dvd) := by
+  have h : (polyTaylor S m).toRingHom.comp (mapRingHom φ) =
+      (mapRingHom (AdjoinRoot.map φ _ _ (map_cyclotomic m φ).symm.dvd)).comp
+        (polyTaylor R m).toRingHom := by
+    refine Polynomial.ringHom_ext (fun a ↦ ?_) ?_
+    · simp [polyTaylor, AdjoinRoot.algebraMap_eq]
+    · simp [polyTaylor]
+  exact congr($h g)
 
 /-- At `q = z_m (1 - u)` the factor `1 - q ^ (m a)` becomes `1 - (1 - u) ^ (m a)`, since
 `z_m ^ m = 1`; it is `u ∑_{i < m a} (1 - u) ^ i`. -/
@@ -152,6 +169,16 @@ theorem leadingTaylorFactor_succ (m : ℕ) {l : ℕ} (hl : l ≠ 0) :
 theorem leadingTaylorFactor_pos {m : ℕ} (hm : 0 < m) (l : ℕ) : 0 < leadingTaylorFactor m l :=
   Nat.mul_pos (pow_pos hm _) (Nat.factorial_pos _)
 
+/-- `D_{m,l}` divides `(m l)! ^ (2 l)`, as `m` and `(l - 1)!` divide `(m l)!` for `m ≥ 1`. So
+`D_{m,l}` is not a zero divisor of a ring in which `(m l)!` is not one. -/
+theorem leadingTaylorFactor_dvd_factorial_pow {m : ℕ} (hm : 0 < m) (l : ℕ) :
+    leadingTaylorFactor m l ∣ (m * l).factorial ^ (2 * l) := by
+  rcases l.eq_zero_or_pos with rfl | hl
+  · simp
+  rw [leadingTaylorFactor_def, show 2 * l = 2 * l - 1 + 1 by omega, pow_succ]
+  exact mul_dvd_mul (pow_dvd_pow_of_dvd (Nat.dvd_factorial hm (Nat.le_mul_of_pos_right m hl)) _)
+    (Nat.factorial_dvd_factorial ((Nat.sub_le l 1).trans (Nat.le_mul_of_pos_left l hm)))
+
 variable {R : Type*} [CommRing R]
 
 /-- The block form of the leading coefficient: for `m = M + 1`, `P_{m L + M}(z_m (1 - u))` is
@@ -201,7 +228,7 @@ private theorem exists_polyTaylor_factorialPoly_eq_X_pow_mul (M L : ℕ) :
 
 /-- `P_{m l - 1}(z_m (1 - u))` is `u ^ (l - 1)` times a polynomial with constant coefficient
 `D_{m,l}`. For `m = 0` the algebra `A_0(R)` is zero, and for `l = 0` both sides are `1`. -/
-private theorem exists_polyTaylor_factorialPoly_mul_sub_one_eq_X_pow_mul (m l : ℕ) :
+theorem exists_polyTaylor_factorialPoly_mul_sub_one_eq_X_pow_mul (m l : ℕ) :
     ∃ S : (AdjoinRoot (cyclotomic m R))[X],
       polyTaylor R m (factorialPoly R (m * l - 1)) = X ^ (l - 1) * S ∧
         S.coeff 0 = leadingTaylorFactor m l := by

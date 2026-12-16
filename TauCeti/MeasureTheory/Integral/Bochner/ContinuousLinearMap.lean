@@ -7,6 +7,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Module.Alternating.Basic
+public import Mathlib.MeasureTheory.Function.Holder
 public import Mathlib.MeasureTheory.Integral.Average
 public import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 public import TauCeti.Analysis.Normed.Operator.Basic
@@ -31,6 +32,10 @@ A continuous linear map commutes with the average of an integrable function
 (`ContinuousLinearMap.average_comp_comm`), as Mathlib's `ContinuousLinearMap.integral_comp_comm`
 does with the integral.
 
+Weighted bilinear integration of a family of bounded functions, given by measurable contractive
+evaluation maps, defines `ContinuousLinearMap.integralBilinCLM`. This shared construction covers
+both compact-domain continuous maps and bounded continuous functions on noncompact domains.
+
 Applying a continuous linear map `L` to a function multiplies the integral of its squared norm by
 at most `‖L‖²` (`ContinuousLinearMap.integral_norm_apply_sq_le`), as for the energy of a map
 composed with a linear change of coordinates.
@@ -54,6 +59,59 @@ public section
 open MeasureTheory
 
 namespace ContinuousLinearMap
+
+section WeightedIntegral
+
+variable {α 𝕜 U E F G : Type*} [MeasurableSpace α] {μ : Measure α}
+  [NontriviallyNormedField 𝕜] [NormedAddCommGroup U] [NormedSpace 𝕜 U]
+  [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+  [NormedAddCommGroup G] [NormedSpace 𝕜 G] [NormedSpace ℝ G] [SMulCommClass ℝ 𝕜 G]
+
+/-- Weighted bilinear integration on a normed space of functions represented by contractive
+linear evaluations. Measurability is supplied separately, so compact-domain evaluations need no
+second-countability assumptions. No completeness or finiteness of the measure is required. -/
+noncomputable def integralBilinCLM (B : E →L[𝕜] F →L[𝕜] G) (e : α → U →L[𝕜] E)
+    (he : ∀ u x, ‖e x u‖ ≤ ‖u‖) (hm : ∀ u, AEStronglyMeasurable (fun x ↦ e x u) μ)
+    {w : α → F} (hw : Integrable w μ) : U →L[𝕜] G :=
+  LinearMap.mkContinuous
+    { toFun u := ∫ x, B (e x u) (w x) ∂μ
+      map_add' u v := by
+        simp only [map_add, add_apply]
+        exact integral_add
+          (B.integrable_of_bilin_of_bdd_left ‖u‖ (hm u) (.of_forall (he u)) hw)
+          (B.integrable_of_bilin_of_bdd_left ‖v‖ (hm v) (.of_forall (he v)) hw)
+      map_smul' c u := by
+        simp only [map_smul, smul_apply, RingHom.id_apply]
+        exact integral_smul c _ }
+    (‖B‖ * ∫ x, ‖w x‖ ∂μ) fun u ↦ by
+      calc ‖∫ x, B (e x u) (w x) ∂μ‖
+        _ ≤ ∫ x, (‖B‖ * ‖u‖) * ‖w x‖ ∂μ :=
+          norm_integral_le_of_norm_le (hw.norm.const_mul (‖B‖ * ‖u‖)) <|
+            .of_forall fun x ↦ (B.le_opNorm₂ (e x u) (w x)).trans <| by
+              gcongr
+              exact he u x
+        _ = (‖B‖ * ∫ x, ‖w x‖ ∂μ) * ‖u‖ := by
+          rw [integral_const_mul]
+          ring
+
+/-- The shared weighted integration operator evaluates the paired Bochner integral. -/
+@[simp]
+theorem integralBilinCLM_apply (B : E →L[𝕜] F →L[𝕜] G) (e : α → U →L[𝕜] E)
+    (he : ∀ u x, ‖e x u‖ ≤ ‖u‖) (hm : ∀ u, AEStronglyMeasurable (fun x ↦ e x u) μ)
+    {w : α → F} (hw : Integrable w μ) (u : U) :
+    B.integralBilinCLM e he hm hw u = ∫ x, B (e x u) (w x) ∂μ := by
+  simp only [integralBilinCLM, LinearMap.mkContinuous_apply, LinearMap.coe_mk, AddHom.coe_mk]
+
+/-- The shared weighted integration operator is bounded by the pairing norm times the integral
+of the weight's norm. -/
+theorem norm_integralBilinCLM_le (B : E →L[𝕜] F →L[𝕜] G) (e : α → U →L[𝕜] E)
+    (he : ∀ u x, ‖e x u‖ ≤ ‖u‖) (hm : ∀ u, AEStronglyMeasurable (fun x ↦ e x u) μ)
+    {w : α → F} (hw : Integrable w μ) :
+    ‖B.integralBilinCLM e he hm hw‖ ≤ ‖B‖ * ∫ x, ‖w x‖ ∂μ :=
+  LinearMap.mkContinuous_norm_le _
+    (mul_nonneg (norm_nonneg B) (integral_nonneg fun _ ↦ norm_nonneg _)) _
+
+end WeightedIntegral
 
 variable {X H₁ H₂ E 𝕜 : Type*} [MeasurableSpace X] {μ : Measure X}
   [RCLike 𝕜] [NormedAddCommGroup H₁] [NormedSpace 𝕜 H₁]

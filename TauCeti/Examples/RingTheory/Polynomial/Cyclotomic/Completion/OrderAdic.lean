@@ -25,6 +25,9 @@ completion, its image in an order-adic completion, and the divisor-set adic equi
 polynomials. Over the divisors of two, the images at `q ^ 2 - 1` and at the index `Φ₂ = q + 1`
 correspond under the map induced by the identity, and residues modulo `Φ₂` are read off residues
 modulo `q ^ 2 - 1`.
+
+Reduction modulo two keeps `q`, kills `2 q` and sends `1 - q` to `1 + q` in the order-adic limit.
+At order one it kills `2 q`, which is nonzero in the `(q - 1)`-adic completion of `ℤ[q]`.
 -/
 
 public section
@@ -239,5 +242,32 @@ example : PolyFamilyLimit.proj (⟨cyclotomic 2 ℤ, cyclotomic_mem_cycloIndex (
 example : divisorsAdicEquiv ℤ two_pos (fromPoly ℤ _ (X ^ 2 - 1)) ≠ 0 := by
   rw [divisorsAdicEquiv_fromPoly]
   exact adicCompletion_of_X_sq_sub_one_ne_zero
+
+/-! ### Coefficient change -/
+
+/-- Reduction modulo two keeps `q` in the order-adic limit. -/
+example : OrderAdicLimit.map (Int.castRingHom (ZMod 2)) (OrderAdicLimit.fromPoly ℤ X) =
+    OrderAdicLimit.fromPoly (ZMod 2) X := by
+  simp
+
+/-- Reduction modulo two kills `2 q`. -/
+example :
+    OrderAdicLimit.map (Int.castRingHom (ZMod 2)) (OrderAdicLimit.fromPoly ℤ (2 * X)) = 0 := by
+  simp [CharTwo.two_eq_zero]
+
+/-- Reduction modulo two sends `1 - q` to `1 + q`. -/
+example : OrderAdicLimit.map (Int.castRingHom (ZMod 2)) (OrderAdicLimit.fromPoly ℤ (1 - X)) =
+    OrderAdicLimit.fromPoly (ZMod 2) (1 + X) := by
+  rw [OrderAdicLimit.map_fromPoly, Polynomial.map_sub, Polynomial.map_one, Polynomial.map_X,
+    CharTwo.sub_eq_add]
+
+/-- `2 q` is nonzero in the `(q - 1)`-adic completion of `ℤ[q]`, as `q - 1` does not divide it, but
+reduction modulo two kills it. -/
+example : AdicCompletion.of (Ideal.span {(X ^ 1 - 1 : ℤ[X])}) ℤ[X] (2 * X) ≠ 0 ∧
+    adicCompletionMap (Int.castRingHom (ZMod 2)) (f := X ^ 1 - 1) (f' := X ^ 1 - 1) (by simp)
+      (AdicCompletion.of _ _ (2 * X)) = 0 := by
+  refine ⟨fun h ↦ ?_, by simp [CharTwo.two_eq_zero]⟩
+  have h1 : (X ^ 1 - 1 : ℤ[X]) ^ 1 ∣ 2 * X := AdicCompletion.of_span_singleton_eq_zero_iff.1 h 1
+  simpa using eval_eq_zero_of_dvd_of_eval_eq_zero (x := 1) h1 (by simp)
 
 end TauCeti.Examples

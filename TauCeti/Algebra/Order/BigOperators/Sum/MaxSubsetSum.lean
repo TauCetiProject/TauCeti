@@ -48,6 +48,8 @@ the convex functions `t ↦ max (t - c) 0` detect it.
   `maxSubsetSum i` is monotone and subadditive.
 * `TauCeti.nsmul_sum_le_card_nsmul_maxSubsetSum`: in an ordered additive monoid,
   `i • ∑ j, a j ≤ card ι • maxSubsetSum i a`.
+* `TauCeti.sum_max_sub_eq_of_le`: at a level `c` below every summand, the stop-loss sum
+  `∑ max (v i - c) 0` is the linear sum `∑ (v i - c)`.
 * `TauCeti.maxSubsetSum_le_sum_max_sub_add`, `TauCeti.exists_sum_max_sub_add_eq_maxSubsetSum`: in
   an ordered additive group, `maxSubsetSum i a` is the least value of
   `∑ j, max (a j - c) 0 + i • c` over the levels `c`.
@@ -258,6 +260,12 @@ section StopLoss
 
 variable [AddCommGroup M] [LinearOrder M] [IsOrderedAddMonoid M]
 
+/-- At a level `c` below every coordinate `v i` with `i ∈ s`, the stop-loss sum over `s` is
+linear: `∑ i ∈ s, max (v i - c) 0 = ∑ i ∈ s, (v i - c)`. -/
+theorem sum_max_sub_eq_of_le {α : Type*} {s : Finset α} {v : α → M} {c : M}
+    (h : ∀ i ∈ s, c ≤ v i) : ∑ i ∈ s, max (v i - c) 0 = ∑ i ∈ s, (v i - c) :=
+  sum_congr rfl fun i hi ↦ max_eq_left (sub_nonneg.2 (h i hi))
+
 /-- At every level `c`, the largest sum of `i` coordinates of `a` is at most
 `∑ j, max (a j - c) 0 + i • c`. -/
 theorem maxSubsetSum_le_sum_max_sub_add (i : Fin (Fintype.card ι)) (a : ι → M) (c : M) :
@@ -288,7 +296,7 @@ theorem exists_sum_max_sub_add_eq_maxSubsetSum (i : Fin (Fintype.card ι)) (a : 
         fun j hj ↦ le_inf' hne a fun k hk ↦ le_of_sum_eq_maxSubsetSum hT hTsum hj hk⟩
   refine ⟨c, ?_⟩
   have hon : ∑ j ∈ T, max (a j - c) 0 = ∑ j ∈ T, (a j - c) :=
-    sum_congr rfl fun j hj ↦ max_eq_left (sub_nonneg.2 (hcT j hj))
+    sum_max_sub_eq_of_le hcT
   have hoff : ∑ j ∈ Tᶜ, max (a j - c) 0 = 0 :=
     sum_eq_zero fun j hj ↦ max_eq_right (sub_nonpos.2 (hcTc j (mem_compl.1 hj)))
   rw [← sum_add_sum_compl T, hon, hoff, add_zero, sum_sub_distrib, sum_const, hT, sub_add_cancel,

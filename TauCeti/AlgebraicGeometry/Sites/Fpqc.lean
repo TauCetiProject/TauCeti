@@ -13,6 +13,7 @@ public import TauCeti.AlgebraicGeometry.Sites.Etale.Subcanonical
 public import TauCeti.AlgebraicGeometry.Sites.Fppf.Covering
 public import TauCeti.CategoryTheory.Sites.ComparableTopologies
 public import TauCeti.CategoryTheory.Sites.Over.Basic
+import Mathlib.AlgebraicGeometry.Sites.QuasiCompact
 
 /-!
 # Covering sieves of the fppf topology, and fppf and fpqc sheaves are étale sheaves
@@ -55,6 +56,12 @@ open CategoryTheory
 namespace AlgebraicGeometry.Scheme
 
 universe v u
+
+/-- Fpqc covering families admit small refinements. -/
+instance fpqcPrecoverage_small : Precoverage.Small.{u} fpqcPrecoverage.{u} := by
+  -- Use the smallness instance for the precoverage associated to flat morphisms.
+  change Precoverage.Small.{u} (propQCPrecoverage (show MorphismProperty Scheme.{u} from @Flat))
+  infer_instance
 
 /-- **Fppf covers are jointly surjective.** Every point of a scheme lies in the image of some
 member of any fppf covering sieve. -/

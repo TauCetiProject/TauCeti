@@ -9,6 +9,7 @@ public import TauCeti.Probability.Martingale.PaleyWalsh.Basic
 public import TauCeti.MeasureTheory.Measure.DyadicLevel
 public import TauCeti.Probability.Process.Filtration.Comp
 public import TauCeti.Probability.Martingale.Transform.Basic
+public import TauCeti.Probability.Martingale.Difference.Finite
 import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 
 /-!
@@ -119,6 +120,33 @@ theorem martingale_paleyWalshProcess_min {E : Type*} [NormedAddCommGroup E]
     exact .of_forall fun ω ↦ (congrFun (condExp_of_stronglyMeasurable (μ := μ)
       (((binaryFiltration hr).comp Nat.mono_cast).le j) hadpj
       (integrable_paleyWalshProcess hr x v _)) ω).symm
+
+/-- Paley–Walsh increments on the uniform finite Boolean cube form an Lᵖ difference
+sequence for its binary filtration, at every extended exponent. -/
+theorem lpDifferences_paleyWalshIncrement_finiteWordBits {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] (n : ℕ)
+    (v : (k : ℕ) → (Fin k → Bool) → E) (p : ℝ≥0∞) :
+    LpDifferences (uniformOn Set.univ)
+      ((binaryFiltration (fun _ ↦ Measurable.of_discrete :
+        ∀ k, Measurable (finiteWordBits n k))).comp Nat.mono_cast)
+      p (fun i : Fin n ↦ paleyWalshIncrement (finiteWordBits n) v i) := by
+  let r := finiteWordBits n
+  let hr : ∀ k, Measurable (r k) := fun _ ↦ .of_discrete
+  let f (j : ℕ) := paleyWalshProcess r (0 : E) v ((min j n : ℕ) : ℤ)
+  have hf := martingale_paleyWalshProcess_min hr (iIndepFun_finiteWordBits n)
+    (fun _ hk ↦ uniformOn_finiteWordBits_preimage_singleton hk) (0 : E) v
+  rw [lpDifferences_iff]
+  intro i
+  refine ⟨?_, .of_discrete, fun A hA _ ↦ ⟨IntegrableOn.of_finite A.toFinite, ?_⟩⟩
+  · rw [Filtration.comp_apply, binaryFiltration_apply]
+    exact (stronglyMeasurable_paleyWalshIncrement r v i).aestronglyMeasurable
+  · have hinc : paleyWalshIncrement r v i = f (i + 1) - f i := by
+      ext ω
+      simp [f, paleyWalshProcess_natCast_add_one]
+    rw [hinc]
+    simp only [Pi.sub_apply]
+    rw [integral_sub (hf.integrable (i + 1)).integrableOn (hf.integrable i).integrableOn,
+      ← hf.setIntegral_eq (Nat.le_succ i) hA, sub_self]
 
 omit [MeasurableSpace Ω] in
 /-- A deterministic scalar transform of a stopped zero-start Paley–Walsh path at its

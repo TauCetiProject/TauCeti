@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Neighbor.Basic
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
+import TauCeti.NumberTheory.NumberField.Global.Adeles.Multiplier
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 
@@ -87,6 +88,15 @@ theorem relIndexLattice_def (g : finiteAdelicUnitaryGroup E ι) :
         (FiniteAdeleRing.piIntegralAdeles (𝓞 E) E ι) := by
   rfl
 
+/-- `x` lies in the preimage of the standard lattice `L = Ôⁱ` under the matrix of `g` if and
+only if `g • x ∈ L`. -/
+theorem mem_comap_piIntegralAdeles_iff (g : finiteAdelicUnitaryGroup E ι) (x : ι → 𝔸ᶠ[E]) :
+    x ∈ (FiniteAdeleRing.piIntegralAdeles (𝓞 E) E ι).comap
+        (((g : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]).mulVecLin.toAddMonoidHom) ↔
+      g • x ∈ FiniteAdeleRing.piIntegralAdeles (𝓞 E) E ι := by
+  rw [AddSubgroup.mem_comap, LinearMap.toAddMonoidHom_coe, mulVecLin_apply, Subgroup.smul_def,
+    Units.smul_def, smul_eq_mulVec]
+
 /-- The lattice index of `g` is `1` exactly when `g` lies in the integral
 subgroup `K₀` (`TauCeti.integralAdelicUnitaryGroup`), that is, when `g` has
 integral entries, equivalently when `g` maps `L` into itself. -/
@@ -144,6 +154,17 @@ theorem relIndexLattice_mul_right_of_mem {k : finiteAdelicUnitaryGroup E ι}
     ext a
     simp [f, Matrix.mulVec_mulVec]
   rw [relIndexLattice_def, relIndexLattice_def, hcomap, AddSubgroup.relIndex_comap, hmap]
+
+/-- The lattice index is multiplicative for `x` supported on `S` and `y` supported on `Sᶜ`. -/
+theorem relIndexLattice_mul_of_mem_supportedOn_compl {S : Set (HeightOneSpectrum (𝓞 E))}
+    {x y : finiteAdelicUnitaryGroup E ι} (hx : x ∈ supportedOn E ι S)
+    (hy : y ∈ supportedOn E ι Sᶜ) :
+    relIndexLattice (x * y) = relIndexLattice x * relIndexLattice y := by
+  have h := NumberField.FiniteAdeleRing.relIndex_comap_cutGL_mul_cutGL_one_sub
+    (FiniteAdeleRing.isIdempotentElem_indicatorOne S) (x : GL ι 𝔸ᶠ[E]) y
+  simpa only [FiniteAdeleRing.one_sub_indicatorOne, relIndexLattice_def, Subgroup.coe_mul,
+    cutGL_indicatorOne_eq_self_of_mem_supportedOn hx,
+    cutGL_indicatorOne_eq_self_of_mem_supportedOn hy] using h
 
 /-! ### Finiteness of the lattice index -/
 
