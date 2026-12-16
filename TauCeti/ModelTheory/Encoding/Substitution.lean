@@ -8,6 +8,7 @@ module
 public import TauCeti.ModelTheory.Encoding.BoundedFormula
 public import TauCeti.ModelTheory.Encoding.BoundedTerm
 import TauCeti.Computability.Partrec.List
+import TauCeti.Data.List.Modify
 
 /-!
 # Substitution, relabelling and bound-variable shifting on codes of formulas
@@ -131,11 +132,6 @@ private theorem flagAfterRel_cons
       cond (isRel x) ((flagAfterRel l).modifyHead fun p => (p.1, true)) (flagAfterRel l) :=
   List.foldr_cons
 
-/-- Modifying the head of a nonempty list commutes with appending on the right. -/
-private theorem modifyHead_append_of_ne_nil {γ : Type*} (f : γ → γ) {l₁ : List γ} (h : l₁ ≠ [])
-    (l₂ : List γ) : (l₁ ++ l₂).modifyHead f = l₁.modifyHead f ++ l₂ := by
-  cases l₁ <;> simp_all
-
 private theorem length_flagAfterRel
     (l : List ((Σ k, L.Term (α ⊕ Fin k)) ⊕ ((Σ n, L.Relations n) ⊕ ℕ))) :
     (flagAfterRel l).length = l.length := by
@@ -163,7 +159,7 @@ private theorem flagAfterRel_append
         rw [← List.length_pos_iff, length_flagAfterRel]; simp
       cases isRel x
       · rfl
-      · simp [modifyHead_append_of_ne_nil _ hne]
+      · simp [List.modifyHead_append_of_ne_nil _ hne]
 
 /-- The action on a letter that is neither a relation letter nor preceded by one. -/
 private theorem mapListEncode_cons (T : (Σ k, L.Term (α ⊕ Fin k)) → Σ k, L.Term (β ⊕ Fin k))
