@@ -88,15 +88,8 @@ theorem generalizedDivisor_apply (z : R) {n : ℕ} (hn : n ≠ 0) :
 
 /-- The generalized divisor function `d_z` is multiplicative. -/
 @[arith_mult]
-theorem isMultiplicative_generalizedDivisor (z : R) : IsMultiplicative (generalizedDivisor z) := by
-  refine ⟨by simp [generalizedDivisor_apply], fun {m n} hmn ↦ ?_⟩
-  rcases eq_or_ne m 0 with rfl | hm
-  · simp
-  rcases eq_or_ne n 0 with rfl | hn
-  · simp
-  rw [generalizedDivisor_apply z (mul_ne_zero hm hn), generalizedDivisor_apply z hm,
-    generalizedDivisor_apply z hn, Nat.factorization_mul_of_coprime hmn,
-    Finsupp.prod_add_index_of_disjoint hmn.disjoint_primeFactors]
+theorem isMultiplicative_generalizedDivisor (z : R) : IsMultiplicative (generalizedDivisor z) :=
+  IsMultiplicative.of_factorization_prod _ fun _ hn ↦ generalizedDivisor_apply z hn
 
 /-- `d_z(1) = 1`. -/
 @[simp]

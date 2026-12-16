@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.Newforms.Dimension
+import TauCeti.Analysis.Complex.ModularForms.CongruenceSubgroups.Genus
 import TauCeti.Examples.Analysis.Complex.ModularForms.CongruenceSubgroups.Dimension
+import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Index
 import TauCeti.NumberTheory.ModularForms.SturmBound
 
 /-!
-# Checks for the old and new parts of `S₂(N, 1)` at levels `11` and `22`
+# Checks for the old and new parts of `S₂(N, 1)` at levels `11`, `22` and `27`
 
 The old part of `S_k(N, χ)` is spanned by the level raises `V_d S_k(M, χ_M)` from the proper
 divisor levels `M` of `N` (`TauCeti.cuspFormsOld_inf_cuspFormCharSpace_eq_iSup`), and `S_k(N, χ)`
@@ -33,6 +35,10 @@ formula gives `dim S₂(11, 1) = dim S₂(Γ₀(11)) = 1` and `dim S₂(22, 1) =
   `S₂(22, 1)` (`exists_span_levelRaise_eq_cuspFormsOld_inf_cuspFormCharSpace_twentyTwo`), which
   has dimension `2` (`finrank_cuspFormsOld_inf_cuspFormCharSpace_twentyTwo`), so its new part has
   dimension `0` (`newDimension_twentyTwo`).
+
+* At level `27`, the genus formula gives dimensions `0`, `0` and `1` at levels `3`, `9` and `27`.
+  The divisor formula then gives one normalized newform of trivial character
+  (`card_newform_twentySeven`).
 
 ## References
 
@@ -105,9 +111,7 @@ theorem finrank_iSup_levelRaise_eleven :
 /-- **There is exactly one newform of weight two and trivial nebentypus at level `11`**: these
 newforms are a basis of the new part of `S₂(11, 1)`, which has dimension `1`. -/
 theorem card_newform_eleven : Nat.card {f : Newform 11 2 // f.χ = 1} = 1 := by
-  rw [← Newform.finrank_cuspFormsNew_comap_cuspFormCharSpace,
-    ((cuspFormCharSpace 2 _).equivSubtypeMap _).finrank_eq,
-    Submodule.map_comap_subtype, inf_comm, ← newDimension_def, newDimension_eleven]
+  rw [card_newform_eq_newDimension, newDimension_eleven]
 
 /-! ### Level `22` -/
 
@@ -204,5 +208,41 @@ theorem newDimension_twentyTwo : newDimension 22 = 0 := by
     finrank_cuspFormsOld_inf_cuspFormCharSpace_twentyTwo] at h
   rw [newDimension_def]
   omega
+
+/-! ### Level `27` -/
+
+open scoped ArithmeticFunction.Moebius
+
+private theorem finrank_cuspForm_three_pow_of_signature {e g : ℕ}
+    (hg : 12 * g +
+      3 * Fintype.card {x : ZMod (3 ^ (e + 1)) // x ^ 2 + 1 = 0} +
+      4 * Fintype.card {x : ZMod (3 ^ (e + 1)) // x ^ 2 - x + 1 = 0} +
+      6 * ∑ d ∈ (3 ^ (e + 1)).divisors, Nat.totient (d.gcd (3 ^ (e + 1) / d)) =
+        12 + 3 ^ e * 4) :
+    finrank ℂ (CuspForm (Gamma0 (3 ^ (e + 1))) 2) = g := by
+  rw [Subgroup.finrank_cuspForm_map_mapGL_two]
+  have h := twelve_mul_genus_compactifiedQuotient_Gamma0_add (3 ^ (e + 1))
+  rw [Gamma0_prime_power_index 3 Nat.prime_three (e + 1) (Nat.succ_pos _), Nat.add_sub_cancel,
+    Nat.card_eq_fintype_card, Nat.card_eq_fintype_card] at h
+  omega
+
+/-- The unique weight-two newform of trivial character at level `27` is counted by the
+newspace dimension formula. The levels `3` and `9` have genus zero and `27` has genus one. -/
+theorem card_newform_twentySeven : Nat.card {f : Newform 27 2 // f.χ = 1} = 1 := by
+  have h₃ : finrank ℂ (CuspForm (Gamma0 3) 2) = 0 :=
+    finrank_cuspForm_three_pow_of_signature (e := 0) (by decide)
+  have h₉ : finrank ℂ (CuspForm (Gamma0 9) 2) = 0 :=
+    finrank_cuspForm_three_pow_of_signature (e := 1) (by decide)
+  have h₂₇ : finrank ℂ (CuspForm (Gamma0 27) 2) = 1 :=
+    finrank_cuspForm_three_pow_of_signature (e := 2) (by decide)
+  have hdiv : Nat.divisors 27 = {1, 3, 9, 27} := by decide
+  have hβ : (μ * μ) 27 = 0 :=
+    ArithmeticFunction.moebius_mul_moebius_apply_prime_pow Nat.prime_three 3
+  rw [card_newform_eq_newDimension, newDimension_def]
+  apply Nat.cast_injective (R := ℤ)
+  rw [natCast_finrank_cuspFormsNew_inf_cuspFormCharSpace_one_eq_sum_divisors,
+    hdiv, Finset.sum_insert (by simp), Finset.sum_insert (by simp), Finset.sum_pair (by simp)]
+  norm_num [h₃, h₉, h₂₇, hβ, (ArithmeticFunction.isMultiplicative_moebius.mul
+    ArithmeticFunction.isMultiplicative_moebius).map_one]
 
 end TauCeti.Examples.Nebentypus

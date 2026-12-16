@@ -230,6 +230,28 @@ theorem kFunctional_pos_iff [T1Space V] (ht : 0 < t) :
     0 < C.kFunctional t u ↔ u ≠ 0 :=
   (kFunctional_nonneg ht.le).lt_iff_ne'.trans (kFunctional_eq_zero_iff ht).not
 
+/-- Exchanging the endpoints inverts the parameter of the `K`-functional: for `t > 0`,
+`K_{(X₁, X₀)}(t, u) = t K_{(X₀, X₁)}(t⁻¹, u)`. -/
+theorem kFunctional_swap [T1Space V] (ht : 0 < t) (u : C.SumSpace) :
+    C.swap.kFunctional t (C.sumSwap u) = t * C.kFunctional t⁻¹ u := by
+  -- decompositions of `u` in the two couples correspond by exchanging their components
+  have hdec (y₀ : X₁) (y₁ : X₀) :
+      C.swap.fstToSum y₀ + C.swap.sndToSum y₁ = C.sumSwap u ↔
+        C.fstToSum y₁ + C.sndToSum y₀ = u := by
+    rw [← C.sumSwap.injective.eq_iff, map_add, sumSwap_fstToSum, sumSwap_sndToSum, add_comm]
+  refine le_antisymm ?_ ?_
+  · rw [← div_le_iff₀' ht, div_eq_inv_mul]
+    refine (le_kFunctional_iff (inv_nonneg.2 ht.le)).2 fun x₀ x₁ hx ↦ ?_
+    calc t⁻¹ * C.swap.kFunctional t (C.sumSwap u) ≤ t⁻¹ * (‖x₁‖ + t * ‖x₀‖) :=
+          mul_le_mul_of_nonneg_left (kFunctional_le ht.le ((hdec x₁ x₀).2 hx))
+            (inv_nonneg.2 ht.le)
+      _ = ‖x₀‖ + t⁻¹ * ‖x₁‖ := by field_simp; ring
+  · refine (le_kFunctional_iff ht.le).2 fun y₀ y₁ hy ↦ ?_
+    calc t * C.kFunctional t⁻¹ u ≤ t * (‖y₁‖ + t⁻¹ * ‖y₀‖) :=
+          mul_le_mul_of_nonneg_left (kFunctional_le (inv_nonneg.2 ht.le) ((hdec y₀ y₁).1 hy))
+            ht.le
+      _ = ‖y₀‖ + t * ‖y₁‖ := by field_simp; ring
+
 /-- For `t ≥ 0`, `K(t, ·)` is subadditive: `K(t, u + v) ≤ K(t, u) + K(t, v)`. -/
 theorem kFunctional_add_le (ht : 0 ≤ t) (u v : C.SumSpace) :
     C.kFunctional t (u + v) ≤ C.kFunctional t u + C.kFunctional t v := by
