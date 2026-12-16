@@ -126,7 +126,7 @@ instance categoricalFibration_pre_app {K L : SSet.{u}} (i : K ⟶ L) [Mono i] (E
     have hε : Subcomplex.range (ihomSwapEquiv K Δ[1] E ε) ≤ isom E := by
       rw [range_ihomSwapEquiv_le_isom_iff, Equiv.apply_symm_apply]
       exact (Edge.isEquivalence_mk'_edge_iff e).2 he
-    have := isom.rlp_evalAt (C := E) 0 i (monomorphisms.infer_property i)
+    have := isom.rlp_endpoint (C := E) 0 i (monomorphisms.infer_property i)
     have sq : CommSq (Subcomplex.lift _ hε) i
         (isom.endpoint E 0) (ihomObj₀Equiv L E x₀) := ⟨by
       rw [isom.endpoint_eq, ← Category.assoc, Subcomplex.lift_ι, ihomSwapEquiv_evalAt,

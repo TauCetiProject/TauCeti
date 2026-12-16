@@ -210,7 +210,7 @@ theorem Edge.IsEquivalence.isInitialVertex_iff [Quasicategory X]
       ext i
       fin_cases i <;> rfl
     rw [Edge.mk'_edge, h, ← yonedaEquiv_comp, Category.id_comp, Equiv.apply_symm_apply]⟩
-  have h (i : Fin 2) := isInitialVertex_app_iff_of_rlp_monomorphisms (isom.rlp_evalAt i) v
+  have h (i : Fin 2) := isInitialVertex_app_iff_of_rlp_monomorphisms (isom.rlp_endpoint i) v
   have hv (i : Fin 2) : X.IsInitialVertex
       ((yonedaEquiv.symm e.edge).app _ (stdSimplex.obj₀Equiv.symm i)) ↔ IsInitialVertex v := by
     rw [← evalAt_app_ihomObj₀Equiv_symm]

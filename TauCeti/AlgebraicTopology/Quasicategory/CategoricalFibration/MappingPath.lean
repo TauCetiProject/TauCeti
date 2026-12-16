@@ -80,7 +80,7 @@ lemma path_endpoint_one : path f ≫ isom.endpoint Y 1 = snd f :=
 /-- The section given by identity edges. -/
 def ι : X ⟶ mappingPath f :=
   (isPullback f).lift (𝟙 X) (f ≫ Subcomplex.lift _ isom.range_constMaps_le)
-    (by simp [isom.endpoint_eq])
+    (by simp)
 
 @[reassoc (attr := simp)]
 lemma ι_fst : ι f ≫ fst f = 𝟙 X :=
@@ -93,11 +93,11 @@ lemma ι_path : ι f ≫ path f = f ≫ Subcomplex.lift _ isom.range_constMaps_l
 @[reassoc (attr := simp)]
 lemma ι_snd : ι f ≫ snd f = f := by
   rw [← path_endpoint_one, ← Category.assoc, ι_path]
-  simp [isom.endpoint_eq]
+  simp
 
 /-- The projection to the source is a trivial fibration. -/
 theorem rlp_fst [Y.Quasicategory] : (monomorphisms SSet.{u}).rlp (fst f) :=
-  (monomorphisms SSet.{u}).rlp.of_isPullback (isPullback f).flip (isom.rlp_evalAt 0)
+  (monomorphisms SSet.{u}).rlp.of_isPullback (isPullback f).flip (isom.rlp_endpoint 0)
 
 /-- The image of the second projection on vertices is the essential image. -/
 theorem exists_app_snd_iff (f : X ⟶ Y) (y : Y _⦋0⦌) :
@@ -167,14 +167,14 @@ instance quasicategory [X.Quasicategory] [Y.Quasicategory] (f : X ⟶ Y) :
 `f` at the two projected vertices of the source. -/
 theorem isWeakHomotopyEquivalence_map_snd_iff [Y.Quasicategory] (f : X ⟶ Y)
     (x y : (mappingPath f) _⦋0⦌) :
-    IsWeakHomotopyEquivalence (rightMappingSpace.map ((fst f).app _ x) ((fst f).app _ y) f) ↔
-      IsWeakHomotopyEquivalence (rightMappingSpace.map x y (snd f)) := by
+    IsWeakHomotopyEquivalence (rightMappingSpace.map x y (snd f)) ↔
+      IsWeakHomotopyEquivalence (rightMappingSpace.map ((fst f).app _ x) ((fst f).app _ y) f) := by
   have hfst : IsWeakHomotopyEquivalence (rightMappingSpace.map x y (fst f)) :=
     isWeakHomotopyEquivalence_of_rlp_monomorphisms (rightMappingSpace.rlp_map (rlp_fst f) x y)
   have he (k : Fin 2) : IsWeakHomotopyEquivalence
       (rightMappingSpace.map ((path f).app _ x) ((path f).app _ y) (isom.endpoint Y k)) :=
     isWeakHomotopyEquivalence_of_rlp_monomorphisms
-      (rightMappingSpace.rlp_map (isom.rlp_evalAt k) _ _)
+      (rightMappingSpace.rlp_map (isom.rlp_endpoint k) _ _)
   have hpost (k : Fin 2) :
       IsWeakHomotopyEquivalence (rightMappingSpace.map x y (path f ≫ isom.endpoint Y k)) ↔
         IsWeakHomotopyEquivalence (rightMappingSpace.map x y (path f)) := by
@@ -183,7 +183,7 @@ theorem isWeakHomotopyEquivalence_map_snd_iff [Y.Quasicategory] (f : X ⟶ Y)
     exact ⟨fun _ ↦ .of_postcomp _ (rightMappingSpace.map _ _ (isom.endpoint Y k)),
       fun _ ↦ inferInstance⟩
   rw [← path_endpoint_one, hpost 1, ← hpost 0, ← condition, rightMappingSpace.map_comp]
-  exact ⟨fun _ ↦ inferInstance, fun _ ↦ .of_precomp (rightMappingSpace.map x y (fst f)) _⟩
+  exact ⟨fun _ ↦ .of_precomp (rightMappingSpace.map x y (fst f)) _, fun _ ↦ inferInstance⟩
 
 /-- The target projection of the mapping path factorization is a categorical
 fibration between quasicategories. -/

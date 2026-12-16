@@ -47,7 +47,7 @@ Full faithfulness is invariant under natural equivalence. A natural transformati
 maps `X ⟶ Y` into a quasicategory which is an equivalence of `Fun(X, Y)` has invertible components
 (`SSet.Edge.isEquivalence_iff_forall_isEquivalence_map_evalAt`), so it is a map from `X` to the
 quasicategory of equivalences `SSet.isom Y` whose evaluations at the two vertices of `Δ[1]` are
-`F` and `G`. These evaluations are trivial fibrations (`SSet.isom.rlp_evalAt`), hence induce weak
+`F` and `G`. These evaluations are trivial fibrations (`SSet.isom.rlp_endpoint`), hence induce weak
 homotopy equivalences of right mapping spaces, and two out of three shows that `F` and `G` induce
 weak homotopy equivalences, or weak equivalences, of right mapping spaces together.
 
@@ -320,7 +320,7 @@ components are equivalences, and vertices `x` and `y` of `X`, the maps of right 
 `Hom^R_X(x, y) ⟶ Hom^R_Y(F x, F y)` and `Hom^R_X(x, y) ⟶ Hom^R_Y(G x, G y)` induced by `F` and
 `G` factor through one map to a right mapping space of the quasicategory of equivalences
 `SSet.isom Y`, followed by evaluations at the vertices of `Δ[1]`, which are trivial fibrations
-(`SSet.isom.rlp_evalAt`). -/
+(`SSet.isom.rlp_endpoint`). -/
 private lemma exists_map_eq [Y.Quasicategory] (α : Edge F G) (hα : α.IsEquivalence) :
     ∃ (H : X ⟶ (isom Y : SSet.{u})),
       ihomObj₀Equiv X Y F = H ≫ isom.endpoint Y 0 ∧
@@ -349,8 +349,8 @@ private lemma map_iff_of_isEquivalence [Y.Quasicategory] (P : ∀ {A B : SSet.{u
       P (rightMappingSpace.map x y (ihomObj₀Equiv X Y G)) := by
   obtain ⟨H, hF, hG⟩ := exists_map_eq α hα
   rw [hF, hG, rightMappingSpace.map_comp x y H, rightMappingSpace.map_comp x y H,
-    hP _ _ (rightMappingSpace.rlp_map (isom.rlp_evalAt 0) _ _),
-    hP _ _ (rightMappingSpace.rlp_map (isom.rlp_evalAt 1) _ _)]
+    hP _ _ (rightMappingSpace.rlp_map (isom.rlp_endpoint 0) _ _),
+    hP _ _ (rightMappingSpace.rlp_map (isom.rlp_endpoint 1) _ _)]
 
 /-- For a natural transformation `α : F ⟶ G` of maps `X ⟶ Y` into a quasicategory which is an
 equivalence of `Fun(X, Y)`, **`F` and `G` induce weak homotopy equivalences

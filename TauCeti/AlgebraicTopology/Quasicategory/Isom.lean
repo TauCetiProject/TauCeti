@@ -18,7 +18,7 @@ For a simplicial set `C`, the vertices of `Fun(Δ[1], C) = (ihom Δ[1]).obj C` a
 maps `Δ[1] ⊗ Δ[n] ⟶ C` all of whose vertical edges `(0, t) ⟶ (1, t)` are equivalences.
 
 The main result is that, for a quasicategory `C`, evaluation at either vertex of `Δ[1]` is a
-trivial fibration `SSet.isom C ⟶ C` (`SSet.isom.rlp_evalAt`). By adjunction, a lifting problem of
+trivial fibration `SSet.isom C ⟶ C` (`SSet.isom.rlp_endpoint`). By adjunction, a lifting problem of
 a boundary inclusion `∂Δ[n + 1] ⟶ Δ[n + 1]` against evaluation at the vertex `i` is an extension
 problem along the prism inclusion `(Λ[1, i] ⊗ Δ[n + 1]) ∪ (Δ[1] ⊗ ∂Δ[n + 1]) ⟶ Δ[1] ⊗ Δ[n + 1]`
 with invertible vertical edges, solved by
@@ -45,7 +45,7 @@ the evaluations, being trivial fibrations, induce weak equivalences of right map
 * `SSet.isom.exists_vertex_iff` characterizes pairs of endpoints realized by equivalences.
 * `SSet.isom.exists_lift_endpoint_one` lifts an equivalence at the target with source fixed.
 * `SSet.isom.range_constMaps_le`: the identity edges are equivalences.
-* `SSet.isom.rlp_evalAt`: for a quasicategory `C`, evaluation `SSet.isom C ⟶ C` at either vertex
+* `SSet.isom.rlp_endpoint`: for a quasicategory `C`, evaluation `SSet.isom C ⟶ C` at either vertex
   of `Δ[1]` is a trivial fibration.
 
 ## References
@@ -105,6 +105,13 @@ lemma range_le_isom_iff {Z : SSet.{u}} (f : Z ⟶ (ihom Δ[1]).obj C) :
       (stdSimplex.edge 1 0 1 (Fin.zero_le _)))).IsEquivalence :=
   range_le_fullEnhancedSubcategory_iff _ f
 
+private lemma app_intervalEdge {Z : SSet.{u}} (a : Δ[1] ⟶ Z) :
+    a.app _ (stdSimplex.edge 1 0 1 (Fin.zero_le _)) = yonedaEquiv a := by
+  have h : stdSimplex.edge 1 0 1 (Fin.zero_le _) = yonedaEquiv (𝟙 Δ[1]) := by
+    ext i
+    fin_cases i <;> rfl
+  rw [h, ← yonedaEquiv_comp, Category.id_comp]
+
 /-- **Natural equivalences are families of equivalences.** Let `C` be a quasicategory. A natural
 transformation `α : Δ[1] ⟶ Fun(K, C)` is an equivalence of `Fun(K, C)` exactly when the
 corresponding family `K ⟶ Fun(Δ[1], C)` of its components factors through the quasicategory of
@@ -113,12 +120,9 @@ lemma range_ihomSwapEquiv_le_isom_iff [Quasicategory C] {K : SSet.{u}}
     (α : Δ[1] ⟶ (ihom K).obj C) :
     Subcomplex.range (ihomSwapEquiv K Δ[1] C α) ≤ isom C ↔
       (Edge.mk' (yonedaEquiv α)).IsEquivalence := by
-  have h : stdSimplex.edge 1 0 1 (Fin.zero_le _) = yonedaEquiv (𝟙 Δ[1]) := by
-    ext i
-    fin_cases i <;> rfl
   rw [range_le_isom_iff, Edge.isEquivalence_iff_forall_isEquivalence_map_evalAt]
   refine forall_congr' fun x ↦ Edge.isEquivalence_iff_of_edge_eq ?_
-  rw [Edge.mk'_edge, ihomObj₀Equiv_ihomSwapEquiv_app, h, ← yonedaEquiv_comp, Category.id_comp,
+  rw [Edge.mk'_edge, ihomObj₀Equiv_ihomSwapEquiv_app, app_intervalEdge,
     yonedaEquiv_comp, Edge.map_edge, Edge.mk'_edge]
 
 /-- Evaluation of an equivalence at either endpoint. -/
@@ -141,6 +145,12 @@ lemma range_constMaps_le : Subcomplex.range (constMaps Δ[1] C) ≤ isom C := by
   refine (range_le_isom_iff _).2 fun z ↦ ?_
   rw [ihomObj₀Equiv_constMaps_app]
   exact Edge.isEquivalence_mk'_map_of_eq _ _ rfl
+
+/-- The identity edge section splits evaluation at either endpoint. -/
+@[reassoc (attr := simp)]
+lemma lift_range_constMaps_le_endpoint (k : Fin 2) :
+    Subcomplex.lift _ range_constMaps_le ≫ endpoint C k = 𝟙 C := by
+  rw [endpoint_eq, Subcomplex.lift_ι_assoc, constMaps_evalAt]
 
 /-- A lifting problem of `∂Δ[n + 1] ⟶ Δ[n + 1]` against evaluation `SSet.isom C ⟶ C` at the
 vertex `i` of `Δ[1]` has a solution as soon as the prism inclusion
@@ -213,7 +223,7 @@ quasicategory `C` and a vertex `i` of `Δ[1]`, evaluation `SSet.isom C ⟶ C` at
 lifting property with respect to every monomorphism: a family of equivalences of `C` given over a
 simplicial subset of the parameter space extends to the whole parameter space along any extension
 of its sources, or of its targets. -/
-theorem rlp_evalAt [Quasicategory C] (i : Fin 2) :
+theorem rlp_endpoint [Quasicategory C] (i : Fin 2) :
     (monomorphisms SSet.{u}).rlp (endpoint C i) := by
   rw [endpoint_eq, rlp_monomorphisms]
   rintro _ _ _ ⟨_ | n⟩
@@ -242,11 +252,8 @@ variable {Y : SSet.{u}}
 when its representing map factors through the core. -/
 theorem isom.range_ihomObj₀Equiv_le_core_iff (v : ((ihom Δ[1]).obj Y) _⦋0⦌) :
     Subcomplex.range (ihomObj₀Equiv Δ[1] Y v) ≤ Y.core ↔ v ∈ (isom Y).obj (op ⦋0⦌) := by
-  have h : stdSimplex.edge 1 0 1 (Fin.zero_le _) = yonedaEquiv (𝟙 Δ[1]) := by
-    ext i
-    fin_cases i <;> rfl
-  rw [range_le_core_iff_isEquivalence_yonedaEquiv, mem_isom_obj_zero_iff, h,
-    ← yonedaEquiv_comp, Category.id_comp]
+  rw [range_le_core_iff_isEquivalence_yonedaEquiv, mem_isom_obj_zero_iff,
+    app_intervalEdge]
 
 /-- The vertices of the quasicategory of equivalences above fixed endpoints
 are precisely equivalence edges with those endpoints. -/
@@ -286,7 +293,7 @@ theorem isom.range_ihom_map_core_ι_le (Y : SSet.{u}) :
     ((core.isEquivalence (Edge.mk' w)).map Y.core.ι)
 
 /-- The path induced by a core-valued family evaluates in the ambient simplicial set. -/
-lemma isom.lift_evalAt_core (Y : SSet.{u}) (k : Fin 2) :
+lemma isom.lift_endpoint_core (Y : SSet.{u}) (k : Fin 2) :
     Subcomplex.lift _ (isom.range_ihom_map_core_ι_le Y) ≫ isom.endpoint Y k =
       evalAt (stdSimplex.obj₀Equiv.symm k) (Y.core : SSet) ≫ Y.core.ι := by
   rw [isom.endpoint_eq, Subcomplex.lift_ι_assoc]
@@ -318,22 +325,26 @@ theorem isom.exists_lift_endpoint_one [KanComplex (Y.core : SSet)]
     exact congrArg _ (Equiv.symm_apply_apply _ _)
   have := rlp_monomorphisms_pre_app (anodyneExtensions_δ 1) (Y.core : SSet)
     _ (monomorphisms.infer_property ∂Δ[1].ι)
+  have hE : stdSimplex.δ 1 ≫ E = const (G.app _ (stdSimplex.obj₀Equiv.symm 1)) := by
+    rw [← cancel_mono Y.core.ι]
+    simp only [Category.assoc, E, Subcomplex.lift_ι, stdSimplex.δ_comp_yonedaEquiv_symm,
+      e.src_eq, yonedaEquiv_symm_zero, const_comp, hG]
   obtain ⟨B, hB, h₀, h₁⟩ := exists_lift_evalAt (i := stdSimplex.δ 1)
     (const ((ihomObj₀Equiv _ _).symm G)) (const (G.app _ (stdSimplex.obj₀Equiv.symm 0))) E
     (by rw [const_comp, evalAt_app_ihomObj₀Equiv_symm, comp_const])
-    (by rw [const_comp, evalAt_app_ihomObj₀Equiv_symm, ← cancel_mono Y.core.ι,
-      const_comp, hG, Category.assoc, Subcomplex.lift_ι,
-      stdSimplex.δ_comp_yonedaEquiv_symm, e.src_eq, yonedaEquiv_symm_zero])
+    (by rw [const_comp, evalAt_app_ihomObj₀Equiv_symm, hE])
   refine ⟨B ≫ Subcomplex.lift _ (isom.range_ihom_map_core_ι_le Y), ?_, ?_, ?_⟩
-  · rw [← cancel_mono (isom Y).ι, Category.assoc, Category.assoc, Subcomplex.lift_ι,
-      ← Category.assoc, hB, const_comp, const_comp]
+  · rw [← cancel_mono (isom Y).ι, ← Category.assoc, hB]
+    rw [Category.assoc, Subcomplex.lift_ι]
+    simp only [const_comp]
     congr 1
     apply (ihomObj₀Equiv _ _).injective
     rw [ihomObj₀Equiv_ihom_map_app, Equiv.apply_symm_apply, Subcomplex.lift_ι]
+    -- The inclusion of the subcomplex forgets the membership proof of the vertex.
     exact congrArg (ihomObj₀Equiv Δ[1] Y) (show v.val = (isom Y).ι.app _ v from rfl)
-  · rw [Category.assoc, isom.lift_evalAt_core,
+  · rw [Category.assoc, isom.lift_endpoint_core,
       ← Category.assoc, h₀, const_comp, hG]
-  · rw [Category.assoc, isom.lift_evalAt_core,
+  · rw [Category.assoc, isom.lift_endpoint_core,
       ← Category.assoc, h₁, Subcomplex.lift_ι]
 
 end SSet
