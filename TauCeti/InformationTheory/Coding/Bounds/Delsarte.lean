@@ -43,11 +43,11 @@ theorem posSemidef_krawtchouk_hammingDist (ι α : Type*) [Fintype ι] [Fintype 
     (k : ℕ) :
     Matrix.PosSemidef (Matrix.of fun x y : ι → α ↦
       (krawtchouk (Fintype.card α) (Fintype.card ι) k (hammingDist x y) : ℝ)) := by
-  let L : ι → (ι → α) → (ι → α) → ℝ := fun i x y ↦
-    SimpleGraph.lapMatrix ℝ (⊤ : SimpleGraph α) (x i) (y i)
+  let L (i : ι) : Matrix (ι → α) (ι → α) ℝ :=
+    (SimpleGraph.lapMatrix ℝ (⊤ : SimpleGraph α)).submatrix (fun x ↦ x i) (fun y ↦ y i)
   have hL (i : ι) : Matrix.PosSemidef (L i) :=
     (SimpleGraph.posSemidef_lapMatrix ℝ (⊤ : SimpleGraph α)).submatrix (fun x : ι → α ↦ x i)
-  let P (s : Finset ι) : Matrix (ι → α) (ι → α) ℝ := Matrix.of fun x y ↦ ∏ i ∈ s, L i x y
+  let P (s : Finset ι) : Matrix (ι → α) (ι → α) ℝ := fun x y ↦ ∏ i ∈ s, L i x y
   have hP (s : Finset ι) : (P s).PosSemidef :=
     posSemidef_schur_finset_prod (K := L) fun i _ ↦ hL i
   suffices (Matrix.of fun x y : ι → α ↦
@@ -58,9 +58,9 @@ theorem posSemidef_krawtchouk_hammingDist (ι α : Type*) [Fintype ι] [Fintype 
   ext x y
   rw [Matrix.of_apply, krawtchouk_hammingDist_eq_sum, Int.cast_sum, Matrix.sum_apply]
   refine sum_congr rfl fun s _ ↦ ?_
-  simp only [Int.cast_prod, P, Matrix.of_apply]
+  simp only [Int.cast_prod, P]
   refine prod_congr rfl fun i _ ↦ ?_
-  by_cases h : x i = y i <;> simp [L, Matrix.natCast_apply, h]
+  by_cases h : x i = y i <;> simp [L, Matrix.submatrix_apply, Matrix.natCast_apply, h]
 
 end TauCeti
 
@@ -99,16 +99,21 @@ theorem card_mul_le_of_krawtchouk {R : Type*} [NonAssocRing R] [LinearOrder R]
   calc
     #C • ((#C : R) * f 0) = ∑ k ∈ ({0} : Finset ℕ),
         (∑ i ∈ I, (C.distanceDistribution i : ℤ) * K k i) • f k := by
-      rw [← nsmul_eq_mul]
-      simp only [K, I, sum_singleton, krawtchouk_zero, mul_one, ← Nat.cast_sum,
-        sum_distanceDistribution, natCast_zsmul, sq, mul_nsmul]
+      have hmass : ∑ i ∈ I, (C.distanceDistribution i : ℤ) = (#C : ℤ) ^ 2 := by
+        exact_mod_cast C.sum_distanceDistribution
+      simp only [sum_singleton, K, krawtchouk_zero, mul_one, hmass]
+      rw [sq, mul_smul]
+      simp
     _ ≤ ∑ k ∈ I, (∑ i ∈ I, (C.distanceDistribution i : ℤ) * K k i) • f k := by
       refine sum_le_sum_of_subset_of_nonneg hI fun k hk hk0 ↦
         zsmul_nonneg (hf k ?_ (Nat.le_of_lt_succ (mem_range.mp hk)))
           (C.sum_distanceDistribution_mul_krawtchouk_nonneg k)
       exact Nat.one_le_iff_ne_zero.mpr (mt mem_singleton.mpr hk0)
     _ = ∑ i ∈ I, C.distanceDistribution i • ∑ k ∈ I, f k * K k i := by
-      simp only [sum_smul, mul_smul, natCast_zsmul, ← zsmul_eq_mul', smul_sum]
+      have hterm (i k : ℕ) : ((C.distanceDistribution i : ℤ) * K k i) • f k =
+          C.distanceDistribution i • (f k * K k i) := by
+        rw [mul_smul, natCast_zsmul, zsmul_eq_mul']
+      simp only [sum_smul, hterm, smul_sum]
       rw [sum_comm]
     _ ≤ ∑ i ∈ ({0} : Finset ℕ), C.distanceDistribution i • ∑ k ∈ I, f k * K k i := by
       refine sum_le_sum_of_subset_of_nonpos hI fun i _ hi0 ↦ ?_

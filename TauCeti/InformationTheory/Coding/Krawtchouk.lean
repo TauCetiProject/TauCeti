@@ -109,9 +109,12 @@ theorem krawtchouk_hammingDist_eq_sum {ι : Type*} {β : ι → Type*} [Fintype 
       rw [← coeff_krawtchouk_generating]
       simp only [a, prod_one_add_C_mul_X_hammingDist]
       simp [sub_eq_add_neg]
+    _ = ∑ s ∈ (univ : Finset ι).powerset, (C (∏ i ∈ s, a i) * X ^ #s).coeff k := by
+      rw [prod_one_add, finsetSum_coeff]
+      simp [prod_mul_distrib]
     _ = _ := by
-      simp only [prod_one_add, finsetSum_coeff, prod_mul_distrib, ← map_prod, prod_const,
-        coeff_C_mul_X_pow, powersetCard_eq_filter, sum_filter, eq_comm (a := k), a]
+      rw [powersetCard_eq_filter, sum_filter]
+      simp only [coeff_C_mul_X_pow, eq_comm (a := k), a]
 
 variable {ι F : Type*} [Fintype ι] [Field F] [Finite F] [DecidableEq F]
 
