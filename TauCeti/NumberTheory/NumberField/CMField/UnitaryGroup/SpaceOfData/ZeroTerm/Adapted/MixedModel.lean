@@ -29,6 +29,8 @@ a real part, read in the mixed model, and a finite part.
 ## Main definitions
 
 * `TauCeti.IsotropicSplitting.IsAdapted.mixedModel`: the real mixed model of an adapted point.
+* `TauCeti.IsotropicSplitting.adelicInvStar`: the adelic matrix `(t⁻¹)*` that moves the index of
+  the slices.
 
 ## Main results
 
@@ -74,6 +76,13 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] {n n₀ p : Type*} [
   {D : IsotropicSplitting V.gram V₀.gram p} {Φ : CMType E} (W : WeilData Φ)
   {g : adelicUnitaryGroup E s} {t : GL p (InfiniteAdeleRing E) × GL p 𝔸ᶠ[E]}
 
+omit [Fintype n] [DecidableEq n] [Fintype n₀] [DecidableEq n₀] [DecidableEq p] in
+/-- The adelic matrix `(t⁻¹)* = ((t_∞⁻¹)ᴴ, (t_f⁻¹)ᴴ)` of `t ∈ GL_p(𝔸)`, which moves the index of the
+slices. -/
+abbrev adelicInvStar (t : GL p (InfiniteAdeleRing E) × GL p 𝔸ᶠ[E]) :
+    Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E] :=
+  ((↑t.1⁻¹ : Matrix p p (InfiniteAdeleRing E))ᴴ, (↑t.2⁻¹ : Matrix p p 𝔸ᶠ[E])ᴴ)
+
 variable {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveRoot ζ₇ 7)
   {T : ((p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E])) → W.spaceOfData s →L[ℂ] W.spaceOfData s₀}
   [DecidableEq (InfinitePlace E)]
@@ -109,19 +118,15 @@ theorem IsAdapted.apply_zero_dataWeilRep_dataHeisenbergRep_realVec_projReal
     (hT : D.IsMixedLaw W T) (hg : D.IsAdapted g t) (y : InfinitePlace E × n → ℂ)
     (f : W.spaceOfData s) :
     T 0 (W.dataWeilRep s h₄ h₇ g (W.dataHeisenbergRep s (W.realVec y) (W.projReal s f))) =
-      (Fock.heisenbergDatum 1
-          (Φ.realMatrix ((D.adelicFramesAt g t).1.submatrix id (Sum.inl ∘ Sum.inl))ᴴ *ᵥ y)
-          (Φ.realMatrix ((D.adelicFramesAt g t).1.submatrix id (Sum.inl ∘ Sum.inr))ᴴ *ᵥ y) *
-        Fock.gaussian _
-          (Φ.realMatrix ((D.adelicFramesAt g t).1.submatrix id (Sum.inl ∘ Sum.inl))ᴴ *ᵥ y) ^ 2) •
-        W.dataHeisenbergRep s₀
-          (W.realVec (Φ.realMatrix ((D.adelicFramesAt g t).1.submatrix id Sum.inr)ᴴ *ᵥ y))
+      (Fock.heisenbergDatum 1 ((Φ.realMatrixL (D.adelicFramesAt g t).1)ᴴ *ᵥ y)
+          ((Φ.realMatrixK (D.adelicFramesAt g t).1)ᴴ *ᵥ y) *
+        Fock.gaussian _ ((Φ.realMatrixL (D.adelicFramesAt g t).1)ᴴ *ᵥ y) ^ 2) •
+        W.dataHeisenbergRep s₀ (W.realVec ((Φ.realMatrixI (D.adelicFramesAt g t).1)ᴴ *ᵥ y))
           (W.projReal s₀ (T 0 (W.dataWeilRep s h₄ h₇ g (W.projReal s f)))) := by
   have h_law := hT.apply_dataWeilRep_dataHeisenbergRep_adelicFramesAt D g t W h₄ h₇ 0
-    (W.realVec (Φ.realMatrix ((D.adelicFramesAt g t).1.submatrix id (Sum.inl ∘ Sum.inl))ᴴ *ᵥ y))
-    (W.realVec (Φ.realMatrix ((D.adelicFramesAt g t).1.submatrix id (Sum.inl ∘ Sum.inr))ᴴ *ᵥ y))
-    (W.realVec (Φ.realMatrix ((D.adelicFramesAt g t).1.submatrix id Sum.inr)ᴴ *ᵥ y))
-    (W.projReal s f)
+    (W.realVec ((Φ.realMatrixL (D.adelicFramesAt g t).1)ᴴ *ᵥ y))
+    (W.realVec ((Φ.realMatrixK (D.adelicFramesAt g t).1)ᴴ *ᵥ y))
+    (W.realVec ((Φ.realMatrixI (D.adelicFramesAt g t).1)ᴴ *ᵥ y)) (W.projReal s f)
   rw [← hg.realVec_eq_adelicMulVec_adelicFramesAt W, zero_add, zero_add,
     hg.apply_dataWeilRep_projReal_eq_smul W h₄ h₇ hT, adelicHeisenbergDatum_realVec,
     Fock.blockSign_one, map_smul, smul_smul] at h_law
@@ -146,12 +151,10 @@ theorem IsAdapted.exists_apply_zero_dataWeilRep_realIntegrated_eq (hT : D.IsMixe
   -- `ϱ(y) e ↦ T_0(ω(g) ϱ(realVec y) pr_∞ f)`: write `y = F(c, b, w)` in the frames `F` seen from
   -- `g`; the mixed law and the Gaussian of the real vacuum give the image `K y ⊗ T_0(ω(g) pr_∞ f)`.
   set F := D.adelicFramesAt g t
-  set c : (InfinitePlace E × n → ℂ) → InfinitePlace E × p → ℂ :=
-    fun y ↦ Φ.realMatrix (F.1.submatrix id (Sum.inl ∘ Sum.inl))ᴴ *ᵥ y
-  set b : (InfinitePlace E × n → ℂ) → InfinitePlace E × p → ℂ :=
-    fun y ↦ Φ.realMatrix (F.1.submatrix id (Sum.inl ∘ Sum.inr))ᴴ *ᵥ y
+  set c : (InfinitePlace E × n → ℂ) → InfinitePlace E × p → ℂ := fun y ↦ (Φ.realMatrixL F.1)ᴴ *ᵥ y
+  set b : (InfinitePlace E × n → ℂ) → InfinitePlace E × p → ℂ := fun y ↦ (Φ.realMatrixK F.1)ᴴ *ᵥ y
   set w : (InfinitePlace E × n → ℂ) → InfinitePlace E × n₀ → ℂ :=
-    fun y ↦ Φ.realMatrix (F.1.submatrix id Sum.inr)ᴴ *ᵥ y
+    fun y ↦ (Φ.realMatrixI F.1)ᴴ *ᵥ y
   set K : (InfinitePlace E × n → ℂ) → Fock.FockSpace (Fock.blockSign (InfinitePlace E) s₀) :=
     fun y ↦ (Fock.heisenbergDatum 1 (c y) (b y) * Fock.gaussian _ (c y) ^ 2) •
       ReproducingModel.heisenbergRep (w y) ReproducingModel.vacuum
@@ -196,33 +199,35 @@ theorem IsMixedLaw.apply_dataWeilRep_realIntegrated_of_forall (hT : D.IsMixedLaw
         W.realIntegrated s₀ (L v) (T 0 (W.dataWeilRep s h₄ h₇ g (W.projReal s f))))
     (x : (p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E]))
     (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) s)) (f : W.spaceOfData s) :
-    T (((↑t.1⁻¹ : Matrix p p (InfiniteAdeleRing E))ᴴ, (↑t.2⁻¹ : Matrix p p 𝔸ᶠ[E])ᴴ).adelicMulVec x)
+    T ((adelicInvStar t).adelicMulVec x)
         (W.dataWeilRep s h₄ h₇ g (W.realIntegrated s v f)) =
       W.realIntegrated s₀ (L (ReproducingModel.heisenbergRep
-          (Φ.realMatrix ((D.adelicFramesAt g t).1.submatrix id (Sum.inl ∘ Sum.inl)) *ᵥ
+          (Φ.realMatrixL (D.adelicFramesAt g t).1 *ᵥ
             W.realCoord.symm x.1) v))
-        (T (((↑t.1⁻¹ : Matrix p p (InfiniteAdeleRing E))ᴴ,
-          (↑t.2⁻¹ : Matrix p p 𝔸ᶠ[E])ᴴ).adelicMulVec (0, x.2))
+        (T ((adelicInvStar t).adelicMulVec (0, x.2))
             (W.dataWeilRep s h₄ h₇ g (W.projReal s f))) := by
   set F := D.adelicFramesAt g t
-  set tInv := ((↑t.1⁻¹ : Matrix p p (InfiniteAdeleRing E))ᴴ, (↑t.2⁻¹ : Matrix p p 𝔸ᶠ[E])ᴴ)
   set a := W.realCoord.symm x.1
+  set e := W.dataVacuum s
   -- moving `ϱ(F(a', 0, 0))` out of `ω(g)` translates the index by `a'`
   have h_move (ξ a' : (p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E])) (h : W.spaceOfData s) :
-      T (tInv.adelicMulVec ξ) (W.dataWeilRep s h₄ h₇ g (W.dataHeisenbergRep s
+      T ((adelicInvStar t).adelicMulVec ξ) (W.dataWeilRep s h₄ h₇ g (W.dataHeisenbergRep s
         (F.adelicMulVec (Sum.elim (Sum.elim a'.1 0) 0, Sum.elim (Sum.elim a'.2 0) 0)) h)) =
-      T (tInv.adelicMulVec (ξ + a')) (W.dataWeilRep s h₄ h₇ g h) := by
+      T ((adelicInvStar t).adelicMulVec (ξ + a')) (W.dataWeilRep s h₄ h₇ g h) := by
     simpa only [Prod.fst_zero, Prod.snd_zero, HeisenbergDatum.apply_zero, one_smul,
       HeisenbergDatum.Representation.zero_apply] using
       hT.apply_dataWeilRep_dataHeisenbergRep_adelicFramesAt D g t W h₄ h₇ ξ a' 0 0 h
-  have hx : x = (0, x.2) + W.realVec a := by
+  have hx : (0, x.2) + W.realVec a = x := by
     rw [realVec_apply, Prod.mk_add_mk, zero_add, add_zero, ContinuousAddEquiv.apply_symm_apply]
-  have h_real : W.realVec (Φ.realMatrix (F.1.submatrix id (Sum.inl ∘ Sum.inl)) *ᵥ a) =
+  -- the real translate `F(realVec a, 0, 0)` is `ϱ(Φ(F_l) a)` on the Fock factor
+  have h_real : W.realVec (Φ.realMatrixL F.1 *ᵥ a) =
       F.adelicMulVec (Sum.elim (Sum.elim (W.realVec a).1 0) 0,
         Sum.elim (Sum.elim (W.realVec a).2 0) 0) := by
-    simpa only [mulVec_zero, add_zero, realVec_zero, Prod.fst_zero, Prod.snd_zero] using
+    simpa only [realBlockVec, mulVec_zero, add_zero, realVec_zero, Prod.fst_zero,
+      Prod.snd_zero] using
       W.realVec_realMatrix_mulVec_add_add F a 0 0
-  -- the finite translate `X = F((0, x_f), 0, 0)` has real part `0`, so it acts on `f` only
+  -- the finite translate `X = F((0, x_f), 0, 0)` has real part `0`, so it acts on `f` only, and
+  -- moving it out of `ω(g)` takes the index from `0` to `(0, x_f)`
   set X := F.adelicMulVec (Sum.elim (Sum.elim (0, x.2).1 0) 0, Sum.elim (Sum.elim (0, x.2).2 0) 0)
   have hX (u : Fock.FockSpace (Fock.blockSign (InfinitePlace E) s)) (h : W.spaceOfData s) :
       W.dataHeisenbergRep s X (W.realIntegrated s u h) =
@@ -230,11 +235,26 @@ theorem IsMixedLaw.apply_dataWeilRep_realIntegrated_of_forall (hT : D.IsMixedLaw
     have hX1 : X.1 = 0 := by
       simp only [X, Prod.adelicMulVec_apply, Sum.elim_zero_zero, mulVec_zero]
     rw [dataHeisenbergRep_realIntegrated, hX1, map_zero, HeisenbergDatum.Representation.zero_apply]
-  have h_fin := h_move 0 (0, x.2)
-  rw [zero_add, map_zero] at h_fin
-  conv_lhs => rw [hx]
-  rw [← h_move, ← h_real, ← realIntegrated_heisenbergRep, ← h_fin, hX, hL, projReal_apply,
-    projReal_apply, ← hX, h_fin]
+  have h_fin (h : W.spaceOfData s) : T 0 (W.dataWeilRep s h₄ h₇ g (W.dataHeisenbergRep s X h)) =
+      T ((adelicInvStar t).adelicMulVec (0, x.2)) (W.dataWeilRep s h₄ h₇ g h) := by
+    simpa only [zero_add, map_zero] using h_move 0 (0, x.2) h
+  calc T ((adelicInvStar t).adelicMulVec x) (W.dataWeilRep s h₄ h₇ g (W.realIntegrated s v f))
+      -- split off the real translate `realVec a` of the index
+      _ = T ((adelicInvStar t).adelicMulVec (0, x.2)) (W.dataWeilRep s h₄ h₇ g
+          (W.realIntegrated s (ReproducingModel.heisenbergRep (Φ.realMatrixL F.1 *ᵥ a) v) f)) := by
+        rw [realIntegrated_heisenbergRep, h_real, h_move, hx]
+      -- move the finite translate into `ω(g)`, landing at the index `0`
+      _ = T 0 (W.dataWeilRep s h₄ h₇ g (W.realIntegrated s
+          (ReproducingModel.heisenbergRep (Φ.realMatrixL F.1 *ᵥ a) v)
+          (W.dataHeisenbergRep s (0, X.2) f))) := by
+        rw [← hX, h_fin]
+      -- apply `L` at the index `0`
+      _ = W.realIntegrated s₀ (L (ReproducingModel.heisenbergRep (Φ.realMatrixL F.1 *ᵥ a) v))
+          (T 0 (W.dataWeilRep s h₄ h₇ g (W.projReal s (W.dataHeisenbergRep s (0, X.2) f)))) :=
+        hL _ _
+      -- move the finite translate back out, to the index `(0, x_f)`
+      _ = _ := by
+        rw [projReal_apply, ← hX, h_fin, ← projReal_apply]
 
 include h₄ h₇ in
 /-- The slices of a real insertion at real points: under the hypotheses of
@@ -248,16 +268,15 @@ theorem IsMixedLaw.apply_dataWeilRep_realVec_realIntegrated (hT : D.IsMixedLaw W
         W.realIntegrated s₀ (L v) (T 0 (W.dataWeilRep s h₄ h₇ g (W.projReal s f))))
     (a : InfinitePlace E × p → ℂ) (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) s))
     (f : W.spaceOfData s) :
-    T (((↑t.1⁻¹ : Matrix p p (InfiniteAdeleRing E))ᴴ, (↑t.2⁻¹ : Matrix p p 𝔸ᶠ[E])ᴴ).adelicMulVec
+    T ((adelicInvStar t).adelicMulVec
         (W.realVec a)) (W.dataWeilRep s h₄ h₇ g (W.realIntegrated s v f)) =
       W.realIntegrated s₀ (L (ReproducingModel.heisenbergRep
-          (Φ.realMatrix ((D.adelicFramesAt g t).1.submatrix id (Sum.inl ∘ Sum.inl)) *ᵥ a) v))
+          (Φ.realMatrixL (D.adelicFramesAt g t).1 *ᵥ a) v))
         (T 0 (W.dataWeilRep s h₄ h₇ g (W.projReal s f))) := by
   have h := hT.apply_dataWeilRep_realIntegrated_of_forall W h₄ h₇ (t := t) hL (W.realVec a) v f
   have h_real : W.realCoord.symm (W.realVec a).1 = a := by
     rw [realVec_apply, ContinuousAddEquiv.symm_apply_apply]
-  have h_fin : ((↑t.1⁻¹ : Matrix p p (InfiniteAdeleRing E))ᴴ,
-      (↑t.2⁻¹ : Matrix p p 𝔸ᶠ[E])ᴴ).adelicMulVec (0, (W.realVec a).2) = 0 := by
+  have h_fin : (adelicInvStar t).adelicMulVec (0, (W.realVec a).2) = 0 := by
     rw [realVec_apply, Prod.mk_zero_zero, map_zero]
   rwa [h_real, h_fin] at h
 
@@ -270,16 +289,14 @@ Fock space of the real coordinates of `V` to that of `V₀`. -/
 def IsAdapted.mixedModel (hT : D.IsMixedLaw W T) (hg : D.IsAdapted g t) (hT0 : T 0 ≠ 0) :
     Fock.MixedModel (InfinitePlace E × p) (Fock.blockSign (InfinitePlace E) s)
       (Fock.blockSign (InfinitePlace E) s₀) where
-  L := Φ.realMatrix ((D.adelicFramesAt g t).1.submatrix id (Sum.inl ∘ Sum.inl))
-  K := Φ.realMatrix ((D.adelicFramesAt g t).1.submatrix id (Sum.inl ∘ Sum.inr))
-  I := Φ.realMatrix ((D.adelicFramesAt g t).1.submatrix id Sum.inr)
+  L := Φ.realMatrixL (D.adelicFramesAt g t).1
+  K := Φ.realMatrixK (D.adelicFramesAt g t).1
+  I := Φ.realMatrixI (D.adelicFramesAt g t).1
   slice a := (hg.exists_apply_zero_dataWeilRep_realIntegrated_eq W h₄ h₇ hT).choose ∘L
-    ReproducingModel.heisenbergRep
-      (Φ.realMatrix ((D.adelicFramesAt g t).1.submatrix id (Sum.inl ∘ Sum.inl)) *ᵥ a)
+    ReproducingModel.heisenbergRep (Φ.realMatrixL (D.adelicFramesAt g t).1 *ᵥ a)
   exists_decomp := by
-    refine ⟨Φ.realMatrix ((D.adelicFramesAt g t).1.submatrix id (Sum.inl ∘ Sum.inl))ᴴ,
-      Φ.realMatrix ((D.adelicFramesAt g t).1.submatrix id Sum.inr)ᴴ,
-      Φ.realMatrix ((D.adelicFramesAt g t).1.submatrix id (Sum.inl ∘ Sum.inr))ᴴ, fun y ↦ ?_⟩
+    refine ⟨(Φ.realMatrixL (D.adelicFramesAt g t).1)ᴴ, (Φ.realMatrixI (D.adelicFramesAt g t).1)ᴴ,
+      (Φ.realMatrixK (D.adelicFramesAt g t).1)ᴴ, fun y ↦ ?_⟩
     have h := (W.realVec_realMatrix_mulVec_add_add (D.adelicFramesAt g t) _ _ _).trans
       (hg.realVec_eq_adelicMulVec_adelicFramesAt W y).symm
     rw [realVec_apply, realVec_apply] at h
@@ -287,25 +304,43 @@ def IsAdapted.mixedModel (hT : D.IsMixedLaw W T) (hg : D.IsAdapted g t) (hT0 : T
   slice_heisenbergRep a a' w b v := by
     obtain ⟨-, hL⟩ := (hg.exists_apply_zero_dataWeilRep_realIntegrated_eq W h₄ h₇ hT).choose_spec
     refine hg.eq_of_realIntegrated_apply_zero_dataWeilRep_projReal W h₄ h₇ hT hT0 ?_
-    rw [ContinuousLinearMap.comp_apply, ← hT.apply_dataWeilRep_realVec_realIntegrated W h₄ h₇ t hL,
-      realIntegrated_heisenbergRep, realVec_realMatrix_mulVec_add_add,
-      hT.apply_dataWeilRep_dataHeisenbergRep_adelicFramesAt, ← realVec_add, ← realVec_add,
-      hT.apply_dataWeilRep_realVec_realIntegrated W h₄ h₇ t hL, ← realIntegrated_heisenbergRep,
-      adelicHeisenbergDatum_realVec, Fock.blockSign_one, map_smul, smul_apply,
-      ContinuousLinearMap.comp_apply, two_nsmul, add_assoc]
+    -- `slice a` is read at the index `(t⁻¹)* realVec(a)`, and `slice (a + a')` at
+    -- `(t⁻¹)* realVec(a + a')`
+    have h_a := hT.apply_dataWeilRep_realVec_realIntegrated W h₄ h₇ t hL a
+    have h_aa' := hT.apply_dataWeilRep_realVec_realIntegrated W h₄ h₇ t hL (a + a') v
+      (W.dataVacuum s)
+    -- `ϱ(L a' + I w + K b)` on the Fock factor is `ϱ(F(realVec a', realVec b, realVec w))`
+    have h_ins := W.realIntegrated_heisenbergRep s
+      (Φ.realMatrixL (D.adelicFramesAt g t).1 *ᵥ a' + Φ.realMatrixI (D.adelicFramesAt g t).1 *ᵥ w +
+        Φ.realMatrixK (D.adelicFramesAt g t).1 *ᵥ b) v (W.dataVacuum s)
+    rw [realVec_realMatrix_mulVec_add_add] at h_ins
+    -- the frame law translates the index by `realVec a'`, acts by `realVec w` and multiplies by
+    -- the phase `β₁(realVec(2 a + a'), realVec b)`
+    have h_law := hT.apply_dataWeilRep_dataHeisenbergRep_adelicFramesAt D g t W h₄ h₇
+      (W.realVec a) (W.realVec a') (W.realVec b) (W.realVec w)
+      (W.realIntegrated s v (W.dataVacuum s))
+    rw [← realVec_add, ← realVec_add, ← add_assoc, ← two_nsmul, adelicHeisenbergDatum_realVec,
+      Fock.blockSign_one, h_aa', ← realIntegrated_heisenbergRep] at h_law
+    rw [ContinuousLinearMap.comp_apply, ← h_a, h_ins, h_law, map_smul, smul_apply,
+      ContinuousLinearMap.comp_apply]
   slice_vacuum a := by
     obtain ⟨-, hL⟩ := (hg.exists_apply_zero_dataWeilRep_realIntegrated_eq W h₄ h₇ hT).choose_spec
     refine hg.eq_of_realIntegrated_apply_zero_dataWeilRep_projReal W h₄ h₇ hT hT0 ?_
+    -- `e(a)² = exp(-|a|²)`
+    have h_gauss : Fock.gaussian (InfinitePlace E × p) a ^ 2 = Complex.exp (-(star a ⬝ᵥ a)) := by
+      rw [Fock.gaussian_eq_exp_star_dotProduct, sq, ← Complex.exp_add, add_halves]
+    -- read `slice a e` at the index `(t⁻¹)* realVec(a)` on `e ⊗ e = pr_∞ e`, where the real vacuum
+    -- law multiplies by `e(a)²`
     rw [ContinuousLinearMap.comp_apply, ← hT.apply_dataWeilRep_realVec_realIntegrated W h₄ h₇ t hL,
-      ← projReal_apply, hg.apply_dataWeilRep_projReal_eq_smul W h₄ h₇ hT, map_smul, smul_apply,
-      projReal_apply, Fock.gaussian_eq_exp_star_dotProduct, sq, ← Complex.exp_add, add_halves]
+      ← projReal_apply, hg.apply_dataWeilRep_projReal_eq_smul W h₄ h₇ hT, h_gauss, map_smul,
+      smul_apply, projReal_apply]
 
 /-- The directions of the real mixed model that translate the argument are the real matrix of
 the `l`-block of the frames seen from `g`. -/
 @[simp]
 theorem IsAdapted.mixedModel_L (hT : D.IsMixedLaw W T) (hg : D.IsAdapted g t) (hT0 : T 0 ≠ 0) :
     (hg.mixedModel W h₄ h₇ hT hT0).L =
-      Φ.realMatrix ((D.adelicFramesAt g t).1.submatrix id (Sum.inl ∘ Sum.inl)) :=
+      Φ.realMatrixL (D.adelicFramesAt g t).1 :=
   (rfl)
 
 /-- The directions of the real mixed model that multiply by a character are the real matrix of
@@ -313,7 +348,7 @@ the `k`-block of the frames seen from `g`. -/
 @[simp]
 theorem IsAdapted.mixedModel_K (hT : D.IsMixedLaw W T) (hg : D.IsAdapted g t) (hT0 : T 0 ≠ 0) :
     (hg.mixedModel W h₄ h₇ hT hT0).K =
-      Φ.realMatrix ((D.adelicFramesAt g t).1.submatrix id (Sum.inl ∘ Sum.inr)) :=
+      Φ.realMatrixK (D.adelicFramesAt g t).1 :=
   (rfl)
 
 /-- The directions of the real mixed model that act on the values are the real matrix of the
@@ -321,7 +356,7 @@ core block of the frames seen from `g`. -/
 @[simp]
 theorem IsAdapted.mixedModel_I (hT : D.IsMixedLaw W T) (hg : D.IsAdapted g t) (hT0 : T 0 ≠ 0) :
     (hg.mixedModel W h₄ h₇ hT hT0).I =
-      Φ.realMatrix ((D.adelicFramesAt g t).1.submatrix id Sum.inr) :=
+      Φ.realMatrixI (D.adelicFramesAt g t).1 :=
   (rfl)
 
 /-- The value of the real mixed model at `a` is `v ↦ L(ϱ(Φ(F_l) a) v)`. -/
@@ -330,7 +365,7 @@ theorem IsAdapted.mixedModel_slice (hT : D.IsMixedLaw W T) (hg : D.IsAdapted g t
     (hg.mixedModel W h₄ h₇ hT hT0).slice a =
       (hg.exists_apply_zero_dataWeilRep_realIntegrated_eq W h₄ h₇ hT).choose ∘L
         ReproducingModel.heisenbergRep
-          (Φ.realMatrix ((D.adelicFramesAt g t).1.submatrix id (Sum.inl ∘ Sum.inl)) *ᵥ a) :=
+          (Φ.realMatrixL (D.adelicFramesAt g t).1 *ᵥ a) :=
   (rfl)
 
 /-- **Slices in the real mixed model.** Let `T` have the mixed law of `D`, `T_0 ≠ 0`, and let `g`
@@ -340,11 +375,10 @@ be adapted to `t`. For `x ∈ 𝔸^p` with real coordinates `a = κ⁻¹ x_∞`,
 theorem IsAdapted.apply_dataWeilRep_realIntegrated (hT : D.IsMixedLaw W T) (hg : D.IsAdapted g t)
     (hT0 : T 0 ≠ 0) (x : (p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E]))
     (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) s)) (f : W.spaceOfData s) :
-    T (((↑t.1⁻¹ : Matrix p p (InfiniteAdeleRing E))ᴴ, (↑t.2⁻¹ : Matrix p p 𝔸ᶠ[E])ᴴ).adelicMulVec x)
+    T ((adelicInvStar t).adelicMulVec x)
         (W.dataWeilRep s h₄ h₇ g (W.realIntegrated s v f)) =
       W.realIntegrated s₀ ((hg.mixedModel W h₄ h₇ hT hT0).slice (W.realCoord.symm x.1) v)
-        (T (((↑t.1⁻¹ : Matrix p p (InfiniteAdeleRing E))ᴴ,
-          (↑t.2⁻¹ : Matrix p p 𝔸ᶠ[E])ᴴ).adelicMulVec (0, x.2))
+        (T ((adelicInvStar t).adelicMulVec (0, x.2))
             (W.dataWeilRep s h₄ h₇ g (W.projReal s f))) := by
   simp only [mixedModel_slice, ContinuousLinearMap.comp_apply]
   exact hT.apply_dataWeilRep_realIntegrated_of_forall W h₄ h₇

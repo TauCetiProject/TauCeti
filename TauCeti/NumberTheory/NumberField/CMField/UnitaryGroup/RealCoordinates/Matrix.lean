@@ -20,6 +20,10 @@ that move integrals over the real coordinates to the coordinates of a unitary fr
 ## Main definitions
 
 * `TauCeti.CMType.realMatrix`: the real matrix `Φ(M)` of a matrix `M` over `E_∞`.
+* `TauCeti.CMType.realMatrixL`, `TauCeti.CMType.realMatrixK`, `TauCeti.CMType.realMatrixI`: the
+  real matrices of the blocks `M_l`, `M_k`, `M_ι` of a matrix on `(p ⊕ p) ⊕ n₀`.
+* `TauCeti.WeilData.realBlockVec`: the adelic vector on `(p ⊕ p) ⊕ n₀` with three real vectors in
+  the blocks.
 
 ## Main results
 
@@ -117,6 +121,30 @@ theorem conjTranspose_realMatrix_mul_self [Fintype n] [DecidableEq m]
     (Φ.realMatrix M)ᴴ * Φ.realMatrix M = 1 := by
   rw [conjTranspose_realMatrix, ← realMatrix_mul, hM, realMatrix_one]
 
+section Blocks
+
+variable {p n₀ : Type*}
+
+/-- The real matrix `Φ(M_l)` of the `l`-block `M_l` of a matrix `M` on `(p ⊕ p) ⊕ n₀`: the
+columns of the first copy of `p`. -/
+abbrev realMatrixL (M : Matrix n ((p ⊕ p) ⊕ n₀) (InfiniteAdeleRing E)) :
+    Matrix (InfinitePlace E × n) (InfinitePlace E × p) ℂ :=
+  Φ.realMatrix (M.submatrix id (Sum.inl ∘ Sum.inl))
+
+/-- The real matrix `Φ(M_k)` of the `k`-block `M_k` of a matrix `M` on `(p ⊕ p) ⊕ n₀`: the
+columns of the second copy of `p`. -/
+abbrev realMatrixK (M : Matrix n ((p ⊕ p) ⊕ n₀) (InfiniteAdeleRing E)) :
+    Matrix (InfinitePlace E × n) (InfinitePlace E × p) ℂ :=
+  Φ.realMatrix (M.submatrix id (Sum.inl ∘ Sum.inr))
+
+/-- The real matrix `Φ(M_ι)` of the core block `M_ι` of a matrix `M` on `(p ⊕ p) ⊕ n₀`: the
+columns of `n₀`. -/
+abbrev realMatrixI (M : Matrix n ((p ⊕ p) ⊕ n₀) (InfiniteAdeleRing E)) :
+    Matrix (InfinitePlace E × n) (InfinitePlace E × n₀) ℂ :=
+  Φ.realMatrix (M.submatrix id Sum.inr)
+
+end Blocks
+
 end CMType
 
 namespace WeilData
@@ -147,19 +175,29 @@ theorem realVec_realMatrix_mulVec
   rw [realVec_apply, realVec_apply, realCoord_realMatrix_mulVec, Prod.adelicMulVec_apply,
     mulVec_zero]
 
+section Blocks
+
+variable {n₀ p : Type*}
+
+/-- The adelic vector on `(p ⊕ p) ⊕ n₀` with the real vectors of `a`, `b` and `w` in the three
+blocks. -/
+abbrev realBlockVec (a b : InfinitePlace E × p → ℂ) (w : InfinitePlace E × n₀ → ℂ) :
+    (((p ⊕ p) ⊕ n₀) → InfiniteAdeleRing E) × (((p ⊕ p) ⊕ n₀) → 𝔸ᶠ[E]) :=
+  (Sum.elim (Sum.elim (W.realVec a).1 (W.realVec b).1) (W.realVec w).1,
+    Sum.elim (Sum.elim (W.realVec a).2 (W.realVec b).2) (W.realVec w).2)
+
+variable [Fintype n₀] [Fintype p]
+
 /-- For the blocks `M_l`, `M_k`, `M_ι` of an adelic matrix `M` on `(p ⊕ p) ⊕ n₀`, the real vector
 of `Φ(M_l) a + Φ(M_ι) w + Φ(M_k) b` is `M` applied to the real vectors of `a`, `b` and `w` placed in
 the three blocks. -/
-theorem realVec_realMatrix_mulVec_add_add {n₀ p : Type*} [Fintype n₀] [Fintype p]
+theorem realVec_realMatrix_mulVec_add_add
     (M : Matrix n ((p ⊕ p) ⊕ n₀) (InfiniteAdeleRing E) × Matrix n ((p ⊕ p) ⊕ n₀) 𝔸ᶠ[E])
     (a b : InfinitePlace E × p → ℂ) (w : InfinitePlace E × n₀ → ℂ) :
-    W.realVec (Φ.realMatrix (M.1.submatrix id (Sum.inl ∘ Sum.inl)) *ᵥ a +
-        Φ.realMatrix (M.1.submatrix id Sum.inr) *ᵥ w +
-        Φ.realMatrix (M.1.submatrix id (Sum.inl ∘ Sum.inr)) *ᵥ b) =
-      M.adelicMulVec (Sum.elim (Sum.elim (W.realVec a).1 (W.realVec b).1) (W.realVec w).1,
-        Sum.elim (Sum.elim (W.realVec a).2 (W.realVec b).2) (W.realVec w).2) := by
-  simp only [realVec_apply, map_add, realCoord_realMatrix_mulVec, Prod.adelicMulVec_apply,
-    Sum.elim_zero_zero, mulVec_zero]
+    W.realVec (Φ.realMatrixL M.1 *ᵥ a + Φ.realMatrixI M.1 *ᵥ w + Φ.realMatrixK M.1 *ᵥ b) =
+      M.adelicMulVec (W.realBlockVec a b w) := by
+  simp only [realBlockVec, realVec_apply, map_add, realCoord_realMatrix_mulVec,
+    Prod.adelicMulVec_apply, Sum.elim_zero_zero, mulVec_zero]
   congr 1
   ext i : 1
   simp only [Pi.add_apply, mulVec, dotProduct, Fintype.sum_sum_type, submatrix_apply, id,
@@ -169,19 +207,11 @@ theorem realVec_realMatrix_mulVec_add_add {n₀ p : Type*} [Fintype n₀] [Finty
 /-- **Block coordinates of a real vector.** Let `M` be an adelic matrix on `(p ⊕ p) ⊕ n₀` with
 blocks `M_l`, `M_k`, `M_ι` and `M_∞ M_∞ᴴ = 1`. A real vector `y` is `M` applied to the real vectors
 of its block coordinates `Φ(M_l)ᴴ y`, `Φ(M_k)ᴴ y` and `Φ(M_ι)ᴴ y`. -/
-theorem realVec_eq_adelicMulVec_of_mul_conjTranspose_eq_one {n₀ p : Type*} [Fintype n]
-    [DecidableEq n] [Fintype n₀] [Fintype p]
+theorem realVec_eq_adelicMulVec_of_mul_conjTranspose_eq_one [Fintype n] [DecidableEq n]
     (M : Matrix n ((p ⊕ p) ⊕ n₀) (InfiniteAdeleRing E) × Matrix n ((p ⊕ p) ⊕ n₀) 𝔸ᶠ[E])
     (hM : M.1 * M.1ᴴ = 1) (y : InfinitePlace E × n → ℂ) :
-    W.realVec y = M.adelicMulVec
-      (Sum.elim (Sum.elim
-          (W.realVec (Φ.realMatrix (M.1.submatrix id (Sum.inl ∘ Sum.inl))ᴴ *ᵥ y)).1
-          (W.realVec (Φ.realMatrix (M.1.submatrix id (Sum.inl ∘ Sum.inr))ᴴ *ᵥ y)).1)
-          (W.realVec (Φ.realMatrix (M.1.submatrix id Sum.inr)ᴴ *ᵥ y)).1,
-        Sum.elim (Sum.elim
-          (W.realVec (Φ.realMatrix (M.1.submatrix id (Sum.inl ∘ Sum.inl))ᴴ *ᵥ y)).2
-          (W.realVec (Φ.realMatrix (M.1.submatrix id (Sum.inl ∘ Sum.inr))ᴴ *ᵥ y)).2)
-          (W.realVec (Φ.realMatrix (M.1.submatrix id Sum.inr)ᴴ *ᵥ y)).2) := by
+    W.realVec y = M.adelicMulVec (W.realBlockVec ((Φ.realMatrixL M.1)ᴴ *ᵥ y)
+      ((Φ.realMatrixK M.1)ᴴ *ᵥ y) ((Φ.realMatrixI M.1)ᴴ *ᵥ y)) := by
   -- `y = Φ(M_∞) Φ(M_∞)ᴴ y`, and the coordinates `Φ(M_∞)ᴴ y` split into the three blocks
   conv_lhs => rw [← one_mulVec y, ← CMType.realMatrix_one, ← hM, CMType.realMatrix_mul,
     ← mulVec_mulVec, realVec_realMatrix_mulVec W M]
@@ -189,8 +219,11 @@ theorem realVec_eq_adelicMulVec_of_mul_conjTranspose_eq_one {n₀ p : Type*} [Fi
   ext ((i | i) | i) : 2 <;> simp only [realVec_apply, Sum.elim_inl, Sum.elim_inr, Pi.zero_apply]
   all_goals
     funext w
-    simp only [realCoord_apply, CMType.realMatrix_mulVec_apply, conjTranspose_apply,
+    simp only [CMType.realMatrixL, CMType.realMatrixK, CMType.realMatrixI, realCoord_apply,
+      CMType.conjTranspose_realMatrix, CMType.realMatrix_mulVec_apply, conjTranspose_apply,
       submatrix_apply, id, Function.comp_apply]
+
+end Blocks
 
 end WeilData
 

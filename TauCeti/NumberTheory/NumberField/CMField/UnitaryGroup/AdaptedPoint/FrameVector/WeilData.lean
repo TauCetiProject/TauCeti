@@ -88,18 +88,9 @@ to the real vectors of its frame coordinates `Φ(F_l)ᴴ y`, `Φ(F_k)ᴴ y` and 
 theorem IsAdapted.realVec_eq_adelicMulVec_adelicFramesAt (hg : D.IsAdapted g t)
     [DecidableEq (InfinitePlace E)] (y : InfinitePlace E × n → ℂ) :
     W.realVec y = (D.adelicFramesAt g t).adelicMulVec
-      (Sum.elim (Sum.elim
-          (W.realVec (Φ.realMatrix
-            ((D.adelicFramesAt g t).1.submatrix id (Sum.inl ∘ Sum.inl))ᴴ *ᵥ y)).1
-          (W.realVec (Φ.realMatrix
-            ((D.adelicFramesAt g t).1.submatrix id (Sum.inl ∘ Sum.inr))ᴴ *ᵥ y)).1)
-          (W.realVec (Φ.realMatrix ((D.adelicFramesAt g t).1.submatrix id Sum.inr)ᴴ *ᵥ y)).1,
-        Sum.elim (Sum.elim
-          (W.realVec (Φ.realMatrix
-            ((D.adelicFramesAt g t).1.submatrix id (Sum.inl ∘ Sum.inl))ᴴ *ᵥ y)).2
-          (W.realVec (Φ.realMatrix
-            ((D.adelicFramesAt g t).1.submatrix id (Sum.inl ∘ Sum.inr))ᴴ *ᵥ y)).2)
-          (W.realVec (Φ.realMatrix ((D.adelicFramesAt g t).1.submatrix id Sum.inr)ᴴ *ᵥ y)).2) := by
+      (W.realBlockVec ((Φ.realMatrixL (D.adelicFramesAt g t).1)ᴴ *ᵥ y)
+        ((Φ.realMatrixK (D.adelicFramesAt g t).1)ᴴ *ᵥ y)
+        ((Φ.realMatrixI (D.adelicFramesAt g t).1)ᴴ *ᵥ y)) := by
   have h_card : Fintype.card n = Fintype.card ((p ⊕ p) ⊕ n₀) := by
     rw [D.card_eq, Fintype.card_sum, Fintype.card_sum]
     ring
