@@ -121,6 +121,7 @@ theorem egf_smul {S : Type*} [Semiring S] [Module S R] [SMulCommClass S R R] (s 
 
 /-- A ring homomorphism between `ℚ`-algebras maps the exponential generating function of a
 sequence to that of the image sequence. -/
+@[simp]
 theorem map_egf {S : Type*} [Semiring S] [Algebra ℚ S] (f : R →+* S) (a : ℕ → R) :
     map f (egf a) = egf fun n => f (a n) := by
   ext n
