@@ -17,16 +17,15 @@ interpolates the data exactly. Write `𝐊 = obsCov P ε x`, `𝐤 = crossCov P 
 
 ## Main statements
 
-* `TauCeti.obsCov_add_const`, `TauCeti.crossCov_add_const`, `TauCeti.designMatrix_add_const`:
-  the covariances and the design matrix at the translated sites `xᵢ + h`.
 * `TauCeti.isBLUP_const_mul_iff`: the field `cε` with `c ≠ 0` has the same best linear unbiased
   predictors as `ε`, and for weights with `𝐅ᵀw = f(x₀)` the mean squared error is multiplied by
   `c²` (`TauCeti.ukMSE_const_mul`). No integrability and no centring of `ε` is needed: the error for
   `cε` at the trend parameter `cβ` is `c` times the error for `ε` at `β`
   (`TauCeti.ukMSE_const_mul_smul`, `TauCeti.isUnbiasedPredictor_const_mul_iff`).
-* `TauCeti.isBLUP_add_iff`: if the covariance of `ε` is invariant under the translation by `h`
-  and `f(t + h) = M f(t)` with `M` invertible, the translation of all sites by `h` changes
-  neither the best linear unbiased predictors nor their mean squared errors.
+* `TauCeti.isBLUP_add_iff`: for a centred second-order residual field `ε` whose covariance is
+  invariant under the translation by `h`, if `f(t + h) = M f(t)` with `M` invertible, the
+  translation of all sites by `h` changes neither the best linear unbiased predictors nor their
+  mean squared errors.
 * `TauCeti.isBestAffinePredictor_single`: at a data site `x₀ = xᵢ` the observation `Z(xᵢ)` is
   a best affine predictor with mean squared error `0`, and for nonsingular `𝐊` it is the only
   one (`TauCeti.isBestAffinePredictor_single_one`, `TauCeti.affineMSE_single_one_eq_zero`,
@@ -52,39 +51,12 @@ namespace TauCeti
 
 variable {Ω T ι : Type*} [MeasurableSpace Ω] {p : ℕ}
 
-section Covariances
-
-/-- If the covariance of `Z` is invariant under the translation by `h`, the observation
-covariance matrix at the sites `xᵢ + h` is the one at the sites `xᵢ`. -/
-theorem obsCov_add_const {G : Type*} [Add G] {P : Measure Ω} {Z : G → Ω → ℝ} {h : G}
-    (hcov : ∀ s t, cov[Z (s + h), Z (t + h); P] = cov[Z s, Z t; P]) (x : ι → G) :
-    obsCov P Z (fun i ↦ x i + h) = obsCov P Z x := by
-  ext i j
-  simp only [obsCov_apply, hcov]
-
-/-- If the covariance of `Z` is invariant under the translation by `h`, the cross-covariance
-vector at the sites `xᵢ + h` and `x₀ + h` is the one at the sites `xᵢ` and `x₀`. -/
-theorem crossCov_add_const {G : Type*} [Add G] {P : Measure Ω} {Z : G → Ω → ℝ} {h : G}
-    (hcov : ∀ s t, cov[Z (s + h), Z (t + h); P] = cov[Z s, Z t; P]) (x : ι → G) (x₀ : G) :
-    crossCov P Z (fun i ↦ x i + h) (x₀ + h) = crossCov P Z x x₀ := by
-  ext i
-  simp only [crossCov_apply, hcov]
-
-end Covariances
-
-/-- If `f(t + h) = M f(t)`, the design matrix at the sites `xᵢ + h` is `𝐅Mᵀ`. -/
-theorem designMatrix_add_const {G : Type*} [Add G] {f : G → Fin p → ℝ} {h : G}
-    {M : Matrix (Fin p) (Fin p) ℝ} (hf : ∀ t, f (t + h) = M *ᵥ f t) (x : ι → G) :
-    designMatrix f (fun i ↦ x i + h) = designMatrix f x * Mᵀ := by
-  ext i j
-  simp only [designMatrix_apply, hf, Matrix.mul_apply, transpose_apply, mulVec, dotProduct]
-  exact Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _
-
 variable [Fintype ι] {P : Measure Ω}
 
 /-! ### Exact interpolation -/
 
 /-- The weights `eᵢ` predict the observation `Yᵢ` itself with mean squared error `0`. -/
+@[simp]
 theorem affineMSE_single_one_eq_zero [DecidableEq ι] (P : Measure Ω) (Y : ι → Ω → ℝ) (i : ι) :
     affineMSE P Y (Y i) 0 (Pi.single i 1) = 0 := by
   simp [affineMSE_def, Pi.single_apply]
@@ -127,6 +99,7 @@ theorem isBestAffinePredictor_single [DecidableEq ι] [IsProbabilityMeasure P] {
     isBestAffinePredictor_single_iff y hZ i⟩
 
 /-- At a data site `x₀ = xᵢ` the weights `eᵢ` have mean squared error `0` at every `β`. -/
+@[simp]
 theorem ukMSE_single_one_eq_zero [DecidableEq ι] (P : Measure Ω) (ε : T → Ω → ℝ)
     (f : T → Fin p → ℝ) (y : ι → T) (i : ι) (β : Fin p → ℝ) :
     ukMSE P ε f y (y i) β 0 (Pi.single i 1) = 0 := by
@@ -149,24 +122,19 @@ theorem isBLUP_single_iff [DecidableEq ι] [IsFiniteMeasure P] {ε : T → Ω �
     (hK : IsUnit (obsCov P ε y).det) (w : ι → ℝ) :
     IsBLUP P ε f y (y i) w ↔ w = Pi.single i 1 := by
   refine ⟨fun h ↦ ?_, fun h ↦ h ▸ isBLUP_single_one P ε f y i⟩
-  -- At `β = 0` the error `ε(xᵢ) − ∑ wⱼ ε(xⱼ)` has mean square at most that of `eᵢ`, which is `0`.
-  have hle := h.ukMSE_le (isBLUP_single_one P ε f y i).isUnbiasedPredictor 0
-  rw [ukMSE_single_one_eq_zero, ukMSE_def] at hle
-  simp only [dotProduct_zero, zero_add, sub_zero] at hle
-  have hE : MemLp (fun ω ↦ ε (y i) ω - ∑ j, w j * ε (y j) ω) 2 P :=
-    (hε.memLp (y i)).sub (memLp_finsetSum _ fun j _ ↦ (hε.memLp (y j)).const_mul (w j))
-  have h0 := (integral_eq_zero_iff_of_nonneg (fun ω ↦ sq_nonneg _) hE.integrable_sq).1
-    (le_antisymm hle (integral_nonneg fun _ ↦ sq_nonneg _))
-  -- Hence `∑ (w − eᵢ)ⱼ ε(xⱼ) = 0` almost surely, and `(w − eᵢ)ᵀ𝐊(w − eᵢ)` is its variance.
-  have hX : (fun ω ↦ ∑ j, (w - Pi.single i 1 : ι → ℝ) j * ε (y j) ω) =ᵐ[P] 0 := by
-    filter_upwards [h0] with ω hω
-    have hω' : ε (y i) ω - ∑ j, w j * ε (y j) ω = 0 := (pow_eq_zero_iff two_ne_zero).1 hω
-    have hs : ∑ j, (Pi.single i 1 : ι → ℝ) j * ε (y j) ω = ε (y i) ω := by
-      simp [Pi.single_apply]
-    simp only [Pi.sub_apply, sub_mul, Finset.sum_sub_distrib, hs, Pi.zero_apply]
-    linarith
+  -- At `β = 0` the uniqueness of the best linear unbiased predictor gives
+  -- `∑ wⱼ ε(xⱼ) = ∑ (eᵢ)ⱼ ε(xⱼ)` almost surely, and `(w − eᵢ)ᵀ𝐊(w − eᵢ)` is the variance of the
+  -- difference.
+  have hX := IsBLUP.ae_eq y (y i) hε h (isBLUP_single_one P ε f y i) 0
+  simp only [dotProduct_zero, zero_add] at hX
+  have hd : (fun ω ↦ ∑ j, w j * ε (y j) ω - ∑ j, (Pi.single i 1 : ι → ℝ) j * ε (y j) ω)
+      =ᵐ[P] 0 := by
+    filter_upwards [hX] with ω hω
+    rw [hω, sub_self, Pi.zero_apply]
   have hq : star (w - Pi.single i 1) ⬝ᵥ obsCov P ε y *ᵥ (w - Pi.single i 1) = 0 := by
-    rw [star_trivial, dotProduct_obsCov_mulVec hε, variance_congr hX, variance_zero]
+    rw [star_trivial, dotProduct_obsCov_mulVec hε]
+    simp only [Pi.sub_apply, sub_mul, Finset.sum_sub_distrib]
+    rw [variance_congr hd, variance_zero]
   by_contra hne
   exact ((posDef_obsCov_of_isUnit_det hε y hK).dotProduct_mulVec_pos
     (sub_ne_zero.2 hne)).ne' hq
@@ -276,10 +244,10 @@ theorem isBLUP_const_mul_iff {ε : T → Ω → ℝ} {f : T → Fin p → ℝ} (
 
 /-! ### Translation -/
 
-/-- **Translation invariance**: if the covariance of the residual field is invariant
-under the translation by `h` and the span of the regressors is too (`f(t + h) = M f(t)` with
-`M` invertible), translating all sites by `h` leaves the best linear unbiased predictors and
-their mean squared errors unchanged. -/
+/-- **Translation invariance**: for a centred second-order residual field whose covariance is
+invariant under the translation by `h`, if the span of the regressors is invariant too
+(`f(t + h) = M f(t)` with `M` invertible), translating all sites by `h` leaves the best linear
+unbiased predictors and their mean squared errors unchanged. -/
 theorem isBLUP_add_iff {G : Type*} [Add G] [IsFiniteMeasure P] (x : ι → G) (x₀ : G)
     {ε : G → Ω → ℝ} {f : G → Fin p → ℝ} (hε : IsSecondOrderField ε P)
     (hc : ∀ t, P[ε t] = 0) (h : G) (hcov : ∀ s t, cov[ε (s + h), ε (t + h); P] = cov[ε s, ε t; P])
