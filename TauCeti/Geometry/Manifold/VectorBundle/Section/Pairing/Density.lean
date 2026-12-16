@@ -53,8 +53,8 @@ theorem LocallyIntegrableSection.integrableDensity_of_continuous
   have hW : K α ⊆ (extChartAt I α).symm ⁻¹' (trivializationAt G W α).baseSet := by
     intro y hy
     have h := hb α hy
-    rw [mem_preimage, hom_trivializationAt_baseSet] at h
-    exact h.1
+    rw [mem_preimage, baseSet_trivializationAt_dualDensity] at h
+    exact h.2
   have hi := (hu.locallyIntegrableOn α).integrableOn_compact_subset (subset_inter (ht α) hW)
     (hK α)
   have hcoord := (hφ.continuousOn_localRep I α).mono

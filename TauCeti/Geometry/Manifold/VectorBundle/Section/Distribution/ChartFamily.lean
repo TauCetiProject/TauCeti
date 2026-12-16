@@ -143,10 +143,10 @@ theorem chartTestCLM_monoCLM_eq_chartTestCLM_pushforwardCLM
           (TestFunction.pushforwardCLM (c'.symm.trans c) he he' hB hBc φ)) := by
   have hs : c.source ⊆ (extChartAt I α).source := by
     rw [extChartAt_source]
-    exact (source_subset_of_subset_baseSet (G := ℝ) (W := Trivial M ℝ) hct).trans inter_subset_left
+    exact (hct.trans (baseSet_trivializationAt_dualDensity _).le).trans inter_subset_left
   have hs' : c'.source ⊆ (extChartAt I β).source := by
     rw [extChartAt_source]
-    exact (source_subset_of_subset_baseSet (G := ℝ) (W := Trivial M ℝ) hct').trans inter_subset_left
+    exact (hct'.trans (baseSet_trivializationAt_dualDensity _).le).trans inter_subset_left
   rw [Trivialization.chartTestCLM_eq_sum_chartTestCLM (hc := hc) (hct := hct) (.id ℝ ℝ)
     (fun _ : Unit ↦ .id ℝ ℝ) he he' hB hBc (g := fun _ _ ↦ 1) (fun _ ↦ contDiff_const)
     (fun y hy ↦ (abs_det_smul_coordChangeL_scalarDensity hs hcα hs' hcβ (hB hy)
@@ -447,8 +447,9 @@ theorem chartReading_smulLeftDualCLM (g : C^∞⟮I, M; ℝ⟯)
   congr 3
   ext x : 1
   by_cases hx : x ∈ (scalarDensityChart I α).source
-  · simp [Trivialization.chartTestCLM_apply_of_mem _ _ _ _ _ hx,
-      TestFunction.smulLeftCLMOfContDiffOn_apply, (scalarDensityChart I α).left_inv hx, smul_smul]
+  · have hx' : x ∈ (chartAt H α).source := ((baseSetChart_source _ α).le hx).1
+    simp [Trivialization.chartTestCLM_apply_of_mem _ _ _ _ _ hx,
+      TestFunction.smulLeftCLMOfContDiffOn_apply, (chartAt H α).left_inv hx', smul_smul]
   · simp [Trivialization.chartTestCLM_apply_of_notMem _ _ _ _ _ hx]
 
 /-- Since the scalar dual densities have rank one, the component along `v` of a scalar distribution
@@ -511,7 +512,7 @@ theorem chartReading_ofSection [MeasurableSpace E] [BorelSpace E] [SigmaCompactS
         (fun y ↦ (u ((scalarDensityChart I α).symm y) : ℂ)) (Module.finBasis ℝ E).addHaar ⊤ := by
   rw [chartReading_eq_chartComponent,
     chartComponent_ofSection _ _ _ (eqOn_baseSetChart_extChartAt _ α) hu]
-  simp [scalarDensityChart, FirstJetBundle.localRep_apply, coe_baseSetChart_symm]
+  simp [scalarDensityChart, FirstJetBundle.localRep_apply]
 
 /-! ### Gluing compatible chart distributions -/
 

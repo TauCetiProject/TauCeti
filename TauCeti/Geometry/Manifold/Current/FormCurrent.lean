@@ -98,14 +98,15 @@ variable [FiniteDimensional ℝ E]
 
 variable [IsManifold I ∞ M] {F : RoughForm I M ℝ j} in
 /-- A continuous form wedged with a test form of complementary degree is integrable,
-even on a nonorientable manifold. -/
+even on a nonorientable manifold. More generally, for continuous forms on a `C¹` manifold,
+`(hφ.wedge hψ).integrableTopForm hc b` only needs compact support of the wedge itself. -/
 theorem integrableTopForm_wedge_formEquiv (hdim : finrank ℝ E = j + l)
     (hF : Continuous fun x ↦ TotalSpace.mk' (E [⋀^Fin j]→L[ℝ] ℝ) x (F x)) (s : TestForm I M l) :
     IntegrableTopForm (F.wedge ⇑(TestForm.formEquiv s)) := by
   have hF' : IsSmoothForm I 0 F := (isSmoothForm_def 0 _).2 (contMDiff_zero_iff.2 hF)
   have hs : IsSmoothForm I 0 ⇑(TestForm.formEquiv s) :=
     (isSmoothForm_def 0 _).2 ((TestForm.formEquiv s).contMDiff.of_le bot_le)
-  refine hF'.integrableTopForm_wedge hs ?_ (finBasisOfFinrankEq ℝ E hdim)
+  refine (hF'.wedge hs).integrableTopForm ?_ (finBasisOfFinrankEq ℝ E hdim)
   refine (TestForm.formEquiv s).isCompact_tsupport.of_isClosed_subset (isClosed_tsupport _) ?_
   rw [RoughForm.wedge_def]
   exact RoughForm.tsupport_wedgeWith_subset_right _ _ _
@@ -332,10 +333,7 @@ theorem formCurrent_eq_ofSection [MeasurableSpace E] [BorelSpace E] :
 /-- The current of a form whose density-valued `l`-vector field is not locally integrable is
 zero. -/
 theorem formCurrent_of_not_locallyIntegrableSection [MeasurableSpace E] [BorelSpace E]
-    (hF : let G := (E [⋀^Fin l]→L[ℝ] ℝ) →L[ℝ] ℝ
-          -- Use the operator norm on the dual of the space of alternating forms.
-          letI := (NormedAddCommGroup.toENormedAddCommMonoid (E := G)).toContinuousENorm
-          ¬LocallyIntegrableSection I G (o.formCurrentSection F)) :
+    (hF : ¬LocallyIntegrableSection I ((E [⋀^Fin l]→L[ℝ] ℝ) →L[ℝ] ℝ) (o.formCurrentSection F)) :
     o.formCurrent F = 0 := by
   rw [formCurrent_eq_ofSection,
     BundleDistribution.ofSection_eq_zero_of_not_locallyIntegrableSection hF]

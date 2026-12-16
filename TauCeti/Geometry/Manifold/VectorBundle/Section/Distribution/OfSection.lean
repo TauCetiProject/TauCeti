@@ -181,7 +181,7 @@ private theorem inChartAt_chartTestCLM (ψ : 𝓓(⟨c.target, c.open_target⟩,
       ψ y (FirstJetBundle.localRep I G u α y) := by
   by_cases hy : y ∈ c.target
   · have hx := c.map_target hy
-    have hs := source_subset_of_subset_baseSet hct
+    have hs := hct.trans (baseSet_trivializationAt_dualDensity _).le
     have hyt := c.toPartialEquiv.target_subset_inter_preimage_baseSet hs hcα hy
     have he : c.symm y = (extChartAt I α).symm y :=
       c.toPartialEquiv.symm_eq_extChartAt_symm (by
@@ -213,7 +213,7 @@ private theorem integrableDensity_chartTestCLM
       ((𝒯 α).chartTestCLM c hc hct ψ) x (u x) := by
   obtain ⟨hK, hs⟩ := isCompact_tsupport_pairing_chartTestCLM_and_subset_source c hc hct ψ (u := u)
   rw [RoughDensity.integrableDensity_iff_of_tsupport_subset_chart (Module.finBasis ℝ E) α hK
-    (hs.trans fun x hx ↦ (source_subset_of_subset_baseSet hct hx).1)]
+    ((hs.trans hct).trans ((baseSet_trivializationAt_dualDensity α).le.trans inter_subset_left))]
   have h := ψ.integrable_bilin (ContinuousLinearMap.id ℝ (G →L[ℝ] ℝ)) hu
     (μ := (Module.finBasis ℝ E).addHaar)
   exact h.congr (ae_of_all _ fun y ↦ (inChartAt_chartTestCLM c hc hct hcα ψ y).symm)
@@ -234,7 +234,9 @@ theorem integralDensity_chartTestCLM
   rw [integralDensity_eq_integral_inChartAt (integrableDensity_chartTestCLM c hc hct hcα hu ψ)
       (Module.finBasis ℝ E) α fun x hx ↦ by
         rw [extChartAt_source]
-        exact (source_subset_of_subset_baseSet hct (hs (subset_tsupport _ hx))).1,
+        have h := hct (hs (subset_tsupport _ hx))
+        rw [baseSet_trivializationAt_dualDensity] at h
+        exact h.1,
     TestFunction.integralAgainstBilinCLM_eq_integral hu]
   simp_rw [inChartAt_chartTestCLM c hc hct hcα ψ, ContinuousLinearMap.id_apply]
 
@@ -267,7 +269,7 @@ private theorem integralDensity_eq_sum (hu : LocallyIntegrableSection I G u)
   rw [hd, integralDensity_sum _ _ hi]
   exact Finset.sum_congr rfl fun α _ ↦ integralDensity_chartTestCLM _ _ _ (hAα α)
     (hu.locallyIntegrableOn_target (A.chart α).toPartialEquiv
-      (source_subset_of_subset_baseSet (hA α)) (hAα α)) _
+      ((hA α).trans (baseSet_trivializationAt_dualDensity _).le) (hAα α)) _
 
 variable [I.Boundaryless] [SigmaCompactSpace M]
 
@@ -343,7 +345,7 @@ theorem ofSection_congr_ae {v : (x : M) → W x}
     refine Finset.sum_congr rfl fun α _ ↦ ?_
     rw [TestFunction.integralAgainstBilinCLM_congr_ae _ (ae_restrict_of_ae_restrict_of_subset
       ((A.chart α).toPartialEquiv.target_subset_inter_preimage_baseSet
-        (source_subset_of_subset_baseSet (hA α)) (hAα α)) (h α))]
+        ((hA α).trans (baseSet_trivializationAt_dualDensity _).le) (hAα α)) (h α))]
   · rw [ofSection_eq_zero_of_not_locallyIntegrableSection hu,
       ofSection_eq_zero_of_not_locallyIntegrableSection fun hv ↦ hu
         (locallyIntegrableSection_def.2 fun α ↦ (hv.locallyIntegrableOn α).congr (h α).symm)]
@@ -437,7 +439,7 @@ theorem chartDistributionCLM_ofSection_apply_apply (hu : LocallyIntegrableSectio
     (𝒯 α).chartDistributionCLM c hc hct (BundleDistribution.ofSection I G u) φ v =
       ∫ y, φ y * v (FirstJetBundle.localRep I G u α y) ∂(Module.finBasis ℝ E).addHaar := by
   have hloc := hu.locallyIntegrableOn_target c.toPartialEquiv
-    (source_subset_of_subset_baseSet hct) hcα
+    (hct.trans (baseSet_trivializationAt_dualDensity _).le) hcα
   rw [Bundle.Trivialization.chartDistributionCLM_apply_apply, BundleDistribution.ofSection_apply hu,
     integralDensity_chartTestCLM c hc hct hcα hloc,
     TestFunction.integralAgainstBilinCLM_eq_integral hloc]

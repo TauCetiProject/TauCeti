@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Function.LocallyIntegrable
 public import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
+public import TauCeti.Analysis.Normed.Operator.Basic
 public import TauCeti.Geometry.Manifold.ExtChartAt.PartialHomeomorph
 public import TauCeti.Geometry.Manifold.VectorBundle.FirstJet.Basic
 import TauCeti.Geometry.Manifold.ExtChartAt.Integral
@@ -33,7 +34,9 @@ Almost everywhere equality of local representatives can also be checked on an ar
 trivialization is injective on its source and nullity is local.
 
 The model fibre needs only a continuous extended norm for the definition, so the representatives
-can take values in `ℝ≥0∞`. Restricting the preferred chart to a smaller domain preserves local
+can take values in `ℝ≥0∞`. For operator spaces, `ContinuousLinearMap.instContinuousENorm`
+selects the extended operator norm, including for duals of spaces of alternating forms.
+Restricting the preferred chart to a smaller domain preserves local
 integrability of the representative (`TauCeti.LocallyIntegrableSection.locallyIntegrableOn_target`).
 For normed additive groups, continuous sections are locally integrable
 (`Continuous.locallyIntegrableSection`). For vector bundles the locally integrable sections are

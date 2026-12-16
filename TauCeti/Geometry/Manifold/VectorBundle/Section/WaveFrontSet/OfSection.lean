@@ -131,7 +131,8 @@ theorem notMem_singularSupport_ofSection {u : (x : M) → W x} (hu : LocallyInte
       ⟨c.map_source hxc, by rwa [mem_preimage, c.left_inv hxc]⟩,
       fun z ↦ ((r * v (FirstJetBundle.localRep I G u x z) : ℝ) : ℂ), fun z hz ↦ ?_, fun φ _ ↦ ?_⟩
   · -- The reading of `u` is smooth at the chart images of the points of `U`.
-    have hy := source_subset_of_subset_baseSet (baseSetChart_source_subset V x) (c.map_target hz.1)
+    have hy := baseSetChart_source_subset V x (c.map_target hz.1)
+    rw [baseSet_trivializationAt_dualDensity] at hy
     have h := FirstJetBundle.contDiffAt_localRep I G (hus.contMDiffAt (hU.mem_nhds hz.2))
       ((FirstJetBundle.mem_baseSet_iff G W).2 ⟨hy.2, hy.1⟩)
     rw [extChartAt_baseSetChart_symm V x hz.1] at h
@@ -229,7 +230,7 @@ private theorem exists_contMDiff_notMem_dsupport_sub_ofSection {T : BundleDistri
     I hU₀ (singleton_subset_iff.2 ⟨hxc, hxB⟩)
   obtain ⟨N, hN1, hN, hxN⟩ := eventually_nhds_iff.1 (by simpa [nhdsSet_singleton] using hρ1)
   set τ := trivializationAt G W x
-  have hs := source_subset_of_subset_baseSet hct
+  have hs := hct.trans (baseSet_trivializationAt_dualDensity _).le
   have hτ {y : M} (hy : y ∈ c.source) : y ∈ τ.baseSet := (hs hy).2
   have hu : ContMDiff I (I.prod 𝓘(ℝ, G)) ∞
       fun y ↦ TotalSpace.mk' G y (ρ y • τ.symm y (k (c y))) := by

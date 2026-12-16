@@ -122,7 +122,8 @@ theorem restrictCLM_chartComponent_eq_sum (T : BundleDistribution I M G W) (v : 
       (trivializationAt (G →L[ℝ] ℝ) (fun x ↦ W x →L[ℝ] DensityBundle I M x) β).baseSet →
       d.source ⊆ (extChartAt I β).source := fun hd x hx ↦ by
     rw [extChartAt_source]
-    exact (source_subset_of_subset_baseSet hd hx).1
+    rw [baseSet_trivializationAt_dualDensity] at hd
+    exact (hd hx).1
   rw [hgB j y hy, coordChangeL_trivializationAt_dualDensity ⟨hct' hx', hct hy'.2⟩, map_smul,
     smul_eq_mul, ← mul_assoc, abs_det_fderiv_mul_abs_det_tangentCoordChange (hsub hct)
       (hsub hct') hcα hcα' hy', one_mul]

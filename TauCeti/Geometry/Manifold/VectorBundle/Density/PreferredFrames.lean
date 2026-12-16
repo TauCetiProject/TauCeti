@@ -42,6 +42,13 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   [∀ x, TopologicalSpace (W x)] [TopologicalSpace (TotalSpace G W)]
   [FiberBundle G W] [VectorBundle ℝ G W]
 
+/-- The preferred dual-density frame is defined on the common domain of the chart and the
+preferred frame of the original bundle. -/
+theorem baseSet_trivializationAt_dualDensity (α : M) :
+    (trivializationAt (G →L[ℝ] ℝ) (fun x ↦ W x →L[ℝ] DensityBundle I M x) α).baseSet =
+      (chartAt H α).source ∩ (trivializationAt G W α).baseSet := by
+  rw [hom_trivializationAt_baseSet, DensityBundle.baseSet_trivializationAt, Set.inter_comm]
+
 /-- **Paired densities in preferred charts.** Read in the preferred chart at `α` and the fixed basis
 of the model, the density `x ↦ φ x (u x)` paired from a section `φ` of the dual-density bundle and
 a section `u` of `W` is the reading of `φ` in the preferred frame of the dual-density bundle,
@@ -118,8 +125,8 @@ theorem coordChangeL_scalarDensity_apply {α β x : M}
         (extChartAt I α x)).det| • w := by
   have hb (γ : M) (hγ : x ∈ (extChartAt I γ).source) : x ∈ (trivializationAt (ℝ →L[ℝ] ℝ)
       (fun x ↦ Trivial M ℝ x →L[ℝ] DensityBundle I M x) γ).baseSet := by
-    rw [hom_trivializationAt_baseSet, DensityBundle.baseSet_trivializationAt]
-    exact ⟨by simp, by rwa [← extChartAt_source (I := I)]⟩
+    rw [baseSet_trivializationAt_dualDensity]
+    exact ⟨by rwa [← extChartAt_source (I := I)], by simp⟩
   rw [coordChangeL_trivializationAt_dualDensity ⟨hb β hβ, hb α hα⟩, tangentCoordChange_def]
   congr 1
   rw [show (trivializationAt ℝ (Trivial M ℝ) α).coordChangeL ℝ
@@ -127,24 +134,15 @@ theorem coordChangeL_scalarDensity_apply {α β x : M}
     Bundle.Trivial.trivialization.coordChangeL (𝕜 := ℝ) M ℝ x]
   rfl
 
-/-- Any subset of the preferred dual-density frame domain at `α` lies in both the
-chart source and the preferred frame domain of `W` at `α`. -/
-theorem source_subset_of_subset_baseSet {α : M} {s : Set M}
-    (hct : s ⊆ (trivializationAt (G →L[ℝ] ℝ)
-      (fun x ↦ W x →L[ℝ] DensityBundle I M x) α).baseSet) :
-    s ⊆ (chartAt H α).source ∩ (trivializationAt G W α).baseSet := by
-  rw [hom_trivializationAt_baseSet, DensityBundle.baseSet_trivializationAt, Set.inter_comm] at hct
-  exact hct
-
 /-- Restricting a preferred chart to the dual-density frame gives exactly the domain of the
 local representative of a section of `W`. The density frame imposes no further restriction
 within the chart. -/
 theorem baseSetChart_target_dualDensity [I.Boundaryless] (α : M) :
     (baseSetChart (G →L[ℝ] ℝ) I (fun x ↦ W x →L[ℝ] DensityBundle I M x) α).target =
       (extChartAt I α).target ∩ (extChartAt I α).symm ⁻¹' (trivializationAt G W α).baseSet := by
-  rw [baseSetChart_target, hom_trivializationAt_baseSet, DensityBundle.baseSet_trivializationAt]
-  exact Set.ext fun _ ↦ ⟨fun h ↦ ⟨h.1, h.2.1⟩,
-    fun h ↦ ⟨h.1, h.2, extChartAt_symm_mem_chart_source h.1⟩⟩
+  rw [baseSetChart_target, baseSet_trivializationAt_dualDensity]
+  exact Set.ext fun _ ↦ ⟨fun h ↦ ⟨h.1, h.2.2⟩,
+    fun h ↦ ⟨h.1, extChartAt_symm_mem_chart_source h.1, h.2⟩⟩
 
 variable {α β : M} {c c' : OpenPartialHomeomorph M E}
 

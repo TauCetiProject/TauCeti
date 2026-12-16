@@ -58,12 +58,13 @@ theorem baseSetChart_source (x : M) :
     OpenPartialHomeomorph.restr_source' _ _ (trivializationAt F V x).open_baseSet]
 
 /-- As a function, `baseSetChart F I V x` is the extended chart at `x`. -/
-theorem coe_baseSetChart (x : M) : ⇑(baseSetChart F I V x) = extChartAt I x := by
+@[simp] theorem coe_baseSetChart (x : M) : ⇑(baseSetChart F I V x) = extChartAt I x := by
   rw [baseSetChart, OpenPartialHomeomorph.coe_extendTrans_refl, OpenPartialHomeomorph.extend_coe,
     extChartAt_coe, OpenPartialHomeomorph.restr_apply]
 
 /-- As a function, the inverse of `baseSetChart F I V x` is the inverse of the extended chart,
 even outside the restricted target. -/
+@[simp]
 theorem coe_baseSetChart_symm (x : M) : ⇑(baseSetChart F I V x).symm = (extChartAt I x).symm := by
   rw [baseSetChart, OpenPartialHomeomorph.coe_extendTrans_refl_symm,
     OpenPartialHomeomorph.extend_coe_symm, extChartAt_coe_symm,
@@ -127,7 +128,7 @@ theorem baseSetChart_mem_maximalAtlas {n : ℕ∞ω} [IsManifold 𝓘(𝕜, E) n
     (e := (chartAt E x).restr (trivializationAt F V x).baseSet)
     ⟨by rw [baseSetChart_source,
       OpenPartialHomeomorph.restr_source' _ _ (trivializationAt F V x).open_baseSet],
-      fun y _ ↦ by simp [coe_baseSetChart]⟩
+      fun y _ ↦ by simp⟩
     (restr_chartAt_mem_maximalAtlas V x)
 
 end TauCeti

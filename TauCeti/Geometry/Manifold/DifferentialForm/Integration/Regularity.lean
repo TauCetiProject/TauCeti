@@ -8,9 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.CompactSupport
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.TopForm
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Pullback
-public import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Basic
 public import Mathlib.Geometry.Manifold.Instances.Icc
-import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Smooth.Basic
 import TauCeti.Geometry.Manifold.ExtChartAt.Integral
 import TauCeti.MeasureTheory.Measure.Haar.OfBasis
 
@@ -20,9 +18,7 @@ import TauCeti.MeasureTheory.Measure.Haar.OfBasis
 A finite open chart cover with compact coordinate bounds controls each local coefficient.
 Unsigned Jacobian transport then gives integrability on every preferred chart, using only
 the model's Borel measurable structure. No Hausdorff or orientation assumption on the
-manifold is needed. A model basis records the actual top degree. For a wedge of two
-continuous forms, compact support of the wedge suffices for integrability
-(`TauCeti.IsSmoothForm.integrableTopForm_wedge`).
+manifold is needed; a model basis records the actual top degree.
 
 The resulting chart formula characterizes the oriented integral of such forms; on a
 finite-dimensional normed space with a constant orientation it is the Haar integral of the
@@ -62,15 +58,6 @@ theorem IsSmoothForm.integrableTopForm (hφ : IsSmoothForm I n φ)
       (hφ.continuousOn_inChartAt α)
   exact φ.integrableTopForm_of_open_cover hc b c.center c.domain c.isOpen_domain
     (fun i ↦ by simpa only [extChartAt_source] using c.domain_subset i) c.covers hc'
-
-omit [MeasurableSpace E] [BorelSpace E] [FiniteDimensional ℝ E] in
-/-- A wedge of continuous forms of complementary degree is integrable when the wedge has
-compact support. Neither factor needs compact support. -/
-theorem IsSmoothForm.integrableTopForm_wedge {l : ℕ} {ψ : RoughForm I M ℝ l}
-    (hφ : IsSmoothForm I 0 φ) (hψ : IsSmoothForm I 0 ψ)
-    (hc : IsCompact (_root_.tsupport (α := E [⋀^Fin _]→L[ℝ] ℝ) (φ.wedge ψ)))
-    (b : Module.Basis (Fin (k + l)) ℝ E) : IntegrableTopForm (φ.wedge ψ) :=
-  (hφ.wedge hψ).integrableTopForm hc b
 
 omit [FiniteDimensional ℝ E] in
 /-- Every positive signed preferred-chart coefficient of a compactly supported C0 form is

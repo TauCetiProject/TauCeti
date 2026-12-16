@@ -101,7 +101,7 @@ theorem isLocallyMemBesovAt_ofSection_iff_contDiffOn {k : ℕ} {α' : ℝ≥0} (
       ∃ N ∈ 𝓝 (c x), ContDiffOn ℝ k (FirstJetBundle.localRep I G u α) N ∧
         ∃ L : ℝ≥0, HolderOnWith L α' (iteratedFDeriv ℝ k (FirstJetBundle.localRep I G u α)) N := by
   have ht := c.toPartialEquiv.target_subset_inter_preimage_baseSet
-    (source_subset_of_subset_baseSet hct) hcα
+    (hct.trans (baseSet_trivializationAt_dualDensity _).le) hcα
   rw [isLocallyMemBesovAt_ofSection_iff hc hcs hct hcα (hu.locallyIntegrableSection I) hx]
   simp only [Distribution.isLocallyMemBesovAt_iff_isLocallyCkHolderAt φ hα0 hα1]
   exact Distribution.forall_isLocallyCkHolderAt_ofFun_iff
@@ -141,7 +141,7 @@ theorem isLocallyMemLittleBesovAt_ofSection_iff_contDiffOn {k : ℕ} {α' : ℝ�
         MemLittleHolder α'
           (N.domRestrict (iteratedFDeriv ℝ k (FirstJetBundle.localRep I G u α))) := by
   have ht := c.toPartialEquiv.target_subset_inter_preimage_baseSet
-    (source_subset_of_subset_baseSet hct) hcα
+    (hct.trans (baseSet_trivializationAt_dualDensity _).le) hcα
   rw [isLocallyMemLittleBesovAt_ofSection_iff hc hcs hct hcα (hu.locallyIntegrableSection I) hx]
   exact Distribution.forall_isLocallyMemLittleBesovAt_ofFun_iff φ hα0 hα1
     ((((hu.locallyIntegrableSection I).locallyIntegrableOn α).mono_set ht).of_isAddHaarMeasure

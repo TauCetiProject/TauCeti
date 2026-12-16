@@ -66,7 +66,8 @@ theorem chartComponent_ofSection (hcα : ∀ x ∈ c.source, c x = extChartAt I 
   have hloc : LocallyIntegrableOn (fun y ↦ (v (FirstJetBundle.localRep I G u α y) : ℂ)) c.target
       (Module.finBasis ℝ E).addHaar :=
     ((Complex.ofRealCLM.comp v).locallyIntegrableOn_comp
-      (hu.locallyIntegrableOn_target c.toPartialEquiv (source_subset_of_subset_baseSet hct) hcα))
+      (hu.locallyIntegrableOn_target c.toPartialEquiv
+        (hct.trans (baseSet_trivializationAt_dualDensity α).le) hcα))
   ext φ
   rw [Bundle.Trivialization.chartComponent_apply,
     ← Bundle.Trivialization.chartDistributionCLM_apply_apply,
@@ -104,7 +105,7 @@ theorem BundleDistribution.localRep_ae_eq_of_ofSection_eq {v : (x : M) → W x}
     have heq := congrArg (fun T ↦ (trivializationAt (G →L[ℝ] ℝ) V α).chartComponent
       d hd hdt T a) h
     rw [chartComponent_ofSection d hd hdt hdα hu, chartComponent_ofSection d hd hdt hdα hv] at heq
-    have hs := source_subset_of_subset_baseSet hdt
+    have hs := hdt.trans (baseSet_trivializationAt_dualDensity _).le
     exact Distribution.ofFun_injective
       ((Complex.ofRealCLM.comp a).locallyIntegrableOn_comp
         (hu.locallyIntegrableOn_target d.toPartialEquiv hs hdα))

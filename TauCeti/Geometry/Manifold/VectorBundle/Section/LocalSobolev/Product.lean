@@ -155,11 +155,11 @@ private theorem isLocallyMemSobolevAt_ofSection_bilin_of {p q r : ℝ≥0∞} [F
   intro w
   -- The three coordinate representatives share the chart target.
   have ht := c.toPartialEquiv.target_subset_inter_preimage_baseSet
-    (source_subset_of_subset_baseSet hct) hcα
+    (hct.trans (baseSet_trivializationAt_dualDensity _).le) hcα
   have ht' := c.toPartialEquiv.target_subset_inter_preimage_baseSet
-    (source_subset_of_subset_baseSet hct') hcα
+    (hct'.trans (baseSet_trivializationAt_dualDensity _).le) hcα
   have ht₂ := c.toPartialEquiv.target_subset_inter_preimage_baseSet
-    (source_subset_of_subset_baseSet hct₂) hcα
+    (hct₂.trans (baseSet_trivializationAt_dualDensity _).le) hcα
   -- The real components of the reading of `Q (u, v)` are those of the bilinear forms `g`.
   let g z := (ContinuousLinearMap.compL ℝ G' G₂ ℝ w).comp
     (FirstJetBundle.localRep I (G →L[ℝ] G' →L[ℝ] G₂) (fun y ↦ Q y) x z)
