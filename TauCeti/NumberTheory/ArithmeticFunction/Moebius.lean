@@ -100,6 +100,10 @@ the product over the primes `p` of `n` of `1 - f(p) = (1 - 1 / p)⁻¹`, which i
   `ArithmeticFunction.sum_divisors_filter_sq_dvd_moebius_prime_pow`: both sides of
   `μ(n)² = ∑_{d² ∣ n} μ(d)` at prime powers.
 * `ArithmeticFunction.sum_divisors_filter_sq_dvd_moebius`: `∑_{d² ∣ n} μ(d) = μ(n)²`.
+* `ArithmeticFunction.sum_divisors_filter_sq_dvd_moebius_eq_ite` expresses the squarefree
+  indicator of `n` as the sum of `μ(d)` over divisors `d` of `n` with `d² ∣ n`.
+* `ArithmeticFunction.sum_range_filter_sq_dvd_moebius_eq_ite` gives the same indicator
+  using a fixed cutoff `L` that bounds every `d` with `d² ∣ n`.
 * `ArithmeticFunction.coe_zeta_mul_dilateSq_moebius_apply`: the convolution form
   `(ζ * μ_□)(n) = μ(n)²`, with `μ_□` the dilation `ArithmeticFunction.dilateSq` of `μ` by squares.
 * `Nat.div_totient_eq_sum_divisors_moebius_sq_div_totient`:
@@ -455,8 +459,8 @@ theorem sum_divisors_filter_sq_dvd_moebius_eq_ite [Ring R] (n : ℕ) :
   rw [sum_divisors_filter_sq_dvd_moebius, ← Int.cast_pow, moebius_sq]
   split_ifs <;> simp
 
-/-- The Möbius sum over square divisors of a nonzero `n` is its squarefree indicator
-when the cutoff `L` contains every `d` with `d ^ 2 ∣ n`. -/
+/-- If `L` bounds every `d` with `d ^ 2 ∣ n`, then summing `μ(d)` over `d ≤ L` with
+`d ^ 2 ∣ n` gives the squarefree indicator of `n`. The cutoff condition implies `n ≠ 0`. -/
 theorem sum_range_filter_sq_dvd_moebius_eq_ite [Ring R] {n L : ℕ}
     (hL : ∀ d : ℕ, d ^ 2 ∣ n → d ≤ L) :
     ∑ d ∈ range (L + 1) with d ^ 2 ∣ n, (μ d : R) = if Squarefree n then 1 else 0 := by
