@@ -301,16 +301,24 @@ noncomputable def glTitsSystemWeylGroupMulEquivPerm :
     (upperTriangularGroup (Fin (n + 1)) k).subgroupOf (monomialGL k (n + 1))) ≃* _
   exact monomialQuotientMulEquivPerm k (n + 1)
 
+/-- The Weyl-group equivalence sends the class of a monomial matrix, the product of a diagonal
+matrix and the permutation matrix of `σ`, to the permutation `σ`. -/
+theorem glTitsSystemWeylGroupMulEquivPerm_mk_eq_of_eq_diagGL_mul_permutationGL
+    (g : (glTitsSystem k n).subgroupN) {d : Fin (n + 1) → kˣ} {σ : Equiv.Perm (Fin (n + 1))}
+    (hg : (g : GL (Fin (n + 1)) k) = GeneralLinearGroup.diagonal d * permutationGL (k := k) σ) :
+    glTitsSystemWeylGroupMulEquivPerm k n (QuotientGroup.mk g) = σ := by
+  -- This exposes the quotient of the monomial subgroup on which the equivalence was defined.
+  change monomialQuotientMulEquivPerm k (n + 1) (QuotientGroup.mk g) = σ
+  exact monomialQuotientMulEquivPerm_mk_eq k (n + 1) _ hg
+
 /-- The Weyl-group equivalence sends the class of a permutation matrix to that permutation. -/
 @[simp]
 theorem glTitsSystemWeylGroupMulEquivPerm_mk_permutationGL (σ : Equiv.Perm (Fin (n + 1))) :
     glTitsSystemWeylGroupMulEquivPerm k n
       (QuotientGroup.mk ⟨permutationGL (k := k) σ,
-        by simpa only [glTitsSystem_subgroupN] using permutationGL_mem_monomialGL σ⟩) = σ := by
-  -- This exposes the quotient of the monomial subgroup on which the equivalence was defined.
-  change monomialQuotientMulEquivPerm k (n + 1)
-    (QuotientGroup.mk ⟨permutationGL (k := k) σ, permutationGL_mem_monomialGL σ⟩) = σ
-  exact monomialQuotientMulEquivPerm_mk_eq k (n + 1) _ (d := 1) (by rw [map_one, one_mul])
+        by simpa only [glTitsSystem_subgroupN] using permutationGL_mem_monomialGL σ⟩) = σ :=
+  glTitsSystemWeylGroupMulEquivPerm_mk_eq_of_eq_diagGL_mul_permutationGL k n _ (d := 1)
+    (by rw [map_one, one_mul])
 
 /-- The inverse Weyl-group equivalence sends a coordinate permutation to the class of its
 permutation matrix. -/
@@ -321,17 +329,6 @@ theorem glTitsSystemWeylGroupMulEquivPerm_symm_apply (σ : Equiv.Perm (Fin (n + 
         by simpa only [glTitsSystem_subgroupN] using permutationGL_mem_monomialGL σ⟩ := by
   apply (glTitsSystemWeylGroupMulEquivPerm k n).injective
   simp
-
-/-- The Weyl-group equivalence sends the class of a monomial matrix, the product of a diagonal
-matrix and the permutation matrix of `σ`, to the permutation `σ`. -/
-theorem glTitsSystemWeylGroupMulEquivPerm_mk_eq_of_eq_diagGL_mul_permutationGL
-    (g : (glTitsSystem k n).subgroupN) {d : Fin (n + 1) → kˣ} {σ : Equiv.Perm (Fin (n + 1))}
-    (hg : (g : GL (Fin (n + 1)) k) = GeneralLinearGroup.diagonal d * permutationGL (k := k) σ) :
-    glTitsSystemWeylGroupMulEquivPerm k n (QuotientGroup.mk g) = σ := by
-  rw [← (glTitsSystemWeylGroupMulEquivPerm k n).eq_symm_apply,
-    glTitsSystemWeylGroupMulEquivPerm_symm_apply, QuotientGroup.eq_iff_div_mem,
-    glTitsSystem_mem_intersection, Subgroup.coe_div, hg, mul_div_cancel_right]
-  exact mem_diagonalTorus_iff_exists_diagGL.mpr ⟨d, rfl⟩
 
 /-- The `i`-th simple reflection acts by swapping coordinates `i` and `i + 1`. -/
 @[simp]

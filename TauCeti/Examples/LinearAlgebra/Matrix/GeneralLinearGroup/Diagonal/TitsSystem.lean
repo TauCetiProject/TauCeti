@@ -13,13 +13,15 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.TitsSyste
 
 The standard Tits system `TauCeti.glTitsSystem` of `GLₙ₊₁(k)` takes for `N` the monomial
 subgroup, the group of rational points of the scheme-theoretic normalizer of the diagonal torus,
-and not the normalizer of the group `T(k)` of diagonal matrices. These examples check the
-difference in `GL₂(𝔽₂)`, a group of order `6` in which `T(𝔽₂)` is trivial.
+and not the normalizer of the group `T(k)` of diagonal matrices. The two differ in `GL₂(𝔽₂)`:
+there `T(𝔽₂)` is trivial, so its normalizer is the whole group, in which the upper-triangular
+subgroup `B` is not normal, and `B` with that normalizer is not a Tits system.
 
-* The subgroup `N` consists of the two permutation matrices, and it is not the normalizer of
-  `T(𝔽₂)`, which is all of `GL₂(𝔽₂)`. The upper-triangular subgroup `B`, of order `2`, is not
-  normal in `GL₂(𝔽₂)`, so `B` and the normalizer of `T(𝔽₂)` do not form a Tits system.
-* The intersection `B ∩ N` is trivial, and the Weyl group `N / (B ∩ N)` has order `2`.
+The examples check, for the standard Tits system of `GL₂(𝔽₂)`:
+
+* the subgroup `N` consists of the two permutation matrices, and it is not the normalizer of
+  `T(𝔽₂)`;
+* the intersection `B ∩ N` is trivial, and the Weyl group `N / (B ∩ N)` has order `2`.
 -/
 
 public section
@@ -28,8 +30,18 @@ open TauCeti Matrix
 
 namespace TauCeti.Examples.GLTitsSystem
 
-/-- Over `𝔽₂`, the subgroup `N` of the standard Tits system of `GL₂` has two elements, the
-permutation matrices. -/
+/-- Over `𝔽₂`, the subgroup `N` of the standard Tits system of `GL₂` is the group of permutation
+matrices. -/
+example : (glTitsSystem (ZMod 2) 1).subgroupN = (permutationGL (k := ZMod 2)).range := by
+  ext g
+  rw [glTitsSystem_subgroupN, mem_monomialGL_iff, MonoidHom.mem_range]
+  constructor
+  · rintro ⟨d, σ, rfl⟩
+    exact ⟨σ, by rw [Subsingleton.elim d 1, map_one, one_mul]⟩
+  · rintro ⟨σ, rfl⟩
+    exact ⟨1, σ, by rw [map_one, one_mul]⟩
+
+/-- Over `𝔽₂`, the subgroup `N` of the standard Tits system of `GL₂` has two elements. -/
 example : Nat.card (glTitsSystem (ZMod 2) 1).subgroupN = 2 := by
   rw [glTitsSystem_subgroupN, natCard_monomialGL, Nat.card_zmod]
   rfl

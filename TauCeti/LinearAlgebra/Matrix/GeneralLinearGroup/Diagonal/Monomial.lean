@@ -163,6 +163,18 @@ instance normal_diagonalTorus_subgroupOf_monomialGL :
     ((diagonalTorus k n).subgroupOf (monomialGL k n)).Normal :=
   Subgroup.normal_subgroupOf_of_le_normalizer monomialGL_le_normalizer
 
+variable {k n} in
+/-- A monomial matrix, the product of a diagonal matrix and the permutation matrix of `σ`, lies in
+the class of that permutation matrix modulo the diagonal torus. -/
+theorem mk_eq_mk_permutationMonomialGL_of_eq_diagGL_mul_permutationGL
+    (g : monomialGL k n) {d : Fin n → kˣ} {σ : Equiv.Perm (Fin n)}
+    (hg : (g : GL (Fin n) k) = GeneralLinearGroup.diagonal d * permutationGL (k := k) σ) :
+    (QuotientGroup.mk g : monomialGL k n ⧸ (diagonalTorus k n).subgroupOf (monomialGL k n)) =
+      QuotientGroup.mk (permutationMonomialGL k n σ) := by
+  rw [QuotientGroup.eq_iff_div_mem, Subgroup.mem_subgroupOf, Subgroup.coe_div,
+    coe_permutationMonomialGL, hg, mul_div_cancel_right]
+  exact mem_diagonalTorus_iff_exists_diagGL.mpr ⟨d, rfl⟩
+
 /-- Over a nontrivial semiring, every class of the monomial subgroup modulo the diagonal torus is
 represented by exactly one permutation matrix. -/
 private theorem mk_permutationMonomialGL_bijective [Nontrivial k] :
@@ -174,11 +186,9 @@ private theorem mk_permutationMonomialGL_bijective [Nontrivial k] :
       at hσ
   · obtain ⟨g, rfl⟩ := QuotientGroup.mk'_surjective _ q
     obtain ⟨d, σ, hg⟩ := mem_monomialGL_iff.mp g.property
-    refine ⟨σ, Eq.symm ?_⟩
+    refine ⟨σ, ?_⟩
     rw [MonoidHom.comp_apply, QuotientGroup.mk'_apply, QuotientGroup.mk'_apply,
-      QuotientGroup.eq_iff_div_mem, Subgroup.mem_subgroupOf, Subgroup.coe_div,
-      coe_permutationMonomialGL, hg, mul_div_cancel_right]
-    exact mem_diagonalTorus_iff_exists_diagGL.mpr ⟨d, rfl⟩
+      mk_eq_mk_permutationMonomialGL_of_eq_diagGL_mul_permutationGL g hg]
 
 /-- **The monomial subgroup modulo the diagonal torus is the symmetric group**, over a nontrivial
 semiring: a permutation corresponds to the class of its permutation matrix. No units other than
@@ -209,11 +219,8 @@ theorem monomialGLQuotientMulEquivPerm_mk_eq_of_eq_diagGL_mul_permutationGL [Non
     (g : monomialGL k n) {d : Fin n → kˣ} {σ : Equiv.Perm (Fin n)}
     (hg : (g : GL (Fin n) k) = GeneralLinearGroup.diagonal d * permutationGL (k := k) σ) :
     monomialGLQuotientMulEquivPerm k n (QuotientGroup.mk g) = σ := by
-  rw [← (monomialGLQuotientMulEquivPerm k n).eq_symm_apply,
-    monomialGLQuotientMulEquivPerm_symm_apply, QuotientGroup.eq_iff_div_mem,
-    Subgroup.mem_subgroupOf, Subgroup.coe_div, coe_permutationMonomialGL, hg,
-    mul_div_cancel_right]
-  exact mem_diagonalTorus_iff_exists_diagGL.mpr ⟨d, rfl⟩
+  rw [mk_eq_mk_permutationMonomialGL_of_eq_diagGL_mul_permutationGL g hg,
+    monomialGLQuotientMulEquivPerm_mk_permutationMonomialGL]
 
 end Quotient
 
