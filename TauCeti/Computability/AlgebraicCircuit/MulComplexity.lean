@@ -269,8 +269,7 @@ theorem exists_extend_of_mem_span {ι : Type*} [Finite ι] (c : Circuit V R s)
     refine ⟨t', c'', h.trans h', fun i' hi' ↦ ?_, n'.trans n⟩
     rcases Finset.mem_insert.mp hi' with rfl | hi'
     · exact hi
-    · obtain ⟨k, hk⟩ := hS i' hi'
-      exact h' ⟨k, hk⟩
+    · exact h' (hS i' hi')
 
 /-- **Each product costs at most one.** For finite families `u`, `v` of values of `c`, the products
 `u m * v m` are computed, together with the values of `c`, by a circuit with at most
@@ -298,8 +297,7 @@ theorem exists_extend_mul {κ : Type*} [Finite κ] (c : Circuit V R s)
       (c'.nonscalarCount_snoc_le _).trans (by rw [Finset.card_insert_of_notMem hm]; omega)⟩
     rcases Finset.mem_insert.mp hm' with rfl | hm'
     · exact ⟨Fin.last t, by rw [val_snoc_last, Gate.eval_mul, hi, hj]⟩
-    · obtain ⟨k, hk⟩ := hS m' hm'
-      exact ⟨k.castSucc, by rw [val_snoc_castSucc, hk]⟩
+    · exact c'.range_val_subset_range_val_snoc (.mul i j) (hS m' hm')
 
 /-- The product of the degree-one components of the two argument values of a multiplication
 gate, and `0` at a gate of another kind. -/
