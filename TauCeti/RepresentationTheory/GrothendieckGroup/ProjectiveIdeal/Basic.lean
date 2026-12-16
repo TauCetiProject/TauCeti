@@ -35,6 +35,8 @@ released under the Apache 2.0 license.
 ## Main declarations
 
 - `CategoryTheory.ObjectProperty.FullSubcategory.projObjToFDRep`,
+  `CategoryTheory.ObjectProperty.FullSubcategory.projObjToFDRep_ρ`,
+  `CategoryTheory.ObjectProperty.FullSubcategory.projObjToFDRepAsModuleEquiv`,
   `CategoryTheory.ObjectProperty.FullSubcategory.cartanMap_of_eq_fdRepK0RingEquiv_projObjToFDRep`
 - `FDRep.tensorProjObj`, `TauCeti.groupAlgebraProjSMulHom`,
   `TauCeti.instSMulGroupAlgebraK0ProjK0`, `TauCeti.instModuleGroupAlgebraK0ProjK0`,
@@ -58,12 +60,35 @@ variable {k G : Type u} [CommRing k] [Monoid G] [Finite G]
 
 /-- Underlying finite-dimensional `G`-representation of a finitely generated projective
 `k[G]`-module `P`. -/
-noncomputable abbrev _root_.CategoryTheory.ObjectProperty.FullSubcategory.projObjToFDRep
+@[expose]
+noncomputable def _root_.CategoryTheory.ObjectProperty.FullSubcategory.projObjToFDRep
     (P : (finiteProjectiveModules k[G]).FullSubcategory) : FDRep k G :=
   let : Module k P.obj := Module.restrictScalars k k[G] P.obj
   have : IsScalarTower k k[G] P.obj := IsScalarTower.restrictScalars k k[G] P.obj
   have : Module.Finite k P.obj := Module.Finite.trans k[G] P.obj
   FDRep.of (_root_.Representation.ofModule' (k := k) (G := G) P.obj)
+
+/-- The representation underlying `P.projObjToFDRep` is the representation attached to the
+`k[G]`-module `P.obj` itself. -/
+theorem _root_.CategoryTheory.ObjectProperty.FullSubcategory.projObjToFDRep_ρ
+    (P : (finiteProjectiveModules k[G]).FullSubcategory) :
+    P.projObjToFDRep.ρ =
+      (let : Module k P.obj := Module.restrictScalars k k[G] P.obj
+      have : IsScalarTower k k[G] P.obj := IsScalarTower.restrictScalars k k[G] P.obj
+      _root_.Representation.ofModule' (k := k) (G := G) P.obj) :=
+  (rfl)
+
+/-- The `k[G]`-module underlying `P.projObjToFDRep` is `P.obj` itself. -/
+noncomputable def _root_.CategoryTheory.ObjectProperty.FullSubcategory.projObjToFDRepAsModuleEquiv
+    (P : (finiteProjectiveModules k[G]).FullSubcategory) :
+    _root_.Representation.asModule P.projObjToFDRep.ρ ≃ₗ[k[G]] P.obj := by
+  let : Module k P.obj := Module.restrictScalars k k[G] P.obj
+  have : IsScalarTower k k[G] P.obj := IsScalarTower.restrictScalars k k[G] P.obj
+  have : Module.Finite k P.obj := Module.Finite.trans k[G] P.obj
+  let ρP := _root_.Representation.ofModule' (k := k) (G := G) P.obj
+  have : Module.Finite k[G] ρP.asModule := Module.Finite.of_restrictScalars_finite k k[G] _
+  let eAs : ρP.asModule ≃ₗ[k[G]] P.obj := TauCeti.Representation.ofModule'AsModuleEquiv P.obj
+  exact eAs
 
 end ProjObjToFDRep
 
@@ -85,12 +110,11 @@ theorem cartanMap_of_eq_fdRepK0RingEquiv_projObjToFDRep
   let : Module k P.obj := Module.restrictScalars k k[G] P.obj
   have : IsScalarTower k k[G] P.obj := IsScalarTower.restrictScalars k k[G] P.obj
   have : Module.Finite k P.obj := Module.Finite.trans k[G] P.obj
-  let ρP := _root_.Representation.ofModule' (k := k) (G := G) P.obj
-  have : Module.Finite k[G] ρP.asModule := Module.Finite.of_restrictScalars_finite k k[G] _
   let VP := P.projObjToFDRep
   have : Module.Finite k[G] (_root_.Representation.asModule VP.ρ) :=
     Module.Finite.of_restrictScalars_finite k k[G] _
-  let eAs : ρP.asModule ≃ₗ[k[G]] P.obj := TauCeti.Representation.ofModule'AsModuleEquiv P.obj
+  let eAs : _root_.Representation.asModule VP.ρ ≃ₗ[k[G]] P.obj :=
+    P.projObjToFDRepAsModuleEquiv
   have hIso : (⟨P.obj, (ModuleCat.isFG_iff P.obj).mpr
       (finiteProjectiveModules_iff.mp P.property).1⟩ : FGModuleCat.{u} k[G]) ≅
       FGModuleCat.of k[G] (_root_.Representation.asModule VP.ρ) := eAs.symm.toFGModuleCatIso
@@ -113,13 +137,13 @@ noncomputable def _root_.FDRep.tensorProjObj (V : FDRep k G) [Module.Projective 
     (finiteProjectiveModules k[G]).FullSubcategory := by
   let : Module k P.obj := Module.restrictScalars k k[G] P.obj
   have : IsScalarTower k k[G] P.obj := IsScalarTower.restrictScalars k k[G] P.obj
-  let ρP := _root_.Representation.ofModule' (k := k) (G := G) P.obj
+  let ρP := P.projObjToFDRep.ρ
   let ρV : _root_.Representation k G V := V.ρ
   have : Module.Finite k P.obj := Module.Finite.trans k[G] P.obj
   have hfin : Module.Finite k[G] (ρV.tprod ρP).asModule :=
     Module.Finite.of_restrictScalars_finite k k[G] _
   have : Projective (Rep.of ρP) := (Rep.projective_iff_moduleProjective (Rep.of ρP)).mpr
-    (Module.Projective.of_equiv (TauCeti.Representation.ofModule'AsModuleEquiv P.obj).symm)
+    (Module.Projective.of_equiv P.projObjToFDRepAsModuleEquiv.symm)
   have hproj : Module.Projective k[G] (ρV.tprod ρP).asModule :=
     (Rep.projective_iff_moduleProjective (Rep.of ρV ⊗ Rep.of ρP)).mp inferInstance
   exact ⟨ModuleCat.of k[G] (ρV.tprod ρP).asModule,
@@ -133,8 +157,7 @@ theorem _root_.FDRep.tensorProjObj_obj (V : FDRep k G) [Module.Projective k V]
       (let : Module k P.obj := Module.restrictScalars k k[G] P.obj
       have : IsScalarTower k k[G] P.obj := IsScalarTower.restrictScalars k k[G] P.obj
       ModuleCat.of k[G]
-        (_root_.Representation.tprod V.ρ
-          (_root_.Representation.ofModule' (k := k) (G := G) P.obj)).asModule) := (rfl)
+        (_root_.Representation.tprod V.ρ P.projObjToFDRep.ρ).asModule) := (rfl)
 
 end TensorProjObj
 
