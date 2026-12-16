@@ -8,13 +8,14 @@ module
 public import TauCeti.Geometry.Manifold.FixedPointIndex.Basic
 public import TauCeti.Geometry.Manifold.Instances.MappingTorus.ClosedOrbit.Perturbation
 public import TauCeti.Geometry.Manifold.Instances.MappingTorus.ClosedOrbit.Zeta
-import TauCeti.AlgebraicTopology.Singular.LocalHomology.FixedPointIndex.Homotopy
 import TauCeti.AlgebraicTopology.SemilocallySimplyConnected.LoopClass
 import TauCeti.Dynamics.PeriodicPts.PeriodicPair
 import TauCeti.Geometry.Diffeomorphism.Diffeotopy.Reparam
 import TauCeti.Geometry.Manifold.EuclideanNeighborhoodRetract
+import TauCeti.Geometry.Manifold.FixedPointIndex.Homotopy
 import TauCeti.Geometry.Manifold.LocallyContractible
 import TauCeti.Topology.Discrete
+import TauCeti.Topology.Homotopy.Homotopic.Iterate
 import TauCeti.Topology.Homotopy.LocallyContractible
 
 /-!
@@ -44,9 +45,9 @@ diffeotopy `Φ` reparametrized to the times `[0, s]` ends at `Φ_s`, so it induc
 label `F_s⁻¹_* [γ_x] ∈ H₁(Y_φ; ℤ)`. The closed orbit `τ ↦ F_s⁻¹ [n τ, x]` depends continuously on
 `(s, x)`. Since `Y_φ` is a manifold, nearby loops are conjugate, so they have the same class
 (`TauCeti.isLocallyConstant_loopClass`): the label is continuous on the compact fixed set
-`{(s, x) | ψ_s^[n] x = x}`. The labelled count of fixed points is then a homotopy invariant
-(`ContinuousMap.retractFixedPointIndex_eq_of_homotopy_of_continuousOn`), and both `ψ` and `ψ'` are
-compared with `φ`, at which the labels of the two isotopies agree.
+`{(s, x) | ψ_s^[n] x = x}`. The labelled count of the fixed points of `ψ^[n]` is then an index of
+`φ^[n]` (`TauCeti.retractFixedPointIndex_eq_sum_fixedPointSign_of_homotopy`), and both `ψ` and `ψ'`
+are compared with `φ`, at which the labels of the two isotopies agree.
 
 **The zeta function.** The coefficient at `g` of the logarithm of the transported orbit zeta
 function is `(1 / n) ∑ sgn det (1 - d(ψ^[n])_x)` over the fixed points `x` of `ψ^[n]` of label
@@ -151,6 +152,25 @@ private theorem continuous_isotopyMap_zpow (k : ℤ) :
   | pred i ih =>
     simp only [zpow_sub_one, Diffeomorph.mul_apply]
     exact ih.comp h₂
+
+/-- The homotopy `(s, x) ↦ ψ_s x` from `φ` to `ψ`. -/
+private def isotopyMapHomotopy (Φ : Diffeotopy I ∞ M) (hΦ : ψ * Φ.final = φ) :
+    ContinuousMap.Homotopy (⟨φ, φ.continuous⟩ : C(M, M)) ⟨ψ, ψ.continuous⟩ where
+  toFun p := isotopyMap φ Φ p.1 p.2
+  continuous_toFun := by simpa only [zpow_one] using continuous_isotopyMap_zpow (φ := φ) (Φ := Φ) 1
+  map_zero_left x := by simp only [isotopyMap_zero, ContinuousMap.coe_mk]
+  map_one_left x := by simp only [isotopyMap_one hΦ, ContinuousMap.coe_mk]
+
+/-- The homotopy `(s, x) ↦ ψ_s^[n] x` from `φ^[n]` to `ψ^[n]`. -/
+private def isotopyHomotopy (Φ : Diffeotopy I ∞ M) (hΦ : ψ * Φ.final = φ) (n : ℕ) :
+    ContinuousMap.Homotopy (⟨(⇑φ)^[n], φ.continuous.iterate n⟩ : C(M, M))
+      ⟨(⇑ψ)^[n], ψ.continuous.iterate n⟩ :=
+  (isotopyMapHomotopy Φ hΦ).iterate n
+
+/-- The homotopy `isotopyHomotopy Φ hΦ n` at time `s` is `ψ_s^[n]`. -/
+private theorem isotopyHomotopy_apply (hΦ : ψ * Φ.final = φ) (n : ℕ) (p : unitInterval × M) :
+    isotopyHomotopy Φ hΦ n p = (⇑(isotopyMap φ Φ p.1))^[n] p.2 :=
+  ContinuousMap.Homotopy.iterate_apply _ _ _
 
 /-! ### The closed orbits of the isotopy, carried to `Y_φ` -/
 
@@ -325,44 +345,21 @@ section Count
 
 variable [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] [CompactSpace M] [IsManifold I ∞ M]
 
-/-- The homotopy `(s, x) ↦ ψ_s^[n] x` from `φ^[n]` to `ψ^[n]`. -/
-private def isotopyHomotopy (Φ : Diffeotopy I ∞ M) (hΦ : ψ * Φ.final = φ) (n : ℕ) :
-    ContinuousMap.Homotopy (⟨(⇑φ)^[n], φ.continuous.iterate n⟩ : C(M, M))
-      ⟨(⇑ψ)^[n], ψ.continuous.iterate n⟩ where
-  toFun p := (⇑(isotopyMap φ Φ p.1))^[n] p.2
-  continuous_toFun := by
-    simpa only [zpow_natCast, Diffeomorph.coe_pow] using continuous_isotopyMap_zpow (n : ℤ)
-  map_zero_left x := by
-    simp only [isotopyMap_zero, ContinuousMap.coe_mk]
-  map_one_left x := by
-    simp only [isotopyMap_one hΦ, ContinuousMap.coe_mk]
-
 omit [FiniteDimensional ℝ E] [I.Boundaryless] in
 /-- The label is continuous on the fixed set of the homotopy `ψ_s^[n]`, being locally constant
 there. -/
 private theorem continuousOn_isotopyLabel (hΦ : ψ * Φ.final = φ) (n : ℕ)
     [TopologicalSpace (((singularChains ℤ).obj (TopCat.of (SmoothMappingTorus φ))).homology 1)] :
-    ContinuousOn (isotopyLabel (φ := φ) Φ n) {p | isotopyHomotopy Φ hΦ n p = p.2} :=
-  continuousOn_iff_continuous_domRestrict.2 (isLocallyConstant_restrict_isotopyLabel n).continuous
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] in
-/-- At each time `t`, the points that are not fixed points of `ψ_t^[n]` with a label other than
-`g` form an open set. -/
-private theorem isOpen_setOf_isotopyLabel (hΦ : ψ * Φ.final = φ) (n : ℕ) (t : unitInterval)
-    (g : ((singularChains ℤ).obj (TopCat.of (SmoothMappingTorus φ))).homology 1) :
-    IsOpen {x | isotopyHomotopy Φ hΦ n (t, x) = x → isotopyLabel Φ n (t, x) = g} := by
-  -- Labels are compared in the discrete topology.
-  let _ : TopologicalSpace
-      (((singularChains ℤ).obj (TopCat.of (SmoothMappingTorus φ))).homology 1) := ⊥
-  have : DiscreteTopology
-      (((singularChains ℤ).obj (TopCat.of (SmoothMappingTorus φ))).homology 1) := ⟨rfl⟩
-  exact ((continuousOn_isotopyLabel hΦ n).isOpen_setOf_mem_imp_eq
-    (isClosed_eq (isotopyHomotopy Φ hΦ n).continuous continuous_snd) g).preimage
-      (Continuous.prodMk_right t)
+    ContinuousOn (isotopyLabel (φ := φ) Φ n) {p | isotopyHomotopy Φ hΦ n p = p.2} := by
+  simp only [isotopyHomotopy_apply]
+  exact continuousOn_iff_continuous_domRestrict.2
+    (isLocallyConstant_restrict_isotopyLabel n).continuous
 
 /-- The labelled count of the fixed points of `ψ^[n]` is the fixed-point index of `φ^[n]` on an
 open set containing exactly the fixed points of `φ^[n]` whose label at time `0` is `g`. -/
 private theorem sum_fixedPointSign_eq_retractFixedPointIndex (hΦ : ψ * Φ.final = φ) {n : ℕ}
+    [TopologicalSpace (((singularChains ℤ).obj (TopCat.of (SmoothMappingTorus φ))).homology 1)]
+    [DiscreteTopology (((singularChains ℤ).obj (TopCat.of (SmoothMappingTorus φ))).homology 1)]
     (g : ((singularChains ℤ).obj (TopCat.of (SmoothMappingTorus φ))).homology 1) {s : Finset M}
     (hs : ∀ x, x ∈ s ↔ ∃ hx : IsPeriodicPt ψ n x, ContinuousMap.singularHomologyMap ℤ 1
       (congrDiffeotopy Φ hΦ le_rfl).symm.toHomeomorph.toContinuousMap
@@ -373,32 +370,13 @@ private theorem sum_fixedPointSign_eq_retractFixedPointIndex (hΦ : ψ * Φ.fina
       ((⟨(⇑φ)^[n], φ.continuous.iterate n⟩ : C(M, M)).comp
         U.subtypeVal).retractFixedPointIndex := by
   have := IsEuclideanNeighborhoodRetract.of_isManifold (M := M) I
-  -- Labels are compared in the discrete topology.
-  let _ : TopologicalSpace
-      (((singularChains ℤ).obj (TopCat.of (SmoothMappingTorus φ))).homology 1) := ⊥
-  have : DiscreteTopology
-      (((singularChains ℤ).obj (TopCat.of (SmoothMappingTorus φ))).homology 1) := ⟨rfl⟩
   set H := isotopyHomotopy Φ hΦ n
-  have hF : IsCompact {p : unitInterval × M | H p = p.2} :=
-    (isClosed_eq H.continuous continuous_snd).isCompact
-  have hℓ := continuousOn_isotopyLabel hΦ n
-  -- At time `1`, the open set of the points that are not fixed points of another label.
-  let U₁ : Opens M := ⟨{x | H (1, x) = x → isotopyLabel Φ n (1, x) = g},
-    isOpen_setOf_isotopyLabel hΦ n 1 g⟩
-  have hH₁ (x : M) : H (1, x) = (⇑ψ)^[n] x := H.apply_one x
-  have hmem (x : M) : x ∈ s ↔ x ∈ U₁ ∧ (⇑ψ)^[n] x = x := by
-    -- Membership in `U₁` is its defining condition, an `Opens` built from a set.
-    change _ ↔ (H (1, x) = x → isotopyLabel Φ n (1, x) = g) ∧ _
-    rw [hs x, hH₁]
-    exact ⟨fun ⟨hx, hg⟩ ↦ ⟨fun _ ↦ (isotopyLabel_one hΦ hx).trans hg, hx⟩,
-      fun ⟨hg, hx⟩ ↦ ⟨hx, (isotopyLabel_one hΦ hx).symm.trans (hg hx)⟩⟩
-  rw [ContinuousMap.retractFixedPointIndex_eq_of_homotopy_of_continuousOn H hF hℓ g
-      (U₁ := U₁) (fun x hx ↦ hU x hx) fun x hx ↦ imp_iff_right (by rwa [hH₁]),
-    retractFixedPointIndex_eq_sum_localFixedPointIndex I
-      (F := ⟨(⇑ψ)^[n], ψ.continuous.iterate n⟩) (fun _ ↦ rfl)
-      (s := s) hmem]
-  exact Finset.sum_congr rfl fun x hx ↦ ((h x hx).localFixedPointIndex_eq_fixedPointSign
-    (f := ⟨(⇑ψ)^[n], ψ.continuous.iterate n⟩)).symm
+  refine (retractFixedPointIndex_eq_sum_fixedPointSign_of_homotopy I H
+    (isClosed_eq H.continuous continuous_snd).isCompact (continuousOn_isotopyLabel hΦ n) g hU
+    (fun x ↦ ?_) h).symm
+  rw [hs x]
+  exact ⟨fun ⟨hx, hg⟩ ↦ ⟨hx, (isotopyLabel_one hΦ hx).trans hg⟩,
+    fun ⟨hx, hg⟩ ↦ ⟨hx, (isotopyLabel_one hΦ hx).symm.trans hg⟩⟩
 
 /-- **Signed counts of labelled fixed points do not depend on the perturbation.** Let `φ` be a
 diffeomorphism of a compact boundaryless manifold, and let `ψ ∘ Φ₁ = φ` and `ψ' ∘ Φ'₁ = φ` for
@@ -420,10 +398,16 @@ theorem sum_fixedPointSign_eq_of_congrDiffeotopy {ψ' : M ≃ₘ⟮I, I⟯ M} (�
     (h : ∀ x ∈ s, IsNondegenerateFixedPt I (⇑ψ)^[n] x)
     (h' : ∀ x ∈ s', IsNondegenerateFixedPt I (⇑ψ')^[n] x) :
     ∑ x ∈ s, fixedPointSign I (⇑ψ)^[n] x = ∑ x ∈ s', fixedPointSign I (⇑ψ')^[n] x := by
+  -- Labels are compared in the discrete topology.
+  let _ : TopologicalSpace
+      (((singularChains ℤ).obj (TopCat.of (SmoothMappingTorus φ))).homology 1) := ⊥
+  have : DiscreteTopology
+      (((singularChains ℤ).obj (TopCat.of (SmoothMappingTorus φ))).homology 1) := ⟨rfl⟩
   -- Both counts are the index of `φ^[n]` on the points that are not fixed points of another label.
   set H := isotopyHomotopy Φ hΦ n
   let U : Opens M := ⟨{x | H (0, x) = x → isotopyLabel Φ n (0, x) = g},
-    isOpen_setOf_isotopyLabel hΦ n 0 g⟩
+    ((continuousOn_isotopyLabel hΦ n).isOpen_setOf_mem_imp_eq
+      (isClosed_eq H.continuous continuous_snd) g).preimage (Continuous.prodMk_right 0)⟩
   have hH₀ (x : M) : H (0, x) = (⇑φ)^[n] x := H.apply_zero x
   rw [sum_fixedPointSign_eq_retractFixedPointIndex hΦ g hs h U fun x hx ↦ imp_iff_right
       (by rwa [hH₀]),
