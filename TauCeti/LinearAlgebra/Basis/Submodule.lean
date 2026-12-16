@@ -125,7 +125,31 @@ theorem exists_linearIndependent_span_inf_sup (U W : Submodule k V)
 
 end Submodule
 
+/-- The span of a finite family is finitely generated. Used locally to infer finiteness for
+the spans of families restricted to a finset. -/
+local instance Module.Finite.span_range {R V I : Type*} [Semiring R] [AddCommMonoid V]
+    [Module R V] [Finite I]
+    (v : I → V) : Module.Finite R (span R (Set.range v)) :=
+  Module.Finite.span_of_finite R (Set.finite_range v)
+
 namespace Module.Basis
+
+/-- If the vectors of a second basis at the matched indices lie in a finite coordinate
+subspace of the first basis, the two subfamilies span the same ambient subspace. -/
+theorem span_eq_of_mem_span_image {K E ι κ : Type*} [DivisionRing K] [AddCommGroup E] [Module K E]
+    {W : Submodule K E} (b : Basis ι K W) (c : Basis κ K W) (e : ι ≃ κ) {s : Finset ι}
+    (h : ∀ i ∈ s, c (e i) ∈ span K (b '' (s : Set ι))) :
+    span K (Set.range ((fun i ↦ (c (e i) : E)) ∘ (Subtype.val : ↥s → ι))) =
+      span K (Set.range ((fun i ↦ (b i : E)) ∘ (Subtype.val : ↥s → ι))) := by
+  have hb := b.linearIndependent_coe_basis.comp (Subtype.val : ↥s → ι) Subtype.val_injective
+  have hc := c.linearIndependent_coe_basis.comp (e ∘ (Subtype.val : ↥s → ι))
+    (e.injective.comp Subtype.val_injective)
+  refine eq_of_le_of_finrank_eq (span_le.mpr (Set.range_subset_iff.mpr fun i ↦ ?_)) ?_
+  · rw [Set.range_comp, Subtype.range_coe]
+    have hm := apply_mem_span_image_of_mem_span W.subtype (h i i.property)
+    rw [Set.image_image] at hm
+    exact hm
+  · exact (finrank_span_eq_card hc).trans (finrank_span_eq_card hb).symm
 
 variable {R S M N α : Type*} [Semiring R] [Semiring S]
   [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N] [Module S N]

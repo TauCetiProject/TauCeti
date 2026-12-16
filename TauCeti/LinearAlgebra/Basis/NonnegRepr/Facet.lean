@@ -89,7 +89,8 @@ theorem span_image_le_of_dualFace_subset (h : b.dualFace s ⊆ c.dualFace t) :
     Submodule.span R (c '' t) ≤ Submodule.span R (b '' s) := by
   refine Submodule.span_le.mpr ?_
   rintro _ ⟨l, hl, rfl⟩
-  exact b.mem_span_image_iff_repr_eq_zero.mpr fun k hk ↦
+  refine b.mem_span_image_iff_repr_eq_zero.mpr fun k hk ↦ ?_
+  simpa only [coord_apply] using
     (c.mem_dualFace_iff.mp (h (b.coord_mem_dualFace hk))).1 l hl
 
 /-- Inclusion of dual facets already forces the second normal to be a multiple of the first. -/
@@ -132,14 +133,14 @@ private theorem exists_index_of_dualFace_eq (h : b.dualFace s = c.dualFace t)
       (∀ l ∈ t, b.repr (c l) m = 0) ∧ ∀ l, 0 ≤ b.repr (c l) m := by
     have hm' := b.coord_mem_dualFace hm
     rw [h, mem_dualFace_iff] at hm'
-    exact hm'
+    simpa only [coord_apply] using hm'
   by_cases hk : k ∈ s
   · exact ⟨n ⟨k, hk⟩, fun _ ↦ rfl, fun hn ↦ (hn hk).elim, fun hn ↦ (hn hk).elim,
       fun m hm _ ↦ (hrow m hm).1 _ (n ⟨k, hk⟩).property⟩
   have hcol (l : κ) (hl : l ∉ t) : 0 ≤ c.repr (b k) l := by
     have hl' := c.coord_mem_dualFace hl
     rw [← h, mem_dualFace_iff] at hl'
-    exact hl'.2 k
+    simpa only [coord_apply] using hl'.2 k
   -- Expand the Kronecker delta through the other basis. Only finite supports enter.
   have hsum (m : ι) : ∑ l ∈ (c.repr (b k)).support, c.repr (b k) l * b.repr (c l) m =
       Finsupp.single k 1 m := by
