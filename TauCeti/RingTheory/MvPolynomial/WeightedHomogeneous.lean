@@ -13,6 +13,7 @@ import Mathlib.Algebra.MonoidAlgebra.Grading
 import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
 import Mathlib.RingTheory.GradedAlgebra.RingHom
 import TauCeti.Data.Finsupp.Weight
+import TauCeti.RingTheory.GradedAlgebra.Basic
 
 /-!
 # Weighted homogeneity under substitution and evaluation
@@ -886,12 +887,9 @@ namespace WeightedHomogeneousSubmodule
 multiplicative grading. -/
 theorem gradedMonoid_map {M A : Type*} [AddCommMonoid M] [CommSemiring R]
     [Semiring A] [Algebra R A] (w : σ → M) (e : MvPolynomial σ R ≃ₐ[R] A) :
-    SetLike.GradedMonoid (fun n ↦ (weightedHomogeneousSubmodule R w n).map e.toLinearMap) where
-  one_mem := Submodule.mem_map.mpr ⟨1, isWeightedHomogeneous_one R w, map_one e⟩
-  mul_mem _ _ _ _ ha hb := by
-    obtain ⟨a, ha', rfl⟩ := Submodule.mem_map.mp ha
-    obtain ⟨b, hb', rfl⟩ := Submodule.mem_map.mp hb
-    exact Submodule.mem_map.mpr ⟨a * b, ha'.mul hb', map_mul e _ _⟩
+    SetLike.GradedMonoid (fun n ↦ (weightedHomogeneousSubmodule R w n).map e.toLinearMap) := by
+  let := WeightedHomogeneousSubmodule.gradedMonoid (R := R) (w := w)
+  exact TauCeti.GradedAlgebra.gradedMonoid_map (weightedHomogeneousSubmodule R w) e.toAlgHom
 
 /-- An algebra equivalence transports the weighted polynomial decomposition to an internal
 direct sum decomposition of its target. -/
