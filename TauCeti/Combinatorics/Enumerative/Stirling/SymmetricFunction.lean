@@ -11,10 +11,11 @@ public import Mathlib.RingTheory.Polynomial.Pochhammer
 public import Mathlib.RingTheory.PowerSeries.Basic
 import Mathlib.Data.Fintype.BigOperators
 import Mathlib.RingTheory.Polynomial.Vieta
-import Mathlib.RingTheory.PowerSeries.WellKnown
 import TauCeti.Combinatorics.Enumerative.Stirling.Basic
 import TauCeti.Combinatorics.Enumerative.Stirling.GeneratingFunction
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Complete.Basic
+import TauCeti.RingTheory.Polynomial.Pochhammer
+import TauCeti.RingTheory.PowerSeries.Geometric.Basic
 
 /-!
 # Stirling numbers as symmetric functions of consecutive integers
@@ -52,16 +53,7 @@ namespace TauCeti
 
 open Finset
 
-/-- The rising factorial is the product `X (X + 1) ⋯ (X + n - 1)`. -/
-theorem ascPochhammer_eq_prod_X_add_C (R : Type*) [CommSemiring R] (n : ℕ) :
-    ascPochhammer R n = ∏ i ∈ range n, (Polynomial.X + Polynomial.C (i : R)) := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [ascPochhammer_succ_right, prod_range_succ, ih]
-    simp
-
-/-- 4.4: `[n, n - j] = e_j(0, 1, …, n - 1)` for `j ≤ n` (Stanley, (1.29); Charalambides,
+/-- `[n, n - j] = e_j(0, 1, …, n - 1)` for `j ≤ n` (Stanley, (1.29); Charalambides,
 Theorem 8.1, (8.11)). -/
 theorem stirlingFirst_eq_aeval_esymm {R : Type*} [CommSemiring R] {n j : ℕ} (hj : j ≤ n) :
     (Nat.stirlingFirst n (n - j) : R) =
@@ -70,18 +62,15 @@ theorem stirlingFirst_eq_aeval_esymm {R : Type*} [CommSemiring R] {n j : ℕ} (h
   have h := Multiset.prod_X_add_C_coeff' (univ : Finset (Fin n)).val
     (fun i : Fin n => ((i : ℕ) : R)) (k := n - j) (by rw [hcard]; exact Nat.sub_le n j)
   rw [hcard, Nat.sub_sub_self hj] at h
+  have hasc : ascPochhammer R n = ∏ i ∈ range n, (Polynomial.X + Polynomial.C (i : R)) := by
+    rw [ascPochhammer_eq_prod_range]
+    simp
   rw [MvPolynomial.aeval_esymm_eq_multiset_esymm, ← h, ← coeff_ascPochhammer (R := R),
-    ascPochhammer_eq_prod_X_add_C, ← Fin.prod_univ_eq_prod_range, prod_eq_multiset_prod]
-
-/-- The geometric series: `(∑ₙ aⁿ Xⁿ) (1 - a X) = 1`. -/
-theorem mk_pow_mul_one_sub_C_mul_X {S : Type*} [CommRing S] (a : S) :
-    (PowerSeries.mk fun n => a ^ n) * (1 - PowerSeries.C a * PowerSeries.X) = 1 := by
-  have h := congrArg (PowerSeries.rescale a) (PowerSeries.mk_one_mul_one_sub_eq_one S)
-  simpa [PowerSeries.rescale_mk, PowerSeries.rescale_X] using h
+    hasc, ← Fin.prod_univ_eq_prod_range, prod_eq_multiset_prod]
 
 /-- The product of the geometric series `∑ₙ (j X)ⁿ` over `1 ≤ j ≤ k` is the inverse of
 `∏_{j = 1}^k (1 - j X)`. -/
-theorem prod_range_mk_pow_mul_prod_Icc (S : Type*) [CommRing S] (k : ℕ) :
+private theorem prod_mk_pow_mul_prod_one_sub_mul_X_eq_one (S : Type*) [CommRing S] (k : ℕ) :
     (∏ i ∈ range k, PowerSeries.mk fun n => ((i : S) + 1) ^ n) *
       ∏ j ∈ Icc 1 k, (1 - (j : PowerSeries S) * PowerSeries.X) = 1 := by
   induction k with
@@ -90,11 +79,11 @@ theorem prod_range_mk_pow_mul_prod_Icc (S : Type*) [CommRing S] (k : ℕ) :
   | succ k ih =>
     rw [prod_range_succ, prod_Icc_succ_top (Nat.succ_le_succ (Nat.zero_le k)), mul_mul_mul_comm,
       ih, one_mul]
-    simpa using mk_pow_mul_one_sub_C_mul_X ((k : S) + 1)
+    simpa using powerSeries_mk_pow_mul_one_sub_C_mul_X_eq_one ((k : S) + 1)
 
 /-- `S(n + k, k) = h_n(1, 2, …, k)` in a commutative ring; see
 `TauCeti.stirlingSecond_add_eq_aeval_hsymm` for commutative semirings. -/
-theorem stirlingSecond_add_eq_aeval_hsymm_of_commRing {S : Type*} [CommRing S] (n k : ℕ) :
+private theorem stirlingSecond_add_eq_aeval_hsymm_of_commRing {S : Type*} [CommRing S] (n k : ℕ) :
     (Nat.stirlingSecond (n + k) k : S) =
       MvPolynomial.aeval (fun i : Fin k => ((i : ℕ) : S) + 1)
         (MvPolynomial.hsymm (Fin k) S n) := by
@@ -106,22 +95,13 @@ theorem stirlingSecond_add_eq_aeval_hsymm_of_commRing {S : Type*} [CommRing S] (
       ∏ i ∈ range k, PowerSeries.mk fun m => ((i : S) + 1) ^ m := by
     rw [mk_aeval_hsymm_eq_prod_mk_pow]
     exact Fin.prod_univ_eq_prod_range (fun i : ℕ => PowerSeries.mk fun m => ((i : S) + 1) ^ m) k
-  have h2 := prod_range_mk_pow_mul_prod_Icc S k
+  have h2 := prod_mk_pow_mul_prod_one_sub_mul_X_eq_one S k
   rw [← hH] at h2
   have hc := congrArg (PowerSeries.coeff (n + k))
     (aux _ _ _ _ (Nat.mk_stirlingSecond_mul_prod (R := S) k) h2)
   rwa [PowerSeries.coeff_mk, PowerSeries.coeff_X_pow_mul, PowerSeries.coeff_mk] at hc
 
-/-- Casting `h_n` evaluated at natural numbers: the cast of `h_n(f)` is `h_n` of the casts. -/
-theorem natCast_aeval_hsymm {σ : Type*} [Fintype σ] [DecidableEq σ] (R : Type*) [CommSemiring R]
-    (f : σ → ℕ) (n : ℕ) :
-    ((MvPolynomial.aeval f (MvPolynomial.hsymm σ ℕ n) : ℕ) : R) =
-      MvPolynomial.aeval (fun i => (f i : R)) (MvPolynomial.hsymm σ R n) := by
-  have h := MvPolynomial.map_aeval_eq_aeval_map (Nat.castRingHom R) (Nat.castRingHom R)
-    (Subsingleton.elim _ _) (MvPolynomial.hsymm σ ℕ n) f
-  simpa [MvPolynomial.map_hsymm] using h
-
-/-- 4.4: `S(n + k, k) = h_n(1, 2, …, k)` (Comtet, Theorem 5.2D, [2e]; Charalambides,
+/-- `S(n + k, k) = h_n(1, 2, …, k)` (Comtet, Theorem 5.2D, [2e]; Charalambides,
 Theorem 8.11). -/
 theorem stirlingSecond_add_eq_aeval_hsymm {R : Type*} [CommSemiring R] (n k : ℕ) :
     (Nat.stirlingSecond (n + k) k : R) =
@@ -129,11 +109,16 @@ theorem stirlingSecond_add_eq_aeval_hsymm {R : Type*} [CommSemiring R] (n k : �
   have hN : Nat.stirlingSecond (n + k) k =
       MvPolynomial.aeval (fun i : Fin k => (i : ℕ) + 1) (MvPolynomial.hsymm (Fin k) ℕ n) := by
     have hZ := stirlingSecond_add_eq_aeval_hsymm_of_commRing (S := ℤ) n k
-    have hc := natCast_aeval_hsymm ℤ (fun i : Fin k => (i : ℕ) + 1) n
-    simp only [Nat.cast_add, Nat.cast_one] at hc
+    have hc : ((MvPolynomial.aeval (fun i : Fin k => (i : ℕ) + 1)
+        (MvPolynomial.hsymm (Fin k) ℕ n) : ℕ) : ℤ) =
+        MvPolynomial.aeval (fun i : Fin k => ((i : ℕ) : ℤ) + 1)
+          (MvPolynomial.hsymm (Fin k) ℤ n) := by
+      simpa [Function.comp_def] using
+        map_aeval_hsymm (Nat.castRingHom ℤ) (fun i : Fin k => (i : ℕ) + 1) n
     rw [← hc] at hZ
     exact_mod_cast hZ
-  rw [hN, natCast_aeval_hsymm]
-  simp only [Nat.cast_add, Nat.cast_one]
+  rw [hN]
+  simpa [Function.comp_def] using
+    map_aeval_hsymm (Nat.castRingHom R) (fun i : Fin k => (i : ℕ) + 1) n
 
 end TauCeti
