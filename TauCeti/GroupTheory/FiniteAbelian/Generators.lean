@@ -23,7 +23,8 @@ Lifting a basis of `G ⧸ H` gives, for a subgroup `H` of finite index of a comm
 finitely many elements `p i` and integers `n i ≥ 2` with `∏ n i = [G : H]`, `p i ^ n i ∈ H`, such
 that `H` and the `p i` generate `G` (`Subgroup.exists_pow_mem_and_sup_closure_range_eq_top`). A
 homomorphism that vanishes on `H` is then killed by `n i` at `p i`, and it is trivial as soon as it
-vanishes at every `p i` (`Subgroup.exists_pow_eq_one_and_eq_one_of_le_ker`).
+vanishes at every `p i`
+(`Subgroup.exists_pow_eq_one_and_eq_one_of_forall_apply_eq_one_of_le_ker`).
 -/
 
 public section
@@ -68,31 +69,32 @@ theorem exists_pow_mem_and_sup_closure_range_eq_top {G : Type*} [CommGroup G] (H
   let p : ι → G := fun i ↦ (σ i).out
   have hp (i : ι) : (p i : G ⧸ H) = σ i := QuotientGroup.out_eq' (σ i)
   refine ⟨ι, inferInstance, p, fun i ↦ orderOf (σ i), hord, by rw [hprod, index], fun i ↦ ?_, ?_⟩
-  · rw [← QuotientGroup.eq_one_iff, QuotientGroup.mk_pow, hp, pow_orderOf_eq_one]
+  · rw [← QuotientGroup.eq_one_iff]
+    simp [hp]
   · -- The `p i` generate `G` modulo `H`, since their classes generate `G ⧸ H`.
+    have hcomp : ⇑(QuotientGroup.mk' H) ∘ p = σ :=
+      funext fun i ↦ by simp only [Function.comp_apply, QuotientGroup.mk'_apply, hp]
     have hmap : (closure (Set.range p)).map (QuotientGroup.mk' H) = ⊤ := by
-      rw [MonoidHom.map_closure, ← Set.range_comp, show ⇑(QuotientGroup.mk' H) ∘ p = σ from
-        funext hp, hσ]
-    rw [← comap_top (QuotientGroup.mk' H), ← hmap, comap_map_eq, QuotientGroup.ker_mk', sup_comm]
+      rw [MonoidHom.map_closure, ← Set.range_comp, hcomp, hσ]
+    simpa [comap_map_eq, sup_comm] using congrArg (comap (QuotientGroup.mk' H)) hmap
 
 /-- **Homomorphisms vanishing on a subgroup of finite index are detected at finitely many points.**
 For a subgroup `H` of finite index of a commutative group `G` there are finitely many elements
 `p i` and integers `n i ≥ 2` with `∏ n i = [G : H]` such that every homomorphism `f` from `G`
 to a monoid with `H ≤ ker f` satisfies `f (p i) ^ n i = 1`, and is trivial if `f (p i) = 1` for
 all `i`. -/
-theorem exists_pow_eq_one_and_eq_one_of_le_ker {G : Type*} [CommGroup G] (H : Subgroup G)
-    [H.FiniteIndex] : ∃ (ι : Type) (_ : Fintype ι) (p : ι → G) (n : ι → ℕ),
+theorem exists_pow_eq_one_and_eq_one_of_forall_apply_eq_one_of_le_ker {G : Type*} [CommGroup G]
+    (H : Subgroup G) [H.FiniteIndex] : ∃ (ι : Type) (_ : Fintype ι) (p : ι → G) (n : ι → ℕ),
       (∀ i, 1 < n i) ∧ ∏ i, n i = H.index ∧
         ∀ {M : Type*} [Monoid M] (f : G →* M), H ≤ f.ker →
           (∀ i, f (p i) ^ n i = 1) ∧ ((∀ i, f (p i) = 1) → f = 1) := by
   obtain ⟨ι, _, p, n, hn, hprod, hpow, hgen⟩ := H.exists_pow_mem_and_sup_closure_range_eq_top
   refine ⟨ι, inferInstance, p, n, hn, hprod, fun f hf ↦ ⟨fun i ↦ ?_, fun h ↦ ?_⟩⟩
   · rw [← map_pow]
-    exact hf (hpow i)
+    exact MonoidHom.mem_ker.1 (hf (hpow i))
   · -- `ker f` contains `H` and the `p i`, which together generate `G`.
-    have htop : (⊤ : Subgroup G) ≤ f.ker := by
-      rw [← hgen]
-      exact sup_le hf ((closure_le _).2 (Set.range_subset_iff.2 h))
-    exact MonoidHom.ext fun g ↦ htop (mem_top g)
+    refine MonoidHom.ker_eq_top_iff.1 (top_le_iff.1 ?_)
+    rw [← hgen]
+    exact sup_le hf ((closure_le _).2 (Set.range_subset_iff.2 fun i ↦ MonoidHom.mem_ker.2 (h i)))
 
 end Subgroup

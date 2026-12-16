@@ -18,14 +18,24 @@ finite places and `m : ℕ`, and write `U^S` for the finite ideles that are loca
 places of `S` (`IsDedekindDomain.FiniteAdeleRing.localPowerSubgroup`). A homomorphism `θ` on the
 finite ideles that is killed by `m`, trivial on `Kˣ`, and trivial on the everywhere-integral units
 whose components at `S` are `1` vanishes on the subgroup `A = Kˣ · (P ∩ U^S)`. This subgroup has
-index dividing `h · [𝔸_{K,f}ˣ : P]`, `h` the class number, so, when `P` has finite index,
+index dividing `h · [𝔸_{K,f}ˣ : P]`, `h` the class number. Here, as for `Nat.card` and
+`Subgroup.index`, an infinite cardinal or index counts as `0`, so the divisibility always holds
+but says nothing unless the class group is finite and `P` has finite index. When they are,
 `𝔸_{K,f}ˣ ⧸ A` is a finite abelian group, and lifting a basis of it gives finitely many finite
 ideles `p i` and integers `n i ≥ 2` with `∏ n i ∣ h · [𝔸_{K,f}ˣ : P]` such that every such `θ` is
 killed by `n i` at `p i`, and is trivial as soon as it vanishes at every `p i`.
 
-This is the idelic half of the detecting points of a totally complex number field: composed with
-the Artin map, the characters of its absolute Galois group that are killed by `m` and unramified
-outside `S` become homomorphisms `θ` as above, and the images of the `p i` detect them.
+This is the idelic half of the detecting points of a totally complex number field. Let `χ` be a
+character of its absolute Galois group that is killed by `m` and unramified outside `S`, and let
+`θ` be `χ` composed with the Artin map on the finite ideles. Then `θ` is killed by `m`; global
+reciprocity makes `θ` trivial on `Kˣ`; and local reciprocity, which identifies the image of the
+local units at `v` with the inertia group at `v`, makes `θ` trivial on the local units outside
+`S`, so `θ` satisfies the hypotheses above. Since the field has no real places, the archimedean
+components `ℂˣ` are connected and the Artin map sends them to `1`, so the surjectivity of the
+idelic Artin map onto the abelianization of the Galois group restricts to the finite ideles.
+Hence `θ = 1` forces `χ = 1`, and the Artin images of the `p i` detect the characters `χ`. These
+reciprocity statements are not used here: they are the input needed to transfer the points to the
+Galois side.
 
 The index bound is the product of two divisibilities. Modulo `Kˣ · U^S` the finite ideles are a
 quotient of the class group, and `A ∩ U^S ⊇ P ∩ U^S`, so `[A ⊔ U^S : A] = [U^S : A ∩ U^S]`
@@ -49,9 +59,10 @@ idele, even for an infinite set `S`.
 * `IsDedekindDomain.FiniteAdeleRing.localPowerSubgroup_inf_sIntegralUnits_le`: an idele that is
   an `m`-th power at `S` and a local unit outside `S` is an `m`-th power times an
   everywhere-integral unit with components `1` at `S`.
-* `FiniteAdeleRing.range_unitEmbedding_sup_localPowerSubgroup_inf_sIntegralUnits_le_ker`: a
-  homomorphism killed by `m`, trivial on `Kˣ` and on the everywhere-integral units with components
-  `1` at `S` vanishes on `Kˣ · (P ∩ U^S)`.
+* `range_unitEmbedding_sup_localPowerSubgroup_inf_sIntegralUnits_le_ker`, in the namespace
+  `IsDedekindDomain.FiniteAdeleRing` (its full name is longer than a line): a homomorphism killed
+  by `m`, trivial on `Kˣ` and on the everywhere-integral units with components `1` at `S` vanishes
+  on `Kˣ · (P ∩ U^S)`.
 * `IsDedekindDomain.FiniteAdeleRing.exists_detecting_points_of_le_ker`: for a subgroup `N` of
   finite index, finitely many finite ideles `p i`, with integers `n i ≥ 2` multiplying to a
   divisor of `h · [𝔸_{K,f}ˣ : N]`, detect the homomorphisms vanishing on `Kˣ · (N ∩ U^S)`.
@@ -87,8 +98,10 @@ variable {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K]
 variable (K) in
 /-- **The class number bounds the index of `Kˣ · U^S`.** For every set `S` of places, the
 principal finite ideles together with the finite ideles that are local units outside `S` have
-index dividing the class number: they contain the kernel `Kˣ · 𝒪̂ˣ` of the class-group map. With
-an infinite class group, `Nat.card` is `0` and the statement is trivial. -/
+index dividing the class number: they contain the kernel `Kˣ · 𝒪̂ˣ` of the class-group map. When
+the class group is finite this bounds the index by the class number. An infinite cardinal or
+index counts as `0` in `Nat.card` and `Subgroup.index`, so with an infinite class group the
+statement is trivial. -/
 theorem index_range_unitEmbedding_sup_sIntegralUnits_dvd (S : Set (HeightOneSpectrum R)) :
     ((unitEmbedding R K).range ⊔ sIntegralUnits R K S).index ∣ Nat.card (ClassGroup R) := by
   have hle : (toClassGroup R K).ker ≤ (unitEmbedding R K).range ⊔ sIntegralUnits R K S := by
@@ -97,12 +110,14 @@ theorem index_range_unitEmbedding_sup_sIntegralUnits_dvd (S : Set (HeightOneSpec
   calc ((unitEmbedding R K).range ⊔ sIntegralUnits R K S).index
       ∣ (toClassGroup R K).ker.index := Subgroup.index_dvd_of_le hle
     _ = Nat.card (ClassGroup R) := by
-      rw [Subgroup.index_ker, MonoidHom.range_eq_top.2 toClassGroup_surjective, Subgroup.card_top]
+      simp [Subgroup.index_ker, MonoidHom.range_eq_top.2 toClassGroup_surjective]
 
 variable (K) in
 /-- **The index of `Kˣ · (N ∩ U^S)`.** For a set `S` of places and a subgroup `N` of the finite
 ideles, the principal finite ideles together with the members of `N` that are local units outside
-`S` have index dividing the class number times the index of `N`. -/
+`S` have index dividing the class number times the index of `N`. An infinite cardinal or index
+counts as `0` in `Nat.card` and `Subgroup.index`, so the statement is trivial unless the class
+group is finite and `N` has finite index. -/
 theorem index_range_unitEmbedding_sup_inf_sIntegralUnits_dvd (S : Set (HeightOneSpectrum R))
     (N : Subgroup 𝔸ᶠ[R, K]ˣ) :
     ((unitEmbedding R K).range ⊔ N ⊓ sIntegralUnits R K S).index ∣
@@ -143,22 +158,22 @@ theorem exists_unitsProj_pow_eq_of_mem_localPowerSubgroup {S : Set (HeightOneSpe
     ∃ w : 𝔸ᶠ[R, K]ˣ, (∀ v ∈ S, unitsProj K v w ^ m = unitsProj K v x) ∧
       ∀ v ∉ S, unitsProj K v w = 1 := by
   classical
-  rw [mem_localPowerSubgroup_iff] at hx
+  have hx' (v : HeightOneSpectrum R) (hv : v ∈ S) : ∃ y, y ^ m = unitsProj K v x := by
+    simpa only [MonoidHom.mem_range, powMonoidHom_apply] using mem_localPowerSubgroup_iff.1 hx v hv
   rcases eq_or_ne m 0 with rfl | hm
   · -- For `m = 0` the components of `x` at `S` are `1`.
     refine ⟨1, fun v hv ↦ ?_, fun v _ ↦ map_one _⟩
-    obtain ⟨y, hy⟩ := hx v hv
-    rw [pow_zero, ← hy, powMonoidHom_apply, pow_zero]
-  choose! r hr using hx
+    obtain ⟨y, hy⟩ := hx' v hv
+    simpa using hy
+  choose! r hr using hx'
   -- The idele `w` with components `r v` at `S` and `1` elsewhere.
   let r' (v : HeightOneSpectrum R) : (v.adicCompletion K)ˣ := if v ∈ S then r v else 1
   have hr' (v : HeightOneSpectrum R) : Valued.v ((x : 𝔸ᶠ[R, K]) v) = 1 →
       Valued.v ((r' v : (v.adicCompletion K)ˣ) : v.adicCompletion K) = 1 := by
     intro hxv
     by_cases hv : v ∈ S
-    · rw [← coe_unitsProj_apply, ← hr v hv, powMonoidHom_apply, Units.val_pow_eq_pow_val,
-        map_pow] at hxv
-      simpa only [r', ite_eq_left hv] using (pow_eq_one_iff_left hm).1 hxv
+    · rw [← coe_unitsProj_apply, ← hr v hv] at hxv
+      simpa [r', hv, hm] using hxv
     · simp only [r', ite_eq_right hv, Units.val_one, map_one]
   let w : 𝔸ᶠ[R, K]ˣ := (unitsContinuousMulEquiv R K).symm ⟨r', by
     filter_upwards [eventually_valued_coe_units_apply_eq_one x] with v hv
@@ -167,11 +182,7 @@ theorem exists_unitsProj_pow_eq_of_mem_localPowerSubgroup {S : Set (HeightOneSpe
     Units.ext <| (coe_unitsProj_apply v w).trans <|
       (unitsContinuousMulEquiv_symm_apply_apply _ v).trans
         (congrArg Units.val (RestrictedProduct.mk_apply _ _ r' _ v))
-  refine ⟨w, fun v hv ↦ ?_, fun v hv ↦ ?_⟩
-  · rw [hw, ← hr v hv, powMonoidHom_apply]
-    simp only [r', ite_eq_left hv]
-  · rw [hw]
-    simp only [r', ite_eq_right hv]
+  exact ⟨w, fun v hv ↦ by simp [hw, r', hv, hr v hv], fun v hv ↦ by simp [hw, r', hv]⟩
 
 variable (K) in
 /-- **Splitting off the `m`-th powers at `S`.** A finite idele that is an `m`-th power at every
@@ -187,14 +198,14 @@ theorem localPowerSubgroup_inf_sIntegralUnits_le (S : Set (HeightOneSpectrum R))
   obtain ⟨w, hwS, hw⟩ := exists_unitsProj_pow_eq_of_mem_localPowerSubgroup hxP
   -- `x = w ^ m · z` with `z` an everywhere-integral unit with components `1` at `S`.
   have hz (v : HeightOneSpectrum R) (hv : v ∈ S) : unitsProj K v ((w ^ m)⁻¹ * x) = 1 := by
-    rw [map_mul, map_inv, map_pow, hwS v hv, inv_mul_cancel]
+    simp [map_mul, map_inv, map_pow, hwS v hv]
   have hz' (v : HeightOneSpectrum R) (hv : v ∉ S) :
       unitsProj K v ((w ^ m)⁻¹ * x) = unitsProj K v x := by
-    rw [map_mul, map_inv, map_pow, hw v hv, one_pow, inv_one, one_mul]
+    simp [map_mul, map_inv, map_pow, hw v hv]
   rw [← mul_inv_cancel_left (w ^ m) x]
-  refine Subgroup.mul_mem_sup ⟨w, rfl⟩ (Subgroup.mem_inf.2
+  refine Subgroup.mul_mem_sup (MonoidHom.mem_range.2 ⟨w, rfl⟩) (Subgroup.mem_inf.2
     ⟨mem_integralUnits_iff.2 fun v ↦ ?_, Subgroup.mem_iInf.2 fun v ↦
-      Subgroup.mem_iInf.2 fun hv ↦ hz v hv⟩)
+      Subgroup.mem_iInf.2 fun hv ↦ MonoidHom.mem_ker.2 (hz v hv)⟩)
   rw [← coe_unitsProj_apply]
   by_cases hv : v ∈ S
   · rw [hz v hv, Units.val_one, map_one]
@@ -210,14 +221,13 @@ theorem range_unitEmbedding_sup_localPowerSubgroup_inf_sIntegralUnits_le_ker {M 
     (hK : ∀ u : Kˣ, θ (unitEmbedding R K u) = 1)
     (hU : ∀ x ∈ integralUnits R K, (∀ v ∈ S, unitsProj K v x = 1) → θ x = 1) :
     (unitEmbedding R K).range ⊔ localPowerSubgroup K S m ⊓ sIntegralUnits R K S ≤ θ.ker := by
-  refine sup_le (by rintro _ ⟨u, rfl⟩; exact hK u)
+  refine sup_le ((MonoidHom.range_le_ker_iff _ _).2 (MonoidHom.ext hK))
     ((localPowerSubgroup_inf_sIntegralUnits_le K S m).trans (sup_le ?_ ?_))
-  · rintro _ ⟨y, rfl⟩
-    rw [MonoidHom.mem_ker, powMonoidHom_apply, map_pow, hm]
+  · exact (MonoidHom.range_le_ker_iff _ _).2 (MonoidHom.ext fun y ↦ by simp [hm])
   · intro x hx
     obtain ⟨hxI, hxS⟩ := Subgroup.mem_inf.1 hx
-    refine hU x hxI fun v hv ↦ ?_
-    exact (Subgroup.mem_iInf.1 (Subgroup.mem_iInf.1 hxS v) hv)
+    refine MonoidHom.mem_ker.2 (hU x hxI fun v hv ↦ ?_)
+    exact MonoidHom.mem_ker.1 (Subgroup.mem_iInf.1 (Subgroup.mem_iInf.1 hxS v) hv)
 
 /-! ### Detecting points -/
 
@@ -237,7 +247,8 @@ theorem exists_detecting_points_of_le_ker [Finite (ClassGroup R)] (S : Set (Heig
             (∀ i, θ (p i) ^ n i = 1) ∧ ((∀ i, θ (p i) = 1) → θ = 1) := by
   have := finiteIndex_range_unitEmbedding_sup_inf_sIntegralUnits K S N
   obtain ⟨ι, _, p, n, hn, hprod, hdet⟩ :=
-    ((unitEmbedding R K).range ⊔ N ⊓ sIntegralUnits R K S).exists_pow_eq_one_and_eq_one_of_le_ker
+    Subgroup.exists_pow_eq_one_and_eq_one_of_forall_apply_eq_one_of_le_ker
+      ((unitEmbedding R K).range ⊔ N ⊓ sIntegralUnits R K S)
   exact ⟨ι, inferInstance, p, n, hn, hprod ▸ index_range_unitEmbedding_sup_inf_sIntegralUnits_dvd K
     S N, fun θ hθ ↦ hdet θ hθ⟩
 
