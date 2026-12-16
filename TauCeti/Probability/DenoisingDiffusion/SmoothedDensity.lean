@@ -190,7 +190,7 @@ theorem _root_.Measurable.smoothedDensity [SFinite μ₀] {α : Type*} [Measurab
   simp_rw [smoothedDensity_apply]
   have h : Measurable fun q : α × EuclideanSpace ℝ ι ↦
       multivariateGaussianPDFReal 0 (s q.1 ^ 2 • 1) (y q.1 - c q.1 • q.2) :=
-    (measurable_multivariateGaussianPDFReal_smul 0 1).comp
+    (EuclideanSpace.measurable_multivariateGaussianPDFReal_smul 0 1).comp
       (f := fun q : α × EuclideanSpace ℝ ι ↦ (s q.1 ^ 2, y q.1 - c q.1 • q.2)) (by fun_prop)
   exact (h.stronglyMeasurable.integral_prod_right' (ν := μ₀)).measurable
 

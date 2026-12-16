@@ -19,11 +19,14 @@ integrates the denoising score-matching loss over time against a measure `ν` an
 `∫⁻ t, w t * ∫⁻ ‖F (t, Y_t) + (s t)⁻¹ • Z‖ₑ² ∂P ∂ν`.
 
 At each time this loss is the explicit score-matching loss of `F (t, ·)` plus a constant of the
-path and the data (`TauCeti.Probability.lintegral_dsm_eq_lintegral_esm_add`). Integrating in time,
-the weighted denoising objective is the weighted explicit objective
+path and the data (`ProbabilityTheory.HasLaw.lintegral_dsm_eq_lintegral_esm_add`). Integrating in
+time, the weighted denoising objective is the weighted explicit objective
 `∫⁻ t, w t * ∫⁻ ‖F (t, Y_t) - ∇ log p_t (Y_t)‖ₑ² ∂P ∂ν` plus the weighted constant
 `∫⁻ t, w t * (d / (s t)² - E ‖∇ log p_t (Y_t)‖²) ∂ν`, which does not depend on `F` and may be
-infinite. Extended integrals are used throughout, so that no integrability is needed to state the
+infinite. Here `∇ log p_t` is `TauCeti.Probability.noisyScore μ₀ (c t) (s t)`, the score of the
+Gaussian-smoothed density `p_t`; where `s t ≠ 0`, `p_t` is the density of the law of `Y_t`, while
+at times with `s t = 0` (where `Y_t = c t • X` may have a singular law) the score is `0` by
+convention. Extended integrals are used throughout, so that no integrability is needed to state the
 identity. The time integral can be split because the score is jointly measurable in the signal
 level, the noise level and the observation (`Measurable.noisyScore`).
 
@@ -32,8 +35,8 @@ The usual continuous-time objective takes `ν` the Lebesgue measure restricted t
 
 ## Main results
 
-* `TauCeti.Probability.weighted_dsm_eq_weighted_esm_add`: the weighted denoising objective is the
-  weighted explicit objective plus a constant that does not depend on the model.
+* `ProbabilityTheory.HasLaw.weighted_dsm_eq_weighted_esm_add`: the weighted denoising objective is
+  the weighted explicit objective plus a constant that does not depend on the model.
 
 ## References
 
@@ -64,12 +67,14 @@ measurable signal and noise levels `c s : T → ℝ`. For every measure `ν` of 
 weight `w` and every measurable score model `F`, the weighted denoising objective
 `∫⁻ t, w t * ∫⁻ ‖F (t, Y_t) + (s t)⁻¹ • Z‖ₑ² ∂P ∂ν` is the weighted explicit objective
 `∫⁻ t, w t * ∫⁻ ‖F (t, Y_t) - ∇ log p_t (Y_t)‖ₑ² ∂P ∂ν` plus the weighted constant
-`∫⁻ t, w t * (d / (s t)² - E ‖∇ log p_t (Y_t)‖²) ∂ν`, where `p_t` is the density of `Y_t` and `d`
-is the dimension. The constant does not depend on `F`, and its integrand is nonnegative where
-`s t ≠ 0` by `TauCeti.Probability.integral_norm_noisyScore_sq_le`. Times with `s t = 0` contribute
+`∫⁻ t, w t * (d / (s t)² - E ‖∇ log p_t (Y_t)‖²) ∂ν`, where `d` is the dimension and
+`∇ log p_t` is `TauCeti.Probability.noisyScore μ₀ (c t) (s t)`, the score of the Gaussian-smoothed
+density `p_t`, which is the density of the law of `Y_t` when `s t ≠ 0`. The constant does not
+depend on `F`, and its integrand is nonnegative where `s t ≠ 0` by
+`TauCeti.Probability.integral_norm_noisyScore_sq_le`. Times with `s t = 0` contribute
 equally to both objectives and nothing to the constant, by the conventions `0⁻¹ = 0` and
 `noisyScore μ₀ c 0 = 0`. -/
-theorem weighted_dsm_eq_weighted_esm_add (hX : HasLaw X μ₀ P)
+theorem _root_.ProbabilityTheory.HasLaw.weighted_dsm_eq_weighted_esm_add (hX : HasLaw X μ₀ P)
     (hZ : HasLaw Z (stdGaussian (EuclideanSpace ℝ ι)) P) (hXZ : X ⟂ᵢ[P] Z) (hXm : Measurable X)
     (hZm : Measurable Z) (ν : Measure T) {c s : T → ℝ} (hc : Measurable c) (hs : Measurable s)
     {w : T → ℝ≥0∞} (hw : Measurable w)
@@ -84,7 +89,7 @@ theorem weighted_dsm_eq_weighted_esm_add (hX : HasLaw X μ₀ P)
   rw [← lintegral_add_left]
   · refine lintegral_congr fun t ↦ ?_
     rw [← mul_add]
-    exact congrArg (w t * ·) (lintegral_dsm_eq_lintegral_esm_add (f := fun y ↦ F (t, y)) hX hZ
+    exact congrArg (w t * ·) (hX.lintegral_dsm_eq_lintegral_esm_add (f := fun y ↦ F (t, y)) hZ
       hXZ hXm hZm (hF.comp measurable_prodMk_left))
   · exact hw.mul (Measurable.lintegral_prod_right' (f := fun q : T × Ω ↦
       ‖F (q.1, c q.1 • X q.2 + s q.1 • Z q.2) -

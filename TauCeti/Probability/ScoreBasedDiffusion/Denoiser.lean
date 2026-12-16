@@ -213,7 +213,7 @@ theorem _root_.Measurable.denoiser [SFinite μ₀] {α : Type*} [MeasurableSpace
   simp_rw [denoiser_def]
   have h : Measurable fun q : α × EuclideanSpace ℝ ι ↦
       multivariateGaussianPDFReal 0 (s q.1 ^ 2 • 1) (y q.1 - c q.1 • q.2) • q.2 :=
-    ((measurable_multivariateGaussianPDFReal_smul 0 1).comp
+    ((EuclideanSpace.measurable_multivariateGaussianPDFReal_smul 0 1).comp
       (f := fun q : α × EuclideanSpace ℝ ι ↦ (s q.1 ^ 2, y q.1 - c q.1 • q.2))
       (by fun_prop)).smul measurable_snd
   exact (hc.smoothedDensity hs hy).inv.smul

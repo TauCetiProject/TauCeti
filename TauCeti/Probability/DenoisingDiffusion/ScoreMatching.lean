@@ -44,8 +44,9 @@ shows that the noise-prediction objective `E ‖g(Y) - Z‖²` is minimized exac
 
 * `TauCeti.Probability.integral_norm_noisyScore_sq_le`: `E ‖∇ log p(Y)‖² ≤ d / s²`.
 * `TauCeti.Probability.dsm_eq_esm_add`: `J_DSM f = J_ESM f + (d / s² - E ‖∇ log p(Y)‖²)`.
-* `TauCeti.Probability.lintegral_dsm_eq_lintegral_esm_add`: the same identity with extended
-  integrals, for every measurable `f`, both sides being `∞` when `f(Y)` is not square integrable.
+* `ProbabilityTheory.HasLaw.lintegral_dsm_eq_lintegral_esm_add`: the same identity with extended
+  integrals, for every measurable `f`; for `s ≠ 0` both sides are `∞` when `f(Y)` is not square
+  integrable.
 * `TauCeti.Probability.dsm_minimizer`: `f` minimizes `J_DSM` if and only if `f = ∇ log p` almost
   everywhere for the law of `Y`.
 * `TauCeti.Probability.noisePrediction_minimizer`: `g` minimizes `E ‖g(Y) - Z‖²` if and only if
@@ -164,11 +165,11 @@ theorem dsm_eq_esm_add (hX : HasLaw X μ₀ P)
 /-- **Denoising score matching with extended integrals.** Let `X` have law `μ₀`, let `Z` be a
 standard Gaussian vector independent of `X`, both measurable, and let `Y = c • X + s • Z`. For
 every measurable `f`, with no integrability assumption,
-`∫⁻ ‖f(Y) + s⁻¹ Z‖ₑ² = ∫⁻ ‖f(Y) - ∇ log p(Y)‖ₑ² + (d / s² - E ‖∇ log p(Y)‖²)`: for `s ≠ 0` and
-`f(Y)` square integrable this is `TauCeti.Probability.dsm_eq_esm_add`, and otherwise both sides
-are `∞`. At `s = 0` it holds by the conventions `s⁻¹ = 0` and `noisyScore μ₀ c 0 = 0`, both sides
-being `∫⁻ ‖f(c • X)‖ₑ²`. -/
-theorem lintegral_dsm_eq_lintegral_esm_add (hX : HasLaw X μ₀ P)
+`∫⁻ ‖f(Y) + s⁻¹ Z‖ₑ² = ∫⁻ ‖f(Y) - ∇ log p(Y)‖ₑ² + (d / s² - E ‖∇ log p(Y)‖²)`. For `s ≠ 0`:
+when `f(Y)` is square integrable this is `TauCeti.Probability.dsm_eq_esm_add`, and when `f(Y)` is
+not square integrable both sides are `∞`. At `s = 0` it holds by the conventions `s⁻¹ = 0` and
+`noisyScore μ₀ c 0 = 0`, both sides being `∫⁻ ‖f(c • X)‖ₑ²`, finite or not. -/
+theorem _root_.ProbabilityTheory.HasLaw.lintegral_dsm_eq_lintegral_esm_add (hX : HasLaw X μ₀ P)
     (hZ : HasLaw Z (stdGaussian (EuclideanSpace ℝ ι)) P) (hXZ : X ⟂ᵢ[P] Z) (hXm : Measurable X)
     (hZm : Measurable Z) {f : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} (hf : Measurable f) :
     ∫⁻ ω, ‖f (c • X ω + s • Z ω) + s⁻¹ • Z ω‖ₑ ^ 2 ∂P =
