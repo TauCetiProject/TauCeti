@@ -13,7 +13,7 @@ import Mathlib.Analysis.Complex.UpperHalfPlane.FixedPoints
 import TauCeti.AlgebraicTopology.UniversalCover.Classification.Pointed.Basic
 import TauCeti.Analysis.Complex.UpperHalfPlane.Geodesic
 import TauCeti.Analysis.Convex.Lipschitz
-import TauCeti.Topology.Algebra.ProperAction.TorsionFree
+import TauCeti.Topology.Algebra.ConstMulAction.TorsionFree
 import TauCeti.Topology.Covering.Quotient.Lift
 
 /-!
@@ -36,7 +36,7 @@ classification identifies it with an element of `PGL(2, ℝ)`.
 The covering and deck comparison follows the Apache 2.0 formalization
 [shuxuezhuyi/lean-low-dimensional-topology](https://github.com/shuxuezhuyi/lean-low-dimensional-topology),
 revision `87c21bb4fc1850e4008020b21dc35b8d2e913655`; the adapted steps are credited in
-`TauCeti.Topology.Algebra.ProperAction.TorsionFree` and
+`TauCeti.Topology.Algebra.ConstMulAction.TorsionFree` and
 `TauCeti.Topology.Covering.Quotient.Lift`.
 -/
 
