@@ -291,6 +291,24 @@ theorem measure_le_of_measure_setOf_le (hπ : IsCoupling π μ ν) {c : X → Y 
         rw [← hπ.snd_eq]
         exact add_le_add (Measure.le_map_apply measurable_snd.aemeasurable _) h
 
+/-- **Transport up to an exceptional set, from the target.** If a coupling `π` gives mass at most
+`δ` to the pairs of cost `c` at least `δ`, then every measurable set `t` of the target is covered,
+up to mass `δ`, by the points at cost less than `δ` from `t`. -/
+theorem measure_le_of_measure_setOf_le_right (hπ : IsCoupling π μ ν) {c : X → Y → ℝ≥0∞}
+    {δ : ℝ≥0∞} (h : π {z | δ ≤ c z.1 z.2} ≤ δ) {t : Set Y} (ht : MeasurableSet t) :
+    ν t ≤ μ {x | ∃ y ∈ t, c x y < δ} + δ :=
+  calc ν t = π (univ ×ˢ t) := (hπ.measure_univ_prod ht).symm
+    _ ≤ π (Prod.fst ⁻¹' {x | ∃ y ∈ t, c x y < δ} ∪ {z | δ ≤ c z.1 z.2}) := by
+        refine measure_mono fun z hz ↦ ?_
+        rcases lt_or_ge (c z.1 z.2) δ with hlt | hge
+        · exact .inl ⟨z.2, hz.2, hlt⟩
+        · exact .inr hge
+    _ ≤ π (Prod.fst ⁻¹' {x | ∃ y ∈ t, c x y < δ}) + π {z | δ ≤ c z.1 z.2} :=
+        measure_union_le _ _
+    _ ≤ μ {x | ∃ y ∈ t, c x y < δ} + δ := by
+        rw [← hπ.fst_eq]
+        exact add_le_add (Measure.le_map_apply measurable_fst.aemeasurable _) h
+
 /-- The source measure of a coupling has the total mass of the coupling. -/
 theorem measure_univ_left (hπ : IsCoupling π μ ν) : μ univ = π univ := by
   rw [← hπ.fst_eq, Measure.fst_univ]
