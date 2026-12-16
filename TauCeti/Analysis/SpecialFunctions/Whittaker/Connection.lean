@@ -10,11 +10,10 @@ public import TauCeti.Analysis.SpecialFunctions.Whittaker.W
 import TauCeti.Analysis.SpecialFunctions.Gamma.Reciprocal.Reflection
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Contiguous.Basic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.SolutionSpace
-import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Tricomi.Transformation
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Tricomi.Wronskian
 
 /-!
-# Wronskians, symmetry and connection of Whittaker's functions
+# Wronskians and connection of Whittaker's functions
 
 On the slit plane, Whittaker's functions `𝐌_{κ,μ}(z) = e^{−z/2} z^{½+μ} 𝐌(½ + μ − κ, 1 + 2μ, z)`,
 `M_{κ,μ} = Γ(1 + 2μ) 𝐌_{κ,μ}` and `W_{κ,μ}(z) = e^{−z/2} z^{½+μ} U(½ + μ − κ, 1 + 2μ, z)` have the
@@ -31,9 +30,7 @@ factors gives DLMF 13.14.25, 13.14.26 and 13.14.28: `𝒲{M_{κ,μ}, M_{κ,−μ
 `𝒲{M_{κ,±μ}, W_{κ,μ}} = −Γ(1 ± 2μ)/Γ(½ ± μ − κ)` for every `μ` (at a pole of `Γ(1 ± 2μ)` the
 right-hand side is infinite in DLMF; with Lean's convention `Γ(−n) = 0`, both sides are `0` there).
 
-Kummer's second transformation `U(a, b, z) = z^{1−b} U(a − b + 1, 2 − b, z)` (DLMF 13.2.40) gives
-the symmetry `W_{κ,−μ}(z) = W_{κ,μ}(z)` (DLMF 13.14.31) for every `μ` and every `z ≠ 0`, and the
-bracket formula for `U` (DLMF 13.2.42) gives the connection formula DLMF 13.14.33,
+The bracket formula for `U` (DLMF 13.2.42) gives the connection formula DLMF 13.14.33,
 `W_{κ,μ} = Γ(−2μ)/Γ(½ − μ − κ) M_{κ,μ} + Γ(2μ)/Γ(½ + μ − κ) M_{κ,−μ}` for `2μ ∉ ℤ`.
 
 ## Main results
@@ -43,7 +40,6 @@ bracket formula for `U` (DLMF 13.2.42) gives the connection formula DLMF 13.14.3
   `Complex.wronskian_regularizedWhittakerM_neg_whittakerW`: the regularized Wronskians.
 * `Complex.wronskian_whittakerM_neg` (DLMF 13.14.25), `Complex.wronskian_whittakerM_whittakerW`
   (DLMF 13.14.26), `Complex.wronskian_whittakerM_neg_whittakerW` (DLMF 13.14.28).
-* `Complex.whittakerW_neg`: `W_{κ,−μ}(z) = W_{κ,μ}(z)` for `z ≠ 0` (DLMF 13.14.31).
 * `Complex.whittakerW_eq_whittakerM_add`: the connection formula DLMF 13.14.33.
 
 ## References
@@ -228,16 +224,6 @@ theorem wronskian_whittakerM_neg_whittakerW (κ μ : ℂ) {z : ℂ} (hz : z ∈ 
       -Gamma (1 - 2 * μ) / Gamma (1 / 2 - μ - κ) := by
   rw [whittakerM_eq_fun, deriv_const_mul_field', show (1 : ℂ) + 2 * -μ = 1 - 2 * μ by ring]
   linear_combination Gamma (1 - 2 * μ) * wronskian_regularizedWhittakerM_neg_whittakerW κ μ hz
-
-/-- **The symmetry of Whittaker's `W` in `μ`** (DLMF 13.14.31): `W_{κ,−μ}(z) = W_{κ,μ}(z)` for all
-complex `κ`, `μ` and every `z ≠ 0`; it is Kummer's second transformation (DLMF 13.2.40). -/
-theorem whittakerW_neg (κ μ : ℂ) {z : ℂ} (hz : z ≠ 0) : whittakerW κ (-μ) z = whittakerW κ μ z := by
-  have hp : z ^ (1 / 2 + μ) = z ^ (1 / 2 + -μ) * z ^ (1 - (1 + 2 * -μ)) := by
-    simpa only [neg_neg] using cpow_one_half_add_neg (-μ) hz
-  rw [whittakerW_def, whittakerW_def, kummerU_eq_cpow_mul_kummerU _ _ hz,
-    show 1 / 2 + -μ - κ - (1 + 2 * -μ) + 1 = 1 / 2 + μ - κ by ring,
-    show (2 : ℂ) - (1 + 2 * -μ) = 1 + 2 * μ by ring]
-  linear_combination cexp (-z / 2) * kummerU (1 / 2 + μ - κ) (1 + 2 * μ) z * hp.symm
 
 /-- **The connection formula** DLMF 13.14.33: for `2μ ∉ ℤ` and every `z`,
 `W_{κ,μ}(z) = Γ(−2μ)/Γ(½ − μ − κ) M_{κ,μ}(z) + Γ(2μ)/Γ(½ + μ − κ) M_{κ,−μ}(z)`; it is the bracket

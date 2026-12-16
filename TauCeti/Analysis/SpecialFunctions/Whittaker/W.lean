@@ -42,6 +42,7 @@ logarithmic plane given by `Complex.kummerULog`; it is entire in `(κ, μ, w)`, 
   plane is the principal branch;
 * `Complex.kummerULog_eq_exp_mul_whittakerWLog`, `Complex.kummerU_eq_exp_mul_cpow_mul_whittakerW`:
   the inverse relation DLMF 13.14.5, `U(a, b, z) = e^{z/2} z^{−b/2} W_{b/2−a, b/2−½}(z)`;
+* `Complex.whittakerW_neg`: the symmetry `W_{κ,−μ}(z) = W_{κ,μ}(z)` for `z ≠ 0` (DLMF 13.14.31);
 * `Complex.whittakerW_sub_half`, `Complex.whittakerW_half_sub` and their logarithmic-plane forms:
   the elementary cases DLMF 13.18.2, `W_{κ,κ−½}(z) = W_{κ,½−κ}(z) = e^{−z/2} z^κ`.
 
@@ -165,6 +166,20 @@ theorem kummerU_eq_exp_mul_cpow_mul_whittakerW (a b : ℂ) {z : ℂ} (hz : z ≠
     cpow_def_of_ne_zero hz]
   congr 3
   ring
+
+/-! ### Symmetry in `μ` -/
+
+/-- **The symmetry of Whittaker's `W` in `μ`** (DLMF 13.14.31): `W_{κ,−μ}(z) = W_{κ,μ}(z)` for all
+complex `κ`, `μ` and every `z ≠ 0`; it is Kummer's second transformation (DLMF 13.2.40). -/
+theorem whittakerW_neg (κ μ : ℂ) {z : ℂ} (hz : z ≠ 0) : whittakerW κ (-μ) z = whittakerW κ μ z := by
+  have hp : z ^ (1 / 2 + -μ) * z ^ (1 - (1 + 2 * -μ)) = z ^ (1 / 2 + μ) := by
+    rw [← cpow_add _ _ hz]
+    congr 1
+    ring
+  rw [whittakerW_def, whittakerW_def, kummerU_eq_cpow_mul_kummerU _ _ hz,
+    show 1 / 2 + -μ - κ - (1 + 2 * -μ) + 1 = 1 / 2 + μ - κ by ring,
+    show (2 : ℂ) - (1 + 2 * -μ) = 1 + 2 * μ by ring]
+  linear_combination cexp (-z / 2) * kummerU (1 / 2 + μ - κ) (1 + 2 * μ) z * hp
 
 /-! ### Elementary cases -/
 
