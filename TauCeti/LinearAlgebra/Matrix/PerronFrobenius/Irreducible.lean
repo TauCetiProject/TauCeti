@@ -274,8 +274,7 @@ theorem IsIrreducible.eq_zero_of_mulVec_eq_smul_of_dotProduct_eq_zero {u : n →
   refine huz.elim (fun ha ↦ by rw [ha, zero_smul]) fun h ↦ absurd ?_ huv
   have h' : ((u ⬝ᵥ v : ℝ) : ℂ) = 0 := by
     rw [← h]
-    push_cast [dotProduct]
-    rfl
+    simp [dotProduct]
   exact_mod_cast h'
 
 /-- **Subinvariance**: if `A` is irreducible with a strictly positive eigenvector for `r`, and a
