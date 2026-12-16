@@ -45,7 +45,7 @@ noncomputable def geometricLeftPrecomp
   (leftMappingSpaceOpIso X Y).symm.homCongr (leftMappingSpaceOpIso X' Y).symm
     (SSet.opFunctor.map
       (SSet.rightMappingSpace.postcomp
-        ((dgNerveEquiv R Dᵒᵖ).symm (op Y)) (opEdgeMk R D f)))
+        ((dgNerveEquiv R Dᵒᵖ).symm (op Y)) (edgeMk R Dᵒᵖ (opDGCycle f))))
 
 /-- The geometric map is precisely transported right-mapping-space postcomposition on the
 opposite side. -/
@@ -56,7 +56,7 @@ theorem geometricLeftPrecomp_comp_leftMappingSpaceOpIso_hom
       (leftMappingSpaceOpIso X Y).hom ≫
         SSet.opFunctor.map
           (SSet.rightMappingSpace.postcomp
-            ((dgNerveEquiv R Dᵒᵖ).symm (op Y)) (opEdgeMk R D f)) := by
+            ((dgNerveEquiv R Dᵒᵖ).symm (op Y)) (edgeMk R Dᵒᵖ (opDGCycle f))) := by
   simp [geometricLeftPrecomp, Category.assoc]
 
 end dgNerve

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.DGNerve.Functor
 public import TauCeti.AlgebraicTopology.SimplicialSet.Op
+public import TauCeti.CategoryTheory.DG.Opposite.Cycles
 public import TauCeti.CategoryTheory.DG.Opposite.Functor
 import TauCeti.Data.Nat.Choose.Basic
 import TauCeti.Data.Finset.Basic
@@ -36,20 +37,6 @@ public section
 open CategoryTheory Finset Opposite Simplicial
 
 namespace TauCeti
-
-universe v₁ u₁
-
-variable {R : Type v₁} [CommRing R] {C : Type u₁} [DGCategory R C]
-
-/-- A closed degree-zero morphism, regarded as a morphism in the opposite DG category. -/
-@[expose]
-def opDGCycle {X Y : C} (f : dgCycles R X Y) : dgCycles R (Opposite.op Y) (Opposite.op X) :=
-  ⟨f.val, by simpa only [mem_dgCycles, dgDifferential_op] using f.property⟩
-
-/-- Taking the opposite of a cycle preserves its underlying degree-zero morphism. -/
-@[simp]
-theorem opDGCycle_val {X Y : C} (f : dgCycles R X Y) : (opDGCycle f).val = f.val :=
-  rfl
 
 namespace DGNerve
 
@@ -318,7 +305,7 @@ theorem Simplex.op_edge {X Y : C} (f : dgCycles R X Y) :
   rw [Simplex.eq_edge (Simplex.edge f).op]
   congr 1
   apply Subtype.ext
-  simp only [Simplex.op_coh, card_empty, Nat.choose_zero_succ, Nat.cast_zero,
+  simp only [Simplex.op_coh, opDGCycle_val, card_empty, Nat.choose_zero_succ, Nat.cast_zero,
     Int.negOnePow_zero, one_smul, image_empty]
   exact Simplex.edge_coh_zero_one f
 
@@ -363,29 +350,18 @@ theorem opIso_hom_app_dgNerveEquiv_symm (X : C) :
   rw [opIso_hom_app, Equiv.apply_symm_apply, dgNerveEquiv_symm_apply, dgNerveEquiv_symm_apply]
   exact DGNerve.Simplex.op_vertex X
 
-/-- The edge of the opposite dg nerve induced by a closed degree-zero morphism. -/
-noncomputable def opEdgeMk {X Y : C} (f : dgCycles R X Y) :
-    (dgNerve R Cᵒᵖ).Edge
-      ((dgNerveEquiv R Cᵒᵖ).symm (Opposite.op Y))
-      ((dgNerveEquiv R Cᵒᵖ).symm (Opposite.op X)) :=
-  ((SSet.Edge.opEquiv (edgeMk R C f)).map (opIso R C).hom).ofEq
-    (opIso_hom_app_dgNerveEquiv_symm R Y)
-    (opIso_hom_app_dgNerveEquiv_symm R X)
-
-/-- The simplex underlying `opEdgeMk` is the signed reflection of the original edge. -/
-@[simp]
-theorem opEdgeMk_edge {X Y : C} (f : dgCycles R X Y) :
-    (opEdgeMk R C f).edge = (DGNerve.Simplex.edge f).op := by
-  change (((SSet.Edge.opEquiv (edgeMk R C f)).map (opIso R C).hom).ofEq _ _).edge = _
-  refine (SSet.Edge.ofEq_edge _ _ _).trans ?_
-  rw [SSet.Edge.map_edge, SSet.Edge.opEquiv_edge, opIso_hom_app]
-  rw [Equiv.apply_symm_apply, edgeMk_edge]
-
 /-- The transported opposite edge is the edge of the opposite cycle. -/
+@[simp]
 theorem opEdgeMk_eq_edgeMk {X Y : C} (f : dgCycles R X Y) :
-    opEdgeMk R C f = edgeMk R Cᵒᵖ (opDGCycle f) := by
+    ((SSet.Edge.opEquiv (edgeMk R C f)).map (opIso R C).hom).ofEq
+        (opIso_hom_app_dgNerveEquiv_symm R Y)
+        (opIso_hom_app_dgNerveEquiv_symm R X) =
+      edgeMk R Cᵒᵖ (opDGCycle f) := by
   apply SSet.Edge.ext
-  rw [opEdgeMk_edge, edgeMk_edge, DGNerve.Simplex.op_edge]
+  change (opIso R C).hom.app _ (SSet.Edge.opEquiv (edgeMk R C f)).edge =
+    (edgeMk R Cᵒᵖ (opDGCycle f)).edge
+  rw [SSet.Edge.opEquiv_edge, opIso_hom_app,
+    Equiv.apply_symm_apply, edgeMk_edge, edgeMk_edge, DGNerve.Simplex.op_edge]
 
 end dgNerve
 
