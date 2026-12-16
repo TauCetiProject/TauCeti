@@ -99,6 +99,7 @@ instance : InfSet (MonoidalIdeal C) where
         simp only [AddSubgroup.mem_iInf] at hf ⊢
         exact fun I hI ↦ I.whiskerRight_mem W (hf I hI) }
 
+@[simp]
 theorem mem_sInf_hom {s : Set (MonoidalIdeal C)} {X Y : C} {f : X ⟶ Y} :
     f ∈ (sInf s).hom X Y ↔ ∀ I ∈ s, f ∈ I.hom X Y :=
   AddSubgroup.mem_iInf.trans <| forall_congr' fun _ ↦ AddSubgroup.mem_iInf
