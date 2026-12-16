@@ -76,6 +76,7 @@ theorem coe_carrierMap_apply (hf : IsPrimitiveEmbedding L M f) (x : L) :
   rfl
 
 /-- The integral carrier map preserves the integral form. -/
+@[simp]
 theorem integralForm_carrierMap (hf : IsPrimitiveEmbedding L M f) (x y : L) :
     M.integralForm (hf.carrierMap x) (hf.carrierMap y) = L.integralForm x y := by
   apply Int.cast_injective (α := ℚ)
@@ -105,6 +106,18 @@ theorem comp (hg : IsPrimitiveEmbedding M N g) (hf : IsPrimitiveEmbedding L M f)
     obtain ⟨a, ha, haz⟩ := hf.saturated z hz k hk ⟨x, hx, hfx⟩
     exact ⟨a, ha, by simp [LinearMap.comp_apply, haz]⟩
 
+/-- The carrier map of the identity embedding is the identity. -/
+@[simp]
+theorem carrierMap_id (L : IntegralLattice V) : (id L).carrierMap = LinearMap.id := by
+  ext x
+  simp
+
+/-- The carrier map of a composite embedding is the composite of the carrier maps.
+For simplification, supply both embedding proofs explicitly to this lemma. -/
+theorem carrierMap_comp (hg : IsPrimitiveEmbedding M N g) (hf : IsPrimitiveEmbedding L M f) :
+    (hg.comp hf).carrierMap = hg.carrierMap.comp hf.carrierMap := by
+  ext x
+  simp
 /-- A primitive embedding has torsion-free integral cokernel. The submodule in the quotient
 is its image viewed inside the target carrier. -/
 theorem isTorsionFree_quotient (hf : IsPrimitiveEmbedding L M f) :
