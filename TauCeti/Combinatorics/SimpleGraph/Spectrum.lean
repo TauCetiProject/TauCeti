@@ -44,6 +44,10 @@ If `A = ∑ i, θ i • E i` over `ℝ` or `ℂ` for a complete orthogonal famil
 explicit eigenvectors, possibly complex ones such as the characters of a cyclic group, into the
 adjacency spectrum with multiplicities.
 
+The rank form `SimpleGraph.rank_add_count_adjSpectrum` of the multiplicity is from Vilin97's
+formalization of star complements in
+[TauCetiProject/TauCeti#58416](https://github.com/TauCetiProject/TauCeti/pull/58416).
+
 ## Main definitions
 
 * `SimpleGraph.adjSpectrum`: the adjacency spectrum, as a multiset of reals.

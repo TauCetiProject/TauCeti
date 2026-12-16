@@ -23,6 +23,20 @@ complement. The star-complement identity determines the missing adjacency block 
 star complement and the edges between the two parts. It also determines every coordinate of
 a `θ`-eigenvector from its coordinates on the star set.
 
+## Provenance
+
+The formalization is due to Vilin97, in
+[TauCetiProject/TauCeti#58416](https://github.com/TauCetiProject/TauCeti/pull/58416): the
+definition of a star set and the theorems of this file with their proofs, and the supporting
+results that now live in more general files. These are the principal-minor theorem
+`Matrix.IsSymm.exists_finset_card_eq_rank_and_principalMinor_ne_zero`
+(`TauCeti/LinearAlgebra/Matrix/Symmetric/PrincipalMinor.lean`), the adjacency blocks
+`SimpleGraph.adjBlock` and the block decomposition
+`SimpleGraph.exists_submatrix_smul_one_sub_adjMatrix`
+(`TauCeti/Combinatorics/SimpleGraph/AdjMatrix/Basic.lean`), and the rank form
+`SimpleGraph.rank_add_count_adjSpectrum` of the eigenvalue multiplicity
+(`TauCeti/Combinatorics/SimpleGraph/Spectrum.lean`).
+
 ## References
 
 * D. Cvetković, P. Rowlinson, S. Simić, *An Introduction to the Theory of Graph Spectra*,
@@ -47,27 +61,6 @@ def IsStarSet (θ : ℝ) (X : Finset V) : Prop :=
 theorem isStarSet_def (θ : ℝ) (X : Finset V) :
     G.IsStarSet θ X ↔
       X.card = G.adjSpectrum.count θ ∧ θ ∉ (G.induce (↑Xᶜ : Set V)).adjSpectrum := (Iff.rfl)
-
-/-- Reindex the shifted adjacency matrix along the two parts of the vertex set. -/
-private theorem exists_submatrix_smul_one_sub_adjMatrix (θ : ℝ) (X : Finset V) :
-    ∃ e : X ⊕ ↥Xᶜ ≃ V, (∀ x : X, e (.inl x) = x) ∧ (∀ x : ↥Xᶜ, e (.inr x) = x) ∧
-      (θ • (1 : Matrix V V ℝ) - G.adjMatrix ℝ).submatrix e e =
-        fromBlocks (θ • 1 - G.adjBlock ℝ X X) (-G.adjBlock ℝ X Xᶜ)
-          (-G.adjBlock ℝ Xᶜ X) (θ • 1 - G.adjBlock ℝ Xᶜ Xᶜ) := by
-  let e : X ⊕ ↥Xᶜ ≃ V :=
-    ((Equiv.refl X).sumCongr (Equiv.subtypeEquivRight fun _ ↦ Finset.mem_compl)).trans
-      (Equiv.sumCompl (· ∈ X))
-  have hinl (x : X) : e (.inl x) = x := (rfl)
-  have hinr (x : ↥Xᶜ) : e (.inr x) = x := (rfl)
-  refine ⟨e, hinl, hinr, ?_⟩
-  have hne (x : X) (y : ↥Xᶜ) : (x : V) ≠ y :=
-    fun h ↦ (Finset.mem_compl.mp y.property) (h ▸ x.property)
-  have hne' (x : ↥Xᶜ) (y : X) : (x : V) ≠ y := (hne y x).symm
-  ext (x | x) (y | y) <;>
-    simp only [submatrix_apply, Matrix.sub_apply, Matrix.smul_apply, Matrix.neg_apply,
-      hinl, hinr, Matrix.one_apply, Subtype.ext_iff, hne, hne', adjBlock_apply, ite_false,
-      smul_zero, zero_sub, fromBlocks_apply₁₁, fromBlocks_apply₁₂, fromBlocks_apply₂₁,
-      fromBlocks_apply₂₂]
 
 /-- Every real scalar has a star set. This includes scalars of adjacency multiplicity zero,
 for which the star set is empty. -/
@@ -124,16 +117,14 @@ theorem isStarSet_iff (θ : ℝ) (X : Finset V) :
   have hblock := rank_fromBlocks_eq_add_rank_sub C h₁ h₂ (D := A)
   simp only [Matrix.neg_mul, Matrix.mul_neg, neg_neg, C.rank_of_isUnit hu,
     Fintype.card_coe] at hblock
-  obtain ⟨e, -, -, he⟩ := G.exists_submatrix_smul_one_sub_adjMatrix θ X
+  -- Decompose along `Xᶜ`, so that the invertible block `C` comes first.
+  have hdec := G.exists_submatrix_smul_one_sub_adjMatrix θ Xᶜ
+  rw [compl_compl] at hdec
+  obtain ⟨e, -, -, he⟩ := hdec
   have hs := rank_submatrix (θ • (1 : Matrix V V ℝ) - G.adjMatrix ℝ) e e
   rw [he] at hs
-  have hswap : (fromBlocks C (-D) (-B) A).rank = (fromBlocks A (-B) (-D) C).rank := by
-    have h : ((fromBlocks A (-B) (-D) C).submatrix Sum.swap Sum.swap).rank =
-        (fromBlocks A (-B) (-D) C).rank :=
-      (fromBlocks A (-B) (-D) C).rank_submatrix (Equiv.sumComm _ _) (Equiv.sumComm _ _)
-    simpa only [fromBlocks_submatrix_sum_swap_sum_swap] using h
   have hrank := G.rank_add_count_adjSpectrum θ
-  rw [← hs, ← hswap, hblock, ← X.card_add_card_compl] at hrank
+  rw [← hs, hblock, ← X.card_add_card_compl] at hrank
   have hcard : X.card = G.adjSpectrum.count θ ↔ (A - B * C⁻¹ * D).rank = 0 := by omega
   exact hcard.trans (rank_eq_zero_iff.trans sub_eq_zero)
 
@@ -155,8 +146,8 @@ theorem IsStarSet.mulVec_eq_smul_iff {θ : ℝ} {X : Finset V} (hX : G.IsStarSet
   obtain ⟨e, hinl, hinr, he⟩ := G.exists_submatrix_smul_one_sub_adjMatrix θ X
   let M := θ • (1 : Matrix V V ℝ) - G.adjMatrix ℝ
   have hshift : M *ᵥ v = 0 ↔ G.adjMatrix ℝ *ᵥ v = θ • v := by
-    rw [show M = diagonal (fun _ ↦ θ) - G.adjMatrix ℝ by rw [← smul_one_eq_diagonal]]
-    exact diagonal_const_sub_mulVec_eq_zero_iff (G.adjMatrix ℝ) θ v
+    simpa only [M, smul_one_eq_diagonal] using
+      diagonal_const_sub_mulVec_eq_zero_iff (G.adjMatrix ℝ) θ v
   have hcoordinates : M.submatrix e e *ᵥ (v ∘ e) = 0 ↔ M *ᵥ v = 0 := by
     rw [submatrix_mulVec_equiv, Function.comp_assoc, Equiv.self_comp_symm, Function.comp_id]
     simpa only [Pi.zero_comp] using e.surjective.right_cancellable (g₁ := M *ᵥ v) (g₂ := 0)

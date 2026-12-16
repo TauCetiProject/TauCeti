@@ -42,6 +42,10 @@ spectra under adding edges rest on this decomposition.
 The disjoint-union matrix identities are adapted from B. Braams, `lean-ASGT`
 (https://github.com/bjbraams/lean-ASGT), `ASGT/GraphSpectra/SpectralTheory.lean`.
 
+The adjacency blocks `SimpleGraph.adjBlock` and the block decomposition
+`SimpleGraph.exists_submatrix_smul_one_sub_adjMatrix` are from Vilin97's formalization of star
+complements in [TauCetiProject/TauCeti#58416](https://github.com/TauCetiProject/TauCeti/pull/58416).
+
 ## Main results
 
 * `SimpleGraph.adjMatrix_map`: the adjacency matrix is preserved by any map sending `0` to `0`
@@ -78,6 +82,9 @@ The disjoint-union matrix identities are adapted from B. Braams, `lean-ASGT`
 * `SimpleGraph.adjBlock`, `SimpleGraph.transpose_adjBlock`, `SimpleGraph.adjBlock_self`: the
   block of the adjacency matrix with rows in `X` and columns in `Y`; transposing it swaps `X` and
   `Y`, and the principal block on `X` is the adjacency matrix of the graph induced on `X`.
+* `SimpleGraph.exists_submatrix_smul_one_sub_adjMatrix`: reindexed along a set `X` of vertices
+  and its complement, `θ • 1 - A` is the block matrix of the shifted principal blocks and the
+  negated off-diagonal blocks.
 * `SimpleGraph.det_submatrix_adjMatrix_fin_two`, `SimpleGraph.det_submatrix_adjMatrix_fin_three`:
   the minors of the adjacency matrix along a family of two or three vertices.
 * `SimpleGraph.det_submatrix_adjMatrix_of_card_eq_one`,
@@ -347,7 +354,8 @@ theorem adjBlock_def (X Y : Finset V) :
 
 /-- The entry of an adjacency block is the corresponding entry of the adjacency matrix. -/
 @[simp] theorem adjBlock_apply {X Y : Finset V} (x : X) (y : Y) :
-    G.adjBlock R X Y x y = G.adjMatrix R x y := (rfl)
+    G.adjBlock R X Y x y = G.adjMatrix R x y := by
+  rw [adjBlock_def, Matrix.submatrix_apply]
 
 /-- Transposing an adjacency block exchanges its row and column vertex sets. -/
 @[simp] theorem transpose_adjBlock (X Y : Finset V) :
@@ -361,6 +369,32 @@ theorem adjBlock_self (X : Finset V) :
   G.submatrix_adjMatrix_induce _
 
 end AdjBlock
+
+variable (G) in
+/-- Reindexed along a set `X` of vertices and its complement, the shifted adjacency matrix
+`θ • 1 - A` is the block matrix whose diagonal blocks are the shifted principal adjacency blocks
+and whose off-diagonal blocks are the negated adjacency blocks across the cut. The reindexing
+equivalence restricts to the inclusions of `X` and of `Xᶜ`. -/
+theorem exists_submatrix_smul_one_sub_adjMatrix [Fintype V] [DecidableEq V] [NonAssocRing R]
+    (θ : R) (X : Finset V) :
+    ∃ e : X ⊕ ↥Xᶜ ≃ V, (∀ x : X, e (.inl x) = x) ∧ (∀ x : ↥Xᶜ, e (.inr x) = x) ∧
+      (θ • (1 : Matrix V V R) - G.adjMatrix R).submatrix e e =
+        fromBlocks (θ • 1 - G.adjBlock R X X) (-G.adjBlock R X Xᶜ)
+          (-G.adjBlock R Xᶜ X) (θ • 1 - G.adjBlock R Xᶜ Xᶜ) := by
+  let e : X ⊕ ↥Xᶜ ≃ V :=
+    ((Equiv.refl X).sumCongr (Equiv.subtypeEquivRight fun _ ↦ Finset.mem_compl)).trans
+      (Equiv.sumCompl (· ∈ X))
+  have hinl (x : X) : e (.inl x) = x := by simp [e]
+  have hinr (x : ↥Xᶜ) : e (.inr x) = x := by simp [e]
+  refine ⟨e, hinl, hinr, ?_⟩
+  have hne (x : X) (y : ↥Xᶜ) : (x : V) ≠ y :=
+    fun h ↦ (Finset.mem_compl.mp y.property) (h ▸ x.property)
+  have hne' (x : ↥Xᶜ) (y : X) : (x : V) ≠ y := (hne y x).symm
+  ext (x | x) (y | y) <;>
+    simp only [submatrix_apply, Matrix.sub_apply, Matrix.smul_apply, Matrix.neg_apply,
+      hinl, hinr, Matrix.one_apply, Subtype.ext_iff, hne, hne', adjBlock_apply, ite_false,
+      smul_zero, zero_sub, fromBlocks_apply₁₁, fromBlocks_apply₁₂, fromBlocks_apply₂₁,
+      fromBlocks_apply₂₂]
 
 section Minors
 
