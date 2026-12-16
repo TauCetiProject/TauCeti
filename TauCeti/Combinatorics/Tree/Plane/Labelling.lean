@@ -120,13 +120,13 @@ theorem apply_eq_zero_of_notMem (h : t.IsLabelling ℓ) {u : List ℕ} (hu : u �
     ℓ u = 0 :=
   h.2.2 u hu
 
-end IsLabelling
-
 /-- At every vertex `u` the label differs from that of the parent `u.dropLast` by at most `1`; at
 the root, `[].dropLast = []`. -/
-theorem abs_sub_dropLast_le_one {t : PlaneTree α} {ℓ : List ℕ → ℤ} (h : t.IsLabelling ℓ)
-    {u : List ℕ} (hu : u ∈ t.vertices) : |ℓ u - ℓ u.dropLast| ≤ 1 :=
+theorem abs_sub_dropLast_le_one (h : t.IsLabelling ℓ) {u : List ℕ} (hu : u ∈ t.vertices) :
+    |ℓ u - ℓ u.dropLast| ≤ 1 :=
   abs_sub_dropLast_le_one_of_edge h.2.1 hu
+
+end IsLabelling
 
 variable (t : PlaneTree α)
 
@@ -237,7 +237,7 @@ noncomputable def labellingEquivIncrements :
     {ℓ : List ℕ → ℤ // t.IsLabelling ℓ} ≃
       (↥(t.vertices.toFinset.erase []) → {a : ℤ // |a| ≤ 1}) where
   toFun ℓ u := ⟨ℓ.val u.val - ℓ.val u.val.dropLast,
-    abs_sub_dropLast_le_one ℓ.property (mem_erase_nil_iff.1 u.property).1⟩
+    ℓ.property.abs_sub_dropLast_le_one (mem_erase_nil_iff.1 u.property).1⟩
   invFun x := ⟨t.sumIncrements (extendIncrements fun u ↦ (x u).val),
     isLabelling_sumIncrements fun v hv hne ↦ by
       simpa [extendIncrements_of_mem (mem_erase_nil_iff.2 ⟨hv, hne⟩)] using (x _).property⟩
@@ -253,6 +253,13 @@ noncomputable def labellingEquivIncrements :
     exact (sumIncrements_sub_sumIncrements_dropLast _ hu hne).trans
       (extendIncrements_of_mem u.property)
 
+/-- The labelling with increments `x` is the label function of `x` extended by `0`. -/
+private theorem labellingEquivIncrements_symm_apply_val
+    (x : ↥(t.vertices.toFinset.erase []) → {a : ℤ // |a| ≤ 1}) :
+    (t.labellingEquivIncrements.symm x).val =
+      t.sumIncrements (extendIncrements fun v ↦ (x v).val) :=
+  rfl
+
 /-- The increment of a labelling at a nonroot vertex `u` is the label of `u` minus the label of
 its parent `u.dropLast`. -/
 @[simp] theorem labellingEquivIncrements_apply_coe (ℓ : {ℓ : List ℕ → ℤ // t.IsLabelling ℓ})
@@ -267,7 +274,7 @@ theorem labellingEquivIncrements_symm_apply_coe_of_mem
     (hu : u ∈ t.vertices) :
     (t.labellingEquivIncrements.symm x).val u =
       ∑ k : Fin u.length, (x ⟨u.take (k + 1), take_add_one_mem_erase_nil hu k.isLt⟩ : ℤ) := by
-  change t.sumIncrements (extendIncrements fun v ↦ (x v).val) u = _
+  rw [labellingEquivIncrements_symm_apply_val]
   simp only [sumIncrements_def, hu, ↓reduceIte]
   rw [← Fin.sum_univ_eq_sum_range (fun k ↦ extendIncrements _ (u.take (k + 1)))]
   exact sum_congr rfl fun k _ ↦ extendIncrements_of_mem _
@@ -463,9 +470,8 @@ theorem natCard_labelledTree (n : ℕ) : Nat.card (LabelledTree n) = 3 ^ n * cat
       left_inv _ := rfl
       right_inv _ := rfl }
   rw [Nat.card_congr (e.trans (Equiv.sigmaEquivProdOfEquiv fun t ↦
-      PlaneTree.labellingEquivFin t.val t.property)), Nat.card_prod, Nat.card_fun,
-    PlaneTree.natCard_abs_le_one, Nat.card_fin, PlaneTree.card_planeTree_size (by omega),
-    Nat.add_sub_cancel, mul_comm]
+      PlaneTree.labellingEquivFin t.val t.property))]
+  simp [Nat.card_fun, PlaneTree.natCard_abs_le_one, PlaneTree.card_planeTree_size, mul_comm]
 
 /-- Well-labelled trees with `n` edges: unlabelled plane trees with `n + 1` vertices together with
 a well-labelling. -/
@@ -496,6 +502,33 @@ def wellLabelledTreeEquiv (n : ℕ) :
   right_inv x := Subtype.ext <| Subtype.ext <| Prod.ext rfl <| congrArg Subtype.val
     (x.val.val.1.wellLabellingEquivPosLabelling.apply_symm_apply
       ⟨x.val.val.2, x.val.property.2, x.property⟩)
+
+/-- The labelled tree corresponding to a well-labelled tree has the same underlying tree. -/
+@[simp] theorem wellLabelledTreeEquiv_apply_val_fst (n : ℕ) (x : WellLabelledTree n) :
+    (wellLabelledTreeEquiv n x).val.val.1 = x.val.1 :=
+  (rfl)
+
+/-- The labels of the labelled tree corresponding to a well-labelled tree are given by
+`TauCeti.PlaneTree.wellLabellingEquivPosLabelling`. -/
+@[simp] theorem wellLabelledTreeEquiv_apply_val_snd (n : ℕ) (x : WellLabelledTree n) :
+    (wellLabelledTreeEquiv n x).val.val.2 =
+      (x.val.1.wellLabellingEquivPosLabelling ⟨x.val.2, x.property.2⟩).val :=
+  (rfl)
+
+/-- The well-labelled tree corresponding to a labelled tree has the same underlying tree. -/
+@[simp] theorem wellLabelledTreeEquiv_symm_apply_val_fst (n : ℕ)
+    (x : {x : LabelledTree n // ∀ u ∈ x.val.1.vertices, 0 < 1 + x.val.2 u}) :
+    ((wellLabelledTreeEquiv n).symm x).val.1 = x.val.val.1 :=
+  (rfl)
+
+/-- The labels of the well-labelled tree corresponding to a labelled tree are given by the
+inverse of `TauCeti.PlaneTree.wellLabellingEquivPosLabelling`. -/
+@[simp] theorem wellLabelledTreeEquiv_symm_apply_val_snd (n : ℕ)
+    (x : {x : LabelledTree n // ∀ u ∈ x.val.1.vertices, 0 < 1 + x.val.2 u}) :
+    ((wellLabelledTreeEquiv n).symm x).val.2 =
+      (x.val.val.1.wellLabellingEquivPosLabelling.symm
+        ⟨x.val.val.2, x.val.property.2, x.property⟩).val :=
+  (rfl)
 
 section Checks
 
