@@ -12,6 +12,7 @@ public import TauCeti.GroupTheory.FiniteAbelian.PGroupClass
 
 import Mathlib.Data.FunLike.Fintype
 import TauCeti.Algebra.BigOperators.Group.List
+import TauCeti.Algebra.Order.BigOperators.Sum.Min
 import TauCeti.Combinatorics.Enumerative.Partition.ColumnSquares
 import TauCeti.Algebra.Module.Torsion.Basic
 import TauCeti.Data.ZMod.MonoidHomEquiv
@@ -350,46 +351,41 @@ theorem natCard_addEquiv_toGroup_eq_pow_mul_prod_qPochhammer (hp : p.Prime) {K :
   have : NeZero p := ⟨hp.ne_zero⟩
   have hpos := natCard_addEquiv_pos (p := p) A
   rw [natCard_addEquiv_toGroup hp A] at hpos ⊢
-  have hcoe : ((A.2.parts.sort (· ≥ ·) : List ℕ) : Multiset ℕ) = A.2.parts := Multiset.sort_eq _ _
-  have hsorted : (A.2.parts.sort (· ≥ ·)).SortedGE :=
-    List.sortedGE_iff_pairwise.2 (Multiset.pairwise_sort _ _)
-  -- Raising the truncation level from `a - 1` to `a` adds one for each part at least `a`.
-  have hS (a : ℕ) (ha : a ≠ 0) : (A.2.parts.map (min a)).sum =
-      (A.2.parts.map (min (a - 1))).sum + (A.2.parts.sort (· ≥ ·)).countP (a ≤ ·) := by
-    rw [← Multiset.coe_countP, hcoe]
-    induction A.2.parts using Multiset.induction_on with
-    | empty => simp
-    | cons y s ih =>
-      simp only [Multiset.map_cons, Multiset.sum_cons, Multiset.countP_cons, ih]
-      split_ifs with h <;> omega
+  set l := A.2.parts.sort (· ≥ ·)
+  have hcoe : (l : Multiset ℕ) = A.2.parts := Multiset.sort_eq _ _
+  have hsorted : l.SortedGE := List.sortedGE_iff_pairwise.2 (Multiset.pairwise_sort _ _)
   -- Each factor is `p ^ (∑ⱼ min λₖ λⱼ) (1 - p ^ (k - dₖ))`; the factors are positive, so `k < dₖ`.
-  have key (k : Fin (A.2.parts.sort (· ≥ ·)).length) :
-      ((p ^ (A.2.parts.map (min (A.2.parts.sort (· ≥ ·))[k])).sum -
-          p ^ (k + (A.2.parts.map (min ((A.2.parts.sort (· ≥ ·))[k] - 1))).sum) : ℕ) : K) =
-        (p : K) ^ (A.2.parts.map (min (A.2.parts.sort (· ≥ ·))[k])).sum *
-          (1 - (p : K)⁻¹ ^
-            ((A.2.parts.sort (· ≥ ·)).countP ((A.2.parts.sort (· ≥ ·))[k] ≤ ·) - k)) := by
-    have hne : (A.2.parts.sort (· ≥ ·))[k] ≠ 0 :=
-      (A.2.parts_pos ((Multiset.mem_sort _).1 (List.getElem_mem _))).ne'
-    have hfac := Finset.prod_ne_zero_iff.1 hpos.ne' k (Finset.mem_univ k)
-    rw [hS _ hne] at hfac ⊢
-    generalize (A.2.parts.map (min ((A.2.parts.sort (· ≥ ·))[k] - 1))).sum = S at hfac ⊢
-    generalize (A.2.parts.sort (· ≥ ·)).countP ((A.2.parts.sort (· ≥ ·))[k] ≤ ·) = d at hfac ⊢
+  have key (k : Fin l.length) :
+      ((p ^ (A.2.parts.map (min l[k])).sum - p ^ (k + (A.2.parts.map (min (l[k] - 1))).sum) : ℕ) :
+          K) =
+        (p : K) ^ (A.2.parts.map (min l[k])).sum * (1 - (p : K)⁻¹ ^ (l.countP (l[k] ≤ ·) - k)) := by
+    have hne : l[k] ≠ 0 := (A.2.parts_pos ((Multiset.mem_sort _).1 (List.getElem_mem _))).ne'
+    have hfac : p ^ (A.2.parts.map (min l[k])).sum - p ^ (k + (A.2.parts.map (min (l[k] - 1))).sum)
+        ≠ 0 := Finset.prod_ne_zero_iff.1 hpos.ne' k (Finset.mem_univ k)
+    -- With `λₖ = a + 1`, truncating at `a + 1` instead of `a` adds `dₖ = #{j | a < λⱼ}`.
+    obtain ⟨a, ha⟩ := Nat.exists_eq_add_one_of_ne_zero hne
+    simp only [ha, Nat.add_sub_cancel, Nat.add_one_le_iff, Multiset.sum_map_min_add_one] at hfac ⊢
+    rw [← Multiset.coe_countP, hcoe]
+    generalize (A.2.parts.map (min a)).sum = S at hfac ⊢
+    generalize A.2.parts.countP (a < ·) = d at hfac ⊢
     have hkd : (k : ℕ) < d := by
       by_contra! h
       exact hfac (Nat.sub_eq_zero_of_le (Nat.pow_le_pow_right hp.pos (by omega)))
     obtain ⟨e, rfl⟩ : ∃ e, d = k + e := ⟨d - k, by omega⟩
     rw [Nat.cast_sub (Nat.pow_le_pow_right hp.pos (by omega)), Nat.add_sub_cancel_left]
     push_cast
-    rw [mul_sub, mul_one, inv_pow, (by ring : S + (k + e) = k + S + e), pow_add (p : K) (k + S),
-      mul_assoc, mul_inv_cancel₀ (pow_ne_zero _ hpK), mul_one]
+    rw [inv_pow]
+    field_simp
+    ring
   rw [Nat.cast_prod, Finset.prod_congr rfl fun k _ ↦ key k, Finset.prod_mul_distrib,
     Finset.prod_pow_eq_pow_sum, hsorted.prod_countP_sub_eq_prod_count (fun _ t ↦ 1 - (p : K)⁻¹ ^ t),
     ← A.2.sum_map_sum_map_min_eq_sum_sq_conjugate_parts]
   simp only [Fin.getElem_fin, ← qPochhammer_self]
-  rw [Fin.sum_univ_fun_getElem (A.2.parts.sort (· ≥ ·)) fun i ↦ (A.2.parts.map (min i)).sum,
-    ← Multiset.sum_coe, ← Multiset.map_coe, hcoe, ← List.toFinset_coe, hcoe]
-  simp_rw [← Multiset.coe_count, hcoe]
+  -- Transport the sum, the distinct entries and their counts from the sorted list `l` back to
+  -- the multiset of parts.
+  rw [Fin.sum_univ_fun_getElem l fun i ↦ (A.2.parts.map (min i)).sum]
+  simp only [← Multiset.sum_coe, ← Multiset.map_coe, ← List.toFinset_coe, ← Multiset.coe_count,
+    hcoe]
 
 end FinAbPGroupClass
 
