@@ -219,14 +219,12 @@ theorem pullback_ι :
 /-- The coordinate along `k` of the pullback is `kCoord x`. -/
 @[simp]
 theorem pullback_kCoord : (D.pullback hx hx₀).kCoord = D.kCoord * (x : Matrix n n R) := by
-  rw [kCoord_def, kCoord_def, pullback_l, ← conjTranspose_inv_mul_mul_mul_inv_mul hx D.l,
-    nonsing_inv_mul _ (isUnits_det_units x), Matrix.mul_one]
+  rw [kCoord_def, kCoord_def, pullback_l, conjTranspose_inv_mul_mul hx]
 
 /-- The coordinate along `l` of the pullback is `lCoord x`. -/
 @[simp]
 theorem pullback_lCoord : (D.pullback hx hx₀).lCoord = D.lCoord * (x : Matrix n n R) := by
-  rw [lCoord_def, lCoord_def, pullback_k, ← conjTranspose_inv_mul_mul_mul_inv_mul hx D.k,
-    nonsing_inv_mul _ (isUnits_det_units x), Matrix.mul_one]
+  rw [lCoord_def, lCoord_def, pullback_k, conjTranspose_inv_mul_mul hx]
 
 /-- The coordinate along the core of the pullback is `x₀⁻¹ ιCoord x`. -/
 @[simp]
@@ -236,10 +234,8 @@ theorem pullback_ιCoord :
   refine mul_right_injective_of_inv _ _ (nonsing_inv_mul _
     ((isUnit_iff_isUnit_det _).1 (D.pullback hx hx₀).isUnit_core)) ?_
   dsimp only
-  have h := conjTranspose_inv_mul_mul_mul_inv_mul hx (D.ι * (x₀ : Matrix n₀ n₀ R))
-    (x : Matrix n n R)
-  rw [nonsing_inv_mul _ (isUnits_det_units x), Matrix.mul_one] at h
-  rw [← conjTranspose_ι_mul, pullback_ι, h, ← hx₀, conjTranspose_mul, star_eq_conjTranspose]
+  rw [← conjTranspose_ι_mul, pullback_ι, conjTranspose_inv_mul_mul hx, ← hx₀, conjTranspose_mul,
+    star_eq_conjTranspose]
   simp only [Matrix.mul_assoc, conjTranspose_ι_mul_mul,
     mul_nonsing_inv_cancel_left _ _ (isUnits_det_units x₀)]
 
