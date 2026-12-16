@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.GradedFunLike
 public import TauCeti.Algebra.Module.GradedModule.Trivial
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.CoefficientGrading
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.HomogeneousFibre.Basic
 public import TauCeti.RepresentationTheory.KLR.Parameters.Universal.Grading
-public import TauCeti.RingTheory.GradedAlgebra.AlgHom
 
 /-!
 # The grading of the homogeneous cyclotomic fibre
@@ -96,8 +96,8 @@ theorem exists_mem_totalGradedPiece_map_project_eq {d : ℤ}
       (FilteredCoefficients.integerGradedPiece A) n Λ d,
       map (HomogeneousCoefficients.project A)
         (Parameters.map_universalFiltered_project A) x = y :=
-  GradedFunLike.exists_mem_eq_of_surjective (homogeneousReductionGradedRingHom A n Λ)
-    (map_project_surjective A n Λ) hy
+  (map_project_surjective A n Λ).exists_mem_eq_of_graded
+    (f := homogeneousReductionGradedRingHom A n Λ) hy
 
 /-- The image of each total-degree piece under homogeneous reduction is exactly the
 corresponding homogeneous cyclotomic piece. -/

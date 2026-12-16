@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.GradedAlgebra.AlgHom
-public import TauCeti.Algebra.DirectSum.Internal
 public import TauCeti.Algebra.Module.GradedModule.Internal
 
 /-!
@@ -17,37 +16,14 @@ linear map is homogeneous of degree zero. For `ℤ`-graded algebras it therefore
 every Koszul twist `a ↦ (-1) ^ (q * |a|) a`, the sign bookkeeping of differential graded
 algebras.
 
-A surjective graded additive map is surjective on each piece, for any grading index, so that
-graded quotient properties can be checked on homogeneous preimages.
-
 ## Main results
 
 * `GradedAlgHom.isHomogeneous_toLinearMap`: the linear map underlying a graded algebra map is
   homogeneous of degree zero.
-* `GradedFunLike.exists_mem_eq_of_surjective`: homogeneous elements have homogeneous preimages
-  under any surjective graded additive map.
 * `GradedAlgHom.map_koszulTwist`: a graded algebra map commutes with the Koszul twists.
 -/
 
 public section
-
-namespace GradedFunLike
-
-variable {ι A B σ τ F : Type*} [DecidableEq ι] [AddCommMonoid A] [AddCommMonoid B]
-  [SetLike σ A] [SetLike τ B] [AddSubmonoidClass σ A] [AddSubmonoidClass τ B]
-  {𝒜 : ι → σ} {ℬ : ι → τ} [DirectSum.Decomposition 𝒜] [DirectSum.Decomposition ℬ]
-  [FunLike F A B] [GradedFunLike F 𝒜 ℬ] [AddMonoidHomClass F A B]
-
-/-- Every homogeneous target element has a homogeneous preimage under a surjective graded
-additive map. Neither multiplication nor a shared scalar ring is needed. -/
-theorem exists_mem_eq_of_surjective (f : F) (hf : Function.Surjective f) {p : ι} {b : B}
-    (hb : b ∈ ℬ p) : ∃ a ∈ 𝒜 p, f a = b := by
-  obtain ⟨a, rfl⟩ := hf b
-  refine ⟨(DirectSum.decompose 𝒜 a p : A), (DirectSum.decompose 𝒜 a p).property, ?_⟩
-  rw [← DirectSum.decompose_of_mem_same ℬ hb]
-  exact TauCeti.DirectSum.map_decompose_restrict ℬ 𝒜 f (fun _ _ ↦ map_mem f) p a
-
-end GradedFunLike
 
 namespace GradedAlgHom
 
