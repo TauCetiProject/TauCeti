@@ -315,6 +315,13 @@ private lemma map₂_eq_whiskerLeft (f : X ⟶ Y) {g g' : Y ⟶ Z} (α : g ⟶ g
   ext x
   simp [Cat.Hom₂.eqToHom_toNatTrans]
 
+/-- `eqToHom_map` for `mapHomotopyCategory`, with `eqToHom` taken in the category
+`hoFunctor.obj A`, the form in which it appears after unfolding whiskering in `Cat`. -/
+private lemma mapHomotopyCategory_map_eqToHom {A B : SSet.{u}} (g : A ⟶ B)
+    {x y : hoFunctor.obj A} (p : x = y) :
+    (mapHomotopyCategory g).map (eqToHom p) = eqToHom (congrArg (mapHomotopyCategory g).obj p) :=
+  eqToHom_map _ _
+
 /-- `homotopyCategoryMap₂` on `2`-morphisms whose image under `homotopyCategoryFunctor` is a
 whiskering on the right; stated for arbitrary maps `h` and `h'` in place of the composites. -/
 private lemma map₂_eq_whiskerRight {f f' : X ⟶ Y} (α : f ⟶ f') (g : Y ⟶ Z) {h h' : X ⟶ Z}
@@ -334,14 +341,7 @@ private lemma map₂_eq_whiskerRight {f f' : X ⟶ Y} (α : f ⟶ f') (g : Y ⟶
   simp only [homotopyCategoryMap₂_toNatTrans]
   rw [hβ]
   ext x
-  simp only [homotopyCategoryFunctor_map, hoFunctor_obj, Cat.of_α, Functor.whiskerRight_comp,
-    Category.assoc, eqToHom_trans, eqToHom_trans_assoc, NatTrans.comp_app, Functor.comp_obj,
-    eqToHom_app, Functor.whiskerRight_app, hoFunctor_map, Cat.Hom.toNatTrans_comp,
-    Functor.toCatHom_toFunctor, Cat.Hom.comp_toFunctor, Cat.Hom₂.eqToHom_toNatTrans,
-    Cat.whiskerRight_toNatTrans, homotopyCategoryMap₂_toNatTrans]
-  -- The `eqToHom` images under `ho g` are only seen up to the instance of their category.
-  repeat erw [eqToHom_map]
-  simp
+  simp [Cat.Hom₂.eqToHom_toNatTrans, mapHomotopyCategory_map_eqToHom]
 
 /-- `homotopyCategoryMap₂` preserves identities. -/
 @[simp]
