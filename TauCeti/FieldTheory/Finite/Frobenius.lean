@@ -74,8 +74,10 @@ nonzero element `a` with `a ^ 2 ≠ σ a`.
 * `RingHom.exists_eq_iterateFrobenius`: every ring endomorphism of a finite field of
   exponential characteristic `p` is an iterated Frobenius `x ↦ x ^ p ^ n`.
 
-Except for the last, none of these assumes `[Finite K]`: the `Nat.card` equation implies it, by
-`TauCeti.finite_of_natCard_eq_pow`.
+The results from `involutive_of_natCard_eq_sq_of_eq_pow` to
+`exists_iterateFrobenius_ne_of_card_eq_sq` do not assume `[Finite K]`: by
+`TauCeti.finite_of_natCard_eq_pow`, their `Nat.card` equation implies it when `q ≠ 0`, and
+`p ^ n ≠ 0` always holds.
 
 ## Mathematical context
 
