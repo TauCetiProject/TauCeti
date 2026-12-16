@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.AEZeroOff
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Annihilator
 import TauCeti.Analysis.Complex.CauchyRiemann.RoughCoefficients.Annihilator.Basic
+import TauCeti.Data.ENNReal.Holder
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Module
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.SmoothRange
 
@@ -283,10 +284,8 @@ theorem exists_contDiffOn_forall_eq_setIntegral_of_annihilator (hp_top : p ≠ �
             ((w : SobolevSection A.tangentHom volume p 0) :
               A.tangentHom.sectionChartData.SobolevData volume p 0) z 1) := by
   -- At `p = 1` the conjugate exponent is `∞`, still in the range of local regularity.
-  have hpq : p.HolderConjugate p.conjExponent := .conjExponent (Fact.out : 1 ≤ p)
-  have : Fact (1 ≤ p.conjExponent) := ⟨ENNReal.HolderConjugate.one_le _ p⟩
-  have hq : 1 < p.conjExponent :=
-    (ENNReal.HolderConjugate.lt_top_iff_one_lt (p := p) (q := p.conjExponent)).1 hp_top.lt_top
+  have hq := ENNReal.one_lt_conjExponent hp_top
+  have : Fact (1 ≤ p.conjExponent) := ⟨hq.le⟩
   obtain ⟨θ, hθ, hrep, hweak⟩ :=
     exists_memLp_forall_integral_eq_zero_of_annihilator (q := p.conjExponent) A hD hDs hp_top Λ hΛ
       i hQi

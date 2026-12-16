@@ -545,10 +545,8 @@ theorem finiteDimensional_kerFormalAdjoint [CompactSpace M] (hcov : cov.IsMetric
     (hV : ∀ x (u v : V x), ⟪Complex.I • u, Complex.I • v⟫ = ⟪u, v⟫) :
     FiniteDimensional ℝ (hD.kerFormalAdjoint cov) := by
   obtain ⟨A⟩ := FiniteBundleAtlas.nonempty (E := ℂ) (M := M) (F := F) (V := V)
-  have : Fact ((1 : ℝ≥0∞) ≤ 2) := ⟨ENNReal.one_lt_two.le⟩
-  have hp : (1 : ℝ≥0∞) < 2 := ENNReal.one_lt_two
   have hp_top : (2 : ℝ≥0∞) ≠ ⊤ := ENNReal.ofNat_ne_top
-  have := finiteDimensional_quotient_range_sobolevL A hD hDs hp hp_top
+  have := finiteDimensional_quotient_range_sobolevL A hD hDs ENNReal.one_lt_two hp_top
   exact FiniteDimensional.of_injective _
     (injective_mkQ_comp_kerFormalAdjointToZeroOne A hD hDs cov hp_top hcov hJ hV)
 
