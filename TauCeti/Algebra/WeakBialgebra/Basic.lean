@@ -92,19 +92,27 @@ section Bialgebra
 
 variable [Bialgebra R A]
 
+/-- In a bialgebra, if the functionals `ε ∘ f` and `ε ∘ g` are the multiples `s ε` and `t ε` of
+the counit, as `x ↦ ε(a x)` and `x ↦ ε(x c)` are, then `(ε ∘ f)(b₁) (ε ∘ g)(b₂) = s t ε(b)`. -/
+private theorem mul'_map_counit_comp_comul {f g : A →ₗ[R] A} {s t : R}
+    (hf : counit ∘ₗ f = s • counit) (hg : counit ∘ₗ g = t • counit) (b : A) :
+    LinearMap.mul' R R (map (counit ∘ₗ f) (counit ∘ₗ g) (comul b)) = s * t * counit (R := R) b := by
+  rw [hf, hg, map_smul_left, map_smul_right, LinearMap.smul_apply, LinearMap.smul_apply, map_smul,
+    map_smul, mul'_map_counit_counit_comul, smul_eq_mul, smul_eq_mul, mul_assoc]
+
 /-- Every bialgebra is a weak bialgebra. -/
 instance (priority := 100) ofBialgebra : WeakBialgebra R A where
   comul_mul := Bialgebra.comul_mul
   counit_mul_mul a b c := by
-    rw [Bialgebra.counit_mul, Bialgebra.counit_mul, ← mul'_map_counit_counit_comul b]
-    induction comul (R := R) b using TensorProduct.inductionOn with
-    | tmul x y => simp [Bialgebra.counit_mul]; ring
-    | add x y hx hy => simp only [map_add, ← hx, ← hy]; ring
+    rw [mul'_map_counit_comp_comul (s := counit a) (t := counit c)
+      (LinearMap.ext fun x ↦ Bialgebra.counit_mul a x)
+      (LinearMap.ext fun x ↦ (Bialgebra.counit_mul x c).trans (mul_comm _ _)),
+      Bialgebra.counit_mul, Bialgebra.counit_mul, mul_right_comm]
   counit_mul_mul_swap a b c := by
-    rw [Bialgebra.counit_mul, Bialgebra.counit_mul, ← mul'_map_counit_counit_comul b]
-    induction comul (R := R) b using TensorProduct.inductionOn with
-    | tmul x y => simp [Bialgebra.counit_mul]; ring
-    | add x y hx hy => simp only [map_add, ← hx, ← hy]; ring
+    rw [mul'_map_counit_comp_comul (s := counit c) (t := counit a)
+      (LinearMap.ext fun x ↦ (Bialgebra.counit_mul x c).trans (mul_comm _ _))
+      (LinearMap.ext fun x ↦ Bialgebra.counit_mul a x),
+      Bialgebra.counit_mul, Bialgebra.counit_mul, mul_comm (counit c), mul_right_comm]
   lTensor_comul_comul_one := by
     simp [Algebra.TensorProduct.one_def]
   lTensor_comul_comul_one_swap := by

@@ -29,7 +29,9 @@ the composite of `s` with the projection onto `B k` agrees with applying Mathlib
 `Algebra.TensorProduct.piRight` decomposition, projecting to coordinate `k`, and then applying the
 base change of `s` (`AlgHom.sectionBaseChange_comp_evalAlgHom`).
 
-For a finite family the left distribution is `piLeft`.
+For a finite family the left distribution is `piLeft`. In `(∀ i, A i) ⊗[R] (∀ i, A i)`, a
+product with an element of `A j ⊗[R] A j`, placed in the `j`-th components by `Pi.single j` on
+both legs, is computed in `A j ⊗[R] A j`.
 
 ## Main declarations
 
@@ -37,6 +39,9 @@ For a finite family the left distribution is `piLeft`.
 * `Algebra.TensorProduct.piScalarRight_symm_single`: the inverse of Mathlib's
   `Algebra.TensorProduct.piScalarRight` on `Pi.single i x`.
 * `Algebra.TensorProduct.piLeft`: `(∀ i, A i) ⊗[R] B ≃ₐ[R] ∀ i, A i ⊗[R] B` for finite `ι`.
+* `Algebra.TensorProduct.mul_map_single_single`, `Algebra.TensorProduct.map_single_single_mul`:
+  in `(∀ i, A i) ⊗[R] (∀ i, A i)`, a product with an element of `A j ⊗[R] A j` placed in the
+  `j`-th components only sees the `j`-th components of the other factor.
 * `TauCeti.isPushout_pi`: pointwise pushouts of finitely many algebras along a common map give a
   pushout of the products, since base change commutes with finite products.
 * `AlgHom.sectionBaseChange_comp_evalAlgHom`: the base change of an `A`-algebra map
@@ -171,6 +176,39 @@ theorem piLeft_symm_single_eq_map (i : ι) (x : A i ⊗[R] B) :
   | add x y hx hy => simp [Pi.single_add, hx, hy]
 
 end piLeft
+
+section single
+
+variable {R ι : Type*} {A : ι → Type*} [CommSemiring R] [∀ i, Semiring (A i)]
+  [∀ i, Algebra R (A i)] [DecidableEq ι]
+
+/-- In `(∀ i, A i) ⊗[R] (∀ i, A i)`, multiplying on the right by an element of `A j ⊗[R] A j`
+placed in the `j`-th components only sees the `j`-th components of the left factor. -/
+theorem mul_map_single_single (x : (∀ i, A i) ⊗[R] (∀ i, A i)) (j : ι) (y : A j ⊗[R] A j) :
+    x * _root_.TensorProduct.map (LinearMap.single R A j) (LinearMap.single R A j) y =
+      _root_.TensorProduct.map (LinearMap.single R A j) (LinearMap.single R A j)
+        (_root_.TensorProduct.map (LinearMap.proj j) (LinearMap.proj j) x * y) := by
+  induction x using _root_.TensorProduct.inductionOn with
+  | add x x' hx hx' => simp only [add_mul, map_add, hx, hx']
+  | tmul a b =>
+    induction y using _root_.TensorProduct.inductionOn with
+    | add y y' hy hy' => simp only [mul_add, map_add, hy, hy']
+    | tmul c d => simp [← Pi.single_mul_right]
+
+/-- In `(∀ i, A i) ⊗[R] (∀ i, A i)`, multiplying on the left by an element of `A j ⊗[R] A j`
+placed in the `j`-th components only sees the `j`-th components of the right factor. -/
+theorem map_single_single_mul (j : ι) (y : A j ⊗[R] A j) (x : (∀ i, A i) ⊗[R] (∀ i, A i)) :
+    _root_.TensorProduct.map (LinearMap.single R A j) (LinearMap.single R A j) y * x =
+      _root_.TensorProduct.map (LinearMap.single R A j) (LinearMap.single R A j)
+        (y * _root_.TensorProduct.map (LinearMap.proj j) (LinearMap.proj j) x) := by
+  induction x using _root_.TensorProduct.inductionOn with
+  | add x x' hx hx' => simp only [mul_add, map_add, hx, hx']
+  | tmul a b =>
+    induction y using _root_.TensorProduct.inductionOn with
+    | add y y' hy hy' => simp only [add_mul, map_add, hy, hy']
+    | tmul c d => simp [← Pi.single_mul_left]
+
+end single
 
 end Algebra.TensorProduct
 

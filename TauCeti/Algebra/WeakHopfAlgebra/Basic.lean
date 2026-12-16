@@ -24,7 +24,8 @@ both `a ↦ ε(a) 1` and these become the antipode axioms of a Hopf algebra.
 
 ## Main results
 
-* `TauCeti.WeakHopfAlgebra.ofHopfAlgebra`: every Hopf algebra is a weak Hopf algebra.
+* `TauCeti.WeakHopfAlgebra.ofHopfAlgebra`: every Hopf algebra is a weak Hopf algebra, with the
+  same antipode (`TauCeti.WeakHopfAlgebra.antipode_eq_hopfAlgebra_antipode`).
 
 ## References
 
@@ -87,6 +88,11 @@ instance (priority := 100) ofHopfAlgebra : WeakHopfAlgebra R A where
       | tmul x y => simp [← Algebra.smul_def]
       | add x y hx hy => simp only [map_add, hx, hy]
     simp [h, rTensor_counit_comul]
+
+/-- The antipode of a Hopf algebra, viewed as a weak Hopf algebra, is its Hopf algebra antipode. -/
+@[simp]
+theorem antipode_eq_hopfAlgebra_antipode : antipode R (A := A) = HopfAlgebra.antipode R :=
+  rfl
 
 end HopfAlgebra
 
