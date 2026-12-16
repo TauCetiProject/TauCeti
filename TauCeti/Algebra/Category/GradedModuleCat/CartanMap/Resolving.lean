@@ -113,19 +113,9 @@ theorem gradedFiniteProjectiveModules_in_finiteModules_shift :
     ((gradedFiniteModulesExactStructureShiftFunctorCompιIso (𝒜 := 𝒜)).app M)).trans ?_
   exact (congrArg (· M.obj) (gradedFiniteProjectiveModules_shift (𝒜 := 𝒜))).to_iff
 
-/-- The resolving objects among finite graded modules, viewed in all graded modules, have finite
-projective underlying module. -/
-private theorem gradedFiniteProjectiveModules_ι_comp_ι_obj
-    (M : ((gradedFiniteProjectiveModules 𝒜).inverseImage
-      (gradedFiniteModules 𝒜).ι).FullSubcategory) :
-    gradedFiniteProjectiveModules 𝒜
-      ((((gradedFiniteProjectiveModules 𝒜).inverseImage (gradedFiniteModules 𝒜).ι).ι ⋙
-        (gradedFiniteModules 𝒜).ι).obj M) :=
-  (ObjectProperty.prop_inverseImage_iff _ _ _).1 M.property
-
 private instance : Functor.Additive ((gradedFiniteProjectiveModules 𝒜).lift
     (((gradedFiniteProjectiveModules 𝒜).inverseImage (gradedFiniteModules 𝒜).ι).ι ⋙
-      (gradedFiniteModules 𝒜).ι) (gradedFiniteProjectiveModules_ι_comp_ι_obj 𝒜)) :=
+      (gradedFiniteModules 𝒜).ι) (fun M => M.property)) :=
   Functor.instAdditiveFullSubcategoryLift _ _ _
 
 /-- Restricting the inclusion of finite graded modules identifies the resolving objects among
@@ -140,7 +130,7 @@ private noncomputable def resolvingToGradedFiniteProjectiveModules :
       (gradedFiniteProjectiveModulesExactStructure 𝒜)
       ((gradedFiniteProjectiveModules 𝒜).lift
         (((gradedFiniteProjectiveModules 𝒜).inverseImage (gradedFiniteModules 𝒜).ι).ι ⋙
-          (gradedFiniteModules 𝒜).ι) (gradedFiniteProjectiveModules_ι_comp_ι_obj 𝒜)) := by
+          (gradedFiniteModules 𝒜).ι) (fun M => M.property)) := by
   rw [gradedFiniteProjectiveModulesExactStructure]
   exact (GradedConflationExact.ι (gradedModuleCanonicalExactStructure 𝒜)
       (gradedFiniteModules 𝒜) isExtensionClosed_gradedFiniteModules_gradedAbelian
@@ -151,7 +141,7 @@ private noncomputable def resolvingToGradedFiniteProjectiveModules :
     isExtensionClosed_gradedFiniteProjectiveModules_gradedAbelian
     (gradedFiniteProjectiveModules_in_finiteModules_shift 𝒜)
     gradedFiniteProjectiveModules_gradedAbelian_shift
-    (gradedFiniteProjectiveModules_ι_comp_ι_obj 𝒜)
+    (fun M => M.property)
 
 /-- **The graded Cartan map is bijective for arbitrary grading data.** If every finitely generated
 graded module admits a finite resolution by finitely generated graded modules with projective
@@ -176,23 +166,18 @@ theorem gradedCartanMap_bijective
     LaurentK0.hom_ext _ fun X => by
       rw [LinearMap.comp_apply, LaurentK0.map_of, LinearEquiv.coe_toLinearMap,
         GradedExactStructure.IsResolving.laurentResolutionEquiv_of]
-      exact gradedCartanMap_of (gradedFiniteProjectiveModules_ι_comp_ι_obj 𝒜 X)
-  let ψ := G.comp R.symm.toLinearMap
-  have hright : (gradedCartanMap 𝒜).comp ψ = LinearMap.id := by
-    rw [← LinearMap.comp_assoc, hR, LinearEquiv.comp_coe, LinearEquiv.symm_trans_self]
-    rfl
-  have hleft : ψ.comp (gradedCartanMap 𝒜) = LinearMap.id :=
-    LaurentK0.hom_ext _ fun M => by
-      have hM := GradedExactStructure.IsResolving.laurentResolutionEquiv_of.{uA}
-        (gradedFiniteModulesExactStructure 𝒜)
-        ((gradedFiniteProjectiveModules 𝒜).inverseImage (gradedFiniteModules 𝒜).ι)
-        (gradedFiniteProjectiveModules_in_finiteModules_shift 𝒜)
-        ⟨⟨M.obj, gradedFiniteProjectiveModules_le_finiteModules _ M.property⟩,
-          (ObjectProperty.prop_inverseImage_iff _ _ _).2 M.property⟩
-      rw [LinearMap.comp_apply, gradedCartanMap_of, LinearMap.comp_apply,
-        LinearEquiv.coe_toLinearMap, ← hM, LinearEquiv.symm_apply_apply, LaurentK0.map_of]
-      rfl
-  exact ⟨Function.LeftInverse.injective (g := ψ) fun x => congr($hleft x),
-    Function.RightInverse.surjective (g := ψ) fun x => congr($hright x)⟩
+      exact gradedCartanMap_of (M := X.obj.obj) X.property
+  have hG : Function.Surjective G := by
+    have : ((gradedFiniteProjectiveModules 𝒜).lift
+        (((gradedFiniteProjectiveModules 𝒜).inverseImage (gradedFiniteModules 𝒜).ι).ι ⋙
+          (gradedFiniteModules 𝒜).ι) (fun M => M.property)).EssSurj :=
+      ⟨fun M => ⟨⟨⟨M.obj, gradedFiniteProjectiveModules_le_finiteModules _ M.property⟩,
+        M.property⟩, ⟨Iso.refl M⟩⟩⟩
+    exact LaurentK0.map_surjective.{uA, uA} (resolvingToGradedFiniteProjectiveModules 𝒜)
+  have hb : Function.Bijective (gradedCartanMap 𝒜 ∘ G) := by
+    change Function.Bijective ((gradedCartanMap 𝒜).comp G)
+    rw [hR]
+    exact R.bijective
+  exact ⟨hb.1.of_comp_right hG, hb.2.of_comp⟩
 
 end TauCeti
