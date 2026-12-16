@@ -72,6 +72,7 @@ lemma levelEquivalences_levelFibrantReplacement (X : SymmetricSpectrum) :
   llp_levelFibrations_le_levelEquivalences _ (levelFibrantReplacement.hi X)
 
 /-- Level fibrant replacement both preserves and reflects level equivalences. -/
+@[simp↓]
 lemma levelEquivalences_levelFibrantReplacement_map_iff {X Y : SymmetricSpectrum} (f : X ⟶ Y) :
     levelEquivalences (levelFibrantReplacement.Z.map f) ↔ levelEquivalences f := by
   rw [← levelEquivalences.precomp_iff _ _ (levelEquivalences_levelFibrantReplacement X),
