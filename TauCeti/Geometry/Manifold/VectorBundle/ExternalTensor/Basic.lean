@@ -281,6 +281,19 @@ theorem externalTensor_apply_mk_tmul {p : M × N} (hp : p ∈ t.baseSet ×ˢ t'.
   rfl
 
 /-- Over the product of the base sets, the trivialization of `V ⊠ W` induced by `t` and `t'`
+reads the pure tensor `v ⊗ w` as the pure tensor of the readings of `v` by `t` and of `w` by
+`t'`. -/
+theorem continuousLinearMapAt_externalTensor_tmul {p : M × N}
+    (hp : p ∈ t.baseSet ×ˢ t'.baseSet) (v : V p.1) (w : W p.2) :
+    (t.externalTensor 𝕜 t').continuousLinearMapAt 𝕜 p (v ⊗ₜ[𝕜] w : ExternalTensor 𝕜 V W p) =
+      ProjectiveTensor.mk
+        (t.continuousLinearMapAt 𝕜 p.1 v ⊗ₜ[𝕜] t'.continuousLinearMapAt 𝕜 p.2 w) := by
+  rw [continuousLinearMapAt_apply_of_mem (R := 𝕜) (t.externalTensor 𝕜 t')
+      (by rwa [baseSet_externalTensor]),
+    externalTensor_apply_mk_tmul hp, continuousLinearMapAt_apply_of_mem (R := 𝕜) t hp.1,
+    continuousLinearMapAt_apply_of_mem (R := 𝕜) t' hp.2]
+
+/-- Over the product of the base sets, the trivialization of `V ⊠ W` induced by `t` and `t'`
 reads the pure tensor `v ⊗ w` of model vectors back as `t⁻¹ v ⊗ t'⁻¹ w`. -/
 theorem externalTensor_symm_apply_tmul {p : M × N} (hp : p ∈ t.baseSet ×ˢ t'.baseSet) (v : F)
     (w : G) :

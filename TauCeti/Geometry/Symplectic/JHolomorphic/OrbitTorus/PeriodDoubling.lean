@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Instances.Matrix
-public import TauCeti.Dynamics.PeriodicPts.PeriodDoubling
+public import TauCeti.Dynamics.PeriodicPts.PeriodDoubling.Basic
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Bifurcation.TwistSign
 public import TauCeti.Geometry.Symplectic.JHolomorphic.OrbitTorus.Weight
 
@@ -35,7 +35,7 @@ becomes a fixed point `p₁` of `φ₁` with return map `P₁`, and an orbit `{q
 appears, with return map `Q = D₂ D₁` the derivative of `φ₁²` at `q`. The fixed-point index gives
 `sgn det (1 - P₁) = sgn det (1 - P₀)`, `sgn det (1 + P₁) = -sgn det (1 + P₀)` and
 `sgn det (1 - Q) = sgn det (1 - P₀²)`
-(`TauCeti.Dynamics.PeriodicPts.PeriodDoubling`). Therefore
+(`TauCeti.Dynamics.PeriodicPts.PeriodDoubling.Basic`). Therefore
 
 * the signs of the torus of `p₁` are those of the torus of `p₀` with the sign of `ι` reversed
   (`TauCeti.orbitTorusTwistSign_eq_update_neg`);
