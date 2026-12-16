@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Group.AddChar
 public import Mathlib.Data.Finsupp.Defs
 public import Mathlib.RepresentationTheory.Subrepresentation
 public import Mathlib.Topology.Algebra.Support
-public import TauCeti.GroupTheory.SpecificGroups.Affine.Basic
+public import TauCeti.GroupTheory.SpecificGroups.Affine.Padic
 public import TauCeti.LinearAlgebra.End.Exp
 public import TauCeti.NumberTheory.Padics.UnitsCharacter
 public import TauCeti.RepresentationTheory.Intertwining
@@ -89,6 +89,12 @@ the ball of radius `p^N`. On a function with values killed by `t`, `u(b)` multip
 * `AddChar.kirillovTwist_apply_eq_self_iff_smul_eq_zero`: if `ε(y) = 1` and `y` is a unit,
   `ε(y) e^{t y}` fixes exactly the vectors killed by `t`;
   `AddChar.eq_zero_of_kirillovTwist_apply_eq_self`: if `ε(y) - 1` is a unit, it fixes only `0`.
+* `AddChar.eq_zero_of_sum_kirillovTwist_pow_apply_eq_zero`: if `∑ᵢ ε(yᵢ)` is a unit, every power
+  of `∑ᵢ ε(yᵢ) e^{t yᵢ}` is injective; `AddChar.sum_kirillovTwist_pow_apply_eq_zero`: if
+  `∑ᵢ ε(yᵢ) = 0`, then `(∑ᵢ ε(yᵢ) e^{t yᵢ})^k` kills the vectors killed by `t^k`.
+* `Representation.sum_kirillovAction_inl_pow_apply`: a polynomial `(∑ᵢ u(bᵢ))^k` in the unipotent
+  elements acts on the value at `x` by `(∑ᵢ τ(bᵢ x))^k`;
+  `Representation.kirillovAction_padicPhi_zpow_apply`: `diag(p^m, 1)` acts by `x ↦ φ (p^m x)`.
 * `Representation.eq_zero_of_forall_kirillovAction_inl_eq_self`: no nonzero function is fixed by
   the whole unipotent subgroup `u(ℚ_p)`, once some `τ(y)` fixes no nonzero vector.
 * `Representation.forall_kirillovAction_inl_eq_self_iff`: for `ε` trivial on `ℤ_p` with
@@ -371,6 +377,27 @@ theorem kirillovAction_inl_apply {F : Type*} [CommRing F]
     kirillovAction τ (inl (ofAdd b)) φ x = τ (ofAdd (b * x)) (φ x) := by
   rw [kirillovAction_apply_apply, left_inl, right_inl, toAdd_ofAdd, one_mul]
 
+/-- **Polynomials in the unipotent elements act pointwise.** Under the Kirillov action,
+`(∑ᵢ u(bᵢ))^k` acts on the value at `x` by `(∑ᵢ τ(bᵢ x))^k`. -/
+theorem sum_kirillovAction_inl_pow_apply {F ι : Type*} [CommRing F]
+    (τ : Representation L (Multiplicative F) X) (s : Finset ι) (b : ι → F) (k : ℕ)
+    (φ : Fˣ → X) (x : Fˣ) :
+    ((∑ i ∈ s, kirillovAction τ (inl (ofAdd (b i)))) ^ k) φ x =
+      ((∑ i ∈ s, τ (ofAdd (b i * x))) ^ k) (φ x) := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    simp only [pow_succ', mul_apply_eq_comp, LinearMap.sum_apply, Finset.sum_apply,
+      kirillovAction_inl_apply, ih]
+
+/-- `diag(p^m, 1)` acts on functions on `ℚ_pˣ` by `φ ↦ (x ↦ φ (p^m x))`. -/
+theorem kirillovAction_padicPhi_zpow_apply (τ : Representation L (Multiplicative ℚ_[p]) X)
+    (m : ℤ) (φ : ℚ_[p]ˣ → X) (x : ℚ_[p]ˣ) :
+    kirillovAction τ (AffineGroup.padicPhi p ^ m) φ x = φ (padicPrimeUnit p ^ m * x) := by
+  have h : (AffineGroup.padicPhi p ^ m).right = padicPrimeUnit p ^ m :=
+    Units.ext (by simp [coe_padicPrimeUnit])
+  simp [h]
+
 variable (σ : Representation L ℤ_[p]ˣ X) {τ : Representation L (Multiplicative ℚ_[p]) X}
   (h : ∀ (a : ℤ_[p]ˣ) (y : ℚ_[p]) (v : X),
     σ a (τ (ofAdd y) v) = τ (ofAdd (((a : ℤ_[p]) : ℚ_[p]) * y)) (σ a v))
@@ -615,6 +642,49 @@ theorem kirillovTwist_apply_eq_self_iff_smul_eq_zero {y : F} (hy : IsUnit y) (h�
       simpa [Algebra.smul_def, mul_smul] using hv
     exact ((hy.map (algebraMap F K)).smul_left_cancel).1 (hyt.trans (smul_zero _).symm)
 
+/-! ### Sums of coefficient actions -/
+
+section Sum
+
+variable {ι : Type*} (s : Finset ι) (y : ι → F)
+
+/-- **On vectors killed by `t`, `∑ᵢ ε(yᵢ) e^{t yᵢ}` is the scalar `∑ᵢ ε(yᵢ)`.** -/
+theorem sum_kirillovTwist_apply_of_smul_eq_zero {v : X} (hv : t • v = 0) :
+    (∑ i ∈ s, ε.kirillovTwist t ht (ofAdd (y i))) v = (∑ i ∈ s, ε (y i)) • v := by
+  simp [LinearMap.sum_apply, kirillovTwist_apply_of_smul_eq_zero ht ε hv, Finset.sum_smul]
+
+variable {s y}
+
+/-- **`∑ᵢ ε(yᵢ) e^{t yᵢ}` is injective when `∑ᵢ ε(yᵢ)` is a unit.** -/
+theorem eq_zero_of_sum_kirillovTwist_apply_eq_zero (hs : IsUnit (∑ i ∈ s, ε (y i))) {v : X}
+    (hv : (∑ i ∈ s, ε.kirillovTwist t ht (ofAdd (y i))) v = 0) : v = 0 :=
+  Module.End.eq_zero_of_apply_eq_zero_of_forall_smul_eq_zero ht _ hs
+    (fun _ hw ↦ sum_kirillovTwist_apply_of_smul_eq_zero ht ε s y hw) hv
+
+/-- **Every power of `∑ᵢ ε(yᵢ) e^{t yᵢ}` is injective when `∑ᵢ ε(yᵢ)` is a unit.** -/
+theorem eq_zero_of_sum_kirillovTwist_pow_apply_eq_zero (hs : IsUnit (∑ i ∈ s, ε (y i))) {k : ℕ}
+    {v : X} (hv : ((∑ i ∈ s, ε.kirillovTwist t ht (ofAdd (y i))) ^ k) v = 0) : v = 0 := by
+  induction k generalizing v with
+  | zero => simpa using hv
+  | succ k ih =>
+    rw [pow_succ', mul_apply_eq_comp] at hv
+    exact ih (eq_zero_of_sum_kirillovTwist_apply_eq_zero ht ε hs hv)
+
+/-- **`(∑ᵢ ε(yᵢ) e^{t yᵢ})^k` kills the vectors killed by `t^k` when `∑ᵢ ε(yᵢ) = 0`.** -/
+theorem sum_kirillovTwist_pow_apply_eq_zero (hs : ∑ i ∈ s, ε (y i) = 0) {k : ℕ} {v : X}
+    (hv : t ^ k • v = 0) : ((∑ i ∈ s, ε.kirillovTwist t ht (ofAdd (y i))) ^ k) v = 0 := by
+  induction k generalizing v with
+  | zero => simpa using hv
+  | succ k ih =>
+    -- The operator kills `t^k v`, which is killed by `t`, so it sends `v` to a vector killed by
+    -- `t^k`.
+    rw [pow_succ, mul_apply_eq_comp]
+    refine ih ?_
+    rw [← map_smul, sum_kirillovTwist_apply_of_smul_eq_zero ht ε s y
+      (by rwa [smul_smul, ← pow_succ']), hs, zero_smul]
+
+end Sum
+
 end AddChar
 
 namespace AddChar
@@ -624,18 +694,14 @@ variable {F K X : Type*} [CommSemiring F] [CommRing K] [Algebra F K] [AddCommGro
 
 /-- **`ε(y) e^{t y}` fixes no nonzero vector when `ε(y) - 1` is a unit.** -/
 theorem eq_zero_of_kirillovTwist_apply_eq_self {y : F} (hy : IsUnit (ε y - 1)) {v : X}
-    (hv : ε.kirillovTwist t ht (ofAdd y) v = v) : v = 0 := by
-  obtain ⟨k, hk⟩ := ht v
-  induction k generalizing v with
-  | zero => rwa [pow_zero, one_smul] at hk
-  | succ k ih =>
-    -- `t v` is again fixed and is killed by `t ^ k`, so `t v = 0` by induction, and then
-    -- `ε(y) e^{t y}` acts on `v` by the scalar `ε(y)`.
-    have htv : t • v = 0 :=
-      ih (kirillovTwist_apply_smul_eq_self ht ε hv) (by rwa [smul_smul, ← pow_succ])
-    rw [kirillovTwist_apply_of_smul_eq_zero ht ε htv] at hv
-    refine (hy.smul_left_cancel).1 ?_
-    rw [sub_smul, hv, one_smul, sub_self, smul_zero]
+    (hv : ε.kirillovTwist t ht (ofAdd y) v = v) : v = 0 :=
+  -- `ε(y) e^{t y} - 1` acts on the vectors killed by `t` by the unit `ε(y) - 1`.
+  Module.End.eq_zero_of_apply_eq_zero_of_forall_smul_eq_zero ht
+    (ε.kirillovTwist t ht (ofAdd y) - 1) hy
+    (fun w hw ↦ by
+      rw [LinearMap.sub_apply, kirillovTwist_apply_of_smul_eq_zero ht ε hw, one_apply_eq_self,
+        sub_smul, one_smul])
+    (by rw [LinearMap.sub_apply, hv, one_apply_eq_self, sub_self])
 
 end AddChar
 
