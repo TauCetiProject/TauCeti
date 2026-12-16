@@ -36,7 +36,10 @@ Euclidean norm `(n + 1) / 2`.
   of a sequence with zero boundary values by the three-point stencil
   `a w_i + b w_{i-1} + b w_{i+1}`.
 * `TauCeti.tridiagonalToeplitz_mulVec_sineVector`: the sine vectors are nonzero eigenvectors of
-  every `tridiagonalToeplitz n a b`, with eigenvalue `a + 2 b cos (π (j + 1) / (n + 1))`.
+  every `tridiagonalToeplitz n a b`, with eigenvalue `a + 2 b cos (π (j + 1) / (n + 1))`; for the
+  discrete Dirichlet Laplacian `tridiag(-1, 2, -1)` the eigenvalue is
+  `4 sin² (π (j + 1) / (2 (n + 1)))`
+  (`TauCeti.tridiagonalToeplitz_two_neg_one_mulVec_sineVector`).
 * `TauCeti.sineVector_dotProduct`: the sine vectors are pairwise orthogonal with squared norm
   `(n + 1) / 2`.
 
@@ -212,6 +215,18 @@ theorem tridiagonalToeplitz_mulVec_sineVector (n : ℕ) (a b : ℝ) (j : Fin n) 
     SimpleGraph.adjMatrix_pathGraph_mulVec_pathSinVec, smul_smul, ← add_smul]
   congr 1
   push_cast
+  ring
+
+/-- The sine vector `sineVector n j` is an eigenvector of the discrete Dirichlet Laplacian
+`tridiag(-1, 2, -1)` of order `n`, with the eigenvalue `2 - 2 cos (π (j + 1) / (n + 1))` in the
+half-angle form `4 sin² (π (j + 1) / (2 (n + 1)))`. -/
+theorem tridiagonalToeplitz_two_neg_one_mulVec_sineVector (n : ℕ) (j : Fin n) :
+    tridiagonalToeplitz n 2 (-1) *ᵥ sineVector n j =
+      (4 * sin (π * ((j : ℝ) + 1) / (2 * (n + 1))) ^ 2) • sineVector n j := by
+  have h : π * ((j : ℝ) + 1) / (n + 1) = 2 * (π * ((j : ℝ) + 1) / (2 * (n + 1))) := by
+    field_simp
+  rw [(tridiagonalToeplitz_mulVec_sineVector n 2 (-1) j).2, h, cos_two_mul', cos_sq']
+  congr 1
   ring
 
 /-- Sine vectors of different frequencies are orthogonal. -/
