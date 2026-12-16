@@ -79,7 +79,6 @@ theorem jetBasis_repr_mk (N : ℕ) (x : TaylorProduct R) (i : jetIndex N) :
 
 /-- The jet basis vector of index `(m, k, j)` is the class of the collection with `z_m ^ j u ^ k` in
 order `m` and zero in every other order. -/
-@[simp]
 theorem jetBasis_apply (N : ℕ) (i : jetIndex N) :
     jetBasis R N i = Ideal.Quotient.mk _ (Pi.single i.val.1 (PowerSeries.monomial i.val.2.1
       (AdjoinRoot.root (cyclotomic (i.val.1 : ℕ) R) ^ i.val.2.2))) := by
