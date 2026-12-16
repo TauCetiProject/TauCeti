@@ -172,6 +172,16 @@ theorem mem_weightSpace_diagonalTorus_contravariantDual_iff
 
 /-! ### Biduality -/
 
+/-- The transpose is an involution of `GLₙ`, in the form used by biduality and by the transpose
+of a pairing: the antipode followed by the coordinate map of inverse transpose is an involution
+of the coordinate Hopf algebra. This is the hypothesis of
+`TauCeti.Comodule.contravariantDualEval` and of `TauCeti.Comodule.Hom.contravariantDualFlip`. -/
+theorem inverseTransposeCoordinateIso_hom_antipode_apply_apply (a : coordinateHopfAlgebra R n) :
+    (inverseTransposeCoordinateIso R n).hom.hom.toCoalgHom (HopfAlgebra.antipode R
+      ((inverseTransposeCoordinateIso R n).hom.hom.toCoalgHom (HopfAlgebra.antipode R a))) = a := by
+  simp only [BialgHom.coe_toCoalgHom, ← transposeCoordinateAlgEquiv_apply,
+    transposeCoordinateAlgEquiv_apply_apply]
+
 /-- **Biduality for the contravariant dual of a representation of `GLₙ`.** As the transpose is an
 involution, evaluation is a morphism of comodules from `M` to its double contravariant dual. -/
 noncomputable def contravariantDualEval :
@@ -179,9 +189,8 @@ noncomputable def contravariantDualEval :
     letI : Comodule R (coordinateHopfAlgebra R n) (Module.Dual R (Module.Dual R M)) :=
       contravariantDual (Module.Dual R M)
     Comodule.Hom R (coordinateHopfAlgebra R n) M (Module.Dual R (Module.Dual R M)) :=
-  Comodule.contravariantDualEval (inverseTransposeCoordinateIso R n).hom.hom.toCoalgHom fun a ↦ by
-    simp only [BialgHom.coe_toCoalgHom, ← transposeCoordinateAlgEquiv_apply,
-      transposeCoordinateAlgEquiv_apply_apply]
+  Comodule.contravariantDualEval (inverseTransposeCoordinateIso R n).hom.hom.toCoalgHom
+    inverseTransposeCoordinateIso_hom_antipode_apply_apply
 
 /-- The biduality morphism of the contravariant dual of a representation of `GLₙ` is
 evaluation. -/
