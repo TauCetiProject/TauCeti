@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.InnerProductSpace.Dual
 public import Mathlib.Analysis.InnerProductSpace.Projection.Submodule
 public import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Basic
@@ -65,6 +66,8 @@ make it computable from the geometry of `T`, in the spirit of the Courant–Fisc
   space, `aₙ(T)` is the infimum of `‖T|_{Vᗮ}‖` over subspaces `V` of rank at most `n`.
 * `ContinuousLinearMap.singularValue_eq_iInf_sSup_image_orthogonal_inter_unitClosedBall`: the same,
   with `‖T|_{Vᗮ}‖` written as the supremum of `‖T x‖` over the closed unit ball of `Vᗮ`.
+* `ContinuousLinearMap.sq_singularValue_le_singularValue_adjoint_comp_self`: between Hilbert
+  spaces, `aₙ(T)² ≤ aₙ(T† T)`.
 * `ContinuousLinearMap.exists_linearIndependent_or_exists_rank_le`: on a complete inner product
   space, `T` is `c`-coercive on the span of `n + 1` linearly independent vectors or
   `c`-contractive on the orthogonal complement of a subspace of rank at most `n`.
@@ -254,6 +257,41 @@ theorem singularValue_eq_iInf_sSup_image_orthogonal_inter_unitClosedBall [Comple
   exact T.singularValue_eq_iInf_nnnorm_comp_orthogonal n
 
 end OrthogonalTail
+
+/-! ### Gram operators -/
+
+section Gram
+
+open scoped InnerProduct
+
+variable {𝕜 E F : Type*} [RCLike 𝕜]
+  [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [CompleteSpace E]
+  [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] [CompleteSpace F]
+
+/-- **Approximation numbers of the Gram operator.** Between Hilbert spaces,
+`aₙ(T)² ≤ aₙ(T† T)`. On the orthogonal complement `Vᗮ` of a subspace of rank at most `n`, the
+C⋆-identity gives `‖T|_{Vᗮ}‖² = ‖(T|_{Vᗮ})† T|_{Vᗮ}‖ ≤ ‖T† T|_{Vᗮ}‖`, and the orthogonal-tail
+formula computes `aₙ(T† T)` as the infimum of the right-hand side. -/
+theorem sq_singularValue_le_singularValue_adjoint_comp_self (T : E →L[𝕜] F) (n : ℕ) :
+    T.singularValue n ^ 2 ≤ (T† ∘L T).singularValue n := by
+  have : Nonempty {V : Submodule 𝕜 E // Module.rank 𝕜 V ≤ n} := ⟨⟨⊥, by simp⟩⟩
+  rw [(T† ∘L T).singularValue_eq_iInf_nnnorm_comp_orthogonal n]
+  refine le_ciInf fun V ↦ ?_
+  set J := V.valᗮ.subtypeL
+  have hJ : ‖J†‖₊ ≤ 1 := by
+    rw [LinearIsometryEquiv.nnNorm_map]
+    exact V.valᗮ.norm_subtypeL_le
+  calc T.singularValue n ^ 2 ≤ ‖T ∘L J‖₊ ^ 2 := by
+        gcongr
+        exact T.singularValue_le_nnnorm_comp_orthogonal V.property
+    _ = ‖J† ∘L ((T† ∘L T) ∘L J)‖₊ := by
+        rw [sq, ← NNReal.coe_inj, NNReal.coe_mul, coe_nnNorm, coe_nnNorm,
+          ← norm_adjoint_comp_self, adjoint_comp]
+        simp only [comp_assoc]
+    _ ≤ ‖J†‖₊ * ‖(T† ∘L T) ∘L J‖₊ := opNNNorm_comp_le _ _
+    _ ≤ ‖(T† ∘L T) ∘L J‖₊ := mul_le_of_le_one_left zero_le hJ
+
+end Gram
 
 section Inertia
 
