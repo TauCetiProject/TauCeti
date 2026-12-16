@@ -142,6 +142,12 @@ theorem mem_symmetricTensors {t : ⨂[R]^n M} :
     t ∈ symmetricTensors R M n ↔ ∀ σ : Equiv.Perm (Fin n), reindex R (fun _ ↦ M) σ t = t := by
   simp [symmetricTensors, LinearMap.mem_fixedSubmodule_iff]
 
+/-- Reindexing a symmetric tensor by a permutation fixes its image in the tensor power. -/
+theorem reindex_comp_subtype_symmetricTensors (σ : Equiv.Perm (Fin n)) :
+    (reindex R (fun _ ↦ M) σ).toLinearMap ∘ₗ (symmetricTensors R M n).subtype =
+      (symmetricTensors R M n).subtype :=
+  LinearMap.ext fun t ↦ mem_symmetricTensors.mp t.property σ
+
 /-- The tensor `m ⊗ ⋯ ⊗ m` is symmetric. -/
 theorem tprod_const_mem_symmetricTensors (m : M) :
     (tprod R fun _ : Fin n ↦ m) ∈ symmetricTensors R M n :=

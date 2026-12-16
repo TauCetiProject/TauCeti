@@ -14,9 +14,18 @@ public import TauCeti.LinearAlgebra.TensorPower.Symmetric.IndependentInvariants
 Apply exterior antisymmetrization in each slot, collect the first and second tensor factors
 into two blocks, and sum over permutations of the second block. The input's simultaneous
 permutation invariance makes the result invariant in both blocks independently. This is the
-determinant insertion for the integral Clebsch–Gordan map of
-[Kings–Loeffler–Zerbes, §5.1](https://arxiv.org/abs/1501.03289v2), using the ordered
-wedge convention of the construction at the start of that section.
+determinant insertion for the integral Clebsch–Gordan map with the normalization of the
+explicit formulas in [KLZ15, Proposition 5.1.2](https://arxiv.org/abs/1501.03289v2) and
+[KLZ17, proof of Theorem 6.2.4(1)](https://arxiv.org/abs/1503.02888v6) at `k = k′ = j`.
+For the ordered wedge `u ∧ v` of two distinct basis vectors, the coefficient at the
+constant words `(u^[j], v^[j])` is `j!`, and at the reversed words it is `(-1)^j j!`.
+This order follows the binary antisymmetrization `u ⊗ v - v ⊗ u` and corrects the strand
+sign in the displayed formula of KLZ15, Proposition 5.1.2.
+
+The literal `j`-th shuffle power of the binary antisymmetrization in KLZ15, Definition
+5.1.1, counts an additional `j!` from the common permutation of both blocks. It is `j!`
+times the insertion used here. The single-block sum gives the explicit-formula
+normalization integrally, without dividing by a factorial.
 -/
 
 public section
@@ -60,7 +69,9 @@ private theorem reindex_perm_comp (a b : Equiv.Perm (Fin n)) :
     (reindex R (fun _ ↦ M) a).toLinearMap ∘ₗ (reindex R (fun _ ↦ M) b).toLinearMap =
       (reindex R (fun _ ↦ M) (a * b)).toLinearMap := by
   rw [Equiv.Perm.mul_def, ← reindex_trans]
-  rfl
+  apply LinearMap.ext
+  intro x
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply]
 
 private theorem determinantInsertionAmbient_fixed (x : symmetricTensors R (⋀[R]^2 M) n)
     (σ τ : Equiv.Perm (Fin n)) :
@@ -152,8 +163,7 @@ private theorem regroupAntisymmetrization_map (f : M →ₗ[R] N)
     regroupAntisymmetrization (mapSymmetricTensors (exteriorPower.map 2 f) n x) =
       TensorProduct.map (PiTensorProduct.map fun _ ↦ f) (PiTensorProduct.map fun _ ↦ f)
         (regroupAntisymmetrization x) := by
-  change (regroupAntisymmetrization ∘ₗ mapSymmetricTensors (exteriorPower.map 2 f) n) x = _
-  rw [regroupAntisymmetrization, LinearMap.comp_assoc, LinearMap.comp_assoc,
+  rw [← LinearMap.comp_apply, regroupAntisymmetrization, LinearMap.comp_assoc, LinearMap.comp_assoc,
     subtype_comp_mapSymmetricTensors,
     ← LinearMap.comp_assoc _ _ (PiTensorProduct.map fun _ ↦ antisymmetrizeTwo),
     ← PiTensorProduct.map_comp, antisymmetrizeTwo_comp_map, PiTensorProduct.map_comp]
@@ -181,7 +191,7 @@ theorem symmetricDeterminantInsertion_map
 /-- The word coordinate of determinant insertion on a pure power of a wedge is the
 permanent of the corresponding matrix of two-by-two minors. Coordinates are read in the
 two ordinary tensor powers through the inclusion of the symmetric factors. -/
-theorem _root_.Module.Basis.repr_symmetricDeterminantInsertion_tprod_wedge {ι : Type*}
+theorem _root_.Module.Basis.repr_symmetricDeterminantInsertion_tprod_ιMulti {ι : Type*}
     (b : Basis ι R M) (u v : M) (s t : Fin n → ι) :
     ((Basis.piTensorProduct fun _ : Fin n ↦ b).tensorProduct
         (Basis.piTensorProduct fun _ : Fin n ↦ b)).repr
@@ -203,7 +213,7 @@ theorem _root_.Module.Basis.repr_symmetricDeterminantInsertion_tprod_wedge {ι :
 
 /-- For distinct basis vectors, the coordinate at the two ordered constant words in the
 insertion of their wedge power is the factorial of the degree. -/
-theorem _root_.Module.Basis.repr_symmetricDeterminantInsertion_tprod_wedge_const {ι : Type*}
+theorem _root_.Module.Basis.repr_symmetricDeterminantInsertion_tprod_ιMulti_const {ι : Type*}
     (b : Basis ι R M) {a c : ι} (hac : a ≠ c) :
     ((Basis.piTensorProduct fun _ : Fin n ↦ b).tensorProduct
         (Basis.piTensorProduct fun _ : Fin n ↦ b)).repr
@@ -213,7 +223,7 @@ theorem _root_.Module.Basis.repr_symmetricDeterminantInsertion_tprod_wedge_const
             tprod_const_mem_symmetricTensors _⟩)) (fun _ ↦ a, fun _ ↦ c) =
       (n.factorial : R) := by
   classical
-  rw [b.repr_symmetricDeterminantInsertion_tprod_wedge]
+  rw [b.repr_symmetricDeterminantInsertion_tprod_ιMulti]
   simp [hac, hac.symm, Fintype.card_perm]
 
 end TensorPower
