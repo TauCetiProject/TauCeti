@@ -63,7 +63,7 @@ the dual of `TauCeti.Symplectic.diagonalRootBase`, those of `GSpin_{2n}` and `GS
 * `TauCeti.gspRootDatum_reflection_fst` and `TauCeti.gsoRootDatum_reflection_fst`: on the first
   factor, the reflections of `GSp₂ₙ` and `GSO₂ₙ` are those of `Sp₂ₙ` and `SO_{2n}`, and the
   reflections of `GSp₂ₙ` permute the roots as those of `Sp₂ₙ` do
-  (`TauCeti.gspRootDatum_reflectionPerm`).
+  (`TauCeti.gspRootDatum_reflectionPerm`, `TauCeti.gspRootDatum_reflectionPerm_eq_iff`).
 * `TauCeti.instIsReducedGspRootDatum`: the root datum of `GSp₂ₙ` is reduced.
 * `TauCeti.gspinOddRootDatum_toLinearMap_gspinOddUpsilon_coreflection` and its counterpart for
   `GSpin_{2n}`: the coreflections preserve the pairing with `Υ`.
@@ -357,6 +357,16 @@ theorem gspRootDatum_reflectionPerm (i : GLSymplecticFin.RootSubgroupIndex n) :
     (gspRootDatum.{u} n).reflectionPerm i =
       (Symplectic.diagonalRootDatum.{u} n).reflectionPerm i := by
   rw [gspRootDatum_eq_extendRoot, RootPairing.extendRoot_reflectionPerm]
+
+/-- The reflection of `GSp₂ₙ` in the root `p` sends the root `q` to the root `r` exactly when the
+reflection of `Sp₂ₙ` in `p` sends the root `q` of `Sp₂ₙ` to its root `r`. -/
+theorem gspRootDatum_reflectionPerm_eq_iff {p q r : GLSymplecticFin.RootSubgroupIndex n} :
+    (gspRootDatum.{u} n).reflectionPerm p q = r ↔
+      (Symplectic.diagonalRootDatum.{u} n).root r =
+        (Symplectic.diagonalRootDatum.{u} n).reflection p
+          ((Symplectic.diagonalRootDatum.{u} n).root q) := by
+  rw [gspRootDatum_reflectionPerm, Symplectic.diagonalRootDatum_reflectionPerm,
+    Symplectic.diagonalReflectionIndex_eq_iff]
 
 /-- **The root datum of `GSp₂ₙ` is reduced**, as the extension on the roots of the reduced root
 datum of `Sp₂ₙ`. -/

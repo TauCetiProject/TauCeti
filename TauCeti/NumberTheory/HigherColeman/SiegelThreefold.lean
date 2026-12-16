@@ -9,6 +9,8 @@ public import TauCeti.Algebra.AlgebraicGroup.Symplectic.Similitude.WeylAction
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Vector.BaseChange
 public import TauCeti.NumberTheory.HigherColeman.Weight
 public import TauCeti.RingTheory.Flat.TorsionFree
+import TauCeti.GroupTheory.Coxeter.Dihedral
+import TauCeti.GroupTheory.Coxeter.Matsumoto
 import TauCeti.LinearAlgebra.RootSystem.BaseChange.Chamber
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Automorphism
 import TauCeti.LinearAlgebra.TensorProduct.ZSMul
@@ -118,15 +120,6 @@ open GLSymplecticFin SymplecticSimilitude RootPairing
 
 /-! ### The base of Boxer and Pilloni -/
 
-private theorem reflectionPerm_eq_of_root {p q r : RootSubgroupIndex 2}
-    (h : (Symplectic.diagonalRootDatum.{0} 2).root r =
-      (Symplectic.diagonalRootDatum.{0} 2).reflection p
-        ((Symplectic.diagonalRootDatum.{0} 2).root q)) :
-    (gspRootDatum.{0} 2).reflectionPerm p q = r := by
-  rw [gspRootDatum_reflectionPerm, Symplectic.diagonalRootDatum_reflectionPerm,
-    Symplectic.diagonalReflectionIndex_eq_iff]
-  exact h
-
 /-- **The base of Boxer and Pilloni** of the root datum of `GSp₄`, with simple roots `e₁ - e₂` and
 `e_t - 2e₁`: the image of `TauCeti.gspBase` under the reflection in `e₁ + e₂ - e_t`. Its positive
 roots are `e₁ - e₂`, `e_t - 2e₁`, `e_t - 2e₂` and `e_t - e₁ - e₂`. -/
@@ -146,11 +139,11 @@ theorem mem_integralBase_support (p : RootSubgroupIndex 2) :
   have h₀ : (gspRootDatum.{0} 2).reflectionPerm (.positiveSum 0 1 Fin.zero_lt_one)
       (Symplectic.diagonalSimpleRootIndex 2 0) = .difference 0 1 Fin.zero_ne_one := by
     rw [Symplectic.diagonalSimpleRootIndex_of_lt 0 (by decide)]
-    exact reflectionPerm_eq_of_root (by ext ⟨a⟩; fin_cases a <;> simp)
+    exact (gspRootDatum_reflectionPerm_eq_iff 2).2 (by ext ⟨a⟩; fin_cases a <;> simp)
   have h₁ : (gspRootDatum.{0} 2).reflectionPerm (.positiveSum 0 1 Fin.zero_lt_one)
       (Symplectic.diagonalSimpleRootIndex 2 1) = .negativeLong 0 := by
     rw [Symplectic.diagonalSimpleRootIndex_of_not_lt 1 (by decide)]
-    exact reflectionPerm_eq_of_root (by ext ⟨a⟩; fin_cases a <;> simp)
+    exact (gspRootDatum_reflectionPerm_eq_iff 2).2 (by ext ⟨a⟩; fin_cases a <;> simp)
   rw [integralBase, Base.mem_support_map_iff, mem_gspBase_support]
   simp only [Equiv.eq_symm_apply, Fin.exists_fin_two, RootPairing.Equiv.reflection_indexEquiv, h₀,
     h₁]
@@ -364,16 +357,6 @@ private theorem flipWeight_zero (wt : Weight 2) :
   · simp
   · fin_cases i <;> simp
 
-private theorem weylGroupToPerm_shortReflection_apply (p : RootSubgroupIndex 2) :
-    rootPairing.weylGroupToPerm shortReflection p =
-      (gspRootDatum.{0} 2).reflectionPerm (.difference 0 1 Fin.zero_ne_one) p := by
-  rw [shortReflection, weylGroupToPerm_ofIdx_apply, baseChange_reflectionPerm]
-
-private theorem weylGroupToPerm_longReflection_apply (p : RootSubgroupIndex 2) :
-    rootPairing.weylGroupToPerm longReflection p =
-      (gspRootDatum.{0} 2).reflectionPerm (.negativeLong 0) p := by
-  rw [longReflection, weylGroupToPerm_ofIdx_apply, baseChange_reflectionPerm]
-
 /-! ### The Siegel Levi -/
 
 /-- **The Siegel Levi** `M = GL₂ × GL₁`, as its set `{e₁ - e₂}` of simple roots. -/
@@ -464,105 +447,74 @@ theorem kostantRep_smul_tmul (r : Fin 4) (a : ℚ) (wt : Weight 2) :
     simp [mul_smul, shortReflection_smul_tmul, longReflection_smul_tmul, permWeight_swap_zero_one,
       flipWeight_zero]
 
-private theorem reflectionPerm_values :
-    (gspRootDatum.{0} 2).reflectionPerm (.negativeLong 0) (.difference 0 1 Fin.zero_ne_one) =
-        .negativeSum 0 1 Fin.zero_lt_one ∧
-      (gspRootDatum.{0} 2).reflectionPerm (.difference 0 1 Fin.zero_ne_one)
-        (.negativeSum 0 1 Fin.zero_lt_one) = .negativeSum 0 1 Fin.zero_lt_one ∧
-      (gspRootDatum.{0} 2).reflectionPerm (.negativeLong 0) (.negativeSum 0 1 Fin.zero_lt_one) =
-        .difference 0 1 Fin.zero_ne_one ∧
-      (gspRootDatum.{0} 2).reflectionPerm (.difference 0 1 Fin.zero_ne_one) (.negativeLong 0) =
-        .negativeLong 1 ∧
-      (gspRootDatum.{0} 2).reflectionPerm (.negativeLong 0) (.negativeLong 1) = .negativeLong 1 ∧
-      (gspRootDatum.{0} 2).reflectionPerm (.difference 0 1 Fin.zero_ne_one)
-        (.difference 0 1 Fin.zero_ne_one) = .difference 1 0 Fin.zero_ne_one.symm := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
-    exact reflectionPerm_eq_of_root (by ext ⟨a⟩; fin_cases a <;> simp)
+/-- The simple root `e₁ - e₂` of `TauCeti.SiegelThreefold.base`. -/
+private def shortIndex : base.support :=
+  ⟨.difference 0 1 Fin.zero_ne_one, (mem_base_support _).2 (Or.inl rfl)⟩
+
+/-- The simple root `e_t - 2e₁` of `TauCeti.SiegelThreefold.base`. -/
+private def longIndex : base.support :=
+  ⟨.negativeLong 0, (mem_base_support _).2 (Or.inr rfl)⟩
+
+private theorem pair_shortIndex_longIndex :
+    ({shortIndex, longIndex} : Set base.support) = Set.univ := by
+  ext ⟨p, hp⟩
+  simp only [Set.mem_insert_iff, Set.mem_singleton_iff, Set.mem_univ, iff_true, shortIndex,
+    longIndex, Subtype.mk.injEq]
+  exact (mem_base_support p).1 hp
+
+private theorem cartanMatrix_base (i j : base.support) :
+    base.cartanMatrix i j = (gspRootDatum.{0} 2).pairing i j := by
+  have h := Base.algebraMap_cartanMatrixIn_apply ℤ base i j
+  rw [baseChange_pairing] at h
+  exact FaithfulSMul.algebraMap_injective ℤ ℚ h
+
+/-- The Cartan integers of the two simple roots are `-1` and `-2`, so `s₀ s₁` has Coxeter order
+`4`: the Weyl group is dihedral of order `8`. -/
+private theorem coxeterMatrixOfBase_shortIndex_longIndex :
+    coxeterMatrixOfBase rootPairing base shortIndex longIndex = 4 := by
+  rw [coxeterMatrixOfBase_apply, cartanMatrix_base, cartanMatrix_base, shortIndex, longIndex,
+    ← root_coroot_eq_pairing, ← root_coroot_eq_pairing]
+  simp [Symplectic.diagonalRootDatum_coroot_negativeLong,
+    Symplectic.diagonalRootDatum_coroot_difference, SplitTorus.dotPairing_apply,
+    Finsupp.sum_fintype, Pi.single_apply, Finsupp.single_apply]
+
+/-- The inverse of the Kostant representative of length `r` is the alternating word of length
+`r` in `s₀` and `s₁` ending in `s₁`. -/
+private theorem inv_kostantRep (r : Fin 4) :
+    (kostantRep r)⁻¹ =
+      (weylCoxeterSystem rootPairing base).wordProd
+        (CoxeterSystem.alternatingWord shortIndex longIndex r) := by
+  fin_cases r <;>
+    simp [CoxeterSystem.alternatingWord, shortIndex, longIndex, ← shortReflection_def,
+      ← longReflection_def, mul_assoc]
 
 /-- Kostant's representatives are minimal representatives of the cosets `W_M w`: `w⁻¹` has no
 descent in the Siegel Levi. -/
 theorem isMinimalCosetRep_kostantRep_inv (r : Fin 4) :
     (weylCoxeterSystem rootPairing base).IsMinimalCosetRep leviSet (kostantRep r)⁻¹ := by
-  obtain ⟨h₁, h₂, h₃, -⟩ := reflectionPerm_values
+  set cs := weylCoxeterSystem rootPairing base
   rw [CoxeterSystem.isMinimalCosetRep_iff]
-  rintro ⟨p, hp⟩ hpJ
-  rw [mem_leviSet] at hpJ
-  subst hpJ
-  rw [isRightDescent_weylCoxeterSystem_iff, not_not, base_isPos_iff]
-  fin_cases r <;>
-    simp only [Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, kostantRep_zero, kostantRep_one,
-      kostantRep_two, kostantRep_three, inv_one, map_one, Equiv.Perm.one_apply, mul_inv_rev,
-      shortReflection_inv, longReflection_inv, map_mul, Equiv.Perm.mul_apply,
-      weylGroupToPerm_longReflection_apply, weylGroupToPerm_shortReflection_apply, h₁, h₂, h₃,
-      integralBase_isPos_negativeSum, (integralBase_isPos_difference_iff _).2 Fin.zero_lt_one]
+  intro p hp
+  obtain rfl : p = shortIndex := Subtype.ext (mem_leviSet.1 hp)
+  have h₁ := (cs.isReduced_alternatingWord (i := shortIndex) (i' := longIndex) (m := r)
+    (Or.inl (by rw [coxeterMatrixOfBase_shortIndex_longIndex]; omega))).eq
+  have h₂ := (cs.isReduced_alternatingWord (i := longIndex) (i' := shortIndex) (m := r + 1)
+    (Or.inl (by
+      rw [(coxeterMatrixOfBase rootPairing base).symmetric,
+        coxeterMatrixOfBase_shortIndex_longIndex]
+      omega))).eq
+  rw [CoxeterSystem.alternatingWord_succ, CoxeterSystem.wordProd_concat] at h₂
+  rw [CoxeterSystem.IsRightDescent, inv_kostantRep, h₂, h₁]
+  simp
 
 /-- **Kostant's representatives have lengths `0, 1, 2, 3`.** -/
+@[simp↓]
 theorem length_kostantRep (r : Fin 4) :
     (weylCoxeterSystem rootPairing base).length (kostantRep r) = r := by
-  set cs := weylCoxeterSystem rootPairing base
-  obtain ⟨h₁, -, -, h₄, h₅, -⟩ := reflectionPerm_values
-  have hS := (mem_base_support (.difference 0 1 Fin.zero_ne_one)).2 (Or.inl rfl)
-  have hL := (mem_base_support (.negativeLong 0)).2 (Or.inr rfl)
-  have hl₁ : cs.length longReflection = 1 := by
-    rw [← weylCoxeterSystem_simple_negativeLong hL, cs.length_simple]
-  have hl₂ : cs.length (longReflection * shortReflection) = 2 := by
-    have : ¬cs.IsRightDescent longReflection ⟨_, hS⟩ := by
-      rw [isRightDescent_weylCoxeterSystem_iff, not_not, base_isPos_iff,
-        weylGroupToPerm_longReflection_apply, h₁]
-      exact integralBase_isPos_negativeSum _
-    rw [← weylCoxeterSystem_simple_difference hS, cs.not_isRightDescent_iff.mp this, hl₁]
-  have hl₃ : cs.length (longReflection * shortReflection * longReflection) = 3 := by
-    have : ¬cs.IsRightDescent (longReflection * shortReflection) ⟨_, hL⟩ := by
-      rw [isRightDescent_weylCoxeterSystem_iff, not_not, base_isPos_iff, map_mul,
-        Equiv.Perm.mul_apply, weylGroupToPerm_shortReflection_apply, h₄,
-        weylGroupToPerm_longReflection_apply, h₅]
-      exact integralBase_isPos_negativeLong _
-    have h := cs.not_isRightDescent_iff.mp this
-    rwa [weylCoxeterSystem_simple_negativeLong, hl₂] at h
-  fin_cases r
-  · exact cs.length_one
-  · exact hl₁
-  · exact hl₂
-  · exact hl₃
-
-private theorem not_isMinimalCosetRep_of_not_isPos {u : rootPairing.weylGroup}
-    (h : ¬integralBase.IsPos (rootPairing.weylGroupToPerm u (.difference 0 1 Fin.zero_ne_one))) :
-    ¬(weylCoxeterSystem rootPairing base).IsMinimalCosetRep leviSet u := by
-  rw [CoxeterSystem.isMinimalCosetRep_iff, not_forall]
-  refine ⟨⟨.difference 0 1 Fin.zero_ne_one, (mem_base_support _).2 (Or.inl rfl)⟩, ?_⟩
-  simpa [isRightDescent_weylCoxeterSystem_iff] using h
-
-/-- A minimal representative `w s` obtained from a Kostant representative `w` and a simple
-reflection `s` is again a Kostant representative. -/
-private theorem kostantRep_mul_simple_mem_range {r : Fin 4} {p : base.support}
-    (h : (weylCoxeterSystem rootPairing base).IsMinimalCosetRep leviSet
-      (kostantRep r * (weylCoxeterSystem rootPairing base).simple p)⁻¹) :
-    kostantRep r * (weylCoxeterSystem rootPairing base).simple p ∈ Set.range kostantRep := by
-  obtain ⟨h₁, h₂, h₃, -, -, h₆⟩ := reflectionPerm_values
-  obtain ⟨p, hp⟩ := p
-  have hd : ¬integralBase.IsPos (.difference 1 0 Fin.zero_ne_one.symm) := by
-    rw [integralBase_isPos_difference_iff]
-    decide
-  rcases (mem_base_support p).1 hp with rfl | rfl
-  · rw [weylCoxeterSystem_simple_difference] at h ⊢
-    fin_cases r
-    · refine absurd h (not_isMinimalCosetRep_of_not_isPos ?_)
-      simp only [Fin.zero_eta, kostantRep_zero, one_mul, shortReflection_inv,
-        weylGroupToPerm_shortReflection_apply, h₆]
-      exact hd
-    · exact ⟨2, by simp⟩
-    · exact ⟨1, by simp [mul_assoc]⟩
-    · refine absurd h (not_isMinimalCosetRep_of_not_isPos ?_)
-      simp only [Fin.reduceFinMk, kostantRep_three, mul_inv_rev, shortReflection_inv,
-        longReflection_inv, map_mul, Equiv.Perm.mul_apply, weylGroupToPerm_longReflection_apply,
-        weylGroupToPerm_shortReflection_apply, h₁, h₂, h₃, h₆]
-      exact hd
-  · rw [weylCoxeterSystem_simple_negativeLong] at h ⊢
-    fin_cases r
-    · exact ⟨1, by simp⟩
-    · exact ⟨0, by simp⟩
-    · exact ⟨3, by simp⟩
-    · exact ⟨2, by simp [mul_assoc]⟩
+  rw [← CoxeterSystem.length_inv, inv_kostantRep,
+    ((weylCoxeterSystem rootPairing base).isReduced_alternatingWord
+      (Or.inl (by rw [coxeterMatrixOfBase_shortIndex_longIndex]; omega))).eq,
+    CoxeterSystem.length_alternatingWord]
 
 /-- **The minimal representatives of `W_M \ W` are Kostant's representatives**: `w` is the
 minimal representative of its coset `W_M w` exactly when it is one of `1, s₁, s₁s₀, s₁s₀s₁`. -/
@@ -571,16 +523,17 @@ theorem isMinimalCosetRep_inv_iff {w : rootPairing.weylGroup} :
       w ∈ Set.range kostantRep := by
   refine ⟨fun hw ↦ ?_, by rintro ⟨r, rfl⟩; exact isMinimalCosetRep_kostantRep_inv r⟩
   set cs := weylCoxeterSystem rootPairing base
-  induction w using cs.induction_on_rightDescent with
-  | one => exact ⟨0, by simp⟩
-  | step w p hp ih =>
-    have hmin : cs.IsMinimalCosetRep leviSet (w * cs.simple p)⁻¹ := by
-      rw [mul_inv_rev, cs.inv_simple]
-      exact hw.simple_mul_of_isLeftDescent cs (cs.isLeftDescent_inv_iff.mpr hp)
-    obtain ⟨r, hr⟩ := ih hmin
-    have hw' : w = kostantRep r * cs.simple p := by rw [hr, cs.simple_mul_simple_cancel_right]
-    rw [hw'] at hw ⊢
-    exact kostantRep_mul_simple_mem_range hw
+  have hdesc : ¬cs.IsRightDescent w⁻¹ shortIndex :=
+    cs.isMinimalCosetRep_iff.1 hw shortIndex (mem_leviSet.2 rfl)
+  have hpar : w⁻¹ ∈ cs.parabolic {shortIndex, longIndex} := by
+    rw [pair_shortIndex_longIndex, cs.parabolic_univ]
+    exact Subgroup.mem_top _
+  have hlt := cs.length_lt_of_mem_parabolic_pair_of_not_isRightDescent
+    (by rw [coxeterMatrixOfBase_shortIndex_longIndex]; norm_num) hpar hdesc
+  rw [coxeterMatrixOfBase_shortIndex_longIndex] at hlt
+  refine ⟨⟨cs.length w⁻¹, hlt⟩, inv_injective ?_⟩
+  rw [inv_kostantRep]
+  exact cs.wordProd_alternatingWord_eq_of_mem_parabolic_pair_of_not_isRightDescent hpar hdesc
 
 /-! ### The four weights -/
 
@@ -621,7 +574,7 @@ theorem bundleWeight_three (ν : Weight 2) :
   (rfl)
 
 /-- **The central coordinate of `κ_r(ν)` is that of `ν` negated.** -/
-@[simp]
+@[simp↓]
 theorem centralDegree_bundleWeight (r : Fin 4) (ν : Weight 2) :
     centralDegree 2 (bundleWeight r ν) = -centralDegree 2 ν := by
   fin_cases r <;> simp [centralDegree_apply, Fin.sum_univ_two] <;> ring
@@ -643,6 +596,7 @@ theorem stratumBundleWeight_kostantRep (r : Fin 4) (ν : Weight 2) :
 
 /-- **Substituting `κ_r(ν)` returns `ν`**: the torus weight `ν_w` of the weight `κ_r(ν)` on the
 stratum of the matching representative `w` is `ν`. -/
+@[simp↓]
 theorem stratumTorusWeight_bundleWeight (r : Fin 4) (ν : Weight 2) :
     stratumTorusWeight rootPairing base shortReflection (kostantRep r)
         ((1 : ℚ) ⊗ₜ[ℤ] toGspCharacterLattice 2 (bundleWeight r ν)) =
