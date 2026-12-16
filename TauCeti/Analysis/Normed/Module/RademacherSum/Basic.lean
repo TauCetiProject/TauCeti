@@ -25,7 +25,9 @@ lives in `TauCeti.Analysis.Normed.Module.RademacherSum.Moment`.
 Here we record the specialization of the general moment API to `R₂` — absolute homogeneity,
 invariance under reindexing, zero-padding and zero extension, comparison along bounded additive
 maps, the value on `Pi.single i x`, and the summand bounds `‖yᵢ‖ ≤ R₂(y) ≤ ∑ i, ‖yᵢ‖` — and evaluate
-`R₂` in inner product spaces. Because distinct signs are orthogonal on average, in an inner product
+`R₂` in inner product spaces. Independent signs within blocks and independent signs on
+the blocks recover the second moment of the full family (`rademacherSecondMoment_prod_sq`).
+Because distinct signs are orthogonal on average, in an inner product
 space `R₂(y)` is the `ℓ²` norm `(∑ i, ‖yᵢ‖²)^(1/2)` of the family; in particular `n` copies of a
 vector `y` of a real normed space have `R₂ = √n ‖y‖`. In an inner product space, a uniform bound on
 the norms of signed sums also bounds the sum of squared norms.
@@ -53,6 +55,8 @@ the norms of signed sums also bounds the sum of squared norms.
 
 * G. Pisier, *Grothendieck's theorem, past and present*, Bull. Amer. Math. Soc. 49 (2012), §9.
 * F. Albiac and N. J. Kalton, *Topics in Banach Space Theory*, §6.2.
+* T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces II*,
+  Springer, 2017, Theorem 7.3.8 (block randomization).
 -/
 
 public section
@@ -161,6 +165,48 @@ moment. -/
 theorem rademacherSecondMoment_extend_zero {f : κ → ι} (hf : Function.Injective f) (y : κ → E) :
     rademacherSecondMoment (Function.extend f y 0) = rademacherSecondMoment y := by
   simpa only [rademacherMoment_two] using rademacherMoment_extend_zero hf 2 y
+
+/-- Averaging the squared norm of one row's signed sum over all matrix signs gives
+the squared Rademacher second moment of that row. -/
+theorem expect_norm_sum_units_smul_row_sq (y : ι × κ → E) (i : ι) :
+    (𝔼 ε : (ι × κ) → ℤˣ, ‖∑ j, ε (i, j) • y (i, j)‖ ^ 2) =
+      rademacherSecondMoment (fun j ↦ y (i, j)) ^ 2 := by
+  let z := Function.extend (Prod.mk i) (fun j ↦ y (i, j)) (0 : ι × κ → E)
+  have hz (a : ι) (b : κ) : z (a, b) = if a = i then y (i, b) else 0 := by
+    by_cases h : a = i
+    · subst a
+      simp [z, Function.Injective.extend_apply, Prod.mk_right_injective]
+    · rw [ite_eq_right h]
+      exact Function.extend_apply' _ _ _ (by rintro ⟨j, hj⟩; exact h (Prod.mk.inj hj).1.symm)
+  have hsum (ε : (ι × κ) → ℤˣ) : ∑ k, ε k • z k = ∑ j, ε (i, j) • y (i, j) := by
+    simp [Fintype.sum_prod_type, hz]
+  calc
+    _ = rademacherSecondMoment z ^ 2 := by
+      rw [rademacherSecondMoment_sq]
+      simp only [hsum]
+    _ = _ := congrArg (fun r : ℝ ↦ r ^ 2)
+      (rademacherSecondMoment_extend_zero (f := Prod.mk i) (Prod.mk_right_injective i) _)
+
+/-- Independent randomization within blocks and then of the blocks has the same
+second moment as independent randomization of the entire family. -/
+theorem rademacherSecondMoment_prod_sq (y : ι × κ → E) :
+    rademacherSecondMoment y ^ 2 =
+      𝔼 δ : (ι × κ) → ℤˣ,
+        rademacherSecondMoment (fun i ↦ ∑ j, δ (i, j) • y (i, j)) ^ 2 := by
+  simp_rw [rademacherSecondMoment_sq]
+  rw [expect_comm]
+  have h (ε : ι → ℤˣ) := expect_sum_units_smul_units_smul
+    (fun k : ι × κ ↦ ε k.1) (fun x : E ↦ ‖x‖ ^ 2) y
+  have hsum (ε : ι → ℤˣ) (δ : (ι × κ) → ℤˣ) :
+      ∑ i, ε i • ∑ j, δ (i, j) • y (i, j) =
+        ∑ k : ι × κ, δ k • ε k.1 • y k := by
+    simp only [smul_sum, Fintype.sum_prod_type]
+    congr 1
+    funext i
+    congr 1
+    funext j
+    rw [smul_comm]
+  simp_rw [hsum, h, Fintype.expect_const]
 
 /-- The Rademacher second moment of `Pi.single i x` is `‖x‖`. -/
 @[simp]
