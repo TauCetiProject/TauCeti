@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.ClassicalGroups.Branching.Columns
+public import TauCeti.NumberTheory.ThetaLift.LiftDiagram
 import Mathlib.Tactic.Ring
 
 /-!
@@ -19,6 +20,10 @@ For a chain of `m + 1` lifts, the resulting interlacing pair has branching expon
 between lift weights. This exponent determines the power of the level generator in the
 restriction map.
 
+## Provenance
+
+The diagram comparisons follow `New.Data.liftDiagram_eq_sum_columnCount`,
+`New.Data.liftDiagram` and `New.Data.weightX_succ` in [ShortProof].
 The column multiplicities, weights and exponent follow `New.Data.columnCount`,
 `New.Data.keptColumns`, `New.Data.weightX_eq`, `New.Data.weightY_eq` and
 `New.Data.branchExponent_eq` in
@@ -184,5 +189,72 @@ theorem definiteBranchExponent_eq {k step g κ₁ : ℕ} (hk : 0 < k) (hs : 0 < 
     Nat.cast_sub hg, Nat.cast_sub hκ']
   push_cast
   ring
+
+/-! ## Reading consecutive weights from lift diagrams
+
+Here `step` is half the rank increment, whereas `liftDiagram` takes the full increment.
+The base weight `κ` corresponds to first lift weight `κ + 3 * g`. -/
+
+/-- The columns of a chain of `j + 1` lifts give the rows of the diagram at step `j`.
+The sum stops at the old rank, including columns of full height there. -/
+theorem rowLen_liftDiagram_eq_sum_definiteColumnCount (k step j a κ g i : ℕ) :
+    (liftDiagram k (2 * step) j a κ g).rowLen i =
+      ∑ h ∈ Ioc i (k + j * (2 * step)),
+        definiteColumnCount k step (j + 1) a (κ + 3 * g - (k / 2 + step)) (2 * (g - step)) h := by
+  by_cases hi : i < k + j * (2 * step)
+  · refine rowLen_liftDiagram_eq_sum_Ioc ⟨i, hi⟩ fun h _ ↦ ?_
+    rw [definiteColumnCount_def, sum_range_succ']
+    rw [Nat.add_mul_div_left k step (by decide : 0 < 2), Nat.mul_sub]
+    simp [add_assoc, add_comm]
+  rw [rowLen_liftDiagram_eq_zero (le_of_not_gt hi), Ioc_eq_empty hi, sum_empty]
+
+/-- The weight after a lift is the diagram extended by zero and shifted by the determinant
+exponent `e`. For the chain this exponent is the previous half-rank minus the lift weight. -/
+theorem definiteTopWeight_eq_rowLen_liftDiagram {k step j : ℕ}
+    (hr : 0 < k + j * (2 * step)) (hs : 0 < step) (a κ g : ℕ) (e : ℤ)
+    (i : Fin (k + (j + 1) * (2 * step) - 1 + 1)) :
+    definiteTopWeight k step j a g (κ + 3 * g) e i =
+      (liftDiagram k (2 * step) j a κ g).rowLen i + e := by
+  have hlt : k + j * (2 * step) < k + (j + 1) * (2 * step) - 1 + 1 := by
+    rw [Nat.succ_mul j]
+    omega
+  rw [definiteTopWeight_apply, columnHighestWeight_def, add_comm e,
+    rowLen_liftDiagram_eq_sum_definiteColumnCount, Nat.cast_sum]
+  congr 1
+  symm
+  refine sum_subset (Ioc_subset_Ioo_right hlt) fun h hh hout ↦ ?_
+  have hgt : k + j * (2 * step) < h :=
+    lt_of_not_ge fun hle ↦ hout (mem_Ioc.mpr ⟨(mem_Ioo.mp hh).1, hle⟩)
+  rw [definiteColumnCount_def, ite_eq_right (show h ≠ 1 by omega), zero_add, Nat.cast_eq_zero]
+  refine sum_eq_zero fun u hu ↦ ite_eq_right ?_
+  exact ne_of_gt (lt_of_le_of_lt (Nat.add_le_add_left
+    (Nat.mul_le_mul_right _ (Nat.le_of_lt_succ (mem_range.mp hu))) k) hgt)
+
+/-- On the old rows, the next diagram is the current weight plus the next lift weight
+minus half the next rank. Here `w` is the current lift weight, so the next is `w + 2g`. -/
+theorem rowLen_liftDiagram_succ_eq_definiteTopWeight {k step j g : ℕ}
+    (hs : 0 < step) (hg : step ≤ g) (a κ : ℕ) (w : ℤ)
+    (i : Fin (k + (j + 1) * (2 * step) - 1 + 1)) :
+    ((liftDiagram k (2 * step) (j + 1) a κ g).rowLen i : ℤ) =
+      definiteTopWeight k step j a g (κ + 3 * g) (((k + j * (2 * step)) / 2 : ℕ) - w) i +
+        (w + 2 * g) - (((k + (j + 2) * (2 * step)) / 2 : ℕ) : ℤ) := by
+  have hi : i.val < k + (j + 1) * (2 * step) := by
+    have hn : 0 < k + (j + 1) * (2 * step) := by positivity
+    exact lt_of_lt_of_eq i.isLt (Nat.sub_add_cancel hn)
+  by_cases hr : 0 < k + j * (2 * step)
+  · rw [definiteTopWeight_eq_rowLen_liftDiagram hr hs, rowLen_liftDiagram_succ hr hi]
+    rw [Nat.add_mul j 2]
+    omega
+  -- At rank zero the first diagram is empty, but the weight still counts height one.
+  obtain rfl : k = 0 := by omega
+  obtain rfl : j = 0 := by
+    by_contra! hj
+    exact hr (by positivity)
+  rw [rowLen_liftDiagram 0 (2 * step) 1 a κ g ⟨i, hi⟩, definiteTopWeight_apply,
+    columnHighestWeight_def]
+  simp only [zero_add, zero_mul, one_mul] at hi ⊢
+  simp [definiteColumnCount_def, hi, Nat.sub_add_cancel (show 1 ≤ 2 * step by omega),
+    sum_add_distrib, sum_ite_eq', mem_Ioo, show 1 < 2 * step by omega, Nat.cast_ite]
+  split_ifs <;> omega
 
 end TauCeti.ThetaLift
