@@ -86,7 +86,7 @@ omit [SFinite μ] in
 /-- The inverse Fourier integrand of a uniformly dominated symbol family applied to
 integrable data is integrable jointly in the parameter and frequency. Domination is only
 required almost everywhere jointly in the parameter and frequency. -/
-theorem integrable_fourierChar_smul_symbol_apply
+theorem _root_.MeasureTheory.StronglyMeasurable.integrable_fourierChar_smul_symbol_apply
     (hm : StronglyMeasurable (Function.uncurry m)) (hB : Integrable B μ)
     (hb : ∀ᵐ z ∂μ.prod volume, ‖m z.1 z.2‖ ≤ B z.1)
     {g : V → X} (hg : Integrable g) (x : V) :
@@ -102,7 +102,7 @@ theorem integrable_fourierChar_smul_symbol_apply
 /-- Inverse Fourier transformation commutes with integration of a dominated family of
 operator-valued symbols applied to integrable frequency data. Domination is only required
 almost everywhere jointly in the parameter and frequency. -/
-theorem fourierInv_integral_symbol_apply
+theorem _root_.MeasureTheory.StronglyMeasurable.fourierInv_integral_symbol_apply
     (hm : StronglyMeasurable (Function.uncurry m)) (hB : Integrable B μ)
     (hb : ∀ᵐ z ∂μ.prod volume, ‖m z.1 z.2‖ ≤ B z.1)
     {g : V → X} (hg : Integrable g) (x : V) :
@@ -113,7 +113,7 @@ theorem fourierInv_integral_symbol_apply
       (Measure.measurePreserving_swap.quasiMeasurePreserving.ae hb)]
       with ξ hξ
     exact hB.mono' hm.of_uncurry_right.aestronglyMeasurable hξ
-  have hswap := (integrable_fourierChar_smul_symbol_apply hm hB hb hg x).swap
+  have hswap := (hm.integrable_fourierChar_smul_symbol_apply hB hb hg x).swap
   simp only [Real.fourierInv_eq, Circle.smul_def]
   calc
     _ = ∫ ξ, ∫ t, (𝐞 ⟪ξ, x⟫ : ℂ) • m t ξ (g ξ) ∂μ := by
@@ -143,7 +143,7 @@ theorem FourierMultiplierBound.integral {p : ℝ≥0∞} (hp : 1 ≤ p)
     exact (hmt.integrable_apply hg).continuous_fourierInv
   have heq : 𝓕⁻ (fun ξ ↦ (∫ t, m t ξ ∂μ) (g ξ)) =
       fun x ↦ ∫ t, 𝓕⁻ (fun ξ ↦ m t ξ (g ξ)) x ∂μ :=
-    funext (fourierInv_integral_symbol_apply hm hB (.of_forall fun z ↦ hb z.1 z.2) hg)
+    funext (hm.fourierInv_integral_symbol_apply hB (.of_forall fun z ↦ hb z.1 z.2) hg)
   rw [heq]
   refine (eLpNorm_integral_le_lintegral_eLpNorm hmeas hc hp).trans ?_
   calc
