@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.MetricSpace.Lipschitz
+public import Mathlib.Analysis.Normed.Order.Lattice
 import Mathlib.Algebra.BigOperators.Ring.Finset
 
 /-!
@@ -21,7 +21,8 @@ with `C` channels is the case `ι = Fin C × Fin H × Fin W`,
 may overlap, and padded or truncated windows are allowed.
 
 This file gives the basic API of the layer and computes its Lipschitz constants. In the sup norms
-of `ι → ℝ` and `κ → ℝ` the layer is `1`-Lipschitz. For the sums of squares (the `ℓ²` norms) the
+of `ι → R` and `κ → R`, for values in a linearly ordered normed group with solid norm such as `ℝ`,
+the layer is `1`-Lipschitz. For the sums of squares (the `ℓ²` norms) the
 least nonnegative constant `L` with
 `∑ k, (maxPool S x k - maxPool S y k) ^ 2 ≤ L * ∑ i, (x i - y i) ^ 2` is
 `TauCeti.windowOverlap S`, the largest number of windows containing one position; so the least
@@ -149,25 +150,28 @@ theorem exists_mem_abs_maxPool_sub_maxPool_le [AddCommGroup R] [LinearOrder R]
 
 /-- The squared change of a pooled value is at most the sum of the squared changes of the entries
 of its window. -/
-theorem sq_maxPool_sub_maxPool_le_sum [Ring R] [LinearOrder R] [IsStrictOrderedRing R]
+theorem sq_maxPool_sub_maxPool_le_sum [Ring R] [LinearOrder R] [IsOrderedRing R]
     (x y : ι → R) (k : κ) :
     (maxPool S x k - maxPool S y k) ^ 2 ≤ ∑ i ∈ S k, (x i - y i) ^ 2 := by
   rcases (S k).eq_empty_or_nonempty with hk | hk
   · simp [hk]
   obtain ⟨i, hi, h⟩ := exists_mem_abs_maxPool_sub_maxPool_le S x y hk
-  exact (sq_le_sq.2 h).trans
-    (single_le_sum (f := fun i => (x i - y i) ^ 2) (fun _ _ => sq_nonneg _) hi)
+  have h2 := pow_le_pow_left₀ (abs_nonneg _) h 2
+  rw [sq_abs, sq_abs] at h2
+  exact h2.trans (single_le_sum (f := fun i => (x i - y i) ^ 2) (fun _ _ => sq_nonneg _) hi)
 
-/-- Max pooling is `1`-Lipschitz for the sup norms. -/
-theorem lipschitzWith_one_maxPool [Fintype ι] [Fintype κ] :
-    LipschitzWith 1 (maxPool S : (ι → ℝ) → κ → ℝ) := by
+/-- Max pooling is `1`-Lipschitz for the sup norms, for values in any linearly ordered normed group
+with a solid norm. -/
+theorem lipschitzWith_one_maxPool [NormedAddCommGroup R] [LinearOrder R] [IsOrderedAddMonoid R]
+    [HasSolidNorm R] [Fintype ι] [Fintype κ] :
+    LipschitzWith 1 (maxPool S : (ι → R) → κ → R) := by
   refine LipschitzWith.mk_one fun x y => ?_
   refine (dist_pi_le_iff dist_nonneg).2 fun k => ?_
   rcases (S k).eq_empty_or_nonempty with hk | hk
   · simp [hk]
   obtain ⟨i, -, h⟩ := exists_mem_abs_maxPool_sub_maxPool_le S x y hk
-  rw [Real.dist_eq]
-  exact h.trans ((Real.dist_eq _ _).ge.trans (dist_le_pi_dist x y i))
+  rw [dist_eq_norm]
+  exact (norm_le_norm_of_abs_le_abs h).trans ((dist_eq_norm _ _).ge.trans (dist_le_pi_dist x y i))
 
 end Lipschitz
 
@@ -200,7 +204,7 @@ theorem windowOverlap_of_isEmpty [IsEmpty ι] : windowOverlap S = 0 := by
 
 /-- The squared `ℓ²` distance of two pooled arrays is at most `windowOverlap S` times the squared
 `ℓ²` distance of the inputs. -/
-theorem sum_sq_maxPool_sub_maxPool_le [Ring R] [LinearOrder R] [IsStrictOrderedRing R]
+theorem sum_sq_maxPool_sub_maxPool_le [Ring R] [LinearOrder R] [IsOrderedRing R]
     (x y : ι → R) :
     ∑ k, (maxPool S x k - maxPool S y k) ^ 2 ≤ windowOverlap S * ∑ i, (x i - y i) ^ 2 := by
   calc ∑ k, (maxPool S x k - maxPool S y k) ^ 2 ≤ ∑ k, ∑ i ∈ S k, (x i - y i) ^ 2 :=
@@ -210,14 +214,14 @@ theorem sum_sq_maxPool_sub_maxPool_le [Ring R] [LinearOrder R] [IsStrictOrderedR
         simp [nsmul_eq_mul]
     _ ≤ ∑ i, (windowOverlap S : R) * (x i - y i) ^ 2 :=
         sum_le_sum fun i _ => mul_le_mul_of_nonneg_right
-          (by exact_mod_cast card_filter_mem_le_windowOverlap S i) (sq_nonneg _)
+          (Nat.mono_cast (card_filter_mem_le_windowOverlap S i)) (sq_nonneg _)
     _ = windowOverlap S * ∑ i, (x i - y i) ^ 2 := (mul_sum _ _ _).symm
 
 /-- The least constant `L ≥ 0` with
 `∑ k, (maxPool S x k - maxPool S y k) ^ 2 ≤ L * ∑ i, (x i - y i) ^ 2` for all `x` and `y` is the
 largest number `windowOverlap S` of windows containing one position. So the least Lipschitz
 constant of max pooling for the `ℓ²` norms is `√(windowOverlap S)`. -/
-theorem isLeast_sum_sq_maxPool_sub_maxPool [Ring R] [LinearOrder R] [IsStrictOrderedRing R] :
+theorem isLeast_sum_sq_maxPool_sub_maxPool [Ring R] [LinearOrder R] [IsOrderedRing R] :
     IsLeast {L : R | 0 ≤ L ∧ ∀ x y : ι → R,
         ∑ k, (maxPool S x k - maxPool S y k) ^ 2 ≤ L * ∑ i, (x i - y i) ^ 2}
       (windowOverlap S) := by

@@ -100,14 +100,10 @@ theorem hasFDerivAt_maxPool {x : ι → ℝ} {σ : κ → ι}
   -- window `S k` persist near `x`, where the entry `k` of `maxPool S` is linear.
   rw [HasFDerivAt, hasFDerivAtFilter_iff_isLittleOTVS, Asymptotics.isLittleOTVS_pi]
   intro k
-  have hev : ∀ᶠ y in 𝓝 x, (S k).Nonempty → ∀ i ∈ S k, i ≠ σ k → y i < y (σ k) := by
-    by_cases hk : (S k).Nonempty
-    · refine ((eventually_all_finset (S k)).2 fun i hi => ?_).mono fun y hy _ => hy
-      by_cases hi' : i = σ k
-      · exact Eventually.of_forall fun _ h => (h hi').elim
-      · exact ((continuous_apply i).continuousAt.eventually_lt
-          (continuous_apply (σ k)).continuousAt ((hσ k hk).2 i hi hi')).mono fun _ h _ => h
-    · exact Eventually.of_forall fun _ h => (hk h).elim
+  have hev : ∀ᶠ y in 𝓝 x, (S k).Nonempty → ∀ i ∈ S k, i ≠ σ k → y i < y (σ k) :=
+    eventually_imp_distrib_left.2 fun hk => (eventually_all_finset (S k)).2 fun i hi =>
+      eventually_imp_distrib_left.2 fun hi' => (continuous_apply i).continuousAt.eventually_lt
+        (continuous_apply (σ k)).continuousAt ((hσ k hk).2 i hi hi')
   have heq : (maxPool S · k) =ᶠ[𝓝 x] (poolSelection S σ · k) := by
     filter_upwards [hev] with y hy
     rcases (S k).eq_empty_or_nonempty with hk | hk
