@@ -119,9 +119,7 @@ theorem strictWidthEquation_of_formalSolution {s : ℕ} (hs : 1 ≤ s)
           ← mul_assoc ((w : ℂ) ^ (j : ℕ)) ((w : ℂ)⁻¹ ^ (j : ℕ)),
           hcancel, one_mul]
     _ = 0 := heq
-
 /-! ### Exact Serre-to-Euler transport -/
-
 /-- Evaluation of a monic arbitrary-order Serre differential operator. -/
 def serreMLDEValue (k : ℂ) (s : ℕ) (A : Fin s → UpperHalfPlane → ℂ)
     (F : UpperHalfPlane → ℂ) (τ : UpperHalfPlane) : ℂ :=
@@ -129,12 +127,10 @@ def serreMLDEValue (k : ℂ) (s : ℕ) (A : Fin s → UpperHalfPlane → ℂ)
     fun state ↦ (state.1 + 2, Derivative.serreDerivative state.1 state.2)
   ((step^[s]) (k, F)).2 τ +
     ∑ j : Fin s, A j τ * ((step^[(j : ℕ)]) (k, F)).2 τ
-
 /-- Restriction of the constructed strict-width cusp solution to the upper half-plane. -/
 def strictWidthSolutionOnH (w : ℕ) (ρ : ℂ) (c : ℕ → ℂ)
     (τ : UpperHalfPlane) : ℂ :=
   strictWidthSolution w ρ c (τ : ℂ)
-
 /-- The strict-width realization of any convergent gauge has its actual first derivative;
 this statement does not assume that the gauge solves the Euler or Serre equation. -/
 theorem strictWidthSolution_hasDerivAt_of_radius {c : ℕ → ℂ} {r : NNReal}
@@ -150,7 +146,6 @@ theorem strictWidthSolution_hasDerivAt_of_radius {c : ℕ → ℂ} {r : NNReal}
   · have hw0 : (w : ℂ) ≠ 0 := by exact_mod_cast (Nat.ne_of_gt hw)
     simp only [strictWidthNormalizedDerivativeValue, pow_one]
     field_simp [hw0]
-
 /-- The normalized derivative on the upper half-plane is exactly the displayed
 strict-width value for every convergent gauge. -/
 theorem normalizedDeriv_strictWidthSolutionOnH_of_radius {c : ℕ → ℂ} {r : NNReal}
@@ -177,7 +172,6 @@ theorem normalizedDeriv_strictWidthSolutionOnH_of_radius {c : ℕ → ℂ} {r : 
   have hconst : 2 * (Real.pi : ℂ) * I ≠ 0 :=
     mul_ne_zero (mul_ne_zero (by norm_num) hpi) Complex.I_ne_zero
   rw [← mul_assoc, inv_mul_cancel₀ hconst, one_mul]
-
 /-- An independently supplied exact Serre-to-Euler transport on the common coefficient and
 gauge convergence domain.  Its datum does not assume that a gauge solves either equation.
 The original monic Serre operator is multiplied by the exact strict-width factor `w^s`. -/
@@ -191,7 +185,6 @@ structure ExactSerreToEulerTransport (s w : ℕ) (k : ℂ)
         ∑ j : Fin s, U j (Complex.exp (strictWidthLogCoordinate w (τ : ℂ))) *
           (w : ℂ) ^ (j : ℕ) *
             strictWidthNormalizedDerivativeValue w ρ (j : ℕ) c (τ : ℂ)
-
 /-- A genuine first-order transport in every positive strict width, with zero weight and
 zero lower coefficient.  Its identity is proved for all convergent gauges, not just solutions. -/
 theorem firstOrderZeroSerreTransport (w : ℕ) (hw : 0 < w) (R : ℝ) :
@@ -201,20 +194,16 @@ theorem firstOrderZeroSerreTransport (w : ℕ) (hw : 0 < w) (R : ℝ) :
   have hderiv := normalizedDeriv_strictWidthSolutionOnH_of_radius hrad hr0 hw ρ τ hτ
   simpa [serreMLDEValue, Derivative.serreDerivative_apply] using
     congrArg (fun z : ℂ ↦ (w : ℂ) * z) hderiv
-
 /-- The width-one first-order transport is an actual instance of the independent datum. -/
 theorem firstOrderWidthOneZeroSerreTransport (R : ℝ) :
     ExactSerreToEulerTransport 1 1 0 (fun _ _ ↦ 0) (fun _ _ ↦ 0) R :=
   firstOrderZeroSerreTransport 1 (by decide) R
-
 /-- The width-two first-order transport uses the correct scaling of the monic Serre side. -/
 theorem firstOrderWidthTwoZeroSerreTransport (R : ℝ) :
     ExactSerreToEulerTransport 1 2 0 (fun _ _ ↦ 0) (fun _ _ ↦ 0) R :=
   firstOrderZeroSerreTransport 2 (by decide) R
-
 /-- The nonzero constant gauge used to test a transport independently of solution membership. -/
 def constantOneGauge (n : ℕ) : ℂ := if n = 0 then 1 else 0
-
 theorem constantOneGauge_radius_one :
     (1 : ENNReal) ≤ (gaugeSeries constantOneGauge).radius := by
   apply FormalMultilinearSeries.le_radius_of_summable_norm
@@ -225,15 +214,12 @@ theorem constantOneGauge_radius_one :
     intro n
     by_cases h : n = 0 <;> simp [constantOneGauge, h]
   simpa [gaugeSeries, FormalMultilinearSeries.ofScalars_norm] using hn
-
 theorem gaugeFunction_constantOneGauge (q : ℂ) : gaugeFunction constantOneGauge q = 1 := by
   rw [gaugeFunction_eq_tsum]
   simp [constantOneGauge]
-
 theorem strictWidthSolution_constantOneGauge_ne_zero (w : ℕ) (ρ τ : ℂ) :
     strictWidthSolution w ρ constantOneGauge τ ≠ 0 := by
   simp [strictWidthSolution, logarithmicSolution, gaugeFunction_constantOneGauge]
-
 /-- The constant gauge at the point `i` lies in a genuine positive convergence domain in
 every positive strict width. -/
 theorem strictWidth_at_I_norm_lt_one {w : ℕ} (hw : 0 < w) :
@@ -252,7 +238,6 @@ theorem strictWidth_at_I_norm_lt_one {w : ℕ} (hw : 0 < w) :
     change ‖Complex.exp (strictWidthLogCoordinate w (UpperHalfPlane.I : ℂ))‖ < (1 : ℝ)
     exact hnorm
   exact (eNorm_lt_coe (r := (1 : NNReal))).2 hnn
-
 /-- The first-order transport has a nonzero, convergent test gauge.  In particular, the
 width-one and width-two instances do not rely on contradictory or empty-domain hypotheses. -/
 theorem firstOrderZeroSerreTransport_nontrivial_test {w : ℕ} (hw : 0 < w) :
@@ -280,7 +265,6 @@ theorem firstOrderZeroSerreTransport_nontrivial_test {w : ℕ} (hw : 0 < w) :
         (UpperHalfPlane.I : ℂ) := by
     simpa only [pow_one, zero_mul, Finset.sum_const_zero, add_zero] using htransport
   exact ⟨heq.trans hscale, strictWidthSolution_constantOneGauge_ne_zero w 1 _⟩
-
 /-- A nonzero test of the independent width-one monic Serre transport. -/
 theorem firstOrderWidthOne_nontrivial_test :
     serreMLDEValue 0 1 (fun _ _ ↦ 0)
@@ -288,7 +272,6 @@ theorem firstOrderWidthOne_nontrivial_test :
       strictWidthSolution 1 1 constantOneGauge (UpperHalfPlane.I : ℂ) ∧
     strictWidthSolution 1 1 constantOneGauge (UpperHalfPlane.I : ℂ) ≠ 0 := by
   simpa using firstOrderZeroSerreTransport_nontrivial_test (w := 1) (by decide)
-
 /-- A nonzero test of the independent width-two transport with the exact factor two. -/
 theorem firstOrderWidthTwo_nontrivial_test :
     (2 : ℂ) * serreMLDEValue 0 1 (fun _ _ ↦ 0)
@@ -296,19 +279,15 @@ theorem firstOrderWidthTwo_nontrivial_test :
       strictWidthSolution 2 1 constantOneGauge (UpperHalfPlane.I : ℂ) ∧
     strictWidthSolution 2 1 constantOneGauge (UpperHalfPlane.I : ℂ) ≠ 0 := by
   simpa using firstOrderZeroSerreTransport_nontrivial_test (w := 2) (by decide)
-
 /-! ### Coefficients of the changing-weight Serre iterate on an exponential -/
-
 /-- The pure exponential is the actual strict-width realization of the constant gauge. -/
 def strictWidthExponential (w : ℕ) (ρ : ℂ) (τ : UpperHalfPlane) : ℂ :=
   Complex.exp (ρ * strictWidthLogCoordinate w (τ : ℂ))
-
 theorem strictWidthSolutionOnH_constantOneGauge (w : ℕ) (ρ : ℂ) :
     strictWidthSolutionOnH w ρ constantOneGauge = strictWidthExponential w ρ := by
   funext τ
   simp [strictWidthSolutionOnH, strictWidthSolution, logarithmicSolution,
     gaugeFunction_constantOneGauge, strictWidthExponential]
-
 /-- Holomorphy of the pure exponential uses the actual entire function on the complex
 plane and its restriction to the upper half-plane. -/
 theorem strictWidthExponential_mdifferentiable (w : ℕ) (ρ : ℂ) :
@@ -322,7 +301,6 @@ theorem strictWidthExponential_mdifferentiable (w : ℕ) (ρ : ℂ) :
   intro z hz
   simp [strictWidthExponential, Function.comp_apply,
     UpperHalfPlane.ofComplex_apply_of_im_pos hz]
-
 /-- The first normalized derivative of the actual exponential has factor `ρ/w`.
 This identity holds throughout the upper half-plane, independently of a gauge radius. -/
 theorem normalizedDeriv_strictWidthExponential {w : ℕ} (hw : 0 < w)
@@ -344,7 +322,6 @@ theorem normalizedDeriv_strictWidthExponential {w : ℕ} (hw : 0 < w)
   have hpi : (Real.pi : ℂ) ≠ 0 := by exact_mod_cast Real.pi_ne_zero
   simp only [strictWidthExponential]
   field_simp [hw0, hpi, Complex.I_ne_zero]
-
 /-- Product differentiation after removing the pure exponential gives the coefficient
 derivative and the exact factor `ρ/w`, before any cusp limit is taken. -/
 theorem normalizedDeriv_mul_strictWidthExponential {w : ℕ} (hw : 0 < w)
@@ -356,7 +333,6 @@ theorem normalizedDeriv_mul_strictWidthExponential {w : ℕ} (hw : 0 < w)
     (strictWidthExponential_mdifferentiable w ρ)]
   simp only [Pi.add_apply, Pi.mul_apply, normalizedDeriv_strictWidthExponential hw]
   ring
-
 /-- Removing the nonzero strict-width exponential from a Serre iterate leaves this
 coefficient.  The recursion retains the weight shift at every step and the derivative
 of the preceding coefficient; neither term can be dropped before taking the cusp limit. -/
@@ -366,7 +342,6 @@ def serreExponentialFactor (w : ℕ) (k ρ : ℂ) : ℕ → UpperHalfPlane → �
       Derivative.normalizedDerivOfComplex (serreExponentialFactor w k ρ n) τ +
         (ρ / (w : ℂ) - (k + 2 * (n : ℂ)) / 12 * EisensteinSeries.E2 τ) *
           serreExponentialFactor w k ρ n τ
-
 /-- Every coefficient in the exponential recursion is holomorphic and bounded at the
 cusp.  This uses the native Cauchy estimate for normalized derivatives and the actual
 boundedness of `E2`, without an assumption about any lower MLDE coefficient. -/
@@ -392,7 +367,6 @@ theorem serreExponentialFactor_mdifferentiable_bounded (w : ℕ) (k ρ : ℂ) (n
         ((Filter.const_boundedAtFilter atImInfty ((k + 2 * (n : ℂ)) / 12)).mul
           EisensteinSeries.isBoundedAtImInfty_E2)
     exact ⟨hd.add (hstep.mul ih.1), hbd.add (hbstep.mul ih.2)⟩
-
 /-- The derivative of each coefficient in the changing-weight recursion tends to zero
 at the cusp.  It is a conclusion of holomorphy and boundedness, rather than a new
 transport hypothesis. -/
@@ -402,7 +376,6 @@ theorem serreExponentialFactor_derivative_zero_atImInfty
       (Derivative.normalizedDerivOfComplex (serreExponentialFactor w k ρ n)) := by
   obtain ⟨hd, hb⟩ := serreExponentialFactor_mdifferentiable_bounded w k ρ n
   exact Derivative.isZeroAtImInfty_normalizedDerivOfComplex hd hb
-
 /-- The actual coefficient recursion has the changing-weight Serre product as its cusp
 limit.  The coefficient derivative tends to zero by the native Cauchy estimate and
 `E2` tends to one; the derivative term is not discarded by definition. -/
@@ -422,14 +395,12 @@ theorem serreExponentialFactor_tendsto (w : ℕ) (k ρ : ℂ) (n : ℕ) :
     have hstep := hc.sub (hk.mul EisensteinSeries.tendsto_E2_atImInfty)
     have hlimit := hd.add (hstep.mul ih)
     simpa [serreExponentialFactor, Finset.prod_range_succ, mul_comm] using hlimit
-
 /-- The changing-weight iterate used by the actual monic Serre operator. -/
 def serreChangingWeightIterate (k : ℂ) : ℕ →
     (UpperHalfPlane → ℂ) → (UpperHalfPlane → ℂ)
   | 0, F => F
   | n + 1, F =>
       Derivative.serreDerivative (k + 2 * (n : ℂ)) (serreChangingWeightIterate k n F)
-
 /-- The original pair-state iteration is exactly the changing-weight recursion, including
 its first component.  The step is applied after the preceding `n` steps. -/
 theorem serreStateIteration_eq (k : ℂ) (F : UpperHalfPlane → ℂ) (n : ℕ) :
@@ -450,7 +421,6 @@ theorem serreStateIteration_eq (k : ℂ) (F : UpperHalfPlane → ℂ) (n : ℕ) 
     congr 1
     push_cast
     ring
-
 /-- The factor recursion is derived from the original Serre iteration on the actual pure
 exponential.  Its identification is an exact function identity, rather than a limit ansatz. -/
 theorem serreChangingWeightIterate_strictWidthExponential {w : ℕ} (hw : 0 < w)
@@ -472,7 +442,6 @@ theorem serreChangingWeightIterate_strictWidthExponential {w : ℕ} (hw : 0 < w)
     rw [hD]
     simp only [div_eq_mul_inv]
     ring
-
 /-- On the nonzero constant gauge, the original monic Serre operator equals the displayed
 combination of its actual exponential factors.  In particular, the lower functions in
 this expression are the original `A`, not independently chosen cusp constants. -/
@@ -490,12 +459,10 @@ theorem serreMLDEValue_strictWidthExponential {w : ℕ} (hw : 0 < w)
   apply Finset.sum_congr rfl
   intro j _hj
   ring
-
 /-- The constant gauge gives the genuine monomial in every shifted Euler value. -/
 theorem shiftedEulerValue_constantOneGauge (ρ : ℂ) (j : ℕ) (q : ℂ) :
     shiftedEulerValue ρ j constantOneGauge q = ρ ^ j := by
   simp [shiftedEulerValue, constantOneGauge]
-
 /-- Canceling the normalized width factor on the actual constant gauge gives the
 displayed monomial times its nonzero exponential. -/
 theorem strictWidthNormalizedDerivativeValue_constantOneGauge {w : ℕ} (hw : 0 < w)
@@ -509,7 +476,6 @@ theorem strictWidthNormalizedDerivativeValue_constantOneGauge {w : ℕ} (hw : 0 
     shiftedEulerValue_constantOneGauge, strictWidthExponential]
   rw [← mul_assoc, hcancel, one_mul]
   ring
-
 /-- Testing the independent transport on the nonzero constant gauge gives an exact
 identity involving the original `A` and all exponents.  Its domain is precisely the
 positive common convergence domain of the transport; no cusp-constant relation is assumed. -/
@@ -551,7 +517,6 @@ theorem ExactSerreToEulerTransport.constantGauge_identity {s w : ℕ} {k : ℂ}
             rw [mul_assoc,
               strictWidthNormalizedDerivativeValue_constantOneGauge hw ρ (j : ℕ) τ]
             ring
-
 /-- The actual strict-width parameter tends to zero at the upper half-plane cusp. -/
 theorem strictWidthQParam_tendsto_atImInfty {w : ℕ} (hw : 0 < w) :
     Filter.Tendsto (fun τ : UpperHalfPlane ↦
@@ -559,7 +524,6 @@ theorem strictWidthQParam_tendsto_atImInfty {w : ℕ} (hw : 0 < w) :
   have hwR : (0 : ℝ) < w := by exact_mod_cast hw
   simpa [Function.Periodic.qParam, strictWidthLogCoordinate] using
     (UpperHalfPlane.qParam_tendsto_atImInfty hwR)
-
 /-- Exact analytic coefficient data gives the actual coefficient values `U j 0` as
 limits along the strict-width cusp, without a separate continuity assumption. -/
 theorem strictWidthEulerCoefficient_tendsto {s : ℕ} {w : ℕ} (hw : 0 < w)
@@ -572,7 +536,6 @@ theorem strictWidthEulerCoefficient_tendsto {s : ℕ} {w : ℕ} (hw : 0 < w)
   have hd : DifferentiableAt ℂ (U j) 0 :=
     ((hU.2 j).1 0 h0).differentiableAt (Metric.ball_mem_nhds 0 hU.1)
   exact hd.continuousAt.tendsto.comp (strictWidthQParam_tendsto_atImInfty hw)
-
 /-- The exact original-coefficient identity holds on one common cusp tail for all
 exponents.  The tail is derived from positive `R` and the actual `q_w → 0`; the final
 indicial argument therefore needs no extra convergence-domain hypothesis. -/
@@ -606,9 +569,7 @@ theorem ExactSerreToEulerTransport.eventually_constantGauge_identity
       by simpa [Metric.mem_ball] using hτ
     exact_mod_cast hnorm'
   exact transport.constantGauge_identity hw ρ τ r hr0 hrR hr1 hnorm
-
 /-! ### Finite polynomial coefficients for the original Serre exponential factors -/
-
 /-- Coefficients of the Serre exponential factor as a polynomial in the strict-width
 exponent.  Multiplication by `ρ/w` shifts the preceding coefficient, while the normalized
 derivative acts on its actual upper half-plane coefficient function. -/
@@ -620,7 +581,6 @@ def serreExponentialCoefficient (w : ℕ) (k : ℂ) : ℕ → ℕ → UpperHalfP
           (if j = 0 then 0 else serreExponentialCoefficient w k n (j - 1) τ) -
         (k + 2 * (n : ℂ)) / 12 * EisensteinSeries.E2 τ *
           serreExponentialCoefficient w k n j τ
-
 /-- The polynomial coefficient support is bounded by the number of Serre steps. -/
 theorem serreExponentialCoefficient_eq_zero_of_lt (w : ℕ) (k : ℂ)
     {n j : ℕ} (h : n < j) :
@@ -637,7 +597,6 @@ theorem serreExponentialCoefficient_eq_zero_of_lt (w : ℕ) (k : ℂ)
     funext τ
     simp [serreExponentialCoefficient, hj, hcur, hprev,
       Derivative.normalizedDerivOfComplex]
-
 /-- The diagonal polynomial coefficient is the exact normalized width factor `w⁻ⁿ`.
 It is independent of the weight and nonzero when the width is positive. -/
 theorem serreExponentialCoefficient_diagonal (w : ℕ) (k : ℂ) (n : ℕ) :
@@ -650,7 +609,6 @@ theorem serreExponentialCoefficient_diagonal (w : ℕ) (k : ℂ) (n : ℕ) :
     funext τ
     simp [serreExponentialCoefficient, hcur, ih, pow_succ, mul_comm,
       Derivative.normalizedDerivOfComplex]
-
 /-- Each polynomial coefficient function is holomorphic and bounded at the cusp.
 Its proof retains the derivative term and uses no assumption about `A` or its limits. -/
 theorem serreExponentialCoefficient_mdifferentiable_bounded
@@ -684,7 +642,6 @@ theorem serreExponentialCoefficient_mdifferentiable_bounded
     exact ⟨(hD.add (hc.mul hprev.1)).sub hmul,
       (hbD.add ((Filter.const_boundedAtFilter atImInfty ((w : ℂ)⁻¹)).mul hprev.2)).sub
         hbmul⟩
-
 /-- Each actual polynomial coefficient derivative has zero cusp limit by the native
 Cauchy estimate, without assuming a coefficient limit in the independent transport. -/
 theorem serreExponentialCoefficient_derivative_zero_atImInfty
@@ -693,7 +650,6 @@ theorem serreExponentialCoefficient_derivative_zero_atImInfty
       (Derivative.normalizedDerivOfComplex (serreExponentialCoefficient w k n j)) := by
   obtain ⟨hF, hbF⟩ := serreExponentialCoefficient_mdifferentiable_bounded w k n j
   exact Derivative.isZeroAtImInfty_normalizedDerivOfComplex hF hbF
-
 /-- Under an exact transport, every constructed formal solution is an actual solution of the
 original Serre MLDE wherever the coefficient expansions are valid. -/
 theorem serreMLDEValue_strictWidthSolution_eq_zero {s : ℕ} (hs : 1 ≤ s)
@@ -726,11 +682,9 @@ theorem serreMLDEValue_strictWidthSolution_eq_zero {s : ℕ} (hs : 1 ≤ s)
       (strictWidthEquation_of_formalSolution hs hU hτ c hw)
   have hw0 : (w : ℂ) ≠ 0 := by exact_mod_cast (Nat.ne_of_gt hw)
   exact (mul_eq_zero.mp hscaled).resolve_left (pow_ne_zero s hw0)
-
 /-- The indicial polynomial read directly from the actual Euler coefficient functions. -/
 def analyticIndicialPolynomial (s : ℕ) (U : Fin s → ℂ → ℂ) : ℂ[X] :=
   X ^ s + ∑ j : Fin s, C (U j 0) * X ^ (j : ℕ)
-
 /-- Exact Taylor data preserves the original monic indicial convention under transport. -/
 theorem analyticIndicialPolynomial_eq {s : ℕ} {R : ℝ}
     {U : Fin s → ℂ → ℂ} {u : Fin s → ℕ → ℂ}
@@ -741,29 +695,24 @@ theorem analyticIndicialPolynomial_eq {s : ℕ} {R : ℝ}
   apply Finset.sum_congr rfl
   intro j _hj
   rw [value_zero_eq_coefficient_zero hU]
-
 /-- The leading cusp polynomial of the actual changing-weight Serre iterate.  Its `j`-th
 factor uses weight `k + 2j`, rather than the unshifted Euler monomial. -/
 def serreIteratedIndicialPolynomial (k : ℂ) (n : ℕ) : ℂ[X] :=
   ∏ j ∈ Finset.range n, (X - C ((k + 2 * (j : ℂ)) / 12))
-
 /-- The Serre indicial polynomial built from the original lower coefficients' cusp
 constants.  The analytic identification of those constants is separate from this algebra. -/
 def serreCuspIndicialPolynomial (k : ℂ) (s : ℕ) (a : Fin s → ℂ) : ℂ[X] :=
   serreIteratedIndicialPolynomial k s +
     ∑ j : Fin s, C (a j) * serreIteratedIndicialPolynomial k (j : ℕ)
-
 /-- The monic strict-width indicial convention is `w^s P(X/w)` for the original Serre
 polynomial `P`.  Thus its exponent is the exponent of the actual strict-width parameter. -/
 def strictWidthSerreIndicialPolynomial (w : ℕ) (k : ℂ) (s : ℕ)
     (a : Fin s → ℂ) : ℂ[X] :=
   C ((w : ℂ) ^ s) * (serreCuspIndicialPolynomial k s a).comp (C ((w : ℂ)⁻¹) * X)
-
 theorem serreIteratedIndicialPolynomial_succ (k : ℂ) (n : ℕ) :
     serreIteratedIndicialPolynomial k (n + 1) =
       serreIteratedIndicialPolynomial k n * (X - C ((k + 2 * (n : ℂ)) / 12)) := by
   simp only [serreIteratedIndicialPolynomial, Finset.prod_range_succ]
-
 theorem serreIteratedIndicialPolynomial_monic (k : ℂ) (n : ℕ) :
     (serreIteratedIndicialPolynomial k n).Monic := by
   induction n with
@@ -771,7 +720,6 @@ theorem serreIteratedIndicialPolynomial_monic (k : ℂ) (n : ℕ) :
   | succ n ih =>
     rw [serreIteratedIndicialPolynomial_succ]
     exact ih.mul (Polynomial.monic_X_sub_C _)
-
 theorem serreIteratedIndicialPolynomial_natDegree (k : ℂ) (n : ℕ) :
     (serreIteratedIndicialPolynomial k n).natDegree = n := by
   induction n with
@@ -780,7 +728,6 @@ theorem serreIteratedIndicialPolynomial_natDegree (k : ℂ) (n : ℕ) :
     rw [serreIteratedIndicialPolynomial_succ,
       (serreIteratedIndicialPolynomial_monic k n).natDegree_mul
         (Polynomial.monic_X_sub_C _), ih, Polynomial.natDegree_X_sub_C]
-
 theorem serreIteratedIndicialPolynomial_eval (k μ : ℂ) (n : ℕ) :
     (serreIteratedIndicialPolynomial k n).eval μ =
       ∏ j ∈ Finset.range n, (μ - (k + 2 * (j : ℂ)) / 12) := by
@@ -791,7 +738,6 @@ theorem serreIteratedIndicialPolynomial_eval (k μ : ℂ) (n : ℕ) :
   apply Finset.prod_congr rfl
   intro j _hj
   simp
-
 theorem serreCuspIndicialPolynomial_eval (k μ : ℂ) (s : ℕ) (a : Fin s → ℂ) :
     (serreCuspIndicialPolynomial k s a).eval μ =
       (∏ j ∈ Finset.range s, (μ - (k + 2 * (j : ℂ)) / 12)) +
@@ -802,12 +748,10 @@ theorem serreCuspIndicialPolynomial_eval (k μ : ℂ) (s : ℕ) (a : Fin s → �
     ∑ j : Fin s, C (a j) * serreIteratedIndicialPolynomial k (j : ℕ)) = _
   rw [map_add, map_sum]
   simp [serreIteratedIndicialPolynomial_eval]
-
 /-- The limiting evaluation matrix of the actual changing-weight Serre factors, sampled
 at distinct integer exponents.  Its determinant is a Vandermonde determinant. -/
 def serreCuspSampleMatrix (k : ℂ) (s : ℕ) : Matrix (Fin s) (Fin s) ℂ :=
   Matrix.of (fun i j ↦ (serreIteratedIndicialPolynomial k (j : ℕ)).eval (i : ℂ))
-
 /-- The limiting sample matrix is invertible for every complex weight.  This is derived
 from the monic changing-weight polynomial basis and distinct sample points. -/
 theorem serreCuspSampleMatrix_det_ne_zero (k : ℂ) (s : ℕ) :
@@ -823,13 +767,11 @@ theorem serreCuspSampleMatrix_det_ne_zero (k : ℂ) (s : ℕ) :
   apply Fin.ext
   change ((i.val : ℕ) : ℂ) = ((j.val : ℕ) : ℂ) at hij
   exact_mod_cast hij
-
 /-- The actual evaluation matrix before taking the cusp limit, using strict-width
 exponents `w i` so that the original normalized exponent tends to `i`. -/
 def serreSampleMatrix (w : ℕ) (k : ℂ) (s : ℕ) (τ : UpperHalfPlane) :
     Matrix (Fin s) (Fin s) ℂ :=
   Matrix.of (fun i j ↦ serreExponentialFactor w k ((w : ℂ) * (i : ℂ)) (j : ℕ) τ)
-
 /-- The actual sample matrix tends to its invertible changing-weight limit. -/
 theorem serreSampleMatrix_tendsto {w : ℕ} (hw : 0 < w) (k : ℂ) (s : ℕ) :
     Filter.Tendsto (serreSampleMatrix w k s) atImInfty
@@ -844,7 +786,6 @@ theorem serreSampleMatrix_tendsto {w : ℕ} (hw : 0 < w) (k : ℂ) (s : ℕ) :
     field_simp [hw0]
   simpa [serreSampleMatrix, serreCuspSampleMatrix,
     serreIteratedIndicialPolynomial_eval, hsample] using h
-
 /-- The right-hand side of the actual finite sample system derived from the transport. -/
 def serreSampleRHS (w : ℕ) (k : ℂ) (s : ℕ) (U : Fin s → ℂ → ℂ)
     (τ : UpperHalfPlane) (i : Fin s) : ℂ :=
@@ -852,7 +793,6 @@ def serreSampleRHS (w : ℕ) (k : ℂ) (s : ℕ) (U : Fin s → ℂ → ℂ)
     U j (Complex.exp (strictWidthLogCoordinate w (τ : ℂ))) *
       ((w : ℂ) * (i : ℂ)) ^ (j : ℕ)) / (w : ℂ) ^ s -
     serreExponentialFactor w k ((w : ℂ) * (i : ℂ)) s τ
-
 /-- Its cusp value is computed from the actual `U j 0` and original Serre polynomial. -/
 def serreCuspSampleRHS (w : ℕ) (k : ℂ) (s : ℕ) (U : Fin s → ℂ → ℂ)
     (i : Fin s) : ℂ :=

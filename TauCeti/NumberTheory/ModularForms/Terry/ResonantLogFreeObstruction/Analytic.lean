@@ -325,11 +325,9 @@ theorem shiftedEulerOperator_hasFPowerSeriesOnBall {ρ : ℂ} {f : ℂ → ℂ} 
   intro q hq
   simpa only [zero_add, FormalMultilinearSeries.ofScalars_apply_eq, smul_eq_mul] using
     hsum (mem_eball_zero_iff.mp hq)
-
 /-- The intrinsic `j`-fold shifted Euler operator, expressed using the native function iterator. -/
 def shiftedEulerIterate (ρ : ℂ) (j : ℕ) (f : ℂ → ℂ) : ℂ → ℂ :=
   (shiftedEulerOperator ρ)^[j] f
-
 /-- Every intrinsic shifted Euler iterate has the expected weighted Taylor coefficients. -/
 theorem shiftedEulerIterate_hasFPowerSeriesOnBall {ρ : ℂ} {f : ℂ → ℂ} {c : ℕ → ℂ}
     {r : ENNReal} (hf : HasFPowerSeriesOnBall f
@@ -505,7 +503,6 @@ def IntrinsicGaugeEquation {s : ℕ} (U : Fin s → ℂ → ℂ) (ρ : ℂ)
     (f : ℂ → ℂ) (q : ℂ) : Prop :=
   shiftedEulerIterate ρ s f q +
     ∑ j : Fin s, U j q * shiftedEulerIterate ρ (j : ℕ) f q = 0
-
 /-- An intrinsic analytic log-free gauge germ.  Its coefficients are merely the Taylor data of
 the descended holomorphic germ; no formal recurrence or membership in the constructed range is
 assumed. -/
@@ -520,7 +517,6 @@ structure IntrinsicGaugeGerm {s : ℕ} {R : ℝ} (U : Fin s → ℂ → ℂ) (ρ
   coefficients : ℕ → ℂ
   has_series : HasFPowerSeriesOnBall value (gaugeSeries coefficients) 0 radius
   equation : ∀ q : ℂ, ‖q‖ < radius → IntrinsicGaugeEquation U ρ value q
-
 /-- The actual intrinsic differential equation forces every Taylor coefficient of a descended
 holomorphic germ to satisfy the complete Euler recurrence. -/
 theorem IntrinsicGaugeGerm.coefficients_mem_formalSolution {s : ℕ}
@@ -620,7 +616,6 @@ theorem IntrinsicGaugeGerm.coefficients_mem_formalSolution {s : ℕ}
   rw [CoefficientEquation, eval_indicialPolynomial, residual]
   rw [sum_range_succ, Nat.sub_self, ← Finset.sum_mul] at hfull
   linear_combination hfull
-
 /-- The Taylor coefficients recovered from an intrinsic germ form the canonical complete formal
 solution; this conclusion is derived from the actual ODE. -/
 def IntrinsicGaugeGerm.formalSolution {s : ℕ} {R : ℝ}
@@ -629,12 +624,10 @@ def IntrinsicGaugeGerm.formalSolution {s : ℕ} {R : ℝ}
     (g : IntrinsicGaugeGerm (R := R) U ρ) :
     FormalSolution s u ρ :=
   ⟨g.coefficients, g.coefficients_mem_formalSolution hU⟩
-
 /-- The canonical full-disc extension of an intrinsic germ. -/
 def IntrinsicGaugeGerm.fullDiscExtension {s : ℕ} {R : ℝ} {U : Fin s → ℂ → ℂ}
     {ρ : ℂ} (g : IntrinsicGaugeGerm (R := R) U ρ) : ℂ → ℂ :=
   gaugeFunction g.coefficients
-
 /-- The canonical full-disc extension agrees with the original intrinsic germ on its germ disc. -/
 theorem IntrinsicGaugeGerm.fullDiscExtension_eq {s : ℕ} {R : ℝ}
     {U : Fin s → ℂ → ℂ} {ρ q : ℂ} (g : IntrinsicGaugeGerm (R := R) U ρ)
@@ -698,7 +691,6 @@ theorem gaugeFunction_analyticOnNhd {c : ℕ → ℂ} {R : NNReal}
     (hR : (R : ENNReal) ≤ (gaugeSeries c).radius) (hR0 : 0 < R) :
     AnalyticOnNhd ℂ (gaugeFunction c) (Metric.eball 0 R) :=
   (gaugeFunction_hasFPowerSeriesOnBall hR hR0).analyticOnNhd
-
 /-- The first shifted Euler value of any convergent gauge is its actual shifted Euler
 derivative.  No formal-solution or differential-equation hypothesis is used. -/
 theorem shiftedEulerValue_one_eq_shiftedEulerOperator {c : ℕ → ℂ} {r : NNReal}
@@ -712,7 +704,6 @@ theorem shiftedEulerValue_one_eq_shiftedEulerOperator {c : ℕ → ℂ} {r : NNR
     simpa only [zero_add, FormalMultilinearSeries.ofScalars_apply_eq, smul_eq_mul] using
       hseries.hasSum (mem_eball_zero_iff.mpr hq)
   simpa only [shiftedEulerValue, pow_one] using hsum.tsum_eq
-
 /-- The logarithmic realization of any convergent gauge has the displayed first
 derivative.  This supplies a nonvacuous transport datum independently of formal solutions. -/
 theorem logarithmicSolution_hasDerivAt_of_radius {c : ℕ → ℂ} {r : NNReal}
@@ -732,7 +723,6 @@ theorem logarithmicSolution_hasDerivAt_of_radius {c : ℕ → ℂ} {r : NNReal}
       shiftedEulerValue_one_eq_shiftedEulerOperator hrad hr0 ρ hz]
     dsimp [shiftedEulerOperator]
     ring
-
 /-- The canonical extension of an intrinsic solution germ is analytic on the entire
 coefficient disc.  The convergence bound is derived from its actual differential equation. -/
 theorem IntrinsicGaugeGerm.fullDiscExtension_analyticOnNhd {s : ℕ} (hs : 1 ≤ s)
@@ -757,7 +747,6 @@ theorem IntrinsicGaugeGerm.fullDiscExtension_analyticOnNhd {s : ℕ} (hs : 1 ≤
   exact (gaugeFunction_analyticOnNhd
     (formalSolution_le_radius hs hU (g.formalSolution hU) hrR) hr0)
     q (mem_eball_zero_iff.mpr hqr)
-
 /-- Any analytic function on the full coefficient disc that extends the intrinsic germ
 equals its canonical extension everywhere on that disc, not merely near zero. -/
 theorem IntrinsicGaugeGerm.fullDiscExtension_eqOn_of_analyticOnNhd {s : ℕ}
@@ -774,7 +763,6 @@ theorem IntrinsicGaugeGerm.fullDiscExtension_eqOn_of_analyticOnNhd {s : ℕ}
   exact hf.eqOn_of_preconnected_of_eventuallyEq
     (g.fullDiscExtension_analyticOnNhd hs hU)
     (convex_ball (0 : ℂ) R).isPreconnected h0 hcanonical
-
 /-- On every strict subdisc, intrinsic Euler iteration of the analytic realization agrees with
 the weighted coefficient series. -/
 theorem shiftedEulerIterate_gaugeFunction {s : ℕ} (hs : 1 ≤ s) {R : ℝ}
@@ -792,7 +780,6 @@ theorem shiftedEulerIterate_gaugeFunction {s : ℕ} (hs : 1 ≤ s) {R : ℝ}
     (mem_eball_zero_iff.mpr hq)
   simpa only [zero_add, shiftedEulerSeries,
     FormalMultilinearSeries.ofScalars_apply_eq, smul_eq_mul] using hleft.unique hright
-
 /-- The canonical extension of an arbitrary intrinsic germ satisfies the actual differential
 equation everywhere on the full coefficient disc, not merely on the original germ disc. -/
 theorem IntrinsicGaugeGerm.fullDiscExtension_equation {s : ℕ} (hs : 1 ≤ s)
@@ -839,11 +826,9 @@ theorem IntrinsicGaugeGerm.fullDiscExtension_equation {s : ℕ} (hs : 1 ≤ s)
       intro j _hjmem
       rw [hj j]
     _ = 0 := heq
-
 /-- Intrinsic germs normalized by their genuine Taylor value at the cusp. -/
 def NormalizedIntrinsicGaugeGerm {s : ℕ} {R : ℝ} (U : Fin s → ℂ → ℂ) (ρ : ℂ) :=
   {g : IntrinsicGaugeGerm (R := R) U ρ // g.coefficients 0 = 1}
-
 /-- Coefficient recovery sends every intrinsic germ to its canonical finite compatible head. -/
 def IntrinsicGaugeGerm.compatibleHead {s : ℕ} {R : ℝ}
     {U : Fin s → ℂ → ℂ} {u : Fin s → ℕ → ℂ} {ρ : ℂ}
@@ -852,7 +837,6 @@ def IntrinsicGaugeGerm.compatibleHead {s : ℕ} {R : ℝ}
     (g : IntrinsicGaugeGerm (R := R) U ρ) :
     CompatibleHead s u ρ (resonanceCutoff s u ρ hρ) :=
   resonantFormalEquiv u ρ hρ (g.formalSolution hU)
-
 /-- The recovered compatible head retains the actual normalized Taylor coefficient. -/
 theorem IntrinsicGaugeGerm.leadingCoefficient_compatibleHead {s : ℕ}
     {R : ℝ} {U : Fin s → ℂ → ℂ} {u : Fin s → ℕ → ℂ} {ρ : ℂ}
@@ -862,7 +846,6 @@ theorem IntrinsicGaugeGerm.leadingCoefficient_compatibleHead {s : ℕ}
     leadingCoefficient s u ρ (resonanceCutoff s u ρ hρ)
         (g.compatibleHead hU hρ) = g.coefficients 0 := by
   rfl
-
 /-- A normalized intrinsic actual germ supplies normalized finite obstruction data. -/
 def normalizedIntrinsicGaugeGermToHead {s : ℕ} {R : ℝ}
     {U : Fin s → ℂ → ℂ} {u : Fin s → ℕ → ℂ} {ρ : ℂ}
@@ -872,7 +855,6 @@ def normalizedIntrinsicGaugeGermToHead {s : ℕ} {R : ℝ}
       NormalizedHead s u ρ (resonanceCutoff s u ρ hρ) := fun g ↦
   ⟨g.val.compatibleHead hU hρ, by
     rw [g.val.leadingCoefficient_compatibleHead hU hρ, g.property]⟩
-
 /-- If the finite normalized obstruction is empty, no arbitrary intrinsic normalized analytic
 solution germ of the actual ODE can exist. -/
 theorem no_normalizedIntrinsicGaugeGerm {s : ℕ} {R : ℝ}
@@ -916,7 +898,6 @@ def ActualGaugeSolution {s : ℕ} (hs : 1 ≤ s) {R : ℝ}
     {U : Fin s → ℂ → ℂ} {u : Fin s → ℕ → ℂ} {ρ : ℂ}
     (hU : HasExactTaylorCoefficients R U u) : Submodule ℂ (GaugeDisc R → ℂ) :=
   LinearMap.range (gaugeRealizationLinearMap (ρ := ρ) hs hU)
-
 /-- The realization space contains every full-disc analytic extension of an intrinsic
 actual solution germ.  Membership follows from full-disc uniqueness, not an assumed range
 condition on the extension. -/
@@ -1024,25 +1005,20 @@ theorem nonempty_normalizedHead_iff_actualGaugeSolution {s : ℕ} (hs : 1 ≤ s)
     Nonempty (NormalizedHead s u ρ (resonanceCutoff s u ρ hρ)) ↔
       Nonempty (NormalizedActualGaugeSolution (ρ := ρ) hs hU) :=
   (normalizedHeadEquivActualGaugeSolution hs hU hρ).nonempty_congr
-
 /-! ### Intrinsic log-cover interface for the complete actual space -/
-
 /-- The part of the logarithm cover mapping into the coefficient disc. -/
 def LogCover (R : ℝ) := {z : ℂ // Complex.exp z ∈ Metric.ball (0 : ℂ) R}
-
 /-- One deck translation preserves the logarithm-cover domain. -/
 def logCoverDeck {R : ℝ} (z : LogCover R) : LogCover R :=
   ⟨z.val + 2 * (Real.pi : ℂ) * I, by
     rw [Complex.exp_periodic]
     exact z.property⟩
-
 /-- The unique complete coefficient sequence underlying an actual full-disc gauge solution. -/
 def actualGaugeCoefficients {s : ℕ} (hs : 1 ≤ s) {R : ℝ}
     {U : Fin s → ℂ → ℂ} {u : Fin s → ℕ → ℂ} {ρ : ℂ}
     (hU : HasExactTaylorCoefficients R U u)
     (f : ActualGaugeSolution (ρ := ρ) hs hU) : FormalSolution s u ρ :=
   (formalSolutionEquivActualGaugeSolution (ρ := ρ) hs hU).symm f
-
 /-- The actual logarithm-cover function attached to a member of the complete gauge-solution
 space. -/
 def actualLogFreeValue {s : ℕ} (hs : 1 ≤ s) {R : ℝ}
@@ -1050,7 +1026,6 @@ def actualLogFreeValue {s : ℕ} (hs : 1 ≤ s) {R : ℝ}
     (hU : HasExactTaylorCoefficients R U u)
     (f : ActualGaugeSolution (ρ := ρ) hs hU) (z : LogCover R) : ℂ :=
   Complex.exp (ρ * z.val) * (f : GaugeDisc R → ℂ) ⟨Complex.exp z.val, z.property⟩
-
 /-- The intrinsic cover value is exactly the convergent logarithmic realization of its unique
 coefficient sequence. -/
 theorem actualLogFreeValue_eq_logarithmicSolution {s : ℕ} (hs : 1 ≤ s) {R : ℝ}
@@ -1065,7 +1040,6 @@ theorem actualLogFreeValue_eq_logarithmicSolution {s : ℕ} (hs : 1 ≤ s) {R : 
     Complex.exp (ρ * z.val) * ((e (e.symm f) : ActualGaugeSolution hs hU) :
       GaugeDisc R → ℂ) q
   rw [e.apply_symm_apply]
-
 /-- Every member of the complete actual space satisfies the scalar equation on its logarithm
 cover, not merely at the level of formal coefficients. -/
 theorem actualLogFreeEquation {s : ℕ} (hs : 1 ≤ s) {R : ℝ}
@@ -1077,7 +1051,6 @@ theorem actualLogFreeEquation {s : ℕ} (hs : 1 ≤ s) {R : ℝ}
         logarithmicDerivativeValue ρ (j : ℕ)
           (actualGaugeCoefficients hs hU f : ℕ → ℂ) z.val = 0 :=
   logarithmicEquation_of_formalSolution hs hU z.property (actualGaugeCoefficients hs hU f)
-
 /-- Every actual solution has precisely the expected scalar deck law. -/
 theorem actualLogFreeValue_deck {s : ℕ} (hs : 1 ≤ s) {R : ℝ}
     {U : Fin s → ℂ → ℂ} {u : Fin s → ℕ → ℂ} {ρ : ℂ}
@@ -1091,7 +1064,6 @@ theorem actualLogFreeValue_deck {s : ℕ} (hs : 1 ≤ s) {R : ℝ}
       (z.val + 2 * (Real.pi : ℂ) * I) = _
   exact logarithmicSolution_add_two_pi_mul_I ρ
     (actualGaugeCoefficients hs hU f : ℕ → ℂ) z.val
-
 @[simp]
 theorem logarithmicDerivativeValue_zero (ρ : ℂ) (c : ℕ → ℂ) (z : ℂ) :
     logarithmicDerivativeValue ρ 0 c z = logarithmicSolution ρ c z := by
