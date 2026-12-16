@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Group.AddChar
 public import Mathlib.GroupTheory.SemidirectProduct
 public import Mathlib.GroupTheory.Subgroup.Centralizer
 public import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.RelevantPair
+public import TauCeti.LinearAlgebra.Span.Flag
 
 /-!
 # The Bessel subgroup and the Bessel character of a framed relevant pair
@@ -17,7 +18,8 @@ Let `f` be a frame of a relevant pair `i : W → V` of hermitian spaces of codim
 over a commutative ring `K` with involution `σ`: a hyperbolic frame `x₁, …, x_r`, `y₁, …, y_r`
 and a vector `e` with unit norm spanning, with `i W`, the space `V`. Write `h` for the form of `V`
 (semilinear in the first variable) and `X_j = ⟨x₁, …, x_j⟩` for the isotropic flag
-`0 = X₀ ⊂ X₁ ⊂ ⋯ ⊂ X_r`. Following Gan, Gross and Prasad, the frame determines
+`0 = X₀ ⊂ X₁ ⊂ ⋯ ⊂ X_r` spanned by the family `x` (`TauCeti.spanFlag K f.x`). Following Gan,
+Gross and Prasad, the frame determines
 
 * the unipotent radical `N` of the stabilizer of the flag in `U(V)`: the isometries `n` with
   `n xⱼ - xⱼ ∈ X_{j-1}` for every `j`, and `n v - v ∈ X_r` for every `v` orthogonal to `X_r`;
@@ -37,7 +39,6 @@ is the space of functionals on their tensor product transforming under `H` by `�
 
 ## Main definitions
 
-* `TauCeti.SignedHermitianSpace.RelevantFrame.flag`: the isotropic flag `X_j = ⟨x₁, …, x_j⟩`.
 * `TauCeti.SignedHermitianSpace.RelevantFrame.flagStabilizer`: the flag parabolic `P ≤ U(V)`.
 * `TauCeti.SignedHermitianSpace.RelevantFrame.besselUnipotent`: the subgroup `N` of `P`.
 * `TauCeti.SignedHermitianSpace.RelevantFrame.characterVector`: the vectors `x₂, …, x_r, e`
@@ -69,12 +70,13 @@ is the space of functionals on their tensor product transforming under `H` by `�
   Bessel subgroup is injective, with image the pairs `(u, g)` with `u g⁻¹ ∈ N`.
 * `TauCeti.SignedHermitianSpace.RelevantFrame.besselCharacter_inl`,
   `TauCeti.SignedHermitianSpace.RelevantFrame.besselCharacter_inr`: `ν` is `ψ ∘ b` on `N` and
-  trivial on `U(W)`.
+  trivial on `U(W)`, and these values determine it
+  (`TauCeti.SignedHermitianSpace.RelevantFrame.eq_besselCharacter_iff`).
 * `TauCeti.SignedHermitianSpace.RelevantFrame.besselUnipotent_eq_bot`,
   `TauCeti.SignedHermitianSpace.RelevantFrame.range_besselEmbedding_eq_range_prod`,
   `TauCeti.SignedHermitianSpace.RelevantFrame.besselCharacter_eq_one`: in codimension one
-  (`r = 0`), `N` is trivial, the Bessel subgroup is the diagonal copy of `U(W)`, and `ν` is
-  trivial.
+  (`r = 0`), `N` is trivial, the Bessel subgroup is the diagonal copy of `U(W)` through
+  `unitaryEmbedding`, and `ν` is trivial.
 
 ## References
 
@@ -85,7 +87,7 @@ is the space of functionals on their tensor product transforming under `H` by `�
 
 public section
 
-open Module
+open Module Pointwise
 
 namespace TauCeti
 
@@ -100,100 +102,31 @@ variable {K W V : Type*} [CommRing K] {σ : K →+* K}
 
 /-! ### The isotropic flag -/
 
-/-- The isotropic flag of a frame: `f.flag j` is the span `⟨x₁, …, x_j⟩` of the first `j`
-hyperbolic vectors (of the `f.x k` with `k < j`, counting from `0`). It is `⊥` for `j = 0` and
-`⟨x₁, …, x_r⟩` for `j ≥ r`. -/
-def flag (j : ℕ) : Submodule K V :=
-  Submodule.span K (f.x '' {k | (k : ℕ) < j})
-
-/-- The `j`-th subspace of the flag lies in a submodule `p` exactly when every `xₖ` with `k < j`
-does. -/
-theorem flag_le_iff {j : ℕ} {p : Submodule K V} :
-    f.flag j ≤ p ↔ ∀ k : Fin r, (k : ℕ) < j → f.x k ∈ p := by
-  simp [flag, Submodule.span_le, Set.subset_def]
-
-/-- The vector `xₖ` (counting from `0`) lies in `⟨x₁, …, x_j⟩` for `k < j`. -/
-theorem x_mem_flag {j : ℕ} {k : Fin r} (hk : (k : ℕ) < j) : f.x k ∈ f.flag j :=
-  Submodule.subset_span ⟨k, hk, rfl⟩
-
-/-- The flag starts at `0`. -/
-@[simp]
-theorem flag_zero : f.flag 0 = ⊥ := by
-  simp [flag]
-
-/-- The flag is increasing. -/
-theorem flag_mono : Monotone f.flag :=
-  fun _ _ h ↦ f.flag_le_iff.2 fun _ hk ↦ f.x_mem_flag (hk.trans_le h)
-
 /-- The dual vector `yⱼ` (counting from `0`) is orthogonal to `⟨x₁, …, x_j⟩`. -/
-theorem form_y_eq_zero_of_mem_flag {j : Fin r} {z : V} (hz : z ∈ f.flag j) :
+theorem form_y_eq_zero_of_mem_spanFlag {j : Fin r} {z : V} (hz : z ∈ spanFlag K f.x j) :
     HV.form (f.y j) z = 0 := by
-  have hle : f.flag j ≤ LinearMap.ker (HV.form (f.y j)) :=
-    f.flag_le_iff.2 fun k hk ↦ by
+  have hle : spanFlag K f.x j ≤ LinearMap.ker (HV.form (f.y j)) :=
+    spanFlag_le_iff.2 fun k hk ↦ by
       simp [f.isHyperbolicFrame.form_right_left, (Fin.ne_of_lt (Fin.lt_def.2 hk)).symm]
   exact hle hz
 
 /-- A vector orthogonal to every `xₖ` is orthogonal to the whole flag. -/
-theorem form_eq_zero_of_mem_flag {v : V} (hv : ∀ k, HV.form (f.x k) v = 0) {j : ℕ} {z : V}
-    (hz : z ∈ f.flag j) : HV.form z v = 0 := by
-  have hle : f.flag j ≤ LinearMap.ker (HV.form.flip v) :=
-    f.flag_le_iff.2 fun k _ ↦ by simpa using hv k
+theorem form_eq_zero_of_mem_spanFlag {v : V} (hv : ∀ k, HV.form (f.x k) v = 0) {j : ℕ} {z : V}
+    (hz : z ∈ spanFlag K f.x j) : HV.form z v = 0 := by
+  have hle : spanFlag K f.x j ≤ LinearMap.ker (HV.form.flip v) :=
+    spanFlag_le_iff.2 fun k _ ↦ by simpa using hv k
   simpa using hle hz
-
-/-! ### Linear maps unipotent along the flag -/
-
-/-- If a linear map moves each `xₖ` with `k < j` only within `⟨x₁, …, x_{k-1}⟩`, it maps the
-`j`-th subspace of the flag into itself. -/
-private theorem apply_mem_flag {g : V →ₗ[K] V} {j : ℕ}
-    (hg : ∀ k : Fin r, (k : ℕ) < j → g (f.x k) - f.x k ∈ f.flag k) {z : V} (hz : z ∈ f.flag j) :
-    g z ∈ f.flag j := by
-  have hle : f.flag j ≤ (f.flag j).comap g := by
-    refine f.flag_le_iff.2 fun k hk ↦ ?_
-    rw [Submodule.mem_comap, ← sub_add_cancel (g (f.x k)) (f.x k)]
-    exact add_mem (f.flag_mono hk.le (hg k hk)) (f.x_mem_flag hk)
-  exact hle hz
-
-/-- If a linear map moves each `xₖ` with `k ≤ j` only within `⟨x₁, …, x_{k-1}⟩`, it moves every
-vector of the `(j + 1)`-st subspace of the flag only within the `j`-th one. -/
-private theorem apply_sub_mem_flag {g : V →ₗ[K] V} {j : ℕ}
-    (hg : ∀ k : Fin r, (k : ℕ) ≤ j → g (f.x k) - f.x k ∈ f.flag k) {z : V}
-    (hz : z ∈ f.flag (j + 1)) : g z - z ∈ f.flag j := by
-  have hle : f.flag (j + 1) ≤ (f.flag j).comap (g - LinearMap.id) :=
-    f.flag_le_iff.2 fun k hk ↦ f.flag_mono (Nat.lt_succ_iff.1 hk) (hg k (Nat.lt_succ_iff.1 hk))
-  simpa using hle hz
-
-/-- The inverse of a linear automorphism moving each `xₖ` only within `⟨x₁, …, x_{k-1}⟩` has the
-same property. -/
-private theorem symm_apply_x_sub_mem_flag {g : V ≃ₗ[K] V}
-    (hg : ∀ k : Fin r, g (f.x k) - f.x k ∈ f.flag k) (k : Fin r) :
-    g.symm (f.x k) - f.x k ∈ f.flag k := by
-  -- Induct on a strict upper bound for `k`: `g⁻¹ xₖ - xₖ = -g⁻¹ (g xₖ - xₖ)`, and `g⁻¹`
-  -- preserves `⟨x₁, …, x_{k-1}⟩` by the inductive hypothesis.
-  suffices h : ∀ j : ℕ, ∀ k : Fin r, (k : ℕ) < j → g.symm (f.x k) - f.x k ∈ f.flag k from
-    h _ k (Nat.lt_succ_self _)
-  intro j
-  induction j with
-  | zero => exact fun k hk ↦ absurd hk (Nat.not_lt_zero _)
-  | succ j ih =>
-    intro k hk
-    rcases Nat.lt_succ_iff_lt_or_eq.1 hk with hk | rfl
-    · exact ih k hk
-    · have hmem : g.symm (g (f.x k) - f.x k) ∈ f.flag k :=
-        f.apply_mem_flag (g := g.symm.toLinearMap) ih (hg k)
-      have heq : g.symm (f.x k) - f.x k = -g.symm (g (f.x k) - f.x k) := by simp
-      rw [heq]
-      exact neg_mem hmem
 
 /-! ### The Bessel unipotent subgroup -/
 
 /-- The **Bessel unipotent subgroup** `N` of a frame: the isometries `n` of `V` with
-`n xₖ - xₖ ∈ ⟨x₁, …, x_{k-1}⟩` for every `k` (that is, `n (f.x k) - f.x k ∈ f.flag k`), and
+`n xₖ - xₖ ∈ ⟨x₁, …, x_{k-1}⟩` for every `k` (that is, `n (f.x k) - f.x k ∈ spanFlag K f.x k`), and
 `n v - v ∈ ⟨x₁, …, x_r⟩` for every `v` orthogonal to all of the `xₖ`. These isometries act
 trivially on the successive quotients of the flag `0 ⊂ ⟨x₁⟩ ⊂ ⋯ ⊂ ⟨x₁, …, x_r⟩ = X` and on
 `Xᗮ / X`: they form the unipotent radical of the stabilizer of the flag. -/
 def besselUnipotent : Subgroup HV.form.isometryGroup where
-  carrier := {n | (∀ k : Fin r, (n : V ≃ₗ[K] V) (f.x k) - f.x k ∈ f.flag k) ∧
-    ∀ v, (∀ k, HV.form (f.x k) v = 0) → (n : V ≃ₗ[K] V) v - v ∈ f.flag r}
+  carrier := {n | (∀ k : Fin r, (n : V ≃ₗ[K] V) (f.x k) - f.x k ∈ spanFlag K f.x k) ∧
+    ∀ v, (∀ k, HV.form (f.x k) v = 0) → (n : V ≃ₗ[K] V) v - v ∈ spanFlag K f.x r}
   one_mem' := ⟨fun k ↦ by simp, fun v _ ↦ by simp⟩
   mul_mem' := by
     rintro n m ⟨hnx, hnv⟩ ⟨hmx, hmv⟩
@@ -202,115 +135,101 @@ def besselUnipotent : Subgroup HV.form.isometryGroup where
         (n : V ≃ₗ[K] V) ((m : V ≃ₗ[K] V) z - z) + ((n : V ≃ₗ[K] V) z - z) := by
       simp only [Subgroup.coe_mul, mul_apply_eq_comp, map_sub]
       abel
+    have hn {j z} (hz : z ∈ spanFlag K f.x j) : (n : V ≃ₗ[K] V) z ∈ spanFlag K f.x j :=
+      apply_mem_spanFlag_of_sub_mem (g := (n : V ≃ₗ[K] V).toLinearMap) (fun l _ ↦ hnx l) hz
     refine ⟨fun k ↦ ?_, fun v hv ↦ ?_⟩
     · rw [key]
-      exact add_mem (f.apply_mem_flag (g := (n : V ≃ₗ[K] V).toLinearMap)
-        (fun l _ ↦ hnx l) (hmx k)) (hnx k)
+      exact add_mem (hn (hmx k)) (hnx k)
     · rw [key]
-      exact add_mem (f.apply_mem_flag (g := (n : V ≃ₗ[K] V).toLinearMap)
-        (fun l _ ↦ hnx l) (hmv v hv)) (hnv v hv)
+      exact add_mem (hn (hmv v hv)) (hnv v hv)
   inv_mem' := by
     rintro n ⟨hnx, hnv⟩
-    have hsymm := f.symm_apply_x_sub_mem_flag hnx
-    refine ⟨fun k ↦ by simpa using hsymm k, fun v hv ↦ ?_⟩
-    -- `n⁻¹ v - v = -n⁻¹ (n v - v)`, and `n⁻¹` preserves `⟨x₁, …, x_r⟩`.
-    have hmem : (n : V ≃ₗ[K] V).symm ((n : V ≃ₗ[K] V) v - v) ∈ f.flag r :=
-      f.apply_mem_flag (g := (n : V ≃ₗ[K] V).symm.toLinearMap) (fun l _ ↦ hsymm l) (hnv v hv)
-    have heq : ((n⁻¹ : HV.form.isometryGroup) : V ≃ₗ[K] V) v - v =
-        -(n : V ≃ₗ[K] V).symm ((n : V ≃ₗ[K] V) v - v) := by
-      simp
-    rw [heq]
-    exact neg_mem hmem
+    exact ⟨fun k ↦ by simpa using symm_apply_sub_mem_spanFlag hnx (hnx k),
+      fun v hv ↦ by simpa using symm_apply_sub_mem_spanFlag hnx (hnv v hv)⟩
 
 /-- Membership in `N`, restated. -/
 theorem mem_besselUnipotent_iff {n : HV.form.isometryGroup} :
-    n ∈ f.besselUnipotent ↔ (∀ k : Fin r, (n : V ≃ₗ[K] V) (f.x k) - f.x k ∈ f.flag k) ∧
-      ∀ v, (∀ k, HV.form (f.x k) v = 0) → (n : V ≃ₗ[K] V) v - v ∈ f.flag r :=
+    n ∈ f.besselUnipotent ↔ (∀ k : Fin r, (n : V ≃ₗ[K] V) (f.x k) - f.x k ∈ spanFlag K f.x k) ∧
+      ∀ v, (∀ k, HV.form (f.x k) v = 0) → (n : V ≃ₗ[K] V) v - v ∈ spanFlag K f.x r :=
   Iff.rfl
 
 /-- An element of `N` moves every vector of the `(j + 1)`-st subspace of the flag only within the
 `j`-th one. -/
-theorem apply_sub_mem_flag_of_mem_besselUnipotent {n : HV.form.isometryGroup}
-    (hn : n ∈ f.besselUnipotent) {j : ℕ} {z : V} (hz : z ∈ f.flag (j + 1)) :
-    (n : V ≃ₗ[K] V) z - z ∈ f.flag j :=
-  f.apply_sub_mem_flag (g := (n : V ≃ₗ[K] V).toLinearMap) (fun k _ ↦ hn.1 k) hz
+theorem apply_sub_mem_spanFlag_of_mem_besselUnipotent {n : HV.form.isometryGroup}
+    (hn : n ∈ f.besselUnipotent) {j : ℕ} {z : V} (hz : z ∈ spanFlag K f.x (j + 1)) :
+    (n : V ≃ₗ[K] V) z - z ∈ spanFlag K f.x j :=
+  apply_sub_mem_spanFlag (g := (n : V ≃ₗ[K] V).toLinearMap) (fun k _ ↦ hn.1 k) hz
 
 /-- The group `N` stabilizes every subspace of the flag. -/
-theorem map_flag_of_mem_besselUnipotent {n : HV.form.isometryGroup}
+theorem map_spanFlag_of_mem_besselUnipotent {n : HV.form.isometryGroup}
     (hn : n ∈ f.besselUnipotent) (j : ℕ) :
-    (f.flag j).map ((n : V ≃ₗ[K] V) : V →ₗ[K] V) = f.flag j := by
-  have hinv := ((f.mem_besselUnipotent_iff).1 (f.besselUnipotent.inv_mem hn)).1
-  refine le_antisymm (Submodule.map_le_iff_le_comap.2 fun z hz ↦
-    f.apply_mem_flag (g := (n : V ≃ₗ[K] V).toLinearMap) (fun k _ ↦ hn.1 k) hz) fun z hz ↦ ?_
-  refine ⟨((n⁻¹ : HV.form.isometryGroup) : V ≃ₗ[K] V) z,
-    f.apply_mem_flag (g := ((n⁻¹ : HV.form.isometryGroup) : V ≃ₗ[K] V).toLinearMap)
-      (fun k _ ↦ hinv k) hz, ?_⟩
-  simp
+    (spanFlag K f.x j).map ((n : V ≃ₗ[K] V) : V →ₗ[K] V) = spanFlag K f.x j :=
+  le_antisymm (Submodule.map_le_iff_le_comap.2 fun _ hz ↦
+      apply_mem_spanFlag_of_sub_mem (g := (n : V ≃ₗ[K] V).toLinearMap) (fun k _ ↦ hn.1 k) hz)
+    fun z hz ↦ ⟨(n : V ≃ₗ[K] V).symm z, symm_apply_mem_spanFlag hn.1 hz, by simp⟩
 
 /-- In codimension one (`r = 0`) the group `N` is trivial. -/
 theorem besselUnipotent_eq_bot (f : RelevantFrame HW HV i 0) : f.besselUnipotent = ⊥ := by
   refine eq_bot_iff.2 fun n hn ↦ ?_
   have h := hn.2
-  simp only [IsEmpty.forall_iff, forall_const, flag_zero, Submodule.mem_bot, sub_eq_zero] at h
+  simp only [IsEmpty.forall_iff, forall_const, spanFlag_zero, Submodule.mem_bot, sub_eq_zero] at h
   exact Subgroup.mem_bot.2 (Subtype.ext (LinearEquiv.ext h))
 
 /-! ### The flag parabolic -/
 
 /-- The **flag parabolic** of a frame: the isometries of `V` stabilizing every subspace
 `⟨x₁, …, x_j⟩` of the isotropic flag. -/
-def flagStabilizer : Subgroup HV.form.isometryGroup where
-  carrier := {g | ∀ j, (f.flag j).map ((g : V ≃ₗ[K] V) : V →ₗ[K] V) = f.flag j}
-  one_mem' j := by simp
-  mul_mem' {g g'} hg hg' j := by
-    rw [Subgroup.coe_mul, LinearEquiv.mul_eq_trans, LinearEquiv.coe_trans, Submodule.map_comp,
-      hg' j, hg j]
-  inv_mem' {g} hg j := by
-    have h : (((g : V ≃ₗ[K] V)⁻¹ : V ≃ₗ[K] V) : V →ₗ[K] V) = (g : V ≃ₗ[K] V).symm :=
-      LinearMap.ext fun _ ↦ by simp
-    rw [Subgroup.coe_inv, h, Submodule.map_symm_eq_iff, hg j]
+def flagStabilizer : Subgroup HV.form.isometryGroup :=
+  ⨅ j, MulAction.stabilizer HV.form.isometryGroup (spanFlag K f.x j)
 
-/-- Membership in the flag parabolic, restated. -/
+/-- Membership in the flag parabolic: `g` maps every subspace of the flag onto itself. -/
 theorem mem_flagStabilizer_iff {g : HV.form.isometryGroup} :
-    g ∈ f.flagStabilizer ↔ ∀ j, (f.flag j).map ((g : V ≃ₗ[K] V) : V →ₗ[K] V) = f.flag j :=
-  Iff.rfl
+    g ∈ f.flagStabilizer ↔
+      ∀ j, (spanFlag K f.x j).map ((g : V ≃ₗ[K] V) : V →ₗ[K] V) = spanFlag K f.x j := by
+  simp only [flagStabilizer, Subgroup.mem_iInf, MulAction.mem_stabilizer_iff]
+  rfl
+
+/-- An element of the flag parabolic maps every subspace of the flag into itself. -/
+theorem apply_mem_spanFlag_of_mem_flagStabilizer {g : HV.form.isometryGroup}
+    (hg : g ∈ f.flagStabilizer) {j : ℕ} {z : V} (hz : z ∈ spanFlag K f.x j) :
+    (g : V ≃ₗ[K] V) z ∈ spanFlag K f.x j := by
+  rw [← f.mem_flagStabilizer_iff.1 hg j]
+  exact Submodule.mem_map_of_mem hz
 
 /-- An isometry fixing every `xₖ` lies in the flag parabolic. -/
 theorem mem_flagStabilizer_of_apply_x {g : HV.form.isometryGroup}
-    (hg : ∀ k, (g : V ≃ₗ[K] V) (f.x k) = f.x k) : g ∈ f.flagStabilizer := fun j ↦ by
-  rw [flag, Submodule.map_span, ← Set.image_comp]
-  congr 2
-  exact funext hg
+    (hg : ∀ k, (g : V ≃ₗ[K] V) (f.x k) = f.x k) : g ∈ f.flagStabilizer :=
+  f.mem_flagStabilizer_iff.2 fun j ↦ by
+    rw [map_spanFlag]
+    congr 1
+    exact funext hg
 
 /-- The group `N` lies in the flag parabolic. -/
 theorem besselUnipotent_le_flagStabilizer : f.besselUnipotent ≤ f.flagStabilizer :=
-  fun _ hn ↦ f.map_flag_of_mem_besselUnipotent hn
+  fun _ hn ↦ f.mem_flagStabilizer_iff.2 (f.map_spanFlag_of_mem_besselUnipotent hn)
 
 /-- Every element of the flag parabolic normalizes the group `N`. -/
 theorem mul_mul_inv_mem_besselUnipotent {g n : HV.form.isometryGroup}
     (hg : g ∈ f.flagStabilizer) (hn : n ∈ f.besselUnipotent) :
     g * n * g⁻¹ ∈ f.besselUnipotent := by
-  have hg := f.mem_flagStabilizer_iff.1 hg
   set G : V ≃ₗ[K] V := ↑g
   -- `g` and `g⁻¹` both preserve each subspace of the flag.
-  have hG {j z} (hz : z ∈ f.flag j) : G z ∈ f.flag j := by
-    rw [← hg j]
-    exact Submodule.mem_map_of_mem hz
-  have hGsymm {j z} (hz : z ∈ f.flag j) : G.symm z ∈ f.flag j := by
-    rw [← hg j] at hz
-    obtain ⟨y, hy, rfl⟩ := hz
-    simpa using hy
+  have hG {j z} (hz : z ∈ spanFlag K f.x j) : G z ∈ spanFlag K f.x j :=
+    f.apply_mem_spanFlag_of_mem_flagStabilizer hg hz
+  have hGsymm {j z} (hz : z ∈ spanFlag K f.x j) : G.symm z ∈ spanFlag K f.x j := by
+    simpa [G] using f.apply_mem_spanFlag_of_mem_flagStabilizer (inv_mem hg) hz
   have key (z : V) : ((g * n * g⁻¹ : HV.form.isometryGroup) : V ≃ₗ[K] V) z - z =
       G ((n : V ≃ₗ[K] V) (G.symm z) - G.symm z) := by
     simp [G, mul_apply_eq_comp, map_sub]
   refine ⟨fun k ↦ ?_, fun v hv ↦ ?_⟩
   · rw [key]
-    exact hG (f.apply_sub_mem_flag_of_mem_besselUnipotent hn
-      (hGsymm (f.x_mem_flag (Nat.lt_succ_self k))))
+    exact hG (f.apply_sub_mem_spanFlag_of_mem_besselUnipotent hn
+      (hGsymm (apply_mem_spanFlag (Nat.lt_succ_self k))))
   · rw [key]
     refine hG (hn.2 _ fun k ↦ ?_)
     -- `g⁻¹ v` is orthogonal to `xₖ`, since `g xₖ` lies in `X` and `v` is orthogonal to `X`.
     rw [← HV.form.isometryGroup_map_app g, LinearEquiv.apply_symm_apply]
-    exact f.form_eq_zero_of_mem_flag hv (hG (f.x_mem_flag (j := r) k.isLt))
+    exact f.form_eq_zero_of_mem_spanFlag hv (hG (apply_mem_spanFlag (j := r) k.isLt))
 
 /-- The flag parabolic normalizes the group `N`. -/
 theorem flagStabilizer_le_normalizer :
@@ -347,9 +266,9 @@ theorem form_y_characterVector (k : Fin r) : HV.form (f.y k) (f.characterVector 
 
 /-- An element of `N` moves `characterVector k` only within the `(k + 1)`-st subspace of the
 flag. -/
-theorem apply_characterVector_sub_mem_flag {n : HV.form.isometryGroup}
+theorem apply_characterVector_sub_mem_spanFlag {n : HV.form.isometryGroup}
     (hn : n ∈ f.besselUnipotent) (k : Fin r) :
-    (n : V ≃ₗ[K] V) (f.characterVector k) - f.characterVector k ∈ f.flag (k + 1) := by
+    (n : V ≃ₗ[K] V) (f.characterVector k) - f.characterVector k ∈ spanFlag K f.x (k + 1) := by
   by_cases h : (k : ℕ) + 1 < r
   · rw [f.characterVector_of_lt h]
     exact hn.1 ⟨k + 1, h⟩
@@ -368,13 +287,14 @@ private theorem form_y_mul_apply_characterVector {n m : HV.form.isometryGroup}
   -- trivially, so `h(yₖ, (n * m) v) = h(yₖ, n v) + h(yₖ, z)`.
   set v := f.characterVector k
   set z := (m : V ≃ₗ[K] V) v - v
-  have hz : (n : V ≃ₗ[K] V) z - z ∈ f.flag k :=
-    f.apply_sub_mem_flag_of_mem_besselUnipotent hn (f.apply_characterVector_sub_mem_flag hm k)
+  have hz : (n : V ≃ₗ[K] V) z - z ∈ spanFlag K f.x k :=
+    f.apply_sub_mem_spanFlag_of_mem_besselUnipotent hn
+      (f.apply_characterVector_sub_mem_spanFlag hm k)
   have heq : ((n * m : HV.form.isometryGroup) : V ≃ₗ[K] V) v =
       (n : V ≃ₗ[K] V) v + ((n : V ≃ₗ[K] V) z - z) + ((m : V ≃ₗ[K] V) v - v) := by
     simp only [z, Subgroup.coe_mul, mul_apply_eq_comp, map_sub]
     abel
-  rw [heq, map_add, map_add, f.form_y_eq_zero_of_mem_flag hz, map_sub, form_y_characterVector]
+  rw [heq, map_add, map_add, f.form_y_eq_zero_of_mem_spanFlag hz, map_sub, form_y_characterVector]
   simp
 
 /-- The **Bessel coordinate** of a frame: the homomorphism
@@ -411,8 +331,14 @@ theorem besselCoordinate_mul_mul_inv {g n : HV.form.isometryGroup}
     split_ifs
     exacts [(hx _).symm, he.symm]
   refine congrArg Multiplicative.ofAdd (Finset.sum_congr rfl fun k _ ↦ ?_)
-  simp only [Subgroup.coe_mul, Subgroup.coe_inv, mul_apply_eq_comp, LinearEquiv.coe_inv]
-  rw [hv, ← hy k, HV.form.isometryGroup_map_app g, hy k]
+  -- `g` fixes `yₖ` and `g⁻¹` fixes `characterVector k`, so the term is
+  -- `h(g yₖ, g (n v))`, which equals `h(yₖ, n v)` as `g` is an isometry.
+  calc HV.form (f.y k)
+        (((g * n * g⁻¹ : HV.form.isometryGroup) : V ≃ₗ[K] V) (f.characterVector k))
+      = HV.form (G (f.y k)) (G ((n : V ≃ₗ[K] V) (f.characterVector k))) := by
+        simp [G, mul_apply_eq_comp, hv, hy k]
+    _ = HV.form (f.y k) ((n : V ≃ₗ[K] V) (f.characterVector k)) :=
+        HV.form.isometryGroup_map_app g _ _
 
 /-! ### The embedding of `U(W)` -/
 
@@ -549,8 +475,8 @@ theorem mem_range_besselEmbedding_iff {p : HV.form.isometryGroup × HW.form.isom
   rintro ⟨q, rfl⟩
   simp
 
-/-- In codimension one (`r = 0`) the Bessel subgroup is the diagonal copy `g ↦ (g, g)` of
-`U(W)` in `U(V) × U(W)`. -/
+/-- In codimension one (`r = 0`) the Bessel subgroup is the diagonal copy of `U(W)` in
+`U(V) × U(W)`: its image is that of `U(W)` under `g ↦ (unitaryEmbedding g, g)`. -/
 theorem range_besselEmbedding_eq_range_prod (f : RelevantFrame HW HV i 0) :
     f.besselEmbedding.range = (f.unitaryEmbedding.prod (MonoidHom.id _)).range := by
   ext p
@@ -584,8 +510,8 @@ theorem besselSubgroupCoordinate_apply
 character `ψ` of `K`: `ν(n, g) = ψ(b(n))`, that is,
 `ψ(h(y₁, n x₂) + ⋯ + h(y_{r-1}, n x_r) + h(y_r, n e))`. It extends `ψ ∘ b` on `N`
 (`TauCeti.SignedHermitianSpace.RelevantFrame.besselCharacter_inl`) and is trivial on `U(W)`
-(`TauCeti.SignedHermitianSpace.RelevantFrame.besselCharacter_inr`); by
-`SemidirectProduct.hom_ext`, these two values determine it. -/
+(`TauCeti.SignedHermitianSpace.RelevantFrame.besselCharacter_inr`), and these two values
+determine it (`TauCeti.SignedHermitianSpace.RelevantFrame.eq_besselCharacter_iff`). -/
 noncomputable def besselCharacter {A : Type*} [Monoid A] (ψ : AddChar K A) :
     f.besselUnipotent ⋊[f.besselAction] HW.form.isometryGroup →* A :=
   ψ.toMonoidHom.comp f.besselSubgroupCoordinate
@@ -608,6 +534,19 @@ theorem besselCharacter_inl (n : f.besselUnipotent) :
 theorem besselCharacter_inr (g : HW.form.isometryGroup) :
     f.besselCharacter ψ (SemidirectProduct.inr g) = 1 := by
   simp [besselCharacter_apply]
+
+/-- A homomorphism from the Bessel subgroup is the Bessel character exactly when it is `ψ ∘ b` on
+`N` and trivial on `U(W)`. -/
+theorem eq_besselCharacter_iff
+    {χ : f.besselUnipotent ⋊[f.besselAction] HW.form.isometryGroup →* A} :
+    χ = f.besselCharacter ψ ↔ (∀ n, χ (SemidirectProduct.inl n) = ψ (f.besselCoordinate n).toAdd) ∧
+      ∀ g, χ (SemidirectProduct.inr g) = 1 := by
+  refine ⟨?_, fun ⟨hl, hr⟩ ↦ MonoidHom.ext fun p ↦ ?_⟩
+  · rintro rfl
+    exact ⟨f.besselCharacter_inl ψ, f.besselCharacter_inr ψ⟩
+  -- Every element of `N ⋊ U(W)` is `(n, 1) (1, g)`.
+  rw [← SemidirectProduct.inl_left_mul_inr_right p, map_mul, map_mul, hl, hr,
+    besselCharacter_inl, besselCharacter_inr]
 
 /-- In codimension one (`r = 0`) the Bessel character is trivial. -/
 theorem besselCharacter_eq_one (f : RelevantFrame HW HV i 0) : f.besselCharacter ψ = 1 := by
