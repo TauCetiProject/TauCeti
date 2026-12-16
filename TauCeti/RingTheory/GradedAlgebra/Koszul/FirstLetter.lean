@@ -68,6 +68,21 @@ end FirstLetter
 
 open scoped FirstLetter
 
+attribute [local instance 100] BalancedTensorProduct.rightModule in
+/-- Including a strand intertwines the right degree-zero action on its suffix with the
+outer right action on the induced module. -/
+theorem firstLetterInclusion_op_smul {p : ℤ} (b : S₀ᵐᵒᵖ) (z : G.firstLetterStrand p) :
+    G.firstLetterInclusion p (b • z) = op b.unop.val • G.firstLetterInclusion p z := by
+  induction z using BalancedTensorProduct.induction_on with
+  | ht v w =>
+    rw [BalancedTensorProduct.smul_tmul_right]
+    -- Use the strand abbreviation for the balanced tensor in the inclusion formula.
+    change G.firstLetterInclusion p (G.firstLetterTmul v (b • w)) =
+      op b.unop.val • G.firstLetterInclusion p (G.firstLetterTmul v w)
+    rw [G.firstLetterInclusion_tmul, G.firstLetterInclusion_tmul, G.smul_firstLetterTensor]
+    exact congrArg (G.firstLetterTensor v) (G.coe_pieceRightModule_smul b.unop w)
+  | ha x y hx hy => simp only [smul_add, map_add, hx, hy]
+
 /-- Inclusion of the letters with unit suffix. -/
 def firstLetterAtUnit : V₁ →ₗ[k] G.firstLetterModule where
   toFun v := G.firstLetterTensor v 1

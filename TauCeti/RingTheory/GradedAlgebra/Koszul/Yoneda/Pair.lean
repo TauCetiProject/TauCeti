@@ -250,10 +250,8 @@ theorem degreeOne_comp_shift_eq_zero_iff (φ ψ : D₁) :
   simp only [← G.apply_contractFirst_eq_tensorMap]
   rw [G.degreeOne_comp_shift_degreeOne hn]
   have hc (p : ℤ) (hp : p ≠ 2) :
-      ((F).obj (G.rightAugmentationModule.shiftObj 1)).grading.piece p = ⊥ := by
-    apply shiftObj_piece_eq_bot_of_concentrated (p := 1)
-    · exact G.rightAugmentationModule_shiftObj_one_piece_eq_bot hn
-    · omega
+      ((F).obj (G.rightAugmentationModule.shiftObj 1)).grading.piece p = ⊥ :=
+    G.rightAugmentationModule_shiftObj_shiftObj_piece_eq_bot hn 1 1 p hp
   rw [← (G.secondBoundary _).map_zero,
     (G.secondBoundary_injective _ (hc 1 (by decide))).eq_iff]
   constructor

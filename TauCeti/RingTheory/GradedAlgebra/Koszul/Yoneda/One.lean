@@ -87,6 +87,15 @@ theorem rightAugmentationModule_shiftObj_one_piece_eq_bot (hn : ∀ p < 0, G.pie
   shiftObj_piece_eq_bot_of_concentrated (p := 0)
     (fun _ => G.rightAugmentationModule_piece_eq_bot hn) 1 p (by rwa [zero_add])
 
+/-- Two successive shifts concentrate the right augmentation module in the sum of their
+internal degrees. -/
+theorem rightAugmentationModule_shiftObj_shiftObj_piece_eq_bot (hn : ∀ p < 0, G.piece p = ⊥)
+    (i j p : ℤ) (hp : p ≠ i + j) :
+    ((G.rightAugmentationModule.shiftObj i).shiftObj j).grading.piece p = ⊥ :=
+  shiftObj_piece_eq_bot_of_concentrated (p := i)
+    (fun q hq => shiftObj_piece_eq_bot_of_concentrated (p := 0)
+      (fun _ => G.rightAugmentationModule_piece_eq_bot hn) i q (by rwa [zero_add])) j p hp
+
 /-- The first graded self-Ext of the right augmentation module is computed by maps from
 the actual induced module, with the target shifted to internal degree one. -/
 def firstLetterHomEquivExt [HasExt.{w} (GradedModuleCat.{u} G.opposite.piece)]
