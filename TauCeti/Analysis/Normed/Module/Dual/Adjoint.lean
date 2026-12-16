@@ -18,6 +18,7 @@ import TauCeti.Analysis.Normed.Operator.RingOpNorm.OpenMapping
 import TauCeti.Analysis.Normed.Operator.Extend
 import TauCeti.Analysis.Normed.Module.Annihilator
 import TauCeti.Analysis.Normed.Module.Dual.Basic
+import TauCeti.LinearAlgebra.SesquilinearForm.Orthogonal
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Precomp
 
 /-!
@@ -105,9 +106,8 @@ theorem ker_precomp_eq_orthogonalBilin_range (T : E →L[𝕜] F) :
     (precomp 𝕜 T : StrongDual 𝕜 F →L[𝕜] StrongDual 𝕜 E).ker =
       T.range.orthogonalBilin (topDualPairing 𝕜 F).flip := by
   ext g
-  simp only [mem_ker_precomp_iff, Submodule.mem_orthogonalBilin, LinearMap.mem_range,
-    LinearMap.flip_apply, topDualPairing_apply, forall_exists_index, forall_apply_eq_imp_iff,
-    coe_coe]
+  simp only [mem_ker_precomp_iff, Submodule.mem_orthogonalBilin_range,
+    LinearMap.flip_apply, topDualPairing_apply, coe_coe]
 
 /-- When continuous functionals separate the points of `F`, the kernel of a map is the
 preannihilator of the range of its adjoint. -/
@@ -115,9 +115,8 @@ theorem ker_eq_orthogonalBilin_range_precomp [SeparatingDual 𝕜 F] (T : E →L
     T.ker = (precomp 𝕜 T : StrongDual 𝕜 F →L[𝕜] StrongDual 𝕜 E).range.orthogonalBilin
       (topDualPairing 𝕜 E) := by
   ext x
-  simp only [LinearMap.mem_ker, Submodule.mem_orthogonalBilin, LinearMap.mem_range,
-    topDualPairing_apply, forall_exists_index, forall_apply_eq_imp_iff,
-    precomp_apply, comp_apply, coe_coe]
+  simp only [LinearMap.mem_ker, Submodule.mem_orthogonalBilin_range,
+    topDualPairing_apply, precomp_apply, comp_apply, coe_coe]
   exact SeparatingDual.eq_zero_iff_forall_dual_eq_zero (T x)
 
 end Algebraic

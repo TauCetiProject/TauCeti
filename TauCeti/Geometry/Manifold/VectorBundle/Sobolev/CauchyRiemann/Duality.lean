@@ -144,8 +144,7 @@ private theorem chartHaarDensity_mul_hilbertSchmidtInner_chartSection {i : Fin A
         (A.tangentHom.chartSection i (fun z ↦ antilinearOfOneL F (R z))
           ((A.chart i).symm z)).hilbertSchmidtInner (t ((A.chart i).symm z)) =
       g (A.tangentHom.coord i t z 1) := by
-  have himage := A.tangentHom.image_subset_target_inter_preimage_baseSet i
-  simp only [image_tangentHom, chart_tangentHom] at himage
+  have himage := A.image_subset_target_inter_preimage_baseSet_tangentHom i
   have hb := (himage hz).2
   have hco (u : Π x : M, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x) :
       (A.tangentHom.triv i).symmL ℝ ((A.chart i).symm z) (A.tangentHom.coord i u z) =
@@ -202,8 +201,7 @@ private theorem exists_zeroOneForm_chart {i : Fin A.n} {Q : Opens ℂ}
         Λ (zeroOnePartSobolevL A volume p 0
             (SobolevSection.contMDiffSMulL A.tangentHom volume p 0 hχs w)) =
           ∫ x, (ζ x).hilbertSchmidtInner (s x) ∂riemannianVolume 𝓘(ℝ, ℂ) M := by
-  have himage := A.tangentHom.image_subset_target_inter_preimage_baseSet i
-  simp only [image_tangentHom, chart_tangentHom] at himage
+  have himage := A.image_subset_target_inter_preimage_baseSet_tangentHom i
   -- The values at `1` of the representing form, in chart `i`: `g / ρ` through the Gram form.
   have hρ (z : ℂ) (hz : z ∈ Q) : chartHaarDensity volume (A.center i) z ≠ 0 :=
     (chartHaarDensity_pos volume (himage (hQ hz)).1).ne'
