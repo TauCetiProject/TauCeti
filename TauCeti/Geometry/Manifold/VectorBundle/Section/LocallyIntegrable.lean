@@ -28,9 +28,10 @@ Almost everywhere equality of local representatives can also be checked on an ar
 (`TauCeti.localRep_ae_eq_of_iUnion_eq_univ`). This works for any fibre bundle because each
 trivialization is injective on its source and nullity is local.
 
-The definition applies to bundles with normed additive fibres. Continuous sections are locally
-integrable (`Continuous.locallyIntegrableSection`). For vector bundles the locally integrable
-sections are closed under finite sums and scalar multiplication.
+The model fibre needs only a continuous extended norm for the definition, so the representatives
+can take values in `ℝ≥0∞`. For normed additive groups, continuous sections are locally integrable
+(`Continuous.locallyIntegrableSection`). For vector bundles the locally integrable sections are
+closed under finite sums and scalar multiplication.
 -/
 
 public section
@@ -100,14 +101,14 @@ end AlmostEverywhere
 
 section LocalIntegrability
 
-variable {G : Type*} [NormedAddCommGroup G] {W : M → Type*}
+variable {G : Type*} [TopologicalSpace G] [ContinuousENorm G] {W : M → Type*}
   [∀ x, TopologicalSpace (W x)] [TopologicalSpace (TotalSpace G W)] [FiberBundle G W]
   [MeasurableSpace E] [BorelSpace E]
 
 variable (I G) in
 /-- A section is locally integrable when its readings in the preferred charts and trivializations
-are locally integrable where they are defined: Mathlib's `MeasureTheory.LocallyIntegrableOn`, read
-chart by chart. -/
+are locally integrable where they are defined. This uses `MeasureTheory.LocallyIntegrableOn`
+chart by chart with the continuous extended norm of the model fibre. -/
 def LocallyIntegrableSection (u : (x : M) → W x) : Prop :=
   ∀ α : M, LocallyIntegrableOn (FirstJetBundle.localRep I G u α)
     ((extChartAt I α).target ∩ (extChartAt I α).symm ⁻¹' (trivializationAt G W α).baseSet)
@@ -143,6 +144,14 @@ private theorem LocallyIntegrableSection.of_eq {u : (x : M) → W x} {f : M → 
     (h α).aeEq_restrict ((isChartMeasurable_def _).1
       ((trivializationAt G W α).open_baseSet.isChartMeasurable (I := I)) α)
 
+end LocalIntegrability
+
+section ContinuousSections
+
+variable {G : Type*} [NormedAddCommGroup G] {W : M → Type*}
+  [∀ x, TopologicalSpace (W x)] [TopologicalSpace (TotalSpace G W)] [FiberBundle G W]
+  [MeasurableSpace E] [BorelSpace E]
+
 variable (I) in
 /-- A continuous section is locally integrable: its readings are continuous where they are
 defined. -/
@@ -159,7 +168,7 @@ theorem _root_.Continuous.locallyIntegrableSection_trivial {g : M → G} (hg : C
   Continuous.locallyIntegrableSection I
     ((Trivial.homeomorphProd M G).symm.continuous.comp (continuous_id.prodMk hg))
 
-end LocalIntegrability
+end ContinuousSections
 
 section VectorBundle
 

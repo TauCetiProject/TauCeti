@@ -331,7 +331,10 @@ theorem formCurrent_eq_ofSection [MeasurableSpace E] [BorelSpace E] :
 /-- The current of a form whose density-valued `l`-vector field is not locally integrable is
 zero. -/
 theorem formCurrent_of_not_locallyIntegrableSection [MeasurableSpace E] [BorelSpace E]
-    (hF : ¬LocallyIntegrableSection I ((E [⋀^Fin l]→L[ℝ] ℝ) →L[ℝ] ℝ) (o.formCurrentSection F)) :
+    (hF : let G := (E [⋀^Fin l]→L[ℝ] ℝ) →L[ℝ] ℝ
+          -- Use the operator norm on the dual of the space of alternating forms.
+          letI := (NormedAddCommGroup.toENormedAddCommMonoid (E := G)).toContinuousENorm
+          ¬LocallyIntegrableSection I G (o.formCurrentSection F)) :
     o.formCurrent F = 0 := by
   rw [formCurrent_eq_ofSection,
     BundleDistribution.ofSection_eq_zero_of_not_locallyIntegrableSection hF]
