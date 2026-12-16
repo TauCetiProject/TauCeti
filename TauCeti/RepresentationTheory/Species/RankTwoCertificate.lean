@@ -16,9 +16,10 @@ import TauCeti.LinearAlgebra.Basis.Semilinear
 In the right-module convention of Dowbor, Ringel and Simson, the coefficients
 are the right dimensions of consecutive *left* duals, starting with the arrow
 itself. A certificate records these dimensions over a full semilinear period.
-Its length is determined by the terminal condition in the branch recurrence,
-even when a shorter period exists. The left dual moves the first coefficient
-to the end, so the sink reflections use the successive coefficients in order.
+Its length is the first step at which the branch recurrence reaches the terminal
+pair `((1, 0), (0, -1))`, even when the arrow has a shorter semilinear period.
+The left dual moves the first coefficient to the end, so the sink reflections
+use the successive coefficients in order.
 
 For left modules one applies the certificate to the opposite arrow.
 `isRankTwoCertificate_op_iff` tests it directly on the original arrow using
@@ -172,7 +173,7 @@ noncomputable def sinkOrbit (X : Arrow) (k : ℕ) (v : ℤ × ℤ) : ℤ × ℤ 
   sinkReflections (List.ofFn fun i : Fin k ↦
     Module.finrank (leftDual^[i.val] X).rightᵐᵒᵖ (leftDual^[i.val] X).carrier) v
 
-/-- The orbit is the list action for the successive right ranks of the left duals,
+/-- The orbit uses the right `finrank` values of the successive left duals,
 even before a dimension sequence or a return isomorphism is known. -/
 theorem sinkOrbit_def (X : Arrow) (k : ℕ) (v : ℤ × ℤ) :
     X.sinkOrbit k v = sinkReflections (List.ofFn fun i : Fin k ↦
@@ -224,7 +225,7 @@ theorem sinkOrbit_eq (h : X.IsRankTwoCertificate l) {k : ℕ} (hk : k ≤ l.leng
   refine congrArg (fun f ↦ sinkReflections (List.ofFn f) v) (funext fun i ↦ ?_)
   simp only [Fin.take_apply, List.get_eq_getElem, Fin.val_castLE, h.getElem_eq]
 
-/-- The full return to a semilinearly isomorphic arrow negates the dimension vector. -/
+/-- Reflecting through the full certificate list negates the dimension vector. -/
 theorem sinkOrbit_length (h : X.IsRankTwoCertificate l) (v : ℤ × ℤ) :
     X.sinkOrbit l.length v = -v := by
   rw [h.sinkOrbit_eq le_rfl, List.take_length, h.isDimensionSequence.sinkReflections_eq_neg]
@@ -255,7 +256,7 @@ theorem mem_branchSystem_iff_exists (h : X.IsRankTwoCertificate l) (v : ℤ × �
   rw [DimensionSequence.mem_branchSystem_iff_exists]
   exact exists_congr fun i ↦ and_congr_right fun hi ↦ by rw [h.sinkOrbit_eq hi.le]
 
-/-- Each branch reaches the sink simple at a unique time before the return.
+/-- Each branch reaches the sink simple at a unique proper prefix of the certificate list.
 Conversely every vector that does so is a branch. -/
 theorem mem_branchSystem_iff_existsUnique (h : X.IsRankTwoCertificate l) (v : ℤ × ℤ) :
     v ∈ branchSystem l ↔ ∃! i : ℕ, i < l.length ∧ X.sinkOrbit i v = (0, 1) := by
@@ -263,8 +264,9 @@ theorem mem_branchSystem_iff_existsUnique (h : X.IsRankTwoCertificate l) (v : �
   exact (Equiv.refl ℕ).existsUnique_congr fun i ↦
     and_congr_right fun hi ↦ by rw [Equiv.refl_apply, h.sinkOrbit_eq hi.le]
 
-/-- Up to the time the sink simple is reached, each intermediate vector is
-a branch for the certificate of the corresponding dual. -/
+/-- If a proper prefix of the certificate list takes `v` to the sink simple, then
+at each step up to and including that hit the vector is a branch for the rotated
+certificate of the corresponding left dual. -/
 theorem sinkOrbit_mem_branchSystem_rotate (h : X.IsRankTwoCertificate l) {i j : ℕ}
     {v : ℤ × ℤ} (hi : i < l.length) (hj : j ≤ i) (hv : X.sinkOrbit i v = (0, 1)) :
     X.sinkOrbit j v ∈ branchSystem (l.rotate j) := by

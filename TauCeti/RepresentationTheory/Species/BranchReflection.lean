@@ -14,8 +14,8 @@ import Mathlib.Tactic.Ring
 
 In source–sink order, a reflection at the sink changes the second coordinate
 and then swaps the two vertices. Successive reflections use successive entries
-of the dimension sequence. The resulting integral transformation sends the
-branch at the next entry to the sink simple `(0, 1)`.
+of the dimension sequence. Reflection along any proper prefix sends the branch
+at the next entry to the sink simple `(0, 1)`.
 
 A full dimension sequence acts by negation, so a nonzero nonnegative vector
 leaves the nonnegative cone by the end of the run. The branches of the sequence
@@ -79,8 +79,8 @@ theorem sinkReflections_injective (l : List ℕ) : Function.Injective (sinkRefle
   | nil => exact Function.injective_id
   | cons a l ih => exact ih.comp (sinkReflection_injective a)
 
-/-- The two coordinates after a run of reflections are the determinants against the
-current and previous branch, respectively. This holds for every coefficient list. -/
+/-- For any coefficient list, the output coordinates are the determinants of `v`
+with the current and previous recurrence vectors, respectively. -/
 theorem sinkReflections_eq_det (l : List ℕ) (v : ℤ × ℤ) :
     sinkReflections l v =
       (det v (endPair (-1, 0) (0, 1) l).2, det v (endPair (-1, 0) (0, 1) l).1) := by
@@ -120,7 +120,9 @@ theorem IsDimensionSequence.exists_first_exit {w : List ℕ}
   rw [hi] at hle
   exact ⟨i, hle, fun j hj ↦ not_not.mp (hbefore j (Nat.lt_succ_of_le hj)), hout⟩
 
-/-- The current branch is the unique preimage of the sink simple. -/
+/-- The current recurrence vector is the unique preimage of the sink simple.
+After a proper prefix it is the branch at the next coefficient. After a full dimension
+sequence it is the terminal sentinel `(0, -1)`, outside the branch system. -/
 theorem sinkReflections_eq_simple_iff (l : List ℕ) (v : ℤ × ℤ) :
     sinkReflections l v = (0, 1) ↔ v = (endPair (-1, 0) (0, 1) l).2 := by
   have hs : sinkReflections l (endPair (-1, 0) (0, 1) l).2 = (0, 1) := by
@@ -152,8 +154,9 @@ theorem mem_branchSystem_iff_existsUnique {w : List ℕ}
   rw [sinkReflections_eq_simple_iff] at he he'
   exact he'.symm.trans he
 
-/-- Before reaching the sink simple the vector remains a branch for the rotated list.
-For a dimension sequence these intermediate vectors are therefore nonnegative and nonzero. -/
+/-- If a proper prefix sends `v` to the sink simple, then at every step up to and
+including that hit the vector is a branch for the corresponding rotated list.
+For a dimension sequence these vectors are therefore nonnegative and nonzero. -/
 theorem sinkReflections_take_mem_branchSystem_rotate {w : List ℕ} {i j : ℕ} {v : ℤ × ℤ}
     (hi : i < w.length) (hj : j ≤ i) (hv : sinkReflections (w.take i) v = (0, 1)) :
     sinkReflections (w.take j) v ∈ branchSystem (w.rotate j) := by
