@@ -33,9 +33,10 @@ extension, and in degree `2` it has exactly one such place.
 
 Restricting a real place along a field embedding gives a real place, and the real embedding of the
 restriction is the composite of the embeddings. For an extension `L / k`, a place of `L` lies over
-a place `v` of `k` exactly when its restriction to `k` is `v`. If `w` lies over `v`, then
-`w.embedding` and its conjugate restrict to `v.embedding` and its conjugate, in one order or the
-other.
+a place `v` of `k` exactly when its restriction to `k` is `v`. Grouping the places of `L` by the
+place of `k` below them therefore regroups any product over the places of `L` as a product over
+the places of `k` of products over the places above. If `w` lies over `v`, then `w.embedding` and
+its conjugate restrict to `v.embedding` and its conjugate, in one order or the other.
 
 An infinite place is archimedean, since it takes the value `2` at `2`, and is therefore never
 equivalent to a nonarchimedean absolute value. In characteristic zero it restricts to the real
@@ -96,6 +97,8 @@ conjugate one, so the norms of their values at `x` multiply to `w x ^ w.mult`.
 * `NumberField.InfinitePlace.liesOver_comap`: a place lies over its restriction.
 * `NumberField.InfinitePlace.liesOver_iff_comap_eq`: lying over a place is having it as the
   restriction.
+* `NumberField.InfinitePlace.prod_eq_prod_finprod_liesOver`: `∏_w f(w) = ∏_v ∏_{w ∣ v} f(w)`,
+  regrouping a product over the infinite places of `K` by the place of `k` below them.
 * `NumberField.InfinitePlace.LiesOver.embedding_comp_eq_and_conjugate_embedding_comp_eq_or`: the
   embedding of a place and its conjugate restrict to the embedding of the place below and its
   conjugate, in one order or the other.
@@ -389,6 +392,25 @@ theorem InfinitePlace.liesOver_iff_comap_eq {k : Type*} [Field k] [Algebra k K]
     {w : InfinitePlace K} {v : InfinitePlace k} :
     w.LiesOver v ↔ w.comap (algebraMap k K) = v :=
   ⟨fun _ ↦ InfinitePlace.LiesOver.comap_eq w v, fun h ↦ h ▸ InfinitePlace.liesOver_comap w⟩
+
+/-- Grouping the infinite places of `K` by the place of `k` below them
+(`InfinitePlace.liesOver_iff_comap_eq`): a product over the infinite places of `K` is the product
+over the infinite places `v` of `k` of the products over the places of `K` above `v`. The inner
+products are finitary products, so the statement needs no finiteness instance for the places
+above `v`; rewrite with `finprod_eq_prod_of_fintype` where one is at hand. -/
+theorem InfinitePlace.prod_eq_prod_finprod_liesOver (k : Type*) [Field k] [Algebra k K]
+    [Fintype (InfinitePlace K)] [Fintype (InfinitePlace k)] {M : Type*} [CommMonoid M]
+    (f : InfinitePlace K → M) :
+    ∏ w : InfinitePlace K, f w =
+      ∏ v : InfinitePlace k, ∏ᶠ w : {w : InfinitePlace K // w.LiesOver v}, f w.val := by
+  classical
+  rw [← Fintype.prod_fiberwise fun w : InfinitePlace K ↦ w.comap (algebraMap k K)]
+  refine Finset.prod_congr rfl fun v _ ↦ ?_
+  let e : {w : InfinitePlace K // w.comap (algebraMap k K) = v} ≃
+      {w : InfinitePlace K // w.LiesOver v} :=
+    Equiv.subtypeEquivRight fun _ ↦ InfinitePlace.liesOver_iff_comap_eq.symm
+  exact (finprod_eq_prod_of_fintype _).symm.trans
+    (finprod_comp_equiv (f := fun w : {w : InfinitePlace K // w.LiesOver v} ↦ f w.val) e)
 
 /-- If `w` lies over `v`, the embedding of `w` and its conjugate restrict to the embedding of `v`
 and its conjugate, in one order or the other. This pairs the restriction of `w.embedding` given by
