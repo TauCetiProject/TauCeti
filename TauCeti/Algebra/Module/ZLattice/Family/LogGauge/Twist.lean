@@ -29,8 +29,10 @@ quotient `Q = X / C_m`, its freeness and its atlas do not depend on the represen
 The logarithmic gauges `Q* ≃ Y*` of `l` and `l + m • μ` do depend on it. They differ by the
 *logarithmic twist* `TauCeti.torusFamilyLogTwist`,
 `τ_μ [t, e] = [t, e - (log t / 2πi) • P t μ]`,
-an automorphism of `Y` over `D_t` which over `t ≠ 0` does not depend on the branch of the logarithm
-(`TauCeti.torusFamilyLogTwist_mk_of_exp_eq`): the gauge of `l + m • μ` is the gauge of `l` followed
+a fibre-preserving bijection of `Y` over `D_t` which over `t ≠ 0` does not depend on the branch of
+the logarithm (`TauCeti.torusFamilyLogTwist_mk_of_exp_eq`). It need not be continuous across the
+central fibre, since `log t` is unbounded as `t → 0`; its regularity is proved only on the
+punctured family `Y*` (see below). The gauge of `l + m • μ` is the gauge of `l` followed
 by `τ_μ` (`TauCeti.torusFamilyLogGauge_add_nsmul`,
 `TauCeti.torusFamilyLogGaugeEquiv_add_nsmul_mk`), since `m log z` is a logarithm of `t = z ^ m`.
 The twists form an action of `Λ` on `Y` (`TauCeti.torusFamilyLogTwist_trans`,
@@ -74,9 +76,11 @@ variable {s : ℝ} {Λ : Type*} [AddCommGroup Λ] {E : Type*} [AddCommGroup E] [
 
 /-- **The logarithmic twist** by `μ : Λ` of a family of tori over a disc:
 `[t, e] ↦ [t, e - (log t / 2πi) • P t μ]`. It is the translation gauge
-`TauCeti.torusFamilyGauge` by `-(log t / 2πi) • P t μ`, so an automorphism over the disc. Over
-`t ≠ 0` it may be computed with any logarithm of `t`
-(`TauCeti.torusFamilyLogTwist_mk_of_exp_eq`); over `t = 0` it uses `log 0 = 0`. -/
+`TauCeti.torusFamilyGauge` by `-(log t / 2πi) • P t μ`, so a fibre-preserving bijection over the
+disc. Over `t ≠ 0` it may be computed with any logarithm of `t`
+(`TauCeti.torusFamilyLogTwist_mk_of_exp_eq`); over `t = 0` it uses `log 0 = 0`, so it need
+not be continuous across the central fibre. Its regularity is proved only on the punctured family
+(`TauCeti.torusFamilyLogTwistDiffeomorph`). -/
 noncomputable def torusFamilyLogTwist (μ : Λ) :
     letI := periodAddAction P
     AddAction.orbitRel.Quotient Λ (Metric.ball (0 : ℂ) s × E) ≃
