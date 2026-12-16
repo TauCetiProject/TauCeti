@@ -64,6 +64,8 @@ for every `n`.
 * `TauCeti.SymmetricFunction.toConv_eval_elim0`: the evaluation at the empty family is the identity
   of the convolution group.
 * `TauCeti.SymmetricFunction.toConv_eval_mul_toConv_eval`: `eval_a ∗ eval_b = eval_(a, b)`.
+* `TauCeti.SymmetricFunction.toConv_specialization_add`: the specialization to `d + e` variables is
+  the convolution product of the specializations to the first `d` and to the last `e` variables.
 * `TauCeti.SymmetricFunction.convMul_apply_of_stableHsymm`,
   `TauCeti.SymmetricFunction.convMul_apply_of_stableEsymm`,
   `TauCeti.SymmetricFunction.convMul_apply_of_stablePsum`: convolution on the generators.
@@ -271,6 +273,23 @@ theorem toConv_eval_mul_toConv_eval {d e : ℕ} (a : Fin d → A) (b : Fin e →
   simp only [AlgHom.convMul_apply]
   rw [← hsplit, AlgHom.comp_apply, splitSpecialization_comul]
   simp [eval_apply, aeval_rename, happend]
+
+variable (R) in
+/-- **The specializations split along the alphabet**: the specialization to `d + e` variables is the
+convolution product of the specializations to the first `d` and to the last `e` variables. -/
+theorem toConv_specialization_add (d e : ℕ) :
+    toConv (specialization R (d + e)) =
+      toConv ((rename (Fin.castAdd e)).comp (specialization R d)) *
+        toConv ((rename (Fin.natAdd d)).comp (specialization R e)) := by
+  have h {k l : ℕ} (g : Fin k → Fin l) :
+      (rename g).comp (specialization R k) = eval R (X ∘ g : Fin k → MvPolynomial (Fin l) R) := by
+    refine AlgHom.ext fun x => ?_
+    rw [AlgHom.comp_apply, eval_apply, rename_eq_aeval]
+  rw [h, h, toConv_eval_mul_toConv_eval]
+  congr 1
+  refine AlgHom.ext fun x => ?_
+  rw [eval_apply, show Fin.append (X ∘ Fin.castAdd e) (X ∘ Fin.natAdd d) = X from
+    Fin.append_castAdd_natAdd, aeval_X_left_apply]
 
 end Convolution
 
