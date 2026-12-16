@@ -68,6 +68,8 @@ and `nonneg_of_discrim_le_zero` then propagates the conclusion to every `(x, y)`
   coefficients bounded in absolute value by its discriminant.
 * `TauCeti.vieta_formula_quadratic_of_ne`: Vieta's formulas `a (x + y) = -b`, `a x y = c` for two
   distinct roots of a not necessarily monic quadratic.
+* `TauCeti.exists_add_eq_and_mul_eq_of_isSquare_discrim`: in characteristic not `2`, a pair
+  `(s, p)` whose discriminant `s² - 4 p` is a square is the sum and product of two elements.
 * `Int.exists_dvd_sq_add_mul_sub_iff`: the monic quadratic `x² + b x − c` has a root modulo `n`
   exactly when its discriminant `b² + 4 c` is a square modulo `4 n`.
 * `TauCeti.not_dvd_two_mul_mul_add_of_not_dvd_discrim`: a root modulo `p` of a quadratic whose
@@ -447,6 +449,16 @@ theorem vieta_formula_quadratic_of_ne [NoZeroDivisors R] {a b c x y : R} (hxy : 
   have h : a * (x + y) + b = 0 :=
     (mul_eq_zero.1 (by linear_combination hx - hy)).resolve_left (sub_ne_zero.2 hxy)
   exact ⟨by linear_combination h, by linear_combination x * h - hx⟩
+
+/-- Over a field of characteristic not `2`, a pair `(s, p)` is the sum and product of two
+elements, the roots of `X² - s X + p`, as soon as its discriminant `discrim 1 (-s) p = s² - 4 p`
+is a square. Over an algebraically closed field `IsAlgClosed.isSquare` supplies the hypothesis,
+so every pair is a sum and product. -/
+theorem exists_add_eq_and_mul_eq_of_isSquare_discrim {K : Type*} [Field K] [NeZero (2 : K)]
+    {s p : K} (h : IsSquare (discrim 1 (-s) p)) : ∃ x y : K, x + y = s ∧ x * y = p := by
+  obtain ⟨x, hx⟩ := exists_quadratic_eq_zero one_ne_zero h
+  obtain ⟨y, -, h⟩ := vieta_formula_quadratic (b := s) (c := p) (x := x) (by linear_combination hx)
+  exact ⟨x, y, h⟩
 
 /-- A root modulo `p` of a quadratic whose discriminant is not divisible by `p` is simple: the
 derivative `2 a x + b` is not divisible by `p`, since
