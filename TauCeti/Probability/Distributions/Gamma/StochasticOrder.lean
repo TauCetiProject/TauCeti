@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Probability.Distributions.Gamma.Basic
 public import TauCeti.Probability.StochasticOrder.Basic
+public import TauCeti.Probability.StochasticOrder.LikelihoodRatio
+import TauCeti.Probability.Distributions.Gamma.PDF
 
 /-!
 # Stochastic comparison of Gamma laws
@@ -27,8 +29,12 @@ common-uniform quantile coupling. Its marginals are the two Gamma laws by
 * `cdf_gammaMeasure_le`: simultaneous comparison of shape and rate.
 * `quantile_gammaMeasure_le`: the corresponding interior quantile inequality.
 * `ae_fst_le_snd_quantileCoupling_gammaMeasure`: the common-uniform ordered coupling.
+* `TauCeti.likelihoodRatioLE_gammaMeasure`: in the likelihood ratio order, Gamma laws increase
+  with the shape and decrease with the rate.
 
-The constructions use `gammaMeasure_conv_gammaMeasure` and `gammaMeasure_map_const_mul`.
+The cdf, quantile and coupling results use `gammaMeasure_conv_gammaMeasure` and
+`gammaMeasure_map_const_mul`. The likelihood ratio comparison comes from the density criterion
+`TauCeti.likelihoodRatioLE_withDensity_of_forall`, applied to the Gamma densities on `(0, ∞)`.
 
 ## References
 
@@ -98,3 +104,58 @@ theorem ae_fst_le_snd_quantileCoupling_gammaMeasure (ha : 0 < a) (hs : 0 < s)
   Measure.ae_fst_le_snd_quantileCoupling _ _ (cdf_gammaMeasure_le ha hs hab hsr)
 
 end TauCeti.Probability
+
+namespace TauCeti
+
+open Real Set
+
+/-- **Gamma laws increase in the likelihood ratio order with the shape and decrease with the
+rate**: `gammaMeasure a r ≤lr gammaMeasure b s` for `0 < a ≤ b` and `0 < s ≤ r`. On `(0, ∞)` the
+density ratio is a positive multiple of `x ^ (b - a) e ^ ((r - s) x)`. -/
+theorem likelihoodRatioLE_gammaMeasure {a b r s : ℝ} (ha : 0 < a) (hab : a ≤ b) (hs : 0 < s)
+    (hsr : s ≤ r) : LikelihoodRatioLE (gammaMeasure a r) (gammaMeasure b s) := by
+  have := isProbabilityMeasure_gammaMeasure ha (hs.trans_le hsr)
+  have := isProbabilityMeasure_gammaMeasure (ha.trans_le hab) hs
+  refine likelihoodRatioLE_withDensity_of_forall (f := (Ioi 0).indicator (gammaPDF a r))
+    (g := (Ioi 0).indicator (gammaPDF b s))
+    ((Probability.measurable_gammaPDF a r).indicator measurableSet_Ioi).aemeasurable
+    ((Probability.measurable_gammaPDF b s).indicator measurableSet_Ioi).aemeasurable
+    ((Probability.gammaMeasure_eq_withDensity_restrict_Ioi a r).trans
+      (withDensity_indicator measurableSet_Ioi _).symm)
+    ((Probability.gammaMeasure_eq_withDensity_restrict_Ioi b s).trans
+      (withDensity_indicator measurableSet_Ioi _).symm) fun x y hxy ↦ ?_
+  by_cases hx : 0 < x
+  swap
+  · simp [indicator_of_notMem (mt mem_Ioi.1 hx)]
+  have hy : 0 < y := hx.trans_le hxy
+  have hΓa := Gamma_pos_of_pos ha
+  have hΓb := Gamma_pos_of_pos (ha.trans_le hab)
+  have hr : 0 < r := hs.trans_le hsr
+  have hC (c e z : ℝ) (hc : 0 < c) (hz : 0 < z) (hΓ : 0 < Gamma e) :
+      0 ≤ c ^ e / Gamma e * z ^ (e - 1) * exp (-(c * z)) :=
+    mul_nonneg (mul_nonneg (div_nonneg (rpow_nonneg hc.le e) hΓ.le) (rpow_nonneg hz.le _))
+      (exp_pos _).le
+  simp only [indicator_of_mem (mem_Ioi.2 hx), indicator_of_mem (mem_Ioi.2 hy),
+    gammaPDF_of_nonneg hx.le, gammaPDF_of_nonneg hy.le]
+  rw [← ENNReal.ofReal_mul (hC r a y hr hy hΓa),
+    ← ENNReal.ofReal_mul (hC r a x hr hx hΓa)]
+  refine ENNReal.ofReal_le_ofReal ?_
+  -- `x ^ (b - 1) y ^ (a - 1) ≤ x ^ (a - 1) y ^ (b - 1)` and `e ^ (-r y - s x) ≤ e ^ (-r x - s y)`.
+  have hpow : x ^ (b - 1) * y ^ (a - 1) ≤ x ^ (a - 1) * y ^ (b - 1) := by
+    rw [show b - 1 = a - 1 + (b - a) by ring, rpow_add hx, rpow_add hy]
+    have := mul_le_mul_of_nonneg_left (rpow_le_rpow hx.le hxy (sub_nonneg.2 hab))
+      (mul_nonneg (rpow_nonneg hx.le (a - 1)) (rpow_nonneg hy.le (a - 1)))
+    linarith
+  have hexp : exp (-(r * y)) * exp (-(s * x)) ≤ exp (-(r * x)) * exp (-(s * y)) := by
+    rw [← exp_add, ← exp_add, exp_le_exp]
+    nlinarith [mul_nonneg (sub_nonneg.2 hsr) (sub_nonneg.2 hxy)]
+  calc r ^ a / Gamma a * y ^ (a - 1) * exp (-(r * y)) *
+        (s ^ b / Gamma b * x ^ (b - 1) * exp (-(s * x)))
+      = r ^ a / Gamma a * (s ^ b / Gamma b) * (x ^ (b - 1) * y ^ (a - 1)) *
+          (exp (-(r * y)) * exp (-(s * x))) := by ring
+    _ ≤ r ^ a / Gamma a * (s ^ b / Gamma b) * (x ^ (a - 1) * y ^ (b - 1)) *
+          (exp (-(r * x)) * exp (-(s * y))) := by gcongr
+    _ = r ^ a / Gamma a * x ^ (a - 1) * exp (-(r * x)) *
+          (s ^ b / Gamma b * y ^ (b - 1) * exp (-(s * y))) := by ring
+
+end TauCeti
