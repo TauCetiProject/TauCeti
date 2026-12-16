@@ -20,7 +20,8 @@ rings and parameter families are allowed; neither flatness nor homogeneity is re
 
 Along a surjective coefficient map, `contentQuotientKerEquiv` identifies the specialized block
 with the original block modulo the coefficient kernel times that block. Its representative
-formula agrees with ambient coefficient change.
+formula agrees with ambient coefficient change. The construction follows the ambient
+`CyclotomicQuiverHeckeAlgebra.quotientKerEquiv`.
 
 ## References
 
@@ -154,10 +155,8 @@ def contentQuotientKerEquiv :
       ≃ₗ[k] (isIdempotentElem_mkAlgHom_contentIdempotent
         (P := P') (n := n) (Λ := Λ) ν).Corner :=
   (TensorProduct.quotTensorEquivQuotSMul _ _).symm ≪≫ₗ
-    TensorProduct.congr
-      (AlgEquiv.ofCommutes (RingHom.quotientKerEquivOfSurjective hf)
-        (RingHom.quotientKerEquivOfSurjective_apply_mk hf)).toLinearEquiv
-      (LinearEquiv.refl k _) ≪≫ₗ
+    (Ideal.quotientKerAlgEquivOfSurjective
+      (f := Algebra.ofId k k') hf).toLinearEquiv.rTensor _ ≪≫ₗ
     (contentBaseChangeAlgEquiv (Λ := Λ) hP ν).toLinearEquiv.restrictScalars k
 
 /-- On representatives the block reduction agrees with ambient coefficient change. -/
@@ -166,7 +165,12 @@ theorem val_contentQuotientKerEquiv_mk
     (x : (isIdempotentElem_mkAlgHom_contentIdempotent (P := P) (n := n) (Λ := Λ) ν).Corner) :
     (contentQuotientKerEquiv hP hf ν (Submodule.Quotient.mk x)).val =
       map (algebraMap k k') hP x.val := by
-  simp [contentQuotientKerEquiv, TensorProduct.quotTensorEquivQuotSMul_symm_mk]
+  rw [contentQuotientKerEquiv, LinearEquiv.trans_apply]
+  erw [LinearEquiv.trans_apply, TensorProduct.quotTensorEquivQuotSMul_symm_mk,
+    LinearEquiv.rTensor_tmul]
+  simp only [LinearEquiv.restrictScalars_apply, AlgEquiv.toLinearEquiv_apply,
+    val_contentBaseChangeAlgEquiv_tmul]
+  erw [AlgEquiv.toLinearEquiv_apply, map_one, one_smul]
 
 /-- The inverse block reduction sends a compressed coefficient image to the class of
 the compressed original element. -/
@@ -180,34 +184,32 @@ theorem contentQuotientKerEquiv_symm_compress_map (z : CyclotomicQuiverHeckeAlge
   apply Subtype.ext
   simp [IsIdempotentElem.val_compress]
 
-include hf in
-omit [Module k (isIdempotentElem_mkAlgHom_contentIdempotent
-    (P := P') (n := n) (Λ := Λ) ν).Corner]
-  [IsScalarTower k k' (isIdempotentElem_mkAlgHom_contentIdempotent
-    (P := P') (n := n) (Λ := Λ) ν).Corner] in
+end SurjectiveScalarExtension
+
+omit [Algebra k k'] in
 /-- Coefficient change kills a block element exactly when it belongs to the coefficient
 kernel times that block, rather than merely to the kernel times the ambient algebra. -/
-theorem map_val_eq_zero_iff
+theorem map_val_eq_zero_iff (f : k →+* k') (hP : P.map f = P')
+    (hf : Function.Surjective f) (ν : I →₀ ℕ)
     (x : (isIdempotentElem_mkAlgHom_contentIdempotent (P := P) (n := n) (Λ := Λ) ν).Corner) :
-    map (algebraMap k k') hP x.val = 0 ↔
-      x ∈ (RingHom.ker (algebraMap k k') • ⊤ : Submodule k
+    map f hP x.val = 0 ↔
+      x ∈ (RingHom.ker f • ⊤ : Submodule k
         (isIdempotentElem_mkAlgHom_contentIdempotent (P := P) (n := n) (Λ := Λ) ν).Corner) := by
+  let : Algebra k k' := f.toAlgebra
   let : Module k (isIdempotentElem_mkAlgHom_contentIdempotent
       (P := P') (n := n) (Λ := Λ) ν).Corner := Module.compHom _ (algebraMap k k')
   let : IsScalarTower k k' (isIdempotentElem_mkAlgHom_contentIdempotent
       (P := P') (n := n) (Λ := Λ) ν).Corner :=
     IsScalarTower.of_compHom k k' _
-  rw [← val_contentQuotientKerEquiv_mk hP hf ν]
+  have hx := val_contentQuotientKerEquiv_mk (k := k) (k' := k') hP hf ν x
+  simp only [RingHom.algebraMap_toAlgebra] at hx
+  rw [← hx]
   have hz (z : (isIdempotentElem_mkAlgHom_contentIdempotent
       (P := P') (n := n) (Λ := Λ) ν).Corner) : z.val = 0 ↔ z = 0 := by
-    constructor
-    · intro h
-      exact Subtype.ext (h.trans IsIdempotentElem.Corner.val_zero.symm)
-    · rintro rfl
-      exact IsIdempotentElem.Corner.val_zero
+    rw [← IsIdempotentElem.Corner.val_zero (he :=
+      isIdempotentElem_mkAlgHom_contentIdempotent (P := P') (n := n) (Λ := Λ) ν)]
+    exact Subtype.val_inj
   rw [hz, _root_.map_eq_zero_iff _ (contentQuotientKerEquiv hP hf ν).injective]
   exact Submodule.Quotient.mk_eq_zero _
-
-end SurjectiveScalarExtension
 
 end TauCeti.KLR.CyclotomicQuiverHeckeAlgebra

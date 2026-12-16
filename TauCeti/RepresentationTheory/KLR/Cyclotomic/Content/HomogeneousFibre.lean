@@ -18,7 +18,8 @@ selecting a content, without flatness or projectivity hypotheses.
 
 The equivalence is linear over homogeneous coefficients. Its formula on representatives
 identifies the comparison with ambient coefficient reduction, so it can be used as the fibre
-identification in scalar-extension comparisons for individual cyclotomic blocks.
+identification in scalar-extension comparisons for individual cyclotomic blocks. This
+construction follows the ambient `CyclotomicQuiverHeckeAlgebra.homogeneousFiberEquiv`.
 
 ## References
 
@@ -48,19 +49,19 @@ private local instance reducedCornerModule :
 private local instance reducedCornerTower :
     IsScalarTower (FilteredCoefficients A) (HomogeneousCoefficients A)
       (isIdempotentElem_mkAlgHom_contentIdempotent
-        (P := Parameters.universalHomogeneous A) (n := n) (Λ := Λ) ν).Corner :=
-  ⟨fun a b x => mul_smul (HomogeneousCoefficients.project A a) b x⟩
+        (P := Parameters.universalHomogeneous A) (n := n) (Λ := Λ) ν).Corner := by
+  simpa only [reductionAlgebra, RingHom.algebraMap_toAlgebra] using
+    IsScalarTower.of_compHom (FilteredCoefficients A) (HomogeneousCoefficients A)
+      (isIdempotentElem_mkAlgHom_contentIdempotent
+        (P := Parameters.universalHomogeneous A) (n := n) (Λ := Λ) ν).Corner
 
 private local instance homogeneousCornerTower :
     IsScalarTower (HomogeneousCoefficients A) (FilteredCoefficients A)
       (isIdempotentElem_mkAlgHom_contentIdempotent
-        (P := Parameters.universalHomogeneous A) (n := n) (Λ := Λ) ν).Corner where
-  smul_assoc a b x := by
-    have h : HomogeneousCoefficients.project A (a • b) =
-        a * HomogeneousCoefficients.project A b := by
-      rw [Algebra.smul_def, map_mul, HomogeneousCoefficients.algebraMap_eq_embed,
-        HomogeneousCoefficients.project_embed]
-    exact (congrArg (fun c => c • x) h).trans (mul_smul a _ x)
+        (P := Parameters.universalHomogeneous A) (n := n) (Λ := Λ) ν).Corner :=
+  IsScalarTower.of_algebraMap_smul fun a x => by
+    simp [MulAction.compHom_smul_def, HomogeneousCoefficients.algebraMap_eq_embed,
+      HomogeneousCoefficients.project_embed]
 
 /-- The homogeneous fibre of the universal cyclotomic block of content `ν`, as a module
 over homogeneous coefficients. The quotient uses the positive ideal times this block. -/
@@ -73,7 +74,8 @@ def contentHomogeneousFiberEquiv :
       ≃ₗ[HomogeneousCoefficients A]
         (isIdempotentElem_mkAlgHom_contentIdempotent
           (P := Parameters.universalHomogeneous A) (n := n) (Λ := Λ) ν).Corner :=
-  (Submodule.quotEquivOfEq _ _ (by rw [← HomogeneousCoefficients.ker_project]; rfl) ≪≫ₗ
+  (Submodule.quotEquivOfEq _ _ (by
+      rw [reductionAlgebra, RingHom.algebraMap_toAlgebra, HomogeneousCoefficients.ker_project]) ≪≫ₗ
     contentQuotientKerEquiv (Parameters.map_universalFiltered_project A)
       (HomogeneousCoefficients.project_surjective A) ν).restrictScalars (HomogeneousCoefficients A)
 
@@ -83,8 +85,11 @@ theorem val_contentHomogeneousFiberEquiv_mk
     (x : (isIdempotentElem_mkAlgHom_contentIdempotent
       (P := Parameters.universalFiltered A) (n := n) (Λ := Λ) ν).Corner) :
     (contentHomogeneousFiberEquiv A n Λ ν (Submodule.Quotient.mk x)).val =
-      map (HomogeneousCoefficients.project A) (Parameters.map_universalFiltered_project A) x.val :=
-  val_contentQuotientKerEquiv_mk (Parameters.map_universalFiltered_project A)
+      map (HomogeneousCoefficients.project A)
+        (Parameters.map_universalFiltered_project A) x.val := by
+  simp only [contentHomogeneousFiberEquiv, LinearEquiv.restrictScalars_apply,
+    LinearEquiv.trans_apply, Submodule.quotEquivOfEq_mk]
+  exact val_contentQuotientKerEquiv_mk (Parameters.map_universalFiltered_project A)
     (HomogeneousCoefficients.project_surjective A) ν x
 
 /-- The inverse fibre comparison sends the compressed reduction of an ambient element
@@ -97,9 +102,12 @@ theorem contentHomogeneousFiberEquiv_symm_compress_map
           (map (HomogeneousCoefficients.project A)
             (Parameters.map_universalFiltered_project A) z)) =
       Submodule.Quotient.mk ((isIdempotentElem_mkAlgHom_contentIdempotent ν).compress z) := by
-  apply (contentHomogeneousFiberEquiv A n Λ ν).injective
-  apply Subtype.ext
-  simp [IsIdempotentElem.val_compress]
+  rw [LinearEquiv.symm_apply_eq]
+  simp only [contentHomogeneousFiberEquiv, LinearEquiv.restrictScalars_apply,
+    LinearEquiv.trans_apply, Submodule.quotEquivOfEq_mk]
+  exact (LinearEquiv.symm_apply_eq _).mp
+    (contentQuotientKerEquiv_symm_compress_map (Parameters.map_universalFiltered_project A)
+      (HomogeneousCoefficients.project_surjective A) ν z)
 
 /-- Homogeneous reduction kills exactly the positive coefficient ideal times the chosen
 cyclotomic block. -/
@@ -113,7 +121,8 @@ theorem map_project_val_eq_zero_iff
           (P := Parameters.universalFiltered A) (n := n) (Λ := Λ) ν).Corner) := by
   simpa only [reductionAlgebra, RingHom.algebraMap_toAlgebra,
     HomogeneousCoefficients.ker_project] using
-    map_val_eq_zero_iff (Parameters.map_universalFiltered_project A)
+    map_val_eq_zero_iff (HomogeneousCoefficients.project A)
+      (Parameters.map_universalFiltered_project A)
       (HomogeneousCoefficients.project_surjective A) ν x
 
 end TauCeti.KLR.CyclotomicQuiverHeckeAlgebra
