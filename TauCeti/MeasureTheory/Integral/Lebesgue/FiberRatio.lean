@@ -33,7 +33,7 @@ variable {X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y] [MeasurableSingle
 /-- The integral of the fiber mass ratio with respect to the observed measure
 `μ` is at most the total comparison mass. One may also integrate with respect
 to any `ρ` that gives the label the same law as `μ`. -/
-theorem lintegral_fiber_ratio_le (μ ν : Measure X) (ha : Measurable a)
+theorem lintegral_measure_fiber_div_le (μ ν : Measure X) (ha : Measurable a)
     {ρ : Measure X} (he : ρ.map a = μ.map a) :
     ∫⁻ x, ν (a ⁻¹' {a x}) / μ (a ⁻¹' {a x}) ∂ρ ≤ ν univ := by
   by_cases htop : ν univ = ∞
@@ -64,7 +64,7 @@ theorem lintegral_fiber_ratio_le (μ ν : Measure X) (ha : Measurable a)
 
 /-- Two finite measures of equal total mass have equal label laws if their
 fiber masses agree and are positive at almost every point observed under `μ`. -/
-theorem map_eq_of_measure_fiber_eq {μ ν : Measure X} [IsFiniteMeasure ν]
+theorem Measure.map_eq_of_measure_fiber_eq {μ ν : Measure X} [IsFiniteMeasure ν]
     (hvol : μ univ = ν univ)
     (ha : Measurable a) (hne : ∀ᵐ x ∂μ, ν (a ⁻¹' {a x}) ≠ 0)
     (he : ∀ᵐ x ∂μ, μ (a ⁻¹' {a x}) = ν (a ⁻¹' {a x})) : μ.map a = ν.map a := by
@@ -90,7 +90,7 @@ theorem map_eq_of_measure_fiber_eq {μ ν : Measure X} [IsFiniteMeasure ν]
         exact le_rfl
       rw [indicator_of_notMem hxt]
       exact bot_le
-    _ ≤ ν.restrict t univ := lintegral_fiber_ratio_le μ (ν.restrict t) ha rfl
+    _ ≤ ν.restrict t univ := lintegral_measure_fiber_div_le μ (ν.restrict t) ha rfl
     _ = ν (a ⁻¹' s) := Measure.restrict_apply_univ _
 
 end MeasureTheory
