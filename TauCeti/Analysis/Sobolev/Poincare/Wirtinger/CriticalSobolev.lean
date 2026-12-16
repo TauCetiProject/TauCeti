@@ -21,7 +21,7 @@ import TauCeti.MeasureTheory.Function.Lp.Dilation
 import TauCeti.MeasureTheory.Function.LpSeminorm.PosPart
 import TauCeti.MeasureTheory.Group.Integral
 import TauCeti.MeasureTheory.Integral.Average.Oscillation
-import TauCeti.MeasureTheory.Integral.LayerCake
+import TauCeti.MeasureTheory.Integral.LayerCake.Basic
 import TauCeti.MeasureTheory.Integral.MeanInequalities
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.MeasureTheory.Measure.Median

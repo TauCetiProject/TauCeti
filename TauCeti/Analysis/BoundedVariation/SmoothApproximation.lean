@@ -10,7 +10,7 @@ import TauCeti.Analysis.BoundedVariation.Convex
 import TauCeti.Analysis.BoundedVariation.RegularLevel
 import TauCeti.Analysis.BoundedVariation.Convolution
 import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Basic
-import TauCeti.MeasureTheory.Integral.LayerCake
+import TauCeti.MeasureTheory.Integral.LayerCake.Basic
 import TauCeti.Topology.Instances.ENNReal
 
 /-!

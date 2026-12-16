@@ -14,7 +14,7 @@ import TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.Basic
 import TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.LargestTerm
 import TauCeti.LinearAlgebra.Matrix.Triangular.StrictPart
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
-import TauCeti.MeasureTheory.Integral.LayerCake
+import TauCeti.MeasureTheory.Integral.LayerCake.Basic
 import TauCeti.Probability.Moments.SubGaussian.Matrix
 
 /-!

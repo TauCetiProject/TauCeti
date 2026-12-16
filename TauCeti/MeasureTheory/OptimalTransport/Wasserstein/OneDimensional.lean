@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Quantile.Basic
-public import TauCeti.MeasureTheory.Integral.LayerCake
+public import TauCeti.MeasureTheory.Integral.LayerCake.Basic
 
 import TauCeti.MeasureTheory.Measure.Real
 import TauCeti.MeasureTheory.OuterMeasure.SymmDiff
@@ -23,8 +23,8 @@ the area between the two cumulative distribution functions. This is an identity 
 needs no moment hypothesis: its two sides are infinite together, so laws with divergent first
 moments are covered as they stand.
 
-One measure-theoretic identity, proved in `TauCeti.MeasureTheory.Integral.LayerCake`, drives it,
-`TauCeti.lintegral_enorm_sub_eq_lintegral_measure_symmDiff`: the `L¹` distance of two real
+One measure-theoretic identity, proved in `TauCeti.MeasureTheory.Integral.LayerCake.Basic`, drives
+it, `TauCeti.lintegral_enorm_sub_eq_lintegral_measure_symmDiff`: the `L¹` distance of two real
 functions is the integral, over the levels `s`, of the measure of the set where exactly one of them
 is at most `s`. On the two coordinates of a transport plan it rewrites the transport objective as
 an integral of plan masses, each at least the gap between the two cumulative distribution functions

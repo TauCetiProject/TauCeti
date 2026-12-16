@@ -10,7 +10,7 @@ public import TauCeti.Analysis.InnerProductSpace.Euclidean.LeastCommonDenominato
 import Mathlib.Algebra.Order.Field.GeomSum
 import Mathlib.Analysis.Complex.ExponentialBounds
 import TauCeti.Analysis.Bochner.CharFun.Basic
-import TauCeti.MeasureTheory.Integral.LayerCake
+import TauCeti.MeasureTheory.Integral.LayerCake.Basic
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Modulus
 import TauCeti.Probability.Independence.CharacteristicFunction
 

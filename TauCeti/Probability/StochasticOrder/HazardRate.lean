@@ -8,7 +8,7 @@ module
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.Probability.CDF
-public import TauCeti.MeasureTheory.Integral.LayerCake
+public import TauCeti.MeasureTheory.Integral.LayerCake.Basic
 import TauCeti.Probability.Cdf
 
 /-!

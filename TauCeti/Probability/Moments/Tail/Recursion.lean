@@ -10,7 +10,7 @@ public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.MeasureTheory.Integral.Asymptotics
 import TauCeti.Algebra.Order.Archimedean.Dilation
-import TauCeti.MeasureTheory.Integral.LayerCake
+import TauCeti.MeasureTheory.Integral.LayerCake.Basic
 
 /-!
 # A tail recursion gives all moments

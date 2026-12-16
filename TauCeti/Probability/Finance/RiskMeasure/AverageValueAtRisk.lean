@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Probability.Finance.RiskMeasure.ValueAtRisk
 import Mathlib.Probability.HasLaw
-import TauCeti.MeasureTheory.Integral.LayerCake
+import TauCeti.MeasureTheory.Integral.LayerCake.Basic
 
 /-!
 # Average Value at Risk and the Rockafellar–Uryasev formula

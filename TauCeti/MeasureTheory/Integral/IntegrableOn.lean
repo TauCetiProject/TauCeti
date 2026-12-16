@@ -28,6 +28,10 @@ with no measurability hypothesis (`TauCeti.aemeasurable_of_ae_continuousAt`): it
 full measure, hence is null-measurable, and Mathlib's `ContinuousOn.aemeasurable₀` applies. This is
 what lets the mapping theorem of weak convergence push laws forward along maps that are only
 continuous at almost every point of the limit law.
+
+On a linear order, the truncation `φ (max x a)` of an integrable function `φ` is integrable if the
+ray `(-∞, a)` is null measurable and the constant `φ a` is integrable on it
+(`MeasureTheory.Integrable.comp_max`).
 -/
 
 public section
@@ -81,6 +85,23 @@ theorem AEFinStronglyMeasurable.exists_pairwise_disjoint_integrableOn {α : Type
     exact (hs n).2.1.ne
   · filter_upwards [ae_restrict_of_ae hf.ae_eq_mk, ae_restrict_mem (hPm n)] with a ha haP
     exact ha ▸ NNReal.coe_le_coe.2 ((hs n).2.2 a haP.2)
+
+/-- For `φ` integrable under a measure `ρ` on a linear order, and a null measurable ray `(-∞, a)`
+on which the constant `φ a` is integrable (the ray has finite mass or `φ a = 0`), the truncation
+`x ↦ φ (max x a)` is integrable. -/
+theorem Integrable.comp_max {α E : Type*} [LinearOrder α] [MeasurableSpace α]
+    [NormedAddCommGroup E] {ρ : Measure α} {φ : α → E} (hφρ : Integrable φ ρ) {a : α}
+    (hm : NullMeasurableSet (Iio a) ρ) (ha : IntegrableOn (fun _ : α ↦ φ a) (Iio a) ρ) :
+    Integrable (fun x ↦ φ (max x a)) ρ := by
+  classical
+  -- The truncation is constant on `(-∞, a)` and equal to `φ` on the complement.
+  have h : (fun x ↦ φ (max x a)) = (Iio a).piecewise (fun _ ↦ φ a) φ := by
+    ext x
+    rcases lt_or_ge x a with hx | hx
+    · rw [piecewise_eq_of_mem _ _ _ (mem_Iio.2 hx), max_eq_right hx.le]
+    · rw [piecewise_eq_of_notMem _ _ _ (notMem_Iio.2 hx), max_eq_left hx]
+  rw [h]
+  exact Integrable.piecewise hm ha hφρ.integrableOn
 
 end MeasureTheory
 

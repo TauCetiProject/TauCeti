@@ -5,7 +5,7 @@ Authors: Codex
 -/
 module
 
-public import TauCeti.MeasureTheory.Integral.LayerCake
+public import TauCeti.MeasureTheory.Integral.LayerCake.Basic
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.Analysis.Asymptotics.Theta
 import Mathlib.MeasureTheory.Integral.Asymptotics

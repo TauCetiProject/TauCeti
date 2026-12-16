@@ -7,7 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Integral.JohnNirenberg
 -- Proof-only: exponential moments from exponential tails.
-import TauCeti.MeasureTheory.Integral.LayerCake
+import TauCeti.MeasureTheory.Integral.LayerCake.Basic
 -- Proof-only: closed and open balls agree up to a null set for an additive Haar measure.
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 

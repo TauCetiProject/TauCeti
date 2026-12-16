@@ -11,7 +11,7 @@ import TauCeti.Analysis.SpecificLimits.Absorption
 import TauCeti.MeasureTheory.Covering.DensityTheorem
 import TauCeti.MeasureTheory.Covering.Vitali
 import TauCeti.MeasureTheory.Integral.Average
-import TauCeti.MeasureTheory.Integral.LayerCake
+import TauCeti.MeasureTheory.Integral.LayerCake.Basic
 import TauCeti.MeasureTheory.Measure.Haar.Average
 
 /-!

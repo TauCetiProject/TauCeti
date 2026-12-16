@@ -10,7 +10,7 @@ public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Quantile.Basic
 -- Proof-only: the level-set formula for a positive part, powers as mixtures of hinges, and the
 -- `L^∞` seminorm as the limit of the `Lᵖ` seminorms.
 import TauCeti.MeasureTheory.Function.Lp.TendstoExponentTop
-import TauCeti.MeasureTheory.Integral.LayerCake
+import TauCeti.MeasureTheory.Integral.LayerCake.Basic
 
 /-!
 # The monotone rearrangement is optimal for every Wasserstein exponent

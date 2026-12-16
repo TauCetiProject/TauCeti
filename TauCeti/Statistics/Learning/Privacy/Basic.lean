@@ -11,7 +11,7 @@ public import Mathlib.Probability.Kernel.Composition.MeasureComp
 -- Proof-only: a path of single-record changes between two data sets.
 import TauCeti.InformationTheory.Hamming
 -- Proof-only: affine domination of measures extends from sets to `[0, 1]`-valued functions.
-import TauCeti.MeasureTheory.Integral.LayerCake
+import TauCeti.MeasureTheory.Integral.LayerCake.Basic
 
 /-!
 # Differential privacy: definitions, post-processing and group privacy

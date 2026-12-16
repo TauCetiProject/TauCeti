@@ -10,7 +10,7 @@ public import TauCeti.MeasureTheory.Integral.MaximalFunction.RadialKernel
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 -- Proof-only: the layer-cake formulas `MeasureTheory.lintegral_eq_lintegral_measure_ofReal_le`
 -- and `TauCeti.lintegral_mul_eq_lintegral_setLIntegral_ofReal_le`.
-import TauCeti.MeasureTheory.Integral.LayerCake
+import TauCeti.MeasureTheory.Integral.LayerCake.Basic
 -- Proof-only: `MonotoneOn.measurable_comp`.
 import TauCeti.MeasureTheory.Function.Monotone
 -- Proof-only: `TauCeti.setLAverage_enorm_eq_ofReal_setAverage_norm`.

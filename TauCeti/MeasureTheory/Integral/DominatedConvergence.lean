@@ -7,7 +7,6 @@ module
 
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Metric
-import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
 
 /-!
@@ -32,19 +31,11 @@ at boundary points of `s` (such as the endpoints of a closed interval), where Ma
 on the whole space. Finally, an almost-everywhere pointwise sum of integrable functions whose
 integrated norms are summable is integrable, and the integrals of a series whose partial sums
 of norms are dominated, paired with a field of continuous linear maps, sum to the integral of
-the paired sum. On a linear order, the truncations `φ (max x a)` of an integrable function `φ`
-are integrable if the constant `φ a` is integrable on `(-∞, a)`, and for nondecreasing real `φ`
-their integrals converge to the integral of `φ` as `a → -∞`.
+the paired sum. For an integrable nondecreasing real function `φ` on a linear order, the integrals
+of the truncations `φ (max x a)` converge to the integral of `φ` as `a → -∞`.
 
 ## Main declarations
 
-* `MeasureTheory.Integrable.comp_max`: the truncation `φ (max x a)` of a function `φ`
-  integrable under a measure on a linear order is integrable, if `(-∞, a)` is null measurable and
-  the constant `φ a` is integrable on it.
-* `Monotone.integral_comp_max_eq`, `Monotone.tendsto_integral_comp_max_atBot`: for nondecreasing
-  `φ`, the integral of an integrable truncation as the total mass times `φ a` plus a lower
-  integral, if the constant `φ a` is integrable, and convergence to `∫ φ` as `a → -∞` when `φ` is
-  integrable and, for some `b`, `φ b = 0` or the measure is finite on `(-∞, b)`.
 * `TauCeti.tendsto_integral_mul_of_dominated_away`: dominated convergence for a family multiplied
   by a fixed weight, with domination and convergence away from a null point.
 * `TauCeti.tendsto_integral_mul_of_bounded_cutoff`: multiplying an integrable function by bounded
@@ -91,13 +82,15 @@ their integrals converge to the integral of `φ` as `a → -∞`.
   by `G` and `‖φ‖ G` is integrable, the integrals `∫ φ(x) (fᵢ(x)) dμ` sum to `∫ φ(x) (F(x)) dμ`.
 * `TendstoUniformlyOn.tendsto_intervalIntegral_comp`: if `F i → f` uniformly on `[[a, b]]`, then
   `∫ g(t, F i t) dt → ∫ g(t, f t) dt` over `a..b` for every jointly continuous `g`.
+* `Monotone.tendsto_integral_comp_max_atBot`: `∫ φ (max x a) → ∫ φ` as `a → -∞` for an integrable
+  nondecreasing `φ` such that, for some `b`, `φ b = 0` or the measure is finite on `(-∞, b)`.
 -/
 
 public section
 
 namespace TauCeti
 
-open Filter _root_.MeasureTheory Topology Set Metric Function
+open Filter MeasureTheory Topology Set Metric Function
 
 variable {α : Type*} [MeasurableSpace α] {μ : Measure α}
 
@@ -607,38 +600,11 @@ theorem TendstoUniformlyOn.tendsto_intervalIntegral_comp {ι β E : Type*} [Unif
     |>.comp_tendstoUniformlyOn (g := uncurry g) (fun _ _ ↦ hg.continuousAt)
       ((TauCeti.tendstoUniformlyOn_const id l _).prodMk_same h)
 
-open MeasureTheory Set in
-/-- For `φ` integrable under a measure `ρ` on a linear order, and a null measurable ray `(-∞, a)`
-on which the constant `φ a` is integrable (the ray has finite mass or `φ a = 0`), the truncation
-`x ↦ φ (max x a)` is integrable. -/
-theorem MeasureTheory.Integrable.comp_max {α E : Type*} [LinearOrder α] [MeasurableSpace α]
-    [NormedAddCommGroup E] {ρ : Measure α} {φ : α → E} (hφρ : Integrable φ ρ) {a : α}
-    (hm : NullMeasurableSet (Iio a) ρ) (ha : IntegrableOn (fun _ : α ↦ φ a) (Iio a) ρ) :
-    Integrable (fun x ↦ φ (max x a)) ρ := by
-  classical
-  -- The truncation is constant on `(-∞, a)` and equal to `φ` on the complement.
-  have h : (fun x ↦ φ (max x a)) = (Iio a).piecewise (fun _ ↦ φ a) φ := by
-    ext x
-    rcases lt_or_ge x a with hx | hx
-    · rw [piecewise_eq_of_mem _ _ _ (mem_Iio.2 hx), max_eq_right hx.le]
-    · rw [piecewise_eq_of_notMem _ _ _ (notMem_Iio.2 hx), max_eq_left hx]
-  rw [h]
-  exact Integrable.piecewise hm ha hφρ.integrableOn
-
 namespace Monotone
 
 open Filter MeasureTheory Set Topology
 
 variable {α : Type*} [LinearOrder α] [MeasurableSpace α] {ρ : Measure α} {φ : α → ℝ}
-
-/-- For nondecreasing `φ` on a linear order, if the truncation at `a` and the constant `φ a` are
-integrable under a measure `ρ`, the integral of the truncation splits into a constant term and the
-lower integral above `φ a`. -/
-theorem integral_comp_max_eq (hφ : Monotone φ) {a : α}
-    (hi : Integrable (fun x ↦ φ (max x a)) ρ) (ha : Integrable (fun _ : α ↦ φ a) ρ) :
-    ∫ x, φ (max x a) ∂ρ =
-      ρ.real univ * φ a + (∫⁻ x, ENNReal.ofReal (φ (max x a) - φ a) ∂ρ).toReal :=
-  hi.integral_eq_const_add_lintegral_sub ha (ae_of_all _ fun x ↦ hφ (le_max_right x a))
 
 /-- For a nondecreasing `φ` on a linear order, integrable under a measure `ρ`,
 `∫ φ (max x a) dρ → ∫ φ dρ` as `a → -∞`, if for some `b` either `φ b = 0` or `ρ` has finite mass

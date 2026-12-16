@@ -16,7 +16,7 @@ import TauCeti.Analysis.Normed.Operator.Compact.Basic
 import TauCeti.MeasureTheory.Function.Lp.FrechetKolmogorov
 import TauCeti.MeasureTheory.Function.Lp.Restriction
 import TauCeti.MeasureTheory.Function.Lp.Subsequence
-import TauCeti.MeasureTheory.Integral.LayerCake
+import TauCeti.MeasureTheory.Integral.LayerCake.Basic
 import TauCeti.MeasureTheory.Integral.Lebesgue.Support
 
 /-!

@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Quantile
-import Mathlib.Analysis.Convex.Deriv
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.DominatedConvergence
+import TauCeti.MeasureTheory.Integral.IntegrableOn
 import TauCeti.MeasureTheory.Integral.LayerCake.StopLoss
 
 /-!
@@ -215,8 +216,9 @@ theorem increasingConvexOrderLE_of_integral_max_sub_le [IsFiniteMeasure ν]
   have hiμ := hφμ.comp_max (a := a) measurableSet_Iio.nullMeasurableSet (integrable_const _)
   have hiν := hφν.comp_max (a := a) measurableSet_Iio.nullMeasurableSet (integrable_const _)
   have hfin := (hiν.sub (integrable_const (φ a))).lintegral_lt_top.ne
-  rw [hφ.integral_comp_max_eq hiμ (integrable_const _),
-    hφ.integral_comp_max_eq hiν (integrable_const _), hreal]
+  have hle (x : ℝ) : φ a ≤ φ (max x a) := hφ (le_max_right x a)
+  rw [hiμ.integral_eq_const_add_lintegral_sub (integrable_const _) (ae_of_all _ hle),
+    hiν.integral_eq_const_add_lintegral_sub (integrable_const _) (ae_of_all _ hle), hreal]
   exact (add_le_add_iff_left _).2 (ENNReal.toReal_mono hfin
     (lintegral_comp_max_sub_le_of_lintegral_max_sub_le (fun t _ ↦ hlin t) hφ hφc))
 

@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.BoundedVariation.Approximation
 public import TauCeti.Analysis.BoundedVariation.RegularLevel
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
-import TauCeti.MeasureTheory.Integral.LayerCake
+import TauCeti.MeasureTheory.Integral.LayerCake.Basic
 import TauCeti.Topology.Instances.ENNReal
 
 /-!
