@@ -19,7 +19,9 @@ over the hyperbola `mℓ ≤ N`. This file adds the weighted form, where each te
 `w(n)` with values in a module; the weight stays attached to the product `mℓ`, so it need not be
 multiplicative (for instance `w(n) = e(nα)`). The proof follows the plan of Mathlib's
 `ArithmeticFunction.sum_Ioc_mul_eq_sum_sum`, through
-`Nat.divisorsAntidiagonal_eq_prod_filter_of_le`.
+`Nat.divisorsAntidiagonal_eq_prod_filter_of_le`. It also proves Dirichlet's hyperbola method,
+which splits the hyperbola `ab ≤ N` at `a = u` and `b = v` and counts the corner `a ≤ u`, `b ≤ v`
+twice; with `u = v = ⌊√N⌋` both pieces are sums of length `√N`.
 
 The file also evaluates a Dirichlet convolution at a prime power `p ^ k` as a sum over the pairs
 of exponents with sum `k`, so at a prime `p` as `f(1) g(p) + f(p) g(1)`, and records the
@@ -47,6 +49,9 @@ Finally, for `n ≠ 0` the divisor count is `d(n) = ∏_{p ∈ n.primeFactors} (
 
 * `ArithmeticFunction.sum_Ioc_mul_smul_eq_sum_sum`:
   `∑_{0<n≤N} (f * g)(n) • w(n) = ∑_{0<m≤N} f(m) • ∑_{0<ℓ≤N/m} g(ℓ) • w(mℓ)`.
+* `ArithmeticFunction.sum_Ioc_mul_add_mul_eq_sum_sum_add_sum_sum`: Dirichlet's hyperbola method,
+  `∑_{n ≤ N} (f * g)(n) + F(u) G(v) = ∑_{a ≤ u} f(a) G(N / a) + ∑_{b ≤ v} F(N / b) g(b)` for
+  `u v ≤ N < (u + 1) (v + 1)`, with `F`, `G` the summatory functions of `f`, `g`.
 * `ArithmeticFunction.mul_apply_prime_pow`:
   `(f * g)(p ^ k) = ∑_{i + j = k} f(p ^ i) g(p ^ j)` for a prime `p`.
 * `ArithmeticFunction.mul_apply_prime`: `(f * g)(p) = f(1) g(p) + f(p) g(1)` for a prime `p`.
@@ -105,6 +110,53 @@ theorem sum_Ioc_mul_smul_eq_sum_sum (f g : ArithmeticFunction R) (w : ℕ → A)
           · exact fun h ↦ ⟨⟨h.1, h.2.trans' (Nat.le_mul_of_pos_left ℓ hm)⟩, h.2⟩
         rw [this]
         exact sum_congr rfl fun ℓ _ ↦ (smul_smul _ _ _).symm
+
+/-- **Dirichlet's hyperbola method**: if `u v ≤ N < (u + 1) (v + 1)`, then every pair `(a, b)`
+with `a b ≤ N` has `a ≤ u` or `b ≤ v`, and every pair with `a ≤ u` and `b ≤ v` has `a b ≤ N`, so
+`∑_{n ≤ N} (f * g)(n) + F(u) G(v) = ∑_{a ≤ u} f(a) G(N / a) + ∑_{b ≤ v} F(N / b) g(b)`, where
+`F` and `G` are the summatory functions of `f` and `g`. The usual choice is `u = v = ⌊√N⌋`. -/
+theorem sum_Ioc_mul_add_mul_eq_sum_sum_add_sum_sum (f g : ArithmeticFunction R) {N u v : ℕ}
+    (huv : u * v ≤ N) (hN : N < (u + 1) * (v + 1)) :
+    ∑ n ∈ Ioc 0 N, (f * g) n + (∑ a ∈ Ioc 0 u, f a) * ∑ b ∈ Ioc 0 v, g b =
+      ∑ a ∈ Ioc 0 u, f a * ∑ b ∈ Ioc 0 (N / a), g b +
+        ∑ b ∈ Ioc 0 v, (∑ a ∈ Ioc 0 (N / b), f a) * g b := by
+  set M := max u N
+  -- Extend the outer sum to `a ≤ max u N`: the added terms have `N / a = 0`.
+  have hext : ∑ a ∈ Ioc 0 N, f a * ∑ b ∈ Ioc 0 (N / a), g b =
+      ∑ a ∈ Ioc 0 M, f a * ∑ b ∈ Ioc 0 (N / a), g b := by
+    refine sum_subset (Ioc_subset_Ioc_right (le_max_right u N)) fun a ha haN ↦ ?_
+    have : N < a := by simp only [mem_Ioc, not_and, not_le] at ha haN; exact haN ha.1
+    simp [Nat.div_eq_of_lt this]
+  -- For `u < a`, every `b ≤ N / a` is at most `v`; exchange the two sums of the tail.
+  have htail : ∑ a ∈ Ioc u M, f a * ∑ b ∈ Ioc 0 (N / a), g b =
+      ∑ b ∈ Ioc 0 v, (∑ a ∈ Ioc u (N / b), f a) * g b := by
+    have hmem (a b : ℕ) :
+        (a ∈ Ioc u M ∧ b ∈ Ioc 0 (N / a)) ↔ (a ∈ Ioc u (N / b) ∧ b ∈ Ioc 0 v) := by
+      simp only [mem_Ioc]
+      constructor
+      · rintro ⟨⟨hua, -⟩, hb, hbN⟩
+        have ha : 0 < a := by omega
+        rw [Nat.le_div_iff_mul_le ha] at hbN
+        refine ⟨⟨hua, (Nat.le_div_iff_mul_le hb).2 (by rwa [mul_comm])⟩, hb, ?_⟩
+        by_contra! hv
+        have : (u + 1) * (v + 1) ≤ b * a :=
+          (Nat.mul_le_mul (by omega) hv).trans_eq (mul_comm _ _)
+        omega
+      · rintro ⟨⟨hua, haN⟩, hb, -⟩
+        have ha : 0 < a := by omega
+        refine ⟨⟨hua, (haN.trans (Nat.div_le_self _ _)).trans (le_max_right _ _)⟩, hb, ?_⟩
+        rw [Nat.le_div_iff_mul_le hb] at haN
+        exact (Nat.le_div_iff_mul_le ha).2 (by rwa [mul_comm])
+    simp_rw [mul_sum, sum_mul]
+    exact sum_comm' hmem
+  rw [sum_Ioc_mul_eq_sum_sum, hext, ← sum_Ioc_consecutive _ (Nat.zero_le u) (le_max_left u N),
+    htail, mul_sum, add_assoc, ← sum_add_distrib]
+  congr 1
+  refine sum_congr rfl fun b hb ↦ ?_
+  have hb : 0 < b ∧ b ≤ v := mem_Ioc.1 hb
+  have hu : u ≤ N / b :=
+    (Nat.le_div_iff_mul_le hb.1).2 ((Nat.mul_le_mul_left u hb.2).trans huv)
+  rw [← add_mul, add_comm, sum_Ioc_consecutive _ (Nat.zero_le u) hu]
 
 /-- At a prime power, a Dirichlet convolution is the sum over the pairs of exponents with sum `k`:
 `(f * g)(p ^ k) = ∑_{i + j = k} f(p ^ i) g(p ^ j)`. -/
