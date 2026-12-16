@@ -13,6 +13,7 @@ public import Mathlib.LinearAlgebra.Transvection.Basic
 
 import Mathlib.Algebra.Lie.Semisimple.Basic
 import Mathlib.Order.Minimal
+import TauCeti.Algebra.Lie.OfAssociative
 import TauCeti.LinearAlgebra.Transvection
 
 /-!
@@ -311,6 +312,16 @@ theorem lie_lie_smulRight_flip_of_apply_apply_eq_zero (B : BilinForm R V) (X : M
     ⁅X, ⁅X, (B.flip v).smulRight v⁆⁆ = (2 : R) • (B.flip (X v)).smulRight (X v) := by
   ext z
   simp [B.lie_lie_smulRight_flip_apply X hX, hv, two_smul]
+
+/-- Bracketing twice with the generator at `v` produces a multiple of that generator.
+Its coefficient is minus twice the pairing of `X v` with `v`. -/
+theorem IsAlt.lie_transvectionGenerator_lie_transvectionGenerator (hB : B.IsAlt) (v : V)
+    (X : skewAdjointLieSubalgebra B) :
+    ⁅hB.transvectionGenerator v, ⁅hB.transvectionGenerator v, X⁆⁆ =
+      (-(2 : R) * B (X.val v) v) • hB.transvectionGenerator v := by
+  apply Subtype.ext
+  simpa only [LieSubalgebra.coe_bracket, SetLike.val_smul, IsAlt.coe_transvectionGenerator,
+    flip_apply] using (B.flip v).lie_smulRight_lie_smulRight v (hB.self_eq_zero v) X.val
 
 /-- If the square of a skew-adjoint operator kills a vector, its double bracket with the
 corresponding generator is twice the generator of the image vector. -/

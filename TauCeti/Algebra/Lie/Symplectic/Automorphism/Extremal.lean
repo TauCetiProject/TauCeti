@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.Symplectic.Transvection
-import TauCeti.Algebra.Lie.OfAssociative
 import TauCeti.Algebra.Lie.SkewAdjoint
 import TauCeti.LinearAlgebra.BilinearForm.Basic
 
@@ -117,12 +116,9 @@ theorem IsAlt.extremal_iff_exists_smul_transvectionGenerator (hB : B.IsAlt) (hnd
     rw [SetLike.val_smul, IsAlt.coe_transvectionGenerator]
     rw [hN, inv_smul_smul₀ hu]
   · rintro ⟨c, u, -, -, rfl⟩ Y
-    refine ⟨c * (-(2 : K) * B (Y.val u) u), Subtype.ext ?_⟩
-    simp only [LieSubalgebra.coe_bracket, SetLike.val_smul, IsAlt.coe_transvectionGenerator]
-    simp only [smul_lie, lie_smul, (B.flip u).lie_smulRight_lie_smulRight u
-      (hB.self_eq_zero u), flip_apply, smul_smul]
-    congr 1
-    ring
+    refine ⟨c * (-(2 : K) * B (Y.val u) u), ?_⟩
+    rw [smul_lie, smul_lie, lie_smul, hB.lie_transvectionGenerator_lie_transvectionGenerator,
+      mul_smul c, smul_comm (-(2 : K) * B (Y.val u) u) c]
 
 variable {W : Type*} [AddCommGroup W] [Module K W] {C : BilinForm K W}
 
@@ -137,16 +133,9 @@ theorem IsAlt.exists_map_transvectionGenerator_eq_smul (hB : B.IsAlt) (hC : C.Is
   apply (hC.extremal_iff_exists_smul_transvectionGenerator hndC (f (hB.transvectionGenerator v))
     ((map_ne_zero_iff f f.injective).mpr hN)).mp
   intro Y
-  let Z := f.symm Y
-  let c := -(2 : K) * B (Z.val v) v
-  have h : ⁅hB.transvectionGenerator v, ⁅hB.transvectionGenerator v, Z⁆⁆ =
-      c • hB.transvectionGenerator v := by
-    apply Subtype.ext
-    simpa only [LieSubalgebra.coe_bracket, SetLike.val_smul,
-      IsAlt.coe_transvectionGenerator, flip_apply, c] using
-      (B.flip v).lie_smulRight_lie_smulRight v (hB.self_eq_zero v) Z.val
-  refine ⟨c, ?_⟩
-  simpa only [LieEquiv.map_lie, map_smul, Z, LieEquiv.apply_symm_apply] using congrArg f h
+  refine ⟨-(2 : K) * B ((f.symm Y).val v) v, ?_⟩
+  simpa only [LieEquiv.map_lie, map_smul, LieEquiv.apply_symm_apply] using
+    congrArg f (hB.lie_transvectionGenerator_lie_transvectionGenerator v (f.symm Y))
 
 /-- The transported endomorphism of any scalar multiple of a transvection generator squares to
 zero. This also covers generators in the radical of the source form. -/
