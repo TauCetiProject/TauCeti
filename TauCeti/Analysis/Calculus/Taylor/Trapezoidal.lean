@@ -96,9 +96,10 @@ theorem norm_trapezoidal_sub_le_of_norm_sub_le {E : Type*} [NormedAddCommGroup E
           exacts [hosc z hz, hfirst z hz]
         _ = ε * |z - x| := by ring) hx hy
   -- At `ρ = x` the residual vanishes, and `ε * |y - x| ^ (1 + 1) / (1 + 1) = ε / 2 * (y - x) ^ 2`.
-  rw [sub_self, zero_div, zero_smul, sub_self, sub_zero, sub_zero, Nat.cast_one,
-    one_add_one_eq_two, one_add_one_eq_two, sq_abs, mul_div_right_comm] at key
-  exact key
+  convert key using 1
+  · simp
+  · simp only [sq_abs, Nat.cast_one, one_add_one_eq_two]
+    ring
 
 /-- **The uniform trapezoidal residual.** For `f` of class C² near a compact set `s`, the
 trapezoidal residual of a step from a point of `s` is at most `ε (y - x) ^ 2` once the step is
