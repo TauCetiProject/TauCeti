@@ -69,9 +69,10 @@ Membership in the subring of an additive valuation is equivalent to nonnegativit
 * `ValuationSubring.under_maximalIdeal_comap`: for the scoped algebra structure
   `ValuationSubring.algebraComap` of `A.comap f` on `A`, the maximal ideal of `A` lies over that of
   `A.comap f`.
-* `ValuationSubring.smulCommClass_comap`, `ValuationSubring.isInvariant_comap`: if `G` acts on `L`
-  with ring of invariants `K` and preserves `A`, then its action on `A` commutes with that of
-  `A ∩ K`, and `A ∩ K` is its ring of invariants.
+* `ValuationSubring.smulCommClass_comap`: if the actions of `G` and `K` on `L` commute and `G`
+  preserves `A`, then the actions of `G` and `A ∩ K` on `A` commute.
+* `ValuationSubring.isInvariant_comap`: if every `G`-invariant element of `L` comes from `K` and `G`
+  preserves `A`, then every `G`-invariant element of `A` comes from `A ∩ K`.
 * `ValuationSubring.continuousSMul_of_isOpen_stabilizer`: if `G` acts on `L` and preserves `A`, and
   the stabilizers of the elements of `A` are open, then `G` acts continuously on the discrete `A`.
 * `ValuationSubring.comap_eq_of_map_maximalIdeal_le`: a valuation subring `W` of `L` pulls back to
