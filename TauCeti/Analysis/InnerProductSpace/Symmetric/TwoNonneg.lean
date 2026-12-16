@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Spectrum
+public import TauCeti.Analysis.InnerProductSpace.CourantFischer.Basic
 
 /-!
 # Symmetric operators with 2-nonnegative quadratic form
@@ -55,13 +56,15 @@ private theorem IsSymmetric.exists_mul_le_inner_map_self_of_two_nonneg {T : E �
   obtain ⟨x₀, hx₀⟩ := hpos
   have hn : 0 < Module.finrank ℝ E :=
     Module.finrank_pos_iff_exists_ne_zero.mpr ⟨x₀, fun h ↦ by simp [h] at hx₀⟩
-  -- Diagonalize `T` in an orthonormal basis `e`, with eigenvalues `α`, and let `α i₀` be the
-  -- smallest eigenvalue.
+  -- Diagonalize `T` in an orthonormal basis `e`, with decreasingly sorted eigenvalues `α`, and
+  -- let `α i₀` be the last, hence smallest, eigenvalue.
   set e := hT.eigenvectorBasis rfl
   set α := hT.eigenvalues rfl
-  have : Nonempty (Fin (Module.finrank ℝ E)) := ⟨⟨0, hn⟩⟩
-  obtain ⟨i₀, -, hi₀⟩ := Finset.exists_min_image Finset.univ α Finset.univ_nonempty
-  have hTe (i) : T (e i) = α i • e i := hT.apply_eigenvectorBasis rfl i
+  set i₀ : Fin (Module.finrank ℝ E) := ⟨Module.finrank ℝ E - 1, by omega⟩
+  have hi₀ (i) : α i₀ ≤ α i :=
+    hT.eigenvalues_antitone rfl (Fin.le_iff_val_le_val.mpr (Nat.le_sub_one_of_lt i.isLt))
+  have hTe (i) : T (e i) = α i • e i := by
+    rw [hT.apply_eigenvectorBasis, RCLike.ofReal_real_eq_id, id_eq]
   -- Every other eigenvalue is at least `-α i₀`, by 2-nonnegativity on `e i₀, e i`.
   have hα (i) (hi : i ≠ i₀) : max 0 (-α i₀) ≤ α i := by
     have h := h2 (e i₀) (e i) (by
@@ -70,14 +73,12 @@ private theorem IsSymmetric.exists_mul_le_inner_map_self_of_two_nonneg {T : E �
       fin_cases j <;> fin_cases k <;> simp [e.inner_eq_ite, hi, Ne.symm hi])
     simp only [hTe, real_inner_smul_left, real_inner_self_eq_norm_sq, e.orthonormal.1,
       one_pow, mul_one] at h
-    exact max_le (by linarith [hi₀ i (Finset.mem_univ _)]) (by linarith)
+    exact max_le (by linarith [hi₀ i]) (by linarith)
   refine ⟨max 0 (-α i₀), le_max_left _ _, e i₀, (e.orthonormal.1 i₀).le, fun x ↦ ?_⟩
   -- Expand both sides in the eigenbasis.
   have hexp : ⟪T x, x⟫ = ∑ i, α i * ⟪e i, x⟫ ^ 2 := by
-    rw [← e.sum_inner_mul_inner (T x) x]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [hT, hTe, real_inner_smul_right, real_inner_comm x]
-    ring
+    simpa only [RCLike.re_to_real, OrthonormalBasis.repr_apply_apply, Real.norm_eq_abs,
+      sq_abs] using hT.re_inner_apply_self_eq_sum_eigenvalues_mul_sq rfl x
   rw [hexp, ← e.sum_sq_inner_right x, mul_sub, Finset.mul_sum,
     ← Finset.add_sum_erase _ _ (Finset.mem_univ i₀),
     ← Finset.add_sum_erase _ _ (Finset.mem_univ i₀)]

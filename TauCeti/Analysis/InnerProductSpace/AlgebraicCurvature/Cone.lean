@@ -417,8 +417,7 @@ theorem kulkarniNomizu_innerₗ_mem_nonnegCurvatureOperatorCone {h : LinearMap.B
   set α := hT.eigenvalues rfl
   have hh_e (i) (x : V) : h (e i) x = α i * ⟪e i, x⟫ := by
     rw [← LinearMap.BilinForm.inner_bilinFormToEnd_left, hT.apply_eigenvectorBasis,
-      real_inner_smul_left]
-    rfl
+      real_inner_smul_left, RCLike.ofReal_real_eq_id, id]
   have hg_e (i) (x : V) : innerₗ V (e i) x = 1 * ⟪e i, x⟫ := by simp
   have hα (i) : 0 ≤ α i := by
     simpa [hh_e, real_inner_self_eq_norm_sq, e.orthonormal.1 i] using hpos (e i)
