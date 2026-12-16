@@ -17,7 +17,8 @@ import TauCeti.Analysis.Normed.MulAction
 In dimension `d ≥ 2`, a von Mises–Fisher unit vector of concentration `κ ≥ 0` and
 mean direction `m` has expectation `A_d(κ) • m`, where `A_d(κ) = I_{d/2}(κ) / I_{d/2-1}(κ)` is
 the mean resultant length `vmfMeanResultantLength d κ`. At zero concentration `A_d` vanishes
-and so does the expectation, as for the uniform sphere law. The natural-parameter formulation
+and so does the expectation, as for the uniform sphere law. In positive dimension `A_d(κ)` is
+positive for `κ > 0`, as a ratio of positive Bessel functions. The natural-parameter formulation
 uses `κ = ‖η‖` and direction `η / ‖η‖`.
 
 The mean is a Bochner integral of the sphere embedding, whose finite moments and essential
@@ -70,6 +71,21 @@ theorem vmfMeanResultantLength_zero (d : ℕ) : vmfMeanResultantLength d 0 = 0 :
   rcases eq_or_ne d 0 with rfl | hd
   · simp [vmfMeanResultantLength_def, besselI_zero]
   · simp [vmfMeanResultantLength_def, besselI_zero, hd]
+
+/-- In positive dimension the mean resultant length is positive at every concentration `κ > 0`,
+as a ratio of two positive modified Bessel functions. -/
+theorem vmfMeanResultantLength_pos {d : ℕ} (hd : 0 < d) {κ : ℝ} (hκ : 0 < κ) :
+    0 < vmfMeanResultantLength d κ := by
+  have : (0 : ℝ) < d := Nat.cast_pos.2 hd
+  exact div_pos (besselI_pos (by linarith) hκ) (besselI_pos (by linarith) hκ)
+
+/-- In positive dimension the mean resultant length is nonnegative at every concentration
+`κ ≥ 0`. -/
+theorem vmfMeanResultantLength_nonneg {d : ℕ} (hd : 0 < d) {κ : ℝ} (hκ : 0 ≤ κ) :
+    0 ≤ vmfMeanResultantLength d κ := by
+  rcases hκ.eq_or_lt with rfl | hκ
+  · simp
+  · exact (vmfMeanResultantLength_pos hd hκ).le
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]

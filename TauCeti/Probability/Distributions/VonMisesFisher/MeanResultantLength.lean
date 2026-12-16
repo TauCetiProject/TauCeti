@@ -58,16 +58,6 @@ open scoped RealInnerProductSpace Topology
 
 namespace TauCeti.Probability
 
-/-- A unit sphere with a point lives in a nontrivial space. -/
-private theorem nontrivial_of_sphere {E : Type*} [NormedAddCommGroup E]
-    (m : sphere (0 : E) 1) : Nontrivial E :=
-  ⟨⟨m, 0, ne_zero_of_mem_sphere one_ne_zero m⟩⟩
-
-/-- A point `m` of the unit sphere satisfies `⟪m, m⟫ = 1`. -/
-private theorem inner_self_coe_sphere {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-    (m : sphere (0 : E) 1) : ⟪(m : E), (m : E)⟫ = 1 :=
-  inner_self_eq_one_of_norm_eq_one (norm_eq_of_mem_sphere m)
-
 section Sphere
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
@@ -90,7 +80,7 @@ theorem deriv_cgf_inner_uniformSphereMeasure (hd : 2 ≤ Module.finrank ℝ E)
   rw [deriv_cgf_inner_uniformSphereMeasure_eq_integral,
     integral_inner ((memLp_coe_vonMisesFisherNaturalMeasure _ 1).integrable le_rfl),
     ← vonMisesFisherMeasure_of_nonneg m hκ, integral_coe_vonMisesFisherMeasure hd m hκ,
-    real_inner_smul_right, inner_self_coe_sphere, mul_one]
+    real_inner_smul_right, inner_self_eq_one_of_norm_eq_one (norm_eq_of_mem_sphere m), mul_one]
 
 /-- The second derivative of the cumulant generating function of `⟪m, ·⟫` under the uniform
 sphere law is positive everywhere: it is the variance of the nonconstant observable `⟪m, ·⟫`
@@ -98,7 +88,7 @@ under a von Mises–Fisher law, which has full support. -/
 theorem iteratedDeriv_two_cgf_inner_uniformSphereMeasure_pos (m : sphere (0 : E) 1) (t : ℝ) :
     0 < iteratedDeriv 2
       (cgf (fun x : sphere (0 : E) 1 ↦ ⟪(m : E), (x : E)⟫) (uniformSphereMeasure E)) t := by
-  have := nontrivial_of_sphere m
+  have := nontrivial_of_ne (m : E) 0 (ne_zero_of_mem_sphere one_ne_zero m)
   rw [← variance_tilted_mul (by simp [integrableExpSet_inner_uniformSphereMeasure]),
     uniformSphereMeasure_tilted_mul_inner]
   refine (variance_nonneg _ _).lt_of_ne' fun h0 ↦ ?_
@@ -107,7 +97,7 @@ theorem iteratedDeriv_two_cgf_inner_uniformSphereMeasure_pos (m : sphere (0 : E)
   have hnull : μ {x | ⟪(m : E), (x : E)⟫ ≠ c} = 0 :=
     ae_iff.1 (ae_eq_integral_of_variance_eq_zero
       (memLp_inner_vonMisesFisherNaturalMeasure _ _ 2) h0)
-  have hm := inner_self_coe_sphere m
+  have hm : ⟪(m : E), (m : E)⟫ = 1 := inner_self_eq_one_of_norm_eq_one (norm_eq_of_mem_sphere m)
   -- The observable takes the values `1` at `m` and `-1` at `-m`, so it differs from `c` at one
   -- of them, and the set where it does is open.
   obtain ⟨x, hx⟩ : ∃ x : sphere (0 : E) 1, ⟪(m : E), (x : E)⟫ ≠ c := by
@@ -126,19 +116,11 @@ theorem strictMono_deriv_cgf_inner_uniformSphereMeasure (m : sphere (0 : E) 1) :
   strictMono_of_deriv_pos fun t ↦ by
     simpa [iteratedDeriv_succ] using iteratedDeriv_two_cgf_inner_uniformSphereMeasure_pos m t
 
-/-- The cumulant generating function of a linear observable under the uniform sphere law is
-analytic on all of `ℝ`. -/
-private theorem analyticOnNhd_cgf_inner_uniformSphereMeasure (θ : E) :
-    AnalyticOnNhd ℝ (cgf (fun x : sphere (0 : E) 1 ↦ ⟪θ, (x : E)⟫) (uniformSphereMeasure E))
-      univ := by
-  simpa [integrableExpSet_inner_uniformSphereMeasure] using
-    analyticOnNhd_cgf (X := fun x : sphere (0 : E) 1 ↦ ⟪θ, (x : E)⟫) (μ := uniformSphereMeasure E)
-
 /-- The derivative of the cumulant generating function of `⟪m, ·⟫` is at most `1`. -/
-private theorem deriv_cgf_inner_uniformSphereMeasure_le_one (m : sphere (0 : E) 1) (t : ℝ) :
+private theorem deriv_cgf_inner_uniformSphereMeasure_le_one [Nontrivial E] (m : sphere (0 : E) 1)
+    (t : ℝ) :
     deriv (cgf (fun x : sphere (0 : E) 1 ↦ ⟪(m : E), (x : E)⟫) (uniformSphereMeasure E)) t ≤
       1 := by
-  have := nontrivial_of_sphere m
   rw [deriv_cgf_inner_uniformSphereMeasure_eq_integral]
   calc _ ≤ ∫ _x : sphere (0 : E) 1, (1 : ℝ) ∂vonMisesFisherNaturalMeasure (t • (m : E)) :=
         integral_mono ((memLp_inner_vonMisesFisherNaturalMeasure _ _ 1).integrable le_rfl)
@@ -147,12 +129,11 @@ private theorem deriv_cgf_inner_uniformSphereMeasure_le_one (m : sphere (0 : E) 
 
 /-- Since the cumulant generating function `c` of `⟪m, ·⟫` vanishes at `0` and has an increasing
 derivative, the mean value theorem gives `c t ≤ t c'(t)` for `t > 0`. -/
-private theorem cgf_inner_uniformSphereMeasure_le_mul_deriv (m : sphere (0 : E) 1) {t : ℝ}
-    (ht : 0 < t) :
+private theorem cgf_inner_uniformSphereMeasure_le_mul_deriv [Nontrivial E] (m : sphere (0 : E) 1)
+    {t : ℝ} (ht : 0 < t) :
     cgf (fun x : sphere (0 : E) 1 ↦ ⟪(m : E), (x : E)⟫) (uniformSphereMeasure E) t ≤
       t * deriv (cgf (fun x : sphere (0 : E) 1 ↦ ⟪(m : E), (x : E)⟫) (uniformSphereMeasure E))
         t := by
-  have := nontrivial_of_sphere m
   have hdiff := (analyticOnNhd_cgf_inner_uniformSphereMeasure (m : E)).differentiableOn
   rw [differentiableOn_univ] at hdiff
   obtain ⟨ξ, hξ, hslope⟩ :=
@@ -168,12 +149,11 @@ private theorem exists_log_add_mul_le_cgf_inner_uniformSphereMeasure (m : sphere
     {δ : ℝ} (hδ : 0 < δ) : ∃ p : ℝ, 0 < p ∧ ∀ t, 0 ≤ t →
       log p + t * (1 - δ) ≤
         cgf (fun x : sphere (0 : E) 1 ↦ ⟪(m : E), (x : E)⟫) (uniformSphereMeasure E) t := by
-  have := nontrivial_of_sphere m
   set X := fun x : sphere (0 : E) 1 ↦ ⟪(m : E), (x : E)⟫
   set σ := uniformSphereMeasure E
   -- The cap contains the open neighbourhood `{⟪m, ·⟫ > 1 - δ}` of `m`, of positive mass since
   -- `σ` has full support.
-  have hm : X m = 1 := inner_self_coe_sphere m
+  have hm : X m = 1 := inner_self_eq_one_of_norm_eq_one (norm_eq_of_mem_sphere m)
   have hopen : IsOpen {x : sphere (0 : E) 1 | 1 - δ < X x} :=
     isOpen_lt continuous_const (by fun_prop)
   have hpos : 0 < σ {x | 1 - δ < X x} :=
@@ -200,6 +180,7 @@ theorem tendsto_deriv_cgf_inner_uniformSphereMeasure_atTop (m : sphere (0 : E) 1
     Tendsto
       (deriv (cgf (fun x : sphere (0 : E) 1 ↦ ⟪(m : E), (x : E)⟫) (uniformSphereMeasure E)))
       atTop (𝓝 1) := by
+  have := nontrivial_of_ne (m : E) 0 (ne_zero_of_mem_sphere one_ne_zero m)
   refine tendsto_order.2 ⟨fun a ha ↦ ?_, fun b hb ↦ Eventually.of_forall fun t ↦
     (deriv_cgf_inner_uniformSphereMeasure_le_one m t).trans_lt hb⟩
   -- With `δ = (1 - a) / 2`: `t c'(t) ≥ c t ≥ log p + t (1 - δ) > t (1 - 2 δ) = t a` for large `t`.
@@ -259,8 +240,7 @@ theorem image_vmfMeanResultantLength_Ici (hd : 2 ≤ d) :
     vmfMeanResultantLength d '' Ici 0 = Ico 0 1 := by
   refine Subset.antisymm ?_ fun y ⟨hy0, hy1⟩ ↦ ?_
   · rintro _ ⟨κ, hκ, rfl⟩
-    refine ⟨?_, vmfMeanResultantLength_lt_one hd hκ⟩
-    simpa using (strictMonoOn_vmfMeanResultantLength hd).monotoneOn self_mem_Ici hκ hκ
+    exact ⟨vmfMeanResultantLength_nonneg (by omega) hκ, vmfMeanResultantLength_lt_one hd hκ⟩
   obtain ⟨K, hK, hK0⟩ := (((tendsto_vmfMeanResultantLength_atTop hd).eventually
     (lt_mem_nhds hy1)).and (eventually_ge_atTop 0)).exists
   obtain ⟨κ, hκ, rfl⟩ := intermediate_value_Icc hK0
