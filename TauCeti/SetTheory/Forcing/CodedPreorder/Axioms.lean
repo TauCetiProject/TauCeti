@@ -42,7 +42,7 @@ the forcing theorem over `M`.
 The ground axioms used are recorded in each statement:
 
 * Empty Set needs of `M` only transitivity: `M` contains the code of the set of conditions, and a
-  nonempty transitive set contains `∅`;
+  nonempty transitive set contains `∅` (`ZFSet.IsTransitive.empty_mem_of_mem`);
 * Pairing needs of `M` only transitivity and closure under unordered pairs, which a transitive
   model of ZF has by `ZFSet.IsTransitive.insert_singleton_mem`;
 * Union needs of `M` only closure under unions and under domains, the sets of first entries of the
@@ -134,15 +134,9 @@ of conditions satisfies the Empty Set Axiom. No ground axiom is needed: `M` cont
 the set of conditions, so it is nonempty, and a nonempty transitive set contains `∅`. -/
 theorem realize_emptySet_extension (hM : M.IsTransitive) :
     PName.extension P.groundNames G ⊨ set.emptySet := by
-  -- An `∈`-descending search from an element of `M` stays in `M` and ends at `∅`.
-  have h (x : ZFSet.{u}) (hx : x ∈ M) : ∅ ∈ M := by
-    induction x using ZFSet.inductionOn with
-    | h x ih =>
-      obtain rfl | ⟨y, hy⟩ := x.eq_empty_or_nonempty
-      exacts [hx, ih y hy (hM.mem_trans hy hx)]
   exact (realize_emptySet_iff_of_embedding _
     (P.subnameClosed_groundNames hM).mem_range_subtype_extension).2
-      ⟨⟨∅, empty_mem_extension (h _ P.carrier.prop)⟩, rfl⟩
+      ⟨⟨∅, empty_mem_extension (hM.empty_mem_of_mem P.carrier.prop)⟩, rfl⟩
 
 /-- **Unordered pairs in the generic extension.** Over a transitive set `M` closed under unordered
 pairs, such as a transitive model of ZF, at a nonempty set `G` of conditions, the unordered pair of
@@ -159,14 +153,12 @@ theorem insert_singleton_mem_extension (hM : M.IsTransitive)
   obtain ⟨b, hbM, hb, rfl⟩ := mem_groundNames_iff.1 hτ
   obtain ⟨o, ho⟩ := hG
   have hoM : o.val ∈ M := Cond.val_mem hM o
-  -- Kuratowski pairs `{{x}, {x, y}}` of elements of `M` belong to `M`.
-  have hkp {x y : ZFSet.{u}} (hx : x ∈ M) (hy : y ∈ M) : pair x y ∈ M :=
-    hpair (pair_eq_singleton x ▸ hpair hx hx) (hpair hx hy)
   have hc : P.IsNameCode {pair a o.val, pair b o.val} := isNameCode_iff.2 fun z hz ↦ by
     obtain rfl | rfl := mem_pair.1 hz
     exacts [⟨a, o.val, o.mem_carrier, rfl, ha⟩, ⟨b, o.val, o.mem_carrier, rfl, hb⟩]
   exact PName.mem_extension_iff.2 ⟨_, decodeName_mem_groundNames
-    (hpair (hkp haM hoM) (hkp hbM hoM)) hc, mk_val_decodeName_pair ho a b⟩
+    (hpair (pair_mem_of_forall_insert_singleton_mem hpair haM hoM)
+      (pair_mem_of_forall_insert_singleton_mem hpair hbM hoM)) hc, mk_val_decodeName_pair ho a b⟩
 
 /-- **Unions in the generic extension.** Over a set `M` closed under unions and under domains, such
 as a transitive model of ZF, at every set `G` of conditions, the elements of the elements of an

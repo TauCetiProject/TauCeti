@@ -252,7 +252,7 @@ theorem IsTransitive.insert_mem {x y : ZFSet.{u}} (hx : x ∈ M) (hy : y ∈ M) 
 /-- In a transitive model of ZF, the Kuratowski ordered pair of two elements of `M` is an element
 of `M`. -/
 theorem IsTransitive.pair_mem {x y : ZFSet.{u}} (hx : x ∈ M) (hy : y ∈ M) : pair x y ∈ M :=
-  hM.insert_singleton_mem (hM.singleton_mem hx) (hM.insert_singleton_mem hx hy)
+  pair_mem_of_forall_insert_singleton_mem (fun _ _ ↦ hM.insert_singleton_mem) hx hy
 
 /-- **Domains in a transitive model of ZF.** For an element `x` of `M`, the first entries `σ` of
 the ordered pairs `⟨σ, q⟩` belonging to `x` form an element of `M`. -/
