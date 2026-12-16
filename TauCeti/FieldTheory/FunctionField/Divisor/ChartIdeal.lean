@@ -182,7 +182,7 @@ theorem chartIdeal_principal (hF : IsFunctionField k F) (z : Fˣ) :
     fractionalIdealDivisorAddEquiv_toPrincipalIdeal]
 
 /-- A function regular at every place of the chart has trivial pole divisor there. -/
-theorem chartIdeal_poles_of_forall_mem_integers (hF : IsFunctionField k F) {z : Fˣ}
+theorem chartIdeal_poles_eq_zero_of_forall_mem_integers (hF : IsFunctionField k F) {z : Fˣ}
     (hz : ∀ P : Place k F, (∀ r : R, algebraMap R F r ∈ P.integers) → (z : F) ∈ P.integers) :
     chartIdeal R (poles hF z) = 0 :=
   chartIdeal_eq_zero_iff.mpr fun P hP ↦ (coeff_poles_eq_zero_iff hF z P).mpr (hz P hP)
@@ -192,14 +192,14 @@ theorem chartIdeal_zeros_of_forall_mem_integers (hF : IsFunctionField k F) {z : 
     (hz : ∀ P : Place k F, (∀ r : R, algebraMap R F r ∈ P.integers) → (z : F) ∈ P.integers) :
     chartIdeal R (zeros hF z) = Additive.ofMul (toPrincipalIdeal R F z) := by
   rw [← chartIdeal_principal hF, ← zeros_sub_poles, map_sub,
-    chartIdeal_poles_of_forall_mem_integers hF hz, sub_zero]
+    chartIdeal_poles_eq_zero_of_forall_mem_integers hF hz, sub_zero]
 
 /-- A function whose inverse is regular at every place of the chart has trivial zero divisor
 there. -/
-theorem chartIdeal_zeros_of_forall_inv_mem_integers (hF : IsFunctionField k F) {z : Fˣ}
+theorem chartIdeal_zeros_eq_zero_of_forall_inv_mem_integers (hF : IsFunctionField k F) {z : Fˣ}
     (hz : ∀ P : Place k F, (∀ r : R, algebraMap R F r ∈ P.integers) → (z : F)⁻¹ ∈ P.integers) :
     chartIdeal R (zeros hF z) = 0 := by
-  have h := chartIdeal_poles_of_forall_mem_integers (R := R) hF (z := z⁻¹)
+  have h := chartIdeal_poles_eq_zero_of_forall_mem_integers (R := R) hF (z := z⁻¹)
     (by simpa only [Units.val_inv_eq_inv_val] using hz)
   rwa [poles_eq_zeros_inv, inv_inv] at h
 
@@ -358,7 +358,7 @@ theorem Divisor.twoChartIdealEquiv_principal (z : Fˣ) :
 theorem Divisor.twoChartIdealEquiv_add_zsmul_poles (D : Divisor k F) (r : ℤ) :
     twoChartIdealEquiv hF x (D + r • poles hF x) =
       twoChartIdealEquiv hF x D + (0, Additive.ofMul (toPrincipalIdeal _ F (x ^ (-r)))) := by
-  simp [chartIdeal_poles_of_forall_mem_integers hF
+  simp [chartIdeal_poles_eq_zero_of_forall_mem_integers hF
       (mem_integers_of_forall_mem_integers_holomorphyRing_setOf_mem x),
     chartIdeal_poles_of_forall_inv_mem_integers hF
       (inv_mem_integers_of_forall_mem_integers_holomorphyRing_compl x),
@@ -371,7 +371,7 @@ theorem Divisor.twoChartIdealEquiv_add_zsmul_zeros (D : Divisor k F) (r : ℤ) :
       twoChartIdealEquiv hF x D + (Additive.ofMul (toPrincipalIdeal _ F (x ^ r)), 0) := by
   simp [chartIdeal_zeros_of_forall_mem_integers hF
       (mem_integers_of_forall_mem_integers_holomorphyRing_setOf_mem x),
-    chartIdeal_zeros_of_forall_inv_mem_integers hF
+    chartIdeal_zeros_eq_zero_of_forall_inv_mem_integers hF
       (inv_mem_integers_of_forall_mem_integers_holomorphyRing_compl x),
     ← ofMul_zpow, ← map_zpow]
 
