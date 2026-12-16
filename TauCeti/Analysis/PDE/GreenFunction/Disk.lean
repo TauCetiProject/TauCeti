@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.GreenFunction.Planar
 public import TauCeti.Analysis.InnerProductSpace.Harmonic.Dilation
 public import TauCeti.Analysis.Normed.Module.Ball
+import TauCeti.Topology.MetricSpace.Defs
 
 /-!
 # The planar Green kernel on a disk
@@ -135,8 +136,8 @@ identically zero. -/
 theorem differentiableAt_planarGreenKernelDisk {c a z : ℂ} {R : ℝ}
     (ha : ‖a - c‖ ≤ R) (hz : ‖z - c‖ ≤ R) (hza : z ≠ a) :
     DifferentiableAt ℝ (planarGreenKernelDisk c R a) z := by
-  have hR : 0 < R := lt_of_not_ge fun h ↦ hza (Metric.subsingleton_closedBall c h
-    (mem_closedBall_iff_norm.2 hz) (mem_closedBall_iff_norm.2 ha))
+  have hR : 0 < R := Metric.pos_of_mem_closedBall_of_ne
+    (mem_closedBall_iff_norm.2 hz) (mem_closedBall_iff_norm.2 ha) hza
   rcases ha.lt_or_eq with ha | ha
   swap
   · have h0 : planarGreenKernelDisk c R a = fun _ ↦ 0 := funext fun w ↦ by
@@ -183,8 +184,8 @@ disk: it is positive in the open disk and zero as soon as the pole or the point 
 boundary circle. -/
 theorem planarGreenKernelDisk_nonneg {c a z : ℂ} {R : ℝ} (ha : ‖a - c‖ ≤ R)
     (hz : ‖z - c‖ ≤ R) (hza : z ≠ a) : 0 ≤ planarGreenKernelDisk c R a z := by
-  have hR : 0 < R := lt_of_not_ge fun h ↦ hza (Metric.subsingleton_closedBall c h
-    (mem_closedBall_iff_norm.2 hz) (mem_closedBall_iff_norm.2 ha))
+  have hR : 0 < R := Metric.pos_of_mem_closedBall_of_ne
+    (mem_closedBall_iff_norm.2 hz) (mem_closedBall_iff_norm.2 ha) hza
   rcases ha.lt_or_eq with ha | ha
   · rcases hz.lt_or_eq with hz | hz
     · exact (planarGreenKernelDisk_pos hR ha hz hza).le
@@ -210,41 +211,27 @@ theorem planarGreenKernelDisk_self_nonpos {c z : ℂ} {R : ℝ} (hz : ‖z - c�
   nlinarith [norm_nonneg z']
 
 /-- **The logarithmic bound on the disk kernel.** For a pole `a` and a point `z` of the closed
-disk, `G(a, z) ≤ (2π)⁻¹ log (2R / ‖z - a‖)`: away from the pole the reflected term contributes at
-most `(2π)⁻¹ log 2`, since `‖1 - conj a' * z'‖ ≤ 2` for the normalized points `a'` and `z'`, and
-at the pole both sides are at most `0` (the right side is `log 0 = 0`). -/
+disk, `G(a, z) ≤ (2π)⁻¹ log (2R / ‖z - a‖)`. Away from the pole this is the unit-disk bound
+`TauCeti.planarGreenKernel_le` in normalized coordinates, and at the pole both sides are at most
+`0` (the right side is `log 0 = 0`). -/
 theorem planarGreenKernelDisk_le {c a z : ℂ} {R : ℝ} (ha : ‖a - c‖ ≤ R) (hz : ‖z - c‖ ≤ R) :
     planarGreenKernelDisk c R a z ≤ (2 * Real.pi)⁻¹ * Real.log (2 * R / ‖z - a‖) := by
   rcases eq_or_ne z a with rfl | hza
   · -- At the pole the right side is `log 0 = 0`.
     rw [sub_self, norm_zero, div_zero, Real.log_zero, mul_zero]
     exact planarGreenKernelDisk_self_nonpos hz
-  have hR : 0 < R := lt_of_not_ge fun h ↦ hza (Metric.subsingleton_closedBall c h
-    (mem_closedBall_iff_norm.2 hz) (mem_closedBall_iff_norm.2 ha))
+  have hR : 0 < R := Metric.pos_of_mem_closedBall_of_ne
+    (mem_closedBall_iff_norm.2 hz) (mem_closedBall_iff_norm.2 ha) hza
   have ha' : ‖R⁻¹ • (a - c)‖ ≤ 1 := by rw [norm_inv_smul_le_iff hR, mul_one]; exact ha
   have hz' : ‖R⁻¹ • (z - c)‖ ≤ 1 := by rw [norm_inv_smul_le_iff hR, mul_one]; exact hz
   have hd : ‖z - a‖ ≠ 0 := norm_ne_zero_iff.2 (sub_ne_zero.2 hza)
-  -- The reflected term has norm at most `2`, so its logarithm is at most `log 2`.
-  have hlog : Real.log ‖1 - starRingEnd ℂ (R⁻¹ • (a - c)) * R⁻¹ • (z - c)‖ ≤ Real.log 2 := by
-    have hle : ‖1 - starRingEnd ℂ (R⁻¹ • (a - c)) * R⁻¹ • (z - c)‖ ≤ 2 := by
-      calc _ ≤ ‖(1 : ℂ)‖ + ‖starRingEnd ℂ (R⁻¹ • (a - c)) * R⁻¹ • (z - c)‖ := norm_sub_le _ _
-        _ = 1 + ‖R⁻¹ • (a - c)‖ * ‖R⁻¹ • (z - c)‖ := by
-          rw [norm_one, norm_mul, Complex.norm_conj]
-        _ ≤ 2 := by nlinarith [norm_nonneg (R⁻¹ • (a - c)), norm_nonneg (R⁻¹ • (z - c))]
-    rcases (norm_nonneg (1 - starRingEnd ℂ (R⁻¹ • (a - c)) * R⁻¹ • (z - c))).eq_or_lt with
-      h0 | hpos
-    · rw [← h0, Real.log_zero]
-      exact Real.log_nonneg one_le_two
-    · exact Real.log_le_log hpos hle
-  have hsub : R⁻¹ • (z - c) - R⁻¹ • (a - c) = R⁻¹ • (z - a) := by
-    rw [← smul_sub, sub_sub_sub_cancel_right]
-  have hc : 0 < (2 * Real.pi)⁻¹ := by positivity
+  have h := planarGreenKernel_le ha' hz'
   -- Scaling gives `Φ(R⁻¹ • (z - a)) = Φ(z - a) + (2π)⁻¹ log R`.
-  rw [planarGreenKernelDisk_def, planarGreenKernel_def, hsub,
+  rw [← planarGreenKernelDisk_def, ← smul_sub, sub_sub_sub_cancel_right,
     planarNewtonianKernel_smul (inv_ne_zero hR.ne') (sub_ne_zero.2 hza), Real.log_inv,
-    planarNewtonianKernel_def, planarNewtonianKernel_def, Real.log_div (by positivity) hd,
-    Real.log_mul two_ne_zero hR.ne']
-  nlinarith [mul_le_mul_of_nonneg_left hlog hc.le]
+    planarNewtonianKernel_def, planarNewtonianKernel_def, Complex.norm_two] at h
+  rw [Real.log_div (by positivity) hd, Real.log_mul two_ne_zero hR.ne']
+  linarith
 
 /-- **The disk kernel is dominated by the Newtonian kernel.** For a pole `a` and a point `z ≠ a`
 of the closed disk, `|G(a, z)| ≤ |Φ(z - a)| + |(2π)⁻¹ log (2R)|`, where
@@ -253,8 +240,8 @@ theorem abs_planarGreenKernelDisk_le {c a z : ℂ} {R : ℝ} (ha : ‖a - c‖ �
     (hz : ‖z - c‖ ≤ R) (hza : z ≠ a) :
     |planarGreenKernelDisk c R a z| ≤
       |planarNewtonianKernel (z - a)| + |(2 * Real.pi)⁻¹ * Real.log (2 * R)| := by
-  have hR : 0 < R := lt_of_not_ge fun h ↦ hza (Metric.subsingleton_closedBall c h
-    (mem_closedBall_iff_norm.2 hz) (mem_closedBall_iff_norm.2 ha))
+  have hR : 0 < R := Metric.pos_of_mem_closedBall_of_ne
+    (mem_closedBall_iff_norm.2 hz) (mem_closedBall_iff_norm.2 ha) hza
   have hd : ‖z - a‖ ≠ 0 := norm_ne_zero_iff.2 (sub_ne_zero.2 hza)
   have hle := planarGreenKernelDisk_le ha hz
   rw [Real.log_div (by positivity) hd] at hle
