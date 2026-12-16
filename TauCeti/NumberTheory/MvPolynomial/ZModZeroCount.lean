@@ -496,15 +496,6 @@ theorem pow_card_mul_correctedZeroCount_add_singularZeroCount [Fintype σ] [Fact
     not_or, not_not]
   exact ⟨fun h ↦ ⟨Q.aeval_eq_zero_of_mem_zeroLifts h.2.some_mem, h⟩, fun h ↦ h.2⟩
 
-/-- The zeros of `Q` modulo `p ^ (k + 1)` in the fibre of the reduction modulo `p ^ k` above `x` are
-the zero lifts of `x`. -/
-theorem setOf_aeval_eq_zero_inter_preimage_singleton (x : σ → ZMod (p ^ k)) :
-    {y : σ → ZMod (p ^ (k + 1)) | aeval y Q = 0} ∩
-      (ZMod.castHom (Dvd.intro_left p (pow_succ' p k).symm) (ZMod (p ^ k)) ∘ ·) ⁻¹' {x} =
-        Q.zeroLifts p k x := by
-  ext y
-  simp [mem_zeroLifts, and_comm]
-
 /-- **Zeros modulo `p ^ (k + 1)` from zeros modulo `p ^ k`.** For every prime `p`, every `k ≥ 1` and
 every variable `i`, the zeros of `Q` modulo `p ^ (k + 1)` number at most `p ^ |σ|` times the zeros
 of `Q` modulo `p ^ k` at which `∂ᵢQ` vanishes modulo `p`, plus `p ^ (|σ| - 1)` times the zeros of
@@ -526,11 +517,10 @@ theorem ncard_zmod_pow_succ_points_le [Finite σ] [Fact p.Prime] (hk : k ≠ 0) 
   set Z := {x : σ → ZMod (p ^ k) | aeval x Q = 0}
   have hfib (x : σ → ZMod (p ^ k)) :
       #{y ∈ Y.toFinset | reduceHom p k ∘ y = x} = Nat.card (Q.zeroLifts p k x) := by
-    rw [← Q.setOf_aeval_eq_zero_inter_preimage_singleton, Nat.card_coe_set_eq,
-      ← Set.ncard_coe_finset]
+    rw [Nat.card_coe_set_eq, ← Set.ncard_coe_finset]
     congr 1
     ext y
-    simp [Y]
+    simp [Y, mem_zeroLifts, and_comm]
   have hlift (x : σ → ZMod (p ^ k)) : Nat.card (Q.zeroLifts p k x) ≤
       (if x ∈ S then p ^ Nat.card σ else 0) + if x ∈ Z then p ^ (Nat.card σ - 1) else 0 := by
     rcases (Q.zeroLifts p k x).eq_empty_or_nonempty with h | h
