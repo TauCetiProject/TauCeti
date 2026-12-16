@@ -15,6 +15,7 @@ import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Analysis.RCLike.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.NumberTheory.LegendreSymbol.AddCharacter
+import TauCeti.Analysis.SpecialFunctions.Complex.CircleAddChar
 import TauCeti.Data.Nat.Factorial.DoubleFactorial
 
 /-!
@@ -51,7 +52,8 @@ so `c` is a rearrangement of `b` (`Function.card_filter_forall_occCount_eq_le`).
 For odd `d` with `3 ≤ d ≤ r`, the moment identity is used twice. Rotating each `d`-th root of unity
 by an independent uniformly distributed `e(k / (d m))`, `0 ≤ k < m`, makes it uniformly distributed
 on the `(d m)`-th roots of unity and multiplies the expected sum by `σ / m`, where
-`σ = ∑_{k < m} e(k / (d m))` has modulus `sin (π / d) / sin (π / (d m))`. By Jensen's inequality
+`σ = ∑_{k < m} e(k / (d m))` has modulus `sin (π / d) / sin (π / (d m))`
+(`ZMod.norm_sum_stdAddChar_mul_two_mul_sin`). By Jensen's inequality
 the number of `d`-degenerate pairs is at most `(m / |σ|)^{2r}` times the number of
 `(d m)`-degenerate pairs, which is at most `r! H^r` once `d m > r`. Taking `m = r`, concavity of
 `sin` gives `|σ|² ≥ (2 / 3) m²`, and `(3 / 2)^r r! ≤ (2r - 1)‼` for `r ≥ 5`. In the remaining cases
@@ -176,40 +178,6 @@ end Moment
 section Rotation
 
 open ZMod
-
-/-- `‖e(2x) - 1‖ = 2 sin x` for `0 ≤ x ≤ π`. -/
-private theorem norm_exp_two_mul_sub_one {x : ℝ} (hx₀ : 0 ≤ x) (hx : x ≤ Real.pi) :
-    ‖Complex.exp (Complex.I * ↑(2 * x)) - 1‖ = 2 * Real.sin x := by
-  rw [Complex.norm_exp_I_mul_ofReal_sub_one, mul_div_cancel_left₀ _ two_ne_zero, Real.norm_eq_abs,
-    abs_of_nonneg (mul_nonneg zero_le_two (Real.sin_nonneg_of_nonneg_of_le_pi hx₀ hx))]
-
-/-- The sum `σ = ∑_{k < m} e(k / (d m))` has modulus `sin (π / d) / sin (π / (d m))`. -/
-private theorem norm_sum_stdAddChar_mul_sin {d m : ℕ} [NeZero d] [NeZero m] :
-    ‖∑ k : Fin m, stdAddChar ((k : ℕ) : ZMod (d * m))‖ * (2 * Real.sin (Real.pi / (d * m))) =
-      2 * Real.sin (Real.pi / d) := by
-  have hd₀ : (d : ℂ) ≠ 0 := NeZero.ne _
-  have hm₀ : (m : ℂ) ≠ 0 := NeZero.ne _
-  have hd : (1 : ℝ) ≤ d := by exact_mod_cast Nat.one_le_iff_ne_zero.2 (NeZero.ne d)
-  have hm : (1 : ℝ) ≤ m := by exact_mod_cast Nat.one_le_iff_ne_zero.2 (NeZero.ne m)
-  set ζ : ℂ := Complex.exp (Complex.I * ↑(2 * (Real.pi / (d * m)))) with hζ
-  have hk (k : ℕ) : stdAddChar ((k : ℕ) : ZMod (d * m)) = ζ ^ k := by
-    rw [stdAddChar_apply, toCircle_natCast, hζ, ← Complex.exp_natCast_mul]
-    congr 1
-    push_cast
-    ring
-  have hζm : ζ ^ m = Complex.exp (Complex.I * ↑(2 * (Real.pi / d))) := by
-    rw [hζ, ← Complex.exp_natCast_mul]
-    congr 1
-    push_cast
-    field_simp
-  have h₁ : ‖ζ ^ m - 1‖ = 2 * Real.sin (Real.pi / d) := by
-    rw [hζm]
-    exact norm_exp_two_mul_sub_one (by positivity) (div_le_self Real.pi_pos.le hd)
-  have h₂ : ‖ζ - 1‖ = 2 * Real.sin (Real.pi / (d * m)) :=
-    norm_exp_two_mul_sub_one (by positivity) (div_le_self Real.pi_pos.le (by nlinarith))
-  rw [Fin.sum_univ_eq_sum_range (fun k ↦ stdAddChar ((k : ℕ) : ZMod (d * m))) m]
-  simp_rw [hk]
-  rw [← h₁, ← h₂, ← norm_mul, geom_sum_mul]
 
 /-- The map `(y, w) ↦ m y + w` from `(ZMod d)^α × (Fin m)^α` to `(ZMod (d m))^α`, which rotates
 each `d`-th root of unity `e(y_v / d)` by the `(d m)`-th root of unity `e(w_v / (d m))`. -/
@@ -357,7 +325,7 @@ private theorem two_mul_sq_le_three_mul_norm_sum_stdAddChar_sq {d m : ℕ} [NeZe
     (hd : 3 ≤ d) :
     2 * (m : ℝ) ^ 2 ≤ 3 * ‖∑ k : Fin m, stdAddChar ((k : ℕ) : ZMod (d * m))‖ ^ 2 := by
   set s := ‖∑ k : Fin m, stdAddChar ((k : ℕ) : ZMod (d * m))‖
-  have h := norm_sum_stdAddChar_mul_sin (d := d) (m := m)
+  have h := norm_sum_stdAddChar_mul_two_mul_sin (d := d) (m := m)
   have hd₀ : (3 : ℝ) ≤ d := by exact_mod_cast hd
   have hm₀ : (0 : ℝ) < m := by exact_mod_cast NeZero.pos m
   have hsin₁ : Real.sin (Real.pi / (d * m)) ≤ Real.pi / (d * m) := Real.sin_le (by positivity)
@@ -384,7 +352,7 @@ private theorem two_mul_sq_le_three_mul_norm_sum_stdAddChar_sq {d m : ℕ} [NeZe
 /-- For `d = 3` and `m = 2` the rotation sum is `σ = 1 + e(1 / 6)`, with `|σ|² = 3`. -/
 private theorem norm_sum_stdAddChar_three_two_sq :
     ‖∑ k : Fin 2, stdAddChar ((k : ℕ) : ZMod (3 * 2))‖ ^ 2 = 3 := by
-  have h := norm_sum_stdAddChar_mul_sin (d := 3) (m := 2)
+  have h := norm_sum_stdAddChar_mul_two_mul_sin (d := 3) (m := 2)
   have h₆ : Real.pi / (((3 : ℕ) : ℝ) * ((2 : ℕ) : ℝ)) = Real.pi / 6 := by norm_num
   have h₃ : Real.pi / ((3 : ℕ) : ℝ) = Real.pi / 3 := by norm_num
   rw [h₆, h₃, Real.sin_pi_div_six, Real.sin_pi_div_three] at h

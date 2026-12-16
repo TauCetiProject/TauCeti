@@ -193,6 +193,7 @@ theorem occCount_succAbove [DecidableEq S] {n : ℕ} (w : Fin (n + 1) → S) (j 
     Function.comp_def]
 
 /-- The occurrences of `a` in a concatenation are those in the two parts. -/
+@[simp]
 theorem occCount_append {m n : ℕ} (u : Fin m → S) (v : Fin n → S) (a : S) :
     occCount (Fin.append u v) a = occCount u a + occCount v a := by
   classical

@@ -14,6 +14,7 @@ public import TauCeti.Algebra.Group.AddChar.Prod
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.Algebra.BigOperators.Ring.Finset
 import TauCeti.Algebra.Group.AddChar.Basic
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.UnitCircle
 import TauCeti.Analysis.SpecificLimits.Normed
 import TauCeti.Data.ZMod.Count
 
@@ -53,6 +54,8 @@ logarithmic estimate, after summing over nonzero frequencies.
   along the inverse of `ZMod.chineseRemainder` and with `AddChar.coprodEquiv`.
 * `ZMod.two_div_norm_stdAddChar_sub_one_le`: an upper bound for the reciprocal chord length.
 * `ZMod.norm_sum_range_stdAddChar_mul_add_le`: a geometric-sum bound at nonzero frequency.
+* `ZMod.norm_sum_stdAddChar_mul_two_mul_sin`: the partial sum `∑_{k < m} e(k / (d m))` has
+  modulus `sin (π / d) / sin (π / (d m))`.
 * `ZMod.sum_norm_sum_range_stdAddChar_mul_add_le_harmonic`: the summed geometric-sum bound,
   in terms of the harmonic number `H_{N-1}`.
 * `ZMod.sum_norm_sum_range_stdAddChar_mul_add_le`: the summed geometric-sum bound, in terms of
@@ -299,6 +302,40 @@ theorem norm_sum_range_stdAddChar_mul_add_le (a k : ZMod N) (H : ℕ)
       (stdAddChar (N := N)).map_nsmul_eq_pow j k
   rw [heq, norm_mul, ZMod.stdAddChar_apply, Circle.norm_coe, one_mul]
   exact TauCeti.norm_geom_sum_le (by simp [ZMod.stdAddChar_apply]) hz H
+
+/-- The sum `σ = ∑_{k < m} e(k / (d m))` of the first `m` powers of `e(1 / (d m))` has modulus
+`sin (π / d) / sin (π / (d m))`. -/
+theorem norm_sum_stdAddChar_mul_two_mul_sin {d m : ℕ} [NeZero d] [NeZero m] :
+    ‖∑ k : Fin m, stdAddChar ((k : ℕ) : ZMod (d * m))‖ * (2 * Real.sin (π / (d * m))) =
+      2 * Real.sin (π / d) := by
+  have hd₀ : (d : ℂ) ≠ 0 := NeZero.ne _
+  have hm₀ : (m : ℂ) ≠ 0 := NeZero.ne _
+  have hd : (1 : ℝ) ≤ d := by exact_mod_cast Nat.one_le_iff_ne_zero.2 (NeZero.ne d)
+  have hm : (1 : ℝ) ≤ m := by exact_mod_cast Nat.one_le_iff_ne_zero.2 (NeZero.ne m)
+  -- the chord from `1` to `exp (2ix)` has length `2 sin x` for `0 ≤ x ≤ π`
+  have hchord {x : ℝ} (hx₀ : 0 ≤ x) (hx : x ≤ π) :
+      ‖Complex.exp (↑(2 * x) * Complex.I) - 1‖ = 2 * Real.sin x := by
+    rw [TauCeti.norm_exp_ofReal_mul_I_sub_one_of_mem_Icc ⟨by positivity, by linarith⟩,
+      mul_div_cancel_left₀ _ two_ne_zero]
+  set ζ : ℂ := Complex.exp (↑(2 * (π / (d * m))) * Complex.I) with hζ
+  have hk (k : ℕ) : stdAddChar ((k : ℕ) : ZMod (d * m)) = ζ ^ k := by
+    rw [stdAddChar_apply, toCircle_natCast, hζ, ← Complex.exp_natCast_mul]
+    congr 1
+    push_cast
+    ring
+  have hζm : ζ ^ m = Complex.exp (↑(2 * (π / d)) * Complex.I) := by
+    rw [hζ, ← Complex.exp_natCast_mul]
+    congr 1
+    push_cast
+    field_simp
+  have h₁ : ‖ζ ^ m - 1‖ = 2 * Real.sin (π / d) := by
+    rw [hζm]
+    exact hchord (by positivity) (div_le_self Real.pi_pos.le hd)
+  have h₂ : ‖ζ - 1‖ = 2 * Real.sin (π / (d * m)) :=
+    hchord (by positivity) (div_le_self Real.pi_pos.le (by nlinarith))
+  rw [Fin.sum_univ_eq_sum_range (fun k ↦ stdAddChar ((k : ℕ) : ZMod (d * m))) m]
+  simp_rw [hk]
+  rw [← h₁, ← h₂, ← norm_mul, geom_sum_mul]
 
 /-- Summing the norms of interval sums of the standard additive character over nonzero
 frequencies is bounded by the modulus times the harmonic number `H_{N-1}`. -/
