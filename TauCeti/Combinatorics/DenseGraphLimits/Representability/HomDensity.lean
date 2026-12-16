@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.DenseGraphLimits.Representability.Connection
 public import TauCeti.Combinatorics.DenseGraphLimits.HomDensity.Structural
 import Mathlib.Data.Finset.Sym
 import TauCeti.LinearAlgebra.Matrix.PosSemidef
+import TauCeti.MeasureTheory.Constructions.Pi.Sum
 import TauCeti.MeasureTheory.Integral.Pi
 import TauCeti.MeasureTheory.Integral.PosSemidef
 
@@ -240,9 +241,7 @@ private theorem measurePreserving_glueCoord [SigmaFinite μ] (A B : LabeledGraph
     MeasurePreserving (glueCoord A B)
       ((Measure.pi fun _ : Fin k => μ).prod (Measure.pi fun _ : A.Unlabeled ⊕ B.Unlabeled => μ))
       (Measure.pi fun _ : Fin (A.glue B).n => μ) :=
-  (measurePreserving_arrowCongr' (fun _ => μ) (fun _ => μ) (A.glueEquiv B)
-      (MeasurableEquiv.refl Ω) fun _ => MeasurePreserving.id μ).comp
-    (measurePreserving_sumPiEquivProdPi_symm fun _ => μ)
+  measurePreserving_sumElim_comp_symm (A.glueEquiv B) fun _ => μ
 
 /-- With the labels held at `x`, integrating out the unlabeled vertices of a gluing gives the
 labeled edge product times the two outer densities. -/
