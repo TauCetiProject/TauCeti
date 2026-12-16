@@ -542,8 +542,8 @@ theorem gradedColorRestrictionPowIso_zero :
       eqToIso (gradedColorRestrictionPow_zero P Λ β i) ≪≫
       (gradedRestrictionIsoOfEqZero P Λ β (Finsupp.single_zero i)).symm ≪≫
       (Functor.rightUnitor _).symm ≪≫ Functor.isoWhiskerLeft _
-        ((shiftFunctorZeroIso _).symm ≪≫ eqToIso (congrArg shiftFunctor (by simp))) :=
-  (rfl)
+        ((shiftFunctorZeroIso _).symm ≪≫ eqToIso (congrArg shiftFunctor (by simp))) := by
+  exact (Iso.refl_trans _).symm
 
 /-- The successor comparison is obtained by whiskering the preceding comparison, absorbing
 one more factor with `gradedColorRestrictionCompIso`, and cancelling the content transports.
