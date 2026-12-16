@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyClosed
+import TauCeti.AlgebraicGeometry.Morphisms.Epi
 import TauCeti.Geometry.RingedSpace.LocallyRingedSpace.Descent
 
 /-!
@@ -162,17 +163,19 @@ noncomputable def isoOfIsQuotientMap : Y₁ ≅ Y₂ where
   hom := c₁.descOfIsQuotientMap hq₁ hc₁ c₂ fun _ _ h ↦ (hfib _ _).mp h
   inv := c₂.descOfIsQuotientMap hq₂ hc₂ c₁ fun _ _ h ↦ (hfib _ _).mpr h
   hom_inv_id := by
-    have h₁ := comp_descOfIsQuotientMap c₁ hq₁ hc₁ c₂ (fun _ _ h ↦ (hfib _ _).mp h)
-    have h₂ := comp_descOfIsQuotientMap c₂ hq₂ hc₂ c₁ (fun _ _ h ↦ (hfib _ _).mpr h)
-    exact (eq_descOfIsQuotientMap c₁ hq₁ hc₁ c₁ (fun _ _ h ↦ h) (by
-      rw [← Category.assoc, h₁, h₂])).trans
-      (eq_descOfIsQuotientMap c₁ hq₁ hc₁ c₁ (fun _ _ h ↦ h) (Category.comp_id c₁)).symm
+    have : Surjective c₁ := ⟨hq₁.surjective⟩
+    have : Epi c₁ := c₁.epi_of_surjective_of_app_injective fun U ↦
+      (ConcreteCategory.bijective_of_isIso (c₁.app U)).injective
+    apply (cancel_epi c₁).mp
+    rw [comp_descOfIsQuotientMap_assoc c₁ hq₁ hc₁ c₂ (fun _ _ h ↦ (hfib _ _).mp h),
+      comp_descOfIsQuotientMap c₂ hq₂ hc₂ c₁ (fun _ _ h ↦ (hfib _ _).mpr h), Category.comp_id]
   inv_hom_id := by
-    have h₁ := comp_descOfIsQuotientMap c₁ hq₁ hc₁ c₂ (fun _ _ h ↦ (hfib _ _).mp h)
-    have h₂ := comp_descOfIsQuotientMap c₂ hq₂ hc₂ c₁ (fun _ _ h ↦ (hfib _ _).mpr h)
-    exact (eq_descOfIsQuotientMap c₂ hq₂ hc₂ c₂ (fun _ _ h ↦ h) (by
-      rw [← Category.assoc, h₂, h₁])).trans
-      (eq_descOfIsQuotientMap c₂ hq₂ hc₂ c₂ (fun _ _ h ↦ h) (Category.comp_id c₂)).symm
+    have : Surjective c₂ := ⟨hq₂.surjective⟩
+    have : Epi c₂ := c₂.epi_of_surjective_of_app_injective fun U ↦
+      (ConcreteCategory.bijective_of_isIso (c₂.app U)).injective
+    apply (cancel_epi c₂).mp
+    rw [comp_descOfIsQuotientMap_assoc c₂ hq₂ hc₂ c₁ (fun _ _ h ↦ (hfib _ _).mpr h),
+      comp_descOfIsQuotientMap c₁ hq₁ hc₁ c₂ (fun _ _ h ↦ (hfib _ _).mp h), Category.comp_id]
 
 /-- The canonical isomorphism between two contraction targets identifies the contractions. -/
 @[reassoc (attr := simp)]
@@ -192,6 +195,12 @@ theorem comp_isoOfIsQuotientMap_inv :
 theorem isoOfIsQuotientMap_hom_apply (x : X) :
     (isoOfIsQuotientMap c₁ c₂ hq₁ hq₂ hc₁ hc₂ hfib).hom (c₁ x) = c₂ x :=
   descOfIsQuotientMap_apply c₁ hq₁ hc₁ c₂ _ x
+
+/-- On points, the inverse of the canonical isomorphism sends `c₂ x` to `c₁ x`. -/
+@[simp]
+theorem isoOfIsQuotientMap_inv_apply (x : X) :
+    (isoOfIsQuotientMap c₁ c₂ hq₁ hq₂ hc₁ hc₂ hfib).inv (c₂ x) = c₁ x :=
+  descOfIsQuotientMap_apply c₂ hq₂ hc₂ c₁ _ x
 
 /-- Any morphism `Y₁ ⟶ Y₂` identifying `c₁` with `c₂` equals the canonical isomorphism. -/
 theorem eq_isoOfIsQuotientMap_hom {g : Y₁ ⟶ Y₂} (hg : c₁ ≫ g = c₂) :

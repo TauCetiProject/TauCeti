@@ -439,6 +439,25 @@ theorem comap_ramificationIdealSheaf {R S : Type u} [CommRing R] [CommRing S] [A
     ← Scheme.Modules.fittingIdeal_pullback g_X (cokernel (cotangentMap R f)) 0]
   exact Scheme.Modules.fittingIdeal_congr _ (cotangentCokernelBaseChangeIso H_X H_Y w) 0
 
+/-- The ramification ideal of a composite with a source isomorphism over the base is the
+pullback of the ramification ideal of the original morphism. -/
+theorem comap_ramificationIdealSheaf_of_comp_eq {R : Type u} [CommRing R]
+    {X X' Y : Scheme.{u}} [X.Over (Spec (.of R))] [X'.Over (Spec (.of R))]
+    [Y.Over (Spec (.of R))] (e : X' ⟶ X) [IsIso e] [e.IsOver (Spec (.of R))]
+    (f : X ⟶ Y) [f.IsOver (Spec (.of R))] (g : X' ⟶ Y) [g.IsOver (Spec (.of R))]
+    [(cokernel (cotangentMap R f)).IsFiniteType] [(cokernel (cotangentMap R g)).IsFiniteType]
+    (h : e ≫ f = g) :
+    (ramificationIdealSheaf R f).comap e = ramificationIdealSheaf R g := by
+  have hid : Spec.map (CommRingCat.ofHom (algebraMap R R)) = 𝟙 (Spec (.of R)) := by
+    rw [Algebra.algebraMap_self, CommRingCat.ofHom_id, Spec.map_id]
+  have hX : IsPullback e (X' ↘ Spec (.of R)) (X ↘ Spec (.of R))
+      (Spec.map (CommRingCat.ofHom (algebraMap R R))) :=
+    hid ▸ IsPullback.of_horiz_isIso ⟨by rw [HomIsOver.comp_over, Category.comp_id]⟩
+  have hY : IsPullback (𝟙 Y) (Y ↘ Spec (.of R)) (Y ↘ Spec (.of R))
+      (Spec.map (CommRingCat.ofHom (algebraMap R R))) :=
+    hid ▸ IsPullback.of_horiz_isIso ⟨by simp⟩
+  exact comap_ramificationIdealSheaf hX hY (h.trans (Category.comp_id g).symm)
+
 end RamificationIdealSheaf
 
 /-! ### Generic non-vanishing, Cartier property, and Riemann–Hurwitz formulas -/

@@ -16,7 +16,6 @@ import TauCeti.AlgebraicGeometry.IntersectionNumber.ExceptionalCurve.ProjectiveM
 import TauCeti.AlgebraicGeometry.IntersectionNumber.ExceptionalCurve.Twist
 import TauCeti.AlgebraicGeometry.IdealSheaf.ResidueField
 import TauCeti.AlgebraicGeometry.Normalization.Proper
-import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Polynomial.Basic
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Proper
 
 /-!
@@ -129,7 +128,7 @@ theorem exists_contraction_of_subsingleton_cohomology_one [IsNoetherianRing R] [
     (hcover : ∀ x : X, ∃ s : Γ(L.obj, ⊤), x ∈ L.obj.nonvanishingLocus s ∧
       IsAffineOpen (L.obj.nonvanishingLocus s)) :
     ∃ (Y : Scheme.{u}) (c : X ⟶ Y) (g : Y ⟶ Spec (.of R)) (q : Y),
-      IsContraction c ∧ IsProper g ∧ (letI : Y.Over (Spec (.of R)) := ⟨g⟩; Y.IsProjectiveOver R) ∧
+      IsContraction c ∧ (letI : Y.Over (Spec (.of R)) := ⟨g⟩; Y.IsProjectiveOver R) ∧
       c ≫ g = f ∧ IsClosed ({q} : Set Y) ∧ c.centre = {q} ∧
       (Y.fromSpecResidueField q).ker.comap c = E ∧
       IsRegularLocalRing (Y.presheaf.stalk q) ∧ ringKrullDim (Y.presheaf.stalk q) = 2 := by
@@ -162,9 +161,10 @@ theorem exists_contraction_of_subsingleton_cohomology_one [IsNoetherianRing R] [
       g.normalization.IsProjectiveOver R := by
     let : g.normalization.Over (Spec (.of R)) := ⟨g.fromNormalization ≫ Proj.toSpecCoeff _⟩
     have : g.fromNormalization.IsOver (Spec (.of R)) := ⟨rfl⟩
-    exact Scheme.IsProjectiveOver.of_isFinite R g.fromNormalization
+    exact Scheme.IsProjectiveOver.of_isRelativelyAmple R g.fromNormalization
+      (LineBundleClass.isRelativelyAmple_of_isAffineHom g.fromNormalization 1)
   exact ⟨g.normalization, g.toNormalization, g.fromNormalization ≫ Proj.toSpecCoeff _, q,
-    inferInstance, inferInstance, hproj, by rw [g.toNormalization_fromNormalization_assoc, hgf],
+    inferInstance, hproj, by rw [g.toNormalization_fromNormalization_assoc, hgf],
     hqc, hc, hq, hreg⟩
 
 /-- **Castelnuovo's contraction.** Let `X` be an integral scheme proper over a Noetherian ring `R`
@@ -176,7 +176,7 @@ theorem exists_contraction_of_isAmple [IsNoetherianRing R] [IsIntegral X]
     (hE : E.IsExceptionalCurveOfFirstKind) (f : X ⟶ Spec (.of R)) [IsProper f]
     {a : LineBundleClass X} (ha : a.IsAmple) :
     ∃ (Y : Scheme.{u}) (c : X ⟶ Y) (g : Y ⟶ Spec (.of R)) (q : Y),
-      IsContraction c ∧ IsProper g ∧ (letI : Y.Over (Spec (.of R)) := ⟨g⟩; Y.IsProjectiveOver R) ∧
+      IsContraction c ∧ (letI : Y.Over (Spec (.of R)) := ⟨g⟩; Y.IsProjectiveOver R) ∧
       c ≫ g = f ∧ IsClosed ({q} : Set Y) ∧ c.centre = {q} ∧
       (Y.fromSpecResidueField q).ker.comap c = E ∧
       IsRegularLocalRing (Y.presheaf.stalk q) ∧ ringKrullDim (Y.presheaf.stalk q) = 2 := by
