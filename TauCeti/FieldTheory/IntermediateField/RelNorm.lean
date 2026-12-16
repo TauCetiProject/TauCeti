@@ -17,8 +17,7 @@ field of norms of an infinite extension, compare their coordinates through this 
 
 The norm is transitive along a chain `E ≤ E' ≤ E''`, is the identity on `E ≤ E`, and, as a norm
 over a field, sends nonzero elements to nonzero elements and commutes with inversion. It sends
-`0` to `0` when `E'` is finite-dimensional over `K`; for infinite `E' / E` Mathlib's norm is
-constantly `1`.
+`0` to `0` when `E'` is finite over `E`; for infinite `E' / E` Mathlib's norm is constantly `1`.
 
 ## Main declarations
 
@@ -26,6 +25,9 @@ constantly `1`.
 * `TauCeti.IntermediateField.relNorm_eq_norm`: it is `Algebra.norm E` for every `E`-algebra
   structure on `E'` given by the inclusion.
 * `TauCeti.IntermediateField.relNorm_relNorm`: transitivity, `N_{E'/E} ∘ N_{E''/E'} = N_{E''/E}`.
+* `TauCeti.IsNormCompatible f α`: the family `α i ∈ f i` over intermediate fields `f i` is
+  compatible with the relative norms.
+* `TauCeti.normCompatibleFamilies f`: the submonoid of `∏_i f i` of norm-compatible families.
 -/
 
 public section
@@ -80,19 +82,28 @@ theorem relNorm_ne_zero (h : E ≤ E') {x : E'} (hx : x ≠ 0) : relNorm h x ≠
   · rw [Algebra.norm_eq_one_of_not_module_finite hfin]
     exact one_ne_zero
 
-/-- The relative norm of `0` is `0` when `E'` is finite-dimensional over `K`. -/
+/-- The relative norm of `0` is `0` when `E'` is finite over `E`. -/
 @[simp]
-theorem relNorm_zero [FiniteDimensional K E'] (h : E ≤ E') : relNorm h 0 = 0 := by
+theorem relNorm_zero (h : E ≤ E')
+    (hfin : letI : Algebra E E' := (inclusion h).toRingHom.toAlgebra; Module.Finite E E') :
+    relNorm h 0 = 0 := by
   let : Algebra E E' := (inclusion h).toRingHom.toAlgebra
-  have : IsScalarTower K E E' := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
-  have : Module.Finite E E' := Module.Finite.of_restrictScalars_finite K E E'
   rw [relNorm_eq_norm h (fun _ ↦ rfl), Algebra.norm_zero]
 
-/-- When `E'` is finite-dimensional over `K`, the relative norm vanishes exactly at `0`. -/
+/-- When `E'` is finite over `E`, the relative norm vanishes exactly at `0`. -/
 @[simp]
-theorem relNorm_eq_zero_iff [FiniteDimensional K E'] (h : E ≤ E') {x : E'} :
-    relNorm h x = 0 ↔ x = 0 :=
-  ⟨fun hx ↦ by_contra fun hx' ↦ relNorm_ne_zero h hx' hx, fun hx ↦ hx ▸ relNorm_zero h⟩
+theorem relNorm_eq_zero_iff (h : E ≤ E')
+    (hfin : letI : Algebra E E' := (inclusion h).toRingHom.toAlgebra; Module.Finite E E')
+    {x : E'} : relNorm h x = 0 ↔ x = 0 :=
+  ⟨fun hx ↦ by_contra fun hx' ↦ relNorm_ne_zero h hx' hx, fun hx ↦ hx ▸ relNorm_zero h hfin⟩
+
+/-- An intermediate field `E'` finite-dimensional over `K` is finite over every `E ≤ E'`, made
+an `E`-algebra through the inclusion: the finiteness hypothesis of `relNorm_zero`. -/
+theorem finite_of_le [FiniteDimensional K E'] (h : E ≤ E') :
+    letI : Algebra E E' := (inclusion h).toRingHom.toAlgebra; Module.Finite E E' := by
+  let : Algebra E E' := (inclusion h).toRingHom.toAlgebra
+  have : IsScalarTower K E E' := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
+  exact Module.Finite.of_restrictScalars_finite K E E'
 
 /-- The relative norm commutes with inversion. -/
 @[simp]
@@ -106,3 +117,36 @@ theorem relNorm_inv (h : E ≤ E') (x : E') : relNorm h x⁻¹ = (relNorm h x)�
   · exact eq_inv_of_mul_eq_one_right (by rw [← map_mul, mul_inv_cancel₀ hx, map_one])
 
 end TauCeti.IntermediateField
+
+namespace TauCeti
+
+open _root_.IntermediateField TauCeti.IntermediateField
+
+variable {K L : Type*} [Field K] [Field L] [Algebra K L]
+variable {ι : Type*} (f : ι → _root_.IntermediateField K L)
+
+/-- A family `α i ∈ f i` over intermediate fields `f i` of `L / K` is **norm-compatible** if
+`N_{f j / f i}(α j) = α i` whenever `f i ≤ f j`. -/
+@[expose] def IsNormCompatible (α : ∀ i, f i) : Prop :=
+  ∀ ⦃i j : ι⦄ (h : f i ≤ f j), relNorm h (α j) = α i
+
+/-- The norm-compatible families over intermediate fields `f i`, a submonoid of `∏_i f i` under
+termwise multiplication. -/
+@[expose] def normCompatibleFamilies : Submonoid (∀ i, f i) where
+  carrier := {α | IsNormCompatible f α}
+  mul_mem' {α β} hα hβ i j h := by simp [hα h, hβ h]
+  one_mem' i j h := by simp
+
+variable {f}
+
+/-- A family is norm-compatible exactly when `N_{f j / f i}(α j) = α i` for all `f i ≤ f j`. -/
+theorem isNormCompatible_iff {α : ∀ i, f i} :
+    IsNormCompatible f α ↔ ∀ ⦃i j : ι⦄ (h : f i ≤ f j), relNorm h (α j) = α i :=
+  Iff.rfl
+
+@[simp]
+theorem mem_normCompatibleFamilies {α : ∀ i, f i} :
+    α ∈ normCompatibleFamilies f ↔ IsNormCompatible f α :=
+  Iff.rfl
+
+end TauCeti

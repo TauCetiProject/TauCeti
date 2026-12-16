@@ -16,10 +16,10 @@ inclusion (`TauCeti.IntermediateField.FiniteSubextension K L`). The **field of n
 Fontaine and Wintenberger is the set of families `(α_E)_{E ∈ 𝓔_{L/K}}`, `α_E ∈ E`, that are
 compatible under the relative norms: `N_{E'/E}(α_{E'}) = α_E` whenever `E ⊆ E'`. Under termwise
 multiplication it is a commutative monoid, and its units form the inverse limit `lim E^×` of the
-multiplicative groups along the norms. For an arithmetically profinite extension `L / K` of a
-local field it carries an addition, defined by a limit of norms, which makes it a complete
-discretely valued field of characteristic `p`; this file builds its multiplicative structure,
-which needs no hypothesis on `L / K`.
+multiplicative groups along the norms. For an infinite arithmetically profinite extension `L / K`
+of a local field `K` whose residue field has characteristic `p`, it carries an addition, defined
+by a limit of norms, which makes it a complete discretely valued field of characteristic `p`; this
+file builds its multiplicative structure, which needs no hypothesis on `L / K`.
 
 * A norm-compatible family with one zero coordinate is zero, so `X_K(L)` is a commutative group
   with zero: `X_K(L) = X_K(L)^× ∪ {0}`.
@@ -33,11 +33,8 @@ which needs no hypothesis on `L / K`.
 
 ## Main definitions
 
-* `TauCeti.IsNormCompatible f α`: the family `α i ∈ f i` over intermediate fields `f i` is
-  compatible with the relative norms.
-* `TauCeti.normCompatibleFamilies f`: the submonoid of `∏_i f i` of norm-compatible families.
 * `TauCeti.fieldOfNorms K L`: the norm-compatible families over all finite subextensions, the
-  multiplicative monoid of the field of norms.
+  multiplicative monoid of the field of norms, built from `TauCeti.normCompatibleFamilies`.
 * `TauCeti.normCompatibleUnits K L`: the norm-compatible families of units, the inverse limit
   `lim E^×`.
 * `TauCeti.fieldOfNorms.unitsEquiv`: the units of `fieldOfNorms K L` are `lim E^×`.
@@ -67,31 +64,6 @@ namespace TauCeti
 
 variable {K L : Type*} [Field K] [Field L] [Algebra K L]
 
-section Families
-
-variable {ι : Type*} (f : ι → _root_.IntermediateField K L)
-
-/-- A family `α i ∈ f i` over intermediate fields `f i` of `L / K` is **norm-compatible** if
-`N_{f j / f i}(α j) = α i` whenever `f i ≤ f j`. -/
-def IsNormCompatible (α : ∀ i, f i) : Prop :=
-  ∀ ⦃i j : ι⦄ (h : f i ≤ f j), relNorm h (α j) = α i
-
-/-- The norm-compatible families over intermediate fields `f i`, a submonoid of `∏_i f i` under
-termwise multiplication. -/
-def normCompatibleFamilies : Submonoid (∀ i, f i) where
-  carrier := {α | IsNormCompatible f α}
-  mul_mem' {α β} hα hβ i j h := by simp [hα h, hβ h]
-  one_mem' i j h := by simp
-
-variable {f}
-
-@[simp]
-theorem mem_normCompatibleFamilies {α : ∀ i, f i} :
-    α ∈ normCompatibleFamilies f ↔ IsNormCompatible f α :=
-  Iff.rfl
-
-end Families
-
 variable (K L) in
 /-- The **field of norms** `X_K(L)` as a multiplicative monoid: the families `(α_E)_E`, indexed
 by the finite subextensions `E` of `L / K`, with `α_E ∈ E` and `N_{E'/E}(α_{E'}) = α_E` for
@@ -99,6 +71,7 @@ by the finite subextensions `E` of `L / K`, with `α_E ∈ E` and `N_{E'/E}(α_{
 def fieldOfNorms : Submonoid (∀ E : FiniteSubextension K L, E.val) :=
   normCompatibleFamilies Subtype.val
 
+@[simp]
 theorem mem_fieldOfNorms {α : ∀ E : FiniteSubextension K L, E.val} :
     α ∈ fieldOfNorms K L ↔
       ∀ ⦃E E' : FiniteSubextension K L⦄ (h : E.val ≤ E'.val), relNorm h (α E') = α E :=
@@ -109,7 +82,7 @@ other. -/
 theorem zero_mem_fieldOfNorms : (0 : ∀ E : FiniteSubextension K L, E.val) ∈ fieldOfNorms K L :=
   fun _ E' h ↦ by
     have := E'.property
-    simp
+    simp [relNorm_zero h (finite_of_le h)]
 
 /-- The termwise inverse of a norm-compatible family is norm-compatible. -/
 theorem inv_mem_fieldOfNorms {α : ∀ E : FiniteSubextension K L, E.val}
@@ -131,7 +104,7 @@ theorem eq_zero_or_forall_ne_zero {α : ∀ E : FiniteSubextension K L, E.val}
   have hE'' : E.val ≤ E''.val := le_sup_left
   have hE'E'' : E'.val ≤ E''.val := le_sup_right
   have h0 : α E'' = 0 := by_contra fun h0 ↦ relNorm_ne_zero hE'' h0 (by rw [hα hE'', hE])
-  rw [Pi.zero_apply, ← hα hE'E'', h0, relNorm_zero]
+  rw [Pi.zero_apply, ← hα hE'E'', h0, relNorm_zero hE'E'' (finite_of_le hE'E'')]
 
 /-- The zero of `X_K(L)` is the zero family. -/
 noncomputable instance instZero : Zero (fieldOfNorms K L) :=
@@ -184,6 +157,7 @@ def normCompatibleUnits : Subgroup (∀ E : FiniteSubextension K L, (E.val)ˣ) w
   one_mem' _ _ h := by simp
   inv_mem' {u} hu _ _ h := by simp [hu h]
 
+@[simp]
 theorem mem_normCompatibleUnits {u : ∀ E : FiniteSubextension K L, (E.val)ˣ} :
     u ∈ normCompatibleUnits K L ↔ IsNormCompatible Subtype.val fun E ↦ (u E : E.val) :=
   Iff.rfl
@@ -312,6 +286,7 @@ theorem equivOfFiniteDimensional_apply (α : fieldOfNorms K L) :
       ((α : ∀ E : FiniteSubextension K L, E.val) ⟨⊤, inferInstance⟩ : L) :=
   (rfl)
 
+@[simp]
 theorem coe_equivOfFiniteDimensional_symm_apply (x : L) (E : FiniteSubextension K L) :
     (((equivOfFiniteDimensional K L).symm x : fieldOfNorms K L) :
         ∀ E : FiniteSubextension K L, E.val) E =
