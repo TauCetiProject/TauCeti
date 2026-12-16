@@ -160,21 +160,20 @@ theorem hasRankOneCoinvariants_of_primitive_unipotent [IsLocalRing O] [Free O T]
     (x := x) (isUnimodular_iff_notMem_maximalIdeal_smul_top.mpr hx)
 
 /-- Over a domain, a transvection `Matrix.transvection i j a` with `i ≠ j` and `a` not a unit does
-not have free rank-one coinvariants on `n → O`. For `a ≠ 0` the class of the basis vector
-`Pi.single i 1` is a nonzero torsion class, since `a • Pi.single i 1` is the image of
-`Pi.single j 1` under `u - 1`; for `a = 0` the transvection is the identity of a module of rank at
-least two. On `O²` the transvection `Matrix.transvection 0 1 a = !![1, a; 0, 1]` has coinvariants
-`O ⧸ (a) ⊕ O`; for `a` a uniformiser of a discrete valuation ring, the range of `u - 1` lies in the
-maximal ideal times `O²`, so the primitivity hypothesis of
+not have free rank-one coinvariants on `n → O`. For `a` a uniformiser of a discrete valuation ring,
+the range of `u - 1` lies in the maximal ideal times `O²`, so the primitivity hypothesis of
 `hasRankOneCoinvariants_of_primitive_unipotent` cannot be dropped. -/
 theorem not_hasRankOneCoinvariants_toLin'_transvection [IsDomain O] {n : Type*} [Fintype n]
     [DecidableEq n] {i j : n} (hij : i ≠ j) {a : O} (hunit : ¬ IsUnit a) :
     ¬ HasRankOneCoinvariants (Matrix.toLin' (Matrix.transvection i j a) : End O (n → O)) := by
   rcases eq_or_ne a 0 with rfl | ha
+  -- For `a = 0` the transvection is the identity of a module of rank at least two.
   · rw [Matrix.transvection_zero, Matrix.toLin'_apply', Matrix.mulVecLin_one, ← one_eq_id]
     refine not_hasRankOneCoinvariants_one ?_
     rw [finrank_fintype_fun_eq_card]
     exact (Fintype.one_lt_card_iff.mpr ⟨i, j, hij⟩).ne'
+  -- For `a ≠ 0` the class of `Pi.single i 1` is a nonzero torsion class, since
+  -- `a • Pi.single i 1` is the image of `Pi.single j 1` under `u - 1`.
   intro h
   have hd (y : n → O) :
       (Matrix.toLin' (Matrix.transvection i j a) - 1 : End O (n → O)) y =
