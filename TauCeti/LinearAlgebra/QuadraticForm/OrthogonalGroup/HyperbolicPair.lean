@@ -283,11 +283,6 @@ theorem hyperbolicPairSpecialTorus_smul (hu : Q u = 0) (hv : Q v = 0) (huv : pol
     hyperbolicPairSpecialTorus Q hu' hv' huv' = hyperbolicPairSpecialTorus Q hu hv huv :=
   MonoidHom.ext fun t => Subtype.ext (by simp [hyperbolicPairTorus_smul hu hv huv a hu' hv' huv'])
 
-/-- An element of `SO(Q)` lies in the stabilizer of `x` exactly when it fixes `x`. -/
-theorem mem_stabilizer_specialOrthogonalGroup_iff {g : specialOrthogonalGroup Q} {x : M} :
-    g ∈ MulAction.stabilizer (specialOrthogonalGroup Q) x ↔ (g : M ≃ₗ[R] M) x = x := by
-  rw [MulAction.mem_stabilizer_iff, Subgroup.smul_def, LinearEquiv.smul_def]
-
 /-- The torus of a hyperbolic pair in `SO(Q)` stabilizes every vector orthogonal to the pair. -/
 theorem hyperbolicPairSpecialTorus_mem_stabilizer (hu : Q u = 0) (hv : Q v = 0)
     (huv : polar Q u v = 1) (t : Rˣ) {x : M} (hxu : polar Q x u = 0) (hxv : polar Q x v = 0) :
