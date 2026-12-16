@@ -40,7 +40,7 @@ theorem legendreMeasure_def : legendreMeasure = volume.restrict (Icc (-1) 1) := 
 
 instance : IsFiniteMeasure legendreMeasure := by
   rw [legendreMeasure_def]
-  exact isFiniteMeasure_restrict.mpr measure_Icc_lt_top.ne
+  exact Real.isFiniteMeasure_restrict_Icc (-1) 1
 
 /-- `legendreMeasure` is carried by `[-1, 1]`. -/
 theorem ae_mem_Icc_legendreMeasure : ∀ᵐ t ∂legendreMeasure, t ∈ Icc (-1 : ℝ) 1 := by

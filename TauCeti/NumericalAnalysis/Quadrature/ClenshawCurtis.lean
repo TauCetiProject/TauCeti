@@ -37,8 +37,9 @@ on every polynomial of degree at most `n + 1`. Positivity and
 exactness give, through Steklov's theorem, the convergence of the rules for every continuous
 function on `[-1, 1]`.
 
-At `n = 0` the single node is `cos 0 = 1` with weight `2`; the rule is then exact on constants
-only, so the explicit weights and the exactness in degree `n + 1` assume `n ≠ 0`.
+At `n = 0` the single node is `cos 0 = 1` with weight `2`; the rule then has degree of exactness
+zero: it integrates constants exactly but fails on `x`. So the explicit weights and the exactness
+in degree `n + 1` assume `n ≠ 0`.
 
 ## Main definitions
 

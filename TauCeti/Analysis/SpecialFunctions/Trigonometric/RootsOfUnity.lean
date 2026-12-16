@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Complex
+import TauCeti.Algebra.BigOperators.Finset.Range
 
 /-!
 # Real and imaginary parts of sums of roots of unity
@@ -160,9 +161,8 @@ theorem sum_range_ite_mul_cos_mul_pi_div {n : ℕ} (hn : n ≠ 0) (r : ℤ) :
       (if k < n then g k else 0) + (if k = 0 then 0 else g k) := by
     have := mem_range.mp hk
     split_ifs <;> first | (exfalso; omega) | ring
-  have h1 : ∑ k ∈ range (n + 1), (if k < n then g k else 0) = ∑ k ∈ range n, g k := by
-    rw [sum_range_succ, ite_eq_right (lt_irrefl n), add_zero]
-    exact sum_congr rfl fun k hk ↦ ite_eq_left (mem_range.mp hk)
+  have h1 : ∑ k ∈ range (n + 1), (if k < n then g k else 0) = ∑ k ∈ range n, g k :=
+    sum_range_ite_lt g (Nat.le_succ n)
   have h2 : ∑ k ∈ range (n + 1), (if k = 0 then 0 else g k) = ∑ k ∈ range n, g (k + 1) := by
     simp [sum_range_succ']
   rw [sum_congr rfl hc, sum_add_distrib, h1, h2, ← hfull, two_mul, sum_range_add,
