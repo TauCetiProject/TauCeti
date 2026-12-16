@@ -12,14 +12,15 @@ public import TauCeti.Algebra.Bialgebra.TensorProduct
 /-!
 # Reindexing finite tensor powers of commutative Hopf algebras
 
-Over a commutative ring, the tensor power of a commutative Hopf algebra indexed
-by a finite type has one factor for each index. A function on indices sends each
-source factor to the target factor at its image. The induced coalgebra map
-transports comodule coactions by corestriction in categorical Hecke data.
+Over a commutative ring, a finite tensor power has one copy of the Hopf algebra per index.
+A function on indices sends each source factor to the target factor at its image.
+Corestriction along the induced coalgebra map transports comodule coactions in categorical
+Hecke data.
 
 ## Main results
 
 * `CommHopfAlgCat.tensorPower`: the tensor power indexed by a finite type.
+* `CommHopfAlgCat.tensorPower_of_isEmpty`: the empty tensor power is the base ring.
 * `CommHopfAlgCat.tensorPowerFactor`: the inclusion of an indexed factor.
 * `CommHopfAlgCat.tensorPower_hom_ext`: morphisms are determined by their factor maps.
 * `CommHopfAlgCat.tensorPowerLift`: extend a family of factor maps to the tensor power.
@@ -80,31 +81,24 @@ private theorem liftFactors_factor (B : CommHopfAlgCat.{u} R) :
   | succ n ih =>
       intro g i a
       let tail := liftFactors H B n (fun j => g j.succ)
-      have onTensor (x : H) (y : finPower H n) :
-          liftFactors H B (n + 1) g (x ⊗ₜ[R] y) = g 0 x * tail y := by
-        -- Reduce the recursive lift before applying lemmas on the binary tensor product.
-        change Bialgebra.mulBialgHom R B
-          (Bialgebra.TensorProduct.map (g 0) tail (x ⊗ₜ[R] y)) = g 0 x * tail y
-        simp only [Bialgebra.TensorProduct.map_tmul, Bialgebra.coe_mulBialgHom,
-          LinearMap.mul'_apply]
+      have hproduct : (liftFactors H B (n + 1) g).toAlgHom =
+          Algebra.TensorProduct.productMap (g 0).toAlgHom tail.toAlgHom := by
+        rw [liftFactors, BialgHom.comp_toAlgHom, Bialgebra.mulBialgHom_toAlgHom,
+          Bialgebra.TensorProduct.map_toAlgHom, Algebra.TensorProduct.productMap_eq_comp_map]
       cases i using Fin.cases with
       | zero =>
-          -- Reduce `Fin.cases` to the left inclusion before rewriting its application.
-          change liftFactors H B (n + 1) g
+          -- Reduce the private factor at zero and expose the underlying algebra map.
+          change (liftFactors H B (n + 1) g).toAlgHom
             (includeLeft (H₂ := finPower H n) a) = g 0 a
-          calc
-            _ = g 0 a * tail 1 := by rw [includeLeft_apply]; exact onTensor a 1
-            _ = _ := by simp
+          rw [hproduct, includeLeft_apply]
+          exact Algebra.TensorProduct.productMap_left_apply (g 0).toAlgHom tail.toAlgHom a
       | succ j =>
-          -- Reduce `Fin.cases` to the right inclusion applied to the tail factor.
-          change liftFactors H B (n + 1) g
+          -- Reduce the private factor at a successor to the right inclusion.
+          change (liftFactors H B (n + 1) g).toAlgHom
             (includeRight (H₁ := H) (finFactor H n j a)) = g j.succ a
-          calc
-            _ = g 0 1 * tail (finFactor H n j a) := by
-              rw [includeRight_apply]
-              exact onTensor 1 (finFactor H n j a)
-            _ = tail (finFactor H n j a) := by simp
-            _ = _ := ih (fun k => g k.succ) j a
+          rw [hproduct, includeRight_apply]
+          exact (Algebra.TensorProduct.productMap_right_apply (g 0).toAlgHom tail.toAlgHom
+            (finFactor H n j a)).trans (ih (fun k => g k.succ) j a)
 
 /-- Two maps from an ordered tensor power agree if they agree on every factor. -/
 private theorem finPower_ext (B : CommHopfAlgCat.{u} R) :
@@ -117,7 +111,7 @@ private theorem finPower_ext (B : CommHopfAlgCat.{u} R) :
       exact BialgHom.ext_of_ring
   | succ n ih =>
       intro f g h
-      -- Expose the tensor product in the types so the extensionality lemma can match it.
+      -- Expose the successor tensor product in the types of the maps for extensionality.
       change (H ⊗[R] finPower H n) →ₐc[R] B at f g
       have hr : f.comp (includeRight (H₁ := H)) = g.comp includeRight := by
         apply ih
@@ -130,22 +124,22 @@ private theorem finPower_ext (B : CommHopfAlgCat.{u} R) :
       · rw [← includeRight_toAlgHom]
         exact AlgHom.ext fun b => BialgHom.congr_fun hr b
 
-/-- Label factors using the finite enumeration that supplies the factor count. -/
-private noncomputable def tensorPowerIndex (I : Type*) [Finite I] :
-    I ≃ Fin (@Fintype.card I (Fintype.ofFinite I)) :=
-  @Fintype.equivFin I (Fintype.ofFinite I)
-
-/-- The ordered tensor power of `Nat.card I` copies of `H`, with `R` as the empty
-power. The count comes from `Fintype.ofFinite I`, and `tensorPowerFactor` uses
-`Fintype.equivFin` for the same finite enumeration. -/
+/-- The ordered tensor power with one copy of `H` per index of the finite type `I`.
+`Fintype.ofFinite` supplies the count, and `tensorPowerFactor` uses `Fintype.equivFin`
+to label the factors. -/
 noncomputable def tensorPower (I : Type*) [Finite I] : CommHopfAlgCat.{u} R :=
   finPower H (@Fintype.card I (Fintype.ofFinite I))
+
+/-- The tensor power over an empty index type is the base ring. -/
+@[simp]
+theorem tensorPower_of_isEmpty {I : Type*} [IsEmpty I] : tensorPower H I = of R R := by
+  simp only [tensorPower, Fintype.card_eq_zero, finPower]
 
 variable {I J K : Type*} [Finite I] [Finite J] [Finite K]
 
 /-- Include the copy of the Hopf algebra at index `i`. -/
 noncomputable def tensorPowerFactor (i : I) : H →ₐc[R] tensorPower H I :=
-  finFactor H _ (tensorPowerIndex I i)
+  finFactor H _ (@Fintype.equivFin I (Fintype.ofFinite I) i)
 
 /-- Morphisms from a finite tensor power agree if they agree on each indexed factor. -/
 theorem tensorPower_hom_ext {B : CommHopfAlgCat.{u} R} {f g : tensorPower H I ⟶ B}
@@ -153,27 +147,22 @@ theorem tensorPower_hom_ext {B : CommHopfAlgCat.{u} R} {f g : tensorPower H I �
     f = g := by
   apply hom_ext
   refine finPower_ext H B (@Fintype.card I (Fintype.ofFinite I)) (f := f.hom) (g := g.hom) ?_
-  intro j a
-  let e := tensorPowerIndex I
-  have he : e (e.symm j) = j := e.apply_symm_apply j
-  rw [← he]
-  exact h (e.symm j) a
+  exact ((@Fintype.equivFin I (Fintype.ofFinite I)).forall_congr_right
+    (q := fun j => ∀ a, f.hom (finFactor H _ j a) = g.hom (finFactor H _ j a))).mp h
 
 /-- Extend a family of factor maps to a morphism from the finite tensor power. -/
 noncomputable def tensorPowerLift {B : CommHopfAlgCat.{u} R} (g : I → H →ₐc[R] B) :
     tensorPower H I ⟶ B :=
-  ⟨liftFactors H B _ (fun j => g ((tensorPowerIndex I).symm j))⟩
+  ⟨liftFactors H B _ (fun j => g ((@Fintype.equivFin I (Fintype.ofFinite I)).symm j))⟩
 
 /-- The lift restricts to the specified map on each factor. -/
 @[simp]
 theorem tensorPowerLift_factor {B : CommHopfAlgCat.{u} R} (g : I → H →ₐc[R] B)
     (i : I) (a : H) :
     (tensorPowerLift H g).hom (tensorPowerFactor H i a) = g i a := by
-  let e := tensorPowerIndex I
-  calc
-    _ = g (e.symm (e i)) a :=
-      liftFactors_factor H B _ (fun j => g (e.symm j)) (e i) a
-    _ = _ := by rw [Equiv.symm_apply_apply]
+  let e := @Fintype.equivFin I (Fintype.ofFinite I)
+  simpa only [tensorPowerLift, tensorPowerFactor, Equiv.symm_apply_apply] using
+    (liftFactors_factor H B _ (fun j => g (e.symm j)) (e i) a)
 
 /-- Send the factor at `i` to the factor at `f i`. -/
 noncomputable def reindex (f : I → J) : tensorPower H I ⟶ tensorPower H J :=
@@ -194,10 +183,11 @@ theorem reindex_id : reindex H (id : I → I) = 𝟙 (tensorPower H I) := by
   exact reindex_factor H id i a
 
 /-- Reindexing along a composite agrees with successive reindexing. -/
+@[simp]
 theorem reindex_comp (f : I → J) (g : J → K) :
     reindex H (g ∘ f) = reindex H f ≫ reindex H g := by
   apply tensorPower_hom_ext H
   intro i a
-  simp only [hom_comp, BialgHom.comp_apply, reindex_factor, Function.comp_apply]
+  simp only [hom_comp, BialgHom.coe_comp, reindex_factor, Function.comp_apply]
 
 end CommHopfAlgCat
