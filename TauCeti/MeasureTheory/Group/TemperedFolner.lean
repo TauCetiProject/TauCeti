@@ -1,0 +1,114 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.MeasureTheory.Measure.Typeclasses.Finite
+public import Mathlib.Topology.Algebra.Group.Pointwise
+public import Mathlib.Topology.Instances.ENNReal.Lemmas
+
+/-!
+# Tempered Følner sequences
+
+The tempering bound compares the union of all earlier inverse products with the
+current window. The Følner condition tests left thickenings by compact sets that
+contain the identity. We use actual compact windows, since thickening can change
+the measure of a set when the set changes on a null set.
+
+See E. Lindenstrauss, *Pointwise theorems for amenable groups*, Definition 1.1.
+-/
+
+@[expose] public section
+
+open Filter Set
+open scoped ENNReal Pointwise Topology symmDiff
+
+namespace MeasureTheory
+
+variable {H : Type*} [TopologicalSpace H] [MeasurableSpace H] [Inv H]
+
+/-- Compact Følner windows with tempering constant `C`. For a locally compact group
+one takes `m` to be a left Haar measure. The stability results need no invariance. -/
+structure TemperedFolnerSequence [Mul H] [One H] (m : Measure H) (F : ℕ → Set H)
+    (C : ℝ≥0∞) : Prop where
+  compact : ∀ j, IsCompact (F j)
+  measurable : ∀ j, MeasurableSet (F j)
+  pos : ∀ j, 0 < m (F j)
+  measure_lt_top : ∀ j, m (F j) < ∞
+  ne_top : C ≠ ∞
+  bound : ∀ j, m (⋃ k < j, (F k)⁻¹ * F j) ≤ C * m (F j)
+  tendsto : ∀ K : Set H, IsCompact K → 1 ∈ K →
+    Tendsto (fun j ↦ m ((K * F j) ∆ F j) / m (F j)) atTop (𝓝 0)
+
+namespace TemperedFolnerSequence
+
+section
+
+variable [Mul H] [One H] {m : Measure H} {F : ℕ → Set H} {C c : ℝ≥0∞}
+
+/-- A subsequence has the same tempering constant. -/
+theorem subseq (h : TemperedFolnerSequence m F C) {φ : ℕ → ℕ} (hφ : StrictMono φ) :
+    TemperedFolnerSequence m (F ∘ φ) C where
+  compact j := h.compact (φ j)
+  measurable j := h.measurable (φ j)
+  pos j := h.pos (φ j)
+  measure_lt_top j := h.measure_lt_top (φ j)
+  ne_top := h.ne_top
+  bound j := by
+    refine (measure_mono ?_).trans (h.bound (φ j))
+    refine iUnion₂_subset fun k hk ↦ ?_
+    exact subset_iUnion_of_subset (φ k) (subset_iUnion_of_subset (hφ hk) Subset.rfl)
+  tendsto K hK h1 := (h.tendsto K hK h1).comp hφ.tendsto_atTop
+
+/-- Removing any finite initial segment preserves the tempering constant. -/
+theorem tail (h : TemperedFolnerSequence m F C) (n : ℕ) :
+    TemperedFolnerSequence m (fun j ↦ F (j + n)) C :=
+  h.subseq (φ := fun j ↦ j + n) (fun _ _ hlt ↦ Nat.add_lt_add_right hlt n)
+
+/-- A positive finite change of scale preserves the bound and the Følner ratios. -/
+theorem smul (h : TemperedFolnerSequence m F C) (hc : c ≠ 0) (ht : c ≠ ∞) :
+    TemperedFolnerSequence (c • m) F C where
+  compact := h.compact
+  measurable := h.measurable
+  pos j := by
+    rw [smul_apply, smul_eq_mul]
+    exact pos_iff_ne_zero.mpr (mul_ne_zero hc (h.pos j).ne')
+  measure_lt_top j := by
+    rw [smul_apply, smul_eq_mul]
+    exact ENNReal.mul_lt_top ht.lt_top (h.measure_lt_top j)
+  ne_top := h.ne_top
+  bound j := by
+    rw [smul_apply, smul_apply, smul_eq_mul, smul_eq_mul, mul_left_comm C]
+    exact mul_le_mul_right (h.bound j) c
+  tendsto K hK h1 := by
+    simp only [smul_apply, smul_eq_mul, ENNReal.mul_div_mul_left _ _ hc ht]
+    exact h.tendsto K hK h1
+
+/-- The choice of normalization of Haar measure does not affect this property. -/
+theorem smul_iff (hc : c ≠ 0) (ht : c ≠ ∞) :
+    TemperedFolnerSequence (c • m) F C ↔ TemperedFolnerSequence m F C := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h.smul hc ht⟩
+  simpa only [smul_smul, ENNReal.inv_mul_cancel hc ht, one_smul] using
+    h.smul (ENNReal.inv_ne_zero.mpr ht) (ENNReal.inv_ne_top.mpr hc)
+
+end
+
+/-- The whole space works on every compact group with a nonzero finite measure.
+In particular this applies to the counting measure of a finite group. -/
+theorem univ [Monoid H] [CompactSpace H] (m : Measure H) [NeZero m] [IsFiniteMeasure m] :
+    TemperedFolnerSequence m (fun _ ↦ Set.univ) 1 where
+  compact _ := isCompact_univ
+  measurable _ := MeasurableSet.univ
+  pos _ := pos_iff_ne_zero.mpr (Measure.measure_univ_ne_zero.mpr (NeZero.ne m))
+  measure_lt_top _ := MeasureTheory.measure_lt_top _ _
+  ne_top := ENNReal.one_ne_top
+  bound _ := by rw [one_mul]; exact measure_mono (subset_univ _)
+  tendsto K _ h1 := by
+    simp only [mul_univ_of_one_mem h1, symmDiff_self, bot_eq_empty, measure_empty, ENNReal.zero_div]
+    exact tendsto_const_nhds
+
+end TemperedFolnerSequence
+
+end MeasureTheory
