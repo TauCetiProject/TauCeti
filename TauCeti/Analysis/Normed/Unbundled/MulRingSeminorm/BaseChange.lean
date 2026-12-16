@@ -171,8 +171,9 @@ private theorem extend_comp_includeRight (z : MulRingSeminorm (K ⊗[k] A))
   have hyK : Isometry (ι.comp (baseToResidueField hK y hy)) :=
     (isometry_residueFieldMap _ _).comp <|
       AddMonoidHomClass.isometry_of_norm _ (norm_baseToResidueField hK y hy)
-  have hι (a : A) : ι (y.residueMap a) = z.residueMap (1 ⊗ₜ a) :=
-    residueFieldMap_residueMap _ _ a
+  have hι (a : A) : ι (y.residueMap a) = z.residueMap (1 ⊗ₜ a) := by
+    rw [residueFieldMap_residueMap, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
+      Algebra.TensorProduct.includeRight_apply]
   have key : ι.comp (tensorToResidueField hK y hy) = z.residueMap := by
     refine Algebra.TensorProduct.ringHom_ext ?_ ?_
     · have := RingHom.ext_of_denseRange_div hK hyK.continuous hzK.continuous fun c ↦ by
@@ -225,8 +226,9 @@ theorem baseChangeEquiv_symm_apply
     (z : {z : MulRingSeminorm (K ⊗[k] A) // ∀ h, z (h ⊗ₜ 1) = ‖h‖})
     (a : A) :
     ((baseChangeEquiv hK).symm z : MulRingSeminorm A) a =
-      (z : MulRingSeminorm (K ⊗[k] A)) (1 ⊗ₜ a) :=
-  comp_apply _ _ _
+      (z : MulRingSeminorm (K ⊗[k] A)) (1 ⊗ₜ a) := by
+  rw [baseChangeEquiv, Equiv.coe_fn_symm_mk, comp_apply, AlgHom.toRingHom_eq_coe,
+    RingHom.coe_coe, Algebra.TensorProduct.includeRight_apply]
 
 omit [CompleteSpace K] in
 /-- The elements of `K ⊗[k] A` that become elements of `A` after multiplication by an element of
