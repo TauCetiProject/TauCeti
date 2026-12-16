@@ -10,6 +10,7 @@ public import Mathlib.Probability.Moments.SubGaussian
 public import TauCeti.Probability.RandomField.MetricEntropy
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
+import TauCeti.MeasureTheory.Integral.Lebesgue.BiUnion
 import TauCeti.Probability.Distributions.Gaussian.MeanVariance
 import TauCeti.Probability.Moments.SubGaussian.Basic
 import TauCeti.Probability.Moments.SubGaussian.Gaussian.Real
@@ -36,12 +37,17 @@ finite entropy integral makes the expected modulus tend to `0` with `δ`.
 
 ## Main results
 
-* `ProbabilityTheory.IsGaussianProcess.hasSubgaussianMGF_sub`: an increment `f s − f t` of a
+* `TauCeti.ofReal_integral_sup'_sub_le_entropyIntegral_of_hasSubgaussianMGF` and
+  `TauCeti.ofReal_integral_sup'_abs_sub_le_entropyIntegral_of_hasSubgaussianMGF`: both bounds,
+  `E max_{t ∈ F} (X t − X c) ≤ 12 J(diam T / 2)` and `E max |X t − X s| ≤ 30 J(δ)`, for every
+  process `X` whose increments are sub-Gaussian with variance proxy `d(s, t)²`.
+* `ProbabilityTheory.IsGaussianProcess.hasSubgaussianMGF_fun_sub`: an increment `f s − f t` of a
   Gaussian field with `E f s = E f t` is sub-Gaussian with variance proxy `d(s, t)²`.
-* `ProbabilityTheory.IsGaussianProcess.integral_sup'_le_entropyIntegral`: Dudley's bound
+* `ProbabilityTheory.IsGaussianProcess.ofReal_integral_sup'_le_entropyIntegral`: Dudley's bound
   `E max_F f ≤ 12 J(diam T / 2)` for a centred Gaussian field, in `ℝ≥0∞`.
-* `ProbabilityTheory.IsGaussianProcess.integral_sup'_abs_sub_le_entropyIntegral`: Dudley's bound
-  `E max |f t − f s| ≤ 30 J(δ)` on the modulus of continuity.
+* `ProbabilityTheory.IsGaussianProcess.ofReal_integral_sup'_abs_sub_le_entropyIntegral`: Dudley's
+  bound `E max |f t − f s| ≤ 30 J(δ)` on the modulus of continuity, for a Gaussian field with
+  constant mean.
 * `TauCeti.dudley_entropy_bound`: both bounds with one unspecified absolute constant.
 
 ## Implementation notes
@@ -55,7 +61,9 @@ with proxy `(3 ε / 2ᵏ)²`, so the finite sub-Gaussian maximal inequality
 `6 (ε / 2ᵏ) (log N(ε / 2ᵏ))^{1/2}`, which is at most `12` times the entropy integral over
 `(ε / 2ᵏ⁺¹, ε / 2ᵏ]`. The remainder is a maximum of `|F|` increments of proxy at most
 `(2 ε / 2ᴷ)²` and vanishes as `K → ∞`, because `F` is finite. The only property of the field the
-argument uses is that its increments are sub-Gaussian with proxy the squared canonical distance.
+argument uses is that its increments are sub-Gaussian with proxy the squared canonical distance, so
+both bounds are proved for any such process and the Gaussian forms follow from
+`ProbabilityTheory.IsGaussianProcess.hasSubgaussianMGF_fun_sub`.
 
 ## References
 
@@ -98,8 +106,7 @@ private theorem integral_sup'_sub_le [IsProbabilityMeasure P]
   have hI : I.Nonempty := hs.image _
   have hsup (ω : Ω) : s.sup' hs (fun j ↦ X (a j) ω - X (b j) ω) =
       I.sup' hI (fun p ↦ X p.1 ω - X p.2 ω) := by
-    rw [sup'_image]
-    rfl
+    simp only [I, sup'_image, Function.comp_def]
   simp only [hsup]
   have hY (p : T × T) (hp : p ∈ I) :
       HasSubgaussianMGF (fun ω ↦ X p.1 ω - X p.2 ω) (r ^ 2).toNNReal P := by
@@ -115,6 +122,22 @@ private theorem integral_sup'_sub_le [IsProbabilityMeasure P]
         rw [Real.coe_toNNReal _ (sq_nonneg r)]
         exact Real.sqrt_le_sqrt (by linarith)
     _ = r * √(2 * Real.log n) := by rw [Real.sqrt_mul (sq_nonneg r), Real.sqrt_sq hr]
+
+/-- A maximum of increments of `X` over pairs of indices at canonical distance at most `r`, all
+lying in a set of at most `m ^ 2` pairs, has expectation at most `2 r (log m)^{1/2}`. -/
+private theorem integral_sup'_sub_le_of_card_le_sq [IsProbabilityMeasure P]
+    (hX : ∀ s t, HasSubgaussianMGF (fun ω ↦ X s ω - X t ω) (canonicalDist f P s t ^ 2).toNNReal P)
+    {ι : Type*} {s : Finset ι} (hs : s.Nonempty) {a b : ι → T} {r : ℝ} (hr : 0 ≤ r)
+    (hab : ∀ j ∈ s, canonicalDist f P (a j) (b j) ≤ r) {S : Finset (T × T)}
+    (hS : ∀ j ∈ s, (a j, b j) ∈ S) {m : ℕ} (hm : S.card ≤ m ^ 2) :
+    ∫ ω, s.sup' hs (fun j ↦ X (a j) ω - X (b j) ω) ∂P ≤ 2 * r * √(Real.log m) := by
+  refine (integral_sup'_sub_le hX hs hr hab hS hm).trans_eq ?_
+  have hlog : 2 * Real.log ((m ^ 2 : ℕ) : ℝ) = 2 ^ 2 * Real.log m := by
+    push_cast
+    rw [Real.log_pow]
+    ring
+  rw [hlog, Real.sqrt_mul (by positivity), Real.sqrt_sq zero_le_two]
+  ring
 
 /-- A maximum of finitely many increments of `X` is integrable. -/
 private theorem integrable_sup'_sub
@@ -158,12 +181,8 @@ private theorem integral_sup'_sub_le_sum [IsProbabilityMeasure P] (hf : IsSecond
     have hcard : (D (k + 1) ×ˢ D k).card ≤ m k ^ 2 := by
       rw [card_product, sq]
       exact Nat.mul_le_mul (hm k).1 (hm k).2
-    refine (integral_sup'_sub_le hX hs (by positivity) (fun j _ ↦ hlink (τ j))
-      (fun j _ ↦ mem_product.mpr ⟨hqD _ _, hqD _ _⟩) hcard).trans_eq ?_
-    rw [Nat.cast_pow, Real.log_pow, Nat.cast_ofNat, ← mul_assoc,
-      show (2 : ℝ) * 2 = 2 ^ 2 by norm_num, Real.sqrt_mul (by positivity),
-      Real.sqrt_sq zero_le_two]
-    ring
+    exact (integral_sup'_sub_le_of_card_le_sq hX hs (by positivity) (fun j _ ↦ hlink (τ j))
+      (fun j _ ↦ mem_product.mpr ⟨hqD _ _, hqD _ _⟩) hcard).trans_eq (by ring)
   -- Telescope `X t − X (q 0 t)` through the scales `0, …, K`.
   have hle (ω : Ω) : s.sup' hs (fun j ↦ X (τ j) ω - X (q 0 (τ j)) ω) ≤
       A ω + ∑ k ∈ range K, B k ω := by
@@ -184,20 +203,6 @@ private theorem integral_sup'_sub_le_sum [IsProbabilityMeasure P] (hf : IsSecond
         rw [integral_add hAi (integrable_finsetSum _ fun k _ ↦ hBi k),
           integral_finsetSum _ fun k _ ↦ hBi k]
     _ ≤ _ := add_le_add hA (sum_le_sum fun k _ ↦ hB k)
-
-/-- The lower integrals of a function over the consecutive dyadic intervals
-`(ε / 2ᵏ⁺¹, ε / 2ᵏ]`, `k < K`, add up to its integral over `(ε / 2ᴷ, ε]`. -/
-private theorem sum_lintegral_Ioc_div_pow (g : ℝ → ℝ≥0∞) {ε : ℝ} (hε : 0 ≤ ε) (K : ℕ) :
-    ∑ k ∈ range K, ∫⁻ x in Ioc (ε / 2 ^ (k + 1)) (ε / 2 ^ k), g x =
-      ∫⁻ x in Ioc (ε / 2 ^ K) ε, g x := by
-  induction K with
-  | zero => simp
-  | succ K ih =>
-    have h₁ : ε / 2 ^ (K + 1) ≤ ε / 2 ^ K :=
-      div_le_div_of_nonneg_left hε (by positivity) (pow_le_pow_right₀ one_le_two K.le_succ)
-    have h₂ : ε / 2 ^ K ≤ ε := div_le_self hε (one_le_pow₀ one_le_two)
-    rw [sum_range_succ, ih, ← Ioc_union_Ioc_eq_Ioc h₁ h₂,
-      lintegral_union measurableSet_Ioc (Ioc_disjoint_Ioc_of_le le_rfl), add_comm]
 
 /-- The link bounds of the chaining inequality, summed over the scales `k < K`, are at most twice
 the entropy integral up to `ε`: `ε / 2ᵏ (log N(ε / 2ᵏ))^{1/2}` is at most twice the integral of
@@ -227,7 +232,7 @@ private theorem sum_ofReal_le_entropyIntegral
   calc _ ≤ ∑ k ∈ range K, 2 * ∫⁻ x in Ioc (ε / 2 ^ (k + 1)) (ε / 2 ^ k), sqrtEntropy f P x :=
         sum_le_sum fun k _ ↦ hscale k
     _ = 2 * ∫⁻ x in Ioc (ε / 2 ^ K) ε, sqrtEntropy f P x := by
-        rw [← mul_sum, sum_lintegral_Ioc_div_pow _ hε.le]
+        rw [← mul_sum, sum_lintegral_Ioc_div_pow]
     _ ≤ _ := by
         rw [entropyIntegral_def]
         gcongr 2 * ?_
@@ -302,7 +307,7 @@ private theorem integral_sup'_sub_le_add_add
 at most `N(ε)` points, at canonical distance at most `2 ε`. If the covering numbers are finite at
 every positive radius, the expected maximum over a finite family of the increments
 `X t − X (π₀ t)` is at most `12 J(ε)`. -/
-private theorem ofReal_integral_sup'_sub_le_entropyIntegral [IsProbabilityMeasure P]
+private theorem ofReal_integral_sup'_sub_centre_le_entropyIntegral [IsProbabilityMeasure P]
     (hf : IsSecondOrderField f P)
     (hX : ∀ s t, HasSubgaussianMGF (fun ω ↦ X s ω - X t ω) (canonicalDist f P s t ^ 2).toNNReal P)
     (hN : ∀ x, 0 < x → canonicalCoveringNumber f P x ≠ ⊤) {ε : ℝ} (hε : 0 < ε)
@@ -357,63 +362,29 @@ private theorem ofReal_integral_sup'_sub_le_entropyIntegral [IsProbabilityMeasur
         · exact sum_ofReal_le_entropyIntegral hN hε K
     _ = _ := by rw [← mul_assoc, add_comm]; norm_num
 
-end TauCeti
 
-namespace ProbabilityTheory.IsGaussianProcess
-
-open TauCeti
-
-variable {Ω T : Type*} [MeasurableSpace Ω] {P : Measure Ω} {f : T → Ω → ℝ}
-
-/-- An increment `f s − f t` of a Gaussian field whose values at `s` and `t` have the same mean is
-centred Gaussian with variance `d(s, t)²`, so it is sub-Gaussian with variance proxy the squared
-canonical distance. -/
-theorem hasSubgaussianMGF_sub (hf : IsGaussianProcess f P) {s t : T} (hst : P[f s] = P[f t]) :
-    HasSubgaussianMGF (fun ω ↦ f s ω - f t ω) (canonicalDist f P s t ^ 2).toNNReal P := by
-  have := hf.isProbabilityMeasure
-  have hlaw := (hf.hasGaussianLaw_fun_sub (s := s) (t := t)).hasLaw_gaussianReal
-  have hmean : P[fun ω ↦ f s ω - f t ω] = 0 := by
-    rw [integral_sub (hf.hasGaussianLaw_eval s).integrable (hf.hasGaussianLaw_eval t).integrable,
-      hst, sub_self]
-  have hvar : Var[fun ω ↦ f s ω - f t ω; P] = canonicalDist f P s t ^ 2 := by
-    rw [hf.isSecondOrderField.canonicalDist_sq_eq_variance_add, hst, sub_self]
-    simp only [ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, add_zero]
-    rfl
-  rw [hmean, hvar] at hlaw
-  exact hlaw.hasSubgaussianMGF
-
-/-- **Dudley's entropy bound** for the supremum of a centred Gaussian field: for every finite
-nonempty `F ⊆ T`, `E max_F f ≤ 12 ∫_0^{diam T / 2} H(ε)^{1/2} dε`, as an inequality in `ℝ≥0∞`
-with `H(ε) = log N(ε)` the metric entropy of `T` for the canonical pseudometric. -/
-theorem integral_sup'_le_entropyIntegral (hf : IsGaussianProcess f P) (h0 : ∀ t, P[f t] = 0)
-    {F : Finset T} (hF : F.Nonempty) :
-    ENNReal.ofReal (∫ ω, F.sup' hF (fun t ↦ f t ω) ∂P) ≤
+/-- **Dudley's entropy bound** for the supremum of a process with sub-Gaussian increments: if every
+increment `X s − X t` is sub-Gaussian with variance proxy `d(s, t)²` for the canonical pseudometric
+`d` of a second-order field `f`, then for every point `c` and every finite nonempty `F ⊆ T`,
+`E max_{t ∈ F} (X t − X c) ≤ 12 ∫_0^{diam T / 2} H(ε)^{1/2} dε`, as an inequality in `ℝ≥0∞` with
+`H(ε) = log N(ε)` the metric entropy of `T` for `d`. -/
+theorem ofReal_integral_sup'_sub_le_entropyIntegral_of_hasSubgaussianMGF [IsProbabilityMeasure P]
+    (hf : IsSecondOrderField f P)
+    (hX : ∀ s t, HasSubgaussianMGF (fun ω ↦ X s ω - X t ω) (canonicalDist f P s t ^ 2).toNNReal P)
+    {F : Finset T} (hF : F.Nonempty) (c : T) :
+    ENNReal.ofReal (∫ ω, F.sup' hF (fun t ↦ X t ω - X c ω) ∂P) ≤
       12 * entropyIntegral f P (canonicalDiam f P / 2) := by
-  have := hf.isProbabilityMeasure
-  have hf2 := hf.isSecondOrderField
-  have hX (s t : T) := hf.hasSubgaussianMGF_sub (s := s) (t := t) (by rw [h0, h0])
   rcases eq_top_or_lt_top (entropyIntegral f P (canonicalDiam f P / 2)) with hJ | hJ
   · simp [hJ]
   have hN (x : ℝ) (hx : 0 < x) :=
     (canonicalCoveringNumber_lt_top_of_entropyIntegral_lt_top hJ hx).ne
-  have hD := hf2.canonicalDiam_lt_top_of_entropyIntegral_lt_top hJ
-  obtain ⟨c, -⟩ := id hF
+  have hD := hf.canonicalDiam_lt_top_of_entropyIntegral_lt_top hJ
   have : Nonempty T := ⟨c⟩
-  -- Centre the maximum at `c`, then chain from the single centre `c` at any radius `≥ diam T`.
-  have hcent : ∫ ω, F.sup' hF (fun t ↦ f t ω) ∂P =
-      ∫ ω, F.sup' hF (fun t ↦ f t ω - f c ω) ∂P := by
-    have hsplit (ω : Ω) : F.sup' hF (fun t ↦ f t ω) =
-        F.sup' hF (fun t ↦ f t ω - f c ω) + f c ω := by
-      rw [Finset.sup'_add]
-      simp
-    simp only [hsplit]
-    rw [integral_add (by exact integrable_sup'_sub hX hF id fun _ ↦ c)
-      (hf.hasGaussianLaw_eval c).integrable, h0, add_zero]
+  -- Chain from the single centre `c` at any radius `≥ diam T`.
   have key (ε : ℝ) (hε : 0 < ε) (hDε : canonicalDiam f P ≤ ENNReal.ofReal (2 * ε)) :
-      ENNReal.ofReal (∫ ω, F.sup' hF (fun t ↦ f t ω) ∂P) ≤
-        12 * entropyIntegral f P (ENNReal.ofReal ε) := by
-    rw [hcent]
-    exact ofReal_integral_sup'_sub_le_entropyIntegral hf2 hX hN hε (C₀ := {c})
+      ENNReal.ofReal (∫ ω, F.sup' hF (fun t ↦ X t ω - X c ω) ∂P) ≤
+        12 * entropyIntegral f P (ENNReal.ofReal ε) :=
+    ofReal_integral_sup'_sub_centre_le_entropyIntegral hf hX hN hε (C₀ := {c})
       (by simpa using one_le_canonicalCoveringNumber ε) (fun _ ↦ mem_singleton_self c)
       (fun t ↦ canonicalDist_le_of_canonicalDiam_le (by positivity) hDε t c) hF id
   rcases eq_or_ne (canonicalDiam f P) 0 with hD0 | hD0
@@ -429,14 +400,14 @@ theorem integral_sup'_le_entropyIntegral (hf : IsGaussianProcess f P) (h0 : ∀ 
       ENNReal.ofReal_ofNat] at h
 
 /-- The expected maximum, over a finite set of pairs at canonical distance at most `δ`, of the
-increments between nearest centres of a minimal `δ`-cover is at most `6 J(δ)`. -/
+increments of `X` between nearest centres of a minimal `δ`-cover is at most `6 J(δ)`. -/
 private theorem ofReal_integral_sup'_sub_cover_le [IsProbabilityMeasure P]
-    (hX : ∀ s t, HasSubgaussianMGF (fun ω ↦ f s ω - f t ω) (canonicalDist f P s t ^ 2).toNNReal P)
+    (hX : ∀ s t, HasSubgaussianMGF (fun ω ↦ X s ω - X t ω) (canonicalDist f P s t ^ 2).toNNReal P)
     (hf : IsSecondOrderField f P) {δ : ℝ} (hδ : 0 < δ) {C₀ : Finset T}
     (hC₀ : (C₀.card : ℕ∞) = canonicalCoveringNumber f P δ) {π₀ : T → T}
     (hπ₀C : ∀ t, π₀ t ∈ C₀) (hπ₀ : ∀ t, canonicalDist f P t (π₀ t) ≤ δ)
     {G : Finset (T × T)} (hG : G.Nonempty) (hGδ : ∀ p ∈ G, canonicalDist f P p.1 p.2 ≤ δ) :
-    ENNReal.ofReal (∫ ω, G.sup' hG (fun p ↦ f (π₀ p.2) ω - f (π₀ p.1) ω) ∂P) ≤
+    ENNReal.ofReal (∫ ω, G.sup' hG (fun p ↦ X (π₀ p.2) ω - X (π₀ p.1) ω) ∂P) ≤
       6 * entropyIntegral f P (ENNReal.ofReal δ) := by
   have hNδ : canonicalCoveringNumber f P δ ≠ ⊤ := hC₀ ▸ ENat.natCast_ne_top _
   have hdist (p : T × T) (hp : p ∈ G) : canonicalDist f P (π₀ p.2) (π₀ p.1) ≤ 3 * δ := by
@@ -454,11 +425,8 @@ private theorem ofReal_integral_sup'_sub_cover_le [IsProbabilityMeasure P]
       _ = 3 * δ := by ring
   have hcard : (C₀ ×ˢ C₀).card ≤ (canonicalCoveringNumber f P δ).toNat ^ 2 := by
     rw [card_product, ← sq, ← hC₀, ENat.toNat_natCast]
-  have h := integral_sup'_sub_le hX hG (by positivity) hdist
+  have h := integral_sup'_sub_le_of_card_le_sq hX hG (by positivity) hdist
     (fun p _ ↦ mem_product.mpr ⟨hπ₀C _, hπ₀C _⟩) hcard
-  rw [Nat.cast_pow, Real.log_pow, Nat.cast_ofNat, ← mul_assoc,
-    show (2 : ℝ) * 2 = 2 ^ 2 by norm_num, Real.sqrt_mul (by positivity),
-    Real.sqrt_sq zero_le_two] at h
   calc _ ≤ ENNReal.ofReal (6 * (√(Real.log (canonicalCoveringNumber f P δ).toNat) * δ)) :=
         ENNReal.ofReal_le_ofReal (h.trans_eq (by ring))
     _ = 6 * (sqrtEntropy f P δ * ENNReal.ofReal δ) := by
@@ -468,19 +436,20 @@ private theorem ofReal_integral_sup'_sub_cover_le [IsProbabilityMeasure P]
         gcongr
         exact mul_ofReal_le_entropyIntegral le_rfl fun x hx ↦ sqrtEntropy_antitone hx.2
 
-/-- **Dudley's entropy bound** for the modulus of continuity of a centred Gaussian field: for
-every `δ` and every finite nonempty set `F` of pairs at canonical distance at most `δ`,
-`E max_{(s, t) ∈ F} |f t − f s| ≤ 30 ∫_0^δ H(ε)^{1/2} dε`, as an inequality in `ℝ≥0∞` with
-`H(ε) = log N(ε)` the metric entropy of `T` for the canonical pseudometric. -/
-theorem integral_sup'_abs_sub_le_entropyIntegral (hf : IsGaussianProcess f P)
-    (h0 : ∀ t, P[f t] = 0) {δ : ℝ} {F : Finset (T × T)} (hF : F.Nonempty)
+/-- **Dudley's entropy bound** for the modulus of continuity of a process with sub-Gaussian
+increments: if every increment `X s − X t` is sub-Gaussian with variance proxy `d(s, t)²` for the
+canonical pseudometric `d` of a second-order field `f`, then for every `δ` and every finite
+nonempty set `F` of pairs at canonical distance at most `δ`,
+`E max_{(s, t) ∈ F} |X t − X s| ≤ 30 ∫_0^δ H(ε)^{1/2} dε`, as an inequality in `ℝ≥0∞` with
+`H(ε) = log N(ε)` the metric entropy of `T` for `d`. -/
+theorem ofReal_integral_sup'_abs_sub_le_entropyIntegral_of_hasSubgaussianMGF
+    [IsProbabilityMeasure P] (hf : IsSecondOrderField f P)
+    (hX : ∀ s t, HasSubgaussianMGF (fun ω ↦ X s ω - X t ω) (canonicalDist f P s t ^ 2).toNNReal P)
+    {δ : ℝ} {F : Finset (T × T)} (hF : F.Nonempty)
     (hFδ : ∀ p ∈ F, canonicalDist f P p.1 p.2 ≤ δ) :
-    ENNReal.ofReal (∫ ω, F.sup' hF (fun p ↦ |f p.2 ω - f p.1 ω|) ∂P) ≤
+    ENNReal.ofReal (∫ ω, F.sup' hF (fun p ↦ |X p.2 ω - X p.1 ω|) ∂P) ≤
       30 * entropyIntegral f P (ENNReal.ofReal δ) := by
   classical
-  have := hf.isProbabilityMeasure
-  have hf2 := hf.isSecondOrderField
-  have hX (s t : T) := hf.hasSubgaussianMGF_sub (s := s) (t := t) (by rw [h0, h0])
   rcases le_or_gt δ 0 with hδ | hδ
   · -- For `δ ≤ 0` the pairs are at canonical distance `0`.
     rw [integral_sup'_abs_sub_eq_zero hX hF fun p hp ↦ le_antisymm ((hFδ p hp).trans hδ)
@@ -513,19 +482,78 @@ theorem integral_sup'_abs_sub_le_entropyIntegral (hf : IsGaussianProcess f P)
       12 * entropyIntegral f P (ENNReal.ofReal δ) := by
     gcongr
     exact entropyIntegral_mono (ENNReal.ofReal_le_ofReal (half_le_self hδ.le))
-  have h₁ := (ofReal_integral_sup'_sub_le_entropyIntegral hf2 hX hN (half_pos hδ) hC₀' hπ₀C
-    hπ₀' hG Prod.snd).trans hJ2
-  have h₂ := ofReal_integral_sup'_sub_cover_le hX hf2 hδ hC₀card hπ₀C hπ₀ hG hGδ
-  have h₃ := (ofReal_integral_sup'_sub_le_entropyIntegral hf2 (hasSubgaussianMGF_neg_sub hX) hN
-    (half_pos hδ) hC₀' hπ₀C hπ₀' hG Prod.fst).trans hJ2
-  calc _ ≤ ENNReal.ofReal (∫ ω, G.sup' hG (fun p ↦ f p.2 ω - f (π₀ p.2) ω) ∂P +
-        ∫ ω, G.sup' hG (fun p ↦ f (π₀ p.2) ω - f (π₀ p.1) ω) ∂P +
-        ∫ ω, G.sup' hG (fun p ↦ -f p.1 ω - -f (π₀ p.1) ω) ∂P) :=
+  have h₁ := (ofReal_integral_sup'_sub_centre_le_entropyIntegral hf hX hN (half_pos hδ) hC₀'
+    hπ₀C hπ₀' hG Prod.snd).trans hJ2
+  have h₂ := ofReal_integral_sup'_sub_cover_le hX hf hδ hC₀card hπ₀C hπ₀ hG hGδ
+  have h₃ := (ofReal_integral_sup'_sub_centre_le_entropyIntegral hf (hasSubgaussianMGF_neg_sub hX)
+    hN (half_pos hδ) hC₀' hπ₀C hπ₀' hG Prod.fst).trans hJ2
+  calc _ ≤ ENNReal.ofReal (∫ ω, G.sup' hG (fun p ↦ X p.2 ω - X (π₀ p.2) ω) ∂P +
+        ∫ ω, G.sup' hG (fun p ↦ X (π₀ p.2) ω - X (π₀ p.1) ω) ∂P +
+        ∫ ω, G.sup' hG (fun p ↦ -X p.1 ω - -X (π₀ p.1) ω) ∂P) :=
         ENNReal.ofReal_le_ofReal ((integral_sup'_abs_sub_le hX hF hG hFG).trans
           (integral_sup'_sub_le_add_add hX hG π₀))
     _ ≤ _ := ENNReal.ofReal_add_le.trans (add_le_add (ENNReal.ofReal_add_le.trans
         (add_le_add h₁ h₂)) h₃)
     _ = _ := by rw [← add_mul, ← add_mul]; norm_num
+
+end TauCeti
+
+namespace ProbabilityTheory.IsGaussianProcess
+
+open TauCeti
+
+variable {Ω T : Type*} [MeasurableSpace Ω] {P : Measure Ω} {f : T → Ω → ℝ}
+
+/-- An increment `f s − f t` of a Gaussian field whose values at `s` and `t` have the same mean is
+centred Gaussian with variance `d(s, t)²`, so it is sub-Gaussian with variance proxy the squared
+canonical distance. -/
+theorem hasSubgaussianMGF_fun_sub (hf : IsGaussianProcess f P) {s t : T}
+    (hst : P[f s] = P[f t]) :
+    HasSubgaussianMGF (fun ω ↦ f s ω - f t ω) (canonicalDist f P s t ^ 2).toNNReal P := by
+  have := hf.isProbabilityMeasure
+  have hlaw := (hf.hasGaussianLaw_fun_sub (s := s) (t := t)).hasLaw_gaussianReal
+  have hmean : P[fun ω ↦ f s ω - f t ω] = 0 := by
+    rw [integral_sub (hf.hasGaussianLaw_eval s).integrable (hf.hasGaussianLaw_eval t).integrable,
+      hst, sub_self]
+  have hvar : Var[fun ω ↦ f s ω - f t ω; P] = canonicalDist f P s t ^ 2 := by
+    rw [hf.isSecondOrderField.canonicalDist_sq_eq_variance_add, hst, sub_self, Pi.sub_def]
+    simp
+  rw [hmean, hvar] at hlaw
+  exact hlaw.hasSubgaussianMGF
+
+/-- **Dudley's entropy bound** for the supremum of a centred Gaussian field: for every finite
+nonempty `F ⊆ T`, `E max_F f ≤ 12 ∫_0^{diam T / 2} H(ε)^{1/2} dε`, as an inequality in `ℝ≥0∞`
+with `H(ε) = log N(ε)` the metric entropy of `T` for the canonical pseudometric. -/
+theorem ofReal_integral_sup'_le_entropyIntegral (hf : IsGaussianProcess f P)
+    (h0 : ∀ t, P[f t] = 0) {F : Finset T} (hF : F.Nonempty) :
+    ENNReal.ofReal (∫ ω, F.sup' hF (fun t ↦ f t ω) ∂P) ≤
+      12 * entropyIntegral f P (canonicalDiam f P / 2) := by
+  have := hf.isProbabilityMeasure
+  have hX (s t : T) := hf.hasSubgaussianMGF_fun_sub (s := s) (t := t) (by rw [h0, h0])
+  obtain ⟨c, -⟩ := id hF
+  -- Centre the maximum at `c`, whose value has mean `0`.
+  have hsplit (ω : Ω) : F.sup' hF (fun t ↦ f t ω) =
+      F.sup' hF (fun t ↦ f t ω - f c ω) + f c ω := by
+    rw [Finset.sup'_add]
+    simp
+  simp only [hsplit]
+  rw [integral_add (by exact integrable_sup'_sub hX hF id fun _ ↦ c)
+    (hf.hasGaussianLaw_eval c).integrable, h0, add_zero]
+  exact ofReal_integral_sup'_sub_le_entropyIntegral_of_hasSubgaussianMGF hf.isSecondOrderField hX
+    hF c
+
+/-- **Dudley's entropy bound** for the modulus of continuity of a Gaussian field with constant
+mean: for every `δ` and every finite nonempty set `F` of pairs at canonical distance at most `δ`,
+`E max_{(s, t) ∈ F} |f t − f s| ≤ 30 ∫_0^δ H(ε)^{1/2} dε`, as an inequality in `ℝ≥0∞` with
+`H(ε) = log N(ε)` the metric entropy of `T` for the canonical pseudometric. -/
+theorem ofReal_integral_sup'_abs_sub_le_entropyIntegral (hf : IsGaussianProcess f P)
+    (hmean : ∀ s t, P[f s] = P[f t]) {δ : ℝ} {F : Finset (T × T)} (hF : F.Nonempty)
+    (hFδ : ∀ p ∈ F, canonicalDist f P p.1 p.2 ≤ δ) :
+    ENNReal.ofReal (∫ ω, F.sup' hF (fun p ↦ |f p.2 ω - f p.1 ω|) ∂P) ≤
+      30 * entropyIntegral f P (ENNReal.ofReal δ) := by
+  have := hf.isProbabilityMeasure
+  exact ofReal_integral_sup'_abs_sub_le_entropyIntegral_of_hasSubgaussianMGF hf.isSecondOrderField
+    (fun s t ↦ hf.hasSubgaussianMGF_fun_sub (hmean s t)) hF hFδ
 
 end ProbabilityTheory.IsGaussianProcess
 
@@ -538,8 +566,8 @@ centred Gaussian field `f`, the expected maximum over every finite nonempty `F �
 `K ∫_0^{diam T / 2} H(ε)^{1/2} dε`, and for every `δ > 0` the expected maximum of `|f t − f s|`
 over every finite nonempty set of pairs at canonical distance at most `δ` is at most
 `K ∫_0^δ H(ε)^{1/2} dε`. One may take `K = 30`
-(`ProbabilityTheory.IsGaussianProcess.integral_sup'_le_entropyIntegral` and
-`ProbabilityTheory.IsGaussianProcess.integral_sup'_abs_sub_le_entropyIntegral`). -/
+(`ProbabilityTheory.IsGaussianProcess.ofReal_integral_sup'_le_entropyIntegral` and
+`ProbabilityTheory.IsGaussianProcess.ofReal_integral_sup'_abs_sub_le_entropyIntegral`). -/
 theorem dudley_entropy_bound :
     ∃ K : ℝ, 0 < K ∧ ∀ (Ω T : Type*) [MeasurableSpace Ω] (P : Measure Ω)
       [IsProbabilityMeasure P] (f : T → Ω → ℝ), IsGaussianProcess f P → (∀ t, P[f t] = 0) →
@@ -552,8 +580,9 @@ theorem dudley_entropy_bound :
           ENNReal.ofReal K * entropyIntegral f P (ENNReal.ofReal δ) :=
   ⟨30, by norm_num, fun _ _ _ _ _ _ hf h0 ↦ by
     rw [ENNReal.ofReal_ofNat]
-    refine ⟨fun F hF ↦ (hf.integral_sup'_le_entropyIntegral h0 hF).trans ?_,
-      fun δ _ F hF hFδ ↦ hf.integral_sup'_abs_sub_le_entropyIntegral h0 hF hFδ⟩
+    refine ⟨fun F hF ↦ (hf.ofReal_integral_sup'_le_entropyIntegral h0 hF).trans ?_,
+      fun δ _ F hF hFδ ↦
+        hf.ofReal_integral_sup'_abs_sub_le_entropyIntegral (fun s t ↦ by rw [h0, h0]) hF hFδ⟩
     gcongr
     norm_num⟩
 
