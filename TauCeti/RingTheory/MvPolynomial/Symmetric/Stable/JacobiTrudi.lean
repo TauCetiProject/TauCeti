@@ -39,6 +39,7 @@ linear involution `TauCeti.stableOmega R n` permuting the Schur basis by partiti
   `m ≥ 0`, and `0` for `m < 0`.
 * `TauCeti.SymmetricFunction.esymmInt R m`: the elementary symmetric function `e_m` for `m ≥ 0`,
   and `0` for `m < 0`.
+* `TauCeti.SymmetricFunction.hsymmToeplitz R n`: the Toeplitz matrix `(h_(j - i))_(0 ≤ i, j < n)`.
 * `TauCeti.SymmetricFunction.esymmToeplitz R n`: the signed Toeplitz matrix
   `((-1)^(j - i) e_(j - i))_(0 ≤ i, j < n)`.
 * `TauCeti.stableOmega R n`: the degree-`n` linear involution induced by `ω`, sending `s_μ` to
@@ -48,6 +49,8 @@ linear involution `TauCeti.stableOmega R n` permuting the Schur basis by partiti
 
 * `TauCeti.SymmetricFunction.sum_Icc_hsymmInt_mul_neg_one_pow_mul_esymmInt`: the integer-indexed
   `h`--`e` relation `∑_(k = i)^j h_(k - i) (-1)^(j - k) e_(j - k) = δ_(ij)` in `Λ_R`.
+* `TauCeti.SymmetricFunction.hsymmToeplitz_mul_esymmToeplitz`: the two Toeplitz matrices are
+  inverse to each other.
 * `TauCeti.SymmetricFunction.det_esymmToeplitz`: the signed elementary Toeplitz matrix has
   determinant `1`.
 * `TauCeti.SymmetricFunction.of_stableSchur_eq_det_hsymmInt`,
@@ -177,7 +180,24 @@ theorem map_esymmInt {S : Type*} [CommSemiring S] (f : R →+* S) (m : ℤ) :
 
 end CommSemiring
 
-/-! ### The `h`--`e` convolution and the signed elementary Toeplitz matrix -/
+/-! ### The `h`--`e` convolution and the `h` and signed `e` Toeplitz matrices -/
+
+section ToeplitzSemiring
+
+variable (R : Type*) [CommSemiring R]
+
+/-- The **Toeplitz matrix of complete homogeneous symmetric functions**
+`(h_{j - i})_{0 ≤ i, j < n}`, with negative indices read as `0`. -/
+noncomputable def hsymmToeplitz (n : ℕ) : Matrix (Fin n) (Fin n) (SymmetricFunction R) :=
+  Matrix.of fun i j => hsymmInt R (((j : ℕ) : ℤ) - (i : ℕ))
+
+/-- The entry of `TauCeti.SymmetricFunction.hsymmToeplitz` at `(i, j)`. -/
+@[simp]
+theorem hsymmToeplitz_apply (n : ℕ) (i j : Fin n) :
+    hsymmToeplitz R n i j = hsymmInt R (((j : ℕ) : ℤ) - (i : ℕ)) := by
+  simp [hsymmToeplitz]
+
+end ToeplitzSemiring
 
 section Toeplitz
 
@@ -229,6 +249,16 @@ theorem det_esymmToeplitz (n : ℕ) : (esymmToeplitz R n).det = 1 := by
   rw [Matrix.det_of_isUpperTriangular fun i j (h : j < i) ↦ by
     rw [esymmToeplitz_apply, esymmInt_of_neg (by have := Fin.lt_def.mp h; omega), mul_zero]]
   exact Finset.prod_eq_one fun i _ ↦ by simp
+
+/-- **The Toeplitz matrices of `h` and signed `e` are inverse** in `Λ_R`:
+`(h_{j - i}) · ((-1)^{j - i} e_{j - i}) = 1`. This is the matrix form of the `h`--`e` convolution
+`TauCeti.SymmetricFunction.sum_Icc_hsymmInt_mul_neg_one_pow_mul_esymmInt`, and follows from its
+finite-variable version `TauCeti.hsymmToeplitz_mul_esymmToeplitz` by specialization. -/
+theorem hsymmToeplitz_mul_esymmToeplitz (n : ℕ) :
+    hsymmToeplitz R n * esymmToeplitz R n = 1 := by
+  refine Matrix.ext fun i j => ext_specialization fun d => ?_
+  have h := congrFun (congrFun (TauCeti.hsymmToeplitz_mul_esymmToeplitz (Fin d) R n) i) j
+  simpa [Matrix.mul_apply, Matrix.one_apply, apply_ite (specialization R d)] using h
 
 end Toeplitz
 

@@ -29,7 +29,8 @@ The route is a factorization of the Jacobi--Trudi matrix. Fix `n` at least the n
 `μ` and `r`, and let `M = (h_(μᵢ - i + c))_(i, c < n)` be the Jacobi--Trudi matrix, so that
 `s_μ = det M`. Let `E = ((-1)^(c' - c) e_(c' - c))_(c, c' < n)` be the signed elementary
 Toeplitz matrix `TauCeti.SymmetricFunction.esymmToeplitz`; it is upper unitriangular, so
-`det E = 1`, and it is the inverse of the Toeplitz matrix `(h_(c' - c))`. Below its diagonal it
+`det E = 1`, and it is the inverse of the Toeplitz matrix `(h_(c' - c))`
+(`TauCeti.SymmetricFunction.hsymmToeplitz_mul_esymmToeplitz`). Below its diagonal it
 vanishes, so its sign may be taken as `(-1)^(c + c')`. In the product `M E`:
 
 * a row `i < r` has `μᵢ - i = aᵢ + 1`, and its entry in column `c'` is
