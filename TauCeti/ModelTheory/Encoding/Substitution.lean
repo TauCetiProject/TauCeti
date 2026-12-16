@@ -98,16 +98,11 @@ variable {L : Language.{u, v}} {α : Type w} {β : Type w'}
 private def isRel : (Σ k, L.Term (α ⊕ Fin k)) ⊕ ((Σ n, L.Relations n) ⊕ ℕ) → Bool :=
   Sum.elim (fun _ => false) (Sum.elim (fun _ => true) fun _ => false)
 
-/-- Sets the flag of the first entry of a list of flagged letters. -/
-private def flagHead {γ : Type*} : List (γ × Bool) → List (γ × Bool)
-  | [] => []
-  | p :: l => (p.1, true) :: l
-
 /-- Flags each letter of a list encoding of formulas by whether it directly follows a relation
 letter. -/
 private def flagAfterRel (l : List ((Σ k, L.Term (α ⊕ Fin k)) ⊕ ((Σ n, L.Relations n) ⊕ ℕ))) :
     List (((Σ k, L.Term (α ⊕ Fin k)) ⊕ ((Σ n, L.Relations n) ⊕ ℕ)) × Bool) :=
-  l.foldr (fun x s => (x, false) :: cond (isRel x) (flagHead s) s) []
+  l.foldr (fun x s => (x, false) :: cond (isRel x) (s.modifyHead fun p => (p.1, true)) s) []
 
 /-- The action of a map `T` of term letters raising the number of bound variables by `d` on a
 flagged letter: term letters are mapped by `T`, relation letters kept, and a number letter is
@@ -132,9 +127,14 @@ private def mapListEncode (T : (Σ k, L.Term (α ⊕ Fin k)) → Σ k, L.Term (�
 
 private theorem flagAfterRel_cons
     (x : (Σ k, L.Term (α ⊕ Fin k)) ⊕ ((Σ n, L.Relations n) ⊕ ℕ)) (l) :
-    flagAfterRel (x :: l) = (x, false) :: cond (isRel x) (flagHead (flagAfterRel l))
-      (flagAfterRel l) :=
+    flagAfterRel (x :: l) = (x, false) ::
+      cond (isRel x) ((flagAfterRel l).modifyHead fun p => (p.1, true)) (flagAfterRel l) :=
   List.foldr_cons
+
+/-- Modifying the head of a nonempty list commutes with appending on the right. -/
+private theorem modifyHead_append_of_ne_nil {γ : Type*} (f : γ → γ) {l₁ : List γ} (h : l₁ ≠ [])
+    (l₂ : List γ) : (l₁ ++ l₂).modifyHead f = l₁.modifyHead f ++ l₂ := by
+  cases l₁ <;> simp_all
 
 private theorem length_flagAfterRel
     (l : List ((Σ k, L.Term (α ⊕ Fin k)) ⊕ ((Σ n, L.Relations n) ⊕ ℕ))) :
@@ -143,7 +143,7 @@ private theorem length_flagAfterRel
   | nil => rfl
   | cons x l ih =>
     rw [flagAfterRel_cons]
-    cases isRel x <;> cases h : flagAfterRel l <;> simp_all [flagHead]
+    cases isRel x <;> simp [ih]
 
 /-- Flagging commutes with concatenation when the first list does not end with a relation
 letter. -/
@@ -159,13 +159,11 @@ private theorem flagAfterRel_append
     · simp only [List.getLast?_singleton, Option.mem_def, Option.some.injEq, forall_eq'] at h
       simp [h, flagAfterRel]
     · rw [ih fun z hz => h z (by simpa [List.getLast?_cons_cons] using hz)]
-      -- flagging the head of a nonempty list commutes with appending on the right
       have hne : flagAfterRel (y :: l₁) ≠ [] := by
         rw [← List.length_pos_iff, length_flagAfterRel]; simp
       cases isRel x
       · rfl
-      · obtain ⟨p, r, hpr⟩ := List.exists_cons_of_ne_nil hne
-        simp [hpr, flagHead]
+      · simp [modifyHead_append_of_ne_nil _ hne]
 
 /-- The action on a letter that is neither a relation letter nor preceded by one. -/
 private theorem mapListEncode_cons (T : (Σ k, L.Term (α ⊕ Fin k)) → Σ k, L.Term (β ⊕ Fin k))
@@ -178,7 +176,7 @@ private theorem mapListEncode_rel (T : (Σ k, L.Term (α ⊕ Fin k)) → Σ k, L
     (d : ℕ) (R : Σ n, L.Relations n) (k : ℕ) (l) :
     mapListEncode T d (Sum.inr (Sum.inl R) :: Sum.inr (Sum.inr k) :: l) =
       Sum.inr (Sum.inl R) :: Sum.inr (Sum.inr (k + d)) :: mapListEncode T d l := by
-  simp [mapListEncode, flagAfterRel_cons, isRel, flagHead, mapLetter]
+  simp [mapListEncode, flagAfterRel_cons, isRel, mapLetter]
 
 private theorem mapListEncode_append (T : (Σ k, L.Term (α ⊕ Fin k)) → Σ k, L.Term (β ⊕ Fin k))
     (d : ℕ) {l₁ : List ((Σ k, L.Term (α ⊕ Fin k)) ⊕ ((Σ n, L.Relations n) ⊕ ℕ))}
@@ -344,19 +342,14 @@ private theorem primrec_isRel :
   Primrec.sumCasesOn .id (.const false)
     (Primrec.sumCasesOn .snd (.const true) (.const false)).to₂
 
-private theorem primrec_flagHead {γ : Type*} [Primcodable γ] :
-    Primrec (flagHead : List (γ × Bool) → List (γ × Bool)) :=
-  (Primrec.option_casesOn Primrec.list_head? (.const [])
-    (Primrec.list_cons.comp (Primrec.pair (Primrec.fst.comp .snd) (.const true))
-      (Primrec.list_tail.comp .fst)).to₂).of_eq fun l => by cases l <;> rfl
-
 private theorem primrec_flagAfterRel :
     Primrec (flagAfterRel :
       List ((Σ k, L.Term (α ⊕ Fin k)) ⊕ ((Σ n, L.Relations n) ⊕ ℕ)) → List _) :=
   Primrec.list_foldr .id (.const [])
     (Primrec.list_cons.comp (Primrec.pair (Primrec.fst.comp .snd) (.const false))
       (Primrec.cond (primrec_isRel.comp (Primrec.fst.comp .snd))
-        (primrec_flagHead.comp (Primrec.snd.comp .snd)) (Primrec.snd.comp .snd))).to₂
+        ((Primrec.list_modifyHead (Primrec.pair .fst (.const true))).comp
+          (Primrec.snd.comp .snd)) (Primrec.snd.comp .snd))).to₂
 
 /-- The number letters of a flagged letter, raised by `d` when flagged or at least `2`. -/
 private theorem primrec₂_raise :
@@ -503,9 +496,7 @@ theorem code_mapTermRel {g : ℕ → ℕ} (d : ℕ) (hg : ∀ k, g k = k + d)
     (hh : ∀ k ψ, (h k ψ).listEncode = ψ.listEncode) {n : ℕ} (φ : L.BoundedFormula α n) :
     (φ.mapTermRel ft (fun _ => id) h).code =
       FormulaCode.mapTerms (fun t => ⟨g t.1, ft t.1 t.2⟩) d φ.code := by
-  rw [FormulaCode.mapTerms_def, unpair_code_fst, unpair_code_snd, encodek, Option.getD_some,
-    ← listEncode_mapTermRel d hg ft h hh, code_def, encode_prod_val, encode_nat]
-  exact congrArg (Nat.pair · _) (hg n)
+  simp [FormulaCode.mapTerms_def, listEncode_mapTermRel d hg ft h hh, code_def, hg]
 
 /-- The code of a substituted formula. -/
 theorem code_subst {n : ℕ} (φ : L.BoundedFormula α n) (f : α → L.Term β) :
