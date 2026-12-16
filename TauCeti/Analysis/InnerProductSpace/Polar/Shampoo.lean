@@ -33,8 +33,10 @@ the functions of `A† A = |A|²` as functions of the modulus `|A|`, and uses `A
 leaves `U h(|A|)` with `h(s) = s f(s²) g(s²)`, which is `1` at every nonzero singular value `s`,
 while `U` vanishes on the kernel of `|A|`.
 
-The statements are given both with the finite symmetric calculus `LinearMap.IsSymmetric.cfc` and
-with Mathlib's continuous functional calculus `cfc` of the Gram operators as bounded operators.
+The general statement is given both with the finite symmetric calculus
+`LinearMap.IsSymmetric.cfc` and with Mathlib's continuous functional calculus `cfc` of the Gram
+operators as bounded operators. The Shampoo identity `LinearMap.shampoo_eq_polarFactor` and the
+two one-sided forms are stated with Mathlib's `cfc` only.
 
 ## Main definitions
 
