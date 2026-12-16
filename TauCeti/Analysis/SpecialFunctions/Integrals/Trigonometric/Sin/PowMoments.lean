@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Analysis.Complex.IntegerCompl
+import TauCeti.Analysis.SpecialFunctions.Integrals.Trigonometric.Sin.Moment
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.RealParameter
 import TauCeti.Analysis.SpecialFunctions.Gamma.Reciprocal.Reflection
 
@@ -154,23 +155,6 @@ private theorem neg_sq_mul_integral {ν : ℂ} {g g₁ : ℝ → ℂ} (hg : Inte
   rw [← intervalIntegral.integral_const_mul]
   exact intervalIntegral.integral_eq_sub_of_hasDerivAt (fun θ _ => hg₁ θ) (hg.const_mul _)
 
-/-- The first moment: `(1 - ν²) ∫₀^π sin θ g(θ) dθ = g(π) + g(0)` for `g'' = -ν² g`. -/
-private theorem one_sub_sq_mul_integral_sin_mul {ν : ℂ} {g g₁ : ℝ → ℂ}
-    (hg : ∀ θ, HasDerivAt g (g₁ θ) θ) (hg₁ : ∀ θ, HasDerivAt g₁ (-ν ^ 2 * g θ) θ) :
-    (1 - ν ^ 2) * ∫ θ in (0 : ℝ)..π, (Real.sin θ : ℂ) * g θ = g π + g 0 := by
-  have hgc : Continuous g := continuous_iff_continuousAt.2 fun θ => (hg θ).continuousAt
-  have hd : ∀ θ, HasDerivAt (fun θ : ℝ => (Real.sin θ : ℂ) * g₁ θ - (Real.cos θ : ℂ) * g θ)
-      ((1 - ν ^ 2) * ((Real.sin θ : ℂ) * g θ)) θ := by
-    intro θ
-    convert ((Real.hasDerivAt_sin θ).ofReal_comp.mul (hg₁ θ)).sub
-      ((Real.hasDerivAt_cos θ).ofReal_comp.mul (hg θ)) using 1
-    simp only [ofReal_neg]
-    ring
-  rw [← intervalIntegral.integral_const_mul, intervalIntegral.integral_eq_sub_of_hasDerivAt
-    (fun θ _ => hd θ) ((by fun_prop : Continuous fun θ : ℝ =>
-      (1 - ν ^ 2) * ((Real.sin θ : ℂ) * g θ)).intervalIntegrable 0 π)]
-  simp
-
 /-- The sine-power moments of `e^{iνθ}`: for every complex `ν` and natural `n`,
 `∫₀^π sinⁿθ e^{iνθ} dθ = π n! e^{iπν/2} / (2ⁿ Γ(1 + (n + ν)/2) Γ(1 + (n - ν)/2))`,
 with reciprocal Gamma factors, so that the right side vanishes where `(n ± ν)/2` is a negative
@@ -202,7 +186,7 @@ theorem integral_sin_pow_mul_exp_mul_I (ν : ℂ) (n : ℕ) :
       linear_combination h + (ν * exp (π * ν / 2 * I)) * mul_sinPowMomentFactor_zero ν +
         (ν * exp (π * ν / 2 * I)) * two_sin (π * ν / 2) + ν * I * hee' - ν * I * hee
     | one =>
-      have h := one_sub_sq_mul_integral_sin_mul hg hg₁
+      have h := ν.one_sub_sq_mul_integral_sin_mul hg hg₁
       simp only [pow_one, ofReal_zero, mul_zero, zero_mul, exp_zero] at h ⊢
       apply mul_left_cancel₀ (by simpa using hsq 1 : 1 - ν ^ 2 ≠ 0)
       linear_combination h - exp (π * ν / 2 * I) * one_sub_sq_mul_sinPowMomentFactor_one ν -
