@@ -32,6 +32,9 @@ counted by a random measure evaluated at that set.
 
 * `TauCeti.compactsMeasurableSpace_def`, `TauCeti.borelSpace_nonemptyCompacts`: the σ-algebra is
   the Borel σ-algebra.
+* `Measurable.nonemptyCompacts_map`: the image of a measurable nonempty compact set under a
+  continuous map with a measurable parameter, such as its translate by a random vector, is
+  measurable.
 * `TauCeti.isClosed_setOf_smul_inter_nonempty` and its additive form
   `isClosed_setOf_vadd_inter_nonempty`: for a continuous action and a closed set `F`, the set of
   pairs `(g, K)` with `g • K` hitting `F` is closed.
@@ -85,6 +88,21 @@ theorem borelSpace_nonemptyCompacts (X : Type*) [TopologicalSpace X] :
 end TauCeti
 
 attribute [local instance] TauCeti.compactsMeasurableSpace
+
+/-- The image of a measurable nonempty compact set `K a` under a continuous map `f (g a)` whose
+parameter `g a` is measurable, with `f` jointly continuous, is a measurable nonempty compact set,
+provided the parameter space has measurable open sets and it or the space of nonempty compact sets
+is second countable. -/
+theorem Measurable.nonemptyCompacts_map {A M X Y : Type*} [MeasurableSpace A] [TopologicalSpace M]
+    [MeasurableSpace M] [OpensMeasurableSpace M] [TopologicalSpace X] [TopologicalSpace Y]
+    [SecondCountableTopologyEither M (NonemptyCompacts X)] {K : A → NonemptyCompacts X} {g : A → M}
+    {f : M → X → Y} (hK : Measurable K) (hg : Measurable g) (hf : Continuous f.uncurry) :
+    Measurable fun a ↦ (K a).map (f (g a)) (hf.uncurry_left (g a)) := by
+  have : BorelSpace (NonemptyCompacts X) := TauCeti.borelSpace_nonemptyCompacts X
+  have : BorelSpace (NonemptyCompacts Y) := TauCeti.borelSpace_nonemptyCompacts Y
+  have hc : Continuous fun p : M × NonemptyCompacts X ↦ p.2.map (f p.1) (hf.uncurry_left p.1) :=
+    Continuous.nonemptyCompacts_map' continuous_snd (by fun_prop)
+  exact hc.measurable.comp (hg.prodMk hK)
 
 namespace TauCeti
 
