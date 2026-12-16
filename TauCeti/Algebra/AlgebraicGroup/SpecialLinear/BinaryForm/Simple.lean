@@ -75,6 +75,8 @@ All of the following are in the namespace `TauCeti.SpecialLinear`.
   `d = e`.
 * `exists_hom_binaryFormsSocle_binaryFormsSocle_bijective_iff`: the socles of `R_d` and `R_e` are
   isomorphic exactly when `d = e`.
+* `hom_binaryFormsSocle_eq_zero_of_ne`: there is no nonzero morphism between the socles of `R_d`
+  and `R_e` when `d ≠ e`.
 * `existsUnique_hom_binaryFormsSocle_bijective_of_isSimpleOrder`: the classification.
 * `exists_eq_smul_id_of_isSimpleOrder`: every endomorphism of a simple representation is a
   scalar, over every field.
@@ -288,6 +290,14 @@ theorem exists_hom_binaryFormsSocle_binaryFormsSocle_bijective_iff {d e : ℕ} :
     exact binaryFormsSocle_le_binaryForms (g x).property
   · rintro rfl
     exact ⟨Comodule.Hom.id k _ _, Function.bijective_id⟩
+
+/-- **There is no nonzero morphism between the socles of the binary forms of different
+degrees**: a nonzero morphism between these simple representations would be an isomorphism. -/
+theorem hom_binaryFormsSocle_eq_zero_of_ne {d e : ℕ} (hde : d ≠ e)
+    (g : Comodule.Hom k (coordinateHopfAlgebra k 2) (binaryFormsSocle k d)
+      (binaryFormsSocle k e)) : g = 0 :=
+  by_contra fun hg ↦ hde (exists_hom_binaryFormsSocle_binaryFormsSocle_bijective_iff.mp
+    ⟨g, Comodule.Hom.bijective_of_ne_zero hg⟩)
 
 end Uniqueness
 
