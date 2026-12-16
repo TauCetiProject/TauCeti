@@ -64,21 +64,33 @@ private theorem getD_map_range {O : ℕ → ℕ} {k j : ℕ} (hj : j < k) :
     ((List.range k).map O).getD j 0 = O j := by
   simp [List.getD_eq_getElem?_getD, hj]
 
-/-- A prefix code of length `m` is at least `m`, and so is its pairing with any `n`. -/
-private theorem le_pair_prefixCode (n : ℕ) (x : ℕ → ℕ) (m : ℕ) : m ≤ Nat.pair n (prefixCode x m) :=
+/-- The code of a length-`m` prefix is at least `m`, and so is its pairing with any `n`. -/
+private theorem le_pair_encode_res (n : ℕ) (x : ℕ → ℕ) (m : ℕ) :
+    m ≤ Nat.pair n (Encodable.encode (PiNat.res x m)) :=
   calc m = (PiNat.res x m).length := (PiNat.res_length x m).symm
     _ ≤ Encodable.encode (PiNat.res x m) := Encodable.length_le_encode _
-    _ = prefixCode x m := (prefixCode_def x m).symm
-    _ ≤ Nat.pair n (prefixCode x m) := Nat.right_le_pair n _
+    _ ≤ Nat.pair n (Encodable.encode (PiNat.res x m)) := Nat.right_le_pair n _
 
 variable {p x : ℕ → ℕ} {n k : ℕ}
 
-/-- On the answers of `join p x`, a visible prefix has the advice address of its prefix code, and
-the entry there is the advice entry. -/
+/-- On the answers of `join p x`, a visible prefix has the advice address of its prefix code. -/
 private theorem adviceAddress_eq {m : ℕ} (hm : 2 * m ≤ k) :
     adviceAddress n ((List.range k).map (join p x)) m = 2 * Nat.pair n (prefixCode x m) := by
   rw [adviceAddress, prefixCode_def, PiNat.res_eq_res.2 fun i hi => by
     rw [getD_map_range (by omega), join_two_mul_add_one]]
+
+/-- When the advice address of a prefix is visible, the answer read there is the advice entry of
+the prefix. -/
+private theorem getD_adviceAddress {m : ℕ}
+    (hA : adviceAddress n ((List.range k).map (join p x)) m < k) :
+    ((List.range k).map (join p x)).getD (adviceAddress n ((List.range k).map (join p x)) m) 0 =
+      p (Nat.pair n (prefixCode x m)) := by
+  -- an address is at least twice the length of its prefix, so the prefix is visible too
+  have hm : 2 * m ≤ k := by
+    have := le_pair_encode_res n (fun i => ((List.range k).map (join p x)).getD (2 * i + 1) 0) m
+    rw [adviceAddress] at hA
+    omega
+  rw [getD_map_range hA, adviceAddress_eq hm, join_two_mul]
 
 /-- **Soundness of the bounded search.** A result of the search from `m₀` on the answers of
 `join p x` is the first positive entry at or after `m₀`, minus one. -/
@@ -91,12 +103,10 @@ private theorem searchFrom_sound :
   | fuel + 1, m₀, v, h => by
     rw [searchFrom, searchStep] at h
     split_ifs at h with hc hpos
-    · rw [adviceAddress_eq hc.1] at hc hpos h
-      rw [getD_map_range hc.2, join_two_mul] at hpos h
+    · rw [getD_adviceAddress hc.2] at hpos h
       exact ⟨m₀, le_rfl, hpos, fun i h1 h2 => absurd h2 (not_lt.2 h1), (Option.some.inj h).symm⟩
     · obtain ⟨m, hm, hpos', hzero, rfl⟩ := searchFrom_sound h
-      rw [adviceAddress_eq hc.1, getD_map_range (by rw [← adviceAddress_eq hc.1]; exact hc.2),
-        join_two_mul] at hpos
+      rw [getD_adviceAddress hc.2] at hpos
       refine ⟨m, by omega, hpos', fun i h1 h2 => ?_, rfl⟩
       rcases eq_or_lt_of_le h1 with rfl | h1
       · omega
@@ -114,12 +124,15 @@ private theorem searchFrom_eq_some {m : ℕ} (hpos : 0 < p (Nat.pair n (prefixCo
   | fuel + 1, m₀, h₀, hf => by
     -- the prefix code of length `m₀` is at least `m₀`, so its address bounds `2 * m₀`
     have h2 : 2 * m₀ ≤ k := by
-      have := le_pair_prefixCode n x m₀
+      have := le_pair_encode_res n x m₀
+      rw [← prefixCode_def] at this
       have := hA m₀ h₀
       omega
-    rw [searchFrom, searchStep,
-      ite_eq_left_of_eq_true _ _ (eq_true ⟨h2, by rw [adviceAddress_eq h2]; exact hA m₀ h₀⟩),
-      adviceAddress_eq h2, getD_map_range (hA m₀ h₀), join_two_mul]
+    have hadd : adviceAddress n ((List.range k).map (join p x)) m₀ < k := by
+      rw [adviceAddress_eq h2]
+      exact hA m₀ h₀
+    rw [searchFrom, searchStep, ite_eq_left_of_eq_true _ _ (eq_true ⟨h2, hadd⟩),
+      getD_adviceAddress hadd]
     rcases eq_or_lt_of_le h₀ with rfl | hlt
     · rw [ite_eq_left_of_eq_true _ _ (eq_true hpos)]
     · rw [hzero m₀ hlt, ite_eq_right_of_eq_false _ _ (eq_false (lt_irrefl 0))]
@@ -158,7 +171,8 @@ private theorem rfindOpt_prefixSearchStep_eq_some {m : ℕ}
   have hK : prefixSearchStep (n, K, (List.range K).map (join p x)) =
       some (p (Nat.pair n (prefixCode x m)) - 1) := by
     rw [prefixSearchStep_def]
-    have := le_pair_prefixCode n x m
+    have := le_pair_encode_res n x m
+    rw [← prefixCode_def] at this
     have := hA m le_rfl
     exact searchFrom_eq_some hpos hzero hA (Nat.zero_le _) (by omega)
   have ha : (Nat.rfindOpt fun k => prefixSearchStep (n, k, (List.range k).map (join p x))).Dom :=
