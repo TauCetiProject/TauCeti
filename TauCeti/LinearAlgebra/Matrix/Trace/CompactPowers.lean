@@ -5,13 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Complex.Polynomial.Basic
 public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Mathlib.Topology.Instances.Matrix
 public import Mathlib.Topology.Instances.Real.Lemmas
-import Mathlib.LinearAlgebra.Eigenspace.Charpoly
+import TauCeti.LinearAlgebra.Eigenspace.Matrix
+import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
+import TauCeti.LinearAlgebra.Matrix.OfReal
+import TauCeti.Analysis.Complex.Basic
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
-import Mathlib.Analysis.Complex.Polynomial.Basic
-import Mathlib.Algebra.Order.BigOperators.Group.Multiset
 
 /-!
 # Trace bounds from a compact set of matrix powers
@@ -32,16 +34,15 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] {M : Matrix ι ι ℝ}
   (h : ∃ K : Set (Matrix ι ι ℝ), IsCompact K ∧ ∃ᶠ n : ℕ in atTop, M ^ n ∈ K)
 
 include h in
-private theorem norm_root_le_one {z : ℂ}
+/-- Arbitrarily late returns to a compact set put every complex root of the
+characteristic polynomial in the closed unit disc. -/
+theorem norm_le_one_of_mem_roots_charpoly_of_frequently_pow_mem_isCompact {z : ℂ}
     (hz : z ∈ (Complex.ofRealHom.mapMatrix M).charpoly.roots) : ‖z‖ ≤ 1 := by
   obtain ⟨K, hk, hx⟩ := h
-  have he : Module.End.HasEigenvalue (Complex.ofRealHom.mapMatrix M).mulVecLin z := by
-    rw [Module.End.hasEigenvalue_iff_isRoot_charpoly, Matrix.charpoly_mulVecLin]
-    exact (Polynomial.mem_roots (Matrix.charpoly_monic _).ne_zero).mp hz
-  obtain ⟨v, hv⟩ := he.exists_hasEigenvector
+  obtain ⟨v, hv, he⟩ := Matrix.isRoot_charpoly_iff_exists_mulVec_eq_smul.mp
+    ((Polynomial.mem_roots (Matrix.charpoly_monic _).ne_zero).mp hz)
   have hc : Continuous (fun a : Matrix ι ι ℝ ↦ Complex.ofRealHom.mapMatrix a) :=
-    continuous_matrix fun i j ↦ Complex.continuous_ofReal.comp
-      (continuous_id.matrix_elem i j)
+    continuous_id.matrix_map Complex.continuous_ofReal
   obtain ⟨C, hb⟩ := hk.exists_bound_of_continuousOn
     (hc.matrix_mulVec (continuous_const (y := v))).continuousOn
   by_contra! h
@@ -50,42 +51,22 @@ private theorem norm_root_le_one {z : ℂ}
   have ht := hb _ hm
   have heq : Complex.ofRealHom.mapMatrix (M ^ m) *ᵥ v = z ^ m • v := by
     rw [map_pow]
-    change (Matrix.toLinAlgEquiv' (Complex.ofRealHom.mapMatrix M ^ m)) v = _
-    rw [map_pow]
-    exact hv.pow_apply m
+    exact Matrix.pow_mulVec_eq_pow_smul he m
   rw [heq, norm_smul, norm_pow] at ht
-  exact ((div_lt_iff₀ (norm_pos_iff.mpr hv.2)).mp
+  exact ((div_lt_iff₀ (norm_pos_iff.mpr hv)).mp
     (hn.trans_le (pow_le_pow_right₀ h.le hmn))).not_ge ht
 
-private theorem sum_bound (s : Multiset ℂ) (hs : ∀ z ∈ s, ‖z‖ ≤ 1) :
-    |s.sum.re| ≤ (s.card : ℝ) := by
-  apply (Complex.abs_re_le_norm _).trans
-  apply (norm_multiset_sum_le s).trans
-  have h := (s.map (fun z ↦ ‖z‖)).sum_le_card_nsmul 1 (by
-    intro r hr
-    obtain ⟨z, hz, rfl⟩ := Multiset.mem_map.mp hr
-    exact hs z hz)
-  simpa using h
+/-- The trace of a real matrix is the real part of the sum of its complex roots. -/
+theorem trace_eq_re_sum_roots_charpoly_map_ofReal (A : Matrix ι ι ℝ) :
+    A.trace = (Complex.ofRealHom.mapMatrix A).charpoly.roots.sum.re := by
+  have ht : (Complex.ofRealHom.mapMatrix A).trace = (A.trace : ℂ) := trace_map_ofReal A
+  rw [← Matrix.trace_eq_sum_roots_charpoly, ht, Complex.ofReal_re]
 
-private theorem eq_one_of_sum_eq {s : Multiset ℂ} (hs : ∀ z ∈ s, ‖z‖ ≤ 1)
-    (he : s.sum.re = (s.card : ℝ)) (z : ℂ) (hz : z ∈ s) : z = 1 := by
-  have hb := hs z hz
-  obtain ⟨s, rfl⟩ := Multiset.exists_cons_of_mem hz
-  have h := sum_bound s (fun a ha ↦ hs _ (Multiset.mem_cons_of_mem ha))
-  rw [Multiset.sum_cons, Complex.add_re, Multiset.card_cons, Nat.cast_add, Nat.cast_one] at he
-  have hr : z.re = 1 := by linarith [(le_abs_self _).trans h, z.re_le_norm]
-  have hsq : z.re * z.re + z.im * z.im ≤ 1 := by
-    rw [← Complex.normSq_apply, Complex.normSq_eq_norm_sq]
-    exact pow_le_one₀ (norm_nonneg _) hb
-  exact Complex.ext hr (by rw [Complex.one_im]; nlinarith [sq_nonneg z.im])
-
-private theorem trace_and_card_roots (A : Matrix ι ι ℝ) :
-    A.trace = (Complex.ofRealHom.mapMatrix A).charpoly.roots.sum.re ∧
-    (Complex.ofRealHom.mapMatrix A).charpoly.roots.card = Fintype.card ι := by
-  constructor
-  · rw [← Matrix.trace_eq_sum_roots_charpoly]
-    simp [Matrix.trace, RingHom.mapMatrix_apply]
-  · rw [← (IsAlgClosed.splits _).natDegree_eq_card_roots, Matrix.charpoly_natDegree_eq_dim]
+/-- Over an algebraically closed field a matrix has one characteristic root
+per dimension, counted with multiplicity. -/
+theorem card_roots_charpoly_of_isAlgClosed {K : Type*} [Field K] [IsAlgClosed K]
+    (A : Matrix ι ι K) : A.charpoly.roots.card = Fintype.card ι := by
+  rw [IsAlgClosed.card_roots_eq_natDegree, Matrix.charpoly_natDegree_eq_dim]
 
 include h
 
@@ -93,20 +74,23 @@ include h
 its absolute trace is at most its dimension. -/
 theorem abs_trace_le_card_of_frequently_pow_mem_isCompact :
     |M.trace| ≤ (Fintype.card ι : ℝ) := by
-  obtain ⟨ht, hc⟩ := trace_and_card_roots M
-  rw [ht, ← hc]
-  exact sum_bound _ fun _ hz ↦ norm_root_le_one h hz
+  rw [trace_eq_re_sum_roots_charpoly_map_ofReal,
+    ← card_roots_charpoly_of_isAlgClosed (Complex.ofRealHom.mapMatrix M)]
+  exact Complex.abs_re_multiset_sum_le_card_of_norm_le_one _ fun _ hz ↦
+    norm_le_one_of_mem_roots_charpoly_of_frequently_pow_mem_isCompact h hz
 
 private theorem unipotent_of_trace (ht : M.trace = (Fintype.card ι : ℝ)) :
     IsNilpotent (M - 1) := by
-  obtain ⟨htr, hc⟩ := trace_and_card_roots M
+  have htr := trace_eq_re_sum_roots_charpoly_map_ofReal M
+  have hc := card_roots_charpoly_of_isAlgClosed (Complex.ofRealHom.mapMatrix M)
   let A := Complex.ofRealHom.mapMatrix M
   have he : A.charpoly.roots = Multiset.replicate (Fintype.card ι) 1 := by
     have hsum : A.charpoly.roots.sum.re = A.charpoly.roots.card := by
       exact htr.symm.trans (ht.trans (congrArg Nat.cast hc.symm))
     have heq := Multiset.eq_replicate_of_mem
-      (eq_one_of_sum_eq (fun _ hz ↦ norm_root_le_one h hz) hsum)
-    rwa [show A.charpoly.roots.card = Fintype.card ι from hc] at heq
+      (Complex.eq_one_of_re_multiset_sum_eq_card_of_norm_le_one
+        (fun _ hz ↦ norm_le_one_of_mem_roots_charpoly_of_frequently_pow_mem_isCompact h hz) hsum)
+    simpa only [A, hc] using heq
   have hp : A.charpoly = (X - 1) ^ Fintype.card ι := by
     conv_lhs => rw [(IsAlgClosed.splits _).eq_prod_roots_of_monic (Matrix.charpoly_monic _), he]
     simp
@@ -118,7 +102,9 @@ private theorem unipotent_of_trace (ht : M.trace = (Fintype.card ι : ℝ)) :
   rw [hp, map_pow, map_sub, aeval_X, map_one] at h
   exact h
 
-private theorem sub_one_mul_eq_zero_of_sq {B : Matrix ι ι ℝ}
+/-- Compact returns rule out generalized eigenvectors of rank two at one. -/
+theorem sub_one_mul_eq_zero_of_frequently_pow_mem_isCompact_of_sq
+    {B : Matrix ι ι ℝ}
     (hb : (M - 1) * ((M - 1) * B) = 0) : (M - 1) * B = 0 := by
   obtain ⟨K, hk, hx⟩ := h
   let D := (M - 1) * B
@@ -130,8 +116,9 @@ private theorem sub_one_mul_eq_zero_of_sq {B : Matrix ι ι ℝ}
     | succ n ih =>
       rw [pow_succ', Matrix.mul_assoc, ih, mul_add, mul_smul_comm, hd, succ_nsmul, add_assoc]
       simp [D, sub_mul]
+  suffices D = 0 by simpa only [D] using this
   ext i j
-  change D i j = 0
+  rw [Matrix.zero_apply]
   by_contra hne
   have hc : Continuous (fun A : Matrix ι ι ℝ ↦ (A * B - B) i j) :=
     ((continuous_id.matrix_mul continuous_const).sub continuous_const).matrix_elem i j
@@ -146,7 +133,7 @@ private theorem sub_one_mul_eq_zero_of_sq {B : Matrix ι ι ℝ}
 
 /-- A real matrix of maximal trace is the identity if arbitrarily large powers
 belong to a fixed compact set. -/
-theorem eq_one_of_trace_eq_card_of_frequently_pow_mem_isCompact
+theorem eq_one_of_frequently_pow_mem_isCompact_of_trace_eq_card
     (ht : M.trace = (Fintype.card ι : ℝ)) : M = 1 := by
   obtain ⟨d, hd⟩ := unipotent_of_trace h ht
   apply sub_eq_zero.mp
@@ -158,6 +145,6 @@ theorem eq_one_of_trace_eq_card_of_frequently_pow_mem_isCompact
     apply ih
     rw [pow_succ', pow_succ'] at hz
     rw [pow_succ']
-    exact sub_one_mul_eq_zero_of_sq h hz
+    exact sub_one_mul_eq_zero_of_frequently_pow_mem_isCompact_of_sq h hz
 
 end Matrix

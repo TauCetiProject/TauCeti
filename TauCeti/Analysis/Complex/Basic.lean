@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Ring.Semireal.Defs
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.Complex.Trigonometric
 public import TauCeti.Analysis.RCLike.Basic
+import TauCeti.Algebra.Order.BigOperators.Group.Multiset
 import TauCeti.Topology.Order.Interval.Basic
 
 /-!
@@ -455,6 +456,28 @@ theorem _root_.IsCompact.exists_pos_le_norm_natCast_add {K : Set ℂ} (hK : IsCo
 end TauCeti
 
 namespace Complex
+
+/-- For a multiset in the closed unit disc the absolute real part of the sum
+is at most the cardinality. -/
+theorem abs_re_multiset_sum_le_card_of_norm_le_one (s : Multiset ℂ)
+    (hs : ∀ z ∈ s, ‖z‖ ≤ 1) : |s.sum.re| ≤ (s.card : ℝ) := by
+  have h := Multiset.abs_sum_map_le_card_nsmul s Complex.re (B := 1)
+    (fun z hz ↦ (abs_re_le_norm z).trans (hs z hz))
+  have hsum : s.sum.re = (s.map Complex.re).sum := map_multiset_sum Complex.reAddGroupHom s
+  rw [hsum]
+  simpa only [nsmul_eq_mul, mul_one] using h
+
+/-- Equality in the upper bound on the real part forces each summand to be one. -/
+theorem eq_one_of_re_multiset_sum_eq_card_of_norm_le_one {s : Multiset ℂ}
+    (hs : ∀ z ∈ s, ‖z‖ ≤ 1)
+    (he : s.sum.re = (s.card : ℝ)) (z : ℂ) (hz : z ∈ s) : z = 1 := by
+  have hb := hs z hz
+  obtain ⟨s, rfl⟩ := Multiset.exists_cons_of_mem hz
+  have h := abs_re_multiset_sum_le_card_of_norm_le_one s
+    (fun a ha ↦ hs _ (Multiset.mem_cons_of_mem ha))
+  rw [Multiset.sum_cons, Complex.add_re, Multiset.card_cons, Nat.cast_add, Nat.cast_one] at he
+  have hr : z.re = 1 := by linarith [(le_abs_self _).trans h, z.re_le_norm]
+  exact Complex.ext hr (RCLike.im_eq_zero_of_le (a := z) (hb.trans hr.ge))
 
 /-- The square of `1 + i`. -/
 theorem one_add_I_sq : (1 + I) ^ 2 = 2 * I := by

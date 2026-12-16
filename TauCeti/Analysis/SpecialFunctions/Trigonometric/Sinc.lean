@@ -42,6 +42,10 @@ degenerate frequency `0`. Together with `t ↦ cos (ω t)` it satisfies the subt
 
 For each frequency `a`, the function `t ↦ sin (a * t) / t` is interval-integrable because
 it agrees almost everywhere with `t ↦ a * sinc (a * t)`.
+
+On `(0, π / 2]`, `1 / sin x ≤ 1 / x + π² / 24` (`Real.inv_sin_le_inv_add`), since
+`1 - sinc x ≤ x² / 6` and `sinc x ≥ 2 / π` there; it bounds the Dirichlet kernel by its sinc
+approximation.
 -/
 
 public section
@@ -204,6 +208,26 @@ theorem sinc_pi_mul_one_half_add_intCast_sq (m : ℤ) :
 theorem sinc_pi_mul_intCast {m : ℤ} (hm : m ≠ 0) : sinc (π * m) = 0 := by
   rw [sinc_of_ne_zero (mul_ne_zero pi_ne_zero (Int.cast_ne_zero.mpr hm)), mul_comm π,
     sin_int_mul_pi, zero_div]
+
+/-- On `(0, π / 2]`, `1 / sin x ≤ 1 / x + π² / 24`: the gap `(1 - sinc x) / (x sinc x)` is at most
+`(x² / 6) / (2 x / π) ≤ π² / 24`. -/
+theorem inv_sin_le_inv_add {x : ℝ} (hx₀ : 0 < x) (hx : x ≤ π / 2) :
+    (sin x)⁻¹ ≤ x⁻¹ + π ^ 2 / 24 := by
+  have hsinc : 2 / π ≤ sinc x := two_div_pi_le_sinc (by rwa [abs_of_pos hx₀])
+  have hsub : 1 - sinc x ≤ x ^ 2 / 6 :=
+    (le_abs_self _).trans ((abs_sub_comm _ _).trans_le (abs_sinc_sub_one_le x))
+  have hsinc₀ : 0 < sinc x := lt_of_lt_of_le (by positivity) hsinc
+  rw [← mul_sinc x, inv_le_iff_one_le_mul₀' (by positivity)]
+  have h₁ : x ^ 2 / 6 ≤ π ^ 2 / 24 * x * (2 / π) := by
+    have : π ^ 2 / 24 * x * (2 / π) = π * x / 12 := by field_simp; ring
+    rw [this]
+    nlinarith [pi_pos]
+  have h₂ : π ^ 2 / 24 * x * (2 / π) ≤ π ^ 2 / 24 * x * sinc x :=
+    mul_le_mul_of_nonneg_left hsinc (by positivity)
+  have h₃ : x * sinc x * (x⁻¹ + π ^ 2 / 24) = sinc x + π ^ 2 / 24 * x * sinc x := by
+    field_simp
+  rw [h₃]
+  linarith
 
 end Real
 
