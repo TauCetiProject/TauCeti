@@ -127,11 +127,8 @@ theorem finiteTypeTwoConstant_monotone : Monotone (finiteTypeTwoConstant E) := b
   let f : Fin m → Fin n := Fin.castLE hmn
   have hf : Function.Injective f := Fin.castLE_injective hmn
   have he : ‖WithLp.toLp 2 (Function.extend f y 0)‖ = ‖WithLp.toLp 2 y‖ := by
-    apply (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp
-    simp only [PiLp.norm_sq_eq_of_L2,
-      Function.apply_extend (fun z : E ↦ ‖z‖ ^ 2)]
-    simpa only [Function.comp_def, Pi.zero_def, norm_zero, zero_pow two_ne_zero] using
-      sum_extend_zero_of_injective (fun i ↦ ‖y i‖ ^ 2) hf (fun _ ↦ mem_univ _)
+    exact (LinearIsometry.piLpExtendByZero 2 ℤ E (Fin.castLEEmb hmn)).norm_map
+      (WithLp.toLp 2 y)
   have h := rademacherSecondMoment_le_finiteTypeTwoConstant_mul (Function.extend f y 0)
   rwa [rademacherSecondMoment_extend_zero hf y, he] at h
 
@@ -139,12 +136,11 @@ theorem finiteTypeTwoConstant_monotone : Monotone (finiteTypeTwoConstant E) := b
 @[simp]
 theorem finiteTypeTwoConstant_one [NontrivialTopology E] : finiteTypeTwoConstant E 1 = 1 := by
   apply le_antisymm (by simpa using finiteTypeTwoConstant_le_sqrt (E := E) 1)
-  obtain ⟨x, hx⟩ := exists_nnNorm_ne_zero E
+  obtain ⟨x, hx⟩ := exists_norm_ne_zero E
   have h := rademacherSecondMoment_le_finiteTypeTwoConstant_mul
     (Pi.single (0 : Fin 1) x)
   simp only [rademacherSecondMoment_single, PiLp.toLp_single, PiLp.norm_single] at h
-  have hx' : 0 < ‖x‖ := by exact_mod_cast (pos_iff_ne_zero.mpr hx)
-  nlinarith
+  exact one_le_of_le_mul_right₀ (lt_of_le_of_ne (norm_nonneg x) hx.symm) h
 
 /-- Type two with a fixed constant is equivalent to a uniform bound on the finite
 optimal constants. -/
