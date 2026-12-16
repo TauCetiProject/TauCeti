@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Lie.Weights.FormalCharacter
 public import Mathlib.Basic.Real.Basic
 import Mathlib.Algebra.BigOperators.Field
+import TauCeti.Data.Finsupp.MapDomain
 
 /-!
 # Pushing normalized weight multiplicities along a lattice map
@@ -77,12 +78,12 @@ triangularizable module sum to one. -/
 theorem sum_normalizedWeightPushforward [Fintype A] [Nontrivial M] [IsTriangularizable K L M]
     (hs : ∀ χ ∈ (formalCharacter K L M).coeff.support, χ ∈ Q) :
     ∑ a, normalizedWeightPushforward M φ a = 1 := by
-  classical
-  simp only [normalizedWeightPushforward_apply, Finsupp.sum]
-  rw [← sum_div, sum_comm, div_eq_iff (Nat.cast_ne_zero.mpr (finrank_pos (R := K) (M := M)).ne'),
-    one_mul]
-  have hdim := congrArg (Int.cast (R := ℝ)) (sum_formalCharacter_coeff_eq_finrank K L M)
-  rw [Finsupp.sum, Int.cast_sum, Int.cast_natCast] at hdim
-  exact (sum_congr rfl fun χ hχ ↦ by simp [hs χ hχ]).trans hdim
+  unfold normalizedWeightPushforward
+  rw [← sum_div, ← Int.cast_sum, ← Finsupp.degree_eq_sum, Finsupp.degree_mapDomain,
+    Finsupp.degree_subtypeDomain_of_support_subset _ _ hs]
+  have hdim := sum_formalCharacter_coeff_eq_finrank K L M
+  rw [Finsupp.sum] at hdim
+  rw [Finsupp.degree_apply, hdim, Int.cast_natCast,
+    div_self (Nat.cast_ne_zero.mpr (finrank_pos (R := K) (M := M)).ne')]
 
 end TauCeti
