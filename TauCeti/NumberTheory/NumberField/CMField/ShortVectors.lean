@@ -163,7 +163,7 @@ theorem exists_basis_mem_norm_embedding_le_and_relIndex_sq_le (O : NumberFieldOr
           ((finrank ℚ E : ℚ) ^ finrank ℚ E * |(O.discr : ℚ)| *
             ((finrank ℚ V : ℚ) ^ finrank ℚ V * L.determinant)) ^ finrank ℚ V := by
   have hL := isPosDef_of_trace hp hN hq
-  have hnn (σ : E →+* ℂ) := h.embedding_nonneg_of_pos σ (hp σ)
+  have hnn (σ : E →+* ℂ) := h.map_apply_self_nonneg_of_pos σ (hp σ)
   obtain ⟨b, hb⟩ := hL.exists_basis_mem_norm_le E
   refine ⟨b, fun i ↦ (hb i).1, ?_, ?_, ?_⟩
   · intro σ i j
