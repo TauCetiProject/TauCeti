@@ -11,6 +11,7 @@ public import Mathlib.AlgebraicGeometry.Modules.Tilde
 public import Mathlib.Algebra.Category.ModuleCat.Descent
 public import Mathlib.Algebra.Category.ModuleCat.EnoughInjectives
 public import Mathlib.CategoryTheory.Abelian.Transfer
+import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Colimits
 
 /-!
 # Quasi-coherent modules on an affine scheme
@@ -50,6 +51,37 @@ theorem affineEquiv_functor (X : Scheme.{u}) [IsAffine X] :
     (affineEquiv X).functor =
       pullback X.isoSpec.inv ⋙ (tildeEquiv (R := Γ(X, ⊤))).inverse := by
   simp [affineEquiv]
+
+/-- Morphisms from a quasi-coherent module on an affine scheme are linear maps on global
+sections. -/
+noncomputable def affineSectionsHomEquiv {Y : Scheme.{u}} [IsAffine Y] (P Q : Y.Modules)
+    [P.IsQuasicoherent] :
+    (P ⟶ Q) ≃ (Γ(P, ⊤) →ₗ[Γ(Y, ⊤)] Γ(Q, ⊤)) := by
+  let U := isAffineOpen_top Y
+  let R := Scheme.Modules.restrictFunctor U.fromSpec
+  let e : R.FullyFaithful :=
+    (Scheme.Modules.restrictEquivalence Y.isoSpec.symm).fullyFaithfulFunctor.ofIso
+      (eqToIso (Scheme.Modules.restrictEquivalence_functor Y.isoSpec.symm) ≪≫
+        Scheme.Modules.restrictFunctorCongr (IsAffineOpen.fromSpec_top (X := Y)).symm)
+  have : (R.obj P).IsQuasicoherent := Scheme.Modules.isQuasicoherent_restrictFunctor _ _
+  let h := Equiv.ofBijective _
+    (Scheme.Modules.moduleSpecΓFunctor_map_bijective (R.obj P) (R.obj Q))
+  let i := U.restrictFromSpecCompModuleSpecΓFunctorIso
+  exact e.homEquiv.trans
+    (h.trans (((i.app P).homCongr (i.app Q)).trans ModuleCat.homAddEquiv.toEquiv))
+
+/-- The affine Hom equivalence sends a morphism to its map on global sections. -/
+@[simp]
+theorem affineSectionsHomEquiv_apply {Y : Scheme.{u}} [IsAffine Y] (P Q : Y.Modules)
+    [P.IsQuasicoherent] (k : P ⟶ Q) :
+    affineSectionsHomEquiv P Q k = ((Scheme.Modules.sectionsFunctor ⊤).map k).hom := by
+  let U := isAffineOpen_top Y
+  let R := Scheme.Modules.restrictFunctor U.fromSpec ⋙ moduleSpecΓFunctor
+  let i := U.restrictFromSpecCompModuleSpecΓFunctorIso
+  -- Expand the Hom equivalences to the chart map conjugated by the sections isomorphism.
+  change (((i.app P).inv ≫ R.map k ≫ (i.app Q).hom)).hom = _
+  exact congrArg ModuleCat.Hom.hom
+    ((congrArg ((i.app P).inv ≫ ·) (i.hom.naturality k)).trans (Iso.inv_hom_id_assoc _ _))
 
 /-- The inverse functor of the affine equivalence is tilde followed by pullback to the
 affine scheme. -/
