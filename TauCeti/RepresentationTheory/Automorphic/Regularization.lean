@@ -113,7 +113,7 @@ theorem restrict (h : IsCorootFamily b τ c) (η : V →ₗ[ℝ] ℝ) {W : Submo
       rw [map_smul, hd, hd]
       exact (b u.1.val).eq_smul_of_dualFacet_subset _ (he u).subset
     dsimp only [σ] at hr
-    rw [hr, map_smul, Basis.repr_self, Finsupp.smul_apply, Finsupp.single_eq_same,
+    rw [hr, map_smul, Basis.repr_self, smul_apply, Finsupp.single_eq_same,
       smul_eq_mul, mul_one]
     have hn := h.neg ⟨u.1.val, u.2.val⟩
     rw [← hσ] at hn
