@@ -48,13 +48,12 @@ theorem continuous_compMeasurePreserving_of_tendsto_measure_symmDiff {T : Y → 
     (h : ∀ ⦃s : Set β⦄, MeasurableSet s → ν s ≠ ∞ → ∀ y₀,
       Tendsto (fun y ↦ μ ((T y ⁻¹' s) ∆ (T y₀ ⁻¹' s))) (𝓝 y₀) (𝓝 0))
     (f : Lp E p ν) : Continuous fun y ↦ compMeasurePreserving (T y) (hT y) f := by
-  have hp₀ : p ≠ 0 := (one_pos.trans_le Fact.out).ne'
   have H : Continuous fun fy : Lp E p ν × Y ↦ compMeasurePreserving (T fy.2) (hT fy.2) fy.1 := by
     refine continuous_prod_of_dense_continuous_lipschitzWith _ 1 (simpleFunc.dense hp) ?_
       fun y ↦ (isometry_compMeasurePreserving (hT y)).lipschitzWith
     intro f hf
     lift f to simpleFunc E p ν using hf
-    induction f using simpleFunc.induction hp₀ hp with
+    induction f using simpleFunc.induction hp with
     | add hfp hgp _ ihf ihg => exact ihf.add ihg
     | @indicatorConst c s hs hνs =>
       dsimp only [simpleFunc.coe_indicatorConst, indicatorConstLp_compMeasurePreserving]

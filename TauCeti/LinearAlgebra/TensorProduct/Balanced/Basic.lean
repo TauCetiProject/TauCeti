@@ -187,13 +187,17 @@ theorem induction_on {P : BalancedTensorProduct k A M N → Prop}
   | tmul m n => exact ht m n
   | add x y hx hy => simpa using ha _ _ hx hy
 
-variable {k A} {P : Type*} [AddCommGroup P] [Module k P]
+variable {k A}
 
 /-- Linear maps out of a balanced tensor product agree if they agree on pure tensors. -/
 @[ext high]
-theorem hom_ext {f g : BalancedTensorProduct k A M N →ₗ[k] P}
-    (h : ∀ m n, f (tmul k A m n) = g (tmul k A m n)) : f = g :=
-  (balancedTensorRelations k A M N).linearMap_qext (TensorProduct.ext' h)
+theorem hom_ext {P : Type*} [AddCommMonoid P] [Module k P]
+    {f g : BalancedTensorProduct k A M N →ₗ[k] P}
+    (h : ∀ m n, f (tmul k A m n) = g (tmul k A m n)) : f = g := by
+  apply (mkQ_surjective k A).injective_linearMapComp_right
+  exact TensorProduct.ext' h
+
+variable {P : Type*} [AddCommGroup P] [Module k P]
 
 /-- Lift a balanced bilinear map through the tensor product. -/
 def lift (f : M →ₗ[k] N →ₗ[k] P)

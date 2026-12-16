@@ -205,7 +205,7 @@ point `κ` of the resolvent set, the resolvent sends `f` to `-u`, where `u` is a
 theorem resolvent_dirichletOperator_apply
     (hcoeff : MemLp (fun x ↦ energyIntegrand (a x) (b x) (c x)) ⊤ (mu.restrict Omega))
     (hcoercive : IsCoercive (energyFormH1L0 hcoeff))
-    {kappa : ℝ} (hkappa : kappa ∈ (dirichletOperator hcoeff hcoercive).resolventSet)
+    {kappa : ℝ} (hkappa : kappa ∈ (dirichletOperator hcoeff hcoercive).continuousResolventSet)
     {f : Lp ℝ 2 (mu.restrict Omega)} {u : W1p0 mu Omega 2}
     (hu : IsWeakSolutionDirichletMassShift a b c kappa f u) :
     (dirichletOperator hcoeff hcoercive).resolvent kappa f = -W1p.value (u : W1p mu Omega 2) := by
@@ -246,11 +246,11 @@ theorem isSelfAdjoint_dirichletOperator
     (dirichletSolutionOperator_injective hcoeff hcoercive)
 
 /-- `0` is a resolvent point of the Dirichlet realization. -/
-theorem zero_mem_resolventSet_dirichletOperator
+theorem zero_mem_continuousResolventSet_dirichletOperator
     (hcoeff : MemLp (fun x ↦ energyIntegrand (a x) (b x) (c x)) ⊤ (mu.restrict Omega))
     (hcoercive : IsCoercive (energyFormH1L0 hcoeff)) :
-    (0 : ℝ) ∈ (dirichletOperator hcoeff hcoercive).resolventSet :=
-  ContinuousLinearMap.zero_mem_resolventSet_inverse_toPMap_top _
+    (0 : ℝ) ∈ (dirichletOperator hcoeff hcoercive).continuousResolventSet :=
+  ContinuousLinearMap.zero_mem_continuousResolventSet_inverse_toPMap_top _
     (dirichletSolutionOperator_injective hcoeff hcoercive)
 
 /-- The resolvent of the Dirichlet realization at `0` is minus the solution operator. -/
@@ -284,7 +284,7 @@ theorem mem_spectrum_dirichletOperator_iff
       IsDirichletEigenvalue mu Omega a b c kappa := by
   rcases eq_or_ne kappa 0 with rfl | hkappa
   · exact iff_of_false (fun h => (LinearPMap.mem_spectrum_iff _ _).1 h
-      (zero_mem_resolventSet_dirichletOperator hcoeff hcoercive))
+      (zero_mem_continuousResolventSet_dirichletOperator hcoeff hcoercive))
       fun h => (pos_of_isDirichletEigenvalue hcoeff hcoercive h).ne rfl
   · rw [isDirichletEigenvalue_iff_hasEigenvalue hcoeff hcoercive hkappa]
     exact ContinuousLinearMap.mem_spectrum_inverse_toPMap_top_iff_hasEigenvalue _

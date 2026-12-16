@@ -119,7 +119,7 @@ noncomputable def firstWindowStablePoint {A : Type u} [CommRing A] [Algebra R A]
 theorem firstWindowStablePoint_zero {A : Type u} [CommRing A] [Algebra R A] :
     (firstWindowStablePoint R (0 : A) (by simp)).val =
       (windowTransitionUpperPoint R 1 0).baseChange A := by
-  apply eq_of_le
+  apply Grassmannian.eq_of_le
   rw [firstWindowStablePoint, toSubmodule_jordanBlockStableEquiv_symm_apply]
   simp only [zero_smul, add_zero, Submodule.span_le, Set.singleton_subset_iff, SetLike.mem_coe,
     toSubmodule_baseChange]

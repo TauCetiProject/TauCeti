@@ -31,6 +31,9 @@ Over a field, `1 + k a` is invertible exactly when `1 + k x` does not vanish on 
 `a` (`spectrum.isUnit_one_add_smul_iff`): for `k ≠ 0` the spectrum of `1 + k a` is the image of
 that of `a` under `x ↦ 1 + k x`.
 
+A scalar `z` lies outside the spectrum of `a` exactly when `z • 1 - a` is a unit
+(`spectrum.notMem_iff_isUnit_smul_one_sub`).
+
 An integral element over a field has finite spectrum (`IsIntegral.finite_spectrum`): its spectrum
 consists of roots of a monic annihilating polynomial. In particular every element of a
 finite-dimensional algebra over a field has finite spectrum
@@ -70,14 +73,15 @@ can only shrink spectra relative to `Φ`. -/
 theorem spectrum_apply_subset_of_ker_le {G C : Type*} [Ring C] [Algebra R C] [FunLike G A C]
     [AlgHomClass G R A C] (Φ : F)
     (hUnits : ∀ a : A, IsUnit (Φ a) → ∃ b : A, IsUnit b ∧ Φ b = Φ a)
-    (χ : G) (hχ : RingHom.ker Φ ≤ RingHom.ker χ) (a : A) :
+    (χ : G) (hχ : RingHom.ker (Φ : A →+* B) ≤ RingHom.ker (χ : A →+* C)) (a : A) :
     spectrum R (χ a) ⊆ spectrum R (Φ a) := by
   intro r hr
   rw [spectrum.mem_iff] at hr ⊢
   intro h
   obtain ⟨b, hb, hbΦ⟩ := hUnits (algebraMap R A r - a) (by simpa [AlgHomClass.commutes] using h)
-  have hk : b - (algebraMap R A r - a) ∈ RingHom.ker χ := hχ (by simp [RingHom.mem_ker, hbΦ])
-  rw [RingHom.mem_ker, map_sub, sub_eq_zero] at hk
+  have hk : b - (algebraMap R A r - a) ∈ RingHom.ker (χ : A →+* C) :=
+    hχ (by simp [RingHom.mem_ker, hbΦ])
+  rw [RingHom.mem_ker, RingHom.coe_coe, map_sub, sub_eq_zero] at hk
   exact hr (by simpa [hk, AlgHomClass.commutes] using hb.map χ)
 
 /-- A scalar-valued homomorphism killing the kernel takes its value in the image spectrum
@@ -86,7 +90,7 @@ theorem apply_mem_spectrum_of_ker_le {R A B F G : Type*} [CommRing R] [Nontrivia
     [Algebra R A] [Ring B] [Algebra R B] [FunLike F A B] [AlgHomClass F R A B] [FunLike G A R]
     [AlgHomClass G R A R] (Φ : F)
     (hUnits : ∀ a : A, IsUnit (Φ a) → ∃ b : A, IsUnit b ∧ Φ b = Φ a)
-    (χ : G) (hχ : RingHom.ker Φ ≤ RingHom.ker χ) (a : A) :
+    (χ : G) (hχ : RingHom.ker (Φ : A →+* B) ≤ RingHom.ker (χ : A →+* R)) (a : A) :
     χ a ∈ spectrum R (Φ a) :=
   spectrum_apply_subset_of_ker_le Φ hUnits χ hχ a (by simp [spectrum.mem_iff])
 
@@ -114,6 +118,12 @@ theorem zero_subset {R A : Type*} [Semifield R] [Ring A] [Algebra R A] :
   have hx0 : x ≠ 0 := fun h0 ↦ h (Set.mem_singleton_iff.mpr h0)
   rw [mem_iff, sub_zero] at hx
   exact hx ((isUnit_iff_ne_zero.mpr hx0).map (algebraMap R A))
+
+/-- A scalar is outside the spectrum of an element exactly when `z • 1 - a` is a unit. This is
+`spectrum.notMem_iff` with the scalar acting by `z • 1`, the form that operators come in. -/
+theorem notMem_iff_isUnit_smul_one_sub {R A : Type*} [CommSemiring R] [Ring A] [Algebra R A]
+    {a : A} {z : R} : z ∉ spectrum R a ↔ IsUnit (z • (1 : A) - a) := by
+  rw [spectrum.notMem_iff, Algebra.algebraMap_eq_smul_one]
 
 /-- Over a field, `1 + k a` is invertible exactly when `1 + k x` does not vanish on the spectrum
 of `a`. -/

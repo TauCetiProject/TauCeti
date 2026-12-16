@@ -96,7 +96,8 @@ private def bottomU (n : ℕ) : SingularCube (U.{u} (n + 1)) (n + 1) where
     radialHomeomorph_mem_compl_lastPole_of_last_eq_zero (n + 1) _ (congrArg (fun t :
       unitInterval ↦ (t :
       ℝ))
-      (by simp : (cubeBoundaryFace.{u} n (Fin.last (n + 1)) (Or.inl rfl) z).val.down
+      (by rw [val_cubeBoundaryFace_apply, ULift.down_up, Fin.insertNth_apply_same] :
+        (cubeBoundaryFace.{u} n (Fin.last (n + 1)) (Or.inl rfl) z).val.down
         (Fin.last (n + 1)) = 0))⟩
   continuous_toFun := ((ContinuousMap.ofClass (radialHomeomorph (n + 2))).continuous.comp
     (cubeBoundaryFace n (Fin.last (n + 1)) (Or.inl rfl)).continuous).subtype_mk _
@@ -107,7 +108,8 @@ private def topV (n : ℕ) : SingularCube (V.{u} (n + 1)) (n + 1) where
     radialHomeomorph_mem_compl_neg_lastPole_of_last_eq_one (n + 1) _ (congrArg (fun t :
       unitInterval ↦ (t :
       ℝ))
-      (by simp : (cubeBoundaryFace.{u} n (Fin.last (n + 1)) (Or.inr rfl) z).val.down
+      (by rw [val_cubeBoundaryFace_apply, ULift.down_up, Fin.insertNth_apply_same] :
+        (cubeBoundaryFace.{u} n (Fin.last (n + 1)) (Or.inr rfl) z).val.down
         (Fin.last (n + 1)) = 1))⟩
   continuous_toFun := ((ContinuousMap.ofClass (radialHomeomorph (n + 2))).continuous.comp
     (cubeBoundaryFace n (Fin.last (n + 1)) (Or.inr rfl)).continuous).subtype_mk _

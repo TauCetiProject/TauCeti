@@ -184,15 +184,15 @@ noncomputable def congrConstants {K₀ K₁ : Type v} [Field K₀] [CharZero K�
   pair := M.pair.conj e
   embedding := M.embedding.comp (conjRingEquiv e M.pair).symm.toRingHom
   embedding_algebraMap c := by
-    rw [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom,
+    rw [RingHom.comp_apply, RingEquiv.coe_toRingHom,
       ← e.apply_symm_apply c, ← conjRingEquiv_algebraMap e M.pair (e.symm c),
       RingEquiv.symm_apply_apply, embedding_algebraMap, ← he (e.symm c)]
   embedding_algebraMap_X := by
-    rw [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom,
+    rw [RingHom.comp_apply, RingEquiv.coe_toRingHom,
       ← RatFunc.mapRingEquiv_X e, ← conjRingEquiv_algebraMap_ratFunc e M.pair,
       RingEquiv.symm_apply_apply, embedding_algebraMap_X]
   adjoin_range_embedding := by
-    rw [RingHom.coe_comp, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom, Set.range_comp,
+    rw [RingHom.coe_comp, RingEquiv.coe_toRingHom, Set.range_comp,
       (conjRingEquiv e M.pair).symm.surjective.range_eq, Set.image_univ, M.adjoin_range_embedding]
 
 variable (M : Model K X)
@@ -481,10 +481,10 @@ theorem baseChangeAut_mul : M.baseChangeAut (σ * τ) = M.baseChangeAut σ * M.b
 theorem baseChangeAut_symm : (M.baseChangeAut σ).symm = M.baseChangeAut σ.symm :=
   RingEquiv.toRingHom_injective <| M.ringHom_ext
     (fun y ↦ by
-      simp only [RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom, RingEquiv.symm_apply_eq,
+      simp only [RingEquiv.toRingHom_eq_coe, RingHom.coe_coe, RingEquiv.symm_apply_eq,
         baseChangeAut_embedding])
     fun c ↦ by
-      simp only [RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom, RingEquiv.symm_apply_eq,
+      simp only [RingEquiv.toRingHom_eq_coe, RingHom.coe_coe, RingEquiv.symm_apply_eq,
         baseChangeAut_algebraMap, AlgEquiv.apply_symm_apply]
 
 /-- The group homomorphism `(k ≃ₐ[K] k) →* RingAut X` induced by a model over `K`. -/

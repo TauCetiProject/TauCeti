@@ -8,6 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.PartitionOfUnity
 public import Mathlib.SetTheory.Cardinal.Finite
 public import TauCeti.Geometry.Manifold.Lorentzian.Basic
+public import TauCeti.Geometry.Manifold.VectorField.Regularity
 public import TauCeti.LinearAlgebra.BilinearForm.Lorentzian.TimeCone
 public import TauCeti.Topology.VectorBundle.Section
 
@@ -40,7 +41,8 @@ smooth representative, whatever the regularity of the metric.
 ## Main definitions
 
 * `TauCeti.Manifold.LorentzianMetric.TimelikeVectorField`: continuous timelike vector fields,
-  with their negation and the equivalence relation `TimelikeVectorField.setoid`.
+  with their negation, the equivalence relation `TimelikeVectorField.setoid`, and the constant
+  fields `TimelikeVectorField.const` on a normed space.
 * `TauCeti.Manifold.LorentzianMetric.TimeOrientation`: the time orientations, the quotient of the
   timelike fields, with the class `TimeOrientation.mk T` of a field, the descent
   `TimeOrientation.lift` of functions of fields constant on equivalent fields, and the opposite
@@ -180,6 +182,27 @@ instance setoid : Setoid g.TimelikeVectorField where
 /-- Two timelike vector fields are equivalent iff they pair negatively at every point. -/
 theorem equiv_iff {T T' : g.TimelikeVectorField} : T ≈ T' ↔ ∀ x, g x (T x) (T' x) < 0 :=
   Iff.rfl
+
+section ModelSpace
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+
+/-- On a normed space `F`, viewed as a manifold modelled on itself, a vector `v : F` that is
+timelike for a Lorentzian metric `g` at every point is a timelike vector field of `g`, the
+constant field with value `v`. -/
+def const (g : LorentzianMetric 𝓘(ℝ, F) F k) (v : F) (hv : ∀ x, (g x).toBilinForm.IsTimelike v) :
+    g.TimelikeVectorField where
+  toFun _ := v
+  continuous_toFun :=
+    (contMDiff_tangentBundleModelSpaceHomeomorph_symm_prodMk_const 𝓘(ℝ, F) v 0).continuous
+  isTimelike_toFun := hv
+
+@[simp]
+theorem const_apply (g : LorentzianMetric 𝓘(ℝ, F) F k) (v : F)
+    (hv : ∀ x, (g x).toBilinForm.IsTimelike v) (x : F) : const g v hv x = v :=
+  (rfl)
+
+end ModelSpace
 
 end TimelikeVectorField
 

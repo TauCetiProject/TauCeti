@@ -8,7 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FirstMinimum
 import TauCeti.Algebra.Order.BigOperators.Fin
 import TauCeti.LinearAlgebra.SesquilinearForm.Rank
-import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PointLattice
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PointLattice.Basic
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.TraceCoordinates
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Discrete
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Basic

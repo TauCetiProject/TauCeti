@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PointLattice
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PointLattice.Basic
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.DetTwist
 
 /-!

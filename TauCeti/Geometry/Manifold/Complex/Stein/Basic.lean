@@ -50,6 +50,8 @@ The separation axiom also forces every Stein manifold to be Hausdorff.
 * `IsCompact.exists_mdifferentiable_eventually_norm_lt_of_disjoint_mholomorphicHull`: when `K` is
   compact as well, powers of these separators are smaller than any `ε > 0` near `K`, while at
   each point of `L` one of them exceeds any given bound.
+* `IsCompact.exists_mdifferentiable_sum_norm_sq_lt`: finite separators whose total squared
+  modulus is small on `K` and large on `L`.
 * `TauCeti.IsSteinManifold`: the class of Stein manifolds.
 * `TauCeti.IsSteinManifold.self`: a complex normed space with compact closed balls is Stein.
 * `TauCeti.IsSteinManifold.of_subsingleton`: a complex manifold of dimension zero is Stein.
@@ -67,7 +69,7 @@ The separation axiom also forces every Stein manifold to be Hausdorff.
 public section
 
 open Set Function Filter Topology
-open scoped Manifold
+open scoped Manifold BigOperators
 
 namespace TauCeti
 
@@ -243,6 +245,41 @@ theorem _root_.IsCompact.exists_mdifferentiable_eventually_norm_lt_of_disjoint_m
     calc A < r ^ k₂ := hk₂
       _ ≤ r ^ (k₁ + k₂) := pow_le_pow_right₀ hr1.le (Nat.le_add_left _ _)
       _ ≤ ‖g i x‖ ^ (k₁ + k₂) := pow_le_pow_left₀ (by linarith) hi _
+
+/-- Finite holomorphic separators with a bound on the total squared modulus. On `K` the
+sum is smaller than `ε`, whereas on the compact set `L`, disjoint from the holomorphic hull
+of `K`, it is larger than `A`. -/
+theorem _root_.IsCompact.exists_mdifferentiable_sum_norm_sq_lt
+    {K L : Set M} (hK : IsCompact K) (hL : IsCompact L)
+    (hLK : Disjoint L (mholomorphicHull I K)) {ε : ℝ} (hε : 0 < ε) (A : ℝ) :
+    ∃ (m : ℕ) (f : Fin m → M → ℂ), (∀ i, MDifferentiable I 𝓘(ℂ) (f i)) ∧
+      (∀ x ∈ K, (∑ i, ‖f i x‖ ^ 2) < ε) ∧ ∀ x ∈ L, A < ∑ i, ‖f i x‖ ^ 2 := by
+  obtain ⟨m, g, hg, hgK, hgL⟩ :=
+    hK.exists_mdifferentiable_eventually_norm_lt_of_disjoint_mholomorphicHull
+      hL hLK (by norm_num : (0 : ℝ) < 1 / 2) (max A 1)
+  obtain ⟨k, hk⟩ := exists_pow_lt_of_lt_one (div_pos hε (by positivity : (0 : ℝ) < m + 1))
+    (by norm_num : (1 / 2 : ℝ) < 1)
+  refine ⟨m, fun i ↦ g i ^ (k + 1), fun i ↦ (hg i).pow _, fun x hx ↦ ?_, fun x hx ↦ ?_⟩
+  · have hsmall (i : Fin m) : ‖(g i ^ (k + 1)) x‖ ^ 2 ≤ (1 / 2 : ℝ) ^ k := by
+      have hgi : ‖g i x‖ ≤ (1 / 2 : ℝ) := (hgK.self_of_nhdsSet x hx i).le
+      simp only [Pi.pow_apply, norm_pow]
+      calc (‖g i x‖ ^ (k + 1)) ^ 2 ≤ ((1 / 2 : ℝ) ^ (k + 1)) ^ 2 := by gcongr
+        _ ≤ (1 / 2 : ℝ) ^ k := by
+          rw [← pow_mul]
+          exact pow_le_pow_of_le_one (by norm_num) (by norm_num) (by omega)
+    calc (∑ i, ‖(g i ^ (k + 1)) x‖ ^ 2) ≤ m * (1 / 2 : ℝ) ^ k := by
+          simpa using Finset.sum_le_sum (fun i (_ : i ∈ Finset.univ) ↦ hsmall i)
+      _ < ε := by
+        have := (lt_div_iff₀ (by positivity : (0 : ℝ) < m + 1)).mp hk
+        nlinarith [pow_pos (by norm_num : (0 : ℝ) < 1 / 2) k]
+  · obtain ⟨i, hi⟩ := hgL x hx
+    have h1 : 1 ≤ ‖g i x‖ := (le_max_right A 1).trans hi.le
+    have hpow : ‖g i x‖ ≤ ‖g i x‖ ^ (k + 1) := le_self_pow₀ h1 (by omega)
+    have hsq : ‖g i x‖ ≤ (‖g i x‖ ^ (k + 1)) ^ 2 :=
+      hpow.trans (le_self_pow₀ (h1.trans hpow) (by norm_num))
+    exact ((lt_of_le_of_lt (le_max_left A 1) hi).trans_le hsq).trans_le
+      (by simpa using Finset.single_le_sum (fun j (_ : j ∈ Finset.univ) ↦
+        sq_nonneg ‖(g j ^ (k + 1)) x‖) (Finset.mem_univ i))
 
 /-! ### Stein manifolds -/
 

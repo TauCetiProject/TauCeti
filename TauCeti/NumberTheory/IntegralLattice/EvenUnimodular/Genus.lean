@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.IntegralLattice.PosDef.EvenUnimodular
-public import TauCeti.LinearAlgebra.IntegralLattice.RootLattice.TypeD.Plus
+public import TauCeti.LinearAlgebra.IntegralLattice.RootLattice.TypeD.Plus.Basic
 public import TauCeti.NumberTheory.IntegralLattice.Genus
 import TauCeti.LinearAlgebra.IntegralLattice.PosDef.RepresentationNumber
 import TauCeti.NumberTheory.IntegralLattice.UnimodularGenus

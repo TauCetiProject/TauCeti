@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.ContMDiff.Holder
 import Mathlib.Geometry.Manifold.ContMDiff.Atlas
-import TauCeti.Geometry.Manifold.ContMDiff.Holder.CompPositiveOrder
+import TauCeti.Geometry.Manifold.ContMDiff.Holder.Comp.PositiveOrder
 
 /-!
 # Local Hölder regularity in atlas charts

@@ -248,23 +248,25 @@ section SteinbergSymbol
 
 /-- The stably elementary matrix `diag(u, u⁻¹, 1)`. -/
 private def diagInvOne (u : Rˣ) : StableGeneralLinearGroup.elementarySubgroup R :=
-  ⟨StableGeneralLinearGroup.of R 3 (diagGL ![u, u⁻¹, 1]),
+  ⟨StableGeneralLinearGroup.of R 3 (Matrix.GeneralLinearGroup.diagonal ![u, u⁻¹, 1]),
     StableGeneralLinearGroup.of_mem_elementarySubgroup (diagGL_inv_one_mem_elementarySubgroup u)⟩
 
 /-- The stably elementary matrix `diag(v, 1, v⁻¹)`. -/
 private def diagOneInv (v : Rˣ) : StableGeneralLinearGroup.elementarySubgroup R :=
-  ⟨StableGeneralLinearGroup.of R 3 (diagGL ![v, 1, v⁻¹]),
+  ⟨StableGeneralLinearGroup.of R 3 (Matrix.GeneralLinearGroup.diagonal ![v, 1, v⁻¹]),
     StableGeneralLinearGroup.of_mem_elementarySubgroup (diagGL_one_inv_mem_elementarySubgroup v)⟩
 
 /-- Diagonal matrices with entrywise commuting entries commute in `E_∞(R)`. -/
 private theorem commute_of_diagGL {A B : StableGeneralLinearGroup.elementarySubgroup R}
     {s t : Fin 3 → Rˣ} (hA : (A : StableGeneralLinearGroup R) =
-      StableGeneralLinearGroup.of R 3 (diagGL s))
-    (hB : (B : StableGeneralLinearGroup R) = StableGeneralLinearGroup.of R 3 (diagGL t))
+      StableGeneralLinearGroup.of R 3 (Matrix.GeneralLinearGroup.diagonal s))
+    (hB : (B : StableGeneralLinearGroup R) = StableGeneralLinearGroup.of R 3
+        (Matrix.GeneralLinearGroup.diagonal t))
     (h : ∀ i, Commute (s i) (t i)) : Commute A B := by
   refine Commute.of_map (f := Subgroup.subtype _) Subtype.coe_injective ?_
   rw [Subgroup.coe_subtype, hA, hB]
-  exact ((Pi.commute_iff.2 h).map diagGL).map (StableGeneralLinearGroup.of R 3)
+  exact ((Pi.commute_iff.2 h).map Matrix.GeneralLinearGroup.diagonal).map
+      (StableGeneralLinearGroup.of R 3)
 
 private theorem commute_diagInvOne_diagOneInv {u v : Rˣ} (h : Commute u v) :
     Commute (diagInvOne u) (diagOneInv v) :=
@@ -274,8 +276,10 @@ private theorem commute_diagInvOne_diagOneInv {u v : Rˣ} (h : Commute u v) :
 star product of `diag(u, u⁻¹, 1)` and `diag(v, 1, v⁻¹)` in `E_∞(R)`. -/
 theorem steinbergSymbol_eq_starProduct {u v : Rˣ} (h : Commute u v)
     {A B : StableGeneralLinearGroup.elementarySubgroup R}
-    (hA : (A : StableGeneralLinearGroup R) = StableGeneralLinearGroup.of R 3 (diagGL ![u, u⁻¹, 1]))
-    (hB : (B : StableGeneralLinearGroup R) = StableGeneralLinearGroup.of R 3 (diagGL ![v, 1, v⁻¹]))
+    (hA : (A : StableGeneralLinearGroup R) = StableGeneralLinearGroup.of R 3
+        (Matrix.GeneralLinearGroup.diagonal ![u, u⁻¹, 1]))
+    (hB : (B : StableGeneralLinearGroup R) = StableGeneralLinearGroup.of R 3
+        (Matrix.GeneralLinearGroup.diagonal ![v, 1, v⁻¹]))
     (hAB : Commute A B) :
     steinbergSymbol u v h = AlgebraicK2.starProduct A B hAB := by
   obtain ⟨a, rfl⟩ := SteinbergGroup.toElementarySubgroup_surjective A
@@ -299,8 +303,9 @@ theorem steinbergSymbol_inv {u v : Rˣ} (h : Commute u v) :
   -- `{u, v}⁻¹ = diag(v, 1, v⁻¹) ⋆ diag(u, u⁻¹, 1)`, and conjugating by the permutation matrix `g`
   -- exchanging the last two coordinates turns this into `diag(v, v⁻¹, 1) ⋆ diag(u, 1, u⁻¹)`.
   let g := StableGeneralLinearGroup.of R 3 (permutationGL (Equiv.swap (1 : Fin 3) 2))
-  have hswap (s : Fin 3 → Rˣ) : g * StableGeneralLinearGroup.of R 3 (diagGL s) * g⁻¹ =
-      StableGeneralLinearGroup.of R 3 (diagGL ![s 0, s 2, s 1]) := by
+  have hswap (s : Fin 3 → Rˣ) : g * StableGeneralLinearGroup.of R 3
+      (Matrix.GeneralLinearGroup.diagonal s) * g⁻¹ =
+      StableGeneralLinearGroup.of R 3 (Matrix.GeneralLinearGroup.diagonal ![s 0, s 2, s 1]) := by
     rw [StableGeneralLinearGroup.of_permutationGL_mul_of_diagGL_mul_inv]
     congr 2
     ext i : 1

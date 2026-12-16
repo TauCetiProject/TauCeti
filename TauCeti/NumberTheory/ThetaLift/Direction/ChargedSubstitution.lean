@@ -5,12 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.LinearMap.Polynomial
 public import Mathlib.Analysis.Normed.Algebra.Ultra
 public import Mathlib.Topology.Algebra.Valued.NormedValued
 public import TauCeti.NumberTheory.Padics.Coupling.NormalForm
 public import TauCeti.NumberTheory.ThetaLift.Direction.NormBudget
-import Mathlib.Algebra.CharP.Algebra
-import TauCeti.RingTheory.MvPowerSeries.Dvd
+import Mathlib.Data.Matrix.Block
+import TauCeti.NumberTheory.Padics.Coupling.LinearSubstitution
+import TauCeti.RingTheory.MvPolynomial.LinearSubst
+import TauCeti.RingTheory.MvPowerSeries.Basic
+import TauCeti.RingTheory.MvPowerSeries.NormCoeff
 import TauCeti.Topology.Algebra.Valued.NormedValued
 
 /-!
@@ -22,7 +26,9 @@ of `π`. Consequently all the low-degree couplings after substitution are divisi
 This gives integral coefficients of the substituted, rescaled theta series while retaining
 control of the determinant cost of the direction changes.
 
-The charged congruence is the one in `New.dvd_subst_coupling_directionSubst_of_charges`, used
+The charged matrix and pairing reduction adapt `New.directionSubst` and
+`New.dvd_subst_coupling_directionSubst`. The charged congruence is the one in
+`New.dvd_subst_coupling_directionSubst_of_charges`, used
 in `New.Parameters.norm_jet_minorProd_le_of_isChargeExponent` in
 [grh-lean, `New/Derivatives/Divisibility/Count.lean`][count].
 
@@ -35,6 +41,50 @@ open Finset MvPowerSeries
 open scoped Padic
 
 namespace TauCeti
+
+section ChargedMatrix
+
+variable {Φ ρ κ ι R : Type*} [DecidableEq Φ] [DecidableEq ρ] [Semiring R]
+
+/-- The rectangular substitution matrix for a family of directions `b`. The form at place `τ`,
+row `r` and original coordinate `a` uses only variables in the same place and row. Its coefficient
+at direction `i` is `p ^ (w τ r i)` times the `a`-coordinate of that direction. -/
+def chargedDirectionMatrix (p : ℕ) (w : Φ → ρ → ι → ℕ) (b : Φ → ι → κ → R) :
+    Matrix (Φ × (ρ × κ)) (Φ × (ρ × ι)) R :=
+  (Matrix.blockDiagonal (fun tr : Φ × ρ ↦
+    Matrix.of fun (a : κ) (i : ι) ↦ (p : R) ^ w tr.1 tr.2 i * b tr.1 i a)).submatrix
+      (fun x ↦ (x.2.2, (x.1, x.2.1))) (fun y ↦ (y.2.2, (y.1, y.2.1)))
+
+/-- The entry of the charged direction substitution vanishes off its place and row. -/
+@[simp] theorem chargedDirectionMatrix_apply (p : ℕ) (w : Φ → ρ → ι → ℕ)
+    (b : Φ → ι → κ → R) (x : Φ × (ρ × κ)) (y : Φ × (ρ × ι)) :
+    chargedDirectionMatrix p w b x y = if x.1 = y.1 ∧ x.2.1 = y.2.1 then
+      (p : R) ^ w x.1 x.2.1 y.2.2 * b x.1 y.2.2 x.2.2 else 0 := by
+  simp only [chargedDirectionMatrix, Matrix.submatrix_apply, Matrix.blockDiagonal_apply,
+    Prod.mk.injEq, Matrix.of_apply]
+
+/-- A row of the charged matrix is a linear form in only the directions of its place and row. -/
+theorem chargedDirectionMatrix_toMvPolynomial {R : Type*} [CommSemiring R]
+    [Fintype Φ] [Fintype ρ] [Fintype ι] (p : ℕ) (w : Φ → ρ → ι → ℕ)
+    (b : Φ → ι → κ → R) (τ : Φ) (r : ρ) (a : κ) :
+    (chargedDirectionMatrix p w b).toMvPolynomial (τ, r, a) =
+      ∑ i, ((p : R) ^ w τ r i * b τ i a) • MvPolynomial.X (τ, r, i) := by
+  rw [Matrix.toMvPolynomial_eq_sum_smul_X]
+  simp only [Fintype.sum_prod_type, chargedDirectionMatrix_apply, ite_and, ite_smul, zero_smul,
+    Finset.sum_ite_irrel, Finset.sum_const_zero, Finset.sum_ite_eq, Finset.mem_univ, ite_true]
+
+/-- A row of the transpose is the original-coordinate direction form scaled by its charge. -/
+theorem chargedDirectionMatrix_transpose_toMvPolynomial {R : Type*} [CommSemiring R]
+    [Fintype Φ] [Fintype ρ] [Fintype κ] (p : ℕ) (w : Φ → ρ → ι → ℕ)
+    (b : Φ → ι → κ → R) (τ : Φ) (r : ρ) (i : ι) :
+    (chargedDirectionMatrix p w b).transpose.toMvPolynomial (τ, r, i) =
+      (p : R) ^ w τ r i • ∑ a, b τ i a • MvPolynomial.X (τ, r, a) := by
+  rw [Matrix.toMvPolynomial_eq_sum_smul_X, Finset.smul_sum]
+  simp only [Fintype.sum_prod_type, Matrix.transpose_apply, chargedDirectionMatrix_apply,
+    ite_and, ite_smul, zero_smul, Finset.sum_ite_irrel, Finset.sum_const_zero,
+    Finset.sum_ite_eq', Finset.mem_univ, ite_true, mul_smul]
+
+end ChargedMatrix
 
 variable {R Φ ρ n κ : Type*}
 
@@ -65,6 +115,44 @@ theorem chargedDirectionSeries_def [CommSemiring R] [Fintype κ]
       chargedDirectionSeries p (fun t i a ↦ f (β t i a)) w x := by
   simp [chargedDirectionSeries_def]
 
+/-- For finitely many places and rows, the charged series family consists of the row polynomials
+of the charged matrix, viewed as power series. -/
+theorem chargedDirectionSeries_eq_toMvPolynomial [CommSemiring R]
+    [Fintype Φ] [Fintype ρ] [Fintype κ] [DecidableEq Φ] [DecidableEq ρ]
+    (p : ℕ) (β : Φ → κ → n → R) (w : Φ → ρ → κ → ℕ) :
+    chargedDirectionSeries p β w = fun x ↦
+      ((chargedDirectionMatrix p w β).toMvPolynomial x : MvPowerSeries (Φ × ρ × κ) R) := by
+  funext x
+  rcases x with ⟨t, r, k⟩
+  rw [chargedDirectionSeries_def, chargedDirectionMatrix_toMvPolynomial,
+    MvPolynomial.coe_sum_smul_X]
+
+/-- Contracting two charged columns with a partner rule gives zero outside paired blocks,
+and the product of their charge factors times the direction pairing inside paired blocks. -/
+private theorem chargedDirectionMatrix_pairing {Φ ρ κ ι R : Type*}
+    [Fintype Φ] [Fintype ρ] [Fintype κ] [DecidableEq Φ] [DecidableEq ρ] [CommSemiring R]
+    (p n : ℕ) (hn : n ≠ 0) (pr : Φ → Φ) (w : Φ → ρ → ι → ℕ) (b : Φ → ι → κ → R)
+    (τ σ : Φ) (r s : ρ) (i j : ι) :
+    (∑ x : Φ × (ρ × κ), chargedDirectionMatrix p w b x (τ, r, i) ^ n *
+      chargedDirectionMatrix p w b (pr x.1, x.2) (σ, s, j)) =
+      if pr τ = σ ∧ r = s then
+        (((p : R) ^ w τ r i) ^ n * (p : R) ^ w (pr τ) r j) *
+          ∑ a, b τ i a ^ n * b (pr τ) j a else 0 := by
+  classical
+  simp only [Fintype.sum_prod_type, chargedDirectionMatrix_apply]
+  -- Only the source block `(τ,r)` contributes, and the partner must be `(σ,s)`.
+  simp only [ite_pow, zero_pow (hn), ite_mul, zero_mul,
+    Finset.sum_ite_irrel, Finset.sum_const_zero, ite_and, Finset.sum_ite_eq', Finset.mem_univ,
+    ite_true]
+  by_cases h : pr τ = σ ∧ r = s
+  · obtain ⟨rfl, rfl⟩ := h
+    simp only [eq_self, ite_true, mul_pow]
+    rw [Finset.mul_sum]
+    exact Finset.sum_congr rfl fun a _ ↦ by ring
+  · rcases not_and_or.mp h with h₁ | h₂
+    · simp [h₁]
+    · simp [h₂]
+
 /-- The substituted coupling is divisible by `π` if every uncharged pair of directions
 at partner places, in the same row, has Frobenius pairing divisible by `π`. The assertion
 is modulo a divisor of `p`, not just modulo a maximal ideal. -/
@@ -76,48 +164,19 @@ theorem C_dvd_subst_coupling_chargedDirectionSeries [CommRing R]
       π ∣ ∑ a, β t i a ^ p ^ e * β (pr e t) j a) :
     C π ∣ (coupling p pr e : MvPowerSeries (Φ × (ρ × n)) R).subst
       (chargedDirectionSeries p β w) := by
-  refine C_dvd_of_map_mk_eq_zero_of_prime hp hπ ?_
-  intro hchar
-  let I : Ideal R := Ideal.span {π}
-  set q : R →+* R ⧸ I := Ideal.Quotient.mk (Ideal.span {π})
-  let : ExpChar (R ⧸ I) p := .prime hp
-  have hp₀ : (p : R ⧸ I) = 0 := CharP.cast_eq_zero _ _
-  let : ExpChar (MvPowerSeries (Φ × ρ × κ) (R ⧸ I)) p := expChar_of_injective_ringHom C_injective p
-  let a (t : Φ) (r : ρ) (i : κ) (k : n) := (p : R ⧸ I) ^ w t r i * q (β t i k)
-  have hpair₀ (t : Φ) (r : ρ) (i j : κ) :
-      ∑ k, a t r i k ^ p ^ e * a (pr e t) r j k = 0 := by
-    by_cases h₁ : w t r i = 0
-    · by_cases h₂ : w (pr e t) r j = 0
-      · simpa only [a, h₁, h₂, pow_zero, one_mul, map_sum, map_mul, map_pow] using
-          Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.mem_span_singleton.mpr (hpair t r i j h₁ h₂))
-      · simp [a, zero_pow h₂]
-    · simp only [a, hp₀, zero_pow h₁, zero_mul, zero_pow (pow_ne_zero _ hp.ne_zero),
-        sum_const_zero]
-  -- Group together all entries in the same row before applying the pairing congruence.
-  have hrow (t : Φ) (r : ρ) :
-      (∑ k : n, ∑ j : κ, ∑ i : κ, (C (a t r i k ^ p ^ e) * X (t, r, i) ^ p ^ e) *
-        (C (a (pr e t) r j k) * X (pr e t, r, j)) :
-        MvPowerSeries (Φ × ρ × κ) (R ⧸ I)) = 0 := by
-    rw [Finset.sum_comm]
-    refine Finset.sum_eq_zero fun j _ ↦ ?_
-    rw [Finset.sum_comm]
-    refine Finset.sum_eq_zero fun i _ ↦ ?_
-    calc
-      _ = C (∑ k, a t r i k ^ p ^ e * a (pr e t) r j k) *
-          (X (t, r, i) ^ p ^ e * X (pr e t, r, j)) := by
-        rw [map_sum, Finset.sum_mul]
-        refine Finset.sum_congr rfl fun k _ ↦ ?_
-        rw [C.map_mul (a t r i k ^ p ^ e) (a (pr e t) r j k)]
-        ac_rfl
-      _ = 0 := by simp [hpair₀]
-  rw [map_subst (hasSubst_of_constantCoeff_zero (by simp)), map_coupling]
-  simp only [map_chargedDirectionSeries]
-  rw [subst_coupling (hasSubst_of_constantCoeff_zero (by simp))]
-  have hform (t : Φ) (r : ρ) (k : n) :
-      chargedDirectionSeries p (fun t i k ↦ q (β t i k)) w (t, r, k) =
-        ∑ i, C (a t r i k) * X (t, r, i) := chargedDirectionSeries_def ..
-  simp only [Fintype.sum_prod_type, hform, sum_pow_char_pow p e, mul_pow,
-    ← C.map_pow, Finset.sum_mul, Finset.mul_sum, hrow, sum_const_zero]
+  classical
+  rw [chargedDirectionSeries_eq_toMvPolynomial]
+  apply C_dvd_subst_coupling_of_dvd_pairings hp hπ
+  rintro ⟨τ, r, i⟩ ⟨σ, s, j⟩
+  rw [chargedDirectionMatrix_pairing p (p ^ e) (pow_ne_zero _ hp.ne_zero)]
+  split_ifs
+  · by_cases hi : w τ r i = 0
+    · by_cases hj : w (pr e τ) r j = 0
+      · exact (hpair τ r i j hi hj).mul_left _
+      · exact ((hπ.trans (dvd_pow_self _ hj)).mul_left _).mul_right _
+    · exact (((hπ.trans (dvd_pow_self _ hi)).trans
+        (dvd_pow_self _ (pow_ne_zero _ hp.ne_zero))).mul_right _).mul_right _
+  · exact dvd_zero _
 
 open Matrix
 
@@ -185,12 +244,10 @@ theorem exists_direction_matrices_with_integral_charged_subst
       have hne (hex : DirectionPairExempt (mark t) (mark (pr e t)) i.1 j.1) : False :=
         (hw e he heB t r i.1 j.1 hex).elim (fun h ↦ h hi) (fun h ↦ h hj)
       simpa only [β, dotProduct] using hg e (by simp [E, he, heB]) t i.1 j.1 hne i.2 j.2
-    have hdiv := (C_dvd_iff_dvd_coeff _ _).mp
-      (C_dvd_subst_coupling_chargedDirectionSeries Fact.out hπ pr e β _ hpair) d'
-    obtain ⟨u, hu⟩ := hdiv
+    have hdiv := C_dvd_subst_coupling_chargedDirectionSeries Fact.out hπ pr e β _ hpair
     rw [← map_coupling v.valuationSubring.subtype p pr e,
-      ← map_subst (hasSubst_of_constantCoeff_zero hZ₀), coeff_map, hu, map_mul, norm_mul]
-    exact mul_le_of_le_one_right (norm_nonneg _) (hnorm u)
+      ← map_subst (hasSubst_of_constantCoeff_zero hZ₀)]
+    exact norm_coeff_map_le_of_C_dvd v.valuationSubring.subtype hnorm hdiv d'
   · simpa only [v, E, NormedField.valuation_apply, coe_nnNorm] using hdet
 
 end TauCeti

@@ -128,7 +128,7 @@ theorem chartTestCLM_eq_sum_chartTestCLM {ι : Type*} [Fintype ι] (v : F) (w : 
         (TestFunction.postcompCLM (toSpanSingleton ℝ v) (TestFunction.monoCLM ℝ φ)) =
       ∑ j, t.chartTestCLM c hc hct (TestFunction.postcompCLM (toSpanSingleton ℝ (w j))
         (TestFunction.pushforwardCLM (c'.symm.trans c) he he' hB hBc
-          (TestFunction.smulLeftCLM (hg j) φ))) := by
+          (TestFunction.smulLeftCLM _ _ _ (g j) φ))) := by
   have hφ (y : E) (hy : y ∉ (B : Set E)) : φ y = 0 :=
     image_eq_zero_of_notMem_tsupport fun h ↦ hy (φ.tsupport_subset h)
   have hmono : ⇑(TestFunction.monoCLM ℝ φ : 𝓓(⟨c'.target, c'.open_target⟩, ℝ)) = φ := by
@@ -145,7 +145,7 @@ theorem chartTestCLM_eq_sum_chartTestCLM {ι : Type*} [Fintype ι] (v : F) (w : 
       have hκx : (c'.symm.trans c) (c' x) = c x := by simp [c'.left_inv hx']
       simp only [TestFunction.postcompCLM_apply, Function.comp_apply, toSpanSingleton_apply,
         ← hκx, TestFunction.pushforwardCLM_apply_of_mem_source _ hκs,
-        TestFunction.smulLeftCLM_apply, smul_eq_mul]
+        TestFunction.smulLeftCLM_apply_apply (hg _), smul_eq_mul]
       by_cases hB' : c' x ∈ B
       · have hne := abs_ne_zero.2
           ((c'.symm.trans c).det_fderiv_ne_zero_of_contDiffOn he he' (by simp) hκs)
@@ -284,15 +284,15 @@ variable {t c hc hct} in
 /-- If over an open set `B` the local representative of `S` is `g` times that of `T`, then so are
 its components. -/
 theorem restrictCLM_chartComponent_eq_smulLeftCLM {S T : BundleTest I F V →L_c[ℝ] ℝ} {B : Opens E}
-    {g : E → ℝ} (hg : ContDiff ℝ ∞ g)
+    {g : E → ℝ} (_hg : ContDiff ℝ ∞ g)
     (h : (restrictCLM (t.chartDistributionCLM c hc hct S) : 𝓓'(B, F →L[ℝ] ℝ)) =
-      Distribution.smulLeftCLM hg (restrictCLM (t.chartDistributionCLM c hc hct T))) (v : F) :
+      Distribution.smulLeftCLM _ _ _ g (restrictCLM (t.chartDistributionCLM c hc hct T))) (v : F) :
     (restrictCLM (t.chartComponent c hc hct S v) : 𝓓'(B, ℂ)) =
-      Distribution.smulLeftCLM hg (restrictCLM (t.chartComponent c hc hct T v)) := by
+      Distribution.smulLeftCLM _ _ _ g (restrictCLM (t.chartComponent c hc hct T v)) := by
   ext φ
   have h := congr($h φ v)
   simp only [restrictCLM_apply, chartDistributionCLM_apply_apply,
-    Distribution.smulLeftCLM_apply] at h
+    Distribution.smulLeftCLM_apply_apply] at h
   simp [h]
 
 /-- If a functional `T` on bundle tests vanishes on a set `U`, then its components in a chart `c`
@@ -343,10 +343,10 @@ theorem restrictCLM_chartComponent_eq_sum (T : BundleTest I F V →L_c[ℝ] ℝ)
     (hgB : ∀ j, ∀ y ∈ B, g j y = |(fderiv ℝ (c'.symm.trans c) y).det| *
       (Module.finBasis ℝ F).coord j (t'.coordChangeL ℝ t (c'.symm y) v)) :
     (restrictCLM (t'.chartComponent c' hc' hct' T v) : 𝓓'(B, ℂ)) =
-      ∑ j, smulLeftCLM (hg j) (compCLMOfOpenPartialHomeomorph (c'.symm.trans c) he he' hB hBc
+      ∑ j, smulLeftCLM _ _ _ (g j) (compCLMOfOpenPartialHomeomorph (c'.symm.trans c) he he' hB hBc
         (t.chartComponent c hc hct T (Module.finBasis ℝ F j))) := by
   ext φ
-  simp only [restrictCLM_apply, chartComponent_apply, _root_.sum_apply, smulLeftCLM_apply,
+  simp only [restrictCLM_apply, chartComponent_apply, _root_.sum_apply, smulLeftCLM_apply_apply,
     compCLMOfOpenPartialHomeomorph_apply]
   rw [← Complex.ofReal_sum, ← map_sum,
     chartTestCLM_eq_sum_chartTestCLM (hc := hc) (hct := hct) v (Module.finBasis ℝ F) he he' hB hBc
@@ -389,9 +389,9 @@ theorem exists_restrictCLM_chartComponent_eq_sum
     (T : BundleTest I F V →L_c[ℝ] ℝ) (v : F) {y : E} (hy : y ∈ (c'.symm.trans c).source) :
     ∃ (B : Opens E) (hB : (B : Set E) ⊆ (c'.symm.trans c).source)
       (hBc : MapsTo (c'.symm.trans c) B (⟨c.target, c.open_target⟩ : Opens E))
-      (g : Fin (Module.finrank ℝ F) → E → ℝ) (hg : ∀ j, ContDiff ℝ ∞ (g j)), y ∈ B ∧
+      (g : Fin (Module.finrank ℝ F) → E → ℝ) (_ : ∀ j, ContDiff ℝ ∞ (g j)), y ∈ B ∧
       (restrictCLM (t'.chartComponent c' hc' hct' T v) : 𝓓'(B, ℂ)) =
-        ∑ j, smulLeftCLM (hg j) (compCLMOfOpenPartialHomeomorph (c'.symm.trans c) he he' hB hBc
+        ∑ j, smulLeftCLM _ _ _ (g j) (compCLMOfOpenPartialHomeomorph (c'.symm.trans c) he he' hB hBc
           (t.chartComponent c hc hct T (Module.finBasis ℝ F j))) := by
   -- A neighbourhood `B` of `y` with compact closure in the source of the transition.
   obtain ⟨W, hWo, hyW, hWs, hWc⟩ := exists_open_between_and_isCompact_closure isCompact_singleton

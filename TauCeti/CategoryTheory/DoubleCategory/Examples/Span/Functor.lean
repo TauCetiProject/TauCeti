@@ -354,7 +354,6 @@ noncomputable def mapNatTrans {F G : C ⥤ D} (α : F ⟶ G) : mapOplax F ⟶ ma
 theorem mapNatTrans_app_hom {F G : C ⥤ D} (α : F ⟶ G) (a : SpanDbl C) :
     ((mapNatTrans α).app a).hom = α.app a.of := (rfl)
 
-@[simp]
 theorem mapNatTrans_appLoose_hom {F G : C ⥤ D} (α : F ⟶ G) {a b : SpanDbl C}
     (m : Loose a b) : FramedHom.hom ((mapNatTrans α).appLoose m) = α.app m.apex := (rfl)
 

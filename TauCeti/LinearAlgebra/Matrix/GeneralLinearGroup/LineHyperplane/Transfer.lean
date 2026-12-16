@@ -75,17 +75,19 @@ theorem coe_lineStabilizerChar_apply {i : n} (g : lineStabilizer K i) :
     (lineStabilizerChar K i g : K) = (g : GL n K) i i :=
   (rfl)
 
-/-- If `h⁻¹ d h` stabilizes the line `K ∙ eᵢ` for a diagonal matrix `d = diagGL t`, then column
+/-- If `h⁻¹ d h` stabilizes the line `K ∙ eᵢ` for a diagonal matrix
+`d = GeneralLinearGroup.diagonal t`, then column
 `i` of `h` is an eigenvector of `d`, so the eigenvalue of `h⁻¹ d h` on the line is `t j` for every
 `j` at which that column is nonzero. -/
 theorem lineStabilizerChar_inv_mul_diagGL_mul {t : n → Kˣ} {h : GL n K} {i : n}
-    (h_mem : h⁻¹ * diagGL t * h ∈ lineStabilizer K i) {j : n} (hj : h j i ≠ 0) :
-    lineStabilizerChar K i ⟨h⁻¹ * diagGL t * h, h_mem⟩ = t j := by
+    (h_mem : h⁻¹ * GeneralLinearGroup.diagonal t * h ∈ lineStabilizer K i) {j : n} (hj : h j i ≠
+        0) :
+    lineStabilizerChar K i ⟨h⁻¹ * GeneralLinearGroup.diagonal t * h, h_mem⟩ = t j := by
   refine Units.ext (mul_left_cancel₀ hj ?_)
-  calc h j i * lineStabilizerChar K i ⟨h⁻¹ * diagGL t * h, h_mem⟩
-      = (h * (h⁻¹ * diagGL t * h)) j i :=
+  calc h j i * lineStabilizerChar K i ⟨h⁻¹ * GeneralLinearGroup.diagonal t * h, h_mem⟩
+      = (h * (h⁻¹ * GeneralLinearGroup.diagonal t * h)) j i :=
         (coe_mul_apply_of_mem_lineStabilizer h h_mem j).symm
-    _ = (diagGL t * h) j i := by rw [mul_assoc, mul_inv_cancel_left]
+    _ = (GeneralLinearGroup.diagonal t * h) j i := by rw [mul_assoc, mul_inv_cancel_left]
     _ = h j i * t j := by simp [mul_comm]
 
 variable [Finite K]
@@ -94,15 +96,15 @@ variable [Finite K]
 transfer of `lineStabilizerChar K i` to `GL n K` takes the value `x` at the diagonal matrix with
 `x` at place `i` and `1` elsewhere. -/
 theorem transfer_lineStabilizerChar_diagGL (i : n) (x : Kˣ) :
-    (lineStabilizerChar K i).transfer (diagGL (Pi.mulSingle i x)) = x := by
+    (lineStabilizerChar K i).transfer (GeneralLinearGroup.diagonal (Pi.mulSingle i x)) = x := by
   -- The transfer is a product over the orbits of `g = diag(1, …, x, …, 1)` on `GL n K ⧸ H`. The
   -- orbit of `H` is the fixed point `H` and contributes `x`; every other coset `h H` has
   -- `h j i ≠ 0` for some `j ≠ i`, where `g` has the entry `1`.
   let H : Subgroup (GL n K) := lineStabilizer K i
-  set g : GL n K := diagGL (Pi.mulSingle i x) with hg
+  set g : GL n K := GeneralLinearGroup.diagonal (Pi.mulSingle i x) with hg
   let Ω := Quotient (MulAction.orbitRel (Subgroup.zpowers g) (GL n K ⧸ H))
   have : Fintype Ω := Fintype.ofFinite Ω
-  have g_pow (f : ℕ) : g ^ f = diagGL (Pi.mulSingle i (x ^ f)) := by
+  have g_pow (f : ℕ) : g ^ f = GeneralLinearGroup.diagonal (Pi.mulSingle i (x ^ f)) := by
     rw [hg, ← map_pow, Pi.mulSingle_pow]
   have g_mem : g ∈ H := mem_lineStabilizer_iff.2 fun j hj ↦ by simp [g, hj]
   let η₀ : GL n K ⧸ H := ↑(1 : GL n K)
@@ -140,7 +142,7 @@ theorem transfer_lineStabilizerChar (i : n) :
   refine MonoidHom.ext fun g ↦ ?_
   -- Split off the diagonal matrix `d = diag(1, …, det g, …, 1)`; `g d⁻¹` lies in `SL n K`, where
   -- both characters are trivial.
-  set d : GL n K := diagGL (Pi.mulSingle i (GeneralLinearGroup.det g))
+  set d : GL n K := GeneralLinearGroup.diagonal (Pi.mulSingle i (GeneralLinearGroup.det g))
   have det_d : GeneralLinearGroup.det d = GeneralLinearGroup.det g :=
     Units.ext (by simp [d, Pi.mulSingle_apply, Finset.prod_ite_eq'])
   obtain ⟨s, hs⟩ : g * d⁻¹ ∈ (SpecialLinearGroup.toGL : SpecialLinearGroup n K →* _).range := by

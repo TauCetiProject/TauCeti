@@ -866,6 +866,6 @@ theorem repr_lie_eq_sum {R L ι : Type*} [CommRing R] [LieRing L] [LieAlgebra R 
     b.repr ⁅X, Y⁆ k = ∑ i : ι, b.repr X i * b.repr ⁅b i, Y⁆ k := by
   conv_lhs => rw [← b.sum_repr X]
   rw [sum_lie]
-  simp [smul_lie, map_sum, map_smul, Finsupp.coe_finsetSum, Finset.sum_apply, smul_eq_mul]
+  simp [smul_lie, map_sum, map_smul, smul_eq_mul]
 
 end Module.Basis

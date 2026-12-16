@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import TauCeti.LinearAlgebra.SesquilinearForm.Dual.Submodule
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Basic
 import TauCeti.Data.Matrix.DotProduct
+import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
@@ -87,10 +88,15 @@ from `x_w`, the equation at `conj w` being equivalent to that at `w`.
   every complex embedding.
 * `TauCeti.FramedHermitianSpace.star_inv_frame_fst_mul_diagonal`,
   `TauCeti.FramedHermitianSpace.star_inv_frame_snd`: the frame equations as
-  `(x_∞⁻¹)* diag(s) = J x_∞` and `(x_f⁻¹)* = J x_f`.
+  `(x_∞⁻¹)* diag(s) = J x_∞` and `(x_f⁻¹)* = J x_f`, and
+  `TauCeti.FramedHermitianSpace.inv_frame_fst_mul_inv_gram_map_mul_inv_star`,
+  `TauCeti.FramedHermitianSpace.inv_frame_snd_mul_inv_gram_map_mul_inv_star`: their inverses
+  `x_∞⁻¹ J⁻¹ (x_∞*)⁻¹ = diag(s)` and `x_f⁻¹ J⁻¹ (x_f*)⁻¹ = 1`.
 * `TauCeti.FramedHermitianSpace.rationalEmbedding_injective`: `γ ↦ x⁻¹ γ x` is injective.
 * `TauCeti.FramedHermitianSpace.rationalPoints_smul`: `Γ_{V·g} = g⁻¹ Γ_V g`, and
   `TauCeti.FramedHermitianSpace.finiteRationalPoints_smul`: `Γ_{V·g, f} = g_f⁻¹ Γ_{V,f} g_f`.
+* `TauCeti.FramedHermitianSpace.mem_finiteRationalPoints_standard_iff`: `Γ_{I_n,f}` consists of
+  the elements of `G_f` with entries in `E` (adapted from grh-lean `New.mem_stdRatPoints_iff`).
 * `TauCeti.FramedHermitianSpace.mem_lattice_standard_iff`: the lattice of `I_n` is `𝓞_E^n`.
 * `TauCeti.FramedHermitianSpace.forall_col_mem_lattice_iff`: the columns of a (possibly
   rectangular) matrix `Y` lie in `Λ_V` exactly when all entries of `x_f⁻¹ Y` are integral finite
@@ -186,6 +192,27 @@ theorem star_inv_frame_snd :
     star (↑V.frame.2⁻¹ : Matrix ι ι 𝔸ᶠ[E]) =
       V.gram.map (algebraMap E _) * (↑V.frame.2 : Matrix ι ι 𝔸ᶠ[E]) :=
   (Matrix.mul_one _).symm.trans (Units.star_inv_mul_eq_of_star_mul_mul_eq V.star_mul_gram_mul_snd)
+
+/-- At the infinite places, `x⁻¹ J⁻¹ (x*)⁻¹ = diag(s)`: the inverse of the frame equation
+`x* J x = diag(s)`. -/
+theorem inv_frame_fst_mul_inv_gram_map_mul_inv_star :
+    (V.frame.1 : Matrix ι ι (InfiniteAdeleRing E))⁻¹ * V.gram⁻¹.map (algebraMap E _) *
+        (star (V.frame.1 : Matrix ι ι (InfiniteAdeleRing E)))⁻¹ =
+      diagonal fun i ↦ ((s i : ℤ) : InfiniteAdeleRing E) := by
+  have hJ : (V.gram.map (algebraMap E (InfiniteAdeleRing E)))⁻¹ = V.gram⁻¹.map (algebraMap E _) :=
+    inv_eq_right_inv (GeneralLinearGroup.coe_map_mul_map_inv _ V.isUnit_gram.unit)
+  have h := congrArg Inv.inv V.star_mul_gram_mul_fst
+  rwa [Matrix.mul_inv_rev, Matrix.mul_inv_rev, ← Matrix.mul_assoc, hJ,
+    inv_eq_left_inv (diagonal_intCast_units_mul_self (R := InfiniteAdeleRing E) s)] at h
+
+/-- At the finite places, `x⁻¹ J⁻¹ (x*)⁻¹ = 1`: the inverse of the frame equation `x* J x = 1`. -/
+theorem inv_frame_snd_mul_inv_gram_map_mul_inv_star :
+    (V.frame.2 : Matrix ι ι 𝔸ᶠ[E])⁻¹ * V.gram⁻¹.map (algebraMap E _) *
+        (star (V.frame.2 : Matrix ι ι 𝔸ᶠ[E]))⁻¹ = 1 := by
+  have hJ : (V.gram.map (algebraMap E 𝔸ᶠ[E]))⁻¹ = V.gram⁻¹.map (algebraMap E _) :=
+    inv_eq_right_inv (GeneralLinearGroup.coe_map_mul_map_inv _ V.isUnit_gram.unit)
+  have h := congrArg Inv.inv V.star_mul_gram_mul_snd
+  rwa [Matrix.mul_inv_rev, Matrix.mul_inv_rev, ← Matrix.mul_assoc, hJ, inv_one] at h
 
 /-- The moved finite frame still pulls the finite Gram form back to the identity form. -/
 theorem star_mul_gram_mul_finiteFrame (g : finiteAdelicUnitaryGroup E ι) :
@@ -706,6 +733,25 @@ theorem gram_standard : (standard E ι).gram = 1 :=
 @[simp]
 theorem frame_standard : (standard E ι).frame = 1 :=
   (rfl)
+
+/-- **The rational points of the standard space** are the elements of `G_f` whose entries lie in
+`E`. -/
+theorem mem_finiteRationalPoints_standard_iff {g : finiteAdelicUnitaryGroup E ι} :
+    g ∈ (standard E ι).finiteRationalPoints ↔
+      ∀ i j, ((g : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]) i j ∈ (algebraMap E 𝔸ᶠ[E]).range := by
+  rw [← GeneralLinearGroup.mem_range_map_iff, mem_finiteRationalPoints_iff]
+  simp only [frame_standard, Prod.snd_one, inv_one, one_mul, mul_one]
+  refine ⟨fun ⟨γ, hγ⟩ ↦ ⟨γ, hγ⟩, fun ⟨γ, hγ⟩ ↦ ⟨⟨γ, ?_⟩, hγ⟩⟩
+  -- `γ` preserves the standard form, as its image `g` does.
+  have hγ' : (γ : Matrix ι ι E).map (algebraMap E 𝔸ᶠ[E]) = (g : GL ι 𝔸ᶠ[E]) :=
+    congrArg Units.val hγ
+  have hg := mem_unitaryGroupOf_iff.1 (unitaryGroupOf_one.ge g.property)
+  rw [← hγ'] at hg
+  rw [gram_standard, mem_unitaryGroupOf_iff]
+  refine Matrix.map_injective (FiniteAdeleRing.algebraMap_injective E
+    (RingOfIntegers.not_isField E)) ?_
+  simpa only [Matrix.map_mul, star_eq_conjTranspose, Matrix.map_one _ (map_zero _) (map_one _),
+    conjTranspose_map _ fun x ↦ algebraMap_star_comm x] using hg
 
 /-- **The lattice of the standard space is `𝓞_E^n`.** -/
 theorem mem_lattice_standard_iff {y : ι → E} :

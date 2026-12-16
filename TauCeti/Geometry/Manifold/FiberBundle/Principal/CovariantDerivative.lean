@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Affine
 public import TauCeti.Geometry.Lie.Exponential.MaurerCartan
 import TauCeti.Geometry.Lie.Adjoint.Infinitesimal
 import TauCeti.Geometry.Lie.Adjoint.InvariantForm
+import TauCeti.Geometry.Manifold.DifferentialForm.Gauge.Leibniz
 
 /-!
 # Covariant derivatives of tensorial forms
@@ -176,7 +177,7 @@ theorem mextDeriv_apply_rightFundamentalVectorField
     mextDeriv ξ.val x ![rightFundamentalVectorField (IB.prod IG) ζ x] = -β ζ (ξ.val x 0) := by
   have : T2Space G := IG.t2Space_of_lieGroup ∞
   rw [← mextDerivₗ_apply (I := IB.prod IG) 0 ξ, mextDerivₗ_zero_apply,
-    mvfderiv_apply_eq_mfderiv_apply]
+    mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
   set f : ManifoldTotalSpace G P → EG := fun y ↦ ξ.val y 0 with hf
   -- The orbit `γ : u ↦ x · exp(u ζ)` is an integral curve of `ζ♯` through `x`.
   set γ : ℝ → ManifoldTotalSpace G P := fun u ↦ op (mulInvariantExp (u • ζ)) • x with hγdef
@@ -274,6 +275,14 @@ theorem coe_adCovariantDeriv (hA : IsConnectionForm A) (ξ : adTensorialForms G 
     (adCovariantDeriv hβ hA ξ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) =
       gaugeCovariantDeriv β A ξ :=
   (rfl)
+
+omit [IB.Boundaryless] in
+/-- A section of the adjoint bundle lies in `H⁰_A(ad P) = ker (d_A : Ω⁰(B; ad P) → Ω¹(B; ad P))`
+exactly when `d_A ξ = 0` as a form on the total space. -/
+theorem mem_ker_adCovariantDeriv_iff (hA : IsConnectionForm A) {ξ : adTensorialForms G P IB IG 0} :
+    ξ ∈ LinearMap.ker (adCovariantDeriv hβ hA) ↔ gaugeCovariantDeriv β A ξ = 0 := by
+  rw [LinearMap.mem_ker, ← coe_adCovariantDeriv hβ hA]
+  exact ZeroMemClass.coe_eq_zero.symm
 
 /-- The **curvature** `F_A` of a connection form `A`, as a tensorial two-form
 (`TauCeti.PrincipalBundle.IsConnectionForm.isAdTensorialForm_gaugeCurvature`). -/
@@ -385,7 +394,7 @@ theorem hasDerivAt_mpullback_gaugeMap_mulInvariantExp_smul
   refine ((had.add hmc).congr_deriv ?_).congr_of_eventuallyEq
     (.of_forall fun t ↦ sub_eq_iff_eq_add.1 (hsplit t))
   rw [gaugeCovariantDeriv_val, ← mextDerivₗ_apply (I := IB.prod IG) 0 ξ, mextDerivₗ_zero_apply,
-    mvfderiv_apply_eq_mfderiv_apply]
+    mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
   exact add_comm _ _
 
 omit [IB.Boundaryless] in

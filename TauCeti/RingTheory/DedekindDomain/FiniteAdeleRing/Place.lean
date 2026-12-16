@@ -401,6 +401,13 @@ theorem projectPlaces_sub (S : Set (HeightOneSpectrum R)) (x y : ι → FiniteAd
   funext i
   exact mul_sub _ _ _
 
+/-- Projection preserves negation. -/
+@[simp]
+theorem projectPlaces_neg (S : Set (HeightOneSpectrum R)) (x : ι → FiniteAdeleRing R K) :
+    projectPlaces S (-x) = -projectPlaces S x := by
+  funext i
+  exact mul_neg _ _
+
 /-- The projection onto all places is the identity. -/
 @[simp]
 theorem projectPlaces_univ (x : ι → FiniteAdeleRing R K) : projectPlaces Set.univ x = x := by

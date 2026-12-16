@@ -8,7 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.FieldIndex
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ResidueLevel.Basic
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Card
-import TauCeti.GroupTheory.Index.Pi
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ResidueLevel.Index
 
 /-!
 # The last-level index of a theta-lift chain
@@ -61,11 +61,9 @@ theorem relIndex_residueLevel_mul_div_eq_prod_rallisResidueFactor {E A B N T : T
     let g₀ (i : A ⊕ B) : ℚ := Nat.card (GL N (k i))
     let g (j : ℕ) (i : A ⊕ B) : ℚ := Nat.card (GL (N ⊕ Fin j × T) (k i))
     let D (i : A ⊕ B) : ℚ := Nat.card (Matrix (N ⊕ Fin 1 × T) N (k i))
-    let H (i : A ⊕ B) : Subgroup (GL (N ⊕ Fin m × T) (k i)) :=
-      match i with
-      | .inl _ => ⊥
-      | .inr b => blockTriangularGroup (k (.inr b))
-          (Sum.elim (fun _ ↦ 0) (·.1.succ) : N ⊕ Fin m × T → Fin (m + 1))
+    let H : ∀ i, Subgroup (GL (N ⊕ Fin m × T) (k i)) :=
+      Sum.rec (fun _ ↦ ⊥) (fun b ↦ blockTriangularGroup (k (.inr b))
+        (Sum.elim (fun _ ↦ 0) (·.1.succ) : N ⊕ Fin m × T → Fin (m + 1)))
     let J := residueLevel E (N ⊕ Fin m × T) w (Subgroup.pi Set.univ H)
     let I : ℚ := J.relIndex (integralAdelicUnitaryGroup E (N ⊕ Fin m × T))
     I * (∏ i, g₀ i) * (∏ i, g 1 i) ^ m / (∏ i, g m i) / (∏ i, D i) ^ m =
@@ -73,44 +71,52 @@ theorem relIndex_residueLevel_mul_div_eq_prod_rallisResidueFactor {E A B N T : T
         (∏ b : B, rallisResidueFactor r t (q (.inr b))) ^ m /
           (∏ b : B, q (.inr b)) ^ (m * r * t + m.choose 2 * t ^ 2) := by
   intro k q r t g₀ g D H J I
-  have hI : I = ∏ i, ((H i).index : ℚ) := by
-    dsimp only [I, J]
-    rw [relIndex_residueLevel hw hc, subgroup_index_pi_univ, Nat.cast_prod]
-  have hA (a : A) :
-      ((H (.inl a)).index : ℚ) * g₀ (.inl a) * g 1 (.inl a) ^ m /
-        g m (.inl a) / D (.inl a) ^ m =
-      g₀ (.inl a) * (g 1 (.inl a) / D (.inl a)) ^ m := by
-    have hg : g m (.inl a) ≠ 0 := Nat.cast_ne_zero.mpr Nat.card_pos.ne'
-    have hH : ((H (.inl a)).index : ℚ) = g m (.inl a) :=
-      congrArg (Nat.cast : ℕ → ℚ) (Subgroup.index_bot (G := GL (N ⊕ Fin m × T) (k (.inl a))))
-    have hD : D (.inl a) ≠ 0 := Nat.cast_ne_zero.mpr Nat.card_pos.ne'
-    rw [hH, div_pow]
-    field_simp [hg, hD]
-  have hB (b : B) :
-      ((H (.inr b)).index : ℚ) * g₀ (.inr b) * g 1 (.inr b) ^ m /
-        g m (.inr b) / D (.inr b) ^ m =
-      (rallisResidueFactor r t (q (.inr b))) ^ m /
-        q (.inr b) ^ (m * r * t + m.choose 2 * t ^ 2) := by
+  let gT (b : B) : ℚ := Nat.card (GL T (k (.inr b)))
+  let e := r * m * t + m.choose 2 * t ^ 2
+  let flagOrder (b : B) := g₀ (.inr b) * gT b ^ m * q (.inr b) ^ e
+  -- Cancel the full residue group orders using the integral adelic identity.
+  have hIndexRatio : I / (∏ i, g m i) = ∏ b, (flagOrder b)⁻¹ := by
+    have hAdelic : I * (∏ b, flagOrder b) = ∏ i, g m i := by
+      simpa only [I, J, H, flagOrder, g₀, gT, q, e, r, t, g, Nat.cast_mul, Nat.cast_prod,
+        Nat.cast_pow, Nat.card_eq_fintype_card (α := N), Nat.card_eq_fintype_card (α := T)] using
+          congrArg (Nat.cast : ℕ → ℚ)
+            (relIndex_residueLevel_principal_flag_mul_prod_natCard (N := N) (U := T) hw hc m)
+    have hI : I ≠ 0 := by
+      apply left_ne_zero_of_mul (b := ∏ b, flagOrder b)
+      rw [hAdelic]
+      exact Finset.prod_ne_zero_iff.mpr fun _ _ ↦ Nat.cast_ne_zero.mpr Nat.card_pos.ne'
+    rw [← hAdelic, div_mul_cancel_left₀ hI, ← Finset.prod_inv_distrib]
+  have hB (b : B) : (flagOrder b)⁻¹ * g₀ (.inr b) * g 1 (.inr b) ^ m / D (.inr b) ^ m =
+      (rallisResidueFactor r t (q (.inr b))) ^ m / q (.inr b) ^ e := by
+    -- Put the reciprocal flag order in the form used by the local normalization.
+    have hOrder : ((H (.inr b)).index : ℚ) * flagOrder b = g m (.inr b) := by
+      simpa only [H, flagOrder, g₀, gT, q, e, r, t, g, Nat.cast_mul, Nat.cast_pow,
+        Nat.card_eq_fintype_card (α := N), Nat.card_eq_fintype_card (α := T)] using
+          congrArg (Nat.cast : ℕ → ℚ) (blockTriangularGroup_index_mul_natCard_GL N T m (k (.inr b)))
+    have hIndex : ((H (.inr b)).index : ℚ) ≠ 0 :=
+      Nat.cast_ne_zero.mpr (H (.inr b)).index_ne_zero_of_finite
     have hD : D (.inr b) = q (.inr b) ^ (r * (r + t)) := by
       simp only [D, Matrix.card_matrix, Nat.cast_pow, q, Nat.card_eq_fintype_card,
         Fintype.card_sum, Fintype.card_prod, Fintype.card_fin, one_mul, r, t]
-    rw [hD]
-    calc
-      _ = qPochhammer ((q (.inr b))⁻¹ ^ (t + 1)) (q (.inr b))⁻¹ r ^ m /
-          q (.inr b) ^ (m.choose 2 * t ^ 2) :=
-        blockTriangularGroup_index_ratio_eq_qPochhammer N T (k (.inr b)) m
-      _ = _ := by
-        have hq : q (.inr b) ≠ 0 := Nat.cast_ne_zero.mpr Nat.card_pos.ne'
-        rw [rallisResidueFactor]
-        field_simp [hq]
-        ring
+    rw [← div_mul_cancel_left₀ hIndex (flagOrder b), hOrder, div_mul_eq_mul_div₀,
+      div_mul_eq_mul_div₀, hD]
+    refine (blockTriangularGroup_index_ratio_eq_qPochhammer N T (k (.inr b)) m).trans ?_
+    have hq : q (.inr b) ≠ 0 := Nat.cast_ne_zero.mpr Nat.card_pos.ne'
+    simp only [rallisResidueFactor, mul_pow, ← pow_mul, Nat.mul_right_comm r t m, e, pow_add]
+    exact (mul_div_mul_left _ _ (pow_ne_zero _ hq)).symm
   calc
-    _ = ∏ i, ((H i).index : ℚ) * g₀ i * g 1 i ^ m / g m i / D i ^ m := by
-      rw [hI]
-      simp only [Finset.prod_div_distrib, Finset.prod_mul_distrib, Finset.prod_pow]
+    _ = I / (∏ i, g m i) * ((∏ i, g₀ i) * (∏ i, g 1 i / D i) ^ m) := by
+      rw [Finset.prod_div_distrib, div_pow]
+      simp only [div_eq_mul_inv]
+      ac_rfl
+    _ = ((∏ a : A, g₀ (.inl a)) * (∏ a : A, g 1 (.inl a) / D (.inl a)) ^ m) *
+        ∏ b : B, (flagOrder b)⁻¹ * g₀ (.inr b) * g 1 (.inr b) ^ m / D (.inr b) ^ m := by
+      rw [hIndexRatio, Fintype.prod_sum_type (f := g₀),
+        Fintype.prod_sum_type (f := fun i ↦ g 1 i / D i), mul_pow]
+      simp only [div_pow, Finset.prod_div_distrib, Finset.prod_mul_distrib, Finset.prod_pow]
+      ring
     _ = _ := by
-      rw [Fintype.prod_sum_type]
-      simp only [hA, hB, Finset.prod_div_distrib, Finset.prod_mul_distrib, Finset.prod_pow]
-      rw [mul_div_assoc]
+      simp_rw [hB]
+      simp only [Finset.prod_div_distrib, Finset.prod_pow, mul_div_assoc, e, Nat.mul_comm r m]
 
 end TauCeti.ThetaLift

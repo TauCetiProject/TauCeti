@@ -381,7 +381,7 @@ theorem cycleData_torusTriple : torusTriple.cycleData = ({4}, {4}, {2, 2}) := by
     have hct : (finRotate 4 ^ 2 : Perm (Fin 4)).cycleType = {2, 2} := by
       rw [hsq]
       exact cycleType_swap_mul_swap_of_nodup (by decide)
-    have hsupp : (finRotate 4 ^ 2 : Perm (Fin 4)).support.card = 4 := by
+    have hsupp : (finRotate 4 ^ 2 : Perm (Fin 4)).supportFinset.card = 4 := by
       rw [← sum_cycleType, hct]
       simp
     rw [parts_partition_inv, parts_partition, hct, hsupp]
@@ -500,7 +500,7 @@ transposition around `1`. -/
   -- transposition `swap x (σ x)`, so the transposition `swap 0 1` is rewritten into that shape.
   have h1 : (1 : Fin 3) = finRotate 3 0 := by decide
   rw [← closure_pair_eq_monodromyGroup, s3Triple_σ0, s3Triple_σ1, h1]
-  exact closure_cycle_adjacent_swap isCycle_finRotate support_finRotate 0
+  exact closure_cycle_adjacent_swap isCycle_finRotate supportFinset_finRotate 0
 
 /-- The triple `s3Triple` is connected. -/
 theorem isConnected_s3Triple : s3Triple.IsConnected :=

@@ -112,7 +112,7 @@ theorem mvfderiv_norm_snd_vectorBundleEulerField_pos {z : CotangentBundle I M}
     0 < mvfderiv (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (fun z : CotangentBundle I M ↦ ‖z.snd‖) z
       (vectorBundleEulerField I z) := by
   -- `mvfderiv` is `mfderiv` read in `ℝ`, and the norm of covectors sends `p ∂_p` to `‖p‖`.
-  rw [mvfderiv_apply_eq_mfderiv_apply,
+  rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply,
     mfderiv_norm_snd_vectorBundleEulerField (snd_ne_zero_of_mem_cosphereBundle hz)]
   exact (mem_cosphereBundle.1 hz).symm ▸ one_pos
 
@@ -141,7 +141,7 @@ theorem frontier_setOf_norm_snd_le {c : ℝ} (hc : 0 < c) :
     frontier {z : CotangentBundle I M | ‖z.snd‖ ≤ c} = {z | ‖z.snd‖ = c} :=
   frontier_setOf_le_eq_of_mvfderiv_pos (Z := vectorBundleEulerField I) continuous_norm_snd
     fun z hz ↦ by
-      rw [mvfderiv_apply_eq_mfderiv_apply,
+      rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply,
         mfderiv_norm_snd_vectorBundleEulerField ((norm_pos_iff (a := z.snd)).1 (hz ▸ hc)), hz]
       exact hc
 

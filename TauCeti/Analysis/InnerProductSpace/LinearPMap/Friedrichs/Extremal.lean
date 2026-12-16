@@ -95,8 +95,8 @@ theorem resolvent_le_resolvent_friedrichsExtension (hS : S.IsSymmetricBoundedBel
     T.resolvent (t : 𝕜) ≤ (friedrichsExtension hS hdense).resolvent (t : 𝕜) := by
   set F := friedrichsExtension hS hdense
   have hF : IsSelfAdjoint F := isSelfAdjoint_friedrichsExtension hS hdense
-  have hTt := hT.ofReal_mem_resolventSet_of_lt hTγ ht'
-  have hFt := hF.ofReal_mem_resolventSet_of_lt
+  have hTt := hT.ofReal_mem_continuousResolventSet_of_lt hTγ ht'
+  have hFt := hF.ofReal_mem_continuousResolventSet_of_lt
     (mul_norm_sq_le_re_inner_friedrichsExtension hS hdense) ht
   rw [ContinuousLinearMap.le_def, ContinuousLinearMap.isPositive_def']
   refine ⟨(hF.isSelfAdjoint_resolvent hFt (RCLike.ofReal_im t)).sub
