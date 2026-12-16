@@ -124,8 +124,9 @@ def dualIndex : ℕ := L.lattice.toAddSubgroup.relIndex L.dual.toAddSubgroup
 
 /-- The dual index is nonzero: the original lattice has finite index in its dual. -/
 theorem dualIndex_ne_zero : L.dualIndex ≠ 0 :=
-  Submodule.IsFullLattice.relIndex_ne_zero (N := L.lattice)
-    (M := L.dual.restrictScalars ℤ)
+  -- Restricting scalars preserves the underlying additive subgroup of the dual.
+  AddSubgroup.relIndex_ne_zero (H := L.lattice.toAddSubgroup)
+    (K := (L.dual.restrictScalars ℤ).toAddSubgroup)
 
 /-- The dual index is the cardinality of the discriminant module. -/
 theorem dualIndex_eq_natCard : L.dualIndex =
