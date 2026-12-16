@@ -432,3 +432,27 @@ theorem exists_eq_mulVec_add_of_forall_exists_fderiv_eq (hDo : IsOpen D) (hD : I
   abel
 
 end TauCeti
+
+/-- The product of two differentiable rectangular matrix families is differentiable. -/
+@[fun_prop]
+theorem DifferentiableAt.matrix_mul {𝕜 R E : Type*} [NontriviallyNormedField 𝕜]
+    [NormedRing R] [NormedAlgebra 𝕜 R] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    {a b c : Type*} [Fintype b] {f : E → Matrix a b R} {g : E → Matrix b c R} {x : E}
+    (hf : DifferentiableAt 𝕜 f x) (hg : DifferentiableAt 𝕜 g x) :
+    DifferentiableAt 𝕜 (fun y ↦ f y * g y) x := by
+  have hcomp (i : a) (j : c) : DifferentiableAt 𝕜 (fun y ↦ (f y * g y) i j) x := by
+    simp only [Matrix.mul_apply]
+    refine DifferentiableAt.fun_sum fun k _ ↦ DifferentiableAt.fun_mul ?_ ?_
+    · exact (((ContinuousLinearMap.proj (R := 𝕜) (φ := fun _ : b ↦ R) k).comp
+        (ContinuousLinearMap.proj (R := 𝕜) (φ := fun _ : a ↦ b → R) i)).differentiableAt).comp
+        x hf
+    · exact (((ContinuousLinearMap.proj (R := 𝕜) (φ := fun _ : c ↦ R) j).comp
+        (ContinuousLinearMap.proj (R := 𝕜) (φ := fun _ : b ↦ c → R) k)).differentiableAt).comp
+        x hg
+  let L : E →L[𝕜] Matrix a c R :=
+    ContinuousLinearMap.pi fun i ↦ ContinuousLinearMap.pi fun j ↦
+      fderiv 𝕜 (fun y ↦ (f y * g y) i j) x
+  refine ⟨L, hasFDerivAt_iff_isLittleOTVS.mpr ?_⟩
+  refine (Asymptotics.isLittleOTVS_pi (𝕜 := 𝕜)).mpr fun i ↦
+    (Asymptotics.isLittleOTVS_pi (𝕜 := 𝕜)).mpr fun j ↦ ?_
+  exact hasFDerivAt_iff_isLittleOTVS.mp (hcomp i j).hasFDerivAt

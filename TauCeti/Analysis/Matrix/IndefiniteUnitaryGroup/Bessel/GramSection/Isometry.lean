@@ -124,6 +124,13 @@ theorem conjTranspose_besselGramSectionMatrix_mul_mul (k : κ) (hZ : Z ∈ besse
       besselGramFrame_selfGram k hHu hHc.le, besselGramFrame_crossGram_right,
       conjTranspose_conjTranspose]
 
+/-- On the open cell, the Gram section matrix sends `TauCeti.besselGramFrame k Zᴴ` to `E`. -/
+theorem besselGramSectionMatrix_mul_besselGramFrame_conjTranspose (k : κ)
+    (hZ : Z ∈ besselOpenCell ℂ r) :
+    besselGramSectionMatrix k Z * besselGramFrame k Zᴴ = E :=
+  ((fromCols_ext_iff _ _ _ _).1 ((Matrix.mul_fromCols _ _ _).symm.trans
+    (frameTransport_mul (isUnit_det_gram k hZ)))).1
+
 /-- On the open cell, the Gram section matrix sends `E` to `TauCeti.besselGramFrame k Z`. -/
 theorem besselGramSectionMatrix_mul_frame (k : κ) (hZ : Z ∈ besselOpenCell ℂ r) :
     besselGramSectionMatrix k Z * E = besselGramFrame k Z :=
