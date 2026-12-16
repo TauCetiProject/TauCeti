@@ -59,6 +59,13 @@ namespace CategoryTheory.ObjectProperty
 
 open Limits
 
+/-- The intersection of two extension-closed properties is extension-closed. -/
+instance {C : Type*} [Category* C] [HasZeroMorphisms C] {P Q : ObjectProperty C}
+    [P.IsClosedUnderExtensions] [Q.IsClosedUnderExtensions] :
+    (P ⊓ Q).IsClosedUnderExtensions where
+  prop_X₂_of_shortExact hS h₁ h₃ :=
+    ⟨P.prop_X₂_of_shortExact hS h₁.1 h₃.1, Q.prop_X₂_of_shortExact hS h₁.2 h₃.2⟩
+
 /-- A property closed under extensions is closed under binary products when the category has a
 zero object and binary biproducts. Any binary product occurs as the middle term of a short exact
 sequence whose outer terms are its factors. -/
