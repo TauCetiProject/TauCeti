@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicGeometry.Modules.Derived.DQCoh.Affine
 
 import Mathlib.Data.ZMod.Basic
 import TauCeti.AlgebraicGeometry.Fibers
-import TauCeti.AlgebraicGeometry.Modules.Restriction.ExtensionByZero
+import TauCeti.AlgebraicGeometry.Modules.Restriction.ExtensionByZero.Basic
 import TauCeti.AlgebraicGeometry.Modules.Tensor.Product
 import TauCeti.CategoryTheory.Thin
 

@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
 public import Mathlib.CategoryTheory.Abelian.CommSq
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.BicartesianSq
-public import TauCeti.CategoryTheory.Abelian.CommSq
+public import TauCeti.CategoryTheory.Abelian.CommSq.Basic
 
 /-!
 # Short exact sequences of bicartesian squares

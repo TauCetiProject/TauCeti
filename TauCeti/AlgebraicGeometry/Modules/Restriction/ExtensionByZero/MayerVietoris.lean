@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Modules.Restriction.ExtensionByZero
+public import TauCeti.AlgebraicGeometry.Modules.Restriction.ExtensionByZero.Basic
 public import TauCeti.CategoryTheory.Abelian.CommSq.ShortExact
 import Mathlib.Algebra.Category.Grp.Zero
 import Mathlib.CategoryTheory.Abelian.ShortExact
@@ -36,13 +36,9 @@ namespace AlgebraicGeometry.Scheme.Modules
 
 variable {X : Scheme.{u}} {U V W : X.Opens}
 
-private abbrev moduleStalk (x : X) : X.Modules ⥤ AddCommGrpCat.{u} :=
-  TauCeti.AlgebraicGeometry.Scheme.Modules.toSheaf X ⋙
-    TopCat.Sheaf.forget AddCommGrpCat.{u} X.toTopCat ⋙
-      TopCat.Presheaf.stalkFunctor (X := X.toTopCat) AddCommGrpCat.{u} x
-
-private lemma isZero_moduleStalk_restrictExtendByZero (M : X.Modules) {x : X} (hx : x ∉ U) :
-    IsZero ((moduleStalk x).obj ((restrictExtendByZero U).obj M)) :=
+private lemma isZero_stalkFunctor_obj_restrictExtendByZero (M : X.Modules) {x : X}
+    (hx : x ∉ U) :
+    IsZero ((stalkFunctor x).obj ((restrictExtendByZero U).obj M)) :=
   @AddCommGrpCat.isZero_of_subsingleton _ (subsingleton_stalk_extendByZero U _ hx)
 
 /-- The Mayer–Vietoris square of the extensions of a module sheaf restricted to the intersection,
@@ -54,37 +50,37 @@ lemma restrictExtendByZero_commSq (U V : X.Opens) (M : X.Modules) :
       ((restrictExtendByZeroMap (le_sup_right : V ≤ U ⊔ V)).app M) :=
   ⟨by simp⟩
 
-private lemma isIso_moduleStalk_restrictExtendByZeroMap (h : U ≤ V) (M : X.Modules)
+private lemma isIso_stalkFunctor_map_restrictExtendByZeroMap (h : U ≤ V) (M : X.Modules)
     (x : X) (hx : x ∈ V → x ∈ U) :
-    IsIso ((moduleStalk x).map ((restrictExtendByZeroMap h).app M)) := by
+    IsIso ((stalkFunctor x).map ((restrictExtendByZeroMap h).app M)) := by
   by_cases hV : x ∈ V
   · have := isIso_stalkFunctor_map_extendByZeroAdjunction_counit_app M (hx hV)
     have := isIso_stalkFunctor_map_extendByZeroAdjunction_counit_app M hV
-    have hcomp : (moduleStalk x).map ((restrictExtendByZeroMap h).app M) ≫
-        (moduleStalk x).map ((extendByZeroAdjunction V).counit.app M) =
-          (moduleStalk x).map ((extendByZeroAdjunction U).counit.app M) := by
+    have hcomp : (stalkFunctor x).map ((restrictExtendByZeroMap h).app M) ≫
+        (stalkFunctor x).map ((extendByZeroAdjunction V).counit.app M) =
+          (stalkFunctor x).map ((extendByZeroAdjunction U).counit.app M) := by
       rw [← Functor.map_comp, restrictExtendByZeroMap_app_counit]
     exact IsIso.of_isIso_fac_right hcomp
-  · exact (isZero_moduleStalk_restrictExtendByZero M (fun hU ↦ hV (h hU))).isIso
-      (isZero_moduleStalk_restrictExtendByZero M hV) _
+  · exact (isZero_stalkFunctor_obj_restrictExtendByZero M (fun hU ↦ hV (h hU))).isIso
+      (isZero_stalkFunctor_obj_restrictExtendByZero M hV) _
 
-private lemma bicartesian_moduleStalk_restrictExtendByZeroCommSq
+private lemma bicartesian_stalkFunctor_map_restrictExtendByZeroCommSq
     (U V : X.Opens) (M : X.Modules) (x : X) :
     BicartesianSq
-      ((moduleStalk x).map ((restrictExtendByZeroMap (inf_le_left : U ⊓ V ≤ U)).app M))
-      ((moduleStalk x).map ((restrictExtendByZeroMap (inf_le_right : U ⊓ V ≤ V)).app M))
-      ((moduleStalk x).map ((restrictExtendByZeroMap (le_sup_left : U ≤ U ⊔ V)).app M))
-      ((moduleStalk x).map ((restrictExtendByZeroMap (le_sup_right : V ≤ U ⊔ V)).app M)) := by
-  have sq := (moduleStalk x).map_commSq (restrictExtendByZero_commSq U V M)
+      ((stalkFunctor x).map ((restrictExtendByZeroMap (inf_le_left : U ⊓ V ≤ U)).app M))
+      ((stalkFunctor x).map ((restrictExtendByZeroMap (inf_le_right : U ⊓ V ≤ V)).app M))
+      ((stalkFunctor x).map ((restrictExtendByZeroMap (le_sup_left : U ≤ U ⊔ V)).app M))
+      ((stalkFunctor x).map ((restrictExtendByZeroMap (le_sup_right : V ≤ U ⊔ V)).app M)) := by
+  have sq := (stalkFunctor x).map_commSq (restrictExtendByZero_commSq U V M)
   by_cases hx : x ∈ V
-  · have := isIso_moduleStalk_restrictExtendByZeroMap (inf_le_left : U ⊓ V ≤ U) M x
+  · have := isIso_stalkFunctor_map_restrictExtendByZeroMap (inf_le_left : U ⊓ V ≤ U) M x
       (fun hU ↦ ⟨hU, hx⟩)
-    have := isIso_moduleStalk_restrictExtendByZeroMap (le_sup_right : V ≤ U ⊔ V) M x
+    have := isIso_stalkFunctor_map_restrictExtendByZeroMap (le_sup_right : V ≤ U ⊔ V) M x
       (fun _ ↦ hx)
     exact .of_isPullback_isPushout (IsPullback.of_horiz_isIso sq) (IsPushout.of_horiz_isIso sq)
-  · have := isIso_moduleStalk_restrictExtendByZeroMap (inf_le_right : U ⊓ V ≤ V) M x
+  · have := isIso_stalkFunctor_map_restrictExtendByZeroMap (inf_le_right : U ⊓ V ≤ V) M x
       (fun hV ↦ (hx hV).elim)
-    have := isIso_moduleStalk_restrictExtendByZeroMap (U := U) (V := U ⊔ V) le_sup_left M x
+    have := isIso_stalkFunctor_map_restrictExtendByZeroMap (U := U) (V := U ⊔ V) le_sup_left M x
       (fun hUV ↦ hUV.resolve_right hx)
     exact .of_isPullback_isPushout (IsPullback.of_vert_isIso sq) (IsPushout.of_vert_isIso sq)
 
@@ -92,10 +88,10 @@ private lemma bicartesian_moduleStalk_restrictExtendByZeroCommSq
 theorem restrictExtendByZero_shortExact (U V : X.Opens) (M : X.Modules) :
     (restrictExtendByZero_commSq U V M).shortComplex.ShortExact := by
   let S := (restrictExtendByZero_commSq U V M).shortComplex
-  have hs (x : X) : (S.map (moduleStalk x)).ShortExact := by
+  have hs (x : X) : (S.map (stalkFunctor x)).ShortExact := by
     exact ShortComplex.shortExact_of_iso
-      ((restrictExtendByZero_commSq U V M).shortComplexMapIso (F := moduleStalk x)).symm
-      (bicartesian_moduleStalk_restrictExtendByZeroCommSq U V M x).shortExact_shortComplex
+      ((restrictExtendByZero_commSq U V M).shortComplexMapIso (F := stalkFunctor x)).symm
+      (bicartesian_stalkFunctor_map_restrictExtendByZeroCommSq U V M x).shortExact_shortComplex
   apply ShortExact.reflects_shortExact_of_faithful
     (TauCeti.AlgebraicGeometry.Scheme.Modules.toSheaf X)
   have h : JointlyReflectIsomorphisms fun x : X ↦

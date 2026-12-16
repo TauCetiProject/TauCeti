@@ -18,7 +18,8 @@ For two opens `U` and `V`, restricting a derived object and extending by zero gi
 distinguished triangle with terms indexed by `U ⊓ V`, the sum of the two opens, and `U ⊔ V`.
 The first map uses the difference of the inclusion maps and the second uses their sum. This is
 the triangle of the termwise short exact sequence of a cochain representative; its connecting
-map is computed from any representative (`derivedRestrictExtendByZeroTriangle_mor₃`). For a pair
+map `derivedRestrictExtendByZeroδ` is computed from any representative
+(`derivedRestrictExtendByZeroTriangle_mor₃`). For a pair
 of opens covering the scheme, the third term identifies with the original derived object through
 `derivedRestrictExtendByZeroTopIso`.
 
@@ -128,14 +129,28 @@ private def derivedRestrictExtendByZeroShortComplexIso (U V : X.Opens)
     (by apply biprod.hom_ext' <;> simp [derivedRestrictExtendByZeroFactors_hom_naturality]) ≪≫
   ((restrictExtendByZero_mapHomologicalComplex_commSq U V K).shortComplexMapIso (F := Q)).symm
 
-/-- The connecting map computed from the cochain representative `K` of `E`. -/
-private def derivedRestrictExtendByZeroδ (U V : X.Opens) {K : CochainComplex X.Modules ℤ}
+/-- The connecting map of the extension-by-zero Mayer–Vietoris triangle, computed from a cochain
+representative `K` of `E`. It does not depend on the representative
+(`derivedRestrictExtendByZeroTriangle_mor₃`). -/
+def derivedRestrictExtendByZeroδ (U V : X.Opens) {K : CochainComplex X.Modules ℤ}
     {E : DerivedCategory X.Modules} (e : Q.obj K ≅ E) :
     (derivedRestrictExtendByZero (U ⊔ V)).obj E ⟶
       ((derivedRestrictExtendByZero (U ⊓ V)).obj E)⟦(1 : ℤ)⟧ :=
   (derivedRestrictExtendByZeroFactors (U ⊔ V) e).hom ≫
     triangleOfSESδ (restrictExtendByZero_mapHomologicalComplex_shortExact U V K) ≫
       (derivedRestrictExtendByZeroFactors (U ⊓ V) e).inv⟦(1 : ℤ)⟧'
+
+/-- The connecting map is the connecting map of the termwise short exact sequence of the
+representative `K`, conjugated by the identifications of the derived functors on `K`. -/
+lemma derivedRestrictExtendByZeroδ_eq (U V : X.Opens) {K : CochainComplex X.Modules ℤ}
+    {E : DerivedCategory X.Modules} (e : Q.obj K ≅ E) :
+    derivedRestrictExtendByZeroδ U V e =
+      (derivedRestrictExtendByZero (U ⊔ V)).map e.inv ≫
+        (restrictExtendByZero (U ⊔ V)).mapDerivedCategoryFactors.hom.app K ≫
+          triangleOfSESδ (restrictExtendByZero_mapHomologicalComplex_shortExact U V K) ≫
+            ((restrictExtendByZero (U ⊓ V)).mapDerivedCategoryFactors.inv.app K ≫
+              (derivedRestrictExtendByZero (U ⊓ V)).map e.hom)⟦(1 : ℤ)⟧' := by
+  simp [derivedRestrictExtendByZeroδ, derivedRestrictExtendByZeroFactors]
 
 private lemma derivedRestrictExtendByZeroδ_eq_of_comp (U V : X.Opens)
     {K K' : CochainComplex X.Modules ℤ} {E : DerivedCategory X.Modules} (φ : K ⟶ K')
@@ -165,12 +180,7 @@ def derivedRestrictExtendByZeroTriangle (U V : X.Opens) (E : DerivedCategory X.M
     Triangle (DerivedCategory X.Modules) :=
   Triangle.mk (derivedRestrictExtendByZero_commSq U V E).shortComplex.f
     (derivedRestrictExtendByZero_commSq U V E).shortComplex.g
-    ((derivedRestrictExtendByZero (U ⊔ V)).map (Q.objObjPreimageIso E).inv ≫
-      (restrictExtendByZero (U ⊔ V)).mapDerivedCategoryFactors.hom.app (Q.objPreimage E) ≫
-        triangleOfSESδ
-          (restrictExtendByZero_mapHomologicalComplex_shortExact U V (Q.objPreimage E)) ≫
-          ((restrictExtendByZero (U ⊓ V)).mapDerivedCategoryFactors.inv.app (Q.objPreimage E) ≫
-            (derivedRestrictExtendByZero (U ⊓ V)).map (Q.objObjPreimageIso E).hom)⟦(1 : ℤ)⟧')
+    (derivedRestrictExtendByZeroδ U V (Q.objObjPreimageIso E))
 
 @[simp]
 lemma derivedRestrictExtendByZeroTriangle_obj₁ (U V : X.Opens) (E : DerivedCategory X.Modules) :
@@ -190,40 +200,32 @@ lemma derivedRestrictExtendByZeroTriangle_obj₃ (U V : X.Opens) (E : DerivedCat
       (derivedRestrictExtendByZero (U ⊔ V)).obj E :=
   (rfl)
 
+@[simp]
 lemma derivedRestrictExtendByZeroTriangle_mor₁ (U V : X.Opens) (E : DerivedCategory X.Modules) :
     (derivedRestrictExtendByZeroTriangle U V E).mor₁ =
       (derivedRestrictExtendByZero_commSq U V E).shortComplex.f :=
   (rfl)
 
+@[simp]
 lemma derivedRestrictExtendByZeroTriangle_mor₂ (U V : X.Opens) (E : DerivedCategory X.Modules) :
     (derivedRestrictExtendByZeroTriangle U V E).mor₂ =
       (derivedRestrictExtendByZero_commSq U V E).shortComplex.g :=
   (rfl)
 
-/-- The connecting map of the triangle is the connecting map of the termwise short exact
-sequence of any cochain representative `K` of `E`, conjugated by the identifications of the
-derived functors on `K`. -/
+/-- The connecting map of the triangle is the connecting map computed from any cochain
+representative `K` of `E` (see `derivedRestrictExtendByZeroδ_eq`). -/
 lemma derivedRestrictExtendByZeroTriangle_mor₃ (U V : X.Opens)
     {K : CochainComplex X.Modules ℤ} {E : DerivedCategory X.Modules} (e : Q.obj K ≅ E) :
-    (derivedRestrictExtendByZeroTriangle U V E).mor₃ =
-      (derivedRestrictExtendByZero (U ⊔ V)).map e.inv ≫
-        (restrictExtendByZero (U ⊔ V)).mapDerivedCategoryFactors.hom.app K ≫
-          triangleOfSESδ (restrictExtendByZero_mapHomologicalComplex_shortExact U V K) ≫
-            ((restrictExtendByZero (U ⊓ V)).mapDerivedCategoryFactors.inv.app K ≫
-              (derivedRestrictExtendByZero (U ⊓ V)).map e.hom)⟦(1 : ℤ)⟧' := by
+    (derivedRestrictExtendByZeroTriangle U V E).mor₃ = derivedRestrictExtendByZeroδ U V e := by
   -- Compare both representatives with a common roof of quasi-isomorphisms.
   let e₀ := Q.objObjPreimageIso E
   obtain ⟨K', s, _, g, hsg⟩ := right_fac (e.hom ≫ e₀.inv)
   have hs : Q.map s ≫ e.hom = (asIso (Q.map s) ≪≫ e).hom := rfl
   have hg : Q.map g ≫ e₀.hom = (asIso (Q.map s) ≪≫ e).hom := by
     simp [← cancel_epi (inv (Q.map s)), ← reassoc_of% hsg]
-  calc _ = derivedRestrictExtendByZeroδ U V e₀ := by
-        simp [derivedRestrictExtendByZeroTriangle, derivedRestrictExtendByZeroδ,
-          derivedRestrictExtendByZeroFactors, e₀]
-    _ = derivedRestrictExtendByZeroδ U V e := by
-        rw [← derivedRestrictExtendByZeroδ_eq_of_comp U V g _ e₀ hg,
-          derivedRestrictExtendByZeroδ_eq_of_comp U V s _ e hs]
-    _ = _ := by simp [derivedRestrictExtendByZeroδ, derivedRestrictExtendByZeroFactors]
+  change derivedRestrictExtendByZeroδ U V e₀ = _
+  rw [← derivedRestrictExtendByZeroδ_eq_of_comp U V g _ e₀ hg,
+    derivedRestrictExtendByZeroδ_eq_of_comp U V s _ e hs]
 
 /-- The extension-by-zero Mayer–Vietoris triangle is distinguished. -/
 theorem derivedRestrictExtendByZeroTriangle_distinguished (U V : X.Opens)
@@ -234,7 +236,8 @@ theorem derivedRestrictExtendByZeroTriangle_distinguished (U V : X.Opens)
   refine isomorphic_distinguished _ (triangleOfSES_distinguished hS) _
     (Triangle.isoMk _ _ (ShortComplex.π₁.mapIso e) (ShortComplex.π₂.mapIso e)
       (ShortComplex.π₃.mapIso e) e.hom.comm₁₂.symm e.hom.comm₂₃.symm ?_)
-  simp [e, derivedRestrictExtendByZeroTriangle, derivedRestrictExtendByZeroShortComplexIso,
-    derivedRestrictExtendByZeroFactors, ← Functor.map_comp]
+  simp [e, derivedRestrictExtendByZeroTriangle, derivedRestrictExtendByZeroδ,
+    derivedRestrictExtendByZeroShortComplexIso, derivedRestrictExtendByZeroFactors,
+    ← Functor.map_comp]
 
 end AlgebraicGeometry.Scheme.Modules

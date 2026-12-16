@@ -6,15 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Modules.Sheaf
-public import Mathlib.Topology.Sheaves.Stalks
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.ExtensionByZero
-public import TauCeti.AlgebraicGeometry.Modules.Sheaf
+public import TauCeti.AlgebraicGeometry.Modules.Stalk
 import Mathlib.Algebra.Category.Grp.Zero
 import Mathlib.CategoryTheory.Adjunction.Triple
 import Mathlib.Topology.Sheaves.Abelian
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.Skyscraper
 import TauCeti.AlgebraicGeometry.Modules.Restriction.Basic
-import TauCeti.AlgebraicGeometry.Modules.Stalk
 import TauCeti.AlgebraicGeometry.Modules.Stalk.Exact
 
 /-!
@@ -140,10 +138,7 @@ lemma isIso_restrictFunctor_map_extendByZeroAdjunction_counit_app (h : U ≤ V) 
 /-- At a point of the open, the counit of extension by zero is invertible on stalks. -/
 lemma isIso_stalkFunctor_map_extendByZeroAdjunction_counit_app (M : X.Modules) {x : X}
     (hx : x ∈ U) :
-    IsIso ((TauCeti.AlgebraicGeometry.Scheme.Modules.toSheaf X ⋙
-      TopCat.Sheaf.forget AddCommGrpCat.{u} X.toTopCat ⋙
-        TopCat.Presheaf.stalkFunctor (X := X.toTopCat) AddCommGrpCat.{u} x).map
-          ((extendByZeroAdjunction U).counit.app M)) := by
+    IsIso ((stalkFunctor x).map ((extendByZeroAdjunction U).counit.app M)) := by
   have := isIso_restrictFunctor_map_extendByZeroAdjunction_counit_app (le_refl U) M
   apply (ConcreteCategory.isIso_iff_bijective _).2
   have hb := Hom.stalkₗ_bijective_of_isIso_restrictFunctor_map U.ι
@@ -159,10 +154,9 @@ instance mono_extendByZeroAdjunction_counit_app (M : X.Modules) :
   refine (TopCat.Presheaf.mono_iff_stalk_mono _).2 fun x ↦ ?_
   by_cases hx : x ∈ U
   · have := isIso_stalkFunctor_map_extendByZeroAdjunction_counit_app M hx
-    exact inferInstanceAs (Mono ((TauCeti.AlgebraicGeometry.Scheme.Modules.toSheaf X ⋙
-      TopCat.Sheaf.forget AddCommGrpCat.{u} X.toTopCat ⋙
-        TopCat.Presheaf.stalkFunctor (X := X.toTopCat) AddCommGrpCat.{u} x).map
-          ((extendByZeroAdjunction U).counit.app M)))
+    -- By `Functor.comp_map`, `(stalkFunctor x).map f` is definitionally the stalk map of the
+    -- underlying morphism of abelian sheaves, which is the goal.
+    exact (inferInstance : Mono ((stalkFunctor x).map ((extendByZeroAdjunction U).counit.app M)))
   · exact (@AddCommGrpCat.isZero_of_subsingleton _
       (subsingleton_stalk_extendByZero U _ hx)).mono _
 
@@ -229,6 +223,7 @@ lemma restrictExtendByZeroMap_app_comp (h : U ≤ V) (k : V ≤ W) (M : X.Module
   simp
 
 /-- The comparison for a chain of inclusions is the composite of the two comparisons. -/
+@[reassoc (attr := simp)]
 lemma restrictExtendByZeroMap_comp (h : U ≤ V) (k : V ≤ W) :
     restrictExtendByZeroMap h ≫ restrictExtendByZeroMap k =
       restrictExtendByZeroMap (h.trans k) := by
