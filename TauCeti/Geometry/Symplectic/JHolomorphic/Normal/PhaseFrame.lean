@@ -11,6 +11,7 @@ public import TauCeti.Topology.Algebra.Module.Submodule
 import Mathlib.Algebra.CharP.Two
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Period.Pair
+import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 
 /-!
 # The twisted normal operators of a torus in a phase frame
@@ -417,8 +418,8 @@ theorem exists_cexp_eq_neg_one_uzpow (χ : Λ →+ ZMod 2) :
     ring
   have hχ : χ g = (N : ZMod 2) := by
     simp [hg', N]
-  rw [hc, hχ, uzpow_intCast_eq_negOnePow, Int.cast_negOnePow, ← Complex.exp_pi_mul_I,
-    ← Complex.exp_intCast_mul]
+  rw [hc, hχ, uzpow_intCast_eq_negOnePow, Int.cast_negOnePow,
+    Complex.neg_one_zpow_eq_exp_intCast_mul_pi_mul_I]
   congr 1
   push_cast
   ring

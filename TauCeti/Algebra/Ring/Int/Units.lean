@@ -33,6 +33,7 @@ counts; they are the summand bounds behind the weight counts of matchings in `Di
 ## Main results
 
 * `Int.units_eq_iff_mul_eq_one`: `u = v ↔ u * v = 1` for signs `u v : ℤˣ`.
+* `Int.units_eq_one_neg_or_neg_one`: two distinct signs in `ℤˣ` are `(1, -1)` or `(-1, 1)`.
 * `Int.units_eq_iff_eq_of_mul_eq_mul`: if `u * v = u' * v'` then `u = v ↔ u' = v'`.
 * `Int.cast_units_sq`, `Int.cast_units_mul_self`, `Int.cast_units_mul_mul_cast`: the square of a
   sign, cast to any ring, is `1`, and two factors of the same cast sign cancel in a product.
@@ -84,6 +85,12 @@ namespace Int
 /-- Two signs are equal exactly when their product is `1`. -/
 theorem units_eq_iff_mul_eq_one (u v : ℤˣ) : u = v ↔ u * v = 1 := by
   rw [mul_eq_one_iff_eq_inv, Int.units_inv_eq_self]
+
+/-- Two distinct signs in `ℤˣ` are either `(1, -1)` or `(-1, 1)`. -/
+theorem units_eq_one_neg_or_neg_one {u v : ℤˣ} (h : u ≠ v) :
+    (u = 1 ∧ v = -1) ∨ (u = -1 ∧ v = 1) := by
+  have hv : v = -u := Int.units_ne_iff_eq_neg.mp h.symm
+  rcases Int.units_eq_one_or u with rfl | rfl <;> simp [hv]
 
 /-- Two pairs of signs with the same product agree in the same cases: if `u * v = u' * v'` then
 `u = v` exactly when `u' = v'`. -/
