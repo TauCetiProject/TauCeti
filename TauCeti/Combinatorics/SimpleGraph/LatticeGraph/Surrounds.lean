@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Combinatorics.SimpleGraph.LatticeGraph.Dual
 import TauCeti.Combinatorics.SimpleGraph.Walk.Crossing
-import Mathlib.Tactic.Linarith
 
 /-!
 # Closed walks surrounding the origin are long
@@ -25,8 +24,8 @@ from the column `k` to a column at most `-1` and back takes at least `2 (k + 1)`
 so the walk has at least `2 (k + 1) + 2` edges.
 
 This bound is the entropy estimate behind Peierls's argument on `ℤ²`: a cycle of the dual lattice
-that surrounds the origin and crosses the positive horizontal half-line at distance `k` from it
-has at least `2k + 4` edges.
+that surrounds the origin and crosses the positive horizontal half-line using the ray edge of
+index `k` (at distance `k + 1/2` from the origin) has at least `2k + 4` edges.
 
 ## Main results
 
@@ -65,8 +64,8 @@ private theorem mem_rayEdges_iff_of_decide_ne {d : (latticeGraph 2).Dart}
   have h1 : a 1 ≠ b 1 := fun h1 => hd (by rw [h1])
   have h0 : a 0 = b 0 := by
     by_contra h0
-    exact absurd (eq_of_latticeGraph_adj_of_ne_of_ne h h0 h1) (by decide)
-  have hab : |a 1 - b 1| ≤ 1 := abs_sub_le_one_of_latticeGraph_adj h 1
+    exact absurd (h.latticeGraph_eq_of_ne_of_ne h0 h1) (by decide)
+  have hab : |a 1 - b 1| ≤ 1 := h.latticeGraph_abs_sub_le_one 1
   rw [abs_le] at hab
   simp only [Dart.edge_mk, mk_mem_rayEdges_iff]
   omega
@@ -100,7 +99,7 @@ theorem Surrounds.two_mul_add_four_le_length (hc : c.Surrounds) (hw : w ∈ c.su
     2 * w 0 + 4 ≤ c.length := by
   obtain ⟨⟨v, hv, hv0⟩, hcross⟩ := hc.exists_mem_support_and_two_le_countP
   have hH := two_mul_abs_sub_le_countP_darts_ne (fun x => x 0)
-    (fun _ _ h => abs_sub_le_one_of_latticeGraph_adj h 0) hw hv
+    (fun _ _ h => h.latticeGraph_abs_sub_le_one 0) hw hv
   -- An edge between the half-planes `y ≥ 0` and `y < 0` is vertical, so it is not counted by `hH`.
   have hlen : (c.darts.countP fun d => d.fst 0 ≠ d.snd 0) +
       (c.darts.countP fun d => decide (0 ≤ d.fst 1) ≠ decide (0 ≤ d.snd 1)) ≤ c.length := by
@@ -109,7 +108,7 @@ theorem Surrounds.two_mul_add_four_le_length (hc : c.Surrounds) (hw : w ∈ c.su
     have h1 : d.fst 1 ≠ d.snd 1 := fun h1 => by simp [h1] at hd
     have h0 : d.fst 0 = d.snd 0 := by
       by_contra h0
-      exact absurd (eq_of_latticeGraph_adj_of_ne_of_ne d.adj h0 h1) (by decide)
+      exact absurd (d.adj.latticeGraph_eq_of_ne_of_ne h0 h1) (by decide)
     simpa using h0
   have := le_abs_self (w 0 - v 0)
   omega

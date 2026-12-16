@@ -89,20 +89,34 @@ theorem latticeGraph_adj_iff_exists {x y : Fin d → ℤ} :
   have h i : |x i - y i| = |(y - x) i| := by simp [abs_sub_comm]
   simp only [latticeGraph_adj, h, sum_abs_eq_one_iff, sub_eq_iff_eq_add', ← sub_eq_add_neg]
 
+end TauCeti
+
+namespace SimpleGraph.Adj
+
+open TauCeti
+
+variable {d : ℕ}
+
 /-- Adjacent points of `ℤ^d` differ by at most `1` in each coordinate. -/
-theorem abs_sub_le_one_of_latticeGraph_adj {x y : Fin d → ℤ} (h : (latticeGraph d).Adj x y)
+theorem latticeGraph_abs_sub_le_one {x y : Fin d → ℤ} (h : (latticeGraph d).Adj x y)
     (i : Fin d) : |x i - y i| ≤ 1 :=
   latticeGraph_adj.1 h ▸ single_le_sum (fun j _ => abs_nonneg (x j - y j)) (mem_univ i)
 
 /-- Adjacent points of `ℤ^d` differ in exactly one coordinate: two coordinates in which they
 differ are equal. -/
-theorem eq_of_latticeGraph_adj_of_ne_of_ne {x y : Fin d → ℤ} (h : (latticeGraph d).Adj x y)
+theorem latticeGraph_eq_of_ne_of_ne {x y : Fin d → ℤ} (h : (latticeGraph d).Adj x y)
     {i j : Fin d} (hi : x i ≠ y i) (hj : x j ≠ y j) : i = j := by
   obtain ⟨k, rfl | rfl⟩ := latticeGraph_adj_iff_exists.1 h <;>
   · by_contra hij
     rcases eq_or_ne i k with rfl | hik
     · exact hj (by simp [Ne.symm hij])
     · exact hi (by simp [hik])
+
+end SimpleGraph.Adj
+
+namespace TauCeti
+
+variable {d : ℕ}
 
 /-- Every edge of `ℤ^d` joins a point `x` to `x + eᵢ` for some `i`. -/
 theorem mem_edgeSet_latticeGraph_iff {e : Sym2 (Fin d → ℤ)} :

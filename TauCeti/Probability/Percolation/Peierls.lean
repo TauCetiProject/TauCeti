@@ -44,6 +44,10 @@ percolation probability on `ℤ²` is positive for `p > 2/3`.
 
 ## Main results
 
+* `SimpleGraph.Walk.measurableSet_setOf_forall_mem_edgeSet_closedDualGraph`: the configurations
+  whose closed dual graph contains a given closed dual walk form a measurable set;
+* `SimpleGraph.Walk.IsCycle.bondPercolation_setOf_forall_mem_edgeSet_closedDualGraph`: a dual
+  cycle of length `n` lies in the closed dual graph with probability `(1 - p) ^ n`;
 * `TauCeti.isLowerSet_closedDualCycleEvent`: the event is decreasing in the configuration;
 * `TauCeti.measurableSet_closedDualCycleEvent`: the event is measurable;
 * `TauCeti.bondPercolation_real_closedDualCycleEvent_le`: for `p > 2/3` and `q = 3 (1 - p)`, its
@@ -63,6 +67,51 @@ public section
 
 open MeasureTheory ProbabilityTheory unitInterval SimpleGraph SimpleGraph.Walk Filter Topology
 open scoped ENNReal
+
+namespace SimpleGraph.Walk
+
+open TauCeti
+
+/-- A walk of the dual lattice lies in the closed dual graph of `G` exactly when the primal edges
+it crosses are all closed. -/
+private theorem setOf_forall_mem_edges_eq {u : Fin 2 → ℤ} (c : (latticeGraph 2).Walk u u) :
+    {G : SimpleGraph (Fin 2 → ℤ) | ∀ e ∈ c.edges, e ∈ (closedDualGraph G).edgeSet} =
+      {G | Disjoint ((c.edges.map Sym2.latticeDualCrossedEdge).toFinset :
+        Set (Sym2 (Fin 2 → ℤ))) G.edgeSet} := by
+  ext G
+  simp only [Set.mem_ofPred_eq, edgeSet_closedDualGraph, Set.mem_sdiff, Set.mem_preimage,
+    Set.disjoint_left, List.coe_toFinset, List.mem_map, forall_exists_index, and_imp,
+    forall_apply_eq_imp_iff₂]
+  exact forall₂_congr fun e he => and_iff_right (c.edges_subset_edgeSet he)
+
+/-- The configurations whose closed dual graph contains a given closed walk of the dual lattice
+form a measurable set. -/
+theorem measurableSet_setOf_forall_mem_edgeSet_closedDualGraph {u : Fin 2 → ℤ}
+    (c : (latticeGraph 2).Walk u u) :
+    MeasurableSet
+      {G : SimpleGraph (Fin 2 → ℤ) | ∀ e ∈ c.edges, e ∈ (closedDualGraph G).edgeSet} := by
+  rw [setOf_forall_mem_edges_eq]
+  simp only [← Set.subset_compl_iff_disjoint_left]
+  exact measurableSet_setOfPred.2 (measurable_edgeSet.subset measurable_const)
+
+/-- A cycle of the dual lattice of length `n` lies in the closed dual graph with probability
+`(1 - p) ^ n`: it crosses `n` distinct primal edges, which must all be closed. -/
+theorem IsCycle.bondPercolation_setOf_forall_mem_edgeSet_closedDualGraph {u : Fin 2 → ℤ}
+    {c : (latticeGraph 2).Walk u u} (hc : c.IsCycle) (p : I) :
+    bondPercolation 2 p {G | ∀ e ∈ c.edges, e ∈ (closedDualGraph G).edgeSet} =
+      (toNNReal (σ p) : ℝ≥0∞) ^ c.length := by
+  rw [setOf_forall_mem_edges_eq, bondPercolation_setOf_disjoint_edgeSet p,
+    List.toFinset_card_of_nodup,
+    List.length_map, length_edges]
+  · exact hc.edges_nodup.map_on fun e he e' he' h =>
+      Sym2.bijOn_latticeDualCrossedEdge.injOn (c.edges_subset_edgeSet he)
+        (c.edges_subset_edgeSet he') h
+  · intro e he
+    simp only [List.coe_toFinset, List.mem_map, Set.mem_ofPred_eq] at he
+    obtain ⟨e', he', rfl⟩ := he
+    exact Sym2.bijOn_latticeDualCrossedEdge.mapsTo (c.edges_subset_edgeSet he')
+
+end SimpleGraph.Walk
 
 namespace TauCeti
 
@@ -102,7 +151,7 @@ with a prescribed first step to `(k, -1)`; there are at most `3 ^ (n - 2)` of th
 private theorem encard_cyclesAt_le (k n : ℕ) : (cyclesAt k n).encard ≤ (3 ^ (n - 2) : ℕ) := by
   have h := latticeGraph_encard_setOfPred_isPath_length_getVert_one_le ![(k : ℤ), 0]
     ![(k : ℤ), -1] (n - 1)
-  rw [show 2 * 2 - 1 = 3 from rfl, Nat.sub_sub] at h
+  norm_num [Nat.sub_sub] at h
   refine le_trans (Set.encard_le_encard_of_injOn
     (f := fun c => (⟨c.penultimate, c.dropLast⟩ : Σ z, (latticeGraph 2).Walk ![(k : ℤ), 0] z))
     ?_ ?_) h
@@ -124,49 +173,6 @@ private theorem two_mul_add_four_le_of_mem_cyclesAt {k n : ℕ}
   rw [hc.2.2.1] at h
   simp only [Matrix.cons_val_zero] at h
   exact_mod_cast h
-
-/-- A walk of the dual lattice lies in the closed dual graph of `G` exactly when the primal edges
-it crosses are all closed. -/
-private theorem setOf_forall_mem_edges_eq {u : Fin 2 → ℤ} (c : (latticeGraph 2).Walk u u) :
-    {G : SimpleGraph (Fin 2 → ℤ) | ∀ e ∈ c.edges, e ∈ (closedDualGraph G).edgeSet} =
-      {G | Disjoint ((c.edges.map Sym2.latticeDualCrossedEdge).toFinset :
-        Set (Sym2 (Fin 2 → ℤ))) G.edgeSet} := by
-  ext G
-  simp only [Set.mem_ofPred_eq, edgeSet_closedDualGraph, Set.mem_sdiff, Set.mem_preimage,
-    Set.disjoint_left, List.coe_toFinset, List.mem_map, forall_exists_index, and_imp,
-    forall_apply_eq_imp_iff₂]
-  exact forall₂_congr fun e he => and_iff_right (c.edges_subset_edgeSet he)
-
-private theorem measurableSet_setOf_forall_mem_edges {u : Fin 2 → ℤ}
-    (c : (latticeGraph 2).Walk u u) :
-    MeasurableSet
-      {G : SimpleGraph (Fin 2 → ℤ) | ∀ e ∈ c.edges, e ∈ (closedDualGraph G).edgeSet} := by
-  have h : MeasurableSet {s : Set (Sym2 (Fin 2 → ℤ)) |
-      Disjoint ((c.edges.map Sym2.latticeDualCrossedEdge).toFinset :
-        Set (Sym2 (Fin 2 → ℤ))) s} := by
-    simp only [Set.disjoint_left]
-    exact measurableSet_setOfPred.2 <| Measurable.forall fun e =>
-      .imp measurable_const (measurable_set_mem e).not
-  have h' := measurable_edgeSet h
-  rw [Set.preimage_ofPred_eq] at h'
-  rwa [setOf_forall_mem_edges_eq]
-
-/-- A cycle of the dual lattice of length `n` lies in the closed dual graph with probability
-`(1 - p) ^ n`: it crosses `n` distinct primal edges, which must all be closed. -/
-private theorem bondPercolation_setOf_forall_mem_edges {u : Fin 2 → ℤ}
-    {c : (latticeGraph 2).Walk u u} (hc : c.IsCycle) (p : I) :
-    bondPercolation 2 p {G | ∀ e ∈ c.edges, e ∈ (closedDualGraph G).edgeSet} =
-      (toNNReal (σ p) : ℝ≥0∞) ^ c.length := by
-  rw [setOf_forall_mem_edges_eq, bondPercolation_setOf_disjoint_edgeSet p,
-    List.toFinset_card_of_nodup,
-    List.length_map, length_edges]
-  · exact hc.edges_nodup.map_on fun e he e' he' h =>
-      Sym2.bijOn_latticeDualCrossedEdge.injOn (c.edges_subset_edgeSet he)
-        (c.edges_subset_edgeSet he') h
-  · intro e he
-    simp only [List.coe_toFinset, List.mem_map, Set.mem_ofPred_eq] at he
-    obtain ⟨e', he', rfl⟩ := he
-    exact Sym2.bijOn_latticeDualCrossedEdge.mapsTo (c.edges_subset_edgeSet he')
 
 /-- A cycle of the closed dual graph of `G` that surrounds the origin and uses the ray edge with
 index `k` gives, after rotating it to start at `(k, 0)` and reversing it if needed, a cycle of
@@ -220,7 +226,8 @@ theorem measurableSet_closedDualCycleEvent (m : ℕ) : MeasurableSet (closedDual
   rw [closedDualCycleEvent_eq]
   refine .iUnion fun i => .iUnion fun j => ?_
   have hfin := Set.finite_of_encard_le_coe (encard_cyclesAt_le (m + i) (2 * (m + i) + 4 + j))
-  exact hfin.measurableSet_biUnion fun c _ => measurableSet_setOf_forall_mem_edges c
+  exact hfin.measurableSet_biUnion fun c _ =>
+    c.measurableSet_setOf_forall_mem_edgeSet_closedDualGraph
 
 /-- The probability that some cycle of `cyclesAt k n` lies in the closed dual graph is at most
 `3 ^ (n - 2) (1 - p) ^ n`. -/
@@ -238,7 +245,7 @@ private theorem bondPercolation_biUnion_cyclesAt_le (p : I) (k n : ℕ) :
         measure_biUnion_finset_le _ _
     _ = ∑ _c ∈ hfin.toFinset, (toNNReal (σ p) : ℝ≥0∞) ^ n := Finset.sum_congr rfl fun c hc => by
         obtain ⟨hcyc, -, hlen, -⟩ := hfin.mem_toFinset.1 hc
-        rw [bondPercolation_setOf_forall_mem_edges hcyc, hlen]
+        rw [hcyc.bondPercolation_setOf_forall_mem_edgeSet_closedDualGraph, hlen]
     _ ≤ 3 ^ (n - 2) * (toNNReal (σ p) : ℝ≥0∞) ^ n := by
         rw [Finset.sum_const, nsmul_eq_mul]
         gcongr
@@ -260,7 +267,8 @@ private theorem bondPercolation_closedDualCycleEvent_le (p : I) (m : ℕ) :
     _ ≤ ∑' (i : ℕ) (j : ℕ), a ^ 2 * (3 * a) ^ (2 * m + 2) * (3 * a) ^ (2 * i) * (3 * a) ^ j :=
         tsum_le_tsum fun i => tsum_le_tsum fun j =>
           (bondPercolation_biUnion_cyclesAt_le p _ _).trans_eq <| by
-            rw [← ha, show 2 * (m + i) + 4 + j - 2 = 2 * m + 2 + 2 * i + j by omega]
+            have hexp : 2 * (m + i) + 4 + j - 2 = 2 * m + 2 + 2 * i + j := by omega
+            rw [← ha, hexp]
             ring
     _ = _ := by
         simp_rw [pow_mul (3 * a) 2, ENNReal.tsum_mul_left, ENNReal.tsum_geometric,
@@ -287,11 +295,11 @@ theorem bondPercolation_real_closedDualCycleEvent_le {p : I} (hp : 2 / 3 < (p : 
     have h2 : (1 - 3 * a)⁻¹ ≠ ∞ := ENNReal.inv_ne_top.2 (tsub_pos_of_lt hr).ne'
     exact ENNReal.mul_ne_top (ENNReal.mul_ne_top (ENNReal.mul_ne_top (ENNReal.pow_ne_top h3)
       (ENNReal.pow_ne_top (ENNReal.mul_ne_top ENNReal.ofNat_ne_top h3))) h1) h2
+  rw [measureReal_def]
   refine (ENNReal.toReal_mono hfin hmeas).trans_eq ?_
-  rw [ENNReal.toReal_mul, ENNReal.toReal_mul, ENNReal.toReal_mul, ENNReal.toReal_inv,
-    ENNReal.toReal_inv, ENNReal.toReal_sub_of_le hr2.le ENNReal.one_ne_top,
-    ENNReal.toReal_sub_of_le hr.le ENNReal.one_ne_top]
-  simp only [ENNReal.toReal_pow, ENNReal.toReal_mul, ha', ENNReal.toReal_one, ENNReal.toReal_ofNat]
+  simp only [ENNReal.toReal_mul, ENNReal.toReal_inv, ENNReal.toReal_pow, ENNReal.toReal_one,
+    ENNReal.toReal_ofNat, ENNReal.toReal_sub_of_le hr2.le ENNReal.one_ne_top,
+    ENNReal.toReal_sub_of_le hr.le ENNReal.one_ne_top, ha']
   field_simp
   ring
 

@@ -8,8 +8,8 @@ module
 public import Mathlib.Combinatorics.SimpleGraph.Walk.Decomp
 public import Mathlib.Algebra.Order.Group.Unbundled.Abs
 public import Mathlib.Algebra.Group.Nat.Even
+public import Mathlib.Algebra.Order.Ring.Defs
 import Mathlib.Algebra.Order.Ring.Abs
-import Mathlib.Tactic.Linarith
 
 /-!
 # Counting the darts along which a function of the vertices changes
@@ -21,7 +21,8 @@ Along a walk `p` in a simple graph, these lemmas count the darts `d` of `p` alon
   when `f` takes the same value at both ends of the walk. For the indicator of a set of vertices,
   this says that a walk crosses the boundary of the set an even number of times exactly when its
   ends lie on the same side.
-* For an integer-valued function that changes by at most `1` along each edge, their number is at
+* For a function with values in an ordered ring, such as `ℤ` or `ℝ`, that changes by at most `1`
+  along each edge, their number is at
   least the total change `|f u - f v|` between the ends. On a closed walk through `v` and `w` it is
   at least `2 |f v - f w|`, since the walk goes from `v` to `w` and back.
 
@@ -39,7 +40,7 @@ public section
 
 namespace SimpleGraph.Walk
 
-variable {V : Type*} {G : SimpleGraph V} {u v w : V}
+variable {V R : Type*} {G : SimpleGraph V} {u v w : V} [Ring R] [LinearOrder R] [IsOrderedRing R]
 
 /-- Along a walk, a two-valued function of the vertices changes value an even number of times
 exactly when it takes the same value at both ends. -/
@@ -53,9 +54,9 @@ theorem even_countP_darts_ne_iff (f : V → Bool) (p : G.Walk u v) :
     cases ha : f a <;> cases hb : f b <;> cases hc : f c <;>
       simp_all [Nat.even_add_one]
 
-/-- If an integer-valued function changes by at most `1` along each edge, then along a walk from
-`u` to `v` it changes along at least `|f u - f v|` darts. -/
-theorem abs_sub_le_countP_darts_ne (f : V → ℤ) (hf : ∀ ⦃a b⦄, G.Adj a b → |f a - f b| ≤ 1)
+/-- If a function with values in an ordered ring changes by at most `1` along each edge, then
+along a walk from `u` to `v` it changes along at least `|f u - f v|` darts. -/
+theorem abs_sub_le_countP_darts_ne (f : V → R) (hf : ∀ ⦃a b⦄, G.Adj a b → |f a - f b| ≤ 1)
     (p : G.Walk u v) : |f u - f v| ≤ p.darts.countP fun d => f d.fst ≠ f d.snd := by
   induction p with
   | nil => simp
@@ -67,11 +68,11 @@ theorem abs_sub_le_countP_darts_ne (f : V → ℤ) (hf : ∀ ⦃a b⦄, G.Adj a 
     · simpa [hab] using ih
     · simp only [hab, ne_eq, not_false_eq_true, decide_true, ↓reduceIte, Nat.cast_add,
         Nat.cast_one]
-      linarith [hf h]
+      exact htri.trans ((add_le_add (hf h) ih).trans_eq (add_comm _ _))
 
-/-- If an integer-valued function changes by at most `1` along each edge, then along a closed walk
-through `v` and `w` it changes along at least `2 |f v - f w|` darts. -/
-theorem two_mul_abs_sub_le_countP_darts_ne (f : V → ℤ)
+/-- If a function with values in an ordered ring changes by at most `1` along each edge, then
+along a closed walk through `v` and `w` it changes along at least `2 |f v - f w|` darts. -/
+theorem two_mul_abs_sub_le_countP_darts_ne (f : V → R)
     (hf : ∀ ⦃a b⦄, G.Adj a b → |f a - f b| ≤ 1) {c : G.Walk u u} (hv : v ∈ c.support)
     (hw : w ∈ c.support) :
     2 * |f v - f w| ≤ c.darts.countP fun d => f d.fst ≠ f d.snd := by
