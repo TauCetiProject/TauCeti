@@ -162,50 +162,38 @@ theorem toJets_coordChange_zero {i j y : M} (hi : y ∈ FirstJetBundle.baseSet (
   rw [FirstJetBundle.fiberCoordChange_extChartAt ((mem_baseSet_iff F V).1 hj).2,
     ContinuousLinearEquiv.coe_coe]
 
-/-- **Cocycle law for `r`-jet coordinate changes**. -/
+/-- **The linear `r`-jet transitions are the nonlinear ones.** At a point of the first-jet chart
+domains at `i` and `j`, the coordinate change of `JᵣV` from `i` to `j` is the coordinate change of
+the fibre-bundle jets `FiberJetBundle` of `V`. -/
+theorem coordChange_apply_eq_fiberJetBundle_coordChange {i j y : M}
+    (hi : y ∈ FirstJetBundle.baseSet (H := H) F V i)
+    (hj : y ∈ FirstJetBundle.baseSet (H := H) F V j) (A : SymmetricJet 𝕜 E F r) :
+    coordChange I F V r i j y A = FiberJetBundle.coordChange I F V r i j y A := by
+  rw [coordChange_def, FiberJetBundle.coordChange_def,
+    ← map_eq_symmetricJetCoordChange (contDiffAt_ext_coord_change_of_mem_baseSet I hi hj)
+      (contDiffAt_fiberCoordChange ((mem_baseSet_iff F V).1 hi).1 hj)]
+  refine map_congr A EventuallyEq.rfl ?_
+  -- Near the base point, the linear coordinate change of `V` is its coordinate change.
+  have hjc := ((mem_baseSet_iff F V).1 hj).2
+  filter_upwards
+    [(FirstJetBundle.eventually_extChartAt_symm_mem_baseSet_nhds I hi hjc).prod_inl_nhds _,
+      (FirstJetBundle.eventually_extChartAt_symm_mem_baseSet_nhds I hj hjc).prod_inl_nhds _]
+    with p hpi hpj
+  rw [FirstJetBundle.fiberCoordChange_apply, FiberJetBundle.fiberCoordChange_apply,
+    ContinuousLinearEquiv.coe_coe]
+  exact Trivialization.coordChangeL_apply' _ _
+    ⟨((mem_baseSet_iff F V).1 hpi).1, ((mem_baseSet_iff F V).1 hpj).1⟩ _
+
+/-- **Cocycle law for `r`-jet coordinate changes**, from the one for the fibre-bundle jets
+`TauCeti.FiberJetBundle.coordChange_comp_apply`. -/
 theorem coordChange_comp_apply {i j k y : M} (hi : y ∈ FirstJetBundle.baseSet (H := H) F V i)
     (hj : y ∈ FirstJetBundle.baseSet (H := H) F V j)
     (hk : y ∈ FirstJetBundle.baseSet (H := H) F V k) (A : SymmetricJet 𝕜 E F r) :
     coordChange I F V r j k y (coordChange I F V r i j y A) = coordChange I F V r i k y A := by
-  have hk' := FirstJetBundle.mem_extChartAt_source_of_mem_baseSet I hk
-  -- The point of the chart at `j` is the change of charts of the point of the chart at `k`.
-  have hjk : extChartAt I j y = (extChartAt I j ∘ (extChartAt I k).symm) (extChartAt I k y) := by
-    rw [Function.comp_apply, (extChartAt I k).left_inv hk']
-  have hhij : ContDiffAt 𝕜 r (extChartAt I i ∘ (extChartAt I j).symm)
-      ((extChartAt I j ∘ (extChartAt I k).symm) (extChartAt I k y)) := by
-    rw [← hjk]
-    exact contDiffAt_ext_coord_change_of_mem_baseSet I hi hj
-  have hgij : ContDiffAt 𝕜 r (FirstJetBundle.fiberCoordChange I F V i j)
-      ((extChartAt I j ∘ (extChartAt I k).symm) (extChartAt I k y)) := by
-    rw [← hjk]
-    exact contDiffAt_fiberCoordChange ((mem_baseSet_iff F V).1 hi).1 hj
-  -- Near the image of `y` in the chart at `k`, the composite coordinate changes are the ones
-  -- from `i` to `k`.
-  have hk₂ := ((mem_baseSet_iff F V).1 hk).2
-  have hnear := FirstJetBundle.eventually_extChartAt_symm_mem_baseSet_nhds I hj hk₂
-  have hnear_i := FirstJetBundle.eventually_extChartAt_symm_mem_baseSet_nhds I hi hk₂
-  have hnear_k := FirstJetBundle.eventually_extChartAt_symm_mem_baseSet_nhds I hk hk₂
-  have hh : (extChartAt I i ∘ (extChartAt I j).symm) ∘ (extChartAt I j ∘ (extChartAt I k).symm)
-      =ᶠ[𝓝 (extChartAt I k y)] extChartAt I i ∘ (extChartAt I k).symm := by
-    filter_upwards [hnear] with z hz
-    simp only [Function.comp_apply,
-      (extChartAt I j).left_inv (FirstJetBundle.mem_extChartAt_source_of_mem_baseSet I hz)]
-  have hg : (fun z ↦ (FirstJetBundle.fiberCoordChange I F V j k z).comp
-        (FirstJetBundle.fiberCoordChange I F V i j ((extChartAt I j ∘ (extChartAt I k).symm) z)))
-      =ᶠ[𝓝 (extChartAt I k y)] FirstJetBundle.fiberCoordChange I F V i k := by
-    filter_upwards [hnear, hnear_i, hnear_k] with z hzj hzi hzk
-    ext w
-    simp only [FirstJetBundle.fiberCoordChange_apply, Function.comp_apply,
-      ContinuousLinearMap.coe_comp,
-      (extChartAt I j).left_inv (FirstJetBundle.mem_extChartAt_source_of_mem_baseSet I hzj)]
-    exact (trivializationAt F V i).coordChangeL_coordChangeL_apply 𝕜 _ _
-      ((mem_baseSet_iff F V).1 hzi).1 ((mem_baseSet_iff F V).1 hzj).1
-      ((mem_baseSet_iff F V).1 hzk).1 w
-  rw [coordChange_def, coordChange_def, hjk,
-    symmetricJetCoordChange_comp hhij hgij
-      (contDiffAt_ext_coord_change_of_mem_baseSet I hj hk)
-      (contDiffAt_fiberCoordChange ((mem_baseSet_iff F V).1 hj).1 hk) (by simp),
-    symmetricJetCoordChange_congr hh hg, ← coordChange_def]
+  rw [coordChange_apply_eq_fiberJetBundle_coordChange hi hj,
+    coordChange_apply_eq_fiberJetBundle_coordChange hj hk,
+    coordChange_apply_eq_fiberJetBundle_coordChange hi hk]
+  exact FiberJetBundle.coordChange_comp_apply hi hj hk A
 
 end Laws
 
@@ -456,28 +444,6 @@ theorem baseSet_trivializationAt (i : M) :
       FirstJetBundle.baseSet (H := H) F V i :=
   (rfl)
 
-/-- **The linear `r`-jet transitions are the nonlinear ones.** At a point of the first-jet chart
-domains at `i` and `j`, the coordinate change of `JᵣV` from `i` to `j` is the coordinate change of
-the fibre-bundle jets `FiberJetBundle` of `V`. -/
-theorem coordChange_apply_eq_fiberJetBundle_coordChange {i j y : M}
-    (hi : y ∈ FirstJetBundle.baseSet (H := H) F V i)
-    (hj : y ∈ FirstJetBundle.baseSet (H := H) F V j) (A : SymmetricJet 𝕜 E F r) :
-    coordChange I F V r i j y A = FiberJetBundle.coordChange I F V r i j y A := by
-  rw [coordChange_def, FiberJetBundle.coordChange_def,
-    ← map_eq_symmetricJetCoordChange (contDiffAt_ext_coord_change_of_mem_baseSet I hi hj)
-      (contDiffAt_fiberCoordChange ((mem_baseSet_iff F V).1 hi).1 hj)]
-  refine map_congr A EventuallyEq.rfl ?_
-  -- Near the base point, the linear coordinate change of `V` is its coordinate change.
-  have hjc := ((mem_baseSet_iff F V).1 hj).2
-  filter_upwards
-    [(FirstJetBundle.eventually_extChartAt_symm_mem_baseSet_nhds I hi hjc).prod_inl_nhds _,
-      (FirstJetBundle.eventually_extChartAt_symm_mem_baseSet_nhds I hj hjc).prod_inl_nhds _]
-    with p hpi hpj
-  rw [FirstJetBundle.fiberCoordChange_apply, FiberJetBundle.fiberCoordChange_apply,
-    ContinuousLinearEquiv.coe_coe]
-  exact Trivialization.coordChangeL_apply' _ _
-    ⟨((mem_baseSet_iff F V).1 hpi).1, ((mem_baseSet_iff F V).1 hpj).1⟩ _
-
 /-- **The `r`-jet in an arbitrary chart.** In the preferred trivialization of `JᵣV` at `i`, the
 `r`-jet of a section that is `C^r` at `y` is the tuple of iterated derivatives at the image of `y`
 of the local representative of the section in the chart and trivialization at `i`. -/
@@ -641,20 +607,10 @@ theorem value_apply (x : M) (j : JetBundle I F V r x) :
 /-- The value of the `r`-jet of a section is the value of the section. -/
 @[simp]
 theorem value_jet (s : ∀ x, V x) (x : M) : value x (jet I F r s x) = s x := by
-  -- The component of order `0` is a map of `(0 : Fin (r + 1)).val` arguments; state its value for
-  -- any number `k = 0` of arguments.
-  have hval : ∀ (k : ℕ) (_ : k = 0) (w : Fin k → E),
-      iteratedFDeriv 𝕜 k (FirstJetBundle.localRep I F s x) (extChartAt I x x) w =
-        FirstJetBundle.localRep I F s x (extChartAt I x x) := by
-    rintro _ rfl w
-    exact iteratedFDeriv_zero_apply w
-  have h0 : toJets 𝕜 E F r (jet I F r s x) 0 0 =
-      FirstJetBundle.localRep I F s x (extChartAt I x x) := by
-    rw [toJets_jet_apply, ContinuousMultilinearMap.symmetrize_eq_self fun v σ ↦
-        congrArg _ (funext fun i ↦ absurd i.isLt (by simp))]
-    exact hval _ (by simp) 0
-  rw [value_apply, h0, FirstJetBundle.localRep_extChartAt I F s
-      ((mem_baseSet_iff F V).1 (FirstJetBundle.mem_baseSet_self F V x)).2,
+  -- `value` is `symmL` after `SymmetricJet.valueL`, and the latter is computed on the jet by
+  -- `FiberJetBundle.valueL_jet`, since `jet` is `FiberJetBundle.jet` by definition.
+  refine (congrArg ((trivializationAt F V x).symmL 𝕜 x) (FiberJetBundle.valueL_jet s x)).trans ?_
+  rw [Trivialization.symmL_apply _ (mem_baseSet_trivializationAt F V x),
     Trivialization.symm_apply_apply_mk _ (mem_baseSet_trivializationAt F V x)]
 
 variable {r' : ℕ} [IsManifold I r' M] [ContMDiffVectorBundle r' F V I]
@@ -699,15 +655,11 @@ theorem truncate_comp_truncate {r'' : ℕ} [IsManifold I r'' M] [ContMDiffVector
 /-- The truncation of the `r`-jet of a section is its `r'`-jet. -/
 @[simp]
 theorem truncate_jet (hr : r' ≤ r) (s : ∀ x, V x) (x : M) :
-    truncate hr x (jet I F r s x) = jet I F r' s x := by
-  rw [jet_def, jet_def, FiberJetBundle.jet_def, FiberJetBundle.jet_def]
-  -- Truncating the derivatives up to order `r` leaves the derivatives up to order `r'`. The term
-  -- relies on `truncate` unfolding by definition to `SymmetricJet.truncate` (the fibre `JetBundle`
-  -- is `SymmetricJet` only by definition, so rewriting with the `SymmetricJet` lemma fails to
-  -- match), and on the derivative order `(Fin.castLE _ k).val` produced by `jetTruncate_apply`
-  -- reducing to `k.val`.
-  exact (SymmetricJet.truncate_symmetrizeJets hr _).trans
-    (congrArg _ (funext (jetTruncate_apply hr _)))
+    truncate hr x (jet I F r s x) = jet I F r' s x :=
+  -- Both truncations are `SymmetricJet.truncate` on the fibres, which are `SymmetricJet` by
+  -- definition, and `jet` is `FiberJetBundle.jet` by definition.
+  (truncate_apply hr x _).trans
+    ((FiberJetBundle.truncate_def hr x _).symm.trans (FiberJetBundle.truncate_jet hr s x))
 
 omit [IsManifold I r M] [ContMDiffVectorBundle r F V I] in
 /-- **The truncation is intrinsic**: the coordinate changes of jets commute with the truncation of
