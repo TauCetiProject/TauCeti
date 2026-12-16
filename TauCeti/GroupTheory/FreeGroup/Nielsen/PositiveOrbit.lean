@@ -31,8 +31,9 @@ by inverting both entries; together these generate the *exterior inversion group
 The *coarse Nielsen orbit* `TauCeti.coarseNielsenOrbit u v` is the image of the positive Nielsen
 orbit of `(u, v)` in that orbit space. In W. Chen's theory of nonabelian level structures on
 elliptic curves its cardinality is the degree over the `j`-line of the coarse curve of a component
-of the level stack `M(G)`, and Chen's combinatorial congruence bounds it from below by a
-divisibility.
+of the level stack `M(G)`, and Chen's combinatorial congruence asserts that, for a generating pair
+of a finite group, this cardinality is divisible by the order of `⁅u, v⁆` divided by its greatest
+common divisor with an explicit factor determined by `⁅u, v⁆`.
 
 The two groups do not commute: `nielsenRight` sends `(u⁻¹, v⁻¹)` to `(u⁻¹, u⁻¹ v⁻¹)`, the inverse
 of `(u, u v)` conjugated by `u⁻¹`. They commute up to a simultaneous conjugation depending on
@@ -68,8 +69,10 @@ coarse Nielsen orbit.
 * `TauCeti.smul_mem_orbit_exteriorInversionGroup`: positive Nielsen moves preserve the orbits of
   the exterior inversion group, giving an action of `positiveNielsenGroup G` on its orbit space.
 * `TauCeti.coarseNielsenOrbit_eq_orbit`: the coarse Nielsen orbit of `(u, v)` is the orbit of its
-  class under that action; it depends only on that class and on the positive Nielsen orbit of
-  `(u, v)` (`TauCeti.coarseNielsenOrbit_eq_iff`).
+  class under that action. It depends only on the exterior class of `(u, v)`
+  (`TauCeti.coarseNielsenOrbit_eq_of_mem_orbit_exteriorInversionGroup`), and two coarse Nielsen
+  orbits coincide exactly when one contains the class of the other's base pair
+  (`TauCeti.coarseNielsenOrbit_eq_iff`).
 * `TauCeti.rel_of_mem_orbit_positiveNielsenGroup`: an equivalence relation containing both moves
   contains every positive Nielsen orbit.
 * `TauCeti.isConj_commutatorElement_of_mk_mem_coarseNielsenOrbit` and
