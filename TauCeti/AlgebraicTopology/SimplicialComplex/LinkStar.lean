@@ -67,6 +67,8 @@ the link of a simplex need not contain every vertex even when `K` does.
 * `PreAbstractSimplicialComplex.insert_mem_deletion_of_notMem` and
   `PreAbstractSimplicialComplex.deletion_deletion_singleton_of_mem`: deleting a face `σ` preserves
   domination of `v` by a vertex `w ∉ σ`, and does not affect a later deletion of `v ∈ σ`.
+* `PreAbstractSimplicialComplex.link_deletion_insert`: deleting the face `insert v σ`, for
+  `v ∉ σ`, deletes `σ` from the link of `v`.
 * `PreAbstractSimplicialComplex.closedStar_inf_deletion_singleton`,
   `PreAbstractSimplicialComplex.map_closedStar`, `PreAbstractSimplicialComplex.map_link`, and
   `PreAbstractSimplicialComplex.map_deletion`: the boundary of a vertex star is the vertex link, and
@@ -366,6 +368,19 @@ theorem deletion_deletion_singleton_of_mem {v : ι} (hvσ : v ∈ σ) :
   · exact fun h => ⟨h.1.1, h.2⟩
   · rintro ⟨hτ, hvτ⟩
     exact ⟨⟨hτ, fun hστ => hvτ (hστ hvσ)⟩, hvτ⟩
+
+/-- Deleting the face `insert v σ` from `K`, for `v ∉ σ`, deletes `σ` from the link of `v`. -/
+theorem link_deletion_insert {v : ι} (hvσ : v ∉ σ) :
+    link (deletion K (insert v σ)) {v} = deletion (link K {v}) σ := by
+  refine SetLike.ext fun ρ => ?_
+  simp only [mem_link, mem_deletion, Finset.disjoint_singleton_right, Finset.union_singleton,
+    Finset.insert_subset_iff, Finset.mem_insert_self, true_and,
+    Finset.subset_insert_iff_of_notMem hvσ]
+  constructor
+  · rintro ⟨⟨hρ, -⟩, hvρ, hρv, hσρ⟩
+    exact ⟨⟨hρ, hvρ, hρv⟩, hσρ⟩
+  · rintro ⟨⟨hρ, hvρ, hρv⟩, hσρ⟩
+    exact ⟨⟨hρ, fun h => hvρ h.1⟩, hvρ, hρv, hσρ⟩
 
 variable {ρ : Finset ι}
 

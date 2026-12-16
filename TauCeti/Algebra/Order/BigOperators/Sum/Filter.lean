@@ -26,6 +26,10 @@ weight strictly above, and strictly below, a suitable level is at most half the 
 Its proof is adapted from B. Braams, `lean-ASGT` (<https://github.com/bjbraams/lean-ASGT>),
 `ASGT/StandIns/KernelsAndSpectralMethods/Cheeger.lean` (`exists_weighted_median`),
 with AI assistance (Claude).
+
+If a sum over `s` takes the value `hi` at the indices with `P` and the value `lo ≤ hi` at the
+other indices, and at most a proportion `p` of the indices of `s` satisfy `P`, then the sum is
+at most `#s * (p * hi + (1 - p) * lo)` (`Finset.sum_ite_le_card_mul_of_card_filter_le`).
 -/
 
 public section
@@ -81,6 +85,19 @@ theorem exists_two_mul_sum_filter_le {ι α R : Type*} [LinearOrder α] [Nonempt
       (fun i hi ↦ mem_filter.2 ⟨(mem_filter.1 hi).1, hjmax i hi⟩)
       (fun i hi _ ↦ hw i (mem_filter.1 hi).1)
   linarith
+
+/-- A two-valued sum is at most `#s` times the mixture of its two values with the weight `p` on
+the larger value, if at most a proportion `p` of the indices take the larger value. -/
+theorem sum_ite_le_card_mul_of_card_filter_le {ι K : Type*} [Ring K] [PartialOrder K]
+    [IsOrderedRing K] (s : Finset ι) (P : ι → Prop) [DecidablePred P] {p lo hi : K}
+    (hlh : lo ≤ hi) (hP : (#{i ∈ s | P i} : K) ≤ p * #s) :
+    ∑ i ∈ s, (if P i then hi else lo) ≤ #s * (p * hi + (1 - p) * lo) := by
+  rw [sum_ite_eq_card_nsmul_add, nsmul_eq_mul, nsmul_eq_mul]
+  calc (#s : K) * lo + #{i ∈ s | P i} * (hi - lo) ≤ #s * lo + p * #s * (hi - lo) :=
+        add_le_add_right (mul_le_mul_of_nonneg_right hP (sub_nonneg.2 hlh)) _
+    _ = #s * (p * hi + (1 - p) * lo) := by
+      rw [← Nat.cast_comm, mul_assoc, ← mul_add, mul_sub, sub_mul, one_mul,
+        add_sub_left_comm]
 
 variable {ι α M : Type*} [DecidableEq α] [AddCommMonoid M] {a : ι → α} {e : ι → M} {p q : α}
 

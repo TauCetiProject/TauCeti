@@ -11,6 +11,7 @@ import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Function.LpSeminorm.MixedNorm
 import TauCeti.MeasureTheory.Function.SimpleFunc.Fubini
+import TauCeti.Probability.Martingale.TypeCotype.ChangeExponent
 import TauCeti.Probability.Martingale.LpValued
 
 /-!
@@ -39,8 +40,14 @@ Minkowski's inequality in mixed norms gives this comparison when the inner expon
 for type (`TauCeti.eLpNorm_rpow_sum_rpow_le`) and at least `r` for cotype
 (`TauCeti.rpow_sum_eLpNorm_rpow_le`).
 
-The constant is preserved exactly, and no σ-finiteness of `μ` is needed. For `r = ∞` the outer
-exponent `r.toReal` is `0`, so both predicates hold trivially and the statements say nothing.
+The transfer preserves the constant exactly, and no σ-finiteness of `μ` is needed. For `r = ∞` the
+outer exponent `r.toReal` is `0`, so both predicates hold trivially and the statements say nothing.
+
+Changing the outer exponent from `s` to `r` before the transfer and from `r` back to `min s r`
+(type) or `max s r` (cotype) after it (`TauCeti.MartingaleTypeBound.change_outer_exponent`,
+`TauCeti.MartingaleCotypeBound.change_outer_exponent`) turns this into ordinary (diagonal)
+martingale type and cotype of `Lʳ(T; X)` for `1 < r < ∞`, with the constant multiplied by a factor
+depending only on `s` and `r`.
 
 ## Main results
 
@@ -48,6 +55,17 @@ exponent `r.toReal` is `0`, so both predicates hold trivially and the statements
   mixed-norm comparisons for the jump norm of a sequence in `Lʳ(T; X)`.
 * `TauCeti.martingaleTypeBound_Lp`, `TauCeti.martingaleCotypeBound_Lp`: martingale type and cotype
   bounds pass from `X` to `Lʳ(T; X)` with the same constant.
+* `TauCeti.martingaleTypeBound_Lp_min`: if `X` has martingale type `s > 1` with constant `C`, then
+  for `1 < r < ∞` the space `Lʳ(T; X)` has martingale type `min s r`, with a constant `K C` where
+  `K` depends only on `s` and `r`. For `s = 1` there is nothing to prove, since every normed space
+  has martingale type `1` with constant `1` (`TauCeti.martingaleTypeBound_one`).
+* `TauCeti.martingaleCotypeBound_Lp_max`: if `X` has martingale cotype `s ≥ 1` with constant `C`,
+  then for `1 < r < ∞` the space `Lʳ(T; X)` has martingale cotype `max s r`, with a constant `K C`
+  where `K` depends only on `s` and `r`.
+* `TauCeti.exists_martingaleTypeBound_Lp_min_two`,
+  `TauCeti.exists_martingaleCotypeBound_Lp_max_two`: for a Hilbert space `H`, the Bochner space
+  `Lʳ(T; H)`, in particular the scalar space `Lʳ(T)`, has martingale type `min 2 r` and martingale
+  cotype `max 2 r`.
 
 ## References
 
@@ -250,5 +268,64 @@ theorem martingaleCotypeBound_Lp (μ : Measure T) {s : ℝ} (hs : 0 < s) {C : �
           Lp.eLpNorm_rpow_eq_lintegral_lintegral hr (hfm n).aestronglyMeasurable]
 
 end Transfer
+
+section Bochner
+
+variable [NormedSpace ℝ X] [Fact (1 ≤ r)]
+
+/-- **Martingale type of Bochner spaces.** If a Banach space `X` has martingale type `s > 1` with
+constant `C`, then for every measure space `(T, μ)` and every `1 < r < ∞` the Bochner space
+`Lʳ(T; X)` has martingale type `t = min s r` with constant `K₂ K₁ C`, where
+`K₁ = 226 r (1 + r / s) r' max (s, s')` and `K₂ = 226 t (1 + t / r) t' max (r, r')` depend only on
+`s` and `r`; primes denote conjugate exponents. -/
+theorem martingaleTypeBound_Lp_min [CompleteSpace X] {s : ℝ} {C : ℝ≥0}
+    (h : MartingaleTypeBound X s s C) (hs : 1 < s) (hr : 1 < r.toReal) (μ : Measure T) :
+    MartingaleTypeBound (Lp X r μ) (min s r.toReal) (min s r.toReal)
+      ((226 * min s r.toReal * (1 + min s r.toReal / r.toReal) *
+          (min s r.toReal / (min s r.toReal - 1)) *
+          max r.toReal (r.toReal / (r.toReal - 1))).toNNReal *
+        ((226 * r.toReal * (1 + r.toReal / s) * (r.toReal / (r.toReal - 1)) *
+          max s (s / (s - 1))).toNNReal * C)) :=
+  (martingaleTypeBound_Lp (r := r) μ (zero_lt_one.trans hs)
+    (h.change_outer_exponent hs.le hs hr)).change_outer_exponent (le_min hs.le hr.le) hr
+    (lt_min hs hr)
+
+/-- **Martingale cotype of Bochner spaces.** If a Banach space `X` has martingale cotype `s ≥ 1`
+with constant `C`, then for every measure space `(T, μ)` and every `1 < r < ∞` the Bochner space
+`Lʳ(T; X)` has martingale cotype `u = max s r` with constant `K₂ K₁ C`, where
+`K₁ = 113 r (1 + r / s) r'` and `K₂ = 113 u (1 + u / r) u'` depend only on `s` and `r`; primes
+denote conjugate exponents. -/
+theorem martingaleCotypeBound_Lp_max [CompleteSpace X] {s : ℝ} {C : ℝ≥0}
+    (h : MartingaleCotypeBound X s s C) (hs : 1 ≤ s) (hr : 1 < r.toReal) (μ : Measure T) :
+    MartingaleCotypeBound (Lp X r μ) (max s r.toReal) (max s r.toReal)
+      ((113 * max s r.toReal * (1 + max s r.toReal / r.toReal) *
+          (max s r.toReal / (max s r.toReal - 1))).toNNReal *
+        ((113 * r.toReal * (1 + r.toReal / s) * (r.toReal / (r.toReal - 1))).toNNReal * C)) :=
+  (martingaleCotypeBound_Lp (r := r) μ (zero_lt_one.trans_le hs)
+    (h.change_outer_exponent hs hs hr)).change_outer_exponent (hs.trans (le_max_left _ _)) hr.le
+    (hr.trans_le (le_max_right _ _))
+
+variable (𝕜 : Type*) {H : Type*} [RCLike 𝕜] [NormedAddCommGroup H] [InnerProductSpace 𝕜 H]
+  [NormedSpace ℝ H] [CompleteSpace H]
+
+variable (H) in
+include 𝕜 in
+/-- For a Hilbert space `H` over `𝕜`, a measure space `(T, μ)` and `1 < r < ∞`, the Bochner space
+`Lʳ(T; H)` has martingale type `min 2 r`. A constant is given by
+`TauCeti.martingaleTypeBound_Lp_min` with `s = 2` and `C = 1`. -/
+theorem exists_martingaleTypeBound_Lp_min_two (hr : 1 < r.toReal) (μ : Measure T) :
+    ∃ C, MartingaleTypeBound (Lp H r μ) (min 2 r.toReal) (min 2 r.toReal) C :=
+  ⟨_, martingaleTypeBound_Lp_min (martingaleTypeBound_two 𝕜 H) one_lt_two hr μ⟩
+
+variable (H) in
+include 𝕜 in
+/-- For a Hilbert space `H` over `𝕜`, a measure space `(T, μ)` and `1 < r < ∞`, the Bochner space
+`Lʳ(T; H)` has martingale cotype `max 2 r`. A constant is given by
+`TauCeti.martingaleCotypeBound_Lp_max` with `s = 2` and `C = 1`. -/
+theorem exists_martingaleCotypeBound_Lp_max_two (hr : 1 < r.toReal) (μ : Measure T) :
+    ∃ C, MartingaleCotypeBound (Lp H r μ) (max 2 r.toReal) (max 2 r.toReal) C :=
+  ⟨_, martingaleCotypeBound_Lp_max (martingaleCotypeBound_two 𝕜 H) one_le_two hr μ⟩
+
+end Bochner
 
 end TauCeti
