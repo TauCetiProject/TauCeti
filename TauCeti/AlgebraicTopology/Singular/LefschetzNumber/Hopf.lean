@@ -31,11 +31,8 @@ fixed-point index zeta function `exp (∑ₙ i(φⁿ) tⁿ / n)` with the Lefsch
 `exp (∑ₙ L(φⁿ) tⁿ / n)` over a field of characteristic zero
 (`ContinuousMap.fixedPointIndexZeta_eq_lefschetzZeta`).
 
-The theorem is first proved for a simplicial self-map `f : K → K` of a complex on a finite,
-linearly ordered vertex type
-(`PreAbstractSimplicialComplex.SimplicialMap.`
-`intCast_globalFixedPointIndex_realizationMap_eq_lefschetzNumber`), then for a continuous self-map
-of a space homeomorphic to a finite polyhedron
+The theorem is first proved for a continuous self-map of a space homeomorphic to a finite
+polyhedron
 (`ContinuousMap.intCast_globalFixedPointIndex_eq_lefschetzNumber`), and then for a retract of a
 finite polyhedron, by commutativity of the index
 (`ContinuousMap.globalFixedPointIndex_comp_comm`) and of the Lefschetz number.
@@ -108,9 +105,6 @@ Lefschetz number of `φ` (`PreAbstractSimplicialComplex.SimplicialMap.IsSimplici
 * `PreAbstractSimplicialComplex.SimplicialMap.`
   `intCast_globalFixedPointIndex_realizationMap_eq_finsum_neg_one_pow_trace`:
   `i(|f|) = ∑ₙ (-1) ^ n tr (f_# : Cₙ(K; R) → Cₙ(K; R))` over every commutative ring `R`.
-* `PreAbstractSimplicialComplex.SimplicialMap.`
-  `intCast_globalFixedPointIndex_realizationMap_eq_lefschetzNumber`:
-  `i(|f|) = L(|f|)` over every field.
 * `ContinuousMap.intCast_globalFixedPointIndex_eq_lefschetzNumber`: the Lefschetz–Hopf theorem for
   spaces homeomorphic to finite polyhedra.
 * `ContinuousMap.`
@@ -869,39 +863,6 @@ theorem intCast_globalFixedPointIndex_realizationMap_eq_finsum_neg_one_pow_trace
     f.card_support_realizationMap_le _ fun hε₀ hε n c ↦ ?_
   rw [intCast_hopfSimplexIndex_realizationMap f hε₀ hε c]
   simp [TauCeti.orderedSimplicialChainComplexMap_f]
-
-/-- **The Lefschetz–Hopf theorem for simplicial self-maps.** For a simplicial self-map `f` of a
-complex `K` on a finite vertex type, the fixed-point index of its realization `|f|` is its
-Lefschetz number, over every field `k`:
-
-`i(|f|) = L(|f|)`.
-
-The index is the alternating sum of the traces of `f_#` on ordered chains
-(`PreAbstractSimplicialComplex.SimplicialMap.`
-`intCast_globalFixedPointIndex_realizationMap_eq_finsum_neg_one_pow_trace`),
-and by the Hopf trace formula that sum is the Lefschetz number, `f` being a simplicial
-approximation of `|f|`
-(`PreAbstractSimplicialComplex.SimplicialMap.IsSimplicialApproximation.`
-`finsum_neg_one_pow_trace_eq_lefschetzNumber`). -/
-theorem intCast_globalFixedPointIndex_realizationMap_eq_lefschetzNumber {ι : Type u}
-    [LinearOrder ι] [Finite ι] {K : AbstractSimplicialComplex ι}
-    (f : SimplicialMap K.toPreAbstractSimplicialComplex K.toPreAbstractSimplicialComplex)
-    (k : Type u) [Field k] :
-    (f.realizationMap.globalFixedPointIndex : k) = f.realizationMap.lefschetzNumber k := by
-  have hl : (SimplicialMap.id K.toPreAbstractSimplicialComplex).IsSimplicialApproximation
-      (Homeomorph.refl (Realization K)).toContinuousMap :=
-    isSimplicialApproximation_iff.2 fun x ↦ by simp
-  have hS : 𝟙 _ ≫ TauCeti.orderedSimplicialChainComplexMap k
-      (SimplicialMap.id K.toPreAbstractSimplicialComplex) = 𝟙 _ := by
-    rw [TauCeti.orderedSimplicialChainComplexMap_id, Category.comp_id]
-  have ha : f.IsSimplicialApproximation
-      (f.realizationMap.comp (Homeomorph.refl (Realization K)).toContinuousMap) := by
-    have hcomp : f.realizationMap.comp (Homeomorph.refl (Realization K)).toContinuousMap =
-        f.realizationMap := ContinuousMap.ext fun x ↦ by simp
-    rw [hcomp]
-    exact isSimplicialApproximation_realizationMap_iff.2 rfl
-  rw [← hl.finsum_neg_one_pow_trace_eq_lefschetzNumber k hS ha, Category.id_comp,
-    intCast_globalFixedPointIndex_realizationMap_eq_finsum_neg_one_pow_trace]
 
 end PreAbstractSimplicialComplex.SimplicialMap
 
