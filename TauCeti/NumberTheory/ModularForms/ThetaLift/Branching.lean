@@ -62,6 +62,15 @@ theorem definiteColumnCount_mono {k step m a a' first first' tail tail' : ℕ}
   · split <;> assumption
   · exact le_rfl
 
+/-- Above the last starting rank only the extra height-one columns can contribute. -/
+theorem definiteColumnCount_of_gt_lastRank {k step m h : ℕ}
+    (hgt : k + m * (2 * step) < h) (a first tail : ℕ) :
+    definiteColumnCount k step (m + 1) a first tail h = if h = 1 then a else 0 := by
+  rw [definiteColumnCount_def, add_eq_left]
+  refine sum_eq_zero fun j hj ↦ ite_eq_right ?_
+  exact ne_of_gt (lt_of_le_of_lt (Nat.add_le_add_left
+    (Nat.mul_le_mul_right _ (Nat.le_of_lt_succ (mem_range.mp hj))) _) hgt)
+
 /-- Without extra height-one columns, the multiplicity one below a positive final rank is zero.
 At zero increment the starting ranks equal the final rank; otherwise all are at least two below. -/
 @[simp] theorem definiteColumnCount_pred_finalRank {k step m : ℕ}
@@ -74,10 +83,7 @@ At zero increment the starting ranks equal the final rank; otherwise all are at 
   have hlast : k + m * (2 * step) < k + (m + 1) * (2 * step) - 1 := by
     rw [Nat.add_mul m 1, one_mul, ← add_assoc]
     omega
-  simp only [definiteColumnCount_def, ite_self, zero_add]
-  refine sum_eq_zero fun j hj ↦ ite_eq_right ?_
-  exact ne_of_gt (lt_of_le_of_lt (Nat.add_le_add_left
-    (Nat.mul_le_mul_right _ (Nat.le_of_lt_succ (mem_range.mp hj))) _) hlast)
+  rw [definiteColumnCount_of_gt_lastRank hlast, ite_self]
 
 /-- Count all columns of the top weight, not their boxes. Every starting rank of a lift
 lies strictly between zero and the final rank. -/
@@ -225,10 +231,8 @@ theorem definiteTopWeight_eq_rowLen_liftDiagram {k step j : ℕ}
   refine sum_subset (Ioc_subset_Ioo_right hlt) fun h hh hout ↦ ?_
   have hgt : k + j * (2 * step) < h :=
     lt_of_not_ge fun hle ↦ hout (mem_Ioc.mpr ⟨(mem_Ioo.mp hh).1, hle⟩)
-  rw [definiteColumnCount_def, ite_eq_right (show h ≠ 1 by omega), zero_add, Nat.cast_eq_zero]
-  refine sum_eq_zero fun u hu ↦ ite_eq_right ?_
-  exact ne_of_gt (lt_of_le_of_lt (Nat.add_le_add_left
-    (Nat.mul_le_mul_right _ (Nat.le_of_lt_succ (mem_range.mp hu))) k) hgt)
+  have hne : h ≠ 1 := by omega
+  rw [definiteColumnCount_of_gt_lastRank hgt, ite_eq_right hne, Nat.cast_zero]
 
 /-- On the old rows, the next diagram is the current weight plus the next lift weight
 minus half the next rank. Here `w` is the current lift weight, so the next is `w + 2g`. -/
@@ -253,8 +257,9 @@ theorem rowLen_liftDiagram_succ_eq_definiteTopWeight {k step j g : ℕ}
   rw [rowLen_liftDiagram 0 (2 * step) 1 a κ g ⟨i, hi⟩, definiteTopWeight_apply,
     columnHighestWeight_def]
   simp only [zero_add, zero_mul, one_mul] at hi ⊢
-  simp [definiteColumnCount_def, hi, Nat.sub_add_cancel (show 1 ≤ 2 * step by omega),
-    sum_add_distrib, sum_ite_eq', mem_Ioo, show 1 < 2 * step by omega, Nat.cast_ite]
+  have hstep : 1 < 2 * step := by omega
+  simp [definiteColumnCount_def, hi, Nat.sub_add_cancel hstep.le,
+    sum_add_distrib, sum_ite_eq', mem_Ioo, hstep, Nat.cast_ite]
   split_ifs <;> omega
 
 end TauCeti.ThetaLift

@@ -144,6 +144,8 @@ theorem rowLen_liftDiagram_succ {k step j i : ℕ} (hr : 0 < k + j * step)
     refine sum_eq_zero fun u hu ↦ ite_eq_right ?_
     exact not_lt_of_ge ((Nat.add_le_add_left
       (Nat.mul_le_mul_right step (Nat.succ_le_of_lt (mem_range.mp hu))) k).trans (le_of_not_gt h))
-  simp [hz, show i ≠ 0 by omega, show ¬i < k by omega]
+  have hi₀ : i ≠ 0 := by omega
+  have hik : ¬i < k := by omega
+  simp [hz, hi₀, hik]
 
 end TauCeti.ThetaLift
