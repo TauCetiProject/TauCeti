@@ -367,9 +367,8 @@ private theorem eq_zero_of_zeroOneHilbertSchmidtL_kerFormalAdjointToZeroOne
   rw [zeroOneHilbertSchmidtL_kerFormalAdjointToZeroOne] at h
   set f : M → ℝ := fun x ↦ ((η : Π x : M, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x) x).hilbertSchmidtInner
     ((η : Π x : M, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x) x)
-  have : IsManifold 𝓘(ℝ, ℂ) (0 + 1) M := by
-    rw [zero_add]
-    infer_instance
+  -- At order zero, `hilbertSchmidtInner_bundle` needs the base manifold at order `0 + 1`.
+  have : IsManifold 𝓘(ℝ, ℂ) (0 + 1) M := IsManifold.of_le (n := ∞) (by simp)
   have hf : Continuous f := (hη.hilbertSchmidtInner_bundle hη).continuous
   have hf0 : 0 ≤ f := fun x ↦ ContinuousLinearMap.hilbertSchmidtInner_self_nonneg _
   have hae := (integral_eq_zero_iff_of_nonneg hf0
@@ -464,8 +463,8 @@ theorem annihilator_iff_exists_zeroOneHilbertSchmidtL_eq
   refine ⟨exists_zeroOneHilbertSchmidtL_eq_of_annihilator A hD hDs cov hp_top hcov hJ hV Λ,
     ?_⟩
   rintro ⟨η, hη, hη01, hDη, rfl⟩ w
-  exact range_sobolevL_le_ker_zeroOneHilbertSchmidtL hD hDs cov hp_top hcov hJ hV hη hη01 hDη
-    ⟨w, rfl⟩
+  exact LinearMap.mem_ker.1 (range_sobolevL_le_ker_zeroOneHilbertSchmidtL hD hDs cov hp_top
+    hcov hJ hV hη hη01 hDη ⟨w, rfl⟩)
 
 /-! ### The kernel of the transpose -/
 
@@ -479,8 +478,10 @@ private theorem kerFormalAdjointToDual_mem_ker_precomp
   obtain ⟨hη, hη01, hDη⟩ := (hD.mem_kerFormalAdjoint cov).1 η.property
   rw [kerFormalAdjointToDual_apply]
   refine LinearMap.mem_ker.2 (ContinuousLinearMap.ext fun w ↦ ?_)
-  exact range_sobolevL_le_ker_zeroOneHilbertSchmidtL hD hDs cov hp_top hcov hJ hV hη hη01 hDη
-    ⟨w, rfl⟩
+  rw [ContinuousLinearMap.coe_coe, ContinuousLinearMap.precomp_apply,
+    ContinuousLinearMap.comp_apply, _root_.zero_apply]
+  exact (annihilator_iff_exists_zeroOneHilbertSchmidtL_eq A hD hDs cov hp_top hcov hJ hV _).2
+    ⟨η, hη, hη01, hDη, rfl⟩ w
 
 /-- The `L²` pairing is a bijection from smooth solutions of `D* η = 0` onto the annihilator of the
 range of `D`: one-to-one by `∫ ⟪η, η⟫ dV`, onto by
@@ -517,11 +518,11 @@ def kerFormalAdjointEquivKerPrecomp :
     hD.kerFormalAdjoint cov ≃ₗ[ℝ]
       (ContinuousLinearMap.precomp ℝ (hD.sobolevL A hDs volume p) :
         StrongDual ℝ (zeroOneSobolevSections A volume p 0) →L[ℝ]
-          StrongDual ℝ (SobolevSection A volume p 1)).ker :=
-  letI := borel M
-  haveI : BorelSpace M := ⟨rfl⟩
-  haveI := A.compactSpace
-  LinearEquiv.ofBijective
+          StrongDual ℝ (SobolevSection A volume p 1)).ker := by
+  -- Use the canonical Borel structure for the pairing. The atlas supplies Lindelöfness.
+  borelize M
+  have := A.compactSpace
+  exact LinearEquiv.ofBijective
     ((kerFormalAdjointToDual A p hD cov).codRestrict _
       (kerFormalAdjointToDual_mem_ker_precomp A hD hDs cov hp_top hcov hJ hV))
     (bijective_codRestrict_kerFormalAdjointToDual A hD hDs cov hp_top hcov hJ hV)
@@ -536,8 +537,9 @@ theorem coe_kerFormalAdjointEquivKerPrecomp_apply
         StrongDual ℝ (zeroOneSobolevSections A volume p 0)) =
       zeroOneHilbertSchmidtL A volume p 0 isPositiveDensityMeasure_riemannianVolume η
         ((hD.mem_kerFormalAdjoint cov).1 η.property).1.continuous := by
-  obtain rfl : ‹MeasurableSpace M› = borel M := BorelSpace.measurable_eq
-  let : MeasurableSpace M := borel M
+  -- Identify the caller's Borel structure with the canonical one used in the equivalence.
+  borelize M
+  -- Project the restricted map back to the dual without unfolding the Sobolev spaces.
   exact (congrArg Subtype.val (LinearEquiv.ofBijective_apply
     (hf := bijective_codRestrict_kerFormalAdjointToDual A hD hDs cov hp_top hcov hJ hV) _
       η)).trans (kerFormalAdjointToDual_apply A hD cov η)
@@ -547,8 +549,7 @@ would vanish by Green's formula. -/
 private theorem injective_mkQ_comp_kerFormalAdjointToZeroOne :
     Function.Injective
       ((hD.sobolevL A hDs volume p).range.mkQ ∘ₗ hD.kerFormalAdjointToZeroOne A p cov) := by
-  let := borel M
-  have : BorelSpace M := ⟨rfl⟩
+  borelize M
   have := A.compactSpace
   refine (injective_iff_map_eq_zero _).2 fun η h ↦ ?_
   rw [LinearMap.comp_apply, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero] at h
@@ -603,8 +604,8 @@ theorem mem_range_sobolevL_iff
             zeroOneHilbertSchmidtL A volume p 0 isPositiveDensityMeasure_riemannianVolume η
               hη.continuous y = 0 := by
   refine ⟨fun hy η hη hη01 hDη ↦
-    range_sobolevL_le_ker_zeroOneHilbertSchmidtL hD hDs cov hp_top hcov hJ hV hη hη01 hDη hy,
-    fun h ↦ ?_⟩
+    LinearMap.mem_ker.1 (range_sobolevL_le_ker_zeroOneHilbertSchmidtL hD hDs cov hp_top
+      hcov hJ hV hη hη01 hDη hy), fun h ↦ ?_⟩
   -- The range is closed, so it is cut out by the functionals vanishing on it.
   rw [← (isClosed_range_sobolevL A hD hDs hp hp_top).submodule_topologicalClosure_eq,
     Submodule.mem_topologicalClosure_iff_forall_dual_eq_zero]
