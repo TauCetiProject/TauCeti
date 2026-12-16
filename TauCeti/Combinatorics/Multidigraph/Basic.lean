@@ -55,6 +55,9 @@ per dart. Finally we define vertex expansion and bipartite vertex expansion.
 * `MultiDiGraph.card_neighbourhoodOfSetAsMultiset`: the multiset neighbourhood of a set has the
   sum of the out-degrees as its size, and `MultiDiGraph.card_neighbourhoodOfSet_le` bounds the
   neighbourhood by it.
+* `MultiDiGraph.count_neighbourhoodAsMultiset`, `MultiDiGraph.count_neighbourhoodOfSetAsMultiset`:
+  the multiplicities in the multiset neighbourhoods are the entries of the adjacency matrix and
+  their sums over the vertex set.
 * `SimpleGraph.toMultiDiGraph_adjacencyMatrix`, `SimpleGraph.toMultiDiGraph_outDegree`,
   `SimpleGraph.toMultiDiGraph_inDegree`, `SimpleGraph.toMultiDiGraph_isRegularOfDegree`: the
   multidigraph of a simple graph has the same adjacency matrix and degrees.
@@ -292,11 +295,17 @@ theorem cut_eq_filter (S : Finset V) :
     G.cut S = ({e | (G.edgeMap e).fst ∈ S ∧ (G.edgeMap e).snd ∈ G.vertices \ S} : Finset _) :=
   (rfl)
 
+/-- The cut of `S` consists of the edges that start in `S` and end at a vertex outside `S`. -/
+@[simp]
+theorem mem_cut {S : Finset V} {e : G.edges} :
+    e ∈ G.cut S ↔ (G.edgeMap e).fst ∈ S ∧ (G.edgeMap e).snd ∈ G.vertices \ S := by
+  rw [cut_eq_filter, mem_filter_univ]
+
 /-- `eST S T` counts the edges with first endpoint in `S` and second endpoint in `T`. -/
 theorem eST_eq_card_filter (S T : Finset V) :
     G.eST S T = #{e | (G.edgeMap e).fst ∈ S ∧ (G.edgeMap e).snd ∈ T} := (rfl)
 
-/-- The cut of `S` consists of the edges from `S` to the vertices outside `S`. -/
+/-- The size of the cut of `S` is the number of edges from `S` to the vertices outside `S`. -/
 theorem card_cut (S : Finset V) : #(G.cut S) = G.eST S (G.vertices \ S) := by
   rw [cut_eq_filter, eST_eq_card_filter]
 
@@ -320,6 +329,23 @@ variable {G}
 theorem adjacencyMatrix_apply (u v : V) :
     G.adjacencyMatrix u v = #{e | (G.edgeMap e).fst = u ∧ (G.edgeMap e).snd = v} :=
   (rfl)
+
+/-- The multiplicity of `w` in the multiset neighbourhood of `v` is the number of edges from `v`
+to `w`. -/
+@[simp]
+theorem count_neighbourhoodAsMultiset (v w : V) :
+    (G.neighbourhoodAsMultiset v).count w = G.adjacencyMatrix v w := by
+  rw [neighbourhoodAsMultiset, Multiset.count_map, ← filter_val, card_val, incidentOutEdges,
+    filter_filter, adjacencyMatrix_apply]
+  simp only [eq_comm]
+
+/-- The multiplicity of `w` in the multiset neighbourhood of a vertex set is the number of edges
+from the set to `w`. -/
+@[simp]
+theorem count_neighbourhoodOfSetAsMultiset (vs : Finset V) (w : V) :
+    (G.neighbourhoodOfSetAsMultiset vs).count w = ∑ v ∈ vs, G.adjacencyMatrix v w := by
+  rw [neighbourhoodOfSetAsMultiset, Multiset.count_bind, Finset.sum_eq_multiset_sum]
+  simp only [count_neighbourhoodAsMultiset]
 
 /-- The number of edges between two vertex sets is the sum of the adjacency counts. -/
 theorem eST_eq_sum_adjacencyMatrix (S T : Finset V) :
@@ -480,6 +506,7 @@ private theorem card_filter_toMultiDiGraph_edges (p : G.Dart → Prop) [Decidabl
 variable [DecidableEq V]
 
 /-- The adjacency matrix of the multidigraph of a simple graph is its adjacency matrix. -/
+@[simp]
 theorem toMultiDiGraph_adjacencyMatrix :
     G.toMultiDiGraph.adjacencyMatrix = G.adjMatrix ℕ := by
   ext u v
@@ -494,12 +521,14 @@ theorem toMultiDiGraph_adjacencyMatrix :
     exact fun d _ hd ↦ h (hd.1 ▸ hd.2 ▸ d.adj)
 
 /-- The out-degrees of the multidigraph of a simple graph are its degrees. -/
+@[simp]
 theorem toMultiDiGraph_outDegree (v : V) : G.toMultiDiGraph.OutDegree v = G.degree v := by
   simp only [MultiDiGraph.outDegree_def, MultiDiGraph.incidentOutEdges, toMultiDiGraph_edgeMap]
   rw [G.card_filter_toMultiDiGraph_edges fun d ↦ d.fst = v]
   exact G.dart_fst_fiber_card_eq_degree v
 
 /-- The in-degrees of the multidigraph of a simple graph are its degrees. -/
+@[simp]
 theorem toMultiDiGraph_inDegree (v : V) : G.toMultiDiGraph.InDegree v = G.degree v := by
   simp only [MultiDiGraph.inDegree_def, MultiDiGraph.incidentInEdges, toMultiDiGraph_edgeMap]
   rw [G.card_filter_toMultiDiGraph_edges fun d ↦ d.snd = v, ← G.dart_fst_fiber_card_eq_degree v]
