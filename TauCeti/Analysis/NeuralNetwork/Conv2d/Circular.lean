@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Matrix.Composition
 public import TauCeti.Analysis.Fourier.ZMod.Product
+import TauCeti.Algebra.Group.AddChar.Prod
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Block
 import TauCeti.LinearAlgebra.Matrix.Circulant
 
@@ -154,8 +155,7 @@ theorem sum_mul_fourierMatrix2 (K : Fin O → Fin C → ZMod n → ZMod n' → �
       fourierMatrix2 n n' (r, t) (u, v) * convSymbol K u v o c := by
   -- The column of `F` at `(u, v)` is the product character of the torus.
   let ψ : AddChar (ZMod n × ZMod n') ℂ :=
-    (ZMod.stdAddChar.mulShift u).compAddMonoidHom (AddMonoidHom.fst _ _) *
-      (ZMod.stdAddChar.mulShift v).compAddMonoidHom (AddMonoidHom.snd _ _)
+    AddChar.coprodEquiv (ZMod.stdAddChar.mulShift u, ZMod.stdAddChar.mulShift v)
   have hψ : ∀ x, ψ x = fourierMatrix2 n n' x (u, v) := fun ⟨r', t'⟩ ↦ by
     simp [ψ, AddChar.mulShift_apply]
   have h := congrFun
@@ -227,7 +227,7 @@ theorem charpoly_transpose_mul_circularConvMatrix (K : Fin O → Fin C → ZMod 
   have hA : A * (N⁻¹ • Aᴴ) = 1 := by
     rw [Matrix.mul_smul,
       one_kronecker_fourierMatrix2_mul_conjTranspose_one_kronecker_fourierMatrix2,
-      smul_smul, inv_mul_cancel₀ hN, one_smul]
+      inv_smul_smul₀ hN]
   -- `M` is real, so `Mᴴ M` is `Mᵀ M` mapped to `ℂ`.
   have hreal : ((circularConvMatrix K)ᵀ * circularConvMatrix K).map (algebraMap ℝ ℂ) = Mᴴ * M := by
     rw [Matrix.map_mul, ← conjTranspose_map _ fun x ↦ by simp,
@@ -238,8 +238,8 @@ theorem charpoly_transpose_mul_circularConvMatrix (K : Fin O → Fin C → ZMod 
     _ = (N⁻¹ • (Aᴴ * (Mᴴ * M) * A)).charpoly := by
         rw [charpoly_mul_comm, Matrix.smul_mul, ← Matrix.mul_assoc]
     _ = ∏ f : ZMod n × ZMod n', ((convSymbol K f.1 f.2)ᴴ * convSymbol K f.1 f.2).charpoly := by
-        rw [conjTranspose_mul_circularConvMatrix_conj_kronecker_fourier, smul_smul,
-          inv_mul_cancel₀ hN, one_smul, charpoly_blockDiagonal]
+        rw [conjTranspose_mul_circularConvMatrix_conj_kronecker_fourier, inv_smul_smul₀ hN,
+          charpoly_blockDiagonal]
 
 end Spectrum
 
