@@ -549,6 +549,17 @@ def MulAction.orbitRelQuotientLift (f : X → Y) (hf : ∀ (g : G) (x : X), f (g
     rintro _ x ⟨g, rfl⟩
     exact hf g x
 
+/-- A map factors through the orbit projection exactly when it is invariant under the action. -/
+@[to_additive AddAction.factorsThrough_quotientMk_iff
+  /-- A map factors through the orbit projection exactly when it is invariant under the
+  action. -/]
+theorem MulAction.factorsThrough_quotientMk_iff {f : X → Y} :
+    Function.FactorsThrough f (Quotient.mk (MulAction.orbitRel G X)) ↔
+      ∀ (g : G) (x : X), f (g • x) = f x := by
+  refine ⟨fun h g x ↦ h (Quotient.sound (MulAction.mem_orbit x g)), fun h x y hxy ↦ ?_⟩
+  obtain ⟨g, rfl⟩ := MulAction.quotientMk_eq_quotientMk_iff_exists_smul_eq.1 hxy
+  exact (h g x).symm
+
 variable {f : X → Y} {hf : ∀ (g : G) (x : X), f (g • x) = f x}
 
 /-- The descent of `f` sends the orbit of `x` to `f x`. -/
