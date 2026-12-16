@@ -2,7 +2,6 @@
 Copyright (c) 2026 Jin-Cheng Guu. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Jin-Cheng Guu
-Source work aided by Muse Spark and Codex.
 -/
 module
 
@@ -22,6 +21,8 @@ finite support of each infinite sum. Morphisms keep their underlying linear maps
 We deeply thank Fedor K. Popov and Leonardo Rastelli for the original Lean VOA
 work and mathematical foundations. Their maintained source motivated this exact
 normalization and the complete object and morphism comparison.
+
+Source work aided by Muse Spark and Codex.
 -/
 
 @[expose] public section

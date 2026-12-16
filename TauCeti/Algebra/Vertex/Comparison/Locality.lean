@@ -2,7 +2,6 @@
 Copyright (c) 2026 Jin-Cheng Guu. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Jin-Cheng Guu
-Source work aided by Muse Spark and Codex.
 -/
 module
 
