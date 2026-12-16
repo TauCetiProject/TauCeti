@@ -215,7 +215,9 @@ the genus-one diagram of `L(p, q)` in its basepoint region, the twisted hat homo
 ring `R = 𝔽₂[t, t⁻¹]` of the new periodic domain is the direct sum, over the generators of the
 genus-one diagram, of copies of `R ⧸ (1 + t)`: multiplication by `1 + t` is injective, so the
 complex has no homology at the generators `(x, 0)`, and its cokernel is `R ⧸ (1 + t)` at each
-generator `(x, 1)`. For `S³ = L(1, 1)` this is the single copy `R ⧸ (1 + t)`. -/
+generator `(x, 1)`. For `S³ = L(1, 1)` this is the single copy `R ⧸ (1 + t)`. The construction
+follows the one of `TauCeti.HeegaardRegionSystem.circleTimesSphereTwistedHomologyEquiv` for the
+genus-one diagram of `S¹ × S²`. -/
 noncomputable def addBasepointLensSpaceTwistedHomologyEquiv :
     (((lensSpace p q s).addBasepoint s).twistedHatDifferential
         (r.addBasepoint mem_range_basepoint_lensSpace) (addBasepointEuler 1 s)).homology
@@ -252,32 +254,7 @@ theorem addBasepointLensSpaceTwistedHomologyEquiv_mk
         ((c : ((lensSpace p q s).addBasepoint s).Generator →₀ MonoidAlgebra (ZMod 2)
           (Multiplicative ((lensSpace p q s).addBasepoint s).periodicDomains))
             ((lensSpace p q s).addBasepointGenerator s x 1)) := by
-  simp only [addBasepointLensSpaceTwistedHomologyEquiv, LinearEquiv.trans_apply,
-    LinearEquiv.homologyEquiv_mk, LinearMap.mappingConeZeroZeroHomologyEquiv_mk,
-    LinearEquiv.prodCongr_apply, Submodule.quotEquivOfEq_mk,
-    TensorProduct.tensorQuotEquivQuotSMul_symm_mk, LinearEquiv.uniqueProd_apply,
-    TensorProduct.finsuppScalarLeft_apply_tmul_apply, addBasepointChainProdEquiv_apply_snd]
-  rw [← map_one (Ideal.Quotient.mk _), ← Ideal.Quotient.mk_eq_mk, ← Submodule.Quotient.mk_smul,
-    smul_eq_mul, mul_one, Ideal.Quotient.mk_eq_mk]
-
-/-- **The `𝔽₂`-rank of `R ⧸ (1 + t)` is one.** The periodic domains of a lens space diagram with an
-added basepoint are the multiples of the sphere class `t`, so `1 + t` generates the augmentation
-ideal of their group ring and the quotient is `𝔽₂`. -/
-theorem finrank_quotient_span_one_add_single_addBasepoint_lensSpace :
-    Module.finrank (ZMod 2)
-      (MonoidAlgebra (ZMod 2) (Multiplicative ((lensSpace p q s).addBasepoint s).periodicDomains) ⧸
-        Ideal.span {1 + single (Multiplicative.ofAdd
-          ((lensSpace p q s).addBasepointPeriodicDomainsEquiv s (0, 1))) (1 : ZMod 2)}) = 1 := by
-  -- The monomial `t` generates the group of periodic domains, written multiplicatively.
-  have hgen : Subgroup.zpowers (Multiplicative.ofAdd
-      ((lensSpace p q s).addBasepointPeriodicDomainsEquiv s (0, 1))) = ⊤ :=
-    SetLike.coe_injective <| by
-      rw [← ofAdd_image_zmultiples_eq_zpowers_ofAdd,
-        zmultiples_addBasepointPeriodicDomainsEquiv_zero_one_eq_top_iff.mpr
-          periodicDomains_lensSpace, AddSubgroup.coe_top,
-        Set.image_univ_of_surjective Multiplicative.ofAdd.surjective, Subgroup.coe_top]
-  rw [← TauCeti.MonoidAlgebra.ker_augmentation_eq_span_one_add_single (ZMod 2) hgen]
-  exact _root_.MonoidAlgebra.finrank_quotient_ker_augmentation _ _
+  simp [addBasepointLensSpaceTwistedHomologyEquiv, ← Algebra.algebraMap_eq_smul_one]
 
 /-- **The `𝔽₂`-rank of the twisted homology of a lens space with an added basepoint** is `p`, the
 number of generators of the genus-one diagram of `L(p, q)`: the twisted homology is a sum of `p`
@@ -290,7 +267,9 @@ theorem finrank_homology_twistedHatDifferential_addBasepoint_lensSpace :
         (r.addBasepoint mem_range_basepoint_lensSpace) (addBasepointEuler 1 s)).homology
         (twistedHatDifferential_addBasepoint_lensSpace_comp_self_eq_zero r)) = p := by
   rw [((addBasepointLensSpaceTwistedHomologyEquiv r).restrictScalars (ZMod 2)).finrank_eq,
-    Module.finrank_finsupp, finrank_quotient_span_one_add_single_addBasepoint_lensSpace, mul_one,
+    Module.finrank_finsupp, finrank_quotient_span_one_add_single_of_zmultiples_eq_top
+      (zmultiples_addBasepointPeriodicDomainsEquiv_zero_one_eq_top_iff.mpr
+        periodicDomains_lensSpace), mul_one,
     ← Fintype.card_of_bijective (lensSpaceGenerator_bijective (p := p) (q := q) (r := s)),
     ZMod.card]
 
@@ -310,9 +289,10 @@ theorem finrank_hatHomology_addBasepoint_lensSpace :
 `Tor₁^R(HF_tw, R ⧸ (1 + t))` of the derived change of coefficients `t ↦ 1`
 (`TauCeti.HeegaardRegionSystem.addBasepointTwistedTorOneIso`) is again a sum of copies of
 `R ⧸ (1 + t)`, one for each generator of the genus-one diagram of `L(p, q)`. Each copy is `𝔽₂`
-(`finrank_quotient_span_one_add_single_addBasepoint_lensSpace`), so these `p` dimensions are the
-half of the hat homology, of rank `2 p` (`finrank_hatHomology_addBasepoint_lensSpace`), which the
-reduction of the twisted homology misses. For `S³` this is
+(`TauCeti.HeegaardRegionSystem.finrank_quotient_span_one_add_single_of_zmultiples_eq_top`), so
+these `p` dimensions are the half of the hat homology, of rank `2 p`
+(`finrank_hatHomology_addBasepoint_lensSpace`), which the reduction of the twisted homology
+misses. For `S³` this is
 `Tor₁^R(R ⧸ (1 + t), R ⧸ (1 + t)) = 𝔽₂`. -/
 noncomputable def addBasepointLensSpaceTorOneEquiv :
     ((CategoryTheory.Tor (ModuleCat.{0} (MonoidAlgebra (ZMod 2)
@@ -337,6 +317,7 @@ noncomputable def addBasepointLensSpaceTorOneEquiv :
 
 /-- The identification of `Tor₁` is `TauCeti.HeegaardRegionSystem.addBasepointTwistedTorOneIso`
 followed by `TauCeti.HeegaardRegionSystem.addBasepointLensSpaceTwistedHomologyEquiv`. -/
+@[simp]
 theorem addBasepointLensSpaceTorOneEquiv_apply (x) :
     addBasepointLensSpaceTorOneEquiv r x =
       addBasepointLensSpaceTwistedHomologyEquiv r
