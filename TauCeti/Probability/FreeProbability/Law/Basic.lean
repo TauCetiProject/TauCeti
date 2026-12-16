@@ -52,6 +52,9 @@ probability measures on `ℝ`.
 * `PositiveLinearMap.isProbabilityMeasure_law`: `μ_a` is a probability measure when `φ 1 = 1`.
 * `PositiveLinearMap.ofReal_integral_pow_law`, `PositiveLinearMap.ofReal_integral_id_law`: the
   moments of `μ_a` are `φ (a ^ n)`, and its mean is `φ a`.
+* `PositiveLinearMap.isSelfAdjoint_of_integral_id_law_ne_zero`,
+  `PositiveLinearMap.isUnit_apply_of_integral_id_law_ne_zero`: an element whose law has nonzero
+  mean is selfadjoint, with unit mean `φ a`.
 * `PositiveLinearMap.law_cfc`, `PositiveLinearMap.law_aeval`,
   `PositiveLinearMap.law_smul_add_algebraMap`: the law of `g(a)`, of `p(a)` for a real
   polynomial `p`, and of `r • a + c` is the pushforward of `μ_a` along `g`, `p` and `x ↦ r x + c`.
@@ -244,6 +247,17 @@ theorem ofReal_integral_pow_law (ha : IsSelfAdjoint a) (n : ℕ) :
 theorem ofReal_integral_id_law (ha : IsSelfAdjoint a) :
     ((∫ x, x ∂(law φ a) : ℝ) : ℂ) = φ a := by
   simpa using ofReal_integral_pow_law φ ha 1
+
+/-- An element whose law has nonzero mean is selfadjoint: the law of any other element is `0`. -/
+theorem isSelfAdjoint_of_integral_id_law_ne_zero (h : ∫ x, x ∂(law φ a) ≠ 0) :
+    IsSelfAdjoint a := by
+  by_contra ha
+  simp [law_of_not_isSelfAdjoint φ ha] at h
+
+/-- An element whose law has nonzero mean has unit mean `φ a`. -/
+theorem isUnit_apply_of_integral_id_law_ne_zero (h : ∫ x, x ∂(law φ a) ≠ 0) : IsUnit (φ a) := by
+  rw [← ofReal_integral_id_law φ (isSelfAdjoint_of_integral_id_law_ne_zero φ h)]
+  simpa using h
 
 /-- The law of `g(a)`, for `a` selfadjoint and `g` continuous on its spectrum, is the
 pushforward of the law of `a` along `g`. -/

@@ -89,6 +89,13 @@ theorem coeff_freeCumulantSeries_eq_freeCumulant (n : ℕ) :
     coeff n (freeCumulantSeries (fun p : ℝ[X] => ∫ x, p.eval x ∂μ) X) = μ.freeCumulant n := by
   rw [coeff_freeCumulantSeries, freeCumulant]
 
+/-- The moment series of `x` for the moment functional of `μ` has the moments `∫ xⁿ dμ` of `μ` as
+coefficients. -/
+theorem momentSeries_eq_mk :
+    momentSeries (fun p : ℝ[X] => ∫ x, p.eval x ∂μ) X = PowerSeries.mk fun n => ∫ x, x ^ n ∂μ := by
+  ext n
+  simp [coeff_momentSeries]
+
 /-- The free cumulant of the constant word `(x, …, x)` along a finite set `s` of positions, for
 the moment functional of `μ`, is `κ_{#s}(μ)`. -/
 theorem freeCumulant_const_X {α : Type*} [LinearOrder α] (s : Finset α) :

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.NoncrossingPartition.Narayana
 public import TauCeti.Probability.Distributions.MarchenkoPastur.Basic
+public import Mathlib.RingTheory.PowerSeries.Basic
 import Mathlib.Algebra.Polynomial.Div
 import Mathlib.RingTheory.PowerSeries.Inverse
 import Mathlib.RingTheory.PowerSeries.Trunc
@@ -34,6 +35,8 @@ is the Catalan number `catalan k`.
 
 ## Main results
 
+* `TauCeti.Probability.mk_integral_pow_marchenkoPastur_quadratic_eq_zero`: the moment series
+  `M` of `MP_y` satisfies `y X M² + ((1 - y) X - 1) M + 1 = 0`.
 * `TauCeti.Probability.integral_pow_succ_marchenkoPastur_eq_add`: the quadratic convolution
   recurrence `m_{n + 1} = y ∑_{i + j = n} m_i m_j + (1 - y) m_n` for the moments of `MP_y`.
 * `TauCeti.Probability.integral_pow_card_marchenkoPastur_eq_sum_prod`: for any finite set `s` in a
@@ -252,6 +255,15 @@ private theorem momentSeries_quadratic_eq_zero (y : ℝ≥0) :
     tendsto_aeval_inv_mul_I_atTop_zero y n P G hFG hrem
   rw [hEG]
   exact ofReal_eq_zero.1 (tendsto_nhds_unique hG_lim hG_zero)
+
+/-- The moment generating series `M = ∑_{k ≥ 0} (∫ x ^ k dMP_y) X ^ k` of `marchenkoPastur y`
+satisfies the formal quadratic equation `y X M² + ((1 - y) X - 1) M + 1 = 0`. -/
+theorem mk_integral_pow_marchenkoPastur_quadratic_eq_zero (y : ℝ≥0) :
+    PowerSeries.C (y : ℝ) * PowerSeries.X *
+        (PowerSeries.mk fun k ↦ ∫ x, x ^ k ∂marchenkoPastur y) ^ 2 +
+      (PowerSeries.C (1 - (y : ℝ)) * PowerSeries.X - 1) *
+        (PowerSeries.mk fun k ↦ ∫ x, x ^ k ∂marchenkoPastur y) + 1 = 0 :=
+  momentSeries_quadratic_eq_zero y
 
 /-- The quadratic convolution recurrence for the moments of `marchenkoPastur y`:
 `m_{n + 1} = y ∑_{i + j = n} m_i m_j + (1 - y) m_n`. -/
