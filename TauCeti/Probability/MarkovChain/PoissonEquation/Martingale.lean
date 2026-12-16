@@ -9,6 +9,7 @@ public import TauCeti.Probability.Kernel.Matrix.Transition
 public import TauCeti.Probability.MarkovChain.MarkovProperty
 public import TauCeti.Probability.Process.PathLaw.Filtration
 public import Mathlib.Probability.Martingale.Centering
+import TauCeti.Probability.Martingale.Basic
 
 /-!
 # The Poisson martingale of a finite Markov chain
@@ -139,16 +140,24 @@ section MarkovChainLaw
 
 variable (κ : Kernel S S) [IsMarkovKernel κ] (ν : Measure S) [IsFiniteMeasure ν]
 
+omit [Fintype S] in
+/-- One step of a chain on a finite state space: for every `F : S → S → ℝ`,
+`E[F (X j) (X (j + 1)) | X 0, …, X j] = ∫ F (X j) y ∂κ (X j)`. -/
+private lemma condExp_comp_eval_eval_succ_markovChainLaw_of_finite [Finite S] (F : S → S → ℝ)
+    (j : ℕ) :
+    (markovChainLaw ν κ)[fun ω => F (ω j) (ω (j + 1)) | Filtration.piLE j]
+      =ᵐ[markovChainLaw ν κ] fun ω => ∫ y, F (ω j) y ∂κ (ω j) :=
+  Measure.condExp_comp_eval_eval_succ_markovChainLaw ν κ j (measurable_of_finite _)
+    ((Integrable.of_finite (f := Function.uncurry F)).comp_measurable
+      (f := fun ω : ℕ → S => (ω j, ω (j + 1)))
+      ((measurable_pi_apply j).prodMk (measurable_pi_apply (j + 1))))
+
 /-- One step of the chain: `E[h (X (j + 1)) - k (X j) | X 0, …, X j] = (P h) (X j) - k (X j)`. -/
 private lemma condExp_sub_comp_markovChainLaw (h k : S → ℝ) (j : ℕ) :
     (markovChainLaw ν κ)[fun ω => h (ω (j + 1)) - k (ω j) | Filtration.piLE j]
       =ᵐ[markovChainLaw ν κ] fun ω => (κ.transitionMatrix *ᵥ h) (ω j) - k (ω j) := by
-  refine (Measure.condExp_comp_eval_eval_succ_markovChainLaw ν κ j
-    (F := fun x y => h y - k x) (measurable_of_finite _)
-    ((Integrable.of_finite (f := fun p : S × S => h p.2 - k p.1)).comp_measurable
-      (f := fun ω : ℕ → S => (ω j, ω (j + 1)))
-      ((measurable_pi_apply j).prodMk (measurable_pi_apply (j + 1))))).trans
-    (Eventually.of_forall fun ω => ?_)
+  refine (condExp_comp_eval_eval_succ_markovChainLaw_of_finite κ ν (fun x y => h y - k x)
+    j).trans (Eventually.of_forall fun ω => ?_)
   simp [integral_sub Integrable.of_finite (integrable_const _), transitionMatrix_mulVec]
 
 /-- **The Poisson increments are martingale differences.** For a chain on a finite state space
@@ -169,14 +178,10 @@ theorem condExp_poissonIncrement_sq_markovChainLaw (g : S → ℝ) (j : ℕ) :
     (markovChainLaw ν κ)[fun ω => κ.poissonIncrement g ω j ^ 2 | Filtration.piLE j]
       =ᵐ[markovChainLaw ν κ] fun ω =>
         (κ.transitionMatrix *ᵥ fun y => g y ^ 2) (ω j) - (κ.transitionMatrix *ᵥ g) (ω j) ^ 2 := by
-  obtain ⟨C, hC⟩ :=
-    Finite.exists_le fun p : S × S => |(g p.2 - (κ.transitionMatrix *ᵥ g) p.1) ^ 2|
   simp_rw [poissonIncrement_def]
-  refine (Measure.condExp_comp_eval_eval_succ_markovChainLaw ν κ j
-    (F := fun x y => (g y - (κ.transitionMatrix *ᵥ g) x) ^ 2) (measurable_of_finite _)
-    (.of_bound (Measurable.aestronglyMeasurable
-      (by fun_prop (disch := exact measurable_of_finite _))) C
-      (ae_of_all _ fun ω => hC (ω j, ω (j + 1))))).trans (Eventually.of_forall fun ω => ?_)
+  refine (condExp_comp_eval_eval_succ_markovChainLaw_of_finite κ ν
+    (fun x y => (g y - (κ.transitionMatrix *ᵥ g) x) ^ 2) j).trans
+    (Eventually.of_forall fun ω => ?_)
   dsimp only
   rw [← variance_eq_transitionMatrix_mulVec_sub_sq,
     variance_eq_integral (measurable_of_finite g).aemeasurable, transitionMatrix_mulVec]
@@ -233,18 +238,12 @@ theorem integral_poissonIncrement_mul_poissonIncrement_markovChainLaw (g : S →
     ∫ ω, κ.poissonIncrement g ω i * κ.poissonIncrement g ω j ∂markovChainLaw ν κ = 0 := by
   wlog hlt : i < j generalizing i j
   · simpa only [mul_comm] using this hij.symm (by omega)
-  obtain ⟨c, hc⟩ := Finite.exists_le fun p : S × S => |g p.1 - g p.2|
-  -- `D i` is known at time `j`, so it comes out of the conditional expectation given time `j`.
+  -- `D i` is known at time `j`, and `D j` is the martingale increment from `j` to `j + 1`.
   have hDi : StronglyMeasurable[Filtration.piLE j] fun ω => κ.poissonIncrement g ω i :=
     ((measurable_poissonIncrement κ g i).mono (Filtration.piLE.mono hlt) le_rfl).stronglyMeasurable
-  have hint := (integrable_poissonIncrement κ g (markovChainLaw ν κ) j).bdd_mul
-    (hDi.mono (Filtration.le _ j)).aestronglyMeasurable
-    (ae_of_all _ fun ω => abs_poissonIncrement_le (fun x y => hc (x, y)) ω i)
-  rw [← integral_condExp ((Filtration.piLE (X := fun _ : ℕ => S)).le j)]
-  refine (integral_congr_ae ((condExp_mul_of_stronglyMeasurable_left hDi hint
-    (integrable_poissonIncrement κ g _ j)).trans
-    (EventuallyEq.rfl.mul (condExp_poissonIncrement_markovChainLaw κ ν g j)))).trans ?_
-  simp
+  simpa only [Finset.sum_range_succ_sub_sum] using
+    (martingale_sum_poissonIncrement κ ν g).integral_mul_sub_eq_zero j.le_succ
+      hDi.aestronglyMeasurable
 
 /-- **The second moment of a Poisson increment.** `E (D j ^ 2)` is the integral of the row
 variance `P (g ^ 2) - (P g) ^ 2` against the law `(κ ^ j) ∘ₘ ν` of the state at time `j`. -/
