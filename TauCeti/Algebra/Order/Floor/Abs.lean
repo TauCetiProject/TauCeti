@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.Floor.Ring
+import Mathlib.Tactic.Linarith
 
 /-!
 # Floors and absolute values
@@ -21,6 +22,10 @@ estimate known at integer orders is interpolated to the real order `a`.
 * `Int.natAbs_floor_add_one_le_natCeil_abs`: `|⌊a⌋ + 1| ≤ ⌈|a|⌉₊` when `Int.fract a ≠ 0`.
 * `Int.abs_floor_sub_floor_sub_lt`: `|(⌊b⌋ - ⌊a⌋) - (b - a)| < 1`, for any `a` and `b`.
 * `Int.abs_floor_sub_floor_le_one`: `|⌊b⌋ - ⌊a⌋| ≤ 1` when `|b - a| ≤ 1`.
+* `Int.abs_floor_mul_natCast_le`: for `w ∈ [-1, 1]` and a natural number `n`,
+  `|⌊w * n⌋| ≤ n`.
+* `Int.abs_floor_mul_natCast_div_natCast_sub_le`: for `0 < n`, `⌊w * n⌋ / n` is within `1 / n`
+  of `w`.
 -/
 
 public section
@@ -71,5 +76,30 @@ theorem abs_floor_sub_floor_le_one {a b : R} (h : |b - a| ≤ 1) : |⌊b⌋ - �
     rw [← floor_add_one]
     exact floor_mono (sub_le_iff_le_add'.1 h₁)
   exact abs_le.2 ⟨by omega, by omega⟩
+
+/-- In an ordered ring with a floor, for `w ∈ [-1, 1]` and a natural number `n`, the integer
+`⌊w * n⌋` lies in `[-n, n]`. -/
+theorem abs_floor_mul_natCast_le {w : R} (hw : w ∈ Set.Icc (-1 : R) 1) (n : ℕ) :
+    |⌊w * n⌋| ≤ n := by
+  have hn : (0 : R) ≤ n := n.cast_nonneg
+  have hlow : -(n : R) ≤ w * n := by
+    simpa only [neg_one_mul] using mul_le_mul_of_nonneg_right hw.1 hn
+  have hup : w * n ≤ n := by simpa only [one_mul] using mul_le_mul_of_nonneg_right hw.2 hn
+  have hflow : -(n : ℤ) ≤ ⌊w * n⌋ := le_floor.2 (by push_cast; exact hlow)
+  have hfup : ⌊w * n⌋ ≤ n := by exact_mod_cast (floor_le (w * n)).trans hup
+  exact abs_le.2 ⟨hflow, hfup⟩
+
+/-- In an ordered field with a floor, for a positive natural number `n`, the fraction
+`⌊w * n⌋ / n` is within `1 / n` of `w`. -/
+theorem abs_floor_mul_natCast_div_natCast_sub_le {K : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] [FloorRing K] (w : K) {n : ℕ} (hn : 0 < n) :
+    |(⌊w * n⌋ : K) / n - w| ≤ 1 / n := by
+  have hP : (0 : K) < n := by exact_mod_cast hn
+  have hfl := floor_le (w * n)
+  have hlt := lt_floor_add_one (w * n)
+  have heq : (⌊w * n⌋ : K) / n - w = ((⌊w * n⌋ : K) - w * n) / n := by
+    rw [sub_div, mul_div_cancel_right₀ _ hP.ne']
+  rw [heq, abs_div, abs_of_pos hP, div_le_div_iff_of_pos_right hP, abs_le]
+  constructor <;> linarith
 
 end Int
