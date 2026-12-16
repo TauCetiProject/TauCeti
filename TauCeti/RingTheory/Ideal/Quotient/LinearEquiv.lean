@@ -35,7 +35,7 @@ theorem nonempty_quotient_linearEquiv_self_iff : Nonempty ((R ⧸ I) ≃ₗ[R] R
   refine ⟨fun ⟨e⟩ ↦ ?_, fun hI ↦ ⟨Submodule.quotEquivOfEqBot I hI⟩⟩
   obtain ⟨b, hb⟩ := Submodule.Quotient.mk_surjective I (e.symm 1)
   have hmk (x : R) : e (Submodule.Quotient.mk x) = x * e (Submodule.Quotient.mk 1) :=
-    e.toLinearMap.apply_quotient_mk_eq_smul_apply_one x
+    e.apply_quotient_mk_eq_smul_apply_one x
   have hba : b * e (Submodule.Quotient.mk 1) = 1 := by
     have := congrArg e hb
     rwa [hmk, e.apply_symm_apply] at this

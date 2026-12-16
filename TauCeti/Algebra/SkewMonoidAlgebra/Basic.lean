@@ -70,7 +70,9 @@ theorem filter_add_filter_not {k G : Type*} [AddCommMonoid k] (p : G → Prop) [
 /-- A monomial whose exponent and coefficient are units is a unit. -/
 theorem isUnit_single {G R : Type*} [Monoid G] [Semiring R] [MulSemiringAction G R] {a : G}
     {c : R} (ha : IsUnit a) (hc : IsUnit c) : IsUnit (single a c) := by
-  have h := (hc.map (singleOneRingHom (k := R) (G := G))).mul (ha.map (of R G))
-  simpa [singleOneRingHom, of, single_mul_single] using h
+  have hmul : single a c = single (1 : G) c * single a (1 : R) := by
+    rw [single_mul_single, one_mul, one_smul, mul_one]
+  rw [hmul, ← of_apply]
+  exact (hc.map (singleOneRingHom (k := R) (G := G))).mul (ha.map (of R G))
 
 end SkewMonoidAlgebra

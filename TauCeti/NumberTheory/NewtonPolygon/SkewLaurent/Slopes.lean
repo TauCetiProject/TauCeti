@@ -94,7 +94,7 @@ private theorem intSupportingValue_shiftToPolynomial (P : SkewMonoidAlgebra K (M
     intro n
     rcases lt_or_ge n 0 with hn | hn
     · rw [Function.extend_natCast_of_neg _ _ hn, Pi.top_apply,
-        coeff_eq_zero_of_lt_csInf_or_csSup_lt (.inl (by dsimp only [l]; omega)), v.map_zero]
+        coeff_eq_zero_of_lt_csInf_or_csSup_lt (.inl (by omega)), v.map_zero]
     · lift n to ℕ using hn
       rw [Nat.cast_injective.extend_apply, coeff_shiftToPolynomial, add_comm]
   rw [← intSupportingValue_comp_add_right _ l σ, funext hql, intSupportingValue_extend]
@@ -193,7 +193,7 @@ theorem newtonSlopes_eq_polynomial_newtonSlopes
     · rw [coeff_shiftToPolynomial]
       congr 2
       omega
-    · exact coeff_eq_zero_of_lt_csInf_or_csSup_lt (.inl (by dsimp [l₀] at hll₀ ⊢; omega))
+    · exact coeff_eq_zero_of_lt_csInf_or_csSup_lt (.inl (by omega))
   rw [hpoly, Polynomial.newtonSlopes_X_pow_mul, newtonSlopes]
 
 /-- The zero operator has no Newton slopes. -/
@@ -413,8 +413,13 @@ private theorem newtonSlopes_eq_of_quotient_equiv_aux :
         exists_mul_eq_and_supportWidth_lt (hQn ▸ hn) e
       have hBA := ih A.supportWidth (hQn ▸ hAn) hB0 hA0 rfl heBA
       have hmul : P.newtonSlopes v + A.newtonSlopes v = A.newtonSlopes v + Q.newtonSlopes v := by
-        simpa [newtonSlopes_mul hv hP hA0, newtonSlopes_mul hv hB0 (mul_ne_zero u.ne_zero hQ),
-          hBA, newtonSlopes_mul_left_of_isUnit hv u.isUnit] using congrArg (·.newtonSlopes v) hPQ
+        calc P.newtonSlopes v + A.newtonSlopes v
+            = (P * A).newtonSlopes v := (newtonSlopes_mul hv hP hA0).symm
+          _ = (B * ((u : D) * Q)).newtonSlopes v := congrArg (·.newtonSlopes v) hPQ
+          _ = B.newtonSlopes v + ((u : D) * Q).newtonSlopes v :=
+            newtonSlopes_mul hv hB0 (mul_ne_zero u.ne_zero hQ)
+          _ = A.newtonSlopes v + Q.newtonSlopes v := by
+            rw [hBA, newtonSlopes_mul_left_of_isUnit hv u.isUnit]
       exact add_right_cancel (hmul.trans (add_comm _ _))
 
 include hv in

@@ -12,8 +12,9 @@ public import Mathlib.RingTheory.Ideal.Span
 /-!
 # Quotients by left and two-sided ideals
 
-A linear map from the quotient by a left ideal is determined by its value on the class of
-`1` (`LinearMap.apply_quotient_mk_eq_smul_apply_one`).
+A linear map or equivalence from the quotient by a left ideal is determined by its value on the
+class of `1` (`LinearMap.apply_quotient_mk_eq_smul_apply_one` and
+`LinearEquiv.apply_quotient_mk_eq_smul_apply_one`).
 
 For a two-sided ideal `I` of a ring `R` and an element `x ∈ R`, the fibre of the quotient map
 `Ideal.Quotient.mk I : R →+* R ⧸ I` over `Ideal.Quotient.mk I x` is the coset `x + I`
@@ -41,6 +42,18 @@ theorem apply_quotient_mk_eq_smul_apply_one (f : (R ⧸ J) →ₗ[R] M) (r : R) 
   rw [hr, map_smul]
 
 end LinearMap
+
+namespace LinearEquiv
+
+variable {R M : Type*} [Ring R] [AddCommMonoid M] [Module R M] {J : Ideal R}
+
+/-- A linear equivalence out of `R ⧸ J` takes the value `r • e (Submodule.Quotient.mk 1)` at the
+class of `r`. -/
+theorem apply_quotient_mk_eq_smul_apply_one (e : (R ⧸ J) ≃ₗ[R] M) (r : R) :
+    e (Submodule.Quotient.mk r) = r • e (Submodule.Quotient.mk 1) :=
+  e.toLinearMap.apply_quotient_mk_eq_smul_apply_one r
+
+end LinearEquiv
 
 namespace Ideal.Quotient
 

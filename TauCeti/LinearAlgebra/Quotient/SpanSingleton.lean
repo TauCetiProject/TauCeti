@@ -104,9 +104,8 @@ private theorem surjective_mkQ_comp_mulRight {p q a : A}
   obtain ⟨y, rfl⟩ := Quotient.mk_surjective (Ideal.span {a}) y
   obtain ⟨z, hz⟩ := Quotient.mk_surjective (Ideal.span {p}) (e.symm (Quotient.mk y))
   have hzy : Quotient.mk (z * a) = (Quotient.mk y : A ⧸ Ideal.span {q}) := by
-    have hmk := e.toLinearMap.apply_quotient_mk_eq_smul_apply_one z
-    simp only [LinearEquiv.coe_toLinearMap] at hmk
-    rw [← smul_eq_mul, Quotient.mk_smul, ← he, ← hmk, hz, e.apply_symm_apply]
+    rw [← smul_eq_mul, Quotient.mk_smul, ← he, ← e.apply_quotient_mk_eq_smul_apply_one,
+      hz, e.apply_symm_apply]
   obtain ⟨x, hx⟩ := Ideal.mem_span_singleton'.mp ((Quotient.eq _).mp hzy)
   refine ⟨-x, ?_⟩
   simp only [LinearMap.comp_apply, mkQ_apply, LinearMap.mulRight_apply, Quotient.eq]
@@ -124,9 +123,8 @@ private theorem ker_mkQ_comp_mulRight {p q a b : A} (hq : IsRightRegular q)
     Quotient.mk_eq_zero, Ideal.mem_span_singleton']
   refine ⟨fun ⟨y, hy⟩ ↦ ?_, fun ⟨c, hc⟩ ↦ ⟨c * p, by rw [← hc, mul_assoc, hpq, mul_assoc]⟩⟩
   have hy0 : e (Quotient.mk y) = 0 := by
-    have hmk := e.toLinearMap.apply_quotient_mk_eq_smul_apply_one y
-    simp only [LinearEquiv.coe_toLinearMap] at hmk
-    rw [hmk, he, ← Quotient.mk_smul, smul_eq_mul, hy, Quotient.mk_eq_zero]
+    rw [e.apply_quotient_mk_eq_smul_apply_one, he, ← Quotient.mk_smul, smul_eq_mul, hy,
+      Quotient.mk_eq_zero]
     exact Ideal.mul_mem_left _ x (Ideal.subset_span rfl)
   have hy_mem : y ∈ Ideal.span {p} := by
     simpa [Quotient.mk_eq_zero] using hy0

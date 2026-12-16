@@ -49,15 +49,15 @@ private theorem exists_eq_mul_add_of_coeff_window {P : D} {n : ℕ}
   | succ m ih =>
     by_cases hmn : m < n
     · exact ⟨0, f, by simp, fun i hi ↦ hf i (by omega)⟩
-    let j : ℤ := b + (m : ℤ) - n
+    set j : ℤ := b + (m : ℤ) - n
     let t : D := single (ofAdd j) (f.coeff (ofAdd (b + m)))
     have hsub (i : ℤ) (hi : i < b ∨ b + (m : ℤ) ≤ i) :
         (f - t * P).coeff (ofAdd i) = 0 := by
       rw [coeff_sub, Finsupp.sub_apply, coeff_single_mul_ofAdd, toAdd_ofAdd]
       by_cases he : i = b + (m : ℤ)
-      · have : i - j = n := by dsimp [j]; omega
+      · have : i - j = n := by omega
         rw [this, hmonic, he, smul_one, mul_one, sub_self]
-      · rw [hf i (by omega), hP _ (by dsimp [j]; omega)]
+      · rw [hf i (by omega), hP _ (by omega)]
         simp
     obtain ⟨q, r, hqr, hr⟩ := ih (f - t * P) hsub
     exact ⟨q + t, r, by rw [add_mul, add_right_comm, ← hqr, sub_add_cancel], hr⟩
@@ -72,14 +72,13 @@ public theorem exists_eq_mul_add_of_monic {P : D} {n : ℕ}
     ∃ q r : D, f = q * P + r ∧
       ∀ i : ℤ, i < b ∨ b + (n : ℤ) ≤ i → r.coeff (ofAdd i) = 0 := by
   obtain ⟨u, hu⟩ := (f.support.finite_toSet.image Multiplicative.toAdd).bddAbove
-  let m := (u - b).toNat + 1
+  set m := (u - b).toNat + 1
   apply exists_eq_mul_add_of_coeff_window hmonic hP b m f
   intro i hi
   rcases hi with hi | hi
   · exact hf i hi
   · by_contra hn
     have hiu : i ≤ u := hu ⟨ofAdd i, mem_support_iff.mpr hn, rfl⟩
-    dsimp [m] at hi
     omega
 
 -- This adapts the coefficient-elimination induction of `exists_eq_mul_add_of_coeff_window`,
@@ -93,7 +92,7 @@ private theorem exists_eq_mul_add_nonneg_of_isUnit_coeff_zero {P : D}
   | zero => exact fun f hf ↦ ⟨0, f, by simp, fun i hi ↦ hf i (by simpa using hi)⟩
   | succ m ih =>
     intro f hf
-    let k : ℤ := -((m + 1 : ℕ) : ℤ)
+    set k : ℤ := -((m + 1 : ℕ) : ℤ)
     have hu : IsUnit (ofAdd k • P.coeff (ofAdd 0)) :=
       hP₀.map (MulSemiringAction.toRingHom _ R (ofAdd k))
     let t : D := single (ofAdd k) (f.coeff (ofAdd k) * ↑hu.unit⁻¹)
@@ -102,8 +101,8 @@ private theorem exists_eq_mul_add_nonneg_of_isUnit_coeff_zero {P : D}
       by_cases hik : i = k
       · subst i
         rw [sub_self, mul_assoc, hu.val_inv_mul, mul_one, sub_self]
-      · have hlt : i - k < 0 := by dsimp [k] at hik ⊢; omega
-        rw [hf i (by dsimp [k] at hik ⊢; omega), hP_neg _ hlt, smul_zero, mul_zero, sub_zero]
+      · have hlt : i - k < 0 := by omega
+        rw [hf i (by omega), hP_neg _ hlt, smul_zero, mul_zero, sub_zero]
     obtain ⟨q, r, hqr, hr⟩ := ih (f - t * P) hsub
     exact ⟨q + t, r, by rw [add_mul, add_right_comm, ← hqr, sub_add_cancel], hr⟩
 
@@ -116,11 +115,10 @@ public theorem exists_eq_mul_add_of_monic_of_isUnit_coeff_zero {P : D} {n : ℕ}
     (hP₀ : IsUnit (P.coeff (ofAdd 0))) (f : D) :
     ∃ q r : D, f = q * P + r ∧ ∀ i : ℤ, i < 0 ∨ (n : ℤ) ≤ i → r.coeff (ofAdd i) = 0 := by
   obtain ⟨b, hb⟩ := (f.support.finite_toSet.image toAdd).bddBelow
-  let m : ℕ := (-b).toNat
+  set m : ℕ := (-b).toNat
   have hfm (i : ℤ) (hi : i < -(m : ℤ)) : f.coeff (ofAdd i) = 0 := by
     by_contra hfn
     have := hb (mem_toAdd_image_support_iff.mpr hfn)
-    dsimp [m] at hi
     omega
   obtain ⟨q₁, r₁, h₁, hr₁⟩ := exists_eq_mul_add_nonneg_of_isUnit_coeff_zero
     (fun i hi ↦ hP i (.inl hi)) hP₀ m f hfm
