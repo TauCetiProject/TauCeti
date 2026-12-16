@@ -23,8 +23,8 @@ Gelfand pair over every commutative semiring. More generally it suffices that so
 transported along the comparison of counting convolution with Hecke convolution.
 
 For the trivial subgroup every function is bi-invariant, and `(G, ⊥)` is a Gelfand pair over a
-nontrivial coefficient ring exactly when `G` is commutative. For `K = G` the bi-invariant functions
-are the constants, and `(G, G)` is always a Gelfand pair.
+nontrivial commutative semiring exactly when `G` is commutative. For `K = G` the bi-invariant
+functions are the constants, and `(G, G)` is a Gelfand pair over every commutative semiring.
 
 ## Main definitions
 

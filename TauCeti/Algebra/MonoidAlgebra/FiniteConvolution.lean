@@ -48,14 +48,14 @@ theorem _root_.MonoidAlgebra.coeff_mul_eq_countingConvolution [Semiring A] (a b 
   rw [countingConvolution_apply_left, MonoidAlgebra.coeff_mul_eq_sum]
 
 /-- The counting convolution of two point masses is the point mass at the product, with the
-product of the values: `single a r * single b s = single (a * b) (r * s)` in the group algebra. -/
-@[simp] theorem countingConvolution_single_single [DecidableEq G] [Semiring A] (a b : G)
-    (r s : A) :
+product of the values. -/
+@[simp] theorem countingConvolution_single_single [DecidableEq G] [NonUnitalNonAssocSemiring A]
+    (a b : G) (r s : A) :
     countingConvolution (Pi.single a r) (Pi.single b s) = Pi.single (a * b) (r * s) := by
   funext x
-  simpa only [MonoidAlgebra.single_mul_single, MonoidAlgebra.coeff_single,
-    Finsupp.coe_single] using (MonoidAlgebra.coeff_mul_eq_countingConvolution
-      (MonoidAlgebra.single a r) (MonoidAlgebra.single b s) x).symm
+  rw [countingConvolution_apply, Fintype.sum_eq_single b fun y hy ↦ by
+    rw [Pi.single_eq_of_ne hy, mul_zero]]
+  simp [Pi.single_apply, mul_inv_eq_iff_eq_mul]
 
 /-- Counting convolution with zero in the first argument is zero. -/
 @[simp] theorem countingConvolution_zero_left [NonUnitalNonAssocSemiring A] (g : G → A) :
