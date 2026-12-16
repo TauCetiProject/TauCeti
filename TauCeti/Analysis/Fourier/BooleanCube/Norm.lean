@@ -65,9 +65,10 @@ lemma cubeNorm_two_sq (f : (ι → ZMod 2) → ℝ) : cubeNorm 2 f ^ 2 = 𝔼 x,
   exact_mod_cast rpow_inv_natCast_pow h two_ne_zero
 
 /-- The `p`-th power of the `L^p` norm is the mean of `|f| ^ p`. -/
-lemma cubeNorm_rpow {p : ℝ} (hp : p ≠ 0) (f : (ι → ZMod 2) → ℝ) :
-    cubeNorm p f ^ p = 𝔼 x, |f x| ^ p :=
-  rpow_inv_rpow (expect_nonneg fun _ _ ↦ rpow_nonneg (abs_nonneg _) _) hp
+lemma cubeNorm_rpow (p : ℝ) (f : (ι → ZMod 2) → ℝ) : cubeNorm p f ^ p = 𝔼 x, |f x| ^ p := by
+  rcases eq_or_ne p 0 with rfl | hp
+  · simp
+  exact rpow_inv_rpow (expect_nonneg fun _ _ ↦ rpow_nonneg (abs_nonneg _) _) hp
 
 /-- The `L^r` norm of `|f| ^ p` is the `p`-th power of the `L^(p * r)` norm of `f`. -/
 lemma cubeNorm_abs_rpow (p r : ℝ) (f : (ι → ZMod 2) → ℝ) :

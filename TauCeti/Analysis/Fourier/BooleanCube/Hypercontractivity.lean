@@ -170,7 +170,7 @@ private lemma cubeNorm_div_abs_noise_cubeSlice_rpow_le {p q ρ : ℝ} (hp : 0 < 
     _ ≤ (cubeNorm p (cubeSlice i f 0) ^ p + cubeNorm p (cubeSlice i f 1) ^ p) / 2 := by
         linarith [hih 0, hih 1]
     _ = 𝔼 x, |f x| ^ p := by
-        simp_rw [cubeNorm_rpow hp.ne',
+        simp_rw [cubeNorm_rpow,
           expect_eq_expect_expect_funSplitAt i (fun x ↦ |f x| ^ p),
           Fintype.expect_eq_sum_div_card (ι := ZMod 2), ZMod.sum_univ_two, ZMod.card,
           Nat.cast_ofNat, ← expect_div, expect_add_distrib, cubeSlice]
@@ -189,7 +189,7 @@ private lemma cubeNorm_noise_le_of_subtype_ne {p q ρ : ℝ} (hpq : p ≤ q) (hq
   have hGnn (y) : 0 ≤ G y := by positivity
   -- Above each point of the smaller cube, apply the two-point inequality.
   have h₁ : 𝔼 x, |noise ρ f x| ^ q ≤ cubeNorm (q / p) G ^ (q / p) := by
-    rw [cubeNorm_rpow (div_pos hq0 hp0).ne', expect_eq_expect_expect_funSplitAt i]
+    rw [cubeNorm_rpow, expect_eq_expect_expect_funSplitAt i]
     refine expect_le_expect fun y _ ↦ ?_
     rw [abs_of_nonneg (hGnn y)]
     exact expect_abs_noise_funSplitAt_symm_rpow_le hpq hq hρ i f y
