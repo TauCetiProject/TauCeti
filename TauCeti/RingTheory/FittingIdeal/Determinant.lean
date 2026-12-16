@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RingTheory.FittingIdeal.Basic
 
-import Mathlib.LinearAlgebra.Dual.Basis
 import TauCeti.LinearAlgebra.Determinant.Cons
 
 /-!
@@ -245,33 +244,22 @@ theorem mul_minorsIdeal_le_minorsIdeal_succ [Free R F] [Module.Finite R F] {N : 
   set b := Free.chooseBasis R F
   refine Ideal.mul_le.2 fun a ha μ hμ ↦ ?_
   rw [mul_comm, ← smul_eq_mul, ← mem_colon_singleton]
-  refine (minorsIdeal_le_iff.2 fun f v hv ↦ ?_) hμ
-  -- Reduce to coordinate functionals, which span the dual of `F`.
-  have hf (j : Fin p) : f j ∈ span R (Set.range b.dualBasis) := by
-    rw [b.dualBasis.span_eq]
-    trivial
-  rw [← Matrix.det_transpose]
-  refine TauCeti.det_mem_of_mem_span (fun i ↦ Dual.eval R F (v i)) hf fun g hg ↦ ?_
-  choose r hr using hg
-  obtain rfl : g = fun j ↦ b.coord (r j) := funext fun j ↦ by rw [← hr j, b.coe_dualBasis]
-  rw [mem_colon_singleton, smul_eq_mul]
-  by_cases hinj : Function.Injective r
-  · -- Some basis vector `b i₀` is not used by the coordinates `r`.
-    obtain ⟨i₀, hi₀⟩ : ∃ i₀, ∀ j, r j ≠ i₀ := by
-      by_contra! h
-      have hcard := Fintype.card_le_of_surjective r h
-      rw [Fintype.card_fin, ← finrank_eq_card_chooseBasisIndex] at hcard
-      omega
-    have hrow : a • b i₀ ∈ N := hJ (smul_mem_smul ha mem_top)
-    convert det_mem_minorsIdeal (N := N) (Fin.cons (b.coord i₀) fun j ↦ b.coord (r j))
-      (v := Fin.cons (a • b i₀) v) (Fin.cases hrow hv) using 1
-    rw [TauCeti.det_cons_of_apply_eq_zero _ _ _ _ fun j ↦ by simp [hi₀ j],
-      ← Matrix.det_transpose]
-    simp [mul_comm]
-  · -- Two equal coordinates give two equal columns.
-    obtain ⟨j₁, j₂, hj, hne⟩ := Function.not_injective_iff.1 hinj
-    rw [Matrix.det_zero_of_row_eq hne (by ext i; simp [hj]), zero_mul]
-    exact zero_mem _
+  -- It suffices to border the minors on coordinate functionals.
+  rw [N.minorsIdeal_eq_span_det_coord b] at hμ
+  refine (Ideal.span_le.2 ?_) hμ
+  rintro _ ⟨r, v, hv, rfl⟩
+  rw [SetLike.mem_coe, mem_colon_singleton, smul_eq_mul]
+  -- Some basis vector `b i₀` is not used by the coordinates `r`.
+  obtain ⟨i₀, hi₀⟩ : ∃ i₀, ∀ j, r j ≠ i₀ := by
+    by_contra! h
+    have hcard := Fintype.card_le_of_surjective r h
+    rw [Fintype.card_fin, ← finrank_eq_card_chooseBasisIndex] at hcard
+    omega
+  have hrow : a • b i₀ ∈ N := hJ (smul_mem_smul ha mem_top)
+  convert det_mem_minorsIdeal (N := N) (Fin.cons (b.coord i₀) fun j ↦ b.coord (r j))
+    (v := Fin.cons (a • b i₀) v) (Fin.cases hrow hv) using 1
+  rw [TauCeti.det_cons_of_apply_eq_zero _ _ _ _ fun j ↦ by simp [hi₀ j]]
+  simp [mul_comm]
 
 end Submodule
 

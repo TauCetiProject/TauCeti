@@ -90,10 +90,8 @@ theorem eq_zero_of_forall_isWeaklyAssociatedPrime {x : M}
     (h : ∀ I : Ideal R, IsWeaklyAssociatedPrime I M → ∃ s ∉ I, s • x = 0) : x = 0 := by
   by_contra hx
   have hne : (⊥ : Submodule R M).colon {x} ≠ ⊤ := by
-    intro htop
-    have h1 : (1 : R) ∈ (⊥ : Submodule R M).colon {x} := htop ▸ Submodule.mem_top
-    rw [Submodule.mem_colon_singleton, one_smul, Submodule.mem_bot] at h1
-    exact hx h1
+    simpa only [ne_eq, Submodule.colon_eq_top_iff_subset, Set.singleton_subset_iff,
+      SetLike.mem_coe, Submodule.mem_bot] using hx
   obtain ⟨⟨I, hI⟩⟩ := Ideal.nonempty_minimalPrimes hne
   obtain ⟨s, hsI, hs⟩ := h I ⟨x, hI⟩
   exact hsI (hI.1.2 (Submodule.mem_colon_singleton.mpr ((Submodule.mem_bot R).mpr hs)))
