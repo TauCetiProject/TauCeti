@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Bialgebra.Hom.Basic
+public import Mathlib.RingTheory.Coalgebra.Hom
 public import TauCeti.Algebra.Coalgebra.Comodule.Cat
-public import TauCeti.Algebra.Coalgebra.Comodule.TensorProduct
-public import TauCeti.Algebra.Coalgebra.Comodule.Trivial
 
 /-!
 # Corestriction of comodules along a coalgebra morphism
@@ -23,10 +21,6 @@ the coordinate coalgebra along a morphism needs this corestriction functor.
 A coalgebra morphism also gives a morphism from its corestricted regular source
 comodule to its regular target comodule.
 
-For a bialgebra map over a commutative semiring, corestriction preserves trivial and
-diagonal coactions. These identities give the unit and tensor comparisons for
-corestriction of finitely generated comodules.
-
 ## Main definitions
 
 * `TauCeti.Comodule.Corestrict`: the induced right `D`-comodule structure.
@@ -34,11 +28,6 @@ corestriction of finitely generated comodules.
 * `TauCeti.ComoduleCat.corestrict`: the corresponding functor between bundled comodule
   categories.
 * `CoalgHom.toComoduleHom`: a coalgebra morphism as a morphism of regular comodules.
-
-## Main results
-
-* `BialgHom.trivialCoact_corestrict`: corestriction preserves the trivial coaction.
-* `BialgHom.tensorCoact_corestrict`: corestriction commutes with the diagonal coaction.
 
 ## References
 
@@ -283,51 +272,3 @@ theorem toComoduleHom_apply (f : C →ₗc[R] D) (c : C) :
   (rfl)
 
 end CoalgHom
-
-namespace BialgHom
-
-/-- Corestricting the trivial coaction along a bialgebra map gives the trivial coaction. -/
-theorem trivialCoact_corestrict
-    {R A B M : Type*} [CommSemiring R] [Semiring A] [Bialgebra R A]
-    [Semiring B] [Bialgebra R B] [AddCommMonoid M] [Module R M]
-    (f : A →ₐc[R] B) :
-    letI : Comodule R A M := Comodule.trivial
-    (letI : Comodule R B M := Comodule.Corestrict f.toCoalgHom
-     Comodule.coact (C := B) (M := M)) =
-      (letI : Comodule R B M := Comodule.trivial
-       Comodule.coact (C := B) (M := M)) := by
-  letI : Comodule R A M := Comodule.trivial
-  refine LinearMap.ext fun m ↦ ?_
-  simp only [Comodule.corestrict_coact_apply (M := M) f.toCoalgHom m,
-    Comodule.trivial_coact_apply, TensorProduct.map_tmul, LinearMap.id_apply,
-    CoalgHom.toLinearMap_eq_ofClass, CoalgHom.coe_linearMapOfClass,
-    BialgHom.toCoalgHom_apply, map_one]
-
-/-- The diagonal coaction of the corestricted comodules applies the bialgebra map to
-the coefficients of the original diagonal coaction. -/
-theorem tensorCoact_corestrict
-    {R A B V W : Type*} [CommSemiring R] [Semiring A] [Bialgebra R A]
-    [Semiring B] [Bialgebra R B]
-    [AddCommMonoid V] [Module R V] [Comodule R A V]
-    [AddCommMonoid W] [Module R W] [Comodule R A W] (f : A →ₐc[R] B) :
-    let : Comodule R B V := Comodule.Corestrict f.toCoalgHom
-    let : Comodule R B W := Comodule.Corestrict f.toCoalgHom
-    Comodule.tensorCoact (R := R) (C := B) (M := V) (N := W) =
-      TensorProduct.map LinearMap.id f.toCoalgHom.toLinearMap ∘ₗ
-        Comodule.tensorCoact (R := R) (C := A) (M := V) (N := W) := by
-  let : Comodule R B V := Comodule.Corestrict f.toCoalgHom
-  let : Comodule R B W := Comodule.Corestrict f.toCoalgHom
-  have hf : f.toCoalgHom.toLinearMap = f.toAlgHom.toLinearMap := by
-    rw [CoalgHom.toLinearMap_eq_ofClass, BialgHom.toCoalgHom_toLinearMap]
-    exact (BialgHom.toAlgHom_toLinearMap f).symm
-  apply TensorProduct.ext'
-  intro v w
-  simp only [Comodule.tensorCoact_tmul, LinearMap.comp_apply,
-    Comodule.corestrict_coact_apply (M := V) f.toCoalgHom v,
-    Comodule.corestrict_coact_apply (M := W) f.toCoalgHom w, hf]
-  have h := LinearMap.congr_fun
-    (Comodule.lTensor_comp_tensorCombine (M := V) (N := W) f.toAlgHom).symm
-    (Comodule.coact (C := A) v ⊗ₜ[R] Comodule.coact (C := A) w)
-  simpa only [LinearMap.lTensor_def, LinearMap.comp_apply, TensorProduct.map_tmul] using h
-
-end BialgHom
