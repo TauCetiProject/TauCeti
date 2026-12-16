@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Order.Category.BddDistLat
+public import Mathlib.Topology.Category.TopCat.Basic
 public import Mathlib.Topology.Sober
 public import TauCeti.Topology.Category.SpectralSpaceCat
 public import TauCeti.Topology.Spectral.LatticeSpectrum
@@ -50,6 +51,9 @@ spectral map `X → Y` (`SpectralMap.compactOpensComapEquiv`).
   spectral spaces with the opposite of the category of bounded distributive lattices.
 * `TauCeti.SpectralSpaceCat.stoneDualityInverseObjIso`: the inverse of Stone duality sends a
   lattice to its spectrum.
+* `TauCeti.LatticeSpectrum.topCatFunctor`, `TauCeti.LatticeSpectrum.spectralSpaceCatFunctor`: the
+  spectrum of bounded distributive lattices, as a contravariant functor to topological spaces and
+  to spectral spaces.
 
 ## References
 
@@ -358,3 +362,25 @@ noncomputable def stoneDualityInverseObjIso (L : BddDistLat.{u}ᵒᵖ) :
     stoneDuality.unitIso.symm.app (of (LatticeSpectrum L.unop))
 
 end TauCeti.SpectralSpaceCat
+
+/-! ### The spectrum as a functor -/
+
+namespace TauCeti.LatticeSpectrum
+
+/-- The spectrum of bounded distributive lattices, as a contravariant functor to topological
+spaces: a bounded lattice homomorphism `f : L → M` induces the map pulling prime filters of `M`
+back to prime filters of `L`. -/
+@[expose, simps]
+def topCatFunctor : BddDistLat.{u}ᵒᵖ ⥤ TopCat.{u} where
+  obj L := TopCat.of (LatticeSpectrum L.unop)
+  map f := TopCat.ofHom (comap f.unop.hom).toContinuousMap
+
+/-- The spectrum of bounded distributive lattices, as a contravariant functor to spectral spaces:
+a bounded lattice homomorphism `f : L → M` induces the spectral map pulling prime filters of `M`
+back to prime filters of `L`. -/
+@[expose, simps]
+def spectralSpaceCatFunctor : BddDistLat.{u}ᵒᵖ ⥤ SpectralSpaceCat.{u} where
+  obj L := SpectralSpaceCat.of (LatticeSpectrum L.unop)
+  map f := SpectralSpaceCat.ofHom (comap f.unop.hom)
+
+end TauCeti.LatticeSpectrum

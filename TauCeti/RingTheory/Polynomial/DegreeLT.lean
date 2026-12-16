@@ -58,7 +58,8 @@ map of `g` and `h` on these degree bounds, in the explicit form consumed by Hens
 * `Polynomial.map_degreeLTEquiv_symm`: a change of coefficients commutes with
   `(Polynomial.degreeLTEquiv R n).symm`.
 * `Polynomial.mul_mem_degreeLT_of_natDegree_le`: a product of degrees `≤ k` and `< m - k` has
-  degree `< m`.
+  degree `< m`, and `Polynomial.mul_mem_degreeLT_iff`: without zero divisors, for `d ≠ 0`,
+  `d * s` has degree `< m` exactly when `s` has degree `< m - deg d`.
 * `Polynomial.natCard_degreeLT`: there are `#R ^ n` polynomials of degree `< n`; over a finite
   semiring `R[X]_n` is a `Finite` type.
 * `Polynomial.finrank_degreeLT`: `R[X]_n` has rank `n`.
@@ -187,6 +188,17 @@ theorem mul_mem_degreeLT_of_natDegree_le {g s : R[X]} {k m : ℕ} (hg : g.natDeg
   obtain ⟨l, hl⟩ := Nat.exists_eq_add_of_lt hs
   rw [show m = k + s.natDegree + l + 1 by omega, mem_degreeLT_succ_iff_natDegree_le]
   exact natDegree_mul_le.trans (by omega)
+
+/-- Without zero divisors, for `d ≠ 0`, the product `d * s` has degree `< n` exactly when `s` has
+degree `< n - deg d`. -/
+theorem mul_mem_degreeLT_iff [NoZeroDivisors R] {d s : R[X]} {n : ℕ} (hd : d ≠ 0) :
+    d * s ∈ degreeLT R n ↔ s ∈ degreeLT R (n - d.natDegree) := by
+  refine ⟨fun h ↦ ?_, mul_mem_degreeLT_of_natDegree_le le_rfl⟩
+  rcases eq_or_ne s 0 with rfl | hs
+  · exact Submodule.zero_mem _
+  rw [mem_degreeLT, ← natDegree_lt_iff_degree_lt (mul_ne_zero hd hs), natDegree_mul hd hs] at h
+  rw [mem_degreeLT, ← natDegree_lt_iff_degree_lt hs]
+  omega
 
 /-- There are `#R ^ n` polynomials of degree `< n` over `R`, one for each coefficient tuple. -/
 theorem natCard_degreeLT (n : ℕ) : Nat.card (degreeLT R n) = Nat.card R ^ n := by
