@@ -57,7 +57,8 @@ to the construction.
 The Hopf algebra structure on `Sym P ⊗[R] D` is not written down. The twisted products of points
 form a functor from commutative `R`-algebras to groups
 (`TauCeti.Comodule.pointExtensionFunctor`), whose underlying set-valued functor is corepresented
-by `Sym P ⊗[R] D`, and `TauCeti.CommHopfAlgCat.ofCorepresentableBy` transports the group laws.
+by `Sym P ⊗[R] D`, and `CategoryTheory.Functor.commHopfAlgCatOfCorepresentableBy` transports the
+group laws.
 Faithful flatness of the projection uses that `Sym P` is a projective, hence flat, module, and
 that the projection has a section.
 
@@ -131,12 +132,7 @@ private theorem vectorExtensionHomEquiv_symm_apply (A : CommAlgCat.{u} R)
     (vectorExtensionHomEquiv D P c hc hc₁ A).symm y =
       CommAlgCat.ofHom (Algebra.TensorProduct.productMap
         (AdditiveGroup.tensorPointsMulEquiv P A y.left).ofConv y.right.ofConv) := by
-  rw [Equiv.symm_apply_eq]
-  ext
-  · rw [vectorExtensionHomEquiv_left, CommAlgCat.hom_ofHom,
-      Algebra.TensorProduct.productMap_left, toConv_ofConv, MulEquiv.symm_apply_apply]
-  · rw [vectorExtensionHomEquiv_right, CommAlgCat.hom_ofHom,
-      Algebra.TensorProduct.productMap_right, toConv_ofConv]
+  simp [vectorExtensionHomEquiv, AffineGroup.Product.pointsMulEquiv_symm_apply]
 
 /-- The underlying set-valued functor of the twisted products of points is corepresented by
 `Sym P ⊗[R] D`. -/
@@ -164,7 +160,7 @@ products `(A ⊗[R] P*) ×_c Q(A)` (`CommHopfAlgCat.vectorExtensionPointsMulEqui
 `hc` says that `c` is closed for the Hochschild differential of the comodule `P*`, and `hc₁`
 that `c(1, 1) = 0`. -/
 noncomputable def vectorExtension : CommHopfAlgCat.{u} R :=
-  ofCorepresentableBy (Comodule.pointExtensionFunctor (Module.Dual R P) c hc hc₁)
+  (Comodule.pointExtensionFunctor (Module.Dual R P) c hc hc₁).commHopfAlgCatOfCorepresentableBy
     (vectorExtensionCorepresentableBy D P c hc hc₁)
 
 /-- The underlying algebra of the coordinate Hopf algebra of a vector extension is
@@ -172,7 +168,7 @@ noncomputable def vectorExtension : CommHopfAlgCat.{u} R :=
 quotient. -/
 noncomputable def vectorExtensionAlgEquiv :
     D.vectorExtension P c hc hc₁ ≃ₐ[R] SymmetricAlgebra R P ⊗[R] D :=
-  ofCorepresentableByAlgEquiv _ _
+  Functor.commHopfAlgCatOfCorepresentableByAlgEquiv _ _
 
 /-- The group of `A`-points of the vector extension with factor set `c` is the twisted product
 `(A ⊗[R] P*) ×_c Q(A)` of `TauCeti.Comodule.pointFactorSet`. Its components are
@@ -181,14 +177,16 @@ noncomputable def vectorExtensionAlgEquiv :
 noncomputable def vectorExtensionPointsMulEquiv (A : CommAlgCat.{u} R) :
     WithConv (D.vectorExtension P c hc hc₁ →ₐ[R] A) ≃*
       (Comodule.pointFactorSet (Module.Dual R P) c hc hc₁ A).Extension :=
-  ofCorepresentableByPointsMulEquiv _ (vectorExtensionCorepresentableBy D P c hc hc₁) A
+  Functor.commHopfAlgCatOfCorepresentableByPointsMulEquiv _
+    (vectorExtensionCorepresentableBy D P c hc hc₁) A
 
 private theorem vectorExtensionPointsMulEquiv_apply (A : CommAlgCat.{u} R)
     (x : WithConv (D.vectorExtension P c hc hc₁ →ₐ[R] A)) :
     D.vectorExtensionPointsMulEquiv P c hc hc₁ A x =
       vectorExtensionHomEquiv D P c hc hc₁ A (CommAlgCat.ofHom
         (x.ofConv.comp (D.vectorExtensionAlgEquiv P c hc hc₁).symm.toAlgHom)) :=
-  ofCorepresentableByPointsMulEquiv_apply _ (vectorExtensionCorepresentableBy D P c hc hc₁) A x
+  Functor.commHopfAlgCatOfCorepresentableByPointsMulEquiv_apply _
+    (vectorExtensionCorepresentableBy D P c hc hc₁) A x
 
 /-- The vector component of a point of the vector extension is its restriction to `Sym P`, in
 tensor coordinates. -/
@@ -219,7 +217,7 @@ theorem ofConv_vectorExtensionPointsMulEquiv_symm_apply (A : CommAlgCat.{u} R)
       (Algebra.TensorProduct.productMap
         (AdditiveGroup.tensorPointsMulEquiv P A y.left).ofConv y.right.ofConv).comp
           (D.vectorExtensionAlgEquiv P c hc hc₁).toAlgHom :=
-  (ofConv_ofCorepresentableByPointsMulEquiv_symm_apply _
+  (Functor.ofConv_commHopfAlgCatOfCorepresentableByPointsMulEquiv_symm_apply _
     (vectorExtensionCorepresentableBy D P c hc hc₁) A y).trans
       (congrArg (fun f ↦ f.hom.comp (D.vectorExtensionAlgEquiv P c hc hc₁).toAlgHom)
         (vectorExtensionHomEquiv_symm_apply D P c hc hc₁ A y))
@@ -231,7 +229,8 @@ theorem pointExtensionMap_vectorExtensionPointsMulEquiv {A B : CommAlgCat.{u} R}
     Comodule.pointExtensionMap (Module.Dual R P) c hc hc₁ φ.hom
         (D.vectorExtensionPointsMulEquiv P c hc hc₁ A x) =
       D.vectorExtensionPointsMulEquiv P c hc hc₁ B (AlgHom.mapValue φ.hom x) :=
-  map_ofCorepresentableByPointsMulEquiv _ (vectorExtensionCorepresentableBy D P c hc hc₁) φ x
+  Functor.map_commHopfAlgCatOfCorepresentableByPointsMulEquiv _
+    (vectorExtensionCorepresentableBy D P c hc hc₁) φ x
 
 /-- The inclusions of the vector group into the twisted products of points. -/
 private noncomputable def vectorExtensionInlPointsMap :
@@ -267,14 +266,14 @@ private noncomputable def vectorExtensionRightHomPointsMap :
 algebras. On points it is the second projection of the twisted product
 (`CommHopfAlgCat.mapDomain_vectorExtensionRightHom`). -/
 noncomputable def vectorExtensionRightHom : D ⟶ D.vectorExtension P c hc hc₁ :=
-  toOfCorepresentableBy (vectorExtensionRightHomPointsMap D P c hc hc₁)
+  (vectorExtensionRightHomPointsMap D P c hc hc₁).homToCommHopfAlgCatOfCorepresentableBy
 
 /-- The inclusion of the vector group into the vector extension, as a morphism of coordinate
 Hopf algebras. On points it is `v ↦ (v, 1)`
 (`CommHopfAlgCat.vectorExtensionPointsMulEquiv_mapDomain_vectorExtensionInl`). -/
 noncomputable def vectorExtensionInl :
     D.vectorExtension P c hc hc₁ ⟶ CommHopfAlgCat.of R (SymmetricAlgebra R P) :=
-  fromOfCorepresentableBy (vectorExtensionInlPointsMap D P c hc hc₁)
+  (vectorExtensionInlPointsMap D P c hc hc₁).homFromCommHopfAlgCatOfCorepresentableBy
 
 /-- On points, the projection of the vector extension is the second projection of the twisted
 product. -/
@@ -282,8 +281,8 @@ theorem mapDomain_vectorExtensionRightHom (A : CommAlgCat.{u} R)
     (x : WithConv (D.vectorExtension P c hc hc₁ →ₐ[R] A)) :
     BialgHom.mapDomain (D.vectorExtensionRightHom P c hc hc₁).hom x =
       (D.vectorExtensionPointsMulEquiv P c hc hc₁ A x).right :=
-  (mapDomain_toOfCorepresentableBy (vectorExtensionRightHomPointsMap D P c hc hc₁) A x).trans
-    (FactorSet.rightHom_apply _ _)
+  (NatTrans.mapDomain_homToCommHopfAlgCatOfCorepresentableBy
+    (vectorExtensionRightHomPointsMap D P c hc hc₁) A x).trans (FactorSet.rightHom_apply _ _)
 
 /-- On points, the inclusion of the vector group into the vector extension is `v ↦ (v, 1)`. -/
 theorem vectorExtensionPointsMulEquiv_mapDomain_vectorExtensionInl (A : CommAlgCat.{u} R)
@@ -291,8 +290,8 @@ theorem vectorExtensionPointsMulEquiv_mapDomain_vectorExtensionInl (A : CommAlgC
     D.vectorExtensionPointsMulEquiv P c hc hc₁ A
         (BialgHom.mapDomain (D.vectorExtensionInl P c hc hc₁).hom v) =
       FactorSet.inl _ ((AdditiveGroup.tensorPointsMulEquiv P A).symm v) :=
-  ofCorepresentableByPointsMulEquiv_mapDomain_fromOfCorepresentableBy
-    (vectorExtensionInlPointsMap D P c hc hc₁) A v
+  (MulEquiv.eq_symm_apply _).mp (NatTrans.mapDomain_homFromCommHopfAlgCatOfCorepresentableBy
+    (vectorExtensionInlPointsMap D P c hc hc₁) A v)
 
 /-- On coordinate algebras, the projection of the vector extension is the inclusion of `D` as
 the second tensor factor. -/
@@ -302,8 +301,8 @@ theorem vectorExtensionRightHom_hom :
         Algebra.TensorProduct.includeRight := by
   have h := congrArg ofConv (D.mapDomain_vectorExtensionRightHom P c hc hc₁
     (CommAlgCat.of R (D.vectorExtension P c hc hc₁)) (toConv (AlgHom.id R _)))
-  rwa [BialgHom.mapDomain_apply, vectorExtensionPointsMulEquiv_right, ofConv_toConv,
-    ofConv_toConv, ofConv_toConv, AlgHom.id_comp, AlgHom.id_comp] at h
+  rw [vectorExtensionPointsMulEquiv_right] at h
+  simpa only [BialgHom.mapDomain_apply, ofConv_toConv, AlgHom.id_comp] using h
 
 /-- On coordinate algebras, the inclusion of the vector group evaluates the second tensor
 factor at the identity of the quotient. -/
@@ -317,9 +316,10 @@ theorem vectorExtensionInl_hom :
     (CommAlgCat.of R (SymmetricAlgebra R P)) (toConv (AlgHom.id R _))
   rw [← MulEquiv.eq_symm_apply] at h
   have h' := congrArg ofConv h
-  rwa [BialgHom.mapDomain_apply, ofConv_toConv, ofConv_toConv, AlgHom.id_comp,
-    ofConv_vectorExtensionPointsMulEquiv_symm_apply, FactorSet.inl_left, FactorSet.inl_right,
-    MulEquiv.apply_symm_apply, ofConv_toConv] at h'
+  rw [ofConv_vectorExtensionPointsMulEquiv_symm_apply, FactorSet.inl_right,
+    AlgHom.convOne_def] at h'
+  simpa only [BialgHom.mapDomain_apply, ofConv_toConv, AlgHom.id_comp, FactorSet.inl_left,
+    MulEquiv.apply_symm_apply] using h'
 
 /-- The regular section `g ↦ (0, g)` of the projection of the vector extension, as a
 homomorphism of coordinate algebras: it evaluates the first tensor factor at the origin of the
@@ -329,11 +329,21 @@ noncomputable def vectorExtensionSection : D.vectorExtension P c hc hc₁ →ₐ
     ((Algebra.ofId R D).comp (Bialgebra.counitAlgHom R (SymmetricAlgebra R P)))
       (AlgHom.id R D)).comp (D.vectorExtensionAlgEquiv P c hc hc₁).toAlgHom
 
+/-- On coordinate algebras, the regular section evaluates the first tensor factor at the origin
+of the vector group. -/
+theorem vectorExtensionSection_def :
+    D.vectorExtensionSection P c hc hc₁ =
+      (Algebra.TensorProduct.productMap
+        ((Algebra.ofId R D).comp (Bialgebra.counitAlgHom R (SymmetricAlgebra R P)))
+          (AlgHom.id R D)).comp (D.vectorExtensionAlgEquiv P c hc hc₁).toAlgHom :=
+  (rfl)
+
 /-- The regular section is a section of the projection. -/
+@[simp]
 theorem vectorExtensionSection_comp_vectorExtensionRightHom :
     (D.vectorExtensionSection P c hc hc₁).comp
         (D.vectorExtensionRightHom P c hc hc₁).hom.toAlgHom = AlgHom.id R D := by
-  rw [vectorExtensionRightHom_hom, vectorExtensionSection, AlgHom.comp_assoc,
+  rw [vectorExtensionRightHom_hom, vectorExtensionSection_def, AlgHom.comp_assoc,
     ← AlgHom.comp_assoc _ _ Algebra.TensorProduct.includeRight, AlgEquiv.comp_symm,
     AlgHom.id_comp, Algebra.TensorProduct.productMap_right]
 
@@ -344,34 +354,21 @@ theorem vectorExtensionPointsMulEquiv_toConv_comp_vectorExtensionSection (A : Co
     D.vectorExtensionPointsMulEquiv P c hc hc₁ A
         (toConv (g.ofConv.comp (D.vectorExtensionSection P c hc hc₁))) =
       (Comodule.pointFactorSet (Module.Dual R P) c hc hc₁ A).canonicalSection g := by
-  rw [FactorSet.canonicalSection_apply]
-  refine FactorSet.Extension.ext ?_ ?_
-  · rw [vectorExtensionPointsMulEquiv_left, MulEquiv.symm_apply_eq, map_one, ofConv_toConv,
-      vectorExtensionSection, AlgHom.comp_assoc, AlgHom.comp_assoc,
-      ← AlgHom.comp_assoc _ _ Algebra.TensorProduct.includeLeft, AlgEquiv.comp_symm,
-      AlgHom.id_comp, Algebra.TensorProduct.productMap_left, AlgHom.convOne_def]
-    exact congrArg toConv (AlgHom.ext fun x ↦ by
-      simp only [AlgHom.comp_apply, Algebra.ofId_apply, AlgHom.commutes])
-  · rw [vectorExtensionPointsMulEquiv_right, ofConv_toConv,
-      vectorExtensionSection, AlgHom.comp_assoc, AlgHom.comp_assoc,
-      ← AlgHom.comp_assoc _ _ Algebra.TensorProduct.includeRight, AlgEquiv.comp_symm,
-      AlgHom.id_comp, Algebra.TensorProduct.productMap_right, AlgHom.comp_id, toConv_ofConv]
+  refine (MulEquiv.eq_symm_apply _).mp (WithConv.ofConv_injective ?_)
+  rw [ofConv_toConv, ofConv_vectorExtensionPointsMulEquiv_symm_apply,
+    FactorSet.canonicalSection_apply, map_one, AlgHom.convOne_def, ofConv_toConv,
+    vectorExtensionSection_def, ← AlgHom.comp_assoc, Algebra.TensorProduct.comp_productMap,
+    ← AlgHom.comp_assoc, Algebra.comp_ofId, AlgHom.comp_id]
 
 /-- The projection of a vector extension onto the quotient is faithfully flat: it is flat
 because `Sym P` is a projective module, and it has a section. -/
 theorem faithfullyFlat_vectorExtensionRightHom :
     (D.vectorExtensionRightHom P c hc hc₁).hom.toAlgHom.toRingHom.FaithfullyFlat := by
+  let := Algebra.TensorProduct.rightAlgebra (R := R) (A := SymmetricAlgebra R P) (B := D)
   have hflat : (Algebra.TensorProduct.includeRight :
-      D →ₐ[R] SymmetricAlgebra R P ⊗[R] D).toRingHom.Flat := by
-    have h : (Algebra.TensorProduct.includeRight :
-        D →ₐ[R] SymmetricAlgebra R P ⊗[R] D).toRingHom =
-          (Algebra.TensorProduct.comm R D (SymmetricAlgebra R P)).toRingEquiv.toRingHom.comp
-            (algebraMap D (D ⊗[R] SymmetricAlgebra R P)) := by
-      ext x
-      simp
-    rw [h]
-    exact .comp (RingHom.flat_algebraMap_iff.mpr inferInstance)
-      (.of_bijective (Algebra.TensorProduct.comm R D (SymmetricAlgebra R P)).bijective)
+      D →ₐ[R] SymmetricAlgebra R P ⊗[R] D).toRingHom.Flat :=
+    RingHom.Flat.isStableUnderBaseChange R (SymmetricAlgebra R P) D
+      (SymmetricAlgebra R P ⊗[R] D) (RingHom.flat_algebraMap_iff.mpr inferInstance)
   refine RingHom.FaithfullyFlat.of_flat_of_comp_eq_id
     (g := (D.vectorExtensionSection P c hc hc₁).toRingHom) ?_
     (congrArg AlgHom.toRingHom
@@ -380,7 +377,7 @@ theorem faithfullyFlat_vectorExtensionRightHom :
   exact hflat.comp (.of_bijective (D.vectorExtensionAlgEquiv P c hc hc₁).symm.bijective)
 
 /-- The inclusion of the vector group into a vector extension is a closed immersion. -/
-theorem surjective_vectorExtensionInl :
+theorem vectorExtensionInl_surjective :
     Function.Surjective (D.vectorExtensionInl P c hc hc₁).hom := by
   intro y
   refine ⟨(D.vectorExtensionAlgEquiv P c hc hc₁).symm (y ⊗ₜ 1), ?_⟩
@@ -393,8 +390,8 @@ the ideal cutting it out is generated by the augmentation ideal of the quotient.
 theorem ker_vectorExtensionInl :
     RingHom.ker (D.vectorExtensionInl P c hc hc₁).hom.toAlgHom.toRingHom =
       (TauCeti.CommHopfAlgCat.kernelHopfIdeal (D.vectorExtensionRightHom P c hc hc₁)).toIdeal := by
-  have hε : Function.Surjective (Bialgebra.counitAlgHom R D) := fun r ↦
-    ⟨algebraMap R D r, AlgHom.commutes _ r⟩
+  have hε : Function.Surjective (Bialgebra.counitAlgHom R D) :=
+    Bialgebra.counit_surjective (R := R) (A := D)
   let e : D.vectorExtension P c hc hc₁ ≃+* SymmetricAlgebra R P ⊗[R] D :=
     (D.vectorExtensionAlgEquiv P c hc hc₁).toRingEquiv
   have hmap : Ideal.map ((D.vectorExtensionRightHom P c hc hc₁).hom : D →+* _)
@@ -406,10 +403,6 @@ theorem ker_vectorExtensionInl :
     congr 1
     ext x
     exact AlgHom.congr_fun (D.vectorExtensionRightHom_hom P c hc hc₁) x
-  rw [TauCeti.CommHopfAlgCat.kernelHopfIdeal_toIdeal, HopfIdeal.augmentation_toIdeal, hmap,
-    ← Algebra.TensorProduct.lTensor_ker (A := SymmetricAlgebra R P) _ hε]
-  ext x
-  rw [RingHom.mem_ker, Ideal.mem_comap, RingHom.mem_ker]
   have hπ : Algebra.TensorProduct.productMap (AlgHom.id R (SymmetricAlgebra R P))
       ((Algebra.ofId R (SymmetricAlgebra R P)).comp (Bialgebra.counitAlgHom R D)) =
         (Algebra.TensorProduct.rid R R (SymmetricAlgebra R P)).toAlgHom.comp
@@ -417,10 +410,14 @@ theorem ker_vectorExtensionInl :
             (Bialgebra.counitAlgHom R D)) :=
     Algebra.TensorProduct.ext' fun a d ↦ by
       simp [Algebra.ofId_apply, Algebra.smul_def, mul_comm]
-  have h := (AlgHom.congr_fun (D.vectorExtensionInl_hom P c hc hc₁) x).trans
-    (AlgHom.congr_fun (congrArg (AlgHom.comp · _) hπ) x)
-  exact (iff_of_eq (congrArg (· = 0) h)).trans
-    (map_eq_zero_iff _ (Algebra.TensorProduct.rid R R (SymmetricAlgebra R P)).injective)
+  rw [TauCeti.CommHopfAlgCat.kernelHopfIdeal_toIdeal, HopfIdeal.augmentation_toIdeal, hmap,
+    ← Algebra.TensorProduct.lTensor_ker (A := SymmetricAlgebra R P) _ hε, RingHom.comap_ker,
+    vectorExtensionInl_hom, hπ]
+  exact RingHom.ker_equiv_comp
+    ((Algebra.TensorProduct.map (AlgHom.id R (SymmetricAlgebra R P))
+      (Bialgebra.counitAlgHom R D) : SymmetricAlgebra R P ⊗[R] D →+* _).comp
+        (e : D.vectorExtension P c hc hc₁ →+* SymmetricAlgebra R P ⊗[R] D))
+    (Algebra.TensorProduct.rid R R (SymmetricAlgebra R P)).toRingEquiv
 
 /-- **The vector extension of a normalized regular two-cocycle is an extension**: the vector
 group, the group `E_c` and the quotient form a short exact sequence of affine groups. -/
@@ -428,7 +425,7 @@ theorem isShortExact_vectorExtension :
     IsShortExact (D.vectorExtensionRightHom P c hc hc₁)
       (D.vectorExtensionInl P c hc hc₁) where
   faithfullyFlat := D.faithfullyFlat_vectorExtensionRightHom P c hc hc₁
-  surjective := D.surjective_vectorExtensionInl P c hc hc₁
+  surjective := D.vectorExtensionInl_surjective P c hc hc₁
   ker_eq := D.ker_vectorExtensionInl P c hc hc₁
 
 /-- The kernel inclusion of the extension of point groups of a vector extension is the
@@ -457,6 +454,7 @@ theorem vectorExtensionPointsMulEquiv_vectorPointsSection (A : CommAlgCat.{u} R)
 
 /-- On every pair of algebra-valued points, the factor set of the regular section of the vector
 extension of `c` is the value of `c`. -/
+@[simp]
 theorem factorSetFun_vectorPointsSection_vectorExtension (A : CommAlgCat.{u} R)
     (g j : WithConv (D →ₐ[R] A)) :
     GroupExtension.factorSetFun
@@ -468,18 +466,17 @@ theorem factorSetFun_vectorPointsSection_vectorExtension (A : CommAlgCat.{u} R)
     (D.vectorExtensionSection P c hc hc₁)
     (D.vectorExtensionSection_comp_vectorExtensionRightHom P c hc hc₁) A).inl_injective
   apply (D.vectorExtensionPointsMulEquiv P c hc hc₁ A).injective
-  rw [GroupExtension.inl_factorSetFun, map_mul, map_mul, map_inv,
-    vectorExtensionPointsMulEquiv_vectorPointsSection,
-    vectorExtensionPointsMulEquiv_vectorPointsSection,
-    vectorExtensionPointsMulEquiv_vectorPointsSection,
-    vectorExtensionPointsMulEquiv_vectorPointsExtension_inl, FactorSet.canonicalSection_mul,
-    mul_inv_cancel_right]
+  rw [GroupExtension.inl_factorSetFun]
+  simp only [map_mul, map_inv, vectorExtensionPointsMulEquiv_vectorPointsSection,
+    vectorExtensionPointsMulEquiv_vectorPointsExtension_inl]
+  rw [FactorSet.canonicalSection_mul, mul_inv_cancel_right]
   exact congrArg _ (Multiplicative.toAdd.injective
     (Comodule.toAdd_pointFactorSet_apply (Module.Dual R P) c hc hc₁ A (g, j)))
 
 /-- **The factor set of the vector extension of `c` is `c`**: the regular factor set
 `TauCeti.CommHopfAlgCat.IsShortExact.vectorFactorSet` of the regular section
 `CommHopfAlgCat.vectorExtensionSection` is the two-cocycle the extension was built from. -/
+@[simp]
 theorem vectorFactorSet_vectorExtension :
     (D.isShortExact_vectorExtension P c hc hc₁).vectorFactorSet
         (D.vectorExtensionSection P c hc hc₁)
@@ -506,10 +503,10 @@ theorem mul_mapDomain_vectorExtensionInl_mul_inv (A : CommAlgCat.{u} R)
           (Comodule.endOfPoint (Module.Dual R P)
             (BialgHom.mapDomain (D.vectorExtensionRightHom P c hc hc₁).hom e).ofConv x))) := by
   apply (D.vectorExtensionPointsMulEquiv P c hc hc₁ A).injective
-  rw [map_mul, map_mul, map_inv, vectorExtensionPointsMulEquiv_mapDomain_vectorExtensionInl,
-    vectorExtensionPointsMulEquiv_mapDomain_vectorExtensionInl, MulEquiv.symm_apply_apply,
-    MulEquiv.symm_apply_apply, FactorSet.mul_inl, mul_inv_cancel_right,
-    mapDomain_vectorExtensionRightHom, Comodule.points_smul_def, toAdd_ofAdd]
+  have hinl := D.vectorExtensionPointsMulEquiv_mapDomain_vectorExtensionInl P c hc hc₁ A
+  simp only [map_mul, map_inv, hinl, MulEquiv.symm_apply_apply]
+  rw [FactorSet.mul_inl, mul_inv_cancel_right, mapDomain_vectorExtensionRightHom,
+    points_smul_def, toAdd_ofAdd]
 
 /-- Conjugation by a point of the vector extension acts on the vector group as the image of the
 point in the quotient acts on `P*` through the given comodule structure. This is the hypothesis
@@ -530,6 +527,7 @@ theorem conjAct_vectorPointsExtension_vectorExtension (A : CommAlgCat.{u} R)
     (D.mul_mapDomain_vectorExtensionInl_mul_inv P c hc hc₁) _ _ A e x
 
 /-- The regular section of the vector extension preserves the identity. -/
+@[simp]
 theorem counitAlgHom_comp_vectorExtensionSection :
     (Bialgebra.counitAlgHom R D).comp (D.vectorExtensionSection P c hc hc₁) =
       Bialgebra.counitAlgHom R (D.vectorExtension P c hc hc₁) := by
@@ -538,8 +536,7 @@ theorem counitAlgHom_comp_vectorExtensionSection :
   rw [FactorSet.canonicalSection_one, ← map_one (D.vectorExtensionPointsMulEquiv P c hc hc₁ _),
     (D.vectorExtensionPointsMulEquiv P c hc hc₁ _).injective.eq_iff] at h
   have h' := congrArg ofConv h
-  rwa [ofConv_toConv, AlgHom.convOne_def, AlgHom.convOne_def, ofConv_toConv, ofConv_toConv,
-    Algebra.ofId_self, AlgHom.id_comp, AlgHom.id_comp] at h'
+  simpa only [ofConv_toConv, TauCeti.Bialgebra.ofConv_one_eq_counitAlgHom] using h'
 
 include hc hc₁ in
 /-- **Every normalized regular two-cocycle is the factor set of a vector extension.** Let the

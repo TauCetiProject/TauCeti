@@ -8,15 +8,15 @@ module
 public import Mathlib.Algebra.Category.CommAlgCat.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Cohomology.Points
 public import TauCeti.GroupTheory.GroupExtension.Of.FactorSet
-public import TauCeti.RepresentationTheory.ToMultiplicative
 
 /-!
 # The twisted products of points of a regular two-cocycle
 
-Let `H` be a commutative Hopf algebra over a commutative ring `R`, the coordinate algebra of an
+Let `H` be a Hopf algebra over a commutative ring `R`, for instance the coordinate algebra of an
 affine group `G`, and let `V` be an `H`-comodule, a representation of `G`. A regular two-cochain
 `c` in `(V ⊗[R] H) ⊗[R] H` is a regular function `G × G → V`: for every commutative `R`-algebra
-`A` it evaluates to a function `G(A) × G(A) → A ⊗[R] V` (`TauCeti.Comodule.pointTwoCochain`).
+`A` it evaluates to a function `G(A) × G(A) → A ⊗[R] V` (`TauCeti.Comodule.pointTwoCochain`),
+where `G(A)` is the convolution group of algebra homomorphisms `H →ₐ[R] A`.
 
 Suppose that `c` is closed for the Hochschild differential and normalized, `c(1, 1) = 0`. Then
 its values on `A`-points form a factor set, in the sense of `TauCeti.FactorSet`, of the group
@@ -33,8 +33,6 @@ The vector group is written multiplicatively, as `Multiplicative (A ⊗[R] V)`, 
 
 ## Main declarations
 
-* `TauCeti.Comodule.pointsMulDistribMulAction`: the action of `G(A)` on `A ⊗[R] V`, written
-  multiplicatively.
 * `TauCeti.Comodule.pointFactorSet`: the factor set of `A`-points of a normalized regular
   two-cocycle.
 * `TauCeti.Comodule.toAdd_pointFactorSet_mul_left`: the multiplication of the twisted product,
@@ -57,66 +55,32 @@ open WithConv CategoryTheory
 
 namespace TauCeti.Comodule
 
-universe u v
+universe u v w
 
-variable {R : Type u} [CommRing R] {H : Type v} [CommRing H] [HopfAlgebra R H]
+variable {R : Type u} [CommRing R] {H : Type v} [Ring H] [HopfAlgebra R H]
   (V : Type v) [AddCommGroup V] [Module R V] [Comodule R H V]
-
-section Action
-
-variable {A : Type*} [CommRing A] [Algebra R A]
-
-/-- The points of an affine group act on the points of the vector group of a comodule `V`,
-written multiplicatively: a point `g` sends `x` in `A ⊗[R] V` to `g • x`
-(`TauCeti.Comodule.endOfPoint`). -/
-noncomputable scoped instance pointsMulDistribMulAction :
-    MulDistribMulAction (WithConv (H →ₐ[R] A)) (Multiplicative (A ⊗[R] V)) :=
-  MulDistribMulAction.compHom _ (pointsRepresentation (R := R) (H := H) (A := A) V).toMulAut
-
-variable {V} in
-/-- The action of a point on the vector group is the points action of the comodule. -/
-theorem points_smul_def (g : WithConv (H →ₐ[R] A)) (x : Multiplicative (A ⊗[R] V)) :
-    g • x = Multiplicative.ofAdd (endOfPoint V g.ofConv x.toAdd) :=
-  (Representation.toMulAut_apply _ g x).trans
-    (congrArg (fun f ↦ Multiplicative.ofAdd (f x.toAdd)) (pointsRepresentation_apply V g))
-
-end Action
-
-variable (c : (V ⊗[R] H) ⊗[R] H) (hc : hochschildDifferential R H V 2 c = 0)
+  (c : (V ⊗[R] H) ⊗[R] H) (hc : hochschildDifferential R H V 2 c = 0)
   (hc₁ : pointTwoCochain V (1 : WithConv (H →ₐ[R] R)).ofConv
     (1 : WithConv (H →ₐ[R] R)).ofConv c = 0)
-
-omit [Comodule R H V] in
-include hc₁ in
-variable {V c} in
-/-- A two-cochain vanishing at the identity point of the base ring vanishes at the identity
-point of every algebra. -/
-theorem pointTwoCochain_one_one_eq_zero (A : Type*) [CommRing A] [Algebra R A] :
-    pointTwoCochain V (1 : WithConv (H →ₐ[R] A)).ofConv
-      (1 : WithConv (H →ₐ[R] A)).ofConv c = 0 := by
-  have h := rTensor_pointTwoCochain V (Algebra.ofId R A) (1 : WithConv (H →ₐ[R] R)).ofConv
-    (1 : WithConv (H →ₐ[R] R)).ofConv c
-  rw [hc₁, map_zero] at h
-  rw [h, ← map_one (AlgHom.mapValue (H := H) (Algebra.ofId R A)), AlgHom.mapValue_apply,
-    ofConv_toConv]
 
 /-- The values on `A`-points of a normalized regular two-cocycle `c`, as a factor set of the
 group of `A`-points acting on the vector group `A ⊗[R] V`: the pair `(g, h)` goes to `c(g, h)`,
 written multiplicatively. The hypothesis `hc` says that `c` is closed, and `hc₁` that
 `c(1, 1) = 0`. -/
-noncomputable def pointFactorSet (A : Type v) [CommRing A] [Algebra R A] :
+noncomputable def pointFactorSet (A : Type w) [CommRing A] [Algebra R A] :
     FactorSet (WithConv (H →ₐ[R] A)) (Multiplicative (A ⊗[R] V)) where
   toFun p := Multiplicative.ofAdd (pointTwoCochain V p.1.ofConv p.2.ofConv c)
   isMulCocycle₂' g h j := by
     apply Multiplicative.toAdd.injective
-    have hz := (hochschildDifferential_two_eq_zero_iff V c).mp hc A g h j
+    have hz := pointThreeCochain_hochschildDifferential_two V g h j c
+    rw [hc, map_zero] at hz
     simp only [toAdd_mul, toAdd_ofAdd, points_smul_def]
-    linear_combination (norm := module) -hz
+    linear_combination (norm := module) hz
   map_one_one' := congrArg Multiplicative.ofAdd (pointTwoCochain_one_one_eq_zero hc₁ A)
 
 /-- The factor set of `A`-points takes the value `c(g, h)` on `(g, h)`. -/
 @[simp]
-theorem toAdd_pointFactorSet_apply (A : Type v) [CommRing A] [Algebra R A]
+theorem toAdd_pointFactorSet_apply (A : Type w) [CommRing A] [Algebra R A]
     (p : WithConv (H →ₐ[R] A) × WithConv (H →ₐ[R] A)) :
     (pointFactorSet V c hc hc₁ A p).toAdd = pointTwoCochain V p.1.ofConv p.2.ofConv c :=
   (rfl)
@@ -124,7 +88,7 @@ theorem toAdd_pointFactorSet_apply (A : Type v) [CommRing A] [Algebra R A]
 /-- **The multiplication of the twisted product of points**, in additive notation on the vector
 group: `(v, g) (w, h) = (v + g • w + c(g, h), g h)`. The second component is
 `TauCeti.FactorSet.Extension.mul_right`. -/
-theorem toAdd_pointFactorSet_mul_left (A : Type v) [CommRing A] [Algebra R A]
+theorem toAdd_pointFactorSet_mul_left (A : Type w) [CommRing A] [Algebra R A]
     (x y : (pointFactorSet V c hc hc₁ A).Extension) :
     (x * y).left.toAdd = x.left.toAdd + endOfPoint V x.right.ofConv y.left.toAdd +
       pointTwoCochain V x.right.ofConv y.right.ofConv c := by
@@ -133,7 +97,7 @@ theorem toAdd_pointFactorSet_mul_left (A : Type v) [CommRing A] [Algebra R A]
 
 section Functoriality
 
-variable {A B C : Type v} [CommRing A] [Algebra R A] [CommRing B] [Algebra R B]
+variable {A B C : Type*} [CommRing A] [Algebra R A] [CommRing B] [Algebra R B]
   [CommRing C] [Algebra R C]
 
 /-- A homomorphism `φ : A →ₐ[R] B` of value algebras induces a homomorphism of the twisted
@@ -203,7 +167,7 @@ end Functoriality
 commutative `R`-algebras to groups: the functor of points of the extension of the affine group of
 `H` by the vector group of `V` with factor set `c`. -/
 -- Exposed so that the value at `A` reduces to the twisted product group of `A`-points.
-@[expose] noncomputable def pointExtensionFunctor : CommAlgCat.{v} R ⥤ GrpCat.{v} where
+@[expose] noncomputable def pointExtensionFunctor : CommAlgCat.{w} R ⥤ GrpCat.{max w v} where
   obj A := GrpCat.of (pointFactorSet V c hc hc₁ A).Extension
   map φ := GrpCat.ofHom (pointExtensionMap V c hc hc₁ φ.hom)
   map_id A := by
@@ -214,7 +178,7 @@ commutative `R`-algebras to groups: the functor of points of the extension of th
 /-- The functor of twisted products acts on a homomorphism of value algebras by
 `TauCeti.Comodule.pointExtensionMap`. -/
 @[simp]
-theorem pointExtensionFunctor_map_apply {A B : CommAlgCat.{v} R} (φ : A ⟶ B)
+theorem pointExtensionFunctor_map_apply {A B : CommAlgCat.{w} R} (φ : A ⟶ B)
     (x : (pointFactorSet V c hc hc₁ A).Extension) :
     (pointExtensionFunctor V c hc hc₁).map φ x = pointExtensionMap V c hc hc₁ φ.hom x :=
   (rfl)

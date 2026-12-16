@@ -13,6 +13,7 @@ public import TauCeti.Algebra.Coalgebra.Comodule.Trivial
 import TauCeti.LinearAlgebra.TensorProduct.Tower
 public import Mathlib.RingTheory.Bialgebra.Convolution
 public import Mathlib.RepresentationTheory.Basic
+public import TauCeti.RepresentationTheory.ToMultiplicative
 import TauCeti.LinearAlgebra.TensorProduct.Submodule
 
 /-!
@@ -81,6 +82,9 @@ tensor expressions in the regular cocycle identity.
 * `TauCeti.Comodule.endOfPoint_trivial`: every point acts identically on a trivial comodule.
 * `TauCeti.Comodule.pointsRepresentation`: the action, as a `Representation` of the
   convolution monoid of points on the scalar extension.
+* `TauCeti.Comodule.pointsMulDistribMulAction`: over a Hopf algebra, the action of the group of
+  points on the scalar extension written multiplicatively, with formula
+  `WithConv.points_smul_def`.
 * `TauCeti.Comodule.baseChange_comp_endOfPoint`: the action is functorial in the
   comodule.
 * `TauCeti.Comodule.Hom.map_endOfPoint_baseChange_eq_iff`: injective comodule morphisms
@@ -786,6 +790,21 @@ theorem map_endOfPoint_eq_iff_mapsTo (g : WithConv (H →ₐ[R] A))
   have hinv := LinearMap.congr_fun (endOfPoint_inv_comp V g) z'
   rw [LinearMap.comp_apply, LinearMap.id_apply] at hinv
   rwa [SetLike.mem_coe, hinv]
+
+variable (V) in
+/-- The points of an affine group act on the points of the vector group of a comodule `V`,
+written multiplicatively: a point `g` sends `x` in `A ⊗[R] V` to `g • x`
+(`TauCeti.Comodule.endOfPoint`). -/
+noncomputable scoped instance pointsMulDistribMulAction :
+    MulDistribMulAction (WithConv (H →ₐ[R] A)) (Multiplicative (A ⊗[R] V)) :=
+  MulDistribMulAction.compHom _ (pointsRepresentation (R := R) (H := H) (A := A) V).toMulAut
+
+/-- The action of a point on the vector group is the points action of the comodule. -/
+theorem _root_.WithConv.points_smul_def (g : WithConv (H →ₐ[R] A))
+    (x : Multiplicative (A ⊗[R] V)) :
+    g • x = Multiplicative.ofAdd (endOfPoint V g.ofConv x.toAdd) :=
+  (Representation.toMulAut_apply _ g x).trans
+    (congrArg (fun f ↦ Multiplicative.ofAdd (f x.toAdd)) (pointsRepresentation_apply V g))
 
 end HopfAlgebra
 
