@@ -50,6 +50,10 @@ theorem rightCosetLength_def (g : unitaryGroupOf J) :
     H.rightCosetLength (h.val * g) = H.rightCosetLength g := by
   simp [rightCosetLength_def]
 
+/-- The right coset length is continuous. -/
+theorem continuous_rightCosetLength : Continuous H.rightCosetLength :=
+  (H.continuous_rightCosetOpNorm.add_const 1).congr fun g ↦ (H.rightCosetLength_def g).symm
+
 /-- The right coset length divided by the scale `s` and clipped below at `1`. -/
 noncomputable def scaledRightCosetLength (s : ℝ) (g : unitaryGroupOf J) : ℝ :=
   max 1 (H.rightCosetLength g / s)
@@ -62,6 +66,11 @@ theorem scaledRightCosetLength_def (s : ℝ) (g : unitaryGroupOf J) :
 @[simp] theorem scaledRightCosetLength_mul_left (s : ℝ) (g : unitaryGroupOf J) (h : H) :
     H.scaledRightCosetLength s (h.val * g) = H.scaledRightCosetLength s g := by
   simp [scaledRightCosetLength_def]
+
+/-- The scaled right coset length is continuous in the group variable at every scale. -/
+theorem continuous_scaledRightCosetLength (s : ℝ) : Continuous (H.scaledRightCosetLength s) :=
+  (continuous_const.max (H.continuous_rightCosetLength.div_const s)).congr fun g ↦
+    (H.scaledRightCosetLength_def s g).symm
 
 /-- The scaled right coset length is at least one. -/
 theorem one_le_scaledRightCosetLength (s : ℝ) (g : unitaryGroupOf J) :
@@ -93,9 +102,9 @@ theorem besselLength_eq_rightCosetLength (y : unitaryGroupOf (gradedGram X s (1 
 
 /-- Bessel length is continuous on the normalized graded unitary group. -/
 theorem continuous_besselLength :
-    Continuous (besselLength : unitaryGroupOf (gradedGram X s (1 : 𝕜)) → ℝ) := by
-  exact ((gradedBesselGroup X s (1 : 𝕜)).continuous_rightCosetOpNorm.add
-    (continuous_const (y := (1 : ℝ)))).congr fun y ↦ (besselLength_def y).symm
+    Continuous (besselLength : unitaryGroupOf (gradedGram X s (1 : 𝕜)) → ℝ) :=
+  (gradedBesselGroup X s (1 : 𝕜)).continuous_rightCosetLength.congr fun y ↦
+    (besselLength_eq_rightCosetLength y).symm
 
 /-- In positive matrix size, every Bessel length is at least two. -/
 theorem two_le_besselLength [Nonempty (X ⊕ Fin s)]
@@ -143,9 +152,9 @@ theorem scaledBesselLength_eq_scaledRightCosetLength
 
 /-- The scaled Bessel length is continuous in the group variable at every fixed scale. -/
 theorem continuous_scaledBesselLength (b : ℝ) :
-    Continuous fun y : unitaryGroupOf (gradedGram X s (1 : 𝕜)) ↦ scaledBesselLength y b := by
-  simp only [scaledBesselLength_def, div_eq_mul_inv]
-  exact continuous_const.max (continuous_besselLength.mul continuous_const)
+    Continuous fun y : unitaryGroupOf (gradedGram X s (1 : 𝕜)) ↦ scaledBesselLength y b :=
+  ((gradedBesselGroup X s (1 : 𝕜)).continuous_scaledRightCosetLength _).congr fun y ↦
+    (scaledBesselLength_eq_scaledRightCosetLength y b).symm
 
 /-- The scaled Bessel length is constant under left translation by the Bessel subgroup. -/
 @[simp] theorem scaledBesselLength_mul_left (y : unitaryGroupOf (gradedGram X s (1 : 𝕜)))

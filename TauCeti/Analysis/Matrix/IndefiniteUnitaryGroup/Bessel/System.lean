@@ -44,6 +44,8 @@ continuous functions with values in `ℂ^I` of an irreducible type, such that `W
 
 ## Main results
 
+* `TauCeti.BesselSystem.ext`: Bessel systems with the same data, the local forms being compared up
+  to the top index `ϱ + 1` only, are equal.
 * `TauCeti.BesselSystem.lintegral_sq_full_eq`, `TauCeti.BesselSystem.schurLe`,
   `TauCeti.BesselSystem.eight_le`, `TauCeti.BesselSystem.norm_localForm_zero_le`: `‖W‖₂² = #I`,
   Schur's inequality with constant `#I/deg`, `8 ≤ b`, and the bound of the bottom local form.
@@ -53,8 +55,10 @@ continuous functions with values in `ℂ^I` of an irreducible type, such that `W
 The Haar measure `μ` of `G` and the quotient measure `μq` of `U \ G` are parameters, as in
 `TauCeti.HasSchurBound` and `TauCeti.IsCutPair`. The type takes values in linear isometries of
 `ℂ^I`; irreducibility asks every linear map commuting with it to be scalar. `h(z, σ z)` is the
-corner entry of `Matrix.frameGram`. As in the source, `k - 1` is truncated, so the exponent
-`(k-1)/2` of the normalisation is the intended one for `k ≥ 1`.
+corner entry of `Matrix.frameGram`. The local forms of a Bessel system are indexed by `ℕ`, as in
+`TauCeti.SieveSystem`, which constrains only those with index at most `ϱ + 1`; the others are
+required to be zero, so that the system carries no free data. As in the source, `k - 1` is
+truncated, so the exponent `(k-1)/2` of the normalisation is the intended one for `k ≥ 1`.
 
 ## References
 
@@ -256,8 +260,10 @@ structure BesselSystem (μ μq : Measure (unitaryGroupOf (splitGram ϱ (middleGr
     HasSchurBound ϱ N μ μq type full P (ENNReal.ofReal (Fintype.card Index / deg))
   /-- `8 r ≤ b`, for `r = #(BesselIndex ϱ κ)`. -/
   eight_mul_card_le : 8 * (Fintype.card (BesselIndex ϱ κ) : ℝ) ≤ b
-  /-- The forms of the local bounds of `W♭`. -/
+  /-- The forms of the local bounds of `W♭`. Only those with index at most `ϱ + 1` matter. -/
   localForm : ℕ → (ℕ → ℂˣ) → (ℕ → ℂˣ) → ℂ
+  /-- The forms with index above `ϱ + 1`, which the local bounds do not constrain, are zero. -/
+  localForm_eq_zero (i : ℕ) (hi : ϱ + 1 < i) : localForm i = 0
   /-- `W♭` has local bounds with degree `deg` for the forms `localForm`. -/
   hasLocalBounds : HasLocalBounds ϱ N μ b cut deg localForm
 
@@ -267,6 +273,27 @@ namespace BesselSystem
 
 variable {μ μq : Measure (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N)))} {b : ℝ} {f : ℕ}
   (S : BesselSystem ϱ N μ μq b f)
+
+/-- Two Bessel systems are equal if their index sets, functions, degrees and types agree, and
+their local forms agree up to the top index `ϱ + 1`. -/
+@[ext (iff := false)]
+theorem ext {S T : BesselSystem ϱ N μ μq b f} (hIndex : S.Index = T.Index)
+    (hfull : S.full ≍ T.full) (hcut : S.cut ≍ T.cut) (hdeg : S.deg = T.deg)
+    (htype : S.type ≍ T.type) (hform : ∀ i ≤ ϱ + 1, S.localForm i = T.localForm i) : S = T := by
+  have hform' : S.localForm = T.localForm := funext fun i ↦ by
+    rcases le_or_gt i (ϱ + 1) with hi | hi
+    · exact hform i hi
+    · rw [S.localForm_eq_zero i hi, T.localForm_eq_zero i hi]
+  cases S with | @mk I hI
+  cases T with | @mk I' hI'
+  obtain rfl : I = I' := hIndex
+  obtain rfl : hI = hI' := Subsingleton.elim _ _
+  cases hfull
+  cases hcut
+  cases hdeg
+  cases htype
+  cases hform'
+  rfl
 
 /-- The squared `L²` norm of the full function is `#I`. -/
 theorem lintegral_sq_full_eq : ∫⁻ y, ‖S.full y‖ₑ ^ 2 ∂μq = Fintype.card S.Index := by
