@@ -19,7 +19,9 @@ chains it relabels the cells: the summand of the cell `i` in the cellular chain 
 `Hₙ(Xⁿ, Xⁿ⁻¹)` is sent identically onto the summand of `i'`
 (`TauCeti.ι_cellularChainGroupIso_inv_comp_cellularChainGroupMap`). With coefficients in a ring
 this says that `f` sends each cellular basis vector to a cellular basis vector, with no sign
-(`TauCeti.cellularChainGroupMap_cellularChainBasis`).
+(`TauCeti.cellularChainGroupMap_cellularChainBasis`). More generally, if `f ∘ φᵢ = φᵢ' ∘ ψ` for a
+self-map `ψ` of the disk pair of degree `c`, then `f` sends the basis vector of `i` to `c` times
+that of `i'` (`TauCeti.cellularChainGroupMap_cellularChainBasis_of_comp_eq`).
 
 The deck transformations of the lift of a CW structure along a covering map are maps of this kind,
 which is how the cellular chains of a free `G`-CW complex become modules over the group ring.
@@ -99,5 +101,22 @@ lemma cellularChainGroupMap_cellularChainBasis (R : Type w) [Ring R] {n : ℕ} {
   rw [cellularChainBasis_apply, cellularChainBasis_apply, ← ConcreteCategory.comp_apply,
     ← ConcreteCategory.comp_apply, ← ConcreteCategory.comp_apply,
     ι_cellularChainGroupIso_inv_comp_cellularChainGroupMap C C' hf _ hi]
+
+/-- If a cellular map carries the characteristic map of an `n`-cell `j` to a self-map `ψ` of the
+disk pair followed by the characteristic map of an `n`-cell `j'`, and `ψ` acts on `Hₙ(Dⁿ, Sⁿ⁻¹; R)`
+by an integer `c`, then the induced map on cellular chains sends the basis vector of `j` to `c`
+times that of `j'`. -/
+theorem cellularChainGroupMap_cellularChainBasis_of_comp_eq (R : Type w) [Ring R] {n : ℕ}
+    {j : cell C n} {j' : cell C' n} (ψ : diskBoundaryPair.{w} n ⟶ diskBoundaryPair.{w} n) {c : ℤ}
+    (hψ : TopPair.singularHomologyMap ψ (ModuleCat.of R R) n = c • 𝟙 _)
+    (hj : characteristicCellPairMap C j ≫ skeletonPairMap C C' hf n =
+      ψ ≫ characteristicCellPairMap C' j') :
+    cellularChainGroupMap C C' hf (ModuleCat.of R R) n (cellularChainBasis C R n j) =
+      c • cellularChainBasis C' R n j' := by
+  rw [cellularChainBasis_eq_singularHomologyMap_characteristicCellPairMap,
+    cellularChainBasis_eq_singularHomologyMap_characteristicCellPairMap, cellularChainGroupMap_def,
+    ← ModuleCat.comp_apply, ← TopPair.singularHomologyMap_comp, hj,
+    TopPair.singularHomologyMap_comp, ModuleCat.comp_apply, hψ, ← map_zsmul]
+  exact congrArg _ (LinearMap.congr_fun (ModuleCat.hom_zsmul c (𝟙 _)) _)
 
 end TauCeti

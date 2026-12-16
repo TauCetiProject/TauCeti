@@ -53,6 +53,8 @@ the Hopf fibration `S³ → S²` this is the complex projective plane.
 * `TauCeti.sphereMappingConeDiskMap f`: the map attaching the unit ball along `f`, continuous by
   `TauCeti.continuous_sphereMappingConeDiskMap`.
 * `TauCeti.sphereMappingCone f`: the space obtained by attaching the unit ball along `f`.
+* `TauCeti.sphereMappingConeCompMap f g`: the map from the space attached along `f ∘ g` to the one
+  attached along `f`, the identity on the sphere and the cone over `g` on the ball.
 * `TauCeti.sphereMappingConeTopCellMap f`: the characteristic map of the `(k + 1)`-cell.
 * `TauCeti.sphereMappingConeCWComplex h hk f`: the CW structure, which is finite
   (`TauCeti.finite_sphereMappingConeCWComplex`) with cells in dimensions `0`, `n` and `k + 1`
@@ -156,6 +158,40 @@ theorem mem_sphereMappingCone {p : F × E} :
     p ∈ sphereMappingCone f ↔ (∃ a ∈ sphere (0 : F) 1, (a, 0) = p) ∨
       ∃ x ∈ closedBall (0 : E) 1, sphereMappingConeDiskMap f x = p :=
   Iff.rfl
+
+variable (g : C(sphere (0 : E) 1, sphere (0 : E) 1))
+
+/-- The cone over `g` carries the disk attached along `f ∘ g` to the disk attached along `f`. -/
+theorem sphereMappingConeDiskMap_comp {x : E} (hx : ‖x‖ ≤ 1) :
+    ((sphereMappingConeDiskMap (f.comp g) x).1,
+        g.sphereCone (sphereMappingConeDiskMap (f.comp g) x).2) =
+      sphereMappingConeDiskMap f (g.sphereCone x) := by
+  refine Prod.ext ?_ ?_
+  · rw [sphereMappingConeDiskMap_fst, sphereMappingConeDiskMap_fst, ContinuousMap.coe_sphereCone,
+      sphereCone_sphereCone]
+    rfl
+  · rw [sphereMappingConeDiskMap_snd, sphereMappingConeDiskMap_snd,
+      ContinuousMap.norm_sphereCone_apply, ContinuousMap.coe_sphereCone,
+      sphereCone_smul (sub_nonneg.2 hx)]
+
+/-- The map `Sⁿ ∪_{f ∘ g} Dᵏ⁺¹ → Sⁿ ∪_f Dᵏ⁺¹`, `(p, e) ↦ (p, C g e)`, which is the identity on `Sⁿ`
+and the cone `C g` over `g` on the attached disk
+(`TauCeti.sphereMappingConeDiskMap_comp`). -/
+def sphereMappingConeCompMap : C(sphereMappingCone (f.comp g), sphereMappingCone f) where
+  toFun p := ⟨((p : F × E).1, g.sphereCone (p : F × E).2), by
+    obtain ⟨a, ha, hp⟩ | ⟨x, hx, hp⟩ := (mem_sphereMappingCone _).1 p.property <;> rw [← hp]
+    -- a point `(a, 0)` of the sphere is fixed, and a point of the disk moves along `C g`
+    · exact (mem_sphereMappingCone f).2 (Or.inl ⟨a, ha, by simp⟩)
+    · rw [sphereMappingConeDiskMap_comp f g (mem_closedBall_zero_iff.1 hx)]
+      exact (mem_sphereMappingCone f).2 (Or.inr ⟨_, by simpa using hx, rfl⟩)⟩
+  continuous_toFun := by fun_prop
+
+/-- `TauCeti.sphereMappingConeCompMap f g` keeps the first coordinate and applies the cone over `g`
+to the second. -/
+@[simp]
+theorem coe_sphereMappingConeCompMap_apply (p : sphereMappingCone (f.comp g)) :
+    (sphereMappingConeCompMap f g p : F × E) = ((p : F × E).1, g.sphereCone (p : F × E).2) :=
+  (rfl)
 
 end DiskMap
 

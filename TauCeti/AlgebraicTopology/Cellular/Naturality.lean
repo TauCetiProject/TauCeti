@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Cellular.Comparison
-public import TauCeti.AlgebraicTopology.Cellular.Incidence
 public import TauCeti.AlgebraicTopology.Cellular.Map
 
 /-!
@@ -29,11 +28,8 @@ complexes, the comparison `TauCeti.cellularSingularHomologyIsoOfCWComplex` with 
 homology is natural for the same reason
 (`TauCeti.cellularSingularHomologyIsoOfCWComplex_hom_naturality`).
 
-With coefficients in a ring, a cellular map that carries the characteristic map of a cell to a
-self-map of degree `c` of the disk pair followed by the characteristic map of another cell sends
-the basis vector of the first cell to `c` times that of the second
-(`TauCeti.cellularChainGroupMap_cellularChainBasis_of_comp_eq`), and its effect on singular
-homology classes is computed on cellular cycles
+With coefficients in a ring, the effect of a cellular map on singular homology classes is computed
+on cellular cycles
 (`TauCeti.singularHomologyMap_cellularSingularHomologyIsoOfCWComplex_hom_homologyπ`).
 -/
 
@@ -156,43 +152,6 @@ lemma cellularSingularHomologyIsoOfCWComplex_hom_naturality :
           (Category.assoc _ _ _).symm)
 
 end Absolute
-
-section Basis
-
-/-! ### Cellular basis vectors and cycles with coefficients in a ring -/
-
-variable {X Y : Type w} [TopologicalSpace X] [T2Space X] [TopologicalSpace Y] [T2Space Y]
-  {D : Set X} {E : Set Y} (C : Set X) [RelCWComplex C D] (C' : Set Y) [RelCWComplex C' E]
-  {φ : TopCat.of C ⟶ TopCat.of C'} (hφ : IsCellular C C' φ) (R : Type w) [Ring R]
-
-/-- The cellular basis vector of a cell is the image of the generator of `Hₙ(Dⁿ, Sⁿ⁻¹; R)` under
-the characteristic map of the cell. -/
-theorem cellularChainBasis_eq_singularHomologyMap_characteristicCellPairMap {n : ℕ}
-    (j : cell C n) :
-    cellularChainBasis C R n j = TopPair.singularHomologyMap (characteristicCellPairMap C j)
-      (ModuleCat.of R R) n ((singularHomologyDiskBoundaryPairIso (ModuleCat.of R R) n).inv 1) := by
-  rw [cellularChainBasis_apply, ← ModuleCat.comp_apply,
-    ι_cellularChainGroupIso_inv_eq_singularHomologyMap_characteristicCellPairMap,
-    ModuleCat.comp_apply]
-
-/-- If a cellular map carries the characteristic map of an `n`-cell `j` to a self-map `ψ` of the
-disk pair followed by the characteristic map of an `n`-cell `j'`, and `ψ` acts on `Hₙ(Dⁿ, Sⁿ⁻¹; R)`
-by an integer `c`, then the induced map on cellular chains sends the basis vector of `j` to `c`
-times that of `j'`. -/
-theorem cellularChainGroupMap_cellularChainBasis_of_comp_eq {n : ℕ} {j : cell C n}
-    {j' : cell C' n} (ψ : diskBoundaryPair.{w} n ⟶ diskBoundaryPair.{w} n) {c : ℤ}
-    (hψ : TopPair.singularHomologyMap ψ (ModuleCat.of R R) n = c • 𝟙 _)
-    (hj : characteristicCellPairMap C j ≫ skeletonPairMap C C' hφ n =
-      ψ ≫ characteristicCellPairMap C' j') :
-    cellularChainGroupMap C C' hφ (ModuleCat.of R R) n (cellularChainBasis C R n j) =
-      c • cellularChainBasis C' R n j' := by
-  rw [cellularChainBasis_eq_singularHomologyMap_characteristicCellPairMap,
-    cellularChainBasis_eq_singularHomologyMap_characteristicCellPairMap, cellularChainGroupMap_def,
-    ← ModuleCat.comp_apply, ← TopPair.singularHomologyMap_comp, hj,
-    TopPair.singularHomologyMap_comp, ModuleCat.comp_apply, hψ, ← map_zsmul]
-  exact congrArg _ (LinearMap.congr_fun (ModuleCat.hom_zsmul c (𝟙 _)) _)
-
-end Basis
 
 section CycleClass
 

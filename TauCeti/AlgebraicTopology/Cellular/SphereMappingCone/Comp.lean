@@ -24,8 +24,8 @@ generator `u` of `Hⁿ⁺¹` back to the generator `u'`, and the generator `v` o
 
 ## Main declarations
 
-* `TauCeti.sphereMappingConeCompMap`: the map `Sⁿ⁺¹ ∪_{f ∘ g} Dᵏ⁺¹ → Sⁿ⁺¹ ∪_f Dᵏ⁺¹`.
-* `TauCeti.isCellular_sphereMappingConeCompMap`: this map is cellular.
+* `TauCeti.isCellular_sphereMappingConeCompMap`: the map `TauCeti.sphereMappingConeCompMap f g` is
+  cellular.
 * `TauCeti.singularCohomologyMap_sphereMappingConeCompMap_sphereMappingConeSphereClass`,
   `TauCeti.singularCohomologyMap_sphereMappingConeCompMap_sphereMappingConeTopCellClass`: the
   action on the cohomology generators.
@@ -43,46 +43,6 @@ noncomputable section
 open CategoryTheory Limits MonoidalCategory Metric Set Topology Topology.RelCWComplex
 
 namespace TauCeti
-
-section ConeMap
-
-variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
-  [NormedSpace ℝ F] (f : C(sphere (0 : E) 1, sphere (0 : F) 1))
-  (g : C(sphere (0 : E) 1, sphere (0 : E) 1))
-
-/-- The cone over `g` carries the disk attached along `f ∘ g` to the disk attached along `f`. -/
-theorem sphereMappingConeDiskMap_comp {x : E} (hx : ‖x‖ ≤ 1) :
-    ((sphereMappingConeDiskMap (f.comp g) x).1,
-        g.sphereCone (sphereMappingConeDiskMap (f.comp g) x).2) =
-      sphereMappingConeDiskMap f (g.sphereCone x) := by
-  refine Prod.ext ?_ ?_
-  · rw [sphereMappingConeDiskMap_fst, sphereMappingConeDiskMap_fst, ContinuousMap.coe_sphereCone,
-      sphereCone_sphereCone]
-    rfl
-  · rw [sphereMappingConeDiskMap_snd, sphereMappingConeDiskMap_snd,
-      ContinuousMap.norm_sphereCone_apply, ContinuousMap.coe_sphereCone,
-      sphereCone_smul (sub_nonneg.2 hx)]
-
-/-- The map `Sⁿ ∪_{f ∘ g} Dᵏ⁺¹ → Sⁿ ∪_f Dᵏ⁺¹`, `(p, e) ↦ (p, C g e)`, which is the identity on `Sⁿ`
-and the cone `C g` over `g` on the attached disk
-(`TauCeti.sphereMappingConeDiskMap_comp`). -/
-def sphereMappingConeCompMap : C(sphereMappingCone (f.comp g), sphereMappingCone f) where
-  toFun p := ⟨((p : F × E).1, g.sphereCone (p : F × E).2), by
-    obtain ⟨a, ha, hp⟩ | ⟨x, hx, hp⟩ := (mem_sphereMappingCone _).1 p.property <;> rw [← hp]
-    -- a point `(a, 0)` of the sphere is fixed, and a point of the disk moves along `C g`
-    · exact (mem_sphereMappingCone f).2 (Or.inl ⟨a, ha, by simp⟩)
-    · rw [sphereMappingConeDiskMap_comp f g (mem_closedBall_zero_iff.1 hx)]
-      exact (mem_sphereMappingCone f).2 (Or.inr ⟨_, by simpa using hx, rfl⟩)⟩
-  continuous_toFun := by fun_prop
-
-/-- `TauCeti.sphereMappingConeCompMap f g` keeps the first coordinate and applies the cone over `g`
-to the second. -/
-@[simp]
-theorem coe_sphereMappingConeCompMap_apply (p : sphereMappingCone (f.comp g)) :
-    (sphereMappingConeCompMap f g p : F × E) = ((p : F × E).1, g.sphereCone (p : F × E).2) :=
-  (rfl)
-
-end ConeMap
 
 section Cellular
 
@@ -119,7 +79,7 @@ theorem sphereMappingConeCompMap_map_sphereMappingConeTopCell
       map (k + 1) (sphereMappingConeTopCell h hk f)
         ((EuclideanSpace.equiv (Fin (k + 1)) ℝ).unitBallHomeomorph (g.sphereCone x)) := by
   simp only [map_sphereMappingConeTopCell, sphereMappingConeTopCellMap_unitBallHomeomorph]
-  exact sphereMappingConeDiskMap_comp f g hx
+  exact (coe_sphereMappingConeCompMap_apply f g _).trans (sphereMappingConeDiskMap_comp f g hx)
 
 /-- **`TauCeti.sphereMappingConeCompMap f g` is cellular**: it fixes the cells of `Sⁿ⁺¹` and maps
 the open `(k + 1)`-cell into itself. -/

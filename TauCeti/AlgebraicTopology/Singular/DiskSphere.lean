@@ -367,14 +367,9 @@ include hg in
 /-- **The cone over a map of degree `a` has degree `a` on the disk pair.** If `g : Sᵐ⁺¹ → Sᵐ⁺¹`
 acts on `Hₘ₊₁(Sᵐ⁺¹; R)` by `a`, then the cone over `g` acts on `Hₘ₊₂(Dᵐ⁺², Sᵐ⁺¹; R)` by `a`. -/
 theorem singularHomologyMap_diskBoundaryPairSphereCone :
-    TopPair.singularHomologyMap (diskBoundaryPairSphereCone.{0} g) R (m + 1 + 1) = a • 𝟙 _ := by
-  -- the reduced connecting morphism of the disk pair is an isomorphism, natural in the pair
-  have := TopPair.isIso_reducedSingularHomologyδ_of_contractibleSpace
-    (diskBoundaryPair.{0} (m + 1 + 1)) R (m + 1)
-  rw [← cancel_mono ((diskBoundaryPair.{0} (m + 1 + 1)).reducedSingularHomologyδ R (m + 1)),
-    ← TopPair.reducedSingularHomologyδ_naturality,
-    reducedSingularHomologyFunctor_map_diskBoundaryPairSphereCone_snd R g hg,
-    Preadditive.comp_zsmul, Preadditive.zsmul_comp, Category.comp_id, Category.id_comp]
+    TopPair.singularHomologyMap (diskBoundaryPairSphereCone.{0} g) R (m + 1 + 1) = a • 𝟙 _ :=
+  (TopPair.singularHomologyMap_succ_eq_smul_iff R _ a (m + 1)).2
+    (reducedSingularHomologyFunctor_map_diskBoundaryPairSphereCone_snd R g hg)
 
 end DiskConeDegree
 
