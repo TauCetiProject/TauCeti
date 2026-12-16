@@ -33,7 +33,7 @@ on an arithmetic progression.
 
 For `u` coprime to `q` and `Y ≥ 0`, the number of indices `k < ⌊Y⌋₊` with
 `u * (k + 1) ≡ a [MOD q]` differs from `Y / q` by at most one
-(`Nat.abs_card_range_filter_mul_succ_modEq_sub_div_le_one`).
+(`Nat.abs_card_range_filter_mul_add_one_modEq_sub_div_le_one`).
 `Nat.card_Ioc_filter_and_dvd` rescales the count of multiples of `u` in `(0, X]` satisfying
 any decidable predicate. For the residue class of `a` modulo `q`, this gives the preceding
 count with `Y = X / u`.
@@ -159,7 +159,7 @@ theorem abs_card_Ioc_filter_modEq_sub_div_lt {r : ℕ} (hr : 0 < r) {a b : ℕ} 
 
 /-- The number of indices `k < ⌊Y⌋₊` for which `u * (k + 1) ≡ a` modulo `q` differs
 from `Y / q` by at most one when `u` is coprime to `q`. -/
-theorem abs_card_range_filter_mul_succ_modEq_sub_div_le_one {K : Type*}
+theorem abs_card_range_filter_mul_add_one_modEq_sub_div_le_one {K : Type*}
     [Field K] [LinearOrder K] [IsStrictOrderedRing K] [FloorSemiring K]
     {q : ℕ} (a : ℕ) {u : ℕ} (hu : u.Coprime q) {Y : K} (hY : 0 ≤ Y) :
     |(#{k ∈ range ⌊Y⌋₊ | u * (k + 1) ≡ a [MOD q]} : K) - Y / q| ≤ 1 := by

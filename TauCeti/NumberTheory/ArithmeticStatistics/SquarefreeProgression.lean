@@ -58,7 +58,7 @@ private theorem abs_weighted_card_sub_le_one {q a : ℕ} (ha : a.Coprime q)
       ring
     rw [residueInterval, Finset.filter_filter, hCard, he, ← mul_sub]
     refine (ArithmeticFunction.abs_moebius_mul_le _ _).trans ?_
-    exact Nat.abs_card_range_filter_mul_succ_modEq_sub_div_le_one a (hcop.pow_left 2) hY
+    exact Nat.abs_card_range_filter_mul_add_one_modEq_sub_div_le_one a (hcop.pow_left 2) hY
   · have hEmpty : (residueInterval q a X).filter (fun n ↦ d ^ 2 ∣ n) = ∅ := by
       apply Finset.filter_eq_empty_iff.mpr
       intro n hn hdn

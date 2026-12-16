@@ -31,19 +31,17 @@ The argument is adapted from `zeta_alt` and its Möbius-square Euler-product sta
 Specializing to real `σ > 1`
 gives the real identity `∑ |μ(n)| n^(-σ) = ζ(σ)/ζ(2σ)`.
 
-For a positive integer `N`, `TauCeti.tsum_coprime_nat_rpow_eq` expresses the real zeta series
-restricted to indices coprime to `N` by a finite Möbius sum times the unrestricted series.
-At exponent two, `TauCeti.tsum_coprimeMoebiusTerm_eq` gives
-`∑_{(d,q)=1} μ(d)/d² = (6/π²) ∏_{p∣q} (1 - p⁻²)⁻¹` for positive `q`.
-This uses Mathlib's principal-character formula
-`DirichletCharacter.LFunctionTrivChar_eq_mul_riemannZeta` and `riemannZeta_two`.
-
 Comparing it termwise with `1/L(χ,s) = ∑ χ(n) μ(n) n^(-s)` gives, for every Dirichlet character
 `χ`, the lower bound `ζ(2σ)/ζ(σ) ≤ |L(χ,s)|` for `σ = Re s > 1`. For `ζ` itself this is
 `1/|ζ(s)| ≤ ζ(σ)/ζ(2σ)`. The bound for `ζ` is
 `norm_riemannZeta_ratio_le_on_verticalLine` in
 `PrimeNumberTheoremAnd/Mathlib/NumberTheory/LSeries/RiemannZetaConvexity.lean` of [PNTConvexity],
 which proves it through the Euler product.
+
+For a positive integer `N`, `TauCeti.tsum_coprime_nat_rpow_eq` expresses the real zeta series
+restricted to indices coprime to `N` by a finite Möbius sum times the unrestricted series.
+At exponent two, `TauCeti.tsum_coprimeMoebiusTerm_eq` gives
+`∑_{(d,q)=1} μ(d)/d² = (6/π²) ∏_{p∣q} (1 - p⁻²)⁻¹` for positive `q`.
 
 [PNT]: https://github.com/TauCetiProject/PrimeNumberTheoremAnd/blob/05076dfe4e396e6dbdea50fde395a5154341f59e/PrimeNumberTheoremAnd/IwaniecKowalskiCh1.lean#L1530-L1696
 [PNTConvexity]: https://github.com/TauCetiProject/PrimeNumberTheoremAnd/blob/f761e9afa785412f0df0a0de48ef807996a9456f/PrimeNumberTheoremAnd/Mathlib/NumberTheory/LSeries/RiemannZetaConvexity.lean#L35-L54
