@@ -27,10 +27,10 @@ tails and Borel--Cantelli, gives the conclusion through C4 implies CODEG implies
 
 public section
 
-open Filter MeasureTheory ProbabilityTheory TauCeti.DenseGraphLimits
+open Filter MeasureTheory ProbabilityTheory SimpleGraph TauCeti.DenseGraphLimits
 open scoped Topology unitInterval
 
-namespace SimpleGraph
+namespace TauCeti
 
 open Classical in
 /-- **Binomial random graphs are almost surely quasirandom.** For any coupling of graphs with
@@ -50,4 +50,4 @@ theorem ae_eventually_isDisc_of_hasLaw_binomialRandom
   filter_upwards [h₂, h₄] with ω hω₂ hω₄
   exact eventually_isDisc_of_tendsto_homDensityFin (fun n ↦ Gs n ω) hω₂ hω₄
 
-end SimpleGraph
+end TauCeti

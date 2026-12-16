@@ -26,10 +26,10 @@ almost-sure quasirandomness.
 
 public section
 
-open Filter TauCeti.DenseGraphLimits
+open Filter SimpleGraph TauCeti.DenseGraphLimits
 open scoped Topology unitInterval
 
-namespace SimpleGraph
+namespace TauCeti
 
 /-- Convergence of the edge and 4-cycle homomorphism densities to `p` and `p⁴` implies eventual
 DISC with every positive tolerance, for a family of graphs on possibly varying finite vertex
@@ -68,4 +68,4 @@ theorem eventually_isDisc_of_tendsto_homDensityFin
     linarith [hedge i]
   exact (isDisc_of_isCodeg (Gs i) hedge' (hcodeg.mono (le_max_right _ _))).mono hi.le
 
-end SimpleGraph
+end TauCeti

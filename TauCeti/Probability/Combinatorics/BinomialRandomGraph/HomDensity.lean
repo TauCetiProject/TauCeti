@@ -5,9 +5,7 @@ Authors: Codex
 -/
 module
 
-public import Mathlib.Probability.HasLaw
-public import TauCeti.Combinatorics.DenseGraphLimits.Sampling.Summability
-import TauCeti.MeasureTheory.OuterMeasure.BorelCantelli
+public import TauCeti.Combinatorics.DenseGraphLimits.Sampling.AlmostSure.Marginals
 
 /-!
 # Almost-sure homomorphism densities in binomial random graphs
@@ -17,10 +15,9 @@ fixed finite pattern `F` converges almost surely to `p ^ e(F)`. No independence 
 sizes is required. This supplies, in particular, simultaneous convergence of the edge and
 4-cycle densities for proving almost-sure quasirandomness.
 
-The summable deviation probabilities of graphon sampling
-(`SimpleGraph.tsum_sampleGraph_homDensityFin_tail_ne_top`), specialized to a constant graphon,
-transfer through the marginal laws. The first Borel--Cantelli convergence criterion
-`TauCeti.MeasureTheory.ae_tendsto_of_tsum_dist_ge_ne_top` then gives convergence.
+The general marginal-law convergence theorem
+`SimpleGraph.ae_tendsto_homDensityFin_of_hasLaw_sampleGraph` specializes to a constant graphon
+using `sampleGraph_const` and `homDensity_const`.
 
 ## References
 
@@ -45,18 +42,8 @@ theorem ae_tendsto_homDensityFin_of_hasLaw_binomialRandom
     {V : Type*} [Fintype V] (F : SimpleGraph V) [DecidableRel F.Adj] :
     ∀ᵐ ω ∂P, Tendsto (fun n ↦ homDensityFin F (Gs n ω)) atTop
       (𝓝 ((p : ℝ) ^ F.edgeFinset.card)) := by
-  classical
-  have hsum (ε : ℝ) (hε : 0 < ε) :
-      (∑' n : ℕ, P {ω | ε ≤ dist (homDensityFin F (Gs (n + 1) ω))
-        ((p : ℝ) ^ F.edgeFinset.card)}) ≠ ⊤ := by
-    have hmeasure (n : ℕ) := (hGs (n + 1)).measure_eq
-      (p := fun G ↦ ε ≤ dist (homDensityFin F G) ((p : ℝ) ^ F.edgeFinset.card))
-      MeasurableSet.of_discrete
-    simp_rw [hmeasure, Real.dist_eq]
-    simpa only [sampleGraph_const, homDensity_const] using
-      tsum_sampleGraph_homDensityFin_tail_ne_top F (Graphon.const (Measure.dirac ()) p) hε
-  filter_upwards [TauCeti.MeasureTheory.ae_tendsto_of_tsum_dist_ge_ne_top
-    (fun ε hε ↦ hsum ε hε)] with ω hω
-  exact (tendsto_add_atTop_iff_nat 1).1 hω
+  simpa only [homDensity_const] using
+    ae_tendsto_homDensityFin_of_hasLaw_sampleGraph F (Graphon.const (Measure.dirac ()) p)
+      (fun n ↦ by simpa only [sampleGraph_const] using hGs n)
 
 end SimpleGraph
