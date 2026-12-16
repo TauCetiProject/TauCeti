@@ -44,7 +44,7 @@ filtration keeps the refinement inside that level.
   type with `2 ^ k` elements.
 * `TauCeti.DyadicLevel.isProbabilityMeasure`: a dyadic level of `μ` contained in the ambient
   σ-algebra forces `μ` to be a probability measure.
-* `TauCeti.DyadicLevel.exists_finset_univ_ae_subset`: up to a null set, a countable cover by sets
+* `TauCeti.DyadicLevel.exists_finset_univ_ae_subset`: up to null sets, a countable cover by sets
   of a dyadic level has a finite subcover.
 * `TauCeti.dyadicLevel_bot`: the trivial σ-algebra is a dyadic level of a probability measure.
 * `TauCeti.DyadicLevel.exists_refinement_measure_biUnion_diff_lt`: a dyadic level refines to a
@@ -115,17 +115,21 @@ theorem DyadicLevel.isProbabilityMeasure (ha : a ≤ m) (h : DyadicLevel μ a) :
   simp only [fun i => (hD i).2]
   rw [sum_fin_two_pow_const, two_pow_mul_inv_two_pow]
 
-/-- Up to a null set, a countable cover of the space by sets of a dyadic level has a finite
-subcover: each cell has positive mass, so it lies almost everywhere in one set of the cover. -/
+/-- Up to a null set, a countable almost-everywhere cover of the space by sets of a dyadic level
+has a finite subcover: each cell has positive mass, so it lies almost everywhere in one set of the
+cover. -/
 theorem DyadicLevel.exists_finset_univ_ae_subset (h : DyadicLevel μ a) {A : ℕ → Set Ω}
-    (hA : ∀ l, MeasurableSet[a] (A l)) (hAU : ⋃ l, A l = univ) :
+    (hA : ∀ l, MeasurableSet[a] (A l)) (hAU : univ ≤ᵐ[μ] ⋃ l, A l) :
     ∃ s : Finset ℕ, univ ≤ᵐ[μ] ⋃ l ∈ s, A l := by
   obtain ⟨k, D, hD, hdisj, hcover, hae⟩ := dyadicLevel_iff.1 h
   have hcell (i : Fin (2 ^ k)) : ∃ l, D i ≤ᵐ[μ] A l := by
     obtain ⟨l, hl⟩ : ∃ l, μ (A l ∩ D i) ≠ 0 := by
       by_contra! h
-      have h0 : μ (D i) = 0 := by
-        simpa [← iUnion_inter, hAU] using measure_iUnion_null h
+      have hDi : D i ≤ᵐ[μ] ⋃ l, A l ∩ D i := by
+        filter_upwards [hAU] with ω hω hωD
+        obtain ⟨l, hl⟩ := mem_iUnion.1 (hω (mem_univ ω))
+        exact mem_iUnion.2 ⟨l, hl, hωD⟩
+      have h0 : μ (D i) = 0 := measure_mono_null_ae hDi (measure_iUnion_null h)
       simp [(hD i).2] at h0
     obtain ⟨I, hI⟩ := hae (A l) (hA l)
     have hiI : i ∈ I := by
