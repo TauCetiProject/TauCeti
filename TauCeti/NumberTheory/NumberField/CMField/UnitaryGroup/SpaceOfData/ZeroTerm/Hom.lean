@@ -28,6 +28,9 @@ slice of the induced splitting at the vector `x_T X`, that is the zero term of `
 
 ## Main results
 
+* `TauCeti.IsotropicSplitting.homSlice_eq_slice_adelicMulVec`: the matrix slice at `X` is the
+  slice of the induced splitting at `t^{-*} X`, where `t = (x_T⁻¹)* ⊗ 1` is the point to which the
+  induced splitting of a base-adapted `D` is adapted.
 * `TauCeti.IsotropicSplitting.hasSum_apply_homSlice`: the theta expansion
   `θ(f) = ∑_{ξ ∈ M_{n′×p}(E)} θ₀(f[x_T⁻¹ ξ])`.
 * `TauCeti.IsotropicSplitting.zeroTerm_homSource_swap`: the zero term of `Hom(V, T)` for the
@@ -43,7 +46,8 @@ Ported from `New.Space.Splitting.homSlice`, `New.Space.Splitting.homSlice_eq_sli
 `New.Space.Splitting.hasSum_theta_homSlice`, `New.Space.Splitting.homSlice_rho` and the first
 step of
 `New.Space.Splitting.symm_homSource_zeroTerm_eq_integral` in
-`src/Lib/Weil/DualPair/MixedModel.lean` of the community Riemann Hypothesis repository
+`src/Lib/Weil/DualPair/MixedModel.lean`, and from `New.Exchange.homSlice_eq_adapted_slice` in
+`src/Lib/Weil/MixedModel/AdaptedSplitting.lean`, of the community Riemann Hypothesis repository
 (https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache 2.0; it
 descends from https://github.com/lsernau/grh-lean). The source fixes `θ` to be the theta
 functional; here `θ` is any lattice invariant form, and the measures are those of
@@ -90,6 +94,21 @@ theorem homSlice_def (X : Matrix n' p (InfiniteAdeleRing E) × Matrix n' p 𝔸�
     D.homSlice T W μ θ θ₀ X = (D.homSource T).slice W μ θ θ₀ (adelicUncurry E n' p
       ((T.frame.1 : Matrix n' n' _) * X.1, (T.frame.2 : Matrix n' n' _) * X.2)) :=
   (rfl)
+
+/-- **The matrix slice is the slice at the scaled vector**: `f[X]` is the slice of the induced
+splitting at `t^{−*} X`, for the scaling `t = (x_T*)⁻¹ ⊗ 1`
+(`TauCeti.FramedHermitianSpace.homScaling`), to which `1` is adapted when the splitting of `V` is
+base-adapted (`TauCeti.IsotropicSplitting.isAdapted_homSource`). -/
+theorem homSlice_eq_slice_adelicMulVec
+    (X : Matrix n' p (InfiniteAdeleRing E) × Matrix n' p 𝔸ᶠ[E]) :
+    D.homSlice T W μ θ θ₀ X = (D.homSource T).slice W μ θ θ₀ (Prod.adelicMulVec
+      ((((T.homScaling p).1⁻¹ : GL (n' × p) _) : Matrix (n' × p) (n' × p) _)ᴴ,
+        (((T.homScaling p).2⁻¹ : GL (n' × p) _) : Matrix (n' × p) (n' × p) _)ᴴ)
+      (adelicUncurry E n' p X)) := by
+  rw [homSlice_def, coe_inv_homScaling_fst, coe_inv_homScaling_snd, conjTranspose_kronecker,
+    conjTranspose_kronecker, star_eq_conjTranspose, star_eq_conjTranspose,
+    conjTranspose_conjTranspose, conjTranspose_conjTranspose, conjTranspose_one, conjTranspose_one,
+    ← adelicUncurry_mul]
 
 /-- The matrix slice at `X` is the zero term of `ϱ(X kCoord x) f`. -/
 theorem homSlice_apply (X : Matrix n' p (InfiniteAdeleRing E) × Matrix n' p 𝔸ᶠ[E])
