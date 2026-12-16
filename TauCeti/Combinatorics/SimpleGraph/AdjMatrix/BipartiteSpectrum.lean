@@ -23,6 +23,7 @@ import TauCeti.LinearAlgebra.Eigenspace.Matrix
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Irreducible
 import TauCeti.LinearAlgebra.Matrix.AbsoluteValue
 import TauCeti.LinearAlgebra.Matrix.PerronFrobenius.Irreducible
+import TauCeti.Analysis.Matrix.MulVecNorm
 
 /-!
 # Bipartite graphs and symmetric spectra
@@ -131,24 +132,6 @@ private lemma sum_neighborFinset_eq_of_mulVec_eq_smul {μ : ℝ} {z : V → ℝ}
   have h := congrFun hz v
   rw [adjMatrix_mulVec_apply, Pi.smul_apply, smul_eq_mul] at h
   exact h
-
-omit [DecidableEq V] in
-/-- Row-wise triangle inequality: an eigenvector `z` for `-r` satisfies
-`r * |z v| ≤ (A |z|) v` on every row. -/
-private lemma mul_abs_le_adjMatrix_mulVec_abs {r : ℝ} {z : V → ℝ}
-    (hz : G.adjMatrix ℝ *ᵥ z = (-r) • z) (v : V) :
-    r * |z v| ≤ (G.adjMatrix ℝ *ᵥ fun u ↦ |z u|) v := by
-  have hmap : (G.adjMatrix ℝ).map abs = G.adjMatrix ℝ := by
-    ext i j
-    by_cases hij : G.Adj i j <;> simp [adjMatrix_apply, hij]
-  have h := abs_mulVec_le (G.adjMatrix ℝ) z v
-  simp only [Pi.abs_apply, hmap] at h
-  have hzv : (G.adjMatrix ℝ *ᵥ z) v = -r * z v := by
-    have h2 := congrFun hz v
-    rwa [Pi.smul_apply, smul_eq_mul] at h2
-  rw [hzv] at h
-  rw [abs_mul, abs_neg] at h
-  exact (mul_le_mul_of_nonneg_right (le_abs_self r) (abs_nonneg _)).trans h
 
 omit [DecidableEq V] in
 /-- Equality in the triangle inequality on a row forces one sign: all values of
@@ -266,10 +249,15 @@ theorem isBipartite_iff_neg_mem_spectrum (hG : G.Connected) {r : ℝ} {x : V →
     · exact ⟨Coloring.mk (fun _ ↦ 0) fun {v w} hvw ↦ absurd (Subsingleton.elim v w) hvw.ne⟩
     · obtain ⟨z, hz0, hz⟩ := mem_spectrum_iff_exists_mulVec_eq_smul.1 hspec
       have hA := (isIrreducible_adjMatrix_iff (R := ℝ)).2 hG
-      have hle : r • (fun v ↦ |z v|) ≤ G.adjMatrix ℝ *ᵥ (fun v ↦ |z v|) :=
-        fun v ↦ by
-          rw [Pi.smul_apply, smul_eq_mul]
-          exact mul_abs_le_adjMatrix_mulVec_abs hz v
+      have hle : r • (fun v ↦ |z v|) ≤ G.adjMatrix ℝ *ᵥ (fun v ↦ |z v|) := by
+        have h := Matrix.norm_smul_le_mulVec_norm_of_norm_le (A := G.adjMatrix ℝ)
+          (B := G.adjMatrix ℝ) (μ := -r) (z := z) (fun i j ↦ by
+            rw [Real.norm_eq_abs]
+            by_cases hij : G.Adj i j <;> simp [adjMatrix_apply, hij]) hz
+        intro v
+        have hv := h v
+        simp only [Pi.smul_apply, smul_eq_mul, Real.norm_eq_abs, abs_neg] at hv ⊢
+        exact (mul_le_mul_of_nonneg_right (le_abs_self r) (abs_nonneg _)).trans hv
       have hAy : G.adjMatrix ℝ *ᵥ (fun v ↦ |z v|) = r • (fun v ↦ |z v|) :=
         hA.mulVec_eq_smul_of_smul_le_mulVec hx hAx hle
       have hy0 : (fun v ↦ |z v|) ≠ 0 := by
