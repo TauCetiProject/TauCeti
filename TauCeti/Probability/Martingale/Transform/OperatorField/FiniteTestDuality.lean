@@ -110,9 +110,10 @@ theorem MartingaleOnCover.eLpNorm_martingaleTransform_le_of_adjoint_finiteTest_b
     (fun a' b' hab' g hg hga hgb hgq ↦ ?_) huq
   simp only [ContinuousLinearMap.id_apply]
   rw [integral_martingaleTransform_adjoint_pairing_of_finite (fun x ↦ (hz x).mono (iInf_le _ _))
-    hzC (fun j _ x ↦ hv j x) (fun j _ ↦ hvC j) hf hab ha hb hfb hg
-    (fun j hj ↦ .of_forall fun ω ↦ by rw [hga j hj])
-    (fun j hj ↦ .of_forall fun ω ↦ by rw [hgb j hj]) hgq]
+    hzC (fun j _ x ↦ hv j x) (fun j _ ↦ hvC j) hf hab (fun j hj ↦ ha j (mem_Icc.1 hj).2)
+    (fun j hj ↦ hb j (mem_Icc.1 hj).1) hfb hg
+    (fun j hj ↦ .of_forall fun ω ↦ by rw [hga j (mem_Icc.1 hj).2])
+    (fun j hj ↦ .of_forall fun ω ↦ by rw [hgb j (mem_Icc.1 hj).1]) hgq]
   calc _ ≤ eLpNorm (martingaleTransform (fun ω ↦ ContinuousLinearMap.precomp ℝ (z ω))
         (fun j ω ↦ ContinuousLinearMap.precomp ℝ (v j ω)) a' g b') q μ * eLpNorm (f b) p μ :=
         enorm_integral_clm_apply_le
@@ -166,8 +167,9 @@ theorem MartingaleOnCover.eLpNorm_martingaleTransform_adjoint_le_of_finiteTest_b
       (hw' : ∀ l : StrongDual ℝ Y, AEStronglyMeasurable (fun ω ↦ l.comp (w ω)) μ) :
       ∃ C, ∀ l : StrongDual ℝ Y, ∀ᵐ ω ∂μ, ‖l.comp (w ω)‖ ≤ C * ‖l‖ := by
     obtain ⟨C, hC⟩ := hwC
-    exact ⟨max C 0, fun l ↦ (hw' l).ae_norm_comp_le_of_forall_norm_apply_le (le_max_right C 0)
-      fun x ↦ (hC x).mono fun ω hω ↦ hω.trans (by gcongr; exact le_max_left C 0)⟩
+    exact ⟨max C 0, fun l ↦ (hw' l).ae_norm_comp_le_of_forall_norm_apply_le
+      (C := fun _ ↦ max C 0) (.of_forall fun _ ↦ le_max_right C 0) fun x ↦
+        (hC x).mono fun ω hω ↦ hω.trans (by gcongr; exact le_max_left C 0)⟩
   have hT := memLp_martingaleTransform (z := fun ω ↦ ContinuousLinearMap.precomp ℝ (z ω))
     (v := fun j ω ↦ ContinuousLinearMap.precomp ℝ (v j ω)) (hg.memLp_of_le hab hq hgb)
     (fun j hj ↦ hg.memLp_of_le (mem_Ioc.1 hj).2 hq hgb) (fun l ↦ by simpa using hz'm l)
@@ -184,8 +186,10 @@ theorem MartingaleOnCover.eLpNorm_martingaleTransform_adjoint_le_of_finiteTest_b
   simp only [ContinuousLinearMap.apply_apply]
   rw [← integral_martingaleTransform_adjoint_pairing_of_finite (fun x ↦ (hz x).mono (iInf_le _ _))
     hzC (fun j _ x ↦ hv j x) (fun j _ ↦ hvC j) hf hab'
-    (fun j hj ↦ .of_forall fun ω ↦ by rw [hfa j hj])
-    (fun j hj ↦ .of_forall fun ω ↦ by rw [hfb j hj]) hfp hg ha hb hgb]
+    (fun j hj ↦ .of_forall fun ω ↦ by rw [hfa j (mem_Icc.1 hj).2])
+    (fun j hj ↦ .of_forall fun ω ↦ by rw [hfb j (mem_Icc.1 hj).1]) hfp hg
+    (fun j hj ↦ ha j (mem_Icc.1 hj).2)
+    (fun j hj ↦ hb j (mem_Icc.1 hj).1) hgb]
   calc _ ≤ eLpNorm (g b) q μ * eLpNorm (martingaleTransform z v a' f b') p μ :=
         enorm_integral_clm_apply_le
     _ ≤ eLpNorm (g b) q μ * (C * eLpNorm (f b') p μ) := by
