@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting.Kronecker
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdaptedPoint
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicAction
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.Hom
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.AdelicVectors
 import TauCeti.LinearAlgebra.Matrix.Diagonal
@@ -42,11 +43,19 @@ components, in the frame coordinates of `Hom(V, T)` (`TauCeti.adelicUncurry`).
   the archimedean `k` block (the `lCoordᵀ` block), which is `diag(s′) ⊗ lCoord_∞ᵀ`.
 * `TauCeti.IsotropicSplitting.isAdapted_homSource`: if `D` is base-adapted, the induced splitting
   is adapted at the point `1` to `t`.
+* `TauCeti.adelicUnitaryGroup.onHom_smul_adelicUncurry`: the pair `(g, h)` acts on adelic
+  `n′ × n` matrices by `X ↦ h X g⁻¹`.
+* `TauCeti.IsotropicSplitting.onHom_smul_homSource_kVec`,
+  `TauCeti.IsotropicSplitting.onHom_smul_homSource_coreVec`: if `g` acts on the `k`-vectors of `D`
+  by `m` and on the core vectors by `g₀` modulo `k`-vectors, then `(g, h)` acts on the vectors
+  `x_T Z kCoord x` by `Z ↦ h Z m*` and on the core vectors of `Hom(V, T)` by `(g₀, h)` modulo
+  `k`-vectors.
 
 ## References
 
 Ported from `New.Space.Splitting.homSource`, `New.Space.Splitting.homSource_kAdelic`,
-`New.Space.Splitting.homSource_lAdelic` and `New.Space.Splitting.homSource_iAdelic` in
+`New.Space.Splitting.homSource_lAdelic`, `New.Space.Splitting.homSource_iAdelic` and the action
+computations in the proof of `New.Space.Splitting.homSource_zeroTerm_pairWeil` in
 `src/Lib/Weil/DualPair/MixedModel.lean`, and from `New.Exchange.adaptedHomBasis`,
 `New.Exchange.frameAt_homSource` and `New.Exchange.isAdapted_homSource` in
 `src/Lib/Weil/MixedModel/AdaptedSplitting.lean`, of the community Riemann Hypothesis repository
@@ -92,6 +101,30 @@ theorem adelicHeisenbergDatum_adelicUncurry_frame_mul (t : E) (ht : t ∈ skewAd
     rw [← star_eq_conjTranspose, T.star_mul_gram_mul_snd, one_kronecker_one]
 
 end FramedHermitianSpace
+
+namespace adelicUnitaryGroup
+
+variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {n n' : Type*} [Fintype n]
+  [DecidableEq n] [Fintype n'] [DecidableEq n'] {s : n → ℤˣ} {s' : n' → ℤˣ}
+
+/-- On the adelic vector of an adelic `n′ × n` matrix `X`, the action `x ↦ h x g⁻¹` of `(g, h)` is
+`X ↦ h X g⁻¹`, componentwise. -/
+theorem onHom_smul_adelicUncurry (p : adelicUnitaryGroup E s × adelicUnitaryGroup E s')
+    (X : Matrix n' n (InfiniteAdeleRing E) × Matrix n' n 𝔸ᶠ[E]) :
+    onHom E s s' p • adelicUncurry E n' n X = adelicUncurry E n' n
+      (((p.2 : GL n' (InfiniteAdeleRing E) × GL n' 𝔸ᶠ[E]).1 : Matrix n' n' _) * X.1 *
+          (((p.1 : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]).1⁻¹ : GL n _) : Matrix n n _),
+        ((p.2 : GL n' (InfiniteAdeleRing E) × GL n' 𝔸ᶠ[E]).2 : Matrix n' n' _) * X.2 *
+          (((p.1 : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]).2⁻¹ : GL n _) : Matrix n n _)) := by
+  have h := adelicMulVec_kronecker_adelicUncurry
+    ((p.2 : GL n' (InfiniteAdeleRing E) × GL n' 𝔸ᶠ[E]).1 : Matrix n' n' _)
+    (((p.1 : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]).1⁻¹ : GL n _) : Matrix n n _)ᵀ
+    ((p.2 : GL n' (InfiniteAdeleRing E) × GL n' 𝔸ᶠ[E]).2 : Matrix n' n' _)
+    (((p.1 : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]).2⁻¹ : GL n _) : Matrix n n _)ᵀ X
+  rw [Prod.adelicMulVec_apply, transpose_transpose, transpose_transpose] at h
+  rw [smul_eq_mulVec, coe_onHom_fst, coe_onHom_snd, h]
+
+end adelicUnitaryGroup
 
 namespace IsotropicSplitting
 
@@ -187,8 +220,6 @@ theorem homSource_coreVec (Y : Matrix n' n₀ (InfiniteAdeleRing E) × Matrix n'
 
 /-! ### The induced splitting of a base-adapted splitting -/
 
-/-! ### The induced splitting of a base-adapted splitting -/
-
 /-- **The frames of the induced splitting seen from `1` and scaled by `t = (x_T*)⁻¹ ⊗ 1`** are the
 transposed coordinates of the adelic frames of `D`: `1 ⊗ kCoord_∞ᵀ`, `diag(s′) ⊗ lCoord_∞ᵀ` and
 `1 ⊗ ιCoord_∞ᵀ` at the infinite places, and `1 ⊗ kCoord_fᵀ`, `1 ⊗ lCoord_fᵀ` and
@@ -278,6 +309,112 @@ theorem isAdapted_homSource (hD : IsBaseAdapted V V₀ D) :
   convert h using 2 <;>
     simp only [fromCols_mul_fromBlocks, Matrix.mul_one, Matrix.mul_zero, add_zero, zero_add,
       ← mul_kronecker_mul, Matrix.one_mul, one_kronecker_one]
+
+/-! ### The action of the pair on the induced splitting of `Hom(V, T)` -/
+
+/-- If `g ∈ G(s)` maps the adelic frame `k` to `k a`, that is `g (x⁻¹ k v) = x⁻¹ k (a v)` for all
+`v`, then `x ↦ h x g⁻¹` maps the vector `x⁻¹ k (J_T x_T Z)` of the induced splitting of
+`Hom(V, T)` to `x⁻¹ k (J_T x_T h Z a*)`. -/
+theorem onHom_smul_homSource_kVec {g : adelicUnitaryGroup E s}
+    {a : GL p (InfiniteAdeleRing E) × GL p 𝔸ᶠ[E]}
+    (hk : ∀ v, g • D.kVec v =
+      D.kVec (Prod.adelicMulVec ((a.1 : Matrix p p (InfiniteAdeleRing E)),
+        (a.2 : Matrix p p 𝔸ᶠ[E])) v))
+    (h : adelicUnitaryGroup E s') (Z : Matrix n' p (InfiniteAdeleRing E) × Matrix n' p 𝔸ᶠ[E]) :
+    adelicUnitaryGroup.onHom E s s' (g, h) • (D.homSource T).kVec (adelicUncurry E n' p
+        (T.gram.map (algebraMap E _) * (T.frame.1 : Matrix n' n' _) * Z.1,
+          T.gram.map (algebraMap E _) * (T.frame.2 : Matrix n' n' _) * Z.2)) =
+      (D.homSource T).kVec (adelicUncurry E n' p
+        (T.gram.map (algebraMap E _) * (T.frame.1 : Matrix n' n' _) *
+            (((h : GL n' (InfiniteAdeleRing E) × GL n' 𝔸ᶠ[E]).1 : Matrix n' n' _) * Z.1 *
+              (a.1 : Matrix p p _)ᴴ),
+          T.gram.map (algebraMap E _) * (T.frame.2 : Matrix n' n' _) *
+            (((h : GL n' (InfiniteAdeleRing E) × GL n' 𝔸ᶠ[E]).2 : Matrix n' n' _) * Z.2 *
+              (a.2 : Matrix p p _)ᴴ))) := by
+  simp only [adelicUnitaryGroup.smul_eq_mulVec, kVec_apply, Prod.adelicMulVec_apply,
+    Prod.ext_iff] at hk
+  -- In each component, `g` maps the frame `x⁻¹ k` to `x⁻¹ k a`.
+  have hk₁ : ((adelicUnitaryGroup.infinitePart E s g : GL n (InfiniteAdeleRing E)) :
+      Matrix n n _) * D.infiniteSplitting.k = D.infiniteSplitting.k * (a.1 : Matrix p p _) :=
+    mulVec_injective (funext fun v ↦ by
+      simpa only [mulVec_mulVec, adelicUnitaryGroup.coe_infinitePart] using (hk (v, 0)).1)
+  have hk₂ : ((MulEquiv.subgroupCongr unitaryGroupOf_one.symm
+      (adelicUnitaryGroup.finitePart E s g) : GL n 𝔸ᶠ[E]) : Matrix n n _) *
+        D.finiteSplitting.k = D.finiteSplitting.k * (a.2 : Matrix p p _) :=
+    mulVec_injective (funext fun v ↦ by
+      simpa only [mulVec_mulVec, MulEquiv.subgroupCongr_apply,
+        adelicUnitaryGroup.coe_finitePart] using (hk (0, v)).2)
+  have h₁ := D.infiniteSplitting.lCoord_mul_inv_of_mul_k _ _ hk₁
+  have h₂ := D.finiteSplitting.lCoord_mul_inv_of_mul_k _ _ hk₂
+  simp only [adelicUnitaryGroup.coe_infinitePart, MulEquiv.subgroupCongr_apply,
+    adelicUnitaryGroup.coe_finitePart, infiniteSplitting_lCoord, finiteSplitting_lCoord,
+    Matrix.mul_assoc] at h₁ h₂
+  rw [homSource_kVec, homSource_kVec D T (_ * Z.1 * _, _ * Z.2 * _),
+    adelicUnitaryGroup.onHom_smul_adelicUncurry]
+  congr 1
+  refine Prod.ext ?_ ?_ <;> simp only [Matrix.mul_assoc, h₁, h₂]
+
+/-- If `g ∈ G(s)` acts on the core modulo the adelic frame `k` by `g₀`, that is
+`g (x⁻¹ ι x₀ w) = x⁻¹ ι x₀ (g₀ w)` plus a vector of `k`, then `x ↦ h x g⁻¹` acts on the core of the
+induced splitting of `Hom(V, T)` modulo its frame `k` by `x ↦ h x g₀⁻¹`. -/
+theorem onHom_smul_homSource_coreVec {g : adelicUnitaryGroup E s} {g₀ : adelicUnitaryGroup E s₀}
+    (hcore : ∀ w, ∃ b, g • D.coreVec w = D.coreVec (g₀ • w) + D.kVec b)
+    (h : adelicUnitaryGroup E s') (w : (n' × n₀ → InfiniteAdeleRing E) × (n' × n₀ → 𝔸ᶠ[E])) :
+    ∃ b, adelicUnitaryGroup.onHom E s s' (g, h) • (D.homSource T).coreVec w =
+      (D.homSource T).coreVec (adelicUnitaryGroup.onHom E s₀ s' (g₀, h) • w) +
+        (D.homSource T).kVec b := by
+  simp only [adelicUnitaryGroup.smul_eq_mulVec, kVec_apply, coreVec_apply, Prod.ext_iff,
+    Prod.fst_add, Prod.snd_add] at hcore
+  -- In each component, `g` maps the core frame `x⁻¹ ι x₀` to `x⁻¹ ι x₀ g₀` plus a matrix in the
+  -- frame `x⁻¹ k`.
+  obtain ⟨B₁, hB₁⟩ : ∃ B, ((adelicUnitaryGroup.infinitePart E s g : GL n (InfiniteAdeleRing E)) :
+      Matrix n n _) * D.infiniteSplitting.ι = D.infiniteSplitting.ι *
+        ((adelicUnitaryGroup.infinitePart E s₀ g₀ : GL n₀ (InfiniteAdeleRing E)) : Matrix n₀ n₀ _) +
+          D.infiniteSplitting.k * B := by
+    refine ⟨D.infiniteSplitting.kCoord *
+      (((g : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]).1 : Matrix n n _) * D.infiniteSplitting.ι -
+        D.infiniteSplitting.ι *
+          ((g₀ : GL n₀ (InfiniteAdeleRing E) × GL n₀ 𝔸ᶠ[E]).1 : Matrix n₀ n₀ _)),
+      mulVec_injective (funext fun w ↦ ?_)⟩
+    obtain ⟨b, hb, -⟩ := hcore (w, 0)
+    simp only [adelicUnitaryGroup.coe_infinitePart, add_mulVec, sub_mulVec,
+      ← mulVec_mulVec] at hb ⊢
+    rw [hb, add_sub_cancel_left, mulVec_mulVec (M := D.infiniteSplitting.kCoord), kCoord_mul_k,
+      one_mulVec]
+  obtain ⟨B₂, hB₂⟩ : ∃ B, ((MulEquiv.subgroupCongr unitaryGroupOf_one.symm
+      (adelicUnitaryGroup.finitePart E s g) : GL n 𝔸ᶠ[E]) : Matrix n n _) * D.finiteSplitting.ι =
+        D.finiteSplitting.ι * ((MulEquiv.subgroupCongr unitaryGroupOf_one.symm
+          (adelicUnitaryGroup.finitePart E s₀ g₀) : GL n₀ 𝔸ᶠ[E]) : Matrix n₀ n₀ _) +
+          D.finiteSplitting.k * B := by
+    refine ⟨D.finiteSplitting.kCoord *
+      (((g : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]).2 : Matrix n n _) * D.finiteSplitting.ι -
+        D.finiteSplitting.ι *
+          ((g₀ : GL n₀ (InfiniteAdeleRing E) × GL n₀ 𝔸ᶠ[E]).2 : Matrix n₀ n₀ _)),
+      mulVec_injective (funext fun w ↦ ?_)⟩
+    obtain ⟨b, -, hb⟩ := hcore (0, w)
+    simp only [MulEquiv.subgroupCongr_apply, adelicUnitaryGroup.coe_finitePart, add_mulVec,
+      sub_mulVec, ← mulVec_mulVec] at hb ⊢
+    rw [hb, add_sub_cancel_left, mulVec_mulVec (M := D.finiteSplitting.kCoord), kCoord_mul_k,
+      one_mulVec]
+  have h₁ := D.infiniteSplitting.ιCoord_mul_inv_of_mul_ι _ _ _ hB₁
+  have h₂ := D.finiteSplitting.ιCoord_mul_inv_of_mul_ι _ _ _ hB₂
+  simp only [adelicUnitaryGroup.coe_infinitePart, MulEquiv.subgroupCongr_apply,
+    adelicUnitaryGroup.coe_finitePart, infiniteSplitting_lCoord, finiteSplitting_lCoord,
+    infiniteSplitting_ιCoord, finiteSplitting_ιCoord, Matrix.mul_assoc] at h₁ h₂
+  obtain ⟨Y, rfl⟩ := (adelicUncurry E n' n₀).surjective w
+  refine ⟨adelicUncurry E n' p
+    (T.gram.map (algebraMap E _) * (T.frame.1 : Matrix n' n' _) *
+      (((h : GL n' (InfiniteAdeleRing E) × GL n' 𝔸ᶠ[E]).1 : Matrix n' n' _) * Y.1 *
+        ((diagonal fun i ↦ ((s₀ i : ℤ) : InfiniteAdeleRing E))⁻¹ * B₁ᴴ)),
+    T.gram.map (algebraMap E _) * (T.frame.2 : Matrix n' n' _) *
+      (((h : GL n' (InfiniteAdeleRing E) × GL n' 𝔸ᶠ[E]).2 : Matrix n' n' _) * Y.2 *
+        ((1 : Matrix n₀ n₀ 𝔸ᶠ[E])⁻¹ * B₂ᴴ))), ?_⟩
+  rw [homSource_kVec D T (_ * Y.1 * _, _ * Y.2 * _), homSource_coreVec,
+    adelicUnitaryGroup.onHom_smul_adelicUncurry, adelicUnitaryGroup.onHom_smul_adelicUncurry,
+    homSource_coreVec, ← map_add]
+  congr 1
+  refine Prod.ext ?_ ?_ <;>
+    simp only [Matrix.mul_assoc, Matrix.mul_add, Prod.fst_add, Prod.snd_add, h₁, h₂]
 
 end IsotropicSplitting
 
