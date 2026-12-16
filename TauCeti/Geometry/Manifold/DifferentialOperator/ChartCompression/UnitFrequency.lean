@@ -13,9 +13,9 @@ public import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
 
 Let `M` be a manifold modelled on a complete real inner product space `E`, and `cᵢ` finitely many
 charts of the maximal atlas with cutoffs `θᵢ` whose pullbacks to `M`
-(`OpenPartialHomeomorph.cutoffPullback`) add up to `1`. Every nonzero covector `ξ ∈ T*ₓM` is then
-read, in one of these charts at a point of the support of its cutoff, as a positive multiple of the
-covector `⟪u, ·⟫ ∘ dcᵢ` of a unit frequency `u`
+(`OpenPartialHomeomorph.cutoffPullback`) add up to `1` at a point `x`. Every nonzero covector
+`ξ ∈ T*ₓM` is then read, in one of these charts at a point of the support of its cutoff, as a
+positive multiple of the covector `⟪u, ·⟫ ∘ dcᵢ` of a unit frequency `u`
 (`TauCeti.exists_mem_tsupport_eq_smul_innerSL_comp_mvfderiv`). This combines
 `TauCeti.exists_mem_tsupport_of_sum_cutoffPullback_eq_one` with the reading of covectors as
 frequencies in a chart (`TauCeti.innerSL_toDual_symm_comp_inverse_mvfderiv`).
@@ -35,17 +35,17 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteS
   {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [T2Space M]
 
 /-- **Unit frequencies over the chart cutoffs.** Let `cᵢ` be charts with cutoffs `θᵢ` whose
-pullbacks add up to `1`. Every nonzero covector `ξ` at a point `x` is, for some `i`, taken at a
-point `x = cᵢ⁻¹ y` with `y` in the support of `θᵢ`, and is a positive multiple `r • (⟪u, ·⟫ ∘ dcᵢ)`
-of the covector of a unit frequency `u` in the chart `cᵢ`. -/
+pullbacks add up to `1` at a point `x`. Every nonzero covector `ξ` at `x` is, for some `i`, taken
+at a point `x = cᵢ⁻¹ y` with `y` in the support of `θᵢ`, and is a positive multiple
+`r • (⟪u, ·⟫ ∘ dcᵢ)` of the covector of a unit frequency `u` in the chart `cᵢ`. -/
 theorem exists_mem_tsupport_eq_smul_innerSL_comp_mvfderiv {ι : Type*} [Fintype ι]
     {c : ι → OpenPartialHomeomorph M E} (hc : ∀ i, c i ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) ∞ M)
     {θ : ∀ i, 𝓓(⟨(c i).target, (c i).open_target⟩, ℝ)}
-    (hθ : ∀ x, ∑ i, (c i).cutoffPullback (hc i) (θ i) 1 x = 1) (x : M)
+    {x : M} (hθ : ∑ i, (c i).cutoffPullback (hc i) (θ i) 1 x = 1)
     {ξ : TangentSpace 𝓘(ℝ, E) x →L[ℝ] ℝ} (hξ : ξ ≠ 0) :
     ∃ i, ∃ y ∈ tsupport (θ i), (c i).symm y = x ∧ ∃ u : E, ‖u‖ = 1 ∧
       ∃ r : ℝ, 0 < r ∧ ξ = r • (innerSL ℝ u).comp (mvfderiv 𝓘(ℝ, E) (c i) x) := by
-  obtain ⟨i, hx, hxθ⟩ := exists_mem_tsupport_of_sum_cutoffPullback_eq_one hc (hθ x)
+  obtain ⟨i, hx, hxθ⟩ := exists_mem_tsupport_of_sum_cutoffPullback_eq_one hc hθ
   have hc₁ : c i ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) 1 M :=
     IsManifold.maximalAtlas_subset_of_le (by simp) (hc i)
   -- Normalize the frequency `η` of `ξ` in the chart to the unit sphere.

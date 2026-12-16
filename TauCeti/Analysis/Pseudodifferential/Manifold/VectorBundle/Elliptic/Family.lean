@@ -401,7 +401,7 @@ theorem bijective_smul_add_smul_of_dist_lt
     (hξ : ξ ≠ 0) :
     Function.Bijective (((1 - τ : ℝ) : ℂ) • s x ξ + (τ : ℂ) • s' x ξ) := by
   obtain ⟨i, y, hy, rfl, u, hu, r, hr, hξξ₁⟩ :=
-    exists_mem_tsupport_eq_smul_innerSL_comp_mvfderiv hc hθ x hξ
+    exists_mem_tsupport_eq_smul_innerSL_comp_mvfderiv hc (hθ x) hξ
   have hxT := hθT i (mem_image_of_mem _ hy)
   set ξ₁ := (innerSL ℝ u).comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) (c i) ((c i).symm y))
   -- The reading at the unit frequency is within `δᵢ` of that of `G`, hence invertible.
