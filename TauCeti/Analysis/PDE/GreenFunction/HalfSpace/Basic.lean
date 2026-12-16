@@ -13,8 +13,9 @@ public import TauCeti.Analysis.InnerProductSpace.Reflection
 
 The method of images gives a Dirichlet Green kernel for the half-space on the positive side
 of a hyperplane. Reflect the pole through the hyperplane and subtract its Newtonian kernel.
-The reflected pole lies outside the half-space, so the correction is harmonic inside, while
-the two kernels agree on the boundary. The construction works for any unit normal vector.
+The reflected pole lies outside the half-space, so the correction is harmonic inside
+(`TauCeti.harmonicOnNhd_newtonianKernel_sub_reflection`), while the two kernels agree on the
+boundary. The construction works for any unit normal vector.
 In dimension `n = 2`, the underlying `newtonianKernel` is degenerate; the Green-kernel
 interpretation here is for `n = 1` or `n ≥ 3`.
 
@@ -106,6 +107,15 @@ theorem harmonicOnNhd_halfSpaceGreenKernel {v : U} {x : E}
       intro h
       have hypos : 0 < ⟪(v : E), y⟫_ℝ := hy.1
       linarith))
+
+/-- The image corrector `Φ(· - x*)` of a pole `x` in the closed half-space, with `x*` the
+reflection of `x` in the bounding hyperplane, is harmonic on the open half-space. -/
+theorem harmonicOnNhd_newtonianKernel_sub_reflection {v : U} {x : E}
+    (hx : 0 ≤ ⟪(v : E), x⟫_ℝ) :
+    HarmonicOnNhd (fun z ↦ newtonianKernel n (z - (ℝ ∙ (v : E))ᗮ.reflection x))
+      {z : E | 0 < ⟪(v : E), z⟫_ℝ} := fun z (hz : 0 < _) ↦
+  harmonicAt_newtonianKernel_sub n (ne_reflection_orthogonal_singleton_of_inner_ne_neg
+    (by linarith))
 
 /-- The Green kernel is harmonic in its pole away from the variable point and its reflection. -/
 theorem harmonicAt_halfSpaceGreenKernel_left {v : U} {x y : E}
