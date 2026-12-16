@@ -138,20 +138,14 @@ omit [DecidableEq V] in
 `z` on the neighbours of `v` are nonnegative, or all are nonpositive. -/
 private lemma sign_same_of_adjMatrix_mulVec_abs_eq {r : ℝ} {z : V → ℝ}
     (hz : G.adjMatrix ℝ *ᵥ z = (-r) • z)
-    (hAy : G.adjMatrix ℝ *ᵥ (fun v ↦ |z v|) = r • (fun v ↦ |z v|)) (v : V) :
+    (hAy : G.adjMatrix ℝ *ᵥ (fun v ↦ |z v|) = r • (fun v ↦ |z v|)) (hr : 0 ≤ r) (v : V) :
     (∀ u ∈ G.neighborFinset v, 0 ≤ z u) ∨ (∀ u ∈ G.neighborFinset v, z u ≤ 0) := by
   classical
   have habs : ∑ u ∈ G.neighborFinset v, |z u|
       = |∑ u ∈ G.neighborFinset v, z u| := by
     have h1 : ∑ u ∈ G.neighborFinset v, |z u| = r * |z v| :=
       sum_neighborFinset_eq_of_mulVec_eq_smul hAy v
-    have hr' : r * |z v| = |r| * |z v| := by
-      rcases eq_or_ne (z v) 0 with hv | hv
-      · simp [hv]
-      · have hge : 0 ≤ r * |z v| := by
-          rw [← h1]
-          exact Finset.sum_nonneg fun u _ ↦ abs_nonneg _
-        rw [abs_of_nonneg (nonneg_of_mul_nonneg_left hge (abs_pos.2 hv))]
+    have hr' : r * |z v| = |r| * |z v| := by rw [abs_of_nonneg hr]
     rw [h1, sum_neighborFinset_eq_of_mulVec_eq_smul hz v, hr']
     simp only [abs_neg, abs_mul]
   obtain ⟨c, hc⟩ := (norm_sum_eq_iff_exists_smul (s := G.neighborFinset v) (v := z)).1
@@ -167,71 +161,42 @@ private lemma sign_same_of_adjMatrix_mulVec_abs_eq {r : ℝ} {z : V → ℝ}
     exact mul_nonpos_of_nonneg_of_nonpos (norm_nonneg _) hc0
 
 omit [DecidableEq V] in
-/-- On an edge, `z` vanishes at one end exactly when it vanishes at the other: the
-`|z|`-row of a vanishing end has sum `r * 0 = 0`, so every neighbour vanishes too. -/
-private lemma eq_zero_iff_eq_zero_of_adj {r : ℝ} {z : V → ℝ}
-    (hAy : G.adjMatrix ℝ *ᵥ (fun v ↦ |z v|) = r • (fun v ↦ |z v|))
-    {v w : V} (hvw : G.Adj v w) :
-    z v = 0 ↔ z w = 0 := by
-  classical
-  have key : ∀ {v w : V}, w ∈ G.neighborFinset v → z v = 0 → z w = 0 := by
-    intro v w hw_mem hv
-    have h1 : ∑ u ∈ G.neighborFinset v, |z u| = 0 := by
-      rw [sum_neighborFinset_eq_of_mulVec_eq_smul hAy v, hv]
-      simp
-    exact abs_eq_zero.1 ((Finset.sum_eq_zero_iff_of_nonneg
-      (fun u _ ↦ abs_nonneg _)).1 h1 w hw_mem)
-  exact ⟨key (by rw [mem_neighborFinset]; exact hvw),
-    key (by rw [mem_neighborFinset]; exact hvw.symm)⟩
-
-omit [DecidableEq V] in
 /-- Adjacent vertices carry opposite signs: the common sign on the row of `v`
 cannot agree with `z v` itself, since the row sum equals `-r * z v`. -/
 private lemma sign_opposite_of_adj {r : ℝ} {z : V → ℝ}
     (hz : G.adjMatrix ℝ *ᵥ z = (-r) • z)
     (hAy : G.adjMatrix ℝ *ᵥ (fun v ↦ |z v|) = r • (fun v ↦ |z v|))
-    {v w : V} (hvw : G.Adj v w) :
+    (hr : 0 ≤ r) {v w : V} (hvw : G.Adj v w) (hv0 : z v ≠ 0) (hw0 : z w ≠ 0) :
     (0 < z v ↔ z w < 0) := by
   classical
   have hw_mem : w ∈ G.neighborFinset v := by rw [mem_neighborFinset]; exact hvw
-  have hzvw : z v = 0 ↔ z w = 0 := eq_zero_iff_eq_zero_of_adj hAy hvw
-  by_cases hv0 : z v = 0
-  · rw [hv0, hzvw.1 hv0]
-  · have hw0 : z w ≠ 0 := fun hw ↦ hv0 (hzvw.2 hw)
-    have hr : 0 ≤ r := by
-      have h1 : ∑ u ∈ G.neighborFinset v, |z u| = r * |z v| :=
-        sum_neighborFinset_eq_of_mulVec_eq_smul hAy v
-      have hge : 0 ≤ r * |z v| := by
-        rw [← h1]
-        exact Finset.sum_nonneg fun u _ ↦ abs_nonneg _
-      exact nonneg_of_mul_nonneg_left hge (abs_pos.2 hv0)
-    have hzrow : ∑ u ∈ G.neighborFinset v, z u = -r * z v :=
-      sum_neighborFinset_eq_of_mulVec_eq_smul hz v
-    rcases sign_same_of_adjMatrix_mulVec_abs_eq hz hAy v with h | h
-    · constructor
-      · intro hvpos
-        exfalso
-        have hzw' : 0 < z w := lt_of_le_of_ne (h w hw_mem) (Ne.symm hw0)
-        have hsum_pos : 0 < ∑ u ∈ G.neighborFinset v, z u :=
-          Finset.sum_pos' (fun u hu ↦ h u hu) ⟨w, hw_mem, hzw'⟩
-        rw [hzrow] at hsum_pos
-        have hle0 : -r * z v ≤ 0 := by
-          have hmul := mul_nonneg hr hvpos.le
-          linarith
+  have hzrow : ∑ u ∈ G.neighborFinset v, z u = -r * z v :=
+    sum_neighborFinset_eq_of_mulVec_eq_smul hz v
+  rcases sign_same_of_adjMatrix_mulVec_abs_eq hz hAy hr v with h | h
+  · constructor
+    · intro hvpos
+      exfalso
+      have hzw' : 0 < z w := lt_of_le_of_ne (h w hw_mem) (Ne.symm hw0)
+      have hsum_pos : 0 < ∑ u ∈ G.neighborFinset v, z u :=
+        Finset.sum_pos' (fun u hu ↦ h u hu) ⟨w, hw_mem, hzw'⟩
+      rw [hzrow] at hsum_pos
+      have hle0 : -r * z v ≤ 0 := by
+        have hmul := mul_nonneg hr hvpos.le
         linarith
-      · intro hwneg
-        exact absurd (h w hw_mem) (not_le.2 hwneg)
-    · constructor
-      · intro _
-        exact lt_of_le_of_ne (h w hw_mem) hw0
-      · intro hwneg
-        have hsum_neg : ∑ u ∈ G.neighborFinset v, z u < 0 :=
-          Finset.sum_neg' h ⟨w, hw_mem, hwneg⟩
-        rw [hzrow] at hsum_neg
-        by_contra hv
-        push Not at hv
-        have hmul := mul_nonpos_of_nonneg_of_nonpos hr hv
-        linarith
+      linarith
+    · intro hwneg
+      exact absurd (h w hw_mem) (not_le.2 hwneg)
+  · constructor
+    · intro _
+      exact lt_of_le_of_ne (h w hw_mem) hw0
+    · intro hwneg
+      have hsum_neg : ∑ u ∈ G.neighborFinset v, z u < 0 :=
+        Finset.sum_neg' h ⟨w, hw_mem, hwneg⟩
+      rw [hzrow] at hsum_neg
+      by_contra hv
+      push Not at hv
+      have hmul := mul_nonpos_of_nonneg_of_nonpos hr hv
+      linarith
 
 /-- **Bipartite iff `-r` is an eigenvalue**: a connected graph whose adjacency matrix has
 Perron root `r`, with a strictly positive eigenvector `x`, is bipartite if and only if `-r`
@@ -249,6 +214,7 @@ theorem isBipartite_iff_neg_mem_spectrum (hG : G.Connected) {r : ℝ} {x : V →
     · exact ⟨Coloring.mk (fun _ ↦ 0) fun {v w} hvw ↦ absurd (Subsingleton.elim v w) hvw.ne⟩
     · obtain ⟨z, hz0, hz⟩ := mem_spectrum_iff_exists_mulVec_eq_smul.1 hspec
       have hA := (isIrreducible_adjMatrix_iff (R := ℝ)).2 hG
+      have hr : 0 ≤ r := (hA.eigenvalue_pos_of_mulVec_eq_smul hx hAx).le
       have hle : r • (fun v ↦ |z v|) ≤ G.adjMatrix ℝ *ᵥ (fun v ↦ |z v|) := by
         have h := Matrix.norm_smul_le_mulVec_norm_of_norm_le (A := G.adjMatrix ℝ)
           (B := G.adjMatrix ℝ) (μ := -r) (z := z) (fun i j ↦ by
@@ -273,11 +239,11 @@ theorem isBipartite_iff_neg_mem_spectrum (hG : G.Connected) {r : ℝ} {x : V →
       refine ⟨Coloring.mk (fun v ↦ if 0 < z v then (0 : Fin 2) else 1) ?_⟩
       intro v w hvw
       rcases lt_trichotomy (z v) 0 with hv | hv | hv
-      · have hw : 0 < z w := (sign_opposite_of_adj hz hAy hvw.symm).2 hv
+      · have hw : 0 < z w := (sign_opposite_of_adj hz hAy hr hvw.symm (hz0' w) (hz0' v)).2 hv
         rw [ite_eq_right (not_lt.2 hv.le), ite_eq_left hw]
         decide
       · exact absurd hv (hz0' v)
-      · have hw : z w < 0 := (sign_opposite_of_adj hz hAy hvw).1 hv
+      · have hw : z w < 0 := (sign_opposite_of_adj hz hAy hr hvw (hz0' v) (hz0' w)).1 hv
         rw [ite_eq_left hv, ite_eq_right (not_lt.2 hw.le)]
         decide
 end SimpleGraph
