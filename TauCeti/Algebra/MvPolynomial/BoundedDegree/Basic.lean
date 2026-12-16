@@ -14,7 +14,7 @@ public import TauCeti.RingTheory.MvPolynomial.RestrictTotalDegree
 
 A polynomial test on `G` is a scalar function given by a polynomial in the coordinates `c`.
 For example, one can test whether a polynomial in the entries of a matrix vanishes.
-The submodule `TauCeti.polynomialsDegLEOn c d` consists of tests of total degree at most `d`.
+The submodule `TauCeti.polynomialsDegLEVia c d` consists of tests of total degree at most `d`.
 The coordinates need not separate points. With finitely many coordinates, the submodule
 is finitely generated over any commutative semiring.
 
@@ -34,49 +34,50 @@ variable {G H I J 𝕜 : Type*} [CommSemiring 𝕜]
 
 /-- The image of formal polynomials of total degree at most `d` under evaluation
 at the coordinates `c`. -/
-noncomputable def polynomialsDegLEOn (c : G → I → 𝕜) (d : ℕ) :
+noncomputable def polynomialsDegLEVia (c : G → I → 𝕜) (d : ℕ) :
     Submodule 𝕜 (G → 𝕜) :=
   (restrictTotalDegree I 𝕜 d).map ((LinearMap.funLeft 𝕜 𝕜 c).comp (evalₗ 𝕜 I))
 
 /-- The submodule is the image of evaluation on polynomials of degree at most `d`. -/
-theorem polynomialsDegLEOn_def (c : G → I → 𝕜) (d : ℕ) :
-    polynomialsDegLEOn c d =
+theorem polynomialsDegLEVia_def (c : G → I → 𝕜) (d : ℕ) :
+    polynomialsDegLEVia c d =
       (restrictTotalDegree I 𝕜 d).map ((LinearMap.funLeft 𝕜 𝕜 c).comp (evalₗ 𝕜 I)) := (rfl)
 
 /-- Increasing the degree bound enlarges the submodule of polynomial functions. -/
-theorem polynomialsDegLEOn_mono (c : G → I → 𝕜) : Monotone (polynomialsDegLEOn c) :=
+theorem polynomialsDegLEVia_mono (c : G → I → 𝕜) : Monotone (polynomialsDegLEVia c) :=
   fun _ _ h ↦ Submodule.map_mono (restrictTotalDegree_mono I 𝕜 h)
 
-instance [Finite I] (c : G → I → 𝕜) (d : ℕ) : Module.Finite 𝕜 (polynomialsDegLEOn c d) := by
-  rw [polynomialsDegLEOn_def]
+instance [Finite I] (c : G → I → 𝕜) (d : ℕ) : Module.Finite 𝕜 (polynomialsDegLEVia c d) := by
+  rw [polynomialsDegLEVia_def]
   infer_instance
 
 variable {c : G → I → 𝕜} {d e : ℕ} {f : G → 𝕜}
 
 /-- A function belongs to the submodule if and only if it has a polynomial representative
 of total degree at most `d`. -/
-theorem mem_polynomialsDegLEOn_iff : f ∈ polynomialsDegLEOn c d ↔
+theorem mem_polynomialsDegLEVia_iff : f ∈ polynomialsDegLEVia c d ↔
     ∃ p : MvPolynomial I 𝕜, p.totalDegree ≤ d ∧ ∀ g, eval (c g) p = f g := by
-  simp only [polynomialsDegLEOn_def, Submodule.mem_map, mem_restrictTotalDegree,
+  simp only [polynomialsDegLEVia_def, Submodule.mem_map, mem_restrictTotalDegree,
     _root_.funext_iff, LinearMap.comp_apply, LinearMap.funLeft_apply, evalₗ_apply]
 
 /-- The total degree of a formal polynomial bounds the degree of its evaluation. -/
-theorem _root_.MvPolynomial.eval_mem_polynomialsDegLEOn (p : MvPolynomial I 𝕜) (c : G → I → 𝕜) :
-    (fun g ↦ eval (c g) p) ∈ polynomialsDegLEOn c p.totalDegree :=
-  mem_polynomialsDegLEOn_iff.mpr ⟨p, le_rfl, fun _ ↦ rfl⟩
+theorem _root_.MvPolynomial.eval_mem_polynomialsDegLEVia (p : MvPolynomial I 𝕜) (c : G → I → 𝕜) :
+    (fun g ↦ eval (c g) p) ∈ polynomialsDegLEVia c p.totalDegree :=
+  mem_polynomialsDegLEVia_iff.mpr ⟨p, le_rfl, fun _ ↦ rfl⟩
 
 /-- Every constant function satisfies every degree bound. -/
-theorem const_mem_polynomialsDegLEOn (r : 𝕜) : (fun _ ↦ r) ∈ polynomialsDegLEOn c d :=
-  mem_polynomialsDegLEOn_iff.mpr ⟨C r, by simp, fun _ ↦ eval_C _⟩
+@[simp]
+theorem const_mem_polynomialsDegLEVia (r : 𝕜) : (fun _ ↦ r) ∈ polynomialsDegLEVia c d :=
+  mem_polynomialsDegLEVia_iff.mpr ⟨C r, by simp, fun _ ↦ eval_C _⟩
 
 /-- Every coordinate function has degree at most one. -/
-theorem coord_mem_polynomialsDegLEOn (i : I) : (fun g ↦ c g i) ∈ polynomialsDegLEOn c 1 :=
-  mem_polynomialsDegLEOn_iff.mpr ⟨X i, totalDegree_X_le _, fun _ ↦ eval_X _⟩
+theorem coord_mem_polynomialsDegLEVia (i : I) : (fun g ↦ c g i) ∈ polynomialsDegLEVia c 1 :=
+  mem_polynomialsDegLEVia_iff.mpr ⟨X i, totalDegree_X_le _, fun _ ↦ eval_X _⟩
 
 /-- The degree bound for a product is the sum of the bounds for the two factors. -/
-theorem mul_mem_polynomialsDegLEOn {h : G → 𝕜} (hf : f ∈ polynomialsDegLEOn c d)
-    (hh : h ∈ polynomialsDegLEOn c e) : f * h ∈ polynomialsDegLEOn c (d + e) := by
-  rw [polynomialsDegLEOn_def, Submodule.mem_map] at hf hh ⊢
+theorem mul_mem_polynomialsDegLEVia {h : G → 𝕜} (hf : f ∈ polynomialsDegLEVia c d)
+    (hh : h ∈ polynomialsDegLEVia c e) : f * h ∈ polynomialsDegLEVia c (d + e) := by
+  rw [polynomialsDegLEVia_def, Submodule.mem_map] at hf hh ⊢
   obtain ⟨p, hp, rfl⟩ := hf
   obtain ⟨q, hq, rfl⟩ := hh
   refine ⟨p * q, mul_mem_restrictTotalDegree hp hq, ?_⟩
@@ -84,31 +85,31 @@ theorem mul_mem_polynomialsDegLEOn {h : G → 𝕜} (hf : f ∈ polynomialsDegLE
   simp
 
 /-- The sum of the degree bounds of the factors bounds the degree of a finite product. -/
-theorem prod_mem_polynomialsDegLEOn {a : J → G → 𝕜} {b : J → ℕ} (s : Finset J)
-    (h : ∀ i ∈ s, a i ∈ polynomialsDegLEOn c (b i)) :
-    (∏ i ∈ s, a i) ∈ polynomialsDegLEOn c (∑ i ∈ s, b i) := by
+theorem prod_mem_polynomialsDegLEVia {a : J → G → 𝕜} {b : J → ℕ} (s : Finset J)
+    (h : ∀ i ∈ s, a i ∈ polynomialsDegLEVia c (b i)) :
+    (∏ i ∈ s, a i) ∈ polynomialsDegLEVia c (∑ i ∈ s, b i) := by
   classical
   induction s using Finset.induction_on with
   | empty =>
     rw [Finset.prod_empty]
-    exact const_mem_polynomialsDegLEOn 1
+    exact const_mem_polynomialsDegLEVia 1
   | @insert i s hi ih =>
     rw [Finset.sum_insert hi, Finset.prod_insert hi]
-    exact mul_mem_polynomialsDegLEOn (h i (Finset.mem_insert_self ..))
+    exact mul_mem_polynomialsDegLEVia (h i (Finset.mem_insert_self ..))
       (ih fun j hj ↦ h j (Finset.mem_insert_of_mem hj))
 
 /-- The `n`-th power of a test of degree at most `d` has degree at most `n * d`. -/
-theorem pow_mem_polynomialsDegLEOn (hf : f ∈ polynomialsDegLEOn c d) (n : ℕ) :
-    f ^ n ∈ polynomialsDegLEOn c (n * d) := by
-  simpa using prod_mem_polynomialsDegLEOn (Finset.range n) fun _ _ ↦ hf
+theorem pow_mem_polynomialsDegLEVia (hf : f ∈ polynomialsDegLEVia c d) (n : ℕ) :
+    f ^ n ∈ polynomialsDegLEVia c (n * d) := by
+  simpa using prod_mem_polynomialsDegLEVia (Finset.range n) fun _ _ ↦ hf
 
 /-- Substitution multiplies the degree bounds of the test and of its coordinates. -/
-theorem comp_mem_polynomialsDegLEOn {b : H → J → 𝕜} (hf : f ∈ polynomialsDegLEOn c d)
-    (a : H → G) (ha : ∀ i, (fun x ↦ c (a x) i) ∈ polynomialsDegLEOn b e) :
-    f ∘ a ∈ polynomialsDegLEOn b (d * e) := by
-  obtain ⟨p, hp, he⟩ := mem_polynomialsDegLEOn_iff.mp hf
-  choose q hq hv using fun i ↦ mem_polynomialsDegLEOn_iff.mp (ha i)
-  refine mem_polynomialsDegLEOn_iff.mpr ⟨aeval q p,
+theorem comp_mem_polynomialsDegLEVia {b : H → J → 𝕜} (hf : f ∈ polynomialsDegLEVia c d)
+    (a : H → G) (ha : ∀ i, (fun x ↦ c (a x) i) ∈ polynomialsDegLEVia b e) :
+    f ∘ a ∈ polynomialsDegLEVia b (d * e) := by
+  obtain ⟨p, hp, he⟩ := mem_polynomialsDegLEVia_iff.mp hf
+  choose q hq hv using fun i ↦ mem_polynomialsDegLEVia_iff.mp (ha i)
+  refine mem_polynomialsDegLEVia_iff.mpr ⟨aeval q p,
     (totalDegree_aeval_le p fun i _ ↦ hq i).trans (Nat.mul_le_mul_right e hp), ?_⟩
   intro x
   rw [← aeval_eq_eval, comp_aeval_apply]
@@ -116,12 +117,12 @@ theorem comp_mem_polynomialsDegLEOn {b : H → J → 𝕜} (hf : f ∈ polynomia
 
 /-- If each matrix entry has a representative of degree at most `d`,
 the determinant has a representative of degree at most the matrix size times `d`. -/
-theorem det_mem_polynomialsDegLEOn {K : Type*} [CommRing K] {c : G → I → K}
+theorem det_mem_polynomialsDegLEVia {K : Type*} [CommRing K] {c : G → I → K}
     [Fintype J] [DecidableEq J] {A : G → Matrix J J K}
-    (h : ∀ i j, (fun g ↦ A g i j) ∈ polynomialsDegLEOn c d) :
-    (fun g ↦ (A g).det) ∈ polynomialsDegLEOn c (Fintype.card J * d) := by
-  choose p hp he using fun i j ↦ mem_polynomialsDegLEOn_iff.mp (h i j)
-  refine mem_polynomialsDegLEOn_iff.mpr ⟨(Matrix.of p).det, totalDegree_det_le hp, ?_⟩
+    (h : ∀ i j, (fun g ↦ A g i j) ∈ polynomialsDegLEVia c d) :
+    (fun g ↦ (A g).det) ∈ polynomialsDegLEVia c (Fintype.card J * d) := by
+  choose p hp he using fun i j ↦ mem_polynomialsDegLEVia_iff.mp (h i j)
+  refine mem_polynomialsDegLEVia_iff.mpr ⟨(Matrix.of p).det, totalDegree_det_le hp, ?_⟩
   intro g
   rw [RingHom.map_det]
   congr 1
