@@ -879,9 +879,11 @@ end Presentation
 
 section FieldCriterion
 
-attribute [local instance] ratFuncTensorProductAlgebra
-  isScalarTower_ratFunc_ratFuncTensorProductAlgebra
-  isScalarTower_right_ratFuncTensorProductAlgebra
+-- Low priority, so that the general multiplication structure is only used where no canonical
+-- algebra structure exists (here `RatFunc K` over `RatFunc k ⊗[k] K`), not on `FractionRing`.
+attribute [local instance low] compositumTensorProductAlgebra
+  isScalarTower_left_compositumTensorProductAlgebra
+  isScalarTower_right_compositumTensorProductAlgebra
 
 variable {k K F : Type*} [Field k] [Field K] [Field F]
   [Algebra k K] [Algebra k F] [Algebra (RatFunc k) F] [IsScalarTower k (RatFunc k) F]
@@ -953,9 +955,11 @@ end IsDomain
 
 section Morphism
 
-attribute [local instance] ratFuncTensorProductAlgebra
-  isScalarTower_ratFunc_ratFuncTensorProductAlgebra
-  isScalarTower_right_ratFuncTensorProductAlgebra
+-- Low priority, so that the general multiplication structure is only used where no canonical
+-- algebra structure exists (here `RatFunc K` over `RatFunc k ⊗[k] K`), not on `FractionRing`.
+attribute [local instance low] compositumTensorProductAlgebra
+  isScalarTower_left_compositumTensorProductAlgebra
+  isScalarTower_right_compositumTensorProductAlgebra
 
 variable {k K F₁ F₂ Q₁ Q₂ : Type*}
   [Field k] [Field K] [Field F₁] [Field F₂] [Field Q₁] [Field Q₂]
