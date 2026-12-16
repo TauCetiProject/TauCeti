@@ -43,6 +43,7 @@ attained: for `m * (m - 1)` jobs of processing time `1` followed by one job of p
 
 * `TauCeti.load p σ i`: the sum of `p j` over the jobs `j` with `σ j = i`.
 * `TauCeti.makespan p σ`: the largest load of a machine.
+* `TauCeti.maxLoad L`: the largest entry of a load vector `L : ι → ℕ`, `0` when `ι` is empty.
 * `TauCeti.IsListSchedule p σ`: each job `j` lies on a machine whose load from the jobs before
   `j` is least.
 * `TauCeti.grahamTightTimes m`: `m * (m - 1)` jobs of processing time `1` followed by one job of
@@ -111,6 +112,51 @@ theorem le_load (hp : ∀ j, 0 ≤ p j) (σ : ι → κ) (j : ι) : p j ≤ load
   single_le_sum (fun k _ ↦ hp k) (by simp)
 
 end Load
+
+/-- With processing time `1` for every job, the load of a machine is its number of jobs. -/
+@[simp]
+theorem load_one_apply [Fintype ι] [DecidableEq κ] [AddCommMonoidWithOne R] (σ : ι → κ)
+    (i : κ) :
+    load (1 : ι → R) σ i = #{j | σ j = i} := by
+  simp [load_def]
+
+section MaxLoad
+
+variable [Fintype ι]
+
+/-- The largest entry of a load vector `L`. It is `0` when there are no bins. -/
+def maxLoad (L : ι → ℕ) : ℕ :=
+  univ.sup L
+
+-- The parentheses in `(rfl)` opt out of the exported-theorem exposure check.
+/-- The defining formula of `maxLoad`. -/
+theorem maxLoad_def (L : ι → ℕ) : maxLoad L = univ.sup L :=
+  (rfl)
+
+/-- With no bins, the largest load is `0`. -/
+@[simp]
+theorem maxLoad_of_isEmpty [IsEmpty ι] (L : ι → ℕ) : maxLoad L = 0 := by
+  simp [maxLoad_def]
+
+/-- The largest load is at most `k` if and only if every load is at most `k`. -/
+@[simp]
+theorem maxLoad_le_iff {L : ι → ℕ} {k : ℕ} : maxLoad L ≤ k ↔ ∀ j, L j ≤ k := by
+  simp [maxLoad_def]
+
+/-- Every load is at most the largest load. -/
+theorem le_maxLoad (L : ι → ℕ) (j : ι) : L j ≤ maxLoad L :=
+  Finset.le_sup (mem_univ j)
+
+/-- The largest load is more than `k` if and only if some load is more than `k`. -/
+theorem lt_maxLoad_iff {L : ι → ℕ} {k : ℕ} : k < maxLoad L ↔ ∃ j, k < L j := by
+  simp [maxLoad_def, Finset.lt_sup_iff]
+
+/-- With at least one bin, some bin has the largest load. -/
+theorem exists_eq_maxLoad [Nonempty ι] (L : ι → ℕ) : ∃ j, L j = maxLoad L := by
+  obtain ⟨j, -, hj⟩ := Finset.exists_mem_eq_sup univ univ_nonempty L
+  exact ⟨j, hj.symm⟩
+
+end MaxLoad
 
 section Makespan
 

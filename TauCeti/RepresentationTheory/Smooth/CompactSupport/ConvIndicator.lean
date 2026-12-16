@@ -109,8 +109,8 @@ theorem coe_convIndicator_single (b : G) (c : R) :
       (b • (U : Set G)).indicator fun _ ↦ c := by
   classical
   ext x
-  have h : (b : G ⧸ (U : Subgroup G)) = x ↔ x ∈ b • (U : Set G) := by
-    rw [Set.mem_smul_set_iff_inv_smul_mem, smul_eq_mul, QuotientGroup.eq, SetLike.mem_coe,
+  have h : (x : G ⧸ (U : Subgroup G)) = b ↔ x ∈ b • (U : Set G) := by
+    rw [eq_comm, Set.mem_smul_set_iff_inv_smul_mem, smul_eq_mul, QuotientGroup.eq, SetLike.mem_coe,
       OpenSubgroup.mem_toSubgroup]
   simp only [convIndicator_apply, coeff_single, Finsupp.mapDomain_single, Finsupp.single_apply,
     Set.indicator_apply, h]
@@ -218,6 +218,19 @@ theorem mem_range_convIndicator_iff {f : compactlySupported R G R} :
     refine ⟨ofCoeff a, compactlySupported.ext fun x ↦ ?_⟩
     rw [convIndicator_apply, ha, compactlySupportedRightInvariantEquiv_apply_mk]
 
+/-- Convolution with the indicator of `U ≤ K` vanishes outside `K` if the group-algebra
+input is supported on `K`. -/
+@[simp]
+theorem convIndicator_mapDomain_subtype_apply_of_notMem {K : Subgroup G}
+    (hUK : (U : Subgroup G) ≤ K) (a : R[K]) {x : G} (hx : x ∉ K) :
+    (convIndicator R U hU (mapDomain ((↑) : K → G) a) : LocallyConstant G R) x = 0 := by
+  classical
+  by_contra h
+  obtain ⟨y, hy, u, hu, rfl⟩ := Set.mem_mul.1 (support_convIndicator_subset _ h)
+  obtain ⟨k, _, rfl⟩ := Finset.mem_image.1 (Finsupp.mapDomain_support (by
+    simpa only [coeff_mapDomain, Finset.mem_coe, ← Finsupp.mem_support_iff] using hy))
+  exact hx (K.mul_mem k.property (hUK hu))
+
 end Semiring
 
 section CommSemiring
@@ -277,9 +290,11 @@ theorem convIndicator_mapDomain_eq_indicator [Semiring R] [IsTopologicalGroup G]
   split_ifs with hx
   · apply Finset.sum_congr rfl
     intro b hb
-    simp only [Finsupp.single_apply, QuotientGroup.eq, hmem b hb, hx, and_true]
+    simp only [Finsupp.single_apply, eq_comm (a := (x : G ⧸ (K ⊓ M).toSubgroup)),
+      eq_comm (a := (x : G ⧸ K.toSubgroup)), QuotientGroup.eq, hmem b hb, hx, and_true]
   · apply Finset.sum_eq_zero
     intro b hb
-    simp only [Finsupp.single_apply, QuotientGroup.eq, hmem b hb, hx, and_false, ite_false]
+    simp only [Finsupp.single_apply, eq_comm (a := (x : G ⧸ (K ⊓ M).toSubgroup)),
+      QuotientGroup.eq, hmem b hb, hx, and_false, ite_false]
 
 end TauCeti

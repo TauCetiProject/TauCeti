@@ -219,6 +219,32 @@ def wedgeIsColimit : IsColimit (Cofan.mk (wedge X) (wedgeι X)) :=
     ((isColimitMapCoconeCofanMkEquiv _ _ _).symm
       (PointedHomotopyCat.wedgeSumCofanIsColimit fun i ↦ (X i).obj.as))
 
+variable {X} {Y : ι → PointedCWHomotopyCat.{u}}
+
+/-- The map of wedges induced by a family of pointed homotopy classes. -/
+def wedgeMap (f : ∀ i, X i ⟶ Y i) : wedge X ⟶ wedge Y :=
+  (wedgeIsColimit X).map (Cofan.mk (wedge Y) (wedgeι Y)) (Discrete.natTrans fun i ↦ f i.as)
+
+/-- On each summand the map of wedges acts by the corresponding member of the family. -/
+@[reassoc (attr := simp)]
+lemma wedgeι_wedgeMap (f : ∀ i, X i ⟶ Y i) (i : ι) :
+    wedgeι X i ≫ wedgeMap f = f i ≫ wedgeι Y i :=
+  (wedgeIsColimit X).ι_map (Cofan.mk (wedge Y) (wedgeι Y)) (Discrete.natTrans fun j ↦ f j.as) ⟨i⟩
+
+/-- The wedge of identity maps is the identity. -/
+@[simp]
+lemma wedgeMap_id : wedgeMap (fun i ↦ 𝟙 (X i)) = 𝟙 (wedge X) := by
+  refine (wedgeIsColimit X).hom_ext fun ⟨i⟩ ↦ ?_
+  simp
+
+/-- Composing maps of wedges amounts to composing on each summand. -/
+@[reassoc (attr := simp)]
+lemma wedgeMap_comp_wedgeMap {Z : ι → PointedCWHomotopyCat.{u}}
+    (f : ∀ i, X i ⟶ Y i) (g : ∀ i, Y i ⟶ Z i) :
+    wedgeMap f ≫ wedgeMap g = wedgeMap (fun i ↦ f i ≫ g i) := by
+  refine (wedgeIsColimit X).hom_ext fun ⟨i⟩ ↦ ?_
+  simp
+
 instance : HasCoproducts.{u} PointedCWHomotopyCat.{u} :=
   hasCoproducts_of_colimit_cofans _ fun X ↦ wedgeIsColimit X
 

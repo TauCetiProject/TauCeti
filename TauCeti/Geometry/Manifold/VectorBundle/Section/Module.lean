@@ -26,7 +26,7 @@ modulo the kernels of evaluation (`ContMDiffSection.eq_zero_of_forall_mem_ker_ev
 as needed by the algebraic theory of differential operators between modules of sections.
 
 For `m ≤ n`, every `Cⁿ` section is a `Cᵐ` section (`ContMDiffSection.ofLE`), linearly over the
-ground field.
+ground field and injectively (`ContMDiffSection.ofLE_injective`).
 
 Pullback along a `C^n` map takes values in the pullback bundle. It is linear over the
 ground field and intertwines multiplication with composition of scalar functions, so it is
@@ -116,6 +116,11 @@ theorem coe_ofLE {m : ℕ∞ω} (hmn : m ≤ n) (s : Cₛ^n⟮I; F, V⟯) : ⇑(
 theorem ofLE_eq_mk {m : ℕ∞ω} (hmn : m ≤ n) (s : Cₛ^n⟮I; F, V⟯) :
     ofLE hmn s = ⟨s, s.contMDiff.of_le hmn⟩ :=
   (rfl)
+
+/-- Regarding a `Cⁿ` section as a `Cᵐ` section, for `m ≤ n`, is injective. -/
+theorem ofLE_injective {m : ℕ∞ω} (hmn : m ≤ n) :
+    Function.Injective (ofLE (I := I) (F := F) (V := V) (𝕜 := 𝕜) hmn) :=
+  fun _ _ h ↦ ext fun x ↦ by simpa using DFunLike.congr_fun h x
 
 /-- The points of `M` separate sections: a section lying in `ker (ev x) • Γ(V)` for every point
 `x` is zero. -/

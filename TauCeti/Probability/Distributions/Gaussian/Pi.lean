@@ -12,22 +12,28 @@ import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.MeasureTheory.Measure.WithDensity
 
 /-!
-# The standard Gaussian measure on a finite product
+# Products of Gaussian measures on `ℝ^ι`
 
-The product measure `γ^ι = Measure.pi (fun _ : ι => gaussianReal 0 1)` is Lebesgue measure on
-`ℝ^ι` weighted by the joint density `x ↦ ∏ i, gaussianPDFReal 0 1 (x i)`. That identification is
-what lets a weight-in-the-measure statement about `γ^ι` be read as a weight-in-the-function
-statement about `volume^ι`, via `TauCeti.weightL2Isometry`.
+A product of nondegenerate Gaussian laws on `ℝ` with arbitrary means and variances is Lebesgue
+measure on `ℝ^ι` weighted by the product of their densities. This is the likelihood of independent
+Gaussian observations, as used by the normal–normal conjugate update.
+
+In particular the standard Gaussian `γ^ι = Measure.pi (fun _ : ι => gaussianReal 0 1)` is
+Lebesgue measure on `ℝ^ι` weighted by the joint density `x ↦ ∏ i, gaussianPDFReal 0 1 (x i)`. That
+identification is what lets a weight-in-the-measure statement about `γ^ι` be read as a
+weight-in-the-function statement about `volume^ι`, via `TauCeti.weightL2Isometry`.
 
 Like `TauCeti.Probability.gaussianPDFReal_zero_one`, these are statements about the Gaussian
-distribution
-alone (no orthogonal family appears), so they live here rather than with the multi-index Hermite
-basis that consumes them.
+distribution alone (no orthogonal family and no statistical model appears), so they live here
+rather than with the multi-index Hermite basis or the Bayesian updates that consume them.
 
 ## Main statements
 
 * `TauCeti.Probability.prod_gaussianPDFReal_zero_one`: the joint density in closed form,
   `(2π)^(-d/2) · e^{-∑ᵢ xᵢ²/2}`, where `d` is the number of coordinates.
+* `TauCeti.Probability.pi_gaussianReal_eq_withDensity_prod_gaussianPDF`: a product of
+  nondegenerate Gaussian laws with arbitrary means and variances is `volume^ι` weighted by the
+  product of their densities.
 * `TauCeti.Probability.pi_gaussianReal_eq_withDensity`: `γ^ι = volume^ι` weighted by the joint
   density.
 * `TauCeti.Probability.pi_volume_absolutelyContinuous_pi_gaussianReal`: the joint density never
@@ -42,7 +48,7 @@ public section
 
 open MeasureTheory ProbabilityTheory Real
 
-open scoped ENNReal
+open scoped ENNReal NNReal
 
 namespace ProbabilityTheory
 
@@ -75,6 +81,21 @@ end ProbabilityTheory
 
 namespace TauCeti.Probability
 
+/-- **A finite product of nondegenerate Gaussian laws on `ℝ` is `volume^ι` weighted by the product
+of their densities.** Each factor is `volume` weighted by its density
+(`ProbabilityTheory.gaussianReal_of_var_ne_zero`), and coordinatewise densities multiply
+(`TauCeti.pi_withDensity`). -/
+theorem pi_gaussianReal_eq_withDensity_prod_gaussianPDF {ι : Type*} [Fintype ι] {μ : ι → ℝ}
+    {v : ι → ℝ≥0} (hv : ∀ i, v i ≠ 0) :
+    (Measure.pi fun i ↦ gaussianReal (μ i) (v i))
+      = (Measure.pi fun _ : ι ↦ (volume : Measure ℝ)).withDensity
+        fun x ↦ ∏ i, gaussianPDF (μ i) (v i) (x i) := by
+  have (i : ι) : SigmaFinite ((volume : Measure ℝ).withDensity (gaussianPDF (μ i) (v i))) := by
+    rw [← gaussianReal_of_var_ne_zero _ (hv i)]
+    infer_instance
+  simp_rw [gaussianReal_of_var_ne_zero _ (hv _)]
+  exact pi_withDensity _ fun i ↦ measurable_gaussianPDF (μ i) (v i)
+
 variable (ι : Type*) [Fintype ι]
 
 /-- The joint standard Gaussian density on `ℝ^ι` is everywhere positive. -/
@@ -102,27 +123,15 @@ theorem measurable_prod_gaussianPDFReal :
   Finset.measurable_prod _ fun i _ =>
     (measurable_gaussianPDFReal 0 1).comp (measurable_pi_apply i)
 
-/-- **The standard Gaussian on `ℝ^ι` is `volume^ι` weighted by the joint density.** Each factor is
-`volume` weighted by `gaussianPDFReal 0 1` (`ProbabilityTheory.gaussianReal_of_var_ne_zero`), and
-coordinatewise densities multiply (`TauCeti.pi_withDensity`). -/
+/-- **The standard Gaussian on `ℝ^ι` is `volume^ι` weighted by the joint density**, written as
+the real product `∏ i, gaussianPDFReal 0 1 (x i)`. -/
 theorem pi_gaussianReal_eq_withDensity :
     (Measure.pi fun _ : ι => (gaussianReal 0 1 : Measure ℝ))
       = (Measure.pi fun _ : ι => (volume : Measure ℝ)).withDensity
         fun x => ENNReal.ofReal (∏ i, gaussianPDFReal 0 1 (x i)) := by
-  have hγ : (volume.withDensity fun x => ENNReal.ofReal (gaussianPDFReal 0 1 x))
-      = (gaussianReal 0 1 : Measure ℝ) := by
-    rw [gaussianReal_of_var_ne_zero 0 one_ne_zero, gaussianPDF_def]
-  have : IsProbabilityMeasure
-      (volume.withDensity fun x => ENNReal.ofReal (gaussianPDFReal 0 1 x)) := by
-    rw [hγ]; infer_instance
-  have hfam : (fun _ : ι => (gaussianReal 0 1 : Measure ℝ))
-      = fun _ : ι => volume.withDensity fun x => ENNReal.ofReal (gaussianPDFReal 0 1 x) :=
-    funext fun _ => hγ.symm
-  rw [hfam, pi_withDensity (fun _ : ι => (volume : Measure ℝ)) fun _ =>
-      (measurable_gaussianPDFReal 0 1).ennreal_ofReal]
+  rw [pi_gaussianReal_eq_withDensity_prod_gaussianPDF fun _ => one_ne_zero]
   exact withDensity_congr_ae (Filter.Eventually.of_forall fun x =>
-    (ENNReal.ofReal_prod_of_nonneg fun i _ =>
-      (gaussianPDFReal_pos 0 1 (x i) one_ne_zero).le).symm)
+    (ENNReal.ofReal_prod_of_nonneg fun i _ => gaussianPDFReal_nonneg 0 1 (x i)).symm)
 
 /-- **`volume^ι` is absolutely continuous with respect to `γ^ι`.** The joint density is everywhere
 positive, so weighting by it kills no set of positive measure. This is what moves an

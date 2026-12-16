@@ -320,6 +320,18 @@ theorem laverage_const_mul {c : ℝ≥0∞} (hc : c ≠ ∞) (f : X → ℝ≥0�
     ⨍⁻ x, c * f x ∂μ = c * ⨍⁻ x, f x ∂μ := by
   rw [laverage_eq, laverage_eq, lintegral_const_mul' _ _ hc, mul_div_assoc]
 
+/-- A set over which the lower average of `f` exceeds some `t` has positive measure. -/
+theorem measure_pos_of_lt_setLAverage {s : Set X} {f : X → ℝ≥0∞} {t : ℝ≥0∞}
+    (h : t < ⨍⁻ x in s, f x ∂μ) : 0 < μ s := by
+  refine pos_iff_ne_zero.2 fun h0 ↦ ?_
+  rw [setLAverage_eq, setLIntegral_measure_zero _ _ h0, ENNReal.zero_div] at h
+  exact ENNReal.not_lt_zero h
+
+/-- A lower bound `t` on the lower average of `f` over `s` gives `t μ(s) ≤ ∫⁻_s f`. -/
+theorem mul_measure_le_setLIntegral_of_le_setLAverage {s : Set X} {f : X → ℝ≥0∞} {t : ℝ≥0∞}
+    (h : t ≤ ⨍⁻ x in s, f x ∂μ) : t * μ s ≤ ∫⁻ x in s, f x ∂μ :=
+  ENNReal.mul_le_of_le_div (by rwa [setLAverage_eq] at h)
+
 /-- A constant term comes out of the lower average over a set of finite nonzero measure. -/
 theorem setLAverage_add_const {s : Set X} (hs0 : μ s ≠ 0) (hs : μ s ≠ ∞) (f : X → ℝ≥0∞)
     (c : ℝ≥0∞) : ⨍⁻ x in s, (f x + c) ∂μ = ⨍⁻ x in s, f x ∂μ + c := by

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Group.Arithmetic
 public import Mathlib.MeasureTheory.Measure.AEMeasurable
+import Mathlib.MeasureTheory.Measure.Dirac.Basic
 
 /-!
 # Pushforwards and measurable majorants
@@ -28,6 +29,8 @@ inherits a.e. measurability and a.e. positivity from `w`.
 
 ## Main results
 
+* `MeasureTheory.Measure.aemeasurable_of_map_eq_self` — a self-map `f` with `μ.map f = μ` on a
+  `MeasurableSingletonClass` is `μ`-almost everywhere measurable.
 * `MeasureTheory.Measure.map_restrict_le_map` — `(μ.restrict s).map f ≤ μ.map f` for an
   almost everywhere measurable `f`, with no hypothesis on `s`.
 * `MeasurableEmbedding.map_map_measure` — `(μ.map f).map g = μ.map (g ∘ f)` for a measurable
@@ -143,6 +146,19 @@ No hypothesis on `s` is needed. -/
 theorem map_restrict_le_map (hf : AEMeasurable f μ) (s : Set α) :
     (μ.restrict s).map f ≤ μ.map f :=
   map_mono_of_aemeasurable restrict_le_self hf
+
+/-- A self-map `f : α → α` preserving a measure `μ` (`μ.map f = μ`) on a
+`MeasurableSingletonClass` is `μ`-almost everywhere measurable. -/
+theorem aemeasurable_of_map_eq_self [MeasurableSingletonClass α] {f : α → α} (hf : μ.map f = μ) :
+    AEMeasurable f μ := by
+  by_cases hα : Nonempty α
+  · by_contra h
+    have hne : μ ≠ 0 := fun h0 ↦ h (h0 ▸ aemeasurable_zero_measure)
+    have hdirac : μ = Measure.dirac Classical.ofNonempty := by
+      rw [← hf, Measure.map_of_not_aemeasurable_of_ne_zero h hne]
+    exact h (hdirac ▸ aemeasurable_dirac)
+  · have : IsEmpty α := not_nonempty_iff.mp hα
+    exact Subsingleton.elim μ 0 ▸ aemeasurable_zero_measure
 
 end MeasureTheory.Measure
 

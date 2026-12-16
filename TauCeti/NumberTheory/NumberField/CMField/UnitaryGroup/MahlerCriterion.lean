@@ -6,9 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FirstMinimum
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdeleMatrix
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ShortBasis.Signed
+import TauCeti.NumberTheory.NumberField.Global.Adeles.RationalMatrices
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
+import TauCeti.Topology.Instances.Matrix.Prod
 
 /-!
 # Mahler's criterion for the adelic unitary group
@@ -18,14 +21,18 @@ Let `E` be a CM field, `V = (J, x)` a hermitian space with an adelic frame of si
 This file proves one direction of the compactness criterion of Mahler and Godement: for every `R`
 the points `g` of height `ht_V(g) ≤ R` lie in `Γ_V C` for one compact set `C`.
 
-Bounded bases of the lattices `Λ_W` have finitely many Gram matrices
-(`TauCeti.FramedHermitianSpace.exists_finite_forall_gram_mem`). Two points of `G(s)` whose moved
-spaces have bounded bases with the same Gram matrix differ by a rational isometry, up to a compact
-set. The lattice of `V · g` has a basis of vectors of length at most a constant times `ht_V(g)`
-(`TauCeti.FramedHermitianSpace.exists_basis_mem_lattice_vectorLength_le`).
+If a matrix `Y` in a subgroup `H ≤ GL_n(E)` is a bounded rational frame of the moved space
+`V · g`, the Gram matrices `Y* J Y` take finitely many values, so two such points differ by a
+rational isometry in `H`, up to a compact set. The lattice of `V · g` has a basis of vectors of
+length at most a constant times `ht_V(g)`
+(`TauCeti.FramedHermitianSpace.exists_basis_mem_lattice_vectorLength_le`), and such a basis is a
+bounded rational frame.
 
 ## Main results
 
+* `TauCeti.FramedHermitianSpace.exists_isCompact_forall_exists_rationalEmbedding_mul_mem`: the
+  the points `g` with a bounded rational frame from `H` lie in `x⁻¹ (U_J(E) ∩ H) x · C`,
+  `C` compact.
 * `TauCeti.FramedHermitianSpace.exists_isCompact_forall_basis_exists_rationalPoints_mul_mem`: the
   points `g` whose moved lattice has a basis of bounded length lie in `Γ_V C`, `C` compact.
 * `TauCeti.FramedHermitianSpace.exists_isCompact_setOf_height_le_subset_rationalPoints_mul`:
@@ -42,7 +49,9 @@ The statements follow `New.Space.mahler_criterion` and `New.Space.exists_isCompa
 in `src/Lib/Adelic/Reduction/DefiniteClassSums.lean` of leanprover-community/riemann-hypothesis at
 `bc0e48a9c6` (https://github.com/leanprover-community/riemann-hypothesis, Apache 2.0, descended
 from https://github.com/lsernau/grh-lean). Using the columns of a short basis of the moved lattice
-as the matrix `Y` follows `New.Space.exists_short_basis_matrix` in the same file.
+as the matrix `Y` follows `New.Space.exists_short_basis_matrix` in the same file. The proof of
+`exists_isCompact_forall_exists_rationalEmbedding_mul_mem`, choosing one frame in `H` for each of
+the finitely many Gram matrices, follows that of `New.Space.exists_isCompact_of_bounded_frame`.
 -/
 
 public section
@@ -57,52 +66,71 @@ variable {E ι : Type*} [Field E] [NumberField E] [IsCMField E] [Fintype ι] [De
 
 /-! ### Bounded translates by rational points -/
 
-/-- **A rational isometry moves a point into a bounded set.** Let `g ∈ G(s)`, let the columns of
-`Y ∈ GL_n(E)` lie in the lattice of the moved space `V · g` and have length at most `r`, and let
-`γ = Y' Y⁻¹` be an isometry of `J` for some `Y' ∈ GL_n(E)`. Then the archimedean component of
-`(x⁻¹ γ x g)⁻¹` lies in `B_r Y'⁻¹ x_∞`, where `B_r` is the set of matrices whose entries have
-absolute value at most `r` at every infinite place, and its finite component lies in
-`M_n(Ô) Y'⁻¹ x_f`. -/
-private theorem coe_inv_rationalEmbedding_mul_mem (V : FramedHermitianSpace E s)
-    (g : adelicUnitaryGroup E s) {r : ℝ} {Y Y' : GL ι E}
-    (hY : ∀ j, (Y : Matrix ι ι E).col j ∈ (MulOpposite.op g • V).lattice ∧
-      (MulOpposite.op g • V).vectorLength ((Y : Matrix ι ι E).col j) ≤ r)
-    (hγ : Y' * Y⁻¹ ∈ unitaryGroupOf V.gram) :
-    ((((V.rationalEmbedding ⟨_, hγ⟩ * g)⁻¹ : adelicUnitaryGroup E s) :
-        GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).1 : Matrix ι ι (InfiniteAdeleRing E)) ∈
-        Set.matrix (Set.univ.pi fun w : InfinitePlace E ↦ Metric.closedBall (0 : w.Completion) r) *
-          ({((GeneralLinearGroup.map (algebraMap E (InfiniteAdeleRing E)) Y'⁻¹ * V.frame.1 :
-            GL ι (InfiniteAdeleRing E)) : Matrix ι ι (InfiniteAdeleRing E))} :
-            Set (Matrix ι ι (InfiniteAdeleRing E))) ∧
-      ((((V.rationalEmbedding ⟨_, hγ⟩ * g)⁻¹ : adelicUnitaryGroup E s) :
-        GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).2 : Matrix ι ι 𝔸ᶠ[E]) ∈
-        Set.matrix (FiniteAdeleRing.integralAdeles (𝓞 E) E : Set 𝔸ᶠ[E]) *
-          ({((GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) Y'⁻¹ * V.frame.2 : GL ι 𝔸ᶠ[E]) :
-            Matrix ι ι 𝔸ᶠ[E])} : Set (Matrix ι ι 𝔸ᶠ[E])) := by
+/-- **A bounded rational frame from a subgroup gives a bounded translate.** Let `C₁` and `C₂` be
+compact sets of matrices over `E_∞` and over `𝔸_f`, and `H` a subgroup of `GL_n(E)`. There is a
+compact set `K ⊆ G(s)` with the following property: if `Y ∈ H` and the frame `x g` of the moved
+space `V · g` has `(x_∞ g_∞)⁻¹ Y ∈ C₁` and `(x_f g_f)⁻¹ Y ∈ C₂`, then `x⁻¹ γ x g ∈ K` for some
+rational isometry `γ ∈ H` of `J`. -/
+theorem exists_isCompact_forall_exists_rationalEmbedding_mul_mem (V : FramedHermitianSpace E s)
+    {C₁ : Set (Matrix ι ι (InfiniteAdeleRing E))} {C₂ : Set (Matrix ι ι 𝔸ᶠ[E])}
+    (hC₁ : IsCompact C₁) (hC₂ : IsCompact C₂) (H : Subgroup (GL ι E)) :
+    ∃ K : Set (adelicUnitaryGroup E s), IsCompact K ∧
+      ∀ (g : adelicUnitaryGroup E s) (Y : GL ι E), Y ∈ H →
+        (((MulOpposite.op g • V).frame.1⁻¹ *
+            GeneralLinearGroup.map (algebraMap E (InfiniteAdeleRing E)) Y : GL ι _) :
+          Matrix ι ι (InfiniteAdeleRing E)) ∈ C₁ →
+        (((MulOpposite.op g • V).frame.2⁻¹ * GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) Y :
+          GL ι _) : Matrix ι ι 𝔸ᶠ[E]) ∈ C₂ →
+        ∃ γ : unitaryGroupOf V.gram, (γ : GL ι E) ∈ H ∧ V.rationalEmbedding γ * g ∈ K := by
+  -- `T Y = Y* J Y` takes values in a finite set `S`; fix one `rep A ∈ H` for each `A`.
+  let T (Y : GL ι E) : Matrix ι ι E := (Y : Matrix ι ι E)ᴴ * V.gram * Y
+  let rep : Matrix ι ι E → H := Function.invFun fun Y : H ↦ T Y
+  let D₁ := (fun c ↦ cᴴ * diagonal (fun i ↦ ((s i : ℤ) : InfiniteAdeleRing E)) * c) '' C₁
+  let D₂ := (fun c : Matrix ι ι 𝔸ᶠ[E] ↦ cᴴ * c) '' C₂
+  let S : Set (Matrix ι ι E) :=
+    {A | A.map (algebraMap E (InfiniteAdeleRing E)) ∈ D₁ ∧ A.map (algebraMap E 𝔸ᶠ[E]) ∈ D₂}
+  have hD : IsCompact (D₁ ×ˢ D₂) := (hC₁.image (by fun_prop)).prod (hC₂.image (by fun_prop))
+  have hS : S.Finite :=
+    (GlobalNumberFields.finite_setOf_map_mem_of_isCompact
+      (hD.image (Matrix.prodHomeomorph ι ι _ _).symm.continuous)).subset
+      fun A hA ↦ ⟨(_, _), hA, Matrix.ext fun i j ↦ Prod.ext (by simp) (by simp)⟩
+  let K₁ := C₁ * (fun A ↦ ((GeneralLinearGroup.map (algebraMap E (InfiniteAdeleRing E))
+    (rep A : GL ι E)⁻¹ * V.frame.1 : GL ι _) : Matrix ι ι (InfiniteAdeleRing E))) '' S
+  let K₂ := C₂ * (fun A ↦ ((GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) (rep A : GL ι E)⁻¹ *
+    V.frame.2 : GL ι _) : Matrix ι ι 𝔸ᶠ[E])) '' S
+  refine ⟨(adelicUnitaryGroup.toMatrixProd E s ⁻¹' (K₁ ×ˢ K₂))⁻¹,
+    ((adelicUnitaryGroup.isClosedEmbedding_toMatrixProd s).isCompact_preimage
+      ((hC₁.mul (hS.image _).isCompact).prod (hC₂.mul (hS.image _).isCompact))).inv,
+    fun g Y hY h₁ h₂ ↦ ?_⟩
   set W := MulOpposite.op g • V
-  -- `(x⁻¹ γ x g)⁻¹ = ((x g)⁻¹ Y) (Y'⁻¹ x)` in each component
+  have hW := And.intro W.star_mul_gram_mul_fst W.star_mul_gram_mul_snd
+  rw [gram_smul] at hW
+  -- `T Y ∈ S`: `Y = (x g) M` with `M` bounded, and `x g` pulls `J` back to `diag(s)` and `1_n`
+  have hTS : T Y ∈ S := by
+    refine ⟨⟨_, h₁, ?_⟩, ⟨_, h₂, ?_⟩⟩ <;>
+      simp only [T, Matrix.map_mul, conjTranspose_map _ fun x ↦ algebraMap_star_comm x]
+    · rw [GeneralLinearGroup.map_val_eq_mul_inv_mul W.frame.1,
+        conjTranspose_mul_mul_mul_of_star_mul_mul_eq hW.1]
+    · rw [GeneralLinearGroup.map_val_eq_mul_inv_mul W.frame.2,
+        conjTranspose_mul_mul_mul_of_star_mul_mul_eq hW.2, Matrix.mul_one]
+  have hγ : (rep (T Y) : GL ι E) * Y⁻¹ ∈ unitaryGroupOf V.gram := mem_unitaryGroupOf_iff.mpr (by
+    simpa only [Units.val_mul, star_eq_conjTranspose, GeneralLinearGroup.coe_inv] using
+      conjTranspose_mul_inv_mul_mul_mul_inv (isUnits_det_units _)
+        (Function.invFun_eq (f := fun Y : H ↦ T Y) ⟨⟨Y, hY⟩, rfl⟩).symm)
+  refine ⟨⟨_, hγ⟩, mul_mem (rep (T Y)).property (inv_mem hY), ?_⟩
   have hinv : ((V.rationalEmbedding ⟨_, hγ⟩ * g)⁻¹ : adelicUnitaryGroup E s) =
       (W.frame.1⁻¹ * GeneralLinearGroup.map (algebraMap E (InfiniteAdeleRing E)) Y *
-          (GeneralLinearGroup.map (algebraMap E (InfiniteAdeleRing E)) Y'⁻¹ * V.frame.1),
+          (GeneralLinearGroup.map (algebraMap E (InfiniteAdeleRing E)) (rep (T Y) : GL ι E)⁻¹ *
+            V.frame.1),
         W.frame.2⁻¹ * GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) Y *
-          (GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) Y'⁻¹ * V.frame.2)) := by
+          (GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) (rep (T Y) : GL ι E)⁻¹ * V.frame.2)) := by
     rw [InvMemClass.coe_inv, Subgroup.coe_mul, coe_rationalEmbedding, frame_smul]
     refine Prod.ext ?_ ?_ <;>
     · simp only [Prod.fst_inv, Prod.snd_inv, Prod.fst_mul, Prod.snd_mul, map_mul, map_inv,
         MulOpposite.unop_op]
       group
-  rw [hinv, Units.val_mul, Units.val_mul]
-  refine ⟨⟨_, fun i j w _ ↦ ?_, _, rfl, rfl⟩, ⟨_, fun i j ↦ ?_, _, rfl, rfl⟩⟩
-  · -- the entry `(i, j)` of `(x_∞ g_∞)⁻¹ Y` is a coordinate of the column `j` in `V · g`
-    have h := (W.norm_inv_frame_mulVec_apply_le_vectorLength _ i w).trans (hY j).2
-    rw [← col_map, ← GeneralLinearGroup.val_map_apply, ← col_mul_eq_mulVec_col, col_apply] at h
-    rw [Units.val_mul, mem_closedBall_zero_iff]
-    exact h
-  · -- the entry `(i, j)` of `(x_f g_f)⁻¹ Y` is integral, as the column `j` lies in `Λ_{V · g}`
-    have h := (mem_lattice_iff _).1 (hY j).1 i
-    rw [← col_map, ← GeneralLinearGroup.val_map_apply, ← col_mul_eq_mulVec_col, col_apply] at h
-    rw [Units.val_mul, SetLike.mem_coe]
-    exact h
+  rw [Set.mem_inv, Set.mem_preimage, adelicUnitaryGroup.toMatrixProd_apply, hinv]
+  exact ⟨Set.mul_mem_mul h₁ (Set.mem_image_of_mem _ hTS), Set.mul_mem_mul h₂ ⟨_, hTS, rfl⟩⟩
 
 /-! ### Short bases and Mahler's criterion -/
 
@@ -116,48 +144,29 @@ theorem exists_isCompact_forall_basis_exists_rationalPoints_mul_mem
         (∀ j, b j ∈ (MulOpposite.op g • V).lattice ∧
           (MulOpposite.op g • V).vectorLength (b j) ≤ r) →
         ∃ γ ∈ V.rationalPoints, γ * g ∈ C := by
-  obtain ⟨S, hS, hgram⟩ := exists_finite_forall_gram_mem (E := E) (ι := ι) (s := s) r
-  -- For each Gram matrix `A` fix one `rep A ∈ GL_n(E)` realising it, if there is one.
-  let T (Y : GL ι E) : Matrix ι ι E := (Y : Matrix ι ι E)ᴴ * V.gram * Y
-  let rep : Matrix ι ι E → GL ι E := Function.invFun T
-  let K₁ : Set (Matrix ι ι (InfiniteAdeleRing E)) :=
-    Set.matrix (Set.univ.pi fun w : InfinitePlace E ↦ Metric.closedBall (0 : w.Completion) r) *
-      (fun A ↦ ((GeneralLinearGroup.map (algebraMap E (InfiniteAdeleRing E)) (rep A)⁻¹ *
-        V.frame.1 : GL ι (InfiniteAdeleRing E)) : Matrix ι ι (InfiniteAdeleRing E))) '' S
-  let K₂ : Set (Matrix ι ι 𝔸ᶠ[E]) :=
-    Set.matrix (FiniteAdeleRing.integralAdeles (𝓞 E) E : Set 𝔸ᶠ[E]) *
-      (fun A ↦ ((GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) (rep A)⁻¹ * V.frame.2 :
-        GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E])) '' S
   -- each completion `E_w` is locally compact, so its closed balls are compact
   have hball (w : InfinitePlace E) : IsCompact (Metric.closedBall (0 : w.Completion) r) := by
     have : ProperSpace w.Completion := ProperSpace.of_locallyCompactSpace w.Completion
     exact isCompact_closedBall _ _
-  have hK : IsCompact (K₁ ×ˢ K₂) :=
-    ((isCompact_univ_pi hball).matrix.mul (hS.image _).isCompact).prod
-      ((FiniteAdeleRing.isCompact_integralAdeles (R := 𝓞 E) (K := E)).matrix.mul
-        (hS.image _).isCompact)
-  refine ⟨(adelicUnitaryGroup.toMatrixProd E s ⁻¹' (K₁ ×ˢ K₂))⁻¹,
-    ((adelicUnitaryGroup.isClosedEmbedding_toMatrixProd s).isCompact_preimage hK).inv,
-    fun g b hb ↦ ?_⟩
+  obtain ⟨C, hC, hmem⟩ := V.exists_isCompact_forall_exists_rationalEmbedding_mul_mem
+    (isCompact_univ_pi hball).matrix
+    (FiniteAdeleRing.isCompact_integralAdeles (R := 𝓞 E) (K := E)).matrix ⊤
+  refine ⟨C, hC, fun g b hb ↦ ?_⟩
   set W := MulOpposite.op g • V
   let Y : GL ι E := ⟨(Pi.basisFun E ι).toMatrix b, b.toMatrix (Pi.basisFun E ι),
     Basis.toMatrix_mul_toMatrix_flip _ _, Basis.toMatrix_mul_toMatrix_flip _ _⟩
-  have hcol (j : ι) : (Y : Matrix ι ι E).col j = b j :=
-    funext fun i ↦ by simp [Y, Basis.toMatrix_apply]
-  -- `T Y ∈ S`, the moved space having the Gram matrix of `V`
-  have hTS : T Y ∈ S := by
-    simpa only [W, gram_smul] using hgram W Y fun j ↦ by rw [hcol]; exact hb j
-  -- `γ = rep (T Y) Y⁻¹` is a rational isometry, as `T (rep (T Y)) = T Y`
-  have hγ : rep (T Y) * Y⁻¹ ∈ unitaryGroupOf V.gram := mem_unitaryGroupOf_iff.mpr (by
-    simpa only [Units.val_mul, star_eq_conjTranspose, GeneralLinearGroup.coe_inv] using
-      conjTranspose_mul_inv_mul_mul_mul_inv (isUnits_det_units _)
-        (Function.invFun_eq (f := T) ⟨Y, rfl⟩).symm)
-  refine ⟨V.rationalEmbedding ⟨_, hγ⟩, by rw [rationalPoints_def]; exact ⟨_, rfl⟩, ?_⟩
-  obtain ⟨h₁, h₂⟩ :=
-    coe_inv_rationalEmbedding_mul_mem V g (fun j ↦ by rw [hcol]; exact hb j) hγ
-  rw [Set.mem_inv, Set.mem_preimage, adelicUnitaryGroup.toMatrixProd_apply, Set.mem_prod]
-  refine ⟨Set.mul_subset_mul_left ?_ h₁, Set.mul_subset_mul_left ?_ h₂⟩ <;>
-  exact Set.singleton_subset_iff.2 (Set.mem_image_of_mem _ hTS)
+  have hY (j : ι) : (Y : Matrix ι ι E).col j ∈ W.lattice ∧
+      W.vectorLength ((Y : Matrix ι ι E).col j) ≤ r := by
+    rw [show (Y : Matrix ι ι E).col j = b j from funext fun i ↦ by simp [Y, Basis.toMatrix_apply]]
+    exact hb j
+  obtain ⟨γ, -, hγ⟩ := hmem g Y (Subgroup.mem_top Y) (fun i j w _ ↦ by
+    -- the entry `(i, j)` of `(x_∞ g_∞)⁻¹ Y` is a coordinate of the column `j` in `V · g`
+    rw [GeneralLinearGroup.mul_map_apply, mem_closedBall_zero_iff]
+    exact (W.norm_inv_frame_mulVec_apply_le_vectorLength _ i w).trans (hY j).2) fun i j ↦ by
+    -- the entry `(i, j)` of `(x_f g_f)⁻¹ Y` is integral, as the column `j` lies in `Λ_{V · g}`
+    rw [GeneralLinearGroup.mul_map_apply, SetLike.mem_coe]
+    exact (mem_lattice_iff _).1 (hY j).1 i
+  exact ⟨_, by rw [rationalPoints_def]; exact ⟨γ, rfl⟩, hγ⟩
 
 /-- **Mahler's criterion.** For a space `V` of any signs and every `R` there is a compact set
 `C ⊆ G(s)` such that every `g` of height `ht_V(g) ≤ R` lies in `Γ_V C`. -/

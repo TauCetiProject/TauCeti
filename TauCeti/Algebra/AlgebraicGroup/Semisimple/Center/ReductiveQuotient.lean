@@ -9,9 +9,10 @@ public import TauCeti.Algebra.AlgebraicGroup.Reductive.Lie
 public import TauCeti.Algebra.AlgebraicGroup.Semisimple.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Semisimple.Lie
 public import TauCeti.Algebra.AlgebraicGroup.Center.Lie
-public import TauCeti.Algebra.AlgebraicGroup.Reductive.CenterQuotient
+public import TauCeti.Algebra.AlgebraicGroup.Center.RepresentableQuotient
 import TauCeti.Algebra.AlgebraicGroup.Reductive.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Center.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Tangent
 import TauCeti.Algebra.AlgebraicGroup.Smooth.Injective
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.FormallySmooth
@@ -106,8 +107,8 @@ theorem semisimple_of_kernel_eq_center
 center-coinvariant functions, is semisimple in characteristic zero. -/
 theorem semisimple_centerQuotient
     (hG : reductiveCommHopfAlgProperty k G) :
-    semisimpleCommHopfAlgProperty k hG.centerQuotient :=
-  hG.semisimple_of_kernel_eq_center hG.centerQuotientι
-    hG.faithfullyFlat_centerQuotientι hG.kernelHopfIdeal_centerQuotientι_eq
+    semisimpleCommHopfAlgProperty k G.centerQuotient :=
+  hG.semisimple_of_kernel_eq_center G.centerQuotientι
+    G.faithfullyFlat_centerQuotientι G.kernelHopfIdeal_centerQuotientι_eq
 
 end TauCeti.reductiveCommHopfAlgProperty

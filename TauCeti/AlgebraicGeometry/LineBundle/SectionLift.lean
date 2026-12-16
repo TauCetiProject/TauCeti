@@ -65,6 +65,10 @@ bundle along such a morphism is
   `AlgebraicGeometry.Scheme.Hom.IsSectionLift.exists_eq_base_smul`: two lifts to an invertible
   sheaf differ by a unit global function of the source, and by an element of `R` when the source is
   a scheme over `Spec R` all of whose global functions come from `R`.
+* `AlgebraicGeometry.Scheme.Hom.IsSectionLift.map_smul_eq_mul`,
+  `AlgebraicGeometry.Scheme.Hom.IsSectionLift.exists_units_eq_mul`: for lifts to the structure
+  sheaf of the source, the action of a function is multiplication by its pull-back, and two such
+  lifts differ by multiplication with a unit global function of the source.
 * `AlgebraicGeometry.Scheme.Hom.IsSectionLift.nonvanishingLocus_apply`: for a lift `Φ` of `f`
   between invertible sheaves, the nonvanishing locus of `Φ s` is the preimage under `f` of that of
   `s`.
@@ -233,6 +237,14 @@ theorem map_smul (hΦ : f.IsSectionLift M M' Φ) (r : Γ(X, ⊤)) (s : Γ(M, ⊤
   rw [he, he, map_smulₛₗ, Scheme.Modules.Hom.app_smul]
   exact congrArg (fun ψ : Γ(X, ⊤) ⟶ Γ(X', ⊤) ↦ ψ r • _) f.appLE_eq_app
 
+open MonoidalCategory in
+/-- A lift `Φ` of `f` to the structure sheaf of the source maps the product `r • s` of a section
+with a global function `r` to the product of functions `f.appTop r * Φ s`. -/
+theorem map_smul_eq_mul {Φ : Γ(M, ⊤) → Γ(X', ⊤)} (hΦ : f.IsSectionLift M (𝟙_ X'.Modules) Φ)
+    (r : Γ(X, ⊤)) (s : Γ(M, ⊤)) : Φ (r • s) = f.appTop r * Φ s :=
+  -- the action of functions on the structure sheaf is multiplication
+  (hΦ.map_smul r s).trans (Scheme.Modules.unit_smul_eq_mul _ _ _ _)
+
 /-- **A lift along a quasi-compact scheme-theoretically dominant morphism is injective.** A lift
 of a quasi-compact scheme-theoretically dominant morphism `f`, from an invertible sheaf, is
 injective. -/
@@ -291,6 +303,17 @@ theorem isSectionLift_iff_exists_units_eq_smul
   rintro ⟨u, hu⟩
   obtain rfl : Ψ = _ := funext hu
   exact hΦ.units_smul u
+
+open MonoidalCategory in
+/-- **Two lifts to the structure sheaf are proportional.** Two lifts of a morphism to the
+structure sheaf of the source differ by multiplication with a unit global function of the
+source. -/
+theorem exists_units_eq_mul {Φ Ψ : Γ(M, ⊤) → Γ(X', ⊤)}
+    (hΦ : f.IsSectionLift M (𝟙_ X'.Modules) Φ) (hΨ : f.IsSectionLift M (𝟙_ X'.Modules) Ψ) :
+    ∃ u : Γ(X', ⊤)ˣ, ∀ s, Ψ s = u * Φ s := by
+  obtain ⟨u, hu⟩ := hΦ.exists_units_eq_smul hΨ
+  -- the action of functions on the structure sheaf is multiplication
+  exact ⟨u, fun s ↦ (hu s).trans (Scheme.Modules.unit_smul_eq_mul _ _ _ _)⟩
 
 /-- A lift `Φ` of a morphism `f` between invertible sheaves pulls nonvanishing loci back: the locus
 where `Φ s` does not vanish is the preimage under `f` of the locus where `s` does not vanish. -/

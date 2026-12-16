@@ -176,7 +176,7 @@ points that `σ` carries into `S`. -/
 theorem pullback_reverse (S : Set (criticalPoints 𝓘(ℝ, E) f')) [DecidablePred (· ∈ S)] :
     (𝔬'.reverse S).pullback hf hσX =
       (𝔬'.pullback hf hσX).reverse (criticalPointsEquivOfComp hf ⁻¹' S) := by
-  ext p
+  ext p : 2
   · simp
   · refine heq_of_eq (funext fun p ↦ ?_)
     simp only [pullback_orientation, reverse_orientation, Set.mem_preimage]

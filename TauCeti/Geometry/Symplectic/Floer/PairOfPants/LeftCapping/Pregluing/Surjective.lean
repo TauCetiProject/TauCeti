@@ -78,7 +78,11 @@ namespace `TauCeti.SymplecticForm`; the cokernel vanishes by the theorem of
 the namespace `TauCeti.SymplecticForm`.
 
 The target is a symplectic vector space. A bound on a right inverse of `D_{w_R}` uniform in `R`,
-which the Newton iteration of the gluing theorem needs, is not treated here, at either end.
+which the Newton iteration of the gluing theorem needs, is not treated here, at either end. It is
+proved in `TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping.Pregluing.Coefficient` at the
+input end and in
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping.Pregluing.OutputCoefficient` at the
+recentred output end.
 
 ## References
 

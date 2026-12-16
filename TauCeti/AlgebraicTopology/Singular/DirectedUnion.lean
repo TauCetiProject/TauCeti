@@ -43,6 +43,9 @@ cokernels commute with colimits (`TauCeti.isColimitOfIsColimitCokernelCofork`).
 
 ## Main definitions and results
 
+* `TauCeti.exists_toSSet_map_app_eq`: for a cocone of spaces whose legs are inducing, such that
+  every compact subset of the apex lies in the range of a leg, every singular simplex of the apex
+  comes from a space of the diagram.
 * `TauCeti.isColimitMapCoconeToSSet`: for a cocone over a filtered diagram of spaces whose legs
   are embeddings, such that every compact subset of the apex lies in the range of a leg, the
   singular simplicial sets form a colimit cocone.
@@ -84,6 +87,15 @@ section SSet
 
 variable {J : Type*} [Category J] {F : J ⥤ TopCat.{w}} (c : Cocone F)
 
+/-- Let `c` be a cocone over a diagram of spaces whose legs are inducing, such that every compact
+subset of the apex lies in the range of some leg. Then every singular simplex of `c.pt` comes from
+one of the spaces of the diagram, since its image is compact. -/
+lemma exists_toSSet_map_app_eq (hc : ∀ j, IsInducing (c.ι.app j))
+    (hK : ∀ K : Set c.pt, IsCompact K → ∃ j, K ⊆ Set.range (c.ι.app j)) {n : SimplexCategoryᵒᵖ}
+    (σ : (toSSet.obj c.pt).obj n) : ∃ j τ, (toSSet.map (c.ι.app j)).app n τ = σ := by
+  obtain ⟨j, hj⟩ := hK _ (isCompact_range (c.pt.toSSetObjEquiv n σ).continuous)
+  exact ⟨j, ((hc j).mem_range_toSSet_map_app_iff n σ).2 hj⟩
+
 /-- **Singular simplices have compact support.** Let `c` be a cocone over a filtered diagram of
 spaces whose legs are embeddings, such that every compact subset of the apex lies in the range of
 some leg. Then the singular simplicial sets of the diagram form a colimit cocone with apex the
@@ -93,9 +105,7 @@ def isColimitMapCoconeToSSet [IsFiltered J] (hc : ∀ j, IsEmbedding (c.ι.app j
     IsColimit (toSSet.mapCocone c) :=
   evaluationJointlyReflectsColimits _ fun n ↦ by
     refine Types.FilteredColimit.isColimitOf' _ _ (fun σ ↦ ?_) (fun j x y hxy ↦ ?_)
-    · obtain ⟨j, hj⟩ := hK _ (isCompact_range (c.pt.toSSetObjEquiv n σ).continuous)
-      obtain ⟨τ, hτ⟩ :=
-        ((hc j).isInducing.mem_range_toSSet_map_app_iff n σ).2 hj
+    · obtain ⟨j, τ, hτ⟩ := exists_toSSet_map_app_eq c (fun j ↦ (hc j).isInducing) hK σ
       exact ⟨j, τ, hτ.symm⟩
     · refine ⟨j, 𝟙 j, ?_⟩
       have : Mono (c.ι.app j) := (TopCat.mono_iff_injective _).2 (hc j).injective

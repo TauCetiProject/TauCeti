@@ -382,7 +382,7 @@ private theorem pos_add_mem_of_basis_pair (hi : IsIntegralLattice i)
   have hn_nn : 0 ≤ B.repr (i ((n + 1 : ℕ) • c 0 + c 1)) j :=
     (B.mem_pointedCone_hull_range_iff _).1 (hτ_range ▸ hvn) j
   by_contra hle
-  rw [not_lt, map_add, Finsupp.add_apply] at hle
+  rw [not_lt, map_add, add_apply] at hle
   have h0m : B.repr (i ((m + 1 : ℕ) • c 0 + c 1)) j = 0 := by linarith
   have h0n : B.repr (i ((n + 1 : ℕ) • c 0 + c 1)) j = 0 := by linarith
   have hcoord : B.coord j = 0 := LinearMap.ext_on (span_basis_pair_samples_eq_top hi c hne) <| by

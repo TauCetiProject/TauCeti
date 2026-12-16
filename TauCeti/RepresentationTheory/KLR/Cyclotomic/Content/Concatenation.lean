@@ -7,8 +7,8 @@ module
 
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Content.Basic
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Concatenation.Basic
+public import TauCeti.RepresentationTheory.KLR.Content.Concatenation
 public import TauCeti.RingTheory.Idempotents.Corner.Commuting
-public import TauCeti.RingTheory.Idempotents.TensorProduct
 
 /-!
 # Fixed-content cyclotomic concatenation
@@ -18,6 +18,11 @@ whose final block has content `ν`. It is supported on total content `β + ν`.
 The initial-block map restricts to a unital algebra map from `R^Λ(β)` to the corner
 at this projection. Taking `ν` to be a simple root gives the scalar action used by
 cyclotomic induction `R^Λ(β + αᵢ)e(β,i)`.
+
+The fixed-content quotients for propositionally equal strand counts and contents are identified
+by `contentCastAlgEquiv`. Cutting by `e(β, ν)` and then by `e(β + ν, μ)` is cutting by
+`e(β, ν + μ)` when every sequence of content `ν + μ` starts with one of content `ν`
+(`initialBlockMap_concatIdempotent_mul_concatIdempotent`).
 
 The projection can vanish, so the map is not asserted to be injective. All constructions
 work over arbitrary commutative rings and for all parameter families.
@@ -48,7 +53,7 @@ variable {I k : Type*} [Fintype I] [DecidableEq I] [CommRing k]
 zero if the specified contents do not have these heights. -/
 def concatIdempotent : CyclotomicQuiverHeckeAlgebra P (n + m) Λ :=
   initialBlockMap P Λ n (n + m) (by omega) (mkAlgHom (contentIdempotent β)) *
-    mkAlgHom (blockMap P n m (n + m) le_rfl (contentIdempotent ν))
+    finalBlockMap P Λ n m (contentIdempotent ν)
 
 /-- The block projection is the image of the tensor of the two content projections. -/
 theorem concatIdempotent_eq_concat :
@@ -70,7 +75,7 @@ theorem concatIdempotent_eq_sum :
 theorem concatIdempotent_def :
     concatIdempotent P Λ n m β ν =
       initialBlockMap P Λ n (n + m) (by omega) (mkAlgHom (contentIdempotent β)) *
-        mkAlgHom (blockMap P n m (n + m) le_rfl (contentIdempotent ν)) :=
+        finalBlockMap P Λ n m (contentIdempotent ν) :=
   (rfl)
 
 /-- The block projection is idempotent. -/
@@ -124,10 +129,9 @@ def contentInitialBlockMap :
     (isIdempotentElem_mkAlgHom_contentIdempotent (P := P) (n := n) (Λ := Λ) β).Corner →ₐ[k]
       (isIdempotentElem_concatIdempotent P Λ n m β ν).Corner :=
   (isIdempotentElem_mkAlgHom_contentIdempotent β).cornerAlgHomMul
-    ((isIdempotentElem_contentIdempotent ν).map
-      (mkAlgHom.comp (blockMap P n m (n + m) le_rfl)))
+    ((isIdempotentElem_contentIdempotent ν).map (finalBlockMap P Λ n m))
     (initialBlockMap P Λ n (n + m) (by omega))
-    (fun x => commute_initialBlockMap_mkAlgHom_blockMap _ _ le_rfl x _)
+    (fun x => commute_initialBlockMap_finalBlockMap P Λ n m x _)
 
 /-- The fixed-content map is the initial-block map followed by the final content projection. -/
 @[simp]
@@ -136,8 +140,272 @@ theorem val_contentInitialBlockMap_apply
       (P := P) (n := n) (Λ := Λ) β).Corner) :
     (contentInitialBlockMap P Λ n m β ν x).val =
       initialBlockMap P Λ n (n + m) (by omega) x.val *
-        mkAlgHom (blockMap P n m (n + m) le_rfl (contentIdempotent ν)) := by
+        finalBlockMap P Λ n m (contentIdempotent ν) := by
   exact IsIdempotentElem.val_cornerAlgHomMul_apply _ _ _ _ x
+
+/-- The two-block projection viewed inside the total-content cyclotomic algebra. -/
+def contentConcatIdempotent :
+    (isIdempotentElem_mkAlgHom_contentIdempotent
+      (P := P) (n := n + m) (Λ := Λ) (β + ν)).Corner :=
+  (isIdempotentElem_mkAlgHom_contentIdempotent (β + ν)).compressAlgHom k
+    (isMulCentral_mkAlgHom_contentIdempotent (β + ν)) (concatIdempotent P Λ n m β ν)
+
+/-- The block projection inside total content is its central compression. -/
+theorem contentConcatIdempotent_def :
+    contentConcatIdempotent P Λ n m β ν =
+      (isIdempotentElem_mkAlgHom_contentIdempotent (β + ν)).compressAlgHom k
+        (isMulCentral_mkAlgHom_contentIdempotent (β + ν))
+        (concatIdempotent P Λ n m β ν) := (rfl)
+
+/-- The ambient value of the total-content block projection is the two-block projection. -/
+@[simp]
+theorem val_contentConcatIdempotent :
+    (contentConcatIdempotent P Λ n m β ν).val = concatIdempotent P Λ n m β ν := by
+  simp [contentConcatIdempotent, IsIdempotentElem.val_compressAlgHom]
+
+/-- The two-block projection is idempotent inside its total-content algebra. -/
+theorem isIdempotentElem_contentConcatIdempotent :
+    IsIdempotentElem (contentConcatIdempotent P Λ n m β ν) :=
+  (isIdempotentElem_concatIdempotent P Λ n m β ν).map
+    ((isIdempotentElem_mkAlgHom_contentIdempotent (β + ν)).compressAlgHom k
+      (isMulCentral_mkAlgHom_contentIdempotent (β + ν)))
+
+/-- The initial-block scalar map, with its target inside the total-content algebra.
+This is the unital map into a corner defining cyclotomic induction. -/
+def contentInductionMap :
+    (isIdempotentElem_mkAlgHom_contentIdempotent (P := P) (n := n) (Λ := Λ) β).Corner →ₐ[k]
+      (isIdempotentElem_contentConcatIdempotent P Λ n m β ν).Corner :=
+  ((isIdempotentElem_concatIdempotent P Λ n m β ν).cornerAlgHom
+    (isIdempotentElem_contentConcatIdempotent P Λ n m β ν)
+    ((isIdempotentElem_mkAlgHom_contentIdempotent (β + ν)).compressAlgHom k
+      (isMulCentral_mkAlgHom_contentIdempotent (β + ν)))
+    rfl).comp (contentInitialBlockMap P Λ n m β ν)
+
+/-- Initial-block scalars inside the nested corner are obtained by total-content compression. -/
+@[simp]
+theorem val_contentInductionMap_apply
+    (x : (isIdempotentElem_mkAlgHom_contentIdempotent
+      (P := P) (n := n) (Λ := Λ) β).Corner) :
+    (contentInductionMap P Λ n m β ν x).val =
+      (isIdempotentElem_mkAlgHom_contentIdempotent (β + ν)).compressAlgHom k
+        (isMulCentral_mkAlgHom_contentIdempotent (β + ν))
+        (contentInitialBlockMap P Λ n m β ν x).val :=
+  IsIdempotentElem.val_cornerAlgHom_apply _ _ _ _ _
+
+/-- `e(ν)` on the final block is absorbed by `e(γ, ν)`. -/
+@[simp]
+theorem finalBlockMap_contentIdempotent_mul_concatIdempotent (γ : I →₀ ℕ) :
+    finalBlockMap P Λ n m (contentIdempotent ν) * concatIdempotent P Λ n m γ ν =
+      concatIdempotent P Λ n m γ ν := by
+  rw [concatIdempotent_def, ← mul_assoc,
+    ← (commute_initialBlockMap_finalBlockMap P Λ n m _ _).eq, mul_assoc,
+    ((isIdempotentElem_contentIdempotent ν).map (finalBlockMap P Λ n m)).eq]
+
+/-- Cut down by the total-content projection, the initial-block action of `b ∈ R^Λ(β)` is the
+initial-block image of `b` times the block projection `e(β,ν)`. -/
+theorem mkAlgHom_contentIdempotent_mul_val_contentInitialBlockMap
+    (b : (isIdempotentElem_mkAlgHom_contentIdempotent (P := P) (n := n) (Λ := Λ) β).Corner) :
+    mkAlgHom (contentIdempotent (β + ν)) * (contentInitialBlockMap P Λ n m β ν b).val =
+      initialBlockMap P Λ n (n + m) (by omega) b.val * concatIdempotent P Λ n m β ν := by
+  rw [val_contentInitialBlockMap_apply]
+  conv_lhs => rw [← IsIdempotentElem.corner_val_mul _ b]
+  rw [map_mul, mul_assoc, ← concatIdempotent_def, ← mul_assoc,
+    ((isMulCentral_mkAlgHom_contentIdempotent (β + ν)).comm _).eq, mul_assoc,
+    mkAlgHom_contentIdempotent_mul_concatIdempotent]
+
+section SequenceIdempotents
+
+variable {P Λ β ν} {n m : ℕ}
+
+/-- The induction map sends the compressed sequence idempotent `e(j)` of content `β` to the sum
+of the `e(jl)` over the sequences `l` of content `ν`, that is to `e(j) ⊗ 1` in `R^Λ(β + ν)`. -/
+theorem val_contentInductionMap_compress_mkAlgHom_e {j : Fin n → I} (hj : content j = β) :
+    (contentInductionMap P Λ n m β ν
+        ((isIdempotentElem_mkAlgHom_contentIdempotent (Λ := Λ) β).compress
+          (mkAlgHom (e (P := P) j)))).val =
+      (isIdempotentElem_mkAlgHom_contentIdempotent (Λ := Λ) (β + ν)).compress
+        (∑ l : Fin m → I with content l = ν, mkAlgHom (e (P := P) (Fin.append j l))) := by
+  rw [val_contentInductionMap_apply, IsIdempotentElem.compressAlgHom_apply,
+    val_contentInitialBlockMap_apply, val_compress_mkAlgHom_e hj, ← concat_tmul]
+  congr 1
+  rw [contentIdempotent_def, TensorProduct.tmul_sum, map_sum]
+  simp only [concat_mkAlgHom_e_tmul_e]
+
+/-- The induction map along `mα_i` sends the compressed sequence idempotent `e(j)` of content
+`β` to the compressed idempotent `e(j iᵐ)` of the extended sequence. -/
+theorem val_contentInductionMap_single_compress_mkAlgHom_e {j : Fin n → I} (hj : content j = β)
+    (i : I) (m : ℕ) :
+    (contentInductionMap P Λ n (Finsupp.single i m).degree β (Finsupp.single i m)
+        ((isIdempotentElem_mkAlgHom_contentIdempotent (Λ := Λ) β).compress
+          (mkAlgHom (e (P := P) j)))).val =
+      (isIdempotentElem_mkAlgHom_contentIdempotent (Λ := Λ) (β + Finsupp.single i m)).compress
+        (mkAlgHom (e (P := P) (Fin.append j fun _ ↦ i))) := by
+  rw [val_contentInductionMap_compress_mkAlgHom_e hj]
+  congr 1
+  generalize hN : (Finsupp.single i m).degree = N
+  rw [Finsupp.degree_single] at hN
+  subst hN
+  simp only [content_eq_single_iff, Finset.filter_eq', Finset.mem_univ, ite_true,
+    Finset.sum_singleton]
+
+end SequenceIdempotents
+
+end CyclotomicQuiverHeckeAlgebra
+
+namespace CyclotomicQuiverHeckeAlgebra
+
+open QuiverHeckeAlgebra
+
+variable {I k : Type*} [Fintype I] [DecidableEq I] [CommRing k]
+  {A : SymmetrizableDatum I} (P : Parameters A k) (Λ : I → ℕ)
+
+/-- The transport `castAlgEquiv` sends a content projection to the content projection of an equal
+content. -/
+theorem castAlgEquiv_mkAlgHom_contentIdempotent {n m : ℕ} (h : n = m) {γ γ' : I →₀ ℕ}
+    (hγ : γ = γ') :
+    castAlgEquiv P Λ h (mkAlgHom (contentIdempotent (P := P) (n := n) γ)) =
+      mkAlgHom (contentIdempotent γ') := by
+  subst h hγ
+  simp
+
+/-- The fixed-content cyclotomic quotients for equal strand counts and equal contents are
+isomorphic. -/
+def contentCastAlgEquiv {n m : ℕ} (h : n = m) {γ γ' : I →₀ ℕ} (hγ : γ = γ') :
+    (isIdempotentElem_mkAlgHom_contentIdempotent (P := P) (n := n) (Λ := Λ) γ).Corner ≃ₐ[k]
+      (isIdempotentElem_mkAlgHom_contentIdempotent (P := P) (n := m) (Λ := Λ) γ').Corner :=
+  IsIdempotentElem.cornerAlgEquiv _ _ (castAlgEquiv P Λ h)
+    (castAlgEquiv_mkAlgHom_contentIdempotent P Λ h hγ)
+
+/-- On ambient values, `contentCastAlgEquiv` is the initial-block map. -/
+@[simp]
+theorem val_contentCastAlgEquiv_apply {n m : ℕ} (h : n = m) {γ γ' : I →₀ ℕ} (hγ : γ = γ')
+    (x : (isIdempotentElem_mkAlgHom_contentIdempotent (P := P) (n := n) (Λ := Λ) γ).Corner) :
+    (contentCastAlgEquiv P Λ h hγ x).val = initialBlockMap P Λ n m h.le x.val := by
+  rw [contentCastAlgEquiv, IsIdempotentElem.val_cornerAlgEquiv_apply, castAlgEquiv_apply]
+
+/-- The inverse of `contentCastAlgEquiv` is the transport in the other direction. -/
+@[simp]
+theorem contentCastAlgEquiv_symm {n m : ℕ} (h : n = m) {γ γ' : I →₀ ℕ} (hγ : γ = γ') :
+    (contentCastAlgEquiv P Λ h hγ).symm = contentCastAlgEquiv P Λ h.symm hγ.symm :=
+  AlgEquiv.ext fun x ↦ Subtype.ext <| by
+    rw [val_contentCastAlgEquiv_apply, contentCastAlgEquiv,
+      IsIdempotentElem.val_cornerAlgEquiv_symm_apply, castAlgEquiv_symm, castAlgEquiv_apply]
+
+/-- Transport along reflexivity is the identity on the fixed-content algebra. -/
+@[simp]
+theorem contentCastAlgEquiv_refl (n : ℕ) (γ : I →₀ ℕ) :
+    contentCastAlgEquiv P Λ (rfl : n = n) (rfl : γ = γ) = AlgEquiv.refl := by
+  apply AlgEquiv.ext
+  intro x
+  apply Subtype.ext
+  simp
+
+/-- Successive fixed-content transports compose along the composite equalities. -/
+@[simp]
+theorem contentCastAlgEquiv_trans {n m l : ℕ} (h : n = m) (h' : m = l)
+    {γ γ' γ'' : I →₀ ℕ} (hγ : γ = γ') (hγ' : γ' = γ'') :
+    (contentCastAlgEquiv P Λ h hγ).trans (contentCastAlgEquiv P Λ h' hγ') =
+      contentCastAlgEquiv P Λ (h.trans h') (hγ.trans hγ') := by
+  apply AlgEquiv.ext
+  intro x
+  apply Subtype.ext
+  simp
+
+/-- The transport of fixed-content algebras commutes with compression. -/
+@[simp]
+theorem contentCastAlgEquiv_compressAlgHom {n m : ℕ} (h : n = m) {γ γ' : I →₀ ℕ}
+    (hγ : γ = γ') (x : CyclotomicQuiverHeckeAlgebra P n Λ) :
+    contentCastAlgEquiv P Λ h hγ
+        ((isIdempotentElem_mkAlgHom_contentIdempotent (P := P) (n := n) (Λ := Λ) γ).compressAlgHom
+          k (isMulCentral_mkAlgHom_contentIdempotent γ) x) =
+      (isIdempotentElem_mkAlgHom_contentIdempotent (P := P) (n := m) (Λ := Λ) γ').compressAlgHom k
+        (isMulCentral_mkAlgHom_contentIdempotent γ') (initialBlockMap P Λ n m h.le x) := by
+  rw [IsIdempotentElem.compressAlgHom_apply, IsIdempotentElem.compressAlgHom_apply,
+    contentCastAlgEquiv, IsIdempotentElem.cornerAlgEquiv_compress, castAlgEquiv_apply]
+
+/-- The image of a two-block projection under the next initial-block map is the product
+of its ambient initial-block image and the final content projection. -/
+theorem val_contentInitialBlockMap_contentConcatIdempotent (n₁ n₂ n₃ : ℕ)
+    (β ν μ : I →₀ ℕ) :
+    (contentInitialBlockMap P Λ (n₁ + n₂) n₃ (β + ν) μ
+      (contentConcatIdempotent P Λ n₁ n₂ β ν)).val =
+      initialBlockMap P Λ (n₁ + n₂) (n₁ + n₂ + n₃) (by omega)
+        (concatIdempotent P Λ n₁ n₂ β ν) *
+        finalBlockMap P Λ (n₁ + n₂) n₃ (contentIdempotent μ) := by
+  rw [val_contentInitialBlockMap_apply, val_contentConcatIdempotent]
+
+section Blocks
+
+variable {P Λ} {n₁ n₂ n₃ M L : ℕ} (β ν μ : I →₀ ℕ) {ρ : I →₀ ℕ}
+  (hνμ : ∀ j : Fin (n₂ + n₃) → I, content j = ν + μ →
+    content (fun r : Fin n₂ ↦ j (Fin.castAdd n₃ r)) = ν)
+include hνμ
+
+/-- **Transitivity of block projections.** Cutting by `e(β,ν)` on the first strands and then by
+`e(β + ν, μ)` is cutting by `e(β, ρ)`, `ρ = ν + μ`, provided every sequence of content `ν + μ`
+starts with one of content `ν`. -/
+theorem initialBlockMap_concatIdempotent_mul_concatIdempotent (hM : n₁ + n₂ = M)
+    (hL : n₂ + n₃ = L) (hρ : ν + μ = ρ) :
+    initialBlockMap P Λ (n₁ + n₂) (M + n₃) (by omega) (concatIdempotent P Λ n₁ n₂ β ν) *
+        concatIdempotent P Λ M n₃ (β + ν) μ =
+      initialBlockMap P Λ (n₁ + L) (M + n₃) (by omega)
+        (concatIdempotent P Λ n₁ L β ρ) := by
+  have h := congrArg (mkAlgHom (P := P) (Λ := Λ))
+    (QuiverHeckeAlgebra.blockMap_concatIdempotent_mul_concatIdempotent
+      β ν μ hνμ hM hL hρ)
+  simpa only [concatIdempotent_def, QuiverHeckeAlgebra.concatIdempotent_def,
+    QuiverHeckeAlgebra.concat_tmul, map_mul, initialBlockMap_mkAlgHom,
+    finalBlockMap_apply] using h
+
+/-- `e(β, ν) e(μ) e(β + ν, μ) = e(β, ρ)`, `ρ = ν + μ`, with `e(β, ν)` and `e(μ)` placed on the
+initial and final blocks, provided every sequence of content `ν + μ` starts with one of
+content `ν`. -/
+theorem initialBlockMap_concatIdempotent_mul_finalBlockMap_mul_concatIdempotent (hM : n₁ + n₂ = M)
+    (hL : n₂ + n₃ = L) (hρ : ν + μ = ρ) :
+    initialBlockMap P Λ (n₁ + n₂) (M + n₃) (by omega) (concatIdempotent P Λ n₁ n₂ β ν) *
+        finalBlockMap P Λ M n₃ (contentIdempotent μ) * concatIdempotent P Λ M n₃ (β + ν) μ =
+      initialBlockMap P Λ (n₁ + L) (M + n₃) (by omega)
+        (concatIdempotent P Λ n₁ L β ρ) := by
+  rw [mul_assoc, finalBlockMap_contentIdempotent_mul_concatIdempotent,
+    initialBlockMap_concatIdempotent_mul_concatIdempotent β ν μ hνμ hM hL hρ]
+
+/-- The projection `e(β, ν) e(μ)` fixes `e(β, ρ)`, `ρ = ν + μ`, on the left, provided every
+sequence of content `ν + μ` starts with one of content `ν`. -/
+theorem initialBlockMap_concatIdempotent_mul_finalBlockMap_mul_initialBlockMap_concatIdempotent
+    (hM : n₁ + n₂ = M)
+    (hL : n₂ + n₃ = L) (hρ : ν + μ = ρ) :
+    initialBlockMap P Λ (n₁ + n₂) (M + n₃) (by omega) (concatIdempotent P Λ n₁ n₂ β ν) *
+        finalBlockMap P Λ M n₃ (contentIdempotent μ) *
+        initialBlockMap P Λ (n₁ + L) (M + n₃) (by omega)
+          (concatIdempotent P Λ n₁ L β ρ) =
+      initialBlockMap P Λ (n₁ + L) (M + n₃) (by omega)
+        (concatIdempotent P Λ n₁ L β ρ) := by
+  rw [← initialBlockMap_concatIdempotent_mul_finalBlockMap_mul_concatIdempotent
+    β ν μ hνμ hM hL hρ, ← mul_assoc]
+  subst hM
+  -- The projection `e(β, ν) e(μ)` is the image of the idempotent `e(β, ν)` of `R^Λ(β + ν)`.
+  have h := IsIdempotentElem.Corner.isIdempotentElem_val
+    ((isIdempotentElem_contentConcatIdempotent P Λ n₁ n₂ β ν).map
+      (contentInitialBlockMap P Λ (n₁ + n₂) n₃ (β + ν) μ))
+  rw [val_contentInitialBlockMap_contentConcatIdempotent] at h
+  rw [h.eq]
+
+/-- The projection `e(β + ν, μ)` fixes `e(β, ρ)`, `ρ = ν + μ`, on the left, provided every
+sequence of content `ν + μ` starts with one of content `ν`. -/
+theorem concatIdempotent_mul_initialBlockMap_concatIdempotent (hM : n₁ + n₂ = M)
+    (hL : n₂ + n₃ = L) (hρ : ν + μ = ρ) :
+    concatIdempotent P Λ M n₃ (β + ν) μ *
+        initialBlockMap P Λ (n₁ + L) (M + n₃) (by omega)
+          (concatIdempotent P Λ n₁ L β ρ) =
+      initialBlockMap P Λ (n₁ + L) (M + n₃) (by omega)
+        (concatIdempotent P Λ n₁ L β ρ) := by
+  rw [← initialBlockMap_concatIdempotent_mul_finalBlockMap_mul_concatIdempotent
+    β ν μ hνμ hM hL hρ, ← mul_assoc]
+  subst hM
+  rw [← val_contentInitialBlockMap_contentConcatIdempotent,
+    IsIdempotentElem.mul_corner_val]
+
+end Blocks
 
 end CyclotomicQuiverHeckeAlgebra
 

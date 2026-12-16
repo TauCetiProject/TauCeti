@@ -165,10 +165,8 @@ theorem isLocallyConstant_eulerCharBelow_fiber [IsNoetherianRing R] [CompactSpac
         (Spec.map (CommRingCat.ofHom (algebraMap R p.asIdeal.ResidueField))))
         ((Scheme.Modules.pullback (pullback.fst (X ↘ Spec (.of R))
           (Spec.map (CommRingCat.ofHom (algebraMap R p.asIdeal.ResidueField))))).obj M) n := by
-  -- A finite affine open cover has affine finite intersections, as `X` has affine diagonal.
-  let 𝒰 := X.affineCover.finiteSubcover
-  exact isLocallyConstant_eulerCharBelow_fiber_aux M (fun i : 𝒰.I₀ ↦ (𝒰.f i).opensRange)
-    (fun s hs ↦ IsAffineOpen.finset_inf s hs fun i _ ↦ isAffineOpen_opensRange (𝒰.f i))
-    𝒰.iSup_opensRange hM hfin n fun p m h _ ↦ hn p m h
+  obtain ⟨ι, _, _, U, hU, hcover⟩ := X.exists_finite_linearOrder_cover_isAffineOpen_inf
+  exact isLocallyConstant_eulerCharBelow_fiber_aux M U hU hcover hM hfin n
+    fun p m h _ ↦ hn p m h
 
 end TauCeti.AlgebraicGeometry

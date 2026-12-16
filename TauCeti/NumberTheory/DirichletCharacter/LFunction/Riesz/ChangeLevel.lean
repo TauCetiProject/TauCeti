@@ -34,10 +34,16 @@ tail of size at most `2 log p`.
 When `χ` is principal, so is `χ°`, and the Riesz remainder of either one also subtracts
 `y log y - y`; these terms cancel in the difference, which is therefore the one bounded here.
 `TauCeti.PrimitiveDirichletCharacter.rieszRemainder_of` rewrites the bundled remainder of `χ°`
-in this form.
+in this form. For the principal character modulo a prime `p`, the exact difference at
+`y ≥ 1` is `log p · (K + y / (p ^ K · (p - 1)))`, where `K = ⌊log_p y⌋`.
+It grows without bound, already for the principal character modulo two.
 
 ## Main results
 
+* `DirichletCharacter.rieszSum_add_mul_logDeriv_entireLFunction_sub_primitiveCharacter`:
+  the exact correction as a sum over prime factors of the modulus.
+* `DirichletCharacter.rieszSum_add_mul_logDeriv_entireLFunction_one_sub_of_prime`:
+  the correction for the principal character at a prime modulus.
 * `DirichletCharacter.rieszSum_ite_dvd_mul_vonMangoldt`: the first Riesz sum of `ψ Λ` restricted
   to the multiples of a prime `p` is `∑_{1 ≤ k, p ^ k ≤ y} ψ(p) ^ k log p (y / p ^ k - 1)`.
 * `DirichletCharacter.norm_rieszSum_add_mul_logDeriv_entireLFunction_sub_primitiveCharacter_le`:
@@ -53,7 +59,7 @@ in this form.
 
 public section
 
-open ArithmeticFunction Finset TauCeti
+open ArithmeticFunction Filter Finset TauCeti
 
 namespace DirichletCharacter
 
@@ -104,12 +110,102 @@ private theorem neg_sum_add_mul_eq {p : ℕ} {w : ℂ} (hr1 : w / p ≠ 1) (y : 
   field_simp
   ring
 
-/-- For `‖w‖ ≤ 1` and `y ≥ 1`, the per-prime comparison
-`-(∑_{1 ≤ k, p ^ k ≤ y} log p · w ^ k (y / p ^ k - 1)) + y w p⁻¹ log p / (1 - w p⁻¹)` is
-at most `2 (1 + log y) log p` in norm. -/
-private theorem norm_neg_sum_add_mul_le (p : ℕ) {w : ℂ} (hw : ‖w‖ ≤ 1) {y : ℝ} (hy : 1 ≤ y) :
-    ‖-(∑ k ∈ Icc 1 (Nat.log p ⌊y⌋₊), (Real.log p : ℂ) * w ^ k * ((y : ℂ) / (p : ℂ) ^ k - 1)) +
-      y * (w * (p : ℂ) ^ (-1 : ℂ) * Complex.log p / (1 - w * (p : ℂ) ^ (-1 : ℂ)))‖ ≤
+/-- The difference of the corrected Riesz sums of a character and its primitive character,
+as a finite sum over the deleted Euler factors. At each prime the contribution consists of
+a character sum through the cutoff and the tail of a geometric series. -/
+theorem rieszSum_add_mul_logDeriv_entireLFunction_sub_primitiveCharacter {N : ℕ}
+    [NeZero N] (χ : DirichletCharacter ℂ N) (y : ℝ) :
+    (rieszSum (fun n ↦ χ n * (Λ n : ℂ)) y + y * logDeriv χ.entireLFunction 1) -
+      (rieszSum (fun n ↦ χ.primitiveCharacter n * (Λ n : ℂ)) y +
+        y * logDeriv χ.primitiveCharacter.entireLFunction 1) =
+      ∑ p ∈ N.primeFactors, (Real.log p : ℂ) *
+        (∑ k ∈ Icc 1 (Nat.log p ⌊y⌋₊), χ.primitiveCharacter p ^ k +
+          y * (χ.primitiveCharacter p / p) ^ (Nat.log p ⌊y⌋₊ + 1) /
+            (1 - χ.primitiveCharacter p / p)) := by
+  set b : ℕ → ℕ → ℂ := fun p n ↦ if p ∣ n then χ.primitiveCharacter n * (Λ n : ℂ) else 0
+  have hsum : rieszSum (fun n ↦ χ.primitiveCharacter n * (Λ n : ℂ)) y -
+      rieszSum (fun n ↦ χ n * (Λ n : ℂ)) y = ∑ p ∈ N.primeFactors, rieszSum (b p) y := by
+    rw [← rieszSum_sub, ← rieszSum_sum]
+    congr 1
+    funext n
+    rw [Pi.sub_apply, Finset.sum_apply]
+    exact χ.primitiveCharacter_mul_vonMangoldt_sub_mul_vonMangoldt n
+  have hlog := χ.logDeriv_entireLFunction_sub_primitiveCharacter (s := 1)
+    (prod_one_sub_mul_prime_cpow_ne_zero _ (by simp))
+    (χ.primitiveCharacter.entireLFunction_ne_zero_of_one_le_re (by simp))
+  have heq : (rieszSum (fun n ↦ χ n * (Λ n : ℂ)) y + y * logDeriv χ.entireLFunction 1) -
+      (rieszSum (fun n ↦ χ.primitiveCharacter n * (Λ n : ℂ)) y +
+        y * logDeriv χ.primitiveCharacter.entireLFunction 1) =
+      ∑ p ∈ N.primeFactors, (-rieszSum (b p) y +
+        y * logDeriv (fun z : ℂ ↦ 1 - χ.primitiveCharacter p * (p : ℂ) ^ (-z)) 1) := by
+    rw [sum_add_distrib, sum_neg_distrib, ← hsum, ← mul_sum, ← hlog]
+    ring
+  rw [heq]
+  refine sum_congr rfl fun p hp ↦ ?_
+  rw [rieszSum_ite_dvd_mul_vonMangoldt _ (Nat.prime_of_mem_primeFactors hp),
+    Complex.logDeriv_one_sub_mul_cpow_neg]
+  apply neg_sum_add_mul_eq
+  exact fun h ↦ Complex.one_sub_div_natCast_ne_zero (Nat.prime_of_mem_primeFactors hp).two_le
+    (χ.primitiveCharacter.norm_le_one p) (by rw [h, sub_self])
+
+/-- At prime modulus the principal character omits precisely the powers of that prime.
+Writing `K = ⌊log_p y⌋` for `y ≥ 1`, its Riesz remainder differs from that of the
+trivial character of conductor one by `log p · (K + y / (p ^ K · (p - 1)))`. -/
+theorem rieszSum_add_mul_logDeriv_entireLFunction_one_sub_of_prime {p : ℕ}
+    [hp : Fact p.Prime] (y : ℝ) :
+    (rieszSum (fun n ↦ (1 : DirichletCharacter ℂ p) n * (Λ n : ℂ)) y +
+        y * logDeriv (1 : DirichletCharacter ℂ p).entireLFunction 1) -
+      (rieszSum (fun n ↦ (Λ n : ℂ)) y +
+        y * logDeriv (1 : DirichletCharacter ℂ 1).entireLFunction 1) =
+      ↑(Real.log p * (Nat.log p ⌊y⌋₊ + y / ((p : ℝ) ^ Nat.log p ⌊y⌋₊ * (p - 1)))) := by
+  have h := rieszSum_add_mul_logDeriv_entireLFunction_sub_primitiveCharacter
+    (1 : DirichletCharacter ℂ p) y
+  have hlevel (M : ℕ) [NeZero M] (hM : M = 1) :
+      (1 : DirichletCharacter ℂ M).entireLFunction =
+        (1 : DirichletCharacter ℂ 1).entireLFunction := by
+    subst M
+    rfl
+  have htriv (n : ℕ) :
+      (1 : DirichletCharacter ℂ (1 : DirichletCharacter ℂ p).conductor) n = 1 := by
+    rw [one_natCast, conductor_one]
+    simp
+  simp only [primitiveCharacter_one, hp.out.primeFactors, sum_singleton, hlevel _ conductor_one,
+    htriv, one_mul, one_pow, sum_const, Nat.card_Icc, Nat.add_sub_cancel, nsmul_eq_mul,
+    mul_one] at h
+  rw [h]
+  push_cast
+  congr 2
+  have hp₀ : (p : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hp.out.ne_zero
+  have hp₁ : (p : ℂ) ≠ 1 := by exact_mod_cast hp.out.ne_one
+  rw [one_div, inv_pow, pow_succ]
+  field_simp
+
+/-- The real part of the Riesz remainder of the principal character modulo a prime,
+minus that of its primitive character, tends to positive infinity with the cutoff. -/
+theorem tendsto_re_rieszSum_add_mul_logDeriv_entireLFunction_one_sub_atTop
+    {p : ℕ} [hp : Fact p.Prime] :
+    Tendsto (fun y : ℝ ↦ ((rieszSum (fun n ↦ (1 : DirichletCharacter ℂ p) n * (Λ n : ℂ)) y +
+        y * logDeriv (1 : DirichletCharacter ℂ p).entireLFunction 1) -
+      (rieszSum (fun n ↦ (Λ n : ℂ)) y +
+        y * logDeriv (1 : DirichletCharacter ℂ 1).entireLFunction 1)).re)
+      atTop atTop := by
+  have hp₁ : 1 < (p : ℝ) := by exact_mod_cast hp.out.one_lt
+  have hK : Tendsto (fun y : ℝ ↦ Nat.log p ⌊y⌋₊) atTop atTop := by
+    refine tendsto_atTop.2 fun k ↦ ?_
+    filter_upwards [eventually_ge_atTop ((p ^ k : ℕ) : ℝ)] with y hy
+    exact Nat.le_log_of_pow_le hp.out.one_lt (Nat.le_floor hy)
+  refine tendsto_atTop_mono' _ ?_
+    ((tendsto_natCast_atTop_atTop.comp hK).const_mul_atTop (Real.log_pos hp₁))
+  filter_upwards [eventually_ge_atTop (0 : ℝ)] with y hy
+  rw [rieszSum_add_mul_logDeriv_entireLFunction_one_sub_of_prime]
+  simp only [Complex.ofReal_re, Function.comp_apply]
+  exact mul_le_mul_of_nonneg_left (le_add_of_nonneg_right (div_nonneg hy (by positivity)))
+    (Real.log_nonneg hp₁.le)
+
+/-- Bound the finite character sum and its geometric tail at one prime. -/
+private theorem norm_sum_add_tail_le (p : ℕ) {w : ℂ} (hw : ‖w‖ ≤ 1) {y : ℝ} (hy : 1 ≤ y) :
+    ‖(Real.log p : ℂ) * (∑ k ∈ Icc 1 (Nat.log p ⌊y⌋₊), w ^ k +
+      y * (w / p) ^ (Nat.log p ⌊y⌋₊ + 1) / (1 - w / p))‖ ≤
       2 * (1 + Real.log y) * Real.log p := by
   -- for `p ≤ 1` both logarithms of `p` vanish
   obtain hp | hp := lt_or_ge p 2
@@ -139,12 +235,10 @@ private theorem norm_neg_sum_add_mul_le (p : ℕ) {w : ℂ} (hw : ‖w‖ ≤ 1)
       rw [norm_pow]
       exact pow_le_one₀ (norm_nonneg _) hw
     _ = K := by simp
-  have hr1 : w / (p : ℂ) ≠ 1 := fun h ↦
-    Complex.one_sub_div_natCast_ne_zero hp hw (by rw [h, sub_self])
   have htail := Complex.norm_mul_pow_div_one_sub_le (q := p) (by exact_mod_cast hp) hw
     (zero_le_one.trans hy) hyK
   rw [Complex.ofReal_natCast] at htail
-  rw [neg_sum_add_mul_eq hr1 y K, norm_mul, Complex.norm_of_nonneg hL]
+  rw [norm_mul, Complex.norm_of_nonneg hL]
   calc Real.log p * ‖∑ k ∈ Icc 1 K, w ^ k + y * (w / p) ^ (K + 1) / (1 - w / p)‖
       ≤ Real.log p * (K + 2) :=
         mul_le_mul_of_nonneg_left ((norm_add_le _ _).trans (add_le_add hhead htail)) hL
@@ -162,34 +256,11 @@ theorem norm_rieszSum_add_mul_logDeriv_entireLFunction_sub_primitiveCharacter_le
       (rieszSum (fun n ↦ χ.primitiveCharacter n * (Λ n : ℂ)) y +
         y * logDeriv χ.primitiveCharacter.entireLFunction 1)‖ ≤
       2 * (1 + Real.log y) * Real.log N := by
-  set b : ℕ → ℕ → ℂ := fun p n ↦ if p ∣ n then χ.primitiveCharacter n * (Λ n : ℂ) else 0
-  have hsum : rieszSum (fun n ↦ χ.primitiveCharacter n * (Λ n : ℂ)) y -
-      rieszSum (fun n ↦ χ n * (Λ n : ℂ)) y = ∑ p ∈ N.primeFactors, rieszSum (b p) y := by
-    rw [← rieszSum_sub, ← rieszSum_sum]
-    congr 1
-    funext n
-    rw [Pi.sub_apply, Finset.sum_apply]
-    exact χ.primitiveCharacter_mul_vonMangoldt_sub_mul_vonMangoldt n
-  have hlog := χ.logDeriv_entireLFunction_sub_primitiveCharacter (s := 1)
-    (prod_one_sub_mul_prime_cpow_ne_zero _ (by simp))
-    (χ.primitiveCharacter.entireLFunction_ne_zero_of_one_le_re (by simp))
-  have heq : (rieszSum (fun n ↦ χ n * (Λ n : ℂ)) y + y * logDeriv χ.entireLFunction 1) -
-      (rieszSum (fun n ↦ χ.primitiveCharacter n * (Λ n : ℂ)) y +
-        y * logDeriv χ.primitiveCharacter.entireLFunction 1) =
-      ∑ p ∈ N.primeFactors, (-rieszSum (b p) y +
-        y * logDeriv (fun z : ℂ ↦ 1 - χ.primitiveCharacter p * (p : ℂ) ^ (-z)) 1) := by
-    rw [sum_add_distrib, sum_neg_distrib, ← hsum, ← mul_sum, ← hlog]
-    ring
   have hly : 0 ≤ 1 + Real.log y := by linarith [Real.log_nonneg hy]
-  rw [heq]
+  rw [rieszSum_add_mul_logDeriv_entireLFunction_sub_primitiveCharacter]
   refine (norm_sum_le _ _).trans ?_
-  calc ∑ p ∈ N.primeFactors, ‖-rieszSum (b p) y +
-        y * logDeriv (fun z : ℂ ↦ 1 - χ.primitiveCharacter p * (p : ℂ) ^ (-z)) 1‖
-      ≤ ∑ p ∈ N.primeFactors, 2 * (1 + Real.log y) * Real.log p := by
-        refine sum_le_sum fun p hp ↦ ?_
-        rw [rieszSum_ite_dvd_mul_vonMangoldt _ (Nat.prime_of_mem_primeFactors hp),
-          Complex.logDeriv_one_sub_mul_cpow_neg]
-        exact norm_neg_sum_add_mul_le p (χ.primitiveCharacter.norm_le_one p) hy
+  calc ∑ p ∈ N.primeFactors, _ ≤ ∑ p ∈ N.primeFactors, 2 * (1 + Real.log y) * Real.log p :=
+        sum_le_sum fun p _ ↦ norm_sum_add_tail_le p (χ.primitiveCharacter.norm_le_one p) hy
     _ = 2 * (1 + Real.log y) * ∑ p ∈ N.primeFactors, Real.log p := (mul_sum ..).symm
     _ ≤ 2 * (1 + Real.log y) * Real.log N :=
         mul_le_mul_of_nonneg_left (Nat.sum_primeFactors_log_le N) (mul_nonneg two_pos.le hly)

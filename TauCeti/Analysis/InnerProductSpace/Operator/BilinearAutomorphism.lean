@@ -55,7 +55,7 @@ theorem isCompact_setOf_mem_unitary_map_apply_apply_commute [FiniteDimensional �
     exact isClosed_iInter fun x ↦ isClosed_iInter fun y ↦ isClosed_eq (by fun_prop)
       (β.continuous₂.comp ((apply 𝕜 E x).continuous.prodMk (apply 𝕜 E y).continuous))
   have hΘ : IsClosed {T : E →L[𝕜] E | Θ * T = T * Θ} := isClosed_eq (by fun_prop) (by fun_prop)
-  exact CStarRing.isCompact_unitary.inter_right (hβ.inter hΘ)
+  exact isCompact_unitary.inter_right (hβ.inter hΘ)
 
 /-- **Exponentials of skew-adjoint derivations preserve the unitary operators preserving a
 bilinear map.** If `D` is skew-adjoint, satisfies `D (β x y) = β (D x) y + β x (D y)` and commutes

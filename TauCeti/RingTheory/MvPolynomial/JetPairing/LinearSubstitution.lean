@@ -117,4 +117,17 @@ theorem factorial_mul_coeff_aeval_toMvPolynomial {σ τ R : Type*} [Fintype σ] 
   rw [MvPowerSeries.subst_coe_eq_coe_aeval, jetPairing_comm (aeval _ _)] at h
   simpa only [jetPairing_monomial, one_mul, coeff_coe] using h
 
+/-- The weighted coefficients of two transposed substitutions agree if multiplying the two
+weights by a common regular scalar makes them the multi-index factorials scaled by `C`. -/
+theorem weight_mul_coeff_aeval_toMvPolynomial {σ τ R : Type*} [Fintype σ] [Fintype τ]
+    [CommRing R] (A : Matrix σ τ R) (a : τ →₀ ℕ) (b : σ →₀ ℕ) {D C wa wb : R}
+    (hD : IsLeftRegular D)
+    (ha : D * wa = C * a.prod (fun _ m ↦ (m.factorial : R)))
+    (hb : D * wb = C * b.prod (fun _ m ↦ (m.factorial : R))) :
+    wa * (aeval A.toMvPolynomial (monomial b (1 : R))).coeff a =
+      wb * (aeval Aᵀ.toMvPolynomial (monomial a (1 : R))).coeff b := by
+  apply hD
+  simpa only [← mul_assoc, ha, hb] using
+    congrArg (C * ·) (A.factorial_mul_coeff_aeval_toMvPolynomial a b)
+
 end Matrix

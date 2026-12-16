@@ -16,7 +16,7 @@ import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Commutative
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Exactness
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Kernel
 import TauCeti.Algebra.AlgebraicGroup.Reductive.Solvable
-import TauCeti.Algebra.AlgebraicGroup.Smooth.AlgebraicallyClosed
+import TauCeti.Algebra.AlgebraicGroup.Smooth.PerfectField
 import TauCeti.Algebra.AlgebraicGroup.Solvable.FaithfullyFlat
 import TauCeti.Algebra.AlgebraicGroup.Torus.AlgebraicallyClosed
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Character
@@ -125,7 +125,7 @@ theorem torus_coinvariants_unipotentRadical :
         (finiteTypeCommHopfAlgProperty_iff _).mpr hR.finiteType_coinvariants⟩
     torusCommHopfAlgProperty k Q := by
   let _ : Algebra.Smooth k G := (smoothCommHopfAlgProperty_iff _).mp
-    (smoothCommHopfAlgProperty_of_isAlgClosed_of_isReduced k G.obj)
+    (smoothCommHopfAlgProperty_of_perfectField_of_isReduced k G.obj)
   have hconnected : geometricallyConnectedCommHopfAlgProperty k G.obj :=
     (geometricallyConnectedCommHopfAlgProperty_iff_connectedSpace k G.obj).mpr inferInstance
   have hsolv : geometricallySolvablePointsCommHopfAlgProperty k G.obj :=

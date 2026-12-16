@@ -150,7 +150,9 @@ theorem exists_contMDiffRiemannianMetric_inner_eq_euclideanForm [T2Space M] [Sig
     (c := metricCondition X f) hA hAf hAd (fun i ↦ (φ i).toChart.open_source) hAφ
     (fun i ↦ (φ i).contMDiffOn_euclideanForm) (fun i _ _ ↦ (φ i).euclideanForm_comm _)
     (fun i _ hy _ hv ↦ (φ i).euclideanForm_self_pos hy hv)
-    (fun _ s hs s' hs' a b _ _ hab w ↦ by simp [hs w, hs' w, ← add_mul, hab])
+    (fun _ s hs s' hs' a b _ _ hab w ↦ by
+      simp only [add_apply, smul_apply, smul_eq_mul, hs w, hs' w]
+      rw [← add_mul, hab, one_mul])
     (fun i _ hy ↦ (φ i).euclideanForm_apply_left_eq_neg_mvfderiv (hφ i) hy) fun y₀ _ ↦ by
       by_cases hcrit : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f y₀ = 0
       · exact hX.exists_nhds_of_mfderiv_eq_zero hcrit

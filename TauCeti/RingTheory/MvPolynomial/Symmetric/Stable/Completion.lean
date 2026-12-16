@@ -80,6 +80,8 @@ read `Ω = exp (Σ_(k ≥ 1) pₖ / k)` and `Σₙ eₙ = exp (Σ_(k ≥ 1) (-1)
 * `TauCeti.CompletedSymmetricFunction.toMvPowerSeries_injective`,
   `TauCeti.CompletedSymmetricFunction.range_toMvPowerSeries`: `Λ̂_R` is isomorphic to the algebra of
   symmetric power series in the variables `ℕ`.
+* `TauCeti.CompletedSymmetricFunction.mk_eq_mk_mul_mk`: formal sums multiply by convolution, so
+  an identity holding in each degree lifts to the completion.
 * `TauCeti.CompletedSymmetricFunction.toMvPowerSeries_toGradedCompletion`: the power series map of
   `Λ̂_R` extends that of `Λ_R`.
 * `TauCeti.CompletedSymmetricFunction.isUnit_iff_isUnit_coeff_zero`: the unit criterion.
@@ -158,6 +160,17 @@ noncomputable def mk (f : ∀ n, stableSymmetricSubmodule R n) : CompletedSymmet
 theorem coeff_mk (f : ∀ n, stableSymmetricSubmodule R n) (n : ℕ) :
     PowerSeries.coeff n (mk f : PowerSeries (SymmetricFunction R)) = of _ n (f n) := by
   rw [mk, PowerSeries.coeff_mk]
+
+/-- **Formal sums multiply by convolution**: if `fₙ = Σ_(i + j = n) gᵢ hⱼ` for every `n`, then
+`Σₙ fₙ = (Σₙ gₙ) · (Σₙ hₙ)`. This lifts an identity of symmetric functions holding in each degree
+to the completion. -/
+theorem mk_eq_mk_mul_mk {f g h : ∀ n, stableSymmetricSubmodule R n}
+    (hfgh : ∀ n, (of _ n (f n) : SymmetricFunction R) =
+      ∑ p ∈ antidiagonal n, of _ p.1 (g p.1) * of _ p.2 (h p.2)) :
+    mk f = mk g * mk h :=
+  ext fun n => by
+    rw [coeff_mk, Subalgebra.coe_mul, PowerSeries.coeff_mul, hfgh]
+    exact sum_congr rfl fun p _ => by rw [coeff_mk, coeff_mk]
 
 variable (R) in
 /-- **The series `Ω = Σₙ hₙ`** of all the complete homogeneous symmetric functions. Over a
@@ -691,10 +704,10 @@ stated. -/
 private theorem coe_mk_smul_stablePsum (c : ℕ → R) :
     (mk (fun k => if hk : k = 0 then 0 else c k • stablePsum R hk) :
         PowerSeries (SymmetricFunction R)) =
-      PowerSeries.mk fun k => if hk : k = 0 then 0 else c k • of _ k (stablePsum R hk) :=
+      PowerSeries.mk fun k => c k • SymmetricFunction.psumOrZero R k :=
   PowerSeries.ext fun k => by
     rw [coeff_mk, PowerSeries.coeff_mk]
-    split_ifs <;> simp [DirectSum.of_smul]
+    rcases eq_or_ne k 0 with rfl | hk <;> simp [*, DirectSum.of_smul]
 
 /-- Change of coefficients keeps an element substitutable. -/
 theorem hasSubst_map {S : Type*} [CommRing S] (f : R →+* S) {g : CompletedSymmetricFunction R}

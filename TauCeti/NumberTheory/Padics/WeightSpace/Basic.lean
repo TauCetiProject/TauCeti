@@ -82,7 +82,9 @@ topologised, as `ℤ_p` is, the two constructions agree (`TauCeti.WeightSpace.of
 * `TauCeti.WeightSpace.isBounded_range`: the values of a weight in a seminormed ring form a bounded
   set.
 * `TauCeti.WeightSpace.principalChar_eq_addChar_of_value_at_one`: over a complete `R`, the principal
-  part of a weight is the binomial character `s ↦ (1 + T_κ) ^ s`.
+  part of a weight is the binomial character `s ↦ (1 + T_κ) ^ s`; at depth `j`,
+  `TauCeti.WeightSpace.principalChar_pow_mul_eq_addChar_of_value_at_one`: `s ↦ κ(exp (q pʲ s))` is
+  the binomial character `s ↦ κ(γ ^ (p ^ j)) ^ s`.
 * `TauCeti.WeightSpace.ofCoord_finiteChar_coord`, `TauCeti.WeightSpace.finiteChar_ofCoord`,
   `TauCeti.WeightSpace.coord_ofCoord`: the two constructions are mutually inverse.
 * `TauCeti.WeightSpace.coord_mul`: the coordinate of a product of weights.
@@ -173,9 +175,20 @@ theorem principalChar_one (κ : WeightSpace p R) :
   rw [principalChar_apply, ← unitsPrincipalLogEquiv_padicUnitsGenerator,
     ContinuousMulEquiv.symm_apply_apply]
 
+/-- The principal part takes the value `κ(γ ^ (p ^ j))` at `p ^ j`, where `γ = exp q`. -/
+theorem principalChar_pow (κ : WeightSpace p R) (j : ℕ) :
+    κ.principalChar ((p : ℤ_[p]) ^ j) = κ (padicUnitsGenerator p ^ p ^ j) := by
+  rw [show (p : ℤ_[p]) ^ j = (p ^ j) • (1 : ℤ_[p]) by simp, AddChar.map_nsmul_eq_pow,
+    principalChar_one, map_pow, Units.val_pow_eq_pow_val]
+
 theorem continuous_principalChar (κ : WeightSpace p R) : Continuous κ.principalChar :=
   Units.continuous_val.comp <| κ.continuous.comp <| continuous_subtypeVal.comp <|
     (unitsPrincipalLogEquiv p).symm.continuous.comp continuous_ofAdd
+
+/-- The principal part of `κ` at depth `j`, `s ↦ κ(exp (q pʲ s))`, is continuous. -/
+private theorem continuous_principalChar_pow_mul (κ : WeightSpace p R) (j : ℕ) :
+    Continuous (κ.principalChar.compAddMonoidHom (AddMonoidHom.mulLeft ((p : ℤ_[p]) ^ j))) :=
+  κ.continuous_principalChar.comp (continuous_const_mul _)
 
 /-- A weight is determined by its finite part and its principal part. -/
 theorem apply_eq_finiteChar_mul_principalChar (κ : WeightSpace p R) (x : ℤ_[p]ˣ) :
@@ -369,6 +382,24 @@ theorem principalChar_eq_addChar_of_value_at_one [CompleteSpace R] (κ : WeightS
     κ.principalChar = PadicInt.addChar_of_value_at_one κ.coord κ.tendsto_coord_pow :=
   PadicInt.eq_addChar_of_value_at_one _ κ.continuous_principalChar
     κ.principalChar_one_eq_one_add_coord
+
+/-- The value of a weight at `γ ^ (p ^ j)`, where `γ = exp q`, is topologically unipotent:
+`(κ(γ ^ (p ^ j)) - 1) ^ n → 0`. For `j = 0` this is `TauCeti.WeightSpace.tendsto_coord_pow`. -/
+theorem tendsto_apply_padicUnitsGenerator_pow_sub_one_pow (κ : WeightSpace p R) (j : ℕ) :
+    Tendsto (((κ (padicUnitsGenerator p ^ p ^ j) : R) - 1) ^ ·) atTop (𝓝 0) := by
+  simpa only [AddChar.compAddMonoidHom_apply, AddMonoidHom.coe_mulLeft, mul_one,
+    principalChar_pow] using AddChar.tendsto_eval_one_sub_pow (continuous_principalChar_pow_mul κ j)
+
+/-- Over a complete `R`, the principal part of a weight at depth `j`, `s ↦ κ(exp (q pʲ s))`, is
+the binomial character `s ↦ κ(γ ^ (p ^ j)) ^ s` of `κ(γ ^ (p ^ j)) - 1`, where `γ = exp q`. -/
+theorem principalChar_pow_mul_eq_addChar_of_value_at_one [CompleteSpace R] (κ : WeightSpace p R)
+    (j : ℕ) (s : ℤ_[p]) :
+    κ.principalChar ((p : ℤ_[p]) ^ j * s) =
+      PadicInt.addChar_of_value_at_one ((κ (padicUnitsGenerator p ^ p ^ j) : R) - 1)
+        (κ.tendsto_apply_padicUnitsGenerator_pow_sub_one_pow j) s :=
+  congr($(PadicInt.eq_addChar_of_value_at_one _ (continuous_principalChar_pow_mul κ j)
+    (by rw [AddChar.compAddMonoidHom_apply, AddMonoidHom.coe_mulLeft, mul_one, principalChar_pow,
+      add_sub_cancel])) s)
 
 end Normed
 
