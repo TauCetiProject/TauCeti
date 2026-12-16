@@ -300,6 +300,19 @@ theorem semisimpleTraceAnnihilator_eq_bot_iff_forall_isAtom_le_ker_trace
 
 end Group
 
+section GeneralLinearGroup
+
+variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
+
+/-- The tautological representation of a subgroup `H` of `GL(V)` on `V` sends `h` to the
+endomorphism `h` of `V`. -/
+@[simp]
+theorem ofDistribMulAction_generalLinearGroup_apply {H : Subgroup (GeneralLinearGroup K V)}
+    (h : H) : ofDistribMulAction K H V h = ((h : GeneralLinearGroup K V) : End K V) :=
+  LinearMap.ext fun _ ↦ rfl
+
+end GeneralLinearGroup
+
 end Representation
 
 namespace Subgroup
@@ -321,12 +334,6 @@ theorem isWeaklyAdequate_def : H.IsWeaklyAdequate ↔
     Submodule.span K ((fun h : H ↦ ((h : GeneralLinearGroup K V) : End K V)) ''
       {h | End.IsSemisimple ((h : GeneralLinearGroup K V) : End K V)}) = ⊤ :=
   Iff.rfl
-
-/-- The tautological representation of a subgroup `H` of `GL(V)` on `V` sends `h` to the
-endomorphism `h` of `V`. -/
-theorem ofDistribMulAction_generalLinearGroup_apply (h : H) :
-    ofDistribMulAction K H V h = ((h : GeneralLinearGroup K V) : End K V) :=
-  LinearMap.ext fun _ ↦ rfl
 
 variable [FiniteDimensional K V]
 
