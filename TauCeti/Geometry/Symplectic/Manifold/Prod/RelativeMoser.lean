@@ -43,7 +43,7 @@ preserves the symplectic orientation of `ω` at that point, hence at every point
 a positive multiple of `ω²` everywhere
 (`TauCeti.SmoothTwoForm.IsNondegenerate.exists_pos_wedgePow_mpullback_eq_smul`), and `ω²` takes
 the value `2 σ(v, v') τ(w, w')` on the quadruples above
-(`TauCeti.SmoothTwoForm.mpullback_prod_wedgePow_two_pos`).
+(`TauCeti.SmoothTwoForm.wedgePow_two_apply_mpullback_prod_pos`).
 
 For the cap neighbourhood `U = (D × N) ∪ (M × D')` of simply connected open sets `D ⊆ M` and
 `D' ⊆ N` in simply connected `M` and `N`, such as discs about `∞` in `S²`, the first cohomology of
@@ -61,8 +61,8 @@ for closed `C ⊆ D`, `C' ⊆ D'`
   form to `β` is nondegenerate.
 * `TauCeti.SmoothTwoForm.isSymplectic_prod_add_smul_sub`: it is a path of symplectic forms when
   `σ`, `τ` and `β` are closed.
-* `TauCeti.SmoothTwoForm.mpullback_prod_wedgePow_two_pos`: the pullback of the product form along
-  a diffeomorphism fixing it at one point of a connected product has positive square.
+* `TauCeti.SmoothTwoForm.wedgePow_two_apply_mpullback_prod_pos`: the pullback of the product form
+  along a diffeomorphism fixing it at one point of a connected product has positive square.
 * `TauCeti.SmoothTwoForm.exists_diffeomorph_eventually_fix_mpullback_eq_prod`: Moser's theorem
   along this path, relative to a closed subset of an open set without first cohomology on which
   `β` is the product form.
@@ -184,7 +184,7 @@ Let `σ` and `τ` be nondegenerate two-forms on connected surfaces `M` and `N`, 
 Then `(F'^* ω)²` is positive on the quadruples `((v, 0), (v', 0), (0, w), (0, w'))` of the product
 orientation at every point: `F'` preserves the symplectic orientation of `ω` at that point, hence
 everywhere, so `(F'^* ω)²` is a positive multiple of `ω²`. -/
-theorem mpullback_prod_wedgePow_two_pos [PreconnectedSpace M] [PreconnectedSpace N]
+theorem wedgePow_two_apply_mpullback_prod_pos [PreconnectedSpace M] [PreconnectedSpace N]
     (hE : finrank ℝ E = 2) (hF : finrank ℝ F = 2) (hσ : σ.IsNondegenerate)
     (hτ : τ.IsNondegenerate) (F' : (M × N) ≃ₘ⟮I.prod J, I.prod J⟯ (M × N)) {p₀ : M × N}
     (hp₀ : (SmoothForm.mpullback F' F'.contMDiff (σ.prod τ)).val p₀ = (σ.prod τ).val p₀)
@@ -246,7 +246,7 @@ planes, differs from `ω` by an exact form, and equals `ω` on the caps `(D × N
 closed `C ⊆ D` and `C' ⊆ D'` there is a symplectomorphism `G` of `ω` which equals `F'` near the
 smaller caps `(C × N) ∪ (M × C')`. The square of `F'^* ω` is positive on the quadruples
 `((v, 0), (v', 0), (0, w), (0, w'))` of the product orientation by
-`TauCeti.SmoothTwoForm.mpullback_prod_wedgePow_two_pos`, since `F'^* ω = ω` on the caps. -/
+`TauCeti.SmoothTwoForm.wedgePow_two_apply_mpullback_prod_pos`, since `F'^* ω = ω` on the caps. -/
 theorem exists_mpullback_eq_prod_eventually_eq_of_caps [SimplyConnectedSpace M]
     [SimplyConnectedSpace N] (hE : finrank ℝ E = 2) (hF : finrank ℝ F = 2) (hσ : σ.IsSymplectic)
     (hτ : τ.IsSymplectic) (F' : (M × N) ≃ₘ⟮I.prod J, I.prod J⟯ (M × N))
@@ -274,8 +274,8 @@ theorem exists_mpullback_eq_prod_eventually_eq_of_caps [SimplyConnectedSpace M]
     · exact ⟨(Classical.arbitrary M, y), .inr hy⟩
   have hβ (p : M × N) (v v' : TangentSpace I p.1) (w w' : TangentSpace J p.2)
       (hv : 0 < σ.eval₂ p.1 v v') (hw : 0 < τ.eval₂ p.2 w w') :=
-    mpullback_prod_wedgePow_two_pos hE hF hσ.isNondegenerate hτ.isNondegenerate F' (hF'D p₀ hp₀)
-      p hv hw
+    wedgePow_two_apply_mpullback_prod_pos hE hF hσ.isNondegenerate hτ.isNondegenerate F'
+      (hF'D p₀ hp₀) p hv hw
   obtain ⟨φ, hfix, hφ⟩ := exists_diffeomorph_eventually_fix_mpullback_eq_prod hE hF hσ hτ hα hβ₁
     hβ₂ hβ (subsingleton_deRhamCohomology_one_prod_univ_sup_univ_prod hD hD')
     (fun p hp ↦ hF'D p (by simpa using hp))
