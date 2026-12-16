@@ -51,15 +51,6 @@ variable {n : ℕ}
 local notation "E" => EuclideanSpace ℝ (Fin n)
 local notation "U" => {w : EuclideanSpace ℝ (Fin n) // ‖w‖ = 1}
 
-/-- The image corrector `Φ(· - x*)` of a pole `x` in the open half-space is harmonic on the open
-half-space. -/
-private theorem harmonicOnNhd_newtonianKernel_sub_reflection {v : U} {x : E}
-    (hx : 0 < ⟪(v : E), x⟫_ℝ) :
-    HarmonicOnNhd (fun z ↦ newtonianKernel n (z - (ℝ ∙ (v : E))ᗮ.reflection x))
-      {z : E | 0 < ⟪(v : E), z⟫_ℝ} := fun z (hz : 0 < _) ↦
-  harmonicAt_newtonianKernel_sub n (ne_reflection_orthogonal_singleton_of_inner_ne_neg
-    (by linarith))
-
 /-- For `n ≥ 3`, a function `h` harmonic on the open half-space `H` with
 `h ≤ G(x, ·) + Φ(· - x*)` on `H ∖ {x}` lies below `Φ(· - x*) + ε` on `H`, for every `ε > 0`: on
 `H ∩ ball 0 R` the comparison principle applies, since `G(x, ·)` vanishes on the hyperplane and is
@@ -87,7 +78,7 @@ private theorem le_newtonianKernel_sub_reflection_add (hn : 3 ≤ n) {v : U} {x 
   refine hh.subharmonicOn.mono inter_subset_left |>.le_of_forall_frontier_eventually_le
     (w := fun z ↦ newtonianKernel n (z - (ℝ ∙ (v : E))ᗮ.reflection x) + ε) hUo
     (isBounded_ball.subset inter_subset_right) (((harmonicOnNhd_newtonianKernel_sub_reflection
-      hx).add (harmonicOnNhd_const ε)).neg.mono inter_subset_left).subharmonicOn
+      hx.le).add (harmonicOnNhd_const ε)).neg.mono inter_subset_left).subharmonicOn
     (fun ξ hξ δ hδ ↦ ?_) y ⟨hy, mem_ball_zero_iff.2 (by linarith [norm_nonneg x, abs_nonneg r])⟩
   have hξU : ξ ∉ H ∩ ball 0 R := fun h ↦ (hUo.frontier_eq ▸ hξ).2 h
   have hξ0 : 0 ≤ ⟪(v : E), ξ⟫_ℝ := closure_minimal (s := H ∩ ball 0 R)
@@ -124,7 +115,7 @@ theorem greatestHarmonicMinorant_halfSpace (hn : 3 ≤ n) {v : U} {x y : E}
     rw [fundamentalSolution_of_ne_zero (by omega) (sub_ne_zero.2 hz), halfSpaceGreenKernel_def,
       sub_add_cancel]
   refine le_antisymm (greatestHarmonicMinorant_le fun h hh hle ↦ EReal.coe_le_coe_iff.2 ?_)
-    (le_greatestHarmonicMinorant (harmonicOnNhd_newtonianKernel_sub_reflection hx)
+    (le_greatestHarmonicMinorant (harmonicOnNhd_newtonianKernel_sub_reflection hx.le)
       (fun z hz ↦ ?_) y)
   · refine le_of_forall_pos_le_add fun ε hε ↦
       le_newtonianKernel_sub_reflection_add hn hx hy hh (fun z hz hzx ↦ ?_) hε
