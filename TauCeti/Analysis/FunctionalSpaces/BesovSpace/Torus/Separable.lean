@@ -9,6 +9,7 @@ public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Torus.Little
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Torus.Duality
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Torus.Lacunary
 import TauCeti.Analysis.InnerProductSpace.Euclidean.IntegerPoints
+import TauCeti.Topology.MetricSpace.Nonseparable
 
 /-!
 # Separability of the periodic Besov spaces
@@ -96,10 +97,11 @@ theorem separableSpace [Fact (1 ≤ q)] (hq : q ≠ ∞) : SeparableSpace (Besov
 
 /-- **A uniformly separated family indexed by the subsets of `ℕ`.** In positive dimension, if
 `1 ≤ φ.rIn` and `φ.rOut ≤ 2`, the lacunary series `V_A = ∑_{j ∈ A} 2^{-js} e_{2^j eᵢ}`, `A ⊆ ℕ`,
-lie in `B^s_{p,∞}(𝕋ᵈ)` at mutual distance at least one. -/
-private theorem exists_pairwise_one_le_dist [Nonempty d] (hIn : 1 ≤ φ.rIn) (hOut : φ.rOut ≤ 2)
+lie in `B^s_{p,∞}(𝕋ᵈ)`, with `‖V_A - V_B‖ ≥ 1` whenever some `m` lies in `A` but not in `B`. -/
+private theorem exists_one_le_dist [Nonempty d] (hIn : 1 ≤ φ.rIn) (hOut : φ.rOut ≤ 2)
     (s : ℝ) (p : ℝ≥0∞) [Fact (1 ≤ p)] :
-    ∃ V : Set ℕ → BesovSpace φ s p ∞, Pairwise fun A B ↦ 1 ≤ dist (V A) (V B) := by
+    ∃ V : Set ℕ → BesovSpace φ s p ∞,
+      ∀ {A B : Set ℕ} {m : ℕ}, m ∈ A → m ∉ B → 1 ≤ dist (V A) (V B) := by
   classical
   obtain ⟨i⟩ := ‹Nonempty d›
   set ν : ℕ → d → ℤ := fun j ↦ Pi.single i (2 ^ j)
@@ -128,12 +130,7 @@ private theorem exists_pairwise_one_le_dist [Nonempty d] (hIn : 1 ≤ φ.rIn) (h
       hcoeff, Set.indicator_of_mem hA, Set.indicator_of_notMem hB, sub_zero,
       ha] at h
     rwa [dist_eq_norm]
-  refine ⟨V, fun A B hAB ↦ ?_⟩
-  obtain ⟨m, hm⟩ := not_forall.1 (Set.ext_iff.not.1 hAB)
-  by_cases hA : m ∈ A
-  · exact hsep hA fun hB ↦ hm (iff_of_true hA hB)
-  · rw [dist_comm]
-    exact hsep (by tauto) hA
+  exact ⟨V, hsep⟩
 
 /-- **The periodic Besov space `B^s_{p,∞}(𝕋ᵈ)` is not separable** in positive dimension, for every
 bump function `φ`, every `s` and every `1 ≤ p ≤ ∞`; in particular the periodic Hölder–Zygmund
@@ -146,15 +143,8 @@ theorem not_separableSpace [Nonempty d] (φ : ContDiffBump (0 : EuclideanSpace �
   let φ₀ : ContDiffBump (0 : EuclideanSpace ℝ d) := ⟨1, 2, one_pos, one_lt_two⟩
   have : SeparableSpace (BesovSpace φ₀ s p ∞) :=
     (bumpEquiv φ φ₀ s p ∞).surjective.denseRange.separableSpace (bumpEquiv φ φ₀ s p ∞).continuous
-  obtain ⟨V, hV⟩ := exists_pairwise_one_le_dist (φ := φ₀) le_rfl le_rfl s p
-  -- In a separable space, disjoint open balls are countably many; the subsets of `ℕ` are not.
-  have hdisj : Pairwise fun A B ↦ Disjoint (ball (V A) (1 / 2)) (ball (V B) (1 / 2)) :=
-    fun A B hAB ↦ ball_disjoint_ball (by linarith [hV hAB])
-  have : Countable (Set ℕ) :=
-    hdisj.countable_of_isOpen_disjoint (fun _ ↦ isOpen_ball)
-      fun A ↦ ⟨V A, mem_ball_self (by norm_num)⟩
-  obtain ⟨f, hf⟩ := exists_surjective_nat (Set ℕ)
-  exact Function.cantor_surjective f hf
+  obtain ⟨V, hV⟩ := exists_one_le_dist (φ := φ₀) le_rfl le_rfl s p
+  exact not_separableSpace_of_le_dist one_pos V hV this
 
 /-- **Separability of the periodic Besov spaces.** In positive dimension, for every bump function
 `φ`, every `s` and every `1 ≤ p ≤ ∞`, the periodic Besov space `B^s_{p,q}(𝕋ᵈ)` is separable
