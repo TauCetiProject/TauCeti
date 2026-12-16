@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Torus
+public import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 import TauCeti.Analysis.Fourier.Torus.FourierCoeff
 import TauCeti.MeasureTheory.Function.Lp.BoundedContinuous
 
@@ -52,14 +53,8 @@ open _root_.UnitAddTorus
 variable {d : Type*} [Fintype d]
 
 -- The periodic Besov spaces live on `Lᵖ` for the product of the Haar probability measures on the
--- circle factors, given by this instance; use it here as well.
-attribute [local instance 2000] instMeasureSpaceUnitAddCircle
-
-local instance : IsProbabilityMeasure (volume : Measure UnitAddCircle) :=
-  inferInstanceAs (IsProbabilityMeasure AddCircle.haarAddCircle)
-
-local instance : Measure.IsAddHaarMeasure (volume : Measure UnitAddCircle) :=
-  inferInstanceAs (Measure.IsAddHaarMeasure AddCircle.haarAddCircle)
+-- circle factors, the volume this scope gives; use it here as well.
+open scoped TauCeti.UnitAddTorus.Haar
 
 variable (φ : ContDiffBump (0 : EuclideanSpace ℝ d))
 

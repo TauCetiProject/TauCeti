@@ -445,6 +445,20 @@ theorem diagGL_mem_upperTriangularCongruenceSubgroup (d : m → Rˣ) :
     GeneralLinearGroup.diagonal d ∈ upperTriangularCongruenceSubgroup m I :=
   mem_upperTriangularCongruenceSubgroup_iff.mpr fun _ _ hji ↦ by simp [hji.ne']
 
+/-- Every invertible scalar matrix is upper triangular modulo `I`. -/
+theorem scalar_mem_upperTriangularCongruenceSubgroup (u : Rˣ) :
+    GeneralLinearGroup.scalar m u ∈ upperTriangularCongruenceSubgroup m I := by
+  rw [← diagGL_const]
+  exact diagGL_mem_upperTriangularCongruenceSubgroup _
+
+/-- The diagonal of a scalar matrix modulo `I` is constant at the reduced unit. -/
+@[simp]
+theorem UpperTriangularCongruenceSubgroup.diag_scalar (u : Rˣ) :
+    diag I ⟨GeneralLinearGroup.scalar m u, scalar_mem_upperTriangularCongruenceSubgroup u⟩ =
+      fun _ ↦ Units.map (Ideal.Quotient.mk I).toMonoidHom u := by
+  ext i
+  simp [GeneralLinearGroup.coe_scalar]
+
 /-- If `I` lies in the Jacobson radical, every diagonal entry of an element of the
 upper-triangular congruence subgroup modulo `I` is a unit. -/
 theorem isUnit_diag_of_mem_upperTriangularCongruenceSubgroup (hI : I ≤ Ring.jacobson R)

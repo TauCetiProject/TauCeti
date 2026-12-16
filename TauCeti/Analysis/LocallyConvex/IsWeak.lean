@@ -14,10 +14,13 @@ Let `B : E →ₗ[𝕜] F →ₗ[𝕜] 𝕜` be a pairing and let `E` carry the 
 the sense of Mathlib's class `LinearMap.IsWeak`. This file shows that this topology is given by the
 seminorms `x ↦ ‖B x y‖` for `y : F` (`LinearMap.IsWeak.withSeminorms`), so that it is locally
 convex, and that its continuous linear functionals are exactly the `x ↦ B x y`
-(`LinearMap.IsWeak.eval_surjective`, the weak representation theorem).
+(`LinearMap.IsWeak.eval_surjective`, the weak representation theorem). By the seminorm
+description, a set is bounded for `σ(E, F)` exactly when each `x ↦ ‖B x y‖` is bounded above on
+it (`LinearMap.IsWeak.isVonNBounded_iff`).
 
-Mathlib proves both facts for the type synonym `WeakBilin B` (`LinearMap.weakBilin_withSeminorms`
-and `LinearMap.dualEmbedding_surjective`), and the proofs here follow theirs. Stating them under
+Mathlib proves the first two facts for the type synonym `WeakBilin B`
+(`LinearMap.weakBilin_withSeminorms` and `LinearMap.dualEmbedding_surjective`), and the proofs here
+follow theirs; the boundedness criterion has no Mathlib counterpart. Stating them under
 `LinearMap.IsWeak` makes them apply to every space whose topology is a weak topology, such as
 `WeakBilin B` with `WeakBilin.pairing B`, `WeakSpace 𝕜 E` and `WeakDual 𝕜 E`, without passing
 through the definitional equality between such a synonym and its underlying type.
@@ -53,6 +56,13 @@ variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜] [AddCommGroup E] [Mod
 
 @[simp]
 theorem eval_apply (y : F) (x : E) : IsWeak.eval B y x = B x y := (rfl)
+
+include hB in
+/-- A set is bounded for a weak topology `σ(E, F)` if and only if each functional `x ↦ B x y`
+is bounded on it. -/
+theorem isVonNBounded_iff {s : Set E} :
+    Bornology.IsVonNBounded 𝕜 s ↔ ∀ y : F, BddAbove ((fun x ↦ ‖B x y‖) '' s) :=
+  (withSeminorms B).isVonNBounded_iff_seminorm_bddAbove
 
 /-- **The weak representation theorem.** Every continuous linear functional for a weak topology
 `σ(E, F)` is `x ↦ B x y` for some `y : F`. -/
