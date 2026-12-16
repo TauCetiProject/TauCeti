@@ -34,6 +34,8 @@ bounds are stated with `ε i` as a multiplier in `EReal`, where `0 * ⊥ = 0`, s
 
 ## Main results
 
+* `TauCeti.Probability.exists_inverseSpeed_of_tendsto_atTop`: a speed `a → ∞` has an inverse
+  speed `ε → 0` that eventually equals `a⁻¹`.
 * `TauCeti.Probability.IsGoodRateFunction.exists_isMinOn`: a good rate function attains a minimum
   over any nonempty closed set, even if all its values there are infinite.
 * `TauCeti.Probability.IsGoodRateFunction.exists_eq_biInf`: a good rate function attains its
@@ -69,6 +71,17 @@ open scoped ENNReal NNReal
 namespace TauCeti.Probability
 
 variable {ι X : Type*}
+
+/-- A speed `a → ∞` along `l` has an inverse speed `ε : ι → ℝ≥0`: one with `ε → 0`, eventually
+positive and eventually equal to `a⁻¹`. -/
+theorem exists_inverseSpeed_of_tendsto_atTop {l : Filter ι} {a : ι → ℝ} (ha : Tendsto a l atTop) :
+    ∃ ε : ι → ℝ≥0, Tendsto ε l (𝓝 0) ∧ (∀ᶠ i in l, 0 < ε i) ∧
+      ∀ᶠ i in l, (ε i : ℝ) = (a i)⁻¹ := by
+  have hapos : ∀ᶠ i in l, 0 < a i := ha.eventually_gt_atTop 0
+  refine ⟨fun i ↦ ((a i)⁻¹).toNNReal, ?_, hapos.mono fun i hi ↦ Real.toNNReal_pos.2 (inv_pos.2 hi),
+    hapos.mono fun i hi ↦ Real.coe_toNNReal _ (inv_nonneg.2 hi.le)⟩
+  have h := (continuous_real_toNNReal.tendsto 0).comp (tendsto_inv_atTop_zero.comp ha)
+  rwa [Real.toNNReal_zero] at h
 
 /-- A rate function is *good* if it is lower semicontinuous and has compact sublevel sets at every
 finite level. -/

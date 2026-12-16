@@ -62,6 +62,8 @@ finitely supported functions are dense in `ι → M`, whatever the index type `�
   function.
 * `TauCeti.denseRange_pi_subtype_of_forall_finset`: a map into a product over a set `T` has dense
   range if it hits finitely many nonempty open sets at finitely many coordinates in `T`.
+* `IsOpen.exists_isOpen_fin_preimage_subset`: an open set of sequences contains, around each of
+  its points, an open cylinder over a finite prefix.
 * `TauCeti.exists_finset_forall_mem_of_mem_nhds`: for a neighbourhood of a point of a product,
   there is a finite set of indices such that the neighbourhood contains every point agreeing with
   the given one there.
@@ -283,6 +285,19 @@ theorem dense_setOf_support_finite {ι M : Type*} [Zero M] [TopologicalSpace M] 
     simp_all
 
 end TauCeti
+
+/-- An open set of sequences contains, around each of its points, the cylinder over an open set
+of the first `k` coordinates for some `k`. -/
+theorem IsOpen.exists_isOpen_fin_preimage_subset {S : ℕ → Type*}
+    [∀ i, TopologicalSpace (S i)] {G : Set (∀ i, S i)} (hG : IsOpen G)
+    {x : ∀ i, S i} (hx : x ∈ G) :
+    ∃ k, ∃ V : Set (∀ i : Fin k, S i), IsOpen V ∧ (fun i : Fin k ↦ x i) ∈ V ∧
+      (fun y : ∀ i, S i ↦ fun i : Fin k ↦ y i) ⁻¹' V ⊆ G := by
+  obtain ⟨s, u, hu, hsub⟩ := isOpen_pi_iff.1 hG x hx
+  refine ⟨s.sup id + 1, (({i | (i : ℕ) ∈ s} : Set (Fin (s.sup id + 1))).pi fun i ↦ u i),
+    isOpen_set_pi (Set.toFinite _) fun i hi ↦ (hu _ hi).1, fun i hi ↦ (hu _ hi).2,
+    fun y hy ↦ hsub fun i hi ↦ ?_⟩
+  exact hy ⟨i, Nat.lt_succ_of_le (s.le_sup (f := id) hi)⟩ hi
 
 /-- **Contracting adjacent entries of a continuous tuple is continuous.** Combining the entries
 `j` and `j + 1` of a continuous tuple-valued function by a jointly continuous binary operation

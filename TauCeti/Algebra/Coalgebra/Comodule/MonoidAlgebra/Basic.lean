@@ -140,7 +140,7 @@ section Component
 
 /-- The coefficient functional at a basis element of a monoid algebra. -/
 noncomputable def monoidCoeff (g : G) : MonoidAlgebra R G →ₗ[R] R :=
-  Finsupp.lapply g ∘ₗ (MonoidAlgebra.coeffLinearEquiv R).toLinearMap
+  FunLike.evalLinearMap R (G →₀ R) g ∘ₗ (MonoidAlgebra.coeffLinearEquiv R).toLinearMap
 
 @[simp]
 theorem monoidCoeff_apply (g : G) (x : MonoidAlgebra R G) :
@@ -165,7 +165,7 @@ theorem tensorCoeffEquiv_apply (t : V ⊗[R] MonoidAlgebra R G) (g : G) :
     tensorCoeffEquiv R G V t g =
       _root_.LinearMap.tensorComponent (R := R) (M := V) (monoidCoeff R G g) t := by
   classical
-  have h : (Finsupp.lapply g).comp (tensorCoeffEquiv R G V).toLinearMap =
+  have h : (FunLike.evalLinearMap R (G →₀ V) g).comp (tensorCoeffEquiv R G V).toLinearMap =
       _root_.LinearMap.tensorComponent (R := R) (M := V) (monoidCoeff R G g) :=
     TensorProduct.ext' fun v x => by simp [tensorCoeffEquiv, monoidCoeff]
   exact congr($h t)
@@ -314,7 +314,8 @@ theorem eq_of_forall_rTensor_weightProj_eq {N : Type*} [AddCommMonoid N] [Module
     Function.LeftInverse.injective (g := (totalSum R G V).rTensor N) fun z ↦ by
       rw [← LinearMap.rTensor_comp_apply, hsum, LinearMap.rTensor_id, LinearMap.id_apply]
   -- The components of the decomposition of a tensor are its images under the projections.
-  have hcomp (g : G) : Finsupp.lapply g ∘ₗ weightDecomposition R G V = weightProj R G V g :=
+  have hcomp (g : G) :
+      FunLike.evalLinearMap R (G →₀ V) g ∘ₗ weightDecomposition R G V = weightProj R G V g :=
     LinearMap.ext fun v ↦ weightDecomposition_apply v g
   refine hinj ((TensorProduct.finsuppLeft R R V N G).injective (Finsupp.ext fun g ↦ ?_))
   rw [TensorProduct.finsuppLeft_apply, TensorProduct.finsuppLeft_apply,

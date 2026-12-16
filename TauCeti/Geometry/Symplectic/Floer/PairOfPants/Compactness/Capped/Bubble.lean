@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Capped.Regularity
 public import TauCeti.Geometry.Symplectic.Floer.Compactness.Sphere
 public import TauCeti.Geometry.Symplectic.Floer.Rescaling.Concentration
+import TauCeti.Geometry.Symplectic.Floer.Tameness
 import TauCeti.MeasureTheory.Integral.EnergyConcentration
 import TauCeti.Topology.MetricSpace.SeparatedBalls
 
@@ -351,13 +352,15 @@ theorem exists_pos_forall_exists_sphereIntegral_mem_Icc_off_finset_cappedCompari
     hbub⟩ := hacc hRC hu hfl hA harea
   refine ⟨φ, hφ, R₀, hR₀, hRφ, Z, v, m, hconc, hv, hconv, hpt, hdconv, hvfl, hint_v, hδm, hm, hmE,
     fun z hz ↦ ?_⟩
-  obtain ⟨ψ, c', ε, w, hψ, hε, hc', hε0, hwconv, hw, hhol, hκw, hwm⟩ := hbub z hz
-  -- The bubble is holomorphic for the frozen structure, a smooth structure tamed by `σ`.
-  obtain ⟨b, hbconv, hb, hbhol, hbS⟩ :=
-    hω.exists_tendstoLocallyUniformly_sphereIntegral_mem_Icc_of_forall_eq hσc
-      (h₀.tames_almostComplexStructureAt_cappedComparisonAlmostComplex J hJ _ _)
-      (SmoothAlmostComplexStructure.almostComplexStructureAt_apply _) he he_inj
-      (hw.of_le (by simp)) hhol (hκ _) hκw hwm hwconv
-  exact ⟨ψ, c', ε, b, hψ, hε, hc', hε0, hbconv, hb, hbhol, hbS⟩
+  -- The bubble is holomorphic for the frozen structure, a smooth structure tamed by `σ`, so
+  -- uniformly tame on the compact manifold `M`.
+  have hJ₀ := h₀.tames_almostComplexStructureAt_cappedComparisonAlmostComplex J hJ R₀
+    (equivRealProdCLM.symm z)
+  obtain ⟨c, hc, hJc⟩ := hω.exists_pos_forall_mul_norm_mvfderiv_sq_le_almostComplexStructureAt _
+    isCompact_univ (fun x _ ↦ hJ₀ x) he
+  exact hω.exists_rescale_sphereIntegral_mem_Icc_of_mul_norm_mvfderiv_sq_le hσc hJ₀
+    (SmoothAlmostComplexStructure.almostComplexStructureAt_apply _)
+    (fun x ↦ (he x).mdifferentiableAt one_ne_zero) he_inj hc (fun x v ↦ hJc x trivial v) (hκ _)
+    (u := fun n ↦ u (φ n)) (k := (⊤ : ℕ∞)) (by simp) (hbub z hz)
 
 end TauCeti.SmoothTwoForm.Compatible

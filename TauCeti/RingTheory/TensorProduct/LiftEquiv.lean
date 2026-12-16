@@ -25,7 +25,9 @@ For an `R`-algebra `A`, an `R`-algebra `S` and an `S`-algebra map `q : S →ₐ[
 arbitrary base `R` to lifting problems over `S` itself.
 
 `AlgHom.liftEquiv_rTensor_apply` describes evaluation after mapping the left tensor factor
-and postcomposing the evaluation map compatibly.
+and postcomposing the evaluation map compatibly. The adjunction is natural in the algebra `A`: for
+`f : A' →ₐ[R] A`, the extension of `g.comp f` is the extension of `g` composed with `S ⊗[R] f`
+(`AlgHom.liftEquiv_comp_map`).
 
 When an `R`-algebra map `φ : A →ₐ[R] B` into an `S`-algebra `B` carries an `R`-basis of `A` to an
 `S`-basis of `B`, the induced `S`-algebra multiplication map `AlgHom.liftEquiv R S A B φ` is
@@ -72,6 +74,15 @@ theorem liftEquiv_rTensor_apply {R S U A T V : Type*} [CommSemiring R] [CommSemi
       q.comp ((liftEquiv R S A T f).restrictScalars R) :=
     Algebra.TensorProduct.ext' fun s a ↦ by simp [Algebra.smul_def, h]
   exact DFunLike.congr_fun he x
+
+/-- The base change adjunction is natural in the algebra: for `f : A' →ₐ[R] A`, extending
+`g.comp f` to `S ⊗[R] A'` is extending `g` to `S ⊗[R] A` and precomposing with `S ⊗[R] f`. -/
+theorem liftEquiv_comp_map {R S A A' B : Type*} [CommSemiring R] [CommSemiring S] [Algebra R S]
+    [Semiring A] [Algebra R A] [Semiring A'] [Algebra R A'] [Semiring B] [Algebra R B]
+    [Algebra S B] [IsScalarTower R S B] (g : A →ₐ[R] B) (f : A' →ₐ[R] A) :
+    (g.liftEquiv R S A B).comp (Algebra.TensorProduct.map (AlgHom.id S S) f) =
+      (g.comp f).liftEquiv R S A' B :=
+  Algebra.TensorProduct.ext' fun s a ↦ by simp
 
 section Comp
 

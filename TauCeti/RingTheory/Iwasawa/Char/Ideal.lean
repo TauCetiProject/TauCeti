@@ -47,6 +47,8 @@ ideal `Λ` and Fitting ideal `(p, T)`.
 * `TauCeti.Iwasawa.IsPseudoIsomorphism.charIdeal_eq`: `char_A` is invariant under
   pseudo-isomorphism, and in particular under linear equivalence (`LinearEquiv.charIdeal_eq`).
 * `TauCeti.Iwasawa.charIdeal_eq_top_iff`: `char_A(M) = A` iff `M` is pseudo-null.
+* `TauCeti.Iwasawa.charIdeal_le_iff_mem_support`: `char_A(M) ≤ 𝔭` for a prime `𝔭` of height one
+  iff `𝔭` is in the support of `M`.
 * `TauCeti.Iwasawa.charIdeal_quotient_of_height_eq_one`: `char_A(A ⧸ 𝔭) = 𝔭` for a prime `𝔭` of
   height one.
 * `TauCeti.Iwasawa.charIdeal_isPrincipal`: over a unique factorization domain the characteristic
@@ -128,6 +130,21 @@ is pseudo-null. -/
 theorem charIdeal_eq_top_iff [IsNoetherianRing A] [Module.Finite A M] (hM : Module.IsTorsion A M) :
     charIdeal A M = ⊤ ↔ IsPseudoNull A M := by
   rw [charIdeal_eq_top_iff_charDivisor_eq_zero, charDivisor_eq_zero_iff hM]
+
+/-- The characteristic ideal of a finitely generated torsion module `M` over a noetherian ring lies
+in a prime `𝔭` of height one exactly when `𝔭` is in the support of `M`. -/
+theorem charIdeal_le_iff_mem_support [IsNoetherianRing A] [Module.Finite A M]
+    (hM : Module.IsTorsion A M) {𝔭 : PrimeSpectrum A} (h : 𝔭.asIdeal.height = 1) :
+    charIdeal A M ≤ 𝔭.asIdeal ↔ 𝔭 ∈ Module.support A M := by
+  classical
+  refine ⟨fun hle ↦ ?_, fun hmem ↦ ?_⟩
+  · -- Some factor `𝔮 ^ n` of the product lies in `𝔭`, so `𝔮 ≤ 𝔭` for a prime `𝔮` of the support.
+    rw [charIdeal_def, Finsupp.prod, 𝔭.isPrime.prod_le] at hle
+    obtain ⟨𝔮, h𝔮, hle⟩ := hle
+    exact Module.mem_support_mono (Ideal.IsPrime.le_of_pow_le hle)
+      ((mem_support_charDivisor hM).mp h𝔮).1
+  · exact (charIdeal_le_pow_charDivisor 𝔭).trans (Ideal.pow_le_self
+      (Finsupp.mem_support_iff.mp ((mem_support_charDivisor hM).mpr ⟨hmem, h⟩)))
 
 variable {N P : Type*} [AddCommGroup N] [Module A N] [AddCommGroup P] [Module A P]
 
