@@ -40,11 +40,11 @@ theorem discreteTopology_stabilizer_of_isPretransitive {X : Type*}
   discreteTopology_stabilizer_of_mem_orbit (x := x) (exists_smul_eq G x y)
 
 /-- Every point on a quotient by a discrete subgroup has a discrete stabilizer. -/
-theorem _root_.Subgroup.discreteTopology_stabilizer_quotient (Γ : Subgroup G) [DiscreteTopology Γ] :
-    ∀ y : G ⧸ Γ, DiscreteTopology (stabilizer G y) := by
+instance _root_.Subgroup.discreteTopology_stabilizer_quotient (Γ : Subgroup G) [DiscreteTopology Γ]
+    (y : G ⧸ Γ) : DiscreteTopology (stabilizer G y) := by
   have : DiscreteTopology (stabilizer G (QuotientGroup.mk (1 : G) : G ⧸ Γ)) := by
     rw [stabilizer_quotient]
     infer_instance
-  exact discreteTopology_stabilizer_of_isPretransitive (QuotientGroup.mk (1 : G))
+  exact discreteTopology_stabilizer_of_isPretransitive (QuotientGroup.mk (1 : G)) y
 
 end TauCeti
