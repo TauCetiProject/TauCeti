@@ -124,7 +124,7 @@ theorem coefficientDifferential_mapDomain_apply_eq_zero (q p : ℤ) (hqp : q + 1
       m.coefficientDifferential hM ((rowFiniteIndexGradedPieceComplexXEquiv hM p n f :
         {x // ind x = p} →₀ M).mapDomain Subtype.val) y = 0 := by
   intro y hy
-  have hF := mapDomain_subtypeVal_mem_rowFiniteIndexFiltration (R := R)
+  have hF := mapDomain_mem_rowFiniteIndexFiltration (R := R) ind (fun x ↦ x.property.le)
     (rowFiniteIndexGradedPieceComplexXEquiv hM p n f : {x // ind x = p} →₀ M)
   rcases lt_or_eq_of_le (show p ≤ ind y by omega) with hlt | heq
   · exact (mem_rowFiniteIndexFiltration_iff ind).1
@@ -259,7 +259,7 @@ private theorem exists_lift_indexGradedPieceD1X (a b : ℤ)
   have hef_mem : ef ∈ rowFiniteIndexGrading ℳ ind (b + 1) (a + b) :=
     mem_rowFiniteIndexGrading_iff.2
       ⟨(mem_rowFiniteIndexFiltration_iff ind).1
-          (mapDomain_subtypeVal_mem_rowFiniteIndexFiltration (R := R) f₀),
+          (mapDomain_mem_rowFiniteIndexFiltration (R := R) ind (fun x ↦ x.property.le) f₀),
         (mem_rowFiniteTotalGrading_iff ℳ ind).1 (mapDomain_subtypeVal_mem_rowFiniteTotalGrading
           (rowFiniteIndexGradedPieceComplexXEquiv hM (b + 1) (a + b) f).property)⟩
   let s' := (m.indexCochainComplexXEquiv hM hm (b + 1) (a + b)).symm ⟨ef, hef_mem⟩
