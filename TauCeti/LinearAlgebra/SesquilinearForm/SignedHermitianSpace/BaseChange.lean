@@ -123,9 +123,11 @@ variable [Module.Free K V₁] [Module.Finite K V₁] [Module.Free K V₂] [Modul
 noncomputable def IsometryEquiv.baseChange (f : IsometryEquiv H₁ H₂) :
     IsometryEquiv (H₁.baseChange K' σ' hσ) (H₂.baseChange K' σ' hσ) where
   toLinearEquiv := f.toLinearEquiv.baseChange K K' V₁ V₂
-  map_app' :=
-    LinearMap.baseChangeSesq_baseChange_apply_baseChange (f := f.toLinearEquiv.toLinearMap) hσ
-      f.map_app
+  map_app' x y := by
+    rw [baseChange_form, baseChange_form, LinearMap.toFun_eq_coe, LinearEquiv.coe_baseChange]
+    refine LinearMap.baseChangeSesq_baseChange_apply_baseChange hσ (fun v w ↦ ?_) x y
+    rw [LinearEquiv.coe_toLinearMap, coe_toLinearEquiv]
+    exact f.map_app v w
 
 @[simp]
 theorem IsometryEquiv.baseChange_tmul (f : IsometryEquiv H₁ H₂) (a : K') (x : V₁) :
