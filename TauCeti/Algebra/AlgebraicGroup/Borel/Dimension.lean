@@ -12,7 +12,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Representation.Stabilizer
 public import Mathlib.RingTheory.KrullDimension.Basic
 import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Solvability
 import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.StabilizerDimension
-import TauCeti.Algebra.AlgebraicGroup.Smooth.AlgebraicallyClosed
+import TauCeti.Algebra.AlgebraicGroup.Smooth.PerfectField
 import TauCeti.RingTheory.KrullDimension.Quotient
 
 /-!
@@ -71,7 +71,7 @@ theorem IsBorelOverAlgClosed.ringKrullDim_quotient_le {B : HopfIdeal k H}
   let R := reduction k Q
   let _ : Algebra.Smooth k (Q ⧸ R.toIdeal) :=
     (smoothCommHopfAlgProperty_iff _).mp
-      (smoothCommHopfAlgProperty_of_isAlgClosed_of_isReduced k
+      (smoothCommHopfAlgProperty_of_perfectField_of_isReduced k
         (FiniteTypeCommHopfAlgCat.quotient Q R).obj)
   let _ := R.smooth_identityComponent
   have hC : IsBorelCandidate k Q R.identityComponent :=
