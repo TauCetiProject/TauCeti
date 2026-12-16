@@ -64,7 +64,7 @@ section Countable
 
 variable [Countable (∀ i, E i)]
 
-/-- For a measure `π` of mass at most one, the Gibbs update at `i` moves `x` to each
+/-- For a probability measure `π` (or the zero measure), the Gibbs update at `i` moves `x` to each
 configuration `y` that agrees with `x` off `i` with mass at least `π {y}`: the conditioning event
 contains `y` and has mass at most one. -/
 theorem le_gibbsUpdate_apply_singleton (π : Measure (∀ i, E i)) [IsZeroOrProbabilityMeasure π]
@@ -79,9 +79,9 @@ theorem le_gibbsUpdate_apply_singleton (π : Measure (∀ i, E i)) [IsZeroOrProb
     exact le_mul_of_one_le_left zero_le (ENNReal.one_le_inv.2 prob_le_one)
 
 /-- **A sweep reaches every configuration that agrees off its sites.** If every singleton has
-`π`-mass at least `c`, for a measure `π` of mass at most one, then the sweep along `l` moves `x`
-to each configuration `y` that agrees with `x` off the sites of `l` with mass at least
-`c ^ l.length`: the sweep can set the sites of `l` to their values in `y`, one at a time. -/
+`π`-mass at least `c`, for a probability measure `π` (or the zero measure), then the sweep along
+`l` moves `x` to each configuration `y` that agrees with `x` off the sites of `l` with mass at
+least `c ^ l.length`: the sweep can set the sites of `l` to their values in `y`, one at a time. -/
 theorem pow_length_le_gibbsSweep_apply_singleton (π : Measure (∀ i, E i))
     [IsZeroOrProbabilityMeasure π] {c : ℝ≥0∞} (hc : ∀ z, c ≤ π {z}) (l : List S)
     {x y : ∀ i, E i} (hxy : ∀ j, j ∉ l → y j = x j) :
@@ -117,10 +117,13 @@ theorem list_prod_mul_gibbsSweep_apply_le_gibbsRandomScan_pow [Fintype S]
   induction l generalizing x with
   | nil => simp [Kernel.one_def]
   | cons i l ih =>
-    rw [List.map_cons, List.prod_cons, gibbsSweep_cons, Kernel.comp_apply' _ _ _ hs,
-      List.length_cons, add_comm, Kernel.pow_add_apply_eq_lintegral _ _ _ _ hs, pow_one,
-      gibbsRandomScan_apply, lintegral_finsetSum_measure, mul_assoc,
-      ← lintegral_const_mul _ (measurable_of_countable _)]
+    -- One step of the random scan, followed by `l.length` more.
+    have hstep : (gibbsRandomScan π q ^ (l.length + 1)) x s =
+        ∑ j, ∫⁻ w, (gibbsRandomScan π q ^ l.length) w s ∂(q j • gibbsUpdate π j x) := by
+      rw [pow_succ, Kernel.mul_def, Kernel.comp_apply' _ _ _ hs, gibbsRandomScan_apply,
+        lintegral_finsetSum_measure]
+    rw [List.map_cons, List.prod_cons, gibbsSweep_cons, List.length_cons, hstep,
+      Kernel.comp_apply' _ _ _ hs, mul_assoc, ← lintegral_const_mul _ (measurable_of_countable _)]
     calc q i * ∫⁻ w, (l.map q).prod * gibbsSweep π l w s ∂gibbsUpdate π i x
         ≤ q i * ∫⁻ w, (gibbsRandomScan π q ^ l.length) w s ∂gibbsUpdate π i x := by
           gcongr with w

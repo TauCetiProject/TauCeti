@@ -107,14 +107,12 @@ theorem tvBetweenStarts_le_one_sub_of_minorization
     (hmin : ∀ x y, ε * π.real {y} ≤ ((κ ^ N) x).real {y}) : κ.tvBetweenStarts N ≤ 1 - ε := by
   have := Fintype.ofFinite α
   have : Nonempty α := nonempty_of_isProbabilityMeasure π
-  have hcoeff : κ.tvBetweenStarts N = (κ ^ N).dobrushinCoeff := by
-    rw [dobrushinCoeff, tvBetweenStarts_def, tvBetweenStarts_def, pow_one]
   have hsum : ε ≤ ∑ z : α, ⨅ x : α, ((κ ^ N) x).real {z} := by
     calc ε = ∑ z : α, ε * π.real {z} := by
           rw [← Finset.mul_sum, sum_measureReal_singleton, Finset.coe_univ, probReal_univ,
             mul_one]
       _ ≤ _ := Finset.sum_le_sum fun z _ ↦ le_ciInf fun x ↦ hmin x z
-  rw [hcoeff]
+  rw [tvBetweenStarts_eq_dobrushinCoeff_pow]
   linarith [(κ ^ N).dobrushinCoeff_le_one_sub_sum_iInf fun x ↦ prob_le_one]
 
 /-- **Doeblin's bound** (Winkler, Lemma 4.3.1 and Theorem 4.3.1). Let `π` be an invariant
