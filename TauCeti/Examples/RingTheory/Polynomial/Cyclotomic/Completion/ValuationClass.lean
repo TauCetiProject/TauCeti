@@ -11,6 +11,8 @@ public import TauCeti.RingTheory.Polynomial.Cyclotomic.Factorial
 import Mathlib.Algebra.CharP.Two
 import Mathlib.Algebra.Polynomial.Coeff
 import Mathlib.Tactic.Simproc.Factors
+import TauCeti.RingTheory.AdicCompletion.Basic
+import TauCeti.RingTheory.AdicCompletion.Noetherian
 import TauCeti.RingTheory.Ideal.Quotient.Coprime
 import TauCeti.RingTheory.Localization.Int
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Naturality
@@ -39,6 +41,13 @@ Over `ℤ[1/6]` the decomposition `ℤ[1/6][q]^{n > 0} ≃ ∏ a, ℤ[1/6][q]^{S
 other class; different idempotents are nonzero and have product `0`. Restriction to the orders
 prime to `6` kills the nonzero idempotent of another class, so it is not injective. The completion
 over the domain `ℤ[1/6]` has infinitely many idempotents and is not a domain.
+
+Every valuation class for `Δ = 6` is connected over `ℤ[1/6]`, which is separated at the primes
+`p ≥ 5`; over `ℚ`, where `5` is a unit, the orders prime to `6` are not connected. Over `ℤ[1/2]`,
+restriction to the powers of `2` is injective, as they meet every class, but restriction to the odd
+orders is not, as they miss the orders `n` with `v₂(n) = 1`. More generally, over `ℤ[1/Δ]` with
+`Δ ≠ 0`, restriction to a set of positive orders is injective exactly when the set meets every
+class.
 
 Over `𝔽_2`, where `3` is a unit, the idempotent of the orders prime to `3` is `1` on the orders
 `2 ^ k` and `0` on the orders `3 * 2 ^ k`, so it is neither `0` nor `1`. Since reduction modulo two
@@ -384,5 +393,50 @@ example (m : ℕ) (hm : m ≠ 0) :
       (IsCoprime.add_one_right_of_dvd (dvd_refl (m : ℤ)))
   have h := not_isPrime_map_of_isUnit hu (by omega)
   rwa [Ideal.map_span, Set.image_singleton, map_natCast] at h
+
+/-- Over `ℤ[1/6]` every valuation class for `Δ = 6` is connected, as `ℤ[1/6]` is separated at
+every prime not dividing `6`. Over `ℚ`, where `5` is a unit, the orders prime to `6` are not
+connected. -/
+example (a : (6 : ℕ).primeFactors → ℕ) :
+    IsCycloAdjConnected (Localization.Away (6 : ℤ)) (valuationOrders 6 a) ∧
+      ¬IsCycloAdjConnected ℚ (valuationOrders 6 0) := by
+  refine ⟨(isCycloAdjConnected_valuationOrders_iff (by norm_num) a).2 fun p hp ↦
+    (isHausdorff_span_natCast_localizationAway_iff (by norm_num) hp).2, fun h ↦ ?_⟩
+  exact ((isCycloAdjConnected_valuationOrders_iff (by norm_num) 0).1 h 5 Nat.prime_five
+      (by norm_num)).not_isUnit_of_span_singleton (isUnit_iff_ne_zero.2 (by norm_num))
+
+/-- Over `ℤ[1/2]`, restriction from the positive orders to the powers of `2` is injective, as they
+meet every valuation class for `Δ = 2`, but restriction to the odd orders is not, as they miss the
+orders `n` with `v₂(n) = 1`. -/
+example : Function.Injective (restrict (Localization.Away (2 : ℤ)) (S := {n | 0 < n})
+      (T := Set.range (2 ^ ·)) (Set.range_subset_iff.2 Nat.two_pow_pos)) ∧
+    ¬Function.Injective (restrict (Localization.Away (2 : ℤ)) (S := {n | 0 < n})
+      (T := {n | 0 < n ∧ Odd n}) fun _ hn ↦ hn.1) := by
+  have : IsDomain (Localization.Away (2 : ℤ)) := Localization.Away.isDomain (by norm_num)
+  have h2 := isUnit_natCast_localizationAway_self 2
+  have h2mem : 2 ∈ (2 : ℕ).primeFactors := by simp [Nat.prime_two]
+  -- The only prime factor of `2` is `2`.
+  have h2uniq (p : (2 : ℕ).primeFactors) : p = ⟨2, h2mem⟩ := Subtype.ext <|
+    (Nat.prime_dvd_prime_iff_eq (Nat.prime_of_mem_primeFactors p.property) Nat.prime_two).1
+      (Nat.dvd_of_mem_primeFactors p.property)
+  refine ⟨restrict_injective_of_forall_inter_nonempty h2
+    (fun p hp ↦ (isHausdorff_span_natCast_localizationAway_iff (by norm_num) hp).2) _ fun a ↦ ?_,
+    restrict_not_injective_of_disjoint h2 _ (a := fun _ ↦ 1) ?_⟩
+  · refine ⟨2 ^ a ⟨2, h2mem⟩, ⟨_, rfl⟩, mem_valuationOrders.2 ⟨Nat.two_pow_pos _, fun p ↦ ?_⟩⟩
+    obtain rfl := h2uniq p
+    rw [Nat.prime_two.factorization_pow, Finsupp.single_eq_same]
+  · refine Set.disjoint_left.2 fun n hn hna ↦ ?_
+    have h := (mem_valuationOrders.1 hna).2 ⟨2, h2mem⟩
+    rw [Nat.factorization_eq_zero_of_not_dvd hn.2.not_two_dvd_nat] at h
+    exact zero_ne_one h
+
+/-- Over `ℤ[1/Δ]` with `Δ ≠ 0`, restriction from the positive orders to a set `T` of positive orders
+is injective exactly when `T` meets every valuation class. -/
+example {Δ : ℕ} (hΔ : Δ ≠ 0) {T : Set ℕ} (hT : T ⊆ {n | 0 < n}) :
+    Function.Injective (restrict (Localization.Away (Δ : ℤ)) hT) ↔
+      ∀ a, (T ∩ valuationOrders Δ a).Nonempty := by
+  have : IsDomain (Localization.Away (Δ : ℤ)) := Localization.Away.isDomain (by exact_mod_cast hΔ)
+  exact restrict_injective_iff_forall_inter_nonempty (isUnit_natCast_localizationAway_self Δ)
+    (fun _ hp ↦ (isHausdorff_span_natCast_localizationAway_iff hΔ hp).2) hT
 
 end TauCeti.Examples

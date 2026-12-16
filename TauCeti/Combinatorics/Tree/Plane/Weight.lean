@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
-public import TauCeti.Combinatorics.Tree.Plane.Lukasiewicz
+public import TauCeti.Combinatorics.Tree.Plane.Mirror
 public import Mathlib.Combinatorics.Enumerative.Catalan.Basic
 
 import Mathlib.Algebra.BigOperators.Fin
@@ -23,16 +23,19 @@ all vertices. The partition function sums these weights over the unlabelled tree
 size. The marked-tree form of the discrete Vervaat transform identifies the partition function
 multiplied by the tree size with a sum over degree words. Tilting the weights by `a * b ^ k`
 multiplies `Z_n` by `a ^ n * b ^ (n - 1)`. Every tree has weight one for the constant weight
-sequence one, whose partition function at positive size `n` is `catalan (n - 1)`.
+sequence one, whose partition function at positive size `n` is `catalan (n - 1)`. Mirroring
+a tree permutes its degrees and so preserves every product weight.
 
 ## References
 
 * S. Janson, *Simply generated trees, conditioned Galton–Watson trees, random allocations and
   condensation*, arXiv:1112.0510v1 (2011), equations (2.3)–(2.5), p. 6, (4.1)–(4.3), p. 9,
   and the proof of Theorem 14.5, pp. 63–64.
-* I. Kortchemski, *random-trees-lean* v1.0.1, module `BGW.Tree.Weight`, theorem
-  `BGW.PlaneTree.weight_node`: an earlier Lean formalization, in a W-type encoding of plane
-  trees, of product weights and their node recursion; and module `BGW.Tree.Tilting`, theorem
+* I. Kortchemski, *random-trees-lean* v1.0.1, module `BGW.Tree.Weight`, theorems
+  `BGW.PlaneTree.weight_node` and `BGW.PlaneTree.weight_mirror`: an earlier Lean formalization, in
+  a W-type encoding of plane trees, of product weights, their node recursion and their invariance
+  under mirroring (proved there by induction on the tree, here from the permutation of the
+  degrees); and module `BGW.Tree.Tilting`, theorem
   `BGW.PlaneTree.weight_tilt`, whose statement and proof `weight_tilt` follows.
 -/
 
@@ -72,6 +75,12 @@ weights. -/
 /-- Every tree has weight one for the constant weight sequence one. -/
 @[simp] theorem weight_one {α : Type*} (t : PlaneTree α) : t.weight (fun _ ↦ 1) = 1 := by
   rw [weight_def, List.prod_map_one]
+
+/-- Mirroring a tree preserves its product weight. -/
+@[simp, simp↓] theorem weight_mirror {α : Type*} (w : ℕ → ℝ≥0∞) (t : PlaneTree α) :
+    t.mirror.weight w = t.weight w := by
+  rw [weight_def, weight_def]
+  exact ((degrees_mirror_perm t).map w).prod_eq
 
 /-- The partition function `Z_n(w) = ∑_{|t| = n} w(t)` on plane trees with `n` vertices. -/
 noncomputable def partitionFunction (w : ℕ → ℝ≥0∞) (n : ℕ) : ℝ≥0∞ :=

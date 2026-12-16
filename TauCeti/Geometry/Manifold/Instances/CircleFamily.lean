@@ -72,6 +72,20 @@ instance : TopologicalSpace CircleFamily :=
 def normalizationHomeomorph : CircleFamily ≃ₜ PositivePeriod × AddCircle (1 : ℝ) :=
   normalizationEquiv.toHomeomorphOfIsInducing ⟨rfl⟩
 
+/-- The normalization homeomorphism keeps the period and rescales the circle point to period
+one. -/
+@[simp]
+theorem normalizationHomeomorph_apply (z : CircleFamily) :
+    normalizationHomeomorph z =
+      (z.period, AddCircle.diffeomorphAddCircle (z.period : ℝ) 1 ⊤ z.point) := (rfl)
+
+/-- The inverse normalization homeomorphism rescales the unit-period circle back to the specified
+period. -/
+@[simp]
+theorem normalizationHomeomorph_symm_apply (z : PositivePeriod × AddCircle (1 : ℝ)) :
+    normalizationHomeomorph.symm z =
+      ⟨z.1, (AddCircle.diffeomorphAddCircle (z.1 : ℝ) 1 ⊤).symm z.2⟩ := (rfl)
+
 instance : T2Space CircleFamily := normalizationHomeomorph.symm.t2Space
 
 instance : SecondCountableTopology CircleFamily :=
@@ -118,6 +132,13 @@ theorem normalization_symm_apply (n : ℕ∞ω) (z : PositivePeriod × AddCircle
       ⟨z.1, (AddCircle.diffeomorphAddCircle (z.1 : ℝ) 1 ⊤).symm z.2⟩ := by
   unfold normalization normalizationEquiv
   rfl
+
+/-- The normalizations of all orders are the same map. -/
+theorem coe_normalization (n m : ℕ∞ω) : ⇑(normalization n) = normalization m := (rfl)
+
+/-- The normalization homeomorphism is the normalization of every order. -/
+theorem coe_normalizationHomeomorph (n : ℕ∞ω) : ⇑normalizationHomeomorph = normalization n :=
+  (rfl)
 
 /-- The period projection is analytic. -/
 theorem contMDiff_period (n : ℕ∞ω) :
