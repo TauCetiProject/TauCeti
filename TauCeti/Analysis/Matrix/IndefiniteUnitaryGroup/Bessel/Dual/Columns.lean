@@ -54,8 +54,10 @@ matrices into skew-Hermitian and Hermitian parts has Jacobian `2^(-ϱ)`
 
 ## Provenance
 
-The Gram step adapts [ShortProof], `Lib/DiscreteSeries/Bessel/FrameFibre.lean`,
-`New.RealPlace.leFibreMeasure_dualCols`, to any Hermitian value of the Gram matrix.
+The Gram step adapts `New.RealPlace.leFibreMeasure_dualCols` from [ShortProof] to any Hermitian
+value of the Gram matrix. The source is `grh/src/Lib/DiscreteSeries/Bessel/FrameFibre.lean`
+in grh-lean (https://github.com/lsernau/grh-lean, commit
+72fead102f663d5c7a407964a13dc0cf9d977207, Apache 2.0, Copyright 2026 Anthropic, PBC).
 
 ## References
 
