@@ -282,6 +282,21 @@ private def restrictIntertwiningMapEquivRange (ρ : ArtinRep F V) (τ : ArtinRep
   left_inv _ := (rfl)
   right_inv _ := (rfl)
 
+/-- Frobenius reciprocity `TauCeti.ContinuousRep.resIndHomEquiv` applied to an intertwiner `f`
+from the restriction of `ρ` to the image of `G_L` to `rangeRep σ τ`, bundled as a morphism of
+continuous representations, sends `v` to the function `x ↦ f (ρ x v)`. -/
+private theorem resIndHomEquiv_mk_apply_apply (ρ : ArtinRep F V) (τ : ArtinRep L W)
+    (f : Representation.IntertwiningMap
+      (ρ.toContinuousRep.res (ContinuousMonoidHom.subgroupSubtype _)).toRepresentation
+      (rangeRep σ τ).toRepresentation)
+    (v : V) (x : Field.absoluteGaloisGroup F) :
+    (ContinuousRep.resIndHomEquiv
+      { toIntertwiningMap := f
+        cont := (f.toLinearMap : V →ₗ[ℂ] W).continuous_of_finiteDimensional } v :
+      C(Field.absoluteGaloisGroup F, W)) x = f (ρ x v) :=
+  (ContinuousRep.resIndHomEquiv_apply_apply_apply _ v x).trans
+    (congr_arg f (toContinuousRep_apply ρ x v))
+
 /-- **Frobenius reciprocity**: the intertwiners from the restriction `restrict σ ρ` of an Artin
 representation `ρ` of `F` to an Artin representation `τ` of `L` correspond linearly to the
 intertwiners from `ρ` to the induced representation `ind σ τ`. An intertwiner `f` goes to
@@ -303,15 +318,11 @@ def restrictIndIntertwiningMapEquiv (ρ : ArtinRep F V) (τ : ArtinRep L W) :
           cont := Φ.toLinearMap.continuous_of_finiteDimensional }).toIntertwiningMap
       map_add' _ _ := Representation.IntertwiningMap.ext (LinearMap.ext fun _ ↦
         Subtype.ext (ContinuousMap.ext fun _ ↦ by
-          -- Read the morphism literals back as their underlying intertwining maps.
-          simp
-          simp only [← ContinuousRep.Hom.toIntertwiningMap_apply]
-          simp))
+          -- Evaluate through `f` itself, not the morphism literal the generic lemma would leave.
+          simp [resIndHomEquiv_mk_apply_apply, -ContinuousRep.resIndHomEquiv_apply_apply_apply]))
       map_smul' _ _ := Representation.IntertwiningMap.ext (LinearMap.ext fun _ ↦
         Subtype.ext (ContinuousMap.ext fun _ ↦ by
-          simp
-          simp only [← ContinuousRep.Hom.toIntertwiningMap_apply]
-          simp))
+          simp [resIndHomEquiv_mk_apply_apply, -ContinuousRep.resIndHomEquiv_apply_apply_apply]))
       left_inv f := congr_arg ContinuousRep.Hom.toIntertwiningMap
         (ContinuousRep.resIndHomEquiv.symm_apply_apply _)
       right_inv Φ := Representation.IntertwiningMap.ext (congr_arg
