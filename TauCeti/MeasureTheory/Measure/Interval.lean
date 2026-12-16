@@ -35,7 +35,7 @@ longer windows linearly in their length, and so makes the measure locally finite
   `μ (-∞, x) → μ (-∞, a]` and `μ (-∞, x] → μ (-∞, a]` as `x → a⁺`, provided some `μ (-∞, r)`,
   respectively `μ (-∞, r]`, with `r > a` is finite;
   `MeasureTheory.tendsto_measureReal_Iio_nhdsGT` is the real-valued form of the first for a finite
-  measure.
+  measure, and `MeasureTheory.tendsto_measureReal_Ioi_nhdsLT` is its order dual.
 * `MeasureTheory.Measure.continuousWithinAt_Iio_measure_Iic`: the cumulative function of an
   atomless measure is left-continuous, without a finiteness assumption.
 * `MeasureTheory.Measure.continuous_cumulative_restrict_lt_top`: restricting an atomless
@@ -45,6 +45,8 @@ longer windows linearly in their length, and so makes the measure locally finite
   positive mass, then `t ↦ μ [a, t)` is continuous on `[a, b]`.
 * `MeasureTheory.Measure.tendsto_measureReal_Icc_neg_mul_atTop`: the real mass of symmetric
   intervals with endpoints `±δx` tends to the total mass of a finite real measure when `δ > 0`.
+* `MeasureTheory.Measure.tendsto_measureReal_Ioi_neg_natCast`: the real mass of the rays
+  `(-n, ∞)` tends to the total mass of a finite real measure.
 * `MeasureTheory.Measure.tendsto_measureReal_Ioi_atTop`,
   `MeasureTheory.Measure.tendsto_rpow_mul_measureReal_Ioi_of_nonpos`: the real mass
   `μ.real (Ioi x)` of the open right tail of a measure tends to `0` (infinite right tails have
@@ -239,6 +241,16 @@ theorem tendsto_measureReal_Iio_nhdsGT [IsFiniteMeasure μ] (a : α) :
   · rw [show Ioi a = ∅ from eq_empty_of_forall_notMem fun r hr => h ⟨r, hr⟩, nhdsWithin_empty]
     exact tendsto_bot
 
+/-- For a finite measure, the real mass of `(x, ∞)` tends to the real mass of `[a, ∞)` as
+`x → a⁻`. -/
+theorem tendsto_measureReal_Ioi_nhdsLT [IsFiniteMeasure μ] (a : α) :
+    Tendsto (fun x => μ.real (Ioi x)) (𝓝[<] a) (𝓝 (μ.real (Ici a))) := by
+  -- This is `tendsto_measureReal_Iio_nhdsGT` for the order dual `αᵒᵈ`. The statement for `αᵒᵈ`
+  -- unfolds to this one by the definition of `OrderDual`: the measurable space of `αᵒᵈ` is that
+  -- of `α`, `Iio` and `Iic` of `αᵒᵈ` are `Ioi` and `Ici` of `α`, and `𝓝[>]` is `𝓝[<]`.
+  have : @IsFiniteMeasure αᵒᵈ mα μ := ‹IsFiniteMeasure μ›
+  exact tendsto_measureReal_Iio_nhdsGT (α := αᵒᵈ) (μ := μ) a
+
 namespace Measure
 
 omit [OpensMeasurableSpace α] in
@@ -337,6 +349,20 @@ theorem Measure.tendsto_measureReal_Icc_neg_mul_atTop (μ : Measure ℝ) [IsFini
   rw [hcover] at hm
   exact ((ENNReal.tendsto_toReal (measure_ne_top μ univ)).comp hm).comp
     (tendsto_id.const_mul_atTop hδ)
+
+/-- The real masses of the rays `(-n, ∞)` tend to the total real mass of a finite measure on
+`ℝ`. -/
+theorem Measure.tendsto_measureReal_Ioi_neg_natCast (μ : Measure ℝ) [IsFiniteMeasure μ] :
+    Tendsto (fun n : ℕ ↦ μ.real (Ioi (-(n : ℝ)))) atTop (𝓝 (μ.real univ)) := by
+  have hm : Monotone fun n : ℕ ↦ Ioi (-(n : ℝ)) := fun m n hmn ↦
+    Ioi_subset_Ioi (neg_le_neg (by exact_mod_cast hmn))
+  have hU : ⋃ n : ℕ, Ioi (-(n : ℝ)) = univ := by
+    refine eq_univ_of_forall fun y ↦ mem_iUnion.2 ?_
+    obtain ⟨n, hn⟩ := exists_nat_gt (-y)
+    exact ⟨n, by simp only [mem_Ioi]; linarith⟩
+  have := tendsto_measure_iUnion_atTop (μ := μ) hm
+  rw [hU] at this
+  exact (ENNReal.tendsto_toReal (measure_ne_top μ _)).comp this
 
 /-- The real mass of the open right tail `(x, ∞)` of a measure tends to `0` at `+∞`. If every
 right tail has infinite mass, the real mass is `0` by convention. -/

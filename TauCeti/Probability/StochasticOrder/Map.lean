@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.StochasticOrder.HazardRate
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 import TauCeti.MeasureTheory.Measure.Interval
+import TauCeti.Order.UpperLower
 
 /-!
 # Monotone maps preserve the likelihood ratio and hazard rate orders
@@ -80,54 +81,17 @@ theorem LikelihoodRatioLE.map (h : LikelihoodRatioLE μ ν) {φ : ℝ → ℝ} (
 
 /-! ### The hazard rate order -/
 
-/-- An upper set of `ℝ` is empty, all of `ℝ`, an open ray `Ioi a` or a closed ray `Ici a`. -/
-private theorem isUpperSet_real_cases {U : Set ℝ} (hU : IsUpperSet U) :
-    U = ∅ ∨ U = univ ∨ ∃ a, U = Ioi a ∨ U = Ici a := by
-  rcases U.eq_empty_or_nonempty with h | ⟨u, hu⟩
-  · exact Or.inl h
-  by_cases hb : BddBelow U
-  · refine Or.inr (Or.inr ⟨sInf U, ?_⟩)
-    by_cases ha : sInf U ∈ U
-    · exact Or.inr (Set.ext fun x ↦ ⟨fun hx ↦ csInf_le hb hx, fun hx ↦ hU hx ha⟩)
-    · refine Or.inl (Set.ext fun x ↦ ⟨fun hx ↦ lt_of_le_of_ne (csInf_le hb hx) ?_, fun hx ↦ ?_⟩)
-      · rintro rfl
-        exact ha hx
-      · obtain ⟨y, hy, hyx⟩ := exists_lt_of_csInf_lt ⟨u, hu⟩ hx
-        exact hU hyx.le hy
-  · refine Or.inr (Or.inl (eq_univ_of_forall fun x ↦ ?_))
-    obtain ⟨y, hy, hyx⟩ := not_bddBelow_iff.1 hb x
-    exact hU hyx.le hy
-
-/-- The masses of the rays `Ioi w` tend to the mass of `Ici b` as `w → b⁻`. -/
-private theorem tendsto_measureReal_Ioi_nhdsLT (ρ : Measure ℝ) [IsFiniteMeasure ρ] (b : ℝ) :
-    Tendsto (fun w ↦ ρ.real (Ioi w)) (𝓝[<] b) (𝓝 (ρ.real (Ici b))) := by
-  have : @IsFiniteMeasure ℝᵒᵈ _ ρ := ‹IsFiniteMeasure ρ›
-  exact tendsto_measureReal_Iio_nhdsGT (α := ℝᵒᵈ) (μ := ρ) b
-
-/-- The masses of the rays `Ioi (-n)` tend to the mass of `ℝ`. -/
-private theorem tendsto_measureReal_Ioi_neg_natCast (ρ : Measure ℝ) [IsFiniteMeasure ρ] :
-    Tendsto (fun n : ℕ ↦ ρ.real (Ioi (-(n : ℝ)))) atTop (𝓝 (ρ.real univ)) := by
-  have hm : Monotone fun n : ℕ ↦ Ioi (-(n : ℝ)) := fun m n hmn ↦
-    Ioi_subset_Ioi (neg_le_neg (by exact_mod_cast hmn))
-  have hU : ⋃ n : ℕ, Ioi (-(n : ℝ)) = univ := by
-    refine eq_univ_of_forall fun y ↦ mem_iUnion.2 ?_
-    obtain ⟨n, hn⟩ := exists_nat_gt (-y)
-    exact ⟨n, by simp only [mem_Ioi]; linarith⟩
-  have := tendsto_measure_iUnion_atTop (μ := ρ) hm
-  rw [hU] at this
-  exact (ENNReal.tendsto_toReal (measure_ne_top ρ _)).comp this
-
 /-- The hazard rate inequality for a ray `Ioi x` and an upper set inside it. -/
 private theorem HazardRateLE.measureReal_mul_le_of_subset_Ioi (h : HazardRateLE μ ν) {x : ℝ}
     {V : Set ℝ} (hV : IsUpperSet V) (hVx : V ⊆ Ioi x) :
     μ.real V * ν.real (Ioi x) ≤ μ.real (Ioi x) * ν.real V := by
-  rcases isUpperSet_real_cases hV with rfl | rfl | ⟨b, rfl | rfl⟩
+  rcases hV.eq_empty_or_univ_or_Ioi_or_Ici with rfl | rfl | ⟨b, rfl | rfl⟩
   · simp
   · exact absurd (hVx (mem_univ x)) (lt_irrefl x)
   · exact hazardRateLE_def.1 h x b (Ioi_subset_Ioi_iff.1 hVx)
   · have hxb : x < b := hVx (mem_Ici.2 le_rfl)
-    refine le_of_tendsto_of_tendsto ((tendsto_measureReal_Ioi_nhdsLT μ b).mul_const _)
-      ((tendsto_measureReal_Ioi_nhdsLT ν b).const_mul _) ?_
+    refine le_of_tendsto_of_tendsto ((tendsto_measureReal_Ioi_nhdsLT (μ := μ) b).mul_const _)
+      ((tendsto_measureReal_Ioi_nhdsLT (μ := ν) b).const_mul _) ?_
     filter_upwards [Ioo_mem_nhdsLT hxb] with w hw
     exact hazardRateLE_def.1 h x w hw.1.le
 
@@ -136,14 +100,14 @@ private theorem HazardRateLE.measureReal_mul_le_of_subset_Ioi (h : HazardRateLE 
 theorem HazardRateLE.measureReal_mul_le_of_isUpperSet (h : HazardRateLE μ ν) {U V : Set ℝ}
     (hU : IsUpperSet U) (hV : IsUpperSet V) (hVU : V ⊆ U) :
     μ.real V * ν.real U ≤ μ.real U * ν.real V := by
-  rcases isUpperSet_real_cases hU with rfl | rfl | ⟨a, rfl | rfl⟩
+  rcases hU.eq_empty_or_univ_or_Ioi_or_Ici with rfl | rfl | ⟨a, rfl | rfl⟩
   · simp [subset_empty_iff.1 hVU]
   · by_cases hVu : V = univ
     · subst hVu
       exact le_rfl
     obtain ⟨w, hw⟩ := (ne_univ_iff_exists_notMem V).1 hVu
-    refine le_of_tendsto_of_tendsto ((tendsto_measureReal_Ioi_neg_natCast ν).const_mul _)
-      ((tendsto_measureReal_Ioi_neg_natCast μ).mul_const _) ?_
+    refine le_of_tendsto_of_tendsto (ν.tendsto_measureReal_Ioi_neg_natCast.const_mul _)
+      (μ.tendsto_measureReal_Ioi_neg_natCast.mul_const _) ?_
     obtain ⟨n, hn⟩ := exists_nat_gt (-w)
     filter_upwards [eventually_ge_atTop n] with m hm
     refine h.measureReal_mul_le_of_subset_Ioi hV fun z hz ↦ ?_
@@ -152,8 +116,8 @@ theorem HazardRateLE.measureReal_mul_le_of_isUpperSet (h : HazardRateLE μ ν) {
     simp only [mem_Ioi]
     linarith
   · exact h.measureReal_mul_le_of_subset_Ioi hV hVU
-  · refine le_of_tendsto_of_tendsto ((tendsto_measureReal_Ioi_nhdsLT ν a).const_mul _)
-      ((tendsto_measureReal_Ioi_nhdsLT μ a).mul_const _) ?_
+  · refine le_of_tendsto_of_tendsto ((tendsto_measureReal_Ioi_nhdsLT (μ := ν) a).const_mul _)
+      ((tendsto_measureReal_Ioi_nhdsLT (μ := μ) a).mul_const _) ?_
     filter_upwards [self_mem_nhdsWithin] with w (hw : w < a)
     exact h.measureReal_mul_le_of_subset_Ioi hV
       (hVU.trans fun z (hz : a ≤ z) ↦ (lt_of_lt_of_le hw hz : w < z))
