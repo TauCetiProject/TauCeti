@@ -55,10 +55,6 @@ variable {K W V : Type*} [CommRing K] {σ : K →+* K}
   {HW HW' HW'' : SignedHermitianSpace K W σ 1} {HV HV' HV'' : SignedHermitianSpace K V σ 1}
   {i : W →ₗ[K] V} {r : ℕ}
 
-/-- The inverse of a unit fixed by `σ` is fixed by `σ`. -/
-private theorem map_units_inv_of_map_eq {c : Kˣ} (hc : σ c = c) : σ ↑c⁻¹ = ↑c⁻¹ :=
-  Units.eq_inv_of_mul_eq_one_left (by rw [← hc, ← map_mul, Units.mul_inv, map_one])
-
 /-! ### Rescaling frames -/
 
 /-- Replacing the dual hyperbolic vectors `y` by `a • y` for a unit `a` does not change the span
