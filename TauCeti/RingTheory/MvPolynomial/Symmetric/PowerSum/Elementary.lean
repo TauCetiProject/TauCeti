@@ -42,18 +42,20 @@ expression of `e_n` through the power sums. Over `ℤ` no such polynomial exists
   `t E'(t) = E(t) ∑_{k ≥ 1} (-1)^(k-1) pₖ tᵏ` of the generating function `E(t) = ∑ₙ eₙ tⁿ`.
 * `TauCeti.X_mul_derivative_mk_neg_one_pow_mul_esymm`: the signed version
   `t E'(t) = -E(t) ∑_{k ≥ 1} pₖ tᵏ` for `E(t) = ∑ₙ (-1)ⁿ eₙ tⁿ`.
-* `TauCeti.esymmPsumPoly_succ`,
-  `TauCeti.mul_esymmPsumPoly_succ`: Newton's recursion for `E_n`.
-* `TauCeti.aeval_psum_esymmPsumPoly`: in a finite alphabet, `E_n` evaluated at
-  the power sums is the elementary symmetric polynomial `e_n`.
-* `TauCeti.map_esymmPsumPoly`: `E_n` is natural in the coefficient ring.
+* `TauCeti.esymmPsumPoly_succ`: Newton's recursion for `E_n`.
+* `TauCeti.mul_esymmPsumPoly_succ`: when `n + 1` is a unit of `R`, Newton's recursion with the
+  denominator cleared, `(n + 1) E_(n + 1) = ∑_{i + j = n} (-1)ʲ Eᵢ X_j`.
+* `TauCeti.aeval_psum_esymmPsumPoly`: in a finite alphabet, when `n !` is a unit of `R`, `E_n`
+  evaluated at the power sums is the elementary symmetric polynomial `e_n`.
+* `TauCeti.map_esymmPsumPoly`: `E_n` is natural in ring homomorphisms out of a ring in which `n !`
+  is a unit.
 * `TauCeti.isWeightedHomogeneous_esymmPsumPoly`: `E_n` has weighted degree `n`
   for the weight `X r ↦ r + 1`.
 * `TauCeti.lt_of_mem_vars_esymmPsumPoly`: `E_n` involves only `X 0, …, X (n - 1)`.
-* `TauCeti.two_mul_esymmPsumPoly_two`,
-  `TauCeti.six_mul_esymmPsumPoly_three`: `2 E₂ = X₀² - X₁` and
-  `6 E₃ = X₀³ - 3 X₀ X₁ + 2 X₂`, representing `2 e₂ = p₁² - p₂` and
-  `6 e₃ = p₁³ - 3 p₁ p₂ + 2 p₃`.
+* `TauCeti.two_mul_esymmPsumPoly_two`: when `2` is a unit of `R`, `2 E₂ = X₀² - X₁`,
+  representing `2 e₂ = p₁² - p₂`.
+* `TauCeti.six_mul_esymmPsumPoly_three`: when `2` and `3` are units of `R`,
+  `6 E₃ = X₀³ - 3 X₀ X₁ + 2 X₂`, representing `6 e₃ = p₁³ - 3 p₁ p₂ + 2 p₃`.
 
 ## References
 
@@ -157,8 +159,9 @@ unit: `(n + 1) E_(n + 1) = ∑_{i + j = n} (-1)ʲ Eᵢ X_j`. -/
 theorem mul_esymmPsumPoly_succ {n : ℕ} (hn : IsUnit ((n + 1 : ℕ) : R)) :
     (n + 1 : MvPolynomial ℕ R) * esymmPsumPoly R (n + 1) =
       ∑ x ∈ antidiagonal n, (-1) ^ x.2 * esymmPsumPoly R x.1 * X x.2 := by
-  rw [esymmPsumPoly_succ, ← Nat.cast_succ, ← map_natCast (algebraMap R (MvPolynomial ℕ R)),
-    ← Algebra.smul_def, smul_smul, Ring.mul_inverse_cancel _ hn, one_smul]
+  have hC : (n + 1 : MvPolynomial ℕ R) * C (Ring.inverse ((n + 1 : ℕ) : R)) = 1 := by
+    simpa using congrArg (C (σ := ℕ)) (Ring.mul_inverse_cancel _ hn)
+  rw [esymmPsumPoly_succ, smul_eq_C_mul, ← mul_assoc, hC, one_mul]
 
 @[simp]
 theorem esymmPsumPoly_one : esymmPsumPoly R 1 = X 0 := by

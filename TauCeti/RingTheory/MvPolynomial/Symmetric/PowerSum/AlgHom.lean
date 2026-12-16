@@ -215,13 +215,8 @@ theorem esymm_two_notMem_adjoin_psum :
   have h11 : (1 + 1 : ZMod 2) = 0 := by decide
   have hle : Algebra.adjoin ℤ {psum (Fin 2) ℤ 1, psum (Fin 2) ℤ 2} ≤ AlgHom.equalizer φ₁ φ₀ := by
     rw [Algebra.adjoin_le_iff]
-    rintro _ (rfl | rfl)
-    · have h₁ : φ₁ (psum (Fin 2) ℤ 1) = 0 := by simpa [φ₁, psum] using h11
-      have h₀ : φ₀ (psum (Fin 2) ℤ 1) = 0 := by simp [φ₀, psum]
-      exact h₁.trans h₀.symm
-    · have h₁ : φ₁ (psum (Fin 2) ℤ 2) = 0 := by simpa [φ₁, psum] using h11
-      have h₀ : φ₀ (psum (Fin 2) ℤ 2) = 0 := by simp [φ₀, psum]
-      exact h₁.trans h₀.symm
+    rintro _ (rfl | rfl) <;>
+      exact (by simpa [φ₁, psum] using h11 : _ = (0 : ZMod 2)).trans (by simp [φ₀, psum])
   intro h
   have h2 : Finset.powersetCard 2 (Finset.univ : Finset (Fin 2)) = {Finset.univ} := by decide
   have h₁ : φ₁ (esymm (Fin 2) ℤ 2) = 1 := by simp [φ₁, esymm, h2]

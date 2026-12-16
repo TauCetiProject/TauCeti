@@ -186,7 +186,7 @@ noncomputable def hsymmAlgEquiv {n : ℕ} (hn : Fintype.card σ = n) :
 @[simp]
 theorem hsymmAlgEquiv_apply {n : ℕ} (hn : Fintype.card σ = n) (p : MvPolynomial (Fin n) R) :
     hsymmAlgEquiv σ R hn p = hsymmAlgHom σ R n p :=
-  (rfl)
+  AlgEquiv.ofBijective_apply _ _ p
 
 /-- **Algebraic independence of the complete homogeneous symmetric polynomials**: over a
 commutative ring, `h₁, …, hₙ` are algebraically independent whenever `n` is at most the number
