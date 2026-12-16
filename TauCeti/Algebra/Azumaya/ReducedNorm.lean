@@ -167,6 +167,21 @@ theorem isReducedNormLaw_reducedNormLaw [Module.FaithfullyFlat A B]
     (e : B ⊗[A] R ≃ₐ[B] Matrix (Fin d) (Fin d) B) : IsReducedNormLaw d (reducedNormLaw e) :=
   isReducedNormLaw_iff.mpr fun _ _ _ _ e' x ↦ reducedNormLaw_toFun_eq_det e e' x
 
+/-- After a faithfully flat splitting, the ground value of a reduced-norm law is the
+determinant of the image of the original element. -/
+theorem IsReducedNormLaw.algebraMap_ground_eq_det {N : PolynomialLaw A R A}
+    (hN : IsReducedNormLaw d N) [Module.FaithfullyFlat A B]
+    (e : B ⊗[A] R ≃ₐ[B] Matrix (Fin d) (Fin d) B) (x : R) :
+    algebraMap A B (N.ground x) = (e (1 ⊗ₜ[A] x)).det := by
+  rw [← N.rid_toFun_one_tmul]
+  exact (isReducedNormLaw_iff.mp hN) B e _
+
+/-- The ground value of the descended law maps to the determinant under its splitting. -/
+theorem algebraMap_reducedNormLaw_ground_eq_det [Module.FaithfullyFlat A B]
+    (e : B ⊗[A] R ≃ₐ[B] Matrix (Fin d) (Fin d) B) (x : R) :
+    algebraMap A B ((reducedNormLaw e).ground x) = (e (1 ⊗ₜ[A] x)).det :=
+  (isReducedNormLaw_reducedNormLaw e).algebraMap_ground_eq_det e x
+
 /-- A faithfully flat matrix splitting determines the reduced-norm polynomial law uniquely. -/
 theorem IsReducedNormLaw.eq {N P : PolynomialLaw A R A} (hN : IsReducedNormLaw d N)
     (hP : IsReducedNormLaw d P) [Module.FaithfullyFlat A B]
@@ -190,6 +205,13 @@ theorem IsReducedNormLaw.eq {N P : PolynomialLaw A R A} (hN : IsReducedNormLaw d
     PolynomialLaw.isCompat_apply', PolynomialLaw.isCompat_apply',
     PolynomialLaw.toFun'_eq_toFun, PolynomialLaw.toFun'_eq_toFun]
   exact ((isReducedNormLaw_iff.mp hN) _ eW _).trans ((isReducedNormLaw_iff.mp hP) _ eW _).symm
+
+/-- The descended law is independent of the faithfully flat splitting of a given size. -/
+theorem reducedNormLaw_eq [Module.FaithfullyFlat A B] [Module.FaithfullyFlat A S]
+    (e : B ⊗[A] R ≃ₐ[B] Matrix (Fin d) (Fin d) B)
+    (e' : S ⊗[A] R ≃ₐ[S] Matrix (Fin d) (Fin d) S) :
+    reducedNormLaw e = reducedNormLaw e' :=
+  (isReducedNormLaw_reducedNormLaw e).eq (isReducedNormLaw_reducedNormLaw e') e
 
 /-- If a faithfully flat matrix splitting exists, there is exactly one reduced-norm law. -/
 theorem existsUnique_reducedNormLaw_of_splitting [Module.FaithfullyFlat A B]
