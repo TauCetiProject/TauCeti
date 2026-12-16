@@ -31,7 +31,7 @@ coefficients `map f` acts on the constant coefficient.
 
 ## Main results
 
-* `PowerSeries.coe_mul_sub_mul_coe_mul`: a common polynomial factor scales the residual
+* `Polynomial.coe_mul_sub_mul_coe_mul`: a common polynomial factor scales the residual
   `a - f * b` by that factor.
 * `PowerSeries.coeff_mul_coe_eq_sum_coeffZ`: the coefficients of `f q` for a polynomial `q` of
   degree at most `n` in terms of `coeffZ`.
@@ -355,6 +355,11 @@ theorem isRegular_coe_of_ne_zero {R : Type*} [Ring R] [NoZeroDivisors R] {p : R[
     IsRegular (p : R⟦X⟧) :=
   IsRegular.of_ne_zero' (by rwa [Ne, coe_eq_zero_iff])
 
+/-- Multiplying both polynomials by `c` multiplies the residual `a - f * b` by `c`. -/
+theorem coe_mul_sub_mul_coe_mul {S : Type*} [CommRing S] (c a b : S[X]) (f : S⟦X⟧) :
+    ((c * a : S[X]) : S⟦X⟧) - f * ((c * b : S[X]) : S⟦X⟧) = c * ((a : S⟦X⟧) - f * b) := by
+  rw [coe_mul, coe_mul, mul_left_comm f, mul_sub]
+
 end Polynomial
 
 namespace PowerSeries
@@ -376,11 +381,5 @@ theorem coeff_mul_coe_eq_sum_coeffZ {n : ℕ} {q : Polynomial R} (f : PowerSerie
   split_ifs with hl
   · rw [← coeffZ_natCast, Nat.cast_sub hl]
   · rw [coeffZ_of_neg f (by omega), zero_mul]
-
-/-- Multiplying both polynomials by `c` multiplies the residual `a - f * b` by `c`. -/
-theorem coe_mul_sub_mul_coe_mul {S : Type*} [CommRing S] (c a b : Polynomial S) (f : S⟦X⟧) :
-    ((c * a : Polynomial S) : S⟦X⟧) - f * ((c * b : Polynomial S) : S⟦X⟧) =
-      c * ((a : S⟦X⟧) - f * b) := by
-  rw [Polynomial.coe_mul, Polynomial.coe_mul, mul_left_comm f, mul_sub]
 
 end PowerSeries

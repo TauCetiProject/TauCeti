@@ -150,13 +150,8 @@ theorem X_pow_sub_natDegree_dvd_of_X_pow_dvd_mul [NoZeroDivisors R]
   have hc' : order (c : PowerSeries R) ≤ c.natDegree :=
     order_le _ (by rwa [Polynomial.coeff_coe, Polynomial.coeff_natDegree,
       Ne, Polynomial.leadingCoeff_eq_zero])
-  have hk := h.trans (add_le_add hc' le_rfl)
-  generalize order g = o at hk ⊢
-  induction o using ENat.recTopCoe with
-  | top => exact le_top
-  | coe o =>
-    norm_cast at hk ⊢
-    omega
+  rw [ENat.natCast_sub, tsub_le_iff_left]
+  exact h.trans (add_le_add hc' le_rfl)
 
 /-- **Endomorphisms preserving `ker φ` on constants do not lower the mapped order.** Let
 `φ : R →+* S` be a semiring homomorphism, and let `σ` be a ring endomorphism of `R⟦X⟧` that sends

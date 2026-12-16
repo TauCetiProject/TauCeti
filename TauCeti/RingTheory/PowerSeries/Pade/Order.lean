@@ -65,12 +65,9 @@ theorem isPadePair_X_pow_mul_iff {r : RatFunc K} (hnum : r.num.natDegree ≤ m)
         Polynomial.natDegree_X_pow_mul (hp := denom_ne_zero r)]
       have := rationalDefect_of_ne_zero m n hr
       omega
-  have hX : (PowerSeries.X : PowerSeries K) ^ (m + n + 1) =
-      PowerSeries.X ^ d * PowerSeries.X ^ (m + n + 1 - d) := by
-    rw [← pow_add]
-    congr 1
-    omega
-  rw [isPadePair_iff, coe_mul_sub_mul_coe_mul, Polynomial.coe_pow, Polynomial.coe_X, hX,
+  have hdk : d ≤ m + n + 1 := by omega
+  rw [isPadePair_iff, coe_mul_sub_mul_coe_mul, Polynomial.coe_pow, Polynomial.coe_X,
+    ← pow_mul_pow_sub _ hdk,
     mul_dvd_mul_iff_left (pow_ne_zero _ PowerSeries.X_ne_zero)]
   exact ⟨fun h ↦ h.2.2.2, fun h ↦ ⟨hdeg.1, hdeg.2,
     mul_ne_zero (pow_ne_zero _ Polynomial.X_ne_zero) (denom_ne_zero r), h⟩⟩
@@ -89,9 +86,7 @@ theorem eq_pade_iff (f : PowerSeries K) (m n : ℕ) {r : RatFunc K}
     -- Every Padé pair is `(c p̂, c q̂)` with `deg c` at most the defect.
     obtain ⟨p, q, h⟩ := exists_isPadePair f m n
     obtain ⟨c, hc, hp, hq⟩ := h.exists_eq_mul_num_pade
-    have hc0 : c ≠ 0 := by
-      rintro rfl
-      exact h.den_ne_zero (by rw [hq, zero_mul])
+    have hc0 : c ≠ 0 := left_ne_zero_of_mul (hq ▸ h.den_ne_zero)
     have hdvd := h.X_pow_dvd
     rw [hp, hq, coe_mul_sub_mul_coe_mul] at hdvd
     exact (pow_dvd_pow _ (by omega)).trans (X_pow_sub_natDegree_dvd_of_X_pow_dvd_mul hc0 hdvd)

@@ -77,10 +77,8 @@ theorem IsPadePair.eval_zero_ne_zero_of_det_ne_zero [NoZeroDivisors R] (h : IsPa
     ring
   have h0 := Matrix.eq_zero_of_mulVec_eq_zero hdet hv
   refine h.den_ne_zero ?_
-  ext l
+  refine (Polynomial.ext_iff_natDegree_le hq (by simp)).2 fun l hl ↦ ?_
   rw [Polynomial.coeff_zero]
-  rcases Nat.lt_or_ge n l with hl | hl
-  · exact coeff_eq_zero_of_natDegree_lt (hq.trans_lt hl)
   rcases eq_or_ne l 0 with rfl | hl0
   · exact hq0
   · have hindex : n - (n - l) = l := Nat.sub_sub_self hl
