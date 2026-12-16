@@ -121,16 +121,11 @@ private theorem exists_partialDiffeomorph_opens_source_mfderiv_apply_eq
   set iU := i.codRestrict U hsrc
   have hiU (q : Q) : (iU q : M) = i q := i.val_codRestrict_apply U _ q
   have hα₀i (q : Q) : α₀.val (iU q) = α.val (i q) := (hα₀ _).trans (by rw [hiU])
-  have hdi (q : Q) (t : TangentSpace J q) : mfderiv J I iU q t = mfderiv J I i q t := by
-    rw [← Manifold.mfderiv_subtype_val_comp_apply, SmoothEmbedding.val_comp_codRestrict]
-  have hpre : Subtype.val ⁻¹' range i = range iU := by
-    ext y
-    exact ⟨fun ⟨q, hq⟩ ↦ ⟨q, Subtype.ext ((hiU q).trans hq)⟩,
-      fun ⟨q, hq⟩ ↦ ⟨q, (hiU q).symm.trans (congrArg Subtype.val hq)⟩⟩
+  have hpre : Subtype.val ⁻¹' range i = range iU := i.preimage_val_range_eq_range_codRestrict U _
   obtain ⟨Θ, hΘs, -, hΘfix, hΘ, hΘc, hΘd⟩ :=
     SmoothForm.exists_partialDiffeomorph_mpullback_eq_smul_mfderiv_apply_eq_of_eq_smul
       (α₀ := α₀) (α₁ := α₁) iU (hpre ▸ hi.preimage continuous_subtypeVal)
-      (fun q t ↦ by rw [hα₀i, hdi]; exact hiso q t)
+      (fun q t ↦ by rw [hα₀i, i.mfderiv_codRestrict_apply]; exact hiso q t)
       (fun q ↦ (SmoothForm.isContactFormAt_mpullback_subtype_val_iff α _).2 (hiU q ▸ hα q)) hc
       (fun q ↦ SmoothForm.coe_mpullback_comp_subtypeVal_apply_eq_smul hΨU (hiU q ▸ hβ q))
       fun q _ hv _ hw ↦
