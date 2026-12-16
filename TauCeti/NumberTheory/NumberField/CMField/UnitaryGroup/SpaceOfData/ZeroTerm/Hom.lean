@@ -55,6 +55,8 @@ slice of the induced splitting at the vector `x_T X`, that is the zero term of `
   then for the pair Weil representations of the characters `(a υ₁^p, b)` and `(a, b)`
   `(ω(g, h) f)_k = b_{n′}(d)⁻¹ |d|^{n′/2} ω₀(g₀, h) f_k`, where `b_{n′} = b υ^{-n′}` is the rank
   twist of the base change of `b`.
+* `TauCeti.IsotropicSplitting.pairCharacter_mul_inv_adelicChar_of_det_eq`: the character
+  identity behind it, for `det g = (d / conj d) det g₀`.
 
 ## References
 
@@ -321,6 +323,54 @@ variable {Φ : CMType E} (W : WeilData Φ)
   (h₇ : IsPrimitiveRoot ζ₇ 7) (hθ₀ : IsThetaFunctional (V₀.hom T).rationalVectors ν₀ θ₀)
   (a b : normOneAutomorphicCharacters E)
 
+omit [DecidableEq p] in
+/-- **The characters of the pair on the stabiliser of `k`**: if `det g = (d / conj d) det g₀` for an
+idele `d`, then for every `h ∈ G(s′)` the character of `(a υ_1^{|p|}, b)` at `(g, h)`, divided by
+`χ_𝔸((det h)^{|p|} conj(d)^{|n′|})` with `χ_𝔸 = υ |·|^{−1/2}`, is
+`b_{|n′|}(d)⁻¹ · |d|^{|n′|/2}` times the character of `(a, b)` at `(g₀, h)`, where `υ_1` is the
+restriction of the splitting character `υ` to the norm-one ideles and
+`b_{|n′|} = b(· / conj ·) υ^{−|n′|}`. -/
+theorem pairCharacter_mul_inv_adelicChar_of_det_eq {g : adelicUnitaryGroup E s}
+    {g₀ : adelicUnitaryGroup E s₀} {d : IdeleGroup (𝓞 E) E}
+    (hg : adelicUnitaryGroup.det E s g = ideleDivConj d * adelicUnitaryGroup.det E s₀ g₀)
+    (h : adelicUnitaryGroup E s') :
+    (pairCharacter s s' (a * normOneAutomorphicRestriction W.υ ^ Fintype.card p) b (g, h) : ℂ) *
+        (W.adelicChar (((adelicUnitaryGroup.det E s' h : IdeleGroup (𝓞 E) E) ^ Fintype.card p *
+          (complexConj E • d) ^ Fintype.card n' : IdeleGroup (𝓞 E) E) :
+            IdeleClassGroup (𝓞 E) E) : ℂ)⁻¹ =
+      ((ofNormOneHom b * W.υ⁻¹ ^ Fintype.card n') d : ℂ)⁻¹ *
+        (√((ideleNorm d : NNReal) : ℝ) : ℂ) ^ Fintype.card n' *
+          (pairCharacter s₀ s' a b (g₀, h) : ℂ) := by
+  have hNh : ideleNorm (adelicUnitaryGroup.det E s' h : IdeleGroup (𝓞 E) E) = 1 := by
+    rw [← ideleNorm_ideleNormMap (K := maximalRealSubfield E),
+      mem_normOneIdeles_iff.mp (adelicUnitaryGroup.det E s' h).property, map_one]
+  have hχh : (W.adelicChar ((adelicUnitaryGroup.det E s' h : IdeleGroup (𝓞 E) E) :
+      IdeleClassGroup (𝓞 E) E) : ℂ) = W.υ (adelicUnitaryGroup.det E s' h : IdeleGroup (𝓞 E) E) := by
+    rw [adelicChar_apply, ideleClassNorm_mk, hNh]
+    simp
+  -- `|d|^{−1/2} = (√|d|)⁻¹`.
+  have hpos : 0 < ((ideleNorm d : NNReal) : ℝ) := by
+    simp
+  have hsqrt : (((ideleNorm d : NNReal) : ℝ) : ℂ) ^ (-(2⁻¹ : ℂ)) =
+      ((√((ideleNorm d : NNReal) : ℝ) : ℝ) : ℂ)⁻¹ := by
+    rw [Complex.cpow_neg, Real.sqrt_eq_rpow, Complex.ofReal_cpow hpos.le]
+    norm_num
+  have hsqrt₀ : ((√((ideleNorm d : NNReal) : ℝ) : ℝ) : ℂ) ≠ 0 := by
+    exact_mod_cast (Real.sqrt_pos.2 hpos).ne'
+  have hχd : (W.adelicChar (complexConj E • (d : IdeleClassGroup (𝓞 E) E)) : ℂ) =
+      (W.υ d : ℂ)⁻¹ * ((√((ideleNorm d : NNReal) : ℝ) : ℝ) : ℂ)⁻¹ := by
+    rw [adelicChar_apply, W.isSplitting.apply_conj, ideleClass_smul_mk, ideleClassNorm_mk,
+      ideleNorm_smul, Units.val_inv_eq_inv_val, hsqrt]
+  rw [QuotientGroup.mk_mul, QuotientGroup.mk_pow, QuotientGroup.mk_pow, ← ideleClass_smul_mk,
+    pairCharacter_apply, pairCharacter_apply, hg]
+  simp only [map_mul, map_pow, Units.val_mul, Units.val_pow_eq_pow_val, hχh, hχd,
+    ← ofNormOneHom_apply_mk, Subgroup.coe_mul, SubgroupClass.coe_pow,
+    _root_.mul_apply, _root_.pow_apply, _root_.inv_apply,
+    normOneAutomorphicRestriction_apply, Units.val_inv_eq_inv_val]
+  field_simp
+  rw [← mul_pow]
+  field_simp
+
 include hθ h₄ h₇ hθ₀ in
 /-- **The zero term of `Hom(V, T)` under the stabiliser of `k`**: if `g ∈ G(s)` maps the adelic
 frame `k` to `k m`, that is `g (x⁻¹ k v) = x⁻¹ k (m v)` for all `v`, with `m ∈ GL_p(𝔸)`, and acts
@@ -350,105 +400,22 @@ theorem zeroTerm_homSource_pairWeilRep_of_smul_kVec {g : adelicUnitaryGroup E s}
         W.pairWeilRep s₀ s' a b h₄ h₇ (g₀, h) ((D.homSource T).zeroTerm W μ θ θ₀ f) := by
   set d := IdeleGroup.ofInfiniteIdele (𝓞 E) E (GeneralLinearGroup.det m.1) *
     IdeleGroup.ofFiniteIdele (𝓞 E) E (GeneralLinearGroup.det m.2) with hd
-  -- The frames `J_T x_T` of `T`, as invertible matrices.
-  obtain ⟨c₁, hc₁⟩ : IsUnit (T.gram.map (algebraMap E (InfiniteAdeleRing E)) *
-      (T.frame.1 : Matrix n' n' _)) :=
-    (T.isUnit_gram.map (algebraMap E (InfiniteAdeleRing E)).mapMatrix).mul T.frame.1.isUnit
-  obtain ⟨c₂, hc₂⟩ : IsUnit (T.gram.map (algebraMap E 𝔸ᶠ[E]) * (T.frame.2 : Matrix n' n' _)) :=
-    (T.isUnit_gram.map (algebraMap E 𝔸ᶠ[E]).mapMatrix).mul T.frame.2.isUnit
   -- `x ↦ h x g⁻¹` maps the frame `k` of the induced splitting to `k M`, with
-  -- `M = (J_T x_T) h (J_T x_T)⁻¹ ⊗ (m*)ᵀ`.
-  set M : GL (n' × p) (InfiniteAdeleRing E) × GL (n' × p) 𝔸ᶠ[E] :=
-    (GeneralLinearGroup.kroneckerHom (c₁ * (h : GL n' _ × GL n' 𝔸ᶠ[E]).1 * c₁⁻¹,
-        GeneralLinearGroup.inverseTranspose (star m.1)⁻¹),
-      GeneralLinearGroup.kroneckerHom (c₂ * (h : GL n' (InfiniteAdeleRing E) × GL n' _).2 * c₂⁻¹,
-        GeneralLinearGroup.inverseTranspose (star m.2)⁻¹)) with hM
-  have hkH : ∀ u, adelicUnitaryGroup.onHom E s s' (g, h) • (D.homSource T).kVec u =
-      (D.homSource T).kVec (Prod.adelicMulVec ((M.1 : Matrix (n' × p) (n' × p) _),
-        (M.2 : Matrix (n' × p) (n' × p) 𝔸ᶠ[E])) u) := by
-    intro u
-    obtain ⟨Z, rfl⟩ : ∃ Z : Matrix n' p (InfiniteAdeleRing E) × Matrix n' p 𝔸ᶠ[E],
-        u = adelicUncurry E n' p (T.gram.map (algebraMap E _) * (T.frame.1 : Matrix n' n' _) * Z.1,
-          T.gram.map (algebraMap E _) * (T.frame.2 : Matrix n' n' _) * Z.2) :=
-      ⟨(((c₁⁻¹ : GL n' _) : Matrix n' n' _) * ((adelicUncurry E n' p).symm u).1,
-        ((c₂⁻¹ : GL n' _) : Matrix n' n' _) * ((adelicUncurry E n' p).symm u).2), by
-        rw [← hc₁, ← hc₂, ← Matrix.mul_assoc, ← Matrix.mul_assoc, Units.mul_inv, Units.mul_inv,
-          Matrix.one_mul, Matrix.one_mul]
-        exact ((adelicUncurry E n' p).apply_symm_apply u).symm⟩
-    rw [D.onHom_smul_homSource_kVec T hk h Z, hM, GeneralLinearGroup.coe_kroneckerHom,
-      GeneralLinearGroup.coe_kroneckerHom, adelicMulVec_kronecker_adelicUncurry, ← hc₁, ← hc₂]
-    congr 1
-    simp only [Units.val_mul, GeneralLinearGroup.coe_inverseTranspose, inv_inv,
-      transpose_transpose, Units.coe_star, star_eq_conjTranspose, Matrix.mul_assoc]
-    rw [coe_units_inv, coe_units_inv, nonsing_inv_mul_cancel_left _ _ (isUnits_det_units _),
-      nonsing_inv_mul_cancel_left _ _ (isUnits_det_units _)]
-  have hdet₁ : GeneralLinearGroup.det M.1 =
-      GeneralLinearGroup.det (h : GL n' (InfiniteAdeleRing E) × GL n' 𝔸ᶠ[E]).1 ^ Fintype.card p *
-        star (GeneralLinearGroup.det m.1) ^ Fintype.card n' := by
-    ext1
-    simp only [hM, GeneralLinearGroup.val_det_apply, GeneralLinearGroup.coe_kroneckerHom,
-      det_kronecker, Units.val_mul, det_units_conj, GeneralLinearGroup.coe_inverseTranspose,
-      inv_inv, det_transpose, Units.coe_star, star_eq_conjTranspose, det_conjTranspose,
-      Units.val_pow_eq_pow_val]
-  have hdet₂ : GeneralLinearGroup.det M.2 =
-      GeneralLinearGroup.det (h : GL n' (InfiniteAdeleRing E) × GL n' 𝔸ᶠ[E]).2 ^ Fintype.card p *
-        star (GeneralLinearGroup.det m.2) ^ Fintype.card n' := by
-    ext1
-    simp only [hM, GeneralLinearGroup.val_det_apply, GeneralLinearGroup.coe_kroneckerHom,
-      det_kronecker, Units.val_mul, det_units_conj, GeneralLinearGroup.coe_inverseTranspose,
-      inv_inv, det_transpose, Units.coe_star, star_eq_conjTranspose, det_conjTranspose,
-      Units.val_pow_eq_pow_val]
+  -- `det M = (det h)^{|p|} conj(d)^{|n′|}`.
+  obtain ⟨M, hkH, hdet₁, hdet₂⟩ := D.exists_onHom_smul_homSource_kVec T hk h
   rw [pairWeilRep_apply, map_smul, (D.homSource T).zeroTerm_dataWeilRep_of_smul_kVec W μ hθ h₄ h₇
     hθ₀ hkH (fun w ↦ D.onHom_smul_homSource_coreVec T hcore h w), pairWeilRep_apply, smul_smul,
     smul_smul]
   congr 1
-  -- The idele `det M` is `(det h)^{|p|} conj(d)^{|n′|}`, with `det h` of norm one.
-  have harg₀ : IdeleGroup.ofInfiniteIdele (𝓞 E) E (GeneralLinearGroup.det M.1) *
+  have harg : IdeleGroup.ofInfiniteIdele (𝓞 E) E (GeneralLinearGroup.det M.1) *
       IdeleGroup.ofFiniteIdele (𝓞 E) E (GeneralLinearGroup.det M.2) =
       (adelicUnitaryGroup.det E s' h : IdeleGroup (𝓞 E) E) ^ Fintype.card p *
         (complexConj E • d) ^ Fintype.card n' := by
     rw [hdet₁, hdet₂, hd, adelicUnitaryGroup.coe_det]
     simp only [map_mul, map_pow, ofInfiniteIdele_star, ofFiniteIdele_star, smul_mul', mul_pow]
     ac_rfl
-  have harg : (IdeleGroup.ofInfiniteIdele (𝓞 E) E (GeneralLinearGroup.det M.1) :
-      IdeleClassGroup (𝓞 E) E) * (IdeleGroup.ofFiniteIdele (𝓞 E) E (GeneralLinearGroup.det M.2) :
-        IdeleClassGroup (𝓞 E) E) =
-      ((adelicUnitaryGroup.det E s' h : IdeleGroup (𝓞 E) E) : IdeleClassGroup (𝓞 E) E) ^
-          Fintype.card p * (complexConj E • (d : IdeleClassGroup (𝓞 E) E)) ^ Fintype.card n' := by
-    rw [← QuotientGroup.mk_mul, harg₀, QuotientGroup.mk_mul, QuotientGroup.mk_pow,
-      QuotientGroup.mk_pow, ideleClass_smul_mk]
-  have hdc : (IdeleGroup.ofInfiniteIdele (𝓞 E) E (GeneralLinearGroup.det m.1) :
-      IdeleClassGroup (𝓞 E) E) * (IdeleGroup.ofFiniteIdele (𝓞 E) E (GeneralLinearGroup.det m.2) :
-        IdeleClassGroup (𝓞 E) E) = (d : IdeleClassGroup (𝓞 E) E) := by
-    rw [hd, QuotientGroup.mk_mul]
-  have hNh : ideleNorm (adelicUnitaryGroup.det E s' h : IdeleGroup (𝓞 E) E) = 1 := by
-    rw [← ideleNorm_ideleNormMap (K := maximalRealSubfield E),
-      mem_normOneIdeles_iff.mp (adelicUnitaryGroup.det E s' h).property, map_one]
-  have hχh : (W.adelicChar ((adelicUnitaryGroup.det E s' h : IdeleGroup (𝓞 E) E) :
-      IdeleClassGroup (𝓞 E) E) : ℂ) = W.υ (adelicUnitaryGroup.det E s' h : IdeleGroup (𝓞 E) E) := by
-    rw [adelicChar_apply, ideleClassNorm_mk, hNh]
-    simp
-  -- `|d|^{−1/2} = (√|d|)⁻¹`.
-  have hpos : 0 < ((ideleNorm d : NNReal) : ℝ) := by
-    simp
-  have hsqrt : (((ideleNorm d : NNReal) : ℝ) : ℂ) ^ (-(2⁻¹ : ℂ)) =
-      ((√((ideleNorm d : NNReal) : ℝ) : ℝ) : ℂ)⁻¹ := by
-    rw [Complex.cpow_neg, Real.sqrt_eq_rpow, Complex.ofReal_cpow hpos.le]
-    norm_num
-  have hsqrt₀ : ((√((ideleNorm d : NNReal) : ℝ) : ℝ) : ℂ) ≠ 0 := by
-    exact_mod_cast (Real.sqrt_pos.2 hpos).ne'
-  have hχd : (W.adelicChar (complexConj E • (d : IdeleClassGroup (𝓞 E) E)) : ℂ) =
-      (W.υ d : ℂ)⁻¹ * ((√((ideleNorm d : NNReal) : ℝ) : ℝ) : ℂ)⁻¹ := by
-    rw [adelicChar_apply, W.isSplitting.apply_conj, ideleClass_smul_mk, ideleClassNorm_mk,
-      ideleNorm_smul, Units.val_inv_eq_inv_val, hsqrt]
-  rw [harg, hdc, pairCharacter_apply, pairCharacter_apply, det_eq_of_smul_kVec D hk hcore, ← hd]
-  simp only [map_mul, map_pow, Units.val_mul, Units.val_pow_eq_pow_val, hχh, hχd,
-    ← ofNormOneHom_apply_mk, Subgroup.coe_mul, SubgroupClass.coe_pow,
-    _root_.mul_apply, _root_.pow_apply, _root_.inv_apply,
-    normOneAutomorphicRestriction_apply, Units.val_inv_eq_inv_val]
-  field_simp
-  rw [← mul_pow]
-  field_simp
+  rw [← QuotientGroup.mk_mul, harg, ← QuotientGroup.mk_mul, ← hd]
+  exact pairCharacter_mul_inv_adelicChar_of_det_eq W a b (D.det_eq_of_smul_kVec hk hcore) h
 
 end Parabolic
 
