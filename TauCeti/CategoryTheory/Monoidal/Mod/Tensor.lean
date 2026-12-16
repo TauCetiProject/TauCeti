@@ -282,11 +282,8 @@ theorem tensorπ_associator_hom_hom (M N P : Mod C A) :
     rw [inducingFunctorData.associator_eq]
     simp [inducingFunctorData]
   replace h := congrArg Bimod.Hom.hom h
-  rw [toBimod_map_hom, Bimod.comp_hom', Bimod.comp_hom', Bimod.comp_hom', Bimod.comp_hom'] at h
-  -- Spell the monoidal whiskerings of bimodules as `Bimod.whiskerRight` and `Bimod.whiskerLeft`,
-  -- which they are by definition, so that the lemmas about `Bimod.tensorπ` rewrite them.
-  replace h : (α_ M N P).hom.hom = _ ≫ (Bimod.whiskerRight _ _).hom ≫ _ ≫
-      (Bimod.whiskerLeft _ _).hom ≫ _ := h
+  rw [toBimod_map_hom, Bimod.comp_hom', Bimod.comp_hom', Bimod.comp_hom', Bimod.comp_hom',
+    Bimod.whiskerRight_def, Bimod.whiskerLeft_def] at h
   rw [h, ← Category.assoc (tensorπ _ _), tensorπ_toBimodTensorObjIso_inv_hom,
     Bimod.tensorπ_whiskerRight_hom_assoc, ← comp_whiskerRight_assoc,
     tensorπ_toBimodTensorObjIso_inv_hom,
@@ -322,9 +319,7 @@ theorem tensorπ_leftUnitor_hom_hom (M : Mod C A) :
     rw [inducingFunctorData.leftUnitor_eq]
     simp [inducingFunctorData]
   replace h := congrArg Bimod.Hom.hom h
-  rw [toBimod_map_hom, Bimod.comp_hom', Bimod.comp_hom'] at h
-  -- As for the associator, spell the monoidal whiskering as the bimodule whiskering.
-  replace h : (λ_ M).hom.hom = _ ≫ (Bimod.whiskerRight _ _).hom ≫ _ := h
+  rw [toBimod_map_hom, Bimod.comp_hom', Bimod.comp_hom', Bimod.whiskerRight_def] at h
   rw [h, ← Category.assoc, tensorπ_toBimodTensorObjIso_inv_hom,
     Bimod.tensorπ_whiskerRight_hom_assoc, Bimod.tensorπ_leftUnitor_hom_hom,
     toBimodRegularIso_hom_hom_eq_id]
@@ -342,9 +337,7 @@ theorem tensorπ_rightUnitor_hom_hom (M : Mod C A) :
     rw [inducingFunctorData.rightUnitor_eq]
     simp [inducingFunctorData]
   replace h := congrArg Bimod.Hom.hom h
-  rw [toBimod_map_hom, Bimod.comp_hom', Bimod.comp_hom'] at h
-  -- As for the associator, spell the monoidal whiskering as the bimodule whiskering.
-  replace h : (ρ_ M).hom.hom = _ ≫ (Bimod.whiskerLeft _ _).hom ≫ _ := h
+  rw [toBimod_map_hom, Bimod.comp_hom', Bimod.comp_hom', Bimod.whiskerLeft_def] at h
   rw [h, ← Category.assoc, tensorπ_toBimodTensorObjIso_inv_hom,
     Bimod.tensorπ_whiskerLeft_hom_assoc, Bimod.tensorπ_rightUnitor_hom_hom,
     toBimodRegularIso_hom_hom_eq_id]

@@ -39,6 +39,8 @@ products of the underlying objects.
 
 * `Bimod.tensorBimodHomEquiv_comp`, `Bimod.tensorBimodHomEquiv_whiskerLeft_comp` and
   `Bimod.tensorBimodHomEquiv_whiskerRight_comp`: naturality of the universal property.
+* `Bimod.whiskerLeft_def` and `Bimod.whiskerRight_def`: the monoidal whiskerings of bimodules are
+  `Bimod.whiskerLeft` and `Bimod.whiskerRight`.
 * `Bimod.tensorπ_whiskerLeft_hom`, `Bimod.tensorπ_whiskerRight_hom`,
   `Bimod.tensorπ_associator_hom_hom`, `Bimod.tensorπ_leftUnitor_hom_hom` and
   `Bimod.tensorπ_rightUnitor_hom_hom`: whiskering and the monoidal structure on representatives.
@@ -307,6 +309,18 @@ bicategory `Bimod.monBicategory`. -/
 noncomputable instance monoidalCategory (R : Mon C) : MonoidalCategory (Bimod R R) :=
   @instMonoidalCategoryHom _ monBicategory R
 
+/-- Whiskering on the left in the monoidal category of bimodules is `Bimod.whiskerLeft`. -/
+@[simp]
+theorem whiskerLeft_def (P : Bimod R R) {Q Q' : Bimod R R} (g : Q ⟶ Q') :
+    P ◁ g = whiskerLeft P g :=
+  (rfl)
+
+/-- Whiskering on the right in the monoidal category of bimodules is `Bimod.whiskerRight`. -/
+@[simp]
+theorem whiskerRight_def {P P' : Bimod R R} (f : P ⟶ P') (Q : Bimod R R) :
+    f ▷ Q = whiskerRight f Q :=
+  (rfl)
+
 /-- The associator of bimodules on representatives in `P.X ⊗ Q.X ⊗ L.X` is the associator of the
 underlying objects. -/
 @[reassoc]
@@ -320,13 +334,13 @@ theorem tensorπ_associator_hom_hom (P Q L : Bimod R R) :
   apply π_tensor_id_preserves_coequalizer_inv_desc
 
 /-- The left unitor of bimodules is induced by the left action. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem tensorπ_leftUnitor_hom_hom (P : Bimod R R) :
     tensorπ (regular R) P ≫ (λ_ P).hom.hom = P.actLeft :=
   coequalizer.π_desc _ _
 
 /-- The right unitor of bimodules is induced by the right action. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem tensorπ_rightUnitor_hom_hom (P : Bimod R R) :
     tensorπ P (regular R) ≫ (ρ_ P).hom.hom = P.actRight :=
   coequalizer.π_desc _ _
