@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Probability.Renewal.Count
 public import TauCeti.Probability.StrongLaw
-import TauCeti.Probability.IdentDistrib
+import TauCeti.Probability.IdentDistrib.Basic
 
 /-!
 # The almost-sure renewal law of large numbers

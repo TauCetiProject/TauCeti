@@ -196,13 +196,11 @@ theorem mk_trace_quotientPiece_sup_span_singleton [∀ n, Module.Finite k (𝒜 
   -- Identify the quotient of `A ⧸ I` by the class of `f` with `A ⧸ J`, and transport `Q` to it.
   have hspan : Ideal.span {Ideal.Quotient.mk I f} =
       (Ideal.span {f}).map (Ideal.Quotient.mkₐ k I) := by
-    rw [Ideal.map_span, Set.image_singleton, Ideal.Quotient.mkₐ_eq_mk]
+    rw [Ideal.map_span, Set.image_singleton, RingHom.coe_coe, Ideal.Quotient.mkₐ_eq_mk]
   let e := (Ideal.quotientEquivAlgOfEq k hspan).trans
     (DoubleQuot.quotQuotEquivQuotSupₐ k I (Ideal.span {f}))
   -- Both equivalences send a class of a class to the class of the same element.
   have he (x : A) : e (Ideal.Quotient.mk _ (Ideal.Quotient.mk I x)) = Ideal.Quotient.mk _ x := by
-    simp only [e, AlgEquiv.trans_apply, Ideal.quotientEquivAlgOfEq_mk,
-      DoubleQuot.coe_quotQuotEquivQuotSupₐ]
     exact DoubleQuot.quotQuotEquivQuotSup_quotQuotMk I (Ideal.span {f}) x
   let Q' := e.toLinearEquiv.symm.conj Q
   have hQ' (y : A ⧸ I) : Q' (Ideal.Quotient.mk _ y) = Ideal.Quotient.mk _ (Q₀ y) := by

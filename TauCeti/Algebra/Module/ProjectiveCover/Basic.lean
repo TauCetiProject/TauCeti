@@ -52,6 +52,8 @@ Nothing here proves or assumes it; every statement below is conditional on a cov
 ## Main results
 
 * `TauCeti.isProjectiveCover_id`: a projective module is its own projective cover.
+* `TauCeti.IsProjectiveCover.comp_linearEquiv`: precomposing a projective cover with a linear
+  equivalence gives a projective cover.
 * `TauCeti.isProjectiveCover_iff_forall_surjective`: a surjection from a projective module that is
   an additive group is a projective cover exactly when it is an essential epimorphism.
 * `TauCeti.IsProjectiveCover.exists_surjective`: every surjection onto `M` from a projective module
@@ -67,11 +69,13 @@ Nothing here proves or assumes it; every statement below is conditional on a cov
   cut out by a projective cover of `M` is independent of the cover.
 * `TauCeti.IsProjectiveCover.comp`: composing a projective cover with a surjection that itself
   has superfluous kernel again gives a projective cover.
+* `TauCeti.IsProjectiveCover.of_comp` shows that the surjective first factor of a composite
+  projective cover is a projective cover.
 * `TauCeti.IsProjectiveCover.exists_isProjectiveCover_comp_subtype`: if `M` has a projective
   cover, every surjection onto `M` from a projective module restricts to a projective cover on a
   submodule of its source.
-* `TauCeti.IsProjectiveCover.le_ker_of_ne_top`: for a cover of a simple module, every proper
-  submodule of the source lies in the kernel.
+* `TauCeti.IsProjectiveCover.le_ker_of_ne_top`: every proper submodule of the source of a
+  projective cover of a simple module lies in its kernel.
 * `TauCeti.IsProjectiveCover.ker_le_jacobson`: the kernel of a projective cover lies in the radical
   of the covering module.
 * `TauCeti.isProjectiveCover_mkQ_iff`: the concrete family of covers, `P ↠ P ⧸ N` is a projective
@@ -128,6 +132,26 @@ theorem isProjectiveCover_id [Module.Projective R M] :
   isSuperfluous_ker := by
     rw [LinearMap.ker_id]
     exact isSuperfluous_bot
+
+/-- Precomposing a projective cover with a linear equivalence gives a projective cover. -/
+theorem IsProjectiveCover.comp_linearEquiv {Q : Type w'} [AddCommMonoid Q] [Module R Q]
+    {f : P →ₗ[R] M} (hf : IsProjectiveCover f) (e : Q ≃ₗ[R] P) :
+    IsProjectiveCover (f ∘ₗ e.toLinearMap) where
+  projective := by
+    have := hf.projective
+    exact Module.Projective.of_equiv e.symm
+  surjective := hf.surjective.comp e.surjective
+  isSuperfluous_ker := by
+    rw [LinearMap.ker_comp, Submodule.comap_equiv_eq_map_symm, isSuperfluous_map_equiv_iff]
+    exact hf.isSuperfluous_ker
+
+/-- The surjective first factor of a composite projective cover is a projective cover. -/
+theorem IsProjectiveCover.of_comp {N : Type*} [AddCommMonoid N] [Module R N]
+    {f : P →ₗ[R] M} {g : M →ₗ[R] N} (h : IsProjectiveCover (g ∘ₗ f))
+    (hf : Function.Surjective f) : IsProjectiveCover f where
+  projective := h.projective
+  surjective := hf
+  isSuperfluous_ker := h.isSuperfluous_ker.mono (LinearMap.ker_le_ker_comp f g)
 
 end Semiring
 
@@ -251,9 +275,7 @@ theorem IsProjectiveCover.exists_isProjectiveCover_comp_subtype {Q' : Type*} [Ad
     simp [e, ← hh, hx]
   refine ⟨LinearMap.range s, ?_⟩
   rw [hge]
-  refine ⟨Module.Projective.of_equiv e, hf.surjective.comp e.symm.surjective, ?_⟩
-  rw [LinearMap.ker_comp, Submodule.comap_equiv_eq_map_symm, LinearEquiv.symm_symm]
-  exact (isSuperfluous_map_equiv_iff e).mpr hf.isSuperfluous_ker
+  exact hf.comp_linearEquiv e.symm
 
 end AddCommGroup
 
@@ -262,15 +284,12 @@ section Ring
 variable {R : Type u} {M : Type v} {P : Type w}
   [Ring R] [AddCommGroup M] [Module R M] [AddCommGroup P] [Module R P]
 
-/-- **A cover of a simple module is local**: every proper submodule of the source of a projective
-cover of a simple module lies in the kernel. -/
+/-- Every proper submodule of the source of a projective cover of a simple module lies in the
+kernel. -/
 theorem IsProjectiveCover.le_ker_of_ne_top {S : Type*} [AddCommGroup S] [Module R S]
     [IsSimpleModule R S] {p : P →ₗ[R] S} (hp : IsProjectiveCover p) {U : Submodule R P}
-    (hU : U ≠ ⊤) : U ≤ LinearMap.ker p := by
-  rcases IsSimpleOrder.eq_bot_or_eq_top (U.map p) with h | h
-  · exact LinearMap.le_ker_iff_map.2 h
-  · refine absurd (hp.isSuperfluous_ker.eq_top_of_sup_eq_top ?_) hU
-    rw [sup_comm, ← Submodule.comap_map_eq, h, Submodule.comap_top]
+    (hU : U ≠ ⊤) : U ≤ LinearMap.ker p :=
+  le_ker_of_ne_top_of_isSuperfluous_ker hp.isSuperfluous_ker hU
 
 /-- The kernel of a projective cover lies in the radical of the covering module, being
 superfluous. -/

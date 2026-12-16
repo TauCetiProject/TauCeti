@@ -300,18 +300,13 @@ local instance :
       (tensorBimoduleObj (classicalDGLocalSystem a L) (pathChainBimodule X a b R)).grading :=
   (tensorBimoduleObj (classicalDGLocalSystem a L) (pathChainBimodule X a b R)).gradedSMul
 
--- Transport the graded actions to the internal gradings used by balanced tensors.
+-- Transport the graded action to the internal gradings used by balanced tensors.
 local instance :
     SetLike.GradedSMul
       (InternalGrading.ofDecomposition (cubicalChainGrading (MooreLoopSpace X a) R)).opposite.piece
       (InternalGrading.ofDecomposition (classicalDGLocalSystem a L).grading).piece := by
   rw [InternalGrading.ofDecomposition_piece]
   exact (classicalDGLocalSystem a L).gradedSMul
-
-local instance : SetLike.GradedSMul (cubicalChainGrading (MooreLoopSpace X a) R)
-    (InternalGrading.ofDecomposition (pathChainBimodule X a b R).grading).piece := by
-  rw [InternalGrading.ofDecomposition_piece]
-  infer_instance
 
 /-- `m ⊗ c ↦ c(m)` on `L_a ⊗ C_*(P_{a→b} X)`, transporting `m` along the chain of paths `c`. -/
 private def tensorPathChainTransportLinearMap :

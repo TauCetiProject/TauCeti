@@ -217,14 +217,14 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → Matrix �
 /-- A random matrix with a nondegenerate matrix normal law has a density. -/
 theorem hasPDF_of_hasLaw_matrixNormalMeasure (hU : U.PosDef) (hV : V.PosDef)
     (hX : HasLaw X (matrixNormalMeasure M U V) P) : HasPDF X P :=
-  Probability.hasPDF_of_hasLaw_withDensity (measurable_matrixNormalPDF M U V).aemeasurable
-    (by rwa [← matrixNormalMeasure_eq_withDensity M hU hV])
+  HasLaw.hasPDF (by rwa [← matrixNormalMeasure_eq_withDensity M hU hV])
+    (measurable_matrixNormalPDF M U V).aemeasurable
 
 /-- The density of a random matrix with a nondegenerate matrix normal law. -/
 theorem pdf_eq_matrixNormalPDF_of_hasLaw_matrixNormalMeasure (hU : U.PosDef) (hV : V.PosDef)
     (hX : HasLaw X (matrixNormalMeasure M U V) P) : pdf X P =ᵐ[volume] matrixNormalPDF M U V :=
-  Probability.pdf_eq_of_hasLaw_withDensity (measurable_matrixNormalPDF M U V).aemeasurable
-    (by rwa [← matrixNormalMeasure_eq_withDensity M hU hV])
+  HasLaw.pdf_eq (by rwa [← matrixNormalMeasure_eq_withDensity M hU hV])
+    (measurable_matrixNormalPDF M U V).aemeasurable
 
 /-- The Radon–Nikodym derivative of a nondegenerate matrix normal law. -/
 theorem rnDeriv_matrixNormalMeasure (M : Matrix ι κ ℝ) (hU : U.PosDef) (hV : V.PosDef) :

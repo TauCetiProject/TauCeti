@@ -198,4 +198,16 @@ theorem looseArrow_map_toFunctor {D E : DblCat.{u, v, w, x}} (F : D ⟶ E) :
 theorem looseArrow_map₂_toNatTrans {D E : DblCat.{u, v, w, x}} {F G : D ⟶ E} (τ : F ⟶ G) :
     (looseArrow.map₂ τ).toNatTrans = τ.toPrelaxTightTrans.toLooseArrowNatTrans := (rfl)
 
+/-- A tight transformation is determined by its natural transformation on loose arrows:
+the component on a loose identity also recovers its tight component. -/
+instance looseArrow_mapFunctor_faithful (D E : DblCat.{u, v, w, x}) :
+    (looseArrow.mapFunctor D E).Faithful where
+  map_injective {F G} τ σ h := by
+    apply LaxTightTrans.ext_toPrelax
+    apply (PrelaxTightTrans.mapLooseArrowFunctor D E).map_injective
+    have h' := congrArg Cat.Hom₂.toNatTrans h
+    simp only [PrelaxFunctor.mapFunctor_map, looseArrow_map₂_toNatTrans] at h'
+    rw [PrelaxTightTrans.mapLooseArrowFunctor_map, PrelaxTightTrans.mapLooseArrowFunctor_map]
+    exact h'
+
 end TauCeti.DblCat

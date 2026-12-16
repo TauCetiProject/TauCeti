@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.RingTheory.Nilpotent.Defs
 public import Mathlib.RingTheory.PrincipalIdealDomain
 public import TauCeti.Algebra.GroupWithZero.Basic
+import Mathlib.Data.Int.GCD
 
 /-!
 # Torsion subgroups, products, and maps
@@ -41,6 +42,9 @@ system of `p`-power roots of `a` have the same annihilator, and the class of `a`
 nonzerodivisor of `R ⧸ R[a]`. Moreover `R[a^∞]` meets the radical `√(a)` only in `0`: if
 `a x = 0` and `x ^ n ∈ (a)`, then `x ^ (n + 1) = 0`.
 
+The kernel of the `n`-th power map on a commutative group `G` is the `n`-torsion subgroup of
+`Additive G`.
+
 Torsion also commutes with products and additive equivalences. When `a ∣ b`, the `a`-torsion
 inside the `b`-torsion subgroup is the ambient `a`-torsion subgroup, and for a scalar `a` of a
 commutative semiring the `a`-torsion submodule is the kernel of left scalar multiplication
@@ -54,6 +58,8 @@ submodule.
 
 * `TauCeti.AddSubgroup.torsionByPiEquiv`: torsion of a product is the product of torsions.
 * `TauCeti.AddSubgroup.torsionByTorsionByEquiv`: nested torsion for `a ∣ b`.
+* `TauCeti.AddSubgroup.torsionBy_eq_torsionBy_gcd`: in a group killed by `n`, torsion by `m`
+  equals torsion by `gcd m n`.
 * `AddEquiv.torsionByCongr`: transport torsion along an additive equivalence.
 * `TauCeti.Submodule.torsionProdEquiv`: the torsion submodule of `M × N` is the product of the
   torsion submodules.
@@ -71,6 +77,8 @@ submodule.
 * `AddSubgroup.mem_torsionBy_two_iff`: an element is `2`-torsion exactly when `x + x = 0`.
 * `AddSubgroup.torsionBy_pow_succ_le_zmultiples`: if `A[n] ≤ ⟨n ^ k • y⟩`, then
   `A[n ^ (k + 1)] ≤ ⟨y⟩`.
+* `TauCeti.ker_zpowGroupHom_eq_torsionBy`: the kernel of the `n`-th power map on a commutative
+  group is the `n`-torsion of its additive form.
 * `TauCeti.Submodule.comap_torsion_of_comp_eq_smul`: a linear map with a left inverse up to a
   nonzerodivisor reflects torsion.
 * `LinearMap.le_comap_torsion`: a linear map sends torsion elements to torsion elements.
@@ -207,6 +215,15 @@ end AddSubgroup
 
 namespace TauCeti
 
+/-- The kernel of the `n`-th power map on a commutative group is the `n`-torsion subgroup of its
+additive form. -/
+theorem ker_zpowGroupHom_eq_torsionBy {G : Type*} [CommGroup G] (n : ℤ) :
+    (zpowGroupHom n : G →* G).ker = (AddSubgroup.torsionBy (Additive G) n).toSubgroup' := by
+  ext x
+  rw [MonoidHom.mem_ker, AddSubgroup.mem_toSubgroup', AddSubgroup.torsionBy,
+    Submodule.mem_toAddSubgroup, Submodule.mem_torsionBy_iff, ← ofMul_zpow, zpowGroupHom_apply,
+    ← ofMul_one, Additive.ofMul.injective.eq_iff]
+
 namespace AddSubgroup
 
 /-- Torsion in a product of additive commutative groups is additively equivalent to the product
@@ -266,6 +283,13 @@ theorem torsionByTorsionByEquiv_symm_apply_coe {A : Type*} [AddCommGroup A] {a b
     (((torsionByTorsionByEquiv hab).symm x :
       _root_.AddSubgroup.torsionBy (_root_.AddSubgroup.torsionBy A b) a) : A) = x.val :=
   by simp [torsionByTorsionByEquiv]
+
+/-- If `n` kills every element, torsion by `m` equals torsion by `gcd m n`. -/
+theorem torsionBy_eq_torsionBy_gcd {G : Type*} [AddCommGroup G] (m n : ℕ)
+    (hn : ∀ x : G, n • x = 0) :
+    _root_.AddSubgroup.torsionBy G (m : ℤ) = _root_.AddSubgroup.torsionBy G (m.gcd n : ℤ) := by
+  ext x
+  simp only [_root_.AddSubgroup.torsionBy.nsmul_iff, gcd_nsmul_eq_zero, hn x, and_true]
 
 end AddSubgroup
 

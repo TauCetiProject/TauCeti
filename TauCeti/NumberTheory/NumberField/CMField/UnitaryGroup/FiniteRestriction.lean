@@ -72,6 +72,13 @@ theorem finiteRestriction_apply (s : n → ℤˣ) (f : W.spaceOfData s)
   rw [adelicOrthogonalSum_equiv] at h
   exact h
 
+/-- The finite restriction of a pure tensor of the splitting is its finite factor scaled by the
+value of its Fock factor at `0`: `r (a ⊗ₜ b) = a 0 • b`. -/
+@[simp]
+theorem finiteRestriction_tmul (s : n → ℤˣ) (a : FockSpace (blockSign (InfinitePlace E) s))
+    (b : ReproducingModel (W.finiteDatum n) (finiteVectorMeasure (𝓞 E) E n) (W.finiteVacuum n)) :
+    W.finiteRestriction s ((W.adelicOrthogonalSum s).tmul (W.vacuumMeasure n) a b) = a 0 • b :=
+  (W.adelicOrthogonalSum s).restriction_tmul ..
 
 /-- The integrated real representation of a datum is the tensor product of the Fock
 vector with the finite restriction of the datum. -/

@@ -37,6 +37,11 @@ group this is the matrix of the differential (`TauCeti.toMatrix_cellularChainCom
 so the coordinate base change along `φ : R[G] →+* K` has as differentials the images under `φ` of
 these group-ring incidence matrices (`HomologicalComplex.toMatrix_matrixBaseChange_d`).
 
+The lifts are determined only up to the action of `G`: if the lifts `s'` are the translates
+`g n i • s n i` of the lifts `s`, the basis vector of a cell `i` for `s'` is the deck monomial
+`[g n i]` times its basis vector for `s`, whatever the numberings of the cells
+(`TauCeti.cellularChainComplexGroupRingBasis_natCast_apply_of_eq_smul`).
+
 ## Main definitions
 
 * `TauCeti.cellularChainComplexGroupRing`: the cellular chain complex of the lift, as a chain
@@ -58,6 +63,8 @@ these group-ring incidence matrices (`HomologicalComplex.toMatrix_matrixBaseChan
   basis vector are the cellular incidence numbers of the lifted cells.
 * `TauCeti.toMatrix_cellularChainComplexGroupRing_d`: for a commutative group, the matrices of the
   differentials are the equivariant cellular incidence matrices.
+* `TauCeti.cellularChainComplexGroupRingBasis_natCast_apply_of_eq_smul`: translating the lifts
+  multiplies the basis vectors by deck monomials.
 
 ## References
 
@@ -228,6 +235,47 @@ theorem cellularChainComplexGroupRingBasis_repr_d (n : ℕ)
   rw [cellularChainRepIsoFree_inv_hom_single, one_smul, coeff_cellularChainRepIsoFree_hom_hom_apply]
   exact congrArg (fun x ↦ (cellularChainBasis (p ⁻¹' C) R n).repr x (g • s n ((e n).symm j)))
     (LinearMap.congr_fun (cellularDifferentialRep_hom_toLinearMap C hG R n) _)
+
+/-- **Translating the lifts multiplies the cellular basis vectors by deck monomials.** If the
+lifts `s'` are the translates `g n i • s n i` of the lifts `s`, then in degree `n ≥ 0` the basis
+vector of `TauCeti.cellularChainComplexGroupRingBasis` for `s'` and the numbering `e'` is the deck
+monomial `[g n i]` times the basis vector for `s` and `e` of the same cell `i`. -/
+theorem cellularChainComplexGroupRingBasis_natCast_apply_of_eq_smul
+    {s' : ∀ n, cell C n → letI := cwComplexPreimage C hG.isCoveringMap; cell (p ⁻¹' C) n}
+    {hs' : ∀ n i, (cellPreimageEquiv C hG.isCoveringMap n (s' n i)).1 = i}
+    {e' : ∀ n, cell C n ≃ Fin (k n)} {g : ∀ n, cell C n → G}
+    (hss' : letI := cwComplexPreimage C hG.isCoveringMap
+      ∀ n i, letI := cellPreimageMulAction C hG n; s' n i = g n i • s n i)
+    (n : ℕ) (j : Fin (extendRank k n)) :
+    cellularChainComplexGroupRingBasis C hG R s' hs' e' n j =
+      MonoidAlgebra.of R G (g n ((e' n).symm j)) •
+        cellularChainComplexGroupRingBasis C hG R s hs e n (e n ((e' n).symm j)) := by
+  let := cwComplexPreimage C hG.isCoveringMap
+  let := cellPreimageMulAction C hG n
+  have := hG.isCoveringMap.t2Space
+  classical
+  -- Compare the coordinates in the basis for `s` and `e`, coefficient by coefficient.
+  refine (cellularChainComplexGroupRingBasis C hG R s hs e n).repr.injective <|
+    Finsupp.ext fun j' ↦ MonoidAlgebra.coeff_injective <| Finsupp.ext fun h ↦ ?_
+  rw [coeff_cellularChainComplexGroupRingBasis_repr,
+    cellularChainComplexGroupRingBasis_natCast_apply]
+  simp only [Basis.repr_self, map_smul, Finsupp.smul_apply, Finsupp.single_apply, smul_eq_mul,
+    MonoidAlgebra.of_apply]
+  -- The lifted cell `s' n i` is `h • s n i'` exactly when `i' = i` and `h = g n i`.
+  have hcell : ∀ i i' : cell C n, s' n i = h • s n i' ↔ i = i' ∧ g n i = h := by
+    intro i i'
+    rw [hss']
+    simpa only [sigmaSMulLiftEquiv_apply, Sigma.mk.inj_iff, heq_iff_eq] using
+      (sigmaSMulLiftEquiv C hG (s n) (hs n)).injective.eq_iff (a := ⟨i, g n i⟩) (b := ⟨i', h⟩)
+  by_cases hj : e n ((e' n).symm j) = j'
+  · subst hj
+    simp only [Equiv.symm_apply_apply, ite_true]
+    rw [mul_one, MonoidAlgebra.coeff_single, Finsupp.single_apply]
+    exact if_congr ((hcell _ _).trans (and_iff_right rfl)) rfl rfl
+  · rw [ite_eq_right hj, mul_zero, MonoidAlgebra.coeff_zero, Finsupp.zero_apply, ite_eq_right]
+    rw [hcell]
+    rintro ⟨hii', -⟩
+    exact hj (by rw [hii', Equiv.apply_symm_apply])
 
 /-- **The matrices of the differentials of the based cellular chain complex over the group ring
 are the equivariant cellular incidence matrices.** For a commutative group `G`, the coefficient of

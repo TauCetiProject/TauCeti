@@ -21,10 +21,10 @@ constant.
 * `TauCeti.Probability.isProbabilityMeasure_powerBias_betaMeasure_iff` — the power bias is a
   probability measure exactly when `q > -a`.
 
-The range of `q` is exactly the range on which `x ^ q` is integrable, so on it the power-biased law
-is a probability measure. The identity is an instance of
-`MeasureTheory.Measure.powerBias_withDensity_ofReal`: on the support of the law, the density times
-`x ^ q` is a positive constant times the density with the shifted shape.
+The power-biasing identity is the case `r = 0` of the two-sided reweighting
+`TauCeti.Probability.withDensity_rpow_mul_one_sub_rpow_betaMeasure`: the power bias normalizes the
+weighted law, whose total mass is the scalar `B(a + q, b) / B(a, b)`. The range of `q` is exactly
+the range on which `x ^ q` is integrable, so on it the power-biased law is a probability measure.
 
 ## References
 
@@ -43,18 +43,12 @@ theorem powerBias_betaMeasure {a b q : ℝ} (ha : 0 < a) (hb : 0 < b) (hq : -a <
     (betaMeasure a b).powerBias q = betaMeasure (a + q) b := by
   have haq : 0 < a + q := by linarith
   have := isProbabilityMeasureBeta haq hb
-  rw [betaMeasure_eq_withDensity_ofReal (a + q)] at this ⊢
-  rw [betaMeasure_eq_withDensity_ofReal]
-  refine Measure.powerBias_withDensity_ofReal (measurable_betaPDFReal a b).aemeasurable
-    (ae_of_all _ (betaPDFReal_nonneg ha hb))
-    (div_pos (beta_pos haq hb) (beta_pos ha hb)) (ae_of_all _ fun x => ?_)
-  by_cases hx : 0 < x ∧ x < 1
-  · have hexp : a + q - 1 = a - 1 + q := by ring
-    rw [betaPDFReal, ite_eq_left hx, betaPDFReal, ite_eq_left hx, hexp, rpow_add hx.1]
-    have := (beta_pos ha hb).ne'
-    have := (beta_pos haq hb).ne'
-    field_simp
-  · simp [betaPDFReal, hx]
+  -- The `r = 0` case of the two-sided reweighting; its total mass is the scalar.
+  have h := withDensity_rpow_mul_one_sub_rpow_betaMeasure (r := 0) haq (by simpa using hb)
+  simp only [rpow_zero, mul_one, add_zero] at h
+  have hc : ENNReal.ofReal (beta (a + q) b / beta a b) ≠ 0 := by
+    simpa using div_pos (beta_pos haq hb) (beta_pos ha hb)
+  exact Measure.powerBias_eq_of_withDensity_eq_smul hc ENNReal.ofReal_ne_top h
 
 /-- At or below the sharp threshold `q ≤ -a` the power `x ^ q` is not integrable under the beta
 law, so the totalized power bias is the zero measure. -/

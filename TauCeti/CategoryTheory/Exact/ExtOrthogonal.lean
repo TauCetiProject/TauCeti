@@ -43,6 +43,8 @@ complete resolutions by projectives.
 
 * `CategoryTheory.ObjectProperty.isExtensionClosed_extLeftOrthogonal`: the orthogonal is closed
   under extensions.
+* `CategoryTheory.ObjectProperty.gc_positiveExtRightOrthogonal_positiveExtLeftOrthogonal`
+  relates the two positive orthogonals by a Galois connection with the opposite order.
 * `CategoryTheory.ObjectProperty.positiveExtLeftOrthogonal_kernel` and
   `CategoryTheory.ObjectProperty.positiveExtRightOrthogonal_cokernel` give the kernel and
   cokernel closure of the positive orthogonals.
@@ -166,6 +168,61 @@ degreewise right orthogonal in every positive degree. -/
 theorem positiveExtRightOrthogonal_iff {Y : C} :
     P.positiveExtRightOrthogonal Y ↔ ∀ n : ℕ, P.extRightOrthogonal (n + 1) Y := by
   simp only [positiveExtRightOrthogonal, iInf_apply, iInf_Prop_eq]
+
+/-- Objects satisfying `P` are left orthogonal to its positive `Ext`-right-orthogonal in
+every positive degree. -/
+theorem le_extLeftOrthogonal_positiveExtRightOrthogonal (n : ℕ) :
+    P ≤ P.positiveExtRightOrthogonal.extLeftOrthogonal (n + 1) := by
+  intro X hX
+  refine extLeftOrthogonal_iff.2 ?_
+  intro Y hY x
+  exact extRightOrthogonal_iff.1 (positiveExtRightOrthogonal_iff.1 hY n) hX x
+
+/-- Objects satisfying `P` are right orthogonal to its positive `Ext`-left-orthogonal in
+every positive degree. -/
+theorem le_extRightOrthogonal_positiveExtLeftOrthogonal (n : ℕ) :
+    P ≤ P.positiveExtLeftOrthogonal.extRightOrthogonal (n + 1) := by
+  intro Y hY
+  refine extRightOrthogonal_iff.2 ?_
+  intro X hX x
+  exact extLeftOrthogonal_iff.1 (positiveExtLeftOrthogonal_iff.1 hX n) hY x
+
+/-- An object property is contained in the positive `Ext`-left-orthogonal of its positive
+`Ext`-right-orthogonal. -/
+theorem le_positiveExtLeftOrthogonal_positiveExtRightOrthogonal :
+    P ≤ P.positiveExtRightOrthogonal.positiveExtLeftOrthogonal :=
+  le_iInf P.le_extLeftOrthogonal_positiveExtRightOrthogonal
+
+/-- An object property is contained in the positive `Ext`-right-orthogonal of its positive
+`Ext`-left-orthogonal. -/
+theorem le_positiveExtRightOrthogonal_positiveExtLeftOrthogonal :
+    P ≤ P.positiveExtLeftOrthogonal.positiveExtRightOrthogonal :=
+  le_iInf P.le_extRightOrthogonal_positiveExtLeftOrthogonal
+
+/-- The positive right and left Ext orthogonals form a Galois connection between object properties
+and their opposite order. -/
+theorem gc_positiveExtRightOrthogonal_positiveExtLeftOrthogonal :
+    GaloisConnection (OrderDual.toDual (α := ObjectProperty C) ∘ positiveExtRightOrthogonal.{w})
+      (positiveExtLeftOrthogonal.{w} ∘ OrderDual.ofDual) := by
+  intro P Q
+  simp only [Function.comp_apply, ← OrderDual.ofDual_le_ofDual, OrderDual.ofDual_toDual]
+  constructor
+  · intro h X hX
+    exact positiveExtLeftOrthogonal_iff.2 fun n ↦ extLeftOrthogonal_iff.2 fun Y hY e ↦
+      extRightOrthogonal_iff.1 (positiveExtRightOrthogonal_iff.1 (h Y hY) n) hX e
+  · intro h Y hY
+    exact positiveExtRightOrthogonal_iff.2 fun n ↦ extRightOrthogonal_iff.2 fun X hX e ↦
+      extLeftOrthogonal_iff.1 (positiveExtLeftOrthogonal_iff.1 (h X hX) n) hY e
+
+/-- Enlarging an object property shrinks its positive right Ext orthogonal. -/
+theorem positiveExtRightOrthogonal_antitone :
+    Antitone (positiveExtRightOrthogonal.{w} (C := C)) :=
+  gc_positiveExtRightOrthogonal_positiveExtLeftOrthogonal.monotone_l
+
+/-- Enlarging an object property shrinks its positive left Ext orthogonal. -/
+theorem positiveExtLeftOrthogonal_antitone :
+    Antitone (positiveExtLeftOrthogonal.{w} (C := C)) :=
+  gc_positiveExtRightOrthogonal_positiveExtLeftOrthogonal.dual.monotone_l
 
 /-- Degree-one right orthogonality implies vanishing in all positive degrees if every
 higher extension of an object satisfying `P` pulls back to zero along an epimorphism

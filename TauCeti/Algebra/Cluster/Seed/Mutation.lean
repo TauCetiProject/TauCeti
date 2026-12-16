@@ -15,7 +15,8 @@ The one-step mutation relation prescribes the new state, form and coordinates. T
 coordinates determine the based chart, so there is at most one seed related by a
 mutation in a fixed direction. Every mutation preserves admissibility, the unit
 condition on the scalar sums of the exchange polynomials at zero columns. Nonzero
-compatibility weights rule out zero columns and ensure admissibility. In a
+compatibility weights rule out zero columns and ensure admissibility, and binary seeds are
+admissible once `2` is invertible, in particular over `ℤ` in a division ring. In a
 division semiring, admissibility is equivalent to invertibility of all exchange elements.
 
 ## References
@@ -44,6 +45,24 @@ theorem admissible_iff {s : Seed c row u B} :
     s.Admissible ↔ ∀ k, (∀ i, s.state.exchange.matrix i k = 0) →
       IsUnit (algebraMap R B (s.state.valueAtOne c k)) :=
   (Iff.rfl)
+
+/-- Every binary seed over `R` in an ambient algebra where `2` is a unit is admissible. -/
+theorem admissible_of_isBinary (s : Seed (CoefficientSystem.trivial R) row u B)
+    (hs : s.state.IsBinary) (h2 : IsUnit (algebraMap R B 2)) : s.Admissible := by
+  rw [admissible_iff]
+  intro k _
+  rw [hs.valueAtOne (CoefficientSystem.trivial R) k]
+  simpa using h2
+
+/-- Every binary seed over `ℤ` in a division ring is admissible. -/
+theorem admissible_of_isBinary_int {D : Type*} [DivisionRing D] {u : ℤˣ}
+    (s : Seed (CoefficientSystem.trivial ℤ) row u D) (hs : s.state.IsBinary) :
+    s.Admissible := by
+  refine s.admissible_of_isBinary hs (isUnit_iff_ne_zero.mpr ?_)
+  intro h2
+  have hinj : Function.Injective (algebraMap ℤ D) := s.chart.algebraMap_injective
+  have h0 : (2 : ℤ) = 0 := hinj (by simpa using h2)
+  omega
 
 /-- A zero exchange column forces its compatibility weight to vanish. -/
 theorem weights_eq_zero_of_column_eq_zero (s : Seed c row u B) (k : K)
@@ -84,10 +103,15 @@ structure IsMutation (s : Seed c row u B) (k : K) (t : Seed c row u B) : Prop wh
   coordinate_eq_of_ne : ∀ i, i ≠ row k →
     t.chart.monomial (Finsupp.single i 1) = s.chart.monomial (Finsupp.single i 1)
 
+/-- Seed mutation updates the exchange matrix by matrix mutation. -/
+theorem IsMutation.exchange_eq (h : s.IsMutation k t) :
+    t.state.exchange = s.state.exchange.mutation k := by
+  rw [h.state_eq, ExchangeData.mutation_exchange]
+
 /-- Mutation negates the exchange matrix row corresponding to the chosen direction. -/
 theorem IsMutation.matrix_apply_row_eq_neg (h : s.IsMutation k t) (j : K) :
     t.state.exchange.matrix (row k) j = -s.state.exchange.matrix (row k) j := by
-  rw [h.state_eq, ExchangeData.mutation_exchange, ExchangeMatrix.mutation_matrix,
+  rw [h.exchange_eq, ExchangeMatrix.mutation_matrix,
     matrixMutation_apply_row]
 
 /-- A direction with a mutation target has an invertible exchange element. -/
@@ -113,7 +137,7 @@ theorem isColumnCompatible_formMutation (s : Seed c row u B) (k : K) :
 /-- Compatibility determines the same weights after mutation. -/
 theorem IsMutation.weights_eq (h : s.IsMutation k t) : t.weights = s.weights := by
   funext j
-  rw [t.weights_apply, h.state_eq, ExchangeData.mutation_exchange,
+  rw [t.weights_apply, h.exchange_eq,
     ExchangeMatrix.mutation_matrix, h.formMatrix_eq]
   simpa using Matrix.isColumnCompatible_iff.mp (s.isColumnCompatible_formMutation k) j (row j)
 

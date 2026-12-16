@@ -24,6 +24,10 @@ observes a real reward. A trajectory is `ω : ℕ → ι × ℝ`, with arm `(ω 
   built by Mathlib's Ionescu–Tulcea construction `ProbabilityTheory.Kernel.trajMeasure` from the
   joint step `TauCeti.Bandit.envStep ρ π n`, which draws the next arm from the policy and then
   its reward from the environment.
+* `TauCeti.Bandit.lintegral_envLaw_reward` averages over the current reward with the history
+  and selected arm fixed.
+* `TauCeti.Bandit.lintegral_prod_range_envLaw_le_one` bounds the expectation of a product of
+  nonnegative factors whose averages over the current reward are at most one.
 * `TauCeti.Bandit.Policy.PlaysIn π S` says that the policy chooses, at every history, an arm in
   the prescribed set `S t ω`. When `ι` is countable with measurable singletons, under it the arm
   of every round lies in its set almost surely (`TauCeti.Bandit.ae_forall_mem_of_playsIn`).
@@ -31,7 +35,10 @@ observes a real reward. A trajectory is `ω : ℕ → ι × ℝ`, with arm `(ω 
 We prove the joint and conditional laws of the next arm and reward given the history, and their
 integral form; that these identities characterize `envLaw ρ π` (`TauCeti.Bandit.eq_envLaw`); and
 that the law depends on the kernels of the policy only almost everywhere
-(`TauCeti.Bandit.envLaw_congr`). Deterministic policies (`TauCeti.Bandit.Policy.deterministic`)
+(`TauCeti.Bandit.envLaw_congr`). In every round the arm and reward have the law of the arm
+followed by the environment (`TauCeti.Bandit.envLaw_map_eval`), which gives the expectations of
+the reward of one round (`TauCeti.Bandit.integral_ite_arm`, `TauCeti.Bandit.integral_arm_reward`).
+Deterministic policies (`TauCeti.Bandit.Policy.deterministic`)
 play in the sets containing their choices.
 
 The policy of a Markov decision process, `TauCeti.HistoryPolicy`, conditions each action on the
@@ -166,6 +173,20 @@ theorem envLaw_map_history_arm_reward_succ (n : ℕ) :
     Measure.compProd_assoc, ← envLaw_map_history_arm_succ] at h
   exact h
 
+/-- In every round `t`, the arm and reward have the law of the arm followed by the environment
+`ρ t` at that arm. -/
+theorem envLaw_map_eval (t : ℕ) :
+    (envLaw ρ π).map (fun ω ↦ ω t) = (envLaw ρ π).map (fun ω ↦ (ω t).1) ⊗ₘ ρ t := by
+  cases t with
+  | zero => rw [envLaw_map_eval_zero, envLaw_map_arm_zero]
+  | succ n =>
+    have h := congrArg (fun μ : Measure ((((_ : Iic n) → ι × ℝ) × ι) × ℝ) ↦
+      μ.map (Prod.map Prod.snd id)) (envLaw_map_history_arm_reward_succ ρ π n)
+    -- `Kernel.prodMkLeft` is by definition the pullback of a kernel along `Prod.snd`.
+    rw [Measure.map_map (by fun_prop) (by fun_prop), Kernel.prodMkLeft,
+      Measure.map_prodMap_compProd_comap, Measure.map_map measurable_snd (by fun_prop)] at h
+    simpa only [Function.comp_def, Prod.map_apply, id_eq, Prod.mk.eta] using h
+
 /-- In round `0`, a function of the arm and reward integrates as the reward integral at each arm,
 averaged over the law of the first arm. -/
 theorem lintegral_envLaw_zero {f : ι × ℝ → ℝ≥0∞} (hf : Measurable f) :
@@ -195,6 +216,81 @@ theorem lintegral_envLaw_succ (n : ℕ) {f : ((_ : Iic n) → ι × ℝ) → ι 
     _ = ∫⁻ ω, ∫⁻ p, f (frestrictLe n ω) p ∂envStep ρ π n (frestrictLe n ω) ∂envLaw ρ π :=
         lintegral_map hf.lintegral_kernel_prod_right' (measurable_frestrictLe n)
     _ = _ := by simp_rw [hstep]
+
+/-- A nonnegative function of the past and the current arm and reward can be averaged
+first over the reward law of the selected arm. The trajectory argument of `f` may only
+read rounds strictly before `t`. -/
+theorem lintegral_envLaw_reward (t : ℕ) {f : (ℕ → ι × ℝ) → ι × ℝ → ℝ≥0∞}
+    (hf : Measurable (Function.uncurry f)) (hdep : ∀ p, DependsOn (fun ω ↦ f ω p) (Set.Iio t)) :
+    ∫⁻ ω, f ω (ω t) ∂envLaw ρ π =
+      ∫⁻ ω, ∫⁻ x, f ω ((ω t).1, x) ∂ρ t (ω t).1 ∂envLaw ρ π := by
+  obtain ⟨ω₀⟩ := nonempty_of_isProbabilityMeasure (envLaw ρ π)
+  cases t with
+  | zero =>
+    have h (ω : ℕ → ι × ℝ) (p : ι × ℝ) : f ω p = f ω₀ p := hdep p (by simp)
+    simp only [h]
+    rw [lintegral_envLaw_zero ρ π hf.of_uncurry_left,
+      ← envLaw_map_arm_zero ρ π, lintegral_map hf.of_uncurry_left.lintegral_kernel_prod_right'
+        (by fun_prop)]
+  | succ n =>
+    -- Complete each finite history arbitrarily. Predictability makes the completion irrelevant.
+    let F : (((_ : Iic n) → ι × ℝ) × ι) × ℝ → ℝ≥0∞ := fun p ↦
+      f (Function.updateFinset ω₀ (Iic n) p.1.1) (p.1.2, p.2)
+    have hF : Measurable F :=
+      hf.comp ((measurable_updateFinset.comp measurable_fst.fst).prodMk
+        (measurable_fst.snd.prodMk measurable_snd))
+    have heq (ω : ℕ → ι × ℝ) (a : ι) (x : ℝ) :
+        f ω (a, x) = F ((frestrictLe n ω, a), x) := by
+      apply hdep
+      intro i hi
+      have hi' : i ≤ n := Nat.le_of_lt_succ hi
+      simp [Function.updateFinset, hi']
+    have hpair (ω : ℕ → ι × ℝ) :
+        f ω (ω (n + 1)) = F ((frestrictLe n ω, (ω (n + 1)).1), (ω (n + 1)).2) :=
+      heq ω _ _
+    simp_rw [hpair, heq]
+    rw [← lintegral_map hF (by fun_prop), envLaw_map_history_arm_reward_succ,
+      Measure.lintegral_compProd hF,
+      lintegral_map hF.lintegral_kernel_prod_right' (by fun_prop)]
+    simp only [Kernel.prodMkLeft_apply]
+
+/-- A product of factors chosen from past rounds and evaluated at the current arm and
+reward has expectation at most one if each factor averages to at most one under the
+selected arm's reward law, almost surely. -/
+theorem lintegral_prod_range_envLaw_le_one (n : ℕ)
+    {f : ℕ → (ℕ → ι × ℝ) → ι × ℝ → ℝ≥0∞}
+    (hf : ∀ t < n, Measurable (Function.uncurry (f t)))
+    (hdep : ∀ t < n, ∀ p, DependsOn (fun ω ↦ f t ω p) (Set.Iio t))
+    (havg : ∀ t < n, ∀ᵐ ω ∂envLaw ρ π, ∫⁻ x, f t ω ((ω t).1, x) ∂ρ t (ω t).1 ≤ 1) :
+    ∫⁻ ω, ∏ t ∈ range n, f t ω (ω t) ∂envLaw ρ π ≤ 1 := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    let P (ω : ℕ → ι × ℝ) := ∏ t ∈ range n, f t ω (ω t)
+    have hP : Measurable P :=
+      (range n).measurable_prod fun t ht ↦
+        (hf t (Nat.lt_succ_of_lt (mem_range.mp ht))).comp
+          (measurable_id.prodMk (measurable_pi_apply t))
+    have hdP : DependsOn P (Set.Iio n) := by
+      intro ω ω' h
+      refine prod_congr rfl fun t ht ↦ ?_
+      have ht' := mem_range.mp ht
+      rw [h t ht']
+      exact hdep t (Nat.lt_succ_of_lt ht') _ fun i hi ↦ h i (lt_trans hi ht')
+    have hn := Nat.lt_succ_self n
+    have hstep := lintegral_envLaw_reward ρ π n (f := fun ω p ↦ P ω * f n ω p)
+      ((hP.comp measurable_fst).mul (hf n hn))
+      (fun p _ _ h ↦ congrArg₂ (· * ·) (hdP h) (hdep n hn p h))
+    simp_rw [prod_range_succ]
+    rw [hstep]
+    refine le_trans (b := ∫⁻ ω, P ω ∂envLaw ρ π) (lintegral_mono_ae ?_)
+      (ih (fun t ht ↦ hf t (ht.trans hn)) (fun t ht ↦ hdep t (ht.trans hn))
+        fun t ht ↦ havg t (ht.trans hn))
+    filter_upwards [havg n hn] with ω hω
+    have hm : Measurable fun x ↦ f n ω ((ω n).1, x) :=
+      (hf n hn).of_uncurry_left.comp measurable_prodMk_left
+    rw [lintegral_const_mul _ hm]
+    exact mul_le_of_le_one_right bot_le hω
 
 /-- Given the history through round `n`, the arm of round `n + 1` has the conditional law
 `π.next n`. -/
@@ -243,6 +339,102 @@ theorem envLaw_congr {π π' : Policy ι} (hfirst : π.first = π'.first)
   rw [envLaw_def, Kernel.trajMeasure_congr hstep, envLaw_def, hfirst]
 
 end Law
+
+section Round
+
+/-! ### The arm and reward of one round -/
+
+variable [MeasurableSingletonClass ι] (ρ : ℕ → Kernel ι ℝ) [∀ t, IsMarkovKernel (ρ t)]
+  (π : Policy ι)
+
+/-- On the arm `a`, the law of the arm and reward of round `t` is the reward law `ρ t a` on the
+fibre over `a`, weighted by the probability that round `t` plays `a`. -/
+theorem restrict_map_eval_envLaw (t : ℕ) (a : ι) :
+    ((envLaw ρ π).map (fun ω ↦ ω t)).restrict (Prod.fst ⁻¹' {a}) =
+      envLaw ρ π ((fun ω ↦ (ω t).1) ⁻¹' {a}) • (ρ t a).map (Prod.mk a) := by
+  rw [envLaw_map_eval, ← Set.prod_univ,
+    ← Measure.compProd_restrict_left _ _ (measurableSet_singleton a),
+    Measure.restrict_singleton_compProd,
+    Measure.map_apply (by fun_prop) (measurableSet_singleton a)]
+
+variable {E : Type*} {t : ℕ}
+
+section Arm
+
+variable [DecidableEq ι] {a : ι}
+
+omit [MeasurableSpace ι] [MeasurableSingletonClass ι] in
+/-- The value `f` of the reward of round `t` on the event that round `t` plays the arm `a` is the
+indicator of the fibre over `a`, evaluated at round `t`. -/
+private theorem ite_arm_eq_indicator_comp [Zero E] (f : ℝ → E) :
+    (fun ω : ℕ → ι × ℝ ↦ if (ω t).1 = a then f (ω t).2 else 0) =
+      (Prod.fst ⁻¹' {a}).indicator (f ∘ Prod.snd) ∘ (fun ω ↦ ω t) := by
+  ext ω
+  by_cases hω : (ω t).1 = a <;> simp [hω]
+
+/-- If `f` is integrable for the reward law `ρ t a`, then `f` of the reward of round `t`, on the
+event that round `t` plays the arm `a`, is integrable for the law of the interaction. -/
+theorem integrable_ite_arm [TopologicalSpace E] [ESeminormedAddMonoid E] {f : ℝ → E}
+    (hf : Integrable f (ρ t a)) :
+    Integrable (fun ω ↦ if (ω t).1 = a then f (ω t).2 else 0) (envLaw ρ π) := by
+  have h : Integrable ((Prod.fst ⁻¹' {a}).indicator (f ∘ Prod.snd))
+      ((envLaw ρ π).map (fun ω ↦ ω t)) := by
+    rw [integrable_indicator_iff (measurable_fst (measurableSet_singleton a)), IntegrableOn,
+      restrict_map_eval_envLaw]
+    refine Integrable.smul_measure ?_ (measure_ne_top _ _)
+    rwa [(measurableEmbedding_prodMk_left a).integrable_map_iff, Function.comp_assoc,
+      Prod.snd_comp_mk, Function.comp_id]
+  rw [ite_arm_eq_indicator_comp]
+  exact h.comp_measurable (measurable_pi_apply t)
+
+/-- The expectation of `f` of the reward of round `t` on the event that round `t` plays the arm `a`
+is the probability of the event times the integral of `f` for the reward law `ρ t a`. -/
+theorem integral_ite_arm [NormedAddCommGroup E] [NormedSpace ℝ E] {f : ℝ → E}
+    (hf : AEStronglyMeasurable f (ρ t a)) :
+    ∫ ω, (if (ω t).1 = a then f (ω t).2 else 0) ∂envLaw ρ π =
+      (envLaw ρ π).real ((fun ω ↦ (ω t).1) ⁻¹' {a}) • ∫ x, f x ∂ρ t a := by
+  have hs : MeasurableSet (Prod.fst ⁻¹' {a} : Set (ι × ℝ)) :=
+    measurable_fst (measurableSet_singleton a)
+  have hm : AEStronglyMeasurable ((Prod.fst ⁻¹' {a}).indicator (f ∘ Prod.snd))
+      ((envLaw ρ π).map (fun ω ↦ ω t)) := by
+    rw [aestronglyMeasurable_indicator_iff hs, restrict_map_eval_envLaw]
+    refine AEStronglyMeasurable.smul_measure ?_ _
+    rwa [(measurableEmbedding_prodMk_left a).aestronglyMeasurable_map_iff, Function.comp_assoc,
+      Prod.snd_comp_mk, Function.comp_id]
+  rw [ite_arm_eq_indicator_comp, Function.comp_def ((Prod.fst ⁻¹' {a}).indicator _),
+    ← integral_map (measurable_pi_apply t).aemeasurable hm,
+    integral_indicator hs, restrict_map_eval_envLaw, integral_smul_measure,
+    (measurableEmbedding_prodMk_left a).integral_map, measureReal_def]
+  rfl
+
+end Arm
+
+/-- With finitely many arms, a function `F` of the arm and reward of round `t` is integrable for
+the law of the interaction if each `F a` is integrable for the reward law `ρ t a`. -/
+theorem integrable_arm_reward [TopologicalSpace E] [ESeminormedAddCommMonoid E] [ContinuousAdd E]
+    [Finite ι] {F : ι → ℝ → E} (hF : ∀ a, Integrable (F a) (ρ t a)) :
+    Integrable (fun ω ↦ F (ω t).1 (ω t).2) (envLaw ρ π) := by
+  classical
+  cases nonempty_fintype ι
+  refine (integrable_finsetSum univ fun a _ ↦ integrable_ite_arm ρ π (hF a)).congr
+    (ae_of_all _ fun ω ↦ ?_)
+  simp
+
+/-- With finitely many arms, if each `F a` is integrable for the reward law `ρ t a`, the
+expectation of a function `F` of the arm and reward of round `t` is the sum over the arms `a` of
+the probability that round `t` plays `a` times the integral of `F a` for the reward law `ρ t a`. -/
+theorem integral_arm_reward [NormedAddCommGroup E] [NormedSpace ℝ E] [Fintype ι] {F : ι → ℝ → E}
+    (hF : ∀ a, Integrable (F a) (ρ t a)) :
+    ∫ ω, F (ω t).1 (ω t).2 ∂envLaw ρ π =
+      ∑ a, (envLaw ρ π).real ((fun ω ↦ (ω t).1) ⁻¹' {a}) • ∫ x, F a x ∂ρ t a := by
+  classical
+  have h (ω : ℕ → ι × ℝ) : F (ω t).1 (ω t).2 = ∑ a, if (ω t).1 = a then F a (ω t).2 else 0 := by
+    simp
+  simp_rw [h]
+  rw [integral_finsetSum _ fun a _ ↦ integrable_ite_arm ρ π (hF a)]
+  exact sum_congr rfl fun a _ ↦ integral_ite_arm ρ π (hF a).aestronglyMeasurable
+
+end Round
 
 namespace Policy
 

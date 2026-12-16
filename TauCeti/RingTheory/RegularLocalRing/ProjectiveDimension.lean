@@ -164,24 +164,16 @@ private theorem hasProjectiveDimensionLE_of_ringKrullDim_eq (d : ℕ) :
     let N := LinearMap.ker f
     have hNreg : IsSMulRegular N x :=
       (Module.Flat.isSMulRegular_of_nonZeroDivisors (M := P) hreg).submodule N x
-    -- By induction and change of rings, `N ⧸ x N` has projective dimension at most `d + 1`.
+    -- By induction, `N ⧸ x N` has projective dimension at most `d` over `R ⧸ (x)`, and reduction
+    -- modulo `x` preserves projective dimension, so the kernel `N` has projective dimension at
+    -- most `d`.
     let L := N ⧸ span {x} • (⊤ : Submodule R N)
     have : IsScalarTower R (R ⧸ span {x}) L :=
       (Module.isTorsionBySet_quotient_ideal_smul N (span {x})).isScalarTower
     have : Module.Finite (R ⧸ span {x}) L := Module.Finite.of_restrictScalars_finite R _ _
-    have := ih (R ⧸ span {x}) hd' (ModuleCat.of (R ⧸ span {x}) L)
-    have : HasProjectiveDimensionLE (ModuleCat.of R L) (d + 1) :=
-      ModuleCat.hasProjectiveDimensionLE_of_isScalarTower_quotient hreg d L
-    -- As `pd_R (N ⧸ x N) = pd_R N + 1`, the kernel `N` has projective dimension at most `d`.
-    have hN : HasProjectiveDimensionLE (ModuleCat.of R N) d := by
-      have hQ : projectiveDimension (ModuleCat.of R (QuotSMulTop x N)) ≤ (d + 1 : ℕ) := by
-        rw [projectiveDimension_le_iff]
-        exact hasProjectiveDimensionLT_of_iso
-          (Submodule.quotEquivOfEq _ _ (Submodule.ideal_span_singleton_smul x ⊤)).toModuleIso
-            (d + 1 + 1)
-      rw [ModuleCat.projectiveDimension_quotSMulTop_eq_succ_of_isSMulRegular (ModuleCat.of R N)
-        x hNreg hxm, Nat.cast_succ, ENat.WithBot.add_le_add_one_right_iff] at hQ
-      exact (projectiveDimension_le_iff _ d).mp hQ
+    have hN : HasProjectiveDimensionLE (ModuleCat.of R N) d :=
+      (ModuleCat.hasProjectiveDimensionLE_quotient_smul_top_iff hreg hxm (ModuleCat.of R N) hNreg
+        d).mp (ih (R ⧸ span {x}) hd' (ModuleCat.of (R ⧸ span {x}) L))
     exact hS.hasProjectiveDimensionLT_X₃ (d + 1) hN
       (hasProjectiveDimensionLT_of_ge _ 1 (d + 1 + 1) (by omega))
 
