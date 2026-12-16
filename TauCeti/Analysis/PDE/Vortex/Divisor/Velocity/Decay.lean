@@ -13,7 +13,6 @@ import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
 import TauCeti.Analysis.InnerProductSpace.Laplacian.DerivativeDecay.Linear
 import TauCeti.Analysis.InnerProductSpace.Laplacian.ExponentialDecay
-import TauCeti.Analysis.Normed.Group.Prod
 import TauCeti.Analysis.PDE.Vortex.FramedGauge.GaugeLaplacian
 import TauCeti.Analysis.PDE.Vortex.FramedGauge.WindowBound
 import TauCeti.Analysis.PDE.Vortex.ModulusBound
