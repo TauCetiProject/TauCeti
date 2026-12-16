@@ -42,8 +42,6 @@ inequality with covariance term on `D(AB) ∩ D(BA)`, both for all real shifts.
   centered image and standard deviation of a partial linear operator on unit vectors, with
   evaluation lemmas `expectation_def`, `centeredApply_def`, `stddev_def` and `stddev_nonneg`,
   reality `inner_apply_eq_ofReal_expectation`, and `stddev_eq_zero_iff`.
-- `LinearPMap.form_uncertainty_le` : for `ψ ∈ D(A) ∩ D(B)` and real shifts `a, b`,
-  `|Im ⟪(A - a) ψ, (B - b) ψ⟫| ≤ ‖(A - a) ψ‖ * ‖(B - b) ψ‖`.
 - `LinearPMap.IsFormalAdjoint.robertson_schrodinger_le` :
   for formally self-adjoint `A, B : E →ₗ.[ℂ] E`, `ψ` in `D(AB) ∩ D(BA)` and real shifts
   `a, b`, the squared commutator and covariance terms are bounded by
@@ -51,8 +49,10 @@ inequality with covariance term on `D(AB) ∩ D(BA)`, both for all real shifts.
 - `LinearPMap.IsFormalAdjoint.robertson_schrodinger_expectation_le` : the `a = ⟨A⟩_ψ`,
   `b = ⟨B⟩_ψ` instance for `‖ψ‖ = 1`, stated with `centeredApply` and `stddev`.
 
-Equality in `form_uncertainty_le` holds exactly in the case of
-`TauCeti.abs_im_inner_eq_norm_iff`.
+The form inequality `|Im ⟪(A - a) ψ, (B - b) ψ⟫| ≤ ‖(A - a) ψ‖ * ‖(B - b) ψ‖` for
+`ψ ∈ D(A) ∩ D(B)` and real shifts `a, b` is `TauCeti.abs_im_inner_le_norm` applied to the two
+centred vectors `A ⟨ψ, hψA⟩ - (a : ℂ) • ψ` and `B ⟨ψ, hψB⟩ - (b : ℂ) • ψ`; equality holds exactly
+in the case of `TauCeti.abs_im_inner_eq_norm_iff`.
 
 ## iii. References
 
@@ -216,14 +216,6 @@ public theorem stddev_eq_zero_iff (A : E →ₗ.[ℂ] E) (ψ : E) (hψA : ψ ∈
     stddev A ψ hψA hψ = 0 ↔ A ⟨ψ, hψA⟩ = (expectation A ψ hψA hψ : ℂ) • ψ := by
   rw [stddev_def, norm_eq_zero, centeredApply_def, sub_eq_zero]
 
-/-- **Form uncertainty inequality** on exact domains: for `ψ ∈ D(A) ∩ D(B)` and real shifts
-`a, b`, `|Im ⟪(A - a) ψ, (B - b) ψ⟫| ≤ ‖(A - a) ψ‖ * ‖(B - b) ψ‖`, by Cauchy–Schwarz. -/
-public theorem form_uncertainty_le {A B : E →ₗ.[ℂ] E} (a b : ℝ) {ψ : E}
-    (hψA : ψ ∈ A.domain) (hψB : ψ ∈ B.domain) :
-    |(⟪A ⟨ψ, hψA⟩ - (a : ℂ) • ψ, B ⟨ψ, hψB⟩ - (b : ℂ) • ψ⟫_ℂ).im| ≤
-      ‖A ⟨ψ, hψA⟩ - (a : ℂ) • ψ‖ * ‖B ⟨ψ, hψB⟩ - (b : ℂ) • ψ‖ :=
-  TauCeti.abs_im_inner_le_norm _ _
-
 namespace IsFormalAdjoint
 
 /-- **Robertson–Schrödinger uncertainty inequality** on exact operator domains: for formally
@@ -239,18 +231,11 @@ public theorem robertson_schrodinger_le {A B : E →ₗ.[ℂ] E}
   have hcomm := two_mul_im_inner_smul_sub_eq_norm_commutator hA hB a b hψA hψB hAB hBA
   have hrev : (⟪A ⟨ψ, hψA⟩ - (a : ℂ) • ψ, B ⟨ψ, hψB⟩ - (b : ℂ) • ψ⟫_ℂ) =
       (⟪(a : ℂ) • ψ - A ⟨ψ, hψA⟩, (b : ℂ) • ψ - B ⟨ψ, hψB⟩⟫_ℂ) := by
-    rw [show A ⟨ψ, hψA⟩ - (a : ℂ) • ψ = -((a : ℂ) • ψ - A ⟨ψ, hψA⟩) by abel,
-      show B ⟨ψ, hψB⟩ - (b : ℂ) • ψ = -((b : ℂ) • ψ - B ⟨ψ, hψB⟩) by abel,
-      inner_neg_left, inner_neg_right, neg_neg]
-  have hsq : ((1 / 2 : ℝ) * (2 * |(⟪(a : ℂ) • ψ - A ⟨ψ, hψA⟩,
-      (b : ℂ) • ψ - B ⟨ψ, hψB⟩⟫_ℂ).im|)) ^ 2 =
-      (⟪(a : ℂ) • ψ - A ⟨ψ, hψA⟩, (b : ℂ) • ψ - B ⟨ψ, hψB⟩⟫_ℂ).im ^ 2 := by
-    have hhalf : (1 / 2 : ℝ) * (2 * |(⟪(a : ℂ) • ψ - A ⟨ψ, hψA⟩,
-        (b : ℂ) • ψ - B ⟨ψ, hψB⟩⟫_ℂ).im|) =
-        |(⟪(a : ℂ) • ψ - A ⟨ψ, hψA⟩, (b : ℂ) • ψ - B ⟨ψ, hψB⟩⟫_ℂ).im| := by ring
-    rw [hhalf, sq_abs]
+    rw [← inner_neg_neg, neg_sub, neg_sub]
+  have hsq : ∀ x : ℝ, ((1 / 2 : ℝ) * (2 * |x|)) ^ 2 = x ^ 2 := fun x => by
+    rw [← sq_abs x]; ring
   rw [← hcomm, hrev, hsq, norm_sub_rev (A ⟨ψ, hψA⟩), norm_sub_rev (B ⟨ψ, hψB⟩)]
-  exact TauCeti.im_sq_add_re_sq_le_norm_sq_mul_norm_sq _ _
+  exact TauCeti.im_inner_sq_add_re_inner_sq_le_norm_mul_norm_sq _ _
 
 /-- **Robertson–Schrödinger inequality at the expectations**: the `a = ⟨A⟩_ψ`, `b = ⟨B⟩_ψ`
 instance of `robertson_schrodinger_le` for `‖ψ‖ = 1`, stated with `centeredApply` and
@@ -264,7 +249,7 @@ public theorem robertson_schrodinger_expectation_le {A B : E →ₗ.[ℂ] E}
       (stddev A ψ hψA hψ * stddev B ψ hψB hψ) ^ 2 := by
   have h := robertson_schrodinger_le hA hB
     (expectation A ψ hψA hψ) (expectation B ψ hψB hψ) hψA hψB hAB hBA
-  simpa [centeredApply, stddev] using h
+  simpa only [centeredApply_def, stddev_def] using h
 
 end IsFormalAdjoint
 
