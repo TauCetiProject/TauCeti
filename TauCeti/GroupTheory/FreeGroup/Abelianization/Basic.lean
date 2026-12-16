@@ -178,16 +178,9 @@ theorem expSum_eq_toFinsupp (w : FreeGroup ι) :
   simp only [FreeGroupBasis.ofFreeGroup, MulEquiv.refl_symm, Group.abelianizationCongr_refl,
     FreeAddCommGroup.basis, LinearEquiv.trans_apply, AddEquiv.coe_symm_toIntLinearEquiv,
     AddEquiv.coe_toIntLinearEquiv, FreeAddCommGroup.equivFinsupp_apply, DFunLike.coe_fn_eq]
-  -- The two identifications of `FreeCommGroup ι` with `FreeAddCommGroup ι` agree, since both are
-  -- additive and agree on generators; the remaining equivalence is the identity.
-  have key (x : FreeCommGroup ι) :
-      FreeAddCommGroup.freeAddCommGroupEquivAdditive.symm (Additive.ofMul x) =
-        (FreeCommGroup.freeCommGroupEquivMultiplicative x).toAdd := by
-    induction x using FreeCommGroup.induction_on with
-    | one => simp
-    | of i => simp
-    | inv i h => simp [h]
-    | mul x y hx hy => simp [hx, hy]
-  exact congrArg FreeAddCommGroup.toFinsupp (key _)
+  -- The two identifications of `FreeCommGroup ι` with `FreeAddCommGroup ι` agree; the remaining
+  -- equivalence is the identity.
+  exact congrArg FreeAddCommGroup.toFinsupp
+    (FreeAddCommGroup.freeAddCommGroupEquivAdditive_symm_ofMul _)
 
 end FreeGroup
