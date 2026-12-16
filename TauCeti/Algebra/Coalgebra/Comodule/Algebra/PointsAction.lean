@@ -56,11 +56,8 @@ theorem toLinearMap_endOfPointAlgHom (h : IsRightComoduleAlgebra ρ) (g : C →�
     (h.endOfPointAlgHom g).toLinearMap = Comodule.endOfPoint B g := by
   apply LinearMap.restrictScalars_injective R
   refine TensorProduct.ext' fun a x ↦ ?_
-  rw [LinearMap.restrictScalars_apply, LinearMap.restrictScalars_apply, AlgHom.toLinearMap_apply,
-    endOfPointAlgHom, AlgHom.liftEquiv_tmul, Comodule.endOfPoint_tmul, AlgHom.comp_apply,
-    AlgHom.comp_apply, coactAlgHom_apply, ← AlgHom.lTensor_toLinearMap_apply,
-    AlgEquiv.coe_toAlgHom, ← AlgEquiv.toLinearEquiv_apply,
-    Algebra.TensorProduct.comm_toLinearEquiv]
+  simp [endOfPointAlgHom, ← AlgHom.lTensor_toLinearMap_apply,
+    ← Algebra.TensorProduct.comm_toLinearEquiv]
 
 /-- The algebra homomorphism `h.endOfPointAlgHom g` acts by `endOfPoint`. -/
 @[simp]

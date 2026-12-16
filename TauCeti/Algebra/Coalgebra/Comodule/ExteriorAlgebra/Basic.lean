@@ -301,7 +301,7 @@ variable (R H M) in
 (`IsRightComoduleAlgebra.endOfPointAlgHom`). -/
 theorem isRightComoduleAlgebra_exteriorAlgebra :
     IsRightComoduleAlgebra (exteriorAlgebra R H M) :=
-  .of_toLinearMap_eq_coact rfl
+  .of_toLinearMap_eq_coact exteriorAlgebra_coact.symm
 
 end Points
 

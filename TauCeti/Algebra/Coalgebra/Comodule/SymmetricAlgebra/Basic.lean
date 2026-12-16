@@ -293,7 +293,7 @@ variable (R H M) in
 (`IsRightComoduleAlgebra.endOfPointAlgHom`). -/
 theorem isRightComoduleAlgebra_symmetricAlgebra :
     IsRightComoduleAlgebra (symmetricAlgebra R H M) :=
-  .of_toLinearMap_eq_coact rfl
+  .of_toLinearMap_eq_coact symmetricAlgebra_coact.symm
 
 end Points
 

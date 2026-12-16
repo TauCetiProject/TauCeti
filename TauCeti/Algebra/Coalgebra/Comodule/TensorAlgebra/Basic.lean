@@ -322,7 +322,7 @@ act on the scalar extension of the tensor algebra by algebra homomorphisms
 (`IsRightComoduleAlgebra.endOfPointAlgHom`). -/
 theorem isRightComoduleAlgebra_tensorAlgebra :
     IsRightComoduleAlgebra (tensorAlgebra R H M) :=
-  .of_toLinearMap_eq_coact rfl
+  .of_toLinearMap_eq_coact tensorAlgebra_coact.symm
 
 end Points
 

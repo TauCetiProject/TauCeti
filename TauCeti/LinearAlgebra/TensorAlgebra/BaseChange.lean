@@ -94,13 +94,6 @@ def baseChangeEquiv : S ⊗[R] TensorAlgebra R M ≃ₐ[S] TensorAlgebra S (S �
 
 variable {R M S}
 
-/-- `TensorAlgebra.baseChangeEquiv` sends `s ⊗ ι m` to `ι (s ⊗ m)`. -/
-@[simp]
-theorem baseChangeEquiv_tmul_ι (s : S) (m : M) :
-    baseChangeEquiv R M S (s ⊗ₜ[R] ι R m) = ι S (s ⊗ₜ[R] m) := by
-  rw [← mul_one s, ← smul_eq_mul, ← TensorProduct.smul_tmul', ← TensorProduct.smul_tmul']
-  simp [baseChangeEquiv, baseChangeForward]
-
 /-- The inverse of `TensorAlgebra.baseChangeEquiv` sends `ι (s ⊗ m)` to `s ⊗ ι m`. -/
 @[simp]
 theorem baseChangeEquiv_symm_ι (x : S ⊗[R] M) :
@@ -111,6 +104,13 @@ theorem baseChangeEquiv_symm_ι (x : S ⊗[R] M) :
 theorem baseChangeEquiv_tmul (s : S) (x : TensorAlgebra R M) :
     baseChangeEquiv R M S (s ⊗ₜ[R] x) = s • baseChange R M S x :=
   AlgHom.liftEquiv_tmul _ s x
+
+/-- `TensorAlgebra.baseChangeEquiv` sends `s ⊗ ι m` to `ι (s ⊗ m)`. -/
+@[simp]
+theorem baseChangeEquiv_tmul_ι (s : S) (m : M) :
+    baseChangeEquiv R M S (s ⊗ₜ[R] ι R m) = ι S (s ⊗ₜ[R] m) := by
+  rw [baseChangeEquiv_tmul, baseChange_ι, ← map_smul, TensorProduct.smul_tmul', smul_eq_mul,
+    mul_one]
 
 /-- On a tensor over the base ring, `TensorAlgebra.baseChangeEquiv` is the `R`-algebra map
 `TensorAlgebra.baseChange` induced by `m ↦ 1 ⊗ m`. -/
