@@ -242,6 +242,7 @@ theorem lintegral_ofReal_exp_neg_pi_mul_sum_sq_norm {ι : Type*} [Fintype ι] {�
   -- The density is a product over `ι`, so its integral is the product of the integrals.
   simp_rw [Finset.mul_sum, Real.exp_sum,
     ENNReal.ofReal_prod_of_nonneg fun _ _ ↦ (Real.exp_pos _).le]
+  rw [volume_pi]
   refine (lintegral_fintype_prod_eq_prod (fun i : ι ↦ (volume : Measure (α i)))
     (f := fun _ v ↦ ENNReal.ofReal (Real.exp (-π * ‖v‖ ^ 2))) fun _ ↦ by fun_prop).trans ?_
   simp only [lintegral_ofReal_exp_neg_pi_mul_sq_norm, Finset.prod_const_one]

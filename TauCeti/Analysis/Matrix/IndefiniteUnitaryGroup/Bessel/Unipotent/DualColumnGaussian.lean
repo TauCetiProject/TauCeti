@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.BigOperators.Finset.PartialSum
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.FloorHeisenberg
+import Mathlib.Analysis.Matrix.Hermitian
 import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.DualPoint
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Unipotent
@@ -21,18 +23,19 @@ For `G = Matrix.unitaryGroupOf (TauCeti.splitGram ϱ T)` on `TauCeti.SplitIndex 
 `TauCeti.dualColumnSq l g` is the sum of squares of the free entries of the columns `e*_b` (`b < l`)
 of `g`, and `TauCeti.dualColumnGaussian l g = exp (-π * dualColumnSq l g)`. For `μ = κ ⊕ Unit`,
 `dualColumnGaussian l` factors floor by floor along the ascending convolution of the floor
-Heisenberg measures at `ℂ` (`TauCeti.dualColumnSq_mul_floorHeisenbergParam`), giving integral one
-against `η_0 ∗ₘ ⋯ ∗ₘ η_{l-1}` (`TauCeti.lintegral_dualColumnGaussian_ascConv`) and every left
-`𝒩_{<l}`-translate (`TauCeti.lintegral_dualColumnGaussian_mul_ascConv`).
+Heisenberg measures at `ℂ` (`Matrix.IsHermitian.dualColumnSq_mul_floorHeisenbergParam`), giving
+integral one against `η_0 ∗ₘ ⋯ ∗ₘ η_{l-1}`
+(`Matrix.IsHermitian.lintegral_dualColumnGaussian_ascConv`) and every left `𝒩_{<l}`-translate
+(`Matrix.IsHermitian.lintegral_dualColumnGaussian_mul_ascConv`).
 
 ## Main definitions and results
 
 * `TauCeti.dualColumnSq`, `TauCeti.dualColumnGaussian`: sum of squares and Gaussian in the free
   entries of columns `e*_b`, `b < l`, with continuity and measurability.
-* `TauCeti.dualColumnSq_mul_floorHeisenbergParam`: splitting of `dualColumnSq (a + 1)` on
-  `ν * floorHeisenbergParam hT a p` for `ν ∈ 𝒩_{<a}`.
-* `TauCeti.lintegral_dualColumnGaussian_ascConv`,
-  `TauCeti.lintegral_dualColumnGaussian_mul_ascConv`: integral-one normalization against
+* `Matrix.IsHermitian.dualColumnSq_mul_floorHeisenbergParam`: additive decomposition of
+  `dualColumnSq (a + 1)` on `ν * floorHeisenbergParam hT a p` for `ν ∈ 𝒩_{<a}`.
+* `Matrix.IsHermitian.lintegral_dualColumnGaussian_ascConv`,
+  `Matrix.IsHermitian.lintegral_dualColumnGaussian_mul_ascConv`: integral-one normalization against
   `η_0 ∗ₘ ⋯ ∗ₘ η_{l-1}` and its left `𝒩_{<l}`-translates.
 
 ## Provenance
@@ -57,15 +60,15 @@ variable {ϱ : ℕ} {μ : Type*} [Fintype μ] [DecidableEq μ] {T : Matrix μ μ
 /-- The sum of the squares of the free entries of the columns `e*_b`, `b < l`, of `g`: the entries
 in the rows of floor above `b`, and the imaginary part of the entry in row `e_b`. -/
 noncomputable def dualColumnSq (l : ℕ) (g : unitaryGroupOf (splitGram ϱ T)) : ℝ :=
-  ∑ b : Fin ϱ with b.val < l,
-    (∑ i : SplitIndex ϱ μ with b.val < splitFloor i, ‖g.val.val i (.inr (.inr b))‖ ^ 2 +
-      (g.val.val (.inl b) (.inr (.inr b))).im ^ 2)
+  prefixSum l fun b : Fin ϱ ↦
+    ∑ i : SplitIndex ϱ μ with b.val < splitFloor i, ‖g.val.val i (.inr (.inr b))‖ ^ 2 +
+      (g.val.val (.inl b) (.inr (.inr b))).im ^ 2
 
 /-- Unfolding lemma for `TauCeti.dualColumnSq`. -/
 theorem dualColumnSq_def (l : ℕ) (g : unitaryGroupOf (splitGram ϱ T)) :
-    dualColumnSq l g = ∑ b : Fin ϱ with b.val < l,
-      (∑ i : SplitIndex ϱ μ with b.val < splitFloor i, ‖g.val.val i (.inr (.inr b))‖ ^ 2 +
-        (g.val.val (.inl b) (.inr (.inr b))).im ^ 2) := by rfl
+    dualColumnSq l g = prefixSum l fun b : Fin ϱ ↦
+      ∑ i : SplitIndex ϱ μ with b.val < splitFloor i, ‖g.val.val i (.inr (.inr b))‖ ^ 2 +
+        (g.val.val (.inl b) (.inr (.inr b))).im ^ 2 := by rfl
 
 /-- The Gaussian `exp (-π dualColumnSq l g)` in the free entries of the columns `e*_b`, `b < l`. -/
 noncomputable def dualColumnGaussian (l : ℕ) (g : unitaryGroupOf (splitGram ϱ T)) : ℝ≥0∞ :=
@@ -77,24 +80,42 @@ theorem dualColumnGaussian_def (l : ℕ) (g : unitaryGroupOf (splitGram ϱ T)) :
 
 @[simp]
 theorem dualColumnSq_zero (g : unitaryGroupOf (splitGram ϱ T)) : dualColumnSq 0 g = 0 := by
-  simp [dualColumnSq]
+  rw [dualColumnSq, prefixSum_zero]
 
 @[simp]
 theorem dualColumnGaussian_zero (g : unitaryGroupOf (splitGram ϱ T)) :
     dualColumnGaussian 0 g = 1 := by
   simp [dualColumnGaussian]
 
+@[simp]
+theorem dualColumnSq_one (l : ℕ) : dualColumnSq (ϱ := ϱ) (T := T) l 1 = 0 := by
+  rw [dualColumnSq, prefixSum_def]
+  refine sum_eq_zero fun b _ ↦ ?_
+  have h1 : ∑ i : SplitIndex ϱ μ with b.val < splitFloor i,
+      ‖(1 : Matrix (SplitIndex ϱ μ) (SplitIndex ϱ μ) ℂ) i (.inr (.inr b))‖ ^ 2 = 0 :=
+    sum_eq_zero fun i hi ↦ by
+      have hne : i ≠ .inr (.inr b) := by
+        rintro rfl
+        have hlt := (mem_filter.1 hi).2
+        rw [splitFloor_eStar] at hlt
+        exact hlt.false
+      simp [Matrix.one_apply_ne hne]
+  simp [Units.val_one, h1, Matrix.one_apply_ne]
+
+@[simp]
+theorem dualColumnGaussian_one (l : ℕ) : dualColumnGaussian (ϱ := ϱ) (T := T) l 1 = 1 := by
+  simp [dualColumnGaussian]
+
 /-- `TauCeti.dualColumnSq l g` is nonnegative. -/
 theorem dualColumnSq_nonneg (l : ℕ) (g : unitaryGroupOf (splitGram ϱ T)) :
-    0 ≤ dualColumnSq l g :=
-  sum_nonneg fun _ _ ↦ add_nonneg (sum_nonneg fun _ _ ↦ sq_nonneg _) (sq_nonneg _)
+    0 ≤ dualColumnSq l g := by
+  rw [dualColumnSq, prefixSum_def]
+  exact sum_nonneg fun _ _ ↦ add_nonneg (sum_nonneg fun _ _ ↦ sq_nonneg _) (sq_nonneg _)
 
 /-- Above the top floor `ϱ`, `TauCeti.dualColumnSq l` agrees with `dualColumnSq ϱ`. -/
 theorem dualColumnSq_of_ge {l : ℕ} (hl : ϱ ≤ l) (g : unitaryGroupOf (splitGram ϱ T)) :
     dualColumnSq l g = dualColumnSq ϱ g := by
-  unfold dualColumnSq
-  rw [filter_true_of_mem fun b _ ↦ by have := b.isLt; omega,
-    filter_true_of_mem fun b _ ↦ b.isLt]
+  rw [dualColumnSq, dualColumnSq, prefixSum_of_le hl, prefixSum_of_le le_rfl]
 
 /-- Above the top floor `ϱ`, `TauCeti.dualColumnGaussian l` agrees with `dualColumnGaussian ϱ`. -/
 theorem dualColumnGaussian_of_ge {l : ℕ} (hl : ϱ ≤ l) (g : unitaryGroupOf (splitGram ϱ T)) :
@@ -118,6 +139,11 @@ theorem continuous_dualColumnSq (l : ℕ) :
     Continuous (dualColumnSq (ϱ := ϱ) (T := T) l) := by
   have he (i j : SplitIndex ϱ μ) : Continuous fun g : unitaryGroupOf (splitGram ϱ T) ↦
       g.val.val i j := (unitaryGroupOf.continuous_val (A := splitGram ϱ T)).matrix_elem i j
+  rw [show dualColumnSq (ϱ := ϱ) (T := T) l = fun g ↦ ∑ b : Fin ϱ with b.val < l,
+      (∑ i : SplitIndex ϱ μ with b.val < splitFloor i, ‖g.val.val i (.inr (.inr b))‖ ^ 2 +
+        (g.val.val (.inl b) (.inr (.inr b))).im ^ 2) by
+    ext g
+    rw [dualColumnSq, prefixSum_def]]
   exact continuous_finsetSum _ fun b _ ↦
     (continuous_finsetSum _ fun i _ ↦ (he i _).norm.pow 2).add
       ((Complex.continuous_im.comp (he _ _)).pow 2)
@@ -142,11 +168,11 @@ section AscConv
 variable {ϱ : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ]
 variable {T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) ℂ}
 
-/-- Let `ν ∈ 𝒩_{<a}` and let `n` be the floor Heisenberg element of floor `a` with parameters
-`(v, r)`. In the free entries of the columns `e*_b`, `b ≤ a`, the element `ν n` has those of `ν`
-in the columns `e*_b`, `b < a`, and `v` and `r` in the column `e*_a`. -/
-theorem dualColumnSq_mul_floorHeisenbergParam (hT : T.IsHermitian) {a : Fin ϱ}
-    {ν : unitaryGroupOf (splitGram ϱ T)} (hν : ν ∈ unipotentBelow ϱ T a)
+/-- Let `ν ∈ 𝒩_{<a}` and let `n = floorHeisenbergParam hT a p` be the floor Heisenberg element
+of floor `a` with parameters `p = (v, r)`. Then `dualColumnSq (a + 1) (ν * n)` decomposes
+additively as `(∑ i, ‖v i‖ ^ 2 + r ^ 2) + dualColumnSq a ν`. -/
+theorem _root_.Matrix.IsHermitian.dualColumnSq_mul_floorHeisenbergParam (hT : T.IsHermitian)
+    {a : Fin ϱ} {ν : unitaryGroupOf (splitGram ϱ T)} (hν : ν ∈ unipotentBelow ϱ T a)
     (p : ({i : BesselIndex ϱ κ // a + 1 ≤ splitFloor i} → ℂ) × ℝ) :
     dualColumnSq ((a : ℕ) + 1) (ν * floorHeisenbergParam hT a p) =
       (∑ i, ‖p.1 i‖ ^ 2 + p.2 ^ 2) + dualColumnSq a ν := by
@@ -166,25 +192,25 @@ theorem dualColumnSq_mul_floorHeisenbergParam (hT : T.IsHermitian) {a : Fin ϱ}
     rw [hcol_def, dualPoint_of_le a (c, p.1) i.property]
   have hcol_im : (col (.inl a)).im = p.2 := by
     have hreal : (star v ⬝ᵥ splitGram ϱ T *ᵥ v).im = 0 :=
-      Complex.conj_eq_iff_im.1 ((isHermitian_splitGram hT).star_dotProduct_mulVec_comm v v)
+      (isHermitian_splitGram hT).im_star_dotProduct_mulVec_self v
     rw [hcol_def, dualPoint_inl_self]
     simp [c, hreal]
   have hrow (i : BesselIndex ϱ κ) (hi : (a : ℕ) ≤ splitFloor i) :
       (ν * n).val.val i (.inr (.inr a)) = col i := by
-    rw [hcol, mulVec_apply_of_mem_unipotentBelow hν hcol_zero
-      ((le_splitFloor_iff_le_besselFloor a.is_lt.le i).1 hi)]
-  have hfilter : (univ.filter fun b : Fin ϱ ↦ (b : ℕ) < a + 1) =
-      insert a (univ.filter fun b : Fin ϱ ↦ (b : ℕ) < a) := by
-    ext b; simp only [mem_filter, mem_univ, true_and, mem_insert, Fin.ext_iff]; omega
+    rw [hcol, mulVec_apply_of_mem_unipotentBelow hν hcol_zero fun c hc hEq ↦ by
+      subst hEq
+      rw [splitFloor_inl] at hi
+      omega]
   unfold dualColumnSq
-  rw [hfilter, sum_insert (by simp)]
+  rw [prefixSum_succ a.isLt, add_comm]
   congr 1
   · rw [hrow (.inl a) (by rw [splitFloor_inl]), hcol_im,
       sum_subtype (p := fun i : BesselIndex ϱ κ ↦ a + 1 ≤ splitFloor i)
         _ (fun i ↦ by simp only [mem_filter, mem_univ, true_and]; omega)]
     exact congrArg (· + _) (sum_congr rfl fun i _ ↦ by
       rw [hrow i (by have := i.property; omega), hcol_free])
-  · refine sum_congr rfl fun b hb ↦ ?_
+  · rw [prefixSum_def, prefixSum_def]
+    refine sum_congr rfl fun b hb ↦ ?_
     have hfix : n.val.val *ᵥ Pi.single (.inr (.inr b)) 1 = Pi.single (.inr (.inr b)) 1 :=
       Matrix.mulVec_single_one_eq_single_one_iff.2 fun i ↦
         (mem_floorFixingSubgroup ϱ T).1
@@ -195,7 +221,8 @@ theorem dualColumnSq_mul_floorHeisenbergParam (hT : T.IsHermitian) {a : Fin ϱ}
 /-- **The Gaussian `dualColumnGaussian l` has integral one against `η_0 ∗ₘ ⋯ ∗ₘ η_{l-1}`**: it
 factors into standard Gaussians on the Heisenberg groups of the floors below `l`, and from `l = ϱ`
 on both sides stay unchanged. -/
-theorem lintegral_dualColumnGaussian_ascConv (hT : T.IsHermitian) (l : ℕ) :
+theorem _root_.Matrix.IsHermitian.lintegral_dualColumnGaussian_ascConv (hT : T.IsHermitian)
+    (l : ℕ) :
     ∫⁻ g, dualColumnGaussian l g
       ∂ascConv (HermitianPlace.complex.floorHeisenbergMeasureAt ϱ hT) l = 1 := by
   induction l with
@@ -237,7 +264,7 @@ theorem lintegral_dualColumnGaussian_ascConv (hT : T.IsHermitian) (l : ℕ) :
           rw [← lintegral_const_mul _ (by fun_prop)]
           refine lintegral_congr_ae ?_
           filter_upwards [hae] with ν hν
-          rw [dualColumnGaussian, dualColumnSq_mul_floorHeisenbergParam hT hν, mul_add,
+          rw [dualColumnGaussian, hT.dualColumnSq_mul_floorHeisenbergParam hν, mul_add,
             Real.exp_add, ENNReal.ofReal_mul (Real.exp_pos _).le]
           -- the first factor is `gauss p` and the second `dualColumnGaussian a ν`, by definition
           rfl
@@ -246,13 +273,13 @@ theorem lintegral_dualColumnGaussian_ascConv (hT : T.IsHermitian) (l : ℕ) :
 
 /-- Every left translate `x ↦ dualColumnGaussian l (s * x)`, `s ∈ 𝒩_{<l}`, of the Gaussian has
 integral one against `η_0 ∗ₘ ⋯ ∗ₘ η_{l-1}`, which is invariant under left translation by `s`. -/
-theorem lintegral_dualColumnGaussian_mul_ascConv (hT : T.IsHermitian) (l : ℕ)
-    {s : unitaryGroupOf (splitGram ϱ T)} (hs : s ∈ unipotentBelow ϱ T l) :
+theorem _root_.Matrix.IsHermitian.lintegral_dualColumnGaussian_mul_ascConv (hT : T.IsHermitian)
+    (l : ℕ) {s : unitaryGroupOf (splitGram ϱ T)} (hs : s ∈ unipotentBelow ϱ T l) :
     ∫⁻ x, dualColumnGaussian l (s * x)
       ∂ascConv (HermitianPlace.complex.floorHeisenbergMeasureAt ϱ hT) l = 1 := by
   rw [← lintegral_dirac_mconv _ (by fun_prop),
     HermitianPlace.complex.dirac_mconv_ascConv_floorHeisenbergMeasureAt hT l hs,
-    lintegral_dualColumnGaussian_ascConv hT l]
+    hT.lintegral_dualColumnGaussian_ascConv l]
 
 end AscConv
 
