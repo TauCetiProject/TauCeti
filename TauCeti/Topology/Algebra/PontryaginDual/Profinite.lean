@@ -328,10 +328,8 @@ theorem isMulTorsionFree_of_rootableBy [RootableBy G ℕ] :
     IsMulTorsionFree (PontryaginDual G) where
   eq_of_pow_eq_pow_of_commute {n} hn {χ ψ} _ h := PontryaginDual.ext fun x ↦ by
     obtain ⟨y, rfl⟩ := RootableBy.surjective_pow G ℕ hn x
-    calc
-      χ (y ^ n) = (χ ^ n) y := (χ.pow_apply_eq_apply_pow n y).symm
-      _ = (ψ ^ n) y := DFunLike.congr_fun h y
-      _ = ψ (y ^ n) := ψ.pow_apply_eq_apply_pow n y
+    let : IsPowApply ℕ (PontryaginDual G) := inferInstanceAs (IsPowApply ℕ (G →ₜ* Circle))
+    simpa only [pow_apply, map_pow] using DFunLike.congr_fun h y
 
 variable {K : Type*} [CommGroup K] [TopologicalSpace K] [T1Space K]
   [CompactSpace K] [NonarchimedeanGroup K]
@@ -347,7 +345,8 @@ noncomputable def rootableByOfProfiniteTorsionFree [IsMulTorsionFree K] :
     obtain ⟨ψ, hψ⟩ := hf.isOpenQuotientMap_pontryaginDualMap.surjective χ
     refine ⟨ψ, PontryaginDual.ext fun x ↦ ?_⟩
     calc
-      (ψ ^ n) x = ψ (f x) := ψ.pow_apply_eq_apply_pow n x
+      (ψ ^ n) x = ψ (f x) :=
+        (pow_apply (F := K →ₜ* Circle) ψ n x).trans (map_pow ψ x n).symm
       _ = χ x := (map_apply f ψ x).symm.trans (DFunLike.congr_fun hψ x)
 
 /-- A profinite abelian group is torsion-free exactly when its dual is divisible. -/
@@ -383,7 +382,8 @@ theorem nonempty_rootableBy_iff_of_discrete {D : Type*}
         simpa only [q, Subgroup.quotientMkContinuousMonoidHom_apply, QuotientGroup.eq_one_iff]
           using (show y ^ n ∈ N from ⟨y, powMonoidHom_apply n y⟩)
       calc
-        (map q χ ^ n) y = (map q χ) (y ^ n) := (map q χ).pow_apply_eq_apply_pow n y
+        (map q χ ^ n) y = (map q χ) (y ^ n) :=
+          (pow_apply (F := D →ₜ* Circle) (map q χ) n y).trans (map_pow (map q χ) y n).symm
         _ = (1 : PontryaginDual D) y := by rw [map_apply, hy, _root_.map_one, one_apply]
     have hone : map q χ = 1 := (pow_eq_one_iff_left hn).mp hpow
     exact hχ ((map_apply q χ x).symm.trans (by rw [hone, one_apply]))

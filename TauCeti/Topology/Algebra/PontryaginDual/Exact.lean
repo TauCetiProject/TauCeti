@@ -56,7 +56,8 @@ variable {A B C : Type*} [Group A] [CommGroup B] [Group C]
 /-- Continuous characters of a nonarchimedean group have open kernel. -/
 theorem isOpen_ker_of_nonarchimedean [NonarchimedeanGroup A]
     (χ : PontryaginDual A) : IsOpen (χ.ker : Set A) := by
-  obtain ⟨U, hU, hker⟩ := χ.exists_mem_nhds_one_forall_le_ker
+  obtain ⟨U, hU, hker⟩ :=
+    χ.exists_mem_nhds_one_forall_le_ker_of_hasNoSmallSubgroups Circle.hasNoSmallSubgroups
   obtain ⟨N, hN⟩ := NonarchimedeanGroup.is_nonarchimedean U hU
   exact Subgroup.isOpen_mono (hker N.toSubgroup hN) N.isOpen
 
@@ -95,7 +96,8 @@ theorem _root_.Topology.IsInducing.pontryaginDualMap_surjective
     [NonarchimedeanGroup B] (hf : IsInducing f) :
     Surjective (map f) := by
   intro χ
-  obtain ⟨U, hU, hker⟩ := χ.exists_mem_nhds_one_forall_le_ker
+  obtain ⟨U, hU, hker⟩ :=
+    χ.exists_mem_nhds_one_forall_le_ker_of_hasNoSmallSubgroups Circle.hasNoSmallSubgroups
   rw [hf.nhds_eq_comap, Filter.mem_comap] at hU
   have hf1 : f (1 : A) = 1 := _root_.map_one f
   rw [hf1] at hU
