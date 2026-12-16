@@ -197,11 +197,9 @@ private theorem exists_le_norm_littlewoodPaleyBlockLp_thickBump_one [Nonempty d]
   have hE : 0 < E := by positivity
   have hsplit : (2 : ℝ) ^ (K * (1 - p.toReal⁻¹) * ((i + 1 : ℕ) : ℝ)) * E =
       ((2 : ℝ) ^ (i + 1)) ^ K := by
-    rw [← Real.rpow_add two_pos, ← Real.rpow_natCast, ← Real.rpow_natCast,
-      ← Real.rpow_mul zero_le_two]
-    congr 1
+    rw [← Real.rpow_add two_pos, ← pow_mul, ← Real.rpow_natCast]
     push_cast
-    ring
+    ring_nf
   have hpow : (2 ^ (i + 1) / a) ^ K = (a ^ K)⁻¹ * ((2 : ℝ) ^ (i + 1)) ^ K := by
     rw [div_pow, div_eq_inv_mul]
   refine le_of_mul_le_mul_right ?_ hE
@@ -219,6 +217,11 @@ private theorem exists_le_norm_littlewoodPaleyBlockLp_thickBump_one [Nonempty d]
         have : 0 ≤ E * ‖littlewoodPaleyBlockLp (thickBump d) p (i + 1) 1‖ := by positivity
         nlinarith
 
+/-- The weighted bound `2^{js} (C 2^{jm})` is the geometric sequence `C (2^{s+m})^j`. -/
+private theorem two_rpow_mul_mul_two_rpow_mul (s m C : ℝ) (j : ℕ) :
+    (2 : ℝ) ^ (s * j) * (C * 2 ^ (m * j)) = C * ((2 : ℝ) ^ (s + m)) ^ j := by
+  rw [mul_left_comm, ← Real.rpow_add two_pos, ← add_mul, Real.rpow_mul_natCast zero_le_two]
+
 variable (φ : ContDiffBump (0 : EuclideanSpace ℝ d))
 
 /-- Membership of the periodic Dirac mass in `B^s_{p,q}(𝕋ᵈ)` below the critical order, and at the
@@ -230,21 +233,15 @@ private theorem memBesov_one_of {s : ℝ} {p q : ℝ≥0∞} [Fact (1 ≤ p)] (h
     MemBesov φ s p q 1 := by
   obtain ⟨C, hC0, hC⟩ := exists_norm_littlewoodPaleyBlockLp_one_le φ
   set m : ℝ := Fintype.card d * (1 - p.toReal⁻¹)
-  set r : ℝ := 2 ^ (s + m)
-  have hr : ‖r‖ < 1 ∨ ‖r‖ = 1 ∧ q = ∞ := by
-    rw [Real.norm_of_nonneg (by positivity)]
-    rcases h with h | ⟨h, hq⟩
-    · exact Or.inl (Real.rpow_lt_one_of_one_lt_of_neg one_lt_two (by linarith))
-    · exact Or.inr ⟨by simp only [r, h, neg_add_cancel, Real.rpow_zero], hq⟩
-  refine memBesov_def.2 <|
-    ((memℓp_const_mul_pow_iff (C := C + 1) (by positivity) hq).2 hr).mono fun j ↦ ?_
+  rw [lt_neg_iff_add_neg, eq_neg_iff_add_eq_zero,
+    ← memℓp_const_mul_two_rpow_pow_iff (C := C + 1) (by positivity) hq] at h
+  refine memBesov_def.2 <| h.mono fun j ↦ ?_
   rw [Real.norm_of_nonneg (by positivity)]
   calc (2 : ℝ) ^ (s * j) * ‖littlewoodPaleyBlockLp φ p j 1‖ ≤ 2 ^ (s * j) * (C * 2 ^ (m * j)) := by
         gcongr
         exact hC p j
-    _ = C * r ^ j := by
-        rw [mul_left_comm, ← Real.rpow_add two_pos, ← add_mul, Real.rpow_mul_natCast zero_le_two]
-    _ ≤ (C + 1) * r ^ j := by
+    _ = C * ((2 : ℝ) ^ (s + m)) ^ j := two_rpow_mul_mul_two_rpow_mul s m C j
+    _ ≤ (C + 1) * ((2 : ℝ) ^ (s + m)) ^ j := by
         gcongr
         linarith
 
@@ -259,26 +256,16 @@ theorem memBesov_one_iff [Nonempty d] {s : ℝ} {p q : ℝ≥0∞} [Fact (1 ≤ 
   refine ⟨fun hc ↦ ?_, memBesov_one_of φ hq⟩
   obtain ⟨c, hc0, j₀, hlow⟩ := exists_le_norm_littlewoodPaleyBlockLp_thickBump_one (d := d)
   set m : ℝ := Fintype.card d * (1 - p.toReal⁻¹)
-  set r : ℝ := 2 ^ (s + m)
   -- From `j₀` on, the weighted block norms of the Dirac mass for `thickBump` dominate the
-  -- geometric sequence `c r^{j₀} r^j`, which therefore lies in `ℓ^q`.
-  have hg : Memℓp (fun j : ℕ ↦ c * r ^ j₀ * r ^ j) q := by
+  -- geometric sequence `c r^{j₀} r^j`, `r = 2^{s + m}`, which therefore lies in `ℓ^q`.
+  have hg : Memℓp (fun j : ℕ ↦ c * ((2 : ℝ) ^ (s + m)) ^ j₀ * ((2 : ℝ) ^ (s + m)) ^ j) q := by
     refine ((memℓp_nat_add_iff j₀).2 (memBesov_def.1 (hc.of_bump (thickBump d)))).mono fun j ↦ ?_
-    rw [Real.norm_of_nonneg (by positivity)]
-    calc c * r ^ j₀ * r ^ j
-        = 2 ^ (s * ((j + j₀ : ℕ) : ℝ)) * (c * 2 ^ (m * ((j + j₀ : ℕ) : ℝ))) := by
-          rw [mul_assoc, ← pow_add, mul_left_comm, ← Real.rpow_add two_pos, ← add_mul,
-            Real.rpow_mul_natCast zero_le_two, add_comm j₀]
-      _ ≤ _ := by
-          gcongr
-          exact hlow p (j + j₀) (Nat.le_add_left _ _)
-  have hr := (memℓp_const_mul_pow_iff (by positivity) hq).1 hg
-  rw [Real.norm_of_nonneg (by positivity)] at hr
-  have hlt : r < 1 ↔ s < -m := by
-    rw [← Real.rpow_zero 2, Real.rpow_lt_rpow_left_iff one_lt_two, ← lt_neg_iff_add_neg]
-  have heq : r = 1 ↔ s = -m := by
-    rw [← Real.rpow_zero 2, Real.rpow_right_inj two_pos (by norm_num), ← eq_neg_iff_add_eq_zero]
-  rwa [hlt, heq] at hr
+    rw [Real.norm_of_nonneg (by positivity), mul_assoc, ← pow_add, add_comm j₀,
+      ← two_rpow_mul_mul_two_rpow_mul]
+    gcongr
+    exact hlow p (j + j₀) (Nat.le_add_left _ _)
+  rwa [memℓp_const_mul_two_rpow_pow_iff (by positivity) hq, ← lt_neg_iff_add_neg,
+    ← eq_neg_iff_add_eq_zero] at hg
 
 /-- **The periodic Dirac mass lies in `B^{-d/p'}_{p,∞}(𝕋ᵈ)`.** On the torus `𝕋ᵈ`, for
 `1 ≤ p ≤ ∞` with conjugate exponent `p'`, the formal Fourier series with all coefficients `1` lies

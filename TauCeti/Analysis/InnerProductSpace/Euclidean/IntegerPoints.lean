@@ -270,10 +270,11 @@ theorem exists_finset_card_le_of_forall_norm_latticePoint_mem [Nonempty ι] {R :
       linarith
     have hcard : ((Fintype.piFinset fun _ : ι ↦ Finset.Icc α β).card : ℝ) =
         ((β + 1 - α : ℤ) : ℝ) ^ K := by
-      rw [Fintype.card_piFinset, Finset.prod_const, Finset.card_univ, Int.card_Icc,
-        Nat.cast_pow, ← Int.cast_natCast, Int.toNat_of_nonneg (by
-          have := (by positivity : (0 : ℝ) < t / 8).trans_le hαβ
-          exact_mod_cast this.le)]
+      have h0 : 0 ≤ β + 1 - α := by
+        have := (by positivity : (0 : ℝ) < t / 8).trans_le hαβ
+        exact_mod_cast this.le
+      simp [Fintype.card_piFinset, Int.card_Icc, K, ← Int.cast_natCast (R := ℝ),
+        Int.toNat_of_nonneg h0]
     rw [hcard, mul_comm, ← div_div]
     gcongr
   · have hn' : ∀ i, (3 / 4 * t) ≤ (n i : ℝ) ∧ (n i : ℝ) ≤ t := fun i ↦ by
