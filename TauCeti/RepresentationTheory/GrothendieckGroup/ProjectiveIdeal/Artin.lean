@@ -21,7 +21,7 @@ Cartan homomorphism `TauCeti.cartanMap k[G] : K₀(proj k[G]) →+ G₀(k[G])` i
 
 The argument runs through the Cartan ideal `TauCeti.cartanIdealK0 k G`. When `|G|` is invertible
 in `k`, `k[G]` is semisimple and `cartanMap k[G]` is bijective
-(`TauCeti.cartanMap_groupAlgebra_bijective_of_neZero_natCard`); hence induction from a subgroup of
+(`TauCeti.cartanMap_bijective_of_isSemisimpleRing`); hence induction from a subgroup of
 order invertible in `k` lands in the Cartan ideal, because induction commutes with the Cartan map.
 Modular Artin induction then gives `Nat.card G • 1 ∈ cartanIdealK0 k G` over every field, so
 `|G|` annihilates the cokernel of `cartanMap k[G]`. In matrix terms, the Cartan matrix `C` satisfies
@@ -35,8 +35,7 @@ released under the Apache 2.0 license (its first section only).
 
 ## Main declarations
 
-- `TauCeti.cartanMap_groupAlgebra_bijective_of_neZero_natCard`,
-  `TauCeti.cartanIdealK0_eq_top_of_neZero_natCard`,
+- `TauCeti.cartanIdealK0_eq_top_of_neZero_natCard`,
   `Subgroup.indK0_mem_cartanIdealK0_of_neZero_natCard`,
   `TauCeti.natCard_nsmul_one_mem_cartanIdealK0`, `TauCeti.natCard_nsmul_mem_range_cartanMap`
 - `TauCeti.det_cartanMatrix_dvd_natCard_pow`, `TauCeti.det_cartanMatrix_ne_zero`,
@@ -56,19 +55,12 @@ section ArtinAnnihilationAndInjectivity
 
 variable {k G : Type u} [Field k] [Group G] [Finite G]
 
-omit [Finite G] in
-/-- **Maschke bijectivity of the Cartan map**: when `|G|` is invertible in `k`, `k[G]` is
-semisimple and `cartanMap k[G]` is bijective. -/
-theorem cartanMap_groupAlgebra_bijective_of_neZero_natCard [NeZero (Nat.card G : k)] :
-    Function.Bijective (cartanMap k[G]) :=
-  cartanMap_bijective_of_isSemisimpleRing k[G]
-
 /-- When `|G|` is nonzero in `k`, the Cartan ideal fills all of `G₀(k[G])`. -/
 @[simp, grind =]
 theorem cartanIdealK0_eq_top_of_neZero_natCard [NeZero (Nat.card G : k)] :
     cartanIdealK0 k G = ⊤ :=
   (Ideal.eq_top_iff_one _).mpr <| mem_cartanIdealK0_iff.mpr <|
-    cartanMap_groupAlgebra_bijective_of_neZero_natCard.surjective 1
+    (cartanMap_bijective_of_isSemisimpleRing k[G]).surjective 1
 
 /-- **Induction from a subgroup of coprime order lands in the Cartan ideal**: over any field `k`,
 if `D ≤ G` satisfies `[NeZero (Nat.card D : k)]`, then `indK0 k D y ∈ cartanIdealK0 k G` for all
@@ -78,7 +70,7 @@ theorem _root_.Subgroup.indK0_mem_cartanIdealK0_of_neZero_natCard (D : Subgroup 
     (y : ExactK0.{u} (finiteModulesExactStructure k[D])) :
     indK0 k D y ∈ cartanIdealK0 k G := by
   rw [mem_cartanIdealK0_iff]
-  obtain ⟨w, rfl⟩ := (cartanMap_groupAlgebra_bijective_of_neZero_natCard (k := k) (G := D)).2 y
+  obtain ⟨w, rfl⟩ := (cartanMap_bijective_of_isSemisimpleRing k[D]).2 y
   exact ⟨projIndK0 k D w, cartanMap_projIndK0 k D w⟩
 
 /-- **Artin annihilation of the identity in `coker(cartanMap k[G])`**: over every field `k` of
