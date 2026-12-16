@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.MvPolynomial.Groebner.Buchberger
-import TauCeti.Data.Finsupp.Order
+import TauCeti.Algebra.Order.Sub.Basic
 
 /-!
 # Buchberger's first criterion
@@ -45,8 +45,8 @@ of each polynomial's tail with the other polynomial. -/
 theorem sPolynomial_eq_sub_leadingTerm_mul_sub_sub_leadingTerm_mul_of_degree_inf_degree_eq_zero
     (m : MonomialOrder σ) (hgh : m.degree g ⊓ m.degree h = 0) :
     m.sPolynomial g h = (g - m.leadingTerm g) * h - (h - m.leadingTerm h) * g := by
-  rw [sPolynomial, (m.degree g).tsub_eq_left_of_inf_eq_zero hgh,
-    (m.degree h).tsub_eq_left_of_inf_eq_zero ((inf_comm _ _).trans hgh), leadingTerm, leadingTerm]
+  rw [sPolynomial, TauCeti.tsub_eq_left_of_inf_eq_zero hgh,
+    TauCeti.tsub_eq_left_of_inf_eq_zero ((inf_comm _ _).trans hgh), leadingTerm, leadingTerm]
   ring
 
 -- A common leading exponent of the two products would force the leading monomial of
@@ -71,7 +71,7 @@ private theorem tail_mul_bound (hgh : m.degree g ⊓ m.degree h = 0)
     intro he
     have hle : m.degree g - m.degree h ≤ m.degree (g - m.leadingTerm g) :=
       tsub_le_iff_right.mpr (he.symm ▸ le_add_self)
-    rw [(m.degree g).tsub_eq_left_of_inf_eq_zero hgh] at hle
+    rw [TauCeti.tsub_eq_left_of_inf_eq_zero hgh] at hle
     exact (m.degree_sub_leadingTerm_lt_degree
       (m.degree_ne_zero_of_sub_leadingTerm_ne_zero hg')).not_ge (m.toSyn_monotone hle)
   exact m.sup_withBotDegree_le_withBotDegree_sub_of_degree_ne hne
