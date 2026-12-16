@@ -14,7 +14,7 @@ Let the action of `f z` on `x` be jointly measurable and preserve the probabilit
 for each `z`. Suppose that the complement of `Q` has sufficiently small measure.
 There is a set `A` of positive measure such that each pair `x, y ∈ A` has a
 common parameter `u` with `f u • x ∈ Q` and `f (θ u) • y ∈ Q`. The map `θ`
-must send the ball of radius `r` into the unit ball and satisfy the inverse
+must send the ball of radius `r` into the ball of radius `R` and satisfy the inverse
 Lipschitz bound. The choice of `A` is independent of `θ` and of any null set
 that the parameter must avoid. One can exclude an
 additional null set of parameters.
@@ -42,21 +42,21 @@ variable {G X : Type*} [SMul G X] [MeasurableSpace X]
 include hg hμ in
 /-- For each sufficiently large measurable target, there is a set of positive
 measure whose points admit simultaneous visits in pairs. The change of
-parameters must map the radius-`r` ball into the unit ball and satisfy the
+parameters must map the radius-`r` ball into the ball of radius `R` and satisfy the
 inverse Lipschitz bound. The parameter can avoid any prescribed null set. -/
 theorem exists_pos_measure_set_simultaneous_visits
-    (L : ℝ≥0) {r : ℝ} (hr : 0 < r) :
+    (L : ℝ≥0) {r R : ℝ} (hr : 0 < r) :
     ∃ ε : ℝ≥0∞, 0 < ε ∧ ∀ Q : Set X, MeasurableSet Q → μ Qᶜ < ε →
       ∃ A : Set X, μ A ≠ 0 ∧ ∀ x ∈ A, ∀ y ∈ A,
         ∀ θ : (Fin k → ℝ) → Fin k → ℝ,
-        MapsTo θ (closedBall 0 r) (closedBall 0 1) →
+        MapsTo θ (closedBall 0 r) (closedBall 0 R) →
         (∀ u ∈ closedBall (0 : Fin k → ℝ) r, ∀ w ∈ closedBall (0 : Fin k → ℝ) r,
           ‖u - w‖ ≤ L * ‖θ u - θ w‖) →
         ∀ p : (Fin k → ℝ) → Prop, (∀ᵐ u ∂volume, p u) →
         ∃ u ∈ closedBall (0 : Fin k → ℝ) r,
           p u ∧ f u • x ∈ Q ∧ f (θ u) • y ∈ Q := by
   let D := closedBall (0 : Fin k → ℝ) r
-  let K := closedBall (0 : Fin k → ℝ) (max r 1)
+  let K := closedBall (0 : Fin k → ℝ) (max r R)
   have hD : 0 < volume D := measure_closedBall_pos _ _ hr
   have hK : IsCompact K := isCompact_closedBall _ _
   have hne : (1 + (L : ℝ≥0∞) ^ k) ≠ ⊤ := by finiteness

@@ -13,8 +13,15 @@ import Mathlib.MeasureTheory.Constructions.Polish.Basic
 
 The mass of a measurable orbit patch is bounded below by its parameter
 volume times the mass of the original chart, up to a volume factor.
-The upper bound uses the mass of the enlarged chart. Both comparisons
-integrate the intersections with translates of the patch.
+The upper bound uses the mass of the enlarged chart.
+
+## Main declarations
+
+* `lintegral_measure_smul_mem` integrates the mass of points whose translates lie in a set.
+* `HasChartBounds` records continuity, product and inverse laws, a norm bound and a Lipschitz
+  bound in the first variable on the closed ball of radius `K * r`.
+* `HasChartBounds.volume_mul_measure_image_closedBall_le` gives the lower estimate.
+* `HasChartBounds.measure_image_mul_volume_closedBall_le` gives the upper estimate.
 
 ## References
 
@@ -94,6 +101,13 @@ variable {p : (Fin k → ℝ) → (Fin k → ℝ) → Fin k → ℝ} {K : ℝ≥
   [T2Space X]
 
 include h in
+/-- Right multiplication in chart coordinates increases volume by at most `K ^ k`. -/
+theorem volume_image_le {w : Fin k → ℝ} (hw : ‖w‖ ≤ K * r) {S : Set (Fin k → ℝ)}
+    (hS : S ⊆ closedBall 0 (K * r)) :
+    volume ((fun v ↦ p v w) '' S) ≤ (K : ℝ≥0∞) ^ k * volume S := by
+  simpa only [Fintype.card_fin] using ((h.lip hw).mono hS).volume_image_le
+
+include h in
 private lemma expand {s : ℝ} (hs : 0 ≤ s) : s ≤ K * s :=
   le_mul_of_one_le_left hs (by exact_mod_cast h.one_le)
 
@@ -162,9 +176,7 @@ theorem volume_mul_measure_image_closedBall_le {A : Set (Fin k → ℝ)}
     obtain ⟨v, hv, rfl⟩ := hx
     have hv' := mem_closedBall_zero_iff.mp (hde hv)
     have hsub : T (f v • y) ⊆ E := fun _ hz ↦ hz.1
-    have hl := (h.lip hv').mono hsub
-    have hb := hl.volume_image_le
-    rw [Fintype.card_fin] at hb
+    have hb := h.volume_image_le hv' hsub
     refine le_trans (measure_mono ?_) hb
     intro a ha'
     have hav := had ha'
@@ -216,9 +228,7 @@ theorem measure_image_mul_volume_closedBall_le {A : Set (Fin k → ℝ)}
   · rintro _ ⟨v, hv, rfl⟩
     have hv' := mem_closedBall_zero_iff.mp hv
     have hn : ‖-v‖ ≤ K * r := by rwa [norm_neg]
-    have hl := (h.lip hn).mono (had.trans hde)
-    have hb := hl.volume_image_le
-    rw [Fintype.card_fin] at hb
+    have hb := h.volume_image_le hn (had.trans hde)
     refine le_trans (measure_mono ?_) hb
     rintro z ⟨hz, a, ha', he⟩
     have hz' := hde hz
@@ -232,7 +242,8 @@ theorem measure_image_mul_volume_closedBall_le {A : Set (Fin k → ℝ)}
       rw [h.prod (mem_closedBall_zero_iff.mp hz') hv', mul_smul, ← he]
     -- The chart identifies a with the product of z and v. Cancel v on the right.
     rw [h.prod (mem_closedBall_zero_iff.mp ha'') hn, h.inv hv', ← hza,
-      h.prod (mem_closedBall_zero_iff.mp hz') hv', mul_assoc, mul_inv_cancel, mul_one]
+      h.prod (mem_closedBall_zero_iff.mp hz') hv']
+    simp [mul_assoc]
 
 end HasChartBounds
 
