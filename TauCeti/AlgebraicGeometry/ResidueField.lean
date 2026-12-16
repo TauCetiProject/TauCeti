@@ -750,28 +750,11 @@ theorem Scheme.Hom.isIso_residueFieldMap_of_comp_eq_fromSpecResidueField {W X : 
     (σ : W ⟶ X) {x : X} (Q : Spec (.of (X.residueField x)) ⟶ W)
     (hQ : Q ≫ σ = X.fromSpecResidueField x) :
     IsIso (σ.residueFieldMap (Q (IsLocalRing.closedPoint (X.residueField x)))) := by
-  -- The point `Q` is a map `r : κ(w) ⟶ κ(x)`. Its composite with `κ(σ w) ⟶ κ(w)` corresponds to
-  -- `Q ≫ σ`, the canonical point of `x`, so it is bijective.
-  let E := Scheme.SpecToEquivOfField (X.residueField x) X
-  let r := W.descResidueField (Scheme.stalkClosedPointTo Q)
-  have hE : E (Q ≫ σ) = ⟨x, 𝟙 _⟩ := by
-    have h₁ : E.symm ⟨x, 𝟙 _⟩ = X.fromSpecResidueField x := by
-      rw [Scheme.SpecToEquivOfField_symm_apply, Spec.map_id]
-      exact Category.id_comp _
-    rw [hQ, ← h₁, Equiv.apply_symm_apply]
-  obtain ⟨e, he⟩ := Scheme.SpecToEquivOfField_eq_iff.mp hE
-  have h : Function.Bijective (σ.residueFieldMap _ ≫ r) := by
-    have hb : Function.Bijective (E (Q ≫ σ)).2 := by
-      rw [he]
-      exact ConcreteCategory.bijective_of_isIso _
-    -- `(E (Q ≫ σ)).2` is `descResidueField (stalkClosedPointTo (Q ≫ σ))`
-    -- (`Scheme.SpecToEquivOfField_apply_snd`), which `descResidueField_stalkClosedPointTo_comp`
-    -- splits. Its source `κ((Q ≫ σ) w)` is `κ(σ w)` only up to unfolding `Scheme.Hom.comp_apply`,
-    -- so `rw` cannot match it and the identification is stated with `show`.
-    rwa [show (E (Q ≫ σ)).2 = σ.residueFieldMap _ ≫ r from
-      Scheme.descResidueField_stalkClosedPointTo_comp σ Q] at hb
-  rw [ConcreteCategory.coe_comp] at h
-  have hr : Function.Bijective r := ⟨r.hom.injective, h.2.of_comp⟩
-  exact (ConcreteCategory.isIso_iff_bijective _).mpr ((hr.of_comp_iff' _).mp h)
+  -- The canonical point is a preimmersion, hence surjective on stalks, so it preserves residue
+  -- fields; cancel `Q` from the composite.
+  have : IsIso ((Q ≫ σ).residueFieldMap (IsLocalRing.closedPoint _)) := by
+    rw [hQ]
+    exact (X.fromSpecResidueField x).isIso_residueFieldMap_of_surjectiveOnStalks _
+  exact Scheme.Hom.isIso_residueFieldMap_of_comp Q σ _
 
 end AlgebraicGeometry
