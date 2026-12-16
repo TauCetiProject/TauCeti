@@ -507,7 +507,8 @@ theorem exists_ne_zero_int_mDeriv_eq_zero {n d₀ d₁ : ℕ} {Λ : Type*} [Fint
     ring
   obtain ⟨p, hp0, hpN, hsmall⟩ := exists_ne_zero_int_norm_le_exp_neg hτ ht hcard hS₁ hc₂2
     (by linarith) hc₃n h6 hE h415' hU hN
-  refine ⟨p, hp0, hpN, sum_mul_prod_pow_mul_cexp_ne_zero hτt hx hp0, hsmall,
+  refine ⟨p, hp0, hpN, sum_mul_prod_pow_mul_cexp_ne_zero hτt hx
+    (p := fun a ↦ (p a : ℂ)) fun h ↦ hp0 (funext fun a ↦ by simpa using congrFun h a), hsmall,
     fun σ s hσ hs ↦ mDeriv_eq_zero_of_norm_le_exp_neg hn (by fun_prop) hT₁ hc₁ hc₂ hc₃0 hc₇ hE
       h417 hU hNc hsmall hσ hs (hLiouville p σ s hpN hs), fun E' hE' ↦ ?_⟩
   -- The coefficient budget against every `E' ≥ E`, from `(4.18)`.

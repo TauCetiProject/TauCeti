@@ -25,7 +25,7 @@ keeps track of the common cutoff for both exponents and frequencies. When the bo
 frequencies are distinct, every nonzero coefficient vector gives a nonzero Taylor coefficient
 at the origin. Rational linear independence of the generators ensures this distinctness. For
 an arbitrary finite family, whatever the bounds on its exponents and multipliers, the
-corresponding statement is `TauCeti.sum_mul_prod_pow_mul_cexp_ne_zero`: a nonzero integer
+corresponding statement is `TauCeti.sum_mul_prod_pow_mul_cexp_ne_zero`: a nonzero complex
 combination of exponential monomials with distinct exponent–multiplier pairs and
 `ℚ`-linearly independent generators is not identically zero.
 
