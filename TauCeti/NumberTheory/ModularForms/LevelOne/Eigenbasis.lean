@@ -442,6 +442,69 @@ theorem injective_of_heckeTCuspLevelOne_mem_ker {k : ℤ} {R M : Type*} [Semirin
   exact hbasis f (LinearMap.mem_ker.mp
     (levelOneNewformBasis_mem_of_forall_prime hker (LinearMap.mem_ker.mpr hg) hf))
 
+end TauCeti
+
+/-! ### Normalization of simultaneous prime eigenvectors -/
+
+namespace CuspForm
+
+open TauCeti
+
+variable {k : ℤ} (f : CuspForm 𝒮ℒ k)
+
+variable (h : ∀ p : Nat.Primes, ∃ a : ℂ, heckeTCuspLevelOne k p.val f = a • f)
+
+include h in
+/-- A nonzero simultaneous eigenvector for the prime operators becomes a unique
+level-one newform on dividing by its first coefficient. -/
+theorem existsUnique_inv_smul_eq_levelOneNewformBasis (hf : f ≠ 0) :
+    ∃! g : Newform 1 k, ((qExpansion 1 f).coeff 1)⁻¹ • f = levelOneNewformBasis k g := by
+  have hstable : ∀ p : Nat.Primes, ∀ F ∈ ℂ ∙ f, heckeTCuspLevelOne k p.val F ∈ ℂ ∙ f := by
+    intro p F hF
+    obtain ⟨b, rfl⟩ := Submodule.mem_span_singleton.mp hF
+    obtain ⟨a, ha⟩ := h p
+    rw [map_smul, ha, smul_smul]
+    exact Submodule.mem_span_singleton.mpr ⟨_, rfl⟩
+  obtain ⟨g, hg⟩ := DFunLike.ne_iff.mp
+    ((map_ne_zero_iff _ (levelOneNewformBasis k).repr.injective).mpr hf)
+  obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp
+    (levelOneNewformBasis_mem_of_forall_prime hstable (Submodule.mem_span_singleton_self f) hg)
+  have h1 := congrArg (qExpansionCoeffₗ one_pos one_mem_strictPeriods_SL k 1) hc
+  simp only [map_smul, smul_eq_mul, qExpansionCoeffₗ_apply, coe_levelOneNewformBasis_apply,
+    g.qExpansion_coeff_one] at h1
+  have hc' : c = ((qExpansion 1 f).coeff 1)⁻¹ := eq_inv_of_mul_eq_one_left h1
+  rw [hc'] at hc
+  exact ⟨g, hc, fun g' hg' ↦ (levelOneNewformBasis k).injective (hg'.symm.trans hc)⟩
+
+include h in
+/-- The first coefficient of a nonzero simultaneous prime eigenvector cannot vanish. -/
+theorem qExpansion_coeff_one_ne_zero_of_forall_prime_heckeTCuspLevelOne (hf : f ≠ 0) :
+    (qExpansion 1 f).coeff 1 ≠ 0 := by
+  obtain ⟨g, hg, -⟩ := f.existsUnique_inv_smul_eq_levelOneNewformBasis h hf
+  intro h0
+  rw [h0, inv_zero, zero_smul] at hg
+  exact (levelOneNewformBasis k).ne_zero g hg.symm
+
+include h in
+/-- The prime equations determine the action of every positive-index Hecke operator,
+with eigenvalue `a(n) / a(1)` for a nonzero form. The identity also holds for `f = 0`. -/
+theorem heckeTCuspLevelOne_eq_div_smul (n : ℕ) [NeZero n] :
+    heckeTCuspLevelOne k n f =
+      ((qExpansion 1 f).coeff n / (qExpansion 1 f).coeff 1) • f := by
+  by_cases hf : f = 0
+  · simp [hf]
+  have h1 := f.qExpansion_coeff_one_ne_zero_of_forall_prime_heckeTCuspLevelOne h hf
+  obtain ⟨g, hg, -⟩ := f.existsUnique_inv_smul_eq_levelOneNewformBasis h hf
+  have hT : heckeTCuspLevelOne k n f = (qExpansion 1 g.toCuspForm).coeff n • f := by
+    rw [← smul_right_inj (inv_ne_zero h1), ← map_smul, smul_comm, hg,
+      heckeTCuspLevelOne_levelOneNewformBasis]
+  rw [← eq_div_of_heckeTCuspLevelOne_eq_smul k n f h1 hT]
+  exact hT
+
+end CuspForm
+
+namespace TauCeti
+
 /-! ### The normalized Eisenstein series as a Hecke eigenform -/
 
 /-- The first Fourier coefficient of `ModularForm.E hk` at even weight `k ≥ 4` is nonzero:
