@@ -93,6 +93,55 @@ theorem oneTmul_mem_extendScalarsFiltration {x : M} (hx : x ∈ M₁) :
 theorem smul_top_le_extendScalarsFiltration : I' • ⊤ ≤ M₁.extendScalarsFiltration f I' :=
   le_sup_right
 
+/-- For `f I ⊆ I'`, the map `x ↦ 1 ⊗ x` carries `I M` into `I' (S' ⊗ M)`. -/
+theorem oneTmul_mem_smul_top {I : Ideal S} (hf : I ≤ I'.comap f) {x : M}
+    (hx : x ∈ (I • ⊤ : Submodule S M)) :
+    ExtendScalars.oneTmul f (of S M) x ∈
+      (I' • ⊤ : Submodule S' ((ModuleCat.extendScalars f).obj (of S M))) :=
+  (smul_le.mpr fun r hr y _ ↦ by
+      rw [mem_comap, map_smulₛₗ]
+      exact smul_mem_smul (hf hr) mem_top :
+    I • ⊤ ≤ (I' • ⊤ : Submodule S' _).comap (ExtendScalars.oneTmul f (of S M))) hx
+
+/-- Two semilinear maps out of the extended filtration are equal when they agree on `1 ⊗ x` for
+`x ∈ M₁` and on `a • z` for `a ∈ I'`, since these elements generate it. -/
+theorem semilinearMap_ext_extendScalarsFiltration {R₂ : Type*} [Semiring R₂] {τ : S' →+* R₂}
+    {N : Type*} [AddCommMonoid N] [Module R₂ N] {φ ψ : M₁.extendScalarsFiltration f I' →ₛₗ[τ] N}
+    (h₁ : ∀ x (hx : x ∈ M₁), φ ⟨_, oneTmul_mem_extendScalarsFiltration hx⟩ =
+      ψ ⟨_, oneTmul_mem_extendScalarsFiltration hx⟩)
+    (h₂ : ∀ (a : I') z,
+      φ ⟨(a : S') • z, smul_top_le_extendScalarsFiltration (smul_mem_smul a.property mem_top)⟩ =
+        ψ ⟨(a : S') • z, smul_top_le_extendScalarsFiltration (smul_mem_smul a.property mem_top)⟩) :
+    φ = ψ := by
+  have hspan : span S' (ExtendScalars.oneTmul f (of S M) '' M₁) ≤
+      M₁.extendScalarsFiltration f I' := le_sup_left
+  have key₁ : ∀ z (hz : z ∈ span S' (ExtendScalars.oneTmul f (of S M) '' M₁)),
+      φ ⟨z, hspan hz⟩ = ψ ⟨z, hspan hz⟩ := by
+    intro z hz
+    induction hz using Submodule.span_induction with
+    | mem _ h =>
+      obtain ⟨x, hx, rfl⟩ := h
+      exact h₁ x hx
+    | zero => exact (map_zero φ).trans (map_zero ψ).symm
+    | add x y _ _ ihx ihy =>
+      exact (map_add φ ⟨x, _⟩ ⟨y, _⟩).trans ((congrArg₂ _ ihx ihy).trans (map_add ψ _ _).symm)
+    | smul s x _ ih =>
+      exact (φ.map_smulₛₗ s ⟨x, _⟩).trans ((congrArg _ ih).trans (ψ.map_smulₛₗ s _).symm)
+  have key₂ : ∀ z (hz : z ∈ (I' • ⊤ : Submodule S' _)),
+      φ ⟨z, smul_top_le_extendScalarsFiltration hz⟩ =
+        ψ ⟨z, smul_top_le_extendScalarsFiltration hz⟩ := by
+    intro z hz
+    induction hz using Submodule.smul_induction_on' with
+    | smul a ha x _ => exact h₂ ⟨a, ha⟩ x
+    | add x _ y _ ihx ihy =>
+      exact (map_add φ ⟨x, _⟩ ⟨y, _⟩).trans ((congrArg₂ _ ihx ihy).trans (map_add ψ _ _).symm)
+  ext ⟨y, hy⟩
+  have hy' := hy
+  rw [extendScalarsFiltration_def] at hy'
+  obtain ⟨y₁, hy₁, y₂, hy₂, rfl⟩ := mem_sup.mp hy'
+  exact (map_add φ ⟨y₁, _⟩ ⟨y₂, _⟩).trans
+    ((congrArg₂ _ (key₁ y₁ hy₁) (key₂ y₂ hy₂)).trans (map_add ψ _ _).symm)
+
 /-- The extended filtration lies in `N` exactly when `1 ⊗ M₁` and `I' (S' ⊗ M)` do. -/
 theorem extendScalarsFiltration_le_iff
     {N : Submodule S' ((ModuleCat.extendScalars f).obj (of S M))} :
@@ -176,6 +225,40 @@ theorem extendScalars_L :
 theorem extendScalars_T :
     (D.extendScalars f I' hf).T = span S' (ExtendScalars.oneTmul f (of S M) '' D.T) :=
   ofIsCompl_T _ _
+
+theorem oneTmul_mem_extendScalars_L {x : M} (hx : x ∈ D.L) :
+    ExtendScalars.oneTmul f (of S M) x ∈ (D.extendScalars f I' hf).L := by
+  rw [extendScalars_L]
+  exact subset_span ⟨x, hx, rfl⟩
+
+theorem oneTmul_mem_extendScalars_T {x : M} (hx : x ∈ D.T) :
+    ExtendScalars.oneTmul f (of S M) x ∈ (D.extendScalars f I' hf).T := by
+  rw [extendScalars_T]
+  exact subset_span ⟨x, hx, rfl⟩
+
+/-- The projection of `S' ⊗ M = S' L ⊕ S' T` onto `S' L` is the base change of the projection of
+`M = L ⊕ T` onto `L`. -/
+theorem extendScalars_projection_L_oneTmul (x : M) :
+    (D.extendScalars f I' hf).L.projection (D.extendScalars f I' hf).T
+        (D.extendScalars f I' hf).isCompl (ExtendScalars.oneTmul f (of S M) x) =
+      ExtendScalars.oneTmul f (of S M) (D.L.projection D.T D.isCompl x) := by
+  conv_lhs => rw [← projection_add_projection_eq_self D.isCompl x, map_add, map_add,
+    projection_apply_of_mem_left _ (D.oneTmul_mem_extendScalars_L f I' hf
+      (projection_apply_mem _ _)),
+    (projection_apply_eq_zero_iff _).mpr (D.oneTmul_mem_extendScalars_T f I' hf
+      (projection_apply_mem _ _)), add_zero]
+
+/-- The projection of `S' ⊗ M = S' L ⊕ S' T` onto `S' T` is the base change of the projection of
+`M = L ⊕ T` onto `T`. -/
+theorem extendScalars_projection_T_oneTmul (x : M) :
+    (D.extendScalars f I' hf).T.projection (D.extendScalars f I' hf).L
+        (D.extendScalars f I' hf).isCompl.symm (ExtendScalars.oneTmul f (of S M) x) =
+      ExtendScalars.oneTmul f (of S M) (D.T.projection D.L D.isCompl.symm x) := by
+  conv_lhs => rw [← projection_add_projection_eq_self D.isCompl x, map_add, map_add,
+    projection_apply_of_mem_left _ (D.oneTmul_mem_extendScalars_T f I' hf
+      (projection_apply_mem _ _)),
+    (projection_apply_eq_zero_iff _).mpr (D.oneTmul_mem_extendScalars_L f I' hf
+      (projection_apply_mem _ _)), zero_add]
 
 /-- The basis `(1 ⊗ lᵢ)` of the summand `S' L` of the base change, for a basis `(lᵢ)` of `L`. -/
 def extendScalarsBasisL {ι : Type*} (bL : Basis ι S D.L) :

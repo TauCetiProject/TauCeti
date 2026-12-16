@@ -99,17 +99,11 @@ private theorem smulTopLift_smul {M N : Type*} [AddCommGroup M] [Module S M]
     F.smulTopLift hM φ ⟨(a : S) • x, h⟩ = F.divFrobenius a • φ x := by
   simp only [smulTopLift, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
     Ideal.tensorEquivSMulTop_symm_smul (I := I) (M := M) a.property x h, TensorProduct.lift.tmul]
-  -- `LinearMap.mk₂'ₛₗ` applied to `a` and `x` is `σ₁ a • φ x` by definition.
-  rfl
+  -- The first argument is `⟨↑a, _⟩`, which is `a` up to structure eta.
+  exact LinearMap.mk₂'ₛₗ_apply _ _ _
 
 variable {S' : Type v'} [CommRing S'] [Algebra O S'] {I' : Ideal S'}
   {F' : RelativeDisplayFrame π q I'}
-
-/-- A strict homomorphism `f` satisfies `σ' ∘ f = f ∘ σ` as ring homomorphisms. -/
-private theorem Hom.frobenius_comp (f : F.Hom F' 1) :
-    (F'.frobenius : S' →+* S').comp (f : S →+* S') =
-      (f : S →+* S').comp (F.frobenius : S →+* S) :=
-  RingHom.ext fun s ↦ (f.map_frobenius s).symm
 
 namespace Window
 
@@ -146,34 +140,6 @@ variable {W} in
 private theorem divFrobeniusL_of_mem (D : W.submodule.NormalDecomposition I) {l : P}
     (hl : l ∈ D.L) : W.divFrobeniusL D l = W.divFrobenius ⟨l, D.L_le hl⟩ :=
   congrArg W.divFrobenius (Subtype.ext (projection_apply_of_mem_left _ hl))
-
-/-- The projections of the base-changed normal decomposition onto `S' L` and `S' T` are the base
-changes of those onto `L` and `T`. -/
-private theorem projection_extendScalars_oneTmul (D : W.submodule.NormalDecomposition I) (x : P) :
-    (D.extendScalars (f : S →+* S') I' f.le_comap).L.projection
-      (D.extendScalars (f : S →+* S') I' f.le_comap).T
-      (D.extendScalars (f : S →+* S') I' f.le_comap).isCompl
-      (ModuleCat.ExtendScalars.oneTmul _ (ModuleCat.of S P) x) =
-      ModuleCat.ExtendScalars.oneTmul _ (ModuleCat.of S P) (D.L.projection D.T D.isCompl x) ∧
-    (D.extendScalars (f : S →+* S') I' f.le_comap).T.projection
-      (D.extendScalars (f : S →+* S') I' f.le_comap).L
-      (D.extendScalars (f : S →+* S') I' f.le_comap).isCompl.symm
-      (ModuleCat.ExtendScalars.oneTmul _ (ModuleCat.of S P) x) =
-      ModuleCat.ExtendScalars.oneTmul _ (ModuleCat.of S P)
-        (D.T.projection D.L D.isCompl.symm x) := by
-  have hL : ModuleCat.ExtendScalars.oneTmul _ (ModuleCat.of S P) (D.L.projection D.T D.isCompl x) ∈
-      (D.extendScalars (f : S →+* S') I' f.le_comap).L := by
-    rw [NormalDecomposition.extendScalars_L]
-    exact subset_span ⟨_, projection_apply_mem _ _, rfl⟩
-  have hT : ModuleCat.ExtendScalars.oneTmul _ (ModuleCat.of S P)
-      (D.T.projection D.L D.isCompl.symm x) ∈ (D.extendScalars (f : S →+* S') I' f.le_comap).T := by
-    rw [NormalDecomposition.extendScalars_T]
-    exact subset_span ⟨_, projection_apply_mem _ _, rfl⟩
-  constructor
-  · conv_lhs => rw [← projection_add_projection_eq_self D.isCompl x, map_add, map_add,
-      projection_apply_of_mem_left _ hL, (projection_apply_eq_zero_iff _).mpr hT, add_zero]
-  · conv_lhs => rw [← projection_add_projection_eq_self D.isCompl x, map_add, map_add,
-      projection_apply_of_mem_left _ hT, (projection_apply_eq_zero_iff _).mpr hL, zero_add]
 
 /-- The `S' T`-component of an element of `Q'` lies in `I' P'`. -/
 private theorem projection_T_mem (D : W.submodule.NormalDecomposition I)
@@ -239,17 +205,6 @@ private theorem bcDivFrobenius_smul (D : W.submodule.NormalDecomposition I) (a :
     ← bcFrobenius_eq_constant_smul f W D (projection_apply_mem _ _), ← smul_add, ← map_add,
     projection_add_projection_eq_self]
 
-/-- `1 ⊗ (I P) ⊆ I' P'`. -/
-private theorem oneTmul_mem_smul_top {z : P} (hz : z ∈ (I • ⊤ : Submodule S P)) :
-    ModuleCat.ExtendScalars.oneTmul (f : S →+* S') (ModuleCat.of S P) z ∈
-      (I' • ⊤ : Submodule S' _) :=
-  Submodule.smul_induction_on hz (fun a ha x _ ↦ by
-      rw [LinearMap.map_smulₛₗ]
-      exact smul_mem_smul (f.map_mem ha) mem_top)
-    fun x y hx hy ↦ by
-      rw [map_add]
-      exact add_mem hx hy
-
 /-- On `1 ⊗ (I P)`, the map `a x ↦ σ₁' a • F' x` is `1 ⊗ F₁`; this uses strictness of `f`. -/
 private theorem smulTopLift_bcFrobenius_oneTmul {z : P} (hz : z ∈ (I • ⊤ : Submodule S P))
     (h : ModuleCat.ExtendScalars.oneTmul (f : S →+* S') (ModuleCat.of S P) z ∈
@@ -268,7 +223,7 @@ private theorem smulTopLift_bcFrobenius_oneTmul {z : P} (hz : z ∈ (I • ⊤ :
     simp [LinearMap.map_smulₛₗ]
   | add x hx y hy ihx ihy =>
     rw [show (⟨_, h⟩ : (I' • ⊤ : Submodule S' _)) =
-        ⟨_, oneTmul_mem_smul_top f hx⟩ + ⟨_, oneTmul_mem_smul_top f hy⟩ from
+        ⟨_, oneTmul_mem_smul_top f.le_comap hx⟩ + ⟨_, oneTmul_mem_smul_top f.le_comap hy⟩ from
       Subtype.ext (map_add _ _ _), map_add, ihx, ihy, ← map_add, ← map_add]
     -- `⟨x, _⟩ + ⟨y, _⟩` and `⟨x + y, _⟩` are the same element of `Q`.
     rfl
@@ -284,11 +239,12 @@ private theorem bcDivFrobenius_oneTmul (D : W.submodule.NormalDecomposition I) {
   set D' := D.extendScalars (f : S →+* S') I' f.le_comap
   have hcod : (LinearMap.codRestrict (I' • ⊤) (D'.T.projection D'.L D'.isCompl.symm ∘ₗ
       (W.submodule.extendScalarsFiltration (f : S →+* S') I').subtype)
-        (W.projection_T_mem f D)) ⟨_, h⟩ = ⟨_, oneTmul_mem_smul_top f hT⟩ :=
-    Subtype.ext (projection_extendScalars_oneTmul f W D y).2
+        (W.projection_T_mem f D)) ⟨_, h⟩ = ⟨_, oneTmul_mem_smul_top f.le_comap hT⟩ :=
+    Subtype.ext (D.extendScalars_projection_T_oneTmul _ I' f.le_comap y)
   simp only [bcDivFrobenius, LinearMap.add_apply, LinearMap.comp_apply,
     Submodule.subtype_apply]
-  rw [(projection_extendScalars_oneTmul f W D y).1, ModuleCat.ExtendScalars.mapSemilinear_oneTmul,
+  rw [D.extendScalars_projection_L_oneTmul _ I' f.le_comap y,
+    ModuleCat.ExtendScalars.mapSemilinear_oneTmul,
     divFrobeniusL_of_mem D (projection_apply_mem _ _), hcod,
     smulTopLift_bcFrobenius_oneTmul f W hT, ← map_add, ← map_add]
   congr 2
@@ -365,46 +321,6 @@ theorem baseChange_divFrobenius_oneTmul {y : P} (hy : y ∈ W.submodule) (h) :
         (W.divFrobenius ⟨y, hy⟩) :=
   W.bcDivFrobenius_oneTmul f _ hy h
 
-variable {f W} in
-/-- Two semilinear maps out of `Q'` agree when they agree on `1 ⊗ y` for `y ∈ Q` and on `a x`
-for `a ∈ I'`, since these generate `Q'`. -/
-private theorem semilinearMap_ext_baseChange_submodule {N : Type*} [AddCommGroup N]
-    [Module S' N] {φ ψ : (W.baseChange f).submodule →ₛₗ[(F'.frobenius : S' →+* S')] N}
-    (h₁ : ∀ y (hy : y ∈ W.submodule),
-      φ ⟨_, W.oneTmul_mem_baseChange_submodule f hy⟩ =
-        ψ ⟨_, W.oneTmul_mem_baseChange_submodule f hy⟩)
-    (h₂ : ∀ (a : I') x, φ ⟨(a : S') • x, (W.baseChange f).smul_mem a.property x⟩ =
-      ψ ⟨(a : S') • x, (W.baseChange f).smul_mem a.property x⟩) :
-    φ = ψ := by
-  have hspan : span S' (ModuleCat.ExtendScalars.oneTmul (f : S →+* S') (ModuleCat.of S P) ''
-      W.submodule) ≤ (W.baseChange f).submodule :=
-    span_le.mpr fun _ ⟨y, hy, hxy⟩ ↦ hxy ▸ W.oneTmul_mem_baseChange_submodule f hy
-  have key₁ : ∀ z (hz : z ∈ span S' (ModuleCat.ExtendScalars.oneTmul (f : S →+* S')
-      (ModuleCat.of S P) '' W.submodule)), φ ⟨z, hspan hz⟩ = ψ ⟨z, hspan hz⟩ := by
-    intro z hz
-    induction hz using Submodule.span_induction with
-    | mem _ h =>
-      obtain ⟨y, hy, rfl⟩ := h
-      exact h₁ y hy
-    | zero => exact (map_zero φ).trans (map_zero ψ).symm
-    | add x y _ _ ihx ihy =>
-      exact (map_add φ ⟨x, _⟩ ⟨y, _⟩).trans ((congrArg₂ _ ihx ihy).trans (map_add ψ _ _).symm)
-    | smul s x _ ih =>
-      exact (φ.map_smulₛₗ s ⟨x, _⟩).trans ((congrArg _ ih).trans (ψ.map_smulₛₗ s _).symm)
-  have key₂ : ∀ z (hz : z ∈ (I' • ⊤ : Submodule S' _)),
-      φ ⟨z, (W.baseChange f).smul_top_le hz⟩ = ψ ⟨z, (W.baseChange f).smul_top_le hz⟩ := by
-    intro z hz
-    induction hz using Submodule.smul_induction_on' with
-    | smul a ha x _ => exact h₂ ⟨a, ha⟩ x
-    | add x _ y _ ihx ihy =>
-      exact (map_add φ ⟨x, _⟩ ⟨y, _⟩).trans ((congrArg₂ _ ihx ihy).trans (map_add ψ _ _).symm)
-  ext ⟨y, hy⟩
-  have hy' := hy
-  rw [baseChange_submodule, extendScalarsFiltration_def] at hy'
-  obtain ⟨y₁, hy₁, y₂, hy₂, rfl⟩ := mem_sup.mp hy'
-  exact (map_add φ ⟨y₁, _⟩ ⟨y₂, _⟩).trans
-    ((congrArg₂ _ (key₁ y₁ hy₁) (key₂ y₂ hy₂)).trans (map_add ψ _ _).symm)
-
 variable {W} in
 /-- The base change is the only window on `S' ⊗_{S,f} P` with submodule the extended filtration
 whose divided Frobenius sends `1 ⊗ y` to `1 ⊗ F₁ y` for `y ∈ Q`. In particular it does not depend
@@ -447,7 +363,7 @@ theorem eq_baseChange
   subst hFr'
   -- The divided Frobenii then agree on the generators `1 ⊗ y` and `a x` of `Q'`.
   refine Window.ext rfl fun y hy ↦ LinearMap.congr_fun
-    (semilinearMap_ext_baseChange_submodule (W := W) (φ := Fr₁)
+    (semilinearMap_ext_extendScalarsFiltration (φ := Fr₁)
       (ψ := (W.baseChange f).divFrobenius) (fun y hy ↦ ?_) (fun a x ↦ ?_)) ⟨y, hy⟩
   · exact (h y hy).trans (W.baseChange_divFrobenius_oneTmul f hy _).symm
   · exact (hFr a x _).trans ((W.baseChange f).divFrobenius_smul a x _).symm
@@ -493,7 +409,7 @@ private theorem extendScalars_map_divFrobenius (g : Hom W W₂) (x : (W.baseChan
       ModuleCat.ExtendScalars.oneTmul (f : S →+* S') (ModuleCat.of S P₂) (g z) := by
     rw [ModuleCat.ExtendScalars.map_oneTmul, ModuleCat.hom_ofHom, coe_toLinearMap]
   -- Both sides are `σ'`-semilinear in `x`; compare them on the generators of `Q'`.
-  refine LinearMap.congr_fun (semilinearMap_ext_baseChange_submodule (W := W)
+  refine LinearMap.congr_fun (semilinearMap_ext_extendScalarsFiltration
     (φ := (W₂.baseChange f).divFrobenius ∘ₛₗ g'.restrict hmem)
     (ψ := g' ∘ₛₗ (W.baseChange f).divFrobenius) (fun y hy ↦ ?_) (fun a x ↦ ?_)) x
   · have h := g.map_mem hy
@@ -536,7 +452,7 @@ theorem baseChange_oneTmul (g : Hom W W₂) (x : P) :
     ModuleCat.hom_ofHom, coe_toLinearMap]
 
 /-- Two homomorphisms out of a base change agree when they agree on the elements `1 ⊗ x`. -/
-private theorem ext_baseChange {P₃ : Type*} [AddCommGroup P₃] [Module S' P₃] {W₃ : F'.Window P₃}
+theorem ext_baseChange {P₃ : Type*} [AddCommGroup P₃] [Module S' P₃] {W₃ : F'.Window P₃}
     {g g' : Hom (W.baseChange f) W₃}
     (h : ∀ x, g (ModuleCat.ExtendScalars.oneTmul (f : S →+* S') (ModuleCat.of S P) x) =
       g' (ModuleCat.ExtendScalars.oneTmul (f : S →+* S') (ModuleCat.of S P) x)) : g = g' :=
