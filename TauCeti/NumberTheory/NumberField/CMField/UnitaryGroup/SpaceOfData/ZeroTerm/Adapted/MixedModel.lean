@@ -7,9 +7,6 @@ module
 
 public import TauCeti.Analysis.HeisenbergModel.Fock.MixedModel
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Adapted.Vacuum
-import TauCeti.Analysis.HeisenbergModel.Fock.Tensor
-import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FiniteRestriction
-import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.RealCoordinates.Matrix
 
 /-!
 # The real mixed model of an adapted point
@@ -20,7 +17,8 @@ slices), and let `g` be adapted to `t ∈ GL_p(𝔸)`, with `F` the frames of `D
 scaled by `t`. Write `v ⊗ f` for the real insertion of a Fock vector `v` of the real coordinates
 into `f ∈ 𝒮(V)` and `pr_∞ f = e ⊗ f` for the real projection.
 
-Since the real part of `F` is unitary, a real vector is `F` applied to its frame coordinates. The
+Since the real part of `F` is unitary, a real vector is `F` applied to its frame coordinates
+(`TauCeti.IsotropicSplitting.IsAdapted.realVec_eq_adelicMulVec_adelicFramesAt`). The
 mixed law in these coordinates and the Gaussian of the real vacuum compute `T_0(ω(g)(ϱ(y) e ⊗ f))`
 for every real `y`, which gives a bounded map `L` between the Fock spaces of the real coordinates of
 `V` and `V₀` with `T_0(ω(g)(v ⊗ f)) = L v ⊗ T_0(ω(g) pr_∞ f)` and `L e = e`. When `T_0 ≠ 0`, the
@@ -34,14 +32,12 @@ a real part, read in the mixed model, and a finite part.
 
 ## Main results
 
-* `TauCeti.IsotropicSplitting.IsAdapted.realVec_eq_adelicMulVec_adelicFramesAt`: a real vector is
-  `F` applied to the real vectors of its frame coordinates.
 * `TauCeti.IsotropicSplitting.IsAdapted.apply_zero_dataWeilRep_dataHeisenbergRep_realVec_projReal`:
   the mixed law on `ϱ(realVec y) pr_∞ f` in the frame coordinates of `y`.
 * `TauCeti.IsotropicSplitting.IsAdapted.exists_apply_zero_dataWeilRep_realIntegrated_eq`: there is
   `L` with `L e = e` and `T_0(ω(g)(v ⊗ f)) = L v ⊗ T_0(ω(g) pr_∞ f)`.
 * `TauCeti.IsotropicSplitting.IsAdapted.eq_of_realIntegrated_apply_zero_dataWeilRep_projReal`:
-  for `T_0 ≠ 0`, `v` is determined by the vectors `v ⊗ T_0(ω(g) pr_∞ f)`.
+  for `T_0 ≠ 0`, `v` is determined by `v ⊗ T_0(ω(g) pr_∞ e)` for the vacuum `e`.
 * `TauCeti.IsotropicSplitting.IsMixedLaw.apply_dataWeilRep_realIntegrated_of_forall`: for any such
   `L`, `T_{(t⁻¹)* x}(ω(g)(v ⊗ f)) = L(ϱ(Φ(F_l) κ⁻¹ x_∞) v) ⊗ T_{(t⁻¹)*(0, x_f)}(ω(g) pr_∞ f)`.
 * `TauCeti.IsotropicSplitting.IsAdapted.apply_dataWeilRep_realIntegrated`,
@@ -68,32 +64,6 @@ open scoped NumberField.AdeleRing ComplexConjugate
 
 namespace TauCeti
 
-namespace WeilData
-
-variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W : WeilData Φ)
-  [DecidableEq (InfinitePlace E)] {n n₀ p : Type*} [Fintype n₀] [Fintype p]
-
-/-- For the blocks `M_l`, `M_k`, `M_ι` of an adelic matrix `M` on `(p ⊕ p) ⊕ n₀`, the real vector
-of `Φ(M_l) a + Φ(M_ι) w + Φ(M_k) b` is `M` applied to the real vectors of `a`, `b` and `w` placed in
-the three blocks. -/
-theorem realVec_realMatrix_mulVec_add_add
-    (M : Matrix n ((p ⊕ p) ⊕ n₀) (InfiniteAdeleRing E) × Matrix n ((p ⊕ p) ⊕ n₀) 𝔸ᶠ[E])
-    (a b : InfinitePlace E × p → ℂ) (w : InfinitePlace E × n₀ → ℂ) :
-    W.realVec (Φ.realMatrix (M.1.submatrix id (Sum.inl ∘ Sum.inl)) *ᵥ a +
-        Φ.realMatrix (M.1.submatrix id Sum.inr) *ᵥ w +
-        Φ.realMatrix (M.1.submatrix id (Sum.inl ∘ Sum.inr)) *ᵥ b) =
-      M.adelicMulVec (Sum.elim (Sum.elim (W.realVec a).1 (W.realVec b).1) (W.realVec w).1,
-        Sum.elim (Sum.elim (W.realVec a).2 (W.realVec b).2) (W.realVec w).2) := by
-  simp only [realVec_apply, map_add, realCoord_realMatrix_mulVec, Prod.adelicMulVec_apply,
-    Sum.elim_zero_zero, mulVec_zero]
-  congr 1
-  ext i : 1
-  simp only [Pi.add_apply, mulVec, dotProduct, Fintype.sum_sum_type, submatrix_apply, id,
-    Function.comp_apply, Sum.elim_inl, Sum.elim_inr]
-  ring
-
-end WeilData
-
 namespace IsotropicSplitting
 
 open WeilData
@@ -104,67 +74,30 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] {n n₀ p : Type*} [
   {D : IsotropicSplitting V.gram V₀.gram p} {Φ : CMType E} (W : WeilData Φ)
   {g : adelicUnitaryGroup E s} {t : GL p (InfiniteAdeleRing E) × GL p 𝔸ᶠ[E]}
 
-/-- **Frame coordinates of a real vector.** For `g` adapted to `t`, let `F` be the frames of `D`
-seen from `g` and scaled by `t`, with blocks `F_l`, `F_k`, `F_ι`. A real vector `y` is `F` applied
-to the real vectors of its frame coordinates `Φ(F_l)ᴴ y`, `Φ(F_k)ᴴ y` and `Φ(F_ι)ᴴ y`. -/
-theorem IsAdapted.realVec_eq_adelicMulVec_adelicFramesAt (hg : D.IsAdapted g t)
-    [DecidableEq (InfinitePlace E)] (y : InfinitePlace E × n → ℂ) :
-    W.realVec y = (D.adelicFramesAt g t).adelicMulVec
-      (Sum.elim (Sum.elim
-          (W.realVec (Φ.realMatrix
-            ((D.adelicFramesAt g t).1.submatrix id (Sum.inl ∘ Sum.inl))ᴴ *ᵥ y)).1
-          (W.realVec (Φ.realMatrix
-            ((D.adelicFramesAt g t).1.submatrix id (Sum.inl ∘ Sum.inr))ᴴ *ᵥ y)).1)
-          (W.realVec (Φ.realMatrix ((D.adelicFramesAt g t).1.submatrix id Sum.inr)ᴴ *ᵥ y)).1,
-        Sum.elim (Sum.elim
-          (W.realVec (Φ.realMatrix
-            ((D.adelicFramesAt g t).1.submatrix id (Sum.inl ∘ Sum.inl))ᴴ *ᵥ y)).2
-          (W.realVec (Φ.realMatrix
-            ((D.adelicFramesAt g t).1.submatrix id (Sum.inl ∘ Sum.inr))ᴴ *ᵥ y)).2)
-          (W.realVec (Φ.realMatrix ((D.adelicFramesAt g t).1.submatrix id Sum.inr)ᴴ *ᵥ y)).2) := by
-  have h_card : Fintype.card n = Fintype.card ((p ⊕ p) ⊕ n₀) := by
-    rw [D.card_eq, Fintype.card_sum, Fintype.card_sum]
-    ring
-  have h_one : (D.adelicFramesAt g t).1 * (D.adelicFramesAt g t).1ᴴ = 1 :=
-    (mul_eq_one_comm_of_equiv (Fintype.equivOfCardEq h_card.symm)).1
-      (isAdapted_iff.1 hg).conjTranspose_mul_self
-  -- `y = Φ(F_∞) Φ(F_∞)ᴴ y`, and the coordinates `Φ(F_∞)ᴴ y` split into the three blocks
-  conv_lhs => rw [← one_mulVec y, ← CMType.realMatrix_one, ← h_one, CMType.realMatrix_mul,
-    ← mulVec_mulVec, realVec_realMatrix_mulVec W (D.adelicFramesAt g t)]
-  congr 1
-  ext ((i | i) | i) : 2 <;> simp only [realVec_apply, Sum.elim_inl, Sum.elim_inr, Pi.zero_apply]
-  all_goals
-    funext w
-    simp only [realCoord_apply, CMType.realMatrix_mulVec_apply, conjTranspose_apply,
-      submatrix_apply, id, Function.comp_apply]
-
 variable {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveRoot ζ₇ 7)
   {T : ((p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E])) → W.spaceOfData s →L[ℂ] W.spaceOfData s₀}
   [DecidableEq (InfinitePlace E)]
 
 include h₄ h₇ in
 /-- If `T` has the mixed law of `D`, `g` is adapted to `t` and `T_0 ≠ 0`, then a Fock vector `v`
-is determined by the vectors `v ⊗ T_0(ω(g) pr_∞ f)`, `f ∈ 𝒮(V)`. -/
+is determined by the vector `v ⊗ T_0(ω(g) pr_∞ e)` for the vacuum `e` of `𝒮(V)`. -/
 theorem IsAdapted.eq_of_realIntegrated_apply_zero_dataWeilRep_projReal (hT : D.IsMixedLaw W T)
     (hg : D.IsAdapted g t) (hT0 : T 0 ≠ 0)
     {v v' : Fock.FockSpace (Fock.blockSign (InfinitePlace E) s₀)}
-    (h : ∀ f, W.realIntegrated s₀ v (T 0 (W.dataWeilRep s h₄ h₇ g (W.projReal s f))) =
-      W.realIntegrated s₀ v' (T 0 (W.dataWeilRep s h₄ h₇ g (W.projReal s f)))) :
+    (h : W.realIntegrated s₀ v (T 0 (W.dataWeilRep s h₄ h₇ g (W.projReal s (W.dataVacuum s)))) =
+      W.realIntegrated s₀ v' (T 0 (W.dataWeilRep s h₄ h₇ g (W.projReal s (W.dataVacuum s))))) :
     v = v' := by
   obtain ⟨c, hc⟩ := hg.exists_apply_dataWeilRep_dataVacuum_of_isMixedLaw W h₄ h₇ hT
   have hc0 := hT.ne_zero_of_apply_dataWeilRep_dataVacuum W h₄ h₇ hT0 hc
   have h_vac : T 0 (W.dataWeilRep s h₄ h₇ g (W.projReal s (W.dataVacuum s))) =
       c • W.dataVacuum s₀ := by
-    have h0 : W.adelicVacuum p 0 = 1 := by
-      rw [← W.dataVacuum_apply (1 : p → ℤˣ), dataVacuum_eq, ReproducingModel.vacuum_apply_zero]
-    rw [projReal_dataVacuum, hc, Prod.adelicMulVec_apply, Prod.fst_zero, Prod.snd_zero,
-      mulVec_zero, mulVec_zero, Prod.mk_zero_zero, h0, norm_one, Complex.ofReal_one, one_pow,
-      mul_one]
+    rw [projReal_dataVacuum, hc, map_zero, (W.isVacuum_adelicVacuum (1 : p → ℤˣ)).apply_zero,
+      norm_one, Complex.ofReal_one, one_pow, mul_one]
   refine sub_eq_zero.1 (W.eq_zero_of_realIntegrated_eq_zero s₀ (f := c • W.dataVacuum s₀) ?_ ?_)
   · rw [map_smul, projReal_dataVacuum]
     exact smul_ne_zero hc0 (W.dataVacuum_ne_zero s₀)
   · rw [map_sub, ← h_vac]
-    exact sub_eq_zero.2 (h _)
+    exact sub_eq_zero.2 h
 
 include h₄ h₇ in
 /-- **The mixed law on the real projection.** Let `T` have the mixed law of `D`, let `g` be adapted
@@ -192,8 +125,7 @@ theorem IsAdapted.apply_zero_dataWeilRep_dataHeisenbergRep_realVec_projReal
   rw [← hg.realVec_eq_adelicMulVec_adelicFramesAt W, zero_add, zero_add,
     hg.apply_dataWeilRep_projReal_eq_smul W h₄ h₇ hT, adelicHeisenbergDatum_realVec,
     Fock.blockSign_one, map_smul, smul_smul] at h_law
-  simpa only [Prod.adelicMulVec_apply, Prod.fst_zero, Prod.snd_zero, mulVec_zero,
-    Prod.mk_zero_zero] using h_law
+  rwa [map_zero] at h_law
 
 include h₄ h₇ in
 /-- **The real insertion under a mixed law.** If `T` has the mixed law of `D` and `g` is adapted
@@ -230,11 +162,9 @@ theorem IsAdapted.exists_apply_zero_dataWeilRep_realIntegrated_eq (hT : D.IsMixe
   have hKC (y) : ‖K y‖ ≤
       ‖(ReproducingModel.vacuum : Fock.FockSpace (Fock.blockSign (InfinitePlace E) s₀))‖ := by
     rw [norm_smul, HeisenbergDatum.Representation.norm_apply, norm_mul, HeisenbergDatum.norm_apply,
-      one_mul, norm_pow, Fock.norm_gaussian]
-    refine mul_le_of_le_one_left (norm_nonneg _) (pow_le_one₀ (Real.exp_nonneg _)
-      (Real.exp_le_one_iff.2 ?_))
-    have := Finset.sum_nonneg fun q (_ : q ∈ Finset.univ) ↦ sq_nonneg ‖c y q‖
-    linarith
+      one_mul, norm_pow]
+    exact mul_le_of_le_one_left (norm_nonneg _) (pow_le_one₀ (norm_nonneg _)
+      ((Fock.isVacuum_gaussian (ε := (1 : InfinitePlace E × p → ℤˣ))).norm_le_one (c y)))
   obtain ⟨L, hL⟩ := ReproducingModel.exists_lift
     (β := Fock.heisenbergDatum (Fock.blockSign (InfinitePlace E) s))
     (μ := Fock.measure (InfinitePlace E × n)) (e := Fock.gaussian (InfinitePlace E × n))
@@ -247,12 +177,10 @@ theorem IsAdapted.exists_apply_zero_dataWeilRep_realIntegrated_eq (hT : D.IsMixe
     rw [realIntegrated_heisenbergRep, ← projReal_apply,
       hg.apply_zero_dataWeilRep_dataHeisenbergRep_realVec_projReal W h₄ h₇ hT, map_smul,
       smul_apply, realIntegrated_heisenbergRep, ← projReal_apply]
-  refine ⟨L, hg.eq_of_realIntegrated_apply_zero_dataWeilRep_projReal W h₄ h₇ hT hT0 fun f ↦ ?_,
-    h_eq⟩
-  -- `T_0(ω(g) pr_∞ f)` is fixed by `pr_∞`, the real vacuum law at `a = 0`
-  have h_fix := hg.apply_dataWeilRep_projReal_eq_smul W h₄ h₇ hT 0 f
-  simp only [realVec_zero, Prod.adelicMulVec_apply, Prod.fst_zero, Prod.snd_zero, mulVec_zero,
-    Prod.mk_zero_zero, Fock.gaussian_zero, one_pow, one_smul] at h_fix
+  refine ⟨L, hg.eq_of_realIntegrated_apply_zero_dataWeilRep_projReal W h₄ h₇ hT hT0 ?_, h_eq⟩
+  -- `T_0(ω(g) pr_∞ e)` is fixed by `pr_∞`, the real vacuum law at `a = 0`
+  have h_fix := hg.apply_dataWeilRep_projReal_eq_smul W h₄ h₇ hT 0 (W.dataVacuum s)
+  rw [realVec_zero, map_zero, Fock.gaussian_zero, one_pow, one_smul] at h_fix
   rw [← h_eq, ← projReal_apply, ← projReal_apply, ← h_fix]
 
 include h₄ h₇ in
@@ -303,10 +231,7 @@ theorem IsMixedLaw.apply_dataWeilRep_realIntegrated_of_forall (hT : D.IsMixedLaw
       simp only [X, Prod.adelicMulVec_apply, Sum.elim_zero_zero, mulVec_zero]
     rw [dataHeisenbergRep_realIntegrated, hX1, map_zero, HeisenbergDatum.Representation.zero_apply]
   have h_fin := h_move 0 (0, x.2)
-  have h0 : tInv.adelicMulVec 0 = 0 := by
-    simp only [Prod.adelicMulVec_apply, Prod.fst_zero, Prod.snd_zero, mulVec_zero,
-      Prod.mk_zero_zero]
-  rw [zero_add, h0] at h_fin
+  rw [zero_add, map_zero] at h_fin
   conv_lhs => rw [hx]
   rw [← h_move, ← h_real, ← realIntegrated_heisenbergRep, ← h_fin, hX, hL, projReal_apply,
     projReal_apply, ← hX, h_fin]
@@ -333,7 +258,7 @@ theorem IsMixedLaw.apply_dataWeilRep_realVec_realIntegrated (hT : D.IsMixedLaw W
     rw [realVec_apply, ContinuousAddEquiv.symm_apply_apply]
   have h_fin : ((↑t.1⁻¹ : Matrix p p (InfiniteAdeleRing E))ᴴ,
       (↑t.2⁻¹ : Matrix p p 𝔸ᶠ[E])ᴴ).adelicMulVec (0, (W.realVec a).2) = 0 := by
-    rw [realVec_apply, Prod.adelicMulVec_apply, mulVec_zero, mulVec_zero, Prod.mk_zero_zero]
+    rw [realVec_apply, Prod.mk_zero_zero, map_zero]
   rwa [h_real, h_fin] at h
 
 include h₄ h₇ in
@@ -361,7 +286,7 @@ def IsAdapted.mixedModel (hT : D.IsMixedLaw W T) (hg : D.IsAdapted g t) (hT0 : T
     exact W.realCoord.injective (congrArg Prod.fst h)
   slice_heisenbergRep a a' w b v := by
     obtain ⟨-, hL⟩ := (hg.exists_apply_zero_dataWeilRep_realIntegrated_eq W h₄ h₇ hT).choose_spec
-    refine hg.eq_of_realIntegrated_apply_zero_dataWeilRep_projReal W h₄ h₇ hT hT0 fun f ↦ ?_
+    refine hg.eq_of_realIntegrated_apply_zero_dataWeilRep_projReal W h₄ h₇ hT hT0 ?_
     rw [ContinuousLinearMap.comp_apply, ← hT.apply_dataWeilRep_realVec_realIntegrated W h₄ h₇ t hL,
       realIntegrated_heisenbergRep, realVec_realMatrix_mulVec_add_add,
       hT.apply_dataWeilRep_dataHeisenbergRep_adelicFramesAt, ← realVec_add, ← realVec_add,
@@ -370,7 +295,7 @@ def IsAdapted.mixedModel (hT : D.IsMixedLaw W T) (hg : D.IsAdapted g t) (hT0 : T
       ContinuousLinearMap.comp_apply, two_nsmul, add_assoc]
   slice_vacuum a := by
     obtain ⟨-, hL⟩ := (hg.exists_apply_zero_dataWeilRep_realIntegrated_eq W h₄ h₇ hT).choose_spec
-    refine hg.eq_of_realIntegrated_apply_zero_dataWeilRep_projReal W h₄ h₇ hT hT0 fun f ↦ ?_
+    refine hg.eq_of_realIntegrated_apply_zero_dataWeilRep_projReal W h₄ h₇ hT hT0 ?_
     rw [ContinuousLinearMap.comp_apply, ← hT.apply_dataWeilRep_realVec_realIntegrated W h₄ h₇ t hL,
       ← projReal_apply, hg.apply_dataWeilRep_projReal_eq_smul W h₄ h₇ hT, map_smul, smul_apply,
       projReal_apply, Fock.gaussian_eq_exp_star_dotProduct, sq, ← Complex.exp_add, add_halves]
@@ -434,8 +359,8 @@ theorem IsAdapted.apply_zero_dataWeilRep_realIntegrated (hT : D.IsMixedLaw W T)
     T 0 (W.dataWeilRep s h₄ h₇ g (W.realIntegrated s v f)) =
       W.realIntegrated s₀ ((hg.mixedModel W h₄ h₇ hT hT0).slice 0 v)
         (T 0 (W.dataWeilRep s h₄ h₇ g (W.projReal s f))) := by
-  simpa only [Prod.adelicMulVec_apply, Prod.fst_zero, Prod.snd_zero, mulVec_zero,
-    Prod.mk_zero_zero, map_zero] using hg.apply_dataWeilRep_realIntegrated W h₄ h₇ hT hT0 0 v f
+  simpa only [map_zero, Prod.fst_zero, Prod.snd_zero, Prod.mk_zero_zero] using
+    hg.apply_dataWeilRep_realIntegrated W h₄ h₇ hT hT0 0 v f
 
 end IsotropicSplitting
 
