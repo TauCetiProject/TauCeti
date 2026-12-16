@@ -9,11 +9,9 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Commutative
 public import TauCeti.Algebra.AlgebraicGroup.Solvable.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Recognition
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Semisimple
-import TauCeti.Algebra.AlgebraicGroup.Representation.UnipotentPoint.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Solvable.Derived.PointCommutator
-import TauCeti.Algebra.AlgebraicGroup.Solvable.Reduced
+import TauCeti.Algebra.AlgebraicGroup.Solvable.SemisimplePoints
 import TauCeti.Algebra.AlgebraicGroup.Torus.AlgebraicallyClosed
-import TauCeti.Algebra.Coalgebra.BaseChange
 
 /-!
 # Connected solvable groups without unipotent points are tori
@@ -31,7 +29,9 @@ commutative group whose points are semisimple is a torus.
 
 Over an arbitrary field this gives a recognition criterion in which solvability replaces
 commutativity: a geometrically reduced, geometrically connected affine group of finite type is a
-torus exactly when its geometric points form a solvable group of semisimple points.
+torus exactly when its geometric points form a solvable group of semisimple points. The
+commutativity of such a group is
+`TauCeti.geometricallySolvablePointsCommHopfAlgProperty.isCocomm_of_geometricallySemisimplePoints`.
 
 The criterion applies to the Borel subgroups of a group without unipotent points, for instance
 of a linearly reductive group in positive characteristic.
@@ -55,7 +55,6 @@ of a linearly reductive group in positive characteristic.
 public section
 
 open CategoryTheory WithConv
-open scoped TensorProduct
 
 namespace TauCeti
 
@@ -95,29 +94,6 @@ end AlgClosed
 
 variable {k : Type u} [Field k]
 variable (H : FiniteTypeCommHopfAlgCat.{u, u} k) [Algebra.IsGeometricallyReduced k H]
-
-/-- A geometrically reduced, geometrically connected affine group of finite type whose geometric
-points are semisimple and form a solvable group is commutative. -/
-theorem geometricallySolvablePointsCommHopfAlgProperty.isCocomm_of_geometricallySemisimplePoints
-    (hconn : geometricallyConnectedCommHopfAlgProperty k H.obj)
-    (hsolv : geometricallySolvablePointsCommHopfAlgProperty k H.obj)
-    (hss : geometricallySemisimplePointsCommHopfAlgProperty k H.obj) :
-    Coalgebra.IsCocomm k H := by
-  let K := AlgebraicClosure k
-  let G := FiniteTypeCommHopfAlgCat.baseChange (K := K) H
-  let _ : IsReduced G := inferInstanceAs (IsReduced (K ⊗[k] H))
-  let _ : ConnectedSpace (PrimeSpectrum G) := hconn.connectedSpace_algebraicClosureBaseChange
-  let _ : Group.IsSolvable (WithConv (G →ₐ[K] K)) :=
-    (geometricallySolvablePointsCommHopfAlgProperty.baseChange (K := K) H.obj hsolv).isSolvable
-  let e := AlgHom.baseChangePointsMulEquiv (k := k) (K := K) (A := H) (R := K)
-  -- A unipotent point of the geometric fibre is a unipotent geometric point, which is semisimple.
-  have hu (g : WithConv (G →ₐ[K] K)) (hg : HopfAlgebra.IsUnipotentPoint g) : g = 1 := by
-    obtain ⟨g, rfl⟩ := e.surjective g
-    rw [HopfAlgebra.isUnipotentPoint_baseChangePointsMulEquiv_iff] at hg
-    rw [((geometricallySemisimplePointsCommHopfAlgProperty_iff k H.obj).mp hss
-      g).eq_one_of_isUnipotent hg, map_one]
-  let _ : Coalgebra.IsCocomm K G := HopfAlgebra.isCocomm_of_forall_isUnipotentPoint_eq_one hu
-  exact Coalgebra.IsCocomm.of_baseChange (K := K)
 
 /-- **A geometrically reduced, geometrically connected affine group of finite type is a torus
 exactly when its geometric points are semisimple and form a solvable group.** In particular this

@@ -127,9 +127,9 @@ theorem IsBorelOverAlgClosed.isMaximalTorus_of_torus
     (hI : IsBorelOverAlgClosed k H I)
     (hT : torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H I)) :
     IsMaximalTorus k H.obj I :=
-  (isMaximalTorus_iff k H.obj I).mpr ⟨hT, fun _ hJ hJI ↦
-    ((isBorelOverAlgClosed_iff k H I).mp hI).2.le_of_le
-      (HopfIdeal.torusCommHopfAlgProperty.isBorelCandidate hJ) hJI⟩
+  (isMaximalTorus_iff k H.obj I).mpr <|
+    ((isBorelOverAlgClosed_iff k H I).mp hI).2.mono
+      (fun _ ↦ HopfIdeal.torusCommHopfAlgProperty.isBorelCandidate) hT
 
 /-- **A Borel subgroup over an arbitrary field that is a torus is a maximal torus.**
 
