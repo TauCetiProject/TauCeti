@@ -7,25 +7,25 @@ module
 
 public import Mathlib.CategoryTheory.ComposableArrows.Basic
 public import TauCeti.CategoryTheory.Filtration.FiniteFlag.Basic
+public import TauCeti.CategoryTheory.Exact.Split
 import TauCeti.CategoryTheory.ComposableArrows.Basic
-import TauCeti.CategoryTheory.Exact.Split
 
 /-!
 # Adjoining a single quotient to a finite flag
 
 For a conflation with a filtered first object and an allowed quotient, postcompose the old
 filtration with the inflation and use `ComposableArrows.postcomp` to adjoin the identity
-of the middle object. The final factor is isomorphic to the third object of the conflation.
+of the middle object. The final quotient is the third object of the conflation itself.
 -/
 
 public section
 
-namespace CategoryTheory.ObjectProperty.FiniteFlag
+namespace TauCeti.ExactStructure.FiniteFlag
 
-open Limits ZeroObject
+open CategoryTheory CategoryTheory.Limits ZeroObject
 
 variable {C : Type*} [Category* C] [Preadditive C] [HasZeroObject C] [HasBinaryBiproducts C]
-  {E : TauCeti.ExactStructure C} {P : ObjectProperty C} {n : ℕ} {X : C}
+  {E : ExactStructure C} {P : ObjectProperty C} {n : ℕ} {X : C}
 
 private theorem exists_of_steps
     (A : ComposableArrows (MonoOver X) n) (L : Fin n → C)
@@ -33,7 +33,7 @@ private theorem exists_of_steps
     (step : ∀ i : Fin n, ∃ (u : A.obj i.castSucc ⟶ A.obj i.succ)
       (p : (A.obj i.succ).obj.left ⟶ L i) (w : u.hom.left ≫ p = 0),
       E.Conflation (ShortComplex.mk u.hom.left p w) ∧ P (L i)) :
-    ∃ F : FiniteFlag E P X n, F.factors = List.ofFn (fun i ↦ toSkeleton (L i)) ∧
+    ∃ F : FiniteFlag E P X n, F.piece = L ∧
       F.stages = List.ofFn (fun i : Fin n ↦ Subobject.mk (A.obj i.succ).arrow) := by
   let F : Filtration X (Fin (n + 1)) := ⟨A⟩
   let D := FilteredObject.mk X F
@@ -47,7 +47,7 @@ private theorem exists_of_steps
     rw [hmap]
     exact ⟨p, w, hu⟩
   choose p w hconfl hP using h
-  exact ⟨⟨F, bot, top, L, p, w, hconfl, hP⟩, factors_def _, stages_def _⟩
+  exact ⟨⟨F, bot, top, L, p, w, hconfl, hP⟩, rfl, stages_def _⟩
 
 section
 
@@ -55,7 +55,7 @@ variable {S : ShortComplex C}
 
 private theorem exists_snoc (F : FiniteFlag E P S.X₁ n) (hS : E.Conflation S) (h : P S.X₃) :
     letI := (E.isKernelCokernelPair S hS).mono_f
-    ∃ G : FiniteFlag E P S.X₂ (n + 1), G.factors = F.factors ++ [toSkeleton S.X₃] ∧
+    ∃ G : FiniteFlag E P S.X₂ (n + 1), G.piece = Fin.snoc F.piece S.X₃ ∧
       G.stages = F.stages.map (Subobject.map S.f).obj ++ [⊤] := by
   have := (E.isKernelCokernelPair S hS).mono_f
   let A : ComposableArrows (MonoOver S.X₂) n := F.filtration.toMonoOver ⋙ MonoOver.map S.f
@@ -64,9 +64,6 @@ private theorem exists_snoc (F : FiniteFlag E P S.X₁ n) (hS : E.Conflation S) 
   have hB (i : Fin (n + 1)) : B.obj i.castSucc = A.obj i := A.postcomp_obj_castSucc t i
   have last : B.obj (Fin.last (n + 1)) = ⊤ := A.postcomp_obj_last t
   let L : Fin (n + 1) → C := Fin.snoc F.piece S.X₃
-  have hL : List.ofFn (fun i ↦ toSkeleton (L i)) = F.factors ++ [toSkeleton S.X₃] := by
-    rw [List.ofFn_succ', List.concat_eq_append]
-    simp only [L, Fin.snoc_castSucc, Fin.snoc_last, factors_def]
   have hs : List.ofFn (fun i : Fin (n + 1) ↦ Subobject.mk (B.obj i.succ).arrow) =
       F.stages.map (Subobject.map S.f).obj ++ [⊤] := by
     rw [List.ofFn_succ', List.concat_eq_append, stages_def, List.map_ofFn]
@@ -76,7 +73,7 @@ private theorem exists_snoc (F : FiniteFlag E P S.X₁ n) (hS : E.Conflation S) 
     refine congrArg (fun l ↦ l ++ [⊤]) (congrArg List.ofFn (funext fun i ↦ ?_))
     rw [Fin.succ_castSucc, hB]
     exact (Subobject.map_mk (F.filtration.ι.app i.succ) S.f).symm
-  rw [← hL, ← hs]
+  rw [← hs]
   apply exists_of_steps B L
   · rw [← Fin.castSucc_zero (n := n + 1), hB]
     exact F.bottom
@@ -107,10 +104,17 @@ noncomputable def snoc (F : FiniteFlag E P S.X₁ n) (hS : E.Conflation S) (h : 
     FiniteFlag E P S.X₂ (n + 1) :=
   (F.exists_snoc hS h).choose
 
+/-- Adjoining a conflation preserves the chosen objects and adds its quotient at the end. -/
+@[simp]
+lemma piece_snoc (F : FiniteFlag E P S.X₁ n) (hS : E.Conflation S) (h : P S.X₃) :
+    (F.snoc hS h).piece = Fin.snoc F.piece S.X₃ :=
+  (F.exists_snoc hS h).choose_spec.1
+
 @[simp]
 lemma factors_snoc (F : FiniteFlag E P S.X₁ n) (hS : E.Conflation S) (h : P S.X₃) :
-    (F.snoc hS h).factors = F.factors ++ [toSkeleton S.X₃] :=
-  (F.exists_snoc hS h).choose_spec.1
+    (F.snoc hS h).factors = F.factors ++ [toSkeleton S.X₃] := by
+  rw [factors_def, piece_snoc, List.ofFn_succ', List.concat_eq_append]
+  simp only [Fin.snoc_castSucc, Fin.snoc_last, factors_def]
 
 @[simp]
 lemma stages_snoc (F : FiniteFlag E P S.X₁ n) (hS : E.Conflation S) (h : P S.X₃) :
@@ -148,10 +152,15 @@ lemma stages_one (F : FiniteFlag E P X 1) : F.stages = [⊤] := by
   rw [stages_def, List.ofFn_succ, List.ofFn_zero]
   exact congrArg (fun A ↦ [A]) (Subobject.mk_eq_top_of_isIso (F.filtration.ι.app (Fin.last 1)))
 
-/-- An object satisfying the factor property admits a one-step flag. -/
-noncomputable def single (E : TauCeti.ExactStructure C) (hX : P X) : FiniteFlag E P X 1 := by
+/-- An object satisfying the factor property admits a one-step flag.
+Exposed so that its projection in `π_single` has type `X ⟶ X`. -/
+@[expose, implicit_reducible]
+noncomputable def single (E : ExactStructure C) (hX : P X) : FiniteFlag E P X 1 := by
   let u := MonoOver.leTop (MonoOver.mk (0 : (0 : C) ⟶ X))
-  let F : Filtration X (Fin 2) := ⟨ComposableArrows.mk₁ u⟩
+  -- Specify the identity mono explicitly so that simp can see the source of π
+  -- without unfolding the top object of MonoOver.
+  let F : Filtration X (Fin 2) :=
+    ⟨ComposableArrows.mk₁ (X₁ := ⟨Over.mk (𝟙 X), inferInstanceAs (Mono (𝟙 X))⟩) u⟩
   let p (i : Fin 1) : F.obj i.succ ⟶ X := by
     obtain rfl := Subsingleton.elim i 0
     exact 𝟙 X
@@ -169,20 +178,29 @@ noncomputable def single (E : TauCeti.ExactStructure C) (hX : P X) : FiniteFlag 
 
 /-- The one-step flag consists of the zero and identity monomorphisms into `X`. -/
 @[simp]
-lemma filtration_single (E : TauCeti.ExactStructure C) (hX : P X) :
+lemma filtration_single (E : ExactStructure C) (hX : P X) :
     (single E hX).filtration =
       ⟨ComposableArrows.mk₁ (MonoOver.leTop (MonoOver.mk (0 : (0 : C) ⟶ X)))⟩ := (rfl)
 
 @[simp]
-lemma piece_single (E : TauCeti.ExactStructure C) (hX : P X) (i : Fin 1) :
+lemma piece_single (E : ExactStructure C) (hX : P X) (i : Fin 1) :
     (single E hX).piece i = X := (rfl)
 
 /-- The quotient projection of the one-step flag is the identity on `X`. -/
-lemma π_single (E : TauCeti.ExactStructure C) (hX : P X) :
-    (single E hX).π 0 ≍ 𝟙 X := (HEq.rfl)
+@[simp]
+lemma π_single (E : ExactStructure C) (hX : P X) :
+    (single E hX).π 0 = 𝟙 X := (rfl)
+
+/-- Compose before simplifying the projection, since the source still refers to
+the filtration and `Category.id_comp` cannot match it after rewriting `π_single`. -/
+@[simp↓]
+lemma π_single_comp {Y : C} (E : ExactStructure C) (hX : P X) (g : X ⟶ Y) :
+    (single E hX).π 0 ≫ g = g := by
+  rw [π_single]
+  exact Category.id_comp g
 
 @[simp]
 lemma nonempty_one_iff [P.IsClosedUnderIsomorphisms] : Nonempty (FiniteFlag E P X 1) ↔ P X :=
   ⟨fun ⟨F⟩ ↦ P.prop_of_iso F.isoOfOne (F.factor 0), fun h ↦ ⟨single E h⟩⟩
 
-end CategoryTheory.ObjectProperty.FiniteFlag
+end TauCeti.ExactStructure.FiniteFlag

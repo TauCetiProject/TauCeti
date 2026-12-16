@@ -316,3 +316,11 @@ lemma isComplete_of_step_eq_bot [HasZeroObject C] [IsCofiltered I] {i₀ : I}
 end Complete
 
 end CategoryTheory.FilteredObject
+
+/-- Naturality of a step map written with the original filtration inclusions.
+This form lets `simp` work directly with a filtration before it is bundled. -/
+@[reassoc (attr := simp)]
+lemma CategoryTheory.Filtration.stepMap_ι_app {C : Type*} [Category* C] {X : C}
+    {I : Type*} [Category* I] (F : Filtration X I) {i j : I} (f : i ⟶ j) :
+    (FilteredObject.mk X F).stepMap f ≫ F.ι.app j = F.ι.app i := by
+  simpa only [← FilteredObject.filtration_ι_app] using (FilteredObject.mk X F).stepMap_stepι f

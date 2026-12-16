@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Fintype.Card
-public import Mathlib.Data.Fin.Tuple.Basic
+public import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Data.Fin.Tuple.Take
 import TauCeti.Data.Fin.Tuple.Basic
-import Mathlib.Data.List.OfFn
 
 /-!
 # Letter counts, duplicates, and permutations in `List.ofFn`
@@ -16,6 +15,9 @@ import Mathlib.Data.List.OfFn
 The number of occurrences of a letter `s` among the first `j` letters of the word
 `f 0, …, f (k - 1)` is the number of positions `a < j` with `f a = s`
 (`List.count_take_ofFn`). This is the occurrence-count form of `List.sum_take_ofFn`.
+
+In a list of consecutive blocks of possibly different lengths, `List.getElem?_flatten_ofFn`
+reads the entry in a given block at its index under `finSigmaFinEquiv`.
 
 The concatenation `List.ofFn f ++ List.ofFn g` of the lists of two tuples has no duplicates if and
 only if the map `Sum.elim f g` out of the sum of their index types is injective
@@ -66,6 +68,21 @@ theorem count_take_ofFn {α : Type*} [DecidableEq α] {k : ℕ} (f : Fin k → �
       simp [hj]
 
 variable {α : Type*} {l m n : ℕ}
+
+/-- Read position `j` of block `i` in the concatenation of a family of tuples.
+The block lengths may vary and empty blocks contribute no positions. -/
+theorem getElem?_flatten_ofFn {k : Fin n → ℕ} (g : ∀ i, Fin (k i) → α)
+    (i : Fin n) (j : Fin (k i)) :
+    (ofFn fun p ↦ ofFn (g p)).flatten[(finSigmaFinEquiv (n := k) ⟨i, j⟩).val]? =
+      some (g i j) := by
+  let L := ofFn fun p ↦ ofFn (g p)
+  have idx : (finSigmaFinEquiv (n := k) ⟨i, j⟩).val = ((L.map length).take i).sum + j := by
+    simp only [L, map_ofFn, Function.comp_def, length_ofFn, ← Fin.ofFn_take_eq_take_ofFn i.isLt.le,
+      sum_ofFn, finSigmaFinEquiv_apply, Fin.take]
+  have hi : i.val < L.length := by simp [L]
+  rw [idx, ← getElem?_drop, drop_sum_flatten, drop_eq_getElem_cons hi, flatten_cons]
+  rw [getElem?_append_left (by simp [L])]
+  simp [L]
 
 /-- Reversing the list of a tuple reads the tuple in reverse index order. -/
 theorem reverse_ofFn (f : Fin n → α) : (ofFn f).reverse = ofFn (f ∘ Fin.rev) := by

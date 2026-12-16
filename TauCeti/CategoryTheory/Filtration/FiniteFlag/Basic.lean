@@ -27,13 +27,11 @@ abelian*, Definition 2.2.
 
 public section
 
-namespace CategoryTheory
+namespace TauCeti.ExactStructure
 
-open Limits TauCeti
+open CategoryTheory CategoryTheory.Limits
 
 variable {C : Type*} [Category* C] {X Y : C} {n : ℕ}
-
-namespace ObjectProperty
 
 variable [Preadditive C] [HasZeroObject C] [HasBinaryBiproducts C]
 
@@ -82,9 +80,7 @@ lemma isInflation_ι (F : FiniteFlag E P X n) (i : Fin (n + 1)) :
     have := F.top
     exact E.inflations.of_isIso _
   | cast i ih =>
-    have h := (FilteredObject.mk X F.filtration).stepMap_stepι (homOfLE (Fin.castSucc_le_succ i))
-    simp only [← FilteredObject.filtration_ι_app] at h
-    rw [← h]
+    rw [← F.filtration.stepMap_ι_app (homOfLE (Fin.castSucc_le_succ i))]
     exact E.isInflation_comp _ _ (F.isInflation i) ih
 
 /-- The successive quotients up to isomorphism, listed from bottom to top. -/
@@ -148,7 +144,9 @@ lemma isZero (F : FiniteFlag E P X 0) : IsZero X := by
   have := F.top
   exact F.bottom.of_iso (asIso (F.filtration.ι.app (Fin.last 0))).symm
 
-/-- Enlarge the class of allowed factors without changing the filtration. -/
+/-- Enlarge the class of allowed factors without changing the filtration.
+Exposed so that the source and target in `π_mono` agree definitionally. -/
+@[expose, implicit_reducible]
 def mono (F : FiniteFlag E P X n) (h : P ≤ Q) : FiniteFlag E Q X n where
   filtration := F.filtration
   bottom := F.bottom
@@ -164,11 +162,12 @@ lemma filtration_mono (F : FiniteFlag E P X n) (h : P ≤ Q) :
     (F.mono h).filtration = F.filtration := (rfl)
 
 @[simp]
-lemma piece_mono (F : FiniteFlag E P X n) (h : P ≤ Q) (i : Fin n) :
-    (F.mono h).piece i = F.piece i := (rfl)
+lemma piece_mono (F : FiniteFlag E P X n) (h : P ≤ Q) :
+    (F.mono h).piece = F.piece := (rfl)
 
+@[simp]
 lemma π_mono (F : FiniteFlag E P X n) (h : P ≤ Q) (i : Fin n) :
-    (F.mono h).π i ≍ F.π i := (HEq.rfl)
+    (F.mono h).π i = F.π i := (rfl)
 
 @[simp]
 lemma factors_mono (F : FiniteFlag E P X n) (h : P ≤ Q) :
@@ -178,9 +177,18 @@ lemma factors_mono (F : FiniteFlag E P X n) (h : P ≤ Q) :
 lemma stages_mono (F : FiniteFlag E P X n) (h : P ≤ Q) : (F.mono h).stages = F.stages := (rfl)
 
 /-- Transport a flag along an isomorphism of ambient objects. The filtration stages,
-and hence the chosen cokernels, are unchanged. -/
+and hence the chosen cokernels, are unchanged. Exposed so that `π_ofIso` compares
+the projections in the same morphism type. -/
+@[expose, implicit_reducible]
 def ofIso (F : FiniteFlag E P X n) (e : X ≅ Y) : FiniteFlag E P Y n := by
-  let G : Filtration Y (Fin (n + 1)) := ⟨F.filtration.toMonoOver ⋙ MonoOver.map e.hom⟩
+  -- Spell out the objects of the composite so that the source of each projection
+  -- reduces under the transparency used by simp, without unfolding MonoOver.map.
+  let G : Filtration Y (Fin (n + 1)) :=
+    ⟨{ F.filtration.toMonoOver ⋙ MonoOver.map e.hom with
+       obj i := ⟨Over.mk (F.filtration.ι.app i ≫ e.hom),
+         inferInstanceAs (Mono (F.filtration.ι.app i ≫ e.hom))⟩ }⟩
+  -- After the diagram rewrite, MonoOver.map leaves the left components of the
+  -- maps unchanged by definition. The top arrow is postcomposed with e.hom.
   have h (i : Fin n) :
       (FilteredObject.mk Y G).stepMap (homOfLE (Fin.castSucc_le_succ i)) =
         (FilteredObject.mk X F.filtration).stepMap (homOfLE (Fin.castSucc_le_succ i)) := by
@@ -196,11 +204,12 @@ lemma filtration_ofIso (F : FiniteFlag E P X n) (e : X ≅ Y) :
     (F.ofIso e).filtration = ⟨F.filtration.toMonoOver ⋙ MonoOver.map e.hom⟩ := (rfl)
 
 @[simp]
-lemma piece_ofIso (F : FiniteFlag E P X n) (e : X ≅ Y) (i : Fin n) :
-    (F.ofIso e).piece i = F.piece i := (rfl)
+lemma piece_ofIso (F : FiniteFlag E P X n) (e : X ≅ Y) :
+    (F.ofIso e).piece = F.piece := (rfl)
 
+@[simp]
 lemma π_ofIso (F : FiniteFlag E P X n) (e : X ≅ Y) (i : Fin n) :
-    (F.ofIso e).π i ≍ F.π i := (HEq.rfl)
+    (F.ofIso e).π i = F.π i := (rfl)
 
 @[simp]
 lemma factors_ofIso (F : FiniteFlag E P X n) (e : X ≅ Y) :
@@ -252,6 +261,4 @@ theorem induction_on (F : FiniteFlag E P X n) {motive : ℕ → C → Prop}
 
 end FiniteFlag
 
-end ObjectProperty
-
-end CategoryTheory
+end TauCeti.ExactStructure

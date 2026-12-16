@@ -7,8 +7,9 @@ module
 
 public import TauCeti.CategoryTheory.Filtration.FiniteFlag.Snoc
 public import TauCeti.CategoryTheory.Subobject.InverseImage
-import Mathlib.Algebra.BigOperators.Fin
+public import Mathlib.Algebra.BigOperators.Fin
 import TauCeti.CategoryTheory.Exact.BaseChange
+import TauCeti.Data.List.OfFn
 
 /-!
 # Concatenating finite flags along a conflation
@@ -19,14 +20,16 @@ reduces the construction to a shorter flag followed by a single extension. Itera
 concatenation refines a flag by prescribed flags on its individual quotients.
 The pullback argument uses `TauCeti.ExactStructure.conflation_baseChange` and
 `TauCeti.ExactStructure.conflation_comp_of_isPullback` for the chosen exact structure.
-Only pullbacks of deflations are needed.
+Only pullbacks of deflations are needed. The construction preserves the chosen quotient
+objects, even for a property that distinguishes isomorphic objects. The formulas for
+isomorphism classes follow by applying `toSkeleton`.
 -/
 
 public section
 
-namespace CategoryTheory.ObjectProperty.FiniteFlag
+namespace TauCeti.ExactStructure.FiniteFlag
 
-open Limits TauCeti
+open CategoryTheory CategoryTheory.Limits
 
 variable {C : Type*} [Category* C] [Preadditive C] [HasZeroObject C] [HasBinaryBiproducts C]
   {E : ExactStructure C} {P : ObjectProperty C} {m n : ℕ}
@@ -74,7 +77,7 @@ private theorem exists_prefix (hS : E.Conflation S) (F : FiniteFlag E P S.X₁ m
     letI := (E.isKernelCokernelPair S hS).mono_f
     letI : Mono d := sq.mono_fst_of_mono
     ∃ H : FiniteFlag E P D (m + i.val),
-      H.factors = F.factors ++ G.factors.take i.val ∧
+      List.ofFn H.piece = List.ofFn F.piece ++ (List.ofFn G.piece).take i.val ∧
       H.stages.map (Subobject.map d).obj = F.stages.map (Subobject.map S.f).obj ++
         (G.stages.take i.val).map (Subobject.pullbackAlong S.g
           (fun j ↦ E.hasPullbacks_deflations.hasPullback j (E.isDeflation_g hS))) := by
@@ -99,14 +102,15 @@ private theorem exists_prefix (hS : E.Conflation S) (F : FiniteFlag E P S.X₁ m
     have : HasPullback p u := E.hasPullbacks_deflations.hasPullback u (E.isDeflation_g hp)
     have t := IsPullback.of_hasPullback p u
     have prev := t.paste_horiz sq
-    have hu := D.stepMap_stepι f
-    simp only [← FilteredObject.filtration_ι_app] at hu
-    rw [hu] at prev
+    rw [G.filtration.stepMap_ι_app f] at prev
     obtain ⟨H, hf, hs⟩ := ih prev
     have h := E.conflation_comp_of_isPullback (G.conflation i) hp t
     refine ⟨H.snoc h (G.factor i), ?_, ?_⟩
-    · rw [factors_snoc, hf, Fin.val_succ, List.take_succ_eq_append_getElem (by simp)]
-      simp only [getElem_factors, List.append_assoc, Fin.val_castSucc]
+    · rw [piece_snoc, List.ofFn_succ', List.concat_eq_append, Fin.val_succ,
+        List.take_succ_eq_append_getElem (by simp)]
+      simp only [Fin.snoc_castSucc, Fin.snoc_last, List.getElem_ofFn]
+      rw [← List.append_assoc]
+      exact congrArg (· ++ [G.piece i]) hf
     · rw [stages_snoc, List.map_append]
       simp only [List.map_map, Function.comp_def, ← Subobject.map_comp]
       rw [hs, Fin.val_succ, List.take_succ_eq_append_getElem (by simp)]
@@ -116,7 +120,7 @@ private theorem exists_prefix (hS : E.Conflation S) (F : FiniteFlag E P S.X₁ m
 private theorem exists_append (hS : E.Conflation S) (F : FiniteFlag E P S.X₁ m)
     (G : FiniteFlag E P S.X₃ n) :
     letI := (E.isKernelCokernelPair S hS).mono_f
-    ∃ H : FiniteFlag E P S.X₂ (m + n), H.factors = F.factors ++ G.factors ∧
+    ∃ H : FiniteFlag E P S.X₂ (m + n), H.piece = Fin.append F.piece G.piece ∧
       H.stages = F.stages.map (Subobject.map S.f).obj ++
         G.stages.map (Subobject.pullbackAlong S.g
           (fun j ↦ E.hasPullbacks_deflations.hasPullback j (E.isDeflation_g hS))) := by
@@ -126,7 +130,9 @@ private theorem exists_append (hS : E.Conflation S) (F : FiniteFlag E P S.X₁ m
   have := E.hasPullbacks_deflations.hasPullback u (E.isDeflation_g hS)
   obtain ⟨H, hf, hs⟩ := exists_prefix hS F G (Fin.last n) (IsPullback.of_hasPullback S.g u)
   refine ⟨H.ofIso (asIso (pullback.fst S.g u)), ?_, ?_⟩
-  · simpa only [factors_ofIso, Fin.val_last, List.take_of_length_le G.length_factors.le] using hf
+  · apply List.ofFn_injective
+    simpa only [piece_ofIso, Fin.val_last, List.ofFn_fin_append,
+      List.take_of_length_le (List.length_ofFn (f := G.piece)).le] using hf
   · simpa only [stages_ofIso, asIso_hom, Fin.val_last,
       List.take_of_length_le G.length_stages.le] using hs
 
@@ -136,11 +142,19 @@ noncomputable def append (F : FiniteFlag E P S.X₁ m) (hS : E.Conflation S)
     (G : FiniteFlag E P S.X₃ n) : FiniteFlag E P S.X₂ (m + n) :=
   (exists_append hS F G).choose
 
+/-- Concatenation preserves the chosen quotients of both flags in order. -/
+@[simp]
+lemma piece_append (F : FiniteFlag E P S.X₁ m) (hS : E.Conflation S)
+    (G : FiniteFlag E P S.X₃ n) :
+    (F.append hS G).piece = Fin.append F.piece G.piece :=
+  (exists_append hS F G).choose_spec.1
+
 /-- The subobject factors precede the quotient factors, with each order preserved. -/
 @[simp]
 lemma factors_append (F : FiniteFlag E P S.X₁ m) (hS : E.Conflation S)
-    (G : FiniteFlag E P S.X₃ n) : (F.append hS G).factors = F.factors ++ G.factors :=
-  (exists_append hS F G).choose_spec.1
+    (G : FiniteFlag E P S.X₃ n) : (F.append hS G).factors = F.factors ++ G.factors := by
+  rw [factors_def, List.ofFn_comp', piece_append, List.ofFn_fin_append, List.map_append]
+  simp only [List.map_ofFn, Function.comp_def, factors_def]
 
 /-- The stages are the direct images of the subobject flag followed by the inverse
 images of the quotient flag, omitting the initial zero of the quotient flag. -/
@@ -160,13 +174,13 @@ variable {Q : ObjectProperty C} {X : C} (F : FiniteFlag E Q X n) {k : Fin n → 
 
 private theorem exists_refinement :
     ∃ H : FiniteFlag E P X (∑ i, k i),
-      H.factors = (List.ofFn fun i ↦ (G i).factors).flatten ∧
+      List.ofFn H.piece = (List.ofFn fun i ↦ List.ofFn (G i).piece).flatten ∧
       H.stages = (List.ofFn fun i ↦ F.liftedStages i (G i)).flatten := by
-  let blocks := List.ofFn fun i ↦ (G i).factors
+  let blocks := List.ofFn fun i ↦ List.ofFn (G i).piece
   let stages := List.ofFn fun i ↦ F.liftedStages i (G i)
   have aux (i : Fin (n + 1)) :
       ∃ H : FiniteFlag E P (F.filtration.obj i) ((List.ofFn k).take i.val).sum,
-        H.factors = (blocks.take i.val).flatten ∧
+        List.ofFn H.piece = (blocks.take i.val).flatten ∧
         H.stages.map (Subobject.map (F.filtration.ι.app i)).obj =
           (stages.take i.val).flatten := by
     induction i using Fin.induction with
@@ -175,15 +189,13 @@ private theorem exists_refinement :
       obtain ⟨H, hf, hs⟩ := ih
       rw [Fin.val_succ, List.take_succ_eq_append_getElem (by simp), List.sum_append,
         List.sum_singleton, List.getElem_ofFn]
-      obtain ⟨K, hK, hK'⟩ := exists_append (F.conflation i) H (G i)
-      refine ⟨K, hK.trans ?_, (congrArg (List.map _) hK').trans ?_⟩
-      · rw [hf, List.take_succ_eq_append_getElem (l := blocks)
+      refine ⟨H.append (F.conflation i) (G i), ?_, ?_⟩
+      · rw [piece_append, List.ofFn_fin_append, hf, List.take_succ_eq_append_getElem (l := blocks)
           (by simp [blocks]), List.flatten_append, List.flatten_singleton]
         simp only [blocks, List.getElem_ofFn, Fin.val_castSucc]
-      · have hu := (FilteredObject.mk X F.filtration).stepMap_stepι
-          (homOfLE (Fin.castSucc_le_succ i))
-        simp only [← FilteredObject.filtration_ι_app] at hu
-        simp only [List.map_append, List.map_map, Function.comp_def, ← Subobject.map_comp, hu, hs]
+      · rw [stages_append]
+        simp only [List.map_append, List.map_map, Function.comp_def, ← Subobject.map_comp,
+          Filtration.stepMap_ι_app, hs]
         rw [List.take_succ_eq_append_getElem (l := stages) (by simp [stages]),
           List.flatten_append, List.flatten_singleton]
         simp only [stages, List.getElem_ofFn, Fin.val_castSucc, liftedStages,
@@ -193,7 +205,7 @@ private theorem exists_refinement :
   rw [← Fin.sum_ofFn, ← List.take_of_length_le
     (l := List.ofFn k) (i := n) (by simp)]
   refine ⟨H.ofIso (asIso (F.filtration.ι.app (Fin.last n))), ?_, ?_⟩
-  · simpa only [factors_ofIso, Fin.val_last, List.take_of_length_le
+  · simpa only [piece_ofIso, Fin.val_last, List.take_of_length_le
       (l := blocks) (i := n) (by simp [blocks])] using hf
   · simpa only [stages_ofIso, asIso_hom, Fin.val_last, List.take_of_length_le
       (l := stages) (i := n) (by simp [stages])] using hs
@@ -203,11 +215,26 @@ lengths, which may vary and may be zero. -/
 noncomputable def refinement : FiniteFlag E P X (∑ i, k i) :=
   (F.exists_refinement G).choose
 
+/-- The chosen quotients of the refinement form the concatenation of the blocks. -/
+@[simp]
+lemma ofFn_piece_refinement :
+    List.ofFn (F.refinement G).piece = (List.ofFn fun i ↦ List.ofFn (G i).piece).flatten :=
+  (F.exists_refinement G).choose_spec.1
+
+/-- Position `j` of block `i` retains its original quotient object. -/
+@[simp]
+lemma piece_refinement (i : Fin n) (j : Fin (k i)) :
+    (F.refinement G).piece (finSigmaFinEquiv ⟨i, j⟩) = (G i).piece j := by
+  have h := List.getElem?_flatten_ofFn (fun p ↦ (G p).piece) i j
+  rw [← ofFn_piece_refinement] at h
+  simpa only [List.getElem?_ofFn, dite_eq_left (Fin.isLt _), Fin.eta, Option.some.injEq] using h
+
 /-- Refinement reads the factors of each block in the order of the original flag. -/
 @[simp]
 lemma factors_refinement :
-    (F.refinement G).factors = (List.ofFn fun i ↦ (G i).factors).flatten :=
-  (F.exists_refinement G).choose_spec.1
+    (F.refinement G).factors = (List.ofFn fun i ↦ (G i).factors).flatten := by
+  rw [factors_def, List.ofFn_comp', ofFn_piece_refinement, List.map_flatten]
+  simp only [List.map_ofFn, Function.comp_def, factors_def]
 
 /-- Refinement inserts the inverse images of the chosen intermediate subobjects. -/
 @[simp]
@@ -217,4 +244,4 @@ lemma stages_refinement :
 
 end Refinement
 
-end CategoryTheory.ObjectProperty.FiniteFlag
+end TauCeti.ExactStructure.FiniteFlag
