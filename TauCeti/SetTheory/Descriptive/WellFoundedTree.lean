@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.SetTheory.Descriptive.Tree
+import Mathlib.Data.Set.Finite.List
 
 /-!
 # Bodies of descriptive trees, strict extension and the tree representation of analytic sets
@@ -200,11 +201,6 @@ theorem wellFounded_strictExt_iff (T : tree A) : WellFounded (StrictExt T) ↔ b
 
 /-! ### Compactness and König's lemma on finite alphabets -/
 
-private lemma finite_length_eq [Finite A] (n : ℕ) : ({σ : List A | σ.length = n}).Finite := by
-  refine ((Set.finite_univ : (Set.univ : Set (Fin n → A)).Finite).image List.ofFn).subset ?_
-  rintro σ (rfl : σ.length = n)
-  exact ⟨fun i => σ[i.val], Set.mem_univ _, by simp⟩
-
 /-- Over a finite alphabet, a descriptive tree is infinite if and only if it contains nodes of
 every length. -/
 theorem infinite_iff_forall_exists_length [Finite A] :
@@ -212,13 +208,12 @@ theorem infinite_iff_forall_exists_length [Finite A] :
   constructor
   · intro hT n
     by_contra! hno
-    have hsub : (T : Set (List A)) ⊆ ⋃ m < n, {σ : List A | σ.length = m} := by
+    have hsub : (T : Set (List A)) ⊆ {σ : List A | σ.length < n} := by
       intro σ hσ
-      by_cases hlt : σ.length < n
-      · exact Set.mem_iUnion₂.2 ⟨σ.length, hlt, rfl⟩
-      · exact False.elim (hno (σ.take n) (mem_of_prefix (σ.take_prefix n) hσ)
-          (List.length_take_of_le (Nat.le_of_not_lt hlt)))
-    exact hT (((Set.finite_lt_nat n).biUnion fun m _ => finite_length_eq m).subset hsub)
+      by_contra hlt
+      exact hno (σ.take n) (mem_of_prefix (σ.take_prefix n) hσ)
+        (List.length_take_of_le (Nat.le_of_not_lt hlt))
+    exact hT ((List.finite_length_lt A n).subset hsub)
   · intro h
     exact Set.infinite_of_injective_forall_mem
       (fun m n hmn => by
@@ -272,14 +267,14 @@ theorem infinite_iInf_of_antitone [Finite A] {T : ℕ → tree A} (hanti : Antit
   rw [infinite_iff_forall_exists_length]
   intro n
   by_contra! hno
-  let S : Finset (List A) := (finite_length_eq (A := A) n).toFinset
+  let S : Finset (List A) := (List.finite_length_eq A n).toFinset
   have hmem : ∀ σ ∈ S, ∃ k, σ ∉ T k := fun σ hσ =>
     not_forall.1 fun hk => hno σ (CompleteSublattice.mem_iInf.2 hk)
-      ((finite_length_eq n).mem_toFinset.1 hσ)
+      ((List.finite_length_eq A n).mem_toFinset.1 hσ)
   choose k hk using hmem
   let K : ℕ := S.sup (fun σ => if h : σ ∈ S then k σ h else 0)
   obtain ⟨σ, hσK, hσlen⟩ := (infinite_iff_forall_exists_length.1 (hinf K)) n
-  have hσS : σ ∈ S := (finite_length_eq n).mem_toFinset.2 hσlen
+  have hσS : σ ∈ S := (List.finite_length_eq A n).mem_toFinset.2 hσlen
   have hle : k σ hσS ≤ K := by
     simpa [dite_eq_left hσS] using Finset.le_sup (f := fun σ => if h : σ ∈ S then k σ h else 0) hσS
   exact hk σ hσS (hanti hle hσK)
