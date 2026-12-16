@@ -67,6 +67,8 @@ local Sobolev classes under changes of chart and trivialization
 * `TauCeti.SobolevSection.mem_range_ofContMDiffSection_comp_ofLE_iff`: the elements of
   `W^{k,p}(V)` given by `C^∞` sections are those whose chart data are the coordinates of a `C^∞`
   section.
+* `TauCeti.SobolevSection.ofContMDiffSection_comp_ofLE_injective`: distinct `C^∞` sections give
+  distinct elements of `W^{k,p}(V)`.
 * `TauCeti.SobolevSection.exists_norm_contMDiffSMulL_le`: sections cut off inside one chart are
   controlled in `W^{k,p}(V)` by their components in that chart.
 * `TauCeti.SobolevSection.dense_ofContMDiffSection_contMDiff`,
@@ -128,6 +130,15 @@ theorem mem_range_ofContMDiffSection_comp_ofLE_iff {w : SobolevSection A μ p k}
   refine ⟨?_, fun ⟨s, hs⟩ ↦ ⟨s, eq_of_ae_eq_coord (h s) hs⟩⟩
   rintro ⟨s, rfl⟩
   exact ⟨s, h s⟩
+
+variable (A μ p k) in
+/-- Distinct `C^∞` sections give distinct elements of `W^{k,p}(V)`: the inclusion of `C^∞`
+sections as `Cᵏ` sections is injective (`ContMDiffSection.ofLE_injective`), and so is
+`TauCeti.SobolevSection.ofContMDiffSection`. -/
+theorem ofContMDiffSection_comp_ofLE_injective :
+    Function.Injective ((ofContMDiffSection A μ p k).comp
+      (ContMDiffSection.ofLE (I := 𝓘(ℝ, E)) (F := F) (V := V) ENat.LEInfty.out)) :=
+  (ofContMDiffSection_injective A μ p k).comp (ContMDiffSection.ofLE_injective _)
 
 end General
 
