@@ -9,6 +9,8 @@ public import TauCeti.Probability.Gibbs.Dobrushin
 public import TauCeti.Probability.Gibbs.Potential.SingleSite
 import TauCeti.Analysis.SpecialFunctions.Artanh
 import TauCeti.MeasureTheory.Measure.Tilted
+import TauCeti.Topology.Algebra.InfiniteSum.Basic
+import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 
 /-!
 # Dobrushin's coefficients of a potential with an a priori measure
@@ -147,7 +149,7 @@ theorem tsum_dobrushinCoeff_gibbsKernelWith_le (hΦ : Φ.IsAdmissible ρ) (i : I
         (((B : Finset I).card - 1 : ℕ) : ℝ≥0∞) * Φ.oscENNReal B) / 2 := by
   rw [div_eq_mul_inv, ← ENNReal.tsum_mul_right]
   simp only [mul_assoc]
-  refine tsum_le_tsum_card_sub_one_mul (e := fun B ↦ Φ.oscENNReal B * 2⁻¹) ?_ fun j _ ↦ ?_
+  refine ENNReal.tsum_le_tsum_card_sub_one_mul (e := fun B ↦ Φ.oscENNReal B * 2⁻¹) ?_ fun j _ ↦ ?_
   · -- `c_{ii} = 0`: the single-site law at `i` does not see the spin at `i`.
     refine le_antisymm (dobrushinCoeff_le fun ω ω' h A hA ↦ ?_) bot_le
     rw [gibbsKernelWith_singleton_apply_setOf_mem Γ hΦ i ω hA,

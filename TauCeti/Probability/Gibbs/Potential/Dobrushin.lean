@@ -9,6 +9,8 @@ public import TauCeti.Probability.Gibbs.Dobrushin
 public import TauCeti.Probability.Gibbs.Potential.Specification
 import TauCeti.Analysis.SpecialFunctions.Artanh
 import TauCeti.Analysis.SpecialFunctions.Softmax.Lipschitz
+import TauCeti.Topology.Algebra.InfiniteSum.Basic
+import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 
 /-!
 # Dobrushin's condition for the specification of a potential
@@ -105,8 +107,13 @@ theorem dobrushinCoeff_gibbsKernel_le_tanh (hΦ : Φ.IsAbsSummable) (i j : I) :
       -Φ.hamiltonian {i} (update ω'.val i s)| ≤
         ∑' B : {B : Finset I // i ∈ B ∧ j ∈ B}, Φ.osc B := by
     rw [neg_sub_neg, ← hT]
-    refine abs_hamiltonian_sub_le_tsum_osc {i} (hΦ.summable_supNorm {i})
-      (fun B _ ↦ Φ.bddAbove_range_abs_apply B) fun k hk ↦ ?_
+    have hs : Summable fun B : {B : Finset I // ¬Disjoint B {i} ∧ j ∈ B} ↦ Φ.osc B :=
+      (((hΦ.summable_supNorm {i}).comp_injective (Set.inclusion_injective
+        (s := {B : Finset I | ¬Disjoint B {i} ∧ j ∈ B}) (t := {B : Finset I | ¬Disjoint B {i}})
+          fun _ hB ↦ hB.1)).mul_left 2).of_nonneg_of_le (fun _ ↦ Φ.osc_nonneg _)
+        fun B ↦ Φ.osc_le_two_mul_supNorm B
+    refine abs_hamiltonian_sub_le_tsum_osc {i} hs (fun B ↦ Φ.bddAbove_range_abs_apply B)
+      fun k hk ↦ ?_
     by_cases hki : k = i
     · simp [hki]
     · simp [update_of_ne hki, hωω' k hk]
@@ -140,7 +147,7 @@ theorem tsum_dobrushinCoeff_gibbsKernel_le (hΦ : Φ.IsAbsSummable) (i : I)
   set e : Finset I → ℝ≥0∞ := fun B ↦ ENNReal.ofReal ((1 / 2) * Φ.osc B)
   have hdiag := Specification.dobrushinCoeff_self (gibbsSpecification Γ hΦ) i
   simp only [gibbsSpecification_kernel] at hdiag
-  refine (tsum_le_tsum_card_sub_one_mul (e := e) hdiag fun j _ ↦ ?_).trans (le_of_eq ?_)
+  refine (ENNReal.tsum_le_tsum_card_sub_one_mul (e := e) hdiag fun j _ ↦ ?_).trans (le_of_eq ?_)
   · refine (dobrushinCoeff_gibbsKernel_le Γ hΦ i j).trans (le_of_eq ?_)
     have hs : Summable fun B : {B : Finset I // i ∈ B ∧ j ∈ B} ↦ (1 / 2) * Φ.osc B :=
       Summable.of_nonneg_of_le (fun _ ↦ mul_nonneg (by norm_num) (Φ.osc_nonneg _))
