@@ -40,8 +40,9 @@ cap, this is the first Chern number of the sphere bounded by two caps of `γ` of
 homotopy `w` from `γ₀` to the collared concatenation of `γ₁` and `γ₂`
 (`TauCeti.Geometry.Symplectic.Floer.Cap.Area`). For smooth based caps `u₀`, `u₁`, `u₂` of the three
 loops, with frames `χ₀`, `χ₁`, `χ₂` over them as above, where the frames over the two input caps
-agree at the base point, the raw cap `pantsGlue P D₁ D₂` of `γ₀` glued from the raw caps of `u₁`
-and `u₂` along the class `P` of the pair of pants satisfies
+agree at the base point, write `Dᵢ` for the raw cap (`homotopyClass`) of `uᵢ`, for `i = 0, 1, 2`,
+and `P` for the class of the pair of pants. The raw cap `pantsGlue P D₁ D₂` of `γ₀` glued from
+`D₁` and `D₂` along `P` satisfies
 
 `c₁(pantsGlue P D₁ D₂ -ᵥ D₀) = c₁^χ(w)`
 
@@ -56,7 +57,7 @@ shows that `2 c₁^χ(w) + CZ^χ(Φ₁) + CZ^χ(Φ₂) - CZ^χ(Φ₀)` does not 
 ends, and the identity above reads the term `2 c₁^χ(w)`, in frames which extend over the caps, as
 `2 c₁(pantsGlue P D₁ D₂ -ᵥ D₀)`, a statement about raw caps.
 
-**The proof.** The glued cap `W = rectangleTrans w u₂` of `γ₁` is a smooth based cap
+**The proof for a cylinder.** The glued cap `W = rectangleTrans w u₂` of `γ₁` is a smooth based cap
 (`TauCeti.Floer.IsSmoothBasedHomotopy.rectangleTrans`) whose raw cap is `w ≫ u₂`; choose a frame `χ`
 over it, constant on its edges (`TauCeti.Floer.IsSmoothBasedCap.exists_frame_eq_on_edges`). Along
 `γ₁`, where `W` is at `s = 0`, the frame `χ₁` is `χ ∘ k`, and along `γ₂`, where `W` is at
