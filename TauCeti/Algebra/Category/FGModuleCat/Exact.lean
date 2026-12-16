@@ -67,167 +67,57 @@ private lemma apply_eq_zero_of_comp_eq_zero {X Y Z : FGModuleCat.{v} R}
     rfl
   rwa [CategoryTheory.comp_apply] at h2
 
-/-- The left homology data of a complex of finitely generated modules whose image in
-all modules is short exact: the cycles are the range of `f` (a finitely generated
-module, as a quotient of the source), the homology is zero, and the kernel universal
-property is supplied by the identification of the range of `f` with the kernel of `g`
-in all modules. -/
-private def leftHomologyData_of_map_shortExact
-    {C : ShortComplex (FGModuleCat.{v} R)}
-    (h : (C.map (ModuleCat.isFG R).ι).ShortExact) : C.LeftHomologyData := by
-  have hrk : LinearMap.range C.f.hom.hom = LinearMap.ker C.g.hom.hom :=
-    h.exact.moduleCat_range_eq_ker
-  let K : FGModuleCat.{v} R := FGModuleCat.of R (↥(LinearMap.range C.f.hom.hom))
-  let iK : K ⟶ C.X₂ := FGModuleCat.ofHom (LinearMap.range C.f.hom.hom).subtype
-  have : Mono iK :=
-    ConcreteCategory.mono_of_injective iK (fun a b hab => Subtype.ext hab)
-  have wiK : iK ≫ C.g = 0 := by
-    ext ⟨y, hy⟩
-    -- Definitional crossing: a morphism applies as its underlying linear map.
-    change C.g y = 0
-    exact LinearMap.mem_ker.mp (hrk ▸ hy)
-  have hi : IsLimit (KernelFork.ofι iK wiK) :=
-    KernelFork.IsLimit.ofι' iK wiK (fun {A} k hk => by
-      have hfac : ∀ a : ↥A, k a ∈ LinearMap.range C.f.hom.hom := by
-        intro a
-        rw [hrk]
-        exact LinearMap.mem_ker.mpr (apply_eq_zero_of_comp_eq_zero (R := R) hk a)
-      exact ⟨FGModuleCat.ofHom (k.hom.hom.codRestrict _ hfac), by
-        ext a
-        rfl⟩)
-  exact {
-    K := K
-    H := FGModuleCat.of R (↥(⊥ : Submodule R ↥C.X₂))
-    i := iK
-    π := 0
-    wi := wiK
-    hi := hi
-    wπ := comp_zero
-    hπ := by
-      have hf' : Epi (hi.lift (KernelFork.ofι C.f C.zero)) := by
-        apply ConcreteCategory.epi_of_surjective
-        rintro ⟨y, hy⟩
-        obtain ⟨a, ha⟩ := hy
-        refine ⟨a, ?_⟩
-        have hfac : (hi.lift (KernelFork.ofι C.f C.zero)) ≫ iK = C.f :=
-          Fork.IsLimit.lift_ι hi
-        have h5 : iK ((hi.lift (KernelFork.ofι C.f C.zero)) a) = C.f a := by
-          rw [← CategoryTheory.comp_apply, hfac]
-        apply Subtype.ext
-        -- Definitional crossing: `iK` is the subtype inclusion.
-        change iK ((hi.lift (KernelFork.ofι C.f C.zero)) a) = y
-        rw [h5]
-        exact ha
-      exact CokernelCofork.IsColimit.ofEpiOfIsZero _ hf'
-        (FGModuleCat.isZero_iff_subsingleton
-          (M := FGModuleCat.of R (↥(⊥ : Submodule R ↥C.X₂))).mpr inferInstance) }
-
-/-- The morphism induced by `g` on the quotient of `X₂` by the range of `f` is a
-monomorphism, when the range of `f` is the kernel of `g`. -/
-private lemma mono_desc_of_map_shortExact
-    {C : ShortComplex (FGModuleCat.{v} R)}
-    (hrk : LinearMap.range C.f.hom.hom = LinearMap.ker C.g.hom.hom)
-    {Q : FGModuleCat.{v} R} {pQ : C.X₂ ⟶ Q} {wpQ : C.f ≫ pQ = 0}
-    (hp : IsColimit (CokernelCofork.ofπ pQ wpQ)) :
-    Mono (hp.desc (CokernelCofork.ofπ C.g C.zero)) := by
-  apply ConcreteCategory.mono_of_injective
-  intro z₁ z₂ hz
-  have : Epi pQ := epi_of_isColimit_cofork hp
-  have hsurj : Function.Surjective pQ := (ModuleCat.epi_iff_surjective _).1
-    ((forget₂ (FGModuleCat R) (ModuleCat R)).map_epi pQ)
-  obtain ⟨x₁, rfl⟩ := hsurj z₁
-  obtain ⟨x₂, rfl⟩ := hsurj z₂
-  have hfac : pQ ≫ hp.desc (CokernelCofork.ofπ C.g C.zero) = C.g :=
-    IsColimit.fac hp (CokernelCofork.ofπ C.g C.zero) WalkingParallelPair.one
-  have e1 : hp.desc (CokernelCofork.ofπ C.g C.zero) (pQ x₁) = C.g x₁ := by
-    rw [← CategoryTheory.comp_apply, hfac]
-  have e2 : hp.desc (CokernelCofork.ofπ C.g C.zero) (pQ x₂) = C.g x₂ := by
-    rw [← CategoryTheory.comp_apply, hfac]
-  rw [e1, e2] at hz
-  have hdiff : x₁ - x₂ ∈ LinearMap.range C.f.hom.hom := by
-    rw [hrk]
-    rw [LinearMap.mem_ker, map_sub, sub_eq_zero]
-    exact hz
-  have hzero : pQ (x₁ - x₂) = 0 := by
-    obtain ⟨a, ha⟩ := hdiff
-    have h4 : pQ (C.f a) = 0 := apply_eq_zero_of_comp_eq_zero (R := R) wpQ a
-    rw [← ha]
-    exact h4
-  have h4 : pQ x₁ - pQ x₂ = 0 := by
-    rw [← map_sub]
-    exact hzero
-  exact sub_eq_zero.mp h4
-
-/-- The right homology data of a complex of finitely generated modules whose image
-in all modules is short exact: the opcycles are `X₂` modulo the range of `f` (a
-finitely generated module, as a quotient), the homology is zero, and the cokernel
-universal property holds because any map out of `X₂` killing `f` factors through
-the quotient by the range of `f` already in all modules. -/
-private def rightHomologyData_of_map_shortExact
-    {C : ShortComplex (FGModuleCat.{v} R)}
-    (h : (C.map (ModuleCat.isFG R).ι).ShortExact) : C.RightHomologyData := by
-  have hrk : LinearMap.range C.f.hom.hom = LinearMap.ker C.g.hom.hom :=
-    h.exact.moduleCat_range_eq_ker
-  let Q : FGModuleCat.{v} R := FGModuleCat.of R (↥C.X₂ ⧸ LinearMap.range C.f.hom.hom)
-  let pQ : C.X₂ ⟶ Q := FGModuleCat.ofHom (LinearMap.range C.f.hom.hom).mkQ
-  have hpQepi : Epi pQ := ConcreteCategory.epi_of_surjective pQ
-    (fun z => Submodule.Quotient.mk_surjective _ z)
-  have wpQ : C.f ≫ pQ = 0 := by
-    ext x
-    -- Definitional crossing: applying an `FGModuleCat` morphism to an element is
-    -- definitionally applying its underlying linear map.
-    change (LinearMap.range C.f.hom.hom).mkQ (C.f x) = 0
-    rw [Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
-    exact LinearMap.mem_range_self _ _
-  have hp : IsColimit (CokernelCofork.ofπ pQ wpQ) :=
-    CokernelCofork.IsColimit.ofπ' pQ wpQ (fun {A} e he => by
-      have hle : LinearMap.range C.f.hom.hom ≤ LinearMap.ker e.hom.hom := by
-        intro y hy
-        obtain ⟨a, rfl⟩ := hy
-        -- Definitional crossing: membership in `LinearMap.ker e.hom.hom` unfolds
-        -- definitionally to the underlying map applied to `C.f a` vanishing.
-        change e (C.f a) = 0
-        exact apply_eq_zero_of_comp_eq_zero (R := R) he a
-      exact ⟨FGModuleCat.ofHom ((LinearMap.range C.f.hom.hom).liftQ e.hom.hom hle), by
-        ext x
-        rfl⟩)
-  exact {
-    Q := Q
-    H := FGModuleCat.of R (↥(⊥ : Submodule R ↥C.X₂))
-    p := pQ
-    ι := 0
-    wp := wpQ
-    hp := hp
-    wι := zero_comp
-    hι := KernelFork.IsLimit.ofMonoOfIsZero _
-      (mono_desc_of_map_shortExact (R := R) hrk hp)
-      (FGModuleCat.isZero_iff_subsingleton
-        (M := FGModuleCat.of R (↥(⊥ : Submodule R ↥C.X₂))).mpr inferInstance) }
-
 /-- A complex of finitely generated modules whose image in all modules is short
-exact is short exact. -/
+exact is short exact: the kernel and cokernel universal properties in all modules,
+given by short exactness of the image, are reflected along the fully faithful
+inclusion `(ModuleCat.isFG R).ι`, giving `C.X₁` as the kernel of `C.g` and `C.X₃`
+as the cokernel of `C.f`; the induced maps `f'` and `g'` are then identities, so
+the homology is zero on both sides. -/
 private lemma shortExact_of_map_shortExact
     {C : ShortComplex (FGModuleCat.{v} R)}
     (h : (C.map (ModuleCat.isFG R).ι).ShortExact) : C.ShortExact := by
-  let leftData := leftHomologyData_of_map_shortExact (R := R) h
-  let rightData := rightHomologyData_of_map_shortExact (R := R) h
-  let homData : C.HomologyData := {
-    left := leftData
-    right := rightData
-    iso := Iso.refl _
-    comm := by
-      ext ⟨y, hy⟩
-      symm
-      -- Definitional crossing: the quotient morphism's application is
-      -- definitionally `Submodule.mkQ` of the range applied to the element.
-      change (LinearMap.range C.f.hom.hom).mkQ y = 0
-      rw [Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
-      exact hy }
+  have hi : IsLimit (KernelFork.ofι C.f C.zero) :=
+    isLimitOfReflects (ModuleCat.isFG R).ι
+      ((isLimitMapConeForkEquiv' _ C.zero).symm h.fIsKernel)
+  have hp : IsColimit (CokernelCofork.ofπ C.g C.zero) :=
+    isColimitOfReflects (ModuleCat.isFG R).ι
+      ((isColimitMapCoconeCoforkEquiv' _ C.zero).symm h.gIsCokernel)
+  have hf' : hi.lift (KernelFork.ofι C.f C.zero) = 𝟙 C.X₁ := by
+    apply Fork.IsLimit.hom_ext hi; simp
+  have hg' : hp.desc (CokernelCofork.ofπ C.g C.zero) = 𝟙 C.X₃ := by
+    apply Cofork.IsColimit.hom_ext hp; simp
+  have hz : IsZero (FGModuleCat.of R (↥(⊥ : Submodule R ↥C.X₂))) :=
+    (FGModuleCat.isZero_iff_subsingleton
+      (M := FGModuleCat.of R (↥(⊥ : Submodule R ↥C.X₂)))).mpr inferInstance
+  let leftData : C.LeftHomologyData :=
+    { K := C.X₁
+      H := FGModuleCat.of R (↥(⊥ : Submodule R ↥C.X₂))
+      i := C.f
+      π := 0
+      wi := C.zero
+      hi := hi
+      wπ := comp_zero
+      hπ := CokernelCofork.IsColimit.ofEpiOfIsZero _
+        (hf' ▸ (inferInstance : Epi (𝟙 C.X₁))) hz }
+  let rightData : C.RightHomologyData :=
+    { Q := C.X₃
+      H := FGModuleCat.of R (↥(⊥ : Submodule R ↥C.X₂))
+      p := C.g
+      ι := 0
+      wp := C.zero
+      hp := hp
+      wι := zero_comp
+      hι := KernelFork.IsLimit.ofMonoOfIsZero _
+        (hg' ▸ (inferInstance : Mono (𝟙 C.X₃))) hz }
+  let homData : C.HomologyData :=
+    { left := leftData
+      right := rightData
+      iso := Iso.refl _ }
   exact {
-    exact := ⟨⟨homData, FGModuleCat.isZero_iff_subsingleton
-        (M := FGModuleCat.of R (↥(⊥ : Submodule R ↥C.X₂))).mpr inferInstance⟩⟩
+    exact := ⟨⟨homData, hz⟩⟩
     mono_f := ConcreteCategory.mono_of_injective C.f h.moduleCat_injective_f
     epi_g := ConcreteCategory.epi_of_surjective C.g h.moduleCat_surjective_g }
+
 /-- **Short exactness of a complex of finitely generated modules is detected in all
 modules**: over any ring, a short complex of finitely generated modules is short
 exact if and only if its image under the inclusion into all modules is short exact. -/
