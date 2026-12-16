@@ -26,10 +26,14 @@ The main points are:
 * The longest element `w₀,J` of `W_J` inverts exactly the positive roots of `M_J`, so it moves the
   Weyl vector to `w₀,J ρ = 2ρ_J^u - ρ`
   (`TauCeti.smul_weylVector_eq_twoParabolicWeylVector_sub`).
+* More generally, for a minimal representative `w` of its coset `W_J w`, `w⁻¹ w₀,J ρ + ρ` is the
+  sum of the positive roots that `w` carries into the unipotent radical
+  (`TauCeti.inv_mul_smul_weylVector_add_weylVector`). In higher Hida theory this is the trace
+  factor of the Hecke operators on the stratum of `w`.
 
-The last identity is what makes the weight shift `κ ↦ -w₀,J κ - 2ρ_J^u` of coherent Serre duality
-on a flag variety, or on a Shimura variety with Hodge parabolic `P_J`, an involution compatible
-with the `ρ`-shifted Weyl action: `(-w₀,J κ - 2ρ_J^u) + ρ = -w₀,J (κ + ρ)`.
+The identity `w₀,J ρ = 2ρ_J^u - ρ` is what makes the weight shift `κ ↦ -w₀,J κ - 2ρ_J^u` of
+coherent Serre duality on a flag variety, or on a Shimura variety with Hodge parabolic `P_J`, an
+involution compatible with the `ρ`-shifted Weyl action: `(-w₀,J κ - 2ρ_J^u) + ρ = -w₀,J (κ + ρ)`.
 
 ## Main definitions
 
@@ -39,6 +43,7 @@ with the `ρ`-shifted Weyl action: `(-w₀,J κ - 2ρ_J^u) + ρ = -w₀,J (κ + 
 
 * J. E. Humphreys, *Reflection Groups and Coxeter Groups*, CUP (1990), Section 1.10.
 * G. Boxer and V. Pilloni, *Higher Coleman theory*, §1.1 and §5.11.
+* G. Boxer and V. Pilloni, *Higher Hida theory for Siegel modular forms*, §4.3.
 -/
 
 public section
@@ -142,6 +147,45 @@ theorem smul_weylVector_eq_twoParabolicWeylVector_sub [Invertible (2 : R)] :
   rw [weylVector_def, smul_comm,
     smul_twoWeylVector_eq_two_smul_twoParabolicWeylVector_sub hw₀ hmax, smul_sub, smul_smul,
     invOf_mul_self, one_smul]
+
+open scoped Classical in
+include hw₀ hmax in
+/-- **`w⁻¹ w₀,J ρ + ρ` for a minimal coset representative.** If `w` is the minimal representative
+of its coset `W_J w`, then `w⁻¹ w₀,J ρ + ρ` is the sum of the positive roots that `w` carries into
+the unipotent radical; for `w = 1` it is `2ρ_J^u`. The hypothesis on `w` is needed: for `J` the
+simple root of `A₁` and `w` its reflection, the left side is that root and the right side `0`.
+
+Write `w⁻¹ w₀,J ρ + ρ = w⁻¹ 2ρ_J^u + (ρ - w⁻¹ ρ)`. The roots of the unipotent radical that `w⁻¹`
+makes negative are the inversions of `w⁻¹`, and their images under `w⁻¹` cancel
+`ρ - w⁻¹ ρ = ∑_{α > 0, w α < 0} α`; `w⁻¹` sends the others onto the positive roots `α` with
+`w α` in the unipotent radical. -/
+theorem inv_mul_smul_weylVector_add_weylVector [Invertible (2 : R)] {w : P.weylGroup}
+    (hw : (weylCoxeterSystem P b).IsMinimalCosetRep J w⁻¹) :
+    (w⁻¹ * w₀) • weylVector P b + weylVector P b =
+      ∑ i ∈ (posRootsFinset P b).filter (fun i ↦ P.weylGroupToPerm w i ∈ unipotentRoots P b J),
+        P.root i := by
+  let := P.indexNeg
+  have hsub : inversionsFinset P b w⁻¹ ⊆ unipotentRootsFinset P b J := fun i hi ↦
+    mem_unipotentRootsFinset.mpr
+      (inversions_subset_unipotentRoots hw ((mem_inversionsFinset P b w⁻¹ i).mp hi))
+  have hkeep : ∑ i ∈ unipotentRootsFinset P b J \ inversionsFinset P b w⁻¹,
+      P.root (P.weylGroupToPerm w⁻¹ i) = ∑ i ∈ (posRootsFinset P b).filter
+        (fun i ↦ P.weylGroupToPerm w i ∈ unipotentRoots P b J), P.root i := by
+    refine Finset.sum_equiv (P.weylGroupToPerm w⁻¹) (fun i ↦ ?_) fun _ _ ↦ rfl
+    have h : P.weylGroupToPerm w (P.weylGroupToPerm w⁻¹ i) = i := by
+      rw [map_inv, Equiv.Perm.coe_inv, Equiv.apply_symm_apply]
+    simp only [Finset.mem_sdiff, Finset.mem_filter, mem_unipotentRootsFinset, mem_unipotentRoots,
+      mem_inversionsFinset, mem_inversions, mem_posRootsFinset, mem_posRoots, h]
+    tauto
+  have hflip := sum_inversionsFinset_comp_neg_weylGroupToPerm P b w⁻¹ P.root
+  simp only [root_neg_index, Finset.sum_neg_distrib, inv_inv] at hflip
+  have hρ := smul_weylVector_sub_weylVector P b w⁻¹
+  rw [inv_inv, sub_eq_iff_eq_add] at hρ
+  rw [mul_smul, smul_weylVector_eq_twoParabolicWeylVector_sub hw₀ hmax, smul_sub,
+    twoParabolicWeylVector_def, Finset.smul_sum]
+  simp_rw [weylGroup_apply_root]
+  rw [← Finset.sum_sdiff hsub, hkeep, hρ, ← hflip]
+  abel
 
 end Weyl
 
