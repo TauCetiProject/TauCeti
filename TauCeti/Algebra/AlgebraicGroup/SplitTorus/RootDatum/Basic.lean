@@ -354,10 +354,8 @@ theorem coordinateRootDatum_coroot'_apply [Finite σ] (p : CoordinateRootIndex �
   simp [coordinateCoroot_apply, mul_sub, mul_ite]
 
 /-- The root indexed by `p = (i, j)` evaluates a cocharacter `y` to the difference `y i - y j` of
-two of its coordinates.
-
-Not `@[simp]`: `RootPairing.root'` is an `abbrev`, so `simp` would unfold the left-hand side
-before this lemma could fire. -/
+two of its coordinates. -/
+@[simp]
 theorem coordinateRootDatum_root'_apply [Finite σ] (p : CoordinateRootIndex σ) (y : σ → ℤ) :
     (coordinateRootDatum σ).root' p y = y p.val.1 - y p.val.2 := by
   classical
