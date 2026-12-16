@@ -8,6 +8,7 @@ module
 public import Mathlib.Basic.Rel
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.Relation
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 
 /-!
 # Pulling back sets of covectors
@@ -91,7 +92,7 @@ theorem covectorPullback_comp (hn : n ≠ 0) (g : C^n⟮J, Y; K, Z⟯) (f : C^n�
     (Γ : Set (CotangentBundle K Z)) :
     (g.comp f).covectorPullback Γ = f.covectorPullback (g.covectorPullback Γ) := by
   unfold covectorPullback
-  rw [← SetRel.preimage_comp, show ⇑(g.comp f) = g ∘ f from funext (g.comp_apply f)]
+  rw [← SetRel.preimage_comp, ContMDiffMap.coe_comp]
   congr 1
   ext ⟨p, q⟩
   simp only [SetRel.mem_comp, Set.mem_ofPred_eq, uncurry_apply_pair, Relation.Comp,
@@ -120,11 +121,8 @@ theorem _root_.Function.Surjective.comp_mfderiv_ne_zero
     {f : X → Y} {x : X} {η : TangentSpace J (f x) →L[𝕜] 𝕜}
     (hf : Surjective (mfderiv I J f x)) (hη : η ≠ 0) :
     η ∘L mfderiv I J f x ≠ 0 := by
-  intro h
-  apply hη
-  apply DFunLike.coe_injective
-  apply hf.injective_comp_right
-  simp only [← ContinuousLinearMap.coe_comp, h, ContinuousLinearMap.zero_comp]
+  simpa only [ContinuousLinearMap.zero_comp] using
+    mt (ContinuousLinearMap.cancel_right (f := η) (f' := 0) hf).mp hη
 
 /-- If every covector in `Γ` over `g y` pulls back nontrivially along `g` at `y` and `f` has
 surjective differential everywhere, then every covector in `Γ` over `g (f x)` pulls back
@@ -145,7 +143,7 @@ theorem comp_mfderiv_comp_ne_zero_of_surjective (g : C^n⟮J, Y; K, Z⟯) (f : C
   have hdg : MDifferentiableAt J K g (f x) := by
     by_contra h
     exact hη (by rw [mfderiv_zero_of_not_mdifferentiableAt h, ContinuousLinearMap.comp_zero])
-  rw [show ⇑(g.comp f) = g ∘ f from funext (g.comp_apply f), _root_.mfderiv_comp x hdg hdf,
+  rw [ContMDiffMap.coe_comp, _root_.mfderiv_comp x hdg hdf,
     ← ContinuousLinearMap.comp_assoc]
   exact hηf
 

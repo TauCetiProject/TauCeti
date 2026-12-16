@@ -1083,13 +1083,14 @@ theorem pullback_comp (g : C^∞⟮J, Y; K, Z⟯) (f : C^∞⟮I, X; J, Y⟯)
       p.snd ∘L mfderiv I K (g.comp f) x ≠ 0) :
     T.pullback (g.comp f) hgf =
       (T.pullback g hg).pullback f (g.comp_mfderiv_ne_zero_of_comp_pullback f hg hgf) := by
-  -- Compare the readings at `x` on the open set `W` where the coordinate expressions
-  -- `κ_f = c_(f x) ∘ f ∘ c_x⁻¹` and `κ_(g ∘ f) = c_(g (f x)) ∘ (g ∘ f) ∘ c_x⁻¹` are both defined.
+  -- Compare readings where the coordinate expressions of both `f` and `g ∘ f` are defined.
   refine ext_restrictCLM_chartReading
     (W := fun x ↦ f.chartPreimage (scalarDensityChart I x) (scalarDensityChart J (f x)) ⊓
       (g.comp f).chartPreimage (scalarDensityChart I x) (scalarDensityChart K (g (f x))))
     (fun x ↦ inf_le_left.trans f.chartPreimage_le)
-    (fun x ↦ ⟨extChartAt_mem_chartPreimage x, extChartAt_mem_chartPreimage (f := g.comp f) x⟩)
+    (fun x ↦ ⟨extChartAt_mem_chartPreimage x, by
+      rw [← g.comp_apply f]
+      exact extChartAt_mem_chartPreimage (f := g.comp f) x⟩)
     fun x ↦ ?_
   set c := scalarDensityChart I x
   set d := scalarDensityChart J (f x)
@@ -1114,8 +1115,10 @@ theorem pullback_comp (g : C^∞⟮J, Y; K, Z⟯) (f : C^∞⟮I, X; J, Y⟯)
   have hNfg := adjoint_fderiv_apply_ne_zero_of_comp (hκf.differentiableOn (by simp)) hWg
     hκg g.mapsTo_chartPreimage hNg hNcomp
   -- Restrict the intermediate reading to the domain of the coordinate expression of `g`.
-  rw [restrictCLM_chartReading_pullback_of_le hgf x hWgf,
-    restrictCLM_chartReading_pullback_of_le _ x hWf,
+  rw [restrictCLM_chartReading_pullback_of_le hgf x hWgf]
+  -- The restriction proof `hWgf` depends on the chart centre, so reduce it definitionally.
+  dsimp only [ContMDiffMap.comp_apply]
+  rw [restrictCLM_chartReading_pullback_of_le _ x hWf,
     ← Distribution.pullback_restrictCLM _ g.chartPreimage_le hWg]
   -- Pull the intermediate Haar factor out and cancel it by composition in Euclidean space.
   let r := (Measure.addHaarScalarFactor (Module.finBasis ℝ E').addHaar volume : ℝ) /
