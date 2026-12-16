@@ -156,6 +156,17 @@ theorem augmentation_hom_apply {A B : CompleteLocalAlg Λ k} (f : A ⟶ B) (a : 
     B.augmentation (f.hom.left.hom a) = A.augmentation a :=
   DFunLike.congr_fun (augmentation_comp f) a
 
+/-- A map `R → A` of augmented algebras into an object `A` of `\hat{C}_Λ` is compatible with the
+augmentations. -/
+theorem augmentation_comp_left_hom {R : Over (CommAlgCat.of Λ k)} {A : CompleteLocalAlg Λ k}
+    (f : R ⟶ A.obj) : A.augmentation.comp f.left.hom = R.hom.hom :=
+  congrArg CommAlgCat.Hom.hom (Over.w f)
+
+/-- The elementwise form of `augmentation_comp_left_hom`. -/
+theorem augmentation_left_hom_apply {R : Over (CommAlgCat.of Λ k)} {A : CompleteLocalAlg Λ k}
+    (f : R ⟶ A.obj) (x : R.left) : A.augmentation (f.left.hom x) = R.hom.hom x :=
+  DFunLike.congr_fun (augmentation_comp_left_hom f) x
+
 /-- Every morphism of `\hat{C}_Λ` is a local homomorphism. -/
 instance isLocalHom {A B : CompleteLocalAlg Λ k} (f : A ⟶ B) : IsLocalHom f.hom.left.hom where
   map_nonunit a ha := by
