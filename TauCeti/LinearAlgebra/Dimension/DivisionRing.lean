@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Dimension.Free
 public import TauCeti.Algebra.Algebra.Tower
 public import Mathlib.Algebra.Module.Submodule.Invariant
+import TauCeti.LinearAlgebra.End.Restrict
 import Mathlib.LinearAlgebra.Basis.VectorSpace
 
 /-!
@@ -44,10 +45,5 @@ theorem AlgHom.finrank_dvd_finrank_of_mem_invtSubmodule {K D V : Type*} [CommRin
     [Module K V] (ρ : D →ₐ[K] Module.End K V) {W : Submodule K V}
     (hW : ∀ x, W ∈ (ρ x).invtSubmodule) :
     Module.finrank K D ∣ Module.finrank K W :=
-  AlgHom.finrank_dvd_finrank
-    { toFun x := (ρ x).restrict (hW x)
-      map_one' := LinearMap.ext fun v ↦ Subtype.ext (LinearMap.congr_fun (map_one ρ) v)
-      map_mul' x y := LinearMap.ext fun v ↦ Subtype.ext (LinearMap.congr_fun (map_mul ρ x y) v)
-      map_zero' := LinearMap.ext fun v ↦ Subtype.ext (LinearMap.congr_fun (map_zero ρ) v)
-      map_add' x y := LinearMap.ext fun v ↦ Subtype.ext (LinearMap.congr_fun (map_add ρ x y) v)
-      commutes' r := LinearMap.ext fun v ↦ Subtype.ext (LinearMap.congr_fun (ρ.commutes r) v) }
+  AlgHom.finrank_dvd_finrank <| ρ.restrictEnd W fun x ↦
+    (Module.End.mem_invtSubmodule_iff_forall_mem_of_mem _).1 (hW x)

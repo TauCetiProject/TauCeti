@@ -113,7 +113,7 @@ divides `dim_K T₀B`, which is `dim B` by `finrank_tangentSpace_eq_dim`. -/
 theorem IsStable.finrank_dvd_finrank_tangentSpace {f : B ⟶ A}
     [SurjectiveOnStalks (Hom.toSchemeHom f)] {ι : D →ₐ[K] K ⊗[ℤ] End A} (h : IsStable f ι) :
     Module.finrank K D ∣ Module.finrank K B.TangentSpace := by
-  rw [← LinearMap.finrank_range_of_inj (injective_tangentSpaceMap f)]
+  rw [← LinearMap.finrank_range_of_inj (tangentSpaceMap_injective f)]
   refine ((End.tangentSpaceAlgHom A).comp ι).finrank_dvd_finrank_of_mem_invtSubmodule
     fun x ↦ ?_
   obtain ⟨β, hβ⟩ := h x

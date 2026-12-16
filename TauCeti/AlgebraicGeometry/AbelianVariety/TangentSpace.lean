@@ -37,7 +37,7 @@ dimension of `A`.
 * `AbelianVariety.tangentSpaceMap` dualizes the local ring `IsLocalRing.cotangentSpaceMap`
   for a homomorphism of abelian varieties, with identity and composition laws
   `AbelianVariety.tangentSpaceMap_id` and `AbelianVariety.tangentSpaceMap_comp`;
-* `AbelianVariety.injective_tangentSpaceMap`: a homomorphism that is surjective on stalks, such as
+* `AbelianVariety.tangentSpaceMap_injective`: a homomorphism that is surjective on stalks, such as
   a closed immersion, has injective differential.
 
 For an *affine* group scheme the same tangent space is described in Hopf-algebra terms elsewhere
@@ -283,7 +283,7 @@ lemma tangentSpaceMap_comp_apply {A B C : AbelianVariety K} (f : A ⟶ B) (g : B
 
 /-- A homomorphism that is surjective on stalks, such as a closed immersion, has injective
 differential at the identity. -/
-theorem injective_tangentSpaceMap {A B : AbelianVariety K} (f : A ⟶ B)
+theorem tangentSpaceMap_injective {A B : AbelianVariety K} (f : A ⟶ B)
     [SurjectiveOnStalks (Hom.toSchemeHom f)] : Function.Injective (tangentSpaceMap f) := by
   have hs : Function.Surjective (stalkMapZeroPoint f).hom := by
     rw [stalkMapZeroPoint_eq_stalkCongr_comp, CommRingCat.hom_comp, RingHom.coe_comp]
