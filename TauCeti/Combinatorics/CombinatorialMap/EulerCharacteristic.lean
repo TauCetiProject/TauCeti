@@ -269,7 +269,7 @@ variable {M}
 theorem IsPlanar.isConnected (hM : M.IsPlanar) : M.IsConnected := hM.1
 
 /-- A planar map has Euler characteristic `2`. -/
-theorem IsPlanar.eulerChar_eq (hM : M.IsPlanar) : M.eulerChar = 2 := hM.2
+theorem IsPlanar.eulerChar_eq_two (hM : M.IsPlanar) : M.eulerChar = 2 := hM.2
 
 /-- A map is planar iff it is connected of genus `0`. -/
 theorem isPlanar_iff_genus_eq_zero : M.IsPlanar ↔ M.IsConnected ∧ M.genus = 0 := by
@@ -284,7 +284,7 @@ theorem IsPlanar.genus_eq_zero (hM : M.IsPlanar) : M.genus = 0 :=
 /-- **Euler's formula for planar maps**: `V − E + F = 2`. -/
 theorem IsPlanar.vertexCount_sub_edgeCount_add_faceCount (hM : M.IsPlanar) :
     (M.vertexCount : ℤ) - M.edgeCount + M.faceCount = 2 := by
-  rw [← eulerChar_eq_vertexCount_sub_edgeCount_add_faceCount, hM.eulerChar_eq]
+  rw [← eulerChar_eq_vertexCount_sub_edgeCount_add_faceCount, hM.eulerChar_eq_two]
 
 end Finite
 
