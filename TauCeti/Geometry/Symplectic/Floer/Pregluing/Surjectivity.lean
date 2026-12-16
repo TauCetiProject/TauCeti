@@ -539,15 +539,17 @@ theorem exists_pos_forall_eventually_exists_rightInverse_ae_eq_jet_sub_preglue
       (Ksg := fun _ _ _ ↦ 0) (Ktg := fun _ z ↦ H z.2) hp hpt hJp hHp hx hxp hu hv
       (fun s t ↦ hup s t) (fun s t ↦ hvp s t) hκ hux hdux hvx hdvx hum hvxp hJz contDiff_const hHz
       hJz contDiff_const hHz (.of_forall fun _ _ ↦ ⟨rfl, rfl, rfl⟩)
-      (.of_forall fun _ _ ↦ ⟨rfl, rfl, rfl⟩) (.of_forall fun _ _ _ ↦ by simp)
-      (.of_forall fun _ _ _ ↦ by simp) huF hvF hQu hQv huB hvB (fun z y ↦ hJC z.2 y)
+      (.of_forall fun _ _ ↦ ⟨rfl, rfl, rfl⟩) (eventually_cylindricalData_translate J H).1
+      (eventually_cylindricalData_translate J H).2 huF hvF hQu hQv huB hvB (fun z y ↦ hJC z.2 y)
       (fun z y ↦ hJC z.2 y) hJ'K' hJ'K' hJ'L' hJ'L' hG'K' hG'K' hG'L' hG'L' hR hw hwper hwF hwu
       hdwu hwv hdwv hwx hwm hwp
   -- With `K_s = 0`, the weak equations of the two forms agree.
   refine ⟨r, hr, fun ε hε ↦ (hev ε hε).mono fun k ⟨Q, hQR, hQn, ξ, hξ, hξn, hξk, hξF, huniq⟩ ↦
     ⟨Q, hQR, hQn, ξ, hξ, hξn, hξk,
-      hξF.mono fun z hz ↦ by simpa [hamiltonianVectorField_const] using hz,
+      hξF.mono fun z hz ↦ by
+        simpa only [hamiltonianVectorField_const, Pi.zero_apply, sub_zero] using hz,
       fun η hη hηF hηk ↦ huniq η hη
-        (hηF.mono fun z hz ↦ by simpa [hamiltonianVectorField_const] using hz) hηk⟩⟩
+        (hηF.mono fun z hz ↦ by
+          simpa only [hamiltonianVectorField_const, Pi.zero_apply, sub_zero] using hz) hηk⟩⟩
 
 end TauCeti.SymplecticForm
