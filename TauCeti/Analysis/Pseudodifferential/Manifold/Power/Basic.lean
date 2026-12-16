@@ -14,6 +14,7 @@ import TauCeti.Analysis.Normed.Operator.Compact.Ehrling
 import TauCeti.Analysis.Pseudodifferential.Manifold.Composition
 import TauCeti.Analysis.Pseudodifferential.Manifold.Fredholm
 import TauCeti.Analysis.Pseudodifferential.Manifold.Spectrum
+import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Commute
 import TauCeti.Geometry.Manifold.ContMDiffMap.L2
 import TauCeti.Geometry.Manifold.Sobolev.ComplexInterpolation
 
@@ -737,12 +738,10 @@ theorem IsClassicalElliptic.exists_toLp_eq_negPow_chartSobolevRealization_toLp
     range_chartSobolevToLp_congr hc ψ hμ hψ hsucc _ (mul_nonneg (k + 1).cast_nonneg hm.le)]
   set G := LinearPMap.greenOperator _ hA h
   have hcomm : Commute (LinearPMap.negPow _ hA h s) G := by
-    by_cases hG : 0 ≤ G
-    · have hpos := (LinearPMap.greenOperator_nonneg_iff hA h).mp hG
-      simpa only [LinearPMap.negPow_one hpos] using
-        LinearPMap.commute_negPow_negPow (hA := hA) (h := h) hpos s 1
-    · rw [LinearPMap.negPow_eq_zero_of_not_nonneg hG]
-      exact Commute.zero_left _
+    let : ContinuousFunctionalCalculus ℝ (Lp ℂ 2 μ →L[ℂ] Lp ℂ 2 μ) IsSelfAdjoint :=
+      IsSelfAdjoint.instContinuousFunctionalCalculus (A := Lp ℂ 2 μ →L[ℂ] Lp ℂ 2 μ)
+    rw [LinearPMap.negPow_def]
+    exact (Commute.refl G).rpow_left (s : ℝ)
   have hP := hPe.mem_of_isProperlySupported (isProperlySupported_of_compactSpace P)
   have hu : (G ^ (k + 1)) (ContinuousMap.toLp 2 μ ℂ (ContinuousMap.ofClass ((P ^ k) u))) =
       G (ContinuousMap.toLp 2 μ ℂ (ContinuousMap.ofClass u)) := by
@@ -941,8 +940,7 @@ theorem IsClassicalElliptic.exists_continuousLinearEquiv_toChartSobolevSpace_eq_
   obtain ⟨w', hw'⟩ := hPe.exists_toLp_eq_negPow_chartSobolevRealization_toLp hm hA h s w
   have hPw' : (P ^ k) w' = v :=
     pow_apply_eq_of_toLp_eq_negPow_natCast hA h hpos hP hker k <| hw'.trans <| by
-      rw [hw, huv, ← mul_apply_eq_comp, ← mul_apply_eq_comp,
-        (LinearPMap.commute_negPow_negPow hpos s k).eq]
+      rw [hw, huv, (LinearPMap.commute_negPow_negPow hpos s k).apply_apply]
   have he₀w : e₀ (toChartSobolevSpace hc ψ (t + k * m) w) =
       toChartSobolevSpace hc ψ (t + k * m + s * m) w' :=
     chartSobolevToLp_injective hc ψ hμ hψ (add_nonneg hτ (mul_nonneg s.coe_nonneg hm.le)) <| by
