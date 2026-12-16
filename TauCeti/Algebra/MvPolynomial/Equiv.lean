@@ -43,6 +43,8 @@ list, as happens to the coefficient ring of a grid complex when a grid diagram i
 * `MvPolynomial.polynomial_eval_finSuccEquiv'`: evaluating the polynomial variable at `a`
   substitutes `a` for `X p`.
 * `MvPolynomial.finSuccEquiv'_zero`: for `p = 0` this is Mathlib's `MvPolynomial.finSuccEquiv`.
+* `MvPolynomial.eq_sum_rename_succ_mul_X_zero_pow`: a polynomial of degree at most `N` in `X₀`
+  is `∑_{i ≤ N} (rename Fin.succ qᵢ) X₀ⁱ` for its coefficients `qᵢ` along `finSuccEquiv`.
 * `MvPolynomial.degreeOf_eval_C_finSuccEquiv_le`: specializing `X₀ = a` via `finSuccEquiv` bounds
   the degree in `Xⱼ` by `P.degreeOf j.succ`.
 * `MvPolynomial.uniqueAlgEquiv_pderiv`, `MvPolynomial.eval_uniqueAlgEquiv`: in one variable,
@@ -173,6 +175,23 @@ theorem polynomial_eval_finSuccEquiv' (p : Fin (n + 1)) (a : MvPolynomial (Fin n
 /-- Singling out the variable `X 0` is `MvPolynomial.finSuccEquiv`. -/
 theorem finSuccEquiv'_zero : finSuccEquiv' R (0 : Fin (n + 1)) = finSuccEquiv R n := by
   rw [finSuccEquiv', finSuccEquiv, _root_.finSuccEquiv'_zero]
+
+/-- **Expanding a polynomial in the variable `X₀`**: a polynomial in `m + 1` variables of degree at
+most `N` in `X₀` is `∑_{i ≤ N} (rename Fin.succ qᵢ) X₀ⁱ`, for the coefficients `qᵢ` of its
+expansion in `X₀` (`MvPolynomial.finSuccEquiv`). -/
+theorem eq_sum_rename_succ_mul_X_zero_pow {m N : ℕ} (p : MvPolynomial (Fin (m + 1)) R)
+    (hp : degreeOf 0 p ≤ N) :
+    p = ∑ i : Fin (N + 1),
+      rename Fin.succ ((finSuccEquiv R m p).coeff i) * X 0 ^ (i : ℕ) := by
+  apply (finSuccEquiv R m).injective
+  rw [map_sum, Fin.sum_univ_eq_sum_range (fun i ↦ finSuccEquiv R m
+      (rename Fin.succ ((finSuccEquiv R m p).coeff i) * X 0 ^ i))]
+  conv_lhs => rw [(finSuccEquiv R m p).as_sum_range' (N + 1)
+    (by rw [natDegree_finSuccEquiv]; omega)]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  -- A polynomial in the variables `X_{j+1}` is a constant in `X₀`.
+  rw [map_mul, map_pow, ← finSuccEquiv'_zero, ← Fin.succAbove_zero, finSuccEquiv'_rename_succAbove,
+    finSuccEquiv'_zero, finSuccEquiv_X_zero, Polynomial.C_mul_X_pow_eq_monomial]
 
 /-- Singling out a variable takes its partial derivative to the univariate derivative. -/
 @[simp]
