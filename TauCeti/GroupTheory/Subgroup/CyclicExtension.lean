@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Group.Subgroup.Pointwise
 public import Mathlib.Algebra.Group.Subgroup.Finite
 public import Mathlib.GroupTheory.OrderOfElement
+import TauCeti.Algebra.Group.Subgroup.Map
 import Mathlib.GroupTheory.SpecificGroups.Cyclic.Subgroup
 
 /-!
@@ -26,7 +27,8 @@ normalizing `H`, with no condition on the powers of `x`, the intersection `K ∩
 is normal in `H ⊔ zpowers x`. This is the shape of the monomial subgroup `N = T ∪ n T` of a group
 with a Tits system of rank one, where `K` is the Borel subgroup.
 
-When `K = N ⊔ zpowers x` with `N` normal in `K`, the class of `x` generates the quotient
+When `K = N ⊔ closure S` with `N` normal in `K`, the classes of the elements of `S` generate the
+quotient `K ⧸ N.subgroupOf K`. In particular, when `K = N ⊔ zpowers x`, the class of `x` generates
 `K ⧸ N.subgroupOf K`, whose cardinality `n := Nat.card (K ⧸ N.subgroupOf K)` (`n = 0` when the
 quotient is infinite) equals the order of that class. Consequently `Nat.card (N ⊔ zpowers x)`
 equals the order of the class of `x` times `Nat.card N`, and Mathlib's `zmodMulEquivOfGenerator`
@@ -138,6 +140,23 @@ theorem card_sup_zpowers_le (H : Subgroup G) [Finite H] {x : G} {m : ℕ}
     Nat.card (H ⊔ zpowers x : Subgroup G) ≤ Nat.card H * m :=
   (cyclic_extension_bound H hm hx hpow).2
 
+/-- If `K = N ⊔ closure S` with `N` normal in `K`, then the classes of the elements of `S` generate
+the quotient `K ⧸ N.subgroupOf K`. -/
+@[to_additive
+  /-- If `K = N ⊔ closure S` with `N` normal in `K`, then the classes of the elements of `S`
+  generate the quotient `K ⧸ N.addSubgroupOf K`. -/]
+theorem closure_image_mk_eq_top_of_eq_sup_closure (K : Subgroup G) {N : Subgroup G}
+    [(N.subgroupOf K).Normal] {S : Set K} (hgen : K = N ⊔ closure (Subtype.val '' S)) :
+    closure (QuotientGroup.mk '' S : Set (K ⧸ N.subgroupOf K)) = ⊤ := by
+  have htop : N.subgroupOf K ⊔ closure S = ⊤ := by
+    apply map_injective K.subtype_injective
+    rw [map_sup, MonoidHom.map_closure, coe_subtype,
+      map_subgroupOf_eq_of_le (le_sup_left.trans_eq hgen.symm), ← MonoidHom.range_eq_map,
+      range_subtype]
+    exact hgen.symm
+  rw [← QuotientGroup.coe_mk', ← MonoidHom.map_closure]
+  exact QuotientGroup.map_mk'_eq_top.mpr htop
+
 /-- If `K = N ⊔ zpowers x` with `N` normal in `K`, then the class of `x` generates the quotient
 `K ⧸ N.subgroupOf K`. -/
 @[to_additive
@@ -147,15 +166,10 @@ theorem zpowers_mk_eq_top_of_eq_sup_zpowers (K : Subgroup G) {N : Subgroup G}
     [(N.subgroupOf K).Normal] {x : G} (hgen : K = N ⊔ zpowers x) :
     zpowers (QuotientGroup.mk ⟨x, hgen ▸ mem_sup_right (mem_zpowers x)⟩ :
       K ⧸ N.subgroupOf K) = ⊤ := by
-  have htop : N.subgroupOf K ⊔ (zpowers x).subgroupOf K = ⊤ := by
-    subst hgen
-    exact codisjoint_iff.mp (codisjoint_subgroupOf_sup N (zpowers x))
-  have hz : (zpowers x).subgroupOf K = zpowers ⟨x, hgen ▸ mem_sup_right (mem_zpowers x)⟩ := by
-    apply map_subtype_inj.mp
-    rw [map_subgroupOf_eq_of_le (hgen ▸ le_sup_right), MonoidHom.map_zpowers, coe_subtype]
-  have hmap := congrArg (map (QuotientGroup.mk' (N.subgroupOf K))) (hz ▸ htop)
-  simpa [map_sup, MonoidHom.map_zpowers,
-    map_top_of_surjective _ (QuotientGroup.mk'_surjective _)] using hmap
+  rw [zpowers_eq_closure, ← Set.image_singleton]
+  refine closure_image_mk_eq_top_of_eq_sup_closure K ?_
+  rw [Set.image_singleton, ← zpowers_eq_closure]
+  exact hgen
 
 /-- If `K = N ⊔ zpowers x` with `N` normal in `K`, then `Nat.card (K ⧸ N.subgroupOf K)` equals the
 order of the class of `x` in `K ⧸ N.subgroupOf K` (both `0` when the quotient is infinite). -/
