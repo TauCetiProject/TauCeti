@@ -222,10 +222,7 @@ theorem isPrimitive_of_mem_minimalVectors {x : Fin n → ℤ}
   obtain rfl : d = 1 := by
     by_contra hd1
     have hd2 : (2 : ℝ) ≤ d := by exact_mod_cast (show 2 ≤ d by omega)
-    have hdw : intCast (d • w) = (d : ℝ) • intCast w := by
-      ext i
-      simp [intCast_apply]
-    rw [hdw, QuadraticMap.map_smul, smul_eq_mul] at hxmin
+    rw [intCast_zsmul, QuadraticMap.map_smul, smul_eq_mul] at hxmin
     have hpos := A.eval_pos (intCast_eq_zero_iff.not.2 hw.ne_zero)
     have hle := A.minimum_le_eval hw.ne_zero
     nlinarith [mul_le_mul hd2 hd2 zero_le_two (zero_le_two.trans hd2)]
@@ -312,10 +309,8 @@ theorem exists_actGL_val_zero_zero_eq_minimum (A : PosDefForm (n + 1)) :
   have hU : (U : Matrix (Fin (n + 1)) (Fin (n + 1)) ℤ) *ᵥ Pi.single 0 1 = v := by
     ext i
     simp [U, b, Basis.toMatrix_apply, he]
-  rw [← eval_single, eval_actGL, ← hmin, ← hU, ← map_intCast_mulVec_intCast]
-  congr 2
-  ext i
-  simp [Pi.single_apply]
+  rw [← eval_single, eval_actGL, ← hmin, ← hU, ← map_intCast_mulVec_intCast, intCast_single,
+    Int.cast_one]
 
 /-! ### Positive scaling -/
 
@@ -519,7 +514,7 @@ theorem not_isWellRounded_diagonal_one_four :
     simp [A, eval_apply, dotProduct, Fin.sum_univ_two, mulVec_diagonal]
     ring
   have hle : A.minimum ≤ 1 := by
-    simpa [heval] using A.minimum_le_eval
+    simpa [A] using A.minimum_le_eval
       (Pi.single_ne_zero_iff.2 one_ne_zero : (Pi.single 0 1 : Fin 2 → ℤ) ≠ 0)
   -- Every minimal vector has second coordinate `0`, so the minimal vectors span a line.
   set K : Submodule ℝ (Fin 2 → ℝ) := LinearMap.ker (LinearMap.proj 1)

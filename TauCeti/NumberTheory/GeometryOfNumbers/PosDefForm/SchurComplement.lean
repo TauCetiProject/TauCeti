@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.GeometryOfNumbers.PosDefForm.Minimum
 import Mathlib.Algebra.Order.Round
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.LinearAlgebra.Matrix.Condensation
 
 /-!
@@ -15,7 +16,8 @@ import TauCeti.LinearAlgebra.Matrix.Condensation
 Write a positive definite real form `A` of rank `n + 1` in blocks along the first basis vector,
 with corner entry `a = A₀₀ > 0`, first row `bᵀ` and lower right block `D`. Its *Schur complement*
 is the form `S = D - b bᵀ / a` of rank `n`: it is the form induced by `A` on the projection of
-`ℝⁿ⁺¹` orthogonal to the first basis vector. Completing the square gives
+`ℝⁿ⁺¹` that is orthogonal with respect to `A` (not the standard inner product) to the first basis
+vector, that is, `S[y]` is the minimum of `A[(t, y)]` over real `t`. Completing the square gives
 
 ```text
 A[(t, y)] = a · (t + bᵀy / a)² + S[y],
@@ -52,10 +54,11 @@ rank, the Hermite constant, is finite.
 ## Main results
 
 * `TauCeti.PosDefForm.eval_cons`: `A[(t, y)] = a (t + bᵀy / a)² + S[y]`.
+* `TauCeti.PosDefForm.schurComplement_val_apply`: `S i j = D i j - b i b j / a`.
 * `TauCeti.PosDefForm.det_eq_mul_det_schurComplement`: `det A = a · det S`.
 * `TauCeti.PosDefForm.minimum_sub_div_four_le_minimum_schurComplement`:
   `min A - a / 4 ≤ min S`.
-* `TauCeti.PosDefForm.three_pow_mul_minimum_pow_le`: **Hermite's inequality**
+* `TauCeti.PosDefForm.three_pow_mul_minimum_pow_le_four_pow_mul_det`: **Hermite's inequality**
   `3 ^ (n choose 2) · (min A) ^ n ≤ 4 ^ (n choose 2) · det A`.
 * `TauCeti.PosDefForm.minimum_le_rpow_mul_det_rpow`: its root form
   `min A ≤ (4 / 3) ^ ((n - 1) / 2) · (det A) ^ (1 / n)`.
@@ -105,8 +108,9 @@ private theorem eval_cons_eq_add_dotProduct (A : PosDefForm (n + 1)) (t : ℝ) (
 
 /-- The Schur complement `S = D - b bᵀ / a` of a form `A` of rank `n + 1` along the first basis
 vector, where `a = A₀₀`, `b` is the rest of the first column and `D` the lower right block. It is
-the form induced by `A` on the projection orthogonal to the first basis vector, and it is positive
-definite because `A[(t, y)] = a (t + bᵀy / a)² + S[y]` (`TauCeti.PosDefForm.eval_cons`). -/
+the form induced by `A` on the projection that is orthogonal with respect to `A` to the first basis
+vector, so `S[y]` is the minimum of `A[(t, y)]` over real `t`. It is positive definite because
+`A[(t, y)] = a (t + bᵀy / a)² + S[y]` (`TauCeti.PosDefForm.eval_cons`). -/
 noncomputable def schurComplement (A : PosDefForm (n + 1)) : PosDefForm n :=
   ⟨of fun i j ↦ A.val i.succ j.succ - A.val i.succ 0 * A.val 0 j.succ / A.val 0 0, by
     refine posDef_iff_dotProduct_mulVec.2 ⟨IsHermitian.ext fun i j ↦ ?_, fun y hy ↦ ?_⟩
@@ -121,6 +125,13 @@ noncomputable def schurComplement (A : PosDefForm (n + 1)) : PosDefForm n :=
 theorem coe_schurComplement (A : PosDefForm (n + 1)) :
     (A.schurComplement : Matrix (Fin n) (Fin n) ℝ) =
       of fun i j ↦ A.val i.succ j.succ - A.val i.succ 0 * A.val 0 j.succ / A.val 0 0 :=
+  (rfl)
+
+/-- The entries of the Schur complement: `S i j = D i j - b i b j / a`. -/
+@[simp]
+theorem schurComplement_val_apply (A : PosDefForm (n + 1)) (i j : Fin n) :
+    A.schurComplement.val i j =
+      A.val i.succ j.succ - A.val i.succ 0 * A.val 0 j.succ / A.val 0 0 :=
   (rfl)
 
 /-- **Completing the square.** `A[(t, y)] = a (t + bᵀy / a)² + S[y]`, where `a = A₀₀`, `bᵀ` is the
@@ -139,7 +150,7 @@ theorem det_eq_mul_det_schurComplement (A : PosDefForm (n + 1)) :
   have hS : A.schurComplement.val = (A.val 0 0)⁻¹ •
       of fun i j : Fin n ↦ A.val 0 0 * A.val i.succ j.succ - A.val i.succ 0 * A.val 0 j.succ := by
     ext i j
-    simp [coe_schurComplement]
+    simp
     field_simp
   apply mul_left_cancel₀ (pow_ne_zero n ha)
   rw [← mul_det_condensation_eq_pow_mul_det, hS, det_smul, Fintype.card_fin, inv_pow]
@@ -174,7 +185,7 @@ theorem minimum_sub_div_four_le_minimum_schurComplement [NeZero n] (A : PosDefFo
 `3 ^ (n choose 2) · (min A) ^ n ≤ 4 ^ (n choose 2) · det A`. Equivalently
 `min A ≤ (4 / 3) ^ ((n - 1) / 2) · (det A) ^ (1 / n)`
 (`TauCeti.PosDefForm.minimum_le_rpow_mul_det_rpow`). -/
-theorem three_pow_mul_minimum_pow_le (A : PosDefForm n) :
+theorem three_pow_mul_minimum_pow_le_four_pow_mul_det (A : PosDefForm n) :
     3 ^ n.choose 2 * A.minimum ^ n ≤ 4 ^ n.choose 2 * A.val.det := by
   induction n with
   | zero => simp
@@ -207,21 +218,17 @@ theorem three_pow_mul_minimum_pow_le (A : PosDefForm n) :
 
 /-- **Hermite's inequality** for positive definite real forms:
 `min A ≤ (4 / 3) ^ ((n - 1) / 2) · (det A) ^ (1 / n)`. In rank zero both sides are trivial, the
-minimum being `0`. -/
+minimum being `0`. The roots are taken by
+`Real.le_div_rpow_mul_rpow_of_pow_choose_two_mul_pow_le`, as in the integral version
+`TauCeti.IntegralLattice.IsPosDef.minimum_le_rpow_mul_determinant_rpow`. -/
 theorem minimum_le_rpow_mul_det_rpow (A : PosDefForm n) :
     A.minimum ≤ (4 / 3 : ℝ) ^ (((n : ℝ) - 1) / 2) * A.val.det ^ (1 / (n : ℝ)) := by
   have hdet : 0 ≤ A.val.det := A.prop.det_pos.le
   rcases n.eq_zero_or_pos with rfl | hn
   · rw [minimum_fin_zero]
     positivity
-  refine le_of_pow_le_pow_left₀ hn.ne' (by positivity) ?_
-  have hexp : ((n : ℝ) - 1) / 2 * n = (n.choose 2 : ℕ) := by
-    rw [Nat.cast_choose_two]
-    ring
-  rw [mul_pow, ← Real.rpow_mul_natCast (by norm_num), ← Real.rpow_mul_natCast hdet, hexp,
-    one_div_mul_cancel (Nat.cast_ne_zero.mpr hn.ne'), Real.rpow_one, Real.rpow_natCast, div_pow,
-    div_mul_eq_mul_div, le_div_iff₀ (by positivity), mul_comm]
-  exact A.three_pow_mul_minimum_pow_le
+  exact Real.le_div_rpow_mul_rpow_of_pow_choose_two_mul_pow_le three_pos (by norm_num) hdet
+    hn.ne' A.three_pow_mul_minimum_pow_le_four_pow_mul_det
 
 end PosDefForm
 

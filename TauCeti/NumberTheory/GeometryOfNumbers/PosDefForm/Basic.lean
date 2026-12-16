@@ -12,6 +12,7 @@ public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.LinearAlgebra.QuadraticForm.Basic
 import Mathlib.Algebra.GCDMonoid.Nat
 import TauCeti.LinearAlgebra.Matrix.Divisibility
+import TauCeti.LinearAlgebra.Matrix.ToQuadraticForm
 
 /-!
 # Positive definite real forms and their similarity classes
@@ -115,8 +116,8 @@ theorem eval_eq_zero_iff (A : PosDefForm n) {x : Fin n → ℝ} : A.eval x = 0 �
 
 /-- The value of a form at the `i`-th standard basis vector is the diagonal entry `A i i`. -/
 @[simp]
-theorem eval_single (A : PosDefForm n) (i : Fin n) : A.eval (Pi.single i 1) = A.val i i := by
-  simp [eval_apply]
+theorem eval_single (A : PosDefForm n) (i : Fin n) : A.eval (Pi.single i 1) = A.val i i :=
+  A.val.toQuadraticForm'_single i
 
 /-! ### The action of `GL_n(ℤ)` -/
 
