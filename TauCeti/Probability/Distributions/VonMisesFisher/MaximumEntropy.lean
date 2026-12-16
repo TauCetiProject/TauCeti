@@ -182,7 +182,7 @@ theorem klDiv_vonMisesFisherMeasure_le (hd : 2 ≤ Module.finrank ℝ E) (m : sp
       (klDiv P (uniformSphereMeasure E) =
           klDiv (vonMisesFisherMeasure m κ) (uniformSphereMeasure E) ↔
         P = vonMisesFisherMeasure m κ) := by
-  rw [← integral_coe_vonMisesFisherMeasure_eq_vmfMeanResultantLength_smul hd m hκ] at hP
+  rw [← integral_coe_vonMisesFisherMeasure hd m hκ] at hP
   exact ⟨klDiv_vonMisesFisherMeasure_le_klDiv m hκ P hP,
     klDiv_eq_klDiv_vonMisesFisherMeasure_iff m hκ P hP⟩
 

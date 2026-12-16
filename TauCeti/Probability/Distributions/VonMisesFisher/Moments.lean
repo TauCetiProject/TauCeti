@@ -118,20 +118,6 @@ theorem integral_coe_vonMisesFisherNaturalMeasure (hd : 2 ≤ Module.finrank ℝ
     integral_inner_vonMisesFisherNaturalMeasure hd hη, real_inner_smul_right]
   ring
 
-/-- At positive concentration, the mean is the specified unit direction times the
-Bessel ratio `I_{d/2}(κ) / I_{d/2-1}(κ)`. -/
-theorem integral_coe_vonMisesFisherMeasure (hd : 2 ≤ Module.finrank ℝ E)
-    (m : sphere (0 : E) 1) {κ : ℝ} (hκ : 0 < κ) :
-    ∫ x : sphere (0 : E) 1, (x : E) ∂vonMisesFisherMeasure m κ =
-      (besselI ((Module.finrank ℝ E : ℝ) / 2) κ /
-        besselI ((Module.finrank ℝ E : ℝ) / 2 - 1) κ) • (m : E) := by
-  rw [vonMisesFisherMeasure_of_nonneg m hκ.le,
-    integral_coe_vonMisesFisherNaturalMeasure hd (smul_ne_zero hκ.ne'
-      (ne_zero_of_mem_sphere one_ne_zero m))]
-  simp only [norm_smul, norm_eq_abs, abs_of_pos hκ, mem_sphere_zero_iff_norm.mp m.property,
-    mul_one, smul_smul]
-  rw [div_mul_cancel₀ _ hκ.ne']
-
 /-- At zero concentration the mean vanishes in every dimension. -/
 theorem integral_coe_vonMisesFisherMeasure_zero (m : sphere (0 : E) 1) :
     ∫ x : sphere (0 : E) 1, (x : E) ∂vonMisesFisherMeasure m 0 = 0 := by
@@ -157,13 +143,18 @@ theorem vmfMeanResultantLength_zero (d : ℕ) : vmfMeanResultantLength d 0 = 0 :
 
 /-- For `κ ≥ 0` in dimension `d ≥ 2`, the mean of the von Mises--Fisher law of direction `m` and
 concentration `κ` is `A_d(κ) • m`. -/
-theorem integral_coe_vonMisesFisherMeasure_eq_vmfMeanResultantLength_smul
-    (hd : 2 ≤ Module.finrank ℝ E) (m : sphere (0 : E) 1) {κ : ℝ} (hκ : 0 ≤ κ) :
+theorem integral_coe_vonMisesFisherMeasure (hd : 2 ≤ Module.finrank ℝ E)
+    (m : sphere (0 : E) 1) {κ : ℝ} (hκ : 0 ≤ κ) :
     ∫ x : sphere (0 : E) 1, (x : E) ∂vonMisesFisherMeasure m κ =
       vmfMeanResultantLength (Module.finrank ℝ E) κ • (m : E) := by
   rcases hκ.eq_or_lt with rfl | hκ
   · rw [integral_coe_vonMisesFisherMeasure_zero, vmfMeanResultantLength_zero, zero_smul]
-  · exact integral_coe_vonMisesFisherMeasure hd m hκ
+  · rw [vmfMeanResultantLength_def, vonMisesFisherMeasure_of_nonneg m hκ.le,
+      integral_coe_vonMisesFisherNaturalMeasure hd (smul_ne_zero hκ.ne'
+        (ne_zero_of_mem_sphere one_ne_zero m))]
+    simp only [norm_smul, norm_eq_abs, abs_of_pos hκ, mem_sphere_zero_iff_norm.mp m.property,
+      mul_one, smul_smul]
+    rw [div_mul_cancel₀ _ hκ.ne']
 
 /-- Products of linear observables are integrable for every natural parameter by continuity
 on the compact sphere. -/
