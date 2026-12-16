@@ -49,11 +49,6 @@ namespace TauCeti.Examples.SteinLocalDependence
 
 variable {Ω ι : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
 
-/-- A Rademacher sign has absolute value one almost surely. -/
-private theorem ae_abs_eq_one {X : Ω → ℝ} (hX : HasLaw X rademacherMeasure P) :
-    ∀ᵐ ω ∂P, |X ω| = 1 := by
-  simpa using hX.ae_norm_eq_one_of_rademacherMeasure
-
 /-- **Independent Rademacher signs.** For `n ≥ 1` independent signs `εᵢ` with the trivial
 neighbourhoods `N i = {i}`, the variable `T = ∑ εᵢ²` is the constant `n`, so the second term
 vanishes and the law of `∑ εᵢ / √n` is within `1 / √n` of the standard normal law in `W₁`. -/
@@ -87,14 +82,15 @@ example [Fintype ι] [Nonempty ι] {ε : ι → Ω → ℝ} (hindep : iIndepFun 
     hvar
   refine hbound.trans_eq (congrArg ENNReal.ofReal ?_)
   have h1 (i : ι) : ∫ ω, |ε i ω| * (∑ j ∈ ({i} : Finset ι), ε j ω) ^ 2 ∂P = 1 := by
-    refine integral_eq_const ((ae_abs_eq_one (hε i)).mono fun ω hω => ?_)
-    rw [Finset.sum_singleton, ← sq_abs, hω]
+    refine integral_eq_const ((hε i).ae_norm_eq_one_of_rademacherMeasure.mono fun ω hω => ?_)
+    rw [Finset.sum_singleton, ← sq_abs, ← Real.norm_eq_abs, hω]
     norm_num
   have hT : variance (fun ω => ∑ i, ε i ω * ∑ j ∈ ({i} : Finset ι), ε j ω) P = 0 := by
     rw [variance_congr (μ := P) (Y := fun _ => n)]
     · simp [variance_eq_integral measurable_const.aemeasurable]
-    · filter_upwards [ae_all_iff.2 fun i => ae_abs_eq_one (hε i)] with ω hω
-      have h1 (i : ι) : ε i ω * ε i ω = 1 := by rw [← sq, ← sq_abs, hω i, one_pow]
+    · filter_upwards [ae_all_iff.2 fun i => (hε i).ae_norm_eq_one_of_rademacherMeasure] with ω hω
+      have h1 (i : ι) : ε i ω * ε i ω = 1 := by
+        rw [← sq, ← sq_abs, ← Real.norm_eq_abs, hω i, one_pow]
       simp [h1, hn_def]
   simp only [h1, hT, Finset.sum_const, Finset.card_univ, nsmul_eq_mul, mul_one, ← hn_def,
     Real.sqrt_zero, mul_zero, zero_div, add_zero]
@@ -646,7 +642,7 @@ example (hε : HasLaw ε rademacherMeasure P) :
         ENNReal.ofReal (1 / 4) := by
   have := hε.isProbabilityMeasure
   have hsq := hε.ae_sq_eq_one_of_rademacherMeasure
-  have habs := ae_abs_eq_one hε
+  have habs := hε.ae_norm_eq_one_of_rademacherMeasure
   have hT : (fun ω => ∑ i : Fin 2, ε ω * ∑ _j ∈ ({i} : Finset (Fin 2)), ε ω) =ᵐ[P] fun _ => 2 :=
     hsq.mono fun ω h => by simp [← sq, h]
   have hlaw : P.map (fun ω => (∑ _i : Fin 2, ε ω) / 2) = rademacherMeasure := by
@@ -659,7 +655,7 @@ example (hε : HasLaw ε rademacherMeasure P) :
     simp
   · exact variance_sum_fin_two hε
   · have h1 : ∫ ω, |ε ω| * ε ω ^ 2 ∂P = 1 := integral_eq_const <| (habs.and hsq).mono
-      fun ω h => by rw [h.1, h.2, one_mul]
+      fun ω h => by rw [← Real.norm_eq_abs, h.1, h.2, one_mul]
     rw [variance_congr hT]
     norm_num [h1, variance_eq_integral measurable_const.aemeasurable]
   · rw [hlaw, not_le]
@@ -673,7 +669,7 @@ example (hε : HasLaw ε rademacherMeasure P) :
       ENNReal.ofReal 1 := by
   have := hε.isProbabilityMeasure
   have hsq := hε.ae_sq_eq_one_of_rademacherMeasure
-  have habs := ae_abs_eq_one hε
+  have habs := hε.ae_norm_eq_one_of_rademacherMeasure
   -- there is no index outside the full neighbourhood, so the outside family is constant
   have hind : IndepFun ε (fun ω (_ : {j // j ∉ (Finset.univ : Finset (Fin 2))}) => ε ω) P := by
     have : (fun ω (_ : {j // j ∉ (Finset.univ : Finset (Fin 2))}) => ε ω) =
@@ -691,7 +687,7 @@ example (hε : HasLaw ε rademacherMeasure P) :
       simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, Nat.cast_ofNat]
       linear_combination 4 * h
   have h8 : ∫ ω, |ε ω| * (2 * ε ω) ^ 2 ∂P = 4 := integral_eq_const <|
-    (habs.and hsq).mono fun ω h => by norm_num [mul_pow, h.1, h.2]
+    (habs.and hsq).mono fun ω h => by rw [mul_pow, ← Real.norm_eq_abs, h.1, h.2]; norm_num
   rw [variance_congr hT]
   norm_num [h8, variance_eq_integral measurable_const.aemeasurable]
 
