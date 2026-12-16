@@ -134,22 +134,29 @@ theorem sum_norm_sum_stdAddChar_pow (α : Type*) [Fintype α] [DecidableEq α] (
     ∑ y : α → ZMod n, ‖∑ v, stdAddChar (y v)‖ ^ (2 * r) =
       n ^ Fintype.card α * #(burgessDegenerateTuples α r n) := by
   let k (bc : (Fin r → α) × (Fin r → α)) (v : α) : ZMod n := occCount bc.1 v - occCount bc.2 v
+  -- `|z|^(2r) = z^r conj(z)^r`
+  have hnorm (z : ℂ) : (‖z‖ : ℂ) ^ (2 * r) = z ^ r * starRingEnd ℂ z ^ r := by
+    rw [pow_mul, ← Complex.mul_conj', mul_pow]
+  -- `e(t)^a conj(e(t))^b = e(t (a - b))`
+  have hchar (t : ZMod n) (a b : ℕ) :
+      stdAddChar t ^ a * starRingEnd ℂ (stdAddChar t) ^ b =
+        stdAddChar (t * ((a : ZMod n) - (b : ZMod n))) := by
+    rw [← AddChar.map_neg_eq_conj, ← AddChar.map_nsmul_eq_pow, ← AddChar.map_nsmul_eq_pow,
+      ← AddChar.map_add_eq_mul]
+    congr 1
+    simp only [nsmul_eq_mul]
+    ring
   -- expand the power as a sum over pairs of tuples
   have hterm (y : α → ZMod n) :
       (‖∑ v, stdAddChar (y v)‖ : ℂ) ^ (2 * r) = ∑ bc, ∏ v, stdAddChar (y v * k bc v) := by
-    rw [pow_mul, ← Complex.mul_conj', mul_pow, map_sum (starRingEnd ℂ), Fintype.sum_pow,
-      Fintype.sum_pow, sum_mul_sum, ← univ_product_univ, sum_product]
+    rw [hnorm, map_sum (starRingEnd ℂ), Fintype.sum_pow, Fintype.sum_pow, sum_mul_sum,
+      ← univ_product_univ, sum_product]
     refine sum_congr rfl fun b _ ↦ sum_congr rfl fun c _ ↦ ?_
     rw [← prod_occCount_pow b (T := univ) (fun _ ↦ mem_univ _) (fun v ↦ stdAddChar (y v)),
       ← prod_occCount_pow c (T := univ) (fun _ ↦ mem_univ _)
         (fun v ↦ starRingEnd ℂ (stdAddChar (y v))),
       ← prod_mul_distrib]
-    refine prod_congr rfl fun v _ ↦ ?_
-    rw [← AddChar.map_neg_eq_conj, ← AddChar.map_nsmul_eq_pow, ← AddChar.map_nsmul_eq_pow,
-      ← AddChar.map_add_eq_mul]
-    congr 1
-    simp only [k, nsmul_eq_mul]
-    ring
+    exact prod_congr rfl fun v _ ↦ hchar _ _ _
   have hsum (bc : (Fin r → α) × (Fin r → α)) :
       ∑ y : α → ZMod n, ∏ v, stdAddChar (y v * k bc v) =
         if bc ∈ burgessDegenerateTuples α r n then (n : ℂ) ^ Fintype.card α else 0 := by
@@ -378,25 +385,17 @@ private theorem two_mul_sq_le_three_mul_norm_sum_stdAddChar_sq {d m : ℕ} [NeZe
 private theorem norm_sum_stdAddChar_three_two_sq :
     ‖∑ k : Fin 2, stdAddChar ((k : ℕ) : ZMod (3 * 2))‖ ^ 2 = 3 := by
   have h := norm_sum_stdAddChar_mul_sin (d := 3) (m := 2)
-  norm_num [Real.sin_pi_div_six, Real.sin_pi_div_three] at h ⊢
-  rw [h, mul_pow, div_pow, Real.sq_sqrt (by norm_num)]
-  norm_num
+  have h₆ : Real.pi / (((3 : ℕ) : ℝ) * ((2 : ℕ) : ℝ)) = Real.pi / 6 := by norm_num
+  have h₃ : Real.pi / ((3 : ℕ) : ℝ) = Real.pi / 3 := by norm_num
+  rw [h₆, h₃, Real.sin_pi_div_six, Real.sin_pi_div_three] at h
+  have hσ : ‖∑ k : Fin 2, stdAddChar ((k : ℕ) : ZMod (3 * 2))‖ = √3 := by linarith
+  rw [hσ, Real.sq_sqrt (by norm_num)]
 
 end Rotation
 
 section Main
 
 open ZMod
-
-private theorem three_pow_mul_factorial_le {r : ℕ} (hr : 5 ≤ r) :
-    3 ^ r * r ! ≤ 2 ^ r * (2 * r - 1)‼ := by
-  induction r, hr using Nat.le_induction with
-  | base => norm_num [Nat.factorial, Nat.doubleFactorial]
-  | succ r hr ih =>
-    rw [show 2 * (r + 1) - 1 = 2 * r + 1 by omega, Nat.doubleFactorial_add_one, Nat.factorial_succ]
-    calc 3 ^ (r + 1) * ((r + 1) * r !) = 3 * (r + 1) * (3 ^ r * r !) := by ring
-      _ ≤ 2 * (2 * r + 1) * (2 ^ r * (2 * r - 1)‼) := Nat.mul_le_mul (by omega) ih
-      _ = 2 ^ (r + 1) * ((2 * r + 1) * (2 * r - 1)‼) := by ring
 
 /-- The case `d = 3`, `r ∈ {3, 4}`: rotation by `m = 2`, with `|σ|² = 3 = (3 / 4) m²`. -/
 private theorem card_burgessDegenerateTuples_three_le {r : ℕ} (hr₃ : 3 ≤ r) (hr₄ : r ≤ 4) :
@@ -409,8 +408,8 @@ private theorem card_burgessDegenerateTuples_three_le {r : ℕ} (hr₃ : 3 ≤ r
   have hreal : (3 : ℝ) ^ r * #(burgessDegenerateTuples α r 3) ≤
       4 ^ r * (r ! * Fintype.card α ^ r) := by
     refine hrot.trans ?_
-    rw [pow_mul]
-    norm_num
+    rw [pow_mul, show ((2 : ℕ) : ℝ) ^ 2 = 4 by norm_num]
+    gcongr
     exact_mod_cast hlt
   refine Nat.le_of_mul_le_mul_left ((by exact_mod_cast hreal :
     3 ^ r * #(burgessDegenerateTuples α r 3) ≤ 4 ^ r * (r ! * Fintype.card α ^ r)).trans ?_)
@@ -442,7 +441,7 @@ private theorem card_burgessDegenerateTuples_le_of_three_le_of_five_le {r d : �
   refine Nat.le_of_mul_le_mul_left ((by exact_mod_cast hreal :
     2 ^ r * D ≤ 3 ^ r * (r ! * H ^ r)).trans ?_) (by positivity : 0 < 2 ^ r)
   rw [← mul_assoc, ← mul_assoc]
-  exact Nat.mul_le_mul_right _ (three_pow_mul_factorial_le hr)
+  exact Nat.mul_le_mul_right _ (Nat.three_pow_mul_factorial_le_two_pow_mul_doubleFactorial hr)
 
 /-- **The number of degenerate tuples in Burgess's moment bound.** For `d ≠ 1`, there are at
 most `(2r - 1)‼ |α|ʳ` pairs `(b, c)` of `r`-tuples with values in `α` such that every value occurs

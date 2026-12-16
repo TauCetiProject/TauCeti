@@ -287,28 +287,26 @@ private theorem card_filter_even_occCount_succ_succ_le {α : Type*} [Fintype α]
   classical
   -- a partner of position `0`, among the remaining positions
   have hpartner (t : Fin (n + 2) → α) (ht : ∀ v, Even (occCount t v)) :
-      ∃ j, (t ∘ Fin.succ) j = t 0 := by
-    have h₁ := occCount_succ t (t 0)
+      ∃ j, Fin.tail t j = t 0 := by
+    have h₁ : occCount (Fin.tail t) (t 0) + (if t 0 = t 0 then 1 else 0) = occCount t (t 0) :=
+      occCount_succ t (t 0)
     have : 0 < occCount t (t 0) := (occCount_pos _ _).2 ⟨0, rfl⟩
     obtain ⟨m, hm⟩ := ht (t 0)
     simp only [↓reduceIte] at h₁
     exact (occCount_pos _ _).1 (by omega)
   let J (t : Fin (n + 2) → α) : Fin (n + 1) :=
-    if h : ∃ j, (t ∘ Fin.succ) j = t 0 then h.choose else 0
-  have hJ (t : Fin (n + 2) → α) (ht : ∀ v, Even (occCount t v)) :
-      (t ∘ Fin.succ) (J t) = t 0 := by
+    if h : ∃ j, Fin.tail t j = t 0 then h.choose else 0
+  have hJ (t : Fin (n + 2) → α) (ht : ∀ v, Even (occCount t v)) : Fin.tail t (J t) = t 0 := by
     simp only [J, dite_eq_left (hpartner t ht)]
     exact (hpartner t ht).choose_spec
   let F (t : Fin (n + 2) → α) : Fin (n + 1) × α × (Fin n → α) :=
-    (J t, t 0, (t ∘ Fin.succ) ∘ (J t).succAbove)
+    (J t, t 0, Fin.removeNth (J t) (Fin.tail t))
   have hrec (t : Fin (n + 2) → α) (ht : ∀ v, Even (occCount t v)) :
       Fin.cons (F t).2.1 (Fin.insertNth (F t).1 (F t).2.1 (F t).2.2) = t := by
-    have h : Fin.insertNth (J t) (t 0) ((t ∘ Fin.succ) ∘ (J t).succAbove) = t ∘ Fin.succ := by
+    have h : Fin.insertNth (J t) (t 0) (Fin.removeNth (J t) (Fin.tail t)) = Fin.tail t := by
       rw [← hJ t ht]
-      -- `Fin.removeNth j f` is by definition `f ∘ j.succAbove`
       exact Fin.insertNth_self_removeNth _ _
     simp only [F, h]
-    -- `Fin.tail t` is by definition `t ∘ Fin.succ`
     exact Fin.cons_self_tail t
   calc #{t : Fin (n + 2) → α | ∀ v, Even (occCount t v)}
       ≤ #((univ : Finset (Fin (n + 1))) ×ˢ (univ : Finset α) ×ˢ
@@ -317,8 +315,11 @@ private theorem card_filter_even_occCount_succ_succ_le {α : Type*} [Fintype α]
         · have ht := (mem_filter.1 ht).2
           refine mem_product.2 ⟨mem_univ _, mem_product.2 ⟨mem_univ _, mem_filter.2
             ⟨mem_univ _, fun v ↦ ?_⟩⟩⟩
-          have h₁ := occCount_succ t v
-          have h₂ := occCount_succAbove (t ∘ Fin.succ) (J t) v
+          have h₁ : occCount (Fin.tail t) v + (if t 0 = v then 1 else 0) = occCount t v :=
+            occCount_succ t v
+          have h₂ : occCount (Fin.removeNth (J t) (Fin.tail t)) v +
+              (if Fin.tail t (J t) = v then 1 else 0) = occCount (Fin.tail t) v :=
+            occCount_succAbove (Fin.tail t) (J t) v
           rw [hJ t ht] at h₂
           obtain ⟨m, hm⟩ := ht v
           simp only [F]
