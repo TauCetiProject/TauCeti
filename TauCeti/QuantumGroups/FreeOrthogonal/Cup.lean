@@ -136,13 +136,9 @@ private theorem rTensor_innerSL_cupVector_assocIsometry_symm (F : Matrix n n �
   simp only [TensorProduct.tmul_sum, map_sum, TensorProduct.assoc_symm_tmul,
     LinearMap.rTensor_tmul, TensorProduct.lid_tmul, one_smul]
   ext m
-  simp only [ContinuousLinearMap.toLinearMap_innerSL_apply, innerₛₗ_apply_apply,
-    inner_cupVector_tmul, RCLike.star_def, PiLp.single_apply, mul_ite, mul_zero, Finset.sum_ite_eq',
-    Finset.mem_univ, ↓reduceIte, WithLp.ofLp_sum, WithLp.ofLp_smul, PiLp.ofLp_single,
-    Finset.sum_apply, Pi.smul_apply, Pi.single_apply, smul_eq_mul, mul_one, Finset.sum_ite_eq,
-    map_mul, mul_apply_eq_comp, ofLp_toEuclideanCLM, mulVec, dotProduct, map_apply,
-    Finset.mul_sum]
-  exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by ring
+  -- Both sides are `∑ⱼₖ F_mj conj (F_kj) x_k`.
+  simp [inner_cupVector_tmul, mulVec, dotProduct, Finset.mul_sum, Pi.single_apply, mul_left_comm,
+    PiLp.single_apply, mul_comm]
 
 /-- Inserting the cup `E` of `F` to the right of `X = 𝕜ⁿ` and contracting the first two factors
 against `E†` acts on `X` as the matrix `F * F.map star`, up to the unitors. -/
@@ -172,10 +168,12 @@ theorem whiskerLeft_cup_comp_dagger_cup_of_mul_map_star_eq (F : Matrix n n 𝕜)
   rw [whiskerLeft_cup_comp_dagger_cup, hF, map_smul, map_one]
   have : (ObjectProperty.homMk ((c : 𝕜) • (1 : EuclideanSpace 𝕜 n →L[𝕜] EuclideanSpace 𝕜 n)) :
       FDHilbertCat.of 𝕜 (EuclideanSpace 𝕜 n) ⟶ FDHilbertCat.of 𝕜 (EuclideanSpace 𝕜 n)) =
-      (c : 𝕜) • 𝟙 _ :=
-    -- Scalar multiples and identities of arrows in `FDHilbertCat 𝕜` are, by construction, those
-    -- of the underlying continuous linear maps.
-    (rfl)
+      (c : 𝕜) • 𝟙 _ := by
+    -- The inclusion into `HilbertCat 𝕜` is linear and faithful.
+    ext1
+    rw [← ObjectProperty.ι_map (f := (c : 𝕜) • 𝟙 _), Functor.map_smul, ObjectProperty.ι_map,
+      ObjectProperty.FullSubcategory.id_hom, HilbertCat.id_eq_id, ObjectProperty.homMk_hom,
+      ContinuousLinearMap.one_def]
   rw [this, Linear.smul_comp, Linear.comp_smul, Category.id_comp]
 
 /-- If `F * F.map star = c • 1` with `c ≠ 0`, the normalized cup `E / √|c|` of `F` is a signed cup

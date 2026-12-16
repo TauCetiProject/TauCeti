@@ -24,14 +24,14 @@ representation.
 This file proves the arithmetic-geometric mean bound for that quantity: if `F * F.map star = c • 1`
 for an `n × n` matrix `F`, then `n |c| ≤ ∑ᵢⱼ ‖F_ij‖²`, with equality exactly when `F` is a scalar
 multiple of a unitary matrix. The proof rests on the identity
-`∑ᵢⱼ ‖F_ji - ε F_ij‖² = 2 (∑ᵢⱼ ‖F_ij‖² - ε re tr (F * F.map star))` for a sign `ε`:
+`∑ᵢⱼ ‖F_ji - ε F_ij‖² = 2 (∑ᵢⱼ ‖F_ij‖² - ε re tr (F * F.map star))` for a sign `ε`
+(`Matrix.sum_norm_sub_mul_sq`, from `TauCeti.Analysis.Matrix.Frobenius.Transpose`):
 taking `ε = 1` for `c ≥ 0` and `ε = -1` otherwise, where `tr (F * F.map star) = n c`,
 the left side vanishes exactly when `Fᵀ = ε F`,
 which turns `F * F.map star = c • 1` into `F Fᴴ = |c| • 1`.
 
 ## Main statements
 
-* `Matrix.sum_norm_sub_mul_sq`: the identity above.
 * `Matrix.card_mul_abs_le_sum_norm_sq`: `n |c| ≤ ∑ᵢⱼ ‖F_ij‖²` when `F * F.map star = c • 1`.
 * `Matrix.sum_norm_sq_eq_card_mul_abs_iff`: equality holds exactly when `F` is a scalar multiple
   of a unitary matrix. The intermediate identity `F Fᴴ = |c| • 1` from
@@ -73,7 +73,7 @@ theorem card_mul_abs_le_sum_norm_sq (F : Matrix n n 𝕜) (hF : F * F.map star =
   simpa only [mul_comm] using h
 
 /-- If `F * F.map star = c • 1` and the squared Hilbert–Schmidt norm of `F` is `n |c|`, then
-`F Fᴴ = |c| • 1`: in this case `Fᵀ = ε F` for `ε = 1` when `c ≥ 0` and `ε = -1` otherwise. -/
+`F Fᴴ = |c| • 1`. -/
 theorem mul_conjTranspose_eq_of_sum_norm_sq_eq (F : Matrix n n 𝕜)
     (hF : F * F.map star = (c : 𝕜) • 1) (heq : ∑ i, ∑ j, ‖F i j‖ ^ 2 = Fintype.card n * |c|) :
     F * Fᴴ = ((|c| : ℝ) : 𝕜) • 1 := by
@@ -102,16 +102,19 @@ theorem sum_norm_sq_smul_eq_card_mul_abs {r : 𝕜} {U : Matrix n n 𝕜}
     ∑ i, ∑ j, ‖(r • U) i j‖ ^ 2 = Fintype.card n * |c| := by
   have hV : U * U.map star ∈ Matrix.unitaryGroup n 𝕜 :=
     mul_mem hU (Matrix.map_star_mem_unitaryGroup_iff.2 hU)
+  -- Taking norms in `hF`, with `U * U.map star` unitary, gives `‖r‖² √n = |c| √n`.
   have h := congrArg norm hF
   rw [Matrix.map_smul' star r U star_mul', Matrix.smul_mul, Matrix.mul_smul,
     smul_smul, norm_smul, norm_mul, norm_star, norm_smul, RCLike.norm_ofReal,
     frobenius_norm_of_mem_unitaryGroup _ hV,
     frobenius_norm_of_mem_unitaryGroup _ (one_mem _)] at h
-  have hsq := congrArg (· * Real.sqrt (Fintype.card n)) h
-  simp only [mul_assoc, Real.mul_self_sqrt (Nat.cast_nonneg _)] at hsq
+  have hn := Real.mul_self_sqrt (Nat.cast_nonneg (α := ℝ) (Fintype.card n))
+  -- Multiplying by `√n`, the squared Hilbert–Schmidt norm `‖r‖² n` of `r • U` is `n |c|`.
   rw [← frobenius_norm_sq_eq_sum_norm_sq, norm_smul, mul_pow,
     frobenius_norm_sq_of_mem_unitaryGroup U hU]
-  nlinarith [hsq]
+  calc ‖r‖ ^ 2 * Fintype.card n = ‖r‖ * ‖r‖ * √(Fintype.card n) * √(Fintype.card n) := by
+        rw [mul_assoc _ √_, hn, sq]
+    _ = Fintype.card n * |c| := by rw [h, mul_assoc, hn, mul_comm]
 
 open scoped ComplexOrder in
 /-- If `F * F.map star = c • 1` for an `n × n` matrix `F`, then the squared Hilbert–Schmidt norm of

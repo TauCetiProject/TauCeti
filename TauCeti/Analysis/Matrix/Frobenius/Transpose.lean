@@ -28,12 +28,11 @@ theorem sum_norm_sub_mul_sq (F : Matrix n n 𝕜) {ε : ℝ} (hε : ε ^ 2 = 1) 
     ∑ i, ∑ j, ‖F j i - (ε : 𝕜) * F i j‖ ^ 2 =
       2 * (∑ i, ∑ j, ‖F i j‖ ^ 2 - ε * RCLike.re (F * F.map star).trace) := by
   have h := norm_sub_sq (𝕜 := 𝕜) Fᵀ ((ε : 𝕜) • F)
+  -- `‖Fᵀ - ε F‖² = ‖Fᵀ‖² - 2 ε re ⟪Fᵀ, F⟫ + ε² ‖F‖²`, with `⟪Fᵀ, F⟫ = tr (F * F.map star)`.
   rw [inner_smul_right, frobenius_inner_eq_trace_conjTranspose_mul,
     transpose_conjTranspose, trace_mul_comm, frobenius_norm_transpose, norm_smul,
-    mul_pow, RCLike.norm_ofReal, sq_abs, hε, one_mul] at h
-  rw [RCLike.re_ofReal_mul] at h
-  rw [frobenius_norm_sq_eq_sum_norm_sq] at h
-  rw [frobenius_norm_sq_eq_sum_norm_sq] at h
+    mul_pow, RCLike.norm_ofReal, sq_abs, hε, one_mul, RCLike.re_ofReal_mul,
+    frobenius_norm_sq_eq_sum_norm_sq, frobenius_norm_sq_eq_sum_norm_sq] at h
   simpa only [Matrix.sub_apply, transpose_apply, Matrix.smul_apply, smul_eq_mul] using h.trans
     (by ring)
 
