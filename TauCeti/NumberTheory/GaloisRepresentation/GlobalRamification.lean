@@ -280,12 +280,13 @@ theorem IsUnramifiedOutside.of_surjective {S : Set (HeightOneSpectrum (𝓞 F))}
 open Pointwise in
 /-- At a place `v` where `ρ` is unramified, the images of arithmetic Frobenius lifts `Φ`, `Φ'` at
 maximal ideals `Q`, `Q'` of `O` above `v` are conjugate: `ρ Φ' = ρ (τ Φ τ⁻¹)` for some `τ`. -/
-theorem IsUnramifiedAt.exists_apply_eq_conj [PerfectField F] (h : ρ.IsUnramifiedAt v)
+theorem IsUnramifiedAt.exists_apply_eq_conj (h : ρ.IsUnramifiedAt v)
     {Q Q' : Ideal (integralClosure (𝓞 F) (AlgebraicClosure F))} (hQ : Q.IsMaximal)
     (hQ' : Q'.IsMaximal) (hQv : Q.under (𝓞 F) = v.asIdeal) (hQ'v : Q'.under (𝓞 F) = v.asIdeal)
     {Φ Φ' : Field.absoluteGaloisGroup F} (hΦ : GaloisRep.IsArithFrobAtIntegralPrime Φ Q)
     (hΦ' : GaloisRep.IsArithFrobAtIntegralPrime Φ' Q') :
     ∃ τ, ρ Φ' = ρ (τ * Φ * τ⁻¹) := by
+  have := RingOfIntegers.charZero_of_heightOneSpectrum v
   -- `Q' = τ • Q`, so `τ Φ τ⁻¹` and `Φ'` are Frobenius lifts at `Q'` and differ by inertia there.
   have := hQ.isPrime
   have := hQ'.isPrime
@@ -307,7 +308,7 @@ variable {A M : Type*} [CommRing A] [AddCommGroup M] [Module A M] [TopologicalSp
 /-- **The Frobenius polynomial at an unramified place is well defined.** If `ρ` is unramified at
 `v`, then arithmetic Frobenius lifts `Φ`, `Φ'` at maximal ideals `Q`, `Q'` of `O` above `v` have
 the same characteristic polynomial under `ρ`. -/
-theorem IsUnramifiedAt.charpoly_apply_eq [PerfectField F] (h : ρ.IsUnramifiedAt v)
+theorem IsUnramifiedAt.charpoly_apply_eq (h : ρ.IsUnramifiedAt v)
     {Q Q' : Ideal (integralClosure (𝓞 F) (AlgebraicClosure F))} (hQ : Q.IsMaximal)
     (hQ' : Q'.IsMaximal) (hQv : Q.under (𝓞 F) = v.asIdeal) (hQ'v : Q'.under (𝓞 F) = v.asIdeal)
     {Φ Φ' : Field.absoluteGaloisGroup F} (hΦ : GaloisRep.IsArithFrobAtIntegralPrime Φ Q)
@@ -326,14 +327,13 @@ theorem IsUnramifiedAt.trace_apply_eq (h : ρ.IsUnramifiedAt v)
     {Φ Φ' : Field.absoluteGaloisGroup F} (hΦ : GaloisRep.IsArithFrobAtIntegralPrime Φ Q)
     (hΦ' : GaloisRep.IsArithFrobAtIntegralPrime Φ' Q') :
     LinearMap.trace A M (ρ Φ') = LinearMap.trace A M (ρ Φ) := by
-  have := RingOfIntegers.charZero_of_heightOneSpectrum v
   obtain ⟨τ, hτ⟩ := h.exists_apply_eq_conj hQ hQ' hQv hQ'v hΦ hΦ'
   exact (congrArg (LinearMap.trace A M) hτ).trans (ρ.toRepresentation.char_conj Φ τ)
 
 /-- **The Frobenius determinant at an unramified place is well defined.** If `ρ` is unramified at
 `v`, then arithmetic Frobenius lifts `Φ`, `Φ'` at maximal ideals `Q`, `Q'` of `O` above `v` have
 the same determinant under `ρ`. -/
-theorem IsUnramifiedAt.det_apply_eq [PerfectField F] (h : ρ.IsUnramifiedAt v)
+theorem IsUnramifiedAt.det_apply_eq (h : ρ.IsUnramifiedAt v)
     {Q Q' : Ideal (integralClosure (𝓞 F) (AlgebraicClosure F))} (hQ : Q.IsMaximal)
     (hQ' : Q'.IsMaximal) (hQv : Q.under (𝓞 F) = v.asIdeal) (hQ'v : Q'.under (𝓞 F) = v.asIdeal)
     {Φ Φ' : Field.absoluteGaloisGroup F} (hΦ : GaloisRep.IsArithFrobAtIntegralPrime Φ Q)
