@@ -112,8 +112,9 @@ theorem isIso_of_injective_positiveReduction {bM : ℤ}
     (hσ : f.hom.comp σ = LinearMap.id) (hf : Function.Injective (positiveReduction f)) :
     IsIso f := by
   have hinj := f.isHomogeneous.injective_of_rightInverse_of_ker_le_positive_smul_top (𝒜 := 𝒜)
-    bM hM σ hσ fun z hz ↦ (Submodule.Quotient.mk_eq_zero _).mp <| hf <| by
-      simp [LinearMap.mem_ker.mp hz]
+    bM hM σ hσ (by
+      rw [← LinearMap.ker_restrictScalars]
+      exact (LinearMap.ker_le_comap _).trans ((Submodule.mapQ_injective_iff _ _ _ _).mp hf))
   exact (isIso_iff_bijective f).mpr
     ⟨hinj, LinearMap.surjective_of_comp_eq_id σ f.hom hσ⟩
 

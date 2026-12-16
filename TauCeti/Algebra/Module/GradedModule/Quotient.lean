@@ -185,6 +185,12 @@ theorem mem_ker_piece {p : ι} {z : _root_.LinearMap.ker f} :
     z ∈ (G.ker hf).piece p ↔ (z : M) ∈ G.piece p :=
   G.mem_submodule_piece (_root_.LinearMap.ker f) hf.isHomogeneous_ker
 
+/-- The kernel grading inherits the graded scalar action from the source. -/
+instance gradedSMul_ker {σ : Type*} [SetLike σ S] {𝒜 : ι → σ} [SetLike.GradedSMul 𝒜 G.piece] :
+    SetLike.GradedSMul 𝒜 (G.ker hf).piece where
+  smul_mem := fun {_ _} _ _ ha hx => (G.mem_ker_piece hf).2
+    (SetLike.GradedSMul.smul_mem ha ((G.mem_ker_piece hf).1 hx))
+
 /-- Homogeneous projection in the kernel of `f` is homogeneous projection in `M`. -/
 @[simp]
 theorem coe_decompose_ker (p : ι) (z : _root_.LinearMap.ker f) :

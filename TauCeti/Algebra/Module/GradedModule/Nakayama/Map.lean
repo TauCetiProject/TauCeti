@@ -97,20 +97,17 @@ theorem injective_of_rightInverse_of_ker_le_positive_smul_top
     rw [← he x]
     exact Submodule.map_mem_smul_top _ e (hker x.property)
   let K := G.ker hf
-  let : SetLike.GradedSMul 𝒜 K.piece :=
-    ⟨fun {i j a x} ha hx => (G.mem_ker_piece hf).2
-      (SetLike.GradedSMul.smul_mem ha ((G.mem_ker_piece hf).1 hx))⟩
   have hK : ∀ p < b, K.piece p = ⊥ := fun p hp => G.ker_piece_eq_bot hf (hbelow p hp)
   have : Subsingleton (ker f) :=
     InternalGrading.subsingleton_of_positive_smul_top_eq_top 𝒜 b hK hpositive
-  exact (injective_iff_map_eq_zero f).2 fun x hx =>
-    congrArg Subtype.val (Subsingleton.elim (⟨x, hx⟩ : ker f) 0)
+  exact (injective_iff_map_eq_zero f).2 (ker_eq_bot'.mp Submodule.eq_bot_of_subsingleton)
 
 /-- **Graded Nakayama for bijectivity onto a projective module.** A homogeneous map between
 bounded-below modules with projective target is bijective if its image generates modulo the
 positive-degree action and its kernel lies in that action. These conditions hold in particular
 when the induced map modulo the positive-degree action is bijective. -/
-theorem bijective_of_range_sup_eq_top_of_ker_le_positive_smul_top [Module.Projective A N]
+theorem bijective_of_range_sup_positive_smul_top_eq_top_of_ker_le_positive_smul_top
+    [Module.Projective A N]
     (hf : IsHomogeneous f G.piece H.piece r) (bM bN : ℤ)
     (hM : ∀ p < bM, G.piece p = ⊥) (hN : ∀ p < bN, H.piece p = ⊥)
     (hrange : (range f).restrictScalars k ⊔
@@ -127,7 +124,7 @@ variable [DirectSum.Decomposition 𝒜]
 /-- The graded Nakayama bijectivity criterion for finite modules over a nonnegatively graded
 ring. Finite generation over that ring supplies both lower bounds; the coefficient semiring may
 be any commutative semiring. -/
-theorem bijective_of_range_sup_eq_top_of_ker_le_positive_smul_top_of_moduleFinite
+theorem bijective_of_range_sup_positive_smul_top_eq_top_of_ker_le_positive_smul_top_of_moduleFinite
     [Module.Finite A M] [Module.Finite A N] [Module.Projective A N]
     (hf : IsHomogeneous f G.piece H.piece r) (h𝒜 : ∀ i < 0, 𝒜 i = ⊥)
     (hrange : (range f).restrictScalars k ⊔
@@ -137,6 +134,7 @@ theorem bijective_of_range_sup_eq_top_of_ker_le_positive_smul_top_of_moduleFinit
     Function.Bijective f := by
   obtain ⟨bM, hM⟩ := InternalGrading.exists_piece_eq_bot_of_lt_of_moduleFinite 𝒜 h𝒜 (G := G)
   obtain ⟨bN, hN⟩ := InternalGrading.exists_piece_eq_bot_of_lt_of_moduleFinite 𝒜 h𝒜 (G := H)
-  exact hf.bijective_of_range_sup_eq_top_of_ker_le_positive_smul_top bM bN hM hN hrange hker
+  exact hf.bijective_of_range_sup_positive_smul_top_eq_top_of_ker_le_positive_smul_top
+    bM bN hM hN hrange hker
 
 end LinearMap.IsHomogeneous
