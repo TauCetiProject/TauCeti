@@ -128,94 +128,103 @@ private theorem dotProduct_mulVec_adjMatrix_add_smul_single_sub_single {i j : V}
   ring
 
 omit [DecidableEq V] in
+/-- The Motzkin–Straus inequality for a vector whose support is a clique. -/
+private theorem dotProduct_mulVec_adjMatrix_le_of_isClique_support [Nonempty V] {v : V → ℝ}
+    (hc : G.IsClique (Function.support v)) :
+    v ⬝ᵥ (G.adjMatrix ℝ *ᵥ v) ≤ (1 - 1 / (G.cliqueNum : ℝ)) * (∑ x, v x) ^ 2 := by
+  have hω : (0 : ℝ) < G.cliqueNum := Nat.cast_pos.2 G.one_le_cliqueNum
+  obtain ⟨s, hs⟩ : ∃ s : Finset V, s = ({x | v x ≠ 0} : Finset V) := ⟨_, rfl⟩
+  have hmem (x : V) : x ∈ s ↔ v x ≠ 0 := by simp [hs]
+  have hcs : G.IsClique (s : Set V) := fun a ha b hb hab =>
+    hc ((hmem a).1 ha) ((hmem b).1 hb) hab
+  have hzero (x : V) (hx : x ∉ s) : v x = 0 := by_contra fun h => hx ((hmem x).2 h)
+  have hsum : ∑ x ∈ s, v x = ∑ x, v x := sum_subset (subset_univ _) fun x _ hx => hzero x hx
+  have hsq : ∑ x ∈ s, v x ^ 2 = ∑ x, v x ^ 2 :=
+    sum_subset (subset_univ _) fun x _ hx => by rw [hzero x hx]; norm_num
+  have hcard : (#s : ℝ) ≤ G.cliqueNum := by exact_mod_cast hcs.card_le_cliqueNum
+  have hCS : (∑ x ∈ s, v x) ^ 2 ≤ #s * ∑ x ∈ s, v x ^ 2 := sq_sum_le_card_mul_sum_sq
+  rw [hsum, hsq] at hCS
+  have hQ : 0 ≤ ∑ x, v x ^ 2 := sum_nonneg fun x _ => sq_nonneg _
+  have h1 : (∑ x, v x) ^ 2 ≤ G.cliqueNum * ∑ x, v x ^ 2 :=
+    hCS.trans (mul_le_mul_of_nonneg_right hcard hQ)
+  have h2 : (∑ x, v x) ^ 2 / G.cliqueNum ≤ ∑ x, v x ^ 2 := by
+    rw [div_le_iff₀ hω]
+    linarith
+  have h3 : (1 - 1 / (G.cliqueNum : ℝ)) * (∑ x, v x) ^ 2 =
+      (∑ x, v x) ^ 2 - (∑ x, v x) ^ 2 / G.cliqueNum := by ring
+  rw [G.dotProduct_mulVec_adjMatrix_of_isClique_support hc]
+  linarith
+
+omit [DecidableEq V] in
+/-- If the support of a nonnegative `v` is not a clique, then some nonnegative `w` with the same
+entry sum and a strictly smaller support has `vᵀ A v ≤ wᵀ A w`. -/
+private theorem exists_card_support_lt_of_not_isClique_support {v : V → ℝ} (hv : 0 ≤ v)
+    (hc : ¬G.IsClique (Function.support v)) :
+    ∃ w : V → ℝ, 0 ≤ w ∧ ∑ x, w x = ∑ x, v x ∧ #{x | w x ≠ 0} < #{x | v x ≠ 0} ∧
+      v ⬝ᵥ (G.adjMatrix ℝ *ᵥ v) ≤ w ⬝ᵥ (G.adjMatrix ℝ *ᵥ w) := by
+  classical
+  have hv' : ∀ x, 0 ≤ v x := fun x => hv x
+  have hex : ∃ i ∈ Function.support v, ∃ j ∈ Function.support v, i ≠ j ∧ ¬G.Adj i j := by
+    by_contra h
+    push Not at h
+    exact hc fun i hi j hj hij => h i hi j hj hij
+  obtain ⟨i, hi, j, hj, hne, hadj⟩ := hex
+  wlog hle : (G.adjMatrix ℝ *ᵥ v) j ≤ (G.adjMatrix ℝ *ᵥ v) i generalizing i j
+  · exact this j hj i hi hne.symm (fun h => hadj h.symm) (not_le.1 hle).le
+  have hi' : v i ≠ 0 := hi
+  have hj' : v j ≠ 0 := hj
+  obtain ⟨w, hw⟩ :
+      ∃ w : V → ℝ, w = v + v j • (Pi.single i (1 : ℝ) - Pi.single j (1 : ℝ)) := ⟨_, rfl⟩
+  have hwx (x : V) :
+      w x = v x + v j * ((if x = i then 1 else 0) - if x = j then 1 else 0) := by
+    simp [hw, Pi.single_apply]
+  have hwj : w j = 0 := by simp [hwx, hne.symm]
+  have hwi : w i = v i + v j := by simp [hwx, hne]
+  have hwo (x : V) (h1 : x ≠ i) (h2 : x ≠ j) : w x = v x := by simp [hwx, h1, h2]
+  have hw0 : ∀ x, 0 ≤ w x := fun x => by
+    by_cases h1 : x = i
+    · rw [h1, hwi]
+      exact add_nonneg (hv' i) (hv' j)
+    by_cases h2 : x = j
+    · simp [h2, hwj]
+    · rw [hwo x h1 h2]
+      exact hv' x
+  have hsumw : ∑ x, w x = ∑ x, v x := by
+    simp only [hwx, sum_add_distrib, ← mul_sum, sum_sub_distrib, sum_ite_eq', mem_univ,
+      ↓reduceIte, sub_self, mul_zero, add_zero]
+  have hsub : ({x | w x ≠ 0} : Finset V) ⊆ ({x | v x ≠ 0} : Finset V) := by
+    intro x hx
+    simp only [mem_filter, mem_univ, true_and] at hx ⊢
+    intro hvx
+    by_cases h1 : x = i
+    · rw [h1] at hvx
+      exact hi' hvx
+    by_cases h2 : x = j
+    · rw [h2] at hx
+      exact hx hwj
+    · rw [hwo x h1 h2] at hx
+      exact hx hvx
+  have hq := G.dotProduct_mulVec_adjMatrix_add_smul_single_sub_single hadj v (v j)
+  rw [← hw] at hq
+  have hpos := mul_nonneg (hv' j) (sub_nonneg.2 hle)
+  refine ⟨w, fun x => hw0 x, hsumw,
+    card_lt_card ((ssubset_iff_of_subset hsub).2 ⟨j, by simp [hj'], by simp [hwj]⟩), ?_⟩
+  rw [hq]
+  linarith
+
+omit [DecidableEq V] in
 /-- **The Motzkin–Straus inequality.** With `ω` the clique number, each entrywise nonnegative
 `v` has `vᵀ A v ≤ (1 - 1/ω) (∑ v)²`. -/
 theorem dotProduct_mulVec_adjMatrix_le_of_nonneg [Nonempty V] (v : V → ℝ) (hv : 0 ≤ v) :
     v ⬝ᵥ (G.adjMatrix ℝ *ᵥ v) ≤ (1 - 1 / (G.cliqueNum : ℝ)) * (∑ x, v x) ^ 2 := by
-  classical
-  have hω : (0 : ℝ) < G.cliqueNum := Nat.cast_pos.2 G.one_le_cliqueNum
   induction hn : #{x | v x ≠ 0} using Nat.strong_induction_on generalizing v with
   | _ n ih =>
-  have hv' : ∀ x, 0 ≤ v x := fun x => hv x
   by_cases hc : G.IsClique (Function.support v)
-  · obtain ⟨s, hs⟩ : ∃ s : Finset V, s = ({x | v x ≠ 0} : Finset V) := ⟨_, rfl⟩
-    have hmem (x : V) : x ∈ s ↔ v x ≠ 0 := by simp [hs]
-    have hcs : G.IsClique (s : Set V) := fun a ha b hb hab =>
-      hc ((hmem a).1 ha) ((hmem b).1 hb) hab
-    have hzero (x : V) (hx : x ∉ s) : v x = 0 := by_contra fun h => hx ((hmem x).2 h)
-    have hsum : ∑ x ∈ s, v x = ∑ x, v x := sum_subset (subset_univ _) fun x _ hx => hzero x hx
-    have hsq : ∑ x ∈ s, v x ^ 2 = ∑ x, v x ^ 2 :=
-      sum_subset (subset_univ _) fun x _ hx => by rw [hzero x hx]; norm_num
-    have hcard : (#s : ℝ) ≤ G.cliqueNum := by exact_mod_cast hcs.card_le_cliqueNum
-    have hCS : (∑ x ∈ s, v x) ^ 2 ≤ #s * ∑ x ∈ s, v x ^ 2 := sq_sum_le_card_mul_sum_sq
-    rw [hsum, hsq] at hCS
-    have hQ : 0 ≤ ∑ x, v x ^ 2 := sum_nonneg fun x _ => sq_nonneg _
-    have h1 : (∑ x, v x) ^ 2 ≤ G.cliqueNum * ∑ x, v x ^ 2 :=
-      hCS.trans (mul_le_mul_of_nonneg_right hcard hQ)
-    have h2 : (∑ x, v x) ^ 2 / G.cliqueNum ≤ ∑ x, v x ^ 2 := by
-      rw [div_le_iff₀ hω]
-      linarith
-    have h3 : (1 - 1 / (G.cliqueNum : ℝ)) * (∑ x, v x) ^ 2 =
-        (∑ x, v x) ^ 2 - (∑ x, v x) ^ 2 / G.cliqueNum := by ring
-    rw [G.dotProduct_mulVec_adjMatrix_of_isClique_support hc]
-    linarith
-  · have hex : ∃ i ∈ Function.support v, ∃ j ∈ Function.support v, i ≠ j ∧ ¬G.Adj i j := by
-      by_contra h
-      push Not at h
-      exact hc fun i hi j hj hij => h i hi j hj hij
-    obtain ⟨i, hi, j, hj, hne, hadj⟩ := hex
-    wlog hle : (G.adjMatrix ℝ *ᵥ v) j ≤ (G.adjMatrix ℝ *ᵥ v) i generalizing i j
-    · exact this j hj i hi hne.symm (fun h => hadj h.symm) (not_le.1 hle).le
-    have hi' : v i ≠ 0 := hi
-    have hj' : v j ≠ 0 := hj
-    obtain ⟨w, hw⟩ :
-        ∃ w : V → ℝ, w = v + v j • (Pi.single i (1 : ℝ) - Pi.single j (1 : ℝ)) := ⟨_, rfl⟩
-    have hwx (x : V) :
-        w x = v x + v j * ((if x = i then 1 else 0) - if x = j then 1 else 0) := by
-      simp [hw, Pi.single_apply]
-    have hwj : w j = 0 := by
-      rw [hwx]
-      simp [hne.symm]
-    have hwi : w i = v i + v j := by
-      rw [hwx]
-      simp [hne]
-    have hwo (x : V) (h1 : x ≠ i) (h2 : x ≠ j) : w x = v x := by
-      rw [hwx]
-      simp [h1, h2]
-    have hw0 : ∀ x, 0 ≤ w x := fun x => by
-      by_cases h1 : x = i
-      · rw [h1, hwi]
-        exact add_nonneg (hv' i) (hv' j)
-      by_cases h2 : x = j
-      · simp [h2, hwj]
-      · rw [hwo x h1 h2]
-        exact hv' x
-    have hsumw : ∑ x, w x = ∑ x, v x := by
-      simp only [hwx, sum_add_distrib, ← mul_sum, sum_sub_distrib, sum_ite_eq', mem_univ,
-        ↓reduceIte, sub_self, mul_zero, add_zero]
-    have hsub : ({x | w x ≠ 0} : Finset V) ⊆ ({x | v x ≠ 0} : Finset V) := by
-      intro x hx
-      simp only [mem_filter, mem_univ, true_and] at hx ⊢
-      intro hvx
-      by_cases h1 : x = i
-      · rw [h1] at hvx
-        exact hi' hvx
-      by_cases h2 : x = j
-      · rw [h2] at hx
-        exact hx hwj
-      · rw [hwo x h1 h2] at hx
-        exact hx hvx
-    have hlt : #{x | w x ≠ 0} < n := by
-      rw [← hn]
-      exact card_lt_card ((ssubset_iff_of_subset hsub).2 ⟨j, by simp [hj'], by simp [hwj]⟩)
-    have hq := G.dotProduct_mulVec_adjMatrix_add_smul_single_sub_single hadj v (v j)
-    rw [← hw] at hq
-    have hpos := mul_nonneg (hv' j) (sub_nonneg.2 hle)
-    calc v ⬝ᵥ (G.adjMatrix ℝ *ᵥ v) ≤ w ⬝ᵥ (G.adjMatrix ℝ *ᵥ w) := by
-          rw [hq]
-          linarith
-      _ ≤ (1 - 1 / (G.cliqueNum : ℝ)) * (∑ x, w x) ^ 2 := ih _ hlt w (fun x => hw0 x) rfl
-      _ = (1 - 1 / (G.cliqueNum : ℝ)) * (∑ x, v x) ^ 2 := by rw [hsumw]
+  · exact G.dotProduct_mulVec_adjMatrix_le_of_isClique_support hc
+  · obtain ⟨w, hw0, hsum, hlt, hle⟩ := G.exists_card_support_lt_of_not_isClique_support hv hc
+    calc v ⬝ᵥ (G.adjMatrix ℝ *ᵥ v) ≤ w ⬝ᵥ (G.adjMatrix ℝ *ᵥ w) := hle
+      _ ≤ (1 - 1 / (G.cliqueNum : ℝ)) * (∑ x, w x) ^ 2 := ih _ (lt_of_lt_of_eq hlt hn) w hw0 rfl
+      _ = (1 - 1 / (G.cliqueNum : ℝ)) * (∑ x, v x) ^ 2 := by rw [hsum]
 
 omit [DecidableEq V] in
 /-- Equality in the Motzkin–Straus inequality holds for the uniform distribution on a largest
