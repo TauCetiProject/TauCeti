@@ -91,6 +91,10 @@ Raising the degree bound of a reflection by `m` multiplies it by `X ^ m`
 an element `x`, applying `φ` to the evaluation at `x` of the reflection of `p` at a bound `N` on its
 degree gives the coefficient of `t ^ N` in the product of `p(t)` with the generating series
 `∑ φ(xⁿ) tⁿ` (`Polynomial.linearMap_aeval_reflect`).
+
+A polynomial of degree strictly below half a reflection bound is determined by the difference
+between its reflection and itself (`Polynomial.eq_of_reflect_sub_self_eq`). This separates the low
+and high coefficients in reciprocal polynomial characterizations.
 -/
 
 public section
@@ -641,5 +645,27 @@ theorem Splits.reflect {K : Type*} [Field K] {p : K[X]} (hp : p.Splits) {N : ℕ
   rw [mul_one, Nat.add_sub_cancel' hN, reflect_one, ← Polynomial.reverse] at h
   rw [h]
   exact hp.reverse.mul (.X_pow _)
+
+/-- When both the polynomial degree and the coefficient index are strictly below half the
+reflection bound, the coefficient of the reflection minus the polynomial is the negative of
+the original coefficient. -/
+theorem coeff_reflect_sub_self_of_two_mul_lt [Ring R] {p : R[X]} {d k : ℕ}
+    (hp : 2 * p.natDegree < d) (hk : 2 * k < d) :
+    (p.reflect d - p).coeff k = -p.coeff k := by
+  have hkd : k ≤ d := by omega
+  have hz : p.coeff (d - k) = 0 := coeff_eq_zero_of_natDegree_lt (by omega)
+  simp only [coeff_sub, coeff_reflect, revAt_le hkd, hz, zero_sub]
+
+/-- Below half the reflection bound, a polynomial is determined by the difference between
+its bounded reciprocal and itself. This is the uniqueness step in reciprocal polynomial
+characterizations such as that of Kazhdan–Lusztig polynomials. -/
+theorem eq_of_reflect_sub_self_eq [Ring R] {p q : R[X]} {d : ℕ}
+    (hp : 2 * p.natDegree < d) (hq : 2 * q.natDegree < d)
+    (h : p.reflect d - p = q.reflect d - q) : p = q := by
+  refine (ext_iff_natDegree_le (le_max_left _ _) (le_max_right _ _)).2 fun k hk => ?_
+  have hk' : 2 * k < d := by omega
+  have hc := congrArg (fun f : R[X] => f.coeff k) h
+  simpa only [coeff_reflect_sub_self_of_two_mul_lt hp hk',
+    coeff_reflect_sub_self_of_two_mul_lt hq hk', neg_inj] using hc
 
 end Polynomial
