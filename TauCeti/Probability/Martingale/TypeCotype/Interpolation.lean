@@ -272,24 +272,6 @@ section KMethod
 
 variable [Fact (1 ≤ p)]
 
-/-- The inverse of the isomorphism between the second mean space and `(X₀, X₁)_{θ,p}` is
-antilipschitz with constant `4 max(1 / θ, 1 / (1 - θ))` and has norm at most `12`. -/
-private theorem antilipschitz_equivKMethodSpace_symm (C : CompatibleCouple ℝ X₀ X₁ V)
-    (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹) :
-    let L : C.KMethodSpace θ p →L[ℝ] C.MeanSpace θ p₀ p₁ :=
-      (CompatibleCouple.MeanSpace.equivKMethodSpace C θ hp).symm
-    AntilipschitzWith (4 * (max θ⁻¹ (1 - θ)⁻¹).toNNReal) L ∧ ‖L‖₊ ≤ 12 := by
-  set e := CompatibleCouple.MeanSpace.equivKMethodSpace C θ hp
-  have hM : 0 ≤ max θ⁻¹ (1 - θ)⁻¹ :=
-    le_max_of_le_left (inv_pos.2 (Fact.out (p := θ ∈ Set.Ioo 0 1)).1).le
-  refine ⟨ContinuousLinearMap.antilipschitz_of_bound _ fun z ↦ ?_,
-    ContinuousLinearMap.opNNNorm_le_bound _ 12 fun z ↦ ?_⟩
-  · have h := CompatibleCouple.MeanSpace.norm_equivKMethodSpace_le hp (e.symm z)
-    rw [e.apply_symm_apply] at h
-    simpa [Real.coe_toNNReal _ hM] using h
-  · rw [← NNReal.coe_le_coe]
-    exact CompatibleCouple.MeanSpace.norm_equivKMethodSpace_symm_le hp z
-
 /-- **Martingale type transfers from the second mean space to the `K`-method.** For
 `1 / p = (1 - θ) / p₀ + θ / p₁`, a martingale type bound with constant `D` on the second mean
 space `S(X₀, X₁) = C.MeanSpace θ p₀ p₁` gives the bound with constant
@@ -298,8 +280,13 @@ theorem martingaleTypeBound_kMethodSpace_of_meanSpace (C : CompatibleCouple ℝ 
     (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹) {s r : ℝ} (hs : 0 < s)
     {D : ℝ≥0} (h : MartingaleTypeBound (C.MeanSpace θ p₀ p₁) s r D) :
     MartingaleTypeBound (C.KMethodSpace θ p) s r (48 * (max θ⁻¹ (1 - θ)⁻¹).toNNReal * D) := by
-  obtain ⟨hL, hnorm⟩ := antilipschitz_equivKMethodSpace_symm C hp
-  refine (h.of_antilipschitz hs _ hL).mono hs le_rfl ?_
+  let L : C.KMethodSpace θ p →L[ℝ] C.MeanSpace θ p₀ p₁ :=
+    (CompatibleCouple.MeanSpace.equivKMethodSpace C θ hp).symm
+  have hnorm : ‖L‖₊ ≤ 12 := L.opNNNorm_le_bound 12 fun z ↦ by
+    rw [← NNReal.coe_le_coe]
+    exact CompatibleCouple.MeanSpace.norm_equivKMethodSpace_symm_le hp z
+  refine (h.of_antilipschitz hs L
+    (CompatibleCouple.MeanSpace.antilipschitz_equivKMethodSpace_symm hp)).mono hs le_rfl ?_
   calc 4 * (max θ⁻¹ (1 - θ)⁻¹).toNNReal * D * ‖_‖₊
       ≤ 4 * (max θ⁻¹ (1 - θ)⁻¹).toNNReal * D * 12 := by gcongr
     _ = 48 * (max θ⁻¹ (1 - θ)⁻¹).toNNReal * D := by ring
@@ -312,8 +299,13 @@ theorem martingaleCotypeBound_kMethodSpace_of_meanSpace (C : CompatibleCouple �
     (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹) {s r : ℝ} (hs : 0 < s)
     {D : ℝ≥0} (h : MartingaleCotypeBound (C.MeanSpace θ p₀ p₁) s r D) :
     MartingaleCotypeBound (C.KMethodSpace θ p) s r (48 * (max θ⁻¹ (1 - θ)⁻¹).toNNReal * D) := by
-  obtain ⟨hL, hnorm⟩ := antilipschitz_equivKMethodSpace_symm C hp
-  refine (h.of_antilipschitz hs _ hL).mono hs le_rfl ?_
+  let L : C.KMethodSpace θ p →L[ℝ] C.MeanSpace θ p₀ p₁ :=
+    (CompatibleCouple.MeanSpace.equivKMethodSpace C θ hp).symm
+  have hnorm : ‖L‖₊ ≤ 12 := L.opNNNorm_le_bound 12 fun z ↦ by
+    rw [← NNReal.coe_le_coe]
+    exact CompatibleCouple.MeanSpace.norm_equivKMethodSpace_symm_le hp z
+  refine (h.of_antilipschitz hs L
+    (CompatibleCouple.MeanSpace.antilipschitz_equivKMethodSpace_symm hp)).mono hs le_rfl ?_
   calc 4 * (max θ⁻¹ (1 - θ)⁻¹).toNNReal * D * ‖_‖₊
       ≤ 4 * (max θ⁻¹ (1 - θ)⁻¹).toNNReal * D * 12 := by gcongr
     _ = 48 * (max θ⁻¹ (1 - θ)⁻¹).toNNReal * D := by ring

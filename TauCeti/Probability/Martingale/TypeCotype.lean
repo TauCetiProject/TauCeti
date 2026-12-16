@@ -12,6 +12,7 @@ public import Mathlib.Analysis.Normed.Lp.PiLp
 import TauCeti.Data.ENNReal.Mul
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
+import TauCeti.MeasureTheory.Function.LpSeminorm.Count
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.Probability.Martingale.Basic
 
@@ -92,9 +93,9 @@ We prove the elementary facts about these notions:
   `TauCeti.MartingaleCotypeBound.of_linearIsometry`, `LinearIsometryEquiv.martingaleTypeBound_iff`,
   `LinearIsometryEquiv.martingaleCotypeBound_iff`: bounds pass to subspaces and are invariant under
   linear isometric equivalences.
-* `ContinuousLinearMap.jumpNorm_comp_le`, `ContinuousLinearMap.jumpNorm_le_mul_jumpNorm_comp`:
-  composing with a continuous linear map `L` multiplies the jump norm by at most `‖L‖`, and by at
-  least `1 / c` when `‖x‖ ≤ c ‖L x‖`.
+* `LipschitzWith.jumpNorm_comp_le`, `AntilipschitzWith.jumpNorm_le_mul_jumpNorm_comp`:
+  composing with a map `L` fixing `0` multiplies the jump norm by at most `c` when `L` is
+  `c`-Lipschitz, and by at least `1 / c` when `‖x - y‖ ≤ c ‖L x - L y‖`.
 * `TauCeti.MartingaleTypeBound.of_antilipschitz`,
   `TauCeti.MartingaleCotypeBound.of_antilipschitz`: bounds pass to isomorphic copies of subspaces,
   with the constant multiplied by `c ‖L‖`.
@@ -255,40 +256,34 @@ theorem jumpNorm_le_mul_of_jumpTerm_le {F : Type*} [SeminormedAddCommGroup F] {f
     {g : ℕ → Ω → F} {N : ℕ} {s : ℝ} (hs : 0 < s) {c : ℝ≥0∞} {ω : Ω}
     (h : ∀ i ≤ N, jumpTerm g ω i ≤ c * jumpTerm f ω i) :
     jumpNorm g N s ω ≤ c * jumpNorm f N s ω := by
-  simp only [jumpNorm_eq_sum_jumpTerm]
-  calc (∑ i ∈ range (N + 1), jumpTerm g ω i ^ s) ^ (1 / s)
-      ≤ (∑ i ∈ range (N + 1), (c * jumpTerm f ω i) ^ s) ^ (1 / s) :=
-        ENNReal.rpow_le_rpow (sum_le_sum fun i hi ↦ ENNReal.rpow_le_rpow
-          (h i (Nat.lt_succ_iff.1 (mem_range.1 hi))) hs.le) (one_div_nonneg.2 hs.le)
-    _ = c * (∑ i ∈ range (N + 1), jumpTerm f ω i ^ s) ^ (1 / s) := by
-        simp only [ENNReal.mul_rpow_of_nonneg _ _ hs.le, ← mul_sum]
-        rw [ENNReal.mul_rpow_of_nonneg _ _ (one_div_nonneg.2 hs.le), ← ENNReal.rpow_mul,
-          mul_one_div_cancel hs.ne', ENNReal.rpow_one]
+  simpa only [jumpNorm_eq_sum_jumpTerm, eLpNorm_count_fin_eq_sum_range _ _ hs, eNorm_eq_self]
+    using eLpNorm_le_mul_eLpNorm_of_ae_le_mul'' (μ := Measure.count)
+      (f := fun i : Fin (N + 1) ↦ jumpTerm g ω i) (g := fun i : Fin (N + 1) ↦ jumpTerm f ω i)
+      (.ofReal s) .of_discrete (.of_forall fun i ↦ by
+        simpa only [eNorm_eq_self] using h i (Nat.lt_succ_iff.1 i.isLt))
 
-/-- Composing a sequence with a continuous linear map multiplies its jump norm with a positive
-exponent by at most the operator norm. -/
-theorem _root_.ContinuousLinearMap.jumpNorm_comp_le {𝕜 F : Type*} [NontriviallyNormedField 𝕜]
-    [SeminormedAddCommGroup F] [NormedSpace 𝕜 E] [NormedSpace 𝕜 F] (L : E →L[𝕜] F)
-    (f : ℕ → Ω → E) (N : ℕ) {s : ℝ} (hs : 0 < s) (ω : Ω) :
-    jumpNorm (fun j ω ↦ L (f j ω)) N s ω ≤ ‖L‖ₑ * jumpNorm f N s ω :=
+/-- Composing a sequence with a `c`-Lipschitz map `L` fixing `0` multiplies its jump norm with a
+positive exponent by at most `c`. For a continuous linear map, `c` is the operator norm. -/
+theorem _root_.LipschitzWith.jumpNorm_comp_le {F : Type*} [SeminormedAddCommGroup F] {L : E → F}
+    {c : ℝ≥0} (hL : LipschitzWith c L) (h0 : L 0 = 0) (f : ℕ → Ω → E) (N : ℕ) {s : ℝ}
+    (hs : 0 < s) (ω : Ω) :
+    jumpNorm (fun j ω ↦ L (f j ω)) N s ω ≤ c * jumpNorm f N s ω :=
   jumpNorm_le_mul_of_jumpTerm_le hs fun i _ ↦ by
     cases i with
-    | zero => exact L.le_opENorm _
-    | succ j => simpa only [jumpTerm_succ, ← map_sub] using L.le_opENorm _
+    | zero => simpa [h0, eDist_eq_eNorm_sub] using hL (f 0 ω) 0
+    | succ j => simpa only [jumpTerm_succ, eDist_eq_eNorm_sub] using hL _ _
 
-/-- If a continuous linear map `L` is antilipschitz with constant `c`, that is,
-`‖x‖ ≤ c ‖L x‖`, then the jump norm with a positive exponent of a sequence is at most `c` times
-that of its composition with `L`. -/
-theorem _root_.ContinuousLinearMap.jumpNorm_le_mul_jumpNorm_comp {𝕜 F : Type*}
-    [NontriviallyNormedField 𝕜] [SeminormedAddCommGroup F] [NormedSpace 𝕜 E] [NormedSpace 𝕜 F]
-    (L : E →L[𝕜] F) {c : ℝ≥0} (hL : AntilipschitzWith c L) (f : ℕ → Ω → E) (N : ℕ) {s : ℝ}
-    (hs : 0 < s) (ω : Ω) :
-    jumpNorm f N s ω ≤ c * jumpNorm (fun j ω ↦ L (f j ω)) N s ω := by
-  have hx (x : E) : ‖x‖ₑ ≤ c * ‖L x‖ₑ := by simpa using hL x 0
-  refine jumpNorm_le_mul_of_jumpTerm_le hs fun i _ ↦ ?_
-  cases i with
-  | zero => exact hx _
-  | succ j => simpa only [jumpTerm_succ, ← map_sub] using hx _
+/-- If a map `L` fixing `0` is antilipschitz with constant `c`, that is,
+`‖x - y‖ ≤ c ‖L x - L y‖`, then the jump norm with a positive exponent of a sequence is at most `c`
+times that of its composition with `L`. -/
+theorem _root_.AntilipschitzWith.jumpNorm_le_mul_jumpNorm_comp {F : Type*}
+    [SeminormedAddCommGroup F] {L : E → F} {c : ℝ≥0} (hL : AntilipschitzWith c L) (h0 : L 0 = 0)
+    (f : ℕ → Ω → E) (N : ℕ) {s : ℝ} (hs : 0 < s) (ω : Ω) :
+    jumpNorm f N s ω ≤ c * jumpNorm (fun j ω ↦ L (f j ω)) N s ω :=
+  jumpNorm_le_mul_of_jumpTerm_le hs fun i _ ↦ by
+    cases i with
+    | zero => simpa [h0, eDist_eq_eNorm_sub] using hL (f 0 ω) 0
+    | succ j => simpa only [jumpTerm_succ, eDist_eq_eNorm_sub] using hL _ _
 
 /-- **Minkowski's inequality** for the jump norm with exponent `s ≥ 1`. -/
 theorem jumpNorm_add_le (f g : ℕ → Ω → E) (N : ℕ) {s : ℝ} (hs : 1 ≤ s) (ω : Ω) :
@@ -656,7 +651,9 @@ theorem MartingaleTypeBound.of_antilipschitz [CompleteSpace X] [CompleteSpace Y]
         exact eLpNorm_le_mul_eLpNorm_of_ae_le_mul'' _
           (aemeasurable_jumpNorm (fun k _ ↦ L.continuous.comp_aestronglyMeasurable (hm k))
             t).aestronglyMeasurable
-          (.of_forall fun ω ↦ by simpa only [eNorm_eq_self] using L.jumpNorm_comp_le f n ht ω)
+          (.of_forall fun ω ↦ by
+            simpa only [eNorm_eq_self, eNorm_eq_nnNorm] using
+              L.lipschitzWith.jumpNorm_comp_le L.map_zero f n ht ω)
     _ = (c * C * ‖L‖₊ : ℝ≥0) * eLpNorm (jumpNorm f n t) (.ofReal r) ν := by
         simp only [ENNReal.coe_mul, eNorm_eq_nnNorm]
         ring
@@ -677,7 +674,7 @@ theorem MartingaleCotypeBound.of_antilipschitz [CompleteSpace X] [CompleteSpace 
         eLpNorm_le_mul_eLpNorm_of_ae_le_mul'
           (aemeasurable_jumpNorm (fun k _ ↦ hm k) q).aestronglyMeasurable
           (.of_forall fun ω ↦ by
-            simpa only [eNorm_eq_self] using L.jumpNorm_le_mul_jumpNorm_comp hL f n hq ω) _
+            simpa only [eNorm_eq_self] using hL.jumpNorm_le_mul_jumpNorm_comp L.map_zero f n hq ω) _
     _ ≤ c * (C * eLpNorm (fun ω ↦ L (f n ω)) (.ofReal r) ν) := by
         gcongr
         exact h S ν F _ (L.martingale_comp hf) n
