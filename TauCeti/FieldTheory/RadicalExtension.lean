@@ -67,16 +67,6 @@ private theorem eq_one_sub_div_sub {F : Type*} [Field F] {y z : F} (hyz : y ≠ 
   field_simp
   ring
 
-/-- A root of unity in a field `Ω` is algebraic over every field `P` with `Ω` a `P`-algebra. -/
-private theorem mem_algebraicClosure_of_isOfFinOrder {Ω : Type*} [Field Ω] (P : Type*) [Field P]
-    [Algebra P Ω] {w : Ω} (hw : IsOfFinOrder w) : w ∈ algebraicClosure P Ω :=
-  mem_algebraicClosure_iff.2 hw.isIntegral.tower_top.isAlgebraic
-
-/-- If `x ∉ K`, then no `x + c` with `c : K` vanishes. -/
-private theorem add_algebraMap_ne_zero {K Ω : Type*} [Field K] [Field Ω] [Algebra K Ω] {x : Ω}
-    (hx : x ∉ Set.range (algebraMap K Ω)) (c : K) : x + algebraMap K Ω c ≠ 0 := fun hc ↦
-  hx ⟨-c, by rw [map_neg, neg_eq_iff_add_eq_zero, add_comm, hc]⟩
-
 section Conjugate
 
 /-! In this section `x ∉ K` lies in a field `Ω` over `K`, every `x + c` with `c : K` has a positive
@@ -97,7 +87,9 @@ private theorem isOfFinOrder_and_eq (c : K) :
       (1 - (1 + (z + algebraMap K Ω c)) / (1 + (x + algebraMap K Ω c))) /
         ((1 + (z + algebraMap K Ω c)) / (1 + (x + algebraMap K Ω c)) -
           (z + algebraMap K Ω c) / (x + algebraMap K Ω c)) := by
-  have hnot := add_algebraMap_ne_zero hx
+  -- If `x + d = 0` then `x + d ∈ K`, so `x ∈ K`.
+  have hnot : ∀ d : K, x + algebraMap K Ω d ≠ 0 := fun d hd ↦ hx <| RingHom.mem_range.1 <|
+    (add_mem_cancel_right (RingHom.mem_range_self _ d)).1 (by rw [hd]; exact zero_mem _)
   have hx1 : 1 + (x + algebraMap K Ω c) ≠ 0 := by
     rw [← map_one (algebraMap K Ω), add_left_comm, ← map_add]
     exact hnot (1 + c)
@@ -127,8 +119,8 @@ private theorem add_algebraMap_mem_algebraicClosure (P : Type*) [Field P] [Algeb
     x + algebraMap K Ω c ∈ algebraicClosure P Ω := by
   obtain ⟨hε, hη, he⟩ := isOfFinOrder_and_eq hx h hxz hconj c
   rw [he]
-  have hε' := mem_algebraicClosure_of_isOfFinOrder P hε
-  have hη' := mem_algebraicClosure_of_isOfFinOrder P hη
+  have hε' := mem_algebraicClosure_iff.2 (hε.isAlgebraic P)
+  have hη' := mem_algebraicClosure_iff.2 (hη.isAlgebraic P)
   exact div_mem (sub_mem (one_mem _) hη') (sub_mem hη' hε')
 
 /-- Every element of `K` is algebraic over every field `P`. -/
@@ -147,8 +139,8 @@ private theorem false_of_charZero [CharZero Ω] : False := by
   have hzQ : z ∈ algebraicClosure ℚ Ω := by
     obtain ⟨hε, -, -⟩ := isOfFinOrder_and_eq hx h hxz hconj 0
     simp only [map_zero, add_zero] at hε
-    have hx0 : x ≠ 0 := by simpa using add_algebraMap_ne_zero hx 0
-    simpa [hx0] using mul_mem (mem_algebraicClosure_of_isOfFinOrder ℚ hε) hxQ
+    have hx0 : x ≠ 0 := fun h0 ↦ hx ⟨0, by simp [h0]⟩
+    simpa [hx0] using mul_mem (mem_algebraicClosure_iff.2 (hε.isAlgebraic ℚ)) hxQ
   let F := IntermediateField.adjoin ℚ ({x, z} : Set Ω)
   have : FiniteDimensional ℚ F := IntermediateField.finiteDimensional_adjoin <| by
     rintro w (rfl | rfl)

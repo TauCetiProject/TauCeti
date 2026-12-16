@@ -46,6 +46,8 @@ into the ring `L` where the element lives, which is what happens when `R` and `P
 * `IsIntegral.star`: the conjugate of an integral element of a commutative star algebra is
   integral.
 * `IsOfFinOrder.isIntegral`: a finite-order element of a ring is integral over `ℤ`.
+* `IsOfFinOrder.isAlgebraic`: a finite-order element of an algebra over a nontrivial commutative
+  ring `R` is algebraic over `R`.
 * `TauCeti.isIntegral_of_pow_eq_self`: an element `x` of an `R`-algebra with `x ^ n = x` for some
   `n ≠ 1` is integral over `R`.
 * `MonoidHom.isIntegral_coe_apply`: the values of a homomorphism from a finite monoid to the units
@@ -282,6 +284,12 @@ polynomial `X ^ orderOf x - 1`. -/
 theorem IsOfFinOrder.isIntegral {A : Type*} [Ring A] {x : A} (hx : IsOfFinOrder x) :
     IsIntegral ℤ x :=
   .of_pow hx.orderOf_pos (by simpa [pow_orderOf_eq_one] using isIntegral_one)
+
+/-- Every finite-order element of an algebra over a nontrivial commutative ring `R` is algebraic
+over `R`, being integral over `ℤ`. -/
+theorem IsOfFinOrder.isAlgebraic (R : Type*) {A : Type*} [CommRing R] [Nontrivial R] [Ring A]
+    [Algebra R A] {x : A} (hx : IsOfFinOrder x) : IsAlgebraic R x :=
+  hx.isIntegral.tower_top.isAlgebraic
 
 /-- An element `x` of an `R`-algebra with `x ^ n = x` for some `n ≠ 1` is integral over `R`: for
 `n > 1` it is a root of the monic polynomial `X ^ n - X`, and for `n = 0` it is `1`, a root of
