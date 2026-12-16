@@ -50,7 +50,9 @@ assumed. Weights add under multiplication of functions
 weight `χ ^ n`, and a homogeneous polynomial of degree `d` in functions of weight `χ` has weight
 `χ ^ d` (`GroupLike.aeval_mem_rightWeightSubcomodule`). A character `g` of `G` is itself a function
 of weight its restriction `q g` to `B`, so multiplying by `g` shifts weights by `q g`
-(`GroupLike.mul_val_mem_rightWeightSubcomodule_iff`).
+(`GroupLike.mul_val_mem_rightWeightSubcomodule_iff`). Weight functions pull back along a morphism
+of pairs of groups: for a morphism `φ : G' → G` carrying `B'` into `B`, the function `f ∘ φ` has
+weight `χ ∘ φ` (`GroupLike.map_mem_rightWeightSubcomodule_mapGroupLike`).
 
 On points with values in a commutative `R`-algebra `A`, a function `f` of right weight `χ`
 satisfies `f(g b) = f(g) χ(b)` for every `g : H →ₐ[R] A` and `b : K →ₐ[R] A`, the product being
@@ -74,6 +76,8 @@ character `t ↦ t³` this is the function `t ↦ t⁻³`, of weight `3` and not
   weights add under multiplication of functions.
 * `GroupLike.mul_val_mem_rightWeightSubcomodule_iff`: multiplying by a character `g` of `H`
   shifts the right weight by its restriction `q g`.
+* `GroupLike.map_mem_rightWeightSubcomodule_mapGroupLike`: a morphism of pairs carries functions
+  of right weight `χ` to functions of right weight the image of `χ`.
 * `GroupLike.aeval_mem_rightWeightSubcomodule`: a homogeneous polynomial of degree `d` in
   functions of right weight `χ` has right weight `χ ^ d`.
 * `GroupLike.ofConv_mul_comp_apply_of_mem_rightWeightSubcomodule`: the equation
@@ -308,6 +312,27 @@ theorem mul_val_mem_rightWeightSubcomodule_iff {χ : GroupLike R K} {q : H →�
   have h' := mul_mem_rightWeightSubcomodule h (val_mem_rightWeightSubcomodule_mapGroupLike g⁻¹ q)
   rwa [mul_assoc f, ← val_mul, mul_inv_cancel, val_one, mul_one, map_inv,
     mul_inv_cancel_right] at h'
+
+/-- **Weight functions along a morphism of pairs.** Let `e : H →ₐc[R] H'` and `e' : K →ₐc[R] K'`
+be morphisms of Hopf algebras with `q' ∘ e = e' ∘ q`: a morphism of affine group schemes
+`φ : G' → G` which carries the subgroup `B'` into `B`. If `f` has right weight `χ` along `q`, then
+`e f` has right weight `e' χ` along `q'`: the function `f ∘ φ` satisfies
+`(f ∘ φ)(g b) = χ(φ(b)) (f ∘ φ)(g)` for `b` in `B'`. -/
+theorem map_mem_rightWeightSubcomodule_mapGroupLike {H' K' : Type*} [CommSemiring H']
+    [HopfAlgebra R H'] [Module.Flat R H'] [Semiring K'] [HopfAlgebra R K'] {χ : GroupLike R K}
+    {q : H →ₐc[R] K} {q' : H' →ₐc[R] K'} (e : H →ₐc[R] H') (e' : K →ₐc[R] K')
+    (h : q'.comp e = e'.comp q) {f : H} (hf : f ∈ χ.rightWeightSubcomodule q) :
+    e f ∈ (e'.mapGroupLike χ).rightWeightSubcomodule q' := by
+  rw [mem_rightWeightSubcomodule_iff_map_comul] at hf ⊢
+  -- `e` commutes with the comultiplications, and `q' ∘ e = e' ∘ q` as algebra maps.
+  have hΔ := congr($(BialgHom.map_comp_comulAlgHom e) f)
+  have h' : (q' : H' →ₐ[R] K').comp (e : H →ₐ[R] H') = (e' : K →ₐ[R] K').comp (q : H →ₐ[R] K) :=
+    congrArg (fun φ : H →ₐc[R] K' ↦ (φ : H →ₐ[R] K')) h
+  simp only [AlgHom.comp_apply, Bialgebra.comulAlgHom_apply, BialgHom.coe_toAlgHom] at hΔ
+  rw [← hΔ, ← AlgHom.comp_apply, ← Algebra.TensorProduct.map_comp, AlgHom.id_comp, h',
+    ← AlgHom.comp_id (e : H →ₐ[R] H'), Algebra.TensorProduct.map_comp, AlgHom.comp_apply, hf,
+    Algebra.TensorProduct.map_tmul, BialgHom.val_mapGroupLike, BialgHom.coe_toAlgHom,
+    BialgHom.coe_toAlgHom]
 
 /-- A product of powers `∏ i ∈ s, x i ^ m i` of functions of right weight `χ` has right weight
 `χ ^ ∑ i ∈ s, m i`. -/
