@@ -807,8 +807,7 @@ section Commute
 theorem apply_starProjection_eq_of_forall_mem_orthogonal
     {F : Type*} [AddZeroClass F] {G : Type*} [FunLike G E F] [AddHomClass G E F]
     {U : Submodule 𝕜 E} [U.HasOrthogonalProjection] {T : G}
-    (hker : ∀ x ∈ Uᗮ, T x = 0) (x : E) :
-    T (U.starProjection x) = T x := by
+    (hker : ∀ x ∈ Uᗮ, T x = 0) (x : E) : T (U.starProjection x) = T x := by
   have h := congrArg T (sub_add_cancel x (U.starProjection x))
   rwa [map_add, hker _ (U.sub_starProjection_mem_orthogonal x), zero_add] at h
 
@@ -831,6 +830,12 @@ theorem mul_starProjection_eq_self {U : Submodule 𝕜 E} [U.HasOrthogonalProjec
   ext x
   simpa only [_root_.mul_apply_eq_comp] using
     U.apply_starProjection_eq_of_forall_mem_orthogonal hker x
+
+/-- `T * U.starProjection` vanishes exactly when the bounded operator `T` vanishes on `U`. -/
+theorem mul_starProjection_eq_zero_iff {U : Submodule 𝕜 E} [U.HasOrthogonalProjection]
+    {T : E →L[𝕜] E} : T * U.starProjection = 0 ↔ ∀ u ∈ U, T u = 0 :=
+  ⟨fun h u hu ↦ by simpa [U.starProjection_eq_self_iff.2 hu] using congr($h u),
+    fun h ↦ ContinuousLinearMap.ext fun x ↦ h _ (U.starProjection_apply_mem x)⟩
 
 /-- An operator into `E` is fixed by left composition with `U.starProjection` exactly when its
 range lies in `U`. -/

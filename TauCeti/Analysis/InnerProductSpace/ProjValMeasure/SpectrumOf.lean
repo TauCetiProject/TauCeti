@@ -209,17 +209,8 @@ is nonzero for the orthogonal projection `Q` onto `U`. -/
 theorem mem_spectrumOf_mem_iff_forall_Ioo {P : ProjValMeasure ℝ H} {U : Submodule ℂ H}
     [U.HasOrthogonalProjection] {t : ℝ} :
     t ∈ P.spectrumOf (· ∈ U) ↔
-      ∀ ε > 0, P.proj (Ioo (t - ε) (t + ε)) measurableSet_Ioo * U.starProjection ≠ 0 := by
-  refine mem_spectrumOf_iff_forall_Ioo.trans (forall₂_congr fun ε _ ↦ ⟨?_, fun h ↦ ?_⟩)
-  · rintro ⟨f, hf, hpos⟩ h
-    have hPf := ContinuousLinearMap.ext_iff.1 h f
-    rw [mul_apply_eq_comp, Submodule.starProjection_eq_self_iff.2 hf,
-      zero_apply, ← P.diag_apply_eq_zero_iff] at hPf
-    exact hpos.ne' hPf
-  · by_contra! hall
-    refine h (ContinuousLinearMap.ext fun x ↦ ?_)
-    rw [mul_apply_eq_comp, zero_apply, ← P.diag_apply_eq_zero_iff]
-    exact nonpos_iff_eq_zero.1 (hall _ (U.starProjection_apply_mem x))
+      ∀ ε > 0, P.proj (Ioo (t - ε) (t + ε)) measurableSet_Ioo * U.starProjection ≠ 0 :=
+  mem_spectrumOf_iff_forall_Ioo.trans (forall₂_congr fun _ _ ↦ P.exists_mem_diag_pos_iff _)
 
 end ProjValMeasure
 end TauCeti

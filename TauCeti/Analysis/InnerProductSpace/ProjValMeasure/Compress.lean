@@ -86,13 +86,9 @@ theorem compress_diag (u : U) : (P.compress U hU).diag u = P.diag u := by
 when `P(B) Q = 0` for the orthogonal projection `Q` onto `U`. -/
 theorem compress_proj_eq_zero_iff (B : Set X) (hB : MeasurableSet B) :
     (P.compress U hU).proj B hB = 0 ↔ P.proj B hB * U.starProjection = 0 := by
-  refine ⟨fun h ↦ ContinuousLinearMap.ext fun x ↦ ?_, fun h ↦ ContinuousLinearMap.ext fun u ↦ ?_⟩
-  · have hx := congrArg Subtype.val
-      (ContinuousLinearMap.ext_iff.1 h ⟨U.starProjection x, U.starProjection_apply_mem x⟩)
-    simpa using hx
-  · have hu := ContinuousLinearMap.ext_iff.1 h u
-    rw [mul_apply_eq_comp, Submodule.starProjection_eq_self_iff.2 u.property] at hu
-    exact Subtype.ext (by simpa using hu)
+  rw [Submodule.mul_starProjection_eq_zero_iff]
+  exact ⟨fun h u hu ↦ congr(($h ⟨u, hu⟩ : H)), fun h ↦ ContinuousLinearMap.ext fun u ↦
+    Subtype.ext (h u u.property)⟩
 
 /-- The bounded Borel integrals against the compression are the restrictions to `U` of the
 integrals against `P`. -/

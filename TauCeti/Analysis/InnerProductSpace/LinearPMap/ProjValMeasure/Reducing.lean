@@ -21,7 +21,7 @@ spectral measure is the compression `B ↦ P_A(B)|_U` of `P_A` to `U`
 (`IsSelfAdjoint.spectralPVM_restrict`): the resolvent of `A|_U` is the restriction of the
 resolvent of `A`, so the compression satisfies the resolvent formula of `A|_U`, which
 characterizes its spectral measure. Consequently the vector spectral measures of `A|_U` are those
-of `A` (`IsSelfAdjoint.diag_spectralPVM_restrict`), and the spectrum of `A|_U` is the support of
+of `A` (`IsSelfAdjoint.spectralPVM_restrict_diag`), and the spectrum of `A|_U` is the support of
 `P_A` on `U`: a real `t` lies in it exactly when `P_A((t - ε, t + ε)) Q ≠ 0` for every `ε > 0`
 (`IsSelfAdjoint.ofReal_mem_spectrum_restrict_iff`), that is, when every interval around `t` is
 charged by the spectral measure of some vector of `U`
@@ -33,7 +33,7 @@ charged by the spectral measure of some vector of `U`
   orthogonal projection commutes with every spectral projection of `A`.
 * `IsSelfAdjoint.spectralPVM_restrict`: the spectral measure of `A|_U` is the compression of
   `P_A` to `U`.
-* `IsSelfAdjoint.diag_spectralPVM_restrict`: `μ^{A|_U}_u = μ^A_u` for `u ∈ U`.
+* `IsSelfAdjoint.spectralPVM_restrict_diag`: `μ^{A|_U}_u = μ^A_u` for `u ∈ U`.
 * `IsSelfAdjoint.ofReal_mem_spectrum_restrict_iff`: `t ∈ σ(A|_U)` exactly when
   `P_A((t - ε, t + ε)) Q ≠ 0` for every `ε > 0`.
 * `IsSelfAdjoint.spectrum_restrict_eq_image_spectrumOf`: `σ(A|_U)` is the support of `P_A` on
@@ -94,7 +94,7 @@ theorem _root_.IsSelfAdjoint.coe_spectralPVM_restrict_proj_apply (hA : IsSelfAdj
 /-- **Vector spectral measures of a reduced restriction.** For `u` in a closed subspace `U`
 reducing a self-adjoint partial linear map `A`, the spectral measure of `u` for the reduced
 restriction `A|_U` is its spectral measure for `A`. -/
-theorem _root_.IsSelfAdjoint.diag_spectralPVM_restrict (hA : IsSelfAdjoint A)
+theorem _root_.IsSelfAdjoint.spectralPVM_restrict_diag (hA : IsSelfAdjoint A)
     (hR : A.IsReducing U) (u : U) :
     ((A.restrict hR.isInvariant.apply_mem).spectralPVM (hR.isSelfAdjoint_restrict hA)).diag u =
       (A.spectralPVM hA).diag u := by

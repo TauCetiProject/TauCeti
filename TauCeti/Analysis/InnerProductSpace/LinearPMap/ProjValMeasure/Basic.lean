@@ -817,8 +817,7 @@ theorem _root_.IsSelfAdjoint.ofReal_mem_continuousResolventSet_iff (hA : IsSelfA
   · obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.1 A.isOpen_continuousResolventSet _ ht
     refine ⟨ε, hε, hA.spectralPVM_proj_eq_zero_of_forall_mem_continuousResolventSet _
       fun s hs ↦ hball ?_⟩
-    rw [Metric.mem_ball, dist_eq_norm, ← Complex.ofReal_sub, Complex.norm_real, Real.norm_eq_abs,
-      abs_sub_lt_iff]
+    simp [Complex.dist_eq, ← Complex.ofReal_sub, abs_sub_lt_iff]
     constructor <;> linarith [hs.1, hs.2]
   · -- The whole space is the range of the spectral projection of `ℝ`, which has a gap at `t`.
     refine hA.mem_continuousResolventSet_of_norm_le hε fun x ↦
