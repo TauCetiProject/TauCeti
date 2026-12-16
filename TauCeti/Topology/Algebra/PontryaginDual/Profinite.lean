@@ -8,10 +8,12 @@ module
 public import Mathlib.GroupTheory.Torsion
 public import Mathlib.Topology.AlexandrovDiscrete
 public import TauCeti.Topology.Algebra.PontryaginDual.Exact
+import Mathlib.Algebra.Module.CharacterModule
 import Mathlib.Analysis.SpecialFunctions.Complex.CircleAddChar
 import Mathlib.GroupTheory.FiniteAbelian.Duality
-import Mathlib.GroupTheory.SpecificGroups.Cyclic
 import TauCeti.Analysis.Complex.Circle.Torsion
+import TauCeti.Analysis.SpecialFunctions.Complex.Circle.Basic
+import TauCeti.Topology.Algebra.ContinuousMulEquiv
 import TauCeti.Topology.Algebra.Group.LocallyConstant
 
 /-!
@@ -55,16 +57,23 @@ open scoped Topology
 
 namespace PontryaginDual
 
+/-- Circle-valued characters of a discrete abelian group separate points. -/
+theorem exists_apply_ne_one_of_discrete {D : Type*} [CommGroup D] [TopologicalSpace D]
+    [DiscreteTopology D] {x : D} (hx : x ≠ 1) : ∃ χ : PontryaginDual D, χ x ≠ 1 := by
+  obtain ⟨c, hc⟩ := CharacterModule.exists_character_apply_ne_zero_of_ne_zero
+    (mt (ofMul_eq_zero (x := x)).mp hx)
+  let e : D →* ℂ := (TauCeti.expCircle.compAddMonoidHom c).toMonoidHom
+  let χ : D →* Circle := e.codRestrict (Submonoid.unitSphere ℂ) fun y ↦
+    mem_sphere_zero_iff_norm.mpr (TauCeti.norm_expCircle (c (Additive.ofMul y)))
+  let ψ : PontryaginDual D := ⟨χ, continuous_of_discreteTopology⟩
+  -- Coercing the restricted value back to ℂ recovers the original character.
+  have hcoe : (ψ x : ℂ) = TauCeti.expCircle (c (Additive.ofMul x)) := rfl
+  refine ⟨ψ, fun h ↦ hc (TauCeti.expCircle_eq_one_iff.mp ?_)⟩
+  exact hcoe.symm.trans (Circle.coe_eq_one.mpr h)
+
 section Finite
 
 variable {F : Type*} [CommGroup F] [TopologicalSpace F] [DiscreteTopology F] [Finite F]
-
-/-- Continuous characters of a finite discrete abelian group separate points. -/
-theorem exists_apply_ne_one_of_finite {x : F} (hx : x ≠ 1) :
-    ∃ χ : PontryaginDual F, χ x ≠ 1 := by
-  obtain ⟨ψ, hψ⟩ := CommGroup.exists_apply_ne_one_of_hasEnoughRootsOfUnity F Circle hx
-  exact ⟨⟨(Units.coeHom Circle).comp ψ, continuous_of_discreteTopology⟩,
-    fun h ↦ hψ (Units.ext h)⟩
 
 /-- A finite discrete abelian group and its Pontryagin dual have the same cardinality. -/
 theorem natCard_of_finite : Nat.card (PontryaginDual F) = Nat.card F := by
@@ -80,42 +89,10 @@ theorem natCard_of_finite : Nat.card (PontryaginDual F) = Nat.card F := by
 theorem eval_bijective_of_finite : Bijective (eval (G := F)) := by
   let : CompactSpace F := Finite.compactSpace
   refine (Nat.bijective_iff_injective_and_card _).2 ⟨?_, ?_⟩
-  · exact eval_injective_of_separates fun _ ↦ exists_apply_ne_one_of_finite
+  · exact eval_injective_of_separates fun _ ↦ exists_apply_ne_one_of_discrete
   · rw [natCard_of_finite (F := PontryaginDual F), natCard_of_finite]
 
 end Finite
-
-/-- Circle-valued characters of a discrete abelian group separate points. -/
-theorem exists_apply_ne_one_of_discrete {D : Type*} [CommGroup D] [TopologicalSpace D]
-    [DiscreteTopology D] {x : D} (hx : x ≠ 1) : ∃ χ : PontryaginDual D, χ x ≠ 1 := by
-  let S := Subgroup.zpowers x
-  let y : S := ⟨x, Subgroup.mem_zpowers x⟩
-  have hy : y ≠ 1 := fun h ↦ hx (congrArg Subtype.val h)
-  have hsep : ∃ χ : PontryaginDual S, χ y ≠ 1 := by
-    by_cases hfin : IsOfFinOrder x
-    · have : Finite S := Finite.of_equiv _ (finEquivZPowers hfin)
-      exact exists_apply_ne_one_of_finite hy
-    · have : Infinite S := infinite_zpowers.mpr hfin
-      have hgen : Subgroup.zpowers y = ⊤ := by
-        rw [eq_top_iff]
-        intro z _
-        obtain ⟨n, hn⟩ := Subgroup.mem_zpowers_iff.mp z.property
-        exact Subgroup.mem_zpowers_iff.mpr ⟨n, Subtype.ext hn⟩
-      let e := intEquivOfZPowersEqTop y hgen
-      let χ := TauCeti.circleEquivPontryaginDualInt (-(1 : Circle))
-      let ψ : PontryaginDual S :=
-        ⟨χ.toMonoidHom.comp e.symm.toMonoidHom, continuous_of_discreteTopology⟩
-      refine ⟨ψ, ?_⟩
-      -- The Pontryagin dual's function coercion hides the underlying monoid homomorphism.
-      change χ (e.symm y) ≠ 1
-      rw [intEquivOfZPowersEqTop_symm_self]
-      simpa [χ] using Circle.neg_ne_self (1 : Circle)
-  obtain ⟨χ, hχ⟩ := hsep
-  let i := TauCeti.ContinuousMonoidHom.subgroupSubtype S
-  obtain ⟨ψ, hψ⟩ := IsInducing.subtypeVal.pontryaginDualMap_surjective (f := i) χ
-  have heq := DFunLike.congr_fun hψ y
-  rw [map_apply, TauCeti.ContinuousMonoidHom.subgroupSubtype_apply] at heq
-  exact ⟨ψ, heq ▸ hχ⟩
 
 /-- Bidual evaluation on a discrete abelian group is injective. -/
 theorem eval_injective_of_discrete {D : Type*} [CommGroup D] [TopologicalSpace D]
@@ -168,9 +145,10 @@ private theorem exists_eval_eq_on_finset (φ : PontryaginDual (PontryaginDual K)
   refine ⟨x, fun χ hχ ↦ ?_⟩
   have hker : N.toSubgroup ≤ χ.ker := fun z hz ↦ mem_iInter₂.mp (hN hz) χ hχ
   let ψ : PontryaginDual (K ⧸ N.toSubgroup) := χ.quotientLift N.toSubgroup hker
-  have hψ : map q ψ = χ := PontryaginDual.ext fun z ↦ by
-    rw [map_apply, N.toSubgroup.quotientMkContinuousMonoidHom_apply z]
-    exact ContinuousMonoidHom.quotientLift_mk χ N.toSubgroup hker z
+  have hψ : map q ψ = χ := by
+    -- Dual precomposition is composition with the finite quotient projection.
+    change ψ.comp q = χ
+    exact ContinuousMonoidHom.quotientLift_comp_quotientMk χ N.toSubgroup hker
   have heval : eval (x : K ⧸ N.toSubgroup) ψ = φ (map q ψ) :=
     DFunLike.congr_fun hy ψ
   simpa only [eval_apply, ← hψ, map_apply, q, Subgroup.quotientMkContinuousMonoidHom_apply]
@@ -192,19 +170,14 @@ theorem eval_surjective_of_compactSpace : Surjective (eval (G := K)) := by
 /-- Evaluation is an isomorphism of topological groups for a profinite abelian group. -/
 noncomputable def evalEquivOfProfinite [T1Space K] :
     K ≃ₜ* PontryaginDual (PontryaginDual K) :=
-  let e := MulEquiv.ofBijective eval
+  ContinuousMulEquiv.ofBijectiveOfCompact eval eval.continuous
     ⟨eval_injective_of_nonarchimedean, eval_surjective_of_compactSpace⟩
-  { e with
-    continuous_toFun := eval.continuous
-    continuous_invFun := (e.toEquiv.toHomeomorphOfContinuousClosed eval.continuous
-      eval.continuous.isClosedMap).symm.continuous }
 
 /-- The forward map of the profinite biduality isomorphism is evaluation. -/
 @[simp]
 theorem coe_evalEquivOfProfinite [T1Space K] :
-    ⇑(evalEquivOfProfinite : K ≃ₜ* _) = ⇑(eval (G := K)) := by
-  -- The equivalence is built from the bijective evaluation map.
-  rfl
+    ⇑(evalEquivOfProfinite : K ≃ₜ* _) = ⇑(eval (G := K)) :=
+  ContinuousMulEquiv.coe_ofBijectiveOfCompact _ _ _
 
 /-- The biduality isomorphism sends an element to evaluation at that element. -/
 theorem evalEquivOfProfinite_apply [T1Space K] (x : K) (χ : PontryaginDual K) :

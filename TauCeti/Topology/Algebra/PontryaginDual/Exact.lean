@@ -12,7 +12,7 @@ import TauCeti.Analysis.Complex.Circle.Basic
 import TauCeti.GroupTheory.Divisible.Extension
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Descent
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.QuotientKerEquiv
-import TauCeti.Topology.Algebra.Group.ClosedSubgroup
+import TauCeti.Topology.Algebra.Group.Quotient.Basic
 import TauCeti.Topology.Compactness.LocallyCompact
 
 /-!
@@ -83,11 +83,9 @@ private theorem exists_map_eq_of_comap_le_ker (N : OpenSubgroup B) (χ : Pontrya
     have ha := DFunLike.congr_fun hψ a
     rw [MonoidHom.comp_apply, MonoidHom.comp_apply] at ha
     exact ha
-  · have hqb : q b = 1 := by simpa [q] using hb
-    rw [MonoidHom.mem_ker]
-    -- The kernel tests the value of the underlying monoid homomorphism.
-    change map q ψ' b = 1
-    rw [PontryaginDual.map_apply, hqb, _root_.map_one]
+  · -- Dual precomposition is composition with the quotient projection.
+    change b ∈ (ψ'.comp q).ker
+    exact _root_.ContinuousMonoidHom.le_ker_comp_quotientMk ψ' hb
 
 omit [SeparatelyContinuousMul B] in
 /-- If a homomorphism into a nonarchimedean abelian group induces the topology on its domain,
@@ -131,10 +129,8 @@ theorem _root_.IsOpenQuotientMap.isClosedEmbedding_pontryaginDualMap
   intro K hK
   have hq : (QuotientGroup.mk : G → G ⧸ g.ker) = e.symm ∘ g := by
     funext x
-    rw [Function.comp_apply, ← DFunLike.congr_fun hg' x]
-    simp only [ContinuousMonoidHom.coe_comp, Function.comp_apply,
-      ContinuousMulEquiv.coe_toContinuousMonoidHom, ContinuousMulEquiv.symm_apply_apply, q,
-      Subgroup.quotientMkContinuousMonoidHom_apply]
+    exact (ContinuousMulEquiv.quotientKerEquivOfSurjective_symm_apply g.toMonoidHom
+      hg.isQuotientMap.isStrictMap hg.surjective x).symm
   have ho : IsOpenMap (QuotientGroup.mk : G → G ⧸ g.ker) :=
     hq ▸ e.symm.toHomeomorph.isOpenMap.comp hg.isOpenMap
   exact ho.exists_isCompact_subset_image hK
@@ -178,16 +174,9 @@ theorem _root_.Topology.IsClosedEmbedding.isOpenQuotientMap_pontryaginDualMap
     Subgroup.isOpen_pontryaginAnnihilator (hf.isCompact_preimage hN)
   have himage : map f '' (S : Set (PontryaginDual B)) = (T : Set (PontryaginDual A)) :=
     image_pontryaginAnnihilator N
-  let r : S →* T := ((map f).toMonoidHom.comp S.subtype).codRestrict T fun ψ ↦
-    have hmem : map f ψ ∈ (T : Set (PontryaginDual A)) :=
-      himage ▸ Set.mem_image_of_mem (map f) ψ.property
-    hmem
-  have hr : Surjective r := by
-    intro χ
-    have hmem : (χ : PontryaginDual A) ∈ (T : Set (PontryaginDual A)) := χ.property
-    rw [← himage] at hmem
-    obtain ⟨ψ, hψ, h⟩ := hmem
-    exact ⟨⟨ψ, hψ⟩, Subtype.ext h⟩
+  obtain ⟨hsurj, hmaps⟩ := Set.image_eq_iff_surjOn_mapsTo.mp himage
+  let r : S →* T := ((map f).toMonoidHom.comp S.subtype).codRestrict T fun ψ ↦ hmaps ψ.property
+  have hr : Surjective r := hmaps.restrict_surjective_iff.mpr hsurj
   have hc : Continuous r := ((map f).continuous.comp continuous_subtypeVal).subtype_mk _
   have ho := (MonoidHom.isOpenQuotientMap_of_isQuotientMap
     (hc.isClosedMap.isQuotientMap hc hr)).isOpenMap
@@ -215,15 +204,9 @@ noncomputable def _root_.Subgroup.pontryaginDualQuotientAnnihilatorEquivPontryag
   let f := map (TauCeti.ContinuousMonoidHom.subgroupSubtype N)
   have h := (IsClosedEmbedding.subtypeVal hN).isOpenQuotientMap_pontryaginDualMap
     (f := TauCeti.ContinuousMonoidHom.subgroupSubtype N)
-  let i := ContinuousMulEquiv.refl (PontryaginDual B)
-  have hi : i.toMulEquiv.toMonoidHom = MonoidHom.id _ := by
-    ext χ
-    simp [i]
-  let e := i.quotientCongr N.pontryaginAnnihilator f.ker (by
-    rw [hi, Subgroup.map_id]
-    exact N.pontryaginAnnihilator_eq_ker)
-  e.trans (ContinuousMulEquiv.quotientKerEquivOfSurjective f.toMonoidHom
-    h.isQuotientMap.isStrictMap h.surjective)
+  (Subgroup.quotientContinuousMulEquivOfEq N.pontryaginAnnihilator_eq_ker).trans
+    (ContinuousMulEquiv.quotientKerEquivOfSurjective f.toMonoidHom
+      h.isQuotientMap.isStrictMap h.surjective)
 
 /-- The isomorphism from the quotient dual evaluates a representative by restriction. -/
 @[simp]
@@ -233,7 +216,7 @@ theorem _root_.Subgroup.pontryaginDualQuotientAnnihilatorEquivPontryaginDual_app
     N.pontryaginDualQuotientAnnihilatorEquivPontryaginDual hN
       (χ : PontryaginDual B ⧸ N.pontryaginAnnihilator) x = χ x := by
   simp [Subgroup.pontryaginDualQuotientAnnihilatorEquivPontryaginDual,
-    ContinuousMulEquiv.quotientCongr_mk, TauCeti.ContinuousMonoidHom.subgroupSubtype_apply]
+    TauCeti.ContinuousMonoidHom.subgroupSubtype_apply]
 
 /-- The inverse restriction isomorphism returns the coset of any character extending the
 given subgroup character. -/
@@ -260,9 +243,10 @@ theorem _root_.Function.MulExact.pontryaginDualMap {G H J : Type*} [Group G] [Gr
       apply MonoidHom.mem_ker.mpr
       exact (map_apply f χ a).symm.trans (by rw [hχ, one_apply])
     let ψ := _root_.ContinuousMonoidHom.liftOfIsQuotientMap g hg χ hker
-    exact ⟨ψ, PontryaginDual.ext fun b ↦
-      (map_apply g ψ b).trans
-        (_root_.ContinuousMonoidHom.liftOfIsQuotientMap_comp_apply g hg χ hker b)⟩
+    refine ⟨ψ, ?_⟩
+    -- Dual precomposition with the quotient map is composition with that map.
+    change ψ.comp g = χ
+    exact _root_.ContinuousMonoidHom.liftOfIsQuotientMap_comp g hg χ hker
   · rintro ⟨ψ, rfl⟩
     exact PontryaginDual.ext fun a ↦ by
       have ha : g (f a) = 1 := (h (f a)).2 (Set.mem_range_self a)
