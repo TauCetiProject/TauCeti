@@ -182,7 +182,7 @@ private theorem rademacherMaximalFunction_window_succ_le (f : ℤ → Ω → X) 
     push_cast
     ring
   rw [rademacherMaximalFunction_def, rademacherMaximalFunction_def, ← hx]
-  exact rademacherMaximalNorm_comp_le (Fin.succ_injective _) _
+  exact (Fin.succ_injective _).rademacherMaximalNorm_comp_le _
 
 /-- **The RMF property on two-sided paths.** An RMF bound with exponent `p ≥ 1` and constant `C`
 bounds the `Lᵖ` norm of the supremum of the Rademacher maximal functions over all windows
