@@ -54,6 +54,33 @@ homogeneous components shows that the integral closure of `R[It]` in `R[t]` is `
 * I. Swanson and C. Huneke, *Integral Closure of Ideals, Rings, and Modules*, London Math. Soc.
   Lecture Note Ser. 336, Cambridge Univ. Press, 2006: Definition 1.1.1, Remark 1.1.3,
   Corollary 1.3.1, Remark 1.3.2 and Proposition 5.2.1.
+
+## Related formalizations
+
+Two earlier Lean formalizations use the same proof plan: compare integrality of `x` over `I` with
+integrality of `x t` over `R[It]`, and obtain the ideal property from the integral closure of
+`R[It]` in `R[t]`.
+
+* PaperLib, in [google-deepmind/formal-papers](https://github.com/google-deepmind/formal-papers)
+  (Apache-2.0) at commit `91adefe6461210c45db016e24d90cbff62062886`.
+  `PaperLib/RingTheory/Filtration/IntegralClosure.lean` defines `Ideal.integralClosureIdeal` through
+  the Rees algebra and proves `Ideal.integralClosureIdeal_idem`.
+  `PaperLib/RingTheory/IntegralClosure/Ideal.lean` proves
+  `Ideal.isIntegralOverIdeal_iff_isIntegral_reesAlgebra`, `Ideal.integralClosureIdeal_le_radical`
+  and `Ideal.integralClosureIdeal_mul_integralClosureIdeal_le`; the last is deduced, as here, from
+  the inclusion with one closed factor and idempotence.
+* The Resolution project,
+  [CBirkbeck/resolutionOfSingularities](https://github.com/CBirkbeck/resolutionOfSingularities) at
+  commit `35194a3ea0eb25d45fab281b61c0c5dab68ecfb7`. In
+  `Desingularization/FunctorialResolution/`, the file
+  `IntegralClosurePowers/IntegralClosureIdeal.lean` has `integralClosureIdeal` and
+  `mem_integralClosureIdeal_iff`, and `JetTubes/ChartFittingNorms/ProductIdealNorms.lean` has
+  idempotence, `integralClosure_integralClosureIdeal`.
+
+Here the closure is instead defined as the span of the solutions of integral equations, and the
+comparison with the Rees algebra is proved for every power `I ^ n`. Idempotence comes from scaling
+the roots of an equation over `I‾`, where PaperLib uses transitivity of integrality through
+`R[I‾t]`.
 -/
 
 public section
