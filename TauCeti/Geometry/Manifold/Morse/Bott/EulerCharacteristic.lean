@@ -40,7 +40,7 @@ alternating sum either, since `χ(S¹) = 0`.
 The pieces and `M` are of finite CW type, being compact boundaryless manifolds
 (`TauCeti.FiniteCWType.of_isManifold`); the statements take these instances as arguments, and since
 `TauCeti.FiniteCWType` is a proposition they apply to `eulerChar` formed with any instance. As in
-`TauCeti.Geometry.Manifold.Morse.Bott.TwistedInequalities`, the manifolds, the pieces, the model
+`TauCeti.Geometry.Manifold.Morse.Bott.TwistedBettiNumber`, the manifolds, the pieces, the model
 space of `M` and the coefficient field lie in one universe `u`; the Euler characteristic is computed
 over `ℚ`, lifted to that universe.
 
