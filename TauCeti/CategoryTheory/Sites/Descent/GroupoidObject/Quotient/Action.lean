@@ -204,7 +204,10 @@ lemma actionHomEquiv_objAppMap_comp_actionCell_hom_comp
 
 variable (J G X) in
 /-- The cocone under the action groupoid with values in `[X/G]`: the projection from `X` with the
-isomorphisms `actionCell`. -/
+isomorphisms `actionCell`.
+
+The body is exposed because the statement of `actionHomEquiv_actionCocone_map` uses that the
+underlying strong transformation is, by definition, `actionHom J G X`. -/
 @[expose] def actionCocone :
     Cocone.{max (v + 1) u} (yonedaActionGroupoid J G X) (actionQuotient G.X X J) where
   hom := actionHom J G X

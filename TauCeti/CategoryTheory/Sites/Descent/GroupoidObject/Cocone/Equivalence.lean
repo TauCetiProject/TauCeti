@@ -223,10 +223,11 @@ def ofStrongTransToStrongTransIso : ofStrongTrans c.toStrongTrans ≅ c :=
   -- The cell of `ofStrongTrans c.toStrongTrans` at `r` is the image of the arrow `r` under
   -- `c.toStrongTrans` (`cellApp_whiskerArrowIso_hom`), that is `c.map` of it
   -- (`toStrongTrans_app_toFunctor_map`), which is the cell of `c` at `r` (`map_def`,
-  -- `arrowApp_rfl`).
+  -- `arrowObjIso_hom_arr`, `arrowApp_rfl`).
   isoMk c.ofObjectsCompToStrongTransIso (fun r ↦ (Category.comp_id _).trans
     ((cellApp_whiskerArrowIso_hom _ r).trans ((c.toStrongTrans_app_toFunctor_map _).trans
-      ((c.map_def _).trans ((arrowApp_rfl _ r).trans (Category.id_comp _).symm)))))
+      ((c.map_def _).trans ((arrowApp_congr _ (arrowObjIso_hom_arr r) _ _).trans
+        ((arrowApp_rfl _ r).trans (Category.id_comp _).symm))))))
 
 end
 

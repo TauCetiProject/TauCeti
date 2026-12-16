@@ -104,8 +104,10 @@ lemma full_toTwoFiberProduct_app [(ψ.app a).toFunctor.Faithful] :
           (congrArg (· ≫ _) (toTwoFiberProduct_obj_iso_hom ψ a _)).trans
             ((ψ.app a).toFunctor.map_comp _ _).symm
     have h := congrArg Fiber.Hom.arr ((ψ.app a).toFunctor.map_injective key)
-    exact ((toPseudofunctor_comp_arr_of_left _ (ofObjectsFunctor_map_arr _)).symm.trans
-      (h.trans (toPseudofunctor_comp_arr_of_right _ (ofObjectsFunctor_map_arr _)))).symm
+    exact (arrowObjIso_hom_arr _).symm.trans <|
+      ((toPseudofunctor_comp_arr_of_left _ (ofObjectsFunctor_map_arr _)).symm.trans
+        (h.trans (toPseudofunctor_comp_arr_of_right _ (ofObjectsFunctor_map_arr _)))).symm.trans
+          (arrowObjIso_hom_arr _)
 
 /-- The comparison `R ⟶ X ×_H X` is essentially surjective on fibres if `ψ` is full. -/
 lemma essSurj_toTwoFiberProduct_app [(ψ.app a).toFunctor.Full] :
@@ -123,8 +125,8 @@ lemma essSurj_toTwoFiberProduct_app [(ψ.app a).toFunctor.Full] :
     have h : (ofObjectsFunctor G a).map f.hom ≫ φ =
         (arrowObjIso φ.arr).hom ≫ (ofObjectsFunctor G a).map g.hom :=
       Fiber.hom_ext ((toPseudofunctor_comp_arr_of_left _ (ofObjectsFunctor_map_arr _)).trans
-        (toPseudofunctor_comp_arr_of_right (arrowObjIso φ.arr).hom
-          (ofObjectsFunctor_map_arr g.hom)).symm)
+        ((arrowObjIso_hom_arr φ.arr).symm.trans (toPseudofunctor_comp_arr_of_right
+          (arrowObjIso φ.arr).hom (ofObjectsFunctor_map_arr g.hom)).symm))
     have hφ : (ψ.app a).toFunctor.map φ = z.iso.hom := (ψ.app a).toFunctor.map_preimage _
     -- Apply `ψ` to `h`; the image of the arrow `φ.arr` is the identification carried by its image
     -- in `X ×_H X` (`toTwoFiberProduct_obj_iso_hom`).

@@ -132,7 +132,10 @@ lemma map_map (f : a ⟶ b) {x y : (toPseudofunctor.{w'} G).obj a} (φ : x ⟶ y
     arrowApp_comp_objAppMap_assoc, objAppMap_comp_arrowApp_assoc]
   exact congrArg (· ≫ _) (arrowApp_congr c.iso.hom (toPseudofunctor_map_map_arr f φ) _ _)
 
-/-- The naturality isomorphisms of the strong transformation of a cocone. -/
+/-- The naturality isomorphisms of the strong transformation of a cocone.
+
+The body is exposed because the coherence fields of the exposed `toStrongTrans` are proved by
+`functorNatIso_id` and `functorNatIso_comp`, which state its components by definition. -/
 @[expose] def functorNatIso (f : a ⟶ b) :
     ((toPseudofunctor.{w'} G).map f).toFunctor ⋙ c.functor b ≅
       c.functor a ⋙ (H.map f).toFunctor :=
@@ -207,14 +210,19 @@ section ArrowIso
 variable {a : LocallyDiscrete Cᵒᵖ}
 
 /-- An arrow `r`, as an isomorphism in the groupoid of sections. -/
-@[expose] def arrowObjIso (r : G.R.obj a.as) :
+def arrowObjIso (r : G.R.obj a.as) :
     (⟨G.s.app a.as r⟩ : (toPseudofunctor.{w'} G).obj a) ≅ ⟨G.t.app a.as r⟩ where
   hom := ⟨r, rfl, rfl⟩
   inv := inv ⟨r, rfl, rfl⟩
 
+/-- The underlying arrow of `arrowObjIso r` is `r`. -/
+@[simp]
+lemma arrowObjIso_hom_arr (r : G.R.obj a.as) : (arrowObjIso.{w'} r).hom.arr = r :=
+  (rfl)
+
 variable (G) in
 /-- The component over `a` of the tautological arrow `arrowIso`. -/
-@[expose] def arrowNatIso (a : LocallyDiscrete Cᵒᵖ) :
+def arrowNatIso (a : LocallyDiscrete Cᵒᵖ) :
     ((ofPresheafMap.{w'} G.s ≫ ofObjects G).app a).toFunctor ≅
       ((ofPresheafMap.{w'} G.t ≫ ofObjects G).app a).toFunctor :=
   -- Both composites are the arrow `r` composed with the identity arrow which is the image of a
@@ -231,7 +239,7 @@ variable (G) in
 variable (G) in
 /-- The tautological arrow: the invertible modification from `ofObjects ∘ s` to `ofObjects ∘ t`
 whose component at a section `r` of `R` is the arrow `r` itself. -/
-@[expose] def arrowIso :
+def arrowIso :
     ofPresheafMap.{w'} G.s ≫ ofObjects G ≅ ofPresheafMap.{w'} G.t ≫ ofObjects G :=
   -- The naturality isomorphisms of `ofPresheafMap G.s ≫ ofObjects G` and
   -- `ofPresheafMap G.t ≫ ofObjects G` are identity arrows
@@ -245,6 +253,13 @@ whose component at a section `r` of `R` is the arrow `r` itself. -/
         (ofPresheafMap_comp_ofObjects_naturality_hom_app_arr G.s f r)).trans <|
           toPseudofunctor_map_map_arr f (arrowObjIso (ofPresheaf.objEquiv _ r)).hom)
 
+/-- The component of the tautological arrow `arrowIso G` at a section `r` of `R` is the arrow
+`r`. -/
+@[simp]
+lemma cellApp_arrowIso_hom (r : G.R.obj a.as) :
+    cellApp (arrowIso.{w'} G).hom r = (arrowObjIso r).hom :=
+  cellApp_def _ r
+
 end ArrowIso
 
 namespace Cocone
@@ -252,9 +267,14 @@ namespace Cocone
 variable {a b : LocallyDiscrete Cᵒᵖ} (ψ : toPseudofunctor.{w'} G ⟶ H)
 
 /-- The identification of the two composites `R ⟶ X ⟶ H` induced by `arrowIso`. -/
-@[expose] def whiskerArrowIso :
+def whiskerArrowIso :
     ofPresheafMap.{w'} G.s ≫ ofObjects G ≫ ψ ≅ ofPresheafMap.{w'} G.t ≫ ofObjects G ≫ ψ :=
   (α_ _ _ _).symm ≪≫ whiskerRightIso (arrowIso G) ψ ≪≫ α_ _ _ _
+
+/-- The definition of `whiskerArrowIso`, whose body is not exposed. -/
+lemma whiskerArrowIso_def :
+    whiskerArrowIso ψ = (α_ _ _ _).symm ≪≫ whiskerRightIso (arrowIso G) ψ ≪≫ α_ _ _ _ :=
+  (rfl)
 
 /-- The components of `whiskerArrowIso ψ` are the images under `ψ` of the arrows. -/
 lemma cellApp_whiskerArrowIso_hom (r : G.R.obj a.as) :
