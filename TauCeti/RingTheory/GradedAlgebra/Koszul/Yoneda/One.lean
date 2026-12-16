@@ -24,7 +24,7 @@ public noncomputable section
 namespace TauCeti.InternalGrading
 
 open CategoryTheory CategoryTheory.Abelian GradedModuleCat
-open scoped FirstLetter
+open scoped DegreeZeroRight
 
 universe w u v
 

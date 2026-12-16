@@ -23,7 +23,7 @@ public noncomputable section
 namespace TauCeti.InternalGrading.RightInduced
 
 open CategoryTheory CategoryTheory.Limits MulOpposite GradedModuleCat BalancedTensorProduct
-open scoped FirstLetter
+open scoped DegreeZeroRight
 
 universe w u v
 
@@ -34,23 +34,17 @@ attribute [local instance] degreeZeroModule degreeZeroActionsComm
 attribute [local instance 100] BalancedTensorProduct.rightModule
   BalancedTensorProduct.rightIsScalarTower
 
-/-- Internal shifts preserve kernels and projectives. Opening `RightInduced` makes this
-equivalence available when lifting maps and shifting extension classes. -/
-scoped instance (𝒜 : ℤ → Submodule k A) (n : ℤ) :
-    (shiftFunctor (𝒜 := 𝒜) n).IsEquivalence :=
-  (shiftFunctorEquivalence 𝒜 n).isEquivalence_functor
-
 local notation "S₀" => G.piece 0
 
 variable {N M : GradedModuleCat.{max u w} G.opposite.piece} (d e p : ℤ) (he : d - p = e)
     (f : N ⟶ M.shiftObj p)
 
-local notation "W" => strand G N d
-local notation "V" => strand G M e
+local notation "W" => rightPiece G N d
+local notation "V" => rightPiece G M e
 local notation "F" => shiftFunctor (𝒜 := G.opposite.piece) p
 
 /-- Restrict a shifted map to the corresponding homogeneous components. -/
-def strandMap : W →ₗ[S₀ᵐᵒᵖ] V where
+def rightPieceMap : W →ₗ[S₀ᵐᵒᵖ] V where
   toFun w := ⟨f.hom w.val, by
     have hw := GradedModuleCat.map_mem f (p := d) w.prop
     exact he ▸ (mem_shiftObj_piece_iff M p d _).1 hw⟩
@@ -58,20 +52,20 @@ def strandMap : W →ₗ[S₀ᵐᵒᵖ] V where
   map_smul' b w := Subtype.ext (f.hom.map_smul (op b.unop.val) w.val)
 
 /-- The restricted map acts by the given map on the underlying module. -/
-@[simp] theorem strandMap_val (w : W) :
-    (strandMap G d e p he f w).val = f.hom w.val := (rfl)
+@[simp] theorem rightPieceMap_val (w : W) :
+    (rightPieceMap G d e p he f w).val = f.hom w.val := (rfl)
 
 /-- The induced lift acts on generators and leaves the right suffix unchanged. -/
 def liftCover : term G W d ⟶ (term G V e).shiftObj p :=
   extendHom G W d (N := (term G V e).shiftObj p)
-    ((atUnit G V e).comp (strandMap G d e p he f)) fun w => by
+    ((atUnit G V e).comp (rightPieceMap G d e p he f)) fun w => by
       rw [mem_shiftObj_piece_iff, he, LinearMap.comp_apply]
       exact atUnit_mem G V e _
 
 -- Evaluate before simplification rewrites the shifted target.
 /-- Evaluation of the induced lift on a pure tensor. -/
 @[simp↓] theorem liftCover_tmul (w : W) (a : A) :
-    (liftCover G d e p he f).hom (tmul k S₀ w a) = tmul k S₀ (strandMap G d e p he f w) a := by
+    (liftCover G d e p he f).hom (tmul k S₀ w a) = tmul k S₀ (rightPieceMap G d e p he f w) a := by
   rw [liftCover, extendHom_tmul]
   exact smul_atUnit G V e a _
 
@@ -81,7 +75,7 @@ def liftCover : term G W d ⟶ (term G V e).shiftObj p :=
   apply term_hom_ext G W d
   intro w a
   simp only [GradedModuleCat.hom_comp, LinearMap.comp_apply, hom_shiftFunctor_map]
-  rw [liftCover_tmul, cover_tmul, cover_tmul, f.hom.map_smul, strandMap_val]
+  rw [liftCover_tmul, cover_tmul, cover_tmul, f.hom.map_smul, rightPieceMap_val]
 
 /-- The kernel inclusion followed by the evaluation map of the induced module. -/
 abbrev presentation (N : GradedModuleCat.{max u w} G.opposite.piece) (d : ℤ) := ShortComplex.mk
@@ -102,7 +96,7 @@ def liftDiagram : presentation G N d ⟶ (presentation G M e).map F := by
 @[simp] theorem liftDiagram_τ₃ : (liftDiagram G d e p he f).τ₃ = f := (rfl)
 
 /-- The first component acts on syzygies by the same lift on underlying tensors. -/
-@[simp↓] theorem liftDiagram_kernel (x : kernelObj (cover G N d)) :
+@[simp↓] theorem liftDiagram_τ₁_hom_val (x : kernelObj (cover G N d)) :
     ((liftDiagram G d e p he f).τ₁.hom x).val = (liftCover G d e p he f).hom x.val := by
   have h := (liftDiagram G d e p he f).comm₁₂
   rw [liftDiagram_τ₂] at h

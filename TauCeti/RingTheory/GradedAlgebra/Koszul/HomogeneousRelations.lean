@@ -43,27 +43,6 @@ attribute [local instance] pieceRightModule pieceLeftModule degreeZeroModule deg
 local notation "S₀" => G.piece 0
 local notation "V₁" => G.piece 1
 
-/-- Homogeneous projection of the suffix of a balanced first-letter tensor. -/
-def firstLetterProjection (p : ℤ) : G.firstLetterModule →ₗ[k] G.firstLetterStrand p :=
-  RightInduced.projection G V₁ p
-
--- Omit bundled linear-map types from the simp keys, as for firstLetterInclusion_tmul.
-/-- Projection of a pure first-letter tensor projects its suffix. -/
-@[simp] theorem firstLetterProjection_tensor (p : ℤ) (v : V₁) (a : A) :
-    DFunLike.coe (F := no_index (_)) (G.firstLetterProjection p) (G.firstLetterTensor v a) =
-      BalancedTensorProduct.tmul k S₀ v (homogeneousProj G.piece p a) := by
-  rw [firstLetterProjection, G.firstLetterTensor_eq_tmul]
-  exact RightInduced.projection_tmul G V₁ p v a
-
--- The bundled intermediate carrier is the projection's domain and the inclusion's codomain.
--- Omit both occurrences from the simp key so it can match across imports.
-/-- Including a strand and projecting back is the identity. -/
-@[simp] theorem firstLetterProjection_inclusion (p : ℤ) (z : G.firstLetterStrand p) :
-    DFunLike.coe (F := no_index (_)) (α := no_index (_)) (G.firstLetterProjection p)
-      (DFunLike.coe (F := no_index (_)) (β := no_index (_)) (G.firstLetterInclusion p) z) = z := by
-  rw [firstLetterProjection]
-  exact RightInduced.projection_inclusion G V₁ p z
-
 private def appendLetter {p : ℤ} (a : G.piece p) : V₁ →ₗ[k] G.piece (p + 1) :=
   (((LinearMap.mul k A).flip a.val).comp (G.piece 1).subtype).codRestrict _
     (fun x => by
@@ -86,11 +65,12 @@ def appendQuadraticSuffix {p : ℤ} (a : G.piece p) :
 /-- Appending in a strand agrees with the outer right action on the induced module. -/
 theorem firstLetterInclusion_appendQuadraticSuffix {p : ℤ} (a : G.piece p)
     (z : G.firstLetterStrand 1) :
-    G.firstLetterInclusion (p + 1) (G.appendQuadraticSuffix a z) =
-      op a.val • G.firstLetterInclusion 1 z := by
+    RightInduced.inclusion G V₁ (p + 1) (G.appendQuadraticSuffix a z) =
+      op a.val • RightInduced.inclusion G V₁ 1 z := by
   induction z using BalancedTensorProduct.induction_on with
   | ht v w =>
-    simp only [G.appendQuadraticSuffix_tmul a v w, G.firstLetterInclusion_tmul,
+    simp only [G.appendQuadraticSuffix_tmul a v w, RightInduced.inclusion_tmul G V₁,
+      ← G.firstLetterTensor_eq_tmul,
       G.smul_firstLetterTensor]
   | ha x y hx hy => simp only [map_add, smul_add, hx, hy]
 
@@ -107,14 +87,14 @@ theorem IsRightKoszul.ker_firstLetterMul_eq_span_appendQuadraticSuffix
     w ∈ G.degreeTwoRelations ∧ G.appendQuadraticSuffix a w = z}
   have hL := h.isGeneratedInDegree_two_kernelObj_firstPresentationMap
   refine le_antisymm (fun z hz => ?_) (Submodule.span_le.2 ?_)
-  · let t : L := ⟨G.firstLetterInclusion _ z,
+  · let t : L := ⟨RightInduced.inclusion G (G.piece 1) _ z,
       (G.firstLetterInclusion_mem_ker_firstPresentationMap_iff _ z).2 (LinearMap.mem_ker.mp hz)⟩
     have ht : t ∈ L.grading.piece (p + 2) := by
       rw [← one_add_one_eq_two, ← add_assoc]
       exact (G.mem_kernelObj_firstPresentationMap_piece_iff (p + 1) t).2 ⟨z, hz, rfl⟩
     rw [hL.piece_add_eq_smul G.opposite.piece] at ht
-    suffices he : G.firstLetterProjection _ t.val ∈ U by
-      simpa only [t, G.firstLetterProjection_inclusion] using he
+    suffices he : RightInduced.projection G (G.piece 1) _ t.val ∈ U by
+      simpa only [t, RightInduced.projection_inclusion G (G.piece 1)] using he
     refine Submodule.smul_induction_on ht (fun b hb l hl => ?_) (fun x y hx hy => ?_)
     · let a : G.piece p := ⟨b.unop, (G.mem_opposite_piece_iff _ _).1 hb⟩
       obtain ⟨w, hw, he⟩ := (G.mem_kernelObj_firstPresentationMap_piece_iff 1 l).1 hl
@@ -122,7 +102,7 @@ theorem IsRightKoszul.ker_firstLetterMul_eq_span_appendQuadraticSuffix
         (G.mem_degreeTwoRelations_iff w).2 (LinearMap.mem_ker.mp hw)
       have ha : op a.val = b := op_unop b
       rw [Submodule.coe_smul, ← ha, ← he, ← G.firstLetterInclusion_appendQuadraticSuffix,
-        G.firstLetterProjection_inclusion]
+        RightInduced.projection_inclusion G (G.piece 1)]
       exact Submodule.subset_span ⟨w, a, hr, rfl⟩
     · rw [Submodule.coe_add, map_add]
       exact U.add_mem hx hy

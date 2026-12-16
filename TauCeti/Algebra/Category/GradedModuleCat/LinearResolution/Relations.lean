@@ -53,13 +53,10 @@ private theorem presentationKernel_hom_eq_zero (hr : r.IsLinear)
     (h₂ : N.grading.piece (n + 1) = ⊥) (φ : kernelObj f ⟶ N) : φ = 0 := by
   let := HasExt.standard (GradedModuleCat.{v} 𝒜)
   have := hr.subsingleton_ext_of_piece_eq_bot (n + 1) (by simpa using h₂)
-  have hshift : Subsingleton (Ext X N 1) :=
-    (T.bijective_precomp_extension N 0 _ rfl).injective.subsingleton
   have hS := shortExact_kernelι f ((epi_iff_surjective f).1 inferInstance)
-  obtain ⟨g, hg⟩ := (exact_comp_homBoundaryEnd hS N φ).1 (hshift.elim _ _)
-  -- The first map in this short complex is the kernel inclusion by construction.
-  change kernelι f ≫ g = φ at hg
-  simpa only [hom_eq_zero_of_isGeneratedInDegree hP h₁ g, Limits.comp_zero] using hg.symm
+  have : Subsingleton (P ⟶ N) :=
+    subsingleton_of_forall_eq 0 (hom_eq_zero_of_isGeneratedInDegree hP h₁)
+  exact (T.boundaryOfShortExact_injective k hS N).subsingleton.elim φ 0
 
 /-- In a presentation of an `n`th syzygy of a module with a linear resolution,
 generation in degree `n` and injectivity in that degree force the kernel to be

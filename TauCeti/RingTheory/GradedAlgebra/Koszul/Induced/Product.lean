@@ -27,7 +27,7 @@ public noncomputable section
 namespace TauCeti.InternalGrading.RightInduced
 
 open CategoryTheory CategoryTheory.Abelian GradedModuleCat ProjectivePresentationChain
-open scoped FirstLetter
+open scoped DegreeZeroRight
 
 universe w u v
 
@@ -62,14 +62,26 @@ private def tail : (q : ℕ) → ProjectivePresentationChain C q (T p).obj (T (p
     .snoc (tail q) (shortExact_kernelι ((T (p + q)).projection G)
       ((GradedModuleCat.epi_iff_surjective _).1 inferInstance)) ((T (p + q)).projective_induced G)
 
+private theorem tail_zero : tail G h p 0 = .nil (T p).obj := (rfl)
+
+private theorem tail_succ (q : ℕ) :
+    tail G h p (q + 1) = (tail G h p q).snoc (shortExact_kernelι ((T (p + q)).projection G)
+      ((GradedModuleCat.epi_iff_surjective _).1 inferInstance))
+      ((T (p + q)).projective_induced G) := (rfl)
+
 private theorem append_tail (q : ℕ) :
     (T p).chain.append (tail G h p q) = (T (p + q)).chain := by
   induction q with
-  | zero => exact append_nil (T p).chain
+  | zero => rw [tail_zero]; exact append_nil (T p).chain
   | succ q ih =>
-    -- The final object of the tail reduces to the kernel in the successor stage.
-    erw [tail, append_snoc, ih]
-    exact (tower_chain_succ G h (p + q)).symm
+    rw [tail_succ]
+    refine (append_snoc (T p).chain (tail G h p q) (shortExact_kernelι ((T (p + q)).projection G)
+      ((GradedModuleCat.epi_iff_surjective _).1 inferInstance))
+      ((T (p + q)).projective_induced G)).trans ?_
+    exact congrArg (fun B : ProjectivePresentationChain C (p + q) H (T (p + q)).obj =>
+      B.snoc (shortExact_kernelι ((T (p + q)).projection G)
+        ((GradedModuleCat.epi_iff_surjective _).1 inferInstance))
+        ((T (p + q)).projective_induced G)) ih
 
 /-- Lift a representative in degree `p` through `q` successive presentations. -/
 def liftRepresentative (f : (T p).obj ⟶ (H).shiftObj p) :
@@ -84,15 +96,27 @@ theorem liftRepresentative_succ (f : (T p).obj ⟶ (H).shiftObj p) (q : ℕ) :
     liftRepresentative G h p f (q + 1) =
       (liftDiagram G (p + q : ℕ) q p (by omega) (liftRepresentative G h p f q)).τ₁ := (rfl)
 
+private theorem map_chain_zero : (T 0).chain.mapExact F = .nil ((F).obj H) :=
+  mapExact_nil («F» := F) H
+
+private theorem map_chain_succ (q : ℕ) :
+    (T (q + 1)).chain.mapExact F = ((T q).chain.mapExact F).snoc
+      ((shortExact_kernelι ((T q).projection G)
+        ((GradedModuleCat.epi_iff_surjective _).1 inferInstance)).map_of_exact F)
+      ((F).projective_obj_of_projective ((T q).projective_induced G)) :=
+  mapExact_snoc («F» := F)
+    (S := presentation G (T q).obj q) (T q).chain (shortExact_kernelι ((T q).projection G)
+    ((GradedModuleCat.epi_iff_surjective _).1 inferInstance)) ((T q).projective_induced G)
+
 private theorem liftRepresentative_ladder (f : (T p).obj ⟶ (H).shiftObj p) (q : ℕ) :
     Ladder (tail G h p q) ((T q).chain.mapExact F) f (liftRepresentative G h p f q) := by
   -- Mapping the chain uses the head and the successive kernels as its endpoint objects.
   induction q with
   | zero =>
-    erw [tail, liftRepresentative_zero, tower_chain_zero, mapExact_nil]
+    rw [tail_zero, liftRepresentative_zero, map_chain_zero]
     exact .nil f
   | succ q ih =>
-    erw [tail, liftRepresentative_succ, tower_chain_succ, mapExact_snoc]
+    rw [tail_succ, liftRepresentative_succ, map_chain_succ]
     refine .snoc (liftDiagram G (p + q : ℕ) q p (by omega) (liftRepresentative G h p f q)) ?_
     rw [liftDiagram_τ₃]
     exact ih

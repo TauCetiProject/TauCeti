@@ -21,7 +21,7 @@ lift across graded epimorphisms whose kernels vanish in degree one. For a nonneg
 grading, maps to a module concentrated in degree one also descend uniquely to the positive
 ideal, since only its degree-one component contributes.
 
-Use `open scoped TauCeti.InternalGrading.FirstLetter` to enable the degree-zero bimodule
+Use `open scoped TauCeti.InternalGrading.DegreeZeroRight` to enable the degree-zero bimodule
 actions on letters and the restricted degree-zero action on graded right modules.
 It also supplies algebra grading data from the multiplication grading and `G`'s existing
 decomposition, for APIs whose carrier types request this bundled data.
@@ -46,66 +46,9 @@ attribute [local instance] degreeZeroModule degreeZeroActionsComm firstLetterRig
 local notation "S₀" => G.piece 0
 local notation "V₁" => G.piece 1
 
-open scoped FirstLetter
-
-/-- Inclusion of the letters with unit suffix. -/
-def firstLetterAtUnit : V₁ →ₗ[k] G.firstLetterModule :=
-  (RightInduced.atUnit G V₁ 1).restrictScalars k
-
--- Keep the expanded linear map type out of the simplifier's lookup key.
-/-- Evaluation of the inclusion of letters. -/
-@[simp] theorem firstLetterAtUnit_apply (v : V₁) :
-    DFunLike.coe (F := no_index _) G.firstLetterAtUnit v = G.firstLetterTensor v 1 := by
-  rw [firstLetterAtUnit, LinearMap.restrictScalars_apply, RightInduced.atUnit_apply,
-    G.firstLetterTensor_eq_tmul]
-
-/-- The inclusion of the letters takes values in degree one. -/
-@[simp↓] theorem firstLetterAtUnit_mem (v : V₁) :
-    G.firstLetterAtUnit v ∈ G.firstLetterModule.grading.piece 1 := by
-  rw [G.firstLetterAtUnit_apply]
-  exact G.firstLetterTensor_one_mem v
+open scoped DegreeZeroRight
 
 variable {N : GradedModuleCat.{u} G.opposite.piece}
-
-/-- Evaluate a graded map out of the induced module at letters with unit suffix. -/
-def firstLetterEvalAtUnit (g : G.firstLetterModule ⟶ N) : V₁ →ₗ[S₀ᵐᵒᵖ] N :=
-  RightInduced.evalAtUnit G V₁ 1 g
-
-/-- Evaluation at the unit applies the graded map to the included letter. -/
-@[simp] theorem firstLetterEvalAtUnit_apply (g : G.firstLetterModule ⟶ N) (v : V₁) :
-    G.firstLetterEvalAtUnit g v = g.hom (G.firstLetterAtUnit v) := by
-  rw [firstLetterEvalAtUnit, firstLetterAtUnit, LinearMap.restrictScalars_apply,
-    RightInduced.evalAtUnit_apply]
-
-/-- Evaluating a graded map at a letter gives a value in degree one of the target. -/
-@[simp↓] theorem firstLetterEvalAtUnit_mem (g : G.firstLetterModule ⟶ N) (v : V₁) :
-    G.firstLetterEvalAtUnit g v ∈ N.grading.piece 1 :=
-  RightInduced.evalAtUnit_mem G V₁ 1 g v
-
-/-- A graded map out of the induced module is determined by its values on the letters. -/
-theorem firstLetterEvalAtUnit_injective :
-    Function.Injective (G.firstLetterEvalAtUnit (N := N)) :=
-  RightInduced.evalAtUnit_injective G V₁ 1
-
-/-- A degree-one assignment induces a graded map from the first-letter module. -/
-def extendFirstLetterHom (f : V₁ →ₗ[S₀ᵐᵒᵖ] N) (hf : ∀ v, f v ∈ N.grading.piece 1) :
-    G.firstLetterModule ⟶ N :=
-  RightInduced.extendHom G V₁ 1 f hf
-
--- Exclude the bundled domain from the simp key, as for the general graded extension.
-/-- Evaluation of the graded extension on a pure tensor. -/
-@[simp] theorem extendFirstLetterHom_tensor (f : V₁ →ₗ[S₀ᵐᵒᵖ] N)
-    (hf : ∀ v, f v ∈ N.grading.piece 1) (v : V₁) (a : A) :
-    DFunLike.coe (F := no_index _) (α := no_index _) (G.extendFirstLetterHom f hf).hom
-      (G.firstLetterTensor v a) = op a • f v := by
-  rw [G.firstLetterTensor_eq_tmul]
-  exact RightInduced.extendHom_tmul G V₁ 1 f hf v a
-
-/-- Evaluation recovers the original degree-one assignment from its graded extension. -/
-@[simp] theorem firstLetterEvalAtUnit_extendFirstLetterHom (f : V₁ →ₗ[S₀ᵐᵒᵖ] N)
-    (hf : ∀ v, f v ∈ N.grading.piece 1) :
-    G.firstLetterEvalAtUnit (G.extendFirstLetterHom f hf) = f :=
-  RightInduced.evalAtUnit_extendHom G V₁ 1 f hf
 
 /-- Maps from the first-letter module lift across a graded epimorphism whose kernel vanishes
 in degree one. The lift is obtained by lifting the letters in degree one and extending over
@@ -124,9 +67,9 @@ theorem firstLetterModule_lift {S : ShortComplex (GradedModuleCat.{u} G.opposite
     rw [h₁, Submodule.mem_bot] at hz₁
     exact sub_eq_zero.1 (by rw [← hz, hz₁, map_zero])
   have hpre (v : V₁) : ∃ x ∈ S.X₂.grading.piece 1,
-      S.g.hom x = G.firstLetterEvalAtUnit g v :=
+      S.g.hom x = RightInduced.evalAtUnit G V₁ 1 g v :=
     exists_mem_piece_of_surjective S.g ((GradedModuleCat.epi_iff_surjective _).1 hS.epi_g) 1
-      (G.firstLetterEvalAtUnit_mem g v)
+      (RightInduced.evalAtUnit_mem G V₁ 1 g v)
   choose l hl hval using hpre
   -- The unique degree-one lifts respect addition and the degree-zero scalar action.
   let f : V₁ →ₗ[S₀ᵐᵒᵖ] S.X₂ :=
@@ -137,19 +80,20 @@ theorem firstLetterModule_lift {S : ShortComplex (GradedModuleCat.{u} G.opposite
         have hs : op s.unop.val ∈ G.opposite.piece 0 :=
           (G.op_mem_opposite_piece_iff 0 _).2 s.unop.prop
         have hsmul : s • l v ∈ S.X₂.grading.piece 1 := by
-          rw [FirstLetter.rightBaseModule_smul]
+          rw [DegreeZeroRight.rightBaseModule_smul]
           simpa only [vadd_eq_add, zero_add] using S.X₂.gradedSMul.smul_mem hs (hl v)
         exact hinj (hl _) hsmul (by
-          simp only [RingHom.id_apply, hval, FirstLetter.rightBaseModule_smul,
+          simp only [RingHom.id_apply, hval, DegreeZeroRight.rightBaseModule_smul,
             LinearMap.map_smul]) }
-  refine ⟨G.extendFirstLetterHom f hl, G.firstLetterEvalAtUnit_injective ?_⟩
+  refine ⟨RightInduced.extendHom G V₁ 1 f hl, RightInduced.evalAtUnit_injective G V₁ 1 ?_⟩
   apply LinearMap.ext
   intro v
   calc
-    G.firstLetterEvalAtUnit (G.extendFirstLetterHom f hl ≫ S.g) v = S.g.hom (f v) := by
-      rw [G.firstLetterEvalAtUnit_apply, GradedModuleCat.hom_comp, LinearMap.comp_apply,
-        ← G.firstLetterEvalAtUnit_apply, G.firstLetterEvalAtUnit_extendFirstLetterHom]
-    _ = G.firstLetterEvalAtUnit g v := hval v
+    RightInduced.evalAtUnit G V₁ 1 (RightInduced.extendHom G V₁ 1 f hl ≫ S.g) v =
+        S.g.hom (f v) := by
+      rw [RightInduced.evalAtUnit_apply G V₁ 1, GradedModuleCat.hom_comp, LinearMap.comp_apply,
+        ← RightInduced.evalAtUnit_apply G V₁ 1, RightInduced.evalAtUnit_extendHom G V₁ 1]
+    _ = RightInduced.evalAtUnit G V₁ 1 g v := hval v
 
 /-- A homogeneous element of the positive right ideal has the same degree in the algebra. -/
 theorem rightPositiveIdealModule_mem_piece {p : ℤ} {x : G.rightPositiveIdealModule}
@@ -203,7 +147,7 @@ def rightPositiveIdealLift (hn : ∀ p < 0, G.piece p = ⊥)
     { toFun := fun x => f (rightPositiveIdealLetter G x)
       map_add' x y := by rw [map_add, map_add]
       map_smul' a x := by
-        rw [rightPositiveIdealLetter_smul G hn, f.map_smul, FirstLetter.rightBaseModule_smul,
+        rw [rightPositiveIdealLetter_smul G hn, f.map_smul, DegreeZeroRight.rightBaseModule_smul,
           unop_op, RingHom.id_apply, smul_eq_decompose_zero_smul_of_concentrated hN a]
         congr 1
         exact unop_injective (G.unop_decompose_opposite 0 a).symm }
@@ -229,18 +173,20 @@ def rightPositiveIdealLift (hn : ∀ p < 0, G.piece p = ⊥)
 /-- Multiplication of a letter with unit suffix preserves its degree-one coordinate.
 Use this as an explicit rewrite: the general projection formula determines simp normal form. -/
 theorem rightPositiveIdealLetter_firstPresentationMap_atUnit (v : G.piece 1) :
-    rightPositiveIdealLetter G (G.firstPresentationMap.hom (G.firstLetterAtUnit v)) = v := by
-  rw [rightPositiveIdealLetter_apply, G.firstLetterAtUnit_apply, G.firstPresentationMap_tensor,
+    rightPositiveIdealLetter G (G.firstPresentationMap.hom (RightInduced.atUnit G V₁ 1 v)) = v := by
+  rw [rightPositiveIdealLetter_apply, RightInduced.atUnit_apply G V₁ 1,
+    ← G.firstLetterTensor_eq_tmul, G.firstPresentationMap_tensor,
     mul_one]
   exact homogeneousProj_apply_of_mem G.piece v.prop
 
 private theorem firstPresentationMap_comp_rightPositiveIdealLift (hn : ∀ p < 0, G.piece p = ⊥)
     (hN : ∀ p, p ≠ 1 → N.grading.piece p = ⊥) (g : G.firstLetterModule ⟶ N) :
-    G.firstPresentationMap ≫ rightPositiveIdealLift G hn hN (G.firstLetterEvalAtUnit g) = g := by
-  apply G.firstLetterEvalAtUnit_injective
+    G.firstPresentationMap ≫
+      rightPositiveIdealLift G hn hN (RightInduced.evalAtUnit G V₁ 1 g) = g := by
+  apply RightInduced.evalAtUnit_injective G V₁ 1
   apply LinearMap.ext
   intro v
-  rw [G.firstLetterEvalAtUnit_apply, GradedModuleCat.hom_comp, LinearMap.comp_apply,
+  rw [RightInduced.evalAtUnit_apply G V₁ 1, GradedModuleCat.hom_comp, LinearMap.comp_apply,
     rightPositiveIdealLift_apply, rightPositiveIdealLetter_firstPresentationMap_atUnit]
 
 /-- For targets concentrated in degree one, precomposing with the induced presentation is
@@ -258,15 +204,16 @@ def firstPresentationHomEquiv (hn : ∀ p < 0, G.piece p = ⊥)
     by_cases hp : p = 1
     · subst p
       let v : G.piece 1 := ⟨x.val.val.unop, G.rightPositiveIdealModule_mem_piece hx⟩
-      have hv : G.firstPresentationMap.hom (G.firstLetterAtUnit v) = x := by
+      have hv : G.firstPresentationMap.hom (RightInduced.atUnit G V₁ 1 v) = x := by
         apply rightPositiveIdealModule.ext G
-        rw [G.firstLetterAtUnit_apply, G.firstPresentationMap_tensor, mul_one]
+        rw [RightInduced.atUnit_apply G V₁ 1, ← G.firstLetterTensor_eq_tmul,
+          G.firstPresentationMap_tensor, mul_one]
       have hh := congrArg (fun t : G.firstLetterModule ⟶ N =>
-        t.hom (G.firstLetterAtUnit v)) hfg
+        t.hom (RightInduced.atUnit G V₁ 1 v)) hfg
       simpa only [GradedModuleCat.hom_comp, LinearMap.comp_apply, hv] using hh
     · exact hom_apply_eq_of_piece_eq_bot (hN p hp) f g hx
   · intro g
-    refine ⟨rightPositiveIdealLift G hn hN (G.firstLetterEvalAtUnit g), ?_⟩
+    refine ⟨rightPositiveIdealLift G hn hN (RightInduced.evalAtUnit G V₁ 1 g), ?_⟩
     rw [Linear.leftComp_apply, firstPresentationMap_comp_rightPositiveIdealLift]
 
 /-- The comparison restricts a representative by multiplying the induced letters. -/
@@ -284,7 +231,7 @@ def firstPresentationHomEquiv (hn : ∀ p < 0, G.piece p = ⊥)
     (N : GradedModuleCat.{u} G.opposite.piece)
     (hN : ∀ p, p ≠ 1 → N.grading.piece p = ⊥) (g : G.firstLetterModule ⟶ N) :
     (firstPresentationHomEquiv G hn N hN).symm g =
-      rightPositiveIdealLift G hn hN (G.firstLetterEvalAtUnit g) := by
+      rightPositiveIdealLift G hn hN (RightInduced.evalAtUnit G V₁ 1 g) := by
   apply (firstPresentationHomEquiv G hn N hN).injective
   rw [LinearEquiv.apply_symm_apply, firstPresentationHomEquiv_apply,
     firstPresentationMap_comp_rightPositiveIdealLift]

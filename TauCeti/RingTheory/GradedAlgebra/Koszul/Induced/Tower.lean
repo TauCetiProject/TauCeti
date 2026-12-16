@@ -32,7 +32,7 @@ public noncomputable section
 namespace TauCeti.InternalGrading.RightInduced
 
 open CategoryTheory CategoryTheory.Abelian GradedModuleCat
-open scoped FirstLetter
+open scoped DegreeZeroRight
 
 universe w u v
 variable {k : Type v} {A : Type u} [CommRing k] [Ring A] [Algebra k A]
@@ -57,7 +57,7 @@ namespace Stage
 variable {n : ℕ} (T : Stage G n)
 
 /-- The component generating the `n`th syzygy, as a right module over degree zero. -/
-abbrev generators := strand G T.obj n
+abbrev generators := rightPiece G T.obj n
 
 /-- Induce from the generating weight of the syzygy. -/
 abbrev induced := term G (T.generators G) n
@@ -65,11 +65,11 @@ abbrev induced := term G (T.generators G) n
 /-- The evaluation map onto the syzygy. -/
 abbrev projection := cover G T.obj n
 
-instance projection_epi : Epi (T.projection G) := cover_epi G _ _ T.generated
+instance projection_epi : Epi (T.projection G) := epi_cover G _ _ T.generated
 
 instance projective_induced [IsSemisimpleRing (G.piece 0)] : Projective (T.induced G) := by
   let := Module.projective_of_isSemisimpleRing (R := (G.piece 0)ᵐᵒᵖ) (M := T.generators G)
-  exact projective G _ _
+  exact projective_term G _ _
 
 /-- Extend a stage by the kernel of its induced presentation. The kernel must reduce
 definitionally so that maps of presentations act on the next stage. -/
@@ -79,7 +79,7 @@ definitionally so that maps of presentations act on the next stage. -/
     ((GradedModuleCat.epi_iff_surjective _).1 inferInstance)) hp
   generated := by
     obtain ⟨r, hr⟩ := h.exists_isLinear
-    exact hr.isGeneratedInDegree_succ_kernelObj T.chain (RightInduced.generated G _ _)
+    exact hr.isGeneratedInDegree_succ_kernelObj T.chain (isGeneratedInDegree_term G _ _)
       (T.projection G) (cover_injOn G _ _)
 
 end Stage
@@ -105,25 +105,33 @@ theorem tower_chain_succ (n : ℕ) :
         ((GradedModuleCat.epi_iff_surjective _).1 inferInstance))
       ((tower G h n).projective_induced G) := (rfl)
 
+private theorem induced_hom_subsingleton (n : ℕ) (Y : C) (hY : Y.grading.piece n = ⊥) :
+    Subsingleton ((tower G h n).induced G ⟶ Y) :=
+  subsingleton_of_forall_eq 0
+    (hom_eq_zero_of_isGeneratedInDegree (isGeneratedInDegree_term G _ _) hY)
+
 variable [HasExt.{w} (GradedModuleCat.{u} G.opposite.piece)]
+
+local notation "T" => tower G h
 
 /-- A target missing weight `n` computes Ext in degree `n + 1` by maps from the next syzygy. -/
 def syzygyEquivExt (n : ℕ) (Y : C) (hY : Y.grading.piece n = ⊥) :
-    ((tower G h (n + 1)).obj ⟶ Y) ≃ₗ[k] Ext.{w} H Y (n + 1) := by
-  let T := tower G h n
-  let : Subsingleton (T.induced G ⟶ Y) :=
-    subsingleton_of_forall_eq (0 : T.induced G ⟶ Y)
-      (hom_eq_zero_of_isGeneratedInDegree (RightInduced.generated G _ _) hY)
-  exact ProjectivePresentationChain.boundaryEquiv k T.chain
-    (shortExact_kernelι (T.projection G) ((GradedModuleCat.epi_iff_surjective _).1 inferInstance)) Y
+    ((tower G h (n + 1)).obj ⟶ Y) ≃ₗ[k] Ext.{w} H Y (n + 1) :=
+  haveI := induced_hom_subsingleton G h n Y hY
+  ProjectivePresentationChain.boundaryEquiv k (T n).chain
+    (shortExact_kernelι ((T n).projection G)
+      ((GradedModuleCat.epi_iff_surjective _).1 inferInstance)) Y
 
 @[simp] theorem syzygyEquivExt_apply (n : ℕ) (Y : C) (hY : Y.grading.piece n = ⊥)
     (f : (tower G h (n + 1)).obj ⟶ Y) :
-    syzygyEquivExt G h n Y hY f = (tower G h (n + 1)).chain.boundary f := by
-  -- The successor syzygy reduces to the kernel of this presentation.
-  dsimp only [syzygyEquivExt]
-  erw [ProjectivePresentationChain.boundaryEquiv_apply]
-  rfl
+    syzygyEquivExt G h n Y hY f = (tower G h (n + 1)).chain.boundary f :=
+  haveI := induced_hom_subsingleton G h n Y hY
+  ProjectivePresentationChain.boundaryEquiv_apply k
+    (S := ShortComplex.mk (kernelι ((T n).projection G)) ((T n).projection G) (kernelι_comp _))
+    (T n).chain
+    (shortExact_kernelι ((T n).projection G)
+      ((GradedModuleCat.epi_iff_surjective _).1 inferInstance))
+    Y f
 
 /-- Every diagonal Ext class of the right augmentation has a unique syzygy representative. -/
 def diagonalEquiv (n : ℕ) :

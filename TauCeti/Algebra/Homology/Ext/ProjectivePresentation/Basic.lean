@@ -127,6 +127,17 @@ theorem Ladder.naturality {T : ProjectivePresentationChain C n X U}
     simp only [extension_snoc, Ext.comp_assoc_of_third_deg_zero, hs.extClass_naturality hs' l]
     rw [← Ext.comp_assoc_of_second_deg_zero, ih, Ext.comp_assoc_of_first_deg_zero]
 
+/-- The product rule uses just a commuting square of extension classes. This also
+covers a final short exact sequence whose middle object need not be projective. -/
+theorem boundary_comp_of_naturality (T : ProjectivePresentationChain C p X U)
+    {D : C} {a : Ext.{w} U V q} {b : Ext.{w} Y D q} {f : U ⟶ Y} {l : V ⟶ D}
+    (h : a.comp (Ext.mk₀ l) (add_zero q) = (Ext.mk₀ f).comp b (zero_add q)) (g : D ⟶ Z) :
+    (T.boundary f).comp (b.comp (Ext.mk₀ g) (add_zero q)) rfl =
+      T.extension.comp (a.comp (Ext.mk₀ (l ≫ g)) (add_zero q)) rfl := by
+  rw [← Ext.comp_assoc_of_third_deg_zero, T.boundary_def,
+    Ext.comp_assoc_of_second_deg_zero, ← h]
+  simp only [Ext.comp_assoc_of_third_deg_zero, Ext.mk₀_comp_mk₀]
+
 /-- To multiply representatives, lift the first along the second chain and compose
 the resulting morphism of syzygies with the second representative. -/
 theorem boundary_comp_of_ladder (T : ProjectivePresentationChain C p X U)
@@ -134,13 +145,12 @@ theorem boundary_comp_of_ladder (T : ProjectivePresentationChain C p X U)
     {B' : ProjectivePresentationChain C q Y D} {f : U ⟶ Y} {l : V ⟶ D}
     (L : Ladder B B' f l) (g : D ⟶ Z) :
     (T.boundary f).comp (B'.boundary g) rfl = (T.append B).boundary (l ≫ g) := by
-  rw [B'.boundary_def, ← Ext.comp_assoc_of_third_deg_zero, T.boundary_def,
-    Ext.comp_assoc_of_second_deg_zero, ← L.naturality]
-  simp only [boundary_def, extension_append, Ext.comp_assoc_of_third_deg_zero, Ext.mk₀_comp_mk₀]
+  rw [B'.boundary_def, T.boundary_comp_of_naturality L.naturality,
+    boundary_def, extension_append, Ext.comp_assoc_of_third_deg_zero]
 
 /-- Composition with a chain of length `n` implements dimension shifting in every
 strictly positive degree. -/
-theorem bijective_precomp_extension (T : ProjectivePresentationChain C n X U)
+theorem precomp_extension_bijective (T : ProjectivePresentationChain C n X U)
     (Y : C) (m r : ℕ) (h : n + (m + 1) = r) :
     Function.Bijective (fun e : Ext.{w} U Y (m + 1) => T.extension.comp e h) := by
   induction T generalizing m r with
@@ -155,26 +165,37 @@ theorem bijective_precomp_extension (T : ProjectivePresentationChain C n X U)
     simpa only [Function.comp_def, Ext.precomp, Ext.bilinearComp_apply_apply, extension_snoc,
       Ext.comp_assoc T.extension hs.extClass _ rfl hm h] using he
 
+/-- Splice one more short exact sequence onto a projective chain and push out.
+Only surjectivity of this map will require projectivity in the final step. -/
+def boundaryOfShortExact (R : Type t) [Ring R] [Linear R C] {S : ShortComplex C}
+    (T : ProjectivePresentationChain C n X S.X₃) (hs : S.ShortExact) (Y : C) :
+    (S.X₁ ⟶ Y) →ₗ[R] Ext.{w} X Y (n + 1) where
+  toFun f := T.extension.comp (homBoundary R hs Y f) rfl
+  map_add' := by simp [Ext.mk₀_add]
+  map_smul' := by simp
+
+theorem boundaryOfShortExact_apply (R : Type t) [Ring R] [Linear R C] {S : ShortComplex C}
+    (T : ProjectivePresentationChain C n X S.X₃) (hs : S.ShortExact) (Y : C) (f : S.X₁ ⟶ Y) :
+    T.boundaryOfShortExact R hs Y f = T.extension.comp (homBoundary R hs Y f) rfl := (rfl)
+
+/-- If maps from the last middle term vanish, the final pushout detects representatives. -/
+theorem boundaryOfShortExact_injective (R : Type t) [Ring R] [Linear R C] {S : ShortComplex C}
+    (T : ProjectivePresentationChain C n X S.X₃) (hs : S.ShortExact)
+    (Y : C) [Subsingleton (S.X₂ ⟶ Y)] :
+    Function.Injective (T.boundaryOfShortExact R hs Y) := by
+  refine (T.precomp_extension_bijective Y 0 _ rfl).1.comp (f := homBoundary R hs Y) ?_
+  rw [← LinearMap.ker_eq_bot, ker_homBoundary, LinearMap.range_eq_bot]
+  exact Subsingleton.elim _ _
+
 /-- If the last projective admits only the zero map to the target, the last syzygy
 represents the whole Ext group via pushout of the spliced class. -/
 def boundaryEquiv (R : Type t) [Ring R] [Linear R C] {S : ShortComplex C}
     (T : ProjectivePresentationChain C n X S.X₃) (hs : S.ShortExact)
     [hp : Projective S.X₂] (Y : C) [Subsingleton (S.X₂ ⟶ Y)] :
     (S.X₁ ⟶ Y) ≃ₗ[R] Ext.{w} X Y (n + 1) := by
-  let b : (S.X₁ ⟶ Y) →ₗ[R] Ext.{w} X Y (n + 1) :=
-    { toFun := (T.snoc hs hp).boundary
-      map_add' := by simp [boundary_def, Ext.mk₀_add]
-      map_smul' := by simp [boundary_def, Ext.mk₀_smul] }
-  have hi : Function.Injective (homBoundary R hs Y) := by
-    rw [← LinearMap.ker_eq_bot, ker_homBoundary, LinearMap.range_eq_bot]
-    exact Subsingleton.elim _ _
-  have he : ⇑b = (fun e : Ext.{w} S.X₃ Y 1 => T.extension.comp e rfl) ∘ homBoundary R hs Y := by
-    funext f
-    simp only [b, LinearMap.coe_mk, AddHom.coe_mk, boundary_def, extension_snoc,
-      Ext.comp_assoc_of_third_deg_zero, Function.comp_apply, homBoundary_apply]
-  apply LinearEquiv.ofBijective b
-  rw [he]
-  exact (T.bijective_precomp_extension Y 0 _ rfl).comp ⟨hi, homBoundary_surjective R hs Y⟩
+  apply LinearEquiv.ofBijective (T.boundaryOfShortExact R hs Y)
+  exact ⟨T.boundaryOfShortExact_injective R hs Y,
+    (T.precomp_extension_bijective Y 0 _ rfl).2.comp (homBoundary_surjective R hs Y)⟩
 
 /-- The linear equivalence evaluates by pushing out the spliced extension. -/
 @[simp] theorem boundaryEquiv_apply (R : Type t) [Ring R] [Linear R C] {S : ShortComplex C}
@@ -182,7 +203,9 @@ def boundaryEquiv (R : Type t) [Ring R] [Linear R C] {S : ShortComplex C}
     [hp : Projective S.X₂] (Y : C) [Subsingleton (S.X₂ ⟶ Y)] (f : S.X₁ ⟶ Y) :
     boundaryEquiv R T hs Y f = (T.snoc hs hp).boundary f := by
   unfold boundaryEquiv
-  exact LinearEquiv.ofBijective_apply _ _
+  refine (LinearEquiv.ofBijective_apply _ _).trans ?_
+  rw [boundaryOfShortExact_apply, homBoundary_apply,
+    boundary_def, extension_snoc, Ext.comp_assoc_of_third_deg_zero]
 
 end ProjectivePresentationChain
 

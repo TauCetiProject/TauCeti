@@ -101,7 +101,7 @@ theorem inclusion_injective (p : ℤ) : Function.Injective (inclusion G W p) :=
   Function.LeftInverse.injective (projection_inclusion G W p)
 
 /-- The component of degree `p + d` consists of tensors with suffix in degree `p`. -/
-theorem piece (d p : ℤ) :
+theorem term_piece (d p : ℤ) :
     (term G W d).grading.piece (p + d) = LinearMap.range (inclusion G W p) := by
   have he : (term G W d).grading.piece (p + d) = (unshifted G W).grading.piece p := by
     refine Submodule.ext fun z => ?_
@@ -128,7 +128,7 @@ theorem piece (d p : ℤ) :
 def pieceEquiv (d p : ℤ) :
     BalancedTensorProduct k S₀ W (G.piece p) ≃ₗ[k] (term G W d).grading.piece (p + d) :=
   (LinearEquiv.ofInjective (inclusion G W p) (inclusion_injective G W p)).trans
-    (LinearEquiv.ofEq _ _ (piece G W d p).symm)
+    (LinearEquiv.ofEq _ _ (term_piece G W d p).symm)
 
 -- Exclude the bundled codomain from simp lookup so evaluation survives across imports.
 /-- The strand equivalence acts by the inclusion on underlying elements. -/
@@ -139,13 +139,13 @@ def pieceEquiv (d p : ℤ) :
 /-- The unit suffix places each generator in its specified degree. -/
 @[simp↓] theorem tmul_one_mem (d : ℤ) (w : W) :
     tmul k S₀ w (1 : A) ∈ (term G W d).grading.piece d := by
-  have hp := piece G W d 0
+  have hp := term_piece G W d 0
   rw [zero_add] at hp
   rw [hp]
   exact ⟨tmul k S₀ w (1 : S₀), inclusion_tmul G W 0 w 1⟩
 
 /-- Induction places all generators in degree `d`. -/
-theorem generated (d : ℤ) : (term G W d).grading.IsGeneratedInDegree Aᵐᵒᵖ d := by
+theorem isGeneratedInDegree_term (d : ℤ) : (term G W d).grading.IsGeneratedInDegree Aᵐᵒᵖ d := by
   apply (isGeneratedInDegree_iff _ _).2
   intro z
   induction z using BalancedTensorProduct.induction_on with
