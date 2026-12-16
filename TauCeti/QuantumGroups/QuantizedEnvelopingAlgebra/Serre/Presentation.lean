@@ -39,8 +39,9 @@ multiplication is a linear isomorphism from `T / I_S ⊗ K[Y] ⊗ T / I_S` to `S
   decomposition.
 * `TauCeti.QuantizedEnvelopingAlgebra.SerrePresentation.toQuantizedEnvelopingAlgebra`: the
   surjection to `U` for nonzero Serre quantum factorials.
-* `TauCeti.QuantizedEnvelopingAlgebra.GeneratorTuple.ofSerre`: at generic `qᵢ`, elements satisfying
-  the quantum Serre relations define an algebra map out of `U`.
+* `TauCeti.QuantizedEnvelopingAlgebra.GeneratorTuple.ofSerre`: at generic `qᵢ`, extends a
+  `WithoutSerre.GeneratorTuple` satisfying both families of quantum Serre relations to a
+  `GeneratorTuple` for `U`.
 * `TauCeti.QuantizedEnvelopingAlgebra.serrePresentationEquiv`: **the Drinfeld–Jimbo
   presentation**, the isomorphism of `SerrePresentation D q` with `U` at generic `qᵢ`.
 
@@ -325,6 +326,34 @@ theorem positiveHalf_injective : Function.Injective (positiveHalf D q) :=
     (triangularMap_bijective (D := D) hfac hq).1 (triangularMap_tmul D q)).2.2
 
 end Triangular
+
+section
+
+variable {D q}
+
+/-- For nonzero Serre quantum factorials, `K[Y] → SerrePresentation D q` is injective. -/
+theorem torusAlgHom_injective
+    (hfac : ∀ i j, i ≠ j → quantumFactorial (q ^ D.symmetrizer i) (D.serreLength i j) ≠ 0) :
+    Function.Injective (torusAlgHom D q) := by
+  rcases eq_or_ne q 0 with rfl | hq
+  · let T : WithoutSerre.GeneratorTuple D (0 : K) (AddMonoidAlgebra K Y) :=
+      { e := 0, f := 0, k := fun y => AddMonoidAlgebra.single y 1
+        k_zero := rfl
+        k_mul_k := fun y z => by simp [AddMonoidAlgebra.single_mul_single]
+        conjugate_e := fun _ _ => by simp
+        conjugate_f := fun _ _ => by simp
+        commutator_self := fun i => by simp [zero_pow (D.symmetrizer_pos i).ne']
+        commutator_ne := fun _ => by simp }
+    have hserre : ∀ i j, i ≠ j → serreSum D (0 : K) (0 : ι → AddMonoidAlgebra K Y) i j = 0 :=
+      fun _ _ _ => by simp [serreSum_def]
+    have h : (lift T hserre hserre).comp (torusAlgHom D (0 : K)) =
+        AlgHom.id K (AddMonoidAlgebra K Y) :=
+      AddMonoidAlgebra.algHom_ext (fun y => by simp [T]) (Subsingleton.elim _ _)
+    exact Function.LeftInverse.injective (DFunLike.congr_fun h)
+  · exact (injective_factors_of_injective_tensor_mul
+      (triangularMap_bijective (D := D) hfac hq).1 (triangularMap_tmul D q)).2.1
+
+end
 
 /-! ### The map to the quantized enveloping algebra -/
 

@@ -287,6 +287,18 @@ theorem serreSum_add {A : Type*} [Ring A] [Algebra K A]
   simp_rw [mul_add, add_mul, smul_add, sum_add_distrib]
   rw [hleft, hright]
 
+/-- For `aᵢⱼ = 0`, the quantum Serre combination is the reversed commutator scaled by
+`[1]ᵢ⁻¹`. This formula holds for every parameter, including those for which `[1]ᵢ = 0`. -/
+theorem serreSum_of_cartan_eq_zero {A : Type*} [Ring A] [Algebra K A]
+    (D : CartanDatum ι X Y) (q : K) {x : ι → A} {i j : ι}
+    (hcartan : D.cartan i j = 0) :
+    serreSum D q x i j =
+      (quantumInteger (q ^ D.symmetrizer i) 1)⁻¹ • (x j * x i - x i * x j) := by
+  rw [serreSum_def, D.serreLength_of_cartan_eq_zero hcartan, sum_range_succ, sum_range_one]
+  simp only [pow_zero, pow_one, one_smul, neg_one_smul, Nat.sub_zero, Nat.sub_self,
+    quantumDividedPower_def, quantumFactorial_zero, quantumFactorial_one, inv_one, one_mul,
+    mul_one, smul_mul_assoc, mul_smul_comm, smul_add, smul_neg, sub_eq_add_neg]
+
 /-- The Serre elements in the free algebra with prescribed power coefficients. -/
 def serreElementsWithCoefficients {R : Type*} [CommRing R]
     (D : CartanDatum ι X Y) (c : ι → ℕ → R) : Set (FreeAlgebra R ι) :=

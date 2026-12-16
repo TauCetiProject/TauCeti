@@ -11,7 +11,6 @@ public import TauCeti.QuantumGroups.QuantumInteger.Factorial
 
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Module
-import TauCeti.Algebra.Algebra.Subalgebra.Basic
 import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 import TauCeti.Algebra.FreeAlgebra
 
@@ -756,7 +755,7 @@ noncomputable def chevalleyInvolution :
     chevalleyInvolution D q (chevalleyInvolution D q u) = u :=
   (chevalleyInvolution D q).symm_apply_apply u
 
-/-- The Chevalley involution exchanges the two copies of `f`. -/
+/-- The Chevalley involution exchanges the two canonical maps from `f`. -/
 @[simp] theorem chevalleyInvolution_negativeHalf
     (x : Half (cartanBraiding D q) (cartanBraiding_symm D q)) :
     chevalleyInvolution D q (negativeHalf D q x) = positiveHalf D q x := by
@@ -764,7 +763,7 @@ noncomputable def chevalleyInvolution :
     half_algHom_ext_generators (cartanBraiding D q) (cartanBraiding_symm D q) fun i => by simp
   exact DFunLike.congr_fun h x
 
-/-- The Chevalley involution exchanges the two copies of `f`. -/
+/-- The Chevalley involution exchanges the two canonical maps from `f`. -/
 @[simp] theorem chevalleyInvolution_positiveHalf
     (z : Half (cartanBraiding D q) (cartanBraiding_symm D q)) :
     chevalleyInvolution D q (positiveHalf D q z) = negativeHalf D q z := by

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.BigOperators.Group.List.Basic
+public import Mathlib.Algebra.BigOperators.Group.List.Defs
 public import Mathlib.Algebra.Group.Nat.Even
 
 /-!
@@ -71,31 +71,5 @@ theorem getElem_flatMap_pair (C : List (α × α)) {i : ℕ} (hi : i < C.length)
     | zero => simp
     | succ i =>
       simpa [Nat.mul_succ, add_assoc] using ih (Nat.succ_lt_succ_iff.1 hi)
-
-section PairProd
-
-variable {α M : Type*} [Monoid M]
-
-/-- The product of `c x y` over all pairs of positions in a list with `x` preceding `y`. -/
-def pairProd (c : α → α → M) : List α → M
-  | [] => 1
-  | x :: xs => (xs.map (c x)).prod * pairProd c xs
-
-@[simp] theorem pairProd_nil (c : α → α → M) : ([] : List α).pairProd c = 1 := (rfl)
-
-@[simp] theorem pairProd_cons (c : α → α → M) (x : α) (xs : List α) :
-    (x :: xs).pairProd c = (xs.map (c x)).prod * xs.pairProd c := (rfl)
-
-/-- Permuting a list preserves its pair product for a symmetric function into a commutative
-monoid. -/
-theorem Perm.pairProd_eq {N : Type*} [CommMonoid N] {c : α → α → N} {xs ys : List α}
-    (h : xs.Perm ys) (hc : ∀ x y, c x y = c y x) : xs.pairProd c = ys.pairProd c := by
-  induction h with
-  | nil => rfl
-  | cons x h ih => rw [pairProd_cons, pairProd_cons, ih, (h.map (c x)).prod_eq]
-  | swap x y xs => simp only [pairProd_cons, List.map_cons, List.prod_cons, hc y x]; ac_rfl
-  | trans _ _ ih ih' => exact ih.trans ih'
-
-end PairProd
 
 end List

@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Basic
-import Mathlib.Tactic.Ring
-import TauCeti.Algebra.Algebra.Basic
 import TauCeti.QuantumGroups.HalfAlgebra.Relations
 
 /-!

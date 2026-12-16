@@ -59,6 +59,10 @@ If the two routes through each cell of a rectangular grid give the same product,
 then the two routes along its boundary also give the same product, with labels
 multiplied in reverse traversal order.
 
+The all-pairs product `List.pairProd c xs` multiplies `c x y` over all ordered pairs of positions
+in `xs` with `x` preceding `y`, and is permutation-invariant when `c` is symmetric into a
+commutative monoid.
+
 The row and column inductions adapt `Mei/GroupTheory/Grid.lean` in
 [yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei),
 commit `b8e87a259d4a511370e5f8365cc9bc604614d979` (Apache 2.0).
@@ -100,6 +104,8 @@ Original copyright (c) 2026 Mei contributors. Original author: Codex.
   boundary products of a rectangular grid.
 * `List.sum_comp_prod_ofFn`: summing `f (g₀ ⋯ gₘ)` over all tuples in a finite group gives
   `|G| ^ m` times the sum of `f` over the group.
+* `List.pairProd`, `List.Perm.pairProd_eq`: the product of `c x y` over all ordered pairs of
+  positions in a list, and its invariance under permutations when `c` is symmetric.
 -/
 
 public section
@@ -459,6 +465,32 @@ theorem sum_comp_prod_ofFn {G A : Type*} [Group G] [Fintype G] [AddCommMonoid A]
   simp [e, Fintype.sum_prod_type_right]
 
 end OfFn
+
+section PairProd
+
+variable {α M : Type*} [Monoid M]
+
+/-- The product of `c x y` over all pairs of positions in a list with `x` preceding `y`. -/
+def pairProd (c : α → α → M) : List α → M
+  | [] => 1
+  | x :: xs => (xs.map (c x)).prod * pairProd c xs
+
+@[simp] theorem pairProd_nil (c : α → α → M) : ([] : List α).pairProd c = 1 := (rfl)
+
+@[simp] theorem pairProd_cons (c : α → α → M) (x : α) (xs : List α) :
+    (x :: xs).pairProd c = (xs.map (c x)).prod * xs.pairProd c := (rfl)
+
+/-- Permuting a list preserves its pair product for a symmetric function into a commutative
+monoid. -/
+theorem Perm.pairProd_eq {N : Type*} [CommMonoid N] {c : α → α → N} {xs ys : List α}
+    (h : xs.Perm ys) (hc : ∀ x y, c x y = c y x) : xs.pairProd c = ys.pairProd c := by
+  induction h with
+  | nil => rfl
+  | cons x h ih => rw [pairProd_cons, pairProd_cons, ih, (h.map (c x)).prod_eq]
+  | swap x y xs => simp only [pairProd_cons, List.map_cons, List.prod_cons, hc y x]; ac_rfl
+  | trans _ _ ih ih' => exact ih.trans ih'
+
+end PairProd
 
 end List
 
