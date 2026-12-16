@@ -13,12 +13,15 @@ import Mathlib.Algebra.GroupWithZero.Action.Units
 
 For a linear `k`-step method `m`, a field `f`, an initial time `t₀`, a step `h` and starting
 values `Y₀`, the sequence `LinearMultistepMethod.generatedSeq` takes the values `Y₀ n` for
-`n < k` and solves the recurrence of `m` for its newest term at each later index.
+`n < k`, and an update formula in the coefficients of `m` gives each later term. If `m` is
+explicit (`LinearMultistepMethod.IsExplicit`) and `α_k ≠ 0`, the sequence solves the recurrence
+of `m`.
 
 ## Main definitions
 
-* `LinearMultistepMethod.generatedSeq`: the sequence given by the recurrence solved for
-  `Y (n + k)`, with the starting values `Y₀ 0, ..., Y₀ (k - 1)`.
+* `LinearMultistepMethod.generatedSeq`: the sequence given by the update formula for
+  `Y (n + k)`, with the starting values `Y₀ 0, ..., Y₀ (k - 1)`. If `m` is explicit and
+  `α_k ≠ 0`, this formula is the recurrence of `m` solved for `Y (n + k)`.
 
 ## Main statements
 
@@ -58,11 +61,12 @@ termination_by n
 decreasing_by all_goals have := (‹Fin k›).isLt; omega
 
 /-- The generated sequence takes the starting values below `k`. -/
+@[simp]
 theorem generatedSeq_of_lt (f : ℝ → E → E) (t₀ h : ℝ) (Y₀ : ℕ → E) {n : ℕ} (hn : n < k) :
     m.generatedSeq f t₀ h Y₀ n = Y₀ n := by
   rw [generatedSeq, dite_eq_left hn]
 
-/-- The generated sequence solves the recurrence of `m` for its newest term. -/
+/-- The defining update formula of the generated sequence at the index `n + k`. -/
 theorem generatedSeq_add (f : ℝ → E → E) (t₀ h : ℝ) (Y₀ : ℕ → E) (n : ℕ) :
     m.generatedSeq f t₀ h Y₀ (n + k) =
       (m.α (Fin.last k))⁻¹ •
