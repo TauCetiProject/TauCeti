@@ -76,7 +76,7 @@ theorem isLeftHeredity_iff_exists_isIdempotentElem :
   constructor
   · intro h
     obtain ⟨e, he, rfl⟩ :=
-      exists_isIdempotentElem_span_eq_of_mul_eq_bot (Ring.jacobson A) h.idempotent h.radical
+      J.exists_isIdempotentElem_span_eq_of_mul_eq_bot (Ring.jacobson A) h.idempotent h.radical
     exact ⟨e, he, rfl, he.isLeftHeredity_span_iff.mp h⟩
   · rintro ⟨e, he, rfl, h⟩
     exact he.isLeftHeredity_span_iff.mpr h
@@ -90,7 +90,8 @@ theorem isLeftHeredity_op_iff : J.op.IsLeftHeredity ↔ J.IsLeftHeredity := by
     constructor
     · intro h
       obtain ⟨x, hx, hJ⟩ :=
-        exists_isIdempotentElem_span_eq_of_mul_eq_bot (Ring.jacobson Aᵐᵒᵖ) h.idempotent h.radical
+        J.op.exists_isIdempotentElem_span_eq_of_mul_eq_bot (Ring.jacobson Aᵐᵒᵖ)
+          h.idempotent h.radical
       have he : IsIdempotentElem (MulOpposite.unop x) := congrArg MulOpposite.unop hx.eq
       have hEq : span {MulOpposite.unop x} = J := by
         simpa [unop_span] using congrArg TwoSidedIdeal.unop hJ
@@ -98,7 +99,7 @@ theorem isLeftHeredity_op_iff : J.op.IsLeftHeredity ↔ J.IsLeftHeredity := by
       exact (H _ he).mp h
     · intro h
       obtain ⟨e, he, rfl⟩ :=
-        exists_isIdempotentElem_span_eq_of_mul_eq_bot (Ring.jacobson A) h.idempotent h.radical
+        J.exists_isIdempotentElem_span_eq_of_mul_eq_bot (Ring.jacobson A) h.idempotent h.radical
       exact (H e he).mpr h
   intro e he
   have hop : IsIdempotentElem (MulOpposite.op e) := congrArg MulOpposite.op he.eq
