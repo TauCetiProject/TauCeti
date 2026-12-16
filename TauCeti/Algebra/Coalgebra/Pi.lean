@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Algebra.Pi
 public import Mathlib.RingTheory.Coalgebra.Basic
+public import Mathlib.RingTheory.TensorProduct.Basic
 
 /-!
 # Comultiplication and counit of a finite product of coalgebras
@@ -14,6 +16,18 @@ Mathlib's coalgebra structure on a finite product `Π i, A i` is defined on the 
 `Pi.single i a`. This file records its comultiplication and counit on an arbitrary element, as
 sums over the index type: `Δ f = ∑ i, (single i ⊗ single i) (Δ (f i))` and
 `ε f = ∑ i, ε (f i)`.
+
+For the algebra `n → R` of functions on a finite type, with indicator functions `eᵢ`, this gives
+`Δ f = ∑ i, eᵢ ⊗ f i eᵢ`. Multiplication after comultiplication is then the identity, and
+`Δ(1) = ∑ i, eᵢ ⊗ eᵢ` differs from `1 ⊗ 1` as soon as `n` has two elements.
+
+## Main results
+
+* `Pi.comul_eq_sum`, `Pi.counit_eq_sum`: the comultiplication and counit of `Π i, A i`.
+* `Pi.comul_eq_sum_single`: `Δ f = ∑ i, eᵢ ⊗ f i eᵢ` on `n → R`.
+* `Pi.mul'_comp_comul`: multiplication after comultiplication is the identity on `n → R`.
+* `Pi.comul_one_ne_one`: `Δ(1) ≠ 1 ⊗ 1` on `n → R` when `n` has two distinct elements and `R` is
+  nontrivial.
 -/
 
 public section
@@ -23,16 +37,44 @@ open Coalgebra TensorProduct
 namespace Pi
 
 variable {R n : Type*} [CommSemiring R] [Fintype n] [DecidableEq n]
-  {A : n → Type*} [Π i, AddCommMonoid (A i)] [Π i, Module R (A i)] [Π i, CoalgebraStruct R (A i)]
 
+section Product
+
+variable {A : n → Type*} [Π i, AddCommMonoid (A i)] [Π i, Module R (A i)]
+  [Π i, CoalgebraStruct R (A i)]
+
+/-- The comultiplication of a finite product of coalgebras is
+`Δ f = ∑ i, (single i ⊗ single i) (Δ (f i))`. -/
 theorem comul_eq_sum (f : Π i, A i) :
     comul (R := R) f =
       ∑ i, map (LinearMap.single R A i) (LinearMap.single R A i) (comul (f i)) := by
   conv_lhs => rw [← Finset.univ_sum_single f]
   simp [map_sum]
 
+/-- The counit of a finite product of coalgebras is `ε f = ∑ i, ε (f i)`. -/
 theorem counit_eq_sum (f : Π i, A i) : counit (R := R) f = ∑ i, counit (R := R) (f i) := by
   conv_lhs => rw [← Finset.univ_sum_single f]
   simp [map_sum]
+
+end Product
+
+/-- The comultiplication of the functions `n → R` on a finite type is `Δ f = ∑ i, eᵢ ⊗ f i eᵢ`,
+where `eᵢ` is the indicator function of `i`. -/
+theorem comul_eq_sum_single (f : n → R) :
+    comul (R := R) f = ∑ i, Pi.single i 1 ⊗ₜ Pi.single i (f i) := by
+  simp [comul_eq_sum]
+
+/-- On the functions `n → R` on a finite type, multiplication after comultiplication is the
+identity. -/
+theorem mul'_comp_comul : LinearMap.mul' R (n → R) ∘ₗ comul = LinearMap.id :=
+  LinearMap.ext fun f ↦ by simp [comul_eq_sum_single, ← Pi.single_mul, Finset.univ_sum_single]
+
+/-- The comultiplication of the functions `n → R` on a finite type with two distinct elements is
+not unital. -/
+theorem comul_one_ne_one [Nontrivial R] {i j : n} (hij : i ≠ j) :
+    comul (R := R) (1 : n → R) ≠ 1 := by
+  intro h
+  have := congr(LinearMap.mul' R R (map (LinearMap.proj i) (LinearMap.proj j) $h))
+  simp [comul_eq_sum_single, Algebra.TensorProduct.one_def, Pi.single_apply, hij] at this
 
 end Pi

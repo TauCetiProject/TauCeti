@@ -110,8 +110,7 @@ theorem antipode_mul_mul_antipode_apply (a : A) :
       (antipode R) (comul a)) = antipode R a :=
   congr($antipode_mul_mul_antipode a)
 
-/-- `S(a₁) a₂ S(a₃) = ε_s(a₁) S(a₂)`: the third antipode axiom in terms of the source counital
-map. -/
+/-- `ε_s(a₁) S(a₂) = S(a)`: the third antipode axiom written with the source counital map. -/
 theorem mul_map_sourceCounit_antipode_comul_apply (a : A) :
     LinearMap.mul' R A (map (sourceCounit R) (antipode R) (comul a)) = antipode R a := by
   rw [← mul_antipode_rTensor_comul, antipode_mul_mul_antipode_apply]

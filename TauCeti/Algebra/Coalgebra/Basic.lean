@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Algebra.Bilinear
 public import Mathlib.RingTheory.Coalgebra.Basic
 
 /-!
@@ -24,6 +25,8 @@ The same holds after a linear map `g` is applied to one leg: `(id ⊗ g) (Δ a) 
 
 * `Coalgebra.ext`: equality of coalgebras from equality of comultiplication and counit.
 * `Coalgebra.sum_smul_counit`: the right counit identity in a finite coproduct representation.
+* `Coalgebra.mul'_map_counit_counit_comul`: `ε(a₁) ε(a₂) = ε(a)`.
+* `Coalgebra.comul_eq_lTensor_lift_lTensor_comul`: `a₁ ⊗ a₂ = a₁ ⊗ ε(a₂) a₃`.
 * `Coalgebra.map_comul_sub_counit`: the coproduct after subtracting the counit term in each factor.
 * `TauCeti.Coalgebra.eq_counit_smul_of_comul_eq_tmul`: `Δ a = b ⊗ c` implies `a = ε(b) • c`.
 * `TauCeti.Coalgebra.apply_eq_counit_smul_of_lTensor_comul_eq_tmul` and
@@ -65,6 +68,21 @@ lemma sum_smul_counit {a : A} (𝓡 : Repr R a ι) :
     ∑ i ∈ 𝓡.index, counit (R := R) (𝓡.right i) • 𝓡.left i = a := by
   simpa only [map_sum, TensorProduct.rid_tmul, one_smul] using
     congrArg (TensorProduct.rid R A) (sum_tmul_counit_eq 𝓡)
+
+/-- Applying the counit to both legs of the comultiplication and multiplying gives the counit:
+`ε(a₁) ε(a₂) = ε(a)`. -/
+theorem mul'_map_counit_counit_comul (a : A) :
+    LinearMap.mul' R R (TensorProduct.map counit counit (comul (R := R) a)) = counit a := by
+  rw [← LinearMap.rTensor_comp_lTensor, LinearMap.comp_apply, lTensor_counit_comul]
+  simp
+
+/-- The comultiplication is recovered from the iterated comultiplication `(id ⊗ Δ) ∘ Δ` by
+contracting its middle leg with the counit: `a₁ ⊗ a₂ = a₁ ⊗ ε(a₂) a₃`. -/
+theorem comul_eq_lTensor_lift_lTensor_comul (a : A) :
+    comul (R := R) a = (TensorProduct.lift (LinearMap.lsmul R A ∘ₗ counit)).lTensor A
+      (comul.lTensor A (comul a)) := by
+  rw [← LinearMap.lTensor_comp_apply, lift_lsmul_comp_counit_comp_comul, LinearMap.lTensor_id,
+    LinearMap.id_apply]
 
 end Semiring
 

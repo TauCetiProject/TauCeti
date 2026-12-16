@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Bialgebra.Basic
+public import TauCeti.Algebra.Coalgebra.Basic
 
 /-!
 # Weak bialgebras
@@ -95,18 +96,12 @@ variable [Bialgebra R A]
 instance (priority := 100) ofBialgebra : WeakBialgebra R A where
   comul_mul := Bialgebra.comul_mul
   counit_mul_mul a b c := by
-    have hb : LinearMap.mul' R R (map counit counit (comul (R := R) b)) = counit b := by
-      rw [← LinearMap.rTensor_comp_lTensor, LinearMap.comp_apply, lTensor_counit_comul]
-      simp
-    rw [Bialgebra.counit_mul, Bialgebra.counit_mul, ← hb]
+    rw [Bialgebra.counit_mul, Bialgebra.counit_mul, ← mul'_map_counit_counit_comul b]
     induction comul (R := R) b using TensorProduct.inductionOn with
     | tmul x y => simp [Bialgebra.counit_mul]; ring
     | add x y hx hy => simp only [map_add, ← hx, ← hy]; ring
   counit_mul_mul_swap a b c := by
-    have hb : LinearMap.mul' R R (map counit counit (comul (R := R) b)) = counit b := by
-      rw [← LinearMap.rTensor_comp_lTensor, LinearMap.comp_apply, lTensor_counit_comul]
-      simp
-    rw [Bialgebra.counit_mul, Bialgebra.counit_mul, ← hb]
+    rw [Bialgebra.counit_mul, Bialgebra.counit_mul, ← mul'_map_counit_counit_comul b]
     induction comul (R := R) b using TensorProduct.inductionOn with
     | tmul x y => simp [Bialgebra.counit_mul]; ring
     | add x y hx hy => simp only [map_add, ← hx, ← hy]; ring
@@ -141,16 +136,19 @@ theorem sourceCounit_apply (a : A) :
       TensorProduct.rid R A (counit.lTensor A ((1 ⊗ₜ[R] a) * comul (R := R) 1)) :=
   (rfl)
 
+/-- The target counital map is unital: `ε_t(1) = 1`. -/
 @[simp]
 theorem targetCounit_one : targetCounit R (1 : A) = 1 := by
   rw [targetCounit_apply, ← Algebra.TensorProduct.one_def, mul_one, ← LinearMap.comp_apply,
     lift_lsmul_comp_counit_comp_comul, LinearMap.id_apply]
 
+/-- The source counital map is unital: `ε_s(1) = 1`. -/
 @[simp]
 theorem sourceCounit_one : sourceCounit R (1 : A) = 1 := by
   rw [sourceCounit_apply, ← Algebra.TensorProduct.one_def, one_mul, lTensor_counit_comul]
   simp
 
+/-- The counit is invariant under the target counital map: `ε(ε_t(a)) = ε(a)`. -/
 @[simp]
 theorem counit_targetCounit (a : A) : counit (R := R) (targetCounit R a) = counit a := by
   have h (x : A ⊗[R] A) : counit (R := R) (TensorProduct.lift (LinearMap.lsmul R A ∘ₗ counit)
@@ -161,6 +159,7 @@ theorem counit_targetCounit (a : A) : counit (R := R) (targetCounit R a) = couni
     | add x y hx hy => simp [add_mul, hx, hy]
   rw [targetCounit_apply, h, ← counit_mul_mul_swap, one_mul, one_mul]
 
+/-- The counit is invariant under the source counital map: `ε(ε_s(a)) = ε(a)`. -/
 @[simp]
 theorem counit_sourceCounit (a : A) : counit (R := R) (sourceCounit R a) = counit a := by
   have h (x : A ⊗[R] A) : counit (R := R) (TensorProduct.rid R A (counit.lTensor A
@@ -181,9 +180,7 @@ theorem lTensor_targetCounit_comul_one :
     induction u using TensorProduct.inductionOn with
     | tmul x y => simp [targetCounit_apply]
     | add x y hx hy => simp only [add_tmul, map_add, mul_add, hx, hy]
-  conv_rhs => rw [← LinearMap.id_apply (R := R) (comul (R := R) (1 : A)), ← LinearMap.lTensor_id,
-    ← lift_lsmul_comp_counit_comp_comul, LinearMap.lTensor_comp_apply,
-    lTensor_comul_comul_one_swap, h]
+  conv_rhs => rw [comul_eq_lTensor_lift_lTensor_comul, lTensor_comul_comul_one_swap, h]
 
 /-- The first tensor factor of `Δ(1)` lies in the image of the source counital map:
 `ε_s(1₁) ⊗ 1₂ = 1₁ ⊗ 1₂`. -/
@@ -199,9 +196,7 @@ theorem rTensor_sourceCounit_comul_one :
       | tmul x y => simp [smul_tmul']
       | add x y hx hy => simp only [add_tmul, map_add, mul_add, hx, hy]
     | add x y hx hy => simp only [tmul_add, map_add, add_mul, hx, hy]
-  conv_rhs => rw [← LinearMap.id_apply (R := R) (comul (R := R) (1 : A)), ← LinearMap.lTensor_id,
-    ← lift_lsmul_comp_counit_comp_comul, LinearMap.lTensor_comp_apply,
-    lTensor_comul_comul_one_swap, h]
+  conv_rhs => rw [comul_eq_lTensor_lift_lTensor_comul, lTensor_comul_comul_one_swap, h]
 
 /-- The target counital map is idempotent. -/
 @[simp]
@@ -252,9 +247,8 @@ theorem comul_one_eq_one_iff_counit_mul :
         | tmul x' y' => simp [h, smul_tmul', smul_smul, mul_comm]
         | add v w hv hw => simp only [tmul_add, mul_add, map_add, hv, hw]
       | add u w hu hw => simp only [add_tmul, add_mul, map_add, hu, hw]
-    rw [← LinearMap.id_apply (R := R) (comul (R := R) (1 : A)), ← LinearMap.lTensor_id,
-      ← lift_lsmul_comp_counit_comp_comul, LinearMap.lTensor_comp_apply, lTensor_comul_comul_one,
-      key, lTensor_counit_comul, rTensor_counit_comul]
+    rw [comul_eq_lTensor_lift_lTensor_comul, lTensor_comul_comul_one, key, lTensor_counit_comul,
+      rTensor_counit_comul]
     simp [Algebra.TensorProduct.one_def]
 
 /-- If the comultiplication of a weak bialgebra is unital, then `ε(1) • 1 = 1`. -/
