@@ -38,9 +38,10 @@ by `τ_μ` (`TauCeti.torusFamilyLogGauge_add_nsmul`,
 The twists form an action of `Λ` on `Y` (`TauCeti.torusFamilyLogTwist_trans`,
 `TauCeti.torusFamilyLogTwist_symm`), and for `C^n` periods each restricts to a `C^n`
 diffeomorphism of the punctured family `Y*` (`TauCeti.torusFamilyLogTwistDiffeomorph`), a
-biholomorphism for holomorphic periods. Accordingly the regluing maps of the logarithmic
-transforms of `l` and of `l + m • μ` glue the same cyclic quotient along overlap identifications
-that differ by `τ_μ` (`TauCeti.coe_torusFamilyLogTransformPartialDiffeomorph_add_nsmul_mk`).
+biholomorphism for holomorphic periods. Accordingly, on the class of a point `(z, e)` with
+`z ≠ 0`, the regluing map of the logarithmic transform built from `l + m • μ` is `ι ∘ τ_μ`
+applied to the logarithmic gauge of `l`
+(`TauCeti.coe_torusFamilyLogTransformPartialDiffeomorph_add_nsmul_mk`).
 
 ## Main definitions
 
@@ -53,8 +54,9 @@ that differ by `τ_μ` (`TauCeti.coe_torusFamilyLogTransformPartialDiffeomorph_a
 * `TauCeti.logTranslationMulAction_add_nsmul`: the normalized actions of `l` and `l + m • μ` agree.
 * `TauCeti.torusFamilyLogGauge_add_nsmul`, `TauCeti.torusFamilyLogGaugeEquiv_add_nsmul_mk`: the
   logarithmic gauges of `l` and `l + m • μ` differ by the twist `τ_μ`.
-* `TauCeti.coe_torusFamilyLogTransformPartialDiffeomorph_add_nsmul_mk`: so do the regluing maps
-  of the logarithmic transforms.
+* `TauCeti.coe_torusFamilyLogTransformPartialDiffeomorph_add_nsmul_mk`: away from the central
+  fibre, the regluing map of the logarithmic transform for `l + m • μ` is `ι ∘ τ_μ` applied to the
+  logarithmic gauge of `l`.
 
 ## References
 
@@ -382,11 +384,11 @@ variable {m : ℕ} [NeZero m] {r : ℝ} {Λ : Type*} [AddCommGroup Λ]
     IsLocalDiffeomorph (𝓘(ℂ).prod 𝓘(ℂ, E)) (𝓘(ℂ).prod 𝓘(ℂ, E)) n ι)
   (hιinj : Injective ι)
 
-/-- **Changing the lattice vector changes the regluing map by a twist.** On the class of a point
+/-- **The regluing map after changing the lattice vector.** On the class of a point
 `(z, e)` with `z ≠ 0`, the regluing map of the logarithmic transform built from `l + m • μ` is
-`ι ∘ τ_μ` applied to the logarithmic gauge of `l`, where `τ_μ` is the logarithmic twist. The two
-transforms glue the same cyclic quotient (`TauCeti.logTranslationMulAction_add_nsmul`) along
-overlap identifications differing by `τ_μ`. -/
+`ι ∘ τ_μ` applied to the logarithmic gauge of `l`, where `τ_μ` is the logarithmic twist. The
+cyclic quotient it is defined on is the same for `l` and for `l + m • μ`
+(`TauCeti.logTranslationMulAction_add_nsmul`). -/
 theorem coe_torusFamilyLogTransformPartialDiffeomorph_add_nsmul_mk {z : rootsOfUnityBall m r}
     (hz : (z : ℂ) ≠ 0) (e : E) :
     letI := periodAddAction P
