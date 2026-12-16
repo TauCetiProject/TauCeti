@@ -5,23 +5,22 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Arrow
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AutomorphicFunction.CuspKernel
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData
+public import Mathlib.NumberTheory.NumberField.CMField
 public import TauCeti.RepresentationTheory.DiscreteSeries.BlockRule
 public import TauCeti.RepresentationTheory.DiscreteSeries.JointHarmonic
 
 /-!
-# Joint harmonics are edges: the definitions
+# Corresponding parameters and the chosen joint harmonic
 
-Let `E` be a CM field, `S`, `T` hermitian spaces with adelic frames of signs `s` on `n` and
-`t` on `n'`, and `γ`, `γ'` integer weights and doubled Harish-Chandra parameters `l`, `l'` at
-the infinite places. The parameters **correspond** when they satisfy the block rule with gap
-`500 (n + n') ^ 3` at every infinite place (`TauCeti.ParamsCorrespond`); the correspondence is
-symmetric and is preserved by negating the parameters. At each infinite place a **joint
-harmonic** for the dual pair of the two sign vectors is chosen by choice
-(`TauCeti.jointHarmonicAt`), and `TauCeti.jointHarmonic` is the product of these polynomials
-over the infinite places, each in its own variables.
+Let `E` be a CM field, `s`, `t` sign vectors on `n` and `n'`, and `γ`, `γ'` integer weights
+and doubled Harish-Chandra parameters `l`, `l'` at the infinite places. The parameters
+**correspond** when they satisfy the block rule with gap `500 (n + n') ^ 3` at every infinite
+place (`TauCeti.ParamsCorrespond`); the correspondence is symmetric and is preserved by
+negating the parameters. At each infinite place a **joint harmonic** for the dual pair of the
+two sign vectors is chosen by choice (`TauCeti.jointHarmonicAt`), and
+`TauCeti.jointHarmonic` is the product of these polynomials over the infinite places, each
+in its own variables. These are the parameter data from which the edge construction is
+built.
 
 ## Main definitions
 
@@ -32,10 +31,15 @@ over the infinite places, each in its own variables.
 
 ## Main results
 
-* `TauCeti.ParamsCorrespond.isMatch`: corresponding parameters match at every infinite place.
+* `TauCeti.paramsCorrespond_iff`: the parameters correspond if and only if they satisfy the
+  block rule at every infinite place.
+* `TauCeti.ParamsCorrespond.isMatching`: corresponding parameters match at every infinite
+  place.
 * `TauCeti.ParamsCorrespond.symm`: the correspondence is symmetric.
 * `TauCeti.ParamsCorrespond.neg`: negating the parameters preserves the correspondence, with
   the signs `(-s, t)` and the weights `card n - γ`, `card n' - γ'`.
+* `TauCeti.jointHarmonic_def`: the joint harmonic is the product over the infinite places of
+  the renamed chosen polynomials.
 * `TauCeti.isJointHarmonic_jointHarmonicAt`: the chosen polynomial is a joint harmonic
   whenever one exists at that place.
 
@@ -53,8 +57,7 @@ public section
 
 noncomputable section
 
-open MeasureTheory NumberField CompactlySupported
-open scoped ComplexConjugate
+open NumberField
 
 namespace TauCeti
 
@@ -62,17 +65,19 @@ namespace TauCeti
 
 /-- `-l` if `d` is true and `l` otherwise: the parameter of the forms of type `l`, or, if `d`
 is true, of their conjugates. -/
-abbrev negIf {α : Type*} [Neg α] (d : Bool) (l : α) : α := match d with
+def negIf {α : Type*} [Neg α] (d : Bool) (l : α) : α := match d with
   | true => -l
   | false => l
 
 /-- `negIf` at `true` is negation. -/
-theorem negIf_true {α : Type*} [Neg α] (l : α) : negIf true l = -l :=
-  rfl
+@[simp]
+theorem negIf_true {α : Type*} [Neg α] (l : α) : negIf true l = -l := by
+  simp only [negIf]
 
 /-- `negIf` at `false` is the identity. -/
-theorem negIf_false {α : Type*} [Neg α] (l : α) : negIf false l = l :=
-  rfl
+@[simp]
+theorem negIf_false {α : Type*} [Neg α] (l : α) : negIf false l = l := by
+  simp only [negIf]
 
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
   {n n' : Type*} [Fintype n] [DecidableEq n] [Fintype n'] [DecidableEq n']
@@ -93,6 +98,14 @@ def ParamsCorrespond (s : n → ℤˣ) (t : n' → ℤˣ) : Prop :=
   ∀ w : InfinitePlace E, DiscreteSeries.IsBlockRule
     (500 * (Fintype.card n + Fintype.card n') ^ 3) s t (γ w) (γ' w) (l w) (l' w)
 
+omit [NumberField E] [IsCMField E] [DecidableEq n] [DecidableEq n'] in
+/-- The parameters correspond if and only if they satisfy the block rule at every infinite
+place. -/
+theorem paramsCorrespond_iff :
+    ParamsCorrespond γ γ' l l' s t ↔ ∀ w : InfinitePlace E, DiscreteSeries.IsBlockRule
+      (500 * (Fintype.card n + Fintype.card n') ^ 3) s t (γ w) (γ' w) (l w) (l' w) :=
+  Iff.rfl
+
 end ParamsCorrespondDef
 
 section ParamsCorrespondLemmas
@@ -103,7 +116,7 @@ variable {γ γ' : InfinitePlace E → ℤ} {l : InfinitePlace E → n → ℤ}
 omit [NumberField E] [IsCMField E] [DecidableEq n] [DecidableEq n'] in
 /-- If the parameters `l` and `l'` correspond for the weights `γ`, `γ'`, then they **match**
 (`TauCeti.DiscreteSeries.IsMatching`) at every infinite place. -/
-theorem ParamsCorrespond.isMatch (h : ParamsCorrespond γ γ' l l' s t) (w : InfinitePlace E) :
+theorem ParamsCorrespond.isMatching (h : ParamsCorrespond γ γ' l l' s t) (w : InfinitePlace E) :
     DiscreteSeries.IsMatching (500 * (Fintype.card n + Fintype.card n') ^ 3) s t
       (γ w) (γ' w) (l w) (l' w) :=
   DiscreteSeries.isBlockRule_iff_isMatching.1 (h w)
@@ -119,12 +132,12 @@ theorem ParamsCorrespond.symm (h : ParamsCorrespond γ γ' l l' s t) :
 
 omit [NumberField E] [IsCMField E] [DecidableEq n] [DecidableEq n'] in
 /-- If the parameters `l`, `l'` correspond for the signs `s`, `t` and the weights `γ`, `γ'`,
-then `-l`, `-l'` satisfy the block rule for the signs `-s`, `t` and the weights
-`card n - γ w`, `card n' - γ' w` at every infinite place. -/
-theorem ParamsCorrespond.neg (h : ParamsCorrespond γ γ' l l' s t) (w : InfinitePlace E) :
-    DiscreteSeries.IsBlockRule (500 * (Fintype.card n + Fintype.card n') ^ 3) (-s) t
-      (Fintype.card n - γ w) (Fintype.card n' - γ' w) (-(l w)) (-(l' w)) :=
-  (h w).neg
+then the negated parameters `-l`, `-l'` correspond for the signs `-s`, `t` and the weights
+`card n - γ`, `card n' - γ'`. -/
+theorem ParamsCorrespond.neg (h : ParamsCorrespond γ γ' l l' s t) :
+    ParamsCorrespond (fun w ↦ Fintype.card n - γ w) (fun w ↦ Fintype.card n' - γ' w)
+      (-l) (-l') (-s) t :=
+  fun w ↦ (h w).neg
 
 end ParamsCorrespondLemmas
 
@@ -133,14 +146,11 @@ section JointHarmonicDef
 variable (γ γ' : InfinitePlace E → ℤ) (l : InfinitePlace E → n → ℤ)
   (l' : InfinitePlace E → n' → ℤ)
 
-/-- A chosen **joint harmonic** at the infinite place `w` for the signs `t`, `s`, the weights
-`γ w`, `γ' w` and the parameters `l' w`, `l w`: a polynomial satisfying
-`TauCeti.IsJointHarmonic` for these data if one exists, and an arbitrary polynomial
-otherwise. In the convention of `TauCeti.IsJointHarmonic`, whose column action is the
-contragredient of the Fock-datum action of the source, the column parameter is `l w`: the
-source's column parameter `-l w` for the datum `.std t s (γ w) (-γ' w)` becomes
-`-(-l w) = l w` here, and its effective column shift `-γ' w + card n'` becomes
-`card n' - (-γ' w + card n') = γ' w`. -/
+/-- A chosen **joint harmonic** at the infinite place `w`: a polynomial in the variables
+indexed by `n' × n` satisfying `TauCeti.IsJointHarmonic` for the rows indexed by `n'` with
+signs `t`, row shift `γ w` and row parameter `l' w`, and the columns indexed by `n` with
+signs `s`, column shift `γ' w` and column parameter `l w`, if one exists, and an arbitrary
+polynomial otherwise. -/
 def jointHarmonicAt (s : n → ℤˣ) (t : n' → ℤˣ) (w : InfinitePlace E) :
     MvPolynomial (n' × n) ℂ :=
   Classical.epsilon fun P ↦ TauCeti.IsJointHarmonic ℂ (fun a ↦ decide (t a = 1))
@@ -153,12 +163,18 @@ def jointHarmonic (s : n → ℤˣ) (t : n' → ℤˣ) :
   ∏ w : InfinitePlace E, MvPolynomial.rename (fun p : n' × n ↦ (w, p))
     (jointHarmonicAt γ γ' l l' s t w)
 
+omit [IsCMField E] in
+/-- The joint harmonic is the product over the infinite places of the chosen polynomials,
+each renamed into its own variables. -/
+theorem jointHarmonic_def :
+    jointHarmonic γ γ' l l' s t = ∏ w : InfinitePlace E, MvPolynomial.rename
+      (fun p : n' × n ↦ (w, p)) (jointHarmonicAt γ γ' l l' s t w) := by
+  simp only [jointHarmonic]
+
 omit [NumberField E] [IsCMField E] in
 /-- If a joint harmonic for the signs `t`, `s`, the weights `γ w`, `γ' w` and the parameters
 `l' w`, `l w` exists at the infinite place `w`, then the chosen polynomial
-`jointHarmonicAt γ γ' l l' s t w` is one. The unconditional form, in which the existence
-hypothesis is discharged from the correspondence of the parameters, needs the
-matching ⇒ existence theorem for `TauCeti.IsJointHarmonic`, which is not on main yet. -/
+`jointHarmonicAt γ γ' l l' s t w` is one. -/
 theorem isJointHarmonic_jointHarmonicAt (w : InfinitePlace E)
     (h : ∃ P : MvPolynomial (n' × n) ℂ, TauCeti.IsJointHarmonic ℂ (fun a ↦ decide (t a = 1))
       (fun c ↦ decide (s c = 1)) (γ w) (γ' w) (l' w) (l w) P) :
