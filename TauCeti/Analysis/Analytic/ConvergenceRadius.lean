@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Analytic.ConvergenceRadius
+public import TauCeti.Analysis.Calculus.FormalMultilinearSeries
 
 /-! # Bounds and partial sums of formal multilinear series
 
@@ -88,3 +89,19 @@ theorem div_le_radius_of_isBigO {p : FormalMultilinearSeries 𝕜 E F}
   ac_rfl
 
 end FormalMultilinearSeries
+
+namespace TauCeti
+
+open scoped ENNReal
+
+/-- A bound on the weighted coefficient norms at a nonnegative real radius gives a lower
+bound on the convergence radius of the associated one-variable series. -/
+theorem le_radius_mkPiRingSeries_of_bound {𝕜 A : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup A] [NormedSpace 𝕜 A] (c : ℕ → A) {r M : ℝ} (hr : 0 ≤ r)
+    (h : ∀ n : ℕ, ‖c n‖ * r ^ n ≤ M) :
+    ENNReal.ofReal r ≤ (mkPiRingSeries 𝕜 c).radius := by
+  rw [ENNReal.ofReal_eq_coe_nnreal hr]
+  apply FormalMultilinearSeries.le_radius_of_bound _ M
+  simpa only [NNReal.coe_mk, norm_mkPiRingSeries] using h
+
+end TauCeti

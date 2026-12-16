@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.InfiniteHaar
-public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Units.Haar.Basic
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Units.Haar.FormMeasure
 
 /-!
 # The normalized Haar measure on the ideles
@@ -35,6 +35,10 @@ the restricted product of the local Haar measures `d^×x_v` on `K_vˣ` with `d^�
   restricted product of local Haar measures `d^×x_v` with `d^×x_v(𝒪_vˣ) = 1`.
 * `TauCeti.GlobalNumberFields.ideleHaar_preimage_prod`: the ideles with infinite part in `s` and
   finite part in `t` have mass `d^×x_∞(s) · d^×x_f(t)`.
+* `TauCeti.GlobalNumberFields.ideleHaar_eq_map_prod_restrictedHaar_unitsFormMeasure` and
+  `TauCeti.GlobalNumberFields.ideleHaar_preimage_prod_box`: the finite factors are the form
+  measures `|dx/x|` corrected by `(1 - (N v)⁻¹)⁻¹`, where `N v` is the residue cardinality.
+  On boxes prescribing `𝒪_vˣ` outside a finite set, all but finitely many corrected masses are one.
 * `TauCeti.GlobalNumberFields.ideleHaar_preimage_prod_integralUnits`: `d^×x` of `Ôˣ` times a set
   `s` of infinite ideles is `d^×x_∞(s)`; in the mixed space, it is the `TauCeti.mixedMultHaar`
   mass of the box (`ideleHaar_preimage_mixedSpace_prod_integralUnits`).
@@ -106,6 +110,49 @@ theorem ideleHaar_preimage_prod (s : Set (InfiniteAdeleRing K)ˣ)
         haarMeasure (FiniteAdeleRing.integralUnitsPositiveCompacts (𝓞 K) K) t := by
   rw [← prod_prod, ← map_ideleHaar]
   exact ((ContinuousMulEquiv.prodUnits _ _).toHomeomorph.measurableEmbedding.map_apply _ _).symm
+
+section FormMeasure
+
+open scoped ENNReal
+
+variable [∀ v : HeightOneSpectrum (𝓞 K), MeasurableSpace (v.adicCompletion K)]
+  [∀ v : HeightOneSpectrum (𝓞 K), BorelSpace (v.adicCompletion K)]
+
+variable (K) in
+/-- The normalized idele measure is the product of its archimedean part and the restricted
+product of the local form measures `|dx/x|` with convergence factors `(1 - (N v)⁻¹)⁻¹`.
+Here `dx` gives `𝒪_v` mass one and `N v` is the residue cardinality. -/
+theorem ideleHaar_eq_map_prod_restrictedHaar_unitsFormMeasure :
+    ideleHaar K = ((infiniteIdeleHaar K).prod
+      ((restrictedHaar (fun v : HeightOneSpectrum (𝓞 K) ↦
+        (Submonoid.ofClass (v.adicCompletionIntegers K)).units)
+        (fun v ↦ (1 - (Ideal.absNorm v.asIdeal : ℝ≥0∞)⁻¹)⁻¹ •
+          unitsFormMeasure (v.adicCompletion K) (localAddHaar (v.adicCompletion K)))
+        (hμ := fun v ↦ by
+          rw [← v.unitsHaar_adicCompletion_eq_smul_unitsFormMeasure]
+          infer_instance)
+        ((FiniteAdeleRing.eventually_smul_unitsFormMeasure_eq_one_iff _ K _).mpr
+          (.of_forall fun _ ↦ rfl))).map
+          (FiniteAdeleRing.unitsContinuousMulEquiv (𝓞 K) K).symm)).map
+      (ContinuousMulEquiv.prodUnits _ _).symm := by
+  simpa only [← HeightOneSpectrum.unitsHaar_adicCompletion_eq_smul_unitsFormMeasure] using
+    ideleHaar_eq_map_prod_restrictedHaar K (fun v ↦ unitsHaar (v.adicCompletion K))
+      (fun v ↦ v.unitsHaar_units_adicCompletionIntegers)
+
+/-- For a box with `C v = 𝒪_vˣ` outside a finite set, the normalized idele measure is the
+archimedean mass times the product of the corrected local form masses. The cofinite condition
+makes all but finitely many corrected factors equal to one. -/
+theorem ideleHaar_preimage_prod_box (s : Set (InfiniteAdeleRing K)ˣ)
+    {C : ∀ v : HeightOneSpectrum (𝓞 K), Set (v.adicCompletion K)ˣ}
+    (hC : ∀ᶠ v in Filter.cofinite, C v = (Submonoid.ofClass (v.adicCompletionIntegers K)).units) :
+    ideleHaar K (ContinuousMulEquiv.prodUnits _ _ ⁻¹' s ×ˢ
+        (FiniteAdeleRing.unitsContinuousMulEquiv (𝓞 K) K ⁻¹' RestrictedProduct.box C)) =
+      infiniteIdeleHaar K s * ∏ᶠ v, (1 - (Ideal.absNorm v.asIdeal : ℝ≥0∞)⁻¹)⁻¹ *
+        unitsFormMeasure (v.adicCompletion K) (localAddHaar (v.adicCompletion K)) (C v) := by
+  rw [ideleHaar_preimage_prod,
+    FiniteAdeleRing.haarMeasure_preimage_box_eq_finprod_unitsFormMeasure _ K hC]
+
+end FormMeasure
 
 /-- **`d^×x` of `Ôˣ` times a set of infinite ideles.** The ideles with infinite part in `s` and
 every finite component in `𝒪_vˣ` have mass `d^×x_∞(s)`. -/

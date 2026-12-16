@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Complex.UpperHalfPlane.Topology
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+public import TauCeti.NumberTheory.MaassForms.Automorphic
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Cusp.Multiplier
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Periodic
 
@@ -30,6 +31,10 @@ widths or characters, and it is equivalent to the vanishing of the constant term
 regular cusp (`TauCeti.MaassForms.isCuspidal_iff_constantTerm_eq_zero`). It is the cusp
 condition of a Maass cusp form of level `N` with nebentypus.
 
+An automorphic function of level `N` is invariant under `σ T^N σ⁻¹ ∈ Γ(N)`, so in the coordinate
+of every cusp it has period `N`. Its cusp integral over `k N` is therefore `k` times the one over
+`N`, and cuspidality at level `N` persists at every multiple of `N`.
+
 ## Main definitions
 
 * `TauCeti.MaassForms.pt`: the point `x + iy` of `ℍ`.
@@ -46,6 +51,10 @@ condition of a Maass cusp form of level `N` with nebentypus.
 * `TauCeti.MaassForms.isCuspidal_iff_constantTerm_eq_zero`: cuspidality is the vanishing of the
   constant term at every regular cusp.
 * `TauCeti.MaassForms.not_isCuspidal_const`: a nonzero constant is not cuspidal.
+* `TauCeti.MaassForms.IsAutomorphic.periodic_smul_pt`: an automorphic function of level `N` has
+  period `N` in the coordinate of every cusp.
+* `TauCeti.MaassForms.IsCuspidal.of_dvd`: an automorphic function cuspidal at level `M` is
+  cuspidal at every multiple of `M`.
 
 ## References
 
@@ -267,5 +276,41 @@ theorem isCuspidal_iff_constantTerm_eq_zero
   · by_cases hσ : IsRegularCusp χ σ
     · rw [horizontalCuspIntegral_eq_natCast_mul_constantTerm (hf σ) hσ hy, h σ hσ y hy, mul_zero]
     · exact horizontalCuspIntegral_eq_zero_of_not_isRegularCusp (hf σ) hσ hy
+
+/-! ### Raising the level -/
+
+/-- **An automorphic function has period `N` in the coordinate of every cusp**: for
+`σ ∈ SL₂(ℤ)` the conjugate `σ T^N σ⁻¹` lies in `Γ(N) ≤ Γ₁(N)`, under which an automorphic function
+is invariant. For `y ≤ 0` the point `pt x y` does not depend on `x`. -/
+theorem IsAutomorphic.periodic_smul_pt (hf : IsAutomorphic N χ f) (σ : SL(2, ℤ)) (y : ℝ) :
+    Function.Periodic (fun x : ℝ ↦ f (σ • pt x y)) N := by
+  intro x
+  rcases lt_or_ge 0 y with hy | hy
+  · have hmem : σ * ModularGroup.T ^ (N : ℤ) * σ⁻¹ ∈ Gamma1 N :=
+      Gamma_le_Gamma1 N ((Gamma_normal N).conj_mem _
+        (by simpa using ModularGroup_T_pow_mem_Gamma (N : ℤ) N dvd_rfl) σ)
+    have h : σ • pt (x + N) y = (σ * ModularGroup.T ^ (N : ℤ) * σ⁻¹) • σ • pt x y := by
+      rw [pt_add x _ hy, mul_smul, mul_smul, inv_smul_smul, modular_T_zpow_smul, Int.cast_natCast]
+    simp only [h, hf.apply_smul_of_mem_Gamma1 hmem]
+  · simp only [pt, ofComplex_apply_eq_of_im_nonpos (w := (x + N : ℝ) + y * Complex.I)
+      (w' := x + y * Complex.I) (by simpa using hy) (by simpa using hy)]
+
+/-- **Cusp integrals over several periods**: for `f` automorphic of level `N`, the cusp integral
+over the segment of length `N k` is `k` times the one over the segment of length `N`. -/
+theorem IsAutomorphic.horizontalCuspIntegral_mul (hf : IsAutomorphic N χ f) (k : ℕ)
+    (σ : SL(2, ℤ)) (y : ℝ) :
+    horizontalCuspIntegral (N * k) σ f y = k * horizontalCuspIntegral N σ f y := by
+  have h := (hf.periodic_smul_pt σ y).intervalIntegral_add_zsmul_eq' k 0
+  simp only [zero_add, natCast_zsmul] at h
+  rw [horizontalCuspIntegral_def, horizontalCuspIntegral_def, Nat.cast_mul, mul_comm (N : ℝ),
+    ← nsmul_eq_mul, h, nsmul_eq_mul]
+
+/-- **Cuspidality persists under raising the level**: if `f` is automorphic of level `M` and
+cuspidal at level `M`, then it is cuspidal at every multiple `N` of `M`. -/
+theorem IsCuspidal.of_dvd {M : ℕ} {χ' : DirichletCharacter ℂ M} (hf : IsCuspidal M f)
+    (hfa : IsAutomorphic M χ' f) (h : M ∣ N) : IsCuspidal N f := by
+  obtain ⟨k, rfl⟩ := h
+  intro σ y hy
+  rw [hfa.horizontalCuspIntegral_mul, hf σ y hy, mul_zero]
 
 end TauCeti.MaassForms

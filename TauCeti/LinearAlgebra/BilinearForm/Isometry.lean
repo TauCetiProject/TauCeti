@@ -242,34 +242,17 @@ theorem coe_isometryGroupEquivIsometryEquiv_symm (B : BilinForm R M) (e : B.Isom
 
 section Congr
 
-/-- Conjugation by `e` carries `Aut(M, B)` onto `Aut(M', B ∘ e⁻¹)`. -/
-private theorem map_isometryGroup (B : BilinForm R M) (e : M ≃ₗ[R] M') :
-    (isometryGroup B).map (LinearEquiv.autCongr e : _ →* _)
-      = isometryGroup (LinearMap.BilinForm.congr e B) := by
-  ext g
-  simp only [Subgroup.mem_map, MonoidHom.coe_ofClass, mem_isometryGroup_iff]
-  constructor
-  · rintro ⟨a, ha, rfl⟩ x y
-    simp only [LinearEquiv.autCongr_apply_apply, LinearMap.BilinForm.congr_apply,
-      LinearEquiv.symm_apply_apply]
-    exact ha _ _
-  · refine fun hg => ⟨(LinearEquiv.autCongr e).symm g, fun x y => ?_,
-      (LinearEquiv.autCongr e).apply_symm_apply g⟩
-    have := hg (e x) (e y)
-    simpa only [LinearEquiv.autCongr_symm_apply_apply, LinearMap.BilinForm.congr_apply,
-      LinearEquiv.symm_apply_apply] using this
-
 /-- Transporting a bilinear form along a linear equivalence transports its isometry group:
 conjugation by `e : M ≃ₗ[R] M'` carries `Aut(M, B)` onto `Aut(M', B ∘ e⁻¹)`. -/
 def isometryGroupCongr (B : BilinForm R M) (e : M ≃ₗ[R] M') :
     isometryGroup B ≃* isometryGroup (LinearMap.BilinForm.congr e B) :=
-  TauCeti.Subgroup.congrOfMapEq (LinearEquiv.autCongr e) (map_isometryGroup B e)
+  LinearMap.isometryGroupCongr e fun x y ↦ by simp
 
 /-- Conjugation by `e` acts on `Aut(M, B)` as `x ↦ e (a (e⁻¹ x))`. -/
 @[simp]
 theorem coe_isometryGroupCongr_apply (B : BilinForm R M) (e : M ≃ₗ[R] M') (a : isometryGroup B)
     (x : M') : (isometryGroupCongr B e a : M' ≃ₗ[R] M') x = e ((a : M ≃ₗ[R] M) (e.symm x)) := by
-  simp [isometryGroupCongr, TauCeti.Subgroup.coe_congrOfMapEq_apply]
+  simp [isometryGroupCongr]
 
 /-- The inverse of conjugation by `e` acts as `x ↦ e⁻¹ (a (e x))`. -/
 @[simp]
@@ -277,7 +260,7 @@ theorem coe_isometryGroupCongr_symm_apply (B : BilinForm R M) (e : M ≃ₗ[R] M
     (a : isometryGroup (LinearMap.BilinForm.congr e B)) (x : M) :
     ((isometryGroupCongr B e).symm a : M ≃ₗ[R] M) x
       = e.symm ((a : M' ≃ₗ[R] M') (e x)) := by
-  simp [isometryGroupCongr, TauCeti.Subgroup.coe_congrOfMapEq_symm_apply]
+  simp [isometryGroupCongr]
 
 end Congr
 
@@ -740,7 +723,7 @@ private theorem map_specialIsometryGroup (B : BilinForm R M) (e : M ≃ₗ[R] M'
     (specialIsometryGroup B).map (LinearEquiv.autCongr e : _ →* _) =
       specialIsometryGroup (LinearMap.BilinForm.congr e B) := by
   refine (Subgroup.map_inf_eq _ _ _ (LinearEquiv.autCongr e).injective).trans
-    (congrArg₂ (· ⊓ ·) (map_isometryGroup B e) ?_)
+    (congrArg₂ (· ⊓ ·) (LinearMap.map_isometryGroup_autCongr e fun x y ↦ by simp) ?_)
   rw [Subgroup.map_equiv_eq_comap_symm, MonoidHom.comap_ker]
   congr 1
   ext g

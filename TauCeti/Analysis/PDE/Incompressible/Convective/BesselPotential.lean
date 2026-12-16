@@ -19,8 +19,10 @@ term `(u · ∇) v = ∑ᵢ uᵢ ∂ᵢ v` is a continuous bilinear map `Hˢ × 
 (`BesselPotentialSpace.convectiveCLM`), where `uᵢ` are the components of `u` along the standard
 orthonormal basis of `E` (`BesselPotentialSpace.componentCLM`). For real fields with continuous
 representatives `U` and `V` it is the complexification of `x ↦ ∇V(x) U(x)`
-(`BesselPotentialSpace.coeFn_inclusionLp_convectiveCLM_ae_eq`), so it is real
-(`BesselPotentialSpace.complexConjCLM_convectiveCLM`).
+(`BesselPotentialSpace.coeFn_inclusionLp_convectiveCLM_ae_eq`), and its continuous representative is
+`x ↦ ∇V(x) U(x)` (`BesselPotentialSpace.toZeroAtInfty_convectiveCLM`), so it is real
+(`BesselPotentialSpace.complexConjCLM_convectiveCLM`). The tame estimate for `(w · ∇) y` is in
+`TauCeti.Analysis.PDE.Incompressible.Convective.BesselPotential.Tame`.
 -/
 
 public section
@@ -110,6 +112,23 @@ theorem coeFn_inclusionLp_convectiveCLM_ae_eq (hs : (finrank ℝ E : ℝ) < 2 * 
   rw [hx]
   conv_rhs => rw [← b.sum_repr' (U x)]
   simp only [map_sum, map_smul, Complex.coe_smul]
+
+/-- The continuous representative of the convective term `(u · ∇) v` of two real fields. -/
+theorem toZeroAtInfty_convectiveCLM (hs : (finrank ℝ E : ℝ) < 2 * s)
+    {u : H^{s}(E, E_ℂ)} {v : H^{s + 1}(E, E_ℂ)} {U V : E → E}
+    (hu : ∀ x, toZeroAtInfty hs u x = complexificationOfRealₗᵢ E (U x))
+    (hv : ∀ x, toZeroAtInfty (by linarith) v x = complexificationOfRealₗᵢ E (V x)) (x : E) :
+    toZeroAtInfty hs (convectiveCLM hs u v) x =
+      complexificationOfRealₗᵢ E (fderiv ℝ V x (U x)) := by
+  have hUc : Continuous U := (contDiff_of_toZeroAtInfty_eq_complexificationOfReal hs (k := 0)
+    (by push_cast; linarith) hu).continuous
+  have hVc : ContDiff ℝ 1 V := contDiff_of_toZeroAtInfty_eq_complexificationOfReal (s := s + 1)
+    (by linarith) (by push_cast; linarith) hv
+  refine congrFun ((Continuous.ae_eq_iff_eq (μ := volume) (toZeroAtInfty hs _).continuous
+    ((complexificationOfRealₗᵢ E).continuous.comp
+      ((hVc.continuous_fderiv one_ne_zero).clm_apply hUc))).1 ?_) x
+  exact (coeFn_inclusionLp_ae_eq_toZeroAtInfty (nonneg_of_finrank_lt_two_mul hs) _).symm.trans
+    (coeFn_inclusionLp_convectiveCLM_ae_eq hs hu hv)
 
 /-- **The convective term of real fields is real.** -/
 theorem complexConjCLM_convectiveCLM (hs : (finrank ℝ E : ℝ) < 2 * s) {u : H^{s}(E, E_ℂ)}
