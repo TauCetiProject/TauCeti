@@ -149,15 +149,7 @@ theorem twistedCochainComplexXEquiv_negTwistingChainSystemTwistedCochainComplexI
     TwistingCocycle.twistedCochainComplexRestrictScalarsIso_inv_f_apply]
   rw [← TwistingCocycle.twistedCochainComplexXEquiv_restrictScalarsXEquiv
       (hM := 𝓕.isDGRightModule), LinearEquiv.apply_symm_apply,
-    TwistingCocycle.twistedCochainComplexIsoOfEquiv_hom,
-    ContinuationCocycle.continuationHom_f_apply]
-  funext y
-  rw [continuationMap_apply, Fintype.sum_eq_single ((Set.equivOfEq criticalPoints_neg).symm y)]
-  · simp
-  · intro x hx
-    have hy : y ≠ Set.equivOfEq criticalPoints_neg x := by rintro rfl; simp at hx
-    rw [ContinuationCocycle.ofEquiv_ν, ite_eq_right_of_eq_false _ _ (eq_false hy),
-      MulOpposite.op_zero, zero_smul]
+    TwistingCocycle.twistedCochainComplexXEquiv_twistedCochainComplexIsoOfEquiv_hom_f_apply]
 
 /-- The inverse of `negTwistingChainSystemTwistedCochainComplexIso` is the identity on
 coefficients: a family `g` on the critical points of `f`, with values in the restriction of `𝓕`
@@ -180,16 +172,8 @@ theorem twistedCochainComplexXEquiv_negTwistingChainSystemTwistedCochainComplexI
   simp only [negTwistingChainSystemTwistedCochainComplexIso, Iso.trans_inv, Iso.symm_inv,
     HomologicalComplex.comp_f, ModuleCat.hom_comp, LinearMap.comp_apply,
     TwistingCocycle.twistedCochainComplexRestrictScalarsIso_hom_f_apply,
-    TwistingCocycle.twistedCochainComplexIsoOfEquiv_inv,
-    ContinuationCocycle.continuationHom_f_apply,
+    TwistingCocycle.twistedCochainComplexXEquiv_twistedCochainComplexIsoOfEquiv_inv_f_apply,
     TwistingCocycle.twistedCochainComplexXEquiv_restrictScalarsXEquiv]
-  funext x
-  rw [continuationMap_apply, Fintype.sum_eq_single (Set.equivOfEq criticalPoints_neg x)]
-  · simp
-  · intro y hy
-    have hx : x ≠ (Set.equivOfEq criticalPoints_neg).symm y := by rintro rfl; simp at hy
-    rw [ContinuationCocycle.ofEquiv_ν, ite_eq_right_of_eq_false _ _ (eq_false hx),
-      MulOpposite.op_zero, zero_smul]
 
 /-- **Naturality in the coefficients.** For a morphism `φ : 𝓕 ⟶ 𝓖` of DG local systems, applied
 coefficientwise to the twisted complexes, the isomorphism
