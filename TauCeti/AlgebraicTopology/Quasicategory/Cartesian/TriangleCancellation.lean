@@ -63,8 +63,10 @@ theorem IsCartesian.hasLift_horn_last_coslice (hf : f.IsCartesian p) {n m : ℕ}
     (he : yonedaEquiv.symm (stdSimplex.edge (m + 1) (Fin.last m).castSucc (Fin.last _)
       (Fin.le_last _)) ≫ b ≫ pullback.fst _ _ ≫ coslice.π _ = yonedaEquiv.symm f.edge) :
     sq.HasLift := by
-  refine coslice.hasLift_restrictionMap_of_isPushout (Subcomplex.unionJoin.isPushout _ _)
-    (Subcomplex.unionJoin.ι₁_ι _ _) (Subcomplex.unionJoin.ι₂_ι _ _) sq fun {t d} w h ↦ ?_
+  refine (coslice.liftsOver_iff_of_isPushout (p := p) (Subcomplex.unionJoin.isPushout _ _)
+    (Subcomplex.unionJoin.ι₁_ι _ _) (Subcomplex.unionJoin.ι₂_ι _ _)
+    (b ≫ pullback.fst _ _ ≫ coslice.π _)).2 ?_ τ sq rfl
+  intro t d w h
   let e := join.unionJoinBoundaryHornLastIso.{u} n m
   let r := join.stdSimplexIso.{u} n (m + 1)
   have he' : e.hom ≫ Λ[n + m + 2, Fin.last _].ι =

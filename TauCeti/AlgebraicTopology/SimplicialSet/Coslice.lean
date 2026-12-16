@@ -593,93 +593,120 @@ theorem hasLiftingProperty_restrictionMap_iff_slice (i : L ⟶ K) (j : A ⟶ B) 
   (HasLiftingProperty.iff_of_arrow_iso_right i (opSliceRestrictionMapArrowIso j p τ).symm).trans
     (opEquivalence.toAdjunction.hasLiftingProperty_iff i _).symm
 
-section
-
-variable {j : A ⟶ B} {i : L ⟶ K} {p : X ⟶ S} {f : join A K ⟶ P} {g : join B L ⟶ P}
-  (h : IsPushout (join.map (𝟙 A) i) (join.map j (𝟙 L)) f g) {u : P ⟶ join B K}
-  (hf : f ≫ u = join.map j (𝟙 K)) (hg : g ≫ u = join.map (𝟙 B) i)
-
-include h hf hg
-
-/-- The lifts of a relative coslice square and its corresponding pushout-join square
-exist under exactly the same conditions. -/
-theorem hasLift_restrictionMap_iff_of_isPushout {τ : B ⟶ X} {a b t d}
-    (sq : CommSq a i (restrictionMap j p τ) b) (w : CommSq t u p d)
-    (ha : (homEquiv a).val = g ≫ t)
-    (hb : (homEquiv (b ≫ pullback.fst _ _)).val = f ≫ t)
-    (hd : (homEquiv (b ≫ pullback.snd _ _)).val = d) : sq.HasLift ↔ w.HasLift := by
+private theorem liftsOver_iso {U V U' V' : SSet.{u}} (i : L ⟶ K)
+    {r : U ⟶ V} {r' : U' ⟶ V'} (e : Arrow.mk r ≅ Arrow.mk r')
+    (q : V' ⟶ X) (v : K ⟶ X) :
+    (∀ ⦃a b⦄ (w : CommSq a i r' b), b ≫ q = v → w.HasLift) ↔
+      ∀ ⦃a b⦄ (w : CommSq a i r b), b ≫ e.hom.right ≫ q = v → w.HasLift := by
+  have eh : e.hom.left ≫ r' = r ≫ e.hom.right := Arrow.w e.hom
+  have ei : e.inv.left ≫ r = r' ≫ e.inv.right := Arrow.w e.inv
   constructor
-  · intro hl
-    have hl₁ := congrArg (fun F ↦ (homEquiv F).val) sq.fac_left
-    have hl₂ := congrArg (fun F ↦ (homEquiv F).val) (sq.fac_right =≫ pullback.fst _ _)
-    have hl₃ := congrArg (fun F ↦ (homEquiv F).val) (sq.fac_right =≫ pullback.snd _ _)
-    rw [homEquiv_comp_coe, ha] at hl₁
-    rw [Category.assoc, restrictionMap_fst, homEquiv_comp_map_coe, Category.comp_id, hb] at hl₂
-    rw [Category.assoc, restrictionMap_snd, homEquiv_comp_map_coe, join.map_id,
-      Category.id_comp, hd] at hl₃
-    exact ⟨⟨⟨(homEquiv sq.lift).val, h.hom_ext (by rw [reassoc_of% hf, hl₂])
-      (by rw [reassoc_of% hg, hl₁]), hl₃⟩⟩⟩
-  · intro hl
-    have hl₁ : join.map (𝟙 B) i ≫ w.lift = (homEquiv a).val := by
-      rw [← hg, Category.assoc, w.fac_left, ha]
-    have hl₂ : join.map j (𝟙 K) ≫ w.lift = (homEquiv (b ≫ pullback.fst _ _)).val := by
-      rw [← hf, Category.assoc, w.fac_left, hb]
-    have hτ : join.inl B K ≫ w.lift = τ := by
-      simpa only [join.inl_map_assoc, Category.id_comp] using
-        (congrArg (join.inl B _ ≫ ·) hl₁).trans (homEquiv a).property
-    exact ⟨⟨⟨homEquiv.symm ⟨_, hτ⟩, hom_ext (by simp [hl₁]), pullback.hom_ext
-      (hom_ext (by simp only [Category.assoc, restrictionMap_fst, homEquiv_comp_map_coe,
-        Category.comp_id, Equiv.apply_symm_apply, hl₂]))
-      (hom_ext (by simp only [Category.assoc, restrictionMap_snd, homEquiv_comp_map_coe,
-        join.map_id, Category.id_comp, Equiv.apply_symm_apply, w.fac_right, hd]))⟩⟩⟩
+  · intro H a b w hb
+    have z : CommSq (a ≫ e.hom.left) i r' (b ≫ e.hom.right) :=
+      ⟨by rw [Category.assoc, eh, ← Category.assoc, w.w, Category.assoc]⟩
+    have := H z (by rw [Category.assoc, hb])
+    exact ⟨⟨⟨z.lift ≫ e.inv.left, by rw [← Category.assoc, z.fac_left]; simp,
+      by rw [Category.assoc, ei, ← Category.assoc, z.fac_right]; simp⟩⟩⟩
+  · intro H a b w hb
+    have z : CommSq (a ≫ e.inv.left) i r (b ≫ e.inv.right) :=
+      ⟨by rw [Category.assoc, ei, ← Category.assoc, w.w, Category.assoc]⟩
+    have := H z (by simp [hb])
+    exact ⟨⟨⟨z.lift ≫ e.hom.left, by rw [← Category.assoc, z.fac_left]; simp,
+      by rw [Category.assoc, eh, ← Category.assoc, z.fac_right]; simp⟩⟩⟩
 
-/-- Transpose a relative coslice square to the pushout-join, keeping track of
-the restriction to `K`. -/
-theorem hasLift_restrictionMap_of_isPushout {τ : B ⟶ X} {a b}
-    (sq : CommSq a i (restrictionMap j p τ) b)
-    (H : ∀ ⦃t d⦄ (w : CommSq t u p d),
-      join.inr _ _ ≫ f ≫ t = b ≫ pullback.fst _ _ ≫ π _ → w.HasLift) :
-    sq.HasLift := by
-  have h₁ := congrArg (fun F ↦ (homEquiv F).val) (sq.w =≫ pullback.fst _ _)
-  have h₂ := congrArg (fun F ↦ (homEquiv F).val) (sq.w =≫ pullback.snd _ _)
-  have hb := b ≫= pullback.condition
-  simp only [← Category.assoc] at hb
-  have h₃ := congrArg (fun F ↦ (homEquiv F).val) hb
-  rw [Category.assoc, restrictionMap_fst, homEquiv_comp_map_coe, Category.comp_id,
-    Category.assoc, homEquiv_comp_coe] at h₁
-  rw [Category.assoc, restrictionMap_snd, homEquiv_comp_map_coe, join.map_id,
-    Category.id_comp, Category.assoc, homEquiv_comp_coe] at h₂
-  simp only [homEquiv_comp_map_coe, join.map_id, Category.id_comp, Category.comp_id] at h₃
-  have w : CommSq (h.desc _ _ h₁.symm) u p (homEquiv (b ≫ pullback.snd _ _)).val :=
-    ⟨h.hom_ext (by rw [h.inl_desc_assoc, h₃, reassoc_of% hf])
-      (by rw [h.inr_desc_assoc, h₂, reassoc_of% hg])⟩
-  apply (hasLift_restrictionMap_iff_of_isPushout h hf hg sq w
-    (by rw [h.inr_desc]) (by rw [h.inl_desc]) rfl).mpr
-  exact H w (by rw [h.inl_desc, ← Category.assoc b, comp_π])
+private theorem liftsOver_op {U V : SSet.{u}} (i : L ⟶ K) (r : U ⟶ V)
+    (q : V ⟶ X.op) (v : K ⟶ X) :
+    (∀ ⦃a b⦄ (w : CommSq a i (opFunctor.map r) b),
+      b ≫ opFunctor.map q ≫ opFunctorCompOpFunctorIso.hom.app X = v → w.HasLift) ↔
+    ∀ ⦃a b⦄ (w : CommSq a (opFunctor.map i) r b), b ≫ q = opFunctor.map v → w.HasLift := by
+  let adj : opFunctor.{u} ⊣ opFunctor := opEquivalence.toAdjunction
+  have he (b : K.op ⟶ V) :
+      adj.homEquiv K V b ≫ opFunctor.map q ≫ opFunctorCompOpFunctorIso.hom.app X = v ↔
+        b ≫ q = opFunctor.map v := by
+    rw [← Category.assoc, ← adj.homEquiv_naturality_right,
+      ← (adj.homEquiv K X.op).injective.eq_iff, ← cancel_mono (opFunctorCompOpFunctorIso.hom.app X)]
+    have hn : opFunctor.map (opFunctor.map v) ≫ opFunctorCompOpFunctorIso.hom.app X =
+        opFunctorCompOpFunctorIso.hom.app K ≫ v := opFunctorCompOpFunctorIso.hom.naturality v
+    simp [Adjunction.homEquiv_unit, show adj.unit = opFunctorCompOpFunctorIso.inv from
+      opEquivalence.toAdjunction_unit, hn]
+  constructor
+  · intro H a b w hb
+    exact (w.right_adjoint_hasLift_iff adj).mp (H (w.right_adjoint adj) ((he b).2 hb))
+  · intro H a b w hb
+    apply (w.left_adjoint_hasLift_iff adj).mp
+    exact H (w.left_adjoint adj) ((he _).1 (by rwa [Equiv.apply_symm_apply]))
 
-/-- Transpose a pushout-join square to a coslice square at the restriction of `t` to `B`. -/
-theorem hasLift_of_hasLift_restrictionMap {t d} (w : CommSq t u p d)
-    (H : ∀ (τ : B ⟶ X) ⦃a b⦄ (sq : CommSq a i (restrictionMap j p τ) b),
-      b ≫ pullback.fst _ _ ≫ π _ = join.inr _ _ ≫ f ≫ t → sq.HasLift) :
-    w.HasLift := by
-  let τ := join.inl B L ≫ g ≫ t
-  have hβ : join.inl A K ≫ f ≫ t = j ≫ τ :=
-    calc join.inl A K ≫ f ≫ t = join.inl A L ≫ join.map (𝟙 A) i ≫ f ≫ t := by
-          rw [join.inl_map_assoc, Category.id_comp]
-      _ = j ≫ τ := by rw [h.w_assoc, join.inl_map_assoc]
-  have hγ : join.inl B K ≫ d = τ ≫ p := by
-    rw [Category.assoc, Category.assoc, w.w, reassoc_of% hg, join.inl_map_assoc,
-      Category.id_comp]
-  have sq : CommSq (homEquiv.symm ⟨g ≫ t, rfl⟩) i (restrictionMap j p τ)
-      (pullback.lift (homEquiv.symm ⟨f ≫ t, hβ⟩) (homEquiv.symm ⟨d, hγ⟩)
-        (hom_ext (by simp [w.w, reassoc_of% hf]))) :=
-    ⟨pullback.hom_ext (hom_ext (by simp [h.w_assoc]))
-      (hom_ext (by simp [w.w, reassoc_of% hg]))⟩
-  apply (hasLift_restrictionMap_iff_of_isPushout h hf hg sq w
-    (by simp) (by simp) (by simp)).mp
-  exact H τ sq (by rw [pullback.lift_fst_assoc, comp_π, Equiv.apply_symm_apply])
+private lemma opSliceIsoOfEq_hom_π (p : K ⟶ X) {p' : K.op ⟶ X.op}
+    (hp : p' = opFunctor.map p) :
+    (opSliceIsoOfEq p hp).hom ≫ π p =
+      opFunctor.map (slice.π p') ≫ opFunctorCompOpFunctorIso.hom.app X := by
+  subst p'
+  rw [opSliceIsoOfEq_rfl, Iso.symm_hom, opSliceIso_inv_comp_π]
 
-end
+private theorem liftsOver_restrictionMap_iff (i : L ⟶ K) (j : A ⟶ B) (p : X ⟶ S)
+    (τ : B ⟶ X) (v : K ⟶ X) :
+    (∀ ⦃a b⦄ (w : CommSq a i (restrictionMap j p τ) b),
+      b ≫ pullback.fst _ _ ≫ π _ = v → w.HasLift) ↔
+    ∀ ⦃a b⦄ (w : CommSq a (opFunctor.map i)
+      (slice.restrictionMap (opFunctor.map j) (opFunctor.map p) (opFunctor.map τ)) b),
+      b ≫ pullback.fst _ _ ≫ slice.π _ = opFunctor.map v → w.HasLift := by
+  rw [liftsOver_iso i (opSliceRestrictionMapArrowIso j p τ),
+    opSliceRestrictionMapArrowIso_hom_right_fst_assoc, opSliceIsoOfEq_hom_π]
+  simpa only [Functor.map_comp, Category.assoc] using
+    liftsOver_op i (slice.restrictionMap (opFunctor.map j) (opFunctor.map p) (opFunctor.map τ))
+      (pullback.fst _ _ ≫ slice.π _) v
+
+/-- The coslice test with fixed projection is the slice test on the opposite pushout.
+The projection to the second join factor becomes the projection to the first. -/
+theorem liftsOver_iff_of_isPushout {j : A ⟶ B} {i : L ⟶ K} {p : X ⟶ S}
+    {f : join A K ⟶ P} {g : join B L ⟶ P}
+    (h : IsPushout (join.map (𝟙 A) i) (join.map j (𝟙 L)) f g) {u : P ⟶ join B K}
+    (hf : f ≫ u = join.map j (𝟙 K)) (hg : g ≫ u = join.map (𝟙 B) i) (v : K ⟶ X) :
+    (∀ (τ : B ⟶ X) ⦃a b⦄ (w : CommSq a i (restrictionMap j p τ) b),
+      b ≫ pullback.fst _ _ ≫ π _ = v → w.HasLift) ↔
+    ∀ ⦃t d⦄ (w : CommSq t u p d), join.inr _ _ ≫ f ≫ t = v → w.HasLift := by
+  have h' : IsPushout (join.map (𝟙 L.op) (opFunctor.map j)) (join.map (opFunctor.map i) (𝟙 A.op))
+      ((join.opIso B L).inv ≫ opFunctor.map g) ((join.opIso A K).inv ≫ opFunctor.map f) :=
+    (h.map opFunctor).flip.of_iso (join.opIso A L) (join.opIso B L) (join.opIso A K) (Iso.refl _)
+      (by simp) (by simp) (by simp) (by simp)
+  let u' := opFunctor.map u ≫ (join.opIso B K).hom
+  have hg' : ((join.opIso B L).inv ≫ opFunctor.map g) ≫ u' =
+      join.map (opFunctor.map i) (𝟙 B.op) := by simp [u', ← Functor.map_comp_assoc, hg]
+  have hf' : ((join.opIso A K).inv ≫ opFunctor.map f) ≫ u' =
+      join.map (𝟙 K.op) (opFunctor.map j) := by simp [u', ← Functor.map_comp_assoc, hf]
+  have hp (t : P ⟶ X) :
+      join.inl K.op A.op ≫ ((join.opIso A K).inv ≫ opFunctor.map f) ≫ opFunctor.map t =
+        opFunctor.map (join.inr _ _ ≫ f ≫ t) := by
+    rw [← join.opFunctor_map_inr_comp_opIso_hom_assoc, Category.assoc, Iso.hom_inv_id_assoc,
+      Functor.map_comp, Functor.map_comp]
+  constructor
+  · intro H t d w he
+    have z : CommSq (opFunctor.map t) u' (opFunctor.map p)
+        ((join.opIso B K).inv ≫ opFunctor.map d) := ⟨by simp [u', ← Functor.map_comp, w.w]⟩
+    have : z.HasLift := by
+      refine slice.hasLift_of_hasLift_restrictionMap h' hg' hf' z fun τ ↦ ?_
+      rw [hp, he, ← opFunctor.map_preimage τ]
+      exact (liftsOver_restrictionMap_iff i j p _ v).1 (H _)
+    refine ⟨⟨⟨opFunctor.preimage ((join.opIso B K).hom ≫ z.lift), ?_, ?_⟩⟩⟩
+    · apply opFunctor.map_injective
+      rw [Functor.map_comp, Functor.map_preimage, ← Category.assoc, z.fac_left]
+    · apply opFunctor.map_injective
+      simp [z.fac_right]
+  · intro H τ
+    apply (liftsOver_restrictionMap_iff i j p τ v).2
+    intro a b w hb
+    refine slice.hasLift_restrictionMap_of_isPushout h' hg' hf' w fun {t d} z _ he ↦ ?_
+    have y : CommSq (opFunctor.preimage t) u p
+        (opFunctor.preimage ((join.opIso B K).hom ≫ d)) := by
+      constructor
+      apply opFunctor.map_injective
+      simp [z.w, u']
+    have : y.HasLift := H y (by
+      apply opFunctor.map_injective
+      rw [← hp, Functor.map_preimage, he, hb])
+    exact ⟨⟨⟨(join.opIso B K).inv ≫ opFunctor.map y.lift,
+      by simp [u', ← Functor.map_comp, y.fac_left],
+      by simp [← Functor.map_comp, y.fac_right]⟩⟩⟩
 
 /-- **Lifting problems for relative coslices are extension problems along a pushout-join.** Let
 `j : A ⟶ B`, `i : L ⟶ K` and `p : X ⟶ S`, and let `u : P ⟶ B ⋆ K` be the map induced on a pushout
@@ -688,17 +715,32 @@ end
 the universal property of the coslice, a lifting problem, ranging over all diagrams `τ`, is a pair
 of maps `A ⋆ K ⟶ X` and `B ⋆ L ⟶ X` agreeing on `A ⋆ L`, together with a map `B ⋆ K ⟶ S`
 restricting to their composites with `p`, and a solution is a map `B ⋆ K ⟶ X` over `S` extending
-both. For a fixed `τ`, the map `B ⋆ L ⟶ X` must restrict to `τ` on `B`. -/
+both. For a fixed `τ`, the map `B ⋆ L ⟶ X` must restrict to `τ` on `B`. The criterion is
+deduced from its slice counterpart
+`SSet.slice.forall_hasLiftingProperty_restrictionMap_iff_of_isPushout` by passing to opposites
+(`SSet.coslice.hasLiftingProperty_restrictionMap_iff_slice`). -/
 theorem forall_hasLiftingProperty_restrictionMap_iff_of_isPushout (j : A ⟶ B) (i : L ⟶ K)
     (p : X ⟶ S) {f : join A K ⟶ P} {g : join B L ⟶ P}
     (h : IsPushout (join.map (𝟙 A) i) (join.map j (𝟙 L)) f g) {u : P ⟶ join B K}
     (hf : f ≫ u = join.map j (𝟙 K)) (hg : g ≫ u = join.map (𝟙 B) i) :
     (∀ τ : B ⟶ X, HasLiftingProperty i (restrictionMap j p τ)) ↔ HasLiftingProperty u p := by
-  refine ⟨fun H ↦ ⟨fun {t b} sq ↦ ?_⟩, fun H τ ↦ ⟨fun {a b} sq ↦ ?_⟩⟩
-  · exact hasLift_of_hasLift_restrictionMap h hf hg sq fun τ _ _ ↦ by
-      have := H τ
-      infer_instance
-  · exact hasLift_restrictionMap_of_isPushout h hf hg sq fun _ _ ↦ inferInstance
+  -- Pass to opposites, where the claim is the slice criterion for `iᵒᵖ`, `jᵒᵖ` and `pᵒᵖ` along
+  -- the opposite pushout square, whose corners are joins of opposites (`SSet.join.opIso`).
+  have h' : IsPushout (join.map (𝟙 L.op) (opFunctor.map j)) (join.map (opFunctor.map i) (𝟙 A.op))
+      ((join.opIso B L).inv ≫ opFunctor.map g) ((join.opIso A K).inv ≫ opFunctor.map f) :=
+    (h.map opFunctor).flip.of_iso (join.opIso A L) (join.opIso B L) (join.opIso A K) (Iso.refl _)
+      (by simp) (by simp) (by simp) (by simp)
+  have hu := slice.forall_hasLiftingProperty_restrictionMap_iff_of_isPushout (opFunctor.map i)
+    (opFunctor.map j) (opFunctor.map p) h' (u := opFunctor.map u ≫ (join.opIso B K).hom)
+    (by simp [← Functor.map_comp_assoc, hg]) (by simp [← Functor.map_comp_assoc, hf])
+  rw [← HasLiftingProperty.iff_of_arrow_iso_left
+    (Arrow.isoMk (Iso.refl _) (join.opIso B K) :
+      Arrow.mk (opFunctor.map u) ≅ Arrow.mk (opFunctor.map u ≫ (join.opIso B K).hom)),
+    opFunctor.hasLiftingProperty_iff_of_isEquivalence] at hu
+  rw [← hu]
+  refine ⟨fun H σ ↦ ?_, fun H τ ↦ (hasLiftingProperty_restrictionMap_iff_slice i j p τ).2 (H _)⟩
+  rw [← opFunctor.map_preimage σ, ← hasLiftingProperty_restrictionMap_iff_slice]
+  exact H _
 
 /-- **Lifting problems for maps of coslices are lifting problems along a join.** A map `i : A ⟶ B`
 lifts against `X_{τ/} ⟶ S_{τ ≫ p/}` for every diagram `τ : K ⟶ X` exactly when
@@ -740,9 +782,9 @@ theorem hasLiftingProperty_restrictionMap_of_coslice (j : A ⟶ B) (i : L ⟶ K)
   have hw : join.map (𝟙 A) i ≫ join.map j (𝟙 K) = join.map j (𝟙 L) ≫ join.map (𝟙 B) i := by
     simp [← join.map_comp]
   refine ⟨fun {a b} sq ↦ hasLift_restrictionMap_of_isPushout h (pushout.inl_desc _ _ hw)
-    (pushout.inr_desc _ _ hw) sq fun {t d} w he ↦ ?_⟩
-  exact coslice.hasLift_of_hasLift_restrictionMap h (pushout.inl_desc _ _ hw)
-    (pushout.inr_desc _ _ hw) w fun τ {_ _} sq' hτ ↦ H τ sq' (hτ.trans he)
+    (pushout.inr_desc _ _ hw) sq fun {t d} w he _ ↦ ?_⟩
+  exact (coslice.liftsOver_iff_of_isPushout h (pushout.inl_desc _ _ hw)
+    (pushout.inr_desc _ _ hw) σ).1 H w he
 
 /-- **Lifting problems for relative slices and relative coslices correspond.** For maps
 `j : A ⟶ B`, `i : L ⟶ K` and `p : X ⟶ S`, the map `j` lifts against every relative slice map

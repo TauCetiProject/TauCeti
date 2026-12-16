@@ -574,7 +574,8 @@ theorem hasLift_restrictionMap_iff_of_isPushout {σ : K ⟶ X} {a b t d}
 /-- Transpose a relative slice square to the pushout-join, preserving the diagram on `K`. -/
 theorem hasLift_restrictionMap_of_isPushout {σ : K ⟶ X} {a b}
     (sq : CommSq a j (restrictionMap i p σ) b)
-    (H : ∀ ⦃t d⦄ (w : CommSq t u p d), join.inr _ _ ≫ f ≫ t = σ → w.HasLift) :
+    (H : ∀ ⦃t d⦄ (w : CommSq t u p d), join.inr _ _ ≫ f ≫ t = σ →
+      join.inl _ _ ≫ g ≫ t = b ≫ pullback.fst _ _ ≫ π _ → w.HasLift) :
     sq.HasLift := by
   have h₁ := congrArg (fun F ↦ (homEquiv F).val) (sq.w =≫ pullback.fst _ _)
   have h₂ := congrArg (fun F ↦ (homEquiv F).val) (sq.w =≫ pullback.snd _ _)
@@ -592,6 +593,29 @@ theorem hasLift_restrictionMap_of_isPushout {σ : K ⟶ X} {a b}
   apply (hasLift_restrictionMap_iff_of_isPushout h hf hg sq w
     (by rw [h.inl_desc]) (by rw [h.inr_desc]) rfl).mpr
   exact H w (by rw [h.inl_desc, (homEquiv a).property])
+    (by rw [h.inr_desc, ← Category.assoc b, comp_π])
+
+/-- Transpose a pushout-join square while keeping its restriction to the first factor. -/
+theorem hasLift_of_hasLift_restrictionMap {t d} (w : CommSq t u p d)
+    (H : ∀ (σ : K ⟶ X) ⦃a b⦄ (sq : CommSq a j (restrictionMap i p σ) b),
+      b ≫ pullback.fst _ _ ≫ π _ = join.inl _ _ ≫ g ≫ t → sq.HasLift) :
+    w.HasLift := by
+  let σ := join.inr A K ≫ f ≫ t
+  have hgσ : join.inr B L ≫ g ≫ t = i ≫ σ :=
+    calc join.inr B L ≫ g ≫ t = join.inr A L ≫ join.map j (𝟙 L) ≫ g ≫ t := by
+          rw [join.inr_map_assoc, Category.id_comp]
+      _ = i ≫ σ := by rw [← h.w_assoc, join.inr_map_assoc]
+  have hd : join.inr B K ≫ d = σ ≫ p := by
+    rw [Category.assoc, Category.assoc, w.w, reassoc_of% hf, join.inr_map_assoc,
+      Category.id_comp]
+  have sq' : CommSq (homEquiv.symm ⟨f ≫ t, rfl⟩) j (restrictionMap i p σ)
+      (pullback.lift (homEquiv.symm ⟨g ≫ t, hgσ⟩) (homEquiv.symm ⟨d, hd⟩)
+        (hom_ext (by simp [w.w, reassoc_of% hg]))) :=
+    ⟨pullback.hom_ext (hom_ext (by simp [h.w_assoc]))
+      (hom_ext (by simp [w.w, reassoc_of% hf]))⟩
+  exact (hasLift_restrictionMap_iff_of_isPushout h hf hg sq' w
+    (by simp) (by simp) (by simp)).mp
+    (H σ sq' (by rw [pullback.lift_fst_assoc, comp_π, Equiv.apply_symm_apply]))
 
 end
 
@@ -604,22 +628,10 @@ theorem forall_hasLiftingProperty_restrictionMap_iff_of_isPushout (j : A ⟶ B) 
     (hf : f ≫ u = join.map j (𝟙 K)) (hg : g ≫ u = join.map (𝟙 B) i) :
     (∀ σ : K ⟶ X, HasLiftingProperty j (restrictionMap i p σ)) ↔ HasLiftingProperty u p := by
   refine ⟨fun H ↦ ⟨fun {t d} w ↦ ?_⟩, fun H σ ↦ ⟨fun {a b} sq ↦ ?_⟩⟩
-  · let σ := join.inr A K ≫ f ≫ t
-    have hgσ : join.inr B L ≫ g ≫ t = i ≫ σ :=
-      calc join.inr B L ≫ g ≫ t = join.inr A L ≫ join.map j (𝟙 L) ≫ g ≫ t := by
-            rw [join.inr_map_assoc, Category.id_comp]
-        _ = i ≫ σ := by rw [← h.w_assoc, join.inr_map_assoc]
-    have hd : join.inr B K ≫ d = σ ≫ p := by
-      rw [Category.assoc, Category.assoc, w.w, reassoc_of% hf, join.inr_map_assoc,
-        Category.id_comp]
-    have sq' : CommSq (homEquiv.symm ⟨f ≫ t, rfl⟩) j (restrictionMap i p σ)
-        (pullback.lift (homEquiv.symm ⟨g ≫ t, hgσ⟩) (homEquiv.symm ⟨d, hd⟩)
-          (hom_ext (by simp [w.w, reassoc_of% hg]))) :=
-      ⟨pullback.hom_ext (hom_ext (by simp [h.w_assoc]))
-        (hom_ext (by simp [w.w, reassoc_of% hf]))⟩
-    exact (hasLift_restrictionMap_iff_of_isPushout h hf hg sq' w
-      (by simp) (by simp) (by simp)).mp (by have := H σ; infer_instance)
-  · exact hasLift_restrictionMap_of_isPushout h hf hg sq fun _ _ ↦ inferInstance
+  · exact hasLift_of_hasLift_restrictionMap h hf hg w fun σ _ _ ↦ by
+      have := H σ
+      infer_instance
+  · exact hasLift_restrictionMap_of_isPushout h hf hg sq fun _ _ _ ↦ inferInstance
 
 /-- **Lifting problems for maps of slices are lifting problems along a join.** A map `j : A ⟶ B`
 lifts against `X_{/σ} ⟶ S_{/σ ≫ p}` for every diagram `σ : K ⟶ X` exactly when
