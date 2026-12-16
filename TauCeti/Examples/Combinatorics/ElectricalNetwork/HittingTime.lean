@@ -133,6 +133,11 @@ noncomputable def noEdge : ElectricalNetwork (Fin 2) where
   symm _ _ := rfl
   nonneg _ _ := le_rfl
 
+/-- The conductances of two vertices with no edge all vanish. -/
+@[simp]
+theorem noEdge_cond (i j : Fin 2) : noEdge.cond i j = 0 :=
+  (rfl)
+
 /-- **Preconnectedness is needed**: on two vertices with no edge the walk never leaves `0`, so
 `E_0 τ_1 = ⊤`, while `∑ x, c x * v x = 0`. -/
 theorem meanHittingTime_noEdge :
