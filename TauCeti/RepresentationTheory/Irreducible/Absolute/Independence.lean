@@ -9,6 +9,7 @@ public import Mathlib.RepresentationTheory.Character
 public import Mathlib.RingTheory.SimpleModule.Basic
 public import TauCeti.RepresentationTheory.Irreducible.Absolute
 import TauCeti.RepresentationTheory.AsModule
+import TauCeti.RepresentationTheory.Character.Basic
 import TauCeti.RepresentationTheory.Semisimple
 import TauCeti.RingTheory.Semisimple.Burnside
 import TauCeti.RingTheory.Semisimple.Trace.Basic
@@ -26,7 +27,9 @@ independent over `k` (`Representation.linearIndependent_character_of_isAbsolutel
 an algebraically closed field this gives `TauCeti.linearIndependent_character`), and an absolutely
 irreducible representation and a finite-dimensional irreducible one with the same character are
 equivalent (`Representation.nonempty_equiv_of_character_eq_of_isAbsolutelyIrreducible`), so in
-particular of the same dimension, in any characteristic.
+particular of the same dimension, in any characteristic. Consequently an absolutely irreducible
+representation is equivalent to its twist by an automorphism of the monoid that leaves its
+character invariant (`Representation.IsAbsolutelyIrreducible.nonempty_equiv_comp`).
 
 The module-theoretic inputs are `IsSemisimpleModule.exists_forall_lsmul_eq_of_surjective`: for
 finitely many pairwise non-isomorphic simple `A`-modules on each of which `A` acts through all of
@@ -44,6 +47,8 @@ nothing of the second module beyond simplicity and finite dimension.
 * `Representation.nonempty_equiv_of_character_eq_of_isAbsolutelyIrreducible`: an absolutely
   irreducible representation and a finite-dimensional irreducible one with equal characters are
   equivalent.
+* `Representation.IsAbsolutelyIrreducible.nonempty_equiv_comp`: an absolutely irreducible
+  representation is equivalent to its twist by an automorphism preserving its character.
 
 ## References
 
@@ -127,5 +132,20 @@ theorem nonempty_equiv_of_character_eq_of_isAbsolutelyIrreducible {ρ : Represen
     hρ.lsmul_surjective (ρ.asModuleEquiv.symm.conj ((B.coord i₀).smulRight (B i₀)))
   have htr := trace_asAlgebraHom_eq_of_character_eq h a
   simp [asAlgebraHom_eq_conj_lsmul, hρa, hσa, B, LinearMap.trace_smulRight] at htr
+
+/-- **An absolutely irreducible representation is equivalent to its twists with the same
+character.** Over any field, in any characteristic, if the character of an absolutely irreducible
+representation `ρ` of a monoid is invariant under an automorphism `α` of the monoid, then `ρ` is
+equivalent to its twist `ρ ∘ α`: some invertible operator `T` satisfies
+`T ∘ ρ g = ρ (α g) ∘ T` for all `g`. -/
+theorem IsAbsolutelyIrreducible.nonempty_equiv_comp {ρ : Representation k G V}
+    (hρ : ρ.IsAbsolutelyIrreducible) (α : G ≃* G) (h : ∀ g, ρ.character (α g) = ρ.character g) :
+    Nonempty (ρ.Equiv (ρ.comp (α : G →* G))) := by
+  have := hρ.isIrreducible
+  have := hρ.finiteDimensional
+  have : IsIrreducible (ρ.comp (α : G →* G)) :=
+    (α.isIrreducible_comp_equiv_iff ρ).mpr inferInstance
+  exact nonempty_equiv_of_character_eq_of_isAbsolutelyIrreducible hρ <|
+    ((character_comp ρ (α : G →* G)).trans (funext h)).symm
 
 end Representation
