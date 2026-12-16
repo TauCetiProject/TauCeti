@@ -13,7 +13,6 @@ public import TauCeti.Topology.FiberBundle.LocallyCompact
 public import TauCeti.Topology.VectorBundle.Dual
 import Mathlib.Geometry.Manifold.ContMDiffMFDeriv
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
-import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 
 /-!
 # The cotangent bundle of a manifold
@@ -55,9 +54,7 @@ and it is stationary exactly when its covector part is
 (`TauCeti.CotangentBundle.contMDiff_mk`).
 
 Covectors pull back along the differential of a map `f : M → N`: a covector `p` at `f x` gives the
-covector `p ∘ df_x` at `x`. A surjective differential preserves nonvanishing of the covector
-(`Function.Surjective.comp_mfderiv_ne_zero`). For a family of covectors over a parameter manifold
-this is smooth:
+covector `p ∘ df_x` at `x`. For a family of covectors over a parameter manifold this is smooth:
 `TauCeti.CotangentBundle.contMDiffAt_mk_comp_mfderiv` loses one degree of smoothness of `f`, as
 the differential does. It gives the smoothness of the cotangent lift of a diffeomorphism
 (`Diffeomorph.cotangent`). The map may also vary smoothly with the parameter
@@ -577,14 +574,6 @@ variable {𝕜 E H G E' H' : Type*} [NontriviallyNormedField 𝕜] [NormedAddCom
   [TopologicalSpace M] [ChartedSpace H M] [NormedAddCommGroup G] [NormedSpace 𝕜 G]
   [NormedAddCommGroup E'] [NormedSpace 𝕜 E'] [TopologicalSpace H']
   {J : ModelWithCorners 𝕜 E' H'} {N : Type*} [TopologicalSpace N] [ChartedSpace H' N]
-
-/-- A nonzero covector stays nonzero when pulled back along a surjective differential. -/
-theorem _root_.Function.Surjective.comp_mfderiv_ne_zero
-    {f : M → N} {x : M} {η : TangentSpace J (f x) →L[𝕜] 𝕜}
-    (hf : Function.Surjective (mfderiv I J f x)) (hη : η ≠ 0) :
-    η ∘L mfderiv I J f x ≠ 0 := by
-  simpa only [ContinuousLinearMap.zero_comp] using
-    mt (ContinuousLinearMap.cancel_right (f := η) (f' := 0) hf).mp hη
 
 open Filter Topology in
 /-- **Conormal covectors in charts straightening a map.** Let `c` and `φ` be open partial

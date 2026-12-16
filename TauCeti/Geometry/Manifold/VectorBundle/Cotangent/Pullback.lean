@@ -8,6 +8,7 @@ module
 public import Mathlib.Basic.Rel
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.Relation
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 
 /-!
 # Pulling back sets of covectors
@@ -132,7 +133,7 @@ theorem comp_mfderiv_comp_ne_zero_of_surjective (g : C^n⟮J, Y; K, Z⟯) (f : C
   rw [ContMDiffMap.comp_apply] at hx
   obtain rfl : g (f x) = z := hx
   have hη := hg _ hp (f x) rfl
-  have hηf := (hfsurj x).comp_mfderiv_ne_zero hη
+  have hηf := (hfsurj x).clm_comp_ne_zero hη
   have hdf : MDifferentiableAt I J f x := by
     by_contra h
     exact hηf (by rw [mfderiv_zero_of_not_mdifferentiableAt h, ContinuousLinearMap.comp_zero])

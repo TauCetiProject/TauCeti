@@ -280,9 +280,11 @@ theorem adjoint_fderiv_toDual_symm_comp_mfderiv_symm_chart {f : X → Y} {α x :
   have heq : (scalarDensityChart J β ∘ f ∘ (scalarDensityChart I α).symm)
       =ᶠ[𝓝 (scalarDensityChart I α x)] (extChartAt J β ∘ f ∘ (extChartAt I α).symm) := by
     filter_upwards [(scalarDensityChart I α).open_target.mem_nhds htarget] with y hy
-    simp only [coe_baseSetChart, Function.comp_apply,
-      symm_eq_extChartAt_symm (G := ℝ) (W := Trivial X ℝ) _
-        (baseSetChart_source_subset _ α) (eqOn_baseSetChart_extChartAt _ α) hy]
+    have hs := (scalarDensityChart I α).map_target hy
+    rw [baseSetChart_source, ← extChartAt_source I] at hs
+    have he := (extChartAt I α).left_inv hs.1
+    rw [extChartAt_baseSetChart_symm _ α hy] at he
+    simp only [Function.comp_apply, coe_baseSetChart, he]
   rw [baseSetChart_source, ← extChartAt_source I] at hx
   rw [baseSetChart_source, ← extChartAt_source J] at hfx
   have hf0 := mfderiv_zero_of_not_mdifferentiableAt hf
