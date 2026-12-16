@@ -126,6 +126,9 @@ makes the monotone rearrangement of two real laws a transport plan between them.
 * `MeasureTheory.Measure.continuousWithinAt_Iio_quantile` and
   `MeasureTheory.Measure.continuousWithinAt_Ioi_upperQuantile` — left continuity of the lower
   and right continuity of the upper quantile;
+* `MeasureTheory.Measure.measurable_quantile` — the quantile function is measurable, and
+  `MeasureTheory.Measure.measurable_pi_quantile` gives the measurability of the quantile
+  functions of a family of laws read off one common level;
 * `MeasureTheory.Measure.measurable_uncurry_quantile_probabilityMeasure` — joint measurability of
   the quantile in a probability law and an arbitrary level, with
   `MeasureTheory.Measure.measurable_quantile_cdf_family` its parameterized-family form;
@@ -137,8 +140,6 @@ makes the monotone rearrangement of two real laws a transport plan between them.
   `MeasureTheory.Measure.measurePreserving_quantile`, and
   `MeasureTheory.Measure.map_pi_quantile_volume_Ioo` its version for a sample of independent
   coordinates;
-* `TauCeti.measurePreserving_one_sub_volume_restrict_Ioo` — the reflection `t ↦ 1 - t`
-  preserves the uniform law on `Ioo 0 1`;
 * `MeasureTheory.Measure.setIntegral_quantile_eq_integral` — the average of the quantile function
   over the levels is the mean, with integrability characterized by
   `MeasureTheory.Measure.integrableOn_quantile_iff`; if only the negative part of the law is
@@ -1020,6 +1021,12 @@ theorem measurable_quantile (μ : Measure ℝ) : Measurable μ.quantile :=
   (monotoneOn_quantile μ).measurable_of_eq_const fun _ hs ↦
     hs.elim (fun h ↦ quantile_of_nonpos μ h.le) (quantile_of_one_lt μ)
 
+/-- The quantile functions of a family of measures, read off one common level, form a measurable
+map into the product space. -/
+theorem measurable_pi_quantile {ι : Type*} (μ : ι → Measure ℝ) :
+    Measurable fun t i ↦ (μ i).quantile t :=
+  Measurable.of_eval fun i ↦ measurable_quantile (μ i)
+
 /-- The upper quantile function is measurable. -/
 @[fun_prop]
 theorem measurable_upperQuantile (μ : Measure ℝ) : Measurable μ.upperQuantile :=
@@ -1153,18 +1160,6 @@ theorem map_pi_quantile_volume_Ioo (P : Measure ℝ) [IsProbabilityMeasure P] (�
       (fun u i ↦ P.quantile (u i)) = Measure.pi fun _ : κ ↦ P := by
   rw [Measure.pi_map_pi fun _ ↦ (measurable_quantile P).aemeasurable]
   simp only [map_quantile_volume_Ioo P]
-
-/-- The reflection `t ↦ 1 - t` preserves the uniform law on the open unit interval. -/
-theorem _root_.TauCeti.measurePreserving_one_sub_volume_restrict_Ioo :
-    MeasurePreserving (fun t : ℝ ↦ 1 - t) (volume.restrict (Ioo 0 1))
-      (volume.restrict (Ioo 0 1)) := by
-  have hpre : (fun t : ℝ ↦ 1 - t) ⁻¹' Ioo 0 1 = Ioo 0 1 := by
-    ext t
-    simp only [mem_preimage, mem_Ioo]
-    constructor <;> rintro ⟨h0, h1⟩ <;> constructor <;> linarith
-  have h := (volume.measurePreserving_sub_left (1 : ℝ)).restrict_preimage
-    (measurableSet_Ioo (a := (0 : ℝ)) (b := 1))
-  rwa [hpre] at h
 
 /-- Inverse transform sampling, as a measure-preserving map from the uniform law on the open unit
 interval. -/

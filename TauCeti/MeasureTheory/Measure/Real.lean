@@ -42,6 +42,8 @@ determines the measure outright.
   measurable families of sets of finite measure;
 * `TauCeti.volume_Ioc_inter_Ioo_of_le_of_le`, `TauCeti.volume_Icc_inter_Ioo_of_le_of_le` — the
   portion of an interval inside a larger open interval keeps its full length;
+* `TauCeti.measureReal_map_volume_restrict_Ioo_of_preimage_inter` — the mass that a pushforward
+  of Lebesgue measure on an open interval gives a set whose preimage there is a closed interval;
 * `TauCeti.ae_measureReal_preimage_ne_zero` — for a finite measure, almost every point lies in a
   fibre of positive mass of a countable label;
 * `MeasureTheory.Measure.map_abs_eq_restrict_add_restrict` — decomposition of the image under
@@ -297,6 +299,16 @@ theorem volume_Icc_inter_Ioo_of_le_of_le {a b c d : ℝ} (hca : c ≤ a) (hbd : 
   refine le_antisymm ((measure_mono inter_subset_left).trans_eq Real.volume_Icc) ?_
   rw [← Real.volume_Ioo]
   exact measure_mono fun t ht ↦ ⟨Ioo_subset_Icc_self ht, hca.trans_lt ht.1, ht.2.trans_le hbd⟩
+
+/-- If a measurable map `f` sends into a measurable set `s` exactly the points of `Icc a b` among
+those of the open interval `Ioo c d`, where `c ≤ a` and `b ≤ d`, then the pushforward under `f`
+of Lebesgue measure on `Ioo c d` gives `s` the mass `max (b - a) 0`. -/
+theorem measureReal_map_volume_restrict_Ioo_of_preimage_inter {α : Type*} [MeasurableSpace α]
+    {f : ℝ → α} (hf : Measurable f) {s : Set α} (hs : MeasurableSet s) {a b c d : ℝ}
+    (h : f ⁻¹' s ∩ Ioo c d = Icc a b ∩ Ioo c d) (hca : c ≤ a) (hbd : b ≤ d) :
+    ((volume.restrict (Ioo c d)).map f).real s = max (b - a) 0 := by
+  rw [map_measureReal_apply hf hs, measureReal_def, Measure.restrict_apply' measurableSet_Ioo, h,
+    volume_Icc_inter_Ioo_of_le_of_le hca hbd, ENNReal.toReal_ofReal']
 
 /-- Almost every point lies in a fibre `b ⁻¹' {b x}` of positive mass, for a finite measure and
 a label `b` into a countable type. -/

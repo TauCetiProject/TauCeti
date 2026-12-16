@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.MeasureTheory.Group.Measure
 public import TauCeti.MeasureTheory.Measure.Real
 public import TauCeti.Probability.Quantile
 
@@ -139,20 +140,17 @@ theorem comonotoneLaw_def (μ : ι → Measure ℝ) :
     comonotoneLaw μ = (volume.restrict (Ioo (0 : ℝ) 1)).map fun t i ↦ (μ i).quantile t :=
   (rfl)
 
-private theorem measurable_quantile_pi (μ : ι → Measure ℝ) :
-    Measurable fun t i ↦ (μ i).quantile t :=
-  Measurable.of_eval fun i ↦ Measure.measurable_quantile (μ i)
-
 /-- The comonotone law is a probability measure, whatever the measures `μ i`. -/
 instance isProbabilityMeasure_comonotoneLaw (μ : ι → Measure ℝ) :
     IsProbabilityMeasure (comonotoneLaw μ) :=
-  (Measure.isProbabilityMeasure_map_iff (measurable_quantile_pi μ).aemeasurable).2 inferInstance
+  (Measure.isProbabilityMeasure_map_iff (Measure.measurable_pi_quantile μ).aemeasurable).2
+    inferInstance
 
 /-- The `i`-th margin of the comonotone law with margins `μ` is `μ i`. -/
 @[simp]
 theorem comonotoneLaw_map_eval (μ : ι → Measure ℝ) [∀ i, IsProbabilityMeasure (μ i)] (i : ι) :
     (comonotoneLaw μ).map (fun y ↦ y i) = μ i := by
-  rw [comonotoneLaw, Measure.map_map (measurable_pi_apply i) (measurable_quantile_pi μ)]
+  rw [comonotoneLaw, Measure.map_map (measurable_pi_apply i) (Measure.measurable_pi_quantile μ)]
   exact Measure.map_quantile_volume_Ioo (μ i)
 
 /-- **The comonotone law attains the upper Fréchet–Hoeffding bound.** The joint distribution
@@ -178,9 +176,9 @@ theorem comonotoneLaw_real_Iic [Fintype ι] [Nonempty ι] (μ : ι → Measure �
     · rintro ⟨⟨-, htm⟩, ht0, ht1⟩
       refine ⟨fun i ↦ (Measure.quantile_le_iff (μ i) ht0 ht1).2 ?_, ht0, ht1⟩
       exact htm.trans (Finset.inf'_le _ (Finset.mem_univ i))
-  rw [comonotoneLaw, map_measureReal_apply (measurable_quantile_pi μ) measurableSet_Iic,
-    measureReal_def, Measure.restrict_apply' measurableSet_Ioo, hset,
-    volume_Icc_inter_Ioo_of_le_of_le le_rfl hm1, sub_zero, ENNReal.toReal_ofReal hm0]
+  rw [comonotoneLaw, measureReal_map_volume_restrict_Ioo_of_preimage_inter
+    (Measure.measurable_pi_quantile μ) measurableSet_Iic hset le_rfl hm1, sub_zero,
+    max_eq_left hm0]
 
 /-- The **countermonotone law** with margins `μ₁` and `μ₂`: the joint law of the quantile of
 `μ₁` at a uniform level `t` on the open unit interval and the quantile of `μ₂` at `1 - t`. -/
@@ -194,7 +192,9 @@ theorem countermonotoneLaw_def (μ₁ μ₂ : Measure ℝ) :
       (volume.restrict (Ioo (0 : ℝ) 1)).map fun t ↦ ![μ₁.quantile t, μ₂.quantile (1 - t)] :=
   (rfl)
 
-private theorem measurable_countermonotone (μ₁ μ₂ : Measure ℝ) :
+/-- The map `t ↦ ![μ₁.quantile t, μ₂.quantile (1 - t)]` defining `TauCeti.countermonotoneLaw` is
+measurable. -/
+theorem measurable_countermonotoneLaw_map (μ₁ μ₂ : Measure ℝ) :
     Measurable fun t : ℝ ↦ ![μ₁.quantile t, μ₂.quantile (1 - t)] := by
   refine Measurable.of_eval fun i ↦ ?_
   fin_cases i
@@ -204,7 +204,7 @@ private theorem measurable_countermonotone (μ₁ μ₂ : Measure ℝ) :
 /-- The countermonotone law is a probability measure, whatever the measures `μ₁` and `μ₂`. -/
 instance isProbabilityMeasure_countermonotoneLaw (μ₁ μ₂ : Measure ℝ) :
     IsProbabilityMeasure (countermonotoneLaw μ₁ μ₂) :=
-  (Measure.isProbabilityMeasure_map_iff (measurable_countermonotone μ₁ μ₂).aemeasurable).2
+  (Measure.isProbabilityMeasure_map_iff (measurable_countermonotoneLaw_map μ₁ μ₂).aemeasurable).2
     inferInstance
 
 /-- The first margin of the countermonotone law with margins `μ₁` and `μ₂` is `μ₁`. -/
@@ -212,7 +212,7 @@ instance isProbabilityMeasure_countermonotoneLaw (μ₁ μ₂ : Measure ℝ) :
 theorem countermonotoneLaw_map_eval_zero (μ₁ μ₂ : Measure ℝ) [IsProbabilityMeasure μ₁] :
     (countermonotoneLaw μ₁ μ₂).map (fun y ↦ y 0) = μ₁ := by
   rw [countermonotoneLaw, Measure.map_map (measurable_pi_apply 0)
-    (measurable_countermonotone μ₁ μ₂)]
+    (measurable_countermonotoneLaw_map μ₁ μ₂)]
   exact Measure.map_quantile_volume_Ioo μ₁
 
 /-- The second margin of the countermonotone law with margins `μ₁` and `μ₂` is `μ₂`: the
@@ -221,14 +221,16 @@ reflection `t ↦ 1 - t` preserves the uniform law on the open unit interval. -/
 theorem countermonotoneLaw_map_eval_one (μ₁ μ₂ : Measure ℝ) [IsProbabilityMeasure μ₂] :
     (countermonotoneLaw μ₁ μ₂).map (fun y ↦ y 1) = μ₂ := by
   rw [countermonotoneLaw, Measure.map_map (measurable_pi_apply 1)
-    (measurable_countermonotone μ₁ μ₂)]
+    (measurable_countermonotoneLaw_map μ₁ μ₂)]
   calc (volume.restrict (Ioo (0 : ℝ) 1)).map ((fun y : Fin 2 → ℝ ↦ y 1) ∘
         fun t ↦ ![μ₁.quantile t, μ₂.quantile (1 - t)])
       = ((volume.restrict (Ioo (0 : ℝ) 1)).map (fun t ↦ 1 - t)).map μ₂.quantile := by
         rw [Measure.map_map (Measure.measurable_quantile μ₂) (measurable_const_sub 1)]
         simp only [Function.comp_def, Matrix.cons_val_one, Matrix.cons_val_fin_one]
     _ = μ₂ := by
-        rw [measurePreserving_one_sub_volume_restrict_Ioo.map_eq, Measure.map_quantile_volume_Ioo]
+        rw [(volume.measurePreserving_sub_left_restrict (1 : ℝ) (s := Ioo 0 1) fun t ↦ by
+          simp only [mem_Ioo]; constructor <;> rintro ⟨h0, h1⟩ <;> constructor <;> linarith).map_eq,
+          Measure.map_quantile_volume_Ioo]
 
 /-- **The countermonotone law attains the lower Fréchet–Hoeffding bound.** The joint
 distribution function of the countermonotone law with margins `μ₁` and `μ₂` is
@@ -253,9 +255,8 @@ theorem countermonotoneLaw_real_Iic (μ₁ μ₂ : Measure ℝ) (x : Fin 2 → �
       rw [Measure.quantile_le_iff μ₁ ht0 ht1, Measure.quantile_le_iff μ₂ (by linarith)
         (by linarith)]
       exact ⟨⟨h0, by linarith⟩, ht0, ht1⟩
-  rw [countermonotoneLaw, map_measureReal_apply (measurable_countermonotone μ₁ μ₂)
-    measurableSet_Iic, measureReal_def, Measure.restrict_apply' measurableSet_Ioo, hset,
-    volume_Icc_inter_Ioo_of_le_of_le (sub_nonneg.2 (cdf_le_one μ₂ (x 1))) (cdf_le_one μ₁ (x 0)),
-    ENNReal.toReal_ofReal', sub_sub_eq_add_sub]
+  rw [countermonotoneLaw, measureReal_map_volume_restrict_Ioo_of_preimage_inter
+    (measurable_countermonotoneLaw_map μ₁ μ₂) measurableSet_Iic hset
+    (sub_nonneg.2 (cdf_le_one μ₂ (x 1))) (cdf_le_one μ₁ (x 0)), sub_sub_eq_add_sub]
 
 end TauCeti
