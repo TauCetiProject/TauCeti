@@ -39,11 +39,15 @@ products of the underlying objects.
 
 * `Bimod.tensorBimodHomEquiv_comp`, `Bimod.tensorBimodHomEquiv_whiskerLeft_comp` and
   `Bimod.tensorBimodHomEquiv_whiskerRight_comp`: naturality of the universal property.
+* `Bimod.tensorπ_whiskerLeft_hom`, `Bimod.tensorπ_whiskerRight_hom`,
+  `Bimod.tensorπ_associatorBimod_hom_hom`, `Bimod.tensorπ_leftUnitorBimod_hom_hom` and
+  `Bimod.tensorπ_rightUnitorBimod_hom_hom`: whiskering, the associator and the unitors on
+  representatives, for bimodules over mixed monoids.
 * `Bimod.whiskerLeft_def` and `Bimod.whiskerRight_def`: the monoidal whiskerings of bimodules are
   `Bimod.whiskerLeft` and `Bimod.whiskerRight`.
-* `Bimod.tensorπ_whiskerLeft_hom`, `Bimod.tensorπ_whiskerRight_hom`,
-  `Bimod.tensorπ_associator_hom_hom`, `Bimod.tensorπ_leftUnitor_hom_hom` and
-  `Bimod.tensorπ_rightUnitor_hom_hom`: whiskering and the monoidal structure on representatives.
+* `Bimod.tensorπ_associator_hom_hom`, `Bimod.tensorπ_leftUnitor_hom_hom` and
+  `Bimod.tensorπ_rightUnitor_hom_hom`: the same descriptions of the associator and unitors,
+  stated in the monoidal category of `R`-`R`-bimodules.
 * `Bimod.tensorBimod_actRight_eq`: in a braided category, the tensor product of bimodules whose
   right actions are their left actions moved through the braiding again has this property.
 
@@ -298,6 +302,37 @@ theorem tensorBimodHomEquiv_whiskerRight_comp (a : P' ⟶ P) (g : P.tensorBimod 
 
 end UniversalProperty
 
+section Coherence
+
+variable [HasCoequalizers C] [∀ X : C, PreservesColimitsOfSize.{0, 0} (tensorLeft X)]
+  [∀ X : C, PreservesColimitsOfSize.{0, 0} (tensorRight X)] {R S T U : Mon C}
+
+/-- The associator of bimodules on representatives in `P.X ⊗ Q.X ⊗ L.X` is the associator of the
+underlying objects. -/
+@[reassoc]
+theorem tensorπ_associatorBimod_hom_hom (P : Bimod R S) (Q : Bimod S T) (L : Bimod T U) :
+    tensorπ P Q ▷ L.X ≫ tensorπ (P.tensorBimod Q) L ≫ (associatorBimod P Q L).hom.hom =
+      (α_ P.X Q.X L.X).hom ≫ P.X ◁ tensorπ Q L ≫ tensorπ P (Q.tensorBimod L) := by
+  -- The associator is Mathlib's `AssociatorBimod.hom`, which descends twice along these
+  -- coequalizers.
+  change coequalizer.π _ _ ▷ L.X ≫ coequalizer.π _ _ ≫ AssociatorBimod.hom P Q L = _
+  rw [AssociatorBimod.hom, coequalizer.π_desc]
+  apply π_tensor_id_preserves_coequalizer_inv_desc
+
+/-- The left unitor of bimodules is induced by the left action. -/
+@[reassoc (attr := simp)]
+theorem tensorπ_leftUnitorBimod_hom_hom (P : Bimod R S) :
+    tensorπ (regular R) P ≫ (leftUnitorBimod P).hom.hom = P.actLeft :=
+  coequalizer.π_desc _ _
+
+/-- The right unitor of bimodules is induced by the right action. -/
+@[reassoc (attr := simp)]
+theorem tensorπ_rightUnitorBimod_hom_hom (P : Bimod R S) :
+    tensorπ P (regular S) ≫ (rightUnitorBimod P).hom.hom = P.actRight :=
+  coequalizer.π_desc _ _
+
+end Coherence
+
 section Monoidal
 
 variable [HasCoequalizers C] [∀ X : C, PreservesColimitsOfSize.{0, 0} (tensorLeft X)]
@@ -322,28 +357,26 @@ theorem whiskerRight_def {P P' : Bimod R R} (f : P ⟶ P') (Q : Bimod R R) :
   (rfl)
 
 /-- The associator of bimodules on representatives in `P.X ⊗ Q.X ⊗ L.X` is the associator of the
-underlying objects. -/
+underlying objects. This is `Bimod.tensorπ_associatorBimod_hom_hom`, stated with `⊗` and `α_`. -/
 @[reassoc]
 theorem tensorπ_associator_hom_hom (P Q L : Bimod R R) :
     tensorπ P Q ▷ L.X ≫ tensorπ (P ⊗ Q) L ≫ (α_ P Q L).hom.hom =
-      (α_ P.X Q.X L.X).hom ≫ P.X ◁ tensorπ Q L ≫ tensorπ P (Q ⊗ L) := by
-  -- The associator is Mathlib's `AssociatorBimod.hom`, which descends twice along these
-  -- coequalizers.
-  change coequalizer.π _ _ ▷ L.X ≫ coequalizer.π _ _ ≫ AssociatorBimod.hom P Q L = _
-  rw [AssociatorBimod.hom, coequalizer.π_desc]
-  apply π_tensor_id_preserves_coequalizer_inv_desc
+      (α_ P.X Q.X L.X).hom ≫ P.X ◁ tensorπ Q L ≫ tensorπ P (Q ⊗ L) :=
+  tensorπ_associatorBimod_hom_hom P Q L
 
-/-- The left unitor of bimodules is induced by the left action. -/
+/-- The left unitor of bimodules is induced by the left action. This is
+`Bimod.tensorπ_leftUnitorBimod_hom_hom`, stated with `λ_`. -/
 @[reassoc (attr := simp)]
 theorem tensorπ_leftUnitor_hom_hom (P : Bimod R R) :
     tensorπ (regular R) P ≫ (λ_ P).hom.hom = P.actLeft :=
-  coequalizer.π_desc _ _
+  tensorπ_leftUnitorBimod_hom_hom P
 
-/-- The right unitor of bimodules is induced by the right action. -/
+/-- The right unitor of bimodules is induced by the right action. This is
+`Bimod.tensorπ_rightUnitorBimod_hom_hom`, stated with `ρ_`. -/
 @[reassoc (attr := simp)]
 theorem tensorπ_rightUnitor_hom_hom (P : Bimod R R) :
     tensorπ P (regular R) ≫ (ρ_ P).hom.hom = P.actRight :=
-  coequalizer.π_desc _ _
+  tensorπ_rightUnitorBimod_hom_hom P
 
 variable [BraidedCategory C] in
 /-- If the right actions of two `R`-`R`-bimodules are their left actions precomposed with the
