@@ -24,7 +24,8 @@ constructions whose description is definable over `M`:
   its graph is definable over `M`, by the Replacement schema;
 * unions, unordered pairs, singletons, binary unions, insertion and Kuratowski ordered pairs;
 * the operation `C ↦ {⟨c, o⟩ | c ∈ C}` for a fixed `o ∈ M`, whose graph is definable over `M`;
-* the subsets in `M` of an element of `M`, by the Power Set Axiom, and products.
+* the subsets in `M` of an element of `M`, by the Power Set Axiom, and products;
+* the operation `C ↦ {x ∈ M | ∃ c ∈ C, x ⊆ c}`, whose graph is definable over `M`.
 
 The atomic definable sets are those given by membership, by inclusion, by the equations
 `z = ⟨x, y⟩` and `w = ⟨x, ⟨y, z⟩⟩` and by the conditions `⟨x, y⟩ ∈ r` and `⟨x, ⟨y, z⟩⟩ ∈ r`;
@@ -54,6 +55,8 @@ its result.
   closure under `C ↦ {⟨c, o⟩ | c ∈ C}`, whose graph is definable.
 * `ZFSet.IsTransitive.inter_powerset_mem`, `ZFSet.IsTransitive.prod_mem`: closure under the
   subsets in `M` of a set, and under products.
+* `ZFSet.IsTransitive.sep_exists_subset_mem`, `ZFSet.IsTransitive.definable_eq_sep_exists_subset`:
+  closure under `C ↦ {x ∈ M | ∃ c ∈ C, x ⊆ c}`, whose graph is definable.
 
 ## References
 
@@ -108,7 +111,8 @@ theorem IsTransitive.definable_subset (hM : M.IsTransitive) (A : Set M) (i j : �
     (t : ZFSet.{u}) ∈ (v i : ZFSet.{u}) → (t : ZFSet.{u}) ∈ (v j : ZFSet.{u}))
     ((definable_mem A _ _).ofPred_imp (definable_mem A _ _)) using 1
   ext v
-  exact ⟨fun h t ht ↦ h ht, fun h t ht ↦ h ⟨t, hM.mem_trans ht (v i).prop⟩ ht⟩
+  simp only [Set.mem_ofPred_eq, Subtype.forall,
+    hM.forall_mem_imp_iff_forall_mem (v i).prop, ← subset_def]
 
 /-- In a transitive set `M`, the condition `⟨x, ⟨y, z⟩⟩ ∈ r` between entries of a tuple of
 elements of `M` is definable over `M`. -/
@@ -164,6 +168,23 @@ theorem IsTransitive.definable_exists_mem (hM : M.IsTransitive) {X : ZFSet.{u}} 
   ext v
   simp only [Set.mem_ofPred_eq]
   exact ⟨fun ⟨z, hz, h⟩ ↦ ⟨⟨z, hM.mem_trans hz hX⟩, hz, h⟩, fun ⟨z, hz, h⟩ ↦ ⟨z, hz, h⟩⟩
+
+/-- In a transitive set `M`, the graph of the operation `C ↦ {x ∈ M | ∃ c ∈ C, x ⊆ c}`, which
+sends a family `C` to the elements of `M` included in one of its members, is definable over `M`. -/
+theorem IsTransitive.definable_eq_sep_exists_subset (hM : M.IsTransitive) :
+    (Set.univ : Set M).Definable Language.set {v : Fin 2 → M |
+      (v 1 : ZFSet.{u}) = M.sep fun x ↦ ∃ c ∈ (v 0 : ZFSet.{u}), x ⊆ c} := by
+  have hdef : (Set.univ : Set M).Definable Language.set {v : Fin 2 → M | ∀ t : M,
+      (t : ZFSet.{u}) ∈ (v 1 : ZFSet.{u}) ↔
+        ∃ c : M, (c : ZFSet.{u}) ∈ (v 0 : ZFSet.{u}) ∧ (t : ZFSet.{u}) ⊆ (c : ZFSet.{u})} :=
+    Set.Definable.ofPred_forall (L := Language.set) ((definable_mem Set.univ _ _).ofPred_iff
+      (Set.Definable.ofPred_exists ((definable_mem Set.univ _ _).inter
+        (hM.definable_subset Set.univ _ _))))
+  convert hdef using 1
+  ext v
+  simp only [Set.mem_ofPred_eq, hM.coe_eq_iff_forall_mem (v 1) sep_subset, mem_sep,
+    SetLike.coe_mem, true_and, Subtype.exists, exists_prop,
+    hM.exists_mem_and_iff_exists_mem (v 0).prop]
 
 /-! ### Closure under definable operations -/
 
@@ -313,6 +334,22 @@ theorem IsTransitive.inter_powerset_mem {x : ZFSet.{u}} (hx : x ∈ M) : M ∩ p
   refine hM.sep_mem_of_definable ?_ Y.prop
   exact Set.Definable.ofPred_const (L := Language.set) (p := fun (v : Fin 1 → M) (X : M) ↦
     (v 0 : ZFSet.{u}) ⊆ (X : ZFSet.{u})) (hM.definable_subset _ _ _) (Set.mem_univ ⟨x, hx⟩)
+
+/-- **Downward closure in a transitive model of ZF.** The elements of `M` included in a member of
+an element `C` of `M` form an element of `M`: they are separated from the subsets of `⋃₀ C` in
+`M`. -/
+theorem IsTransitive.sep_exists_subset_mem {C : ZFSet.{u}} (hC : C ∈ M) :
+    (M.sep fun x ↦ ∃ c ∈ C, x ⊆ c) ∈ M := by
+  have hsep : (M.sep fun x ↦ ∃ c ∈ C, x ⊆ c) =
+      (M ∩ powerset (⋃₀ C)).sep fun x ↦ ∃ c ∈ C, x ⊆ c := by
+    ext x
+    simp only [mem_sep, mem_inter, mem_powerset]
+    exact ⟨fun ⟨hxM, c, hc, hxc⟩ ↦ ⟨⟨hxM, fun t ht ↦ mem_sUnion_of_mem (hxc ht) hc⟩, c, hc, hxc⟩,
+      fun ⟨⟨hxM, _⟩, h⟩ ↦ ⟨hxM, h⟩⟩
+  rw [hsep]
+  refine hM.sep_mem_of_definable (hM.definable_exists_mem hC ?_)
+    (hM.inter_powerset_mem (hM.sUnion_mem hC))
+  exact hM.definable_subset Set.univ _ _
 
 /-- **Products in a transitive model of ZF.** The set of ordered pairs of elements of two elements
 of `M` is an element of `M`. -/

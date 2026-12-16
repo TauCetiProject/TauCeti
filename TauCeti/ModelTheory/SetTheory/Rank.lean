@@ -108,24 +108,6 @@ private theorem definable_eq_union_sUnion :
   simp only [Set.mem_ofPred_eq, hM.coe_eq_iff_forall_mem (v 2) hsub, mem_union, mem_sUnion,
     Subtype.exists, exists_prop, hM.exists_mem_and_iff_exists_mem (v 1).prop]
 
-/-- In a transitive set, the graph of the step `C ↦ {x ∈ M | ∃ c ∈ C, x ⊆ c}` of the recursion
-computing the slices `M ∩ V_α`, taken as a function of an ignored argument `v 0` and of `C = v 1`,
-is definable over the set. -/
-private theorem definable_eq_sep_exists_subset :
-    (Set.univ : Set M).Definable Language.set {v : Fin 3 → M |
-      (v 2 : ZFSet.{u}) = M.sep fun x ↦ ∃ c ∈ (v 1 : ZFSet.{u}), x ⊆ c} := by
-  have hdef : (Set.univ : Set M).Definable Language.set {v : Fin 3 → M | ∀ t : M,
-      (t : ZFSet.{u}) ∈ (v 2 : ZFSet.{u}) ↔
-        ∃ c : M, (c : ZFSet.{u}) ∈ (v 1 : ZFSet.{u}) ∧ (t : ZFSet.{u}) ⊆ (c : ZFSet.{u})} :=
-    Set.Definable.ofPred_forall (L := Language.set) ((definable_mem Set.univ _ _).ofPred_iff
-      (Set.Definable.ofPred_exists ((definable_mem Set.univ _ _).inter
-        (hM.definable_subset Set.univ _ _))))
-  convert hdef using 1
-  ext v
-  simp only [Set.mem_ofPred_eq, hM.coe_eq_iff_forall_mem (v 2) sep_subset, mem_sep,
-    SetLike.coe_mem, true_and, Subtype.exists, exists_prop,
-    hM.exists_mem_and_iff_exists_mem (v 1).prop]
-
 variable [M ⊨ Theory.zf]
 
 /-- **Ranks in a transitive model of ZF.** A transitive model `M` of ZF contains the rank, as a
@@ -169,27 +151,13 @@ theorem IsTransitive.sep_isOrdinal_eq : M.sep IsOrdinal = (rank M).toZFSet := by
   have hx' : x.IsOrdinal := (isOrdinal_toZFSet _).mem hx
   exact ⟨(hM.mem_iff_mem_toZFSet_rank hx').2 hx, hx'⟩
 
-/-- In a transitive model of ZF, the step `C ↦ {x ∈ M | ∃ c ∈ C, x ⊆ c}` maps elements of `M` to
-elements of `M`: it separates the subsets of `⋃₀ C` in `M`. -/
-private theorem sep_exists_subset_mem {C : ZFSet.{u}} (hC : C ∈ M) :
-    (M.sep fun x ↦ ∃ c ∈ C, x ⊆ c) ∈ M := by
-  have hsep : (M.sep fun x ↦ ∃ c ∈ C, x ⊆ c) =
-      (M ∩ powerset (⋃₀ C)).sep fun x ↦ ∃ c ∈ C, x ⊆ c := by
-    ext x
-    simp only [mem_sep, mem_inter, mem_powerset]
-    exact ⟨fun ⟨hxM, c, hc, hxc⟩ ↦ ⟨⟨hxM, fun t ht ↦ mem_sUnion_of_mem (hxc ht) hc⟩, c, hc, hxc⟩,
-      fun ⟨⟨hxM, _⟩, h⟩ ↦ ⟨hxM, h⟩⟩
-  rw [hsep]
-  refine hM.sep_mem_of_definable (hM.definable_exists_mem hC ?_)
-    (hM.inter_powerset_mem (hM.sUnion_mem hC))
-  exact hM.definable_subset Set.univ _ _
-
 /-- **Rank slices of a transitive model of ZF.** For each element `y` of a transitive model `M` of
 ZF, the elements of `M` of rank smaller than that of `y` form an element of `M`. -/
 theorem IsTransitive.inter_vonNeumann_rank_mem {y : ZFSet.{u}} (hy : y ∈ M) :
     M ∩ V_ (rank y) ∈ M :=
   hM.apply_mem_of_recursion (F := fun y ↦ M ∩ V_ (rank y)) (inter_vonNeumann_rank_eq_sep hM)
-    (definable_eq_sep_exists_subset hM) (fun _ _ _ hC ↦ sep_exists_subset_mem hM hC) hy
+    (by simpa using hM.definable_eq_sep_exists_subset.preimage_comp ![1, 2])
+    (fun _ _ _ hC ↦ hM.sep_exists_subset_mem hC) hy
 
 /-- In a transitive model `M` of ZF, the graph of `y ↦ M ∩ V_ (rank y)`, which sends `y` to the
 elements of `M` of rank smaller than that of `y`, is definable over `M`. -/
@@ -198,7 +166,8 @@ theorem IsTransitive.definable_eq_inter_vonNeumann_rank :
       {v : Fin 2 → M | (v 1 : ZFSet.{u}) = M ∩ V_ (rank (v 0 : ZFSet.{u}))} :=
   hM.definable_eq_apply_of_recursion (F := fun y ↦ M ∩ V_ (rank y))
     (inter_vonNeumann_rank_eq_sep hM)
-    (definable_eq_sep_exists_subset hM) (fun _ _ _ hC ↦ sep_exists_subset_mem hM hC)
+    (by simpa using hM.definable_eq_sep_exists_subset.preimage_comp ![1, 2])
+    (fun _ _ _ hC ↦ hM.sep_exists_subset_mem hC)
 
 /-- **The von Neumann hierarchy of a transitive model of ZF.** For an ordinal `o` smaller than
 the rank of a transitive model `M` of ZF, the elements of `M` of rank smaller than `o` form an

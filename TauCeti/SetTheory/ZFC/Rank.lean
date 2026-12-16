@@ -27,6 +27,8 @@ elements. This is the form in which the rank is computed inside a transitive mod
 * `ZFSet.rank_pair_eq_succ_succ_max`: the rank of an ordered pair.
 * `ZFSet.rank_lt_rank_pair_left`, `ZFSet.rank_lt_rank_pair_right`: each entry of an ordered pair
   has rank smaller than the pair.
+* `ZFSet.exists_mem_rank_lt_and_rank_lt`: two sets of rank smaller than that of sets of rank
+  smaller than that of `y` both have rank smaller than that of a single element of `y`.
 * `ZFSet.toZFSet_rank_eq_union_sUnion`: the `∈`-recursion computing the rank of a set as a von
   Neumann ordinal.
 -/
@@ -55,6 +57,16 @@ theorem rank_lt_rank_pair_left (x y : ZFSet.{u}) : rank x < rank (pair x y) := b
 theorem rank_lt_rank_pair_right (x y : ZFSet.{u}) : rank y < rank (pair x y) := by
   rw [rank_pair_eq_succ_succ_max]
   exact (Order.lt_succ_of_le (le_max_right _ _)).trans (Order.lt_succ _)
+
+/-- If `a` has rank smaller than `b` and `c` has rank smaller than `d`, where `b` and `d` have rank
+smaller than `y`, then a single element of `y` has rank larger than both `a` and `c`. This bounds
+recursions that run on the ranks of two sets at once. -/
+theorem exists_mem_rank_lt_and_rank_lt {a b c d y : ZFSet.{u}} (hab : rank a < rank b)
+    (hb : rank b < rank y) (hcd : rank c < rank d) (hd : rank d < rank y) :
+    ∃ z ∈ y, rank a < rank z ∧ rank c < rank z := by
+  obtain ⟨z, hz, hle⟩ := lt_rank_iff.1 (max_lt hb hd)
+  exact ⟨z, hz, hab.trans_le ((le_max_left _ _).trans hle),
+    hcd.trans_le ((le_max_right _ _).trans hle)⟩
 
 /-- **The rank as a von Neumann ordinal, by `∈`-recursion.** The rank of `y`, as a von Neumann
 ordinal, is `C ∪ ⋃₀ C`, where `C` is the set of the ranks of the elements of `y`, as von Neumann

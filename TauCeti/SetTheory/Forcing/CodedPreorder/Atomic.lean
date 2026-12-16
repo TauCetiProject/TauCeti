@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.ModelTheory.SetTheory.Rank
+public import TauCeti.SetTheory.Forcing.CodedPreorder.Definable
 public import TauCeti.SetTheory.Forcing.CodedPreorder.Name
 public import TauCeti.SetTheory.Forcing.CodedPreorder.RegularCompletion
 public import TauCeti.SetTheory.Forcing.PName.Atomic
@@ -38,16 +39,18 @@ The proof has three steps.
   over elements of `M` only.
 * **The recursion in the ground.** Forced equality is a recursion on pairs of names, while the
   internal recursion theorem `ZFSet.IsTransitive.apply_mem_of_recursion` is an `∈`-recursion on a
-  single set. The two are matched through ranks. For a set `y`, consider the set of triples
-  `⟨p, ⟨σ, τ⟩⟩` of a condition `p` and two elements `σ` and `τ` of `M` of rank smaller than that
-  of `y` such that `p` forces the names coded by `σ` and `τ` equal. The entries of the pairs of
-  `σ` and `τ` have smaller rank still, hence rank smaller than that of some single element of `y`,
-  so this set is computed by the recursion clause from the corresponding sets for the elements of
-  `y`. The step of this recursion is definable over `M`, and `M` is closed under it, since `M`
-  contains its rank slices `M ∩ V_α` (`ZFSet.IsTransitive.inter_vonNeumann_rank_mem`) and their
-  products (`ZFSet.IsTransitive.prod_mem`). So `M` contains each of these sets, and their graph is
-  definable over `M`. The condition `p` forces the names coded by `x` and `y` equal exactly when
-  `⟨p, ⟨x, y⟩⟩` belongs to the set for `y = ⟨x, y⟩`, a set of larger rank than `x` and `y`.
+  single set. The two are matched through ranks. For an element `z` of `M`, consider the set of
+  triples `⟨p, ⟨σ, τ⟩⟩` of a condition `p` and two elements `σ` and `τ` of `M` of rank smaller
+  than that of `z` such that `p` forces the names coded by `σ` and `τ` equal. The entries of the
+  pairs of `σ` and `τ` have smaller rank still, hence rank smaller than that of some single
+  element of `z` (`ZFSet.exists_mem_rank_lt_and_rank_lt`), so this set is computed by the
+  recursion clause from the corresponding sets for the elements of `z`. The step of this recursion
+  is definable over `M`, and `M` is closed under it, since `M` contains its rank slices `M ∩ V_α`
+  (`ZFSet.IsTransitive.inter_vonNeumann_rank_mem`) and their products
+  (`ZFSet.IsTransitive.prod_mem`). So `M` contains the set for each `z ∈ M`, and the graph of the
+  map sending `z` to its set is definable over `M`. Given `x` and `y` in `M`, the condition `p`
+  forces the names coded by `x` and `y` equal exactly when `⟨p, ⟨x, y⟩⟩` belongs to the set for
+  `z = ⟨x, y⟩`, an element of `M` of larger rank than `x` and `y`.
 * **Forced membership** is definable from forced equality by its density clause.
 
 ## Main declarations
@@ -144,15 +147,6 @@ private theorem exists_le_exists_pair_mem_iff {τ : ZFSet.{u}} (hτ : τ ∈ M) 
     exact ⟨⟨q, hq⟩, Cond.le_def.2 hqr, τ', ⟨b, hb⟩, hτ', Cond.le_def.2 hqb,
       (h τ' b ⟨q, hq⟩ hτ').2 hS⟩
 
-/-- Over a transitive set, a strengthening `r` of a condition `p` can be quantified over the
-ground. -/
-private theorem forall_le_iff_forall_pair_mem_rel {Φ : P.Cond → Prop} {Ψ : ZFSet.{u} → Prop}
-    (h : ∀ r : P.Cond, Φ r ↔ Ψ r.val) :
-    (∀ r ≤ p, Φ r) ↔ ∀ r : M, pair (r : ZFSet.{u}) p.val ∈ (P.rel : ZFSet.{u}) → Ψ r := by
-  refine ⟨fun H r hr ↦ ?_, fun H r hr ↦ (h r).2 (H ⟨r.val, r.val_mem hM⟩ (Cond.le_def.1 hr))⟩
-  obtain ⟨hr', -⟩ := P.mem_carrier_of_pair_mem_rel hr
-  exact (h ⟨r, hr'⟩).1 (H _ (Cond.le_def.2 hr))
-
 /-- Over a transitive set, the clause of forced equality for the pairs of one name, matched by the
 pairs of another, can be quantified over the ground. -/
 private theorem forall_pair_mem_forall_le_iff {σ τ : ZFSet.{u}} (hσ : σ ∈ M) (hτ : τ ∈ M)
@@ -180,18 +174,6 @@ private theorem forall_pair_mem_forall_le_iff {σ τ : ZFSet.{u}} (hσ : σ ∈ 
 end Transitive
 
 /-! ### The recursion computing atomic forcing in the ground -/
-
-/-- An entry of a pair in a member of `σ` has rank smaller than `σ`; together with the same for
-`τ`, both entries have rank smaller than that of some element of a set `y` of larger rank than
-`σ` and `τ`. -/
-private theorem exists_mem_rank_lt_and_rank_lt {σ τ σ' a τ' b : ZFSet.{u}}
-    (hσ : rank σ < rank y) (hτ : rank τ < rank y) (hσ' : pair σ' a ∈ σ) (hτ' : pair τ' b ∈ τ) :
-    ∃ z ∈ y, rank σ' < rank z ∧ rank τ' < rank z := by
-  obtain ⟨z, hz, hle⟩ := lt_rank_iff.1 (max_lt hσ hτ)
-  exact ⟨z, hz, ((rank_lt_rank_pair_left _ _).trans (rank_lt_of_mem hσ')).trans_le
-      ((le_max_left _ _).trans hle),
-    ((rank_lt_rank_pair_left _ _).trans (rank_lt_of_mem hτ')).trans_le
-      ((le_max_right _ _).trans hle)⟩
 
 variable (P) in
 /-- The atomic forcing relation for equality restricted to the elements of `M` of rank smaller than
@@ -275,7 +257,8 @@ private theorem forcesEq_iff_forcesEqClause (hM : M.IsTransitive) {σ τ : ZFSet
     rw [pair_mem_sUnion_range_forcesEqSet_iff
       (hM.mem_of_pair_mem_left (hM.mem_trans hσ' hσ₀.1))
       (hM.mem_of_pair_mem_left (hM.mem_trans hτ' hτ₀.1))
-      (exists_mem_rank_lt_and_rank_lt hσ₀.2 hτ₀.2 hσ' hτ')]
+      (exists_mem_rank_lt_and_rank_lt ((rank_lt_rank_pair_left _ _).trans (rank_lt_of_mem hσ'))
+        hσ₀.2 ((rank_lt_rank_pair_left _ _).trans (rank_lt_of_mem hτ')) hτ₀.2)]
     exact ⟨fun h ↦ ⟨q.mem_carrier, h⟩, fun ⟨_, h⟩ ↦ h⟩
   rw [forcesEq_decodeName_iff, ForcesEqClause, ForcesEqHalf, ForcesEqHalf]
   exact and_congr
@@ -317,22 +300,6 @@ section Definable
 variable (hM : M.IsTransitive)
 include hM
 
-/-- The condition `⟨x, y⟩ ∈ R` for the code `R` of the order is definable over a transitive set. -/
-private theorem definable_pair_mem_rel {α : Type} (i j : α) :
-    (Set.univ : Set M).Definable Language.set
-      {v : α → M | pair (v i : ZFSet.{u}) (v j : ZFSet.{u}) ∈ (P.rel : ZFSet.{u})} :=
-  Set.Definable.ofPred_const (L := Language.set) (p := fun (v : α → M) (R : M) ↦
-    pair (v i : ZFSet.{u}) (v j : ZFSet.{u}) ∈ (R : ZFSet.{u}))
-    (hM.definable_pair_mem _ _ _ _) (Set.mem_univ P.rel)
-
-omit hM in
-/-- Being a condition is definable over a set. -/
-private theorem definable_mem_carrier {α : Type} (i : α) :
-    (Set.univ : Set M).Definable Language.set
-      {v : α → M | (v i : ZFSet.{u}) ∈ (P.carrier : ZFSet.{u})} :=
-  Set.Definable.ofPred_const (L := Language.set) (p := fun (v : α → M) (C : M) ↦
-    (v i : ZFSet.{u}) ∈ (C : ZFSet.{u})) (definable_mem _ _ _) (Set.mem_univ P.carrier)
-
 /-- Half of the recursion clause of forced equality is definable over a transitive set. -/
 private theorem definable_forcesEqHalf {α : Type} (i j k l : α) :
     (Set.univ : Set M).Definable Language.set {v : α → M |
@@ -350,21 +317,18 @@ private theorem definable_forcesEqHalf {α : Type} (i j k l : α) :
     refine Set.Definable.ofPred_forall (L := Language.set) <|
       Set.Definable.ofPred_forall (L := Language.set) <|
       Set.Definable.ofPred_forall (L := Language.set) <|
-      (hM.definable_pair_mem _ _ _ _).ofPred_imp <| (definable_pair_mem_rel hM _ _).ofPred_imp <|
-      (definable_pair_mem_rel hM _ _).ofPred_imp ?_
+      (hM.definable_pair_mem _ _ _ _).ofPred_imp <| (P.definable_pair_mem_rel hM _ _).ofPred_imp <|
+      (P.definable_pair_mem_rel hM _ _).ofPred_imp ?_
     exact Set.Definable.ofPred_exists (L := Language.set) <|
       Set.Definable.ofPred_exists (L := Language.set) <|
       Set.Definable.ofPred_exists (L := Language.set) <|
-      (definable_pair_mem_rel hM _ _).inter <| (hM.definable_pair_mem _ _ _ _).inter <|
-      (definable_pair_mem_rel hM _ _).inter <| Set.Definable.ofPred_exists (L := Language.set)
+      (P.definable_pair_mem_rel hM _ _).inter <| (hM.definable_pair_mem _ _ _ _).inter <|
+      (P.definable_pair_mem_rel hM _ _).inter <| Set.Definable.ofPred_exists (L := Language.set)
         ((definable_mem _ _ _).inter (hM.definable_pair_pair_mem _ _ _ _ _))
-  have hU (v : α → M) (w : ZFSet.{u}) : w ∈ ⋃₀ (v l : ZFSet.{u}) ↔
-      ∃ e : M, (e : ZFSet.{u}) ∈ (v l : ZFSet.{u}) ∧ w ∈ (e : ZFSet.{u}) :=
-    mem_sUnion.trans ⟨fun ⟨e, he, hw⟩ ↦ ⟨⟨e, hM.mem_trans he (v l).prop⟩, he, hw⟩,
-      fun ⟨e, he, hw⟩ ↦ ⟨e, he, hw⟩⟩
   convert hdef using 1
   ext v
-  simp only [ForcesEqHalf, hU, Set.mem_ofPred_eq]
+  simp only [ForcesEqHalf, Set.mem_ofPred_eq, mem_sUnion, Subtype.exists, exists_prop,
+    hM.exists_mem_and_iff_exists_mem (v l).prop]
 
 /-- The recursion clause of forced equality is definable over a transitive set. -/
 private theorem definable_forcesEqClause {α : Type} (i j k l : α) :
@@ -413,7 +377,7 @@ private theorem definable_eq_forcesEqStep :
       Set.Definable.ofPred_exists (L := Language.set) <|
       Set.Definable.ofPred_exists (L := Language.set) <|
       Set.Definable.ofPred_exists (L := Language.set) <|
-      (hM.definable_eq_pair_pair _ _ _ _ _).inter <| (definable_mem_carrier _).inter <|
+      (hM.definable_eq_pair_pair _ _ _ _ _).inter <| (P.definable_mem_carrier _).inter <|
       (definable_mem _ _ _).inter (definable_mem _ _ _)
   have hdef : (Set.univ : Set M).Definable Language.set {v : Fin 3 → M | ∀ t : M,
       (t : ZFSet.{u}) ∈ (v 2 : ZFSet.{u}) ↔
@@ -427,11 +391,7 @@ private theorem definable_eq_forcesEqStep :
       hprod.inter (definable_exists_eq_pair_pair_and_forcesEqClause hM _ _)
   convert hdef using 1
   ext v
-  have hsub : forcesEqStep P (v 0) (v 1) ⊆ M := fun t ht ↦ by
-    obtain ⟨p, hp, s, hs, rfl⟩ := mem_prod.1 (sep_subset ht)
-    obtain ⟨σ, hσ, τ, hτ, rfl⟩ := mem_prod.1 hs
-    exact hM.pair_mem (hM.mem_trans hp P.carrier.prop)
-      (hM.pair_mem (mem_inter.1 hσ).1 (mem_inter.1 hτ).1)
+  have hsub := hM.subset_of_mem (forcesEqStep_mem (P := P) hM (v 0).prop (v 1).prop)
   simp only [Set.mem_ofPred_eq, hM.coe_eq_iff_forall_mem (v 2) hsub]
   refine forall_congr' fun t ↦ ?_
   rw [forcesEqStep, mem_sep]
@@ -521,13 +481,13 @@ theorem definable_forcesMem :
             pair (q : ZFSet.{u}) b ∈ (P.rel : ZFSet.{u}) ∧
             ∃ h : (q : ZFSet.{u}) ∈ (P.carrier : ZFSet.{u}),
               (P.decodeName (v 1)).ForcesEq (P.decodeName τ) ⟨q, h⟩} :=
-    (definable_mem_carrier _).inter <| Set.Definable.ofPred_forall (L := Language.set) <|
-      (definable_pair_mem_rel hM _ _).ofPred_imp <|
+    (P.definable_mem_carrier _).inter <| Set.Definable.ofPred_forall (L := Language.set) <|
+      (P.definable_pair_mem_rel hM _ _).ofPred_imp <|
       Set.Definable.ofPred_exists (L := Language.set) <|
       Set.Definable.ofPred_exists (L := Language.set) <|
       Set.Definable.ofPred_exists (L := Language.set) <|
-      (definable_pair_mem_rel hM _ _).inter <| (hM.definable_pair_mem _ _ _ _).inter <|
-      (definable_pair_mem_rel hM _ _).inter (hF _ _ _)
+      (P.definable_pair_mem_rel hM _ _).inter <| (hM.definable_pair_mem _ _ _ _).inter <|
+      (P.definable_pair_mem_rel hM _ _).inter (hF _ _ _)
   convert hdef using 1
   ext v
   simp only [Set.mem_ofPred_eq]
@@ -552,22 +512,6 @@ theorem definable_forcesMem :
         (P.decodeName (v 1)).ForcesEq (P.decodeName τ) ⟨q, h⟩) fun _ _ q _ ↦ ?_
     exact ⟨fun h ↦ ⟨q.mem_carrier, h⟩, fun ⟨_, h⟩ ↦ h⟩
   exact ⟨fun ⟨h, hm⟩ ↦ ⟨h, (hiff h).1 hm⟩, fun ⟨h, hm⟩ ↦ ⟨h, (hiff h).2 hm⟩⟩
-
-/-- A set of conditions given by a relation, definable over `M`, between a condition and two
-parameters in `M` is coded in the ground. -/
-private theorem isCoded_setOf_of_definable {R : ZFSet.{u} → ZFSet.{u} → P.Cond → Prop}
-    (h : (Set.univ : Set M).Definable Language.set {v : Fin 3 → M |
-      ∃ hc : (v 0 : ZFSet.{u}) ∈ (P.carrier : ZFSet.{u}), R (v 1) (v 2) ⟨v 0, hc⟩})
-    (hx : x ∈ M) (hy : y ∈ M) : P.IsCoded {p | R x y p} := by
-  -- Fix the two parameters.
-  have h₁ := Set.Definable.ofPred_const (L := Language.set)
-    (p := fun (w : Fin 1 ⊕ Unit → M) (Y : M) ↦
-      ∃ hc : (w (Sum.inl 0) : ZFSet.{u}) ∈ (P.carrier : ZFSet.{u}), R (w (Sum.inr ())) Y ⟨_, hc⟩)
-    (by simpa using h.preimage_comp ![Sum.inl (Sum.inl 0), Sum.inl (Sum.inr ()), Sum.inr ()])
-    (Set.mem_univ ⟨y, hy⟩)
-  exact isCoded_of_definable hM (Set.Definable.ofPred_const (L := Language.set)
-    (p := fun (v : Fin 1 → M) (X : M) ↦
-      ∃ hc : (v 0 : ZFSet.{u}) ∈ (P.carrier : ZFSet.{u}), R X y ⟨_, hc⟩) h₁ (Set.mem_univ ⟨x, hx⟩))
 
 /-- **Forced equality between ground names is coded in the ground.** For two ground names over a
 transitive model `M` of ZF, the set of conditions forcing them equal is coded in `M`. -/
